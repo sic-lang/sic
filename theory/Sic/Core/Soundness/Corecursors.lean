@@ -974,7 +974,7 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
     (P : Name → TermRel)
     (hP : ∀ T ∈ decl.codataTypes, ∀ v w, P T.name v w →
       ∃ (r₁ r₂ : Grade) (ss₁ ss₂ : Terms 0 []) (Ss₁ Ss₂ : States 0 [])
-          (gs₁ gs₂ : DestructorBranches 0 []),
+        (gs₁ gs₂ : DestructorBranches 0 []),
         v = .corec r₁ T.name qs ls ps a₁ ss₁ Ss₁ gs₁ ∧
         w = .corec r₂ T.name qs ls ps a₂ ss₂ Ss₂ gs₂ ∧
         ∀ (d : Name) (p q ς : Grade) (ps' : List Parameter) (Ξ : Scope)
@@ -1008,7 +1008,7 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
   -- The observations of a pair of `P`, at the levels without variables.
   have hobs : ∀ T' ∈ decl.codataTypes, ∀ v w, P T'.name v w →
       ∃ (r₁ r₂ : Grade) (ss₁ ss₂ : Terms 0 []) (Ss₁ Ss₂ : States 0 [])
-          (gs₁ gs₂ : DestructorBranches 0 []),
+        (gs₁ gs₂ : DestructorBranches 0 []),
         v = .corec r₁ T'.name qs ls ps a₁ ss₁ Ss₁ gs₁ ∧
         w = .corec r₂ T'.name qs ls ps a₂ ss₂ Ss₂ gs₂ ∧
         ∀ (d : Name) (p q ς : Grade) (ps' : List Parameter) (Ξ : Scope)

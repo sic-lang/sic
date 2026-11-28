@@ -235,7 +235,7 @@ theorem Telescope.pack_subst : {Γ Δ : Scope} → {ps : List Parameter} → (θ
   | _, _, [], _, .nil, _, _ => rfl
   | _, _, _ :: _, θ, .cons _ _ A Θ, κs, l => by
     show Term.inst _ _ _ _
-        (Prelude.pairArgs (A.subst θ) ((Θ.pack κs.tail l).subst (Subst.lift θ))) = _
+      (Prelude.pairArgs (A.subst θ) ((Θ.pack κs.tail l).subst (Subst.lift θ))) = _
     rw [Telescope.pack_subst (Subst.lift θ) Θ]
     rfl
 
