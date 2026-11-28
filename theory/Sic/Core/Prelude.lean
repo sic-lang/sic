@@ -78,7 +78,8 @@ def Prelude.pairType : DataType 1 2 2 Prelude.pairScope :=
     positive := fun _ => true, constructors := [Prelude.pairMk] }
 
 -- ADE: `Σʷ` and `Σˢ`, in `Definition/Untyped.agda`, as a declared type.
-/-- `data.{s; l₁, l₂; p, r | s = Ω → ⌞p⌟ ≠ 11ᵐ} (A : s_{l₁}, X : (x : A ▶ ωωᵖ; ωωᵖ ◀ ωωᵖ ⊢ U_{l₂} ◀ ωωᵖ))
+/-- `data.{s; l₁, l₂; p, r | s = Ω → ⌞p⌟ ≠ 11ᵐ} (A : s_{l₁},
+X : (x : A ▶ ωωᵖ; ωωᵖ ◀ ωωᵖ ⊢ U_{l₂} ◀ ωωᵖ))
 : U_{l₁ ⊔ l₂} where Pair ▶ 00ᵞ • p • 11ᵖ ≔ mk : (x : A ▶ p; ωωᵖ ◀ r, y : X[x] ▶ 11ᵖ; 00ᵖ ◀ 11ᵖ)`:
 the pair of a term of `A`, of any sort, used with the grade `p` and of the requirement `r`, and of a
 term of `X[x]`, used once, in a universe; the constraint admits the instances where a proposition
