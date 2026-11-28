@@ -115,6 +115,8 @@ With [direnv](https://direnv.net/), `.envrc` loads it when entering the reposito
 The flake adds `setup-vscode`, which writes the recommended extensions and settings of VS Code to `.vscode/`, a directory that Git ignores.
 It never overwrites a file that differs from the recommended one unless given `--force`, so that the files are yours to customize.
 
+[Claude Code](https://code.claude.com/docs/en/overview) reads devkit's skills from its plugin, which each clone installs as the [`claude-code` skill](https://github.com/sic-lang/devkit/blob/main/skills/claude-code/SKILL.md) describes.
+
 ## Checks
 
 `nix run '.#check'` runs every check of the pull requests, and `nix run '.#check-<name>'` one of them, such as `nix run '.#check-reuse'`.
