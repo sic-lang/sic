@@ -1,15 +1,10 @@
-# The defaults, except where documented.
 extends: default
-
-# The files Git ignores, such as the packages Lake fetches.
-ignore-from-file: .gitignore
-
 rules:
-  # Workflows do not start with "---" by convention.
   document-start: disable
-  # Room for actions pinned by commit, followed by their version in a comment.
+  indentation:
+    spaces: 2
   line-length:
+    allow-non-breakable-inline-mappings: true
     max: 100
-  # "on" is the key of the triggers of a workflow.
   truthy:
     check-keys: false

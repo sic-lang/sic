@@ -6,16 +6,19 @@ end_of_line = lf
 indent_size = 2
 indent_style = space
 insert_final_newline = true
+max_line_length = 100
 trim_trailing_whitespace = true
 
-# Markdown continues ordered list items with 3 spaces; markdownlint checks its indentation.
 [*.md]
 indent_size = unset
+max_line_length = unset
 
-# License texts are verbatim copies, with their own indentation.
+[*.{yaml,yml}]
+max_line_length = unset
+
 [LICENSES/*]
 indent_size = unset
+max_line_length = unset
 
-# Written by Lake, with its own indentation.
 [lake-manifest.json]
 indent_size = unset
