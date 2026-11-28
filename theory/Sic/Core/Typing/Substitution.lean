@@ -46,7 +46,8 @@ structure TypedSubst (sig : Signature) {k : Nat} {Γ Δ : Scope} (ctx' : Context
   wfCtx : WfCtx sig ctx'
   /-- The term of a variable has its type, substituted. -/
   varIn : ∀ {x : Var Δ .var} {A : Term k Δ}, ctx.VarIn x A → HasType sig ctx' (σ x).eta (A.subst₀ σ)
-  /-- A second-order variable is a variable declared with its telescope and its type, substituted. -/
+  /-- A second-order variable is a variable declared with its telescope and its type,
+  substituted. -/
   secondOrderIn : ∀ {ps : List Parameter} {ψ : ResultOwnership Grading.Grade ps.length}
     {X : Var Δ (.secondOrder ps ψ)} {Θ : Telescope k Δ ps} {A : Term k (Δ.extend ps.length)},
     ctx.SecondOrderIn X Θ A →
@@ -55,8 +56,8 @@ structure TypedSubst (sig : Signature) {k : Nat} {Γ Δ : Scope} (ctx' : Context
 variable {sig : Signature} {k : Nat}
 
 -- ADE: `⊢ˢʷ∷-sgSubst`, in `Definition/Typed/Substitution/Primitive/Primitive.agda`.
-/-- `Σ; Γ ⊢ [t / x] : (Γ, x : A)`: the substitution of a term of a type for a variable of this type is
-typed.
+/-- `Σ; Γ ⊢ [t / x] : (Γ, x : A)`: the substitution of a term of a type for a variable of this type
+is typed.
 RFC: `\mathsf{subst}_\vdash.\mathsf{single}` -/
 theorem TypedSubst.single {Γ : Scope} {ctx : Context k Γ} {t A : Term k Γ}
     (ht : HasType sig ctx t A) : TypedSubst sig ctx (Subst₀.single t) (ctx.var A) :=

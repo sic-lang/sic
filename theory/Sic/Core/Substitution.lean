@@ -374,9 +374,9 @@ def Term.instantiate {Γ : Scope} :
   | _ :: ps, B, .cons t ts =>
     Term.instantiate (B.subst₀ (Subst₀.liftN ps.length (Subst₀.single t))) ts
 
-/-- `B[t̄ / x̄]`, for the terms `t̄` of the fields of a constructor, which do not carry the parameters
-of their entries: each new variable of the scope becomes its term, when there are as many terms as
-new variables, as `Term.instantiate` does for the arguments of a telescope. -/
+/-- `B[t̄ / x̄]`, for the terms `t̄` of the fields of a constructor, which do not carry the
+parameters of their entries: each new variable of the scope becomes its term, when there are as many
+terms as new variables, as `Term.instantiate` does for the arguments of a telescope. -/
 def Term.instantiateTerms {Γ : Scope} :
     {n : Nat} → Term k (Γ.extend n) → Terms k Γ → Option (Term k Γ)
   | 0, B, .nil => some B
@@ -394,8 +394,8 @@ def Term.instantiateTerms₂ {Γ : Scope} {m a : Nat} (g : Term k ((Γ.extend m)
 
 /-! ## Substitutions of the Second Order -/
 
-/-- A substitution of the second order of the scope `Δ` in the scope `Γ`, which gives each variable an
-abstraction over a variable for each entry of its telescope.
+/-- A substitution of the second order of the scope `Δ` in the scope `Γ`, which gives each variable
+an abstraction over a variable for each entry of its telescope.
 A closed substitution is one in the empty scope, `Subst k [] Δ`, whose abstractions are in the empty
 scope extended by their variables.
 RFC: `\mathsf{closedness}_\theta` -/
@@ -419,8 +419,8 @@ end Subst
 
 mutual
 
-/-- The term `t` substituted by `θ`: an application `x[t̄]` becomes `B[t̄' / x̄]`, where `x̄. B` is what
-`θ` gives `x`, and `t̄'` are the arguments substituted.
+/-- The term `t` substituted by `θ`: an application `x[t̄]` becomes `B[t̄' / x̄]`, where `x̄. B` is
+what `θ` gives `x`, and `t̄'` are the arguments substituted.
 RFC: `\mathsf{subst}_\theta.t` -/
 def Term.subst {Γ Δ : Scope} (θ : Subst k Γ Δ) : Term k Δ → Term k Γ
   | .var x ts => (θ x).instantiate (ts.subst θ)
@@ -504,8 +504,8 @@ def InstanceArgs.toSubst {Γ : Scope} : {Δ : Scope} → InstanceArgs k Γ Δ �
   | _, .snoc _ B, _, .zero => B
   | _, .snoc as _, _, .succ x => as.toSubst x
 
-/-- `(θ, x̄. B)`: the substitution `θ` of the scope `Δ` followed by the abstraction `x̄. B` for a new
-entry. -/
+/-- `(θ, x̄. B)`: the substitution `θ` of the scope `Δ` followed by the abstraction `x̄. B` for a
+new entry. -/
 def Subst.snoc {Γ Δ : Scope} {e : Scope.Entry} (θ : Subst k Γ Δ)
     (B : Term k (Γ.extend e.params.length)) : Subst k Γ (e :: Δ) := fun x =>
   match x with
@@ -521,10 +521,10 @@ def Term.observation {Γ Δ : Scope} (D : Name) (qs : List Quality) (ls : List (
   .obs D qs ls ps (as.rename (Ren.weakenN ps'.length)) (t.rename (Ren.weakenN ps'.length)) d
     (Args.bound ps').terms
 
-/-- `[ā / Δ, t.T / d̄₁]`: at the position of a destructor `d` in the destructors `d̄ = (d̄₁ | d | d̄₂)`
-of the scope `Δ`, the substitution `θ = [ā / Δ]` of the scope, followed by the observation
-`o d' = x̄. t.(T.d')(x̄)` of a term for each destructor `d'` of `d̄₁`, in the scope of the telescope
-and of the result of `d`.
+/-- `[ā / Δ, t.T / d̄₁]`: at the position of a destructor `d` in the destructors
+`d̄ = (d̄₁ | d | d̄₂)` of the scope `Δ`, the substitution `θ = [ā / Δ]` of the scope, followed by
+the observation `o d' = x̄. t.(T.d')(x̄)` of a term for each destructor `d'` of `d̄₁`, in the scope
+of the telescope and of the result of `d`.
 RFC: `\mathsf{obs}_\theta` -/
 def Destructors.Pos.obsSubst {k' : Nat} {Γ' : Scope} {d : Name} {p q ς : Grade}
     {ps : List Parameter} (o : Name → (ps' : List Parameter) → Term k (Γ'.extend ps'.length)) :
@@ -536,10 +536,11 @@ def Destructors.Pos.obsSubst {k' : Nat} {Γ' : Scope} {d : Name} {p q ς : Grade
   | _, _, _, _, _, _, _, .there (d' := d') (ps' := ps') h, θ =>
     h.obsSubst o (Subst.snoc (e := .secondOrder ps' _) θ (o d' ps'))
 
-/-- `[ā / Δ, t.T / d̄₁]`: at the position of a destructor `d` in the destructors `d̄ = (d̄₁ | d | d̄₂)`
-of the scope `Δ` of the instance `T = D.{s̄; l̄; p̄} ā`, the substitution `[ā / Δ]` of the scope,
-followed by the observation `x̄. t.(T.d')(x̄)` of the term `t` for each destructor `d'` of `d̄₁`. It is
-`obsSubst` at `θ = [ā / Δ]`, the substitution of the arguments of the instance. -/
+/-- `[ā / Δ, t.T / d̄₁]`: at the position of a destructor `d` in the destructors
+`d̄ = (d̄₁ | d | d̄₂)` of the scope `Δ` of the instance `T = D.{s̄; l̄; p̄} ā`, the substitution
+`[ā / Δ]` of the scope, followed by the observation `x̄. t.(T.d')(x̄)` of the term `t` for each
+destructor `d'` of `d̄₁`.
+It is `obsSubst` at `θ = [ā / Δ]`, the substitution of the arguments of the instance. -/
 def Destructors.Pos.obsSubstOf {k' : Nat} {Γ' Δ : Scope} {d : Name} {p q ς : Grade}
     {ps' : List Parameter} {ns : List Name} {ds : Destructors k' Δ ns} {Ξ : Scope}
     {Θ : Telescope k' Ξ ps'} {B : Term k' (Ξ.extend ps'.length)}
@@ -666,8 +667,8 @@ def Context.substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Level k') :
   | .secondOrder ctx Θ A ψ => .secondOrder (ctx.substLevels ls')
       (Θ.substLevels ls') (A.substLevels ls') ψ
 
-/-- `Γ, Θ`: the context `Γ` extended by the entries of the telescope `Θ`, whose grades and parameters
-it ignores.
+/-- `Γ, Θ`: the context `Γ` extended by the entries of the telescope `Θ`, whose grades and
+parameters it ignores.
 RFC: `\mathsf{append}_\Gamma` -/
 def Context.append : {Γ : Scope} → {ps : List Parameter} → Context k Γ → Telescope k Γ ps →
     Context k (Γ.extend ps.length)
@@ -722,7 +723,8 @@ inductive Context.VarIn {k : Nat} : {Γ : Scope} → Context k Γ → Var Γ .va
       VarIn (ctx.var B) x.succ (A.rename Ren.weaken)
   /-- An entry before a second-order variable.
   RFC: `\in_\Gamma.x,Y` -/
-  | succSecondOrder {Γ : Scope} {ps : List Parameter} {ψ : ResultOwnership Grade ps.length} {ctx : Context k Γ}
+  | succSecondOrder {Γ : Scope} {ps : List Parameter} {ψ : ResultOwnership Grade ps.length}
+      {ctx : Context k Γ}
       {x : Var Γ .var} {A : Term k Γ} {Θ : Telescope k Γ ps} {B : Term k (Γ.extend ps.length)}
       (h : VarIn ctx x A) : VarIn (ctx.secondOrder Θ B ψ) x.succ (A.rename Ren.weaken)
 
@@ -731,8 +733,8 @@ type `A` in the context, by the cases of the last entry; the empty context, whic
 second-order variable, has no constructor, and the telescope and the type are weakened to the scope
 of the context. -/
 inductive Context.SecondOrderIn {k : Nat} : {Γ : Scope} → {ps : List Parameter} →
-    {ψ : ResultOwnership Grade ps.length} → Context k Γ → Var Γ (.secondOrder ps ψ) → Telescope k Γ ps →
-    Term k (Γ.extend ps.length) → Prop where
+    {ψ : ResultOwnership Grade ps.length} → Context k Γ → Var Γ (.secondOrder ps ψ) →
+    Telescope k Γ ps → Term k (Γ.extend ps.length) → Prop where
   /-- The last entry.
   RFC: `\in_\Gamma.X` -/
   | zero {Γ : Scope} {ps : List Parameter} {ψ : ResultOwnership Grade ps.length} {ctx : Context k Γ}
@@ -741,13 +743,15 @@ inductive Context.SecondOrderIn {k : Nat} : {Γ : Scope} → {ps : List Paramete
         (A.rename (Ren.liftN _ Ren.weaken))
   /-- An entry before a variable.
   RFC: `\in_\Gamma.X,y` -/
-  | succVar {Γ : Scope} {ps : List Parameter} {ψ : ResultOwnership Grade ps.length} {ctx : Context k Γ}
+  | succVar {Γ : Scope} {ps : List Parameter} {ψ : ResultOwnership Grade ps.length}
+      {ctx : Context k Γ}
       {X : Var Γ (.secondOrder ps ψ)} {Θ : Telescope k Γ ps} {A : Term k (Γ.extend ps.length)}
       {B : Term k Γ} (h : SecondOrderIn ctx X Θ A) :
       SecondOrderIn (ctx.var B) X.succ (Θ.rename Ren.weaken) (A.rename (Ren.liftN _ Ren.weaken))
   /-- An entry before a second-order variable.
   RFC: `\in_\Gamma.X,Y` -/
-  | succSecondOrder {Γ : Scope} {ps qs : List Parameter} {ψ : ResultOwnership Grade ps.length} {ψ' : ResultOwnership Grade qs.length}
+  | succSecondOrder {Γ : Scope} {ps qs : List Parameter} {ψ : ResultOwnership Grade ps.length}
+      {ψ' : ResultOwnership Grade qs.length}
       {ctx : Context k Γ} {X : Var Γ (.secondOrder ps ψ)} {Θ : Telescope k Γ ps}
       {A : Term k (Γ.extend ps.length)} {Θ' : Telescope k Γ qs} {B : Term k (Γ.extend qs.length)}
       (h : SecondOrderIn ctx X Θ A) :
@@ -759,7 +763,8 @@ inductive Context.SecondOrderIn {k : Nat} : {Γ : Scope} → {ps : List Paramete
 The renamings and the substitutions of the first order that give each variable itself change
 nothing, under the new variables of every abstraction. -/
 
-theorem Ren.lift_id_of {Γ : Scope} {b : Scope.Entry} {α : Ren Γ Γ} (h : ∀ {a} (x : Var Γ a), α x = x) :
+theorem Ren.lift_id_of {Γ : Scope} {b : Scope.Entry} {α : Ren Γ Γ}
+    (h : ∀ {a} (x : Var Γ a), α x = x) :
     ∀ {a} (x : Var (b :: Γ) a), Ren.lift α x = x
   | _, .zero => rfl
   | _, .succ x => congrArg Var.succ (h x)
@@ -803,7 +808,8 @@ theorem Term.rename_id_of {Γ : Scope} {α : Ren Γ Γ} (h : ∀ {a} (x : Var Γ
       Term.rename_id_of h t₂, Terms.rename_id_of (Ren.liftN_id_of _ h) As, Term.rename_id_of h t,
       DestructorBranches.rename_id_of h gs]
 
-theorem Args.rename_id_of {Γ : Scope} {a : List Parameter} {α : Ren Γ Γ} (h : ∀ {a} (x : Var Γ a), α x = x) :
+theorem Args.rename_id_of {Γ : Scope} {a : List Parameter} {α : Ren Γ Γ}
+    (h : ∀ {a} (x : Var Γ a), α x = x) :
     (ts : Args k Γ a) → ts.rename α = ts
   | .nil => rfl
   | .cons t ts => by rw [Args.rename, Term.rename_id_of h t, Args.rename_id_of h ts]
@@ -831,7 +837,8 @@ theorem Branches.rename_id_of {Γ : Scope} {α : Ren Γ Γ} (h : ∀ {a} (x : Va
     (us : Branches k Γ) → us.rename α = us
   | .nil => rfl
   | .cons n m es u us => by
-    rw [Branches.rename, Branches.rename_id_of h us, Term.rename_id_of (Ren.liftN_id_of _ (Ren.liftN_id_of _ h)) u]
+    rw [Branches.rename, Branches.rename_id_of h us,
+      Term.rename_id_of (Ren.liftN_id_of _ (Ren.liftN_id_of _ h)) u]
 
 theorem Telescope.rename_id_of {Γ : Scope} {ps : List Parameter}
     {α : Ren Γ Γ} (h : ∀ {a} (x : Var Γ a), α x = x) :
@@ -943,7 +950,8 @@ theorem Branches.subst₀_id_of {Γ : Scope} {σ : Subst₀ k Γ Γ}
     (h : ∀ {a} (x : Var Γ a), σ x = .var x) : (us : Branches k Γ) → us.subst₀ σ = us
   | .nil => rfl
   | .cons n m es u us => by
-    rw [Branches.subst₀, Branches.subst₀_id_of h us, Term.subst₀_id_of (Subst₀.liftN_id_of _ (Subst₀.liftN_id_of _ h)) u]
+    rw [Branches.subst₀, Branches.subst₀_id_of h us,
+      Term.subst₀_id_of (Subst₀.liftN_id_of _ (Subst₀.liftN_id_of _ h)) u]
 
 /-- A substitution of the first order that renames each variable to itself changes no telescope.
 RFC: `\mathsf{id}_\sigma.\Theta` -/

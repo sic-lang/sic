@@ -63,14 +63,16 @@ structure Subst.Liftable (sig : Signature)
   /-- The image of a second-order variable by a lifted substitution, at arguments of its telescope,
   substituted, is a term of its type, substituted, at these arguments. -/
   secondOrder : ∀ {Γ Δ : Scope} {ctx' : Context k Γ} {θ : Subst k Γ Δ} {ctx : Context k Δ}
-    {ps : List Parameter} {ψ : ResultOwnership Grading.Grade ps.length} {X : Var Δ (.secondOrder ps ψ)}
+    {ps : List Parameter} {ψ : ResultOwnership Grading.Grade ps.length}
+    {X : Var Δ (.secondOrder ps ψ)}
     {Θ : Telescope k Δ ps} {A : Term k (Δ.extend ps.length)} {ts : Args k Γ ps},
     Subst.Lifted @Base ctx' @θ ctx → ctx.SecondOrderIn X Θ A → HasArgs sig ctx' ts (Θ.subst θ) →
       HasType sig ctx' ((θ X).instantiate ts) ((A.subst (Subst.liftN _ θ)).instantiate ts)
   /-- The images of a second-order variable by a lifted substitution, at equal arguments of its
   telescope, substituted, are equal at its type, substituted, at the first arguments. -/
   eqSecondOrder : ∀ {Γ Δ : Scope} {ctx' : Context k Γ} {θ : Subst k Γ Δ} {ctx : Context k Δ}
-    {ps : List Parameter} {ψ : ResultOwnership Grading.Grade ps.length} {X : Var Δ (.secondOrder ps ψ)}
+    {ps : List Parameter} {ψ : ResultOwnership Grading.Grade ps.length}
+    {X : Var Δ (.secondOrder ps ψ)}
     {Θ : Telescope k Δ ps} {A : Term k (Δ.extend ps.length)} {ts us : Args k Γ ps},
     Subst.Lifted @Base ctx' @θ ctx → ctx.SecondOrderIn X Θ A → EqArgs sig ctx' ts us (Θ.subst θ) →
       EqTerm sig ctx' ((θ X).instantiate ts) ((θ X).instantiate us)
@@ -145,7 +147,8 @@ theorem Subst.Liftable.ofSecondOrderIn
   varIn := varIn
 
 -- ADE: `wk`, `wkEq`, `wkTerm` and `wkEqTerm`, in `Definition/Typed/Weakening.agda`, and `subst-⊢`,
--- `subst-⊢≡`, `subst-⊢∷` and `subst-⊢≡∷`, in `Definition/Typed/Substitution/Primitive/Primitive.agda`.
+-- `subst-⊢≡`, `subst-⊢∷` and `subst-⊢≡∷`, in
+-- `Definition/Typed/Substitution/Primitive/Primitive.agda`.
 /-- The judgments in a context are stable under the lifted substitutions of a family. -/
 structure Subst.Stable (sig : Signature)
     (Base : ∀ {Γ Δ : Scope}, Context k Γ → Subst k Γ Δ → Context k Δ → Prop) : Prop where
@@ -202,7 +205,8 @@ structure Subst.Stable (sig : Signature)
       EqTelescope sig ctx' (Θ₁.subst θ) (Θ₂.subst θ) κ
 
 -- ADE: `wk`, `wkEq`, `wkTerm` and `wkEqTerm`, in `Definition/Typed/Weakening.agda`, and `subst-⊢`,
--- `subst-⊢≡`, `subst-⊢∷` and `subst-⊢≡∷`, in `Definition/Typed/Substitution/Primitive/Primitive.agda`.
+-- `subst-⊢≡`, `subst-⊢∷` and `subst-⊢≡∷`, in
+-- `Definition/Typed/Substitution/Primitive/Primitive.agda`.
 /-- The judgments in a context are stable under the lifted substitutions of a family that gives what
 `Subst.Liftable` says. -/
 theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig @Base := by
@@ -364,24 +368,29 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
     · intro i j T' d p q ς ps₁ Ξ Θ B ψ hi hd
       have e := congrArg (Term.subst (Subst.liftN ps₁.length (Subst.liftN 3 θ)))
         (hB i j T' d p q ς ps₁ Ξ Θ B ψ hi hd)
-      rw [Term.subst_subst_of (Subst.liftN_subst_of _ (hc (.succ (.succ .zero)) (.succ (.succ .zero)) rfl hd)),
+      rw [Term.subst_subst_of
+          (Subst.liftN_subst_of _ (hc (.succ (.succ .zero)) (.succ (.succ .zero)) rfl hd)),
         Term.subst_subst_of (Subst.liftN_subst_of _ (hc (.succ .zero) (.succ .zero) rfl hd))] at e
       exact e
     · intro i j T' d p q ς ps₁ Ξ Θ B ψ A' hi hA' hd hn
       obtain ⟨A₀, hA₀, rfl⟩ := Terms.get_subst_inv _ hA'
       have ih := hBt_ih i j T' d p q ς ps₁ Ξ Θ B ψ A₀ hi hA₀ hd hn hL
         ((((hθ.var _).var _).var _).append _)
-      erw [Term.subst_lift_rename_weaken, Telescope.subst_subst_of (hc (.succ (.succ .zero)) (.succ (.succ .zero)) rfl hd),
-        Term.subst_subst_of (Subst.liftN_subst_of _ (hc (.succ (.succ .zero)) (.succ (.succ .zero)) rfl hd))] at ih
+      erw [Term.subst_lift_rename_weaken,
+        Telescope.subst_subst_of (hc (.succ (.succ .zero)) (.succ (.succ .zero)) rfl hd),
+        Term.subst_subst_of
+          (Subst.liftN_subst_of _ (hc (.succ (.succ .zero)) (.succ (.succ .zero)) rfl hd))] at ih
       exact ih
     · intro i j T' d p q ς ps₁ Ξ Θ B ψ A' g hi hA' hd hn hg
       obtain ⟨A₀, hA₀, rfl⟩ := Terms.get_subst_inv _ hA'
       obtain ⟨g₀, hg₀, rfl⟩ := DestructorBranches.get_subst_inv _ hg
       have ih := hgt_ih i j T' d p q ς ps₁ Ξ Θ B ψ A₀ g₀ hi hA₀ hd hn hg₀ hL
         ((((hθ.var _).var _).var _).append _)
-      erw [Term.subst_lift_rename_weaken, Telescope.subst_subst_of (hc (.succ (.succ .zero)) (.succ (.succ .zero)) rfl hd)] at ih
+      erw [Term.subst_lift_rename_weaken,
+        Telescope.subst_subst_of (hc (.succ (.succ .zero)) (.succ (.succ .zero)) rfl hd)] at ih
       simp only [Term.subst] at ih
-      erw [Term.subst_subst_of (Subst.liftN_subst_of _ (hc (.succ (.succ .zero)) (.succ (.succ .zero)) rfl hd)),
+      erw [Term.subst_subst_of
+          (Subst.liftN_subst_of _ (hc (.succ (.succ .zero)) (.succ (.succ .zero)) rfl hd)),
         Term.observation_subst, Term.observation_subst,
         InstanceArgs.subst_liftN_rename_weakenN 3 θ as] at ih
       exact ih
@@ -393,8 +402,9 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
         hg₀ hL ((((hθ.var _).var _).var _).append _)
       replace ih : HasType sig _ _ ((((A₀'.rename (Ren.liftN 2 (Ren.weakenN 3))).rename
           (Ren.liftN 2 (Ren.weakenN ps₁.length))).instantiate
-            (Args.cons (p := p₀) ((Term.var₀ (.succ (.succ .zero)) : Term k (Δ.extend 3)).observation
-              T'.name qs ls ps (as.rename (Ren.weakenN 3)) d ps₁)
+            (Args.cons (p := p₀)
+              ((Term.var₀ (.succ (.succ .zero)) : Term k (Δ.extend 3)).observation
+                T'.name qs ls ps (as.rename (Ren.weakenN 3)) d ps₁)
             (Args.cons (p := p₀) ((Term.var₀ (.succ .zero) : Term k (Δ.extend 3)).observation
               T'.name qs ls ps (as.rename (Ren.weakenN 3)) d ps₁) .nil))).subst
             (Subst.liftN ps₁.length (Subst.liftN 3 θ))) := ih
@@ -590,7 +600,8 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
       (States.get_subst θ hS₁) (States.get_subst θ hS₂) (hss_ih hL hθ)
       ((States.length_subst θ Ss₁).trans hSl₁) ((States.length_subst θ Ss₂).trans hSl₂) ?_
       (fun j => by rw [States.sorts_subst, States.sorts_subst]; exact hSk j) ?_ ?_
-      ((DestructorBranches.length_subst θ gs₁).trans hgl₁) ((DestructorBranches.length_subst θ gs₂).trans hgl₂)
+      ((DestructorBranches.length_subst θ gs₁).trans hgl₁)
+      ((DestructorBranches.length_subst θ gs₂).trans hgl₂)
       ?_ ?_
     · intro j T' hj
       obtain ⟨ps'', S₁', S₂', h₁, h₂⟩ := hSs j T' hj
@@ -695,7 +706,8 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
     intro sig k Δ ctx decl D T qs ls ps as r Ss gs h' i ps' S ss d p q ς ps₀ Ξ₀ Θ₀ B₀ ψ₀ g bs h hqp
       hl hadm hpre has hh hS hss hi hd hg hbs hSl hSs hSt hgl hgs hgt has_ih hss_ih hbs_ih hSt_ih
       hgt_ih Base Γ ctx' θ hL hθ
-    rw [Term.obs_subst, Term.corec_subst, Term.observed_subst, Term.instantiate_subst, Term.instantiate_subst,
+    rw [Term.obs_subst, Term.corec_subst, Term.observed_subst,
+      Term.instantiate_subst, Term.instantiate_subst,
       Args.subst_liftN_rename_weakenN, Term.instantiate_subst, Term.subst_subst_of
         (Subst.liftN_subst_of _ (hd.obsSubstOf_subst θ D qs ls ps as _)),
       Term.corec_subst]

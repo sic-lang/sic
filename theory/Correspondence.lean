@@ -14,15 +14,17 @@ A page of the progress, `correspondence.md`, gives for each of these files how m
 are formalized, as the parent chapter of their pages.
 
 Run with the directory of the RFCs, the URL of their files, the directory of the pages and the
-directories of the libraries, `Sic/` and `SicExample/`, whose modules it imports, as Lake builds them; it prints the
-entries of the page of the progress and of the pages for the summary of the book.
+directories of the libraries, `Sic/` and `SicExample/`, whose modules it imports, as Lake builds
+them; it prints the entries of the page of the progress and of the pages for the summary of the
+book.
 A name ends its line, which may break the formula after it: in the last column of a formula,
 `&&(…)`, or after the fraction of a rule, `\;(…)`, as the check `names` of the RFCs requires.
 The formula of a name is the part of its block of math between the separators, `\\[1em]` after a
 formula and `\\[2em]` after a rule, that holds the line of the name, inside the environment of the
 block.
 A doc string gives the names on a line that starts with `RFC:`, each in a code span, written exactly
-as the RFC writes it inside its parentheses, such as ``RFC: `\mathsf{op}_p.{+}`, `\mathsf{order}_p` ``.
+as the RFC writes it inside its parentheses, such as
+``RFC: `\mathsf{op}_p.{+}`, `\mathsf{order}_p` ``.
 -/
 
 open Lean
@@ -60,7 +62,8 @@ def nameOfLine (line : String) : Option String := Id.run do
 letters, the digits, the hyphens and the underscores. -/
 def anchorOf (heading : String) : String :=
   String.map (fun c => if c == ' ' then '-' else c)
-    (String.ofList (heading.toLower.toList.filter fun c => c.isAlphanum || c == ' ' || c == '-' || c == '_'))
+    (String.ofList (heading.toLower.toList.filter fun c =>
+      c.isAlphanum || c == ' ' || c == '-' || c == '_'))
 
 /-- The names of a block of math, each with its formula: the part of the block between the
 separators, `\\[1em]` after a formula and `\\[2em]` after a rule, that holds the line of the name,
@@ -121,7 +124,8 @@ def readNames (dir : System.FilePath) (file : String) : IO (String × Array RfcN
       heading := text
   return (title, names)
 
-/-- The Markdown files of the RFCs, in `text/` and its subdirectories, in the order of their paths. -/
+/-- The Markdown files of the RFCs, in `text/` and its subdirectories, in the order of their
+paths. -/
 def rfcFiles (dir : System.FilePath) : IO (Array String) := do
   let files ← (dir / "text").walkDir
   let files := files.filterMap fun path =>
@@ -179,8 +183,8 @@ def declarationsOf (dirs : List (Name × System.FilePath)) :
   let env ← getEnv
   let mut result := {}
   for (decl, _) in env.constants.map₁.toList do
-    -- The declarations that Lean generates, such as the unary function of a definition by well-founded
-    -- recursion, have the doc string of their definition but no position of their own.
+    -- The declarations that Lean generates, such as the unary function of a definition by
+    -- well-founded recursion, have the doc string of their definition but no position of their own.
     if decl.isInternal then continue
     let some idx := env.getModuleIdxFor? decl | continue
     let module := env.header.moduleNames[idx.toNat]!
@@ -208,7 +212,8 @@ then the source of each declaration that formalizes it. -/
 def page (url path title : String) (names : Array RfcName)
     (decls : Std.HashMap String (Array Formalization)) : String := Id.run do
   let mut out := s!"# {title}\n\n"
-  out := out ++ s!"Each name of [{title}]({url}/{names[0]!.file}) is given with its formula, then with the source of the declarations that formalize it.\n"
+  out := out ++ s!"Each name of [{title}]({url}/{names[0]!.file}) is given with its formula, then \
+    with the source of the declarations that formalize it.\n"
   for n in names do
     out := out ++ s!"\n## $({n.name})$\n\n"
     out := out ++ s!"In [{n.section_}]({url}/{n.file}#{n.anchor}):\n\n$$\n{n.formula}\n$$\n"
@@ -236,11 +241,14 @@ out of all its names, and their percentage, rounded down so that 100% means all 
 def progressPage (files : Array Progress) : String := Id.run do
   let percentage (formalized names : Nat) := s!"{formalized * 100 / names}%"
   let mut out := "# Correspondence\n\n"
-  out := out ++ "Each file of the RFCs that names definitions, formulas or rules has a page, which gives each name with its formula and the declarations that formalize it.\n"
-  out := out ++ "The table gives, for each of these pages, how many of its names are formalized, out of all its names.\n\n"
+  out := out ++ "Each file of the RFCs that names definitions, formulas or rules has a page, which \
+    gives each name with its formula and the declarations that formalize it.\n"
+  out := out ++ "The table gives, for each of these pages, how many of its names are formalized, \
+    out of all its names.\n\n"
   out := out ++ "| Page | Formalized | Percentage |\n|---|--:|--:|\n"
   for f in files do
-    out := out ++ s!"| [{f.title}]({f.path}) | {f.formalized} / {f.names} | {percentage f.formalized f.names} |\n"
+    out := out ++ s!"| [{f.title}]({f.path}) | {f.formalized} / {f.names} | \
+      {percentage f.formalized f.names} |\n"
   let names := files.foldl (· + ·.names) 0
   let formalized := files.foldl (· + ·.formalized) 0
   out := out ++ s!"| Total | {formalized} / {names} | {percentage formalized names} |\n"
@@ -259,7 +267,8 @@ unsafe def main : List String → IO UInt32
       forEachModuleInDir dir fun module => modules.modify (·.push (root ++ module))
     let env ← importModules ((← modules.get).map ({ module := · })) {} (loadExts := true)
     let (decls, _) ←
-      (declarationsOf (roots.zip (dirs.map System.FilePath.mk))).toIO { fileName := "<Correspondence>", fileMap := default } { env }
+      (declarationsOf (roots.zip (dirs.map System.FilePath.mk))).toIO
+        { fileName := "<Correspondence>", fileMap := default } { env }
     let mut known : Std.HashSet String := {}
     let mut progress := #[]
     IO.FS.createDirAll out
@@ -282,5 +291,6 @@ unsafe def main : List String → IO UInt32
         IO.eprintln s!"{d.name} formalizes {name}, which no RFC names"
     return if unknown.isEmpty then 0 else 1
   | _ => do
-    IO.eprintln "usage: lean --run Correspondence.lean <RFCs> <URL of their files> <pages> <directory of a library>…"
+    IO.eprintln "usage: lean --run Correspondence.lean <RFCs> <URL of their files> <pages> \
+      <directory of a library>…"
     return 2

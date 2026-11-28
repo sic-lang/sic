@@ -181,7 +181,8 @@ theorem RunsAs.recursor_of_redStar (hd : sig.Distinct)
     (hrun : RunsAs sig ι P H
       (.recursor r ς χ' T'.name qs ls ps (as.subst σ) v κ (Cs.subst σ) (us.subst σ)) b
       ((C'.subst (Subst.lift σ)).subst₀ (Subst₀.single v))) :
-    RunsAs sig ι P H (.recursor r ς χ' T'.name qs ls ps (as.subst σ) t κ (Cs.subst σ) (us.subst σ)) b
+    RunsAs sig ι P H
+      (.recursor r ς χ' T'.name qs ls ps (as.subst σ) t κ (Cs.subst σ) (us.subst σ)) b
       ((C'.subst (Subst.lift σ)).subst₀ (Subst₀.single t)) := by
   have hvv := (ValidEqTerm₀.redStar_iff hd htv).1 hvt
   have hrv := hrec j T' C' hj hCj σ hσ v v (hvv.trans hvv.symm)
@@ -274,7 +275,8 @@ theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         ((sig.caseFieldParams D qs ps).getD [])).rename g) a v H₃ tr ∧
       H'.Extends H₃ ∧
       ∀ C' : Term 0 (.var :: Γ), Cs.get j = some ⟨0, C'⟩ →
-        RunsAs sig ι P H₃ (.recursor r ς χ' T'.name qs ls ps (as.subst σ) w κ (Cs.subst σ) (us.subst σ))
+        RunsAs sig ι P H₃
+          (.recursor r ς χ' T'.name qs ls ps (as.subst σ) w κ (Cs.subst σ) (us.subst σ))
           v ((C'.subst (Subst.lift σ)).subst₀ (Subst₀.single w)) := by
   have ⟨hRs, hctx, hsorts, hrec, hg, hχ⟩ := hrp
   obtain ⟨hCs, hCv, hus⟩ := hprem
@@ -337,8 +339,8 @@ theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
           fun ⟨v, w, hv, hw, hx⟩ => ⟨v, w, (ha v).2 hv, (hb w).2 hw, hx⟩⟩)
     hRt hρ (hctx i j T' con hi) hθ (hNM _ T' hT' con hcon _ _ hself) hrs hrs
   obtain ⟨gs₀, hgs, hget⟩ := Branches.get_erase sig Mode.oneOne.erased hΓ r us
-    (sig.recursiveResults T.name qs ps ⟨κ.quality, r, ς⟩ χ') ((sig.caseFieldParams T.name qs ps).getD [])
-    hu
+    (sig.recursiveResults T.name qs ps ⟨κ.quality, r, ς⟩ χ')
+    ((sig.caseFieldParams T.name qs ps).getD []) hu
   -- The recursive results that the erasure reads, those of the fields of the constructor.
   have hws : ((sig.recursiveResults T.name qs ps ⟨κ.quality, r, ς⟩ χ').drop i).headD [] =
       con.recursiveResults sig ⟨κ.quality, r, ς⟩ decl.names qs ps χ' hqp.inst := by
@@ -490,7 +492,8 @@ theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
   -- allows.
   have hκ : ∀ l : Fin (con.params hqp.inst).length, ∃ π₀ ϱ₀,
       πv[(l : Nat)]? = some π₀ ∧ ϱv[(l : Nat)]? = some ϱ₀ ∧
-      r.fieldCoefficient ((((sig.caseFieldParams T.name qs ps).getD []).drop i).headD [])[(l : Nat)]?
+      r.fieldCoefficient
+          ((((sig.caseFieldParams T.name qs ps).getD []).drop i).headD [])[(l : Nat)]?
         ≤ ϱ₀ * (r.run * π₀) := by
     intro l
     obtain ⟨p', hp'⟩ : ∃ p', (con.params hqp.inst)[(l : Nat)]? = some p' :=

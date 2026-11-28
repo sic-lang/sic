@@ -7,8 +7,9 @@ public import Sic.Core.Lifting
 
 The liftings of annex 13 of RFC 36 hold in every signature that has the entries of theirs: the
 relations read their signature only by the entries that it has, the declaration of the type of an
-instance and that of its lifting, so that a signature that has these type declarations gives the same premises, as a signature with
-more entries does, and as the signature of the meaning does, in which the constants alone change.
+instance and that of its lifting, so that a signature that has these type declarations gives the
+same premises, as a signature with more entries does, and as the signature of the meaning does, in
+which the constants alone change.
 
 A lifting is checked in the signature before it, while a later entry reads it in its own
 signature, which has more entries.
@@ -52,7 +53,8 @@ theorem Destructors.Factor.ofTypeDeclarations
       {ds : Destructors k Γ' ns} → {π : Option Grade} → Destructors.Factor sig ρ ds π →
         Destructors.Factor sig' ρ ds π
   | _, _, _, _, _, _, _, .nil => .nil
-  | _, _, _, _, _, _, _, .cons hB hds => .cons (hB.ofTypeDeclarations hs) (hds.ofTypeDeclarations hs)
+  | _, _, _, _, _, _, _, .cons hB hds =>
+    .cons (hB.ofTypeDeclarations hs) (hds.ofTypeDeclarations hs)
 
 end
 
@@ -88,7 +90,8 @@ theorem InstanceArgs.Lifts.ofTypeDeclarations
       {as' : InstanceArgs k Γ' Δ'} → InstanceArgs.Lifts sig v ρ ns as S ms as' →
         InstanceArgs.Lifts sig' v ρ ns as S ms as'
   | _, _, _, _, _, _, _, _, _, _, .nil => .nil
-  | _, _, _, _, _, _, _, _, _, _, .lifted has hB => .lifted (has.ofTypeDeclarations hs) (hB.ofTypeDeclarations hs)
+  | _, _, _, _, _, _, _, _, _, _, .lifted has hB =>
+    .lifted (has.ofTypeDeclarations hs) (hB.ofTypeDeclarations hs)
   | _, _, _, _, _, _, _, _, _, _, .absent has hB hn => .absent (has.ofTypeDeclarations hs) hB hn
 
 end

@@ -29,15 +29,17 @@ open Sic.Grading
 /-! ## Declarations -/
 
 /-- `mk : ()`, the constructor of the unit, without fields. -/
-def Prelude.unitMk : Constructor 0 0 1 [] := { name := "mk", params := fun _ => [], fields := fun _ => .nil }
+def Prelude.unitMk : Constructor 0 0 1 [] :=
+  { name := "mk", params := fun _ => [], fields := fun _ => .nil }
 
 /-- `Unit ≔ mk : ()`, the type of the unit, which uses no parameter. -/
 def Prelude.unitType : DataType 0 0 1 [] :=
-  { name := "Unit", usage := fun _ => 𝟘ᶜ, positive := fun _ => false, constructors := [Prelude.unitMk] }
+  { name := "Unit", usage := fun _ => 𝟘ᶜ,
+    positive := fun _ => false, constructors := [Prelude.unitMk] }
 
 -- ADE: `Unitʷ` and `Unitˢ`, in `Definition/Untyped.agda`, as a declared type.
-/-- `data.{; l; | ⊤} ε : U_l where Unit ▶ 00ᵞ ≔ mk : ε`: the unit, at each level, with a single constructor
-without fields.
+/-- `data.{; l; | ⊤} ε : U_l where Unit ▶ 00ᵞ ≔ mk : ε`: the unit, at each level, with a single
+constructor without fields.
 RFC: `\mathsf{prelude}.\mathsf{Unit}` -/
 def Prelude.unit : TypeDeclaration where
   sorts := 0
@@ -51,13 +53,15 @@ def Prelude.unit : TypeDeclaration where
 
 /-- The ownership of the result of the second parameter `X` of the pair, a type, which states
 nothing. -/
-def Prelude.pairOwnership : ResultOwnership Grade 1 := ⟨some .unrestrictedUnrestricted, fun _ => none⟩
+def Prelude.pairOwnership : ResultOwnership Grade 1 :=
+  ⟨some .unrestrictedUnrestricted, fun _ => none⟩
 
 /-- The scope of the parameters of the pair, `A` and `X`, the last one first: `X` is a second-order
 variable over a variable `x : A`, whose uses in `X` its grade `ωωᵖ` does not bound, since the scope
 of the parameters is the same at all the instances. -/
 abbrev Prelude.pairScope : Scope :=
-  [.secondOrder [⟨.unrestrictedUnrestricted, .unrestrictedUnrestricted⟩] Prelude.pairOwnership, .var]
+  [.secondOrder [⟨.unrestrictedUnrestricted, .unrestrictedUnrestricted⟩] Prelude.pairOwnership,
+    .var]
 
 /-- `mk : (x : A ▶ p; ωωᵖ ◀ r, y : X[x] ▶ 11ᵖ; 00ᵖ ◀ 11ᵖ)`, the constructor of the pair. -/
 def Prelude.pairMk : Constructor 1 2 2 Prelude.pairScope where
@@ -74,7 +78,8 @@ def Prelude.pairType : DataType 1 2 2 Prelude.pairScope :=
     positive := fun _ => true, constructors := [Prelude.pairMk] }
 
 -- ADE: `Σʷ` and `Σˢ`, in `Definition/Untyped.agda`, as a declared type.
-/-- `data.{s; l₁, l₂; p, r | s = Ω → ⌞p⌟ ≠ 11ᵐ} (A : s_{l₁}, X : (x : A ▶ ωωᵖ; ωωᵖ ◀ ωωᵖ ⊢ U_{l₂} ◀ ωωᵖ))
+/-- `data.{s; l₁, l₂; p, r | s = Ω → ⌞p⌟ ≠ 11ᵐ} (A : s_{l₁},
+X : (x : A ▶ ωωᵖ; ωωᵖ ◀ ωωᵖ ⊢ U_{l₂} ◀ ωωᵖ))
 : U_{l₁ ⊔ l₂} where Pair ▶ 00ᵞ • p • 11ᵖ ≔ mk : (x : A ▶ p; ωωᵖ ◀ r, y : X[x] ▶ 11ᵖ; 00ᵖ ◀ 11ᵖ)`:
 the pair of a term of `A`, of any sort, used with the grade `p` and of the requirement `r`, and of a
 term of `X[x]`, used once, in a universe; the constraint admits the instances where a proposition
@@ -173,9 +178,9 @@ def Telescope.pack {Γ : Scope} : {ps : List Parameter} → Telescope k Γ ps �
       [(κs.headD ⟨.type, l⟩).level, Telescope.packLevel κs.tail l] [p.usage, p.requirement]
       (Prelude.pairArgs A (Θ.pack κs.tail l))
 
-/-- `⟨t̄⟩_{Θ; κ̄; l}`: the arguments `t̄` of the telescope `Θ`, whose entries live in the sorts `κ̄`,
-packed as a term of `⟨Θ⟩_{κ̄; l}`, the nested pairs of the arguments, which end with the unit of
-`U_l`; each pair carries its instance, which the rest of the telescope, instantiated by the
+/-- `⟨t̄⟩_{Θ; κ̄; l}`: the arguments `t̄` of the telescope `Θ`, whose entries live in the sorts
+`κ̄`, packed as a term of `⟨Θ⟩_{κ̄; l}`, the nested pairs of the arguments, which end with the unit
+of `U_l`; each pair carries its instance, which the rest of the telescope, instantiated by the
 arguments before it, gives.
 RFC: `\mathsf{pack}_{\bar t}` -/
 def Args.pack {Γ : Scope} : {ps : List Parameter} → Args k Γ ps → Telescope k Γ ps →
@@ -219,7 +224,8 @@ theorem Signature.HasPrelude.step {sig : Signature} (hpre : sig.HasPrelude) :
 /-- The type `X[y]` of the second field of the pair, at the abstraction `x. B` for `X`, is `B`. -/
 theorem Prelude.pairSecond {Γ : Scope} (B : Term k (.var :: Γ)) :
     (B.rename (Ren.liftN 1 Ren.weaken)).instantiate
-      (ps := [⟨.unrestrictedUnrestricted, .unrestrictedUnrestricted⟩]) (.cons (Term.var₀ .zero) .nil) =
+      (ps := [⟨.unrestrictedUnrestricted, .unrestrictedUnrestricted⟩])
+      (.cons (Term.var₀ .zero) .nil) =
       B :=
   Term.subst₀_single_zero_rename_lift_weaken B
 
@@ -229,7 +235,8 @@ theorem Telescope.pack_subst : {Γ Δ : Scope} → {ps : List Parameter} → (θ
       (Θ.pack κs l).subst θ = (Θ.subst θ).pack κs l
   | _, _, [], _, .nil, _, _ => rfl
   | _, _, _ :: _, θ, .cons _ _ A Θ, κs, l => by
-    show Term.inst _ _ _ _ (Prelude.pairArgs (A.subst θ) ((Θ.pack κs.tail l).subst (Subst.lift θ))) = _
+    show Term.inst _ _ _ _
+      (Prelude.pairArgs (A.subst θ) ((Θ.pack κs.tail l).subst (Subst.lift θ))) = _
     rw [Telescope.pack_subst (Subst.lift θ) Θ]
     rfl
 
@@ -255,8 +262,10 @@ theorem Args.pack_rename : {Γ Δ : Scope} → {ps : List Parameter} → (α : R
     have h₂ := Telescope.subst₀_rename_comm_of (σ₁ := Subst₀.single t) (α₁ := α)
       (σ₂ := Subst₀.single (t.rename α)) (α₂ := Ren.lift α) (fun x => by cases x <;> rfl) Θ
     have h₃ := Telescope.pack_rename (Ren.lift α) Θ κs.tail l
-    show Term.ctor _ _ _ _ (Prelude.pairArgs (A.rename α) ((Θ.pack κs.tail l).rename (Ren.lift α))) _
-      (.cons (t.rename α) (.cons ((ts.pack (Θ.subst₀ (Subst₀.single t)) κs.tail l).rename α) .nil)) = _
+    show Term.ctor _ _ _ _
+      (Prelude.pairArgs (A.rename α) ((Θ.pack κs.tail l).rename (Ren.lift α))) _
+      (.cons (t.rename α)
+        (.cons ((ts.pack (Θ.subst₀ (Subst₀.single t)) κs.tail l).rename α) .nil)) = _
     rw [h₁, h₂, h₃]
     rfl
 
@@ -291,11 +300,14 @@ theorem Term.unpack_subst₀ (r : Grade) : {Γ Δ : Scope} → {ps : List Parame
         Term.unpack r (u.subst₀ σ) (Θ.subst₀ σ) κs l κ (C.subst₀ σ) (b.subst₀ (Subst₀.liftN _ σ))
   | _, _, [], σ, u, .nil, _, l, κ, C, b => by
     show Term.recursor r Grade.one Grade.one "Unit" [] [l] [] .nil (u.subst₀ σ) κ
-      (.cons 0 ((C.rename Ren.weaken).subst₀ (Subst₀.lift σ)) .nil) (.cons 0 0 #v[] (b.subst₀ σ) .nil) =
+      (.cons 0 ((C.rename Ren.weaken).subst₀ (Subst₀.lift σ)) .nil)
+      (.cons 0 0 #v[] (b.subst₀ σ) .nil) =
       Term.recursor r Grade.one Grade.one "Unit" [] [l] [] .nil (u.subst₀ σ) κ
       (.cons 0 ((C.subst₀ σ).rename Ren.weaken) .nil) (.cons 0 0 #v[] (b.subst₀ σ) .nil)
-    exact congrArg (fun X => Term.recursor r Grade.one Grade.one "Unit" [] [l] [] .nil (u.subst₀ σ) κ (.cons 0 X .nil)
-      (.cons 0 0 #v[] (b.subst₀ σ) .nil)) (Term.rename_weaken_subst₀_lift σ C)
+    exact congrArg
+      (fun X => Term.recursor r Grade.one Grade.one "Unit" [] [l] [] .nil (u.subst₀ σ) κ
+        (.cons 0 X .nil) (.cons 0 0 #v[] (b.subst₀ σ) .nil))
+      (Term.rename_weaken_subst₀_lift σ C)
   | _, _, _ :: ps, σ, u, .cons _ p A Θ, κs, l, κ, C, b => by
     show Term.recursor r Grade.one Grade.one "Pair" _ _ _
       (Prelude.pairArgs (A.subst₀ σ) ((Θ.pack κs.tail l).subst₀ (Subst₀.lift σ))) (u.subst₀ σ) κ
@@ -305,8 +317,9 @@ theorem Term.unpack_subst₀ (r : Grade) : {Γ Δ : Scope} → {ps : List Parame
           (Subst₀.lift (Subst₀.lift σ))) .nil) = _
     have h₁ := Telescope.pack_subst₀ (Subst₀.lift σ) Θ κs.tail l
     have h₂ := Term.rename_weaken_subst₀_lift (b := .var) σ C
-    have h₃ := Term.unpack_subst₀ r (Subst₀.lift (Subst₀.lift σ)) (.var₀ .zero) (Θ.rename Ren.weaken)
-      κs.tail l κ (C.rename (Ren.weakenN 2)) (b.rename (Ren.liftN ps.length Ren.weaken))
+    have h₃ := Term.unpack_subst₀ r (Subst₀.lift (Subst₀.lift σ)) (.var₀ .zero)
+      (Θ.rename Ren.weaken) κs.tail l κ (C.rename (Ren.weakenN 2))
+      (b.rename (Ren.liftN ps.length Ren.weaken))
     have h₅ := (Telescope.subst₀_rename_comm_of (σ₁ := Subst₀.lift (e := .var) σ)
       (α₁ := Ren.weaken (e := .var)) (σ₂ := Subst₀.lift (e := .var) (Subst₀.lift (e := .var) σ))
       (α₂ := Ren.weaken (e := .var)) (fun _ => rfl) Θ).symm
@@ -324,9 +337,10 @@ theorem Term.unpack_subst₀ (r : Grade) : {Γ Δ : Scope} → {ps : List Parame
     show _ = Term.recursor r Grade.one Grade.one "Pair" _ _ _
       (Prelude.pairArgs (A.subst₀ σ) ((Θ.subst₀ (Subst₀.lift σ)).pack κs.tail l)) (u.subst₀ σ) κ
       (.cons 0 ((C.subst₀ σ).rename Ren.weaken) .nil)
-      (.cons 2 0 #v[] (Term.unpack r (.var₀ .zero) ((Θ.subst₀ (Subst₀.lift σ)).rename Ren.weaken) κs.tail l κ
-        ((C.subst₀ σ).rename (Ren.weakenN 2))
-        ((b.subst₀ (Subst₀.liftN ps.length (Subst₀.lift σ))).rename (Ren.liftN ps.length Ren.weaken))) .nil)
+      (.cons 2 0 #v[] (Term.unpack r (.var₀ .zero) ((Θ.subst₀ (Subst₀.lift σ)).rename Ren.weaken)
+        κs.tail l κ ((C.subst₀ σ).rename (Ren.weakenN 2))
+        ((b.subst₀ (Subst₀.liftN ps.length (Subst₀.lift σ))).rename
+          (Ren.liftN ps.length Ren.weaken))) .nil)
     rw [h₁]
     let F := fun (X : Term k (.var :: _)) (Y : Term k (.var :: .var :: _)) =>
       Term.recursor r Grade.one Grade.one "Pair" [(κs.headD ⟨.type, l⟩).quality]
@@ -390,11 +404,14 @@ theorem Term.unpack_subst (r : Grade) : {Γ Δ : Scope} → {ps : List Parameter
         Term.unpack r (u.subst θ) (Θ.subst θ) κs l κ (C.subst θ) (b.subst (Subst.liftN _ θ))
   | _, _, [], θ, u, .nil, _, l, κ, C, b => by
     show Term.recursor r Grade.one Grade.one "Unit" [] [l] [] .nil (u.subst θ) κ
-      (.cons 0 ((C.rename Ren.weaken).subst (Subst.lift θ)) .nil) (.cons 0 0 #v[] (b.subst θ) .nil) =
+      (.cons 0 ((C.rename Ren.weaken).subst (Subst.lift θ)) .nil)
+      (.cons 0 0 #v[] (b.subst θ) .nil) =
       Term.recursor r Grade.one Grade.one "Unit" [] [l] [] .nil (u.subst θ) κ
       (.cons 0 ((C.subst θ).rename Ren.weaken) .nil) (.cons 0 0 #v[] (b.subst θ) .nil)
-    exact congrArg (fun X => Term.recursor r Grade.one Grade.one "Unit" [] [l] [] .nil (u.subst θ) κ (.cons 0 X .nil)
-      (.cons 0 0 #v[] (b.subst θ) .nil)) (Term.subst_lift_rename_weaken θ C)
+    exact congrArg
+      (fun X => Term.recursor r Grade.one Grade.one "Unit" [] [l] [] .nil (u.subst θ) κ
+        (.cons 0 X .nil) (.cons 0 0 #v[] (b.subst θ) .nil))
+      (Term.subst_lift_rename_weaken θ C)
   | _, _, _ :: ps, θ, u, .cons _ p A Θ, κs, l, κ, C, b => by
     show Term.recursor r Grade.one Grade.one "Pair" _ _ _
       (Prelude.pairArgs (A.subst θ) ((Θ.pack κs.tail l).subst (Subst.lift θ))) (u.subst θ) κ
@@ -417,9 +434,10 @@ theorem Term.unpack_subst (r : Grade) : {Γ Δ : Scope} → {ps : List Parameter
     show _ = Term.recursor r Grade.one Grade.one "Pair" _ _ _
       (Prelude.pairArgs (A.subst θ) ((Θ.subst (Subst.lift θ)).pack κs.tail l)) (u.subst θ) κ
       (.cons 0 ((C.subst θ).rename Ren.weaken) .nil)
-      (.cons 2 0 #v[] (Term.unpack r (.var₀ .zero) ((Θ.subst (Subst.lift θ)).rename Ren.weaken) κs.tail l κ
-        ((C.subst θ).rename (Ren.weakenN 2))
-        ((b.subst (Subst.liftN ps.length (Subst.lift θ))).rename (Ren.liftN ps.length Ren.weaken))) .nil)
+      (.cons 2 0 #v[] (Term.unpack r (.var₀ .zero) ((Θ.subst (Subst.lift θ)).rename Ren.weaken)
+        κs.tail l κ ((C.subst θ).rename (Ren.weakenN 2))
+        ((b.subst (Subst.liftN ps.length (Subst.lift θ))).rename
+          (Ren.liftN ps.length Ren.weaken))) .nil)
     rw [h₁]
     let F := fun (X : Term k (.var :: _)) (Y : Term k (.var :: .var :: _)) =>
       Term.recursor r Grade.one Grade.one "Pair" [(κs.headD ⟨.type, l⟩).quality]
@@ -439,16 +457,18 @@ def Term.atPack {Γ : Scope} {ps : List Parameter} (e : Term k (.var :: Γ)) (Θ
   (e.rename (Ren.lift (Ren.weakenN ps.length))).subst₀
     (Subst₀.single ((Args.bound ps).pack (Θ.rename (Ren.weakenN ps.length)) κs l))
 
-/-- The term `e` at the packing of the variables of a telescope that starts with an entry `x : A`, in
-the branch of the pair of `x` and `y`, is the term `e` at the pair of `x` and of the packing of the
-variables of the rest, which unpacks `y`. -/
+/-- The term `e` at the packing of the variables of a telescope that starts with an entry `x : A`,
+in the branch of the pair of `x` and `y`, is the term `e` at the pair of `x` and of the packing of
+the variables of the rest, which unpacks `y`. -/
 theorem Term.atPack_pair {Γ : Scope} {p : Parameter} {ps : List Parameter} (q : Grade)
     (A : Term k Γ) (Θ : Telescope k (.var :: Γ) ps) (κA : Universe k) (κs : List (Universe k))
     (l : Level k) (e : Term k (.var :: Γ)) :
     ((e.atCtor "Pair" [κA.quality] [κA.level, Telescope.packLevel κs l] [p.usage, p.requirement]
-      (Prelude.pairArgs A (Θ.pack κs l)) "mk" [⟨p.usage, p.requirement⟩, ⟨Grade.one, Grade.one⟩]).rename
+      (Prelude.pairArgs A (Θ.pack κs l)) "mk"
+      [⟨p.usage, p.requirement⟩, ⟨Grade.one, Grade.one⟩]).rename
         (Ren.lift (Ren.weaken (e := .var)))).atPack (Θ.rename Ren.weaken) κs l =
-      (e.atPack (.cons q p A Θ) (κA :: κs) l).rename (Ren.liftN ps.length (Ren.weaken (e := .var))) := by
+      (e.atPack (.cons q p A Θ) (κA :: κs) l).rename
+        (Ren.liftN ps.length (Ren.weaken (e := .var))) := by
   -- The renaming that skips `y` and the variables of the rest, on the scope of the telescope.
   let ρ : Ren ((Scope.extend (.var :: .var :: Γ) ps.length)) Γ :=
     fun v => Var.weakenN ps.length (Var.succ (Var.succ v))
@@ -512,7 +532,8 @@ theorem Term.atPack_pair {Γ : Scope} {p : Parameter} {ps : List Parameter} (q :
     let m : Ren (.var :: Scope.extend (.var :: .var :: Γ) ps.length) Γ := fun v =>
       Ren.lift (e := .var) (Ren.weakenN (Γ := .var :: .var :: Γ) ps.length) v.succ.succ.succ
     have hA : (((A.rename (Ren.weakenN 2)).rename (Ren.lift (Ren.weaken (e := .var)))).rename
-        (Ren.lift (Ren.weakenN ps.length))).subst₀ (Subst₀.single PK') = (A.rename W').rename L := by
+        (Ren.lift (Ren.weakenN ps.length))).subst₀ (Subst₀.single PK') =
+          (A.rename W').rename L := by
       have e₁ : (A.rename (Ren.weakenN 2)).rename (Ren.lift (Ren.weaken (e := .var))) =
           A.rename s₃ :=
         Term.rename_rename_of (α₁ := Ren.lift (Ren.weaken (e := .var))) (α₂ := Ren.weakenN 2)
@@ -552,7 +573,8 @@ theorem Term.atPack_pair {Γ : Scope} {p : Parameter} {ps : List Parameter} (q :
         (t.rename (Ren.lift (Ren.lift (Ren.weakenN ps.length)))).subst₀
           (Subst₀.lift (Subst₀.single PK'))) e₁).trans
         ((congrArg (·.subst₀ (Subst₀.lift (Subst₀.single PK'))) e₂).trans (e₃.trans e₄.symm))
-    have hT : ((Θ.rename (Ren.lift W')).subst₀ (Subst₀.single (.var₀ (Var.weakenN ps.length .zero)))).rename L =
+    have hT : ((Θ.rename (Ren.lift W')).subst₀
+        (Subst₀.single (.var₀ (Var.weakenN ps.length .zero)))).rename L =
         (Θ.rename Ren.weaken).rename (Ren.weakenN ps.length) := by
       rw [Telescope.rename_subst₀_of (σ' := fun z =>
           (Subst₀.single (.var₀ (Var.weakenN ps.length .zero)) z).rename L) (fun _ => rfl),
@@ -633,9 +655,9 @@ def Term.positions {Γ : Scope} {ps : List Parameter} (κ : Universe k) (r χ : 
     (Prelude.doneGrade κ.quality) χ (S.pack κs (Telescope.packLevel κs .zero)) T
 
 /-- `pos_{Θ̄}(B, T)`: the type of the branch of a destructor whose declared result is `B` and whose
-result is `T`, at the states `Ss` of the block whose names are `names`: the positions of the state of
-the type of the block that `B` names, of the sort `κ`, with the constant `χ` of the ownership of the
-result, if `B` is an instance of a type of the block, and `T` otherwise.
+result is `T`, at the states `Ss` of the block whose names are `names`: the positions of the state
+of the type of the block that `B` names, of the sort `κ`, with the constant `χ` of the ownership of
+the result, if `B` is an instance of a type of the block, and `T` otherwise.
 RFC: `\mathsf{pos}_{\bar\Theta}` -/
 def Term.branchResult {k' : Nat} {Ψ Γ : Scope} (names : List Name) (B : Term k' Ψ)
     (κ : Universe k) (r χ : Grade) (Ss : States k Γ) (T : Term k Γ) : Term k Γ :=
@@ -668,11 +690,11 @@ def Term.resume {Γ Δ : Scope} {ps' : List Parameter} (r : Grade) (D : Name) (q
           (gs.rename Ren.weaken) ps'))
       (.cons 1 0 #v[] (.var₀ .zero) .nil))
 
-/-- The observation of a corecursor of the grade `r` of the instance `D'.{s̄; l̄; p̄} ā`, of the sort
-`κ`, with the states `Ss` and the branches `gs`, by a destructor whose result is an instance of the
-type `rec` of the block whose names are `names`, if any, and the constant of the ownership of whose
-result is `χ`, at the branch `v` at the state and the arguments: `resume(v)` for the corecursor of
-the instance of `rec`, if the destructor is recursive, and `v` otherwise.
+/-- The observation of a corecursor of the grade `r` of the instance `D'.{s̄; l̄; p̄} ā`, of the
+sort `κ`, with the states `Ss` and the branches `gs`, by a destructor whose result is an instance of
+the type `rec` of the block whose names are `names`, if any, and the constant of the ownership of
+whose result is `χ`, at the branch `v` at the state and the arguments: `resume(v)` for the
+corecursor of the instance of `rec`, if the destructor is recursive, and `v` otherwise.
 RFC: `\mathsf{resume}_B` -/
 def Term.observed {Γ Δ : Scope} (names : List Name) (rec : Option Name) (r : Grade)
     (qs : List Quality) (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Γ Δ)

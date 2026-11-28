@@ -140,8 +140,8 @@ theorem RunTelRel.of_runsAsArgs_plain (hd : sig.Distinct) {n : Nat} {H : Heap}
   RunTelRel.of_runsAsArgs hd h (Telescope.nestHeads_of_not _ fun _ ⟨_, h⟩ => nomatch h)
     (fun _ => .plain) g hg ts hts bs hbs
 
-/-- The type of a field, or of the result of a destructor, of the graph of run time has a relation of
-run time. -/
+/-- The type of a field, or of the result of a destructor, of the graph of run time has a relation
+of run time. -/
 theorem RunFieldRel.hasRun {n : Nat} {v : Term 0 []} {R : RunRel}
     (h : RunFieldRel sig ι P n (fun m _ => levelRel sig ι m) v R) : ∃ R', HasRun sig ι P v R' := by
   cases h with
@@ -324,7 +324,8 @@ theorem RunsAs.ctor_inv (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     (hnr : ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors, ∀ i,
       (c.fields hqp.inst).nestAt decl.names i = .plain)
     {as : InstanceArgs 0 [] decl.scope} {H : Heap} {t : Term 0 []} {a : Nat}
-    (htv : ValidTerm₀ sig ι t (.inst D qs ls ps as)) (ht : RunsAs sig ι P H t a (.inst D qs ls ps as)) :
+    (htv : ValidTerm₀ sig ι t (.inst D qs ls ps as))
+    (ht : RunsAs sig ι P H t a (.inst D qs ls ps as)) :
     ∃ T' ∈ decl.dataTypes, T'.name = D ∧ ∃ con ∈ T'.constructors,
       ∃ (ts : Args 0 [] (con.params hqp.inst)) (i : Nat) (bs : List Nat),
         (∃ (qs' : List Quality) (ls' : List (Level 0)) (ps' : List Grade) (Δ' : Scope)
@@ -412,8 +413,8 @@ theorem RunsAs.ctor (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       DataType.RunBlockMono.of_runTelRel hd (levelRel_run_mono_lt hd _)
         (Θ := fun c => ⟨_, c.fieldsAt _ _ as⟩) (inst := fun D => .inst D qs ls ps as) hS
     refine ⟨_, hw _, .inr ⟨_, hR T hT, _, (Whnf.ctor ..).computes,
-      DataType.runBlockRel_fold hmono hT ⟨con, hc, i, ts.terms, bs, ⟨qs, ls, ps, _, as, rfl⟩, hi, ha,
-        ?_⟩⟩⟩
+      DataType.runBlockRel_fold hmono hT
+        ⟨con, hc, i, ts.terms, bs, ⟨qs, ls, ps, _, as, rfl⟩, hi, ha, ?_⟩⟩⟩
     -- The fields at the values of the levels, which the meaning of the declaration gives.
     let X : Name → RunRel := DataType.runBlockRel sig hqp.inst decl.dataTypes S
     obtain ⟨S', h₁, -⟩ := (hv.fieldsAtClosedLevels hqp hl hadm has T hT con hc).runTelRel hd P hs
@@ -490,8 +491,8 @@ theorem RunsAsArgs.of_fields (hd : sig.Distinct) {decl : TypeDeclaration}
       ((con.eqSubst_fields_atLevels hqp hl as).2 hts) bs hS')
 
 /-- `(c)` at run time: a constructor of a data type of `Σ`, whose type declaration is meaningful,
-applied to arguments of its fields valid at run time with the grades `γ`, is valid at run time at its
-instance with the grades `γ`, in a signature whose names are distinct: its erasure evaluates its
+applied to arguments of its fields valid at run time with the grades `γ`, is valid at run time at
+its instance with the grades `γ`, in a signature whose names are distinct: its erasure evaluates its
 arguments, then allocates a value of its case with their addresses, the same in every environment
 that binds the scope through a renaming. -/
 theorem RunValidRen.ctor (hd : sig.Distinct) {Γ : Scope} {hΓ : Γ.FirstOrder} {ctx : Context 0 Γ}

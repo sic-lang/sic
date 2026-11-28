@@ -1,5 +1,48 @@
 {
   "nodes": {
+    "devkit": {
+      "inputs": {
+        "flake-parts": [
+          "flake-parts"
+        ],
+        "nixpkgs": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1795733215,
+        "narHash": "sha256-rE7BAT+Rhz4ESshrG4OJ+P4da1bW1KMHLdkV+qL/sWM=",
+        "owner": "sic-lang",
+        "repo": "devkit",
+        "rev": "7dbbbce23bee5d959a2f911750d755bb9dcee814",
+        "type": "github"
+      },
+      "original": {
+        "owner": "sic-lang",
+        "repo": "devkit",
+        "type": "github"
+      }
+    },
+    "flake-parts": {
+      "inputs": {
+        "nixpkgs-lib": [
+          "nixpkgs"
+        ]
+      },
+      "locked": {
+        "lastModified": 1793576659,
+        "narHash": "sha256-V1h85lUaJBQoHFrB2vpXZOE0Ju1MYSnIpsehoVZYlDo=",
+        "owner": "hercules-ci",
+        "repo": "flake-parts",
+        "rev": "ea2630b7470978622c7689a1ff75d2b389175399",
+        "type": "github"
+      },
+      "original": {
+        "owner": "hercules-ci",
+        "repo": "flake-parts",
+        "type": "github"
+      }
+    },
     "nixpkgs": {
       "locked": {
         "lastModified": 1795085501,
@@ -35,6 +78,8 @@
     },
     "root": {
       "inputs": {
+        "devkit": "devkit",
+        "flake-parts": "flake-parts",
         "nixpkgs": "nixpkgs",
         "rfcs": "rfcs"
       }

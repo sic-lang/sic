@@ -118,7 +118,8 @@ theorem TypeDeclaration.dataTypes_nodup {decl : TypeDeclaration} (h : decl.names
 /-- The type at a position of the data types of a declaration whose names are distinct is at the
 same position of its names. -/
 theorem TypeDeclaration.idxOf_dataTypes {decl : TypeDeclaration} (h : decl.names.Nodup) {j : Nat}
-    {T : DataType decl.sorts decl.grades decl.levels decl.scope} (hj : decl.dataTypes[j]? = some T) :
+    {T : DataType decl.sorts decl.grades decl.levels decl.scope}
+    (hj : decl.dataTypes[j]? = some T) :
     decl.names.idxOf T.name = j := by
   obtain ⟨hj', he⟩ := List.getElem?_eq_some_iff.1 hj
   have hl : j < decl.names.length := by
@@ -184,7 +185,8 @@ theorem Signature.Distinct.hasConstant_unique {sig : Signature} (hd : sig.Distin
 /-- In a signature whose names are distinct, a declared type is one data type of one type
 declaration. -/
 theorem Signature.Distinct.hasDataType_unique {sig : Signature} (hd : sig.Distinct) {D : Name}
-    {decl₁ decl₂ : TypeDeclaration} {T₁ : DataType decl₁.sorts decl₁.grades decl₁.levels decl₁.scope}
+    {decl₁ decl₂ : TypeDeclaration}
+    {T₁ : DataType decl₁.sorts decl₁.grades decl₁.levels decl₁.scope}
     {T₂ : DataType decl₂.sorts decl₂.grades decl₂.levels decl₂.scope}
     (h₁ : sig.HasDataType D decl₁ T₁) (h₂ : sig.HasDataType D decl₂ T₂) :
     decl₁ = decl₂ ∧ HEq T₁ T₂ := by
@@ -483,7 +485,8 @@ types and of constructors. -/
 theorem Signature.Distinct.cases_nodup {sig : Signature} (hd : sig.Distinct)
     {decl : TypeDeclaration} (h : .typeDeclaration decl ∈ sig) :
     (decl.cases.map fun x => (x.2.1.name, x.2.2.name)).Nodup :=
-  TypeDeclaration.casesFrom_nodup (TypeDeclaration.dataTypes_nodup (hd.nodup h)) fun _ hT => hd.constructors_nodup ⟨h, hT, rfl⟩
+  TypeDeclaration.casesFrom_nodup (TypeDeclaration.dataTypes_nodup (hd.nodup h)) fun _ hT =>
+    hd.constructors_nodup ⟨h, hT, rfl⟩
 
 /-- In a signature whose names are distinct, the cases of a corecursor on a type declaration have
 distinct names of types and of destructors. -/
@@ -527,8 +530,8 @@ theorem Signature.destructorCase_of_not_mem {D d : Name} :
     {sig : Signature} → (∀ e ∈ sig, D ∉ e.names) → sig.destructorCase D d = none :=
   fun h => Signature.findSome?_lookup_of_not_mem h
 
-/-- In a signature whose names are distinct, the case of a destructor of a codata type is its case in
-the block of its declaration. -/
+/-- In a signature whose names are distinct, the case of a destructor of a codata type is its case
+in the block of its declaration. -/
 theorem Signature.Distinct.destructorCase {d : Name} : {sig : Signature} → sig.Distinct →
     {D : Name} → {decl : TypeDeclaration} →
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} → sig.HasCodataType D decl T →
@@ -560,8 +563,8 @@ theorem Signature.Distinct.destructorCase_of_codataCases {sig : Signature} (hd :
     exact congrArg some (List.getElem?_inj_of_nodup_map (hd.codataCases_nodup hdecl) hx hi
       (by rw [hpx.1, hpx.2]))
 
-/-- A type declaration gives the parameters of the fields of a constructor of one of its types, whose
-types and constructors have distinct names, at the instance. -/
+/-- A type declaration gives the parameters of the fields of a constructor of one of its types,
+whose types and constructors have distinct names, at the instance. -/
 theorem Entry.fieldParams_of_mem {decl : TypeDeclaration}
     (hn : (decl.dataTypes.map (·.name)).Nodup)
     {T : DataType decl.sorts decl.grades decl.levels decl.scope} (hT : T ∈ decl.dataTypes)
@@ -579,14 +582,14 @@ theorem Entry.fieldParams_of_mem {decl : TypeDeclaration}
           Option.map_some]
   · contradiction
 
-/-- An entry that does not introduce the name `D` gives the parameters of the fields of no constructor
-of `D`. -/
+/-- An entry that does not introduce the name `D` gives the parameters of the fields of no
+constructor of `D`. -/
 theorem Entry.fieldParams_of_not_mem {D c : Name} {qs : List Quality} {ps : List Grade} :
     {e : Entry} → D ∉ e.names → Entry.fieldParams D c qs ps e = none :=
   fun h => Entry.lookup_of_not_mem h
 
-/-- In a signature whose names are distinct, the parameters of the fields of a constructor of a declared
-type are those of its telescope at the instance. -/
+/-- In a signature whose names are distinct, the parameters of the fields of a constructor of a
+declared type are those of its telescope at the instance. -/
 theorem Signature.Distinct.fieldParams : {sig : Signature} → sig.Distinct → {D : Name} →
     {decl : TypeDeclaration} → {T : DataType decl.sorts decl.grades decl.levels decl.scope} →
     sig.HasDataType D decl T → {con : Constructor decl.sorts decl.grades decl.levels decl.scope} →
@@ -634,8 +637,8 @@ theorem Parameter.recursion_run_le {c : Grade} {es : List (List Nat)} {fs : List
     List.mem_of_getElem? (i := i) ?_, List.mem_map_of_mem hl⟩
   rw [List.getElem?_zipWith, he, hf]
 
-/-- An entry that does not introduce the name `D` gives the parameters of the fields of the cases of no
-data type named `D`. -/
+/-- An entry that does not introduce the name `D` gives the parameters of the fields of the cases of
+no data type named `D`. -/
 theorem Entry.caseFieldParams_of_not_mem {D : Name} {qs : List Quality} {ps : List Grade} :
     {e : Entry} → D ∉ e.names → Entry.caseFieldParams D qs ps e = none :=
   fun h => Entry.lookup_of_not_mem h
@@ -711,8 +714,8 @@ theorem Destructors.Pos.arguments {k : Nat} {d : Name} {p q ς : Grade} {ps : Li
     simp only [Destructors.arguments, hne, ↓reduceIte]
     exact h.arguments (List.nodup_cons.1 hn).2
 
-/-- A type declaration gives the parameters of the arguments of a destructor of one of its codata types,
-whose types and destructors have distinct names, at the instance. -/
+/-- A type declaration gives the parameters of the arguments of a destructor of one of its codata
+types, whose types and destructors have distinct names, at the instance. -/
 theorem Entry.argumentParams_of_mem {decl : TypeDeclaration}
     (hn : (decl.codataTypes.map (·.name)).Nodup)
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} (hT : T ∈ decl.codataTypes)
@@ -731,8 +734,8 @@ theorem Entry.argumentParams_of_mem {decl : TypeDeclaration}
       | rw [List.find?_of_nodup_map hn hT, Option.bind_some, hd.arguments hc]
   · contradiction
 
-/-- An entry that does not introduce the name `D` gives the parameters of the arguments of no destructor
-of `D`. -/
+/-- An entry that does not introduce the name `D` gives the parameters of the arguments of no
+destructor of `D`. -/
 theorem Entry.argumentParams_of_not_mem {D d : Name} {qs : List Quality} {ps : List Grade} :
     {e : Entry} → D ∉ e.names → Entry.argumentParams D d qs ps e = none :=
   fun h => Entry.lookup_of_not_mem h
@@ -934,8 +937,9 @@ theorem Entry.resumedTypes_of_not_mem {D : Name} {qs : List Quality} {ps : List 
     {e : Entry} → D ∉ e.names → Entry.resumedTypes D qs ps e = none :=
   fun h => Entry.lookup_of_not_mem h
 
-/-- In a signature whose names are distinct, the types resumed by the destructors of the cases of the
-block of a codata type are the positions of the types that their results name, at the instance. -/
+/-- In a signature whose names are distinct, the types resumed by the destructors of the cases of
+the block of a codata type are the positions of the types that their results name, at the
+instance. -/
 theorem Signature.Distinct.resumedTypes : {sig : Signature} → sig.Distinct → {D : Name} →
     {decl : TypeDeclaration} → {T : CodataType decl.sorts decl.grades decl.levels decl.scope} →
     sig.HasCodataType D decl T → {qs : List Quality} → {ps : List Grade} →
@@ -973,7 +977,8 @@ theorem Signature.Distinct.corecCase {sig : Signature} (hd : sig.Distinct) {decl
     ∃ (j : Nat) (T' : CodataType decl.sorts decl.grades decl.levels decl.scope) (d : Name)
       (ps'' : List Parameter) (S' : Telescope k Γ ps'') (p q ς : Grade) (ps₁ : List Parameter)
       (Ξ : Scope) (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
-      (ψ : ResultOwnership Grade ps₁.length) (g : Term k ((Γ.extend ps''.length).extend ps₁.length)),
+      (ψ : ResultOwnership Grade ps₁.length)
+      (g : Term k ((Γ.extend ps''.length).extend ps₁.length)),
       decl.codataCases[i]? = some (j, T', d) ∧ Ss.get j = some ⟨0, ps'', S'⟩ ∧
       Nonempty ((T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ) ∧
       vs.get i = some ⟨0, ps''.length, ps₁.length, g⟩ ∧

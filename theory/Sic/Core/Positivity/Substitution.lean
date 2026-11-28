@@ -77,7 +77,8 @@ theorem Subst.eq_of_each {β : Type} {Ξ Γ : Scope} (f : Subst k Ξ Γ → β)
     intro i
     induction i with
     | zero =>
-      have e : @Eq (Subst k Ξ Γ) (mix 0) @σ' := funext fun _ => funext fun x => ite_eq_right (Nat.not_lt_zero _)
+      have e : @Eq (Subst k Ξ Γ) (mix 0) @σ' :=
+        funext fun _ => funext fun x => ite_eq_right (Nat.not_lt_zero _)
       rw [e]
     | succ i ih =>
       rw [← ih]
@@ -105,7 +106,8 @@ theorem Subst.eq_of_each {β : Type} {Ξ Γ : Scope} (f : Subst k Ξ Γ → β)
           have := y.level_lt
           rw [ite_eq_left (by omega), ite_eq_left (by omega)]
         rw [e']
-  have e : @Eq (Subst k Ξ Γ) (mix Γ.length) @σ := funext fun _ => funext fun x => ite_eq_left x.level_lt
+  have e : @Eq (Subst k Ξ Γ) (mix Γ.length) @σ :=
+    funext fun _ => funext fun x => ite_eq_left x.level_lt
   rw [← hmix Γ.length, e]
 
 /-- Two substitutions that give the same abstractions to the variables that occur in a term give it

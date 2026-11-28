@@ -224,7 +224,8 @@ theorem Lifting.Typed.liftSecondOrder {s : Quality} {Γ' Γ : Scope} {ps : List 
       have e : (b₀.type.rename (Ren.weaken (e := .secondOrder ps ψ))).rename ρ.lift.ren =
           b₀.type.rename ρ.weaken.ren :=
         Term.rename_rename_of (fun _ => rfl) _
-      show HasType sig (Context.var _ ((b₀.type.rename (Ren.weaken (e := .secondOrder ps ψ))).rename ρ.lift.ren))
+      show HasType sig
+        (Context.var _ ((b₀.type.rename (Ren.weaken (e := .secondOrder ps ψ))).rename ρ.lift.ren))
         _ _
       rw [e]
       exact hC
@@ -440,8 +441,8 @@ lifts no type of a block: the rule of such a type does not tell that the term is
 its motive is over. -/
 theorem Term.Lifts.hasType {v : Lifting.Variables} {Γ' Γ : Scope} {ctx' : Context k Γ'}
     {ρ : Lifting k Γ' Γ} {ctx : Context k Γ} {n : Nest Name} {e A' : Term k Γ'} {A T : Term k Γ}
-    {m : Lifting.Result k} (hρ : Lifting.Typed sig v.quality ctx' ρ ctx) (hb : ∀ D, ρ.block D = none)
-    (h : Term.Lifts sig v ρ n e A A' m) (hA : HasType sig ctx A T)
+    {m : Lifting.Result k} (hρ : Lifting.Typed sig v.quality ctx' ρ ctx)
+    (hb : ∀ D, ρ.block D = none) (h : Term.Lifts sig v ρ n e A A' m) (hA : HasType sig ctx A T)
     (he : HasType sig ctx' e (A.rename ρ.ren)) : HasType sig ctx' A' (.sort ⟨v.quality, m.level⟩) :=
   type h hρ hb hA he
 where
@@ -498,7 +499,8 @@ where
               (fun _ => rfl),
             InstanceArgs.identity_subst, ← InstanceArgs.toSubst_rename,
             Lifting.base_ren S (decl.liftingMotive S I')
-              (fun i => (decl.liftingMotive S I' i).substLevels ((ls ++ ms.map (·.level)).getFin hl'))]
+              (fun i => (decl.liftingMotive S I' i).substLevels
+                ((ls ++ ms.map (·.level)).getFin hl'))]
           exact hc x
       have he' : HasType sig ctx' e
           (Term.subst as'.toSubst
@@ -566,7 +568,8 @@ where
       subst hl
       have hw := stableUnderRenaming.wfType
         (hB.wfType hρ (fun x h => Lifting.isSome_of_weaken ρ x h) ha) hρ.ren
-      have ih := type hB (hρ.weaken (.var hw)) (fun D => by show (ρ.block D).map _ = none; rw [hk D]; rfl) ha
+      have ih := type hB (hρ.weaken (.var hw))
+        (fun D => by show (ρ.block D).map _ = none; rw [hk D]; rfl) ha
         (Term.rename_rename_of (α₁ := Ren.weaken) (α₂ := ρ.ren) (fun _ => rfl) B ▸
           HasType.var (.var hw) .zero)
       exact HasInstanceArgs.liftedVar_true _ hρ has' hc ha ih _

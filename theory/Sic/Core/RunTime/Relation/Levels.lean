@@ -44,7 +44,8 @@ theorem RunsAs.levelEquiv {sig : Signature} {ι : Interpretation} {P : Program} 
 /-- Arguments related to addresses at a telescope are related to them at every telescope equal to
 it up to its levels, in a signature whose names are distinct. -/
 theorem RunsAsArgs.levelEquiv {sig : Signature} {ι : Interpretation} {P : Program} {H : Heap}
-    (hd : sig.Distinct) : {ps : List Parameter} → {g : Nat → Grade} → {ts : Args 0 [] ps} → {bs : List Nat} →
+    (hd : sig.Distinct) : {ps : List Parameter} → {g : Nat → Grade} → {ts : Args 0 [] ps} →
+    {bs : List Nat} →
     {Θ Θ' : Telescope 0 [] ps} → Telescope.LevelEquiv Θ Θ' → RunsAsArgs sig ι P H g ts bs Θ →
       RunsAsArgs sig ι P H g ts bs Θ'
   | [], _, .nil, [], .nil, .nil, .nil, h => h
@@ -153,7 +154,8 @@ theorem RunUnivRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : P
               (fun _ => Option.rel_map (fun D' _ _ _ _ => RunRel.computed_levelEquiv hd
                 fun _ _ _ h hv => ⟨_, hv, h⟩) _) H _ _ a ho fun d _ => ?_⟩
           exact .obs _ _ _ d hl (has.rename _)
-            (Term.LevelEquiv.rename _ (.corec _ _ _ _ hl has hss hSs hgs)) (Terms.LevelEquiv.refl _),
+            (Term.LevelEquiv.rename _ (.corec _ _ _ _ hl has hss hSs hgs))
+            (Terms.LevelEquiv.refl _),
       _, ht, hx⟩
 termination_by structural h => h
 
@@ -296,8 +298,8 @@ theorem RunNestDesRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P 
       have hfields : ∀ H (ts : Args 0 [] ps) bs, RΘ H ts.terms bs → SΘ ts.terms ts.terms :=
         fun H ts bs hts =>
           RunTelRel.fieldsRel hd ihm hRΘ (fun _ => rfl) _ _ hΘ (fun _ => rfl) H _ bs hts
-      have hAA := RunAbstractionRel.unique_of_runNestRel (i := i) (ψ := ψ) (ς := ς) hd ihm ihu hΘ hRΘ hR
-        hΘ' hRΘ' hR'
+      have hAA := RunAbstractionRel.unique_of_runNestRel (i := i) (ψ := ψ) (ς := ς) hd ihm ihu
+        hΘ hRΘ hR hΘ' hRΘ' hR'
       have hRinv : ∀ H (ts : Args 0 [] ps) bs, RΘ H ts.terms bs → (R ts.terms).LevelInvariant :=
         fun H ts bs hts =>
           have hts' := hfields H ts bs hts
@@ -353,8 +355,8 @@ theorem RunDesRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : Pr
           (rs₁ i) (rs₂ i)) →
         ∀ H o o' a, S₁ H o a → (∀ d ps, Term.LevelEquiv (o d ps) (o' d ps)) → S₂ H o' a
   | .nil, _, _, h', _ => by cases h'; exact fun _ _ _ _ _ _ => trivial
-  | .cons (d := d) (ps := ps) (ψ := ψ) (ς := ς) (SΘ := SΘ) (RΘ := RΘ) (i := i) hi hΘ hRΘ F R hB hF hR
-      _ hG hrs, _, _,
+  | .cons (d := d) (ps := ps) (ψ := ψ) (ς := ς) (SΘ := SΘ) (RΘ := RΘ) (i := i) hi hΘ hRΘ F R hB
+      hF hR _ hG hrs, _, _,
       h', hRs => by
     have ihu : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P) :=
       levelRel_run_unique_lt hd _
@@ -375,8 +377,8 @@ theorem RunDesRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : Pr
       have hfields : ∀ H (ts : Args 0 [] ps) bs, RΘ H ts.terms bs → SΘ ts.terms ts.terms :=
         fun H ts bs hts =>
           RunTelRel.fieldsRel hd ihm hRΘ (fun _ => rfl) _ _ hΘ (fun _ => rfl) H _ bs hts
-      have hAA := RunAbstractionRel.unique_of_runFieldRel (i := i) (ψ := ψ) (ς := ς) hd ihm ihu hΘ hRΘ hB
-        hR hΘ' hRΘ' hR'
+      have hAA := RunAbstractionRel.unique_of_runFieldRel (i := i) (ψ := ψ) (ς := ς) hd ihm ihu
+        hΘ hRΘ hB hR hΘ' hRΘ' hR'
       have hRinv : ∀ H (ts : Args 0 [] ps) bs, RΘ H ts.terms bs → (R ts.terms).LevelInvariant :=
         fun H ts bs hts =>
           have hts' := hfields H ts bs hts
@@ -388,7 +390,8 @@ theorem RunDesRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : Pr
           RunDesRel.rel_levelEquiv hd ih (hG _ h₁) _ _
             (RunDesRel.levelEquiv hd (levelRel_levelInvariant_lt hd _)
               (hG' _ ((hEE _ _).1 h₁'))
-              (Destructors.LevelEquiv.refl _) (Subst.LevelEquiv.snoc (Subst.LevelEquiv.refl θ) (e d ps).symm))
+              (Destructors.LevelEquiv.refl _)
+              (Subst.LevelEquiv.snoc (Subst.LevelEquiv.refl θ) (e d ps).symm))
             (fun i => hRs (i + 1)) H o o' a h₃ e⟩
     | recursive _ hrs' => have h0 := hRs 0; rw [hrs, hrs'] at h0; cases h0
   | .recursive (d := d) (ps := ps) hi hrs hRΘ _ hG, _, _, h', hRs => by
@@ -437,8 +440,8 @@ theorem levelRel_run_levelInvariant {sig : Signature} {ι : Interpretation} {P :
 termination_by n
 decreasing_by all_goals assumption
 
-/-- The relation of run time of a canonical type relates a term whose levels change for equal ones to
-the same addresses, in a signature whose names are distinct. -/
+/-- The relation of run time of a canonical type relates a term whose levels change for equal ones
+to the same addresses, in a signature whose names are distinct. -/
 theorem HasRun.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : Program} {v : Term 0 []}
     {R : RunRel} (hd : sig.Distinct) : HasRun sig ι P v R → R.LevelInvariant
   | .univ n hn => levelRel_run_levelInvariant hd n hn

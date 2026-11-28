@@ -46,7 +46,8 @@ theorem Branches.occurs_erase {sig : Signature} {S : Set Grade} [DecidablePred (
       exact ⟨i + 1, a', b', u', hu, ho⟩
 
 /-- The grades extended by the variables of a telescope give each old variable its grade. -/
-theorem _root_.Sic.Grading.GradeVector.extendParams_addNat {Γ : Scope} (γ : GradeVector Γ.length) (r : Grade) :
+theorem _root_.Sic.Grading.GradeVector.extendParams_addNat {Γ : Scope} (γ : GradeVector Γ.length)
+    (r : Grade) :
     (ps : List Parameter) → (x : Fin Γ.length) →
       γ.extendParams r ps ((x.addNat ps.length).cast (Scope.length_extend Γ ps.length).symm) =
         γ x
@@ -66,7 +67,8 @@ branch. -/
 theorem DestructorBranches.occurs_erase {sig : Signature} {S : Set Grade} [DecidablePred (· ∈ S)]
     {k : Nat} {Γ : Scope} (hΓ : Γ.FirstOrder) {x : Fin Γ.length} :
     (vs : DestructorBranches k Γ) → (ps : List Grade) → (ks : List Resumption) →
-      (pss : List (List Parameter × Σ ps : List Parameter, ResultOwnership Grade ps.length × Grade)) →
+      (pss : List (List Parameter ×
+        Σ ps : List Parameter, ResultOwnership Grade ps.length × Grade)) →
       (vs.erase sig S hΓ ps ks pss).Occurs x →
         ∃ i b c v p, vs.get i = some ⟨0, b, c, v⟩ ∧ ps[i]? = some p ∧ p ∉ S ∧
           (v.erase sig S ((hΓ.extend b).extend c)).Occurs
@@ -115,8 +117,8 @@ theorem DestructorBranches.lt_length_of_get {k : Nat} {Γ : Scope} :
 
 /-- The grades extended by the variables of two telescopes, one after the other, give each old
 variable its grade. -/
-theorem _root_.Sic.Grading.GradeVector.extendParams_extendParams_addNat {Γ : Scope} (γ : GradeVector Γ.length)
-    (r₁ r₂ : Grade) (ps₁ ps₂ : List Parameter) (x : Fin Γ.length) :
+theorem _root_.Sic.Grading.GradeVector.extendParams_extendParams_addNat {Γ : Scope}
+    (γ : GradeVector Γ.length) (r₁ r₂ : Grade) (ps₁ ps₂ : List Parameter) (x : Fin Γ.length) :
     (γ.extendParams r₁ ps₁).extendParams r₂ ps₂
         ((x.addNat (0 + ps₁.length + ps₂.length)).cast
           (Scope.length_extend_extend_extend Γ 0 ps₁.length ps₂.length).symm) = γ x := by
@@ -131,7 +133,8 @@ theorem _root_.Sic.Grading.GradeVector.extendParams_extendParams_addNat {Γ : Sc
 
 /-- The grades extended by a grade for each variable of a telescope give each old variable its
 grade. -/
-theorem _root_.Sic.Grading.GradeVector.extendGrades_addNat {Γ : Scope} (γ : GradeVector Γ.length) (g : Nat → Grade) :
+theorem _root_.Sic.Grading.GradeVector.extendGrades_addNat {Γ : Scope} (γ : GradeVector Γ.length)
+    (g : Nat → Grade) :
     (ps : List Parameter) → (x : Fin Γ.length) →
       γ.extendGrades g ps ((x.addNat ps.length).cast (Scope.length_extend Γ ps.length).symm) =
         γ x

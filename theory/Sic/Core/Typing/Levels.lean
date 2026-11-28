@@ -319,8 +319,9 @@ theorem stableUnderLevels : StableUnderLevels := by
         hg₀ ls'
       replace ih : HasType sig _ _ ((((A₀'.rename (Ren.liftN 2 (Ren.weakenN 3))).rename
           (Ren.liftN 2 (Ren.weakenN ps₁.length))).instantiate
-            (Args.cons (p := p₀) ((Term.var₀ (.succ (.succ .zero)) : Term k (Γ.extend 3)).observation
-              T'.name qs ls ps (as.rename (Ren.weakenN 3)) d ps₁)
+            (Args.cons (p := p₀)
+              ((Term.var₀ (.succ (.succ .zero)) : Term k (Γ.extend 3)).observation
+                T'.name qs ls ps (as.rename (Ren.weakenN 3)) d ps₁)
             (Args.cons (p := p₀) ((Term.var₀ (.succ .zero) : Term k (Γ.extend 3)).observation
               T'.name qs ls ps (as.rename (Ren.weakenN 3)) d ps₁) .nil))).substLevels ls') := ih
       erw [Term.substLevels_instantiate, Context.substLevels_append,

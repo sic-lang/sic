@@ -80,7 +80,8 @@ theorem Branches.get_erase (sig : Signature) (S : Math.Set Grade) [DecidablePred
     ∃ gs : Vector Grade m, us.grades i = gs.toList ∧ (us.erase sig S hΓ r ws fs).get i =
       some ⟨n, m,
         fun l => r.fieldMultiplicity ((((fs.drop i).headD [])[(l : Nat)]?).map (·.usage))
-          ((((ws.drop i).headD []).zip gs.toList).find? fun x => x.1.fieldPosition == some (l : Nat)),
+          ((((ws.drop i).headD []).zip gs.toList).find? fun x =>
+            x.1.fieldPosition == some (l : Nat)),
         fun l => r.fieldCoefficient ((fs.drop i).headD [])[(l : Nat)]?,
         fun j => gs[j].run,
         fun j => if gs[j] ∈ S then .erased else (((ws.drop i).headD [])[(j : Nat)]?).getD .erased,
@@ -156,8 +157,8 @@ theorem RecursiveResult.recursionsAt_ofField_self (r : Option Name) (s : Option 
 /-- The recursions that the recursive results of the fields whose nestings are `ns`, from the
 position `o`, each erased when its grade in `es` is in `S`, run on the field at `o + l`, at the
 run-time multiplicities of their grades: the run-time multiplicity of the grade of the result of the
-field times its factor in `πs`, when the grades of `S` have no use at run time and the factor of each
-recursive result is the run-time multiplicity of the factor in `πs` at its index. -/
+field times its factor in `πs`, when the grades of `S` have no use at run time and the factor of
+each recursive result is the run-time multiplicity of the factor in `πs` at its index. -/
 theorem Telescope.recursionsAt_results (S : Math.Set Grade) [DecidablePred (· ∈ S)]
     (hS : ∀ e ∈ S, e.run = .zero) (f : Nat → Option Name) (s : Nat → Option Shape) :
     (ns : List (Nest Name)) → (o : Nat) → (es πs : List Grade) →

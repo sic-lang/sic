@@ -16,9 +16,9 @@ The meaning reads the levels of a closed term by their values, while the reducti
 they are written: an instance `f.{0 ⊔ 0}` of a definition unfolds to its body at `0 ⊔ 0`, which is
 not the body at the value `0` that the meaning of the signature makes meaningful, and the rule
 `(f_≡)` relates two instances of a constant whose levels are written differently.
-Two terms that differ only by levels of the same values compute alike, to canonical terms that differ
-in the same way, and the graph of the sorts reads the levels of the sorts and of the instances of
-the data types by their values, so that no closed judgment tells them apart.
+Two terms that differ only by levels of the same values compute alike, to canonical terms that
+differ in the same way, and the graph of the sorts reads the levels of the sorts and of the
+instances of the data types by their values, so that no closed judgment tells them apart.
 The fields of an instance are the fields of its declaration at its levels and its arguments, so that
 a substitution that gives each variable terms equal up to their levels keeps two terms equal up to
 their levels.
@@ -351,15 +351,15 @@ theorem InstanceArgs.LevelEquiv.nest {k : Nat} {α : Type} (mark : Name → Opti
 
 end
 
-/-- The equality of the terms of the types of a level relates the terms whose levels change for equal
-ones. -/
+/-- The equality of the terms of the types of a level relates the terms whose levels change for
+equal ones. -/
 def LevelRel.RelInvariant (L : LevelRel) : Prop :=
   ∀ {A : Term 0 []} {R : TermRel} {t u t' u' : Term 0 []}, L.univ A R → R t u →
     Term.LevelEquiv t t' → Term.LevelEquiv u u' → R t' u'
 
-/-- The relations of the sorts of a level give the types whose levels change for equal ones, with the
-same equality of their terms, which relates the terms whose levels change for equal ones, or the same
-truth, and the same relation of run time. -/
+/-- The relations of the sorts of a level give the types whose levels change for equal ones, with
+the same equality of their terms, which relates the terms whose levels change for equal ones, or the
+same truth, and the same relation of run time. -/
 structure LevelRel.LevelInvariant (L : LevelRel) : Prop where
   /-- `ty(U_n)` gives them, with the same equality of their terms. -/
   univ {A A' : Term 0 []} {R : TermRel} : L.univ A R → Term.LevelEquiv A A' → L.univ A' R
@@ -684,7 +684,8 @@ mutual
 
 /-- `ty(U_n)` gives the types whose levels change for equal ones. -/
 theorem UnivRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
-    (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant) {v v' : Term 0 []} {R : TermRel} :
+    (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant)
+    {v v' : Term 0 []} {R : TermRel} :
     UnivRel sig ι n (fun m _ => levelRel sig ι m) v R → Term.LevelEquiv v v' →
       UnivRel sig ι n (fun m _ => levelRel sig ι m) v' R
   | .univ hl hk, h => by
@@ -700,7 +701,8 @@ theorem UnivRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
       have hl' := hls.length_eq.symm.trans hl
       have hls' := hls.getFin hl hl'
       exact .data hD hqp hl' rfl hs ((Level.closedValue_subst_equiv hls' _).symm.trans hn) S
-        fun X _ hT c hcm => TelRel.levelEquiv hd ih (hS X _ hT c hcm) (c.fieldsAt_levelEquiv _ hls' has)
+        fun X _ hT c hcm => TelRel.levelEquiv hd ih (hS X _ hT c hcm)
+          (c.fieldsAt_levelEquiv _ hls' has)
           (fun _ => Nest.map_rel₃
             (r := fun (x y _ : NestLeaf) => Term.LevelEquiv x.1 y.1 ∧ x.2 = y.2)
             (fun D' => by exact ⟨.inst D' _ _ hls has, rfl⟩) _)
@@ -711,12 +713,13 @@ theorem UnivRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
       have hl' := hls.length_eq.symm.trans hl
       have hls' := hls.getFin hl hl'
       exact .codata hD hqp hl' rfl hs ((Level.closedValue_subst_equiv hls' _).symm.trans hn) S
-        fun X _ hT => DesRel.levelEquiv hd ih (hS X _ hT) (Destructors.substLevels_levelEquiv hls' _)
-          has.toSubst
+        fun X _ hT => DesRel.levelEquiv hd ih (hS X _ hT)
+          (Destructors.substLevels_levelEquiv hls' _) has.toSubst
 
 /-- `ty(Ω_n)` gives the propositions whose levels change for equal ones. -/
 theorem PropRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
-    (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant) {v v' : Term 0 []} {b : Prop} :
+    (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant)
+    {v v' : Term 0 []} {b : Prop} :
     PropRel sig ι n (fun m _ => levelRel sig ι m) v b → Term.LevelEquiv v v' →
       PropRel sig ι n (fun m _ => levelRel sig ι m) v' b
   | .data hD hqp hl hv hs hn S hS, h => by
@@ -726,7 +729,8 @@ theorem PropRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
       have hl' := hls.length_eq.symm.trans hl
       have hls' := hls.getFin hl hl'
       exact .data hD hqp hl' rfl hs ((Level.closedValue_subst_equiv hls' _).symm.trans hn) S
-        fun X _ hT c hcm => TelRel.levelEquiv hd ih (hS X _ hT c hcm) (c.fieldsAt_levelEquiv _ hls' has)
+        fun X _ hT c hcm => TelRel.levelEquiv hd ih (hS X _ hT c hcm)
+          (c.fieldsAt_levelEquiv _ hls' has)
           (fun _ => Nest.map_rel₃
             (r := fun (x y _ : NestLeaf) => Term.LevelEquiv x.1 y.1 ∧ x.2 = y.2)
             (fun D' => by exact ⟨.inst D' _ _ hls has, rfl⟩) _)
@@ -737,8 +741,8 @@ theorem PropRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
       have hl' := hls.length_eq.symm.trans hl
       have hls' := hls.getFin hl hl'
       exact .codata hD hqp hl' rfl hs ((Level.closedValue_subst_equiv hls' _).symm.trans hn) S
-        fun X _ hT => DesRel.levelEquiv hd ih (hS X _ hT) (Destructors.substLevels_levelEquiv hls' _)
-          has.toSubst
+        fun X _ hT => DesRel.levelEquiv hd ih (hS X _ hT)
+          (Destructors.substLevels_levelEquiv hls' _) has.toSubst
   -- The truth `R.computed sig ι t u` of the case is a pattern of its index only once `R` is named:
   -- the application of an unnamed relation is not one. The equality of the terms of a type of `U_n`
   -- relates the terms whose levels change for equal ones as it does as the type of a field.
@@ -754,7 +758,8 @@ theorem PropRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
     cases h with
     | equality _ hl' hA' _ _ =>
       obtain ⟨_, hA'', hw⟩ := Computes.levelEquiv hd.interpret hA hA'
-      exact .equalityProp ((Level.equal_closed_iff.1 hl') ▸ hl) hA'' (PropRel.levelEquiv hd ih hP hw)
+      exact .equalityProp ((Level.equal_closed_iff.1 hl') ▸ hl) hA''
+        (PropRel.levelEquiv hd ih hP hw)
 
 /-- A telescope whose levels change for equal ones has the same equality of the terms of its
 fields, at positions that hold the same relations and types whose levels change for equal ones. -/
@@ -782,7 +787,8 @@ theorem TelRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
 /-- A type whose levels change for equal ones has, at a nesting, the same equality of its terms, at
 positions that hold the same relations and types whose levels change for equal ones. -/
 theorem NestRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
-    (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant) {sT s : Quality} {τ τ' : Nest NestLeaf}
+    (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant)
+    {sT s : Quality} {τ τ' : Nest NestLeaf}
     {A A' : Term 0 []} {F : TermRel} :
     NestRel sig ι n (fun m _ => levelRel sig ι m) sT s τ A F → Term.LevelEquiv A A' →
       Nest.Rel (fun x y => Term.LevelEquiv x.1 y.1 ∧ x.2 = y.2) τ τ' →
@@ -825,7 +831,8 @@ theorem NestRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
 equal ones, have, at nestings, the same equality of the abstractions for them, at positions that
 hold the same relations and types whose levels change for equal ones. -/
 theorem NestDesRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
-    (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant) {sT s : Quality} {Γ : Scope}
+    (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant)
+    {sT s : Quality} {Γ : Scope}
     {ν ν' : Nesting NestLeaf Γ} {ns : List Name} {ds ds' : Destructors 0 Γ ns}
     {θ θ' : Subst 0 [] Γ} {S : ObsRel} :
     NestDesRel sig ι n (fun m _ => levelRel sig ι m) sT s @ν ds @θ S →
@@ -858,7 +865,8 @@ theorem NestDesRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
 /-- Destructors whose levels change for equal ones, at a closed substitution whose levels change for
 equal ones, have the same equality of the abstractions for them. -/
 theorem DesRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
-    (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant) {s : Quality} {Γ : Scope}
+    (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant)
+    {s : Quality} {Γ : Scope}
     {rs : Nat → Option TermRel} {ns : List Name} {ds ds' : Destructors 0 Γ ns} {θ θ' : Subst 0 [] Γ}
     {S : ObsRel} :
     DesRel sig ι n (fun m _ => levelRel sig ι m) s rs ds @θ S → Destructors.LevelEquiv ds ds' →
@@ -872,18 +880,22 @@ theorem DesRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
       (fun ts hts =>
         have ⟨_, hv⟩ := hB ts hts
         have ⟨v', hv', _⟩ :=
-          Computes.levelEquiv hd.interpret hv (hBe.subst (Subst.LevelEquiv.append hθ (Subst.LevelEquiv.refl _)))
+          Computes.levelEquiv hd.interpret hv
+            (hBe.subst (Subst.LevelEquiv.append hθ (Subst.LevelEquiv.refl _)))
         ⟨v', hv'⟩)
       (fun ts hts _ hv' =>
         have ⟨v, hv, hvv⟩ := Computes.levelEquiv hd.interpret hv'
           (hBe.symm.subst (Subst.LevelEquiv.append (Subst.LevelEquiv.symm hθ)
             (Subst.LevelEquiv.refl _)))
         FieldRel.levelEquiv hd ih (hF ts hts v hv) hvv.symm)
-      hBresp G (fun f hf => DesRel.levelEquiv hd ih (hG f hf) hds (hθ.snoc (Term.LevelEquiv.refl f))) hresp hrs
+      hBresp G
+      (fun f hf => DesRel.levelEquiv hd ih (hG f hf) hds (hθ.snoc (Term.LevelEquiv.refl f)))
+      hresp hrs
 
 /-- The type of a field whose levels change for equal ones has the same equality of its terms. -/
 theorem FieldRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
-    (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant) {s : Quality} {v v' : Term 0 []}
+    (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant)
+    {s : Quality} {v v' : Term 0 []}
     {F : TermRel} :
     FieldRel sig ι n (fun m _ => levelRel sig ι m) s v F → Term.LevelEquiv v v' →
       FieldRel sig ι n (fun m _ => levelRel sig ι m) s v' F
@@ -899,7 +911,8 @@ mutual
 /-- `rt(U_n)` gives the types whose levels change for equal ones, with the same relation of run
 time. -/
 theorem RunUnivRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
-    (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant) {v v' : Term 0 []} {R : RunRel} :
+    (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant)
+    {v v' : Term 0 []} {R : RunRel} :
     RunUnivRel sig ι P n (fun m _ => levelRel sig ι m) v R → Term.LevelEquiv v v' →
       RunUnivRel sig ι P n (fun m _ => levelRel sig ι m) v' R
   | .univ hl hk, h => by
@@ -934,7 +947,8 @@ theorem RunUnivRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Progr
 of its fields, at positions that hold the same relations and types whose levels change for equal
 ones. -/
 theorem RunTelRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
-    (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant) {rs rs' : Nat → Nest RunNestLeaf}
+    (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant)
+    {rs rs' : Nat → Nest RunNestLeaf}
     {ps : List Parameter} {Θ Θ' : Telescope 0 [] ps} {S : RunFieldsRel} :
     RunTelRel sig ι P n (fun m _ => levelRel sig ι m) rs Θ S → Telescope.LevelEquiv Θ Θ' →
       (∀ i, Nest.Rel (fun x y => Term.LevelEquiv x.1 y.1 ∧ x.2 = y.2) (rs i) (rs' i)) →
@@ -957,7 +971,8 @@ theorem RunTelRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Progra
 its terms, at positions that hold the same relations and types whose levels change for equal
 ones. -/
 theorem RunNestRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
-    (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant) {τ τ' : Nest RunNestLeaf}
+    (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant)
+    {τ τ' : Nest RunNestLeaf}
     {A A' : Term 0 []} {R : RunRel} :
     RunNestRel sig ι P n (fun m _ => levelRel sig ι m) τ A R → Term.LevelEquiv A A' →
       Nest.Rel (fun x y => Term.LevelEquiv x.1 y.1 ∧ x.2 = y.2) τ τ' →
@@ -1052,7 +1067,8 @@ theorem RunDesRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Progra
       (fun ts hts =>
         have ⟨_, hv⟩ := hB ts hts
         have ⟨v', hv', _⟩ :=
-          Computes.levelEquiv hd.interpret hv (hBe.subst (Subst.LevelEquiv.append hθ (Subst.LevelEquiv.refl _)))
+          Computes.levelEquiv hd.interpret hv
+            (hBe.subst (Subst.LevelEquiv.append hθ (Subst.LevelEquiv.refl _)))
         ⟨v', hv'⟩)
       (fun ts hts _ hv' =>
         have ⟨v, hv, hvv⟩ := Computes.levelEquiv hd.interpret hv'
@@ -1064,12 +1080,14 @@ theorem RunDesRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Progra
           (hBe.symm.subst (Subst.LevelEquiv.append (Subst.LevelEquiv.symm hθ)
             (Subst.LevelEquiv.refl _)))
         RunFieldRel.levelEquiv hd ih (hR ts hts v hv) hvv.symm)
-      G (fun f hf => RunDesRel.levelEquiv hd ih (hG f hf) hds (hθ.snoc (Term.LevelEquiv.refl f))) hrs
+      G (fun f hf => RunDesRel.levelEquiv hd ih (hG f hf) hds (hθ.snoc (Term.LevelEquiv.refl f)))
+      hrs
 
 /-- The type of a field whose levels change for equal ones has the same relation of run time of its
 terms. -/
 theorem RunFieldRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
-    (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant) {v v' : Term 0 []} {R : RunRel} :
+    (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant)
+    {v v' : Term 0 []} {R : RunRel} :
     RunFieldRel sig ι P n (fun m _ => levelRel sig ι m) v R → Term.LevelEquiv v v' →
       RunFieldRel sig ι P n (fun m _ => levelRel sig ι m) v' R
   | .univ h, hv => .univ (RunUnivRel.levelEquiv hd ih h hv)
@@ -1158,8 +1176,8 @@ theorem EqTypeClause.levelEquiv {sig : Signature} {ι : Interpretation} {A B A' 
 /-- The clauses of `(⊨_≡)` and `(⊨_≡Ω)` still hold when the levels of the terms and of the type
 change for equal ones, in a signature whose names are distinct. -/
 theorem EqTermClause.levelEquiv {sig : Signature} {ι : Interpretation} {t u A t' u' A' : Term 0 []}
-    (hd : sig.Distinct) (htu : EqTermClause sig ι t u A) (ht : Term.LevelEquiv t t') (hu : Term.LevelEquiv u u')
-    (hA : Term.LevelEquiv A A') : EqTermClause sig ι t' u' A' := by
+    (hd : sig.Distinct) (htu : EqTermClause sig ι t u A) (ht : Term.LevelEquiv t t')
+    (hu : Term.LevelEquiv u u') (hA : Term.LevelEquiv A A') : EqTermClause sig ι t' u' A' := by
   refine ⟨fun hP' => ?_, fun hP' => ?_⟩
   · obtain ⟨_, _, _, R, hcA, hct, hcu, hR, hvw⟩ :=
       htu.1 fun hP => hP' (hP.levelEquiv hd hA)
@@ -1201,7 +1219,8 @@ inductive Context.LevelEquiv {k : Nat} : {Γ : Scope} → Context k Γ → Conte
       (hA : Term.LevelEquiv A₁ A₂) : Context.LevelEquiv (ctx₁.var A₁) (ctx₂.var A₂)
   /-- `Γ, X : (Θ ⊢ A ◀ ψ)`. -/
   | secondOrder {Γ : Scope} {ps : List Parameter} {ctx₁ ctx₂ : Context k Γ}
-      {Θ₁ Θ₂ : Telescope k Γ ps} {A₁ A₂ : Term k (Γ.extend ps.length)} (ψ : ResultOwnership Grade ps.length)
+      {Θ₁ Θ₂ : Telescope k Γ ps} {A₁ A₂ : Term k (Γ.extend ps.length)}
+      (ψ : ResultOwnership Grade ps.length)
       (h : Context.LevelEquiv ctx₁ ctx₂) (hΘ : Telescope.LevelEquiv Θ₁ Θ₂)
       (hA : Term.LevelEquiv A₁ A₂) :
       Context.LevelEquiv (ctx₁.secondOrder Θ₁ A₁ ψ) (ctx₂.secondOrder Θ₂ A₂ ψ)
@@ -1230,8 +1249,8 @@ theorem Context.LevelEquiv.append {k : Nat} : {Γ : Scope} → {ps : List Parame
   | _, _, _, _, _, _, h, .nil => h
   | _, _, _, _, _, _, h, .cons _ _ hA hΘ => Context.LevelEquiv.append (Γ := .var :: _) (h.var hA) hΘ
 
-/-- Two closed telescopes equal in a sort stay so when their levels, and that of the sort, change for
-equal ones, which the meaning of the closed judgments does not tell apart. -/
+/-- Two closed telescopes equal in a sort stay so when their levels, and that of the sort, change
+for equal ones, which the meaning of the closed judgments does not tell apart. -/
 theorem ValidEqTelescope₀.levelEquiv {sig : Signature} {ι : Interpretation} {κ κ' : Universe 0}
     (hq : κ.quality = κ'.quality) (hl : κ.level ≈ κ'.level) :
     {ps : List Parameter} → {Θ₁ Θ₂ Θ₁' Θ₂' : Telescope 0 [] ps} →

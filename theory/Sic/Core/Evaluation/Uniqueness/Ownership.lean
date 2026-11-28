@@ -43,7 +43,8 @@ theorem const_inv {f : Name} {qs : List Quality} {ps : List Grade} :
   | _, _, .recursor .., h | _, _, .obs .., h | _, _, .corec .., h => nomatch h
 
 /-- The fields of a constructor satisfy the requirements of their positions. -/
-theorem ctor_inv {i : Nat} {Ms : Targets n} : {o : Multiplicity} → {M : Target n} → Target.Ownership Ω φ o M → M = .ctor i Ms →
+theorem ctor_inv {i : Nat} {Ms : Targets n} :
+    {o : Multiplicity} → {M : Target n} → Target.Ownership Ω φ o M → M = .ctor i Ms →
       ∃ os, Targets.Ownership Ω φ os Ms
   | _, _, .ctor h, hM => by
     cases hM
@@ -71,7 +72,8 @@ theorem recursor_inv {ρ ϱ : Multiplicity} {M : Target n} {Ns : TargetBranches 
 /-- An observation has an ownership below that of its term times the value of the ownership of the
 result of its destructor. -/
 theorem obs_inv {M : Target n} {i c : Nat} {ψ : ResultOwnership Multiplicity c}
-    {ς : Multiplicity} {Ms : Targets n} : {o : Multiplicity} → {M' : Target n} → Target.Ownership Ω φ o M' → M' = .obs M i ψ ς Ms →
+    {ς : Multiplicity} {Ms : Targets n} :
+    {o : Multiplicity} → {M' : Target n} → Target.Ownership Ω φ o M' → M' = .obs M i ψ ς Ms →
       ∃ o₁ v os, Target.Ownership Ω φ o₁ M ∧ Targets.Ownership Ω φ os Ms ∧
         ψ.value os = some v ∧ ς ≤ o₁ ∧ o ≤ o₁ * v
   | _, _, .obs hM hMs hv hς, h => by
@@ -85,7 +87,8 @@ theorem obs_inv {M : Target n} {i c : Nat} {ψ : ResultOwnership Multiplicity c}
 
 /-- The state of a corecursor satisfies the requirements of its positions, and its branches have
 their ownerships. -/
-theorem corec_inv {Ms : Targets n} {Ps : TargetCorecBranches n} : {o : Multiplicity} → {M' : Target n} → Target.Ownership Ω φ o M' → M' = .corec Ms Ps →
+theorem corec_inv {Ms : Targets n} {Ps : TargetCorecBranches n} :
+    {o : Multiplicity} → {M' : Target n} → Target.Ownership Ω φ o M' → M' = .corec Ms Ps →
       ∃ os, Targets.Ownership Ω φ os Ms ∧ TargetCorecBranches.Ownership Ω φ Ps
   | _, _, .corec hMs hPs, h => by
     cases h

@@ -91,14 +91,15 @@ inductive Targets.Usage : {n : Nat} → MultiplicityVector n → Targets n → P
       (hMs : Targets.Usage ν₂ Ms) : Targets.Usage ((π ·ᶜ ν₁) +ᶜ ν₂) (.cons π ϱ M Ms)
 
 -- ADE: `natrec-no-nrₘ`, in `Graded/Usage.agda`, for the bound of the uses of the branches.
-/-- `ρ; χ ⊢ N̄ ▶`: the branches `N̄` of a recursor of the multiplicity `ρ` read the variables of the scope as `χ` allows: each
-branch reads them as `δ` allows and its new variables as their binders allow, and each recursive
-result that it computes runs the recursor again, which reads them as `χ` allows again, and is read
-as its binder allows, so that `χ` bounds `δ` plus `χ` times the multiplicity of the binder of each
-result that the branch computes times the factor of the result, an erased result running no
-recursion and a nested result running the branches of its corecursor, which read the scope as often
-as its shape allows; a result that the branch computes has a multiplicity other than `0`, since the
-recursion that computes it reads the field, whose uses a result never read would not count.
+/-- `ρ; χ ⊢ N̄ ▶`: the branches `N̄` of a recursor of the multiplicity `ρ` read the variables of the
+scope as `χ` allows: each branch reads them as `δ` allows and its new variables as their binders
+allow, and each recursive result that it computes runs the recursor again, which reads them as `χ`
+allows again, and is read as its binder allows, so that `χ` bounds `δ` plus `χ` times the
+multiplicity of the binder of each result that the branch computes times the factor of the result,
+an erased result running no recursion and a nested result running the branches of its corecursor,
+which read the scope as often as its shape allows; a result that the branch computes has a
+multiplicity other than `0`, since the recursion that computes it reads the field, whose uses a
+result never read would not count.
 The shape of each nested result fits the recursor of the multiplicity `ρ`, so that its corecursor
 reads the arguments of its observations as the observations allow. -/
 inductive TargetBranches.Usage :

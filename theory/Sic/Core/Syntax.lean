@@ -93,7 +93,8 @@ def ResultOwnership.map {α β : Type} {n : Nat} (f : α → β) (ψ : ResultOwn
 
 /-- `ψ'`: the ownership `ψ` of the result of a second-order variable without the factor of the first
 variable of its telescope, over the variables after it. -/
-def ResultOwnership.tail {α : Type} {n : Nat} (ψ : ResultOwnership α (n + 1)) : ResultOwnership α n :=
+def ResultOwnership.tail {α : Type} {n : Nat} (ψ : ResultOwnership α (n + 1)) :
+    ResultOwnership α n :=
   ⟨ψ.constant, fun i => ψ.coefficient i.succ⟩
 
 /-- `ψ[ō / x̄]`: the value of the ownership `ψ` of the result of a second-order variable, given the
@@ -106,8 +107,8 @@ def ResultOwnership.value {α : Type} [Mul α] [Min α] : {n : Nat} → ResultOw
   | _ + 1, ψ, o :: os => Option.merge (· ⊓ ·) ((ψ.coefficient 0).map (o * ·)) (ψ.tail.value os)
   | _, ψ, _ => ψ.constant
 
-/-- An entry of a scope: a variable, or a second-order variable with the parameters of the entries of
-its telescope and the ownership of its result. -/
+/-- An entry of a scope: a variable, or a second-order variable with the parameters of the entries
+of its telescope and the ownership of its result. -/
 inductive Scope.Entry where
   /-- A variable `x : A`. -/
   | var
@@ -123,7 +124,8 @@ inductive Scope.Entry where
 /-- A scope, the entries of a context, the last entry first. -/
 abbrev Scope : Type := List Scope.Entry
 
-/-- The scope `Γ` extended by `a` variables, the variables of a telescope, the first of them first. -/
+/-- The scope `Γ` extended by `a` variables, the variables of a telescope, the first of them
+first. -/
 def Scope.extend (Γ : Scope) : Nat → Scope
   | 0 => Γ
   | a + 1 => Scope.extend (.var :: Γ) a
@@ -167,9 +169,9 @@ inductive Term (k : Nat) : Scope → Type where
   /-- `D.{s̄; l̄; p̄} ā`: an instance of the declared type `D`. -/
   | inst {Γ : Scope} {Δ : Scope} (D : Name) (qs : List Quality) (ls : List (Level k))
       (ps : List Grade) (as : InstanceArgs k Γ Δ) : Term k Γ
-  /-- `T.c(t̄)`: the constructor `c` of the data type of the instance `T = D.{s̄; l̄; p̄} ā`, applied
-  to a term for each of its fields; the constructor carries its instance, so that the term determines
-  its type. -/
+  /-- `T.c(t̄)`: the constructor `c` of the data type of the instance `T = D.{s̄; l̄; p̄} ā`,
+  applied to a term for each of its fields; the constructor carries its instance, so that the term
+  determines its type. -/
   | ctor {Γ : Scope} {Δ : Scope} (D : Name) (qs : List Quality) (ls : List (Level k))
       (ps : List Grade) (as : InstanceArgs k Γ Δ) (c : Name) (ts : Terms k Γ) : Term k Γ
   /-- `rec_{r; ς; χ} T t return C̄ : κ with ū`: the recursor, which uses the term `t` of the
@@ -225,8 +227,8 @@ inductive Term (k : Nat) : Scope → Type where
       (ps : List Grade) (as : InstanceArgs k Γ Δ) (t₁ t₂ : Term k Γ) (As : Terms k (Γ.extend 2))
       (t : Term k Γ) (gs : DestructorBranches k Γ) : Term k Γ
 
-/-- `t̄ = (t₁, …, tₐ)`: the arguments of a telescope whose entries have the parameters `ps`, the first
-one first.
+/-- `t̄ = (t₁, …, tₐ)`: the arguments of a telescope whose entries have the parameters `ps`, the
+first one first.
 RFC: `\mathsf{syntax}_{\bar t}` -/
 inductive Args (k : Nat) : Scope → List Parameter → Type where
   /-- `()`. -/
@@ -331,8 +333,8 @@ def Args.terms {k : Nat} {Γ : Scope} : {ps : List Parameter} → Args k Γ ps �
   | [], .nil => .nil
   | _ :: _, .cons t ts => .cons t ts.terms
 
-/-- The type of the block whose names are `names` that the type `A` of a field, or of the result of a
-destructor, is an instance of, if any: the field or the destructor is then recursive.
+/-- The type of the block whose names are `names` that the type `A` of a field, or of the result of
+a destructor, is an instance of, if any: the field or the destructor is then recursive.
 RFC: `\mathsf{recursive}_A` -/
 def Term.blockName {k : Nat} {Γ : Scope} (names : List Name) : Term k Γ → Option Name
   | .inst D _ _ _ _ => if D ∈ names then some D else none
@@ -438,8 +440,8 @@ inductive Context (k : Nat) : Scope → Type where
   | empty : Context k []
   /-- `Γ, x : A`. -/
   | var {Γ : Scope} (ctx : Context k Γ) (A : Term k Γ) : Context k (.var :: Γ)
-  /-- `Γ, X : (Θ ⊢ A ◀ ψ)`, a second-order variable, whose telescope has the parameters `ps`, and the
-  ownership of whose result is `ψ`. -/
+  /-- `Γ, X : (Θ ⊢ A ◀ ψ)`, a second-order variable, whose telescope has the parameters `ps`, and
+  the ownership of whose result is `ψ`. -/
   | secondOrder {Γ : Scope} {ps : List Parameter} (ctx : Context k Γ) (Θ : Telescope k Γ ps)
       (A : Term k (Γ.extend ps.length)) (ψ : ResultOwnership Grade ps.length) :
       Context k (.secondOrder ps ψ :: Γ)
@@ -552,7 +554,8 @@ inductive Destructors.Pos {k : Nat} (d : Name) (p q ς : Grade) {ps : List Param
       Destructors.Pos d p q ς (.cons (d := d) p q ς Θ B ψ ds) Γ Θ B ψ
   /-- `d̄ = (d' : (Θ' ⊢ B' ◀ ψ') ▶ p'; q' ◀ ς' | d̄')`, where `d` is in `d̄'`. -/
   | there {Γ : Scope} {d' : Name} {ns : List Name} {ps' : List Parameter} {p' q' ς' : Grade}
-      {Θ' : Telescope k Γ ps'} {B' : Term k (Γ.extend ps'.length)} {ψ' : ResultOwnership Grade ps'.length}
+      {Θ' : Telescope k Γ ps'} {B' : Term k (Γ.extend ps'.length)}
+      {ψ' : ResultOwnership Grade ps'.length}
       {ds : Destructors k (.secondOrder ps' ψ' :: Γ) ns} {Ξ : Scope} {Θ : Telescope k Ξ ps}
       {B : Term k (Ξ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
       (h : Destructors.Pos d p q ς ds Ξ Θ B ψ) :
@@ -601,7 +604,8 @@ inductive TypeDeclaration.Body (j g k : Nat) (Δ : Scope) where
 /--
 A type declaration, `data.{s̄; l̄; p̄ | C} Δ : κ where D₁ ≔ …; …; Dₙ ≔ …` or
 `codata.{s̄; l̄; p̄ | C} Δ : κ where D₁ ≔ …; …; Dₙ ≔ …`, a block of data types or of codata types
-declared together, with the constraint `C` on its instances, their parameters `Δ` and their sort `κ`.
+declared together, with the constraint `C` on its instances, their parameters `Δ` and their sort
+`κ`.
 -/
 structure TypeDeclaration where
   /-- The number of sort variables. -/
@@ -610,8 +614,8 @@ structure TypeDeclaration where
   levels : Nat
   /-- The number of grade variables. -/
   grades : Nat
-  /-- The constraint `C` on the instances of the sort and grade variables, which gives those at which
-  the declared types exist. -/
+  /-- The constraint `C` on the instances of the sort and grade variables, which gives those at
+  which the declared types exist. -/
   constraint : Instance sorts grades → Prop
   /-- The scope of the parameters. -/
   scope : Scope
@@ -710,7 +714,8 @@ def Parameter.recursion (c : Grade) (es : List (List Nat)) (fs : List (List Para
     ((f[l]?).map fun p => (p.requirement, c * p.usage)).getD
       (.unrestrictedUnrestricted, .linearLinear)) es fs).flatten
   { run := Parameter.recursionAxis (xs.map (fun x => (x.1.run, x.2.run)) ++ nested Grade.run)
-    total := Parameter.recursionAxis (xs.map (fun x => (x.1.total, x.2.total)) ++ nested Grade.total)
+    total := Parameter.recursionAxis
+      (xs.map (fun x => (x.1.total, x.2.total)) ++ nested Grade.total)
     run_zero := fun h => absurd h (Parameter.recursionAxis_ne_zero _) }
 
 /-- An entry of the signature.
@@ -739,9 +744,9 @@ RFC: `\in_\Sigma.e,e` -/
 abbrev Signature : Type := List Entry
 
 /--
-`f.{s̄; l̄; p̄} : A ▶ m ◀ p ∈ Σ`: the signature has a constant `f`, with `j` sort, `k` level and `g` grade
-variables, the mode `m`, the ownership `p` and the type `A`, which the rules of the defined and of
-the declared constants share.
+`f.{s̄; l̄; p̄} : A ▶ m ◀ p ∈ Σ`: the signature has a constant `f`, with `j` sort, `k` level and `g`
+grade variables, the mode `m`, the ownership `p` and the type `A`, which the rules of the defined
+and of the declared constants share.
 RFC: `\in_f`
 -/
 inductive Signature.HasConstant (sig : Signature) :
@@ -755,8 +760,8 @@ inductive Signature.HasConstant (sig : Signature) :
 
 /--
 `D.{s̄; l̄; p̄ | C} Δ : κ ▶ ζ ∈ Σ`: the signature has the declared type `D`, a data type or a codata
-type of the type declaration `decl`, whose variables, constraint, parameters and sort are those of `D`, and whose grades
-`ζ` are those of `D`, which the rules of the instances share.
+type of the type declaration `decl`, whose variables, constraint, parameters and sort are those of
+`D`, and whose grades `ζ` are those of `D`, which the rules of the instances share.
 RFC: `\in_D`
 -/
 def Signature.HasDeclaredType (sig : Signature) (D : Name) (decl : TypeDeclaration)
@@ -766,16 +771,17 @@ def Signature.HasDeclaredType (sig : Signature) (D : Name) (decl : TypeDeclarati
       ∃ T ∈ decl.codataTypes, T.name = D ∧ T.usage = ζ)
 
 /--
-`(data.{s̄; l̄; p̄ | C} Δ : κ where …; D ▶ ζ ≔ …; …) ∈ Σ`: the signature has the data type `T`, named
-`D`, of the type declaration `decl`, which the rules of the constructors and of the recursors share.
+`(data.{s̄; l̄; p̄ | C} Δ : κ where …; D ▶ ζ ≔ …; …) ∈ Σ`: the signature has the data type `T`,
+named `D`, of the type declaration `decl`, which the rules of the constructors and of the recursors
+share.
 -/
 def Signature.HasDataType (sig : Signature) (D : Name) (decl : TypeDeclaration)
     (T : DataType decl.sorts decl.grades decl.levels decl.scope) : Prop :=
   .typeDeclaration decl ∈ sig ∧ T ∈ decl.dataTypes ∧ T.name = D
 
 /--
-`(codata.{s̄; l̄; p̄ | C} Δ : κ where …; D ▶ ζ ≔ …; …) ∈ Σ`: the signature has the codata type `T`, named
-`D`, of the type declaration `decl`, which the meaning of its instances reads.
+`(codata.{s̄; l̄; p̄ | C} Δ : κ where …; D ▶ ζ ≔ …; …) ∈ Σ`: the signature has the codata type `T`,
+named `D`, of the type declaration `decl`, which the meaning of its instances reads.
 -/
 def Signature.HasCodataType (sig : Signature) (D : Name) (decl : TypeDeclaration)
     (T : CodataType decl.sorts decl.grades decl.levels decl.scope) : Prop :=
@@ -817,8 +823,8 @@ abbrev Instance.AsMany.inst {j g : Nat} {qs : List Quality} {ps : List Grade}
     (hqp : Instance.AsMany j g qs ps) : Instance j g :=
   .ofLists qs ps hqp.sorts hqp.grades
 
-/-- The instance that the qualities `qs` give gives each sort variable the quality at its position in
-`qs`. -/
+/-- The instance that the qualities `qs` give gives each sort variable the quality at its position
+in `qs`. -/
 theorem Instance.AsMany.sorts_inst {j g : Nat} {qs : List Quality} {ps : List Grade}
     (hqp : Instance.AsMany j g qs ps) (i : Fin j) :
     hqp.inst.sorts i = qs[(i : Nat)]'(by rw [hqp.sorts]; exact i.isLt) :=
@@ -990,10 +996,11 @@ instance of, when the destructors have `d` and its result is one. -/
 def Destructors.resultName {k : Nat} (names : List Name) : {Γ : Scope} → {ns : List Name} →
     Destructors k Γ ns → Name → Option Name
   | _, [], .nil, _ => none
-  | _, d' :: _, .cons _ _ _ _ B _ ds, d => if d' = d then B.blockName names else ds.resultName names d
+  | _, d' :: _, .cons _ _ _ _ B _ ds, d =>
+    if d' = d then B.blockName names else ds.resultName names d
 
-/-- The constant `χ₀` of the ownership of the result of the destructor `d`, when the destructors have
-`d` and the ownership has one. -/
+/-- The constant `χ₀` of the ownership of the result of the destructor `d`, when the destructors
+have `d` and the ownership has one. -/
 def Destructors.resultConstant {k : Nat} : {Γ : Scope} → {ns : List Name} →
     Destructors k Γ ns → Name → Option Grade
   | _, [], .nil, _ => none
@@ -1057,8 +1064,8 @@ RFC: `\mathsf{case}_d` -/
 def Signature.destructorCase (sig : Signature) (D d : Name) : Option Nat :=
   sig.findSome? (Entry.destructorCase D d)
 
-/-- The position in the block of the type of the result of each destructor of the block of the codata
-type `D`, at the instance of the qualities `qs` and of the grades `ps`, in the order of the
+/-- The position in the block of the type of the result of each destructor of the block of the
+codata type `D`, at the instance of the qualities `qs` and of the grades `ps`, in the order of the
 declaration, `none` for a destructor that is not recursive, when the entry declares them. -/
 def Entry.resumedTypes (D : Name) (qs : List Quality) (ps : List Grade) :
     Entry → Option (List (Option Nat)) :=
@@ -1080,8 +1087,8 @@ def Signature.resumedTypes (sig : Signature) (D : Name) (qs : List Quality) (ps 
     Option (List (Option Nat)) :=
   sig.findSome? (Entry.resumedTypes D qs ps)
 
-/-- The parameters, grade and requirement, of the fields of each constructor of the block of the data
-type `D`, at the instance of the qualities `qs` and of the grades `ps`, in the order of the
+/-- The parameters, grade and requirement, of the fields of each constructor of the block of the
+data type `D`, at the instance of the qualities `qs` and of the grades `ps`, in the order of the
 declaration, when the entry declares them. -/
 def Entry.caseFieldParams (D : Name) (qs : List Quality) (ps : List Grade) :
     Entry → Option (List (List Parameter)) :=
@@ -1091,8 +1098,8 @@ def Entry.caseFieldParams (D : Name) (qs : List Quality) (ps : List Grade) :
         decl.cases.map fun x => x.2.2.params hqp.inst
     else none
 
-/-- The parameters, grade and requirement, of the fields of each constructor of the block of the data
-type `D`, at the instance of the qualities `qs` and of the grades `ps`, in the order of the
+/-- The parameters, grade and requirement, of the fields of each constructor of the block of the
+data type `D`, at the instance of the qualities `qs` and of the grades `ps`, in the order of the
 declaration, which is that of the branches of a recursor, in the last entry of the signature that
 declares them, which the erasure of a recursor reads to give the variables of the fields their
 multiplicities and their coefficients of ownership.

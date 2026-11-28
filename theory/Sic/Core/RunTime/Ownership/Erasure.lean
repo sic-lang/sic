@@ -250,10 +250,10 @@ theorem Target.Ownership.cast {Ω : Name → Multiplicity} {n n' : Nat} (h : n =
 
 /-! ## Erasure -/
 
-/-- The erasure of the branches of a recursor whose term has the ownership `o` has the ownership `o'`
-when the recursive results of each branch are those of `ws` and the erasure of each branch has it,
-given the ownership `o` times the coefficient of each variable of a field and the ownership of each
-recursive result times its multiplicity, `o'` for a result of the recursor and `1` for a nested
+/-- The erasure of the branches of a recursor whose term has the ownership `o` has the ownership
+`o'` when the recursive results of each branch are those of `ws` and the erasure of each branch has
+it, given the ownership `o` times the coefficient of each variable of a field and the ownership of
+each recursive result times its multiplicity, `o'` for a result of the recursor and `1` for a nested
 result, has the ownership `χ` with the scope at `ς · φ'` and the results of the recursor at `χ`, and
 the shape of each nested result has the ownerships `ς` and `χ`, and, when the multiplicity of the
 recursor times its factor is not `0`, meets the requirements of the recursions at `o`, and the
@@ -326,10 +326,10 @@ theorem Multiplicity.mul_fieldCoefficient_zero :
 
 /-- The erasure of the branches of a corecursor has its ownership when each branch, without
 non-uniform parameters and with a grade, has, for all the ownerships of its arguments that satisfy
-their requirements, the ownership of the result of its destructor at them, or `1` when it resumes the
-corecursor, given the requirement of its destructor on the observed value times that of each entry of
-the state and times the ownership of each variable of the scope, and when the ownership of the result
-of the destructor of each branch that resumes the corecursor is a constant. -/
+their requirements, the ownership of the result of its destructor at them, or `1` when it resumes
+the corecursor, given the requirement of its destructor on the observed value times that of each
+entry of the state and times the ownership of each variable of the scope, and when the ownership of
+the result of the destructor of each branch that resumes the corecursor is a constant. -/
 theorem DestructorBranches.erase_ownership {sig : Signature} {S : Set Grade} [DecidablePred (· ∈ S)]
     {Ω : Name → Multiplicity} {k : Nat} {Γ : Scope} (hΓ : Γ.FirstOrder)
     (φ' : MultiplicityVector Γ.length) :
@@ -384,8 +384,8 @@ theorem DestructorBranches.erase_ownership {sig : Signature} {S : Set Grade} [De
       rw [e₁, e₂] at hP₁
       exact ⟨b₁, c₁, v₁, p₁, hg₁, hp₁, hP₁⟩
 
-/-- A multiplicity above the run-time multiplicity of a grade is the run-time multiplicity of a grade
-above it. -/
+/-- A multiplicity above the run-time multiplicity of a grade is the run-time multiplicity of a
+grade above it. -/
 theorem Grade.exists_run_above :
     ∀ (r : Grade) (o : Multiplicity), r.run ≤ o → ∃ g : Grade, g.run = o ∧ r ≤ g := by
   decide
@@ -437,9 +437,9 @@ language, the run-time multiplicity of its ownership, given the run-time multipl
 ownerships `φ` of its variables and those `Ω` of the ownerships of the constants, in a signature
 whose names are distinct, so that the ownership and the erasure read the parameters of the fields,
 of the arguments and of the branches in the same declaration, and whose entries have their
-ownerships, so that the result of each recursive destructor has a constant ownership; the mode is a premise `m = 11ᵐ`, so
-that the positions of the term, which the ownership checks in the mode `m ⊙ p`, are checked by the
-same theorem.
+ownerships, so that the result of each recursive destructor has a constant ownership; the mode is a
+premise `m = 11ᵐ`, so that the positions of the term, which the ownership checks in the mode
+`m ⊙ p`, are checked by the same theorem.
 RFC: `\mathsf{erase}_{◀}`
 -/
 theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)

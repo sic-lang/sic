@@ -95,8 +95,8 @@ theorem RunDesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} (L : F
   | _, _, .nil, _, _, _, _, _, _, _, _, _, _, _, h, _, _, _, _, _ => by
     cases h
     trivial
-  | _, _, .cons (d := d) (ps := ps) p q ς Θ B ψ ds, inst, rs, _, θ, θ', hm, rsR, hN, hS, D, S, h, H, o,
-      a, hv, hr => by
+  | _, _, .cons (d := d) (ps := ps) p q ς Θ B ψ ds, inst, rs, _, θ, θ', hm, rsR, hN, hS, D, S, h,
+      H, o, a, hv, hr => by
     have ihm := levelRel_isPer_lt (ι := ι) hd κ.level.closedValue
     rw [Destructors.substLevels] at hm
     replace hm := hm.cons_inv
@@ -264,7 +264,8 @@ theorem Destructors.Pos.run (hd : sig.Distinct) {κ : Universe 0} {d : Name} {p 
     {Γ : Scope} → {ns : List Name} → {ds : Destructors 0 Γ ns} → {Ξ : Scope} →
       {Θ : Telescope 0 Ξ ps} → {B : Term 0 (Ξ.extend ps.length)} →
       {ψ : ResultOwnership Grade ps.length} → (hpos : Destructors.Pos d p q ς ds Ξ Θ B ψ) →
-      {inst : Name → Term 0 Γ} → {rs : Nat → Option Name} → {nested : Nat → Bool} → {θ : Subst 0 [] Γ} →
+      {inst : Name → Term 0 Γ} → {rs : Nat → Option Name} → {nested : Nat → Bool} →
+      {θ : Subst 0 [] Γ} →
       ValidEqDestructors₀ sig ι κ inst rs nested ds θ θ → {rsR : Nat → Option RunRel} →
       (∀ i, rs i = none → rsR i = none) →
       (∀ i D, rs i = some D → ∃ R, rsR i = some R ∧
@@ -353,7 +354,8 @@ theorem Destructors.Pos.validEq {κ : Universe 0} {d : Name} {p q ς : Grade} {p
     {Γ : Scope} → {ns : List Name} → {ds : Destructors 0 Γ ns} → {Ξ : Scope} →
       {Θ : Telescope 0 Ξ ps} → {B : Term 0 (Ξ.extend ps.length)} →
       {ψ : ResultOwnership Grade ps.length} → (hpos : Destructors.Pos d p q ς ds Ξ Θ B ψ) →
-      {inst : Name → Term 0 Γ} → {rs : Nat → Option Name} → {nested : Nat → Bool} → {θ₁ θ₂ : Subst 0 [] Γ} →
+      {inst : Name → Term 0 Γ} → {rs : Nat → Option Name} → {nested : Nat → Bool} →
+      {θ₁ θ₂ : Subst 0 [] Γ} →
       ValidEqDestructors₀ sig ι κ inst rs nested ds θ₁ θ₂ →
       (∀ i D, rs i = some D → ∃ κ₁,
         ValidEqTerm₀ sig ι ((inst D).subst θ₁) ((inst D).subst θ₂) (.sort κ₁)) →
@@ -396,7 +398,8 @@ theorem Destructors.Pos.validEq {κ : Universe 0} {d : Name} {p q ς : Grade} {p
         (.sort κ₁) := fun i D hi => by
       rw [Term.subst_rename_of (fun _ => rfl), Term.subst_rename_of (fun _ => rfl)]
       exact hI (i + 1) D hi
-    have hobs' := fun d'' p' q' ς' ps'' Ξ' Θ' B' ψ' (hpos' : Destructors.Pos d'' p' q' ς' _ Ξ' Θ' B' ψ')
+    have hobs' := fun d'' p' q' ς' ps'' Ξ' Θ' B' ψ'
+      (hpos' : Destructors.Pos d'' p' q' ς' _ Ξ' Θ' B' ψ')
       => hobs d'' p' q' ς' ps'' Ξ' Θ' B' ψ' (.there hpos')
     split at hv
     · obtain ⟨-, hds⟩ := hv

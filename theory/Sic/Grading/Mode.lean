@@ -7,8 +7,8 @@ public import Sic.Grading.Grade
 
 The modes of annex 05 of RFC 36: a mode is the setting in which the usage of a term is checked,
 named after the grade with which a variable checked in this mode uses itself.
-ADE have the two modes `𝟘ᵐ` and `𝟙ᵐ`, which are `00ᵐ` and `11ᵐ` here: the mode `01ᵐ` is added so that
-an erased term still counts all its uses.
+ADE have the two modes `𝟘ᵐ` and `𝟙ᵐ`, which are `00ᵐ` and `11ᵐ` here: the mode `01ᵐ` is added so
+that an erased term still counts all its uses.
 -/
 
 @[expose] public section
@@ -65,9 +65,9 @@ end Mode
 namespace Grade
 
 -- ADE: `⌞_⌟`, in `Graded/Mode.agda`.
-/-- The mode `⌞p⌟` in which a term used with the grade `p` is checked: `00ᵐ` for `00ᵖ`, `01ᵐ` for the
-other grades whose run-time multiplicity is `0`, those of proofs, specifications and permissions,
-and `11ᵐ` for the grades used at run time.
+/-- The mode `⌞p⌟` in which a term used with the grade `p` is checked: `00ᵐ` for `00ᵖ`, `01ᵐ` for
+the other grades whose run-time multiplicity is `0`, those of proofs, specifications and
+permissions, and `11ᵐ` for the grades used at run time.
 RFC: `\mathsf{mode}_p` -/
 def mode (p : Grade) : Mode :=
   match p.run, p.total with

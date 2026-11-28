@@ -211,7 +211,8 @@ theorem Destructors.Lifts.wfDestructors {decl : TypeDeclaration} {D : Name}
       have he := stableUnderRenaming.hasType hobs (hρ.ren.liftN hΘctx)
       have hB' := HasType.append_scale (v.recursion * m.factor) (List.length_map _).symm
         (Term.Lifts.hasType (hρ.liftN hΘctx)
-          (fun D => by rw [Lifting.liftN_block, hk D]; rfl) hB hBσ (by rw [Lifting.liftN_ren]; exact he))
+          (fun D => by rw [Lifting.liftN_block, hk D]; rfl) hB hBσ
+          (by rw [Lifting.liftN_ren]; exact he))
       have hκ₀ : (⟨.type, ((decl.sort hqp.inst).substLevels (ls.getFin hl)).level⟩ :
           Universe (decl.levels + S.length)) ≼ ⟨.type, κ.level⟩ := ⟨fun h => h, hκ⟩
       refine .cons ?_ (Term.nest_plain (Nesting.liftN_plain _ hν) _)

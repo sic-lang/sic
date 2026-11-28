@@ -533,7 +533,8 @@ theorem TypeDeclaration.Lifts.result {decl : TypeDeclaration} {D : Name}
     (fun j h₁ h₂ => TypeDeclaration.liftingMotive_inst has.nodup hqp hl has.length_eq hl' j h₁ h₂)
   have hI : Lifting.Instantiates sig v (InstanceArgs.snoc (e := .var) as t).toSubst
       (hd'.obsSubst o' (InstanceArgs.snoc (e := .var) as' (t.rename ρ.ren)).toSubst)
-      (ρ₁.substLevels ((ls ++ ms.map (·.level)).getFin hl')) ρ (Nesting.lift (Nesting.ofArgs nsA)) := by
+      (ρ₁.substLevels ((ls ++ ms.map (·.level)).getFin hl')) ρ
+      (Nesting.lift (Nesting.ofArgs nsA)) := by
     have h₁ := Lifting.Instantiates.snocTerm hI₀ t
     rw [← Lifting.base_substLevels, ← Lifting.substLevels_lift] at h₁
     exact h₁.ofRen (fun z => β z) (fun z => ho _ _ z) (fun x => hr x) (fun x => by
@@ -556,7 +557,9 @@ theorem TypeDeclaration.Lifts.result {decl : TypeDeclaration} {D : Name}
     have e_l : (List.ofFn (Level.lifted (k := decl.levels) S.length)).map
         (Level.subst ((ls ++ ms.map (·.level)).getFin hl')) = ls :=
       (List.map_ofFn ..).trans
-        ((congrArg List.ofFn (Level.lifted_subst ls (ms.map fun m : Lifting.Result k => m.level) hl hl')).trans (List.ofFn_getFin ls hl))
+        ((congrArg List.ofFn
+            (Level.lifted_subst ls (ms.map fun m : Lifting.Result k => m.level) hl hl')).trans
+          (List.ofFn_getFin ls hl))
     show ((Term.observation D (List.ofFn (qs.getFin hqp.sorts)) (List.ofFn (Level.lifted S.length))
       (List.ofFn (ps.getFin hqp.grades)) ((InstanceArgs.identity decl.scope).rename Ren.weaken)
       (.var₀ .zero) d' ps').substLevels _).subst _ = _
@@ -622,7 +625,8 @@ theorem TypeDeclaration.Lifts.result {decl : TypeDeclaration} {D : Name}
       Telescope.subst_subst_of hσ, Telescope.substLevels_substLevels,
       Level.lifted_subst ls (ms.map fun m : Lifting.Result k => m.level) hl hl']
     rfl
-  · rw [Term.nest_substLevels, Term.nest_subst_of (Subst.Nests.liftN ps₁.length (@hN _ (Nesting.ofArgs nsA))),
+  · rw [Term.nest_substLevels,
+      Term.nest_subst_of (Subst.Nests.liftN ps₁.length (@hN _ (Nesting.ofArgs nsA))),
       Term.nest_substLevels]
   · rw [Term.substLevels_rename]
     exact (hI.subst_rename ps₁.length _).trans (congrArg (Term.rename _) (hobs d ps₁))

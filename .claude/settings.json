@@ -1,0 +1,14 @@
+{
+  "enabledPlugins": {
+    "devkit@sic-lang": true
+  },
+  "extraKnownMarketplaces": {
+    "sic-lang": {
+      "source": {
+        "ref": "7dbbbce23bee5d959a2f911750d755bb9dcee814",
+        "repo": "sic-lang/devkit",
+        "source": "github"
+      }
+    }
+  }
+}

@@ -93,11 +93,11 @@ def RunValidCorecBranches (sig : Signature) (ι : Interpretation) (P : Program) 
 meaningful, from a closed state related to the addresses of a closure of its branches erased, at a
 substitution of the context of its branches for which addresses stand as the grades `δ` require, the
 branches renamed by `g` in an environment that binds each variable `g x` as `E` binds `x`, is
-related to the closure at its instance, in a signature whose names are distinct: the relations of the
-corecursors of the block from such states and closures, together with `(®_ν)`, are consistent with
-the clauses of `(®_ν)`, since an observation by a destructor whose grade is used at run time runs its
-branch, valid at run time, and resumes its position into such a closure or into a term already
-built. -/
+related to the closure at its instance, in a signature whose names are distinct: the relations of
+the corecursors of the block from such states and closures, together with `(®_ν)`, are consistent
+with the clauses of `(®_ν)`, since an observation by a destructor whose grade is used at run time
+runs its branch, valid at run time, and resumes its position into such a closure or into a term
+already built. -/
 theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasCodataType D decl T) (hv : ValidTypeDeclaration sig ι decl) {qs : List Quality}
@@ -169,7 +169,8 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     have hmono : ∀ X Y : Name → RunRel, (∀ D' H₁ v b, X D' H₁ v b → Y D' H₁ v b) →
         ∀ T₁ ∈ decl.codataTypes, ∀ H₁ o b, S X T₁ H₁ o b → S Y T₁ H₁ o b :=
       fun X Y hXY T₁ hT₁ H₁ => RunDesRel.mono hd (List.prefix_refl H₁) (hS X T₁ hT₁) _ _
-        (hS Y T₁ hT₁) (fun _ => Option.rel_map (fun D' H₂ _ _ => RunRel.computed_mono (hXY D' H₂)) _)
+        (hS Y T₁ hT₁)
+        (fun _ => Option.rel_map (fun D' H₂ _ _ => RunRel.computed_mono (hXY D' H₂)) _)
     have e : ((decl.sort I).atLevels ρ).level.closedValue = n :=
       (decl.sort_atLevels_closedValue hqp hl).trans hnS
     -- The grades of the destructors and the resumptions that the erasure of the closure reads.
@@ -177,7 +178,8 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     have hrt := hd.resumedTypes h hqp
     let ks : List Resumption := ((sig.resumedTypes D qs ps).getD []).map
       fun h => Resumption.ofArity (decide (r ∈ Mode.oneOne.erased)) (h.bind Ss.arity)
-    let pss : List (List Parameter × Σ ps : List Parameter, ResultOwnership Grade ps.length × Grade) :=
+    let pss :
+        List (List Parameter × Σ ps : List Parameter, ResultOwnership Grade ps.length × Grade) :=
       ((sig.destructorArguments D qs ps).getD []).map fun ⟨j, as⟩ =>
         ((Ss.get j).elim [] fun ⟨_, ps, _⟩ => ps.map fun p => ⟨r * p.usage, p.requirement⟩, as)
     let Ps := gs.erase sig Mode.oneOne.erased hΓ ((sig.destructorGrades D qs ps).getD []) ks pss

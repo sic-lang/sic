@@ -57,7 +57,8 @@ inductive Neutral (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Prop 
   | recursor {Δ : Scope} {r ς χ : Grade} {κ : Universe k} {D : Name} {qs : List Quality}
       {ls : List (Level k)}
       {ps : List Grade} {as : InstanceArgs k Γ Δ} {t : Term k Γ} {Cs : Motives k Γ}
-      {us : Branches k Γ} (h : Neutral sig t) : Neutral sig (.recursor r ς χ D qs ls ps as t κ Cs us)
+      {us : Branches k Γ} (h : Neutral sig t) :
+      Neutral sig (.recursor r ς χ D qs ls ps as t κ Cs us)
   -- ADE: `fstₙ`, `sndₙ` and `∘ₙ`, in `Definition/Untyped/Neutral.agda`.
   /-- `t.(T.d)(t̄)`: an observation of a neutral term. -/
   | obs {Δ : Scope} {D : Name} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
@@ -81,7 +82,8 @@ inductive Whnf (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Prop whe
       (as : InstanceArgs k Γ Δ) (c : Name) (ts : Terms k Γ) :
       Whnf sig (.ctor D qs ls ps as c ts)
   -- ADE: `Whnf.lamₙ`, in `Definition/Untyped/Whnf.agda`, for the functions.
-  /-- `corec_r T from t̄ return Θ̄ with ḡ`, a corecursor, which computes only when it is observed. -/
+  /-- `corec_r T from t̄ return Θ̄ with ḡ`, a corecursor, which computes only when it is
+  observed. -/
   | corec {Δ : Scope} (r : Grade) (D : Name) (qs : List Quality) (ls : List (Level k))
       (ps : List Grade) (as : InstanceArgs k Γ Δ) (ss : Terms k Γ) (Ss : States k Γ)
       (gs : DestructorBranches k Γ) : Whnf sig (.corec r D qs ls ps as ss Ss gs)
@@ -137,9 +139,9 @@ inductive Red (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Term k Γ
       {us : Branches k Γ} (h : Red sig t t') :
       Red sig (.recursor r ς χ D qs ls ps as t κ Cs us) (.recursor r ς χ D qs ls ps as t' κ Cs us)
   -- ADE: `β-red`, `Σ-β₁` and `Σ-β₂`, in `Definition/Typed.agda`.
-  /-- An observation of a corecursor steps to the branch of the destructor, the case `i` of the block
-  of the type of the corecursor, with the terms of the state and the arguments substituted for its
-  variables, resumed if the destructor is recursive, so that a new state that the branch gives
+  /-- An observation of a corecursor steps to the branch of the destructor, the case `i` of the
+  block of the type of the corecursor, with the terms of the state and the arguments substituted for
+  its variables, resumed if the destructor is recursive, so that a new state that the branch gives
   becomes the corecursor from it; the instance that the observation carries plays no part, as that
   of a recursor does not, and the parameters being uniform, the branch binds none of them.
   RFC: `\beta_{\longrightarrow}` -/

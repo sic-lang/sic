@@ -273,7 +273,8 @@ that lifts no variable, at arguments for these variables and at a term: the abst
 arguments is lifted at the term, to the abstraction lifted at the arguments, renamed, followed by
 the term. -/
 theorem Term.Lifts.instantiateAbstraction {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
-    (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none) {n : Nest Name} (e : Term k Γ') {m : Lifting.Result k} :
+    (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none) {n : Nest Name} (e : Term k Γ')
+    {m : Lifting.Result k} :
     {ps : List Parameter} → {A : Term k (Γ.extend ps.length)} →
       {B' : Term k (.var :: Γ'.extend ps.length)} → (us : Args k Γ ps) →
       Term.Lifts sig v (ρ.liftN ps.length).weaken n (.var₀ .zero) A B' m →

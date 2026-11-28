@@ -28,8 +28,8 @@ variable {sig : Signature} {k : Nat}
 /-! ## Presuppositions
 
 Every judgment holds in a well-formed signature, and the signature that a well-formed signature
-extends is well formed: each rule has a premise that is a judgment in the same signature, down to the
-rule `(ctx_ε)`, whose premise is `⊢ Σ`.
+extends is well formed: each rule has a premise that is a judgment in the same signature, down to
+the rule `(ctx_ε)`, whose premise is `⊢ Σ`.
 The proof is by the induction on the derivations, through such a premise, with the fields of the
 records as its motives, which also gives the well-formedness of the contexts.
 -/
@@ -105,8 +105,8 @@ structure Presuppositions : Prop where
   /-- The fields of a constructor in a sort are in a well-formed signature.
   RFC: `\mathsf{presup}_\Sigma.\mathsf{fields}` -/
   wfFields : ∀ {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
-    {Γ : Scope} {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ} {ps : List Parameter}
-    {Θ : Telescope decl.levels Γ ps} {κ : Universe decl.levels},
+    {Γ : Scope} {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ}
+    {ps : List Parameter} {Θ : Telescope decl.levels Γ ps} {κ : Universe decl.levels},
     WfFields sig decl ι as ctx Θ κ → WfSig sig
   /-- The destructors of a codata type in a sort are in a well-formed signature.
   RFC: `\mathsf{presup}_\Sigma.\bar d` -/

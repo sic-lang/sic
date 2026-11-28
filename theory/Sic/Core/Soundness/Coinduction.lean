@@ -206,13 +206,15 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
         | _, .succ .zero => rfl
         | _, .succ (.succ _) => rfl
     have hinst : ∀ (B : Term 0 (Γ.extend 2)) (c₁ c₂ : Term 0 []),
-        (B.subst (Subst.liftN 2 σ)).instantiate (Args.cons (p := p₀) c₁ (Args.cons (p := p₀) c₂ .nil)) =
+        (B.subst (Subst.liftN 2 σ)).instantiate
+            (Args.cons (p := p₀) c₁ (Args.cons (p := p₀) c₂ .nil)) =
           B.subst (Subst.snoc (e := .var) (Subst.snoc (e := .var) σ c₁) c₂) := fun B c₁ c₂ =>
       (Term.instantiate_eq_subst _ _).trans ((Term.subst_append (n := 2) σ
         (Args.cons (p := p₀) c₁ (Args.cons (p := p₀) c₂ .nil)).toSubst B).trans
         (congrArg (fun θ : Subst 0 [] (Γ.extend 2) => B.subst θ) (hsnoc c₁ c₂)))
     -- The substitutions of the contexts of the relations and of the branches.
-    have hσ2 : ∀ (T' : CodataType decl.sorts decl.grades decl.levels decl.scope) (x y y' : Term 0 []),
+    have hσ2 : ∀ (T' : CodataType decl.sorts decl.grades decl.levels decl.scope)
+        (x y y' : Term 0 []),
         ValidEqTerm₀ sig ι x x (.inst T'.name qs ls ps a) →
         ValidEqTerm₀ sig ι y y' (.inst T'.name qs ls ps a) →
         EqSubst sig ι ((ctx.var (.inst T'.name qs ls ps as)).var
@@ -246,7 +248,8 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
       ∃ (j : Nat) (T' : CodataType decl.sorts decl.grades decl.levels decl.scope)
         (A' : Term 0 (Γ.extend 2)) (x y z : Term 0 []),
         decl.codataTypes[j]? = some T' ∧ T'.name = D' ∧ As.get j = some A' ∧
-        ValidEqTerm₀ sig ι x x (.inst D' qs ls ps a) ∧ ValidEqTerm₀ sig ι y y (.inst D' qs ls ps a) ∧
+        ValidEqTerm₀ sig ι x x (.inst D' qs ls ps a) ∧
+        ValidEqTerm₀ sig ι y y (.inst D' qs ls ps a) ∧
         ValidEqTerm₀ sig ι z z (A'.subst (Subst.snoc (e := .var) (Subst.snoc (e := .var) σ x) y)) ∧
         Computesι sig ι x v ∧ Computesι sig ι y w
     let Y : Name → TermRel := fun D' v w =>
@@ -358,7 +361,8 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
             hΘx).mpr hτ⟩,
           (Term.subst_append _ _ _).symm.trans
             ((congrArg (fun t => Term.subst ts.toSubst t)
-              (Term.subst_subst_of (Subst.liftN_subst_of _ hcx) _)).trans (Term.subst_append _ _ _)),
+              (Term.subst_subst_of (Subst.liftN_subst_of _ hcx) _)).trans
+                (Term.subst_append _ _ _)),
           hox, hoy⟩
       have hnonrec : ∀ (d : Name) (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
           (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
@@ -375,7 +379,8 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
         rw [Term.observation_subst_args, Term.observation_subst_args]
         have hτL := (EqSubst.substLevels_iff_atLevels L Θ (Subst.LevelEquiv.refl _)).2 hτ
         obtain ⟨i, hi, hσB, hBx, hox, hoy⟩ := hpre d p q ς ps₁ Ξ Θ B ψ hpos ts us hτL
-        have hB0 : B.blockName decl.names = none := (hpos.recursionAt_index decl.names).symm.trans hr
+        have hB0 : B.blockName decl.names = none :=
+          (hpos.recursionAt_index decl.names).symm.trans hr
         obtain ⟨g, hg⟩ := hgs i j T' d p q ς ps₁ Ξ Θ B ψ hi hpos
         have hgv := (hgt i j T' d p q ς ps₁ Ξ Θ B ψ A' g hi hA' hpos hB0 hg).2 _ _ hσB
         have hBv := (hBt i j T' d p q ς ps₁ Ξ Θ B ψ A' hi hA' hpos hB0).2 _ _ hσB
@@ -458,11 +463,12 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
                 (.obs T'.name qs ls ps a y d ts.terms))) := by
               refine (congrArg (ValidEqTerm₀ sig ι _ _) ?_).mp hgv
               refine (Term.instantiate_subst (ps := [p₀, p₀]) _
-                ((A''.rename (Ren.liftN 2 (Ren.weakenN 3))).rename (Ren.liftN 2 (Ren.weakenN ps₁.length)))
-                (Args.cons ((Term.var₀ (.succ (.succ .zero)) : Term 0 (Γ.extend 3)).observation T'.name
-                  qs ls ps (as.rename (Ren.weakenN 3)) d ps₁)
-                  (Args.cons ((Term.var₀ (.succ .zero) : Term 0 (Γ.extend 3)).observation T'.name qs ls
-                    ps (as.rename (Ren.weakenN 3)) d ps₁) .nil))).trans ?_
+                ((A''.rename (Ren.liftN 2 (Ren.weakenN 3))).rename
+                  (Ren.liftN 2 (Ren.weakenN ps₁.length)))
+                (Args.cons ((Term.var₀ (.succ (.succ .zero)) : Term 0 (Γ.extend 3)).observation
+                  T'.name qs ls ps (as.rename (Ren.weakenN 3)) d ps₁)
+                  (Args.cons ((Term.var₀ (.succ .zero) : Term 0 (Γ.extend 3)).observation
+                    T'.name qs ls ps (as.rename (Ren.weakenN 3)) d ps₁) .nil))).trans ?_
               exact (congr (congrArg (Term.instantiate (ps := [p₀, p₀])) hR2)
                 (congr (congrArg Args.cons ho₁) (congr (congrArg Args.cons ho₂) rfl))).trans
                 (hinst A'' _ _)

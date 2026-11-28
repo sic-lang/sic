@@ -56,8 +56,8 @@ theorem Demand.allocated_bind (ϖ : Multiplicity) :
 /-- The sum over an environment extended by the cells that a binder allocates from the address `c`,
 for the vector extended by the multiplicities of the binder, the last variable first, adds their
 reads and what `R` gives their values, each as many times as its multiplicity. -/
-theorem Heap.EnvSum.bindAll {H : Heap} {R : Nat → Demand → Prop} {n : Nat} {E : List Nat} {ν : MultiplicityVector n}
-    {D : Demand} (hE : Heap.EnvSum H R E ν D) (c : Nat) :
+theorem Heap.EnvSum.bindAll {H : Heap} {R : Nat → Demand → Prop} {n : Nat} {E : List Nat}
+    {ν : MultiplicityVector n} {D : Demand} (hE : Heap.EnvSum H R E ν D) (c : Nat) :
     (m : Nat) → (bs : List (Multiplicity × Nat × Demand)) → bs.length = m →
       (∀ l b, bs[l]? = some b → ∃ π, H[c + l]? = some (.cell π b.2.1)) →
       (∀ b ∈ bs, R b.2.1 b.2.2) →
@@ -161,7 +161,8 @@ theorem MultiplicityVector.extendBinders_spec {n a b : Nat} (ν : MultiplicityVe
 binders times the weight, give the environment of the branch a sum for the extended vector: that of
 the scope, the reads `C` of the new cells, each the multiplicity of its binder at its address, and
 what `R` gives their values, each as many times as the multiplicity of its binder. -/
-theorem Heap.EnvSum.bindBranch {H : Heap} {R : Nat → Demand → Prop} (ϖ : Multiplicity) {n a b : Nat} {E : List Nat}
+theorem Heap.EnvSum.bindBranch {H : Heap} {R : Nat → Demand → Prop} (ϖ : Multiplicity)
+    {n a b : Nat} {E : List Nat}
     {δ : MultiplicityVector n} {D : Demand} (πs : Fin a → Multiplicity) (πs' : Fin b → Multiplicity)
     {vs₁ vs₂ : List Nat} {Ds₁ Ds₂ : List Demand}
     (hE : Heap.EnvSum (H.bind ((List.ofFn πs ++ List.ofFn πs').map (ϖ * ·)) (vs₁ ++ vs₂)) R E δ D)

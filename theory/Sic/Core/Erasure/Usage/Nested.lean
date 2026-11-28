@@ -141,13 +141,13 @@ end MultiplicityVector
 
 mutual
 
-/-- The branches built from a shape that fits the recursor of the multiplicity `ρ` read the variables
-of the path `M` as `ρ` times its reads, and those of the scope of the branches of the recursor as
-`χ`, at most as many times as the factor of the shape: the branch of each destructor observed at run
-time runs the recursor once on the observation of the path, or on the term of the skeleton of the
-motive when `ρ` is `0`, or captures it in the corecursor of the next lifting, whose factor bounds
-its reads in turn, and the factor of the shape is the meet of these factors, each times the
-multiplicity of its destructor. -/
+/-- The branches built from a shape that fits the recursor of the multiplicity `ρ` read the
+variables of the path `M` as `ρ` times its reads, and those of the scope of the branches of the
+recursor as `χ`, at most as many times as the factor of the shape: the branch of each destructor
+observed at run time runs the recursor once on the observation of the path, or on the term of the
+skeleton of the motive when `ρ` is `0`, or captures it in the corecursor of the next lifting, whose
+factor bounds its reads in turn, and the factor of the shape is the meet of these factors, each
+times the multiplicity of its destructor. -/
 theorem TargetCorecBranches.Usage.branches {ρ ϱ : Multiplicity} :
     {m : Nat} → {ν χ : MultiplicityVector m} → {M : Target m} → {Ns : TargetBranches m} →
       (σ : Shape) → {π : Multiplicity} → Target.Usage ν M → TargetBranches.Usage ρ χ Ns →
@@ -181,7 +181,8 @@ theorem TargetCorecBranches.Usage.branches {ρ ϱ : Multiplicity} :
         · omega
         · exact (by decide : ∀ f y : Multiplicity, Multiplicity.zero * f * y ≤ .zero) _ _
     · simp only [hz, ↓reduceIte]
-      have hO := Target.Usage.obs (i := i) (ψ := ψ₀) (ς := ς₀) (hM.rename (TargetRen.shift m (0 + c)))
+      have hO := Target.Usage.obs (i := i) (ψ := ψ₀) (ς := ς₀)
+        (hM.rename (TargetRen.shift m (0 + c)))
         (Targets.Usage.ofVars πs ϱs (Shape.argVar m c))
       have hB := Target.Usage.body (ϱ := ϱ) next hO (hNs.rename (TargetRen.shift m (0 + c))) hnext
       rw [MultiplicityVector.rename_shift, MultiplicityVector.rename_shift,

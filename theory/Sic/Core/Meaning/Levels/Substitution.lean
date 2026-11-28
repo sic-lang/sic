@@ -53,7 +53,8 @@ theorem Term.LevelEquiv.rename {k : Nat} {Γ Δ : Scope} (α : Ren Γ Δ) {t₁ 
       (ht.rename α) (hgs.rename α)
 
 theorem Args.LevelEquiv.rename {k : Nat} {Γ Δ : Scope} {ps : List Parameter} (α : Ren Γ Δ)
-    {ts₁ ts₂ : Args k Δ ps} : Args.LevelEquiv ts₁ ts₂ → Args.LevelEquiv (ts₁.rename α) (ts₂.rename α)
+    {ts₁ ts₂ : Args k Δ ps} :
+    Args.LevelEquiv ts₁ ts₂ → Args.LevelEquiv (ts₁.rename α) (ts₂.rename α)
   | .nil => .nil
   | .cons h hs => .cons (h.rename α) (hs.rename α)
 
@@ -192,7 +193,8 @@ theorem Branches.substLevels_levelEquiv {k k' : Nat} {Γ : Scope} {ls₁ ls₂ :
     (h : ∀ i, ls₁ i ≈ ls₂ i) : (us : Branches k Γ) →
     Branches.LevelEquiv (us.substLevels ls₁) (us.substLevels ls₂)
   | .nil => .nil
-  | .cons _ _ _ u us => .cons (Term.substLevels_levelEquiv h u) (Branches.substLevels_levelEquiv h us)
+  | .cons _ _ _ u us =>
+    .cons (Term.substLevels_levelEquiv h u) (Branches.substLevels_levelEquiv h us)
 
 /-- Equal levels that replace the level variables give telescopes equal up to their levels. -/
 theorem Telescope.substLevels_levelEquiv {k k' : Nat} {ls₁ ls₂ : Fin k → Level k'}
@@ -288,7 +290,8 @@ their levels, as the fields of an instance of a declared type, which its argumen
 need. -/
 
 /-- Two values of a substitution of the first order equal up to their levels. -/
-inductive Val.LevelEquiv {k : Nat} {Γ : Scope} : {e : Scope.Entry} → Val k Γ e → Val k Γ e → Prop where
+inductive Val.LevelEquiv {k : Nat} {Γ : Scope} :
+    {e : Scope.Entry} → Val k Γ e → Val k Γ e → Prop where
   /-- The same variable. -/
   | var {e : Scope.Entry} (x : Var Γ e) : Val.LevelEquiv (.var x) (.var x)
   /-- Two terms equal up to their levels. -/
@@ -315,7 +318,8 @@ def Subst₀.LevelEquiv {k : Nat} {Γ Δ : Scope} (σ₁ σ₂ : Subst₀ k Γ �
 
 /-- Two substitutions equal up to their levels stay so under a new entry. -/
 theorem Subst₀.LevelEquiv.lift {k : Nat} {Γ Δ : Scope} {e : Scope.Entry} {σ₁ σ₂ : Subst₀ k Γ Δ}
-    (h : Subst₀.LevelEquiv σ₁ σ₂) : Subst₀.LevelEquiv (Subst₀.lift (e := e) σ₁) (Subst₀.lift σ₂) := by
+    (h : Subst₀.LevelEquiv σ₁ σ₂) :
+    Subst₀.LevelEquiv (Subst₀.lift (e := e) σ₁) (Subst₀.lift σ₂) := by
   intro _ x
   cases x with
   | zero => exact .var _

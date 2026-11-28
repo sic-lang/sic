@@ -56,7 +56,8 @@ theorem DataType.runCtorRel_mono {j g k : Nat} {Δ : Scope} {sig : Signature} {I
     {D : Name} {T : DataType j g k Δ} {S S' : Constructor j g k Δ → RunFieldsRel} {H H' : Heap}
     (hH : H.Extends H') (h : ∀ c ∈ T.constructors, ∀ ts as, S c H ts as → S' c H' ts as)
     {v : Term 0 []} {a : Nat} : T.runCtorRel sig I D S H v a → T.runCtorRel sig I D S' H' v a :=
-  fun ⟨c, hc, i, ts, as, hv, hi, ha, hs⟩ => ⟨c, hc, i, ts, as, hv, hi, hH.getElem? ha, h c hc ts as hs⟩
+  fun ⟨c, hc, i, ts, as, hv, hi, ha, hs⟩ =>
+    ⟨c, hc, i, ts, as, hv, hi, hH.getElem? ha, h c hc ts as hs⟩
 
 /-- The relations of run time `S X c` of the fields of the constructors `c` of the data types `Ts`
 grow with the relations `X` of the recursive fields. -/
@@ -125,8 +126,8 @@ theorem RunDesRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n 
     | cons hi' hΘ' hRΘ' F' R' _ hF' hR' _ hG' _ =>
       obtain rfl := Option.some.inj (hi.symm.trans hi')
       have hEE := AbstractionRel.unique_of_fieldRel hd ihm hΘ hB hF hΘ' hF'
-      have hAA := RunAbstractionRel.unique_of_runFieldRel (i := i) (ψ := ψ) (ς := ς) hd ihm ih hΘ hRΘ hB
-        hR hΘ' hRΘ' hR'
+      have hAA := RunAbstractionRel.unique_of_runFieldRel (i := i) (ψ := ψ) (ς := ς) hd ihm ih
+        hΘ hRΘ hB hR hΘ' hRΘ' hR'
       exact fun o a ⟨h₁, h₂, h₃⟩ =>
         ⟨(hEE _ _).1 h₁,
           fun hp => (hAA _ H' a).1 fun H'' hH'' => h₂ hp H'' (hH.trans hH''),
@@ -159,7 +160,8 @@ mutual
 /-- The relation of run time of a type of `U_n` is monotone in the heap, if those of the levels
 below `n` are. -/
 theorem RunUnivRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
-    (hd : sig.Distinct) (ih : ∀ m, m < n → RunLevelRel.Monotone ((levelRel sig ι m).run P)) {v : Term 0 []}
+    (hd : sig.Distinct)
+    (ih : ∀ m, m < n → RunLevelRel.Monotone ((levelRel sig ι m).run P)) {v : Term 0 []}
     {R : RunRel} : RunUnivRel sig ι P n (fun m _ => levelRel sig ι m) v R → R.Monotone
   | .univ _ _ => fun _ {_ _} _ => trivial
   | .prop _ _ => fun _ {_ _} _ => trivial
@@ -176,7 +178,8 @@ theorem RunUnivRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n
       fun X Y hXY T hT c hc H =>
         hstep Eq (fun e => e ▸ List.prefix_refl _) (fun _ => rfl) X Y
           (fun D H _ e t a => e ▸ hXY D H t a) T hT c hc H H rfl
-    exact h (fun (D : Name) (H : Heap) (t : Term 0 []) (a : Nat) => ∀ H', H.Extends H' → DataType.runBlockRel sig _ decl.dataTypes S D H' t a)
+    exact h (fun (D : Name) (H : Heap) (t : Term 0 []) (a : Nat) =>
+        ∀ H', H.Extends H' → DataType.runBlockRel sig _ decl.dataTypes S D H' t a)
       (fun T hT H t a hc H' hH' => DataType.runBlockRel_fold hmono hT
         (DataType.runCtorRel_mono hH' (fun c hc ts as => hstep Heap.Extends id List.prefix_refl
           _ _ (fun _ _ H₂ hH₂ _ _ h => h H₂ hH₂) T hT c hc H H' hH' ts as) hc)) _ hH
@@ -232,7 +235,8 @@ termination_by structural h _ _ _ _ => h
 
 /-- The relation of run time of the type of a field is monotone in the heap. -/
 theorem RunFieldRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
-    (hd : sig.Distinct) (ih : ∀ m, m < n → RunLevelRel.Monotone ((levelRel sig ι m).run P)) {v : Term 0 []}
+    (hd : sig.Distinct)
+    (ih : ∀ m, m < n → RunLevelRel.Monotone ((levelRel sig ι m).run P)) {v : Term 0 []}
     {R : RunRel} : RunFieldRel sig ι P n (fun m _ => levelRel sig ι m) v R → R.Monotone
   | .univ h => fun hH => RunRel.computed_mono fun _ _ hv => RunUnivRel.mono hd ih h hH hv
   | .univBelow m hm h => fun hH => RunRel.computed_mono fun _ _ hv => ih m hm h hH hv
@@ -313,8 +317,8 @@ theorem RunNestDesRel.mono {sig : Signature} {ι : Interpretation} {P : Program}
     | cons hi' _ hΘ' hRΘ' F' R' hF' hR' _ hG' _ =>
       obtain rfl := Option.some.inj (hi.symm.trans hi')
       have hEE := AbstractionRel.unique_of_nestRel hd ihm hΘ hF hΘ' hF'
-      have hAA := RunAbstractionRel.unique_of_runNestRel (i := i) (ψ := ψ) (ς := ς) hd ihm ihu hΘ hRΘ hR
-        hΘ' hRΘ' hR'
+      have hAA := RunAbstractionRel.unique_of_runNestRel (i := i) (ψ := ψ) (ς := ς) hd ihm ihu
+        hΘ hRΘ hR hΘ' hRΘ' hR'
       exact fun H H' hH o a ⟨h₁, h₂, h₃⟩ =>
         ⟨(hEE _ _).1 h₁,
           fun hp => (hAA _ H' a).1 fun H₁ hH₁ => h₂ hp H₁ ((hK hH).trans hH₁),
@@ -386,7 +390,8 @@ theorem DataType.RunBlockMono.of_runTelRel {sig : Signature} {ι : Interpretatio
 are distinct. -/
 theorem levelRel_run_mono {sig : Signature} {ι : Interpretation} {P : Program}
     (hd : sig.Distinct) (n : Nat) : RunLevelRel.Monotone ((levelRel sig ι n).run P) :=
-  have ih : ∀ m, m < n → RunLevelRel.Monotone ((levelRel sig ι m).run P) := fun m _ => levelRel_run_mono hd m
+  have ih : ∀ m, m < n → RunLevelRel.Monotone ((levelRel sig ι m).run P) :=
+    fun m _ => levelRel_run_mono hd m
   fun h => RunUnivRel.mono hd ih (levelRel_run_iff.1 h)
 termination_by n
 decreasing_by all_goals assumption

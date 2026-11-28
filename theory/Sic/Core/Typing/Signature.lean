@@ -57,8 +57,10 @@ theorem WfSig.wfCtx_params {sig : Signature} (h : WfSig sig) {decl : TypeDeclara
     (hI : decl.constraint I) : WfCtx sig (decl.params I) := by
   obtain ⟨_, hs, hdecl⟩ := h.wfTypeDeclaration hd
   cases hdecl with
-  | data _ _ hΔ _ _ _ => exact stableUnderExtension.wfCtx (Signature.subset_of_cons_suffix hs) h (hΔ _ hI)
-  | codata _ _ hΔ _ _ _ => exact stableUnderExtension.wfCtx (Signature.subset_of_cons_suffix hs) h (hΔ _ hI)
+  | data _ _ hΔ _ _ _ =>
+    exact stableUnderExtension.wfCtx (Signature.subset_of_cons_suffix hs) h (hΔ _ hI)
+  | codata _ _ hΔ _ _ _ =>
+    exact stableUnderExtension.wfCtx (Signature.subset_of_cons_suffix hs) h (hΔ _ hI)
 
 /-- A destructor of destructors that live in a sort of propositions has a grade whose mode is not
 `11ᵐ`. -/

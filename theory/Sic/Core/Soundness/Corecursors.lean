@@ -124,7 +124,8 @@ theorem DesRel.head (hd : sig.Distinct) {n : Nat} {s : Quality} {rs : Nat → Op
     (h : DesRel sig ι n (fun m _ => levelRel sig ι m) s rs (.cons (d := d) p q ς Θ B ψ ds) @θ S)
     (hr : rs 0 = none) {o₁ o₂ f₁ f₂ : Observations} (hS : S o₁ o₂)
     (hf₁ : ObsEquiv sig ι s f₁ o₁) (hf₂ : ObsEquiv sig ι s f₂ o₂) :
-    (∀ ts us : Args 0 [] ps, EqSubst sig ι (Context.empty.append (Θ.subst θ)) ts.toSubst us.toSubst →
+    (∀ ts us : Args 0 [] ps,
+      EqSubst sig ι (Context.empty.append (Θ.subst θ)) ts.toSubst us.toSubst →
       ValidEqTerm₀ sig ι ((f₁ d ps).subst ts.toSubst) ((f₂ d ps).subst us.toSubst)
         (B.subst (Subst.append θ ts.toSubst))) ∧
     ∃ S', DesRel sig ι n (fun m _ => levelRel sig ι m) s (fun i => rs (i + 1)) ds
@@ -177,7 +178,8 @@ theorem DesRel.headRec (hd : sig.Distinct) {n : Nat} {s : Quality} {rs : Nat →
     {R : TermRel} (hr : rs 0 = some R) {v : Term 0 []}
     (hR : FieldRel sig ι n (fun m _ => levelRel sig ι m) s v R) {o₁ o₂ f₁ f₂ : Observations}
     (hS : S o₁ o₂) (hf₁ : ObsEquiv sig ι s f₁ o₁) (hf₂ : ObsEquiv sig ι s f₂ o₂) :
-    (∀ ts us : Args 0 [] ps, EqSubst sig ι (Context.empty.append (Θ.subst θ)) ts.toSubst us.toSubst →
+    (∀ ts us : Args 0 [] ps,
+      EqSubst sig ι (Context.empty.append (Θ.subst θ)) ts.toSubst us.toSubst →
       R ((f₁ d ps).subst ts.toSubst) ((f₂ d ps).subst us.toSubst)) ∧
     ∀ f, ∃ S', DesRel sig ι n (fun m _ => levelRel sig ι m) s (fun i => rs (i + 1)) ds
       (Subst.snoc (e := .secondOrder ps ψ) θ f) S' ∧ S' o₁ o₂ := by
@@ -212,7 +214,8 @@ theorem Destructors.Pos.sound (hd : sig.Distinct) {κ : Universe 0} {d : Name} {
     {Γ : Scope} → {ns : List Name} → {ds : Destructors 0 Γ ns} → {Ξ : Scope} →
       {Θ : Telescope 0 Ξ ps} → {B : Term 0 (Ξ.extend ps.length)} →
       {ψ : ResultOwnership Grade ps.length} → (hpos : Destructors.Pos d p q ς ds Ξ Θ B ψ) →
-      {inst : Name → Term 0 Γ} → {rs : Nat → Option Name} → {nested : Nat → Bool} → {θ₁ θ₂ : Subst 0 [] Γ} →
+      {inst : Name → Term 0 Γ} → {rs : Nat → Option Name} → {nested : Nat → Bool} →
+      {θ₁ θ₂ : Subst 0 [] Γ} →
       ValidEqDestructors₀ sig ι κ inst rs nested ds θ₁ θ₂ → {rsR : Nat → Option TermRel} →
       (∀ i, rs i = none → rsR i = none) →
       (∀ i D, rs i = some D → ∃ R v, rsR i = some R ∧ Computesι sig ι ((inst D).subst θ₁) v ∧
@@ -233,8 +236,8 @@ theorem Destructors.Pos.sound (hd : sig.Distinct) {κ : Universe 0} {d : Name} {
           us.toSubst →
         ValidEqTerm₀ sig ι ((f₁ d ps).subst ts.toSubst) ((f₂ d ps).subst us.toSubst)
           (B.subst (Subst.append (hpos.obsSubst f₁ θ₁) ts.toSubst))
-  | _, _, _, _, _, B, _, .here, inst, rs, _, θ₁, θ₂, hv, rsR, hN, hR, hI, _, hS, _, _, _, _, ho, hf₁,
-      hf₂ => by
+  | _, _, _, _, _, B, _, .here, inst, rs, _, θ₁, θ₂, hv, rsR, hN, hR, hI, _, hS, _, _, _, _, ho,
+      hf₁, hf₂ => by
     replace hv := hv.cons_inv
     obtain ⟨-, hv⟩ := hv
     split at hv
@@ -587,8 +590,8 @@ theorem ValidEqTermΓ.obs {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
 The positions of a corecursor are the constructors of the type of positions, a new state or a term
 already built, which has no recursive field, and a new state is a packing, whose canonical terms are
 the nested pairs of the arguments of the state: equal positions are the same constructor at equal
-terms, and resume, by `(ι_⟶)` on the position and on each pair, to the corecursor from the new state,
-or to the term already built. -/
+terms, and resume, by `(ι_⟶)` on the position and on each pair, to the corecursor from the new
+state, or to the term already built. -/
 
 /-- Two equal closed positions compute to new states, equal terms of the packing of the state, or
 to terms already built, equal terms of their type: the constructors of the type of positions, which
@@ -626,8 +629,8 @@ theorem ValidEqTerm₀.positions_inv (hpre : sig.HasPrelude) {κ : Universe 0} {
     | .cons t₁ .nil, .cons t₂ .nil, hts =>
       exact ⟨t₁, t₂, h₁, h₂, (EqSubst.args_cons_iff.1 hts).1⟩
 
-/-- `x ⇓ ⟨t̄⟩`: the closed term `x` computes to the nested pairs of the terms `t̄`, which end with the
-unit, each pair at any instance, its second term computing in turn. -/
+/-- `x ⇓ ⟨t̄⟩`: the closed term `x` computes to the nested pairs of the terms `t̄`, which end with
+the unit, each pair at any instance, its second term computing in turn. -/
 def Term.Packs (sig : Signature) (ι : Interpretation) : Term 0 [] → Terms 0 [] → Prop
   | x, .nil => ∃ (qs : List Quality) (ls : List (Level 0)) (ps : List Grade) (Δ : Scope)
       (as : InstanceArgs 0 [] Δ), Computesι sig ι x (.ctor "Unit" qs ls ps as "mk" .nil)
@@ -724,8 +727,8 @@ theorem ValidEqTerm₀.pack_inv (hpre : sig.HasPrelude) :
 reduces to the term at the arguments, by `(ι_⟶)` on each pair, then on the unit. -/
 theorem RedStar.unpack (hpre : sig.HasPrelude) (r : Grade) :
     {ps : List Parameter} → (Θ : Telescope 0 [] ps) → (κs : List (Universe 0)) → (l : Level 0) →
-      (κ : Universe 0) → (C : Term 0 []) → (b : Term 0 (Scope.extend [] ps.length)) → {x : Term 0 []} →
-      (ts : Args 0 [] ps) → Term.Packs sig ι x ts.terms →
+      (κ : Universe 0) → (C : Term 0 []) → (b : Term 0 (Scope.extend [] ps.length)) →
+      {x : Term 0 []} → (ts : Args 0 [] ps) → Term.Packs sig ι x ts.terms →
       RedStar (sig.interpret ι) (Term.unpack r x Θ κs l κ C b) (b.instantiate ts)
   | [], .nil, _, l, κ, C, b, x, .nil, hx => by
     simp only [Args.terms, Term.Packs] at hx
@@ -741,7 +744,9 @@ theorem RedStar.unpack (hpre : sig.HasPrelude) (r : Grade) :
       (v := Term.unpack r y (Θ.subst₀ (Subst₀.single t)) κs.tail l κ C
         (b.subst₀ (Subst₀.liftN _ (Subst₀.single t))))
       (List.mem_map_of_mem (f := Entry.interpret ι) hpre.pair.1) rfl rfl rfl ⟨rfl, rfl⟩ rfl
-      (fun ν hν => by change ν ∈ [Nest.plain, Nest.plain] at hν; simpa using hν) (.cons t (.cons y .nil)) rfl rfl (congrArg some (Term.unpack_branch_instantiate (p := p) r t y Θ κs.tail l κ C b)))
+      (fun ν hν => by change ν ∈ [Nest.plain, Nest.plain] at hν; simpa using hν)
+      (.cons t (.cons y .nil)) rfl rfl
+      (congrArg some (Term.unpack_branch_instantiate (p := p) r t y Θ κs.tail l κ C b)))
       (RedStar.unpack hpre r (Θ.subst₀ (Subst₀.single t)) κs.tail l κ C _ ts hy))
 
 /-- A closed position that reduces to a term already built resumes, by `(ι_⟶)`, to the term. -/
@@ -775,7 +780,8 @@ theorem RedStar.resume_next (hpre : sig.HasPrelude) {r : Grade} {D : Name} {qs :
   have hid : ∀ {a} (y : Var [] a), (fun y => nomatch y : Subst 0 [] []) y = Var.eta y :=
     fun y => nomatch y
   have hb : ((Term.corecAt r D qs ls ps (as.rename Ren.weaken) (Ss.rename Ren.weaken)
-      (gs.rename Ren.weaken) ps').subst₀ (Subst₀.liftN ps'.length (Subst₀.single x))).instantiate ts =
+      (gs.rename Ren.weaken) ps').subst₀
+        (Subst₀.liftN ps'.length (Subst₀.single x))).instantiate ts =
       .corec r D qs ls ps as ts.terms Ss gs := by
     rw [Term.subst₀_liftN_eq_subst, Term.corecAt_subst, InstanceArgs.subst_rename_of hc,
       States.subst_rename_of hc, DestructorBranches.subst_rename_of hc,
@@ -836,8 +842,8 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
   | _, _, .nil, _, _, _, _, _, _, _, _, _, _, h, _, _, _, _ => by
     cases h
     trivial
-  | _, _, .cons (d := d) (ps := ps) p q ς Θ B ψ ds, inst, rs, _, θ, θ', hm, rsR, hN, hS, _, h, o₁, o₂,
-      hv, hr => by
+  | _, _, .cons (d := d) (ps := ps) p q ς Θ B ψ ds, inst, rs, _, θ, θ', hm, rsR, hN, hS, _, h,
+      o₁, o₂, hv, hr => by
     have ih := levelRel_isPer_lt (ι := ι) hd n
     rw [Destructors.substLevels] at hm
     replace hm := hm.cons_inv
@@ -967,8 +973,10 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
       a₁.toSubst a₂.toSubst)
     (P : Name → TermRel)
     (hP : ∀ T ∈ decl.codataTypes, ∀ v w, P T.name v w →
-      ∃ (r₁ r₂ : Grade) (ss₁ ss₂ : Terms 0 []) (Ss₁ Ss₂ : States 0 []) (gs₁ gs₂ : DestructorBranches 0 []),
-        v = .corec r₁ T.name qs ls ps a₁ ss₁ Ss₁ gs₁ ∧ w = .corec r₂ T.name qs ls ps a₂ ss₂ Ss₂ gs₂ ∧
+      ∃ (r₁ r₂ : Grade) (ss₁ ss₂ : Terms 0 []) (Ss₁ Ss₂ : States 0 [])
+        (gs₁ gs₂ : DestructorBranches 0 []),
+        v = .corec r₁ T.name qs ls ps a₁ ss₁ Ss₁ gs₁ ∧
+        w = .corec r₂ T.name qs ls ps a₂ ss₂ Ss₂ gs₂ ∧
         ∀ (d : Name) (p q ς : Grade) (ps' : List Parameter) (Ξ : Scope)
           (Θ : Telescope decl.levels Ξ ps') (B : Term decl.levels (Ξ.extend ps'.length))
           (ψ : ResultOwnership Grade ps'.length)
@@ -999,8 +1007,10 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
     ((decl.blockInstance I D' (.identity decl.scope)).atLevels ρ).subst a₁.toSubst
   -- The observations of a pair of `P`, at the levels without variables.
   have hobs : ∀ T' ∈ decl.codataTypes, ∀ v w, P T'.name v w →
-      ∃ (r₁ r₂ : Grade) (ss₁ ss₂ : Terms 0 []) (Ss₁ Ss₂ : States 0 []) (gs₁ gs₂ : DestructorBranches 0 []),
-        v = .corec r₁ T'.name qs ls ps a₁ ss₁ Ss₁ gs₁ ∧ w = .corec r₂ T'.name qs ls ps a₂ ss₂ Ss₂ gs₂ ∧
+      ∃ (r₁ r₂ : Grade) (ss₁ ss₂ : Terms 0 []) (Ss₁ Ss₂ : States 0 [])
+        (gs₁ gs₂ : DestructorBranches 0 []),
+        v = .corec r₁ T'.name qs ls ps a₁ ss₁ Ss₁ gs₁ ∧
+        w = .corec r₂ T'.name qs ls ps a₂ ss₂ Ss₂ gs₂ ∧
         ∀ (d : Name) (p q ς : Grade) (ps' : List Parameter) (Ξ : Scope)
           (Θ : Telescope decl.levels Ξ ps') (B : Term decl.levels (Ξ.extend ps'.length))
           (ψ : ResultOwnership Grade ps'.length)
@@ -1046,8 +1056,9 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
       refine DesRel.of_obsRel hd Lρ (T'.body I) (hDs T' hT')
         (fun i hi => by rw [hi]; rfl) (fun i D' hi => by rw [hi]; exact ⟨_, rfl⟩)
           (DesRel.atLevels_of_substLevels hd (hS Y T' hT'))
-        (fun d p q ς ps' Ξ Θ B ψ hpos ts us hτ hr => (hob d p q ς ps' Ξ Θ B ψ hpos ts us hτ).resolve_right
-          fun ⟨D', hD', _⟩ => by rw [← hpos.recursionAt_index, hr] at hD'; cases hD')
+        (fun d p q ς ps' Ξ Θ B ψ hpos ts us hτ hr =>
+          (hob d p q ς ps' Ξ Θ B ψ hpos ts us hτ).resolve_right
+            fun ⟨D', hD', _⟩ => by rw [← hpos.recursionAt_index, hr] at hD'; cases hD')
         (fun d p q ς ps' Ξ Θ B ψ hpos ts us hτ D' R hD' hR e => ?_)
       rw [hD'] at hR
       cases hR
@@ -1066,7 +1077,8 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
     obtain ⟨r₁, r₂, ss₁, ss₂, Ss₁, Ss₂, gs₁, gs₂, rfl, rfl, -⟩ := hP T hT v w hvw
     have hct : ∀ (r : Grade) (a : InstanceArgs 0 [] decl.scope) (ss : Terms 0 [])
         (Ss : States 0 []) (gs : DestructorBranches 0 []),
-        Computesι sig ι (.corec r T.name qs ls ps a ss Ss gs) (.corec r T.name qs ls ps a ss Ss gs) :=
+        Computesι sig ι (.corec r T.name qs ls ps a ss Ss gs)
+          (.corec r T.name qs ls ps a ss Ss gs) :=
       fun _ _ _ _ _ => (Whnf.corec ..).computes
     refine ⟨(ValidEqTerm₀.univType hI).left,
       fun _ => ⟨_, _, _, _, hw, hct _ _ _ _ _, hct _ _ _ _ _, .univ _ hU', hrel⟩,
@@ -1087,8 +1099,9 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
       have hS₁ := DesRel.of_obsRel hd Lρ (T'.body I) (hDs T' hT')
         (fun i hi => by rw [hi]; rfl) (fun i D' hi => by rw [hi]; exact ⟨_, rfl⟩)
         (DesRel.atLevels_of_substLevels hd (hS Y T' hT'))
-        (fun d p q ς ps' Ξ Θ B ψ hpos ts us hτ hr => (hob d p q ς ps' Ξ Θ B ψ hpos ts us hτ).resolve_right
-          fun ⟨D', hD', _⟩ => by rw [← hpos.recursionAt_index, hr] at hD'; cases hD')
+        (fun d p q ς ps' Ξ Θ B ψ hpos ts us hτ hr =>
+          (hob d p q ς ps' Ξ Θ B ψ hpos ts us hτ).resolve_right
+            fun ⟨D', hD', _⟩ => by rw [← hpos.recursionAt_index, hr] at hD'; cases hD')
         (fun d p q ς ps' Ξ Θ B ψ hpos ts us hτ D' R hD' hR e => by
           rw [hD'] at hR
           cases hR
@@ -1119,7 +1132,8 @@ substituted by a closed substitution of the context followed by closed arguments
 the scope of the destructor at the corecursor from these arguments. -/
 theorem Destructors.Pos.obsSubstOf_corecAt {k' : Nat} {Γ Δ : Scope} {d : Name} {p q ς : Grade}
     {ps₁ : List Parameter} {ns : List Name} {ds : Destructors k' Δ ns} {Ξ : Scope}
-    {Θ : Telescope k' Ξ ps₁} {B : Term k' (Ξ.extend ps₁.length)} {ψ : ResultOwnership Grade ps₁.length}
+    {Θ : Telescope k' Ξ ps₁} {B : Term k' (Ξ.extend ps₁.length)}
+    {ψ : ResultOwnership Grade ps₁.length}
     (hpos : ds.Pos d p q ς Ξ Θ B ψ) (σ : Subst 0 [] Γ) (r : Grade) (D : Name) (qs : List Quality)
     (ls : List (Level 0)) (ps : List Grade) (as : InstanceArgs 0 Γ Δ) (Ss : States 0 Γ)
     (gs : DestructorBranches 0 Γ) {ps' : List Parameter} (ss : Args 0 [] ps')
@@ -1179,10 +1193,10 @@ theorem Red.beta_corec (hd : sig.Distinct) {Γ : Scope} {decl : TypeDeclaration}
   exact .beta (List.mem_map_of_mem (f := Entry.interpret ι) h₀.1) hi rfl hqp hl
     (DestructorBranches.get_subst σ hg) (Term.instantiateTerms₂_subst_append σ g _ _)
 
-/-- The type of the branch of a destructor, over the state of a corecursor, at the corecursor from the
-state, substituted by a closed substitution of the context followed by closed arguments of the state
-and of the destructor, is the type of the branch at the corecursor from the arguments of the state,
-at the arguments of the destructor. -/
+/-- The type of the branch of a destructor, over the state of a corecursor, at the corecursor from
+the state, substituted by a closed substitution of the context followed by closed arguments of the
+state and of the destructor, is the type of the branch at the corecursor from the arguments of the
+state, at the arguments of the destructor. -/
 theorem Term.branchResult_corecAt {Γ : Scope} {decl : TypeDeclaration}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
     {ls : List (Level 0)} {ps : List Grade} {hqp : Instance.AsMany decl.sorts decl.grades qs ps}
@@ -1363,8 +1377,10 @@ theorem ValidEqTermΓ.corec {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     fun he e he' => (hent e (hpre he e he')).1
   have hcl : ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ →
       ValidEqTerm₀ sig ι
-        (.corec r T.name qs ls₁ ps (as₁.subst σ₁) (ss₁.subst σ₁).terms (Ss₁.subst σ₁) (gs₁.subst σ₁))
-        (.corec r T.name qs ls₁ ps (as₂.subst σ₂) (ss₂.subst σ₂).terms (Ss₂.subst σ₂) (gs₂.subst σ₂))
+        (.corec r T.name qs ls₁ ps (as₁.subst σ₁) (ss₁.subst σ₁).terms (Ss₁.subst σ₁)
+          (gs₁.subst σ₁))
+        (.corec r T.name qs ls₁ ps (as₂.subst σ₂) (ss₂.subst σ₂).terms (Ss₂.subst σ₂)
+          (gs₂.subst σ₂))
         (.inst T.name qs ls₁ ps (as₁.subst σ₁)) := fun σ₁ σ₂ hσ => by
     -- The corecursors of the block from equal closed states.
     let P : Name → TermRel := fun D' v w =>
@@ -1550,7 +1566,8 @@ theorem DesRel.obsEquiv (hd : sig.Distinct) {n : Nat} {s : Quality} :
   | _, _, _, .nil, _, _, _, h, _, _, _, _, _, _, _ => by
     cases h
     trivial
-  | rs, _, _, .cons (d := d) (ps := ps) _ _ _ _ _ _ _, _, _, hRF, h, f₁, f₂, o₁, o₂, hS, hf₁, hf₂ => by
+  | rs, _, _, .cons (d := d) (ps := ps) _ _ _ _ _ _ _, _, _, hRF, h, f₁, f₂, o₁, o₂, hS, hf₁,
+      hf₂ => by
     have hc : ∀ {f o : Observations}, ObsEquiv sig ι s f o → s = .prop ∨
         ∀ τ w, Computesι sig ι ((f d ps).subst τ) w ↔ Computesι sig ι ((o d ps).subst τ) w :=
       fun hf => hf.imp_right fun h τ w => h d ps τ w
@@ -1616,8 +1633,9 @@ theorem ValidEqTerm₀.computes_corec (hd : sig.Distinct) {j g k : Nat} {Δ : Sc
 declaration is meaningful, at arguments of its parameters, whose observations by each destructor,
 at equal arguments of its telescope, are equal terms of its result, whatever the instance that the
 second observation carries, are equal terms of the instance: canonical terms that `(eq_ν)` relates,
-since the relation that `(eq_d)` gives the corecursors they compute to at `(eq_ν)` is consistent with
-the clauses of the destructors, or proofs of a proposition that their observations make true. -/
+since the relation that `(eq_d)` gives the corecursors they compute to at `(eq_ν)` is consistent
+with the clauses of the destructors, or proofs of a proposition that their observations make
+true. -/
 theorem ValidEqTerm₀.etaObs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasCodataType D decl T) (hv : ValidTypeDeclaration sig ι decl) {qs : List Quality}

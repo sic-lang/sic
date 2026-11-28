@@ -79,7 +79,8 @@ instance : DecodeToml Rule where
     let imports ← match ← t.decode? `forbidden, ← t.decode? `allowed with
       | some names, none => pure (Imports.forbidden names)
       | none, some names => pure (Imports.allowed names)
-      | _, _ => throwDecodeErrorAt v.ref "a rule needs exactly one of the keys forbidden and allowed"
+      | _, _ =>
+        throwDecodeErrorAt v.ref "a rule needs exactly one of the keys forbidden and allowed"
     return { reason := ← t.decode `reason, modules := ← t.decode `modules, imports }
 
 /-- Reads the groups and the rules of a TOML file. -/
@@ -199,8 +200,8 @@ def checkRules (rules : Rules) (modules : Array Name) (graph : Std.HashMap Name 
   -- reduction assumes that they import each other in no cycle.
   if let some cycle := findCycle rules.groups.size (rules.groupArrows modules graph) then
     let names := cycle.map fun index => (rules.groups[index]?.map (·.name)).getD ""
-    failures := failures.push s!"the groups {" → ".intercalate names} import each other in a cycle, \
-      while a group imports only groups below it"
+    failures := failures.push s!"the groups {" → ".intercalate names} import each other in a \
+      cycle, while a group imports only groups below it"
   return failures
 
 /-- The longest namespace of all the names, `anonymous` if there is none. -/
@@ -235,7 +236,8 @@ that no path of its other arrows replaces, its transitive reduction: they draw t
 since a module brings the modules that it imports. -/
 def reduce (arrows : Array (String × String)) : Array (String × String) :=
   arrows.filter fun (source, target) =>
-    !arrows.any fun (source', next) => source' == source && next != target && reaches arrows next target
+    !arrows.any fun (source', next) =>
+      source' == source && next != target && reaches arrows next target
 
 /-- The page of the graphs: the imports between the groups as a Mermaid flowchart, then those of the
 modules of each group, each without the arrows that a path of other arrows replaces, with the rules
@@ -255,11 +257,15 @@ def page (rules : Rules) (modules : Array Name) (graph : Std.HashMap Name (Array
   let mut lines := #[
     "# Imports",
     "",
-    "The modules of `Sic/` are grouped by subject, and import each other as the graphs of this page show, an arrow going up from a module or a group to each one it imports, so that the foundations are at the top, unless a path of other arrows already goes there, since a module brings the modules that it imports.",
+    "The modules of `Sic/` are grouped by subject, and import each other as the graphs of this \
+      page show, an arrow going up from a module or a group to each one it imports, so that the \
+      foundations are at the top, unless a path of other arrows already goes there, since a module \
+      brings the modules that it imports.",
     "",
     "## Groups",
     "",
-    "The groups import each other as the graph below shows, a group importing another when one of its modules imports a module of the other, and each group leads to its section.",
+    "The groups import each other as the graph below shows, a group importing another when one of \
+      its modules imports a module of the other, and each group leads to its section.",
     ""] ++ flowchart
   for (group, index) in rules.groups.zipIdx do
     lines := lines ++ #[
@@ -274,8 +280,12 @@ def page (rules : Rules) (modules : Array Name) (graph : Std.HashMap Name (Array
     "",
     "## Modules",
     "",
-    "The modules of each group import each other, and the modules of the other groups, as the graph of its section shows, a rounded box standing for the modules of another group, which leads to its section, while a module leads to its documentation.",
-    "The section gives the rules of the imports of the group after its graph: the check `imports` fails if a module imports, directly or through other modules, a module that a rule forbids it or does not allow it, each module standing for the modules below it.",
+    "The modules of each group import each other, and the modules of the other groups, as the \
+      graph of its section shows, a rounded box standing for the modules of another group, which \
+      leads to its section, while a module leads to its documentation.",
+    "The section gives the rules of the imports of the group after its graph: the check `imports` \
+      fails if a module imports, directly or through other modules, a module that a rule forbids \
+      it or does not allow it, each module standing for the modules below it.",
     ""]
   for (group, index) in rules.groups.zipIdx do
     let members := modules.filter (groupOf · == index)
@@ -286,7 +296,8 @@ def page (rules : Rules) (modules : Array Name) (graph : Std.HashMap Name (Array
     lines := lines ++ #[
       s!"### {group.name} \{#{anchor group}}",
       "",
-      s!"The modules of the group {group.name}, whose names omit `{space}.`, import each other and the other groups as the graph below shows.",
+      s!"The modules of the group {group.name}, whose names omit `{space}.`, import each other and \
+        the other groups as the graph below shows.",
       ""] ++ flowchart
     for module in members do
       lines := lines ++ #[

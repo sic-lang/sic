@@ -67,8 +67,8 @@ def Heap.Annotation.Extends (H : Heap) (g g' : Heap.Annotation) : Prop :=
 
 mutual
 
-/-- `H; g ⊢ ℓ ⇝ U`: a use of the value at the address `ℓ` of the heap `H`, annotated by `g`, refers to the addresses as
-`U` counts. -/
+/-- `H; g ⊢ ℓ ⇝ U`: a use of the value at the address `ℓ` of the heap `H`, annotated by `g`, refers
+to the addresses as `U` counts. -/
 inductive Heap.ValueReach (H : Heap) (g : Heap.Annotation) : Nat → Demand → Prop where
   /-- `↯` refers to itself.
   RFC: `\mathsf{reach}_\ell.\text{↯}` -/
@@ -87,8 +87,8 @@ inductive Heap.ValueReach (H : Heap) (g : Heap.Annotation) : Nat → Demand → 
       (hE : Heap.EnvReach H g E (g.usage ℓ n) U₁) (hs : Heap.PositionsReach H g πs as U₂) :
       Heap.ValueReach H g ℓ (Demand.unit ℓ +ᶜ (U₁ +ᶜ U₂))
 
-/-- `H; g ⊢ ℓ̄ ⇝ π̄ ⇝ U`: the values at the addresses `ℓ̄`, each at the multiplicity at its position in
-`π̄`, refer to the addresses as `U` counts. -/
+/-- `H; g ⊢ ℓ̄ ⇝ π̄ ⇝ U`: the values at the addresses `ℓ̄`, each at the multiplicity at its position
+in `π̄`, refer to the addresses as `U` counts. -/
 inductive Heap.PositionsReach (H : Heap) (g : Heap.Annotation) :
     List Multiplicity → List Nat → Demand → Prop where
   /-- No position refers to nothing.
@@ -180,8 +180,8 @@ theorem Heap.ValueReach.eq_zero {H : Heap} {g : Heap.Annotation} {ℓ : Nat} {U 
     rfl
 
 /-- Positions refer only to addresses of their heap. -/
-theorem Heap.PositionsReach.eq_zero {H : Heap} {g : Heap.Annotation} {πs : List Multiplicity} {as : List Nat}
-    {U : Demand} : Heap.PositionsReach H g πs as U → ∀ a, H.length ≤ a → U a = .zero
+theorem Heap.PositionsReach.eq_zero {H : Heap} {g : Heap.Annotation} {πs : List Multiplicity}
+    {as : List Nat} {U : Demand} : Heap.PositionsReach H g πs as U → ∀ a, H.length ≤ a → U a = .zero
   | .nil, _, _ => rfl
   | .cons (π := π) h hs, a, ha => by
     show π.references * _ + _ = _
@@ -190,7 +190,8 @@ theorem Heap.PositionsReach.eq_zero {H : Heap} {g : Heap.Annotation} {πs : List
 
 /-- An environment refers only to addresses of its heap.
 RFC: `\mathsf{reach}_E.{<}` -/
-theorem Heap.EnvReach.eq_zero {H : Heap} {g : Heap.Annotation} {n : Nat} {E : List Nat} {ν : MultiplicityVector n}
+theorem Heap.EnvReach.eq_zero {H : Heap} {g : Heap.Annotation} {n : Nat} {E : List Nat}
+    {ν : MultiplicityVector n}
     {U : Demand} : Heap.EnvReach H g E ν U → ∀ a, H.length ≤ a → U a = .zero
   | .nil, _, _ => rfl
   | .cons (ν := ν) hc h hE, a, ha => by
@@ -278,7 +279,8 @@ theorem Heap.EnvReach.get {H : Heap} {g : Heap.Annotation} : {n : Nat} → {E : 
     | zero => cases hx; exact ⟨_, _, _, hc, h⟩
     | succ x => exact hE.get x (by simpa using hx)
 
-/-- Positions refer to what the value at one of them, of a multiplicity other than `0`, refers to. -/
+/-- Positions refer to what the value at one of them, of a multiplicity other than `0`, refers
+to. -/
 theorem Heap.PositionsReach.ne_zero {H : Heap} {g : Heap.Annotation} {b : Nat} :
     {πs : List Multiplicity} → {as : List Nat} → {U : Demand} → Heap.PositionsReach H g πs as U →
       {k a : Nat} → {π : Multiplicity} → as[k]? = some a → πs[k]? = some π → π ≠ .zero →

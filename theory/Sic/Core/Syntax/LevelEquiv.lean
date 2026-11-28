@@ -51,7 +51,8 @@ inductive Term.LevelEquiv {k : Nat} : {Γ : Scope} → Term k Γ → Term k Γ �
       Term.LevelEquiv (Γ := Γ) (.sort ⟨s, l₁⟩) (.sort ⟨s, l₂⟩)
   /-- A constant, at equal levels. -/
   | const {Γ : Scope} (f : Name) (qs : List Quality) {ls₁ ls₂ : List (Level k)} (ps : List Grade)
-      (h : Level.ListEquiv ls₁ ls₂) : Term.LevelEquiv (Γ := Γ) (.const f qs ls₁ ps) (.const f qs ls₂ ps)
+      (h : Level.ListEquiv ls₁ ls₂) :
+      Term.LevelEquiv (Γ := Γ) (.const f qs ls₁ ps) (.const f qs ls₂ ps)
   /-- An instance of a declared type, at equal levels, with arguments equal up to their levels. -/
   | inst {Γ Δ : Scope} (D : Name) (qs : List Quality) {ls₁ ls₂ : List (Level k)} (ps : List Grade)
       {as₁ as₂ : InstanceArgs k Γ Δ} (h : Level.ListEquiv ls₁ ls₂)
@@ -129,8 +130,8 @@ inductive Args.LevelEquiv {k : Nat} : {Γ : Scope} → {ps : List Parameter} →
   /-- No argument. -/
   | nil {Γ : Scope} : Args.LevelEquiv (Γ := Γ) .nil .nil
   /-- Two arguments equal up to their levels, then the others. -/
-  | cons {Γ : Scope} {p : Parameter} {ps : List Parameter} {t₁ t₂ : Term k Γ} {ts₁ ts₂ : Args k Γ ps}
-      (h : Term.LevelEquiv t₁ t₂) (hs : Args.LevelEquiv ts₁ ts₂) :
+  | cons {Γ : Scope} {p : Parameter} {ps : List Parameter} {t₁ t₂ : Term k Γ}
+      {ts₁ ts₂ : Args k Γ ps} (h : Term.LevelEquiv t₁ t₂) (hs : Args.LevelEquiv ts₁ ts₂) :
       Args.LevelEquiv (Args.cons (p := p) t₁ ts₁) (.cons t₂ ts₂)
 
 /-- The arguments of an instance, equal up to their levels one by one. -/
@@ -141,7 +142,8 @@ inductive InstanceArgs.LevelEquiv {k : Nat} : {Γ Δ : Scope} → InstanceArgs k
   /-- The arguments before the last one, then two last ones equal up to their levels. -/
   | snoc {Γ Δ : Scope} {e : Scope.Entry} {as₁ as₂ : InstanceArgs k Γ Δ}
       {B₁ B₂ : Term k (Γ.extend e.params.length)} (has : InstanceArgs.LevelEquiv as₁ as₂)
-      (h : Term.LevelEquiv B₁ B₂) : InstanceArgs.LevelEquiv (InstanceArgs.snoc (e := e) as₁ B₁) (.snoc as₂ B₂)
+      (h : Term.LevelEquiv B₁ B₂) :
+      InstanceArgs.LevelEquiv (InstanceArgs.snoc (e := e) as₁ B₁) (.snoc as₂ B₂)
 
 /-- The fields of a constructor, equal up to their levels one by one. -/
 inductive Terms.LevelEquiv {k : Nat} : {Γ : Scope} → Terms k Γ → Terms k Γ → Prop where
@@ -165,8 +167,8 @@ inductive Branches.LevelEquiv {k : Nat} : {Γ : Scope} → Branches k Γ → Bra
   /-- No branch. -/
   | nil {Γ : Scope} : Branches.LevelEquiv (Γ := Γ) .nil .nil
   /-- Two branches equal up to their levels, then the others. -/
-  | cons {Γ : Scope} {n m : Nat} {es : Vector Grade m} {u₁ u₂ : Term k ((Γ.extend n).extend m)} {us₁ us₂ : Branches k Γ}
-      (h : Term.LevelEquiv u₁ u₂) (hs : Branches.LevelEquiv us₁ us₂) :
+  | cons {Γ : Scope} {n m : Nat} {es : Vector Grade m} {u₁ u₂ : Term k ((Γ.extend n).extend m)}
+      {us₁ us₂ : Branches k Γ} (h : Term.LevelEquiv u₁ u₂) (hs : Branches.LevelEquiv us₁ us₂) :
       Branches.LevelEquiv (.cons n m es u₁ us₁) (.cons n m es u₂ us₂)
 
 /-- Two telescopes whose types are equal up to their levels. -/
@@ -311,7 +313,8 @@ theorem Destructors.LevelEquiv.refl {k : Nat} {Γ : Scope} {ns : List Name} :
     (ds : Destructors k Γ ns) → Destructors.LevelEquiv ds ds
   | .nil => .nil
   | .cons p q ς Θ B ψ ds =>
-    .cons p q ς ψ (Telescope.LevelEquiv.refl Θ) (Term.LevelEquiv.refl B) (Destructors.LevelEquiv.refl ds)
+    .cons p q ς ψ (Telescope.LevelEquiv.refl Θ) (Term.LevelEquiv.refl B)
+      (Destructors.LevelEquiv.refl ds)
 
 mutual
 

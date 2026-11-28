@@ -94,7 +94,8 @@ theorem WfTypeDeclaration.pair {sig : Signature} (h : WfSig sig)
       have hB : HasType sig ((Prelude.pair.params ι).var (.var₀ (.succ .zero)))
           (.var (.succ .zero) (.cons (.var₀ .zero) .nil)) (.sort ⟨.type, .var (1 : Fin 2)⟩) :=
         .secondOrder (.succVar .zero) (.cons (.var hx .zero) (.nil hx))
-      exact .cons rfl hA ⟨fun h => (by cases h), fun _ => (by simp [Prelude.pair, Level.value]; omega)⟩
+      exact .cons rfl hA
+        ⟨fun h => (by cases h), fun _ => (by simp [Prelude.pair, Level.value]; omega)⟩
         (.cons rfl hB ⟨fun h => (by cases h), fun _ => (by simp [Prelude.pair, Level.value]; omega)⟩
           (.nil (.var (WfType.ofSort hB))) nofun)
         hι)
@@ -121,7 +122,8 @@ theorem WfCtx.stepParams {sig : Signature} (h : WfSig sig) (ι : Instance 1 3) :
     .var (WfType.ofSort (HasType.sort (.empty h) _))
   exact .var (WfType.ofSort (HasType.sort hS ⟨ι.sorts 0, .var 1⟩))
 
-/-- The type of positions is well formed in every well-formed signature that does not introduce its name. -/
+/-- The type of positions is well formed in every well-formed signature that does not introduce its
+name. -/
 theorem WfTypeDeclaration.step {sig : Signature} (h : WfSig sig)
     (fresh : ∀ e ∈ sig, ∀ D ∈ Prelude.step.names, D ∉ e.names) :
     WfTypeDeclaration sig Prelude.step :=
@@ -135,12 +137,14 @@ theorem WfTypeDeclaration.step {sig : Signature} (h : WfSig sig)
       · have hS : HasType sig (Prelude.step.params ι) (.var₀ (.succ .zero))
             (.sort ⟨.type, .var (0 : Fin 2)⟩) :=
           .var hctx (.succVar .zero)
-        exact .cons rfl hS ⟨fun h => (by cases h), fun _ => (by simp [Prelude.step, Level.value]; omega)⟩
+        exact .cons rfl hS
+          ⟨fun h => (by cases h), fun _ => (by simp [Prelude.step, Level.value]; omega)⟩
           (.nil (.var (WfType.ofSort hS))) nofun
       · have hT : HasType sig (Prelude.step.params ι) (.var₀ .zero)
             (.sort ⟨ι.sorts (0 : Fin 1), .var (1 : Fin 2)⟩) :=
           .var hctx .zero
-        exact .cons rfl hT ⟨fun h => (by cases h), fun _ => (by simp [Prelude.step, Level.value]; omega)⟩
+        exact .cons rfl hT
+          ⟨fun h => (by cases h), fun _ => (by simp [Prelude.step, Level.value]; omega)⟩
           (.nil (.var (WfType.ofSort hT))) hι)
     (fun _ _ T hT _ x _ c hc => by
       simp only [TypeDeclaration.dataTypes, Prelude.step] at hT
@@ -223,17 +227,21 @@ theorem HasType.packArgs (hpre : sig.HasPrelude) : {Γ : Scope} → {ps : List P
     .ctor (con := Prelude.unitMk) (ts := .nil) hpre.unit (List.mem_singleton_self _) ⟨rfl, rfl⟩ rfl
       trivial (.nil hctx) (.nil hctx)
   | _, p :: _, _, .cons t ts, .cons _ _ A Θ, κ :: κs, l, .cons hA hl hΘ hp, .cons ht hts => by
-    have hr := HasType.packArgs hpre (stableUnderSubstitution.wfTelescopeSorts hΘ (TypedSubst.single ht)) hts
+    have hr := HasType.packArgs hpre
+      (stableUnderSubstitution.wfTelescopeSorts hΘ (TypedSubst.single ht)) hts
     rw [← Telescope.pack_subst₀] at hr
     have hctx := contextPresuppositions.hasType hA
-    refine .ctor (con := Prelude.pairMk) (ts := .cons t (.cons (ts.pack (Θ.subst₀ (Subst₀.single t)) κs l) .nil))
+    refine .ctor (con := Prelude.pairMk)
+      (ts := .cons t (.cons (ts.pack (Θ.subst₀ (Subst₀.single t)) κs l) .nil))
       (qs := [κ.quality]) (ls := [κ.level, Telescope.packLevel κs l])
       (ps := [p.usage, p.requirement])
       hpre.pair (List.mem_singleton_self _) ⟨rfl, rfl⟩ rfl hp
       (HasInstanceArgs.pair p.usage p.requirement hA (HasType.packLevel hpre hΘ)) ?_
     show HasArgs sig _ _ (.cons .unrestrictedUnrestricted ⟨p.usage, p.requirement⟩ A
-      (.cons Grade.zero ⟨Grade.one, Grade.one⟩ (((Θ.pack κs l).rename (Ren.liftN 1 Ren.weaken)).instantiate
-        (ps := [⟨.unrestrictedUnrestricted, .unrestrictedUnrestricted⟩]) (.cons (Term.var₀ .zero) .nil)) .nil))
+      (.cons Grade.zero ⟨Grade.one, Grade.one⟩
+        (((Θ.pack κs l).rename (Ren.liftN 1 Ren.weaken)).instantiate
+          (ps := [⟨.unrestrictedUnrestricted, .unrestrictedUnrestricted⟩])
+          (.cons (Term.var₀ .zero) .nil)) .nil))
     rw [Prelude.pairSecond]
     exact .cons ht (.cons hr (.nil hctx))
 
@@ -247,7 +255,8 @@ private def Telescope.propositions {Γ : Scope} : (ps : List Parameter) → Tele
   | p :: ps => .cons Grade.zero p (.sort ⟨.prop, .zero⟩) (Telescope.propositions ps)
 
 -- ADE: `prodrecⱼ`, in `Definition/Typed.agda`.
-theorem HasType.pairRecursor {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelude) {κA : Universe k} {l₂ : Level k}
+theorem HasType.pairRecursor {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelude)
+    {κA : Universe k} {l₂ : Level k}
     {p ρ r ς χ : Grade} {A t : Term k Γ} {B C : Term k (.var :: Γ)} {κ : Universe k}
     {u : Term k (.var :: .var :: Γ)}
     (hadm : κA.quality = .prop → p.mode ≠ .oneOne)
@@ -257,8 +266,10 @@ theorem HasType.pairRecursor {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPr
     (hu : HasType sig ((ctx.var A).var B) u
       (C.atCtor "Pair" [κA.quality] [κA.level, l₂] [p, ρ] (Prelude.pairArgs A B) "mk"
         [⟨p, ρ⟩, ⟨Grade.one, Grade.one⟩])) :
-    HasType sig ctx (.recursor r ς χ "Pair" [κA.quality] [κA.level, l₂] [p, ρ] (Prelude.pairArgs A B) t κ
-      (.cons 0 C .nil) (.cons 2 0 #v[] u .nil)) (C.subst₀ (Subst₀.single t)) := by
+    HasType sig ctx
+      (.recursor r ς χ "Pair" [κA.quality] [κA.level, l₂] [p, ρ] (Prelude.pairArgs A B) t κ
+        (.cons 0 C .nil) (.cons 2 0 #v[] u .nil))
+      (C.subst₀ (Subst₀.single t)) := by
   refine .recursor (Rs := fun _ => Telescope.propositions _)
     (decl := Prelude.pair) (T := Prelude.pairType) (h' := 0) (κ := κ) hpre.pair ⟨rfl, rfl⟩ rfl hadm
     (HasInstanceArgs.pair p ρ hA hB) ht rfl rfl rfl ?_ ?_ rfl ?_ ?_ ?_
@@ -279,7 +290,8 @@ theorem HasType.pairRecursor {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPr
     match i, hi, hC', hu' with
     | 0, rfl, rfl, rfl =>
       show HasType sig ((ctx.var A).var ((B.rename (Ren.liftN 1 Ren.weaken)).instantiate
-        (ps := [⟨.unrestrictedUnrestricted, .unrestrictedUnrestricted⟩]) (.cons (Term.var₀ .zero) .nil)))
+        (ps := [⟨.unrestrictedUnrestricted, .unrestrictedUnrestricted⟩])
+        (.cons (Term.var₀ .zero) .nil)))
         u ((C.atCtor "Pair" [κA.quality] [κA.level, l₂] [p, ρ] (Prelude.pairArgs A B) "mk"
           [⟨p, ρ⟩, ⟨Grade.one, Grade.one⟩]).rename (Ren.weakenN 0))
       rw [Prelude.pairSecond]
@@ -293,7 +305,8 @@ theorem HasType.unitRecursor {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPr
     (ht : HasType sig ctx t (.inst "Unit" [] [l] [] .nil))
     (hC : HasType sig (ctx.var (.inst "Unit" [] [l] [] .nil)) C (.sort κ))
     (hu : HasType sig ctx u (C.atCtor "Unit" [] [l] [] .nil "mk" [])) :
-    HasType sig ctx (.recursor r ς χ "Unit" [] [l] [] .nil t κ (.cons 0 C .nil) (.cons 0 0 #v[] u .nil))
+    HasType sig ctx
+      (.recursor r ς χ "Unit" [] [l] [] .nil t κ (.cons 0 C .nil) (.cons 0 0 #v[] u .nil))
       (C.subst₀ (Subst₀.single t)) := by
   refine .recursor (Rs := fun _ => Telescope.propositions _)
     (decl := Prelude.unit) (T := Prelude.unitType) (h' := 0) (κ := κ) hpre.unit ⟨rfl, rfl⟩
@@ -346,7 +359,8 @@ theorem EqTerm.pairIota {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelude
     (fun h => nomatch h)
   · show HasArgs sig _ _ (.cons .unrestrictedUnrestricted ⟨p, ρ⟩ A
       (.cons Grade.zero ⟨Grade.one, Grade.one⟩ ((B.rename (Ren.liftN 1 Ren.weaken)).instantiate
-        (ps := [⟨.unrestrictedUnrestricted, .unrestrictedUnrestricted⟩]) (.cons (Term.var₀ .zero) .nil)) .nil))
+        (ps := [⟨.unrestrictedUnrestricted, .unrestrictedUnrestricted⟩])
+        (.cons (Term.var₀ .zero) .nil)) .nil))
     rw [Prelude.pairSecond]
     exact .cons ht (.cons hP (.nil (contextPresuppositions.hasType ht)))
   · intro j T' hj
@@ -365,7 +379,8 @@ theorem EqTerm.pairIota {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelude
     match i, hi, hC', hu' with
     | 0, rfl, rfl, rfl =>
       show HasType sig ((ctx.var A).var ((B.rename (Ren.liftN 1 Ren.weaken)).instantiate
-        (ps := [⟨.unrestrictedUnrestricted, .unrestrictedUnrestricted⟩]) (.cons (Term.var₀ .zero) .nil)))
+        (ps := [⟨.unrestrictedUnrestricted, .unrestrictedUnrestricted⟩])
+        (.cons (Term.var₀ .zero) .nil)))
         u ((C.atCtor "Pair" [κA.quality] [κA.level, l₂] [p, ρ] (Prelude.pairArgs A B) "mk"
           [⟨p, ρ⟩, ⟨Grade.one, Grade.one⟩]).rename (Ren.weakenN 0))
       rw [Prelude.pairSecond]
@@ -444,7 +459,8 @@ theorem HasType.pairAtCtor {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrel
         ((Prelude.pairArgs A B).rename (Ren.weakenN 2)) "mk"
         (Args.bound (Γ := Γ) [⟨p, ρ⟩, ⟨Grade.one, Grade.one⟩]).terms)
       ((Prelude.pairInst κA l₂ p ρ A B).rename (Ren.weakenN 2)) := by
-    refine .ctor (con := Prelude.pairMk) (ts := Args.bound (Γ := Γ) [⟨p, ρ⟩, ⟨Grade.one, Grade.one⟩])
+    refine .ctor (con := Prelude.pairMk)
+      (ts := Args.bound (Γ := Γ) [⟨p, ρ⟩, ⟨Grade.one, Grade.one⟩])
       (qs := [κA.quality])
       (ls := [κA.level, l₂]) (ps := [p, ρ]) hpre.pair (List.mem_singleton_self _) ⟨rfl, rfl⟩ rfl
       hadm
@@ -472,8 +488,9 @@ theorem EqTerm.pairEta {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelude)
     EqTerm sig ctx (e.subst₀ (Subst₀.single t))
       (.recursor r ς χ "Pair" [κA.quality] [κA.level, l₂] [p, ρ] (Prelude.pairArgs A B) t κ
         (.cons 0 Cm .nil)
-        (.cons 2 0 #v[] (e.atCtor "Pair" [κA.quality] [κA.level, l₂] [p, ρ] (Prelude.pairArgs A B) "mk"
-          [⟨p, ρ⟩, ⟨Grade.one, Grade.one⟩]) .nil))
+        (.cons 2 0 #v[]
+          (e.atCtor "Pair" [κA.quality] [κA.level, l₂] [p, ρ] (Prelude.pairArgs A B) "mk"
+            [⟨p, ρ⟩, ⟨Grade.one, Grade.one⟩]) .nil))
       (Cm.subst₀ (Subst₀.single t)) := by
   refine .etaCtor (Rs := fun _ => Telescope.propositions _)
     (decl := Prelude.pair) (T := Prelude.pairType) (con := Prelude.pairMk) (i := 0)
@@ -504,7 +521,8 @@ theorem EqTerm.pairEta {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelude)
     match i, hi, hC', hu' with
     | 0, rfl, rfl, rfl =>
       show HasType sig ((ctx.var A).var ((B.rename (Ren.liftN 1 Ren.weaken)).instantiate
-        (ps := [⟨.unrestrictedUnrestricted, .unrestrictedUnrestricted⟩]) (.cons (Term.var₀ .zero) .nil)))
+        (ps := [⟨.unrestrictedUnrestricted, .unrestrictedUnrestricted⟩])
+        (.cons (Term.var₀ .zero) .nil)))
         _ ((Cm.atCtor "Pair" [κA.quality] [κA.level, l₂] [p, ρ] (Prelude.pairArgs A B) "mk"
           [⟨p, ρ⟩, ⟨Grade.one, Grade.one⟩]).rename (Ren.weakenN 0))
       rw [Prelude.pairSecond]
@@ -524,7 +542,8 @@ theorem EqTerm.unitEta {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelude)
         (.cons 0 0 #v[] (e.atCtor "Unit" [] [l] [] .nil "mk" []) .nil))
       (Cm.subst₀ (Subst₀.single t)) := by
   have hctx := contextPresuppositions.hasType ht
-  have hmk : HasType sig ctx (.ctor "Unit" [] [l] [] .nil "mk" .nil) (.inst "Unit" [] [l] [] .nil) :=
+  have hmk :
+      HasType sig ctx (.ctor "Unit" [] [l] [] .nil "mk" .nil) (.inst "Unit" [] [l] [] .nil) :=
     .ctor (con := Prelude.unitMk) (ts := .nil) hpre.unit (List.mem_singleton_self _) ⟨rfl, rfl⟩ rfl
       trivial (.nil hctx) (.nil hctx)
   have hu : HasType sig ctx (e.atCtor "Unit" [] [l] [] .nil "mk" [])
@@ -577,7 +596,8 @@ theorem EqTerm.pairRecursorBranch {Γ : Scope} {ctx : Context k Γ} (hpre : sig.
       (.recursor r ς χ "Pair" [κA.quality] [κA.level, l₂] [p, ρ] (Prelude.pairArgs A B) t κ
         (.cons 0 C .nil) (.cons 2 0 #v[] u₂ .nil))
       (C.subst₀ (Subst₀.single t)) := by
-  refine .recursor (Rs₁ := fun _ => Telescope.propositions _) (Rs₂ := fun _ => Telescope.propositions _)
+  refine .recursor (Rs₁ := fun _ => Telescope.propositions _)
+    (Rs₂ := fun _ => Telescope.propositions _)
     (decl := Prelude.pair) (T := Prelude.pairType) (h' := 0) (κ := κ) (C₁ := C)
     hpre.pair ⟨rfl, rfl⟩ rfl rfl hadm (EqInstanceArgs.refl (HasInstanceArgs.pair p ρ hA hB))
     (fun _ _ => rfl) (.refl ht) rfl rfl rfl rfl ?_ ?_ ?_ rfl rfl ?_ ?_
@@ -607,7 +627,8 @@ theorem EqTerm.pairRecursorBranch {Γ : Scope} {ctx : Context k Γ} (hpre : sig.
     match i, hi, hC', hv₁, hv₂ with
     | 0, rfl, rfl, rfl, rfl =>
       show EqTerm sig ((ctx.var A).var ((B.rename (Ren.liftN 1 Ren.weaken)).instantiate
-        (ps := [⟨.unrestrictedUnrestricted, .unrestrictedUnrestricted⟩]) (.cons (Term.var₀ .zero) .nil)))
+        (ps := [⟨.unrestrictedUnrestricted, .unrestrictedUnrestricted⟩])
+        (.cons (Term.var₀ .zero) .nil)))
         u₁ u₂ ((C.atCtor "Pair" [κA.quality] [κA.level, l₂] [p, ρ] (Prelude.pairArgs A B) "mk"
           [⟨p, ρ⟩, ⟨Grade.one, Grade.one⟩]).rename (Ren.weakenN 0))
       rw [Prelude.pairSecond]
@@ -698,7 +719,8 @@ theorem HasType.unpack (hpre : sig.HasPrelude) (r : Grade) : {Γ : Scope} → {p
     have hC' := stableUnderRenaming.hasType hC
       (TypedRen.weaken (.var (WfType.ofSort (HasType.packLevel hpre hW))))
     obtain ⟨hΘ₂, hu₂, hC₂, hb₂⟩ := UnpackBranch.of (A := A) hpre hΘ hC
-    have h := HasType.pairRecursor (r := r) (ς := Grade.one) (χ := Grade.one) hpre hp hA (HasType.packLevel hpre hΘ) hu hC' (by
+    have h := HasType.pairRecursor (r := r) (ς := Grade.one) (χ := Grade.one) hpre hp hA
+      (HasType.packLevel hpre hΘ) hu hC' (by
       rw [Term.atCtor_rename_weaken]
       exact HasType.unpack hpre r hΘ₂ hu₂ hC₂ (hb₂ hb))
     rwa [Term.subst₀_single_rename_weaken] at h
@@ -730,13 +752,15 @@ theorem EqTerm.unpackBeta (hpre : sig.HasPrelude) (r : Grade) : {Γ : Scope} →
     have hΘt := stableUnderSubstitution.wfTelescopeSorts hΘ hσ
     have hP := HasType.packArgs hpre hΘt hts
     rw [← Telescope.pack_subst₀] at hP
-    have h := EqTerm.pairIota (r := r) (ς := Grade.one) (χ := Grade.one) hpre hp hA (HasType.packLevel hpre hΘ) ht hP hC' (by
+    have h := EqTerm.pairIota (r := r) (ς := Grade.one) (χ := Grade.one) hpre hp hA
+      (HasType.packLevel hpre hΘ) ht hP hC' (by
       rw [Term.atCtor_rename_weaken]
       exact HasType.unpack hpre r hΘ₂ hu₂ hC₂ (hb₂ hb))
     rw [Term.subst₀_single_rename_weaken] at h
     erw [Term.unpack_branch_instantiate] at h
     have hbt : HasType sig (ctx.append (Θ.subst₀ (Subst₀.single t)))
-        (b.subst₀ (Subst₀.liftN ps.length (Subst₀.single t))) (C.rename (Ren.weakenN ps.length)) := by
+        (b.subst₀ (Subst₀.liftN ps.length (Subst₀.single t)))
+        (C.rename (Ren.weakenN ps.length)) := by
       have e : (C.rename (Ren.weakenN (ps.length + 1))).subst₀
           (Subst₀.liftN ps.length (Subst₀.single t)) = C.rename (Ren.weakenN ps.length) :=
         (Term.subst₀_rename_of (σ := Subst₀.liftN ps.length (Subst₀.single t))
@@ -747,7 +771,8 @@ theorem EqTerm.unpackBeta (hpre : sig.HasPrelude) (r : Grade) : {Γ : Scope} →
             rfl) C).trans (Term.subst₀_eq_rename_of (fun _ => rfl) C)
       rw [← e, Telescope.subst₀_eq_subst]
       erw [Term.subst₀_liftN_eq_subst ps.length (Subst₀.single t) b,
-        Term.subst₀_liftN_eq_subst ps.length (Subst₀.single t) (C.rename (Ren.weakenN (ps.length + 1)))]
+        Term.subst₀_liftN_eq_subst ps.length (Subst₀.single t)
+          (C.rename (Ren.weakenN (ps.length + 1)))]
       exact TypedSubst.liftable.stable.hasType hb
         (Subst.Lifted.append Θ (.base ⟨Subst₀.single t, hσ, rfl⟩))
     exact .trans h (EqTerm.unpackBeta hpre r hΘt hts hC hbt)
@@ -790,7 +815,8 @@ theorem EqTerm.unpackEta (hpre : sig.HasPrelude) (r : Grade) : {Γ : Scope} →
     have ih := EqTerm.unpackEta hpre r hΘ₂ hu₂ hC₂ he''
     erw [Term.subst₀_single_zero_rename_lift_weaken, Term.atPack_pair] at ih
     have h₁ := EqTerm.pairEta (r := r) (ς := Grade.one) (χ := Grade.one) hpre hp hA hB hu he hC'
-    have h₂ := EqTerm.pairRecursorBranch (r := r) (ς := Grade.one) (χ := Grade.one) hpre hp hA hB hu hC' (by
+    have h₂ := EqTerm.pairRecursorBranch (r := r) (ς := Grade.one) (χ := Grade.one)
+      hpre hp hA hB hu hC' (by
       rw [Term.atCtor_rename_weaken]
       exact ih)
     have h := h₁.trans h₂

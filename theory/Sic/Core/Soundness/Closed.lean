@@ -119,8 +119,8 @@ theorem Term.unknown_not_whnf : ¬ Whnf [] Term.unknown := by
       | obs => cases ht
   exact fun h => this h rfl
 
-/-- The equality of the proofs of a proposition relates all the closed terms, or none, in a signature
-whose names are distinct. -/
+/-- The equality of the proofs of a proposition relates all the closed terms, or none, in a
+signature whose names are distinct. -/
 theorem HasEq.prop_any {sig : Signature} {ι : Interpretation} {v t u t' u' : Term 0 []}
     {R : TermRel} (hd : sig.Distinct) (hA : HasEq sig ι v R) (hp : IsProp sig ι v) (htu : R t u) :
     R t' u' := by
@@ -327,7 +327,8 @@ theorem RedStar.recursor {sig' : Signature} {k : Nat} {Γ Δ : Scope} {r ς χ :
     {κ : Universe k} {D : Name}
     {qs : List Quality} {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ}
     {Cs : Motives k Γ} {us : Branches k Γ} {t t' : Term k Γ} (h : RedStar sig' t t') :
-    RedStar sig' (.recursor r ς χ D qs ls ps as t κ Cs us) (.recursor r ς χ D qs ls ps as t' κ Cs us) := by
+    RedStar sig' (.recursor r ς χ D qs ls ps as t κ Cs us)
+      (.recursor r ς χ D qs ls ps as t' κ Cs us) := by
   induction h with
   | refl => exact .refl _
   | step h _ ih => exact .step (.recursor h) ih

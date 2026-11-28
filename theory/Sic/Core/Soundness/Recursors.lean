@@ -64,8 +64,10 @@ theorem Red.iota_subst {decl : TypeDeclaration} {D : Name}
     (hrs : Constructor.ResultTerms sig ⟨κ.quality, r, ς⟩ con hqp.inst decl.names (ls.getFin hl) as'
       (Lifting.ofMotives decl.names qs ls ps as' κ.level χ Cs)
       (Term.recursorAt r ς χ qs ls ps as' κ Cs (us.subst σ)) ts rs) :
-    Red (sig.interpret ι) (.recursor r ς χ D' qs ls ps as' (.ctor D qs'' ls'' ps'' as con.name ts.terms) κ
-      Cs (us.subst σ)) (u.subst (Subst.append (Subst.append σ ts.toSubst) rs.toSubst)) :=
+    Red (sig.interpret ι)
+      (.recursor r ς χ D' qs ls ps as' (.ctor D qs'' ls'' ps'' as con.name ts.terms) κ Cs
+        (us.subst σ))
+      (u.subst (Subst.append (Subst.append σ ts.toSubst) rs.toSubst)) :=
   .iota (List.mem_map_of_mem (f := Entry.interpret ι) h.1) hi h.2.2 rfl hqp hl
     (Branches.get_subst σ hu)
     (Terms.ResultTerms.ofTypeDeclarations
@@ -88,28 +90,32 @@ theorem Red.iota_subst₀ {decl : TypeDeclaration} {D : Name}
     {r ς χ : Grade} {κ : Universe 0} {D' : Name} {qs'' : List Quality} {ls'' : List (Level 0)}
     {ps'' : List Grade} {Δ : Scope} {as : InstanceArgs 0 [] Δ}
     {as' : InstanceArgs 0 [] decl.scope} {Cs : Motives 0 []} :
-    Red (sig.interpret ι) (.recursor r ς χ D' qs ls ps as' (.ctor D qs'' ls'' ps'' as con.name ts.terms) κ
-      Cs (us.subst σ)) (u.subst (Subst.append σ ts.toSubst)) :=
+    Red (sig.interpret ι)
+      (.recursor r ς χ D' qs ls ps as' (.ctor D qs'' ls'' ps'' as con.name ts.terms) κ Cs
+        (us.subst σ))
+      (u.subst (Subst.append σ ts.toSubst)) :=
   Red.iota_plain (List.mem_map_of_mem (f := Entry.interpret ι) h.1) hi h.2.2 rfl hqp hl h0 ts rfl
     (Branches.get_subst σ hu)
     ((Term.instantiateTerms_terms _ ts).trans
       (congrArg some ((Term.instantiate_eq_subst _ ts).trans (Term.subst_append σ _ u))))
 
-/-- `C[T.c(x̄) / z][σ, t̄ / x̄] = C[σ⇑][T[σ].c(t̄) / z]`: the motive at a constructor, substituted by
-`σ` followed by closed arguments of its fields, is the motive substituted by `σ` at the constructor
-of the instance substituted, applied to the arguments. -/
+/-- `C[T.c(x̄) / z][σ, t̄ / x̄] = C[σ⇑][T[σ].c(t̄) / z]`: the motive at a constructor, substituted
+by `σ` followed by closed arguments of its fields, is the motive substituted by `σ` at the
+constructor of the instance substituted, applied to the arguments. -/
 theorem Term.atCtor_subst_append {Γ Δ : Scope} (σ : Subst 0 [] Γ) (C : Term 0 (.var :: Γ))
     (D : Name) (qs : List Quality) (ls : List (Level 0)) (ps : List Grade) (as : InstanceArgs 0 Γ Δ)
     (c : Name) {fs : List Parameter} (ts : Args 0 [] fs) :
     (C.atCtor D qs ls ps as c fs).subst (Subst.append σ ts.toSubst) =
-      (C.subst (Subst.lift σ)).subst₀ (Subst₀.single (.ctor D qs ls ps (as.subst σ) c ts.terms)) := by
+      (C.subst (Subst.lift σ)).subst₀
+        (Subst₀.single (.ctor D qs ls ps (as.subst σ) c ts.terms)) := by
   rw [← Term.subst_append, Term.atCtor_subst, ← Term.instantiate_eq_subst, Term.atCtor_instantiate]
 
 /-- A motive of a sort, meaningful over a term of an instance, gives equal types at equal
 substitutions and equal terms of the instance. -/
 theorem ValidTermΓ.motive {Γ : Scope} {ctx : Context 0 Γ} {A : Term 0 Γ} {C : Term 0 (.var :: Γ)}
     {κ : Universe 0} (hC : ValidTermΓ sig ι (ctx.var A) C (.sort κ)) {σ₁ σ₂ : Subst 0 [] Γ}
-    {a₁ a₂ : Term 0 []} (hσ : EqSubst sig ι ctx σ₁ σ₂) (ha : ValidEqTerm₀ sig ι a₁ a₂ (A.subst σ₁)) :
+    {a₁ a₂ : Term 0 []} (hσ : EqSubst sig ι ctx σ₁ σ₂)
+    (ha : ValidEqTerm₀ sig ι a₁ a₂ (A.subst σ₁)) :
     ValidEqType₀ sig ι ((C.subst (Subst.lift σ₁)).subst₀ (Subst₀.single a₁))
       ((C.subst (Subst.lift σ₂)).subst₀ (Subst₀.single a₂)) := by
   rw [Term.subst_lift_single, Term.subst_lift_single]
@@ -152,10 +158,11 @@ equal in it. -/
 theorem ValidEqTerm₀.prop_any (hd : sig.Distinct) {t u t' u' A : Term 0 []}
     (h : ValidEqTerm₀ sig ι t u A) (hA : ComputesToProp sig ι A) : ValidEqTerm₀ sig ι t' u' A := by
   obtain ⟨w, R, hw, hR, hrel⟩ := h.2.2 hA
-  exact ⟨h.1, fun hn => absurd hA hn, fun _ => ⟨w, R, hw, hR, hR.prop_any hd (hA.isProp hd hw) hrel⟩⟩
+  exact ⟨h.1, fun hn => absurd hA hn,
+    fun _ => ⟨w, R, hw, hR, hR.prop_any hd (hA.isProp hd hw) hrel⟩⟩
 
-/-- `(rec_≡)` at closed terms, for each type of the block: at equal substitutions `σ₁` and `σ₂` of the
-context, the recursors on equal closed terms `t₁` and `t₂` of the instance of a type `T` of the
+/-- `(rec_≡)` at closed terms, for each type of the block: at equal substitutions `σ₁` and `σ₂` of
+the context, the recursors on equal closed terms `t₁` and `t₂` of the instance of a type `T` of the
 block are equal terms of its motive at `t₁`, the motive and the branches substituted, by induction
 on `(eq_μ)` or on `(true_μ)`, which relate the terms of all the types of the block together: the
 statement for the type of the term of `(rec_≡)`, and for the other types, which the recursors on
@@ -422,8 +429,8 @@ theorem ValidEqTerm₀.recursor_block {sigT : Signature} {Γ : Scope} {ctx : Con
 -- ADE: `natrec-congᵛ`, `prodrec-congᵛ`, `unitrec-congᵛ` and `emptyrec-congᵛ`, in
 -- `Definition/LogicalRelation/Substitution/Introductions/`.
 /-- `(rec_≡)` keeps the meaning, and `(rec)` with it: at equal substitutions of the context, the
-recursors on the canonical terms that `(eq_μ)` relates are equal terms of the motive, by induction on
-`(eq_μ)`, the least relations closed under its clauses: the relations of the canonical terms that
+recursors on the canonical terms that `(eq_μ)` relates are equal terms of the motive, by induction
+on `(eq_μ)`, the least relations closed under its clauses: the relations of the canonical terms that
 `(eq_μ)` relates and on which the recursors are equal are closed, since the recursors on two
 constructors step to their branches, at equal arguments of the fields and at recursive results that
 these relations make equal. On a proposition, the truths of its instances whose motives are true at
@@ -530,7 +537,8 @@ theorem ValidEqTermΓ.iota {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     (hrs : Constructor.ResultTerms sig ⟨κ.quality, r, ς⟩ con hqp.inst decl.names
       (ls.getFin hl) as (Lifting.ofMotives decl.names qs ls ps as κ.level χ Cs)
       (Term.recursorAt r ς χ qs ls ps as κ Cs us) ts rs) :
-    ValidEqTermΓ sig ι ctx (.recursor r ς χ D qs ls ps as (.ctor D qs ls ps as con.name ts.terms) κ Cs us)
+    ValidEqTermΓ sig ι ctx
+      (.recursor r ς χ D qs ls ps as (.ctor D qs ls ps as con.name ts.terms) κ Cs us)
       ((u.instantiate (rs.rename (Ren.weakenN _))).instantiate ts)
       (C.subst₀ (Subst₀.single (.ctor D qs ls ps as con.name ts.terms))) := by
   obtain ⟨hsig, -⟩ := hent.hasDataType h

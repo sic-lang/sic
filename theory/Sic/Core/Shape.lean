@@ -33,8 +33,8 @@ open Sic.Grading
 
 mutual
 
-/-- `Ξ`: the shape of a lifting, one element for each destructor that it keeps, in order, which gives
-the case `i` of the destructor in its block, its multiplicity `ρ` at run time, the positions
+/-- `Ξ`: the shape of a lifting, one element for each destructor that it keeps, in order, which
+gives the case `i` of the destructor in its block, its multiplicity `ρ` at run time, the positions
 `π̄ ◀ ϱ̄` of its `c` arguments in the observation and `π̄' ◀ ϱ̄'` in the lifted destructor, the
 ownership `ψ` of the result of the lifted destructor and the ownership `ς` that it requires of the
 value that it observes, the same two ownerships `ψ₀` and `ς₀` of the destructor that it lifts, which

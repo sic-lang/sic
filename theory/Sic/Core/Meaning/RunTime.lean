@@ -143,8 +143,8 @@ def CodataType.runBlockRel {j g k : Nat} {Δ : Scope} (Ts : List (CodataType j g
 /-- `(®_x̄)`: the closed abstraction `x̄. B` for the destructor of the case `i`, whose arguments
 `ps` have the relation of run time `SΘ`, whose result has the ownership `ψ` and which requires the
 ownership `ς` of the value that it observes, and the value at the address `a`: in each heap `H'`
-that extends `H`, at arguments `t̄` that `SΘ` relates to addresses `b̄`, the observation of the value
-at `a` by the destructor, at each weight `ϖ`, applied to `b̄` at the multiplicities and the
+that extends `H`, at arguments `t̄` that `SΘ` relates to addresses `b̄`, the observation of the
+value at `a` by the destructor, at each weight `ϖ`, applied to `b̄` at the multiplicities and the
 requirements at run time of the grades and of the requirements of the arguments, with the ownership
 at run time of the result and the requirement at run time on the value, gives a value, reading some
 cells, that the relation `F t̄` of the result type relates to `B[t̄ / x̄]`.
@@ -283,9 +283,9 @@ inductive RunDesRel (sig : Signature) (ι : Interpretation) (P : Program) (n : N
   /-- `(rt_d̄|)`: a destructor `d : (Θ ⊢ B ◀ ψ) ▶ p`, not recursive, whose arguments `Θ[θ]` are a
   telescope in `U_n` with the equality `SΘ` and of run time with the relation `RΘ`, whose result
   type `B[θ, t̄]` computes, at the arguments `t̄` that the equality gives, to a type of a sort that
-  `U_n` bounds, with the equality `F t̄` and the relation of run time `R t̄`, so that the observation
-  of a term is one that the equality gives to `d`, related by `(®_x̄)` at the case `i` of `d` when `p`
-  is used at run time,
+  `U_n` bounds, with the equality `F t̄` and the relation of run time `R t̄`, so that the
+  observation of a term is one that the equality gives to `d`, related by `(®_x̄)` at the case `i`
+  of `d` when `p` is used at run time,
   and the destructors after it, of run time for each abstraction `f` that the equality gives to `d`,
   with the relation `G f`.
   RFC: `\mathsf{rt}_{\bar d|}` -/
@@ -314,8 +314,8 @@ inductive RunDesRel (sig : Signature) (ι : Interpretation) (P : Program) (n : N
           (p ∉ Mode.oneOne.erased → RunAbstractionRel P i ψ ς RΘ R (o d ps) H a) ∧ G (o d ps) H o a
   /-- `(rt_d̄rec)`: a recursive destructor `d : (Θ ⊢ B ◀ ψ) ▶ p`, whose arguments `Θ[θ]` are a
   telescope of run time in `U_n` with the relation `RΘ`, whose results are related by the relation
-  `R` that `rs` gives it, by `(®_x̄)` at the case `i` of `d`, when `p` is used at run time, and the destructors after it, the same, with
-  the same relation, for every abstraction for it.
+  `R` that `rs` gives it, by `(®_x̄)` at the case `i` of `d`, when `p` is used at run time, and the
+  destructors after it, the same, with the same relation, for every abstraction for it.
   RFC: `\mathsf{rt}_{\bar d\mathsf{rec}}` -/
   | recursive {D : Name} {rs : Nat → Option RunRel} {Γ : Scope} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q ς : Grade}

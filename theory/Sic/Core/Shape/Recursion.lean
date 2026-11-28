@@ -99,12 +99,14 @@ theorem TypeDeclaration.recursionRequirement_run_le {decl : TypeDeclaration} {si
     {T : DataType decl.sorts decl.grades decl.levels decl.scope}
     {con : Constructor decl.sorts decl.grades decl.levels decl.scope}
     (hi : decl.cases[i]? = some (j, T, con)) {l : Nat}
-    (hl : l ∈ ((con.fields I).recursion decl.names).zipIdx.filterMap (fun y => y.1.map fun _ => y.2))
+    (hl : l ∈
+      ((con.fields I).recursion decl.names).zipIdx.filterMap (fun y => y.1.map fun _ => y.2))
     {p : Parameter} (hp : (con.params I)[l]? = some p)
     (hc : ((m.grade * v.recursion) * p.usage).run ≠ .zero) :
     (decl.recursionRequirement sig v m χ qs ps I).run ≤
       p.requirement.run * ((m.grade * v.recursion) * p.usage).run :=
-  Parameter.recursion_run_le (by rw [TypeDeclaration.recursivePositions, List.getElem?_map, hi]; rfl)
+  Parameter.recursion_run_le
+    (by rw [TypeDeclaration.recursivePositions, List.getElem?_map, hi]; rfl)
     (by rw [List.getElem?_map, hi]; rfl) hl hp hc
 
 /-- An entry that does not introduce the name `D` gives the requirement of the recursion on the
@@ -150,7 +152,8 @@ theorem TypeDeclaration.mem_nestedPairs {decl : TypeDeclaration} {sig : Signatur
     {con : Constructor decl.sorts decl.grades decl.levels decl.scope}
     (hi : decl.cases[i]? = some (j, T, con)) {l : Nat} {σ : Shape} {p : Parameter}
     (hσ : (con.nestedShapes sig v m ax decl.names qs ps χ I)[l]? = some (some σ))
-    (hp : (con.params I)[l]? = some p) {y : Multiplicity} (hy : y ∈ σ.recursion (ax v.requirement)) :
+    (hp : (con.params I)[l]? = some p) {y : Multiplicity}
+    (hy : y ∈ σ.recursion (ax v.requirement)) :
     (ax p.requirement * y, ax ((m.grade * v.recursion) * p.usage)) ∈
       decl.nestedPairs sig v m χ qs ps I ax := by
   unfold TypeDeclaration.nestedPairs

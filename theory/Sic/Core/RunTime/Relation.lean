@@ -30,19 +30,19 @@ open Sic.Grading
 
 -- ADE: `_®_∷_/_`, in `Graded/Erasure/LogicalRelation.agda`.
 /-- `t ®_H a : A`: the closed type `A` computes to a proposition, whose closed terms are related to
-every address, as `(rt_⇓)` relates the terms of a field, since a proof has no use at run time and the
-meaning does not compute it, or to a type whose relation of run time relates what the closed term `t`
-computes to the address `a` in the heap `H`.
+every address, as `(rt_⇓)` relates the terms of a field, since a proof has no use at run time and
+the meaning does not compute it, or to a type whose relation of run time relates what the closed
+term `t` computes to the address `a` in the heap `H`.
 RFC: `\circledR_A` -/
 def RunsAs (sig : Signature) (ι : Interpretation) (P : Program) (H : Heap) (t : Term 0 [])
     (a : Nat) (A : Term 0 []) : Prop :=
   ∃ v, Computesι sig ι A v ∧
     (IsProp sig ι v ∨ ∃ R, HasRun sig ι P v R ∧ R.computed sig ι H t a)
 
-/-- `t̄ ®_H^{p̄} b̄ : Θ`: the closed arguments `t̄` of the closed telescope `Θ` and the addresses `b̄`
-of their values in the heap `H`, one for each entry, the first one first, at the grades `p̄`, the
-grade `p l` of the argument at each position `l`: each argument whose grade is not in `S^{11ᵐ}`, so
-that the erasure keeps it, is related to its address at the type of its entry, in which the
+/-- `t̄ ®_H^{p̄} b̄ : Θ`: the closed arguments `t̄` of the closed telescope `Θ` and the addresses
+`b̄` of their values in the heap `H`, one for each entry, the first one first, at the grades `p̄`,
+the grade `p l` of the argument at each position `l`: each argument whose grade is not in `S^{11ᵐ}`,
+so that the erasure keeps it, is related to its address at the type of its entry, in which the
 arguments before it are substituted. The grades are those of the entries for the fields of a
 constructor, and those of the variables of a branch for its fields and its recursive results.
 RFC: `\circledR_{\bar t\varepsilon}`
@@ -57,10 +57,10 @@ def RunsAsArgs (sig : Signature) (ι : Interpretation) (P : Program) (H : Heap) 
 
 -- ADE: `_®_∷[_]_◂_`, for the substitutions, in `Graded/Erasure/LogicalRelation.agda`.
 /-- `(σ, V) ∈ ®_H(Γ, γ)`: the closed substitution `σ` of the context `Γ`, whose variables are all
-first-order, and the addresses `V` of the values of the variables in the heap `H`, the last one first,
-which the cells of the environment bind: each variable
-whose grade in `γ` is not in `S^{11ᵐ}`, so that the erasure keeps its uses, is related to its address
-at its type; a second-order variable has no address, since the erasure keeps no abstraction.
+first-order, and the addresses `V` of the values of the variables in the heap `H`, the last one
+first, which the cells of the environment bind: each variable
+whose grade in `γ` is not in `S^{11ᵐ}`, so that the erasure keeps its uses, is related to its
+address at its type; a second-order variable has no address, since the erasure keeps no abstraction.
 RFC: `\circledR_\varepsilon`
 RFC: `\circledR_x` -/
 def RunsAsSubst (sig : Signature) (ι : Interpretation) (P : Program) (H : Heap) :
@@ -76,9 +76,9 @@ def RunsAsSubst (sig : Signature) (ι : Interpretation) (P : Program) (H : Heap)
 -- ADE: `_▸_⊩ʳ_∷[_]_`, in `Graded/Erasure/LogicalRelation/Hidden.agda`.
 /-- `Σ; γ; Γ ⊨® t : A`, at levels without variables: for each closed substitution `σ` of the
 first-order context `Γ` that the meaning relates to itself, and each heap `H` in which the cells `E`
-bind the addresses `V` that stand for `σ` as `γ` requires, the erasure of `t` by `S^{11ᵐ}` evaluates,
-at each weight `ϖ`, in `E` and `H`, to an address `a` in a heap `H'` that extends `H`, reading the
-cells `R`, and `t[σ]` is related to `a` at `A[σ]`.
+bind the addresses `V` that stand for `σ` as `γ` requires, the erasure of `t` by `S^{11ᵐ}`
+evaluates, at each weight `ϖ`, in `E` and `H`, to an address `a` in a heap `H'` that extends `H`,
+reading the cells `R`, and `t[σ]` is related to `a` at `A[σ]`.
 RFC: `{\vDash}^{\circledR}` -/
 def RunValid (sig : Signature) (ι : Interpretation) (P : Program) {Γ : Scope} (hΓ : Γ.FirstOrder)
     (ctx : Context 0 Γ) (γ : GradeVector Γ.length) (t A : Term 0 Γ) : Prop :=
@@ -89,8 +89,8 @@ def RunValid (sig : Signature) (ι : Interpretation) (P : Program) {Γ : Scope} 
 /-- `Σ; γ; Γ ⊨® t̄ : Θ`, at levels without variables: for each closed substitution `σ` of the
 first-order context `Γ` that the meaning relates to itself, and each heap `H` in which the cells `E`
 bind the addresses `V` that stand for `σ` as `γ` requires, the erasure of the arguments `t̄` at the
-parameters of the entries of `Θ` evaluates, at each weight `ϖ`, in `E` and `H`, to addresses `b̄` in a
-heap `H'` that extends `H`, reading the cells `R`, and `t̄[σ]` are related to `b̄` at `Θ[σ]`.
+parameters of the entries of `Θ` evaluates, at each weight `ϖ`, in `E` and `H`, to addresses `b̄` in
+a heap `H'` that extends `H`, reading the cells `R`, and `t̄[σ]` are related to `b̄` at `Θ[σ]`.
 RFC: `{\vDash}^{\circledR}_{\bar t}` -/
 def RunValidArgs (sig : Signature) (ι : Interpretation) (P : Program) {Γ : Scope}
     (hΓ : Γ.FirstOrder) (ctx : Context 0 Γ) (γ : GradeVector Γ.length) {ps : List Parameter}

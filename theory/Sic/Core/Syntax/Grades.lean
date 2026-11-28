@@ -23,8 +23,9 @@ namespace Sic.Core
 open Sic.Grading
 
 -- ADE: `_∙_`, in `Graded/Context.agda`, once for each variable.
-/-- `γ • (r · p₁) • … • (r · pₐ)`: the vector `γ` extended by a grade for each variable of a telescope
-whose parameters are `ps`, the grade `pᵢ` of its entry multiplied by `r`, the first variable first. -/
+/-- `γ • (r · p₁) • … • (r · pₐ)`: the vector `γ` extended by a grade for each variable of a
+telescope whose parameters are `ps`, the grade `pᵢ` of its entry multiplied by `r`, the first
+variable first. -/
 def _root_.Sic.Grading.GradeVector.extendParams {Γ : Scope} (γ : GradeVector Γ.length) (r : Grade) :
     (ps : List Parameter) → GradeVector (Γ.extend ps.length).length
   | [] => γ
@@ -34,7 +35,8 @@ def _root_.Sic.Grading.GradeVector.extendParams {Γ : Scope} (γ : GradeVector �
 /-- `γ • (r · q₁) • … • (r · qₐ)`: the vector `γ` extended by a grade for each variable of the
 telescope `Θ`, the grade `qᵢ` with which the types after its entry use it multiplied by `r`, the
 first variable first. -/
-def _root_.Sic.Grading.GradeVector.extendTelescope {k : Nat} {Γ : Scope} (γ : GradeVector Γ.length) (r : Grade) :
+def _root_.Sic.Grading.GradeVector.extendTelescope {k : Nat} {Γ : Scope}
+    (γ : GradeVector Γ.length) (r : Grade) :
     {ps : List Parameter} → Telescope k Γ ps → GradeVector (Γ.extend ps.length).length
   | [], .nil => γ
   | _ :: _, .cons q _ _ Θ => extendTelescope (Γ := .var :: Γ) (γ ∙ (r * q)) r Θ
@@ -52,7 +54,8 @@ theorem Parameter.grades_of_getElem? {ps : List Parameter} {l : Nat} {p : Parame
 -- ADE: `_∙_`, in `Graded/Context.agda`, once for each variable.
 /-- `γ • g₀ • … • gₐ₋₁`: the vector `γ` extended by the grade `g l` of the variable of the entry at
 each position `l` of a telescope whose parameters are `ps`, the first one at `0`. -/
-def _root_.Sic.Grading.GradeVector.extendGrades {Γ : Scope} (γ : GradeVector Γ.length) (g : Nat → Grade) :
+def _root_.Sic.Grading.GradeVector.extendGrades {Γ : Scope} (γ : GradeVector Γ.length)
+    (g : Nat → Grade) :
     (ps : List Parameter) → GradeVector (Γ.extend ps.length).length
   | [] => γ
   | _ :: ps => extendGrades (Γ := .var :: Γ) (γ ∙ g 0) (fun l => g (l + 1)) ps

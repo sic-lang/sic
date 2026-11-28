@@ -13,8 +13,8 @@ A renaming is the substitution of the second order `Ren.toSubst`, and the typed 
 family of substitutions that `Subst.Liftable` accepts: a typed renaming lifted under variables gives
 each variable a variable, declared with its type, substituted, so that the rule `(var_x)` types it.
 
-ADE weaken by the renamings that keep the order of the variables, `ρ ∷ Δ ⊇ Γ`; here the renamings are
-all those that the context types.
+ADE weaken by the renamings that keep the order of the variables, `ρ ∷ Δ ⊇ Γ`; here the renamings
+are all those that the context types.
 -/
 
 @[expose] public section
@@ -24,8 +24,8 @@ namespace Sic.Core
 /-! ## Typed Renamings -/
 
 -- ADE: `_»_∷ʷ_⊇_`, in `Definition/Typed/Weakening.agda`, for the renamings that keep the order.
-/-- `Σ; Γ ⊢ α : Δ`: the renaming `α` of the scope `Δ` in the scope `Γ` is typed, the context `Γ` being
-well formed and declaring the image of each variable of `Δ` with its type, renamed.
+/-- `Σ; Γ ⊢ α : Δ`: the renaming `α` of the scope `Δ` in the scope `Γ` is typed, the context `Γ`
+being well formed and declaring the image of each variable of `Δ` with its type, renamed.
 RFC: `\mathsf{ren}_\vdash` -/
 structure TypedRen (sig : Signature) {k : Nat} {Γ Δ : Scope} (ctx' : Context k Γ) (α : Ren Γ Δ)
     (ctx : Context k Δ) : Prop where
@@ -205,7 +205,8 @@ RFC: `\mathsf{ren}_\vdash.\Theta_{\bar\kappa}`
 RFC: `\mathsf{ren}_\vdash.\Theta_\equiv` -/
 theorem stableUnderRenaming : StableUnderRenaming :=
   ⟨fun h hα => by
-      rw [Term.rename_eq_subst]; exact TypedRen.liftable.stable.wfType h (.base ⟨_, hα, fun _ => rfl⟩),
+      rw [Term.rename_eq_subst]; exact TypedRen.liftable.stable.wfType h
+        (.base ⟨_, hα, fun _ => rfl⟩),
     fun h hα => by
       rw [Term.rename_eq_subst, Term.rename_eq_subst]
       exact TypedRen.liftable.stable.eqType h (.base ⟨_, hα, fun _ => rfl⟩),

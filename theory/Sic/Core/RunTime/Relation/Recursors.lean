@@ -132,7 +132,8 @@ theorem RunsAs.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     DataType.RunBlockMono.of_runTelRel hd (levelRel_run_mono_lt hd _)
       (Θ := fun c => ⟨_, c.fieldsAt _ _ (as.subst σ)⟩)
       (inst := fun D => .inst D qs ls ps (as.subst σ)) hS
-  let Ns := us.erase sig Mode.oneOne.erased hΓ r (sig.recursiveResults T.name qs ps ⟨κ.quality, r, ς⟩ χ')
+  let Ns := us.erase sig Mode.oneOne.erased hΓ r
+    (sig.recursiveResults T.name qs ps ⟨κ.quality, r, ς⟩ χ')
     ((sig.caseFieldParams T.name qs ps).getD [])
   let ϱ := (sig.recursionRequirement T.name qs ps ⟨κ.quality, r, ς⟩ χ').run
   let f : Name → Term 0 [] → Term 0 [] := fun D' t =>
@@ -173,8 +174,8 @@ theorem RunsAs.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     obtain ⟨hD', C₀, hC₀, rfl⟩ := Lifting.ofMotives_block_inv hb
     simp only [Signature.blockShapes, hD', ↓reduceIte, Option.some.injEq] at hms
     subst hms
-    obtain ⟨a, H₅, tr₁, hevO, hH₅, v, hcv, hXv⟩ := hO hρ (by decide : Grade.linearLinear.run ≠ .zero) id E₂ (fun _ => rfl)
-      (ϖ * r.run) H₄ hH₄
+    obtain ⟨a, H₅, tr₁, hevO, hH₅, v, hcv, hXv⟩ :=
+      hO hρ (by decide : Grade.linearLinear.run ≠ .zero) id E₂ (fun _ => rfl) (ϖ * r.run) H₄ hH₄
     rw [Target.rename_id] at hevO
     obtain ⟨j₃, T₃, C₃, hj₃, rfl, hC₃, rfl⟩ :=
       Motives.get_subst_idxOf hT hnd hprem.motives σ hD' hC₀
@@ -258,7 +259,8 @@ theorem RunsAs.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         -- The recursive results used at run time, of fields that `X` relates.
         rw [Telescope.recursion_eq_map_nest] at hrecV
         refine RunTelRel.recAt (hS X T' hT' con hcon) _ (Telescope.length_nest _ _) _ ts
-          (fun l D hD => ?_) (fun l ms hms => ⟨fun h0 => ?_, fun p A t R b hl' hA htA hRn hb he => ?_⟩)
+          (fun l D hD => ?_)
+          (fun l ms hms => ⟨fun h0 => ?_, fun p A t R b hl' hA htA hRn hb he => ?_⟩)
           (fun l D p hD hl' he => ?_) bs hSX hts hrecV
         · -- A recursive field: the recursor on it, by `X`.
           have hr' : (con.fields hqp.inst).nestAt decl.names l = .direct D := by
@@ -398,7 +400,8 @@ theorem RunsAs.recursor_skeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
   -- The equality of the block at the arguments substituted.
   obtain ⟨SM, hUM, hval, hmonoM, hrecM, hNM, hiffM⟩ := hv.univRel hd hdecl hqp hl hadm hasσ hs
   let I : Instance decl.sorts decl.grades := hqp.inst
-  let Ns := us.erase sig Mode.oneOne.erased hΓ r (sig.recursiveResults T.name qs ps ⟨κ.quality, r, ς⟩ χ')
+  let Ns := us.erase sig Mode.oneOne.erased hΓ r
+    (sig.recursiveResults T.name qs ps ⟨κ.quality, r, ς⟩ χ')
     ((sig.caseFieldParams T.name qs ps).getD [])
   let f : Name → Term 0 [] → Term 0 [] := fun D' t =>
     .recursor r ς χ' D' qs ls ps (as.subst σ) t κ (Cs.subst σ) (us.subst σ)
@@ -528,7 +531,8 @@ theorem RunsAs.recursor_skeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         exact (List.getElem?_eq_some_iff.1 hlp).1
       refine ⟨π₀, .omega, hπ₀, ?_, (by decide : ∀ (r a q : Grade) (π : Multiplicity),
         r ∈ Mode.oneOne.erased → (a * (r * q)).run ≤ .omega * (r.run * π)) r _ _ _ hr⟩
-      rw [Targets.requirements_ofList, List.getElem?_map, List.getElem?_eq_getElem (by simpa using hl)]
+      rw [Targets.requirements_ofList, List.getElem?_map,
+        List.getElem?_eq_getElem (by simpa using hl)]
       rfl
     obtain ⟨b, H₄, tr, hevr, hH₄, hrun⟩ := RunsAs.recursor_ctor hd hord ⟨hdecl, hT, rfl⟩ hv hadm
       has hprem hrp husr hs hσ hEV hE g' E'' hg' hj hcon hi hvc hvv

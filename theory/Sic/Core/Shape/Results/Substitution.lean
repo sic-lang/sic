@@ -32,9 +32,9 @@ The instantiation gives a variable lifted an abstraction lifted by a lifting tha
 which keeps its shape at the arguments of the variable, and a renaming keeps the shapes, under the
 variables of the arguments of an instance.
 So the result of a destructor of a codata type, at a closed instance lifted at a term, at the
-observations of the term and at closed arguments, has the shape of the result of the destructor where
-the parameters have the shapes of the arguments of the instance, the shape that the shape of the
-lifting of the type gives the destructor of the lifting.
+observations of the term and at closed arguments, has the shape of the result of the destructor
+where the parameters have the shapes of the arguments of the instance, the shape that the shape of
+the lifting of the type gives the destructor of the lifting.
 
 ADE have no nested fields.
 -/
@@ -543,7 +543,8 @@ theorem InstanceArgs.Lifts.shapes_instantiate {block₀ : Name → Option Shape.
           (Lifting.Instantiates.isSome_liftN_weaken (e := .var) hνs _ x hx))
     rw [InstanceArgs.subst, InstanceArgs.nest, InstanceArgs.shapes, InstanceArgs.shapes,
       List.tail_cons, List.headD_cons, List.tail_nil, List.headD_nil, hp,
-      InstanceArgs.Lifts.shapes_instantiate (block₀ := block₀) hex has rfl hI hνs hνs' hθ hb, e₁, e₂]
+      InstanceArgs.Lifts.shapes_instantiate (block₀ := block₀) hex has rfl hI hνs hνs' hθ hb,
+      e₁, e₂]
 
 end
 

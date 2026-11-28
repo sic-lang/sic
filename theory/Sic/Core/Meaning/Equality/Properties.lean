@@ -17,8 +17,8 @@ hold, invert them and compose them, as the relations of the telescopes and of th
 with those of their recursive positions.
 
 ADE prove the symmetry, the transitivity and the irrelevance of the derivations of their logical
-relation, in `Definition/LogicalRelation/Properties/`, for their universes and without data or codata
-types.
+relation, in `Definition/LogicalRelation/Properties/`, for their universes and without data or
+codata types.
 -/
 
 @[expose] public section
@@ -41,9 +41,9 @@ theorem levelRel_prop (sig : Signature) (ι : Interpretation) (n : Nat) :
 
 /-! ## Partial Equivalence Relations
 
-The equality `eq(v)` of the terms of a type is a partial equivalence relation, and it is unique, in a
-signature whose names are distinct, so that a closed term computes to one canonical term at most and
-a declared type is the data type of one declaration.
+The equality `eq(v)` of the terms of a type is a partial equivalence relation, and it is unique, in
+a signature whose names are distinct, so that a closed term computes to one canonical term at most
+and a declared type is the data type of one declaration.
 These properties are proved level by level: those of the relations of a level, `LevelRel.IsPer`,
 follow from those of the levels below it, by induction on the clauses that give a type of the level,
 together with the telescopes of the fields of its constructors, so that each kind of declaration
@@ -88,7 +88,8 @@ theorem levelRel_univ_iff {sig : Signature} {ι : Interpretation} {n : Nat} {v :
 
 /-- `ty(Ω_n)` at the level `n`, as the clauses of `PropRel`. -/
 theorem levelRel_prop_iff {sig : Signature} {ι : Interpretation} {n : Nat} {v : Term 0 []}
-    {b : Prop} : (levelRel sig ι n).prop v b ↔ PropRel sig ι n (fun m _ => levelRel sig ι m) v b := by
+    {b : Prop} :
+    (levelRel sig ι n).prop v b ↔ PropRel sig ι n (fun m _ => levelRel sig ι m) v b := by
   rw [levelRel_prop]
 
 /-! ### Relations Built From Others -/
@@ -328,9 +329,10 @@ theorem DataType.blockRel_isPer
     (hsymm : DataType.BlockSymm Ts S) (htrans : DataType.BlockTrans Ts S)
     (hn : (Ts.map (·.name)).Nodup) (hc : ∀ T ∈ Ts, (T.constructors.map (·.name)).Nodup)
     (D : Name) : IsPer (DataType.blockRel Ts S D) where
-  symm h := h (fun D v w => DataType.blockRel Ts S D w v) fun T hT v w ⟨c, hcm, ts, us, hv, hw, hs⟩ =>
-    DataType.blockRel_closed hmono hT
-      ⟨c, hcm, us, ts, hw, hv, hsymm _ _ (fun _ _ _ h => h) T hT c hcm ts us hs⟩
+  symm h := h (fun D v w => DataType.blockRel Ts S D w v)
+    fun T hT v w ⟨c, hcm, ts, us, hv, hw, hs⟩ =>
+      DataType.blockRel_closed hmono hT
+        ⟨c, hcm, us, ts, hw, hv, hsymm _ _ (fun _ _ _ h => h) T hT c hcm ts us hs⟩
   trans h₁ h₂ := (h₁ (fun D u v => DataType.blockRel Ts S D u v ∧
       ∀ w, DataType.blockRel Ts S D v w → DataType.blockRel Ts S D u w)
     (fun T hT u v ⟨c, hcm, ts, us, hu, hv, hs⟩ =>
@@ -376,7 +378,8 @@ theorem DataType.blockRel_congr {j g k : Nat} {Δ : Scope} {Ts : List (DataType 
     ∀ v w, DataType.blockRel Ts S D v w ↔ DataType.blockRel Ts S' D v w :=
   fun _ _ => ⟨fun hr X hX => hr X fun T hT v w hc =>
       hX T hT v w ((DataType.ctorRel_congr (h X T hT) v w).1 hc),
-    fun hr X hX => hr X fun T hT v w hc => hX T hT v w ((DataType.ctorRel_congr (h X T hT) v w).2 hc)⟩
+    fun hr X hX => hr X fun T hT v w hc =>
+      hX T hT v w ((DataType.ctorRel_congr (h X T hT) v w).2 hc)⟩
 
 /-- `(true_μ)` is the same for equalities of the terms of the fields that relate the same terms. -/
 theorem DataType.blockTruth_congr {j g k : Nat} {Δ : Scope} {Ts : List (DataType j g k Δ)}
@@ -410,8 +413,8 @@ theorem AbstractionRel.isPer {ps : List Parameter} {SΘ : FieldsRel} {F : Terms 
 
 /-- The equalities of the abstractions for a destructor relate the same abstractions, when the
 equalities of its arguments relate the same arguments, and those of its result the same terms. -/
-theorem AbstractionRel.congr {ps : List Parameter} {SΘ SΘ' : FieldsRel} {F F' : Terms 0 [] → TermRel}
-    (hSp : IsPer SΘ) (hS : ∀ ts us, SΘ ts us ↔ SΘ' ts us)
+theorem AbstractionRel.congr {ps : List Parameter} {SΘ SΘ' : FieldsRel}
+    {F F' : Terms 0 [] → TermRel} (hSp : IsPer SΘ) (hS : ∀ ts us, SΘ ts us ↔ SΘ' ts us)
     (hF : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms → ∀ t u, F ts.terms t u ↔ F' ts.terms t u) :
     ∀ f₁ f₂, AbstractionRel (ps := ps) SΘ F f₁ f₂ ↔ AbstractionRel SΘ' F' f₁ f₂ :=
   fun _ _ =>
@@ -681,8 +684,9 @@ theorem CodataType.blockTruth_congr {j g k : Nat} {Δ : Scope} {Ts : List (Codat
   ⟨CodataType.blockTruth_mono (fun B T hT => ObsRel.truth_mono fun o₁ o₂ => (h B T hT o₁ o₂).1) D,
     CodataType.blockTruth_mono (fun B T hT => ObsRel.truth_mono fun o₁ o₂ => (h B T hT o₁ o₂).2) D⟩
 
-/-- `(eq_ν)` is `(eq_d)` for a type whose equality of the destructors reads no relation of the block,
-as that of a type without recursive destructor: the types of the block have distinct names. -/
+/-- `(eq_ν)` is `(eq_d)` for a type whose equality of the destructors reads no relation of the
+block, as that of a type without recursive destructor: the types of the block have distinct
+names. -/
 theorem CodataType.blockRel_iff_corecRel {j g k : Nat} {Δ : Scope} {Ts : List (CodataType j g k Δ)}
     {S : (Name → TermRel) → CodataType j g k Δ → ObsRel} (hn : (Ts.map (·.name)).Nodup)
     {T : CodataType j g k Δ} (hT : T ∈ Ts) {S₀ : ObsRel}

@@ -244,8 +244,8 @@ theorem RunNestDesRel.of_plain {sig : Signature} {ι : Interpretation} {P : Prog
       have hEE := AbstractionRel.unique_of_nestRel hd ihm hΘ hF hΘ' fun ts hts =>
         have ⟨_, hv⟩ := hB' ts hts
         .plain (sT := .type) hv (hF' ts hts _ hv)
-      have hAA := RunAbstractionRel.unique_of_runNestRel (i := i) (ψ := ψ) (ς := ς) hd ihm ih hΘ hRΘ hR
-        hΘ' hRΘ' fun ts hts =>
+      have hAA := RunAbstractionRel.unique_of_runNestRel (i := i) (ψ := ψ) (ς := ς) hd ihm ih
+        hΘ hRΘ hR hΘ' hRΘ' fun ts hts =>
           have ⟨_, hv⟩ := hB' ts hts
           .plain hv (hR' ts hts _ hv)
       exact fun H o a ⟨h₁, h₂, h₃⟩ =>
@@ -387,8 +387,8 @@ theorem RunNestDesRel.to_plain {sig : Signature} {ι : Interpretation} {P : Prog
         have hEEE := AbstractionRel.unique_of_nestRel hd ihm hΘ hF hΘE fun ts hts =>
           have ⟨_, hv⟩ := hBE ts hts
           .plain (sT := .type) hv (hFE ts hts _ hv)
-        have hAA := RunAbstractionRel.unique_of_runNestRel (i := i) (ψ := ψ) (ς := ς) hd ihm ih hΘ hRΘ hR
-          hΘ' hRΘ' fun ts hts =>
+        have hAA := RunAbstractionRel.unique_of_runNestRel (i := i) (ψ := ψ) (ς := ς) hd ihm ih
+          hΘ hRΘ hR hΘ' hRΘ' fun ts hts =>
             have ⟨_, hv⟩ := hB' ts hts
             .plain hv (hR' ts hts _ hv)
         exact fun H o a ⟨e₁, e₂⟩ ⟨h₁, h₂, h₃⟩ =>

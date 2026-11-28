@@ -17,7 +17,8 @@ proof, and relates two lists element by element as here; the other facts have no
 
 @[expose] public section
 
-/-- Two elements of a list whose images by `f` are distinct, which have the same image, are equal. -/
+/-- Two elements of a list whose images by `f` are distinct, which have the same image, are
+equal. -/
 theorem List.eq_of_nodup_map {α β : Type} {f : α → β} :
     {l : List α} → (l.map f).Nodup → {a b : α} → a ∈ l → b ∈ l → f a = f b → a = b
   | [], _, _, _, ha, _, _ => nomatch ha
@@ -238,11 +239,13 @@ theorem List.idxOf?_map_of_nodup {α β : Type} [BEq β] [LawfulBEq β] {f : α 
     cases i with
     | zero =>
       cases ha
-      rw [List.map_cons, List.idxOf?_cons, beq_iff_eq.2 rfl, ite_eq_left_of_eq_true _ _ (eq_true rfl)]
+      rw [List.map_cons, List.idxOf?_cons, beq_iff_eq.2 rfl,
+        ite_eq_left_of_eq_true _ _ (eq_true rfl)]
     | succ i =>
       have hne : f b ≠ f a := fun he => hn.1 (he ▸ List.mem_map_of_mem (List.mem_of_getElem? ha))
       rw [List.map_cons, List.idxOf?_cons, beq_eq_false_iff_ne.2 hne,
-        ite_eq_right_of_eq_false _ _ (eq_false Bool.false_ne_true), List.idxOf?_map_of_nodup hn.2 ha]
+        ite_eq_right_of_eq_false _ _ (eq_false Bool.false_ne_true),
+        List.idxOf?_map_of_nodup hn.2 ha]
       rfl
 
 /-- A list whose elements are distinct and all in a list `l₂` is not longer than `l₂`, as
@@ -349,7 +352,8 @@ theorem getElem? : {as : List α} → {bs : List β} → List.Pointwise R as bs 
 end List.Pointwise
 
 /-- The elements of a list after the reverse of the `c` numbers from `a` are the elements of the
-list: its element at the position `x` is the element at the position `x + c` of the concatenation. -/
+list: its element at the position `x` is the element at the position `x + c` of the
+concatenation. -/
 theorem List.getElem?_reverse_range'_append_right (a c x : Nat) (E : List Nat) :
     ((List.range' a c).reverse ++ E)[x + c]? = E[x]? := by
   rw [List.getElem?_append_right (by simp), List.length_reverse, List.length_range',
