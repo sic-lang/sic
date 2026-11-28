@@ -13,7 +13,8 @@ context.
 The branches of a recursor extend the context of the recursor by the fields of their constructor
 and by their recursive results, at the grades of their variables.
 
-ADE extend their substitutions one variable at a time, in `Graded/Erasure/LogicalRelation/Hidden.agda`.
+ADE extend their substitutions one variable at a time, in
+`Graded/Erasure/LogicalRelation/Hidden.agda`.
 -/
 
 @[expose] public section

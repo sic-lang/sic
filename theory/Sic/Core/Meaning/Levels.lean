@@ -16,9 +16,9 @@ The meaning reads the levels of a closed term by their values, while the reducti
 they are written: an instance `f.{0 ⊔ 0}` of a definition unfolds to its body at `0 ⊔ 0`, which is
 not the body at the value `0` that the meaning of the signature makes meaningful, and the rule
 `(f_≡)` relates two instances of a constant whose levels are written differently.
-Two terms that differ only by levels of the same values compute alike, to canonical terms that differ
-in the same way, and the graph of the sorts reads the levels of the sorts and of the instances of
-the data types by their values, so that no closed judgment tells them apart.
+Two terms that differ only by levels of the same values compute alike, to canonical terms that
+differ in the same way, and the graph of the sorts reads the levels of the sorts and of the
+instances of the data types by their values, so that no closed judgment tells them apart.
 The fields of an instance are the fields of its declaration at its levels and its arguments, so that
 a substitution that gives each variable terms equal up to their levels keeps two terms equal up to
 their levels.
@@ -351,15 +351,15 @@ theorem InstanceArgs.LevelEquiv.nest {k : Nat} {α : Type} (mark : Name → Opti
 
 end
 
-/-- The equality of the terms of the types of a level relates the terms whose levels change for equal
-ones. -/
+/-- The equality of the terms of the types of a level relates the terms whose levels change for
+equal ones. -/
 def LevelRel.RelInvariant (L : LevelRel) : Prop :=
   ∀ {A : Term 0 []} {R : TermRel} {t u t' u' : Term 0 []}, L.univ A R → R t u →
     Term.LevelEquiv t t' → Term.LevelEquiv u u' → R t' u'
 
-/-- The relations of the sorts of a level give the types whose levels change for equal ones, with the
-same equality of their terms, which relates the terms whose levels change for equal ones, or the same
-truth, and the same relation of run time. -/
+/-- The relations of the sorts of a level give the types whose levels change for equal ones, with
+the same equality of their terms, which relates the terms whose levels change for equal ones, or the
+same truth, and the same relation of run time. -/
 structure LevelRel.LevelInvariant (L : LevelRel) : Prop where
   /-- `ty(U_n)` gives them, with the same equality of their terms. -/
   univ {A A' : Term 0 []} {R : TermRel} : L.univ A R → Term.LevelEquiv A A' → L.univ A' R
@@ -1230,8 +1230,8 @@ theorem Context.LevelEquiv.append {k : Nat} : {Γ : Scope} → {ps : List Parame
   | _, _, _, _, _, _, h, .nil => h
   | _, _, _, _, _, _, h, .cons _ _ hA hΘ => Context.LevelEquiv.append (Γ := .var :: _) (h.var hA) hΘ
 
-/-- Two closed telescopes equal in a sort stay so when their levels, and that of the sort, change for
-equal ones, which the meaning of the closed judgments does not tell apart. -/
+/-- Two closed telescopes equal in a sort stay so when their levels, and that of the sort, change
+for equal ones, which the meaning of the closed judgments does not tell apart. -/
 theorem ValidEqTelescope₀.levelEquiv {sig : Signature} {ι : Interpretation} {κ κ' : Universe 0}
     (hq : κ.quality = κ'.quality) (hl : κ.level ≈ κ'.level) :
     {ps : List Parameter} → {Θ₁ Θ₂ Θ₁' Θ₂' : Telescope 0 [] ps} →

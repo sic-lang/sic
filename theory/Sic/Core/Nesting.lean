@@ -111,9 +111,9 @@ end Nesting
 mutual
 
 /-- `nest_Λ(A)`: the nesting of the type `A`, where `mark` gives the types of the block what their
-positions hold and `ν` the nestings of the variables: that of a variable applied to arguments is the nesting of the variable,
-that of an instance of a type of the block is this type, and that of an instance of another
-declared type is the nesting of its arguments.
+positions hold and `ν` the nestings of the variables: that of a variable applied to arguments is the
+nesting of the variable, that of an instance of a type of the block is this type, and that of an
+instance of another declared type is the nesting of its arguments.
 RFC: `\mathsf{nest}_A` -/
 def Term.nest {Γ : Scope} (mark : Name → Option α) (ν : Nesting α Γ) : Term k Γ → Nest α
   | .var x _ => ν x

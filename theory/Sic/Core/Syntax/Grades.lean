@@ -23,8 +23,9 @@ namespace Sic.Core
 open Sic.Grading
 
 -- ADE: `_∙_`, in `Graded/Context.agda`, once for each variable.
-/-- `γ • (r · p₁) • … • (r · pₐ)`: the vector `γ` extended by a grade for each variable of a telescope
-whose parameters are `ps`, the grade `pᵢ` of its entry multiplied by `r`, the first variable first. -/
+/-- `γ • (r · p₁) • … • (r · pₐ)`: the vector `γ` extended by a grade for each variable of a
+telescope whose parameters are `ps`, the grade `pᵢ` of its entry multiplied by `r`, the first
+variable first. -/
 def _root_.Sic.Grading.GradeVector.extendParams {Γ : Scope} (γ : GradeVector Γ.length) (r : Grade) :
     (ps : List Parameter) → GradeVector (Γ.extend ps.length).length
   | [] => γ

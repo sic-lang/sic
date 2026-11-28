@@ -15,8 +15,8 @@ cannot be told apart by their names; `Derivations.induction` gives the eighteen 
 names each hypothesis after its judgment and its rule, as `hasType_conv`.
 
 A proof applies `Derivations.induction` to the motives of its statement, then proves the hypotheses
-as cases named after the rules, so that it gives each rule a case: a rule added to the judgments adds
-its name to the hypotheses of `Derivations.induction` and a case to each proof.
+as cases named after the rules, so that it gives each rule a case: a rule added to the judgments
+adds its name to the hypotheses of `Derivations.induction` and a case to each proof.
 
 ADE prove by recursion on their derivations, which Agda checks to terminate.
 -/
@@ -160,9 +160,9 @@ structure Derivations.Conclusion
 /-- Induction on the derivations of the judgments: the motives hold of every derivation,
 `Derivations.Conclusion` of the motives, when each holds of the conclusion of each rule of its
 judgment whenever they hold of its premises.
-The hypothesis of the rule `r` of the judgment `J` is named `J_r`, as `hasType_conv`, and its type is
-the minor premise of the rule `r` of the recursor of `J`: the motive of `J` holds of a derivation by
-`r` whenever the motives hold of its premises. -/
+The hypothesis of the rule `r` of the judgment `J` is named `J_r`, as `hasType_conv`, and its type
+is the minor premise of the rule `r` of the recursor of `J`: the motive of `J` holds of a derivation
+by `r` whenever the motives hold of its premises. -/
 theorem Derivations.induction :
     ∀ {wfSig wfConstantDefinition wfConstantDeclaration wfCtx wfType eqType hasType eqTerm hasArgs
         eqArgs hasInstanceArgs eqInstanceArgs wfTelescope wfTelescopeSorts eqTelescope wfFields
@@ -197,13 +197,14 @@ theorem Derivations.induction :
         (wfDestructors_recursive : _)
       (wfTypeDeclaration_data : _) (wfTypeDeclaration_codata : _),
       -- The types of the hypotheses are those of the minor premises of the recursors, which Lean
-      -- infers from the type of the conclusion, ascribed with the recursor of `WfSig` applied to the
-      -- motives and to the hypotheses, so that the rules are read from `Sic/Core/Typing.lean` and
-      -- not restated; the recursor applied is ascribed its full type, the motive of `WfSig` of every
-      -- derivation, so that a hypothesis missing or extra fails here. The hypotheses are given in
-      -- the order of the rules in `Sic/Core/Typing.lean`, the judgments in their order, then the
-      -- rules of each judgment in their order, so that a rule added or moved there is added or moved
-      -- here: a hypothesis out of this order would be given the type of another rule.
+      -- infers from the type of the conclusion, ascribed with the recursor of `WfSig` applied to
+      -- the motives and to the hypotheses, so that the rules are read from `Sic/Core/Typing.lean`
+      -- and not restated; the recursor applied is ascribed its full type, the motive of `WfSig` of
+      -- every derivation, so that a hypothesis missing or extra fails here.
+      -- The hypotheses are given in the order of the rules in `Sic/Core/Typing.lean`, the judgments
+      -- in their order, then the rules of each judgment in their order, so that a rule added or
+      -- moved there is added or moved here: a hypothesis out of this order would be given the type
+      -- of another rule.
       (Derivations.Conclusion wfSig wfConstantDefinition wfConstantDeclaration wfCtx wfType eqType
           hasType eqTerm hasArgs eqArgs hasInstanceArgs eqInstanceArgs wfTelescope wfTelescopeSorts
           eqTelescope wfFields wfDestructors wfTypeDeclaration :

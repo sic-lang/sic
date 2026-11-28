@@ -127,9 +127,9 @@ inductive Telescope.Positive (marks : Name → Nat → Prop) :
       (hA : Term.Positive marks x A) (hΘ : Telescope.Positive marks (.succ x) Θ) :
       Telescope.Positive marks x (.cons q p A Θ)
 
-/-- `Σ; 𝒟 ⊢ d̄ ⊕ X`: the destructors `d̄` of a codata type are strictly positive in the variable `X`,
-which does not occur in the arguments of any of them, and in which the result of each of them is
-strictly positive; the formation of the destructors checks that no destructor depends on a
+/-- `Σ; 𝒟 ⊢ d̄ ⊕ X`: the destructors `d̄` of a codata type are strictly positive in the variable
+`X`, which does not occur in the arguments of any of them, and in which the result of each of them
+is strictly positive; the formation of the destructors checks that no destructor depends on a
 destructor in whose result such a variable occurs. -/
 inductive Destructors.Positive (marks : Name → Nat → Prop) :
     {Γ : Scope} → {e : Scope.Entry} → Var Γ e → {ns : List Name} → Destructors k Γ ns → Prop where

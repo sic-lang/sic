@@ -102,26 +102,27 @@ RFC: `\mathsf{eq}_\Downarrow` -/
 def TermRel.computed (sig : Signature) (ι : Interpretation) (R : TermRel) : TermRel :=
   fun t u => ∃ v w, Computesι sig ι t v ∧ Computesι sig ι u w ∧ R v w
 
-/-- The equality of the terms of the fields of the empty telescope, which relates the empty terms. -/
+/-- The equality of the terms of the fields of the empty telescope, which relates the empty
+terms. -/
 def FieldsRel.nil : FieldsRel
   | .nil, .nil => True
   | _, _ => False
 
-/-- The equality of the terms of the fields of a telescope `x : A, Θ`, where `F` is the equality of the
-terms of `A`, and `G a` that of the terms of `Θ[a / x]`, which the first terms instantiate. -/
+/-- The equality of the terms of the fields of a telescope `x : A, Θ`, where `F` is the equality of
+the terms of `A`, and `G a` that of the terms of `Θ[a / x]`, which the first terms instantiate. -/
 def FieldsRel.cons (F : TermRel) (G : Term 0 [] → FieldsRel) : FieldsRel
   | .cons t ts, .cons u us => F t u ∧ G t ts us
   | _, _ => False
 
-/-- `v = T.c(t̄)`: the closed term `v` is the constructor named `c` of the declared type `D`, at some
-instance, applied to the terms `t̄`. -/
+/-- `v = T.c(t̄)`: the closed term `v` is the constructor named `c` of the declared type `D`, at
+some instance, applied to the terms `t̄`. -/
 def Term.IsCtor (D c : Name) (ts : Terms 0 []) (v : Term 0 []) : Prop :=
   ∃ (qs : List Quality) (ls : List (Level 0)) (ps : List Grade) (Δ : Scope)
     (as : InstanceArgs 0 [] Δ), v = .ctor D qs ls ps as c ts
 
-/-- `(eq_c)`: the equality of the canonical terms of an instance of the data type `T`, named `D`, which
-relates two constructors of the same name, at any instances of `D`, whose fields are equal by the
-equality `S c` of the terms of the fields of the constructor `c`.
+/-- `(eq_c)`: the equality of the canonical terms of an instance of the data type `T`, named `D`,
+which relates two constructors of the same name, at any instances of `D`, whose fields are equal by
+the equality `S c` of the terms of the fields of the constructor `c`.
 RFC: `\mathsf{eq}_c` -/
 def DataType.ctorRel {j g k : Nat} {Δ : Scope} (D : Name) (T : DataType j g k Δ)
     (S : Constructor j g k Δ → FieldsRel) : TermRel :=
@@ -134,11 +135,11 @@ def DataType.truth {j g k : Nat} {Δ : Scope} (T : DataType j g k Δ)
     (S : Constructor j g k Δ → FieldsRel) : Prop :=
   ∃ c ∈ T.constructors, ∃ ts, S c ts ts
 
-/-- `(eq_μ)`: the equality of the canonical terms of the instances of the data types `Ts` of a block,
-the least relations, one for each type, that relate the canonical terms that `(eq_c)` relates, when
-the equality `S X c` of the terms of the fields of each constructor `c` relates the terms of its
-recursive fields by the relations `X`: they are related by every relations `X` closed under these
-clauses.
+/-- `(eq_μ)`: the equality of the canonical terms of the instances of the data types `Ts` of a
+block, the least relations, one for each type, that relate the canonical terms that `(eq_c)`
+relates, when the equality `S X c` of the terms of the fields of each constructor `c` relates the
+terms of its recursive fields by the relations `X`: they are related by every relations `X` closed
+under these clauses.
 RFC: `\mathsf{eq}_\mu` -/
 def DataType.blockRel {j g k : Nat} {Δ : Scope} (Ts : List (DataType j g k Δ))
     (S : (Name → TermRel) → Constructor j g k Δ → FieldsRel) (D : Name) : TermRel :=
@@ -146,9 +147,9 @@ def DataType.blockRel {j g k : Nat} {Δ : Scope} (Ts : List (DataType j g k Δ))
     (∀ T ∈ Ts, ∀ v w, T.ctorRel T.name (S X) v w → X T.name v w) → X D v w
 
 /-- `(true_μ)`: the truth of the propositions declared as the data types `Ts` of a block, the least
-truths, one for each type, that `(true_D)` gives, when the equality `S B c` of the terms of the fields
-of each constructor `c` reads the truths `B` of its recursive fields: true when every truths `B`
-closed under these clauses are.
+truths, one for each type, that `(true_D)` gives, when the equality `S B c` of the terms of the
+fields of each constructor `c` reads the truths `B` of its recursive fields: true when every truths
+`B` closed under these clauses are.
 RFC: `\mathsf{true}_\mu` -/
 def DataType.blockTruth {j g k : Nat} {Δ : Scope} (Ts : List (DataType j g k Δ))
     (S : (Name → Prop) → Constructor j g k Δ → FieldsRel) (D : Name) : Prop :=
@@ -220,8 +221,8 @@ types and of the codata types in `U_n`, given the relations `below` of the level
 -/
 inductive UnivRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : LevelRel.Below n) :
     Term 0 [] → TermRel → Prop where
-  /-- `(ty_U)`: the universe `U_k`, if `k + 1 = n`, whose terms are equal when they are types of `U_k`
-  with the same equality and, for each program, the same relation of run time.
+  /-- `(ty_U)`: the universe `U_k`, if `k + 1 = n`, whose terms are equal when they are types of
+  `U_k` with the same equality and, for each program, the same relation of run time.
   RFC: `\mathsf{ty}_U` -/
   | univ {l : Level 0} {k : Nat} (hl : l.closedValue = k) (hk : k + 1 = n) :
       UnivRel sig ι n below (.sort ⟨.type, l⟩) fun A B =>
@@ -304,9 +305,9 @@ inductive PropRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
             fun D' => (.inst D' qs ls ps as, fun _ _ => B D'))
           (c.fieldsAt hqp.inst (ls.getFin hl) as) (S B c)) :
       PropRel sig ι n below v (DataType.blockTruth decl.dataTypes S D)
-  /-- `(ty_dΩ)`: an instance `D.{s̄; l̄; p̄} ā` of a codata type `T` of the signature in `Ω_n`, whose
-  block has types whose destructors are in `Ω_n` at the arguments `ā`, whatever the truths `B` of
-  the instances of the types of the block at their recursive destructors, and whose truth is
+  /-- `(ty_dΩ)`: an instance `D.{s̄; l̄; p̄} ā` of a codata type `T` of the signature in `Ω_n`,
+  whose block has types whose destructors are in `Ω_n` at the arguments `ā`, whatever the truths `B`
+  of the instances of the types of the block at their recursive destructors, and whose truth is
   `(true_ν)`.
   RFC: `\mathsf{ty}_{d\Omega}` -/
   | codata {decl : TypeDeclaration} {D : Name}
@@ -325,8 +326,8 @@ inductive PropRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
           ((T'.body hqp.inst).substLevels (ls.getFin hl)) as.toSubst (S B T')) :
       PropRel sig ι n below v (CodataType.blockTruth decl.codataTypes S D)
   /-- `(ty_∼)`, for a type of `U_n`: the equality `t ∼.{U; l}_A u`, if `⟦l⟧ = n`, whose type `A`
-  computes to a type of `U_n` whose canonical terms are equal by `R`, and whose truth is that `t` and
-  `u` compute to terms that `R` relates.
+  computes to a type of `U_n` whose canonical terms are equal by `R`, and whose truth is that `t`
+  and `u` compute to terms that `R` relates.
   RFC: `\mathsf{ty}_\sim` -/
   | equalityUniv {l : Level 0} {A t u w : Term 0 []} {R : TermRel}
       (hl : l.closedValue = n) (hA : Computesι sig ι A w) (hR : UnivRel sig ι n below w R) :
@@ -399,11 +400,11 @@ inductive DesRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Leve
   RFC: `\mathsf{ty}_{\bar d\varepsilon}` -/
   | nil {s : Quality} {rs : Nat → Option TermRel} {Γ : Scope} {θ : Subst 0 [] Γ} :
       DesRel sig ι n below s rs .nil @θ fun _ _ => True
-  /-- `(ty_d̄|)`: a destructor `d : (Θ ⊢ B ◀ ψ)`, not recursive, whose arguments `Θ[θ]` are a telescope
-  in `U_n` with the equality `SΘ`, whose result type `B[θ, t̄]` computes, at equal arguments `t̄`, to a
-  type of a sort that `s_n` bounds, with the equality `F t̄` of its terms, the same for equal
-  arguments, and the destructors after it, which are for each abstraction `f` for `d` with the
-  equality `G f`, the same for equal abstractions.
+  /-- `(ty_d̄|)`: a destructor `d : (Θ ⊢ B ◀ ψ)`, not recursive, whose arguments `Θ[θ]` are a
+  telescope in `U_n` with the equality `SΘ`, whose result type `B[θ, t̄]` computes, at equal
+  arguments `t̄`, to a type of a sort that `s_n` bounds, with the equality `F t̄` of its terms, the
+  same for equal arguments, and the destructors after it, which are for each abstraction `f` for `d`
+  with the equality `G f`, the same for equal abstractions.
   RFC: `\mathsf{ty}_{\bar d|}` -/
   | cons {s : Quality} {rs : Nat → Option TermRel} {Γ : Scope} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q : Grade}
@@ -424,8 +425,8 @@ inductive DesRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Leve
       DesRel sig ι n below s rs (.cons (d := d) p q ς Θ B ψ ds) @θ fun o₁ o₂ =>
         AbstractionRel SΘ F (o₁ d ps) (o₂ d ps) ∧ G (o₁ d ps) o₁ o₂
   /-- `(ty_d̄rec)`: a recursive destructor `d : (Θ ⊢ B ◀ ψ)`, whose arguments `Θ[θ]` are a telescope
-  in `U_n` with the equality `SΘ`, whose results are equal by the relation `R` that `rs` gives it, and
-  the destructors after it, the same, with the same equality, for every abstraction for it.
+  in `U_n` with the equality `SΘ`, whose results are equal by the relation `R` that `rs` gives it,
+  and the destructors after it, the same, with the same equality, for every abstraction for it.
   RFC: `\mathsf{ty}_{\bar d\mathsf{rec}}` -/
   | recursive {s : Quality} {rs : Nat → Option TermRel} {Γ : Scope} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q : Grade}
@@ -547,8 +548,8 @@ inductive NestDesRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : 
       NestDesRel sig ι n below sT s @ν .nil @θ fun _ _ => True
   /-- `(ty_λ|)`: a destructor `d : (Θ ⊢ B ◀ ψ)` whose result has no position, whose arguments `Θ[θ]`
   are a telescope in `U_n` with the equality `SΘ`, whose result type `B[θ, t̄]` is, at equal
-  arguments `t̄`, a type of a sort that `s_n` bounds, with the equality `F t̄` of its terms, the same
-  for equal arguments, and the destructors after it, which are for each abstraction `f` for `d`
+  arguments `t̄`, a type of a sort that `s_n` bounds, with the equality `F t̄` of its terms, the
+  same for equal arguments, and the destructors after it, which are for each abstraction `f` for `d`
   with the equality `G f`, the same for equal abstractions.
   RFC: `\mathsf{ty}_{\lambda|}` -/
   | cons {sT s : Quality} {Γ : Scope} {ν : Nesting NestLeaf Γ} {d : Name} {ns : List Name}

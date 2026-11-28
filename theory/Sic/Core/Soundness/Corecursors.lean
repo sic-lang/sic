@@ -587,8 +587,8 @@ theorem ValidEqTermΓ.obs {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
 The positions of a corecursor are the constructors of the type of positions, a new state or a term
 already built, which has no recursive field, and a new state is a packing, whose canonical terms are
 the nested pairs of the arguments of the state: equal positions are the same constructor at equal
-terms, and resume, by `(ι_⟶)` on the position and on each pair, to the corecursor from the new state,
-or to the term already built. -/
+terms, and resume, by `(ι_⟶)` on the position and on each pair, to the corecursor from the new
+state, or to the term already built. -/
 
 /-- Two equal closed positions compute to new states, equal terms of the packing of the state, or
 to terms already built, equal terms of their type: the constructors of the type of positions, which
@@ -626,8 +626,8 @@ theorem ValidEqTerm₀.positions_inv (hpre : sig.HasPrelude) {κ : Universe 0} {
     | .cons t₁ .nil, .cons t₂ .nil, hts =>
       exact ⟨t₁, t₂, h₁, h₂, (EqSubst.args_cons_iff.1 hts).1⟩
 
-/-- `x ⇓ ⟨t̄⟩`: the closed term `x` computes to the nested pairs of the terms `t̄`, which end with the
-unit, each pair at any instance, its second term computing in turn. -/
+/-- `x ⇓ ⟨t̄⟩`: the closed term `x` computes to the nested pairs of the terms `t̄`, which end with
+the unit, each pair at any instance, its second term computing in turn. -/
 def Term.Packs (sig : Signature) (ι : Interpretation) : Term 0 [] → Terms 0 [] → Prop
   | x, .nil => ∃ (qs : List Quality) (ls : List (Level 0)) (ps : List Grade) (Δ : Scope)
       (as : InstanceArgs 0 [] Δ), Computesι sig ι x (.ctor "Unit" qs ls ps as "mk" .nil)
@@ -1179,10 +1179,10 @@ theorem Red.beta_corec (hd : sig.Distinct) {Γ : Scope} {decl : TypeDeclaration}
   exact .beta (List.mem_map_of_mem (f := Entry.interpret ι) h₀.1) hi rfl hqp hl
     (DestructorBranches.get_subst σ hg) (Term.instantiateTerms₂_subst_append σ g _ _)
 
-/-- The type of the branch of a destructor, over the state of a corecursor, at the corecursor from the
-state, substituted by a closed substitution of the context followed by closed arguments of the state
-and of the destructor, is the type of the branch at the corecursor from the arguments of the state,
-at the arguments of the destructor. -/
+/-- The type of the branch of a destructor, over the state of a corecursor, at the corecursor from
+the state, substituted by a closed substitution of the context followed by closed arguments of the
+state and of the destructor, is the type of the branch at the corecursor from the arguments of the
+state, at the arguments of the destructor. -/
 theorem Term.branchResult_corecAt {Γ : Scope} {decl : TypeDeclaration}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
     {ls : List (Level 0)} {ps : List Grade} {hqp : Instance.AsMany decl.sorts decl.grades qs ps}
@@ -1616,8 +1616,9 @@ theorem ValidEqTerm₀.computes_corec (hd : sig.Distinct) {j g k : Nat} {Δ : Sc
 declaration is meaningful, at arguments of its parameters, whose observations by each destructor,
 at equal arguments of its telescope, are equal terms of its result, whatever the instance that the
 second observation carries, are equal terms of the instance: canonical terms that `(eq_ν)` relates,
-since the relation that `(eq_d)` gives the corecursors they compute to at `(eq_ν)` is consistent with
-the clauses of the destructors, or proofs of a proposition that their observations make true. -/
+since the relation that `(eq_d)` gives the corecursors they compute to at `(eq_ν)` is consistent
+with the clauses of the destructors, or proofs of a proposition that their observations make
+true. -/
 theorem ValidEqTerm₀.etaObs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasCodataType D decl T) (hv : ValidTypeDeclaration sig ι decl) {qs : List Quality}

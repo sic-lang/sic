@@ -97,8 +97,9 @@ theorem Var.split_liftN_empty {Γ : Scope} {e : Scope.Entry} :
 /-! ### Variables for Variables
 
 A substitution of the first order that gives each variable a variable, as a variable or as a term
-for a variable, is the renaming that these variables make, which shows that the arguments `x̄` of the
-new variables instantiate a term renamed under them as itself, so that `(x̄. x[x̄])[θ] = θ(x)`. -/
+for a variable, is the renaming that these variables make, which shows that the arguments `x̄` of
+the new variables instantiate a term renamed under them as itself, so that
+`(x̄. x[x̄])[θ] = θ(x)`. -/
 
 /-- The value `v` is the variable `y`, as a variable, or as a term for a variable. -/
 inductive Val.IsVar {Γ : Scope} : {a : Scope.Entry} → Var Γ a → Val k Γ a → Prop where
@@ -302,15 +303,16 @@ theorem Args.bound_toSubst₀_isVar :
         rwa [Ren.liftN_comp_of ps.length (α₃ := Ren.empty) (fun y => nomatch y) z] at this
     exact key x
 
-/-- `B[α⇑][x̄ / x̄] = B`: a term renamed under new variables, then instantiated by them, is itself. -/
+/-- `B[α⇑][x̄ / x̄] = B`: a term renamed under new variables, then instantiated by them, is
+itself. -/
 theorem Term.instantiate_bound_rename {Γ : Scope} (ps : List Parameter)
     (B : Term k (Γ.extend ps.length)) :
     (B.rename (Ren.liftN ps.length (Ren.weakenN ps.length))).instantiate (Args.bound ps) = B := by
   rw [Term.instantiate_eq_subst₀, Term.subst₀_rename_of (fun _ => rfl),
     Term.subst₀_isVar (α := fun x => x) (Args.bound_toSubst₀_isVar ps), Term.rename_id]
 
-/-- `(x̄. x[x̄])[θ⇑] = θ(x)`: the variable `x`, as an abstraction, substituted by `θ`, is what `θ` gives
-it. -/
+/-- `(x̄. x[x̄])[θ⇑] = θ(x)`: the variable `x`, as an abstraction, substituted by `θ`, is what `θ`
+gives it. -/
 theorem Var.eta_subst {Γ Δ : Scope} {e : Scope.Entry} (θ : Subst k Γ Δ) (x : Var Δ e) :
     (Var.eta x).subst (Subst.liftN e.params.length θ) = θ x := by
   rw [Var.eta, Term.subst, Subst.liftN_weakenN, Args.bound_subst, Term.instantiate_bound_rename]
@@ -377,8 +379,8 @@ def Subst.closedSingle (t : Term k []) : Subst k [] [.var] := fun x =>
   | .zero => t
   | .succ x => nomatch x
 
-/-- `[t̄ / x̄]`: the closed substitution that gives the variables of a telescope the closed arguments
-`t̄`, the first one first.
+/-- `[t̄ / x̄]`: the closed substitution that gives the variables of a telescope the closed
+arguments `t̄`, the first one first.
 RFC: `\mathsf{args}_\theta` -/
 def Args.toSubst : {ps : List Parameter} → Args k [] ps → Subst k [] (Scope.extend [] ps.length)
   | [], .nil => fun x => nomatch x
@@ -438,8 +440,8 @@ theorem Term.subst₀_liftN_single_closed (n : Nat) (t : Term k [])
     ((Term.subst_subst₀_of (Subst₀.Swaps.liftN n (Subst₀.Swaps.closedSingle t)) B).trans
       (Term.subst₀_id_of (Subst₀.liftN_id_of n fun _ => rfl) _))
 
-/-- `B[t̄ / Θ]`, for closed arguments `t̄`, is `B` substituted by the closed substitution `[t̄ / x̄]` of
-these arguments.
+/-- `B[t̄ / Θ]`, for closed arguments `t̄`, is `B` substituted by the closed substitution
+`[t̄ / x̄]` of these arguments.
 RFC: `\mathsf{closed}_\theta` -/
 theorem Term.instantiate_eq_subst :
     {ps : List Parameter} → (B : Term k (Scope.extend [] ps.length)) → (ts : Args k [] ps) →

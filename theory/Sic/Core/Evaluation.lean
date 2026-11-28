@@ -16,9 +16,9 @@ observation, the entries of the state of a corecursor and the recursive results 
 recursor are evaluated before they are bound, so that a variable is bound to the address of a value,
 and an access to a variable reads it, without computing anything.
 Each binding allocates a cell for each of its variables, `bind_π(ℓ)`, which holds the address `ℓ` of
-its value and the multiplicity `π` of its binder, and an access to the variable reads its cell, which
-the evaluation records, so that the cells read by a run count the uses at run time of each binding,
-while the heap stays immutable.
+its value and the multiplicity `π` of its binder, and an access to the variable reads its cell,
+which the evaluation records, so that the cells read by a run count the uses at run time of each
+binding, while the heap stays immutable.
 The evaluation runs at a weight, the multiplicity of the uses of the value that it computes: a
 position evaluates its term once, and its value is then used as many times as the multiplicity of
 the position, so that the term of a position runs at the weight times this multiplicity, and each
@@ -102,8 +102,9 @@ inductive Value where
 /-- `H`: the heap, the value at each address, the first one at `0`. -/
 abbrev Heap : Type := List Value
 
-/-- `(H, bind_π̄(ℓ̄))`: the heap `H` followed by a cell for each address of `ℓ̄`, of the multiplicity
-at its position in `π̄`, which a binder allocates for its variables, at the addresses from `|H|`.
+/-- `(H, bind_π̄(ℓ̄))`: the heap `H` followed by a cell for each address of `ℓ̄`, of the
+multiplicity at its position in `π̄`, which a binder allocates for its variables, at the addresses
+from `|H|`.
 RFC: `\mathsf{bind}_H` -/
 def Heap.bind (H : Heap) (πs : List Multiplicity) (as : List Nat) : Heap :=
   H ++ List.zipWith Value.cell πs as
@@ -123,9 +124,9 @@ abbrev Program : Type := Name → List Quality → List Grade → Option (Target
 /-- The empty scope has no second-order variable. -/
 theorem Scope.FirstOrder.nil : Scope.FirstOrder [] := fun _ h => nomatch h
 
-/-- The body of the constant `f` at the instance of the qualities `qs` and of the grades `ps`, erased
-by `S`, when the entry defines it in the mode `11ᵐ`, the only constants that a term of this mode
-refers to. -/
+/-- The body of the constant `f` at the instance of the qualities `qs` and of the grades `ps`,
+erased by `S`, when the entry defines it in the mode `11ᵐ`, the only constants that a term of this
+mode refers to. -/
 def Entry.compile (sig : Signature) (S : Set Grade) [DecidablePred (· ∈ S)] (f : Name)
     (qs : List Quality) (ps : List Grade) : Entry → Option (Target 0)
   | .constantDefinition d =>
@@ -394,9 +395,9 @@ inductive EvalResults (P : Program) : {n : Nat} → Multiplicity → Heap → Li
 /-- `𝒫; ϖ; H ⊢ a.dᵢ(b̄ ▶ π̄ ◀ ϱ̄) ◀ ψ ◀ ς ⇓ c; H'; R`: the observation by the destructor of the case
 `i`, of the ownership at run time `ψ` of its result and requiring the ownership at run time `ς` of
 the value that it observes, at the weight `ϖ`, applied to the arguments at the
-addresses `b̄`, at the multiplicities `π̄` and the requirements `ϱ̄`, of the value at the address `a`,
-a closure: the branch of the case evaluates in the environment of the closure, with cells for its
-state and the arguments, at the multiplicities of its binders times the weight, and its value is
+addresses `b̄`, at the multiplicities `π̄` and the requirements `ϱ̄`, of the value at the address
+`a`, a closure: the branch of the case evaluates in the environment of the closure, with cells for
+its state and the arguments, at the multiplicities of its binders times the weight, and its value is
 resumed when the branch resumes a state; the uses that the branch makes of each entry of the state
 and of each argument, by its cell, must be within the uses that the closure or the observation
 allows, the ownership that it gives each entry of the state within the requirement of the entry,

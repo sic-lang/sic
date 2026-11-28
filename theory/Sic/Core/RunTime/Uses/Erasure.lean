@@ -600,8 +600,8 @@ theorem UsageArgs.erase_usage {sig : Signature} (hd : sig.Distinct) (hord : sig.
         (UsageArgs.erase_usage hd hord hΓ hm hts)
 
 /-- The erasure at run time of the arguments of a telescope checked in the mode `11ᵐ ⊙ r`, each at
-the parameter of its entry whose grade is multiplied by `r`, reads their variables as the run-time multiplicities of their
-grades times `r` allow: the state of a corecursor. -/
+the parameter of its entry whose grade is multiplied by `r`, reads their variables as the run-time
+multiplicities of their grades times `r` allow: the state of a corecursor. -/
 theorem UsageArgs.erase_usage_mul {sig : Signature} (hd : sig.Distinct)
     (hord : sig.LiftsInOrder) {k : Nat} {Γ : Scope}
     (hΓ : Γ.FirstOrder) {m m' : Mode} (hm : m = .oneOne) {r : Grade} (hm' : m ⊙ r = m')

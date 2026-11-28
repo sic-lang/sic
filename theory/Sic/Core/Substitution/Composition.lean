@@ -747,8 +747,8 @@ theorem Term.subst₀_comm_of {Γ Δ Ξ Ψ : Scope} {σ₁ : Subst₀ k Δ Ξ} {
   (Term.subst₀_subst₀_of (fun _ => rfl) t).trans
     (Term.subst₀_subst₀_of (fun x => (h x).symm) t).symm
 
-/-- The substitution of `t` for the last variable, then `σ`, is `σ` under it, then the substitution of
-`t[σ]`. -/
+/-- The substitution of `t` for the last variable, then `σ`, is `σ` under it, then the substitution
+of `t[σ]`. -/
 theorem Subst₀.single_comm {Γ Δ : Scope} (t : Term k Δ) (σ : Subst₀ k Γ Δ) :
     ∀ {a} (x : Var (.var :: Δ) a),
       (Subst₀.single t x).subst₀ σ = (Subst₀.lift σ x).subst₀ (Subst₀.single (t.subst₀ σ))
@@ -971,8 +971,8 @@ theorem Subst.liftN_rename_after_of {Γ Δ Ξ : Scope} :
 mutual
 
 -- ADE: `wk-subst`, in `Definition/Untyped/Properties.agda`, for the first order.
-/-- Substituting by `θ` then renaming by `α` is substituting by their composition `θ'`, which renames
-each abstraction under its variables. -/
+/-- Substituting by `θ` then renaming by `α` is substituting by their composition `θ'`, which
+renames each abstraction under its variables. -/
 theorem Term.rename_subst_of {Γ Δ Ξ : Scope} {θ : Subst k Δ Ξ} {α : Ren Γ Δ}
     {θ' : Subst k Γ Ξ} (h : ∀ {a} (x : Var Ξ a), (θ x).rename (Ren.liftN a.params.length α) = θ' x) :
     (t : Term k Ξ) → (t.subst θ).rename α = t.subst θ'
@@ -2002,7 +2002,8 @@ theorem Term.subst₀_rename_eq_rename_of {Γ Δ Ξ : Scope} {σ : Subst₀ k Γ
   (Term.subst₀_rename_of (σ' := fun x => σ (α x)) (fun _ => rfl) t).trans
     (Term.subst₀_eq_rename_of_eta h t)
 
-/-- Substituting then renaming is renaming then substituting, when the two agree on each variable. -/
+/-- Substituting then renaming is renaming then substituting, when the two agree on each
+variable. -/
 theorem Term.subst₀_rename_comm_of {Γ Δ Ξ Ψ : Scope} {σ₁ : Subst₀ k Δ Ξ} {α₁ : Ren Γ Δ}
     {σ₂ : Subst₀ k Γ Ψ} {α₂ : Ren Ψ Ξ} (h : ∀ {a} (x : Var Ξ a), (σ₁ x).rename α₁ = σ₂ (α₂ x))
     (t : Term k Ξ) : (t.subst₀ σ₁).rename α₁ = (t.rename α₂).subst₀ σ₂ :=

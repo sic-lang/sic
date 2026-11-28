@@ -121,7 +121,8 @@ theorem WfCtx.stepParams {sig : Signature} (h : WfSig sig) (ι : Instance 1 3) :
     .var (WfType.ofSort (HasType.sort (.empty h) _))
   exact .var (WfType.ofSort (HasType.sort hS ⟨ι.sorts 0, .var 1⟩))
 
-/-- The type of positions is well formed in every well-formed signature that does not introduce its name. -/
+/-- The type of positions is well formed in every well-formed signature that does not introduce its
+name. -/
 theorem WfTypeDeclaration.step {sig : Signature} (h : WfSig sig)
     (fresh : ∀ e ∈ sig, ∀ D ∈ Prelude.step.names, D ∉ e.names) :
     WfTypeDeclaration sig Prelude.step :=

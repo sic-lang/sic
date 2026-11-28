@@ -135,9 +135,9 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
         m ≠ .oneOne) :
       Usage sig ((r ·ᶜ γ) +ᶜ χ) m (.recursor r ς χ' D qs ls ps as t κ Cs us)
   -- ADE: `_∘ₘ_`, `fstₘ` and `sndₘ`, in `Graded/Usage.agda`.
-  /-- An observation uses the variables of its term once, the term checked in the mode `m`, and those
-  of its arguments as the arguments of the telescope of the destructor at the instance do; the mode
-  must allow the grade `p` of the destructor, as the mode of a constant must, so that a result
+  /-- An observation uses the variables of its term once, the term checked in the mode `m`, and
+  those of its arguments as the arguments of the telescope of the destructor at the instance do; the
+  mode must allow the grade `p` of the destructor, as the mode of a constant must, so that a result
   without use at run time is observed only in a term without use at run time; the instance it
   carries uses none.
   RFC: `d_{▶}` -/
@@ -210,8 +210,8 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
   | sub {k : Nat} {Γ : Scope} {γ δ : GradeVector Γ.length} {m : Mode} {t : Term k Γ}
       (h : Usage sig γ m t) (hle : δ ≤ᶜ γ) : Usage sig δ m t
 
-/-- `Σ; γ ⊢ t̄ ▶ p̄; m`: checked in the mode `m`, the arguments `t̄` of a telescope whose parameters have
-the grades `p̄` use the variables of their scope as `γ` allows. -/
+/-- `Σ; γ ⊢ t̄ ▶ p̄; m`: checked in the mode `m`, the arguments `t̄` of a telescope whose parameters
+have the grades `p̄` use the variables of their scope as `γ` allows. -/
 inductive UsageArgs (sig : Signature) : {k : Nat} → {Γ : Scope} → {ps : List Parameter} →
     GradeVector Γ.length → Mode → Args k Γ ps → Prop where
   /-- No argument uses no variable.
@@ -276,8 +276,8 @@ inductive UsageTelescope (sig : Signature) : {k : Nat} → {Γ : Scope} → {ps 
 
 end
 
-/-- `Σ; γ ⊢ c̄ ▶ m`: checked in the mode `m`, the telescopes of the constructors `c̄` of a data type,
-at the instance `ι`, use the variables of their scope as `γ` allows, the uses of all the
+/-- `Σ; γ ⊢ c̄ ▶ m`: checked in the mode `m`, the telescopes of the constructors `c̄` of a data
+type, at the instance `ι`, use the variables of their scope as `γ` allows, the uses of all the
 constructors added, since the type mentions all of them. -/
 inductive UsageConstructors (sig : Signature) {j g k : Nat} {Δ : Scope} (ι : Instance j g) :
     GradeVector Δ.length → Mode → List (Constructor j g k Δ) → Prop where

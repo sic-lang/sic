@@ -50,8 +50,8 @@ def RecursiveResult.fieldPosition : RecursiveResult → Option Nat
   | .erased => none
 
 /-- The factor of a result, the multiplicity by which it multiplies the uses of the scope by the
-recursion that computes it: `0` when it is erased, `1` for the recursor itself, and the factor of the
-shape of a nested result.
+recursion that computes it: `0` when it is erased, `1` for the recursor itself, and the factor of
+the shape of a nested result.
 RFC: `\mathsf{factor}_w` -/
 def RecursiveResult.factor : RecursiveResult → Multiplicity
   | .erased => .zero
@@ -104,8 +104,8 @@ def Entry.recursiveResults (sig : Signature) (D : Name) (qs : List Quality) (ps 
         decl.recursiveResults sig v qs ps χ hqp.inst
     else none
 
-/-- `results_Σ(T, κ_C, r, ς, χ)`: the recursive results `w̄̄` of the fields of each constructor of the
-block of the data type `D`, in the order of the declaration, which is that of the branches of a
+/-- `results_Σ(T, κ_C, r, ς, χ)`: the recursive results `w̄̄` of the fields of each constructor of
+the block of the data type `D`, in the order of the declaration, which is that of the branches of a
 recursor, for a recursor of the variables `v`, which are the quality `s_C` of the sort `κ_C` of its
 motives, its grade `r` and the requirement `ς` of the lifted destructors, whose results that are
 motives have the ownership `χ`, at the instance of the qualities `qs` and of the grades `ps`, in the

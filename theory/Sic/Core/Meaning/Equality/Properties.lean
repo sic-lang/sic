@@ -17,8 +17,8 @@ hold, invert them and compose them, as the relations of the telescopes and of th
 with those of their recursive positions.
 
 ADE prove the symmetry, the transitivity and the irrelevance of the derivations of their logical
-relation, in `Definition/LogicalRelation/Properties/`, for their universes and without data or codata
-types.
+relation, in `Definition/LogicalRelation/Properties/`, for their universes and without data or
+codata types.
 -/
 
 @[expose] public section
@@ -41,9 +41,9 @@ theorem levelRel_prop (sig : Signature) (ι : Interpretation) (n : Nat) :
 
 /-! ## Partial Equivalence Relations
 
-The equality `eq(v)` of the terms of a type is a partial equivalence relation, and it is unique, in a
-signature whose names are distinct, so that a closed term computes to one canonical term at most and
-a declared type is the data type of one declaration.
+The equality `eq(v)` of the terms of a type is a partial equivalence relation, and it is unique, in
+a signature whose names are distinct, so that a closed term computes to one canonical term at most
+and a declared type is the data type of one declaration.
 These properties are proved level by level: those of the relations of a level, `LevelRel.IsPer`,
 follow from those of the levels below it, by induction on the clauses that give a type of the level,
 together with the telescopes of the fields of its constructors, so that each kind of declaration
@@ -681,8 +681,9 @@ theorem CodataType.blockTruth_congr {j g k : Nat} {Δ : Scope} {Ts : List (Codat
   ⟨CodataType.blockTruth_mono (fun B T hT => ObsRel.truth_mono fun o₁ o₂ => (h B T hT o₁ o₂).1) D,
     CodataType.blockTruth_mono (fun B T hT => ObsRel.truth_mono fun o₁ o₂ => (h B T hT o₁ o₂).2) D⟩
 
-/-- `(eq_ν)` is `(eq_d)` for a type whose equality of the destructors reads no relation of the block,
-as that of a type without recursive destructor: the types of the block have distinct names. -/
+/-- `(eq_ν)` is `(eq_d)` for a type whose equality of the destructors reads no relation of the
+block, as that of a type without recursive destructor: the types of the block have distinct
+names. -/
 theorem CodataType.blockRel_iff_corecRel {j g k : Nat} {Δ : Scope} {Ts : List (CodataType j g k Δ)}
     {S : (Name → TermRel) → CodataType j g k Δ → ObsRel} (hn : (Ts.map (·.name)).Nodup)
     {T : CodataType j g k Δ} (hT : T ∈ Ts) {S₀ : ObsRel}

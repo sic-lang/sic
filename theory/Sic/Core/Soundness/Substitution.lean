@@ -19,8 +19,8 @@ reads it.
 The relation `eq(Γ)` of a meaningful context is a partial equivalence relation, as the meaning of a
 hypothetical judgment needs for the rules `(sym)` and `(trans)`.
 The clause `(eq_X)` takes the arguments of a second-order variable in `eq(Θ[σ₁])`, at the first of
-the two substitutions, so that its symmetry needs `eq(Θ[σ₁]) = eq(Θ[σ₂])`: a meaningful telescope has
-the same equal substitutions at equal substitutions of its context.
+the two substitutions, so that its symmetry needs `eq(Θ[σ₁]) = eq(Θ[σ₂])`: a meaningful telescope
+has the same equal substitutions at equal substitutions of its context.
 
 ADE prove the symmetry and the transitivity of their equal substitutions in
 `Definition/LogicalRelation/Substitution.agda`, by recursion on the context, whose variables are of
@@ -171,8 +171,8 @@ theorem Args.terms_rename {Γ Δ : Scope} (α : Ren Γ Δ) :
   | [], .nil => rfl
   | _ :: _, .cons _ ts => congrArg _ (Args.terms_rename α ts)
 
-/-- `(corec_r T from ȳ return Θ̄ with ḡ)[σ, t̄ / ȳ] = corec_r T[σ] from t̄ return Θ̄[σ] with ḡ[σ]`: the
-corecursor at the variables of a state, substituted by `σ` followed by closed arguments of the
+/-- `(corec_r T from ȳ return Θ̄ with ḡ)[σ, t̄ / ȳ] = corec_r T[σ] from t̄ return Θ̄[σ] with ḡ[σ]`:
+the corecursor at the variables of a state, substituted by `σ` followed by closed arguments of the
 state, is the corecursor substituted by `σ`, from these arguments. -/
 theorem Term.corecAt_subst_append {Γ Δ : Scope} (σ : Subst k [] Γ) (r : Grade) (D : Name)
     (qs : List Quality) (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Γ Δ)
@@ -223,9 +223,9 @@ theorem Term.instantiateTerms₂_subst_append {Γ : Scope} (σ : Subst k [] Γ)
   rw [Term.instantiateTerms₂, ← Args.terms_rename, Term.instantiateTerms_terms, Option.bind_some,
     Term.instantiateTerms_terms, Term.instantiate_instantiate_subst]
 
-/-- `g[t̄ / z̄][s̄ / ȳ][σ] = g[σ, s̄[σ], t̄[σ]]`: a branch of a corecursor instantiated by arguments `t̄`,
-renamed under the variables `ȳ` of its state, then by arguments `s̄` of the state, substituted by a
-closed substitution `σ`, is substituted by `σ` followed by the arguments substituted. -/
+/-- `g[t̄ / z̄][s̄ / ȳ][σ] = g[σ, s̄[σ], t̄[σ]]`: a branch of a corecursor instantiated by arguments
+`t̄`, renamed under the variables `ȳ` of its state, then by arguments `s̄` of the state, substituted
+by a closed substitution `σ`, is substituted by `σ` followed by the arguments substituted. -/
 theorem Term.instantiate_instantiate_subst_closed {Γ : Scope} (σ : Subst k [] Γ)
     {ps' ps₁ : List Parameter} (g : Term k ((Γ.extend ps'.length).extend ps₁.length))
     (ss : Args k Γ ps') (ts : Args k Γ ps₁) :

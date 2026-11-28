@@ -21,10 +21,10 @@ The proofs take the premises at two equal closed substitutions `σ₁` and `σ�
 draw the conclusion from the closed judgments, whose properties `Closed` gives; the symmetry and the
 transitivity of `eq(Γ)` move a premise from one substitution to the other.
 
-A rule whose conclusion is that of an other judgment of the same meaning has no proof of its own: the
-reflexivity of types and terms is the meaning of their premise, as `Σ; Γ ⊨ A` is `Σ; Γ ⊨ A ≡ A` and
-`Σ; Γ ⊨ t : A` is `Σ; Γ ⊨ t ≡ t : A`, and the proof of a rule of equality gives that of the rule of
-typing of the same name, such as `(conv)` from `(conv_≡)`.
+A rule whose conclusion is that of an other judgment of the same meaning has no proof of its own:
+the reflexivity of types and terms is the meaning of their premise, as `Σ; Γ ⊨ A` is `Σ; Γ ⊨ A ≡ A`
+and `Σ; Γ ⊨ t : A` is `Σ; Γ ⊨ t ≡ t : A`, and the proof of a rule of equality gives that of the rule
+of typing of the same name, such as `(conv)` from `(conv_≡)`.
 The rules of the contexts are the clauses of their meaning, such as `validCtx₀_var`, those of the
 signatures make each entry meaningful in the whole signature, as `Judgments` proves, and the rule
 `(decl)` asks the interpretation of the constant to be a term of its type, which the hypothesis
@@ -284,9 +284,9 @@ theorem ValidEqArgsΓ.cons {Γ : Scope} {ps : List Parameter} {ctx : Context 0 �
 
 /-! ## Constants
 
-A constant of the signature `Σ_T` of the typing unfolds, in a signature `Σ` that gives the entries of
-`Σ_T` their meaning, once the constants are interpreted, to a body that is a term of its type at the
-values of its levels, and so at levels of these values, which the meaning
+A constant of the signature `Σ_T` of the typing unfolds, in a signature `Σ` that gives the entries
+of `Σ_T` their meaning, once the constants are interpreted, to a body that is a term of its type at
+the values of its levels, and so at levels of these values, which the meaning
 does not tell apart: the constant is then a term of its type, as `(f)` says, which gives `(δ)` by a
 step of reduction and `(f_≡)` at levels of the same values.
 -/
@@ -342,8 +342,8 @@ theorem ValidEqTermΓ.delta {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
   · simp only [Signature.instanceType, Term.subst_weakenClosed]
     exact ((ValidEqTerm₀.red_iff hctx.distinct hr).1 hc).symm
 
-/-- `(f_≡)` keeps the meaning: the instances of the constant at levels of the same values are the same
-term up to its levels. -/
+/-- `(f_≡)` keeps the meaning: the instances of the constant at levels of the same values are the
+same term up to its levels. -/
 theorem ValidEqTermΓ.const {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     (hctx : ValidCtx₀ sig ι ctx) (hent : sig.ValidEntries ι sigT) {f : Name}
     {j k' g : Nat} {m : Mode} {p : Grade} {A : Instance j g → Term k' []}
@@ -640,13 +640,13 @@ theorem ValidDestructorsΓ.recursive {Γ : Scope} {d : Name} {ns : List Name} {p
     ValidEqDestructors₀.rename (θ₁' := σ₁) (θ₂' := σ₂) Ren.weaken (fun _ => rfl) (fun _ => rfl)
       (hds.2 σ₁ σ₂ h)⟩
 
-/-- Destructors equal in a sort `κ` at two closed substitutions of their scope are destructors of the
-graph of `κ` with the same equality of the abstractions for them, at these substitutions, whatever
-the relations `Rf D` of the results of their recursive destructors of the type `D`, in a signature
-whose names are distinct: the equality of the results of a destructor is defined from the graph at
-the first substitution, rather than chosen, since the graph gives one at most, and so is that of the
-destructors after it, at each abstraction for it; after a recursive destructor, on which they do not
-depend, it is the one at any abstraction. -/
+/-- Destructors equal in a sort `κ` at two closed substitutions of their scope are destructors of
+the graph of `κ` with the same equality of the abstractions for them, at these substitutions,
+whatever the relations `Rf D` of the results of their recursive destructors of the type `D`, in a
+signature whose names are distinct: the equality of the results of a destructor is defined from the
+graph at the first substitution, rather than chosen, since the graph gives one at most, and so is
+that of the destructors after it, at each abstraction for it; after a recursive destructor, on which
+they do not depend, it is the one at any abstraction. -/
 theorem ValidEqDestructors₀.desRel (hd : sig.Distinct) {κ : Universe 0} (Rf : Name → TermRel) :
     {Γ : Scope} → {ns : List Name} → {inst : Name → Term 0 Γ} → {rs : Nat → Option Name} → {nested : Nat → Bool} →
       {ds : Destructors 0 Γ ns} → {θ₁ θ₂ : Subst 0 [] Γ} →
@@ -989,9 +989,9 @@ theorem ValidEqTerm₀.instCodata (hd : sig.Distinct) {decl : TypeDeclaration} {
     exact ValidEqTerm₀.ofProp hd (hw as₁) (hw as₂) (levelRel_prop_iff.2 (hP T hT).1)
       (levelRel_prop_iff.2 (hP T hT).2)
 
-/-- `(D_≡)` keeps the meaning, and `(D)` with it: equal arguments give, at equal substitutions of the
-context, equal arguments of the parameters, hence equal instances, and the second instance at levels
-of the same values is the same term up to its levels. -/
+/-- `(D_≡)` keeps the meaning, and `(D)` with it: equal arguments give, at equal substitutions of
+the context, equal arguments of the parameters, hence equal instances, and the second instance at
+levels of the same values is the same term up to its levels. -/
 theorem ValidEqTermΓ.inst {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     (hent : sig.ValidEntries ι sigT) {decl : TypeDeclaration} {D : Name}
     {ζ : Instance decl.sorts decl.grades → GradeVector decl.scope.length}

@@ -119,8 +119,8 @@ theorem Term.unknown_not_whnf : ¬ Whnf [] Term.unknown := by
       | obs => cases ht
   exact fun h => this h rfl
 
-/-- The equality of the proofs of a proposition relates all the closed terms, or none, in a signature
-whose names are distinct. -/
+/-- The equality of the proofs of a proposition relates all the closed terms, or none, in a
+signature whose names are distinct. -/
 theorem HasEq.prop_any {sig : Signature} {ι : Interpretation} {v t u t' u' : Term 0 []}
     {R : TermRel} (hd : sig.Distinct) (hA : HasEq sig ι v R) (hp : IsProp sig ι v) (htu : R t u) :
     R t' u' := by

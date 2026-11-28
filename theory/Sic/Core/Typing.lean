@@ -77,8 +77,8 @@ inductive WfSig : Signature → Prop where
       WfSig (.typeDeclaration (decl.lifting F S ns body) :: sig)
 
 /--
-`Σ ⊢ f.{s̄; l̄; p̄} : A ▶ m ◀ p ≔ t`: for each instance of the sort and grade variables, the type `A` is a
-type of some sort and the body `t` a term of it, both in the empty context.
+`Σ ⊢ f.{s̄; l̄; p̄} : A ▶ m ◀ p ≔ t`: for each instance of the sort and grade variables, the type
+`A` is a type of some sort and the body `t` a term of it, both in the empty context.
 -/
 inductive WfConstantDefinition : Signature → ConstantDefinition → Prop where
   /-- The rule, with a sort `κ ι` of the type at each instance `ι`.
@@ -89,8 +89,8 @@ inductive WfConstantDefinition : Signature → ConstantDefinition → Prop where
       (ht : ∀ ι, HasType sig .empty (d.body ι) (d.type ι)) :
       WfConstantDefinition sig d
 
-/-- `Σ ⊢ f.{s̄; l̄; p̄} : A ▶ m ◀ p`: for each instance of the sort and grade variables, the type `A` is a
-type of some sort in the empty context. -/
+/-- `Σ ⊢ f.{s̄; l̄; p̄} : A ▶ m ◀ p`: for each instance of the sort and grade variables, the type
+`A` is a type of some sort in the empty context. -/
 inductive WfConstantDeclaration : Signature → ConstantDeclaration → Prop where
   /-- The rule, with a sort `κ ι` of the type at each instance `ι`.
   RFC: `\mathsf{decl}` -/
@@ -189,8 +189,8 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
   RFC: `\Omega` -/
   | prop {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {l : Level k}
       (hctx : WfCtx sig ctx) : HasType sig ctx (.sort ⟨.prop, l⟩) (.sort ⟨.type, .succ l⟩)
-  /-- An instance of a declared type that its constraint admits, whose arguments are arguments of its
-  parameters, is in the sort of its type declaration.
+  /-- An instance of a declared type that its constraint admits, whose arguments are arguments of
+  its parameters, is in the sort of its type declaration.
   RFC: `D` -/
   | inst {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {decl : TypeDeclaration}
       {D : Name} {ζ : Instance decl.sorts decl.grades → GradeVector decl.scope.length}
@@ -390,10 +390,11 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
   -- ADE: `natrecⱼ`, `prodrecⱼ`, `unitrecⱼ` and `emptyrecⱼ`, in `Definition/Typed.agda`.
   /-- A recursor on a term of the instance it carries, which the constraint admits and whose
   arguments are arguments of the parameters, with a motive for each type of the block, a type of the
-  sort `κ` that the recursor carries, over a term of the instance of this type, and a branch for each case of the block, a term
-  of the motive of its type at its constructor applied to the variables of its fields, in the
-  context extended by its fields and by its recursive results, has the motive of the type of the
-  term at the term; the motives on a block of propositions that has a constructor are propositions.
+  sort `κ` that the recursor carries, over a term of the instance of this type, and a branch for
+  each case of the block, a term of the motive of its type at its constructor applied to the
+  variables of its fields, in the context extended by its fields and by its recursive results, has
+  the motive of the type of the term at the term; the motives on a block of propositions that has a
+  constructor are propositions.
   The positions `h'` of the type of the term in the block, `j` of a type and `i` of a case give the
   motives and the branches, as the order of the declaration does.
   RFC: `\mathsf{rec}` -/
@@ -458,8 +459,8 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
           (Subst.liftN _ (hd.obsSubstOf D qs ls ps as t))).instantiate bs)
   /-- A corecursor of the instance it carries, which the constraint admits and whose arguments are
   arguments of the parameters, from a state, arguments of the state of its type, with a state for
-  each type of the block, a telescope of a sort `κs j`, and a branch for each case of the block, is a
-  term of the instance: the branch of a destructor `d`, at the position `hd` in the destructors
+  each type of the block, a telescope of a sort `κs j`, and a branch for each case of the block, is
+  a term of the instance: the branch of a destructor `d`, at the position `hd` in the destructors
   `d̄ = (d̄₁ | d : (Θ ⊢ B ◀ ψ) ▶ p; q ◀ ς | d̄₂)` of its type `T'` at the instance, is a term of its
   result over the variables `ȳ` of the state of `T'` and those of the telescope of `d`, the
   destructors `d̄₁` before it being the observations of the corecursor of `T'` from `ȳ`.
@@ -846,9 +847,9 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
         (C.subst₀ (Subst₀.single (.ctor D qs ls ps as con.name ts.terms)))
   -- ADE: `unitrec-β-η`, in `Definition/Typed.agda`, for the unit type with `η`.
   /-- A term `e` over a term `t` of a data type with a single constructor whose fields have no
-  recursive result, the case `i` of the block, is equal to the recursor on `t`, with the premises of `(rec)`, whose motive of
-  the type is that of `e` and whose branch of the constructor is `e` at the constructor applied to its
-  fields.
+  recursive result, the case `i` of the block, is equal to the recursor on `t`, with the premises of
+  `(rec)`, whose motive of the type is that of `e` and whose branch of the constructor is `e` at the
+  constructor applied to its fields.
   RFC: `\eta_c` -/
   | etaCtor {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {decl : TypeDeclaration}
       {D : Name} {T : DataType decl.sorts decl.grades decl.levels decl.scope}
@@ -962,8 +963,9 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
   arguments of the parameters, whose observations by each destructor, at the position `hd` in the
   destructors `d̄ = (d̄₁ | d : (Θ ⊢ B ◀ ψ) ▶ p; q ◀ ς | d̄₂)` of the type at the instance, are
   equal over the variables of its telescope, the destructors `d̄₁` before it being the observations
-  of the first term by them, are equal. The premise `hr` is not needed by the soundness: comparing two
-  terms by their observations ends only when no observation gives a term of the block again.
+  of the first term by them, are equal.
+  The premise `hr` is not needed by the soundness: comparing two terms by their observations ends
+  only when no observation gives a term of the block again.
   RFC: `\eta_d` -/
   | etaObs {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {decl : TypeDeclaration}
       {D : Name} {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -1112,9 +1114,9 @@ inductive WfTelescopeSorts : Signature → {k : Nat} → {Γ : Scope} → {ps : 
       WfTelescopeSorts sig ctx (.cons q p A Θ) (κ :: κs) l
 
 /--
-`Σ; Γ ⊢ Θ₁ ≡ Θ₂ : κ`: the telescopes are equal in the sort `κ`, entry by entry, with the same grades,
-their types being equal types of a sort that `κ` bounds, and an entry whose type is a proposition has
-a grade without use at run time.
+`Σ; Γ ⊢ Θ₁ ≡ Θ₂ : κ`: the telescopes are equal in the sort `κ`, entry by entry, with the same
+grades, their types being equal types of a sort that `κ` bounds, and an entry whose type is a
+proposition has a grade without use at run time.
 -/
 inductive EqTelescope : Signature → {k : Nat} → {Γ : Scope} → {ps : List Parameter} →
     Context k Γ → Telescope k Γ ps → Telescope k Γ ps → Universe k → Prop where
@@ -1143,11 +1145,11 @@ instance of the block, at its level variables and at the parameters themselves, 
 it depends on it, so that it does not extend the context.
 A field whose nesting is that of an instance is nested: its type is a type `A₀` at the types of the
 block, at the instance of the block, at its level variables and at the parameters themselves, in
-place of type variables `X̄ : κ`, one for each type of the block, in which `A₀` is strictly positive;
-`κ` is a universe, and no field after it depends on it.
-The type of a field that is neither recursive nor nested has a nesting without position, and lives in a sort that
-`κ` bounds, with a grade without use at run time if it is a proposition, in the signature `Σ`, which
-the block does not extend, so that no type of the block occurs in it.
+place of type variables `X̄ : κ`, one for each type of the block, in which `A₀` is strictly
+positive; `κ` is a universe, and no field after it depends on it.
+The type of a field that is neither recursive nor nested has a nesting without position, and lives
+in a sort that `κ` bounds, with a grade without use at run time if it is a proposition, in the
+signature `Σ`, which the block does not extend, so that no type of the block occurs in it.
 The RFC writes the parameters themselves as the variables `x̄_Δ`, the same under every field; the
 Lean carries them as the arguments `ā` of the parameters in the scope of the fields, the identity
 renamed under the fields before, since de Bruijn indices shift under each field.
@@ -1225,8 +1227,8 @@ without use at run time if it is a proposition.
 The arguments and the results are checked in the signature `Σ`, which the block does not extend, so
 that the types of the block occur only as the results of the recursive destructors.
 The RFC writes the parameters themselves as the variables `x̄_Δ`; the Lean carries them as the
-arguments `ā` of the parameters, renamed under the destructors before and under the arguments, as for
-the fields.
+arguments `ā` of the parameters, renamed under the destructors before and under the arguments, as
+for the fields.
 -/
 inductive WfDestructors : Signature → (decl : TypeDeclaration) → Instance decl.sorts decl.grades →
     {Γ : Scope} → {ns : List Name} → Nesting Nat Γ → InstanceArgs decl.levels Γ decl.scope →
@@ -1274,8 +1276,8 @@ inductive WfDestructors : Signature → (decl : TypeDeclaration) → Instance de
       WfDestructors sig decl ι @ν as ctx (.cons (d := d) p q ς Θ B ψ (ds.rename Ren.weaken)) κ
   /-- A first destructor that is recursive, whose arguments live in the universe of the level of `κ`
   and whose result is a type `D` of the block at the instance of the block and at the parameters,
-  with a grade without use at run time if the block is a block of propositions, and the others, which
-  do not depend on it, in the same context.
+  with a grade without use at run time if the block is a block of propositions, and the others,
+  which do not depend on it, in the same context.
   RFC: `\bar d_{\kappa\mathsf{rec}}` -/
   | recursive {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope} {d : Name}
@@ -1293,10 +1295,10 @@ inductive WfDestructors : Signature → (decl : TypeDeclaration) → Instance de
 `Σ ⊢ 𝒟`: the type declaration is well formed.
 No entry of the signature introduces the name of one of its types, so that an instance of a type of
 this name is an instance of the block.
-A block of data types is well formed when its constraint `C` admits an instance of the sort and grade
-variables and, for each instance it admits, the parameters `Δ` form a context and the fields of each
-constructor live in the sort `κ` and are strictly positive in each parameter in which their type
-declares that it is; the constructors of each type have distinct names.
+A block of data types is well formed when its constraint `C` admits an instance of the sort and
+grade variables and, for each instance it admits, the parameters `Δ` form a context and the fields
+of each constructor live in the sort `κ` and are strictly positive in each parameter in which their
+type declares that it is; the constructors of each type have distinct names.
 The fields may be recursive, as the judgment of the fields allows.
 A block of codata types likewise, with the destructors of each type in place of its constructors,
 which may be recursive, as the judgment of the destructors allows.

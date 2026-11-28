@@ -140,8 +140,8 @@ theorem RunTelRel.of_runsAsArgs_plain (hd : sig.Distinct) {n : Nat} {H : Heap}
   RunTelRel.of_runsAsArgs hd h (Telescope.nestHeads_of_not _ fun _ ⟨_, h⟩ => nomatch h)
     (fun _ => .plain) g hg ts hts bs hbs
 
-/-- The type of a field, or of the result of a destructor, of the graph of run time has a relation of
-run time. -/
+/-- The type of a field, or of the result of a destructor, of the graph of run time has a relation
+of run time. -/
 theorem RunFieldRel.hasRun {n : Nat} {v : Term 0 []} {R : RunRel}
     (h : RunFieldRel sig ι P n (fun m _ => levelRel sig ι m) v R) : ∃ R', HasRun sig ι P v R' := by
   cases h with
@@ -490,8 +490,8 @@ theorem RunsAsArgs.of_fields (hd : sig.Distinct) {decl : TypeDeclaration}
       ((con.eqSubst_fields_atLevels hqp hl as).2 hts) bs hS')
 
 /-- `(c)` at run time: a constructor of a data type of `Σ`, whose type declaration is meaningful,
-applied to arguments of its fields valid at run time with the grades `γ`, is valid at run time at its
-instance with the grades `γ`, in a signature whose names are distinct: its erasure evaluates its
+applied to arguments of its fields valid at run time with the grades `γ`, is valid at run time at
+its instance with the grades `γ`, in a signature whose names are distinct: its erasure evaluates its
 arguments, then allocates a value of its case with their addresses, the same in every environment
 that binds the scope through a renaming. -/
 theorem RunValidRen.ctor (hd : sig.Distinct) {Γ : Scope} {hΓ : Γ.FirstOrder} {ctx : Context 0 Γ}

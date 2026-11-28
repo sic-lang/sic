@@ -7,8 +7,8 @@ public import Sic.Core.Evaluation.Heap
 # Demand
 
 The demands of annex 20 of RFC 36: a demand `D` gives each address of a heap a multiplicity, the
-reads of the cell at this address that remain to be done, and the uses of a trace `#R` the reads that
-a run did, so that the conservation of the bindings compares them.
+reads of the cell at this address that remain to be done, and the uses of a trace `#R` the reads
+that a run did, so that the conservation of the bindings compares them.
 The demand of a value, `H ⊢ ℓ ▶ D`, bounds the reads that a use of the value can still do: `↯` and
 a constructor do none of their own, a constructor passes on those of its fields, each as many times
 as the multiplicity of its field, and a closure does those of its branches, which read the variables

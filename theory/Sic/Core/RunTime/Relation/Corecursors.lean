@@ -93,11 +93,11 @@ def RunValidCorecBranches (sig : Signature) (ι : Interpretation) (P : Program) 
 meaningful, from a closed state related to the addresses of a closure of its branches erased, at a
 substitution of the context of its branches for which addresses stand as the grades `δ` require, the
 branches renamed by `g` in an environment that binds each variable `g x` as `E` binds `x`, is
-related to the closure at its instance, in a signature whose names are distinct: the relations of the
-corecursors of the block from such states and closures, together with `(®_ν)`, are consistent with
-the clauses of `(®_ν)`, since an observation by a destructor whose grade is used at run time runs its
-branch, valid at run time, and resumes its position into such a closure or into a term already
-built. -/
+related to the closure at its instance, in a signature whose names are distinct: the relations of
+the corecursors of the block from such states and closures, together with `(®_ν)`, are consistent
+with the clauses of `(®_ν)`, since an observation by a destructor whose grade is used at run time
+runs its branch, valid at run time, and resumes its position into such a closure or into a term
+already built. -/
 theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasCodataType D decl T) (hv : ValidTypeDeclaration sig ι decl) {qs : List Quality}

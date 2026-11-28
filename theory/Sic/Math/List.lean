@@ -17,7 +17,8 @@ proof, and relates two lists element by element as here; the other facts have no
 
 @[expose] public section
 
-/-- Two elements of a list whose images by `f` are distinct, which have the same image, are equal. -/
+/-- Two elements of a list whose images by `f` are distinct, which have the same image, are
+equal. -/
 theorem List.eq_of_nodup_map {α β : Type} {f : α → β} :
     {l : List α} → (l.map f).Nodup → {a b : α} → a ∈ l → b ∈ l → f a = f b → a = b
   | [], _, _, _, ha, _, _ => nomatch ha
@@ -349,7 +350,8 @@ theorem getElem? : {as : List α} → {bs : List β} → List.Pointwise R as bs 
 end List.Pointwise
 
 /-- The elements of a list after the reverse of the `c` numbers from `a` are the elements of the
-list: its element at the position `x` is the element at the position `x + c` of the concatenation. -/
+list: its element at the position `x` is the element at the position `x + c` of the
+concatenation. -/
 theorem List.getElem?_reverse_range'_append_right (a c x : Nat) (E : List Nat) :
     ((List.range' a c).reverse ++ E)[x + c]? = E[x]? := by
   rw [List.getElem?_append_right (by simp), List.length_reverse, List.length_range',

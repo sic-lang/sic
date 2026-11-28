@@ -58,7 +58,8 @@ theorem TargetRen.getElem?_lift {n m : Nat} {α : TargetRen n m} {E E' : List Na
       Nat.add_sub_cancel]
     exact hα _
 
--- ADE: `step id`, a weakening of `Wk`, in `Definition/Untyped/NotParametrised.agda`, by one variable.
+-- ADE: `step id`, a weakening of `Wk`, in `Definition/Untyped/NotParametrised.agda`, by one
+-- variable.
 /-- The renaming of the `n` variables of a term placed under `k` new variables, which shifts their
 indices above them. -/
 def TargetRen.shift (n k : Nat) : TargetRen (n + k) n :=

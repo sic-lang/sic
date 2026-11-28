@@ -78,8 +78,8 @@ inductive Target.Ownership (Ω : Name → Multiplicity) :
       {ψ : ResultOwnership Multiplicity c} {ς : Multiplicity} {Ms : Targets n} {o v : Multiplicity}
       {os : List Multiplicity} (hM : Target.Ownership Ω φ o M) (hMs : Targets.Ownership Ω φ os Ms)
       (hv : ψ.value os = some v) (hς : ς ≤ o) : Target.Ownership Ω φ (o * v) (.obs M i ψ ς Ms)
-  /-- A corecursor builds a new value, of the ownership `1`, whose state satisfies the requirements of
-  its positions, and whose branches have the ownerships of the results of their destructors.
+  /-- A corecursor builds a new value, of the ownership `1`, whose state satisfies the requirements
+  of its positions, and whose branches have the ownerships of the results of their destructors.
   RFC: `\mathsf{own}_M.\mathsf{corec}` -/
   | corec {n : Nat} {φ : MultiplicityVector n} {Ms : Targets n} {Ps : TargetCorecBranches n}
       {os : List Multiplicity} (hMs : Targets.Ownership Ω φ os Ms)
@@ -103,12 +103,12 @@ inductive Targets.Ownership (Ω : Name → Multiplicity) :
       {Ms : Targets n} {os : List Multiplicity} (hM : Target.Ownership Ω φ o M) (hϱ : ϱ ≤ o)
       (hMs : Targets.Ownership Ω φ os Ms) : Targets.Ownership Ω φ (o :: os) (.cons π ϱ M Ms)
 
-/-- `Ω; φ ⊢ N̄ ◀ ρ; o; o'; ς; χ`: each branch of a recursor of the multiplicity `ρ` whose term has the
-ownership `o` has the ownership `o'`, given the ownership `o · κ` of the variable of each field, of
-the coefficient `κ`, and the ownership of each recursive result times its multiplicity `π'`, `o' · π'`
-for a result of the recursor and `1 · π'` for a nested result, a new value; each branch has also the
-ownership `χ` with the scope at `ς · φ` and the results of the recursor at `χ · π'`, as the
-recursions run from a nested result see them, and the shape of each nested result has the
+/-- `Ω; φ ⊢ N̄ ◀ ρ; o; o'; ς; χ`: each branch of a recursor of the multiplicity `ρ` whose term has
+the ownership `o` has the ownership `o'`, given the ownership `o · κ` of the variable of each field,
+of the coefficient `κ`, and the ownership of each recursive result times its multiplicity `π'`,
+`o' · π'` for a result of the recursor and `1 · π'` for a nested result, a new value; each branch
+has also the ownership `χ` with the scope at `ς · φ` and the results of the recursor at `χ · π'`, as
+the recursions run from a nested result see them, and the shape of each nested result has the
 ownerships `ς` and `χ`, and, when `ρ` times its factor is not `0`, meets the requirements of the
 recursions, and the variable of its field, seen at `ς`, keeps `o`: otherwise the corecursor of the
 result observes the field on no path that the evaluation follows. -/
@@ -139,9 +139,10 @@ satisfy their requirements, the value of the ownership `ψ` of the result of its
 or the ownership `1` of a new value when it resumes the corecursor, given the ownership `ς · φ(x)`
 of each variable `x` of the scope, `ς` times its own, the ownership `ς · ϱ · π` of the variable of
 each entry of the state, of the requirement `ς` of the destructor on the value that it observes, of
-the requirement `ϱ` and of the multiplicity `π`, and `o · π'` of the variable of each argument, of the
-ownership `o` and the multiplicity `π'`; the ownership `ψ` of the result of a destructor whose branch
-resumes the corecursor is a constant, which the term already built of its position requires. -/
+the requirement `ϱ` and of the multiplicity `π`, and `o · π'` of the variable of each argument, of
+the ownership `o` and the multiplicity `π'`; the ownership `ψ` of the result of a destructor whose
+branch resumes the corecursor is a constant, which the term already built of its position
+requires. -/
 inductive TargetCorecBranches.Ownership (Ω : Name → Multiplicity) :
     {n : Nat} → MultiplicityVector n → TargetCorecBranches n → Prop where
   /-- No branch.

@@ -7,8 +7,8 @@ import Sic.Core.Substitution.Levels
 /-!
 # Substitutions of the Rules
 
-The substitutions that the rules of annexes 15 and 21 of RFC 36 build: the motive `C[T.c(x̄) / z]` at
-a constructor, the corecursor at the variables of its state, the motives and the branches at a
+The substitutions that the rules of annexes 15 and 21 of RFC 36 build: the motive `C[T.c(x̄) / z]`
+at a constructor, the corecursor at the variables of its state, the motives and the branches at a
 position and the observations, with their commutation with the renamings, the substitutions and the
 instantiation of the levels.
 
@@ -308,17 +308,17 @@ theorem Terms.length_substLevels {k' : Nat} (ls' : Fin k → Level k') {Γ : Sco
 /-! ## Motives at a Constructor -/
 
 /-- `C[T.c(x̄) / z]`: the motive `C`, over the term `z` it eliminates, at the constructor `c` of the
-instance `T = D.{s̄; l̄; p̄} ā` applied to the new variables `x̄` of its fields, whose entries have the
-parameters `fs`, the type of the branch of `c`. -/
+instance `T = D.{s̄; l̄; p̄} ā` applied to the new variables `x̄` of its fields, whose entries have
+the parameters `fs`, the type of the branch of `c`. -/
 def Term.atCtor {Γ Δ : Scope} (C : Term k (.var :: Γ)) (D : Name) (qs : List Quality)
     (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Γ Δ) (c : Name)
     (fs : List Parameter) : Term k (Γ.extend fs.length) :=
   (C.rename (Ren.lift (Ren.weakenN fs.length))).subst₀
     (Subst₀.single (.ctor D qs ls ps (as.rename (Ren.weakenN fs.length)) c (Args.bound fs).terms))
 
-/-- `C[T.c(x̄) / z][t̄ / x̄] = C[T.c(t̄) / z]`: the motive at a constructor applied to the new variables
-of its fields, instantiated by arguments of the fields, is the motive at the constructor applied to
-them. -/
+/-- `C[T.c(x̄) / z][t̄ / x̄] = C[T.c(t̄) / z]`: the motive at a constructor applied to the new
+variables of its fields, instantiated by arguments of the fields, is the motive at the constructor
+applied to them. -/
 theorem Term.atCtor_instantiate {Γ Δ : Scope} (C : Term k (.var :: Γ)) (D : Name)
     (qs : List Quality) (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Γ Δ) (c : Name)
     {fs : List Parameter} (ts : Args k Γ fs) :
@@ -471,7 +471,8 @@ theorem Term.observation_rename {Γ Δ Ξ : Scope} (α : Ren Γ Δ) (D : Name) (
       (Subst.liftN_eta_of ps'.length (fun _ => rfl)),
     Term.observation_subst, ← Term.rename_eq_subst, ← InstanceArgs.rename_eq_subst]
 
-/-- The observation of a term, at arguments, is the observation by the destructor applied to them. -/
+/-- The observation of a term, at arguments, is the observation by the destructor applied to
+them. -/
 theorem Term.observation_instantiate {Γ Δ : Scope} (D : Name) (qs : List Quality)
     (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Γ Δ) (t : Term k Γ) (d : Name)
     {ps' : List Parameter} (ts : Args k Γ ps') :
@@ -588,8 +589,9 @@ theorem Destructors.Pos.obsSubstOf_substLevels {k' k'' : Nat} {Γ' Δ : Scope}
   hd.obsSubst_substLevels ls' (fun d ps' => Term.observation_substLevels ls' D qs ls ps as t d ps')
     (InstanceArgs.toSubst_substLevels ls' as)
 
-/-- The substitution of the destructors before a position by the observations of a term, substituted,
-is the substitution by the observations of the term substituted, at the arguments substituted. -/
+/-- The substitution of the destructors before a position by the observations of a term,
+substituted, is the substitution by the observations of the term substituted, at the arguments
+substituted. -/
 theorem Destructors.Pos.obsSubstOf_subst {k' : Nat} {Γ' Γ'' Δ : Scope}
     (σ : Subst k Γ'' Γ') (D : Name) (qs : List Quality) (ls : List (Level k)) (ps : List Grade)
     (as : InstanceArgs k Γ' Δ) (t : Term k Γ') {d : Name} {p q ς : Grade} {ps' : List Parameter}
@@ -621,9 +623,9 @@ theorem Destructors.Pos.obsSubstOf_rename {k' : Nat} {Γ' Γ'' Δ : Scope}
 
 /-! ## Corecursors at Their State -/
 
-/-- `corec_r T from ȳ return Θ̄ with ḡ`: the corecursor of the instance `T = D.{s̄; l̄; p̄} ā` at the
-new variables `ȳ` of a state, whose entries have the parameters `ps`, as its state, the term whose
-observations the types of the branches of the type `D` observe. -/
+/-- `corec_r T from ȳ return Θ̄ with ḡ`: the corecursor of the instance `T = D.{s̄; l̄; p̄} ā` at
+the new variables `ȳ` of a state, whose entries have the parameters `ps`, as its state, the term
+whose observations the types of the branches of the type `D` observe. -/
 def Term.corecAt {Γ Δ : Scope} (r : Grade) (D : Name) (qs : List Quality) (ls : List (Level k))
     (ps : List Grade) (as : InstanceArgs k Γ Δ) (Ss : States k Γ) (gs : DestructorBranches k Γ)
     (ps' : List Parameter) : Term k (Γ.extend ps'.length) :=
@@ -646,8 +648,9 @@ theorem Term.corecAt_subst {Γ Δ Ξ : Scope} (θ : Subst k Γ Δ) (r : Grade) (
     InstanceArgs.rename_subst_of (fun _ => rfl), States.rename_subst_of (fun _ => rfl),
     DestructorBranches.rename_subst_of (fun _ => rfl)]
 
-/-- `(corec_r T from ȳ return Θ̄ with ḡ)[t̄ / ȳ] = corec_r T from t̄ return Θ̄ with ḡ`: the corecursor at
-the variables of a state, instantiated by arguments of the state, is the corecursor from them. -/
+/-- `(corec_r T from ȳ return Θ̄ with ḡ)[t̄ / ȳ] = corec_r T from t̄ return Θ̄ with ḡ`: the
+corecursor at the variables of a state, instantiated by arguments of the state, is the corecursor
+from them. -/
 theorem Term.corecAt_instantiate {Γ Δ : Scope} (r : Grade) (D : Name) (qs : List Quality)
     (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Γ Δ) (Ss : States k Γ)
     (gs : DestructorBranches k Γ) {ps' : List Parameter} (ss : Args k Γ ps') :

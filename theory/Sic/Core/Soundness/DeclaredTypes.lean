@@ -596,8 +596,8 @@ theorem ValidEqFields₀.telRel (hd : sig.Distinct) {κ : Universe 0} {names : L
       obtain ⟨hN, -, -, hΘ⟩ := h
       exact hnested (fun h => nomatch hr.symm.trans h) (hr ▸ hN Rf) hΘ
 
-/-- Two closed telescopes equal in the sort `κ` are telescopes of the graph of this sort with the same
-equality of the terms of their fields, in a signature whose names are distinct. -/
+/-- Two closed telescopes equal in the sort `κ` are telescopes of the graph of this sort with the
+same equality of the terms of their fields, in a signature whose names are distinct. -/
 theorem ValidEqTelescope₀.telRel (hd : sig.Distinct) {κ : Universe 0} {ps : List Parameter}
     {Θ₁ Θ₂ : Telescope 0 [] ps} (h : ValidEqTelescope₀ sig ι κ Θ₁ Θ₂) :
     ∃ S, TelRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality (fun _ => .plain)
@@ -1210,8 +1210,8 @@ theorem RunFieldRel.atArgs_head (hd : sig.Distinct) (P : Program) {m n : Nat}
       (hB _ _ ((hT ts ts).1 hts)).symm)).1,
     fun ts hts => (hrun ts _ (hB _ _ ((hT ts ts).1 hts))).2⟩
 
-/-- Two closed terms that compute to types of `U_l` with the same equality of their terms and, for each
-program, a common relation of run time are equal terms of `U_l`, in a signature whose names are
+/-- Two closed terms that compute to types of `U_l` with the same equality of their terms and, for
+each program, a common relation of run time are equal terms of `U_l`, in a signature whose names are
 distinct. -/
 theorem ValidEqTerm₀.ofUniv (hd : sig.Distinct) {t u v w : Term 0 []} {l : Level 0} {R : TermRel}
     (ht : Computesι sig ι t v) (hu : Computesι sig ι u w)
@@ -1741,8 +1741,8 @@ theorem PropRel.dataInst_quality (hd : sig.Distinct) {decl : TypeDeclaration} {D
 
 /-- Two equal terms of an instance in a universe of a data type of `Σ` whose constructors have no
 field with a position compute to the same constructor of a type of the block, applied to equal
-arguments of its fields: the canonical terms that `(eq_μ)` relates, which the equality of the instance, its
-meaning as a type, gives. -/
+arguments of its fields: the canonical terms that `(eq_μ)` relates, which the equality of the
+instance, its meaning as a type, gives. -/
 theorem ValidEqTerm₀.ctor_inv {decl : TypeDeclaration} {D : Name}
     {T : DataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasDataType D decl T) {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}

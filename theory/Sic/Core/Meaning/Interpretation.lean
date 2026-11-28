@@ -24,8 +24,8 @@ open Sic.Grading
 
 /-! ## Interpretation of the Constants -/
 
-/-- `ι`: an interpretation, which gives each constant a body, for each instance of its sort and grade
-variables. -/
+/-- `ι`: an interpretation, which gives each constant a body, for each instance of its sort and
+grade variables. -/
 abbrev Interpretation : Type :=
   (c : ConstantDeclaration) → Instance c.sorts c.grades → Term c.levels []
 

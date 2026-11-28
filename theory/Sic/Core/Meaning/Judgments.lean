@@ -5,9 +5,9 @@ public import Sic.Core.Meaning
 /-!
 # Meaning of the Judgments
 
-The meaning of the judgments of annex 21 of RFC 36 unfolded: the meaning of an entry of the signature
-by its clauses, that of a context by its last entry, and the fields and the destructors of a
-meaningful type declaration.
+The meaning of the judgments of annex 21 of RFC 36 unfolded: the meaning of an entry of the
+signature by its clauses, that of a context by its last entry, and the fields and the destructors of
+a meaningful type declaration.
 
 ADE have no type declarations, and their contexts have no second-order variables.
 -/
@@ -124,9 +124,9 @@ theorem ValidTypeDeclaration.fields {sig : Signature} {ι : Interpretation} {dec
   · exact h I hadm T hT c hc
   · exact nomatch hT
 
-/-- The destructors of a codata type of a meaningful type declaration are in its sort, with the types
-of the block at the parameters themselves as the results of the recursive ones, at each instance
-that its constraint admits. -/
+/-- The destructors of a codata type of a meaningful type declaration are in its sort, with the
+types of the block at the parameters themselves as the results of the recursive ones, at each
+instance that its constraint admits. -/
 theorem ValidTypeDeclaration.destructors {sig : Signature} {ι : Interpretation}
     {decl : TypeDeclaration} (h : ValidTypeDeclaration sig ι decl) (I : Instance decl.sorts decl.grades)
     (hadm : decl.constraint I) {T : CodataType decl.sorts decl.grades decl.levels decl.scope}

@@ -10,8 +10,8 @@ The relations of run time of annex 21 of RFC 36 are unique: two derivations of `
 same type relate the same terms to the same addresses in each heap, by mutual recursion on the
 graph, as the equality proves its uniqueness, of which it reads the equality of the terms of each
 field and of each result.
-The uniqueness of a level follows from that of the levels below it, which `Sic.Core.Meaning.Uniqueness`
-proves by induction on the level.
+The uniqueness of a level follows from that of the levels below it, which
+`Sic.Core.Meaning.Uniqueness` proves by induction on the level.
 The graph of the nestings of run time is unique in the same way, at positions whose relations
 relate the same terms to the same addresses.
 
@@ -157,8 +157,8 @@ theorem RunUnivRel.not_prop {sig : Signature} {ι : Interpretation} {P : Program
 /-! ## The Relation of Run Time Reads the Equality -/
 
 /-- The relation of run time of the terms of the fields of a telescope none of whose fields has a
-position relates only terms that the equality gives to its fields, in a signature whose names are distinct,
-if the relations of the levels below `n` are partial equivalence relations. -/
+position relates only terms that the equality gives to its fields, in a signature whose names are
+distinct, if the relations of the levels below `n` are partial equivalence relations. -/
 theorem RunTelRel.fieldsRel {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ihm : ∀ m, m < n → (levelRel sig ι m).IsPer)
     {rs : Nat → Nest RunNestLeaf} {ps : List Parameter} {Θ : Telescope 0 [] ps}
@@ -564,8 +564,8 @@ theorem RunAbstractionRel.unique_of_runFieldRel {sig : Signature} {ι : Interpre
     RunFieldRel.congr hd ihm ih (hR ts hts _ hv) _ (hR' ts hts' _ hv)
 
 /-- Two derivations of the relation of run time of the abstractions for a destructor, whose
-arguments are a closed telescope `Θ` and whose result type `A t̄` is, at equal arguments `t̄`, a type
-of the graph of run time of the nestings without position: the relations of run time of the
+arguments are a closed telescope `Θ` and whose result type `A t̄` is, at equal arguments `t̄`, a
+type of the graph of run time of the nestings without position: the relations of run time of the
 abstractions that they give agree. -/
 theorem RunAbstractionRel.unique_of_runNestRel {sig : Signature} {ι : Interpretation} {P : Program}
     {n : Nat} (hd : sig.Distinct) (ihm : ∀ m, m < n → (levelRel sig ι m).IsPer)

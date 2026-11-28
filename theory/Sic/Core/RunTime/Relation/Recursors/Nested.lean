@@ -60,11 +60,11 @@ variable (v : Lifting.Variables) (ρ₁ : Lifting 0 [] []) (φ : Name → Term 0
   (Ns₀ : TargetBranches m₀) (E₀ : List Nat) (Hb : Heap)
 
 /-- The leaf `x` given at a position that holds the type `D` of the block: the recursor
-`rec_ρ · ◀ ϱ with N̄₀` of the shape of `D`, on a path that runs to an address that the relation `x.2`
-relates to a term `t` of the type `x.1` of the position, when the recursor and the factor of the
-shape are used at run time, gives a value related to the result of `t` at the motive of `D` at `t`,
-in any environment that binds the variables of the branches renamed as `E₀` binds them, from any
-heap that extends the heap `Hb` in which the cells of `E₀` live. -/
+`rec_ρ · ◀ ϱ with N̄₀` of the shape of `D`, on a path that runs to an address that the relation
+`x.2` relates to a term `t` of the type `x.1` of the position, when the recursor and the factor of
+the shape are used at run time, gives a value related to the result of `t` at the motive of `D` at
+`t`, in any environment that binds the variables of the branches renamed as `E₀` binds them, from
+any heap that extends the heap `Hb` in which the cells of `E₀` live. -/
 def RunResultLeaf (D : Name) (x : RunNestLeaf) : Prop :=
   ∀ b ms, ρ₁.block D = some b → block D = some ms → ∀ (t : Term 0 []), ValidTerm₀ sig ι t x.1 →
     ∀ {m : Nat} (g : TargetRen m m₀) (E : List Nat),
@@ -269,11 +269,11 @@ the destructor that it lifts, at the arguments of the observation, and gives the
 of the result on this observation, a path from the field again; when `ρ` is `0`, the body of the
 recursor runs on the term of the skeleton of its motive, and the observation of the path is never
 evaluated.
-The recursor is used at run time when `ρ` is not `0`, `hr`, since the lifting scales the arguments of the destructors
-that it lifts by its grade, while the branches built read them through the destructors lifted; and
-the shapes of the types of the block carry the factor `11ᵖ` and the ownerships of the motives that
-`ρ₁` gives them, `hb`, so that the arguments lifted have the shapes of their motives, at which the
-shape of the instance is that of the lifting of the result. -/
+The recursor is used at run time when `ρ` is not `0`, `hr`, since the lifting scales the arguments
+of the destructors that it lifts by its grade, while the branches built read them through the
+destructors lifted; and the shapes of the types of the block carry the factor `11ᵖ` and the
+ownerships of the motives that `ρ₁` gives them, `hb`, so that the arguments lifted have the shapes
+of their motives, at which the shape of the instance is that of the lifting of the result. -/
 theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hr : ρ ≠ .zero → v.recursion ∉ Mode.oneOne.erased)
     (hb : ρ₁.BlockShapes block)

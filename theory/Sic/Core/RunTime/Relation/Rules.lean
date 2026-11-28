@@ -87,9 +87,9 @@ theorem RunValidRen.erased {sig : Signature} {ι : Interpretation} {P : Program}
   refine ⟨H.length, H ++ [.erased], [], he ▸ .erased, List.prefix_append _ _, RunsAs.sort κ hv⟩
 
 -- ADE: `rflʳ`, in `Graded/Erasure/LogicalRelation/Fundamental/Identity.agda`, for the reflexivity.
-/-- A proof of a proposition that its erasure replaces by `↯` is valid at run time, at every vector of
-grades: `↯` is allocated, and the proof is related to its address, as every closed term is to every
-address at a type that computes to a proposition. -/
+/-- A proof of a proposition that its erasure replaces by `↯` is valid at run time, at every vector
+of grades: `↯` is allocated, and the proof is related to its address, as every closed term is to
+every address at a type that computes to a proposition. -/
 theorem RunValidRen.proof {sig : Signature} {ι : Interpretation} {P : Program} {Γ : Scope}
     {hΓ : Γ.FirstOrder} {ctx : Context 0 Γ} {γ : GradeVector Γ.length} {t A : Term 0 Γ}
     {l : Level 0} (hA : ValidTermΓ sig ι ctx A (.sort ⟨.prop, l⟩))

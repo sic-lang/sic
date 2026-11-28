@@ -88,13 +88,13 @@ def Nest.motive : Nest Shape.Motive → Option Shape.Motive
 
 mutual
 
-/-- The shape of the recursive result of a term of the type `A`, whose nesting is `n`, where `lookup`
-gives the shapes of the liftings, `block` the shapes of the types of the block and `ν` those of the
-variables lifted, as `Term.Lifts` lifts it: a variable lifted, applied to arguments, has its shape,
-an instance of a type of the block at a position that holds it has the shape of this type, and an
-instance of another declared type, of which an argument at least is lifted and each argument whose
-nesting has a position has a shape, the shape of the lifting of this type at the positions and the
-shapes of these arguments, of the ownership `11ᵖ`.
+/-- The shape of the recursive result of a term of the type `A`, whose nesting is `n`, where
+`lookup` gives the shapes of the liftings, `block` the shapes of the types of the block and `ν`
+those of the variables lifted, as `Term.Lifts` lifts it: a variable lifted, applied to arguments,
+has its shape, an instance of a type of the block at a position that holds it has the shape of this
+type, and an instance of another declared type, of which an argument at least is lifted and each
+argument whose nesting has a position has a shape, the shape of the lifting of this type at the
+positions and the shapes of these arguments, of the ownership `11ᵖ`.
 RFC: `\mathsf{shape}_A` -/
 def Term.shape (v : Lifting.Variables) (lookup : Shape.Lookup) (block : Name → Option Shape.Motive)
     {Γ : Scope} (ν : Nesting Shape.Motive Γ) (n : Nest Name) : Term k Γ → Option Shape.Motive
@@ -198,10 +198,10 @@ termination_by structural sig => sig
 /-! ## Shapes of the Nested Fields -/
 
 /-- The shapes of the types of the block whose names are `names`, for a recursor whose results that
-are motives have the ownership `χ`, at the instance of the qualities `qs` and of the grades `ps`: the
-recursor itself, on the term of the skeleton of the type when its multiplicity is `0`, of the factor
-`11ᵖ` and of the ownership `χ`, as the lifting of the block gives them, and none for the other
-names.
+are motives have the ownership `χ`, at the instance of the qualities `qs` and of the grades `ps`:
+the recursor itself, on the term of the skeleton of the type when its multiplicity is `0`, of the
+factor `11ᵖ` and of the ownership `χ`, as the lifting of the block gives them, and none for the
+other names.
 RFC: `\mathsf{shape}_{\mathcal{D}}` -/
 def Signature.blockShapes (sig : Signature) (names : List Name) (qs : List Quality)
     (ps : List Grade) (χ : Grade) : Name → Option Shape.Motive :=

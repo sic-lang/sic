@@ -145,7 +145,8 @@ theorem Subst.Liftable.ofSecondOrderIn
   varIn := varIn
 
 -- ADE: `wk`, `wkEq`, `wkTerm` and `wkEqTerm`, in `Definition/Typed/Weakening.agda`, and `subst-⊢`,
--- `subst-⊢≡`, `subst-⊢∷` and `subst-⊢≡∷`, in `Definition/Typed/Substitution/Primitive/Primitive.agda`.
+-- `subst-⊢≡`, `subst-⊢∷` and `subst-⊢≡∷`, in
+-- `Definition/Typed/Substitution/Primitive/Primitive.agda`.
 /-- The judgments in a context are stable under the lifted substitutions of a family. -/
 structure Subst.Stable (sig : Signature)
     (Base : ∀ {Γ Δ : Scope}, Context k Γ → Subst k Γ Δ → Context k Δ → Prop) : Prop where
@@ -202,7 +203,8 @@ structure Subst.Stable (sig : Signature)
       EqTelescope sig ctx' (Θ₁.subst θ) (Θ₂.subst θ) κ
 
 -- ADE: `wk`, `wkEq`, `wkTerm` and `wkEqTerm`, in `Definition/Typed/Weakening.agda`, and `subst-⊢`,
--- `subst-⊢≡`, `subst-⊢∷` and `subst-⊢≡∷`, in `Definition/Typed/Substitution/Primitive/Primitive.agda`.
+-- `subst-⊢≡`, `subst-⊢∷` and `subst-⊢≡∷`, in
+-- `Definition/Typed/Substitution/Primitive/Primitive.agda`.
 /-- The judgments in a context are stable under the lifted substitutions of a family that gives what
 `Subst.Liftable` says. -/
 theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig @Base := by

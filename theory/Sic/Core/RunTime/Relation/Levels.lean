@@ -437,8 +437,8 @@ theorem levelRel_run_levelInvariant {sig : Signature} {ι : Interpretation} {P :
 termination_by n
 decreasing_by all_goals assumption
 
-/-- The relation of run time of a canonical type relates a term whose levels change for equal ones to
-the same addresses, in a signature whose names are distinct. -/
+/-- The relation of run time of a canonical type relates a term whose levels change for equal ones
+to the same addresses, in a signature whose names are distinct. -/
 theorem HasRun.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : Program} {v : Term 0 []}
     {R : RunRel} (hd : sig.Distinct) : HasRun sig ι P v R → R.LevelInvariant
   | .univ n hn => levelRel_run_levelInvariant hd n hn

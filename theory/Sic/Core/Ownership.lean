@@ -32,10 +32,11 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-- `φ, x̄ ◀ o · r̄ · (g · q̄)`: the ownerships `φ` of the variables of the scope `Γ`, extended by the
-ownership `o · rᵢ · (g · qᵢ)` of the new variable of each entry of a telescope whose parameters are
-`ps`, the first one first, `rᵢ` being the requirement of the entry and `qᵢ` its grade: the value
-that the entry requires `o · rᵢ` is used `g · qᵢ` times through its variable, as its usage allows. -/
+/-- `φ, x̄ ◀ o · r̄ · (g · q̄)`: the ownerships `φ` of the variables of the scope `Γ`, extended by
+the ownership `o · rᵢ · (g · qᵢ)` of the new variable of each entry of a telescope whose parameters
+are `ps`, the first one first, `rᵢ` being the requirement of the entry and `qᵢ` its grade: the value
+that the entry requires `o · rᵢ` is used `g · qᵢ` times through its variable, as its usage
+allows. -/
 def Ownership.extendFields {Γ : Scope} (φ : Var Γ .var → Grade) (o g : Grade) :
     (ps : List Parameter) → Var (Γ.extend ps.length) .var → Grade
   | [] => φ
@@ -97,9 +98,10 @@ theorem TypeDeclaration.hasNestedField_or_not (decl : TypeDeclaration)
     exact this (List.any_eq_true.2 ⟨_, hm, rfl⟩)
 
 /-- `φ, x̄ ◀ ō · (g · q̄)`: the ownerships `φ` of the variables of the scope `Γ`, extended by the
-ownership `oᵢ · (g · qᵢ)` of the new variable of each entry of a telescope whose parameters are `ps`,
-the first one first, `qᵢ` being the grade of the entry, and `ωωᵖ · (g · qᵢ)` for a variable without
-`oᵢ`: the value of ownership `oᵢ` is used `g · qᵢ` times through its variable, as its usage allows. -/
+ownership `oᵢ · (g · qᵢ)` of the new variable of each entry of a telescope whose parameters are
+`ps`, the first one first, `qᵢ` being the grade of the entry, and `ωωᵖ · (g · qᵢ)` for a variable
+without `oᵢ`: the value of ownership `oᵢ` is used `g · qᵢ` times through its variable, as its usage
+allows. -/
 def Ownership.extendArgs {Γ : Scope} (φ : Var Γ .var → Grade) (g : Grade) :
     (ps : List Parameter) → List Grade → Var (Γ.extend ps.length) .var → Grade
   | [], _ => φ
@@ -107,9 +109,9 @@ def Ownership.extendArgs {Γ : Scope} (φ : Var Γ .var → Grade) (g : Grade) :
       (fun | .zero => os.headD .unrestrictedUnrestricted * (g * p.usage) | .succ x => φ x) g ps
         os.tail
 
-/-- The ownerships `ō` of arguments of a telescope whose entries have the parameters `ps`, checked in
-the mode `m`, satisfy the requirements of their entries, as those of `Σ; φ ⊢ t̄ ◀ ō; Θ; m` do: one
-ownership for each entry, which satisfies its requirement unless the argument is checked in the
+/-- The ownerships `ō` of arguments of a telescope whose entries have the parameters `ps`, checked
+in the mode `m`, satisfy the requirements of their entries, as those of `Σ; φ ⊢ t̄ ◀ ō; Θ; m` do:
+one ownership for each entry, which satisfies its requirement unless the argument is checked in the
 mode `00ᵐ`. -/
 def Parameter.Allow (m : Mode) : List Parameter → List Grade → Prop
   | [], [] => True
@@ -178,8 +180,8 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
   ownership `o · r̂`, which every level has.
   Each nested field of the block has a shape, which reads the liftings that the signature declares;
   on each axis of the grades, each destructor that its shape observes requires of the value that it
-  observes an ownership within `o · r̂`, and the arguments of its observation meet their requirements
-  and give its result an ownership, `Shape.Meets`.
+  observes an ownership within `o · r̂`, and the arguments of its observation meet their
+  requirements and give its result an ownership, `Shape.Meets`.
   When the block has a nested field, each branch is checked a second time, with the ownership `χ`,
   the scope at `ς · φ` and the results at `own_χ(λ̄) · ē`: the corecursor of a nested result
   captures the scope, which its observations see at the requirement `ς` of its destructors, and runs
@@ -239,15 +241,15 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
           (m.grade * r * p'.usage).run ≠ .zero) :
       Ownership sig φ m p (.recursor r ς χ D qs ls ps as t κ Cs us)
   /-- An observation has the ownership `o` of its term times the value `v` of the ownership `ψ` of
-  the result of its destructor, given the ownerships of its arguments, which satisfy the requirements
-  of the entries of the telescope of the destructor, as the arguments of a telescope do: the result
-  of a value owned alone has the ownership that its destructor gives it, and the result of a shared
-  value is shared, since an other owner of the value may observe it; each argument on whose variable
-  `ψ` has a factor is checked in the mode `m` of the observation, so that the value of `ψ` reads only
-  ownerships that the mode counts, as the usage counts only the uses of these arguments; the
-  ownership of the term satisfies the requirement `ς` of the destructor on the value that it
-  observes, in every mode, since the branch of the destructor gives the entries of the state and the
-  variables of its scope the ownerships that a value of the ownership `ς` holds.
+  the result of its destructor, given the ownerships of its arguments, which satisfy the
+  requirements of the entries of the telescope of the destructor, as the arguments of a telescope
+  do: the result of a value owned alone has the ownership that its destructor gives it, and the
+  result of a shared value is shared, since an other owner of the value may observe it; each
+  argument on whose variable `ψ` has a factor is checked in the mode `m` of the observation, so that
+  the value of `ψ` reads only ownerships that the mode counts, as the usage counts only the uses of
+  these arguments; the ownership of the term satisfies the requirement `ς` of the destructor on the
+  value that it observes, in every mode, since the branch of the destructor gives the entries of the
+  state and the variables of its scope the ownerships that a value of the ownership `ς` holds.
   RFC: `d_{◀}` -/
   | obs {k : Nat} {Γ : Scope} {φ : Var Γ .var → Grade} {m : Mode} {decl : TypeDeclaration}
       {D : Name} {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -261,15 +263,15 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
       (hv : ψ.value os = some v)
       (hf : ∀ i : Fin ps'.length, (ψ.coefficient i).isSome → m ⊙ ps'[i].usage = m)
       (hς : ς ≤ o) : Ownership sig φ m (o * v) (.obs D qs ls ps as t d bs.terms)
-  /-- A corecursor builds a new value, which has the ownership `11ᵖ`, whatever its state, whose terms
-  satisfy the requirements of the entries of the state of its type, as the arguments of a telescope
-  do, checked in the mode `m ⊙ r`; the branch of each destructor, checked in the mode `m ⊙ p` of its
-  grade `p`, with the requirement `ς` of the destructor on the value that it observes times the
-  requirement of its entry for the variable of each entry of the state, which a value of the
-  ownership `ς` holds, `ς` times its ownership for each variable of the scope, which such a value
-  captures, since the evaluation shares a value among the uses of its position, and the ownership
-  `oᵢ` of each argument, each times the grade with which the branch uses the variable, so that a
-  variable used more than once is shared, has the ownership `ψ[ō / x̄]` of the result of the
+  /-- A corecursor builds a new value, which has the ownership `11ᵖ`, whatever its state, whose
+  terms satisfy the requirements of the entries of the state of its type, as the arguments of a
+  telescope do, checked in the mode `m ⊙ r`; the branch of each destructor, checked in the mode
+  `m ⊙ p` of its grade `p`, with the requirement `ς` of the destructor on the value that it observes
+  times the requirement of its entry for the variable of each entry of the state, which a value of
+  the ownership `ς` holds, `ς` times its ownership for each variable of the scope, which such a
+  value captures, since the evaluation shares a value among the uses of its position, and the
+  ownership `oᵢ` of each argument, each times the grade with which the branch uses the variable, so
+  that a variable used more than once is shared, has the ownership `ψ[ō / x̄]` of the result of the
   destructor for every ownerships `ō` of its arguments that satisfy the requirements of their
   entries, since an observation reads `ψ` at the ownerships of its arguments; the branch of a
   recursive destructor has the ownership `11ᵖ` of a new value instead, since its position is
@@ -343,9 +345,9 @@ end
 `⊢ Σ ◀`: the values of the entries of the signature have their ownerships: at each instance of its
 sort and grade variables, the value of the body of a constant definition has the ownership of the
 definition, in its mode, without variable; the ownership `ψ` of the result of each recursive
-destructor of a block of codata types is a constant `χ`, which the ownerships of its arguments do not
-change, at each instance, and below the ownership `11ᵖ` of a new value, which an observation that
-resumes the corecursor gives, at each instance that the constraint of the block admits.
+destructor of a block of codata types is a constant `χ`, which the ownerships of its arguments do
+not change, at each instance, and below the ownership `11ᵖ` of a new value, which an observation
+that resumes the corecursor gives, at each instance that the constraint of the block admits.
 -/
 inductive OwnershipSig : Signature → Prop where
   /-- The empty signature.

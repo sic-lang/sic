@@ -9,18 +9,19 @@ public import Sic.Math.Set
 # Erasure
 
 The erasure of annex 19 of RFC 36, which compiles a term to an untyped target language: `⌊t⌋_S`
-replaces by `↯` the positions of `t` whose grade is in the set `S`, and the set of grades `S^m` of the
-grades that a term checked in the mode `m` does not count gives the extraction, `⌊t⌋_{S^{11ᵐ}}`, and
-the program that the proofs see, `⌊t⌋_{S^{01ᵐ}}`.
-The target language has variables, the constants with their qualities and their grades, `f.{s̄; p̄}`,
-a value `↯` that stands for what was erased, the constructors and the recursors of the data types,
-and the observations and the corecursors of the codata types, whose fields, terms, arguments and
-states are positions, erased by their grades.
+replaces by `↯` the positions of `t` whose grade is in the set `S`, and the set of grades `S^m` of
+the grades that a term checked in the mode `m` does not count gives the extraction, `⌊t⌋_{S^{11ᵐ}}`,
+and the program that the proofs see, `⌊t⌋_{S^{01ᵐ}}`.
+The target language has variables, the constants with their qualities and their grades,
+`f.{s̄; p̄}`, a value `↯` that stands for what was erased, the constructors and the recursors of the
+data types, and the observations and the corecursors of the codata types, whose fields, terms,
+arguments and states are positions, erased by their grades.
 It keeps only what its evaluation reads: a constructor and an observation keep the case of their
 constructor and of their destructor in its block, which chooses a branch, since the names are only
-distinct in their type; a branch of a recursor keeps the field of each of its recursive results, with
-the shape of the corecursor that a nested field gives, or none when the result is erased, and a branch of a corecursor the number of the entries of the state
-it resumes, when its destructor is recursive.
+distinct in their type; a branch of a recursor keeps the field of each of its recursive results,
+with the shape of the corecursor that a nested field gives, or none when the result is erased, and a
+branch of a corecursor the number of the entries of the state it resumes, when its destructor is
+recursive.
 
 The translation is defined on the terms in a scope of variables only, which the hypothesis
 `Γ.FirstOrder` states: the programs are closed, and the branches of a recursor or of a corecursor
@@ -132,8 +133,8 @@ inductive Target : Nat → Type where
   | recursor {n : Nat} (ρ ϱ : Multiplicity) (M : Target n) (Ns : TargetBranches n) : Target n
   /-- `M.dᵢ(M̄) ◀ ψ ◀ ς`: the observation of `M` by the destructor of the case `i` of its block,
   applied to a term for each of its `c` arguments, each at the multiplicity and the requirement of
-  its argument, with the ownership `ψ` of the result of the destructor and the ownership `ς` that the
-  destructor requires of the value that it observes, at run time. -/
+  its argument, with the ownership `ψ` of the result of the destructor and the ownership `ς` that
+  the destructor requires of the value that it observes, at run time. -/
   | obs {n : Nat} (M : Target n) (i : Nat) {c : Nat} (ψ : ResultOwnership Multiplicity c)
       (ς : Multiplicity) (Ms : Targets n) : Target n
   /-- `corec from M̄ with P̄`: the corecursor from the state `M̄`, each entry at the multiplicity of
@@ -152,9 +153,9 @@ inductive Targets : Nat → Type where
   | cons {n : Nat} (π ϱ : Multiplicity) (M : Target n) (Ms : Targets n) : Targets n
 
 /-- `N̄`: the branches of a recursor of the target language, in order; the branch
-`(x̄ ▶ π̄ ◀ κ̄; ȳ ▶ π̄' ← w̄). N` is a term over a new variable for each of the `a` fields and of the
-`b` recursive results, of the multiplicities `π̄` and `π̄'` at run time, each variable of a field
-with the coefficient `κ` of its ownership, which multiplies the ownership of the term of the
+`(x̄ ▶ π̄ ◀ κ̄; ȳ ▶ π̄' ← w̄). N` is a term over a new variable for each of the `a` fields and of
+the `b` recursive results, of the multiplicities `π̄` and `π̄'` at run time, each variable of a
+field with the coefficient `κ` of its ownership, which multiplies the ownership of the term of the
 recursor, at run time, and `w̄` gives, for each recursive result, the result that it computes: the
 recursor on a recursive field, the corecursor of a lifting on a nested field, with its shape, or
 nothing when the result is erased.
@@ -170,9 +171,9 @@ inductive TargetBranches : Nat → Type where
 /-- `P̄`: the branches of a corecursor of the target language, in order; the branch
 `(ȳ ▶ π̄ ◀ ϱ̄; z̄ ▶ π̄' ◀ ϱ̄' ↻ k ◀ ψ ◀ ς). P` is a term over a new variable for each of the `b`
 entries of the state and of the `c` arguments, of the multiplicities `π̄` and `π̄'` and of the
-requirements `ϱ̄` and `ϱ̄'` of their entries at run time, `k` is its resumption, `ψ` the ownership of
-the result of its destructor and `ς` the ownership that its destructor requires of the value that it
-observes, at run time.
+requirements `ϱ̄` and `ϱ̄'` of their entries at run time, `k` is its resumption, `ψ` the ownership
+of the result of its destructor and `ς` the ownership that its destructor requires of the value that
+it observes, at run time.
 RFC: `\mathsf{syntax}_{\bar P}` -/
 inductive TargetCorecBranches : Nat → Type where
   /-- `()`. -/
@@ -393,8 +394,8 @@ theorem Scope.FirstOrder.extend {Γ : Scope} (hΓ : Γ.FirstOrder) :
         · rfl
         · exact hΓ e he) a
 
-/-- The number of the entries of the state at the position `j` of the states of a corecursor, when it
-has no non-uniform parameters. -/
+/-- The number of the entries of the state at the position `j` of the states of a corecursor, when
+it has no non-uniform parameters. -/
 def States.arity {k : Nat} {Γ : Scope} (Ss : States k Γ) (j : Nat) : Option Nat :=
   match Ss.get j with
   | some ⟨0, ps, _⟩ => some ps.length
@@ -473,8 +474,8 @@ def _root_.Sic.Grading.Grade.fieldCoefficient (r : Grade) : Option Parameter →
   | none => .omega
 
 /-- The ownership `ψ` of the result of a destructor read for `c` arguments: its constant, and the
-coefficient of each of the first `c` variables of its telescope, none for an argument beyond them, in
-a term that no declaration types. -/
+coefficient of each of the first `c` variables of its telescope, none for an argument beyond them,
+in a term that no declaration types. -/
 def ResultOwnership.toArity {α : Type} {n : Nat} (ψ : ResultOwnership α n) (c : Nat) :
     ResultOwnership α c :=
   ⟨ψ.constant, fun j => if h : (j : Nat) < n then ψ.coefficient ⟨j, h⟩ else none⟩
@@ -492,8 +493,8 @@ mutual
 /--
 `⌊t⌋_S`: the erasure of a term of a scope of variables, which replaces by `↯` the positions whose
 grade is in `S`: `U_l`, `Ω_l` and the instances `T` are erased, a variable is kept, a constant
-`f.{s̄; l̄; p̄}` keeps its qualities and its grades, `f.{s̄; p̄}`, a constructor keeps its case and its
-fields, each at the parameter of its field, a recursor keeps the multiplicity at run time of its
+`f.{s̄; l̄; p̄}` keeps its qualities and its grades, `f.{s̄; p̄}`, a constructor keeps its case and
+its fields, each at the parameter of its field, a recursor keeps the multiplicity at run time of its
 grade, the requirement at run time `run(r̂)` of its recursion on its block, its term, at its grade,
 or, when its grade is erased, `ω`, which states nothing, and the term of the skeleton of its type,
 and its branches, without its instance and its motives, an observation keeps its term, the case of
@@ -501,8 +502,8 @@ its destructor, the ownership at run time of its result and its arguments, each 
 its argument, a corecursor keeps its state, each entry at its grade times the grade of the
 corecursor, and its branches, without its instance and its states, an equality `t ∼.{s; l}_A u` and
 the proofs `refl.{s; l}_A(t)`, `propext.{l}(A, B, x. t, y. u)` and
-`coind(T, t₁, t₂, (x₁, x₂). Ā, t, ḡ)` are erased, and a transport `transp(A, t₁, t₂, x. C, t, u)` keeps
-only its term `u`; a second-order variable has no erasure, since the scope has none.
+`coind(T, t₁, t₂, (x₁, x₂). Ā, t, ḡ)` are erased, and a transport `transp(A, t₁, t₂, x. C, t, u)`
+keeps only its term `u`; a second-order variable has no erasure, since the scope has none.
 The cases, the parameters of the fields, of the arguments and of the entries of the state, the
 ownerships of the results of the destructors, the recursive results of the branches, with the
 shapes of the nested fields, and the states that the branches resume are those of the declarations
@@ -590,8 +591,8 @@ def Branches.erase (sig : Signature) (S : Set Grade) [DecidablePred (· ∈ S)] 
 /-- `⌊ḡ⌋_{S, p̄, k̄, q̄̄}`: the erasure of the branches of a corecursor, under their new variables,
 each at the grade `p` of its destructor in `ps`, with its resumption in `ks`; the variable of an
 entry of its state or of an argument whose parameter in `pss` has the grade `q` has the multiplicity
-`run(⌜11ᵐ ⊙ p⌝ · q)`, the grade that the usage gives it at run time, which is `0` when `p` has no use
-at run time, since no observation then runs the branch, and the requirement at run time of its
+`run(⌜11ᵐ ⊙ p⌝ · q)`, the grade that the usage gives it at run time, which is `0` when `p` has no
+use at run time, since no observation then runs the branch, and the requirement at run time of its
 parameter, and `ω` for both when the parameter is not given, in a term that no declaration types;
 the branch has the ownership at run time of the result of its destructor in `pss` and the ownership
 at run time that its destructor requires of the value that it observes; a branch without grade, or

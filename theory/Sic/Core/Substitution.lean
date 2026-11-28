@@ -374,9 +374,9 @@ def Term.instantiate {Γ : Scope} :
   | _ :: ps, B, .cons t ts =>
     Term.instantiate (B.subst₀ (Subst₀.liftN ps.length (Subst₀.single t))) ts
 
-/-- `B[t̄ / x̄]`, for the terms `t̄` of the fields of a constructor, which do not carry the parameters
-of their entries: each new variable of the scope becomes its term, when there are as many terms as
-new variables, as `Term.instantiate` does for the arguments of a telescope. -/
+/-- `B[t̄ / x̄]`, for the terms `t̄` of the fields of a constructor, which do not carry the
+parameters of their entries: each new variable of the scope becomes its term, when there are as many
+terms as new variables, as `Term.instantiate` does for the arguments of a telescope. -/
 def Term.instantiateTerms {Γ : Scope} :
     {n : Nat} → Term k (Γ.extend n) → Terms k Γ → Option (Term k Γ)
   | 0, B, .nil => some B
@@ -394,8 +394,8 @@ def Term.instantiateTerms₂ {Γ : Scope} {m a : Nat} (g : Term k ((Γ.extend m)
 
 /-! ## Substitutions of the Second Order -/
 
-/-- A substitution of the second order of the scope `Δ` in the scope `Γ`, which gives each variable an
-abstraction over a variable for each entry of its telescope.
+/-- A substitution of the second order of the scope `Δ` in the scope `Γ`, which gives each variable
+an abstraction over a variable for each entry of its telescope.
 A closed substitution is one in the empty scope, `Subst k [] Δ`, whose abstractions are in the empty
 scope extended by their variables.
 RFC: `\mathsf{closedness}_\theta` -/
@@ -419,8 +419,8 @@ end Subst
 
 mutual
 
-/-- The term `t` substituted by `θ`: an application `x[t̄]` becomes `B[t̄' / x̄]`, where `x̄. B` is what
-`θ` gives `x`, and `t̄'` are the arguments substituted.
+/-- The term `t` substituted by `θ`: an application `x[t̄]` becomes `B[t̄' / x̄]`, where `x̄. B` is
+what `θ` gives `x`, and `t̄'` are the arguments substituted.
 RFC: `\mathsf{subst}_\theta.t` -/
 def Term.subst {Γ Δ : Scope} (θ : Subst k Γ Δ) : Term k Δ → Term k Γ
   | .var x ts => (θ x).instantiate (ts.subst θ)
@@ -504,8 +504,8 @@ def InstanceArgs.toSubst {Γ : Scope} : {Δ : Scope} → InstanceArgs k Γ Δ �
   | _, .snoc _ B, _, .zero => B
   | _, .snoc as _, _, .succ x => as.toSubst x
 
-/-- `(θ, x̄. B)`: the substitution `θ` of the scope `Δ` followed by the abstraction `x̄. B` for a new
-entry. -/
+/-- `(θ, x̄. B)`: the substitution `θ` of the scope `Δ` followed by the abstraction `x̄. B` for a
+new entry. -/
 def Subst.snoc {Γ Δ : Scope} {e : Scope.Entry} (θ : Subst k Γ Δ)
     (B : Term k (Γ.extend e.params.length)) : Subst k Γ (e :: Δ) := fun x =>
   match x with
@@ -521,10 +521,10 @@ def Term.observation {Γ Δ : Scope} (D : Name) (qs : List Quality) (ls : List (
   .obs D qs ls ps (as.rename (Ren.weakenN ps'.length)) (t.rename (Ren.weakenN ps'.length)) d
     (Args.bound ps').terms
 
-/-- `[ā / Δ, t.T / d̄₁]`: at the position of a destructor `d` in the destructors `d̄ = (d̄₁ | d | d̄₂)`
-of the scope `Δ`, the substitution `θ = [ā / Δ]` of the scope, followed by the observation
-`o d' = x̄. t.(T.d')(x̄)` of a term for each destructor `d'` of `d̄₁`, in the scope of the telescope
-and of the result of `d`.
+/-- `[ā / Δ, t.T / d̄₁]`: at the position of a destructor `d` in the destructors
+`d̄ = (d̄₁ | d | d̄₂)` of the scope `Δ`, the substitution `θ = [ā / Δ]` of the scope, followed by
+the observation `o d' = x̄. t.(T.d')(x̄)` of a term for each destructor `d'` of `d̄₁`, in the scope
+of the telescope and of the result of `d`.
 RFC: `\mathsf{obs}_\theta` -/
 def Destructors.Pos.obsSubst {k' : Nat} {Γ' : Scope} {d : Name} {p q ς : Grade}
     {ps : List Parameter} (o : Name → (ps' : List Parameter) → Term k (Γ'.extend ps'.length)) :
@@ -536,10 +536,11 @@ def Destructors.Pos.obsSubst {k' : Nat} {Γ' : Scope} {d : Name} {p q ς : Grade
   | _, _, _, _, _, _, _, .there (d' := d') (ps' := ps') h, θ =>
     h.obsSubst o (Subst.snoc (e := .secondOrder ps' _) θ (o d' ps'))
 
-/-- `[ā / Δ, t.T / d̄₁]`: at the position of a destructor `d` in the destructors `d̄ = (d̄₁ | d | d̄₂)`
-of the scope `Δ` of the instance `T = D.{s̄; l̄; p̄} ā`, the substitution `[ā / Δ]` of the scope,
-followed by the observation `x̄. t.(T.d')(x̄)` of the term `t` for each destructor `d'` of `d̄₁`. It is
-`obsSubst` at `θ = [ā / Δ]`, the substitution of the arguments of the instance. -/
+/-- `[ā / Δ, t.T / d̄₁]`: at the position of a destructor `d` in the destructors
+`d̄ = (d̄₁ | d | d̄₂)` of the scope `Δ` of the instance `T = D.{s̄; l̄; p̄} ā`, the substitution
+`[ā / Δ]` of the scope, followed by the observation `x̄. t.(T.d')(x̄)` of the term `t` for each
+destructor `d'` of `d̄₁`.
+It is `obsSubst` at `θ = [ā / Δ]`, the substitution of the arguments of the instance. -/
 def Destructors.Pos.obsSubstOf {k' : Nat} {Γ' Δ : Scope} {d : Name} {p q ς : Grade}
     {ps' : List Parameter} {ns : List Name} {ds : Destructors k' Δ ns} {Ξ : Scope}
     {Θ : Telescope k' Ξ ps'} {B : Term k' (Ξ.extend ps'.length)}
@@ -666,8 +667,8 @@ def Context.substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Level k') :
   | .secondOrder ctx Θ A ψ => .secondOrder (ctx.substLevels ls')
       (Θ.substLevels ls') (A.substLevels ls') ψ
 
-/-- `Γ, Θ`: the context `Γ` extended by the entries of the telescope `Θ`, whose grades and parameters
-it ignores.
+/-- `Γ, Θ`: the context `Γ` extended by the entries of the telescope `Θ`, whose grades and
+parameters it ignores.
 RFC: `\mathsf{append}_\Gamma` -/
 def Context.append : {Γ : Scope} → {ps : List Parameter} → Context k Γ → Telescope k Γ ps →
     Context k (Γ.extend ps.length)

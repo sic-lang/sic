@@ -380,8 +380,8 @@ theorem Term.substLevels_instantiate {k' : Nat} {Γ : Scope} (ls' : Fin k → Le
       (σ := Subst₀.single t) (σ' := Subst₀.single (t.substLevels ls'))
       fun x => by cases x <;> rfl) B
 
-/-- Instantiating the level variables of a sort by `ls₁` then by `ls₂` is instantiating them by their
-composition. -/
+/-- Instantiating the level variables of a sort by `ls₁` then by `ls₂` is instantiating them by
+their composition. -/
 theorem Universe.substLevels_substLevels {k' k'' : Nat} (ls₁ : Fin k → Level k')
     (ls₂ : Fin k' → Level k'') (κ : Universe k) :
     (κ.substLevels ls₁).substLevels ls₂ = κ.substLevels fun i => (ls₁ i).subst ls₂ := by
@@ -897,8 +897,8 @@ theorem Constructor.fieldsAt_substLevels {j g k' k'' : Nat} {Γ Δ : Scope} (c :
     Telescope.substLevels_substLevels]
 
 /-- `A[s̄' / s̄, l̄' / l̄, p̄' / p̄]`: the type or the body `A` of an entry of the signature at the
-instance `ι` of its sort and grade variables, then at the levels `l̄'`, weakened from the empty scope
-to the scope `Γ`.
+instance `ι` of its sort and grade variables, then at the levels `l̄'`, weakened from the empty
+scope to the scope `Γ`.
 RFC: `\mathsf{inst}_e` -/
 def Signature.instanceType {k k' j g : Nat} {Γ : Scope} (A : Instance j g → Term k' [])
     (ι : Instance j g) (ls : Fin k' → Level k) : Term k Γ :=

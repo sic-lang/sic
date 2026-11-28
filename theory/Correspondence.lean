@@ -14,15 +14,17 @@ A page of the progress, `correspondence.md`, gives for each of these files how m
 are formalized, as the parent chapter of their pages.
 
 Run with the directory of the RFCs, the URL of their files, the directory of the pages and the
-directories of the libraries, `Sic/` and `SicExample/`, whose modules it imports, as Lake builds them; it prints the
-entries of the page of the progress and of the pages for the summary of the book.
+directories of the libraries, `Sic/` and `SicExample/`, whose modules it imports, as Lake builds
+them; it prints the entries of the page of the progress and of the pages for the summary of the
+book.
 A name ends its line, which may break the formula after it: in the last column of a formula,
 `&&(…)`, or after the fraction of a rule, `\;(…)`, as the check `names` of the RFCs requires.
 The formula of a name is the part of its block of math between the separators, `\\[1em]` after a
 formula and `\\[2em]` after a rule, that holds the line of the name, inside the environment of the
 block.
 A doc string gives the names on a line that starts with `RFC:`, each in a code span, written exactly
-as the RFC writes it inside its parentheses, such as ``RFC: `\mathsf{op}_p.{+}`, `\mathsf{order}_p` ``.
+as the RFC writes it inside its parentheses, such as
+``RFC: `\mathsf{op}_p.{+}`, `\mathsf{order}_p` ``.
 -/
 
 open Lean
@@ -121,7 +123,8 @@ def readNames (dir : System.FilePath) (file : String) : IO (String × Array RfcN
       heading := text
   return (title, names)
 
-/-- The Markdown files of the RFCs, in `text/` and its subdirectories, in the order of their paths. -/
+/-- The Markdown files of the RFCs, in `text/` and its subdirectories, in the order of their
+paths. -/
 def rfcFiles (dir : System.FilePath) : IO (Array String) := do
   let files ← (dir / "text").walkDir
   let files := files.filterMap fun path =>
@@ -179,8 +182,8 @@ def declarationsOf (dirs : List (Name × System.FilePath)) :
   let env ← getEnv
   let mut result := {}
   for (decl, _) in env.constants.map₁.toList do
-    -- The declarations that Lean generates, such as the unary function of a definition by well-founded
-    -- recursion, have the doc string of their definition but no position of their own.
+    -- The declarations that Lean generates, such as the unary function of a definition by
+    -- well-founded recursion, have the doc string of their definition but no position of their own.
     if decl.isInternal then continue
     let some idx := env.getModuleIdxFor? decl | continue
     let module := env.header.moduleNames[idx.toNat]!

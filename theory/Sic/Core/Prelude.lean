@@ -36,8 +36,8 @@ def Prelude.unitType : DataType 0 0 1 [] :=
   { name := "Unit", usage := fun _ => 𝟘ᶜ, positive := fun _ => false, constructors := [Prelude.unitMk] }
 
 -- ADE: `Unitʷ` and `Unitˢ`, in `Definition/Untyped.agda`, as a declared type.
-/-- `data.{; l; | ⊤} ε : U_l where Unit ▶ 00ᵞ ≔ mk : ε`: the unit, at each level, with a single constructor
-without fields.
+/-- `data.{; l; | ⊤} ε : U_l where Unit ▶ 00ᵞ ≔ mk : ε`: the unit, at each level, with a single
+constructor without fields.
 RFC: `\mathsf{prelude}.\mathsf{Unit}` -/
 def Prelude.unit : TypeDeclaration where
   sorts := 0
@@ -173,9 +173,9 @@ def Telescope.pack {Γ : Scope} : {ps : List Parameter} → Telescope k Γ ps �
       [(κs.headD ⟨.type, l⟩).level, Telescope.packLevel κs.tail l] [p.usage, p.requirement]
       (Prelude.pairArgs A (Θ.pack κs.tail l))
 
-/-- `⟨t̄⟩_{Θ; κ̄; l}`: the arguments `t̄` of the telescope `Θ`, whose entries live in the sorts `κ̄`,
-packed as a term of `⟨Θ⟩_{κ̄; l}`, the nested pairs of the arguments, which end with the unit of
-`U_l`; each pair carries its instance, which the rest of the telescope, instantiated by the
+/-- `⟨t̄⟩_{Θ; κ̄; l}`: the arguments `t̄` of the telescope `Θ`, whose entries live in the sorts
+`κ̄`, packed as a term of `⟨Θ⟩_{κ̄; l}`, the nested pairs of the arguments, which end with the unit
+of `U_l`; each pair carries its instance, which the rest of the telescope, instantiated by the
 arguments before it, gives.
 RFC: `\mathsf{pack}_{\bar t}` -/
 def Args.pack {Γ : Scope} : {ps : List Parameter} → Args k Γ ps → Telescope k Γ ps →
@@ -439,9 +439,9 @@ def Term.atPack {Γ : Scope} {ps : List Parameter} (e : Term k (.var :: Γ)) (Θ
   (e.rename (Ren.lift (Ren.weakenN ps.length))).subst₀
     (Subst₀.single ((Args.bound ps).pack (Θ.rename (Ren.weakenN ps.length)) κs l))
 
-/-- The term `e` at the packing of the variables of a telescope that starts with an entry `x : A`, in
-the branch of the pair of `x` and `y`, is the term `e` at the pair of `x` and of the packing of the
-variables of the rest, which unpacks `y`. -/
+/-- The term `e` at the packing of the variables of a telescope that starts with an entry `x : A`,
+in the branch of the pair of `x` and `y`, is the term `e` at the pair of `x` and of the packing of
+the variables of the rest, which unpacks `y`. -/
 theorem Term.atPack_pair {Γ : Scope} {p : Parameter} {ps : List Parameter} (q : Grade)
     (A : Term k Γ) (Θ : Telescope k (.var :: Γ) ps) (κA : Universe k) (κs : List (Universe k))
     (l : Level k) (e : Term k (.var :: Γ)) :
@@ -633,9 +633,9 @@ def Term.positions {Γ : Scope} {ps : List Parameter} (κ : Universe k) (r χ : 
     (Prelude.doneGrade κ.quality) χ (S.pack κs (Telescope.packLevel κs .zero)) T
 
 /-- `pos_{Θ̄}(B, T)`: the type of the branch of a destructor whose declared result is `B` and whose
-result is `T`, at the states `Ss` of the block whose names are `names`: the positions of the state of
-the type of the block that `B` names, of the sort `κ`, with the constant `χ` of the ownership of the
-result, if `B` is an instance of a type of the block, and `T` otherwise.
+result is `T`, at the states `Ss` of the block whose names are `names`: the positions of the state
+of the type of the block that `B` names, of the sort `κ`, with the constant `χ` of the ownership of
+the result, if `B` is an instance of a type of the block, and `T` otherwise.
 RFC: `\mathsf{pos}_{\bar\Theta}` -/
 def Term.branchResult {k' : Nat} {Ψ Γ : Scope} (names : List Name) (B : Term k' Ψ)
     (κ : Universe k) (r χ : Grade) (Ss : States k Γ) (T : Term k Γ) : Term k Γ :=
@@ -668,11 +668,11 @@ def Term.resume {Γ Δ : Scope} {ps' : List Parameter} (r : Grade) (D : Name) (q
           (gs.rename Ren.weaken) ps'))
       (.cons 1 0 #v[] (.var₀ .zero) .nil))
 
-/-- The observation of a corecursor of the grade `r` of the instance `D'.{s̄; l̄; p̄} ā`, of the sort
-`κ`, with the states `Ss` and the branches `gs`, by a destructor whose result is an instance of the
-type `rec` of the block whose names are `names`, if any, and the constant of the ownership of whose
-result is `χ`, at the branch `v` at the state and the arguments: `resume(v)` for the corecursor of
-the instance of `rec`, if the destructor is recursive, and `v` otherwise.
+/-- The observation of a corecursor of the grade `r` of the instance `D'.{s̄; l̄; p̄} ā`, of the
+sort `κ`, with the states `Ss` and the branches `gs`, by a destructor whose result is an instance of
+the type `rec` of the block whose names are `names`, if any, and the constant of the ownership of
+whose result is `χ`, at the branch `v` at the state and the arguments: `resume(v)` for the
+corecursor of the instance of `rec`, if the destructor is recursive, and `v` otherwise.
 RFC: `\mathsf{resume}_B` -/
 def Term.observed {Γ Δ : Scope} (names : List Name) (rec : Option Name) (r : Grade)
     (qs : List Quality) (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Γ Δ)

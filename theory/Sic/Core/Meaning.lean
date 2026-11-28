@@ -51,14 +51,14 @@ def levelRel (sig : Signature) (ι : Interpretation) (n : Nat) : LevelRel :=
 termination_by n
 decreasing_by all_goals assumption
 
-/-- `eq(v) = R`: the closed canonical type `v` is a type of a sort, whose canonical terms are equal by
-`R`, or a proposition, whose closed terms are equal by `R`. -/
+/-- `eq(v) = R`: the closed canonical type `v` is a type of a sort, whose canonical terms are equal
+by `R`, or a proposition, whose closed terms are equal by `R`. -/
 inductive HasEq (sig : Signature) (ι : Interpretation) (v : Term 0 []) (R : TermRel) : Prop where
   /-- A type of the universe `U_n`.
   RFC: `\mathsf{eq}_{\mathsf{type}}` -/
   | univ (n : Nat) (h : (levelRel sig ι n).univ v R)
-  /-- `(eq_true)` and `(eq_false)`: a proposition of `Ω_n` whose truth is `b`, whose closed terms are
-  all equal proofs when it is true, and none when it is false.
+  /-- `(eq_true)` and `(eq_false)`: a proposition of `Ω_n` whose truth is `b`, whose closed terms
+  are all equal proofs when it is true, and none when it is false.
   RFC: `\mathsf{eq}_{\mathsf{true}}`
   RFC: `\mathsf{eq}_{\mathsf{false}}` -/
   | prop (n : Nat) (b : Prop) (h : (levelRel sig ι n).prop v b) (hR : ∀ t u, R t u ↔ b)
@@ -160,9 +160,9 @@ def Subst.tail {k : Nat} {Γ Δ : Scope} {e : Scope.Entry} (σ : Subst k Γ (e :
 
 /--
 `(σ₁, σ₂) ∈ eq(Γ)`: two equal closed substitutions of `Γ`, which give each variable equal closed
-terms of its type, and each second-order variable abstractions whose instances by equal arguments are
-equal terms of its type; the arguments of a telescope are the equal substitutions of the context it
-forms.
+terms of its type, and each second-order variable abstractions whose instances by equal arguments
+are equal terms of its type; the arguments of a telescope are the equal substitutions of the context
+it forms.
 RFC: `\mathsf{eq}_\varepsilon`
 RFC: `\mathsf{eq}_x`
 RFC: `\mathsf{eq}_X`
@@ -353,15 +353,16 @@ def ValidDestructorsΓ (sig : Signature) (ι : Interpretation) {Γ : Scope} {ns 
     ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ → ValidEqDestructors₀ sig ι κ inst rs nested ds σ₁ σ₂
 
 /-- `Σ ⊨ Θ₁ ≡ Θ₂ : κ` for the fields of two constructors of a block whose types are named `names`,
-whose nestings `rs` gives: the fields without position are equal types of a sort that `κ` bounds, the recursive fields of the type `D`,
-whose nesting is the position that holds `D`, are the instances `inst₁ D` and `inst₂ D` of the
-block, and the nested fields, whose nesting is that of an instance, have one equality of their
-terms by the graph of the nestings of the sort `κ`, whatever the relations `R` given at their
-positions for the instances of the block, and one relation of run time, for each program and
-whatever the relations `Q` given at their positions, if `κ` is a universe, and are equal types of a
-sort that `κ` bounds when the instances of the types of the block are equal types of `κ`; the
-rest of them are equal for every pair of equal terms of the fields without position, and for every
-pair of terms of the others, on which they do not depend; the meaning ignores their grades.
+whose nestings `rs` gives: the fields without position are equal types of a sort that `κ` bounds,
+the recursive fields of the type `D`, whose nesting is the position that holds `D`, are the
+instances `inst₁ D` and `inst₂ D` of the block, and the nested fields, whose nesting is that of an
+instance, have one equality of their terms by the graph of the nestings of the sort `κ`, whatever
+the relations `R` given at their positions for the instances of the block, and one relation of run
+time, for each program and whatever the relations `Q` given at their positions, if `κ` is a
+universe, and are equal types of a sort that `κ` bounds when the instances of the types of the block
+are equal types of `κ`; the rest of them are equal for every pair of equal terms of the fields
+without position, and for every pair of terms of the others, on which they do not depend; the
+meaning ignores their grades.
 RFC: `{\vDash}\mathsf{fields}_\varepsilon`
 RFC: `{\vDash}\mathsf{fields}_{,}`
 RFC: `{\vDash}\mathsf{fields}_{\mathsf{rec}}`

@@ -35,8 +35,8 @@ theorem Signature.Distinct.pairCase (hd : sig.Distinct) (hpre : sig.HasPrelude) 
   | 0, _ => rfl
 
 /-- A closed term of the packing of a closed telescope, related to an address, computes to the
-nested pairs of arguments of the telescope, which the meaning relates to themselves, and the value at
-the address unpacks into addresses to which the arguments are related, each at the type of its
+nested pairs of arguments of the telescope, which the meaning relates to themselves, and the value
+at the address unpacks into addresses to which the arguments are related, each at the type of its
 entry, when its grade is used at run time, and at the multiplicity at run time of its grade and the
 requirement at run time of its requirement, in a signature whose names are distinct and that holds
 the prelude. -/

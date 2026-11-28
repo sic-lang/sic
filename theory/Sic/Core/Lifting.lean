@@ -451,9 +451,9 @@ def TypeDeclaration.liftingType (decl : TypeDeclaration) (F : Name) (S : List Na
 variables of `decl`, the quality `s_C` of the sorts of the motives, the level `l_Y` of the sort of
 the motive of each parameter `Y` of `S`, the grades `r` and `ς`, and the factor `φ_Y` and the
 ownership `χ_Y` of the results that are the motive of each parameter `Y` of `S`, with the
-constraint of `decl`; its parameters are those of `decl`, each parameter of `S` followed by its motive, and a term
-`y` of `F` at these parameters, and its sort has the quality `s_C` and the level of `decl` joined to
-the levels of the motives.
+constraint of `decl`; its parameters are those of `decl`, each parameter of `S` followed by its
+motive, and a term `y` of `F` at these parameters, and its sort has the quality `s_C` and the level
+of `decl` joined to the levels of the motives.
 It uses its parameters with the least grades, which state nothing, and declares no parameter in
 which it is strictly positive.
 RFC: `\mathsf{lifting}_{\mathcal{D}}`
@@ -537,8 +537,8 @@ inductive Destructors.Factor (sig : Signature) :
   RFC: `\mathsf{factor}_{\bar d\varepsilon}` -/
   | nil {k : Nat} {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} :
       Destructors.Factor sig ρ (.nil : Destructors k Γ' []) none
-  /-- A destructor, of the grade `p`, whose result has the factor `π`, followed by destructors of the
-  meet `π'`.
+  /-- A destructor, of the grade `p`, whose result has the factor `π`, followed by destructors of
+  the meet `π'`.
   RFC: `\mathsf{factor}_{\bar d,}` -/
   | cons {k : Nat} {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q ς : Grade} {Θ : Telescope k Γ' ps}
@@ -684,10 +684,10 @@ theorem Lifting.resultGrade_run_eq_zero :
   decide
 
 /--
-`Σ ⊢ d̄ ↑ y = d̄'`: the destructors `d̄'` are the destructors `d̄` of a codata type lifted at the term
-`y` of this type, where `κ` is the sort of the lifting, `o` gives the observation of `y` by each
-destructor, `θ` these observations for the destructors before `d̄`, on which `d̄` depend, and `ρ` the
-variables lifted and their motives.
+`Σ ⊢ d̄ ↑ y = d̄'`: the destructors `d̄'` are the destructors `d̄` of a codata type lifted at the
+term `y` of this type, where `κ` is the sort of the lifting, `o` gives the observation of `y` by
+each destructor, `θ` these observations for the destructors before `d̄`, on which `d̄` depend, and
+`ρ` the variables lifted and their motives.
 -/
 inductive Destructors.Lifts {Γ₀ : Scope} (sig : Signature) (v : Lifting.Variables) (κ : Universe k)
     (o : Name → (ps : List Parameter) → Term k (Γ₀.extend ps.length)) :

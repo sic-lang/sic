@@ -134,8 +134,8 @@ structure HasWellBehavedZero (α : Type) [Add α] [Mul α] [Min α] (zero one : 
   RFC: `0_\xi.{\cdot}` -/
   mul_eq_zero : ∀ a b : α, a * b = zero → a = zero ∨ b = zero
 
-/-- The order of a meet, `a ≤ b` when `a = a ⊓ b`, as in ADE, which the multiplicities and the grades
-take as their order.
+/-- The order of a meet, `a ≤ b` when `a = a ⊓ b`, as in ADE, which the multiplicities and the
+grades take as their order.
 RFC: `\mathsf{order}_\xi` -/
 def order {α : Type} [Min α] (a b : α) : Prop :=
   a = a ⊓ b
@@ -160,10 +160,11 @@ structure IsModality (α : Type) [Add α] [Mul α] [Min α] (zero one : α) : Pr
   /-- The zero is well behaved. -/
   zero : HasWellBehavedZero α zero one
 
-/-- Proves a record of laws, such as `IsModality`, on a type whose quantifiers are decidable, such as
-a finite one: splits the record into its laws, then decides each of them. It splits every goal that
-is a structure, so a law that is itself a conjunction, an existential or an equivalence, rather than
-a quantified statement, is split too, and its parts must then be decidable on their own. -/
+/-- Proves a record of laws, such as `IsModality`, on a type whose quantifiers are decidable, such
+as a finite one: splits the record into its laws, then decides each of them.
+It splits every goal that is a structure, so a law that is itself a conjunction, an existential or
+an equivalence, rather than a quantified statement, is split too, and its parts must then be
+decidable on their own. -/
 macro "decide_laws" : tactic => `(tactic| ((repeat' constructor) <;> decide))
 
 namespace IsModality

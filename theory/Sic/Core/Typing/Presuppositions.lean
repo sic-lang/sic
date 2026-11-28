@@ -28,8 +28,8 @@ variable {sig : Signature} {k : Nat}
 /-! ## Presuppositions
 
 Every judgment holds in a well-formed signature, and the signature that a well-formed signature
-extends is well formed: each rule has a premise that is a judgment in the same signature, down to the
-rule `(ctx_ε)`, whose premise is `⊢ Σ`.
+extends is well formed: each rule has a premise that is a judgment in the same signature, down to
+the rule `(ctx_ε)`, whose premise is `⊢ Σ`.
 The proof is by the induction on the derivations, through such a premise, with the fields of the
 records as its motives, which also gives the well-formedness of the contexts.
 -/
