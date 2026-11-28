@@ -65,27 +65,33 @@ structure SoundnessIn : Prop where
       ValidConstantDefinition sigM ι d
   /-- A well-formed context. -/
   wfCtx : ∀ {ι : Interpretation} {sigM sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ},
-    sigM.Distinct → sigM.LiftsInOrder → sigM.ValidEntries ι sig → WfCtx sig ctx → ValidCtx sigM ι ctx
+    sigM.Distinct → sigM.LiftsInOrder → sigM.ValidEntries ι sig → WfCtx sig ctx →
+      ValidCtx sigM ι ctx
   /-- A type. -/
   wfType : ∀ {ι : Interpretation} {sigM sig : Signature} {k : Nat} {Γ : Scope}
-    {ctx : Context k Γ} {A : Term k Γ}, sigM.Distinct → sigM.LiftsInOrder → sigM.ValidEntries ι sig →
+    {ctx : Context k Γ} {A : Term k Γ},
+      sigM.Distinct → sigM.LiftsInOrder → sigM.ValidEntries ι sig →
       WfType sig ctx A → ValidType sigM ι ctx A
   /-- An equality of types. -/
   eqType : ∀ {ι : Interpretation} {sigM sig : Signature} {k : Nat} {Γ : Scope}
-    {ctx : Context k Γ} {A B : Term k Γ}, sigM.Distinct → sigM.LiftsInOrder → sigM.ValidEntries ι sig →
+    {ctx : Context k Γ} {A B : Term k Γ},
+      sigM.Distinct → sigM.LiftsInOrder → sigM.ValidEntries ι sig →
       EqType sig ctx A B → ValidEqType sigM ι ctx A B
   /-- A typing. -/
   hasType : ∀ {ι : Interpretation} {sigM sig : Signature} {k : Nat} {Γ : Scope}
-    {ctx : Context k Γ} {t A : Term k Γ}, sigM.Distinct → sigM.LiftsInOrder → sigM.ValidEntries ι sig →
+    {ctx : Context k Γ} {t A : Term k Γ},
+      sigM.Distinct → sigM.LiftsInOrder → sigM.ValidEntries ι sig →
       HasType sig ctx t A → ValidTerm sigM ι ctx t A
   /-- An equality of terms. -/
   eqTerm : ∀ {ι : Interpretation} {sigM sig : Signature} {k : Nat} {Γ : Scope}
-    {ctx : Context k Γ} {t u A : Term k Γ}, sigM.Distinct → sigM.LiftsInOrder → sigM.ValidEntries ι sig →
+    {ctx : Context k Γ} {t u A : Term k Γ},
+      sigM.Distinct → sigM.LiftsInOrder → sigM.ValidEntries ι sig →
       EqTerm sig ctx t u A → ValidEqTerm sigM ι ctx t u A
   /-- Arguments of a telescope. -/
   hasArgs : ∀ {ι : Interpretation} {sigM sig : Signature} {k : Nat} {Γ : Scope}
     {ps : List Parameter} {ctx : Context k Γ} {ts : Args k Γ ps} {Θ : Telescope k Γ ps},
-      sigM.Distinct → sigM.LiftsInOrder → sigM.ValidEntries ι sig → HasArgs sig ctx ts Θ → ValidArgs sigM ι ctx ts Θ
+      sigM.Distinct → sigM.LiftsInOrder → sigM.ValidEntries ι sig → HasArgs sig ctx ts Θ →
+        ValidArgs sigM ι ctx ts Θ
   /-- Equal arguments of a telescope. -/
   eqArgs : ∀ {ι : Interpretation} {sigM sig : Signature} {k : Nat} {Γ : Scope}
     {ps : List Parameter} {ctx : Context k Γ} {ts us : Args k Γ ps} {Θ : Telescope k Γ ps},
@@ -94,13 +100,13 @@ structure SoundnessIn : Prop where
   /-- Arguments of an instance. -/
   hasInstanceArgs : ∀ {ι : Interpretation} {sigM sig : Signature} {k : Nat} {Γ Δ : Scope}
     {ctx : Context k Γ} {as : InstanceArgs k Γ Δ} {params : Context k Δ},
-      sigM.Distinct → sigM.LiftsInOrder → sigM.ValidEntries ι sig → HasInstanceArgs sig ctx as params →
-        ValidInstanceArgs sigM ι ctx as params
+      sigM.Distinct → sigM.LiftsInOrder → sigM.ValidEntries ι sig →
+        HasInstanceArgs sig ctx as params → ValidInstanceArgs sigM ι ctx as params
   /-- Equal arguments of instances. -/
   eqInstanceArgs : ∀ {ι : Interpretation} {sigM sig : Signature} {k : Nat} {Γ Δ : Scope}
     {ctx : Context k Γ} {as₁ as₂ : InstanceArgs k Γ Δ} {params : Context k Δ},
-      sigM.Distinct → sigM.LiftsInOrder → sigM.ValidEntries ι sig → EqInstanceArgs sig ctx as₁ as₂ params →
-        ValidEqInstanceArgs sigM ι ctx as₁ as₂ params
+      sigM.Distinct → sigM.LiftsInOrder → sigM.ValidEntries ι sig →
+        EqInstanceArgs sig ctx as₁ as₂ params → ValidEqInstanceArgs sigM ι ctx as₁ as₂ params
   /-- A telescope in a sort. -/
   wfTelescope : ∀ {ι : Interpretation} {sigM sig : Signature} {k : Nat} {Γ : Scope}
     {ps : List Parameter} {ctx : Context k Γ} {Θ : Telescope k Γ ps} {κ : Universe k},
@@ -539,8 +545,9 @@ theorem soundnessIn : SoundnessIn := by
         simp only [Context.atLevels, Term.atLevels] at ih
         replace ih : ValidTermΓ sigM ι _ _ ((((A₀'.rename (Ren.liftN 2 (Ren.weakenN 3))).rename
             (Ren.liftN 2 (Ren.weakenN ps₁.length))).instantiate
-              (Args.cons (p := p₀) ((Term.var₀ (.succ (.succ .zero)) : Term k (Γ.extend 3)).observation
-                T'.name qs ls ps (as.rename (Ren.weakenN 3)) d ps₁)
+              (Args.cons (p := p₀)
+                ((Term.var₀ (.succ (.succ .zero)) : Term k (Γ.extend 3)).observation
+                  T'.name qs ls ps (as.rename (Ren.weakenN 3)) d ps₁)
               (Args.cons (p := p₀) ((Term.var₀ (.succ .zero) : Term k (Γ.extend 3)).observation
                 T'.name qs ls ps (as.rename (Ren.weakenN 3)) d ps₁) .nil))).substLevels L') := ih
         erw [Term.substLevels_instantiate, Context.substLevels_append,
@@ -580,7 +587,8 @@ theorem soundnessIn : SoundnessIn := by
         (Motives.get_substLevels_of _ hC)
         (ValidRecursorPremises.atLevels ρ hCs
           (fun j T' C' hj hC' => hCt_ih j T' C' hj hC' hdis hord hι ρ) hus)
-        (fun i j T' con hi => let ⟨_, hu⟩ := hus i j T' con hi; ⟨_, Branches.get_substLevels_of _ hu⟩)
+        (fun i j T' con hi =>
+          let ⟨_, hu⟩ := hus i j T' con hi; ⟨_, Branches.get_substLevels_of _ hu⟩)
         (Constructor.ResultTypes.forall_substLevels_ofTypeDeclarations
           (fun _ he => (hι _ he).1) _ hRs)
         (Constructor.ResultTypes.forall_substLevels_ofTypeDeclarations
@@ -754,7 +762,8 @@ theorem soundnessIn : SoundnessIn := by
           let ⟨_, hC₂⟩ := hCs₂ j T' hj
           have hCv := hCt_ih j T' C' _ hj hC' hC₂ hdis hord hι ρ
           hCv.trans hCv.symm) hus₁)
-        (fun i j T' con hi => let ⟨_, hu⟩ := hus₂ i j T' con hi; ⟨_, Branches.get_substLevels_of _ hu⟩)
+        (fun i j T' con hi =>
+          let ⟨_, hu⟩ := hus₂ i j T' con hi; ⟨_, Branches.get_substLevels_of _ hu⟩)
         (Constructor.ResultTypes.forall_substLevels_ofTypeDeclarations
           (fun _ he => (hι _ he).1) _ hRs₁)
         (Constructor.ResultTypes.forall_substLevels_ofTypeDeclarations
@@ -1024,8 +1033,8 @@ structure DeclarationSoundnessIn : Prop where
     {I : Instance decl.sorts decl.grades} {Γ : Scope} {as : InstanceArgs decl.levels Γ decl.scope}
     {ctx : Context decl.levels Γ} {ps : List Parameter} {Θ : Telescope decl.levels Γ ps}
     {κ : Universe decl.levels},
-      sigM.Distinct → sigM.LiftsInOrder → sigM.ValidEntries ι sig → (∀ e ∈ sig, ∀ D ∈ decl.names, D ∉ e.names) →
-        WfFields sig decl I as ctx Θ κ →
+      sigM.Distinct → sigM.LiftsInOrder → sigM.ValidEntries ι sig →
+        (∀ e ∈ sig, ∀ D ∈ decl.names, D ∉ e.names) → WfFields sig decl I as ctx Θ κ →
           ValidFields sigM ι ctx decl.names (fun D => decl.blockInstance I D as)
           (Θ.nestAt decl.names) Θ κ
   /-- The destructors of a codata type in a sort. -/
@@ -1033,9 +1042,10 @@ structure DeclarationSoundnessIn : Prop where
     {I : Instance decl.sorts decl.grades} {Γ : Scope} {ns : List Name} {ν : Nesting Nat Γ}
     {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ}
     {ds : Destructors decl.levels Γ ns} {κ : Universe decl.levels},
-      sigM.Distinct → sigM.LiftsInOrder → sigM.ValidEntries ι sig → WfDestructors sig decl I @ν as ctx ds κ →
-        ValidDestructors sigM ι ctx (fun D => decl.blockInstance I D as)
-          (ds.recursionAt decl.names) (ds.nestedAt @ν) ds κ
+      sigM.Distinct → sigM.LiftsInOrder → sigM.ValidEntries ι sig →
+        WfDestructors sig decl I @ν as ctx ds κ →
+          ValidDestructors sigM ι ctx (fun D => decl.blockInstance I D as)
+            (ds.recursionAt decl.names) (ds.nestedAt @ν) ds κ
   /-- A well-formed type declaration. -/
   wfTypeDeclaration : ∀ {ι : Interpretation} {sigM sig : Signature} {decl : TypeDeclaration},
     sigM.Distinct → sigM.LiftsInOrder → sigM.ValidEntries ι sig → WfTypeDeclaration sig decl →
@@ -1069,8 +1079,8 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
       rw [show (fun D => (decl.blockInstance I D (as.rename Ren.weaken)).atLevels ρ) =
           fun D => ((decl.blockInstance I D as).atLevels ρ).rename Ren.weaken from
         funext fun D => Term.substLevels_rename _ _ (decl.blockInstance I D as)] at hΘ'
-      exact ValidFieldsΓ.cons (soundnessIn.hasType hdis hord hι hA ρ) (Universe.substLevels_bounded _ hκ)
-        hn hΘ'
+      exact ValidFieldsΓ.cons (soundnessIn.hasType hdis hord hι hA ρ)
+        (Universe.substLevels_bounded _ hκ) hn hΘ'
   case wfFields_recursive =>
     intro sig decl I Γ as ctx ps q p D Θ κ hD hΘ hp hΘ_ih ι sigM hdis hord hι fresh
     exact fun ρ => by
@@ -1093,13 +1103,14 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
       hdis hord hι fresh
     exact fun ρ => by
       have hΘ' := hΘ_ih hdis hord hι fresh ρ
-      show ValidFieldsΓ sigM ι _ _ _ _ (.cons _ _ ((A₀.instantiate (decl.blockArgs I as)).atLevels ρ)
-        ((Θ.rename Ren.weaken).substLevels fun i => .ofNat (ρ i))) _
+      show ValidFieldsΓ sigM ι _ _ _ _
+        (.cons _ _ ((A₀.instantiate (decl.blockArgs I as)).atLevels ρ)
+          ((Θ.rename Ren.weaken).substLevels fun i => .ofNat (ρ i))) _
       rw [Telescope.substLevels_rename]
       refine ValidFieldsΓ.nested (νs := νs)
         (by simp [Telescope.nestAt, Telescope.nest, hn]) (fun σ₁ σ₂ hσ => ?_) ?_
-      · have h := Term.validBlockNest (soundnessIn.typingSound hdis hord) hdis hι hpre fresh I as hA₀ hκ hq
-          hpos ρ hσ
+      · have h := Term.validBlockNest (soundnessIn.typingSound hdis hord) hdis hι hpre fresh I as
+          hA₀ hκ hq hpos ρ hσ
         rw [hn] at h
         exact ⟨h.1, fun _ => h.2.1, h.2.2⟩
       · have hr : (fun i => (Telescope.cons q p (A₀.instantiate (decl.blockArgs I as))
@@ -1324,7 +1335,8 @@ structure Soundness : Prop where
 terms of their types. -/
 theorem soundness_wfSig {ι : Interpretation} {sig : Signature} (hι : ValidInterpretation ι sig)
     (h : WfSig sig) : ValidSig ι sig :=
-  ⟨h.distinct, fun e he => (WfSig.validEntries hι h.distinct h.liftsInOrder sig h (List.suffix_refl _) e he).2⟩
+  ⟨h.distinct, fun e he =>
+    (WfSig.validEntries hι h.distinct h.liftsInOrder sig h (List.suffix_refl _) e he).2⟩
 
 -- ADE: `fundamental`, in `Definition/LogicalRelation/Fundamental.agda`, for the judgments in a
 -- context.

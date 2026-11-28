@@ -415,7 +415,8 @@ inductive DesRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Leve
       (hB : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms →
         ∃ v, Computesι sig ι (B.subst (Subst.append θ ts.toSubst)) v)
       (hF : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms → ∀ v,
-        Computesι sig ι (B.subst (Subst.append θ ts.toSubst)) v → FieldRel sig ι n below s v (F ts.terms))
+        Computesι sig ι (B.subst (Subst.append θ ts.toSubst)) v →
+        FieldRel sig ι n below s v (F ts.terms))
       (hBresp : ∀ ts us, SΘ ts us → ∀ t u, F ts t u ↔ F us t u)
       (G : Term 0 (Scope.extend [] ps.length) → ObsRel)
       (hG : ∀ f, AbstractionRel SΘ F f f →
@@ -450,7 +451,8 @@ RFC: `\mathsf{ty}_\Downarrow`
 inductive FieldRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : LevelRel.Below n) :
     Quality → Term 0 [] → TermRel → Prop where
   /-- A type of `U_n`. -/
-  | univ {s : Quality} {v : Term 0 []} {R : TermRel} (hs : s = .type) (h : UnivRel sig ι n below v R) :
+  | univ {s : Quality} {v : Term 0 []} {R : TermRel} (hs : s = .type)
+      (h : UnivRel sig ι n below v R) :
       FieldRel sig ι n below s v (R.computed sig ι)
   /-- A type of `U_m`, for `m < n`. -/
   | univBelow {s : Quality} {v : Term 0 []} {R : TermRel} (hs : s = .type) (m : Nat) (hm : m < n)
@@ -459,7 +461,8 @@ inductive FieldRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Le
   | prop {s : Quality} {v : Term 0 []} {b : Prop} (h : PropRel sig ι n below v b) :
       FieldRel sig ι n below s v fun _ _ => b
   /-- A proposition of `Ω_m`, for `m < n`. -/
-  | propBelow {s : Quality} {v : Term 0 []} {b : Prop} (m : Nat) (hm : m < n) (h : (below m hm).prop v b) :
+  | propBelow {s : Quality} {v : Term 0 []} {b : Prop} (m : Nat) (hm : m < n)
+      (h : (below m hm).prop v b) :
       FieldRel sig ι n below s v fun _ _ => b
 
 /--

@@ -69,8 +69,8 @@ theorem TypeDeclaration.blockInstance_atLevels_subst (decl : TypeDeclaration) {q
   rw [List.ofFn_getFin, List.ofFn_getFin, InstanceArgs.identity_substLevels,
     InstanceArgs.identity_subst_toSubst]
   exact .inst D qs ps (Level.ListEquiv.of_getFin (by simp) hl fun i => by
-      simp only [List.getFin, List.get_eq_getElem, List.getElem_map, List.getElem_ofFn, Fin.val_cast,
-        Level.subst]
+      simp only [List.getFin, List.get_eq_getElem, List.getElem_map, List.getElem_ofFn,
+        Fin.val_cast, Level.subst]
       exact Level.ofNat_closedValue _) (InstanceArgs.LevelEquiv.refl as)
 
 /-- The fields of a constructor at the values of the levels `ls`, substituted by the arguments `ā`,
@@ -812,7 +812,8 @@ theorem FieldRel.validEqTerm (hd : sig.Distinct) {n : Nat} {s : Quality} {A v t 
     (hA : Computesι sig ι A v) (htu : F t u) : ValidEqTerm₀ sig ι t u A := by
   have huniv : ∀ m R, (levelRel sig ι m).univ v R → R.computed sig ι t u →
       ValidEqTerm₀ sig ι t u A := fun m R hR ⟨w₁, w₂, h₁, h₂, hw⟩ =>
-    ⟨⟨hd, v, v, R, hA, hA, .univ m hR, .univ m hR, fun _ _ => .rfl⟩, fun _ => ⟨v, w₁, w₂, R, hA, h₁, h₂, .univ m hR, hw⟩,
+    ⟨⟨hd, v, v, R, hA, hA, .univ m hR, .univ m hR, fun _ _ => .rfl⟩,
+      fun _ => ⟨v, w₁, w₂, R, hA, h₁, h₂, .univ m hR, hw⟩,
       fun hp => (Computesι.not_computesToProp hd hA hR hp).elim⟩
   have hprop : ∀ m b, (levelRel sig ι m).prop v b → b → ValidEqTerm₀ sig ι t u A :=
     fun m b hP hb =>
@@ -877,7 +878,8 @@ theorem TelRel.of_eqSubst {n : Nat} {s : Quality} :
       TelRel sig ι n (fun m _ => levelRel sig ι m) s rs Θ S →
       Θ.NestHeads sig ι n s (fun i => ∃ νs, rs i = .inst νs) →
       (∀ i, Nest.All
-        (fun x => NestRel sig ι n (fun m _ => levelRel sig ι m) .type .type .plain x.1 x.2) (rs i)) →
+        (fun x => NestRel sig ι n (fun m _ => levelRel sig ι m) .type .type .plain x.1 x.2)
+        (rs i)) →
       (ts us : Args 0 [] ps) →
       EqSubst sig ι (Context.empty.append Θ) ts.toSubst us.toSubst → S ts.terms us.terms
   | [], .nil, _, _, .nil, _, _, .nil, .nil, _ => trivial
@@ -905,7 +907,8 @@ theorem TelRel.to_eqSubst (hd : sig.Distinct) {n : Nat} {s : Quality} :
       TelRel sig ι n (fun m _ => levelRel sig ι m) s rs Θ S →
       Θ.NestHeads sig ι n s (fun i => ∃ νs, rs i = .inst νs) →
       (∀ i, Nest.All
-        (fun x => NestRel sig ι n (fun m _ => levelRel sig ι m) .type .type .plain x.1 x.2) (rs i)) →
+        (fun x => NestRel sig ι n (fun m _ => levelRel sig ι m) .type .type .plain x.1 x.2)
+        (rs i)) →
       (ts us : Terms 0 []) → S ts us →
         ∃ ts' us' : Args 0 [] ps, ts'.terms = ts ∧ us'.terms = us ∧
           EqSubst sig ι (Context.empty.append Θ) ts'.toSubst us'.toSubst
@@ -1478,7 +1481,8 @@ theorem ValidTypeDeclaration.univRel (hd : sig.Distinct) {decl : TypeDeclaration
       (levelRel_univ_iff.2 (hU T' hT').1) (levelRel_univ_iff.2 (hU T' hT').2) fun P =>
         have ⟨_, _, hR⟩ := hv.runUnivRel hd hdecl hqp hl hadm has hs P
         ⟨_, levelRel_run_iff.2 (hR T' hT').1, levelRel_run_iff.2 (hR T' hT').2⟩
-  obtain ⟨-, -, hiff⟩ := hS₀ (fun D => (DataType.blockRel decl.dataTypes S D).computed sig ι) T hT c hc
+  obtain ⟨-, -, hiff⟩ :=
+    hS₀ (fun D => (DataType.blockRel decl.dataTypes S D).computed sig ι) T hT c hc
   obtain ⟨hof, hto⟩ := hiff hRf hV
   refine ⟨hof, hto, fun fs₁ fs₂ h => ?_⟩
   have hper : IsPer (S (DataType.blockRel decl.dataTypes S) c) :=
@@ -1675,7 +1679,8 @@ theorem ValidEqTerm₀.ctor (hd : sig.Distinct) {decl : TypeDeclaration} {D : Na
     obtain ⟨S, hU, -, hmono, hrec, -, hiff⟩ := hv.univRel hd hdecl hqp hl hadm has hs
     have hU' := levelRel_univ_iff.2 (hU T hT).1
     have hrel : DataType.blockRel decl.dataTypes S T.name
-        (.ctor T.name qs ls ps as₁ con.name ts.terms) (.ctor T.name qs ls ps as₂ con.name us.terms) :=
+        (.ctor T.name qs ls ps as₁ con.name ts.terms)
+        (.ctor T.name qs ls ps as₂ con.name us.terms) :=
       DataType.blockRel_closed hmono hT ⟨con, hc, ts.terms, us.terms, ⟨qs, ls, ps, _, as₁, rfl⟩,
         ⟨qs, ls, ps, _, as₂, rfl⟩, ((hiff T hT con hc).1 ts us).2 hts⟩
     refine ⟨(ValidEqTerm₀.univType hI).left,

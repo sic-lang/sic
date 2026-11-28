@@ -44,7 +44,8 @@ theorem levelRel_run_iff {sig : Signature} {ι : Interpretation} {P : Program} {
 theorem RunRel.computed_congr {sig : Signature} {ι : Interpretation} {R R' : RunRel}
     (h : ∀ H t a, R H t a ↔ R' H t a) :
     ∀ H t a, R.computed sig ι H t a ↔ R'.computed sig ι H t a :=
-  fun H _ a => ⟨fun ⟨v, ht, hv⟩ => ⟨v, ht, (h H v a).1 hv⟩, fun ⟨v, ht, hv⟩ => ⟨v, ht, (h H v a).2 hv⟩⟩
+  fun H _ a =>
+    ⟨fun ⟨v, ht, hv⟩ => ⟨v, ht, (h H v a).1 hv⟩, fun ⟨v, ht, hv⟩ => ⟨v, ht, (h H v a).2 hv⟩⟩
 
 /-- `R^p` relates the same terms and addresses for relations `R` that do. -/
 theorem RunRel.atGrade_congr {p : Grade} {R R' : RunRel} {H : Heap} {t : Term 0 []} {a : Nat}
@@ -74,7 +75,8 @@ theorem DataType.runCtorRel_congr {j g k : Nat} {Δ : Scope} {sig : Signature} {
     (h : ∀ c ∈ T.constructors, ∀ H ts as, S c H ts as ↔ S' c H ts as) :
     ∀ H v a, T.runCtorRel sig I D S H v a ↔ T.runCtorRel sig I D S' H v a :=
   fun H _ _ =>
-    ⟨fun ⟨c, hc, i, ts, as, hv, hi, ha, hs⟩ => ⟨c, hc, i, ts, as, hv, hi, ha, (h c hc H ts as).1 hs⟩,
+    ⟨fun ⟨c, hc, i, ts, as, hv, hi, ha, hs⟩ =>
+        ⟨c, hc, i, ts, as, hv, hi, ha, (h c hc H ts as).1 hs⟩,
       fun ⟨c, hc, i, ts, as, hv, hi, ha, hs⟩ =>
         ⟨c, hc, i, ts, as, hv, hi, ha, (h c hc H ts as).2 hs⟩⟩
 
@@ -114,7 +116,8 @@ theorem RunAbstractionRel.congr {P : Program} {ps : List Parameter} {i : Nat}
     {ψ : ResultOwnership Grade ps.length} {ς : Grade}
     {SΘ SΘ' : RunFieldsRel} {F F' : Terms 0 [] → RunRel}
     (hS : ∀ H ts bs, SΘ H ts bs ↔ SΘ' H ts bs)
-    (hF : ∀ H (ts : Args 0 [] ps) bs, SΘ H ts.terms bs → ∀ H' t w, F ts.terms H' t w ↔ F' ts.terms H' t w)
+    (hF : ∀ H (ts : Args 0 [] ps) bs, SΘ H ts.terms bs →
+      ∀ H' t w, F ts.terms H' t w ↔ F' ts.terms H' t w)
     {f : Term 0 (Scope.extend [] ps.length)} {H : Heap} {a : Nat} :
     RunAbstractionRel P i ψ ς SΘ F f H a ↔ RunAbstractionRel P i ψ ς SΘ' F' f H a :=
   ⟨fun h H' hH ts bs hts ϖ =>
@@ -222,8 +225,9 @@ theorem RunUnivRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {
     | data h' _ _ hv' _ _ _ hS' =>
       subst hv
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hv'
-      exact DataType.runBlockRel_congr (fun X T hT c hc => RunTelRel.congr hd ihm ih (hS X T hT c hc)
-        _ _ (hS' X T hT c hc) fun _ => Nest.rel₃_refl (fun _ _ _ _ => .rfl) _) _
+      exact DataType.runBlockRel_congr (fun X T hT c hc =>
+        RunTelRel.congr hd ihm ih (hS X T hT c hc) _ _ (hS' X T hT c hc)
+          fun _ => Nest.rel₃_refl (fun _ _ _ _ => .rfl) _) _
     | codata h' _ _ hv' => subst hv; exact (hd.inst_data_codata h h' hv').elim
   | .codata h _ _ hv _ _ _ hS, _, h' => by
     cases h' with
@@ -291,10 +295,10 @@ theorem RunDesRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {n
       have hSS := TelRel.unique hd ihm hΘ _ _ hΘ'
       have hEE := AbstractionRel.unique_of_fieldRel hd ihm hΘ hB hF hΘ' hF'
       have hRΘΘ := RunTelRel.congr hd ihm ih hRΘ _ _ hRΘ' fun _ => .plain
-      have hAA := fun f H a => RunAbstractionRel.congr (P := P) (ps := ps) (i := i) (ψ := ψ) (ς := ς)
-        (f := f) (H := H)
-        (a := a) (F := R) (F' := R') hRΘΘ fun H ts bs hts =>
-          have hts' := RunTelRel.fieldsRel hd ihm hRΘ (fun _ => rfl) _ _ hΘ (fun _ => rfl) H _ bs hts
+      have hAA := fun f H a => RunAbstractionRel.congr (P := P) (ps := ps) (i := i) (ψ := ψ)
+        (ς := ς) (f := f) (H := H) (a := a) (F := R) (F' := R') hRΘΘ fun H ts bs hts =>
+          have hts' :=
+            RunTelRel.fieldsRel hd ihm hRΘ (fun _ => rfl) _ _ hΘ (fun _ => rfl) H _ bs hts
           have ⟨_, hv⟩ := hB ts hts'
           RunFieldRel.congr hd ihm ih (hR ts hts' _ hv) _ (hR' ts ((hSS _ _).1 hts') _ hv)
       exact fun H o a =>
@@ -304,7 +308,8 @@ theorem RunDesRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {n
           fun ⟨h₁, h₂, h₃⟩ =>
             have h₁' := (hEE _ _).2 h₁
             ⟨h₁', fun hp => (hAA _ H a).2 (h₂ hp),
-              (RunDesRel.congr hd ihm ih (hG _ h₁') _ _ (hG' _ h₁) (fun i => hRs (i + 1)) H o a).2 h₃⟩⟩
+              (RunDesRel.congr hd ihm ih (hG _ h₁') _ _ (hG' _ h₁)
+                (fun i => hRs (i + 1)) H o a).2 h₃⟩⟩
     | recursive _ hrs' => have h0 := hRs 0; rw [hrs, hrs'] at h0; cases h0
   | .recursive hi hrs hRΘ _ hG, _, _, h', hRs => by
     cases h' with
@@ -432,7 +437,8 @@ theorem RunNestDesRel.congr {sig : Signature} {ι : Interpretation} {P : Program
       have hRΘΘ := RunTelRel.congr hd ihm ih hRΘ _ _ hRΘ' fun _ => .plain
       have hAA := fun f H a => RunAbstractionRel.congr (P := P) (ps := ps) (i := i) (ψ := ψ)
         (ς := ς) (f := f) (H := H) (a := a) (F := R) (F' := R') hRΘΘ fun H ts bs hts =>
-          have hts' := RunTelRel.fieldsRel hd ihm hRΘ (fun _ => rfl) _ _ hΘ (fun _ => rfl) H _ bs hts
+          have hts' :=
+            RunTelRel.fieldsRel hd ihm hRΘ (fun _ => rfl) _ _ hΘ (fun _ => rfl) H _ bs hts
           RunNestRel.congr hd ihm ih (hR ts hts') _ _ (hR' ts ((hSS _ _).1 hts')) .plain
       exact fun H o a =>
         ⟨fun ⟨h₁, h₂, h₃⟩ => ⟨(hEE _ _).1 h₁, fun hp => (hAA _ H a).1 (h₂ hp),
@@ -456,7 +462,8 @@ theorem RunNestDesRel.congr {sig : Signature} {ι : Interpretation} {P : Program
         (hG' (.sort ⟨.type, .zero⟩)) (Nesting.lift_rel₃ hτ)
       exact fun H o a => and_congr
         (imp_congr_right fun _ => RunAbstractionRel.congr hRΘΘ fun H ts bs hts =>
-          have hts' := RunTelRel.fieldsRel hd ihm hRΘ (fun _ => rfl) _ _ hΘ (fun _ => rfl) H _ bs hts
+          have hts' :=
+            RunTelRel.fieldsRel hd ihm hRΘ (fun _ => rfl) _ _ hΘ (fun _ => rfl) H _ bs hts
           RunNestRel.congr hd ihm ih (hR ts hts') _ _ (hR' ts ((hSS _ _).1 hts')) hB)
         (hGG H o a)
 termination_by structural h _ _ _ _ => h

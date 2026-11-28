@@ -116,7 +116,8 @@ end
 /-- `Σ ⊢ Θ ⊕ X`: the fields `Θ` of a constructor are strictly positive in the variable `X`, as the
 type of each of them is. -/
 inductive Telescope.Positive (marks : Name → Nat → Prop) :
-    {Γ : Scope} → {e : Scope.Entry} → Var Γ e → {ps : List Parameter} → Telescope k Γ ps → Prop where
+    {Γ : Scope} → {e : Scope.Entry} → Var Γ e →
+    {ps : List Parameter} → Telescope k Γ ps → Prop where
   /-- No field.
   RFC: `\oplus_\varepsilon` -/
   | nil {Γ : Scope} {e : Scope.Entry} {x : Var Γ e} : Telescope.Positive marks x .nil

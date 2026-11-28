@@ -123,7 +123,8 @@ def ConstantDeclaration.Clause (sig : Signature) (ι : Interpretation) (c : Cons
         ((c.type inst).atLevels ρ)
 
 /-- `(⊨def)`: `Σ ⊨ f.{s̄; l̄; p̄} : A ▶ m ◀ p ≔ t`, in a signature whose names are distinct. -/
-def ValidConstantDefinition (sig : Signature) (ι : Interpretation) (d : ConstantDefinition) : Prop :=
+def ValidConstantDefinition (sig : Signature) (ι : Interpretation)
+    (d : ConstantDefinition) : Prop :=
   sig.Distinct ∧ d.Clause sig ι
 
 /-- `(⊨decl)`: `Σ ⊨ f.{s̄; l̄; p̄} : A ▶ m ◀ p`, in a signature whose names are distinct. -/
@@ -377,8 +378,8 @@ def ValidEqFields₀ (sig : Signature) (ι : Interpretation) (κ : Universe 0) (
     /- `(⊨fields_,)`. -/
     | .plain => (∃ κ₁, κ₁ ≼ κ ∧ ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁)) ∧
       ∀ v₁ v₂, ValidEqTerm₀ sig ι v₁ v₂ A₁ →
-        ValidEqFields₀ sig ι κ names inst₁ inst₂ (fun i => rs (i + 1)) (Θ₁.subst₀ (Subst₀.single v₁))
-          (Θ₂.subst₀ (Subst₀.single v₂))
+        ValidEqFields₀ sig ι κ names inst₁ inst₂ (fun i => rs (i + 1))
+          (Θ₁.subst₀ (Subst₀.single v₁)) (Θ₂.subst₀ (Subst₀.single v₂))
     /- `(⊨fields_rec)`. -/
     | .direct D => A₁ = inst₁ D ∧ A₂ = inst₂ D ∧
       ∀ v₁ v₂, ValidEqFields₀ sig ι κ names inst₁ inst₂ (fun i => rs (i + 1))
@@ -521,7 +522,8 @@ def ValidTypeDeclaration (sig : Signature) (ι : Interpretation) (decl : TypeDec
         (fun D => decl.blockInstance I D (.identity decl.scope)) ((c.fields I).nestAt decl.names)
         (c.fields I) (decl.sort I)
   | .codata Ts => ∀ I, decl.constraint I → ∀ T ∈ Ts,
-      ValidDestructors sig ι (decl.params I) (fun D => decl.blockInstance I D (.identity decl.scope))
+      ValidDestructors sig ι (decl.params I)
+        (fun D => decl.blockInstance I D (.identity decl.scope))
         ((T.body I).recursionAt decl.names)
         ((T.body I).nestedAt (Nesting.ofPositive T.positive)) (T.body I) (decl.sort I)
 

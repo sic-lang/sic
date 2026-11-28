@@ -205,7 +205,8 @@ RFC: `\mathsf{ren}_\vdash.\Theta_{\bar\kappa}`
 RFC: `\mathsf{ren}_\vdash.\Theta_\equiv` -/
 theorem stableUnderRenaming : StableUnderRenaming :=
   ⟨fun h hα => by
-      rw [Term.rename_eq_subst]; exact TypedRen.liftable.stable.wfType h (.base ⟨_, hα, fun _ => rfl⟩),
+      rw [Term.rename_eq_subst]; exact TypedRen.liftable.stable.wfType h
+        (.base ⟨_, hα, fun _ => rfl⟩),
     fun h hα => by
       rw [Term.rename_eq_subst, Term.rename_eq_subst]
       exact TypedRen.liftable.stable.eqType h (.base ⟨_, hα, fun _ => rfl⟩),

@@ -53,7 +53,8 @@ theorem Destructors.Factor.ofTypeDeclarations
       {ds : Destructors k Γ' ns} → {π : Option Grade} → Destructors.Factor sig ρ ds π →
         Destructors.Factor sig' ρ ds π
   | _, _, _, _, _, _, _, .nil => .nil
-  | _, _, _, _, _, _, _, .cons hB hds => .cons (hB.ofTypeDeclarations hs) (hds.ofTypeDeclarations hs)
+  | _, _, _, _, _, _, _, .cons hB hds =>
+    .cons (hB.ofTypeDeclarations hs) (hds.ofTypeDeclarations hs)
 
 end
 
@@ -89,7 +90,8 @@ theorem InstanceArgs.Lifts.ofTypeDeclarations
       {as' : InstanceArgs k Γ' Δ'} → InstanceArgs.Lifts sig v ρ ns as S ms as' →
         InstanceArgs.Lifts sig' v ρ ns as S ms as'
   | _, _, _, _, _, _, _, _, _, _, .nil => .nil
-  | _, _, _, _, _, _, _, _, _, _, .lifted has hB => .lifted (has.ofTypeDeclarations hs) (hB.ofTypeDeclarations hs)
+  | _, _, _, _, _, _, _, _, _, _, .lifted has hB =>
+    .lifted (has.ofTypeDeclarations hs) (hB.ofTypeDeclarations hs)
   | _, _, _, _, _, _, _, _, _, _, .absent has hB hn => .absent (has.ofTypeDeclarations hs) hB hn
 
 end

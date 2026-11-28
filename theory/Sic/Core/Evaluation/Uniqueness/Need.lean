@@ -44,7 +44,8 @@ theorem need_eq_zero : {ks : List RecursiveResult} →
   | .erased :: ks, h, hχ => need_eq_zero (ks := ks) (fun j => h (j + 1)) hχ
   | .field l :: ks, h, hχ => by
     show (ρ.references * Us.getD l 𝟘ᵛ b + Uχ b) + Demand.need ρ Us Uχ ks b = _
-    rw [h 0 _ l rfl rfl (by simp [RecursiveResult.factor]), hχ, need_eq_zero (ks := ks) (fun j => h (j + 1)) hχ]
+    rw [h 0 _ l rfl rfl (by simp [RecursiveResult.factor]), hχ,
+      need_eq_zero (ks := ks) (fun j => h (j + 1)) hχ]
     rfl
   | .nested l σ :: ks, h, hχ => by
     show (σ.factor * ρ * Us.getD l 𝟘ᵛ b + σ.factor * Uχ b) + Demand.need ρ Us Uχ ks b = _

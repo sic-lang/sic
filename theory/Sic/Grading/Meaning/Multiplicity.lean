@@ -27,7 +27,8 @@ def uses : Multiplicity → Set Nat
 
 @[simp] theorem mem_uses_zero {n : Nat} : n ∈ uses zero ↔ n = 0 := Iff.rfl
 @[simp] theorem mem_uses_one {n : Nat} : n ∈ uses one ↔ n = 1 := Iff.rfl
-@[simp] theorem mem_uses_omega {n : Nat} : n ∈ uses omega ↔ True := by simp only [uses, Set.mem_ofPred]
+@[simp] theorem mem_uses_omega {n : Nat} : n ∈ uses omega ↔ True := by
+  simp only [uses, Set.mem_ofPred]
 
 instance (n : Nat) (π : Multiplicity) : Decidable (n ∈ uses π) :=
   match π with

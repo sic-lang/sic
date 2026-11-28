@@ -62,7 +62,8 @@ def nameOfLine (line : String) : Option String := Id.run do
 letters, the digits, the hyphens and the underscores. -/
 def anchorOf (heading : String) : String :=
   String.map (fun c => if c == ' ' then '-' else c)
-    (String.ofList (heading.toLower.toList.filter fun c => c.isAlphanum || c == ' ' || c == '-' || c == '_'))
+    (String.ofList (heading.toLower.toList.filter fun c =>
+      c.isAlphanum || c == ' ' || c == '-' || c == '_'))
 
 /-- The names of a block of math, each with its formula: the part of the block between the
 separators, `\\[1em]` after a formula and `\\[2em]` after a rule, that holds the line of the name,
@@ -211,7 +212,8 @@ then the source of each declaration that formalizes it. -/
 def page (url path title : String) (names : Array RfcName)
     (decls : Std.HashMap String (Array Formalization)) : String := Id.run do
   let mut out := s!"# {title}\n\n"
-  out := out ++ s!"Each name of [{title}]({url}/{names[0]!.file}) is given with its formula, then with the source of the declarations that formalize it.\n"
+  out := out ++ s!"Each name of [{title}]({url}/{names[0]!.file}) is given with its formula, then \
+    with the source of the declarations that formalize it.\n"
   for n in names do
     out := out ++ s!"\n## $({n.name})$\n\n"
     out := out ++ s!"In [{n.section_}]({url}/{n.file}#{n.anchor}):\n\n$$\n{n.formula}\n$$\n"
@@ -239,11 +241,14 @@ out of all its names, and their percentage, rounded down so that 100% means all 
 def progressPage (files : Array Progress) : String := Id.run do
   let percentage (formalized names : Nat) := s!"{formalized * 100 / names}%"
   let mut out := "# Correspondence\n\n"
-  out := out ++ "Each file of the RFCs that names definitions, formulas or rules has a page, which gives each name with its formula and the declarations that formalize it.\n"
-  out := out ++ "The table gives, for each of these pages, how many of its names are formalized, out of all its names.\n\n"
+  out := out ++ "Each file of the RFCs that names definitions, formulas or rules has a page, which \
+    gives each name with its formula and the declarations that formalize it.\n"
+  out := out ++ "The table gives, for each of these pages, how many of its names are formalized, \
+    out of all its names.\n\n"
   out := out ++ "| Page | Formalized | Percentage |\n|---|--:|--:|\n"
   for f in files do
-    out := out ++ s!"| [{f.title}]({f.path}) | {f.formalized} / {f.names} | {percentage f.formalized f.names} |\n"
+    out := out ++ s!"| [{f.title}]({f.path}) | {f.formalized} / {f.names} | \
+      {percentage f.formalized f.names} |\n"
   let names := files.foldl (· + ·.names) 0
   let formalized := files.foldl (· + ·.formalized) 0
   out := out ++ s!"| Total | {formalized} / {names} | {percentage formalized names} |\n"
@@ -262,7 +267,8 @@ unsafe def main : List String → IO UInt32
       forEachModuleInDir dir fun module => modules.modify (·.push (root ++ module))
     let env ← importModules ((← modules.get).map ({ module := · })) {} (loadExts := true)
     let (decls, _) ←
-      (declarationsOf (roots.zip (dirs.map System.FilePath.mk))).toIO { fileName := "<Correspondence>", fileMap := default } { env }
+      (declarationsOf (roots.zip (dirs.map System.FilePath.mk))).toIO
+        { fileName := "<Correspondence>", fileMap := default } { env }
     let mut known : Std.HashSet String := {}
     let mut progress := #[]
     IO.FS.createDirAll out
@@ -285,5 +291,6 @@ unsafe def main : List String → IO UInt32
         IO.eprintln s!"{d.name} formalizes {name}, which no RFC names"
     return if unknown.isEmpty then 0 else 1
   | _ => do
-    IO.eprintln "usage: lean --run Correspondence.lean <RFCs> <URL of their files> <pages> <directory of a library>…"
+    IO.eprintln "usage: lean --run Correspondence.lean <RFCs> <URL of their files> <pages> \
+      <directory of a library>…"
     return 2

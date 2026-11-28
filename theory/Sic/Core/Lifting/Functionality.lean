@@ -199,7 +199,8 @@ theorem Destructors.Factor.unique (hd : sig.Distinct) :
         Destructors.Factor sig ρ ds π₂ → π₁ = π₂
   | _, _, _, _, _, _, _, _, _, .nil, .nil => rfl
   | _, _, _, _, hρ, _, _, _, _, .cons hB₁ hds₁, .cons hB₂ hds₂ => by
-    rw [Term.Factor.unique hd (hρ.liftN _) hB₁ hB₂, Destructors.Factor.unique hd hρ.weaken hds₁ hds₂]
+    rw [Term.Factor.unique hd (hρ.liftN _) hB₁ hB₂,
+      Destructors.Factor.unique hd hρ.weaken hds₁ hds₂]
 
 end
 
@@ -210,8 +211,8 @@ theorem Term.Factor.unique_inst (hd : sig.Distinct) {Γ₁ Γ₂ Γ' Δ : Scope}
     {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ' Δ} {π₁ π₂ : Grade}
     (h₁ : Term.Factor sig ρ₁ (.inst D qs ls ps as) π₁)
     (h₂ : Term.Factor sig ρ₂ (.inst D qs ls ps as) π₂) : π₁ = π₂ :=
-  Term.Factor.unique hd (ρ := { ρ₁ with motive := fun _ => none }) (fun _ _ _ _ _ _ _ _ hx => nomatch hx)
-    (h₁.inst_congr _ ls as) (h₂.inst_congr _ ls as)
+  Term.Factor.unique hd (ρ := { ρ₁ with motive := fun _ => none })
+    (fun _ _ _ _ _ _ _ _ hx => nomatch hx) (h₁.inst_congr _ ls as) (h₂.inst_congr _ ls as)
 
 /-- In a lifting without block, the factor of the recursive result that a type lifted is the type
 of is the factor of this type lifted, so that the lifting of a destructor reads it from the lifting

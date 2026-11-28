@@ -156,8 +156,8 @@ theorem EqSubst.varIn {Γ : Scope} {ctx : Context 0 Γ} {x : Var Γ .var} {A : T
 /-- `(σ₁, σ₂) ∈ eq(Γ)` gives the second-order variable `X : (Θ ⊢ A) ∈ Γ` abstractions whose
 instances by arguments in `eq(Θ[σ₁])` are equal closed terms of the type `A[σ₁⇑]` at these
 arguments. -/
-theorem EqSubst.secondOrderIn {Γ : Scope} {ps : List Parameter} {ctx : Context 0 Γ} {ψ : ResultOwnership Grade ps.length}
-    {X : Var Γ (.secondOrder ps ψ)}
+theorem EqSubst.secondOrderIn {Γ : Scope} {ps : List Parameter} {ctx : Context 0 Γ}
+    {ψ : ResultOwnership Grade ps.length} {X : Var Γ (.secondOrder ps ψ)}
     {Θ : Telescope 0 Γ ps} {A : Term 0 (Γ.extend ps.length)} (hX : ctx.SecondOrderIn X Θ A)
     {σ₁ σ₂ : Subst 0 [] Γ} (h : EqSubst sig ι ctx σ₁ σ₂) :
     ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst σ₁)) τ₁ τ₂ →
@@ -237,7 +237,8 @@ variable equal abstractions, whose instances by the equal substitutions that the
 telescope are equal terms of its type.
 The type at the arguments `t̄` substituted by `σ₁` and by `σ₂` is the type at `t̄[σ₁]` and at
 `ū[σ₂]`, then at `ū[σ₂]` and at `t̄[σ₂]`, both equal by the meaning of the entry. -/
-theorem ValidEqTermΓ.secondOrder {Γ : Scope} {ps : List Parameter} {ψ : ResultOwnership Grade ps.length}
+theorem ValidEqTermΓ.secondOrder {Γ : Scope} {ps : List Parameter}
+    {ψ : ResultOwnership Grade ps.length}
     {ctx : Context 0 Γ} {X : Var Γ (.secondOrder ps ψ)} {Θ : Telescope 0 Γ ps}
     {A : Term 0 (Γ.extend ps.length)} {ts us : Args 0 Γ ps} (hctx : ValidCtx₀ sig ι ctx)
     (hX : ctx.SecondOrderIn X Θ A) (hts : ValidEqArgsΓ sig ι ctx ts us Θ) :
@@ -263,8 +264,8 @@ theorem ValidEqArgsΓ.nil {Γ : Scope} {ctx : Context 0 Γ} (hctx : ValidCtx₀ 
 
 /-- `(tel_,≡)` keeps the meaning, and `(tel_,)` with it: equal first arguments of `A`, and equal
 arguments of `Θ[t / x]`, are equal arguments of `x : A, Θ`. -/
-theorem ValidEqArgsΓ.cons {Γ : Scope} {ps : List Parameter} {ctx : Context 0 Γ} {q : Grade} {p : Parameter}
-    {t u A : Term 0 Γ} {ts us : Args 0 Γ ps} {Θ : Telescope 0 (.var :: Γ) ps}
+theorem ValidEqArgsΓ.cons {Γ : Scope} {ps : List Parameter} {ctx : Context 0 Γ} {q : Grade}
+    {p : Parameter} {t u A : Term 0 Γ} {ts us : Args 0 Γ ps} {Θ : Telescope 0 (.var :: Γ) ps}
     (ht : ValidEqTermΓ sig ι ctx t u A)
     (hts : ValidEqArgsΓ sig ι ctx ts us (Θ.subst₀ (Subst₀.single t))) :
     ValidEqArgsΓ sig ι ctx (.cons t ts) (.cons u us) (.cons q p A Θ) := by
@@ -383,7 +384,8 @@ second-order variable, and equal abstractions for it, under the variables of its
 the first ones instantiate, are equal substitutions of the parameters; the abstractions at equal
 substitutions of the telescope are the abstractions at equal substitutions of the context extended
 by it. -/
-theorem ValidEqInstanceArgsΓ.secondOrder {Γ Δ : Scope} {ps : List Parameter} {ψ : ResultOwnership Grade ps.length}
+theorem ValidEqInstanceArgsΓ.secondOrder {Γ Δ : Scope} {ps : List Parameter}
+    {ψ : ResultOwnership Grade ps.length}
     {ctx : Context 0 Γ} {as₁ as₂ : InstanceArgs 0 Γ Δ} {params : Context 0 Δ}
     {Θ : Telescope 0 Δ ps} {A : Term 0 (Δ.extend ps.length)} {B₁ B₂ : Term 0 (Γ.extend ps.length)}
     (has : ValidEqInstanceArgsΓ sig ι ctx as₁ as₂ params)
@@ -440,8 +442,8 @@ sort `κ₁`, which `κ` bounds, and the rest at equal terms of it, which are th
 substitutions of the context extended by it, at which the instances of the block are the same. -/
 theorem ValidFieldsΓ.cons {Γ : Scope} {ps : List Parameter} {ctx : Context 0 Γ} {q : Grade}
     {p : Parameter} {A : Term 0 Γ} {Θ : Telescope 0 (.var :: Γ) ps} {κ₁ κ : Universe 0}
-    {names : List Name} {inst : Name → Term 0 Γ} {rs : Nat → Nest Name} (hA : ValidTermΓ sig ι ctx A (.sort κ₁))
-    (hκ : κ₁ ≼ κ) (hr : rs 0 = .plain)
+    {names : List Name} {inst : Name → Term 0 Γ} {rs : Nat → Nest Name}
+    (hA : ValidTermΓ sig ι ctx A (.sort κ₁)) (hκ : κ₁ ≼ κ) (hr : rs 0 = .plain)
     (hΘ : ValidFieldsΓ sig ι (ctx.var A) names (fun D => (inst D).rename Ren.weaken)
       (fun i => rs (i + 1)) Θ κ) :
     ValidFieldsΓ sig ι ctx names inst rs (.cons q p A Θ) κ := by
@@ -648,8 +650,8 @@ graph at the first substitution, rather than chosen, since the graph gives one a
 that of the destructors after it, at each abstraction for it; after a recursive destructor, on which
 they do not depend, it is the one at any abstraction. -/
 theorem ValidEqDestructors₀.desRel (hd : sig.Distinct) {κ : Universe 0} (Rf : Name → TermRel) :
-    {Γ : Scope} → {ns : List Name} → {inst : Name → Term 0 Γ} → {rs : Nat → Option Name} → {nested : Nat → Bool} →
-      {ds : Destructors 0 Γ ns} → {θ₁ θ₂ : Subst 0 [] Γ} →
+    {Γ : Scope} → {ns : List Name} → {inst : Name → Term 0 Γ} → {rs : Nat → Option Name} →
+      {nested : Nat → Bool} → {ds : Destructors 0 Γ ns} → {θ₁ θ₂ : Subst 0 [] Γ} →
       ValidEqDestructors₀ sig ι κ inst rs nested ds θ₁ θ₂ →
       ∃ S, DesRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
           (fun i => (rs i).map Rf) ds @θ₁ S ∧
@@ -720,8 +722,8 @@ graph at the first substitution, and after a recursive destructor, on which they
 is the one at any abstraction. -/
 theorem ValidEqDestructors₀.runDesRel (hd : sig.Distinct) (P : Program) {κ : Universe 0}
     (hs : κ.quality = .type) (D : Name) (Rf : Name → RunRel) :
-    {Γ : Scope} → {ns : List Name} → {inst : Name → Term 0 Γ} → {rs : Nat → Option Name} → {nested : Nat → Bool} →
-      {ds : Destructors 0 Γ ns} → {θ₁ θ₂ : Subst 0 [] Γ} →
+    {Γ : Scope} → {ns : List Name} → {inst : Name → Term 0 Γ} → {rs : Nat → Option Name} →
+      {nested : Nat → Bool} → {ds : Destructors 0 Γ ns} → {θ₁ θ₂ : Subst 0 [] Γ} →
       (∀ d ∈ ns, ∃ i, sig.destructorCase D d = some i) →
       ValidEqDestructors₀ sig ι κ inst rs nested ds θ₁ θ₂ →
       ∃ S, RunDesRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m) D

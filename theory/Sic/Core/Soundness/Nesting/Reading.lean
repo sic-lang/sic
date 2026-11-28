@@ -96,7 +96,8 @@ theorem Context.SecondOrderIn.of_append {k : Nat} :
       (ctx.append Θ).SecondOrderIn (X.weakenN ps.length) Θ' A' →
       ∃ (Θ₀ : Telescope k Γ ps') (A₀ : Term k (Γ.extend ps'.length)),
         ctx.SecondOrderIn X Θ₀ A₀ ∧ Θ' = Θ₀.rename (Ren.weakenN ps.length)
-  | _, [], _, .nil, _, _, _, Θ', A', h => ⟨Θ', A', h, (Telescope.rename_id_of (fun _ => rfl) Θ').symm⟩
+  | _, [], _, .nil, _, _, _, Θ', A', h =>
+    ⟨Θ', A', h, (Telescope.rename_id_of (fun _ => rfl) Θ').symm⟩
   | Γ, _ :: ps, ctx, .cons _ _ A Θ, _, _, X, _, _, h => by
     obtain ⟨Θ₁, A₁, h₁, rfl⟩ :=
       Context.SecondOrderIn.of_append (Γ := .var :: Γ) (ctx := ctx.var A) Θ (X := .succ X) h
@@ -167,7 +168,8 @@ theorem NestSubst.lift (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ @σ
     NestSubst sig ι rd (ctx.secondOrder Θ B ψ) (Ren.lift @β)
       (Nesting.lift (e := .secondOrder ps ψ) @ν₁) (Nesting.lift (e := .secondOrder ps ψ) @ν₂)
       (Subst.snoc (e := .secondOrder ps ψ) σ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) σ₂ f₂)
-      (Subst.snoc (e := .secondOrder ps ψ) σ₁' f₁) (Subst.snoc (e := .secondOrder ps ψ) σ₂' f₂) where
+      (Subst.snoc (e := .secondOrder ps ψ) σ₁' f₁)
+      (Subst.snoc (e := .secondOrder ps ψ) σ₂' f₂) where
   isPlain x := by
     cases x with
     | zero => rfl
@@ -200,7 +202,8 @@ theorem NestSubst.skip (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ @σ
     NestSubst sig ι rd ctx (fun x => .succ (β x))
       (Nesting.lift (e := .secondOrder ps ψ) @ν₁) (Nesting.lift (e := .secondOrder ps ψ) @ν₂)
       (Subst.snoc (e := .secondOrder ps ψ) σ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) σ₂ f₂)
-      (Subst.snoc (e := .secondOrder ps ψ) σ₁' f₁) (Subst.snoc (e := .secondOrder ps ψ) σ₂' f₂) where
+      (Subst.snoc (e := .secondOrder ps ψ) σ₁' f₁)
+      (Subst.snoc (e := .secondOrder ps ψ) σ₂' f₂) where
   isPlain x := by
     cases x with
     | zero => rfl

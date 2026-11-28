@@ -422,7 +422,8 @@ theorem EvalRec.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
     {φ χ : MultiplicityVector n} {θ o' : Multiplicity}
     {ς χ' : Multiplicity} (hNs : TargetBranches.Ownership Ω φ ρ θ o' ς χ' Ns)
     (hχ : TargetBranches.Usage ρ χ Ns) (hθ : θ = .one → ϱ = .one) (hθϱ : θ * ϱ = θ)
-    (hθz : ρ = .zero → ∃ o₀, o₀ ≤ .one ∧ o₀ * ϱ = θ) {g : Heap.Annotation} (hg : g.Valid Ω H) {U_χ U_a : Demand}
+    (hθz : ρ = .zero → ∃ o₀, o₀ ≤ .one ∧ o₀ * ϱ = θ) {g : Heap.Annotation} (hg : g.Valid Ω H)
+    {U_χ U_a : Demand}
     (hE : Heap.EnvReach H g E χ U_χ) (ha : Heap.ValueReach H g a U_a) {F : Demand}
     (hF : ∀ b, H.length ≤ b → F b = .zero)
     (hc : ∀ b, Heap.EnvClaims H g E φ χ b → F b + (ρ.references * U_a b + U_χ b) ≠ .omega)

@@ -747,11 +747,13 @@ theorem Term.erase_lessDefined (sig : Signature) {S₁ S₂ : Set Grade} [Decida
       exact .data (sig.skeleton _ _ _).target_isData (Branches.erase_lessDefined sig h hΓ _ us _ _)
     · have h₁ : r ∉ S₁ := fun h₁ => h₂ (h r h₁)
       simp only [h₂, h₁, ↓reduceIte]
-      exact .recursor (Term.erase_lessDefined sig h hΓ t) (Branches.erase_lessDefined sig h hΓ _ us _ _)
+      exact .recursor (Term.erase_lessDefined sig h hΓ t)
+        (Branches.erase_lessDefined sig h hΓ _ us _ _)
   | .obs D _ _ _ _ t d bs => by
     simp only [Term.erase]
     cases sig.destructorCase D d with
-    | some _ => exact .obs (Term.erase_lessDefined sig h hΓ t) (Terms.erase_lessDefined sig h hΓ bs _)
+    | some _ =>
+      exact .obs (Term.erase_lessDefined sig h hΓ t) (Terms.erase_lessDefined sig h hΓ bs _)
     | none => exact .erased
   | .corec r _ _ _ _ _ ss _ vs => .corec (Terms.erase_lessDefined sig h hΓ ss _)
       (DestructorBranches.erase_lessDefined sig h hΓ vs _ _ _ _
@@ -795,7 +797,8 @@ resumptions, is less defined. -/
 theorem DestructorBranches.erase_lessDefined (sig : Signature) {S₁ S₂ : Set Grade}
     [DecidablePred (· ∈ S₁)] [DecidablePred (· ∈ S₂)] (h : S₁ ⊆ S₂) {k : Nat} {Γ : Scope}
     (hΓ : Γ.FirstOrder) : (vs : DestructorBranches k Γ) → (ps : List Grade) →
-      (pss : List (List Parameter × Σ ps : List Parameter, ResultOwnership Grade ps.length × Grade)) →
+      (pss : List (List Parameter ×
+        Σ ps : List Parameter, ResultOwnership Grade ps.length × Grade)) →
       (ks₁ ks₂ : List Resumption) →
       (∀ i, Resumption.LessDefined (ks₂.getD i .none) (ks₁.getD i .none)) →
       TargetCorecBranches.LessDefined (vs.erase sig S₂ hΓ ps ks₂ pss)

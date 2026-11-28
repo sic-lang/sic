@@ -181,7 +181,8 @@ theorem TargetCorecBranches.Usage.branches {ρ ϱ : Multiplicity} :
         · omega
         · exact (by decide : ∀ f y : Multiplicity, Multiplicity.zero * f * y ≤ .zero) _ _
     · simp only [hz, ↓reduceIte]
-      have hO := Target.Usage.obs (i := i) (ψ := ψ₀) (ς := ς₀) (hM.rename (TargetRen.shift m (0 + c)))
+      have hO := Target.Usage.obs (i := i) (ψ := ψ₀) (ς := ς₀)
+        (hM.rename (TargetRen.shift m (0 + c)))
         (Targets.Usage.ofVars πs ϱs (Shape.argVar m c))
       have hB := Target.Usage.body (ϱ := ϱ) next hO (hNs.rename (TargetRen.shift m (0 + c))) hnext
       rw [MultiplicityVector.rename_shift, MultiplicityVector.rename_shift,

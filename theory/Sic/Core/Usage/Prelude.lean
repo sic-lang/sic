@@ -199,7 +199,8 @@ theorem Usage.stepRecursor (hpre : sig.HasPrelude) {Γ : Scope} {m : Mode} {q : 
     {γ δ₀ δ₁ χ : GradeVector Γ.length}
     (hl : ls.length = Prelude.step.levels) (hC : Usage sig 𝟘ᶜ .zeroZero C)
     (ht : Usage sig γ (m ⊙ r) t)
-    (hu₀ : Usage (Γ := .var :: Γ) sig (δ₀ ∙ g₀) m u₀) (hu₁ : Usage (Γ := .var :: Γ) sig (δ₁ ∙ g₁) m u₁)
+    (hu₀ : Usage (Γ := .var :: Γ) sig (δ₀ ∙ g₀) m u₀)
+    (hu₁ : Usage (Γ := .var :: Γ) sig (δ₁ ∙ g₁) m u₁)
     (hg₀ : m.grade * r * p ≤ g₀) (hg₁ : m.grade * r * q' ≤ g₁) (hχ₀ : χ ≤ᶜ δ₀) (hχ₁ : χ ≤ᶜ δ₁)
     (hr : m = .oneOne → r.mode = .oneOne) :
     Usage sig ((r ·ᶜ γ) +ᶜ χ) m
@@ -267,11 +268,13 @@ theorem Usage.unpack (hpre : sig.HasPrelude) (r : Grade) {κ : Universe k} :
     have hC₂ := usageStableUnderRenaming.usage (Ren.weakenN (Γ := Γ) 2) hC
     rw [GradeVector.rename_commutes.rename_zero] at hC₂
     have hb' := usageStableUnderRenaming.usage (Ren.liftN ps.length (Ren.weaken (e := .var))) hb
-    erw [GradeVector.rename_extendParams (Γ := .var :: .var :: Γ) (Δ := .var :: Γ) (δ ∙ (m.grade * r * p.usage))
-      (m.grade * r) ps (Ren.weaken (e := .var)), GradeVector.rename_weaken] at hb'
+    erw [GradeVector.rename_extendParams (Γ := .var :: .var :: Γ) (Δ := .var :: Γ)
+        (δ ∙ (m.grade * r * p.usage)) (m.grade * r) ps (Ren.weaken (e := .var)),
+      GradeVector.rename_weaken] at hb'
     have hy : Usage sig (GradeVector.update 𝟘ᶜ (Var.toFin .zero) (m ⊙ r).grade +ᶜ 𝟘ᶜ) (m ⊙ r)
         (Term.var₀ (Γ := .var :: .var :: Γ) (k := k) .zero) := .var .nil
-    have ih := Usage.unpack hpre r (κ := κ) (Θ := Θ.rename Ren.weaken) (κs := κs.tail) (l := l) hC₂ hy hb'
+    have ih := Usage.unpack hpre r (κ := κ) (Θ := Θ.rename Ren.weaken) (κs := κs.tail) (l := l)
+      hC₂ hy hb'
     have hz : ∀ r a : Grade, r * a ≤ r * (a + Grade.zero) + Grade.zero := by decide
     have hs : ∀ r c : Grade, c ≤ r * (Grade.zero + Grade.zero) + c := by decide
     have hm : ∀ (m : Mode) (r : Grade), m.grade * r * Grade.one ≤ r * (m ⊙ r).grade := by decide

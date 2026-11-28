@@ -169,7 +169,8 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     have hmono : ∀ X Y : Name → RunRel, (∀ D' H₁ v b, X D' H₁ v b → Y D' H₁ v b) →
         ∀ T₁ ∈ decl.codataTypes, ∀ H₁ o b, S X T₁ H₁ o b → S Y T₁ H₁ o b :=
       fun X Y hXY T₁ hT₁ H₁ => RunDesRel.mono hd (List.prefix_refl H₁) (hS X T₁ hT₁) _ _
-        (hS Y T₁ hT₁) (fun _ => Option.rel_map (fun D' H₂ _ _ => RunRel.computed_mono (hXY D' H₂)) _)
+        (hS Y T₁ hT₁)
+        (fun _ => Option.rel_map (fun D' H₂ _ _ => RunRel.computed_mono (hXY D' H₂)) _)
     have e : ((decl.sort I).atLevels ρ).level.closedValue = n :=
       (decl.sort_atLevels_closedValue hqp hl).trans hnS
     -- The grades of the destructors and the resumptions that the erasure of the closure reads.
@@ -177,7 +178,8 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     have hrt := hd.resumedTypes h hqp
     let ks : List Resumption := ((sig.resumedTypes D qs ps).getD []).map
       fun h => Resumption.ofArity (decide (r ∈ Mode.oneOne.erased)) (h.bind Ss.arity)
-    let pss : List (List Parameter × Σ ps : List Parameter, ResultOwnership Grade ps.length × Grade) :=
+    let pss :
+        List (List Parameter × Σ ps : List Parameter, ResultOwnership Grade ps.length × Grade) :=
       ((sig.destructorArguments D qs ps).getD []).map fun ⟨j, as⟩ =>
         ((Ss.get j).elim [] fun ⟨_, ps, _⟩ => ps.map fun p => ⟨r * p.usage, p.requirement⟩, as)
     let Ps := gs.erase sig Mode.oneOne.erased hΓ ((sig.destructorGrades D qs ps).getD []) ks pss

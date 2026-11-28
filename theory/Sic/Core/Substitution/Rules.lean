@@ -654,13 +654,15 @@ from them. -/
 theorem Term.corecAt_instantiate {Γ Δ : Scope} (r : Grade) (D : Name) (qs : List Quality)
     (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Γ Δ) (Ss : States k Γ)
     (gs : DestructorBranches k Γ) {ps' : List Parameter} (ss : Args k Γ ps') :
-    (Term.corecAt r D qs ls ps as Ss gs ps').instantiate ss = .corec r D qs ls ps as ss.terms Ss gs := by
+    (Term.corecAt r D qs ls ps as Ss gs ps').instantiate ss =
+      .corec r D qs ls ps as ss.terms Ss gs := by
   have h : ∀ {a} (y : Var Γ a), ss.toSubst₀ (Ren.weakenN ps'.length y) = Subst₀.id y :=
     fun y => Args.toSubst₀_weakenN ss y
   rw [Term.instantiate_eq_subst₀, Term.corecAt, Term.subst₀,
     InstanceArgs.subst₀_rename_of (σ' := Subst₀.id) h,
     InstanceArgs.subst₀_id_of (σ := Subst₀.id) (fun _ => rfl),
-    States.subst₀_rename_of (σ' := Subst₀.id) h, States.subst₀_id_of (σ := Subst₀.id) (fun _ => rfl),
+    States.subst₀_rename_of (σ' := Subst₀.id) h,
+    States.subst₀_id_of (σ := Subst₀.id) (fun _ => rfl),
     DestructorBranches.subst₀_rename_of (σ' := Subst₀.id) h,
     DestructorBranches.subst₀_id_of (σ := Subst₀.id) (fun _ => rfl), ← Args.terms_subst₀,
     Args.bound_toSubst₀]

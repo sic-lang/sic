@@ -82,7 +82,8 @@ theorem Term.rename_rename_of {Γ Δ Ξ : Scope} {α₁ : Ren Γ Δ} {α₂ : Re
   | .refl s l A t => by
     rw [Term.rename, Term.rename, Term.rename, Term.rename_rename_of h A, Term.rename_rename_of h t]
   | .transp A t₁ t₂ C t u => by
-    rw [Term.rename, Term.rename, Term.rename, Term.rename_rename_of h A, Term.rename_rename_of h t₁,
+    rw [Term.rename, Term.rename, Term.rename,
+      Term.rename_rename_of h A, Term.rename_rename_of h t₁,
       Term.rename_rename_of h t₂, Term.rename_rename_of (Ren.liftN_comp_of _ h) C,
       Term.rename_rename_of h t, Term.rename_rename_of h u]
   | .propExt l A B t u => by
@@ -100,7 +101,8 @@ theorem Args.rename_rename_of {Γ Δ Ξ : Scope} {a : List Parameter} {α₁ : R
     (ts : Args k Ξ a) → (ts.rename α₂).rename α₁ = ts.rename α₃
   | .nil => rfl
   | .cons t ts => by
-    rw [Args.rename, Args.rename, Args.rename, Term.rename_rename_of h t, Args.rename_rename_of h ts]
+    rw [Args.rename, Args.rename, Args.rename, Term.rename_rename_of h t,
+      Args.rename_rename_of h ts]
 
 theorem InstanceArgs.rename_rename_of {Γ Δ Ξ Ψ : Scope} {α₁ : Ren Γ Δ} {α₂ : Ren Δ Ξ}
     {α₃ : Ren Γ Ξ} (h : ∀ {a} (x : Var Ξ a), α₁ (α₂ x) = α₃ x) :
@@ -132,7 +134,8 @@ theorem Branches.rename_rename_of {Γ Δ Ξ : Scope} {α₁ : Ren Γ Δ} {α₂ 
   | .nil => rfl
   | .cons n m es u us => by
     rw [Branches.rename, Branches.rename, Branches.rename,
-      Branches.rename_rename_of h us, Term.rename_rename_of (Ren.liftN_comp_of _ (Ren.liftN_comp_of _ h)) u]
+      Branches.rename_rename_of h us,
+      Term.rename_rename_of (Ren.liftN_comp_of _ (Ren.liftN_comp_of _ h)) u]
 
 theorem Telescope.rename_rename_of {Γ Δ Ξ : Scope} {ps : List Parameter}
     {α₁ : Ren Γ Δ} {α₂ : Ren Δ Ξ} {α₃ : Ren Γ Ξ} (h : ∀ {a} (x : Var Ξ a), α₁ (α₂ x) = α₃ x) :
@@ -233,7 +236,8 @@ theorem Term.subst₀_rename_of {Γ Δ Ξ : Scope} {σ : Subst₀ k Γ Δ} {α :
   | .refl s l A t => by
     rw [Term.rename, Term.subst₀, Term.subst₀, Term.subst₀_rename_of h A, Term.subst₀_rename_of h t]
   | .transp A t₁ t₂ C t u => by
-    rw [Term.rename, Term.subst₀, Term.subst₀, Term.subst₀_rename_of h A, Term.subst₀_rename_of h t₁,
+    rw [Term.rename, Term.subst₀, Term.subst₀,
+      Term.subst₀_rename_of h A, Term.subst₀_rename_of h t₁,
       Term.subst₀_rename_of h t₂, Term.subst₀_rename_of (Subst₀.liftN_rename_of _ h) C,
       Term.subst₀_rename_of h t, Term.subst₀_rename_of h u]
   | .propExt l A B t u => by
@@ -284,7 +288,8 @@ theorem Branches.subst₀_rename_of {Γ Δ Ξ : Scope} {σ : Subst₀ k Γ Δ} {
   | .nil => rfl
   | .cons n m es u us => by
     rw [Branches.rename, Branches.subst₀, Branches.subst₀,
-      Branches.subst₀_rename_of h us, Term.subst₀_rename_of (Subst₀.liftN_rename_of _ (Subst₀.liftN_rename_of _ h)) u]
+      Branches.subst₀_rename_of h us,
+      Term.subst₀_rename_of (Subst₀.liftN_rename_of _ (Subst₀.liftN_rename_of _ h)) u]
 
 theorem Telescope.subst₀_rename_of {Γ Δ Ξ : Scope} {ps : List Parameter}
     {σ : Subst₀ k Γ Δ} {α : Ren Δ Ξ} {σ' : Subst₀ k Γ Ξ} (h : ∀ {a} (x : Var Ξ a), σ (α x) = σ' x) :
@@ -376,7 +381,8 @@ theorem Term.rename_subst₀_of {Γ Δ Ξ : Scope} {σ : Subst₀ k Δ Ξ} {α :
   | .refl s l A t => by
     rw [Term.subst₀, Term.rename, Term.subst₀, Term.rename_subst₀_of h A, Term.rename_subst₀_of h t]
   | .transp A t₁ t₂ C t u => by
-    rw [Term.subst₀, Term.rename, Term.subst₀, Term.rename_subst₀_of h A, Term.rename_subst₀_of h t₁,
+    rw [Term.subst₀, Term.rename, Term.subst₀,
+      Term.rename_subst₀_of h A, Term.rename_subst₀_of h t₁,
       Term.rename_subst₀_of h t₂, Term.rename_subst₀_of (Subst₀.liftN_rename_after_of _ h) C,
       Term.rename_subst₀_of h t, Term.rename_subst₀_of h u]
   | .propExt l A B t u => by
@@ -532,7 +538,8 @@ theorem Term.subst₀_subst₀_of {Γ Δ Ξ : Scope} {σ : Subst₀ k Δ Ξ} {τ
   | .refl s l A t => by
     rw [Term.subst₀, Term.subst₀, Term.subst₀, Term.subst₀_subst₀_of h A, Term.subst₀_subst₀_of h t]
   | .transp A t₁ t₂ C t u => by
-    rw [Term.subst₀, Term.subst₀, Term.subst₀, Term.subst₀_subst₀_of h A, Term.subst₀_subst₀_of h t₁,
+    rw [Term.subst₀, Term.subst₀, Term.subst₀,
+      Term.subst₀_subst₀_of h A, Term.subst₀_subst₀_of h t₁,
       Term.subst₀_subst₀_of h t₂, Term.subst₀_subst₀_of (Subst₀.liftN_subst₀_of _ h) C,
       Term.subst₀_subst₀_of h t, Term.subst₀_subst₀_of h u]
   | .propExt l A B t u => by
@@ -583,7 +590,8 @@ theorem Branches.subst₀_subst₀_of {Γ Δ Ξ : Scope} {σ : Subst₀ k Δ Ξ}
   | .nil => rfl
   | .cons n m es u us => by
     rw [Branches.subst₀, Branches.subst₀, Branches.subst₀,
-      Branches.subst₀_subst₀_of h us, Term.subst₀_subst₀_of (Subst₀.liftN_subst₀_of _ (Subst₀.liftN_subst₀_of _ h)) u]
+      Branches.subst₀_subst₀_of h us,
+      Term.subst₀_subst₀_of (Subst₀.liftN_subst₀_of _ (Subst₀.liftN_subst₀_of _ h)) u]
 
 theorem Telescope.subst₀_subst₀_of {Γ Δ Ξ : Scope} {ps : List Parameter}
     {σ : Subst₀ k Δ Ξ} {τ : Subst₀ k Γ Δ} {σ' : Subst₀ k Γ Ξ}
@@ -637,7 +645,8 @@ theorem Args.bound_rename {Γ Δ : Scope} :
       (Args.bound (k := k) (Γ := Δ) ps).rename (Ren.liftN ps.length α) = Args.bound ps
   | [], _ => rfl
   | _ :: ps, α => by
-    show Args.cons ((Term.var₀ (Var.weakenN ps.length .zero)).rename (Ren.liftN ps.length (Ren.lift α)))
+    show Args.cons
+        ((Term.var₀ (Var.weakenN ps.length .zero)).rename (Ren.liftN ps.length (Ren.lift α)))
         ((Args.bound (Γ := .var :: Δ) ps).rename (Ren.liftN ps.length (Ren.lift α))) =
       Args.cons (Term.var₀ (Var.weakenN ps.length .zero)) (Args.bound (Γ := .var :: Γ) ps)
     rw [Args.bound_rename ps (Ren.lift α), Term.rename, Ren.liftN_weakenN]
@@ -672,7 +681,8 @@ theorem Term.subst₀_congr {Γ Δ : Scope} {σ σ' : Subst₀ k Γ Δ}
 
 /-- The substitution of the first order that `B[t̄ / Θ]` applies at once: each new variable of the
 scope becomes its argument. -/
-def Args.toSubst₀ {Γ : Scope} : {ps : List Parameter} → Args k Γ ps → Subst₀ k Γ (Γ.extend ps.length)
+def Args.toSubst₀ {Γ : Scope} :
+    {ps : List Parameter} → Args k Γ ps → Subst₀ k Γ (Γ.extend ps.length)
   | [], .nil => Subst₀.id
   | _ :: ps, .cons t ts => fun x => (Subst₀.liftN ps.length (Subst₀.single t) x).subst₀ ts.toSubst₀
 
@@ -690,7 +700,8 @@ theorem Args.toSubst₀_weakenN {Γ : Scope} {a : Scope.Entry} :
       ts.toSubst₀ (y.weakenN ps.length) = .var y
   | [], .nil, _ => rfl
   | _ :: ps, .cons t ts, y => by
-    show (Subst₀.liftN ps.length (Subst₀.single t) (y.succ.weakenN ps.length)).subst₀ ts.toSubst₀ = _
+    show (Subst₀.liftN ps.length (Subst₀.single t) (y.succ.weakenN ps.length)).subst₀
+        ts.toSubst₀ = _
     rw [Subst₀.liftN_weakenN]
     exact Args.toSubst₀_weakenN ts y
 
@@ -907,7 +918,8 @@ theorem Branches.subst_rename_of {Γ Δ Ξ : Scope} {θ : Subst k Γ Δ} {α : R
   | .nil => rfl
   | .cons n m es u us => by
     rw [Branches.rename, Branches.subst, Branches.subst,
-      Branches.subst_rename_of h us, Term.subst_rename_of (Subst.liftN_rename_of _ (Subst.liftN_rename_of _ h)) u]
+      Branches.subst_rename_of h us,
+      Term.subst_rename_of (Subst.liftN_rename_of _ (Subst.liftN_rename_of _ h)) u]
 
 theorem Telescope.subst_rename_of {Γ Δ Ξ : Scope} {ps : List Parameter}
     {θ : Subst k Γ Δ} {α : Ren Δ Ξ} {θ' : Subst k Γ Ξ} (h : ∀ {a} (x : Var Ξ a), θ (α x) = θ' x) :
@@ -952,7 +964,8 @@ theorem Subst.lift_rename_after_of {Γ Δ Ξ : Scope} {b : Scope.Entry} {θ : Su
       (Subst.lift θ x).rename (Ren.liftN a.params.length (Ren.lift α)) = Subst.lift θ' x
   | _, .zero => Var.eta_rename _ _
   | a, .succ x => by
-    show ((θ x).rename (Ren.liftN a.params.length Ren.weaken)).rename (Ren.liftN a.params.length (Ren.lift α)) =
+    show ((θ x).rename (Ren.liftN a.params.length Ren.weaken)).rename
+        (Ren.liftN a.params.length (Ren.lift α)) =
       (θ' x).rename (Ren.liftN a.params.length Ren.weaken)
     rw [← h x, Term.rename_rename_of (Ren.liftN_comp_of _ (α₁ := Ren.lift α) (α₂ := Ren.weaken)
         (α₃ := fun y => (α y).succ) fun _ => rfl),
@@ -974,7 +987,8 @@ mutual
 /-- Substituting by `θ` then renaming by `α` is substituting by their composition `θ'`, which
 renames each abstraction under its variables. -/
 theorem Term.rename_subst_of {Γ Δ Ξ : Scope} {θ : Subst k Δ Ξ} {α : Ren Γ Δ}
-    {θ' : Subst k Γ Ξ} (h : ∀ {a} (x : Var Ξ a), (θ x).rename (Ren.liftN a.params.length α) = θ' x) :
+    {θ' : Subst k Γ Ξ}
+    (h : ∀ {a} (x : Var Ξ a), (θ x).rename (Ren.liftN a.params.length α) = θ' x) :
     (t : Term k Ξ) → (t.subst θ).rename α = t.subst θ'
   | .var x ts => by
     rw [Term.subst, Term.subst, Term.instantiate_rename, h x, Args.rename_subst_of h ts]
@@ -1015,14 +1029,16 @@ theorem Term.rename_subst_of {Γ Δ Ξ : Scope} {θ : Subst k Δ Ξ} {α : Ren �
       Term.rename_subst_of h t, DestructorBranches.rename_subst_of h gs]
 
 theorem Args.rename_subst_of {Γ Δ Ξ : Scope} {a : List Parameter} {θ : Subst k Δ Ξ} {α : Ren Γ Δ}
-    {θ' : Subst k Γ Ξ} (h : ∀ {a} (x : Var Ξ a), (θ x).rename (Ren.liftN a.params.length α) = θ' x) :
+    {θ' : Subst k Γ Ξ}
+    (h : ∀ {a} (x : Var Ξ a), (θ x).rename (Ren.liftN a.params.length α) = θ' x) :
     (ts : Args k Ξ a) → (ts.subst θ).rename α = ts.subst θ'
   | .nil => rfl
   | .cons t ts => by
     rw [Args.subst, Args.rename, Args.subst, Term.rename_subst_of h t, Args.rename_subst_of h ts]
 
 theorem InstanceArgs.rename_subst_of {Γ Δ Ξ Ψ : Scope} {θ : Subst k Δ Ξ} {α : Ren Γ Δ}
-    {θ' : Subst k Γ Ξ} (h : ∀ {a} (x : Var Ξ a), (θ x).rename (Ren.liftN a.params.length α) = θ' x) :
+    {θ' : Subst k Γ Ξ}
+    (h : ∀ {a} (x : Var Ξ a), (θ x).rename (Ren.liftN a.params.length α) = θ' x) :
     (as : InstanceArgs k Ξ Ψ) → (as.subst θ).rename α = as.subst θ'
   | .nil => rfl
   | .snoc as B => by
@@ -1030,7 +1046,8 @@ theorem InstanceArgs.rename_subst_of {Γ Δ Ξ Ψ : Scope} {θ : Subst k Δ Ξ} 
       InstanceArgs.rename_subst_of h as, Term.rename_subst_of (Subst.liftN_rename_after_of _ h) B]
 
 theorem Terms.rename_subst_of {Γ Δ Ξ : Scope} {θ : Subst k Δ Ξ} {α : Ren Γ Δ}
-    {θ' : Subst k Γ Ξ} (h : ∀ {a} (x : Var Ξ a), (θ x).rename (Ren.liftN a.params.length α) = θ' x) :
+    {θ' : Subst k Γ Ξ}
+    (h : ∀ {a} (x : Var Ξ a), (θ x).rename (Ren.liftN a.params.length α) = θ' x) :
     (ts : Terms k Ξ) → (ts.subst θ).rename α = ts.subst θ'
   | .nil => rfl
   | .cons t ts => by
@@ -1038,7 +1055,8 @@ theorem Terms.rename_subst_of {Γ Δ Ξ : Scope} {θ : Subst k Δ Ξ} {α : Ren 
       Terms.rename_subst_of h ts, Term.rename_subst_of h t]
 
 theorem Motives.rename_subst_of {Γ Δ Ξ : Scope} {θ : Subst k Δ Ξ} {α : Ren Γ Δ}
-    {θ' : Subst k Γ Ξ} (h : ∀ {a} (x : Var Ξ a), (θ x).rename (Ren.liftN a.params.length α) = θ' x) :
+    {θ' : Subst k Γ Ξ}
+    (h : ∀ {a} (x : Var Ξ a), (θ x).rename (Ren.liftN a.params.length α) = θ' x) :
     (Cs : Motives k Ξ) → (Cs.subst θ).rename α = Cs.subst θ'
   | .nil => rfl
   | .cons n C Cs => by
@@ -1046,12 +1064,14 @@ theorem Motives.rename_subst_of {Γ Δ Ξ : Scope} {θ : Subst k Δ Ξ} {α : Re
       Motives.rename_subst_of h Cs, Term.rename_subst_of (Subst.liftN_rename_after_of _ h) C]
 
 theorem Branches.rename_subst_of {Γ Δ Ξ : Scope} {θ : Subst k Δ Ξ} {α : Ren Γ Δ}
-    {θ' : Subst k Γ Ξ} (h : ∀ {a} (x : Var Ξ a), (θ x).rename (Ren.liftN a.params.length α) = θ' x) :
+    {θ' : Subst k Γ Ξ}
+    (h : ∀ {a} (x : Var Ξ a), (θ x).rename (Ren.liftN a.params.length α) = θ' x) :
     (us : Branches k Ξ) → (us.subst θ).rename α = us.subst θ'
   | .nil => rfl
   | .cons n m es u us => by
     rw [Branches.subst, Branches.rename, Branches.subst,
-      Branches.rename_subst_of h us, Term.rename_subst_of (Subst.liftN_rename_after_of _ (Subst.liftN_rename_after_of _ h)) u]
+      Branches.rename_subst_of h us,
+      Term.rename_subst_of (Subst.liftN_rename_after_of _ (Subst.liftN_rename_after_of _ h)) u]
 
 theorem Telescope.rename_subst_of {Γ Δ Ξ : Scope} {ps : List Parameter}
     {θ : Subst k Δ Ξ} {α : Ren Γ Δ} {θ' : Subst k Γ Ξ}
@@ -1063,7 +1083,8 @@ theorem Telescope.rename_subst_of {Γ Δ Ξ : Scope} {ps : List Parameter}
       Telescope.rename_subst_of (Subst.lift_rename_after_of h) Θ, Term.rename_subst_of h A]
 
 theorem States.rename_subst_of {Γ Δ Ξ : Scope} {θ : Subst k Δ Ξ} {α : Ren Γ Δ}
-    {θ' : Subst k Γ Ξ} (h : ∀ {a} (x : Var Ξ a), (θ x).rename (Ren.liftN a.params.length α) = θ' x) :
+    {θ' : Subst k Γ Ξ}
+    (h : ∀ {a} (x : Var Ξ a), (θ x).rename (Ren.liftN a.params.length α) = θ' x) :
     (Ss : States k Ξ) → (Ss.subst θ).rename α = Ss.subst θ'
   | .nil => rfl
   | .cons n S κs Ss => by
@@ -1071,7 +1092,8 @@ theorem States.rename_subst_of {Γ Δ Ξ : Scope} {θ : Subst k Δ Ξ} {α : Ren
       States.rename_subst_of h Ss, Telescope.rename_subst_of (Subst.liftN_rename_after_of _ h) S]
 
 theorem DestructorBranches.rename_subst_of {Γ Δ Ξ : Scope} {θ : Subst k Δ Ξ} {α : Ren Γ Δ}
-    {θ' : Subst k Γ Ξ} (h : ∀ {a} (x : Var Ξ a), (θ x).rename (Ren.liftN a.params.length α) = θ' x) :
+    {θ' : Subst k Γ Ξ}
+    (h : ∀ {a} (x : Var Ξ a), (θ x).rename (Ren.liftN a.params.length α) = θ' x) :
     (vs : DestructorBranches k Ξ) → (vs.subst θ).rename α = vs.subst θ'
   | .nil => rfl
   | .cons n m a v vs => by
@@ -1140,8 +1162,9 @@ theorem Subst₀.Swaps.lift {Γ Δ Ξ Ψ : Scope} {b : Scope.Entry} {σ : Subst�
         show ((θ₂ x).rename Ren.weaken).subst₀ (Subst₀.lift σ') = (u'.rename Ren.weaken).subst _
         exact (Term.rename_weaken_subst₀_lift σ' (θ₂ x)).trans
           ((congrArg (Term.rename Ren.weaken) (h.2 x u' e₀)).trans
-            ((Term.rename_subst_of (fun _ => rfl) u').trans (Term.subst_rename_of (θ := Subst.lift (e := b) θ₁) (α := Ren.weaken)
-              (θ' := fun x => (θ₁ x).rename (Ren.liftN _ Ren.weaken)) (fun _ => rfl) u').symm))
+            ((Term.rename_subst_of (fun _ => rfl) u').trans
+              (Term.subst_rename_of (θ := Subst.lift (e := b) θ₁) (α := Ren.weaken)
+                (θ' := fun x => (θ₁ x).rename (Ren.liftN _ Ren.weaken)) (fun _ => rfl) u').symm))
 
 theorem Subst₀.Swaps.liftN {Γ Δ Ξ Ψ : Scope} :
     ∀ (n : Nat) {σ : Subst₀ k Δ Ξ} {θ₁ : Subst k Γ Δ} {θ₂ : Subst k Ψ Ξ} {σ' : Subst₀ k Γ Ψ},
@@ -1239,7 +1262,8 @@ theorem Branches.subst_subst₀_of {Γ Δ Ξ Ψ : Scope} {σ : Subst₀ k Δ Ξ}
   | .nil => rfl
   | .cons n m es u us => by
     rw [Branches.subst₀, Branches.subst, Branches.subst, Branches.subst₀,
-      Branches.subst_subst₀_of h us, Term.subst_subst₀_of (Subst₀.Swaps.liftN _ (Subst₀.Swaps.liftN _ h)) u]
+      Branches.subst_subst₀_of h us,
+      Term.subst_subst₀_of (Subst₀.Swaps.liftN _ (Subst₀.Swaps.liftN _ h)) u]
 
 theorem Telescope.subst_subst₀_of {Γ Δ Ξ Ψ : Scope} {ps : List Parameter}
     {σ : Subst₀ k Δ Ξ} {θ₁ : Subst k Γ Δ} {θ₂ : Subst k Ψ Ξ} {σ' : Subst₀ k Γ Ψ}
@@ -1352,7 +1376,8 @@ theorem Var.eta_subst_lift {Γ Δ : Scope} {e : Scope.Entry} (θ : Subst k Γ Δ
     (Var.eta (k := k) (.zero : Var (e :: Δ) e)).subst (Subst.liftN e.params.length (Subst.lift θ)) =
       Var.eta .zero := by
   rw [Var.eta, Term.subst, Subst.liftN_weakenN, Args.bound_subst]
-  show ((Var.eta .zero).rename (Ren.liftN e.params.length (Ren.weakenN e.params.length))).instantiate _ = _
+  show ((Var.eta .zero).rename
+      (Ren.liftN e.params.length (Ren.weakenN e.params.length))).instantiate _ = _
   rw [Var.eta_rename, Var.eta_instantiate]
   rfl
 
@@ -1360,11 +1385,13 @@ theorem Subst.lift_rename_comm_of {Γ Δ Ξ Ψ : Scope} {b : Scope.Entry} {θ₁
     {α₁ : Ren Δ Ξ} {θ₂ : Subst k Ψ Ξ} {α₂ : Ren Γ Ψ}
     (h : ∀ {a} (x : Var Ξ a), θ₁ (α₁ x) = (θ₂ x).rename (Ren.liftN a.params.length α₂)) :
     ∀ {a} (x : Var (b :: Ξ) a),
-      Subst.lift θ₁ (Ren.lift α₁ x) = (Subst.lift θ₂ x).rename (Ren.liftN a.params.length (Ren.lift α₂))
+      Subst.lift θ₁ (Ren.lift α₁ x) =
+        (Subst.lift θ₂ x).rename (Ren.liftN a.params.length (Ren.lift α₂))
   | _, .zero => (Var.eta_rename (Ren.lift α₂) .zero).symm
   | a, .succ x => by
     show (θ₁ (α₁ x)).rename (Ren.liftN a.params.length Ren.weaken) =
-      ((θ₂ x).rename (Ren.liftN a.params.length Ren.weaken)).rename (Ren.liftN a.params.length (Ren.lift α₂))
+      ((θ₂ x).rename (Ren.liftN a.params.length Ren.weaken)).rename
+        (Ren.liftN a.params.length (Ren.lift α₂))
     rw [h x, Term.rename_rename_of (Ren.liftN_comp_of _ (α₁ := Ren.weaken) (α₂ := α₂)
         (α₃ := fun y => (α₂ y).succ) fun _ => rfl),
       Term.rename_rename_of (Ren.liftN_comp_of _ (α₁ := Ren.lift α₂) (α₂ := Ren.weaken)
@@ -1381,7 +1408,8 @@ theorem Subst.liftN_rename_comm_of {Γ Δ Ξ Ψ : Scope} :
       (Ξ := .var :: Ξ) (Ψ := .var :: Ψ) n (Subst.lift_rename_comm_of h)
 
 theorem Subst.lift_subst_of {Γ Δ Ξ : Scope} {b : Scope.Entry} {θ₁ : Subst k Δ Ξ} {θ₂ : Subst k Γ Δ}
-    {θ₃ : Subst k Γ Ξ} (h : ∀ {a} (x : Var Ξ a), (θ₁ x).subst (Subst.liftN a.params.length θ₂) = θ₃ x) :
+    {θ₃ : Subst k Γ Ξ}
+    (h : ∀ {a} (x : Var Ξ a), (θ₁ x).subst (Subst.liftN a.params.length θ₂) = θ₃ x) :
     ∀ {a} (x : Var (b :: Ξ) a),
       (Subst.lift θ₁ x).subst (Subst.liftN a.params.length (Subst.lift θ₂)) = Subst.lift θ₃ x
   | _, .zero => Var.eta_subst_lift θ₂
@@ -1397,7 +1425,8 @@ theorem Subst.liftN_subst_of {Γ Δ Ξ : Scope} :
     ∀ (n : Nat) {θ₁ : Subst k Δ Ξ} {θ₂ : Subst k Γ Δ} {θ₃ : Subst k Γ Ξ},
       (∀ {a} (x : Var Ξ a), (θ₁ x).subst (Subst.liftN a.params.length θ₂) = θ₃ x) →
       ∀ {a} (x : Var (Ξ.extend n) a),
-        (Subst.liftN n θ₁ x).subst (Subst.liftN a.params.length (Subst.liftN n θ₂)) = Subst.liftN n θ₃ x
+        (Subst.liftN n θ₁ x).subst (Subst.liftN a.params.length (Subst.liftN n θ₂)) =
+          Subst.liftN n θ₃ x
   | 0, _, _, _, h => h
   | n + 1, _, _, _, h => Subst.liftN_subst_of (Γ := .var :: Γ) (Δ := .var :: Δ) (Ξ := .var :: Ξ) n
       (Subst.lift_subst_of h)
@@ -1409,7 +1438,8 @@ mutual
 each abstraction under its variables.
 RFC: `\mathsf{comp}_\theta.t` -/
 theorem Term.subst_subst_of {Γ Δ Ξ : Scope} {θ₁ : Subst k Δ Ξ} {θ₂ : Subst k Γ Δ}
-    {θ₃ : Subst k Γ Ξ} (h : ∀ {a} (x : Var Ξ a), (θ₁ x).subst (Subst.liftN a.params.length θ₂) = θ₃ x) :
+    {θ₃ : Subst k Γ Ξ}
+    (h : ∀ {a} (x : Var Ξ a), (θ₁ x).subst (Subst.liftN a.params.length θ₂) = θ₃ x) :
     (t : Term k Ξ) → (t.subst θ₁).subst θ₂ = t.subst θ₃
   | .var x ts => by
     rw [Term.subst, Term.subst, Term.instantiate_subst, h x, Args.subst_subst_of h ts]
@@ -1457,7 +1487,8 @@ theorem Args.subst_subst_of {Γ Δ Ξ : Scope} {a : List Parameter} {θ₁ : Sub
     rw [Args.subst, Args.subst, Args.subst, Term.subst_subst_of h t, Args.subst_subst_of h ts]
 
 theorem InstanceArgs.subst_subst_of {Γ Δ Ξ Ψ : Scope} {θ₁ : Subst k Δ Ξ} {θ₂ : Subst k Γ Δ}
-    {θ₃ : Subst k Γ Ξ} (h : ∀ {a} (x : Var Ξ a), (θ₁ x).subst (Subst.liftN a.params.length θ₂) = θ₃ x) :
+    {θ₃ : Subst k Γ Ξ}
+    (h : ∀ {a} (x : Var Ξ a), (θ₁ x).subst (Subst.liftN a.params.length θ₂) = θ₃ x) :
     (as : InstanceArgs k Ξ Ψ) → (as.subst θ₁).subst θ₂ = as.subst θ₃
   | .nil => rfl
   | .snoc as B => by
@@ -1465,7 +1496,8 @@ theorem InstanceArgs.subst_subst_of {Γ Δ Ξ Ψ : Scope} {θ₁ : Subst k Δ Ξ
       InstanceArgs.subst_subst_of h as, Term.subst_subst_of (Subst.liftN_subst_of _ h) B]
 
 theorem Terms.subst_subst_of {Γ Δ Ξ : Scope} {θ₁ : Subst k Δ Ξ} {θ₂ : Subst k Γ Δ}
-    {θ₃ : Subst k Γ Ξ} (h : ∀ {a} (x : Var Ξ a), (θ₁ x).subst (Subst.liftN a.params.length θ₂) = θ₃ x) :
+    {θ₃ : Subst k Γ Ξ}
+    (h : ∀ {a} (x : Var Ξ a), (θ₁ x).subst (Subst.liftN a.params.length θ₂) = θ₃ x) :
     (ts : Terms k Ξ) → (ts.subst θ₁).subst θ₂ = ts.subst θ₃
   | .nil => rfl
   | .cons t ts => by
@@ -1473,7 +1505,8 @@ theorem Terms.subst_subst_of {Γ Δ Ξ : Scope} {θ₁ : Subst k Δ Ξ} {θ₂ :
       Terms.subst_subst_of h ts, Term.subst_subst_of h t]
 
 theorem Motives.subst_subst_of {Γ Δ Ξ : Scope} {θ₁ : Subst k Δ Ξ} {θ₂ : Subst k Γ Δ}
-    {θ₃ : Subst k Γ Ξ} (h : ∀ {a} (x : Var Ξ a), (θ₁ x).subst (Subst.liftN a.params.length θ₂) = θ₃ x) :
+    {θ₃ : Subst k Γ Ξ}
+    (h : ∀ {a} (x : Var Ξ a), (θ₁ x).subst (Subst.liftN a.params.length θ₂) = θ₃ x) :
     (Cs : Motives k Ξ) → (Cs.subst θ₁).subst θ₂ = Cs.subst θ₃
   | .nil => rfl
   | .cons n C Cs => by
@@ -1481,12 +1514,14 @@ theorem Motives.subst_subst_of {Γ Δ Ξ : Scope} {θ₁ : Subst k Δ Ξ} {θ₂
       Motives.subst_subst_of h Cs, Term.subst_subst_of (Subst.liftN_subst_of _ h) C]
 
 theorem Branches.subst_subst_of {Γ Δ Ξ : Scope} {θ₁ : Subst k Δ Ξ} {θ₂ : Subst k Γ Δ}
-    {θ₃ : Subst k Γ Ξ} (h : ∀ {a} (x : Var Ξ a), (θ₁ x).subst (Subst.liftN a.params.length θ₂) = θ₃ x) :
+    {θ₃ : Subst k Γ Ξ}
+    (h : ∀ {a} (x : Var Ξ a), (θ₁ x).subst (Subst.liftN a.params.length θ₂) = θ₃ x) :
     (us : Branches k Ξ) → (us.subst θ₁).subst θ₂ = us.subst θ₃
   | .nil => rfl
   | .cons n m es u us => by
     rw [Branches.subst, Branches.subst, Branches.subst,
-      Branches.subst_subst_of h us, Term.subst_subst_of (Subst.liftN_subst_of _ (Subst.liftN_subst_of _ h)) u]
+      Branches.subst_subst_of h us,
+      Term.subst_subst_of (Subst.liftN_subst_of _ (Subst.liftN_subst_of _ h)) u]
 
 /-- Substituting a telescope by `θ₁` then by `θ₂` is substituting it by their composition `θ₃`.
 RFC: `\mathsf{comp}_\theta.\Theta` -/
@@ -1500,7 +1535,8 @@ theorem Telescope.subst_subst_of {Γ Δ Ξ : Scope} {ps : List Parameter}
       Telescope.subst_subst_of (Subst.lift_subst_of h) Θ, Term.subst_subst_of h A]
 
 theorem States.subst_subst_of {Γ Δ Ξ : Scope} {θ₁ : Subst k Δ Ξ} {θ₂ : Subst k Γ Δ}
-    {θ₃ : Subst k Γ Ξ} (h : ∀ {a} (x : Var Ξ a), (θ₁ x).subst (Subst.liftN a.params.length θ₂) = θ₃ x) :
+    {θ₃ : Subst k Γ Ξ}
+    (h : ∀ {a} (x : Var Ξ a), (θ₁ x).subst (Subst.liftN a.params.length θ₂) = θ₃ x) :
     (Ss : States k Ξ) → (Ss.subst θ₁).subst θ₂ = Ss.subst θ₃
   | .nil => rfl
   | .cons n S κs Ss => by
@@ -1508,7 +1544,8 @@ theorem States.subst_subst_of {Γ Δ Ξ : Scope} {θ₁ : Subst k Δ Ξ} {θ₂ 
       States.subst_subst_of h Ss, Telescope.subst_subst_of (Subst.liftN_subst_of _ h) S]
 
 theorem DestructorBranches.subst_subst_of {Γ Δ Ξ : Scope} {θ₁ : Subst k Δ Ξ} {θ₂ : Subst k Γ Δ}
-    {θ₃ : Subst k Γ Ξ} (h : ∀ {a} (x : Var Ξ a), (θ₁ x).subst (Subst.liftN a.params.length θ₂) = θ₃ x) :
+    {θ₃ : Subst k Γ Ξ}
+    (h : ∀ {a} (x : Var Ξ a), (θ₁ x).subst (Subst.liftN a.params.length θ₂) = θ₃ x) :
     (vs : DestructorBranches k Ξ) → (vs.subst θ₁).subst θ₂ = vs.subst θ₃
   | .nil => rfl
   | .cons n m a v vs => by
@@ -1642,7 +1679,8 @@ theorem Branches.subst_id_of {Γ : Scope} {θ : Subst k Γ Γ}
     (h : ∀ {a} (x : Var Γ a), θ x = Var.eta x) : (us : Branches k Γ) → us.subst θ = us
   | .nil => rfl
   | .cons n m es u us => by
-    rw [Branches.subst, Branches.subst_id_of h us, Term.subst_id_of (Subst.liftN_id_of _ (Subst.liftN_id_of _ h)) u]
+    rw [Branches.subst, Branches.subst_id_of h us,
+      Term.subst_id_of (Subst.liftN_id_of _ (Subst.liftN_id_of _ h)) u]
 
 theorem Telescope.subst_id_of {Γ : Scope} {ps : List Parameter}
     {θ : Subst k Γ Γ} (h : ∀ {a} (x : Var Γ a), θ x = Var.eta x) :
@@ -1672,7 +1710,8 @@ when `σ` gives it a term `u`, and `θ₁(y)` when `σ` renames it to `y`, which
 are named, writes `θ₁(x)`.
 RFC: `\mathsf{comp}_{\sigma\theta}.t` -/
 theorem Term.subst_subst₀ {Γ Δ Ξ : Scope} {σ : Subst₀ k Δ Ξ} {θ₁ : Subst k Γ Δ}
-    {θ₂ : Subst k Γ Ξ} (hterm : ∀ (x : Var Ξ .var) (u : Term k Δ), σ x = .term u → θ₂ x = u.subst θ₁)
+    {θ₂ : Subst k Γ Ξ}
+    (hterm : ∀ (x : Var Ξ .var) (u : Term k Δ), σ x = .term u → θ₂ x = u.subst θ₁)
     (hvar : ∀ {a} (x : Var Ξ a) (y : Var Δ a), σ x = .var y → θ₂ x = θ₁ y) (t : Term k Ξ) :
     (t.subst₀ σ).subst θ₁ = t.subst θ₂ :=
   (Term.subst_subst₀_of (σ' := Subst₀.id) (swaps_id hterm hvar) t).trans (Term.subst₀_id _)
@@ -1714,8 +1753,8 @@ theorem States.subst_liftN_rename_weakenN {Γ Δ : Scope} (n : Nat) (θ : Subst 
     (θ' := fun x => (θ x).rename (Ren.liftN _ (Ren.weakenN n)))
     (fun x => Subst.liftN_weakenN n θ x), States.rename_subst_of (fun _ => rfl)]
 
-theorem Args.subst_liftN_rename_weakenN {Γ Δ : Scope} {ps : List Parameter} (n : Nat) (θ : Subst k Γ Δ)
-    (ts : Args k Δ ps) :
+theorem Args.subst_liftN_rename_weakenN {Γ Δ : Scope} {ps : List Parameter} (n : Nat)
+    (θ : Subst k Γ Δ) (ts : Args k Δ ps) :
     (ts.rename (Ren.weakenN n)).subst (Subst.liftN n θ) = (ts.subst θ).rename (Ren.weakenN n) := by
   rw [Args.subst_rename_of (α := Ren.weakenN n)
     (θ' := fun x => (θ x).rename (Ren.liftN _ (Ren.weakenN n)))
@@ -1961,14 +2000,16 @@ substituted by it as one of the second order. -/
 theorem InstanceArgs.subst₀_eq_subst {Γ Δ Ξ : Scope} (σ : Subst₀ k Γ Δ)
     (as : InstanceArgs k Δ Ξ) : as.subst₀ σ = as.subst σ.toSubst := by
   have h := InstanceArgs.subst_subst₀_of (Subst₀.Swaps.toSubst σ) as
-  rwa [InstanceArgs.subst_id_of fun _ => rfl, InstanceArgs.subst₀_id_of (σ := Subst₀.id) fun _ => rfl] at h
+  rwa [InstanceArgs.subst_id_of fun _ => rfl,
+    InstanceArgs.subst₀_id_of (σ := Subst₀.id) fun _ => rfl] at h
 
 /-- A telescope substituted by a substitution of the first order is the telescope substituted by it
 as one of the second order. -/
 theorem Telescope.subst₀_eq_subst {Γ Δ : Scope} {ps : List Parameter} (σ : Subst₀ k Γ Δ)
     (Θ : Telescope k Δ ps) : Θ.subst₀ σ = Θ.subst σ.toSubst := by
   have h := Telescope.subst_subst₀_of (Subst₀.Swaps.toSubst σ) Θ
-  rwa [Telescope.subst_id_of fun _ => rfl, Telescope.subst₀_id_of (σ := Subst₀.id) fun _ => rfl] at h
+  rwa [Telescope.subst_id_of fun _ => rfl,
+    Telescope.subst₀_id_of (σ := Subst₀.id) fun _ => rfl] at h
 
 /-! ## Substitutions of the First Order as Renamings -/
 

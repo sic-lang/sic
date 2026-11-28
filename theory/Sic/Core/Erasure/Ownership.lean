@@ -157,7 +157,8 @@ inductive TargetCorecBranches.Ownership (Ω : Name → Multiplicity) :
       (hP : ∀ (os : Fin c → Multiplicity) (v : Multiplicity), (∀ l, ϱs' l ≤ os l) →
         (k = .none ∧ ψ.value (List.ofFn os) = some v ∨ k ≠ .none ∧ v = .one) →
         Target.Ownership Ω
-          (MultiplicityVector.extendBinders (ς ·ᶜ φ) (fun l => ς * ϱs l * πs l) (fun l => os l * πs' l)) v P)
+          (MultiplicityVector.extendBinders (ς ·ᶜ φ) (fun l => ς * ϱs l * πs l)
+            (fun l => os l * πs' l)) v P)
       (hψ : k ≠ .none → ∃ χ, ψ = ⟨some χ, fun _ => none⟩)
       (hPs : TargetCorecBranches.Ownership Ω φ Ps) :
       TargetCorecBranches.Ownership Ω φ (.cons k b c πs ϱs πs' ϱs' ψ ς P Ps)

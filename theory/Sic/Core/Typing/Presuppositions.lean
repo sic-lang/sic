@@ -105,8 +105,8 @@ structure Presuppositions : Prop where
   /-- The fields of a constructor in a sort are in a well-formed signature.
   RFC: `\mathsf{presup}_\Sigma.\mathsf{fields}` -/
   wfFields : ∀ {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
-    {Γ : Scope} {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ} {ps : List Parameter}
-    {Θ : Telescope decl.levels Γ ps} {κ : Universe decl.levels},
+    {Γ : Scope} {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ}
+    {ps : List Parameter} {Θ : Telescope decl.levels Γ ps} {κ : Universe decl.levels},
     WfFields sig decl ι as ctx Θ κ → WfSig sig
   /-- The destructors of a codata type in a sort are in a well-formed signature.
   RFC: `\mathsf{presup}_\Sigma.\bar d` -/

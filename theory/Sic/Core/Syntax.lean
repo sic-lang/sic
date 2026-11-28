@@ -93,7 +93,8 @@ def ResultOwnership.map {α β : Type} {n : Nat} (f : α → β) (ψ : ResultOwn
 
 /-- `ψ'`: the ownership `ψ` of the result of a second-order variable without the factor of the first
 variable of its telescope, over the variables after it. -/
-def ResultOwnership.tail {α : Type} {n : Nat} (ψ : ResultOwnership α (n + 1)) : ResultOwnership α n :=
+def ResultOwnership.tail {α : Type} {n : Nat} (ψ : ResultOwnership α (n + 1)) :
+    ResultOwnership α n :=
   ⟨ψ.constant, fun i => ψ.coefficient i.succ⟩
 
 /-- `ψ[ō / x̄]`: the value of the ownership `ψ` of the result of a second-order variable, given the
@@ -553,7 +554,8 @@ inductive Destructors.Pos {k : Nat} (d : Name) (p q ς : Grade) {ps : List Param
       Destructors.Pos d p q ς (.cons (d := d) p q ς Θ B ψ ds) Γ Θ B ψ
   /-- `d̄ = (d' : (Θ' ⊢ B' ◀ ψ') ▶ p'; q' ◀ ς' | d̄')`, where `d` is in `d̄'`. -/
   | there {Γ : Scope} {d' : Name} {ns : List Name} {ps' : List Parameter} {p' q' ς' : Grade}
-      {Θ' : Telescope k Γ ps'} {B' : Term k (Γ.extend ps'.length)} {ψ' : ResultOwnership Grade ps'.length}
+      {Θ' : Telescope k Γ ps'} {B' : Term k (Γ.extend ps'.length)}
+      {ψ' : ResultOwnership Grade ps'.length}
       {ds : Destructors k (.secondOrder ps' ψ' :: Γ) ns} {Ξ : Scope} {Θ : Telescope k Ξ ps}
       {B : Term k (Ξ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
       (h : Destructors.Pos d p q ς ds Ξ Θ B ψ) :
@@ -712,7 +714,8 @@ def Parameter.recursion (c : Grade) (es : List (List Nat)) (fs : List (List Para
     ((f[l]?).map fun p => (p.requirement, c * p.usage)).getD
       (.unrestrictedUnrestricted, .linearLinear)) es fs).flatten
   { run := Parameter.recursionAxis (xs.map (fun x => (x.1.run, x.2.run)) ++ nested Grade.run)
-    total := Parameter.recursionAxis (xs.map (fun x => (x.1.total, x.2.total)) ++ nested Grade.total)
+    total := Parameter.recursionAxis
+      (xs.map (fun x => (x.1.total, x.2.total)) ++ nested Grade.total)
     run_zero := fun h => absurd h (Parameter.recursionAxis_ne_zero _) }
 
 /-- An entry of the signature.
@@ -993,7 +996,8 @@ instance of, when the destructors have `d` and its result is one. -/
 def Destructors.resultName {k : Nat} (names : List Name) : {Γ : Scope} → {ns : List Name} →
     Destructors k Γ ns → Name → Option Name
   | _, [], .nil, _ => none
-  | _, d' :: _, .cons _ _ _ _ B _ ds, d => if d' = d then B.blockName names else ds.resultName names d
+  | _, d' :: _, .cons _ _ _ _ B _ ds, d =>
+    if d' = d then B.blockName names else ds.resultName names d
 
 /-- The constant `χ₀` of the ownership of the result of the destructor `d`, when the destructors
 have `d` and the ownership has one. -/

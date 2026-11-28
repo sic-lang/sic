@@ -246,7 +246,8 @@ value at this position. -/
 theorem DestructorBranches.get_erase (S : Math.Set Grade) [DecidablePred (· ∈ S)] {k : Nat}
     {Γ : Scope} (hΓ : Γ.FirstOrder) :
     (gs : DestructorBranches k Γ) → (ps : List Grade) → (ks : List Resumption) →
-      (pss : List (List Parameter × Σ ps : List Parameter, ResultOwnership Grade ps.length × Grade)) →
+      (pss : List (List Parameter ×
+        Σ ps : List Parameter, ResultOwnership Grade ps.length × Grade)) →
       {i b c : Nat} →
       {g : Term k ((Γ.extend b).extend c)} → gs.get i = some ⟨0, b, c, g⟩ → {p : Grade} →
       ps[i]? = some p →

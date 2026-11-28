@@ -193,7 +193,8 @@ theorem value_normalize (ρ : Fin k → Nat) : ∀ l : Level k, (normalize l).va
     -- Both sides bound each other, through the bounds of `supFin`.
     apply Nat.le_antisymm
     · have : (supFin k fun i => shift (ρ i) (((normalize l).offset i).map (· + 1))) ≤
-          Max.max (normalize l).const (supFin k fun i => shift (ρ i) ((normalize l).offset i)) + 1 :=
+          Max.max (normalize l).const
+            (supFin k fun i => shift (ρ i) ((normalize l).offset i)) + 1 :=
         (supFin_le_iff _ _).mpr fun i => by
           have := le_supFin (fun i => shift (ρ i) ((normalize l).offset i)) i
           cases h : (normalize l).offset i <;> simp only [h, Option.map, shift] at this ⊢ <;> omega

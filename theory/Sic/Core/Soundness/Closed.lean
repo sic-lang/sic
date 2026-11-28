@@ -327,7 +327,8 @@ theorem RedStar.recursor {sig' : Signature} {k : Nat} {Γ Δ : Scope} {r ς χ :
     {κ : Universe k} {D : Name}
     {qs : List Quality} {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ}
     {Cs : Motives k Γ} {us : Branches k Γ} {t t' : Term k Γ} (h : RedStar sig' t t') :
-    RedStar sig' (.recursor r ς χ D qs ls ps as t κ Cs us) (.recursor r ς χ D qs ls ps as t' κ Cs us) := by
+    RedStar sig' (.recursor r ς χ D qs ls ps as t κ Cs us)
+      (.recursor r ς χ D qs ls ps as t' κ Cs us) := by
   induction h with
   | refl => exact .refl _
   | step h _ ih => exact .step (.recursor h) ih

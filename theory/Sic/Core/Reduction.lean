@@ -57,7 +57,8 @@ inductive Neutral (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Prop 
   | recursor {Δ : Scope} {r ς χ : Grade} {κ : Universe k} {D : Name} {qs : List Quality}
       {ls : List (Level k)}
       {ps : List Grade} {as : InstanceArgs k Γ Δ} {t : Term k Γ} {Cs : Motives k Γ}
-      {us : Branches k Γ} (h : Neutral sig t) : Neutral sig (.recursor r ς χ D qs ls ps as t κ Cs us)
+      {us : Branches k Γ} (h : Neutral sig t) :
+      Neutral sig (.recursor r ς χ D qs ls ps as t κ Cs us)
   -- ADE: `fstₙ`, `sndₙ` and `∘ₙ`, in `Definition/Untyped/Neutral.agda`.
   /-- `t.(T.d)(t̄)`: an observation of a neutral term. -/
   | obs {Δ : Scope} {D : Name} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}

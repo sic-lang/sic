@@ -98,11 +98,13 @@ theorem Ownership.pairRecursor (hpre : sig.HasPrelude) {Γ : Scope} {φ : Var Γ
   · intro i j T' con hi ax _ l σ hσ
     obtain ⟨ms, hms⟩ := Constructor.nest_of_nestedShapes hσ
     match i, hi with
-    | 0, rfl => exact nomatch (show Nest.inst ms ∈ [Nest.plain, Nest.plain] from List.mem_of_getElem? hms)
+    | 0, rfl =>
+      exact nomatch (show Nest.inst ms ∈ [Nest.plain, Nest.plain] from List.mem_of_getElem? hms)
   · intro i j T' con hi l σ _ hσ _ _
     obtain ⟨ms, hms⟩ := Constructor.nest_of_nestedShapes hσ
     match i, hi with
-    | 0, rfl => exact nomatch (show Nest.inst ms ∈ [Nest.plain, Nest.plain] from List.mem_of_getElem? hms)
+    | 0, rfl =>
+      exact nomatch (show Nest.inst ms ∈ [Nest.plain, Nest.plain] from List.mem_of_getElem? hms)
 
 /-- The recursor on a term of the unit has the ownership of its branch. -/
 theorem Ownership.unitRecursor (hpre : sig.HasPrelude) {Γ : Scope} {φ : Var Γ .var → Grade}
@@ -132,11 +134,13 @@ theorem Ownership.unitRecursor (hpre : sig.HasPrelude) {Γ : Scope} {φ : Var Γ
   · intro i j T' con hi ax _ l σ hσ
     obtain ⟨ms, hms⟩ := Constructor.nest_of_nestedShapes hσ
     match i, hi with
-    | 0, rfl => exact nomatch (show Nest.inst ms ∈ ([] : List (Nest Name)) from List.mem_of_getElem? hms)
+    | 0, rfl =>
+      exact nomatch (show Nest.inst ms ∈ ([] : List (Nest Name)) from List.mem_of_getElem? hms)
   · intro i j T' con hi l σ _ hσ _ _
     obtain ⟨ms, hms⟩ := Constructor.nest_of_nestedShapes hσ
     match i, hi with
-    | 0, rfl => exact nomatch (show Nest.inst ms ∈ ([] : List (Nest Name)) from List.mem_of_getElem? hms)
+    | 0, rfl =>
+      exact nomatch (show Nest.inst ms ∈ ([] : List (Nest Name)) from List.mem_of_getElem? hms)
 
 /-- The recursor on a term of the type of positions has the ownership of its branches, each checked
 with the ownership `o` of the term times the requirement of its field, times the grade `⌜m⌝ · r`
@@ -220,7 +224,8 @@ theorem Ownership.unpack (hpre : sig.HasPrelude) (r : Grade) {κ : Universe k} :
     have hy : Ownership sig φ' (m ⊙ r) ((o * Grade.one) * ((m.grade * r) * Grade.one))
         (Term.var₀ (k := k) .zero) :=
       Ownership.var (φ := φ') (x := .zero)
-    have hb' := ownershipStableUnderRenaming.ownership (Ren.liftN ps.length (Ren.weaken (e := .var)))
+    have hb' := ownershipStableUnderRenaming.ownership
+      (Ren.liftN ps.length (Ren.weaken (e := .var)))
       (Ownership.extendFields_liftN (φ' := φ') (α := Ren.weaken)
         (fun | .zero => rfl | .succ _ => rfl) o (m.grade * r) ps) hb
     have hi : ∀ (m : Mode) (r o ρ q : Grade),

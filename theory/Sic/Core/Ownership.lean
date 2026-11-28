@@ -134,8 +134,8 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
   reads only ownerships that the mode counts, as for an observation.
   RFC: `\mathsf{var}_{X◀}` -/
   | secondOrder {k : Nat} {Γ : Scope} {φ : Var Γ .var → Grade} {m : Mode} {ps : List Parameter}
-      {ψ : ResultOwnership Grade ps.length} {X : Var Γ (.secondOrder ps ψ)} {ts : Args k Γ ps} {os : List Grade}
-      {p : Grade} (hts : OwnershipArgs sig φ m ts os) (hp : ψ.value os = some p)
+      {ψ : ResultOwnership Grade ps.length} {X : Var Γ (.secondOrder ps ψ)} {ts : Args k Γ ps}
+      {os : List Grade} {p : Grade} (hts : OwnershipArgs sig φ m ts os) (hp : ψ.value os = some p)
       (hf : ∀ i : Fin ps.length, (ψ.coefficient i).isSome → m ⊙ ps[i].usage = m) :
       Ownership sig φ m p (.var X ts)
   /-- A constant, defined or declared, has the ownership `p` of its entry, in every mode.

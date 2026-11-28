@@ -180,8 +180,8 @@ theorem Heap.ValueReach.eq_zero {H : Heap} {g : Heap.Annotation} {ℓ : Nat} {U 
     rfl
 
 /-- Positions refer only to addresses of their heap. -/
-theorem Heap.PositionsReach.eq_zero {H : Heap} {g : Heap.Annotation} {πs : List Multiplicity} {as : List Nat}
-    {U : Demand} : Heap.PositionsReach H g πs as U → ∀ a, H.length ≤ a → U a = .zero
+theorem Heap.PositionsReach.eq_zero {H : Heap} {g : Heap.Annotation} {πs : List Multiplicity}
+    {as : List Nat} {U : Demand} : Heap.PositionsReach H g πs as U → ∀ a, H.length ≤ a → U a = .zero
   | .nil, _, _ => rfl
   | .cons (π := π) h hs, a, ha => by
     show π.references * _ + _ = _
@@ -190,7 +190,8 @@ theorem Heap.PositionsReach.eq_zero {H : Heap} {g : Heap.Annotation} {πs : List
 
 /-- An environment refers only to addresses of its heap.
 RFC: `\mathsf{reach}_E.{<}` -/
-theorem Heap.EnvReach.eq_zero {H : Heap} {g : Heap.Annotation} {n : Nat} {E : List Nat} {ν : MultiplicityVector n}
+theorem Heap.EnvReach.eq_zero {H : Heap} {g : Heap.Annotation} {n : Nat} {E : List Nat}
+    {ν : MultiplicityVector n}
     {U : Demand} : Heap.EnvReach H g E ν U → ∀ a, H.length ≤ a → U a = .zero
   | .nil, _, _ => rfl
   | .cons (ν := ν) hc h hE, a, ha => by

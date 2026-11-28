@@ -81,7 +81,8 @@ their usage under the usage of its scope.
 RFC: `\mathsf{valid}_g` -/
 def Heap.Annotation.Valid (Ω : Name → Multiplicity) (H : Heap) (g : Heap.Annotation) : Prop :=
   ∀ ℓ n E Ps πs ϱs as, H[ℓ]? = some (.corec n E Ps πs ϱs as) →
-    TargetCorecBranches.Ownership Ω (g.ownership ℓ n) Ps ∧ TargetCorecBranches.Usage (g.usage ℓ n) Ps
+    TargetCorecBranches.Ownership Ω (g.ownership ℓ n) Ps ∧
+      TargetCorecBranches.Usage (g.usage ℓ n) Ps
 
 /-- `⊢ 𝒫 ◀ Ω`: each body of the program, a closed term, has the ownership that `Ω` gives its
 constant.

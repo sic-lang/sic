@@ -88,7 +88,8 @@ theorem levelRel_univ_iff {sig : Signature} {ι : Interpretation} {n : Nat} {v :
 
 /-- `ty(Ω_n)` at the level `n`, as the clauses of `PropRel`. -/
 theorem levelRel_prop_iff {sig : Signature} {ι : Interpretation} {n : Nat} {v : Term 0 []}
-    {b : Prop} : (levelRel sig ι n).prop v b ↔ PropRel sig ι n (fun m _ => levelRel sig ι m) v b := by
+    {b : Prop} :
+    (levelRel sig ι n).prop v b ↔ PropRel sig ι n (fun m _ => levelRel sig ι m) v b := by
   rw [levelRel_prop]
 
 /-! ### Relations Built From Others -/
@@ -328,9 +329,10 @@ theorem DataType.blockRel_isPer
     (hsymm : DataType.BlockSymm Ts S) (htrans : DataType.BlockTrans Ts S)
     (hn : (Ts.map (·.name)).Nodup) (hc : ∀ T ∈ Ts, (T.constructors.map (·.name)).Nodup)
     (D : Name) : IsPer (DataType.blockRel Ts S D) where
-  symm h := h (fun D v w => DataType.blockRel Ts S D w v) fun T hT v w ⟨c, hcm, ts, us, hv, hw, hs⟩ =>
-    DataType.blockRel_closed hmono hT
-      ⟨c, hcm, us, ts, hw, hv, hsymm _ _ (fun _ _ _ h => h) T hT c hcm ts us hs⟩
+  symm h := h (fun D v w => DataType.blockRel Ts S D w v)
+    fun T hT v w ⟨c, hcm, ts, us, hv, hw, hs⟩ =>
+      DataType.blockRel_closed hmono hT
+        ⟨c, hcm, us, ts, hw, hv, hsymm _ _ (fun _ _ _ h => h) T hT c hcm ts us hs⟩
   trans h₁ h₂ := (h₁ (fun D u v => DataType.blockRel Ts S D u v ∧
       ∀ w, DataType.blockRel Ts S D v w → DataType.blockRel Ts S D u w)
     (fun T hT u v ⟨c, hcm, ts, us, hu, hv, hs⟩ =>
@@ -376,7 +378,8 @@ theorem DataType.blockRel_congr {j g k : Nat} {Δ : Scope} {Ts : List (DataType 
     ∀ v w, DataType.blockRel Ts S D v w ↔ DataType.blockRel Ts S' D v w :=
   fun _ _ => ⟨fun hr X hX => hr X fun T hT v w hc =>
       hX T hT v w ((DataType.ctorRel_congr (h X T hT) v w).1 hc),
-    fun hr X hX => hr X fun T hT v w hc => hX T hT v w ((DataType.ctorRel_congr (h X T hT) v w).2 hc)⟩
+    fun hr X hX => hr X fun T hT v w hc =>
+      hX T hT v w ((DataType.ctorRel_congr (h X T hT) v w).2 hc)⟩
 
 /-- `(true_μ)` is the same for equalities of the terms of the fields that relate the same terms. -/
 theorem DataType.blockTruth_congr {j g k : Nat} {Δ : Scope} {Ts : List (DataType j g k Δ)}
@@ -410,8 +413,8 @@ theorem AbstractionRel.isPer {ps : List Parameter} {SΘ : FieldsRel} {F : Terms 
 
 /-- The equalities of the abstractions for a destructor relate the same abstractions, when the
 equalities of its arguments relate the same arguments, and those of its result the same terms. -/
-theorem AbstractionRel.congr {ps : List Parameter} {SΘ SΘ' : FieldsRel} {F F' : Terms 0 [] → TermRel}
-    (hSp : IsPer SΘ) (hS : ∀ ts us, SΘ ts us ↔ SΘ' ts us)
+theorem AbstractionRel.congr {ps : List Parameter} {SΘ SΘ' : FieldsRel}
+    {F F' : Terms 0 [] → TermRel} (hSp : IsPer SΘ) (hS : ∀ ts us, SΘ ts us ↔ SΘ' ts us)
     (hF : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms → ∀ t u, F ts.terms t u ↔ F' ts.terms t u) :
     ∀ f₁ f₂, AbstractionRel (ps := ps) SΘ F f₁ f₂ ↔ AbstractionRel SΘ' F' f₁ f₂ :=
   fun _ _ =>

@@ -495,7 +495,8 @@ theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       rw [e, List.getElem?_reverse_range'_append_right]
       exact hE x
     have hO' : ρ ≠ .zero → mS.factor.run ≠ .zero →
-        O'.RunsTo P (Rb ts.terms) ((t.observation D qs ls ps as d' ps₁).subst ts.toSubst) E' Hd := by
+        O'.RunsTo P (Rb ts.terms)
+          ((t.observation D qs ls ps as d' ps₁).subst ts.toSubst) E' Hd := by
       intro hρ hmf
       obtain ⟨RΘ, hRΘ, hAbs⟩ := hRun hρ
       -- The factor of the shape of the instance is used at run time, so that the path runs.
@@ -525,8 +526,8 @@ theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         mS.next.body ρ ϱ O' (Ns₀.rename g') := by
       simp only [hprun, ↓reduceIte]
       rw [TargetBranches.rename_rename]
-    refine ⟨w'', H₃, tr, .beta (Heap.Extends.getElem? (hHx.trans hH') hwH) hP rfl hlen (fun j => j.elim0)
-      (fun j => ?_) (fun j => j.elim0) (fun j => ?_)
+    refine ⟨w'', H₃, tr, .beta (Heap.Extends.getElem? (hHx.trans hH') hwH) hP rfl hlen
+      (fun j => j.elim0) (fun j => ?_) (fun j => j.elim0) (fun j => ?_)
       (congrArg (fun x : Σ c, ResultOwnership Grade c =>
         (⟨x.1, x.2.map Grade.run⟩ : Σ c, ResultOwnership Multiplicity c)) hψ')
       (hς' ▸ Multiplicity.le_refl' _) (hbody ▸ hev) .none, (RunsAs.congr_computes hred).2 hrunI⟩
@@ -779,7 +780,8 @@ theorem RunNestDesRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       have ihE := levelRel_isPer_lt (ι := ι) hd (max n nE)
       have hSp := TelRel.isPer hd (levelRel_isPer_lt hd _) (fun _ => .plain) hΘ
       have hFv : ∀ ts : Args 0 [] ps', SΘ ts.terms ts.terms → ∃ v,
-          Computesι sig ι _ v ∧ FieldRel sig ι n (fun m _ => levelRel sig ι m) .type v (F ts.terms) :=
+          Computesι sig ι _ v ∧
+          FieldRel sig ι n (fun m _ => levelRel sig ι m) .type v (F ts.terms) :=
         fun ts hts => by
           cases hF ts hts with
           | plain hA hF' => exact ⟨_, hA, hF'⟩
@@ -828,7 +830,8 @@ theorem RunsAs.nested (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hprop : sig.ErasesPropDestructors)
     {n : Nat} {τ : Nest RunNestLeaf} {A : Term 0 []} {R : RunRel}
     (hR : RunNestRel sig ι P n (fun m _ => levelRel sig ι m) τ A R)
-    (hτ : Nest.All (fun x => RunLeafCongr sig ι x.2) τ) (hτm : Nest.All (fun x => RunRel.Monotone x.2) τ)
+    (hτ : Nest.All (fun x => RunLeafCongr sig ι x.2) τ)
+    (hτm : Nest.All (fun x => RunRel.Monotone x.2) τ)
     {ν : Nest Name} (hν : Nest.Rel (RunResultLeaf sig ι P ρ₁ φ block ρ ϱ Ns₀ E₀ Hb) ν τ)
     {t e A' : Term 0 []} (ht : ValidTerm₀ sig ι t A) {mr : Lifting.Result 0}
     (hres : Term.NestedResult sig v ρ₁ φ ν A t e) (hL : Term.Lifts sig v ρ₁ ν t A A' mr)

@@ -239,11 +239,13 @@ theorem List.idxOf?_map_of_nodup {α β : Type} [BEq β] [LawfulBEq β] {f : α 
     cases i with
     | zero =>
       cases ha
-      rw [List.map_cons, List.idxOf?_cons, beq_iff_eq.2 rfl, ite_eq_left_of_eq_true _ _ (eq_true rfl)]
+      rw [List.map_cons, List.idxOf?_cons, beq_iff_eq.2 rfl,
+        ite_eq_left_of_eq_true _ _ (eq_true rfl)]
     | succ i =>
       have hne : f b ≠ f a := fun he => hn.1 (he ▸ List.mem_map_of_mem (List.mem_of_getElem? ha))
       rw [List.map_cons, List.idxOf?_cons, beq_eq_false_iff_ne.2 hne,
-        ite_eq_right_of_eq_false _ _ (eq_false Bool.false_ne_true), List.idxOf?_map_of_nodup hn.2 ha]
+        ite_eq_right_of_eq_false _ _ (eq_false Bool.false_ne_true),
+        List.idxOf?_map_of_nodup hn.2 ha]
       rfl
 
 /-- A list whose elements are distinct and all in a list `l₂` is not longer than `l₂`, as

@@ -124,7 +124,8 @@ where
       γ.rename α ≤ᶜ δ.rename α
     | [], _, _, _, _ => fun _ => Grade.le_refl _
     | _ :: _, _, _, α, h => by
-      refine add_le_add Grade.modality (fun y => ?_) (rename_le (fun x => α (.succ x)) fun x => h x.succ)
+      refine add_le_add Grade.modality (fun y => ?_)
+        (rename_le (fun x => α (.succ x)) fun x => h x.succ)
       simp only [update]
       split
       · exact h _

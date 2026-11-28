@@ -118,7 +118,8 @@ theorem TypeDeclaration.dataTypes_nodup {decl : TypeDeclaration} (h : decl.names
 /-- The type at a position of the data types of a declaration whose names are distinct is at the
 same position of its names. -/
 theorem TypeDeclaration.idxOf_dataTypes {decl : TypeDeclaration} (h : decl.names.Nodup) {j : Nat}
-    {T : DataType decl.sorts decl.grades decl.levels decl.scope} (hj : decl.dataTypes[j]? = some T) :
+    {T : DataType decl.sorts decl.grades decl.levels decl.scope}
+    (hj : decl.dataTypes[j]? = some T) :
     decl.names.idxOf T.name = j := by
   obtain ⟨hj', he⟩ := List.getElem?_eq_some_iff.1 hj
   have hl : j < decl.names.length := by
@@ -184,7 +185,8 @@ theorem Signature.Distinct.hasConstant_unique {sig : Signature} (hd : sig.Distin
 /-- In a signature whose names are distinct, a declared type is one data type of one type
 declaration. -/
 theorem Signature.Distinct.hasDataType_unique {sig : Signature} (hd : sig.Distinct) {D : Name}
-    {decl₁ decl₂ : TypeDeclaration} {T₁ : DataType decl₁.sorts decl₁.grades decl₁.levels decl₁.scope}
+    {decl₁ decl₂ : TypeDeclaration}
+    {T₁ : DataType decl₁.sorts decl₁.grades decl₁.levels decl₁.scope}
     {T₂ : DataType decl₂.sorts decl₂.grades decl₂.levels decl₂.scope}
     (h₁ : sig.HasDataType D decl₁ T₁) (h₂ : sig.HasDataType D decl₂ T₂) :
     decl₁ = decl₂ ∧ HEq T₁ T₂ := by
@@ -483,7 +485,8 @@ types and of constructors. -/
 theorem Signature.Distinct.cases_nodup {sig : Signature} (hd : sig.Distinct)
     {decl : TypeDeclaration} (h : .typeDeclaration decl ∈ sig) :
     (decl.cases.map fun x => (x.2.1.name, x.2.2.name)).Nodup :=
-  TypeDeclaration.casesFrom_nodup (TypeDeclaration.dataTypes_nodup (hd.nodup h)) fun _ hT => hd.constructors_nodup ⟨h, hT, rfl⟩
+  TypeDeclaration.casesFrom_nodup (TypeDeclaration.dataTypes_nodup (hd.nodup h)) fun _ hT =>
+    hd.constructors_nodup ⟨h, hT, rfl⟩
 
 /-- In a signature whose names are distinct, the cases of a corecursor on a type declaration have
 distinct names of types and of destructors. -/
@@ -974,7 +977,8 @@ theorem Signature.Distinct.corecCase {sig : Signature} (hd : sig.Distinct) {decl
     ∃ (j : Nat) (T' : CodataType decl.sorts decl.grades decl.levels decl.scope) (d : Name)
       (ps'' : List Parameter) (S' : Telescope k Γ ps'') (p q ς : Grade) (ps₁ : List Parameter)
       (Ξ : Scope) (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
-      (ψ : ResultOwnership Grade ps₁.length) (g : Term k ((Γ.extend ps''.length).extend ps₁.length)),
+      (ψ : ResultOwnership Grade ps₁.length)
+      (g : Term k ((Γ.extend ps''.length).extend ps₁.length)),
       decl.codataCases[i]? = some (j, T', d) ∧ Ss.get j = some ⟨0, ps'', S'⟩ ∧
       Nonempty ((T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ) ∧
       vs.get i = some ⟨0, ps''.length, ps₁.length, g⟩ ∧

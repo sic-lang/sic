@@ -723,7 +723,8 @@ inductive Context.VarIn {k : Nat} : {Γ : Scope} → Context k Γ → Var Γ .va
       VarIn (ctx.var B) x.succ (A.rename Ren.weaken)
   /-- An entry before a second-order variable.
   RFC: `\in_\Gamma.x,Y` -/
-  | succSecondOrder {Γ : Scope} {ps : List Parameter} {ψ : ResultOwnership Grade ps.length} {ctx : Context k Γ}
+  | succSecondOrder {Γ : Scope} {ps : List Parameter} {ψ : ResultOwnership Grade ps.length}
+      {ctx : Context k Γ}
       {x : Var Γ .var} {A : Term k Γ} {Θ : Telescope k Γ ps} {B : Term k (Γ.extend ps.length)}
       (h : VarIn ctx x A) : VarIn (ctx.secondOrder Θ B ψ) x.succ (A.rename Ren.weaken)
 
@@ -732,8 +733,8 @@ type `A` in the context, by the cases of the last entry; the empty context, whic
 second-order variable, has no constructor, and the telescope and the type are weakened to the scope
 of the context. -/
 inductive Context.SecondOrderIn {k : Nat} : {Γ : Scope} → {ps : List Parameter} →
-    {ψ : ResultOwnership Grade ps.length} → Context k Γ → Var Γ (.secondOrder ps ψ) → Telescope k Γ ps →
-    Term k (Γ.extend ps.length) → Prop where
+    {ψ : ResultOwnership Grade ps.length} → Context k Γ → Var Γ (.secondOrder ps ψ) →
+    Telescope k Γ ps → Term k (Γ.extend ps.length) → Prop where
   /-- The last entry.
   RFC: `\in_\Gamma.X` -/
   | zero {Γ : Scope} {ps : List Parameter} {ψ : ResultOwnership Grade ps.length} {ctx : Context k Γ}
@@ -742,13 +743,15 @@ inductive Context.SecondOrderIn {k : Nat} : {Γ : Scope} → {ps : List Paramete
         (A.rename (Ren.liftN _ Ren.weaken))
   /-- An entry before a variable.
   RFC: `\in_\Gamma.X,y` -/
-  | succVar {Γ : Scope} {ps : List Parameter} {ψ : ResultOwnership Grade ps.length} {ctx : Context k Γ}
+  | succVar {Γ : Scope} {ps : List Parameter} {ψ : ResultOwnership Grade ps.length}
+      {ctx : Context k Γ}
       {X : Var Γ (.secondOrder ps ψ)} {Θ : Telescope k Γ ps} {A : Term k (Γ.extend ps.length)}
       {B : Term k Γ} (h : SecondOrderIn ctx X Θ A) :
       SecondOrderIn (ctx.var B) X.succ (Θ.rename Ren.weaken) (A.rename (Ren.liftN _ Ren.weaken))
   /-- An entry before a second-order variable.
   RFC: `\in_\Gamma.X,Y` -/
-  | succSecondOrder {Γ : Scope} {ps qs : List Parameter} {ψ : ResultOwnership Grade ps.length} {ψ' : ResultOwnership Grade qs.length}
+  | succSecondOrder {Γ : Scope} {ps qs : List Parameter} {ψ : ResultOwnership Grade ps.length}
+      {ψ' : ResultOwnership Grade qs.length}
       {ctx : Context k Γ} {X : Var Γ (.secondOrder ps ψ)} {Θ : Telescope k Γ ps}
       {A : Term k (Γ.extend ps.length)} {Θ' : Telescope k Γ qs} {B : Term k (Γ.extend qs.length)}
       (h : SecondOrderIn ctx X Θ A) :
@@ -760,7 +763,8 @@ inductive Context.SecondOrderIn {k : Nat} : {Γ : Scope} → {ps : List Paramete
 The renamings and the substitutions of the first order that give each variable itself change
 nothing, under the new variables of every abstraction. -/
 
-theorem Ren.lift_id_of {Γ : Scope} {b : Scope.Entry} {α : Ren Γ Γ} (h : ∀ {a} (x : Var Γ a), α x = x) :
+theorem Ren.lift_id_of {Γ : Scope} {b : Scope.Entry} {α : Ren Γ Γ}
+    (h : ∀ {a} (x : Var Γ a), α x = x) :
     ∀ {a} (x : Var (b :: Γ) a), Ren.lift α x = x
   | _, .zero => rfl
   | _, .succ x => congrArg Var.succ (h x)
@@ -804,7 +808,8 @@ theorem Term.rename_id_of {Γ : Scope} {α : Ren Γ Γ} (h : ∀ {a} (x : Var Γ
       Term.rename_id_of h t₂, Terms.rename_id_of (Ren.liftN_id_of _ h) As, Term.rename_id_of h t,
       DestructorBranches.rename_id_of h gs]
 
-theorem Args.rename_id_of {Γ : Scope} {a : List Parameter} {α : Ren Γ Γ} (h : ∀ {a} (x : Var Γ a), α x = x) :
+theorem Args.rename_id_of {Γ : Scope} {a : List Parameter} {α : Ren Γ Γ}
+    (h : ∀ {a} (x : Var Γ a), α x = x) :
     (ts : Args k Γ a) → ts.rename α = ts
   | .nil => rfl
   | .cons t ts => by rw [Args.rename, Term.rename_id_of h t, Args.rename_id_of h ts]
@@ -832,7 +837,8 @@ theorem Branches.rename_id_of {Γ : Scope} {α : Ren Γ Γ} (h : ∀ {a} (x : Va
     (us : Branches k Γ) → us.rename α = us
   | .nil => rfl
   | .cons n m es u us => by
-    rw [Branches.rename, Branches.rename_id_of h us, Term.rename_id_of (Ren.liftN_id_of _ (Ren.liftN_id_of _ h)) u]
+    rw [Branches.rename, Branches.rename_id_of h us,
+      Term.rename_id_of (Ren.liftN_id_of _ (Ren.liftN_id_of _ h)) u]
 
 theorem Telescope.rename_id_of {Γ : Scope} {ps : List Parameter}
     {α : Ren Γ Γ} (h : ∀ {a} (x : Var Γ a), α x = x) :
@@ -944,7 +950,8 @@ theorem Branches.subst₀_id_of {Γ : Scope} {σ : Subst₀ k Γ Γ}
     (h : ∀ {a} (x : Var Γ a), σ x = .var x) : (us : Branches k Γ) → us.subst₀ σ = us
   | .nil => rfl
   | .cons n m es u us => by
-    rw [Branches.subst₀, Branches.subst₀_id_of h us, Term.subst₀_id_of (Subst₀.liftN_id_of _ (Subst₀.liftN_id_of _ h)) u]
+    rw [Branches.subst₀, Branches.subst₀_id_of h us,
+      Term.subst₀_id_of (Subst₀.liftN_id_of _ (Subst₀.liftN_id_of _ h)) u]
 
 /-- A substitution of the first order that renames each variable to itself changes no telescope.
 RFC: `\mathsf{id}_\sigma.\Theta` -/

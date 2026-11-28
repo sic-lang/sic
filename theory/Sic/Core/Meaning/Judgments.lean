@@ -27,7 +27,8 @@ they require, so that the meaning of the signatures is defined from them. -/
 of the level variables, the body is a term of the type; the names of the signature are then
 distinct, since an instance exists whatever the numbers of the variables.
 RFC: `{\vDash}\mathsf{def}` -/
-theorem ValidConstantDefinition.iff {sig : Signature} {ι : Interpretation} {d : ConstantDefinition} :
+theorem ValidConstantDefinition.iff {sig : Signature} {ι : Interpretation}
+    {d : ConstantDefinition} :
     ValidConstantDefinition sig ι d ↔
       ∀ inst (ρ : Fin d.levels → Nat),
         ValidTerm₀ sig ι ((d.body inst).atLevels ρ) ((d.type inst).atLevels ρ) :=
@@ -58,8 +59,9 @@ theorem validCtx₀_var {sig : Signature} {ι : Interpretation} {Γ : Scope} (ct
 /-- `(⊨ctx_X)`, as the RFC states it.
 RFC: `{\vDash}\mathsf{ctx}_X` -/
 theorem validCtx₀_secondOrder {sig : Signature} {ι : Interpretation} {Γ : Scope}
-    {ps : List Parameter} (ctx : Context 0 Γ) (Θ : Telescope 0 Γ ps) (A : Term 0 (Γ.extend ps.length))
-    (ψ : ResultOwnership Grade ps.length) : ValidCtx₀ sig ι (ctx.secondOrder Θ A ψ) ↔ ValidTypeΓ sig ι (ctx.append Θ) A := by
+    {ps : List Parameter} (ctx : Context 0 Γ) (Θ : Telescope 0 Γ ps)
+    (A : Term 0 (Γ.extend ps.length)) (ψ : ResultOwnership Grade ps.length) :
+    ValidCtx₀ sig ι (ctx.secondOrder Θ A ψ) ↔ ValidTypeΓ sig ι (ctx.append Θ) A := by
   rw [ValidCtx₀]; rfl
 
 /-! ## Destructors of a Block -/
@@ -88,7 +90,8 @@ theorem ValidEqDestructors₀.cons_inv {sig : Signature} {ι : Interpretation} {
     | some D => B = (inst D).rename (Ren.weakenN ps.length) ∧
       ∀ f₁ f₂, ValidEqDestructors₀ sig ι κ (fun D => (inst D).rename Ren.weaken)
         (fun i => rs (i + 1)) (fun i => nested (i + 1)) ds
-        (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂) := by
+        (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁)
+        (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂) := by
   rw [ValidEqDestructors₀] at h
   obtain ⟨hΘ, h⟩ := h
   refine ⟨hΘ, ?_⟩
@@ -128,7 +131,8 @@ theorem ValidTypeDeclaration.fields {sig : Signature} {ι : Interpretation} {dec
 types of the block at the parameters themselves as the results of the recursive ones, at each
 instance that its constraint admits. -/
 theorem ValidTypeDeclaration.destructors {sig : Signature} {ι : Interpretation}
-    {decl : TypeDeclaration} (h : ValidTypeDeclaration sig ι decl) (I : Instance decl.sorts decl.grades)
+    {decl : TypeDeclaration} (h : ValidTypeDeclaration sig ι decl)
+    (I : Instance decl.sorts decl.grades)
     (hadm : decl.constraint I) {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (hT : T ∈ decl.codataTypes) :
     ValidDestructors sig ι (decl.params I) (fun D => decl.blockInstance I D (.identity decl.scope))

@@ -571,7 +571,8 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
         ((B.substLevels L₂).subst
           (Subst.append (hpos.obsSubstOf D qs ls₂ ps as₂ t₂) us.toSubst)) := by
       have hs := (Term.similar_subst (fun _ => none) L L₂
-        (Subst.Similar.liftN ps₁.length (hpos.similar f₁ f₂ hsas.toSubst)) B).subst ts.toSubst us.toSubst
+        (Subst.Similar.liftN ps₁.length (hpos.similar f₁ f₂ hsas.toSubst)) B).subst
+          ts.toSubst us.toSubst
       rwa [Term.subst_append, Term.subst_append] at hs
     have hL' := hBL.subst (Lifting.Substitutes.closedArgs ρ₁ ts)
     rw [Term.rename_id_of (Ren.liftN_id_of _ hid₁), Term.subst_append,

@@ -103,7 +103,8 @@ theorem Telescope.types_toSubst₀ : {Γ : Scope} → {ps : List Parameter} → 
   | _, p :: ps, .cons _ _ A Θ, .cons t ts => by
     have e₁ := Term.subst₀_rename_of (α := Ren.weakenN (ps.length + 1)) (σ' := Subst₀.id)
       (fun x => Args.toSubst₀_weakenN (Args.cons (p := p) t ts) x) A
-    have e₂ : Terms.subst₀ (Δ := Scope.extend (.var :: _) ps.length) (Args.toSubst₀ (Args.cons (p := p) t ts))
+    have e₂ : Terms.subst₀ (Δ := Scope.extend (.var :: _) ps.length)
+        (Args.toSubst₀ (Args.cons (p := p) t ts))
         Θ.types = (Θ.subst₀ (Subst₀.single t)).typesAt ts := by
       rw [← Telescope.types_toSubst₀ (Θ.subst₀ (Subst₀.single t)) ts, Telescope.types_subst₀]
       exact (Terms.subst₀_subst₀_of (fun _ => rfl) Θ.types).symm
@@ -354,7 +355,8 @@ theorem Term.NestedResult.substLevels {k' : Nat} (ls' : Fin k → Level k') :
         hqp hl has hS hL hgl hgs hgt => by
     simp only [Term.substLevels, InstanceArgs.substLevels, States.substLevels,
       Telescope.substLevels, List.map_append, List.map_nil]
-    rw [← Lifting.Result.levels_substLevels ls' ms, ← Lifting.Variables.grades_substLevels v ps ls' ms]
+    rw [← Lifting.Result.levels_substLevels ls' ms,
+      ← Lifting.Variables.grades_substLevels v ps ls' ms]
     refine Term.NestedResult.inst h hn hqp ((List.length_map _).trans hl) (has.substLevels ls')
       hS hL ((DestructorBranches.length_substLevels ls' gs).trans hgl) ?_ ?_
     · intro i d hi

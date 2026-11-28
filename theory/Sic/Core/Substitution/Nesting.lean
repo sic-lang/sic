@@ -26,7 +26,8 @@ variable {k : Nat} {α : Type}
 /-- The nestings of the variables that a renaming renames stay theirs under a new entry. -/
 theorem Nesting.lift_rename {Γ Δ : Scope} {e₀ : Scope.Entry} {ρ : Ren Γ Δ} {ν : Nesting α Δ}
     {ν' : Nesting α Γ} (h : ∀ (e : Scope.Entry) (x : Var Δ e), ν' (ρ x) = ν x) :
-    ∀ (e : Scope.Entry) (x : Var (e₀ :: Δ) e), Nesting.lift @ν' (Ren.lift @ρ x) = Nesting.lift @ν x :=
+    ∀ (e : Scope.Entry) (x : Var (e₀ :: Δ) e),
+      Nesting.lift @ν' (Ren.lift @ρ x) = Nesting.lift @ν x :=
   fun _ x =>
     match x with
     | .zero => rfl

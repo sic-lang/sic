@@ -80,7 +80,8 @@ theorem Branches.get_erase (sig : Signature) (S : Math.Set Grade) [DecidablePred
     ∃ gs : Vector Grade m, us.grades i = gs.toList ∧ (us.erase sig S hΓ r ws fs).get i =
       some ⟨n, m,
         fun l => r.fieldMultiplicity ((((fs.drop i).headD [])[(l : Nat)]?).map (·.usage))
-          ((((ws.drop i).headD []).zip gs.toList).find? fun x => x.1.fieldPosition == some (l : Nat)),
+          ((((ws.drop i).headD []).zip gs.toList).find? fun x =>
+            x.1.fieldPosition == some (l : Nat)),
         fun l => r.fieldCoefficient ((fs.drop i).headD [])[(l : Nat)]?,
         fun j => gs[j].run,
         fun j => if gs[j] ∈ S then .erased else (((ws.drop i).headD [])[(j : Nat)]?).getD .erased,

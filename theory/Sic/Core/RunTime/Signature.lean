@@ -135,11 +135,12 @@ theorem WfSig.realizes {ι : Interpretation} {P : Program} {sigM : Signature}
           have hred := (Red.delta (Γ := []) (hs.subset hc) hqp hl).interpret (ι := ι)
           rw [Signature.instanceType, Term.weakenClosed_nil] at hred
           exact (RunsAs.redStar_iff hwM.distinct (.step hred (.refl _))).2
-            ((hr.levelEquiv hwM.distinct (Term.substLevels_levelEquiv_atLevels _ _).symm).term_levelEquiv
-            hwM.distinct
-              (Term.substLevels_levelEquiv_atLevels _ _).symm)
+            ((hr.levelEquiv hwM.distinct
+                (Term.substLevels_levelEquiv_atLevels _ _).symm).term_levelEquiv
+              hwM.distinct (Term.substLevels_levelEquiv_atLevels _ _).symm)
       · rename_i d
-        have hc'' : Signature.HasConstant sig d.name d.sorts d.levels d.grades .oneOne d.ownership d.type :=
+        have hc'' :
+            Signature.HasConstant sig d.name d.sorts d.levels d.grades .oneOne d.ownership d.type :=
           hm ▸ .constantDefinition hc'
         exact hrest hc'' qs ls ps hqp hl
 

@@ -275,7 +275,8 @@ def Lifting.cons {Δ' Δ : Scope} {e : Scope.Entry} (m : Lifting.Result k) :
 /-- The lifting of the parameters `Δ` in their scope lifted at the positions `S`, which lifts the
 parameters at these positions, where `mv` gives the level, the factor and the ownership of the
 motive of the parameter at each position, and no type of a block. -/
-def Lifting.base (S : List Nat) (mv : Nat → Lifting.Result k) : (Δ : Scope) → Lifting k (Δ.lifted S) Δ
+def Lifting.base (S : List Nat) (mv : Nat → Lifting.Result k) :
+    (Δ : Scope) → Lifting k (Δ.lifted S) Δ
   | [] => { ren := (fun x => nomatch x), motive := (fun x => nomatch x), block := fun _ => none }
   | _ :: Δ => Lifting.cons (mv Δ.length) _ (Lifting.base S mv Δ)
 
@@ -642,7 +643,8 @@ inductive InstanceArgs.Lifts (sig : Signature) (v : Lifting.Variables) :
   RFC: `\uparrow_{\bar a\notin}` -/
   | absent {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {ns : List (Nest Name)} {Δ Δ' : Scope}
       {a : Scope.Entry}
-      {as : InstanceArgs k Γ Δ} {S : List Nat} {ms : List (Lifting.Result k)} {as' : InstanceArgs k Γ' Δ'}
+      {as : InstanceArgs k Γ Δ} {S : List Nat} {ms : List (Lifting.Result k)}
+      {as' : InstanceArgs k Γ' Δ'}
       {B : Term k (Γ.extend a.params.length)} (has : InstanceArgs.Lifts sig v ρ ns.tail as S ms as')
       (hB : B.AvoidsLifted (ρ.liftN a.params.length))
       (hn : ns.headD .plain = .plain) :
@@ -714,7 +716,8 @@ inductive Destructors.Lifts {Γ₀ : Scope} (sig : Signature) (v : Lifting.Varia
         ((o d ps).rename (Ren.liftN ps.length ρ.ren))
         (B.subst (Subst.liftN ps.length θ)) B' m)
       (hκ : (⟨v.quality, m.level⟩ : Universe k) ≼ κ)
-      (hds : Destructors.Lifts sig v κ o ρ.weaken (θ.snoc (e := .secondOrder ps ψ) (o d ps)) ds ds') :
+      (hds : Destructors.Lifts sig v κ o ρ.weaken
+        (θ.snoc (e := .secondOrder ps ψ) (o d ps)) ds ds') :
       Destructors.Lifts sig v κ o ρ @θ (.cons (d := d) p q ς Θ B ψ ds)
         (.cons (d := d) (Lifting.resultGrade v.quality p) .zero v.requirement
           (((Θ.subst θ).rename ρ.ren).scale (v.recursion * m.factor))

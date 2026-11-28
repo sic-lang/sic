@@ -266,7 +266,8 @@ inductive UsageTelescope (sig : Signature) : {k : Nat} → {Γ : Scope} → {ps 
   RFC: `\Theta_{,▶}` -/
   | cons {k : Nat} {Γ : Scope} {ps : List Parameter} {q : Grade} {p : Parameter} {A : Term k Γ}
       {Θ : Telescope k (.var :: Γ) ps} {m : Mode} {γ δ : GradeVector Γ.length}
-      (hA : Usage sig γ (m ⊙ p.usage) A) (hΘ : UsageTelescope sig (Γ := .var :: Γ) (δ ∙ (m.grade * q)) m Θ) :
+      (hA : Usage sig γ (m ⊙ p.usage) A)
+      (hΘ : UsageTelescope sig (Γ := .var :: Γ) (δ ∙ (m.grade * q)) m Θ) :
       UsageTelescope sig ((p.usage ·ᶜ γ) +ᶜ δ) m (.cons q p A Θ)
   /-- A telescope may be given grades lower than its uses.
   RFC: `\mathsf{sub}_{\Theta▶}` -/

@@ -453,7 +453,8 @@ theorem Lifting.Substitutes.lift {Γ' Γ Δ' Δ : Scope} {e : Scope.Entry} {θ :
     show Lifting.BlockMotive.mk ((b.type.subst θ).rename Ren.weaken)
         ((b.motive.subst (Subst.lift θ')).rename (Ren.lift Ren.weaken)) b.level b.ownership =
       Lifting.BlockMotive.mk ((b.type.rename Ren.weaken).subst (Subst.lift θ))
-        ((b.motive.rename (Ren.lift Ren.weaken)).subst (Subst.lift (Subst.lift θ'))) b.level b.ownership
+        ((b.motive.rename (Ren.lift Ren.weaken)).subst (Subst.lift (Subst.lift θ')))
+        b.level b.ownership
     rw [Term.subst_lift_rename_lift_weaken, Term.subst_lift_rename_weaken]
 
 /-- A lifting substituted, under `n` new variables of both scopes. -/
@@ -526,7 +527,8 @@ theorem Lifting.Substitutes.comp {Γ' Γ Δ' Δ Ξ' Ξ : Scope} {θ₁ : Subst k
   block := fun D => by
     rw [h₂.block D, h₁.block D, Option.map_map]
     refine congrArg (fun f => Option.map f (ρ₁.block D)) (funext fun b => ?_)
-    exact Lifting.BlockMotive.mk_congr b.level b.ownership (Term.subst_subst_of (fun _ => rfl) b.type)
+    exact Lifting.BlockMotive.mk_congr b.level b.ownership
+      (Term.subst_subst_of (fun _ => rfl) b.type)
       (Term.subst_subst_of (Subst.lift_subst_of fun _ => rfl) b.motive)
 
 /-- A lifting that lifts no variable is itself, substituted by the substitutions that give each
@@ -698,9 +700,11 @@ theorem Lifting.substLevels_lift {k' : Nat} {Γ' Γ : Scope} {e : Scope.Entry}
       | none => rfl
       | some b =>
         show some (Lifting.BlockMotive.mk ((b.type.rename Ren.weaken).substLevels ls')
-            ((b.motive.rename (Ren.lift Ren.weaken)).substLevels ls') (b.level.subst ls') b.ownership) =
+            ((b.motive.rename (Ren.lift Ren.weaken)).substLevels ls') (b.level.subst ls')
+            b.ownership) =
           some (Lifting.BlockMotive.mk ((b.type.substLevels ls').rename Ren.weaken)
-            ((b.motive.substLevels ls').rename (Ren.lift Ren.weaken)) (b.level.subst ls') b.ownership)
+            ((b.motive.substLevels ls').rename (Ren.lift Ren.weaken)) (b.level.subst ls')
+            b.ownership)
         rw [Term.substLevels_rename, Term.substLevels_rename])
 
 /-- A lifting under `n` new variables of both scopes, at instantiated levels. -/
@@ -725,9 +729,11 @@ theorem Lifting.substLevels_weaken {k' : Nat} {Γ' Γ : Scope} {e : Scope.Entry}
       | none => rfl
       | some b =>
         show some (Lifting.BlockMotive.mk (b.type.substLevels ls')
-            ((b.motive.rename (Ren.lift Ren.weaken)).substLevels ls') (b.level.subst ls') b.ownership) =
+            ((b.motive.rename (Ren.lift Ren.weaken)).substLevels ls') (b.level.subst ls')
+            b.ownership) =
           some (Lifting.BlockMotive.mk (b.type.substLevels ls')
-            ((b.motive.substLevels ls').rename (Ren.lift Ren.weaken)) (b.level.subst ls') b.ownership)
+            ((b.motive.substLevels ls').rename (Ren.lift Ren.weaken)) (b.level.subst ls')
+            b.ownership)
         rw [Term.substLevels_rename])
 
 /-- A lifting extended by a parameter, at instantiated levels. -/
@@ -774,7 +780,8 @@ theorem Args.substLevels_snoc {k' : Nat} {Γ : Scope} {p : Parameter} (ls' : Fin
     {ps : List Parameter} → (ts : Args k Γ ps) → (t : Term k Γ) →
       (ts.snoc (p := p) t).substLevels ls' = (ts.substLevels ls').snoc (t.substLevels ls')
   | [], .nil, _ => rfl
-  | _ :: _, .cons u us, t => congrArg (Args.cons (u.substLevels ls')) (Args.substLevels_snoc ls' us t)
+  | _ :: _, .cons u us, t =>
+    congrArg (Args.cons (u.substLevels ls')) (Args.substLevels_snoc ls' us t)
 
 /-- A term of a scope equal to another, at instantiated levels. -/
 theorem Term.substLevels_cast {k' : Nat} {Γ₁ Γ₂ : Scope} (ls' : Fin k → Level k')
@@ -805,7 +812,8 @@ theorem Term.Lifts.substLevels {k' : Nat} {sig : Signature} {v : Lifting.Variabl
     rw [hD]
     rfl
   | _, _, _, _, _, _, _, _, .inst (ls := ls) (ms := ms) h hD hn hqp hl has hS hL hπ => by
-    simp only [Term.substLevels, InstanceArgs.substLevels, List.map_append, Lifting.Result.substLevels]
+    simp only [Term.substLevels, InstanceArgs.substLevels, List.map_append,
+      Lifting.Result.substLevels]
     rw [Level.subst_joins, Level.subst_subst, ← Level.getFin_map_subst ls' ls hl,
       ← Lifting.Result.levels_substLevels ls' ms]
     rw [← Lifting.Variables.grades_substLevels v _ ls' ms] at hπ ⊢

@@ -40,18 +40,21 @@ theorem Subst.append_cons {Γ : Scope} {p : Parameter} {ps : List Parameter} (σ
     | zero =>
       have e : (Var.weakenN (Γ := .var :: Γ) ps.length (Var.zero (Γ := Γ)) :
           Var (Γ.extend (ps.length + 1)) .var) =
-          Ren.liftN (ps.length + 1) (Ren.empty (Γ := Γ)) (Var.weakenN (Γ := [.var]) ps.length .zero) :=
+          Ren.liftN (ps.length + 1) (Ren.empty (Γ := Γ))
+            (Var.weakenN (Γ := [.var]) ps.length .zero) :=
         (Ren.liftN_weakenN (Γ := .var :: Γ) (Δ := [.var]) ps.length (Ren.lift Ren.empty) .zero).symm
       refine (congrArg (Subst.append (n := ps.length + 1) σ
         (Args.toSubst (ps := p :: ps) (.cons t ts))) e).trans ?_
       exact (Subst.append_liftN_empty (n := ps.length + 1) σ
-        (Args.toSubst (ps := p :: ps) (.cons t ts)) (Var.weakenN (Γ := [.var]) ps.length .zero)).trans
+        (Args.toSubst (ps := p :: ps) (.cons t ts))
+        (Var.weakenN (Γ := [.var]) ps.length .zero)).trans
         (Subst.append_weakenN (Subst.closedSingle t) ts.toSubst .zero)
     | succ y => exact Subst.append_weakenN (n := ps.length + 1) σ _ y
   · refine Eq.trans ?_ (Subst.append_liftN_empty (Γ := .var :: Γ) _ _ z).symm
     have e : (Ren.liftN ps.length (Ren.empty (Γ := .var :: Γ)) z :
         Var (Γ.extend (ps.length + 1)) a) =
-        Ren.liftN (ps.length + 1) (Ren.empty (Γ := Γ)) (Ren.liftN ps.length (Ren.empty (Γ := [.var])) z) :=
+        Ren.liftN (ps.length + 1) (Ren.empty (Γ := Γ))
+          (Ren.liftN ps.length (Ren.empty (Γ := [.var])) z) :=
       (Ren.liftN_comp_of ps.length (α₁ := Ren.lift Ren.empty) (α₂ := Ren.empty)
         (α₃ := Ren.empty) (fun y => nomatch y) z).symm
     refine (congrArg (Subst.append (n := ps.length + 1) σ

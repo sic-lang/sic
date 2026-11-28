@@ -263,7 +263,8 @@ theorem Args.bound_toSubst₀_isVar :
     have key : ∀ x : Var (Scope.extend (.var :: Γ) ps.length) a,
         (Val.subst₀ (Args.bound (k := k) (Γ := .var :: Γ) ps).toSubst₀
           (Subst₀.liftN ps.length (Subst₀.single (.var₀ (Var.weakenN ps.length .zero)))
-            (Ren.liftN ps.length (Ren.lift (Ren.weakenN (Γ := Γ) (ps.length + 1))) x))).IsVar x := by
+            (Ren.liftN ps.length
+              (Ren.lift (Ren.weakenN (Γ := Γ) (ps.length + 1))) x))).IsVar x := by
       intro x
       rcases Var.cases_extend (Γ := .var :: Γ) ps.length x with ⟨y, rfl⟩ | ⟨z, rfl⟩
       · erw [Ren.liftN_weakenN, Subst₀.liftN_weakenN]
@@ -330,8 +331,8 @@ theorem InstanceArgs.identity_subst {Γ : Scope} :
 
 /-- Arguments of an instance with the same substitution are the same. -/
 theorem InstanceArgs.toSubst_inj {Γ : Scope} :
-    {Δ : Scope} → {as₁ as₂ : InstanceArgs k Γ Δ} → (∀ {a} (x : Var Δ a), as₁.toSubst x = as₂.toSubst x) →
-      as₁ = as₂
+    {Δ : Scope} → {as₁ as₂ : InstanceArgs k Γ Δ} →
+      (∀ {a} (x : Var Δ a), as₁.toSubst x = as₂.toSubst x) → as₁ = as₂
   | [], .nil, .nil, _ => rfl
   | _ :: _, .snoc as₁ B₁, .snoc as₂ B₂, h => by
     have h₀ : B₁ = B₂ := h .zero

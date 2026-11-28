@@ -261,7 +261,8 @@ theorem Destructors.Lifts.shape_factor {sigC : Signature}
       Destructors.Lifts sig₁ v κ o ρ @θ ds ds' →
       ∀ {ν : Nesting Shape.Motive Ξ} {ν₀ : Nesting Shape.Motive Γ₀}, Subst.Nests θ @ν @ν₀ →
         ρ.Shapes @ν₀ → (∀ E, ρ.block E = none) →
-          Destructors.Factor sig ρ ds' (ds.shape sigC v md ax (Signature.shapes v md ax sig₁) D @ν).2
+          Destructors.Factor sig ρ ds'
+            (ds.shape sigC v md ax (Signature.shapes v md ax sig₁) D @ν).2
   | _, _, _, _, _, _, _, _, .nil, _, _, _, _, _ => .nil
   | _, ρ, _, θ, _, _, _, _, .lifted (d := d) (ps := ps) (ψ := ψ) hB _ hds, ν, ν₀, hθ, hρ, hb => by
     obtain ⟨m', hm', hm⟩ := hB.shape hsub hM (block := fun _ => none)
@@ -279,7 +280,8 @@ theorem Destructors.Lifts.shape_factor {sigC : Signature}
         ((Term.Lifts.factor (Lifting.liftN_block_none ps.length hb) hB).ofTypeDeclarations hsub))
       (hds.shape_factor hsub hM D ho hθ' (Lifting.Shapes.weaken hρ)
         (Lifting.weaken_block_none hb))
-  | _, ρ, _, θ, _, _, _, _, .absent (d := d) (ps := ps) (ψ := ψ) (B := B) hB hds, ν, ν₀, hθ, hρ, hb => by
+  | _, ρ, _, θ, _, _, _, _, .absent (d := d) (ps := ps) (ψ := ψ) (B := B) hB hds,
+      ν, ν₀, hθ, hρ, hb => by
     have hn : B.shape v (Signature.shapes v md ax sig₁) (fun _ => none)
         (Nesting.liftN ps.length @ν) .plain = none := by
       rw [← Term.shape_subst_of (hθ.liftN ps.length)]
@@ -302,8 +304,8 @@ the destructors is used at run time when the grade of the destructor of the lift
 of the shape is, as a meet of these products. -/
 theorem Destructors.Lifts.shape_get {sigC : Signature}
     (hsub : ∀ decl, Entry.typeDeclaration decl ∈ sig₁ → Entry.typeDeclaration decl ∈ sig)
-    (hM : Signature.LiftingsHaveShapes md ax sig₁ sig) {pre : Signature} (hsig : (pre ++ sig₁).Distinct)
-    (D : Name) {Γ₀ : Scope} {κ : Universe k}
+    (hM : Signature.LiftingsHaveShapes md ax sig₁ sig) {pre : Signature}
+    (hsig : (pre ++ sig₁).Distinct) (D : Name) {Γ₀ : Scope} {κ : Universe k}
     {o : Name → (ps : List Parameter) → Term k (Γ₀.extend ps.length)}
     (ho : ∀ d ps', ∃ (Ξ : Scope) (D' : Name) (qs : List Quality) (ls : List (Level k))
       (ps : List Grade) (as : InstanceArgs k (Γ₀.extend ps'.length) Ξ)
@@ -336,24 +338,28 @@ theorem Destructors.Lifts.shape_get {sigC : Signature}
               (ψ.map ax) (ax ς) m.next rest ∧
           ∃ π, (ds.shape sigC v md ax (Signature.shapes v md ax sig₁) D @ν).2 = some π ∧
             (π.run = .zero → (p' * m.factor).run = .zero)
-  | _, _, _, _, _, _, _, _, .nil, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hd, _, _, _, _, _, _, _, _, _ =>
+  | _, _, _, _, _, _, _, _, .nil,
+      _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hd, _, _, _, _, _, _, _, _, _ =>
     nomatch hd
-  | _, ρ, _, θ, _, _, _, _, .lifted (d := d₀) (ps := ps₀) (ψ := ψ₀) (ds := ds₀) hB _ hds, hnd, ν, ν₀, hθ, hρ, hb, _, _, _, _, _, _, _, _, _, hd, _, _, _, _, _, _, _, _, hd' => by
+  | _, ρ, _, θ, _, _, _, _, .lifted (d := d₀) (ps := ps₀) (ψ := ψ₀) (ds := ds₀) hB _ hds,
+      hnd, ν, ν₀, hθ, hρ, hb, _, _, _, _, _, _, _, _, _, hd, _, _, _, _, _, _, _, _, hd' => by
     have hnd' := List.nodup_cons.1 hnd
     have hbn : ∀ E b, (ρ.liftN ps₀.length).block E = some b →
-        ∃ Υ, (fun _ => none : Name → Option Shape.Motive) E = some ⟨Υ, .linearLinear, b.ownership⟩ :=
+        ∃ Υ, (fun _ => none : Name → Option Shape.Motive) E =
+          some ⟨Υ, .linearLinear, b.ownership⟩ :=
       fun E b h => by
         rw [Lifting.liftN_block_none ps₀.length hb E] at h
         cases h
     obtain ⟨m', hm', hm⟩ := hB.shape hsub hM (Lifting.Shapes.liftN ps₀.length hρ) hbn
-    have hm₂ := (hB.shape_append hsig hsub hM (Lifting.Shapes.liftN ps₀.length hρ) hbn).symm.trans hm'
+    have hm₂ :=
+      (hB.shape_append hsig hsub hM (Lifting.Shapes.liftN ps₀.length hρ) hbn).symm.trans hm'
     rw [Term.shape_subst_of (hθ.liftN ps₀.length)] at hm' hm₂
     cases hd' with
     | here =>
       cases hd with
       | here =>
-        refine ⟨m', (ds₀.shape sigC v md ax (Signature.shapes v md ax sig₁) D (Nesting.lift @ν)).1, hm₂, rfl, rfl,
-          by rw [hm.1], by rw [hm.2, List.length_map], ?_, ?_⟩
+        refine ⟨m', (ds₀.shape sigC v md ax (Signature.shapes v md ax sig₁) D (Nesting.lift @ν)).1,
+          hm₂, rfl, rfl, by rw [hm.1], by rw [hm.2, List.length_map], ?_, ?_⟩
         · simp only [Destructors.shape, hm', Shape.drop, Destructors.Pos.index]
         · simp only [Destructors.shape, hm']
           exact ⟨_, rfl, Grade.run_meetWith_eq_zero _ _⟩
@@ -374,7 +380,8 @@ theorem Destructors.Lifts.shape_get {sigC : Signature}
           exact h₆
         · simp only [Destructors.shape, hm', h₇]
           exact ⟨_, rfl, fun h => h₈ (Multiplicity.modality.zero.meet_eq_zero _ _ h).2⟩
-  | _, ρ, _, θ, _, _, _, _, .absent (d := d₀) (ps := ps₀) (ψ := ψ₀) (B := B₀) hB hds, hnd, ν, ν₀, hθ, hρ, hb, _, _, _, _, _, _, _, _, _, hd, _, _, _, _, _, _, _, _, hd' => by
+  | _, ρ, _, θ, _, _, _, _, .absent (d := d₀) (ps := ps₀) (ψ := ψ₀) (B := B₀) hB hds,
+      hnd, ν, ν₀, hθ, hρ, hb, _, _, _, _, _, _, _, _, _, hd, _, _, _, _, _, _, _, _, hd' => by
     have hnd' := List.nodup_cons.1 hnd
     have hn : B₀.shape v (Signature.shapes v md ax sig₁) (fun _ => none)
         (Nesting.liftN ps₀.length @ν) .plain = none := by
@@ -527,8 +534,11 @@ theorem Signature.shapes_lifting {sig₁ : Signature} (hsig : sig₁.Distinct) {
   have hD : D ∈ decl.names := hTn ▸ TypeDeclaration.codata_name_mem_names hT
   have hfind : decl.codataTypes.find? (·.name == D) = some T := by
     obtain ⟨T₀, hT₀⟩ := Option.isSome_iff_exists.1
-      ((List.find?_isSome (p := fun (x : CodataType decl.sorts decl.grades decl.levels decl.scope) => x.name == D)).2 ⟨T, hT, beq_iff_eq.2 hTn⟩)
-    have hT₀' : T₀.name = D := beq_iff_eq.1 (List.find?_some (p := fun (x : CodataType decl.sorts decl.grades decl.levels decl.scope) => x.name == D) hT₀)
+      ((List.find?_isSome
+        (p := fun (x : CodataType decl.sorts decl.grades decl.levels decl.scope) => x.name == D)).2
+        ⟨T, hT, beq_iff_eq.2 hTn⟩)
+    have hT₀' : T₀.name = D := beq_iff_eq.1 (List.find?_some
+      (p := fun (x : CodataType decl.sorts decl.grades decl.levels decl.scope) => x.name == D) hT₀)
     rw [hT₀, List.eq_of_nodup_map (TypeDeclaration.codataTypes_nodup (hsig.nodup hdecl))
       (List.mem_of_find?_eq_some hT₀) hT (hT₀'.trans hTn.symm)]
   simp only [Signature.shapes, hfst, TypeDeclaration.lifting_names, ↓reduceIte]
@@ -592,7 +602,8 @@ theorem Signature.LiftsInOrder.liftingsHaveShapes (hsig : sig.Distinct) (hord : 
         have hLd := hb I
         rw [hqp.liftingVariables_inst v hm,
           show I.lifted = hqp.inst from hqp.lifted_inst (hqp.lifting v hm)] at hLd
-        have hF := hLd.shape_factor (sigC := sig₁) hsub ih D (fun _ _ => ⟨_, _, _, _, _, _, _, _, _, rfl⟩)
+        have hF := hLd.shape_factor (sigC := sig₁) hsub ih D
+          (fun _ _ => ⟨_, _, _, _, _, _, _, _, _, rfl⟩)
           (ν := Shape.motives (S.zip ms')) (ν₀ := Nesting.lift (Shape.motives (S.zip ms')))
           (fun x => .inr ⟨.succ x, Args.bound _, InstanceArgs.identity_rename_toSubst Ren.weaken x,
             rfl⟩)
@@ -703,8 +714,8 @@ theorem Signature.LiftsInOrder.shapes_get (hsig : sig.Distinct) (hord : sig.Lift
     List.map_fst_zip (by rw [hms.length_eq, hm]; exact Nat.le_refl _)
   refine ⟨((T.body hqp.inst).shape sig₁ v md ax (Signature.shapes v md ax sig₁) D
       (Shape.motives (S.zip ms'))).1, ((T.body hqp.inst).shape sig₁ v md ax
-      (Signature.shapes v md ax sig₁) D (Shape.motives (S.zip ms'))).2.getD .noneNone, m, rest, ?_, ?_, h₂, h₃,
-    h₄, h₅, ?_, ?_⟩
+      (Signature.shapes v md ax sig₁) D (Shape.motives (S.zip ms'))).2.getD .noneNone,
+    m, rest, ?_, ?_, h₂, h₃, h₄, h₅, ?_, ?_⟩
   · exact (congrArg (fun s => Signature.shapes v md ax s D qs ps (S.zip ms')) he).trans
       ((Signature.shapes_append List.mem_cons_self
           (by rw [hfst]; exact TypeDeclaration.name_mem_lifting_names) pre (he ▸ hsig)).trans

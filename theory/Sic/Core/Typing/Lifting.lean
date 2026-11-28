@@ -110,7 +110,8 @@ theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : T
   · cases List.mem_singleton.1 hT''
     exact nomatch hx
   · cases List.mem_singleton.1 hT''
-    exact (Destructors.Lifts.sublist (hb ⟨fun _ => .type, fun _ => .unrestrictedUnrestricted⟩)).nodup hc
+    exact (Destructors.Lifts.sublist
+      (hb ⟨fun _ => .type, fun _ => .unrestrictedUnrestricted⟩)).nodup hc
 
 /-- A type declaration of a well-formed signature one of whose types has the name of a lifting is
 the lifting of a type of a type declaration of the signature, with the destructors of this type

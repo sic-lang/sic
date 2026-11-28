@@ -171,7 +171,8 @@ the typing binds in its branch, so that the `j`-th results of both are those of 
 theorem Constructor.length_recursiveResults {j g k' : Nat} {Δ : Scope} (sig : Signature)
     (v : Lifting.Variables) (names : List Name) (qs : List Quality) (ps : List Grade) (χ : Grade)
     (con : Constructor j g k' Δ) (I : Instance j g) :
-    (con.recursiveResults sig v names qs ps χ I).length = (con.nestResultParams I names).length := by
+    (con.recursiveResults sig v names qs ps χ I).length =
+      (con.nestResultParams I names).length := by
   rw [Constructor.recursiveResults_eq_map, List.length_map]
   exact Telescope.length_nestPositions _ _ (Telescope.length_nest names (con.fields I)) 0
 
@@ -203,7 +204,8 @@ theorem RecursiveResult.ofField_eq_erased {r : Option Name} {s : Option Shape} {
 /-- The recursive result of a field is nested on this field, at the shape `σ`, exactly when the
 field is not recursive and its type has the shape `σ`. -/
 theorem RecursiveResult.ofField_eq_nested {r : Option Name} {s : Option Shape} {l l' : Nat}
-    {σ : Shape} : RecursiveResult.ofField r s l = .nested l' σ ↔ l' = l ∧ r = none ∧ s = some σ := by
+    {σ : Shape} :
+    RecursiveResult.ofField r s l = .nested l' σ ↔ l' = l ∧ r = none ∧ s = some σ := by
   cases r <;> cases s <;> simp [RecursiveResult.ofField, eq_comm]
 
 /-- The recursive result of the `j`-th field of the constructor `con` whose nesting has a

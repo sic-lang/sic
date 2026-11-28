@@ -111,7 +111,8 @@ inductive WfCtx : Signature → {k : Nat} → {Γ : Scope} → Context k Γ → 
       (h : WfType sig ctx A) : WfCtx sig (ctx.var A)
   /-- A second-order variable, whose type is a type in the context extended by its telescope.
   RFC: `\mathsf{ctx}_X` -/
-  | secondOrder {sig : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter} {ψ : ResultOwnership Grade ps.length}
+  | secondOrder {sig : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter}
+      {ψ : ResultOwnership Grade ps.length}
       {ctx : Context k Γ} {Θ : Telescope k Γ ps} {A : Term k (Γ.extend ps.length)}
       (h : WfType sig (ctx.append Θ) A) : WfCtx sig (ctx.secondOrder Θ A ψ)
 
@@ -166,8 +167,9 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
   /-- An application of a second-order variable to arguments of its telescope has its type, in
   which the arguments are substituted for the variables of the telescope.
   RFC: `\mathsf{var}_X` -/
-  | secondOrder {sig : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter} {ψ : ResultOwnership Grade ps.length}
-      {ctx : Context k Γ} {X : Var Γ (.secondOrder ps ψ)} {Θ : Telescope k Γ ps} {A : Term k (Γ.extend ps.length)} {ts : Args k Γ ps}
+  | secondOrder {sig : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter}
+      {ψ : ResultOwnership Grade ps.length} {ctx : Context k Γ} {X : Var Γ (.secondOrder ps ψ)}
+      {Θ : Telescope k Γ ps} {A : Term k (Γ.extend ps.length)} {ts : Args k Γ ps}
       (hX : ctx.SecondOrderIn X Θ A) (hts : HasArgs sig ctx ts Θ) :
       HasType sig ctx (.var X ts) (A.instantiate ts)
   -- ADE: `defn`, in `Definition/Typed.agda`, for the definitions.
@@ -175,7 +177,8 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
   instance.
   RFC: `f` -/
   | const {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {f : Name} {j k' g : Nat}
-      {m : Mode} {p : Grade} {A : Instance j g → Term k' []} {qs : List Quality} {ls : List (Level k)}
+      {m : Mode} {p : Grade} {A : Instance j g → Term k' []} {qs : List Quality}
+      {ls : List (Level k)}
       {ps : List Grade} (hctx : WfCtx sig ctx) (h : sig.HasConstant f j k' g m p A)
       (hqp : Instance.AsMany j g qs ps) (hl : ls.length = k') :
       HasType sig ctx (.const f qs ls ps)
@@ -546,8 +549,9 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
       (hA : HasType sig ctx A (.sort ⟨.prop, l⟩)) : EqTerm sig ctx t u A
   /-- Equal arguments give equal applications of a second-order variable.
   RFC: `\mathsf{var}_{X\equiv}` -/
-  | secondOrder {sig : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter} {ψ : ResultOwnership Grade ps.length}
-      {ctx : Context k Γ} {X : Var Γ (.secondOrder ps ψ)} {Θ : Telescope k Γ ps} {A : Term k (Γ.extend ps.length)}
+  | secondOrder {sig : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter}
+      {ψ : ResultOwnership Grade ps.length} {ctx : Context k Γ} {X : Var Γ (.secondOrder ps ψ)}
+      {Θ : Telescope k Γ ps} {A : Term k (Γ.extend ps.length)}
       {ts us : Args k Γ ps} (hX : ctx.SecondOrderIn X Θ A) (hts : EqArgs sig ctx ts us Θ) :
       EqTerm sig ctx (.var X ts) (.var X us) (A.instantiate ts)
   -- ADE: `δ-red`, in `Definition/Typed.agda`.
@@ -564,7 +568,8 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
   RFC: `f_\equiv` -/
   | const {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {f : Name} {j k' g : Nat}
       {m : Mode} {p : Grade} {A : Instance j g → Term k' []} {qs : List Quality}
-      {ls₁ ls₂ : List (Level k)} {ps : List Grade} (hctx : WfCtx sig ctx) (h : sig.HasConstant f j k' g m p A)
+      {ls₁ ls₂ : List (Level k)} {ps : List Grade} (hctx : WfCtx sig ctx)
+      (h : sig.HasConstant f j k' g m p A)
       (hqp : Instance.AsMany j g qs ps) (hl₁ : ls₁.length = k') (hl₂ : ls₂.length = k')
       (hls : ∀ i, ls₁.getFin hl₁ i ≈ ls₂.getFin hl₂ i) :
       EqTerm sig ctx (.const f qs ls₁ ps) (.const f qs ls₂ ps)
@@ -712,7 +717,8 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
       {ls₁ ls₂ : List (Level k)} {ps : List Grade} {as₁ as₂ : InstanceArgs k Γ decl.scope}
       {t₁ t₂ : Term k Γ} {d : Name} {p q ς : Grade} {ps' : List Parameter} {Ξ : Scope}
       {Θ : Telescope decl.levels Ξ ps'} {B : Term decl.levels (Ξ.extend ps'.length)}
-      {ψ : ResultOwnership Grade ps'.length} {bs₁ bs₂ : Args k Γ ps'} (h : sig.HasCodataType D decl T)
+      {ψ : ResultOwnership Grade ps'.length} {bs₁ bs₂ : Args k Γ ps'}
+      (h : sig.HasCodataType D decl T)
       (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl₁ : ls₁.length = decl.levels)
       (hl₂ : ls₂.length = decl.levels)
       (hadm : decl.constraint hqp.inst)
@@ -903,7 +909,8 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
       {Ss : States k Γ} {gs : DestructorBranches k Γ} {h' i : Nat}
       {ps' : List Parameter}
       {S : Telescope k Γ ps'} {ss : Args k Γ ps'} {d : Name} {p q ς : Grade} {ps₀ : List Parameter}
-      {Ξ₀ : Scope} {Θ₀ : Telescope decl.levels Ξ₀ ps₀} {B₀ : Term decl.levels (Ξ₀.extend ps₀.length)}
+      {Ξ₀ : Scope} {Θ₀ : Telescope decl.levels Ξ₀ ps₀}
+      {B₀ : Term decl.levels (Ξ₀.extend ps₀.length)}
       {ψ₀ : ResultOwnership Grade ps₀.length} {g : Term k ((Γ.extend ps'.length).extend ps₀.length)}
       {bs : Args k Γ ps₀} (h : sig.HasCodataType D decl T)
       (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls.length = decl.levels)
@@ -998,7 +1005,8 @@ inductive HasArgs : Signature → {k : Nat} → {Γ : Scope} → {ps : List Para
   /-- The first argument, of the type of the first entry, and the others, of the telescope that
   it instantiates.
   RFC: `\mathsf{tel}_{,}` -/
-  | cons {sig : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter} {ctx : Context k Γ} {q : Grade} {p : Parameter}
+  | cons {sig : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter} {ctx : Context k Γ}
+      {q : Grade} {p : Parameter}
       {t A : Term k Γ} {ts : Args k Γ ps} {Θ : Telescope k (.var :: Γ) ps}
       (ht : HasType sig ctx t A) (hts : HasArgs sig ctx ts (Θ.subst₀ (Subst₀.single t))) :
       HasArgs sig ctx (.cons t ts) (.cons q p A Θ)
@@ -1013,7 +1021,8 @@ inductive EqArgs : Signature → {k : Nat} → {Γ : Scope} → {ps : List Param
   /-- The first arguments, equal at the type of the first entry, and the others, equal in the
   telescope that the first argument instantiates.
   RFC: `\mathsf{tel}_{,\equiv}` -/
-  | cons {sig : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter} {ctx : Context k Γ} {q : Grade} {p : Parameter}
+  | cons {sig : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter} {ctx : Context k Γ}
+      {q : Grade} {p : Parameter}
       {t u A : Term k Γ} {ts us : Args k Γ ps} {Θ : Telescope k (.var :: Γ) ps}
       (ht : EqTerm sig ctx t u A) (hts : EqArgs sig ctx ts us (Θ.subst₀ (Subst₀.single t))) :
       EqArgs sig ctx (.cons t ts) (.cons u us) (.cons q p A Θ)
@@ -1036,8 +1045,8 @@ inductive HasInstanceArgs : Signature → {k : Nat} → {Γ Δ : Scope} → Cont
   /-- The arguments of the parameters before a second-order variable, and the abstraction for it, a
   term of its type under the variables of its telescope, which they instantiate.
   RFC: `\mathsf{arg}_X` -/
-  | secondOrder {sig : Signature} {k : Nat} {Γ Δ : Scope} {ps : List Parameter} {ψ : ResultOwnership Grade ps.length}
-      {ctx : Context k Γ}
+  | secondOrder {sig : Signature} {k : Nat} {Γ Δ : Scope} {ps : List Parameter}
+      {ψ : ResultOwnership Grade ps.length} {ctx : Context k Γ}
       {as : InstanceArgs k Γ Δ} {params : Context k Δ} {Θ : Telescope k Δ ps}
       {A : Term k (Δ.extend ps.length)} {B : Term k (Γ.extend ps.length)}
       (has : HasInstanceArgs sig ctx as params)
@@ -1064,8 +1073,8 @@ inductive EqInstanceArgs : Signature → {k : Nat} → {Γ Δ : Scope} → Conte
   /-- Equal arguments of the parameters before a second-order variable, and equal abstractions for
   it, under the variables of its telescope, which the first ones instantiate.
   RFC: `\mathsf{arg}_{X\equiv}` -/
-  | secondOrder {sig : Signature} {k : Nat} {Γ Δ : Scope} {ps : List Parameter} {ψ : ResultOwnership Grade ps.length}
-      {ctx : Context k Γ}
+  | secondOrder {sig : Signature} {k : Nat} {Γ Δ : Scope} {ps : List Parameter}
+      {ψ : ResultOwnership Grade ps.length} {ctx : Context k Γ}
       {as₁ as₂ : InstanceArgs k Γ Δ} {params : Context k Δ} {Θ : Telescope k Δ ps}
       {A : Term k (Δ.extend ps.length)} {B₁ B₂ : Term k (Γ.extend ps.length)}
       (has : EqInstanceArgs sig ctx as₁ as₂ params)
@@ -1087,7 +1096,8 @@ inductive WfTelescope : Signature → {k : Nat} → {Γ : Scope} → {ps : List 
   /-- The first entry, whose type lives in a sort that `κ₂` bounds, with a grade without use at
   run time if it is a proposition, and the others.
   RFC: `\mathsf{tel}_{\kappa,}` -/
-  | cons {sig : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter} {ctx : Context k Γ} {q : Grade}
+  | cons {sig : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter} {ctx : Context k Γ}
+      {q : Grade}
       {p : Parameter} {A : Term k Γ} {Θ : Telescope k (.var :: Γ) ps} {κ₁ κ₂ : Universe k}
       (hA : HasType sig ctx A (.sort κ₁)) (hκ : κ₁ ≼ κ₂) (hΘ : WfTelescope sig (ctx.var A) Θ κ₂)
       (hp : κ₁.quality = .prop → p.usage.mode ≠ .oneOne) :
@@ -1161,14 +1171,15 @@ inductive WfFields : Signature → (decl : TypeDeclaration) → Instance decl.so
   /-- No field.
   RFC: `\mathsf{fields}_\varepsilon` -/
   | nil {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
-      {Γ : Scope} {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ} {κ : Universe decl.levels}
+      {Γ : Scope} {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ}
+      {κ : Universe decl.levels}
       (hctx : WfCtx sig ctx) : WfFields sig decl ι as ctx .nil κ
   /-- A first field whose type has no position and lives in a sort that `κ` bounds, and the
   others, in the context extended by it.
   RFC: `\mathsf{fields}_{,}` -/
   | cons {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
-      {Γ : Scope} {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ} {ps : List Parameter}
-      {q : Grade} {p : Parameter} {A : Term decl.levels Γ}
+      {Γ : Scope} {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ}
+      {ps : List Parameter} {q : Grade} {p : Parameter} {A : Term decl.levels Γ}
       {Θ : Telescope decl.levels (.var :: Γ) ps} {κ₁ κ : Universe decl.levels}
       (hn : A.blockNest decl.names = .plain) (hA : HasType sig ctx A (.sort κ₁)) (hκ : κ₁ ≼ κ)
       (hΘ : WfFields sig decl ι (as.rename Ren.weaken) (ctx.var A) Θ κ)
@@ -1179,8 +1190,8 @@ inductive WfFields : Signature → (decl : TypeDeclaration) → Instance decl.so
   the others, which do not depend on it, in the same context.
   RFC: `\mathsf{fields}_{\mathsf{rec}}` -/
   | recursive {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
-      {Γ : Scope} {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ} {ps : List Parameter}
-      {q : Grade} {p : Parameter} {D : Name} {Θ : Telescope decl.levels Γ ps}
+      {Γ : Scope} {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ}
+      {ps : List Parameter} {q : Grade} {p : Parameter} {D : Name} {Θ : Telescope decl.levels Γ ps}
       {κ : Universe decl.levels} (hD : D ∈ decl.names) (hΘ : WfFields sig decl ι as ctx Θ κ)
       (hp : κ.quality = .prop → p.usage.mode ≠ .oneOne) :
       WfFields sig decl ι as ctx (.cons q p (decl.blockInstance ι D as) (Θ.rename Ren.weaken)) κ
@@ -1192,8 +1203,8 @@ inductive WfFields : Signature → (decl : TypeDeclaration) → Instance decl.so
   not depend on it, in the same context.
   RFC: `\mathsf{fields}_\lambda` -/
   | nested {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
-      {Γ : Scope} {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ} {ps : List Parameter}
-      {q : Grade} {p : Parameter}
+      {Γ : Scope} {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ}
+      {ps : List Parameter} {q : Grade} {p : Parameter}
       {A₀ : Term decl.levels
         (Γ.extend (List.replicate decl.names.length (⟨.zero, .zero⟩ : Parameter)).length)}
       {Θ : Telescope decl.levels Γ ps} {κ₁ κ : Universe decl.levels} {νs : List (Nest Name)}
@@ -1248,7 +1259,8 @@ inductive WfDestructors : Signature → (decl : TypeDeclaration) → Instance de
       {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope} {d : Name}
       {ns : List Name} {ps : List Parameter} {ctx : Context decl.levels Γ} {p q ς : Grade}
       {Θ : Telescope decl.levels Γ ps} {B : Term decl.levels (Γ.extend ps.length)}
-      {ψ : ResultOwnership Grade ps.length} {ds : Destructors decl.levels (.secondOrder ps ψ :: Γ) ns}
+      {ψ : ResultOwnership Grade ps.length}
+      {ds : Destructors decl.levels (.secondOrder ps ψ :: Γ) ns}
       {κ₁ κ : Universe decl.levels} (hn : B.blockName decl.names = none)
       (hν : B.nest (fun _ => none) (Nesting.liftN ps.length @ν) = .plain)
       (hΘ : WfTelescope sig ctx Θ ⟨.type, κ.level⟩)
