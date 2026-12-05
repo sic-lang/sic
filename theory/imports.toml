@@ -206,9 +206,20 @@ modules = ["Sic.Core.Usage"]
 forbidden = ["Sic.Core.Ownership", "Sic.Core.Typing"]
 
 [[rule]]
+reason = "the usage does not depend on the order of evaluation, so it reads no calling convention"
+modules = ["Sic.Core.Usage"]
+forbidden = ["Sic.Core.Evaluation"]
+
+[[rule]]
 reason = "the ownership is a judgment of its own, with no premise of the typing or of the usage"
 modules = ["Sic.Core.Ownership"]
 forbidden = ["Sic.Core.Typing", "Sic.Core.Usage"]
+
+[[rule]]
+reason = """\
+  the ownership does not depend on the order of evaluation, so it reads no calling convention"""
+modules = ["Sic.Core.Ownership"]
+forbidden = ["Sic.Core.Evaluation"]
 
 [[rule]]
 reason = "the erasure is untyped and reads the grades of the syntax, and no judgment"
@@ -241,6 +252,12 @@ forbidden = [
 
 [[rule]]
 reason = """\
+  the reduction does not depend on the order of evaluation, so it reads no calling convention"""
+modules = ["Sic.Core.Reduction"]
+forbidden = ["Sic.Core.Evaluation"]
+
+[[rule]]
+reason = """\
   the meaning is defined on the terms alone, so that it explains the judgments without reading \
   them"""
 modules = ["Sic.Core.Meaning"]
@@ -257,6 +274,11 @@ reason = """\
   signature included"""
 modules = ["Sic.Core.Typing"]
 forbidden = ["Sic.Core.Ownership", "Sic.Core.Usage"]
+
+[[rule]]
+reason = "the typing does not depend on the order of evaluation, so it reads no calling convention"
+modules = ["Sic.Core.Typing"]
+forbidden = ["Sic.Core.Evaluation"]
 
 [[rule]]
 reason = "the soundness of the typing reads the typing and the meaning only"
