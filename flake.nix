@@ -62,8 +62,8 @@
           # build by nixpkgs.
           leanEnv.LEAN_GITHASH = "${pkgs.lean4}";
           # Lists the sources of the libraries of theory/, each followed by a NUL character: those
-          # that Git does not ignore, tracked or not, so that the checks read a new module before Git
-          # tracks it.
+          # that Git does not ignore, tracked or not, so that the checks read a new module before
+          # Git tracks it.
           librarySources = "git ls-files -z --cached --others --exclude-standard ${
             lib.escapeShellArgs [
               "theory/Sic/*.lean"
@@ -194,8 +194,8 @@
               '';
               packages = [ pkgs.lean4 ];
             };
-            # Checks that every module of the libraries of theory/ lists its public imports, then its
-            # private ones, each in alphabetical order, so that the place of an import never
+            # Checks that every module of the libraries of theory/ lists its public imports, then
+            # its private ones, each in alphabetical order, so that the place of an import never
             # depends on who added it.
             import-order = {
               command = ''
@@ -218,9 +218,9 @@
                     }
                     END {
                       if (length(failed) > 0) {
-                        print "These modules do not list their imports in order: move their public" \
-                          " imports before their private ones, and sort the imports of each kind" \
-                          " alphabetically."
+                        print "These modules do not list their imports in order: move their" \
+                          " public imports before their private ones, and sort the imports of" \
+                          " each kind alphabetically."
                         exit 1
                       }
                     }
