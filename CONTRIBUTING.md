@@ -1,7 +1,6 @@
 # Contributing
 
 These guidelines only describe what no tool checks: the conventions enforced by configuration files or by the checks of pull requests are not restated, and the messages of the checks explain how to fix failures.
-AI agents also follow [`AGENTS.md`](AGENTS.md).
 
 ## Principles
 
