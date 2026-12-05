@@ -30,7 +30,7 @@ Every text of the repository follows this style:
 
 ## Formalization
 
-The Lean package of `theory/` has two libraries: `Sic/`, where each concept has a module `<Concept>.lean` for its definitions and its properties, as the RFCs state them, in the directory of its subject, `Sic/Math/` for the generic mathematics, `Sic/Grading/` for the grades and `Sic/Core/` for the core, and `SicExample/`, for the examples.
+The Lean package of `theory/` has three libraries: `Sic/`, where each concept has a module `<Concept>.lean` for its definitions and its properties, as the RFCs state them, in the directory of its subject, `Sic/Math/` for the generic mathematics, `Sic/Grading/` for the grades and `Sic/Core/` for the core, `SicExample/`, for the examples, and `Scripts/`, for what the scripts of `theory/` share.
 The meaning of a concept, as the RFCs state it, is in its module too, unless it needs what the definitions do not, such as the sets of numbers of uses that the multiplicities and the grades stand for: it is then in a module of the directory `Meaning/` of the subject, such as `Sic/Grading/Meaning/Grade.lean`, so that the modules that use the concept do not import it.
 An example of an annex of an RFC or of the literature has a module named after it in the directory of the concept it illustrates, such as `SicExample/Core/` for an example of the core.
 Every definition of an RFC has a definition of `Sic/` with the same structure and the same cases, and every named formula a theorem, so that a reader compares them side by side; the Lean only adds what its representation of variables needs, such as de Bruijn indices and their renamings, and says so in a comment.
