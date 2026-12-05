@@ -188,14 +188,14 @@
               command = "markdownlint-cli2 '**/*.md'";
               packages = [ pkgs.markdownlint-cli2 ];
             };
-            # Checks that every module of the metatheory imports only what it uses, and publicly
-            # only what the types of its public declarations mention, with the import minimizer of
-            # Lake, whose fixes `lake --dir theory shake --fix` applies; it reads every module,
-            # since the libraries have no root module that imports them all.
+            # Checks that every module of the libraries of theory/ imports only what it uses, and
+            # publicly only what the types of its public declarations mention, with the import
+            # minimizer of Lake, whose fixes `lake --dir theory shake --fix` applies; it reads every
+            # module, since the libraries have no root module that imports them all.
             shake = {
               command = ''
                 lake --dir theory build --wfail
-                git ls-files -z 'theory/Sic/*.lean' 'theory/SicExample/*.lean' |
+                git ls-files -z 'theory/Sic/*.lean' 'theory/SicExample/*.lean' 'theory/Scripts/*.lean' |
                   sed -z 's#^theory/##; s#\.lean$##; s#/#.#g' | xargs -0 lake --dir theory shake
               '';
               packages = [
