@@ -28,50 +28,6 @@ Every text of the repository follows this style:
 - Sort alphabetically the lists whose order has no meaning.
 - Start the README with one short sentence saying what the repository is, and copy it verbatim as the description of the repository on GitHub.
 
-## Workflow
-
-Work on a subject starts with Plan, then goes through iterations that each design, implement, record and adjust a part of it, and Integrate takes what an iteration records.
-
-```mermaid
-block-beta
-  columns 3
-  space Plan space
-  space:3
-  space Design space
-  space:3
-  Adjust space Implement
-  space:3
-  space Record space
-  space:3
-  space Integrate space
-  Plan --> Design
-  Design --> Implement
-  Implement --> Record
-  Record --> Adjust
-  Adjust --> Design
-  Record --> Integrate
-```
-
-The steps outside the repositories are free, and those inside them are constrained:
-
-- Plan, Design and Adjust happen outside the repositories, in whatever way suits the contributors, alone or in a group, with or without tools.
-  - Plan is a good time to get an overall view of the subject: its scope, its risks and their countermeasures, its decisive problems and their possible solutions.
-    The academic literature, the practice of other projects, experiments and prototypes can help, and writing them down helps more than keeping them in mind.
-  - Design can do the same for one iteration, sized to be easy to review, with the aim of deciding rather than exploring what is possible.
-  - Adjust is the moment to revise the plan, from the results, the problems and the solutions of the iteration, and to rethink it when the iterations do not fit together.
-- Implement, Record and Integrate happen in the repositories, through pull requests that follow this guide and pass the checks.
-  Every pull request is opened as a draft and stays one until Integrate.
-  - Implement changes one or more repositories, with one pull request per repository, but no RFC.
-    When it reveals a gap in an RFC, such as a missing case or a definition the implementation needs and the RFC lacks, raise it at once in the pull request, rather than working around it or changing the RFC silently to fit the implementation.
-  - Record writes in an RFC of the [rfcs](https://github.com/sic-lang/rfcs) repository what the implementation of the iteration confirmed, and only that iteration.
-    Except to fix an RFC, implement first.
-    An iteration may have nothing to record, which is fine: the point is to ask whether it has.
-  - Integrate starts when the submitter judges a pull request ready, and only then: they mark it ready for review and ask an integrator to review and merge it.
-    When the integrator asks for changes, the submitter adds them to the pull request; when the integrator judges it not relevant to the project, it is closed.
-
-Contributors may use AI or any other tool to prepare their pull requests, and bear full responsibility for what they submit, whatever tools they used.
-Only an integrator decides to integrate a pull request, never an AI or a tool, which may assist them and perform the merge they decided; the integrator bears full responsibility for accepting or rejecting it.
-
 ## Formalization
 
 The Lean package of `theory/` has two libraries: `Sic/`, where each concept has a module `<Concept>.lean` for its definitions and its properties, as the RFCs state them, in the directory of its subject, `Sic/Math/` for the generic mathematics, `Sic/Grading/` for the grades and `Sic/Core/` for the core, and `SicExample/`, for the examples.
@@ -124,6 +80,12 @@ It never overwrites a file that differs from the recommended one unless given `-
 
 `nix run '.#build-site'` builds into `book/` the site that GitHub Pages publishes at each push to `main`, to read it as it will be published, from `book/index.html`: the book of the correspondence between the RFCs and the formalization, whose pages `theory/Correspondence.lean` writes, with each formula of the RFCs and the source of the declarations that formalize it, after a page of how many of the names of each page are formalized, the graph of the imports of the modules of `Sic/` with the rules of their imports, which `theory/Imports.lean` writes, and the documentation of the metatheory, which `nix run '.#docs'` generates with [doc-gen4](https://github.com/leanprover/doc-gen4), in `book/theory/`.
 The flake pins the commit of the RFCs whose names the pages list: `nix flake update rfcs` follows their changes.
+
+## Contributions of Agents
+
+Contributors may have AI agents prepare, submit and integrate contributions on their behalf.
+The person for whom the agents work answers for everything that they submit and integrate.
+Signing off a commit certifies the [Developer Certificate of Origin](#developer-certificate-of-origin), not a review of the commit.
 
 ## Developer Certificate of Origin
 
