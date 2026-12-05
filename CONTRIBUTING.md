@@ -54,6 +54,7 @@ What Sic claims of its theory is validated too, each claim with its exact hypoth
 The Lean commits no example that illustrates the type system: a verification may write examples, outside every commit and every pull request, and a counterexample that it finds goes on the issue of its task or in its report.
 The Lean of the repository is the evidence for what Sic claims, and its kernel checks the proofs, so a reader only has to check the definitions and the statements: keep them simple enough that a reader convinces themselves easily that they say what is meant.
 A proof may take any form the kernel accepts, but explain in the file how it works when its tactics do not show it.
+Prove a property through a named lemma that holds for the whole system that the RFCs state, never through a fact of the fragment formalized so far, which a later increment of the system breaks.
 In the definitions and the statements, write the parentheses wherever the associativity or the precedence of an operator decides the meaning, as in the associativity `(p + q) + r = p + (q + r)` and the distributivity `p * (q + r) = (p * q) + (p * r)`.
 
 ## Pull Requests
