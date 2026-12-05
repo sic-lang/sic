@@ -61,6 +61,16 @@
           # Its path in the Nix store changes with its version, and with every other change of its
           # build by nixpkgs.
           leanEnv.LEAN_GITHASH = "${pkgs.lean4}";
+          # Lists the sources of the libraries of theory/, each followed by a NUL character: those
+          # that Git does not ignore, tracked or not, so that the checks read a new module before
+          # Git tracks it.
+          librarySources = "git ls-files -z --cached --others --exclude-standard ${
+            lib.escapeShellArgs [
+              "theory/Sic/*.lean"
+              "theory/SicExample/*.lean"
+              "theory/Scripts/*.lean"
+            ]
+          }";
           # The files of the RFCs at the pinned commit, to which the pages of the correspondence
           # link.
           rfcsUrl = "https://github.com/sic-lang/rfcs/blob/${rfcs.rev}";
@@ -184,20 +194,58 @@
               '';
               packages = [ pkgs.lean4 ];
             };
+            # Checks that every module of the libraries of theory/ lists its public imports, then
+            # its private ones, each in alphabetical order, so that the place of an import never
+            # depends on who added it.
+            import-order = {
+              command = ''
+                ${librarySources} |
+                  xargs -0 awk -f ${pkgs.writeText "import-order.awk" ''
+                    function fail() {
+                      if (!(FILENAME in failed)) {
+                        failed[FILENAME]
+                        print FILENAME
+                      }
+                    }
+                    FNR == 1 { public = ""; private = "" }
+                    /^public import / {
+                      if (private != "" || $0 < public) fail()
+                      public = $0
+                    }
+                    /^import / {
+                      if ($0 < private) fail()
+                      private = $0
+                    }
+                    END {
+                      if (length(failed) > 0) {
+                        print "These modules do not list their imports in order: move their" \
+                          " public imports before their private ones, and sort the imports of" \
+                          " each kind alphabetically."
+                        exit 1
+                      }
+                    }
+                  ''}
+              '';
+              packages = [
+                pkgs.findutils
+                pkgs.gawk
+              ];
+            };
             markdownlint = {
               command = "markdownlint-cli2 '**/*.md'";
               packages = [ pkgs.markdownlint-cli2 ];
             };
             # Checks that every module of the libraries of theory/ imports only what it uses, and
             # publicly only what the types of its public declarations mention, with the import
-            # minimizer of Lake, whose fixes `lake --dir theory shake --fix` applies; it reads every
-            # module, since the libraries have no root module that imports them all.
+            # minimizer of Lake, which takes the arguments of the check, so that
+            # `nix run '.#check-shake' -- --fix` applies its fixes; it reads every module, since the
+            # libraries have no root module that imports them all.
             shake = {
               command = ''
                 lake --dir theory build --wfail
-                git ls-files -z 'theory/Sic/*.lean' 'theory/SicExample/*.lean' \
-                  'theory/Scripts/*.lean' |
-                  sed -z 's#^theory/##; s#\.lean$##; s#/#.#g' | xargs -0 lake --dir theory shake
+                ${librarySources} |
+                  sed -z 's#^theory/##; s#\.lean$##; s#/#.#g' |
+                  xargs -0 lake --dir theory shake "$@"
               '';
               packages = [
                 pkgs.findutils

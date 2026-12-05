@@ -2,8 +2,8 @@ module
 
 public import Sic.Core.RunTime.Relation
 public import Sic.Core.Soundness.DeclaredTypes
-import Sic.Core.Meaning.Uniqueness
 import Sic.Core.Meaning.Levels
+import Sic.Core.Meaning.Uniqueness
 import Sic.Core.RunTime.Monotonicity
 import Sic.Core.RunTime.Relation.Levels
 import Sic.Core.Soundness.Substitution
