@@ -195,7 +195,8 @@
             shake = {
               command = ''
                 lake --dir theory build --wfail
-                git ls-files -z 'theory/Sic/*.lean' 'theory/SicExample/*.lean' 'theory/Scripts/*.lean' |
+                git ls-files -z 'theory/Sic/*.lean' 'theory/SicExample/*.lean' \
+                  'theory/Scripts/*.lean' |
                   sed -z 's#^theory/##; s#\.lean$##; s#/#.#g' | xargs -0 lake --dir theory shake
               '';
               packages = [
