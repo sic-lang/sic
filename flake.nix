@@ -200,13 +200,15 @@
             };
             # Checks that every module of the libraries of theory/ imports only what it uses, and
             # publicly only what the types of its public declarations mention, with the import
-            # minimizer of Lake, whose fixes `lake --dir theory shake --fix` applies; it reads every
-            # module, since the libraries have no root module that imports them all.
+            # minimizer of Lake, which takes the arguments of the check, so that
+            # `nix run '.#check-shake' -- --fix` applies its fixes; it reads every module, since the
+            # libraries have no root module that imports them all.
             shake = {
               command = ''
                 lake --dir theory build --wfail
                 ${librarySources} |
-                  sed -z 's#^theory/##; s#\.lean$##; s#/#.#g' | xargs -0 lake --dir theory shake
+                  sed -z 's#^theory/##; s#\.lean$##; s#/#.#g' |
+                  xargs -0 lake --dir theory shake "$@"
               '';
               packages = [
                 pkgs.findutils
