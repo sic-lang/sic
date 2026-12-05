@@ -98,6 +98,7 @@
           # GitHub sets too, failing on any warning: a JSON file at the path of each file followed
           # by .json, which Correspondence.lean reads.
           rfcsMath = pkgs.runCommand "rfcs-math" { nativeBuildInputs = [ pkgs.asciidoctor ]; } ''
+            mkdir "$out"
             cd ${rfcs}
             find text -name '*.adoc' -print0 | while IFS= read -r -d "" file; do
               mkdir -p "$out/$(dirname "$file")"
