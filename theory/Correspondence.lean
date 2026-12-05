@@ -1,5 +1,6 @@
 import Lean.CoreM
 import Lean.DeclarationRange
+import Lean.Data.Json
 import Lean.DocString
 import Lean.Parser.Command
 import Lean.Util.Path
@@ -14,10 +15,13 @@ has, so that renaming a formula in an RFC cannot leave the pages behind.
 A page of the progress, `correspondence.md`, gives for each of these files how many of its names
 are formalized, as the parent chapter of their pages.
 
-Run with the directory of the RFCs, the URL of their files, the directory of the pages and the
-directories of the libraries, `Sic/` and `SicExample/`, whose modules it imports, as Lake builds
-them; it prints the entries of the page of the progress and of the pages for the summary of the
-book.
+Run with the directory of the blocks of math of the RFCs, the URL of their files, the directory of
+the pages and the directories of the libraries, `Sic/` and `SicExample/`, whose modules it imports,
+as Lake builds them; it prints the entries of the page of the progress and of the pages for the
+summary of the book.
+The directory of the blocks of math holds, for each AsciiDoc file of the RFCs, at its path followed
+by `.json`, its title and its blocks of math, each with the heading and the identifier of its
+section, as Asciidoctor parses them, which `flake.nix` writes.
 A name ends its line, which may break the formula after it: in the last column of a formula,
 `&&(…)`, or after the fraction of a rule, `\;(…)`, as the check `names` of the RFCs requires.
 The formula of a name is the part of its block of math between the separators, `\\[1em]` after a
@@ -60,52 +64,6 @@ def nameOfLine (line : String) : Option String := Id.run do
       if name.all (· != '(') && name.all (· != ')') then return some name
   return none
 
-/-- The identifier that Asciidoctor gives a section, with the empty prefix and the separator `-`
-that GitHub and the book of the RFCs set, from its heading in ASCII without markup: in lower case,
-without the characters other than the letters, the digits, `_`, the spaces, `-` and `.`, with each
-run of spaces, `-` and `.` replaced by one `-`, and no `-` at either end. -/
-def idOf (heading : String) : String :=
-  let kept := heading.toLower.toList.filter fun c =>
-    c.isAlphanum || c == '_' || c == ' ' || c == '-' || c == '.'
-  let joined := kept.foldl (init := "") fun id c =>
-    if c == ' ' || c == '-' || c == '.' then
-      if id.endsWith "-" then id else id.push '-'
-    else id.push c
-  ((joined.dropWhile (· == '-')).dropEndWhile (· == '-')).toString
-
-/-- The identifier `id`, made unique among the identifiers `ids` of the sections before it in its
-file as Asciidoctor makes it: followed by `-2`, `-3`, and so on, the first that is not taken. -/
-def uniqueId (ids : Std.HashSet String) (id : String) : String := Id.run do
-  unless ids.contains id do return id
-  let mut n := 2
-  while ids.contains s!"{id}-{n}" do n := n + 1
-  return s!"{id}-{n}"
-
-/-- The level and the text of a heading of AsciiDoc, from one to six `=` and a space before its
-text, the title of the document being of level 0, if the line is one. -/
-def headingOf (line : String) : Option (Nat × String) :=
-  let marks := line.toList.takeWhile (· == '=')
-  if marks.length ≥ 1 && marks.length ≤ 6 && (line.drop marks.length).startsWith " " then
-    some (marks.length - 1, (line.drop marks.length).trimAscii.toString)
-  else none
-
-/-- Whether the line opens or closes a delimited block of AsciiDoc: an open block, `--`, four or
-more of one of the characters `-`, `.`, `=`, `*`, `_`, `+` and `/`, or a table, one of `|`, `,`,
-`:` and `!` before three or more `=`. -/
-def isDelimiter (line : String) : Bool :=
-  match line.toList with
-  | ['-', '-'] => true
-  | c :: rest =>
-    rest.length ≥ 3 &&
-      ((rest.all (· == c) && "-.=*_+/".contains c) ||
-        (rest.all (· == '=') && "|,:!".contains c))
-  | [] => false
-
-/-- Whether the delimiter `delimiter` opens a block whose lines AsciiDoc does not parse, a listing,
-a literal, a passthrough or a comment, so that only its closing delimiter ends it. -/
-def isVerbatim (delimiter : String) : Bool :=
-  delimiter != "--" && "-.+/".contains delimiter.front
-
 /-- The names of a block of math, each with its formula: the part of the block between the
 separators, `\\[1em]` after a formula and `\\[2em]` after a rule, that holds the line of the name,
 inside the environment of the block, such as `\begin{aligned}`, if it has one; it fails if a part
@@ -134,55 +92,49 @@ def namesOfMath (block : Array String) : Except String (Array (String × String)
     | several => throw s!"one formula has several names: {", ".intercalate several.toList}"
   return names
 
-/-- The title and the names of the file `file` of the directory `dir`, whose blocks of math are
-passthrough blocks, between two lines `++++`, after a line `[latexmath]`. -/
+/-- A block of math of a file of the RFCs, as Asciidoctor parses it. -/
+structure MathBlock where
+  /-- The heading of its section, in the HTML that Asciidoctor writes, if it is in one. -/
+  heading : Option String
+  /-- The identifier of its section, if it is in one. -/
+  anchor : Option String
+  /-- Its LaTeX. -/
+  source : String
+  deriving FromJson
+
+/-- A file of the RFCs, as Asciidoctor parses it. -/
+structure RfcFile where
+  /-- Its title, in the HTML that Asciidoctor writes, if it has one. -/
+  title : Option String
+  /-- Its blocks of math, in their order. -/
+  blocks : Array MathBlock
+  deriving FromJson
+
+/-- The title and the names of the file `file` of the RFCs, from its blocks of math in the directory
+`dir`; a block before the first section has the title of the file as its heading, and no anchor. -/
 def readNames (dir : System.FilePath) (file : String) : IO (String × Array RfcName) := do
-  let mut title := file
-  let mut heading := ""
-  let mut anchor := ""
-  let mut ids : Std.HashSet String := {}
-  -- The delimiters of the blocks that hold the line, the innermost last.
-  let mut blocks : Array String := #[]
-  -- The lines of the current block of math.
-  let mut math : Option (Array String) := none
-  let mut previous := ""
+  let parsed ← match (Json.parse (← IO.FS.readFile (dir / s!"{file}.json"))).bind fromJson? with
+    | .ok (parsed : RfcFile) => pure parsed
+    | .error message => throw <| IO.userError s!"{file}: {message}"
+  let title := parsed.title.getD file
   let mut names := #[]
-  for line in (← IO.FS.lines (dir / file)) do
-    let line := line.trimAsciiEnd.toString
-    if blocks.back?.any isVerbatim && blocks.back? != some line then
-      math := math.map (·.push line)
-    else if isDelimiter line then
-      if blocks.back? == some line then
-        blocks := blocks.pop
-        if let some lines := math then
-          match namesOfMath lines with
-          | .ok found =>
-            for (name, formula) in found do
-              names := names.push { name, file, anchor, section_ := heading, formula }
-          | .error message => throw <| IO.userError s!"{file}, {heading}: {message}"
-          math := none
-      else
-        blocks := blocks.push line
-        if line == "++++" && previous == "[latexmath]" then math := some #[]
-    else if blocks.isEmpty then
-      if let some (level, text) := headingOf line then
-        heading := text
-        if level == 0 then
-          title := text
-          anchor := ""
-        else
-          anchor := uniqueId ids (idOf text)
-          ids := ids.insert anchor
-    previous := line
+  for block in parsed.blocks do
+    let heading := block.heading.getD title
+    match namesOfMath (block.source.splitOn "\n").toArray with
+    | .ok found =>
+      for (name, formula) in found do
+        names := names.push
+          { name, file, anchor := block.anchor.getD "", section_ := heading, formula }
+    | .error message => throw <| IO.userError s!"{file}, {heading}: {message}"
   return (title, names)
 
 /-- The AsciiDoc files of the RFCs, in `text/` and its subdirectories, in the order of their
-paths. -/
+paths, from their blocks of math in the directory `dir`. -/
 def rfcFiles (dir : System.FilePath) : IO (Array String) := do
   let files ← (dir / "text").walkDir
   let files := files.filterMap fun path =>
-    if path.extension == some "adoc" then
-      (path.toString.drop (dir.toString.length + 1)).toString
+    if path.extension == some "json" then
+      (path.toString.drop (dir.toString.length + 1)).dropEnd ".json".length |>.toString
     else none
   return files.qsort (· < ·)
 
@@ -310,7 +262,7 @@ def progressPage (files : Array Progress) : String := Id.run do
 /-- Unsafe, since the parser of the statements needs the notations of the imported modules, which
 only their environment extensions hold, and loading these runs the initializers of the modules. -/
 unsafe def main : List String → IO UInt32
-  | rfcs :: url :: out :: dirs@(_ :: _) => do
+  | math :: url :: out :: dirs@(_ :: _) => do
     initSearchPath (← findSysroot)
     enableInitializersExecution
     let dirs := dirs.map System.FilePath.mk
@@ -324,8 +276,8 @@ unsafe def main : List String → IO UInt32
     let mut progress := #[]
     IO.FS.createDirAll out
     IO.println "- [Correspondence](correspondence.md)"
-    for file in ← rfcFiles rfcs do
-      let (title, names) ← readNames rfcs file
+    for file in ← rfcFiles math do
+      let (title, names) ← readNames math file
       if names.isEmpty then continue
       known := names.foldl (·.insert ·.name) known
       let path := (System.FilePath.mk (file.drop "text/".length).toString).withExtension "md"
@@ -343,6 +295,6 @@ unsafe def main : List String → IO UInt32
         IO.eprintln s!"{d.name} formalizes {name}, which no RFC names"
     return if unknown.isEmpty then 0 else 1
   | _ => do
-    IO.eprintln "usage: lean --run Correspondence.lean <RFCs> <URL of their files> <pages> \
-      <directory of a library>…"
+    IO.eprintln "usage: lean --run Correspondence.lean <blocks of math of the RFCs> \
+      <URL of their files> <pages> <directory of a library>…"
     return 2
