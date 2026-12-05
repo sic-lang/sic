@@ -10,11 +10,11 @@
         ]
       },
       "locked": {
-        "lastModified": 1795733215,
-        "narHash": "sha256-rE7BAT+Rhz4ESshrG4OJ+P4da1bW1KMHLdkV+qL/sWM=",
+        "lastModified": 1796476474,
+        "narHash": "sha256-9NekSxbYhCWvLJH1KLbS0r2PtYU9+vRK5yaLX8f7Cvo=",
         "owner": "sic-lang",
         "repo": "devkit",
-        "rev": "7dbbbce23bee5d959a2f911750d755bb9dcee814",
+        "rev": "f5ec7508bc8ef25879afbcfe20a09c31bbbb9a92",
         "type": "github"
       },
       "original": {

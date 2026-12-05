@@ -1,6 +1,6 @@
 jobs:
   flake:
-    uses: sic-lang/devkit/.github/workflows/flake-checks.yml@7dbbbce23bee5d959a2f911750d755bb9dcee814
+    uses: sic-lang/devkit/.github/workflows/flake-checks.yml@f5ec7508bc8ef25879afbcfe20a09c31bbbb9a92
 name: Checks
 on:
   merge_group: {}
