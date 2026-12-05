@@ -81,6 +81,12 @@ It never overwrites a file that differs from the recommended one unless given `-
 `nix run '.#build-site'` builds into `book/` the site that GitHub Pages publishes at each push to `main`, to read it as it will be published, from `book/index.html`: the book of the correspondence between the RFCs and the formalization, whose pages `theory/Correspondence.lean` writes, with each formula of the RFCs and the source of the declarations that formalize it, after a page of how many of the names of each page are formalized, the graph of the imports of the modules of `Sic/` with the rules of their imports, which `theory/Imports.lean` writes, and the documentation of the metatheory, which `nix run '.#docs'` generates with [doc-gen4](https://github.com/leanprover/doc-gen4), in `book/theory/`.
 The flake pins the commit of the RFCs whose names the pages list: `nix flake update rfcs` follows their changes.
 
+## Contributions of Agents
+
+Contributors may have AI agents prepare, submit and integrate contributions on their behalf.
+The person for whom the agents work answers for everything that they submit and integrate.
+Signing off a commit certifies the [Developer Certificate of Origin](#developer-certificate-of-origin), not a review of the commit.
+
 ## Developer Certificate of Origin
 
 By signing off a commit, you certify that you have the right to submit it under the license of the repository, as described by the [Developer Certificate of Origin 1.1](https://developercertificate.org/).
