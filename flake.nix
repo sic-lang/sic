@@ -150,12 +150,13 @@
           devkit.checks = {
             flake.command = "nix flake check --quiet";
             # Builds the Lean package of the metatheory, whose proofs the kernel of Lean checks,
-            # replays its declarations in the kernel, which catches those added without checking
-            # them, and checks the axioms they depend on; a warning fails it too.
+            # replays in the kernel the declarations of the modules that have a source, which
+            # catches those added without checking them, and checks the axioms they depend on; a
+            # warning fails it too.
             lean = {
               command = ''
                 lake --dir theory build --wfail
-                lake --dir theory env leanchecker Sic SicExample
+                lake --dir theory env lean --run theory/Replay.lean theory/Sic theory/SicExample
                 lake --dir theory env lean --run theory/CheckAxioms.lean \
                   theory/Sic theory/SicExample
               '';
@@ -187,14 +188,15 @@
               command = "markdownlint-cli2 '**/*.md'";
               packages = [ pkgs.markdownlint-cli2 ];
             };
-            # Checks that every module of the metatheory imports only what it uses, and publicly
-            # only what the types of its public declarations mention, with the import minimizer of
-            # Lake, whose fixes `lake --dir theory shake --fix` applies; it reads every module,
-            # since the libraries have no root module that imports them all.
+            # Checks that every module of the libraries of theory/ imports only what it uses, and
+            # publicly only what the types of its public declarations mention, with the import
+            # minimizer of Lake, whose fixes `lake --dir theory shake --fix` applies; it reads every
+            # module, since the libraries have no root module that imports them all.
             shake = {
               command = ''
                 lake --dir theory build --wfail
-                git ls-files -z 'theory/Sic/*.lean' 'theory/SicExample/*.lean' |
+                git ls-files -z 'theory/Sic/*.lean' 'theory/SicExample/*.lean' \
+                  'theory/Scripts/*.lean' |
                   sed -z 's#^theory/##; s#\.lean$##; s#/#.#g' | xargs -0 lake --dir theory shake
               '';
               packages = [

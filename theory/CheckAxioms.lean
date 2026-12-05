@@ -1,5 +1,6 @@
 import Lean.CoreM
 import Lean.Util.Path
+import Scripts.Library
 
 /-!
 Fails if a declaration of the formalization depends on an axiom other than those of the type theory
@@ -11,7 +12,7 @@ Run with the directory of the library as argument, `Sic/`, it imports every modu
 found there, as Lake builds them.
 -/
 
-open Lean
+open Lean Scripts
 
 /-- The axioms that the formalization may use. -/
 def allowedAxioms : List Name := [``propext, ``Quot.sound]
@@ -83,12 +84,10 @@ def main : List String → IO UInt32
     return 2
   | dirs => do
     initSearchPath (← findSysroot)
-    let modules ← IO.mkRef #[]
-    -- The root of the modules of a directory is its name, as `Sic` for `theory/Sic`.
-    let roots := dirs.map fun dir => Name.mkSimple (System.FilePath.mk dir).fileName.get!
-    for (dir, root) in dirs.zip roots do
-      forEachModuleInDir dir fun module => modules.modify (·.push { module := root ++ module })
-    let env ← importModules (← modules.get) {}
+    let dirs := dirs.map System.FilePath.mk
+    let roots := dirs.map libraryRoot
+    let modules ← dirs.toArray.flatMapM libraryModules
+    let env ← importModules (modules.map ({ module := · })) {}
     let (failed, _) ←
       (checkAxioms roots).toIO { fileName := "<CheckAxioms>", fileMap := default } { env }
     return if failed then 1 else 0

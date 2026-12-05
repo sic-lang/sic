@@ -1,5 +1,6 @@
 import Lake.Toml
 import Lean.Util.Path
+import Scripts.Library
 
 /-!
 Checks the imports of the modules of a library against the rules of `imports.toml`, and writes the
@@ -27,7 +28,7 @@ Run with the file of the rules, the file of the page and the directory of the li
 whose modules it imports, as Lake builds them.
 -/
 
-open Lean Lake Toml
+open Lean Lake Toml Scripts
 
 /-- A group of modules, drawn as a subgraph of the page. -/
 structure Group where
@@ -346,11 +347,8 @@ def main : List String → IO UInt32
   | [rulesFile, pageFile, dir] => do
     initSearchPath (← findSysroot)
     let rules ← readRules rulesFile
-    -- The root of the modules of the directory is its name, as `Sic` for `theory/Sic`.
-    let root := Name.mkSimple (System.FilePath.mk dir).fileName.get!
-    let found ← IO.mkRef #[]
-    forEachModuleInDir dir fun module => found.modify (·.push { module := root ++ module })
-    let env ← importModules (← found.get) {}
+    let root := libraryRoot dir
+    let env ← importModules ((← libraryModules dir).map ({ module := · })) {}
     -- The modules of the library, sorted, and the modules of the library that each one imports.
     let modules := (env.header.moduleNames.filter root.isPrefixOf).qsort Name.lt
     let mut graph : Std.HashMap Name (Array Name) := {}

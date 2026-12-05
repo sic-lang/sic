@@ -30,7 +30,7 @@ Every text of the repository follows this style:
 
 ## Formalization
 
-The Lean package of `theory/` has two libraries: `Sic/`, where each concept has a module `<Concept>.lean` for its definitions and its properties, as the RFCs state them, in the directory of its subject, `Sic/Math/` for the generic mathematics, `Sic/Grading/` for the grades and `Sic/Core/` for the core, and `SicExample/`, for the examples.
+The Lean package of `theory/` has three libraries: `Sic/`, where each concept has a module `<Concept>.lean` for its definitions and its properties, as the RFCs state them, in the directory of its subject, `Sic/Math/` for the generic mathematics, `Sic/Grading/` for the grades and `Sic/Core/` for the core, `SicExample/`, for the examples, and `Scripts/`, for what the scripts of `theory/` share.
 The meaning of a concept, as the RFCs state it, is in its module too, unless it needs what the definitions do not, such as the sets of numbers of uses that the multiplicities and the grades stand for: it is then in a module of the directory `Meaning/` of the subject, such as `Sic/Grading/Meaning/Grade.lean`, so that the modules that use the concept do not import it.
 An example of an annex of an RFC or of the literature has a module named after it in the directory of the concept it illustrates, such as `SicExample/Core/` for an example of the core.
 Every definition of an RFC has a definition of `Sic/` with the same structure and the same cases, and every named formula a theorem, so that a reader compares them side by side; the Lean only adds what its representation of variables needs, such as de Bruijn indices and their renamings, and says so in a comment.
@@ -44,7 +44,7 @@ A support module imports the module that it supports when this module defines, a
 Below the directory of a subject, a directory without a module of its own groups the modules to read of one proof, such as `Sic/Core/RunTime/Uses/` for the uses at run time.
 The declarations of a module of `Sic/` are in the namespace of the directory of its subject, such as `Sic.Core` for `Sic/Core/Typing.lean` and `Sic/Core/Typing/Renaming.lean`, except those on a type of another namespace, which are in the namespace of that type so that its dot notation finds them.
 A name that the core of Lean also declares at its root, such as `IsPreorder`, is written with its namespace, `Math.IsPreorder`, since an open namespace does not take precedence over the root, while the namespaces that enclose a declaration do.
-The declarations are public and expose their bodies (`@[expose] public section`), so that the other modules compute with them, and the documentation shows the statements that check a definition beside it.
+The declarations of `Sic/` and `SicExample/` are public and expose their bodies (`@[expose] public section`), so that the other modules compute with them, and the documentation shows the statements that check a definition beside it.
 A proof only shows what its statement says, so a definition is checked against the examples of its RFC and of the literature, and against its meaning when one exists.
 The Lean of the repository is the evidence for what Sic claims, and its kernel checks the proofs, so a reader only has to check the definitions and the statements: keep them simple enough that a reader convinces themselves easily that they say what is meant.
 A proof may take any form the kernel accepts, but explain in the file how it works when its tactics do not show it.
