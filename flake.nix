@@ -194,6 +194,43 @@
               '';
               packages = [ pkgs.lean4 ];
             };
+            # Checks that every module of the libraries of theory/ lists its public imports, then its
+            # private ones, each in alphabetical order, so that the place of an import never
+            # depends on who added it.
+            import-order = {
+              command = ''
+                ${librarySources} |
+                  xargs -0 awk -f ${pkgs.writeText "import-order.awk" ''
+                    function fail() {
+                      if (!(FILENAME in failed)) {
+                        failed[FILENAME]
+                        print FILENAME
+                      }
+                    }
+                    FNR == 1 { public = ""; private = "" }
+                    /^public import / {
+                      if (private != "" || $0 < public) fail()
+                      public = $0
+                    }
+                    /^import / {
+                      if ($0 < private) fail()
+                      private = $0
+                    }
+                    END {
+                      if (length(failed) > 0) {
+                        print "These modules do not list their imports in order: move their public" \
+                          " imports before their private ones, and sort the imports of each kind" \
+                          " alphabetically."
+                        exit 1
+                      }
+                    }
+                  ''}
+              '';
+              packages = [
+                pkgs.findutils
+                pkgs.gawk
+              ];
+            };
             markdownlint = {
               command = "markdownlint-cli2 '**/*.md'";
               packages = [ pkgs.markdownlint-cli2 ];
