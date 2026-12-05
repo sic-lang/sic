@@ -150,12 +150,13 @@
           devkit.checks = {
             flake.command = "nix flake check --quiet";
             # Builds the Lean package of the metatheory, whose proofs the kernel of Lean checks,
-            # replays its declarations in the kernel, which catches those added without checking
-            # them, and checks the axioms they depend on; a warning fails it too.
+            # replays in the kernel the declarations of the modules that have a source, which
+            # catches those added without checking them, and checks the axioms they depend on; a
+            # warning fails it too.
             lean = {
               command = ''
                 lake --dir theory build --wfail
-                lake --dir theory env leanchecker Sic SicExample
+                lake --dir theory env lean --run theory/Replay.lean theory/Sic theory/SicExample
                 lake --dir theory env lean --run theory/CheckAxioms.lean \
                   theory/Sic theory/SicExample
               '';
