@@ -61,6 +61,16 @@
           # Its path in the Nix store changes with its version, and with every other change of its
           # build by nixpkgs.
           leanEnv.LEAN_GITHASH = "${pkgs.lean4}";
+          # Lists the sources of the libraries of theory/, each followed by a NUL character: those
+          # that Git does not ignore, tracked or not, so that the checks read a new module before Git
+          # tracks it.
+          librarySources = "git ls-files -z --cached --others --exclude-standard ${
+            lib.escapeShellArgs [
+              "theory/Sic/*.lean"
+              "theory/SicExample/*.lean"
+              "theory/Scripts/*.lean"
+            ]
+          }";
           # The files of the RFCs at the pinned commit, to which the pages of the correspondence
           # link.
           rfcsUrl = "https://github.com/sic-lang/rfcs/blob/${rfcs.rev}";
@@ -195,8 +205,7 @@
             shake = {
               command = ''
                 lake --dir theory build --wfail
-                git ls-files -z 'theory/Sic/*.lean' 'theory/SicExample/*.lean' \
-                  'theory/Scripts/*.lean' |
+                ${librarySources} |
                   sed -z 's#^theory/##; s#\.lean$##; s#/#.#g' | xargs -0 lake --dir theory shake
               '';
               packages = [
