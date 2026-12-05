@@ -75,18 +75,28 @@
           # link.
           rfcsUrl = "https://github.com/sic-lang/rfcs/blob/${rfcs.rev}";
           # The extension of Asciidoctor that prints, as JSON, the title of a document and its
-          # blocks of math, each with the heading and the identifier of its section.
+          # blocks of math, those of its AsciiDoc table cells included, each with the heading and
+          # the identifier of its section.
+          # A cell of style AsciiDoc holds a document of its own, which has no parent: the walk up
+          # from a block goes from such a document to its cell.
           mathBlocks = pkgs.writeText "math-blocks.rb" ''
             require 'json'
 
             Asciidoctor::Extensions.register do
               tree_processor do
                 process do |document|
-                  blocks = document.find_by(context: :stem, style: 'latexmath').map do |block|
-                    section = block.parent
-                    section = section.parent until section.nil? || section.context == :section
-                    { heading: section&.title, anchor: section&.id, source: block.source }
-                  end
+                  cells = document.find_by(context: :table_cell, traverse_documents: true)
+                    .select { |cell| cell.style == :asciidoc }
+                    .to_h { |cell| [cell.inner_document, cell] }
+                  blocks = document
+                    .find_by(context: :stem, style: 'latexmath', traverse_documents: true)
+                    .map do |block|
+                      section = block.parent
+                      until section.nil? || section.context == :section
+                        section = section.parent || cells[section]
+                      end
+                      { heading: section&.title, anchor: section&.id, source: block.source }
+                    end
                   puts JSON.generate({ title: document.doctitle, blocks: blocks })
                   nil
                 end
