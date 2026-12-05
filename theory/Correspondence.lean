@@ -3,6 +3,7 @@ import Lean.DeclarationRange
 import Lean.DocString
 import Lean.Parser.Command
 import Lean.Util.Path
+import Scripts.Library
 
 /-!
 Writes the pages of the correspondence between the RFCs and the formalization: for each file of the
@@ -27,7 +28,7 @@ as the RFC writes it inside its parentheses, such as
 ``RFC: `\mathsf{op}_p.{+}`, `\mathsf{order}_p` ``.
 -/
 
-open Lean
+open Lean Scripts
 
 /-- A name of an RFC, with the file and the anchor of the section where it appears. -/
 structure RfcName where
@@ -260,14 +261,12 @@ unsafe def main : List String → IO UInt32
   | rfcs :: url :: out :: dirs@(_ :: _) => do
     initSearchPath (← findSysroot)
     enableInitializersExecution
-    let modules ← IO.mkRef #[]
-    -- The root of the modules of a directory is its name, as `Sic` for `theory/Sic`.
-    let roots := dirs.map fun dir => Name.mkSimple (System.FilePath.mk dir).fileName.get!
-    for (dir, root) in dirs.zip roots do
-      forEachModuleInDir dir fun module => modules.modify (·.push (root ++ module))
-    let env ← importModules ((← modules.get).map ({ module := · })) {} (loadExts := true)
+    let dirs := dirs.map System.FilePath.mk
+    let roots := dirs.map libraryRoot
+    let modules ← dirs.toArray.flatMapM libraryModules
+    let env ← importModules (modules.map ({ module := · })) {} (loadExts := true)
     let (decls, _) ←
-      (declarationsOf (roots.zip (dirs.map System.FilePath.mk))).toIO
+      (declarationsOf (roots.zip dirs)).toIO
         { fileName := "<Correspondence>", fileMap := default } { env }
     let mut known : Std.HashSet String := {}
     let mut progress := #[]

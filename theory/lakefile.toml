@@ -1,5 +1,5 @@
 name = "sic"
-defaultTargets = ["Sic", "SicExample"]
+defaultTargets = ["Sic", "SicExample", "Scripts"]
 
 [[lean_lib]]
 name = "Sic"
@@ -15,4 +15,10 @@ leanOptions = { linter.missingDocs = true, autoImplicit = false }
 name = "SicExample"
 # Every module of SicExample/, as for Sic/.
 globs = ["SicExample.+"]
+leanOptions = { linter.missingDocs = true, autoImplicit = false }
+
+[[lean_lib]]
+name = "Scripts"
+# Every module of Scripts/, as for Sic/.
+globs = ["Scripts.+"]
 leanOptions = { linter.missingDocs = true, autoImplicit = false }
