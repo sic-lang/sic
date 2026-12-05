@@ -36,7 +36,8 @@ structure RfcName where
   name : String
   /-- The path of the file, from the directory of the RFCs. -/
   file : String
-  /-- The anchor of the section, as GitHub makes it from the heading. -/
+  /-- The anchor of the section, the identifier that GitHub and the book of the RFCs give it, empty
+  before the first section, where the link leads to the file. -/
   anchor : String
   /-- The heading of the section. -/
   section_ : String
@@ -59,12 +60,51 @@ def nameOfLine (line : String) : Option String := Id.run do
       if name.all (· != '(') && name.all (· != ')') then return some name
   return none
 
-/-- The anchor that GitHub gives a heading: lower case, a hyphen for each space, and only the
-letters, the digits, the hyphens and the underscores. -/
-def anchorOf (heading : String) : String :=
-  String.map (fun c => if c == ' ' then '-' else c)
-    (String.ofList (heading.toLower.toList.filter fun c =>
-      c.isAlphanum || c == ' ' || c == '-' || c == '_'))
+/-- The identifier that Asciidoctor gives a section, with the empty prefix and the separator `-`
+that GitHub and the book of the RFCs set, from its heading in ASCII without markup: in lower case,
+without the characters other than the letters, the digits, `_`, the spaces, `-` and `.`, with each
+run of spaces, `-` and `.` replaced by one `-`, and no `-` at either end. -/
+def idOf (heading : String) : String :=
+  let kept := heading.toLower.toList.filter fun c =>
+    c.isAlphanum || c == '_' || c == ' ' || c == '-' || c == '.'
+  let joined := kept.foldl (init := "") fun id c =>
+    if c == ' ' || c == '-' || c == '.' then
+      if id.endsWith "-" then id else id.push '-'
+    else id.push c
+  ((joined.dropWhile (· == '-')).dropEndWhile (· == '-')).toString
+
+/-- The identifier `id`, made unique among the identifiers `ids` of the sections before it in its
+file as Asciidoctor makes it: followed by `-2`, `-3`, and so on, the first that is not taken. -/
+def uniqueId (ids : Std.HashSet String) (id : String) : String := Id.run do
+  unless ids.contains id do return id
+  let mut n := 2
+  while ids.contains s!"{id}-{n}" do n := n + 1
+  return s!"{id}-{n}"
+
+/-- The level and the text of a heading of AsciiDoc, from one to six `=` and a space before its
+text, the title of the document being of level 0, if the line is one. -/
+def headingOf (line : String) : Option (Nat × String) :=
+  let marks := line.toList.takeWhile (· == '=')
+  if marks.length ≥ 1 && marks.length ≤ 6 && (line.drop marks.length).startsWith " " then
+    some (marks.length - 1, (line.drop marks.length).trimAscii.toString)
+  else none
+
+/-- Whether the line opens or closes a delimited block of AsciiDoc: an open block, `--`, four or
+more of one of the characters `-`, `.`, `=`, `*`, `_`, `+` and `/`, or a table, one of `|`, `,`,
+`:` and `!` before three or more `=`. -/
+def isDelimiter (line : String) : Bool :=
+  match line.toList with
+  | ['-', '-'] => true
+  | c :: rest =>
+    rest.length ≥ 3 &&
+      ((rest.all (· == c) && "-.=*_+/".contains c) ||
+        (rest.all (· == '=') && "|,:!".contains c))
+  | [] => false
+
+/-- Whether the delimiter `delimiter` opens a block whose lines AsciiDoc does not parse, a listing,
+a literal, a passthrough or a comment, so that only its closing delimiter ends it. -/
+def isVerbatim (delimiter : String) : Bool :=
+  delimiter != "--" && "-.+/".contains delimiter.front
 
 /-- The names of a block of math, each with its formula: the part of the block between the
 separators, `\\[1em]` after a formula and `\\[2em]` after a rule, that holds the line of the name,
@@ -94,43 +134,54 @@ def namesOfMath (block : Array String) : Except String (Array (String × String)
     | several => throw s!"one formula has several names: {", ".intercalate several.toList}"
   return names
 
-/-- The title and the names of the file `file` of the directory `dir`. -/
+/-- The title and the names of the file `file` of the directory `dir`, whose blocks of math are
+passthrough blocks, between two lines `++++`, after a line `[latexmath]`. -/
 def readNames (dir : System.FilePath) (file : String) : IO (String × Array RfcName) := do
   let mut title := file
   let mut heading := ""
-  -- The lines of the current block of code, and whether it is a block of math.
-  let mut block : Option (Array String) := none
-  let mut isMath := false
+  let mut anchor := ""
+  let mut ids : Std.HashSet String := {}
+  -- The delimiters of the blocks that hold the line, the innermost last.
+  let mut blocks : Array String := #[]
+  -- The lines of the current block of math.
+  let mut math : Option (Array String) := none
+  let mut previous := ""
   let mut names := #[]
   for line in (← IO.FS.lines (dir / file)) do
-    if line.startsWith "```" then
-      match block with
-      | some lines =>
-        if isMath then
+    let line := line.trimAsciiEnd.toString
+    if blocks.back?.any isVerbatim && blocks.back? != some line then
+      math := math.map (·.push line)
+    else if isDelimiter line then
+      if blocks.back? == some line then
+        blocks := blocks.pop
+        if let some lines := math then
           match namesOfMath lines with
           | .ok found =>
             for (name, formula) in found do
-              names := names.push
-                { name, file, anchor := anchorOf heading, section_ := heading, formula }
+              names := names.push { name, file, anchor, section_ := heading, formula }
           | .error message => throw <| IO.userError s!"{file}, {heading}: {message}"
-        block := none
-      | none =>
-        block := some #[]
-        isMath := line == "```math"
-    else if let some lines := block then
-      block := some (lines.push line)
-    else if line.startsWith "#" then
-      let text := (line.dropWhile (· == '#')).trimAsciiStart.toString
-      if line.startsWith "# " then title := text
-      heading := text
+          math := none
+      else
+        blocks := blocks.push line
+        if line == "++++" && previous == "[latexmath]" then math := some #[]
+    else if blocks.isEmpty then
+      if let some (level, text) := headingOf line then
+        heading := text
+        if level == 0 then
+          title := text
+          anchor := ""
+        else
+          anchor := uniqueId ids (idOf text)
+          ids := ids.insert anchor
+    previous := line
   return (title, names)
 
-/-- The Markdown files of the RFCs, in `text/` and its subdirectories, in the order of their
+/-- The AsciiDoc files of the RFCs, in `text/` and its subdirectories, in the order of their
 paths. -/
 def rfcFiles (dir : System.FilePath) : IO (Array String) := do
   let files ← (dir / "text").walkDir
   let files := files.filterMap fun path =>
-    if path.extension == some "md" then
+    if path.extension == some "adoc" then
       (path.toString.drop (dir.toString.length + 1)).toString
     else none
   return files.qsort (· < ·)
@@ -217,7 +268,8 @@ def page (url path title : String) (names : Array RfcName)
     with the source of the declarations that formalize it.\n"
   for n in names do
     out := out ++ s!"\n## $({n.name})$\n\n"
-    out := out ++ s!"In [{n.section_}]({url}/{n.file}#{n.anchor}):\n\n$$\n{n.formula}\n$$\n"
+    let fragment := if n.anchor.isEmpty then "" else s!"#{n.anchor}"
+    out := out ++ s!"In [{n.section_}]({url}/{n.file}{fragment}):\n\n$$\n{n.formula}\n$$\n"
     match decls.get? n.name with
       | some ds =>
         for d in ds do
@@ -276,7 +328,8 @@ unsafe def main : List String → IO UInt32
       let (title, names) ← readNames rfcs file
       if names.isEmpty then continue
       known := names.foldl (·.insert ·.name) known
-      let path := (file.drop "text/".length).toString
+      let path := (System.FilePath.mk (file.drop "text/".length).toString).withExtension "md"
+        |>.toString
       let target := System.FilePath.mk out / path
       if let some parent := target.parent then IO.FS.createDirAll parent
       IO.FS.writeFile target (page url path title names decls)
