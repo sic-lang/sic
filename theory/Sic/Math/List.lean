@@ -222,13 +222,12 @@ theorem List.idxOf?_map_of_nodup {α β : Type} [BEq β] [LawfulBEq β] {f : α 
         List.idxOf?_map_of_nodup hn.2 ha]
       rfl
 
-/-- A counterpart of `List.Nodup.length_le_of_subset` that does not depend on `Classical.choice`:
-removing the first element `a` of the list from `l₂` keeps the others in `l₂` and shortens it by one. -/
+/-- A counterpart of `List.Nodup.length_le_of_subset` that does not depend on `Classical.choice`. -/
 theorem List.length_le_of_nodup_subset {α : Type} [BEq α] [LawfulBEq α] :
     {l₁ l₂ : List α} → l₁.Nodup → (∀ a ∈ l₁, a ∈ l₂) → l₁.length ≤ l₂.length
   | [], _, _, _ => Nat.zero_le _
   | a :: t, l₂, hn, h => by
-    have hmem : ∀ {l : List α} {x : α}, x ≠ a → x ∈ l → x ∈ l.erase a := by
+    have erase_keeps_others : ∀ {l : List α} {x : α}, x ≠ a → x ∈ l → x ∈ l.erase a := by
       intro l x hx hl
       induction l with
       | nil => cases hl
@@ -244,7 +243,7 @@ theorem List.length_le_of_nodup_subset {α : Type} [BEq α] [LawfulBEq α] :
           rcases List.mem_cons.1 hl with rfl | hl
           · exact List.mem_cons_self
           · exact List.mem_cons_of_mem _ (ih hl)
-    have hlen : ∀ {l : List α}, a ∈ l → (l.erase a).length + 1 = l.length := by
+    have erase_shortens : ∀ {l : List α}, a ∈ l → (l.erase a).length + 1 = l.length := by
       intro l hl
       induction l with
       | nil => cases hl
@@ -257,9 +256,9 @@ theorem List.length_le_of_nodup_subset {α : Type} [BEq α] [LawfulBEq α] :
           · exact absurd (beq_self_eq_true _) (by rw [hba]; exact Bool.false_ne_true)
           · simp only [Bool.false_eq_true, ↓reduceIte, List.length_cons, ih hl]
     have ht := List.length_le_of_nodup_subset (l₂ := l₂.erase a) (List.nodup_cons.1 hn).2
-      fun x hx => hmem (fun (e : x = a) => (List.nodup_cons.1 hn).1 (e ▸ hx))
+      fun x hx => erase_keeps_others (fun (e : x = a) => (List.nodup_cons.1 hn).1 (e ▸ hx))
         (h x (List.mem_cons_of_mem _ hx))
-    have hl := hlen (h a List.mem_cons_self)
+    have hl := erase_shortens (h a List.mem_cons_self)
     simp only [List.length_cons]
     omega
 
