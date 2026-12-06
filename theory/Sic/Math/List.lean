@@ -6,8 +6,8 @@ module
 This module holds the definitions and the properties of the lists that Lean does not provide.
 
 ADE reach the lists of the standard library of Agda through `Tools/List.agda`, which numbers the
-elements of a list by the positions below its length, rather than below a length given with a
-proof, and relates two lists element by element as here; the other facts have no counterpart there.
+elements of a list by the positions below its length, rather than below a length given with a proof,
+and relates two lists element by element as here; the other facts have no counterpart there.
 -/
 
 @[expose] public section

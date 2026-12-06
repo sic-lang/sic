@@ -36,8 +36,8 @@ export Sic.Math.Vector (add add_le_add extend module smul update zero)
 
 /-! ## Properties
 
-The vectors of multiplicities satisfy the laws of the vectors at the modality of the
-multiplicities. -/
+The vectors of multiplicities satisfy the laws of the vectors at the modality of the multiplicities.
+-/
 
 theorem zero_add {n : Nat} (ν : MultiplicityVector n) : 𝟘ᵛ +ᶜ ν = ν :=
   (MultiplicityVector.module Multiplicity.modality).zero_add ν

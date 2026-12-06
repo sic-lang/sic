@@ -95,8 +95,8 @@ def update (μ : Vector α n) (i : Fin n) (ξ : α) : Vector α n :=
 /-! ## Properties
 
 The operations satisfy at each index the laws of a modality, as the module of ADE over a modality
-does, and commute with the extension, and the equality and the order of the vectors are
-decidable. -/
+does, and commute with the extension, and the equality and the order of the vectors are decidable.
+-/
 
 variable [Add α] [Mul α] [Min α] {zero one : α}
 
