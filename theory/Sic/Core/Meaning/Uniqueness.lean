@@ -9,27 +9,32 @@ import Sic.Math.Nat
 /-!
 # Uniqueness of the Relations of the Levels
 
-The relations of every level of annex 21 of RFC 36 are unique, by induction on the level: the
-equality of the terms of a type is a partial equivalence relation, and it is unique, as are the
-truth of a proposition and the relation of run time of a type, given those of the levels below it,
-which `Sic.Core.Meaning.Equality.Properties` and `Sic.Core.Meaning.RunTime.Properties` prove on the
-graphs of a level; the partial equivalence relations come first, in
-`Sic.Core.Meaning.Uniqueness.Per`.
-The graph of the nestings of a level has the same properties, at the relations that a nesting
-holds, and agrees with the graph of the types, which `Sic.Core.Meaning.Equality.Nesting` proves.
+This module states that the relations of every level of annex 21 of RFC 36 are unique, by induction
+on the level: the equality of the terms of a type is a partial equivalence relation, and it is
+unique, as are the truth of a proposition and the relation of run time of a type, given those of the
+levels below it, which `Sic/Core/Meaning/Equality/Properties.lean` and
+`Sic/Core/Meaning/RunTime/Properties.lean` prove on the graphs of a level.
+The partial equivalence relations come first, in `Sic/Core/Meaning/Uniqueness/Per.lean`.
+The graph of the nestings of a level has the same properties, at the relations that a nesting holds,
+and agrees with the graph of the types, which `Sic/Core/Meaning/Equality/Nesting.lean` proves.
 The graph of the nestings of run time of a level gives a type a unique relation too, at the
-relations that a nesting holds, and agrees with the graph of run time on the terms that the
-equality of a type relates to themselves, which `Sic.Core.Meaning.RunTime.Nesting` proves.
+relations that a nesting holds, and agrees with the graph of run time on the terms that the equality
+of a type relates to themselves, which `Sic/Core/Meaning/RunTime/Nesting.lean` proves.
 Both agreements read that the graph of the types and the graph of run time give the same relations
-to types whose levels have the same values, which `Sic.Core.Meaning.Levels` proves.
-The equality of the terms of a universe compares the relations of run time of the level below it,
-so that its transitivity needs their uniqueness, which the induction gives with the partial
-equivalence relations.
+to types whose levels have the same values, which `Sic/Core/Meaning/Levels.lean` proves.
+The equality of the terms of a universe compares the relations of run time of the level below it, so
+that its transitivity needs their uniqueness, which the induction gives with the partial equivalence
+relations.
 The uniqueness of the equality of the terms of a type also shows that the truth of an equality is
 the clause of the equality of its two terms in the meaning of the judgments.
 The proofs of the soundness use two consequences: the relations of the destructors of a block of
 codata types grow with the relations of its instances, and a type of a universe does not compute to
 a proposition.
+
+ADE prove that their relation of the erasure does not depend on the proof that the type is
+reducible, by [`irrelevanceTerm`][ADE], in `Graded/Erasure/LogicalRelation/Irrelevance.agda`, while
+the uniqueness of the relation of run time here compares two relations that the graph of run time
+gives the same type.
 -/
 
 @[expose] public section
@@ -37,6 +42,12 @@ a proposition.
 namespace Sic.Core
 
 open Sic.Grading
+
+/-! ## Laws of the Relations
+
+In a signature whose names are distinct, the relations of every level are unique and their
+equalities partial equivalence relations, and the graphs of the nestings agree with the graph of the
+types and with the graph of run time. -/
 
 /-- The symmetry and the transitivity of `eq(v)`.
 RFC: `\mathsf{per}_{\mathsf{eq}}.\mathsf{symm}`

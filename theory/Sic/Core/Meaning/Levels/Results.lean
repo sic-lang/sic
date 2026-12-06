@@ -8,10 +8,13 @@ import Sic.Core.Syntax.Signature
 /-!
 # Recursive Results Equal up to Their Levels
 
-The reduction of a recursor builds the results of the nested fields from the types of the fields,
-by the liftings of their instances: the levels of these results are those of the types, of the
-motives and of the instance of the recursor, so that the results of terms, at types, motives and
-an instance equal up to their levels, are equal up to their levels.
+This module states that the results of the nested fields that the reduction of a recursor builds are
+equal up to their levels when the terms, types, motives and instance that they are built from are.
+
+The reduction of a recursor builds the results of the nested fields from the types of the fields, by
+the liftings of their instances: the levels of these results are those of the types, of the motives
+and of the instance of the recursor, so that the results of terms, at types, motives and an instance
+equal up to their levels, are equal up to their levels.
 The result of a nested field reads each destructor of its type by its name, which names one
 destructor in a signature whose names are distinct.
 
@@ -23,6 +26,12 @@ ADE have no declared types, and no recursive results of this form.
 namespace Sic.Core
 
 open Sic.Grading
+
+/-! ## Pieces Equal up to Their Levels
+
+The pieces that a recursive result reads, such as joins of levels, arguments, motives, branches of
+destructors and observations, keep equal up to their levels what they are given equal up to their
+levels. -/
 
 theorem Level.joins_equiv {k : Nat} : {ls₁ ls₂ : List (Level k)} → Level.ListEquiv ls₁ ls₂ →
     {l₁ l₂ : Level k} → l₁ ≈ l₂ → l₁.joins ls₁ ≈ l₂.joins ls₂
@@ -121,6 +130,13 @@ theorem Destructors.Pos.obsSubst_levelEquiv {k k' : Nat} {Γ' : Scope} {d : Name
   | _, _, _, _, _, _, _, .here, _, _, hθ => hθ
   | _, _, _, _, _, _, _, .there (d' := d') (ps' := ps') h, _, _, hθ =>
     h.obsSubst_levelEquiv ho (hθ.snoc (ho d' ps'))
+
+/-! ## Liftings
+
+Two liftings are equal up to their levels when they rename alike and lift the same variables and
+types, with results and motives equal up to their levels.
+They stay so under binders, and the liftings built from instances and motives equal up to their
+levels are. -/
 
 /-- What two lifted types give the results, equal up to their levels. -/
 structure Lifting.Result.LevelEquiv {k : Nat} (m₁ m₂ : Lifting.Result k) : Prop where
@@ -273,6 +289,11 @@ theorem ofMotives {Γ Δ : Scope} (names : List Name) (qs : List Quality)
       exact .inl ⟨trivial, trivial⟩
 
 end Lifting.LevelEquiv
+
+/-! ## Recursive Results
+
+The liftings, the nested results and the terms of the results that two liftings equal up to their
+levels give for terms equal up to their levels are equal up to their levels. -/
 
 mutual
 

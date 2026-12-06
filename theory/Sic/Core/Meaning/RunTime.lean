@@ -7,26 +7,27 @@ public import Sic.Grading.GradeSet
 /-!
 # Relations of Run Time
 
-The relations of run time of the closed canonical types of annex 21 of RFC 36, between a closed term
-of the source and the address of a value of the target language in a heap, which state that the
-value at the address is what the erasure by `S^{11ᵐ}` of the term computes at run time.
+This module defines the relations of run time of the closed canonical types of annex 21 of RFC 36,
+between a closed term of the source and the address of a value of the target language in a heap,
+which state that the value at the address is what the erasure by `S^{11ᵐ}` of the term computes at
+run time.
 The terms of a universe and those of a proposition are related to every address, since their
-positions are erased or used by no computation at run time; a term of an instance of a data type is
-related to a constructor of the same case, whose fields of a grade that run time uses are related to
-the fields of the term, and a term of an instance of a codata type to a value whose observations by
-the destructors of a grade that run time uses, at related arguments, give results related to the
-observations of the term.
+positions are erased or used by no computation at run time.
+A term of an instance of a data type is related to a constructor of the same case, whose fields of a
+grade that run time uses are related to the fields of the term, and a term of an instance of a
+codata type to a value whose observations by the destructors of a grade that run time uses, at
+related arguments, give results related to the observations of the term.
 
 The relation of a type is defined as its equality of terms, by the graph of the relations of the
 types of each level, a least relation between a type and its relation of run time, whose relations
-of the data types are least fixed points and those of the codata types greatest fixed points; the
-graph of a level is given by the relations of all the levels below it, those of `LevelRel`.
+of the data types are least fixed points and those of the codata types greatest fixed points.
+The graph of a level is given by the relations of all the levels below it, those of `LevelRel`.
 It reads the equality of the terms of the same level: the rest of a telescope of fields, and the
 destructors after a destructor, are given for each term that the equality gives to the field or to
 the destructor, since a field erased at run time says nothing at run time of its term, on which the
 types after it depend.
-The heap of an observation extends the heap in which the closure is related, since its arguments
-may be computed after the closure is: the relation of the codata types is stated in each heap that
+The heap of an observation extends the heap in which the closure is related, since its arguments may
+be computed after the closure is: the relation of the codata types is stated in each heap that
 extends `H`, while those of the data types read only the values of `H`, which every heap that
 extends `H` keeps.
 
@@ -34,9 +35,9 @@ A type below which the types of a block are nested has no relation of run time b
 does: its relation is given from the relations of these types, by the graph of the nestings of run
 time, which follows the nesting of the type as the graph of the nestings of the equality does, and
 takes the given relations at its positions.
-The fields of a telescope are read at their nestings: the fields of a constructor have a position
-at each recursive field, which holds the instance of its type and the relation given for this type,
-and a telescope that is not the fields of a constructor has no position.
+The fields of a telescope are read at their nestings: the fields of a constructor have a position at
+each recursive field, which holds the instance of its type and the relation given for this type, and
+a telescope that is not the fields of a constructor has no position.
 A position holds no equality: the relation of run time reads the equality of a field or of an
 observation for what depends on it, and nothing depends on a field or on a result whose nesting has
 a position.
@@ -57,7 +58,11 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-! ## Relations of Run Time -/
+/-! ## Relations of Run Time
+
+These relations relate the terms of the source to the addresses of values of the target language in
+a heap, and those of the declared types are built from those of their fields and of the observations
+by their destructors, which the graph gives. -/
 
 /-- A relation of run time between the terms of the fields of a constructor, or of the arguments of
 a destructor, and the addresses of their values in a heap. -/
@@ -149,7 +154,10 @@ def RunAbstractionRel (P : Program) {ps : List Parameter} (i : Nat)
     ∀ ϖ, ∃ w H'' R, EvalObs P ϖ H' a i (ψ.map Grade.run) ς.run (ps.map (·.usage.run))
       (ps.map (·.requirement.run)) bs w H'' R ∧ F ts.terms H'' (f.subst ts.toSubst) w
 
-/-! ## Graph of the Relations of Run Time -/
+/-! ## Graph of the Relations of Run Time
+
+The graph gives, at the level `n`, the types, the telescopes, the destructors and the nestings of
+`U_n` with the relations of run time of their terms, given the relations of the levels below `n`. -/
 
 mutual
 

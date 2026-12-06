@@ -12,6 +12,9 @@ import Sic.Math.Nat
 /-!
 # Levels by Their Values
 
+This module states that the relations of the levels of `Sic/Core/Meaning.lean` read the levels by
+their values.
+
 The meaning reads the levels of a closed term by their values, while the reduction copies them as
 they are written: an instance `f.{0 ⊔ 0}` of a definition unfolds to its body at `0 ⊔ 0`, which is
 not the body at the value `0` that the meaning of the signature makes meaningful, and the rule
@@ -22,15 +25,14 @@ instances of the data types by their values, so that no closed judgment tells th
 The fields of an instance are the fields of its declaration at its levels and its arguments, so that
 a substitution that gives each variable terms equal up to their levels keeps two terms equal up to
 their levels.
-The relations of the levels of `Sic.Core.Meaning` are thus invariant by levels of the same values:
-the agreements of the graphs of the nestings, in `Sic.Core.Meaning.Equality.Nesting` and
-`Sic.Core.Meaning.RunTime.Nesting`, read this invariance, and the soundness reads it too.
+The agreements of the graphs of the nestings, in `Sic/Core/Meaning/Equality/Nesting.lean` and
+`Sic/Core/Meaning/RunTime/Nesting.lean`, read this invariance, and the soundness reads it too.
 
-The core reduces by `(δ_⟶)` alone, which copies the levels of the constant into its body; the kinds
-of declarations add the cases of their reductions.
+The core reduces by `(δ_⟶)` alone, which copies the levels of the constant into its body.
+The kinds of declarations add the cases of their reductions.
 
-ADE have levels as terms, which their rules of equality and their logical relation compare as terms;
-the levels of Sic are not terms, and no counterpart is needed there.
+ADE have levels as terms, which their rules of equality and their logical relation compare as terms.
+The levels of Sic are not terms, and no counterpart is needed there.
 -/
 
 @[expose] public section
@@ -39,7 +41,11 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-! ## Reduction -/
+/-! ## Reduction
+
+The branches that a reduction selects and the instantiations that it computes stay equal up to their
+levels when their pieces are, and a term equal up to its levels to a neutral term or to a weak head
+normal form is one too. -/
 
 theorem Branches.LevelEquiv.get {k : Nat} {Γ : Scope} :
     {us₁ us₂ : Branches k Γ} → Branches.LevelEquiv us₁ us₂ → {i n m : Nat} →
@@ -101,7 +107,10 @@ theorem Whnf.levelEquiv {sig : Signature} {k : Nat} {Γ : Scope} {t t' : Term k 
   | equality => cases h; exact .equality _ _ _ _ _
   | ne hn => exact .ne (hn.levelEquiv h)
 
-/-! ## Positions -/
+/-! ## Positions
+
+The telescopes packed at a position, the states of the corecursors and the terms that an observation
+gives stay equal up to their levels when the pieces that they are built from are. -/
 
 theorem Universe.ListEquiv.tail {k : Nat} {κs₁ κs₂ : List (Universe k)} :
     Universe.ListEquiv κs₁ κs₂ → Universe.ListEquiv κs₁.tail κs₂.tail
@@ -222,6 +231,11 @@ theorem Term.LevelEquiv.observed {k : Nat} {Γ Δ : Scope} (names : List Name) (
     · rw [h₁, h₂]
       exact Term.LevelEquiv.resume r D qs ps s χ hl has hSs hgs hκ hS hκs hv
 
+/-! ## Computation
+
+A step of reduction, a sequence of steps and a computation to a canonical term keep two terms equal
+up to their levels, in a signature whose names are distinct. -/
+
 theorem Red.levelEquiv {sig : Signature} {k : Nat} {Γ : Scope} {t t' u : Term k Γ}
     (hsig : sig.Distinct) (hr : Red sig t u) (h : Term.LevelEquiv t t') :
     ∃ u', Red sig t' u' ∧ Term.LevelEquiv u u' := by
@@ -289,13 +303,9 @@ theorem Computes.levelEquiv {sig : Signature} {t t' v : Term 0 []} (hsig : sig.D
   obtain ⟨v', hs, hv⟩ := hc.1.levelEquiv hsig h
   exact ⟨v', ⟨hs, hc.2.levelEquiv hv⟩, hv⟩
 
-/-! ## Equality of the Canonical Terms
-The relations of the sorts read the levels of the sorts and of the instances by their values, so
-that they give the types whose levels change for equal ones, with the same equality of their terms,
-which relates the terms whose levels change for equal ones, and with the same relation of run time.
-This is proved level by level, as the partial equivalence relations are, by induction on the clauses
-that give a type of the level, together with the telescopes of the fields of its constructors, so
-that each kind of declaration adds the cases of its clauses. -/
+/-! ## Nestings
+
+Two terms or arguments of an instance equal up to their levels have the same nesting. -/
 
 mutual
 
@@ -323,6 +333,15 @@ theorem InstanceArgs.LevelEquiv.nest {k : Nat} {α : Type} (mark : Name → Opti
     rw [Term.LevelEquiv.nest mark h, InstanceArgs.LevelEquiv.nest mark has]
 
 end
+
+/-! ## Equality of the Canonical Terms
+
+The relations of the sorts read the levels of the sorts and of the instances by their values, so
+that they give the types whose levels change for equal ones, with the same equality of their terms,
+which relates the terms whose levels change for equal ones, and with the same relation of run time.
+This is proved level by level, as the partial equivalence relations are, by induction on the clauses
+that give a type of the level, together with the telescopes of the fields of its constructors, so
+that each kind of declaration adds the cases of its clauses. -/
 
 /-- The equality of the terms of the types of a level relates the terms whose levels change for
 equal ones. -/
@@ -1069,6 +1088,7 @@ theorem IsProp.levelEquiv {sig : Signature} {ι : Interpretation} {v v' : Term 0
   ⟨n, b, (levelRel_levelInvariant hd n).prop hn h⟩
 
 /-! ## Closed Judgments
+
 No closed judgment tells apart two terms whose levels change for equal ones. -/
 
 theorem ComputesToProp.levelEquiv {sig : Signature} {ι : Interpretation} {A A' : Term 0 []}

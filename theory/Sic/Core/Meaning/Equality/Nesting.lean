@@ -9,23 +9,23 @@ import Sic.Core.Syntax.Signature
 /-!
 # Agreement of the Graph of the Nestings
 
-The graph of the nestings of annex 21 of RFC 36 agrees with the graph of the types: at positions
-that hold types with the equality of their terms, it gives a type the equality that the graph of the
-types gives it, when this graph gives it one.
+This module states that the graph of the nestings of annex 21 of RFC 36 agrees with the graph of the
+types: at positions that hold types with the equality of their terms, it gives a type the equality
+that the graph of the types gives it, when this graph gives it one.
 The graph of the types need not give one: the graph of the nestings takes the relation of a position
 whatever the type that the position holds and whatever its level, which the formation of a
-declaration checks, and only asks that the position be read in a sort of the quality of the sorts
-of the types at the positions.
+declaration checks, and only asks that the position be read in a sort of the quality of the sorts of
+the types at the positions.
 
 The agreement is proved by recursion on the clauses of the graph of the nestings, after the
 properties of the relations of a level, which it reads: the clause of a type without position is
 that of the graph of the types, the relation of a position is the equality of its type, which is
-unique and the same for the types equal up to the values of their levels, a property of the graph
-of the types that `Sic.Core.Meaning.Levels` proves, and the clauses of an instance of a codata type
-are those of the graph of the types, where the block has no recursive destructor.
+unique and the same for the types equal up to the values of their levels, a property of the graph of
+the types that `Sic/Core/Meaning/Levels.lean` proves, and the clauses of an instance of a codata
+type are those of the graph of the types, where the block has no recursive destructor.
 An instance of a codata type may live below the level of the graph of the nestings that reads it,
-while the graph of the types reads it at its own level: the graphs of a level relate what those of
-a level below relate, which the first section proves.
+while the graph of the types reads it at its own level: the graphs of a level relate what those of a
+level below relate, which the first section proves.
 
 ADE have no declared types, and no nesting.
 -/
@@ -36,7 +36,9 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-! ## The Graph at a Higher Level -/
+/-! ## The Graph at a Higher Level
+
+The graphs of a level relate what the graphs of a level below relate, with the same equality. -/
 
 theorem FieldRel.levelLe {sig : Signature} {ι : Interpretation} {m n : Nat} (hmn : m ≤ n)
     {s : Quality} {v : Term 0 []} {F : TermRel}
@@ -104,7 +106,11 @@ theorem DesRel.levelLe {sig : Signature} {ι : Interpretation} {m n : Nat} (hmn 
   | .recursive hrs hΘ G hG =>
     .recursive hrs (hΘ.levelLe hmn) G fun f => DesRel.levelLe hmn (hG f)
 
-/-! ## Agreement -/
+/-! ## Agreement
+
+At positions that hold types with the equality of their terms, the graph of the nestings gives a
+type the equality that the graph of the types gives it, and reads an instance of a codata type as
+the graph of the types does at its own level. -/
 
 theorem FieldRel.codata_type {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     {decl : TypeDeclaration} {D : Name}

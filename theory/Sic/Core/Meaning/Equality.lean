@@ -7,20 +7,20 @@ public import Sic.Core.Syntax.LevelEquiv
 /-!
 # Equality of the Canonical Terms
 
-The equality of the canonical terms of the closed canonical types of annex 21 of RFC 36, by the
-graphs of the relations of the sorts of each level.
+This module defines the equality of the canonical terms of the closed canonical types of annex 21 of
+RFC 36, by the graphs of the relations of the sorts of each level.
 A closed canonical type is known by the equality of its canonical terms, a partial equivalence
 relation `eq(v)`, which the sorts, the data types and the codata types give: the universe `U_n` has
 the types of the level below it as terms, equal when they have the same equality of terms and, for
-each program, the same relation of run time, the
-universe of propositions `Ω_n` has the propositions of the level below it, equal when they have the
-same truth, an instance of a data type has its constructors, equal when they are the same
-constructor with equal fields, and an instance of a codata type has its corecursors, equal when
-their observations at equal arguments are equal, as the partial equivalence relations of the types
-of functions relate the functions; a proposition declared as a data type is true when one of its
-constructors has terms for its fields, one declared as a codata type when each of its destructors
-has a result, and an equality `t ∼.{s; l}_A u` when `A` is a type of the sort of the quality `s` at
-the level of `l` whose equality of terms relates `t` and `u`.
+each program, the same relation of run time, the universe of propositions `Ω_n` has the propositions
+of the level below it, equal when they have the same truth, an instance of a data type has its
+constructors, equal when they are the same constructor with equal fields, and an instance of a
+codata type has its corecursors, equal when their observations at equal arguments are equal, as the
+partial equivalence relations of the types of functions relate the functions.
+A proposition declared as a data type is true when one of its constructors has terms for its fields,
+one declared as a codata type when each of its destructors has a result, and an equality
+`t ∼.{s; l}_A u` when `A` is a type of the sort of the quality `s` at the level of `l` whose
+equality of terms relates `t` and `u`.
 
 The universes are defined one level after the other, and at each level by a least relation, which
 gives each type of the level together with the equality of its terms: this induction-recursion is
@@ -34,9 +34,9 @@ The fields of an instance in `U_n` have types of `U_n` or of a sort below it, so
 level is given by the relations of all the levels below it, defined before it.
 The levels of a closed term need not be numerals, since an instance of a definition may give `l ⊔ 0`
 to its body, so that the sorts and the instances are related by the values of their levels.
-Each level also gives each of its types a relation of run time, which `Sic.Core.Meaning.RunTime`
-defines on the graph of the same level, so that the relations of a level, `LevelRel`, gather the
-three of them.
+Each level also gives each of its types a relation of run time, which
+`Sic/Core/Meaning/RunTime.lean` defines on the graph of the same level, so that the relations of a
+level, `LevelRel`, gather the three of them.
 
 A type below which the types of a block are nested, such as a type of functions to a type of the
 block, has no equality before the block does: its equality is given from the relations of these
@@ -49,11 +49,13 @@ below, the natural numbers, the types of functions, quantified over the weakenin
 the neutral types, and the types of the level below, embedded in the level.
 The graph here relates a closed canonical type to the equality of its terms alone, at every level:
 its terms are those that the equality relates to themselves, and two types are equal when they have
-the same equality of terms; the canonical terms are those that the computation gives, without
-typing, and the closed types need no weakenings and no neutral types.
+the same equality of terms.
+The canonical terms are those that the computation gives, without typing, and the closed types need
+no weakenings and no neutral types.
 Its types are the universes of the level below, of types and of propositions, and the instances of
-the declared types, the functions being codata; a type has one level, without embedding of the
-levels below, whose types enter a level only as the types of the fields of its instances.
+the declared types, the functions being codata.
+A type has one level, without embedding of the levels below, whose types enter a level only as the
+types of the fields of its instances.
 Each level also has the truth of its propositions and the relations of run time of its types, which
 the graph of Pujet has no counterpart for.
 -/
@@ -64,7 +66,11 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-! ## Equality of the Canonical Terms -/
+/-! ## Relations
+
+The relations of the meaning relate closed terms, the terms of fields, or closed terms and addresses
+at run time, the positions of a nesting hold them with the instances of the types of a block, and
+`LevelRel` gathers those of the sorts of a level. -/
 
 /-- A relation between closed terms. -/
 abbrev TermRel : Type := Term 0 [] → Term 0 [] → Prop
@@ -96,6 +102,12 @@ structure LevelRel where
 
 Pujet: [`LogRel`][Pujet], in `Definition/LogicalRelation.agda`. -/
 abbrev LevelRel.Below (n : Nat) : Type := (m : Nat) → m < n → LevelRel
+
+/-! ## Relations of the Declared Types
+
+The equalities and the truths of the declared types are built from those of the terms of their
+fields and of the abstractions for their destructors, which the graph of the sorts gives, and the
+equality of the closed terms from that of their canonical forms. -/
 
 /-- `eq⇓(R)`: the equality of the closed terms of a type that is not a proposition, whose canonical
 terms are equal by `R`.
@@ -203,6 +215,12 @@ RFC: `\mathsf{true}_\nu` -/
 def CodataType.blockTruth {j g k : Nat} {Δ : Scope} (Ts : List (CodataType j g k Δ))
     (S : (Name → Prop) → CodataType j g k Δ → ObsRel) (D : Name) : Prop :=
   ∃ B : Name → Prop, (∀ T ∈ Ts, B T.name → (S B T).truth) ∧ B D
+
+/-! ## Graph of the Sorts
+
+The graph gives, at the level `n`, the types, the propositions, the telescopes, the destructors and
+the nestings of its sorts, with the equality of their terms or their truth, given the relations of
+the levels below `n`. -/
 
 mutual
 

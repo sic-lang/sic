@@ -8,26 +8,26 @@ import Sic.Core.Syntax.Signature
 /-!
 # Agreement of the Graph of the Nestings of Run Time
 
-The graph of the nestings of run time of annex 21 of RFC 36 agrees with the graph of run time, at
-positions that hold types with their relations of run time, on the terms that the equality of a
-type relates to themselves.
+This module states that the graph of the nestings of run time of annex 21 of RFC 36 agrees with the
+graph of run time, at positions that hold types with their relations of run time, on the terms that
+the equality of a type relates to themselves.
 The two graphs do not give a type the same relation: a position holds no equality, so that the
 observation of a term by a destructor whose result has a position is related at run time alone,
 while the graph of run time asks that it be one that the equality gives to the destructor.
-The graph of the nestings then relates every term that the graph of run time relates, and the
-graph of run time relates those of them that the equality of the type relates to themselves.
+The graph of the nestings then relates every term that the graph of run time relates, and the graph
+of run time relates those of them that the equality of the type relates to themselves.
 
 Both are proved by recursion on the clauses of the graph of the nestings, after the uniqueness of
 the relations of a level: the clause of a type without position is that of the graph of run time,
-the relation of a position is that of its type, which is unique and the same for the types equal
-up to the values of their levels, a property of the graph of run time that `Sic.Core.Meaning.Levels`
-proves, and the clauses of an instance of a codata type are those of the graph of run time, where
-the block has no recursive destructor.
+the relation of a position is that of its type, which is unique and the same for the types equal up
+to the values of their levels, a property of the graph of run time that
+`Sic/Core/Meaning/Levels.lean` proves, and the clauses of an instance of a codata type are those of
+the graph of run time, where the block has no recursive destructor.
 The second reads the equality of the observations of a term from the equality of the term, which
 gives the equality that the graph of run time asks of each observation.
-An instance of a codata type may live below the level of the graph of the nestings that reads it,
-as for the equality, and the graphs of run time of a level relate what those of a level below
-relate, which the first section proves.
+An instance of a codata type may live below the level of the graph of the nestings that reads it, as
+for the equality, and the graphs of run time of a level relate what those of a level below relate,
+which the first section proves.
 
 ADE have no declared types, and no nesting.
 -/
@@ -38,7 +38,10 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-! ## The Graph at a Higher Level -/
+/-! ## The Graph at a Higher Level
+
+The graphs of run time of a level relate what the graphs of run time of a level below relate, with
+the same relation. -/
 
 theorem RunFieldRel.levelLe {sig : Signature} {ι : Interpretation} {P : Program} {m n : Nat}
     (hmn : m ≤ n) {v : Term 0 []} {R : RunRel}
@@ -110,7 +113,11 @@ theorem RunDesRel.levelLe {sig : Signature} {ι : Interpretation} {P : Program} 
   | .recursive hi hrs hRΘ G hG =>
     .recursive hi hrs (hRΘ.levelLe hmn) G fun f => RunDesRel.levelLe hmn (hG f)
 
-/-! ## Instances of Codata Types -/
+/-! ## Instances of Codata Types
+
+An instance of a codata type has, as the type of a field, the relation of run time of its own level:
+the one that the graph of run time gives it if it lives in a universe, and that of the propositions
+otherwise. -/
 
 theorem RunFieldRel.codata_type {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
@@ -163,7 +170,10 @@ theorem RunFieldRel.codata_prop {sig : Signature} {ι : Interpretation} {P : Pro
   | prop _ => exact fun _ _ _ => trivial
   | propBelow _ _ _ => exact fun _ _ _ => trivial
 
-/-! ## The Graph of the Nestings Relates What the Graph of Run Time Relates -/
+/-! ## The Graph of the Nestings Relates What the Graph of Run Time Relates
+
+At positions that hold types with their relations of run time, the graph of the nestings of run time
+relates a term to an address when the graph of run time does. -/
 
 mutual
 
@@ -258,7 +268,11 @@ termination_by structural h _ _ _ => h
 
 end
 
-/-! ## The Graph of Run Time Relates What the Equality Relates to Itself -/
+/-! ## The Graph of Run Time Relates What the Equality Relates to Itself
+
+At positions that hold types with their relations of run time, the graph of run time relates a term
+to an address when the graph of the nestings of run time does and the equality of the type relates
+the term to itself. -/
 
 mutual
 

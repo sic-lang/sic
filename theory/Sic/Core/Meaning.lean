@@ -5,34 +5,34 @@ public import Sic.Core.Meaning.RunTime
 /-!
 # Meaning
 
-The meaning of the judgments of annex 21 of RFC 36, after the meaning explanations of Martin-Löf: a
-closed judgment is true when its terms compute as it says, and a judgment in a context when it holds
-under every pair of equal closed substitutions of the context.
+This module defines the meaning of the judgments of annex 21 of RFC 36, after the meaning
+explanations of Martin-Löf: a closed judgment is true when its terms compute as it says, and a
+judgment in a context when it holds under every pair of equal closed substitutions of the context.
 Each judgment of the typing has a meaning, with the same objects: the signatures and their entries,
 the contexts, the types, the terms, the arguments of the telescopes and of the instances, the
 telescopes in a sort and the destructors in a sort.
 The meaning ignores the modes and the ownerships, as the typing does outside the judgments of usage
 and of ownership that the rule of the constant definitions reads, and it reads the grades only
 through the relations of run time, which the equality of the types compares: two instances of a
-declared type at different grades have the same equality of their terms, but not the same
-relations of run time, and they are not equal types.
+declared type at different grades have the same equality of their terms, but not the same relations
+of run time, and they are not equal types.
 Each entry is meaningful in the whole signature, and a closed judgment requires the names of its
 signature to be distinct, rather than its meaning, so that the soundness proves each entry
 meaningful in the whole signature from its typing in the signature before it.
 
 The relations of each level, the equality of the terms of its types, the truth of its propositions
 and the relations of run time of its types, are defined together, after those of the levels below
-it, by `levelRel`, which ties the graphs of `Sic.Core.Meaning.Equality` and of
-`Sic.Core.Meaning.RunTime`.
+it, by `levelRel`, which ties the graphs of `Sic/Core/Meaning/Equality.lean` and of
+`Sic/Core/Meaning/RunTime.lean`.
 These relations read the levels of the closed terms by their values, so that they do not tell apart
-types whose levels have the same values, which `Sic.Core.Meaning.Levels` proves.
+types whose levels have the same values, which `Sic/Core/Meaning/Levels.lean` proves.
 
 ADE give no meaning to the judgments: their logical relation is defined on the typed reduction, for
 the decidability of the conversion, and it is not a model of the type theory in the computations.
 The formalization of the logical relation by Pujet defines it on the typed reduction too, for the
-normalization, the canonicity and the consistency; it ties the relations of its two levels,
-[`kit`][Pujet], each given those of the levels below it, [`logRelRec`][Pujet], as `levelRel` ties
-those of every level `n`, by a recursion on `n`.
+normalization, the canonicity and the consistency.
+It ties the relations of its two levels, [`kit`][Pujet], each given those of the levels below it,
+[`logRelRec`][Pujet], as `levelRel` ties those of every level `n`, by a recursion on `n`.
 -/
 
 @[expose] public section
@@ -41,7 +41,10 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-! ## Relations of the Levels -/
+/-! ## Relations of the Levels
+
+The relations of all the levels, which `levelRel` ties, give the closed canonical types the equality
+of their terms and their relations of run time, and tell which of them are propositions. -/
 
 /-- The relations of the sorts of the level `n`, defined after those of the levels below it.
 
@@ -87,8 +90,8 @@ def ComputesToProp (sig : Signature) (ι : Interpretation) (A : Term 0 []) : Pro
 
 /-! ## Closed Judgments
 
-The clauses of the closed judgments are stated without the meaning `⊨ Σ` of their signature, which
-they require, so that the meaning of the signatures is defined from them. -/
+The closed judgments and their clauses are stated without the meaning `⊨ Σ` of their signature,
+which they require, so that the meaning of the signatures is defined from them. -/
 
 /-- The clause of `(⊨_type≡)`: `A` and `B` are equal closed types. -/
 def EqTypeClause (sig : Signature) (ι : Interpretation) (A B : Term 0 []) : Prop :=
@@ -149,7 +152,10 @@ RFC: `\vDash` -/
 def ValidTerm₀ (sig : Signature) (ι : Interpretation) (t A : Term 0 []) : Prop :=
   ValidEqTerm₀ sig ι t t A
 
-/-! ## Hypothetical Judgments -/
+/-! ## Hypothetical Judgments
+
+A judgment in a context holds, at levels without variables, under every pair of equal closed
+substitutions of the context, which `EqSubst` defines entry by entry. -/
 
 /-- The substitution `σ` without its last entry. -/
 def Subst.tail {k : Nat} {Γ Δ : Scope} {e : Scope.Entry} (σ : Subst k Γ (e :: Δ)) : Subst k Γ Δ :=
@@ -252,7 +258,10 @@ def ValidInstanceArgsΓ (sig : Signature) (ι : Interpretation) {Γ Δ : Scope} 
     (as : InstanceArgs 0 Γ Δ) (params : Context 0 Δ) : Prop :=
   ValidEqInstanceArgsΓ sig ι ctx as as params
 
-/-! ## Telescopes -/
+/-! ## Telescopes, Destructors and Fields
+
+The telescopes, the destructors of a codata type and the fields of a constructor are meaningful in a
+sort, at levels without variables. -/
 
 /-- `Σ ⊨ Θ₁ ≡ Θ₂ : κ`: the closed telescopes `Θ₁` and `Θ₂` are equal in the sort `κ`.
 The meaning ignores their grades.
@@ -384,7 +393,9 @@ def ValidFieldsΓ (sig : Signature) (ι : Interpretation) {Γ : Scope} {ps : Lis
     ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ → ValidEqFields₀ sig ι κ names (fun D => (inst D).subst σ₁)
       (fun D => (inst D).subst σ₂) rs (Θ.subst σ₁) (Θ.subst σ₂)
 
-/-! ## Level Variables -/
+/-! ## Level Variables
+
+A hypothetical judgment holds when it holds at every value of its level variables, `(⊨_ρ)`. -/
 
 /-- `(⊨_ρ)`: `Σ ⊨ Γ`, for every value of the level variables.
 RFC: `\vDash_\rho` -/
@@ -470,7 +481,10 @@ def ValidFields (sig : Signature) (ι : Interpretation) {k : Nat} {Γ : Scope} {
   ∀ ρ, ValidFieldsΓ sig ι (ctx.atLevels ρ) names (fun D => (inst D).atLevels ρ) rs (Θ.atLevels ρ)
     (κ.atLevels ρ)
 
-/-! ## Signatures and Entries -/
+/-! ## Signatures and Entries
+
+A signature is meaningful when its names are distinct and each of its entries is meaningful in the
+whole signature. -/
 
 /-- `Σ ⊨ D`: the type declaration `D` is meaningful in the signature `Σ`, by `(⊨data)` for a block
 of data types and by `(⊨codata)` for a block of codata types.
@@ -501,7 +515,10 @@ RFC: `{\vDash}\mathsf{sig}` -/
 def ValidSig (ι : Interpretation) (sig : Signature) : Prop :=
   sig.Distinct ∧ ∀ e ∈ sig, ValidEntry sig ι e
 
-/-! ## Partial Equivalence Relations -/
+/-! ## Partial Equivalence Relations
+
+The equalities of the meaning are partial equivalence relations, whose terms are those that they
+relate to themselves. -/
 
 /-- `R` is a partial equivalence relation. -/
 structure IsPer {α : Type} (R : α → α → Prop) : Prop where

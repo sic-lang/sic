@@ -5,9 +5,8 @@ public import Sic.Core.Meaning
 /-!
 # Meaning of the Judgments
 
-The meaning of the judgments of annex 21 of RFC 36 unfolded: the meaning of an entry of the
-signature by its clauses, that of a context by its last entry, and the fields and the destructors of
-a meaningful type declaration.
+This module states the meaning of the judgments of annex 21 of RFC 36 in the forms that the RFC
+writes and that the proofs read.
 
 ADE have no type declarations, and their contexts have no second-order variables.
 -/
@@ -20,8 +19,8 @@ open Sic.Grading
 
 /-! ## Closed Judgments
 
-The clauses of the closed judgments are stated without the meaning `⊨ Σ` of their signature, which
-they require, so that the meaning of the signatures is defined from them. -/
+The meaning of the constants reads, as the RFC states it, the closed judgments of their bodies and
+of their interpretations, rather than their clauses. -/
 
 /-- `(⊨def)`, as the RFC states it.
 RFC: `{\vDash}\mathsf{def}` -/
@@ -45,7 +44,10 @@ theorem ValidConstantDeclaration.iff {sig : Signature} {ι : Interpretation}
     fun h => ⟨(h ⟨fun _ => .type, fun _ => .zero⟩ fun _ => 0).1.1,
       fun inst ρ => ⟨(h inst ρ).1.2, (h inst ρ).2⟩⟩⟩
 
-/-! ## Hypothetical Judgments -/
+/-! ## Hypothetical Judgments
+
+The meaning of a context reads, as the RFC states it, the judgment of its last type in the context
+before it. -/
 
 /-- `(⊨ctx_x)`, as the RFC states it.
 RFC: `{\vDash}\mathsf{ctx}_x` -/
@@ -61,7 +63,10 @@ theorem validCtx₀_secondOrder {sig : Signature} {ι : Interpretation} {Γ : Sc
     ValidCtx₀ sig ι (ctx.secondOrder Θ A ψ) ↔ ValidTypeΓ sig ι (ctx.append Θ) A := by
   rw [ValidCtx₀]; rfl
 
-/-! ## Destructors of a Block -/
+/-! ## Destructors of a Block
+
+The destructors of a codata type are meaningful by clauses that the proofs may read without the
+nestings. -/
 
 /-- Reads the two clauses of the destructors that are not recursive as one, for the proofs that do
 not read the nestings. -/
@@ -104,7 +109,10 @@ theorem ValidEqDestructors₀.cons_inv {sig : Signature} {ι : Interpretation} {
     rw [hr] at h
     exact h
 
-/-! ## Signatures and Entries -/
+/-! ## Signatures and Entries
+
+The meaning of a type declaration is unfolded at each instance that its constraint admits and at
+each value of the level variables. -/
 
 theorem ValidTypeDeclaration.fields {sig : Signature} {ι : Interpretation} {decl : TypeDeclaration}
     (h : ValidTypeDeclaration sig ι decl) (I : Instance decl.sorts decl.grades)

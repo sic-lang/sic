@@ -6,14 +6,8 @@ public import Sic.Core.Substitution.Closed
 /-!
 # Interpretation of the Constants
 
-The interpretation of the constants and the levels without variables of annex 21 of RFC 36, on
-which the meaning computes its closed terms.
-The meaning computes each constant to its interpretation `ι(c)`: it computes in the signature whose
-constants become definitions with these bodies, so that it has a single reduction, that of the
-conversion.
-The levels of a closed term need not be numerals, since an instance of a definition may give `l ⊔ 0`
-to its body, so that the meaning instantiates the level variables by numerals and relates the sorts
-and the instances by the values of their levels.
+This module defines the interpretation of the constants and the levels without variables of annex 21
+of RFC 36, on which the meaning computes its closed terms.
 -/
 
 @[expose] public section
@@ -22,7 +16,11 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-! ## Interpretation of the Constants -/
+/-! ## Interpretation of the Constants
+
+The meaning computes each constant to its interpretation `ι(c)`: it computes in the signature whose
+constants become definitions with these bodies, so that it has a single reduction, that of the
+conversion. -/
 
 /-- `ι`: an interpretation, which gives each constant a body, for each instance of its sort and
 grade variables. -/
@@ -46,7 +44,11 @@ computing to its interpretation. -/
 def Computesι (sig : Signature) (ι : Interpretation) (t v : Term 0 []) : Prop :=
   Computes (sig.interpret ι) t v
 
-/-! ## Levels Without Variables -/
+/-! ## Levels Without Variables
+
+The levels of a closed term need not be numerals, since an instance of a definition may give `l ⊔ 0`
+to its body, so that the meaning instantiates the level variables by numerals, `[ρ]`, and relates
+the sorts and the instances by the values of their levels. -/
 
 /-- The level without variables whose value is `n`, written as this number.
 RFC: `\mathsf{numeral}_l` -/

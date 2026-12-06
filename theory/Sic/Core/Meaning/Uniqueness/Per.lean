@@ -7,10 +7,10 @@ import Sic.Math.Nat
 /-!
 # Partial Equivalence Relations of the Levels
 
-The relations of every level are partial equivalence relations, by induction on the level, from
-which `Sic.Core.Meaning.Uniqueness` proves that they are unique.
-The invariance of the levels by their values, `Sic.Core.Meaning.Levels`, reads them too, and so do
-the modules of the soundness and of the run time that import it.
+This module states that the relations of every level are partial equivalence relations, by induction
+on the level, from which `Sic/Core/Meaning/Uniqueness.lean` proves that they are unique.
+The invariance of the levels by their values, `Sic/Core/Meaning/Levels.lean`, reads them too, and so
+do the modules of the soundness and of the run time that import it.
 -/
 
 @[expose] public section

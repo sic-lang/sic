@@ -6,6 +6,8 @@ public import Sic.Core.Syntax.LevelEquiv
 /-!
 # Terms Equal up to Their Levels Under the Substitutions
 
+This module states that the substitutions keep terms equal up to their levels.
+
 Two terms that differ only by levels of the same values stay so when their variables are renamed,
 when their level variables are instantiated by equal levels, and when a substitution gives each
 variable terms equal up to their levels.
@@ -13,8 +15,8 @@ The reduction substitutes the terms that it copies, and the fields of an instanc
 its declaration at its levels and its arguments: both keep two terms equal up to their levels by
 these properties.
 
-ADE have levels as terms, which their rules of equality and their logical relation compare as terms;
-the levels of Sic are not terms, and no counterpart is needed there.
+ADE have levels as terms, which their rules of equality and their logical relation compare as terms.
+The levels of Sic are not terms, and no counterpart is needed there.
 -/
 
 @[expose] public section
@@ -23,7 +25,11 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-! ## Renaming and Instantiation of the Level Variables -/
+/-! ## Renaming and Instantiation of the Level Variables
+
+The renamings of the variables and the instantiations of the level variables by equal levels keep
+the pieces of the terms equal up to their levels, and two lists of equal levels give such
+instantiations, and conversely. -/
 
 mutual
 
@@ -251,7 +257,11 @@ theorem Level.ListEquiv.of_getFin {k : Nat} : {ls₁ ls₂ : List (Level k)} →
     exact .cons (h ⟨0, Nat.zero_lt_succ _⟩)
       (ListEquiv.of_getFin rfl (Nat.succ.inj h₂) fun ⟨j, hj⟩ => h ⟨j + 1, Nat.succ_lt_succ hj⟩)
 
-/-! ## Levels Without Variables -/
+/-! ## Levels Without Variables
+
+A level without variables is equal to the numeral of its value, and two are equal when they have the
+same value, so that a term at levels without variables is equal up to its levels to the term at
+their values. -/
 
 theorem Level.equal_closed_iff {l₁ l₂ : Level 0} : l₁ ≈ l₂ ↔ l₁.closedValue = l₂.closedValue :=
   ⟨fun h => h Fin.elim0, fun h ρ => by
@@ -274,8 +284,8 @@ theorem Term.substLevels_levelEquiv_atLevels {k : Nat} {Γ : Scope} (ls : Fin k 
 /-! ## Substitution
 
 A substitution that gives each variable terms equal up to their levels keeps two terms equal up to
-their levels, as the fields of an instance of a declared type, which its arguments substitute,
-need. -/
+their levels, as the fields of an instance of a declared type, which its arguments substitute, need.
+-/
 
 /-- Two values of a substitution of the first order equal up to their levels. -/
 inductive Val.LevelEquiv {k : Nat} {Γ : Scope} :

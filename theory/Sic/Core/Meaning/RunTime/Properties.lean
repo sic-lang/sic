@@ -6,17 +6,18 @@ import Sic.Core.Syntax.Signature
 /-!
 # Properties of the Relations of Run Time
 
-The relations of run time of annex 21 of RFC 36 are unique: two derivations of `rt(U_n)` for the
-same type relate the same terms to the same addresses in each heap, by mutual recursion on the
-graph, as the equality proves its uniqueness, of which it reads the equality of the terms of each
-field and of each result.
+This module states that the relations of run time of annex 21 of RFC 36 are unique: two derivations
+of `rt(U_n)` for the same type relate the same terms to the same addresses in each heap, by mutual
+recursion on the graph, as the equality proves its uniqueness, of which it reads the equality of the
+terms of each field and of each result.
 The uniqueness of a level follows from that of the levels below it, which
-`Sic.Core.Meaning.Uniqueness` proves by induction on the level.
-The graph of the nestings of run time is unique in the same way, at positions whose relations
-relate the same terms to the same addresses.
+`Sic/Core/Meaning/Uniqueness.lean` proves by induction on the level.
+The graph of the nestings of run time is unique in the same way, at positions whose relations relate
+the same terms to the same addresses.
 
 ADE prove the irrelevance of the derivations of their relation, in
-`Graded/Erasure/LogicalRelation/Irrelevance.agda`; their target language has no heap.
+`Graded/Erasure/LogicalRelation/Irrelevance.agda`.
+Their target language has no heap.
 -/
 
 @[expose] public section
@@ -25,18 +26,28 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-! ## Statements -/
+/-! ## Statements
+
+The uniqueness of the relations of run time of a level is stated once, for the hypotheses of the
+laws of the levels above it. -/
 
 /-- The relations of run time of the types of a level are unique. -/
 abbrev RunLevelRel.Unique (L : RunLevelRel) : Prop :=
   ∀ {v : Term 0 []} {R R' : RunRel}, L v R → L v R' → ∀ H t a, R H t a ↔ R' H t a
 
-/-! ## Relations Built from Others -/
+/-! ## Unfolding of a Level
+
+The relations of run time of a level unfold into the clauses of `RunUnivRel`. -/
 
 theorem levelRel_run_iff {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     {v : Term 0 []} {R : RunRel} :
     (levelRel sig ι n).run P v R ↔ RunUnivRel sig ι P n (fun m _ => levelRel sig ι m) v R := by
   rw [levelRel]
+
+/-! ## Relations Built from Others
+
+The relations of run time built from others relate the same terms and addresses at relations that
+do, and those of the codata types keep what they relate in the heaps that extend theirs. -/
 
 theorem RunRel.computed_congr {sig : Signature} {ι : Interpretation} {R R' : RunRel}
     (h : ∀ H t a, R H t a ↔ R' H t a) :
@@ -111,7 +122,10 @@ theorem RunAbstractionRel.congr {P : Program} {ps : List Parameter} {i : Nat}
       have ⟨w, H'', R, he, hr⟩ := h H' hH ts bs ((hS H' ts.terms bs).1 hts) ϖ
       ⟨w, H'', R, he, (hF H' ts bs hts H'' _ w).2 hr⟩⟩
 
-/-! ## A Type Has One Level and One Sort -/
+/-! ## A Type Has One Level and One Sort
+
+A type that `rt(U_n)` gives is a type of the universes at the level `n`, of one level and not a
+proposition, in a signature whose names are distinct. -/
 
 theorem RunUnivRel.isTypeOfSort {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     {below : LevelRel.Below n} {v : Term 0 []} {R : RunRel} (h : RunUnivRel sig ι P n below v R) :
@@ -136,7 +150,10 @@ theorem RunUnivRel.not_prop {sig : Signature} {ι : Interpretation} {P : Program
     (h' : PropRel sig ι m below₂ v b) : False :=
   nomatch (h.isTypeOfSort.unique hd h'.isTypeOfSort).1
 
-/-! ## The Relation of Run Time Reads the Equality -/
+/-! ## The Relation of Run Time Reads the Equality
+
+The relation of run time of the fields of a telescope without position relates only terms that the
+equality gives to them. -/
 
 theorem RunTelRel.fieldsRel {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ihm : ∀ m, m < n → (levelRel sig ι m).IsPer)
@@ -168,9 +185,9 @@ termination_by structural h _ _ _ _ _ _ _ _ _ => h
 A type has one relation of run time, by mutual recursion on the graph: the relations of the fields,
 of the arguments and of the results of the destructors are unique, those of the equality by its own
 uniqueness, and those of run time by recursion.
-A type has one relation of run time at a nesting, at given relations of its positions: the clause
-of a type without position is unique as the relation of the type of a field is, a position gives
-its relation, and the relations of the destructors of an instance of a codata type are unique by
+A type has one relation of run time at a nesting, at given relations of its positions: the clause of
+a type without position is unique as the relation of the type of a field is, a position gives its
+relation, and the relations of the destructors of an instance of a codata type are unique by
 recursion. -/
 
 mutual

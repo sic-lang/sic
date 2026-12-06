@@ -8,10 +8,10 @@ import Sic.Core.Syntax.Signature
 /-!
 # Relations of the Meaning
 
-The relations of annex 21 of RFC 36 are partial equivalence relations, and each type has one: the
-relations built from others, the least fixed points of the data types and the greatest fixed points
-of the codata types, and the relations of a level, by mutual recursion on the graph, which gives a
-type a single level and a single sort.
+This module states that the relations of annex 21 of RFC 36 are partial equivalence relations, and
+that each type has one: the relations built from others, the least fixed points of the data types
+and the greatest fixed points of the codata types, and the relations of a level, by mutual recursion
+on the graph, which gives a type a single level and a single sort.
 The graph of the nestings is in the same recursion: its relations grow with those that the nestings
 hold, invert them and compose them, as the relations of the telescopes and of the destructors do
 with those of their recursive positions.
@@ -27,7 +27,9 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-! ## Equality of the Canonical Terms -/
+/-! ## Equality of the Canonical Terms
+
+The relations of a level unfold into the graphs of its sorts. -/
 
 theorem levelRel_univ (sig : Signature) (ι : Interpretation) (n : Nat) :
     (levelRel sig ι n).univ = UnivRel sig ι n fun m _ => levelRel sig ι m := by
@@ -83,7 +85,10 @@ theorem levelRel_prop_iff {sig : Signature} {ι : Interpretation} {n : Nat} {v :
     (levelRel sig ι n).prop v b ↔ PropRel sig ι n (fun m _ => levelRel sig ι m) v b := by
   rw [levelRel_prop]
 
-/-! ### Relations Built From Others -/
+/-! ### Relations Built From Others
+
+The relations built from others are partial equivalence relations when these are, and grow with
+them, invert them and compose them as they do. -/
 
 theorem TermRel.computed_isPer {sig : Signature} {ι : Interpretation} {R : TermRel}
     (hd : sig.Distinct) (hR : IsPer R) : IsPer (R.computed sig ι) where
@@ -196,6 +201,11 @@ theorem TermRel.computed_trans {sig : Signature} {ι : Interpretation} {R₁ R�
     cases Computesι.det hd hu hu'
     exact ⟨v, x, ht, hw, h _ _ _ h₁ h₂⟩
 
+/-! ### Options
+
+The relations given at the recursive positions, through options, relate the images of two options by
+the relations of the images of their values. -/
+
 theorem Option.rel_map {α β γ : Type} {r : β → γ → Prop} {f : α → β} {g : α → γ}
     (h : ∀ x, r (f x) (g x)) : (o : Option α) → Option.Rel r (o.map f) (o.map g)
   | none => .none
@@ -217,10 +227,10 @@ theorem Option.rel_refl {α : Type} {r : α → α → Prop} (h : ∀ x, r x x) 
 /-! ### Least Fixed Points
 
 The equality `(eq_μ)` of the terms of the instances of a block is the least relation closed under
-the clauses of its constructors, which every relation closed under them contains; it is closed
-under them itself, and is a partial equivalence relation, when the equality of the terms of the
-fields grows with the relations of the recursive fields, and inverts and composes them, by the
-strict positivity of their occurrences. -/
+the clauses of its constructors, which every relation closed under them contains.
+It is closed under them itself, and is a partial equivalence relation, when the equality of the
+terms of the fields grows with the relations of the recursive fields, and inverts and composes them,
+by the strict positivity of their occurrences. -/
 
 /-- The equalities `S X c` of the fields of the constructors `c` of the data types `Ts` grow with
 the relations `X` of the recursive fields. -/
@@ -334,6 +344,14 @@ theorem DataType.blockTruth_congr {j g k : Nat} {Δ : Scope} {Ts : List (DataTyp
   ⟨fun hr B hB => hr B fun T hT hc => hB T hT ((DataType.truth_congr (h B T hT)).1 hc),
     fun hr B hB => hr B fun T hT hc => hB T hT ((DataType.truth_congr (h B T hT)).2 hc)⟩
 
+/-! ### Observations
+
+A closed term has the observations of one corecursor at most.
+The relations of the observations and of the abstractions for the destructors, the equality `(eq_d)`
+of the corecursors and the truth of the observations grow with the relations that they read.
+These relations are partial equivalence relations when the relations that they read are, and invert
+and compose them as these do. -/
+
 theorem Term.CorecObservations.unique {D D' : Name} {v : Term 0 []} {o o' : Observations}
     (h : v.CorecObservations D o) (h' : v.CorecObservations D' o') : o = o' := by
   obtain ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩ := h
@@ -412,9 +430,10 @@ theorem ObsRel.truth_mono {S S' : ObsRel} (h : ∀ o₁ o₂, S o₁ o₂ → S'
 
 The equality `(eq_ν)` of the terms of the instances of a block of codata types is the greatest
 relation consistent with the clauses of its destructors, which contains every relation consistent
-with them; it is consistent with them itself, closed under them, and a partial equivalence
-relation, when the equality of the destructors grows with the relations of the recursive
-destructors, and inverts and composes them, by the strict positivity of their occurrences. -/
+with them.
+It is consistent with them itself, closed under them, and a partial equivalence relation, when the
+equality of the destructors grows with the relations of the recursive destructors, and inverts and
+composes them, by the strict positivity of their occurrences. -/
 
 /-- The equalities `S X T` of the destructors of the codata types `T` of `Ts` grow with the
 relations `X` of the recursive destructors. -/
@@ -597,7 +616,10 @@ theorem CodataType.blockTruth_iff_truth {j g k : Nat} {Δ : Scope} {Ts : List (C
       cases List.eq_of_nodup_map hn hT hT' hD.symm
       exact ObsRel.truth_mono (fun o₁ o₂ => (h _ o₁ o₂).2) hb, rfl, hc⟩⟩
 
-/-! ### A Type Has One Level and One Sort -/
+/-! ### A Type Has One Level and One Sort
+
+A closed canonical type is a type of one sort at most, which its form and the signature give, in a
+signature whose names are distinct. -/
 
 /-- The closed canonical type `v` is a type of the sort of the quality `s` at the level `n`, by its
 form and the declaration of its type in the signature, as the clauses of `ty(U_n)`, `ty(Ω_n)` and
@@ -696,9 +718,10 @@ block is a partial equivalence relation by the transfer of the equalities of the
 relations of the recursive fields, which identifies the equalities of the fields that are not
 recursive by their uniqueness.
 The transfer between the relations that nestings hold compares nestings with the same positions,
-`Nest.Rel` and `Nest.Rel₃`; a chain of three asks that the third relation of a position relate the
-terms that the first one relates, since the truth of a proposition nested at a position reads its
-relations at one term, which a chain of two relations does not give. -/
+`Nest.Rel` and `Nest.Rel₃`.
+A chain of three asks that the third relation of a position relate the terms that the first one
+relates, since the truth of a proposition nested at a position reads its relations at one term,
+which a chain of two relations does not give. -/
 
 mutual
 
@@ -1851,6 +1874,11 @@ theorem DataType.BlockMono.of_telRel {sig : Signature} {ι : Interpretation} {n 
     DataType.BlockMono Ts S := fun X Y hXY =>
   TelRel.block_mono hd ih (F := fun X D => (inst D, (X D).computed sig ι)) hS X Y
     fun D _ _ => TermRel.computed_mono (hXY D)
+
+/-! ### Level of the Types of the Universes
+
+A type of a universe of the relations of a level has one level and is not a proposition, in a
+signature whose names are distinct. -/
 
 theorem HasEq.univ_not_prop {sig : Signature} {ι : Interpretation} {v : Term 0 []} {n k : Nat}
     {R : TermRel} {b : Prop} (hd : sig.Distinct) (h : (levelRel sig ι n).univ v R)

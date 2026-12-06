@@ -6,9 +6,7 @@ import Sic.Core.Meaning.Uniqueness
 /-!
 # Exactness of the Meaning
 
-The exactness of the meaning of annex 21 of RFC 36 for the proofs: a meaningful signature has
-distinct names, a sort computes to nothing else than itself, and a sort is not a proposition, so
-that the propositions are told apart from the types.
+This module states the exactness of the meaning of annex 21 of RFC 36 for the proofs.
 
 ADE have no propositions.
 -/
@@ -19,7 +17,11 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-! ## Exactness of the Proofs -/
+/-! ## Exactness of the Proofs
+
+Two closed terms are equal proofs of a proposition exactly when each of them is a proof of it, since
+a meaningful signature has distinct names and no sort computes to a proposition, which tells the
+propositions apart from the types. -/
 
 /-- The names of a meaningful signature are distinct.
 RFC: `\mathsf{distinct}_{\vDash\Sigma}` -/
