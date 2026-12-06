@@ -30,7 +30,12 @@ Every text of the repository follows this style:
 
 ## Formalization
 
-The Lean package of `theory/` has three libraries: `Sic/`, where each concept has a module `<Concept>.lean` for its definitions and its properties, as the RFCs state them, in the directory of its subject, `Sic/Math/` for the generic mathematics, `Sic/Grading/` for the grades and `Sic/Core/` for the core, `SicExample/`, for the examples, and `Scripts/`, for what the scripts of `theory/` share.
+The Lean package of `theory/` has three libraries:
+
+- `Scripts/`, for what the scripts of `theory/` share;
+- `Sic/`, where each concept has a module `<Concept>.lean` for its definitions and its properties, as the RFCs state them, in the directory of its subject: `Sic/Math/` for the generic mathematics, `Sic/Grading/` for the grades and `Sic/Core/` for the core;
+- `SicExample/`, for the examples.
+
 The meaning of a concept, as the RFCs state it, is in its module too, unless it needs what the definitions do not, such as the sets of numbers of uses that the multiplicities and the grades stand for: it is then in a module of the directory `Meaning/` of the subject, such as `Sic/Grading/Meaning/Grade.lean`, so that the modules that use the concept do not import it.
 An example of an annex of an RFC or of the literature has a module named after it in the directory of the concept it illustrates, such as `SicExample/Core/` for an example of the core.
 Every definition of an RFC has a definition of `Sic/` with the same structure and the same cases, and every named formula a theorem, so that a reader compares them side by side; the Lean only adds what its representation of variables needs, such as de Bruijn indices and their renamings, and says so in a comment.
@@ -86,7 +91,13 @@ It never overwrites a file that differs from the recommended one unless given `-
 
 ## Site
 
-`nix run '.#build-site'` builds into `book/` the site that GitHub Pages publishes at each push to `main`, to read it as it will be published, from `book/index.html`: the book of the correspondence between the RFCs and the formalization, whose pages `theory/Correspondence.lean` writes, with each formula of the RFCs and the source of the declarations that formalize it, after a page of how many of the names of each page are formalized, the graph of the imports of the modules of `Sic/` with the rules of their imports, which `theory/Imports.lean` writes, and the documentation of the metatheory, which `nix run '.#docs'` generates with [doc-gen4](https://github.com/leanprover/doc-gen4), in `book/theory/`.
+`nix run '.#build-site'` builds into `book/` the site that GitHub Pages publishes at each push to `main`, so that `book/index.html` shows it as it will be published.
+The site has three parts, in this order:
+
+- the book of the correspondence between the RFCs and the formalization, whose pages `theory/Correspondence.lean` writes, with each formula of the RFCs and the source of the declarations that formalize it, after a page of how many of the names of each page are formalized;
+- the graph of the imports of the modules of `Sic/` with the rules of their imports, which `theory/Imports.lean` writes;
+- the documentation of the metatheory, which `nix run '.#docs'` generates with [doc-gen4](https://github.com/leanprover/doc-gen4), in `book/theory/`.
+
 The flake pins the commit of the RFCs whose names the pages list: `nix flake update rfcs` follows their changes.
 
 ## Contributions of Agents
