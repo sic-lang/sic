@@ -32,8 +32,7 @@ variable {sig : Signature} {k : Nat}
 The declarations of the prelude are data types only, whose values have the ownerships that their
 constructors give. -/
 
-/-- The prelude declares data types only, whose values have the ownerships that their constructors
-give.
+/-- The ownership of the prelude.
 RFC: `\mathsf{prelude}_{◀}` -/
 theorem OwnershipSig.prelude : OwnershipSig Signature.prelude :=
   .data (.data (.data .empty rfl) rfl) rfl
@@ -42,7 +41,7 @@ theorem OwnershipSig.prelude : OwnershipSig Signature.prelude :=
 
 The packing of arguments is a new value, as every constructor. -/
 
-/-- The packing of arguments is a new value, of the ownership `11ᵖ`, as every constructor.
+/-- The ownership of the packing.
 RFC: `\mathsf{pack}_{\bar t◀}` -/
 theorem Ownership.pack {sig : Signature} (hpre : sig.HasPrelude) {Γ : Scope}
     {φ : Var Γ .var → Grade} {m : Mode} :

@@ -31,8 +31,7 @@ variable {sig : Signature} {k : Nat}
 The constructors of the types of the prelude use their parameters as the grades of the types allow.
 -/
 
-/-- The constructors of the types of the prelude use their parameters as the grades of the types
-allow.
+/-- The usage of the prelude.
 RFC: `\mathsf{prelude}_{▶}` -/
 theorem UsageSig.prelude : UsageSig Signature.prelude :=
   .data (.data (.data .empty rfl
@@ -72,7 +71,7 @@ theorem UsageSig.prelude : UsageSig Signature.prelude :=
 
 The packing of arguments uses the variables as the arguments do. -/
 
-/-- The packing of arguments uses the variables as the arguments do.
+/-- The usage of the packing.
 RFC: `\mathsf{pack}_{\bar t▶}` -/
 theorem Usage.pack {sig : Signature} (hpre : sig.HasPrelude) {Γ : Scope} {m : Mode} :
     {ps : List Parameter} → {γ : GradeVector Γ.length} → {ts : Args k Γ ps} →

@@ -155,7 +155,7 @@ theorem WfTypeDeclaration.step {sig : Signature} (h : WfSig sig)
       decide)
     fresh
 
-/-- The prelude is a well-formed signature.
+/-- The typing of the prelude.
 RFC: `\mathsf{prelude}_{\vdash}` -/
 theorem WfSig.prelude : WfSig Signature.prelude :=
   have hu : WfSig [.typeDeclaration Prelude.unit] :=
@@ -196,7 +196,7 @@ theorem HasType.pairInst {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelud
   .inst hpre.pair.hasDeclaredType
     ⟨rfl, rfl⟩ rfl hadm (HasInstanceArgs.pair p ρ hA hB)
 
-/-- The packing of a telescope is a type of the universe of the level of its packing.
+/-- The typing of the packing of a telescope.
 RFC: `\mathsf{pack}_{\Theta:}` -/
 theorem HasType.packLevel {sig : Signature} (hpre : sig.HasPrelude) {Γ : Scope} :
     {ps : List Parameter} → {ctx : Context k Γ} → {Θ : Telescope k Γ ps} →
@@ -208,8 +208,7 @@ theorem HasType.packLevel {sig : Signature} (hpre : sig.HasPrelude) {Γ : Scope}
     exact .nil hctx
   | _, _, _, _, _, .cons hA _ hΘ hp => HasType.pairInst hpre hp hA (HasType.packLevel hpre hΘ)
 
-/-- The packing of arguments of a telescope whose entries live in sorts is a term of the packing of
-the telescope.
+/-- The typing of the packing of arguments.
 RFC: `\mathsf{pack}_{\bar t:}`
 
 ADE: [`prodⱼ`][ADE], in `Definition/Typed.agda`.
