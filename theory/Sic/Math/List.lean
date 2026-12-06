@@ -3,12 +3,7 @@ module
 /-!
 # Lists
 
-Properties of the lists that Lean does not provide: the positions and the images of the elements of
-a list whose images are distinct, the element at the position that `findIdx?` finds, the first
-element after a prefix, the pairs of the elements of two lists of the same length, the numbered
-elements of a list of a known length, the results of a function defined at every element of a list,
-the length of a list whose distinct elements are all in another, the lists related element by
-element, and the elements of a list after the reverse of a range of numbers.
+This module holds the definitions and the properties of the lists that the core of Lean lacks.
 
 ADE reach the lists of the standard library of Agda through `Tools/List.agda`, which numbers the
 elements of a list by the positions below its length, rather than below a length given with a
@@ -16,6 +11,10 @@ proof, and relates two lists element by element as here; the other facts have no
 -/
 
 @[expose] public section
+
+/-! ## Distinct Elements
+
+A list whose elements, or their images, are distinct holds each of them at a single position. -/
 
 theorem List.eq_of_nodup_map {α β : Type} {f : α → β} :
     {l : List α} → (l.map f).Nodup → {a b : α} → a ∈ l → b ∈ l → f a = f b → a = b
@@ -27,18 +26,6 @@ theorem List.eq_of_nodup_map {α β : Type} {f : α → β} :
     · exact absurd (by rw [hab]; exact List.mem_map_of_mem hb') h.1
     · exact absurd (by rw [← hab]; exact List.mem_map_of_mem ha') h.1
     · exact List.eq_of_nodup_map h.2 ha' hb' hab
-
-theorem List.idxOf?_of_getElem? {α : Type} [BEq α] [LawfulBEq α] :
-    {l : List α} → {j : Nat} → {a : α} → l.Nodup → l[j]? = some a → l.idxOf? a = some j
-  | _ :: _, 0, _, _, h => by
-    cases h
-    rw [List.idxOf?_cons, beq_self_eq_true]
-    rfl
-  | x :: xs, _ + 1, a, hn, h => by
-    have hne : (x == a) = false :=
-      beq_false_of_ne fun e => (List.nodup_cons.1 hn).1 (e ▸ List.mem_of_getElem? h)
-    rw [List.idxOf?_cons, hne, List.idxOf?_of_getElem? (List.nodup_cons.1 hn).2 h]
-    rfl
 
 theorem List.getElem?_inj_of_nodup_map {α β : Type} {f : α → β} :
     {l : List α} → (l.map f).Nodup → {i i' : Nat} → {a b : α} → l[i]? = some a →
@@ -55,6 +42,92 @@ theorem List.getElem?_inj_of_nodup_map {α β : Type} {f : α → β} :
       cases hb
       exact absurd (hab.symm ▸ List.mem_map_of_mem (List.mem_of_getElem? ha)) h.1
     | i + 1, i' + 1, ha, hb => exact congrArg (· + 1) (List.getElem?_inj_of_nodup_map h.2 ha hb hab)
+
+theorem List.idxOf?_of_getElem? {α : Type} [BEq α] [LawfulBEq α] :
+    {l : List α} → {j : Nat} → {a : α} → l.Nodup → l[j]? = some a → l.idxOf? a = some j
+  | _ :: _, 0, _, _, h => by
+    cases h
+    rw [List.idxOf?_cons, beq_self_eq_true]
+    rfl
+  | x :: xs, _ + 1, a, hn, h => by
+    have hne : (x == a) = false :=
+      beq_false_of_ne fun e => (List.nodup_cons.1 hn).1 (e ▸ List.mem_of_getElem? h)
+    rw [List.idxOf?_cons, hne, List.idxOf?_of_getElem? (List.nodup_cons.1 hn).2 h]
+    rfl
+
+theorem List.idxOf?_map_of_nodup {α β : Type} [BEq β] [LawfulBEq β] {f : α → β} :
+    {l : List α} → (l.map f).Nodup → {i : Nat} → {a : α} → l[i]? = some a →
+      (l.map f).idxOf? (f a) = some i
+  | [], _, _, _, ha => nomatch ha
+  | b :: l, hn, i, a, ha => by
+    rw [List.map_cons, List.nodup_cons] at hn
+    cases i with
+    | zero =>
+      cases ha
+      rw [List.map_cons, List.idxOf?_cons, beq_iff_eq.2 rfl,
+        ite_eq_left_of_eq_true _ _ (eq_true rfl)]
+    | succ i =>
+      have hne : f b ≠ f a := fun he => hn.1 (he ▸ List.mem_map_of_mem (List.mem_of_getElem? ha))
+      rw [List.map_cons, List.idxOf?_cons, beq_eq_false_iff_ne.2 hne,
+        ite_eq_right_of_eq_false _ _ (eq_false Bool.false_ne_true),
+        List.idxOf?_map_of_nodup hn.2 ha]
+      rfl
+
+theorem List.find?_of_nodup_map {α β : Type} [BEq β] [LawfulBEq β] {f : α → β} :
+    {l : List α} → (l.map f).Nodup → {a : α} → a ∈ l → l.find? (f · == f a) = some a
+  | [], _, _, ha => nomatch ha
+  | b :: l, h, a, ha => by
+    rw [List.map_cons, List.nodup_cons] at h
+    rcases List.mem_cons.1 ha with rfl | ha'
+    · exact List.find?_cons_of_pos (beq_iff_eq.2 rfl)
+    · have hne : ¬ (fun x => f x == f a) b = true := fun hb => h.1 (beq_iff_eq.1 hb ▸
+        List.mem_map_of_mem ha')
+      rw [List.find?_cons_of_neg (p := fun x => f x == f a) (l := l) hne]
+      exact List.find?_of_nodup_map h.2 ha'
+
+/-- A counterpart of `List.Nodup.length_le_of_subset` that does not depend on `Classical.choice`. -/
+theorem List.length_le_of_nodup_subset {α : Type} [BEq α] [LawfulBEq α] :
+    {l₁ l₂ : List α} → l₁.Nodup → (∀ a ∈ l₁, a ∈ l₂) → l₁.length ≤ l₂.length
+  | [], _, _, _ => Nat.zero_le _
+  | a :: t, l₂, hn, h => by
+    have erase_keeps_others : ∀ {l : List α} {x : α}, x ≠ a → x ∈ l → x ∈ l.erase a := by
+      intro l x hx hl
+      induction l with
+      | nil => cases hl
+      | cons b l ih =>
+        cases hba : (b == a) with
+        | true =>
+          simp only [List.erase_cons, hba, ↓reduceIte]
+          rcases List.mem_cons.1 hl with rfl | hl
+          · exact absurd (beq_iff_eq.1 hba) hx
+          · exact hl
+        | false =>
+          rw [List.erase_cons, hba]
+          rcases List.mem_cons.1 hl with rfl | hl
+          · exact List.mem_cons_self
+          · exact List.mem_cons_of_mem _ (ih hl)
+    have erase_shortens : ∀ {l : List α}, a ∈ l → (l.erase a).length + 1 = l.length := by
+      intro l hl
+      induction l with
+      | nil => cases hl
+      | cons b l ih =>
+        cases hba : (b == a) with
+        | true => simp only [List.erase_cons, hba, ↓reduceIte, List.length_cons]
+        | false =>
+          rw [List.erase_cons, hba]
+          rcases List.mem_cons.1 hl with rfl | hl
+          · exact absurd (beq_self_eq_true _) (by rw [hba]; exact Bool.false_ne_true)
+          · simp only [Bool.false_eq_true, ↓reduceIte, List.length_cons, ih hl]
+    have ht := List.length_le_of_nodup_subset (l₂ := l₂.erase a) (List.nodup_cons.1 hn).2
+      fun x hx => erase_keeps_others (fun (e : x = a) => (List.nodup_cons.1 hn).1 (e ▸ hx))
+        (h x (List.mem_cons_of_mem _ hx))
+    have hl := erase_shortens (h a List.mem_cons_self)
+    simp only [List.length_cons]
+    omega
+
+/-! ## Searches
+
+The position that `findIdx?` finds holds an element that satisfies its predicate. -/
 
 /-- A counterpart of `List.of_findIdx?_eq_some` that does not depend on `Classical.choice`. -/
 theorem List.getElem?_of_findIdx?_eq_some {α : Type} {p : α → Bool} :
@@ -97,12 +170,20 @@ theorem List.findIdx?_isSome_of_mem {α : Type} {p : α → Bool} :
         | none => rw [hl] at hs; cases hs
         | some _ => rfl
 
+/-! ## Singletons
+
+A list of one element at most is determined by any of its elements. -/
+
 theorem List.eq_singleton_of_mem_of_length_le_one {α : Type} :
     {l : List α} → {a : α} → a ∈ l → l.length ≤ 1 → l = [a]
   | [], _, h, _ => nomatch h
   | [_], _, .head _, _ => rfl
   | [_], _, .tail _ h, _ => nomatch h
   | _ :: _ :: _, _, _, h => absurd h (Nat.not_succ_le_zero _ ∘ Nat.le_of_succ_le_succ)
+
+/-! ## Prefixes
+
+The first element after a prefix of a list is its element at the length of the prefix. -/
 
 theorem List.headD_drop {α : Type} {l : List α} {i : Nat} {a d : α} (h : l[i]? = some a) :
     (l.drop i).headD d = a := by
@@ -113,16 +194,9 @@ theorem List.headD_drop_map {α β : Type} {f : α → β} {l : List α} {i : Na
     (h : l[i]? = some a) : ((l.map f).drop i).headD d = f a :=
   List.headD_drop (by rw [List.getElem?_map, h]; rfl)
 
-theorem List.ofFn_ite_getElem? {α β γ : Type} {m : Nat} (p : α → Prop) [DecidablePred p] (x : β)
-    (g : Option γ → β) (gs : Vector α m) (L : List γ) (hL : L.length = m) :
-    List.ofFn (fun j : Fin m => if p gs[j] then x else g L[(j : Nat)]?) =
-      List.zipWith (fun e l => if p e then x else g (some l)) gs.toList L := by
-  apply List.ext_getElem
-  · simp [hL]
-  · intro j _ h₂
-    have hj : j < L.length := by simp at h₂; omega
-    simp [List.getElem_ofFn, List.getElem_zipWith, Vector.getElem_toList,
-      List.getElem?_eq_getElem hj]
+/-! ## Numbered Elements
+
+`List.getFin` numbers the elements of a list by the positions below a length given with a proof. -/
 
 -- ADE: `L.lookup`, of the standard library of Agda, in `Tools/List.agda`.
 /-- The `n` elements of a list of length `n`, numbered. -/
@@ -162,17 +236,21 @@ theorem List.getFin_append_natAdd {α : Type} (l₁ l₂ : List α) {n m : Nat} 
   subst h₁ h₂
   simp [List.getFin]
 
-theorem List.find?_of_nodup_map {α β : Type} [BEq β] [LawfulBEq β] {f : α → β} :
-    {l : List α} → (l.map f).Nodup → {a : α} → a ∈ l → l.find? (f · == f a) = some a
-  | [], _, _, ha => nomatch ha
-  | b :: l, h, a, ha => by
-    rw [List.map_cons, List.nodup_cons] at h
-    rcases List.mem_cons.1 ha with rfl | ha'
-    · exact List.find?_cons_of_pos (beq_iff_eq.2 rfl)
-    · have hne : ¬ (fun x => f x == f a) b = true := fun hb => h.1 (beq_iff_eq.1 hb ▸
-        List.mem_map_of_mem ha')
-      rw [List.find?_cons_of_neg (p := fun x => f x == f a) (l := l) hne]
-      exact List.find?_of_nodup_map h.2 ha'
+theorem List.ofFn_ite_getElem? {α β γ : Type} {m : Nat} (p : α → Prop) [DecidablePred p] (x : β)
+    (g : Option γ → β) (gs : Vector α m) (L : List γ) (hL : L.length = m) :
+    List.ofFn (fun j : Fin m => if p gs[j] then x else g L[(j : Nat)]?) =
+      List.zipWith (fun e l => if p e then x else g (some l)) gs.toList L := by
+  apply List.ext_getElem
+  · simp [hL]
+  · intro j _ h₂
+    have hj : j < L.length := by simp at h₂; omega
+    simp [List.getElem_ofFn, List.getElem_zipWith, Vector.getElem_toList,
+      List.getElem?_eq_getElem hj]
+
+/-! ## Partial Maps
+
+`List.mapM` of a function defined at every element of a list succeeds, with the result of each
+element at its position. -/
 
 theorem List.getElem?_of_mapM {α β : Type} {f : α → Option β} :
     {l : List α} → {l' : List β} → l.mapM f = some l' → ∀ {i : Nat} {a : α}, l[i]? = some a →
@@ -204,63 +282,9 @@ theorem List.exists_mapM_eq_some {α β : Type} {f : α → Option β} :
       h a' (List.mem_cons_of_mem _ ha')
     exact ⟨b :: l', by simp [List.mapM_cons, hb, hl']⟩
 
-theorem List.idxOf?_map_of_nodup {α β : Type} [BEq β] [LawfulBEq β] {f : α → β} :
-    {l : List α} → (l.map f).Nodup → {i : Nat} → {a : α} → l[i]? = some a →
-      (l.map f).idxOf? (f a) = some i
-  | [], _, _, _, ha => nomatch ha
-  | b :: l, hn, i, a, ha => by
-    rw [List.map_cons, List.nodup_cons] at hn
-    cases i with
-    | zero =>
-      cases ha
-      rw [List.map_cons, List.idxOf?_cons, beq_iff_eq.2 rfl,
-        ite_eq_left_of_eq_true _ _ (eq_true rfl)]
-    | succ i =>
-      have hne : f b ≠ f a := fun he => hn.1 (he ▸ List.mem_map_of_mem (List.mem_of_getElem? ha))
-      rw [List.map_cons, List.idxOf?_cons, beq_eq_false_iff_ne.2 hne,
-        ite_eq_right_of_eq_false _ _ (eq_false Bool.false_ne_true),
-        List.idxOf?_map_of_nodup hn.2 ha]
-      rfl
+/-! ## Pointwise Relations
 
-/-- A counterpart of `List.Nodup.length_le_of_subset` that does not depend on `Classical.choice`. -/
-theorem List.length_le_of_nodup_subset {α : Type} [BEq α] [LawfulBEq α] :
-    {l₁ l₂ : List α} → l₁.Nodup → (∀ a ∈ l₁, a ∈ l₂) → l₁.length ≤ l₂.length
-  | [], _, _, _ => Nat.zero_le _
-  | a :: t, l₂, hn, h => by
-    have erase_keeps_others : ∀ {l : List α} {x : α}, x ≠ a → x ∈ l → x ∈ l.erase a := by
-      intro l x hx hl
-      induction l with
-      | nil => cases hl
-      | cons b l ih =>
-        cases hba : (b == a) with
-        | true =>
-          simp only [List.erase_cons, hba, ↓reduceIte]
-          rcases List.mem_cons.1 hl with rfl | hl
-          · exact absurd (beq_iff_eq.1 hba) hx
-          · exact hl
-        | false =>
-          rw [List.erase_cons, hba]
-          rcases List.mem_cons.1 hl with rfl | hl
-          · exact List.mem_cons_self
-          · exact List.mem_cons_of_mem _ (ih hl)
-    have erase_shortens : ∀ {l : List α}, a ∈ l → (l.erase a).length + 1 = l.length := by
-      intro l hl
-      induction l with
-      | nil => cases hl
-      | cons b l ih =>
-        cases hba : (b == a) with
-        | true => simp only [List.erase_cons, hba, ↓reduceIte, List.length_cons]
-        | false =>
-          rw [List.erase_cons, hba]
-          rcases List.mem_cons.1 hl with rfl | hl
-          · exact absurd (beq_self_eq_true _) (by rw [hba]; exact Bool.false_ne_true)
-          · simp only [Bool.false_eq_true, ↓reduceIte, List.length_cons, ih hl]
-    have ht := List.length_le_of_nodup_subset (l₂ := l₂.erase a) (List.nodup_cons.1 hn).2
-      fun x hx => erase_keeps_others (fun (e : x = a) => (List.nodup_cons.1 hn).1 (e ▸ hx))
-        (h x (List.mem_cons_of_mem _ hx))
-    have hl := erase_shortens (h a List.mem_cons_self)
-    simp only [List.length_cons]
-    omega
+`List.Pointwise` relates two lists element by element. -/
 
 -- ADE: `Pointwise.Pointwise`, of the standard library of Agda, in `Tools/List.agda`.
 /-- Two lists of the same length whose elements are related by `R`, one by one. -/
@@ -315,6 +339,11 @@ theorem getElem? : {as : List α} → {bs : List β} → List.Pointwise R as bs 
   | _, _, .cons _ hs, j + 1, _, h => hs.getElem? (j := j) h
 
 end List.Pointwise
+
+/-! ## Ranges
+
+A list after the reverse of a range of numbers keeps its elements, shifted by the length of the
+range. -/
 
 theorem List.getElem?_reverse_range'_append_right (a c x : Nat) (E : List Nat) :
     ((List.range' a c).reverse ++ E)[x + c]? = E[x]? := by

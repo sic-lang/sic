@@ -5,10 +5,10 @@ public import Sic.Math.Modality
 /-!
 # Multiplicities
 
-The multiplicities of annex 03 of RFC 36: a multiplicity counts the uses of a variable, and is `0`,
-`1` or `ω`.
-They are the linear modality of ADE, whose laws are proved here, with the cases of the RFC as the
-definitions of the operations; their meaning, the numbers of uses, is in `Sic/Grading/Meaning/`.
+This module defines the multiplicities of annex 03 of RFC 36, which count the uses of a variable:
+`0`, `1` and `ω`.
+They form the linear modality of ADE, whose laws this module proves.
+Their meaning, the numbers of uses, is in `Sic/Grading/Meaning/Multiplicity.lean`.
 The meet is written `⊓`, since `∧` is the conjunction of Lean.
 -/
 
@@ -31,6 +31,10 @@ inductive Multiplicity where
   deriving DecidableEq
 
 namespace Multiplicity
+
+/-! ## Operations
+
+Each operation of the RFC is defined by its cases and written with its symbol. -/
 
 /-- The addition of the multiplicities.
 RFC: `\mathsf{op}_\pi.{+}` -/
@@ -85,12 +89,20 @@ def sum : {n : Nat} → (Fin n → Multiplicity) → Multiplicity
   | 0, _ => zero
   | _ + 1, πs => πs 0 + sum fun j => πs j.succ
 
+/-! ## Order
+
+The multiplicities are ordered by their meet, `ω` being the least. -/
+
 /-- The order of the multiplicities, `π₁ ≤ π₂` when `π₁ = π₁ ⊓ π₂`, as in ADE. -/
 instance : LE Multiplicity where
   le := order
 
 instance (π₁ π₂ : Multiplicity) : Decidable (π₁ ≤ π₂) :=
   inferInstanceAs (Decidable (π₁ = π₁ ⊓ π₂))
+
+/-! ## Decision
+
+The statements on the multiplicities are decided by checking each of the three. -/
 
 /-- Lets `decide` prove a statement on every multiplicity. -/
 instance {P : Multiplicity → Prop} [DecidablePred P] : Decidable (∀ π, P π) :=
@@ -103,7 +115,10 @@ instance {P : Multiplicity → Prop} [DecidablePred P] : Decidable (∃ π, P π
     ⟨fun h => by rcases h with h | h | h <;> exact ⟨_, h⟩,
       fun ⟨π, h⟩ => by cases π <;> simp_all⟩
 
-/-! The tables of the RFC, row by row, in the order `0`, `1`, `ω`. -/
+/-! ## Tables
+
+The tables of the RFC give the operations row by row, in the order `0`, `1`, `ω`, each row for a
+left operand. -/
 
 /-- The table of the addition.
 RFC: `\mathsf{table}_\pi.{+}` -/
@@ -210,7 +225,10 @@ theorem mul_eq_one : ∀ x y : Multiplicity, x * y = .one → x = .one ∧ y = .
 theorem eq_zero_of_le_of_eq_zero : ∀ x y : Multiplicity, x ≤ y → x = .zero → y = .zero := by
   decide
 
-/-! ## Sums -/
+/-! ## Sums
+
+The sum `Σπ̄` commutes with the addition, the multiplication by a multiplicity and the order, index
+by index, and reduces to the multiplicities other than `0`. -/
 
 theorem sum_zero : {n : Nat} → sum (n := n) (fun _ => zero) = zero
   | 0 => rfl
