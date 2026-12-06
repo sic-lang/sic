@@ -37,9 +37,7 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-- The lifting of a codata type without recursive destructor of a well-formed signature, at
-parameters each of which is a type, is a well-formed type declaration in this signature, when no
-entry of the signature introduces its name.
+/-- The well-formedness of the lifting of a codata type.
 RFC: `\mathsf{lift}_\vdash` -/
 theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : TypeDeclaration}
     (hd : .typeDeclaration decl ∈ sig) {F : Name} {S : List Nat} {ns : List Name}
@@ -132,8 +130,7 @@ theorem WfSig.lifting_inv {E : TypeDeclaration} {F : Name} {S : List Nat} :
       exact ⟨decl, F', S', ns, body, rfl, List.mem_cons_of_mem _ hd,
         hl.extend (List.subset_cons_self _ _)⟩
 
-/-- A well-formed signature holds the lifting that it declares of a type of one of its type
-declarations: the destructors with which it declares this lifting are those of the type lifted.
+/-- A well-formed signature holds the liftings that it declares.
 RFC: `\mathsf{sig}_{\uparrow}` -/
 theorem WfSig.lifts {sig : Signature} (h : WfSig sig) {decl : TypeDeclaration}
     (hd : .typeDeclaration decl ∈ sig) {D : Name} (hD : D ∈ decl.names) {S : List Nat}
@@ -166,9 +163,8 @@ theorem WfSig.lifting_inv_before {E : TypeDeclaration} {F : Name} {S : List Nat}
   | _ :: pre, h, hn =>
     WfSig.lifting_inv_before pre (Presuppositions.tail presuppositions h) hn
 
-/-- A well-formed signature declares each of its liftings after the type that it lifts and the
-destructors that it lifts: the rule of the liftings asks for the declaration of the type in the
-signature before the lifting, and for these destructors, lifted in it.
+/-- A well-formed signature declares each of its liftings after the type and the destructors that
+it lifts.
 RFC: `\mathsf{order}_\Sigma` -/
 theorem WfSig.liftsInOrder {sig : Signature} (h : WfSig sig) : sig.LiftsInOrder := by
   intro pre sig₁ decl D S ns body he hd hD

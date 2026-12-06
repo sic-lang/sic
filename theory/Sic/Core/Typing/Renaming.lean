@@ -23,8 +23,7 @@ namespace Sic.Core
 
 /-! ## Typed Renamings -/
 
-/-- `Σ; Γ ⊢ α : Δ`: the renaming `α` of the scope `Δ` in the scope `Γ` is typed, the context `Γ`
-being well formed and declaring the image of each variable of `Δ` with its type, renamed.
+/-- `Σ; Γ ⊢ α : Δ`: the renaming `α` of the scope `Δ` in the scope `Γ` is typed.
 RFC: `\mathsf{ren}_\vdash`
 
 ADE: [`_»_∷ʷ_⊇_`][ADE], in `Definition/Typed/Weakening.agda`. -/

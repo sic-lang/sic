@@ -86,11 +86,8 @@ inductive Term.Positive (marks : Name → Nat → Prop) :
       {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ}
       (h : InstanceArgs.Positive marks D x as) : Term.Positive marks x (.inst D qs ls ps as)
 
-/--
-`Σ ⊢_D ā ⊕ X`: the arguments `ā` of an instance of the declared type `D` are strictly positive in
-the variable `X`: the argument of a parameter in which `D` is strictly positive is strictly positive
-in `X`, and `X` does not occur in the others.
--/
+/-- `Σ ⊢_D ā ⊕ X`: the arguments `ā` of an instance of the declared type `D` are strictly positive
+in the variable `X`. -/
 inductive InstanceArgs.Positive (marks : Name → Nat → Prop) :
     Name → {Γ Δ : Scope} → {e : Scope.Entry} → Var Γ e → InstanceArgs k Γ Δ → Prop where
   /-- No argument.
@@ -113,8 +110,7 @@ inductive InstanceArgs.Positive (marks : Name → Nat → Prop) :
 
 end
 
-/-- `Σ ⊢ Θ ⊕ X`: the fields `Θ` of a constructor are strictly positive in the variable `X`, as the
-type of each of them is. -/
+/-- `Σ ⊢ Θ ⊕ X`: the fields `Θ` of a constructor are strictly positive in the variable `X`. -/
 inductive Telescope.Positive (marks : Name → Nat → Prop) :
     {Γ : Scope} → {e : Scope.Entry} → Var Γ e →
     {ps : List Parameter} → Telescope k Γ ps → Prop where
@@ -129,9 +125,9 @@ inductive Telescope.Positive (marks : Name → Nat → Prop) :
       Telescope.Positive marks x (.cons q p A Θ)
 
 /-- `Σ; 𝒟 ⊢ d̄ ⊕ X`: the destructors `d̄` of a codata type are strictly positive in the variable
-`X`, which does not occur in the arguments of any of them, and in which the result of each of them
-is strictly positive; the formation of the destructors checks that no destructor depends on a
-destructor in whose result such a variable occurs. -/
+`X`.
+The formation of the destructors checks that no destructor depends on a destructor in whose result
+such a variable occurs. -/
 inductive Destructors.Positive (marks : Name → Nat → Prop) :
     {Γ : Scope} → {e : Scope.Entry} → Var Γ e → {ns : List Name} → Destructors k Γ ns → Prop where
   /-- No destructor.

@@ -102,9 +102,7 @@ structure StableUnderLevels : Prop where
       EqTelescope sig (ctx.substLevels ls') (Θ₁.substLevels ls') (Θ₂.substLevels ls')
         (κ.substLevels ls')
 
-/-- Arguments of the parameters of a type declaration at an instance and at the levels `ls`, with
-the levels instantiated by `ls'`, are arguments of the parameters at the levels `ls` instantiated by
-`ls'`: the induction hypothesis of the arguments of an instance, at `ls'`. -/
+/-- The induction hypothesis of the arguments of an instance, at the levels `ls'`. -/
 theorem HasInstanceArgs.substLevels_getFin {sig : Signature} {k k' : Nat} {Γ : Scope}
     {ctx : Context k' Γ} {decl : TypeDeclaration} {I : Instance decl.sorts decl.grades}
     {ls : List (Level k)} (hl : ls.length = decl.levels) {ls' : Fin k → Level k'}
@@ -116,10 +114,7 @@ theorem HasInstanceArgs.substLevels_getFin {sig : Signature} {k k' : Nat} {Γ : 
   rw [Context.substLevels_substLevels_getFin] at h
   exact h
 
-/-- Equal arguments of the parameters of a type declaration at an instance and at the levels `ls`,
-with the levels instantiated by `ls'`, are equal arguments of the parameters at the levels `ls`
-instantiated by `ls'`: the induction hypothesis of the arguments of two equal instances, at
-`ls'`. -/
+/-- The induction hypothesis of the arguments of two equal instances, at the levels `ls'`. -/
 theorem EqInstanceArgs.substLevels_getFin {sig : Signature} {k k' : Nat} {Γ : Scope}
     {ctx : Context k' Γ} {decl : TypeDeclaration} {I : Instance decl.sorts decl.grades}
     {ls : List (Level k)} (hl : ls.length = decl.levels) {ls' : Fin k → Level k'}

@@ -43,7 +43,6 @@ theorem HasType.secondOrder_inv {Γ : Scope} {ctx : Context k Γ} {ps : List Par
       ctx.SecondOrderIn X Θ A ∧ HasArgs sig ctx ts Θ :=
   go h rfl
 where
-  /-- The inversion, by induction on the derivation of a term equal to the application. -/
   go {Γ : Scope} {ctx : Context k Γ} {ps : List Parameter} {ψ : ResultOwnership Grade ps.length}
       {X : Var Γ (.secondOrder ps ψ)} {ts : Args k Γ ps} : {t B : Term k Γ} →
       HasType sig ctx t B → t = .var X ts →
@@ -81,7 +80,6 @@ theorem HasType.inst_inv {Γ Δ : Scope} {ctx : Context k Γ} {D : Name} {qs : L
           ((decl.params hqp.inst).substLevels (ls.getFin hl)) :=
   go h rfl
 where
-  /-- The inversion, by induction on the derivation of a term equal to the instance. -/
   go {Γ Δ : Scope} {ctx : Context k Γ} {D : Name} {qs : List Quality} {ls : List (Level k)}
       {ps : List Grade} {as : InstanceArgs k Γ Δ} : {t B : Term k Γ} →
       HasType sig ctx t B → t = .inst D qs ls ps as →

@@ -61,8 +61,7 @@ theorem OwnershipSig.recursiveResult {sig : Signature} (hs : OwnershipSig sig)
     · exact ih h
 
 /-- The judgments of ownership hold in every signature that has more entries before theirs, all of
-distinct names: the requirement `r̂` of the recursion of a recursor reads the shapes of the nested
-fields of its block, which such a signature keeps. -/
+distinct names. -/
 structure OwnershipStableUnderExtension : Prop where
   /-- The value of a term has the same ownership in a signature that has more entries before
   theirs, all of distinct names.
@@ -78,8 +77,7 @@ structure OwnershipStableUnderExtension : Prop where
     (pre ++ sig).Distinct → OwnershipArgs sig φ m ts os → OwnershipArgs (pre ++ sig) φ m ts os
 
 /-- The judgments of ownership hold in every signature that has more entries before theirs, all of
-distinct names, since the requirement `r̂` of the recursion reads the shapes, which such a
-signature keeps.
+distinct names.
 RFC: `\mathsf{ext}_{◀}.t`
 RFC: `\mathsf{ext}_{◀}.\bar t` -/
 theorem ownershipStableUnderExtension : OwnershipStableUnderExtension :=

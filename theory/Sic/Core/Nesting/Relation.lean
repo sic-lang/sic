@@ -57,12 +57,12 @@ abbrev Nest.Rel (r : α → β → Prop) (n : Nest α) (m : Nest β) : Prop :=
 abbrev Nest.All (p : α → Prop) (n : Nest α) : Prop :=
   Nest.Rel₃ (fun a _ _ => p a) n n n
 
-/-- The nestings of the variables of a scope are related, variable by variable. -/
+/-- Three nestings of the variables of a scope are related, variable by variable. -/
 abbrev Nesting.Rel₃ {Γ : Scope} (r : α → β → γ → Prop) (ν₁ : Nesting α Γ) (ν₂ : Nesting β Γ)
     (ν₃ : Nesting γ Γ) : Prop :=
   ∀ (e : Scope.Entry) (x : Var Γ e), Nest.Rel₃ r (ν₁ x) (ν₂ x) (ν₃ x)
 
-/-- The nestings of the variables of a scope are related, variable by variable. -/
+/-- Two nestings of the variables of a scope are related, variable by variable. -/
 abbrev Nesting.Rel {Γ : Scope} (r : α → β → Prop) (ν₁ : Nesting α Γ) (ν₂ : Nesting β Γ) : Prop :=
   Nesting.Rel₃ (fun a b _ => r a b) ν₁ ν₂ ν₂
 

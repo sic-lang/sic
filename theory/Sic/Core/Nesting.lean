@@ -54,8 +54,7 @@ def Nest.isPlain : Nest α → Bool
   | .plain => true
   | _ => false
 
-/-- `nest(λ̄)`: the nesting of an instance whose arguments have the nestings `λ̄`: no position when
-none of them has one.
+/-- `nest(λ̄)`: the nesting of an instance whose arguments have the nestings `λ̄`.
 RFC: `\mathsf{nest}_{\bar\lambda}` -/
 def Nest.ofArgs (ns : List (Nest α)) : Nest α :=
   if ns.all Nest.isPlain then .plain else .inst ns
@@ -111,9 +110,7 @@ end Nesting
 mutual
 
 /-- `nest_Λ(A)`: the nesting of the type `A`, where `mark` gives the types of the block what their
-positions hold and `ν` the nestings of the variables: that of a variable applied to arguments is the
-nesting of the variable, that of an instance of a type of the block is this type, and that of an
-instance of another declared type is the nesting of its arguments.
+positions hold and `ν` the nestings of the variables.
 RFC: `\mathsf{nest}_A` -/
 def Term.nest {Γ : Scope} (mark : Name → Option α) (ν : Nesting α Γ) : Term k Γ → Nest α
   | .var x _ => ν x
@@ -386,8 +383,8 @@ def Nesting.ofPositive {Γ : Scope} (positive : Nat → Bool) : Nesting Nat Γ :
 
 /-- `nest_{𝒟; Π}(d̄)`: whether the result of each destructor has a position, in order, where `ν`
 gives the nestings of the variables of the scope of the destructors, those of the parameters in
-which their type is strictly positive; a destructor has no position, as the variables that the
-arguments of a destructor bind.
+which their type is strictly positive.
+A destructor has no position, as the variables that the arguments of a destructor bind.
 The RFC gives in one list the type of the block of a recursive destructor and the nesting of the
 result of each other destructor; the Lean reads the first from `Destructors.recursion`, and keeps
 of the second whether it has a position, which is all that the rules read of it.

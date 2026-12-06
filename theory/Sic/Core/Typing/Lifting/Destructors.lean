@@ -128,12 +128,7 @@ theorem Lifting.resultGrade_prop_mode (p : Grade) :
     (Lifting.resultGrade .prop p).mode ≠ .oneOne :=
   Mode.mul_zeroOne_grade_mode_ne_oneOne p.mode
 
-/-- The destructors of a codata type of a well-formed signature, none of which is recursive, at an
-instance that its constraint admits, lifted at a term of this instance at variables that a typed
-renaming of its parameters gives, are destructors of the lifting of the type, in the sort of the
-lifting, whose level is above the level of the sort of the type, in the context of a typed lifting
-whose motives have the quality of the lifting, and which lifts no type of a block.
-The destructors are the last ones of the type `T`, at the observations of the term by those before
+/-- The destructors are the last ones of the type `T`, at the observations of the term by those before
 them, as `link` states. -/
 theorem Destructors.Lifts.wfDestructors {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {S : List Nat}

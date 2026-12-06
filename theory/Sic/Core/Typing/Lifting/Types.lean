@@ -58,10 +58,7 @@ theorem HasType.append_snoc {Γ : Scope} {p : Parameter} {q : Grade} {κ : Unive
 /-! ## Typed Liftings -/
 
 /-- `Σ; Γ' ⊢ ρ : Γ`: the lifting `ρ` of the scope `Γ` in the scope `Γ'` is typed, with motives in
-the sorts of the quality `s`: its renaming is typed, each variable lifted is a type, at the
-variables of its telescope, and its motive is declared over this telescope followed by a term of the
-variable, in the sort of its level, and the motive of each type of the block lifted is a type over a
-term of its instance. -/
+the sorts of the quality `s`. -/
 structure Lifting.Typed (sig : Signature) (s : Quality) {Γ' Γ : Scope} (ctx' : Context k Γ')
     (ρ : Lifting k Γ' Γ) (ctx : Context k Γ) : Prop where
   /-- The renaming of the lifting is typed. -/
@@ -244,9 +241,7 @@ theorem Lifting.Typed.liftN {s : Quality} {Γ' Γ : Scope} : {ps : List Paramete
 
 /-! ## Types That Are Lifted -/
 
-/-- A type that is lifted, and typed, is a type: a variable lifted is one, at arguments of its
-telescope, and an instance of a declared type is in the sort of its type declaration.
-The variables lifted are those of a typed lifting, in any context. -/
+/-- The variables lifted are those of a typed lifting, in any context. -/
 theorem Term.Lifts.wfType {s : Quality} {v : Lifting.Variables} {Γ'' Γ' Γ : Scope}
     {ctx' : Context k Γ'} {ρ' : Lifting k Γ' Γ} {ρ : Lifting k Γ'' Γ} {ctx : Context k Γ}
     {n : Nest Name} {e A' : Term k Γ''} {A T : Term k Γ} {m : Lifting.Result k}
@@ -413,10 +408,8 @@ theorem HasInstanceArgs.liftedSecondOrder_true {s : Quality} {Γ' Γ Δ₁ Δ : 
 
 /-! ## Typing of the Types Lifted -/
 
-/-- A type lifted at a term of the type that it lifts, which is typed, is a type of the sort of its
-level, in the context of a typed lifting whose motives have the quality of the lifting, and which
-lifts no type of a block: the rule of such a type does not tell that the term is of the type that
-its motive is over. -/
+/-- The lifting lifts no type of a block, since the rule of such a type does not tell that the term
+is of the type that its motive is over. -/
 theorem Term.Lifts.hasType {v : Lifting.Variables} {Γ' Γ : Scope} {ctx' : Context k Γ'}
     {ρ : Lifting k Γ' Γ} {ctx : Context k Γ} {n : Nest Name} {e A' : Term k Γ'} {A T : Term k Γ}
     {m : Lifting.Result k} (hρ : Lifting.Typed sig v.quality ctx' ρ ctx)
@@ -424,7 +417,6 @@ theorem Term.Lifts.hasType {v : Lifting.Variables} {Γ' Γ : Scope} {ctx' : Cont
     (he : HasType sig ctx' e (A.rename ρ.ren)) : HasType sig ctx' A' (.sort ⟨v.quality, m.level⟩) :=
   type h hρ hb hA he
 where
-  /-- The typing of a type lifted, by recursion on the relation. -/
   type {Γ' Γ : Scope} {ctx' : Context k Γ'} {ρ : Lifting k Γ' Γ} {ctx : Context k Γ}
       {n : Nest Name} {e A' : Term k Γ'} {A T : Term k Γ} {m : Lifting.Result k} :
       Term.Lifts sig v ρ n e A A' m → Lifting.Typed sig v.quality ctx' ρ ctx →
@@ -495,10 +487,6 @@ where
       exact HasType.inst (decl := decl.lifting D S ns body)
         (ζ := fun _ _ => .unrestrictedUnrestricted)
         ⟨hL, .inr ⟨_, List.mem_singleton_self _, rfl, rfl⟩⟩ hqp' hl' hadm' (.var hargs' he')
-  /-- The typing of the arguments lifted of an instance, by recursion on the relation: they are
-  arguments of the parameters lifted at the positions `S₂`, which are those of the relation among
-  the positions of the parameters, with motives of the results that `mv` gives, those of the
-  relation, and they give the image of a parameter its argument, renamed. -/
   args {Γ' Γ : Scope} {ctx' : Context k Γ'} {ρ : Lifting k Γ' Γ} {ctx : Context k Γ} {Δ : Scope}
       {ns : List (Nest Name)} {as : InstanceArgs k Γ Δ} {S : List Nat}
       {ms : List (Lifting.Result k)} {Δ' : Scope} {as' : InstanceArgs k Γ' Δ'}

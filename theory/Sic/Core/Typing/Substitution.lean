@@ -35,9 +35,7 @@ namespace Sic.Core
 /-! ## Typed Substitutions -/
 
 /-- `Σ; Γ ⊢ σ : Δ`: the substitution `σ` of the first order of the scope `Δ` in the scope `Γ` is
-typed, the context `Γ` being well formed, the term that `σ` gives each variable of `Δ` having its
-type, substituted, and each second-order variable of `Δ` being a variable of `Γ` declared with its
-telescope and its type, substituted.
+typed.
 RFC: `\mathsf{subst}_\vdash`
 
 ADE: [`_⊢ˢʷ_∷_`][ADE], in `Definition/Typed/Substitution/Primitive/Primitive.agda`. -/

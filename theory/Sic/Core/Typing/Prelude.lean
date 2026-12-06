@@ -679,8 +679,7 @@ theorem UnpackBranch.of (hpre : sig.HasPrelude) {Γ : Scope} {ps : List Paramete
     (α₃ := fun x => Ren.weakenN ps.length (Ren.weakenN 2 x)) (fun _ => rfl)]
   exact hb₂
 
-/-- The unpacking of a term of the packing of a telescope whose entries live in sorts, into a term
-over the variables of the telescope, of a type that does not depend on them, has this type.
+/-- The typing of the unpacking.
 RFC: `\mathsf{unpack}_{:}`
 
 ADE: [`prodrecⱼ`][ADE], in `Definition/Typed.agda`.

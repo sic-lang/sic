@@ -157,9 +157,7 @@ structure Derivations.Conclusion
   wfTypeDeclaration : ∀ {sig : Signature} {decl : TypeDeclaration} (h : WfTypeDeclaration sig decl),
       wfTypeDeclaration sig decl h
 
-/-- Induction on the derivations of the judgments: the motives hold of every derivation,
-`Derivations.Conclusion` of the motives, when each holds of the conclusion of each rule of its
-judgment whenever they hold of its premises.
+/-- Induction on the derivations of the judgments.
 The hypothesis of the rule `r` of the judgment `J` is named `J_r`, as `hasType_conv`, and its type
 is the minor premise of the rule `r` of the recursor of `J`: the motive of `J` holds of a derivation
 by `r` whenever the motives hold of its premises. -/

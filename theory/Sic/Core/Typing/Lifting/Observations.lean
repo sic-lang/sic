@@ -48,11 +48,7 @@ variable {sig : Signature} {k : Nat} {decl : TypeDeclaration} {D : Name}
 /-! ## Substitutions of Observations -/
 
 /-- The substitution `θ` of the context `Ξ` in the context `Γ` observes the term `t` of the instance
-`D.{s̄; l̄; p̄} ā` of the codata type `T`: it gives each variable a variable, declared with its
-type, substituted, and each second-order variable either a variable, declared with its telescope and
-its type, substituted, or the observation of `t` by a destructor of `T`, whose telescope and result,
-at the observations of `t` by the destructors before it, are this telescope and this type,
-substituted. -/
+`D.{s̄; l̄; p̄} ā` of the codata type `T`. -/
 structure Subst.Observes (sig : Signature) {k : Nat} {decl : TypeDeclaration} (D : Name)
     (T : CodataType decl.sorts decl.grades decl.levels decl.scope) (qs : List Quality)
     (ls : List (Level k)) (ps : List Grade) (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
@@ -195,12 +191,7 @@ theorem Subst.Observes.liftable (hT : sig.HasCodataType D decl T)
 
 /-! ## Destructors at the Observations of a Term -/
 
-/-- The arguments and the result of a destructor at a position of destructors in a sort, renamed,
-at a substitution that gives each variable what a substitution that observes a term gives the
-variable that it renames, followed by the observations of the term by the destructors before the
-position: the arguments are a telescope in the universe of the level of the sort, and the result,
-when the destructor is not recursive, is in a sort that the sort bounds.
-The observations are those of the destructors of `T`, of which the destructors renamed are the last
+/-- The observations are those of the destructors of `T`, of which the destructors renamed are the last
 ones, as `link` states. -/
 theorem WfDestructors.observations (hT : sig.HasCodataType D decl T)
     (hadm : decl.constraint hqp.inst) {Γ : Scope} {ctx' : Context k Γ}

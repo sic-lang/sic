@@ -145,7 +145,6 @@ theorem _root_.Sic.Grading.GradeVector.extendResults_addNat {Γ : Scope} (γ : G
   | .plain :: ns, _ :: ps, x => extendResults_addNat γ (fun l => e (l + 1)) ns ps x
   | [], _, _ | .direct _ :: _, [], _ | .inst _ :: _, [], _ | .plain :: _, [], _ => rfl
 where
-  /-- A recursive result before the others shifts the old variables by one. -/
   extendResults_addNat_cons {Γ : Scope} {n : Nat} {δ : GradeVector (Γ.extend (n + 1)).length}
       {γ : GradeVector Γ.length}
       (h : ∀ x : Fin Γ.length, δ ((x.succ.addNat n).cast (Scope.length_extend (.var :: Γ) _).symm) =
@@ -175,10 +174,9 @@ theorem _root_.Sic.Grading.GradeVector.extendGrades_extendResults_addNat {Γ : S
 
 mutual
 
-/--
-A variable whose grade is in `S` does not occur in the erasure by `S` of a term checked in a mode
-`m` whose uses `S` does not erase, in a signature whose names are distinct, so that the usage and
-the erasure of a constructor read the grades of its fields in the same declaration.
+/-- The absence of the erased variables of a term.
+The names of the signature are distinct, so that the usage and the erasure of a constructor read
+the grades of its fields in the same declaration.
 Its counterpart in ADE is for `S^{𝟙ᵐ}`.
 RFC: `\mathsf{absent}_S`
 

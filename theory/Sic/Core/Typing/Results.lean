@@ -28,9 +28,7 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-- In a well-formed signature, the terms of the fields of a telescope whose recursive results
-have types have recursive results, where the lifting of the block lifts no variable, whatever the
-results of the terms of the types of the block are.
+/-- The existence of the recursive results of the terms of the fields in a well-formed signature.
 RFC: `\mathsf{exists}_{\mathsf{res}\Theta}` -/
 theorem WfSig.exists_resultTerms {sig : Signature} (h : WfSig sig) {k : Nat}
     {v : Lifting.Variables} {Γ : Scope} {ρ : Lifting k Γ Γ}

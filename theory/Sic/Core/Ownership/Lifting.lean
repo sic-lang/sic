@@ -21,8 +21,7 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-- A signature whose entries have their ownerships, followed by the lifting of a codata type
-without recursive destructor, has the ownerships of its entries.
+/-- The ownership of the lifting of a codata type without recursive destructor.
 RFC: `\mathsf{lift}_{◀}` -/
 theorem OwnershipSig.lifting {sig : Signature} (hs : OwnershipSig sig) {decl : TypeDeclaration}
     {F : Name} {S : List Nat} {ns : List Name}

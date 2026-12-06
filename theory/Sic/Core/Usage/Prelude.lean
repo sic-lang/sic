@@ -72,8 +72,7 @@ theorem UsageSig.prelude : UsageSig Signature.prelude :=
 
 /-! ## Packing -/
 
-/-- The packing of arguments uses the variables as the arguments do: each pair uses its first term
-with the grade of its entry and the rest once, and the unit uses none.
+/-- The packing of arguments uses the variables as the arguments do.
 RFC: `\mathsf{pack}_{\bar t▶}` -/
 theorem Usage.pack {sig : Signature} (hpre : sig.HasPrelude) {Γ : Scope} {m : Mode} :
     {ps : List Parameter} → {γ : GradeVector Γ.length} → {ts : Args k Γ ps} →
@@ -184,10 +183,8 @@ theorem Usage.unitRecursor (hpre : sig.HasPrelude) {Γ : Scope} {m : Mode} {l : 
   · intro h
     exact nomatch h
 
-/-- The recursor on a term of the type of positions uses the variables of its term `r` times and
-those of its branches as a lower bound `χ` of their uses allows, each using the variable of its
-field as `⌜m⌝ · r` times the grade of the field allows; in the mode `11ᵐ`, it uses its term at run
-time, whose constructor chooses the branch. -/
+/-- In the mode `11ᵐ`, the recursor uses its term at run time, whose constructor chooses the
+branch. -/
 theorem Usage.stepRecursor (hpre : sig.HasPrelude) {Γ : Scope} {m : Mode} {q : Quality}
     {ls : List (Level k)} {p q' ρ r ς χ' g₀ g₁ : Grade} {κ : Universe k}
     {as : InstanceArgs k Γ Prelude.stepScope}
@@ -241,9 +238,7 @@ theorem Usage.stepRecursor (hpre : sig.HasPrelude) {Γ : Scope} {m : Mode} {q : 
 
 /-! ## Unpacking -/
 
-/-- The unpacking uses the variables of its term `r` times and those of its branch, which uses the
-variable of each entry of the telescope `⌜m⌝ · r` times its grade; its motive, a type, uses no
-variable.
+/-- The usage of the unpacking.
 RFC: `\mathsf{unpack}_{▶}`
 
 ADE: [`prodrecₘ`][ADE], in `Graded/Usage.agda`.
@@ -290,11 +285,8 @@ theorem Usage.unpack (hpre : sig.HasPrelude) (r : Grade) {κ : Universe k} :
 
 /-! ## Resumption -/
 
-/-- The resumption of a position `v`, in a mode `m` that allows the grade `q_s` of a term already
-built, uses the variables of `v` and those of the corecursor resumed as a lower bound `η` of its
-uses `δ` and of no use allows, since a position resumes the corecursor or gives a term already
-built: the corecursor from the variables of the state, which uses them as `⌜m⌝ · r` times their
-grades allow, uses the others as `δ` allows.
+/-- The usage of the resumption of a position, which resumes the corecursor or gives a term already
+built.
 RFC: `\mathsf{resume}_{▶}` -/
 theorem Usage.resume (hpre : sig.HasPrelude) {Γ Δ : Scope} {ps' : List Parameter} {r : Grade}
     {D : Name} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}

@@ -42,9 +42,7 @@ theorem OwnershipSig.prelude : OwnershipSig Signature.prelude :=
 
 /-! ## Packing -/
 
-/-- The packing of arguments that satisfy the requirements of their entries is a new value, of the
-ownership `11ᵖ`, as every constructor: each pair requires of its first term the requirement of its
-entry, and of the rest a new value, which it is.
+/-- The packing of arguments is a new value, of the ownership `11ᵖ`, as every constructor.
 RFC: `\mathsf{pack}_{\bar t◀}` -/
 theorem Ownership.pack {sig : Signature} (hpre : sig.HasPrelude) {Γ : Scope}
     {φ : Var Γ .var → Grade} {m : Mode} :
@@ -195,11 +193,7 @@ theorem Ownership.extendFields_congr {o₁ o₂ g : Grade}
       Ownership.extendFields (Γ := .var :: Γ) _ o₂ g ps
     rw [Ownership.extendFields_congr h _ ps, h p]
 
-/-- The unpacking has the ownership of its branch, checked with the ownership `o` of its term times
-the requirement of each entry of the telescope, times the grade `⌜m⌝ · r` times the grade of the
-entry, for its variable: the second field of each pair requires `11ᵖ` and has the grade `11ᵖ`, and
-`⌜m⌝ · r` is idempotent, so that each entry keeps the ownership `o` times its requirement times the
-grade with which the branch uses it.
+/-- The ownership of the unpacking.
 RFC: `\mathsf{unpack}_{◀}` -/
 theorem Ownership.unpack (hpre : sig.HasPrelude) (r : Grade) {κ : Universe k} :
     {Γ : Scope} → {ps : List Parameter} → {φ : Var Γ .var → Grade} → {m : Mode} → {o p' : Grade} →
@@ -229,13 +223,8 @@ theorem Ownership.unpack (hpre : sig.HasPrelude) (r : Grade) {κ : Universe k} :
 
 /-! ## Resumption -/
 
-/-- The resumption of a position `v` of the ownership `o` has every ownership `p'` below the
-ownership `11ᵖ` of the corecursor resumed, a new value, and below the ownership of the term already
-built, which the recursor gives the ownership `o` times its requirement `χ`, times the grade
-`⌜m⌝ · q_s` with which the branch uses it, since a position resumes the corecursor or gives a term
-already built: the corecursor from the variables of the state, each of the ownership `o` times the
-grade `⌜m⌝ · r` of the new state, times its requirement, times the grade with which the corecursor
-uses it, has the ownership `11ᵖ` of a new value.
+/-- The ownership of the resumption of a position, which resumes the corecursor or gives a term
+already built.
 RFC: `\mathsf{resume}_{◀}` -/
 theorem Ownership.resume (hpre : sig.HasPrelude) {Γ Δ : Scope} {ps' : List Parameter} {r : Grade}
     {D : Name} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}

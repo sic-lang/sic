@@ -78,8 +78,8 @@ def TypeDeclaration.HasNestedField (decl : TypeDeclaration) (I : Instance decl.s
     (con : Constructor decl.sorts decl.grades decl.levels decl.scope),
     decl.cases[i]? = some (j, T, con) ∧ ∃ ms, Nest.inst ms ∈ (con.fields I).nest decl.names
 
-/-- A block has a nested field or has none, decided on the nestings of the fields of its cases, a
-finite search. -/
+/-- A counterpart of `Classical.em` for `TypeDeclaration.HasNestedField` that does not depend on
+`Classical.choice`. -/
 theorem TypeDeclaration.hasNestedField_or_not (decl : TypeDeclaration)
     (I : Instance decl.sorts decl.grades) : decl.HasNestedField I ∨ ¬ decl.HasNestedField I := by
   cases h : decl.cases.any fun x => ((x.2.2.fields I).nest decl.names).any fun
@@ -110,9 +110,7 @@ def Ownership.extendArgs {Γ : Scope} (φ : Var Γ .var → Grade) (g : Grade) :
         os.tail
 
 /-- The ownerships `ō` of arguments of a telescope whose entries have the parameters `ps`, checked
-in the mode `m`, satisfy the requirements of their entries, as those of `Σ; φ ⊢ t̄ ◀ ō; Θ; m` do:
-one ownership for each entry, which satisfies its requirement unless the argument is checked in the
-mode `00ᵐ`. -/
+in the mode `m`, satisfy the requirements of their entries, as those of `Σ; φ ⊢ t̄ ◀ ō; Θ; m` do. -/
 def Parameter.Allow (m : Mode) : List Parameter → List Grade → Prop
   | [], [] => True
   | p :: ps, o :: os => (m ⊙ p.usage ≠ .zeroZero → p.requirement ≤ o) ∧ Parameter.Allow m ps os
@@ -129,8 +127,8 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
   | var {k : Nat} {Γ : Scope} {φ : Var Γ .var → Grade} {m : Mode} {x : Var Γ .var} :
       Ownership sig φ m (φ x) (.var₀ x : Term k Γ)
   /-- The application `X[t̄]` of a second-order variable has the value of the ownership of its
-  result, when it is defined, given the ownerships `os` of its arguments; each argument on whose
-  variable `ψ` has a factor is checked in the mode `m` of the application, so that the value of `ψ`
+  result, when it is defined, given the ownerships `os` of its arguments.
+  Each argument on whose variable `ψ` has a factor is checked in the mode `m` of the application, so that the value of `ψ`
   reads only ownerships that the mode counts, as for an observation.
   RFC: `\mathsf{var}_{X◀}` -/
   | secondOrder {k : Nat} {Γ : Scope} {φ : Var Γ .var → Grade} {m : Mode} {ps : List Parameter}
@@ -153,9 +151,9 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
   | inst {k : Nat} {Γ : Scope} {φ : Var Γ .var → Grade} {m : Mode} {D : Name} {qs : List Quality}
       {ls : List (Level k)} {ps : List Grade} {Δ : Scope} {as : InstanceArgs k Γ Δ} :
       Ownership sig φ m .unrestrictedUnrestricted (.inst D qs ls ps as)
-  /-- A constructor builds a new value, which has the ownership `11ᵖ`, whatever its fields; the
-  arguments of its fields satisfy the requirements of their entries, as the arguments of a telescope
-  do.
+  /-- A constructor builds a new value, which has the ownership `11ᵖ`, whatever its fields.
+  The arguments of its fields satisfy the requirements of their entries, as the arguments of a
+  telescope do.
   RFC: `c_{◀}` -/
   | ctor {k : Nat} {Γ : Scope} {φ : Var Γ .var → Grade} {m : Mode} {decl : TypeDeclaration}
       {D : Name} {T : DataType decl.sorts decl.grades decl.levels decl.scope}
@@ -169,26 +167,26 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
   times the requirement `r̂` of its recursion, times the requirement of the entry of each field,
   times the grade `⌜m⌝ · r · q` with which the branch uses the field of grade `q`, for the variable
   of the field, and with the ownership `own_p(λ)` of each recursive result times the grade `e` that
-  the branch gives it, for its variable, `p` for the result of a recursive field, a result of the
-  recursor, and `11ᵖ` for a nested result, the corecursor of a lifting, a new value: a field of a
-  unique value has the ownership its entry requires, a field of a shared value is shared, and a
-  variable used more than once is shared; the branches run at each level of the recursion, on a
-  recursive field or on an observation of a nested field, and a recursion is a use of its field,
+  the branch gives it, for its variable.
+  A field of a unique value has the ownership that its entry requires, a field of a shared value is
+  shared, and a variable used more than once is shared.
+  The branches run at each level of the recursion, on a recursive field or on an observation of a
+  nested field, and a recursion is a use of its field,
   whose ownership is that of its value times the coefficient of the variable of the field, the
   requirement of its entry times the grade `⌜m⌝ · r · q`, or times the ownerships along the path of
   the observation, which `r̂` reads from the shape of the field, so that they see the term at the
   ownership `o · r̂`, which every level has.
-  Each nested field of the block has a shape, which reads the liftings that the signature declares;
-  on each axis of the grades, each destructor that its shape observes requires of the value that it
+  Each nested field of the block has a shape, which reads the liftings that the signature declares.
+  On each axis of the grades, each destructor that its shape observes requires of the value that it
   observes an ownership within `o · r̂`, and the arguments of its observation meet their
   requirements and give its result an ownership, `Shape.Meets`.
   When the block has a nested field, each branch is checked a second time, with the ownership `χ`,
   the scope at `ς · φ` and the results at `own_χ(λ̄) · ē`: the corecursor of a nested result
   captures the scope, which its observations see at the requirement `ς` of its destructors, and runs
-  the recursor on the observations of the field, whose results have the ownership `χ`; any branch,
-  since a recursion from a nested result may reach any constructor.
+  the recursor on the observations of the field, whose results have the ownership `χ`.
+  Every branch is checked so, since a recursion from a nested result may reach any constructor.
   A branch that uses at run time the result of a nested field, whose shape a recursion follows, uses
-  the field at run time, `hused`: the requirement of the recursion skips the pairs of a field that
+  the field at run time, `hused`, since the requirement of the recursion skips the pairs of a field that
   is not used at run time, so that the field keeps the ownership of the term at each level of the
   recursion only when it is used.
   RFC: `\mathsf{rec}_{◀}` -/
@@ -243,11 +241,13 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
   /-- An observation has the ownership `o` of its term times the value `v` of the ownership `ψ` of
   the result of its destructor, given the ownerships of its arguments, which satisfy the
   requirements of the entries of the telescope of the destructor, as the arguments of a telescope
-  do: the result of a value owned alone has the ownership that its destructor gives it, and the
-  result of a shared value is shared, since an other owner of the value may observe it; each
-  argument on whose variable `ψ` has a factor is checked in the mode `m` of the observation, so that
-  the value of `ψ` reads only ownerships that the mode counts, as the usage counts only the uses of
-  these arguments; the ownership of the term satisfies the requirement `ς` of the destructor on the
+  do.
+  The result of a value owned alone has the ownership that its destructor gives it, and the result
+  of a shared value is shared, since another owner of the value may observe it.
+  Each argument on whose variable `ψ` has a factor is checked in the mode `m` of the observation, so
+  that the value of `ψ` reads only ownerships that the mode counts, as the usage counts only the
+  uses of these arguments.
+  The ownership of the term satisfies the requirement `ς` of the destructor on the
   value that it observes, in every mode, since the branch of the destructor gives the entries of the
   state and the variables of its scope the ownerships that a value of the ownership `ς` holds.
   RFC: `d_{◀}` -/
@@ -265,16 +265,17 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
       (hς : ς ≤ o) : Ownership sig φ m (o * v) (.obs D qs ls ps as t d bs.terms)
   /-- A corecursor builds a new value, which has the ownership `11ᵖ`, whatever its state, whose
   terms satisfy the requirements of the entries of the state of its type, as the arguments of a
-  telescope do, checked in the mode `m ⊙ r`; the branch of each destructor, checked in the mode
-  `m ⊙ p` of its grade `p`, with the requirement `ς` of the destructor on the value that it observes
+  telescope do, checked in the mode `m ⊙ r`.
+  The branch of each destructor is checked in the mode `m ⊙ p` of its grade `p`, with the requirement `ς` of the destructor on the value that it observes
   times the requirement of its entry for the variable of each entry of the state, which a value of
   the ownership `ς` holds, `ς` times its ownership for each variable of the scope, which such a
   value captures, since the evaluation shares a value among the uses of its position, and the
   ownership `oᵢ` of each argument, each times the grade with which the branch uses the variable, so
-  that a variable used more than once is shared, has the ownership `ψ[ō / x̄]` of the result of the
-  destructor for every ownerships `ō` of its arguments that satisfy the requirements of their
-  entries, since an observation reads `ψ` at the ownerships of its arguments; the branch of a
-  recursive destructor has the ownership `11ᵖ` of a new value instead, since its position is
+  that a variable used more than once is shared.
+  It has the ownership `ψ[ō / x̄]` of the result of the destructor for all the ownerships `ō` of its
+  arguments that satisfy the requirements of their entries, since an observation reads `ψ` at the
+  ownerships of its arguments.
+  The branch of a recursive destructor has the ownership `11ᵖ` of a new value instead, since its position is
   resumed by a recursor, which gives the term already built of a position the ownership `χ` that
   the position requires of it only when the position is owned alone.
   RFC: `\mathsf{corec}_{◀}` -/
@@ -342,12 +343,8 @@ inductive OwnershipArgs (sig : Signature) : {k : Nat} → {Γ : Scope} → {ps :
 end
 
 /--
-`⊢ Σ ◀`: the values of the entries of the signature have their ownerships: at each instance of its
-sort and grade variables, the value of the body of a constant definition has the ownership of the
-definition, in its mode, without variable; the ownership `ψ` of the result of each recursive
-destructor of a block of codata types is a constant `χ`, which the ownerships of its arguments do
-not change, at each instance, and below the ownership `11ᵖ` of a new value, which an observation
-that resumes the corecursor gives, at each instance that the constraint of the block admits.
+`⊢ Σ ◀`: the values of the entries of the signature have their ownerships, at each instance of
+their sort and grade variables.
 -/
 inductive OwnershipSig : Signature → Prop where
   /-- The empty signature.
@@ -368,7 +365,9 @@ inductive OwnershipSig : Signature → Prop where
       {Ts : List (DataType decl.sorts decl.grades decl.levels decl.scope)} (h : OwnershipSig sig)
       (hb : decl.body = .data Ts) : OwnershipSig (.typeDeclaration decl :: sig)
   /-- A block of codata types, the ownership of the result of each recursive destructor a constant
-  `χ` at each instance, and `χ ≤ 11ᵖ` at each instance that its constraint admits.
+  `χ`, which the ownerships of its arguments do not change, at each instance, and below the
+  ownership `11ᵖ` of a new value, which an observation that resumes the corecursor gives, at each
+  instance that its constraint admits.
   RFC: `\mathsf{sig}_{\mathsf{codata}◀}` -/
   | codata {sig : Signature} {decl : TypeDeclaration}
       {Ts : List (CodataType decl.sorts decl.grades decl.levels decl.scope)} (h : OwnershipSig sig)
