@@ -26,17 +26,17 @@ Every text of the repository follows this style:
 - Give every section of a Markdown file, whatever its level, at least one sentence of its own before its first subsection, which tells what the section holds.
 - Introduce every list, table and figure with a sentence before it.
 - Sort alphabetically the lists whose order has no meaning.
-- Start the README with one short sentence saying what the repository is, and copy it verbatim as the description of the repository on GitHub.
+- Start the [README](README.md) with one short sentence saying what the repository is, and copy it verbatim as the description of the repository on GitHub.
 
 ## Formalization
 
-The Lean package of `theory/` has three libraries:
+The Lean package of [`theory/`](theory) has three libraries:
 
-- `Scripts/`, for what the scripts of `theory/` share;
-- `Sic/`, where each concept has a module `<Concept>.lean` for its definitions and its properties, as the RFCs state them, in the directory of its subject: `Sic/Math/` for the generic mathematics, `Sic/Grading/` for the grades and `Sic/Core/` for the core;
-- `SicExample/`, for the examples.
+- [`Scripts/`](theory/Scripts), for what the scripts of `theory/` share;
+- [`Sic/`](theory/Sic), where each concept has a module `<Concept>.lean` for its definitions and its properties, as the RFCs state them, in the directory of its subject: [`Sic/Math/`](theory/Sic/Math) for the generic mathematics, [`Sic/Grading/`](theory/Sic/Grading) for the grades and [`Sic/Core/`](theory/Sic/Core) for the core;
+- [`SicExample/`](theory/SicExample), for the examples.
 
-The meaning of a concept, as the RFCs state it, is in its module too, unless it needs what the definitions do not, such as the sets of numbers of uses that the multiplicities and the grades stand for: it is then in a module of the directory `Meaning/` of the subject, such as `Sic/Grading/Meaning/Grade.lean`, so that the modules that use the concept do not import it.
+The meaning of a concept, as the RFCs state it, is in its module too, unless it needs what the definitions do not, such as the sets of numbers of uses that the multiplicities and the grades stand for: it is then in a module of the directory `Meaning/` of the subject, such as [`Sic/Grading/Meaning/Grade.lean`](theory/Sic/Grading/Meaning/Grade.lean), so that the modules that use the concept do not import it.
 An example of an annex of an RFC or of the literature has a module named after it in the directory of the concept it illustrates, such as `SicExample/Core/` for an example of the core.
 Every definition of an RFC has a definition of `Sic/` with the same structure and the same cases, and every named formula a theorem, so that a reader compares them side by side; the Lean only adds what its representation of variables needs, such as de Bruijn indices and their renamings, and says so in a comment.
 A formula that lists several laws is a structure with a named field per law, generic when several kinds of objects satisfy the same laws, rather than a conjunction, whose projections do not name the law that they take.
@@ -47,11 +47,11 @@ Never copy the code of another project, these formalizations included, nor trans
 Every file is a module of the [module system of Lean](https://lean-lang.org/doc/reference/latest/Source-Files-and-Modules/), so that a module only passes on the imports it declares public: an import is private, unless the type of a public declaration mentions what it imports (`public import`), and a module imports only the modules it uses that its other imports do not already bring, as the check `shake` requires.
 The modules of `Sic/` import only what their concepts need: [`theory/imports.toml`](theory/imports.toml) groups them by subject and states, with its reason, each separation between concepts, such as a judgment that has no premise of another, as a rule on the imports, direct or not, which the check `imports` enforces; a new separation adds a rule there.
 Add a dependency to the formalization, Batteries included, only on a concrete need, since the formalization depends on Lean alone, as the [draft of RFC 0045](https://github.com/sic-lang/rfcs/pull/45) states, and a dependency changes that statement.
-A module of `Sic/` is either a module to read, which holds definitions, formulas or rules of the RFCs, or a support module, which holds none, such as the lemmas of a proof: a module to read is in the directory of its subject, and a support module in the directory named after the module that it supports, such as `Sic/Core/Evaluation/Uniqueness/` for `Sic/Core/Evaluation/Uniqueness.lean`.
-A support module imports the module that it supports when this module defines, as `Sic/Core/RunTime/Relation/` does for the relation of run time, and is imported by it when this module proves, as `Sic/Core/Soundness/` is for the soundness of the typing.
-Below the directory of a subject, a directory without a module of its own groups the modules to read of one proof, such as `Sic/Core/RunTime/Uses/` for the uses at run time.
+A module of `Sic/` is either a module to read, which holds definitions, formulas or rules of the RFCs, or a support module, which holds none, such as the lemmas of a proof: a module to read is in the directory of its subject, and a support module in the directory named after the module that it supports, such as [`Sic/Core/Evaluation/Uniqueness/`](theory/Sic/Core/Evaluation/Uniqueness) for [`Sic/Core/Evaluation/Uniqueness.lean`](theory/Sic/Core/Evaluation/Uniqueness.lean).
+A support module imports the module that it supports when this module defines, as [`Sic/Core/RunTime/Relation/`](theory/Sic/Core/RunTime/Relation) does for the relation of run time, and is imported by it when this module proves, as [`Sic/Core/Soundness/`](theory/Sic/Core/Soundness) is for the soundness of the typing.
+Below the directory of a subject, a directory without a module of its own groups the modules to read of one proof, such as [`Sic/Core/RunTime/Uses/`](theory/Sic/Core/RunTime/Uses) for the uses at run time.
 A module gives each construction one section, under a heading of its module documentation, with all the laws of the construction, rather than sections appended as the work grows, which scatter these laws.
-The declarations of a module of `Sic/` are in the namespace of the directory of its subject, such as `Sic.Core` for `Sic/Core/Typing.lean` and `Sic/Core/Typing/Renaming.lean`, except those on a type of another namespace, which are in the namespace of that type so that its dot notation finds them.
+The declarations of a module of `Sic/` are in the namespace of the directory of its subject, such as `Sic.Core` for [`Sic/Core/Typing.lean`](theory/Sic/Core/Typing.lean) and [`Sic/Core/Typing/Renaming.lean`](theory/Sic/Core/Typing/Renaming.lean), except those on a type of another namespace, which are in the namespace of that type so that its dot notation finds them.
 A name that the core of Lean also declares at its root, such as `IsPreorder`, is written with its namespace, `Math.IsPreorder`, since an open namespace does not take precedence over the root, while the namespaces that enclose a declaration do.
 The declarations of `Sic/` and `SicExample/` are public and expose their bodies (`@[expose] public section`), so that the other modules compute with them, and the documentation shows the statements that check a definition beside it.
 A proof only shows what its statement says, so every definition of `Sic/` has its validation: statements close to the RFC, the properties that a reader expects of it, stated independently of it, and, where they exist, a semantic model with its soundness and its precision, and a comparison with another formalization.
@@ -75,8 +75,8 @@ Pull requests follow these rules:
 ## Development Environment
 
 Install [Nix](https://nixos.org/), with flakes enabled, on Linux (x86_64 or aarch64) or macOS (Apple silicon).
-`nix develop` provides every tool the checks use, at the versions of the nixpkgs commit pinned by `flake.lock`.
-With [direnv](https://direnv.net/), `.envrc` loads it when entering the repository, once allowed with `direnv allow` after reading it.
+`nix develop` provides every tool the checks use, at the versions of the nixpkgs commit pinned by [`flake.lock`](flake.lock).
+With [direnv](https://direnv.net/), [`.envrc`](.envrc) loads it when entering the repository, once allowed with `direnv allow` after reading it.
 
 [`flake.nix`](flake.nix) builds its checks and setups with the modules of [devkit](https://github.com/sic-lang/devkit), whose [skills](https://github.com/sic-lang/devkit/tree/main/skills) describe those that the modules provide.
 `nix run '.#setup'` runs every setup you confirm, and `nix run '.#setup-<name>'` one of them.
@@ -94,8 +94,8 @@ It never overwrites a file that differs from the recommended one unless given `-
 `nix run '.#build-site'` builds into `book/` the site that GitHub Pages publishes at each push to `main`, so that `book/index.html` shows it as it will be published.
 The site has three parts, in this order:
 
-- the book of the correspondence between the RFCs and the formalization, whose pages `theory/Correspondence.lean` writes, with each formula of the RFCs and the source of the declarations that formalize it, after a page of how many of the names of each page are formalized;
-- the graph of the imports of the modules of `Sic/` with the rules of their imports, which `theory/Imports.lean` writes;
+- the book of the correspondence between the RFCs and the formalization, whose pages [`theory/Correspondence.lean`](theory/Correspondence.lean) writes, with each formula of the RFCs and the source of the declarations that formalize it, after a page of how many of the names of each page are formalized;
+- the graph of the imports of the modules of `Sic/` with the rules of their imports, which [`theory/Imports.lean`](theory/Imports.lean) writes;
 - the documentation of the metatheory, which `nix run '.#docs'` generates with [doc-gen4](https://github.com/leanprover/doc-gen4), in `book/theory/`.
 
 The flake pins the commit of the RFCs whose names the pages list: `nix flake update rfcs` follows their changes.
