@@ -47,10 +47,7 @@ def TypedRen.Base (sig : Signature) {k : Nat} {Γ Δ : Scope} (ctx' : Context k 
     (ctx : Context k Δ) : Prop :=
   ∃ α : Ren Γ Δ, TypedRen sig ctx' α ctx ∧ ∀ {a} (x : Var Δ a), θ x = Var.eta (α x)
 
-/-- A typed renaming lifted under variables gives each variable the abstraction of a variable,
-declared with its type, substituted.
-
-ADE: [`wkIndex`][ADE], in `Definition/Typed/Weakening.agda`. -/
+/-- ADE: [`wkIndex`][ADE], in `Definition/Typed/Weakening.agda`. -/
 theorem TypedRen.Base.lifted {Γ Δ : Scope} {ctx' : Context k Γ} {θ : Subst k Γ Δ}
     {ctx : Context k Δ} :
     Subst.Lifted (@TypedRen.Base sig k) ctx' @θ ctx →
@@ -63,7 +60,6 @@ theorem TypedRen.Base.lifted {Γ Δ : Scope} {ctx' : Context k Γ} {θ : Subst k
       | .zero => by rw [Term.subst_lift_rename_weaken]; exact .zero
       | .succVar hx => by rw [Term.subst_lift_rename_weaken]; exact .succVar (hv hx)⟩
 
-/-- The typed renamings give what the stability of the typing asks of a family of substitutions. -/
 theorem TypedRen.liftable : Subst.Liftable sig (@TypedRen.Base sig k) :=
   .ofSecondOrderIn (fun ⟨_, h, _⟩ => h.wfCtx)
     (fun ⟨α, h, hθ⟩ hX => ⟨α _, hθ _, by
@@ -74,17 +70,12 @@ theorem TypedRen.liftable : Subst.Liftable sig (@TypedRen.Base sig k) :=
       rw [Term.var_subst_of (hθ x)]
       exact .var hctx (hv hx))
 
-/-- The renaming of a context in the context extended by a variable is typed, when the context
-extended is well formed.
-
-ADE: [`step`][ADE], in `Definition/Typed/Weakening.agda`. -/
+/-- ADE: [`step`][ADE], in `Definition/Typed/Weakening.agda`. -/
 theorem TypedRen.weaken {Γ : Scope} {ctx : Context k Γ} {B : Term k Γ} (h : WfCtx sig (ctx.var B)) :
     TypedRen sig (ctx.var B) Ren.weaken ctx :=
   ⟨h, .succVar, .succVar⟩
 
-/-- Two typed renamings compose.
-
-ADE: [`_•ₜ_`][ADE], in `Definition/Typed/Weakening.agda`. -/
+/-- ADE: [`_•ₜ_`][ADE], in `Definition/Typed/Weakening.agda`. -/
 theorem TypedRen.comp {Γ Δ Ξ : Scope} {ctx₁ : Context k Γ} {ctx₂ : Context k Δ}
     {ctx₃ : Context k Ξ} {α₁ : Ren Γ Δ} {α₂ : Ren Δ Ξ} (h₁ : TypedRen sig ctx₁ α₁ ctx₂)
     (h₂ : TypedRen sig ctx₂ α₂ ctx₃) : TypedRen sig ctx₁ (fun x => α₁ (α₂ x)) ctx₃ :=
@@ -96,9 +87,7 @@ theorem TypedRen.comp {Γ Δ Ξ : Scope} {ctx₁ : Context k Γ} {ctx₂ : Conte
       ← Term.rename_rename_of (Ren.liftN_comp_of _ (α₁ := α₁) (α₂ := α₂) (fun _ => rfl))]
     exact h₁.secondOrderIn (h₂.secondOrderIn hX)⟩
 
-/-- A typed renaming lifted under a variable, whose type, renamed, is a type.
-
-ADE: [`lift`][ADE], in `Definition/Typed/Weakening.agda`. -/
+/-- ADE: [`lift`][ADE], in `Definition/Typed/Weakening.agda`. -/
 theorem TypedRen.lift {Γ Δ : Scope} {ctx' : Context k Γ} {α : Ren Γ Δ} {ctx : Context k Δ}
     {A : Term k Δ} (h : TypedRen sig ctx' α ctx) (hA : WfType sig ctx' (A.rename α)) :
     TypedRen sig (ctx'.var (A.rename α)) (Ren.lift α) (ctx.var A) :=

@@ -227,8 +227,6 @@ where
   update_zero {n : Nat} (i : Fin n) : update 𝟘ᶜ i Grade.zero = 𝟘ᶜ :=
     funext fun _ => by show (if _ then _ else _) = _; split <;> rfl
 
-/-- A vector extended by the grades of the variables of a telescope, renamed under them, is the
-vector renamed, extended. -/
 theorem rename_extendParams {Γ : Scope} : {Δ : Scope} → (γ : GradeVector Δ.length) → (r : Grade) →
     (ps : List Parameter) → (α : Ren Γ Δ) →
       (γ.extendParams r ps).rename (Ren.liftN ps.length α) = (γ.rename α).extendParams r ps
@@ -238,8 +236,6 @@ theorem rename_extendParams {Γ : Scope} : {Δ : Scope} → (γ : GradeVector Δ
       (Ren.lift α)).trans
       (congrArg (fun δ => extendParams δ r ps) (rename_commutes.rename_extend γ _ α))
 
-/-- A vector extended by the grades `g`, renamed under the new variables, is the vector renamed,
-extended. -/
 theorem rename_extendGrades {Γ : Scope} : {Δ : Scope} → (γ : GradeVector Δ.length) →
     (g : Nat → Grade) → (ps : List Parameter) → (α : Ren Γ Δ) →
       (γ.extendGrades g ps).rename (Ren.liftN ps.length α) = (γ.rename α).extendGrades g ps
@@ -250,8 +246,6 @@ theorem rename_extendGrades {Γ : Scope} : {Δ : Scope} → (γ : GradeVector Δ
       (congrArg (fun δ => extendGrades δ (fun l => g (l + 1)) ps)
         (rename_commutes.rename_extend γ _ α))
 
-/-- A vector extended by the grades of the recursive results, renamed under them, is the vector
-renamed, extended. -/
 theorem rename_extendResults {Γ : Scope} : {Δ : Scope} → (γ : GradeVector Δ.length) →
     (e : Nat → Grade) → (ns : List (Nest Name)) → (ps : List Parameter) → (α : Ren Γ Δ) →
       (γ.extendResults e ns ps).rename (Ren.liftN (Telescope.nestResultParams ns ps).length α) =
@@ -265,10 +259,7 @@ theorem rename_extendResults {Γ : Scope} : {Δ : Scope} → (γ : GradeVector �
   | _, _, _, [], _, _ | _, _, _, .direct _ :: _, [], _ | _, _, _, .inst _ :: _, [], _
   | _, _, _, .plain :: _, [], _ => rfl
 
-/-- A vector renamed by the weakening is the vector extended by the grade `𝟘` of the new variable,
-which is the image of none.
-
-ADE: [`wkConₘ`][ADE], in `Graded/Context/Weakening.agda`. -/
+/-- ADE: [`wkConₘ`][ADE], in `Graded/Context/Weakening.agda`. -/
 theorem rename_weaken {Γ : Scope} {e : Scope.Entry} (γ : GradeVector Γ.length) :
     γ.rename (Ren.weaken (e := e)) = γ ∙ Grade.zero :=
   (rename_commutes.rename_succ γ (fun x => x)).trans (congrArg (· ∙ Grade.zero) (rename_id γ))

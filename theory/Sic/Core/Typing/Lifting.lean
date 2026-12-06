@@ -113,9 +113,6 @@ theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : T
     exact (Destructors.Lifts.sublist
       (hb ⟨fun _ => .type, fun _ => .unrestrictedUnrestricted⟩)).nodup hc
 
-/-- A type declaration of a well-formed signature one of whose types has the name of a lifting is
-the lifting of a type of a type declaration of the signature, with the destructors of this type
-lifted. -/
 theorem WfSig.lifting_inv {E : TypeDeclaration} {F : Name} {S : List Nat} :
     {sig : Signature} → WfSig sig → .typeDeclaration E ∈ sig → Lifting.name F S ∈ E.names →
       ∃ (decl : TypeDeclaration) (F' : Name) (S' : List Nat) (ns : List Name)
@@ -155,9 +152,6 @@ theorem WfSig.lifts {sig : Signature} (h : WfSig sig) {decl : TypeDeclaration}
   obtain rfl := TypeDeclaration.lifting_body he
   exact ⟨T, hT, hn, hb⟩
 
-/-- A type declaration of a well-formed signature one of whose types has the name of a lifting is
-the lifting of a type of a type declaration of the signature before it, with the destructors of
-this type lifted in the signature before it. -/
 theorem WfSig.lifting_inv_before {E : TypeDeclaration} {F : Name} {S : List Nat}
     {sig₁ : Signature} :
     (pre : Signature) → WfSig (pre ++ .typeDeclaration E :: sig₁) → Lifting.name F S ∈ E.names →

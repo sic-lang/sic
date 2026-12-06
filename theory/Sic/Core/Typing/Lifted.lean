@@ -88,7 +88,6 @@ structure Subst.Liftable (sig : Signature)
 
 variable {Base : ∀ {Γ Δ : Scope}, Context k Γ → Subst k Γ Δ → Context k Δ → Prop}
 
-/-- A lifted substitution, lifted under the variables of a telescope. -/
 theorem Subst.Lifted.append {Γ Δ : Scope} {ctx' : Context k Γ} {θ : Subst k Γ Δ}
     {ctx : Context k Δ} :
     {ps : List Parameter} → (Θ : Telescope k Δ ps) → Lifted @Base ctx' @θ ctx →
@@ -96,9 +95,6 @@ theorem Subst.Lifted.append {Γ Δ : Scope} {ctx' : Context k Γ} {θ : Subst k 
   | [], .nil, h => h
   | _ :: _, .cons _ _ A Θ, h => Subst.Lifted.append Θ (h.var A)
 
-/-- The image of a second-order variable by a lifted substitution is the abstraction of a variable
-declared with its telescope and its type, substituted, when the substitutions of the family give
-such images. -/
 theorem Subst.Lifted.secondOrderIn
     (hB : ∀ {Γ Δ : Scope} {ctx' : Context k Γ} {θ : Subst k Γ Δ} {ctx : Context k Δ}
       {ps : List Parameter} {ψ : ResultOwnership Grading.Grade ps.length}
@@ -121,9 +117,6 @@ theorem Subst.Lifted.secondOrderIn
     · rw [Telescope.subst_lift_rename_weaken, Term.subst_liftN_lift_rename_weaken]
       exact .succVar hYin
 
-/-- A family gives what the stability of the typing asks when the image of each second-order
-variable by its substitutions is the abstraction of a variable declared with its telescope and its
-type, substituted: the rules `(var_X)` and `(var_X≡)` type the image at arguments. -/
 theorem Subst.Liftable.ofSecondOrderIn
     (wfCtx : ∀ {Γ Δ : Scope} {ctx' : Context k Γ} {θ : Subst k Γ Δ} {ctx : Context k Δ},
       Base ctx' @θ ctx → WfCtx sig ctx')
@@ -219,10 +212,7 @@ structure Subst.Stable (sig : Signature)
     EqTelescope sig ctx Θ₁ Θ₂ κ → Lifted @Base ctx' @θ ctx →
       EqTelescope sig ctx' (Θ₁.subst θ) (Θ₂.subst θ) κ
 
-/-- The judgments in a context are stable under the lifted substitutions of a family that gives what
-`Subst.Liftable` says.
-
-ADE: [`wk`][ADE], in `Definition/Typed/Weakening.agda`.
+/-- ADE: [`wk`][ADE], in `Definition/Typed/Weakening.agda`.
 
 ADE: [`wkEq`][ADE], in `Definition/Typed/Weakening.agda`.
 

@@ -30,8 +30,6 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-- In a signature whose entries have their ownerships, the ownership of the result of each
-recursive destructor of a block of codata types is a constant, at each instance. -/
 theorem OwnershipSig.recursiveResult {sig : Signature} (hs : OwnershipSig sig)
     {decl : TypeDeclaration} (hm : .typeDeclaration decl ∈ sig)
     (ι : Instance decl.sorts decl.grades)
@@ -132,9 +130,6 @@ where
     | .nil => .nil
     | .cons ht hr hts => .cons (ownership hds ht) hr (ownershipArgs hds hts)
 
-/-- The value of the body of each constant definition of a signature whose names are distinct and
-whose entries have their ownerships has the ownership of the definition, in its mode, without
-variable, in the whole signature, which has the entries of the signature before it. -/
 theorem OwnershipSig.constantDefinition_ownership {sig : Signature} (hs : OwnershipSig sig)
     (hds : sig.Distinct) {d : ConstantDefinition} (hd : .constantDefinition d ∈ sig)
     (ι : Instance d.sorts d.grades) :

@@ -27,12 +27,10 @@ variable {k : Nat}
 
 /-! ## Levels of the Variables -/
 
-/-- The level of a variable is below the length of its scope. -/
 theorem Var.level_lt : {Γ : Scope} → {e : Scope.Entry} → (x : Var Γ e) → x.level < Γ.length
   | _ :: _, _, .zero => Nat.lt_succ_self _
   | _ :: _, _, .succ x => Nat.lt_succ_of_lt x.level_lt
 
-/-- Each level below the length of a scope is that of one of its variables. -/
 theorem Var.exists_level : (Γ : Scope) → (i : Nat) → i < Γ.length →
     ∃ (e : Scope.Entry) (x : Var Γ e), x.level = i
   | e :: Γ, i, h =>
@@ -41,7 +39,6 @@ theorem Var.exists_level : (Γ : Scope) → (i : Nat) → i < Γ.length →
       have ⟨e', x, hx⟩ := Var.exists_level Γ i (Nat.lt_of_le_of_ne (Nat.le_of_lt_succ h) hi)
       ⟨e', .succ x, hx⟩
 
-/-- Two variables of a scope with the same level are the same variable. -/
 theorem Var.eq_of_level : {Γ : Scope} → {e e' : Scope.Entry} → (x : Var Γ e) → (y : Var Γ e') →
     x.level = y.level → (⟨e, x⟩ : Σ e, Var Γ e) = ⟨e', y⟩
   | _ :: _, _, _, .zero, .zero, _ => rfl
@@ -52,7 +49,6 @@ theorem Var.eq_of_level : {Γ : Scope} → {e e' : Scope.Entry} → (x : Var Γ 
     cases this
     rfl
 
-/-- The renaming that skips a variable reaches no variable of its level. -/
 theorem Var.skip_level_ne {e' : Scope.Entry} : {Γ : Scope} → {e : Scope.Entry} → (x : Var Γ e) →
     (y : Var (Scope.remove Γ x) e') → (x.skip y).level ≠ x.level
   | _ :: _, _, .zero, y => Nat.ne_of_lt y.level_lt
@@ -63,9 +59,6 @@ theorem Var.skip_level_ne {e' : Scope.Entry} : {Γ : Scope} → {e : Scope.Entry
 
 /-! ## Substitutions That Differ at the Variables That Do Not Occur -/
 
-/-- What reads two substitutions alike when they differ at one variable with the property `P` reads
-them alike when they differ at any variables with this property: the first one is changed into the
-second one a variable at a time, in the order of their levels. -/
 theorem Subst.eq_of_each {β : Type} {Ξ Γ : Scope} (f : Subst k Ξ Γ → β)
     (P : ∀ {e : Scope.Entry}, Var Γ e → Prop)
     (hf : ∀ {e : Scope.Entry} (x : Var Γ e) (σ σ' : Subst k Ξ Γ), P x →
@@ -110,8 +103,6 @@ theorem Subst.eq_of_each {β : Type} {Ξ Γ : Scope} (f : Subst k Ξ Γ → β)
     funext fun _ => funext fun x => ite_eq_left x.level_lt
   rw [← hmix Γ.length, e]
 
-/-- Two substitutions that give the same abstractions to the variables that occur in a term give it
-the same term. -/
 theorem Term.subst_eq_of_avoids {Ξ Γ : Scope} {A : Term k Γ} {σ σ' : Subst k Ξ Γ}
     (h : ∀ {e : Scope.Entry} (x : Var Γ e), σ x = σ' x ∨ A.Avoids x) : A.subst σ = A.subst σ' :=
   Subst.eq_of_each (fun σ => A.subst σ) (fun x => A.Avoids x)
@@ -121,8 +112,6 @@ theorem Term.subst_eq_of_avoids {Ξ Γ : Scope} {A : Term k Γ} {σ σ' : Subst 
         Term.subst_rename_of (θ' := fun y => σ (x.skip y))
           (fun y => (hσ (x.skip y) (Var.skip_level_ne x y)).symm)]) h
 
-/-- Two substitutions that give the same abstractions to the variables that occur in a telescope
-give it the same telescope. -/
 theorem Telescope.subst_eq_of_avoids {Ξ Γ : Scope} {ps : List Parameter} {Θ : Telescope k Γ ps}
     {σ σ' : Subst k Ξ Γ} (h : ∀ {e : Scope.Entry} (x : Var Γ e), σ x = σ' x ∨ Θ.Avoids x) :
     Θ.subst σ = Θ.subst σ' :=
@@ -133,8 +122,6 @@ theorem Telescope.subst_eq_of_avoids {Ξ Γ : Scope} {ps : List Parameter} {Θ :
         Telescope.subst_rename_of (θ' := fun y => σ (x.skip y))
           (fun y => (hσ (x.skip y) (Var.skip_level_ne x y)).symm)]) h
 
-/-- Two substitutions that give the same abstractions to the variables that occur in arguments give
-them the same arguments. -/
 theorem Args.subst_eq_of_avoids {Ξ Γ : Scope} {ps : List Parameter} {ts : Args k Γ ps}
     {σ σ' : Subst k Ξ Γ} (h : ∀ {e : Scope.Entry} (x : Var Γ e), σ x = σ' x ∨ ts.Avoids x) :
     ts.subst σ = ts.subst σ' :=
@@ -145,8 +132,6 @@ theorem Args.subst_eq_of_avoids {Ξ Γ : Scope} {ps : List Parameter} {ts : Args
         Args.subst_rename_of (θ' := fun y => σ (x.skip y))
           (fun y => (hσ (x.skip y) (Var.skip_level_ne x y)).symm)]) h
 
-/-- Two substitutions that differ at variables with the property `P` give, under new variables, the
-same abstractions to the variables that are not these. -/
 theorem Subst.liftN_eq_or {Ξ Γ : Scope} {P : ∀ {e : Scope.Entry}, Var Γ e → Prop} :
     (n : Nat) → {σ σ' : Subst k Ξ Γ} → (∀ {e : Scope.Entry} (x : Var Γ e), σ x = σ' x ∨ P x) →
       ∀ {e : Scope.Entry} (z : Var (Γ.extend n) e),
@@ -169,18 +154,15 @@ theorem Subst.liftN_eq_or {Ξ Γ : Scope} {P : ∀ {e : Scope.Entry}, Var Γ e �
 
 /-! ## Levels of the Terms in Which a Variable Does Not Occur -/
 
-/-- A variable that does not occur in a term does not occur in it at other levels. -/
 theorem Term.Avoids.substLevels {k' : Nat} {Γ : Scope} {e : Scope.Entry} {x : Var Γ e}
     {A : Term k Γ} (ls' : Fin k → Level k') : A.Avoids x → (A.substLevels ls').Avoids x
   | ⟨A', hA'⟩ => ⟨A'.substLevels ls', by rw [hA', Term.substLevels_rename]⟩
 
-/-- A variable that does not occur in a telescope does not occur in it at other levels. -/
 theorem Telescope.Avoids.substLevels {k' : Nat} {Γ : Scope} {e : Scope.Entry} {x : Var Γ e}
     {ps : List Parameter} {Θ : Telescope k Γ ps} (ls' : Fin k → Level k') :
     Θ.Avoids x → (Θ.substLevels ls').Avoids x
   | ⟨Θ', hΘ'⟩ => ⟨Θ'.substLevels ls', by rw [hΘ', Telescope.substLevels_rename]⟩
 
-/-- A variable that does not occur in arguments does not occur in them at other levels. -/
 theorem Args.Avoids.substLevels {k' : Nat} {Γ : Scope} {e : Scope.Entry} {x : Var Γ e}
     {ps : List Parameter} {ts : Args k Γ ps} (ls' : Fin k → Level k') :
     ts.Avoids x → (ts.substLevels ls').Avoids x
@@ -188,7 +170,6 @@ theorem Args.Avoids.substLevels {k' : Nat} {Γ : Scope} {e : Scope.Entry} {x : V
 
 /-! ## Variables That Occur -/
 
-/-- A variable occurs in its application to arguments. -/
 theorem Term.not_avoids_var {Γ : Scope} {e : Scope.Entry} (x : Var Γ e)
     (ts : Args k Γ e.params) : ¬ (Term.var x ts).Avoids x := by
   intro ⟨A', hA'⟩
@@ -204,8 +185,6 @@ theorem Term.not_avoids_var {Γ : Scope} {e : Scope.Entry} (x : Var Γ e)
     exact Var.skip_level_ne x y (hl _ rfl _ _ hA')
   | _ => simp [Term.rename] at hA'
 
-/-- A variable that does not occur in the application of a variable to arguments does not occur
-in the arguments. -/
 theorem Term.Avoids.var_args {Γ : Scope} {e e' : Scope.Entry} {y : Var Γ e'} {x : Var Γ e}
     {ts : Args k Γ e.params} : (Term.var x ts).Avoids y → ts.Avoids y := by
   intro ⟨A', hA'⟩

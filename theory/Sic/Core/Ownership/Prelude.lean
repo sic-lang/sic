@@ -66,9 +66,6 @@ theorem Ownership.pack {sig : Signature} (hpre : sig.HasPrelude) {Γ : Scope}
 
 /-! ## Recursors of the Pair, of the Unit and of the Type of Positions -/
 
-/-- The recursor on a term of the pair has the ownership of its branch, checked with the ownership
-`o` of the term times the requirement of each field, times the grade `⌜m⌝ · r` of the recursor times
-the grade of the field, for its variable. -/
 theorem Ownership.pairRecursor (hpre : sig.HasPrelude) {Γ : Scope} {φ : Var Γ .var → Grade}
     {m : Mode} {q : Quality} {ls : List (Level k)} {p ρ r ς χ o p' : Grade} {κ : Universe k}
     {as : InstanceArgs k Γ Prelude.pairScope} {t : Term k Γ} {C : Term k (.var :: Γ)}
@@ -106,7 +103,6 @@ theorem Ownership.pairRecursor (hpre : sig.HasPrelude) {Γ : Scope} {φ : Var Γ
     | 0, rfl =>
       exact nomatch (show Nest.inst ms ∈ [Nest.plain, Nest.plain] from List.mem_of_getElem? hms)
 
-/-- The recursor on a term of the unit has the ownership of its branch. -/
 theorem Ownership.unitRecursor (hpre : sig.HasPrelude) {Γ : Scope} {φ : Var Γ .var → Grade}
     {m : Mode} {l : Level k} {r ς χ o p' : Grade} {κ : Universe k} {t u : Term k Γ}
     {C : Term k (.var :: Γ)}
@@ -142,9 +138,6 @@ theorem Ownership.unitRecursor (hpre : sig.HasPrelude) {Γ : Scope} {φ : Var Γ
     | 0, rfl =>
       exact nomatch (show Nest.inst ms ∈ ([] : List (Nest Name)) from List.mem_of_getElem? hms)
 
-/-- The recursor on a term of the type of positions has the ownership of its branches, each checked
-with the ownership `o` of the term times the requirement of its field, times the grade `⌜m⌝ · r`
-of the recursor times the grade of the field, for its variable. -/
 theorem Ownership.stepRecursor (hpre : sig.HasPrelude) {Γ : Scope} {φ : Var Γ .var → Grade}
     {m : Mode} {q : Quality} {ls : List (Level k)} {p q' ρ r ς χ o p' : Grade} {κ : Universe k}
     {as : InstanceArgs k Γ Prelude.stepScope} {t : Term k Γ} {C : Term k (.var :: Γ)}
@@ -191,8 +184,6 @@ theorem Ownership.stepRecursor (hpre : sig.HasPrelude) {Γ : Scope} {φ : Var Γ
 
 /-! ## Unpacking -/
 
-/-- The ownerships of the variables extended by those of the variables of a telescope are the same
-for two ownerships `o₁` and `o₂` that give each entry the same ownership. -/
 theorem Ownership.extendFields_congr {o₁ o₂ g : Grade}
     (h : ∀ p : Parameter, (o₁ * p.requirement) * (g * p.usage) =
       (o₂ * p.requirement) * (g * p.usage)) :

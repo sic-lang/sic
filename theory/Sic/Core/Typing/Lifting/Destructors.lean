@@ -44,7 +44,6 @@ variable {sig : Signature} {k : Nat}
 
 /-! ## Telescopes in a Sort -/
 
-/-- A telescope in a sort is a telescope in each sort that bounds it. -/
 theorem WfTelescope.mono {Γ : Scope} {κ κ' : Universe k} (hκ : κ ≼ κ') :
     {ps : List Parameter} → {ctx : Context k Γ} → {Θ : Telescope k Γ ps} →
       WfTelescope sig ctx Θ κ → WfTelescope sig ctx Θ κ'
@@ -54,8 +53,6 @@ theorem WfTelescope.mono {Γ : Scope} {κ κ' : Universe k} (hκ : κ ≼ κ') :
 
 /-! ## Telescopes Used More -/
 
-/-- A telescope in a sort, whose entries are used `r` times more, is a telescope in this sort: an
-entry without use at run time stays one. -/
 theorem WfTelescope.scale {Γ : Scope} {κ : Universe k} (r : Grade) :
     {ps : List Parameter} → {ctx : Context k Γ} → {Θ : Telescope k Γ ps} →
       WfTelescope sig ctx Θ κ → WfTelescope sig ctx (Θ.scale r) κ
@@ -64,15 +61,12 @@ theorem WfTelescope.scale {Γ : Scope} {κ : Universe k} (r : Grade) :
     .cons hA hκ₁ (WfTelescope.scale (Γ := .var :: Γ) r hΘ)
       (fun h => Mode.mul_mode_ne_oneOne r _ (hp h))
 
-/-- A term of a scope extended by as many variables, one more of which is in the scope. -/
 theorem Term.cast_extend_succ {Γ : Scope} {n m : Nat} (h' : n = m) (h : n + 1 = m + 1)
     (B : Term k (Γ.extend (n + 1))) :
     (h ▸ B : Term k (Γ.extend (m + 1))) = (h' ▸ B : Term k (Scope.extend (.var :: Γ) m)) := by
   subst h'
   rfl
 
-/-- A term of a sort in a context extended by a telescope is one in the context extended by the
-telescope whose entries are used `r` times more, which has the same types. -/
 theorem HasType.append_scale {Γ : Scope} (r : Grade) {κ : Universe k} :
     {ps : List Parameter} → {ctx : Context k Γ} → {Θ : Telescope k Γ ps} →
       {B : Term k (Γ.extend ps.length)} →
@@ -92,9 +86,6 @@ variable {decl : TypeDeclaration} {D : Name}
   {ls : List (Level k)} {ps : List Grade} {hqp : Instance.AsMany decl.sorts decl.grades qs ps}
   {hl : ls.length = decl.levels}
 
-/-- The observation of a term of an instance of a codata type by a destructor, as an abstraction
-over the variables of its telescope, is a term of its result, in the context extended by this
-telescope, both at the observations of the term by the destructors before it. -/
 theorem HasType.observation (hT : sig.HasCodataType D decl T)
     (hadm : decl.constraint hqp.inst) {Γ : Scope} {ctx : Context k Γ}
     {as : InstanceArgs k Γ decl.scope} {t : Term k Γ}
@@ -125,7 +116,6 @@ theorem HasType.observation (hT : sig.HasCodataType D decl T)
 
 /-! ## Sort and Names of a Lifting -/
 
-/-- A level below a level is below this level joined to others. -/
 theorem Level.le_joins {l' : Level k} :
     (ls : List (Level k)) → (l : Level k) → l' ≤ l → l' ≤ l.joins ls
   | [], _, h => h
@@ -134,8 +124,6 @@ theorem Level.le_joins {l' : Level k} :
 
 /-! ## Typing of the Destructors Lifted -/
 
-/-- The grade of the result of a destructor of a lifting whose motives are propositions has no use
-at run time. -/
 theorem Lifting.resultGrade_prop_mode (p : Grade) :
     (Lifting.resultGrade .prop p).mode ≠ .oneOne :=
   Mode.mul_zeroOne_grade_mode_ne_oneOne p.mode

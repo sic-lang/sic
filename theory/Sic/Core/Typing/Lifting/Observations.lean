@@ -92,10 +92,6 @@ def Subst.Observes.Base (sig : Signature) {k : Nat} {decl : TypeDeclaration} (D 
   ∃ (as : InstanceArgs k Γ decl.scope) (t : Term k Γ),
     Subst.Observes sig D T qs ls ps hqp hl as t ctx' @θ ctx
 
-/-- A substitution that observes a term, followed by the observation of the term by a destructor,
-observes the term, in the context extended by a second-order variable whose telescope and type,
-substituted, are the telescope and the result of the destructor, at the observations of the term by
-the destructors before it. -/
 theorem Subst.Observes.snoc {Γ Ξ : Scope} {as : InstanceArgs k Γ decl.scope} {t : Term k Γ}
     {ctx' : Context k Γ} {θ : Subst k Γ Ξ} {ctx : Context k Ξ}
     (h : Subst.Observes sig D T qs ls ps hqp hl as t ctx' @θ ctx) {d : Name} {p q ς : Grade}
@@ -129,8 +125,6 @@ theorem Subst.Observes.snoc {Γ Ξ : Scope} {as : InstanceArgs k Γ decl.scope} 
       rw [Telescope.subst_snoc_rename_weaken, Term.subst_liftN_snoc_rename_weaken]
       exact h.secondOrderIn hX
 
-/-- A substitution that observes a term, lifted under variables, observes the term, renamed, when
-the context of the substitution is well formed. -/
 theorem Subst.Observes.Base.lifted {Γ Ξ : Scope} {ctx' : Context k Γ} {θ : Subst k Γ Ξ}
     {ctx : Context k Ξ} :
     Subst.Lifted (@Subst.Observes.Base sig k decl D T qs ls ps hqp hl) ctx' @θ ctx →
@@ -174,9 +168,6 @@ theorem Subst.Observes.Base.lifted {Γ Ξ : Scope} {ctx' : Context k Γ} {θ : S
             exact Term.rename_subst_of (Subst.liftN_rename_after_of ps'.length
               (fun x => hd.obsSubstOf_rename Ren.weaken D qs ls ps as t x)) _
 
-/-- The substitutions that observe a term of an instance of a codata type of the signature, which
-its constraint admits, give what the stability of the typing asks of a family of substitutions: the
-rules `(d)` and `(d_≡)` type the observation of the term at arguments. -/
 theorem Subst.Observes.liftable (hT : sig.HasCodataType D decl T)
     (hadm : decl.constraint hqp.inst) :
     Subst.Liftable sig (@Subst.Observes.Base sig k decl D T qs ls ps hqp hl) where
@@ -340,11 +331,6 @@ theorem WfDestructors.observations (hT : sig.HasCodataType D decl T)
         (Subst.snoc (e := .secondOrder ps₀ ψ₀) @θ' (t.observation D qs ls ps as d₀ ps₀)) @θ
         (fun x => hβ x) hO (fun h'' => link (.there h'')) h'
 
-/-- The arguments and the result of a destructor of a codata type of a well-formed signature, at an
-instance that its constraint admits, at variables that a typed renaming of its parameters gives,
-and at the observations of a term of this instance by the destructors before it: the arguments are
-a telescope in the universe of the level of the sort of the type, and the result, when the
-destructor is not recursive, is in a sort that this sort bounds. -/
 theorem Destructors.Pos.hasType_observations (hT : sig.HasCodataType D decl T)
     (hadm : decl.constraint hqp.inst) {Γ : Scope} {ctx' : Context k Γ}
     {α : Ren Γ decl.scope}

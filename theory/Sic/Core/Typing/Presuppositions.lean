@@ -371,20 +371,16 @@ RFC: `\mathsf{presup}_\Gamma.\Theta_\equiv`
 ADE: [`wf`][ADE], in `Definition/Typed/Properties/Well-formed.agda`. -/
 theorem contextPresuppositions : ContextPresuppositions := jointPresuppositions.2
 
-/-- A well-formed type declaration introduces names of types that no entry of the signature does. -/
 theorem WfTypeDeclaration.fresh {sig : Signature} {decl : TypeDeclaration} :
     WfTypeDeclaration sig decl → ∀ e ∈ sig, ∀ D ∈ decl.names, D ∉ e.names
   | .data _ _ _ _ _ _ h => h
   | .codata _ _ _ _ _ _ h => h
 
-/-- The type declaration that ends a well-formed signature is well formed in the signature before
-it, and names each of its types once. -/
 theorem WfSig.typeDeclaration_inv {decl : TypeDeclaration} {sig : Signature} :
     WfSig (.typeDeclaration decl :: sig) → WfTypeDeclaration sig decl ∧ decl.names.Nodup
   | .typeDeclaration h hn _ => ⟨h, hn⟩
   | .lifting h _ _ => ⟨h, List.pairwise_singleton _ _⟩
 
-/-- The last entry of a well-formed signature introduces names that no entry before it does. -/
 theorem WfSig.fresh {e : Entry} {sig : Signature} :
     WfSig (e :: sig) → ∀ e' ∈ sig, ∀ n ∈ e.names, n ∉ e'.names
   | .constantDefinition _ h, e', he', n, hn => by

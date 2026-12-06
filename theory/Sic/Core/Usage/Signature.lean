@@ -99,8 +99,6 @@ where
     | .cons hA hΘ => .cons (usage hs hA) (usageTelescope hs hΘ)
     | .sub h hle => .sub (usageTelescope hs h) hle
 
-/-- The body of each constant definition of a well-used signature uses no variable, in the mode of
-the definition, in the whole signature, which has the entries of the signature before it. -/
 theorem UsageSig.constantDefinition_usage {sig : Signature} (hu : UsageSig sig)
     {d : ConstantDefinition} (hd : .constantDefinition d ∈ sig) (ι : Instance d.sorts d.grades) :
     Usage sig 𝟘ᶜ d.mode (d.body ι) := by

@@ -91,10 +91,7 @@ def TypedSubst.Base (sig : Signature) {k : Nat} {Γ Δ : Scope} (ctx' : Context 
     (θ : Subst k Γ Δ) (ctx : Context k Δ) : Prop :=
   ∃ σ : Subst₀ k Γ Δ, TypedSubst sig ctx' σ ctx ∧ (@θ) = (Subst₀.toSubst σ : Subst k Γ Δ)
 
-/-- The term that a typed substitution lifted under variables gives a variable has its type,
-substituted, when the context of the substitution is well formed.
-
-ADE: [`subst-∷∈→⊢∷`][ADE], in `Definition/Typed/Substitution/Primitive/Primitive.agda`. -/
+/-- ADE: [`subst-∷∈→⊢∷`][ADE], in `Definition/Typed/Substitution/Primitive/Primitive.agda`. -/
 theorem TypedSubst.Base.varIn {Γ Δ : Scope} {ctx' : Context k Γ} {θ : Subst k Γ Δ}
     {ctx : Context k Δ} {x : Var Δ .var} {A : Term k Δ} :
     Subst.Lifted (@TypedSubst.Base sig k) ctx' @θ ctx → ctx.VarIn x A → WfCtx sig ctx' →
@@ -113,8 +110,6 @@ theorem TypedSubst.Base.varIn {Γ Δ : Scope} {ctx' : Context k Γ} {θ : Subst 
       rw [Term.subst_lift_rename_weaken]
       exact stableUnderRenaming.hasType ih (TypedRen.weaken (.var hB))
 
-/-- The typed substitutions give what the stability of the typing asks of a family of
-substitutions. -/
 theorem TypedSubst.liftable : Subst.Liftable sig (@TypedSubst.Base sig k) :=
   .ofSecondOrderIn (fun ⟨_, h, _⟩ => h.wfCtx)
     (fun ⟨σ, h, hθ⟩ hX => by
@@ -267,9 +262,7 @@ theorem stableUnderSubstitution : StableUnderSubstitution :=
 
 /-! ## Instantiation of a Telescope -/
 
-/-- A term of a type, both in a context extended by a variable and then by a telescope, in which a
-term of the type of the variable is substituted for it, is a term of the type substituted.
-Its counterpart in ADE is for a substitution lifted.
+/-- Its counterpart in ADE is for a substitution lifted.
 
 ADE: [`subst-⊢∷`][ADE], in `Definition/Typed/Substitution/Primitive/Primitive.agda`. -/
 theorem HasType.subst₀_single_liftN {Γ : Scope} {ps : List Parameter} {ctx : Context k Γ}
@@ -284,9 +277,7 @@ theorem HasType.subst₀_single_liftN {Γ : Scope} {ps : List Parameter} {ctx : 
   rw [Telescope.subst₀_eq_subst, Term.subst₀_liftN_eq_subst, Term.subst₀_liftN_eq_subst]
   exact TypedSubst.liftable.stable.hasType h hθ
 
-/-- A term of a type, both in a context extended by a telescope, at arguments of the telescope, is a
-term of the type at these arguments.
-Its counterpart in ADE is for one variable.
+/-- Its counterpart in ADE is for one variable.
 
 ADE: [`subst-⊢₀`][ADE], in `Definition/Typed/Substitution/Primitive/Primitive.agda`. -/
 theorem HasType.instantiate {Γ : Scope} :
@@ -297,7 +288,6 @@ theorem HasType.instantiate {Γ : Scope} :
   | _ :: ps, _, .cons _ _ _ _, .cons _ _, _, _, h, .cons ht hts =>
     HasType.instantiate (ps := ps) (HasType.subst₀_single_liftN h ht) hts
 
-/-- A type in a context extended by a telescope, at arguments of the telescope, is a type. -/
 theorem WfType.instantiate {Γ : Scope} {ps : List Parameter} {ctx : Context k Γ}
     {Θ : Telescope k Γ ps} {ts : Args k Γ ps} {B : Term k (Γ.extend ps.length)}
     (hts : HasArgs sig ctx ts Θ) : WfType sig (ctx.append Θ) B → WfType sig ctx (B.instantiate ts)

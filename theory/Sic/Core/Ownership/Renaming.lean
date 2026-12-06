@@ -29,9 +29,6 @@ open Sic.Grading
 
 /-! ## Renamed Ownerships -/
 
-/-- The ownerships of the variables extended by those of the variables of a telescope give the
-images of the variables by a renaming lifted under them the same ownerships when the ownerships
-before the extension do. -/
 theorem Ownership.extendFields_liftN :
     {Γ Δ : Scope} → {φ' : Var Γ .var → Grade} → {φ : Var Δ .var → Grade} → {α : Ren Γ Δ} →
       (∀ x, φ' (α x) = φ x) → (o g : Grade) → (ps : List Parameter) →
@@ -43,9 +40,6 @@ theorem Ownership.extendFields_liftN :
     Ownership.extendFields_liftN (Γ := .var :: Γ) (Δ := .var :: Δ) (α := Ren.lift α)
       (fun | .zero => rfl | .succ x => h x) o g ps
 
-/-- The ownerships of the variables extended by those of recursive results give the images of the
-variables by a renaming lifted under them the same ownerships when the ownerships before the
-extension do. -/
 theorem Ownership.extendResults_liftN :
     {Γ Δ : Scope} → {φ' : Var Γ .var → Grade} → {φ : Var Δ .var → Grade} → {α : Ren Γ Δ} →
       (∀ x, φ' (α x) = φ x) → (os es : List Grade) → (n : Nat) →
@@ -56,9 +50,6 @@ theorem Ownership.extendResults_liftN :
     Ownership.extendResults_liftN (Γ := .var :: Γ) (Δ := .var :: Δ) (α := Ren.lift α)
       (fun | .zero => rfl | .succ x => h x) os.tail es.tail n
 
-/-- The ownerships of the variables extended by those of the arguments of a telescope give the
-images of the variables by a renaming lifted under them the same ownerships when the ownerships
-before the extension do. -/
 theorem Ownership.extendArgs_liftN :
     {Γ Δ : Scope} → {φ' : Var Γ .var → Grade} → {φ : Var Δ .var → Grade} → {α : Ren Γ Δ} →
       (∀ x, φ' (α x) = φ x) → (g : Grade) → (ps : List Parameter) → (os : List Grade) →

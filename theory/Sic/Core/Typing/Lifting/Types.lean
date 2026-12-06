@@ -38,8 +38,6 @@ variable {sig : Signature} {k : Nat}
 
 /-! ## Telescopes Followed by an Entry -/
 
-/-- Arguments of a telescope, followed by a term of a type at these arguments, are arguments of the
-telescope followed by this type. -/
 theorem HasArgs.snoc {Γ : Scope} {ctx : Context k Γ} {p : Parameter} {q : Grade} {e : Term k Γ} :
     {ps : List Parameter} → {ts : Args k Γ ps} → {Θ : Telescope k Γ ps} →
       {T : Term k (Γ.extend ps.length)} → HasArgs sig ctx ts Θ →
@@ -49,8 +47,6 @@ theorem HasArgs.snoc {Γ : Scope} {ctx : Context k Γ} {p : Parameter} {q : Grad
     .cons ht (Telescope.subst₀_snoc (ps := ps) q (Subst₀.single t) Θ T ▸
       HasArgs.snoc (T := Term.subst₀ (Subst₀.liftN ps.length (Subst₀.single t)) T) hts he)
 
-/-- A term of a sort in a context extended by a telescope and then by a type is one in the context
-extended by the telescope followed by this type. -/
 theorem HasType.append_snoc {Γ : Scope} {p : Parameter} {q : Grade} {κ : Universe k} :
     {ps : List Parameter} → {ctx : Context k Γ} → {Θ : Telescope k Γ ps} →
       {A : Term k (Γ.extend ps.length)} → {B : Term k (.var :: Γ.extend ps.length)} →
@@ -94,8 +90,6 @@ structure Lifting.Typed (sig : Signature) (s : Quality) {Γ' Γ : Scope} (ctx' :
             (Var.eta (ρ.ren X)))
           (.sort ⟨s, l.level⟩)
 
-/-- The telescope of a motive, in a context extended by an entry, is the telescope of the motive of
-the variable in this context. -/
 theorem Lifting.motiveTelescope_weaken {Γ' Γ : Scope} {e : Scope.Entry} {ps : List Parameter}
     {ψ : ResultOwnership Grade ps.length} (α : Ren Γ' Γ) (X : Var Γ (.secondOrder ps ψ))
     (Θ : Telescope k Γ ps) :
@@ -106,7 +100,6 @@ theorem Lifting.motiveTelescope_weaken {Γ' Γ : Scope} {e : Scope.Entry} {ps : 
   rw [Telescope.rename_snoc, Telescope.rename_rename_of (α₃ := fun x => Ren.weaken (e := e) (α x))
     (fun _ => rfl), Var.eta_rename (e := .secondOrder ps ψ)]
 
-/-- A typed lifting in a context extended by a variable. -/
 theorem Lifting.Typed.weaken {s : Quality} {Γ' Γ : Scope} {ctx' : Context k Γ'}
     {ρ : Lifting k Γ' Γ} {ctx : Context k Γ} {B : Term k Γ'} (h : Lifting.Typed sig s ctx' ρ ctx)
     (hB : WfCtx sig (ctx'.var B)) : Lifting.Typed sig s (ctx'.var B) ρ.weaken ctx where
@@ -134,7 +127,6 @@ theorem Lifting.Typed.weaken {s : Quality} {Γ' Γ : Scope} {ctx' : Context k Γ
     rw [Lifting.motiveTelescope_weaken] at hy
     exact hy
 
-/-- A typed lifting in a context extended by a second-order variable. -/
 theorem Lifting.Typed.weakenSecondOrder {s : Quality} {Γ' Γ : Scope} {ps : List Parameter}
     {ψ : ResultOwnership Grade ps.length} {ctx' : Context k Γ'} {ρ : Lifting k Γ' Γ}
     {ctx : Context k Γ} {Θ : Telescope k Γ' ps} {B : Term k (Γ'.extend ps.length)}
@@ -165,7 +157,6 @@ theorem Lifting.Typed.weakenSecondOrder {s : Quality} {Γ' Γ : Scope} {ps : Lis
     rw [Lifting.motiveTelescope_weaken] at hy
     exact hy
 
-/-- A typed lifting under a variable, whose type is a type. -/
 theorem Lifting.Typed.lift {s : Quality} {Γ' Γ : Scope} {ctx' : Context k Γ'}
     {ρ : Lifting k Γ' Γ} {ctx : Context k Γ} {A : Term k Γ} (h : Lifting.Typed sig s ctx' ρ ctx)
     (hA : WfType sig ctx A) :
@@ -201,8 +192,6 @@ theorem Lifting.Typed.lift {s : Quality} {Γ' Γ : Scope} {ctx' : Context k Γ'}
           rw [e]
           exact hw₂ }
 
-/-- A typed lifting under a second-order variable, whose type is a type in the context extended by
-its telescope. -/
 theorem Lifting.Typed.liftSecondOrder {s : Quality} {Γ' Γ : Scope} {ps : List Parameter}
     {ψ : ResultOwnership Grade ps.length} {ctx' : Context k Γ'} {ρ : Lifting k Γ' Γ}
     {ctx : Context k Γ} {Θ : Telescope k Γ ps} {A : Term k (Γ.extend ps.length)}
@@ -244,8 +233,6 @@ theorem Lifting.Typed.liftSecondOrder {s : Quality} {Γ' Γ : Scope} {ps : List 
           rw [e]
           exact hw₂ }
 
-/-- A typed lifting under the variables of a telescope, in the contexts extended by the telescope
-and by the telescope renamed, when the first one is well formed. -/
 theorem Lifting.Typed.liftN {s : Quality} {Γ' Γ : Scope} : {ps : List Parameter} →
     {ctx' : Context k Γ'} → {ρ : Lifting k Γ' Γ} → {ctx : Context k Γ} → {Θ : Telescope k Γ ps} →
       Lifting.Typed sig s ctx' ρ ctx → WfCtx sig (ctx.append Θ) →
@@ -284,8 +271,6 @@ theorem Term.Lifts.wfType {s : Quality} {v : Lifting.Variables} {Γ'' Γ' Γ : S
 
 /-! ## Arguments That Are Lifted -/
 
-/-- The arguments of an instance lifted, followed by the argument of a variable that is not
-lifted, renamed. -/
 theorem HasInstanceArgs.liftedVar_false {s : Quality} {Γ' Γ Δ₁ Δ : Scope} {ctx' : Context k Γ'}
     {ρ : Lifting k Γ' Γ} {ctx : Context k Γ} {as : InstanceArgs k Γ Δ}
     {as' : InstanceArgs k Γ' Δ₁} {params' : Context k Δ₁} {ρ₀ : Lifting k Δ₁ Δ} {A : Term k Δ}
@@ -310,8 +295,6 @@ theorem HasInstanceArgs.liftedVar_false {s : Quality} {Γ' Γ Δ₁ Δ : Scope} 
     | zero => rfl
     | succ x => exact hc x
 
-/-- The arguments of an instance lifted, followed by the argument of a second-order variable that
-is not lifted, renamed. -/
 theorem HasInstanceArgs.liftedSecondOrder_false {s : Quality} {Γ' Γ Δ₁ Δ : Scope}
     {ps : List Parameter} {ψ : ResultOwnership Grade ps.length} {ctx' : Context k Γ'}
     {ρ : Lifting k Γ' Γ} {ctx : Context k Γ} {as : InstanceArgs k Γ Δ}
@@ -343,8 +326,6 @@ theorem HasInstanceArgs.liftedSecondOrder_false {s : Quality} {Γ' Γ Δ₁ Δ :
     | zero => rfl
     | succ x => exact hc x
 
-/-- The arguments of an instance lifted, followed by the argument of a variable lifted, renamed,
-and by this argument lifted, a type over a term of the argument. -/
 theorem HasInstanceArgs.liftedVar_true {s : Quality} {Γ' Γ Δ₁ Δ : Scope} {ctx' : Context k Γ'}
     {ρ : Lifting k Γ' Γ} {ctx : Context k Γ} {as : InstanceArgs k Γ Δ}
     {as' : InstanceArgs k Γ' Δ₁} {params' : Context k Δ₁} {ρ₀ : Lifting k Δ₁ Δ} {A : Term k Δ}
@@ -376,9 +357,6 @@ theorem HasInstanceArgs.liftedVar_true {s : Quality} {Γ' Γ Δ₁ Δ : Scope} {
   | zero => rfl
   | succ x => exact hc x
 
-/-- The arguments of an instance lifted, followed by the argument of a second-order variable
-lifted, renamed, and by this argument lifted, a type over the telescope of the variable and a term
-of the argument. -/
 theorem HasInstanceArgs.liftedSecondOrder_true {s : Quality} {Γ' Γ Δ₁ Δ : Scope}
     {ps : List Parameter} {ψ : ResultOwnership Grade ps.length} {ctx' : Context k Γ'}
     {ρ : Lifting k Γ' Γ} {ctx : Context k Γ} {as : InstanceArgs k Γ Δ}
