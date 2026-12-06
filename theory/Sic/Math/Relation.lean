@@ -19,7 +19,6 @@ state it.
 
 @[expose] public section
 
-/-- An element accessible for a relation is not above itself by its transitive closure. -/
 theorem Acc.not_transGen_self {α : Sort _} {r : α → α → Prop} {a : α} (h : Acc r a) :
     ¬ Relation.TransGen r a a := by
   have h' := h.transGen
@@ -29,12 +28,10 @@ theorem Acc.not_transGen_self {α : Sort _} {r : α → α → Prop} {a : α} (h
 
 namespace Sic.Math
 
-/-- Two relations between two elements that relate the same elements are equal. -/
 theorem Rel₂.ext_of_iff {α β : Type} {S S' : α → β → Prop} (h : ∀ a b, S a b ↔ S' a b) :
     S = S' :=
   funext fun a => funext fun b => propext (h a b)
 
-/-- Two relations between three elements that relate the same elements are equal. -/
 theorem Rel₃.ext_of_iff {α β γ : Type} {S S' : α → β → γ → Prop}
     (h : ∀ a b c, S a b c ↔ S' a b c) : S = S' :=
   funext fun a => funext fun b => funext fun c => propext (h a b c)
@@ -44,8 +41,6 @@ theorem Rel₃.ext_of_iff {α β γ : Type} {S S' : α → β → γ → Prop}
 def Rel₂.ofGraph {X α β : Type} (P : X → (α → β → Prop) → Prop) : X → α → β → Prop :=
   fun x a b => ∃ S, P x S ∧ S a b
 
-/-- The relation that the graph `P` gives `x` is a relation `S` of the graph at `x`, when the
-relations of the graph at `x` are equivalent to `S`. -/
 theorem Rel₂.ofGraph_eq {X α β : Type} {P : X → (α → β → Prop) → Prop} {x : X}
     {S : α → β → Prop} (h : P x S) (hP : ∀ S', P x S' → ∀ a b, S' a b ↔ S a b) :
     Rel₂.ofGraph P x = S :=
@@ -57,8 +52,6 @@ def Rel₃.ofGraph {X α β γ : Type} (P : X → (α → β → γ → Prop) �
     X → α → β → γ → Prop :=
   fun x a b c => ∃ S, P x S ∧ S a b c
 
-/-- The relation between three elements that the graph `P` gives `x` is a relation `S` of the
-graph at `x`, when the relations of the graph at `x` are equivalent to `S`. -/
 theorem Rel₃.ofGraph_eq {X α β γ : Type} {P : X → (α → β → γ → Prop) → Prop} {x : X}
     {S : α → β → γ → Prop} (h : P x S) (hP : ∀ S', P x S' → ∀ a b c, S' a b c ↔ S a b c) :
     Rel₃.ofGraph P x = S :=

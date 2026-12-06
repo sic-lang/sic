@@ -159,8 +159,6 @@ def odot (m : Mode) (π : Multiplicity) : Mode :=
 
 theorem multiplicities : [zero, one].map multiplicity = [Multiplicity.zero, Multiplicity.one] := rfl
 
-/-- The multiplicities `0` and `1` are closed under multiplication, so that
-`⌜m₁ ·ᵐ m₂⌝ = ⌜m₁⌝ · ⌜m₂⌝`. -/
 theorem multiplicity_mul : ∀ m₁ m₂ : Mode,
     (mul m₁ m₂).multiplicity = m₁.multiplicity * m₂.multiplicity := by
   decide
@@ -248,8 +246,6 @@ RFC: `\mathsf{structure}_m.\mathsf{mode}_{+}`
 RFC: `\mathsf{structure}_m.\mathsf{mode}_{\wedge}` -/
 theorem modeStructure : IsModeStructure := by decide_laws
 
-/-- The projection commutes with the mode of a grade, with the grade of a mode and with the
-product of a mode by a grade. -/
 theorem run_odot :
     (∀ p : Grade, p.mode.run = p.run.mode) ∧
       (∀ m : Mode, m.run.multiplicity = m.grade.run) ∧

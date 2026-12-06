@@ -32,30 +32,23 @@ export Sic.Math.Vector (add add_le_add extend module smul update zero)
 
 /-! ## Properties -/
 
-/-- The zero vector is a unit of the addition. -/
 theorem zero_add {n : Nat} (ν : MultiplicityVector n) : 𝟘ᵛ +ᶜ ν = ν :=
   (MultiplicityVector.module Multiplicity.modality).zero_add ν
 
-/-- The order is reflexive. -/
 theorem le_refl {n : Nat} (ν : MultiplicityVector n) : ν ≤ᶜ ν :=
   (Sic.Math.Vector.preorder Multiplicity.modality).refl ν
 
-/-- Two equal vectors are ordered. -/
 theorem le_of_eq {n : Nat} {ν₁ ν₂ : MultiplicityVector n} (h : ν₁ = ν₂) : ν₁ ≤ᶜ ν₂ :=
   h ▸ le_refl ν₁
 
-/-- The order is transitive. -/
 theorem le_trans {n : Nat} {ν₁ ν₂ ν₃ : MultiplicityVector n} (h₁ : ν₁ ≤ᶜ ν₂) (h₂ : ν₂ ≤ᶜ ν₃) :
     ν₁ ≤ᶜ ν₃ :=
   (Sic.Math.Vector.preorder Multiplicity.modality).trans h₁ h₂
 
-/-- The addition is monotone. -/
 theorem add_le_add' {n : Nat} {ν₁ ν₂ μ₁ μ₂ : MultiplicityVector n} (hν : ν₁ ≤ᶜ ν₂)
     (hμ : μ₁ ≤ᶜ μ₂) : ν₁ +ᶜ μ₁ ≤ᶜ ν₂ +ᶜ μ₂ :=
   Sic.Math.Vector.add_le_add Multiplicity.modality hν hμ
 
-/-- A vector transported along an equality of sizes gives each index the element of its
-transported index. -/
 theorem cast_apply {n n' : Nat} (h : n = n') (ν : MultiplicityVector n) (i : Fin n') :
     (h ▸ ν) i = ν (i.cast h.symm) := by
   subst h

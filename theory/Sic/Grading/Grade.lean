@@ -68,7 +68,6 @@ abbrev zero : Grade := noneNone
 /-- The grade `11ᵖ`, which `linear / linear` names. -/
 abbrev one : Grade := linearLinear
 
-/-- Every grade is one of the seven. -/
 theorem cases (p : Grade) :
     p = noneNone ∨ p = noneLinear ∨ p = noneUnrestricted ∨ p = linearLinear ∨
       p = linearUnrestricted ∨ p = affineLinear ∨ p = unrestrictedUnrestricted := by
@@ -216,12 +215,10 @@ The projection on the run-time multiplicity is a homomorphism of modalities. -/
 RFC: `\mathsf{run}_p` -/
 theorem run_mk (π₁ π₂ : Multiplicity) (h : π₂ = .zero → π₁ = .zero) : run ⟨π₁, π₂, h⟩ = π₁ := rfl
 
-/-- The projection preserves the operations and the units. -/
 theorem run_op : ∀ p q : Grade, (p + q).run = p.run + q.run ∧ (p * q).run = p.run * q.run ∧
     (p ⊓ q).run = p.run ⊓ q.run ∧ zero.run = .zero ∧ one.run = .one :=
   fun _ _ => ⟨rfl, rfl, rfl, rfl, rfl⟩
 
-/-- The projection preserves the order. -/
 theorem run_le {p q : Grade} (h : p ≤ q) : p.run ≤ q.run :=
   ((le_iff p q).1 h).1
 

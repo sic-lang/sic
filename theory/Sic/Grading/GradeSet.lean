@@ -38,7 +38,6 @@ def all : List Grade :=
 theorem mem_all (p : Grade) : p ∈ all := by
   rcases cases p with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [all]
 
-/-- The meet of `g` and of the grades of a list is their greatest lower bound. -/
 theorem isGLB_foldl (L : List Grade) : ∀ g : Grade,
     IsGLB { p | p = g ∨ p ∈ L } (L.foldl (· ⊓ ·) g) := by
   have meet_le : ∀ g x : Grade, g ⊓ x ≤ g ∧ g ⊓ x ≤ x := by decide
