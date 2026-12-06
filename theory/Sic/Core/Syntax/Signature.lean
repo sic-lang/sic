@@ -125,13 +125,14 @@ theorem TypeDeclaration.idxOf_dataTypes {decl : TypeDeclaration} (h : decl.names
   rw [← hn]
   exact h.idxOf_getElem j hl
 
-/-- In a signature whose names are distinct, a name is introduced by one entry at most.
-RFC: `\mathsf{unique}_\Sigma` -/
 /-! ## Uniqueness of the Data Types
 
 In a signature whose names are distinct, an entry introduces distinct names that no other entry
 introduces, and a constant, a data type and its instances are unique, with constructors of distinct
 names. -/
+
+/-- In a signature whose names are distinct, a name is introduced by one entry at most.
+RFC: `\mathsf{unique}_\Sigma` -/
 
 theorem Signature.Distinct.entry_unique : {sig : Signature} → sig.Distinct → {e₁ e₂ : Entry} →
     {n : Name} → e₁ ∈ sig → e₂ ∈ sig → n ∈ e₁.names → n ∈ e₂.names → e₁ = e₂ := by
@@ -949,12 +950,13 @@ theorem Signature.Distinct.position : {sig : Signature} → sig.Distinct → {D 
   simp only [hc]
   exact List.idxOf?_map_of_nodup (TypeDeclaration.codataTypes_nodup (hd.nodup hm)) hh
 
-/-- The destructors of the codata types of a signature, at an instance that the constraint admits,
-of a block of propositions, have grades without use at run time. -/
 /-! ## Erased Destructors
 
 A signature erases the destructors of its blocks of propositions when their grades have no use at
 run time. -/
+
+/-- The destructors of the codata types of a signature, at an instance that the constraint admits,
+of a block of propositions, have grades without use at run time. -/
 
 def Signature.ErasesPropDestructors (sig : Signature) : Prop :=
   ∀ {decl : TypeDeclaration} {D : Name}
