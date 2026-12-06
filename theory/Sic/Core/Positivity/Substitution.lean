@@ -7,14 +7,15 @@ import Sic.Core.Substitution.Levels
 /-!
 # Substitution of the Terms in Which Variables Do Not Occur
 
-A term in which a variable does not occur, as the strict positivity of annex 15 of RFC 36 says it,
-does not read what a substitution gives this variable: two substitutions give it the same term when
-they give the same abstractions to the variables that occur in it, and so do they to a telescope.
+This module proves that a term in which a variable does not occur, as the strict positivity of annex
+15 of RFC 36 says it, does not read what a substitution gives this variable: two substitutions give
+it the same term when they give the same abstractions to the variables that occur in it, and so do
+they to a telescope.
 
 A term in which a variable does not occur is a term of the scope without this variable, renamed, so
-that the property holds for one variable by the composition of a renaming and a substitution; for
-several variables, the substitutions are changed one variable at a time, in the order of the levels
-of the variables, which tell them apart.
+that the property holds for one variable by the composition of a renaming and a substitution.
+For several variables, the substitutions are changed one variable at a time, in the order of the
+levels of the variables, which tell them apart.
 
 ADE have no declared types, and no strict positivity.
 -/
@@ -25,7 +26,9 @@ namespace Sic.Core
 
 variable {k : Nat}
 
-/-! ## Levels of the Variables -/
+/-! ## Levels of the Variables
+
+The levels of the variables of a scope are below its length and tell its variables apart. -/
 
 theorem Var.level_lt : {Γ : Scope} → {e : Scope.Entry} → (x : Var Γ e) → x.level < Γ.length
   | _ :: _, _, .zero => Nat.lt_succ_self _
@@ -57,7 +60,10 @@ theorem Var.skip_level_ne {e' : Scope.Entry} : {Γ : Scope} → {e : Scope.Entry
     | zero => exact Nat.ne_of_gt x.level_lt
     | succ y => exact Var.skip_level_ne x y
 
-/-! ## Substitutions That Differ at the Variables That Do Not Occur -/
+/-! ## Substitutions That Differ at the Variables That Do Not Occur
+
+Two substitutions that give the same abstractions to the variables that occur in a term give it the
+same term, and so do they to a telescope and to arguments. -/
 
 theorem Subst.eq_of_each {β : Type} {Ξ Γ : Scope} (f : Subst k Ξ Γ → β)
     (P : ∀ {e : Scope.Entry}, Var Γ e → Prop)
@@ -152,7 +158,10 @@ theorem Subst.liftN_eq_or {Ξ Γ : Scope} {P : ∀ {e : Scope.Entry}, Var Γ e �
             fun hP => ⟨x, rfl, hP⟩) z
     exact h'.imp id fun ⟨_, hy, x, hx, hP⟩ => ⟨x, by rw [hy, hx]; rfl, hP⟩
 
-/-! ## Levels of the Terms in Which a Variable Does Not Occur -/
+/-! ## Levels of the Terms in Which a Variable Does Not Occur
+
+A variable that does not occur in a term, in a telescope or in arguments does not occur in them at
+other levels. -/
 
 theorem Term.Avoids.substLevels {k' : Nat} {Γ : Scope} {e : Scope.Entry} {x : Var Γ e}
     {A : Term k Γ} (ls' : Fin k → Level k') : A.Avoids x → (A.substLevels ls').Avoids x
@@ -168,7 +177,10 @@ theorem Args.Avoids.substLevels {k' : Nat} {Γ : Scope} {e : Scope.Entry} {x : V
     ts.Avoids x → (ts.substLevels ls').Avoids x
   | ⟨ts', hts'⟩ => ⟨ts'.substLevels ls', by rw [hts', Args.substLevels_rename]⟩
 
-/-! ## Variables That Occur -/
+/-! ## Variables That Occur
+
+A variable occurs in its application to arguments, and a variable that does not occur in such an
+application does not occur in its arguments. -/
 
 theorem Term.not_avoids_var {Γ : Scope} {e : Scope.Entry} (x : Var Γ e)
     (ts : Args k Γ e.params) : ¬ (Term.var x ts).Avoids x := by

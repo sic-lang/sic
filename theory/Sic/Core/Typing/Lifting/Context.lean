@@ -7,9 +7,10 @@ import Sic.Core.Typing.Presuppositions
 /-!
 # Typing of the Parameters of a Lifting
 
-The parameters of a lifting of annex 13 of RFC 36 are well formed when the parameters that it lifts
-are well formed and each parameter lifted is a type, and the renaming of the parameters in the
-parameters lifted is then typed: a type of the declaration is a type of its lifting.
+This module proves that the parameters of a lifting of annex 13 of RFC 36 are well formed when the
+parameters that it lifts are well formed and each parameter lifted is a type, and that the renaming
+of the parameters in the parameters lifted is then typed, so that a type of the declaration is a
+type of its lifting.
 
 The motive of a parameter is a type over a term of this parameter, so that the parameter, at the
 variables of its telescope, has to be a type: `Context.LiftsTypes` states it of each parameter
@@ -29,7 +30,10 @@ open Sic.Grading
 
 variable {sig : Signature} {k : Nat}
 
-/-! ## Contexts Extended by a Telescope -/
+/-! ## Contexts Extended by a Telescope
+
+A context extended by a telescope is well formed only if the context is, and its extension by one
+more type is the context extended by the telescope followed by this type. -/
 
 theorem WfCtx.of_append {Γ : Scope} : {ps : List Parameter} → {ctx : Context k Γ} →
     {Θ : Telescope k Γ ps} → WfCtx sig (ctx.append Θ) → WfCtx sig ctx
@@ -44,7 +48,10 @@ theorem WfCtx.append_snoc {Γ : Scope} {p : Parameter} {q : Grade} : {ps : List 
   | [], _, .nil, _, h => .var h
   | _ :: _, _, .cons _ _ _ _, _, h => WfCtx.append_snoc (Γ := .var :: Γ) h
 
-/-! ## Typed Renamings -/
+/-! ## Typed Renamings
+
+The typed renamings weaken by a second-order variable and lift under the variables of a telescope
+and under a second-order variable. -/
 
 theorem TypedRen.weakenSecondOrder {Γ : Scope} {ps : List Parameter}
     {ψ : ResultOwnership Grade ps.length} {ctx : Context k Γ} {Θ : Telescope k Γ ps}
@@ -93,7 +100,10 @@ theorem TypedRen.liftSecondOrder {Γ Δ : Scope} {ps : List Parameter}
         ← Term.rename_rename_of (Ren.liftN_comp_of _ (α₁ := Ren.weaken) (α₂ := α) (fun _ => rfl))]
       exact .succSecondOrder (h.secondOrderIn hX)⟩
 
-/-! ## Parameters Lifted -/
+/-! ## Parameters Lifted
+
+The renaming of the parameters in the parameters lifted is typed when each parameter lifted is a
+type, at the variables of its telescope, as `Context.LiftsTypes` states. -/
 
 /-- Each parameter of the context at a position of `S`, the first parameter at `0`, is a type, at
 the variables of its telescope, in the context of the parameters before it, extended by it and by

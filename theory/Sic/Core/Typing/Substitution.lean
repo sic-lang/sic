@@ -7,10 +7,10 @@ import Sic.Core.Typing.Renaming
 /-!
 # Substitution of the Typing
 
-The judgments of typing and of equality of annex 15 of RFC 36 are stable under the typed
-substitutions of the first order `Σ; Γ ⊢ σ : Δ`: a judgment in the context `Δ` holds, substituted by
-`σ`, in the context `Γ`, in which the term that `σ` gives each variable of `Δ` has its type,
-substituted.
+This module proves that the judgments of typing and of equality of annex 15 of RFC 36 are stable
+under the typed substitutions of the first order `Σ; Γ ⊢ σ : Δ`: a judgment in the context `Δ`
+holds, substituted by `σ`, in the context `Γ`, in which the term that `σ` gives each variable of `Δ`
+has its type, substituted.
 
 A substitution of the first order is the substitution of the second order `Subst₀.toSubst`, and the
 typed substitutions are a family of substitutions that `Subst.Liftable` accepts: under the binders
@@ -22,17 +22,16 @@ The substitution of the first order gives each second-order variable a variable,
 application of it stays one, whose type the rule `(var_X)` gives.
 The substitutions of the second order, which give abstractions to these variables, are not typed,
 since no rule needs them yet.
-
-The instantiation of the variables of a telescope by arguments of it is the substitution of each
-argument in turn, under the variables after its own, so that a term of a type in a context extended
-by a telescope, at arguments of the telescope, is a term of the type at these arguments.
 -/
 
 @[expose] public section
 
 namespace Sic.Core
 
-/-! ## Typed Substitutions -/
+/-! ## Typed Substitutions
+
+A typed substitution gives each variable a term of its type and each second-order variable a
+variable, both substituted, and the substitution of a term for a variable of its type is one. -/
 
 /-- `Σ; Γ ⊢ σ : Δ`: the substitution `σ` of the first order of the scope `Δ` in the scope `Γ` is
 typed.
@@ -120,7 +119,10 @@ theorem TypedSubst.liftable : Subst.Liftable sig (@TypedSubst.Base sig k) :=
         exact hYin)
     TypedSubst.Base.varIn
 
-/-! ## Stability of the Typing -/
+/-! ## Stability of the Typing
+
+The stability of each judgment in a context under the typed substitutions is a field of
+`StableUnderSubstitution`. -/
 
 /-- The judgments in a context are stable under the typed substitutions of the first order of the
 context.
@@ -258,7 +260,11 @@ theorem stableUnderSubstitution : StableUnderSubstitution :=
       rw [Telescope.subst₀_eq_subst, Telescope.subst₀_eq_subst]
       exact TypedSubst.liftable.stable.eqTelescope h (.base ⟨_, hσ, rfl⟩)⟩
 
-/-! ## Instantiation of a Telescope -/
+/-! ## Instantiation of a Telescope
+
+The instantiation of the variables of a telescope by arguments of it is the substitution of each
+argument in turn, under the variables after its own, so that a term of a type in a context extended
+by a telescope, at arguments of the telescope, is a term of the type at these arguments. -/
 
 /-- Its counterpart in ADE is for a substitution lifted.
 

@@ -13,9 +13,9 @@ import Sic.Core.Typing.Substitution
 /-!
 # Typing of the Types Lifted
 
-A type lifted of annex 13 of RFC 36 is a type of the sort of its level, in the context of the
-lifting, when the type that it lifts is typed and the term at which it is lifted is a term of this
-type.
+This module proves that a type lifted of annex 13 of RFC 36 is a type of the sort of its level, in
+the context of the lifting, when the type that it lifts is typed and the term at which it is lifted
+is a term of this type.
 
 The contexts of a lifting are those of a typed lifting, `Lifting.Typed`: the renaming of the lifting
 is typed, each variable lifted is a type, at the variables of its telescope, and its motive is
@@ -36,7 +36,10 @@ open Sic.Grading
 
 variable {sig : Signature} {k : Nat}
 
-/-! ## Telescopes Followed by an Entry -/
+/-! ## Telescopes Followed by an Entry
+
+A telescope followed by an entry types the arguments of the telescope followed by a term of the
+entry, and extends a context as the telescope and then the entry do. -/
 
 theorem HasArgs.snoc {Γ : Scope} {ctx : Context k Γ} {p : Parameter} {q : Grade} {e : Term k Γ} :
     {ps : List Parameter} → {ts : Args k Γ ps} → {Θ : Telescope k Γ ps} →
@@ -55,7 +58,10 @@ theorem HasType.append_snoc {Γ : Scope} {p : Parameter} {q : Grade} {κ : Unive
   | [], _, .nil, _, _, h => h
   | _ :: _, _, .cons _ _ _ _, _, _, h => HasType.append_snoc (Γ := .var :: Γ) h
 
-/-! ## Typed Liftings -/
+/-! ## Typed Liftings
+
+A typed lifting gives each variable lifted a type and a motive over it, and extends under new
+variables, lifted or not. -/
 
 /-- `Σ; Γ' ⊢ ρ : Γ`: the lifting `ρ` of the scope `Γ` in the scope `Γ'` is typed, with motives in
 the sorts of the quality `s`. -/
@@ -239,7 +245,9 @@ theorem Lifting.Typed.liftN {s : Quality} {Γ' Γ : Scope} : {ps : List Paramete
     match WfCtx.of_append (Γ := .var :: Γ) hΘ with
     | .var hA => Lifting.Typed.liftN (Γ' := .var :: Γ') (Γ := .var :: Γ) (ps := ps) (h.lift hA) hΘ
 
-/-! ## Types That Are Lifted -/
+/-! ## Types That Are Lifted
+
+A type that is lifted, and typed, is a type. -/
 
 /-- The variables lifted are those of a typed lifting, in any context. -/
 theorem Term.Lifts.wfType {s : Quality} {v : Lifting.Variables} {Γ'' Γ' Γ : Scope}
@@ -264,7 +272,10 @@ theorem Term.Lifts.wfType {s : Quality} {v : Lifting.Variables} {Γ'' Γ' Γ : S
     obtain ⟨ζ, hqp, hl, hD, hadm, has⟩ := hA.inst_inv_of_mem hd hD
     exact .ofSort (.inst hD hqp hl hadm has)
 
-/-! ## Arguments That Are Lifted -/
+/-! ## Arguments That Are Lifted
+
+The arguments of an instance lifted, followed by the argument of a variable, lifted or not, are
+arguments of the parameters lifted. -/
 
 theorem HasInstanceArgs.liftedVar_false {s : Quality} {Γ' Γ Δ₁ Δ : Scope} {ctx' : Context k Γ'}
     {ρ : Lifting k Γ' Γ} {ctx : Context k Γ} {as : InstanceArgs k Γ Δ}
@@ -406,7 +417,9 @@ theorem HasInstanceArgs.liftedSecondOrder_true {s : Quality} {Γ' Γ Δ₁ Δ : 
     | zero => rfl
     | succ x => exact hc x
 
-/-! ## Typing of the Types Lifted -/
+/-! ## Typing of the Types Lifted
+
+A type lifted at a term of the type that it lifts is a type of the sort of its level. -/
 
 /-- The lifting lifts no type of a block, since the rule of such a type does not tell that the term
 is of the type that its motive is over. -/

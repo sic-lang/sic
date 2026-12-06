@@ -8,17 +8,18 @@ import Sic.Core.Substitution.Rules
 /-!
 # Renaming of the Ownership
 
-The judgments of ownership of annex 18 of RFC 36 are stable under the renamings: a term whose value
-has an ownership, given the ownerships `φ` of the variables of its scope, renamed by `α`, has the
-same ownership, given ownerships `φ'` that give the image of each variable its ownership by `φ`.
+This module proves that the judgments of ownership of annex 18 of RFC 36 are stable under the
+renamings: a term whose value has an ownership, given the ownerships `φ` of the variables of its
+scope, renamed by `α`, has the same ownership, given ownerships `φ'` that give the image of each
+variable its ownership by `φ`.
 
 The ownerships of the variables are the same in every premise, as a context is, so that they are
 renamed backwards, as the types of a context are: every renaming keeps the ownership, even one that
 renames two variables of the same ownership to the same one.
 The proof states the judgments substituted by a substitution that gives each variable the
 abstraction of its image, as the renaming of the typing does, so that the laws of the substitutions
-give the premises of each rule; it is by mutual structural recursion on the derivations, in the
-clause `where` of the theorem.
+give the premises of each rule.
+It is by mutual structural recursion on the derivations, in the clause `where` of the theorem.
 -/
 
 @[expose] public section
@@ -27,7 +28,10 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-! ## Renamed Ownerships -/
+/-! ## Renamed Ownerships
+
+The ownerships of the variables extended by those of new variables give the images of the variables
+by a renaming lifted under them the same ownerships when the ownerships before the extension do. -/
 
 theorem Ownership.extendFields_liftN :
     {Γ Δ : Scope} → {φ' : Var Γ .var → Grade} → {φ : Var Δ .var → Grade} → {α : Ren Γ Δ} →
@@ -61,7 +65,10 @@ theorem Ownership.extendArgs_liftN :
     Ownership.extendArgs_liftN (Γ := .var :: Γ) (Δ := .var :: Δ) (α := Ren.lift α)
       (fun | .zero => rfl | .succ x => h x) g ps os.tail
 
-/-! ## Stability of the Ownership -/
+/-! ## Stability of the Ownership
+
+The stability of each judgment of ownership under the renamings is a field of
+`OwnershipStableUnderRenaming`. -/
 
 /-- The judgments of ownership are stable under the renamings. -/
 structure OwnershipStableUnderRenaming : Prop where

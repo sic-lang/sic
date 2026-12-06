@@ -8,16 +8,11 @@ import Sic.Core.Shape.Results.Extension
 /-!
 # Ownership of the Prelude
 
-The ownership of the prelude of annex 12 of RFC 36, which annex 18 states: its declarations are data
-types only, whose values have the ownerships that their constructors give, and the packing of
-arguments, the recursors on the pair, on the unit and on the type of positions, the unpacking of a
-term of a packing and the resumption of a position, which an observation of a recursive destructor
-computes, have the ownerships that their rules show.
-
-The rules of the recursors on the pair, on the unit and on the type of positions are the rules of
-the data types at the instances of the prelude, whose premises on the block hold by computation; the
-resumption shows what the rules of the corecursors require of the branches of their recursive
-destructors.
+This module proves the ownership of the prelude of annex 12 of RFC 36, which annex 18 states: its
+declarations are data types only, whose values have the ownerships that their constructors give, and
+the packing of arguments, the recursors on the pair, on the unit and on the type of positions, the
+unpacking of a term of a packing and the resumption of a position, which an observation of a
+recursive destructor computes, have the ownerships that their rules show.
 
 ADE have no prelude and no codata types, hence no positions: their pairs and their unit are types of
 the theory, and a program of their theory nests the eliminations of their pairs and of their unit
@@ -32,7 +27,10 @@ open Sic.Grading
 
 variable {sig : Signature} {k : Nat}
 
-/-! ## Formation -/
+/-! ## Formation
+
+The declarations of the prelude are data types only, whose values have the ownerships that their
+constructors give. -/
 
 /-- The prelude declares data types only, whose values have the ownerships that their constructors
 give.
@@ -40,7 +38,9 @@ RFC: `\mathsf{prelude}_{◀}` -/
 theorem OwnershipSig.prelude : OwnershipSig Signature.prelude :=
   .data (.data (.data .empty rfl) rfl) rfl
 
-/-! ## Packing -/
+/-! ## Packing
+
+The packing of arguments is a new value, as every constructor. -/
 
 /-- The packing of arguments is a new value, of the ownership `11ᵖ`, as every constructor.
 RFC: `\mathsf{pack}_{\bar t◀}` -/
@@ -62,7 +62,10 @@ theorem Ownership.pack {sig : Signature} (hpre : sig.HasPrelude) {Γ : Scope}
       (.cons ht hr (.cons (hm ▸ Ownership.pack hpre (Θ.subst₀ (Subst₀.single t)) κs.tail l hts)
         (fun _ => by decide) .nil))
 
-/-! ## Recursors of the Pair, of the Unit and of the Type of Positions -/
+/-! ## Recursors of the Pair, of the Unit and of the Type of Positions
+
+The rules of the recursors on the pair, on the unit and on the type of positions are the rules of
+the data types at the instances of the prelude, whose premises on the block hold by computation. -/
 
 theorem Ownership.pairRecursor (hpre : sig.HasPrelude) {Γ : Scope} {φ : Var Γ .var → Grade}
     {m : Mode} {q : Quality} {ls : List (Level k)} {p ρ r ς χ o p' : Grade} {κ : Universe k}
@@ -180,7 +183,10 @@ theorem Ownership.stepRecursor (hpre : sig.HasPrelude) {Γ : Scope} {φ : Var Γ
     | 0, rfl => exact nomatch (show Nest.inst ms ∈ [Nest.plain] from List.mem_of_getElem? hms)
     | 1, rfl => exact nomatch (show Nest.inst ms ∈ [Nest.plain] from List.mem_of_getElem? hms)
 
-/-! ## Unpacking -/
+/-! ## Unpacking
+
+The unpacking has the ownership of its branch, in which each entry of the telescope keeps the
+ownership of the term times its requirement times the grade with which the branch uses it. -/
 
 theorem Ownership.extendFields_congr {o₁ o₂ g : Grade}
     (h : ∀ p : Parameter, (o₁ * p.requirement) * (g * p.usage) =
@@ -221,7 +227,10 @@ theorem Ownership.unpack (hpre : sig.HasPrelude) (r : Grade) {κ : Universe k} :
       (C := C.rename (Ren.weakenN 2)) hy hb'
     exact Ownership.pairRecursor hpre hu ih
 
-/-! ## Resumption -/
+/-! ## Resumption
+
+The resumption shows what the rules of the corecursors require of the branches of their recursive
+destructors. -/
 
 /-- The ownership of the resumption of a position, which resumes the corecursor or gives a term
 already built.

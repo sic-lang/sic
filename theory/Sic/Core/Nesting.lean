@@ -6,25 +6,24 @@ import Sic.Core.Syntax.Terms
 /-!
 # Nesting
 
-The nesting of annex 08 of RFC 36: the positions at which the types of a block occur in the type of
-a field, as a tree, which is no position when none of them occurs, the type of the block when the
-type is an instance of it, and, when the type is an instance of another declared type, the nesting
-of each of its arguments.
-A field is recursive when its nesting is a type of the block, and nested when its nesting is that
-of an instance: the nestings of the fields of a constructor hold the names of the types of the
-block.
+This module defines the nesting of annex 08 of RFC 36: the positions at which the types of a block
+occur in the type of a field, as a tree, which is no position when none of them occurs, the type of
+the block when the type is an instance of it, and, when the type is an instance of another declared
+type, the nesting of each of its arguments.
+A field is recursive when its nesting is a type of the block, and nested when its nesting is that of
+an instance: the nestings of the fields of a constructor hold the names of the types of the block.
 
-The nesting reads the syntax alone, once, on the declaration: a substitution keeps the instances
-of a type, and so its nesting, while it may bring a type of the block where the declaration has a
+The nesting reads the syntax alone, once, on the declaration: a substitution keeps the instances of
+a type, and so its nesting, while it may bring a type of the block where the declaration has a
 parameter, which is no position of the block.
 It reads the instances only, and neither the terms nor the parameters in which a declared type is
 strictly positive: the formation of a declaration checks them.
 
 The RFC names the variables, so that one `Λ` gives their nestings to the variables it names, no
-position to the others, and their objects to the types of the block; with de Bruijn indices, the
-nestings of the variables of a scope are a function of its variables, extended by no position under
-each variable that an abstraction binds, and the objects of the types of the block a function of
-the names.
+position to the others, and their objects to the types of the block.
+With de Bruijn indices, the nestings of the variables of a scope are a function of its variables,
+extended by no position under each variable that an abstraction binds, and the objects of the types
+of the block a function of the names.
 
 ADE have no declared types, and no nesting.
 -/
@@ -35,7 +34,10 @@ namespace Sic.Core
 
 variable {k : Nat} {α : Type}
 
-/-! ## Nestings -/
+/-! ## Nestings
+
+A nesting is no position, a position that holds an object, or the nestings of the arguments of an
+instance, and the nestings of the variables of a scope are a function of its variables. -/
 
 /-- `⊥`, `h` or `(λ̄)`: the nesting of a type, the positions at which it holds what `α` gives for
 the types of a block.
@@ -105,7 +107,10 @@ def ofArgs : {Δ : Scope} → List (Nest α) → Nesting α Δ
 
 end Nesting
 
-/-! ## Nesting of a Type -/
+/-! ## Nesting of a Type
+
+The nesting of a type reads the nestings of its variables and the objects of the types of the block,
+and has no position when none of them has one. -/
 
 mutual
 
@@ -272,7 +277,10 @@ theorem InstanceArgs.exists_ofArgs (mark : Name → Option α) {Γ : Scope} {ν 
       obtain ⟨e, y, hy⟩ := InstanceArgs.exists_ofArgs mark as h
       exact ⟨e, .succ y, hy⟩
 
-/-! ## Nesting of the Fields of a Block -/
+/-! ## Nesting of the Fields of a Block
+
+The nestings of the fields of a constructor hold the names of the types of the block, and the fields
+whose nestings have a position have the recursive results. -/
 
 /-- `nest_𝒟(A)`: the nesting of the type `A` of a field of a block whose types are named `names`,
 whose positions hold the names of these types, and whose variables have no position.
@@ -372,7 +380,11 @@ abbrev Constructor.nestResultParams {j g k' : Nat} {Δ : Scope} (c : Constructor
     (I : Instance j g) (names : List Name) : List Parameter :=
   Telescope.nestResultParams ((c.fields I).nest names) (c.params I)
 
-/-! ## Nesting of the Destructors of a Block -/
+/-! ## Nesting of the Destructors of a Block
+
+The variables of the scope of the destructors have a position when they are parameters in which
+their type is strictly positive, and the result of a destructor has a position when one of them
+occurs in it. -/
 
 /-- `nest_Π`: the nestings of the variables of the scope of a type that is strictly positive in the
 parameters `positive`, by their positions: each of these parameters has a position that holds it,

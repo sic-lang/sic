@@ -5,23 +5,26 @@ public import Sic.Core.Typing.Lifted
 /-!
 # Renaming of the Typing
 
-The judgments of typing and of equality of annex 15 of RFC 36 are stable under the typed renamings
-`Σ; Γ ⊢ α : Δ`: a judgment in the context `Δ` holds, renamed by `α`, in the context `Γ`, whose
-declarations give each variable of `Δ` its type, renamed.
+This module proves that the judgments of typing and of equality of annex 15 of RFC 36 are stable
+under the typed renamings `Σ; Γ ⊢ α : Δ`: a judgment in the context `Δ` holds, renamed by `α`, in
+the context `Γ`, whose declarations give each variable of `Δ` its type, renamed.
 
 A renaming is the substitution of the second order `Ren.toSubst`, and the typed renamings are a
 family of substitutions that `Subst.Liftable` accepts: a typed renaming lifted under variables gives
 each variable a variable, declared with its type, substituted, so that the rule `(var_x)` types it.
 
-ADE weaken by the renamings that keep the order of the variables, [`ρ ∷ Δ ⊇ Γ`][ADE]; here the
-renamings are all those that the context types.
+ADE weaken by the renamings that keep the order of the variables, [`ρ ∷ Δ ⊇ Γ`][ADE].
+Here the renamings are all those that the context types.
 -/
 
 @[expose] public section
 
 namespace Sic.Core
 
-/-! ## Typed Renamings -/
+/-! ## Typed Renamings
+
+A typed renaming gives each variable of its scope a variable declared with its type, renamed, and
+the typed renamings are closed under the weakening, the composition and the lift. -/
 
 /-- `Σ; Γ ⊢ α : Δ`: the renaming `α` of the scope `Δ` in the scope `Γ` is typed.
 RFC: `\mathsf{ren}_\vdash`
@@ -111,7 +114,10 @@ theorem TypedRen.lift {Γ Δ : Scope} {ctx' : Context k Γ} {α : Ren Γ Δ} {ct
         ← Term.rename_rename_of (Ren.liftN_comp_of _ (α₁ := Ren.weaken) (α₂ := α) (fun _ => rfl))]
       exact .succVar (h.secondOrderIn hX)⟩
 
-/-! ## Stability of the Typing -/
+/-! ## Stability of the Typing
+
+The stability of each judgment in a context under the typed renamings is a field of
+`StableUnderRenaming`. -/
 
 /-- The judgments in a context are stable under the typed renamings of the context.
 

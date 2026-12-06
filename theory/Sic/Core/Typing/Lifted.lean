@@ -7,9 +7,10 @@ import Sic.Core.Typing.Induction
 /-!
 # Lifted Substitutions of the Typing
 
-The judgments of typing and of equality of annex 15 of RFC 36 are stable under the substitutions of
-the second order that a family of typed substitutions gives and that the rules lift under their
-binders: a judgment in a context, substituted, holds in the context of the substitution.
+This module proves that the judgments of typing and of equality of annex 15 of RFC 36 are stable
+under the substitutions of the second order that a family of typed substitutions gives and that the
+rules lift under their binders: a judgment in a context, substituted, holds in the context of the
+substitution.
 The renamings and the substitutions of the first order are two such families, whose stability
 follows from this one, so that the proof by cases on the rules is written once.
 
@@ -29,7 +30,8 @@ derivation of its type, a subderivation substituted by the substitution before t
 
 ADE prove the weakening and the substitution apart, each by cases on the rules, and build the
 context extended from the derivation of the type, which the rules of a binder do not always have, by
-a well-founded recursion on the sizes of the derivations; here the induction is on the derivations.
+a well-founded recursion on the sizes of the derivations.
+Here the induction is on the derivations.
 -/
 
 @[expose] public section

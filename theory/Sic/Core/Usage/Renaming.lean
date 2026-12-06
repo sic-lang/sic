@@ -7,19 +7,21 @@ import Sic.Core.Substitution.Levels
 /-!
 # Renaming of the Usage
 
-The judgments of usage of annex 17 of RFC 36 are stable under the renamings: a term that uses the
-variables of its scope as `γ` allows, renamed by `α`, uses them as the vector `α γ` allows, which
-gives each variable the sum of the grades of the variables that `α` renames to it.
+This module proves that the judgments of usage of annex 17 of RFC 36 are stable under the renamings:
+a term that uses the variables of its scope as `γ` allows, renamed by `α`, uses them as the vector
+`α γ` allows, which gives each variable the sum of the grades of the variables that `α` renames to
+it.
 
 The usage has no context, so that every renaming keeps it, even one that renames two variables to
 the same one, whose uses add up.
 The proof states the judgments substituted by a substitution that gives each variable the
 abstraction of its image, as the renaming of the typing does, so that the laws of the substitutions
-give the premises of each rule; it is by mutual structural recursion on the derivations, in the
-clause `where` of the theorem.
+give the premises of each rule.
+It is by mutual structural recursion on the derivations, in the clause `where` of the theorem.
 
 ADE weaken the usage by the renamings that keep the order of the variables, whose vectors give the
-grade [`𝟘`][ADE] to the new variables; here the renamings are all of them.
+grade [`𝟘`][ADE] to the new variables.
+Here the renamings are all of them.
 -/
 
 @[expose] public section
@@ -34,7 +36,10 @@ namespace Sic.Grading.GradeVector
 
 open Sic.Core
 
-/-! ## Renamed Vectors -/
+/-! ## Renamed Vectors
+
+The vector `α γ` gives each variable the sum of the grades of the variables that `α` renames to it,
+which commutes with the operations of the vectors and with their extensions. -/
 
 /-- `α γ`: the vector `γ` renamed by `α`, which gives each variable of `Γ` the sum of the grades
 that `γ` gives the variables that `α` renames to it, the grade `𝟘` to a variable that is the image
@@ -286,7 +291,10 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-! ## Stability of the Usage -/
+/-! ## Stability of the Usage
+
+The stability of each judgment of usage under the renamings is a field of
+`UsageStableUnderRenaming`. -/
 
 /-- The judgments of usage are stable under the renamings.
 

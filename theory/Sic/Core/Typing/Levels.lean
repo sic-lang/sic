@@ -7,14 +7,15 @@ import Sic.Core.Typing.Induction
 /-!
 # Typing at Instantiated Levels
 
-The judgments in a context of annex 15 of RFC 36 hold once levels replace their level variables,
-in the context, the terms, the types, the telescopes and the sorts: a rule reads the levels only by
-the equality and the order of levels, which every instantiation keeps, and by the instances of the
-entries of the signature, whose levels are instantiated in turn.
+This module proves that the judgments in a context of annex 15 of RFC 36 hold once levels replace
+their level variables, in the context, the terms, the types, the telescopes and the sorts.
+A rule reads the levels only by the equality and the order of levels, which every instantiation
+keeps, and by the instances of the entries of the signature, whose levels are instantiated in turn.
 
-The entries of the signature are checked once with their level variables, and the rules use them
-at the levels of each instance; the lifting of a codata type has more level variables than the
-type, whose parameters and destructors it reads at its own.
+The entries of the signature are checked once with their level variables, and the rules use them at
+the levels of each instance.
+The lifting of a codata type has more level variables than the type, whose parameters and
+destructors it reads at its own.
 The proof is by the induction on the derivations, `Derivations.induction`, with the fields of
 `StableUnderLevels` as its motives.
 

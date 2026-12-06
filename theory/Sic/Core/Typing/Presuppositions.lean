@@ -6,13 +6,10 @@ import Sic.Core.Typing.Induction
 /-!
 # Presuppositions
 
-The presuppositions of the judgments of annex 15 of RFC 36: every judgment holds in a well-formed
-signature, and the signature that a well-formed signature extends is well formed, so that the names
-of a well-formed signature are distinct.
-The proof is by the induction on the derivations, `Derivations.induction`, through a premise that is
-a judgment in the same signature, down to the rule `(ctx_ε)`, whose premise is `⊢ Σ`, with the
-fields of the records as its motives; a judgment in a context also holds in a well-formed context,
-by the same induction, whose motives carry both for the judgments in a context.
+This module proves the presuppositions of the judgments of annex 15 of RFC 36: every judgment holds
+in a well-formed signature, and the signature that a well-formed signature extends is well formed,
+so that the names of a well-formed signature are distinct.
+A judgment in a context also holds in a well-formed context.
 
 ADE prove the well-formedness of the contexts of their judgments, for contexts of definitions.
 -/
@@ -27,11 +24,13 @@ variable {sig : Signature} {k : Nat}
 
 /-! ## Presuppositions
 
-Every judgment holds in a well-formed signature, and the signature that a well-formed signature
-extends is well formed: each rule has a premise that is a judgment in the same signature, down to
-the rule `(ctx_ε)`, whose premise is `⊢ Σ`.
-The proof is by the induction on the derivations, through such a premise, with the fields of the
-records as its motives, which also gives the well-formedness of the contexts.
+Each rule has a premise that is a judgment in the same signature, down to the rule `(ctx_ε)`, whose
+premise is `⊢ Σ`.
+The proof is by the induction on the derivations, `Derivations.induction`, through such a premise,
+with the fields of the structures as its motives, which also gives the well-formedness of the
+contexts.
+The names of a well-formed signature are then distinct, since each of its entries introduces names
+that no entry before it does.
 -/
 
 /-- An instance of `j` sort variables and `g` grade variables, which exists whatever `j` and `g`. -/

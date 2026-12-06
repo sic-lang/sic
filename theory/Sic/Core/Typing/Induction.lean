@@ -5,14 +5,15 @@ public import Sic.Core.Typing
 /-!
 # Induction on the Derivations of the Typing
 
-The induction principle of the eighteen mutual judgments of `Sic/Core/Typing.lean`, by which the
-proofs on their derivations are written: a motive for each judgment, and a hypothesis for each rule,
-that the motive of its conclusion holds whenever the motives of its premises hold, give the motives
-of every derivation.
+This module states the induction principle of the eighteen mutual judgments of
+`Sic/Core/Typing.lean`, by which the proofs on their derivations are written: a motive for each
+judgment, and a hypothesis for each rule, that the motive of its conclusion holds whenever the
+motives of its premises hold, give the motives of every derivation.
 Lean generates a recursor for each judgment, which gives the motive of that judgment alone and whose
 minor premises are named after the rules, so that the rules of the same name in several judgments
-cannot be told apart by their names; `Derivations.induction` gives the eighteen motives at once and
-names each hypothesis after its judgment and its rule, as `hasType_conv`.
+cannot be told apart by their names.
+`Derivations.induction` gives the eighteen motives at once and names each hypothesis after its
+judgment and its rule, as `hasType_conv`.
 
 A proof applies `Derivations.induction` to the motives of its statement, then proves the hypotheses
 as cases named after the rules, so that it gives each rule a case: a rule added to the judgments

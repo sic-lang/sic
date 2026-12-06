@@ -5,14 +5,12 @@ public import Sic.Core.Nesting
 /-!
 # Relations Between Nestings
 
-Nestings with the same positions, whose objects are related: the properties of the graph of the
-nestings of annex 21 of RFC 36 compare the relations that the graph gives at related positions, of
-two nestings for its growth and its symmetry, and of three for its transitivity.
+This module defines the relations between nestings with the same positions, whose objects are
+related: the properties of the graph of the nestings of annex 21 of RFC 36 compare the relations
+that the graph gives at related positions, of two nestings for its growth and its symmetry, and of
+three for its transitivity.
 The relation of three nestings is the only one defined, and those of two nestings and of one are
-read from it, so that each lemma is proved once: the nesting of a type, the nestings of the
-variables under new variables or at the arguments of an instance, and the nestings that functions
-give from one nesting, keep the relation, and the positions of the nestings of the fields of a
-block hold types of the block.
+read from it, so that each lemma is proved once.
 
 ADE have no declared types, and no nesting.
 -/
@@ -23,7 +21,10 @@ namespace Sic.Core
 
 variable {k : Nat} {α β γ : Type}
 
-/-! ## Related Nestings -/
+/-! ## Related Nestings
+
+Three nestings are related when they have the same positions, whose objects are related, and the
+relations of two nestings and of one are read from this one. -/
 
 mutual
 
@@ -70,7 +71,11 @@ abbrev Nesting.Rel {Γ : Scope} (r : α → β → Prop) (ν₁ : Nesting α Γ)
 abbrev Nesting.All {Γ : Scope} (p : α → Prop) (ν : Nesting α Γ) : Prop :=
   Nesting.Rel₃ (fun a _ _ => p a) ν ν ν
 
-/-! ## Related Objects -/
+/-! ## Related Objects
+
+The relation of nestings follows the relation of their objects: it holds for every relation that
+relates the objects that it relates, and of a nesting with itself when the objects are related to
+themselves. -/
 
 mutual
 
@@ -136,7 +141,11 @@ theorem Nest.ListRel₃.diagonal {p : α → Prop} {r : α → α → α → Pro
 
 end
 
-/-! ## Related Positions -/
+/-! ## Related Positions
+
+Related nestings have their positions together, and the nesting of a type, the nestings of the
+variables under new variables or at the arguments of an instance, and the nestings that functions
+give from one nesting, keep the relation. -/
 
 theorem Nest.Rel₃.isPlain {r : α → β → γ → Prop} {n : Nest α} {m : Nest β} {o : Nest γ}
     (h : Nest.Rel₃ r n m o) : m.isPlain = n.isPlain ∧ o.isPlain = n.isPlain := by
@@ -265,7 +274,11 @@ theorem InstanceArgs.nest_rel₃ {r : α → β → γ → Prop} :
 
 end
 
-/-! ## Objects of the Nesting of a Type -/
+/-! ## Objects of the Nesting of a Type
+
+The objects at the positions of the nesting of a type satisfy what those of the types of the block
+and of the nestings of the variables satisfy, so that the positions of the nestings of the fields of
+a block hold types of the block. -/
 
 mutual
 

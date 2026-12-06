@@ -6,24 +6,23 @@ public import Sic.Core.Shape.Recursion
 /-!
 # Ownership
 
-The judgment of ownership `Σ; φ ⊢ t ◀ p; m` of annex 18 of RFC 36: checked in the mode `m`, the
-value of the term `t` has the ownership `p`, given the ownership `φ` of each variable of its scope
-whose telescope is empty.
+This module defines the judgment of ownership `Σ; φ ⊢ t ◀ p; m` of annex 18 of RFC 36: checked in
+the mode `m`, the value of the term `t` has the ownership `p`, given the ownership `φ` of each
+variable of its scope whose telescope is empty.
 
 Ownership is defined on the term and the signature alone, without a context, as usage is: the scope
 gives each second-order variable its telescope and the ownership of its result, and the signature
 gives each constant its ownership.
 Unlike the vector of the usage, which each premise computes and the conclusion adds, `φ` is the same
 in every premise, as the context of the typing is.
-The declared types give the ownership of their instances, the data types that of their
-constructors and of their recursors, and the codata types that of their observations and of their
-corecursors.
+The declared types give the ownership of their instances, the data types that of their constructors
+and of their recursors, and the codata types that of their observations and of their corecursors.
 
 A recursor on a block with nested fields reads the shapes of these fields, in its mode and on each
 axis of the grades: the requirement of its recursion reads the paths of the shapes, the destructors
 that they observe require ownerships within the term at this requirement, and its branches are
-checked a second time, as the corecursors of the nested results run them; the variable of a nested
-result has the ownership of a new value.
+checked a second time, as the corecursors of the nested results run them.
+The variable of a nested result has the ownership of a new value.
 -/
 
 @[expose] public section

@@ -8,15 +8,16 @@ import Sic.Core.Typing.Induction
 /-!
 # Typing Along the Signatures
 
-The judgments in a context of annex 15 of RFC 36, and the judgment of the destructors of a block,
-hold in every well-formed signature that has the entries of theirs: the typing reads its signature
-only by the entries that it has, the constants, the declared types, the data types, the codata
-types and the prelude, so that a signature with more entries gives the same premises, and the rule
-of the empty context is the only one that asks that the signature be well formed.
+This module proves that the judgments in a context of annex 15 of RFC 36, and the judgment of the
+destructors of a block, hold in every well-formed signature that has the entries of theirs.
+The typing reads its signature only by the entries that it has, the constants, the declared types,
+the data types, the codata types and the prelude, so that a signature with more entries gives the
+same premises, and the rule of the empty context is the only one that asks that the signature be
+well formed.
 
-The judgment `⊢ Σ` checks each entry in the signature before it, while a later entry reads it in
-its own signature, which has more entries: the lifting of a codata type is declared after the
-type, whose parameters and destructors it reads.
+The judgment `⊢ Σ` checks each entry in the signature before it, while a later entry reads it in its
+own signature, which has more entries: the lifting of a codata type is declared after the type,
+whose parameters and destructors it reads.
 The proof is by the induction on the derivations, `Derivations.induction`, with the fields of
 `StableUnderExtension` as its motives.
 

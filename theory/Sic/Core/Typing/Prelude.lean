@@ -10,19 +10,13 @@ import Sic.Core.Typing.Substitution
 /-!
 # Typing of the Prelude
 
-The typing of the prelude of annex 12 of RFC 36, which annex 15 states: each of its declarations is
-well formed in the declarations before it, at every instance that its constraint admits; the packing
-of a telescope whose entries live in sorts is a type of a universe, and the packing of its arguments
-a term of it; a term `u` of the packing `⟨Θ⟩` of a telescope, unpacked into a term `b` over the
-variables of `Θ`, by a recursor on each pair, then on the unit, with a motive that does not depend
-on the term unpacked, is typed, computes on the packing of arguments and is extensional.
-
-The rules of the recursors on the pair and on the unit are the rules of the data types at the
-instances of the prelude, whose premises on the block hold by computation.
+This module proves the typing of the prelude of annex 12 of RFC 36, which annex 15 states, and of
+the packing and the unpacking that the prelude gives.
 
 ADE have no prelude: their pairs and their unit are types of the theory, which a program names, and
-a program of their theory nests the eliminations of their pairs and of their unit itself; their weak
-pairs lack the extensionality, `EqTerm.pairEta`, which the pairs of the prelude have here.
+a program of their theory nests the eliminations of their pairs and of their unit itself.
+Their weak pairs lack the extensionality, `EqTerm.pairEta`, which the pairs of the prelude have
+here.
 -/
 
 @[expose] public section
@@ -33,7 +27,10 @@ open Sic.Grading
 
 variable {sig : Signature} {k : Nat}
 
-/-! ## Formation -/
+/-! ## Formation
+
+Each declaration of the prelude is well formed in the declarations before it, at every instance that
+its constraint admits, so that the prelude is a well-formed signature. -/
 
 theorem HasType.sort {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ}
     (hctx : WfCtx sig ctx) : (κ : Universe k) →
@@ -163,7 +160,10 @@ theorem WfSig.prelude : WfSig Signature.prelude :=
     .typeDeclaration (.pair hu (by decide)) (by decide) fun _ _ h => nomatch List.mem_singleton.1 h
   .typeDeclaration (.step hp (by decide)) (by decide) fun _ _ h => nomatch List.mem_singleton.1 h
 
-/-! ## Packing -/
+/-! ## Packing
+
+The packing of a telescope whose entries live in sorts is a type of a universe, and the packing of
+its arguments a term of it. -/
 
 theorem HasInstanceArgs.pair {Γ : Scope} {ctx : Context k Γ} {A : Term k Γ}
     {B : Term k (.var :: Γ)} {κ : Universe k} {l₂ : Level k} (p r : Grade)
@@ -237,7 +237,10 @@ theorem HasType.packArgs (hpre : sig.HasPrelude) : {Γ : Scope} → {ps : List P
     rw [Prelude.pairSecond]
     exact .cons ht (.cons hr (.nil hctx))
 
-/-! ## Rules of the Pair and of the Unit -/
+/-! ## Rules of the Pair and of the Unit
+
+The rules of the recursors on the pair and on the unit are the rules of the data types at the
+instances of the prelude, whose premises on the block hold by computation. -/
 
 /-- A telescope of sorts, whose entries have the parameters `ps`: the recursive results that the
 rules of the recursors are given for the constructors that the block of the recursor does not
@@ -619,7 +622,11 @@ theorem EqTerm.pairRecursorBranch {Γ : Scope} {ctx : Context k Γ} (hpre : sig.
       exact (congrArg (EqTerm sig ((ctx.var A).var B) u₁ u₂)
         (Term.rename_id_of (Γ := .var :: .var :: Γ) (α := Ren.weakenN 0) (fun _ => rfl) _)).mpr hu
 
-/-! ## Unpacking -/
+/-! ## Unpacking
+
+A term `u` of the packing `⟨Θ⟩` of a telescope, unpacked into a term `b` over the variables of `Θ`,
+by a recursor on each pair, then on the unit, with a motive that does not depend on the term
+unpacked, is typed, computes on the packing of arguments and is extensional. -/
 
 /-- What the unpacking of the rest of a telescope, in the branch of the pair, asks of its telescope,
 of its packed term, of its motive and of its term: the premises of `(unpack:)` in the context

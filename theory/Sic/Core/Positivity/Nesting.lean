@@ -8,15 +8,8 @@ import Sic.Core.Substitution.Nesting
 /-!
 # Strict Positivity and Nesting
 
-The strict positivity of annex 15 of RFC 36 relates the occurrences of a variable to the nesting of
-a type: a variable whose nesting has a position does not occur in a type that is strictly positive
-in it and whose nesting has no position, since the variable itself has its nesting, and an instance
-of a declared type the nesting of its arguments, whatever the parameters in which the type is
-declared strictly positive.
-Conversely, a type whose nesting has a position, where no declared type holds one, has a variable
-that occurs in it and whose nesting has a position, so that a declared type is strictly positive in
-each of its parameters whose argument has a nesting with a position, in an instance that is
-strictly positive in the variables whose nestings have one.
+This module proves how the strict positivity of annex 15 of RFC 36 relates the occurrences of a
+variable to the nesting of a type.
 
 The strict positivity reads one variable, and the nesting the nestings of all the variables of the
 scope: the properties hold for each variable whose nesting has a position.
@@ -30,7 +23,10 @@ namespace Sic.Core
 
 variable {k : Nat} {α : Type}
 
-/-! ## Variables That Do Not Occur in the Arguments of an Instance -/
+/-! ## Variables That Do Not Occur in the Arguments of an Instance
+
+A variable does not occur in the arguments of an instance that are the renaming of arguments of the
+scope without it, as for a term. -/
 
 /-- The variable `x` does not occur in the arguments `ā` of an instance, which are arguments of the
 scope without `x`. -/
@@ -59,7 +55,12 @@ theorem InstanceArgs.Avoids.snoc {Γ Δ : Scope} {e e' : Scope.Entry} {x : Var �
   obtain ⟨B', rfl⟩ := Term.Avoids.liftN _ hB
   exact ⟨.snoc as' B', by rw [InstanceArgs.rename]⟩
 
-/-! ## Types Without Position -/
+/-! ## Types Without Position
+
+A variable whose nesting has a position does not occur in a type that is strictly positive in it and
+whose nesting has no position, since the variable itself has its nesting, and an instance of a
+declared type the nesting of its arguments, whatever the parameters in which the type is declared
+strictly positive. -/
 
 theorem Nest.eq_plain_of_isPlain {n : Nest α} (h : n.isPlain = true) : n = .plain := by
   cases n <;> first | rfl | exact nomatch h
@@ -136,7 +137,12 @@ theorem Term.Positive.inst_args {marks : Name → Nat → Prop} {Γ Δ : Scope} 
       exact .of_avoids ⟨as', rfl⟩
     | _ => simp [Term.rename] at hA'
 
-/-! ## Types With a Position -/
+/-! ## Types With a Position
+
+A type whose nesting has a position, where no declared type holds one, has a variable that occurs in
+it and whose nesting has a position, so that a declared type is strictly positive in each of its
+parameters whose argument has a nesting with a position, in an instance that is strictly positive in
+the variables whose nestings have one. -/
 
 theorem Nesting.exists_of_liftN :
     (n : Nat) → {Γ : Scope} → {ν : Nesting α Γ} → {e : Scope.Entry} → (z : Var (Γ.extend n) e) →

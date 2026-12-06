@@ -8,10 +8,10 @@ import Sic.Core.Typing.Presuppositions
 /-!
 # Inversion
 
-The inversion of the rules `(var_X)` and `(D)` of annex 15 of RFC 36: a typing of an application of
-a second-order variable, or of an instance of a declared type, has the premises of its rule, since
-the rule of its term and the rule `(conv)`, which keeps the term and its premises, are the only ones
-that conclude it.
+This module proves the inversion of the rules `(var_X)` and `(D)` of annex 15 of RFC 36: a typing of
+an application of a second-order variable, or of an instance of a declared type, has the premises of
+its rule, since the rule of its term and the rule `(conv)`, which keeps the term and its premises,
+are the only ones that conclude it.
 The proof is by the induction on the derivations, `Derivations.induction`, through the premise of
 `(conv)`.
 

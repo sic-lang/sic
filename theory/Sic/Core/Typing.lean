@@ -8,29 +8,22 @@ public import Sic.Core.Substitution.Levels
 /-!
 # Typing
 
-The judgments of typing and of equality of annex 15 of RFC 36, with the judgments for signatures
-and contexts, for the arguments of telescopes and of instances, and for the telescopes in a sort:
+This module defines the judgments of typing and of equality of annex 15 of RFC 36, with those of the
+signatures, of their entries and of the contexts, of the arguments of telescopes and of instances,
+and of the telescopes and the destructors in a sort.
 
-* `⊢ Σ`, `Σ ⊢ Γ`, `Σ; Γ ⊢ A`, `Σ; Γ ⊢ A ≡ B`, `Σ; Γ ⊢ t : A` and `Σ; Γ ⊢ t ≡ u : A`;
-* `Σ; Γ ⊢ t̄ : Θ` and `Σ; Γ ⊢ t̄ ≡ ū : Θ`, the arguments of a telescope;
-* `Σ; Γ ⊢ ā : Δ` and `Σ; Γ ⊢ ā ≡ b̄ : Δ`, the arguments of an instance;
-* `Σ; Γ ⊢ Θ : κ` and `Σ; Γ ⊢ Θ₁ ≡ Θ₂ : κ`, telescopes in a sort, and `Σ; Γ ⊢ d̄ : κ`, destructors
-  in a sort;
-* `Σ ⊢ f.{s̄; l̄; p̄} : A ▶ m ◀ p ≔ t`, `Σ ⊢ f.{s̄; l̄; p̄} : A ▶ m ◀ p`,
-  `Σ ⊢ data.{s̄; l̄; p̄ | C} Δ : κ where …` and `Σ ⊢ codata.{s̄; l̄; p̄ | C} Δ : κ where …`, the
-  entries of the signature.
-
-Typing and equality carry no grade, and no rule has a premise of the usage or of the ownership:
-the usage and the ownership of the entries of the signature are their own judgments, `⊢ Σ ▶` and
+Typing and equality carry no grade, and no rule has a premise of the usage or of the ownership: the
+usage and the ownership of the entries of the signature are their own judgments, `⊢ Σ ▶` and
 `⊢ Σ ◀`, which `Sic/Core/Usage.lean` and `Sic/Core/Ownership.lean` define.
 An entry of the signature is checked for each instance of its sort and grade variables, once with
-its level variables, so that its rules quantify over the instances; a type declaration only at the
-instances that its constraint admits.
+its level variables, so that its rules quantify over the instances.
+A type declaration is checked only at the instances that its constraint admits.
 A variable `x` is fresh in its context by construction, being a de Bruijn index, so that the
-conditions `x ∉ Γ` disappear; the condition that the names of a signature are fresh remains.
+conditions `x ∉ Γ` disappear.
+The condition that the names of a signature are fresh remains.
 
-ADE have no second-order variables, no constants, no sorts of propositions and no declarations,
-and their typing has a context of definitions instead of a signature.
+ADE have no second-order variables, no constants, no sorts of propositions and no declarations, and
+their typing has a context of definitions instead of a signature.
 -/
 
 @[expose] public section
@@ -39,7 +32,9 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-! ## Judgments -/
+/-! ## Judgments
+
+The judgments are mutually inductive, since their rules have premises of one another. -/
 
 mutual
 

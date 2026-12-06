@@ -7,14 +7,13 @@ import Sic.Core.Syntax.Terms
 /-!
 # Inversion of the Usage
 
-The judgments of usage of annex 17 of RFC 36, inverted: a term of a given form uses its variables as
-the rule of its form allows, with grades above those of the judgment, since the subsumption
-`(sub_▶)` may end its derivation.
+This module proves the inversion of the judgments of usage of annex 17 of RFC 36: a term of a given
+form uses its variables as the rule of its form allows, with grades above those of the judgment,
+since the subsumption `(sub_▶)` may end its derivation.
 Each lemma takes the entries of the signature that the term names, in a signature whose names are
 distinct, so that the rule of the derivation reads the same entries.
 The proofs are by structural recursion on the derivation, whose term is given by an equation, so
 that the subsumption keeps it.
-A transport, which no rule of usage concludes yet, has no usage.
 
 ADE invert their usage in `Graded/Usage/Inversion.agda`, one lemma [`inv-usage-…`][ADE] for each
 form of term, which gives the grades of the rule above those of the judgment.
@@ -26,7 +25,10 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-! ## Variables and Constants -/
+/-! ## Variables and Constants
+
+A variable applied to arguments uses itself and its arguments, and a constant uses no variable, as
+their rules allow. -/
 
 /-- ADE: [`inv-usage-var`][ADE], in `Graded/Usage/Inversion.agda`.
 
@@ -61,7 +63,10 @@ theorem Usage.inv_const {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Sc
   | _, _, .var .., he | _, _, .sort, he | _, _, .inst .., he | _, _, .ctor .., he
   | _, _, .recursor .., he | _, _, .obs .., he | _, _, .corec .., he => nomatch he
 
-/-! ## Declared Types -/
+/-! ## Declared Types
+
+A constructor, an observation, a recursor and a corecursor use the variables as the premises of
+their rules allow. -/
 
 /-- Its counterpart in ADE is for the pairs.
 
@@ -240,7 +245,9 @@ theorem Usage.inv_corec {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Sc
   | _, _, .var .., he | _, _, .const .., he | _, _, .sort, he | _, _, .inst .., he
   | _, _, .ctor .., he | _, _, .recursor .., he | _, _, .obs .., he => nomatch he
 
-/-! ## Transports -/
+/-! ## Transports
+
+A transport has no usage, since no rule of usage concludes it. -/
 
 theorem Usage.inv_transp {sig : Signature} {k : Nat} {Γ : Scope} {A t₁ t₂ : Term k Γ}
     {C : Term k (Γ.extend 1)} {t u : Term k Γ} {m : Mode} :
