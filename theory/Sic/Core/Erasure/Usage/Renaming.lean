@@ -6,10 +6,10 @@ public import Sic.Core.Erasure.Usage
 /-!
 # Usage of the Renamed Terms of the Target Language
 
-The usage of the target language of `Sic/Core/Erasure/Usage.lean` is kept by the renamings of its
-variables: a term renamed by `α` reads each of its new variables as the variables that `α` sends to
-it read, `α_* ν`, the sum of their multiplicities, which the representation of the variables by de
-Bruijn indices needs, since the RFC names its variables.
+This module states that the usage of the target language of `Sic/Core/Erasure/Usage.lean` is kept by
+the renamings of its variables: a term renamed by `α` reads each of its new variables as the
+variables that `α` sends to it read, `α_* ν`, the sum of their multiplicities, which the
+representation of the variables by de Bruijn indices needs, since the RFC names its variables.
 
 ADE prove that the usage is kept by the weakenings, [`wkUsage`][ADE], in
 `Graded/Usage/Weakening.agda`, for the terms of their type theory, whose target language has no
@@ -163,7 +163,10 @@ theorem rename_extendBinders {n m a b : Nat} (α : TargetRen n m) (δ : Multipli
 
 end MultiplicityVector
 
-/-! ## Renaming -/
+/-! ## Renaming
+
+Each syntactic class of the target language keeps its usage along the renamings, which add up the
+multiplicities of the variables that they merge. -/
 
 mutual
 

@@ -11,14 +11,13 @@ import Sic.Core.Substitution.Nesting
 /-!
 # Shapes of the Types of the Fields at an Instance
 
-The shape of annex 14 of RFC 36 that the erasure of a recursor gives a nested field is computed on
-the type of the field in its declaration, at its nesting in the block, while the relation of run
-time reads the shape of the type of the field at the instance of the recursor and at the terms of
-the fields before it, at the same nesting: the two agree.
+This module states that the shape of annex 14 of RFC 36 that the erasure of a recursor gives a
+nested field is computed on the type of the field in its declaration, at its nesting in the block,
+while the relation of run time reads the shape of the type of the field at the instance of the
+recursor and at the terms of the fields before it, at the same nesting, and that the two agree.
 A substitution only replaces variables, which have no position in the nesting of a field, and the
 shape of a type at no position is none whatever its variables are, so that the shape of a type at
-its nesting does not depend on the terms that a substitution gives its variables, nor on its
-levels.
+its nesting does not depend on the terms that a substitution gives its variables, nor on its levels.
 The shapes that the erasure gives the types of the block are also those that the lifting of the
 block of a recursor asks: the recursor itself, of the factor `11ᵖ` and of the ownership of its
 results.
@@ -35,7 +34,10 @@ open Sic.Grading
 variable {k : Nat} {v : Lifting.Variables} {lookup : Shape.Lookup}
   {block : Name → Option Shape.Motive}
 
-/-! ## Substitutions at a Nesting Without Variables -/
+/-! ## Substitutions at a Nesting Without Variables
+
+The shape of a type at a nesting where no variable has a position is kept by every substitution of
+its variables. -/
 
 mutual
 
@@ -103,7 +105,10 @@ theorem Term.shape_subst_blockNest (names : List Name) {k' : Nat} (ls : Fin k' �
   rw [Term.nest_substLevels, Term.shape_substLevels] at h
   exact h
 
-/-! ## Fields at an Instance -/
+/-! ## Fields at an Instance
+
+The shape of the type of a nested field at the instance of a recursor is the one that the erasure
+computes on its declaration. -/
 
 theorem Telescope.nestedShapes_typesAt (names : List Name) {k' : Nat} (ls : Fin k' → Level k) :
     {Δ : Scope} → {ps : List Parameter} → (Θ : Telescope k' Δ ps) → {Γ : Scope} →
@@ -197,7 +202,10 @@ theorem Constructor.nestedShapes_uniform {j g k' : Nat} {Δ : Scope} {sig : Sign
   obtain ⟨_, _, _, _, _, hA⟩ := Telescope.exists_shape_of_nestedShapes _ l h
   exact Shape.uniform_of_shapes hA
 
-/-! ## Shapes of the Block -/
+/-! ## Shapes of the Block
+
+The shapes that the erasure gives the types of the block are those that the lifting of the block of
+a recursor asks. -/
 
 theorem Signature.blockShapes_of_block {sig : Signature} {Γ Δ : Scope}
     {names : List Name} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
@@ -208,7 +216,10 @@ theorem Signature.blockShapes_of_block {sig : Signature} {Γ Δ : Scope}
   obtain ⟨hD, _, _, rfl⟩ := Lifting.ofMotives_block_inv h
   exact ⟨.recursor (sig.skeleton D qs ps), ite_eq_left hD⟩
 
-/-! ## Factors of the Recursive Results -/
+/-! ## Factors of the Recursive Results
+
+The factor of the shape of each nested field is the run-time multiplicity of the factor that the
+typing gives its recursive result. -/
 
 theorem Lifting.ofMotives_shapes {Γ Δ : Scope} {names : List Name} {qs : List Quality}
     {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ} {l : Level k} {χ : Grade}

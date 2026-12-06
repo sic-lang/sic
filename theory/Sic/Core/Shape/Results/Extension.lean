@@ -7,11 +7,11 @@ import Sic.Core.Shape.Results.Lifting
 /-!
 # Shapes in a Signature With More Entries
 
-The shape that a signature gives a type, when it has one, is the shape that a signature with more
-entries before them gives it, when their names are distinct: the shape of a lifting reads the
-entries from the lifting on, which an extension does not change, and the shape of a type, where no
-variable has a position, has no argument without shape at a position, so that the shapes of the
-liftings that it reads are given, and given alike.
+This module states that the shape that a signature gives a type, when it has one, is the shape that
+a signature with more entries before them gives it, when their names are distinct.
+The shape of a lifting reads the entries from the lifting on, which an extension does not change,
+and the shape of a type, where no variable has a position, has no argument without shape at a
+position, so that the shapes of the liftings that it reads are given, and given alike.
 The shapes of the nested fields of a constructor of a block of the signature are then the same in
 the signature with more entries, when each nested field has a shape, as the other fields have none
 in both, and so is the requirement of the recursion of a recursor on the block, which reads them.
@@ -27,7 +27,10 @@ open Sic.Grading
 
 variable {k : Nat} {v : Lifting.Variables} {md : Mode} {ax : Grade → Multiplicity}
 
-/-! ## Shapes of the Liftings -/
+/-! ## Shapes of the Liftings
+
+The shapes of the liftings of a signature are those that a signature with more entries before them
+gives them. -/
 
 theorem Signature.mem_of_shapes {D : Name} {qs : List Quality} {ps : List Grade}
     {ms : List (Nat × Shape.Motive)} {σ : Shape × Grade} :
@@ -56,7 +59,9 @@ theorem Signature.shapes_append_of_eq_some {sig pre : Signature} (hd : (pre ++ s
   obtain ⟨L, hL, hn⟩ := Signature.mem_of_shapes sig h
   rw [Signature.shapes_append hL hn pre hd, h]
 
-/-! ## Shapes of the Types -/
+/-! ## Shapes of the Types
+
+The shape of a type is the same in a signature with more entries. -/
 
 mutual
 
@@ -123,7 +128,10 @@ theorem InstanceArgs.shapes_of_extends {lookup₁ lookup₂ : Shape.Lookup}
 
 end
 
-/-! ## Shapes of the Nested Fields -/
+/-! ## Shapes of the Nested Fields
+
+The shapes of the nested fields of a constructor are the same in a signature with more entries, when
+each nested field has one. -/
 
 theorem Signature.skeleton_append {sig pre : Signature} (hd : (pre ++ sig).Distinct) {e₀ : Entry}
     (he₀ : e₀ ∈ sig) {D : Name} (hD : D ∈ e₀.names) (qs : List Quality) (ps : List Grade) :
@@ -261,7 +269,10 @@ theorem Constructor.nest_of_nestedShapes {j g k' : Nat} {Δ : Scope} {sig : Sign
     · cases hD; exact ⟨_, rfl⟩
     · exact nomatch hD) names _ h
 
-/-! ## Requirement of the Recursion -/
+/-! ## Requirement of the Recursion
+
+The requirement of the recursion on a block is the same in a signature with more entries, when each
+nested field has a shape. -/
 
 theorem TypeDeclaration.recursionRequirement_append {sig pre : Signature}
     (hd : (pre ++ sig).Distinct) {decl : TypeDeclaration} (hdecl : .typeDeclaration decl ∈ sig)

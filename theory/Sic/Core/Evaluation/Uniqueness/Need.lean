@@ -6,9 +6,10 @@ public import Sic.Core.Evaluation.Paths
 /-!
 # Needs of the Recursions
 
-The references that the recursions of a branch of a recursor need, for the proof of the invariant
-of the uniqueness at run time: the proof of the case of the recursor compares them with the
-references of the fields of the constructor and of the scope of the branches.
+This module defines the references that the recursions of a branch of a recursor need, for the proof
+of the invariant of the uniqueness at run time.
+The proof of the case of the recursor compares them with the references of the fields of the
+constructor and of the scope of the branches.
 -/
 
 @[expose] public section

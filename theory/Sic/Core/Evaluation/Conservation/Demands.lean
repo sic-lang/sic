@@ -5,10 +5,10 @@ public import Sic.Core.Evaluation.Demand
 /-!
 # Demands
 
-The order and the operations of the demands, for the proof of the invariant of the conservation of
-the bindings: the order is a preorder that the operations preserve, the sums are rearranged up to
-associativity and commutativity, the cells that successive runs allocate add up, and the uses of a
-trace count its reads.
+This module states what the proof of the invariant of the conservation of the bindings reads of the
+order and the operations of the demands: the order is a preorder that the operations preserve, the
+sums are rearranged up to associativity and commutativity, the cells that successive runs allocate
+add up, and the uses of a trace count its reads.
 -/
 
 @[expose] public section

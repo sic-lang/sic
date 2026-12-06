@@ -6,9 +6,9 @@ import Sic.Core.Evaluation.Conservation.Demands
 /-!
 # Binders
 
-The cells that the evaluation binds for a branch, for the proof of the invariant of the
-conservation of the bindings: the multiplicities that they allocate, and the demand of the
-environment that they extend.
+This module states what the proof of the invariant of the conservation of the bindings reads of the
+cells that the evaluation binds for a branch: the multiplicities that they allocate, and the demand
+of the environment that they extend.
 -/
 
 @[expose] public section

@@ -10,24 +10,24 @@ import Sic.Core.Substitution.Nesting
 /-!
 # Shapes of the Substituted Types
 
-The shape of a type of the recursive results of annex 14 of RFC 36 does not read the levels, and a
-substitution that keeps the nestings of the variables keeps it: such a substitution gives each
-variable a variable with its shape, or, to a variable that has none, an observation, which has
-none either.
+This module states that the shape of a type of the recursive results of annex 14 of RFC 36 does not
+read the levels, and that a substitution that keeps the nestings of the variables keeps it: such a
+substitution gives each variable a variable with its shape, or, to a variable that has none, an
+observation, which has none either.
 The shapes follow a lifting when each variable lifted has a shape that carries the factor and the
 ownership of its motive, and the others none.
-A type without position, at nestings of its variables none of which has a position where it
-occurs, has no shape.
+A type without position, at nestings of its variables none of which has a position where it occurs,
+has no shape.
 
-The run time of the nested results relates the closed types of the results of the destructors,
-while the erasure computes the shapes on the types that their declarations give, where the
-parameters have the shapes of the arguments: a type lifted at no position, substituted by an
-instantiation of its lifting, has, at its nesting, the shape of the type where each variable lifted
-has the shape of what the instantiation gives it, at its nesting, when no variable of the scope of
-the instantiation has a position, and the types lifted have shapes where the variables have the
-shapes of their liftings, as a signature whose liftings have shapes gives them: an argument whose
-nesting has a position and has no shape would leave the instance without shape at its nesting,
-while the type of the declaration, where the arguments have no nesting, keeps the others.
+The run time of the nested results relates the closed types of the results of the destructors, while
+the erasure computes the shapes on the types that their declarations give, where the parameters have
+the shapes of the arguments: a type lifted at no position, substituted by an instantiation of its
+lifting, has, at its nesting, the shape of the type where each variable lifted has the shape of what
+the instantiation gives it, at its nesting, when no variable of the scope of the instantiation has a
+position, and the types lifted have shapes where the variables have the shapes of their liftings, as
+a signature whose liftings have shapes gives them: an argument whose nesting has a position and has
+no shape would leave the instance without shape at its nesting, while the type of the declaration,
+where the arguments have no nesting, keeps the others.
 The instantiation gives a variable lifted an abstraction lifted by a lifting that lifts no variable,
 which keeps its shape at the arguments of the variable, and a renaming keeps the shapes, under the
 variables of the arguments of an instance.
@@ -49,7 +49,11 @@ variable {k : Nat} {sig : Signature} {v : Lifting.Variables} {md : Mode}
   {ax : Grade → Multiplicity} {lookup : Shape.Lookup}
   {block : Name → Option Shape.Motive}
 
-/-! ## Shapes That Follow a Lifting -/
+/-! ## Shapes That Follow a Lifting
+
+The shapes of the variables follow a lifting when each variable lifted has a shape that carries the
+factor and the ownership of its motive and the others have none, which the lifts and the weakenings
+keep. -/
 
 /-- The shape `m'` carries the factor and the ownership of the result `m`. -/
 def Shape.Motive.Of (m' : Shape.Motive) (m : Lifting.Result k) : Prop :=
@@ -141,7 +145,9 @@ theorem Lifting.weaken_block_none {Γ' Γ : Scope} {e : Scope.Entry} {ρ : Lifti
   rw [h D]
   rfl
 
-/-! ## Levels -/
+/-! ## Levels
+
+The shapes do not read the levels. -/
 
 mutual
 
@@ -180,7 +186,9 @@ theorem Destructors.shape_substLevels {k' : Nat} (sig : Signature) (D : Name)
     rw [Destructors.substLevels, Destructors.shape, Destructors.shape, Term.shape_substLevels ls' B,
       Destructors.shape_substLevels sig D ls' (Nesting.lift @ν) ds]
 
-/-! ## Substitutions That Keep the Nestings -/
+/-! ## Substitutions That Keep the Nestings
+
+A substitution that keeps the nestings of the variables keeps the shapes. -/
 
 mutual
 
@@ -220,7 +228,9 @@ theorem InstanceArgs.shapes_subst_of :
 
 end
 
-/-! ## Types Without Shape -/
+/-! ## Types Without Shape
+
+A type in which no variable with a position occurs has no shape at a nesting without position. -/
 
 mutual
 
@@ -264,7 +274,9 @@ theorem Term.shape_eq_none_of_avoids {Γ : Scope} {ν : Nesting Shape.Motive Γ}
     A.shape v lookup block @ν .plain = none :=
   Term.shape_eq_none_of_nest A (Term.nest_eq_plain_of_avoids h)
 
-/-! ## Renamings -/
+/-! ## Renamings
+
+A renaming keeps the shapes. -/
 
 theorem Term.shape_rename {Γ Δ : Scope} (α : Ren Γ Δ) {ν : Nesting Shape.Motive Δ}
     {ν' : Nesting Shape.Motive Γ} (h : ∀ (a : Scope.Entry) (x : Var Δ a), ν' (α x) = ν x)
@@ -273,7 +285,9 @@ theorem Term.shape_rename {Γ Δ : Scope} (α : Ren Γ Δ) {ν : Nesting Shape.M
   rw [Term.rename_eq_subst]
   exact Term.shape_subst_of (fun x => .inr ⟨α x, Args.bound _, rfl, h _ x⟩) A
 
-/-! ## Nestings Without Position -/
+/-! ## Nestings Without Position
+
+The shapes of the arguments of an instance read only the nestings that have a position. -/
 
 theorem InstanceArgs.shapes_of_all_isPlain {Γ : Scope} {ν : Nesting Shape.Motive Γ} :
     {Δ : Scope} → (as : InstanceArgs k Γ Δ) → {ns : List (Nest Name)} →
@@ -293,7 +307,9 @@ theorem InstanceArgs.shapes_ofArgs_args {Γ Δ : Scope} {ν : Nesting Shape.Moti
   · next hns => exact (InstanceArgs.shapes_of_all_isPlain as hns).symm
   · rfl
 
-/-! ## Liftings That Lift No Variable -/
+/-! ## Liftings That Lift No Variable
+
+A lifting that lifts no variable keeps the shape of a type lifted, under a substitution. -/
 
 mutual
 
@@ -344,7 +360,10 @@ theorem InstanceArgs.Lifts.shapes_subst :
 
 end
 
-/-! ## Liftings Instantiated -/
+/-! ## Liftings Instantiated
+
+A type lifted, substituted by an instantiation of its lifting, has the shape where each variable
+lifted has the shape of what the instantiation gives it. -/
 
 theorem Term.Lifts.shape_instantiate_abstraction {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
     (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none) {ps : List Parameter} {n : Nest Name}
@@ -495,7 +514,9 @@ theorem InstanceArgs.Lifts.shapes_instantiate {block₀ : Name → Option Shape.
 
 end
 
-/-! ## Shapes of the Arguments of an Instance -/
+/-! ## Shapes of the Arguments of an Instance
+
+The shapes of the arguments of an instance are found by the levels of their parameters. -/
 
 theorem InstanceArgs.shapes_snoc_eq_some {Γ Δ : Scope} {ν : Nesting Shape.Motive Γ}
     {e : Scope.Entry} {as : InstanceArgs k Γ Δ} {B : Term k (Γ.extend e.params.length)}
@@ -587,7 +608,10 @@ theorem InstanceArgs.lookup_shapes {Γ : Scope} {ν : Nesting Shape.Motive Γ} :
           cases List.mem_singleton.1 hz
           exact Nat.ne_of_gt (Var.level_lt y)
 
-/-! ## Shapes of the Results of the Destructors at an Instance -/
+/-! ## Shapes of the Results of the Destructors at an Instance
+
+The result of a destructor at a closed instance lifted has the shape that the shape of the lifting
+of its type gives the destructor of the lifting. -/
 
 theorem TypeDeclaration.Lifts.shape_result {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {S : List Nat}

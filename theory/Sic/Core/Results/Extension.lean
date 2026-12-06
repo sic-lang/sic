@@ -6,12 +6,12 @@ import Sic.Core.Lifting.Extension
 /-!
 # Recursive Results Along the Signatures
 
-The recursive results hold in every signature that has the type declarations of theirs: the
-relations read their signature only by the declaration of the type of an instance and by that of
-its lifting, as the liftings do.
+This module states that the recursive results hold in every signature that has the type declarations
+of theirs: the relations read their signature only by the declaration of the type of an instance and
+by that of its lifting, as the liftings do.
 
-The typing reads the results in its signature, while the meaning computes them in the signature
-in which each constant has its interpretation, which has the same type declarations.
+The typing reads the results in its signature, while the meaning computes them in the signature in
+which each constant has its interpretation, which has the same type declarations.
 
 ADE have no declared types, and no recursive results of this form.
 -/

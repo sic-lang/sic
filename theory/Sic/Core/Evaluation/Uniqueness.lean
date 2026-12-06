@@ -16,19 +16,19 @@ import Sic.Core.Evaluation.Conservation.Usage
 /-!
 # Uniqueness
 
-The uniqueness at run time of annex 20 of RFC 36, on the claims of
+This module states the uniqueness at run time of annex 20 of RFC 36, on the claims of
 `Sic/Core/Evaluation/Claims.lean` and the reaches of `Sic/Core/Evaluation/Paths.lean`.
 
-The invariant, `reach_⇓`, follows a run of a term that has an ownership and a usage: its value has
-a reach that refers to no address of the heap that its environment does not refer to, and, when the
-term is owned alone, each address that its value claims is referred to once at most by its value
-and by a frame of the heap, the reach of what the rest of the program still uses, when each address
-that the term claims through its environment is referred to once at most by the environment and
-the frame.
+The invariant, `reach_⇓`, follows a run of a term that has an ownership and a usage: its value has a
+reach that refers to no address of the heap that its environment does not refer to, and, when the
+term is owned alone, each address that its value claims is referred to once at most by its value and
+by a frame of the heap, the reach of what the rest of the program still uses, when each address that
+the term claims through its environment is referred to once at most by the environment and the
+frame.
 The frame of a subterm adds, to that of the term, the reach of what the term evaluates or reads
 after it, so that a value that a subterm owns alone is reached by nothing that remains.
-The uniqueness at run time, `uniq_⇓`, follows: the frame does not refer to the value of a term
-owned alone.
+The uniqueness at run time, `uniq_⇓`, follows: the frame does not refer to the value of a term owned
+alone.
 
 The modules of `Sic/Core/Evaluation/Uniqueness/` hold the lemmas that the proof of the invariant
 reads, which the RFC does not state.
@@ -42,7 +42,10 @@ namespace Sic.Core
 
 open Sic.Grading Sic.Math
 
-/-! ## Invariant -/
+/-! ## Invariant
+
+The invariant holds of each judgment of the evaluation, with a frame for what the rest of the
+program still uses. -/
 
 mutual
 
@@ -1548,7 +1551,9 @@ termination_by structural h
 
 end
 
-/-! ## Uniqueness -/
+/-! ## Uniqueness
+
+The frame of a run of a term owned alone does not refer to its value. -/
 
 /-- `uniq_⇓`: the value of a term owned alone is referred to by no frame of the heap.
 RFC: `\mathsf{uniq}_\Downarrow` -/

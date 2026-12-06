@@ -5,9 +5,10 @@ public import Sic.Core.Evaluation
 /-!
 # Heap
 
-The extension of the heaps of annex 20 of RFC 36: the evaluation only allocates, at the end of the
-heap, and never changes a value, so that a heap at a later point of a run extends the heap at an
-earlier point, `H ⊑ H'`, which keeps the value at each address of `H`.
+This module defines the extension of the heaps of annex 20 of RFC 36.
+The evaluation only allocates, at the end of the heap, and never changes a value, so that a heap at
+a later point of a run extends the heap at an earlier point, `H ⊑ H'`, which keeps the value at each
+address of `H`.
 The relation of run time of the erasure relates a term to an address in a heap, and the values that
 it reads at the addresses of `H` stay in each heap that extends `H`.
 
@@ -77,7 +78,10 @@ theorem EvalObs.extends {P : Program} {ϖ : Multiplicity} {H H' : Heap} {a i c :
 
 end
 
-/-! ## Cells -/
+/-! ## Cells
+
+An environment binds a list of addresses when each of its cells holds the address at its index, as
+the cells that a binding allocates do, in each heap that extends the heap where they are. -/
 
 theorem Heap.Binds.mono {H H' : Heap} (hH : H.Extends H') :
     {E as : List Nat} → H.Binds E as → H'.Binds E as

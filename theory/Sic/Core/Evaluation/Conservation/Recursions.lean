@@ -6,9 +6,9 @@ import Sic.Core.Evaluation.Conservation.Demands
 /-!
 # Recursions
 
-The demands of the recursions of a branch of a recursor, for the proof of the invariant of the
-conservation of the bindings: the demands of the fields that the recursive results use, each as
-many times as the multiplicity of the binder of its result.
+This module states what the proof of the invariant of the conservation of the bindings reads of the
+demands of the recursions of a branch of a recursor: the demands of the fields that the recursive
+results use, each as many times as the multiplicity of the binder of its result.
 -/
 
 @[expose] public section

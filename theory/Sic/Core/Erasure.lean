@@ -8,37 +8,38 @@ public import Sic.Math.Set
 /-!
 # Erasure
 
-The erasure of annex 19 of RFC 36, which compiles a term to an untyped target language: `⌊t⌋_S`
-replaces by `↯` the positions of `t` whose grade is in the set `S`, and the set of grades `S^m` of
-the grades that a term checked in the mode `m` does not count gives the extraction, `⌊t⌋_{S^{11ᵐ}}`,
-and the program that the proofs see, `⌊t⌋_{S^{01ᵐ}}`.
+This module defines the erasure of annex 19 of RFC 36, which compiles a term to an untyped target
+language.
+The erasure `⌊t⌋_S` replaces by `↯` the positions of `t` whose grade is in the set `S`.
+The set `S^m` of the grades that a term checked in the mode `m` does not count gives the extraction,
+`⌊t⌋_{S^{11ᵐ}}`, and the program that the proofs see, `⌊t⌋_{S^{01ᵐ}}`.
 The target language has variables, the constants with their qualities and their grades,
 `f.{s̄; p̄}`, a value `↯` that stands for what was erased, the constructors and the recursors of the
 data types, and the observations and the corecursors of the codata types, whose fields, terms,
 arguments and states are positions, erased by their grades.
 It keeps only what its evaluation reads: a constructor and an observation keep the case of their
 constructor and of their destructor in its block, which chooses a branch, since the names are only
-distinct in their type; a branch of a recursor keeps the field of each of its recursive results,
-with the shape of the corecursor that a nested field gives, or none when the result is erased, and a
-branch of a corecursor the number of the entries of the state it resumes, when its destructor is
-recursive.
+distinct in their type.
+A branch of a recursor keeps the field of each of its recursive results, with the shape of the
+corecursor that a nested field gives, or none when the result is erased, and a branch of a
+corecursor the number of the entries of the state it resumes, when its destructor is recursive.
 
 The translation is defined on the terms in a scope of variables only, which the hypothesis
 `Γ.FirstOrder` states: the programs are closed, and the branches of a recursor or of a corecursor
 bind variables, while a second-order variable only appears in the contexts in which the declarations
 are checked.
-A variable thus has no arguments, and the target language has no second-order variables: the
-clause of a second-order variable discharges it by `Γ.FirstOrder`, so that the clauses are those of
-the RFC.
-The new variables of a branch extend the scope, whose length the target language counts, so that
-the erasure of a branch casts its number of variables by `Scope.length_extend_extend`; the
-non-uniform parameters of a branch of a corecursor, which the corecursors do not have yet, have no
+A variable thus has no arguments, and the target language has no second-order variables: the clause
+of a second-order variable discharges it by `Γ.FirstOrder`, so that the clauses are those of the
+RFC.
+The new variables of a branch extend the scope, whose length the target language counts, so that the
+erasure of a branch casts its number of variables by `Scope.length_extend_extend`.
+The non-uniform parameters of a branch of a corecursor, which the corecursors do not have, have no
 variables in the target language.
 
 ADE extract the terms of their type theory, in which the definitions are names, and replace each
-erased part by [`↯`][ADE] or by a term that does not terminate, as its strictness requires; they
-erase the grade [`𝟘`][ADE] only, in the mode [`𝟙ᵐ`][ADE], while the erasure here is stated for every
-set of grades.
+erased part by [`↯`][ADE] or by a term that does not terminate, as its strictness requires.
+They erase the grade [`𝟘`][ADE] only, in the mode [`𝟙ᵐ`][ADE], while the erasure here is stated for
+every set of grades.
 -/
 
 @[expose] public section
@@ -596,12 +597,19 @@ def DestructorBranches.erase (sig : Signature) (S : Set Grade) [DecidablePred (�
 
 end
 
-/-! ## Properties -/
+/-! ## Casts
+
+A cast of the number of variables keeps the order of definedness of the target language. -/
 
 theorem Target.LessDefined.cast {n n' : Nat} (h : n = n') {M N : Target n} (hMN : M ⊑ N) :
     (h ▸ M : Target n') ⊑ h ▸ N := by
   subst h
   exact hMN
+
+/-! ## Multiplicities and Requirements
+
+The positions that the erasure builds from a list or from the arguments of a term have the
+multiplicities and the requirements at run time that their source gives them. -/
 
 theorem Targets.multiplicities_ofList {n : Nat} :
     (Ms : List (Multiplicity × Target n)) → (Targets.ofList Ms).multiplicities = Ms.map (·.1)
@@ -644,10 +652,18 @@ theorem Args.requirements_erase_map (sig : Signature) (S : Set Grade) [Decidable
   | [], .nil => rfl
   | _ :: _, .cons _ ts => congrArg (_ :: ·) (Args.requirements_erase_map sig S hΓ f ts)
 
+/-! ## Arities
+
+An ownership of the results keeps its own arity. -/
+
 theorem ResultOwnership.toArity_self {α : Type} {n : Nat} (ψ : ResultOwnership α n) :
     ψ.toArity n = ψ := by
   cases ψ
   simp only [ResultOwnership.toArity, Fin.is_lt, ↓reduceDIte]
+
+/-! ## Data
+
+The terms of the skeletons are data, and data reads no variable. -/
 
 mutual
 
@@ -676,6 +692,11 @@ theorem Targets.IsData.not_occurs {n : Nat} {x : Fin n} :
   | _, .cons _ hs, .tail ho => Targets.IsData.not_occurs hs ho
 
 end
+
+/-! ## Erasure by More Grades
+
+The erasure by more grades replaces more positions by `↯`, which gives a less defined term of the
+target language. -/
 
 mutual
 

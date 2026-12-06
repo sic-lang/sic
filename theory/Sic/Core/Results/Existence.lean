@@ -12,23 +12,23 @@ import Sic.Core.Syntax.Terms
 /-!
 # Existence of the Recursive Results
 
-A term of a type that is lifted has a recursive result, in a signature whose names are distinct
-and that declares each lifting after the destructors that it lifts: the recursive results of the
-terms of fields exist when the types of these results do, and so do those of the terms of the
-fields of a constructor.
+This module states that a term of a type that is lifted has a recursive result, in a signature whose
+names are distinct and that declares each lifting after the destructors that it lifts: the recursive
+results of the terms of fields exist when the types of these results do, and so do those of the
+terms of the fields of a constructor.
 
-The result of a term of an instance of a codata type is a corecursor whose branches are the
-results of the observations of the term, at the variables of their arguments.
-The type of an observation is not a part of the type of the term: it is the result of a
-destructor, as the declaration of the type gives it, at the arguments of the instance, and the
-declaration of the lifting lifts it, in the signature before the lifting.
+The result of a term of an instance of a codata type is a corecursor whose branches are the results
+of the observations of the term, at the variables of their arguments.
+The type of an observation is not a part of the type of the term: it is the result of a destructor,
+as the declaration of the type gives it, at the arguments of the instance, and the declaration of
+the lifting lifts it, in the signature before the lifting.
 The proof thus follows the signature, entry by entry: the result of a destructor is lifted by the
 liftings declared before, which have results, and its parameters are given the arguments of the
 instance, which have results since they are lifted where the instance is.
 
 A branch is a term under the arguments of its destructor, and the result of a parameter applied to
-arguments is that of its argument at these arguments: a type has results under every substitution
-of its lifting, so that the property goes under the variables and to the arguments.
+arguments is that of its argument at these arguments: a type has results under every substitution of
+its lifting, so that the property goes under the variables and to the arguments.
 
 ADE have no declared types, and no recursive results of this form.
 -/
@@ -41,7 +41,10 @@ open Sic.Grading
 
 variable {k : Nat} {sig sig₁ : Signature} {v : Lifting.Variables}
 
-/-! ## Types Whose Terms Have Results -/
+/-! ## Types Whose Terms Have Results
+
+A type has results when each of its terms, under each substitution of its lifting, has a recursive
+result, which the substitutions, the lifts and the weakenings of the type keep. -/
 
 /-- Each term of the type `A`, whose nesting is `n`, substituted by a substitution of its lifting
 `ρ`, has a recursive result, whatever the results of the terms of the types of the block are. -/
@@ -103,7 +106,10 @@ theorem instantiate (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none) :
 
 end Term.HasResult
 
-/-! ## Substitutions Whose Abstractions Have Results -/
+/-! ## Substitutions Whose Abstractions Have Results
+
+A substitution has results when the abstraction that it gives each variable lifted has results,
+which its lifts, its weakenings and its extensions keep. -/
 
 /-- The terms of the abstraction that the substitution `θ` gives each variable with a position,
 where `ν` gives the nestings of the variables, have results at the nesting of the variable, by the
@@ -171,7 +177,10 @@ theorem ofArgs_args {ns : List (Nest Name)} (h : Subst.HasResults sig v θ ρ (N
 
 end Subst.HasResults
 
-/-! ## Liftings Whose Instances Have Results -/
+/-! ## Liftings Whose Instances Have Results
+
+A signature has the results of its liftings when every instance of each lifting that it declares has
+results. -/
 
 /-- Each term of an instance of a type lifted by a lifting that the signature `Σ₁` declares has a
 recursive result in the signature `Σ`, when the terms of the arguments of the instance with a
@@ -191,7 +200,10 @@ def Signature.LiftingsHaveResults (sig₁ sig : Signature) : Prop :=
       ∀ (φ : Name → Term k (.var :: Γ)) (t : Term k Γ),
         ∃ e, Term.NestedResult sig v ρ φ n (.inst D qs ls ps as) t e
 
-/-! ## Results of a Type Lifted by a Declaration -/
+/-! ## Results of a Type Lifted by a Declaration
+
+A type that the declaration of a lifting lifts has results under each instantiation of the lifting
+whose arguments have results. -/
 
 mutual
 
@@ -256,7 +268,9 @@ theorem InstanceArgs.Lifts.hasResults_instantiate
 
 end
 
-/-! ## Results of a Type Lifted -/
+/-! ## Results of a Type Lifted
+
+A type lifted has results when the liftings of the signature have them. -/
 
 mutual
 
@@ -305,7 +319,10 @@ theorem InstanceArgs.Lifts.hasResults (hM : Signature.LiftingsHaveResults sig si
 
 end
 
-/-! ## Results of an Instance Lifted -/
+/-! ## Results of an Instance Lifted
+
+An instance of a lifting that the signature declares has results when the arguments lifted have
+them. -/
 
 theorem TypeDeclaration.Lifts.hasResult (hsig : sig.Distinct)
     (hsub : ∀ decl, Entry.typeDeclaration decl ∈ sig₁ → Entry.typeDeclaration decl ∈ sig)
@@ -390,7 +407,10 @@ theorem TypeDeclaration.Lifts.hasResult (hsig : sig.Distinct)
             (t.observation D qs ls ps as d ps₂) g')
       hpos₀ (fun g' hg' => DestructorBranches.get_inj hb' hg' ▸ hN) hpos g hg
 
-/-! ## Signatures Whose Liftings Have Results -/
+/-! ## Signatures Whose Liftings Have Results
+
+A signature that declares each lifting after the destructors that it lifts has the results of all
+its liftings. -/
 
 theorem Signature.LiftsInOrder.liftingsHaveResults (hsig : sig.Distinct)
     (hord : sig.LiftsInOrder) :
@@ -410,7 +430,10 @@ theorem Signature.LiftsInOrder.liftingsHaveResults (hsig : sig.Distinct)
         (he ▸ List.mem_append_right pre List.mem_cons_self) hρ hn hqp hl has hS ho φ t
     · exact ih _ v hdecl hD hL' hρ hn hqp hl has hS ho φ t
 
-/-! ## Existence -/
+/-! ## Existence
+
+The recursive results of the terms of fields, and of the terms of the fields of a constructor, exist
+when the types of these results do. -/
 
 theorem Term.Lifts.exists_nestedResult (hsig : sig.Distinct) (hord : sig.LiftsInOrder)
     {Γ : Scope} {ρ : Lifting k Γ Γ} (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none) {n : Nest Name}

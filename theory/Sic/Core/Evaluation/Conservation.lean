@@ -12,13 +12,14 @@ import Sic.Core.Erasure.Usage.Nested
 /-!
 # Conservation
 
-The conservation of the bindings of annex 20 of RFC 36: a run of a term of the target language that
-reads its variables as its usage allows reads each cell that it allocates, of the multiplicity `π`,
-as `π` allows, once the reads that the value that it computes can still do are counted, its demand.
-The invariant, `𝒫; ϖ; H; E ⊢ M ⇓ a; H'; R` with `ν ⊢ M ▶` and `H ⊢ E ▶_ν D_E`, bounds the demand
-of the environment, at the weight `ϖ`, plus the multiplicities of the cells that the run allocates,
-by the reads of the run plus the demand of its value, at the weight: `ϖ · D_E + new_H(H, H') ≤ #R +
-ϖ · D`.
+This module states the conservation of the bindings of annex 20 of RFC 36: a run of a term of the
+target language that reads its variables as its usage allows reads each cell that it allocates, of
+the multiplicity `π`, as `π` allows, once the reads that the value that it computes can still do are
+counted, its demand.
+The invariant, `𝒫; ϖ; H; E ⊢ M ⇓ a; H'; R` with `ν ⊢ M ▶` and `H ⊢ E ▶_ν D_E`, bounds the demand of
+the environment, at the weight `ϖ`, plus the multiplicities of the cells that the run allocates, by
+the reads of the run plus the demand of its value, at the weight:
+`ϖ · D_E + new_H(H, H') ≤ #R + ϖ · D`.
 A closed term, run at the weight `1`, then reads each cell of the multiplicity `1` that it allocates
 once, or leaves the read to its value, and never reads a cell of the multiplicity `0`; a value
 without closure leaves no read, so that each such cell is read exactly once.
@@ -37,7 +38,11 @@ namespace Sic.Core
 
 open Sic.Grading Sic.Math
 
-/-! ## Invariant -/
+/-! ## Invariant
+
+The invariant bounds, for each judgment of the evaluation run at a weight, the demand of the
+environment and the cells that the run allocates by the reads of the run and the demand of its
+value. -/
 
 mutual
 
@@ -523,7 +528,11 @@ termination_by structural h
 
 end
 
-/-! ## Conservation -/
+/-! ## Conservation
+
+A closed term run at the weight `1` reads each cell that it allocates as the multiplicity of the
+cell allows, once the demand of its value is counted, and a value that is data has the demand `0`,
+so that each cell of the multiplicity `1` is then read exactly once. -/
 
 theorem Heap.IsData.demand {H : Heap} : {ℓ : Nat} → H.IsData ℓ → {D : Demand} →
     H.ValueDemand ℓ D → D = 𝟘ᵛ

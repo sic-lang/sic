@@ -6,9 +6,9 @@ public import Sic.Core.Shape
 /-!
 # Shapes of the Recursive Results
 
-The shape of annex 14 of RFC 36 that the erasure of a recursor of annex 19 gives the recursive
-result of a field of a constructor: the shape `Υ` of the corecursor of the lifting of the type of a
-nested field, or the recursor itself for a recursive field, read from the signature.
+This module defines the shape of annex 14 of RFC 36 that the erasure of a recursor of annex 19 gives
+the recursive result of a field of a constructor: the shape `Υ` of the corecursor of the lifting of
+the type of a nested field, or the recursor itself for a recursive field, read from the signature.
 The shape is computed in a mode, on an axis of the grades: the erasure reads it in the mode `11ᵐ`,
 on the axis of the uses at run time, and the ownership of annex 18 reads it in the mode of the
 recursor, on each axis, for the requirements of the recursions on the observations of a nested
@@ -28,8 +28,8 @@ has from the argument of the instance: the shape of a type lifted carries them, 
 the shape `Υ`, as the lifting carries them in its output.
 The multiplicity and the parameters of a destructor of the lifting are those that the lifting gives
 it, read from the destructor that it lifts: the mode of the grade of the destructor, its arguments
-used the grade of the recursor times the factor of the result more, the ownership of the result,
-and the requirement of the recursor.
+used the grade of the recursor times the factor of the result more, the ownership of the result, and
+the requirement of the recursor.
 
 The result of a destructor of a lifting is an instance of a lifting declared before it, as the
 signature declares its liftings in order, so that the shape of a lifting reads only the shapes of
@@ -45,12 +45,12 @@ The shapes of the nested fields of a constructor are those of their types, in th
 recursor, whose types have the shape of the recursor itself on the terms of their skeletons, and the
 ownership of the source and the erasure read them alike.
 
-The RFC names the variables, so that the shape of a variable lifted is found by its name; with de
-Bruijn indices, the shapes of the variables of a scope are a nesting of its variables, whose
+The RFC names the variables, so that the shape of a variable lifted is found by its name.
+With de Bruijn indices, the shapes of the variables of a scope are a nesting of its variables, whose
 positions hold the shapes of the variables lifted, while the types of the block, which a name finds,
-have their shapes apart, where the RFC gives both by one nesting `Λ`; the shapes of the arguments of
-an instance, which the RFC gives as a nesting per parameter, are the positions of the parameters
-lifted with their shapes.
+have their shapes apart, where the RFC gives both by one nesting `Λ`.
+The shapes of the arguments of an instance, which the RFC gives as a nesting per parameter, are the
+positions of the parameters lifted with their shapes.
 
 ADE have no nested fields.
 -/
@@ -63,7 +63,10 @@ open Sic.Grading
 
 variable {k : Nat}
 
-/-! ## Shapes of the Types Lifted -/
+/-! ## Shapes of the Types Lifted
+
+The shape of a type lifted reads the shapes of its variables and of the liftings of the signature.
+-/
 
 /-- What a type lifted gives the recursive result that it is the type of, as the lifting gives
 it. -/
@@ -123,7 +126,10 @@ termination_by structural _ _ as => as
 
 end
 
-/-! ## Shapes of the Liftings -/
+/-! ## Shapes of the Liftings
+
+The shape of a lifting is computed from the destructors that it lifts, entry by entry of the
+signature. -/
 
 /-- The shape of the lifting of the type `D` whose destructors are `d̄`, checked in the mode `m`,
 on the axis `ax` of the grades, where `ν` gives the shapes of the variables lifted, and the meet of
@@ -183,7 +189,10 @@ def Signature.shapes (v : Lifting.Variables) (m : Mode) (ax : Grade → Multipli
   | _ :: sig' => Signature.shapes v m ax sig'
 termination_by structural sig => sig
 
-/-! ## Shapes of the Nested Fields -/
+/-! ## Shapes of the Nested Fields
+
+The shapes of the nested fields of a constructor are those of their types, where the types of the
+block have the shape of the recursor. -/
 
 /-- The shapes of the types of the block whose names are `names`, for a recursor whose results that
 are motives have the ownership `χ`, at the instance of the qualities `qs` and of the grades `ps`:

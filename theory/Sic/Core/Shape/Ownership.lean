@@ -5,12 +5,12 @@ public import Sic.Core.Shape
 /-!
 # Ownerships of the Shapes
 
-The ownerships that the shape of a nested result of annex 14 of RFC 36 carries, at run time: the
-ownership of the result of a lifted destructor and the scale at which the observation that it builds
-sees the arguments of its branch, read from the shape of its result, the ownerships `ς` and `χ`
-that a shape has when its lifted destructors require `ς` of the value that they observe and give
-their results that are motives the ownership `χ`, and the requirements of the recursions on the
-observations of a field that a shape meets.
+This module defines the ownerships that the shape of a nested result of annex 14 of RFC 36 carries,
+at run time: the ownership of the result of a lifted destructor and the scale at which the
+observation that it builds sees the arguments of its branch, read from the shape of its result, the
+ownerships `ς` and `χ` that a shape has when its lifted destructors require `ς` of the value that
+they observe and give their results that are motives the ownership `χ`, and the requirements of the
+recursions on the observations of a field that a shape meets.
 
 ADE have no nested fields.
 -/
@@ -165,7 +165,9 @@ RFC: `\mathsf{recursion}_\Xi` -/
 def Shape.recursion (ς : Multiplicity) (σ : Shape) : List Multiplicity :=
   ς :: σ.prefixes ς ς
 
-/-! ## Properties -/
+/-! ## Monotonicity
+
+The ownership of the result of a destructor grows with the ownerships of its arguments. -/
 
 theorem ResultOwnership.value_mono :
     {c : Nat} → (ψ : ResultOwnership Multiplicity c) → (os os' : Fin c → Multiplicity) →
@@ -196,6 +198,11 @@ theorem ResultOwnership.value_mono :
       | some h' =>
         exact .some ((by decide : ∀ a b c d : Multiplicity, a ≤ b → c ≤ d → a ⊓ c ≤ b ⊓ d) _ _ _ _
           (hm _ _ c (h 0)) h')
+
+/-! ## Kept Ownerships
+
+A shape keeps an ownership that it meets when the requirement is within each prefix of its paths,
+scaled. -/
 
 mutual
 

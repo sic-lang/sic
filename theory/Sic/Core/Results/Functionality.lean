@@ -8,10 +8,10 @@ import Sic.Core.Syntax.Terms
 /-!
 # Functionality of the Recursive Results
 
-In a signature whose names are distinct, the fields of a constructor have one telescope of
-recursive results at most: the nesting of a field tells which rule gives its result, the motive of
-a type of the block is the one that the lifting of the block gives its name, and the type of a
-nested field has one lifting at most.
+This module states that, in a signature whose names are distinct, the fields of a constructor have
+one telescope of recursive results at most: the nesting of a field tells which rule gives its
+result, the motive of a type of the block is the one that the lifting of the block gives its name,
+and the type of a nested field has one lifting at most.
 
 ADE have no declared types, and no recursive results of this form.
 -/

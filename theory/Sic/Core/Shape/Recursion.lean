@@ -7,11 +7,12 @@ import Sic.Core.Syntax.Signature
 /-!
 # Requirement of the Recursion
 
-The requirement `r̂` of the recursion of a recursor of annex 18 of RFC 36, `(recursion_p)`, on a
-block of data types: on each axis of the grades, the meet of `11ᵖ`, of the coefficient of each
-recursive field, and of the pairs that each nested field gives along the paths of its shape, read in
-the mode of the recursor and on the axis, so that every value that a recursion observes keeps the
-ownership of the term of the recursor times `r̂`, which every level of the recursion has.
+This module defines the requirement `r̂` of the recursion of a recursor of annex 18 of RFC 36,
+`(recursion_p)`, on a block of data types: on each axis of the grades, the meet of `11ᵖ`, of the
+coefficient of each recursive field, and of the pairs that each nested field gives along the paths
+of its shape, read in the mode of the recursor and on the axis, so that every value that a recursion
+observes keeps the ownership of the term of the recursor times `r̂`, which every level of the
+recursion has.
 The ownership of the source reads it in the mode of the recursor, and the erasure, which keeps it at
 run time, in the mode `11ᵐ`, from the entry of the signature that declares the block.
 
@@ -85,7 +86,10 @@ def Signature.recursionRequirement (sig : Signature) (D : Name) (qs : List Quali
     (ps : List Grade) (v : Lifting.Variables) (χ : Grade) : Grade :=
   (sig.findSome? (Entry.recursionRequirement sig D qs ps v χ)).getD .linearLinear
 
-/-! ## Properties -/
+/-! ## Bounds of the Requirement
+
+The requirement of the recursion is within the requirement of each recursive field times its
+coefficient, when this coefficient is not `0` at run time. -/
 
 theorem TypeDeclaration.recursionRequirement_run_le {decl : TypeDeclaration} {sig : Signature}
     {v : Lifting.Variables} {m : Mode} {χ : Grade} {qs : List Quality} {ps : List Grade}
@@ -102,6 +106,11 @@ theorem TypeDeclaration.recursionRequirement_run_le {decl : TypeDeclaration} {si
   Parameter.recursion_run_le
     (by rw [TypeDeclaration.recursivePositions, List.getElem?_map, hi]; rfl)
     (by rw [List.getElem?_map, hi]; rfl) hl hp hc
+
+/-! ## Lookup in the Signature
+
+In a signature whose names are distinct, the requirement of the recursion on a declared data type is
+the one of its declaration. -/
 
 theorem Entry.recursionRequirement_of_not_mem {sig : Signature} {D : Name} {qs : List Quality}
     {ps : List Grade} {v : Lifting.Variables} {χ : Grade} :
@@ -129,6 +138,12 @@ theorem Signature.Distinct.recursionRequirement_eq {sig : Signature} (hd : sig.D
     sig.recursionRequirement D qs ps v χ =
       decl.recursionRequirement sig v .oneOne χ qs ps hqp.inst := by
   rw [Signature.recursionRequirement, hd.recursionRequirement h hqp, Option.getD_some]
+
+/-! ## Nested Pairs
+
+The pairs of each nested field are among those of the meet, so that the requirement of the recursion
+is within each of them whose coefficient is not `0` at run time, and the requirement is never `0` at
+run time. -/
 
 theorem TypeDeclaration.mem_nestedPairs {decl : TypeDeclaration} {sig : Signature}
     {v : Lifting.Variables} {m : Mode} {χ : Grade} {qs : List Quality} {ps : List Grade}

@@ -5,8 +5,9 @@ public import Sic.Core.Erasure.Nested
 /-!
 # Evaluation
 
-The evaluation of annex 20 of RFC 36, which runs the target language of the erasure by the calling
-convention of Sic: `P; H; E ⊢ M ⇓ a; H'; R` evaluates the term `M` of the target language, in the
+This module defines the evaluation of annex 20 of RFC 36, which runs the target language of the
+erasure by the calling convention of Sic.
+The judgment `P; H; E ⊢ M ⇓ a; H'; R` evaluates the term `M` of the target language, in the
 environment `E` of the addresses of the cells of its variables and the heap `H`, to the address `a`
 of its value in the heap `H'`, reading the cells `R`, the constants being those of the program `P`,
 the erasure of a signature.
@@ -19,35 +20,36 @@ Each binding allocates a cell for each of its variables, `bind_π(ℓ)`, which h
 its value and the multiplicity `π` of its binder, and an access to the variable reads its cell,
 which the evaluation records, so that the cells read by a run count the uses at run time of each
 binding, while the heap stays immutable.
-The evaluation runs at a weight, the multiplicity of the uses of the value that it computes: a
-position evaluates its term once, and its value is then used as many times as the multiplicity of
-the position, so that the term of a position runs at the weight times this multiplicity, and each
-cell that the run allocates has the multiplicity of its binder times the weight: a variable bound
-while a value is computed, which a closure of the value captures, is read once for each use of the
-value, which shares a single cell.
+The evaluation runs at a weight, the multiplicity of the uses of the value that it computes.
+A position evaluates its term once, and its value is then used as many times as the multiplicity of
+the position, so that the term of a position runs at the weight times this multiplicity.
+Each cell that the run allocates has the multiplicity of its binder times the weight, since a
+variable bound while a value is computed, which a closure of the value captures, is read once for
+each use of the value, which shares a single cell.
 A value stores each address that it holds, a field of a constructor, an entry of the state of a
-closure, at the multiplicity of its position, and an observation passes its arguments at theirs:
-these multiplicities bound the uses of a value through the position, which a closure observed again
+closure, at the multiplicity of its position, and an observation passes its arguments at theirs.
+These multiplicities bound the uses of a value through the position, which a closure observed again
 would otherwise exceed.
 A value also stores with each address the requirement at run time of its position on the ownership
 of the value, and an observation passes the requirements of its arguments, the ownership at run time
 of the result of its destructor and the ownership at run time that its destructor requires of the
 value that it observes.
-The recursor and the observation check that the binders of the branch they run are within these
-multiplicities, the recursor of the multiplicity `ρ` reading each field `ρ` times its multiplicity,
-that the ownerships that the branch gives its variables are within those that the requirements
-allow, that the ownership of the result is the one that the observation expects, and that the
-ownership that the branch assumes of the value that it observes is within the one that the
-observation requires, and the evaluation is stuck otherwise.
+The recursor and the observation check that the branch that they run uses its variables within these
+multiplicities, the recursor of the multiplicity `ρ` reading each field `ρ` times its multiplicity.
+They also check that the ownerships that the branch gives its variables are within those that the
+requirements allow, that the ownership of the result is the one that the observation expects, and
+that the ownership that the branch assumes of the value that it observes is within the one that the
+observation requires.
+The evaluation is stuck when one of these checks fails.
 The values are `↯`, the constructors applied to the addresses of their fields, and the closures of
-the corecursors, which hold their environment, their branches and the addresses of their state: a
-corecursor computes nothing until it is observed, and each observation runs the branch of its
+the corecursors, which hold their environment, their branches and the addresses of their state.
+A corecursor computes nothing until it is observed, and each observation runs the branch of its
 destructor again, without keeping its result, so that the laziness is explicit, a closure that the
 program builds, and the sharing too, a variable that it binds.
 A nested result of a branch of a recursor is such a closure, the corecursor that
 `Sic/Core/Erasure/Nested.lean` builds from the branches of the recursor and the shape of the result,
-which captures the scope of the recursor with a cell for the field, so that each of its
-observations runs the recursor on an observation of the field.
+which captures the scope of the recursor with a cell for the field, so that each of its observations
+runs the recursor on an observation of the field.
 A constant is unfolded at each of its uses, as the rule `(δ_⟶)` of the reduction unfolds it, rather
 than evaluated once: the program has no state of its own.
 
@@ -58,19 +60,21 @@ The heap is a list of values, the address of a value being its position, and eac
 the new value at its end.
 
 The branch of a destructor that is recursive gives a position, of the type of positions of the
-prelude, whose constructors `next` and `done` are the cases `0` and `1` of its block: the evaluation
-resumes it, as the rule `(β_⟶)` of the reduction does, into a new closure of the same branches from
-the state that `next` packs, the entries of the state being the first fields of the nested pairs of
-the prelude, each the case `0` of its block, or into the term already built that `done` holds.
+prelude, whose constructors `next` and `done` are the cases `0` and `1` of its block.
+The evaluation resumes it, as the rule `(β_⟶)` of the reduction does, into a new closure of the same
+branches from the state that `next` packs, the entries of the state being the first fields of the
+nested pairs of the prelude, each the case `0` of its block, or into the term already built that
+`done` holds.
 
 [Eriksson, Abel and Danielsson](https://doi.org/10.1145/3828677) run a machine with a heap, an
-environment and a stack, by the call by name, to prove the resource correctness of their usage;
-the evaluation here is by value, without a stack, and records the reads of the cells instead of
-updating the grades of the heap; their machine likewise eliminates a pair only by a continuation of
-the same grade, `prodʷₕ` in `Graded/Heap/Reduction.agda`, as the recursor and the observation check
-the multiplicities here, and allocates its heap entries at the grade of the binder times the
-multiplicity of the stack, `∣ S ∣≡ q`, as the weight multiplies the multiplicities of the cells
-here.
+environment and a stack, by the call by name, to prove the resource correctness of their usage.
+The evaluation here is by value, without a stack, and records the reads of the cells instead of
+updating the grades of the heap.
+Their machine likewise eliminates a pair only by a continuation of the same grade, [`prodʷₕ`][ADE]
+in `Graded/Heap/Reduction.agda`, as the recursor and the observation check the multiplicities here.
+It allocates its heap entries at the grade of the binder times the multiplicity of the stack,
+[`∣_∣≡_`][ADE] in `Graded/Heap/Untyped.agda`, as the weight multiplies the multiplicities of the
+cells here.
 -/
 
 @[expose] public section
@@ -401,7 +405,10 @@ inductive EvalObs (P : Program) : Multiplicity → Heap → Nat → Nat → {c :
 
 end
 
-/-! ## Lengths -/
+/-! ## Lengths
+
+A run of positions, an unpacking and a run of the recursive results give one address for each
+position, field or recursive result. -/
 
 theorem EvalAll.length {P : Program} {ϖ : Multiplicity} {n : Nat} {H H' : Heap} {E : List Nat} :
     {Ms : Targets n} → {as : List Nat} → {R : List Nat} → EvalAll P ϖ H E Ms as H' R →
@@ -443,7 +450,9 @@ theorem TargetCorecBranches.get_rename {n m : Nat} (α : TargetRen n m) :
   | .cons .., 0 => rfl
   | .cons _ _ _ _ _ _ _ _ _ _ Ps, i + 1 => TargetCorecBranches.get_rename α Ps i
 
-/-! ## Determinism -/
+/-! ## Determinism
+
+Each judgment of the evaluation gives at most one value, heap and trace. -/
 
 theorem Unpack.det {H : Heap} {k x : Nat} {πs₁ πs₂ ϱs₁ ϱs₂ : List Multiplicity}
     {ss₁ ss₂ : List Nat} :

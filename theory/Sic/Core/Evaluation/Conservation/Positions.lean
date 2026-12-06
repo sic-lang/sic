@@ -6,10 +6,10 @@ import Sic.Core.Evaluation.Conservation.Demands
 /-!
 # Sums of Demands
 
-The sums of the demands of the positions of a value, for the proof of the invariant of the
-conservation of the bindings: the demand of positions is the sum of the demands of their values,
-each as many times as its multiplicity, and so are the demands of the cells and of the values that
-binders bind.
+This module states what the proof of the invariant of the conservation of the bindings reads of the
+sums of the demands of the positions of a value: the demand of positions is the sum of the demands
+of their values, each as many times as its multiplicity, and so are the demands of the cells and of
+the values that binders bind.
 -/
 
 @[expose] public section

@@ -6,9 +6,9 @@ public import Sic.Core.Evaluation
 /-!
 # Inversions of the Ownership
 
-The inversions of the ownership of the target language, for the proof of the invariant of the
-uniqueness at run time: what the ownership of a term of each form gives, and the ownership of the
-term of a position, of a branch of a recursor and of a branch of a corecursor.
+This module states what the proof of the invariant of the uniqueness at run time reads of the
+ownership of the target language, by inversion: what the ownership of a term of each form gives, and
+the ownership of the term of a position, of a branch of a recursor and of a branch of a corecursor.
 -/
 
 @[expose] public section

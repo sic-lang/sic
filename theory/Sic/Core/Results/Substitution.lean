@@ -9,12 +9,12 @@ import Sic.Core.Substitution.Levels
 /-!
 # Substitution of the Recursive Results
 
-The recursive results of fields, their types and their terms, substituted, are those of the fields
-substituted: the lifting of the block of a recursor lifts no variable, so that a substitution only
-changes the arguments that the types of the fields keep, the instances of the types of the block
-and their motives.
-They are those of the fields at instantiated levels in the same way, once levels replace their
-level variables.
+This module states that the recursive results of fields, their types and their terms, substituted,
+are those of the fields substituted: the lifting of the block of a recursor lifts no variable, so
+that a substitution only changes the arguments that the types of the fields keep, the instances of
+the types of the block and their motives.
+They are those of the fields at instantiated levels in the same way, once levels replace their level
+variables.
 The recursive results of the fields of a constructor follow: the types of its fields, at the
 arguments of an instance substituted, are these types substituted under the fields.
 
@@ -29,7 +29,10 @@ open Sic.Grading
 
 variable {k : Nat} {sig : Signature} {v : Lifting.Variables}
 
-/-! ## Block of a Recursor -/
+/-! ## Block of a Recursor
+
+The lifting of the block of a recursor lifts no variable, so that a substitution commutes with it.
+-/
 
 theorem Lifting.ofMotives_substitutes {Γ Δ Ξ : Scope} (θ : Subst k Γ Δ) (names : List Name)
     (qs : List Quality) (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Δ Ξ)
@@ -63,7 +66,9 @@ theorem Lifting.ofMotives_substitutes {Γ Δ Ξ : Scope} (θ : Subst k Γ Δ) (n
     · simp only [hD, ↓reduceIte]
       rfl
 
-/-! ## Types of the Fields -/
+/-! ## Types of the Fields
+
+The types of the fields, substituted, are the types of the fields substituted. -/
 
 theorem Term.subst₀_liftN_rename_weakenN {Γ Δ : Scope} (n : Nat) (σ : Subst₀ k Γ Δ)
     (t : Term k Δ) :
@@ -109,7 +114,9 @@ theorem Telescope.typesAt_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) :
       Telescope.subst_subst₀_of (Subst₀.Swaps.single t θ) Θ]
     rfl
 
-/-! ## Types of the Recursive Results -/
+/-! ## Types of the Recursive Results
+
+The types of the recursive results, substituted, are those of the fields substituted. -/
 
 theorem Terms.ResultTypes.subst :
     {Δ' Δ : Scope} → {ρ : Lifting k Δ' Δ} → {ns : List (Nest Name)} → {ps : List Parameter} →
@@ -132,7 +139,9 @@ theorem Terms.ResultTypes.subst :
     rw [Terms.subst, Terms.subst, Telescope.subst]
     exact .nested hA' (h.subst hs.weaken)
 
-/-! ## Terms of the Recursive Results -/
+/-! ## Terms of the Recursive Results
+
+The terms of the recursive results, substituted, are those of the fields substituted. -/
 
 theorem Term.subst_lift_liftN_rename_lift_weakenN {Γ Δ : Scope} (n : Nat) (θ : Subst k Γ Δ)
     (t : Term k (.var :: Δ)) :
@@ -193,7 +202,10 @@ theorem Terms.ResultTerms.subst {Δ : Scope} {ρ : Lifting k Δ Δ}
     rw [Terms.subst, Terms.subst, Args.subst]
     exact .nested (he.subst hs) (h.subst hs)
 
-/-! ## Recursive Results of a Constructor -/
+/-! ## Recursive Results of a Constructor
+
+The recursive results of the fields of a constructor, substituted, are those of the fields at the
+instance substituted. -/
 
 section
 
@@ -223,7 +235,9 @@ theorem Constructor.ResultTerms.subst {φ : Name → Term k (.var :: Δ)}
 
 end
 
-/-! ## Instantiated Levels -/
+/-! ## Instantiated Levels
+
+The recursive results of fields at instantiated levels are those of the fields at these levels. -/
 
 theorem Lifting.ofMotives_substLevels {k' : Nat} {Γ Δ : Scope} (ls' : Fin k → Level k')
     (names : List Name) (qs : List Quality) (ls : List (Level k)) (ps : List Grade)
@@ -383,7 +397,10 @@ theorem Constructor.ResultTerms.substLevels (ls' : Fin k → Level k'')
 
 end
 
-/-! ## Recursive Results of a Recursor -/
+/-! ## Recursive Results of a Recursor
+
+The recursive results that a recursor gives the branch that it runs are kept by the substitutions
+and the instantiations of the levels of the recursor. -/
 
 section
 

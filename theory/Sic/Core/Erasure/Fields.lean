@@ -8,12 +8,13 @@ import Sic.Core.Shape.Results.Fields
 /-!
 # Multiplicities of the Fields of the Branches
 
-The multiplicity that the erasure of annex 19 of RFC 36 gives the variable of a field of a branch
-of a recursor, `(erase_ū.π)`, is the uses at run time of the field that the recursor gives minus
-those of the recursion on it, read from the recursive result that names the field: its grade times
-its factor times the grade of the recursor, as the usage of annex 17 counts them, when the factor of
-each recursive result of the erasure is the run-time multiplicity of the factor that the typing
-gives it.
+This module states that the multiplicity that the erasure of annex 19 of RFC 36 gives the variable
+of a field of a branch of a recursor, `(erase_ū.π)`, is the uses at run time of the field that the
+recursor gives minus those of the recursion on it, as the usage of annex 17 counts them, when the
+factor of each recursive result of the erasure is the run-time multiplicity of the factor that the
+typing gives it.
+The uses of the recursion are read from the recursive result that names the field: its grade times
+its factor times the grade of the recursor.
 The typing and the erasure give each recursive result the same factor, in a signature whose names
 are distinct and that declares its liftings in order: `11ᵖ` for a recursive field, and the factor of
 the shape of the lifting of the type of a nested field, which has one.
@@ -27,7 +28,10 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-! ## Factors of the Recursive Results -/
+/-! ## Factors of the Recursive Results
+
+The multiplicity of the variable of a field subtracts the uses of the recursion on the field, which
+the recursive result that names the field gives by its grade and its factor. -/
 
 theorem RecursiveResult.fieldPosition_ofField (r : Option Name) (s : Option Shape) (l : Nat)
     {y : Nat} (h : (RecursiveResult.ofField r s l).fieldPosition = some y) : y = l := by
@@ -154,7 +158,11 @@ theorem _root_.Sic.Grading.Grade.fieldMultiplicity_results (r p : Grade) {j g k'
   rw [Nat.zero_add] at h
   exact h
 
-/-! ## Validation of the Multiplicity of a Nested Field -/
+/-! ## Validation of the Multiplicity of a Nested Field
+
+The multiplicity of the variable of a nested field is the least one that covers the uses of the
+field at run time beside those of the recursion on it, and the factors that the typing gives the
+recursive results make these uses those that the usage counts. -/
 
 theorem _root_.Sic.Grading.Grade.fieldMultiplicity_nested_le (r p e : Grade) (l : Nat) (σ : Shape)
     (g : Multiplicity) (h : (r * p).run ≤ g + e.run * (σ.factor * r.run)) :

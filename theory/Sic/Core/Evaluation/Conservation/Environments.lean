@@ -6,8 +6,9 @@ import Sic.Core.Evaluation.Conservation.Demands
 /-!
 # Environments
 
-The demand of an environment, for the proof of the invariant of the conservation of the bindings:
-the demand for a usage without read, and the demand of the variable that a term reads.
+This module states what the proof of the invariant of the conservation of the bindings reads of the
+demand of an environment: the demand for a usage without read, and the demand of the variable that a
+term reads.
 -/
 
 @[expose] public section

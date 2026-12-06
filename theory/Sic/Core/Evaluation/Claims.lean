@@ -6,11 +6,12 @@ public import Sic.Core.Evaluation.Paths
 /-!
 # Claims
 
-The claims of the uniqueness at run time of annex 20 of RFC 36: a value owned alone claims the
-addresses that it holds alone, `H; g ⊢ ℓ ⊳ b`, itself, the fields and the entries of the state that
-it stores at the requirement `1` and at a multiplicity other than `0`, the cells of the variables of
-its scope that its closure owns alone and reads, as the annotation `g` of the heap gives the
-ownership and the usage of its scope, and what the value bound by each cell that it claims claims.
+This module defines the claims of the uniqueness at run time of annex 20 of RFC 36.
+A value owned alone claims the addresses that it holds alone, `H; g ⊢ ℓ ⊳ b`, itself, the fields and
+the entries of the state that it stores at the requirement `1` and at a multiplicity other than `0`,
+the cells of the variables of its scope that its closure owns alone and reads, as the annotation `g`
+of the heap gives the ownership and the usage of its scope, and what the value bound by each cell
+that it claims claims.
 The uniqueness at run time compares the claims of the values owned alone with the references that
 the reaches of `Sic/Core/Evaluation/Paths.lean` count: an address claimed is referred to at most
 once.
@@ -20,8 +21,9 @@ reads too.
 
 The annotation is valid for a heap, `⊢_Ω H ◀ g`, when the branches of each closure have their
 ownership under the ownership of its scope, and their usage under the usage of its scope, which the
-evaluation gives each closure that it builds, from the corecursor that builds it; the program has
-its ownership, `⊢ 𝒫 ◀ Ω`, when each of its bodies has the ownership that `Ω` gives its constant.
+evaluation gives each closure that it builds, from the corecursor that builds it.
+The program has its ownership, `⊢ 𝒫 ◀ Ω`, when each of its bodies has the ownership that `Ω` gives
+its constant.
 
 ADE have no ownership, and no claims.
 -/
@@ -88,7 +90,9 @@ RFC: `\mathsf{own}_{\mathcal{P}}` -/
 def Program.Ownership (P : Program) (Ω : Name → Multiplicity) : Prop :=
   ∀ f qs ps M, P f qs ps = some M → Target.Ownership Ω (𝟘ᵛ : MultiplicityVector 0) (Ω f) M
 
-/-! ## Properties -/
+/-! ## Inversions
+
+A cell claims itself and what its value claims, and `↯` claims only itself. -/
 
 theorem Heap.Claims.cell_inv {H : Heap} {g : Heap.Annotation} {c a b : Nat} {π : Multiplicity}
     (hc : H[c]? = some (.cell π a)) (h : Heap.Claims H g c b) : b = c ∨ Heap.Claims H g a b := by
@@ -104,6 +108,10 @@ theorem Heap.Claims.erased_inv {H : Heap} {g : Heap.Annotation} {ℓ b : Nat}
   cases h with
   | self => rfl
   | ctor h' | state h' | scope _ h' | cell h' => cases hℓ.symm.trans h'
+
+/-! ## Claims in the Reach
+
+What a value or an environment claims is referred to by its reach. -/
 
 /-- What a value claims is in its reach, and what a cell claims is the cell or in the reach of the
 value that it binds.
@@ -158,6 +166,11 @@ theorem Heap.EnvClaims.reach_ne_zero {H : Heap} {g : Heap.Annotation} {n : Nat} 
     (hU : Heap.EnvReach H g E ν U) : U b ≠ .zero := by
   obtain ⟨x, c, hc, -, hν, hb⟩ := h
   exact hU.ne_zero x hc hν hb.reach_ne_zero.2
+
+/-! ## Extension
+
+The claims hold in each heap that extends their heap, under an annotation that extends theirs, and
+back, for a value or an environment that the smaller heap reaches. -/
 
 /-- The claims of a value hold in each heap that extends its heap.
 RFC: `\mathsf{claim}.{\sqsubseteq}` -/
@@ -224,6 +237,10 @@ theorem Heap.EnvClaims.of_extends {H H' : Heap} {g g' : Heap.Annotation} (hH : H
     Heap.EnvClaims H g E φ ν b := by
   obtain ⟨x, c, hc, hφ, hν, hb⟩ := h
   exact ⟨x, c, hc, hφ, hν, hb.of_extends hH hg (.inr (hU.get x hc))⟩
+
+/-! ## Usages
+
+The claims of an environment depend only on the variables that its usage reads. -/
 
 theorem Heap.EnvClaims.imp {H : Heap} {g : Heap.Annotation} {n : Nat} {E : List Nat}
     {φ ν ν' : MultiplicityVector n} {b : Nat} (h : Heap.EnvClaims H g E φ ν b)

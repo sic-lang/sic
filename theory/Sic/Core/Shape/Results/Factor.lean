@@ -6,16 +6,17 @@ public import Sic.Core.Shape.Results
 /-!
 # Factors, Fits and Ownerships of the Shapes of the Types Lifted
 
-The shape of annex 14 of RFC 36 that a type lifted has, on the axis of the uses at run time, keeps
-what the lifting declares: its factor is the run-time multiplicity of the factor that it carries,
-it fits the recursor in the mode `11ᵐ`, and it has the ownerships `ς` and `χ` of the recursor, `ς`
-the requirement of the lifted destructors and `χ` the ownership of the results that are motives.
+This module states that the shape of annex 14 of RFC 36 that a type lifted has, on the axis of the
+uses at run time, keeps what the lifting declares: its factor is the run-time multiplicity of the
+factor that it carries, it fits the recursor in the mode `11ᵐ`, and it has the ownerships `ς` and
+`χ` of the recursor, `ς` the requirement of the lifted destructors and `χ` the ownership of the
+results that are motives.
 
-Each of these is a property of the shapes that every shape keeps: the shape of a variable lifted
-has it when the shapes of the variables have it, the shape of a type of the block, the recursor
-itself, has it, and the shape of a lifting has it when the shapes of the arguments lifted have it,
-since the destructors of the lifting are built from the results of the destructors that it lifts,
-whose shapes have it in turn.
+Each of these is a property of the shapes that every shape keeps: the shape of a variable lifted has
+it when the shapes of the variables have it, the shape of a type of the block, the recursor itself,
+has it, and the shape of a lifting has it when the shapes of the arguments lifted have it, since the
+destructors of the lifting are built from the results of the destructors that it lifts, whose shapes
+have it in turn.
 One walk of the terms carries any such property, and the signature, entry by entry, gives it to the
 shapes of the liftings, as the shape follows the signature.
 
@@ -30,7 +31,10 @@ open Sic.Grading
 
 variable {k : Nat}
 
-/-! ## Properties That the Shapes Keep -/
+/-! ## Properties That the Shapes Keep
+
+A property of the motives that the variables, the types of the block and the liftings have holds of
+the shape of every type lifted. -/
 
 theorem Nesting.motives_lift {P : Shape.Motive → Prop} {Γ : Scope} {e : Scope.Entry}
     {ν : Nesting Shape.Motive Γ}
@@ -167,7 +171,10 @@ theorem Signature.shapes_of_motives {P : Shape.Motive → Prop} (v : Lifting.Var
     simp only [Signature.shapes] at h
     exact Signature.shapes_of_motives v md ax hds sig' D qs ps ms σ π hms h
 
-/-! ## Factors -/
+/-! ## Factors
+
+The factor of the shape of a type lifted is the run-time multiplicity of the factor that the lifting
+carries. -/
 
 theorem Destructors.shape_factor (sig : Signature) (v : Lifting.Variables) (md : Mode)
     {lookup : Shape.Lookup} (D : Name)
@@ -234,7 +241,9 @@ theorem Shape.factor_eq_run {sig : Signature} {v : Lifting.Variables} {md : Mode
       · cases hm)
     Nesting.motives_plain n A _ h
 
-/-! ## Fits -/
+/-! ## Fits
+
+The shape of a type lifted fits the recursor in the mode `11ᵐ`. -/
 
 theorem Lifting.oneOne_odot_resultGrade :
     ∀ (s : Quality) (p : Grade),
@@ -290,7 +299,9 @@ theorem Shape.fits_of_shapes {sig : Signature} {v : Lifting.Variables} {names : 
       · cases hm)
     Nesting.motives_plain n A _ h).2
 
-/-! ## Ownerships -/
+/-! ## Ownerships
+
+The shape of a type lifted has the ownerships `ς` and `χ` of the recursor. -/
 
 theorem Destructors.shape_uniform (sig : Signature) (v : Lifting.Variables) (md : Mode)
     {lookup : Shape.Lookup} (D : Name) (χ : Multiplicity)

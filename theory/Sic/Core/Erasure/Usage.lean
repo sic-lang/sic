@@ -6,17 +6,19 @@ public import Sic.Grading.MultiplicityVector
 /-!
 # Usage of the Target Language
 
-The usage of the target language of annex 19 of RFC 36, `ν ⊢ M ▶`: the term `M` reads each of its
-variables at most as the multiplicity that `ν` gives it allows, as the evaluation of annex 20 runs
-it, so that the conservation of the bindings of the multiplicity `1` is stated on it.
-Each binder and each position carries its multiplicity, so that the rules read them; a position
-is evaluated once, and its value is then read as its multiplicity allows, so that the position
-counts the reads of its term that many times, and a position of the multiplicity `0`, whose value
-is never read, holds data, which reads no variable and binds none: a closure that it holds
-would never release a linear variable, read by its term or bound inside it, and the multiplicity
-`0` would hide the reads of the others; the term of a recursor of the multiplicity `0` likewise.
-A recursor evaluates its term once and runs a branch, whose recursive results each run the
-recursor again, and a corecursor evaluates its state once and captures its scope in a closure, each
+This module defines the usage of the target language of annex 19 of RFC 36, `ν ⊢ M ▶`: the term `M`
+reads each of its variables at most as the multiplicity that `ν` gives it allows, as the evaluation
+of annex 20 runs it, so that the conservation of the bindings of the multiplicity `1` is stated on
+it.
+Each binder and each position carries its multiplicity, so that the rules read them.
+A position is evaluated once, and its value is then read as its multiplicity allows, so that the
+position counts the reads of its term that many times, and a position of the multiplicity `0`, whose
+value is never read, holds data, which reads no variable and binds none, since a closure that it
+holds would never release a linear variable, read by its term or bound inside it, and the
+multiplicity `0` would hide the reads of the others.
+The term of a recursor of the multiplicity `0` holds data likewise.
+A recursor evaluates its term once and runs a branch, whose recursive results each run the recursor
+again, and a corecursor evaluates its state once and captures its scope in a closure, each
 observation of which runs a branch, and a resumption captures it again.
 ADE have no such judgment: their erasure keeps no count of the uses.
 -/
@@ -138,7 +140,9 @@ inductive TargetCorecBranches.Usage : {n : Nat} → MultiplicityVector n → Tar
 
 end
 
-/-! ## Properties -/
+/-! ## Data
+
+Data reads no variable. -/
 
 mutual
 

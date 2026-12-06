@@ -6,9 +6,9 @@ public import Sic.Core.Evaluation
 /-!
 # Inversions of the Usage
 
-The inversions of the usage of the target language, for the proof of the invariant of the
-conservation of the bindings: what the usage of a term of each form gives, and the usage of a
-branch of a recursor and of a branch of a corecursor.
+This module states what the proof of the invariant of the conservation of the bindings reads of the
+usage of the target language, by inversion: what the usage of a term of each form gives, and the
+usage of a branch of a recursor and of a branch of a corecursor.
 -/
 
 @[expose] public section

@@ -5,9 +5,9 @@ public import Sic.Core.Evaluation.Claims
 /-!
 # Environments
 
-The reach and the claims of an environment under another usage, for the proof of the invariant of
-the uniqueness at run time: the environment of a term whose usage is above the one that its reach
-reads, and the environment of the term of a position.
+This module states what the proof of the invariant of the uniqueness at run time reads of the reach
+and the claims of an environment under another usage: the environment of a term whose usage is above
+the one that its reach reads, and the environment of the term of a position.
 -/
 
 @[expose] public section

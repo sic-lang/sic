@@ -8,19 +8,19 @@ import Sic.Core.Erasure.Usage.Renaming
 /-!
 # Ownership of the Corecursors of the Nested Results
 
-The corecursor that the evaluation builds for a nested result, in `Sic/Core/Erasure/Nested.lean`,
-has the ownership `1` of a new value, when the branches of the recursor have their ownerships, the
-shape has the ownerships `ς` and `χ` of the branches and meets the requirements of the recursions,
-and the variable of the field, seen at `ς`, keeps the ownership `o` of the term of each level of the
-recursion: each built branch sees the scope at `ς · φ`, observes the path from the field, whose
-ownership keeps `o` at each step, as the shape requires, and gives the recursor on the observation,
-whose branches are checked a second time at `ς · φ` with the ownership `χ` of the result of the
-lifted destructor, or the corecursor of the next lifting, a new value, whose branches see the scope
-at `ς · ς · φ = ς · φ`.
+This module states that the corecursor that the evaluation builds for a nested result, in
+`Sic/Core/Erasure/Nested.lean`, has the ownership `1` of a new value, when the branches of the
+recursor have their ownerships, the shape has the ownerships `ς` and `χ` of the branches and meets
+the requirements of the recursions, and the variable of the field, seen at `ς`, keeps the ownership
+`o` of the term of each level of the recursion.
+Each built branch sees the scope at `ς · φ`, observes the path from the field, whose ownership keeps
+`o` at each step, as the shape requires, and gives the recursor on the observation, whose branches
+are checked a second time at `ς · φ` with the ownership `χ` of the result of the lifted destructor,
+or the corecursor of the next lifting, a new value, whose branches see the scope at
+`ς · ς · φ = ς · φ`.
 At the multiplicity `0`, the recursor runs on the term of the skeleton of the motive, of the
-ownership `1`,
-lowered to some `o₀ ≤ 1` whose branches are checked at `o₀ · ϱ = o`, as the term of a recursor on
-an erased term: a requirement `ϱ = 0` gives `o = 0`, which no `o₀ ≤ 1` keeps by itself.
+ownership `1`, lowered to some `o₀ ≤ 1` whose branches are checked at `o₀ · ϱ = o`, as the term of a
+recursor on an erased term: a requirement `ϱ = 0` gives `o = 0`, which no `o₀ ≤ 1` keeps by itself.
 
 ADE have no nested fields.
 -/

@@ -6,10 +6,10 @@ public import Sic.Core.Evaluation.Paths
 /-!
 # Sums of Reaches
 
-The sums of the reaches of the positions of a value, for the proof of the invariant of the
-uniqueness at run time: when the sum refers to an address, and when the binders of a branch, whose
-multiplicities are above those at which their values are stored, refer to it as the stored
-positions do.
+This module states what the proof of the invariant of the uniqueness at run time reads of the sums
+of the reaches of the positions of a value: when the sum refers to an address, and when the binders
+of a branch, whose multiplicities are above those at which their values are stored, refer to it as
+the stored positions do.
 -/
 
 @[expose] public section

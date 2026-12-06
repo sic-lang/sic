@@ -5,9 +5,10 @@ public import Sic.Core.Erasure
 /-!
 # Renaming of the Target Language
 
-The renamings of the variables of the terms of the target language of annex 19 of RFC 36, which the
-representation of its variables by de Bruijn indices needs: the RFC names its variables, so that a
-term placed under new binders keeps its variables, while here their indices are shifted.
+This module defines the renamings of the variables of the terms of the target language of annex 19
+of RFC 36, which the representation of its variables by de Bruijn indices needs: the RFC names its
+variables, so that a term placed under new binders keeps its variables, while here their indices are
+shifted.
 A renaming `α : TargetRen n m` gives each of the `m` variables of a term a variable of the `n`
 variables of the renamed term, and a binder of `k` new variables lifts it, `α.lift k`, the new
 variables keeping their indices, below those of the scope.
@@ -99,7 +100,10 @@ def TargetCorecBranches.rename {n m : Nat} (α : TargetRen n m) :
 
 end
 
-/-! ## Validation -/
+/-! ## Validation
+
+The renamings act on the terms as the identity and the composition of the functions on the indices
+do. -/
 
 theorem TargetRen.lift_id {n : Nat} (k : Nat) : TargetRen.lift (n := n) (m := n) id k = id := by
   funext i
@@ -183,14 +187,18 @@ theorem TargetCorecBranches.rename_rename {n m l : Nat} (α : TargetRen n m) (β
 
 end
 
-/-! ## Casts -/
+/-! ## Casts
+
+A renaming commutes with a cast of the number of variables. -/
 
 theorem Target.rename_cast {n m m' : Nat} (h : m = m') (α : TargetRen n m') (M : Target m) :
     (h ▸ M).rename α = M.rename fun x => α (Fin.cast h x) := by
   subst h
   rfl
 
-/-! ## Multiplicities and Requirements -/
+/-! ## Multiplicities and Requirements
+
+A renaming keeps the multiplicities and the requirements of the positions. -/
 
 theorem Targets.multiplicities_rename {n m : Nat} (α : TargetRen n m) :
     (Ms : Targets m) → (Ms.rename α).multiplicities = Ms.multiplicities
@@ -204,7 +212,9 @@ theorem Targets.requirements_rename {n m : Nat} (α : TargetRen n m) :
   | .cons _ _ _ Ms => by
     simp only [Targets.rename, Targets.requirements, Targets.requirements_rename α Ms]
 
-/-! ## Skeletons -/
+/-! ## Skeletons
+
+A renaming keeps the terms of the skeletons, which have no variables. -/
 
 mutual
 
@@ -223,7 +233,9 @@ theorem Skeleton.targets_rename {n m : Nat} (α : TargetRen n m) :
 
 end
 
-/-! ## Data -/
+/-! ## Data
+
+A renaming keeps data. -/
 
 mutual
 

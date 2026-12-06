@@ -6,10 +6,10 @@ public import Sic.Core.Syntax.Grades
 /-!
 # Recursive Results
 
-The recursive results of the fields of a constructor, which a branch of a recursor binds after the
-fields: a result for each recursive field, of the motive of its type at the field, and one for each
-field nested below a codata type, of the type of the field lifted at the field, where each type of
-the block has its motive.
+This module defines the recursive results of the fields of a constructor, which a branch of a
+recursor binds after the fields: a result for each recursive field, of the motive of its type at the
+field, and one for each field nested below a codata type, of the type of the field lifted at the
+field, where each type of the block has its motive.
 
 The nesting of the fields, which the declaration gives, tells which fields are recursive, which are
 nested, and where the types of the block are in the types of the nested ones.
@@ -18,18 +18,18 @@ positions of these fields.
 The results are a relation, as the lifting is: a nested field whose type has no lifting, since the
 signature does not declare it, has no result.
 
-The computation of a recursor on a constructor gives these results their terms: the recursor on
-the term of a recursive field, and, for the term of a nested field, the corecursor of the lifting of
-its type, whose branches are the results of the observations of the term, down to the terms of the
-types of the block.
+The computation of a recursor on a constructor gives these results their terms: the recursor on the
+term of a recursive field, and, for the term of a nested field, the corecursor of the lifting of its
+type, whose branches are the results of the observations of the term, down to the terms of the types
+of the block.
 The result of an observation follows the result of its destructor at the arguments of the instance,
 which is not a part of the type of the field, so that these terms are a relation by rules too.
 
-The RFC names the variables, so that the type of a field is a type in the context of the fields
-and of the results, and writes the result `f(E, t)` of a term of a type of the block for any `f`;
-with de Bruijn indices, `f` at a type is a term over a variable, renamed under the arguments of a
-destructor, and the types of the fields are renamed in the scope of all
-the fields, and the lifting of the block is taken under the fields and weakened under each result.
+The RFC names the variables, so that the type of a field is a type in the context of the fields and
+of the results, and writes the result `f(E, t)` of a term of a type of the block for any `f`.
+With de Bruijn indices, `f` at a type is a term over a variable, renamed under the arguments of a
+destructor, and the types of the fields are renamed in the scope of all the fields, and the lifting
+of the block is taken under the fields and weakened under each result.
 
 ADE have no declared types, and no recursive results of this form.
 -/
@@ -42,7 +42,9 @@ open Sic.Grading
 
 variable {k : Nat}
 
-/-! ## Block of a Recursor -/
+/-! ## Block of a Recursor
+
+The lifting of the block of a recursor gives each type of the block its motive. -/
 
 /-- The lifting of the scope of a recursor in itself, which lifts no variable and gives the types of
 the block whose names are `names` their motives in `C̄`. -/
@@ -72,7 +74,9 @@ theorem Lifting.ofMotives_block_inv {Γ Δ : Scope} {names : List Name} {qs : Li
   · simp only [hD, ↓reduceIte] at h
     cases h
 
-/-! ## Types of the Fields -/
+/-! ## Types of the Fields
+
+The types of the fields are read in the scope of all the fields of the constructor. -/
 
 /-- The types of the entries of the telescope `Θ`, in order, each in the scope of all the
 entries. -/
@@ -89,7 +93,10 @@ theorem Telescope.get_types_isSome : {Γ : Scope} → {ps : List Parameter} →
     simp only [Telescope.types, Terms.get, List.length_cons, Nat.add_lt_add_iff_right]
     exact Telescope.get_types_isSome Θ l
 
-/-! ## Recursive Results -/
+/-! ## Recursive Results
+
+The types of the recursive results follow the nesting of the fields, one for each field whose
+nesting has a position. -/
 
 /--
 The recursive results `R` of the fields `x̄`, whose types are `Ā`, whose nestings are `ns` and whose
@@ -160,7 +167,10 @@ theorem Terms.ResultTypes.length_factors {sig : Signature} {v : Lifting.Variable
   | _, _, _, _, _, _, _, _, _, _, .recursive _ h => congrArg (· + 1) h.length_factors
   | _, _, _, _, _, _, _, _, _, _, .nested _ h => congrArg (· + 1) h.length_factors
 
-/-! ## Grades of the Recursive Results -/
+/-! ## Grades of the Recursive Results
+
+The grades of the recursive results are read at the positions of the fields that they follow, and
+extend the vectors of grades of a branch. -/
 
 /-- `e_l`: the grade of the recursive result of the field at each position `l` of the fields whose
 nestings are `ns`, the first field at `0`, read from the grades `es` of the recursive results in
@@ -257,7 +267,10 @@ def Telescope.resultSum (e : Nat → Grade) : List (Nest Name) → Grade
   | .plain :: ns => Telescope.resultSum (fun l => e (l + 1)) ns
   | _ :: ns => e 0 + Telescope.resultSum (fun l => e (l + 1)) ns
 
-/-! ## Terms of the Recursive Results -/
+/-! ## Terms of the Recursive Results
+
+The terms of the recursive results follow their types: the recursor on a recursive field, and the
+corecursor of the lifting on a nested field. -/
 
 /--
 The recursive result `e` of the term `t` of the type `A`, whose nesting is `n`, in a signature,

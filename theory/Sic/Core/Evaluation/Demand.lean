@@ -6,13 +6,14 @@ public import Sic.Core.Evaluation.Heap
 /-!
 # Demand
 
-The demands of annex 20 of RFC 36: a demand `D` gives each address of a heap a multiplicity, the
-reads of the cell at this address that remain to be done, and the uses of a trace `#R` the reads
-that a run did, so that the conservation of the bindings compares them.
-The demand of a value, `H ⊢ ℓ ▶ D`, bounds the reads that a use of the value can still do: `↯` and
-a constructor do none of their own, a constructor passes on those of its fields, each as many times
-as the multiplicity of its field, and a closure does those of its branches, which read the variables
-of its scope as some `δ` of the usage allows, each read of a variable reading its cell and using its
+This module defines the demands of annex 20 of RFC 36.
+A demand `D` gives each address of a heap a multiplicity, the reads of the cell at this address that
+remain to be done, and the uses of a trace `#R` the reads that a run did, so that the conservation
+of the bindings compares them.
+The demand of a value, `H ⊢ ℓ ▶ D`, bounds the reads that a use of the value can still do: `↯` and a
+constructor do none of their own, a constructor passes on those of its fields, each as many times as
+the multiplicity of its field, and a closure does those of its branches, which read the variables of
+its scope as some `δ` of the usage allows, each read of a variable reading its cell and using its
 value, and passes on those of its state, each as many times as the multiplicity of its entry.
 The demand of an environment, `H ⊢ E ▶_ν D`, bounds the reads of a term that reads its variables as
 `ν` allows: `ν(x)` reads of the cell of `x`, each using its value.
@@ -130,7 +131,9 @@ inductive Heap.IsData (H : Heap) : Nat → Prop where
   | ctor {ℓ i : Nat} {πs ϱs : List Multiplicity} {as : List Nat}
       (h : H[ℓ]? = some (.ctor i πs ϱs as)) (hs : ∀ a ∈ as, Heap.IsData H a) : Heap.IsData H ℓ
 
-/-! ## Properties -/
+/-! ## Uses of the Traces
+
+The uses of a trace count each of its reads once, and add up along its parts. -/
 
 /-- The uses of two traces joined are the sum of their uses.
 RFC: `\mathsf{uses}_R.{\cdot}` -/
@@ -151,6 +154,10 @@ theorem Demand.uses_singleton (c : Nat) : Demand.uses [c] = Demand.unit c := by
   · subst h
     simp
   · simp [h, Ne.symm h]
+
+/-! ## Extension
+
+The demands hold in each heap that extends their heap. -/
 
 mutual
 
@@ -180,8 +187,8 @@ end
 
 The demand of an environment and its reach, in `Sic/Core/Evaluation/Paths.lean`, have the same
 shape: `ν(x)` reads of the cell of each variable `x`, each read counting the cell and what a
-judgment `R` gives the value that the cell binds; their properties along the operations of the
-vectors are proved once, on this shape. -/
+judgment `R` gives the value that the cell binds.
+Their properties along the operations of the vectors are proved once, on this shape. -/
 
 /-- The sum over the environment `E` of `ν(x)` times the read of the cell of `x` and what `R` gives
 the value that it binds, the last variable first. -/

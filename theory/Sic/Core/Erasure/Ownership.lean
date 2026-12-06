@@ -5,9 +5,9 @@ public import Sic.Core.Erasure.Usage
 /-!
 # Ownership of the Target Language
 
-The ownership of the target language of annex 19 of RFC 36, `Ω; φ ⊢ M ◀ o`: the value of the term
-`M` has the ownership `o` at run time, a multiplicity, given the ownership `φ` of each variable and
-the ownership `Ω` of each constant.
+This module defines the ownership of the target language of annex 19 of RFC 36, `Ω; φ ⊢ M ◀ o`: the
+value of the term `M` has the ownership `o` at run time, a multiplicity, given the ownership `φ` of
+each variable and the ownership `Ω` of each constant.
 It follows the ownership of annex 18 on the run-time components that the target language keeps: the
 requirements of the positions, the coefficients of the variables of the fields of the branches of
 the recursors, the requirements of the variables of the branches of the corecursors, the ownerships
@@ -18,9 +18,10 @@ in every case: the erasure stores no position whose requirement the source does 
 ownership a result reads.
 A recursor whose branches have nested results also gives them the ownership `ς` that the destructors
 of the liftings require of the value that they observe, and the ownership `χ` of their results that
-are motives: the corecursor of a nested result captures the scope, which its observations see at
-`ς · φ`, and runs the recursor on the observations of the field, whose results have the ownership
-`χ`, so that each branch is checked a second time with the scope at `ς · φ` and the ownership `χ`.
+are motives.
+The corecursor of a nested result captures the scope, which its observations see at `ς · φ`, and
+runs the recursor on the observations of the field, whose results have the ownership `χ`, so that
+each branch is checked a second time with the scope at `ς · φ` and the ownership `χ`.
 ADE have no such judgment.
 -/
 
@@ -158,7 +159,10 @@ inductive TargetCorecBranches.Ownership (Ω : Name → Multiplicity) :
 
 end
 
-/-! ## Properties -/
+/-! ## Constant Ownerships of the Results
+
+An ownership of the results that reads no argument gives its ownership whatever the ownerships of
+the arguments are. -/
 
 theorem ResultOwnership.value_const (χ : Multiplicity) : {n : Nat} → (os : List Multiplicity) →
     (⟨some χ, fun _ => none⟩ : ResultOwnership Multiplicity n).value os = some χ
@@ -169,6 +173,10 @@ theorem ResultOwnership.value_const (χ : Multiplicity) : {n : Nat} → (os : Li
       ((⟨some χ, fun _ => none⟩ : ResultOwnership Multiplicity n).value os) = _
     rw [ResultOwnership.value_const χ (n := n) os]
     rfl
+
+/-! ## Skeletons
+
+The terms of the skeletons, data that the program builds, have the ownership `1` of a new value. -/
 
 mutual
 

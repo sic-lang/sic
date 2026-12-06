@@ -8,9 +8,9 @@ import Sic.Core.Evaluation.Uniqueness.Positions
 /-!
 # Binders
 
-The reach and the claims of the binders of a branch, for the proof of the invariant of the
-uniqueness at run time: what the unpacking of a value gives of its reach and of its claims, and
-what a term claims through the cells that the evaluation binds for a branch.
+This module states what the proof of the invariant of the uniqueness at run time reads of the reach
+and the claims of the binders of a branch: what the unpacking of a value gives of its reach and of
+its claims, and what a term claims through the cells that the evaluation binds for a branch.
 -/
 
 @[expose] public section

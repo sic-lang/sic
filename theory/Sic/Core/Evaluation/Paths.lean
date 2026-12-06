@@ -5,19 +5,19 @@ public import Sic.Core.Evaluation.Demand
 /-!
 # Paths
 
-The reaches of annex 20 of RFC 36: the reach of a value, `H ⊢ ℓ ⇝ U`, counts the references that a
-use of the value at the address `ℓ` of the heap `H` makes to each address, a value or a cell, along
-the paths that start from it, so that the uniqueness at run time compares the references to an
-address with its ownership.
+This module defines the reaches of annex 20 of RFC 36.
+The reach of a value, `H ⊢ ℓ ⇝ U`, counts the references that a use of the value at the address `ℓ`
+of the heap `H` makes to each address, a value or a cell, along the paths that start from it, so
+that the uniqueness at run time compares the references to an address with its ownership.
 A value refers to itself once, a constructor to each of its fields, and a closure to each entry of
 its state, once whatever the multiplicity of the position, other than `0`, since a value owned alone
 is used once and reads a position once, whatever its multiplicity bounds over all its uses: a
 position of the multiplicity `0` is never read, and makes no reference.
-A closure also reads the cells of the variables of its scope as the usage `δ` that an annotation
-`g` of the heap gives it allows, each read referring to the cell and to its value: the annotation
-gives each closure the ownership and the usage of its scope at its creation, which the value does
-not hold, so that the reach of a value is unique, and the claims of the uniqueness at run time,
-which read the same annotation, follow the references that the reach counts.
+A closure also reads the cells of the variables of its scope as the usage `δ` that an annotation `g`
+of the heap gives it allows, each read referring to the cell and to its value.
+The annotation gives each closure the ownership and the usage of its scope at its creation, which
+the value does not hold, so that the reach of a value is unique, and the claims of the uniqueness at
+run time, which read the same annotation, follow the references that the reach counts.
 The reach of an environment, `H ⊢ E ⇝_ν U`, counts the references of a term that reads its variables
 as `ν` allows: `ν(x)` reads of the cell of `x`, each referring to its value.
 A reach is a demand of `Sic/Core/Evaluation/Demand.lean`, a multiplicity for each address, with its
@@ -114,7 +114,9 @@ inductive Heap.EnvReach (H : Heap) (g : Heap.Annotation) :
 
 end
 
-/-! ## Properties -/
+/-! ## Extension
+
+The reaches hold in each heap that extends their heap, under an annotation that extends theirs. -/
 
 mutual
 
@@ -146,6 +148,10 @@ theorem Heap.EnvReach.mono {H H' : Heap} {g g' : Heap.Annotation} (hH : H.Extend
   | .cons hc h hE => .cons (hH.getElem? hc) (h.mono hH hg) (hE.mono hH hg)
 
 end
+
+/-! ## Addresses of the Heap
+
+A reach refers to no address past the end of its heap. -/
 
 theorem Demand.unit_eq_zero_of_length_le {H : Heap} {ℓ : Nat} {v : Value} (h : H[ℓ]? = some v)
     {a : Nat} (ha : H.length ≤ a) : Demand.unit ℓ a = .zero := by
@@ -189,6 +195,11 @@ theorem Heap.EnvReach.eq_zero {H : Heap} {g : Heap.Annotation} {n : Nat} {E : Li
 
 end
 
+/-! ## Determinism
+
+A value, positions and an environment have one reach at most, since the annotation fixes the usage
+of each closure. -/
+
 mutual
 
 /-- The reach of a value is unique.
@@ -226,6 +237,11 @@ theorem Heap.EnvReach.det {H : Heap} {g : Heap.Annotation} {n : Nat} {E : List N
 
 end
 
+/-! ## Sums over an Environment
+
+The reach of an environment is the sum over the environment of `Sic/Core/Evaluation/Demand.lean` for
+the reach of the values. -/
+
 theorem Heap.EnvReach.toEnvSum {H : Heap} {g : Heap.Annotation} {n : Nat} {E : List Nat}
     {ν : MultiplicityVector n} {U : Demand} :
     Heap.EnvReach H g E ν U → Heap.EnvSum H (Heap.ValueReach H g) E ν U
@@ -237,6 +253,11 @@ theorem Heap.EnvSum.toEnvReach {H : Heap} {g : Heap.Annotation} {n : Nat} {E : L
     Heap.EnvSum H (Heap.ValueReach H g) E ν U → Heap.EnvReach H g E ν U
   | .nil => .nil
   | .cons hc h hE => .cons hc h hE.toEnvReach
+
+/-! ## References
+
+A reach refers only to addresses of its heap, and the reach of positions or of an environment refers
+to what the values of its positions or of its cells refer to. -/
 
 theorem Heap.ValueReach.lt {H : Heap} {g : Heap.Annotation} {ℓ : Nat} {U : Demand}
     (h : Heap.ValueReach H g ℓ U) {b : Nat} (hb : U b ≠ .zero) : b < H.length :=

@@ -6,20 +6,21 @@ import Sic.Core.Syntax.Signature
 /-!
 # Recursive Results of the Branches of the Target Language
 
-The recursive results of the branches of a recursor of the target language of annex 19 of RFC 36,
-`w`: what computes each recursive result of a branch, the recursor on a recursive field, the
-corecursor of a lifting on a nested field, of the shape of annex 14 of the type of the field, or
-nothing when the result is erased.
+This module defines the recursive results of the branches of a recursor of the target language of
+annex 19 of RFC 36, `w`: what computes each recursive result of a branch, the recursor on a
+recursive field, the corecursor of a lifting on a nested field, of the shape of annex 14 of the type
+of the field, or nothing when the result is erased.
 
 The erasure of a recursor reads them from the signature, `results_Σ(T, κ_C, r, ς, χ)`, where the
 quality `s_C` of the sort `κ_C` of the motives, the grade `r` of the recursor and the requirement
 `ς` of the lifted destructors are the variables of the lifting, and `χ` is the ownership of the
-results that are motives: one for each field of each constructor of the block whose nesting has a
-position, in order, as the typing binds one recursive result for each of these fields, the recursor
-on a recursive field, and the corecursor of the lifting of the type of a nested field, of its shape
-in the mode `11ᵐ` on the axis of the uses at run time, which the evaluation runs; a nested field
-whose type has no shape, since the signature does not declare its lifting, has its result erased, in
-a term that no rule types.
+results that are motives.
+They are one for each field of each constructor of the block whose nesting has a position, in order,
+as the typing binds one recursive result for each of these fields, the recursor on a recursive
+field, and the corecursor of the lifting of the type of a nested field, of its shape in the mode
+`11ᵐ` on the axis of the uses at run time, which the evaluation runs.
+A nested field whose type has no shape, since the signature does not declare its lifting, has its
+result erased, in a term that no rule types.
 
 ADE have no nested fields.
 -/
@@ -55,7 +56,10 @@ def RecursiveResult.factor : RecursiveResult → Multiplicity
   | .field _ => .one
   | .nested _ σ => σ.factor
 
-/-! ## Recursive Results of a Block -/
+/-! ## Recursive Results of a Block
+
+The recursive results of a block are read from the declaration of the block in the signature, down
+to each field of each constructor. -/
 
 /-- What computes the recursive result of the field at the position `l`, whose nesting has a
 position. -/
@@ -110,7 +114,10 @@ def Signature.recursiveResults (sig : Signature) (D : Name) (qs : List Quality) 
     (v : Lifting.Variables) (χ : Grade) : List (List RecursiveResult) :=
   (sig.findSome? (Entry.recursiveResults sig D qs ps v χ)).getD []
 
-/-! ## Properties -/
+/-! ## Properties
+
+In a signature whose names are distinct, the recursive results of a block are those of its
+declaration, field by field. -/
 
 theorem Entry.recursiveResults_of_not_mem {sig : Signature} {D : Name} {qs : List Quality}
     {ps : List Grade} {v : Lifting.Variables} {χ : Grade} :
@@ -150,7 +157,11 @@ theorem Constructor.recursiveResults_eq_map {j g k' : Nat} {Δ : Scope} (sig : S
     ((con.fields I).recursionAt names l)
     (con.nestedShapes sig v .oneOne Grade.run names qs ps χ I)[l]?.join l) _ 0
 
-/-! ## Alignment With the Recursive Results of the Typing -/
+/-! ## Alignment With the Recursive Results of the Typing
+
+The recursive results that the erasure reads are the ones that the typing binds, in the same order:
+the recursor on a recursive field, the corecursor of the lifting on a nested field that has a shape,
+and an erased result otherwise. -/
 
 theorem Constructor.length_recursiveResults {j g k' : Nat} {Δ : Scope} (sig : Signature)
     (v : Lifting.Variables) (names : List Name) (qs : List Quality) (ps : List Grade) (χ : Grade)

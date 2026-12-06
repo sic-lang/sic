@@ -5,16 +5,17 @@ public import Sic.Core.Erasure.Renaming
 /-!
 # Corecursors of the Nested Results
 
-The corecursor that a nested result of a branch of a recursor of the target language of annex 19 of
-RFC 36 gives at run time, `n.Ξ`: the evaluation builds its branches from the branches of the
-recursor and from the shape `σ`, as the rule `(res_D)` of annex 14 builds the corecursor of the
-lifting from the observations of the field, one branch for each destructor that the lifting keeps,
-which observes the field by the destructor that it lifts and gives the result of this observation:
-the recursor on it, or the corecursor of the next lifting.
+This module defines the corecursor that a nested result of a branch of a recursor of the target
+language of annex 19 of RFC 36 gives at run time, `n.Ξ`.
+The evaluation builds its branches from the branches of the recursor and from the shape `σ`, as the
+rule `(res_D)` of annex 14 builds the corecursor of the lifting from the observations of the field,
+one branch for each destructor that the lifting keeps, which observes the field by the destructor
+that it lifts and gives the result of this observation: the recursor on it, or the corecursor of the
+next lifting.
 The corecursor of `(res_D)` has no state and mentions the field, a variable of the scope of the
-branch of the recursor; the corecursor built here has no state either, and its scope is the scope of
-the recursor with the field, its variable `0`, so that the evaluation binds the field before it
-captures this scope.
+branch of the recursor.
+The corecursor built here has no state either, and its scope is the scope of the recursor with the
+field, its variable `0`, so that the evaluation binds the field before it captures this scope.
 Each built branch observes a path from the field, the field itself or an observation of it at the
 level before, and the branches of the recursor are shifted under the arguments of each built branch.
 When the recursor is of the multiplicity `0`, its term is erased and the field in the term of its

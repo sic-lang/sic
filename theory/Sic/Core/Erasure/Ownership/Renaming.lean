@@ -6,10 +6,11 @@ public import Sic.Core.Erasure.Renaming
 /-!
 # Ownership of the Renamed Terms of the Target Language
 
-The ownership of the target language of `Sic/Core/Erasure/Ownership.lean` is kept by the renamings
-of its variables: a term renamed by `α` has the ownership of the term, given ownerships of its new
-variables that give each variable that `α` renames the ownership of the variable, which the
-representation of the variables by de Bruijn indices needs, since the RFC names its variables.
+This module states that the ownership of the target language of `Sic/Core/Erasure/Ownership.lean` is
+kept by the renamings of its variables: a term renamed by `α` has the ownership of the term, given
+ownerships of its new variables that give each variable that `α` renames the ownership of the
+variable, which the representation of the variables by de Bruijn indices needs, since the RFC names
+its variables.
 
 ADE have no ownership.
 -/
@@ -45,7 +46,9 @@ theorem _root_.Sic.Grading.MultiplicityVector.extendBinders_lift {n m a b : Nat}
       Nat.add_sub_cancel, Fin.eta]
     exact hφ _
 
-/-! ## Renaming -/
+/-! ## Renaming
+
+Each syntactic class of the target language keeps its ownership along the renamings. -/
 
 mutual
 

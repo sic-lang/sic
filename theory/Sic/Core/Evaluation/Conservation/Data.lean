@@ -6,8 +6,8 @@ import Sic.Core.Evaluation.Conservation.Demands
 /-!
 # Data
 
-The runs of the data, for the proof of the invariant of the conservation of the bindings: data
-reads no cell, allocates none, and its value has the demand `0`.
+This module states what the proof of the invariant of the conservation of the bindings reads of the
+runs of the data: data reads no cell, allocates none, and its value has the demand `0`.
 -/
 
 @[expose] public section

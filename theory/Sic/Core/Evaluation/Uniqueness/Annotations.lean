@@ -5,10 +5,11 @@ public import Sic.Core.Evaluation.Claims
 /-!
 # Annotations
 
-The annotations of the heap along a run, for the proof of the invariant of the uniqueness at run
-time: the extension of an annotation is a preorder, the annotation of a new closure extends the
-annotation of the heap, and an annotation stays valid when the evaluation allocates cells, values
-and the closure of a corecursor whose branches have their ownership and their usage.
+This module states what the proof of the invariant of the uniqueness at run time reads of the
+annotations of the heap along a run: the extension of an annotation is a preorder, the annotation of
+a new closure extends the annotation of the heap, and an annotation stays valid when the evaluation
+allocates cells, values and the closure of a corecursor whose branches have their ownership and
+their usage.
 -/
 
 @[expose] public section
