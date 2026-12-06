@@ -27,10 +27,9 @@ open Sic.Grading
 
 variable {sig : Signature} {k : Nat}
 
-/-! ## Formation
+/-! ## Sorts
 
-Each declaration of the prelude is well formed in the declarations before it, at every instance that
-its constraint admits, so that the prelude is a well-formed signature. -/
+A sort is a term of the universe above its level, and a term of a sort is a type. -/
 
 theorem HasType.sort {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ}
     (hctx : WfCtx sig ctx) : (κ : Universe k) →
@@ -42,6 +41,11 @@ theorem WfType.ofSort {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k 
     {κ : Universe k} → HasType sig ctx A (.sort κ) → WfType sig ctx A
   | ⟨.type, _⟩, h => .univType h
   | ⟨.prop, _⟩, h => .propType h
+
+/-! ## Formation
+
+Each declaration of the prelude is well formed in the declarations before it, at every instance that
+its constraint admits, so that the prelude is a well-formed signature. -/
 
 theorem WfTypeDeclaration.unit {sig : Signature} (h : WfSig sig)
     (fresh : ∀ e ∈ sig, ∀ D ∈ Prelude.unit.names, D ∉ e.names) :

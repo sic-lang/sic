@@ -428,6 +428,11 @@ def Destructors.Pos.nesting {α : Type} {k' : Nat} {d : Name} {p q ς : Grading.
   | _, _, _, _, _, _, _, .here, ν => ν
   | _, _, _, _, _, _, _, .there h, ν => h.nesting (Nesting.lift @ν)
 
+/-! ## Recursive Fields
+
+The nesting of the type of a field is a type of the block exactly when the field is recursive, and
+this type is the one that the recursion of the fields gives, so that it is a name of the block. -/
+
 theorem Nest.ofArgs_ne_direct (ns : List (Nest α)) (a : α) : Nest.ofArgs ns ≠ .direct a := by
   unfold Nest.ofArgs
   split <;> exact fun h => nomatch h
