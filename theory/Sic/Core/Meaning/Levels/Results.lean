@@ -122,8 +122,7 @@ theorem Destructors.Pos.obsSubst_levelEquiv {k k' : Nat} {Γ' : Scope} {d : Name
   | _, _, _, _, _, _, _, .there (d' := d') (ps' := ps') h, _, _, hθ =>
     h.obsSubst_levelEquiv ho (hθ.snoc (ho d' ps'))
 
-/-- What two types lifted give the results, equal up to their levels: equal levels, the same factor
-and the same ownership. -/
+/-- What two lifted types give the results, equal up to their levels. -/
 structure Lifting.Result.LevelEquiv {k : Nat} (m₁ m₂ : Lifting.Result k) : Prop where
   /-- The levels are equal. -/
   level : m₁.level ≈ m₂.level
@@ -132,7 +131,7 @@ structure Lifting.Result.LevelEquiv {k : Nat} (m₁ m₂ : Lifting.Result k) : P
   /-- The ownerships are the same. -/
   ownership : m₁.ownership = m₂.ownership
 
-/-- Lists of what types lifted give the results, equal one by one up to their levels. -/
+/-- Lists of what lifted types give the results, equal one by one up to their levels. -/
 inductive Lifting.Result.ListEquiv {k : Nat} :
     List (Lifting.Result k) → List (Lifting.Result k) → Prop where
   /-- No result. -/
@@ -160,8 +159,7 @@ theorem Lifting.Result.ListEquiv.append {k : Nat} : {ms₁ ms₂ ms₁' ms₂' :
   | _, _, _, _, .nil, h' => h'
   | _, _, _, _, .cons h hs, h' => .cons h (hs.append h')
 
-/-- Two motives of a type of a block equal up to their levels: instances and motives equal up to
-their levels, at equal levels, of the same ownership. -/
+/-- Two motives of a type of a block equal up to their levels. -/
 structure Lifting.BlockMotive.LevelEquiv {k : Nat} {Γ' Γ : Scope}
     (b₁ b₂ : Lifting.BlockMotive k Γ' Γ) : Prop where
   /-- The instances are equal up to their levels. -/
@@ -173,9 +171,7 @@ structure Lifting.BlockMotive.LevelEquiv {k : Nat} {Γ' Γ : Scope}
   /-- The ownerships are the same. -/
   ownership : b₁.ownership = b₂.ownership
 
-/-- Two liftings equal up to their levels: the same renaming, the same variables lifted, with the
-same motives at equal levels, and the same types of a block, with motives equal up to their
-levels. -/
+/-- Two liftings equal up to their levels. -/
 structure Lifting.LevelEquiv {k : Nat} {Γ' Γ : Scope} (ρ₁ ρ₂ : Lifting k Γ' Γ) : Prop where
   /-- The renamings are equal. -/
   ren : @Lifting.ren k Γ' Γ ρ₁ = @Lifting.ren k Γ' Γ ρ₂

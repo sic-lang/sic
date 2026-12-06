@@ -33,8 +33,7 @@ theorem levelRel_isPer {sig : Signature} {ι : Interpretation} (hd : sig.Distinc
 termination_by n
 decreasing_by all_goals assumption
 
-/-- The relations of the levels below `n` are partial equivalence relations, in a signature whose
-names are distinct: the hypothesis that the laws of the graphs of the level `n` take. -/
+/-- The hypothesis that the laws of the graphs of the level `n` take. -/
 theorem levelRel_isPer_lt {sig : Signature} {ι : Interpretation} (hd : sig.Distinct) (n : Nat) :
     ∀ m, m < n → (levelRel sig ι m).IsPer :=
   Nat.forall_lt (levelRel_isPer hd) n

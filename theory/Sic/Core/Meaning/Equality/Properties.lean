@@ -457,11 +457,7 @@ theorem CodataType.blockRel_unfold
   have ⟨X, hX, hv⟩ := h
   corecRel_mono (hmono X _ (fun _ _ _ h => ⟨X, hX, h⟩) T hT) _ _ (hX T hT v w hv)
 
-/-- `(eq_ν)` relates the pairs of a relation `P` of each type of the block, when the clauses of the
-destructors relate the pairs of `P` at the relations that `(eq_ν)` joined with `P` gives the
-recursive destructors, and when the equality of the destructors grows with these relations: the
-relations that `(eq_ν)` joined with `P` gives the types are consistent with the clauses, a proof
-by coinduction up to `(eq_ν)`. -/
+/-- The principle of coinduction up to `(eq_ν)`. -/
 theorem CodataType.blockRel_coind
     (hmono : CodataType.BlockMono Ts S)
     {P : Name → TermRel}
@@ -524,11 +520,7 @@ theorem CodataType.blockTruth_unfold {S' : (Name → Prop) → CodataType j g k 
   have ⟨B, hB, hb⟩ := h
   ObsRel.truth_mono (hmono B _ (fun _ h => ⟨B, hB, h⟩) T hT) (hB T hT hb)
 
-/-- `(true_ν)` holds of the types of the block that some truths `B` hold of, when the clauses of the
-destructors make the truths of `B` true at the truths that `(true_ν)` joined with `B` gives the
-recursive destructors, and when the equality of the destructors grows with these truths: the truths
-that `(true_ν)` joined with `B` gives the types are consistent with the clauses, a proof by
-coinduction up to `(true_ν)`. -/
+/-- The principle of coinduction up to `(true_ν)`. -/
 theorem CodataType.blockTruth_coind {S' : (Name → Prop) → CodataType j g k Δ → ObsRel}
     (hmono : CodataType.BlockTruthMono Ts S')
     {B : Name → Prop}
@@ -581,9 +573,8 @@ theorem CodataType.blockTruth_congr {j g k : Nat} {Δ : Scope} {Ts : List (Codat
   ⟨CodataType.blockTruth_mono (fun B T hT => ObsRel.truth_mono fun o₁ o₂ => (h B T hT o₁ o₂).1) D,
     CodataType.blockTruth_mono (fun B T hT => ObsRel.truth_mono fun o₁ o₂ => (h B T hT o₁ o₂).2) D⟩
 
-/-- `(eq_ν)` is `(eq_d)` for a type whose equality of the destructors reads no relation of the
-block, as that of a type without recursive destructor: the types of the block have distinct
-names. -/
+/-- Reads `(eq_ν)` as `(eq_d)` for a type whose equality of the destructors reads no relation of the
+block, such as a type without recursive destructor. -/
 theorem CodataType.blockRel_iff_corecRel {j g k : Nat} {Δ : Scope} {Ts : List (CodataType j g k Δ)}
     {S : (Name → TermRel) → CodataType j g k Δ → ObsRel} (hn : (Ts.map (·.name)).Nodup)
     {T : CodataType j g k Δ} (hT : T ∈ Ts) {S₀ : ObsRel}
@@ -594,8 +585,8 @@ theorem CodataType.blockRel_iff_corecRel {j g k : Nat} {Δ : Scope} {Ts : List (
       cases List.eq_of_nodup_map hn hT hT' hD.symm
       exact corecRel_mono (fun o₁ o₂ => (h _ o₁ o₂).2) _ _ hab, rfl, hc⟩⟩
 
-/-- `(true_ν)` is `(true_d)` for a type whose equality of the destructors reads no truth of the
-block, as that of a type without recursive destructor. -/
+/-- Reads `(true_ν)` as `(true_d)` for a type whose equality of the destructors reads no truth of
+the block, such as a type without recursive destructor. -/
 theorem CodataType.blockTruth_iff_truth {j g k : Nat} {Δ : Scope} {Ts : List (CodataType j g k Δ)}
     {S : (Name → Prop) → CodataType j g k Δ → ObsRel} (hn : (Ts.map (·.name)).Nodup)
     {T : CodataType j g k Δ} (hT : T ∈ Ts) {S₀ : ObsRel}
@@ -610,8 +601,7 @@ theorem CodataType.blockTruth_iff_truth {j g k : Nat} {Δ : Scope} {Ts : List (C
 
 /-- The closed canonical type `v` is a type of the sort of the quality `s` at the level `n`, by its
 form and the declaration of its type in the signature, as the clauses of `ty(U_n)`, `ty(Ω_n)` and
-`rt(U_n)` read it: a universe of the level below `n`, an instance of a declared type whose sort at
-the instance has the quality `s` and the level `n`, or an equality at the level `n`, a proposition.
+`rt(U_n)` read it.
 The level and the quality of a type are read from it and from the signature alone, without the
 relations, so that `Term.IsTypeOfSort.unique` gives them once for all these relations. -/
 inductive Term.IsTypeOfSort (sig : Signature) (v : Term 0 []) : Quality → Nat → Prop where
@@ -1768,8 +1758,7 @@ theorem NestRel.unique {sig : Signature} {ι : Interpretation} {n : Nat} (hd : s
   NestRel.congr hd ih h _ _ _ h' (Nest.rel₃_refl (fun _ _ _ => .rfl) τ)
 
 /-- The equality of the terms of the types `A t̄` at the arguments `t̄` of a telescope, by the graph
-of a sort, indexed by the terms of the arguments: the type at arguments computes to a type with an
-equality of its terms, and terms that are not those of arguments relate nothing. -/
+of a sort, indexed by the terms of the arguments. -/
 def FieldRel.atArgs (sig : Signature) (ι : Interpretation) (n : Nat) (s : Quality)
     {ps : List Parameter} (A : Args 0 [] ps → Term 0 []) : Terms 0 [] → TermRel :=
   Math.Rel₂.ofGraph fun tms F => ∃ ts : Args 0 [] ps, ts.terms = tms ∧
@@ -1786,8 +1775,7 @@ theorem FieldRel.atArgs_eq {sig : Signature} {ι : Interpretation} {n : Nat} (hd
     exact FieldRel.unique hd ih hF' _ _ hF
 
 /-- The equality of the terms of the types `A t̄` at the arguments `t̄` of a telescope, by the graph
-of the nestings at the nesting `τ`, indexed by the terms of the arguments: terms that are not those
-of arguments relate nothing. -/
+of the nestings at the nesting `τ`, indexed by the terms of the arguments. -/
 def NestRel.atArgs (sig : Signature) (ι : Interpretation) (n : Nat) (sT s : Quality)
     (τ : Nest NestLeaf) {ps : List Parameter} (A : Args 0 [] ps → Term 0 []) :
     Terms 0 [] → TermRel :=
@@ -1837,9 +1825,8 @@ theorem NestDesRel.unique {sig : Signature} {ι : Interpretation} {n : Nat} (hd 
     ∀ o₁ o₂, S o₁ o₂ ↔ S' o₁ o₂ :=
   NestDesRel.congr hd ih h _ _ _ h' fun _ x => Nest.rel₃_refl (fun _ _ _ => .rfl) (ν x)
 
-/-- The equality of the terms of the fields of the constructors of a block, at relations `F X D` of
-the instances of its types `D` at the positions of the nestings of its fields, grows with `X` when
-they do: the premise of the properties of `(eq_μ)` and `(true_μ)`. -/
+/-- The premise of the properties of `(eq_μ)` and `(true_μ)`, for the relations and the truths
+alike. -/
 theorem TelRel.block_mono {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {j g k : Nat} {Δ : Scope} {α : Type}
     {Ts : List (DataType j g k Δ)} {s : Quality}

@@ -65,8 +65,7 @@ theorem EqTermClause.sort_inv {sig : Signature} {ι : Interpretation} {t u : Ter
   cases hc.sort_inv
   exact ⟨w₁, w₂, R, h₁, h₂, hR, hw⟩
 
-/-- `(exact_Ω)`: two closed terms are equal proofs of a proposition exactly when each of them is a
-proof of it.
+/-- `(exact_Ω)`: the exactness of the meaning for the proofs of a proposition.
 RFC: `\mathsf{exact}_\Omega` -/
 theorem exact_prop {sig : Signature} {ι : Interpretation} {A t u : Term 0 []} {l : Level 0}
     (hA : ValidTerm₀ sig ι A (.sort ⟨.prop, l⟩)) :

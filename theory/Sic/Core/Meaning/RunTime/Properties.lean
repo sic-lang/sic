@@ -27,8 +27,7 @@ open Sic.Grading
 
 /-! ## Statements -/
 
-/-- The relations of run time of the types of a level are unique: two of them for the same type
-relate the same terms to the same addresses in each heap. -/
+/-- The relations of run time of the types of a level are unique. -/
 abbrev RunLevelRel.Unique (L : RunLevelRel) : Prop :=
   ∀ {v : Term 0 []} {R R' : RunRel}, L v R → L v R' → ∀ H t a, R H t a ↔ R' H t a
 
@@ -446,9 +445,7 @@ theorem RunNestRel.unique {sig : Signature} {ι : Interpretation} {P : Program} 
   RunNestRel.congr hd ihm ih h _ _ h' (Nest.rel₃_refl (fun _ _ _ _ => .rfl) τ)
 
 /-- The relation of run time of the terms of the types `A t̄` at the arguments `t̄` of a telescope,
-by the graph of run time of a sort, indexed by the terms of the arguments: the type at arguments
-computes to a type with a relation of run time of its terms, and terms that are not those of
-arguments relate nothing. -/
+by the graph of run time of a sort, indexed by the terms of the arguments. -/
 def RunFieldRel.atArgs (sig : Signature) (ι : Interpretation) (P : Program) (n : Nat)
     {ps : List Parameter} (A : Args 0 [] ps → Term 0 []) : Terms 0 [] → RunRel :=
   Math.Rel₃.ofGraph fun tms R => ∃ ts : Args 0 [] ps, ts.terms = tms ∧
@@ -466,8 +463,8 @@ theorem RunFieldRel.atArgs_eq {sig : Signature} {ι : Interpretation} {P : Progr
     exact RunFieldRel.congr hd ihm ih hR' _ hR
 
 /-- The relation of run time of the terms of the types `A t̄` at the arguments `t̄` of a telescope,
-by the graph of run time of the nestings at the nesting `τ`, indexed by the terms of the arguments:
-terms that are not those of arguments relate nothing. -/
+by the graph of run time of the nestings at the nesting `τ`, indexed by the terms of the arguments.
+-/
 def RunNestRel.atArgs (sig : Signature) (ι : Interpretation) (P : Program) (n : Nat)
     (τ : Nest RunNestLeaf) {ps : List Parameter} (A : Args 0 [] ps → Term 0 []) :
     Terms 0 [] → RunRel :=

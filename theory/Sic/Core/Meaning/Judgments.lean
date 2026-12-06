@@ -23,9 +23,7 @@ open Sic.Grading
 The clauses of the closed judgments are stated without the meaning `⊨ Σ` of their signature, which
 they require, so that the meaning of the signatures is defined from them. -/
 
-/-- `(⊨def)`, as the RFC states it: at each instance of the sort and grade variables and each value
-of the level variables, the body is a term of the type; the names of the signature are then
-distinct, since an instance exists whatever the numbers of the variables.
+/-- `(⊨def)`, as the RFC states it.
 RFC: `{\vDash}\mathsf{def}` -/
 theorem ValidConstantDefinition.iff {sig : Signature} {ι : Interpretation}
     {d : ConstantDefinition} :
@@ -36,8 +34,7 @@ theorem ValidConstantDefinition.iff {sig : Signature} {ι : Interpretation}
     fun h => ⟨(h ⟨fun _ => .type, fun _ => .zero⟩ fun _ => 0).1.1,
       fun inst ρ => ⟨(h inst ρ).1.2, (h inst ρ).2⟩⟩⟩
 
-/-- `(⊨decl)`, as the RFC states it: at each instance of the sort and grade variables and each value
-of the level variables, the interpretation of the constant is a term of its type.
+/-- `(⊨decl)`, as the RFC states it.
 RFC: `{\vDash}\mathsf{decl}` -/
 theorem ValidConstantDeclaration.iff {sig : Signature} {ι : Interpretation}
     {c : ConstantDeclaration} :
@@ -66,10 +63,8 @@ theorem validCtx₀_secondOrder {sig : Signature} {ι : Interpretation} {Γ : Sc
 
 /-! ## Destructors of a Block -/
 
-/-- The destructors after a destructor that is not recursive are equal for every pair of
-abstractions for it whose instances at equal arguments are equal terms of its result, whether its
-result has a position or not: the two clauses of the destructors that are not recursive are read as
-one, by what does not read the nestings. -/
+/-- Reads the two clauses of the destructors that are not recursive as one, for the proofs that do
+not read the nestings. -/
 theorem ValidEqDestructors₀.cons_inv {sig : Signature} {ι : Interpretation} {κ : Universe 0}
     {Γ : Scope} {d : Name} {ns : List Name} {ps : List Parameter} {p q ς : Grade}
     {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
@@ -139,9 +134,7 @@ theorem ValidTypeDeclaration.destructors {sig : Signature} {ι : Interpretation}
   · exact nomatch hT
   · exact h I hadm T hT
 
-/-- Arguments of the parameters of a type declaration at an instance, meaningful for every value of
-the level variables, are meaningful at the values `ρ`, as arguments of the parameters at the
-levels instantiated by `ρ`: the induction hypothesis of the arguments of an instance, at `ρ`. -/
+/-- The induction hypothesis of the arguments of an instance, at the values `ρ`. -/
 theorem ValidInstanceArgs.atLevels {sig : Signature} {ι : Interpretation} {k : Nat} {Γ : Scope}
     {ctx : Context k Γ} {decl : TypeDeclaration} {I : Instance decl.sorts decl.grades}
     {ls : List (Level k)} (hl : ls.length = decl.levels) {as : InstanceArgs k Γ decl.scope}
@@ -154,9 +147,7 @@ theorem ValidInstanceArgs.atLevels {sig : Signature} {ι : Interpretation} {k : 
   simp only [Context.atLevels, Context.substLevels_substLevels_getFin] at h'
   exact h'
 
-/-- Equal arguments of the parameters of a type declaration at an instance, for every value of the
-level variables, are equal at the values `ρ`, as arguments of the parameters at the levels
-instantiated by `ρ`: the induction hypothesis of the arguments of two equal instances, at `ρ`. -/
+/-- The induction hypothesis of the arguments of two equal instances, at the values `ρ`. -/
 theorem ValidEqInstanceArgs.atLevels {sig : Signature} {ι : Interpretation} {k : Nat} {Γ : Scope}
     {ctx : Context k Γ} {decl : TypeDeclaration} {I : Instance decl.sorts decl.grades}
     {ls : List (Level k)} (hl : ls.length = decl.levels) {as₁ as₂ : InstanceArgs k Γ decl.scope}

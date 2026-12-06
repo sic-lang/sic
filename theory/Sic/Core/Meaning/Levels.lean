@@ -330,9 +330,7 @@ def LevelRel.RelInvariant (L : LevelRel) : Prop :=
   ∀ {A : Term 0 []} {R : TermRel} {t u t' u' : Term 0 []}, L.univ A R → R t u →
     Term.LevelEquiv t t' → Term.LevelEquiv u u' → R t' u'
 
-/-- The relations of the sorts of a level give the types whose levels change for equal ones, with
-the same equality of their terms, which relates the terms whose levels change for equal ones, or the
-same truth, and the same relation of run time. -/
+/-- The relations of the sorts of a level read the levels by their values. -/
 structure LevelRel.LevelInvariant (L : LevelRel) : Prop where
   /-- `ty(U_n)` gives them, with the same equality of their terms. -/
   univ {A A' : Term 0 []} {R : TermRel} : L.univ A R → Term.LevelEquiv A A' → L.univ A' R
@@ -1041,8 +1039,7 @@ theorem levelRel_levelInvariant {sig : Signature} {ι : Interpretation} (hd : si
 termination_by n
 decreasing_by all_goals assumption
 
-/-- The relations of the levels below `n` read the levels by their values, in a signature whose
-names are distinct: the hypothesis that the laws of the graphs of the level `n` take. -/
+/-- The hypothesis that the laws of the graphs of the level `n` take. -/
 theorem levelRel_levelInvariant_lt {sig : Signature} {ι : Interpretation} (hd : sig.Distinct)
     (n : Nat) : ∀ m, m < n → (levelRel sig ι m).LevelInvariant :=
   Nat.forall_lt (levelRel_levelInvariant hd) n
