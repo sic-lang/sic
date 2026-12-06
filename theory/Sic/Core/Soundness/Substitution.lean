@@ -46,29 +46,24 @@ def Subst.topN {Ξ Γ : Scope} (n : Nat) (σ : Subst k Ξ (Γ.extend n)) :
     Subst k Ξ (Scope.extend [] n) :=
   fun x => σ (Ren.liftN n Ren.empty x)
 
-/-- Substitutions that agree on every variable are equal. -/
 theorem Subst.ext {Ξ Γ : Scope} {σ σ' : Subst k Ξ Γ} (h : ∀ {a} (x : Var Γ a), σ x = σ' x) :
     @Eq (Subst k Ξ Γ) σ σ' := by
   funext a x
   exact h x
 
-/-- A substitution of the empty scope changes no closed term. -/
 theorem Term.subst_empty (σ : Subst k [] []) (t : Term k []) : t.subst σ = t :=
   Term.subst_liftN_empty (a := 0) σ t
 
-/-- `A[σ⇑][τ] = A[σ, τ]`. -/
 theorem Term.subst_append {Γ : Scope} {n : Nat} (σ : Subst k [] Γ)
     (τ : Subst k [] (Scope.extend [] n)) (t : Term k (Γ.extend n)) :
     (t.subst (Subst.liftN n σ)).subst τ = t.subst (Subst.append σ τ) :=
   Term.subst_subst_of (fun x => (Subst.append_eq_liftN σ τ x).symm) t
 
-/-- `t̄[σ⇑][τ] = t̄[σ, τ]`. -/
 theorem Args.subst_append {Γ : Scope} {n : Nat} (σ : Subst k [] Γ)
     (τ : Subst k [] (Scope.extend [] n)) {ps : List Parameter} (ts : Args k (Γ.extend n) ps) :
     (ts.subst (Subst.liftN n σ)).subst τ = ts.subst (Subst.append σ τ) :=
   Args.subst_subst_of (fun x => (Subst.append_eq_liftN σ τ x).symm) ts
 
-/-- The variables of a telescope, substituted by closed arguments of it, are these arguments. -/
 theorem Args.bound_subst_toSubst :
     {ps : List Parameter} → (ts : Args k [] ps) → (Args.bound (Γ := []) ps).subst ts.toSubst = ts
   | [], .nil => rfl
@@ -83,27 +78,21 @@ theorem Args.bound_subst_toSubst :
     rw [Subst.append_weakenN]
     rfl
 
-/-- A term renamed under `n` new variables, substituted by `σ` followed by a substitution of them,
-is the term substituted by `σ`. -/
 theorem Term.subst_append_rename_weakenN {Γ : Scope} {n : Nat} (σ : Subst k [] Γ)
     (τ : Subst k [] (Scope.extend [] n)) (t : Term k Γ) :
     (t.rename (Ren.weakenN n)).subst (Subst.append σ τ) = t.subst σ :=
   Term.subst_rename_of (fun x => Subst.append_weakenN σ τ x) t
 
-/-- `(σ, τ)` gives the variables of `Γ` what `σ` gives them. -/
 theorem Subst.dropN_append {Γ : Scope} {n : Nat} (σ : Subst k [] Γ)
     (τ : Subst k [] (Scope.extend [] n)) {a : Scope.Entry} (x : Var Γ a) :
     Subst.dropN n (Subst.append σ τ) x = σ x :=
   Subst.append_weakenN σ τ x
 
-/-- `(σ, τ)` gives the new variables what `τ` gives them. -/
 theorem Subst.topN_append {Γ : Scope} {n : Nat} (σ : Subst k [] Γ)
     (τ : Subst k [] (Scope.extend [] n)) {a : Scope.Entry} (x : Var (Scope.extend [] n) a) :
     Subst.topN n (Subst.append σ τ) x = τ x :=
   Subst.append_liftN_empty σ τ x
 
-/-- `(σ, τ)` without its last `n` entries is `σ⇑` substituted by `τ` without its last `n` entries:
-both give the variables of `Γ` what `σ` gives them, and `x` what `τ` gives it. -/
 theorem Subst.dropN_append_succ {Γ : Scope} {n : Nat} (σ : Subst k [] Γ)
     (τ : Subst k [] (Scope.extend [.var] n)) {a : Scope.Entry} (x : Var (.var :: Γ) a) :
     (Subst.lift σ x).subst (Subst.liftN a.params.length (Subst.dropN n τ)) =
@@ -114,21 +103,17 @@ theorem Subst.dropN_append_succ {Γ : Scope} {n : Nat} (σ : Subst k [] Γ)
   rw [Subst.liftN_weakenN, Term.subst_rename_of (Subst.liftN_rename_of a.params.length
     (α := Ren.weakenN n) (θ' := Subst.dropN n τ) fun _ => rfl)]
 
-/-- `(σ, τ)` gives the first new variable what `τ` gives it. -/
 theorem Subst.dropN_append_zero {Γ : Scope} {n : Nat} (σ : Subst k [] Γ)
     (τ : Subst k [] (Scope.extend [.var] n)) :
     Subst.dropN n (Subst.append (n := n + 1) σ τ) .zero = Subst.dropN n τ .zero :=
   (Subst.dropN_append_succ σ τ .zero).symm
 
-/-- The substitution `σ` without its last `n + 1` entries, on its first new variable, is `σ` without
-its last `n` entries. -/
 theorem Subst.dropN_topN_zero {Γ : Scope} {n : Nat} (σ : Subst k [] (Scope.extend (.var :: Γ) n)) :
     Subst.dropN n (Subst.topN (Γ := Γ) (n + 1) σ) .zero = Subst.dropN n σ .zero := by
   show σ (Ren.liftN n (Ren.lift Ren.empty) (Var.weakenN n .zero)) = σ (Var.weakenN n .zero)
   rw [Ren.liftN_weakenN]
   rfl
 
-/-- The last `n` variables of the last `n + 1` variables are the last `n` variables. -/
 theorem Subst.topN_topN {Γ : Scope} {n : Nat} (σ : Subst k [] (Scope.extend (.var :: Γ) n)) :
     @Eq (Subst k [] (Scope.extend [] n)) (Subst.topN n (Subst.topN (Γ := Γ) (n + 1) σ))
       (Subst.topN n σ) :=
@@ -142,7 +127,6 @@ def Subst.args : (ps : List Parameter) → Subst k [] (Scope.extend [] ps.length
   | _ :: ps, τ =>
     .cons (Subst.dropN (Γ := [.var]) ps.length τ .zero) (Subst.args ps (Subst.topN ps.length τ))
 
-/-- A closed substitution of the variables of a telescope is the substitution of its arguments. -/
 theorem Subst.args_toSubst : (ps : List Parameter) → (τ : Subst k [] (Scope.extend [] ps.length)) →
     @Eq (Subst k [] (Scope.extend [] ps.length)) (Subst.args ps τ).toSubst τ
   | [], _ => Subst.ext fun x => nomatch x
@@ -157,23 +141,17 @@ theorem Subst.args_toSubst : (ps : List Parameter) → (τ : Subst k [] (Scope.e
       exact congrArg (fun θ : Subst k [] (Scope.extend [] ps.length) => θ z)
         (Subst.args_toSubst ps (Subst.topN ps.length τ))
 
-/-- A closed substitution of the variables of a telescope is the substitution of arguments of the
-telescope. -/
 theorem Subst.exists_args (ps : List Parameter) (τ : Subst k [] (Scope.extend [] ps.length)) :
     ∃ ts : Args k [] ps, @Eq (Subst k [] (Scope.extend [] ps.length)) ts.toSubst @τ :=
   ⟨_, Subst.args_toSubst ps τ⟩
 
 /-! ## Corecursors at Closed States -/
 
-/-- The terms of renamed arguments are their terms renamed. -/
 theorem Args.terms_rename {Γ Δ : Scope} (α : Ren Γ Δ) :
     {ps : List Parameter} → (ts : Args k Δ ps) → (ts.rename α).terms = ts.terms.rename α
   | [], .nil => rfl
   | _ :: _, .cons _ ts => congrArg _ (Args.terms_rename α ts)
 
-/-- `(corec_r T from ȳ return Θ̄ with ḡ)[σ, t̄ / ȳ] = corec_r T[σ] from t̄ return Θ̄[σ] with ḡ[σ]`:
-the corecursor at the variables of a state, substituted by `σ` followed by closed arguments of the
-state, is the corecursor substituted by `σ`, from these arguments. -/
 theorem Term.corecAt_subst_append {Γ Δ : Scope} (σ : Subst k [] Γ) (r : Grade) (D : Name)
     (qs : List Quality) (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Γ Δ)
     (Ss : States k Γ) (gs : DestructorBranches k Γ) {ps' : List Parameter} (ss : Args k [] ps') :
@@ -182,14 +160,11 @@ theorem Term.corecAt_subst_append {Γ Δ : Scope} (σ : Subst k [] Γ) (r : Grad
   rw [← Term.subst_append, Term.corecAt_subst, ← Term.instantiate_eq_subst,
     Term.corecAt_instantiate]
 
-/-- Closed arguments renamed under the variables of a state, then substituted by closed arguments
-of the state, are themselves. -/
 theorem Args.rename_weakenN_subst {ps ps' : List Parameter} (ts : Args k [] ps)
     (ss : Args k [] ps') : (ts.rename (Ren.weakenN ps'.length)).subst ss.toSubst = ts :=
   (Args.subst_rename_of (θ' := fun x => Var.eta x) (fun x => by cases x) ts).trans
     (Args.subst_id_of (fun _ => rfl) ts)
 
-/-- The motive at a position of motives renamed is the motive renamed, under its variables. -/
 theorem Motives.get_rename {Γ Δ : Scope} (α : Ren Γ Δ) :
     {Cs : Motives k Δ} → {j n : Nat} → {C : Term k (Δ.extend (n + 1))} → Cs.get j = some ⟨n, C⟩ →
       (Cs.rename α).get j = some ⟨n, C.rename (Ren.liftN (n + 1) α)⟩
@@ -197,10 +172,6 @@ theorem Motives.get_rename {Γ Δ : Scope} (α : Ren Γ Δ) :
   | .cons .., 0, _, _, h => by cases h; rfl
   | .cons _ _ Cs, _ + 1, _, _, h => Motives.get_rename α (Cs := Cs) h
 
-/-- `g[σ⇑⇑][t̄ / z̄][s̄ / ȳ] = g[σ, s̄, t̄]`: a branch of a corecursor, substituted by a closed
-substitution `σ` under the variables `ȳ` of its state and `z̄` of its arguments, instantiated by
-closed arguments `t̄`, renamed under `ȳ`, then by closed arguments `s̄` of the state, is substituted
-by `σ` followed by `s̄` and `t̄`. -/
 theorem Term.instantiate_instantiate_subst {Γ : Scope} (σ : Subst k [] Γ) {ps' ps₁ : List Parameter}
     (g : Term k ((Γ.extend ps'.length).extend ps₁.length)) (ss : Args k [] ps')
     (ts : Args k [] ps₁) :
@@ -213,8 +184,6 @@ theorem Term.instantiate_instantiate_subst {Γ : Scope} (σ : Subst k [] Γ) {ps
       (fun x => (Subst.append_eq_liftN σ ss.toSubst x).symm)),
     Term.subst_append]
 
-/-- `(β_⟶)` substitutes the closed arguments of the state and of the destructor in a branch
-substituted by a closed substitution `σ`: `g[σ⇑⇑][s̄ / ȳ, t̄ / z̄] = g[σ, s̄, t̄]`. -/
 theorem Term.instantiateTerms₂_subst_append {Γ : Scope} (σ : Subst k [] Γ)
     {ps' ps₁ : List Parameter} (g : Term k ((Γ.extend ps'.length).extend ps₁.length))
     (ss : Args k [] ps') (ts : Args k [] ps₁) :
@@ -223,9 +192,6 @@ theorem Term.instantiateTerms₂_subst_append {Γ : Scope} (σ : Subst k [] Γ)
   rw [Term.instantiateTerms₂, ← Args.terms_rename, Term.instantiateTerms_terms, Option.bind_some,
     Term.instantiateTerms_terms, Term.instantiate_instantiate_subst]
 
-/-- `g[t̄ / z̄][s̄ / ȳ][σ] = g[σ, s̄[σ], t̄[σ]]`: a branch of a corecursor instantiated by arguments
-`t̄`, renamed under the variables `ȳ` of its state, then by arguments `s̄` of the state, substituted
-by a closed substitution `σ`, is substituted by `σ` followed by the arguments substituted. -/
 theorem Term.instantiate_instantiate_subst_closed {Γ : Scope} (σ : Subst k [] Γ)
     {ps' ps₁ : List Parameter} (g : Term k ((Γ.extend ps'.length).extend ps₁.length))
     (ss : Args k Γ ps') (ts : Args k Γ ps₁) :
@@ -243,11 +209,11 @@ section
 
 variable {sig : Signature} {ι : Interpretation}
 
-/-- `(eq_ε)`. -/
+/-- The clause `(eq_ε)`. -/
 theorem EqSubst.empty_iff (σ₁ σ₂ : Subst 0 [] []) : EqSubst sig ι .empty σ₁ σ₂ ↔ True := by
   rw [EqSubst]
 
-/-- `(eq_x)`.
+/-- The clause `(eq_x)`.
 
 ADE: [`⊩ˢ≡∷∙⇔`][ADE], in `Definition/LogicalRelation/Substitution.agda`. -/
 theorem EqSubst.var_iff {Γ : Scope} (ctx : Context 0 Γ) (A : Term 0 Γ)
@@ -256,7 +222,7 @@ theorem EqSubst.var_iff {Γ : Scope} (ctx : Context 0 Γ) (A : Term 0 Γ)
       ValidEqTerm₀ sig ι (σ₁ .zero) (σ₂ .zero) (A.subst (Subst.tail σ₁)) := by
   rw [EqSubst]
 
-/-- `(eq_X)`. -/
+/-- The clause `(eq_X)`. -/
 theorem EqSubst.secondOrder_iff {Γ : Scope} {ps : List Parameter} (ctx : Context 0 Γ)
     (Θ : Telescope 0 Γ ps) (A : Term 0 (Γ.extend ps.length)) (ψ : ResultOwnership Grade ps.length)
     (σ₁ σ₂ : Subst 0 [] (.secondOrder ps ψ :: Γ)) :
@@ -267,14 +233,11 @@ theorem EqSubst.secondOrder_iff {Γ : Scope} {ps : List Parameter} (ctx : Contex
           ((A.subst (Subst.liftN _ (Subst.tail σ₁))).subst τ₁) := by
   rw [EqSubst]
 
-/-- `eq(Γ)` depends on the substitutions only through what they give each variable. -/
 theorem EqSubst.congr {Γ : Scope} {ctx : Context 0 Γ} {σ₁ σ₁' σ₂ σ₂' : Subst 0 [] Γ}
     (h₁ : @Eq (Subst 0 [] Γ) σ₁ σ₁') (h₂ : @Eq (Subst 0 [] Γ) σ₂ σ₂') :
     EqSubst sig ι ctx σ₁ σ₂ ↔ EqSubst sig ι ctx σ₁' σ₂' :=
   h₁ ▸ h₂ ▸ Iff.rfl
 
-/-- `eq(Γ, Θ)` relates the substitutions whose substitutions of `Γ` are in `eq(Γ)`, and whose
-substitutions of the variables of `Θ` are in `eq(Θ[σ₁])`, at the first substitution `σ₁` of `Γ`. -/
 theorem EqSubst.append_iff :
     {Γ : Scope} → {ps : List Parameter} → (ctx : Context 0 Γ) → (Θ : Telescope 0 Γ ps) →
       (σ₁ σ₂ : Subst 0 [] (Γ.extend ps.length)) →
@@ -323,7 +286,6 @@ theorem EqSubst.append_iff :
     rw [h₁, h₂, EqSubst.var_iff, EqSubst.var_iff, EqSubst.empty_iff, hΘ, hτ, hA, hv]
     exact ⟨fun ⟨⟨hσ, hv⟩, hτ⟩ => ⟨hσ, ⟨trivial, hv⟩, hτ⟩, fun ⟨hσ, ⟨_, hv⟩, hτ⟩ => ⟨⟨hσ, hv⟩, hτ⟩⟩
 
-/-- `((σ₁, τ₁), (σ₂, τ₂)) ∈ eq(Γ, Θ)` when `(σ₁, σ₂) ∈ eq(Γ)` and `(τ₁, τ₂) ∈ eq(Θ[σ₁])`. -/
 theorem EqSubst.append_append_iff {Γ : Scope} {ps : List Parameter} (ctx : Context 0 Γ)
     (Θ : Telescope 0 Γ ps) (σ₁ σ₂ : Subst 0 [] Γ) (τ₁ τ₂ : Subst 0 [] (Scope.extend [] ps.length)) :
     EqSubst sig ι (ctx.append Θ) (Subst.append σ₁ τ₁) (Subst.append σ₂ τ₂) ↔
@@ -338,8 +300,6 @@ theorem EqSubst.append_append_iff {Γ : Scope} {ps : List Parameter} (ctx : Cont
     Subst.ext (Subst.topN_append σ₂ τ₂)
   rw [EqSubst.append_iff, e₁, e₂, f₁, f₂]
 
-/-- The substitutions of the variables of `x : A, Θ`, at a substitution `σ` of the context `Γ` of
-the telescope: equal terms of `A[σ]`, followed by equal substitutions of `Θ[σ, v₁]`. -/
 theorem EqSubst.telescope_cons_iff {Γ : Scope} {ps : List Parameter} (q : Grade) (p : Parameter)
     (A : Term 0 Γ) (Θ : Telescope 0 (.var :: Γ) ps) (σ : Subst 0 [] Γ)
     (τ₁ τ₂ : Subst 0 [] (Scope.extend [.var] ps.length)) :
@@ -357,15 +317,12 @@ theorem EqSubst.telescope_cons_iff {Γ : Scope} {ps : List Parameter} (q : Grade
   show EqSubst sig ι ((Context.empty.var (A.subst σ)).append (Θ.subst (Subst.lift σ))) τ₁ τ₂ ↔ _
   rw [EqSubst.append_iff, EqSubst.var_iff, EqSubst.empty_iff, hΘ, hA, true_and]
 
-/-- A meaningful context is meaningful before the entries of a telescope. -/
 theorem ValidCtx₀.append_left :
     {Γ : Scope} → {ps : List Parameter} → {ctx : Context 0 Γ} → {Θ : Telescope 0 Γ ps} →
       ValidCtx₀ sig ι (ctx.append Θ) → ValidCtx₀ sig ι ctx
   | _, [], _, .nil, h => h
   | _, _ :: _, ctx, .cons _ _ A _, h => ((validCtx₀_var ctx A).1 (ValidCtx₀.append_left h)).1
 
-/-- A meaningful telescope has the same equal substitutions at two equal substitutions of its
-context: `eq(Θ[σ₁]) = eq(Θ[σ₂])` when `(σ₁, σ₂) ∈ eq(Γ)` and `Σ ⊨ Γ, Θ`. -/
 theorem EqSubst.telescope_iff :
     {Γ : Scope} → {ps : List Parameter} → {ctx : Context 0 Γ} → {Θ : Telescope 0 Γ ps} →
       ValidCtx₀ sig ι (ctx.append Θ) → {σ₁ σ₂ : Subst 0 [] Γ} → EqSubst sig ι ctx σ₁ σ₂ →
@@ -400,9 +357,6 @@ theorem EqSubst.telescope_iff :
         fun ⟨h, e⟩ => ⟨h.conv hA.symm, (hv (h.conv hA.symm).left).2 e⟩⟩
         (EqSubst.telescope_cons_iff q p A Θ σ₂ τ₁ τ₂).symm)
 
-/-- `eq(Γ)` is a partial equivalence relation when `Σ ⊨ Γ`: by recursion on the size of the
-context, since the clause `(eq_X)` of a second-order variable `X : (Θ ⊢ A)` uses `eq(Γ, Θ)`, whose
-properties give those of `eq(Θ[σ])` through `EqSubst.append_append_iff`. -/
 theorem EqSubst.isPer : {Γ : Scope} → (ctx : Context 0 Γ) → ValidCtx₀ sig ι ctx →
     (∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ → EqSubst sig ι ctx σ₂ σ₁) ∧
       ∀ σ₁ σ₂ σ₃, EqSubst sig ι ctx σ₁ σ₂ → EqSubst sig ι ctx σ₂ σ₃ → EqSubst sig ι ctx σ₁ σ₃
@@ -464,27 +418,21 @@ decreasing_by
     | (simp only [Context.size]; omega)
     | (rw [Context.size_append]; simp only [Context.size]; omega)
 
-/-- `eq(Γ)` is symmetric when `Σ ⊨ Γ`.
-
-ADE: [`sym-⊩ˢ≡∷`][ADE], in `Definition/LogicalRelation/Substitution.agda`. -/
+/-- ADE: [`sym-⊩ˢ≡∷`][ADE], in `Definition/LogicalRelation/Substitution.agda`. -/
 theorem EqSubst.symm {Γ : Scope} {ctx : Context 0 Γ} {σ₁ σ₂ : Subst 0 [] Γ}
     (hctx : ValidCtx₀ sig ι ctx) (h : EqSubst sig ι ctx σ₁ σ₂) : EqSubst sig ι ctx σ₂ σ₁ :=
   (EqSubst.isPer ctx hctx).1 _ _ h
 
-/-- `eq(Γ)` is transitive when `Σ ⊨ Γ`.
-
-ADE: [`trans-⊩ˢ≡`][ADE], in `Definition/LogicalRelation/Substitution.agda`. -/
+/-- ADE: [`trans-⊩ˢ≡`][ADE], in `Definition/LogicalRelation/Substitution.agda`. -/
 theorem EqSubst.trans {Γ : Scope} {ctx : Context 0 Γ} {σ₁ σ₂ σ₃ : Subst 0 [] Γ}
     (hctx : ValidCtx₀ sig ι ctx) (h : EqSubst sig ι ctx σ₁ σ₂) (h' : EqSubst sig ι ctx σ₂ σ₃) :
     EqSubst sig ι ctx σ₁ σ₃ :=
   (EqSubst.isPer ctx hctx).2 _ _ _ h h'
 
-/-- `(σ₁, σ₂) ∈ eq(Γ)` gives `(σ₁, σ₁) ∈ eq(Γ)` when `Σ ⊨ Γ`. -/
 theorem EqSubst.left {Γ : Scope} {ctx : Context 0 Γ} {σ₁ σ₂ : Subst 0 [] Γ}
     (hctx : ValidCtx₀ sig ι ctx) (h : EqSubst sig ι ctx σ₁ σ₂) : EqSubst sig ι ctx σ₁ σ₁ :=
   h.trans hctx (h.symm hctx)
 
-/-- `(σ₁, σ₂) ∈ eq(Γ)` gives `(σ₂, σ₂) ∈ eq(Γ)` when `Σ ⊨ Γ`. -/
 theorem EqSubst.right {Γ : Scope} {ctx : Context 0 Γ} {σ₁ σ₂ : Subst 0 [] Γ}
     (hctx : ValidCtx₀ sig ι ctx) (h : EqSubst sig ι ctx σ₁ σ₂) : EqSubst sig ι ctx σ₂ σ₂ :=
   (h.symm hctx).trans hctx h
@@ -497,7 +445,6 @@ forms, as `(⊨Γ_tel≡)` says; the substitution of the first argument `t` then
 substitution of `σ₁` followed by `t[σ₁]`, as the rule `(tel_,≡)` needs.
 -/
 
-/-- `Θ[t / x][σ] = Θ[σ, t[σ]]`, where `(σ, τ)` gives `x` the closed term `t[σ]`. -/
 theorem Telescope.subst₀_single_subst {Γ : Scope} {ps : List Parameter}
     (Θ : Telescope 0 (.var :: Γ) ps)
     (t : Term 0 Γ) (σ : Subst 0 [] Γ) (τ : Subst 0 [] (Scope.extend [.var] ps.length))
@@ -521,8 +468,6 @@ theorem Telescope.subst₀_single_subst {Γ : Scope} {ps : List Parameter}
       exact (Term.subst₀_id _).trans ((Subst.dropN_append_zero σ τ).trans ht)
     | succ x => cases e
 
-/-- Closed arguments of a closed telescope `x : A, Θ` are equal when their first terms are equal
-terms of `A` and the rest are equal arguments of `Θ` at the first term of the first ones. -/
 theorem EqSubst.args_cons_iff {ps : List Parameter} {q : Grade} {p : Parameter} {A : Term 0 []}
     {Θ : Telescope 0 [.var] ps} {t u : Term 0 []} {ts us : Args 0 [] ps} :
     EqSubst sig ι (Context.empty.append (.cons q p A Θ)) (Args.cons t ts).toSubst
@@ -545,7 +490,6 @@ theorem EqSubst.args_cons_iff {ps : List Parameter} {q : Grade} {p : Parameter} 
     Telescope.subst_id_of (fun x => by cases x),
     EqSubst.congr (Subst.ext (Subst.topN_append _ _)) (Subst.ext (Subst.topN_append _ _))]
 
-/-- `(σ, (t, t̄))` without the terms `t̄` is `σ` followed by `t`. -/
 theorem Subst.dropN_append_cons {Γ : Scope} {ps : List Parameter} (σ : Subst k [] Γ)
     (t : Term k []) (ts : Args k [] ps) :
     @Eq (Subst k [] (.var :: Γ))
@@ -557,9 +501,6 @@ theorem Subst.dropN_append_cons {Γ : Scope} {ps : List Parameter} (σ : Subst k
     | zero => exact (Subst.dropN_append_zero σ _).trans (Subst.dropN_append _ _ .zero)
     | succ y => exact Subst.append_weakenN σ _ y
 
-/-- Closed arguments of a telescope `x : A, Θ`, at a closed substitution `σ` of its context, are
-equal when their first terms are equal terms of `A[σ]` and the rest are equal arguments of
-`Θ[σ, t]`, at the first term `t` of the first ones. -/
 theorem EqSubst.args_cons_subst_iff {Γ : Scope} {ps : List Parameter} {q : Grade} {p : Parameter}
     {A : Term 0 Γ} {Θ : Telescope 0 (.var :: Γ) ps} (σ : Subst 0 [] Γ) {t u : Term 0 []}
     {ts us : Args 0 [] ps} :
@@ -580,22 +521,16 @@ theorem EqSubst.args_cons_subst_iff {Γ : Scope} {ps : List Parameter} {q : Grad
 
 /-! ## Entries of a Context under Equal Substitutions -/
 
-/-- `A[↑][σ] = A[σ without its last entry]`: a type weakened past the last entry of a context, at a
-substitution of that context. -/
 theorem Term.subst_weaken {Γ : Scope} {e : Scope.Entry} (σ : Subst k [] (e :: Γ)) (A : Term k Γ) :
     (A.rename Ren.weaken).subst σ = A.subst (Subst.tail σ) :=
   Term.subst_rename_of (fun _ => rfl) A
 
-/-- `A[↑⇑][σ⇑] = A[(σ without its last entry)⇑]`: a type in the scope of a telescope weakened past
-the last entry of a context, at a substitution of that context. -/
 theorem Term.subst_liftN_weaken {Γ : Scope} {e : Scope.Entry} (n : Nat) (σ : Subst k [] (e :: Γ))
     (A : Term k (Γ.extend n)) :
     (A.rename (Ren.liftN n Ren.weaken)).subst (Subst.liftN n σ) =
       A.subst (Subst.liftN n (Subst.tail σ)) :=
   Term.subst_rename_of (Subst.liftN_rename_of n fun _ => rfl) A
 
-/-- `Θ[↑][σ] = Θ[σ without its last entry]`: a telescope weakened past the last entry of a context,
-at a substitution of that context. -/
 theorem Telescope.subst_weaken {Γ : Scope} {e : Scope.Entry} {qs : List Parameter}
     (σ : Subst k [] (e :: Γ))
     (Θ : Telescope k Γ qs) : (Θ.rename Ren.weaken).subst σ = Θ.subst (Subst.tail σ) :=

@@ -62,13 +62,6 @@ def RunNestReadsOk (n : Nat) (_ : Unit) (κ : Universe 0) : Prop :=
 
 /-! ## Destructors Read by the Graph of the Nestings of Run Time -/
 
-/-- The clause `Reading.PlainHead` of the graph of the nestings of run time: a destructor whose
-arguments are equal telescopes and whose results are equal types at two equal closed substitutions,
-and are the same at two other substitutions, followed by destructors that the graph of the nestings
-of run time reads with one relation at these, for each pair of equal abstractions for it, is read
-with them by the graph with one relation, as a destructor whose result has no position: the relation
-of its results and that of the destructors after it are defined from the graph at the first
-substitution, which gives one at most. -/
 theorem RunNestDesReads.of_plain_head (hd : sig.Distinct) {n : Nat} :
     Reading.PlainHead sig ι (fun _ => @RunNestDesReads sig ι P n) (RunNestReadsOk n) := by
   intro _ κ κ₁ hn Γ d ns ps p q ς Θ B ψ ds ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hν₁ hν₂ hΘ hΘ₁ hΘ₂ hκ hB hB₁ hB₂
@@ -137,11 +130,6 @@ theorem RunNestDesReads.of_plain_head (hd : sig.Distinct) {n : Nat} :
     rw [hB₂]
     exact .plain hv (hR₂ ts hts v hv)
 
-/-- The head of a destructor whose result has a position, whose arguments are a closed telescope
-`Θ` of the graph of a sort, with the equality `SΘ`, and whose results `B` the graph of the nestings
-of run time reads with one relation at equal arguments, at two substitutions `θ₁` and `θ₂` and at
-two nestings `τ₁` and `τ₂`: the graph reads its results at arguments that `SΘ` relates to
-themselves, at both substitutions, with the relation at these arguments that it gives at `θ₁`. -/
 theorem RunNestRel.atArgs_head (hd : sig.Distinct) (P : Program) {m n : Nat} {ps : List Parameter}
     {Θ : Telescope 0 [] ps} {SΘ : FieldsRel}
     (hT₁ : TelRel sig ι m (fun k _ => levelRel sig ι k) .type (fun _ => .plain) Θ SΘ) {Γ : Scope}
@@ -172,12 +160,6 @@ theorem RunNestRel.atArgs_head (hd : sig.Distinct) (P : Program) {m n : Nat} {ps
     rw [heq ts R' h₁]
     exact h₂
 
-/-- The clause `Reading.NestedHead` of the graph of the nestings of run time: a destructor whose
-arguments are equal telescopes at two equal closed substitutions, and are the same at two other
-substitutions, at which the graph of the nestings of run time reads its results at their nestings
-with one relation, at equal arguments, followed by destructors that the graph reads with one
-relation at these substitutions, for each pair of abstractions for it, is read with them by the
-graph with one relation, as a destructor whose result has a position. -/
 theorem RunNestDesReads.of_nested_head (hd : sig.Distinct) {n : Nat} :
     Reading.NestedHead sig ι (fun _ => RunNestReads sig ι P n) (fun _ => @RunNestDesReads sig ι P n)
       (RunNestReadsOk n) := by
@@ -208,8 +190,6 @@ theorem RunNestDesReads.of_nested_head (hd : sig.Distinct) {n : Nat} :
 
 /-! ## Instances of Codata Types -/
 
-/-- An instance of a codata type that has a relation of run time of the types of the fields at the
-level `n` lives at a level that `n` bounds. -/
 theorem RunFieldRel.codata_inv (hd : sig.Distinct) {n : Nat} {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
     {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}
@@ -280,10 +260,6 @@ def runNestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (
         exact ⟨_, .codataProp hT hqp hl rfl hadm hκ hn hrec,
           .codataProp hT hqp hl rfl hadm hκ hn hrec⟩
 
-/-- The types typed in a signature whose entries have their meaning, and strictly positive in the
-variables with a position, are read by the graph of the nestings of run time at their nestings,
-with one relation of run time of their terms, for each program, given the soundness of the
-typing. -/
 theorem RunNestReads.readsNested (hS : TypingSound sig ι) (hd : sig.Distinct) (P : Program)
     (n : Nat) {sigT : Signature} (hent : sig.ValidEntries ι sigT) :
     ReadsNested sig ι (fun _ : Unit => RunNestReads sig ι P n) sigT :=

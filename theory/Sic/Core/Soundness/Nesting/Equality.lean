@@ -59,9 +59,6 @@ def NestDesReads (sig : Signature) (ι : Interpretation) (n : Nat) (sT s : Quali
 def NestReadsOk (n : Nat) (s : Quality) (κ : Universe 0) : Prop :=
   κ.level.closedValue ≤ n ∧ s = κ.quality
 
-/-- Two equal closed types of a universe that the graph of the nestings reads without position in
-the sort of the quality `s` are read in a sort of types: a type of a universe is not a
-proposition. -/
 theorem NestReads.quality_of_univ {A₁ A₂ : Term 0 []} {κ : Universe 0} {n : Nat}
     {sT s : Quality} (hκ : κ.quality = .type) (h : ValidEqTerm₀ sig ι A₁ A₂ (.sort κ))
     (hr : NestReads sig ι n sT s .plain .plain A₁ A₂) : s = .type := by
@@ -90,13 +87,6 @@ theorem NestReads.quality_of_univ {A₁ A₂ : Term 0 []} {κ : Universe 0} {n :
 
 /-! ## Destructors Read by the Graph of the Nestings -/
 
-/-- The clause `Reading.PlainHead` of the graph of the nestings: a destructor whose arguments are
-equal telescopes and whose results are equal types at two equal closed substitutions, and are the
-same at two other substitutions, followed by destructors that the graph of the nestings reads with
-one equality at these, for each pair of equal abstractions for it, is read with them by the graph of
-the nestings with one equality, as a destructor whose result has no position: the equality of its
-results and that of the destructors after it are defined from the graph at the first substitution,
-which gives one at most. -/
 theorem NestDesRel.of_plain_head (hd : sig.Distinct) {n : Nat} {sT : Quality} :
     Reading.PlainHead sig ι (NestDesReads sig ι n sT) (NestReadsOk n) := by
   intro s κ κ₁ ⟨hn, hs⟩ Γ d ns ps p q ς Θ B ψ ds ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hν₁ hν₂ hΘ hΘ₁ hΘ₂ hκ hB hB₁
@@ -148,11 +138,6 @@ theorem NestDesRel.of_plain_head (hd : sig.Distinct) {n : Nat} {sT : Quality} :
     rw [hB₂]
     exact .plain hv (hF v hv)
 
-/-- The head of a destructor whose result has a position, whose arguments are a closed telescope
-`Θ` of the graph of a sort, with the equality `SΘ`, and whose results `B` the graph of the nestings
-reads with one equality at equal arguments, at two substitutions `θ₁` and `θ₂` and at two nestings
-`τ₁` and `τ₂`: the graph reads its results at arguments that `SΘ` relates to themselves, at both
-substitutions, with the equality at these arguments that it gives at `θ₁`, which `SΘ` respects. -/
 theorem NestRel.atArgs_head (hd : sig.Distinct) {m n : Nat} {sT s : Quality} {ps : List Parameter}
     {Θ : Telescope 0 [] ps} {SΘ : FieldsRel}
     (hT₁ : TelRel sig ι m (fun k _ => levelRel sig ι k) .type (fun _ => .plain) Θ SΘ) {Γ : Scope}
@@ -190,12 +175,6 @@ theorem NestRel.atArgs_head (hd : sig.Distinct) {m n : Nat} {sT s : Quality} {ps
     rw [heq ts' F' h₁, heq us' F'' h₁']
     exact NestRel.unique hd ih h₂ _ _ h₂' t u
 
-/-- The clause `Reading.NestedHead` of the graph of the nestings: a destructor whose arguments are
-equal telescopes at two equal closed substitutions, and are the same at two other substitutions, at
-which the graph of the nestings reads its results at their nestings with one equality, at equal
-arguments, followed by destructors that the graph reads with one equality at these substitutions,
-for each pair of abstractions for it, is read with them by the graph of the nestings with one
-equality, as a destructor whose result has a position. -/
 theorem NestDesRel.of_nested_head (hd : sig.Distinct) {n : Nat} {sT : Quality} :
     Reading.NestedHead sig ι (NestReads sig ι n sT) (NestDesReads sig ι n sT) (NestReadsOk n) := by
   intro s κ ⟨hn, hs⟩ Γ d ns ps p q ς Θ B ψ ds ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hν₁ hν₂ hΘ hΘ₁ hΘ₂ hB hds
@@ -219,9 +198,6 @@ theorem NestDesRel.of_nested_head (hd : sig.Distinct) {n : Nat} {sT : Quality} :
     have hSG : S = G := Math.Rel₂.ext_of_iff (NestDesRel.unique hd ih h₁ _ _ h₀₁)
     exact hSG ▸ h₂
 
-/-- An instance of a codata type that is a type of a field of the sort of the quality `s` at the
-level `n` lives at a level that `n` bounds, and `s` is the quality of the universes when it lives
-in a universe. -/
 theorem FieldRel.codata_inv (hd : sig.Distinct) {n : Nat} {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
     {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}
@@ -303,9 +279,6 @@ def nestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (n :
         exact ⟨_, .codataProp hT hqp hl rfl hκ hn hrec S hS₁',
           .codataProp hT hqp hl rfl hκ hn hrec S hS₂'⟩
 
-/-- The types typed in a signature whose entries have their meaning, and strictly positive in the
-variables with a position, are read by the graph of the nestings of the equality at their
-nestings, with one equality of their terms, given the soundness of the typing. -/
 theorem NestReads.readsNested (hS : TypingSound sig ι) (hd : sig.Distinct) (n : Nat) (sT : Quality)
     {sigT : Signature} (hent : sig.ValidEntries ι sigT) :
     ReadsNested sig ι (NestReads sig ι n sT) sigT :=

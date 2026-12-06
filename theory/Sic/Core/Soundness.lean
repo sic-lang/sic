@@ -119,8 +119,6 @@ structure SoundnessIn : Prop where
       sigM.Distinct → sigM.LiftsInOrder → sigM.ValidEntries ι sig → EqTelescope sig ctx Θ₁ Θ₂ κ →
         ValidEqTelescope sigM ι ctx Θ₁ Θ₂ κ
 
-/-- The scope of a destructor at the corecursor from the variables of a state, at levels without
-variables, is the scope of the destructor at the corecursor at these levels. -/
 theorem Destructors.Pos.obsSubstOf_corecAt_atLevels {k k' : Nat} {Γ Δ : Scope} (ρ : Fin k → Nat)
     {d : Name} {p q ς : Grade} {ps₁ : List Parameter} {ns : List Name} {ds : Destructors k' Δ ns}
     {Ξ : Scope} {Θ : Telescope k' Ξ ps₁} {B : Term k' (Ξ.extend ps₁.length)}
@@ -141,8 +139,6 @@ theorem Destructors.Pos.obsSubstOf_corecAt_atLevels {k k' : Nat} {Γ Δ : Scope}
     (fun x => by
       rw [InstanceArgs.toSubst_substLevels, InstanceArgs.substLevels_rename, InstanceArgs.atLevels])
 
-/-- The premises of `(corec_≡)` on its branches, each pair of branches meaningful for every value of
-the level variables, are meaningful at the levels without variables `ρ`. -/
 theorem CorecBranchesEqValid.atLevels {sig : Signature} {ι : Interpretation} {k : Nat}
     {Γ : Scope} {ctx : Context k Γ} {decl : TypeDeclaration} {qs : List Quality}
     {ls : List (Level k)} {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
@@ -201,9 +197,6 @@ theorem CorecBranchesEqValid.atLevels {sig : Signature} {ι : Interpretation} {k
     rw [List.getFin_map]
     exact hb
 
-/-- The premises of `(rec)` on the motives and on the branches, each motive meaningful at the levels
-without variables `ρ`, are meaningful at these levels: those of the motives and of the branches at
-these levels. -/
 theorem ValidRecursorPremises.atLevels {sig : Signature} {ι : Interpretation} {k : Nat}
     {Γ : Scope} {ctx : Context k Γ} {decl : TypeDeclaration} {qs : List Quality}
     {ls : List (Level k)} {ps : List Grade} {hqp : Instance.AsMany decl.sorts decl.grades qs ps}
@@ -226,9 +219,6 @@ theorem ValidRecursorPremises.atLevels {sig : Signature} {ι : Interpretation} {
     exact hCv
   branches i j T' con hi := let ⟨_, hu⟩ := hus i j T' con hi; ⟨_, Branches.get_substLevels_of _ hu⟩
 
-/-- The types of the recursive results of a constructor at the motives of a recursor, in a
-signature whose type declarations another signature has, are those of the other signature at the
-levels `ls'`. -/
 theorem Constructor.ResultTypes.substLevels_ofTypeDeclarations {sig sig' : Signature}
     {v : Lifting.Variables} {j g k' k k'' : Nat} {Δ' Δ : Scope} {c : Constructor j g k' Δ}
     {I : Instance j g} {names : List Name} {qs : List Quality} {ls : List (Level k)}
@@ -246,10 +236,6 @@ theorem Constructor.ResultTypes.substLevels_ofTypeDeclarations {sig sig' : Signa
       (R.substLevels ls') πs :=
   Terms.ResultTypes.ofTypeDeclarations hs (Constructor.ResultTypes.substLevels_ofMotives _ h)
 
-/-- The types of the recursive results of the constructors of a type declaration at the motives of a
-recursor, in a signature whose type declarations another signature has, are those of the other
-signature at the levels `ls'`: `Constructor.ResultTypes.substLevels_ofTypeDeclarations` at each
-case, as the premise of the recursors gives them. -/
 theorem Constructor.ResultTypes.forall_substLevels_ofTypeDeclarations {sig sig' : Signature}
     {v : Lifting.Variables} {decl : TypeDeclaration} {k k'' : Nat} {Γ : Scope}
     {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
@@ -272,9 +258,6 @@ theorem Constructor.ResultTypes.forall_substLevels_ofTypeDeclarations {sig sig' 
   fun i j T' con hi => (h i j T' con hi).imp fun _ h =>
     Constructor.ResultTypes.substLevels_ofTypeDeclarations hs ls' h
 
-/-- The premises of `(corec)` on its branches, each branch meaningful for every value of the level
-variables, are meaningful at the levels without variables `ρ`: those of `(corec_≡)` at the same
-branches. -/
 theorem CorecBranchesValid.atLevels {sig : Signature} {ι : Interpretation} {k : Nat}
     {Γ : Scope} {ctx : Context k Γ} {decl : TypeDeclaration} {qs : List Quality}
     {ls : List (Level k)} {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
@@ -316,9 +299,7 @@ theorem CorecBranchesValid.atLevels {sig : Signature} {ι : Interpretation} {k :
       cases DestructorBranches.get_inj hg₁ hg₂
       exact hgt i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g₁ hi hSj hpos hg₁) ρ
 
-/-- Every judgment typed in the signature `Σ_T` is meaningful in a signature `Σ` whose names are
-distinct and that gives the entries of `Σ_T` their meaning.
-Its counterpart in ADE is for the judgments in a context.
+/-- Its counterpart in ADE is for the judgments in a context.
 
 ADE: [`fundamental`][ADE], in `Definition/LogicalRelation/Fundamental.agda`. -/
 theorem soundnessIn : SoundnessIn := by
@@ -1015,8 +996,6 @@ theorem soundnessIn : SoundnessIn := by
       ValidEqTelescopeΓ.cons (hA_ih hdis hord hι ρ) (Universe.substLevels_bounded _ hκ)
         (hΘ_ih hdis hord hι ρ)
   all_goals intros; trivial
-/-- The soundness of the typing, in the signatures whose entries a signature whose names are
-distinct gives their meaning. -/
 theorem soundnessIn.typingSound {ι : Interpretation} {sigM : Signature} (hd : sigM.Distinct)
     (hord : sigM.LiftsInOrder) : TypingSound sigM ι where
   hasType hι h := soundnessIn.hasType hd hord hι h
@@ -1053,8 +1032,6 @@ structure DeclarationSoundnessIn : Prop where
     sigM.Distinct → sigM.LiftsInOrder → sigM.ValidEntries ι sig → WfTypeDeclaration sig decl →
       ValidTypeDeclaration sigM ι decl
 
-/-- Every type declaration typed in the signature `Σ_T` is meaningful in a signature `Σ` whose names
-are distinct and that gives the entries of `Σ_T` their meaning. -/
 theorem declarationSoundnessIn : DeclarationSoundnessIn := by
   suffices H : Derivations.Conclusion
       (wfFields := fun sig decl I {Γ} as ctx {ps} Θ κ _ => ∀ {ι sigM}, sigM.Distinct →
@@ -1216,11 +1193,7 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
   all_goals intros; trivial
 /-! ## Signatures -/
 
-/-- The entries of a well-formed suffix of a signature whose names are distinct are meaningful in
-the whole signature, when the interpretation gives its constant declarations terms of their types:
-each entry is typed in the signature before it, whose entries are meaningful by induction.
-
-ADE: [`defn-valid`][ADE], in `Definition/LogicalRelation/Fundamental.agda`. -/
+/-- ADE: [`defn-valid`][ADE], in `Definition/LogicalRelation/Fundamental.agda`. -/
 theorem WfSig.validEntries {ι : Interpretation} {sigM : Signature}
     (hι : ValidInterpretation ι sigM) (hd : sigM.Distinct) (hord : sigM.LiftsInOrder) :
     (sig : Signature) → WfSig sig → sig <:+ sigM → sigM.ValidEntries ι sig
@@ -1341,17 +1314,12 @@ structure Soundness : Prop where
   wfTypeDeclaration : ∀ {ι : Interpretation} {sig : Signature} {decl : TypeDeclaration},
     ValidInterpretation ι sig → WfTypeDeclaration sig decl → ValidTypeDeclaration sig ι decl
 
-/-- A well-formed signature is meaningful, when the interpretation gives its constant declarations
-terms of their types. -/
 theorem soundness_wfSig {ι : Interpretation} {sig : Signature} (hι : ValidInterpretation ι sig)
     (h : WfSig sig) : ValidSig ι sig :=
   ⟨h.distinct, fun e he =>
     (WfSig.validEntries hι h.distinct h.liftsInOrder sig h (List.suffix_refl _) e he).2⟩
 
-/-- Every judgment is meaningful, in a signature whose constant declarations the interpretation
-gives terms of their types: its signature is well formed, hence meaningful, and so gives its own
-entries their meaning.
-Its counterpart in ADE is for the judgments in a context.
+/-- Its counterpart in ADE is for the judgments in a context.
 
 ADE: [`fundamental`][ADE], in `Definition/LogicalRelation/Fundamental.agda`. -/
 theorem soundness : Soundness where

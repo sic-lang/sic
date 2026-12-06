@@ -49,7 +49,6 @@ The results of the destructors are types at every pair of equal substitutions of
 which the destructors of a meaningful declaration give, so that the type of an observation is a
 type. -/
 
-/-- An observation reduces as its term does. -/
 theorem RedStar.obs {sig' : Signature} {k : Nat} {Γ Δ : Scope} {D : Name} {qs : List Quality}
     {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ} {d : Name} {bs : Terms k Γ}
     {t t' : Term k Γ} (h : RedStar sig' t t') :
@@ -58,9 +57,6 @@ theorem RedStar.obs {sig' : Signature} {k : Nat} {Γ Δ : Scope} {D : Name} {qs 
   | refl => exact .refl _
   | step h _ ih => exact .step (.obs h) ih
 
-/-- An observation of a corecursor computes as the observation of the same corecursor by the same
-destructor at the same arguments, whatever instance each observation carries, since `(β_⟶)` does
-not read it, and the corecursor does not reduce. -/
 theorem Computesι.obs_corec_iff {Δ₁ Δ₂ Δ : Scope} {D₁ D₂ D : Name} {qs₁ qs₂ qs : List Quality}
     {ls₁ ls₂ ls : List (Level 0)} {ps₁ ps₂ ps : List Grade} {as₁ : InstanceArgs 0 [] Δ₁}
     {as₂ : InstanceArgs 0 [] Δ₂} {as : InstanceArgs 0 [] Δ} {r : Grade} {ss : Terms 0 []}
@@ -81,8 +77,6 @@ def ObsEquiv (sig : Signature) (ι : Interpretation) (s : Quality) (f o : Observ
   s = .prop ∨ ∀ d ps (τ : Subst 0 [] (Scope.extend [] ps.length)) v,
     Computesι sig ι ((f d ps).subst τ) v ↔ Computesι sig ι ((o d ps).subst τ) v
 
-/-- The equality of the terms of the type of a field relates the terms that compute as the terms it
-relates, and any terms when the quality is that of the propositions. -/
 theorem FieldRel.congr_computes {n : Nat} {s : Quality} {v : Term 0 []} {F : TermRel}
     (hF : FieldRel sig ι n (fun m _ => levelRel sig ι m) s v F) {a a' b b' : Term 0 []}
     (h : s = .prop ∨ ((∀ w, Computesι sig ι a w ↔ Computesι sig ι a' w) ∧
@@ -94,9 +88,6 @@ theorem FieldRel.congr_computes {n : Nat} {s : Quality} {v : Term 0 []} {F : Ter
     · simp only [TermRel.computed, ha, hb]
   | prop _ | propBelow _ _ _ => exact .rfl
 
-/-- The equality of the abstractions for a destructor relates the abstractions that compute as the
-abstractions it relates, at all closed arguments, and any abstractions when the quality is that of
-the propositions. -/
 theorem AbstractionRel.congr_computes {n : Nat} {s : Quality} {ps : List Parameter}
     {SΘ : FieldsRel} {F : Terms 0 [] → TermRel} (hSp : IsPer SΘ)
     (hF : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms →
@@ -113,10 +104,6 @@ theorem AbstractionRel.congr_computes {n : Nat} {s : Quality} {ps : List Paramet
   exact ⟨fun h' ts us hts => (key ts us hts).1 (h' ts us hts),
     fun h' ts us hts => (key ts us hts).2 (h' ts us hts)⟩
 
-/-- At observations related by the equality of destructors, whose first destructor `d` is not
-recursive, the observations `f₁` and `f₂` that compute as them are, for `d`, equal terms of its
-result at equal arguments, and the equality of the destructors after `d`, with `f₁` for `d`, relates
-them. -/
 theorem DesRel.head (hd : sig.Distinct) {n : Nat} {s : Quality} {rs : Nat → Option TermRel}
     {Γ : Scope} {d : Name} {ns : List Name} {ps : List Parameter} {p q ς : Grade}
     {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
@@ -166,10 +153,6 @@ theorem DesRel.head (hd : sig.Distinct) {n : Nat} {s : Quality} {rs : Nat → Op
     obtain ⟨v, hv⟩ := hB ts htt
     exact (hF ts htt v hv).validEqTerm hd hv (hA' ts us hts)
 
-/-- At observations related by the equality of destructors, whose first destructor `d` is recursive,
-with results equal by `R`, the equality of the terms of a type of the graph, the observations `f₁`
-and `f₂` that compute as them are, for `d`, related by `R` at equal arguments, and the equality of
-the destructors after `d`, at any abstraction for `d`, relates them. -/
 theorem DesRel.headRec (hd : sig.Distinct) {n : Nat} {s : Quality} {rs : Nat → Option TermRel}
     {Γ : Scope} {d : Name} {ns : List Name} {ps : List Parameter} {p q ς : Grade}
     {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
@@ -202,13 +185,6 @@ theorem DesRel.headRec (hd : sig.Distinct) {n : Nat} {s : Quality} {rs : Nat →
     · exact .inl h₂
     exact .inr ⟨fun w => (h₁ _ w).symm, fun w => (h₂ _ w).symm⟩
 
-/-- At a position of a destructor `d` in destructors equal in a sort `κ` at two closed substitutions
-of their scope, whose recursive destructors `rs` gives, of the instances `inst D` of the block,
-observations that compute as observations related by the equality of the destructors, at the
-relations of the recursive destructors that are the equalities of the instances, give results of
-`d` that are equal types at equal arguments, and are, for `d`, equal terms of its result at equal
-arguments: the destructors before `d` are, one by one, equal abstractions for them, and a recursive
-one, on which the destructors after it do not depend, gives terms of an instance. -/
 theorem Destructors.Pos.sound (hd : sig.Distinct) {κ : Universe 0} {d : Name} {p q ς : Grade}
     {ps : List Parameter} :
     {Γ : Scope} → {ns : List Name} → {ds : Destructors 0 Γ ns} → {Ξ : Scope} →
@@ -291,10 +267,6 @@ theorem Destructors.Pos.sound (hd : sig.Distinct) {κ : Universe 0} {d : Name} {
       obtain ⟨S', hS', ho'⟩ := hrest (f₁ d' ps')
       exact h.sound hd (hds (f₁ d' ps') (f₂ d' ps')) hN' (hR' _) (hI' _ _) hS' ho' hf₁ hf₂
 
-/-- The equality of the canonical terms of an instance of a codata type of `Σ` is, at the equality
-`S` of the destructors of the types of its block that the graph gives, `(eq_ν)` for an instance in
-a universe, and the truth `(true_ν)` of the instance for a proposition, in a signature whose names
-are distinct. -/
 theorem HasEq.instCodata_inv (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasCodataType D decl T) {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
@@ -344,16 +316,12 @@ theorem HasEq.instCodata_inv (hd : sig.Distinct) {decl : TypeDeclaration} {D : N
       subst hn
       exact .inr ⟨hs, S, fun B T' hT' => hs ▸ hS B T' hT', hRb⟩
 
-/-- The observation of a closed term, substituted by closed arguments, is the observation by the
-destructor applied to them. -/
 theorem Term.observation_subst_args {Δ : Scope} (D : Name) (qs : List Quality)
     (ls : List (Level 0)) (ps : List Grade) (as : InstanceArgs 0 [] Δ) (t : Term 0 []) (d : Name)
     {ps' : List Parameter} (ts : Args 0 [] ps') :
     (t.observation D qs ls ps as d ps').subst ts.toSubst = .obs D qs ls ps as t d ts.terms := by
   rw [← Term.instantiate_eq_subst, Term.observation_instantiate]
 
-/-- The observations of a closed term that computes to a corecursor compute as the observations of
-the corecursor, at the instance it carries. -/
 theorem ObsEquiv.of_computes (hd : sig.Distinct) {s : Quality} {Δ : Scope} {D D' : Name}
     {qs : List Quality} {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] Δ}
     {t w : Term 0 []} {o : Observations} (ht : Computesι sig ι t w)
@@ -365,10 +333,7 @@ theorem ObsEquiv.of_computes (hd : sig.Distinct) {s : Quality} {Δ : Scope} {D D
     Computesι.redStar_iff hd (RedStar.obs ht.1)]
   exact ⟨Computesι.obs_corec_iff, Computesι.obs_corec_iff⟩
 
-/-- `(d_≡)`, closed: the observations of two equal closed terms of an instance of a codata type of
-`Σ`, whose type declaration is meaningful, at equal arguments of its parameters, by a destructor at
-equal arguments of its telescope, are equal terms of its result, and their results are equal
-types. -/
+/-- The closed case of `(d_≡)`. -/
 theorem ValidEqTerm₀.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasCodataType D decl T) (hv : ValidTypeDeclaration sig ι decl) {qs : List Quality}
@@ -514,12 +479,7 @@ theorem ValidEqTerm₀.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Nam
     · exact (ValidEqTerm₀.univType hB).levelEquiv hBE hBE
     · exact (ValidEqTerm₀.propType hB).levelEquiv hBE hBE
 
-/-- `(d_≡)` keeps the meaning, and `(d)` with it: at equal substitutions of the context, the
-observations of the terms, at the arguments of the instance and of the telescope substituted, are
-the closed observations of `ValidEqTerm₀.obs`, since the observations of the term substituted are
-those of the substituted term; the result is a type, since the results at two substitutions are
-both equal to the result of the second observation at the second substitution; and the second
-observation at levels of the same values is the same term up to its levels.
+/-- `(d_≡)` keeps the meaning, and `(d)` with it.
 
 ADE: [`∘-congᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Pi.agda`.
 
@@ -599,9 +559,6 @@ the nested pairs of the arguments of the state: equal positions are the same con
 terms, and resume, by `(ι_⟶)` on the position and on each pair, to the corecursor from the new
 state, or to the term already built. -/
 
-/-- Two equal closed positions compute to new states, equal terms of the packing of the state, or
-to terms already built, equal terms of their type: the constructors of the type of positions, which
-has no recursive field. -/
 theorem ValidEqTerm₀.positions_inv (hpre : sig.HasPrelude) {κ : Universe 0} {r χ : Grade}
     {ps : List Parameter} {S : Telescope 0 [] ps} {κs : List (Universe 0)} {T g₁ g₂ : Term 0 []}
     (h : ValidEqTerm₀ sig ι g₁ g₂ (Term.positions κ r χ S κs T)) :
@@ -645,8 +602,6 @@ def Term.Packs (sig : Signature) (ι : Interpretation) : Term 0 [] → Terms 0 [
       Computesι sig ι x (.ctor "Pair" qs ls ps as "mk" (.cons t (.cons y .nil))) ∧
         Term.Packs sig ι y ts
 
-/-- A closed term computes to the nested pairs of one list of terms at most, in a signature whose
-names are distinct. -/
 theorem Term.Packs.det (hd : sig.Distinct) :
     {x : Term 0 []} → {ts us : Terms 0 []} → Term.Packs sig ι x ts → Term.Packs sig ι x us →
       ts = us
@@ -678,9 +633,6 @@ theorem Term.Packs.det (hd : sig.Distinct) :
     subst ht hy
     rw [Term.Packs.det hd hp₁ hp₂]
 
-/-- Two equal closed terms of the packing of a closed telescope compute to the nested pairs of
-equal arguments of the telescope: the constructors of the pair and of the unit, which have no
-recursive field, at each entry. -/
 theorem ValidEqTerm₀.pack_inv (hpre : sig.HasPrelude) :
     {ps : List Parameter} → (Θ : Telescope 0 [] ps) → (κs : List (Universe 0)) → (l : Level 0) →
       {x₁ x₂ : Term 0 []} → ValidEqTerm₀ sig ι x₁ x₂ (Θ.pack κs l) →
@@ -729,8 +681,6 @@ theorem ValidEqTerm₀.pack_inv (hpre : sig.HasPrelude) :
       · simp only [Args.terms, Term.Packs]
         exact ⟨qs₂, ls₂, ps₂, Δ₂, as₂, y₂, hc₂, hp₂⟩
 
-/-- The unpacking of a closed term that computes to the nested pairs of arguments of the telescope
-reduces to the term at the arguments, by `(ι_⟶)` on each pair, then on the unit. -/
 theorem RedStar.unpack (hpre : sig.HasPrelude) (r : Grade) :
     {ps : List Parameter} → (Θ : Telescope 0 [] ps) → (κs : List (Universe 0)) → (l : Level 0) →
       (κ : Universe 0) → (C : Term 0 []) → (b : Term 0 (Scope.extend [] ps.length)) →
@@ -755,7 +705,6 @@ theorem RedStar.unpack (hpre : sig.HasPrelude) (r : Grade) :
       (congrArg some (Term.unpack_branch_instantiate (p := p) r t y Θ κs.tail l κ C b)))
       (RedStar.unpack hpre r (Θ.subst₀ (Subst₀.single t)) κs.tail l κ C _ ts hy))
 
-/-- A closed position that reduces to a term already built resumes, by `(ι_⟶)`, to the term. -/
 theorem RedStar.resume_done (hpre : sig.HasPrelude) {r : Grade} {D : Name} {qs : List Quality}
     {ls : List (Level 0)} {ps : List Grade} {Δ : Scope} {as : InstanceArgs 0 [] Δ}
     {Ss : States 0 []} {gs : DestructorBranches 0 []} {κ : Universe 0} {χ : Grade}
@@ -769,8 +718,6 @@ theorem RedStar.resume_done (hpre : sig.HasPrelude) {r : Grade} {D : Name} {qs :
     (fun ν hν => by change ν ∈ [Nest.plain] at hν; simpa using hν) (.cons t .nil) rfl rfl rfl)
     (.refl _))
 
-/-- A closed position that reduces to a new state, which computes to the nested pairs of arguments
-of the state, resumes, by `(ι_⟶)` and the unpacking, to the corecursor from the arguments. -/
 theorem RedStar.resume_next (hpre : sig.HasPrelude) {r : Grade} {D : Name} {qs : List Quality}
     {ls : List (Level 0)} {ps : List Grade} {Δ : Scope} {as : InstanceArgs 0 [] Δ}
     {Ss : States 0 []} {gs : DestructorBranches 0 []} {κ : Universe 0} {χ : Grade}
@@ -813,12 +760,6 @@ destructor, whose telescope and result, over the state, observe the corecursor f
 the corecursor itself, once the state is substituted.
 On a proposition, the observations of the corecursor, related to themselves, make it true. -/
 
-/-- Observations whose results are equal, destructor by destructor, at equal arguments, are related
-by the equality of the destructors, at instantiated levels: as terms of the result of each
-destructor that is not recursive, and by the relation `R` that `rsR` gives each recursive one,
-whose result is the instance of the block, as the meaning of the destructors says; the destructors
-before each destructor being the observations `o₁`, as the equality of the destructors reads them,
-from the first one. -/
 theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Universe 0} {k' : Nat}
     (L : Fin k' → Level 0) :
     {Γ : Scope} → {ns : List Name} → (ds : Destructors k' Γ ns) → {inst : Name → Term 0 Γ} →
@@ -925,13 +866,6 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
           rw [hBD, Term.subst_append_rename_weakenN]
         exact hr d p q ς ps _ Θ B ψ .here ts us ((hT ts us).1 hts) D R hr0 hR0 e
 
-/-- Observations equal, destructor by destructor, at equal arguments, are related by the equality
-of the destructors, at instantiated levels, at relations of the recursive destructors that the
-equalities of the instances of the block relate: the destructors before each destructor being the
-observations `o₁`, as the equality of the destructors reads them, from the first one, and the
-results of a recursive destructor being terms of an instance, as the meaning of the destructors
-says: `DesRel.of_obsRel`, whose relation of a recursive destructor relates equal terms of the
-instance. -/
 theorem DesRel.of_obs (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Universe 0} {k' : Nat}
     (L : Fin k' → Level 0) :
     {Γ : Scope} → {ns : List Name} → (ds : Destructors k' Γ ns) → {inst : Name → Term 0 Γ} →
@@ -962,13 +896,7 @@ theorem DesRel.of_obs (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Universe
         rw [e] at he
         exact hFv.of_validEqTerm hcv he)
 
-/-- `(corec)`, closed, by coinduction: pairs `P` of corecursors of the types of a block of codata
-types of `Σ`, whose type declaration is meaningful, at the same levels and at equal arguments of its
-parameters, are equal terms of their instance, when the observations of each pair by each
-destructor, at equal arguments of its telescope, are equal terms of its result, or, for a recursive
-destructor, compute to a pair of `P` of the type of its result: the relations that `(eq_ν)` gives
-the instances, joined with `P`, are consistent with the clauses of the destructors, so that `(eq_ν)`
-relates the pairs, or their observations make the instance true, for propositions. -/
+/-- The closed case of `(corec)`. -/
 theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
     (hdecl : .typeDeclaration decl ∈ sig) (hv : ValidTypeDeclaration sig ι decl) {qs : List Quality}
     {ls : List (Level 0)} {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
@@ -1133,9 +1061,6 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
       fun _ => ⟨_, fun _ _ => CodataType.blockTruth decl.codataTypes S T.name, hw,
         .prop _ _ hP' fun _ _ => .rfl, htrue⟩⟩
 
-/-- The scope of a destructor, over the state of a corecursor, at the corecursor from the state,
-substituted by a closed substitution of the context followed by closed arguments of the state, is
-the scope of the destructor at the corecursor from these arguments. -/
 theorem Destructors.Pos.obsSubstOf_corecAt {k' : Nat} {Γ Δ : Scope} {d : Name} {p q ς : Grade}
     {ps₁ : List Parameter} {ns : List Name} {ds : Destructors k' Δ ns} {Ξ : Scope}
     {Θ : Telescope k' Ξ ps₁} {B : Term k' (Ξ.extend ps₁.length)}
@@ -1157,9 +1082,6 @@ theorem Destructors.Pos.obsSubstOf_corecAt {k' : Nat} {Γ Δ : Scope} {d : Name}
         (fun y => Subst.append_weakenN σ ss.toSubst y)])
     hΔ
 
-/-- The arguments of an instance, renamed under the variables of a state, substituted by a closed
-substitution followed by closed arguments of the state, are the arguments substituted, as a
-substitution of the parameters. -/
 theorem InstanceArgs.toSubst_rename_subst_append {Γ Δ : Scope} (σ : Subst 0 [] Γ)
     (as : InstanceArgs 0 Γ Δ) {ps' : List Parameter} (ss : Args 0 [] ps') {a : Scope.Entry}
     (x : Var Δ a) :
@@ -1169,10 +1091,6 @@ theorem InstanceArgs.toSubst_rename_subst_append {Γ Δ : Scope} (σ : Subst 0 [
     InstanceArgs.subst_rename_of (α := Ren.weakenN ps'.length) (θ' := σ)
       (fun y => Subst.append_weakenN σ ss.toSubst y)]
 
-/-- `(β_⟶)` for a corecursor whose states and branches are substituted by a closed substitution of
-the context, from closed arguments of a state: the observation steps to the branch of its
-destructor at the substitution, the state and the arguments, resumed if the destructor is
-recursive. -/
 theorem Red.beta_corec (hd : sig.Distinct) {Γ : Scope} {decl : TypeDeclaration}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (h₀ : sig.HasCodataType T.name decl T) {qs : List Quality} {ls : List (Level 0)}
@@ -1199,10 +1117,6 @@ theorem Red.beta_corec (hd : sig.Distinct) {Γ : Scope} {decl : TypeDeclaration}
   exact .beta (List.mem_map_of_mem (f := Entry.interpret ι) h₀.1) hi rfl hqp hl
     (DestructorBranches.get_subst σ hg) (Term.instantiateTerms₂_subst_append σ g _ _)
 
-/-- The type of the branch of a destructor, over the state of a corecursor, at the corecursor from
-the state, substituted by a closed substitution of the context followed by closed arguments of the
-state and of the destructor, is the type of the branch at the corecursor from the arguments of the
-state, at the arguments of the destructor. -/
 theorem Term.branchResult_corecAt {Γ : Scope} {decl : TypeDeclaration}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
     {ls : List (Level 0)} {ps : List Grade} {hqp : Instance.AsMany decl.sorts decl.grades qs ps}
@@ -1235,10 +1149,6 @@ theorem Term.branchResult_corecAt {Γ : Scope} {decl : TypeDeclaration}
   rw [Term.branchResult_subst, hS, ← Term.subst_append,
     Term.subst_subst_of (Subst.liftN_subst_of _ (fun x => hc _ x)), Term.subst_append]
 
-/-- The branches of a destructor, as `(corec)` and `(corec_≡)` premise them, at equal substitutions
-of the context, equal closed arguments of the state and equal arguments of the telescope of the
-destructor, are equal terms of the result of the destructor at the first ones, the positions of the
-state of the type it names if it is recursive. -/
 theorem ValidEqTerm₀.corecBranch {Γ : Scope} {ctx : Context 0 Γ} {decl : TypeDeclaration}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
     {ls : List (Level 0)} {ps : List Grade} {hqp : Instance.AsMany decl.sorts decl.grades qs ps}
@@ -1335,13 +1245,7 @@ def CorecBranchesValid (sig : Signature) (ι : Interpretation) {Γ : Scope} (ctx
     Prop :=
   CorecBranchesEqValid sig ι ctx decl qs ls ps hqp hl as r Ss gs gs
 
-/-- `(corec_≡)` keeps the meaning: at equal substitutions of the context, the corecursors of the
-block from equal states are pairs of canonical terms whose observations by each destructor compute,
-by `(β_⟶)`, as the branches of the destructor, which the premises make equal, and, for a recursive
-destructor, resume them: to equal terms already built, or to corecursors of the block from equal
-new states, which unpack from the packings of the positions; the coinduction of the closed
-`(corec)` makes them all equal; the second corecursor is at the levels of the first one, which its
-levels equal, and the instance is a type, as `(D)` gives it.
+/-- `(corec_≡)` keeps the meaning.
 
 ADE: [`prod-congᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Sigma.agda`. -/
 theorem ValidEqTermΓ.corec {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
@@ -1467,7 +1371,7 @@ theorem ValidEqTermΓ.corec {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
         (DestructorBranches.LevelEquiv.refl _))
       (Term.LevelEquiv.refl _)
 
-/-- `(corec)` keeps the meaning: it is `(corec_≡)` at the same corecursor. -/
+/-- `(corec)` keeps the meaning. -/
 theorem ValidTermΓ.corec {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     (hent : sig.ValidEntries ι sigT) {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
@@ -1491,9 +1395,7 @@ theorem ValidTermΓ.corec {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
   ValidEqTermΓ.corec hent h hqp hl hl hadm hpre has (fun _ => Level.equivalence.refl _) hh hS
     hss (fun j T' hj => have ⟨ps'', S', hS'⟩ := hSs j T' hj; ⟨ps'', S', S', hS', hS'⟩) hg
 
-/-- `(β)` keeps the meaning: the observation is a term of its result, as `(d)` and `(corec)` give
-it, so that, at equal substitutions of the context, it is equal to the observation at the second
-one, which steps, by `(β_⟶)`, to the right-hand side substituted.
+/-- `(β)` keeps the meaning.
 
 ADE: [`β-redᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Pi.agda`.
 
@@ -1560,12 +1462,6 @@ are equal: the equality of the destructors relates their observations, as it rel
 corecursors, and then the observations of the corecursors they compute to, which compute as theirs.
 On a proposition, the observations of the first term, related to themselves, make it true. -/
 
-/-- The equality of destructors relates the observations `o₁` and `o₂` when it relates observations
-`f₁` and `f₂` that compute as them, at relations of the recursive destructors that relate alike
-the terms that compute alike, or any terms when the quality is that of the propositions, as the
-equalities of the terms of the types of the graph do: the abstractions for each destructor
-compute as each other, so that the equality of its result relates them, and the destructors after
-it are the same for abstractions that the equality of the destructor relates. -/
 theorem DesRel.obsEquiv (hd : sig.Distinct) {n : Nat} {s : Quality} :
     {rs : Nat → Option TermRel} → {Γ : Scope} → {ns : List Name} → {ds : Destructors 0 Γ ns} →
       {θ : Subst 0 [] Γ} → {S : ObsRel} →
@@ -1623,10 +1519,6 @@ theorem DesRel.obsEquiv (hd : sig.Distinct) {n : Nat} {s : Quality} :
       · exact .inl h₂
       exact .inr ⟨h₁ _, h₂ _⟩
 
-/-- A closed term of a type that computes to itself, a type of a universe whose equality is
-`(eq_ν)` at a codata type of the block, computes to a corecursor of this type, whose observations
-it has: the type is not a proposition, the term computes to a canonical term that `(eq_ν)` relates,
-and `(eq_ν)` relates corecursors of the type. -/
 theorem ValidEqTerm₀.computes_corec (hd : sig.Distinct) {j g k : Nat} {Δ : Scope}
     {Ts : List (CodataType j g k Δ)} {S : (Name → TermRel) → CodataType j g k Δ → ObsRel}
     (hmono : CodataType.BlockMono Ts S)
@@ -1641,13 +1533,7 @@ theorem ValidEqTerm₀.computes_corec (hd : sig.Distinct) {j g k : Nat} {Δ : Sc
   obtain ⟨o₁, -, hc₁, -, -⟩ := CodataType.blockRel_unfold hmono hT hrel'
   exact ⟨w₁, o₁, hw₁, hc₁⟩
 
-/-- `(η_d)`, closed: two closed terms of an instance of a codata type of `Σ`, whose type
-declaration is meaningful, at arguments of its parameters, whose observations by each destructor,
-at equal arguments of its telescope, are equal terms of its result, whatever the instance that the
-second observation carries, are equal terms of the instance: canonical terms that `(eq_ν)` relates,
-since the relation that `(eq_d)` gives the corecursors they compute to at `(eq_ν)` is consistent
-with the clauses of the destructors, or proofs of a proposition that their observations make
-true. -/
+/-- The closed case of `(η_d)`. -/
 theorem ValidEqTerm₀.etaObs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasCodataType D decl T) (hv : ValidTypeDeclaration sig ι decl) {qs : List Quality}
@@ -1764,10 +1650,7 @@ theorem ValidEqTerm₀.etaObs (hd : sig.Distinct) {decl : TypeDeclaration} {D : 
     exact ⟨ht.1, fun hn => absurd ⟨_, hI, _, _, hP₀⟩ hn,
       fun _ => ⟨_, R, hI, hR, (hRb _ _).2 htrue⟩⟩
 
-/-- `(η_d)` keeps the meaning: at equal substitutions of the context, the observations of the terms,
-at the arguments of the instance substituted, are the closed observations of
-`ValidEqTerm₀.etaObs`, since the observations of a term substituted are those of the substituted
-term; the second term at the first substitution is equal to itself at the second one.
+/-- `(η_d)` keeps the meaning.
 
 ADE: [`η-eqᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Pi.agda`.
 

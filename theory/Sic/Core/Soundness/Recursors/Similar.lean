@@ -71,7 +71,6 @@ def Terms.Similar {Γ : Scope} : List (Nest Name) → Terms k Γ → Terms k Γ 
 
 mutual
 
-/-- Two types of the same shape, renamed, have the same shape. -/
 theorem Term.Similar.rename {Γ' : Scope} :
     {Γ : Scope} → {n : Nest Name} → {A₁ A₂ : Term k Γ} → Term.Similar n A₁ A₂ →
       ∀ (α₁ α₂ : Ren Γ' Γ), Term.Similar n (A₁.rename α₁) (A₂.rename α₂)
@@ -81,7 +80,6 @@ theorem Term.Similar.rename {Γ' : Scope} :
     rw [Term.rename, Term.rename]
     exact .inst (h.rename α₁ α₂)
 
-/-- The arguments of two instances of the same shape, renamed, have the same shape. -/
 theorem InstanceArgs.Similar.rename {Γ' : Scope} :
     {Γ Δ : Scope} → {ns : List (Nest Name)} → {as₁ as₂ : InstanceArgs k Γ Δ} →
       InstanceArgs.Similar ns as₁ as₂ →
@@ -95,7 +93,6 @@ end
 
 mutual
 
-/-- Two types of the same shape, each substituted, have the same shape. -/
 theorem Term.Similar.subst {Γ' : Scope} :
     {Γ : Scope} → {n : Nest Name} → {A₁ A₂ : Term k Γ} → Term.Similar n A₁ A₂ →
       ∀ (θ₁ θ₂ : Subst k Γ' Γ), Term.Similar n (A₁.subst θ₁) (A₂.subst θ₂)
@@ -105,7 +102,6 @@ theorem Term.Similar.subst {Γ' : Scope} :
     rw [Term.subst, Term.subst]
     exact .inst (h.subst θ₁ θ₂)
 
-/-- The arguments of two instances of the same shape, each substituted, have the same shape. -/
 theorem InstanceArgs.Similar.subst {Γ' : Scope} :
     {Γ Δ : Scope} → {ns : List (Nest Name)} → {as₁ as₂ : InstanceArgs k Γ Δ} →
       InstanceArgs.Similar ns as₁ as₂ →
@@ -119,8 +115,6 @@ end
 
 mutual
 
-/-- Two types of the same shape, each substituted by a substitution of the first order, have the
-same shape. -/
 theorem Term.Similar.subst₀ {Γ' : Scope} :
     {Γ : Scope} → {n : Nest Name} → {A₁ A₂ : Term k Γ} → Term.Similar n A₁ A₂ →
       ∀ (σ₁ σ₂ : Subst₀ k Γ' Γ), Term.Similar n (A₁.subst₀ σ₁) (A₂.subst₀ σ₂)
@@ -130,8 +124,6 @@ theorem Term.Similar.subst₀ {Γ' : Scope} :
     rw [Term.subst₀, Term.subst₀]
     exact .inst (h.subst₀ σ₁ σ₂)
 
-/-- The arguments of two instances of the same shape, each substituted by a substitution of the
-first order, have the same shape. -/
 theorem InstanceArgs.Similar.subst₀ {Γ' : Scope} :
     {Γ Δ : Scope} → {ns : List (Nest Name)} → {as₁ as₂ : InstanceArgs k Γ Δ} →
       InstanceArgs.Similar ns as₁ as₂ →
@@ -143,8 +135,6 @@ theorem InstanceArgs.Similar.subst₀ {Γ' : Scope} :
 
 end
 
-/-- The types of fields of the same shape, each substituted by a substitution of the first order,
-have the same shape. -/
 theorem Terms.Similar.subst₀ {Γ' Γ : Scope} :
     {ns : List (Nest Name)} → {As₁ As₂ : Terms k Γ} → Terms.Similar ns As₁ As₂ →
       ∀ (σ₁ σ₂ : Subst₀ k Γ' Γ), Terms.Similar ns (As₁.subst₀ σ₁) (As₂.subst₀ σ₂)
@@ -160,8 +150,6 @@ variable. -/
 def Subst.Similar {Γ Δ : Scope} (θ₁ θ₂ : Subst k Γ Δ) (ν : Nesting Name Δ) : Prop :=
   ∀ {e : Scope.Entry} (x : Var Δ e), Term.Similar (ν x) (θ₁ x) (θ₂ x)
 
-/-- Two substitutions that give the variables abstractions of the same shape do so under a new
-entry, which has no position. -/
 theorem Subst.Similar.lift {Γ Δ : Scope} {e₀ : Scope.Entry} {θ₁ θ₂ : Subst k Γ Δ}
     {ν : Nesting Name Δ} (h : Subst.Similar θ₁ θ₂ @ν) :
     Subst.Similar (Subst.lift (e := e₀) θ₁) (Subst.lift θ₂) (Nesting.lift @ν) := by
@@ -170,8 +158,6 @@ theorem Subst.Similar.lift {Γ Δ : Scope} {e₀ : Scope.Entry} {θ₁ θ₂ : S
   | zero => exact .plain
   | succ x => exact (h x).rename _ _
 
-/-- Two substitutions that give the variables abstractions of the same shape do so under new
-variables. -/
 theorem Subst.Similar.liftN :
     (n : Nat) → {Γ Δ : Scope} → {θ₁ θ₂ : Subst k Γ Δ} → {ν : Nesting Name Δ} →
       Subst.Similar θ₁ θ₂ @ν →
@@ -179,8 +165,6 @@ theorem Subst.Similar.liftN :
   | 0, _, _, _, _, _, h => h
   | n + 1, Γ, Δ, _, _, _, h => Subst.Similar.liftN n (Γ := .var :: Γ) (Δ := .var :: Δ) h.lift
 
-/-- Two substitutions that give the variables abstractions of the same shape, each followed by an
-abstraction for a new entry, without position, do so. -/
 theorem Subst.Similar.snoc {Γ Δ : Scope} {e : Scope.Entry} {θ₁ θ₂ : Subst k Γ Δ}
     {ν : Nesting Name Δ} (h : Subst.Similar θ₁ θ₂ @ν)
     (B₁ B₂ : Term k (Γ.extend e.params.length)) :
@@ -192,9 +176,6 @@ theorem Subst.Similar.snoc {Γ Δ : Scope} {e : Scope.Entry} {θ₁ θ₂ : Subs
 
 mutual
 
-/-- A type at two instantiations of its levels and at two substitutions that give the variables
-abstractions of the same shape, at their nestings, has the same shape at its nesting, whatever
-the declared types hold. -/
 theorem Term.similar_subst {k' : Nat} (mark : Name → Option Name) (ls₁ ls₂ : Fin k → Level k') :
     {Γ Δ : Scope} → {θ₁ θ₂ : Subst k' Γ Δ} → {ν : Nesting Name Δ} → Subst.Similar θ₁ θ₂ @ν →
       (A : Term k Δ) →
@@ -221,8 +202,6 @@ theorem Term.similar_subst {k' : Nat} (mark : Name → Option Name) (ls₁ ls₂
   | _, _, _, _, _, _, .transp .. | _, _, _, _, _, _, .propExt .. | _, _, _, _, _, _, .coind .. =>
     .plain
 
-/-- The arguments of an instance at two instantiations of their levels and at two substitutions
-that give the variables abstractions of the same shape have the same shape at their nestings. -/
 theorem InstanceArgs.similar_subst {k' : Nat} (mark : Name → Option Name)
     (ls₁ ls₂ : Fin k → Level k') :
     {Γ Δ Ξ : Scope} → {θ₁ θ₂ : Subst k' Γ Δ} → {ν : Nesting Name Δ} → Subst.Similar θ₁ θ₂ @ν →
@@ -240,8 +219,6 @@ end
 
 /-! ## Arguments of an Instance and Observations -/
 
-/-- The arguments of two instances of the same shape give the parameters abstractions of the same
-shape, at the nestings of the arguments. -/
 theorem InstanceArgs.Similar.toSubst {Γ : Scope} :
     {Δ : Scope} → {ns : List (Nest Name)} → {as₁ as₂ : InstanceArgs k Γ Δ} →
       InstanceArgs.Similar ns as₁ as₂ →
@@ -256,9 +233,6 @@ theorem InstanceArgs.Similar.toSubst {Γ : Scope} :
       cases x <;> exact h
     | cons _ _ => exact has.toSubst x
 
-/-- Two substitutions that give the variables of the scope of destructors abstractions of the same
-shape, each followed by abstractions for the destructors before a position, which have no position,
-do so in the scope of this position. -/
 theorem Destructors.Pos.similar {k' : Nat} {Γ' : Scope}
     (o₁ o₂ : Name → (ps' : List Parameter) → Term k (Γ'.extend ps'.length)) {d : Name}
     {p q ς : Grade} {ps : List Parameter} :

@@ -37,9 +37,7 @@ section
 
 variable {sig : Signature} {ι : Interpretation}
 
-/-- `(coind)` keeps the meaning: at a closed substitution of the context, the two terms are equal
-terms of their instance, which `ValidTermΓ.of_equality_eq` makes any term a proof of their
-equality. -/
+/-- `(coind)` keeps the meaning. -/
 theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     (hent : sig.ValidEntries ι sigT) {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
