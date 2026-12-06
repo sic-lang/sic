@@ -21,8 +21,8 @@ import Sic.Core.Typing.Presuppositions
 # Soundness of the Judgments
 
 This module states that every judgment of annex 15 of RFC 36 is meaningful, as annex 21 defines it,
-at every value of its level variables, in a signature whose constant declarations the
-interpretation gives terms of their types, `(hyp_ι)`.
+at every value of its level variables, in a signature whose constant declarations the interpretation
+gives terms of their types, `(hyp_ι)`.
 
 The proof is by the induction on the derivations, `Derivations.induction`, with the fields of
 `SoundnessIn` as its motives.
@@ -1010,8 +1010,8 @@ theorem soundnessIn.typingSound {ι : Interpretation} {sigM : Signature} (hd : s
 
 /-! ## Type Declarations in a Signature That Gives Their Entries Their Meaning
 
-A type declaration, with its fields and its destructors, is proved meaningful by an induction of
-its own, which reads the soundness of the judgments in a context. -/
+A type declaration, with its fields and its destructors, is proved meaningful by an induction of its
+own, which reads the soundness of the judgments in a context. -/
 
 /-- Every type declaration typed in the signature `Σ_T` is meaningful in a signature `Σ` that gives
 the entries of `Σ_T` their meaning. -/

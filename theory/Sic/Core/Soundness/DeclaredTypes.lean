@@ -348,8 +348,8 @@ end
 The graphs of the sorts read equal closed types of a sort as the equality of their terms, and equal
 closed telescopes of fields as the equality of the terms of their fields, as the meaning of the
 closed judgments reads them.
-The equality of the terms of the rest of a telescope is the one that the graph gives it at each
-term of its first type.
+The equality of the terms of the rest of a telescope is the one that the graph gives it at each term
+of its first type.
 It is defined from the graph, as the relation that some equality of the terms of the rest relates,
 since the graph gives one at most. -/
 

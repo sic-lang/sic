@@ -14,9 +14,9 @@ import Sic.Core.Syntax.Signature
 /-!
 # Soundness of the Rules of the Corecursors
 
-This module states that the rules `(d)`, `(d_≡)`, `(corec)`, `(corec_≡)`, `(β)` and `(η_d)` of
-annex 15 of RFC 36 keep the meaning of annex 21, as `Sic/Core/Soundness/Rules.lean` states it of the
-other rules, from the meaning of the codata types.
+This module states that the rules `(d)`, `(d_≡)`, `(corec)`, `(corec_≡)`, `(β)` and `(η_d)` of annex
+15 of RFC 36 keep the meaning of annex 21, as `Sic/Core/Soundness/Rules.lean` states it of the other
+rules, from the meaning of the codata types.
 The equality of the corecursors is proved by coinduction.
 A recursive destructor resumes its position, a constructor of the type of positions of the prelude,
 which the recursors on its constructor and on the pairs of a packing eliminate, as
@@ -752,8 +752,7 @@ The destructors before the one observed are, in its telescope and its result, th
 the first corecursor, from the first destructor to the last one, as the equality of the destructors
 reads them.
 An observation of a corecursor computes, by `(β_⟶)`, as the branch of its destructor at the state
-and the arguments, which the premises of `(corec)` make equal terms of the result of the
-destructor.
+and the arguments, which the premises of `(corec)` make equal terms of the result of the destructor.
 The telescope and the result of the destructor, over the state, observe the corecursor from the
 state, which is the corecursor itself once the state is substituted.
 On a proposition, the observations of the corecursor, related to themselves, make it true. -/

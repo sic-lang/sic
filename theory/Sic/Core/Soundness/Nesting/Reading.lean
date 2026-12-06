@@ -46,10 +46,10 @@ before its meaning, so that the judgments typed with these variables say nothing
 The proof carries, beside them, two equal closed substitutions of the context, at which every
 judgment is meaningful, and which give the same abstractions to the variables without position. -/
 
-/-- Two pairs of closed substitutions of a scope `Γ'`, which the renaming `β` reaches from the
-scope of a context: `(σ₁, σ₂)`, at which the judgments of the context are meaningful, and
-`(σ₁', σ₂')`, which give the variables with a position types that the reading `rd` reads at the
-nestings `ν₁` and `ν₂`.
+/-- Two pairs of closed substitutions of a scope `Γ'`, which the renaming `β` reaches from the scope
+of a context: `(σ₁, σ₂)`, at which the judgments of the context are meaningful, and `(σ₁', σ₂')`,
+which give the variables with a position types that the reading `rd` reads at the nestings `ν₁` and
+`ν₂`.
 The renaming is that of the destructors after a destructor on which they do not depend, which the
 strict positivity reads renamed. -/
 structure NestSubst {α I : Type} (sig : Signature) (ι : Interpretation)
@@ -467,10 +467,10 @@ end
 The soundness of the typing is a hypothesis of the properties that read the judgments typed in the
 signatures before. -/
 
-/-- The soundness of the typing of the judgments that the nested types read, in the signatures
-whose entries the signature `Σ` gives their meaning.
-The properties of the nested types take it as a hypothesis, since the soundness of the typing,
-which proves it, is proved from them. -/
+/-- The soundness of the typing of the judgments that the nested types read, in the signatures whose
+entries the signature `Σ` gives their meaning.
+The properties of the nested types take it as a hypothesis, since the soundness of the typing, which
+proves it, is proved from them. -/
 structure TypingSound (sig : Signature) (ι : Interpretation) : Prop where
   /-- A typing. -/
   hasType : ∀ {sigT : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {t A : Term k Γ},
@@ -607,14 +607,14 @@ def Reading.NestedHead (sig : Signature) (ι : Interpretation) {α I : Type}
       (Subst.snoc (e := .secondOrder ps ψ) θ₂' f₂)) →
     dr i @ν₁ @ν₂ (.cons (d := d) p q ς Θ B ψ ds) @θ₁' @θ₂'
 
-/-- A reading of the nested types: a property of two closed types and of their nestings, such as
-the graph of the nestings of the equality, or that of run time, reading both types with one
-relation, with the clauses that these graphs satisfy. -/
+/-- A reading of the nested types: a property of two closed types and of their nestings, such as the
+graph of the nestings of the equality, or that of run time, reading both types with one relation,
+with the clauses that these graphs satisfy. -/
 structure Reading (sig : Signature) (ι : Interpretation) (α I : Type) where
   /-- Two closed types are read at their nestings, with one relation. -/
   rd : I → Nest α → Nest α → Term 0 [] → Term 0 [] → Prop
-  /-- The destructors are read at two nestings of their scope and two closed substitutions, with
-  one relation. -/
+  /-- The destructors are read at two nestings of their scope and two closed substitutions, with one
+  relation. -/
   dr : I → {Γ : Scope} → {ns : List Name} → Nesting α Γ → Nesting α Γ → Destructors 0 Γ ns →
     Subst 0 [] Γ → Subst 0 [] Γ → Prop
   /-- The sorts in which the destructors are read. -/
@@ -629,8 +629,8 @@ structure Reading (sig : Signature) (ι : Interpretation) (α I : Type) where
   plain_head : Reading.PlainHead sig ι dr ok
   /-- A destructor whose result has a position is read with the destructors after it. -/
   nested_head : Reading.NestedHead sig ι rd dr ok
-  /-- An instance of a codata type none of whose destructors is recursive is read at the nestings
-  of its arguments. -/
+  /-- An instance of a codata type none of whose destructors is recursive is read at the nestings of
+  its arguments. -/
   inst : ∀ {i : I} {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
     {ls : List (Level 0)} {ps : List Grade} {as₁ as₂ as₁' as₂' : InstanceArgs 0 [] decl.scope}
@@ -897,9 +897,9 @@ end
 
 A reading reads the nested types of every signature whose entries have their meaning, by an
 induction on their typing.
-An instance whose arguments have positions is an instance of a codata type none of whose
-destructors is recursive, whose formation gives the strict positivity of its destructors and their
-typing in the signature before it. -/
+An instance whose arguments have positions is an instance of a codata type none of whose destructors
+is recursive, whose formation gives the strict positivity of its destructors and their typing in the
+signature before it. -/
 
 mutual
 

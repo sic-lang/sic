@@ -31,12 +31,12 @@ At an instance of a codata type, they are corecursors of its lifting, without st
 observations step to their branches, the results of the observations of the terms, which the
 equality of the destructors of the type relates.
 The lifting has the destructors of the type whose results have a position, at the same arguments,
-and its results are the results of these, lifted, so that the equality of its destructors, which
-the meaning of the type lifted gives, relates the observations of the corecursors, destructor by
+and its results are the results of these, lifted, so that the equality of its destructors, which the
+meaning of the type lifted gives, relates the observations of the corecursors, destructor by
 destructor.
 A proposition declared as a codata type has proofs that need not compute.
-Its destructors relate some abstractions, and the results of its destructors are propositions,
-whose truth holds of any term.
+Its destructors relate some abstractions, and the results of its destructors are propositions, whose
+truth holds of any term.
 
 The second term is of an instance of the type of the field at other levels and arguments, of the
 same shape, which is all that its result reads of it.
@@ -84,8 +84,8 @@ theorem NestRel.congr_computes {n : Nat} {sT s : Quality} {τ : Nest NestLeaf} {
 
 /-! ## Telescopes Used More
 
-A telescope scaled by a grade has the substitutions and the equality of the fields of the
-telescope, and the terms of arguments do not depend on the parameters that they are given for. -/
+A telescope scaled by a grade has the substitutions and the equality of the fields of the telescope,
+and the terms of arguments do not depend on the parameters that they are given for. -/
 
 theorem Telescope.scale_subst₀ {k : Nat} (r : Grade) :
     {Γ Δ : Scope} → {ps : List Parameter} → (σ : Subst₀ k Γ Δ) → (Θ : Telescope k Δ ps) →
@@ -376,10 +376,10 @@ def ResultLeaf (sig : Signature) (ι : Interpretation) (ρ₁ : Lifting 0 [] [])
     ValidEqTerm₀ sig ι ((φ₁ D).subst₀ (Subst₀.single a)) ((φ₂ D).subst₀ (Subst₀.single a'))
       (b.motive.subst₀ (Subst₀.single a))
 
-/-- The recursive results of the closed terms `t₁` and `t₂`, of the type `A₁`, whose nesting is
-`ν`, and of any type of the same shape, are equal terms of `A₁` lifted at `t₁`, when this type
-lifted is a type: `ρ₁` and `ρ₂` give the types of the block their motives, and `φ₁` and `φ₂` the
-results of the terms of these types, on each side. -/
+/-- The recursive results of the closed terms `t₁` and `t₂`, of the type `A₁`, whose nesting is `ν`,
+and of any type of the same shape, are equal terms of `A₁` lifted at `t₁`, when this type lifted is
+a type: `ρ₁` and `ρ₂` give the types of the block their motives, and `φ₁` and `φ₂` the results of
+the terms of these types, on each side. -/
 def ResultSoundAt (sig : Signature) (ι : Interpretation) (v : Lifting.Variables)
     (ρ₁ ρ₂ : Lifting 0 [] []) (φ₁ φ₂ : Name → Term 0 [.var]) (ν : Nest Name)
     (A₁ t₁ t₂ : Term 0 []) : Prop :=

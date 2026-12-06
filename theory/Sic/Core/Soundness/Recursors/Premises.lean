@@ -18,8 +18,8 @@ open Sic.Grading
 
 /-- The premises `hCs`, `hCt` and `hus` of `(rec)`, `HasType.recursor`, in the meaning at levels
 without variables.
-The premises `hCl` and `hul` on the numbers of motives and of branches are absent, since the
-meaning does not use them.
+The premises `hCl` and `hul` on the numbers of motives and of branches are absent, since the meaning
+does not use them.
 The premises `hRs` and `hut` are kept apart, since the soundness takes the types of the recursive
 results that `hRs` gives at some grades of the fields, as `(rec)` states them, the run-time relation
 takes them at the grades `π̄` of `(rec▶)`, and `hut` is stated at these types. -/
@@ -30,8 +30,8 @@ structure ValidRecursorPremises (sig : Signature) (ι : Interpretation) {Γ : Sc
     Prop where
   /-- `hCs`: a motive for each type of the block. -/
   motives : ∀ j T', decl.dataTypes[j]? = some T' → ∃ C', Cs.get j = some ⟨0, C'⟩
-  /-- `hCt`: the motive of a type of the block is a type of the sort `κ` over a term of the
-  instance of this type. -/
+  /-- `hCt`: the motive of a type of the block is a type of the sort `κ` over a term of the instance
+  of this type. -/
   motives_valid : ∀ j T' C', decl.dataTypes[j]? = some T' → Cs.get j = some ⟨0, C'⟩ →
     ValidTermΓ sig ι (ctx.var (.inst T'.name qs ls ps as)) C' (.sort κ)
   /-- `hus`: a branch for each case of the block, over the fields and the recursive results of its

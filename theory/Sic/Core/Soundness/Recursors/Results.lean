@@ -31,8 +31,8 @@ variable {sig : Signature} {ι : Interpretation} {v : Lifting.Variables}
 
 /-! ## Shape of the Types of the Fields
 
-The types of the fields of the second side are any types of the same shape as those of the first,
-as the types of the fields of a telescope at two levels and at two substitutions are. -/
+The types of the fields of the second side are any types of the same shape as those of the first, as
+the types of the fields of a telescope at two levels and at two substitutions are. -/
 
 theorem Telescope.similar_types {k k' : Nat} (names : List Name) (ls₁ ls₂ : Fin k → Level k') :
     {Γ Ξ : Scope} → {ps : List Parameter} → (Θ : Telescope k Ξ ps) → (θ₁ θ₂ : Subst k' Γ Ξ) →

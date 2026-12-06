@@ -11,9 +11,8 @@ import Sic.Core.Soundness.Substitution
 /-!
 # Soundness of the Rules of the Transport
 
-This module states that the rules `(transp)`, `(transp_≡)` and `(transp_same)` of annex 15 of
-RFC 36 keep the meaning of annex 21, as `Sic/Core/Soundness/Rules.lean` states it of the other
-rules.
+This module states that the rules `(transp)`, `(transp_≡)` and `(transp_same)` of annex 15 of RFC 36
+keep the meaning of annex 21, as `Sic/Core/Soundness/Rules.lean` states it of the other rules.
 A transport reduces to its term by `(transp_⟶)`, whatever its motive, so that the meaning sees only
 the term.
 At two equal closed substitutions, the equality of the two terms of the transport is true, which

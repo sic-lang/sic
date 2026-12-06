@@ -48,8 +48,8 @@ inductive Term.Similar : {Γ : Scope} → Nest Name → Term k Γ → Term k Γ 
       (h : InstanceArgs.Similar ns as₁ as₂) :
       Term.Similar (.inst ns) (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂)
 
-/-- The arguments of two instances have the same shape at the nestings `ns`, the last one first,
-and without position after those of `ns`. -/
+/-- The arguments of two instances have the same shape at the nestings `ns`, the last one first, and
+without position after those of `ns`. -/
 inductive InstanceArgs.Similar :
     {Γ Δ : Scope} → List (Nest Name) → InstanceArgs k Γ Δ → InstanceArgs k Γ Δ → Prop where
   /-- No argument. -/
@@ -227,8 +227,8 @@ end
 
 /-! ## Arguments of an Instance and Observations
 
-The arguments of two instances of the same shape give substitutions of the same shape, and so do
-two observations at a destructor, from substitutions of the same shape. -/
+The arguments of two instances of the same shape give substitutions of the same shape, and so do two
+observations at a destructor, from substitutions of the same shape. -/
 
 theorem InstanceArgs.Similar.toSubst {Γ : Scope} :
     {Δ : Scope} → {ns : List (Nest Name)} → {as₁ as₂ : InstanceArgs k Γ Δ} →

@@ -26,17 +26,17 @@ gives.
 The symmetry and the transitivity of `eq(Γ)` move a premise from one substitution to the other.
 
 A rule whose conclusion is that of another judgment of the same meaning has no proof of its own.
-The reflexivity of types and terms is the meaning of their premise, as `Σ; Γ ⊨ A` is
-`Σ; Γ ⊨ A ≡ A` and `Σ; Γ ⊨ t : A` is `Σ; Γ ⊨ t ≡ t : A`, and the proof of a rule of equality gives
-that of the rule of typing of the same name, such as `(conv)` from `(conv_≡)`.
+The reflexivity of types and terms is the meaning of their premise, as `Σ; Γ ⊨ A` is `Σ; Γ ⊨ A ≡ A`
+and `Σ; Γ ⊨ t : A` is `Σ; Γ ⊨ t ≡ t : A`, and the proof of a rule of equality gives that of the rule
+of typing of the same name, such as `(conv)` from `(conv_≡)`.
 The rules of the contexts are the clauses of their meaning, such as `validCtx₀_var`.
 Those of the signatures make each entry meaningful in the whole signature, as
 `Sic/Core/Soundness.lean` states it.
 The rule `(decl)` asks the interpretation of the constant to be a term of its type, which the
 hypothesis `(hyp_ι)` of the soundness gives.
 
-ADE prove the validity of each rule in `Definition/LogicalRelation/Substitution/Introductions/`,
-for their judgments with a context of definitions and without levels.
+ADE prove the validity of each rule in `Definition/LogicalRelation/Substitution/Introductions/`, for
+their judgments with a context of definitions and without levels.
 -/
 
 @[expose] public section

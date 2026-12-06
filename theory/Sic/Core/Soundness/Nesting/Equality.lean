@@ -11,9 +11,9 @@ import Sic.Core.Syntax.Signature
 /-!
 # Equality of the Nested Types
 
-This module states that the graph of the nestings of the equality of annex 21 of RFC 36 is a
-reading of the nested types, which reads two closed types, each at its nesting, with the same
-equality of their terms.
+This module states that the graph of the nestings of the equality of annex 21 of RFC 36 is a reading
+of the nested types, which reads two closed types, each at its nesting, with the same equality of
+their terms.
 
 ADE have no declared types, and no nesting.
 -/
@@ -35,8 +35,8 @@ The types given for the variables with a position are read where the types of a 
 for them are, and a type of a universe is not read as a proposition. -/
 
 /-- The graph of the nestings of the sort of the quality `s` at the level `n` reads two closed
-types, each at its nesting, with the same equality of their terms, where the positions hold types
-of sorts of the quality `sT`. -/
+types, each at its nesting, with the same equality of their terms, where the positions hold types of
+sorts of the quality `sT`. -/
 def NestReads (sig : Signature) (ι : Interpretation) (n : Nat) (sT s : Quality)
     (τ₁ τ₂ : Nest NestLeaf) (A₁ A₂ : Term 0 []) : Prop :=
   ∃ F, NestRel sig ι n (fun m _ => levelRel sig ι m) sT s τ₁ A₁ F ∧
@@ -44,8 +44,8 @@ def NestReads (sig : Signature) (ι : Interpretation) (n : Nat) (sT s : Quality)
 
 /-- The graph of the nestings at the level `n` reads the destructors of a codata type at two
 nestings of their scope and two closed substitutions, in the sort of the quality `s`, with the same
-equality of the observations by them, where the positions hold types of sorts of the quality
-`sT`. -/
+equality of the observations by them, where the positions hold types of sorts of the quality `sT`.
+-/
 def NestDesReads (sig : Signature) (ι : Interpretation) (n : Nat) (sT s : Quality) {Γ : Scope}
     {ns : List Name} (ν₁ ν₂ : Nesting NestLeaf Γ) (ds : Destructors 0 Γ ns)
     (θ₁ θ₂ : Subst 0 [] Γ) : Prop :=
@@ -246,8 +246,8 @@ theorem FieldRel.codata_inv (hd : sig.Distinct) {n : Nat} {decl : TypeDeclaratio
 
 A type that is strictly positive in variables is read by the graph at any closed types given for
 these variables, when the graph reads them at their nestings.
-The equality of its terms is then the same at two substitutions, as the meaning of a nested field
-of a block asks, whatever the relations given at its positions. -/
+The equality of its terms is then the same at two substitutions, as the meaning of a nested field of
+a block asks, whatever the relations given at its positions. -/
 
 /-- The reading of the graph of the nestings of the equality at the level `n`, at positions that
 hold types of sorts of the quality `sT`. -/
