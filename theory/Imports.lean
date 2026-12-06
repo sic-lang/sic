@@ -322,7 +322,6 @@ def page (rules : Rules) (modules : Array Name) (graph : Std.HashMap Name (Array
       lines := lines.push s!"  {source} --> {target}"
     lines := lines ++ #["```", ""]
     let groupRules := rules.rules.filter (·.modules.any (groupOf · == index))
-    -- The sentence of a rule.
     let sentence (rule : Rule) : String :=
       let names (ms : Array Name) := ", ".intercalate (ms.toList.map fun m => s!"`{m}`")
       match rule.imports with
@@ -330,7 +329,6 @@ def page (rules : Rules) (modules : Array Name) (graph : Std.HashMap Name (Array
         s!"No module of {names rule.modules} imports a module of {names ms}: {rule.reason}."
       | .allowed ms =>
         s!"The modules of {names rule.modules} import only modules of {names ms}: {rule.reason}."
-    -- A single rule is a paragraph of its own, several a list.
     match groupRules.toList with
     | [] => pure ()
     | [rule] => lines := lines ++ #[sentence rule, ""]
