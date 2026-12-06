@@ -426,15 +426,23 @@ theorem ValidEqTerm₀.recursor_block {sigT : Signature} {Γ : Scope} {ctx : Con
     exact ((htrue B hclosed).2 C₁ ((hidx h' T hh).symm ▸ hC) _ htσ).prop_any hd
       (hCv₀.motive_prop hσ₁ htσ)
 
--- ADE: `natrec-congᵛ`, `prodrec-congᵛ`, `unitrec-congᵛ` and `emptyrec-congᵛ`, in
--- `Definition/LogicalRelation/Substitution/Introductions/`.
 /-- `(rec_≡)` keeps the meaning, and `(rec)` with it: at equal substitutions of the context, the
 recursors on the canonical terms that `(eq_μ)` relates are equal terms of the motive, by induction
 on `(eq_μ)`, the least relations closed under its clauses: the relations of the canonical terms that
 `(eq_μ)` relates and on which the recursors are equal are closed, since the recursors on two
 constructors step to their branches, at equal arguments of the fields and at recursive results that
 these relations make equal. On a proposition, the truths of its instances whose motives are true at
-every proof are closed likewise, so that the motive at the term is true. -/
+every proof are closed likewise, so that the motive at the term is true.
+
+ADE: [`natrec-congᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Nat.agda`.
+
+ADE: [`prodrec-congᵛ`][ADE], in
+`Definition/LogicalRelation/Substitution/Introductions/Sigma/Weak.agda`.
+
+ADE: [`unitrec-congᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Unit.agda`.
+
+ADE: [`emptyrec-congᵛ`][ADE], in
+`Definition/LogicalRelation/Substitution/Introductions/Emptyrec.agda`. -/
 theorem ValidEqTermΓ.recursor {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     (hent : sig.ValidEntries ι sigT) (hord : sig.LiftsInOrder) {decl : TypeDeclaration} {D : Name}
     {T : DataType decl.sorts decl.grades decl.levels decl.scope}
@@ -493,11 +501,18 @@ theorem ValidEqTermΓ.recursor {sigT : Signature} {Γ : Scope} {ctx : Context 0 
   exact ValidEqTerm₀.recursor_block hent hord h hqp hl₁ hl₂ hadm hctx has hprem₁ hus₂ hRs₁
     hRs₂ hut hκ hσ hh hC (ht.2 σ₁ σ₂ hσ)
 
--- ADE: `natrec-zeroᵛ`, `natrec-sucᵛ`, `prodrec-βᵛ` and `unitrec-βᵛ`, in
--- `Definition/LogicalRelation/Substitution/Introductions/`.
 /-- `(ι)` keeps the meaning: at equal substitutions of the context, the recursors on the constructor
 are equal terms of the motive, by `(rec_≡)`, and the second one steps to the substituted instance of
-the branch by the arguments and by the recursive results. -/
+the branch by the arguments and by the recursive results.
+
+ADE: [`natrec-zeroᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Nat.agda`.
+
+ADE: [`natrec-sucᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Nat.agda`.
+
+ADE: [`prodrec-βᵛ`][ADE], in
+`Definition/LogicalRelation/Substitution/Introductions/Sigma/Weak.agda`.
+
+ADE: [`unitrec-βᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Unit.agda`. -/
 theorem ValidEqTermΓ.iota {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     (hent : sig.ValidEntries ι sigT) (hord : sig.LiftsInOrder) {decl : TypeDeclaration} {D : Name}
     {T : DataType decl.sorts decl.grades decl.levels decl.scope}
@@ -561,13 +576,14 @@ theorem ValidEqTermΓ.iota {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
   rw [Args.terms_subst] at hred
   exact ((ValidEqTerm₀.red_iff hd hred).1 hr.symm).symm
 
--- ADE: `unitrec-β-ηᵛ`, in `Definition/LogicalRelation/Substitution/Introductions/Unit.agda`.
 /-- `(η_c)` keeps the meaning: at equal substitutions of the context, the term `t` of an instance in
 a universe computes to the single constructor of its type, at fields equal to those of the other
 substitution, without recursive results since it has no recursive field, so that the recursor at the
 other substitution steps to `e` at this constructor, equal to `e` at the term `t` since the two are
 equal terms of the instance; on a proposition, the motive is a proposition, true since `e` proves
-it. -/
+it.
+
+ADE: [`unitrec-β-ηᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Unit.agda`. -/
 theorem ValidEqTermΓ.etaCtor {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     (hent : sig.ValidEntries ι sigT) {decl : TypeDeclaration} {D : Name}
     {T : DataType decl.sorts decl.grades decl.levels decl.scope}

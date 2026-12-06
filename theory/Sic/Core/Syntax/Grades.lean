@@ -13,7 +13,8 @@ fields give, have their grades with the recursive results, in `Results`.
 They read the grades that the syntax carries, and no judgment, so that the usage, which checks them,
 and the relation of run time, which relates the variables that they do not erase, both read them.
 
-ADE extend their grade vectors by one grade for each variable, by `_∙_` in `Graded/Context.agda`.
+ADE extend their grade vectors by one grade for each variable, by [`_∙_`][ADE] in
+`Graded/Context.agda`.
 -/
 
 @[expose] public section
@@ -22,19 +23,21 @@ namespace Sic.Core
 
 open Sic.Grading
 
--- ADE: `_∙_`, in `Graded/Context.agda`, once for each variable.
 /-- `γ • (r · p₁) • … • (r · pₐ)`: the vector `γ` extended by a grade for each variable of a
 telescope whose parameters are `ps`, the grade `pᵢ` of its entry multiplied by `r`, the first
-variable first. -/
+variable first.
+
+ADE: [`_∙_`][ADE], in `Graded/Context.agda`. -/
 def _root_.Sic.Grading.GradeVector.extendParams {Γ : Scope} (γ : GradeVector Γ.length) (r : Grade) :
     (ps : List Parameter) → GradeVector (Γ.extend ps.length).length
   | [] => γ
   | p :: ps => extendParams (Γ := .var :: Γ) (γ ∙ (r * p.usage)) r ps
 
--- ADE: `_∙_`, in `Graded/Context.agda`, once for each variable.
 /-- `γ • (r · q₁) • … • (r · qₐ)`: the vector `γ` extended by a grade for each variable of the
 telescope `Θ`, the grade `qᵢ` with which the types after its entry use it multiplied by `r`, the
-first variable first. -/
+first variable first.
+
+ADE: [`_∙_`][ADE], in `Graded/Context.agda`. -/
 def _root_.Sic.Grading.GradeVector.extendTelescope {k : Nat} {Γ : Scope}
     (γ : GradeVector Γ.length) (r : Grade) :
     {ps : List Parameter} → Telescope k Γ ps → GradeVector (Γ.extend ps.length).length
@@ -51,9 +54,10 @@ theorem Parameter.grades_of_getElem? {ps : List Parameter} {l : Nat} {p : Parame
     (h : ps[l]? = some p) : Parameter.grades ps l = p.usage := by
   simp [Parameter.grades, List.getD_eq_getElem?_getD, h]
 
--- ADE: `_∙_`, in `Graded/Context.agda`, once for each variable.
 /-- `γ • g₀ • … • gₐ₋₁`: the vector `γ` extended by the grade `g l` of the variable of the entry at
-each position `l` of a telescope whose parameters are `ps`, the first one at `0`. -/
+each position `l` of a telescope whose parameters are `ps`, the first one at `0`.
+
+ADE: [`_∙_`][ADE], in `Graded/Context.agda`. -/
 def _root_.Sic.Grading.GradeVector.extendGrades {Γ : Scope} (γ : GradeVector Γ.length)
     (g : Nat → Grade) :
     (ps : List Parameter) → GradeVector (Γ.extend ps.length).length

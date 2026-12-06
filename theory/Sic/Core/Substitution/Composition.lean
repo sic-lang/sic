@@ -53,8 +53,9 @@ theorem Ren.liftN_comp_of {Γ Δ Ξ : Scope} :
 
 mutual
 
--- ADE: `wk-comp`, in `Definition/Untyped/Properties.agda`.
-/-- Renaming by `α₂` then by `α₁` is renaming by their composition `α₃`. -/
+/-- Renaming by `α₂` then by `α₁` is renaming by their composition `α₃`.
+
+ADE: [`wk-comp`][ADE], in `Definition/Untyped/Properties.agda`. -/
 theorem Term.rename_rename_of {Γ Δ Ξ : Scope} {α₁ : Ren Γ Δ} {α₂ : Ren Δ Ξ} {α₃ : Ren Γ Ξ}
     (h : ∀ {a} (x : Var Ξ a), α₁ (α₂ x) = α₃ x) :
     (t : Term k Ξ) → (t.rename α₂).rename α₁ = t.rename α₃
@@ -206,8 +207,9 @@ theorem Subst₀.liftN_rename_of {Γ Δ Ξ : Scope} :
 
 mutual
 
--- ADE: `subst-wk`, in `Definition/Untyped/Properties.agda`.
-/-- Renaming by `α` then substituting by `σ` is substituting by their composition `σ'`. -/
+/-- Renaming by `α` then substituting by `σ` is substituting by their composition `σ'`.
+
+ADE: [`subst-wk`][ADE], in `Definition/Untyped/Properties.agda`. -/
 theorem Term.subst₀_rename_of {Γ Δ Ξ : Scope} {σ : Subst₀ k Γ Δ} {α : Ren Δ Ξ}
     {σ' : Subst₀ k Γ Ξ} (h : ∀ {a} (x : Var Ξ a), σ (α x) = σ' x) :
     (t : Term k Ξ) → (t.rename α).subst₀ σ = t.subst₀ σ'
@@ -350,8 +352,9 @@ theorem Subst₀.liftN_rename_after_of {Γ Δ Ξ : Scope} :
 
 mutual
 
--- ADE: `wk-subst`, in `Definition/Untyped/Properties.agda`.
-/-- Substituting by `σ` then renaming by `α` is substituting by their composition `σ'`. -/
+/-- Substituting by `σ` then renaming by `α` is substituting by their composition `σ'`.
+
+ADE: [`wk-subst`][ADE], in `Definition/Untyped/Properties.agda`. -/
 theorem Term.rename_subst₀_of {Γ Δ Ξ : Scope} {σ : Subst₀ k Δ Ξ} {α : Ren Γ Δ}
     {σ' : Subst₀ k Γ Ξ} (h : ∀ {a} (x : Var Ξ a), (σ x).rename α = σ' x) :
     (t : Term k Ξ) → (t.subst₀ σ).rename α = t.subst₀ σ'
@@ -504,9 +507,10 @@ theorem Subst₀.liftN_subst₀_of {Γ Δ Ξ : Scope} :
 
 mutual
 
--- ADE: `substCompEq`, in `Definition/Untyped/Properties.agda`.
 /-- Substituting by `σ` then by `τ` is substituting by their composition `σ'`.
-RFC: `\mathsf{comp}_\sigma` -/
+RFC: `\mathsf{comp}_\sigma`
+
+ADE: [`substCompEq`][ADE], in `Definition/Untyped/Properties.agda`. -/
 theorem Term.subst₀_subst₀_of {Γ Δ Ξ : Scope} {σ : Subst₀ k Δ Ξ} {τ : Subst₀ k Γ Δ}
     {σ' : Subst₀ k Γ Ξ} (h : ∀ {a} (x : Var Ξ a), (σ x).subst₀ τ = σ' x) :
     (t : Term k Ξ) → (t.subst₀ σ).subst₀ τ = t.subst₀ σ'
@@ -671,8 +675,9 @@ theorem Val.subst₀_id_of {Γ : Scope} {a : Scope.Entry} {σ : Subst₀ k Γ Γ
   | .var x => h x
   | .term t => congrArg Val.term (Term.subst₀_id_of h t)
 
--- ADE: `substVar-to-subst`, in `Definition/Untyped/Properties.agda`.
-/-- Substitutions of the first order that agree on every variable agree on every term. -/
+/-- Substitutions of the first order that agree on every variable agree on every term.
+
+ADE: [`substVar-to-subst`][ADE], in `Definition/Untyped/Properties.agda`. -/
 theorem Term.subst₀_congr {Γ Δ : Scope} {σ σ' : Subst₀ k Γ Δ}
     (h : ∀ {a} (x : Var Δ a), σ x = σ' x) (t : Term k Δ) : t.subst₀ σ = t.subst₀ σ' :=
   by rw [← Term.subst₀_rename_of (α := fun x => x) h t, Term.rename_id]
@@ -769,9 +774,10 @@ theorem Subst₀.single_comm {Γ Δ : Scope} (t : Term k Δ) (σ : Subst₀ k Γ
     rw [Val.subst₀_rename_of (σ := Subst₀.single (t.subst₀ σ)) (α := Ren.weaken) (σ' := Subst₀.id)
       (fun _ => rfl), Val.subst₀_id_of (σ := Subst₀.id) (fun _ => rfl)]
 
--- ADE: `singleSubstLift`, in `Definition/Untyped/Properties.agda`.
 /-- `B[t̄ / x̄][σ] = B[σ⇑][t̄[σ] / x̄]`.
-RFC: `\mathsf{inst}_\sigma` -/
+RFC: `\mathsf{inst}_\sigma`
+
+ADE: [`singleSubstLift`][ADE], in `Definition/Untyped/Properties.agda`. -/
 theorem Term.instantiate_subst₀ {Γ Δ : Scope} (σ : Subst₀ k Γ Δ) :
     {ps : List Parameter} → (B : Term k (Δ.extend ps.length)) → (ts : Args k Δ ps) →
       (B.instantiate ts).subst₀ σ = (B.subst₀ (Subst₀.liftN ps.length σ)).instantiate (ts.subst₀ σ)
@@ -805,8 +811,9 @@ theorem Subst₀.liftN_rename_comm_of {Γ Δ Ξ Ψ : Scope} :
   | n + 1, _, _, _, _, h => Subst₀.liftN_rename_comm_of (Γ := .var :: Γ) (Δ := .var :: Δ)
       (Ξ := .var :: Ξ) (Ψ := .var :: Ψ) n (Subst₀.lift_rename_comm_of h)
 
--- ADE: `wk-β`, in `Definition/Untyped/Properties.agda`.
-/-- `B[t̄ / x̄][α] = B[α⇑][t̄[α] / x̄]`. -/
+/-- `B[t̄ / x̄][α] = B[α⇑][t̄[α] / x̄]`.
+
+ADE: [`wk-β`][ADE], in `Definition/Untyped/Properties.agda`. -/
 theorem Term.instantiate_rename {Γ Δ : Scope} (α : Ren Γ Δ) :
     {ps : List Parameter} → (B : Term k (Δ.extend ps.length)) → (ts : Args k Δ ps) →
       (B.instantiate ts).rename α = (B.rename (Ren.liftN ps.length α)).instantiate (ts.rename α)
@@ -839,8 +846,9 @@ theorem Subst.liftN_rename_of {Γ Δ Ξ : Scope} :
 
 mutual
 
--- ADE: `subst-wk`, in `Definition/Untyped/Properties.agda`, for the first order.
-/-- Renaming by `α` then substituting by `θ` is substituting by their composition `θ'`. -/
+/-- Renaming by `α` then substituting by `θ` is substituting by their composition `θ'`.
+
+ADE: [`subst-wk`][ADE], in `Definition/Untyped/Properties.agda`. -/
 theorem Term.subst_rename_of {Γ Δ Ξ : Scope} {θ : Subst k Γ Δ} {α : Ren Δ Ξ}
     {θ' : Subst k Γ Ξ} (h : ∀ {a} (x : Var Ξ a), θ (α x) = θ' x) :
     (t : Term k Ξ) → (t.rename α).subst θ = t.subst θ'
@@ -983,9 +991,10 @@ theorem Subst.liftN_rename_after_of {Γ Δ Ξ : Scope} :
 
 mutual
 
--- ADE: `wk-subst`, in `Definition/Untyped/Properties.agda`, for the first order.
 /-- Substituting by `θ` then renaming by `α` is substituting by their composition `θ'`, which
-renames each abstraction under its variables. -/
+renames each abstraction under its variables.
+
+ADE: [`wk-subst`][ADE], in `Definition/Untyped/Properties.agda`. -/
 theorem Term.rename_subst_of {Γ Δ Ξ : Scope} {θ : Subst k Δ Ξ} {α : Ren Γ Δ}
     {θ' : Subst k Γ Ξ}
     (h : ∀ {a} (x : Var Ξ a), (θ x).rename (Ren.liftN a.params.length α) = θ' x) :
@@ -1311,9 +1320,10 @@ theorem Subst₀.Swaps.single {Γ Δ : Scope} (t : Term k Δ) (θ : Subst k Γ �
     | zero => cases e; rfl
     | succ x => cases e
 
--- ADE: `singleSubstLift`, in `Definition/Untyped/Properties.agda`, for the first order.
 /-- `B[t̄ / x̄][θ] = B[θ⇑][t̄[θ] / x̄]`, for a substitution of the second order.
-RFC: `\mathsf{inst}_\theta` -/
+RFC: `\mathsf{inst}_\theta`
+
+ADE: [`singleSubstLift`][ADE], in `Definition/Untyped/Properties.agda`. -/
 theorem Term.instantiate_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) :
     {ps : List Parameter} → (B : Term k (Δ.extend ps.length)) → (ts : Args k Δ ps) →
       (B.instantiate ts).subst θ = (B.subst (Subst.liftN ps.length θ)).instantiate (ts.subst θ)
@@ -1328,8 +1338,9 @@ theorem Term.instantiate_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) :
 
 /-! ### Substitutions of the Second Order after Substitutions of the Second Order -/
 
--- ADE: `substVar-to-subst`, in `Definition/Untyped/Properties.agda`, for the first order.
-/-- Substitutions of the second order that agree on every variable agree on every term. -/
+/-- Substitutions of the second order that agree on every variable agree on every term.
+
+ADE: [`substVar-to-subst`][ADE], in `Definition/Untyped/Properties.agda`. -/
 theorem Term.subst_congr {Γ Δ : Scope} {θ θ' : Subst k Γ Δ}
     (h : ∀ {a} (x : Var Δ a), θ x = θ' x) (t : Term k Δ) : t.subst θ = t.subst θ' := by
   rw [← Term.subst_rename_of (α := fun x => x) h t, Term.rename_id]
@@ -1433,10 +1444,11 @@ theorem Subst.liftN_subst_of {Γ Δ Ξ : Scope} :
 
 mutual
 
--- ADE: `substCompEq`, in `Definition/Untyped/Properties.agda`, for the first order.
 /-- Substituting by `θ₁` then by `θ₂` is substituting by their composition `θ₃`, which substitutes
 each abstraction under its variables.
-RFC: `\mathsf{comp}_\theta.t` -/
+RFC: `\mathsf{comp}_\theta.t`
+
+ADE: [`substCompEq`][ADE], in `Definition/Untyped/Properties.agda`. -/
 theorem Term.subst_subst_of {Γ Δ Ξ : Scope} {θ₁ : Subst k Δ Ξ} {θ₂ : Subst k Γ Δ}
     {θ₃ : Subst k Γ Ξ}
     (h : ∀ {a} (x : Var Ξ a), (θ₁ x).subst (Subst.liftN a.params.length θ₂) = θ₃ x) :
@@ -1616,9 +1628,10 @@ theorem Subst.liftN_id_of {Γ : Scope} :
 
 mutual
 
--- ADE: `subst-id`, in `Definition/Untyped/Properties.agda`, for the first order.
 /-- A substitution of the second order that gives each variable `x̄. x[x̄]` changes nothing.
-RFC: `\mathsf{id}_\theta` -/
+RFC: `\mathsf{id}_\theta`
+
+ADE: [`subst-id`][ADE], in `Definition/Untyped/Properties.agda`. -/
 theorem Term.subst_id_of {Γ : Scope} {θ : Subst k Γ Γ} (h : ∀ {a} (x : Var Γ a), θ x = Var.eta x) :
     (t : Term k Γ) → t.subst θ = t
   | .var x ts => by rw [Term.subst, h x, Args.subst_id_of h ts, Var.eta_instantiate]
@@ -2067,8 +2080,9 @@ theorem Term.subst₀_single_zero_rename_lift_weaken {Γ : Scope} (B : Term k (.
     (fun _ => rfl), Term.subst₀_eq_subst]
   exact Term.subst_id_of (fun x => by cases x <;> rfl) B
 
--- ADE: `wk1-sgSubst`, in `Definition/Untyped/Properties.agda`.
-/-- A motive that does not depend on the term it eliminates, at a term, is the motive. -/
+/-- A motive that does not depend on the term it eliminates, at a term, is the motive.
+
+ADE: [`wk1-sgSubst`][ADE], in `Definition/Untyped/Properties.agda`. -/
 theorem Term.subst₀_single_rename_weaken {Γ : Scope} (C t : Term k Γ) :
     (C.rename Ren.weaken).subst₀ (Subst₀.single t) = C :=
   (Term.subst₀_rename_of (σ := Subst₀.single t) (α := Ren.weaken) (σ' := Subst₀.id)

@@ -193,8 +193,9 @@ theorem HasInstanceArgs.pair {Γ : Scope} {ctx : Context k Γ} {A : Term k Γ}
       (.var₀ .zero) .nil)
     (A := .sort ⟨.type, l₂⟩) has hB
 
--- ADE: `ΠΣⱼ`, in `Definition/Typed.agda`.
-/-- An instance of the pair is a type of the universe of the join of its levels. -/
+/-- An instance of the pair is a type of the universe of the join of its levels.
+
+ADE: [`ΠΣⱼ`][ADE], in `Definition/Typed.agda`. -/
 theorem HasType.pairInst {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelude) {κA : Universe k}
     {l₂ : Level k} {p ρ : Grade} {A : Term k Γ} {B : Term k (.var :: Γ)}
     (hadm : κA.quality = .prop → p.mode ≠ .oneOne)
@@ -215,10 +216,13 @@ theorem HasType.packLevel {sig : Signature} (hpre : sig.HasPrelude) {Γ : Scope}
     exact .nil hctx
   | _, _, _, _, _, .cons hA _ hΘ hp => HasType.pairInst hpre hp hA (HasType.packLevel hpre hΘ)
 
--- ADE: `prodⱼ` and `starⱼ`, in `Definition/Typed.agda`.
 /-- The packing of arguments of a telescope whose entries live in sorts is a term of the packing of
 the telescope.
-RFC: `\mathsf{pack}_{\bar t:}` -/
+RFC: `\mathsf{pack}_{\bar t:}`
+
+ADE: [`prodⱼ`][ADE], in `Definition/Typed.agda`.
+
+ADE: [`starⱼ`][ADE], in `Definition/Typed.agda`. -/
 theorem HasType.packArgs (hpre : sig.HasPrelude) : {Γ : Scope} → {ps : List Parameter} →
     {ctx : Context k Γ} → {ts : Args k Γ ps} → {Θ : Telescope k Γ ps} →
     {κs : List (Universe k)} → {l : Level k} → WfTelescopeSorts sig ctx Θ κs l →
@@ -254,7 +258,7 @@ private def Telescope.propositions {Γ : Scope} : (ps : List Parameter) → Tele
   | [] => .nil
   | p :: ps => .cons Grade.zero p (.sort ⟨.prop, .zero⟩) (Telescope.propositions ps)
 
--- ADE: `prodrecⱼ`, in `Definition/Typed.agda`.
+/-- ADE: [`prodrecⱼ`][ADE], in `Definition/Typed.agda`. -/
 theorem HasType.pairRecursor {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelude)
     {κA : Universe k} {l₂ : Level k}
     {p ρ r ς χ : Grade} {A t : Term k Γ} {B C : Term k (.var :: Γ)} {κ : Universe k}
@@ -298,8 +302,9 @@ theorem HasType.pairRecursor {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPr
       exact (congrArg (HasType sig ((ctx.var A).var B) u)
         (Term.rename_id_of (Γ := .var :: .var :: Γ) (α := Ren.weakenN 0) (fun _ => rfl) _)).mpr hu
 
--- ADE: `unitrecⱼ`, in `Definition/Typed.agda`.
-/-- The recursor on a term of the unit, whose branch has the motive at the constructor. -/
+/-- The recursor on a term of the unit, whose branch has the motive at the constructor.
+
+ADE: [`unitrecⱼ`][ADE], in `Definition/Typed.agda`. -/
 theorem HasType.unitRecursor {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelude) {l : Level k}
     {r ς χ : Grade} {t u : Term k Γ} {C : Term k (.var :: Γ)} {κ : Universe k}
     (ht : HasType sig ctx t (.inst "Unit" [] [l] [] .nil))
@@ -330,8 +335,9 @@ theorem HasType.unitRecursor {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPr
       exact (congrArg (HasType sig ctx u)
         (Term.rename_id_of (Γ := Γ) (α := Ren.weakenN 0) (fun _ => rfl) _)).mpr hu
 
--- ADE: `prodrec-β`, in `Definition/Typed.agda`.
-/-- The recursor on a pair built by its constructor is its branch at the fields. -/
+/-- The recursor on a pair built by its constructor is its branch at the fields.
+
+ADE: [`prodrec-β`][ADE], in `Definition/Typed.agda`. -/
 theorem EqTerm.pairIota {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelude) {κA : Universe k}
     {l₂ : Level k} {p ρ r ς χ : Grade} {A t P : Term k Γ} {B C : Term k (.var :: Γ)}
     {κ : Universe k} {u : Term k (.var :: .var :: Γ)}
@@ -387,8 +393,9 @@ theorem EqTerm.pairIota {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelude
       exact (congrArg (HasType sig ((ctx.var A).var B) u)
         (Term.rename_id_of (Γ := .var :: .var :: Γ) (α := Ren.weakenN 0) (fun _ => rfl) _)).mpr hu
 
--- ADE: `unitrec-β`, in `Definition/Typed.agda`.
-/-- The recursor on the constructor of the unit is its branch. -/
+/-- The recursor on the constructor of the unit is its branch.
+
+ADE: [`unitrec-β`][ADE], in `Definition/Typed.agda`. -/
 theorem EqTerm.unitIota {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelude) {l : Level k}
     {r ς χ : Grade} {u : Term k Γ} {C : Term k (.var :: Γ)} {κ : Universe k} (hctx : WfCtx sig ctx)
     (hC : HasType sig (ctx.var (.inst "Unit" [] [l] [] .nil)) C (.sort κ))
@@ -530,8 +537,9 @@ theorem EqTerm.pairEta {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelude)
         (Term.rename_id_of (Γ := .var :: .var :: Γ) (α := Ren.weakenN 0) (fun _ => rfl) _)).mpr
         (HasType.pairAtCtor hpre hadm hA hB he)
 
--- ADE: `unitrec-β-η`, in `Definition/Typed.agda`.
-/-- A term over the unit is the recursor on the unit whose branch is the term at the constructor. -/
+/-- A term over the unit is the recursor on the unit whose branch is the term at the constructor.
+
+ADE: [`unitrec-β-η`][ADE], in `Definition/Typed.agda`. -/
 theorem EqTerm.unitEta {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelude) {l : Level k}
     {r ς χ : Grade} {t : Term k Γ} {e Cm : Term k (.var :: Γ)} {κ : Universe k}
     (ht : HasType sig ctx t (.inst "Unit" [] [l] [] .nil))
@@ -578,8 +586,9 @@ theorem EqTerm.unitEta {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelude)
       exact (congrArg (HasType sig ctx _)
         (Term.rename_id_of (Γ := Γ) (α := Ren.weakenN 0) (fun _ => rfl) _)).mpr hu
 
--- ADE: `prodrec-cong`, in `Definition/Typed.agda`.
-/-- Two recursors on a pair whose branches are equal are equal. -/
+/-- Two recursors on a pair whose branches are equal are equal.
+
+ADE: [`prodrec-cong`][ADE], in `Definition/Typed.agda`. -/
 theorem EqTerm.pairRecursorBranch {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelude)
     {κA : Universe k} {l₂ : Level k} {p ρ r ς χ : Grade} {A t : Term k Γ} {B C : Term k (.var :: Γ)}
     {κ : Universe k} {u₁ u₂ : Term k (.var :: .var :: Γ)}
@@ -697,10 +706,13 @@ theorem UnpackBranch.of (hpre : sig.HasPrelude) {Γ : Scope} {ps : List Paramete
     (α₃ := fun x => Ren.weakenN ps.length (Ren.weakenN 2 x)) (fun _ => rfl)]
   exact hb₂
 
--- ADE: `prodrecⱼ` and `unitrecⱼ`, in `Definition/Typed.agda`, nested.
 /-- The unpacking of a term of the packing of a telescope whose entries live in sorts, into a term
 over the variables of the telescope, of a type that does not depend on them, has this type.
-RFC: `\mathsf{unpack}_{:}` -/
+RFC: `\mathsf{unpack}_{:}`
+
+ADE: [`prodrecⱼ`][ADE], in `Definition/Typed.agda`.
+
+ADE: [`unitrecⱼ`][ADE], in `Definition/Typed.agda`. -/
 theorem HasType.unpack (hpre : sig.HasPrelude) (r : Grade) : {Γ : Scope} → {ps : List Parameter} →
     {ctx : Context k Γ} → {u : Term k Γ} → {Θ : Telescope k Γ ps} → {κs : List (Universe k)} →
     {l : Level k} → {C : Term k Γ} → {κ : Universe k} → {b : Term k (Γ.extend ps.length)} →
@@ -725,9 +737,12 @@ theorem HasType.unpack (hpre : sig.HasPrelude) (r : Grade) : {Γ : Scope} → {p
       exact HasType.unpack hpre r hΘ₂ hu₂ hC₂ (hb₂ hb))
     rwa [Term.subst₀_single_rename_weaken] at h
 
--- ADE: `prodrec-β` and `unitrec-β`, in `Definition/Typed.agda`, nested.
 /-- The unpacking of the packing of arguments of the telescope is the term at the arguments.
-RFC: `\mathsf{unpack}_\beta` -/
+RFC: `\mathsf{unpack}_\beta`
+
+ADE: [`prodrec-β`][ADE], in `Definition/Typed.agda`.
+
+ADE: [`unitrec-β`][ADE], in `Definition/Typed.agda`. -/
 theorem EqTerm.unpackBeta (hpre : sig.HasPrelude) (r : Grade) : {Γ : Scope} →
     {ps : List Parameter} → {ctx : Context k Γ} → {ts : Args k Γ ps} → {Θ : Telescope k Γ ps} →
     {κs : List (Universe k)} → {l : Level k} → {C : Term k Γ} → {κ : Universe k} →
@@ -777,11 +792,12 @@ theorem EqTerm.unpackBeta (hpre : sig.HasPrelude) (r : Grade) : {Γ : Scope} →
         (Subst.Lifted.append Θ (.base ⟨Subst₀.single t, hσ, rfl⟩))
     exact .trans h (EqTerm.unpackBeta hpre r hΘt hts hC hbt)
 
--- ADE: `unitrec-β-η`, in `Definition/Typed.agda`, for the unit only: their weak pairs have no
--- extensionality.
 /-- A term over a term of the packing of a telescope is the unpacking of the term into the term at
 the packing of the variables of the telescope.
-RFC: `\mathsf{unpack}_\eta` -/
+Its counterpart in ADE is for the unit only.
+RFC: `\mathsf{unpack}_\eta`
+
+ADE: [`unitrec-β-η`][ADE], in `Definition/Typed.agda`. -/
 theorem EqTerm.unpackEta (hpre : sig.HasPrelude) (r : Grade) : {Γ : Scope} →
     {ps : List Parameter} → {ctx : Context k Γ} → {u : Term k Γ} → {Θ : Telescope k Γ ps} →
     {κs : List (Universe k)} → {l : Level k} → {C : Term k Γ} → {κ : Universe k} →

@@ -1,5 +1,22 @@
 {
   "nodes": {
+    "ade": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1791792920,
+        "narHash": "sha256-aqNhIJxLl7R9V625Al6YLV53KbJj2mHcmSgIrv+aDsY=",
+        "owner": "graded-type-theory",
+        "repo": "graded-type-theory",
+        "rev": "1f720ee636cb16aec130cc1ddc1c32acea8809d0",
+        "type": "github"
+      },
+      "original": {
+        "owner": "graded-type-theory",
+        "repo": "graded-type-theory",
+        "rev": "1f720ee636cb16aec130cc1ddc1c32acea8809d0",
+        "type": "github"
+      }
+    },
     "devkit": {
       "inputs": {
         "flake-parts": [
@@ -59,6 +76,23 @@
         "type": "github"
       }
     },
+    "pujet": {
+      "flake": false,
+      "locked": {
+        "lastModified": 1668443761,
+        "narHash": "sha256-GzSwjup7VSdFlIJqc0cskXQ6TsgjN/YcZ22OQnUBsaw=",
+        "owner": "loic-p",
+        "repo": "logrel-mltt",
+        "rev": "ef332527cb2203216ffe9d59b82e98ff13b2db3d",
+        "type": "github"
+      },
+      "original": {
+        "owner": "loic-p",
+        "repo": "logrel-mltt",
+        "rev": "ef332527cb2203216ffe9d59b82e98ff13b2db3d",
+        "type": "github"
+      }
+    },
     "rfcs": {
       "flake": false,
       "locked": {
@@ -78,9 +112,11 @@
     },
     "root": {
       "inputs": {
+        "ade": "ade",
         "devkit": "devkit",
         "flake-parts": "flake-parts",
         "nixpkgs": "nixpkgs",
+        "pujet": "pujet",
         "rfcs": "rfcs"
       }
     }

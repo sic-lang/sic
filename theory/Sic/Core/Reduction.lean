@@ -29,10 +29,10 @@ which no rule unfolds, or a recursor or an observation of a neutral term.
 The reduction is untyped and defined on open terms, since the meaning defines the judgments from it
 and the algorithm of the conversion reduces terms of a context.
 
-ADE reduce typed terms, `Γ ⊢ t ⇒ u ∷ A`, so that a step gives the equality of its two sides at once,
-which their logical relation needs before it proves the preservation of the types; their definitions
-are numbered in their context, so that two definitions never share a name, while the names of a
-signature are distinct when it is well formed.
+ADE reduce typed terms, [`Γ ⊢ t ⇒ u ∷ A`][ADE], so that a step gives the equality of its two sides
+at once, which their logical relation needs before it proves the preservation of the types; their
+definitions are numbered in their context, so that two definitions never share a name, while the
+names of a signature are distinct when it is well formed.
 -/
 
 @[expose] public section
@@ -41,77 +41,115 @@ namespace Sic.Core
 
 open Sic.Grading
 
--- ADE: `Neutral`, in `Definition/Untyped/Neutral.agda`.
 /-- `t` is neutral: its reduction is stuck on a variable or on a declared constant.
-RFC: `\mathsf{neutral}_t` -/
+RFC: `\mathsf{neutral}_t`
+
+ADE: [`Neutral`][ADE], in `Definition/Untyped/Neutral.agda`. -/
 inductive Neutral (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Prop where
-  -- ADE: `Neutral.var`, in `Definition/Untyped/Neutral.agda`.
-  /-- `x[t̄]`: a variable, or a second-order variable applied to arguments. -/
+  /-- `x[t̄]`: a variable, or a second-order variable applied to arguments.
+
+  ADE: [`var`][ADE], in `Definition/Untyped/Neutral.agda`. -/
   | var {e : Scope.Entry} (x : Var Γ e) (ts : Args k Γ e.params) : Neutral sig (.var x ts)
-  -- ADE: `Neutral.defn`, in `Definition/Untyped/Neutral.agda`, for the opaque definitions.
-  /-- `f.{s̄; l̄; p̄}`: a declared constant, which has no body. -/
+  /-- `f.{s̄; l̄; p̄}`: a declared constant, which has no body.
+  Its counterpart in ADE is for the opaque definitions.
+
+  ADE: [`defn`][ADE], in `Definition/Untyped/Neutral.agda`. -/
   | const {c : ConstantDeclaration} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
       (h : .constantDeclaration c ∈ sig) : Neutral sig (.const c.name qs ls ps)
-  -- ADE: `natrecₙ`, `prodrecₙ`, `unitrecₙ` and `emptyrecₙ`, in `Definition/Untyped/Neutral.agda`.
-  /-- `rec_{r; ς; χ} T t return C̄ : κ with ū`: a recursor on a neutral term. -/
+  /-- `rec_{r; ς; χ} T t return C̄ : κ with ū`: a recursor on a neutral term.
+
+  ADE: [`natrecₙ`][ADE], in `Definition/Untyped/Neutral.agda`.
+
+  ADE: [`prodrecₙ`][ADE], in `Definition/Untyped/Neutral.agda`.
+
+  ADE: [`unitrecₙ`][ADE], in `Definition/Untyped/Neutral.agda`.
+
+  ADE: [`emptyrecₙ`][ADE], in `Definition/Untyped/Neutral.agda`. -/
   | recursor {Δ : Scope} {r ς χ : Grade} {κ : Universe k} {D : Name} {qs : List Quality}
       {ls : List (Level k)}
       {ps : List Grade} {as : InstanceArgs k Γ Δ} {t : Term k Γ} {Cs : Motives k Γ}
       {us : Branches k Γ} (h : Neutral sig t) :
       Neutral sig (.recursor r ς χ D qs ls ps as t κ Cs us)
-  -- ADE: `fstₙ`, `sndₙ` and `∘ₙ`, in `Definition/Untyped/Neutral.agda`.
-  /-- `t.(T.d)(t̄)`: an observation of a neutral term. -/
+  /-- `t.(T.d)(t̄)`: an observation of a neutral term.
+
+  ADE: [`fstₙ`][ADE], in `Definition/Untyped/Neutral.agda`.
+
+  ADE: [`sndₙ`][ADE], in `Definition/Untyped/Neutral.agda`.
+
+  ADE: [`∘ₙ`][ADE], in `Definition/Untyped/Neutral.agda`. -/
   | obs {Δ : Scope} {D : Name} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
       {as : InstanceArgs k Γ Δ} {t : Term k Γ} {d : Name} {bs : Terms k Γ} (h : Neutral sig t) :
       Neutral sig (.obs D qs ls ps as t d bs)
 
--- ADE: `Whnf`, in `Definition/Untyped/Whnf.agda`.
 /-- `t` is a head normal form of the core.
-RFC: `\mathsf{whnf}_t` -/
+RFC: `\mathsf{whnf}_t`
+
+ADE: [`Whnf`][ADE], in `Definition/Untyped/Whnf.agda`. -/
 inductive Whnf (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Prop where
-  -- ADE: `Whnf.Uₙ`, in `Definition/Untyped/Whnf.agda`.
-  /-- `U_l` and `Ω_l`. -/
+  /-- `U_l` and `Ω_l`.
+
+  ADE: [`Uₙ`][ADE], in `Definition/Untyped/Whnf.agda`. -/
   | sort (κ : Universe k) : Whnf sig (.sort κ)
   /-- `T = D.{s̄; l̄; p̄} ā`, an instance of a declared type. -/
   | inst {Δ : Scope} (D : Name) (qs : List Quality) (ls : List (Level k)) (ps : List Grade)
       (as : InstanceArgs k Γ Δ) : Whnf sig (.inst D qs ls ps as)
-  -- ADE: `Whnf.zeroₙ`, `Whnf.sucₙ`, `Whnf.prodₙ` and `Whnf.starₙ`, in
-  -- `Definition/Untyped/Whnf.agda`, for their constructors.
-  /-- `T.c(t̄)`, a constructor applied to the terms of its fields, which it does not compute. -/
+  /-- `T.c(t̄)`, a constructor applied to the terms of its fields, which it does not compute.
+
+  ADE: [`zeroₙ`][ADE], in `Definition/Untyped/Whnf.agda`.
+
+  ADE: [`sucₙ`][ADE], in `Definition/Untyped/Whnf.agda`.
+
+  ADE: [`prodₙ`][ADE], in `Definition/Untyped/Whnf.agda`.
+
+  ADE: [`starₙ`][ADE], in `Definition/Untyped/Whnf.agda`. -/
   | ctor {Δ : Scope} (D : Name) (qs : List Quality) (ls : List (Level k)) (ps : List Grade)
       (as : InstanceArgs k Γ Δ) (c : Name) (ts : Terms k Γ) :
       Whnf sig (.ctor D qs ls ps as c ts)
-  -- ADE: `Whnf.lamₙ`, in `Definition/Untyped/Whnf.agda`, for the functions.
   /-- `corec_r T from t̄ return Θ̄ with ḡ`, a corecursor, which computes only when it is
-  observed. -/
+  observed.
+  Its counterpart in ADE is for the functions.
+
+  ADE: [`lamₙ`][ADE], in `Definition/Untyped/Whnf.agda`. -/
   | corec {Δ : Scope} (r : Grade) (D : Name) (qs : List Quality) (ls : List (Level k))
       (ps : List Grade) (as : InstanceArgs k Γ Δ) (ss : Terms k Γ) (Ss : States k Γ)
       (gs : DestructorBranches k Γ) : Whnf sig (.corec r D qs ls ps as ss Ss gs)
   /-- `t ∼.{s; l}_A u`, an equality. -/
   | equality (s : Quality) (l : Level k) (A t u : Term k Γ) : Whnf sig (.equality s l A t u)
-  -- ADE: `Whnf.ne`, in `Definition/Untyped/Whnf.agda`.
-  /-- A neutral term. -/
+  /-- A neutral term.
+
+  ADE: [`ne`][ADE], in `Definition/Untyped/Whnf.agda`. -/
   | ne {t : Term k Γ} (h : Neutral sig t) : Whnf sig t
 
--- ADE: `_⊢_⇒_∷_`, in `Definition/Typed.agda`, and `_⊢_⇒_`, in `Graded/Erasure/Target.agda`.
-/-- `Σ ⊢ t ⟶ u`: `t` reduces to `u` in one step of weak head reduction. -/
+/-- `Σ ⊢ t ⟶ u`: `t` reduces to `u` in one step of weak head reduction.
+
+ADE: [`_⊢_⇒_∷_`][ADE], in `Definition/Typed.agda`.
+
+ADE: [`_⊢_⇒_`][ADE], in `Graded/Erasure/Target.agda`. -/
 inductive Red (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Term k Γ → Prop where
-  -- ADE: `δ-red`, in `Definition/Typed.agda`.
   /-- A constant definition unfolds to its body, at the instance of its variables.
-  RFC: `\delta_{\longrightarrow}` -/
+  RFC: `\delta_{\longrightarrow}`
+
+  ADE: [`δ-red`][ADE], in `Definition/Typed.agda`. -/
   | delta {d : ConstantDefinition} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
       (h : .constantDefinition d ∈ sig) (hqp : Instance.AsMany d.sorts d.grades qs ps)
       (hl : ls.length = d.levels) :
       Red sig (.const d.name qs ls ps)
         (Signature.instanceType d.body hqp.inst (ls.getFin hl))
-  -- ADE: `natrec-zero`, `natrec-suc`, `prodrec-β` and `unitrec-β`, in `Definition/Typed.agda`.
   /-- A recursor on a constructor applied to the terms of its fields steps to the branch of the
   constructor, the case `i` of the block of its type, with the terms of the fields substituted for
   its variables of the fields and, for those of the recursive results, the recursive results of
   these terms, at the fields of the constructor at the instance of the recursor, where the result
   of a term of a type of the block is the recursor on it, at this instance, with the same motives
   and the same branches.
-  RFC: `\iota_{\longrightarrow}` -/
+  RFC: `\iota_{\longrightarrow}`
+
+  ADE: [`natrec-zero`][ADE], in `Definition/Typed.agda`.
+
+  ADE: [`natrec-suc`][ADE], in `Definition/Typed.agda`.
+
+  ADE: [`prodrec-β`][ADE], in `Definition/Typed.agda`.
+
+  ADE: [`unitrec-β`][ADE], in `Definition/Typed.agda`. -/
   | iota {decl : TypeDeclaration} {i j : Nat}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope}
       {con : Constructor decl.sorts decl.grades decl.levels decl.scope} {Δ : Scope}
@@ -129,22 +167,33 @@ inductive Red (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Term k Γ
         (Term.recursorAt r ς χ qs' ls' ps' as' κ Cs us) ts rs)
       (hv : u.instantiateTerms₂ ts.terms rs.terms = some v) :
       Red sig (.recursor r ς χ D' qs' ls' ps' as' (.ctor D qs ls ps as c ts.terms) κ Cs us) v
-  -- ADE: `natrec-subst`, `prodrec-subst`, `unitrec-subst` and `emptyrec-subst`, in
-  -- `Definition/Typed.agda`.
   /-- A recursor reduces the term it eliminates.
-  RFC: `\mathsf{rec}_{\longrightarrow}` -/
+  RFC: `\mathsf{rec}_{\longrightarrow}`
+
+  ADE: [`natrec-subst`][ADE], in `Definition/Typed.agda`.
+
+  ADE: [`prodrec-subst`][ADE], in `Definition/Typed.agda`.
+
+  ADE: [`unitrec-subst`][ADE], in `Definition/Typed.agda`.
+
+  ADE: [`emptyrec-subst`][ADE], in `Definition/Typed.agda`. -/
   | recursor {Δ : Scope} {r ς χ : Grade} {κ : Universe k} {D : Name} {qs : List Quality}
       {ls : List (Level k)}
       {ps : List Grade} {as : InstanceArgs k Γ Δ} {t t' : Term k Γ} {Cs : Motives k Γ}
       {us : Branches k Γ} (h : Red sig t t') :
       Red sig (.recursor r ς χ D qs ls ps as t κ Cs us) (.recursor r ς χ D qs ls ps as t' κ Cs us)
-  -- ADE: `β-red`, `Σ-β₁` and `Σ-β₂`, in `Definition/Typed.agda`.
   /-- An observation of a corecursor steps to the branch of the destructor, the case `i` of the
   block of the type of the corecursor, with the terms of the state and the arguments substituted for
   its variables, resumed if the destructor is recursive, so that a new state that the branch gives
   becomes the corecursor from it; the instance that the observation carries plays no part, as that
   of a recursor does not, and the parameters being uniform, the branch binds none of them.
-  RFC: `\beta_{\longrightarrow}` -/
+  RFC: `\beta_{\longrightarrow}`
+
+  ADE: [`β-red`][ADE], in `Definition/Typed.agda`.
+
+  ADE: [`Σ-β₁`][ADE], in `Definition/Typed.agda`.
+
+  ADE: [`Σ-β₂`][ADE], in `Definition/Typed.agda`. -/
   | beta {decl : TypeDeclaration} {i j : Nat}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {Δ Δ' : Scope} {r : Grade}
       {D D' : Name} {qs qs' : List Quality} {ls ls' : List (Level k)} {ps ps' : List Grade}
@@ -160,9 +209,14 @@ inductive Red (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Term k Γ
         (Term.observed decl.names ((T.body hqp.inst).resultName decl.names d) r qs ls
           ps as Ss gs ((decl.sort hqp.inst).substLevels (ls.getFin hl))
           (((T.body hqp.inst).resultConstant d).getD .unrestrictedUnrestricted) v)
-  -- ADE: `app-subst`, `fst-subst` and `snd-subst`, in `Definition/Typed.agda`.
   /-- An observation reduces the term it observes.
-  RFC: `d_{\longrightarrow}` -/
+  RFC: `d_{\longrightarrow}`
+
+  ADE: [`app-subst`][ADE], in `Definition/Typed.agda`.
+
+  ADE: [`fst-subst`][ADE], in `Definition/Typed.agda`.
+
+  ADE: [`snd-subst`][ADE], in `Definition/Typed.agda`. -/
   | obs {Δ : Scope} {D : Name} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
       {as : InstanceArgs k Γ Δ} {t t' : Term k Γ} {d : Name} {bs : Terms k Γ} (h : Red sig t t') :
       Red sig (.obs D qs ls ps as t d bs) (.obs D qs ls ps as t' d bs)
@@ -171,8 +225,9 @@ inductive Red (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Term k Γ
   | transp {A t₁ t₂ : Term k Γ} {C : Term k (Γ.extend 1)} {t u : Term k Γ} :
       Red sig (.transp A t₁ t₂ C t u) u
 
--- ADE: `_⊢_⇒*_∷_`, in `Definition/Typed.agda`.
-/-- `Σ ⊢ t ⟶* u`: `t` reduces to `u` in some steps. -/
+/-- `Σ ⊢ t ⟶* u`: `t` reduces to `u` in some steps.
+
+ADE: [`_⊢_⇒*_∷_`][ADE], in `Definition/Typed.agda`. -/
 inductive RedStar (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Term k Γ → Prop where
   /-- No step.
   RFC: `{\longrightarrow^{*}}.\mathsf{refl}` -/
@@ -181,9 +236,10 @@ inductive RedStar (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Term 
   RFC: `{\longrightarrow^{*}}.\mathsf{step}` -/
   | step {t u₁ u₂ : Term k Γ} (h : Red sig t u₁) (hs : RedStar sig u₁ u₂) : RedStar sig t u₂
 
--- ADE: `_⊢_↘_∷_`, in `Definition/Typed.agda`.
 /-- `Σ ⊢ t ⇓ v`: the closed term `t` computes to the head normal form `v`, stuck on no variable.
-RFC: `\Downarrow` -/
+RFC: `\Downarrow`
+
+ADE: [`_⊢_↘_∷_`][ADE], in `Definition/Typed.agda`. -/
 def Computes (sig : Signature) (t v : Term 0 []) : Prop :=
   RedStar sig t v ∧ Whnf sig v
 
@@ -210,9 +266,10 @@ theorem Neutral.not_red {sig : Signature} {k : Nat} {Γ : Scope} {t u : Term k �
   | obs _ ih => cases hn with | obs hn => exact ih hn
   | transp => cases hn
 
--- ADE: `whnfRedTerm`, in `Definition/Typed/Properties/Reduction.agda`.
 /-- A head normal form does not reduce.
-RFC: `\mathsf{normal}_{\longrightarrow}` -/
+RFC: `\mathsf{normal}_{\longrightarrow}`
+
+ADE: [`whnfRedTerm`][ADE], in `Definition/Typed/Properties/Reduction.agda`. -/
 theorem Whnf.not_red {sig : Signature} {k : Nat} {Γ : Scope} {t u : Term k Γ}
     (hsig : sig.Distinct) : Whnf sig t → Red sig t u → False
   | .sort _, h => nomatch h
@@ -220,9 +277,10 @@ theorem Whnf.not_red {sig : Signature} {k : Nat} {Γ : Scope} {t u : Term k Γ}
   | .ctor .., h => nomatch h
   | .ne hn, h => hn.not_red hsig h
 
--- ADE: `whrDetTerm`, in `Definition/Typed/Properties/Reduction.agda`.
 /-- The reduction is deterministic.
-RFC: `\mathsf{det}_{\longrightarrow}` -/
+RFC: `\mathsf{det}_{\longrightarrow}`
+
+ADE: [`whrDetTerm`][ADE], in `Definition/Typed/Properties/Reduction.agda`. -/
 theorem Red.det {sig : Signature} {k : Nat} {Γ : Scope} {t u₁ u₂ : Term k Γ}
     (hsig : sig.Distinct) (h₁ : Red sig t u₁) (h₂ : Red sig t u₂) : u₁ = u₂ := by
   induction h₁ generalizing u₂ with
@@ -293,9 +351,10 @@ theorem Red.det {sig : Signature} {k : Nat} {Γ : Scope} {t u₁ u₂ : Term k �
     cases h₂
     rfl
 
--- ADE: `whrDet*Term`, in `Definition/Typed/Properties/Reduction.agda`.
 /-- Two reductions to head normal forms end on the same term.
-RFC: `\mathsf{det}_{\longrightarrow^{*}}` -/
+RFC: `\mathsf{det}_{\longrightarrow^{*}}`
+
+ADE: [`whrDet*Term`][ADE], in `Definition/Typed/Properties/Reduction.agda`. -/
 theorem RedStar.det {sig : Signature} {k : Nat} {Γ : Scope} {t u₁ u₂ : Term k Γ}
     (hsig : sig.Distinct) : RedStar sig t u₁ → Whnf sig u₁ → RedStar sig t u₂ → Whnf sig u₂ →
     u₁ = u₂

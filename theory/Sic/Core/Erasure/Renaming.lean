@@ -12,23 +12,25 @@ A renaming `α : TargetRen n m` gives each of the `m` variables of a term a vari
 variables of the renamed term, and a binder of `k` new variables lifts it, `α.lift k`, the new
 variables keeping their indices, below those of the scope.
 
-ADE rename the terms of their target language by `wk`, in `Graded/Erasure/Target.agda`, along the
-weakenings `Wk`, a data type of the identity, of a new variable and of a lift by one variable, while
-a renaming here is any function on the indices, lifted by several variables at once, the number of
-the new variables of a branch.
+ADE rename the terms of their target language by [`wk`][ADE], in `Graded/Erasure/Target.agda`, along
+the weakenings [`Wk`][ADE], a data type of the identity, of a new variable and of a lift by one
+variable, while a renaming here is any function on the indices, lifted by several variables at once,
+the number of the new variables of a branch.
 -/
 
 @[expose] public section
 
 namespace Sic.Core
 
--- ADE: `Wk`, in `Definition/Untyped/NotParametrised.agda`.
-/-- A renaming of the `m` variables of a term of the target language into `n` variables. -/
+/-- A renaming of the `m` variables of a term of the target language into `n` variables.
+
+ADE: [`Wk`][ADE], in `Definition/Untyped/NotParametrised.agda`. -/
 abbrev TargetRen (n m : Nat) : Type := Fin m → Fin n
 
--- ADE: `lift`, the constructor of `Wk`, in `Definition/Untyped/NotParametrised.agda`.
 /-- The renaming `α` under `k` new variables, which keep their indices, below those that `α`
-renames. -/
+renames.
+
+ADE: [`lift`][ADE], in `Definition/Untyped/NotParametrised.agda`. -/
 def TargetRen.lift {n m : Nat} (α : TargetRen n m) (k : Nat) : TargetRen (n + k) (m + k) :=
   fun i =>
     if h : (i : Nat) < k then ⟨i, by omega⟩
@@ -58,17 +60,19 @@ theorem TargetRen.getElem?_lift {n m : Nat} {α : TargetRen n m} {E E' : List Na
       Nat.add_sub_cancel]
     exact hα _
 
--- ADE: `step id`, a weakening of `Wk`, in `Definition/Untyped/NotParametrised.agda`, by one
--- variable.
 /-- The renaming of the `n` variables of a term placed under `k` new variables, which shifts their
-indices above them. -/
+indices above them.
+Its counterpart in ADE, [`step id`][ADE], is for one variable.
+
+ADE: [`step`][ADE], in `Definition/Untyped/NotParametrised.agda`. -/
 def TargetRen.shift (n k : Nat) : TargetRen (n + k) n :=
   fun x => ⟨x + k, by omega⟩
 
 mutual
 
--- ADE: `wk`, in `Graded/Erasure/Target.agda`.
-/-- The term `M` with its variables renamed by `α`. -/
+/-- The term `M` with its variables renamed by `α`.
+
+ADE: [`wk`][ADE], in `Graded/Erasure/Target.agda`. -/
 def Target.rename {n m : Nat} (α : TargetRen n m) : Target m → Target n
   | .var x => .var (α x)
   | .const f qs ps => .const f qs ps
@@ -120,8 +124,9 @@ theorem TargetRen.lift_comp {n m l : Nat} (α : TargetRen n m) (β : TargetRen m
 
 mutual
 
--- ADE: `wk-id`, in `Graded/Erasure/Target/Properties/Weakening.agda`.
-/-- The identity renaming leaves a term unchanged. -/
+/-- The identity renaming leaves a term unchanged.
+
+ADE: [`wk-id`][ADE], in `Graded/Erasure/Target/Properties/Weakening.agda`. -/
 theorem Target.rename_id {n : Nat} : (M : Target n) → M.rename id = M
   | .var _ | .const .. | .erased => rfl
   | .ctor _ Ms => by rw [Target.rename, Targets.rename_id Ms]
@@ -151,8 +156,9 @@ end
 
 mutual
 
--- ADE: `wk-comp`, in `Graded/Erasure/Target/Properties/Weakening.agda`.
-/-- Two renamings, one after the other, are the renaming by their composition. -/
+/-- Two renamings, one after the other, are the renaming by their composition.
+
+ADE: [`wk-comp`][ADE], in `Graded/Erasure/Target/Properties/Weakening.agda`. -/
 theorem Target.rename_rename {n m l : Nat} (α : TargetRen n m) (β : TargetRen m l) :
     (M : Target l) → (M.rename β).rename α = M.rename (α ∘ β)
   | .var _ | .const .. | .erased => rfl

@@ -41,9 +41,10 @@ theorem RunsAsArgs.of_counted {sig : Signature} {ι : Interpretation} {P : Progr
   | _ :: _, _, _, .cons _ _, _ :: _, .cons _ _ _ _, hg, h =>
     ⟨fun hg' => h.1 (hg 0 hg'), RunsAsArgs.of_counted (fun l => hg (l + 1)) h.2⟩
 
--- ADE: a step of `subsumption-▸⊩ʳ∷[]-≤`, in `Graded/Erasure/LogicalRelation/Hidden.agda`.
 /-- Addresses that stand for a substitution as the grades `δ` require stand for it as any grades
-`γ` above `δ` require. -/
+`γ` above `δ` require.
+
+ADE: [`subsumption-▸⊩ʳ∷[]-≤`][ADE], in `Graded/Erasure/LogicalRelation/Hidden.agda`. -/
 theorem RunsAsSubst.of_le {sig : Signature} {ι : Interpretation} {P : Program} {H : Heap}
     {Γ : Scope} (ctx : Context 0 Γ) {γ δ : GradeVector Γ.length} {σ : Subst 0 [] Γ}
     {E : List Nat} (hle : δ ≤ᶜ γ) : RunsAsSubst sig ι P H ctx δ σ E →
@@ -51,9 +52,10 @@ theorem RunsAsSubst.of_le {sig : Signature} {ι : Interpretation} {P : Program} 
   RunsAsSubst.of_counted ctx fun x hγ hδ =>
     hγ ((Mode.erasesUncounted .oneOne).le _ _ (hle x) hδ)
 
--- ADE: `subsumption-▸⊩ʳ∷[]-≤`, in `Graded/Erasure/LogicalRelation/Hidden.agda`.
 /-- A term valid at run time with the grades `γ` is valid with any grades `δ ≤ᶜ γ`.
-RFC: `\mathsf{sub}^{\circledR}` -/
+RFC: `\mathsf{sub}^{\circledR}`
+
+ADE: [`subsumption-▸⊩ʳ∷[]-≤`][ADE], in `Graded/Erasure/LogicalRelation/Hidden.agda`. -/
 theorem RunValid.sub {sig : Signature} {ι : Interpretation} {P : Program} {Γ : Scope}
     {hΓ : Γ.FirstOrder} {ctx : Context 0 Γ} {γ δ : GradeVector Γ.length} {t A : Term 0 Γ}
     (hle : δ ≤ᶜ γ) (h : RunValid sig ι P hΓ ctx γ t A) : RunValid sig ι P hΓ ctx δ t A :=

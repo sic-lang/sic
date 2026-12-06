@@ -25,7 +25,7 @@ the level of `l` whose equality of terms relates `t` and `u`.
 The universes are defined one level after the other, and at each level by a least relation, which
 gives each type of the level together with the equality of its terms: this induction-recursion is
 encoded by its graph, an inductive relation between a type and the equality of its terms, as the
-formalization of the logical relation by Pujet encodes its own, `_⊩LR_▸_▸_▸_`.
+formalization of the logical relation by Pujet encodes its own, [`_⊩LR_▸_▸_▸_`][Pujet].
 The graph gives one type at a time, rather than two equal types, and two types are equal when they
 have the same equality of terms, so that the fields of a constructor, whose types depend on the
 fields before them, need only the condition that equal fields before them give the same equality of
@@ -80,9 +80,10 @@ abbrev RunRel : Type := Heap → Term 0 [] → Nat → Prop
 holds at each of its positions. -/
 abbrev NestLeaf : Type := Term 0 [] × TermRel
 
--- Pujet: `LogRelKit`, in `Definition/LogicalRelation.agda`.
 /-- The relations of the sorts of one level `n`, given by their graphs: the equality of the terms of
-its types, the truth of its propositions and the relations of run time of its types. -/
+its types, the truth of its propositions and the relations of run time of its types.
+
+Pujet: [`LogRelKit`][Pujet], in `Definition/LogicalRelation.agda`. -/
 structure LevelRel where
   /-- `(v, R) ∈ ty(U_n)`: `v` is a type of `U_n`, whose canonical terms are equal by `R`. -/
   univ : Term 0 [] → TermRel → Prop
@@ -92,8 +93,9 @@ structure LevelRel where
   addresses of the values that the program `P` computes. -/
   run : Program → Term 0 [] → RunRel → Prop
 
--- Pujet: the argument `rec` of the module `LogRel`, in `Definition/LogicalRelation.agda`.
-/-- The relations of the sorts of the levels below `n`. -/
+/-- The relations of the sorts of the levels below `n`.
+
+Pujet: [`LogRel`][Pujet], in `Definition/LogicalRelation.agda`. -/
 abbrev LevelRel.Below (n : Nat) : Type := (m : Nat) → m < n → LevelRel
 
 /-- `eq⇓(R)`: two closed terms that compute to canonical terms that `R` relates, the equality of the
@@ -214,10 +216,11 @@ def CodataType.blockTruth {j g k : Nat} {Δ : Scope} (Ts : List (CodataType j g 
 
 mutual
 
--- Pujet: `_⊩LR_▸_▸_▸_`, in `Definition/LogicalRelation.agda`.
 /--
 `ty(U_n)`: the least relation of the clauses of the universes and of the instances of the data
 types and of the codata types in `U_n`, given the relations `below` of the levels below `n`.
+
+Pujet: [`_⊩LR_▸_▸_▸_`][Pujet], in `Definition/LogicalRelation.agda`.
 -/
 inductive UnivRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : LevelRel.Below n) :
     Term 0 [] → TermRel → Prop where

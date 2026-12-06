@@ -24,11 +24,16 @@ namespace Sic.Core
 /-- `l₁ ⊔ l₂`, the larger of two levels, or of two natural numbers. -/
 infixl:68 " ⊔ " => Max.max
 
--- ADE: the terms `zeroᵘ`, `sucᵘ` and `_supᵘ_` of `Term`, in `Definition/Untyped.agda`.
 /--
 A level over `k` level variables, the prenex level variables of an entry of the signature.
 The variables are numbered, since no construct binds them.
 RFC: `\mathsf{syntax}_l`
+
+ADE: [`zeroᵘ`][ADE], in `Definition/Untyped.agda`.
+
+ADE: [`sucᵘ`][ADE], in `Definition/Untyped.agda`.
+
+ADE: [`_supᵘ_`][ADE], in `Definition/Untyped.agda`.
 -/
 inductive Level (k : Nat) : Type where
   /-- `0`. -/

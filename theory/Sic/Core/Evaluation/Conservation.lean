@@ -41,13 +41,15 @@ open Sic.Grading Sic.Math
 
 mutual
 
--- ADE: `▸-⇾`, in `Graded/Heap/Usage/Reduction.agda`, for the usage of the states along a step.
 /-- `cons_⇓`: a run of a term of the target language, at a weight other than `0`, whose usage
 bounds its reads by `ν`, in an environment of the demand `D_E` for `ν`, reads the cells and
 allocates cells as the demand of the environment allows, once the demand `D` of its value is
 counted:
 `ϖ · D_E + new_H(H, H') ≤ #R + ϖ · D`.
-RFC: `\mathsf{cons}_\Downarrow` -/
+Its counterpart in ADE is for the usage of the states along a step.
+RFC: `\mathsf{cons}_\Downarrow`
+
+ADE: [`▸-⇾`][ADE], in `Graded/Heap/Usage/Reduction.agda`. -/
 theorem Eval.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (hϖ : ϖ ≠ .zero)
     {n : Nat} {H H' : Heap} {E : List Nat} {M : Target n} {a : Nat} {R : List Nat}
     (h : Eval P ϖ H E M a H' R) {ν : MultiplicityVector n} {D_E : Demand}
@@ -564,13 +566,14 @@ theorem Heap.IsData.demand {H : Heap} : {ℓ : Nat} → H.IsData ℓ → {D : De
             ih (fun a ha => has a (List.mem_cons_of_mem _ ha)), Demand.smul_zero, Demand.add_zero]
     exact hz _ Ds (fun _ h => h) hDs _
 
--- ADE: `▸-⇾*`, in `Graded/Heap/Usage/Reduction.agda`, for the usage along the reduction of a
--- whole run.
 /-- `cons`: a closed term of the target language, whose usage reads no variable, run at the weight
 `1` in the empty heap, reads each cell of its heap as the multiplicity of the cell allows, once the
 reads that its value can still do are counted: a cell of the multiplicity `1` is read once, or not
 read and left to the value; a cell of the multiplicity `0` is never read.
-RFC: `\mathsf{cons}` -/
+Its counterpart in ADE is for the usage along the reduction of a whole run.
+RFC: `\mathsf{cons}`
+
+ADE: [`▸-⇾*`][ADE], in `Graded/Heap/Usage/Reduction.agda`. -/
 theorem Eval.conservation {P : Program} (hP : P.Usage) {M : Target 0}
     (hM : Target.Usage 𝟘ᵛ M) {a : Nat} {H : Heap} {R : List Nat} (h : Eval P .one [] [] M a H R) :
     ∃ D, H.ValueDemand a D ∧ ∀ c π ℓ, H[c]? = some (.cell π ℓ) → π ≤ Demand.uses R c + D c := by

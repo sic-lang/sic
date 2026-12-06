@@ -19,8 +19,8 @@ transport true, which `(ty_∼)` makes their equality as terms of their type, so
 equal types at them, and the term, a term of the motive at the first, is one of the motive at the
 second.
 
-ADE transport by their eliminator `J`, whose motive also binds the proof, and which computes only
-on the reflexivity, in `Definition/LogicalRelation/Substitution/Introductions/Identity.agda`.
+ADE transport by their eliminator [`J`][ADE], whose motive also binds the proof, and which computes
+only on the reflexivity, in `Definition/LogicalRelation/Substitution/Introductions/Identity.agda`.
 -/
 
 @[expose] public section
@@ -59,13 +59,15 @@ theorem ValidTermΓ.equality_eq {Γ : Scope} {ctx : Context 0 Γ} {s : Quality} 
   ⟨(ht₁.2 σ σ hσ).1, ValidEqTerm₀.equality_eq
     ((ValidEqTermΓ.equality hA ht₁ ht₂ (Level.equivalence.refl l)).2 σ σ hσ) (ht.2 σ σ hσ)⟩
 
--- ADE: `J-congᵛ` and `Jᵛ`, in
--- `Definition/LogicalRelation/Substitution/Introductions/Identity.agda`.
 /-- `(transp_≡)` keeps the meaning, and `(transp)` with it: at two equal substitutions, the two
 transports step to their terms, by `(transp_⟶)`, which are equal terms of the motive at the first of
 the two terms of the equality; the proof makes these two terms equal, so that the motive gives equal
 types at them, at the first substitution, and the terms are equal terms of the motive at the
-second. -/
+second.
+
+ADE: [`J-congᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Identity.agda`.
+
+ADE: [`Jᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Identity.agda`. -/
 theorem ValidEqTermΓ.transp {Γ : Scope} {ctx : Context 0 Γ} {s : Quality} {l : Level 0}
     {κ : Universe 0} {A A' t₁ t₁' t₂ t₂' t t' u u' : Term 0 Γ} {C C' : Term 0 (.var :: Γ)}
     (hA : ValidEqTermΓ sig ι ctx A A' (.sort ⟨s, l⟩)) (ht₁ : ValidEqTermΓ sig ι ctx t₁ t₁' A)

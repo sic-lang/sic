@@ -78,12 +78,13 @@ theorem ValidProgram.constantDefinition {ι : Interpretation} {P : Program} {sig
       = some ((d.body hqp.inst).erase sig Mode.oneOne.erased Scope.FirstOrder.nil) :=
   hP.compile _ _ _ _ (hd.findSome?_compile h hm hqp)
 
--- ADE: the case `defn` of `fundamental′`, in `Graded/Erasure/LogicalRelation/Fundamental.agda`.
 /-- A program that realizes a well-formed signature `Σ` realizes the constants of the mode `11ᵐ` of
 a well-formed suffix of `Σ` whose entries use their variables as their grades allow, when the
 interpretation gives the constant declarations of `Σ` terms of their types: a constant definition by
 the fundamental lemma of its body, typed in the signature before it, whose constants are realized by
-induction, and a constant declaration by `(hyp_𝒫)`. -/
+induction, and a constant declaration by `(hyp_𝒫)`.
+
+ADE: [`fundamental′`][ADE], in `Graded/Erasure/LogicalRelation/Fundamental.agda`. -/
 theorem WfSig.realizes {ι : Interpretation} {P : Program} {sigM : Signature}
     (hι : ValidInterpretation ι sigM) (hwM : WfSig sigM) (hP : ValidProgram ι P sigM) :
     (sig : Signature) → WfSig sig → UsageSig sig → sig <:+ sigM → P.Realizes sigM ι sig
@@ -146,11 +147,12 @@ theorem WfSig.realizes {ι : Interpretation} {P : Program} {sigM : Signature}
 
 /-! ## Judgments in a Signature -/
 
--- ADE: `fundamental`, in `Graded/Erasure/LogicalRelation/Fundamental.agda`.
 /-- Every term typed and used in the mode `11ᵐ`, in a context whose variables are all of the first
 order, is valid at run time at every value of its level variables, in a signature whose entries use
 their variables as their grades allow, when the interpretation gives the constant declarations of
-the signature terms of their types and the program realizes the signature. -/
+the signature terms of their types and the program realizes the signature.
+
+ADE: [`fundamental`][ADE], in `Graded/Erasure/LogicalRelation/Fundamental.agda`. -/
 structure Fundamental : Prop where
   /-- A typing.
   RFC: `\mathsf{fund}_t` -/
@@ -168,9 +170,10 @@ structure Fundamental : Prop where
       UsageArgs sig γ .oneOne ts →
         ∀ ρ, RunValidArgs sig ι P hΓ (ctx.atLevels ρ) γ (ts.atLevels ρ) (Θ.atLevels ρ)
 
--- ADE: `fundamental`, in `Graded/Erasure/LogicalRelation/Fundamental.agda`.
 /-- The fundamental lemma of the run time: the signature of a judgment is well formed, so that it
-gives its own entries their meaning and the program realizes its constants of the mode `11ᵐ`. -/
+gives its own entries their meaning and the program realizes its constants of the mode `11ᵐ`.
+
+ADE: [`fundamental`][ADE], in `Graded/Erasure/LogicalRelation/Fundamental.agda`. -/
 theorem fundamental : Fundamental where
   hasType hι hP hu h hut ρ :=
     have hw := presuppositions.hasType h

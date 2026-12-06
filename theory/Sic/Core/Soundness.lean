@@ -54,10 +54,11 @@ def ValidInterpretation (ι : Interpretation) (sig : Signature) : Prop :=
 
 /-! ## Judgments in a Signature That Gives Their Entries Their Meaning -/
 
--- ADE: `fundamental`, in `Definition/LogicalRelation/Fundamental.agda`, for the judgments in a
--- context.
 /-- Every judgment typed in the signature `Σ_T` is meaningful in a signature `Σ` whose names are
-distinct and that gives the entries of `Σ_T` their meaning. -/
+distinct and that gives the entries of `Σ_T` their meaning.
+Its counterpart in ADE is for the judgments in a context.
+
+ADE: [`fundamental`][ADE], in `Definition/LogicalRelation/Fundamental.agda`. -/
 structure SoundnessIn : Prop where
   /-- A well-formed constant definition. -/
   wfConstantDefinition : ∀ {ι : Interpretation} {sigM sig : Signature} {d : ConstantDefinition},
@@ -315,10 +316,11 @@ theorem CorecBranchesValid.atLevels {sig : Signature} {ι : Interpretation} {k :
       cases DestructorBranches.get_inj hg₁ hg₂
       exact hgt i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g₁ hi hSj hpos hg₁) ρ
 
--- ADE: `fundamental`, in `Definition/LogicalRelation/Fundamental.agda`, for the judgments in a
--- context.
 /-- Every judgment typed in the signature `Σ_T` is meaningful in a signature `Σ` whose names are
-distinct and that gives the entries of `Σ_T` their meaning. -/
+distinct and that gives the entries of `Σ_T` their meaning.
+Its counterpart in ADE is for the judgments in a context.
+
+ADE: [`fundamental`][ADE], in `Definition/LogicalRelation/Fundamental.agda`. -/
 theorem soundnessIn : SoundnessIn := by
   suffices H : Derivations.Conclusion
       (wfConstantDefinition := fun sig d _ => ∀ {ι sigM}, sigM.Distinct → sigM.LiftsInOrder →
@@ -1214,10 +1216,11 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
   all_goals intros; trivial
 /-! ## Signatures -/
 
--- ADE: `defn-valid`, in `Definition/LogicalRelation/Fundamental.agda`.
 /-- The entries of a well-formed suffix of a signature whose names are distinct are meaningful in
 the whole signature, when the interpretation gives its constant declarations terms of their types:
-each entry is typed in the signature before it, whose entries are meaningful by induction. -/
+each entry is typed in the signature before it, whose entries are meaningful by induction.
+
+ADE: [`defn-valid`][ADE], in `Definition/LogicalRelation/Fundamental.agda`. -/
 theorem WfSig.validEntries {ι : Interpretation} {sigM : Signature}
     (hι : ValidInterpretation ι sigM) (hd : sigM.Distinct) (hord : sigM.LiftsInOrder) :
     (sig : Signature) → WfSig sig → sig <:+ sigM → sigM.ValidEntries ι sig
@@ -1237,14 +1240,16 @@ theorem WfSig.validEntries {ι : Interpretation} {sigM : Signature}
       | lifting hdecl _ _ => exact declarationSoundnessIn.wfTypeDeclaration hd hord hrest hdecl
     · exact hrest e' he'
 
--- ADE: `fundamental`, in `Definition/LogicalRelation/Fundamental.agda`, for the judgments in a
--- context.
 /-- Every judgment is meaningful, in a signature whose constant declarations the interpretation
-gives terms of their types. -/
+gives terms of their types.
+Its counterpart in ADE is for the judgments in a context.
+
+ADE: [`fundamental`][ADE], in `Definition/LogicalRelation/Fundamental.agda`. -/
 structure Soundness : Prop where
-  -- ADE: `defn-valid`, in `Definition/LogicalRelation/Fundamental.agda`.
   /-- A well-formed signature is meaningful.
-  RFC: `\mathsf{sound}.\Sigma` -/
+  RFC: `\mathsf{sound}.\Sigma`
+
+  ADE: [`defn-valid`][ADE], in `Definition/LogicalRelation/Fundamental.agda`. -/
   wfSig : ∀ {ι : Interpretation} {sig : Signature}, ValidInterpretation ι sig →
     WfSig sig → ValidSig ι sig
   /-- A well-formed constant definition is meaningful.
@@ -1257,29 +1262,34 @@ structure Soundness : Prop where
   wfConstantDeclaration : ∀ {ι : Interpretation} {sig : Signature} {c : ConstantDeclaration},
     ValidInterpretation ι (.constantDeclaration c :: sig) → WfConstantDeclaration sig c →
       ValidConstantDeclaration (.constantDeclaration c :: sig) ι c
-  -- ADE: `valid`, in `Definition/LogicalRelation/Fundamental.agda`.
   /-- A well-formed context is meaningful.
-  RFC: `\mathsf{sound}.\Gamma` -/
+  RFC: `\mathsf{sound}.\Gamma`
+
+  ADE: [`valid`][ADE], in `Definition/LogicalRelation/Fundamental.agda`. -/
   wfCtx : ∀ {ι : Interpretation} {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ},
     ValidInterpretation ι sig → WfCtx sig ctx → ValidCtx sig ι ctx
-  -- ADE: `fundamental-⊩ᵛ`, in `Definition/LogicalRelation/Fundamental.agda`.
   /-- A type is meaningful.
-  RFC: `\mathsf{sound}.A` -/
+  RFC: `\mathsf{sound}.A`
+
+  ADE: [`fundamental-⊩ᵛ`][ADE], in `Definition/LogicalRelation/Fundamental.agda`. -/
   wfType : ∀ {ι : Interpretation} {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ}
     {A : Term k Γ}, ValidInterpretation ι sig → WfType sig ctx A → ValidType sig ι ctx A
-  -- ADE: `fundamental-⊩ᵛ≡`, in `Definition/LogicalRelation/Fundamental.agda`.
   /-- An equality of types is meaningful.
-  RFC: `\mathsf{sound}.A_\equiv` -/
+  RFC: `\mathsf{sound}.A_\equiv`
+
+  ADE: [`fundamental-⊩ᵛ≡`][ADE], in `Definition/LogicalRelation/Fundamental.agda`. -/
   eqType : ∀ {ι : Interpretation} {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ}
     {A B : Term k Γ}, ValidInterpretation ι sig → EqType sig ctx A B → ValidEqType sig ι ctx A B
-  -- ADE: `fundamental-⊩ᵛ∷`, in `Definition/LogicalRelation/Fundamental.agda`.
   /-- A typing is meaningful.
-  RFC: `\mathsf{sound}.t` -/
+  RFC: `\mathsf{sound}.t`
+
+  ADE: [`fundamental-⊩ᵛ∷`][ADE], in `Definition/LogicalRelation/Fundamental.agda`. -/
   hasType : ∀ {ι : Interpretation} {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ}
     {t A : Term k Γ}, ValidInterpretation ι sig → HasType sig ctx t A → ValidTerm sig ι ctx t A
-  -- ADE: `fundamental-⊩ᵛ≡∷`, in `Definition/LogicalRelation/Fundamental.agda`.
   /-- An equality of terms is meaningful.
-  RFC: `\mathsf{sound}.t_\equiv` -/
+  RFC: `\mathsf{sound}.t_\equiv`
+
+  ADE: [`fundamental-⊩ᵛ≡∷`][ADE], in `Definition/LogicalRelation/Fundamental.agda`. -/
   eqTerm : ∀ {ι : Interpretation} {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ}
     {t u A : Term k Γ}, ValidInterpretation ι sig → EqTerm sig ctx t u A →
       ValidEqTerm sig ι ctx t u A
@@ -1338,11 +1348,12 @@ theorem soundness_wfSig {ι : Interpretation} {sig : Signature} (hι : ValidInte
   ⟨h.distinct, fun e he =>
     (WfSig.validEntries hι h.distinct h.liftsInOrder sig h (List.suffix_refl _) e he).2⟩
 
--- ADE: `fundamental`, in `Definition/LogicalRelation/Fundamental.agda`, for the judgments in a
--- context.
 /-- Every judgment is meaningful, in a signature whose constant declarations the interpretation
 gives terms of their types: its signature is well formed, hence meaningful, and so gives its own
-entries their meaning. -/
+entries their meaning.
+Its counterpart in ADE is for the judgments in a context.
+
+ADE: [`fundamental`][ADE], in `Definition/LogicalRelation/Fundamental.agda`. -/
 theorem soundness : Soundness where
   wfSig := soundness_wfSig
   wfConstantDefinition hι h :=

@@ -514,14 +514,20 @@ theorem ValidEqTerm₀.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Nam
     · exact (ValidEqTerm₀.univType hB).levelEquiv hBE hBE
     · exact (ValidEqTerm₀.propType hB).levelEquiv hBE hBE
 
--- ADE: `∘-congᵛ`, `fst-congᵛ` and `snd-congᵛ`, in
--- `Definition/LogicalRelation/Substitution/Introductions/`.
 /-- `(d_≡)` keeps the meaning, and `(d)` with it: at equal substitutions of the context, the
 observations of the terms, at the arguments of the instance and of the telescope substituted, are
 the closed observations of `ValidEqTerm₀.obs`, since the observations of the term substituted are
 those of the substituted term; the result is a type, since the results at two substitutions are
 both equal to the result of the second observation at the second substitution; and the second
-observation at levels of the same values is the same term up to its levels. -/
+observation at levels of the same values is the same term up to its levels.
+
+ADE: [`∘-congᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Pi.agda`.
+
+ADE: [`fst-congᵛ`][ADE], in
+`Definition/LogicalRelation/Substitution/Introductions/Sigma/Strong.agda`.
+
+ADE: [`snd-congᵛ`][ADE], in
+`Definition/LogicalRelation/Substitution/Introductions/Sigma/Strong.agda`. -/
 theorem ValidEqTermΓ.obs {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     (hent : sig.ValidEntries ι sigT) {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
@@ -1329,14 +1335,15 @@ def CorecBranchesValid (sig : Signature) (ι : Interpretation) {Γ : Scope} (ctx
     Prop :=
   CorecBranchesEqValid sig ι ctx decl qs ls ps hqp hl as r Ss gs gs
 
--- ADE: `prod-congᵛ`, in `Definition/LogicalRelation/Substitution/Introductions/Sigma.agda`.
 /-- `(corec_≡)` keeps the meaning: at equal substitutions of the context, the corecursors of the
 block from equal states are pairs of canonical terms whose observations by each destructor compute,
 by `(β_⟶)`, as the branches of the destructor, which the premises make equal, and, for a recursive
 destructor, resume them: to equal terms already built, or to corecursors of the block from equal
 new states, which unpack from the packings of the positions; the coinduction of the closed
 `(corec)` makes them all equal; the second corecursor is at the levels of the first one, which its
-levels equal, and the instance is a type, as `(D)` gives it. -/
+levels equal, and the instance is a type, as `(D)` gives it.
+
+ADE: [`prod-congᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Sigma.agda`. -/
 theorem ValidEqTermΓ.corec {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     (hent : sig.ValidEntries ι sigT) {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
@@ -1484,11 +1491,16 @@ theorem ValidTermΓ.corec {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
   ValidEqTermΓ.corec hent h hqp hl hl hadm hpre has (fun _ => Level.equivalence.refl _) hh hS
     hss (fun j T' hj => have ⟨ps'', S', hS'⟩ := hSs j T' hj; ⟨ps'', S', S', hS', hS'⟩) hg
 
--- ADE: `β-redᵛ`, `Σ-β₁ᵛ` and `Σ-β₂ᵛ`, in
--- `Definition/LogicalRelation/Substitution/Introductions/`.
 /-- `(β)` keeps the meaning: the observation is a term of its result, as `(d)` and `(corec)` give
 it, so that, at equal substitutions of the context, it is equal to the observation at the second
-one, which steps, by `(β_⟶)`, to the right-hand side substituted. -/
+one, which steps, by `(β_⟶)`, to the right-hand side substituted.
+
+ADE: [`β-redᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Pi.agda`.
+
+ADE: [`Σ-β₁ᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Sigma/Strong.agda`.
+
+ADE: [`Σ-β₂ᵛ`][ADE], in
+`Definition/LogicalRelation/Substitution/Introductions/Sigma/Strong.agda`. -/
 theorem ValidEqTermΓ.beta {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     (hent : sig.ValidEntries ι sigT) {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
@@ -1752,11 +1764,16 @@ theorem ValidEqTerm₀.etaObs (hd : sig.Distinct) {decl : TypeDeclaration} {D : 
     exact ⟨ht.1, fun hn => absurd ⟨_, hI, _, _, hP₀⟩ hn,
       fun _ => ⟨_, R, hI, hR, (hRb _ _).2 htrue⟩⟩
 
--- ADE: `η-eqᵛ`, `Σ-ηᵛ` and `η-unitᵛ`, in `Definition/LogicalRelation/Substitution/Introductions/`.
 /-- `(η_d)` keeps the meaning: at equal substitutions of the context, the observations of the terms,
 at the arguments of the instance substituted, are the closed observations of
 `ValidEqTerm₀.etaObs`, since the observations of a term substituted are those of the substituted
-term; the second term at the first substitution is equal to itself at the second one. -/
+term; the second term at the first substitution is equal to itself at the second one.
+
+ADE: [`η-eqᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Pi.agda`.
+
+ADE: [`Σ-ηᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Sigma/Strong.agda`.
+
+ADE: [`η-unitᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Unit.agda`. -/
 theorem ValidEqTermΓ.etaObs {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     (hent : sig.ValidEntries ι sigT) {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}

@@ -18,6 +18,15 @@
       url = "github:sic-lang/rfcs/type-system";
       flake = false;
     };
+    # The formalizations that Sic/ follows, at the commits of their counterparts in the doc strings.
+    ade = {
+      url = "github:graded-type-theory/graded-type-theory/1f720ee636cb16aec130cc1ddc1c32acea8809d0";
+      flake = false;
+    };
+    pujet = {
+      url = "github:loic-p/logrel-mltt/ef332527cb2203216ffe9d59b82e98ff13b2db3d";
+      flake = false;
+    };
   };
 
   outputs =
@@ -116,6 +125,44 @@
                 -o /dev/null "$file" >"$out/$file.json"
             done
           '';
+          # The formalizations that Sic/ follows, by the key of their entry in the bibliography of
+          # the documentation, which the counterparts of the doc strings cite.
+          formalizations = {
+            ADE = {
+              source = inputs.ade;
+              author = "Andreas Abel and Nils Anders Danielsson and Oskar Eriksson";
+              title =
+                "An Agda Formalization of Graded Modal Type Theory with Erasure, First-Class"
+                + " Universe Levels, Quotient Types and Opaque Definitions";
+              repository = "https://github.com/graded-type-theory/graded-type-theory";
+            };
+            Pujet = {
+              source = inputs.pujet;
+              author = "Loïc Pujet";
+              title = "A Logical Relation for MLTT using Indexed Inductive Types";
+              repository = "https://github.com/loic-p/logrel-mltt";
+            };
+          };
+          # The files of each formalization, in a directory named after its key, which
+          # Counterparts.lean reads.
+          formalizationFiles = pkgs.linkFarm "formalizations" (
+            lib.mapAttrs (_: formalization: formalization.source) formalizations
+          );
+          # The bibliography of the documentation, which doc-gen4 reads from docs/references.bib of
+          # its package: an entry for each formalization, whose URL names the commit of its input,
+          # and whose year is that of the commit.
+          references = pkgs.writeText "references.bib" (
+            lib.concatStrings (
+              lib.mapAttrsToList (key: formalization: ''
+                @misc{${key},
+                  author = {${formalization.author}},
+                  title = {${formalization.title}},
+                  year = {${lib.substring 0 4 formalization.source.lastModifiedDate}},
+                  url = {${formalization.repository}/tree/${formalization.source.rev}},
+                }
+              '') formalizations
+            )
+          );
           # Mermaid 12, in place of the Mermaid 11.6.0 that mdbook-mermaid 0.17.1 bundles, whose
           # layout stretches the boxes of the graph of the imports far wider than their modules.
           mermaidJs = pkgs.fetchurl {
@@ -133,6 +180,7 @@
             ];
             text = ''
               cd theory
+              install -D -m 644 ${references} docbuild/docs/references.bib
               {
                 find Sic SicExample -name "*.lean" | LC_ALL=C sort |
                   sed 's|\.lean$||; s|/|.|g; s|^|import |'
@@ -210,6 +258,14 @@
                 lake --dir theory build --wfail
                 lake --dir theory env lean --run theory/Correspondence.lean ${rfcsMath} ${rfcsUrl} \
                   "$(mktemp -d)" theory/Sic theory/SicExample >/dev/null
+              '';
+              packages = [ pkgs.lean4 ];
+            };
+            counterparts = {
+              command = ''
+                lake --dir theory build --wfail
+                lake --dir theory env lean --run theory/Counterparts.lean ${formalizationFiles} \
+                  theory/Sic theory/SicExample
               '';
               packages = [ pkgs.lean4 ];
             };

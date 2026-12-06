@@ -29,10 +29,18 @@ namespace Sic.Core
 
 open Sic.Grading
 
--- ADE: `defn-wk′`, `defn-wk″`, `defn-wkTerm`, `defn-wkEq` and `defn-wkEqTerm`, in
--- `Definition/Typed/Weakening/Definition.agda`, for their judgments.
 /-- The judgments in a context, and the judgment of the destructors of a block, hold in every
-well-formed signature that has the entries of theirs. -/
+well-formed signature that has the entries of theirs.
+
+ADE: [`defn-wk′`][ADE], in `Definition/Typed/Weakening/Definition.agda`.
+
+ADE: [`defn-wk″`][ADE], in `Definition/Typed/Weakening/Definition.agda`.
+
+ADE: [`defn-wkTerm`][ADE], in `Definition/Typed/Weakening/Definition.agda`.
+
+ADE: [`defn-wkEq`][ADE], in `Definition/Typed/Weakening/Definition.agda`.
+
+ADE: [`defn-wkEqTerm`][ADE], in `Definition/Typed/Weakening/Definition.agda`. -/
 structure StableUnderExtension : Prop where
   /-- A well-formed context is well formed in a signature with more entries.
   RFC: `\mathsf{ext}_\vdash.\Gamma` -/
@@ -102,8 +110,6 @@ structure StableUnderExtension : Prop where
     sig ⊆ sig' → WfSig sig' → WfDestructors sig decl ι @ν as ctx ds κ →
       WfDestructors sig' decl ι @ν as ctx ds κ
 
--- ADE: `defn-wk′`, `defn-wk″`, `defn-wkTerm`, `defn-wkEq` and `defn-wkEqTerm`, in
--- `Definition/Typed/Weakening/Definition.agda`, for their judgments.
 /-- The judgments in a context, and the judgment of the destructors of a block, hold in every
 well-formed signature that has the entries of theirs.
 RFC: `\mathsf{ext}_\vdash.\Gamma`
@@ -118,7 +124,17 @@ RFC: `\mathsf{ext}_\vdash.\bar a_\equiv`
 RFC: `\mathsf{ext}_\vdash.\Theta`
 RFC: `\mathsf{ext}_\vdash.\Theta_{\bar\kappa}`
 RFC: `\mathsf{ext}_\vdash.\Theta_\equiv`
-RFC: `\mathsf{ext}_\vdash.\bar d` -/
+RFC: `\mathsf{ext}_\vdash.\bar d`
+
+ADE: [`defn-wk′`][ADE], in `Definition/Typed/Weakening/Definition.agda`.
+
+ADE: [`defn-wk″`][ADE], in `Definition/Typed/Weakening/Definition.agda`.
+
+ADE: [`defn-wkTerm`][ADE], in `Definition/Typed/Weakening/Definition.agda`.
+
+ADE: [`defn-wkEq`][ADE], in `Definition/Typed/Weakening/Definition.agda`.
+
+ADE: [`defn-wkEqTerm`][ADE], in `Definition/Typed/Weakening/Definition.agda`. -/
 theorem stableUnderExtension : StableUnderExtension := by
   suffices H : Derivations.Conclusion
       (wfCtx := fun sig {k Γ} ctx _ => ∀ {sig'}, sig ⊆ sig' → WfSig sig' → WfCtx sig' ctx)

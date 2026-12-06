@@ -43,8 +43,9 @@ open Sic.Grading
 
 mutual
 
--- ADE: `»_`, in `Definition/Typed.agda`, for contexts of definitions.
-/-- `⊢ Σ`: the signature is well formed. -/
+/-- `⊢ Σ`: the signature is well formed.
+
+ADE: [`»_`][ADE], in `Definition/Typed.agda`. -/
 inductive WfSig : Signature → Prop where
   /-- The empty signature.
   RFC: `\mathsf{sig}_\varnothing` -/
@@ -99,8 +100,9 @@ inductive WfConstantDeclaration : Signature → ConstantDeclaration → Prop whe
       (hA : ∀ ι, HasType sig .empty (c.type ι) (.sort (κ ι))) :
       WfConstantDeclaration sig c
 
--- ADE: `_»⊢_`, in `Definition/Typed.agda`.
-/-- `Σ ⊢ Γ`: the context is well formed. -/
+/-- `Σ ⊢ Γ`: the context is well formed.
+
+ADE: [`_»⊢_`][ADE], in `Definition/Typed.agda`. -/
 inductive WfCtx : Signature → {k : Nat} → {Γ : Scope} → Context k Γ → Prop where
   /-- The empty context, in a well-formed signature.
   RFC: `\mathsf{ctx}_\varepsilon` -/
@@ -116,12 +118,14 @@ inductive WfCtx : Signature → {k : Nat} → {Γ : Scope} → Context k Γ → 
       {ctx : Context k Γ} {Θ : Telescope k Γ ps} {A : Term k (Γ.extend ps.length)}
       (h : WfType sig (ctx.append Θ) A) : WfCtx sig (ctx.secondOrder Θ A ψ)
 
--- ADE: `_⊢_`, in `Definition/Typed.agda`.
-/-- `Σ; Γ ⊢ A`: `A` is a type. -/
+/-- `Σ; Γ ⊢ A`: `A` is a type.
+
+ADE: [`_⊢_`][ADE], in `Definition/Typed.agda`. -/
 inductive WfType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ → Term k Γ → Prop where
-  -- ADE: `univ`, in `Definition/Typed.agda`.
   /-- A term of a universe is a type.
-  RFC: `U_{\mathsf{type}}` -/
+  RFC: `U_{\mathsf{type}}`
+
+  ADE: [`univ`][ADE], in `Definition/Typed.agda`. -/
   | univType {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {A : Term k Γ}
       {l : Level k} (h : HasType sig ctx A (.sort ⟨.type, l⟩)) : WfType sig ctx A
   /-- A proposition is a type.
@@ -129,8 +133,9 @@ inductive WfType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
   | propType {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {A : Term k Γ}
       {l : Level k} (h : HasType sig ctx A (.sort ⟨.prop, l⟩)) : WfType sig ctx A
 
--- ADE: `_⊢_≡_`, in `Definition/Typed.agda`.
-/-- `Σ; Γ ⊢ A ≡ B`: `A` and `B` are equal types. -/
+/-- `Σ; Γ ⊢ A ≡ B`: `A` and `B` are equal types.
+
+ADE: [`_⊢_≡_`][ADE], in `Definition/Typed.agda`. -/
 inductive EqType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ → Term k Γ → Term k Γ →
     Prop where
   /-- The equality of types is reflexive.
@@ -145,9 +150,10 @@ inductive EqType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
   RFC: `\mathsf{trans}_{\mathsf{type}}` -/
   | trans {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {A₁ A₂ A₃ : Term k Γ}
       (h₁ : EqType sig ctx A₁ A₂) (h₂ : EqType sig ctx A₂ A₃) : EqType sig ctx A₁ A₃
-  -- ADE: `univ`, in `Definition/Typed.agda`.
   /-- Equal terms of a universe are equal types.
-  RFC: `U_{\mathsf{type}\equiv}` -/
+  RFC: `U_{\mathsf{type}\equiv}`
+
+  ADE: [`univ`][ADE], in `Definition/Typed.agda`. -/
   | univType {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {A B : Term k Γ}
       {l : Level k} (h : EqTerm sig ctx A B (.sort ⟨.type, l⟩)) : EqType sig ctx A B
   /-- Equal propositions are equal types.
@@ -155,13 +161,15 @@ inductive EqType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
   | propType {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {A B : Term k Γ}
       {l : Level k} (h : EqTerm sig ctx A B (.sort ⟨.prop, l⟩)) : EqType sig ctx A B
 
--- ADE: `_⊢_∷_`, in `Definition/Typed.agda`.
-/-- `Σ; Γ ⊢ t : A`: `t` is a term of type `A`. -/
+/-- `Σ; Γ ⊢ t : A`: `t` is a term of type `A`.
+
+ADE: [`_⊢_∷_`][ADE], in `Definition/Typed.agda`. -/
 inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ → Term k Γ → Term k Γ →
     Prop where
-  -- ADE: `var`, in `Definition/Typed.agda`.
   /-- A variable has the type of its declaration.
-  RFC: `\mathsf{var}` -/
+  RFC: `\mathsf{var}`
+
+  ADE: [`var`][ADE], in `Definition/Typed.agda`. -/
   | var {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {x : Var Γ .var} {A : Term k Γ}
       (hctx : WfCtx sig ctx) (hx : ctx.VarIn x A) : HasType sig ctx (.var₀ x) A
   /-- An application of a second-order variable to arguments of its telescope has its type, in
@@ -172,10 +180,12 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
       {Θ : Telescope k Γ ps} {A : Term k (Γ.extend ps.length)} {ts : Args k Γ ps}
       (hX : ctx.SecondOrderIn X Θ A) (hts : HasArgs sig ctx ts Θ) :
       HasType sig ctx (.var X ts) (A.instantiate ts)
-  -- ADE: `defn`, in `Definition/Typed.agda`, for the definitions.
   /-- A constant, defined or declared, at an instance of its variables, has its type at this
   instance.
-  RFC: `f` -/
+  Its counterpart in ADE is for the definitions.
+  RFC: `f`
+
+  ADE: [`defn`][ADE], in `Definition/Typed.agda`. -/
   | const {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {f : Name} {j k' g : Nat}
       {m : Mode} {p : Grade} {A : Instance j g → Term k' []} {qs : List Quality}
       {ls : List (Level k)}
@@ -183,9 +193,10 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
       (hqp : Instance.AsMany j g qs ps) (hl : ls.length = k') :
       HasType sig ctx (.const f qs ls ps)
         (Signature.instanceType A hqp.inst (ls.getFin hl))
-  -- ADE: `Uⱼ`, in `Definition/Typed.agda`.
   /-- A universe is in the universe above its level.
-  RFC: `U` -/
+  RFC: `U`
+
+  ADE: [`Uⱼ`][ADE], in `Definition/Typed.agda`. -/
   | univ {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {l : Level k}
       (hctx : WfCtx sig ctx) : HasType sig ctx (.sort ⟨.type, l⟩) (.sort ⟨.type, .succ l⟩)
   /-- A universe of propositions is in the universe above its level.
@@ -205,24 +216,28 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
         ((decl.params hqp.inst).substLevels (ls.getFin hl))) :
       HasType sig ctx (.inst D qs ls ps as)
         (.sort ((decl.sort hqp.inst).substLevels (ls.getFin hl)))
-  -- ADE: `Idⱼ`, in `Definition/Typed.agda`.
   /-- The equality of two terms of a type is a proposition at the level of the sort of this type.
-  RFC: `\sim` -/
+  RFC: `\sim`
+
+  ADE: [`Idⱼ`][ADE], in `Definition/Typed.agda`. -/
   | equality {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {s : Quality}
       {l : Level k} {A t u : Term k Γ} (hA : HasType sig ctx A (.sort ⟨s, l⟩))
       (ht : HasType sig ctx t A) (hu : HasType sig ctx u A) :
       HasType sig ctx (.equality s l A t u) (.sort ⟨.prop, l⟩)
-  -- ADE: `rflⱼ`, in `Definition/Typed.agda`.
   /-- The proof by reflexivity of the equality of a term of a type with itself.
-  RFC: `\mathsf{refl}_\sim` -/
+  RFC: `\mathsf{refl}_\sim`
+
+  ADE: [`rflⱼ`][ADE], in `Definition/Typed.agda`. -/
   | reflProof {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {s : Quality}
       {l : Level k} {A t : Term k Γ} (hA : HasType sig ctx A (.sort ⟨s, l⟩))
       (ht : HasType sig ctx t A) : HasType sig ctx (.refl s l A t) (.equality s l A t t)
-  -- ADE: `Jⱼ`, in `Definition/Typed.agda`, whose motive also binds the proof.
   /-- The transport of a term of the motive at the first of two terms of a type of a sort, along a
   proof of their equality, is a term of the motive at the second; the motive is a type of a sort `κ`
   over a term of the type.
-  RFC: `\mathsf{transp}` -/
+  The motive of its counterpart in ADE also binds the proof.
+  RFC: `\mathsf{transp}`
+
+  ADE: [`Jⱼ`][ADE], in `Definition/Typed.agda`. -/
   | transp {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {s : Quality}
       {l : Level k} {κ : Universe k} {A t₁ t₂ t u : Term k Γ} {C : Term k (.var :: Γ)}
       (hA : HasType sig ctx A (.sort ⟨s, l⟩)) (ht₁ : HasType sig ctx t₁ A)
@@ -390,7 +405,6 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
       {ts : Args k Γ (con.params hqp.inst)}
       (hts : HasArgs sig ctx ts (con.fieldsAt hqp.inst (ls.getFin hl) as)) :
       HasType sig ctx (.ctor D qs ls ps as con.name ts.terms) (.inst D qs ls ps as)
-  -- ADE: `natrecⱼ`, `prodrecⱼ`, `unitrecⱼ` and `emptyrecⱼ`, in `Definition/Typed.agda`.
   /-- A recursor on a term of the instance it carries, which the constraint admits and whose
   arguments are arguments of the parameters, with a motive for each type of the block, a type of the
   sort `κ` that the recursor carries, over a term of the instance of this type, and a branch for
@@ -400,7 +414,15 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
   constructor are propositions.
   The positions `h'` of the type of the term in the block, `j` of a type and `i` of a case give the
   motives and the branches, as the order of the declaration does.
-  RFC: `\mathsf{rec}` -/
+  RFC: `\mathsf{rec}`
+
+  ADE: [`natrecⱼ`][ADE], in `Definition/Typed.agda`.
+
+  ADE: [`prodrecⱼ`][ADE], in `Definition/Typed.agda`.
+
+  ADE: [`unitrecⱼ`][ADE], in `Definition/Typed.agda`.
+
+  ADE: [`emptyrecⱼ`][ADE], in `Definition/Typed.agda`. -/
   | recursor {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {decl : TypeDeclaration}
       {D : Name} {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ decl.scope} {r ς χ : Grade}
@@ -435,14 +457,19 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
       (hκ : (decl.sort hqp.inst).quality = .prop → decl.cases ≠ [] →
         κ.quality = .prop) :
       HasType sig ctx (.recursor r ς χ D qs ls ps as t κ Cs us) (C.subst₀ (Subst₀.single t))
-  -- ADE: `_∘ⱼ_`, `fstⱼ` and `sndⱼ`, in `Definition/Typed.agda`.
   /-- An observation of a term of the instance it carries, which the constraint admits and whose
   arguments are arguments of the parameters, by one of the destructors of its codata type, at the
   position `hd` in the destructors `d̄ = (d̄₁ | d : (Θ ⊢ B ◀ ψ) ▶ p; q ◀ ς | d̄₂)` of the type at
   the instance, applied to arguments of its telescope, has its result, the destructors `d̄₁` before
   it being the observations of the term by them, and the arguments substituted for the variables of
   the telescope.
-  RFC: `d` -/
+  RFC: `d`
+
+  ADE: [`_∘ⱼ_`][ADE], in `Definition/Typed.agda`.
+
+  ADE: [`fstⱼ`][ADE], in `Definition/Typed.agda`.
+
+  ADE: [`sndⱼ`][ADE], in `Definition/Typed.agda`. -/
   | obs {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {decl : TypeDeclaration}
       {D : Name} {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ decl.scope} {t : Term k Γ}
@@ -516,14 +543,16 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
               (hd.obsSubstOf T'.name qs ls ps (as.rename (Ren.weakenN ps''.length))
                 (Term.corecAt r T'.name qs ls ps as Ss gs ps'')))))) :
       HasType sig ctx (.corec r D qs ls ps as ss.terms Ss gs) (.inst D qs ls ps as)
-  -- ADE: `conv`, in `Definition/Typed.agda`.
   /-- A term has every type equal to its own.
-  RFC: `\mathsf{conv}` -/
+  RFC: `\mathsf{conv}`
+
+  ADE: [`conv`][ADE], in `Definition/Typed.agda`. -/
   | conv {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {t A B : Term k Γ}
       (ht : HasType sig ctx t A) (h : EqType sig ctx A B) : HasType sig ctx t B
 
--- ADE: `_⊢_≡_∷_`, in `Definition/Typed.agda`.
-/-- `Σ; Γ ⊢ t ≡ u : A`: `t` and `u` are equal terms of type `A`. -/
+/-- `Σ; Γ ⊢ t ≡ u : A`: `t` and `u` are equal terms of type `A`.
+
+ADE: [`_⊢_≡_∷_`][ADE], in `Definition/Typed.agda`. -/
 inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ → Term k Γ → Term k Γ →
     Term k Γ → Prop where
   /-- The equality of terms is reflexive.
@@ -554,9 +583,10 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
       {Θ : Telescope k Γ ps} {A : Term k (Γ.extend ps.length)}
       {ts us : Args k Γ ps} (hX : ctx.SecondOrderIn X Θ A) (hts : EqArgs sig ctx ts us Θ) :
       EqTerm sig ctx (.var X ts) (.var X us) (A.instantiate ts)
-  -- ADE: `δ-red`, in `Definition/Typed.agda`.
   /-- A constant definition, at an instance of its variables, unfolds to its body at this instance.
-  RFC: `\delta` -/
+  RFC: `\delta`
+
+  ADE: [`δ-red`][ADE], in `Definition/Typed.agda`. -/
   | delta {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {d : ConstantDefinition}
       {qs : List Quality} {ls : List (Level k)} {ps : List Grade} (hctx : WfCtx sig ctx)
       (h : .constantDefinition d ∈ sig) (hqp : Instance.AsMany d.sorts d.grades qs ps)
@@ -574,9 +604,10 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
       (hls : ∀ i, ls₁.getFin hl₁ i ≈ ls₂.getFin hl₂ i) :
       EqTerm sig ctx (.const f qs ls₁ ps) (.const f qs ls₂ ps)
         (Signature.instanceType A hqp.inst (ls₁.getFin hl₁))
-  -- ADE: `U-cong`, in `Definition/Typed.agda`.
   /-- Universes at equal levels are equal.
-  RFC: `U_\equiv` -/
+  RFC: `U_\equiv`
+
+  ADE: [`U-cong`][ADE], in `Definition/Typed.agda`. -/
   | univ {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {l₁ l₂ : Level k}
       (hctx : WfCtx sig ctx) (hl : l₁ ≈ l₂) :
       EqTerm sig ctx (.sort ⟨.type, l₁⟩) (.sort ⟨.type, l₂⟩) (.sort ⟨.type, .succ l₁⟩)
@@ -599,18 +630,21 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
       (hls : ∀ i, ls₁.getFin hl₁ i ≈ ls₂.getFin hl₂ i) :
       EqTerm sig ctx (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂)
         (.sort ((decl.sort hqp.inst).substLevels (ls₁.getFin hl₁)))
-  -- ADE: `Id-cong`, in `Definition/Typed.agda`.
   /-- Two equalities of equal terms of equal types, at equal levels, are equal.
-  RFC: `\sim_\equiv` -/
+  RFC: `\sim_\equiv`
+
+  ADE: [`Id-cong`][ADE], in `Definition/Typed.agda`. -/
   | equality {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {s : Quality}
       {l₁ l₂ : Level k} {A₁ A₂ t₁ t₂ u₁ u₂ : Term k Γ}
       (hA : EqTerm sig ctx A₁ A₂ (.sort ⟨s, l₁⟩)) (ht : EqTerm sig ctx t₁ t₂ A₁)
       (hu : EqTerm sig ctx u₁ u₂ A₁) (hl : l₁ ≈ l₂) :
       EqTerm sig ctx (.equality s l₁ A₁ t₁ u₁) (.equality s l₂ A₂ t₂ u₂) (.sort ⟨.prop, l₁⟩)
-  -- ADE: `J-cong`, in `Definition/Typed.agda`, whose motive also binds the proof.
   /-- Two transports of equal terms, along equal proofs of the equality of equal terms of equal
   types, with equal motives of a sort `κ`, are equal.
-  RFC: `\mathsf{transp}_\equiv` -/
+  The motive of its counterpart in ADE also binds the proof.
+  RFC: `\mathsf{transp}_\equiv`
+
+  ADE: [`J-cong`][ADE], in `Definition/Typed.agda`. -/
   | transp {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {s : Quality}
       {l : Level k} {κ : Universe k} {A A' t₁ t₁' t₂ t₂' t t' u u' : Term k Γ}
       {C C' : Term k (.var :: Γ)} (hA : EqTerm sig ctx A A' (.sort ⟨s, l⟩))
@@ -649,13 +683,19 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
       (hts : EqArgs sig ctx ts us (con.fieldsAt hqp.inst (ls₁.getFin hl₁) as₁)) :
       EqTerm sig ctx (.ctor D qs ls₁ ps as₁ con.name ts.terms)
         (.ctor D qs ls₂ ps as₂ con.name us.terms) (.inst D qs ls₁ ps as₁)
-  -- ADE: `natrec-cong`, `prodrec-cong`, `unitrec-cong` and `emptyrec-cong`, in
-  -- `Definition/Typed.agda`.
   /-- Two recursors at equal arguments of the instance, at equal levels, on equal terms, with equal
   motives of the same sort and equal branches, with the same ownerships of the results of their
   nested fields, are equal, when the fields have the recursive results of both; the branches are
   equal in the context of the results of the first.
-  RFC: `\mathsf{rec}_\equiv` -/
+  RFC: `\mathsf{rec}_\equiv`
+
+  ADE: [`natrec-cong`][ADE], in `Definition/Typed.agda`.
+
+  ADE: [`prodrec-cong`][ADE], in `Definition/Typed.agda`.
+
+  ADE: [`unitrec-cong`][ADE], in `Definition/Typed.agda`.
+
+  ADE: [`emptyrec-cong`][ADE], in `Definition/Typed.agda`. -/
   | recursor {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {decl : TypeDeclaration}
       {D : Name} {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls₁ ls₂ : List (Level k)} {ps : List Grade} {as₁ as₂ : InstanceArgs k Γ decl.scope}
@@ -708,10 +748,15 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
         κ.quality = .prop) :
       EqTerm sig ctx (.recursor r ς χ D qs ls₁ ps as₁ t₁ κ Cs₁ us₁)
         (.recursor r ς χ D qs ls₂ ps as₂ t₂ κ Cs₂ us₂) (C₁.subst₀ (Subst₀.single t₁))
-  -- ADE: `app-cong`, `fst-cong` and `snd-cong`, in `Definition/Typed.agda`.
   /-- Two observations by the same destructor, at equal arguments of the instance, at equal levels,
   of equal terms, at equal arguments of its telescope, are equal.
-  RFC: `d_\equiv` -/
+  RFC: `d_\equiv`
+
+  ADE: [`app-cong`][ADE], in `Definition/Typed.agda`.
+
+  ADE: [`fst-cong`][ADE], in `Definition/Typed.agda`.
+
+  ADE: [`snd-cong`][ADE], in `Definition/Typed.agda`. -/
   | obs {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {decl : TypeDeclaration}
       {D : Name} {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls₁ ls₂ : List (Level k)} {ps : List Grade} {as₁ as₂ : InstanceArgs k Γ decl.scope}
@@ -733,13 +778,14 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
         (((B.substLevels (ls₁.getFin hl₁)).subst
           (Subst.liftN _ (hd.obsSubstOf D qs ls₁ ps as₁ t₁))).instantiate
             bs₁)
-  -- ADE: `prod-cong`, in `Definition/Typed.agda`.
   /-- Two corecursors of the same type, at equal arguments of the instance, at equal levels, from
   equal states, with equal states and equal branches, are equal: the branch of a destructor `d` of a
   type `T'` of the block is over the variables of the state of `T'` and those of the telescope of
   `d`, the destructors before it being the observations of the first corecursor of `T'` from the
   variables of its state, as `(corec)` types it.
-  RFC: `\mathsf{corec}_\equiv` -/
+  RFC: `\mathsf{corec}_\equiv`
+
+  ADE: [`prod-cong`][ADE], in `Definition/Typed.agda`. -/
   | corec {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {decl : TypeDeclaration}
       {D : Name} {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls₁ ls₂ : List (Level k)} {ps : List Grade} {as₁ as₂ : InstanceArgs k Γ decl.scope}
@@ -798,13 +844,20 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
                 (Term.corecAt r T'.name qs ls₁ ps as₁ Ss₁ gs₁ ps'')))))) :
       EqTerm sig ctx (.corec r D qs ls₁ ps as₁ ss₁.terms Ss₁ gs₁)
         (.corec r D qs ls₂ ps as₂ ss₂.terms Ss₂ gs₂) (.inst D qs ls₁ ps as₁)
-  -- ADE: `natrec-zero`, `natrec-suc`, `prodrec-β` and `unitrec-β`, in `Definition/Typed.agda`.
   /-- A recursor on a constructor applied to arguments of its fields, with the premises of `(rec)`,
   is equal to the branch of the constructor, the case `i` of the block, with the arguments
   substituted for the variables of the fields and, for those of the recursive results, the
   recursive results of these arguments, where the result of a term of a type of the block is the
   recursor on it, at the same instance, with the same motives and the same branches.
-  RFC: `\iota` -/
+  RFC: `\iota`
+
+  ADE: [`natrec-zero`][ADE], in `Definition/Typed.agda`.
+
+  ADE: [`natrec-suc`][ADE], in `Definition/Typed.agda`.
+
+  ADE: [`prodrec-β`][ADE], in `Definition/Typed.agda`.
+
+  ADE: [`unitrec-β`][ADE], in `Definition/Typed.agda`. -/
   | iota {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {decl : TypeDeclaration}
       {D : Name} {T : DataType decl.sorts decl.grades decl.levels decl.scope}
       {con : Constructor decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -851,12 +904,14 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
       EqTerm sig ctx (.recursor r ς χ D qs ls ps as (.ctor D qs ls ps as con.name ts.terms) κ Cs us)
         ((u.instantiate (rs.rename (Ren.weakenN _))).instantiate ts)
         (C.subst₀ (Subst₀.single (.ctor D qs ls ps as con.name ts.terms)))
-  -- ADE: `unitrec-β-η`, in `Definition/Typed.agda`, for the unit type with `η`.
   /-- A term `e` over a term `t` of a data type with a single constructor whose fields have no
   recursive result, the case `i` of the block, is equal to the recursor on `t`, with the premises of
   `(rec)`, whose motive of the type is that of `e` and whose branch of the constructor is `e` at the
   constructor applied to its fields.
-  RFC: `\eta_c` -/
+  Its counterpart in ADE is for the unit type with η-equality.
+  RFC: `\eta_c`
+
+  ADE: [`unitrec-β-η`][ADE], in `Definition/Typed.agda`. -/
   | etaCtor {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {decl : TypeDeclaration}
       {D : Name} {T : DataType decl.sorts decl.grades decl.levels decl.scope}
       {con : Constructor decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -897,12 +952,17 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
         κ.quality = .prop) :
       EqTerm sig ctx (e.subst₀ (Subst₀.single t)) (.recursor r ς χ D qs ls ps as t κ Cs us)
         (C.subst₀ (Subst₀.single t))
-  -- ADE: `β-red`, `Σ-β₁` and `Σ-β₂`, in `Definition/Typed.agda`.
   /-- An observation of a corecursor by the destructor of the case `i` of the block, a destructor of
   the type of the corecursor, applied to arguments of its telescope, with the premises of `(corec)`,
   is equal to the branch of the destructor, with the terms of the state substituted for the
   variables of the state and the arguments for those of the telescope.
-  RFC: `\beta` -/
+  RFC: `\beta`
+
+  ADE: [`β-red`][ADE], in `Definition/Typed.agda`.
+
+  ADE: [`Σ-β₁`][ADE], in `Definition/Typed.agda`.
+
+  ADE: [`Σ-β₂`][ADE], in `Definition/Typed.agda`. -/
   | beta {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {decl : TypeDeclaration}
       {D : Name} {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ decl.scope} {r : Grade}
@@ -965,7 +1025,6 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
         (((B₀.substLevels (ls.getFin hl)).subst
           (Subst.liftN _ (hd.obsSubstOf D qs ls ps as
             (Term.corec r D qs ls ps as ss.terms Ss gs)))).instantiate bs)
-  -- ADE: `η-eq`, `Σ-η` and `η-unit`, in `Definition/Typed.agda`.
   /-- Two terms of the instance of a codata type without recursive destructor, whose arguments are
   arguments of the parameters, whose observations by each destructor, at the position `hd` in the
   destructors `d̄ = (d̄₁ | d : (Θ ⊢ B ◀ ψ) ▶ p; q ◀ ς | d̄₂)` of the type at the instance, are
@@ -973,7 +1032,13 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
   of the first term by them, are equal.
   The premise `hr` is not needed by the soundness: comparing two terms by their observations ends
   only when no observation gives a term of the block again.
-  RFC: `\eta_d` -/
+  RFC: `\eta_d`
+
+  ADE: [`η-eq`][ADE], in `Definition/Typed.agda`.
+
+  ADE: [`Σ-η`][ADE], in `Definition/Typed.agda`.
+
+  ADE: [`η-unit`][ADE], in `Definition/Typed.agda`. -/
   | etaObs {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {decl : TypeDeclaration}
       {D : Name} {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ decl.scope} {t u : Term k Γ}

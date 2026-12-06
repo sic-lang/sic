@@ -176,8 +176,9 @@ theorem EqTypeClause.symm {sig : Signature} {ι : Interpretation} {A B : Term 0 
   | ⟨A₀, B₀, R, hA, hB, hA₀, hB₀, hr⟩ =>
     ⟨B₀, A₀, R, hB, hA, hB₀, hA₀, fun P Q => (hr P Q).symm⟩
 
--- ADE: `symEq`, in `Definition/LogicalRelation/Properties/Symmetry.agda`.
-/-- `Σ ⊨ A ≡ B` is symmetric. -/
+/-- `Σ ⊨ A ≡ B` is symmetric.
+
+ADE: [`symEq`][ADE], in `Definition/LogicalRelation/Properties/Symmetry.agda`. -/
 theorem ValidEqType₀.symm {sig : Signature} {ι : Interpretation} {A B : Term 0 []}
     (h : ValidEqType₀ sig ι A B) : ValidEqType₀ sig ι B A :=
   ⟨h.1, h.2.symm⟩
@@ -192,8 +193,9 @@ theorem EqTypeClause.trans {sig : Signature} {ι : Interpretation} {A B C : Term
     subst hRR'
     exact ⟨A₀, C₀, R, hA, hC, hA₀, hC₀, fun P Q => (hr P Q).trans (hr' P Q)⟩
 
--- ADE: `transEq`, in `Definition/LogicalRelation/Properties/Transitivity.agda`.
-/-- `Σ ⊨ A ≡ B` is transitive. -/
+/-- `Σ ⊨ A ≡ B` is transitive.
+
+ADE: [`transEq`][ADE], in `Definition/LogicalRelation/Properties/Transitivity.agda`. -/
 theorem ValidEqType₀.trans {sig : Signature} {ι : Interpretation} {A B C : Term 0 []}
     (h : ValidEqType₀ sig ι A B) (h' : ValidEqType₀ sig ι B C) : ValidEqType₀ sig ι A C :=
   ⟨h.1, h.2.trans h.1 h'.2⟩
@@ -217,8 +219,9 @@ theorem EqTermClause.symm {sig : Signature} {ι : Interpretation} {t u A : Term 
   · obtain ⟨A₀, R, hA, hR, htu⟩ := h.2 hp
     exact ⟨A₀, R, hA, hR, (hR.isPer hd).symm htu⟩
 
--- ADE: `symEqTerm`, in `Definition/LogicalRelation/Properties/Symmetry.agda`.
-/-- `Σ ⊨ t ≡ u : A` is symmetric. -/
+/-- `Σ ⊨ t ≡ u : A` is symmetric.
+
+ADE: [`symEqTerm`][ADE], in `Definition/LogicalRelation/Properties/Symmetry.agda`. -/
 theorem ValidEqTerm₀.symm {sig : Signature} {ι : Interpretation} {t u A : Term 0 []}
     (h : ValidEqTerm₀ sig ι t u A) : ValidEqTerm₀ sig ι u t A :=
   ⟨h.1, h.2.symm h.1.1⟩
@@ -238,8 +241,9 @@ theorem EqTermClause.trans {sig : Signature} {ι : Interpretation} {t u w A : Te
     cases Computesι.det hd hA hA'
     exact ⟨A₀, R, hA, hR, (hR.isPer hd).trans htu ((hR'.unique hd hR _ _).1 huw)⟩
 
--- ADE: `transEqTerm`, in `Definition/LogicalRelation/Properties/Transitivity.agda`.
-/-- `Σ ⊨ t ≡ u : A` is transitive. -/
+/-- `Σ ⊨ t ≡ u : A` is transitive.
+
+ADE: [`transEqTerm`][ADE], in `Definition/LogicalRelation/Properties/Transitivity.agda`. -/
 theorem ValidEqTerm₀.trans {sig : Signature} {ι : Interpretation} {t u w A : Term 0 []}
     (h : ValidEqTerm₀ sig ι t u A) (h' : ValidEqTerm₀ sig ι u w A) : ValidEqTerm₀ sig ι t w A :=
   ⟨h.1, h.2.trans h.1.1 h'.2⟩
@@ -274,8 +278,9 @@ theorem EqTermClause.conv {sig : Signature} {ι : Interpretation} {t u A B : Ter
     refine ⟨fun _ => ⟨B₀, v, w, R, hB, ht, hu, hB₀, hvw⟩, fun hpB => ?_⟩
     exact ⟨B₀, R, hB, hB₀, hB₀.prop_any hd (hpB.isProp hd hB) hvw⟩
 
--- ADE: `convEqTerm₁`, in `Definition/LogicalRelation/Properties/Conversion.agda`.
-/-- `Σ ⊨ t ≡ u : A` and `Σ ⊨ A ≡ B` give `Σ ⊨ t ≡ u : B`. -/
+/-- `Σ ⊨ t ≡ u : A` and `Σ ⊨ A ≡ B` give `Σ ⊨ t ≡ u : B`.
+
+ADE: [`convEqTerm₁`][ADE], in `Definition/LogicalRelation/Properties/Conversion.agda`. -/
 theorem ValidEqTerm₀.conv {sig : Signature} {ι : Interpretation} {t u A B : Term 0 []}
     (h : ValidEqTerm₀ sig ι t u A) (hAB : ValidEqType₀ sig ι A B) : ValidEqTerm₀ sig ι t u B :=
   ⟨hAB.right, h.2.conv hAB.1 hAB.2⟩
@@ -370,8 +375,9 @@ theorem EqTypeClause.red_iff {sig : Signature} {ι : Interpretation} {A A' B : T
     EqTypeClause sig ι A B ↔ EqTypeClause sig ι A' B := by
   simp only [EqTypeClause, Computesι.red_iff hd h]
 
--- ADE: `redSubst*`, in `Definition/LogicalRelation/Properties/Reduction.agda`.
-/-- `Σ ⊨ A ≡ B` holds exactly when `Σ ⊨ A' ≡ B` does, for a step `A ⟶ A'`. -/
+/-- `Σ ⊨ A ≡ B` holds exactly when `Σ ⊨ A' ≡ B` does, for a step `A ⟶ A'`.
+
+ADE: [`redSubst*`][ADE], in `Definition/LogicalRelation/Properties/Reduction.agda`. -/
 theorem ValidEqType₀.red_iff {sig : Signature} {ι : Interpretation} {A A' B : Term 0 []}
     (hd : sig.Distinct) (h : Red (sig.interpret ι) A A') :
     ValidEqType₀ sig ι A B ↔ ValidEqType₀ sig ι A' B := by
@@ -395,8 +401,9 @@ theorem EqTermClause.red_type_iff {sig : Signature} {ι : Interpretation} {t u A
     EqTermClause sig ι t u A ↔ EqTermClause sig ι t u A' := by
   simp only [EqTermClause, ComputesToProp.red_iff hd h, Computesι.red_iff hd h]
 
--- ADE: `redSubst*Term`, in `Definition/LogicalRelation/Properties/Reduction.agda`.
-/-- `Σ ⊨ t ≡ u : A` holds exactly when `Σ ⊨ t' ≡ u : A` does, for a step `t ⟶ t'`. -/
+/-- `Σ ⊨ t ≡ u : A` holds exactly when `Σ ⊨ t' ≡ u : A` does, for a step `t ⟶ t'`.
+
+ADE: [`redSubst*Term`][ADE], in `Definition/LogicalRelation/Properties/Reduction.agda`. -/
 theorem ValidEqTerm₀.red_iff {sig : Signature} {ι : Interpretation} {t t' u A : Term 0 []}
     (hd : sig.Distinct) (h : Red (sig.interpret ι) t t') :
     ValidEqTerm₀ sig ι t u A ↔ ValidEqTerm₀ sig ι t' u A := by
@@ -424,8 +431,9 @@ theorem ValidEqTerm₀.red_type_iff {sig : Signature} {ι : Interpretation} {t u
 
 /-! ## Sorts -/
 
--- ADE: `⊩≡∷U→⊩≡`, in `Definition/LogicalRelation/Substitution/Introductions/Universe.agda`.
-/-- `(U_type≡)`, closed: equal terms of a universe are equal types. -/
+/-- `(U_type≡)`, closed: equal terms of a universe are equal types.
+
+ADE: [`⊩≡∷U→⊩≡`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Universe.agda`. -/
 theorem ValidEqTerm₀.univType {sig : Signature} {ι : Interpretation} {A B : Term 0 []}
     {l : Level 0} (h : ValidEqTerm₀ sig ι A B (.sort ⟨.type, l⟩)) : ValidEqType₀ sig ι A B := by
   obtain ⟨⟨hd, -⟩, hcl⟩ := h
@@ -459,9 +467,10 @@ theorem ValidEqTerm₀.propType {sig : Signature} {ι : Interpretation} {A B : T
     | codata _ _ _ hv => cases hv
   | prop _ _ hp => exact absurd ⟨_, _, hp⟩ not_isProp_sort
 
--- ADE: `⊩U≡U∷U`, in `Definition/LogicalRelation/Substitution/Introductions/Universe.agda`.
 /-- `(U_≡)` and `(Ω_≡)`, closed: two sorts of the same quality at levels of the same value are equal
-terms of the universe above the level of the first, in a signature whose names are distinct. -/
+terms of the universe above the level of the first, in a signature whose names are distinct.
+
+ADE: [`⊩U≡U∷U`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Universe.agda`. -/
 theorem ValidEqTerm₀.sort {sig : Signature} {ι : Interpretation} (hd : sig.Distinct)
     {q : Quality} {l₁ l₂ : Level 0} (hl : l₁ ≈ l₂) :
     ValidEqTerm₀ sig ι (.sort ⟨q, l₁⟩) (.sort ⟨q, l₂⟩) (.sort ⟨.type, .succ l₁⟩) := by

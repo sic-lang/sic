@@ -7,8 +7,8 @@ public import Sic.Grading.Grade
 
 This module defines the modes of annex 05 of RFC 36: a mode is the setting in which the usage of a
 term is checked, named after the grade with which a variable checked in this mode uses itself.
-ADE have the two modes `𝟘ᵐ` and `𝟙ᵐ`, which are `00ᵐ` and `11ᵐ` here: the mode `01ᵐ` is added so
-that an erased term still counts all its uses.
+ADE have the two modes [`𝟘ᵐ`][ADE] and [`𝟙ᵐ`][ADE], which are `00ᵐ` and `11ᵐ` here: the mode `01ᵐ`
+is added so that an erased term still counts all its uses.
 -/
 
 @[expose] public section
@@ -17,10 +17,11 @@ namespace Sic.Grading
 
 open Sic.Math
 
--- ADE: `Mode`, in `Graded/Mode.agda`, which has the modes `𝟘ᵐ` and `𝟙ᵐ` only.
 /--
 A mode of the core.
 RFC: `\mathsf{syntax}_m`
+
+ADE: [`Mode`][ADE], in `Graded/Mode/Instances/Zero-one.agda`.
 -/
 inductive Mode where
   /-- `00ᵐ`: no use. -/
@@ -31,8 +32,9 @@ inductive Mode where
   | oneOne
   deriving DecidableEq
 
--- ADE: `Mode`, in `Graded/Mode.agda`.
-/-- A mode of ADE, over a modality that here is the multiplicities. -/
+/-- A mode of ADE, over a modality that here is the multiplicities.
+
+ADE: [`Mode`][ADE], in `Graded/Mode/Instances/Zero-one.agda`. -/
 inductive Multiplicity.Mode where
   /-- `𝟘ᵐ`. -/
   | zero
@@ -47,9 +49,10 @@ instance {P : Mode → Prop} [DecidablePred P] : Decidable (∀ m, P m) :=
   decidable_of_iff (P zeroZero ∧ P zeroOne ∧ P oneOne)
     ⟨fun ⟨h₁, h₂, h₃⟩ m => by cases m <;> assumption, fun h => ⟨h _, h _, h _⟩⟩
 
--- ADE: `⌜_⌝`, in `Graded/Mode.agda`.
 /-- The grade `⌜m⌝` with which a variable checked in the mode `m` uses itself.
-RFC: `\mathsf{grade}_m` -/
+RFC: `\mathsf{grade}_m`
+
+ADE: [`⌜_⌝`][ADE], in `Graded/Mode.agda`. -/
 def grade : Mode → Grade
   | zeroZero => .zero
   | zeroOne => .noneLinear
@@ -59,10 +62,11 @@ end Mode
 
 namespace Grade
 
--- ADE: `⌞_⌟`, in `Graded/Mode.agda`.
 /-- The mode `⌞p⌟` in which a term used with the grade `p` is checked, `01ᵐ` for the grades of the
 proofs, the specifications and the permissions.
-RFC: `\mathsf{mode}_p` -/
+RFC: `\mathsf{mode}_p`
+
+ADE: [`⌞_⌟`][ADE], in `Graded/Mode.agda`. -/
 def mode (p : Grade) : Mode :=
   match p.run, p.total with
   | .zero, .zero => .zeroZero
@@ -73,18 +77,20 @@ end Grade
 
 namespace Mode
 
--- ADE: `_·ᵐ_`, in `Graded/Mode.agda`.
 /-- The product of two modes, `m₁ ·ᵐ m₂`.
-RFC: `\mathsf{product}_m.{\cdot}` -/
+RFC: `\mathsf{product}_m.{\cdot}`
+
+ADE: [`_·ᵐ_`][ADE], in `Graded/Mode.agda`. -/
 def mul (m₁ m₂ : Mode) : Mode :=
   (m₁.grade * m₂.grade).mode
 
 @[inherit_doc] infixr:70 " ·ᵐ " => mul
 
--- ADE: `_ᵐ·_`, in `Graded/Mode.agda`.
 /-- The mode `m ⊙ p`, in which a subterm used with the grade `p` is checked inside a term checked in
 the mode `m`, so that a subterm, once erased, stays erased.
-RFC: `\mathsf{product}_m.{\odot}` -/
+RFC: `\mathsf{product}_m.{\odot}`
+
+ADE: [`_ᵐ·_`][ADE], in `Graded/Mode.agda`. -/
 def odot (m : Mode) (p : Grade) : Mode :=
   m ·ᵐ p.mode
 
@@ -119,8 +125,9 @@ instance {P : Mode → Prop} [DecidablePred P] : Decidable (∀ m, P m) :=
   decidable_of_iff (P .zero ∧ P .one)
     ⟨fun ⟨h₁, h₂⟩ m => by cases m <;> assumption, fun h => ⟨h _, h _⟩⟩
 
--- ADE: `⌜_⌝`, in `Graded/Mode.agda`.
-/-- The multiplicity `⌜m⌝` with which a variable checked in the mode `m` uses itself. -/
+/-- The multiplicity `⌜m⌝` with which a variable checked in the mode `m` uses itself.
+
+ADE: [`⌜_⌝`][ADE], in `Graded/Mode.agda`. -/
 def multiplicity : Mode → Multiplicity
   | .zero => .zero
   | .one => .one
@@ -129,8 +136,9 @@ end Multiplicity.Mode
 
 namespace Multiplicity
 
--- ADE: `⌞_⌟`, in `Graded/Mode.agda`.
-/-- The mode `⌞π⌟` in which a term used with the multiplicity `π` is checked. -/
+/-- The mode `⌞π⌟` in which a term used with the multiplicity `π` is checked.
+
+ADE: [`⌞_⌟`][ADE], in `Graded/Mode.agda`. -/
 def mode : Multiplicity → Mode
   | .zero => .zero
   | _ => .one
@@ -139,14 +147,16 @@ end Multiplicity
 
 namespace Multiplicity.Mode
 
--- ADE: `_·ᵐ_`, in `Graded/Mode.agda`.
-/-- The product of two modes of ADE, `m₁ ·ᵐ m₂`. -/
+/-- The product of two modes of ADE, `m₁ ·ᵐ m₂`.
+
+ADE: [`_·ᵐ_`][ADE], in `Graded/Mode.agda`. -/
 def mul (m₁ m₂ : Mode) : Mode :=
   (m₁.multiplicity * m₂.multiplicity).mode
 
--- ADE: `_ᵐ·_`, in `Graded/Mode.agda`.
 /-- The mode `m ⊙ π`, in which a subterm used with the multiplicity `π` is checked inside a term
-checked in the mode `m`. -/
+checked in the mode `m`.
+
+ADE: [`_ᵐ·_`][ADE], in `Graded/Mode.agda`. -/
 def odot (m : Mode) (π : Multiplicity) : Mode :=
   mul m π.mode
 
@@ -173,8 +183,9 @@ The three modes form a mode structure of ADE over the grades. -/
 
 end Mode
 
--- ADE: `IsMode`, in `Graded/Mode.agda`.
-/-- The laws of a mode structure of ADE, which the modes satisfy over the grades. -/
+/-- The laws of a mode structure of ADE, which the modes satisfy over the grades.
+
+ADE: [`IsMode`][ADE], in `Graded/Mode.agda`. -/
 structure IsModeStructure : Prop where
   /-- The product of modes is associative.
   RFC: `\mathsf{structure}_m.\mathsf{assoc}` -/
@@ -221,7 +232,6 @@ structure IsModeStructure : Prop where
 
 namespace Mode
 
--- ADE: `Zero-one-isMode`, in `Graded/Mode/Instances/Zero-one.agda`.
 /-- The modes form a mode structure over the grades.
 RFC: `\mathsf{structure}_m.\mathsf{assoc}`
 RFC: `\mathsf{structure}_m.\mathsf{comm}`
@@ -236,7 +246,9 @@ RFC: `\mathsf{structure}_m.\mathsf{runit}`
 RFC: `\mathsf{structure}_m.\mathsf{lunit}`
 RFC: `\mathsf{structure}_m.\mathsf{order}`
 RFC: `\mathsf{structure}_m.\mathsf{mode}_{+}`
-RFC: `\mathsf{structure}_m.\mathsf{mode}_{\wedge}` -/
+RFC: `\mathsf{structure}_m.\mathsf{mode}_{\wedge}`
+
+ADE: [`Zero-one-isMode`][ADE], in `Graded/Mode/Instances/Zero-one.agda`. -/
 theorem modeStructure : IsModeStructure := by decide_laws
 
 theorem run_odot :

@@ -11,8 +11,9 @@ variables: a term renamed by `α` reads each of its new variables as the variabl
 it read, `α_* ν`, the sum of their multiplicities, which the representation of the variables by de
 Bruijn indices needs, since the RFC names its variables.
 
-ADE prove that the usage is kept by the weakenings, `wkUsage`, in `Graded/Usage/Weakening.agda`, for
-the terms of their type theory, whose target language has no usage.
+ADE prove that the usage is kept by the weakenings, [`wkUsage`][ADE], in
+`Graded/Usage/Weakening.agda`, for the terms of their type theory, whose target language has no
+usage.
 -/
 
 @[expose] public section
@@ -21,25 +22,28 @@ namespace Sic.Core
 
 open Sic.Grading
 
--- ADE: `wkConₘ`, in `Graded/Context/Weakening.agda`.
 /-- `α_* ν`: the multiplicities of the variables renamed by `α`, each variable reading as the sum
-of the multiplicities of the variables that `α` sends to it, `0` for none. -/
+of the multiplicities of the variables that `α` sends to it, `0` for none.
+
+ADE: [`wkConₘ`][ADE], in `Graded/Context/Weakening.agda`. -/
 def _root_.Sic.Grading.MultiplicityVector.rename {n m : Nat} (α : TargetRen n m)
     (ν : MultiplicityVector m) : MultiplicityVector n :=
   fun y => Multiplicity.sum fun x => if α x = y then ν x else .zero
 
 namespace MultiplicityVector
 
--- ADE: `wk-𝟘ᶜ`, in `Graded/Context/Weakening.agda`.
-/-- The zero vector renamed is the zero vector. -/
+/-- The zero vector renamed is the zero vector.
+
+ADE: [`wk-𝟘ᶜ`][ADE], in `Graded/Context/Weakening.agda`. -/
 theorem rename_zero {n m : Nat} (α : TargetRen n m) :
     MultiplicityVector.rename α (𝟘ᵛ : MultiplicityVector m) = 𝟘ᵛ :=
   funext fun _ => by
     simp only [MultiplicityVector.rename, Sic.Math.Vector.zero, ite_self]
     exact Multiplicity.sum_zero
 
--- ADE: `wk-+ᶜ`, in `Graded/Context/Weakening.agda`.
-/-- The sum of two vectors renamed is the sum of their renamings. -/
+/-- The sum of two vectors renamed is the sum of their renamings.
+
+ADE: [`wk-+ᶜ`][ADE], in `Graded/Context/Weakening.agda`. -/
 theorem rename_add {n m : Nat} (α : TargetRen n m) (ν₁ ν₂ : MultiplicityVector m) :
     MultiplicityVector.rename α (ν₁ +ᶜ ν₂) =
       MultiplicityVector.rename α ν₁ +ᶜ MultiplicityVector.rename α ν₂ :=
@@ -52,8 +56,9 @@ theorem rename_add {n m : Nat} (α : TargetRen n m) (ν₁ ν₂ : MultiplicityV
     · rfl
     · rfl
 
--- ADE: `wk-·ᶜ`, in `Graded/Context/Weakening.agda`.
-/-- A vector multiplied by `π` renamed is its renaming multiplied by `π`. -/
+/-- A vector multiplied by `π` renamed is its renaming multiplied by `π`.
+
+ADE: [`wk-·ᶜ`][ADE], in `Graded/Context/Weakening.agda`. -/
 theorem rename_smul {n m : Nat} (α : TargetRen n m) (π : Multiplicity) (ν : MultiplicityVector m) :
     MultiplicityVector.rename α (π ·ᶜ ν) = π ·ᶜ MultiplicityVector.rename α ν :=
   funext fun y => by
@@ -65,8 +70,9 @@ theorem rename_smul {n m : Nat} (α : TargetRen n m) (π : Multiplicity) (ν : M
     · rfl
     · cases π <;> rfl
 
--- ADE: `wk-≤ᶜ`, in `Graded/Context/Weakening.agda`.
-/-- The renaming keeps the order. -/
+/-- The renaming keeps the order.
+
+ADE: [`wk-≤ᶜ`][ADE], in `Graded/Context/Weakening.agda`. -/
 theorem rename_le {n m : Nat} (α : TargetRen n m) {ν₁ ν₂ : MultiplicityVector m} (h : ν₁ ≤ᶜ ν₂) :
     MultiplicityVector.rename α ν₁ ≤ᶜ MultiplicityVector.rename α ν₂ := fun _ =>
   Multiplicity.sum_le fun x => by
@@ -74,8 +80,9 @@ theorem rename_le {n m : Nat} (α : TargetRen n m) {ν₁ ν₂ : MultiplicityVe
     · exact h x
     · exact Multiplicity.le_refl' _
 
--- ADE: `wk-,≔`, in `Graded/Context/Weakening.agda`.
-/-- The vector of one read of `x` renamed is the vector of one read of `α x`. -/
+/-- The vector of one read of `x` renamed is the vector of one read of `α x`.
+
+ADE: [`wk-,≔`][ADE], in `Graded/Context/Weakening.agda`. -/
 theorem rename_update {n m : Nat} (α : TargetRen n m) (x : Fin m) :
     MultiplicityVector.rename α (MultiplicityVector.update 𝟘ᵛ x .one) =
       MultiplicityVector.update 𝟘ᵛ (α x) .one :=
@@ -174,8 +181,9 @@ end MultiplicityVector
 
 mutual
 
--- ADE: `wkUsage`, in `Graded/Usage/Weakening.agda`.
-/-- A term renamed by `α` reads its variables as `α_* ν`. -/
+/-- A term renamed by `α` reads its variables as `α_* ν`.
+
+ADE: [`wkUsage`][ADE], in `Graded/Usage/Weakening.agda`. -/
 theorem Target.Usage.rename {n m : Nat} (α : TargetRen n m) :
     {ν : MultiplicityVector m} → {M : Target m} → Target.Usage ν M →
       Target.Usage (MultiplicityVector.rename α ν) (M.rename α)

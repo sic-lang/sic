@@ -17,7 +17,7 @@ quantifies over the closed terms of its fields, which a larger signature may add
 meaningful in a signature need not be in a larger one, while the typing ensures that it is.
 
 ADE extend the typed judgments and the typed reductions along a well-formed extension of their
-context of definitions, `» ∇′ ⊇ ∇`, on which their logical relation is defined.
+context of definitions, [`» ∇′ ⊇ ∇`][ADE], on which their logical relation is defined.
 -/
 
 @[expose] public section

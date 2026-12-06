@@ -10,7 +10,7 @@ named, and each kind of objects proves that it satisfies them.
 The laws that follow from those of a modality are theorems on its structure, which every modality
 gets.
 
-ADE state the laws of the modalities as the fields of their record `Modality`, in
+ADE state the laws of the modalities as the fields of their record [`Modality`][ADE], in
 `Graded/Modality.agda`.
 -/
 
@@ -21,9 +21,10 @@ namespace Sic.Math
 /-- The meet, written as in Mathlib, on which this package does not depend. -/
 infixl:69 " ⊓ " => min
 
--- ADE: the field `+-·-Semiring` of `Modality`, in `Graded/Modality.agda`.
 /-- The addition and the multiplication of `α` form a semiring, whose zero is `zero` and whose unit
-is `one`. -/
+is `one`.
+
+ADE: [`+-·-Semiring`][ADE], in `Graded/Modality.agda`. -/
 structure IsSemiring (α : Type) [Add α] [Mul α] (zero one : α) : Prop where
   /-- The addition is associative.
   RFC: `\mathsf{semiring}_\xi.\mathsf{assoc}_{+}` -/
@@ -54,8 +55,9 @@ theorem IsSemiring.add_zero {α : Type} [Add α] [Mul α] {zero one : α}
     (h : IsSemiring α zero one) (a : α) : a + zero = a :=
   (h.add_comm _ _).trans (h.zero_add _)
 
--- ADE: the field `∧-Semilattice` of `Modality`, in `Graded/Modality.agda`.
-/-- The meet of `α` makes it a semilattice. -/
+/-- The meet of `α` makes it a semilattice.
+
+ADE: [`∧-Semilattice`][ADE], in `Graded/Modality.agda`. -/
 structure IsMeetSemilattice (α : Type) [Min α] : Prop where
   /-- The meet is associative.
   RFC: `\mathsf{meet}_\xi.\mathsf{assoc}` -/
@@ -67,9 +69,11 @@ structure IsMeetSemilattice (α : Type) [Min α] : Prop where
   RFC: `\mathsf{meet}_\xi.\mathsf{idem}` -/
   meet_idem : ∀ a : α, a ⊓ a = a
 
--- ADE: `_DistributesOver_`, of the standard library of Agda, in `Tools/Algebra.agda`, which the
--- fields `·-distrib-∧` and `+-distrib-∧` of `Modality` use, in `Graded/Modality.agda`.
-/-- The operation `mul` of `α` distributes over its operation `add`. -/
+/-- The operation `mul` of `α` distributes over its operation `add`.
+
+ADE: [`·-distrib-∧`][ADE], in `Graded/Modality.agda`.
+
+ADE: [`+-distrib-∧`][ADE], in `Graded/Modality.agda`. -/
 structure DistributesOver {α : Type} (mul add : α → α → α) : Prop where
   /-- `mul` distributes on the left.
   RFC: `{\cdot}{+}_\xi.\mathsf{left}`
@@ -82,7 +86,6 @@ structure DistributesOver {α : Type} (mul add : α → α → α) : Prop where
   RFC: `{+}{\wedge}_\xi.\mathsf{right}` -/
   right : ∀ a b c : α, mul (add b c) a = add (mul b a) (mul c a)
 
--- ADE: `IsLeftSemimodule`, of the standard library of Agda, in `Tools/Algebra.agda`.
 /-- The addition `addV` and the multiplication `smulV` by the elements of `R` make `V` a module over
 the semiring `R`, whose zero is `zero` and whose unit is `one`, the zero of `V` being `zeroV`.
 The operations of `V` are parameters, as the relation of `IsPreorder`, so that the structure applies
@@ -117,8 +120,9 @@ structure IsModule (R V : Type) [Add R] [Mul R] (zero one : R)
   RFC: `\mathsf{module}_\mu.\mathsf{rzero}_{\cdot}` -/
   smul_zero : ∀ p : R, smulV p zeroV = zeroV
 
--- ADE: `Has-well-behaved-zero`, in `Graded/Modality.agda`.
-/-- `zero` is a well-behaved zero of `α`, whose unit is `one`. -/
+/-- `zero` is a well-behaved zero of `α`, whose unit is `one`.
+
+ADE: [`Has-well-behaved-zero`][ADE], in `Graded/Modality.agda`. -/
 structure HasWellBehavedZero (α : Type) [Add α] [Mul α] [Min α] (zero one : α) : Prop where
   /-- The zero is not the unit.
   RFC: `0_\xi.1` -/
@@ -141,8 +145,9 @@ def order {α : Type} [Min α] (a b : α) : Prop :=
 instance {α : Type} [Min α] [DecidableEq α] (a b : α) : Decidable (order a b) :=
   inferInstanceAs (Decidable (a = a ⊓ b))
 
--- ADE: `Modality`, in `Graded/Modality.agda`.
-/-- `α` is a modality, whose zero is `zero` and whose unit is `one`. -/
+/-- `α` is a modality, whose zero is `zero` and whose unit is `one`.
+
+ADE: [`Modality`][ADE], in `Graded/Modality.agda`. -/
 structure IsModality (α : Type) [Add α] [Mul α] [Min α] (zero one : α) : Prop where
   /-- The addition and the multiplication form a semiring. -/
   semiring : IsSemiring α zero one

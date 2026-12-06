@@ -20,4 +20,5 @@
 # Lean that doc-gen4 requires, which is the one of flake.lock.
 /theory/docbuild/.lake/
 /theory/docbuild/SicDocs.lean
+/theory/docbuild/docs/
 /theory/docbuild/lean-toolchain

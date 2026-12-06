@@ -66,9 +66,10 @@ theorem join_isLeast : ∀ s₁ s₂ : Quality, Math.IsLeastUpperBound (· ≤ �
 
 end Quality
 
--- ADE: `U`, in `Definition/Untyped.agda`, for the universes `U_l` only.
 /-- A sort `κ` over `k` level variables, `s_l`: `U_l` or `Ω_l`.
-RFC: `\mathsf{syntax}_\kappa` -/
+RFC: `\mathsf{syntax}_\kappa`
+
+ADE: [`U`][ADE], in `Definition/Untyped.agda`. -/
 structure Universe (k : Nat) where
   /-- `U` or `Ω`. -/
   quality : Quality

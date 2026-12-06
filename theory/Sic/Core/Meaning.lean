@@ -30,9 +30,9 @@ types whose levels have the same values, which `Sic.Core.Meaning.Levels` proves.
 ADE give no meaning to the judgments: their logical relation is defined on the typed reduction, for
 the decidability of the conversion, and it is not a model of the type theory in the computations.
 The formalization of the logical relation by Pujet defines it on the typed reduction too, for the
-normalization, the canonicity and the consistency; it ties the relations of its two levels, `kit`,
-each given those of the levels below it, `logRelRec`, as `levelRel` ties those of every level `n`,
-by a recursion on `n`.
+normalization, the canonicity and the consistency; it ties the relations of its two levels,
+[`kit`][Pujet], each given those of the levels below it, [`logRelRec`][Pujet], as `levelRel` ties
+those of every level `n`, by a recursion on `n`.
 -/
 
 @[expose] public section
@@ -43,8 +43,11 @@ open Sic.Grading
 
 /-! ## Relations of the Levels -/
 
--- Pujet: `kit` and `logRelRec`, in `Definition/LogicalRelation.agda`.
-/-- The relations of the sorts of the level `n`, defined after those of the levels below it. -/
+/-- The relations of the sorts of the level `n`, defined after those of the levels below it.
+
+Pujet: [`kit`][Pujet], in `Definition/LogicalRelation.agda`.
+
+Pujet: [`logRelRec`][Pujet], in `Definition/LogicalRelation.agda`. -/
 def levelRel (sig : Signature) (ι : Interpretation) (n : Nat) : LevelRel :=
   ⟨UnivRel sig ι n fun m _ => levelRel sig ι m, PropRel sig ι n fun m _ => levelRel sig ι m,
     fun P => RunUnivRel sig ι P n fun m _ => levelRel sig ι m⟩
