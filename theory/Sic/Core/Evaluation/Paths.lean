@@ -254,10 +254,9 @@ theorem Heap.EnvSum.toEnvReach {H : Heap} {g : Heap.Annotation} {n : Nat} {E : L
   | .nil => .nil
   | .cons hc h hE => .cons hc h hE.toEnvReach
 
-/-! ## References
+/-! ## Addresses Referred To
 
-A reach refers only to addresses of its heap, and the reach of positions or of an environment refers
-to what the values of its positions or of its cells refer to. -/
+An address that a reach refers to is an address of its heap. -/
 
 theorem Heap.ValueReach.lt {H : Heap} {g : Heap.Annotation} {ℓ : Nat} {U : Demand}
     (h : Heap.ValueReach H g ℓ U) {b : Nat} (hb : U b ≠ .zero) : b < H.length :=
@@ -267,6 +266,10 @@ theorem Heap.EnvReach.lt {H : Heap} {g : Heap.Annotation} {n : Nat} {E : List Na
     {ν : MultiplicityVector n} {U : Demand} (h : Heap.EnvReach H g E ν U) {b : Nat}
     (hb : U b ≠ .zero) : b < H.length :=
   Nat.lt_of_not_le fun hle => hb (h.eq_zero b hle)
+
+/-! ## Reaches of the Values Held
+
+The value at each position, and the value that the cell of each variable binds, have a reach. -/
 
 theorem Heap.PositionsReach.get {H : Heap} {g : Heap.Annotation} : {πs : List Multiplicity} →
     {as : List Nat} → {U : Demand} → Heap.PositionsReach H g πs as U → {k a : Nat} →
@@ -281,6 +284,11 @@ theorem Heap.EnvReach.get {H : Heap} {g : Heap.Annotation} : {n : Nat} → {E : 
     cases x using Fin.cases with
     | zero => cases hx; exact ⟨_, _, _, hc, h⟩
     | succ x => exact hE.get x (by simpa using hx)
+
+/-! ## References Through the Values Held
+
+The reach of positions or of an environment refers to what the values of its positions or of its
+cells refer to. -/
 
 theorem Heap.PositionsReach.ne_zero {H : Heap} {g : Heap.Annotation} {b : Nat} :
     {πs : List Multiplicity} → {as : List Nat} → {U : Demand} → Heap.PositionsReach H g πs as U →
