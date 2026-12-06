@@ -106,15 +106,14 @@ theorem glb_add {I : Type} (p q : I → Grade) {g h k : Grade} (hg : IsGLB (rang
 -- ADE: `·-GLBˡ` of `Has-well-behaved-GLBs`, in `Graded/Modality.agda`.
 /-- The multiplication by a grade commutes with the greatest lower bound of a family indexed by a
 non-empty set.
-RFC: `\textstyle\bigwedge{\cdot}_p`
-The proof is the finiteness of the grades: the grades `p` such that `l ≤ r · p` form a filter, which
-has a least element. -/
+RFC: `\textstyle\bigwedge{\cdot}_p` -/
 theorem glb_mul {I : Type} (p : I → Grade) (i₀ : I) (r : Grade) {g : Grade}
     (hg : IsGLB (range p) g) : IsGLB (range fun i => r * p i) (r * g) := by
   refine ⟨fun _ ⟨i, hi⟩ => hi ▸ mul_le_mul_left r _ _ (hg.1 (p i) ⟨i, rfl⟩), ?_⟩
   intro l hl
-  have filter : ∀ r l : Grade, (∃ p, l ≤ r * p) → ∃ f, ∀ p, l ≤ r * p ↔ f ≤ p := by decide
-  obtain ⟨f, hf⟩ := filter r l ⟨p i₀, hl _ ⟨i₀, rfl⟩⟩
+  have filter_has_least : ∀ r l : Grade, (∃ p, l ≤ r * p) → ∃ f, ∀ p, l ≤ r * p ↔ f ≤ p := by
+    decide
+  obtain ⟨f, hf⟩ := filter_has_least r l ⟨p i₀, hl _ ⟨i₀, rfl⟩⟩
   exact (hf g).2 (hg.2 f fun x ⟨i, hi⟩ => hi ▸ (hf (p i)).1 (hl _ ⟨i, rfl⟩))
 
 end Grade
