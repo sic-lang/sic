@@ -1166,9 +1166,9 @@ A field whose type is an instance of a type of the block is recursive, and a fie
 that of an instance is nested.
 The fields are checked in the signature `Σ`, which the block does not extend, so that the types of
 the block occur only in the recursive and the nested fields.
-The RFC writes the parameters themselves as the variables `x̄_Δ`, the same under every field; the
-Lean carries them as the arguments `ā` of the parameters in the scope of the fields, the identity
-renamed under the fields before, since de Bruijn indices shift under each field.
+The RFC writes the parameters themselves as the variables `x̄_Δ`, the same under every field.
+The Lean carries them as the arguments `ā` of the parameters in the scope of the fields, the
+identity renamed under the fields before, since de Bruijn indices shift under each field.
 -/
 inductive WfFields : Signature → (decl : TypeDeclaration) → Instance decl.sorts decl.grades →
     {Γ : Scope} → InstanceArgs decl.levels Γ decl.scope → Context decl.levels Γ →
@@ -1232,9 +1232,9 @@ The result of a destructor has a position when a parameter of `Π` occurs in it,
 declared types, and a destructor whose result is an instance of a type of the block is recursive.
 The arguments and the results are checked in the signature `Σ`, which the block does not extend, so
 that the types of the block occur only as the results of the recursive destructors.
-The RFC writes the parameters themselves as the variables `x̄_Δ`; the Lean carries them as the
-arguments `ā` of the parameters, renamed under the destructors before and under the arguments, as
-for the fields.
+The RFC writes the parameters themselves as the variables `x̄_Δ`.
+The Lean carries them as the arguments `ā` of the parameters, renamed under the destructors before
+and under the arguments, as for the fields.
 -/
 inductive WfDestructors : Signature → (decl : TypeDeclaration) → Instance decl.sorts decl.grades →
     {Γ : Scope} → {ns : List Name} → Nesting Nat Γ → InstanceArgs decl.levels Γ decl.scope →

@@ -22,8 +22,9 @@ sort is below the level of the sort of the lifting.
 The destructors lifted are those of the type at the observations of a term `t` of an instance of it
 at variables, which the lifting takes as its parameter `y`: the arguments of a destructor, at these
 observations, are a telescope of the context of `t`, and so are they, renamed and used more, in the
-context of the lifting; its result, at these observations, is a type of which the observation of `t`
-by the destructor is a term, so that its lifting at this observation is a type.
+context of the lifting.
+Its result, at these observations, is a type of which the observation of `t` by the destructor is a
+term, so that its lifting at this observation is a type.
 
 The proof is by structural recursion on the destructors that are lifted, as the relation of their
 lifting is: each destructor lifted extends the context of the lifting by a second-order variable,

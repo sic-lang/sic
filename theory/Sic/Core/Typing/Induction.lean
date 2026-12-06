@@ -27,8 +27,8 @@ ADE prove by recursion on their derivations, which Agda checks to terminate.
 namespace Sic.Core
 
 /-- The motives, one for each judgment, hold of every derivation of their judgments.
-The arguments of each motive are those of its judgment, then a derivation of it; a motive left out
-is the trivial one, true of every derivation. -/
+The arguments of each motive are those of its judgment, then a derivation of it.
+A motive left out is the trivial one, true of every derivation. -/
 structure Derivations.Conclusion
     (wfSig : ∀ (sig : Signature), WfSig sig → Prop := fun _ _ => True)
     (wfConstantDefinition :
