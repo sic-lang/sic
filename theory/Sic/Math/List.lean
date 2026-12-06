@@ -56,8 +56,7 @@ theorem List.getElem?_inj_of_nodup_map {α β : Type} {f : α → β} :
       exact absurd (hab.symm ▸ List.mem_map_of_mem (List.mem_of_getElem? ha)) h.1
     | i + 1, i' + 1, ha, hb => exact congrArg (· + 1) (List.getElem?_inj_of_nodup_map h.2 ha hb hab)
 
-/-- The position that `findIdx?` finds holds an element that satisfies the predicate, as
-`List.of_findIdx?_eq_some`, without its choice. -/
+/-- A counterpart of `List.of_findIdx?_eq_some` that does not depend on `Classical.choice`. -/
 theorem List.getElem?_of_findIdx?_eq_some {α : Type} {p : α → Bool} :
     {l : List α} → {i : Nat} → l.findIdx? p = some i → ∃ a, l[i]? = some a ∧ p a = true
   | [], _, h => nomatch h
@@ -223,9 +222,8 @@ theorem List.idxOf?_map_of_nodup {α β : Type} [BEq β] [LawfulBEq β] {f : α 
         List.idxOf?_map_of_nodup hn.2 ha]
       rfl
 
-/-- A list whose elements are distinct and all in a list `l₂` is not longer than `l₂`, as
-`List.Nodup.length_le_of_subset`, without its choice: removing the first element `a` of the list
-from `l₂` keeps the others in `l₂` and shortens it by one. -/
+/-- A counterpart of `List.Nodup.length_le_of_subset` that does not depend on `Classical.choice`:
+removing the first element `a` of the list from `l₂` keeps the others in `l₂` and shortens it by one. -/
 theorem List.length_le_of_nodup_subset {α : Type} [BEq α] [LawfulBEq α] :
     {l₁ l₂ : List α} → l₁.Nodup → (∀ a ∈ l₁, a ∈ l₂) → l₁.length ≤ l₂.length
   | [], _, _, _ => Nat.zero_le _

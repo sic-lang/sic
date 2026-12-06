@@ -65,8 +65,7 @@ instance : Min Multiplicity := ⟨meet⟩
 -- ADE: `_-_≡_`, in `Graded/Modality/Properties/Subtraction.agda`, a relation, with the cases of
 -- `supports-subtraction`, in `Graded/Modality/Instances/Zero-one-many.agda`.
 /-- The subtraction of the multiplicities: `π₁ - π₂` counts the uses left of `π₁` uses once `π₂` of
-them are taken, none when they are all taken, `0` being absorbing on the left and neutral on the
-right.
+them are taken, none when they are all taken.
 RFC: `\mathsf{op}_\pi.{-}` -/
 def sub : Multiplicity → Multiplicity → Multiplicity
   | zero, _ => zero
@@ -80,7 +79,7 @@ theorem sub_def (π₁ π₂ : Multiplicity) : π₁ - π₂ = sub π₁ π₂ :
 
 theorem meet_def (π₁ π₂ : Multiplicity) : π₁ ⊓ π₂ = meet π₁ π₂ := rfl
 
-/-- `Σπ̄`: the sum of the multiplicities `πs`, the first one first, `0` for none.
+/-- `Σπ̄`: the sum of the multiplicities `πs`.
 RFC: `\mathsf{op}_\pi.\Sigma` -/
 def sum : {n : Nat} → (Fin n → Multiplicity) → Multiplicity
   | 0, _ => zero
@@ -93,12 +92,12 @@ instance : LE Multiplicity where
 instance (π₁ π₂ : Multiplicity) : Decidable (π₁ ≤ π₂) :=
   inferInstanceAs (Decidable (π₁ = π₁ ⊓ π₂))
 
-/-- Decides a statement on all the multiplicities by checking each of the three. -/
+/-- Lets `decide` prove a statement on every multiplicity. -/
 instance {P : Multiplicity → Prop} [DecidablePred P] : Decidable (∀ π, P π) :=
   decidable_of_iff (P zero ∧ P one ∧ P omega)
     ⟨fun ⟨h₀, h₁, h₂⟩ π => by cases π <;> assumption, fun h => ⟨h _, h _, h _⟩⟩
 
-/-- Decides a statement on some multiplicity by checking each of the three. -/
+/-- Lets `decide` prove a statement on some multiplicity. -/
 instance {P : Multiplicity → Prop} [DecidablePred P] : Decidable (∃ π, P π) :=
   decidable_of_iff (P zero ∨ P one ∨ P omega)
     ⟨fun h => by rcases h with h | h | h <;> exact ⟨_, h⟩,
@@ -106,7 +105,7 @@ instance {P : Multiplicity → Prop} [DecidablePred P] : Decidable (∃ π, P π
 
 /-! The tables of the RFC, row by row, in the order `0`, `1`, `ω`. -/
 
-/-- The table of the addition, whose rows give the left operand.
+/-- The table of the addition.
 RFC: `\mathsf{table}_\pi.{+}` -/
 theorem add_table :
     [[zero + zero, zero + one, zero + omega],
@@ -115,7 +114,7 @@ theorem add_table :
     [[zero, one, omega], [one, omega, omega], [omega, omega, omega]] := by
   decide
 
-/-- The table of the multiplication, whose rows give the left operand.
+/-- The table of the multiplication.
 RFC: `\mathsf{table}_\pi.{\cdot}` -/
 theorem mul_table :
     [[zero * zero, zero * one, zero * omega],
@@ -124,7 +123,7 @@ theorem mul_table :
     [[zero, zero, zero], [zero, one, omega], [zero, omega, omega]] := by
   decide
 
-/-- The table of the meet, whose rows give the left operand.
+/-- The table of the meet.
 RFC: `\mathsf{table}_\pi.{\wedge}` -/
 theorem meet_table :
     [[zero ⊓ zero, zero ⊓ one, zero ⊓ omega],
@@ -133,7 +132,7 @@ theorem meet_table :
     [[zero, omega, omega], [omega, one, omega], [omega, omega, omega]] := by
   decide
 
-/-- The table of the subtraction, whose rows give the left operand.
+/-- The table of the subtraction.
 RFC: `\mathsf{table}_\pi.{-}` -/
 theorem sub_table :
     [[zero - zero, zero - one, zero - omega],
@@ -142,7 +141,7 @@ theorem sub_table :
     [[zero, zero, zero], [one, zero, omega], [omega, omega, omega]] := by
   decide
 
-/-- `ω` is below `0` and below `1`, while `0` and `1` are not comparable.
+/-- The comparisons of the multiplicities.
 RFC: `\mathsf{compare}_\pi` -/
 theorem order_table :
     omega ≤ zero ∧ omega ≤ one ∧ ¬ zero ≤ one ∧ ¬ one ≤ zero := by
@@ -182,8 +181,7 @@ theorem mul_le_mul_right' :
     ∀ π₁ π₂ π : Multiplicity, π₁ ≤ π₂ → π₁ * π ≤ π₂ * π := by
   decide
 
-/-- A multiplicity other than `0` times another is below it: the uses of a value at a weight other
-than `0` include those of the value. -/
+/-- The uses of a value at a weight other than `0` include those of the value. -/
 theorem mul_le_self : ∀ ϖ π : Multiplicity, ϖ ≠ .zero → ϖ * π ≤ π := by decide
 
 theorem mul_ne_zero : ∀ ϖ π : Multiplicity, ϖ ≠ .zero → π ≠ .zero → ϖ * π ≠ .zero := by decide
