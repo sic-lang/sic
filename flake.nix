@@ -12,8 +12,8 @@
       inputs.flake-parts.follows = "flake-parts";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # The RFCs that the metatheory formalizes, whose names the pages of the correspondence list:
-    # flake.lock pins the commit of the branch of RFC 36 until it is merged.
+    # The RFCs that the metatheory formalizes, whose names the pages of the correspondence list.
+    # The input follows the branch of RFC 36, which is under review.
     rfcs = {
       url = "github:sic-lang/rfcs/type-system";
       flake = false;
