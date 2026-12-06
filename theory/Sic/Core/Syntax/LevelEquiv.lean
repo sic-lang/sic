@@ -67,8 +67,8 @@ inductive Term.LevelEquiv {k : Nat} : {Γ : Scope} → Term k Γ → Term k Γ �
       {as₁ as₂ : InstanceArgs k Γ Δ} (c : Name) {ts₁ ts₂ : Terms k Γ} (h : Level.ListEquiv ls₁ ls₂)
       (has : InstanceArgs.LevelEquiv as₁ as₂) (hts : Terms.LevelEquiv ts₁ ts₂) :
       Term.LevelEquiv (.ctor D qs ls₁ ps as₁ c ts₁) (.ctor D qs ls₂ ps as₂ c ts₂)
-  /-- A recursor of an instance at equal levels, with arguments, a term, motives and branches
-  equal up to their levels, the sorts of their motives having the same quality at equal levels. -/
+  /-- A recursor of an instance at equal levels, with arguments, a term, motives and branches equal
+  up to their levels, the sorts of their motives having the same quality at equal levels. -/
   | recursor {Γ Δ : Scope} (r ς χ : Grade) (D : Name) (qs : List Quality)
       {ls₁ ls₂ : List (Level k)} (ps : List Grade) {as₁ as₂ : InstanceArgs k Γ Δ}
       {t₁ t₂ : Term k Γ} (s : Quality) {l₁ l₂ : Level k} {Cs₁ Cs₂ : Motives k Γ}

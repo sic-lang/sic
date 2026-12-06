@@ -96,8 +96,8 @@ theorem Var.split_liftN_empty {Γ : Scope} {e : Scope.Entry} :
 
 A substitution of the first order that gives each variable a variable, as a variable or as a term
 for a variable, is the renaming that these variables make, which shows that the arguments `x̄` of
-the new variables instantiate a term renamed under them as itself, so that
-`(x̄. x[x̄])[θ] = θ(x)`. -/
+the new variables instantiate a term renamed under them as itself, so that `(x̄. x[x̄])[θ] = θ(x)`.
+-/
 
 /-- The value `v` is the variable `y`, as a variable, or as a term for a variable. -/
 inductive Val.IsVar {Γ : Scope} : {a : Scope.Entry} → Var Γ a → Val k Γ a → Prop where

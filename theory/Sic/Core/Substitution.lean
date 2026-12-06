@@ -180,8 +180,8 @@ def Telescope.sorts {Γ : Scope} (κ : Universe k) :
   | 0 => .nil
   | n + 1 => .cons .zero ⟨.zero, .zero⟩ (.sort κ) (Telescope.sorts κ n)
 
-/-- The arguments that `f` gives for the names `names`, in order, for the telescope of as many
-type variables. -/
+/-- The arguments that `f` gives for the names `names`, in order, for the telescope of as many type
+variables. -/
 def Args.ofNames {Γ : Scope} (f : Name → Term k Γ) :
     (names : List Name) → Args k Γ (List.replicate names.length ⟨.zero, .zero⟩)
   | [] => .nil
@@ -234,8 +234,8 @@ theorem Destructors.grade_rename {Γ Δ : Scope} (d : Name) :
 
 /-! ## Substitutions of the First Order
 
-A substitution of the first order gives each variable a variable with the same entry, or a term
-for a variable, and substitutes every part of the syntax under the variables that it binds. -/
+A substitution of the first order gives each variable a variable with the same entry, or a term for
+a variable, and substitutes every part of the syntax under the variables that it binds. -/
 
 /-- What a substitution of the first order gives a variable whose entry is `e`. -/
 inductive Val (k : Nat) (Γ : Scope) : Scope.Entry → Type where
@@ -370,8 +370,8 @@ def DestructorBranches.subst₀ {Γ Δ : Scope} (σ : Subst₀ k Γ Δ) : Destru
 end
 
 /--
-`B[t̄ / Θ]`: the term `B`, over the new variables of a telescope, in which the arguments `t̄`
-are substituted for these variables, the first one first.
+`B[t̄ / Θ]`: the term `B`, over the new variables of a telescope, in which the arguments `t̄` are
+substituted for these variables, the first one first.
 RFC: `\mathsf{subst}_\Theta`
 -/
 def Term.instantiate {Γ : Scope} :
@@ -694,8 +694,8 @@ def Context.size {k : Nat} : {Γ : Scope} → Context k Γ → Nat
   | _, .var ctx _ => ctx.size + 1
   | _, .secondOrder (ps := ps) ctx _ _ _ => ctx.size + ps.length + 1
 
-/-- `κ[T]`: the sort of the type declaration at the instance `I` of the sort and grade variables
-and the levels `ls`.
+/-- `κ[T]`: the sort of the type declaration at the instance `I` of the sort and grade variables and
+the levels `ls`.
 RFC: `\mathsf{inst}_T` -/
 def TypeDeclaration.sortAt (decl : TypeDeclaration) (I : Instance decl.sorts decl.grades)
     (ls : Fin decl.levels → Level k) : Universe k :=

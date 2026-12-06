@@ -103,8 +103,8 @@ instance (κ₁ κ₂ : Universe k) : Decidable (κ₁ ≼ κ₂) := inferInstan
 
 /-! ### Properties
 
-The bound of the sorts is a preorder, in which two sorts at the same level have a least upper
-bound. -/
+The bound of the sorts is a preorder, in which two sorts at the same level have a least upper bound.
+-/
 
 /-- The bound of the sorts is a preorder.
 RFC: `\mathsf{preorder}_\kappa.\mathsf{refl}`

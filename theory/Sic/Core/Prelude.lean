@@ -30,8 +30,8 @@ open Sic.Grading
 
 /-! ## Declarations
 
-The prelude declares the unit, the pair and the type of positions, and a signature holds the
-prelude when it holds these three declarations. -/
+The prelude declares the unit, the pair and the type of positions, and a signature holds the prelude
+when it holds these three declarations. -/
 
 /-- `mk : ()`, the constructor of the unit. -/
 def Prelude.unitMk : Constructor 0 0 1 [] :=
@@ -111,8 +111,8 @@ def Prelude.pair : TypeDeclaration where
 /-- The scope of the parameters of the type of positions, `A` and `B`, the last one first. -/
 abbrev Prelude.stepScope : Scope := [.var, .var]
 
-/-- `next : (x : A ▶ p; 00ᵖ ◀ 11ᵖ)`, the constructor of a new state, which requires the ownership
-of a new value, that of every packing of arguments. -/
+/-- `next : (x : A ▶ p; 00ᵖ ◀ 11ᵖ)`, the constructor of a new state, which requires the ownership of
+a new value, that of every packing of arguments. -/
 def Prelude.stepNext : Constructor 1 3 2 Prelude.stepScope where
   name := "next"
   params ι := [⟨ι.grades 0, Grade.one⟩]
@@ -180,8 +180,8 @@ abbrev Prelude.pairArgs {Γ : Scope} (A : Term k Γ) (B : Term k (.var :: Γ)) :
   .snoc (.snoc .nil A) B
 
 /-- `⟨Θ⟩_{κ̄; l}`: the telescope `Θ`, whose entries live in the sorts `κ̄`, packed in the universe
-`U_l`, the nested pairs of its entries, with their grades and their requirements, which end with
-the unit of `U_l`; the Lean takes `U_l` for a sort that `κ̄` lacks, a case that the judgment
+`U_l`, the nested pairs of its entries, with their grades and their requirements, which end with the
+unit of `U_l`; the Lean takes `U_l` for a sort that `κ̄` lacks, a case that the judgment
 `Σ; Γ ⊢ Θ : κ̄ ≤ l` excludes.
 RFC: `\mathsf{pack}_\Theta` -/
 def Telescope.pack {Γ : Scope} : {ps : List Parameter} → Telescope k Γ ps → List (Universe k) →
@@ -283,8 +283,8 @@ the unit, which commutes with the substitutions. -/
 /-- `unpack_r u : ⟨Θ⟩_{κ̄; l} return C : κ with b`: the term `b`, over the variables of the
 telescope `Θ`, at the terms that the packed term `u` holds, by a recursor on each pair, then on the
 unit, each using its term with the grade `r`, with the motive `C` of the sort `κ`, which does not
-depend on the term eliminated; the pair and the unit have no nested field, and these recursors
-carry the ownership `11ᵖ` for the results of such fields.
+depend on the term eliminated; the pair and the unit have no nested field, and these recursors carry
+the ownership `11ᵖ` for the results of such fields.
 RFC: `\mathsf{unpack}`
 
 ADE: [`prodrec`][ADE], in `Definition/Untyped.agda`.
@@ -682,8 +682,8 @@ def Term.branchResult {k' : Nat} {Ψ Γ : Scope} (names : List Name) (B : Term k
 `T = D.{s̄; l̄; p̄} ā` of the sort `κ`, with the states `Ss` and the branches `gs`, the state of `D`
 being `Θ`, whose entries live in the sorts `κ̄`, resumed: a recursor on `v`, which unpacks a new
 state into the corecursor of `T` from it, and gives a term already built itself; the type of the
-positions has no nested field, and this recursor carries the ownership `11ᵖ` for the results of
-such fields.
+positions has no nested field, and this recursor carries the ownership `11ᵖ` for the results of such
+fields.
 RFC: `\mathsf{resume}` -/
 def Term.resume {Γ Δ : Scope} {ps' : List Parameter} (r : Grade) (D : Name) (qs : List Quality)
     (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Γ Δ) (Ss : States k Γ)
@@ -719,8 +719,7 @@ def Term.observed {Γ Δ : Scope} (names : List Name) (rec : Option Name) (r : G
 
 /-! ### Commutation of the Positions with the Substitutions
 
-The states, the positions, the resumption and the observed terms commute with the
-substitutions. -/
+The states, the positions, the resumption and the observed terms commute with the substitutions. -/
 
 theorem States.get_subst_eq {Γ Δ : Scope} (θ : Subst k Γ Δ) :
     (Ss : States k Δ) → (j : Nat) →
@@ -843,8 +842,8 @@ theorem Term.observed_subst {Γ Δ Ξ : Scope} (θ : Subst k Γ Δ) (names : Lis
 
 /-! ### Commutation of the Positions with the Instantiation of the Levels
 
-The packing, the unpacking, the states, the positions, the resumption and the observed terms
-commute with the instantiation of the level variables. -/
+The packing, the unpacking, the states, the positions, the resumption and the observed terms commute
+with the instantiation of the level variables. -/
 
 theorem Telescope.packLevel_subst {k' : Nat} (ls' : Fin k → Level k') :
     (κs : List (Universe k)) → (l : Level k) →

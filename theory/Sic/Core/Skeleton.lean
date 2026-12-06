@@ -10,8 +10,8 @@ a recursor runs when its term is erased, without the scope of the term of the ta
 it stands for: a skeleton mentions no variable, so that the shape of a nested result holds the
 skeleton of a motive, on whose term the recursor of the multiplicity `0` runs, whatever the scope of
 the branch that builds it.
-The skeleton of a data type is read from the signature alone; the term of the target language that
-a skeleton stands for is in `Sic/Core/Erasure.lean`.
+The skeleton of a data type is read from the signature alone; the term of the target language that a
+skeleton stands for is in `Sic/Core/Erasure.lean`.
 
 ADE have no skeletons.
 -/

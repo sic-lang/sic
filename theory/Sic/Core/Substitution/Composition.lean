@@ -681,8 +681,8 @@ theorem Term.subst₀_congr {Γ Δ : Scope} {σ σ' : Subst₀ k Γ Δ}
 
 /-! ### Instantiation
 
-The substitution `B[t̄ / Θ]` is a substitution of the first order, which commutes with the
-renamings and the substitutions of the first order. -/
+The substitution `B[t̄ / Θ]` is a substitution of the first order, which commutes with the renamings
+and the substitutions of the first order. -/
 
 /-- The substitution of the first order that `B[t̄ / Θ]` applies at once: each new variable of the
 scope becomes its argument. -/
@@ -1112,8 +1112,8 @@ end
 
 /-! ### Substitutions of the Second Order after Substitutions of the First Order
 
-A substitution of the second order after one of the first order is one of the first order after
-one of the second order, when the four swap. -/
+A substitution of the second order after one of the first order is one of the first order after one
+of the second order, when the four swap. -/
 
 /-- Substituting by `σ` then by `θ₁` is substituting by `θ₂` then by `σ'`, variable by variable:
 a variable that `σ` renames to `y` becomes `θ₁ y` either way, and a variable that `σ` replaces by
@@ -1593,9 +1593,9 @@ theorem InstanceArgs.toSubst_rename {Γ Δ : Scope} (α : Ren Γ Δ) :
 
 /-! ### Identity and Telescopes
 
-A substitution of the second order that gives each variable its own abstraction changes nothing,
-and a substitution of the first order then one of the second order are one substitution of the
-second order. -/
+A substitution of the second order that gives each variable its own abstraction changes nothing, and
+a substitution of the first order then one of the second order are one substitution of the second
+order. -/
 
 theorem Subst.lift_id_of {Γ : Scope} {b : Scope.Entry} {θ : Subst k Γ Γ}
     (h : ∀ {a} (x : Var Γ a), θ x = Var.eta x) :
@@ -1965,8 +1965,7 @@ theorem Telescope.subst₀_eq_subst {Γ Δ : Scope} {ps : List Parameter} (σ : 
 
 /-! ## Substitutions of the First Order as Renamings
 
-A substitution of the first order that gives each variable a variable renames by these
-variables. -/
+A substitution of the first order that gives each variable a variable renames by these variables. -/
 
 theorem Term.subst₀_eq_rename_of {Γ Δ : Scope} {σ : Subst₀ k Γ Δ} {α : Ren Γ Δ}
     (h : ∀ {a} (x : Var Δ a), σ x = .var (α x)) (t : Term k Δ) : t.subst₀ σ = t.rename α := by

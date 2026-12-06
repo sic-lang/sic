@@ -262,8 +262,8 @@ theorem Terms.length_substLevels {k' : Nat} (ls' : Fin k → Level k') {Γ : Sco
 
 /-! ## Motives at a Constructor
 
-The motive at a constructor applied to the new variables of its fields is the type of the branch
-of the constructor. -/
+The motive at a constructor applied to the new variables of its fields is the type of the branch of
+the constructor. -/
 
 /-- `C[T.c(x̄) / z]`: the motive `C`, over the term `z` it eliminates, at the constructor `c` of the
 instance `T = D.{s̄; l̄; p̄} ā` applied to the new variables `x̄` of its fields, whose entries have

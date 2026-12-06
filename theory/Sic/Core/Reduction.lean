@@ -13,12 +13,12 @@ import Sic.Core.Syntax.Terms
 This module defines the weak head reduction of annex 16 of RFC 36, `Σ ⊢ t ⟶ u`, the computation of
 the type theory: the meaning computes the closed terms, `Σ ⊢ t ⇓ v`, and the erasure is sound for
 this computation.
-The core reduces by the rule `(δ_⟶)`, which unfolds a definition, the data types by `(ι_⟶)`,
-which runs the branch of a constructor that a recursor eliminates, and `(rec_⟶)`, which reduces the
-term that a recursor eliminates, the codata types by `(β_⟶)`, which runs the branch of a
-destructor in the corecursor that it observes, and `(d_⟶)`, which reduces the term that an
-observation observes, and the equality by `(transp_⟶)`, which reduces a transport to its term,
-whatever its motive and its proof.
+The core reduces by the rule `(δ_⟶)`, which unfolds a definition, the data types by `(ι_⟶)`, which
+runs the branch of a constructor that a recursor eliminates, and `(rec_⟶)`, which reduces the term
+that a recursor eliminates, the codata types by `(β_⟶)`, which runs the branch of a destructor in
+the corecursor that it observes, and `(d_⟶)`, which reduces the term that an observation observes,
+and the equality by `(transp_⟶)`, which reduces a transport to its term, whatever its motive and its
+proof.
 Every rule but `(transp_⟶)` is a rule of the equality of the terms, so that a step that reduces no
 transport, at the head of a term or below a recursor or an observation, is an equality of the terms;
 the transport is equal to its term only between equal instances of its motive, `(transp_same)`, and
@@ -106,8 +106,7 @@ inductive Whnf (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Prop whe
   | ctor {Δ : Scope} (D : Name) (qs : List Quality) (ls : List (Level k)) (ps : List Grade)
       (as : InstanceArgs k Γ Δ) (c : Name) (ts : Terms k Γ) :
       Whnf sig (.ctor D qs ls ps as c ts)
-  /-- `corec_r T from t̄ return Θ̄ with ḡ`, a corecursor, which computes only when it is
-  observed.
+  /-- `corec_r T from t̄ return Θ̄ with ḡ`, a corecursor, which computes only when it is observed.
   Its counterpart in ADE is for the functions.
 
   ADE: [`lamₙ`][ADE], in `Definition/Untyped/Whnf.agda`. -/
