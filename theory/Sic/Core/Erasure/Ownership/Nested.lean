@@ -93,9 +93,7 @@ theorem TargetCorecBranches.Ownership.branches {Ω : Name → Multiplicity}
     have hg₂ : ρ * rest.factor ≠ .zero →
         ρ * (Shape.cons i c ρᵢ πs ϱs πs' ϱs' ψ ς' ψ₀ ς₀ next rest).factor ≠ .zero :=
       fun hn h0 => hn (Shape.mul_factor_cons_eq_zero h0).2
-    -- The recursor runs a recursion through the shape when it runs one through the result of a
-    -- destructor observed at run time.
-    have hg₃ : ρᵢ ≠ .zero → ρ * next.factor ≠ .zero →
+    have runs_through_result : ρᵢ ≠ .zero → ρ * next.factor ≠ .zero →
         ρ * (Shape.cons i c ρᵢ πs ϱs πs' ϱs' ψ ς' ψ₀ ς₀ next rest).factor ≠ .zero :=
       fun hρᵢ hn => hg₁ fun h0 => hn (Multiplicity.mul_mul_eq_zero _ _ _ hρᵢ h0)
     obtain ⟨hς', rfl, hnext, hrest⟩ := hσ
@@ -114,9 +112,8 @@ theorem TargetCorecBranches.Ownership.branches {Ω : Name → Multiplicity}
     · simp only [hρᵢ, ↓reduceIte]
       exact .erased _
     · simp only [hρᵢ, ↓reduceIte]
-      have hg := hg₃ hρᵢ
-      -- The scope of the branch: the scope of the corecursor at `ς · φ`, then the arguments.
-      have key : ∀ φb : MultiplicityVector (m + (0 + c)),
+      have hg := runs_through_result hρᵢ
+      have branch_owned : ∀ φb : MultiplicityVector (m + (0 + c)),
           (∀ x, φb (TargetRen.shift m (0 + c) x) = ς * φ x) →
           (∀ k, φb (Shape.argVar m c k) = os k * πs' k) →
           Target.Ownership Ω φb (next.ownership χ)
@@ -142,7 +139,7 @@ theorem TargetCorecBranches.Ownership.branches {Ω : Name → Multiplicity}
               rw [harg k]
               simp only [Shape.argOwnerships, hk, ↓reduceIte])
             hϱs) hv₀ hς₀) hov
-      exact key _ (fun x => MultiplicityVector.extendBinders_shift _ _ _ x)
+      exact branch_owned _ (fun x => MultiplicityVector.extendBinders_shift _ _ _ x)
         (fun k => MultiplicityVector.extendBinders_argVar _ _ _ k)
 
 theorem Target.Ownership.body {Ω : Name → Multiplicity} {ρ ϱ o ς χ : Multiplicity}

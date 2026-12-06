@@ -335,8 +335,7 @@ theorem TypeDeclaration.Lifts.hasResult (hsig : sig.Distinct)
     (fun _ _ => Iff.rfl)
     (fun j h₁ h₂ => TypeDeclaration.liftingMotive_inst has.nodup hqp hl has.length_eq hl' j h₁ h₂)
   subst hΔ
-  -- A branch for each destructor of the lifting: the result of the observation by it.
-  have key : ∀ i, i < ns.length →
+  have destructor_branches : ∀ i, i < ns.length →
       ∃ b : (Σ n m a, Term k (((Γ.extend n).extend m).extend a)), ∀ d, ns[i]? = some d →
         ∃ (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope) (Θ : Telescope decl.levels Ξ ps₁)
           (B : Term decl.levels (Ξ.extend ps₁.length)) (ψ : ResultOwnership Grade ps₁.length)
@@ -370,7 +369,7 @@ theorem TypeDeclaration.Lifts.hasResult (hsig : sig.Distinct)
     refine ⟨⟨0, 0, ps₁.length, g⟩, fun d hd'' => ?_⟩
     cases (List.getElem?_eq_getElem hi).symm.trans hd''
     exact ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, hpos, g, rfl, hg⟩
-  obtain ⟨gs, hgl, hgs⟩ := DestructorBranches.exists_of_forall ns.length _ key
+  obtain ⟨gs, hgl, hgs⟩ := DestructorBranches.exists_of_forall ns.length _ destructor_branches
   refine ⟨_, .inst hTs hn hqp hl has hS hL hgl ?_ ?_⟩
   · intro i d hi
     obtain ⟨b, hb', hP⟩ := hgs i (List.getElem?_eq_some_iff.1 hi).1
@@ -379,7 +378,6 @@ theorem TypeDeclaration.Lifts.hasResult (hsig : sig.Distinct)
   · intro i d p q ς ps₁ Ξ Θ B ψ g hi hpos hg
     obtain ⟨b, hb', hP⟩ := hgs i (List.getElem?_eq_some_iff.1 hi).1
     obtain ⟨p₀, q₀, ς₀, ps₀, Ξ₀, Θ₀, B₀, ψ₀, hpos₀, g₀, rfl, hN⟩ := hP d hi
-    -- The position of a destructor is one, since the names of the destructors are distinct.
     exact Destructors.Pos.forall_of (hsig.destructors_nodup hTs)
       (motive := fun {_ _ _ ps₂ _ _ B₂ _} h => ∀ g' : Term k (Γ.extend ps₂.length),
         gs.get i = some ⟨0, 0, ps₂.length, g'⟩ →

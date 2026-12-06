@@ -234,7 +234,6 @@ theorem EvalRec.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (hϖ :
     obtain ⟨Dδ, DS, rfl, hEδ, hES⟩ := hE'.split
     obtain ⟨Dχ₂, rfl, hEχ₂⟩ := hES.unsmul
     have hlr := hres.length
-    -- The recursive results.
     obtain ⟨Drs, hDrs, hDres⟩ := EvalResults.conserve hP hϖ hres hNs hEχ₂ hDs
       (fun j k π hj hke hπj h0 => by
         rw [List.getElem?_ofFn] at hj hπj
@@ -252,14 +251,12 @@ theorem EvalRec.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (hϖ :
           cases hj)
     have hH₂ : H₂.Extends (H₂.bind ((List.ofFn πs ++ List.ofFn πs').map (ϖ * ·)) (as ++ rs)) :=
       List.prefix_append _ _
-    -- The branch, with cells for the fields and the results.
     obtain ⟨C, hEbr, hal⟩ := Heap.EnvDemand.bindBranch ϖ πs πs'
       ((hEδ.mono hres.extends).mono hH₂) ((hDs.mono hres.extends).mono hH₂) (hDrs.mono hH₂) hla
       (by simp at hlr; omega)
     obtain ⟨Dv, hvv, hDv⟩ := Eval.conserve hP hϖ hv hNu hEbr
     refine ⟨Dv, hvv, ?_⟩
-    -- The uses of the fields by the branch and by the recursions.
-    have hfield := Demand.positions_le_add ρ πs₀ (List.ofFn πs)
+    have fields_within_uses := Demand.positions_le_add ρ πs₀ (List.ofFn πs)
       ((List.range Ds.length).map (recursionsAt (List.ofFn ks) (List.ofFn πs'))) Ds
       (hl₀.trans hDs.length) (by simp [← hDs.length, hla]) (by simp)
       (fun l π₀ π r h₀ h₁ h₂ => by
@@ -276,7 +273,7 @@ theorem EvalRec.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (hϖ :
           exact hle
         · cases h₁)
     rw [← Demand.recursions_eq _ _ _ (by simp) (fun j k l h hk => hDs.length ▸ hres.lt j k l h hk)]
-      at hfield
+      at fields_within_uses
     rw [Multiplicity.computed_ofFn] at hDres
     rw [Demand.allocated_trans hres.extends (hH₂.trans hv.extends),
       Demand.allocated_trans hH₂ hv.extends, hal, Demand.uses_append]
@@ -286,14 +283,16 @@ theorem EvalRec.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (hϖ :
     generalize Demand.allocated _ H' = A₂ at hDv ⊢
     generalize Demand.uses R₁ = U₁ at hDres ⊢
     generalize Demand.uses R₂ = U₂ at hDv ⊢
-    generalize Demand.recursions (List.ofFn ks) (List.ofFn πs') Ds = Rc at hfield hDres ⊢
-    generalize Demand.positions (List.ofFn πs) Ds = Q₁ at hfield hDv ⊢
+    generalize Demand.recursions (List.ofFn ks) (List.ofFn πs') Ds = Rc
+      at fields_within_uses hDres ⊢
+    generalize Demand.positions (List.ofFn πs) Ds = Q₁ at fields_within_uses hDv ⊢
     generalize Demand.positions (List.ofFn πs') Drs = Q₂ at hDres hDv ⊢
-    generalize Demand.positions πs₀ Ds = P₀ at hfield ⊢
+    generalize Demand.positions πs₀ Ds = P₀ at fields_within_uses ⊢
     generalize Multiplicity.sum _ = S at hD' hDres ⊢
     calc ϖ ·ᶜ (Dχ +ᶜ ρ ·ᶜ P₀) +ᶜ (A₁ +ᶜ (ϖ ·ᶜ C +ᶜ A₂))
         ≤ᶜ ϖ ·ᶜ (Dδ +ᶜ S ·ᶜ Dχ₂ +ᶜ (Q₁ +ᶜ ρ ·ᶜ Rc)) +ᶜ (A₁ +ᶜ (ϖ ·ᶜ C +ᶜ A₂)) :=
-          Demand.add_le_add_right (Demand.smul_le_smul ϖ (Demand.add_le_add hD' hfield)) _
+          Demand.add_le_add_right
+            (Demand.smul_le_smul ϖ (Demand.add_le_add hD' fields_within_uses)) _
       _ = (ϖ ·ᶜ S ·ᶜ Dχ₂ +ᶜ ϖ ·ᶜ ρ ·ᶜ Rc +ᶜ A₁) +ᶜ (ϖ ·ᶜ Dδ +ᶜ ϖ ·ᶜ C +ᶜ ϖ ·ᶜ Q₁ +ᶜ A₂) := by
           simp only [Demand.smul_add]
           ac_rfl
@@ -373,11 +372,10 @@ theorem EvalResults.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (h
     have hπ : π ≠ .zero := fun h0 => hk 0 _ π rfl (fun h => nomatch h) rfl h0
     have hD := hDs.getElem? l hl
     have hH : H.Extends (H ++ [.cell ((ϖ * π) * (σ.factor * ρ)) a]) := List.prefix_append _ _
-    -- The corecursor reads its field `factor(σ) · ρ` times and the scope `factor(σ)` times.
-    have hν := MultiplicityVector.nested_succ σ.factor ρ χ
+    have nested_reads_scope := MultiplicityVector.nested_succ σ.factor ρ χ
     have hEn := Heap.EnvDemand.cons (ν := σ.factor ·ᶜ ((ρ ·ᶜ MultiplicityVector.update 𝟘ᵛ 0 .one)
         +ᶜ MultiplicityVector.rename (TargetRen.shift n 1) χ)) List.getElem?_concat_length
-      (hD.mono hH) (by rw [funext hν]; exact (hE.mono hH).smul σ.factor)
+      (hD.mono hH) (by rw [funext nested_reads_scope]; exact (hE.mono hH).smul σ.factor)
     obtain ⟨Dr, hvr, hDr⟩ := Eval.conserve hP (Multiplicity.mul_ne_zero ϖ π hϖ hπ) hev
       (Target.Usage.nested hNs (hσ 0 l σ rfl)) hEn
     obtain ⟨Drs, hDrs, hDt⟩ := EvalResults.conserve hP hϖ hs hNs ((hE.mono hH).mono hev.extends)
@@ -443,8 +441,7 @@ theorem EvalObs.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (hϖ :
     obtain ⟨Dbl, hDbl, rfl, hlbs⟩ := hb.inv
     have hH₁ : H.Extends (H.bind ((List.ofFn πs ++ List.ofFn πs').map (ϖ * ·)) (ss ++ bs)) :=
       List.prefix_append _ _
-    -- The branch runs from a demand `Di` of the scope for its reads, the closure keeping `Drest`.
-    have key : ∀ Di Drest, H.EnvDemand E δᵢ Di → Dδ ≤ᶜ Di +ᶜ Drest →
+    have branch_conserve : ∀ Di Drest, H.EnvDemand E δᵢ Di → Dδ ≤ᶜ Di +ᶜ Drest →
         ∃ Dw, H₂.ValueDemand w Dw ∧
           ϖ ·ᶜ (Dδ +ᶜ Demand.positions πs₁ Dsl +ᶜ Demand.positions πb Dbl) +ᶜ
             Demand.allocated H H₂ ≤ᶜ Demand.uses R +ᶜ ϖ ·ᶜ (Dw +ᶜ Drest) := by
@@ -477,12 +474,12 @@ theorem EvalObs.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (hϖ :
     cases hr with
     | none =>
       obtain ⟨Di, hDi, hEi⟩ := hEδ.le hδ
-      obtain ⟨Dw, hvw, hDw⟩ := key Di 𝟘ᵛ hEi (by rwa [Demand.add_zero])
+      obtain ⟨Dw, hvw, hDw⟩ := branch_conserve Di 𝟘ᵛ hEi (by rwa [Demand.add_zero])
       rw [Demand.add_zero] at hDw
       exact ⟨Dw, hvw, by rw [Demand.add_assoc] at hDw; rwa [Demand.add_assoc]⟩
     | done _ hwv hπd _ =>
       obtain ⟨Di, hDi, hEi⟩ := hEδ.le hδ
-      obtain ⟨Dw, hvw, hDw⟩ := key Di 𝟘ᵛ hEi (by rwa [Demand.add_zero])
+      obtain ⟨Dw, hvw, hDw⟩ := branch_conserve Di 𝟘ᵛ hEi (by rwa [Demand.add_zero])
       obtain ⟨Ds, hDs, rfl, -⟩ := (hvw.ctor_inv hwv).inv
       obtain _ | ⟨hx, hDs⟩ := hDs
       cases hDs
@@ -492,7 +489,7 @@ theorem EvalObs.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (hϖ :
     | next hwv hu =>
       obtain ⟨D', hD', hE'⟩ := hEδ.le (hres (by simp))
       obtain ⟨Di, Drest, rfl, hEi, hEr⟩ := hE'.split
-      obtain ⟨Dw, hvw, hDw⟩ := key Di Drest hEi hD'
+      obtain ⟨Dw, hvw, hDw⟩ := branch_conserve Di Drest hEi hD'
       obtain ⟨Ds, hDs, rfl, -⟩ := (hvw.ctor_inv hwv).inv
       obtain _ | ⟨hx, hDs⟩ := hDs
       cases hDs
@@ -509,7 +506,7 @@ theorem EvalObs.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (hϖ :
     | erased hwv =>
       obtain ⟨D', hD', hE'⟩ := hEδ.le (hres (by simp))
       obtain ⟨Di, Drest, rfl, hEi, hEr⟩ := hE'.split
-      obtain ⟨Dw, hvw, hDw⟩ := key Di Drest hEi hD'
+      obtain ⟨Dw, hvw, hDw⟩ := branch_conserve Di Drest hEi hD'
       obtain ⟨Ds, hDs, rfl, -⟩ := (hvw.ctor_inv hwv).inv
       obtain _ | ⟨hx, hDs⟩ := hDs
       cases hDs
@@ -536,9 +533,8 @@ theorem Heap.IsData.demand {H : Heap} : {ℓ : Nat} → H.IsData ℓ → {D : De
     cases h'
   | _, .ctor (as := as₀) h hs, _, hD => by
     obtain ⟨Ds, hDs, rfl, -⟩ := (hD.ctor_inv h).inv
-    -- The demands of the fields, each `0`, sum to `0`.
-    have hz : ∀ (as : List Nat) (Ds : List Demand), (∀ a ∈ as, a ∈ as₀) → H.ValueDemands as Ds →
-        ∀ πs : List Multiplicity, Demand.positions πs Ds = 𝟘ᵛ := by
+    have fields_demand_zero : ∀ (as : List Nat) (Ds : List Demand), (∀ a ∈ as, a ∈ as₀) →
+        H.ValueDemands as Ds → ∀ πs : List Multiplicity, Demand.positions πs Ds = 𝟘ᵛ := by
       intro as Ds has hDs
       induction hDs with
       | nil => intro πs; cases πs <;> rfl
@@ -549,7 +545,7 @@ theorem Heap.IsData.demand {H : Heap} : {ℓ : Nat} → H.IsData ℓ → {D : De
         | cons π πs =>
           rw [Demand.positions, Heap.IsData.demand (hs _ (has _ List.mem_cons_self)) hv,
             ih (fun a ha => has a (List.mem_cons_of_mem _ ha)), Demand.smul_zero, Demand.add_zero]
-    exact hz _ Ds (fun _ h => h) hDs _
+    exact fields_demand_zero _ Ds (fun _ h => h) hDs _
 
 /-- `cons`: a closed run reads each cell of its heap as the multiplicity of the cell allows, once
 the reads that its value can still do are counted.

@@ -112,8 +112,7 @@ theorem Demand.recursions_eq : (ks : List RecursiveResult) → (πs : List Multi
       intro i _ _
       simp [recursionsAt]
     rw [hsplit, Demand.positions_add _ _ _ (by simp) (by simp), ← ih]
-    -- The first result uses its field `π · factor(k)` times, or none when it is erased.
-    have hone : ∀ l, l < Ds.length → ∀ π' : Multiplicity,
+    have positions_one_field : ∀ l, l < Ds.length → ∀ π' : Multiplicity,
         Demand.positions ((List.range Ds.length).map fun l' =>
           if l = l' then π' else .zero) Ds = π' ·ᶜ Ds.getD l 𝟘ᵛ := fun l hlt π' => by
       rw [List.range_eq_range', show ((List.range' 0 Ds.length).map fun l' =>
@@ -135,12 +134,12 @@ theorem Demand.recursions_eq : (ks : List RecursiveResult) → (πs : List Multi
     | field l =>
       rw [Demand.recursions]
       simp only [RecursiveResult.fieldPosition, RecursiveResult.factor, Option.some.injEq]
-      rw [hone l (hk 0 _ l rfl rfl) (π * .one),
+      rw [positions_one_field l (hk 0 _ l rfl rfl) (π * .one),
         Multiplicity.modality.semiring.mul_one]
     | nested l σ =>
       rw [Demand.recursions]
       simp only [RecursiveResult.fieldPosition, RecursiveResult.factor, Option.some.injEq]
-      rw [hone l (hk 0 _ l rfl rfl) (π * σ.factor)]
+      rw [positions_one_field l (hk 0 _ l rfl rfl) (π * σ.factor)]
   | [], _ :: _, _, hl, _ | _ :: _, [], _, hl, _ => nomatch hl
 
 theorem Demand.positions_le_add (ρ : Multiplicity) : (πs₀ πs ρs : List Multiplicity) →

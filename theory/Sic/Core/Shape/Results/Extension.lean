@@ -112,7 +112,6 @@ theorem InstanceArgs.shapes_of_extends {lookup₁ lookup₂ : Shape.Lookup}
       rw [Term.shape_of_extends hl hν' B hB]
       rfl
     | none =>
-      -- An argument without shape is at no position, where no lifting gives it one.
       rw [InstanceArgs.shapes, h₀, hB] at h
       simp only at h
       split at h

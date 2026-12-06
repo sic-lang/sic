@@ -459,8 +459,6 @@ theorem InstanceArgs.Lifts.shapes_instantiate {block₀ : Name → Option Shape.
     subst hns
     have hI' := (hI.liftN a.params.length).weaken (e := .var)
     have hb' := Lifting.blockShapes_liftN_weaken (block := block) a.params.length (e := .var) hb
-    -- The argument instantiated is lifted at its nesting by a lifting that lifts no variable, so
-    -- that it has a shape there, and so does the argument where the variables carry their shapes.
     obtain ⟨m₁, hm₁⟩ := hex (Term.Lifts.instantiate hB rfl hI')
       (ν₀ := Nesting.liftN a.params.length @νs')
       (fun x => .inl ⟨hI'.motive' x, Nesting.liftN_plain _ hνs' _ x⟩) hb'
@@ -627,9 +625,7 @@ theorem TypeDeclaration.Lifts.shape_result {decl : TypeDeclaration} {D : Name}
   have hρ : ∀ {a} (x : Var [] a), ρ.motive x = none := fun x => nomatch x
   have h₀ : ∀ (a : Scope.Entry) (x : Var [] a), (Nesting.plain : Nesting Shape.Motive []) x =
       .plain := fun _ _ => rfl
-  -- A term over the arguments of an entry, at a nesting none of whose variables has a position,
-  -- has no shape there.
-  have hnone : ∀ {n : Nat} (u : Term 0 (Scope.extend [] n)),
+  have shape_none_without_position : ∀ {n : Nat} (u : Term 0 (Scope.extend [] n)),
       u.shape v lookup block (Nesting.liftN n Nesting.plain) .plain = none := fun u =>
     Term.shape_eq_none_of_avoids fun x hx => (hx (Nesting.liftN_plain _ h₀ _ x)).elim
   obtain ⟨_, _, ρ₁, _, A₀, _, hL₁, hI, -, hnest, ⟨β, hA₀, hN⟩, -, hA, -⟩ :=
@@ -638,18 +634,16 @@ theorem TypeDeclaration.Lifts.shape_result {decl : TypeDeclaration} {D : Name}
     hL.observation hsig hT hρ hqp hl hl' has t hd hd' (fun _ _ => .sort ⟨.prop, .zero⟩)
   have hid : ∀ {a} (x : Var [] a), ρ.ren x = x := fun x => nomatch x
   rw [Term.rename_id_of (Ren.liftN_id_of _ hid)] at hLo
-  -- The closed arguments do not change the shape, the lifting lifting no variable.
   rw [hLo.shape_subst (Lifting.liftN_motive_eq_none hρ _) ts.toSubst
     (νs := Nesting.liftN ps₁.length Nesting.plain) (Nesting.liftN_plain _ h₀) h₀,
     ← hA, ← hnest]
-  -- The shape of a variable lifted is that of its argument lifted.
-  have hθ : ∀ {a : Scope.Entry} (y : Var (.var :: decl.scope) a), (ρ₁.motive y).isSome →
-      ((InstanceArgs.snoc (e := .var) as t).toSubst y).shape v lookup block
+  have lifted_var_shape : ∀ {a : Scope.Entry} (y : Var (.var :: decl.scope) a),
+      (ρ₁.motive y).isSome → ((InstanceArgs.snoc (e := .var) as t).toSubst y).shape v lookup block
           (Nesting.liftN a.params.length Nesting.plain)
           (Nesting.lift (Nesting.ofArgs nsA) y) =
         (Nesting.lift (Shape.motives (S.zip ms')) y).motive := fun y _ => by
     cases y with
-    | zero => exact hnone (n := 0) t
+    | zero => exact shape_none_without_position (n := 0) t
     | succ z =>
       show (as.toSubst z).shape v lookup block _ (Nesting.ofArgs nsA z) =
         (Shape.motives (S.zip ms') z).motive
@@ -679,7 +673,7 @@ theorem TypeDeclaration.Lifts.shape_result {decl : TypeDeclaration} {D : Name}
           unfold Shape.motives
           rw [h])
         rw [InstanceArgs.lookup_shapes as nsA hms z, hz] at hs
-        exact absurd (hnone _) hs
+        exact absurd (shape_none_without_position _) hs
   · intro a x hx
     obtain ⟨y, rfl, hy⟩ := Lifting.isSome_of_liftN ps₁.length ρ₁ x hx
     have hp₀ : ∀ (b : Scope.Entry) (z : Var (Scope.extend [] a.params.length) b),
@@ -689,7 +683,7 @@ theorem TypeDeclaration.Lifts.shape_result {decl : TypeDeclaration} {D : Name}
       (Nesting.liftN_plain _ (Nesting.liftN_plain _ h₀) _ _).trans
         (Nesting.liftN_plain _ h₀ _ z).symm
     rw [Subst.liftN_weakenN, Nesting.liftN_weakenN, Nesting.liftN_weakenN, Term.shape_rename _ hp₀]
-    exact hθ y hy
+    exact lifted_var_shape y hy
   · rw [hA₀, Term.shape_substLevels, Term.shape_subst_of (Subst.Nests.liftN ps₁.length (@hN _ _)),
       Term.shape_substLevels]
 

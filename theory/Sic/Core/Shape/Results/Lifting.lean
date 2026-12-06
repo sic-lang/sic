@@ -530,7 +530,6 @@ theorem Signature.LiftsInOrder.liftingsHaveShapes (hsig : sig.Distinct) (hord : 
       have hsig₁ : Signature.Distinct sig₁ :=
         Signature.Distinct.suffix (pre ++ [.typeDeclaration (decl.lifting D S ns body)])
           (by rw [List.append_assoc]; exact he ▸ hsig)
-      -- The factor of the instance of the lifting is that of its destructors.
       generalize hI : Term.inst (Lifting.name D S) (qs ++ [v.quality]) ls (v.grades ps ms) as =
         B at hπ
       cases hπ with
@@ -545,7 +544,6 @@ theorem Signature.LiftsInOrder.liftingsHaveShapes (hsig : sig.Distinct) (hord : 
             TypeDeclaration.name_mem_lifting_names)
         obtain rfl := TypeDeclaration.lifting_destructors heL
         obtain rfl := TypeDeclaration.lifting_body heL
-        -- The shape of the destructors of `D` gives the lifting the factor of its destructors.
         let I : Instance (decl.sorts + 1) (decl.liftingGrades S) := (hqp.lifting v hm).inst
         have hLd := hb I
         rw [hqp.liftingVariables_inst v hm,
@@ -626,13 +624,11 @@ theorem Signature.LiftsInOrder.shapes_get (hsig : sig.Distinct) (hord : sig.Lift
     rw [List.append_assoc]
     exact he
   have ih := hord.liftingsHaveShapes (md := md) (ax := ax) hsig sig₁ _ hpre
-  -- The declaration lifts the destructors of `D` in the signature before the lifting.
   obtain ⟨hdecl₁, T₀, hT₀, hn₀, hb⟩ := hord pre sig₁ decl D S ns body he hT.1 hD
   cases eq_of_heq (hsig.hasCodataType_unique ⟨hT.1, hT₀, hn₀⟩ hT).2
   have hsig₁ : Signature.Distinct sig₁ :=
     Signature.Distinct.suffix (pre ++ [.typeDeclaration (decl.lifting D S ns body)]) (hpre ▸ hsig)
   have hT₁ : Signature.HasCodataType sig₁ D decl T := ⟨hdecl₁, hT.2.1, hT.2.2⟩
-  -- The case of a destructor is the one of the declaration of `D`, before the lifting.
   have hcase : ∀ d, Signature.destructorCase sig₁ D d = sig.destructorCase D d := fun d =>
     (hsig₁.destructorCase hT₁).trans (hsig.destructorCase hT).symm
   have hLd := hb (hqp.lifting v hm).inst
@@ -648,7 +644,6 @@ theorem Signature.LiftsInOrder.shapes_get (hsig : sig.Distinct) (hord : sig.Lift
       rw [Lifting.base_block]
       rfl)
     (hd.substLevels (Level.lifted S.length)) hd'
-  -- The shape of the lifting is the one that its entry declares.
   have hfst : (S.zip ms').map (·.1) = S :=
     List.map_fst_zip (by rw [hms.length_eq, hm]; exact Nat.le_refl _)
   refine ⟨((T.body hqp.inst).shape sig₁ v md ax (Signature.shapes v md ax sig₁) D
