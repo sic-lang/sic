@@ -35,8 +35,6 @@ variable {k : Nat} {sig sig' : Signature} {v : Lifting.Variables}
 
 mutual
 
-/-- A result of a destructor of a lifting has its factor likewise in a signature that has the type
-declarations of its signature. -/
 theorem Term.Factor.ofTypeDeclarations
     (hs : ∀ decl, Entry.typeDeclaration decl ∈ sig → Entry.typeDeclaration decl ∈ sig') :
     {k : Nat} → {Γ' Γ : Scope} → {ρ : Lifting k Γ' Γ} → {B : Term k Γ'} → {π : Grade} →
@@ -45,8 +43,6 @@ theorem Term.Factor.ofTypeDeclarations
   | _, _, _, _, _, _, .inst hdecl hD h hqp hds =>
     .inst (hs _ hdecl) hD (hs _ h) hqp (hds.ofTypeDeclarations hs)
 
-/-- Destructors have their meet likewise in a signature that has the type declarations of their
-signature. -/
 theorem Destructors.Factor.ofTypeDeclarations
     (hs : ∀ decl, Entry.typeDeclaration decl ∈ sig → Entry.typeDeclaration decl ∈ sig') :
     {k : Nat} → {Γ' Γ : Scope} → {ρ : Lifting k Γ' Γ} → {ns : List Name} →
@@ -58,8 +54,6 @@ theorem Destructors.Factor.ofTypeDeclarations
 
 end
 
-/-- A result of a destructor of a lifting has its factor likewise in a signature with more
-entries. -/
 theorem Term.Factor.extend (hs : sig ⊆ sig') {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
     {B : Term k Γ'} {π : Grade} (h : Term.Factor sig ρ B π) : Term.Factor sig' ρ B π :=
   h.ofTypeDeclarations fun _ h' => hs h'
@@ -68,8 +62,6 @@ theorem Term.Factor.extend (hs : sig ⊆ sig') {Γ' Γ : Scope} {ρ : Lifting k 
 
 mutual
 
-/-- A type lifted is lifted likewise in a signature that has the type declarations of its
-signature. -/
 theorem Term.Lifts.ofTypeDeclarations
     (hs : ∀ decl, Entry.typeDeclaration decl ∈ sig → Entry.typeDeclaration decl ∈ sig') :
     {Γ' Γ : Scope} → {ρ : Lifting k Γ' Γ} → {n : Nest Name} → {e : Term k Γ'} → {A : Term k Γ} →
@@ -81,8 +73,6 @@ theorem Term.Lifts.ofTypeDeclarations
     .inst (hs _ h) hD hn hqp hl (has.ofTypeDeclarations hs) hS (hs _ hL)
       (hπ.ofTypeDeclarations hs)
 
-/-- The arguments of an instance lifted are lifted likewise in a signature that has the type
-declarations of their signature. -/
 theorem InstanceArgs.Lifts.ofTypeDeclarations
     (hs : ∀ decl, Entry.typeDeclaration decl ∈ sig → Entry.typeDeclaration decl ∈ sig') :
     {Γ' Γ : Scope} → {ρ : Lifting k Γ' Γ} → {ns : List (Nest Name)} → {Δ : Scope} →
@@ -96,21 +86,17 @@ theorem InstanceArgs.Lifts.ofTypeDeclarations
 
 end
 
-/-- A type lifted is lifted likewise in a signature with more entries. -/
 theorem Term.Lifts.extend (hs : sig ⊆ sig') {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {n : Nest Name}
     {e : Term k Γ'} {A : Term k Γ} {A' : Term k Γ'} {m : Lifting.Result k}
     (h : Term.Lifts sig v ρ n e A A' m) : Term.Lifts sig' v ρ n e A A' m :=
   h.ofTypeDeclarations fun _ h' => hs h'
 
-/-- The arguments of an instance lifted are lifted likewise in a signature with more entries. -/
 theorem InstanceArgs.Lifts.extend (hs : sig ⊆ sig') {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
     {ns : List (Nest Name)} {Δ : Scope} {as : InstanceArgs k Γ Δ} {S : List Nat}
     {ms : List (Lifting.Result k)} {Δ' : Scope} {as' : InstanceArgs k Γ' Δ'}
     (h : InstanceArgs.Lifts sig v ρ ns as S ms as') : InstanceArgs.Lifts sig' v ρ ns as S ms as' :=
   h.ofTypeDeclarations fun _ h' => hs h'
 
-/-- The destructors of a codata type lifted are lifted likewise in a signature with more
-entries. -/
 theorem Destructors.Lifts.extend (hs : sig ⊆ sig') {Γ₀ : Scope} {κ : Universe k}
     {o : Name → (ps : List Parameter) → Term k (Γ₀.extend ps.length)} {Γ' : Scope}
     {ρ : Lifting k Γ' Γ₀} {Ξ : Scope} {θ : Subst k Γ₀ Ξ} {ns : List Name} {ds : Destructors k Ξ ns}
@@ -121,8 +107,6 @@ theorem Destructors.Lifts.extend (hs : sig ⊆ sig') {Γ₀ : Scope} {κ : Unive
   | lifted hB hκ _ ih => exact .lifted (hB.extend hs) hκ ih
   | absent hB _ ih => exact .absent hB ih
 
-/-- The destructors of the lifting of a type of a type declaration are those of this lifting in a
-signature with more entries. -/
 theorem TypeDeclaration.Lifts.extend (hs : sig ⊆ sig') {decl : TypeDeclaration} {F : Name}
     {S : List Nat} {ns : List Name}
     {body : decl.LiftingBody S ns}
@@ -143,8 +127,6 @@ def Signature.LiftsInOrder (sig : Signature) : Prop :=
       .typeDeclaration decl ∈ sig → D ∈ decl.names →
         .typeDeclaration decl ∈ sig₁ ∧ decl.Lifts sig₁ D S body
 
-/-- The liftings of a signature that declares each of them after the destructors that it lifts are
-those of its types, in the whole signature. -/
 theorem Signature.LiftsInOrder.lifts (h : sig.LiftsInOrder) {decl : TypeDeclaration} {D : Name}
     {S : List Nat} {ns : List Name}
     {body : decl.LiftingBody S ns}

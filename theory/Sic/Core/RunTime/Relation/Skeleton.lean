@@ -31,8 +31,6 @@ open Sic.Grading
 
 /-! ## Signatures -/
 
-/-- In a signature whose names are distinct, the skeleton of a data type is that of the block of its
-declaration, at the instance, within the depth of the number of the types of the block. -/
 theorem Signature.Distinct.skeleton : {sig : Signature} → sig.Distinct → {D : Name} →
     {decl : TypeDeclaration} → {T : DataType decl.sorts decl.grades decl.levels decl.scope} →
     sig.HasDataType D decl T → {qs : List Quality} → {ps : List Grade} →
@@ -49,10 +47,6 @@ theorem Signature.Distinct.skeleton : {sig : Signature} → sig.Distinct → {D 
 
 /-! ## Unfolding -/
 
-/-- The term of the skeleton of a data type `D` with exactly one constructor `c`, of the case `i` of
-its block, within the depth `d + 1`: the constructor of the case `i` applied to the term of the
-skeleton of the type of each recursive field within the depth `d`, and to `↯` for each other field,
-each at the multiplicity `0`. -/
 theorem TypeDeclaration.skeleton_succ {decl : TypeDeclaration} (hn : decl.names.Nodup)
     (I : Instance decl.sorts decl.grades) {n d : Nat} {D : Name}
     {T : DataType decl.sorts decl.grades decl.levels decl.scope} (hT : T ∈ decl.dataTypes)
@@ -83,10 +77,8 @@ def TypeDeclaration.Below (decl : TypeDeclaration) (I : Instance decl.sorts decl
   ∃ T ∈ decl.dataTypes, T.name = D ∧ ∃ c, T.constructors = [c] ∧
     some D' ∈ (c.fields I).recursion decl.names
 
-/-- A data type `D` of the block accessible for `≺` is none of its ancestors, the types of the block
-that it is below by the transitive closure of `≺`, so that distinct ancestors are fewer than the
-types of the block: the depth of the skeleton, their number minus the number of the ancestors, is
-never reached. -/
+/-- Shows that the depth of the skeleton, the number of the types of the block minus the number of
+the ancestors `A`, is never reached. -/
 theorem TypeDeclaration.length_ancestors_lt {decl : TypeDeclaration}
     {I : Instance decl.sorts decl.grades} {D : Name} (h : Acc (decl.Below I) D)
     (hD : D ∈ decl.names) {A : List Name} (hA : A.Nodup) (hAn : ∀ X ∈ A, X ∈ decl.names)

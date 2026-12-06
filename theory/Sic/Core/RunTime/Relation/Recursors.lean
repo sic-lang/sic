@@ -54,8 +54,6 @@ open Sic.Grading
 
 variable {sig : Signature} {ι : Interpretation} {P : Program}
 
-/-- The fields of arguments related at the recursive fields by `Q`, a recursive field of a type `D`
-of which is marked by `rs`, have terms that `Q D` relates. -/
 theorem Terms.RecRel.exists_of_mem {Q : Name → TermRel} {D : Name} : {ps : List Parameter} →
     (rs : List (Option Name)) → rs.length = ps.length → (ts us : Args 0 [] ps) →
     Terms.RecRel Q rs ts.terms us.terms → some D ∈ rs → ∃ t u, Q D t u
@@ -87,11 +85,6 @@ variable {Γ : Scope} {hΓ : Γ.FirstOrder} {ctx : Context 0 Γ} {decl : TypeDec
     Telescope 0 (Γ.extend (con.params hqp.inst).length)
       (con.nestResultParams hqp.inst decl.names)} {πs : Nat → List Grade}
 
-/-- `r ∉ S`, by induction on `(®_μ)`: the erased recursor, its branches renamed by `g` in an
-environment `E'` that binds each variable `g x` as `E` binds `x`, eliminates the address of a term
-of the instance related to it to the address of a value to which the recursor on the term is related
-at the motive at the term; the recursive result of a nested field is the corecursor of its shape,
-`RunsAs.nested`, whose leaves are the recursor on the terms of the types of the block. -/
 theorem RunsAs.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (h : sig.HasDataType D decl T)
     (hv : ValidTypeDeclaration sig ι decl) (hadm : decl.constraint hqp.inst)
@@ -356,13 +349,6 @@ theorem RunsAs.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     exact ⟨b, H₂, tr, hev, hH₂,
       RunsAs.recursor_of_redStar hd hprem.motives_valid hrec hσ hh hC htw.1 htv hrun⟩
 
-/-- `r ∈ S`, by induction on `(eq_μ)`: the term of the skeleton of the instance evaluates to an
-address that the erased recursor, its branches renamed by `g` in an environment `E'` that binds
-each variable `g x` as `E` binds `x`, eliminates to the address of a value to which the recursor on
-a term of the instance is related at the motive at the term, when every type of the block has one
-constructor at most; the recursive result of a nested field is the corecursor of its shape,
-`RunsAs.nestedSkeleton`, whose leaves are the recursor on the terms of the skeletons of the types of
-the block. -/
 theorem RunsAs.recursor_skeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (h : sig.HasDataType D decl T)
     (hv : ValidTypeDeclaration sig ι decl) (hadm : decl.constraint hqp.inst)
@@ -625,11 +611,7 @@ theorem RunsAs.recursor_skeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
   rw [Skeleton.target_rename, hd.skeleton ⟨hdecl, hT, rfl⟩ hqp]
   exact hev
 
-/-- `(rec)` keeps the validity at run time: the erasure of the recursor evaluates its term, or the
-term of the skeleton of its instance when its grade `r` is erased, then the branch of the case of
-its value, in every environment that binds the scope through a renaming. A recursor on a block of
-propositions has no constructor, in the mode `11ᵐ`, so that no term of its instance is true and none
-is substituted.
+/-- The rule `(rec)` at run time.
 
 ADE: [`fundamental′`][ADE], in `Graded/Erasure/LogicalRelation/Fundamental.agda`. -/
 theorem RunValidRen.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)

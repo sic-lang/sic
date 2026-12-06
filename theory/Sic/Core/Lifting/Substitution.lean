@@ -34,9 +34,6 @@ variable {k : Nat}
 
 /-! ## Factors of the Instances -/
 
-/-- An instance of a lifting has its factor at any lifting of the scope, at any levels and at any
-arguments: the factor of an instance reads its name, its qualities and its grades, and the motives
-of the lifting of the scope of its declaration only. -/
 theorem Term.Factor.inst_congr {sig : Signature} {k' : Nat} {Γ₁' Γ₁ Γ₂' Γ₂ Δ₁ Δ₂ : Scope}
     {ρ₁ : Lifting k Γ₁' Γ₁} (ρ₂ : Lifting k' Γ₂' Γ₂) {D : Name} {qs : List Quality}
     {ls₁ : List (Level k)} (ls₂ : List (Level k')) {ps : List Grade} {as₁ : InstanceArgs k Γ₁' Δ₁}
@@ -47,8 +44,6 @@ theorem Term.Factor.inst_congr {sig : Signature} {k' : Nat} {Γ₁' Γ₁ Γ₂'
 
 /-! ## Telescopes Followed by an Entry -/
 
-/-- A telescope followed by an entry, renamed, is the telescope renamed followed by the entry
-renamed. -/
 theorem Telescope.rename_snoc {Γ Δ : Scope} {p : Parameter} (q : Grade) (α : Ren Γ Δ) :
     {ps : List Parameter} → (Θ : Telescope k Δ ps) → (A : Term k (Δ.extend ps.length)) →
       (Θ.snoc (p := p) q A).rename α = (Θ.rename α).snoc q (A.rename (Ren.liftN ps.length α))
@@ -56,8 +51,6 @@ theorem Telescope.rename_snoc {Γ Δ : Scope} {p : Parameter} (q : Grade) (α : 
   | _ :: _, .cons q' p' A' Θ, A =>
     congrArg (Telescope.cons q' p' (A'.rename α)) (Telescope.rename_snoc q (Ren.lift α) Θ A)
 
-/-- A telescope followed by an entry, substituted, is the telescope substituted followed by the
-entry substituted. -/
 theorem Telescope.subst₀_snoc {Γ Δ : Scope} {p : Parameter} (q : Grade) (σ : Subst₀ k Γ Δ) :
     {ps : List Parameter} → (Θ : Telescope k Δ ps) → (A : Term k (Δ.extend ps.length)) →
       (Θ.snoc (p := p) q A).subst₀ σ =
@@ -66,8 +59,6 @@ theorem Telescope.subst₀_snoc {Γ Δ : Scope} {p : Parameter} (q : Grade) (σ 
   | _ :: _, .cons q' p' A' Θ, A =>
     congrArg (Telescope.cons q' p' (A'.subst₀ σ)) (Telescope.subst₀_snoc q (Subst₀.lift σ) Θ A)
 
-/-- A telescope followed by an entry, substituted at the second order, is the telescope substituted
-followed by the entry substituted. -/
 theorem Telescope.subst_snoc {Γ Δ : Scope} {p : Parameter} (q : Grade) (θ : Subst k Γ Δ) :
     {ps : List Parameter} → (Θ : Telescope k Δ ps) → (A : Term k (Δ.extend ps.length)) →
       (Θ.snoc (p := p) q A).subst θ = (Θ.subst θ).snoc q (A.subst (Subst.liftN ps.length θ))
@@ -75,8 +66,6 @@ theorem Telescope.subst_snoc {Γ Δ : Scope} {p : Parameter} (q : Grade) (θ : S
   | _ :: _, .cons q' p' A' Θ, A =>
     congrArg (Telescope.cons q' p' (A'.subst θ)) (Telescope.subst_snoc q (Subst.lift θ) Θ A)
 
-/-- A telescope followed by an entry, at instantiated levels, is the telescope followed by the
-entry, both at these levels. -/
 theorem Telescope.substLevels_snoc {k' : Nat} {Γ : Scope} {p : Parameter} (q : Grade)
     (ls' : Fin k → Level k') :
     {ps : List Parameter} → (Θ : Telescope k Γ ps) → (A : Term k (Γ.extend ps.length)) →
@@ -87,26 +76,21 @@ theorem Telescope.substLevels_snoc {k' : Nat} {Γ : Scope} {p : Parameter} (q : 
 
 /-! ## Renaming of the Parameters -/
 
-/-- The renaming of a lifting under `n` new variables is its renaming under these variables. -/
 theorem Lifting.liftN_ren {Γ' Γ : Scope} (n : Nat) (ρ : Lifting k Γ' Γ) :
     @Lifting.ren k _ _ (ρ.liftN n) = fun {_} x => Ren.liftN n ρ.ren x := by
   funext a x
   exact go n ρ x
 where
-  /-- The equality at a variable, by recursion on the number of the variables. -/
   go {Γ' Γ : Scope} : (n : Nat) → (ρ : Lifting k Γ' Γ) →
       ∀ {a} (x : Var (Γ.extend n) a), (ρ.liftN n).ren x = Ren.liftN n ρ.ren x
     | 0, _, _, _ => rfl
     | n + 1, ρ, _, x => go n ρ.lift x
 
-/-- Motives of a type of a block are equal when their instances and their motives are. -/
 theorem Lifting.BlockMotive.mk_congr {Γ' Γ : Scope} {T T' : Term k Γ} {C C' : Term k (.var :: Γ')}
     (l : Level k) (χ : Grade) (hT : T = T') (hC : C = C') :
     Lifting.BlockMotive.mk (Γ' := Γ') T C l χ = Lifting.BlockMotive.mk T' C' l χ := by
   rw [hT, hC]
 
-/-- The motive of a type of a block, in a lifting under `n` new variables, is its motive in the
-lifting, renamed under these variables. -/
 theorem Lifting.liftN_block : (n : Nat) → {Γ' Γ : Scope} → (ρ : Lifting k Γ' Γ) → (D : Name) →
     (ρ.liftN n).block D = (ρ.block D).map fun b =>
       ⟨b.type.rename (Ren.weakenN n), b.motive.rename (Ren.lift (Ren.weakenN n)), b.level,
@@ -132,8 +116,6 @@ theorem Lifting.liftN_block : (n : Nat) → {Γ' Γ : Scope} → (ρ : Lifting k
         (Term.rename_rename_of (α₁ := Ren.lift (Ren.weakenN n)) (α₂ := Ren.lift Ren.weaken)
           (α₃ := Ren.lift (Ren.weakenN (n + 1))) (fun x => by cases x <;> rfl) b.motive))
 
-/-- The renamings of two liftings extended by a parameter are the same when those of the liftings
-are, whatever the motives give the results. -/
 theorem Lifting.cons_ren_congr {k' : Nat} {Δ' Δ : Scope} {e : Scope.Entry} (m : Lifting.Result k)
     (m' : Lifting.Result k') {ρ : Lifting k Δ' Δ} {ρ' : Lifting k' Δ' Δ}
     (h : ∀ {a} (x : Var Δ a), ρ.ren x = ρ'.ren x) :
@@ -144,7 +126,6 @@ theorem Lifting.cons_ren_congr {k' : Nat} {Δ' Δ : Scope} {e : Scope.Entry} (m 
   | false, _, .zero => rfl
   | false, _, .succ x => congrArg Var.succ (h x)
 
-/-- The lifting of parameters lifts no type of a block. -/
 theorem Lifting.base_block (S : List Nat) (mv : Nat → Lifting.Result k) :
     (Δ : Scope) → ∀ D, (Lifting.base S mv Δ).block D = none
   | [], _ => rfl
@@ -161,15 +142,12 @@ theorem Lifting.base_block (S : List Nat) (mv : Nat → Lifting.Result k) :
       rw [Lifting.base_block S mv Δ D]
       rfl
 
-/-- The renaming of the parameters in the parameters lifted does not read what the motives give the
-results. -/
 theorem Lifting.base_ren {k' : Nat} (S : List Nat) (mv : Nat → Lifting.Result k)
     (mv' : Nat → Lifting.Result k') (Δ : Scope) :
     @Lifting.ren k _ _ (Lifting.base S mv Δ) = @Lifting.ren k' _ _ (Lifting.base S mv' Δ) := by
   funext a x
   exact go Δ x
 where
-  /-- The equality at a variable, by recursion on the parameters. -/
   go : (Δ : Scope) → ∀ {a} (x : Var Δ a),
       (Lifting.base S mv Δ).ren x = (Lifting.base S mv' Δ).ren x
     | [], _, x => nomatch x
@@ -177,15 +155,12 @@ where
 
 /-! ## Instances of the Variables -/
 
-/-- The levels of a join, instantiated, are joined. -/
 theorem Level.subst_joins {k' : Nat} (ls' : Fin k → Level k') :
     (ls : List (Level k)) → (l : Level k) →
       (l.joins ls).subst ls' = (l.subst ls').joins (ls.map (Level.subst ls'))
   | [], _ => rfl
   | l' :: ls, l => Level.subst_joins ls' ls (.max l l')
 
-/-- The level of the motive of the parameter at a position of `S`, at the levels of an instance of
-the lifting, is the level after those of the type declaration at this position in `S`. -/
 theorem Lifting.motiveLevel_subst {k' : Nat} {S : List Nat} (hS : S.Nodup)
     {ls ls' : List (Level k')} (hl : ls.length = k) (hl' : ls'.length = S.length)
     (h : (ls ++ ls').length = k + S.length) (j : Nat) (hj : j < S.length) (hj' : j < ls'.length) :
@@ -198,9 +173,6 @@ theorem Lifting.motiveLevel_subst {k' : Nat} {S : List Nat} (hS : S.Nodup)
     simp [List.getFin, hi]
   · next hn => exact absurd (hi.symm ▸ hj) hn
 
-/-- The instance of the variables of a type declaration that an instance of the variables of its
-lifting holds, given by lists, is given by the lists without the variables that the lifting
-adds. -/
 theorem Instance.AsMany.lifted_inst {j g n : Nat} {qs : List Quality} {ps : List Grade}
     {s : Quality} {gs : List Grade} (hqp : Instance.AsMany j g qs ps)
     (hqp' : Instance.AsMany (j + 1) (g + (2 + 2 * n)) (qs ++ [s]) (ps ++ gs)) :
@@ -212,8 +184,6 @@ theorem Instance.AsMany.lifted_inst {j g n : Nat} {qs : List Quality} {ps : List
   · funext i
     exact List.getFin_append_castAdd ps gs hqp.grades hqp'.grades i
 
-/-- The quality of the sorts of the motives, at an instance of the variables of a lifting given by
-lists, is the last quality. -/
 theorem Instance.AsMany.sorts_last_inst {j g : Nat} {qs : List Quality} {ps : List Grade}
     {s : Quality} (hqp : Instance.AsMany (j + 1) g (qs ++ [s]) ps) :
     hqp.inst.sorts (Fin.last j) = s := by
@@ -223,8 +193,6 @@ theorem Instance.AsMany.sorts_last_inst {j g : Nat} {qs : List Quality} {ps : Li
     exact Nat.succ.inj h
   exact List.getFin_append_natAdd qs [s] hq rfl hqp.sorts 0
 
-/-- The variables that a lifting adds, at an instance of its variables given by lists, but those of
-its motives, are the last quality and the two grades after those of the type declaration. -/
 theorem Instance.AsMany.liftingVariables_inst {j g n : Nat} {qs : List Quality} {ps : List Grade}
     (hqp : Instance.AsMany j g qs ps) (v : Lifting.Variables) {ms : List (Lifting.Result k)}
     (hm : ms.length = n) : (hqp.lifting v hm).inst.liftingVariables = v := by
@@ -238,8 +206,6 @@ theorem Instance.AsMany.liftingVariables_inst {j g n : Nat} {qs : List Quality} 
     (List.getFin_append_natAdd ps _ hqp.grades hm' hp' ⟨0, by omega⟩))
     (List.getFin_append_natAdd ps _ hqp.grades hm' hp' ⟨1, by omega⟩)
 
-/-- The grade `2 · j + o` of the results `m̄` is the factor (`o = 0`) or the ownership (`o = 1`) of
-the result at the position `j`. -/
 theorem Lifting.Result.getElem_grades (o : Fin 2) :
     (ms : List (Lifting.Result k)) → (j : Nat) → (hj : j < ms.length) →
       (h : 2 * j + o < (Lifting.Result.grades ms).length) →
@@ -255,9 +221,6 @@ theorem Lifting.Result.getElem_grades (o : Fin 2) :
       List.getElem_cons_succ, List.getElem_cons_succ]
     exact Lifting.Result.getElem_grades o ms j (Nat.lt_of_succ_lt_succ hj) _
 
-/-- The factor (`o = 0`) or the ownership (`o = 1`) of the motive of the parameter at the position
-`j` of `S`, at an instance of the variables of a lifting given by lists, is the factor or the
-ownership of the result at the position `j` of the results of the instance. -/
 theorem Lifting.motiveGrade_inst {j' g : Nat} {S : List Nat} (hS : S.Nodup) {qs : List Quality}
     {ps : List Grade} (hqp : Instance.AsMany j' g qs ps) (v : Lifting.Variables)
     {ms : List (Lifting.Result k)} (hm : ms.length = S.length) (o : Fin 2) (j : Nat)
@@ -285,9 +248,6 @@ def Lifting.Result.substLevels {k' : Nat} (ls' : Fin k → Level k') (m : Liftin
     Lifting.Result k' :=
   ⟨m.level.subst ls', m.factor, m.ownership⟩
 
-/-- The motive of the parameter at the position `j` of `S`, at an instance of the variables of the
-lifting given by lists, at the levels of this instance, is the result at the position `j` of the
-results of the instance: its level, its factor and its ownership. -/
 theorem TypeDeclaration.liftingMotive_inst {decl : TypeDeclaration} {S : List Nat}
     (hS : S.Nodup) {v : Lifting.Variables} {qs : List Quality} {ls : List (Level k)}
     {ms : List (Lifting.Result k)} {ps : List Grade}
@@ -304,16 +264,11 @@ theorem TypeDeclaration.liftingMotive_inst {decl : TypeDeclaration} {S : List Na
     List.getElem_map]
   rfl
 
-/-- The level variables of a type declaration, among those of its lifting, at the levels of an
-instance of the lifting, are the levels of the instance of the type declaration. -/
 theorem Level.lifted_subst {k' n : Nat} (ls ls' : List (Level k')) (hl : ls.length = k)
     (h : (ls ++ ls').length = k + n) :
     (fun i => (Level.lifted n i).subst ((ls ++ ls').getFin h)) = ls.getFin hl :=
   funext fun i => List.getFin_append_castAdd ls ls' hl h i
 
-/-- The sort of a lifting, at an instance of its variables, has the quality of the sorts of the
-motives, and the level of the type declaration at its instance joined to the levels of the
-motives. -/
 theorem TypeDeclaration.liftingSort_substLevels (decl : TypeDeclaration) (S : List Nat)
     {qs : List Quality} {ps : List Grade} {s : Quality} {gs : List Grade}
     {ls ls' : List (Level k)}
@@ -333,8 +288,6 @@ theorem TypeDeclaration.liftingSort_substLevels (decl : TypeDeclaration) (S : Li
   rw [hqp.lifted_inst hqp', Instance.AsMany.sorts_last_inst hqp',
     Level.subst_joins, Level.subst_subst, Level.lifted_subst ls ls' hl h, e]
 
-/-- The type of the parameter `y` of a lifting, at an instance of its variables, is the instance of
-the type lifted at the instance of the type declaration. -/
 theorem TypeDeclaration.liftedInstance_substLevels {Γ : Scope} (decl : TypeDeclaration) (F : Name)
     {n : Nat} {qs : List Quality} {ps : List Grade} {ls ls' : List (Level k)}
     (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls.length = decl.levels)
@@ -349,8 +302,6 @@ theorem TypeDeclaration.liftedInstance_substLevels {Γ : Scope} (decl : TypeDecl
 
 /-! ## Parameters of a Lifting -/
 
-/-- A context extended by a variable, followed by its motive if it is lifted, at instantiated
-levels. -/
 theorem Context.liftedVar_substLevels {k' : Nat} {Δ' : Scope} (ls' : Fin k → Level k')
     (κ : Universe k) (ctx : Context k Δ') (A : Term k Δ') :
     (b : Bool) → (Context.liftedVar κ b ctx A).substLevels ls' =
@@ -358,8 +309,6 @@ theorem Context.liftedVar_substLevels {k' : Nat} {Δ' : Scope} (ls' : Fin k → 
   | true => rfl
   | false => rfl
 
-/-- A context extended by a second-order variable, followed by its motive if it is lifted, at
-instantiated levels. -/
 theorem Context.liftedSecondOrder_substLevels {k' : Nat} {Δ' : Scope} {ps : List Parameter}
     (ls' : Fin k → Level k') (κ : Universe k) (ctx : Context k Δ') (Θ : Telescope k Δ' ps)
     (A : Term k (Δ'.extend ps.length)) (ψ : ResultOwnership Grade ps.length) :
@@ -372,8 +321,6 @@ theorem Context.liftedSecondOrder_substLevels {k' : Nat} {Δ' : Scope} {ps : Lis
     rfl
   | false => rfl
 
-/-- The parameters of a lifting, at instantiated levels, are the parameters at these levels, lifted
-with motives at the levels instantiated. -/
 theorem Context.lifted_substLevels {k' : Nat} (S : List Nat) (s : Quality)
     (mv : Nat → Lifting.Result k) (ls' : Fin k → Level k') : {Δ : Scope} → (ctx : Context k Δ) →
       (ctx.lifted S s mv).substLevels ls' =
@@ -415,8 +362,6 @@ structure Lifting.Substitutes {Γ' Γ Δ' Δ : Scope} (θ : Subst k Γ Δ) (θ' 
   /-- The types of the block have their motives substituted. -/
   block : ∀ D, ρ'.block D = (ρ.block D).map (Lifting.BlockMotive.subst θ θ')
 
-/-- A motive over a term, substituted under it and then renamed in a scope extended by an entry
-below it, is the motive renamed and then substituted under this entry. -/
 theorem Term.subst_lift_rename_lift_weaken {Γ Δ : Scope} {e e' : Scope.Entry} (θ : Subst k Γ Δ)
     (t : Term k (e' :: Δ)) :
     (t.subst (Subst.lift θ)).rename (Ren.lift (Ren.weaken (e := e))) =
@@ -426,7 +371,6 @@ theorem Term.subst_lift_rename_lift_weaken {Γ Δ : Scope} {e e' : Scope.Entry} 
       (fun x => Subst.lift_rename_comm_of (θ₁ := Subst.lift θ) (α₁ := Ren.weaken) (θ₂ := θ)
         (α₂ := Ren.weaken) (fun _ => rfl) x) t).symm)
 
-/-- A lifting substituted, under a new entry of both scopes. -/
 theorem Lifting.Substitutes.lift {Γ' Γ Δ' Δ : Scope} {e : Scope.Entry} {θ : Subst k Γ Δ}
     {θ' : Subst k Γ' Δ'} {ρ : Lifting k Δ' Δ} {ρ' : Lifting k Γ' Γ}
     (h : Lifting.Substitutes θ θ' ρ ρ') :
@@ -457,7 +401,6 @@ theorem Lifting.Substitutes.lift {Γ' Γ Δ' Δ : Scope} {e : Scope.Entry} {θ :
         b.level b.ownership
     rw [Term.subst_lift_rename_lift_weaken, Term.subst_lift_rename_weaken]
 
-/-- A lifting substituted, under `n` new variables of both scopes. -/
 theorem Lifting.Substitutes.liftN {Γ' Γ Δ' Δ : Scope} :
     (n : Nat) → {θ : Subst k Γ Δ} → {θ' : Subst k Γ' Δ'} → {ρ : Lifting k Δ' Δ} →
       {ρ' : Lifting k Γ' Γ} → Lifting.Substitutes θ θ' ρ ρ' →
@@ -467,7 +410,6 @@ theorem Lifting.Substitutes.liftN {Γ' Γ Δ' Δ : Scope} :
     Lifting.Substitutes.liftN (Γ' := .var :: Γ') (Γ := .var :: Γ) (Δ' := .var :: Δ')
       (Δ := .var :: Δ) n h.lift
 
-/-- A lifting substituted, in scopes extended by a new entry. -/
 theorem Lifting.Substitutes.weaken {Γ' Γ Δ' Δ : Scope} {e : Scope.Entry} {θ : Subst k Γ Δ}
     {θ' : Subst k Γ' Δ'} {ρ : Lifting k Δ' Δ} {ρ' : Lifting k Γ' Γ}
     (h : Lifting.Substitutes θ θ' ρ ρ') :
@@ -492,8 +434,6 @@ theorem Lifting.Substitutes.weaken {Γ' Γ Δ' Δ : Scope} {e : Scope.Entry} {θ
     exact congrArg (fun C => Lifting.BlockMotive.mk (b.type.subst θ) C b.level b.ownership)
       (Term.subst_lift_rename_lift_weaken θ' b.motive)
 
-/-- A term renamed by a lifting and then substituted is the term substituted and then renamed by
-the lifting substituted, under `n` new variables. -/
 theorem Lifting.Substitutes.subst_rename {Γ' Γ Δ' Δ : Scope} {θ : Subst k Γ Δ}
     {θ' : Subst k Γ' Δ'} {ρ : Lifting k Δ' Δ} {ρ' : Lifting k Γ' Γ}
     (h : Lifting.Substitutes θ θ' ρ ρ') (n : Nat) (t : Term k (Δ.extend n)) :
@@ -502,17 +442,12 @@ theorem Lifting.Substitutes.subst_rename {Γ' Γ Δ' Δ : Scope} {θ : Subst k �
   (Term.subst_rename_of (fun _ => rfl) t).trans
     (Term.rename_subst_of (fun x => (Subst.liftN_rename_comm_of n h.ren x).symm) t).symm
 
-/-- A term renamed by a lifting and then substituted is the term substituted and then renamed by
-the lifting substituted. -/
 theorem Lifting.Substitutes.subst_rename₀ {Γ' Γ Δ' Δ : Scope} {θ : Subst k Γ Δ}
     {θ' : Subst k Γ' Δ'} {ρ : Lifting k Δ' Δ} {ρ' : Lifting k Γ' Γ}
     (h : Lifting.Substitutes θ θ' ρ ρ') (t : Term k Δ) :
     (t.rename ρ.ren).subst θ' = (t.subst θ).rename ρ'.ren :=
   h.subst_rename 0 t
 
-/-- A lifting substituted, and then substituted again, is the lifting substituted by the
-substitutions that give each variable what the first ones give it, substituted by the second
-ones. -/
 theorem Lifting.Substitutes.comp {Γ' Γ Δ' Δ Ξ' Ξ : Scope} {θ₁ : Subst k Δ Ξ}
     {θ₁' : Subst k Δ' Ξ'} {θ₂ : Subst k Γ Δ} {θ₂' : Subst k Γ' Δ'} {ρ₁ : Lifting k Ξ' Ξ}
     {ρ₂ : Lifting k Δ' Δ} {ρ₃ : Lifting k Γ' Γ} (h₁ : Lifting.Substitutes θ₁ θ₁' ρ₁ ρ₂)
@@ -531,8 +466,6 @@ theorem Lifting.Substitutes.comp {Γ' Γ Δ' Δ Ξ' Ξ : Scope} {θ₁ : Subst k
       (Term.subst_subst_of (fun _ => rfl) b.type)
       (Term.subst_subst_of (Subst.lift_subst_of fun _ => rfl) b.motive)
 
-/-- A lifting that lifts no variable is itself, substituted by the substitutions that give each
-variable itself. -/
 theorem Lifting.Substitutes.refl {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
     (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none) :
     Lifting.Substitutes (fun x => Var.eta x) (fun x => Var.eta x) ρ ρ where
@@ -547,8 +480,6 @@ theorem Lifting.Substitutes.refl {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
         (Term.subst_id_of (fun _ => rfl) b.type).symm
         (Term.subst_id_of (Subst.lift_id_of fun _ => rfl) b.motive).symm)
 
-/-- A lifting substituted, in a scope extended by a new entry, which the substitution of this
-scope gives any abstraction. -/
 theorem Lifting.Substitutes.ofSnoc {Γ' Γ Δ' Δ : Scope} {e : Scope.Entry} {θ : Subst k Γ Δ}
     {θ' : Subst k Γ' Δ'} {ρ : Lifting k Δ' Δ} {ρ' : Lifting k Γ' Γ}
     (h : Lifting.Substitutes θ θ' ρ ρ') (u : Term k (Γ'.extend e.params.length)) :
@@ -566,8 +497,6 @@ theorem Lifting.Substitutes.ofSnoc {Γ' Γ Δ' Δ : Scope} {e : Scope.Entry} {θ
     exact Lifting.BlockMotive.mk_congr b.level b.ownership rfl
       (Term.subst_rename_of (fun x => by cases x <;> rfl) b.motive).symm
 
-/-- The motive of a parameter lifted, in the scope of its telescope followed by a term, substituted
-under this telescope, is this motive substituted under the telescope and under the term. -/
 theorem Term.subst_extend_snoc : {Γ Δ : Scope} → (ps : List Parameter) → (p : Parameter) →
     (θ : Subst k Γ Δ) → (B : Term k (.var :: Δ.extend ps.length)) →
       (Scope.extend_snoc Δ ps p ▸ B).subst (Subst.liftN (ps ++ [p]).length θ) =
@@ -576,7 +505,6 @@ theorem Term.subst_extend_snoc : {Γ Δ : Scope} → (ps : List Parameter) → (
   | Γ, Δ, _ :: ps, p, θ, B =>
     Term.subst_extend_snoc (Γ := .var :: Γ) (Δ := .var :: Δ) ps p (Subst.lift θ) B
 
-/-- The first variable, substituted under itself, is itself. -/
 theorem Term.var₀_zero_subst_lift {Γ Δ : Scope} (θ : Subst k Γ Δ) :
     (Term.var₀ (.zero : Var (.var :: Δ) .var)).subst (Subst.lift θ) = .var₀ .zero := by
   rw [Term.var₀, Term.subst]
@@ -584,9 +512,6 @@ theorem Term.var₀_zero_subst_lift {Γ Δ : Scope} (θ : Subst k Γ Δ) :
 
 mutual
 
-/-- A type lifted by a lifting that lifts no variable, substituted, is the type substituted,
-lifted by the lifting substituted, at the term substituted and at the same nesting, of the same
-result. -/
 theorem Term.Lifts.subst {sig : Signature} {v : Lifting.Variables} :
     {Δ' Δ : Scope} → {ρ : Lifting k Δ' Δ} → {n : Nest Name} → {e : Term k Δ'} → {A : Term k Δ} →
       {A' : Term k Δ'} → {m : Lifting.Result k} → Term.Lifts sig v ρ n e A A' m →
@@ -604,9 +529,6 @@ theorem Term.Lifts.subst {sig : Signature} {v : Lifting.Variables} :
     simp only [Term.subst, InstanceArgs.subst]
     exact Term.Lifts.inst h hD hn hqp hl (has.subst hs) hS hL (hπ.inst_congr _ _ _)
 
-/-- The arguments of an instance lifted by a lifting that lifts no variable, substituted, are the
-arguments substituted, lifted by the lifting substituted, at the same nestings, at the same
-parameters and of the same results. -/
 theorem InstanceArgs.Lifts.subst {sig : Signature} {v : Lifting.Variables} :
     {Δ' Δ : Scope} → {ρ : Lifting k Δ' Δ} → {ns : List (Nest Name)} → {Ξ : Scope} →
       {as : InstanceArgs k Δ Ξ} → {S : List Nat} → {ms : List (Lifting.Result k)} → {Ξ' : Scope} →
@@ -639,7 +561,6 @@ def Lifting.BlockMotive.substLevels {k' : Nat} {Γ' Γ : Scope} (ls' : Fin k →
     (b : Lifting.BlockMotive k Γ' Γ) : Lifting.BlockMotive k' Γ' Γ :=
   ⟨b.type.substLevels ls', b.motive.substLevels ls', b.level.subst ls', b.ownership⟩
 
-/-- The levels of the results `m̄` at instantiated levels are their levels instantiated. -/
 theorem Lifting.Result.levels_substLevels {k' : Nat} (ls' : Fin k → Level k')
     (ms : List (Lifting.Result k)) :
     (ms.map (Lifting.Result.substLevels ls')).map (·.level) =
@@ -647,15 +568,12 @@ theorem Lifting.Result.levels_substLevels {k' : Nat} (ls' : Fin k → Level k')
   rw [List.map_map, List.map_map]
   rfl
 
-/-- The grades of the results `m̄` at instantiated levels are their grades. -/
 theorem Lifting.Result.grades_substLevels {k' : Nat} (ls' : Fin k → Level k')
     (ms : List (Lifting.Result k)) :
     Lifting.Result.grades (ms.map (Lifting.Result.substLevels ls')) = Lifting.Result.grades ms := by
   simp only [Lifting.Result.grades, List.flatMap_map]
   rfl
 
-/-- The grades of an instance of a lifting at the results `m̄` at instantiated levels are its grades
-at `m̄`. -/
 theorem Lifting.Variables.grades_substLevels {k' : Nat} (v : Lifting.Variables) (ps : List Grade)
     (ls' : Fin k → Level k') (ms : List (Lifting.Result k)) :
     v.grades ps (ms.map (Lifting.Result.substLevels ls')) = v.grades ps ms := by
@@ -669,8 +587,6 @@ def Lifting.substLevels {k' : Nat} {Γ' Γ : Scope} (ls' : Fin k → Level k')
   motive := fun x => (ρ.motive x).map (Prod.map id (Lifting.Result.substLevels ls'))
   block := fun D => (ρ.block D).map (Lifting.BlockMotive.substLevels ls')
 
-/-- Liftings are the same when their renamings, their variables lifted and the motives of their
-types of the block are. -/
 theorem Lifting.ext_of {Γ' Γ : Scope} {ρ₁ ρ₂ : Lifting k Γ' Γ}
     (hr : ∀ {a} (x : Var Γ a), ρ₁.ren x = ρ₂.ren x)
     (hm : ∀ {a} (x : Var Γ a), ρ₁.motive x = ρ₂.motive x)
@@ -683,7 +599,6 @@ theorem Lifting.ext_of {Γ' Γ : Scope} {ρ₁ ρ₂ : Lifting k Γ' Γ}
   subst hr' hm' hb'
   rfl
 
-/-- A lifting under a new entry of both scopes, at instantiated levels. -/
 theorem Lifting.substLevels_lift {k' : Nat} {Γ' Γ : Scope} {e : Scope.Entry}
     (ls' : Fin k → Level k') (ρ : Lifting k Γ' Γ) :
     (ρ.lift (e := e)).substLevels ls' = (ρ.substLevels ls').lift :=
@@ -707,7 +622,6 @@ theorem Lifting.substLevels_lift {k' : Nat} {Γ' Γ : Scope} {e : Scope.Entry}
             b.ownership)
         rw [Term.substLevels_rename, Term.substLevels_rename])
 
-/-- A lifting under `n` new variables of both scopes, at instantiated levels. -/
 theorem Lifting.substLevels_liftN {k' : Nat} (ls' : Fin k → Level k') {Γ' Γ : Scope} :
     (n : Nat) → (ρ : Lifting k Γ' Γ) → (ρ.liftN n).substLevels ls' = (ρ.substLevels ls').liftN n
   | 0, _ => rfl
@@ -715,7 +629,6 @@ theorem Lifting.substLevels_liftN {k' : Nat} (ls' : Fin k → Level k') {Γ' Γ 
     show (ρ.lift.liftN n).substLevels ls' = (ρ.substLevels ls').lift.liftN n
     rw [Lifting.substLevels_liftN ls' n ρ.lift, Lifting.substLevels_lift]
 
-/-- A lifting in a scope extended by a new entry, at instantiated levels. -/
 theorem Lifting.substLevels_weaken {k' : Nat} {Γ' Γ : Scope} {e : Scope.Entry}
     (ls' : Fin k → Level k') (ρ : Lifting k Γ' Γ) :
     (ρ.weaken (e := e)).substLevels ls' = (ρ.substLevels ls').weaken :=
@@ -736,7 +649,6 @@ theorem Lifting.substLevels_weaken {k' : Nat} {Γ' Γ : Scope} {e : Scope.Entry}
             b.ownership)
         rw [Term.substLevels_rename])
 
-/-- A lifting extended by a parameter, at instantiated levels. -/
 theorem Lifting.cons_substLevels {k' : Nat} {Δ' Δ : Scope} {e : Scope.Entry}
     (ls' : Fin k → Level k') (m : Lifting.Result k) :
     (b : Bool) → (ρ : Lifting k Δ' Δ) →
@@ -756,7 +668,6 @@ theorem Lifting.cons_substLevels {k' : Nat} {Δ' Δ : Scope} {e : Scope.Entry}
           (((ρ.substLevels ls').lift (e := e)).weaken (e := e.motive)).block D
         rw [Lifting.substLevels_weaken, Lifting.substLevels_lift])
 
-/-- The lifting of parameters, at instantiated levels, has motives at the levels instantiated. -/
 theorem Lifting.base_substLevels {k' : Nat} (S : List Nat) (mv : Nat → Lifting.Result k)
     (ls' : Fin k → Level k') :
     (Δ : Scope) →
@@ -767,7 +678,6 @@ theorem Lifting.base_substLevels {k' : Nat} (S : List Nat) (mv : Nat → Lifting
       Lifting.cons _ _ (Lifting.base S (fun i => (mv i).substLevels ls') Δ)
     rw [Lifting.cons_substLevels, Lifting.base_substLevels S mv ls' Δ]
 
-/-- A variable lifted by a lifting at instantiated levels is lifted by the lifting. -/
 theorem Lifting.isSome_of_substLevels {k' : Nat} {Γ' Γ : Scope} {a : Scope.Entry}
     {ls' : Fin k → Level k'} {ρ : Lifting k Γ' Γ} {x : Var Γ a}
     (h : ((ρ.substLevels ls').motive x).isSome) : (ρ.motive x).isSome := by
@@ -775,7 +685,6 @@ theorem Lifting.isSome_of_substLevels {k' : Nat} {Γ' Γ : Scope} {a : Scope.Ent
       (ρ.motive x).map (Prod.map id (Lifting.Result.substLevels ls'))
     from rfl, Option.isSome_map] at h
 
-/-- Arguments followed by one more, at instantiated levels. -/
 theorem Args.substLevels_snoc {k' : Nat} {Γ : Scope} {p : Parameter} (ls' : Fin k → Level k') :
     {ps : List Parameter} → (ts : Args k Γ ps) → (t : Term k Γ) →
       (ts.snoc (p := p) t).substLevels ls' = (ts.substLevels ls').snoc (t.substLevels ls')
@@ -783,7 +692,6 @@ theorem Args.substLevels_snoc {k' : Nat} {Γ : Scope} {p : Parameter} (ls' : Fin
   | _ :: _, .cons u us, t =>
     congrArg (Args.cons (u.substLevels ls')) (Args.substLevels_snoc ls' us t)
 
-/-- A term of a scope equal to another, at instantiated levels. -/
 theorem Term.substLevels_cast {k' : Nat} {Γ₁ Γ₂ : Scope} (ls' : Fin k → Level k')
     (h : Γ₁ = Γ₂) (t : Term k Γ₁) : (h ▸ t).substLevels ls' = h ▸ t.substLevels ls' := by
   subst h
@@ -791,8 +699,6 @@ theorem Term.substLevels_cast {k' : Nat} {Γ₁ Γ₂ : Scope} (ls' : Fin k → 
 
 mutual
 
-/-- A type lifted, at instantiated levels, is the type at these levels, lifted by the lifting at
-these levels, at the term at these levels and at the same nesting, of the result at these levels. -/
 theorem Term.Lifts.substLevels {k' : Nat} {sig : Signature} {v : Lifting.Variables}
     (ls' : Fin k → Level k') :
     {Γ' Γ : Scope} → {ρ : Lifting k Γ' Γ} → {n : Nest Name} → {e : Term k Γ'} → {A : Term k Γ} →
@@ -820,9 +726,6 @@ theorem Term.Lifts.substLevels {k' : Nat} {sig : Signature} {v : Lifting.Variabl
     exact Term.Lifts.inst h hD hn hqp ((List.length_map _).trans hl) (has.substLevels ls') hS hL
       (hπ.inst_congr _ _ _)
 
-/-- The arguments of an instance lifted, at instantiated levels, are the arguments at these levels,
-lifted by the lifting at these levels, at the same nestings and at the same parameters, of the
-results at these levels. -/
 theorem InstanceArgs.Lifts.substLevels {k' : Nat} {sig : Signature} {v : Lifting.Variables}
     (ls' : Fin k → Level k') :
     {Γ' Γ : Scope} → {ρ : Lifting k Γ' Γ} → {ns : List (Nest Name)} → {Δ : Scope} →

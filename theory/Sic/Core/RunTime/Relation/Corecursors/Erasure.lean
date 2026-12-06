@@ -25,7 +25,6 @@ variable {sig : Signature} {ι : Interpretation} {P : Program}
 
 /-! ## Positions -/
 
-/-- The case of the constructor of the pair of the prelude is the first one. -/
 theorem Signature.Distinct.pairCase (hd : sig.Distinct) (hpre : sig.HasPrelude) {i : Nat}
     (hi : sig.constructorCase "Pair" "mk" = some i) : i = 0 := by
   obtain ⟨j, hj⟩ := hd.cases_of_constructorCase hpre.pair (List.mem_singleton_self _)
@@ -34,12 +33,6 @@ theorem Signature.Distinct.pairCase (hd : sig.Distinct) (hpre : sig.HasPrelude) 
   match i, hj with
   | 0, _ => rfl
 
-/-- A closed term of the packing of a closed telescope, related to an address, computes to the
-nested pairs of arguments of the telescope, which the meaning relates to themselves, and the value
-at the address unpacks into addresses to which the arguments are related, each at the type of its
-entry, when its grade is used at run time, and at the multiplicity at run time of its grade and the
-requirement at run time of its requirement, in a signature whose names are distinct and that holds
-the prelude. -/
 theorem RunsAs.unpack (hd : sig.Distinct) (hpre : sig.HasPrelude) {H : Heap} :
     {ps : List Parameter} → (Θ : Telescope 0 [] ps) → (κs : List (Universe 0)) → (l : Level 0) →
       {x : Term 0 []} → {a : Nat} → ValidTerm₀ sig ι x (Θ.pack κs l) →
@@ -104,7 +97,6 @@ theorem RunsAs.unpack (hd : sig.Distinct) (hpre : sig.HasPrelude) {H : Heap} :
       simp only [Args.terms, Term.Packs]
       exact ⟨qs₁, ls₁, ps₁, Δ₁, as₁, y, hc₁, hp'⟩
 
-/-- The case of the constructor `next` of the type of positions of the prelude is the first one. -/
 theorem Signature.Distinct.nextCase (hd : sig.Distinct) (hpre : sig.HasPrelude) {i : Nat}
     (hi : sig.constructorCase "Step" "next" = some i) : i = 0 := by
   obtain ⟨j, hj⟩ := hd.cases_of_constructorCase hpre.step (List.mem_cons_self ..)
@@ -117,7 +109,6 @@ theorem Signature.Distinct.nextCase (hd : sig.Distinct) (hpre : sig.HasPrelude) 
     exact absurd (congrArg (fun x => x.2.2.name) (Option.some.inj hj))
       (by decide : Prelude.stepDone.name ≠ Prelude.stepNext.name)
 
-/-- The case of the constructor `done` of the type of positions of the prelude is the second one. -/
 theorem Signature.Distinct.doneCase (hd : sig.Distinct) (hpre : sig.HasPrelude) {i : Nat}
     (hi : sig.constructorCase "Step" "done" = some i) : i = 1 := by
   obtain ⟨j, hj⟩ := hd.cases_of_constructorCase hpre.step
@@ -131,14 +122,6 @@ theorem Signature.Distinct.doneCase (hd : sig.Distinct) (hpre : sig.HasPrelude) 
       (by decide : Prelude.stepNext.name ≠ Prelude.stepDone.name)
   | 1, _ => rfl
 
-/-- A closed position of a corecursor of the grade `r`, in a universe, related to an address,
-resumes: the position computes to a new state, the nested pairs of arguments of the state that the
-meaning relates to themselves, and its resumption, a new closure from addresses to which the
-arguments are related at the grades of the state times `r`, each at the multiplicity at run time of
-this grade, which it unpacks from the new state, with the requirements at run time of the entries,
-when `r` is used at run time, and takes at the address of the new state otherwise, without reading
-it; or the position computes to a term already built, related to the address that its resumption
-gives, which the ownership `ψ` at run time of the result allows, whose constant is that of `χ`. -/
 theorem RunsAs.resume (hd : sig.Distinct) (hpre : sig.HasPrelude) {κ : Universe 0}
     (hκ : κ.quality = .type) {r χ : Grade} {ps' : List Parameter} {S : Telescope 0 [] ps'}
     {κs : List (Universe 0)} {T g : Term 0 []}
@@ -237,12 +220,6 @@ theorem RunsAs.resume (hd : sig.Distinct) (hpre : sig.HasPrelude) {κ : Universe
 
 /-! ## Erasure -/
 
-/-- The branch at a position of the erased branches of a corecursor, without non-uniform
-parameters, is the erasure of the branch at this position, at the grade `p` of its destructor, with
-the resumption at this position, the multiplicities `run(⌜11ᵐ ⊙ p⌝ · q)` and the requirements at
-run time of its binders, for the parameters of the entries of the state and of the arguments at this
-position, the ownership at run time of the result and the requirement at run time on the observed
-value at this position. -/
 theorem DestructorBranches.get_erase (S : Math.Set Grade) [DecidablePred (· ∈ S)] {k : Nat}
     {Γ : Scope} (hΓ : Γ.FirstOrder) :
     (gs : DestructorBranches k Γ) → (ps : List Grade) → (ks : List Resumption) →
@@ -284,11 +261,6 @@ theorem DestructorBranches.get_erase (S : Math.Set Grade) [DecidablePred (· ∈
     rw [← e, e']
     exact DestructorBranches.get_erase S hΓ vs ps.tail ks.tail pss.tail h hp'
 
-/-- The erasure of terms at the parameters `us` whose grades are multiplied by `r`, renamed by `g`,
-evaluates, at a weight, as their erasure at `us`, renamed, at the weight times `r`, when `r` is used
-at run time, since a grade times `r` is used at run time when the grade is: the two erasures keep
-the same terms, each evaluated at the weight times `r` times its grade, and differ only by the
-multiplicities at which they store them. -/
 theorem Terms.evalAll_erase_mul_of_not_erased {k : Nat} {Γ : Scope} (hΓ : Γ.FirstOrder) {r : Grade}
     (hr : r ∉ Mode.oneOne.erased) {m : Nat} (g : TargetRen m Γ.length) {ϖ : Multiplicity}
     {E : List Nat} :
@@ -314,8 +286,6 @@ theorem Terms.evalAll_erase_mul_of_not_erased {k : Nat} {Γ : Scope} (hΓ : Γ.F
       rwa [show (r * u.usage).run = r.run * u.usage.run from rfl,
         ← Multiplicity.modality.semiring.mul_assoc]
 
-/-- Arguments erased at grades that are all erased, renamed by `g`, evaluate to `↯`, allocated one
-after the other, at as many addresses as arguments, reading no cell. -/
 theorem Args.evalAll_erased (S : Math.Set Grade) [DecidablePred (· ∈ S)] {k : Nat} {Γ : Scope}
     (hΓ : Γ.FirstOrder) {m : Nat} (g : TargetRen m Γ.length) (ϖ : Multiplicity) (E : List Nat) :
     {ps : List Parameter} → (ts : Args k Γ ps) → (us : List Parameter) → (∀ u ∈ us, u.usage ∈ S) →

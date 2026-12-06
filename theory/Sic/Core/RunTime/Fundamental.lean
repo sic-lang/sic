@@ -68,10 +68,6 @@ def Program.Realizes (sig : Signature) (ι : Interpretation) (P : Program) (sigT
         RunValid sig ι P Scope.FirstOrder.nil .empty 𝟘ᶜ (.const f qs ls ps)
           (Signature.instanceType A hqp.inst (ls.getFin hl))
 
-/-- The premise of `(corec)` at run time on its branches, each branch valid at run time for every
-value of the level variables, in every environment that binds its scope through a renaming, when the
-grade of its destructor is used at run time, holds at the levels without variables `ρ`, as
-`CorecBranchesEqValid.atLevels` does for the meaning. -/
 theorem RunValidCorecBranches.atLevels {sig : Signature} {ι : Interpretation} {P : Program}
     {k : Nat} {Γ : Scope} {hΓ : Γ.FirstOrder} {ctx : Context k Γ} {decl : TypeDeclaration}
     {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
@@ -119,11 +115,6 @@ theorem RunValidCorecBranches.atLevels {sig : Signature} {ι : Interpretation} {
   rw [List.getFin_map]
   exact hb
 
-/-- The types of the entries of a telescope that extends a well-formed context, at every value of
-the level variables, and at every closed substitution of the context that the meaning relates to
-itself, are terms of universes at every term of the types of the entries before them, in a signature
-that gives the entries of the typing their meaning: each entry of a well-formed context is a term of
-a sort, which the soundness of the typing makes meaningful. -/
 theorem WfCtx.validSorts {ι : Interpretation} {sigM sig : Signature} (hd : sigM.Distinct)
     (hord : sigM.LiftsInOrder) (hι : sigM.ValidEntries ι sig) {k : Nat} :
     {Γ : Scope} → {ps : List Parameter} → (ctx : Context k Γ) → (Θ : Telescope k Γ ps) →
@@ -166,12 +157,7 @@ structure FundamentalIn : Prop where
       UsageArgs sig γ .oneOne ts →
         ∀ ρ, RunValidArgsRen sigM ι P hΓ (ctx.atLevels ρ) γ (ts.atLevels ρ) (Θ.atLevels ρ)
 
-/-- Every term typed in the signature `Σ_T` and used in the mode `11ᵐ`, in a context whose variables
-are all of the first order, is valid at run time, in every environment that binds the scope through
-a renaming, in a well-formed signature `Σ` that gives the entries of `Σ_T` their meaning, when the
-program realizes the constants of `Σ_T` of the mode `11ᵐ`.
-
-ADE: [`fundamental`][ADE], in `Graded/Erasure/LogicalRelation/Fundamental.agda`. -/
+/-- ADE: [`fundamental`][ADE], in `Graded/Erasure/LogicalRelation/Fundamental.agda`. -/
 theorem fundamentalIn : FundamentalIn := by
   suffices H : Derivations.Conclusion
       (hasType := fun sig {k Γ} ctx t A _ => ∀ {ι P sigM} {hΓ : Γ.FirstOrder}

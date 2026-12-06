@@ -23,11 +23,6 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-- In the mode `11ᵐ`, on the axis of the uses at run time, the variable of a nested field that the
-recursor uses at run time, of the coefficient `κ_l` that the erasure gives it, seen at the
-requirement `ς` of the corecursors, keeps the ownership `o · r̂` of the term of each level of the
-recursion: `r̂` is below the requirement of the field times `ς` times the grade with which the
-recursor uses the field, the pair of the empty prefix of the paths of its shape. -/
 theorem Ownership.nestedField_keeps {sig : Signature} {decl : TypeDeclaration}
     {v : Lifting.Variables} {χ : Grade} {qs : List Quality} {ps : List Grade}
     {I : Instance decl.sorts decl.grades} {i j : Nat}
@@ -52,12 +47,6 @@ theorem Ownership.nestedField_keeps {sig : Signature} {decl : TypeDeclaration}
       o * R ≤ s * (o * R * (a * (b * c))) := by decide
   exact key _ _ _ _ _ _ hne (by simpa only [Multiplicity.modality.semiring.mul_assoc] using hR)
 
-/-- In the mode `11ᵐ`, on the axis of the uses at run time, the shape of a nested field that the
-recursor uses at run time, which meets the requirements of its observations at the ownership
-`o · r̂` of the term of each level of the recursion, meets the requirements of the recursions there:
-`r̂` is below the requirement of the field times the product along each prefix of the paths of the
-destructors observed times the grade with which the recursor uses the field, so that each
-observation keeps `o · r̂`. -/
 theorem Ownership.nestedField_requires {sig : Signature} {decl : TypeDeclaration}
     {v : Lifting.Variables} {χ : Grade} {qs : List Quality} {ps : List Grade}
     {I : Instance decl.sorts decl.grades} {i j : Nat}

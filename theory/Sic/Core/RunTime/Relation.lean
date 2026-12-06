@@ -137,7 +137,6 @@ def RunValidArgsRen (sig : Signature) (ι : Interpretation) (P : Program) {Γ : 
         EvalAll P ϖ H E' ((ts.terms.erase sig Mode.oneOne.erased hΓ ps).rename g) bs H' R ∧
         H.Extends H' ∧ RunsAsArgs sig ι P H' (Parameter.grades ps) (ts.subst σ) bs (Θ.subst σ)
 
-/-- The renaming by the identity, in the same environment, gives back `RunValid`. -/
 theorem RunValidRen.runValid {sig : Signature} {ι : Interpretation} {P : Program} {Γ : Scope}
     {hΓ : Γ.FirstOrder} {ctx : Context 0 Γ} {γ : GradeVector Γ.length} {t A : Term 0 Γ}
     (h : RunValidRen sig ι P hΓ ctx γ t A) : RunValid sig ι P hΓ ctx γ t A := by
@@ -146,7 +145,6 @@ theorem RunValidRen.runValid {sig : Signature} {ι : Interpretation} {P : Progra
   rw [Target.rename_id] at hev
   exact ⟨a, H', R, hev, hH, hrun⟩
 
-/-- The renaming by the identity, in the same environment, gives back `RunValidArgs`. -/
 theorem RunValidArgsRen.runValidArgs {sig : Signature} {ι : Interpretation} {P : Program}
     {Γ : Scope} {hΓ : Γ.FirstOrder} {ctx : Context 0 Γ} {γ : GradeVector Γ.length}
     {ps : List Parameter} {ts : Args 0 Γ ps} {Θ : Telescope 0 Γ ps}

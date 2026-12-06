@@ -39,9 +39,6 @@ open Sic.Grading Sic.Math
 
 /-! ## Values of the Ownerships of Results -/
 
-/-- The value at run time of the ownership of a result, read at ownerships at run time that agree
-with the run-time multiplicities of `os` on the arguments that have a factor, is the run-time
-multiplicity of its value at `os`. -/
 theorem ResultOwnership.value_map_run : {n : Nat} → (ψ : ResultOwnership Grade n) →
     (os : List Grade) → (os' : List Multiplicity) → os'.length = os.length →
     (∀ i : Fin n, (ψ.coefficient i).isSome → os'[(i : Nat)]? = os[(i : Nat)]?.map Grade.run) →
@@ -83,9 +80,6 @@ def Ownership.RunAgree {Γ : Scope} (φ' : MultiplicityVector Γ.length)
     (φ : Var Γ .var → Grade) : Prop :=
   ∀ x : Var Γ .var, φ' x.toFin = (φ x).run
 
-/-- A vector of ownerships at run time that gives each of `n` new variables the run-time
-multiplicity of its ownership, the first one at the deepest index, and each old variable its own,
-agrees with the ownerships extended alike. -/
 theorem Ownership.RunAgree.extendWith {Γ : Scope} {φ : Var Γ .var → Grade}
     {φ' : MultiplicityVector Γ.length} (hφ : Ownership.RunAgree φ' φ) :
     (n : Nat) → (v : Nat → Grade) → (ψ' : MultiplicityVector (Γ.extend n).length) →
@@ -125,8 +119,6 @@ theorem Ownership.RunAgree.extendWith {Γ : Scope} {φ : Var Γ .var → Grade}
       rw [dite_eq_right_of_eq_false (by simp; omega)]
       congr 1
 
-/-- The ownerships extended by the variables of a telescope, each at the requirement of its entry
-times a grade, are extended by their values in order. -/
 theorem Ownership.extendFields_eq {Γ : Scope} (φ : Var Γ .var → Grade) (o g : Grade) :
     (ps : List Parameter) → Ownership.extendFields φ o g ps = Ownership.extendWith φ
       (fun l => ((ps[l]?).map fun p => (o * p.requirement) * (g * p.usage)).getD .zero) ps.length
@@ -137,8 +129,6 @@ theorem Ownership.extendFields_eq {Γ : Scope} (φ : Var Γ .var → Grade) (o g
       List.getElem?_cons_zero, Option.map_some, Option.getD_some]
     rfl
 
-/-- The ownerships extended by `n` recursive results, each at its ownership times its grade, are
-extended by their values in order. -/
 theorem Ownership.extendResults_eq {Γ : Scope} (φ : Var Γ .var → Grade) :
     (os es : List Grade) → (n : Nat) → Ownership.extendResults φ os es n =
       Ownership.extendWith φ (fun l => os.getD l .unrestrictedUnrestricted * es.getD l .zero) n
@@ -148,12 +138,6 @@ theorem Ownership.extendResults_eq {Γ : Scope} (φ : Var Γ .var → Grade) :
       Ownership.extendWith]
     cases os <;> cases es <;> rfl
 
-/-- The ownership of the value of the `j`-th recursive result of the fields whose nestings are `ns`,
-in a branch of a recursor of the ownership `p`, has the run-time multiplicity of the ownership that
-the erasure gives the variable of the `j`-th recursive result of these fields from the position `o`
-in a branch of the ownership `run(p)`, when `f` gives each recursive field a type of the block and
-`s` each nested field a shape: `p` for the recursor on a recursive field, and `1` for the
-corecursor of a nested field, a new value. -/
 theorem Telescope.resultOwnerships_getD {p d : Grade} {f : Nat → Option Name}
     {s : Nat → Option Shape} :
     (ns : List (Nest Name)) → (ps : List Parameter) → ns.length = ps.length → (o : Nat) →
@@ -198,8 +182,6 @@ theorem Telescope.resultOwnerships_getD {p d : Grade} {f : Nat → Option Name}
         (fun i ms h => by rw [show o + 1 + i = o + (i + 1) by omega]; exact hs (i + 1) ms h) j
         (Nat.lt_of_succ_lt_succ h)
 
-/-- The ownerships extended by the variables of the arguments of a telescope, each at its ownership
-times a grade, are extended by their values in order. -/
 theorem Ownership.extendArgs_eq {Γ : Scope} (φ : Var Γ .var → Grade) (g : Grade) :
     (ps : List Parameter) → (os : List Grade) → Ownership.extendArgs φ g ps os =
       Ownership.extendWith φ (fun l => ((ps[l]?).map fun p =>
@@ -211,9 +193,6 @@ theorem Ownership.extendArgs_eq {Γ : Scope} (φ : Var Γ .var → Grade) (g : G
       List.getElem?_cons_zero, Option.map_some, Option.getD_some]
     cases os <;> rfl
 
-/-- The ownerships at run time extended by the binders of a branch of the target language agree,
-transported to the scope of the branch, with the ownerships extended by the variables of the branch,
-when the new ones agree. -/
 theorem Ownership.RunAgree.extendBinders {Γ : Scope} {φ : Var Γ .var → Grade}
     {φ' : MultiplicityVector Γ.length} (hφ : Ownership.RunAgree φ' φ) {a b : Nat}
     (v₁ v₂ : Nat → Grade) (w₁ : Fin a → Multiplicity) (w₂ : Fin b → Multiplicity)
@@ -240,8 +219,6 @@ theorem Ownership.RunAgree.extendBinders {Γ : Scope} {φ : Var Γ .var → Grad
 
 /-! ## Transports -/
 
-/-- A term of the target language transported along an equality of sizes keeps its ownership, given
-the ownerships of the variables transported back. -/
 theorem Target.Ownership.cast {Ω : Name → Multiplicity} {n n' : Nat} (h : n = n')
     {φ : MultiplicityVector n'} {o : Multiplicity} {M : Target n}
     (hM : Target.Ownership Ω (fun i => φ (i.cast h)) o M) : Target.Ownership Ω φ o (h ▸ M) := by
@@ -250,14 +227,6 @@ theorem Target.Ownership.cast {Ω : Name → Multiplicity} {n n' : Nat} (h : n =
 
 /-! ## Erasure -/
 
-/-- The erasure of the branches of a recursor whose term has the ownership `o` has the ownership
-`o'` when the recursive results of each branch are those of `ws` and the erasure of each branch has
-it, given the ownership `o` times the coefficient of each variable of a field and the ownership of
-each recursive result times its multiplicity, `o'` for a result of the recursor and `1` for a nested
-result, has the ownership `χ` with the scope at `ς · φ'` and the results of the recursor at `χ`, and
-the shape of each nested result has the ownerships `ς` and `χ`, and, when the multiplicity of the
-recursor times its factor is not `0`, meets the requirements of the recursions at `o`, and the
-variable of its field, seen at `ς`, keeps `o`. -/
 theorem Branches.erase_ownership {sig : Signature} {S : Set Grade} [DecidablePred (· ∈ S)]
     {Ω : Name → Multiplicity} {k : Nat} {Γ : Scope} (hΓ : Γ.FirstOrder) (r : Grade)
     (φ' : MultiplicityVector Γ.length) (o o' ς χ : Multiplicity) :
@@ -299,37 +268,22 @@ theorem Branches.erase_ownership {sig : Signature} {S : Set Grade} [DecidablePre
       | none => rw [hw] at hj; cases hj
       | some w => rw [hw] at hj; cases hj; rfl
 
-/-- A grade with a use at run time, times a recursor whose multiplicity times a factor is not `0`,
-in the mode `11ᵐ`, times this factor, is not `0`: the multiplicities have no divisors of `0`. -/
 theorem _root_.Sic.Grading.Grade.oneOne_mul_run_ne_zero :
     ∀ (r e : Grade) (c : Multiplicity), r.run * c ≠ .zero → e.run ≠ .zero →
       (Mode.oneOne.grade * r * e).run * c ≠ .zero := by
   decide
 
-/-- The grade of the mode `11ᵐ` is `1`. -/
 theorem Mode.oneOne_grade : Mode.oneOne.grade = Grade.one := rfl
 
-/-- The coefficient of the variable of a field, times the ownership of the term, is the run-time
-multiplicity of the ownership of the variable in the mode `11ᵐ`, the term of a recursor of a grade
-without use at run time having the ownership `1`. -/
 theorem Multiplicity.mul_fieldCoefficient :
     ∀ o q c u : Multiplicity, o * (q * (c * u)) = o * q * (Multiplicity.one * c * u) := by
   decide
 
-/-- The variable of a field of the term of a recursor of a grade without use at run time has the
-ownership `0` at run time, whatever the ownership of the term and the requirement of the recursion,
-`ω` at run time. -/
 theorem Multiplicity.mul_fieldCoefficient_zero :
     ∀ o r q u : Multiplicity, Multiplicity.one * .omega * (q * (.zero * u)) =
       o * r * q * (Multiplicity.one * .zero * u) := by
   decide
 
-/-- The erasure of the branches of a corecursor has its ownership when each branch, without
-non-uniform parameters and with a grade, has, for all the ownerships of its arguments that satisfy
-their requirements, the ownership of the result of its destructor at them, or `1` when it resumes
-the corecursor, given the requirement of its destructor on the observed value times that of each
-entry of the state and times the ownership of each variable of the scope, and when the ownership of
-the result of the destructor of each branch that resumes the corecursor is a constant. -/
 theorem DestructorBranches.erase_ownership {sig : Signature} {S : Set Grade} [DecidablePred (· ∈ S)]
     {Ω : Name → Multiplicity} {k : Nat} {Γ : Scope} (hΓ : Γ.FirstOrder)
     (φ' : MultiplicityVector Γ.length) :
@@ -384,14 +338,10 @@ theorem DestructorBranches.erase_ownership {sig : Signature} {S : Set Grade} [De
       rw [e₁, e₂] at hP₁
       exact ⟨b₁, c₁, v₁, p₁, hg₁, hp₁, hP₁⟩
 
-/-- A multiplicity above the run-time multiplicity of a grade is the run-time multiplicity of a
-grade above it. -/
 theorem Grade.exists_run_above :
     ∀ (r : Grade) (o : Multiplicity), r.run ≤ o → ∃ g : Grade, g.run = o ∧ r ≤ g := by
   decide
 
-/-- Ownerships at run time above the run-time multiplicities of the requirements of the entries of a
-telescope are those of ownerships that satisfy these requirements, in every mode. -/
 theorem Parameter.exists_allow (m : Mode) : (ps : List Parameter) → (os : List Multiplicity) →
     os.length = ps.length →
     (∀ (i : Nat) (q : Parameter) (o : Multiplicity), ps[i]? = some q → os[i]? = some o →
@@ -407,41 +357,32 @@ theorem Parameter.exists_allow (m : Mode) : (ps : List Parameter) → (os : List
       fun i q' o' hq ho => h (i + 1) q' o' hq ho
     exact ⟨g :: gs, ⟨fun _ => hr, ha⟩, by simp [hg, hm]⟩
 
-/-- The variable of an entry of the state of a corecursor has the run-time multiplicity of its
-ownership in a branch checked in the mode `11ᵐ`. -/
 theorem Multiplicity.mul_stateCoefficient :
     ∀ x q c u : Multiplicity, x * q * (Multiplicity.one * c * u) =
       x * q * (Multiplicity.one * (c * u)) := by
   decide
 
-/-- Parameters rebuilt from their grades and their requirements are themselves. -/
 theorem Parameter.map_eta (ps : List Parameter) :
     ps.map (fun q => (⟨id q.usage, q.requirement⟩ : Parameter)) = ps := by
   induction ps <;> simp_all
 
-/-- `11ᵐ` checks in `11ᵐ` each argument whose grade has a use at run time. -/
 theorem Mode.oneOne_odot_of_not_erased {m : Mode} (hm : m = .oneOne) (u : Grade)
     (hu : id u ∉ Mode.oneOne.erased) : m ⊙ u = .oneOne :=
   hm ▸ (Mode.erasesUncounted .oneOne).mode _ hu
 
-/-- A grade that the mode `11ᵐ` checks in the mode `11ᵐ` has a use at run time. -/
 theorem Mode.not_erased_of_odot {m : Mode} {u : Grade} (hm : m = .oneOne) (h : m ⊙ u = m) :
     u ∉ Mode.oneOne.erased :=
   fun hS => hS (hm ▸ h)
 
 mutual
 
-/--
-The erasure at run time of a term checked in the mode `11ᵐ` has, in the ownership of the target
-language, the run-time multiplicity of its ownership, given the run-time multiplicities `φ'` of the
-ownerships `φ` of its variables and those `Ω` of the ownerships of the constants, in a signature
-whose names are distinct, so that the ownership and the erasure read the parameters of the fields,
-of the arguments and of the branches in the same declaration, and whose entries have their
-ownerships, so that the result of each recursive destructor has a constant ownership; the mode is a
-premise `m = 11ᵐ`, so that the positions of the term, which the ownership checks in the mode
-`m ⊙ p`, are checked by the same theorem.
-RFC: `\mathsf{erase}_{◀}`
--/
+/-- The ownership of the erasure.
+The names of the signature are distinct, so that the ownership and the erasure read the parameters
+of the fields, of the arguments and of the branches in the same declaration, and its entries have
+their ownerships, so that the result of each recursive destructor has a constant ownership.
+The mode is a premise `m = 11ᵐ`, so that the same theorem checks the positions of the term, which
+the ownership checks in the mode `m ⊙ p`.
+RFC: `\mathsf{erase}_{◀}` -/
 theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
     (hs : OwnershipSig sig)
     {Ω : Name → Multiplicity}
@@ -756,12 +697,8 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
           (hgr i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g D' hc hSj hpos hg hbn gs hal))
   | .sub h hle => .sub (Ownership.erase_ownership hd hs hΩ hΓ hφ hm h) (Grade.run_le hle)
 
-/-- The erasure at run time of the arguments of a telescope checked in a mode `m'`, each at the
-parameter of its entry whose grade is mapped by `f`, satisfies the requirements of their positions,
-at ownerships that are the run-time multiplicities of theirs at each kept position, when `m'` checks
-in the mode `11ᵐ` each argument whose mapped grade has a use at run time: the arguments of a
-constructor or of an observation, `f` the identity, and the state of a corecursor, `f` the product
-by its grade. -/
+/-- Holds for the arguments of a constructor or of an observation, with `f` the identity, and for
+the state of a corecursor, with `f` the product by its grade. -/
 theorem OwnershipArgs.erase_ownership_map {sig : Signature} (hd : sig.Distinct)
     (hs : OwnershipSig sig)
     {Ω : Name → Multiplicity}

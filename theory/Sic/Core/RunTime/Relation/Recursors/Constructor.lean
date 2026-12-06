@@ -35,8 +35,6 @@ open Sic.Grading
 
 variable {sig : Signature} {ι : Interpretation} {P : Program}
 
-/-- Terms related to themselves at the recursive fields by `Q` are related to themselves by `Q'`,
-when `Q'` relates each term to itself that `Q` does. -/
 theorem Terms.RecRel.of_diag {Q Q' : Name → TermRel} :
     (rs : List (Option Name)) → {ts : Terms 0 []} →
       (∀ D, some D ∈ rs → ∀ t, Q D t t → Q' D t t) → Terms.RecRel Q rs ts ts →
@@ -138,7 +136,6 @@ structure RunRecursorPremises (sig : Signature) (ι : Interpretation) (ctx : Con
         (List.zipWith (· * ·) (us.grades i) (πs i)))
       ((con.fields hqp.inst).nest decl.names) ·ᶜ χ
 
-/-- The motives of a block of data types, one for each type, give one to each name of the block. -/
 theorem Motives.get_idxOf (hT : T ∈ decl.dataTypes) (hnd : decl.names.Nodup)
     (hCs : ∀ j T', decl.dataTypes[j]? = some T' → ∃ C', Cs.get j = some ⟨0, C'⟩) {D' : Name}
     (hD' : D' ∈ decl.names) : ∃ C, Cs.get (decl.names.idxOf D') = some ⟨0, C⟩ := by
@@ -147,8 +144,6 @@ theorem Motives.get_idxOf (hT : T ∈ decl.dataTypes) (hnd : decl.names.Nodup)
   rw [TypeDeclaration.idxOf_dataTypes hnd hj]
   exact hCs j T' hj
 
-/-- The motive of a name of a block of data types in its motives substituted by `σ` is the motive of
-the type of this name, substituted. -/
 theorem Motives.get_subst_idxOf (hT : T ∈ decl.dataTypes) (hnd : decl.names.Nodup)
     (hCs : ∀ j T', decl.dataTypes[j]? = some T' → ∃ C', Cs.get j = some ⟨0, C'⟩)
     (σ : Subst 0 [] Γ) {D' : Name} (hD' : D' ∈ decl.names) {C}
@@ -162,7 +157,6 @@ theorem Motives.get_subst_idxOf (hT : T ∈ decl.dataTypes) (hnd : decl.names.No
   cases hC
   exact ⟨j, T', C', hj, rfl, hC', rfl⟩
 
-/-- A recursor on a term is related at the motive at the term as on the value of the term. -/
 theorem RunsAs.recursor_of_redStar (hd : sig.Distinct)
     (hCv : ∀ j T' C', decl.dataTypes[j]? = some T' → Cs.get j = some ⟨0, C'⟩ →
       ValidTermΓ sig ι (ctx.var (.inst T'.name qs ls ps as)) C' (.sort κ))
@@ -189,15 +183,6 @@ theorem RunsAs.recursor_of_redStar (hd : sig.Distinct)
   have hmot := (hCv j T' C' hj hCj).motive hσ hvv
   exact (RunsAs.redStar_iff hd (RedStar.recursor htv)).2 (hrun.conv hd hrv.2 hmot.2)
 
-/-- The erased recursor, its branches renamed by `g` in an environment `E'` that binds each variable
-`g x` as `E` binds `x`, eliminates the address of a constructor of a type of the block, by the
-branch of its case, to the address of a value to which the recursor on a term of the instance that
-computes to this constructor is related at the motive at the term, when the fields of the
-constructor are related to their addresses at their grades in the branch, and what computes each
-recursive result used at run time, the recursor on a recursive field or the corecursor of the shape
-of a nested field, with the branches renamed by any renaming in any such environment, is related
-to the result: the recursive results of the branch are those of the typing, `Rs` with the factors
-`πs`, whose contexts are meaningful and whose types are terms of universes. -/
 theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (h : sig.HasDataType D decl T)
     (hv : ValidTypeDeclaration sig ι decl) (hadm : decl.constraint hqp.inst)

@@ -36,7 +36,6 @@ variable {k : Nat} {sig : Signature} {v : Lifting.Variables}
 
 /-! ## Declarations of Liftings -/
 
-/-- The destructors of the lifting of a type at parameters are those of its declaration. -/
 theorem TypeDeclaration.lifting_destructors {decl : TypeDeclaration} {F : Name} {S : List Nat}
     {ns₁ ns₂ : List Name}
     {body₁ : decl.LiftingBody S ns₁}
@@ -46,8 +45,6 @@ theorem TypeDeclaration.lifting_destructors {decl : TypeDeclaration} {F : Name} 
     congrArg (fun d : TypeDeclaration => d.codataTypes.map CodataType.destructors) h
   exact (List.cons.inj h').1
 
-/-- The destructors of the lifting of a type at parameters, at each instance, are those of its
-declaration. -/
 theorem TypeDeclaration.lifting_body {decl : TypeDeclaration} {F : Name} {S : List Nat}
     {ns : List Name}
     {body₁ body₂ : decl.LiftingBody S ns}
@@ -60,8 +57,6 @@ theorem TypeDeclaration.lifting_body {decl : TypeDeclaration} {F : Name} {S : Li
 
 /-! ## Factors -/
 
-/-- Two variables of a scope that are the same variable have the same level, whatever proof of the
-equality of their entries is given. -/
 theorem Var.level_heq {Γ : Scope} {e e' : Scope.Entry} {x : Var Γ e} {y : Var Γ e'} (h : e = e')
     (hxy : HEq x y) : x.level = y.level := by
   subst h
@@ -77,8 +72,6 @@ def Lifting.DistinctMotives {Γ' Γ : Scope} (ρ : Lifting k Γ' Γ) : Prop :=
     ⦃y' : Var Γ' b.motive⦄ ⦃m m' : Lifting.Result k⦄,
     ρ.motive x = some (y, m) → ρ.motive x' = some (y', m') → y.level = y'.level → m = m'
 
-/-- The lifting `ρ` under a new entry of both scopes gives distinct variables distinct motives when
-`ρ` does. -/
 theorem Lifting.DistinctMotives.lift {Γ' Γ : Scope} {e : Scope.Entry} {ρ : Lifting k Γ' Γ}
     (h : ρ.DistinctMotives) : (ρ.lift (e := e)).DistinctMotives := by
   intro a b x x' y y' m m' hx hx' hl
@@ -94,8 +87,6 @@ theorem Lifting.DistinctMotives.lift {Γ' Γ : Scope} {e : Scope.Entry} {ρ : Li
       cases he'
       exact h hz hz' hl
 
-/-- The lifting `ρ` in a scope extended by a new entry gives distinct variables distinct motives
-when `ρ` does. -/
 theorem Lifting.DistinctMotives.weaken {Γ' Γ : Scope} {e : Scope.Entry} {ρ : Lifting k Γ' Γ}
     (h : ρ.DistinctMotives) : (ρ.weaken (e := e)).DistinctMotives := by
   intro a b x x' y y' m m' hx hx' hl
@@ -105,15 +96,11 @@ theorem Lifting.DistinctMotives.weaken {Γ' Γ : Scope} {e : Scope.Entry} {ρ : 
   cases he'
   exact h hz hz' hl
 
-/-- The lifting `ρ` under new variables of both scopes gives distinct variables distinct motives
-when `ρ` does. -/
 theorem Lifting.DistinctMotives.liftN {Γ' Γ : Scope} :
     (n : Nat) → {ρ : Lifting k Γ' Γ} → ρ.DistinctMotives → (ρ.liftN n).DistinctMotives
   | 0, _, h => h
   | n + 1, _, h => Lifting.DistinctMotives.liftN n h.lift
 
-/-- The lifting `ρ` extended by a parameter, lifted or not, gives distinct variables distinct
-motives when `ρ` does. -/
 theorem Lifting.DistinctMotives.cons {Δ' Δ : Scope} {e : Scope.Entry} {ρ : Lifting k Δ' Δ}
     (m : Lifting.Result k) (h : ρ.DistinctMotives) :
     (b : Bool) → (Lifting.cons (e := e) m b ρ).DistinctMotives
@@ -146,21 +133,16 @@ theorem Lifting.DistinctMotives.cons {Δ' Δ : Scope} {e : Scope.Entry} {ρ : Li
         cases he'
         exact h hz hz' hl
 
-/-- The lifting of the parameters of a type declaration in their scope lifted gives distinct
-parameters distinct motives. -/
 theorem Lifting.base_distinctMotives (S : List Nat) (mv : Nat → Lifting.Result k) :
     (Δ : Scope) → (Lifting.base S mv Δ).DistinctMotives
   | [] => fun _ _ x => nomatch x
   | _ :: Δ => (Lifting.base_distinctMotives S mv Δ).cons _ _
 
-/-- The lifting of the scope of a type declaration in the scope of the parameters of its lifting
-gives distinct parameters distinct motives. -/
 theorem TypeDeclaration.liftingScope_distinctMotives (decl : TypeDeclaration) (S : List Nat)
     (I : Instance (decl.sorts + 1) (decl.liftingGrades S)) :
     (decl.liftingScope S I).DistinctMotives :=
   (Lifting.base_distinctMotives S _ decl.scope).lift
 
-/-- The name of the lifting of a type at parameters is a name of its declaration. -/
 theorem TypeDeclaration.name_mem_lifting_names {decl : TypeDeclaration} {F : Name} {S : List Nat}
     {ns : List Name}
     {body : decl.LiftingBody S ns} :
@@ -169,8 +151,7 @@ theorem TypeDeclaration.name_mem_lifting_names {decl : TypeDeclaration} {F : Nam
 
 mutual
 
-/-- The result of a destructor of a lifting has one factor at most, in a signature whose names are
-distinct, where `ρ` gives distinct variables distinct motives.
+/-- The uniqueness of the factor.
 RFC: `\mathsf{unique}_{\mathsf{factor}}` -/
 theorem Term.Factor.unique (hd : sig.Distinct) :
     {k : Nat} → {Γ' Γ : Scope} → {ρ : Lifting k Γ' Γ} → ρ.DistinctMotives → {B : Term k Γ'} →
@@ -191,8 +172,6 @@ theorem Term.Factor.unique (hd : sig.Distinct) :
     obtain rfl := TypeDeclaration.lifting_body he
     rw [Destructors.Factor.unique hd (TypeDeclaration.liftingScope_distinctMotives _ _ _) hds₁ hds₂]
 
-/-- Destructors have one meet at most, in a signature whose names are distinct, where `ρ` gives
-distinct variables distinct motives. -/
 theorem Destructors.Factor.unique (hd : sig.Distinct) :
     {k : Nat} → {Γ' Γ : Scope} → {ρ : Lifting k Γ' Γ} → ρ.DistinctMotives → {ns : List Name} →
       {ds : Destructors k Γ' ns} → {π₁ π₂ : Option Grade} → Destructors.Factor sig ρ ds π₁ →
@@ -204,8 +183,6 @@ theorem Destructors.Factor.unique (hd : sig.Distinct) :
 
 end
 
-/-- An instance of a lifting has one factor at most, in a signature whose names are distinct,
-whatever the liftings of the scope. -/
 theorem Term.Factor.unique_inst (hd : sig.Distinct) {Γ₁ Γ₂ Γ' Δ : Scope}
     {ρ₁ : Lifting k Γ' Γ₁} {ρ₂ : Lifting k Γ' Γ₂} {D : Name} {qs : List Quality}
     {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ' Δ} {π₁ π₂ : Grade}
@@ -214,9 +191,8 @@ theorem Term.Factor.unique_inst (hd : sig.Distinct) {Γ₁ Γ₂ Γ' Δ : Scope}
   Term.Factor.unique hd (ρ := { ρ₁ with motive := fun _ => none })
     (fun _ _ _ _ _ _ _ _ hx => nomatch hx) (h₁.inst_congr _ ls as) (h₂.inst_congr _ ls as)
 
-/-- In a lifting without block, the factor of the recursive result that a type lifted is the type
-of is the factor of this type lifted, so that the lifting of a destructor reads it from the lifting
-of its result. -/
+/-- Lets the lifting of a destructor read the factor of its result from the lifting of this
+result. -/
 theorem Term.Lifts.factor {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} (hρ : ∀ D, ρ.block D = none)
     {n : Nest Name} {e : Term k Γ'} {A : Term k Γ} {A' : Term k Γ'} {m : Lifting.Result k}
     (h : Term.Lifts sig v ρ n e A A' m) : Term.Factor sig ρ A' m.factor := by
@@ -227,13 +203,11 @@ theorem Term.Lifts.factor {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} (hρ : ∀ D,
 
 /-! ## Variables Lifted -/
 
-/-- A variable lifted by a lifting in a scope extended by an entry is lifted by the lifting. -/
 theorem Lifting.isSome_of_weaken {Γ' Γ : Scope} {e a : Scope.Entry} (ρ : Lifting k Γ' Γ)
     (x : Var Γ a) (h : ((ρ.weaken (e := e)).motive x).isSome) : (ρ.motive x).isSome := by
   rwa [show (ρ.weaken (e := e)).motive x = (ρ.motive x).map (Prod.map .succ id) from rfl,
     Option.isSome_map] at h
 
-/-- A variable lifted by a lifting under new variables is a variable lifted by the lifting. -/
 theorem Lifting.isSome_of_liftN {Γ' Γ : Scope} :
     (n : Nat) → (ρ : Lifting k Γ' Γ) → {a : Scope.Entry} → (y : Var (Γ.extend n) a) →
       ((ρ.liftN n).motive y).isSome → ∃ x : Var Γ a, y = x.weakenN n ∧ (ρ.motive x).isSome
@@ -247,7 +221,6 @@ theorem Lifting.isSome_of_liftN {Γ' Γ : Scope} :
       rwa [show (ρ.lift (e := .var)).motive (.succ x) = (ρ.motive x).map (Prod.map .succ id)
         from rfl, Option.isSome_map] at hx
 
-/-- A variable lifted by a lifting is lifted by the lifting under new variables. -/
 theorem Lifting.isSome_liftN_weakenN {Γ' Γ : Scope} :
     (n : Nat) → (ρ : Lifting k Γ' Γ) → {a : Scope.Entry} → (x : Var Γ a) →
       (ρ.motive x).isSome → ((ρ.liftN n).motive (x.weakenN n)).isSome
@@ -257,7 +230,6 @@ theorem Lifting.isSome_liftN_weakenN {Γ' Γ : Scope} :
       rwa [show (ρ.lift (e := .var)).motive (.succ x) = (ρ.motive x).map (Prod.map .succ id)
         from rfl, Option.isSome_map])
 
-/-- A lifting that lifts no variable lifts none under new variables. -/
 theorem Lifting.liftN_motive_eq_none {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
     (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none) (n : Nat) :
     ∀ {a} (y : Var (Γ.extend n) a), (ρ.liftN n).motive y = none := fun y => by
@@ -268,7 +240,6 @@ theorem Lifting.liftN_motive_eq_none {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
     rw [hρ x] at hx
     exact nomatch hx
 
-/-- A lifting that lifts no variable lifts none in a scope extended by a new entry. -/
 theorem Lifting.weaken_motive_eq_none {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
     (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none) {e : Scope.Entry} :
     ∀ {a} (x : Var Γ a), (ρ.weaken (e := e)).motive x = none := fun x => by
@@ -278,7 +249,6 @@ theorem Lifting.weaken_motive_eq_none {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
 
 /-! ## Variables That Occur in an Instance -/
 
-/-- A variable that does not occur in an instance does not occur in its arguments. -/
 theorem Term.Avoids.inst_args {Γ Δ : Scope} {e : Scope.Entry} {x : Var Γ e} {D : Name}
     {qs : List Quality} {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ} :
     (Term.inst D qs ls ps as).Avoids x → as.Avoids x := by
@@ -291,8 +261,6 @@ theorem Term.Avoids.inst_args {Γ Δ : Scope} {e : Scope.Entry} {x : Var Γ e} {
     exact ⟨as', eq_of_heq has⟩
   | _ => simp [Term.rename] at hA'
 
-/-- A variable that does not occur in the arguments of an instance occurs neither in the arguments
-before the last one nor in the last one, under the variables of its abstraction. -/
 theorem InstanceArgs.Avoids.of_snoc {Γ Δ : Scope} {e e' : Scope.Entry} {x : Var Γ e}
     {as : InstanceArgs k Γ Δ} {B : Term k (Γ.extend e'.params.length)} :
     (InstanceArgs.snoc as B).Avoids x → as.Avoids x ∧ B.Avoids (x.weakenN e'.params.length) := by
@@ -307,7 +275,6 @@ theorem InstanceArgs.Avoids.of_snoc {Γ Δ : Scope} {e e' : Scope.Entry} {x : Va
 
 mutual
 
-/-- A type lifted at no position holds a variable lifted. -/
 theorem Term.Lifts.not_avoidsLifted :
     {Γ' Γ : Scope} → {ρ : Lifting k Γ' Γ} → {n : Nest Name} → {e : Term k Γ'} → {A : Term k Γ} →
       {A' : Term k Γ'} → {m : Lifting.Result k} → Term.Lifts sig v ρ n e A A' m → n = .plain →
@@ -319,7 +286,6 @@ theorem Term.Lifts.not_avoidsLifted :
     subst hn
     exact has.not_avoidsLifted rfl hS fun x hx => (h x hx).inst_args
 
-/-- Arguments of which one at least is lifted, at no position, hold a variable lifted. -/
 theorem InstanceArgs.Lifts.not_avoidsLifted :
     {Γ' Γ : Scope} → {ρ : Lifting k Γ' Γ} → {ns : List (Nest Name)} → {Δ : Scope} →
       {as : InstanceArgs k Γ Δ} → {S : List Nat} → {ms : List (Lifting.Result k)} → {Δ' : Scope} →
@@ -340,8 +306,6 @@ end
 
 /-! ## Liftings That Lift No Variable -/
 
-/-- No variable of a type is lifted by a lifting that lifts none, under new variables and in a scope
-extended by an entry. -/
 theorem Term.avoidsLifted_of_none {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
     (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none) (n : Nat) {e : Scope.Entry}
     (B : Term k (Γ.extend n)) : B.AvoidsLifted ((ρ.liftN n).weaken (e := e)) := fun y hy => by
@@ -349,8 +313,6 @@ theorem Term.avoidsLifted_of_none {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
   rw [hρ x] at hx
   exact nomatch hx
 
-/-- Liftings that lift no variable lift the same arguments of two instances of a declared type, at
-the same nestings: those whose nesting has a position. -/
 theorem InstanceArgs.Lifts.positions_eq {Γ₁' Γ₁ Γ₂' Γ₂ : Scope} {ρ₁ : Lifting k Γ₁' Γ₁}
     {ρ₂ : Lifting k Γ₂' Γ₂} (hρ₁ : ∀ {a} (x : Var Γ₁ a), ρ₁.motive x = none)
     (hρ₂ : ∀ {a} (x : Var Γ₂ a), ρ₂.motive x = none) :
@@ -377,8 +339,7 @@ theorem InstanceArgs.Lifts.positions_eq {Γ₁' Γ₁ Γ₂' Γ₂ : Scope} {ρ�
 
 mutual
 
-/-- A type has one lifting at most at a term and at its nesting, of one result, in a signature
-whose names are distinct.
+/-- The uniqueness of the lifting of a type.
 RFC: `\mathsf{unique}_{\uparrow}` -/
 theorem Term.Lifts.unique (hd : sig.Distinct) :
     {Γ' Γ : Scope} → {ρ : Lifting k Γ' Γ} → {n : Nest Name} → {e : Term k Γ'} → {A : Term k Γ} →
@@ -415,9 +376,7 @@ theorem Term.Lifts.unique (hd : sig.Distinct) :
       obtain rfl := Term.Factor.unique_inst hd hπ₁ hπ₂
       exact ⟨rfl, rfl⟩
 
-/-- The arguments of an instance are lifted in one way at most at their nestings: the parameters
-whose arguments are lifted, the results of these and the arguments lifted are unique, in a signature
-whose names are distinct.
+/-- The uniqueness of the lifting of the arguments of an instance.
 RFC: `\mathsf{unique}_{\uparrow\bar a}` -/
 theorem InstanceArgs.Lifts.unique (hd : sig.Distinct) :
     {Γ' Γ : Scope} → {ρ : Lifting k Γ' Γ} → {ns : List (Nest Name)} → {Δ : Scope} →

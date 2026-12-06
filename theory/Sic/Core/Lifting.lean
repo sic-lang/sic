@@ -100,8 +100,6 @@ def Telescope.snoc {p : Parameter} (q : Grade) : {Γ : Scope} → {ps : List Par
   | _, [], .nil, A => .cons q p A .nil
   | _, _ :: _, .cons q' p' A' Θ, A => .cons q' p' A' (Θ.snoc q A)
 
-/-- The scope `Γ` extended by the variables of a telescope and then by one more variable is `Γ`
-extended by the variables of the telescope followed by one more entry. -/
 theorem Scope.extend_snoc : (Γ : Scope) → (ps : List Parameter) → (p : Parameter) →
     .var :: Γ.extend ps.length = Γ.extend (ps ++ [p]).length
   | _, [], _ => rfl
@@ -230,8 +228,6 @@ abbrev Lifting.Variables.grades (v : Lifting.Variables) (ps : List Grade)
 `S`, in order, a name of the signature that `F` and `S` determine. -/
 def Lifting.name (F : Name) (S : List Nat) : Name := .lifting F S
 
-/-- The name of a lifting determines the type that it lifts and the positions of the parameters at
-which it lifts it. -/
 theorem Lifting.name_inj {D F : Name} {S' S : List Nat}
     (h : Lifting.name D S' = Lifting.name F S) : D = F ∧ S' = S := by
   cases h
@@ -330,7 +326,6 @@ lifting at `n` parameters holds. -/
 def Instance.lifted {j g n : Nat} (I : Instance (j + 1) (g + (2 + 2 * n))) : Instance j g :=
   ⟨fun i => I.sorts i.castSucc, fun i => I.grades (i.castAdd (2 + 2 * n))⟩
 
-/-- The grades of the results `m̄` are two for each. -/
 theorem Lifting.Result.length_grades (ms : List (Lifting.Result k)) :
     (Lifting.Result.grades ms).length = 2 * ms.length := by
   induction ms with
@@ -340,7 +335,6 @@ theorem Lifting.Result.length_grades (ms : List (Lifting.Result k)) :
       List.length_nil] at ih ⊢
     omega
 
-/-- The grades of an instance of a lifting are as many as its grade variables. -/
 theorem Lifting.Variables.length_grades (v : Lifting.Variables) {g n : Nat} {ps : List Grade}
     {ms : List (Lifting.Result k)} (hp : ps.length = g) (hm : ms.length = n) :
     (v.grades ps ms).length = g + (2 + 2 * n) := by
@@ -348,11 +342,6 @@ theorem Lifting.Variables.length_grades (v : Lifting.Variables) {g n : Nat} {ps 
     Lifting.Result.length_grades, hp, hm]
   omega
 
-/-- The qualities and the grades of an instance of the variables of a lifting are as many as these
-variables when those of the instance of its type declaration are as many as the variables of this
-declaration: the quality of the motives follows the qualities, and the grade of the recursor, the
-requirement and the grades of the results `m̄`, one for each parameter lifted, follow the
-grades. -/
 theorem Instance.AsMany.lifting {j g n : Nat} {qs : List Quality} {ps : List Grade}
     (hqp : Instance.AsMany j g qs ps) (v : Lifting.Variables) {ms : List (Lifting.Result k)}
     (hm : ms.length = n) :
@@ -476,8 +465,6 @@ def TypeDeclaration.lifting (decl : TypeDeclaration) (F : Name) (S : List Nat) (
   sort := decl.liftingSort S
   body := .codata [decl.liftingType F S body]
 
-/-- A signature that holds the lifting of the types of `decl` has its codata type, the only type
-of its block. -/
 theorem Signature.hasCodataType_lifting {sig : Signature} {decl : TypeDeclaration} {F : Name}
     {S : List Nat} {ns : List Name} {body : decl.LiftingBody S ns}
     (h : .typeDeclaration (decl.lifting F S ns body) ∈ sig) :
@@ -492,8 +479,6 @@ def _root_.Sic.Grading.Grade.meetWith (p : Grade) : Option Grade → Grade
   | none => p
   | some q => p ⊓ q
 
-/-- A meet of a grade with the meet of a list of grades has no use at run time only when the grade
-has none. -/
 theorem _root_.Sic.Grading.Grade.run_meetWith_eq_zero (p : Grade) :
     (q : Option Grade) → (p.meetWith q).run = .zero → p.run = .zero
   | none, h => h
@@ -679,8 +664,6 @@ def Lifting.resultGrade (s : Quality) (p : Grade) : Grade :=
   | .type => p.mode.grade
   | .prop => (p.mode.mul .zeroOne).grade
 
-/-- The grade of the result of a destructor of a lifting has no use at run time when the grade of
-the destructor lifted has none. -/
 theorem Lifting.resultGrade_run_eq_zero :
     ∀ (s : Quality) (p : Grade), p.run = .zero → (Lifting.resultGrade s p).run = .zero := by
   decide

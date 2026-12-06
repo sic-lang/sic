@@ -25,9 +25,7 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-- `⊢ ⌊Σ⌋ ▶`: the program of a well-used signature whose names are distinct and that declares its
-liftings in order, erased at run time, reads no variable in its bodies, and its binders as their
-multiplicities allow.
+/-- `⊢ ⌊Σ⌋ ▶`: the usage of the program of a signature.
 RFC: `\mathsf{usage}_{\lfloor \Sigma \rfloor}` -/
 theorem UsageSig.compile_usage {sig : Signature} (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hu : UsageSig sig) :

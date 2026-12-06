@@ -40,7 +40,6 @@ inductive Term.Neutral {Γ : Scope} : (n : Nat) → Term k (Γ.extend n) → Pro
   | var {n : Nat} {e : Scope.Entry} (y : Var Γ e) (us : Args k (Γ.extend n) e.params) :
       Term.Neutral n (.var (y.weakenN n) us)
 
-/-- A neutral abstraction, instantiated, is not an instance of a declared type. -/
 theorem Term.Neutral.blockName_instantiate {Γ : Scope} {ps : List Parameter}
     {u : Term k (Γ.extend ps.length)} (h : Term.Neutral ps.length u) (ts : Args k Γ ps)
     (names : List Name) : (u.instantiate ts).blockName names = none := by
@@ -49,7 +48,6 @@ theorem Term.Neutral.blockName_instantiate {Γ : Scope} {ps : List Parameter}
   | obs => rw [Term.subst₀]; rfl
   | var y us => rw [Term.subst₀_var, Args.toSubst₀_weakenN]; rfl
 
-/-- A neutral abstraction, renamed under its variables, is neutral. -/
 theorem Term.Neutral.rename {Γ Δ : Scope} {n : Nat} {u : Term k (Δ.extend n)}
     (h : Term.Neutral n u) (α : Ren Γ Δ) : Term.Neutral n (u.rename (Ren.liftN n α)) := by
   cases h with
@@ -60,20 +58,17 @@ theorem Term.Neutral.rename {Γ Δ : Scope} {n : Nat} {u : Term k (Δ.extend n)}
 def Subst.Neutral {Γ Δ : Scope} (θ : Subst k Γ Δ) : Prop :=
   ∀ {e : Scope.Entry} (x : Var Δ e), Term.Neutral e.params.length (θ x)
 
-/-- A neutral substitution under a new entry is neutral. -/
 theorem Subst.Neutral.lift {Γ Δ : Scope} {e : Scope.Entry} {θ : Subst k Γ Δ} (h : Subst.Neutral θ) :
     Subst.Neutral (Subst.lift (e := e) θ) := fun x =>
   match x with
   | .zero => .var ..
   | .succ x => (h x).rename Ren.weaken
 
-/-- A neutral substitution under new variables is neutral. -/
 theorem Subst.Neutral.liftN {Γ Δ : Scope} :
     (n : Nat) → {θ : Subst k Γ Δ} → Subst.Neutral θ → Subst.Neutral (Subst.liftN n θ)
   | 0, _, h => h
   | n + 1, _, h => Subst.Neutral.liftN n h.lift
 
-/-- A neutral substitution followed by a neutral abstraction is neutral. -/
 theorem Subst.Neutral.snoc {Γ Δ : Scope} {e : Scope.Entry} {θ : Subst k Γ Δ} (h : Subst.Neutral θ)
     {B : Term k (Γ.extend e.params.length)} (hB : Term.Neutral e.params.length B) :
     Subst.Neutral (θ.snoc (e := e) B) := fun x =>
@@ -81,7 +76,6 @@ theorem Subst.Neutral.snoc {Γ Δ : Scope} {e : Scope.Entry} {θ : Subst k Γ Δ
   | .zero => hB
   | .succ x => h x
 
-/-- The parameters themselves, renamed, are a neutral substitution. -/
 theorem InstanceArgs.identity_rename_neutral {Γ : Scope} :
     {Δ : Scope} → (α : Ren Γ Δ) →
       Subst.Neutral ((InstanceArgs.identity (k := k) Δ).rename α).toSubst
@@ -95,7 +89,6 @@ theorem InstanceArgs.identity_rename_neutral {Γ : Scope} :
       (fun _ => rfl)]
     exact InstanceArgs.identity_rename_neutral (fun y => α y.succ) x
 
-/-- A neutral substitution makes no instance of a declared type. -/
 theorem Term.blockName_subst_neutral {Γ Δ : Scope} {θ : Subst k Γ Δ} (h : Subst.Neutral θ)
     (names : List Name) :
     (A : Term k Δ) → A.blockName names = none → (A.subst θ).blockName names = none
@@ -107,8 +100,6 @@ theorem Term.blockName_subst_neutral {Γ Δ : Scope} {θ : Subst k Γ Δ} (h : S
   | .equality .., _ | .refl .., _ | .transp .., _ | .propExt .., _ | .coind .., _ => by
     rw [Term.subst]; rfl
 
-/-- A term in which levels replace the level variables is an instance of the same type of the
-block. -/
 theorem Term.blockName_substLevels {k' : Nat} {Γ : Scope} (names : List Name)
     (ls' : Fin k → Level k') :
     (A : Term k Γ) → (A.substLevels ls').blockName names = A.blockName names
@@ -116,8 +107,6 @@ theorem Term.blockName_substLevels {k' : Nat} {Γ : Scope} (names : List Name)
   | .equality .. | .refl .. | .transp .. | .propExt .. | .coind .. => by
     rw [Term.substLevels]; rfl
 
-/-- Destructors in which levels replace the level variables have their recursive destructors at the
-same positions. -/
 theorem Destructors.recursion_substLevels {k' : Nat} (names : List Name)
     (ls' : Fin k → Level k') :
     {Γ : Scope} → {ns : List Name} → (ds : Destructors k Γ ns) →
@@ -129,14 +118,11 @@ theorem Destructors.recursion_substLevels {k' : Nat} (names : List Name)
 
 /-! ## Recursion of a Lifting -/
 
-/-- A term of a scope with as many new variables is an instance of the same type of the block. -/
 theorem Term.blockName_cast {Γ : Scope} (names : List Name) {n m : Nat} (h : n = m)
     (B : Term k (Γ.extend n)) : (h ▸ B).blockName names = B.blockName names := by
   subst h
   rfl
 
-/-- The lifting of a type without position that is not an instance of a type of the block of `F`
-is not an instance of a lifting of `F`. -/
 theorem Term.Lifts.blockName {sig : Signature} {v : Lifting.Variables} {Γ' Γ : Scope}
     {ρ : Lifting k Γ' Γ} {e : Term k Γ'} {A : Term k Γ} {A' : Term k Γ'} {m : Lifting.Result k}
     (h : Term.Lifts sig v ρ .plain e A A' m) {names : List Name} {F : Name}
@@ -152,9 +138,6 @@ theorem Term.Lifts.blockName {sig : Signature} {v : Lifting.Variables} {Γ' Γ :
       simp [Term.blockName, hF] at hA
     · rfl
 
-/-- Destructors lifted, none of which is recursive, at observations and at a substitution that are
-neutral, have no destructor whose result is an instance
-of a lifting of a type `F` of their block. -/
 theorem Destructors.Lifts.recursion {Γ₀ : Scope} {sig : Signature} {v : Lifting.Variables}
     {κ : Universe k}
     {o : Name → (ps : List Parameter) → Term k (Γ₀.extend ps.length)}
@@ -176,8 +159,6 @@ theorem Destructors.Lifts.recursion {Γ₀ : Scope} {sig : Signature} {v : Lifti
     Destructors.Lifts.recursion ho hF S h (hθ.snoc (ho _ _))
       (fun r hr => hds r (List.mem_cons_of_mem _ hr))
 
-/-- The lifting of a codata type without recursive destructor at an instance has no recursive
-destructor at the instances that hold it. -/
 theorem TypeDeclaration.Lifts.recursion {sig : Signature} {decl : TypeDeclaration} {F : Name}
     {S : List Nat} {ns : List Name}
     {body : decl.LiftingBody S ns}
@@ -192,8 +173,6 @@ theorem TypeDeclaration.Lifts.recursion {sig : Signature} {decl : TypeDeclaratio
   rw [Destructors.recursion_substLevels]
   exact hF T hT hn
 
-/-- The result of a destructor of the lifting of a codata type without recursive destructor at an
-instance is no instance of this lifting, at the instances that hold it. -/
 theorem TypeDeclaration.Lifts.blockName_pos {sig : Signature} {decl : TypeDeclaration} {F : Name}
     {S : List Nat} {ns : List Name}
     {body : decl.LiftingBody S ns}

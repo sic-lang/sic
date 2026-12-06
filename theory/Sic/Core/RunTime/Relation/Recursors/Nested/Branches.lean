@@ -22,10 +22,6 @@ open Sic.Grading
 
 /-! ## Branches Built From a Shape -/
 
-/-- The branch built at the index `k` from a shape is the branch of the element of the shape at this
-index: without state, it binds the arguments of the lifted destructor and observes the term by the
-destructor that it lifts, then gives the result of this observation, or `↯` when the destructor is
-never observed at run time. -/
 theorem Shape.branches_get {m : Nat} (ρ ϱ : Multiplicity) (M : Target m) (Ns : TargetBranches m) :
     (k : Nat) → (σ : Shape) → {i c : Nat} → {ρᵢ : Multiplicity} →
       {πs ϱs πs' ϱs' : Fin c → Multiplicity} → {ψ : ResultOwnership Multiplicity c} →
@@ -47,7 +43,6 @@ theorem Shape.branches_get {m : Nat} (ρ ϱ : Multiplicity) (M : Target m) (Ns :
 
 /-! ## Arguments of a Built Branch -/
 
-/-- The variables as terms, renamed, are the variables renamed, as terms. -/
 theorem Targets.rename_ofVars {n n' : Nat} (α : TargetRen n' n) :
     {c : Nat} → (πs ϱs : Fin c → Multiplicity) → (xs : Fin c → Fin n) →
       (Targets.ofVars πs ϱs xs).rename α = Targets.ofVars πs ϱs (α ∘ xs)
@@ -56,7 +51,6 @@ theorem Targets.rename_ofVars {n n' : Nat} (α : TargetRen n' n) :
     simp only [Targets.ofVars, Targets.rename, Targets.rename_ofVars α]
     split <;> rfl
 
-/-- The variables as terms are stored at their multiplicities. -/
 theorem Targets.multiplicities_ofVars {n : Nat} :
     {c : Nat} → (πs ϱs : Fin c → Multiplicity) → (xs : Fin c → Fin n) →
       (Targets.ofVars πs ϱs xs).multiplicities = List.ofFn πs
@@ -65,7 +59,6 @@ theorem Targets.multiplicities_ofVars {n : Nat} :
     simp only [Targets.ofVars, Targets.multiplicities, List.ofFn_succ,
       Targets.multiplicities_ofVars]
 
-/-- The variables as terms are stored at their requirements. -/
 theorem Targets.requirements_ofVars {n : Nat} :
     {c : Nat} → (πs ϱs : Fin c → Multiplicity) → (xs : Fin c → Fin n) →
       (Targets.ofVars πs ϱs xs).requirements = List.ofFn ϱs
@@ -74,9 +67,6 @@ theorem Targets.requirements_ofVars {n : Nat} :
     simp only [Targets.ofVars, Targets.requirements, List.ofFn_succ,
       Targets.requirements_ofVars]
 
-/-- The variables as terms evaluate, in an environment whose cells bind the variables at a position
-of a multiplicity other than `0` to addresses, to these addresses at these positions, and to new
-addresses of `↯` at the others, in a heap that extends the first. -/
 theorem Targets.evalAll_ofVars (P : Program) (ϖ : Multiplicity) {n : Nat} (E : List Nat) :
     {c : Nat} → (πs ϱs : Fin c → Multiplicity) → (xs : Fin c → Fin n) → (H : Heap) →
       (bs : Fin c → Nat) →
@@ -115,8 +105,6 @@ section
 
 variable {sig : Signature} {ι : Interpretation} {P : Program}
 
-/-- Arguments related to addresses at a telescope whose entries are used more are related to them at
-the telescope: the relation reads the types of the entries only, which are the same. -/
 theorem RunsAsArgs.of_scale {H : Heap} (r : Grade) :
     {ps : List Parameter} → {g : Nat → Grade} → {Θ : Telescope 0 [] ps} → (ts : Args 0 [] ps) →
       (ts' : Args 0 [] (ps.map (Parameter.scale r))) → ts.terms = ts'.terms → {bs : List Nat} →
@@ -132,8 +120,6 @@ theorem RunsAsArgs.of_scale {H : Heap} (r : Grade) :
   | [], _, .nil, .nil, .nil, _, _ :: _, hb => (hb : False).elim
   | _ :: _, _, .cons _ _ _ _, .cons _ _, .cons _ _, _, [], hb => (hb : False).elim
 
-/-- Arguments related to addresses are related to addresses that are the same at each position whose
-grade is used at run time. -/
 theorem RunsAsArgs.of_addrs {H : Heap} :
     {ps : List Parameter} → {g : Nat → Grade} → {ts : Args 0 [] ps} →
       {Θ : Telescope 0 [] ps} → {bs as : List Nat} → as.length = bs.length →

@@ -37,15 +37,12 @@ variable {k : Nat} {sig : Signature} {v : Lifting.Variables}
 
 /-! ## Arguments Followed by a Term -/
 
-/-- Arguments followed by one more, substituted. -/
 theorem Args.subst_snoc {Γ Δ : Scope} {p : Parameter} (θ : Subst k Γ Δ) :
     {ps : List Parameter} → (ts : Args k Δ ps) → (t : Term k Δ) →
       (ts.snoc (p := p) t).subst θ = (ts.subst θ).snoc (t.subst θ)
   | [], .nil, _ => rfl
   | _ :: _, .cons u us, t => congrArg (Args.cons (u.subst θ)) (Args.subst_snoc θ us t)
 
-/-- The motive of a parameter lifted, in the scope of its telescope followed by a term, renamed
-under this telescope, is this motive renamed under the telescope and under the term. -/
 theorem Term.rename_extend_snoc : {Γ Δ : Scope} → (ps : List Parameter) → (p : Parameter) →
     (α : Ren Γ Δ) → (B : Term k (.var :: Δ.extend ps.length)) →
       (Scope.extend_snoc Δ ps p ▸ B).rename (Ren.liftN (ps ++ [p]).length α) =
@@ -56,15 +53,11 @@ theorem Term.rename_extend_snoc : {Γ Δ : Scope} → (ps : List Parameter) → 
 
 /-! ## Substitutions That Keep the Variables Before the Last One -/
 
-/-- A term of a scope, in the scope extended by an entry, substituted by a substitution that gives
-each variable of the scope itself, is the term. -/
 theorem Term.subst_rename_weaken_of {Γ : Scope} {e : Scope.Entry} {θ : Subst k Γ (e :: Γ)}
     (h : ∀ {a} (x : Var Γ a), θ (.succ x) = Var.eta x) (t : Term k Γ) :
     (t.rename Ren.weaken).subst θ = t :=
   (Term.subst_rename_of (θ' := fun x => Var.eta x) h t).trans (Term.subst_id_of (fun _ => rfl) t)
 
-/-- A term over a variable, in the scope extended by an entry below it, substituted under this
-variable by a substitution that gives each variable of the scope itself, is the term. -/
 theorem Term.subst_lift_rename_lift_weaken_of {Γ : Scope} {e e' : Scope.Entry}
     {θ : Subst k Γ (e :: Γ)} (h : ∀ {a} (x : Var Γ a), θ (.succ x) = Var.eta x)
     (t : Term k (e' :: Γ)) :
@@ -80,8 +73,6 @@ theorem Term.subst_lift_rename_lift_weaken_of {Γ : Scope} {e e' : Scope.Entry}
 
 /-! ## Liftings That Lift No Variable, Substituted -/
 
-/-- A lifting that lifts no variable, under a variable, substituted by a term for this variable
-in the scope that it lifts and by this term renamed in the other. -/
 theorem Lifting.Substitutes.single {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
     (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none) (u : Term k Γ) :
     Lifting.Substitutes (Subst₀.toSubst (Subst₀.single u))
@@ -111,8 +102,6 @@ theorem Lifting.Substitutes.single {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
       rw [Term.subst_rename_weaken_of (fun _ => rfl),
         Term.subst_lift_rename_lift_weaken_of (fun _ => rfl)]
 
-/-- A lifting that lifts no variable, in a scope extended by a variable, substituted by a term for
-this variable. -/
 theorem Lifting.Substitutes.weakenSingle {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
     (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none) (e : Term k Γ') :
     Lifting.Substitutes (fun x => Var.eta x) (Subst₀.toSubst (Subst₀.single e))
@@ -134,7 +123,6 @@ theorem Lifting.Substitutes.weakenSingle {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ
         b.level b.ownership)
       rw [Term.subst_id_of (fun _ => rfl), Term.subst_lift_rename_lift_weaken_of (fun _ => rfl)]
 
-/-- A lifting that lifts no variable, renamed under a new entry of both scopes. -/
 theorem Lifting.Substitutes.ofLift {Γ' Γ : Scope} {e : Scope.Entry} {ρ : Lifting k Γ' Γ}
     (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none) :
     Lifting.Substitutes (Ren.toSubst Ren.weaken) (Ren.toSubst Ren.weaken) ρ (ρ.lift (e := e)) where
@@ -160,7 +148,6 @@ theorem Lifting.Substitutes.ofLift {Γ' Γ : Scope} {e : Scope.Entry} {ρ : Lift
       Term.rename_eq_subst_of (θ := Subst.lift (Ren.toSubst Ren.weaken))
         (Subst.lift_eta_of fun _ => rfl) b.motive]
 
-/-- A lifting that lifts no variable, renamed in a scope extended by a new entry. -/
 theorem Lifting.Substitutes.ofWeaken {Γ' Γ : Scope} {e : Scope.Entry} {ρ : Lifting k Γ' Γ}
     (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none) :
     Lifting.Substitutes (Ren.toSubst fun x => x) (Ren.toSubst Ren.weaken) ρ
@@ -183,8 +170,6 @@ theorem Lifting.Substitutes.ofWeaken {Γ' Γ : Scope} {e : Scope.Entry} {ρ : Li
       Term.rename_eq_subst_of (θ := Subst.lift (Ren.toSubst Ren.weaken))
         (Subst.lift_eta_of fun _ => rfl) b.motive]
 
-/-- A lifting that lifts no variable, under new variables, substituted by substitutions that give
-each variable of the scopes itself, and that commute with the renamings of the liftings. -/
 theorem Lifting.Substitutes.ofLiftN {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
     (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none) (n : Nat) {τ : Subst k Γ (Γ.extend n)}
     {τ' : Subst k Γ' (Γ'.extend n)} (hτ : ∀ {a} (x : Var Γ a), τ (x.weakenN n) = Var.eta x)
@@ -221,17 +206,12 @@ theorem Lifting.Substitutes.ofLiftN {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
 
 /-! ## Abstractions Lifted -/
 
-/-- A type lifted is lifted likewise at the nesting and at the term, from the type and to the type,
-that those of the lifting are equal to. -/
 theorem Term.Lifts.congr {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {n₁ n₂ : Nest Name}
     {e₁ e₂ : Term k Γ'} {A₁ A₂ : Term k Γ} {A₁' A₂' : Term k Γ'} {m : Lifting.Result k}
     (h : Term.Lifts sig v ρ n₁ e₁ A₁ A₁' m) (hn : n₁ = n₂) (he : e₁ = e₂) (hA : A₁ = A₂)
     (hA' : A₁' = A₂') : Term.Lifts sig v ρ n₂ e₂ A₂ A₂' m :=
   hn ▸ he ▸ hA ▸ hA' ▸ h
 
-/-- The motive of a parameter lifted, in the scope of its telescope followed by a term, substituted
-at the first order under this telescope, is this motive substituted under the telescope and under
-the term. -/
 theorem Term.subst₀_extend_snoc {Γ Δ : Scope} (ps : List Parameter) (p : Parameter)
     (σ : Subst₀ k Γ Δ) (B : Term k (.var :: Δ.extend ps.length)) :
     (Scope.extend_snoc Δ ps p ▸ B).subst₀ (Subst₀.liftN (ps ++ [p]).length σ) =
@@ -240,8 +220,6 @@ theorem Term.subst₀_extend_snoc {Γ Δ : Scope} (ps : List Parameter) (p : Par
   rw [Term.subst₀_liftN_eq_subst]
   exact Term.subst_extend_snoc ps p (Subst₀.toSubst σ) B
 
-/-- A type lifted at the last variable of the scope in which a lifting that lifts no variable
-lifts it, substituted under this variable. -/
 theorem Term.Lifts.substWeaken {Γ' Γ Δ' Δ : Scope} {θ : Subst k Γ Δ} {θ' : Subst k Γ' Δ'}
     {ρ : Lifting k Δ' Δ} {ρ' : Lifting k Γ' Γ} (hs : Lifting.Substitutes θ θ' ρ ρ')
     {n : Nest Name} {A : Term k Δ} {B' : Term k (.var :: Δ')} {m : Lifting.Result k}
@@ -250,8 +228,6 @@ theorem Term.Lifts.substWeaken {Γ' Γ Δ' Δ : Scope} {θ : Subst k Γ Δ} {θ'
   have h' := h.subst hs.weaken
   rwa [Term.var₀_zero_subst_lift] at h'
 
-/-- An abstraction lifted at the term that follows the variables of its telescope, by a lifting
-that lifts no variable, renamed as this lifting is. -/
 theorem Term.Lifts.renameAbstraction {Γ₂' Γ₂ Γ' Γ : Scope} {α : Ren Γ₂ Γ} {α' : Ren Γ₂' Γ'}
     {ρ : Lifting k Γ' Γ} {ρ₂ : Lifting k Γ₂' Γ₂}
     (hs : Lifting.Substitutes (Ren.toSubst α) (Ren.toSubst α') ρ ρ₂) (m : Nat) {n : Nest Name}
@@ -268,10 +244,6 @@ theorem Term.Lifts.renameAbstraction {Γ₂' Γ₂ Γ' Γ : Scope} {α : Ren Γ�
   rw [e₁, e₂] at h'
   exact h'
 
-/-- An abstraction lifted at the term that follows the variables of its telescope, by a lifting
-that lifts no variable, at arguments for these variables and at a term: the abstraction at the
-arguments is lifted at the term, to the abstraction lifted at the arguments, renamed, followed by
-the term. -/
 theorem Term.Lifts.instantiateAbstraction {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
     (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none) {n : Nest Name} (e : Term k Γ')
     {m : Lifting.Result k} :
@@ -326,8 +298,6 @@ namespace Lifting.Instantiates
 variable {Γ' Γ Δ' Δ : Scope} {θ : Subst k Γ Δ} {θ' : Subst k Γ' Δ'} {ρ : Lifting k Δ' Δ}
   {ρ' : Lifting k Γ' Γ} {ν : Nesting Name Δ}
 
-/-- A lifting instantiated, under a new entry of the scopes, which is not lifted and has no
-position. -/
 theorem lift {e : Scope.Entry} (h : Lifting.Instantiates sig v θ θ' ρ ρ' @ν) :
     Lifting.Instantiates sig v (Subst.lift (e := e) θ) (Subst.lift θ') ρ.lift ρ'.lift
       (Nesting.lift @ν) where
@@ -359,7 +329,6 @@ theorem lift {e : Scope.Entry} (h : Lifting.Instantiates sig v θ θ' ρ ρ' @ν
       rw [hB']
       exact Term.rename_extend_snoc _ _ Ren.weaken B'
 
-/-- A lifting instantiated, under `n` new variables of the scopes. -/
 theorem liftN : (n : Nat) → {Γ' Γ Δ' Δ : Scope} → {θ : Subst k Γ Δ} → {θ' : Subst k Γ' Δ'} →
     {ρ : Lifting k Δ' Δ} → {ρ' : Lifting k Γ' Γ} → {ν : Nesting Name Δ} →
       Lifting.Instantiates sig v θ θ' ρ ρ' @ν →
@@ -369,7 +338,6 @@ theorem liftN : (n : Nat) → {Γ' Γ Δ' Δ : Scope} → {θ : Subst k Γ Δ} �
   | n + 1, Γ', Γ, Δ', Δ, _, _, _, _, _, h =>
     liftN (Γ' := .var :: Γ') (Γ := .var :: Γ) (Δ' := .var :: Δ') (Δ := .var :: Δ) n h.lift
 
-/-- A lifting instantiated, in scopes extended by a new entry. -/
 theorem weaken {e : Scope.Entry} (h : Lifting.Instantiates sig v θ θ' ρ ρ' @ν) :
     Lifting.Instantiates sig v θ (Subst.lift (e := e) θ') ρ.weaken ρ'.weaken @ν where
   ren := fun {a} x => by
@@ -395,8 +363,6 @@ theorem weaken {e : Scope.Entry} (h : Lifting.Instantiates sig v θ θ' ρ ρ' @
         (Lifting.Substitutes.ofWeaken (e := e) h.motive') _
       rwa [Term.rename_id_of (Ren.liftN_id_of _ fun _ => rfl)] at h'
 
-/-- A term renamed by a lifting and then substituted is the term substituted and then renamed by
-the lifting instantiated, under `n` new variables. -/
 theorem subst_rename (h : Lifting.Instantiates sig v θ θ' ρ ρ' @ν) (n : Nat)
     (t : Term k (Δ.extend n)) :
     (t.rename (Ren.liftN n ρ.ren)).subst (Subst.liftN n θ') =
@@ -408,8 +374,6 @@ end Lifting.Instantiates
 
 /-! ## Types Without Position -/
 
-/-- A type in which no variable with a position occurs, where no declared type holds one, has no
-position. -/
 theorem Term.nest_eq_plain_of_avoids {α : Type} {Γ : Scope} {ν : Nesting α Γ} {A : Term k Γ}
     (h : ∀ {e : Scope.Entry} (x : Var Γ e), ν x ≠ .plain → A.Avoids x) :
     A.nest (fun _ => none) @ν = .plain := by
@@ -421,7 +385,6 @@ theorem Term.nest_eq_plain_of_avoids {α : Type} {Γ : Scope} {ν : Nesting α �
       exact nomatch hp
     exact absurd (h x hx) hfree
 
-/-- Arguments lifted at nestings none of which has a position are lifted at no nesting. -/
 theorem InstanceArgs.Lifts.of_all_isPlain :
     {Γ' Γ : Scope} → {ρ : Lifting k Γ' Γ} → {ns : List (Nest Name)} → {Δ : Scope} →
       {as : InstanceArgs k Γ Δ} → {S : List Nat} → {ms : List (Lifting.Result k)} → {Δ' : Scope} →
@@ -443,8 +406,6 @@ theorem InstanceArgs.Lifts.of_all_isPlain :
       rw [List.all_cons, Bool.and_eq_true] at hns
       exact .absent (has.of_all_isPlain hns.2) hB rfl
 
-/-- Arguments lifted at their nestings are lifted at the nestings of the arguments of the nesting
-of their instance. -/
 theorem InstanceArgs.Lifts.ofArgs_args {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
     {ns : List (Nest Name)} {Δ : Scope} {as : InstanceArgs k Γ Δ} {S : List Nat}
     {ms : List (Lifting.Result k)} {Δ' : Scope} {as' : InstanceArgs k Γ' Δ'}
@@ -459,9 +420,6 @@ theorem InstanceArgs.Lifts.ofArgs_args {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
 
 mutual
 
-/-- A type lifted at no position, substituted by an instantiation of its lifting, is the type
-substituted, lifted by the lifting instantiated, at the term substituted and at the nesting of the
-type, where the variables have the nestings of the instantiation, of the same result. -/
 theorem Term.Lifts.instantiate :
     {Δ' Δ : Scope} → {ρ : Lifting k Δ' Δ} → {n : Nest Name} → {e : Term k Δ'} → {A : Term k Δ} →
       {A' : Term k Δ'} → {m : Lifting.Result k} → Term.Lifts sig v ρ n e A A' m → n = .plain →
@@ -483,9 +441,6 @@ theorem Term.Lifts.instantiate :
     exact Term.Lifts.inst h hD (fun E => Nest.ofArgs_ne_direct _ E) hqp hl
       (has.instantiate rfl hI).ofArgs_args hS hL (hπ.inst_congr _ _ _)
 
-/-- The arguments of an instance lifted at no position, substituted by an instantiation of their
-lifting, are the arguments substituted, lifted by the lifting instantiated, at their nestings, at
-the same parameters and of the same results. -/
 theorem InstanceArgs.Lifts.instantiate :
     {Δ' Δ : Scope} → {ρ : Lifting k Δ' Δ} → {ns : List (Nest Name)} → {Ξ : Scope} →
       {as : InstanceArgs k Δ Ξ} → {S : List Nat} → {ms : List (Lifting.Result k)} → {Ξ' : Scope} →

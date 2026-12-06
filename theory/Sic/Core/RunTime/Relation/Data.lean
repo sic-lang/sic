@@ -17,8 +17,6 @@ open Sic.Grading
 
 mutual
 
-/-- Data evaluates, at every weight, in every environment and heap, to a value in a heap that
-extends it, reading no cell. -/
 theorem Target.IsData.eval (P : Program) {n : Nat} {M : Target n} (h : M.IsData)
     (ϖ : Multiplicity) (H : Heap) (E : List Nat) :
     ∃ a H', Eval P ϖ H E M a H' [] ∧ H.Extends H' :=
@@ -28,8 +26,6 @@ theorem Target.IsData.eval (P : Program) {n : Nat} {M : Target n} (h : M.IsData)
     have ⟨_, _, hM, hH⟩ := Targets.IsData.eval P hs ϖ H E
     ⟨_, _, .ctor hM, hH.trans (List.prefix_append _ _)⟩
 
-/-- Terms that are data evaluate, at every weight, in every environment and heap, to values in a
-heap that extends it, reading no cell. -/
 theorem Targets.IsData.eval (P : Program) {n : Nat} {Ms : Targets n} (h : Ms.IsData)
     (ϖ : Multiplicity) (H : Heap) (E : List Nat) :
     ∃ as H', EvalAll P ϖ H E Ms as H' [] ∧ H.Extends H' :=

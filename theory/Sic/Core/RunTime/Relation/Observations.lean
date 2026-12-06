@@ -52,12 +52,6 @@ open Sic.Grading
 
 variable {sig : Signature} {ι : Interpretation} {P : Program}
 
-/-- Observations whose results are equal, destructor by destructor, at equal arguments, and whose
-observations by each destructor whose grade is used at run time, at arguments related to addresses
-in a heap that extends `H`, evaluate to addresses to which they are related, are related to the
-address `a` by the relation of run time of the destructors, at instantiated levels: as terms of the
-result of each destructor that is not recursive, and by the relation `R` that `rsR` gives each
-recursive one, whose result is the instance of the block; the converse of `Destructors.Pos.run`. -/
 theorem RunDesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} (L : Fin k' → Level 0) :
     {Γ : Scope} → {ns : List Name} → (ds : Destructors k' Γ ns) → {inst : Name → Term 0 Γ} →
       {rs : Nat → Option Name} → {nested : Nat → Bool} → {θ θ' : Subst 0 [] Γ} →
@@ -186,14 +180,9 @@ theorem RunDesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} (L : F
           rw [hBD, Term.subst_append_rename_weakenN]
         exact ⟨w, H'', tr, hev, hw D' R hr0 hR0 e⟩
 
-/-- Observations whose results are equal, destructor by destructor, at equal arguments, and whose
-observations by each destructor whose grade is used at run time, at arguments related to addresses
-in a heap that extends `H`, evaluate to addresses to which they are related, are related to the
-address `a` by the relation of run time of the destructors, none of which is recursive, at
-instantiated levels: the telescopes and the results that the clauses of the relation carry replace
-the meaning of the destructors that `RunDesRel.of_obs` reads, as `DesRel.of_positions` does for the
-equality, and the observation by each destructor may read the equality and the relation of run
-time of its result, which the clause of the destructor gives. -/
+/-- Reads the telescopes and the results that the clauses of the relation carry, where
+`RunDesRel.of_obs` reads the meaning of the destructors, as `DesRel.of_positions` does for the
+equality. -/
 theorem RunDesRel.of_positions (hd : sig.Distinct) {n : Nat} {k' : Nat} (L : Fin k' → Level 0) :
     {Γ : Scope} → {ns : List Name} → (ds : Destructors k' Γ ns) → {rs : Nat → Option RunRel} →
       (∀ i, rs i = none) → {D : Name} → {θ : Subst 0 [] Γ} → {S : RunObsRel} →
@@ -253,12 +242,6 @@ theorem RunDesRel.of_positions (hd : sig.Distinct) {n : Nat} {k' : Nat} (L : Fin
 
 /-! ## Observations -/
 
-/-- The destructor at a position of destructors of run time, whose grade is used at run time,
-observes a value whose observations are related at run time: at arguments related to addresses by
-the relation of run time of its telescope, in a heap that extends that of the value, the
-observation evaluates to an address to which the observation of the term is related at the result
-of the destructor; the relations of the recursive destructors relate only terms related at their
-instances. -/
 theorem Destructors.Pos.run (hd : sig.Distinct) {κ : Universe 0} {d : Name} {p q ς : Grade}
     {ps : List Parameter} :
     {Γ : Scope} → {ns : List Name} → {ds : Destructors 0 Γ ns} → {Ξ : Scope} →
@@ -346,10 +329,6 @@ theorem Destructors.Pos.run (hd : sig.Distinct) {κ : Universe 0} {d : Name} {p 
         obtain ⟨-, hGo⟩ := ho
         exact h.run hd (hds _ _) hN' (hR' _) (hG _) hGo hp
 
-/-- At a position of destructors equal at two substitutions of their scope, the telescope and the
-result of the destructor are equal at two observations whose abstractions the destructors before it
-relate, at equal arguments, as terms of their results; the result of a recursive destructor being an
-instance of the block, equal at both substitutions. -/
 theorem Destructors.Pos.validEq {κ : Universe 0} {d : Name} {p q ς : Grade} {ps : List Parameter} :
     {Γ : Scope} → {ns : List Name} → {ds : Destructors 0 Γ ns} → {Ξ : Scope} →
       {Θ : Telescope 0 Ξ ps} → {B : Term 0 (Ξ.extend ps.length)} →
@@ -410,12 +389,7 @@ theorem Destructors.Pos.validEq {κ : Universe 0} {d : Name} {p q ς : Grade} {p
     · obtain ⟨-, hds⟩ := hv
       exact h.validEq (hds _ _) hI' hobs'
 
-/-- `(d)` at run time, closed: a term of an instance of a codata type of `Σ`, whose type declaration
-is meaningful, related to an address, observed by a destructor whose grade is used at run time, at
-arguments that the meaning relates to themselves and that are related to addresses in a heap that
-extends that of the term, evaluates to an address to which the observation is related at its
-result, in a signature whose names are distinct; the formation makes the grade of the destructor of
-a proposition without use at run time. -/
+/-- The rule `(d)` at run time, for closed terms. -/
 theorem RunsAs.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasCodataType D decl T) (hv : ValidTypeDeclaration sig ι decl) {qs : List Quality}
@@ -608,12 +582,7 @@ theorem RunsAs.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
   exact hw₂.levelEquiv hd
     (B.closedValues_levelEquiv L (Subst.LevelEquiv.append hcE.symm (Subst.LevelEquiv.refl _))).symm
 
-/-- `(d)` at run time: an observation of a term of an instance of a codata type of `Σ`, whose type
-declaration is meaningful, valid at run time with the grades `γ`, by a destructor whose grade is
-used at run time, at arguments valid at run time with the grades `δ`, is valid at run time at its
-result with the grades `γ + δ`, in a signature whose names are distinct: its erasure evaluates its
-term, then its arguments, then observes the closure, in every environment that binds the scope
-through a renaming. -/
+/-- The rule `(d)` at run time. -/
 theorem RunValidRen.obs (hd : sig.Distinct) {Γ : Scope} {hΓ : Γ.FirstOrder} {ctx : Context 0 Γ}
     {γ δ : GradeVector Γ.length} {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}

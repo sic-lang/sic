@@ -23,11 +23,7 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-- The erasure by `S^{11ᵐ}` of a closed term typed and used in the mode `11ᵐ`, at every value of
-its level variables, evaluates at the weight `1`, its value being used once, in the empty heap and
-the empty environment to an address in a heap, to which the term is related at its type, in a
-signature whose entries use their variables as their grades allow, when the interpretation gives the
-constant declarations of the signature terms of their types and the program realizes the signature.
+/-- The soundness of the extraction.
 RFC: `\mathsf{sound}_{\lfloor\rfloor}`
 
 ADE: [`soundness-ℕ`][ADE], in `Graded/Erasure/Consequences/Soundness.agda`. -/
@@ -44,11 +40,7 @@ theorem extraction {ι : Interpretation} {P : Program} {sig : Signature} {k : Na
   rw [Term.subst_empty, Term.subst_empty] at hr
   exact ⟨a, H, R, he, hr⟩
 
-/-- The erasure by `S^{11ᵐ}` of a closed term typed and used in the mode `11ᵐ`, whose type computes,
-at a value of its level variables, to an instance of a data type that is not a proposition,
-evaluates at the weight `1` in the empty heap and the empty environment to the constructor of the
-target language of the case of the constructor that the term computes, under the hypotheses of
-`extraction`.
+/-- The soundness of the extraction at a data type.
 RFC: `\mathsf{sound}_c`
 
 ADE: [`soundness-ℕ`][ADE], in `Graded/Erasure/Consequences/Soundness.agda`. -/

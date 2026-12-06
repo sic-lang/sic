@@ -36,7 +36,6 @@ open Sic.Grading
 
 /-! ## Sorts -/
 
-/-- The relation of run time of a sort relates every term to every address. -/
 theorem HasRun.sort {sig : Signature} {ι : Interpretation} {P : Program} (κ : Universe 0) :
     HasRun sig ι P (.sort κ) fun _ _ _ => True := by
   obtain ⟨q, l⟩ := κ
@@ -44,9 +43,6 @@ theorem HasRun.sort {sig : Signature} {ι : Interpretation} {P : Program} (κ : 
   | type => exact .univ (l.closedValue + 1) (levelRel_run_iff.2 (.univ rfl rfl))
   | prop => exact .univ (l.closedValue + 1) (levelRel_run_iff.2 (.prop rfl rfl))
 
-/-- A closed term of a universe computes to a type that has a relation of run time, for every
-program: a type of `U_l`, which the universe relates to itself with this relation, or a proposition
-of `Ω_l`, whose terms are related to every address. -/
 theorem ValidTerm₀.hasRun {sig : Signature} {ι : Interpretation} (P : Program) {A : Term 0 []}
     {κ : Universe 0} (h : ValidTerm₀ sig ι A (.sort κ)) :
     ∃ vA R, Computesι sig ι A vA ∧ HasRun sig ι P vA R := by
@@ -65,19 +61,13 @@ theorem ValidTerm₀.hasRun {sig : Signature} {ι : Interpretation} (P : Program
     | codata _ _ _ hv => cases hv
   | prop _ _ hp => exact absurd ⟨_, _, hp⟩ not_isProp_sort
 
-/-- A closed term that computes is related to every address at a sort.
-
-ADE: [`U/Levelᵣ`][ADE], in `Graded/Erasure/LogicalRelation.agda`. -/
+/-- ADE: [`U/Levelᵣ`][ADE], in `Graded/Erasure/LogicalRelation.agda`. -/
 theorem RunsAs.sort {sig : Signature} {ι : Interpretation} {P : Program} {H : Heap}
     {t v : Term 0 []} {a : Nat} (κ : Universe 0) (ht : Computesι sig ι t v) :
     RunsAs sig ι P H t a (.sort κ) :=
   ⟨_, (Whnf.sort κ).computes, .inr ⟨_, HasRun.sort κ, v, ht, trivial⟩⟩
 
-/-- A term of a sort that its erasure replaces by `↯` is valid at run time, at every vector of
-grades: `↯` is allocated, and the term, which computes as the meaning of its type says, is related
-to its address, as every term of a sort.
-
-ADE: [`Uʳ`][ADE], in `Graded/Erasure/LogicalRelation/Fundamental/Universe.agda`. -/
+/-- ADE: [`Uʳ`][ADE], in `Graded/Erasure/LogicalRelation/Fundamental/Universe.agda`. -/
 theorem RunValidRen.erased {sig : Signature} {ι : Interpretation} {P : Program} {Γ : Scope}
     {hΓ : Γ.FirstOrder} {ctx : Context 0 Γ} {γ : GradeVector Γ.length} {t : Term 0 Γ}
     {κ : Universe 0} (ht : ValidTermΓ sig ι ctx t (.sort κ))
@@ -88,10 +78,7 @@ theorem RunValidRen.erased {sig : Signature} {ι : Interpretation} {P : Program}
   obtain ⟨v, -, -, hv, -⟩ := hcl.sort_inv
   refine ⟨H.length, H ++ [.erased], [], he ▸ .erased, List.prefix_append _ _, RunsAs.sort κ hv⟩
 
-/-- A proof of a proposition that its erasure replaces by `↯` is valid at run time, at every vector
-of grades: `↯` is allocated, and the proof is related to its address, as every closed term is to
-every address at a type that computes to a proposition.
-Its counterpart in ADE is for the reflexivity.
+/-- Its counterpart in ADE is for the reflexivity.
 
 ADE: [`rflʳ`][ADE], in `Graded/Erasure/LogicalRelation/Fundamental/Identity.agda`. -/
 theorem RunValidRen.proof {sig : Signature} {ι : Interpretation} {P : Program} {Γ : Scope}
@@ -107,11 +94,7 @@ theorem RunValidRen.proof {sig : Signature} {ι : Interpretation} {P : Program} 
 
 /-! ## Variables -/
 
-/-- The addresses `E` that stand for the closed substitution `σ` as the grades `γ` require give the
-variable `x : A ∈ Γ`, when its grade is not in `S^{11ᵐ}`, an address to which `σ(x)` is related at
-`A[σ]`.
-
-ADE: [`®∷→®∷◂`][ADE], in `Graded/Erasure/LogicalRelation/Hidden.agda`. -/
+/-- ADE: [`®∷→®∷◂`][ADE], in `Graded/Erasure/LogicalRelation/Hidden.agda`. -/
 theorem RunsAsSubst.varIn {sig : Signature} {ι : Interpretation} {P : Program} {H : Heap}
     {Γ : Scope} {ctx : Context 0 Γ} {x : Var Γ .var} {A : Term 0 Γ} (hx : ctx.VarIn x A) :
     ∀ {γ : GradeVector Γ.length} {σ : Subst 0 [] Γ} {E : List Nat},
@@ -130,10 +113,7 @@ theorem RunsAsSubst.varIn {sig : Signature} {ι : Interpretation} {P : Program} 
     exact ih hE' hγ
   | succSecondOrder => intro _ _ _ hE; exact hE.elim
 
-/-- `(var)` at run time: the variable `x : A ∈ Γ`, whose grade in `γ` is not in `S^{11ᵐ}`, is valid
-at run time with the grades `γ`: its erasure is the variable, which reads the cell that the
-environment gives it, whose address its closed term is related to; renamed, it reads the same cell
-in an environment that binds it as the environment binds `x`.
+/-- The rule `(var)` at run time.
 
 ADE: [`fundamental′`][ADE], in `Graded/Erasure/LogicalRelation/Fundamental.agda`. -/
 theorem RunValidRen.var {sig : Signature} {ι : Interpretation} {P : Program} {Γ : Scope}
@@ -147,11 +127,7 @@ theorem RunValidRen.var {sig : Signature} {ι : Interpretation} {P : Program} {�
 
 /-! ## Constants -/
 
-/-- A constant valid at run time at a closed type in the empty context is valid at run time in every
-context, at this type, in every environment: its erasure evaluates its body in the program, in the
-empty environment, without the addresses of the variables.
-
-ADE: [`fundamental′`][ADE], in `Graded/Erasure/LogicalRelation/Fundamental.agda`. -/
+/-- ADE: [`fundamental′`][ADE], in `Graded/Erasure/LogicalRelation/Fundamental.agda`. -/
 theorem RunValidRen.const {sig : Signature} {ι : Interpretation} {P : Program} {Γ : Scope}
     {hΓ : Γ.FirstOrder} {ctx : Context 0 Γ} {γ : GradeVector Γ.length} {f : Name}
     {qs : List Quality} {ls : List (Level 0)} {ps : List Grade} {γ₀ : GradeVector 0}
@@ -176,17 +152,13 @@ The arguments of a telescope are evaluated in order, each in the heap that the o
 an argument of a grade in `S^{11ᵐ}` is erased, `↯` being allocated in its place, and the others are
 valid at run time with the grades that they use, which the grades of the arguments count. -/
 
-/-- `(tel_ε▶)` at run time: no argument is valid at run time with the grades `𝟘ᶜ`. -/
+/-- The rule `(tel_ε▶)` at run time. -/
 theorem RunValidArgsRen.nil {sig : Signature} {ι : Interpretation} {P : Program} {Γ : Scope}
     {hΓ : Γ.FirstOrder} {ctx : Context 0 Γ} :
     RunValidArgsRen sig ι P hΓ ctx 𝟘ᶜ (.nil : Args 0 Γ []) .nil :=
   fun _ _ H _ _ _ _ _ _ _ _ _ => ⟨[], H, [], .nil, List.prefix_refl H, trivial⟩
 
-/-- `(tel_,▶)` at run time: the arguments `t, t̄` of the telescope `x : A ▶ p, Θ` are valid at run
-time with the grades `(p ·ᶜ δ) +ᶜ δ'`, when `t` is valid at run time at `A` with the grades `δ` if
-`p` is not in `S^{11ᵐ}`, and `t̄` at `Θ[t / x]` with the grades `δ'`, in a signature whose names are
-distinct: the addresses that stand for a substitution as these grades require stand for it as `δ`
-requires, when `p` is not in `S^{11ᵐ}`, and as `δ'` requires. -/
+/-- The rule `(tel_,▶)` at run time. -/
 theorem RunValidArgsRen.cons {sig : Signature} {ι : Interpretation} {P : Program} {Γ : Scope}
     {hΓ : Γ.FirstOrder} {ctx : Context 0 Γ} {δ δ' : GradeVector Γ.length} {ps : List Parameter}
     {q : Grade} {p : Parameter} {t A : Term 0 Γ} {ts : Args 0 Γ ps}
@@ -227,10 +199,7 @@ theorem RunValidArgsRen.cons {sig : Signature} {ι : Interpretation} {P : Progra
 
 /-! ## Conversion -/
 
-/-- A term valid at run time at a type is valid at run time at every type equal to it, when it is a
-term of the type.
-
-ADE: [`conv-▸⊩ʳ∷`][ADE], in `Graded/Erasure/LogicalRelation/Hidden.agda`. -/
+/-- ADE: [`conv-▸⊩ʳ∷`][ADE], in `Graded/Erasure/LogicalRelation/Hidden.agda`. -/
 theorem RunValidRen.conv {sig : Signature} {ι : Interpretation} {P : Program} {Γ : Scope}
     {hΓ : Γ.FirstOrder} {ctx : Context 0 Γ} {γ : GradeVector Γ.length} {t A B : Term 0 Γ}
     (ht : ValidTermΓ sig ι ctx t A) (hAB : ValidEqTypeΓ sig ι ctx A B)

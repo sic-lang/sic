@@ -104,12 +104,9 @@ variable {sig : Signature} {ι : Interpretation} {P : Program}
 def RunLeafCongr (sig : Signature) (ι : Interpretation) (R : RunRel) : Prop :=
   ∀ H a a' w, (∀ u, Computesι sig ι a u ↔ Computesι sig ι a' u) → (R H a w ↔ R H a' w)
 
-/-- A relation computed relates the terms that compute as terms that it relates. -/
 theorem RunRel.computed_leafCongr (R : RunRel) : RunLeafCongr sig ι (R.computed sig ι) :=
   fun _ _ _ _ h => ⟨fun ⟨u, hu, hR⟩ => ⟨u, (h u).1 hu, hR⟩, fun ⟨u, hu, hR⟩ => ⟨u, (h u).2 hu, hR⟩⟩
 
-/-- The relation of run time that the graph of the nestings gives a type relates the terms that
-compute as terms that it relates, when the relations at its positions do. -/
 theorem RunNestRel.congr_computes {n : Nat} {τ : Nest RunNestLeaf} {A : Term 0 []} {R : RunRel}
     (hR : RunNestRel sig ι P n (fun m _ => levelRel sig ι m) τ A R)
     (hτ : Nest.All (fun x => RunLeafCongr sig ι x.2) τ) : RunLeafCongr sig ι R := by
@@ -134,11 +131,6 @@ variable {sig : Signature} {ι : Interpretation} {P : Program} {v : Lifting.Vari
   {ρ₁ : Lifting 0 [] []} {φ : Name → Term 0 [.var]} {block : Name → Option Shape.Motive}
   {ρ ϱ : Multiplicity} {m₀ : Nat} {Ns₀ : TargetBranches m₀} {E₀ : List Nat} {Hb : Heap}
 
-/-- Arguments of a telescope whose entries are used `r` times more, which its relation of run time
-relates to addresses, are arguments of the telescope that its equality relates to themselves, as
-many as the addresses, and its relation of run time relates them, in each heap that extends the
-first one, to addresses that are the same at each position used at run time, when the entries used
-at run time are used at run time `r` times more too. -/
 theorem RunTelRel.of_scale (hd : sig.Distinct) {n n' : Nat} {ps : List Parameter}
     {Θ : Telescope 0 [] ps} {r : Grade} {SΘ SΘ' : FieldsRel} {RΘ' : RunFieldsRel}
     (hΘ : TelRel sig ι n (fun m _ => levelRel sig ι m) .type (fun _ => .plain) Θ SΘ)
@@ -186,11 +178,6 @@ theorem RunTelRel.of_scale (hd : sig.Distinct) {n n' : Nat} {ps : List Parameter
       (by rw [List.getElem?_map, List.getElem?_eq_getElem hlc]; rfl)]
     exact hus _ (List.getElem_mem hlc) hu
 
-/-- The observation that a built branch makes of a path that runs to an address related to `t` by
-`R`, by the destructor of the case `i`, at the variables of its arguments, whose cells bind the
-addresses `b̄`, runs to an address that `Rb` relates to the observation of `t`, when `R` relates `t`
-only to observations that run so, at the arguments related to addresses that are those of `b̄` at
-each position used at run time. -/
 theorem Target.RunsTo.obs_args {R : RunRel} {t : Term 0 []} {m : Nat} {E : List Nat} {H : Heap}
     {O : Target m} (hO : O.RunsTo P R t E H) {ps : List Parameter} {i : Nat}
     {ψ : ResultOwnership Grade ps.length} {ς : Grade} {RΘ : RunFieldsRel}
@@ -258,22 +245,12 @@ theorem Target.RunsTo.obs_args {R : RunRel} {t : Term 0 []} {m : Nat} {E : List 
   rw [Target.rename, Target.rename_rename, Targets.rename_ofVars]
   exact hev
 
-/-- The recursive result of a closed term `t` of an instance of a codata type of `Σ` without
-recursive destructor, at the nesting of an instance, at run time: the body of its shape, the
-corecursor without state of the shape of the lifting, evaluates to a closure that is related to the
-result, a corecursor of the lifting, at the instance lifted, when the recursive results of the
-observations of `t` by the destructors used at run time are, and when these observations run, from
-an address that `R` relates to `t`, to addresses related to them, when `ρ` is not `0`: the closure
-observed by a destructor of the lifting used at run time runs its branch, which observes the path by
-the destructor that it lifts, at the arguments of the observation, and gives the body of the shape
-of the result on this observation, a path from the field again; when `ρ` is `0`, the body of the
-recursor runs on the term of the skeleton of its motive, and the observation of the path is never
-evaluated.
-The recursor is used at run time when `ρ` is not `0`, `hr`, since the lifting scales the arguments
-of the destructors that it lifts by its grade, while the branches built read them through the
-destructors lifted; and the shapes of the types of the block carry the factor `11ᵖ` and the
-ownerships of the motives that `ρ₁` gives them, `hb`, so that the arguments lifted have the shapes
-of their motives, at which the shape of the instance is that of the lifting of the result. -/
+/-- The recursor is used at run time when `ρ` is not `0`, the hypothesis `hr`, since the lifting
+scales the arguments of the destructors that it lifts by its grade, while the branches built read
+them through the destructors lifted.
+The shapes of the types of the block carry the factor `11ᵖ` and the ownerships of the motives that
+`ρ₁` gives them, the hypothesis `hb`, so that the arguments lifted have the shapes of their motives,
+at which the shape of the instance is that of the lifting of the result. -/
 theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hr : ρ ≠ .zero → v.recursion ∉ Mode.oneOne.erased)
     (hb : ρ₁.BlockShapes block)
@@ -539,15 +516,10 @@ theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       simp only [hps', List.map_map, List.getElem?_map, List.getElem?_eq_getElem j.isLt]
       rfl
 
-/-- The recursive result of a closed term at a nesting without position, which no type lifts,
-vacuously runs. -/
 theorem NestedRunsAt.plain (A t : Term 0 []) (R : RunRel) :
     NestedRunsAt sig ι P v ρ₁ φ block ρ ϱ Ns₀ E₀ Hb .plain A t R :=
   fun _ _ _ _ _ hL => (hL.not_avoidsLifted rfl fun x _ => nomatch x).elim
 
-/-- The recursive result of a closed term of a type at a position that holds a type of the block,
-which has the levels of the type of the leaf up to their values, runs as the leaf of the position
-says. -/
 theorem NestedRunsAt.direct {D : Name} {x : RunNestLeaf}
     (hx : RunResultLeaf sig ι P ρ₁ φ block ρ ϱ Ns₀ E₀ Hb D x) {A t : Term 0 []}
     (hA : Term.LevelEquiv x.1 A) (ht : ValidTerm₀ sig ι t A) :
@@ -563,8 +535,6 @@ theorem NestedRunsAt.direct {D : Name} {x : RunNestLeaf}
     | inst _ _ hn => exact absurd rfl (hn _)
   | inst _ hn => exact absurd rfl (hn _)
 
-/-- An abstraction related at run time to an address is related to it when it computes as an
-abstraction that is, at a relation of its result that does not read the computation. -/
 theorem RunAbstractionRel.congr_computes {ps : List Parameter} {i : Nat}
     {ψ : ResultOwnership Grade ps.length} {ς : Grade} {RΘ : RunFieldsRel}
     {Rb : Terms 0 [] → RunRel} {f g : Term 0 (Scope.extend [] ps.length)} {H : Heap} {a : Nat}
@@ -583,10 +553,6 @@ section
 
 variable {sig : Signature} {ι : Interpretation}
 
-/-- The observations of a closed term of an instance of a codata type of `Σ`, in a universe of
-types, none of whose destructors is recursive, are related to themselves by the equality of the
-destructors of the type: the term computes to a corecursor whose observations the equality
-relates, and its observations compute as them. -/
 theorem ValidTerm₀.desRel (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasCodataType D decl T) {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
@@ -645,13 +611,6 @@ variable {sig : Signature} {ι : Interpretation} {P : Program} {v : Lifting.Vari
 
 mutual
 
-/-- The recursive result of a closed term of a type, which the graph of the nestings of run time
-reads at the relation `R`, runs: its shape, on a path that runs to an address that `R` relates to
-the term, gives a value related to the result at the type lifted, in a signature whose names are
-distinct, whose liftings are those of its types, in their order, and whose destructors of a codata
-proposition, at an instance that the constraint of its block admits, are erased, when the recursor
-is used at run time, the shapes of the types of the block follow `ρ₁`, and the relation at each
-position runs as the leaf of the position says and does not read the computation. -/
 theorem RunNestRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hr : v.recursion ∉ Mode.oneOne.erased)
     (hb : ρ₁.BlockShapes block)
@@ -691,12 +650,6 @@ theorem RunNestRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         fun _ _ _ _ _ _ _ _ _ hpos hpu => absurd (hprop h hqp hadm hκ hpos) hpu
 termination_by structural h _ _ _ _ _ => h
 
-/-- At a position of a destructor, whose grade is used at run time, in destructors that the graph
-of the nestings of run time reads, and that the equality of the destructors reads too, the
-observations `f`, which this equality relates to themselves, give the telescope of the destructor,
-with its equality and its relation of run time, and a relation of run time of its result: the
-observation of an address related to observations that `f` computes as runs to addresses related
-to the observations by `f`, and the recursive results of these observations run. -/
 theorem RunNestDesRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hr : v.recursion ∉ Mode.oneOne.erased)
     (hb : ρ₁.BlockShapes block)
@@ -818,12 +771,6 @@ termination_by structural _ _ _ _ _ _ _ _ _ _ _ h _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
 end
 
-/-- `n.Ξ` at run time: the corecursor without state of the shape of the type of a nested field,
-whose field is bound to a cell, in a heap that extends the heap `Hb` of the cells of `E₀`, that
-holds an address that the relation of run time of the type relates to the field, evaluates to a
-value related to the recursive result of the field at the type lifted, when the hypotheses of
-`RunNestRel.nestedRuns` hold and the relations of the positions are monotone in the heap: the path
-from the field is the field itself. -/
 theorem RunsAs.nested (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hr : v.recursion ∉ Mode.oneOne.erased)
     (hb : ρ₁.BlockShapes block)

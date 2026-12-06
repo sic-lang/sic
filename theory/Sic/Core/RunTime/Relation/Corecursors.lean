@@ -47,8 +47,6 @@ variable {sig : Signature} {ι : Interpretation} {P : Program}
 
 /-! ## Corecursors -/
 
-/-- The extension of a vector by the variables of a telescope at the grades of their entries times
-`r` is its extension by these grades times `r`, at their positions. -/
 theorem _root_.Sic.Grading.GradeVector.extendParams_eq_extendGrades {Γ : Scope} :
     (γ : GradeVector Γ.length) → (r : Grade) → (ps : List Parameter) →
     γ.extendParams r ps = γ.extendGrades (fun l => r * Parameter.grades ps l) ps
@@ -89,15 +87,7 @@ def RunValidCorecBranches (sig : Signature) (ι : Interpretation) (P : Program) 
           (hd.obsSubstOf T'.name qs ls ps (as.rename (Ren.weakenN ps''.length))
             (Term.corecAt r T'.name qs ls ps as Ss gs ps'')))))
 
-/-- `(corec)` at run time, closed: a corecursor of a codata type of `Σ`, whose type declaration is
-meaningful, from a closed state related to the addresses of a closure of its branches erased, at a
-substitution of the context of its branches for which addresses stand as the grades `δ` require, the
-branches renamed by `g` in an environment that binds each variable `g x` as `E` binds `x`, is
-related to the closure at its instance, in a signature whose names are distinct: the relations of
-the corecursors of the block from such states and closures, together with `(®_ν)`, are consistent
-with the clauses of `(®_ν)`, since an observation by a destructor whose grade is used at run time
-runs its branch, valid at run time, and resumes its position into such a closure or into a term
-already built. -/
+/-- The rule `(corec)` at run time, for closed terms. -/
 theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasCodataType D decl T) (hv : ValidTypeDeclaration sig ι decl) {qs : List Quality}
@@ -474,12 +464,7 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       .inr ⟨j, T', ps'', S', ts, bs, _, m, g, E', hj, rfl, hS', hts, List.prefix_refl _, hbs, hg,
         ha, List.length_map .., fun _ => rfl, rfl⟩⟩⟩
 
-/-- `(corec)` at run time: a corecursor of a codata type of `Σ`, whose type declaration is
-meaningful, from a state valid at run time with the grades `γ` when its grade `r` is used at run
-time, with branches valid at run time with the grades `δs i`, which `δ` bounds, is valid at run time
-at its instance with the grades `r · γ + δ`, in a signature whose names are distinct: its erasure
-evaluates its state and allocates the closure of its branches, to which `RunsAs.corec` relates it,
-in every environment that binds the scope through a renaming. -/
+/-- The rule `(corec)` at run time. -/
 theorem RunValidRen.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasCodataType D decl T) (hv : ValidTypeDeclaration sig ι decl) {qs : List Quality}
