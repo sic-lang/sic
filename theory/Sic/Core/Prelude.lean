@@ -461,11 +461,10 @@ theorem Term.atPack_pair {Γ : Scope} {p : Parameter} {ps : List Parameter} (q :
         (Ren.lift (Ren.weaken (e := .var)))).atPack (Θ.rename Ren.weaken) κs l =
       (e.atPack (.cons q p A Θ) (κA :: κs) l).rename
         (Ren.liftN ps.length (Ren.weaken (e := .var))) := by
-  -- The renaming that skips `y` and the variables of the rest, on the scope of the telescope.
-  let ρ : Ren ((Scope.extend (.var :: .var :: Γ) ps.length)) Γ :=
+  let skipFieldsAndRest : Ren ((Scope.extend (.var :: .var :: Γ) ps.length)) Γ :=
     fun v => Var.weakenN ps.length (Var.succ (Var.succ v))
-  have hρ : ∀ {a} (v : Var Γ a), Ren.liftN ps.length (Ren.weaken (e := .var))
-      (Ren.weakenN (Γ := Γ) (ps.length + 1) v) = ρ v :=
+  have skipFieldsAndRest_eq : ∀ {a} (v : Var Γ a), Ren.liftN ps.length (Ren.weaken (e := .var))
+      (Ren.weakenN (Γ := Γ) (ps.length + 1) v) = skipFieldsAndRest v :=
     fun v => Ren.liftN_weakenN ps.length Ren.weaken v.succ
   let MK : Term k (.var :: .var :: Γ) := .ctor "Pair" [κA.quality]
     [κA.level, Telescope.packLevel κs l] [p.usage, p.requirement]
@@ -513,7 +512,7 @@ theorem Term.atPack_pair {Γ : Scope} {p : Parameter} {ps : List Parameter} (q :
   | succ v =>
     show Val.var (Var.weakenN ps.length v.succ.succ) =
       Val.var (Ren.liftN ps.length (Ren.weaken (e := .var)) (Ren.weakenN (ps.length + 1) v))
-    rw [hρ]
+    rw [skipFieldsAndRest_eq]
   | zero =>
     show Val.term _ = Val.term _
     congr 1
@@ -535,11 +534,12 @@ theorem Term.atPack_pair {Γ : Scope} {p : Parameter} {ps : List Parameter} (q :
         Term.rename_rename_of (α₁ := Ren.lift (Ren.weakenN ps.length))
           (α₂ := s₃) (fun _ => rfl) A
       have e₃ : (A.rename m).subst₀
-          (Subst₀.single PK') = A.rename ρ := Term.subst₀_rename_eq_rename_of (fun _ => rfl) A
+          (Subst₀.single PK') = A.rename skipFieldsAndRest :=
+        Term.subst₀_rename_eq_rename_of (fun _ => rfl) A
       exact (congrArg (fun (t : Term k (.var :: .var :: .var :: Γ)) =>
         (t.rename (Ren.lift (Ren.weakenN ps.length))).subst₀ (Subst₀.single PK')) e₁).trans
         ((congrArg (·.subst₀ (Subst₀.single PK')) e₂).trans
-          (e₃.trans (Term.rename_rename_of hρ A).symm))
+          (e₃.trans (Term.rename_rename_of skipFieldsAndRest_eq A).symm))
     have hB : ((((Θ.pack κs l).rename (Ren.lift (Ren.weakenN 2))).rename
         (Ren.lift (Ren.lift (Ren.weaken (e := .var))))).rename
           (Ren.lift (Ren.lift (Ren.weakenN ps.length)))).subst₀ (Subst₀.lift (Subst₀.single PK')) =
@@ -555,12 +555,12 @@ theorem Term.atPack_pair {Γ : Scope} {p : Parameter} {ps : List Parameter} (q :
         Term.rename_rename_of (Ren.lift_comp_of (α₁ := Ren.lift (Ren.weakenN ps.length))
           (α₂ := s₃) (fun _ => rfl)) _
       have e₃ : ((Θ.pack κs l).rename (Ren.lift m)).subst₀
-          (Subst₀.lift (Subst₀.single PK')) = (Θ.pack κs l).rename (Ren.lift ρ) :=
+          (Subst₀.lift (Subst₀.single PK')) = (Θ.pack κs l).rename (Ren.lift skipFieldsAndRest) :=
         Term.subst₀_rename_eq_rename_of (fun x => by cases x <;> rfl) _
       have e₄ : ((Θ.rename (Ren.lift W')).pack κs l).rename (Ren.lift L) =
-          (Θ.pack κs l).rename (Ren.lift ρ) := by
+          (Θ.pack κs l).rename (Ren.lift skipFieldsAndRest) := by
         rw [← Telescope.pack_rename]
-        exact Term.rename_rename_of (Ren.lift_comp_of hρ) _
+        exact Term.rename_rename_of (Ren.lift_comp_of skipFieldsAndRest_eq) _
       exact (congrArg (fun (t : Term k (.var :: .var :: .var :: .var :: Γ)) =>
         (t.rename (Ren.lift (Ren.lift (Ren.weakenN ps.length)))).subst₀
           (Subst₀.lift (Subst₀.single PK'))) e₁).trans
@@ -584,7 +584,7 @@ theorem Term.atPack_pair {Γ : Scope} {p : Parameter} {ps : List Parameter} (q :
             | succ v =>
               show Var.eta (Ren.liftN ps.length (Ren.weaken (e := .var) (Γ := .var :: Γ))
                 (Ren.weakenN (ps.length + 1) v)) = _
-              rw [hρ]
+              rw [skipFieldsAndRest_eq]
               rfl),
         Telescope.rename_rename_of (α₁ := Ren.weakenN ps.length) (α₂ := Ren.weaken)
           (α₃ := fun v => Var.weakenN ps.length (Ren.weaken v)) (fun _ => rfl)]

@@ -194,16 +194,15 @@ theorem value_normalize (ρ : Fin k → Nat) : ∀ l : Level k, (normalize l).va
     have ih := value_normalize ρ l
     simp only [Normal.value, normalize, value] at ih ⊢
     rw [← ih]
-    -- Both sides bound each other, through the bounds of `supFin`.
     apply Nat.le_antisymm
-    · have : (supFin k fun i => shift (ρ i) (((normalize l).offset i).map (· + 1))) ≤
+    · have sup_succ_le : (supFin k fun i => shift (ρ i) (((normalize l).offset i).map (· + 1))) ≤
           Max.max (normalize l).const
             (supFin k fun i => shift (ρ i) ((normalize l).offset i)) + 1 :=
         (supFin_le_iff _ _).mpr fun i => by
           have := le_supFin (fun i => shift (ρ i) ((normalize l).offset i)) i
           cases h : (normalize l).offset i <;> simp only [h, Option.map, shift] at this ⊢ <;> omega
       omega
-    · have : (supFin k fun i => shift (ρ i) ((normalize l).offset i)) + 1 ≤
+    · have succ_sup_le : (supFin k fun i => shift (ρ i) ((normalize l).offset i)) + 1 ≤
           Max.max ((normalize l).const + 1)
             (supFin k fun i => shift (ρ i) (((normalize l).offset i).map (· + 1))) := by
         have hs := (supFin_le_iff (fun i => shift (ρ i) ((normalize l).offset i))
@@ -220,24 +219,23 @@ theorem value_normalize (ρ : Fin k → Nat) : ∀ l : Level k, (normalize l).va
     have ih₂ := value_normalize ρ l₂
     simp only [Normal.value, normalize, value, shift_maxOffset] at ih₁ ih₂ ⊢
     rw [← ih₁, ← ih₂]
-    -- The largest of the larger of two values is the larger of their largest.
-    have h₁ := le_supFin (fun i => Max.max (shift (ρ i) ((normalize l₁).offset i))
+    have le_sup_max := le_supFin (fun i => Max.max (shift (ρ i) ((normalize l₁).offset i))
       (shift (ρ i) ((normalize l₂).offset i)))
-    have h₂ := le_supFin (fun i => shift (ρ i) ((normalize l₁).offset i))
-    have h₃ := le_supFin (fun i => shift (ρ i) ((normalize l₂).offset i))
-    have hs₁ := (supFin_le_iff (fun i => Max.max (shift (ρ i) ((normalize l₁).offset i))
+    have le_sup_left := le_supFin (fun i => shift (ρ i) ((normalize l₁).offset i))
+    have le_sup_right := le_supFin (fun i => shift (ρ i) ((normalize l₂).offset i))
+    have sup_max_le := (supFin_le_iff (fun i => Max.max (shift (ρ i) ((normalize l₁).offset i))
       (shift (ρ i) ((normalize l₂).offset i)))
       (Max.max (supFin k fun i => shift (ρ i) ((normalize l₁).offset i))
         (supFin k fun i => shift (ρ i) ((normalize l₂).offset i)))).mpr
-      fun i => by have := h₂ i; have := h₃ i; omega
-    have hs₂ := (supFin_le_iff (fun i => shift (ρ i) ((normalize l₁).offset i))
+      fun i => by have := le_sup_left i; have := le_sup_right i; omega
+    have sup_left_le := (supFin_le_iff (fun i => shift (ρ i) ((normalize l₁).offset i))
       (supFin k fun i => Max.max (shift (ρ i) ((normalize l₁).offset i))
         (shift (ρ i) ((normalize l₂).offset i)))).mpr
-      fun i => by have := h₁ i; omega
-    have hs₃ := (supFin_le_iff (fun i => shift (ρ i) ((normalize l₂).offset i))
+      fun i => by have := le_sup_max i; omega
+    have sup_right_le := (supFin_le_iff (fun i => shift (ρ i) ((normalize l₂).offset i))
       (supFin k fun i => Max.max (shift (ρ i) ((normalize l₁).offset i))
         (shift (ρ i) ((normalize l₂).offset i)))).mpr
-      fun i => by have := h₁ i; omega
+      fun i => by have := le_sup_max i; omega
     omega
   | var i => by
     show Max.max 0 (supFin k fun j => shift (ρ j) (if j = i then some 0 else none)) = ρ i
@@ -302,23 +300,22 @@ theorem Normal.le_iff (n₁ n₂ : Normal k) : n₁.Le n₂ ↔ ∀ ρ, n₁.val
           (Nat.le_trans this (Nat.le_max_right _ _))
   · intro h
     refine ⟨Nat.le_trans (Nat.le_max_left _ _) (h _), fun i => ?_⟩
-    -- The variable `i` alone is made larger than the value of the second form when all the
-    -- variables are `0`, so that the offset of the first one at `i` shows.
-    obtain ⟨N, hN⟩ : ∃ N, N = n₂.value (fun _ => 0) + 1 := ⟨_, rfl⟩
-    obtain ⟨ρ, hρi, hρj⟩ : ∃ ρ : Fin k → Nat, ρ i = N ∧ ∀ j, j ≠ i → ρ j = 0 :=
-      ⟨fun j => if j = i then N else 0, by simp, fun j hj => by simp [hj]⟩
+    obtain ⟨large, large_eq⟩ : ∃ large, large = n₂.value (fun _ => 0) + 1 := ⟨_, rfl⟩
+    obtain ⟨ρ, ρ_i_large, ρ_others_zero⟩ :
+        ∃ ρ : Fin k → Nat, ρ i = large ∧ ∀ j, j ≠ i → ρ j = 0 :=
+      ⟨fun j => if j = i then large else 0, by simp, fun j hj => by simp [hj]⟩
     have hρ := h ρ
-    have bound : n₂.value ρ ≤ Max.max (n₂.value fun _ => 0) (shift N (n₂.offset i)) := by
+    have bound : n₂.value ρ ≤ Max.max (n₂.value fun _ => 0) (shift large (n₂.offset i)) := by
       refine (Nat.max_le).mpr ⟨Nat.le_trans (Nat.le_max_left _ (supFin k _))
         (Nat.le_max_left _ _), (supFin_le_iff _ _).mpr fun j => ?_⟩
       by_cases hj : j = i
-      · subst hj; rw [hρi]; exact Nat.le_max_right _ _
-      · rw [hρj j hj]
+      · subst hj; rw [ρ_i_large]; exact Nat.le_max_right _ _
+      · rw [ρ_others_zero j hj]
         exact Nat.le_trans (Nat.le_trans (le_supFin (fun j => shift 0 (n₂.offset j)) j)
           (Nat.le_max_right _ _)) (Nat.le_max_left _ _)
     have below : shift (ρ i) (n₁.offset i) ≤ n₁.value ρ :=
       Nat.le_trans (le_supFin (fun j => shift (ρ j) (n₁.offset j)) i) (Nat.le_max_right _ _)
-    rw [hρi] at below
+    rw [ρ_i_large] at below
     revert below bound
     cases n₁.offset i with
     | none => intros; trivial
