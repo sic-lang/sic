@@ -36,21 +36,32 @@ open Sic.Core
 
 /-! ## Renamed Vectors -/
 
--- ADE: `wkConₘ`, in `Graded/Context/Weakening.agda`, for the renamings that keep the order.
 /-- `α γ`: the vector `γ` renamed by `α`, which gives each variable of `Γ` the sum of the grades
 that `γ` gives the variables that `α` renames to it, the grade `𝟘` to a variable that is the image
 of none.
-RFC: `\mathsf{ren}_\gamma` -/
+RFC: `\mathsf{ren}_\gamma`
+
+ADE: [`wkConₘ`][ADE], in `Graded/Context/Weakening.agda`. -/
 def rename {Γ : Scope} : {Δ : Scope} → GradeVector Δ.length → Ren Γ Δ →
     GradeVector Γ.length
   | [], _, _ => 𝟘ᶜ
   | _ :: _, γ, α => GradeVector.update 𝟘ᶜ (α .zero).toFin (γ (Var.toFin .zero)) +ᶜ
       GradeVector.rename (fun x => γ x.succ) (fun x => α (.succ x))
 
--- ADE: `wk-𝟘ᶜ`, `wk-+ᶜ`, `wk-·ᶜ`, `wk-≤ᶜ`, `wk-,≔` and `wkConₘ` of `lift`, in
--- `Graded/Context/Weakening.agda`.
 /-- The renaming of the vectors commutes with their operations and keeps their order, so that the
-renaming of the usage follows its rules one by one. -/
+renaming of the usage follows its rules one by one.
+
+ADE: [`wk-𝟘ᶜ`][ADE], in `Graded/Context/Weakening.agda`.
+
+ADE: [`wk-+ᶜ`][ADE], in `Graded/Context/Weakening.agda`.
+
+ADE: [`wk-·ᶜ`][ADE], in `Graded/Context/Weakening.agda`.
+
+ADE: [`wk-≤ᶜ`][ADE], in `Graded/Context/Weakening.agda`.
+
+ADE: [`wk-,≔`][ADE], in `Graded/Context/Weakening.agda`.
+
+ADE: [`wkConₘ`][ADE], in `Graded/Context/Weakening.agda`. -/
 structure RenameCommutes : Prop where
   /-- The zero vector, renamed, is the zero vector.
   RFC: `\mathsf{ren}_\gamma.{00}` -/
@@ -76,15 +87,25 @@ structure RenameCommutes : Prop where
   rename_extend : ∀ {Γ Δ : Scope} {e : Scope.Entry} (γ : GradeVector Δ.length) (p : Grade)
     (α : Ren Γ Δ), rename (Δ := e :: Δ) (γ ∙ p) (Ren.lift α) = γ.rename α ∙ p
 
--- ADE: `wk-𝟘ᶜ`, `wk-+ᶜ`, `wk-·ᶜ`, `wk-≤ᶜ`, `wk-,≔` and `wkConₘ` of `lift`, in
--- `Graded/Context/Weakening.agda`.
 /-- The renaming of the vectors commutes with their operations and keeps their order.
 RFC: `\mathsf{ren}_\gamma.{00}`
 RFC: `\mathsf{ren}_\gamma.{+}`
 RFC: `\mathsf{ren}_\gamma.{\cdot}`
 RFC: `\mathsf{ren}_\gamma.{\le}`
 RFC: `\mathsf{ren}_\gamma.\mathsf{update}`
-RFC: `\mathsf{ren}_\gamma.{\bullet}` -/
+RFC: `\mathsf{ren}_\gamma.{\bullet}`
+
+ADE: [`wk-𝟘ᶜ`][ADE], in `Graded/Context/Weakening.agda`.
+
+ADE: [`wk-+ᶜ`][ADE], in `Graded/Context/Weakening.agda`.
+
+ADE: [`wk-·ᶜ`][ADE], in `Graded/Context/Weakening.agda`.
+
+ADE: [`wk-≤ᶜ`][ADE], in `Graded/Context/Weakening.agda`.
+
+ADE: [`wk-,≔`][ADE], in `Graded/Context/Weakening.agda`.
+
+ADE: [`wkConₘ`][ADE], in `Graded/Context/Weakening.agda`. -/
 theorem rename_commutes : RenameCommutes :=
   ⟨rename_zero, rename_add, rename_smul, rename_le, rename_update, rename_extend⟩
 where
@@ -244,9 +265,10 @@ theorem rename_extendResults {Γ : Scope} : {Δ : Scope} → (γ : GradeVector �
   | _, _, _, [], _, _ | _, _, _, .direct _ :: _, [], _ | _, _, _, .inst _ :: _, [], _
   | _, _, _, .plain :: _, [], _ => rfl
 
--- ADE: `wkConₘ` of `step`, in `Graded/Context/Weakening.agda`.
 /-- A vector renamed by the weakening is the vector extended by the grade `𝟘` of the new variable,
-which is the image of none. -/
+which is the image of none.
+
+ADE: [`wkConₘ`][ADE], in `Graded/Context/Weakening.agda`. -/
 theorem rename_weaken {Γ : Scope} {e : Scope.Entry} (γ : GradeVector Γ.length) :
     γ.rename (Ren.weaken (e := e)) = γ ∙ Grade.zero :=
   (rename_commutes.rename_succ γ (fun x => x)).trans (congrArg (· ∙ Grade.zero) (rename_id γ))
@@ -275,8 +297,9 @@ open Sic.Grading
 
 /-! ## Stability of the Usage -/
 
--- ADE: `wkUsage`, in `Graded/Usage/Weakening.agda`.
-/-- The judgments of usage are stable under the renamings. -/
+/-- The judgments of usage are stable under the renamings.
+
+ADE: [`wkUsage`][ADE], in `Graded/Usage/Weakening.agda`. -/
 structure UsageStableUnderRenaming : Prop where
   /-- A term, renamed, uses the variables as the vector renamed allows.
   RFC: `\mathsf{ren}_{▶}.t` -/
@@ -298,12 +321,13 @@ structure UsageStableUnderRenaming : Prop where
     {γ : GradeVector Δ.length} {m : Mode} {Θ : Telescope k Δ ps} (α : Ren Γ Δ),
     UsageTelescope sig γ m Θ → UsageTelescope sig (γ.rename α) m (Θ.rename α)
 
--- ADE: `wkUsage`, in `Graded/Usage/Weakening.agda`.
 /-- The judgments of usage are stable under the renamings.
 RFC: `\mathsf{ren}_{▶}.t`
 RFC: `\mathsf{ren}_{▶}.\bar t`
 RFC: `\mathsf{ren}_{▶}.\bar a`
-RFC: `\mathsf{ren}_{▶}.\Theta` -/
+RFC: `\mathsf{ren}_{▶}.\Theta`
+
+ADE: [`wkUsage`][ADE], in `Graded/Usage/Weakening.agda`. -/
 theorem usageStableUnderRenaming : UsageStableUnderRenaming :=
   ⟨fun α h => by rw [Term.rename_eq_subst]; exact usage h fun _ => rfl,
     fun α h => by rw [Args.rename_eq_subst]; exact usageArgs h fun _ => rfl,

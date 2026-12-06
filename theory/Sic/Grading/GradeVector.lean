@@ -16,14 +16,17 @@ The entries are numbered by de Bruijn indices, the last entry of the context bei
 
 namespace Sic.Grading
 
--- ADE: `Conₘ`, in `Graded/Context.agda`, at their modality of grades.
 /-- A vector of grades over `n` entries, which gives each entry its grade.
-RFC: `\mathsf{vector}_\gamma` -/
+Its counterpart in ADE is at their modality of grades.
+RFC: `\mathsf{vector}_\gamma`
+
+ADE: [`Conₘ`][ADE], in `Graded/Context.agda`. -/
 abbrev GradeVector (n : Nat) : Type := Sic.Math.Vector Grade n
 
--- ADE: `𝟘ᶜ`, in `Graded/Context.agda`.
 /-- `𝟘ᶜ`, the zero vector of grades, whose components are all the grade `𝟘`.
-RFC: `\mathsf{zero}_\gamma` -/
+RFC: `\mathsf{zero}_\gamma`
+
+ADE: [`𝟘ᶜ`][ADE], in `Graded/Context.agda`. -/
 notation "𝟘ᶜ" => Sic.Math.Vector.zero Grade.zero
 
 /-! The operations and the laws of the vectors that the core names, under the name of the vectors

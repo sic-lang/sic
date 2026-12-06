@@ -247,8 +247,9 @@ variable {sig : Signature} {ι : Interpretation}
 theorem EqSubst.empty_iff (σ₁ σ₂ : Subst 0 [] []) : EqSubst sig ι .empty σ₁ σ₂ ↔ True := by
   rw [EqSubst]
 
--- ADE: `⊩ˢ≡∷∙⇔`, in `Definition/LogicalRelation/Substitution.agda`.
-/-- `(eq_x)`. -/
+/-- `(eq_x)`.
+
+ADE: [`⊩ˢ≡∷∙⇔`][ADE], in `Definition/LogicalRelation/Substitution.agda`. -/
 theorem EqSubst.var_iff {Γ : Scope} (ctx : Context 0 Γ) (A : Term 0 Γ)
     (σ₁ σ₂ : Subst 0 [] (.var :: Γ)) :
     EqSubst sig ι (ctx.var A) σ₁ σ₂ ↔ EqSubst sig ι ctx (Subst.tail σ₁) (Subst.tail σ₂) ∧
@@ -463,14 +464,16 @@ decreasing_by
     | (simp only [Context.size]; omega)
     | (rw [Context.size_append]; simp only [Context.size]; omega)
 
--- ADE: `sym-⊩ˢ≡∷`, in `Definition/LogicalRelation/Substitution.agda`.
-/-- `eq(Γ)` is symmetric when `Σ ⊨ Γ`. -/
+/-- `eq(Γ)` is symmetric when `Σ ⊨ Γ`.
+
+ADE: [`sym-⊩ˢ≡∷`][ADE], in `Definition/LogicalRelation/Substitution.agda`. -/
 theorem EqSubst.symm {Γ : Scope} {ctx : Context 0 Γ} {σ₁ σ₂ : Subst 0 [] Γ}
     (hctx : ValidCtx₀ sig ι ctx) (h : EqSubst sig ι ctx σ₁ σ₂) : EqSubst sig ι ctx σ₂ σ₁ :=
   (EqSubst.isPer ctx hctx).1 _ _ h
 
--- ADE: `trans-⊩ˢ≡`, in `Definition/LogicalRelation/Substitution.agda`.
-/-- `eq(Γ)` is transitive when `Σ ⊨ Γ`. -/
+/-- `eq(Γ)` is transitive when `Σ ⊨ Γ`.
+
+ADE: [`trans-⊩ˢ≡`][ADE], in `Definition/LogicalRelation/Substitution.agda`. -/
 theorem EqSubst.trans {Γ : Scope} {ctx : Context 0 Γ} {σ₁ σ₂ σ₃ : Subst 0 [] Γ}
     (hctx : ValidCtx₀ sig ι ctx) (h : EqSubst sig ι ctx σ₁ σ₂) (h' : EqSubst sig ι ctx σ₂ σ₃) :
     EqSubst sig ι ctx σ₁ σ₃ :=

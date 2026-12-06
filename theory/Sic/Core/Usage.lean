@@ -27,31 +27,39 @@ open Sic.Grading
 
 mutual
 
--- ADE: `_▸[_]_`, in `Graded/Usage.agda`.
-/-- `Σ; γ ⊢ t ▶ m`: checked in the mode `m`, the term `t` uses its variables as `γ` allows. -/
+/-- `Σ; γ ⊢ t ▶ m`: checked in the mode `m`, the term `t` uses its variables as `γ` allows.
+
+ADE: [`_▸[_]_`][ADE], in `Graded/Usage.agda`. -/
 inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector Γ.length → Mode →
     Term k Γ → Prop where
-  -- ADE: `var` and `_∘ₘ_`, in `Graded/Usage.agda`, for a variable and for an application.
   /--
   The application `x[t̄]` uses `x` with the grade of the mode, and each argument `tⱼ` with the
   grade `pⱼ` of its entry, checked in the mode `m ⊙ pⱼ`; a variable with an empty telescope uses
   itself only.
+  Its counterparts in ADE are for a variable and for an application.
   RFC: `\mathsf{var}_{X▶}`
+
+  ADE: [`var`][ADE], in `Graded/Usage.agda`.
+
+  ADE: [`_∘ₘ_`][ADE], in `Graded/Usage.agda`.
   -/
   | var {k : Nat} {Γ : Scope} {e : Scope.Entry} {x : Var Γ e} {ts : Args k Γ e.params} {m : Mode}
       {δ : GradeVector Γ.length} (hts : UsageArgs sig δ m ts) :
       Usage sig ((GradeVector.update 𝟘ᶜ x.toFin m.grade) +ᶜ δ) m (.var x ts)
-  -- ADE: `defn`, in `Graded/Usage.agda`, for the definitions.
   /-- A constant, defined or declared, uses no variable, in a mode `m₁` that the mode `m₂` of its
   entry allows.
-  RFC: `f_{▶}` -/
+  Its counterpart in ADE is for the definitions.
+  RFC: `f_{▶}`
+
+  ADE: [`defn`][ADE], in `Graded/Usage.agda`. -/
   | const {k : Nat} {Γ : Scope} {f : Name} {j k' g : Nat} {m₁ m₂ : Mode} {p : Grade}
       {A : Instance j g → Term k' []} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
       (h : sig.HasConstant f j k' g m₂ p A) (hm : m₁ ·ᵐ m₂ = m₁) :
       Usage sig 𝟘ᶜ m₁ (.const f qs ls ps : Term k Γ)
-  -- ADE: `Uₘ`, in `Graded/Usage.agda`.
   /-- A sort uses no variable.
-  RFC: `\kappa_{▶}` -/
+  RFC: `\kappa_{▶}`
+
+  ADE: [`Uₘ`][ADE], in `Graded/Usage.agda`. -/
   | sort {k : Nat} {Γ : Scope} {κ : Universe k} {m : Mode} : Usage sig 𝟘ᶜ m (.sort κ : Term k Γ)
   /-- An instance of a declared type, a type, which the run time erases, is a position of the grade
   `01ᵖ`: it uses the variables of its arguments as many times as the type uses its parameters, as
@@ -77,7 +85,6 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
       (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
       {ts : Args k Γ (con.params hqp.inst)} (hts : UsageArgs sig γ m ts) :
       Usage sig γ m (.ctor D qs ls ps as con.name ts.terms)
-  -- ADE: `natrec-no-nrₘ`, `prodrecₘ`, `unitrecₘ` and `emptyrecₘ`, in `Graded/Usage.agda`.
   /-- A recursor uses the variables of its term `r` times, the term checked in the mode `m ⊙ r`, and
   those of its branches: each branch uses the variables of the scope as `δs i`, the variable of the
   field at the position `l` as `gs i l` and that of its recursive result with the grade `e_l` that
@@ -92,7 +99,15 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
   propositions that has a constructor, whose motives are then propositions, builds a proof from a
   proof, and is checked only in a mode other than `11ᵐ`, as an observation whose result is a proof,
   since a proof is related to no value at run time that a recursor could eliminate.
-  RFC: `\mathsf{rec}_{▶}` -/
+  RFC: `\mathsf{rec}_{▶}`
+
+  ADE: [`natrec-no-nrₘ`][ADE], in `Graded/Usage.agda`.
+
+  ADE: [`prodrecₘ`][ADE], in `Graded/Usage.agda`.
+
+  ADE: [`unitrecₘ`][ADE], in `Graded/Usage.agda`.
+
+  ADE: [`emptyrecₘ`][ADE], in `Graded/Usage.agda`. -/
   | recursor {k : Nat} {Γ : Scope} {decl : TypeDeclaration} {D : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ decl.scope} {r ς χ' : Grade}
@@ -134,13 +149,18 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
       (hprop : (decl.sort hqp.inst).quality = .prop → decl.cases ≠ [] →
         m ≠ .oneOne) :
       Usage sig ((r ·ᶜ γ) +ᶜ χ) m (.recursor r ς χ' D qs ls ps as t κ Cs us)
-  -- ADE: `_∘ₘ_`, `fstₘ` and `sndₘ`, in `Graded/Usage.agda`.
   /-- An observation uses the variables of its term once, the term checked in the mode `m`, and
   those of its arguments as the arguments of the telescope of the destructor at the instance do; the
   mode must allow the grade `p` of the destructor, as the mode of a constant must, so that a result
   without use at run time is observed only in a term without use at run time; the instance it
   carries uses none.
-  RFC: `d_{▶}` -/
+  RFC: `d_{▶}`
+
+  ADE: [`_∘ₘ_`][ADE], in `Graded/Usage.agda`.
+
+  ADE: [`fstₘ`][ADE], in `Graded/Usage.agda`.
+
+  ADE: [`sndₘ`][ADE], in `Graded/Usage.agda`. -/
   | obs {k : Nat} {Γ : Scope} {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ decl.scope} {t : Term k Γ}
@@ -204,9 +224,10 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
         (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ → B.blockName decl.names = some D' →
         δ ≤ᶜ (p ·ᶜ δs i) +ᶜ (p ·ᶜ δ)) :
       Usage sig ((r ·ᶜ γ) +ᶜ δ) m (.corec r D qs ls ps as ss.terms Ss gs)
-  -- ADE: `sub`, in `Graded/Usage.agda`.
   /-- A term may be given grades lower than its uses.
-  RFC: `\mathsf{sub}_{▶}` -/
+  RFC: `\mathsf{sub}_{▶}`
+
+  ADE: [`sub`][ADE], in `Graded/Usage.agda`. -/
   | sub {k : Nat} {Γ : Scope} {γ δ : GradeVector Γ.length} {m : Mode} {t : Term k Γ}
       (h : Usage sig γ m t) (hle : δ ≤ᶜ γ) : Usage sig δ m t
 
@@ -252,10 +273,12 @@ inductive UsageInstanceArgs (sig : Signature) : {k : Nat} → {Γ Δ : Scope} �
       UsageInstanceArgs sig (Δ := Scope.Entry.secondOrder ps ψ :: Δ) (γ +ᶜ (p ·ᶜ δ)) m (ζ ∙ p)
         (.snoc (e := .secondOrder ps ψ) as B)
 
--- ADE: `ΠΣₘ`, in `Graded/Usage.agda`, once for each entry.
 /-- `Σ; γ ⊢ Θ ▶ m`: checked in the mode `m`, the types of the telescope `Θ` use the variables of its
 scope as `γ` allows, each entry `x : A ▶ p; q ◀ r` counting the uses of its type `p` times, and the
-types after it using `x` as `q` allows. -/
+types after it using `x` as `q` allows.
+Its counterpart in ADE applies once for each entry.
+
+ADE: [`ΠΣₘ`][ADE], in `Graded/Usage.agda`. -/
 inductive UsageTelescope (sig : Signature) : {k : Nat} → {Γ : Scope} → {ps : List Parameter} →
     GradeVector Γ.length → Mode → Telescope k Γ ps → Prop where
   /-- The empty telescope uses no variable.
@@ -291,11 +314,13 @@ inductive UsageConstructors (sig : Signature) {j g k : Nat} {Δ : Scope} (ι : I
       {γ δ : GradeVector Δ.length} (hΘ : UsageTelescope sig γ m (c.fields ι))
       (hcs : UsageConstructors sig ι δ m cs) : UsageConstructors sig ι (γ +ᶜ δ) m (c :: cs)
 
--- ADE: `ΠΣₘ`, in `Graded/Usage.agda`, once for each destructor.
 /-- `Σ; γ ⊢ d̄ ▶ m`: checked in the mode `m`, the destructors `d̄` of a codata type use the
 variables of their scope as `γ` allows, each destructor `d : (Θ ⊢ B ◀ ψ) ▶ p; q ◀ ς` counting the
 uses of its arguments and of its result `p` times, its result using each argument as the types after
-the argument do, and the destructors after it using `d` as `q` allows. -/
+the argument do, and the destructors after it using `d` as `q` allows.
+Its counterpart in ADE applies once for each destructor.
+
+ADE: [`ΠΣₘ`][ADE], in `Graded/Usage.agda`. -/
 inductive UsageDestructors (sig : Signature) {k : Nat} : {Γ : Scope} → {ns : List Name} →
     GradeVector Γ.length → Mode → Destructors k Γ ns → Prop where
   /-- No destructor uses no variable.

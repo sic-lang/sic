@@ -191,12 +191,14 @@ theorem _root_.Sic.Grading.GradeVector.extendGrades_extendResults_addNat {Γ : S
 
 mutual
 
--- ADE: `erased-hasX`, in `Graded/Erasure/Extraction/Properties/Usage.agda`, for `S^{𝟙ᵐ}`.
 /--
 A variable whose grade is in `S` does not occur in the erasure by `S` of a term checked in a mode
 `m` whose uses `S` does not erase, in a signature whose names are distinct, so that the usage and
 the erasure of a constructor read the grades of its fields in the same declaration.
+Its counterpart in ADE is for `S^{𝟙ᵐ}`.
 RFC: `\mathsf{absent}_S`
+
+ADE: [`erased-hasX`][ADE], in `Graded/Erasure/Extraction/Properties/Usage.agda`.
 -/
 theorem Usage.absent {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope}
     {γ : GradeVector Γ.length} {m : Mode} {t : Term k Γ} {S : Set Grade} [DecidablePred (· ∈ S)]

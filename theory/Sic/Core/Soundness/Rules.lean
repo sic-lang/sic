@@ -46,50 +46,57 @@ variable {sig : Signature} {ι : Interpretation}
 
 /-! ## Equality of Types and of Terms -/
 
--- ADE: `sym-⊩ᵛ≡`, in `Definition/LogicalRelation/Substitution.agda`.
-/-- `(sym_type)` keeps the meaning. -/
+/-- `(sym_type)` keeps the meaning.
+
+ADE: [`sym-⊩ᵛ≡`][ADE], in `Definition/LogicalRelation/Substitution.agda`. -/
 theorem ValidEqTypeΓ.symm {Γ : Scope} {ctx : Context 0 Γ} {A B : Term 0 Γ}
     (h : ValidEqTypeΓ sig ι ctx A B) : ValidEqTypeΓ sig ι ctx B A :=
   ⟨h.1, fun _ _ hσ => (h.2 _ _ (hσ.symm h.1)).symm⟩
 
--- ADE: `trans-⊩ᵛ≡`, in `Definition/LogicalRelation/Substitution.agda`.
-/-- `(trans_type)` keeps the meaning. -/
+/-- `(trans_type)` keeps the meaning.
+
+ADE: [`trans-⊩ᵛ≡`][ADE], in `Definition/LogicalRelation/Substitution.agda`. -/
 theorem ValidEqTypeΓ.trans {Γ : Scope} {ctx : Context 0 Γ} {A₁ A₂ A₃ : Term 0 Γ}
     (h₁ : ValidEqTypeΓ sig ι ctx A₁ A₂) (h₂ : ValidEqTypeΓ sig ι ctx A₂ A₃) :
     ValidEqTypeΓ sig ι ctx A₁ A₃ :=
   ⟨h₁.1, fun _ _ hσ => (h₁.2 _ _ hσ).trans (h₂.2 _ _ (hσ.right h₁.1))⟩
 
--- ADE: `wf-⊩ᵛ≡`, in `Definition/LogicalRelation/Substitution.agda`.
-/-- `Σ; Γ ⊨ A ≡ B` gives `Σ; Γ ⊨ A`. -/
+/-- `Σ; Γ ⊨ A ≡ B` gives `Σ; Γ ⊨ A`.
+
+ADE: [`wf-⊩ᵛ≡`][ADE], in `Definition/LogicalRelation/Substitution.agda`. -/
 theorem ValidEqTypeΓ.left {Γ : Scope} {ctx : Context 0 Γ} {A B : Term 0 Γ}
     (h : ValidEqTypeΓ sig ι ctx A B) : ValidTypeΓ sig ι ctx A :=
   h.trans h.symm
 
--- ADE: `wf-⊩ᵛ≡`, in `Definition/LogicalRelation/Substitution.agda`.
-/-- `Σ; Γ ⊨ A ≡ B` gives `Σ; Γ ⊨ B`. -/
+/-- `Σ; Γ ⊨ A ≡ B` gives `Σ; Γ ⊨ B`.
+
+ADE: [`wf-⊩ᵛ≡`][ADE], in `Definition/LogicalRelation/Substitution.agda`. -/
 theorem ValidEqTypeΓ.right {Γ : Scope} {ctx : Context 0 Γ} {A B : Term 0 Γ}
     (h : ValidEqTypeΓ sig ι ctx A B) : ValidTypeΓ sig ι ctx B :=
   h.symm.trans h
 
--- ADE: `sym-⊩ᵛ≡∷`, in `Definition/LogicalRelation/Substitution.agda`.
 /-- `(sym)` keeps the meaning: the equality at the substitutions swapped is at the type of the
-second, which the type converts back to the first. -/
+second, which the type converts back to the first.
+
+ADE: [`sym-⊩ᵛ≡∷`][ADE], in `Definition/LogicalRelation/Substitution.agda`. -/
 theorem ValidEqTermΓ.symm {Γ : Scope} {ctx : Context 0 Γ} {t u A : Term 0 Γ}
     (h : ValidEqTermΓ sig ι ctx t u A) : ValidEqTermΓ sig ι ctx u t A :=
   ⟨h.1, fun _ _ hσ =>
     (h.2 _ _ (hσ.symm h.1.1)).symm.conv (h.1.2 _ _ (hσ.symm h.1.1))⟩
 
--- ADE: `trans-⊩ᵛ≡∷`, in `Definition/LogicalRelation/Substitution.agda`.
 /-- `(trans)` keeps the meaning: the second equality, at the second substitution twice, is at its
-type, which the type converts to that of the first. -/
+type, which the type converts to that of the first.
+
+ADE: [`trans-⊩ᵛ≡∷`][ADE], in `Definition/LogicalRelation/Substitution.agda`. -/
 theorem ValidEqTermΓ.trans {Γ : Scope} {ctx : Context 0 Γ} {t₁ t₂ t₃ A : Term 0 Γ}
     (h₁ : ValidEqTermΓ sig ι ctx t₁ t₂ A) (h₂ : ValidEqTermΓ sig ι ctx t₂ t₃ A) :
     ValidEqTermΓ sig ι ctx t₁ t₃ A :=
   ⟨h₁.1, fun _ _ hσ => (h₁.2 _ _ hσ).trans
     ((h₂.2 _ _ (hσ.right h₁.1.1)).conv (h₁.1.2 _ _ (hσ.symm h₁.1.1)))⟩
 
--- ADE: `conv-⊩ᵛ≡∷`, in `Definition/LogicalRelation/Substitution.agda`.
-/-- `(conv_≡)` keeps the meaning, and `(conv)` with it. -/
+/-- `(conv_≡)` keeps the meaning, and `(conv)` with it.
+
+ADE: [`conv-⊩ᵛ≡∷`][ADE], in `Definition/LogicalRelation/Substitution.agda`. -/
 theorem ValidEqTermΓ.conv {Γ : Scope} {ctx : Context 0 Γ} {t u A B : Term 0 Γ}
     (h : ValidEqTermΓ sig ι ctx t u A) (hA : ValidEqTypeΓ sig ι ctx A B) :
     ValidEqTermΓ sig ι ctx t u B :=
@@ -105,17 +112,20 @@ theorem ValidCtx₀.distinct : {Γ : Scope} → {ctx : Context 0 Γ} → ValidCt
   | _, .secondOrder ctx Θ A ψ, h =>
     ValidCtx₀.distinct (ValidCtx₀.append_left ((validCtx₀_secondOrder ctx Θ A ψ).1 h).1)
 
--- ADE: `⊩ᵛU≡U∷U`, in `Definition/LogicalRelation/Substitution/Introductions/Universe.agda`.
 /-- `(U_≡)` and `(Ω_≡)` keep the meaning, and `(U)` and `(Ω)` with them, at the equal levels `l` and
-`l`. -/
+`l`.
+
+ADE: [`⊩ᵛU≡U∷U`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Universe.agda`. -/
 theorem ValidEqTermΓ.sort {Γ : Scope} {ctx : Context 0 Γ} (hctx : ValidCtx₀ sig ι ctx)
     {q : Quality} {l₁ l₂ : Level 0} (hl : l₁ ≈ l₂) :
     ValidEqTermΓ sig ι ctx (.sort ⟨q, l₁⟩) (.sort ⟨q, l₂⟩) (.sort ⟨.type, .succ l₁⟩) :=
   ⟨⟨hctx, fun _ _ _ => (ValidEqTerm₀.sort hctx.distinct (q := q) (Level.equivalence.refl l₁)).1⟩,
     fun _ _ _ => ValidEqTerm₀.sort hctx.distinct hl⟩
 
--- ADE: `⊩ᵛ≡∷U→⊩ᵛ≡`, in `Definition/LogicalRelation/Substitution/Introductions/Universe.agda`.
-/-- `(U_type≡)` keeps the meaning, and `(U_type)` with it. -/
+/-- `(U_type≡)` keeps the meaning, and `(U_type)` with it.
+
+ADE: [`⊩ᵛ≡∷U→⊩ᵛ≡`][ADE], in
+`Definition/LogicalRelation/Substitution/Introductions/Universe.agda`. -/
 theorem ValidEqTermΓ.univType {Γ : Scope} {ctx : Context 0 Γ} {A B : Term 0 Γ} {l : Level 0}
     (h : ValidEqTermΓ sig ι ctx A B (.sort ⟨.type, l⟩)) : ValidEqTypeΓ sig ι ctx A B :=
   ⟨h.1.1, fun _ _ hσ => (h.2 _ _ hσ).univType⟩
@@ -137,9 +147,9 @@ theorem ValidEqTermΓ.irr {Γ : Scope} {ctx : Context 0 Γ} {t u A : Term 0 Γ} 
 
 /-! ## Variables and Arguments of Telescopes -/
 
--- ADE: the substitutions in `varᵛ`, in
--- `Definition/LogicalRelation/Substitution/Introductions/Var.agda`.
-/-- `(σ₁, σ₂) ∈ eq(Γ)` gives the variable `x : A ∈ Γ` equal closed terms of the type `A[σ₁]`. -/
+/-- `(σ₁, σ₂) ∈ eq(Γ)` gives the variable `x : A ∈ Γ` equal closed terms of the type `A[σ₁]`.
+
+ADE: [`varᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Var.agda`. -/
 theorem EqSubst.varIn {Γ : Scope} {ctx : Context 0 Γ} {x : Var Γ .var} {A : Term 0 Γ}
     (hx : ctx.VarIn x A) {σ₁ σ₂ : Subst 0 [] Γ} (h : EqSubst sig ι ctx σ₁ σ₂) :
     ValidEqTerm₀ sig ι (σ₁ x) (σ₂ x) (A.subst σ₁) := by
@@ -175,8 +185,9 @@ theorem EqSubst.secondOrderIn {Γ : Scope} {ps : List Parameter} {ctx : Context 
     rw [Telescope.subst_weaken, Term.subst_liftN_weaken]
     exact ih ((EqSubst.secondOrder_iff ctx Θ' B _ σ₁ σ₂).1 h).1
 
--- ADE: the type in `varᵛ`, in `Definition/LogicalRelation/Substitution/Introductions/Var.agda`.
-/-- The type of the variable `x : A ∈ Γ` is a type in the context, when `Σ ⊨ Γ`. -/
+/-- The type of the variable `x : A ∈ Γ` is a type in the context, when `Σ ⊨ Γ`.
+
+ADE: [`varᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Var.agda`. -/
 theorem Context.VarIn.validTypeΓ {Γ : Scope} {ctx : Context 0 Γ} {x : Var Γ .var} {A : Term 0 Γ}
     (hx : ctx.VarIn x A) : ValidCtx₀ sig ι ctx → ValidTypeΓ sig ι ctx A := by
   induction hx with
@@ -227,8 +238,9 @@ theorem Context.SecondOrderIn.validEqType {Γ : Scope} {ps : List Parameter} {ct
     exact ih (ValidCtx₀.append_left ((validCtx₀_secondOrder ctx Θ' B _).1 hctx).1) _ _
       ((EqSubst.secondOrder_iff ctx Θ' B _ σ₁ σ₂).1 h).1 τ₁ τ₂ hτ
 
--- ADE: `varᵛ`, in `Definition/LogicalRelation/Substitution/Introductions/Var.agda`.
-/-- `(var)` keeps the meaning: equal substitutions give the variable equal terms of its type. -/
+/-- `(var)` keeps the meaning: equal substitutions give the variable equal terms of its type.
+
+ADE: [`varᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Var.agda`. -/
 theorem ValidTermΓ.var {Γ : Scope} {ctx : Context 0 Γ} {x : Var Γ .var} {A : Term 0 Γ}
     (hctx : ValidCtx₀ sig ι ctx) (hx : ctx.VarIn x A) : ValidTermΓ sig ι ctx (.var₀ x) A :=
   ⟨hx.validTypeΓ hctx, fun _ _ h => EqSubst.varIn hx h⟩
@@ -309,8 +321,9 @@ theorem ValidTerm₀.const {sigT : Signature} (hd : sig.Distinct) (hent : sig.Va
   rw [Signature.instanceType, Term.weakenClosed_nil] at hr
   exact (ValidEqTerm₀.red_iff hd hr).2 ((ValidEqTerm₀.red_iff hd hr).2 hb').symm
 
--- ADE: `defnᵛ`, in `Definition/LogicalRelation/Substitution/Introductions/Definition.agda`.
-/-- `(f)` keeps the meaning. -/
+/-- `(f)` keeps the meaning.
+
+ADE: [`defnᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Definition.agda`. -/
 theorem ValidTermΓ.const {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     (hctx : ValidCtx₀ sig ι ctx) (hent : sig.ValidEntries ι sigT) {f : Name}
     {j k' g : Nat} {m : Mode} {p : Grade} {A : Instance j g → Term k' []}
@@ -325,8 +338,9 @@ theorem ValidTermΓ.const {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
   · simp only [Signature.instanceType, Term.subst_weakenClosed]
     exact hc
 
--- ADE: `δ-redᵛ`, in `Definition/LogicalRelation/Substitution/Introductions/Definition.agda`.
-/-- `(δ)` keeps the meaning: the constant is a term of its type, and steps to its body. -/
+/-- `(δ)` keeps the meaning: the constant is a term of its type, and steps to its body.
+
+ADE: [`δ-redᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Definition.agda`. -/
 theorem ValidEqTermΓ.delta {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     (hctx : ValidCtx₀ sig ι ctx) (hent : sig.ValidEntries ι sigT)
     {d : ConstantDefinition} (h : .constantDefinition d ∈ sigT) {qs : List Quality}
@@ -1067,11 +1081,13 @@ theorem ValidEqTermΓ.ctor {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
 
 /-! ## Equality of Two Terms -/
 
--- ADE: `→⊩Id≡Id∷U`, in `Definition/LogicalRelation/Substitution/Introductions/Identity.agda`.
 /-- `(∼_≡)`, closed: two equalities of equal terms of equal types of the sort `s_l₁`, at levels of
 the same value, are equal propositions of `Ω_l₁`: the type of each computes to a type of this sort,
 which `(ty_∼)` reads, and their truths, that of the equality of their terms, agree, since the terms
-of the second are equal to those of the first, at an equal type. -/
+of the second are equal to those of the first, at an equal type.
+
+ADE: [`→⊩Id≡Id∷U`][ADE], in
+`Definition/LogicalRelation/Substitution/Introductions/Identity.agda`. -/
 theorem ValidEqTerm₀.equality {s : Quality} {l₁ l₂ : Level 0} {A₁ A₂ t₁ t₂ u₁ u₂ : Term 0 []}
     (hA : ValidEqTerm₀ sig ι A₁ A₂ (.sort ⟨s, l₁⟩)) (ht : ValidEqTerm₀ sig ι t₁ t₂ A₁)
     (hu : ValidEqTerm₀ sig ι u₁ u₂ A₁) (hl : l₁ ≈ l₂) :
@@ -1116,9 +1132,11 @@ theorem ValidEqTerm₀.equality {s : Quality} {l₁ l₂ : Level 0} {A₁ A₂ t
     fun hP => absurd hP not_computesToProp_sort⟩
   exact (levelRel_prop_equality hd hb₁).trans (htruth.trans (levelRel_prop_equality hd hb₂).symm)
 
--- ADE: `Id-congᵗᵛ`, in `Definition/LogicalRelation/Substitution/Introductions/Identity.agda`.
 /-- `(∼_≡)` keeps the meaning, and `(∼)` with it: equal types and equal terms give, at equal
-substitutions of the context, equal closed types and terms, hence equal equalities. -/
+substitutions of the context, equal closed types and terms, hence equal equalities.
+
+ADE: [`Id-congᵗᵛ`][ADE], in
+`Definition/LogicalRelation/Substitution/Introductions/Identity.agda`. -/
 theorem ValidEqTermΓ.equality {Γ : Scope} {ctx : Context 0 Γ} {s : Quality} {l₁ l₂ : Level 0}
     {A₁ A₂ t₁ t₂ u₁ u₂ : Term 0 Γ} (hA : ValidEqTermΓ sig ι ctx A₁ A₂ (.sort ⟨s, l₁⟩))
     (ht : ValidEqTermΓ sig ι ctx t₁ t₂ A₁) (hu : ValidEqTermΓ sig ι ctx u₁ u₂ A₁) (hl : l₁ ≈ l₂) :
@@ -1151,8 +1169,9 @@ theorem ValidTermΓ.of_equality_eq {Γ : Scope} {ctx : Context 0 Γ} {s : Qualit
   exact ⟨fun hn => absurd ⟨_, hv, n, b, hb⟩ hn, fun _ => ⟨_, fun _ _ => b, hv,
     .prop n b hb fun _ _ => .rfl, (levelRel_prop_equality hd hb).2 (htrue σ₁ hσ₁)⟩⟩
 
--- ADE: `rflᵛ`, in `Definition/LogicalRelation/Substitution/Introductions/Identity.agda`.
-/-- `(refl_∼)` keeps the meaning: the term is equal to itself at every closed substitution. -/
+/-- `(refl_∼)` keeps the meaning: the term is equal to itself at every closed substitution.
+
+ADE: [`rflᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Identity.agda`. -/
 theorem ValidTermΓ.reflProof {Γ : Scope} {ctx : Context 0 Γ} {s : Quality} {l : Level 0}
     {A t : Term 0 Γ} (hA : ValidTermΓ sig ι ctx A (.sort ⟨s, l⟩))
     (ht : ValidTermΓ sig ι ctx t A) :
@@ -1214,10 +1233,11 @@ theorem ValidEqTermΓ.empty {t u A : Term 0 []} (h : ValidEqTermΓ sig ι .empty
   have h' := h.2 (fun x => nomatch x) (fun x => nomatch x) ((EqSubst.empty_iff _ _).2 trivial)
   rwa [Term.subst_empty, Term.subst_empty, Term.subst_empty] at h'
 
--- ADE: the case of a definition of `defn-valid`, in `Definition/LogicalRelation/Fundamental.agda`.
 /-- `(def)` keeps the meaning: a body that is a term of the type in the empty context, at each
 instance of the sort and grade variables and each value of the level variables, makes the definition
-meaningful; the meaning ignores the mode and the ownership. -/
+meaningful; the meaning ignores the mode and the ownership.
+
+ADE: [`defn-valid`][ADE], in `Definition/LogicalRelation/Fundamental.agda`. -/
 theorem ValidConstantDefinition.intro {d : ConstantDefinition}
     (ht : ∀ inst, ValidTerm sig ι .empty (d.body inst) (d.type inst)) :
     ValidConstantDefinition sig ι d :=

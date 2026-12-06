@@ -144,12 +144,13 @@ theorem WfCtx.validSorts {ι : Interpretation} {sigM sig : Signature} (hd : sigM
     exact WfCtx.validSorts hd hord hι (ctx.var A) Θ h ρ _
       ((EqSubst.var_iff _ _ _ _).2 ⟨hθ, hv'⟩)
 
--- ADE: `fundamental`, in `Graded/Erasure/LogicalRelation/Fundamental.agda`.
 /-- Every term typed in the signature `Σ_T` and used in the mode `11ᵐ`, in a context whose variables
 are all of the first order, is valid at run time, at every value of its level variables and in
 every environment that binds the scope through a renaming, in a well-formed signature `Σ` that gives
 the entries of `Σ_T` their meaning, when the program `𝒫` realizes the constants of `Σ_T` of the mode
-`11ᵐ`. -/
+`11ᵐ`.
+
+ADE: [`fundamental`][ADE], in `Graded/Erasure/LogicalRelation/Fundamental.agda`. -/
 structure FundamentalIn : Prop where
   /-- A typing. -/
   hasType : ∀ {ι : Interpretation} {P : Program} {sigM sig : Signature} {k : Nat} {Γ : Scope}
@@ -165,11 +166,12 @@ structure FundamentalIn : Prop where
       UsageArgs sig γ .oneOne ts →
         ∀ ρ, RunValidArgsRen sigM ι P hΓ (ctx.atLevels ρ) γ (ts.atLevels ρ) (Θ.atLevels ρ)
 
--- ADE: `fundamental`, in `Graded/Erasure/LogicalRelation/Fundamental.agda`.
 /-- Every term typed in the signature `Σ_T` and used in the mode `11ᵐ`, in a context whose variables
 are all of the first order, is valid at run time, in every environment that binds the scope through
 a renaming, in a well-formed signature `Σ` that gives the entries of `Σ_T` their meaning, when the
-program realizes the constants of `Σ_T` of the mode `11ᵐ`. -/
+program realizes the constants of `Σ_T` of the mode `11ᵐ`.
+
+ADE: [`fundamental`][ADE], in `Graded/Erasure/LogicalRelation/Fundamental.agda`. -/
 theorem fundamentalIn : FundamentalIn := by
   suffices H : Derivations.Conclusion
       (hasType := fun sig {k Γ} ctx t A _ => ∀ {ι P sigM} {hΓ : Γ.FirstOrder}

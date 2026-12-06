@@ -115,9 +115,10 @@ theorem Resumption.map_ofArity_lessDefined {α : Type} {e₁ e₂ : Bool} (h : e
 
 mutual
 
--- ADE: `Term`, in `Graded/Erasure/Target.agda`.
 /-- A term `M` of the target language over `n` variables.
-RFC: `\mathsf{syntax}_M` -/
+RFC: `\mathsf{syntax}_M`
+
+ADE: [`Term`][ADE], in `Graded/Erasure/Target.agda`. -/
 inductive Target : Nat → Type where
   /-- A variable. -/
   | var {n : Nat} (x : Fin n) : Target n
@@ -187,8 +188,9 @@ end
 
 mutual
 
--- ADE: `HasX`, in `Graded/Erasure/Target.agda`.
-/-- The variable `x` occurs in the term of the target language. -/
+/-- The variable `x` occurs in the term of the target language.
+
+ADE: [`HasX`][ADE], in `Graded/Erasure/Target.agda`. -/
 inductive Target.Occurs : {n : Nat} → Fin n → Target n → Prop where
   /-- The variable `x` itself.
   RFC: `\mathsf{occurs}_M.x` -/
@@ -490,7 +492,6 @@ def ResultOwnership.noArguments :
 
 mutual
 
--- ADE: `erase′`, in `Graded/Erasure/Extraction.agda`.
 /--
 `⌊t⌋_S`: the erasure of a term of a scope of variables, which replaces by `↯` the positions whose
 grade is in `S`: `U_l`, `Ω_l` and the instances `T` are erased, a variable is kept, a constant
@@ -514,6 +515,8 @@ declaration types, are erased.
 Whether a grade is in `S` decides the erasure of its position, so that `S` is decidable, as the
 sets `S^m` are.
 RFC: `\mathsf{erase}_t`
+
+ADE: [`erase′`][ADE], in `Graded/Erasure/Extraction.agda`.
 -/
 def Term.erase (sig : Signature) (S : Set Grade) [DecidablePred (· ∈ S)] {k : Nat} {Γ : Scope}
     (hΓ : Γ.FirstOrder) : Term k Γ → Target Γ.length

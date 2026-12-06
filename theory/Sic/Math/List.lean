@@ -140,7 +140,6 @@ theorem List.ofFn_ite_getElem? {α β γ : Type} {m : Nat} (p : α → Prop) [De
     simp [List.getElem_ofFn, List.getElem_zipWith, Vector.getElem_toList,
       List.getElem?_eq_getElem hj]
 
--- ADE: `L.lookup`, of the standard library of Agda, in `Tools/List.agda`.
 /-- The `n` elements of a list of length `n`, numbered. -/
 def List.getFin {α : Type} (l : List α) {n : Nat} (h : l.length = n) : Fin n → α :=
   fun i => l.get (i.cast h.symm)
@@ -152,14 +151,12 @@ theorem List.getFin_map {α β : Type} (f : α → β) (l : List α) {n : Nat}
   funext i
   simp [List.getFin]
 
--- ADE: `L.lookup-tabulate`, of the standard library of Agda, in `Tools/List.agda`.
 /-- The numbered elements of the list of the values of a function are these values. -/
 theorem List.getFin_ofFn {α : Type} {n : Nat} (f : Fin n → α) (h : (List.ofFn f).length = n) :
     (List.ofFn f).getFin h = f := by
   funext i
   simp [List.getFin]
 
--- ADE: `L.tabulate-lookup`, of the standard library of Agda, in `Tools/List.agda`.
 /-- The numbered elements of a list are the list. -/
 theorem List.ofFn_getFin {α : Type} :
     (l : List α) → {n : Nat} → (h : l.length = n) → List.ofFn (l.getFin h) = l
@@ -290,7 +287,6 @@ theorem List.length_le_of_nodup_subset {α : Type} [BEq α] [LawfulBEq α] :
     simp only [List.length_cons]
     omega
 
--- ADE: `Pointwise.Pointwise`, of the standard library of Agda, in `Tools/List.agda`.
 /-- Two lists of the same length whose elements are related by `R`, one by one. -/
 inductive List.Pointwise {α β : Type} (R : α → β → Prop) : List α → List β → Prop where
   /-- The empty lists. -/
@@ -303,27 +299,23 @@ namespace List.Pointwise
 
 variable {α β : Type} {R : α → β → Prop}
 
--- ADE: `Pointwise.map`, of the standard library of Agda, in `Tools/List.agda`.
 /-- Lists related by a relation are related by each relation that it implies. -/
 theorem imp {S : α → β → Prop} (hRS : ∀ a b, R a b → S a b) :
     {as : List α} → {bs : List β} → List.Pointwise R as bs → List.Pointwise S as bs
   | _, _, .nil => .nil
   | _, _, .cons h hs => .cons (hRS _ _ h) (hs.imp hRS)
 
--- ADE: `Pointwise.Pointwise-length`, of the standard library of Agda, in `Tools/List.agda`.
 /-- Lists related one by one have the same length. -/
 theorem length : {as : List α} → {bs : List β} → List.Pointwise R as bs → as.length = bs.length
   | _, _, .nil => rfl
   | _, _, .cons _ hs => congrArg (· + 1) hs.length
 
--- ADE: `Pointwise.++⁺`, of the standard library of Agda, in `Tools/List.agda`.
 /-- Lists related one by one, joined, are related one by one. -/
 theorem append : {as₁ : List α} → {bs₁ : List β} → {as₂ : List α} → {bs₂ : List β} →
     List.Pointwise R as₁ bs₁ → List.Pointwise R as₂ bs₂ → List.Pointwise R (as₁ ++ as₂) (bs₁ ++ bs₂)
   | _, _, _, _, .nil, h₂ => h₂
   | _, _, _, _, .cons h hs, h₂ => .cons h (hs.append h₂)
 
--- ADE: `Pointwise.replicate⁺`, of the standard library of Agda, in `Tools/List.agda`.
 /-- Two related elements, as many times as wanted, are related one by one. -/
 theorem replicate {a : α} {b : β} (h : R a b) :
     (k : Nat) → List.Pointwise R (List.replicate k a) (List.replicate k b)
@@ -338,7 +330,6 @@ theorem mem : {as : List α} → {bs : List β} → List.Pointwise R as bs → �
     · exact h
     · exact hs.mem x hx
 
--- ADE: `Pointwise.lookup⁺`, of the standard library of Agda, in `Tools/List.agda`.
 /-- An element of the first of lists related one by one is related to the element at its position
 in the second. -/
 theorem getElem? : {as : List α} → {bs : List β} → List.Pointwise R as bs → {j : Nat} → {a : α} →

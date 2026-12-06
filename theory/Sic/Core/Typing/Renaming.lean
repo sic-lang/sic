@@ -23,10 +23,11 @@ namespace Sic.Core
 
 /-! ## Typed Renamings -/
 
--- ADE: `_»_∷ʷ_⊇_`, in `Definition/Typed/Weakening.agda`, for the renamings that keep the order.
 /-- `Σ; Γ ⊢ α : Δ`: the renaming `α` of the scope `Δ` in the scope `Γ` is typed, the context `Γ`
 being well formed and declaring the image of each variable of `Δ` with its type, renamed.
-RFC: `\mathsf{ren}_\vdash` -/
+RFC: `\mathsf{ren}_\vdash`
+
+ADE: [`_»_∷ʷ_⊇_`][ADE], in `Definition/Typed/Weakening.agda`. -/
 structure TypedRen (sig : Signature) {k : Nat} {Γ Δ : Scope} (ctx' : Context k Γ) (α : Ren Γ Δ)
     (ctx : Context k Δ) : Prop where
   /-- The context of the renaming is well formed. -/
@@ -46,9 +47,10 @@ def TypedRen.Base (sig : Signature) {k : Nat} {Γ Δ : Scope} (ctx' : Context k 
     (ctx : Context k Δ) : Prop :=
   ∃ α : Ren Γ Δ, TypedRen sig ctx' α ctx ∧ ∀ {a} (x : Var Δ a), θ x = Var.eta (α x)
 
--- ADE: `wkIndex`, in `Definition/Typed/Weakening.agda`.
 /-- A typed renaming lifted under variables gives each variable the abstraction of a variable,
-declared with its type, substituted. -/
+declared with its type, substituted.
+
+ADE: [`wkIndex`][ADE], in `Definition/Typed/Weakening.agda`. -/
 theorem TypedRen.Base.lifted {Γ Δ : Scope} {ctx' : Context k Γ} {θ : Subst k Γ Δ}
     {ctx : Context k Δ} :
     Subst.Lifted (@TypedRen.Base sig k) ctx' @θ ctx →
@@ -72,15 +74,17 @@ theorem TypedRen.liftable : Subst.Liftable sig (@TypedRen.Base sig k) :=
       rw [Term.var_subst_of (hθ x)]
       exact .var hctx (hv hx))
 
--- ADE: `step`, in `Definition/Typed/Weakening.agda`.
 /-- The renaming of a context in the context extended by a variable is typed, when the context
-extended is well formed. -/
+extended is well formed.
+
+ADE: [`step`][ADE], in `Definition/Typed/Weakening.agda`. -/
 theorem TypedRen.weaken {Γ : Scope} {ctx : Context k Γ} {B : Term k Γ} (h : WfCtx sig (ctx.var B)) :
     TypedRen sig (ctx.var B) Ren.weaken ctx :=
   ⟨h, .succVar, .succVar⟩
 
--- ADE: `_•ₜ_`, in `Definition/Typed/Weakening.agda`.
-/-- Two typed renamings compose. -/
+/-- Two typed renamings compose.
+
+ADE: [`_•ₜ_`][ADE], in `Definition/Typed/Weakening.agda`. -/
 theorem TypedRen.comp {Γ Δ Ξ : Scope} {ctx₁ : Context k Γ} {ctx₂ : Context k Δ}
     {ctx₃ : Context k Ξ} {α₁ : Ren Γ Δ} {α₂ : Ren Δ Ξ} (h₁ : TypedRen sig ctx₁ α₁ ctx₂)
     (h₂ : TypedRen sig ctx₂ α₂ ctx₃) : TypedRen sig ctx₁ (fun x => α₁ (α₂ x)) ctx₃ :=
@@ -92,8 +96,9 @@ theorem TypedRen.comp {Γ Δ Ξ : Scope} {ctx₁ : Context k Γ} {ctx₂ : Conte
       ← Term.rename_rename_of (Ren.liftN_comp_of _ (α₁ := α₁) (α₂ := α₂) (fun _ => rfl))]
     exact h₁.secondOrderIn (h₂.secondOrderIn hX)⟩
 
--- ADE: `lift`, the constructor of `_∷_⊇_`, in `Definition/Typed/Weakening.agda`.
-/-- A typed renaming lifted under a variable, whose type, renamed, is a type. -/
+/-- A typed renaming lifted under a variable, whose type, renamed, is a type.
+
+ADE: [`lift`][ADE], in `Definition/Typed/Weakening.agda`. -/
 theorem TypedRen.lift {Γ Δ : Scope} {ctx' : Context k Γ} {α : Ren Γ Δ} {ctx : Context k Δ}
     {A : Term k Δ} (h : TypedRen sig ctx' α ctx) (hA : WfType sig ctx' (A.rename α)) :
     TypedRen sig (ctx'.var (A.rename α)) (Ren.lift α) (ctx.var A) :=
@@ -120,8 +125,15 @@ theorem TypedRen.lift {Γ Δ : Scope} {ctx' : Context k Γ} {α : Ren Γ Δ} {ct
 
 /-! ## Stability of the Typing -/
 
--- ADE: `wk`, `wkEq`, `wkTerm` and `wkEqTerm`, in `Definition/Typed/Weakening.agda`.
-/-- The judgments in a context are stable under the typed renamings of the context. -/
+/-- The judgments in a context are stable under the typed renamings of the context.
+
+ADE: [`wk`][ADE], in `Definition/Typed/Weakening.agda`.
+
+ADE: [`wkEq`][ADE], in `Definition/Typed/Weakening.agda`.
+
+ADE: [`wkTerm`][ADE], in `Definition/Typed/Weakening.agda`.
+
+ADE: [`wkEqTerm`][ADE], in `Definition/Typed/Weakening.agda`. -/
 structure StableUnderRenaming : Prop where
   /-- A type, renamed, is a type.
   RFC: `\mathsf{ren}_\vdash.A` -/
@@ -190,7 +202,6 @@ structure StableUnderRenaming : Prop where
     EqTelescope sig ctx Θ₁ Θ₂ κ → TypedRen sig ctx' α ctx →
       EqTelescope sig ctx' (Θ₁.rename α) (Θ₂.rename α) κ
 
--- ADE: `wk`, `wkEq`, `wkTerm` and `wkEqTerm`, in `Definition/Typed/Weakening.agda`.
 /-- The judgments in a context are stable under the typed renamings of the context.
 RFC: `\mathsf{ren}_\vdash.A`
 RFC: `\mathsf{ren}_\vdash.A_\equiv`
@@ -202,7 +213,15 @@ RFC: `\mathsf{ren}_\vdash.\bar a`
 RFC: `\mathsf{ren}_\vdash.\bar a_\equiv`
 RFC: `\mathsf{ren}_\vdash.\Theta`
 RFC: `\mathsf{ren}_\vdash.\Theta_{\bar\kappa}`
-RFC: `\mathsf{ren}_\vdash.\Theta_\equiv` -/
+RFC: `\mathsf{ren}_\vdash.\Theta_\equiv`
+
+ADE: [`wk`][ADE], in `Definition/Typed/Weakening.agda`.
+
+ADE: [`wkEq`][ADE], in `Definition/Typed/Weakening.agda`.
+
+ADE: [`wkTerm`][ADE], in `Definition/Typed/Weakening.agda`.
+
+ADE: [`wkEqTerm`][ADE], in `Definition/Typed/Weakening.agda`. -/
 theorem stableUnderRenaming : StableUnderRenaming :=
   ⟨fun h hα => by
       rw [Term.rename_eq_subst]; exact TypedRen.liftable.stable.wfType h

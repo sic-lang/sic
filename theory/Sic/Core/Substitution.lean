@@ -39,8 +39,9 @@ variable {k : Nat}
 
 /-! ## Renamings -/
 
--- ADE: `Wk`, in `Definition/Untyped/NotParametrised.agda`.
-/-- A renaming of the scope `Δ` in the scope `Γ`, which keeps the entry of each variable. -/
+/-- A renaming of the scope `Δ` in the scope `Γ`, which keeps the entry of each variable.
+
+ADE: [`Wk`][ADE], in `Definition/Untyped/NotParametrised.agda`. -/
 abbrev Ren (Γ Δ : Scope) : Type := ∀ {e : Scope.Entry}, Var Δ e → Var Γ e
 
 namespace Ren
@@ -71,8 +72,9 @@ def Ren.weakenN {Γ : Scope} (n : Nat) : Ren (Γ.extend n) Γ := fun x => x.weak
 
 mutual
 
--- ADE: `wk`, in `Definition/Untyped.agda`.
-/-- The term `t` renamed by `α`. -/
+/-- The term `t` renamed by `α`.
+
+ADE: [`wk`][ADE], in `Definition/Untyped.agda`. -/
 def Term.rename {Γ Δ : Scope} (α : Ren Γ Δ) : Term k Δ → Term k Γ
   | .var x ts => .var (α x) (ts.rename α)
   | .sort κ => .sort κ
@@ -246,8 +248,9 @@ def Val.rename {Γ Δ : Scope} {a : Scope.Entry} (α : Ren Γ Δ) : Val k Δ a �
   | .var x => .var (α x)
   | .term t => .term (t.rename α)
 
--- ADE: `Subst`, in `Definition/Untyped.agda`.
-/-- A substitution of the first order of the scope `Δ` in the scope `Γ`. -/
+/-- A substitution of the first order of the scope `Δ` in the scope `Γ`.
+
+ADE: [`Subst`][ADE], in `Definition/Untyped.agda`. -/
 abbrev Subst₀ (k : Nat) (Γ Δ : Scope) : Type := ∀ {e : Scope.Entry}, Var Δ e → Val k Γ e
 
 namespace Subst₀
@@ -268,10 +271,11 @@ def liftN {Γ Δ : Scope} : (n : Nat) → Subst₀ k Γ Δ → Subst₀ k (Γ.ex
   | 0, σ => σ
   | n + 1, σ => liftN n (lift σ)
 
--- ADE: `sgSubst`, in `Definition/Untyped.agda`.
 /-- `[t / x]`: the substitution of `t` for the last variable, which gives each other variable
 itself.
-RFC: `\mathsf{single}_\sigma` -/
+RFC: `\mathsf{single}_\sigma`
+
+ADE: [`sgSubst`][ADE], in `Definition/Untyped.agda`. -/
 def single {Γ : Scope} (t : Term k Γ) : Subst₀ k Γ (.var :: Γ) := fun x =>
   match x with
   | .zero => .term t
@@ -281,9 +285,10 @@ end Subst₀
 
 mutual
 
--- ADE: `_[_]`, in `Definition/Untyped.agda`.
 /-- The term `t` substituted by `σ`.
-RFC: `\mathsf{subst}_\sigma.t` -/
+RFC: `\mathsf{subst}_\sigma.t`
+
+ADE: [`_[_]`][ADE], in `Definition/Untyped.agda`. -/
 def Term.subst₀ {Γ Δ : Scope} (σ : Subst₀ k Γ Δ) : Term k Δ → Term k Γ
   | .var x ts =>
     match σ x, ts.subst₀ σ with

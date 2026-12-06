@@ -193,9 +193,10 @@ theorem discard_iff_duplicate :
 The seven grades form a modality of ADE: a semiring whose addition and multiplication distribute
 over its meet, ordered by its meet, with a well-behaved zero. -/
 
--- ADE: `Modality`, in `Graded/Modality.agda`.
 /-- The grades form a modality.
-RFC: `\mathsf{modality}_p` -/
+RFC: `\mathsf{modality}_p`
+
+ADE: [`Modality`][ADE], in `Graded/Modality.agda`. -/
 theorem modality : IsModality Grade zero one := by decide_laws
 
 theorem le_antisymm : ∀ p q : Grade, p ≤ q → q ≤ p → p = q := by decide

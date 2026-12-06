@@ -28,9 +28,12 @@ open Sic.Grading
 
 /-! ## Variables and Constants -/
 
--- ADE: `inv-usage-var` and `inv-usage-app`, in `Graded/Usage/Inversion.agda`.
 /-- The application `x[t̄]` uses `x` with the grade of the mode, and its arguments as their
-telescope does, with grades above those of the judgment. -/
+telescope does, with grades above those of the judgment.
+
+ADE: [`inv-usage-var`][ADE], in `Graded/Usage/Inversion.agda`.
+
+ADE: [`inv-usage-app`][ADE], in `Graded/Usage/Inversion.agda`. -/
 theorem Usage.inv_var {sig : Signature} {k : Nat} {Γ : Scope} {e : Scope.Entry} {x : Var Γ e}
     {ts : Args k Γ e.params} {m : Mode} :
     ∀ {γ : GradeVector Γ.length} {t : Term k Γ}, Usage sig γ m t → t = .var x ts →
@@ -44,9 +47,10 @@ theorem Usage.inv_var {sig : Signature} {k : Nat} {Γ : Scope} {e : Scope.Entry}
   | _, _, .const .., he | _, _, .sort, he | _, _, .inst .., he | _, _, .ctor .., he
   | _, _, .recursor .., he | _, _, .obs .., he | _, _, .corec .., he => nomatch he
 
--- ADE: `inv-usage-defn`, in `Graded/Usage/Inversion.agda`.
 /-- A constant of an entry of the mode `m₂`, in a signature whose names are distinct, uses no
-variable, in a mode `m` that `m₂` allows. -/
+variable, in a mode `m` that `m₂` allows.
+
+ADE: [`inv-usage-defn`][ADE], in `Graded/Usage/Inversion.agda`. -/
 theorem Usage.inv_const {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope} {f : Name}
     {j k' g : Nat} {m₂ : Mode} {p : Grade} {A : Instance j g → Term k' []}
     (h : sig.HasConstant f j k' g m₂ p A) {qs : List Quality} {ls : List (Level k)}
@@ -65,9 +69,11 @@ theorem Usage.inv_const {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Sc
 
 /-! ## Declared Types -/
 
--- ADE: `inv-usage-prodʷ`, in `Graded/Usage/Inversion.agda`, for the pairs.
 /-- A constructor of a data type, in a signature whose names are distinct, uses the variables of
-the terms of its fields as their telescope does, with grades above those of the judgment. -/
+the terms of its fields as their telescope does, with grades above those of the judgment.
+Its counterpart in ADE is for the pairs.
+
+ADE: [`inv-usage-prodʷ`][ADE], in `Graded/Usage/Inversion.agda`. -/
 theorem Usage.inv_ctor {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope}
     {decl : TypeDeclaration} {D : Name} {T : DataType decl.sorts decl.grades decl.levels decl.scope}
     {con : Constructor decl.sorts decl.grades decl.levels decl.scope}
@@ -91,11 +97,16 @@ theorem Usage.inv_ctor {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Sco
   | _, _, .var .., he | _, _, .const .., he | _, _, .sort, he | _, _, .inst .., he
   | _, _, .recursor .., he | _, _, .obs .., he | _, _, .corec .., he => nomatch he
 
--- ADE: `inv-usage-app`, `inv-usage-fst` and `inv-usage-snd`, in `Graded/Usage/Inversion.agda`.
 /-- An observation of a term of a codata type, by the destructor at a position of the type at the
 instance, in a signature whose names are distinct, uses the variables of its term once and those of
 its arguments as their telescope does, with grades above those of the judgment, in a mode that the
-grade of the destructor allows. -/
+grade of the destructor allows.
+
+ADE: [`inv-usage-app`][ADE], in `Graded/Usage/Inversion.agda`.
+
+ADE: [`inv-usage-fst`][ADE], in `Graded/Usage/Inversion.agda`.
+
+ADE: [`inv-usage-snd`][ADE], in `Graded/Usage/Inversion.agda`. -/
 theorem Usage.inv_obs {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope}
     {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
@@ -123,10 +134,16 @@ theorem Usage.inv_obs {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scop
   | _, _, .var .., he | _, _, .const .., he | _, _, .sort, he | _, _, .inst .., he
   | _, _, .ctor .., he | _, _, .recursor .., he | _, _, .corec .., he => nomatch he
 
--- ADE: `inv-usage-natrec-no-nr`, `inv-usage-prodrec`, `inv-usage-unitrec` and
--- `inv-usage-emptyrec`, in `Graded/Usage/Inversion.agda`.
 /-- A recursor on a block of data types, in a signature whose names are distinct, uses the
-variables as the premises of `(rec_▶)` allow, with grades above those of the judgment. -/
+variables as the premises of `(rec_▶)` allow, with grades above those of the judgment.
+
+ADE: [`inv-usage-natrec-no-nr`][ADE], in `Graded/Usage/Inversion.agda`.
+
+ADE: [`inv-usage-prodrec`][ADE], in `Graded/Usage/Inversion.agda`.
+
+ADE: [`inv-usage-unitrec`][ADE], in `Graded/Usage/Inversion.agda`.
+
+ADE: [`inv-usage-emptyrec`][ADE], in `Graded/Usage/Inversion.agda`. -/
 theorem Usage.inv_recursor {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope}
     {decl : TypeDeclaration} {D : Name} {T : DataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasDataType D decl T) {qs : List Quality} {ls : List (Level k)} {ps : List Grade}

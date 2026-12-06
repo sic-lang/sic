@@ -34,12 +34,13 @@ namespace Sic.Core
 
 /-! ## Typed Substitutions -/
 
--- ADE: `_⊢ˢʷ_∷_`, in `Definition/Typed/Substitution/Primitive/Primitive.agda`.
 /-- `Σ; Γ ⊢ σ : Δ`: the substitution `σ` of the first order of the scope `Δ` in the scope `Γ` is
 typed, the context `Γ` being well formed, the term that `σ` gives each variable of `Δ` having its
 type, substituted, and each second-order variable of `Δ` being a variable of `Γ` declared with its
 telescope and its type, substituted.
-RFC: `\mathsf{subst}_\vdash` -/
+RFC: `\mathsf{subst}_\vdash`
+
+ADE: [`_⊢ˢʷ_∷_`][ADE], in `Definition/Typed/Substitution/Primitive/Primitive.agda`. -/
 structure TypedSubst (sig : Signature) {k : Nat} {Γ Δ : Scope} (ctx' : Context k Γ)
     (σ : Subst₀ k Γ Δ) (ctx : Context k Δ) : Prop where
   /-- The context of the substitution is well formed. -/
@@ -55,10 +56,11 @@ structure TypedSubst (sig : Signature) {k : Nat} {Γ Δ : Scope} (ctx' : Context
 
 variable {sig : Signature} {k : Nat}
 
--- ADE: `⊢ˢʷ∷-sgSubst`, in `Definition/Typed/Substitution/Primitive/Primitive.agda`.
 /-- `Σ; Γ ⊢ [t / x] : (Γ, x : A)`: the substitution of a term of a type for a variable of this type
 is typed.
-RFC: `\mathsf{subst}_\vdash.\mathsf{single}` -/
+RFC: `\mathsf{subst}_\vdash.\mathsf{single}`
+
+ADE: [`⊢ˢʷ∷-sgSubst`][ADE], in `Definition/Typed/Substitution/Primitive/Primitive.agda`. -/
 theorem TypedSubst.single {Γ : Scope} {ctx : Context k Γ} {t A : Term k Γ}
     (ht : HasType sig ctx t A) : TypedSubst sig ctx (Subst₀.single t) (ctx.var A) :=
   have hctx := contextPresuppositions.hasType ht
@@ -89,9 +91,10 @@ def TypedSubst.Base (sig : Signature) {k : Nat} {Γ Δ : Scope} (ctx' : Context 
     (θ : Subst k Γ Δ) (ctx : Context k Δ) : Prop :=
   ∃ σ : Subst₀ k Γ Δ, TypedSubst sig ctx' σ ctx ∧ (@θ) = (Subst₀.toSubst σ : Subst k Γ Δ)
 
--- ADE: `subst-∷∈→⊢∷`, in `Definition/Typed/Substitution/Primitive/Primitive.agda`.
 /-- The term that a typed substitution lifted under variables gives a variable has its type,
-substituted, when the context of the substitution is well formed. -/
+substituted, when the context of the substitution is well formed.
+
+ADE: [`subst-∷∈→⊢∷`][ADE], in `Definition/Typed/Substitution/Primitive/Primitive.agda`. -/
 theorem TypedSubst.Base.varIn {Γ Δ : Scope} {ctx' : Context k Γ} {θ : Subst k Γ Δ}
     {ctx : Context k Δ} {x : Var Δ .var} {A : Term k Δ} :
     Subst.Lifted (@TypedSubst.Base sig k) ctx' @θ ctx → ctx.VarIn x A → WfCtx sig ctx' →
@@ -126,10 +129,16 @@ theorem TypedSubst.liftable : Subst.Liftable sig (@TypedSubst.Base sig k) :=
 
 /-! ## Stability of the Typing -/
 
--- ADE: `subst-⊢`, `subst-⊢≡`, `subst-⊢∷` and `subst-⊢≡∷`, in
--- `Definition/Typed/Substitution/Primitive/Primitive.agda`.
 /-- The judgments in a context are stable under the typed substitutions of the first order of the
-context. -/
+context.
+
+ADE: [`subst-⊢`][ADE], in `Definition/Typed/Substitution/Primitive/Primitive.agda`.
+
+ADE: [`subst-⊢≡`][ADE], in `Definition/Typed/Substitution/Primitive/Primitive.agda`.
+
+ADE: [`subst-⊢∷`][ADE], in `Definition/Typed/Substitution/Primitive/Primitive.agda`.
+
+ADE: [`subst-⊢≡∷`][ADE], in `Definition/Typed/Substitution/Primitive/Primitive.agda`. -/
 structure StableUnderSubstitution : Prop where
   /-- A type, substituted, is a type.
   RFC: `\mathsf{subst}_\vdash.A` -/
@@ -200,8 +209,6 @@ structure StableUnderSubstitution : Prop where
     EqTelescope sig ctx Θ₁ Θ₂ κ → TypedSubst sig ctx' σ ctx →
       EqTelescope sig ctx' (Θ₁.subst₀ σ) (Θ₂.subst₀ σ) κ
 
--- ADE: `subst-⊢`, `subst-⊢≡`, `subst-⊢∷` and `subst-⊢≡∷`, in
--- `Definition/Typed/Substitution/Primitive/Primitive.agda`.
 /-- The judgments in a context are stable under the typed substitutions of the first order of the
 context.
 RFC: `\mathsf{subst}_\vdash.A`
@@ -214,7 +221,15 @@ RFC: `\mathsf{subst}_\vdash.\bar a`
 RFC: `\mathsf{subst}_\vdash.\bar a_\equiv`
 RFC: `\mathsf{subst}_\vdash.\Theta`
 RFC: `\mathsf{subst}_\vdash.\Theta_{\bar\kappa}`
-RFC: `\mathsf{subst}_\vdash.\Theta_\equiv` -/
+RFC: `\mathsf{subst}_\vdash.\Theta_\equiv`
+
+ADE: [`subst-⊢`][ADE], in `Definition/Typed/Substitution/Primitive/Primitive.agda`.
+
+ADE: [`subst-⊢≡`][ADE], in `Definition/Typed/Substitution/Primitive/Primitive.agda`.
+
+ADE: [`subst-⊢∷`][ADE], in `Definition/Typed/Substitution/Primitive/Primitive.agda`.
+
+ADE: [`subst-⊢≡∷`][ADE], in `Definition/Typed/Substitution/Primitive/Primitive.agda`. -/
 theorem stableUnderSubstitution : StableUnderSubstitution :=
   ⟨fun h hσ => by
       rw [Term.subst₀_eq_subst]
@@ -252,10 +267,11 @@ theorem stableUnderSubstitution : StableUnderSubstitution :=
 
 /-! ## Instantiation of a Telescope -/
 
--- ADE: `subst-⊢∷`, in `Definition/Typed/Substitution/Primitive/Primitive.agda`, at a substitution
--- lifted.
 /-- A term of a type, both in a context extended by a variable and then by a telescope, in which a
-term of the type of the variable is substituted for it, is a term of the type substituted. -/
+term of the type of the variable is substituted for it, is a term of the type substituted.
+Its counterpart in ADE is for a substitution lifted.
+
+ADE: [`subst-⊢∷`][ADE], in `Definition/Typed/Substitution/Primitive/Primitive.agda`. -/
 theorem HasType.subst₀_single_liftN {Γ : Scope} {ps : List Parameter} {ctx : Context k Γ}
     {A t : Term k Γ} {Θ : Telescope k (.var :: Γ) ps}
     {B T : Term k (Scope.extend (.var :: Γ) ps.length)}
@@ -268,9 +284,11 @@ theorem HasType.subst₀_single_liftN {Γ : Scope} {ps : List Parameter} {ctx : 
   rw [Telescope.subst₀_eq_subst, Term.subst₀_liftN_eq_subst, Term.subst₀_liftN_eq_subst]
   exact TypedSubst.liftable.stable.hasType h hθ
 
--- ADE: `substTerm`, in `Definition/Typed/Substitution/Primitive.agda`, for one variable.
 /-- A term of a type, both in a context extended by a telescope, at arguments of the telescope, is a
-term of the type at these arguments. -/
+term of the type at these arguments.
+Its counterpart in ADE is for one variable.
+
+ADE: [`substTerm`][ADE], in `Definition/Typed/Substitution/Primitive.agda`. -/
 theorem HasType.instantiate {Γ : Scope} :
     {ps : List Parameter} → {ctx : Context k Γ} → {Θ : Telescope k Γ ps} → {ts : Args k Γ ps} →
       {B T : Term k (Γ.extend ps.length)} → HasType sig (ctx.append Θ) B T →

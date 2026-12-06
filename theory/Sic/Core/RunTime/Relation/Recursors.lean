@@ -625,13 +625,13 @@ theorem RunsAs.recursor_skeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
   rw [Skeleton.target_rename, hd.skeleton ⟨hdecl, hT, rfl⟩ hqp]
   exact hev
 
--- ADE: the cases `natrecₘ`, `prodrecₘ`, `unitrecₘ` and `emptyrecₘ` of `fundamental`, in
--- `Graded/Erasure/LogicalRelation/Fundamental.agda`.
 /-- `(rec)` keeps the validity at run time: the erasure of the recursor evaluates its term, or the
 term of the skeleton of its instance when its grade `r` is erased, then the branch of the case of
 its value, in every environment that binds the scope through a renaming. A recursor on a block of
 propositions has no constructor, in the mode `11ᵐ`, so that no term of its instance is true and none
-is substituted. -/
+is substituted.
+
+ADE: [`fundamental`][ADE], in `Graded/Erasure/LogicalRelation/Fundamental.agda`. -/
 theorem RunValidRen.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (h : sig.HasDataType D decl T)
     (hv : ValidTypeDeclaration sig ι decl) (hadm : decl.constraint hqp.inst)

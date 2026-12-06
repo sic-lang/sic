@@ -33,10 +33,11 @@ open Sic.Grading
 
 variable {sig : Signature} {k : Nat}
 
--- ADE: `inversion-app`, in `Definition/Typed/Consequences/Inversion.agda`, for the applications,
--- with the equality of the types.
 /-- An application of a second-order variable that has a type is typed by `(var_X)`: the variable is
-in the context with a telescope, and the arguments are arguments of this telescope. -/
+in the context with a telescope, and the arguments are arguments of this telescope.
+Its counterpart in ADE is for the applications.
+
+ADE: [`inversion-app`][ADE], in `Definition/Typed/Consequences/Inversion.agda`. -/
 theorem HasType.secondOrder_inv {Γ : Scope} {ctx : Context k Γ} {ps : List Parameter}
     {ψ : ResultOwnership Grade ps.length} {X : Var Γ (.secondOrder ps ψ)} {ts : Args k Γ ps}
     {B : Term k Γ} (h : HasType sig ctx (.var X ts) B) :
@@ -67,10 +68,11 @@ where
       intros; cases ‹_ = _›
     all_goals intros; trivial
 
--- ADE: `inversion-ΠΣ-U`, in `Definition/Typed/Consequences/Inversion.agda`, for the types of
--- functions and of pairs, with the equality of the sorts.
 /-- An instance of a declared type that has a type is typed by `(D)`: the signature has the declared
-type, whose constraint admits the instance, and the arguments are arguments of its parameters. -/
+type, whose constraint admits the instance, and the arguments are arguments of its parameters.
+Its counterpart in ADE is for the types of functions and of pairs.
+
+ADE: [`inversion-ΠΣ-U`][ADE], in `Definition/Typed/Consequences/Inversion.agda`. -/
 theorem HasType.inst_inv {Γ Δ : Scope} {ctx : Context k Γ} {D : Name} {qs : List Quality}
     {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ} {B : Term k Γ}
     (h : HasType sig ctx (.inst D qs ls ps as) B) :

@@ -98,9 +98,10 @@ theorem Usage.pack {sig : Signature} (hpre : sig.HasPrelude) {Γ : Scope} {m : M
 
 /-! ## Recursors of the Pair, of the Unit and of the Type of Positions -/
 
--- ADE: `prodrecₘ`, in `Graded/Usage.agda`.
 /-- The recursor on a term of the pair uses the variables of its term `r` times and those of its
-branch, whose uses of the two fields cover `⌜m⌝ · r` times their grades. -/
+branch, whose uses of the two fields cover `⌜m⌝ · r` times their grades.
+
+ADE: [`prodrecₘ`][ADE], in `Graded/Usage.agda`. -/
 theorem Usage.pairRecursor (hpre : sig.HasPrelude) {Γ : Scope} {m : Mode} {q : Quality}
     {ls : List (Level k)} {p ρ r ς χ g₀ g₁ : Grade} {κ : Universe k}
     {as : InstanceArgs k Γ Prelude.pairScope}
@@ -147,9 +148,10 @@ theorem Usage.pairRecursor (hpre : sig.HasPrelude) {Γ : Scope} {m : Mode} {q : 
   · intro h
     exact nomatch h
 
--- ADE: `unitrecₘ`, in `Graded/Usage.agda`.
 /-- The recursor on a term of the unit uses the variables of its term `r` times and those of its
-branch. -/
+branch.
+
+ADE: [`unitrecₘ`][ADE], in `Graded/Usage.agda`. -/
 theorem Usage.unitRecursor (hpre : sig.HasPrelude) {Γ : Scope} {m : Mode} {l : Level k}
     {r ς χ : Grade} {κ : Universe k} {t u : Term k Γ} {C : Term k (.var :: Γ)}
     {γ δ : GradeVector Γ.length}
@@ -245,11 +247,14 @@ theorem Usage.stepRecursor (hpre : sig.HasPrelude) {Γ : Scope} {m : Mode} {q : 
 
 /-! ## Unpacking -/
 
--- ADE: `prodrecₘ` and `unitrecₘ`, in `Graded/Usage.agda`, nested.
 /-- The unpacking uses the variables of its term `r` times and those of its branch, which uses the
 variable of each entry of the telescope `⌜m⌝ · r` times its grade; its motive, a type, uses no
 variable.
-RFC: `\mathsf{unpack}_{▶}` -/
+RFC: `\mathsf{unpack}_{▶}`
+
+ADE: [`prodrecₘ`][ADE], in `Graded/Usage.agda`.
+
+ADE: [`unitrecₘ`][ADE], in `Graded/Usage.agda`. -/
 theorem Usage.unpack (hpre : sig.HasPrelude) (r : Grade) {κ : Universe k} :
     {Γ : Scope} → {ps : List Parameter} →
     {m : Mode} → {γ δ : GradeVector Γ.length} → {u : Term k Γ} → {Θ : Telescope k Γ ps} →

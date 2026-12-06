@@ -24,9 +24,10 @@ recursion of the data and codata types takes over all the shapes of a term. -/
 
 namespace Grade
 
--- ADE: `Greatest-lower-bound`, in `Graded/Modality.agda`.
 /-- `g` is the greatest lower bound of the set `S` of grades, written `⋀ S`.
-RFC: `\textstyle\bigwedge_p` -/
+RFC: `\textstyle\bigwedge_p`
+
+ADE: [`Greatest-lower-bound`][ADE], in `Graded/Modality.agda`. -/
 def IsGLB (S : Set Grade) (g : Grade) : Prop :=
   (∀ p, p ∈ S → g ≤ p) ∧ ∀ r, (∀ p, p ∈ S → r ≤ p) → r ≤ g
 
@@ -104,12 +105,13 @@ theorem glb_add {I : Type} (p q : I → Grade) {g h k : Grade} (hg : IsGLB (rang
     (hh : IsGLB (range q) h) (hk : IsGLB (range fun i => p i + q i) k) : g + h ≤ k :=
   hk.2 (g + h) fun _ ⟨i, hi⟩ => hi ▸ add_le_add _ _ _ _ (hg.1 (p i) ⟨i, rfl⟩) (hh.1 (q i) ⟨i, rfl⟩)
 
--- ADE: `·-GLBˡ` of `Has-well-behaved-GLBs`, in `Graded/Modality.agda`.
 /-- The multiplication by a grade commutes with the greatest lower bound of a family indexed by a
 non-empty set.
 RFC: `\textstyle\bigwedge{\cdot}_p`
 The proof is the finiteness of the grades: the grades `p` such that `l ≤ r · p` form a filter, which
-has a least element. -/
+has a least element.
+
+ADE: [`·-GLBˡ`][ADE], in `Graded/Modality.agda`. -/
 theorem glb_mul {I : Type} (p : I → Grade) (i₀ : I) (r : Grade) {g : Grade}
     (hg : IsGLB (range p) g) : IsGLB (range fun i => r * p i) (r * g) := by
   refine ⟨fun _ ⟨i, hi⟩ => hi ▸ mul_le_mul_left r _ _ (hg.1 (p i) ⟨i, rfl⟩), ?_⟩

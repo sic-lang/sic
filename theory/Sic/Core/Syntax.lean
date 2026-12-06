@@ -130,7 +130,6 @@ def Scope.extend (Γ : Scope) : Nat → Scope
   | 0 => Γ
   | a + 1 => Scope.extend (.var :: Γ) a
 
--- ADE: `Fin`, the de Bruijn indices of `Definition/Untyped.agda`, without telescopes.
 /-- A variable of the scope `Γ` whose entry is `e`, by its de Bruijn index.
 The RFC names the variables, and an object is the same whatever names its bound variables take;
 the indices make this convention needless, and so the condition that the variable that extends a
@@ -150,12 +149,13 @@ def Var.level : {Γ : Scope} → {e : Scope.Entry} → Var Γ e → Nat
 
 mutual
 
--- ADE: `Term`, in `Definition/Untyped.agda`.
 /--
 A term over `k` level variables in the scope `Γ`.
 The core names no type but the sorts and the equality: the declared types come from the type
 declarations of the signature.
 RFC: `\mathsf{syntax}_t`
+
+ADE: [`Term`][ADE], in `Definition/Untyped.agda`.
 -/
 inductive Term (k : Nat) : Scope → Type where
   /-- `x[t̄]`: the variable `x` applied to arguments for the entries of its telescope, `x` alone
@@ -432,9 +432,10 @@ def States.sorts {k : Nat} {Γ : Scope} : States k Γ → Nat → List (Universe
 /-- The variable `x`, applied to no argument. -/
 abbrev Term.var₀ {k : Nat} {Γ : Scope} (x : Var Γ .var) : Term k Γ := .var x .nil
 
--- ADE: `Con`, in `Definition/Untyped.agda`.
 /-- A context whose scope is `Γ`, the last entry first.
-RFC: `\mathsf{syntax}_\Gamma` -/
+RFC: `\mathsf{syntax}_\Gamma`
+
+ADE: [`Con`][ADE], in `Definition/Untyped.agda`. -/
 inductive Context (k : Nat) : Scope → Type where
   /-- `ε`. -/
   | empty : Context k []
@@ -735,12 +736,13 @@ def Entry.names : Entry → List Name
   | .constantDeclaration c => [c.name]
   | .typeDeclaration decl => decl.names
 
--- ADE: `DCon`, in `Definition/Untyped/NotParametrised.agda`, which holds definitions only.
 /-- A signature, its entries in order, the last entry first, so that `Σ, e` is `e :: Σ`.
 The membership of the lists, `e ∈ Σ`, is the one of the signatures.
 RFC: `\mathsf{syntax}_\Sigma`
 RFC: `\in_\Sigma.e`
-RFC: `\in_\Sigma.e,e` -/
+RFC: `\in_\Sigma.e,e`
+
+ADE: [`DCon`][ADE], in `Definition/Untyped/NotParametrised.agda`. -/
 abbrev Signature : Type := List Entry
 
 /--

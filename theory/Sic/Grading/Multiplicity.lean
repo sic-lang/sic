@@ -18,9 +18,10 @@ namespace Sic.Grading
 
 open Sic.Math
 
--- ADE: `Linearity`, in `Graded/Modality/Instances/Linearity.agda`.
 /-- A multiplicity, which counts the uses of a variable.
-RFC: `\mathsf{syntax}_\pi` -/
+RFC: `\mathsf{syntax}_\pi`
+
+ADE: [`Linearity`][ADE], in `Graded/Modality/Instances/Linearity.agda`. -/
 inductive Multiplicity where
   /-- `0`: no use. -/
   | zero
@@ -62,12 +63,15 @@ def meet : Multiplicity → Multiplicity → Multiplicity
 
 instance : Min Multiplicity := ⟨meet⟩
 
--- ADE: `_-_≡_`, in `Graded/Modality/Properties/Subtraction.agda`, a relation, with the cases of
--- `supports-subtraction`, in `Graded/Modality/Instances/Zero-one-many.agda`.
 /-- The subtraction of the multiplicities: `π₁ - π₂` counts the uses left of `π₁` uses once `π₂` of
 them are taken, none when they are all taken, `0` being absorbing on the left and neutral on the
 right.
-RFC: `\mathsf{op}_\pi.{-}` -/
+ADE define the subtraction as a relation.
+RFC: `\mathsf{op}_\pi.{-}`
+
+ADE: [`_-_≡_`][ADE], in `Graded/Modality/Properties/Subtraction.agda`.
+
+ADE: [`supports-subtraction`][ADE], in `Graded/Modality/Instances/Zero-one-many.agda`. -/
 def sub : Multiplicity → Multiplicity → Multiplicity
   | zero, _ => zero
   | π, zero => π
@@ -153,16 +157,19 @@ theorem order_table :
 The multiplicities form a modality of ADE: a semiring whose addition and multiplication distribute
 over its meet, ordered by its meet, with a well-behaved zero. -/
 
--- ADE: `Modality`, in `Graded/Modality.agda`.
 /-- The multiplicities form a modality.
-RFC: `\mathsf{modality}_\pi` -/
+RFC: `\mathsf{modality}_\pi`
+
+ADE: [`Modality`][ADE], in `Graded/Modality.agda`. -/
 theorem modality : IsModality Multiplicity zero one := by decide_laws
 
--- ADE: `-≡-monotoneˡ` and `supports-subtraction`, in
--- `Graded/Modality/Properties/Subtraction.agda` and `Graded/Modality/Instances/Zero-one-many.agda`.
 /-- The subtraction leaves the least multiplicity `π` such that `π₁ ≤ π + π₂`, when one does: below
 each of them, and one of them itself.
-RFC: `\mathsf{least}_\pi.{-}` -/
+RFC: `\mathsf{least}_\pi.{-}`
+
+ADE: [`-≡-monotoneˡ`][ADE], in `Graded/Modality/Properties/Subtraction.agda`.
+
+ADE: [`supports-subtraction`][ADE], in `Graded/Modality/Instances/Zero-one-many.agda`. -/
 theorem sub_best :
     (∀ π₁ π₂ π : Multiplicity, π₁ ≤ π + π₂ → π₁ - π₂ ≤ π) ∧
       ∀ π₁ π₂ π : Multiplicity, π₁ ≤ π + π₂ → π₁ ≤ (π₁ - π₂) + π₂ := by

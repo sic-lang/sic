@@ -38,12 +38,14 @@ namespace Sic.Core
 
 variable {sig : Signature} {k : Nat}
 
--- ADE: `_∷_⊇_`, in `Definition/Typed/Weakening.agda`, whose constructor `lift` it has.
 /-- A substitution `θ` of the family `Base`, lifted under variables, whose contexts are extended by
 a type and by the type substituted, without the condition that the context extended be well formed,
 which the leaves of a derivation in the context extended give.
 The substitution is lifted as the substitutions of the rules are, so that the judgments under the
-binders of a rule hold at the substitution of the rule without conversion. -/
+binders of a rule hold at the substitution of the rule without conversion.
+It has the constructor [`lift`][ADE] of its counterpart in ADE.
+
+ADE: [`_∷_⊇_`][ADE], in `Definition/Typed/Weakening.agda`. -/
 inductive Subst.Lifted (Base : ∀ {Γ Δ : Scope}, Context k Γ → Subst k Γ Δ → Context k Δ → Prop) :
     {Γ Δ : Scope} → Context k Γ → Subst k Γ Δ → Context k Δ → Prop where
   /-- A substitution of the family. -/
@@ -146,10 +148,23 @@ theorem Subst.Liftable.ofSecondOrderIn
     exact .secondOrder hYin hts
   varIn := varIn
 
--- ADE: `wk`, `wkEq`, `wkTerm` and `wkEqTerm`, in `Definition/Typed/Weakening.agda`, and `subst-⊢`,
--- `subst-⊢≡`, `subst-⊢∷` and `subst-⊢≡∷`, in
--- `Definition/Typed/Substitution/Primitive/Primitive.agda`.
-/-- The judgments in a context are stable under the lifted substitutions of a family. -/
+/-- The judgments in a context are stable under the lifted substitutions of a family.
+
+ADE: [`wk`][ADE], in `Definition/Typed/Weakening.agda`.
+
+ADE: [`wkEq`][ADE], in `Definition/Typed/Weakening.agda`.
+
+ADE: [`wkTerm`][ADE], in `Definition/Typed/Weakening.agda`.
+
+ADE: [`wkEqTerm`][ADE], in `Definition/Typed/Weakening.agda`.
+
+ADE: [`subst-⊢`][ADE], in `Definition/Typed/Substitution/Primitive/Primitive.agda`.
+
+ADE: [`subst-⊢≡`][ADE], in `Definition/Typed/Substitution/Primitive/Primitive.agda`.
+
+ADE: [`subst-⊢∷`][ADE], in `Definition/Typed/Substitution/Primitive/Primitive.agda`.
+
+ADE: [`subst-⊢≡∷`][ADE], in `Definition/Typed/Substitution/Primitive/Primitive.agda`. -/
 structure Subst.Stable (sig : Signature)
     (Base : ∀ {Γ Δ : Scope}, Context k Γ → Subst k Γ Δ → Context k Δ → Prop) : Prop where
   /-- A type, substituted, is a type. -/
@@ -204,11 +219,24 @@ structure Subst.Stable (sig : Signature)
     EqTelescope sig ctx Θ₁ Θ₂ κ → Lifted @Base ctx' @θ ctx →
       EqTelescope sig ctx' (Θ₁.subst θ) (Θ₂.subst θ) κ
 
--- ADE: `wk`, `wkEq`, `wkTerm` and `wkEqTerm`, in `Definition/Typed/Weakening.agda`, and `subst-⊢`,
--- `subst-⊢≡`, `subst-⊢∷` and `subst-⊢≡∷`, in
--- `Definition/Typed/Substitution/Primitive/Primitive.agda`.
 /-- The judgments in a context are stable under the lifted substitutions of a family that gives what
-`Subst.Liftable` says. -/
+`Subst.Liftable` says.
+
+ADE: [`wk`][ADE], in `Definition/Typed/Weakening.agda`.
+
+ADE: [`wkEq`][ADE], in `Definition/Typed/Weakening.agda`.
+
+ADE: [`wkTerm`][ADE], in `Definition/Typed/Weakening.agda`.
+
+ADE: [`wkEqTerm`][ADE], in `Definition/Typed/Weakening.agda`.
+
+ADE: [`subst-⊢`][ADE], in `Definition/Typed/Substitution/Primitive/Primitive.agda`.
+
+ADE: [`subst-⊢≡`][ADE], in `Definition/Typed/Substitution/Primitive/Primitive.agda`.
+
+ADE: [`subst-⊢∷`][ADE], in `Definition/Typed/Substitution/Primitive/Primitive.agda`.
+
+ADE: [`subst-⊢≡∷`][ADE], in `Definition/Typed/Substitution/Primitive/Primitive.agda`. -/
 theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig @Base := by
   suffices H : Derivations.Conclusion
       (wfCtx := fun sig {k Δ} ctx _ => ∀ {Base Γ ctx'} {θ : Subst k Γ Δ},

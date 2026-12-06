@@ -27,19 +27,22 @@ namespace Sic.Core
 
 open Sic.Grading
 
--- ADE: `sourceRedSubstTerm` and `sourceRedSubstTerm′`, in
--- `Graded/Erasure/LogicalRelation/Reduction.agda`.
 /-- A term is related at run time to the addresses that the terms it reduces to are related to, in
-a signature whose names are distinct. -/
+a signature whose names are distinct.
+
+ADE: [`sourceRedSubstTerm`][ADE], in `Graded/Erasure/LogicalRelation/Reduction.agda`.
+
+ADE: [`sourceRedSubstTerm′`][ADE], in `Graded/Erasure/LogicalRelation/Reduction.agda`. -/
 theorem RunsAs.redStar_iff {sig : Signature} {ι : Interpretation} {P : Program} {H : Heap}
     {t t' : Term 0 []} {a : Nat} {A : Term 0 []} (hd : sig.Distinct)
     (h : RedStar (sig.interpret ι) t t') : RunsAs sig ι P H t a A ↔ RunsAs sig ι P H t' a A := by
   simp only [RunsAs, RunRel.computed, Computesι.redStar_iff hd h]
 
--- ADE: `convTermʳ`, in `Graded/Erasure/LogicalRelation/Conversion.agda`.
 /-- A term of a type is related at run time at every type equal to it, in a signature whose names
 are distinct: the equality of the types gives them the same relations of run time, and the term,
-a proof when the type is a proposition, makes the type equal to it a proposition too. -/
+a proof when the type is a proposition, makes the type equal to it a proposition too.
+
+ADE: [`convTermʳ`][ADE], in `Graded/Erasure/LogicalRelation/Conversion.agda`. -/
 theorem RunsAs.conv {sig : Signature} {ι : Interpretation} {P : Program} {H : Heap}
     {t : Term 0 []} {a : Nat} {A B : Term 0 []} (hd : sig.Distinct)
     (ht : EqTermClause sig ι t t A) (hAB : EqTypeClause sig ι A B) :

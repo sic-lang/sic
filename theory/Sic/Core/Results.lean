@@ -238,10 +238,12 @@ theorem Telescope.resultGrades_of_index {ns : List (Nest Name)} {es πs : List G
       List.getElem?_zipWith, he, hπ]
     rfl
 
--- ADE: `_∙_`, in `Graded/Context.agda`, once for each variable.
 /-- `γ • e_{l₁} • … • e_{l_b}`: the vector `γ` extended by the grade `e l` of the recursive result
 of each field that has one, at its position `l` in the fields whose entries have the parameters `ps`
-and whose nestings are `ns`, the first field at `0`, in order. -/
+and whose nestings are `ns`, the first field at `0`, in order.
+Its counterpart in ADE applies once for each variable.
+
+ADE: [`_∙_`][ADE], in `Graded/Context.agda`. -/
 def _root_.Sic.Grading.GradeVector.extendResults {Γ : Scope} (γ : GradeVector Γ.length)
     (e : Nat → Grade) : (ns : List (Nest Name)) → (ps : List Parameter) →
       GradeVector (Γ.extend (Telescope.nestResultParams ns ps).length).length

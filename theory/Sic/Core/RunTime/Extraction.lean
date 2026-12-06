@@ -23,13 +23,14 @@ namespace Sic.Core
 
 open Sic.Grading
 
--- ADE: `soundness-ℕ`, in `Graded/Erasure/Consequences/Soundness.agda`.
 /-- The erasure by `S^{11ᵐ}` of a closed term typed and used in the mode `11ᵐ`, at every value of
 its level variables, evaluates at the weight `1`, its value being used once, in the empty heap and
 the empty environment to an address in a heap, to which the term is related at its type, in a
 signature whose entries use their variables as their grades allow, when the interpretation gives the
 constant declarations of the signature terms of their types and the program realizes the signature.
-RFC: `\mathsf{sound}_{\lfloor\rfloor}` -/
+RFC: `\mathsf{sound}_{\lfloor\rfloor}`
+
+ADE: [`soundness-ℕ`][ADE], in `Graded/Erasure/Consequences/Soundness.agda`. -/
 theorem extraction {ι : Interpretation} {P : Program} {sig : Signature} {k : Nat}
     {t A : Term k []} {γ : GradeVector ([] : Scope).length} (hι : ValidInterpretation ι sig)
     (hP : ValidProgram ι P sig) (hu : UsageSig sig) (h : HasType sig .empty t A)
@@ -43,13 +44,14 @@ theorem extraction {ι : Interpretation} {P : Program} {sig : Signature} {k : Na
   rw [Term.subst_empty, Term.subst_empty] at hr
   exact ⟨a, H, R, he, hr⟩
 
--- ADE: `soundness-ℕ`, in `Graded/Erasure/Consequences/Soundness.agda`.
 /-- The erasure by `S^{11ᵐ}` of a closed term typed and used in the mode `11ᵐ`, whose type computes,
 at a value of its level variables, to an instance of a data type that is not a proposition,
 evaluates at the weight `1` in the empty heap and the empty environment to the constructor of the
 target language of the case of the constructor that the term computes, under the hypotheses of
 `extraction`.
-RFC: `\mathsf{sound}_c` -/
+RFC: `\mathsf{sound}_c`
+
+ADE: [`soundness-ℕ`][ADE], in `Graded/Erasure/Consequences/Soundness.agda`. -/
 theorem extraction_ctor {ι : Interpretation} {P : Program} {sig : Signature} {k : Nat}
     {t A : Term k []} {γ : GradeVector ([] : Scope).length} {D : Name} {decl : TypeDeclaration}
     {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}

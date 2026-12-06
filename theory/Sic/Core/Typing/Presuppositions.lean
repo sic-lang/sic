@@ -37,10 +37,12 @@ records as its motives, which also gives the well-formedness of the contexts.
 /-- An instance of `j` sort variables and `g` grade variables, which exists whatever `j` and `g`. -/
 def Instance.default (j g : Nat) : Instance j g := ⟨fun _ => .type, fun _ => Grade.zero⟩
 
--- ADE: `wf` and `defn-wf`, in `Definition/Typed/Properties/Well-formed.agda`, for the contexts and
--- the judgments in a context of definitions.
 /-- Every judgment holds in a well-formed signature, and the signature that a well-formed signature
-extends is well formed. -/
+extends is well formed.
+
+ADE: [`wf`][ADE], in `Definition/Typed/Properties/Well-formed.agda`.
+
+ADE: [`defn-wf`][ADE], in `Definition/Typed/Properties/Well-formed.agda`. -/
 structure Presuppositions : Prop where
   /-- A well-formed constant definition is in a well-formed signature.
   RFC: `\mathsf{presup}_\Sigma.\mathsf{def}` -/
@@ -123,8 +125,11 @@ structure Presuppositions : Prop where
   RFC: `\mathsf{presup}_\Sigma.e` -/
   tail : ∀ {e : Entry} {sig : Signature}, WfSig (e :: sig) → WfSig sig
 
--- ADE: `wfTerm`, `wfEqTerm` and their kin, in `Definition/Typed/Properties/Well-formed.agda`.
-/-- Every judgment in a context holds in a well-formed context. -/
+/-- Every judgment in a context holds in a well-formed context.
+
+ADE: [`wfTerm`][ADE], in `Definition/Typed/Properties/Well-formed.agda`.
+
+ADE: [`wfEqTerm`][ADE], in `Definition/Typed/Properties/Well-formed.agda`. -/
 structure ContextPresuppositions : Prop where
   /-- A type is in a well-formed context.
   RFC: `\mathsf{presup}_\Gamma.A` -/
@@ -326,8 +331,6 @@ theorem jointPresuppositions : Presuppositions ∧ ContextPresuppositions := by
     refine fun hb hadm hΔ hd hp hc fresh hΔ_ih hd_ih => ?_
     obtain ⟨_, hadm⟩ := hadm; exact hΔ_ih _ hadm
 
--- ADE: `wf` and `defn-wf`, in `Definition/Typed/Properties/Well-formed.agda`, for the contexts and
--- the judgments in a context of definitions.
 /-- The judgments hold in well-formed signatures.
 RFC: `\mathsf{presup}_\Sigma.\mathsf{def}`
 RFC: `\mathsf{presup}_\Sigma.\mathsf{decl}`
@@ -347,10 +350,13 @@ RFC: `\mathsf{presup}_\Sigma.\mathsf{fields}`
 RFC: `\mathsf{presup}_\Sigma.\bar d`
 RFC: `\mathsf{presup}_\Sigma.\mathsf{data}`
 RFC: `\mathsf{presup}_\Sigma.\mathsf{codata}`
-RFC: `\mathsf{presup}_\Sigma.e` -/
+RFC: `\mathsf{presup}_\Sigma.e`
+
+ADE: [`wf`][ADE], in `Definition/Typed/Properties/Well-formed.agda`.
+
+ADE: [`defn-wf`][ADE], in `Definition/Typed/Properties/Well-formed.agda`. -/
 theorem presuppositions : Presuppositions := jointPresuppositions.1
 
--- ADE: `wfTerm`, `wfEqTerm` and their kin, in `Definition/Typed/Properties/Well-formed.agda`.
 /-- The judgments in a context hold in a well-formed context.
 RFC: `\mathsf{presup}_\Gamma.A`
 RFC: `\mathsf{presup}_\Gamma.A_\equiv`
@@ -362,7 +368,11 @@ RFC: `\mathsf{presup}_\Gamma.\bar a`
 RFC: `\mathsf{presup}_\Gamma.\bar a_\equiv`
 RFC: `\mathsf{presup}_\Gamma.\Theta`
 RFC: `\mathsf{presup}_\Gamma.\Theta_{\bar\kappa}`
-RFC: `\mathsf{presup}_\Gamma.\Theta_\equiv` -/
+RFC: `\mathsf{presup}_\Gamma.\Theta_\equiv`
+
+ADE: [`wfTerm`][ADE], in `Definition/Typed/Properties/Well-formed.agda`.
+
+ADE: [`wfEqTerm`][ADE], in `Definition/Typed/Properties/Well-formed.agda`. -/
 theorem contextPresuppositions : ContextPresuppositions := jointPresuppositions.2
 
 /-- A well-formed type declaration introduces names of types that no entry of the signature does. -/

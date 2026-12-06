@@ -247,12 +247,14 @@ theorem recursionsAt_ne_zero {l : Nat} {k : RecursiveResult} {π : Multiplicity}
 
 mutual
 
--- ADE: `∣ S ∣≡ q`, in `Graded/Heap/Reduction.agda`, for the weight.
 /-- `𝒫; ϖ; H; E ⊢ M ⇓ a; H'; R`: the term `M` of the target language evaluates, at the weight `ϖ`,
 in the environment `E` of the addresses of the cells of its variables, the last one first, and the
 heap `H`, to the address `a` of its value in the heap `H'`, reading the cells `R`, in order, one for
 each access to a variable; the weight is the multiplicity of the uses of the value, so that each
-cell that the run allocates has the multiplicity of its binder times the weight. -/
+cell that the run allocates has the multiplicity of its binder times the weight.
+Its counterpart in ADE is for the weight.
+
+ADE: [`∣ S ∣≡ q`][ADE], in `Graded/Heap/Reduction.agda`. -/
 inductive Eval (P : Program) : {n : Nat} → Multiplicity → Heap → List Nat → Target n → Nat → Heap →
     List Nat → Prop where
   /-- A variable reads its cell, which gives the address of its value.

@@ -147,10 +147,11 @@ theorem levelRel_runNest_agree_plain {sig : Signature} {ι : Interpretation} {P 
     ∀ H t a, E t t → R H t a → R' H t a :=
   RunNestRel.to_plain hd (levelRel_isPer_lt hd _) (levelRel_run_unique_lt hd _) h hτ _ h' _ _ hE
 
--- ADE: `irrelevanceTerm`, in `Graded/Erasure/LogicalRelation/Irrelevance.agda`.
 /-- `®(v)` is unique: two relations of run time of a type relate the same terms to the same
 addresses in each heap, in a signature whose names are distinct.
-RFC: `\mathsf{unique}_\circledR` -/
+RFC: `\mathsf{unique}_\circledR`
+
+ADE: [`irrelevanceTerm`][ADE], in `Graded/Erasure/LogicalRelation/Irrelevance.agda`. -/
 theorem HasRun.unique {sig : Signature} {ι : Interpretation} {P : Program} {v : Term 0 []}
     {R R' : RunRel} (hd : sig.Distinct) :
     HasRun sig ι P v R → HasRun sig ι P v R' → ∀ H t a, R H t a ↔ R' H t a

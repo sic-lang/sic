@@ -28,12 +28,13 @@ namespace Sic.Core
 
 open Sic.Grading
 
--- ADE: `_®_∷_/_`, in `Graded/Erasure/LogicalRelation.agda`.
 /-- `t ®_H a : A`: the closed type `A` computes to a proposition, whose closed terms are related to
 every address, as `(rt_⇓)` relates the terms of a field, since a proof has no use at run time and
 the meaning does not compute it, or to a type whose relation of run time relates what the closed
 term `t` computes to the address `a` in the heap `H`.
-RFC: `\circledR_A` -/
+RFC: `\circledR_A`
+
+ADE: [`_®_∷_/_`][ADE], in `Graded/Erasure/LogicalRelation.agda`. -/
 def RunsAs (sig : Signature) (ι : Interpretation) (P : Program) (H : Heap) (t : Term 0 [])
     (a : Nat) (A : Term 0 []) : Prop :=
   ∃ v, Computesι sig ι A v ∧
@@ -55,14 +56,15 @@ def RunsAsArgs (sig : Signature) (ι : Interpretation) (P : Program) (H : Heap) 
       RunsAsArgs sig ι P H (fun l => g (l + 1)) ts bs (Θ.subst₀ (Subst₀.single t))
   | _, _, _, _, _ => False
 
--- ADE: `_®_∷[_]_◂_`, for the substitutions, in `Graded/Erasure/LogicalRelation.agda`.
 /-- `(σ, V) ∈ ®_H(Γ, γ)`: the closed substitution `σ` of the context `Γ`, whose variables are all
 first-order, and the addresses `V` of the values of the variables in the heap `H`, the last one
 first, which the cells of the environment bind: each variable
 whose grade in `γ` is not in `S^{11ᵐ}`, so that the erasure keeps its uses, is related to its
 address at its type; a second-order variable has no address, since the erasure keeps no abstraction.
 RFC: `\circledR_\varepsilon`
-RFC: `\circledR_x` -/
+RFC: `\circledR_x`
+
+ADE: [`_®_∷[_]_◂_`][ADE], in `Graded/Erasure/LogicalRelation.agda`. -/
 def RunsAsSubst (sig : Signature) (ι : Interpretation) (P : Program) (H : Heap) :
     {Γ : Scope} → Context 0 Γ → GradeVector Γ.length → Subst 0 [] Γ → List Nat → Prop
   /- `(®_ε)`. -/
@@ -73,13 +75,14 @@ def RunsAsSubst (sig : Signature) (ι : Interpretation) (P : Program) (H : Heap)
       (γ 0 ∉ Mode.oneOne.erased → RunsAs sig ι P H (σ .zero) a (A.subst (Subst.tail σ)))
   | _, .secondOrder .., _, _, _ => False
 
--- ADE: `_▸_⊩ʳ_∷[_]_`, in `Graded/Erasure/LogicalRelation/Hidden.agda`.
 /-- `Σ; γ; Γ ⊨® t : A`, at levels without variables: for each closed substitution `σ` of the
 first-order context `Γ` that the meaning relates to itself, and each heap `H` in which the cells `E`
 bind the addresses `V` that stand for `σ` as `γ` requires, the erasure of `t` by `S^{11ᵐ}`
 evaluates, at each weight `ϖ`, in `E` and `H`, to an address `a` in a heap `H'` that extends `H`,
 reading the cells `R`, and `t[σ]` is related to `a` at `A[σ]`.
-RFC: `{\vDash}^{\circledR}` -/
+RFC: `{\vDash}^{\circledR}`
+
+ADE: [`_▸_⊩ʳ_∷[_]_`][ADE], in `Graded/Erasure/LogicalRelation/Hidden.agda`. -/
 def RunValid (sig : Signature) (ι : Interpretation) (P : Program) {Γ : Scope} (hΓ : Γ.FirstOrder)
     (ctx : Context 0 Γ) (γ : GradeVector Γ.length) (t A : Term 0 Γ) : Prop :=
   ∀ ϖ σ H E V, EqSubst sig ι ctx σ σ → H.Binds E V → RunsAsSubst sig ι P H ctx γ σ V →

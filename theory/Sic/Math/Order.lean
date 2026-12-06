@@ -23,7 +23,6 @@ a sequence of grades as a product (`Greatest-lower-bound`, in `Graded/Modality.a
 
 namespace Sic.Math
 
--- ADE: `IsPreorder`, of the standard library of Agda, in `Tools/Relation.agda`.
 /-- The relation `r` is a preorder: reflexive and transitive. -/
 structure IsPreorder {α : Type} (r : α → α → Prop) : Prop where
   /-- The relation is reflexive.
