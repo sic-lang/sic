@@ -8,8 +8,8 @@ of Lean that the proofs need, so that what is proved holds without hidden hypoth
 trust in the compiler, as `native_decide` asks, and no `Classical.choice`, so that the proofs stay
 constructive, as the metatheory of a type system, whose proofs compute, should be.
 
-Run with the directory of the library as argument, `Sic/`, it imports every module
-found there, as Lake builds them.
+Run with the directories of the libraries, `Sic/` and `SicExample/`, whose modules it imports, as
+Lake builds them.
 -/
 
 open Lean Scripts
@@ -19,10 +19,12 @@ def allowedAxioms : List Name := [``propext, ``Quot.sound]
 
 /-- The declarations among `names` through which they reach an axiom outside `allowedAxioms`, by
 axiom: those that reach it without going through another of `names`, where the axiom enters the
-library. The declarations that depend on them depend on the axiom too, but fixing those found here
-removes it from all. A single walk visits once each constant that `names` use, and records who uses
-it; the declarations are then found from the axiom through the users, stopping at the first of
-`names` on each path. The map is empty when the check passes. -/
+library.
+The declarations that depend on them depend on the axiom too, but fixing those found here removes it
+from all.
+A single walk visits once each constant that `names` use, and records who uses it; the declarations
+are then found from the axiom through the users, stopping at the first of `names` on each path.
+The map is empty when the check passes. -/
 def forbiddenAxioms (env : Environment) (names : Array Name) : NameMap NameSet := Id.run do
   -- The bodies of the private declarations are those of the module that declares them.
   let env := env.setExporting false

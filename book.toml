@@ -1,6 +1,5 @@
-# The site that GitHub Pages serves: nix run .#build-site writes the book of the correspondence and
-# the page of the imports of the modules in site/ and builds it into book/, with the documentation
-# of the metatheory in book/theory/.
+# The site that GitHub Pages serves, which nix run .#build-site builds into book/ from the pages
+# that it writes into site/.
 [book]
 title = "Sic"
 src = "site"

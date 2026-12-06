@@ -103,10 +103,10 @@
               end
             end
           '';
-          # The title and the blocks of math of each AsciiDoc file of the RFCs, as Asciidoctor
-          # parses them with the attributes on the identifiers of the book of the RFCs, which
-          # GitHub sets too, failing on any warning: a JSON file at the path of each file followed
-          # by .json, which Correspondence.lean reads.
+          # The title and the blocks of math of each AsciiDoc file of the RFCs, in a JSON file at
+          # its path followed by .json, which Correspondence.lean reads.
+          # Asciidoctor gives each section the identifier that the book of the RFCs and GitHub give
+          # it.
           rfcsMath = pkgs.runCommand "rfcs-math" { nativeBuildInputs = [ pkgs.asciidoctor ]; } ''
             mkdir "$out"
             cd ${rfcs}
@@ -166,8 +166,8 @@
                   site/imports.md theory/Sic
                 printf -- '- [Imports](imports.md)\n'
               } >site/SUMMARY.md
-              # The JavaScript files of mdbook-mermaid, which its install command writes next to the
-              # book.toml it rewrites: a temporary one, which keeps that of the repository as it is.
+              # The install command of mdbook-mermaid writes its JavaScript files next to the
+              # book.toml that it rewrites: a temporary one keeps that of the repository as it is.
               mermaid=$(mktemp -d)
               trap 'rm -rf "$mermaid"' EXIT
               touch "$mermaid/book.toml"
@@ -355,8 +355,7 @@
             '';
           };
 
-          # Every command, which the flake check builds, and so lints, even those that no check
-          # runs.
+          # The flake check builds, and so lints, every command, even those that no check runs.
           checks = lib.mapAttrs (_: command: command.command.run) config.devkit.commands;
         };
     };

@@ -7,12 +7,13 @@ Checks the imports of the modules of a library against the rules of `imports.tom
 page of the graph of their imports.
 
 A rule names modules, each with the modules below it, such as `Sic.Core.Usage.Renaming` below
-`Sic.Core.Usage`, and either the modules they must not import or the only modules they may import,
-and fails if one of them imports a module that it forbids or does not allow, directly or through
-other modules, which it shows by the path of the imports from the one to the other; a rule or a
-group that names no module fails too, so that renaming a module cannot leave a rule behind, and so
-does a rule that names modules of several groups, since the page lists it in the section of its
-group.
+`Sic.Core.Usage`, and either the modules that they must not import or the only modules that they
+may import.
+The check fails if one of these modules imports a module that the rule forbids or does not allow,
+directly or through other modules, and shows the path of the imports from the one to the other.
+It also fails on a rule or a group that names no module, so that renaming a module cannot leave a
+rule behind, and on a rule that names modules of several groups, since the page lists a rule in the
+section of its group.
 The imports are those of the modules as Lake builds them, so that the check reads the graph that
 Lean uses, not a parse of the sources.
 
@@ -240,9 +241,9 @@ def reaches (arrows : Array (String × String)) (start target : String) : Bool :
         seen := seen.push next
   return false
 
-/-- The arrows of a graph without cycles, as `checkRules` requires the graph of the groups to be,
-that no path of its other arrows replaces, its transitive reduction: they draw the same imports,
-since a module brings the modules that it imports. -/
+/-- The transitive reduction of a graph without cycles, such as the graph of the groups that
+`checkRules` accepts: the arrows that no path of the other arrows replaces.
+They draw the same imports as the graph, since a module brings the modules that it imports. -/
 def reduce (arrows : Array (String × String)) : Array (String × String) :=
   arrows.filter fun (source, target) =>
     !arrows.any fun (source', next) =>
@@ -345,7 +346,7 @@ def page (rules : Rules) (modules : Array Name) (graph : Std.HashMap Name (Array
       for rule in groupRules do
         lines := lines.push s!"- {sentence rule}"
       lines := lines.push ""
-  -- The empty line after the last list, which would end the page with two.
+  -- The last section ends with an empty line, which the newline at the end of the page replaces.
   if lines.back? == some "" then lines := lines.pop
   return "\n".intercalate lines.toList ++ "\n"
 

@@ -15,8 +15,9 @@ rev = "v4.35.0"
 name = "sic"
 path = "../"
 
-# A module that imports every module of Sic/ and SicExample/, written by nix run .#docs, which Git
-# ignores: its documentation is that of every module it imports, while the libraries of the
-# metatheory list their modules by globs, which the facet docs of a library does not read.
+# A module that imports every module of Sic/ and SicExample/, which nix run .#docs writes and Git
+# ignores.
+# Its facet docs documents every module that it imports, while the facet docs of a library ignores
+# the globs by which the libraries of the metatheory list their modules.
 [[lean_lib]]
 name = "SicDocs"
