@@ -175,7 +175,8 @@ inductive Unpack : Heap → Nat → Nat → List Multiplicity → List Multiplic
       Unpack H (k + 1) x (π :: πs.map (π' * ·)) (ϱ :: ϱs.map (ϱ' * ·)) (y :: ss)
 
 /-- `H ⊢ ⟨E; P̄⟩ ↻_k w ◀ ψ ⇓ v; H'`: the value at the address `w` that the branch of a destructor of
-the ownership at run time `ψ` of its result gives, resumed into the value `v` of the observation. -/
+the ownership at run time `ψ` of its result gives, resumed into the value at the address `v` of the
+observation. -/
 inductive EvalResume : Heap → (n : Nat) → List Nat → TargetCorecBranches n → Resumption →
     {c : Nat} → ResultOwnership Multiplicity c → Nat → Nat → Heap → Prop where
   /-- The branch resumes no state.
