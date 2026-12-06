@@ -5,14 +5,15 @@ public import Sic.Core.Typing
 /-!
 # Induction on the Derivations of the Typing
 
-The induction principle of the eighteen mutual judgments of `Sic/Core/Typing.lean`, by which the
-proofs on their derivations are written: a motive for each judgment, and a hypothesis for each rule,
-that the motive of its conclusion holds whenever the motives of its premises hold, give the motives
-of every derivation.
+This module states the induction principle of the eighteen mutual judgments of
+`Sic/Core/Typing.lean`, by which the proofs on their derivations are written: a motive for each
+judgment, and a hypothesis for each rule, that the motive of its conclusion holds whenever the
+motives of its premises hold, give the motives of every derivation.
 Lean generates a recursor for each judgment, which gives the motive of that judgment alone and whose
 minor premises are named after the rules, so that the rules of the same name in several judgments
-cannot be told apart by their names; `Derivations.induction` gives the eighteen motives at once and
-names each hypothesis after its judgment and its rule, as `hasType_conv`.
+cannot be told apart by their names.
+`Derivations.induction` gives the eighteen motives at once and names each hypothesis after its
+judgment and its rule, as `hasType_conv`.
 
 A proof applies `Derivations.induction` to the motives of its statement, then proves the hypotheses
 as cases named after the rules, so that it gives each rule a case: a rule added to the judgments
@@ -26,8 +27,8 @@ ADE prove by recursion on their derivations, which Agda checks to terminate.
 namespace Sic.Core
 
 /-- The motives, one for each judgment, hold of every derivation of their judgments.
-The arguments of each motive are those of its judgment, then a derivation of it; a motive left out
-is the trivial one, true of every derivation. -/
+The arguments of each motive are those of its judgment, then a derivation of it.
+A motive left out is the trivial one, true of every derivation. -/
 structure Derivations.Conclusion
     (wfSig : ∀ (sig : Signature), WfSig sig → Prop := fun _ _ => True)
     (wfConstantDefinition :
@@ -157,9 +158,7 @@ structure Derivations.Conclusion
   wfTypeDeclaration : ∀ {sig : Signature} {decl : TypeDeclaration} (h : WfTypeDeclaration sig decl),
       wfTypeDeclaration sig decl h
 
-/-- Induction on the derivations of the judgments: the motives hold of every derivation,
-`Derivations.Conclusion` of the motives, when each holds of the conclusion of each rule of its
-judgment whenever they hold of its premises.
+/-- Induction on the derivations of the judgments.
 The hypothesis of the rule `r` of the judgment `J` is named `J_r`, as `hasType_conv`, and its type
 is the minor premise of the rule `r` of the recursor of `J`: the motive of `J` holds of a derivation
 by `r` whenever the motives hold of its premises. -/
@@ -199,8 +198,9 @@ theorem Derivations.induction :
       -- The types of the hypotheses are those of the minor premises of the recursors, which Lean
       -- infers from the type of the conclusion, ascribed with the recursor of `WfSig` applied to
       -- the motives and to the hypotheses, so that the rules are read from `Sic/Core/Typing.lean`
-      -- and not restated; the recursor applied is ascribed its full type, the motive of `WfSig` of
-      -- every derivation, so that a hypothesis missing or extra fails here.
+      -- and not restated.
+      -- The recursor applied is ascribed its full type, the motive of `WfSig` of every derivation,
+      -- so that a hypothesis missing or extra fails here.
       -- The hypotheses are given in the order of the rules in `Sic/Core/Typing.lean`, the judgments
       -- in their order, then the rules of each judgment in their order, so that a rule added or
       -- moved there is added or moved here: a hypothesis out of this order would be given the type

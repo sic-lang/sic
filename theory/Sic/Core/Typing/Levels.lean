@@ -7,14 +7,15 @@ import Sic.Core.Typing.Induction
 /-!
 # Typing at Instantiated Levels
 
-The judgments in a context of annex 15 of RFC 36 hold once levels replace their level variables,
-in the context, the terms, the types, the telescopes and the sorts: a rule reads the levels only by
-the equality and the order of levels, which every instantiation keeps, and by the instances of the
-entries of the signature, whose levels are instantiated in turn.
+This module proves that the judgments in a context of annex 15 of RFC 36 hold once levels replace
+their level variables, in the context, the terms, the types, the telescopes and the sorts.
+A rule reads the levels only by the equality and the order of levels, which every instantiation
+keeps, and by the instances of the entries of the signature, whose levels are instantiated in turn.
 
-The entries of the signature are checked once with their level variables, and the rules use them
-at the levels of each instance; the lifting of a codata type has more level variables than the
-type, whose parameters and destructors it reads at its own.
+The entries of the signature are checked once with their level variables, and the rules use them at
+the levels of each instance.
+The lifting of a codata type has more level variables than the type, whose parameters and
+destructors it reads at its own.
 The proof is by the induction on the derivations, `Derivations.induction`, with the fields of
 `StableUnderLevels` as its motives.
 
@@ -102,9 +103,7 @@ structure StableUnderLevels : Prop where
       EqTelescope sig (ctx.substLevels ls') (Θ₁.substLevels ls') (Θ₂.substLevels ls')
         (κ.substLevels ls')
 
-/-- Arguments of the parameters of a type declaration at an instance and at the levels `ls`, with
-the levels instantiated by `ls'`, are arguments of the parameters at the levels `ls` instantiated by
-`ls'`: the induction hypothesis of the arguments of an instance, at `ls'`. -/
+/-- The induction hypothesis of the arguments of an instance, at the levels `ls'`. -/
 theorem HasInstanceArgs.substLevels_getFin {sig : Signature} {k k' : Nat} {Γ : Scope}
     {ctx : Context k' Γ} {decl : TypeDeclaration} {I : Instance decl.sorts decl.grades}
     {ls : List (Level k)} (hl : ls.length = decl.levels) {ls' : Fin k → Level k'}
@@ -116,10 +115,7 @@ theorem HasInstanceArgs.substLevels_getFin {sig : Signature} {k k' : Nat} {Γ : 
   rw [Context.substLevels_substLevels_getFin] at h
   exact h
 
-/-- Equal arguments of the parameters of a type declaration at an instance and at the levels `ls`,
-with the levels instantiated by `ls'`, are equal arguments of the parameters at the levels `ls`
-instantiated by `ls'`: the induction hypothesis of the arguments of two equal instances, at
-`ls'`. -/
+/-- The induction hypothesis of the arguments of two equal instances, at the levels `ls'`. -/
 theorem EqInstanceArgs.substLevels_getFin {sig : Signature} {k k' : Nat} {Γ : Scope}
     {ctx : Context k' Γ} {decl : TypeDeclaration} {I : Instance decl.sorts decl.grades}
     {ls : List (Level k)} (hl : ls.length = decl.levels) {ls' : Fin k → Level k'}

@@ -8,15 +8,8 @@ import Sic.Core.Substitution.Nesting
 /-!
 # Strict Positivity and Nesting
 
-The strict positivity of annex 15 of RFC 36 relates the occurrences of a variable to the nesting of
-a type: a variable whose nesting has a position does not occur in a type that is strictly positive
-in it and whose nesting has no position, since the variable itself has its nesting, and an instance
-of a declared type the nesting of its arguments, whatever the parameters in which the type is
-declared strictly positive.
-Conversely, a type whose nesting has a position, where no declared type holds one, has a variable
-that occurs in it and whose nesting has a position, so that a declared type is strictly positive in
-each of its parameters whose argument has a nesting with a position, in an instance that is
-strictly positive in the variables whose nestings have one.
+This module proves how the strict positivity of annex 15 of RFC 36 relates the occurrences of a
+variable to the nesting of a type.
 
 The strict positivity reads one variable, and the nesting the nestings of all the variables of the
 scope: the properties hold for each variable whose nesting has a position.
@@ -30,7 +23,10 @@ namespace Sic.Core
 
 variable {k : Nat} {α : Type}
 
-/-! ## Variables That Do Not Occur in the Arguments of an Instance -/
+/-! ## Variables That Do Not Occur in the Arguments of an Instance
+
+A variable does not occur in the arguments of an instance that are the renaming of arguments of the
+scope without it, as for a term. -/
 
 /-- The variable `x` does not occur in the arguments `ā` of an instance, which are arguments of the
 scope without `x`. -/
@@ -38,8 +34,6 @@ def InstanceArgs.Avoids {Γ Δ : Scope} {e : Scope.Entry} (as : InstanceArgs k �
     Prop :=
   ∃ as' : InstanceArgs k (Scope.remove Γ x) Δ, as = as'.rename x.skip
 
-/-- A term under new variables in which a variable of the scope does not occur is a term of the
-scope without it, under the new variables. -/
 theorem Term.Avoids.liftN :
     (n : Nat) → {Γ : Scope} → {e : Scope.Entry} → {x : Var Γ e} → {B : Term k (Γ.extend n)} →
       B.Avoids (x.weakenN n) →
@@ -47,8 +41,6 @@ theorem Term.Avoids.liftN :
   | 0, _, _, _, _, h => h
   | n + 1, Γ, _, x, _, h => Term.Avoids.liftN n (Γ := .var :: Γ) (x := .succ x) h
 
-/-- A term under new variables that is a term of the scope without a variable, under the new
-variables, is a term in which this variable does not occur. -/
 theorem Term.Avoids.of_liftN :
     (n : Nat) → {Γ : Scope} → {e : Scope.Entry} → {x : Var Γ e} → {B : Term k (Γ.extend n)} →
       (∃ B' : Term k ((Scope.remove Γ x).extend n), B = B'.rename (Ren.liftN n x.skip)) →
@@ -56,8 +48,6 @@ theorem Term.Avoids.of_liftN :
   | 0, _, _, _, _, h => h
   | n + 1, Γ, _, x, _, h => Term.Avoids.of_liftN n (Γ := .var :: Γ) (x := .succ x) h
 
-/-- A variable does not occur in the arguments of an instance when it occurs neither in the
-arguments before the last one nor in the last one, under the variables of its abstraction. -/
 theorem InstanceArgs.Avoids.snoc {Γ Δ : Scope} {e e' : Scope.Entry} {x : Var Γ e}
     {as : InstanceArgs k Γ Δ} {B : Term k (Γ.extend e'.params.length)} (has : as.Avoids x)
     (hB : B.Avoids (x.weakenN e'.params.length)) : (InstanceArgs.snoc as B).Avoids x := by
@@ -65,13 +55,16 @@ theorem InstanceArgs.Avoids.snoc {Γ Δ : Scope} {e e' : Scope.Entry} {x : Var �
   obtain ⟨B', rfl⟩ := Term.Avoids.liftN _ hB
   exact ⟨.snoc as' B', by rw [InstanceArgs.rename]⟩
 
-/-! ## Types Without Position -/
+/-! ## Types Without Position
 
-/-- A nesting that is no position is `⊥`. -/
+A variable whose nesting has a position does not occur in a type that is strictly positive in it and
+whose nesting has no position, since the variable itself has its nesting, and an instance of a
+declared type the nesting of its arguments, whatever the parameters in which the type is declared
+strictly positive. -/
+
 theorem Nest.eq_plain_of_isPlain {n : Nest α} (h : n.isPlain = true) : n = .plain := by
   cases n <;> first | rfl | exact nomatch h
 
-/-- The arguments of an instance whose nesting has no position have none. -/
 theorem Nest.all_isPlain_of_ofArgs {ns : List (Nest α)} (h : Nest.ofArgs ns = .plain) :
     ns.all Nest.isPlain = true := by
   unfold Nest.ofArgs at h
@@ -81,8 +74,6 @@ theorem Nest.all_isPlain_of_ofArgs {ns : List (Nest α)} (h : Nest.ofArgs ns = .
 
 mutual
 
-/-- A variable whose nesting has a position does not occur in a type that is strictly positive in
-it and whose nesting has no position. -/
 theorem Term.Positive.avoids {marks : Name → Nat → Prop} {mark : Name → Option α} {Γ : Scope}
     {e : Scope.Entry} {x : Var Γ e} {ν : Nesting α Γ} (hν : ν x ≠ .plain) {A : Term k Γ} :
     Term.Positive marks x A → A.nest mark @ν = .plain → A.Avoids x
@@ -98,8 +89,6 @@ theorem Term.Positive.avoids {marks : Name → Nat → Prop} {mark : Name → Op
       exact ⟨.inst D qs ls ps as', by rw [Term.rename]⟩
 termination_by structural h _ => h
 
-/-- A variable whose nesting has a position does not occur in the arguments of an instance that are
-strictly positive in it and none of whose nestings has a position. -/
 theorem InstanceArgs.Positive.avoids {marks : Name → Nat → Prop} {mark : Name → Option α}
     {D : Name} {Γ Δ : Scope} {e : Scope.Entry} {x : Var Γ e} {ν : Nesting α Γ}
     (hν : ν x ≠ .plain) {as : InstanceArgs k Γ Δ} :
@@ -117,8 +106,6 @@ termination_by structural h _ => h
 
 end
 
-/-- The arguments of an instance in which a variable does not occur are strictly positive in
-it. -/
 theorem InstanceArgs.Positive.of_avoids {marks : Name → Nat → Prop} {D : Name} {Γ : Scope}
     {e : Scope.Entry} {x : Var Γ e} :
     {Δ : Scope} → {as : InstanceArgs k Γ Δ} → as.Avoids x → InstanceArgs.Positive marks D x as
@@ -129,16 +116,12 @@ theorem InstanceArgs.Positive.of_avoids {marks : Name → Nat → Prop} {D : Nam
     rw [h, InstanceArgs.rename]
     exact .absent (InstanceArgs.Positive.of_avoids ⟨as', rfl⟩) (Term.Avoids.of_liftN _ ⟨B', rfl⟩)
 
-/-- A type that is strictly positive in a variable, and that is the application of a variable to
-arguments, has arguments in which the variable does not occur. -/
 theorem Term.Positive.var_args {marks : Name → Nat → Prop} {Γ : Scope} {e e' : Scope.Entry}
     {y : Var Γ e'} {x : Var Γ e} {ts : Args k Γ e.params} :
     Term.Positive marks y (.var x ts) → ts.Avoids y
   | .absent h => h.var_args
   | .var h => h
 
-/-- A type that is strictly positive in a variable, and that is an instance of a declared type, has
-arguments that are strictly positive in the variable. -/
 theorem Term.Positive.inst_args {marks : Name → Nat → Prop} {Γ Δ : Scope} {e : Scope.Entry}
     {x : Var Γ e} {D : Name} {qs : List Quality} {ls : List (Level k)} {ps : List Grading.Grade}
     {as : InstanceArgs k Γ Δ} :
@@ -154,9 +137,13 @@ theorem Term.Positive.inst_args {marks : Name → Nat → Prop} {Γ Δ : Scope} 
       exact .of_avoids ⟨as', rfl⟩
     | _ => simp [Term.rename] at hA'
 
-/-! ## Types With a Position -/
+/-! ## Types With a Position
 
-/-- A variable with a position under new variables is a variable of the scope with a position. -/
+A type whose nesting has a position, where no declared type holds one, has a variable that occurs in
+it and whose nesting has a position, so that a declared type is strictly positive in each of its
+parameters whose argument has a nesting with a position, in an instance that is strictly positive in
+the variables whose nestings have one. -/
+
 theorem Nesting.exists_of_liftN :
     (n : Nat) → {Γ : Scope} → {ν : Nesting α Γ} → {e : Scope.Entry} → (z : Var (Γ.extend n) e) →
       Nesting.liftN n @ν z ≠ .plain → ∃ x : Var Γ e, z = x.weakenN n ∧ ν x ≠ .plain
@@ -170,8 +157,6 @@ theorem Nesting.exists_of_liftN :
 
 mutual
 
-/-- A type whose nesting has a position, where no declared type holds one, has a variable that
-occurs in it and whose nesting has a position. -/
 theorem Term.exists_of_nest :
     {Γ : Scope} → {ν : Nesting α Γ} → (A : Term k Γ) → A.nest (fun _ => none) @ν ≠ .plain →
       ∃ (e : Scope.Entry) (x : Var Γ e), ν x ≠ .plain ∧ ¬ A.Avoids x
@@ -201,8 +186,6 @@ theorem Term.exists_of_nest :
   | _, _, .obs _ _ _ _ _ _ _ _, h => absurd rfl h
   | _, _, .corec _ _ _ _ _ _ _ _ _, h => absurd rfl h
 
-/-- The arguments of an instance one of whose nestings has a position, where no declared type holds
-one, have a variable that occurs in them and whose nesting has a position. -/
 theorem InstanceArgs.exists_of_nest :
     {Γ Δ : Scope} → {ν : Nesting α Γ} → (as : InstanceArgs k Γ Δ) →
       (as.nest (fun _ => none) @ν).all Nest.isPlain = false →
@@ -234,9 +217,6 @@ theorem InstanceArgs.exists_of_nest :
 
 end
 
-/-- A declared type is strictly positive in each of its parameters whose argument has a nesting
-with a position, in an instance whose arguments are strictly positive in the variables whose
-nestings have a position. -/
 theorem InstanceArgs.marks_of_nest {marks : Name → Nat → Prop} {D : Name} {Γ : Scope}
     {ν : Nesting α Γ} :
     {Δ : Scope} → {as : InstanceArgs k Γ Δ} →

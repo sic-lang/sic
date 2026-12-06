@@ -5,9 +5,10 @@ public import Sic.Core.Substitution
 /-!
 # Strict Positivity
 
-The strict positivity of annex 15 of RFC 36: a type is strictly positive in a variable when the
-variable occurs in it only as the type itself, or as an argument of an instance of a declared type
-at a parameter in which this type is declared strictly positive, and never in a term.
+This module defines the strict positivity of annex 15 of RFC 36: a type is strictly positive in a
+variable when the variable occurs in it only as the type itself, or as an argument of an instance of
+a declared type at a parameter in which this type is declared strictly positive, and never in a
+term.
 Each type of a type declaration declares the parameters in which it is strictly positive, which the
 formation of the declaration checks on its fields or on its destructors, as it checks the grades
 with which the type uses its parameters.
@@ -15,13 +16,13 @@ with which the type uses its parameters.
 The judgment reads the syntax alone: the positions that the types of the block declare, and those
 that the codata types of the signature without recursive destructor declare, and no typing, so that
 the meaning of the instances may use it.
-A type declared before is read only if it is such a codata type, the types through which the
-meaning of a nested field goes, and so are the types below which its own destructors nest a
-parameter, since the strict positivity of their declaration read the same types.
+A type declared before is read only if it is such a codata type, the types through which the meaning
+of a nested field goes, and so are the types below which its own destructors nest a parameter, since
+the strict positivity of their declaration read the same types.
 
-The RFC names the variables, and says that a variable does not occur in a term; with de Bruijn
-indices, a term in which a variable does not occur is a term of the scope without this variable,
-renamed by the renaming that skips it.
+The RFC names the variables, and says that a variable does not occur in a term.
+With de Bruijn indices, a term in which a variable does not occur is a term of the scope without
+this variable, renamed by the renaming that skips it.
 
 ADE have no declared types, and no strict positivity.
 -/
@@ -34,15 +35,18 @@ open Sic.Grading
 
 variable {k : Nat}
 
-/-! ## Variables That Do Not Occur -/
+/-! ## Variables That Do Not Occur
+
+A variable does not occur in a term, in arguments or in a telescope that is the renaming of one of
+the scope without this variable, by the renaming that skips it. -/
 
 /-- The scope `Γ` without its variable `x`. -/
 def Scope.remove : (Γ : Scope) → {e : Scope.Entry} → Var Γ e → Scope
   | _ :: Γ, _, .zero => Γ
   | e' :: Γ, _, .succ x => e' :: Scope.remove Γ x
 
-/-- The renaming of the scope without the variable `x` that skips `x`, and so reaches every
-variable but `x`. -/
+/-- The renaming of the scope without the variable `x` that skips `x`, and so reaches every variable
+but `x`. -/
 def Var.skip : {Γ : Scope} → {e : Scope.Entry} → (x : Var Γ e) → Ren Γ (Scope.remove Γ x)
   | _ :: _, _, .zero => Ren.weaken
   | _ :: _, _, .succ x => Ren.lift (Var.skip x)
@@ -62,7 +66,11 @@ def Telescope.Avoids {Γ : Scope} {e : Scope.Entry} {ps : List Parameter} (Θ : 
     (x : Var Γ e) : Prop :=
   ∃ Θ' : Telescope k (Scope.remove Γ x) ps, Θ = Θ'.rename x.skip
 
-/-! ## Strictly Positive Types -/
+/-! ## Strictly Positive Types
+
+The judgments of the strict positivity of the types, of the arguments of the instances, of the
+fields and of the destructors are defined together, those of the types and of the arguments of the
+instances reading each other. -/
 
 mutual
 
@@ -86,11 +94,8 @@ inductive Term.Positive (marks : Name → Nat → Prop) :
       {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ}
       (h : InstanceArgs.Positive marks D x as) : Term.Positive marks x (.inst D qs ls ps as)
 
-/--
-`Σ ⊢_D ā ⊕ X`: the arguments `ā` of an instance of the declared type `D` are strictly positive in
-the variable `X`: the argument of a parameter in which `D` is strictly positive is strictly positive
-in `X`, and `X` does not occur in the others.
--/
+/-- `Σ ⊢_D ā ⊕ X`: the arguments `ā` of an instance of the declared type `D` are strictly positive
+in the variable `X`. -/
 inductive InstanceArgs.Positive (marks : Name → Nat → Prop) :
     Name → {Γ Δ : Scope} → {e : Scope.Entry} → Var Γ e → InstanceArgs k Γ Δ → Prop where
   /-- No argument.
@@ -113,8 +118,7 @@ inductive InstanceArgs.Positive (marks : Name → Nat → Prop) :
 
 end
 
-/-- `Σ ⊢ Θ ⊕ X`: the fields `Θ` of a constructor are strictly positive in the variable `X`, as the
-type of each of them is. -/
+/-- `Σ ⊢ Θ ⊕ X`: the fields `Θ` of a constructor are strictly positive in the variable `X`. -/
 inductive Telescope.Positive (marks : Name → Nat → Prop) :
     {Γ : Scope} → {e : Scope.Entry} → Var Γ e →
     {ps : List Parameter} → Telescope k Γ ps → Prop where
@@ -129,9 +133,9 @@ inductive Telescope.Positive (marks : Name → Nat → Prop) :
       Telescope.Positive marks x (.cons q p A Θ)
 
 /-- `Σ; 𝒟 ⊢ d̄ ⊕ X`: the destructors `d̄` of a codata type are strictly positive in the variable
-`X`, which does not occur in the arguments of any of them, and in which the result of each of them
-is strictly positive; the formation of the destructors checks that no destructor depends on a
-destructor in whose result such a variable occurs. -/
+`X`.
+The formation of the destructors checks that no destructor depends on a destructor in whose result
+such a variable occurs. -/
 inductive Destructors.Positive (marks : Name → Nat → Prop) :
     {Γ : Scope} → {e : Scope.Entry} → Var Γ e → {ns : List Name} → Destructors k Γ ns → Prop where
   /-- No destructor.
@@ -148,8 +152,6 @@ inductive Destructors.Positive (marks : Name → Nat → Prop) :
       (hds : Destructors.Positive marks (.succ x) ds) :
       Destructors.Positive marks x (.cons (d := d) p q ς Θ B ψ ds)
 
-/-- Destructors strictly positive in a variable, whose first destructor is `d`: its arguments avoid
-the variable, its result is strictly positive in it, and so are the destructors after it. -/
 theorem Destructors.Positive.cons_inv {marks : Name → Nat → Prop} {Γ : Scope} {e : Scope.Entry}
     {x : Var Γ e} {d : Name} {ns : List Name} {ps : List Parameter} {p q ς : Grade}
     {Θ : Telescope k Γ ps} {B : Term k (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
@@ -160,7 +162,10 @@ theorem Destructors.Positive.cons_inv {marks : Name → Nat → Prop} {Γ : Scop
   cases h with
   | cons hΘ hB hds => exact ⟨hΘ, hB, hds⟩
 
-/-! ## Declared Positions -/
+/-! ## Declared Positions
+
+The strict positivity of a block reads the parameters in which its own types and the codata types of
+the signature without recursive destructor are declared strictly positive. -/
 
 /-- The type `D` of the type declaration declares that it is strictly positive in its parameter at
 the position `i`. -/
@@ -169,8 +174,8 @@ def TypeDeclaration.Positive (decl : TypeDeclaration) (D : Name) (i : Nat) : Pro
     ∃ T ∈ decl.codataTypes, T.name = D ∧ T.positive i
 
 /-- `D ⊕ X ∈ Σ; 𝒟`: the strict positivity of the block `𝒟` in the signature `Σ` reads that the type
-`D` is strictly positive in its parameter at the position `i`: a type of the block declares it,
-for its recursive fields and destructors, or a codata type of the signature does, none of whose
+`D` is strictly positive in its parameter at the position `i`: a type of the block declares it, for
+its recursive fields and destructors, or a codata type of the signature does, none of whose
 destructors is recursive, at any instance, below which the types of a block may be nested.
 RFC: `\in_{\oplus\mathcal{D}}` -/
 def Signature.PositiveIn (sig : Signature) (decl : TypeDeclaration) (D : Name) (i : Nat) : Prop :=

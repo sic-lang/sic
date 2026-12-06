@@ -7,16 +7,11 @@ import Sic.Core.Usage.Renaming
 /-!
 # Usage of the Prelude
 
-The usage of the prelude of annex 12 of RFC 36, which annex 17 states: the constructors of its types
-use their parameters as the grades of the types allow, and the packing of arguments, the recursors
-on the pair, on the unit and on the type of positions, the unpacking of a term of a packing and the
-resumption of a position, which an observation of a recursive destructor computes, use the variables
-as their rules show.
-
-The rules of the recursors on the pair, on the unit and on the type of positions are the rules of
-the data types at the instances of the prelude, whose premises on the block hold by computation; the
-resumption shows what the rules of the corecursors require of the branches of their recursive
-destructors.
+This module proves the usage of the prelude of annex 12 of RFC 36, which annex 17 states: the
+constructors of its types use their parameters as the grades of the types allow, and the packing of
+arguments, the recursors on the pair, on the unit and on the type of positions, the unpacking of a
+term of a packing and the resumption of a position, which an observation of a recursive destructor
+computes, use the variables as their rules show.
 
 ADE have no prelude and no codata types, hence no positions: their pairs and their unit are types of
 the theory, and a program of their theory nests the eliminations of their pairs and of their unit
@@ -31,10 +26,12 @@ open Sic.Grading
 
 variable {sig : Signature} {k : Nat}
 
-/-! ## Formation -/
+/-! ## Formation
 
-/-- The constructors of the types of the prelude use their parameters as the grades of the types
-allow.
+The constructors of the types of the prelude use their parameters as the grades of the types allow.
+-/
+
+/-- The usage of the prelude.
 RFC: `\mathsf{prelude}_{▶}` -/
 theorem UsageSig.prelude : UsageSig Signature.prelude :=
   .data (.data (.data .empty rfl
@@ -70,10 +67,11 @@ theorem UsageSig.prelude : UsageSig Signature.prelude :=
         revert x r p
         decide)
 
-/-! ## Packing -/
+/-! ## Packing
 
-/-- The packing of arguments uses the variables as the arguments do: each pair uses its first term
-with the grade of its entry and the rest once, and the unit uses none.
+The packing of arguments uses the variables as the arguments do. -/
+
+/-- The usage of the packing.
 RFC: `\mathsf{pack}_{\bar t▶}` -/
 theorem Usage.pack {sig : Signature} (hpre : sig.HasPrelude) {Γ : Scope} {m : Mode} :
     {ps : List Parameter} → {γ : GradeVector Γ.length} → {ts : Args k Γ ps} →
@@ -96,12 +94,12 @@ theorem Usage.pack {sig : Signature} (hpre : sig.HasPrelude) {Γ : Scope} {m : M
     revert a b
     decide
 
-/-! ## Recursors of the Pair, of the Unit and of the Type of Positions -/
+/-! ## Recursors of the Pair, of the Unit and of the Type of Positions
 
-/-- The recursor on a term of the pair uses the variables of its term `r` times and those of its
-branch, whose uses of the two fields cover `⌜m⌝ · r` times their grades.
+The rules of the recursors on the pair, on the unit and on the type of positions are the rules of
+the data types at the instances of the prelude, whose premises on the block hold by computation. -/
 
-ADE: [`prodrecₘ`][ADE], in `Graded/Usage.agda`. -/
+/-- ADE: [`prodrecₘ`][ADE], in `Graded/Usage.agda`. -/
 theorem Usage.pairRecursor (hpre : sig.HasPrelude) {Γ : Scope} {m : Mode} {q : Quality}
     {ls : List (Level k)} {p ρ r ς χ g₀ g₁ : Grade} {κ : Universe k}
     {as : InstanceArgs k Γ Prelude.pairScope}
@@ -148,10 +146,7 @@ theorem Usage.pairRecursor (hpre : sig.HasPrelude) {Γ : Scope} {m : Mode} {q : 
   · intro h
     exact nomatch h
 
-/-- The recursor on a term of the unit uses the variables of its term `r` times and those of its
-branch.
-
-ADE: [`unitrecₘ`][ADE], in `Graded/Usage.agda`. -/
+/-- ADE: [`unitrecₘ`][ADE], in `Graded/Usage.agda`. -/
 theorem Usage.unitRecursor (hpre : sig.HasPrelude) {Γ : Scope} {m : Mode} {l : Level k}
     {r ς χ : Grade} {κ : Universe k} {t u : Term k Γ} {C : Term k (.var :: Γ)}
     {γ δ : GradeVector Γ.length}
@@ -190,10 +185,8 @@ theorem Usage.unitRecursor (hpre : sig.HasPrelude) {Γ : Scope} {m : Mode} {l : 
   · intro h
     exact nomatch h
 
-/-- The recursor on a term of the type of positions uses the variables of its term `r` times and
-those of its branches as a lower bound `χ` of their uses allows, each using the variable of its
-field as `⌜m⌝ · r` times the grade of the field allows; in the mode `11ᵐ`, it uses its term at run
-time, whose constructor chooses the branch. -/
+/-- In the mode `11ᵐ`, the recursor uses its term at run time, whose constructor chooses the branch.
+-/
 theorem Usage.stepRecursor (hpre : sig.HasPrelude) {Γ : Scope} {m : Mode} {q : Quality}
     {ls : List (Level k)} {p q' ρ r ς χ' g₀ g₁ : Grade} {κ : Universe k}
     {as : InstanceArgs k Γ Prelude.stepScope}
@@ -245,11 +238,12 @@ theorem Usage.stepRecursor (hpre : sig.HasPrelude) {Γ : Scope} {m : Mode} {q : 
   · intro h
     exact nomatch h
 
-/-! ## Unpacking -/
+/-! ## Unpacking
 
-/-- The unpacking uses the variables of its term `r` times and those of its branch, which uses the
-variable of each entry of the telescope `⌜m⌝ · r` times its grade; its motive, a type, uses no
-variable.
+The unpacking uses the variables of its term `r` times and those of its branch, which uses the
+variable of each entry of the telescope `⌜m⌝ · r` times its grade. -/
+
+/-- The usage of the unpacking.
 RFC: `\mathsf{unpack}_{▶}`
 
 ADE: [`prodrecₘ`][ADE], in `Graded/Usage.agda`.
@@ -294,13 +288,13 @@ theorem Usage.unpack (hpre : sig.HasPrelude) (r : Grade) {κ : Universe k} :
       exact (congrArg (fun c => (δ ∙ (m.grade * r * p.usage)) y ≤ r * (c + Grade.zero) +
         (δ ∙ (m.grade * r * p.usage)) y) (ite_eq_right (Fin.succ_ne_zero y))).mpr (hs r _)
 
-/-! ## Resumption -/
+/-! ## Resumption
 
-/-- The resumption of a position `v`, in a mode `m` that allows the grade `q_s` of a term already
-built, uses the variables of `v` and those of the corecursor resumed as a lower bound `η` of its
-uses `δ` and of no use allows, since a position resumes the corecursor or gives a term already
-built: the corecursor from the variables of the state, which uses them as `⌜m⌝ · r` times their
-grades allow, uses the others as `δ` allows.
+The resumption shows what the rules of the corecursors require of the branches of their recursive
+destructors. -/
+
+/-- The usage of the resumption of a position, which resumes the corecursor or gives a term already
+built.
 RFC: `\mathsf{resume}_{▶}` -/
 theorem Usage.resume (hpre : sig.HasPrelude) {Γ Δ : Scope} {ps' : List Parameter} {r : Grade}
     {D : Name} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}

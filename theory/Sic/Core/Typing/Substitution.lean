@@ -7,10 +7,10 @@ import Sic.Core.Typing.Renaming
 /-!
 # Substitution of the Typing
 
-The judgments of typing and of equality of annex 15 of RFC 36 are stable under the typed
-substitutions of the first order `Σ; Γ ⊢ σ : Δ`: a judgment in the context `Δ` holds, substituted by
-`σ`, in the context `Γ`, in which the term that `σ` gives each variable of `Δ` has its type,
-substituted.
+This module proves that the judgments of typing and of equality of annex 15 of RFC 36 are stable
+under the typed substitutions of the first order `Σ; Γ ⊢ σ : Δ`: a judgment in the context `Δ`
+holds, substituted by `σ`, in the context `Γ`, in which the term that `σ` gives each variable of `Δ`
+has its type, substituted.
 
 A substitution of the first order is the substitution of the second order `Subst₀.toSubst`, and the
 typed substitutions are a family of substitutions that `Subst.Liftable` accepts: under the binders
@@ -22,22 +22,19 @@ The substitution of the first order gives each second-order variable a variable,
 application of it stays one, whose type the rule `(var_X)` gives.
 The substitutions of the second order, which give abstractions to these variables, are not typed,
 since no rule needs them yet.
-
-The instantiation of the variables of a telescope by arguments of it is the substitution of each
-argument in turn, under the variables after its own, so that a term of a type in a context extended
-by a telescope, at arguments of the telescope, is a term of the type at these arguments.
 -/
 
 @[expose] public section
 
 namespace Sic.Core
 
-/-! ## Typed Substitutions -/
+/-! ## Typed Substitutions
+
+A typed substitution gives each variable a term of its type and each second-order variable a
+variable, both substituted, and the substitution of a term for a variable of its type is one. -/
 
 /-- `Σ; Γ ⊢ σ : Δ`: the substitution `σ` of the first order of the scope `Δ` in the scope `Γ` is
-typed, the context `Γ` being well formed, the term that `σ` gives each variable of `Δ` having its
-type, substituted, and each second-order variable of `Δ` being a variable of `Γ` declared with its
-telescope and its type, substituted.
+typed.
 RFC: `\mathsf{subst}_\vdash`
 
 ADE: [`_⊢ˢʷ_∷_`][ADE], in `Definition/Typed/Substitution/Primitive/Primitive.agda`. -/
@@ -47,8 +44,8 @@ structure TypedSubst (sig : Signature) {k : Nat} {Γ Δ : Scope} (ctx' : Context
   wfCtx : WfCtx sig ctx'
   /-- The term of a variable has its type, substituted. -/
   varIn : ∀ {x : Var Δ .var} {A : Term k Δ}, ctx.VarIn x A → HasType sig ctx' (σ x).eta (A.subst₀ σ)
-  /-- A second-order variable is a variable declared with its telescope and its type,
-  substituted. -/
+  /-- A second-order variable is a variable declared with its telescope and its type, substituted.
+  -/
   secondOrderIn : ∀ {ps : List Parameter} {ψ : ResultOwnership Grading.Grade ps.length}
     {X : Var Δ (.secondOrder ps ψ)} {Θ : Telescope k Δ ps} {A : Term k (Δ.extend ps.length)},
     ctx.SecondOrderIn X Θ A →
@@ -91,10 +88,7 @@ def TypedSubst.Base (sig : Signature) {k : Nat} {Γ Δ : Scope} (ctx' : Context 
     (θ : Subst k Γ Δ) (ctx : Context k Δ) : Prop :=
   ∃ σ : Subst₀ k Γ Δ, TypedSubst sig ctx' σ ctx ∧ (@θ) = (Subst₀.toSubst σ : Subst k Γ Δ)
 
-/-- The term that a typed substitution lifted under variables gives a variable has its type,
-substituted, when the context of the substitution is well formed.
-
-ADE: [`subst-∷∈→⊢∷`][ADE], in `Definition/Typed/Substitution/Primitive/Primitive.agda`. -/
+/-- ADE: [`subst-∷∈→⊢∷`][ADE], in `Definition/Typed/Substitution/Primitive/Primitive.agda`. -/
 theorem TypedSubst.Base.varIn {Γ Δ : Scope} {ctx' : Context k Γ} {θ : Subst k Γ Δ}
     {ctx : Context k Δ} {x : Var Δ .var} {A : Term k Δ} :
     Subst.Lifted (@TypedSubst.Base sig k) ctx' @θ ctx → ctx.VarIn x A → WfCtx sig ctx' →
@@ -113,8 +107,6 @@ theorem TypedSubst.Base.varIn {Γ Δ : Scope} {ctx' : Context k Γ} {θ : Subst 
       rw [Term.subst_lift_rename_weaken]
       exact stableUnderRenaming.hasType ih (TypedRen.weaken (.var hB))
 
-/-- The typed substitutions give what the stability of the typing asks of a family of
-substitutions. -/
 theorem TypedSubst.liftable : Subst.Liftable sig (@TypedSubst.Base sig k) :=
   .ofSecondOrderIn (fun ⟨_, h, _⟩ => h.wfCtx)
     (fun ⟨σ, h, hθ⟩ hX => by
@@ -127,7 +119,10 @@ theorem TypedSubst.liftable : Subst.Liftable sig (@TypedSubst.Base sig k) :=
         exact hYin)
     TypedSubst.Base.varIn
 
-/-! ## Stability of the Typing -/
+/-! ## Stability of the Typing
+
+The stability of each judgment in a context under the typed substitutions is a field of
+`StableUnderSubstitution`. -/
 
 /-- The judgments in a context are stable under the typed substitutions of the first order of the
 context.
@@ -265,11 +260,13 @@ theorem stableUnderSubstitution : StableUnderSubstitution :=
       rw [Telescope.subst₀_eq_subst, Telescope.subst₀_eq_subst]
       exact TypedSubst.liftable.stable.eqTelescope h (.base ⟨_, hσ, rfl⟩)⟩
 
-/-! ## Instantiation of a Telescope -/
+/-! ## Instantiation of a Telescope
 
-/-- A term of a type, both in a context extended by a variable and then by a telescope, in which a
-term of the type of the variable is substituted for it, is a term of the type substituted.
-Its counterpart in ADE is for a substitution lifted.
+The instantiation of the variables of a telescope by arguments of it is the substitution of each
+argument in turn, under the variables after its own, so that a term of a type in a context extended
+by a telescope, at arguments of the telescope, is a term of the type at these arguments. -/
+
+/-- Its counterpart in ADE is for a substitution lifted.
 
 ADE: [`subst-⊢∷`][ADE], in `Definition/Typed/Substitution/Primitive/Primitive.agda`. -/
 theorem HasType.subst₀_single_liftN {Γ : Scope} {ps : List Parameter} {ctx : Context k Γ}
@@ -284,9 +281,7 @@ theorem HasType.subst₀_single_liftN {Γ : Scope} {ps : List Parameter} {ctx : 
   rw [Telescope.subst₀_eq_subst, Term.subst₀_liftN_eq_subst, Term.subst₀_liftN_eq_subst]
   exact TypedSubst.liftable.stable.hasType h hθ
 
-/-- A term of a type, both in a context extended by a telescope, at arguments of the telescope, is a
-term of the type at these arguments.
-Its counterpart in ADE is for one variable.
+/-- Its counterpart in ADE is for one variable.
 
 ADE: [`subst-⊢₀`][ADE], in `Definition/Typed/Substitution/Primitive/Primitive.agda`. -/
 theorem HasType.instantiate {Γ : Scope} :
@@ -297,7 +292,6 @@ theorem HasType.instantiate {Γ : Scope} :
   | _ :: ps, _, .cons _ _ _ _, .cons _ _, _, _, h, .cons ht hts =>
     HasType.instantiate (ps := ps) (HasType.subst₀_single_liftN h ht) hts
 
-/-- A type in a context extended by a telescope, at arguments of the telescope, is a type. -/
 theorem WfType.instantiate {Γ : Scope} {ps : List Parameter} {ctx : Context k Γ}
     {Θ : Telescope k Γ ps} {ts : Args k Γ ps} {B : Term k (Γ.extend ps.length)}
     (hts : HasArgs sig ctx ts Θ) : WfType sig (ctx.append Θ) B → WfType sig ctx (B.instantiate ts)

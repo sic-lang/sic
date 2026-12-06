@@ -8,29 +8,22 @@ public import Sic.Core.Substitution.Levels
 /-!
 # Typing
 
-The judgments of typing and of equality of annex 15 of RFC 36, with the judgments for signatures
-and contexts, for the arguments of telescopes and of instances, and for the telescopes in a sort:
+This module defines the judgments of typing and of equality of annex 15 of RFC 36, with those of the
+signatures, of their entries and of the contexts, of the arguments of telescopes and of instances,
+and of the telescopes and the destructors in a sort.
 
-* `⊢ Σ`, `Σ ⊢ Γ`, `Σ; Γ ⊢ A`, `Σ; Γ ⊢ A ≡ B`, `Σ; Γ ⊢ t : A` and `Σ; Γ ⊢ t ≡ u : A`;
-* `Σ; Γ ⊢ t̄ : Θ` and `Σ; Γ ⊢ t̄ ≡ ū : Θ`, the arguments of a telescope;
-* `Σ; Γ ⊢ ā : Δ` and `Σ; Γ ⊢ ā ≡ b̄ : Δ`, the arguments of an instance;
-* `Σ; Γ ⊢ Θ : κ` and `Σ; Γ ⊢ Θ₁ ≡ Θ₂ : κ`, telescopes in a sort, and `Σ; Γ ⊢ d̄ : κ`, destructors
-  in a sort;
-* `Σ ⊢ f.{s̄; l̄; p̄} : A ▶ m ◀ p ≔ t`, `Σ ⊢ f.{s̄; l̄; p̄} : A ▶ m ◀ p`,
-  `Σ ⊢ data.{s̄; l̄; p̄ | C} Δ : κ where …` and `Σ ⊢ codata.{s̄; l̄; p̄ | C} Δ : κ where …`, the
-  entries of the signature.
-
-Typing and equality carry no grade, and no rule has a premise of the usage or of the ownership:
-the usage and the ownership of the entries of the signature are their own judgments, `⊢ Σ ▶` and
+Typing and equality carry no grade, and no rule has a premise of the usage or of the ownership: the
+usage and the ownership of the entries of the signature are their own judgments, `⊢ Σ ▶` and
 `⊢ Σ ◀`, which `Sic/Core/Usage.lean` and `Sic/Core/Ownership.lean` define.
 An entry of the signature is checked for each instance of its sort and grade variables, once with
-its level variables, so that its rules quantify over the instances; a type declaration only at the
-instances that its constraint admits.
+its level variables, so that its rules quantify over the instances.
+A type declaration is checked only at the instances that its constraint admits.
 A variable `x` is fresh in its context by construction, being a de Bruijn index, so that the
-conditions `x ∉ Γ` disappear; the condition that the names of a signature are fresh remains.
+conditions `x ∉ Γ` disappear.
+The condition that the names of a signature are fresh remains.
 
-ADE have no second-order variables, no constants, no sorts of propositions and no declarations,
-and their typing has a context of definitions instead of a signature.
+ADE have no second-order variables, no constants, no sorts of propositions and no declarations, and
+their typing has a context of definitions instead of a signature.
 -/
 
 @[expose] public section
@@ -39,7 +32,9 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-! ## Judgments -/
+/-! ## Judgments
+
+The judgments are mutually inductive, since their rules have premises of one another. -/
 
 mutual
 
@@ -60,8 +55,7 @@ inductive WfSig : Signature → Prop where
   | constantDeclaration {sig : Signature} {c : ConstantDeclaration}
       (h : WfConstantDeclaration sig c)
       (fresh : ∀ e ∈ sig, c.name ∉ e.names) : WfSig (.constantDeclaration c :: sig)
-  /-- A type declaration, whose names of types are distinct, and none of them the name of a
-  lifting.
+  /-- A type declaration, whose names of types are distinct, and none of them the name of a lifting.
   RFC: `\mathsf{sig}_{\mathsf{data}}`
   RFC: `\mathsf{sig}_{\mathsf{codata}}` -/
   | typeDeclaration {sig : Signature} {decl : TypeDeclaration}
@@ -172,8 +166,8 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
   ADE: [`var`][ADE], in `Definition/Typed.agda`. -/
   | var {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {x : Var Γ .var} {A : Term k Γ}
       (hctx : WfCtx sig ctx) (hx : ctx.VarIn x A) : HasType sig ctx (.var₀ x) A
-  /-- An application of a second-order variable to arguments of its telescope has its type, in
-  which the arguments are substituted for the variables of the telescope.
+  /-- An application of a second-order variable to arguments of its telescope has its type, in which
+  the arguments are substituted for the variables of the telescope.
   RFC: `\mathsf{var}_X` -/
   | secondOrder {sig : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter}
       {ψ : ResultOwnership Grade ps.length} {ctx : Context k Γ} {X : Var Γ (.secondOrder ps ψ)}
@@ -203,8 +197,7 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
   RFC: `\Omega` -/
   | prop {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {l : Level k}
       (hctx : WfCtx sig ctx) : HasType sig ctx (.sort ⟨.prop, l⟩) (.sort ⟨.type, .succ l⟩)
-  /-- An instance of a declared type that its constraint admits, whose arguments are arguments of
-  its parameters, is in the sort of its type declaration.
+  /-- An instance of a declared type is in the sort of its type declaration.
   RFC: `D` -/
   | inst {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {decl : TypeDeclaration}
       {D : Name} {ζ : Instance decl.sorts decl.grades → GradeVector decl.scope.length}
@@ -232,8 +225,7 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
       {l : Level k} {A t : Term k Γ} (hA : HasType sig ctx A (.sort ⟨s, l⟩))
       (ht : HasType sig ctx t A) : HasType sig ctx (.refl s l A t) (.equality s l A t t)
   /-- The transport of a term of the motive at the first of two terms of a type of a sort, along a
-  proof of their equality, is a term of the motive at the second; the motive is a type of a sort `κ`
-  over a term of the type.
+  proof of their equality, is a term of the motive at the second.
   The motive of its counterpart in ADE also binds the proof.
   RFC: `\mathsf{transp}`
 
@@ -245,9 +237,7 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
       (ht : HasType sig ctx t (.equality s l A t₁ t₂))
       (hu : HasType sig ctx u (C.subst₀ (Subst₀.single t₁))) :
       HasType sig ctx (.transp A t₁ t₂ C t u) (C.subst₀ (Subst₀.single t₂))
-  /-- The proof by extensionality of the equality of two propositions of `Ω_l` that imply each
-  other, by a proof `t` of `B` from a proof `x` of `A` and a proof `u` of `A` from a proof `y` of
-  `B`, as terms of `Ω_l`.
+  /-- The proof by extensionality of the equality of two propositions that imply each other.
   RFC: `\mathsf{propext}` -/
   | propExt {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {l : Level k}
       {A B : Term k Γ} {t u : Term k (.var :: Γ)} (hA : HasType sig ctx A (.sort ⟨.prop, l⟩))
@@ -255,22 +245,10 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
       (ht : HasType sig (ctx.var A) t (B.rename Ren.weaken))
       (hu : HasType sig (ctx.var B) u (A.rename Ren.weaken)) :
       HasType sig ctx (.propExt l A B t u) (.equality .type (.succ l) (.sort ⟨.prop, l⟩) A B)
-  /-- The proof by coinduction of the equality of two terms `t₁` and `t₂` of the instance
-  `T_h = D_h.{s̄'; l̄'; p̄'} ā` it carries, which the constraint admits and whose arguments are
-  arguments of the parameters, at the sort `s_l` of the block at the instance, with a relation
-  `A_j` for each instance `T_j = D_j.{s̄'; l̄'; p̄'} ā` of a type of the block, a proposition of
-  `Ω_l'` over two terms `x₁` and `x₂` of `T_j`, a proof `t` that `A_h` relates `t₁` and `t₂`, and a
-  branch `g_ji` for each case of the block: the branch of a destructor `d_ji`, at the position
-  `hd` in the destructors `(d̄_ji,1 | d_ji : (Θ_ji ⊢ B_ji ◀ ψ_ji) ▶ p_ji; q_ji ◀ ς_ji | d̄_ji,2)`
-  of `T_j` at the instance, is a term over `x₁`, `x₂`, a proof `y` of `A_j` and the variables
-  `z̄_ji` of the telescope of `d_ji`, of the equality
-  `x₁.d_ji(z̄_ji) ∼.{s_ji; l_ji}_B_ji x₂.d_ji(z̄_ji)`, at the sort `κs i = (s_ji)_l_ji` of the
-  result, if `d_ji` is not recursive, and of `A_j'` at `x₁.d_ji(z̄_ji)` and `x₂.d_ji(z̄_ji)` if the
-  result of `d_ji` is the type `D_j'` of the block.
+  /-- The proof by coinduction of the equality of two terms of a codata type, by a relation over two
+  terms `x₁` and `x₂` of each type of the block and a branch for each case of the block.
   The telescope and the result of each destructor are the same at the observations of `x₁` by the
-  destructors `d̄_ji,1` before it and at those of `x₂`, so that no destructor depends on an earlier
-  one.
-  There are as many relations as types and as many branches as cases.
+  destructors before it and at those of `x₂`, so that no destructor depends on an earlier one.
   The positions `h'` of the type of the terms in the block, `j` of a type and `i` of a case give the
   relations and the branches, as the order of the declaration does.
   RFC: `\mathsf{coind}` -/
@@ -389,9 +367,8 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
         (.equality ((decl.sort hqp.inst).substLevels (ls.getFin hl)).quality
           ((decl.sort hqp.inst).substLevels (ls.getFin hl)).level
           (.inst D qs ls ps as) t₁ t₂)
-  /-- A constructor of a data type, applied to arguments of its fields at the instance it carries,
-  which the constraint admits and whose arguments are arguments of the parameters, is a term of this
-  instance.
+  /-- A constructor of a data type, applied to arguments of its fields, is a term of the instance
+  that it carries.
   RFC: `c` -/
   | ctor {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {decl : TypeDeclaration}
       {D : Name} {T : DataType decl.sorts decl.grades decl.levels decl.scope}
@@ -405,13 +382,9 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
       {ts : Args k Γ (con.params hqp.inst)}
       (hts : HasArgs sig ctx ts (con.fieldsAt hqp.inst (ls.getFin hl) as)) :
       HasType sig ctx (.ctor D qs ls ps as con.name ts.terms) (.inst D qs ls ps as)
-  /-- A recursor on a term of the instance it carries, which the constraint admits and whose
-  arguments are arguments of the parameters, with a motive for each type of the block, a type of the
-  sort `κ` that the recursor carries, over a term of the instance of this type, and a branch for
-  each case of the block, a term of the motive of its type at its constructor applied to the
-  variables of its fields, in the context extended by its fields and by its recursive results, has
-  the motive of the type of the term at the term; the motives on a block of propositions that has a
-  constructor are propositions.
+  /-- A recursor on a term of a data type, with a motive for each type of the block and a branch for
+  each case of the block, has the motive of the type of the term at the term.
+  The motives on a block of propositions that has a constructor are propositions.
   The positions `h'` of the type of the term in the block, `j` of a type and `i` of a case give the
   motives and the branches, as the order of the declaration does.
   RFC: `\mathsf{rec}`
@@ -457,12 +430,9 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
       (hκ : (decl.sort hqp.inst).quality = .prop → decl.cases ≠ [] →
         κ.quality = .prop) :
       HasType sig ctx (.recursor r ς χ D qs ls ps as t κ Cs us) (C.subst₀ (Subst₀.single t))
-  /-- An observation of a term of the instance it carries, which the constraint admits and whose
-  arguments are arguments of the parameters, by one of the destructors of its codata type, at the
-  position `hd` in the destructors `d̄ = (d̄₁ | d : (Θ ⊢ B ◀ ψ) ▶ p; q ◀ ς | d̄₂)` of the type at
-  the instance, applied to arguments of its telescope, has its result, the destructors `d̄₁` before
-  it being the observations of the term by them, and the arguments substituted for the variables of
-  the telescope.
+  /-- An observation of a term of a codata type by one of its destructors, applied to arguments of
+  its telescope, has the result of the destructor at the observations of the term by the destructors
+  before it and at the arguments.
   RFC: `d`
 
   ADE: [`_∘ⱼ_`][ADE], in `Definition/Typed.agda`.
@@ -487,13 +457,11 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
       HasType sig ctx (.obs D qs ls ps as t d bs.terms)
         (((B.substLevels (ls.getFin hl)).subst
           (Subst.liftN _ (hd.obsSubstOf D qs ls ps as t))).instantiate bs)
-  /-- A corecursor of the instance it carries, which the constraint admits and whose arguments are
-  arguments of the parameters, from a state, arguments of the state of its type, with a state for
-  each type of the block, a telescope of a sort `κs j`, and a branch for each case of the block, is
-  a term of the instance: the branch of a destructor `d`, at the position `hd` in the destructors
-  `d̄ = (d̄₁ | d : (Θ ⊢ B ◀ ψ) ▶ p; q ◀ ς | d̄₂)` of its type `T'` at the instance, is a term of its
-  result over the variables `ȳ` of the state of `T'` and those of the telescope of `d`, the
-  destructors `d̄₁` before it being the observations of the corecursor of `T'` from `ȳ`.
+  /-- A corecursor from a state, with a state for each type of the block and a branch for each case
+  of the block, is a term of the instance that it carries.
+  The branch of a destructor is a term of its result over the variables of the state of its type and
+  those of its telescope, at the observations by the destructors before it of the corecursor of its
+  type from these variables.
   The positions `h'` of the type of the corecursor in the block, `j` of a type and `i` of a case
   give the states and the branches, as the order of the declaration does.
   RFC: `\mathsf{corec}` -/
@@ -654,8 +622,8 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
       (hu : EqTerm sig ctx u u' (C.subst₀ (Subst₀.single t₁))) :
       EqTerm sig ctx (.transp A t₁ t₂ C t u) (.transp A' t₁' t₂' C' t' u')
         (C.subst₀ (Subst₀.single t₂))
-  /-- A transport between two equal instances of its motive, those at the two terms of the
-  equality, is its term.
+  /-- A transport between two equal instances of its motive, those at the two terms of the equality,
+  is its term.
   RFC: `\mathsf{transp}_\mathsf{same}` -/
   | transpSame {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {s : Quality}
       {l : Level k} {κ : Universe k} {A t₁ t₂ t u : Term k Γ} {C : Term k (.var :: Γ)}
@@ -665,8 +633,7 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
       (hu : HasType sig ctx u (C.subst₀ (Subst₀.single t₁)))
       (hCC : EqTerm sig ctx (C.subst₀ (Subst₀.single t₁)) (C.subst₀ (Subst₀.single t₂)) (.sort κ)) :
       EqTerm sig ctx (.transp A t₁ t₂ C t u) u (C.subst₀ (Subst₀.single t₂))
-  /-- Two applications of the same constructor, at equal arguments of the instance, at equal levels
-  and at equal arguments of its fields, are equal.
+  /-- Two applications of the same constructor at equal arguments of its fields are equal.
   RFC: `c_\equiv` -/
   | ctor {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {decl : TypeDeclaration}
       {D : Name} {T : DataType decl.sorts decl.grades decl.levels decl.scope}
@@ -683,10 +650,9 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
       (hts : EqArgs sig ctx ts us (con.fieldsAt hqp.inst (ls₁.getFin hl₁) as₁)) :
       EqTerm sig ctx (.ctor D qs ls₁ ps as₁ con.name ts.terms)
         (.ctor D qs ls₂ ps as₂ con.name us.terms) (.inst D qs ls₁ ps as₁)
-  /-- Two recursors at equal arguments of the instance, at equal levels, on equal terms, with equal
-  motives of the same sort and equal branches, with the same ownerships of the results of their
-  nested fields, are equal, when the fields have the recursive results of both; the branches are
-  equal in the context of the results of the first.
+  /-- Two recursors on equal terms, with equal motives and equal branches, are equal when they give
+  the results of their nested fields the same ownerships.
+  The branches are equal in the context of the recursive results of the first recursor.
   RFC: `\mathsf{rec}_\equiv`
 
   ADE: [`natrec-cong`][ADE], in `Definition/Typed.agda`.
@@ -748,8 +714,8 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
         κ.quality = .prop) :
       EqTerm sig ctx (.recursor r ς χ D qs ls₁ ps as₁ t₁ κ Cs₁ us₁)
         (.recursor r ς χ D qs ls₂ ps as₂ t₂ κ Cs₂ us₂) (C₁.subst₀ (Subst₀.single t₁))
-  /-- Two observations by the same destructor, at equal arguments of the instance, at equal levels,
-  of equal terms, at equal arguments of its telescope, are equal.
+  /-- Two observations by the same destructor of equal terms, at equal arguments of its telescope,
+  are equal.
   RFC: `d_\equiv`
 
   ADE: [`app-cong`][ADE], in `Definition/Typed.agda`.
@@ -778,11 +744,9 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
         (((B.substLevels (ls₁.getFin hl₁)).subst
           (Subst.liftN _ (hd.obsSubstOf D qs ls₁ ps as₁ t₁))).instantiate
             bs₁)
-  /-- Two corecursors of the same type, at equal arguments of the instance, at equal levels, from
-  equal states, with equal states and equal branches, are equal: the branch of a destructor `d` of a
-  type `T'` of the block is over the variables of the state of `T'` and those of the telescope of
-  `d`, the destructors before it being the observations of the first corecursor of `T'` from the
-  variables of its state, as `(corec)` types it.
+  /-- Two corecursors of the same type, from equal states, with equal states and equal branches, are
+  equal.
+  The branches are equal as `(corec)` types them, at the observations of the first corecursor.
   RFC: `\mathsf{corec}_\equiv`
 
   ADE: [`prod-cong`][ADE], in `Definition/Typed.agda`. -/
@@ -844,11 +808,9 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
                 (Term.corecAt r T'.name qs ls₁ ps as₁ Ss₁ gs₁ ps'')))))) :
       EqTerm sig ctx (.corec r D qs ls₁ ps as₁ ss₁.terms Ss₁ gs₁)
         (.corec r D qs ls₂ ps as₂ ss₂.terms Ss₂ gs₂) (.inst D qs ls₁ ps as₁)
-  /-- A recursor on a constructor applied to arguments of its fields, with the premises of `(rec)`,
-  is equal to the branch of the constructor, the case `i` of the block, with the arguments
-  substituted for the variables of the fields and, for those of the recursive results, the
-  recursive results of these arguments, where the result of a term of a type of the block is the
-  recursor on it, at the same instance, with the same motives and the same branches.
+  /-- A recursor on a constructor applied to arguments of its fields is equal to the branch of the
+  constructor at these arguments and at their recursive results, the recursors on those of their
+  terms whose types are of the block.
   RFC: `\iota`
 
   ADE: [`natrec-zero`][ADE], in `Definition/Typed.agda`.
@@ -904,10 +866,9 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
       EqTerm sig ctx (.recursor r ς χ D qs ls ps as (.ctor D qs ls ps as con.name ts.terms) κ Cs us)
         ((u.instantiate (rs.rename (Ren.weakenN _))).instantiate ts)
         (C.subst₀ (Subst₀.single (.ctor D qs ls ps as con.name ts.terms)))
-  /-- A term `e` over a term `t` of a data type with a single constructor whose fields have no
-  recursive result, the case `i` of the block, is equal to the recursor on `t`, with the premises of
-  `(rec)`, whose motive of the type is that of `e` and whose branch of the constructor is `e` at the
-  constructor applied to its fields.
+  /-- A term over a term of a data type with a single constructor whose fields have no recursive
+  result is equal to the recursor on this term whose branch is the term at the constructor applied
+  to its fields.
   Its counterpart in ADE is for the unit type with η-equality.
   RFC: `\eta_c`
 
@@ -952,10 +913,8 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
         κ.quality = .prop) :
       EqTerm sig ctx (e.subst₀ (Subst₀.single t)) (.recursor r ς χ D qs ls ps as t κ Cs us)
         (C.subst₀ (Subst₀.single t))
-  /-- An observation of a corecursor by the destructor of the case `i` of the block, a destructor of
-  the type of the corecursor, applied to arguments of its telescope, with the premises of `(corec)`,
-  is equal to the branch of the destructor, with the terms of the state substituted for the
-  variables of the state and the arguments for those of the telescope.
+  /-- An observation of a corecursor by a destructor of its type, applied to arguments of its
+  telescope, is equal to the branch of the destructor at the state and at the arguments.
   RFC: `\beta`
 
   ADE: [`β-red`][ADE], in `Definition/Typed.agda`.
@@ -1025,11 +984,8 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
         (((B₀.substLevels (ls.getFin hl)).subst
           (Subst.liftN _ (hd.obsSubstOf D qs ls ps as
             (Term.corec r D qs ls ps as ss.terms Ss gs)))).instantiate bs)
-  /-- Two terms of the instance of a codata type without recursive destructor, whose arguments are
-  arguments of the parameters, whose observations by each destructor, at the position `hd` in the
-  destructors `d̄ = (d̄₁ | d : (Θ ⊢ B ◀ ψ) ▶ p; q ◀ ς | d̄₂)` of the type at the instance, are
-  equal over the variables of its telescope, the destructors `d̄₁` before it being the observations
-  of the first term by them, are equal.
+  /-- Two terms of a codata type without recursive destructor whose observations by each destructor
+  are equal are equal.
   The premise `hr` is not needed by the soundness: comparing two terms by their observations ends
   only when no observation gives a term of the block again.
   RFC: `\eta_d`
@@ -1059,16 +1015,15 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
             (Subst.liftN _ (hd.obsSubstOf D qs ls ps as t)))) :
       EqTerm sig ctx t u (.inst D qs ls ps as)
 
-/-- `Σ; Γ ⊢ t̄ : Θ`: the arguments are typed by the telescope, each argument instantiating the types
-after it, whose grades typing ignores. -/
+/-- `Σ; Γ ⊢ t̄ : Θ`: the arguments are typed by the telescope, whose grades the typing ignores. -/
 inductive HasArgs : Signature → {k : Nat} → {Γ : Scope} → {ps : List Parameter} → Context k Γ →
     Args k Γ ps → Telescope k Γ ps → Prop where
   /-- No argument for the empty telescope.
   RFC: `\mathsf{tel}_\varepsilon` -/
   | nil {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} (hctx : WfCtx sig ctx) :
       HasArgs sig ctx .nil .nil
-  /-- The first argument, of the type of the first entry, and the others, of the telescope that
-  it instantiates.
+  /-- The first argument, of the type of the first entry, and the others, of the telescope that it
+  instantiates.
   RFC: `\mathsf{tel}_{,}` -/
   | cons {sig : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter} {ctx : Context k Γ}
       {q : Grade} {p : Parameter}
@@ -1092,8 +1047,7 @@ inductive EqArgs : Signature → {k : Nat} → {Γ : Scope} → {ps : List Param
       (ht : EqTerm sig ctx t u A) (hts : EqArgs sig ctx ts us (Θ.subst₀ (Subst₀.single t))) :
       EqArgs sig ctx (.cons t ts) (.cons u us) (.cons q p A Θ)
 
-/-- `Σ; Γ ⊢ ā : Δ`: the arguments of an instance are typed by its parameters, each argument
-instantiating the types after it. -/
+/-- `Σ; Γ ⊢ ā : Δ`: the arguments of an instance are typed by its parameters. -/
 inductive HasInstanceArgs : Signature → {k : Nat} → {Γ Δ : Scope} → Context k Γ →
     InstanceArgs k Γ Δ → Context k Δ → Prop where
   /-- No argument for the empty parameters.
@@ -1148,18 +1102,15 @@ inductive EqInstanceArgs : Signature → {k : Nat} → {Γ Δ : Scope} → Conte
       EqInstanceArgs sig ctx (.snoc (e := .secondOrder ps ψ) as₁ B₁)
         (.snoc (e := .secondOrder ps ψ) as₂ B₂) (params.secondOrder Θ A ψ)
 
-/--
-`Σ; Γ ⊢ Θ : κ`: the telescope lives in the sort `κ`, each of its types living in a sort that `κ`
-bounds, and an entry whose type is a proposition has a grade without use at run time.
--/
+/-- `Σ; Γ ⊢ Θ : κ`: the telescope lives in the sort `κ`. -/
 inductive WfTelescope : Signature → {k : Nat} → {Γ : Scope} → {ps : List Parameter} → Context k Γ →
     Telescope k Γ ps → Universe k → Prop where
   /-- The empty telescope lives in every sort.
   RFC: `\mathsf{tel}_{\kappa\varepsilon}` -/
   | nil {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {κ : Universe k}
       (hctx : WfCtx sig ctx) : WfTelescope sig ctx .nil κ
-  /-- The first entry, whose type lives in a sort that `κ₂` bounds, with a grade without use at
-  run time if it is a proposition, and the others.
+  /-- The first entry, whose type lives in a sort that `κ₂` bounds, with a grade without use at run
+  time if it is a proposition, and the others.
   RFC: `\mathsf{tel}_{\kappa,}` -/
   | cons {sig : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter} {ctx : Context k Γ}
       {q : Grade}
@@ -1169,9 +1120,8 @@ inductive WfTelescope : Signature → {k : Nat} → {Γ : Scope} → {ps : List 
       WfTelescope sig ctx (.cons q p A Θ) κ₂
 
 /-- `Σ; Γ ⊢ Θ : κ̄ ≤ l`: the types of the telescope `Θ` live in the sorts `κ̄`, one for each entry,
-whose levels are below `l`, and an entry whose type is a proposition has a grade without use at run
-time, as in a telescope in a sort; the packing of `Θ` needs the sort of each entry, which the
-telescope does not give. -/
+whose levels are below `l`.
+The packing of `Θ` needs the sort of each entry, which the telescope does not give. -/
 inductive WfTelescopeSorts : Signature → {k : Nat} → {Γ : Scope} → {ps : List Parameter} →
     Context k Γ → Telescope k Γ ps → List (Universe k) → Level k → Prop where
   /-- The empty telescope, of no sort, below every level.
@@ -1188,11 +1138,7 @@ inductive WfTelescopeSorts : Signature → {k : Nat} → {Γ : Scope} → {ps : 
       (hp : κ.quality = .prop → p.usage.mode ≠ .oneOne) :
       WfTelescopeSorts sig ctx (.cons q p A Θ) (κ :: κs) l
 
-/--
-`Σ; Γ ⊢ Θ₁ ≡ Θ₂ : κ`: the telescopes are equal in the sort `κ`, entry by entry, with the same
-grades, their types being equal types of a sort that `κ` bounds, and an entry whose type is a
-proposition has a grade without use at run time.
--/
+/-- `Σ; Γ ⊢ Θ₁ ≡ Θ₂ : κ`: the telescopes are equal in the sort `κ`. -/
 inductive EqTelescope : Signature → {k : Nat} → {Γ : Scope} → {ps : List Parameter} →
     Context k Γ → Telescope k Γ ps → Telescope k Γ ps → Universe k → Prop where
   /-- The empty telescope is equal to itself in every sort.
@@ -1213,21 +1159,14 @@ inductive EqTelescope : Signature → {k : Nat} → {Γ : Scope} → {ps : List 
 /--
 `Σ; Γ ⊢_𝒟 Θ : κ`: the fields `Θ` of a constructor of the block of data types `decl`, at the instance
 `ι` of its sort and grade variables, live in the sort `κ`, in the context `Γ` of the parameters
-extended by the fields before them that are not recursive, where `ā` are the parameters
-themselves.
-A field whose type is an instance of a type of the block is recursive: its type is this type at the
-instance of the block, at its level variables and at the parameters themselves, and no field after
-it depends on it, so that it does not extend the context.
-A field whose nesting is that of an instance is nested: its type is a type `A₀` at the types of the
-block, at the instance of the block, at its level variables and at the parameters themselves, in
-place of type variables `X̄ : κ`, one for each type of the block, in which `A₀` is strictly
-positive; `κ` is a universe, and no field after it depends on it.
-The type of a field that is neither recursive nor nested has a nesting without position, and lives
-in a sort that `κ` bounds, with a grade without use at run time if it is a proposition, in the
-signature `Σ`, which the block does not extend, so that no type of the block occurs in it.
-The RFC writes the parameters themselves as the variables `x̄_Δ`, the same under every field; the
-Lean carries them as the arguments `ā` of the parameters in the scope of the fields, the identity
-renamed under the fields before, since de Bruijn indices shift under each field.
+extended by the fields before them that are not recursive, where `ā` are the parameters themselves.
+A field whose type is an instance of a type of the block is recursive, and a field whose nesting is
+that of an instance is nested.
+The fields are checked in the signature `Σ`, which the block does not extend, so that the types of
+the block occur only in the recursive and the nested fields.
+The RFC writes the parameters themselves as the variables `x̄_Δ`, the same under every field.
+The Lean carries them as the arguments `ā` of the parameters in the scope of the fields, the
+identity renamed under the fields before, since de Bruijn indices shift under each field.
 -/
 inductive WfFields : Signature → (decl : TypeDeclaration) → Instance decl.sorts decl.grades →
     {Γ : Scope} → InstanceArgs decl.levels Γ decl.scope → Context decl.levels Γ →
@@ -1239,8 +1178,7 @@ inductive WfFields : Signature → (decl : TypeDeclaration) → Instance decl.so
       {Γ : Scope} {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ}
       {κ : Universe decl.levels}
       (hctx : WfCtx sig ctx) : WfFields sig decl ι as ctx .nil κ
-  /-- A first field whose type has no position and lives in a sort that `κ` bounds, and the
-  others, in the context extended by it.
+  /-- A first field whose type has no position, and the others, in the context extended by it.
   RFC: `\mathsf{fields}_{,}` -/
   | cons {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ}
@@ -1251,8 +1189,7 @@ inductive WfFields : Signature → (decl : TypeDeclaration) → Instance decl.so
       (hp : κ₁.quality = .prop → p.usage.mode ≠ .oneOne) :
       WfFields sig decl ι as ctx (.cons q p A Θ) κ
   /-- A first field that is recursive, a type `D` of the block at the instance of the block and at
-  the parameters, with a grade without use at run time if the block is a block of propositions, and
-  the others, which do not depend on it, in the same context.
+  the parameters, and the others, which do not depend on it, in the same context.
   RFC: `\mathsf{fields}_{\mathsf{rec}}` -/
   | recursive {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ}
@@ -1260,12 +1197,9 @@ inductive WfFields : Signature → (decl : TypeDeclaration) → Instance decl.so
       {κ : Universe decl.levels} (hD : D ∈ decl.names) (hΘ : WfFields sig decl ι as ctx Θ κ)
       (hp : κ.quality = .prop → p.usage.mode ≠ .oneOne) :
       WfFields sig decl ι as ctx (.cons q p (decl.blockInstance ι D as) (Θ.rename Ren.weaken)) κ
-  /-- A first field that is nested, the type `A₀` at the types of the block, at the instance of the
-  block and at the parameters, in place of its type variables `X̄`, one of the universe `κ` for each
-  type of the block: its nesting is that of an instance, `A₀` lives in a sort that `κ` bounds, in
-  the context extended by `X̄`, and is strictly positive in each of them, in a signature that holds
-  the prelude, with a grade without use at run time if it is a proposition, and the others, which do
-  not depend on it, in the same context.
+  /-- A first field that is nested, a type `A₀` at the types of the block in place of its type
+  variables `X̄`, one for each type of the block, in each of which `A₀` is strictly positive, and
+  the others, which do not depend on it, in the same context.
   RFC: `\mathsf{fields}_\lambda` -/
   | nested {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ}
@@ -1288,23 +1222,15 @@ inductive WfFields : Signature → (decl : TypeDeclaration) → Instance decl.so
 `Σ; Γ ⊢_{𝒟; Π} d̄ : κ`: the destructors `d̄` of a codata type of the block `decl`, at the instance
 `ι` of its sort and grade variables, live in the sort `κ = s_l`, in the context `Γ` of the
 parameters extended by the destructors before them that are not recursive and whose results have no
-position, where `ā` are the parameters themselves and `ν` gives the nestings of the variables,
-those of the parameters `Π` in which the type is strictly positive: the arguments of each
-destructor live in the universe `U_l`, and each destructor that is not recursive and whose result
-has no position is a second-order variable of the context of the destructors after it.
+position, where `ā` are the parameters themselves and `ν` gives the nestings of the variables, those
+of the parameters `Π` in which the type is strictly positive.
 The result of a destructor has a position when a parameter of `Π` occurs in it, below instances of
-declared types: no destructor after it depends on it, so that it does not extend the context.
-A destructor whose result is an instance of a type of the block is recursive: its result is this
-type at the instance of the block, at its level variables and at the parameters themselves, with a
-grade without use at run time if the block is a block of propositions, and no destructor after it
-depends on it, so that it does not extend the context.
-The result of a destructor that is not recursive lives in a sort that `κ` bounds, with a grade
-without use at run time if it is a proposition.
+declared types, and a destructor whose result is an instance of a type of the block is recursive.
 The arguments and the results are checked in the signature `Σ`, which the block does not extend, so
 that the types of the block occur only as the results of the recursive destructors.
-The RFC writes the parameters themselves as the variables `x̄_Δ`; the Lean carries them as the
-arguments `ā` of the parameters, renamed under the destructors before and under the arguments, as
-for the fields.
+The RFC writes the parameters themselves as the variables `x̄_Δ`.
+The Lean carries them as the arguments `ā` of the parameters, renamed under the destructors before
+and under the arguments, as for the fields.
 -/
 inductive WfDestructors : Signature → (decl : TypeDeclaration) → Instance decl.sorts decl.grades →
     {Γ : Scope} → {ns : List Name} → Nesting Nat Γ → InstanceArgs decl.levels Γ decl.scope →
@@ -1315,10 +1241,8 @@ inductive WfDestructors : Signature → (decl : TypeDeclaration) → Instance de
       {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope}
       {ctx : Context decl.levels Γ} {κ : Universe decl.levels} (hctx : WfCtx sig ctx) :
       WfDestructors sig decl ι @ν as ctx .nil κ
-  /-- A first destructor that is not recursive and whose result has no position, whose arguments
-  live in the universe of the level of `κ` and whose result lives in a sort that `κ` bounds, with a
-  grade without use at run time if it is a proposition, and the others, in the context extended by
-  it.
+  /-- A first destructor that is not recursive and whose result has no position, and the others, in
+  the context extended by it.
   RFC: `\bar d_{\kappa|}` -/
   | cons {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope} {d : Name}
@@ -1334,10 +1258,8 @@ inductive WfDestructors : Signature → (decl : TypeDeclaration) → Instance de
       (hds : WfDestructors sig decl ι (Nesting.lift @ν) (as.rename Ren.weaken)
         (ctx.secondOrder Θ B ψ) ds κ) :
       WfDestructors sig decl ι @ν as ctx (.cons (d := d) p q ς Θ B ψ ds) κ
-  /-- A first destructor that is not recursive and whose result has a position, whose arguments
-  live in the universe of the level of `κ` and whose result lives in a sort that `κ` bounds, with a
-  grade without use at run time if it is a proposition, and the others, which do not depend on it,
-  in the same context.
+  /-- A first destructor that is not recursive and whose result has a position, and the others,
+  which do not depend on it, in the same context.
   RFC: `\bar d_{\kappa\lambda}` -/
   | nested {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope} {d : Name}
@@ -1351,10 +1273,9 @@ inductive WfDestructors : Signature → (decl : TypeDeclaration) → Instance de
       (hp : κ₁.quality = .prop → p.mode ≠ .oneOne)
       (hds : WfDestructors sig decl ι @ν as ctx ds κ) :
       WfDestructors sig decl ι @ν as ctx (.cons (d := d) p q ς Θ B ψ (ds.rename Ren.weaken)) κ
-  /-- A first destructor that is recursive, whose arguments live in the universe of the level of `κ`
-  and whose result is a type `D` of the block at the instance of the block and at the parameters,
-  with a grade without use at run time if the block is a block of propositions, and the others,
-  which do not depend on it, in the same context.
+  /-- A first destructor that is recursive, whose result is a type `D` of the block at the instance
+  of the block and at the parameters, and the others, which do not depend on it, in the same
+  context.
   RFC: `\bar d_{\kappa\mathsf{rec}}` -/
   | recursive {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope} {d : Name}
@@ -1372,13 +1293,6 @@ inductive WfDestructors : Signature → (decl : TypeDeclaration) → Instance de
 `Σ ⊢ 𝒟`: the type declaration is well formed.
 No entry of the signature introduces the name of one of its types, so that an instance of a type of
 this name is an instance of the block.
-A block of data types is well formed when its constraint `C` admits an instance of the sort and
-grade variables and, for each instance it admits, the parameters `Δ` form a context and the fields
-of each constructor live in the sort `κ` and are strictly positive in each parameter in which their
-type declares that it is; the constructors of each type have distinct names.
-The fields may be recursive, as the judgment of the fields allows.
-A block of codata types likewise, with the destructors of each type in place of its constructors,
-which may be recursive, as the judgment of the destructors allows.
 The strict positivity reads the parameters that the types of the block itself declare, for its
 recursive fields and destructors, and those that the codata types of the signature without recursive
 destructor declare.

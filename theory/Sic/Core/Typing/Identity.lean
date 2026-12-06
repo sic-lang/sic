@@ -7,9 +7,10 @@ import Sic.Core.Typing.Presuppositions
 /-!
 # Typing of the Parameters Themselves
 
-The parameters of a well-formed context, as the arguments of an instance in their own scope, are
-arguments of the context: the types of a type declaration name its own types at the parameters
-themselves, and the lifting of a codata type declares a term of the type at them.
+This module proves that the parameters of a well-formed context, as the arguments of an instance in
+their own scope, are arguments of the context.
+The types of a type declaration name its own types at the parameters themselves, and the lifting of
+a codata type declares a term of the type at them.
 
 Each parameter is the abstraction of its variable over the variables of its telescope, so the proof
 types these variables as arguments of the telescope, in the context extended by it, and then the
@@ -27,10 +28,11 @@ open Sic.Grading
 
 variable {sig : Signature} {k : Nat}
 
-/-! ## Variables of a Telescope -/
+/-! ## Variables of a Telescope
 
-/-- The renaming of a context in the context extended by a telescope is typed, when the context
-extended is well formed. -/
+In the context extended by a telescope, the variables of the telescope are arguments of it, and a
+second-order variable applied to the variables of its telescope is a term of its type. -/
+
 theorem TypedRen.weakenN {Γ : Scope} : {ps : List Parameter} → {ctx : Context k Γ} →
     {Θ : Telescope k Γ ps} → WfCtx sig (ctx.append Θ) →
       TypedRen sig (ctx.append Θ) (Ren.weakenN ps.length) ctx
@@ -49,7 +51,6 @@ theorem TypedRen.weakenN {Γ : Scope} : {ps : List Parameter} → {ctx : Context
     match WfCtx.of_append (Γ := .var :: Γ) h with
     | .var hA => (TypedRen.weakenN (Γ := .var :: Γ) h).comp (TypedRen.weaken (.var hA))
 
-/-- The variables of a telescope are arguments of it, in the context extended by it. -/
 theorem HasArgs.bound {Γ : Scope} : {ps : List Parameter} → {ctx : Context k Γ} →
     {Θ : Telescope k Γ ps} → WfCtx sig (ctx.append Θ) →
       HasArgs sig (ctx.append Θ) (Args.bound ps) (Θ.rename (Ren.weakenN ps.length))
@@ -72,8 +73,6 @@ theorem HasArgs.bound {Γ : Scope} : {ps : List Parameter} → {ctx : Context k 
             | .succ _ => rfl) Θ)
     exact e ▸ HasArgs.bound (Γ := .var :: Γ) h
 
-/-- A second-order variable, as an abstraction over the variables of its telescope, is a term of its
-type, in the context extended by its telescope. -/
 theorem HasType.eta {Γ : Scope} {ps : List Parameter} {ψ : ResultOwnership Grade ps.length}
     {ctx : Context k Γ} {X : Var Γ (.secondOrder ps ψ)} {Θ : Telescope k Γ ps}
     {A : Term k (Γ.extend ps.length)} (hX : ctx.SecondOrderIn X Θ A)
@@ -82,9 +81,11 @@ theorem HasType.eta {Γ : Scope} {ps : List Parameter} {ψ : ResultOwnership Gra
   rw [Term.instantiate_bound_rename] at ht
   exact ht
 
-/-! ## Parameters Themselves -/
+/-! ## Parameters Themselves
 
-/-- The parameters of a well-formed context, themselves, are arguments of the context. -/
+The parameters of a well-formed context are arguments of it, each the abstraction of its variable
+over the variables of its telescope. -/
+
 theorem HasInstanceArgs.identity : {Δ : Scope} → {ctx : Context k Δ} → WfCtx sig ctx →
     HasInstanceArgs sig ctx (.identity Δ) ctx
   | _, _, .empty h => .nil (.empty h)

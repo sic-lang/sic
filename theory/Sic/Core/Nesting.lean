@@ -6,25 +6,24 @@ import Sic.Core.Syntax.Terms
 /-!
 # Nesting
 
-The nesting of annex 08 of RFC 36: the positions at which the types of a block occur in the type of
-a field, as a tree, which is no position when none of them occurs, the type of the block when the
-type is an instance of it, and, when the type is an instance of another declared type, the nesting
-of each of its arguments.
-A field is recursive when its nesting is a type of the block, and nested when its nesting is that
-of an instance: the nestings of the fields of a constructor hold the names of the types of the
-block.
+This module defines the nesting of annex 08 of RFC 36: the positions at which the types of a block
+occur in the type of a field, as a tree, which is no position when none of them occurs, the type of
+the block when the type is an instance of it, and, when the type is an instance of another declared
+type, the nesting of each of its arguments.
+A field is recursive when its nesting is a type of the block, and nested when its nesting is that of
+an instance: the nestings of the fields of a constructor hold the names of the types of the block.
 
-The nesting reads the syntax alone, once, on the declaration: a substitution keeps the instances
-of a type, and so its nesting, while it may bring a type of the block where the declaration has a
+The nesting reads the syntax alone, once, on the declaration: a substitution keeps the instances of
+a type, and so its nesting, while it may bring a type of the block where the declaration has a
 parameter, which is no position of the block.
 It reads the instances only, and neither the terms nor the parameters in which a declared type is
 strictly positive: the formation of a declaration checks them.
 
 The RFC names the variables, so that one `Λ` gives their nestings to the variables it names, no
-position to the others, and their objects to the types of the block; with de Bruijn indices, the
-nestings of the variables of a scope are a function of its variables, extended by no position under
-each variable that an abstraction binds, and the objects of the types of the block a function of
-the names.
+position to the others, and their objects to the types of the block.
+With de Bruijn indices, the nestings of the variables of a scope are a function of its variables,
+extended by no position under each variable that an abstraction binds, and the objects of the types
+of the block a function of the names.
 
 ADE have no declared types, and no nesting.
 -/
@@ -35,7 +34,10 @@ namespace Sic.Core
 
 variable {k : Nat} {α : Type}
 
-/-! ## Nestings -/
+/-! ## Nestings
+
+A nesting is no position, a position that holds an object, or the nestings of the arguments of an
+instance, and the nestings of the variables of a scope are a function of its variables. -/
 
 /-- `⊥`, `h` or `(λ̄)`: the nesting of a type, the positions at which it holds what `α` gives for
 the types of a block.
@@ -54,16 +56,15 @@ def Nest.isPlain : Nest α → Bool
   | .plain => true
   | _ => false
 
-/-- `nest(λ̄)`: the nesting of an instance whose arguments have the nestings `λ̄`: no position when
-none of them has one.
+/-- `nest(λ̄)`: the nesting of an instance whose arguments have the nestings `λ̄`.
 RFC: `\mathsf{nest}_{\bar\lambda}` -/
 def Nest.ofArgs (ns : List (Nest α)) : Nest α :=
   if ns.all Nest.isPlain then .plain else .inst ns
 
 mutual
 
-/-- `λ ↦ h`: the nesting `λ` whose positions hold what `f` gives for the objects that those of
-`λ` hold.
+/-- `λ ↦ h`: the nesting `λ` whose positions hold what `f` gives for the objects that those of `λ`
+hold.
 RFC: `\mathsf{map}_\lambda` -/
 def Nest.map {β : Type} (f : α → β) : Nest α → Nest β
   | .plain => .plain
@@ -106,14 +107,15 @@ def ofArgs : {Δ : Scope} → List (Nest α) → Nesting α Δ
 
 end Nesting
 
-/-! ## Nesting of a Type -/
+/-! ## Nesting of a Type
+
+The nesting of a type reads the nestings of its variables and the objects of the types of the block,
+and has no position when none of them has one. -/
 
 mutual
 
 /-- `nest_Λ(A)`: the nesting of the type `A`, where `mark` gives the types of the block what their
-positions hold and `ν` the nestings of the variables: that of a variable applied to arguments is the
-nesting of the variable, that of an instance of a type of the block is this type, and that of an
-instance of another declared type is the nesting of its arguments.
+positions hold and `ν` the nestings of the variables.
 RFC: `\mathsf{nest}_A` -/
 def Term.nest {Γ : Scope} (mark : Name → Option α) (ν : Nesting α Γ) : Term k Γ → Nest α
   | .var x _ => ν x
@@ -123,8 +125,8 @@ def Term.nest {Γ : Scope} (mark : Name → Option α) (ν : Nesting α Γ) : Te
     | none => Nest.ofArgs (as.nest mark ν)
   | _ => .plain
 
-/-- `nest_Λ(ā)`: the nesting of each of the arguments `ā` of an instance, the last one first,
-under the variables that its abstraction binds.
+/-- `nest_Λ(ā)`: the nesting of each of the arguments `ā` of an instance, the last one first, under
+the variables that its abstraction binds.
 RFC: `\mathsf{nest}_{\bar a}` -/
 def InstanceArgs.nest {Γ Δ : Scope} (mark : Name → Option α) (ν : Nesting α Γ) :
     InstanceArgs k Γ Δ → List (Nest α)
@@ -133,14 +135,12 @@ def InstanceArgs.nest {Γ Δ : Scope} (mark : Name → Option α) (ν : Nesting 
 
 end
 
-/-- A nesting with a position is not plain. -/
 theorem Nest.isPlain_eq_false {n : Nest α} (h : n ≠ .plain) : n.isPlain = false := by
   cases n with
   | plain => exact absurd rfl h
   | direct _ => rfl
   | inst _ => rfl
 
-/-- Nestings without position stay so under a new entry. -/
 theorem Nesting.lift_plain {Γ : Scope} {e₀ : Scope.Entry} {ν : Nesting α Γ}
     (h : ∀ (e : Scope.Entry) (x : Var Γ e), ν x = .plain) :
     ∀ (e : Scope.Entry) (x : Var (e₀ :: Γ) e), Nesting.lift @ν x = .plain :=
@@ -149,7 +149,6 @@ theorem Nesting.lift_plain {Γ : Scope} {e₀ : Scope.Entry} {ν : Nesting α Γ
     | .zero => rfl
     | .succ x => h _ x
 
-/-- Nestings without position stay so under new variables. -/
 theorem Nesting.liftN_plain :
     {Γ : Scope} → (n : Nat) → {ν : Nesting α Γ} →
       (∀ (e : Scope.Entry) (x : Var Γ e), ν x = .plain) →
@@ -159,7 +158,6 @@ theorem Nesting.liftN_plain :
 
 mutual
 
-/-- A type has no position when no variable has one and no declared type holds one. -/
 theorem Term.nest_plain :
     {Γ : Scope} → {ν : Nesting α Γ} → (∀ (e : Scope.Entry) (x : Var Γ e), ν x = .plain) →
       (A : Term k Γ) → A.nest (fun _ => none) @ν = .plain
@@ -177,8 +175,6 @@ theorem Term.nest_plain :
   | _, _, _, .equality .. | _, _, _, .refl .. | _, _, _, .transp .. | _, _, _, .propExt .. => rfl
   | _, _, _, .coind .. => rfl
 
-/-- The arguments of an instance have no position when no variable has one and no declared type
-holds one. -/
 theorem InstanceArgs.nest_plain :
     {Γ Δ : Scope} → {ν : Nesting α Γ} → (∀ (e : Scope.Entry) (x : Var Γ e), ν x = .plain) →
       (as : InstanceArgs k Γ Δ) → (as.nest (fun _ => none) @ν).all Nest.isPlain = true
@@ -190,7 +186,6 @@ theorem InstanceArgs.nest_plain :
 
 end
 
-/-- The nesting of an instance has no position when none of its arguments has one. -/
 theorem Nest.isPlain_ofArgs (ns : List (Nest α)) :
     (Nest.ofArgs ns).isPlain = ns.all Nest.isPlain := by
   unfold Nest.ofArgs
@@ -203,7 +198,6 @@ theorem Nest.isPlain_ofArgs (ns : List (Nest α)) :
     rw [h]
     rfl
 
-/-- Nestings that give a position to less variables than others still do under a new entry. -/
 theorem Nesting.lift_isPlain_mono {β : Type} {Γ : Scope} {e₀ : Scope.Entry} {ν : Nesting α Γ}
     {ν' : Nesting β Γ}
     (h : ∀ (e : Scope.Entry) (x : Var Γ e), (ν' x).isPlain = true → (ν x).isPlain = true) :
@@ -214,7 +208,6 @@ theorem Nesting.lift_isPlain_mono {β : Type} {Γ : Scope} {e₀ : Scope.Entry} 
     | .zero => fun _ => rfl
     | .succ x => h _ x
 
-/-- Nestings that give a position to less variables than others still do under new variables. -/
 theorem Nesting.liftN_isPlain_mono {β : Type} :
     {Γ : Scope} → (n : Nat) → {ν : Nesting α Γ} → {ν' : Nesting β Γ} →
       (∀ (e : Scope.Entry) (x : Var Γ e), (ν' x).isPlain = true → (ν x).isPlain = true) →
@@ -223,7 +216,6 @@ theorem Nesting.liftN_isPlain_mono {β : Type} :
   | _, 0, _, _, h => h
   | _, n + 1, _, _, h => Nesting.liftN_isPlain_mono n (Nesting.lift_isPlain_mono h)
 
-/-- Nestings that give a position to the same variables still do under new variables. -/
 theorem Nesting.liftN_isPlain_congr {β : Type} {Γ : Scope} (n : Nat) {ν : Nesting α Γ}
     {ν' : Nesting β Γ}
     (h : ∀ (e : Scope.Entry) (x : Var Γ e), (ν x).isPlain = (ν' x).isPlain) :
@@ -235,8 +227,6 @@ theorem Nesting.liftN_isPlain_congr {β : Type} {Γ : Scope} (n : Nat) {ν : Nes
 
 mutual
 
-/-- A type without position, where no declared type holds one, has none at nestings that give a
-position to less variables. -/
 theorem Term.nest_isPlain_mono {β : Type} :
     {Γ : Scope} → {ν : Nesting α Γ} → {ν' : Nesting β Γ} →
       (∀ (e : Scope.Entry) (x : Var Γ e), (ν' x).isPlain = true → (ν x).isPlain = true) →
@@ -255,8 +245,6 @@ theorem Term.nest_isPlain_mono {β : Type} :
   | _, _, _, _, .equality .. | _, _, _, _, .refl .. | _, _, _, _, .transp ..
   | _, _, _, _, .propExt .. | _, _, _, _, .coind .. => fun _ => rfl
 
-/-- The arguments of an instance without position, where no declared type holds one, have none at
-nestings that give a position to less variables. -/
 theorem InstanceArgs.nest_isPlain_mono {β : Type} :
     {Γ Δ : Scope} → {ν : Nesting α Γ} → {ν' : Nesting β Γ} →
       (∀ (e : Scope.Entry) (x : Var Γ e), (ν' x).isPlain = true → (ν x).isPlain = true) →
@@ -270,16 +258,12 @@ theorem InstanceArgs.nest_isPlain_mono {β : Type} :
 
 end
 
-/-- A type has a position at nestings of its variables when it has one at nestings that give a
-position to the same variables, and no declared type holds one. -/
 theorem Term.nest_isPlain_congr {β : Type} {Γ : Scope} {ν : Nesting α Γ} {ν' : Nesting β Γ}
     (h : ∀ (e : Scope.Entry) (x : Var Γ e), (ν x).isPlain = (ν' x).isPlain) (A : Term k Γ) :
     (A.nest (fun _ => none) @ν).isPlain = (A.nest (fun _ => none) @ν').isPlain :=
   Bool.eq_iff_iff.2 ⟨Term.nest_isPlain_mono (fun e x hx => (h e x).symm ▸ hx) A,
     Term.nest_isPlain_mono (fun e x hx => h e x ▸ hx) A⟩
 
-/-- One of the arguments of an instance has a nesting with a position when not all of them have
-none. -/
 theorem InstanceArgs.exists_ofArgs (mark : Name → Option α) {Γ : Scope} {ν : Nesting α Γ} :
     {Δ : Scope} → (as : InstanceArgs k Γ Δ) → (as.nest mark @ν).all Nest.isPlain = false →
       ∃ (e : Scope.Entry) (y : Var Δ e), (Nesting.ofArgs (as.nest mark @ν) y).isPlain = false
@@ -293,7 +277,10 @@ theorem InstanceArgs.exists_ofArgs (mark : Name → Option α) {Γ : Scope} {ν 
       obtain ⟨e, y, hy⟩ := InstanceArgs.exists_ofArgs mark as h
       exact ⟨e, .succ y, hy⟩
 
-/-! ## Nesting of the Fields of a Block -/
+/-! ## Nesting of the Fields of a Block
+
+The nestings of the fields of a constructor hold the names of the types of the block, and the fields
+whose nestings have a position have the recursive results. -/
 
 /-- `nest_𝒟(A)`: the nesting of the type `A` of a field of a block whose types are named `names`,
 whose positions hold the names of these types, and whose variables have no position.
@@ -314,15 +301,14 @@ def Telescope.nestAt {Γ : Scope} {ps : List Parameter} (names : List Name)
     (Θ : Telescope k Γ ps) : Nat → Nest Name :=
   fun i => ((Θ.nest names)[i]?).getD .plain
 
-/-- The nestings of the entries of a telescope are as many as its entries. -/
 theorem Telescope.length_nest {Γ : Scope} (names : List Name) :
     {ps : List Parameter} → (Θ : Telescope k Γ ps) → (Θ.nest names).length = ps.length
   | [], .nil => rfl
   | _ :: _, .cons _ _ _ Θ => congrArg (· + 1) (Telescope.length_nest names Θ)
 
 /-- The parameters of the recursive results of the fields whose entries have the parameters `ps`,
-those of the recursive and of the nested fields, whose nestings `ns` have a position, in order:
-each result has the parameter of its field, which no judgment reads. -/
+those of the recursive and of the nested fields, whose nestings `ns` have a position, in order: each
+result has the parameter of its field, which no judgment reads. -/
 def Telescope.nestResultParams : List (Nest Name) → List Parameter → List Parameter
   | .plain :: ns, _ :: ps => Telescope.nestResultParams ns ps
   | _ :: ns, p :: ps => p :: Telescope.nestResultParams ns ps
@@ -334,12 +320,10 @@ order: the positions of the fields that have a recursive result, whose parameter
 def Telescope.nestPositions (ns : List (Nest Name)) (o : Nat) : List Nat :=
   (ns.zipIdx o).filterMap fun y => if y.1.isPlain then none else some y.2
 
-/-- A field whose nesting has no position has no recursive result. -/
 theorem Telescope.nestPositions_plain (ns : List (Nest Name)) (o : Nat) :
     Telescope.nestPositions (.plain :: ns) o = Telescope.nestPositions ns (o + 1) :=
   rfl
 
-/-- A field whose nesting has a position has a recursive result, before those of the others. -/
 theorem Telescope.nestPositions_cons {n : Nest Name} (h : n.isPlain = false)
     (ns : List (Nest Name)) (o : Nat) :
     Telescope.nestPositions (n :: ns) o = o :: Telescope.nestPositions ns (o + 1) := by
@@ -347,8 +331,6 @@ theorem Telescope.nestPositions_cons {n : Nest Name} (h : n.isPlain = false)
   | plain => cases h
   | direct _ | inst _ => rfl
 
-/-- The positions of the fields that have a recursive result are those, from `o`, of the fields
-whose nesting has a position. -/
 theorem Telescope.mem_nestPositions {ns : List (Nest Name)} {o l : Nat} :
     o + l ∈ Telescope.nestPositions ns o ↔ ∃ n, ns[l]? = some n ∧ n.isPlain = false := by
   unfold Telescope.nestPositions
@@ -366,8 +348,6 @@ theorem Telescope.mem_nestPositions {ns : List (Nest Name)} {o l : Nat} :
     refine ⟨(n, o + l), List.mem_zipIdx_iff_le_and_getElem?_sub.2
       ⟨by simp, by simpa using hn⟩, by simp [hp]⟩
 
-/-- The positions of the fields that have a recursive result, from the position `o`, are at `o`
-or after it. -/
 theorem Telescope.le_of_mem_nestPositions {y : Nat} {ns : List (Nest Name)} {o : Nat}
     (h : y ∈ Telescope.nestPositions ns o) : o ≤ y := by
   obtain ⟨⟨n, l⟩, hy, hf⟩ := List.mem_filterMap.1 h
@@ -377,8 +357,6 @@ theorem Telescope.le_of_mem_nestPositions {y : Nat} {ns : List (Nest Name)} {o :
   · cases hf
     exact hl
 
-/-- The fields that have a recursive result are as many as the recursive results that the typing
-binds for fields of the parameters `ps`. -/
 theorem Telescope.length_nestPositions : (ns : List (Nest Name)) → (ps : List Parameter) →
     ns.length = ps.length → (o : Nat) →
       (Telescope.nestPositions ns o).length = (Telescope.nestResultParams ns ps).length
@@ -387,8 +365,6 @@ theorem Telescope.length_nestPositions : (ns : List (Nest Name)) → (ps : List 
   | .direct _ :: ns, _ :: ps, h, o | .inst _ :: ns, _ :: ps, h, o =>
     congrArg (· + 1) (Telescope.length_nestPositions ns ps (Nat.succ.inj h) (o + 1))
 
-/-- A list built from the fields whose nesting has a position, by a function of their positions, is
-the image of their positions. -/
 theorem Telescope.filterMap_eq_map_nestPositions {β : Type} (f : Nat → β)
     (ns : List (Nest Name)) (o : Nat) :
     (ns.zipIdx o).filterMap (fun y => if y.1.isPlain then none else some (f y.2)) =
@@ -404,7 +380,11 @@ abbrev Constructor.nestResultParams {j g k' : Nat} {Δ : Scope} (c : Constructor
     (I : Instance j g) (names : List Name) : List Parameter :=
   Telescope.nestResultParams ((c.fields I).nest names) (c.params I)
 
-/-! ## Nesting of the Destructors of a Block -/
+/-! ## Nesting of the Destructors of a Block
+
+The variables of the scope of the destructors have a position when they are parameters in which
+their type is strictly positive, and the result of a destructor has a position when one of them
+occurs in it. -/
 
 /-- `nest_Π`: the nestings of the variables of the scope of a type that is strictly positive in the
 parameters `positive`, by their positions: each of these parameters has a position that holds it,
@@ -415,11 +395,12 @@ def Nesting.ofPositive {Γ : Scope} (positive : Nat → Bool) : Nesting Nat Γ :
 
 /-- `nest_{𝒟; Π}(d̄)`: whether the result of each destructor has a position, in order, where `ν`
 gives the nestings of the variables of the scope of the destructors, those of the parameters in
-which their type is strictly positive; a destructor has no position, as the variables that the
-arguments of a destructor bind.
+which their type is strictly positive.
+A destructor has no position, as the variables that the arguments of a destructor bind.
 The RFC gives in one list the type of the block of a recursive destructor and the nesting of the
-result of each other destructor; the Lean reads the first from `Destructors.recursion`, and keeps
-of the second whether it has a position, which is all that the rules read of it.
+result of each other destructor.
+The Lean reads the first from `Destructors.recursion`, and keeps of the second whether it has a
+position, which is all that the rules read of it.
 RFC: `\mathsf{nest}_B`
 RFC: `\mathsf{nest}_{\bar d}` -/
 def Destructors.nested : {Γ : Scope} → Nesting α Γ → {ns : List Name} → Destructors k Γ ns →
@@ -436,8 +417,8 @@ def Destructors.nestedAt {Γ : Scope} {ns : List Name} (ν : Nesting α Γ)
   fun i => ((ds.nested @ν)[i]?).getD false
 
 /-- The nestings of the variables of the scope `Ξ` of a destructor, at its position in destructors
-of the scope `Γ`, whose variables have the nestings `ν`: the destructors before it have no
-position. -/
+of the scope `Γ`, whose variables have the nestings `ν`: the destructors before it have no position.
+-/
 def Destructors.Pos.nesting {α : Type} {k' : Nat} {d : Name} {p q ς : Grading.Grade}
     {ps : List Parameter} :
     {Γ : Scope} → {ns : List Name} → {ds : Destructors k' Γ ns} → {Ξ : Scope} →
@@ -447,13 +428,15 @@ def Destructors.Pos.nesting {α : Type} {k' : Nat} {d : Name} {p q ς : Grading.
   | _, _, _, _, _, _, _, .here, ν => ν
   | _, _, _, _, _, _, _, .there h, ν => h.nesting (Nesting.lift @ν)
 
-/-- The nesting of an instance is not a position. -/
+/-! ## Recursive Fields
+
+The nesting of the type of a field is a type of the block exactly when the field is recursive, and
+this type is the one that the recursion of the fields gives, so that it is a name of the block. -/
+
 theorem Nest.ofArgs_ne_direct (ns : List (Nest α)) (a : α) : Nest.ofArgs ns ≠ .direct a := by
   unfold Nest.ofArgs
   split <;> exact fun h => nomatch h
 
-/-- The nesting of the type of a field is a position that holds a type of the block when the field
-is recursive, of this type, and only then. -/
 theorem Term.blockNest_eq_direct {Γ : Scope} {names : List Name} {D : Name} :
     (A : Term k Γ) → (A.blockNest names = .direct D ↔ A.blockName names = some D)
   | .inst D' _ _ _ as => by
@@ -467,8 +450,6 @@ theorem Term.blockNest_eq_direct {Γ : Scope} {names : List Name} {D : Name} :
   | .refl .. | .transp .. | .propExt .. | .coind .. =>
     ⟨(fun h => nomatch h), fun h => nomatch h⟩
 
-/-- The nesting of the entry at a position of a telescope is a position that holds a type of the
-block when the entry is a recursive field of this type, and only then. -/
 theorem Telescope.nestAt_eq_direct {Γ : Scope} {names : List Name} {D : Name} :
     {ps : List Parameter} → (Θ : Telescope k Γ ps) → (i : Nat) →
       (Θ.nestAt names i = .direct D ↔ Θ.recursionAt names i = some D)
@@ -482,7 +463,6 @@ def Nest.blockName : Nest Name → Option Name
   | .direct D => some D
   | _ => none
 
-/-- The recursive fields of a telescope are its fields whose nestings are positions. -/
 theorem Telescope.recursion_eq_map_nest {Γ : Scope} (names : List Name) :
     {ps : List Parameter} → (Θ : Telescope k Γ ps) →
       Θ.recursion names = (Θ.nest names).map Nest.blockName
@@ -499,7 +479,6 @@ theorem Telescope.recursion_eq_map_nest {Γ : Scope} (names : List Name) :
       | none => rfl
       | some D => rw [(Term.blockNest_eq_direct A).2 hA] at hN; cases hN
 
-/-- A position among the nestings of the entries of a telescope holds a type of the block. -/
 theorem Telescope.mem_names_of_direct_mem {Γ : Scope} {names : List Name} {D : Name}
     {ps : List Parameter} {Θ : Telescope k Γ ps} (h : .direct D ∈ Θ.nest names) : D ∈ names :=
   Telescope.mem_recursion

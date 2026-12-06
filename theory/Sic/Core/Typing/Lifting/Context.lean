@@ -7,9 +7,10 @@ import Sic.Core.Typing.Presuppositions
 /-!
 # Typing of the Parameters of a Lifting
 
-The parameters of a lifting of annex 13 of RFC 36 are well formed when the parameters that it lifts
-are well formed and each parameter lifted is a type, and the renaming of the parameters in the
-parameters lifted is then typed: a type of the declaration is a type of its lifting.
+This module proves that the parameters of a lifting of annex 13 of RFC 36 are well formed when the
+parameters that it lifts are well formed and each parameter lifted is a type, and that the renaming
+of the parameters in the parameters lifted is then typed, so that a type of the declaration is a
+type of its lifting.
 
 The motive of a parameter is a type over a term of this parameter, so that the parameter, at the
 variables of its telescope, has to be a type: `Context.LiftsTypes` states it of each parameter
@@ -29,9 +30,11 @@ open Sic.Grading
 
 variable {sig : Signature} {k : Nat}
 
-/-! ## Contexts Extended by a Telescope -/
+/-! ## Contexts Extended by a Telescope
 
-/-- A context extended by a telescope is well formed only if the context is. -/
+A context extended by a telescope is well formed only if the context is, and its extension by one
+more type is the context extended by the telescope followed by this type. -/
+
 theorem WfCtx.of_append {Γ : Scope} : {ps : List Parameter} → {ctx : Context k Γ} →
     {Θ : Telescope k Γ ps} → WfCtx sig (ctx.append Θ) → WfCtx sig ctx
   | [], _, .nil, h => h
@@ -39,26 +42,23 @@ theorem WfCtx.of_append {Γ : Scope} : {ps : List Parameter} → {ctx : Context 
     match WfCtx.of_append (Γ := .var :: Γ) h with
     | .var hA => contextPresuppositions.wfType hA
 
-/-- A context extended by a telescope, and by a type in this context, is well formed: it is the
-context extended by the telescope followed by one more entry. -/
 theorem WfCtx.append_snoc {Γ : Scope} {p : Parameter} {q : Grade} : {ps : List Parameter} →
     {ctx : Context k Γ} → {Θ : Telescope k Γ ps} → {B : Term k (Γ.extend ps.length)} →
       WfType sig (ctx.append Θ) B → WfCtx sig (ctx.append (Θ.snoc (p := p) q B))
   | [], _, .nil, _, h => .var h
   | _ :: _, _, .cons _ _ _ _, _, h => WfCtx.append_snoc (Γ := .var :: Γ) h
 
-/-! ## Typed Renamings -/
+/-! ## Typed Renamings
 
-/-- The renaming of a context in the context extended by a second-order variable is typed, when the
-context extended is well formed. -/
+The typed renamings weaken by a second-order variable and lift under the variables of a telescope
+and under a second-order variable. -/
+
 theorem TypedRen.weakenSecondOrder {Γ : Scope} {ps : List Parameter}
     {ψ : ResultOwnership Grade ps.length} {ctx : Context k Γ} {Θ : Telescope k Γ ps}
     {A : Term k (Γ.extend ps.length)} (h : WfCtx sig (ctx.secondOrder Θ A ψ)) :
     TypedRen sig (ctx.secondOrder Θ A ψ) Ren.weaken ctx :=
   ⟨h, .succSecondOrder, .succSecondOrder⟩
 
-/-- A typed renaming lifted under the variables of a telescope, in the contexts extended by the
-telescope and by the telescope renamed, when the first one is well formed. -/
 theorem TypedRen.liftN {Γ Δ : Scope} : {ps : List Parameter} → {ctx' : Context k Γ} →
     {α : Ren Γ Δ} → {ctx : Context k Δ} → {Θ : Telescope k Δ ps} → TypedRen sig ctx' α ctx →
       WfCtx sig (ctx.append Θ) →
@@ -70,8 +70,6 @@ theorem TypedRen.liftN {Γ Δ : Scope} : {ps : List Parameter} → {ctx' : Conte
       TypedRen.liftN (Γ := .var :: Γ) (Δ := .var :: Δ)
         (h.lift (stableUnderRenaming.wfType hA h)) hΘ
 
-/-- A typed renaming lifted under a second-order variable, whose type, renamed, is a type in the
-context extended by its telescope, renamed. -/
 theorem TypedRen.liftSecondOrder {Γ Δ : Scope} {ps : List Parameter}
     {ψ : ResultOwnership Grade ps.length} {ctx' : Context k Γ} {α : Ren Γ Δ} {ctx : Context k Δ}
     {Θ : Telescope k Δ ps} {A : Term k (Δ.extend ps.length)} (h : TypedRen sig ctx' α ctx)
@@ -102,7 +100,10 @@ theorem TypedRen.liftSecondOrder {Γ Δ : Scope} {ps : List Parameter}
         ← Term.rename_rename_of (Ren.liftN_comp_of _ (α₁ := Ren.weaken) (α₂ := α) (fun _ => rfl))]
       exact .succSecondOrder (h.secondOrderIn hX)⟩
 
-/-! ## Parameters Lifted -/
+/-! ## Parameters Lifted
+
+The renaming of the parameters in the parameters lifted is typed when each parameter lifted is a
+type, at the variables of its telescope, as `Context.LiftsTypes` states. -/
 
 /-- Each parameter of the context at a position of `S`, the first parameter at `0`, is a type, at
 the variables of its telescope, in the context of the parameters before it, extended by it and by
@@ -116,7 +117,6 @@ def Context.LiftsTypes (sig : Signature) (S : List Nat) : {Δ : Scope} → Conte
       (Δ.length ∈ S →
         WfType sig ((ctx.secondOrder Θ A ψ).append (Θ.rename Ren.weaken)) (Var.eta .zero))
 
-/-- The renaming of a lifting extended by a parameter lifted skips the motive of the parameter. -/
 theorem Lifting.cons_true_ren {Δ' Δ : Scope} {e : Scope.Entry} (m : Lifting.Result k)
     (ρ : Lifting k Δ' Δ) :
     @Lifting.ren k _ _ (Lifting.cons (e := e) m true ρ) =
@@ -124,9 +124,6 @@ theorem Lifting.cons_true_ren {Δ' Δ : Scope} {e : Scope.Entry} (m : Lifting.Re
   funext a x
   cases x <;> rfl
 
-/-- The renaming of a lifting extended by a variable, lifted or not, is typed in the contexts
-extended by the variable, followed by its motive if it is lifted, when the variable lifted is a
-type. -/
 theorem TypedRen.liftedVar {Δ' Δ : Scope} {ctx' : Context k Δ'} {ρ : Lifting k Δ' Δ}
     {ctx : Context k Δ} {A : Term k Δ} (s : Quality) (m : Lifting.Result k)
     (h : TypedRen sig ctx' ρ.ren ctx) (hA : WfType sig ctx A) :
@@ -141,9 +138,6 @@ theorem TypedRen.liftedVar {Δ' Δ : Scope} {ctx' : Context k Δ'} {ρ : Lifting
     exact (TypedRen.weakenSecondOrder
       (.secondOrder (WfType.ofSort (HasType.sort (.var hx') _)))).comp hρ
 
-/-- The renaming of a lifting extended by a second-order variable, lifted or not, is typed in the
-contexts extended by the variable, followed by its motive if it is lifted, when the variable lifted,
-at the variables of its telescope, is a type. -/
 theorem TypedRen.liftedSecondOrder {Δ' Δ : Scope} {ps : List Parameter}
     {ψ : ResultOwnership Grade ps.length} {ctx' : Context k Δ'} {ρ : Lifting k Δ' Δ}
     {ctx : Context k Δ} {Θ : Telescope k Δ ps} {A : Term k (Δ.extend ps.length)} (s : Quality)
@@ -171,8 +165,6 @@ theorem TypedRen.liftedSecondOrder {Δ' Δ : Scope} {ps : List Parameter}
     exact (TypedRen.weakenSecondOrder
       (.secondOrder (WfType.ofSort (HasType.sort (WfCtx.append_snoc hX') _)))).comp hρ
 
-/-- The parameters of a lifting are well formed, and the renaming of the parameters in them is
-typed, when the parameters are well formed and each parameter lifted is a type. -/
 theorem Context.lifted_typedRen (S : List Nat) (s : Quality) (mv : Nat → Lifting.Result k) :
     {Δ : Scope} → {ctx : Context k Δ} → WfCtx sig ctx → ctx.LiftsTypes sig S →
       TypedRen sig (ctx.lifted S s mv) (Lifting.base S mv Δ).ren ctx

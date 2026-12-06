@@ -7,10 +7,10 @@ import Sic.Core.Syntax.Signature
 /-!
 # Ownership of a Signature
 
-The judgment `⊢ Σ ◀` of annex 18 of RFC 36 holds of each declaration of the signature: the
-ownership of the result of each recursive destructor of a block of codata types of the signature is
-a constant, at each instance, which the erasure keeps, so that the ownership of the target language
-reads it in the branches of the corecursors.
+This module proves that the judgment `⊢ Σ ◀` of annex 18 of RFC 36 holds of each declaration of the
+signature: the ownership of the result of each recursive destructor of a block of codata types of
+the signature is a constant, at each instance, which the erasure keeps, so that the ownership of the
+target language reads it in the branches of the corecursors.
 
 The judgments of ownership hold in every signature that has more entries before theirs, all of
 distinct names: the ownership reads its signature by the entries that it has, the constants, the
@@ -30,8 +30,6 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-- In a signature whose entries have their ownerships, the ownership of the result of each
-recursive destructor of a block of codata types is a constant, at each instance. -/
 theorem OwnershipSig.recursiveResult {sig : Signature} (hs : OwnershipSig sig)
     {decl : TypeDeclaration} (hm : .typeDeclaration decl ∈ sig)
     (ι : Instance decl.sorts decl.grades)
@@ -63,25 +61,23 @@ theorem OwnershipSig.recursiveResult {sig : Signature} (hs : OwnershipSig sig)
     · exact ih h
 
 /-- The judgments of ownership hold in every signature that has more entries before theirs, all of
-distinct names: the requirement `r̂` of the recursion of a recursor reads the shapes of the nested
-fields of its block, which such a signature keeps. -/
+distinct names. -/
 structure OwnershipStableUnderExtension : Prop where
-  /-- The value of a term has the same ownership in a signature that has more entries before
-  theirs, all of distinct names.
+  /-- The value of a term has the same ownership in a signature that has more entries before theirs,
+  all of distinct names.
   RFC: `\mathsf{ext}_{◀}.t` -/
   ownership : ∀ {sig pre : Signature} {k : Nat} {Γ : Scope} {φ : Var Γ .var → Grade} {m : Mode}
     {p : Grade} {t : Term k Γ}, (pre ++ sig).Distinct → Ownership sig φ m p t →
       Ownership (pre ++ sig) φ m p t
-  /-- Arguments of a telescope have the same ownerships in a signature that has more entries
-  before theirs, all of distinct names.
+  /-- Arguments of a telescope have the same ownerships in a signature that has more entries before
+  theirs, all of distinct names.
   RFC: `\mathsf{ext}_{◀}.\bar t` -/
   ownershipArgs : ∀ {sig pre : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter}
     {φ : Var Γ .var → Grade} {m : Mode} {ts : Args k Γ ps} {os : List Grade},
     (pre ++ sig).Distinct → OwnershipArgs sig φ m ts os → OwnershipArgs (pre ++ sig) φ m ts os
 
 /-- The judgments of ownership hold in every signature that has more entries before theirs, all of
-distinct names, since the requirement `r̂` of the recursion reads the shapes, which such a
-signature keeps.
+distinct names.
 RFC: `\mathsf{ext}_{◀}.t`
 RFC: `\mathsf{ext}_{◀}.\bar t` -/
 theorem ownershipStableUnderExtension : OwnershipStableUnderExtension :=
@@ -132,9 +128,6 @@ where
     | .nil => .nil
     | .cons ht hr hts => .cons (ownership hds ht) hr (ownershipArgs hds hts)
 
-/-- The value of the body of each constant definition of a signature whose names are distinct and
-whose entries have their ownerships has the ownership of the definition, in its mode, without
-variable, in the whole signature, which has the entries of the signature before it. -/
 theorem OwnershipSig.constantDefinition_ownership {sig : Signature} (hs : OwnershipSig sig)
     (hds : sig.Distinct) {d : ConstantDefinition} (hd : .constantDefinition d ∈ sig)
     (ι : Instance d.sorts d.grades) :

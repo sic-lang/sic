@@ -8,16 +8,16 @@ import Sic.Core.Typing.Presuppositions
 /-!
 # Recursive Results in a Well-Formed Signature
 
-The existence of the recursive results of annex 14 of RFC 36, which annex 15 states: in a
-well-formed signature, the terms of the fields of a telescope whose recursive results have types
-have recursive results.
+This module proves the existence of the recursive results of annex 14 of RFC 36, which annex 15
+states: in a well-formed signature, the terms of the fields of a telescope whose recursive results
+have types have recursive results.
 
 A well-formed signature has distinct names and declares each of its liftings after the destructors
 that it lifts, which is what the existence of the results asks of a signature.
 
-The RFC names the variables, so that the lifting of a recursor keeps each of them; with de Bruijn
-indices, it is a lifting of a scope in itself that renames no variable, taken under the fields for
-the types of their results.
+The RFC names the variables, so that the lifting of a recursor keeps each of them.
+With de Bruijn indices, it is a lifting of a scope in itself that renames no variable, taken under
+the fields for the types of their results.
 
 ADE have no declared types, and no recursive results of this form.
 -/
@@ -28,9 +28,7 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-- In a well-formed signature, the terms of the fields of a telescope whose recursive results
-have types have recursive results, where the lifting of the block lifts no variable, whatever the
-results of the terms of the types of the block are.
+/-- The existence of the recursive results of the terms of the fields in a well-formed signature.
 RFC: `\mathsf{exists}_{\mathsf{res}\Theta}` -/
 theorem WfSig.exists_resultTerms {sig : Signature} (h : WfSig sig) {k : Nat}
     {v : Lifting.Variables} {Γ : Scope} {ρ : Lifting k Γ Γ}

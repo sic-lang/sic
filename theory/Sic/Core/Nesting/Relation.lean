@@ -5,14 +5,12 @@ public import Sic.Core.Nesting
 /-!
 # Relations Between Nestings
 
-Nestings with the same positions, whose objects are related: the properties of the graph of the
-nestings of annex 21 of RFC 36 compare the relations that the graph gives at related positions, of
-two nestings for its growth and its symmetry, and of three for its transitivity.
+This module defines the relations between nestings with the same positions, whose objects are
+related: the properties of the graph of the nestings of annex 21 of RFC 36 compare the relations
+that the graph gives at related positions, of two nestings for its growth and its symmetry, and of
+three for its transitivity.
 The relation of three nestings is the only one defined, and those of two nestings and of one are
-read from it, so that each lemma is proved once: the nesting of a type, the nestings of the
-variables under new variables or at the arguments of an instance, and the nestings that functions
-give from one nesting, keep the relation, and the positions of the nestings of the fields of a
-block hold types of the block.
+read from it, so that each lemma is proved once.
 
 ADE have no declared types, and no nesting.
 -/
@@ -23,7 +21,10 @@ namespace Sic.Core
 
 variable {k : Nat} {α β γ : Type}
 
-/-! ## Related Nestings -/
+/-! ## Related Nestings
+
+Three nestings are related when they have the same positions, whose objects are related, and the
+relations of two nestings and of one are read from this one. -/
 
 mutual
 
@@ -57,12 +58,12 @@ abbrev Nest.Rel (r : α → β → Prop) (n : Nest α) (m : Nest β) : Prop :=
 abbrev Nest.All (p : α → Prop) (n : Nest α) : Prop :=
   Nest.Rel₃ (fun a _ _ => p a) n n n
 
-/-- The nestings of the variables of a scope are related, variable by variable. -/
+/-- Three nestings of the variables of a scope are related, variable by variable. -/
 abbrev Nesting.Rel₃ {Γ : Scope} (r : α → β → γ → Prop) (ν₁ : Nesting α Γ) (ν₂ : Nesting β Γ)
     (ν₃ : Nesting γ Γ) : Prop :=
   ∀ (e : Scope.Entry) (x : Var Γ e), Nest.Rel₃ r (ν₁ x) (ν₂ x) (ν₃ x)
 
-/-- The nestings of the variables of a scope are related, variable by variable. -/
+/-- Two nestings of the variables of a scope are related, variable by variable. -/
 abbrev Nesting.Rel {Γ : Scope} (r : α → β → Prop) (ν₁ : Nesting α Γ) (ν₂ : Nesting β Γ) : Prop :=
   Nesting.Rel₃ (fun a b _ => r a b) ν₁ ν₂ ν₂
 
@@ -70,19 +71,20 @@ abbrev Nesting.Rel {Γ : Scope} (r : α → β → Prop) (ν₁ : Nesting α Γ)
 abbrev Nesting.All {Γ : Scope} (p : α → Prop) (ν : Nesting α Γ) : Prop :=
   Nesting.Rel₃ (fun a _ _ => p a) ν ν ν
 
-/-! ## Related Objects -/
+/-! ## Related Objects
+
+The relation of nestings follows the relation of their objects: it holds for every relation that
+relates the objects that it relates, and of a nesting with itself when the objects are related to
+themselves. -/
 
 mutual
 
-/-- Related nestings are related by every relation that relates the objects that theirs does. -/
 theorem Nest.Rel₃.imp {r r' : α → β → γ → Prop} (hr : ∀ a b c, r a b c → r' a b c)
     {n : Nest α} {m : Nest β} {o : Nest γ} : Nest.Rel₃ r n m o → Nest.Rel₃ r' n m o
   | .plain => .plain
   | .direct h => .direct (hr _ _ _ h)
   | .inst h => .inst (Nest.ListRel₃.imp hr h)
 
-/-- Related nestings of arguments are related by every relation that relates the objects that
-theirs does. -/
 theorem Nest.ListRel₃.imp {r r' : α → β → γ → Prop} (hr : ∀ a b c, r a b c → r' a b c)
     {ns : List (Nest α)} {ms : List (Nest β)} {os : List (Nest γ)} :
     Nest.ListRel₃ r ns ms os → Nest.ListRel₃ r' ns ms os
@@ -93,8 +95,6 @@ end
 
 mutual
 
-/-- The first and the last of three related nestings are related, by a relation that relates the
-objects that theirs does. -/
 theorem Nest.Rel₃.outer {r : α → β → γ → Prop} {r' : α → γ → Prop}
     (hr : ∀ a b c, r a b c → r' a c) {n : Nest α} {m : Nest β} {o : Nest γ} :
     Nest.Rel₃ r n m o → Nest.Rel r' n o
@@ -102,8 +102,6 @@ theorem Nest.Rel₃.outer {r : α → β → γ → Prop} {r' : α → γ → Pr
   | .direct h => .direct (hr _ _ _ h)
   | .inst h => .inst (Nest.ListRel₃.outer hr h)
 
-/-- The first and the last of three related nestings of arguments are related, by a relation that
-relates the objects that theirs does. -/
 theorem Nest.ListRel₃.outer {r : α → β → γ → Prop} {r' : α → γ → Prop}
     (hr : ∀ a b c, r a b c → r' a c) {ns : List (Nest α)} {ms : List (Nest β)}
     {os : List (Nest γ)} :
@@ -115,15 +113,12 @@ end
 
 mutual
 
-/-- A nesting is related to itself, by a relation that relates each object to itself. -/
 theorem Nest.rel₃_refl {r : α → α → α → Prop} (hr : ∀ a, r a a a) :
     (n : Nest α) → Nest.Rel₃ r n n n
   | .plain => .plain
   | .direct a => .direct (hr a)
   | .inst ns => .inst (Nest.listRel₃_refl hr ns)
 
-/-- The nestings of arguments are related to themselves, by a relation that relates each object to
-itself. -/
 theorem Nest.listRel₃_refl {r : α → α → α → Prop} (hr : ∀ a, r a a a) :
     (ns : List (Nest α)) → Nest.ListRel₃ r ns ns ns
   | [] => .nil
@@ -133,16 +128,12 @@ end
 
 mutual
 
-/-- A nesting whose objects all satisfy `p` is related to itself, by a relation that relates to
-itself each object that satisfies `p`. -/
 theorem Nest.All.rel₃ {p : α → Prop} {r : α → α → α → Prop} (hr : ∀ a, p a → r a a a) :
     {n : Nest α} → Nest.All p n → Nest.Rel₃ r n n n
   | _, .plain => .plain
   | _, .direct h => .direct (hr _ h)
   | _, .inst h => .inst (Nest.ListRel₃.diagonal hr h)
 
-/-- The nestings of arguments whose objects all satisfy `p` are related to themselves, by a relation
-that relates to itself each object that satisfies `p`. -/
 theorem Nest.ListRel₃.diagonal {p : α → Prop} {r : α → α → α → Prop} (hr : ∀ a, p a → r a a a) :
     {ns : List (Nest α)} → Nest.ListRel₃ (fun a _ _ => p a) ns ns ns → Nest.ListRel₃ r ns ns ns
   | _, .nil => .nil
@@ -150,19 +141,20 @@ theorem Nest.ListRel₃.diagonal {p : α → Prop} {r : α → α → α → Pro
 
 end
 
-/-! ## Related Positions -/
+/-! ## Related Positions
 
-/-- Related nestings have a position together. -/
+Related nestings have their positions together, and the nesting of a type, the nestings of the
+variables under new variables or at the arguments of an instance, and the nestings that functions
+give from one nesting, keep the relation. -/
+
 theorem Nest.Rel₃.isPlain {r : α → β → γ → Prop} {n : Nest α} {m : Nest β} {o : Nest γ}
     (h : Nest.Rel₃ r n m o) : m.isPlain = n.isPlain ∧ o.isPlain = n.isPlain := by
   cases h <;> exact ⟨rfl, rfl⟩
 
-/-- A nesting has no position when a nesting related to it has none. -/
 theorem Nest.Rel₃.eq_plain {r : α → β → γ → Prop} {n : Nest α} {m : Nest β} {o : Nest γ}
     (h : Nest.Rel₃ r n m o) : (m = .plain ↔ n = .plain) ∧ (o = .plain ↔ n = .plain) := by
   cases h <;> simp
 
-/-- Related nestings of arguments have a position together. -/
 theorem Nest.ListRel₃.all_isPlain {r : α → β → γ → Prop} {ns : List (Nest α)}
     {ms : List (Nest β)} {os : List (Nest γ)} :
     Nest.ListRel₃ r ns ms os →
@@ -172,7 +164,6 @@ theorem Nest.ListRel₃.all_isPlain {r : α → β → γ → Prop} {ns : List (
     simp only [List.all_cons, h.isPlain.1, h.isPlain.2, hs.all_isPlain.1, hs.all_isPlain.2,
       and_self]
 
-/-- The nestings of instances are related when those of their arguments are. -/
 theorem Nest.ofArgs_rel₃ {r : α → β → γ → Prop} {ns : List (Nest α)} {ms : List (Nest β)}
     {os : List (Nest γ)} (h : Nest.ListRel₃ r ns ms os) :
     Nest.Rel₃ r (Nest.ofArgs ns) (Nest.ofArgs ms) (Nest.ofArgs os) := by
@@ -184,8 +175,6 @@ theorem Nest.ofArgs_rel₃ {r : α → β → γ → Prop} {ns : List (Nest α)}
 
 mutual
 
-/-- The nestings that three functions give from a nesting whose objects all satisfy `p` are
-related, when what the functions give for an object that satisfies `p` is. -/
 theorem Nest.All.map_rel₃ {δ : Type} {p : δ → Prop} {r : α → β → γ → Prop} {f : δ → α}
     {g : δ → β} {h : δ → γ} (hr : ∀ x, p x → r (f x) (g x) (h x)) :
     {n : Nest δ} → Nest.All p n → Nest.Rel₃ r (n.map f) (n.map g) (n.map h)
@@ -193,8 +182,6 @@ theorem Nest.All.map_rel₃ {δ : Type} {p : δ → Prop} {r : α → β → γ 
   | _, .direct hx => .direct (hr _ hx)
   | _, .inst hs => .inst (Nest.ListRel₃.mapList hr hs)
 
-/-- The nestings of arguments that three functions give from nestings whose objects all satisfy
-`p` are related, when what the functions give for an object that satisfies `p` is. -/
 theorem Nest.ListRel₃.mapList {δ : Type} {p : δ → Prop} {r : α → β → γ → Prop} {f : δ → α}
     {g : δ → β} {h : δ → γ} (hr : ∀ x, p x → r (f x) (g x) (h x)) :
     {ns : List (Nest δ)} → Nest.ListRel₃ (fun a _ _ => p a) ns ns ns →
@@ -204,8 +191,6 @@ theorem Nest.ListRel₃.mapList {δ : Type} {p : δ → Prop} {r : α → β →
 
 end
 
-/-- The nestings that three functions give from a nesting are related, when what the functions give
-for each object is. -/
 theorem Nest.map_rel₃ {δ : Type} {r : α → β → γ → Prop} {f : δ → α} {g : δ → β} {h : δ → γ}
     (hr : ∀ x, r (f x) (g x) (h x)) (n : Nest δ) :
     Nest.Rel₃ r (n.map f) (n.map g) (n.map h) :=
@@ -213,16 +198,12 @@ theorem Nest.map_rel₃ {δ : Type} {r : α → β → γ → Prop} {f : δ → 
 
 mutual
 
-/-- A nesting and the nesting that a function gives from it are related, when each object and what
-the function gives for it are. -/
 theorem Nest.rel_map {r : α → β → Prop} {f : α → β} (hr : ∀ a, r a (f a)) :
     (n : Nest α) → Nest.Rel r n (n.map f)
   | .plain => .plain
   | .direct a => .direct (hr a)
   | .inst ns => .inst (Nest.listRel_mapList hr ns)
 
-/-- The nestings of arguments and those that a function gives from them are related, when each
-object and what the function gives for it are. -/
 theorem Nest.listRel_mapList {r : α → β → Prop} {f : α → β} (hr : ∀ a, r a (f a)) :
     (ns : List (Nest α)) →
       Nest.ListRel₃ (fun a b _ => r a b) ns (Nest.mapList f ns) (Nest.mapList f ns)
@@ -231,11 +212,9 @@ theorem Nest.listRel_mapList {r : α → β → Prop} {f : α → β} (hr : ∀ 
 
 end
 
-/-- A nesting has a position when the nesting that a function gives from it has one. -/
 theorem Nest.map_eq_plain {f : α → β} {n : Nest α} : n.map f = .plain ↔ n = .plain := by
   cases n <;> simp [Nest.map]
 
-/-- A nesting is that of an instance when the nesting that a function gives from it is. -/
 theorem Nest.map_eq_inst {f : α → β} {n : Nest α} {ms : List (Nest β)} (h : n.map f = .inst ms) :
     ∃ ns, n = .inst ns := by
   cases n with
@@ -243,7 +222,6 @@ theorem Nest.map_eq_inst {f : α → β} {n : Nest α} {ms : List (Nest β)} (h 
   | direct _ => exact nomatch h
   | inst ns => exact ⟨ns, rfl⟩
 
-/-- The nestings of the variables stay related under a new entry. -/
 theorem Nesting.lift_rel₃ {Γ : Scope} {e₀ : Scope.Entry} {r : α → β → γ → Prop}
     {ν₁ : Nesting α Γ} {ν₂ : Nesting β Γ} {ν₃ : Nesting γ Γ} (h : Nesting.Rel₃ r @ν₁ @ν₂ @ν₃) :
     Nesting.Rel₃ r (Nesting.lift (e := e₀) @ν₁) (Nesting.lift @ν₂) (Nesting.lift @ν₃) :=
@@ -252,7 +230,6 @@ theorem Nesting.lift_rel₃ {Γ : Scope} {e₀ : Scope.Entry} {r : α → β →
     | .zero => .plain
     | .succ x => h _ x
 
-/-- The nestings of the variables stay related under new variables. -/
 theorem Nesting.liftN_rel₃ {r : α → β → γ → Prop} :
     {Γ : Scope} → (n : Nat) → {ν₁ : Nesting α Γ} → {ν₂ : Nesting β Γ} → {ν₃ : Nesting γ Γ} →
       Nesting.Rel₃ r @ν₁ @ν₂ @ν₃ →
@@ -260,8 +237,6 @@ theorem Nesting.liftN_rel₃ {r : α → β → γ → Prop} :
   | _, 0, _, _, _, h => h
   | _, n + 1, _, _, _, h => Nesting.liftN_rel₃ n (Nesting.lift_rel₃ h)
 
-/-- The nestings of the parameters of a declared type are related at instances whose arguments have
-related nestings. -/
 theorem Nesting.ofArgs_rel₃ {r : α → β → γ → Prop} :
     {Δ : Scope} → {ns : List (Nest α)} → {ms : List (Nest β)} → {os : List (Nest γ)} →
       Nest.ListRel₃ r ns ms os →
@@ -272,8 +247,6 @@ theorem Nesting.ofArgs_rel₃ {r : α → β → γ → Prop} :
 
 mutual
 
-/-- The nestings of a type are related at related nestings of the variables, when no type is of a
-block. -/
 theorem Term.nest_rel₃ {r : α → β → γ → Prop} :
     {Γ : Scope} → {ν₁ : Nesting α Γ} → {ν₂ : Nesting β Γ} → {ν₃ : Nesting γ Γ} →
       Nesting.Rel₃ r @ν₁ @ν₂ @ν₃ → (B : Term k Γ) →
@@ -290,8 +263,6 @@ theorem Term.nest_rel₃ {r : α → β → γ → Prop} :
   | _, _, _, _, _, .equality .. | _, _, _, _, _, .refl ..
   | _, _, _, _, _, .transp .. | _, _, _, _, _, .propExt .. | _, _, _, _, _, .coind .. => .plain
 
-/-- The nestings of the arguments of an instance are related at related nestings of the variables,
-when no type is of a block. -/
 theorem InstanceArgs.nest_rel₃ {r : α → β → γ → Prop} :
     {Γ Δ : Scope} → {ν₁ : Nesting α Γ} → {ν₂ : Nesting β Γ} → {ν₃ : Nesting γ Γ} →
       Nesting.Rel₃ r @ν₁ @ν₂ @ν₃ → (as : InstanceArgs k Γ Δ) →
@@ -303,12 +274,14 @@ theorem InstanceArgs.nest_rel₃ {r : α → β → γ → Prop} :
 
 end
 
-/-! ## Objects of the Nesting of a Type -/
+/-! ## Objects of the Nesting of a Type
+
+The objects at the positions of the nesting of a type satisfy what those of the types of the block
+and of the nestings of the variables satisfy, so that the positions of the nestings of the fields of
+a block hold types of the block. -/
 
 mutual
 
-/-- The objects at the positions of the nesting of a type all satisfy `p`, when those that the
-types of the block are given and those of the nestings of the variables do. -/
 theorem Term.nest_all {p : α → Prop} {mark : Name → Option α}
     (hm : ∀ D a, mark D = some a → p a) :
     {Γ : Scope} → {ν : Nesting α Γ} → Nesting.All p @ν → (B : Term k Γ) →
@@ -329,8 +302,6 @@ theorem Term.nest_all {p : α → Prop} {mark : Name → Option α}
   | _, _, _, .equality .. | _, _, _, .refl .. | _, _, _, .transp .. | _, _, _, .propExt .. => .plain
   | _, _, _, .coind .. => .plain
 
-/-- The objects at the positions of the nestings of the arguments of an instance all satisfy `p`,
-when those that the types of the block are given and those of the nestings of the variables do. -/
 theorem InstanceArgs.nest_all {p : α → Prop} {mark : Name → Option α}
     (hm : ∀ D a, mark D = some a → p a) :
     {Γ Δ : Scope} → {ν : Nesting α Γ} → Nesting.All p @ν → (as : InstanceArgs k Γ Δ) →
@@ -341,7 +312,6 @@ theorem InstanceArgs.nest_all {p : α → Prop} {mark : Name → Option α}
 
 end
 
-/-- The positions of the nesting of the type of a field hold types of the block. -/
 theorem Term.blockNest_all {Γ : Scope} (names : List Name) (A : Term k Γ) :
     Nest.All (· ∈ names) (A.blockNest names) :=
   Term.nest_all (fun D a h => by
@@ -350,7 +320,6 @@ theorem Term.blockNest_all {Γ : Scope} (names : List Name) (A : Term k Γ) :
       assumption
     · cases h) (fun _ _ => .plain) A
 
-/-- The positions of the nesting of each entry of a telescope hold types of the block. -/
 theorem Telescope.nestAt_all {Γ : Scope} (names : List Name) :
     {ps : List Parameter} → (Θ : Telescope k Γ ps) → (i : Nat) →
       Nest.All (· ∈ names) (Θ.nestAt names i)
