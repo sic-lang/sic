@@ -178,12 +178,11 @@ structure ContextPresuppositions : Prop where
     {ctx : Context k Γ} {Θ₁ Θ₂ : Telescope k Γ ps} {κ : Universe k},
     EqTelescope sig ctx Θ₁ Θ₂ κ → WfCtx sig ctx
 
-/-- The judgments hold in well-formed signatures, and those in a context in well-formed contexts,
-by one induction on the derivations: the judgments in a context carry both, since the rules
-`(ctx_x)` and `(ctx_X)`, the cases `wfCtx_var` and `wfCtx_secondOrder`, give the signature of a
-context from that of the type or of the telescope that extends it, which the well-formedness of
-the context of this type or telescope alone does not give. -/
 theorem jointPresuppositions : Presuppositions ∧ ContextPresuppositions := by
+  -- The motives of the judgments in a context carry both presuppositions, since the rules
+  -- `(ctx_x)` and `(ctx_X)`, the cases `wfCtx_var` and `wfCtx_secondOrder`, give the signature of a
+  -- context from that of the type or of the telescope that extends it, which the well-formedness of
+  -- the context of this type or telescope alone does not give.
   suffices H : Derivations.Conclusion
       (wfSig := fun l _ => WfSig l.tail)
       (wfConstantDefinition := fun sig _ _ => WfSig sig)
