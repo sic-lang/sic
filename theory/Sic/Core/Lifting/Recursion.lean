@@ -29,8 +29,8 @@ variable {k : Nat}
 
 /-! ## Neutral Abstractions -/
 
-/-- An abstraction over `n` variables is neutral: an observation, or a variable of the scope at
-arguments, which no instantiation of the `n` variables makes an instance of a declared type. -/
+/-- An abstraction over `n` variables is neutral, so that no instantiation of these variables makes
+it an instance of a declared type. -/
 inductive Term.Neutral {Γ : Scope} : (n : Nat) → Term k (Γ.extend n) → Prop where
   /-- An observation. -/
   | obs {n : Nat} {Δ : Scope} (D : Name) (qs : List Quality) (ls : List (Level k))

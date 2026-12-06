@@ -107,13 +107,12 @@ theorem Scope.extend_snoc : (Γ : Scope) → (ps : List Parameter) → (p : Para
 
 /-! ## Liftings of Scopes -/
 
-/-- What a type lifted gives the result of a destructor of a lifting that has this type: the level
-of its sort, its factor, the grade that multiplies the uses of the scope by the recursive result
-that the destructor observes, and the ownership of this recursive result. -/
+/-- What a type lifted gives the result of a destructor of a lifting that has this type. -/
 structure Lifting.Result (k : Nat) where
   /-- The level of the sort of the type lifted. -/
   level : Level k
-  /-- The factor of the recursive result. -/
+  /-- The factor of the recursive result, the grade that multiplies the uses of the scope by this
+  result. -/
   factor : Grade
   /-- The ownership of the recursive result. -/
   ownership : Grade
@@ -122,10 +121,7 @@ structure Lifting.Result (k : Nat) where
 def Lifting.Result.grades (ms : List (Lifting.Result k)) : List Grade :=
   ms.flatMap fun m => [m.factor, m.ownership]
 
-/-- The motive of a type of a block, in a lifting of the scope `Γ` in the scope `Γ'`: the instance
-`T` of this type, a type of `Γ`, the motive `z. C`, a type of `Γ'` over a term `z` of `T`, the
-level of the sort of this motive, and the ownership `χ` of the results of the recursor, which this
-motive is the type of. -/
+/-- The motive of a type of a block, in a lifting of the scope `Γ` in the scope `Γ'`. -/
 structure Lifting.BlockMotive (k : Nat) (Γ' Γ : Scope) where
   /-- The instance `T` of the type of the block. -/
   type : Term k Γ
@@ -133,7 +129,7 @@ structure Lifting.BlockMotive (k : Nat) (Γ' Γ : Scope) where
   motive : Term k (.var :: Γ')
   /-- The level of the sort of the motive. -/
   level : Level k
-  /-- The ownership `χ` of the results of the recursor. -/
+  /-- The ownership `χ` of the results of the recursor, which the motive is the type of. -/
   ownership : Grade
 
 /-- The motive `b` of a type of a block in the scope `Γ'` extended by a new entry. -/
@@ -146,11 +142,8 @@ def Lifting.BlockMotive.lift {Γ' Γ : Scope} {e : Scope.Entry} (b : Lifting.Blo
     Lifting.BlockMotive k (e :: Γ') (e :: Γ) :=
   ⟨b.type.rename Ren.weaken, b.motive.rename (Ren.lift Ren.weaken), b.level, b.ownership⟩
 
-/-- A lifting of the scope `Γ` in the scope `Γ'`: each variable of `Γ` is a variable of `Γ'`, each
-variable lifted has a motive in `Γ'`, with the level of the sort of this motive and the factor and
-the ownership of the results that are this motive, and each type of a block lifted has its instance
-and its motive.
-The RFC finds them by the names of the variables and of the types. -/
+/-- A lifting of the scope `Γ` in the scope `Γ'`.
+The RFC finds the variables, their motives and the types of a block by their names. -/
 structure Lifting (k : Nat) (Γ' Γ : Scope) where
   /-- The variable of `Γ'` that a variable of `Γ` is. -/
   ren : Ren Γ' Γ
@@ -203,23 +196,20 @@ def Nest.args {α : Type} : Nest α → List (Nest α)
 /-! ## Variables of a Lifting -/
 
 /-- The sort and grade variables that a lifting adds to those of its type declaration, at an
-instance, but those of its motives: the quality `s_C` of the sorts of the motives, the grade `r` of
-the recursor that computes the terms of the lifting, and the requirement `ς` of its destructors on
-the term that they observe.
+instance, but those of its motives.
 The level of the sort of each motive, a level variable of the lifting, and the factor and the
 ownership of the results that are this motive, two grade variables of the lifting, are with the
 motive. -/
 structure Lifting.Variables where
   /-- The quality `s_C` of the sorts of the motives. -/
   quality : Quality
-  /-- The grade `r` of the recursor. -/
+  /-- The grade `r` of the recursor that computes the terms of the lifting. -/
   recursion : Grade
   /-- The requirement `ς` of the destructors on the term that they observe. -/
   requirement : Grade
 
-/-- The grades of an instance of a lifting: the grades `p̄` of the instance lifted, followed by the
-grade `r` of the recursor, the requirement `ς`, and the factor and the ownership of the results that
-are the motive of each parameter lifted, which the results `m̄` give, in order. -/
+/-- The grades of an instance of a lifting, from the grades `p̄` of the instance lifted and the
+results `m̄`. -/
 abbrev Lifting.Variables.grades (v : Lifting.Variables) (ps : List Grade)
     (ms : List (Lifting.Result k)) : List Grade :=
   ps ++ v.recursion :: v.requirement :: Lifting.Result.grades ms
@@ -268,9 +258,8 @@ def Lifting.cons {Δ' Δ : Scope} {e : Scope.Entry} (m : Lifting.Result k) :
       block := (ρ.lift (e := e)).weaken.block }
   | false, ρ => ρ.lift
 
-/-- The lifting of the parameters `Δ` in their scope lifted at the positions `S`, which lifts the
-parameters at these positions, where `mv` gives the level, the factor and the ownership of the
-motive of the parameter at each position, and no type of a block. -/
+/-- The lifting of the parameters `Δ` in their scope lifted at the positions `S`, where `mv` gives
+the level, the factor and the ownership of the motive of the parameter at each position. -/
 def Lifting.base (S : List Nat) (mv : Nat → Lifting.Result k) :
     (Δ : Scope) → Lifting k (Δ.lifted S) Δ
   | [] => { ren := (fun x => nomatch x), motive := (fun x => nomatch x), block := fun _ => none }
@@ -349,8 +338,7 @@ theorem Instance.AsMany.lifting {j g n : Nat} {qs : List Quality} {ps : List Gra
   ⟨by rw [List.length_append, hqp.sorts]; rfl, v.length_grades hqp.grades hm⟩
 
 /-- The sort and grade variables that a lifting adds, at an instance of its variables, but those of
-its motives: its last sort variable and the two grade variables after those of its type
-declaration. -/
+its motives. -/
 def Instance.liftingVariables {j g n : Nat} (I : Instance (j + 1) (g + (2 + 2 * n))) :
     Lifting.Variables :=
   ⟨I.sorts (Fin.last j), I.grades (Fin.natAdd g ⟨0, by omega⟩),
@@ -360,15 +348,13 @@ def Instance.liftingVariables {j g n : Nat} (I : Instance (j + 1) (g + (2 + 2 * 
 more. -/
 def Level.lifted (n : Nat) (i : Fin k) : Level (k + n) := .var (i.castAdd n)
 
-/-- `l_Y`: the level of the motive of the parameter at a position of `S`, the level variable of the
-lifting, after the `k` of its type declaration, at the position of the parameter in `S`. -/
+/-- `l_Y`: the level of the motive of the parameter at a position of `S`, a level variable of the
+lifting. -/
 def Lifting.motiveLevel (k : Nat) (S : List Nat) (i : Nat) : Level (k + S.length) :=
   if h : S.idxOf i < S.length then .var (Fin.natAdd k ⟨S.idxOf i, h⟩) else .zero
 
 /-- `φ_Y` (`o = 0`) or `χ_Y` (`o = 1`): the factor or the ownership of the results that are the
-motive of the parameter at a position of `S`, the grade variable of the lifting, at an instance `I`
-of its variables, after the `g` of its type declaration, `r` and `ς`, at twice the position of the
-parameter in `S`, plus `o`. -/
+motive of the parameter at a position of `S`, at an instance `I` of the variables of the lifting. -/
 def Lifting.motiveGrade {j g : Nat} (S : List Nat) (I : Instance j (g + (2 + 2 * S.length)))
     (o : Fin 2) (i : Nat) : Grade :=
   if h : S.idxOf i < S.length then I.grades (Fin.natAdd g ⟨2 + 2 * S.idxOf i + o, by omega⟩)
@@ -384,8 +370,7 @@ def TypeDeclaration.liftingMotive (decl : TypeDeclaration) (S : List Nat)
 
 /-- The lifting of the scope of the type declaration `decl`, extended by the term `y`, in the scope
 of the parameters of the lifting of a type of `decl` at its parameters at the positions `S`, at an
-instance `I` of its variables: it lifts the parameters at these positions, each to its motive, and
-not `y`. -/
+instance `I` of its variables. -/
 def TypeDeclaration.liftingScope (decl : TypeDeclaration) (S : List Nat)
     (I : Instance (decl.sorts + 1) (decl.liftingGrades S)) :
     Lifting (decl.levels + S.length) (.var :: decl.scope.lifted S) (.var :: decl.scope) :=
@@ -407,8 +392,7 @@ def TypeDeclaration.liftedObservation (decl : TypeDeclaration) (F : Name) (n : N
     ((InstanceArgs.identity decl.scope).rename Ren.weaken) (.var₀ .zero) d ps
 
 /-- The sort of the lifting of a type of the type declaration `decl` at its parameters at the
-positions `S`, at an instance of its variables: the quality `s_C` of the sorts of the motives, and
-the level of `decl` joined to the levels of the motives. -/
+positions `S`, at an instance of its variables. -/
 def TypeDeclaration.liftingSort (decl : TypeDeclaration) (S : List Nat)
     (I : Instance (decl.sorts + 1) (decl.liftingGrades S)) : Universe (decl.levels + S.length) :=
   ⟨I.sorts (Fin.last decl.sorts),
@@ -435,19 +419,11 @@ def TypeDeclaration.liftingType (decl : TypeDeclaration) (F : Name) (S : List Na
   destructors := ns
   body := body
 
-/--
-`F^Π`: the lifting of the type `F` of the type declaration `decl` at its parameters at the positions
-`S`, with the destructors `d̄'`, whose names are `ns`: a block of one codata type, over the
-variables of `decl`, the quality `s_C` of the sorts of the motives, the level `l_Y` of the sort of
-the motive of each parameter `Y` of `S`, the grades `r` and `ς`, and the factor `φ_Y` and the
-ownership `χ_Y` of the results that are the motive of each parameter `Y` of `S`, with the
-constraint of `decl`; its parameters are those of `decl`, each parameter of `S` followed by its
-motive, and a term `y` of `F` at these parameters, and its sort has the quality `s_C` and the level
-of `decl` joined to the levels of the motives.
-It uses its parameters with the least grades, which state nothing, and declares no parameter in
-which it is strictly positive.
-RFC: `\mathsf{lifting}_{\mathcal{D}}`
--/
+/-- `F^Π`: the lifting of the type `F` of the type declaration `decl` at its parameters at the
+positions `S`, with the destructors `d̄'`, whose names are `ns`: a block of one codata type, over
+the variables of `decl` and those that the lifting adds, whose parameters are those of `decl`, each
+parameter of `S` followed by its motive, and a term `y` of `F` at these parameters.
+RFC: `\mathsf{lifting}_{\mathcal{D}}` -/
 def TypeDeclaration.lifting (decl : TypeDeclaration) (F : Name) (S : List Nat) (ns : List Name)
     (body : decl.LiftingBody S ns) : TypeDeclaration where
   sorts := decl.sorts + 1
@@ -487,9 +463,7 @@ theorem _root_.Sic.Grading.Grade.run_meetWith_eq_zero (p : Grade) :
 mutual
 
 /-- `Σ ⊢ factor(B) = π`: the result `B` of a destructor of a lifting has the factor `π`, where `ρ`
-gives the variables lifted and their motives: the motive of a variable lifted, at its arguments, has
-the factor that `ρ` gives it, and an instance of a lifting that the signature declares the meet of
-the grades of its destructors times the factors of their results, or `00ᵖ` without destructor. -/
+gives the variables lifted and their motives. -/
 inductive Term.Factor (sig : Signature) :
     {k : Nat} → {Γ' Γ : Scope} → Lifting k Γ' Γ → Term k Γ' → Grade → Prop where
   /-- The motive of a variable lifted, at its arguments.
@@ -498,9 +472,8 @@ inductive Term.Factor (sig : Signature) :
       {y : Var Γ' a.motive} {m : Lifting.Result k} (hx : ρ.motive x = some (y, m))
       (ts : Args k Γ' a.motive.params) :
       Term.Factor sig ρ (.var y ts) m.factor
-  /-- An instance of the lifting of the type `D` of the type declaration `decl`, which the signature
-  declares, whose destructors at this instance have the meet `π`, if any, where the lifting of the
-  scope of `decl` gives the variables lifted and their motives.
+  /-- An instance of the lifting of the type `D` of the type declaration `decl`, whose destructors
+  at this instance have the meet `π`, if any.
   RFC: `\mathsf{factor}_D` -/
   | inst {k : Nat} {Γ' Γ Δ : Scope} {ρ : Lifting k Γ' Γ} {decl : TypeDeclaration} {D : Name}
       {S : List Nat} {ns : List Name}
@@ -549,17 +522,14 @@ the lifting.
 inductive Term.Lifts (sig : Signature) (v : Lifting.Variables) :
     {Γ' Γ : Scope} → Lifting k Γ' Γ → Nest Name → Term k Γ' → Term k Γ → Term k Γ' →
       Lifting.Result k → Prop where
-  /-- A variable lifted, applied to arguments in which no variable lifted occurs, without position:
-  its motive, at these arguments and at the term, of the level, the factor and the ownership that
-  `ρ` gives the motive.
+  /-- A variable lifted, at arguments: its motive, at these arguments and at the term.
   RFC: `\uparrow_X` -/
   | var {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {e : Term k Γ'} {a : Scope.Entry} {x : Var Γ a}
       {y : Var Γ' a.motive} {m : Lifting.Result k} {ts : Args k Γ a.params}
       (hx : ρ.motive x = some (y, m)) (hts : ts.AvoidsLifted ρ) :
       Term.Lifts sig v ρ .plain e (.var x ts) (.var y ((ts.rename ρ.ren).snoc e)) m
   /-- An instance of a type of the block lifted, at a position that holds this type: the motive of
-  this type at the term, of the level of the motive, the factor `11ᵖ`, since its recursive result
-  runs the recursor once, and the ownership `χ` of the results of the recursor.
+  this type at the term, of the factor `11ᵖ`, since its recursive result runs the recursor once.
   The position tells that the instance is the one that the motive is over, which a well-formed
   declaration ensures, so the rule does not compare them.
   RFC: `\uparrow_T` -/
@@ -568,12 +538,9 @@ inductive Term.Lifts (sig : Signature) (v : Lifting.Variables) :
       {b : Lifting.BlockMotive k Γ' Γ} (hD : ρ.block D = some b) :
       Term.Lifts sig v ρ (.direct D) e (.inst D qs ls ps as) (b.motive.subst₀ (Subst₀.single e))
         ⟨b.level, .linearLinear, b.ownership⟩
-  /-- An instance of a declared type whose nesting is not a position, of which an argument at least
-  is lifted: the instance of the lifting of this type at the parameters of these arguments, which
-  the signature declares, with some destructors, at the variables of the lifting, at the levels, the
-  factors and the ownerships of the arguments lifted, at these arguments and at the term, of the
-  level of the instance joined to these levels, of its factor `π`, and of the ownership `11ᵖ`, since
-  its recursive result is a new value, a corecursor.
+  /-- An instance of a declared type of which an argument at least is lifted: the instance of the
+  lifting of this type at the parameters of these arguments, at these arguments lifted and at the
+  term, of the ownership `11ᵖ`, since its recursive result is a new value, a corecursor.
   RFC: `\uparrow_D` -/
   | inst {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {n : Nest Name} {e : Term k Γ'}
       {decl : TypeDeclaration} {Δ' : Scope}
@@ -596,14 +563,11 @@ inductive Term.Lifts (sig : Signature) (v : Lifting.Variables) :
         ⟨((decl.sort hqp.inst).level.subst (ls.getFin hl)).joins (ms.map (·.level)),
           π, .linearLinear⟩
 
-/--
-`Σ ⊢ ā ↑_λ̄ = (Π'; l̄; ḡ; ā')`: the arguments `ā'` are the arguments `ā` of an instance lifted,
+/-- `Σ ⊢ ā ↑_λ̄ = (Π'; l̄; ḡ; ā')`: the arguments `ā'` are the arguments `ā` of an instance lifted,
 whose nestings are `ns`, the last one first, and none for the arguments after those of `ns`, `S` the
 positions of the parameters `Π'` whose arguments are lifted, in order, and `m̄` the levels `l̄` of
 these arguments lifted and the factors and the ownerships `ḡ` of the recursive results that they
-are the types of: the argument of such a parameter is followed by its motive, the argument lifted
-at a term of its own, and the others, in which nothing is lifted, are kept.
--/
+are the types of. -/
 inductive InstanceArgs.Lifts (sig : Signature) (v : Lifting.Variables) :
     {Γ' Γ : Scope} → Lifting k Γ' Γ → List (Nest Name) → {Δ : Scope} → InstanceArgs k Γ Δ →
       List Nat → List (Lifting.Result k) → {Δ' : Scope} → InstanceArgs k Γ' Δ' → Prop where
@@ -640,9 +604,8 @@ end
 
 /-! ## Liftings of Destructors -/
 
-/-- The parameter `p` of an argument of a destructor, in the lifting: the argument is used `r` times
-more, by the recursor of the grade `r` times the factor of the result lifted, and its requirement is
-kept. -/
+/-- The parameter `p` of an argument of a destructor, in the lifting, used `r` times more, `r` being
+the grade of the recursor times the factor of the result lifted. -/
 def Parameter.scale (r : Grade) (p : Parameter) : Parameter := ⟨r * p.usage, p.requirement⟩
 
 /-- `r · Θ`: the telescope `Θ` whose entries are used `r` times more, and whose variables the types
@@ -682,10 +645,8 @@ inductive Destructors.Lifts {Γ₀ : Scope} (sig : Signature) (v : Lifting.Varia
   RFC: `\uparrow_{\bar d\varepsilon}` -/
   | nil {Γ' : Scope} {ρ : Lifting k Γ' Γ₀} {Ξ : Scope} {θ : Subst k Γ₀ Ξ} :
       Destructors.Lifts sig v κ o ρ @θ .nil .nil
-  /-- A destructor whose result is lifted at the observation of `y` by it, in a sort that the sort
-  of the lifting bounds: the lifting has it, at its arguments, used `r` times the factor `π` of the
-  result lifted more, with this result, of the ownership `χ'` that the lifting gives it, and the
-  requirement `ς`, and no destructor after it depends on it.
+  /-- A destructor whose result is lifted at the observation of `y` by it, which the lifting has, at
+  its arguments used `r` times the factor `π` of the result lifted more, with this result lifted.
   RFC: `\uparrow_{\bar d|}` -/
   | lifted {Γ' : Scope} {ρ : Lifting k Γ' Γ₀} {Ξ : Scope} {θ : Subst k Γ₀ Ξ} {d : Name}
       {ns ns' : List Name} {ps : List Parameter} {p q ς : Grade} {Θ : Telescope k Ξ ps}
@@ -719,8 +680,7 @@ inductive Destructors.Lifts {Γ₀ : Scope} (sig : Signature) (v : Lifting.Varia
 /-! ## Signatures That Hold a Lifting -/
 
 /-- `Σ; 𝒟 ⊢ D ↑_Π d̄'`: the destructors `d̄'` are those of the lifting of the type `F` of the type
-declaration `decl` at its parameters at the positions `S`: at each instance, they are the
-destructors of `F` lifted at the parameter `y`, in the sort of the lifting.
+declaration `decl` at its parameters at the positions `S`.
 RFC: `\uparrow_{\mathcal{D}}` -/
 def TypeDeclaration.Lifts (sig : Signature) (decl : TypeDeclaration) (F : Name) (S : List Nat)
     {ns : List Name}

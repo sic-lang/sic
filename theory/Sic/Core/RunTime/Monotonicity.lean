@@ -25,8 +25,7 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-- A relation of run time is monotone in the heap: it relates a term to an address in each heap
-that extends a heap in which it relates them. -/
+/-- A relation of run time is monotone in the heap. -/
 abbrev RunRel.Monotone (R : RunRel) : Prop :=
   ∀ {H H' : Heap}, H.Extends H' → ∀ {t : Term 0 []} {a : Nat}, R H t a → R H' t a
 

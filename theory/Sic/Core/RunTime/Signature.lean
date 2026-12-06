@@ -35,8 +35,7 @@ namespace Sic.Core
 open Sic.Grading Sic.Math
 
 /-- `(hyp_𝒫)`: the program `𝒫` holds the erasure `⌊Σ⌋_{S^{11ᵐ}}` of the signature, and realizes its
-constant declarations of the mode `11ᵐ`: each of them, at each closed instance of its variables, is
-valid at run time in the empty context, at its type at this instance.
+constant declarations of the mode `11ᵐ`.
 RFC: `\mathsf{hyp}_{\mathcal{P}}` -/
 structure ValidProgram (ι : Interpretation) (P : Program) (sig : Signature) : Prop where
   /-- `𝒫 ⊇ ⌊Σ⌋_{S^{11ᵐ}}`. -/
@@ -137,10 +136,7 @@ theorem WfSig.realizes {ι : Interpretation} {P : Program} {sigM : Signature}
 
 /-! ## Judgments in a Signature -/
 
-/-- Every term typed and used in the mode `11ᵐ`, in a context whose variables are all of the first
-order, is valid at run time at every value of its level variables, in a signature whose entries use
-their variables as their grades allow, when the interpretation gives the constant declarations of
-the signature terms of their types and the program realizes the signature.
+/-- The fundamental lemma of the run time.
 
 ADE: [`fundamental`][ADE], in `Graded/Erasure/LogicalRelation/Fundamental.agda`. -/
 structure Fundamental : Prop where

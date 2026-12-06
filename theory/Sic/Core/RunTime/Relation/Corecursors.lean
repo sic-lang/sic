@@ -57,10 +57,9 @@ theorem _root_.Sic.Grading.GradeVector.extendParams_eq_extendGrades {Γ : Scope}
     rfl
 
 /-- The branches of a corecursor whose destructors have a grade used at run time are valid at run
-time with the grades `δs i` of the variables of the context, those of the entries of the state
-`r` times their grades and those of the arguments their grades, at the results of their
-destructors, as the usage of `(corec)` premises them in the mode `11ᵐ`, in every environment that
-binds their scope through a renaming: the premise that the Lean of `(corec)` at run time reads. -/
+time, at the grades that the usage of `(corec)` premises in the mode `11ᵐ`, in every environment
+that binds their scope through a renaming: the premise that the Lean of `(corec)` at run time
+reads. -/
 def RunValidCorecBranches (sig : Signature) (ι : Interpretation) (P : Program) {Γ : Scope}
     (hΓ : Γ.FirstOrder) (ctx : Context 0 Γ) (decl : TypeDeclaration) (qs : List Quality)
     (ls : List (Level 0)) (ps : List Grade) (hqp : Instance.AsMany decl.sorts decl.grades qs ps)

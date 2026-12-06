@@ -29,7 +29,8 @@ variable {sig : Signature} {ι : Interpretation} {P : Program}
 
 /-- `Qd` holds of the terms `ts` of the fields, at their addresses `bs`, at each recursive field of
 a type `D` of the block whose result, at its grade in `es`, is used at run time, and `Qn` at each
-such nested field, of its nesting and of its type in `As`; the nestings of the fields are `ns`. -/
+such nested field, of its nesting and of its type in `As`.
+The nestings of the fields are `ns`. -/
 def Terms.RecAt (Qd : Name → Term 0 [] → Nat → Prop)
     (Qn : Nest Name → Term 0 [] → Term 0 [] → Nat → Prop) :
     List (Nest Name) → Terms 0 [] → List Grade → Terms 0 [] → List Nat → Prop
@@ -41,9 +42,10 @@ def Terms.RecAt (Qd : Name → Term 0 [] → Nat → Prop)
   | _, _, _, _, _ => True
 
 /-- The types of the entries of a closed telescope are terms of universes, each at every term of the
-types of the entries before it. Each entry has its own universe, rather than one universe bounding
-them all, as in `ValidEqTelescope₀`, since the context of a branch, which gives these types, gives
-one universe to each of its entries. -/
+types of the entries before it.
+Each entry has its own universe, rather than one universe bounding them all, as in
+`ValidEqTelescope₀`, since the context of a branch, which gives these types, gives one universe to
+each of its entries. -/
 def Telescope.ValidSorts₀ (sig : Signature) (ι : Interpretation) :
     {ps : List Parameter} → Telescope 0 [] ps → Prop
   | [], .nil => True

@@ -56,8 +56,7 @@ namespace Sic.Core
 open Sic.Grading
 
 /-- The program `𝒫` realizes the constants of the signature `Σ_T` of the mode `11ᵐ` of run time, in
-the signature `Σ`: each of them, at each closed instance of its variables, is valid at run time in
-the empty context, at its type at this instance. -/
+the signature `Σ`. -/
 def Program.Realizes (sig : Signature) (ι : Interpretation) (P : Program) (sigT : Signature) :
     Prop :=
   ∀ {f : Name} {j k' g : Nat} {p : Grade} {A : Instance j g → Term k' []},
@@ -135,11 +134,8 @@ theorem WfCtx.validSorts {ι : Interpretation} {sigM sig : Signature} (hd : sigM
     exact WfCtx.validSorts hd hord hι (ctx.var A) Θ h ρ _
       ((EqSubst.var_iff _ _ _ _).2 ⟨hθ, hv'⟩)
 
-/-- Every term typed in the signature `Σ_T` and used in the mode `11ᵐ`, in a context whose variables
-are all of the first order, is valid at run time, at every value of its level variables and in
-every environment that binds the scope through a renaming, in a well-formed signature `Σ` that gives
-the entries of `Σ_T` their meaning, when the program `𝒫` realizes the constants of `Σ_T` of the mode
-`11ᵐ`.
+/-- The fundamental lemma of the run time for the terms typed in a signature `Σ_T`, in a signature
+`Σ` that gives the entries of `Σ_T` their meaning.
 
 ADE: [`fundamental`][ADE], in `Graded/Erasure/LogicalRelation/Fundamental.agda`. -/
 structure FundamentalIn : Prop where

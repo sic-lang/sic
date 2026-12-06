@@ -63,10 +63,10 @@ theorem Var.level_heq {Γ : Scope} {e e' : Scope.Entry} {x : Var Γ e} {y : Var 
   cases hxy
   rfl
 
-/-- The lifting `ρ` gives distinct variables lifted distinct motives, or the same result: two
-variables lifted whose motives have the same level have the same result.
-The RFC names the motive of each parameter, so that distinct parameters have distinct motives; with
-de Bruijn indices, the factor of a motive, which reads the variable of the motive, needs it. -/
+/-- The lifting `ρ` gives distinct variables lifted distinct motives, or the same result.
+The RFC names the motive of each parameter, so that distinct parameters have distinct motives.
+With de Bruijn indices, the factor of a motive, which reads the variable of the motive, needs this
+condition. -/
 def Lifting.DistinctMotives {Γ' Γ : Scope} (ρ : Lifting k Γ' Γ) : Prop :=
   ∀ ⦃a b : Scope.Entry⦄ ⦃x : Var Γ a⦄ ⦃x' : Var Γ b⦄ ⦃y : Var Γ' a.motive⦄
     ⦃y' : Var Γ' b.motive⦄ ⦃m m' : Lifting.Result k⦄,

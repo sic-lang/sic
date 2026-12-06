@@ -58,9 +58,8 @@ variable {Γ : Scope} {hΓ : Γ.FirstOrder} {ctx : Context 0 Γ} {decl : TypeDec
   {χ : GradeVector Γ.length} {δs : Nat → GradeVector Γ.length} {gs : Nat → Nat → Grade}
   {κ : Universe 0}
 
-/-- The branches of a recursor are valid at run time: each branch, in the context extended by the
-fields of its constructor and by its recursive results `Rs`, the types that the typing gives them,
-at the grades of its variables, in every environment that binds its scope through a renaming. -/
+/-- The branches of a recursor are valid at run time, in every environment that binds their scope
+through a renaming. -/
 def RunValidBranches (sig : Signature) (ι : Interpretation) (P : Program) (hΓ : Γ.FirstOrder)
     (ctx : Context 0 Γ) (decl : TypeDeclaration) (qs : List Quality) (ls : List (Level 0))
     (ps : List Grade) (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
@@ -84,11 +83,7 @@ def RunValidBranches (sig : Signature) (ι : Interpretation) (P : Program) (hΓ 
         (Ren.weakenN _))
 
 /-- The premises `hRs`, `hctx`, `hsorts`, `hrec`, `hg` and `hχ` of the relation of run time of a
-recursor, `(rec▶)`, in the meaning at levels without variables: the recursive results of each
-constructor have the types `Rs`, at the grades `πs` of its fields; the context of each branch,
-extended by the fields and by these results, is meaningful, and these results have sorts; the
-recursors on the terms of the types of the block are equal terms of their motives; the grade of
-each field bounds the use of the recursor, and the grades `δs` of each branch bound `χ`.
+recursor, `(rec▶)`, in the meaning at levels without variables.
 The premises on the motives and on the branches are those of `ValidRecursorPremises`, and the
 validity of the branches at run time is `RunValidBranches`. -/
 structure RunRecursorPremises (sig : Signature) (ι : Interpretation) (ctx : Context 0 Γ)

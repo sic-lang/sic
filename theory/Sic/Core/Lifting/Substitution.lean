@@ -242,8 +242,7 @@ theorem Lifting.motiveGrade_inst {j' g : Nat} {S : List Nat} (hS : S.Nodup) {qs 
   simp only [List.getFin, List.get_eq_getElem, Fin.val_cast, e, List.getElem_cons_succ]
   exact Lifting.Result.getElem_grades o ms j (hm ▸ hj) _
 
-/-- What a type lifted gives the result of a destructor, at instantiated levels: the level of its
-sort at these levels, with the same factor and ownership. -/
+/-- What a type lifted gives the result of a destructor, at instantiated levels. -/
 def Lifting.Result.substLevels {k' : Nat} (ls' : Fin k → Level k') (m : Lifting.Result k) :
     Lifting.Result k' :=
   ⟨m.level.subst ls', m.factor, m.ownership⟩
@@ -341,16 +340,13 @@ theorem Context.lifted_substLevels {k' : Nat} (S : List Nat) (s : Quality)
 
 /-! ## Liftings Substituted -/
 
-/-- The motive of a type of a block, substituted: its instance by `θ`, and its motive by `θ'`,
-under the term that it is over. -/
+/-- The motive of a type of a block, substituted by `θ` and `θ'`. -/
 def Lifting.BlockMotive.subst {Γ' Γ Δ' Δ : Scope} (θ : Subst k Γ Δ) (θ' : Subst k Γ' Δ')
     (b : Lifting.BlockMotive k Δ' Δ) : Lifting.BlockMotive k Γ' Γ :=
   ⟨b.type.subst θ, b.motive.subst (Subst.lift θ'), b.level, b.ownership⟩
 
-/-- The lifting `ρ'` is the lifting `ρ`, which lifts no variable, substituted by `θ` in the scope
-that it lifts and by `θ'` in the scope in which it lifts it: `ρ'` lifts no variable either, what
-`θ'` gives the variable that a variable is, is what `θ` gives this variable, renamed, and the types
-of the block have their motives substituted. -/
+/-- The lifting `ρ'` is the lifting `ρ` substituted by `θ` in the scope that it lifts and by `θ'` in
+the scope in which it lifts it. -/
 structure Lifting.Substitutes {Γ' Γ Δ' Δ : Scope} (θ : Subst k Γ Δ) (θ' : Subst k Γ' Δ')
     (ρ : Lifting k Δ' Δ) (ρ' : Lifting k Γ' Γ) : Prop where
   /-- The substitutions commute with the renamings of the liftings. -/
@@ -579,8 +575,7 @@ theorem Lifting.Variables.grades_substLevels {k' : Nat} (v : Lifting.Variables) 
     v.grades ps (ms.map (Lifting.Result.substLevels ls')) = v.grades ps ms := by
   rw [Lifting.Variables.grades, Lifting.Result.grades_substLevels]
 
-/-- The lifting `ρ` at instantiated levels: the levels of the motives of the variables lifted, and
-the motives of the types of the block, are instantiated. -/
+/-- The lifting `ρ` at instantiated levels. -/
 def Lifting.substLevels {k' : Nat} {Γ' Γ : Scope} (ls' : Fin k → Level k')
     (ρ : Lifting k Γ' Γ) : Lifting k' Γ' Γ where
   ren := ρ.ren

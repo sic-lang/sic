@@ -271,12 +271,8 @@ theorem Term.Lifts.instantiateAbstraction {Γ' Γ : Scope} {ρ : Lifting k Γ' �
 
 /-! ## Liftings Instantiated -/
 
-/-- The lifting `ρ'`, which lifts no variable, is the lifting `ρ` instantiated by `θ` in the scope
-that it lifts and by `θ'` in the scope in which it lifts it, where `ν` gives the nestings of the
-variables of `ρ`: what `θ'` gives the variable that a variable is, is what `θ` gives this variable,
-renamed, a variable that `ρ` does not lift has no position, and what `θ'` gives the motive of a
-variable lifted is what `θ` gives this variable, lifted, at its nesting, at the term that follows
-the variables of its telescope, of the level of the motive. -/
+/-- The lifting `ρ'` is the lifting `ρ` instantiated by `θ` in the scope that it lifts and by `θ'`
+in the scope in which it lifts it, where `ν` gives the nestings of the variables of `ρ`. -/
 structure Lifting.Instantiates (sig : Signature) (v : Lifting.Variables) {Γ' Γ Δ' Δ : Scope}
     (θ : Subst k Γ Δ) (θ' : Subst k Γ' Δ') (ρ : Lifting k Δ' Δ) (ρ' : Lifting k Γ' Γ)
     (ν : Nesting Name Δ) : Prop where

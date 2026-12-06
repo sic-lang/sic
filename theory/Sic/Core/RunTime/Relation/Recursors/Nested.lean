@@ -45,10 +45,9 @@ section
 variable (sig : Signature) (ι : Interpretation) (P : Program)
 
 /-- The path `O` from a field, in the environment `E` and from the heap `H`, runs to an address that
-`R` relates to `t`: renamed by any renaming `f`, in any environment `E'` that binds each variable
-`f x` as `E` binds `x`, it evaluates, at every weight and in every heap that extends `H`, to an
-address that `R` relates to `t` in the heap after its evaluation, which extends the heap before;
-the built branches evaluate the path under their arguments, whose environment extends `E`. -/
+`R` relates to `t`, whatever the renaming of its variables, the weight and the heap that extends
+`H`.
+The built branches evaluate the path under their arguments, whose environment extends `E`. -/
 def Target.RunsTo (R : RunRel) (t : Term 0 []) {m : Nat} (E : List Nat) (H : Heap)
     (O : Target m) : Prop :=
   ∀ {m' : Nat} (f : TargetRen m' m) (E' : List Nat),

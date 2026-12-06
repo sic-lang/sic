@@ -54,8 +54,7 @@ theorem Nesting.ofArgs_succ {α : Type} {Δ : Scope} {e a : Scope.Entry} (ns : L
 /-! ## Nesting of a Type Substituted -/
 
 /-- The substitution `θ` keeps the nestings `ν` of the variables of its scope, at the nestings `ν'`
-of the variables of the other: it gives a variable without position an observation, or it gives a
-variable a variable with its nesting, at arguments. -/
+of the variables of the other. -/
 def Subst.Nests {α : Type} {Γ Δ : Scope} (θ : Subst k Γ Δ) (ν : Nesting α Δ) (ν' : Nesting α Γ) :
     Prop :=
   ∀ {e : Scope.Entry} (x : Var Δ e),
