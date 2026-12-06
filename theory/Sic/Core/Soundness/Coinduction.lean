@@ -14,14 +14,16 @@ import Sic.Core.Syntax.Signature
 /-!
 # Soundness of the Rule of the Coinduction
 
-The rule `(coind)` of annex 15 of RFC 36 keeps the meaning of annex 21, as `Rules` proves it of the
-other rules: at a closed substitution of the context, the proof makes the two terms equal terms of
-their instance, by `(eq_ν)`, which relates two terms when some relations, one for each type of the
-block, relate them and are consistent with the clauses of the destructors.
+This module states that the rule `(coind)` of annex 15 of RFC 36 keeps the meaning of annex 21, as
+`Sic/Core/Soundness/Rules.lean` states it of the other rules.
+At a closed substitution of the context, the two terms are equal terms of their instance by
+`(eq_ν)`, which relates two terms when some relations, one for each type of the block, relate them
+and are consistent with the clauses of the destructors.
 The relations are those of the pairs of canonical terms that two closed terms of each type compute
-to, which its relation `A_j` makes true; a branch of a destructor that is not recursive makes the
-observations of the two terms equal, and a branch of a recursive destructor makes the relation of
-the type of its result true at the observations, which compute to a pair of these relations.
+to, which its relation `A_j` makes true.
+A branch of a destructor that is not recursive makes the observations of the two terms equal, and a
+branch of a recursive destructor makes the relation of the type of its result true at the
+observations, which compute to a pair of these relations.
 On a proposition, any two proofs are equal.
 
 ADE have no codata types.
@@ -37,9 +39,7 @@ section
 
 variable {sig : Signature} {ι : Interpretation}
 
-/-- `(coind)` keeps the meaning: at a closed substitution of the context, the two terms are equal
-terms of their instance, which `ValidTermΓ.of_equality_eq` makes any term a proof of their
-equality. -/
+/-- `(coind)` keeps the meaning. -/
 theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     (hent : sig.ValidEntries ι sigT) {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
@@ -157,16 +157,14 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
   obtain ⟨⟨hdecl, hT, rfl⟩, hv⟩ := hent.hasCodataType h
   have hctx := ht₁.1.1
   have hd := hctx.distinct
-  -- The instance is a type of its sort, so that the equality is a proposition.
-  have hI : ValidEqTermΓ sig ι ctx (.inst T.name qs ls ps as) (.inst T.name qs ls ps as)
+  have inst_in_sort : ValidEqTermΓ sig ι ctx (.inst T.name qs ls ps as) (.inst T.name qs ls ps as)
       (.sort ((decl.sort hqp.inst).substLevels (ls.getFin hl))) :=
     ValidEqTermΓ.inst hent h.hasDeclaredType hqp hl hl hadm has
       (fun _ => Level.equivalence.refl _)
-  refine ValidTermΓ.of_equality_eq (ValidEqTermΓ.equality hI ht₁ ht₂ (Level.equivalence.refl _))
-    fun σ hσ => ?_
+  refine ValidTermΓ.of_equality_eq
+    (ValidEqTermΓ.equality inst_in_sort ht₁ ht₂ (Level.equivalence.refl _)) fun σ hσ => ?_
   cases hs : (decl.sort hqp.inst).quality
-  · -- In a universe: the levels and the arguments of the instance at `σ`.
-    let I : Instance decl.sorts decl.grades := hqp.inst
+  · let I : Instance decl.sorts decl.grades := hqp.inst
     let L := ls.getFin hl
     let a := as.subst σ
     have has' : EqSubst sig ι ((decl.params I).substLevels L) a.toSubst a.toSubst := has.2 σ σ hσ
@@ -176,26 +174,23 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     let ρ : Fin decl.levels → Nat := fun i => (L i).closedValue
     let Lρ : Fin decl.levels → Level 0 := fun i => .ofNat (ρ i)
     have hmono := CodataType.BlockMono.of_desRel hd hS
-    -- The instances of the block are types of the universe, not propositions.
     have hcI : ∀ D', Computesι sig ι (.inst D' qs ls ps a) (.inst D' qs ls ps a) :=
       fun _ => (Whnf.inst ..).computes
-    have hnp : ∀ T' ∈ decl.codataTypes, ¬ ComputesToProp sig ι (.inst T'.name qs ls ps a) :=
+    have block_not_prop :
+        ∀ T' ∈ decl.codataTypes, ¬ ComputesToProp sig ι (.inst T'.name qs ls ps a) :=
       fun T' hT' => Computesι.not_computesToProp hd (hcI _) (levelRel_univ_iff.2 (hU T' hT').1)
-    -- A closed term of an instance computes to a corecursor, whose observations it has.
-    have hcan : ∀ T' ∈ decl.codataTypes, ∀ {x v : Term 0 []},
+    have computes_to_corec : ∀ T' ∈ decl.codataTypes, ∀ {x v : Term 0 []},
         ValidEqTerm₀ sig ι x x (.inst T'.name qs ls ps a) → Computesι sig ι x v →
         ∃ o, v.CorecObservations T'.name o := fun T' hT' {x v} hx hxv => by
       obtain ⟨w, o, hw, hc⟩ := ValidEqTerm₀.computes_corec hd hmono hT' (hcI _)
         (levelRel_univ_iff.2 (hU T' hT').1) hx
       cases Computesι.det hd hw hxv
       exact ⟨o, hc⟩
-    -- A closed term of an instance computes.
-    have hcomp : ∀ T' ∈ decl.codataTypes, ∀ {x y : Term 0 []},
+    have inst_term_computes : ∀ T' ∈ decl.codataTypes, ∀ {x y : Term 0 []},
         ValidEqTerm₀ sig ι x y (.inst T'.name qs ls ps a) → ∃ v, Computesι sig ι x v :=
       fun T' hT' {x y} hx => by
-        obtain ⟨-, w₁, -, -, -, hw₁, -⟩ := hx.2.1 (hnp T' hT')
+        obtain ⟨-, w₁, -, -, -, hw₁, -⟩ := hx.2.1 (block_not_prop T' hT')
         exact ⟨w₁, hw₁⟩
-    -- Two terms of `Γ.extend 2` instantiated, at `σ`.
     let p₀ : Parameter := ⟨Grade.one, Grade.one⟩
     have hsnoc : ∀ c₁ c₂ : Term 0 [],
         @Eq (Subst 0 [] (Γ.extend 2))
@@ -205,15 +200,14 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
         | _, .zero => rfl
         | _, .succ .zero => rfl
         | _, .succ (.succ _) => rfl
-    have hinst : ∀ (B : Term 0 (Γ.extend 2)) (c₁ c₂ : Term 0 []),
+    have instantiate_two_subst : ∀ (B : Term 0 (Γ.extend 2)) (c₁ c₂ : Term 0 []),
         (B.subst (Subst.liftN 2 σ)).instantiate
             (Args.cons (p := p₀) c₁ (Args.cons (p := p₀) c₂ .nil)) =
           B.subst (Subst.snoc (e := .var) (Subst.snoc (e := .var) σ c₁) c₂) := fun B c₁ c₂ =>
       (Term.instantiate_eq_subst _ _).trans ((Term.subst_append (n := 2) σ
         (Args.cons (p := p₀) c₁ (Args.cons (p := p₀) c₂ .nil)).toSubst B).trans
         (congrArg (fun θ : Subst 0 [] (Γ.extend 2) => B.subst θ) (hsnoc c₁ c₂)))
-    -- The substitutions of the contexts of the relations and of the branches.
-    have hσ2 : ∀ (T' : CodataType decl.sorts decl.grades decl.levels decl.scope)
+    have rel_ctx_eqSubst : ∀ (T' : CodataType decl.sorts decl.grades decl.levels decl.scope)
         (x y y' : Term 0 []),
         ValidEqTerm₀ sig ι x x (.inst T'.name qs ls ps a) →
         ValidEqTerm₀ sig ι y y' (.inst T'.name qs ls ps a) →
@@ -223,7 +217,7 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
           (Subst.snoc (e := .var) (Subst.snoc (e := .var) σ x) y') := fun T' x y y' hx hy =>
       (EqSubst.var_iff _ _ _ _).2 ⟨(EqSubst.var_iff _ _ _ _).2 ⟨hσ, hx⟩,
         by rw [Term.subst_weaken]; exact hy⟩
-    have hσ3 : ∀ (T' : CodataType decl.sorts decl.grades decl.levels decl.scope)
+    have branch_ctx_eqSubst : ∀ (T' : CodataType decl.sorts decl.grades decl.levels decl.scope)
         (A' : Term 0 (Γ.extend 2)) (x y z : Term 0 []),
         ValidEqTerm₀ sig ι x x (.inst T'.name qs ls ps a) →
         ValidEqTerm₀ sig ι y y (.inst T'.name qs ls ps a) →
@@ -232,19 +226,16 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
           ((Term.inst T'.name qs ls ps as).rename Ren.weaken)).var A')
           (Subst.snoc (e := .var) (Subst.snoc (e := .var) (Subst.snoc (e := .var) σ x) y) z)
           (Subst.snoc (e := .var) (Subst.snoc (e := .var) (Subst.snoc (e := .var) σ x) y) z) :=
-      fun T' A' x y z hx hy hz => (EqSubst.var_iff _ _ _ _).2 ⟨hσ2 T' x y y hx hy, hz⟩
-    -- An observation of a variable of the context of a branch, at a substitution of it.
-    have hobs3 : ∀ (N : Name) (σ3 : Subst 0 [] (Γ.extend 3)) (X : Var (Γ.extend 3) .var) (d : Name)
-        {ps₁ : List Parameter} (ts : Args 0 [] ps₁),
+      fun T' A' x y z hx hy hz => (EqSubst.var_iff _ _ _ _).2 ⟨rel_ctx_eqSubst T' x y y hx hy, hz⟩
+    have obs_var_subst : ∀ (N : Name) (σ3 : Subst 0 [] (Γ.extend 3)) (X : Var (Γ.extend 3) .var)
+        (d : Name) {ps₁ : List Parameter} (ts : Args 0 [] ps₁),
         ((Term.var₀ X).observation N qs ls ps (as.rename (Ren.weakenN 3)) d ps₁).subst
           (Subst.append σ3 ts.toSubst) =
           .obs N qs ls ps ((as.rename (Ren.weakenN 3)).subst σ3) (σ3 X) d ts.terms :=
       fun N σ3 X d ps₁ ts => by
         rw [← Term.subst_append, Term.observation_subst, Term.observation_subst_args]
         rfl
-    -- The relations of the pairs of canonical terms of two closed terms of a type of the block
-    -- that its relation makes true, joined with the equalities of the instances.
-    let X : Name → TermRel := fun D' v w =>
+    let canonicalPairs : Name → TermRel := fun D' v w =>
       ∃ (j : Nat) (T' : CodataType decl.sorts decl.grades decl.levels decl.scope)
         (A' : Term 0 (Γ.extend 2)) (x y z : Term 0 []),
         decl.codataTypes[j]? = some T' ∧ T'.name = D' ∧ As.get j = some A' ∧
@@ -253,9 +244,8 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
         ValidEqTerm₀ sig ι z z (A'.subst (Subst.snoc (e := .var) (Subst.snoc (e := .var) σ x) y)) ∧
         Computesι sig ι x v ∧ Computesι sig ι y w
     let Y : Name → TermRel := fun D' v w =>
-      CodataType.blockRel decl.codataTypes S D' v w ∨ X D' v w
-    -- The relations of the recursive destructors relate alike the terms that compute alike.
-    have hRF : ∀ (T' : CodataType decl.sorts decl.grades decl.levels decl.scope) i R,
+      CodataType.blockRel decl.codataTypes S D' v w ∨ canonicalPairs D' v w
+    have rec_rels_congr : ∀ (T' : CodataType decl.sorts decl.grades decl.levels decl.scope) i R,
         ((T'.body I).recursionAt decl.names i).map (fun D' => (Y D').computed sig ι) = some R →
         ∀ {a₁ a₁' b₁ b₁' : Term 0 []}, (Quality.type = .prop ∨
           ((∀ w, Computesι sig ι a₁ w ↔ Computesι sig ι a₁' w) ∧
@@ -270,19 +260,17 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
         · cases hab
         · exact ⟨fun ⟨v, w, hv, hw, h⟩ => ⟨v, w, (ha v).1 hv, (hb w).1 hw, h⟩,
             fun ⟨v, w, hv, hw, h⟩ => ⟨v, w, (ha v).2 hv, (hb w).2 hw, h⟩⟩
-    -- The relations are consistent with the clauses of the destructors.
-    have hcons : ∀ T' ∈ decl.codataTypes, ∀ v w, X T'.name v w → corecRel T'.name (S Y T') v w := by
+    have consistent : ∀ T' ∈ decl.codataTypes, ∀ v w, canonicalPairs T'.name v w →
+        corecRel T'.name (S Y T') v w := by
       intro T' hT' v w hvw
       obtain ⟨j, T'', A', x, y, z, hj, hn', hA', hx, hy, hz, hxv, hyw⟩ := hvw
       cases List.eq_of_nodup_map hn (List.mem_of_getElem? hj) hT' hn'
       have h'' : sig.HasCodataType T'.name decl T' := ⟨hdecl, hT', rfl⟩
-      have hσ3' := hσ3 T' A' x y z hx hy hz
+      have hσ3' := branch_ctx_eqSubst T' A' x y z hx hy hz
       have has3 : (as.rename (Ren.weakenN 3)).subst
           (Subst.snoc (e := .var) (Subst.snoc (e := .var) (Subst.snoc (e := .var) σ x) y) z) = a :=
         InstanceArgs.subst_rename_of (fun _ => rfl) as
-      -- At a destructor, the branch is meaningful at the two terms and at equal arguments, and
-      -- the observations of each term are equal terms of the result at the first term.
-      have hpre : ∀ (d : Name) (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
+      have branch_obs_valid : ∀ (d : Name) (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
           (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
           (ψ : ResultOwnership Grade ps₁.length) (hpos : (T'.body I).Pos d p q ς Ξ Θ B ψ)
           (ts us : Args 0 [] ps₁),
@@ -316,8 +304,7 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
         intro d p q ς ps₁ Ξ Θ B ψ hpos ts us hτ
         have hmem := TypeDeclaration.mem_codataCases_of hj hpos.mem
         obtain ⟨i, hi⟩ := List.mem_iff_getElem?.1 hmem
-        -- The scope of the destructor at the substitution is that of the observations of a term.
-        have hc : ∀ (X₀ : Var (Γ.extend 3) .var) (w₀ : Term 0 []),
+        have scope_subst : ∀ (X₀ : Var (Γ.extend 3) .var) (w₀ : Term 0 []),
             (Term.var₀ X₀).subst (Subst.snoc (e := .var) (Subst.snoc (e := .var)
               (Subst.snoc (e := .var) σ x) y) z) = w₀ → ∀ {a'} (u : Var Ξ a'),
             (hpos.obsSubstOf T'.name qs ls ps (as.rename (Ren.weakenN 3)) (.var₀ X₀) u).subst
@@ -330,8 +317,8 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
             (θ' := a.toSubst)
             (fun u => (InstanceArgs.toSubst_subst _ _ u).trans
               (congrArg (fun as' : InstanceArgs 0 [] decl.scope => as'.toSubst u) has3)) u
-        have hcx := fun {a'} (u : Var Ξ a') => hc (.succ (.succ .zero)) x rfl u
-        have hcy := fun {a'} (u : Var Ξ a') => hc (.succ .zero) y rfl u
+        have hcx := fun {a'} (u : Var Ξ a') => scope_subst (.succ (.succ .zero)) x rfl u
+        have hcy := fun {a'} (u : Var Ξ a') => scope_subst (.succ .zero) y rfl u
         have hΘx := Telescope.subst_subst_of hcx (Θ.substLevels L)
         have hΘxy : (Θ.substLevels L).subst
               (hpos.obsSubstOf T'.name qs ls ps a x) =
@@ -378,32 +365,29 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
         intro d p q ς ps₁ Ξ Θ B ψ hpos ts us hτ hr
         rw [Term.observation_subst_args, Term.observation_subst_args]
         have hτL := (EqSubst.substLevels_iff_atLevels L Θ (Subst.LevelEquiv.refl _)).2 hτ
-        obtain ⟨i, hi, hσB, hBx, hox, hoy⟩ := hpre d p q ς ps₁ Ξ Θ B ψ hpos ts us hτL
+        obtain ⟨i, hi, hσB, hBx, hox, hoy⟩ := branch_obs_valid d p q ς ps₁ Ξ Θ B ψ hpos ts us hτL
         have hB0 : B.blockName decl.names = none :=
           (hpos.recursionAt_index decl.names).symm.trans hr
         obtain ⟨g, hg⟩ := hgs i j T' d p q ς ps₁ Ξ Θ B ψ hi hpos
         have hgv := (hgt i j T' d p q ς ps₁ Ξ Θ B ψ A' g hi hA' hpos hB0 hg).2 _ _ hσB
         have hBv := (hBt i j T' d p q ς ps₁ Ξ Θ B ψ A' hi hA' hpos hB0).2 _ _ hσB
-        -- The branch at the substitution is a proof that the observations of the two terms at the
-        -- first arguments are equal.
-        have ho₁ := (hobs3 T'.name (Subst.snoc (e := .var) (Subst.snoc (e := .var)
+        have ho₁ := (obs_var_subst T'.name (Subst.snoc (e := .var) (Subst.snoc (e := .var)
           (Subst.snoc (e := .var) σ x) y) z) (.succ (.succ .zero)) d ts).trans
           (congrArg (fun as' => Term.obs T'.name qs ls ps as' x d ts.terms) has3)
-        have ho₂ := (hobs3 T'.name (Subst.snoc (e := .var) (Subst.snoc (e := .var)
+        have ho₂ := (obs_var_subst T'.name (Subst.snoc (e := .var) (Subst.snoc (e := .var)
           (Subst.snoc (e := .var) σ x) y) z) (.succ .zero) d ts).trans
           (congrArg (fun as' => Term.obs T'.name qs ls ps as' y d ts.terms) has3)
-        have hgv' := (congrArg (ValidEqTerm₀ sig ι _ _)
+        have branch_proves_obs_eq := (congrArg (ValidEqTerm₀ sig ι _ _)
           (congr (congr (congrArg (Term.equality (κs i).quality (κs i).level) hBx) ho₁) ho₂)).mp hgv
         have hBxv := (congrArg (fun A₀ => ValidEqTerm₀ sig ι A₀ A₀ (.sort (κs i))) hBx).mp hBv.left
         have hE := ValidEqTerm₀.equality hBxv hox.left hoy.left (Level.equivalence.refl _)
         have hxy : ValidEqTerm₀ sig ι (.obs T'.name qs ls ps a x d ts.terms)
-            (.obs T'.name qs ls ps a y d ts.terms) _ := ⟨hox.1, ValidEqTerm₀.equality_eq hE hgv'⟩
+            (.obs T'.name qs ls ps a y d ts.terms) _ :=
+          ⟨hox.1, ValidEqTerm₀.equality_eq hE branch_proves_obs_eq⟩
         exact (hxy.trans hoy).levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _)
           (Term.closedValues_levelEquiv L B (Subst.LevelEquiv.refl _))
-      -- The observations of the two terms by each destructor are related: by the equality of its
-      -- result if it is not recursive, and otherwise, computed, by the relations, since the branch
-      -- makes the relation of the type of the result true at them.
-      have hS₁ : S Y T' (x.observation T'.name qs ls ps a) (y.observation T'.name qs ls ps a) :=
+      have obs_related :
+          S Y T' (x.observation T'.name qs ls ps a) (y.observation T'.name qs ls ps a) :=
         DesRel.of_obsRel hd Lρ (T'.body I) (hv.destructorsAtClosedLevels hqp hl hadm has' T' hT')
           (fun i hi => by rw [hi]; rfl)
           (fun i D' hi => by rw [hi]; exact ⟨_, rfl⟩)
@@ -413,7 +397,7 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
             cases hR
             rw [Term.observation_subst_args, Term.observation_subst_args]
             have hτL := (EqSubst.substLevels_iff_atLevels L Θ (Subst.LevelEquiv.refl _)).2 hτ
-            obtain ⟨i, hi, hσB, -, hox, hoy⟩ := hpre d p q ς ps₁ Ξ Θ B ψ hpos ts us hτL
+            obtain ⟨i, hi, hσB, -, hox, hoy⟩ := branch_obs_valid d p q ς ps₁ Ξ Θ B ψ hpos ts us hτL
             have hBD : B.blockName decl.names = some D' :=
               (hpos.recursionAt_index decl.names).symm.trans hD'
             obtain ⟨T'', hT'', rfl⟩ := TypeDeclaration.mem_names_of_codataTypes hT'
@@ -423,28 +407,27 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
             obtain ⟨A'', hA''⟩ := Terms.get_of_lt_length
               (hAl ▸ (List.getElem?_eq_some_iff.1 hj').1)
             obtain ⟨g, hg⟩ := hgs i j T' d p q ς ps₁ Ξ Θ B ψ hi hpos
-            -- The result of the destructor is the instance of the type of the block it names.
-            have hty : Term.LevelEquiv ((B.substLevels L).subst (Subst.append
+            have result_is_block_inst : Term.LevelEquiv ((B.substLevels L).subst (Subst.append
                 (hpos.obsSubstOf T'.name qs ls ps a x) ts.toSubst))
                 (.inst T''.name qs ls ps a) := by
               have hE := Term.closedValues_levelEquiv L B (Subst.LevelEquiv.refl (Subst.append
                   (hpos.obsSubstOf T'.name qs ls ps a x) ts.toSubst))
               rw [Term.atLevels, Destructors.Pos.obsSubstOf_def, e] at hE
               exact hE.trans (decl.blockInstance_atLevels_subst hqp hl a _)
-            have hxD := hox.levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _) hty
-            have hyD := hoy.levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _) hty
+            have hxD :=
+              hox.levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _) result_is_block_inst
+            have hyD :=
+              hoy.levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _) result_is_block_inst
             have hx'v := hxD.left
             have hy'v := hyD.symm.left
-            obtain ⟨v', hv'⟩ := hcomp T'' hT'' hx'v
-            obtain ⟨w', hw'⟩ := hcomp T'' hT'' hy'v
-            -- The branch is a proof of the relation of the type of the result at the
-            -- observations at the first arguments.
-            have hgv := (hgr i j T' d p q ς ps₁ Ξ Θ B ψ A' T''.name j' A'' g hi hA' hpos hBD hidx
-              hA'' hg).2 _ _ hσB
-            have ho₁ := (hobs3 T'.name (Subst.snoc (e := .var) (Subst.snoc (e := .var)
+            obtain ⟨v', hv'⟩ := inst_term_computes T'' hT'' hx'v
+            obtain ⟨w', hw'⟩ := inst_term_computes T'' hT'' hy'v
+            have branch_proves_rel := (hgr i j T' d p q ς ps₁ Ξ Θ B ψ A' T''.name j' A'' g hi hA'
+              hpos hBD hidx hA'' hg).2 _ _ hσB
+            have ho₁ := (obs_var_subst T'.name (Subst.snoc (e := .var) (Subst.snoc (e := .var)
               (Subst.snoc (e := .var) σ x) y) z) (.succ (.succ .zero)) d ts).trans
               (congrArg (fun as' => Term.obs T'.name qs ls ps as' x d ts.terms) has3)
-            have ho₂ := (hobs3 T'.name (Subst.snoc (e := .var) (Subst.snoc (e := .var)
+            have ho₂ := (obs_var_subst T'.name (Subst.snoc (e := .var) (Subst.snoc (e := .var)
               (Subst.snoc (e := .var) σ x) y) z) (.succ .zero) d ts).trans
               (congrArg (fun as' => Term.obs T'.name qs ls ps as' y d ts.terms) has3)
             have hR2 := (Term.subst_rename_of (Subst.liftN_rename_of 2
@@ -461,7 +444,7 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
                 (A''.subst (Subst.snoc (e := .var)
                 (Subst.snoc (e := .var) σ (.obs T'.name qs ls ps a x d ts.terms))
                 (.obs T'.name qs ls ps a y d ts.terms))) := by
-              refine (congrArg (ValidEqTerm₀ sig ι _ _) ?_).mp hgv
+              refine (congrArg (ValidEqTerm₀ sig ι _ _) ?_).mp branch_proves_rel
               refine (Term.instantiate_subst (ps := [p₀, p₀]) _
                 ((A''.rename (Ren.liftN 2 (Ren.weakenN 3))).rename
                   (Ren.liftN 2 (Ren.weakenN ps₁.length)))
@@ -471,36 +454,33 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
                     T'.name qs ls ps (as.rename (Ren.weakenN 3)) d ps₁) .nil))).trans ?_
               exact (congr (congrArg (Term.instantiate (ps := [p₀, p₀])) hR2)
                 (congr (congrArg Args.cons ho₁) (congr (congrArg Args.cons ho₂) rfl))).trans
-                (hinst A'' _ _)
-            -- The relation relates the second observation at the second arguments too.
-            have hAtv := (hAt j' T'' A'' hj' hA'').2 _ _ (hσ2 T'' _ _ _ hx'v hyD)
-            have hz := hgv'.left.conv (ValidEqTerm₀.propType hAtv)
-            exact ⟨v', w', hv', hw', .inr ⟨j', T'', A'', _, _, _, hj', rfl, hA'', hx'v, hy'v, hz,
-              hv', hw'⟩⟩)
-      obtain ⟨o₁, hc₁⟩ := hcan T' hT' hx hxv
-      obtain ⟨o₂, hc₂⟩ := hcan T' hT' hy hyw
-      exact ⟨o₁, o₂, hc₁, hc₂, DesRel.obsEquiv hd (hRF T')
-        (DesRel.atLevels_of_substLevels hd (hS Y T' hT')) hS₁
+                (instantiate_two_subst A'' _ _)
+            have hAtv := (hAt j' T'' A'' hj' hA'').2 _ _ (rel_ctx_eqSubst T'' _ _ _ hx'v hyD)
+            have rel_at_second := hgv'.left.conv (ValidEqTerm₀.propType hAtv)
+            exact ⟨v', w', hv', hw', .inr ⟨j', T'', A'', _, _, _, hj', rfl, hA'', hx'v, hy'v,
+              rel_at_second, hv', hw'⟩⟩)
+      obtain ⟨o₁, hc₁⟩ := computes_to_corec T' hT' hx hxv
+      obtain ⟨o₂, hc₂⟩ := computes_to_corec T' hT' hy hyw
+      exact ⟨o₁, o₂, hc₁, hc₂, DesRel.obsEquiv hd (rec_rels_congr T')
+        (DesRel.atLevels_of_substLevels hd (hS Y T' hT')) obs_related
         (ObsEquiv.of_computes hd hxv hc₁) (ObsEquiv.of_computes hd hyw hc₂)⟩
-    -- The two terms compute to canonical terms that the relation of their type relates.
     have hT1 := ht₁.2 σ σ hσ
     have hT2 := ht₂.2 σ σ hσ
-    obtain ⟨v, hv₁⟩ := hcomp T hT hT1
-    obtain ⟨w, hw₂⟩ := hcomp T hT hT2
+    obtain ⟨v, hv₁⟩ := inst_term_computes T hT hT1
+    obtain ⟨w, hw₂⟩ := inst_term_computes T hT hT2
     have htv := (congrArg (ValidEqTerm₀ sig ι _ _)
       ((Term.instantiate_subst (ps := [p₀, p₀]) σ A (Args.cons t₁ (Args.cons t₂ .nil))).trans
-        (hinst A _ _))).mp (ht.2 σ σ hσ)
-    have hrel : CodataType.blockRel decl.codataTypes S T.name v w :=
-      CodataType.blockRel_coind hmono hcons
+        (instantiate_two_subst A _ _))).mp (ht.2 σ σ hσ)
+    have canonical_related : CodataType.blockRel decl.codataTypes S T.name v w :=
+      CodataType.blockRel_coind hmono consistent
         ⟨h', T, A, _, _, _, hh, rfl, hA, hT1, hT2, htv.left, hv₁, hw₂⟩
-    exact ⟨fun _ => ⟨_, v, w, _, hcI _, hv₁, hw₂, .univ _ (levelRel_univ_iff.2 (hU T hT).1), hrel⟩,
-      fun hp => absurd hp (hnp T hT)⟩
-  · -- On a proposition, any two proofs are equal.
-    have e : (decl.sort hqp.inst).substLevels (ls.getFin hl) =
+    exact ⟨fun _ => ⟨_, v, w, _, hcI _, hv₁, hw₂, .univ _ (levelRel_univ_iff.2 (hU T hT).1),
+      canonical_related⟩, fun hp => absurd hp (block_not_prop T hT)⟩
+  · have e : (decl.sort hqp.inst).substLevels (ls.getFin hl) =
         ⟨.prop, ((decl.sort hqp.inst).substLevels (ls.getFin hl)).level⟩ := by
       rw [Universe.substLevels, hs]
-    rw [e] at hI
-    exact ((ValidEqTermΓ.irr ht₁ ht₂ hI).2 σ σ hσ).2
+    rw [e] at inst_in_sort
+    exact ((ValidEqTermΓ.irr ht₁ ht₂ inst_in_sort).2 σ σ hσ).2
 
 end
 

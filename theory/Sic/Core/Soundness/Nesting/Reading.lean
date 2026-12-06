@@ -16,32 +16,15 @@ import Sic.Core.Typing.Signature
 /-!
 # Types Read at Their Nestings
 
-A type that is strictly positive in variables, as annex 15 of RFC 36 says it, is read by the graphs
-of the nestings of annex 21, that of the equality and that of run time, at any closed types given
-for these variables, when the graph reads them at their nestings.
-This module holds what the two graphs share, stated of a reading `rd`, a property of two closed
-types and of their nestings, which is the graph of the nestings of the equality, or that of run
-time, reading both types with one relation.
+This module states what the two graphs of the nestings of annex 21 of RFC 36 share, that of the
+equality and that of run time.
+A type that is strictly positive in variables, as annex 15 says it, is read by each graph at any
+closed types given for these variables, when the graph reads them at their nestings.
+The properties are stated of a reading `rd`, which is either graph.
 
-The types given for the variables with a position have no meaning yet, as the types of a block
-before its meaning, so that the judgments typed with these variables say nothing of them: the proof
-carries, beside them, two equal closed substitutions of the context, at which every judgment is
-meaningful, and which give the same abstractions to the variables without position.
-What a variable with a position does not occur in is then the same at both, and has its meaning,
-and a type whose nesting has a position is a variable with a position, read as given, or an
-instance of a declared type whose arguments have positions, which each graph reads by its own
-clause, `ReadsInstances`: it is an instance of a codata type none of whose destructors is
-recursive, whose formation gives the strict positivity of its destructors and their typing in the
-signature before it.
-
-The destructors after a destructor whose result has a position are typed in its context, and are
-those of the declaration renamed, which the strict positivity reads renamed: the properties are
-stated of a type or of destructors renamed, the substitutions and the nestings being those of the
-scope that the renaming reaches, so that no property of a renamed term has to be moved back to the
-term.
-
-The soundness of the typing is proved from these properties, which read it at the judgments of the
-signatures before: they take it as a hypothesis, `TypingSound`.
+The properties are stated of a type or of destructors renamed, the substitutions and the nestings
+being those of the scope that the renaming reaches, so that no property of a renamed term has to be
+moved back to the term.
 
 ADE have no declared types, and no nesting.
 -/
@@ -56,11 +39,17 @@ section
 
 variable {sig : Signature} {ι : Interpretation}
 
-/-- Two pairs of closed substitutions of a scope `Γ'`, which the renaming `β` reaches from the
-scope of a context: `(σ₁, σ₂)`, at which the judgments of the context are meaningful, and
-`(σ₁', σ₂')`, which give the variables with a position, by the nestings `ν₁` and `ν₂`, types that
-the reading `rd` reads at them, at the arguments at which it reads those of the first pair without
-position, and which give the other variables what the first pair gives them.
+/-! ## Substitutions at the Nestings
+
+The types given for the variables with a position have no meaning yet, as the types of a block
+before its meaning, so that the judgments typed with these variables say nothing of them.
+The proof carries, beside them, two equal closed substitutions of the context, at which every
+judgment is meaningful, and which give the same abstractions to the variables without position. -/
+
+/-- Two pairs of closed substitutions of a scope `Γ'`, which the renaming `β` reaches from the scope
+of a context: `(σ₁, σ₂)`, at which the judgments of the context are meaningful, and `(σ₁', σ₂')`,
+which give the variables with a position types that the reading `rd` reads at the nestings `ν₁` and
+`ν₂`.
 The renaming is that of the destructors after a destructor on which they do not depend, which the
 strict positivity reads renamed. -/
 structure NestSubst {α I : Type} (sig : Signature) (ι : Interpretation)
@@ -86,8 +75,6 @@ structure NestSubst {α I : Type} (sig : Signature) (ι : Interpretation)
       rd s .plain .plain ((σ₁ (β X)).subst τ₁) ((σ₂ (β X)).subst τ₂) →
         rd s (ν₁ (β X)) (ν₂ (β X)) ((σ₁' (β X)).subst τ₁) ((σ₂' (β X)).subst τ₂)
 
-/-- A second-order variable of a context is one of the context extended by a telescope, whose
-telescope is its own, weakened. -/
 theorem Context.SecondOrderIn.of_append {k : Nat} :
     {Γ : Scope} → {ps : List Parameter} → {ctx : Context k Γ} → (Θ : Telescope k Γ ps) →
       {ps' : List Parameter} → {ψ : ResultOwnership Grade ps'.length} →
@@ -105,8 +92,6 @@ theorem Context.SecondOrderIn.of_append {k : Nat} :
     | succVar h₀ =>
       exact ⟨_, _, h₀, Telescope.rename_rename_of (fun _ => rfl) _⟩
 
-/-- A second-order variable of a context is one of a context equal to it up to its levels, with a
-telescope equal to its own up to its levels. -/
 theorem Context.SecondOrderIn.levelEquiv {k : Nat} {Γ : Scope} {ps : List Parameter}
     {ψ : ResultOwnership Grade ps.length} {ctx' : Context k Γ} {X : Var Γ (.secondOrder ps ψ)}
     {Θ' : Telescope k Γ ps} {A' : Term k (Γ.extend ps.length)}
@@ -132,7 +117,6 @@ theorem Context.SecondOrderIn.levelEquiv {k : Nat} {Γ : Scope} {ps : List Param
       obtain ⟨Θ, A, hX, hΘ⟩ := ih h
       exact ⟨_, _, .succSecondOrder hX, hΘ.rename _⟩
 
-/-- The nestings of the variables of a scope under new variables give these no position. -/
 theorem Nesting.liftN_empty {α : Type} {Γ : Scope} (n : Nat) (ν : Nesting α Γ) {e : Scope.Entry}
     (z : Var (Scope.extend [] n) e) : Nesting.liftN n @ν (Ren.liftN n Ren.empty z) = .plain :=
   (Nesting.liftN_rename n (ρ := Ren.empty) (ν := Nesting.plain) (ν' := @ν)
@@ -145,7 +129,6 @@ variable {α I : Type} {rd : I → Nest α → Nest α → Term 0 [] → Term 0 
   {ctx : Context 0 Γ} {β : Ren Γ' Γ} {ν₁ ν₂ : Nesting α Γ'}
   {σ₁ σ₂ σ₁' σ₂' : Subst 0 [] Γ'}
 
-/-- The pairs of substitutions of a context are those of a context equal to it up to its levels. -/
 theorem NestSubst.levelEquiv {ctx' : Context 0 Γ} (hctx : Context.LevelEquiv ctx ctx')
     (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ @σ₂ @σ₁' @σ₂') :
     NestSubst sig ι rd ctx' @β @ν₁ @ν₂ @σ₁ @σ₂ @σ₁' @σ₂' where
@@ -160,8 +143,6 @@ theorem NestSubst.levelEquiv {ctx' : Context 0 Γ} (hctx : Context.LevelEquiv ct
         (Context.LevelEquiv.empty.append
           (hΘ.symm.subst (Subst.LevelEquiv.refl fun x => σ₁ (β x)))) hτ) hr
 
-/-- The pairs of substitutions of a context, followed by two abstractions for a second-order
-variable of the context, which has no position. -/
 theorem NestSubst.lift (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ @σ₂ @σ₁' @σ₂')
     {ps : List Parameter} (Θ : Telescope 0 Γ ps) (B : Term 0 (Γ.extend ps.length))
     (ψ : ResultOwnership Grade ps.length) (f₁ f₂ : Term 0 (Scope.extend [] ps.length)) :
@@ -194,8 +175,6 @@ theorem NestSubst.lift (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ @σ
         (α := Ren.weaken) (θ' := fun x => σ₁ (β x)) (fun _ => rfl)] at hτ
       exact h.secondOrder _ hX hp s τ₁ τ₂ hτ hr
 
-/-- The pairs of substitutions of a context, followed by two abstractions for a second-order
-variable that the renaming does not reach, which has no position. -/
 theorem NestSubst.skip (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ @σ₂ @σ₁' @σ₂')
     {ps : List Parameter} (ψ : ResultOwnership Grade ps.length)
     (f₁ f₂ : Term 0 (Scope.extend [] ps.length)) :
@@ -221,8 +200,6 @@ theorem NestSubst.skip (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ @σ
     | succ x => exact h.var x hx
   secondOrder X _ _ hX hp s τ₁ τ₂ hτ hr := h.secondOrder X hX hp s τ₁ τ₂ hτ hr
 
-/-- The pairs of substitutions of a context, followed by the same closed substitutions of the
-variables of a telescope, which have no position. -/
 theorem NestSubst.append (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ @σ₂ @σ₁' @σ₂')
     {ps : List Parameter} (Θ : Telescope 0 Γ ps) (τ₁ τ₂ : Subst 0 [] (Scope.extend [] ps.length)) :
     NestSubst sig ι rd (ctx.append Θ) (Ren.liftN ps.length @β) (Nesting.liftN ps.length @ν₁)
@@ -267,8 +244,6 @@ theorem NestSubst.append (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ @
         Nesting.liftN_empty] at hp
       exact nomatch hp
 
-/-- A telescope in which the variables with a position do not occur is the same at the two pairs of
-substitutions. -/
 theorem NestSubst.telescope_eq (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ @σ₂ @σ₁' @σ₂')
     {ps : List Parameter} {Θ : Telescope 0 Γ' ps}
     (hΘ : ∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false → Θ.Avoids x) :
@@ -282,8 +257,6 @@ theorem NestSubst.telescope_eq (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @�
       | true => exact .inl (h.right x hx)
       | false => exact .inr (hΘ _ x hx)⟩
 
-/-- A term in which the variables with a position do not occur is the same at the two pairs of
-substitutions. -/
 theorem NestSubst.term_eq (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ @σ₂ @σ₁' @σ₂')
     {A : Term 0 Γ'}
     (hA : ∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false → A.Avoids x) :
@@ -297,8 +270,6 @@ theorem NestSubst.term_eq (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ 
       | true => exact .inl (h.right x hx)
       | false => exact .inr (hA _ x hx)⟩
 
-/-- Arguments in which the variables with a position do not occur are the same at the two pairs of
-substitutions. -/
 theorem NestSubst.args_eq (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ @σ₂ @σ₁' @σ₂')
     {ps : List Parameter} {ts : Args 0 Γ' ps}
     (hts : ∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false → ts.Avoids x) :
@@ -314,7 +285,10 @@ theorem NestSubst.args_eq (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ 
 
 end
 
-/-! ## Types Without Position -/
+/-! ## Types Without Position
+
+What a variable with a position does not occur in is the same at both pairs of substitutions, and
+has its meaning. -/
 
 section
 
@@ -322,8 +296,6 @@ variable {α I : Type} {rd : I → Nest α → Nest α → Term 0 [] → Term 0 
   {ctx : Context 0 Γ} {β : Ren Γ' Γ} {ν₁ ν₂ : Nesting α Γ'}
   {σ₁ σ₂ σ₁' σ₂' : Subst 0 [] Γ'}
 
-/-- The pairs of substitutions depend on the substitutions only through what they give each
-variable. -/
 theorem NestSubst.congr_subst (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ @σ₂ @σ₁' @σ₂')
     {τ₁ τ₂ τ₁' τ₂' : Subst 0 [] Γ'} (e₁ : ∀ {e : Scope.Entry} (x : Var Γ' e), τ₁ x = σ₁ x)
     (e₂ : ∀ {e : Scope.Entry} (x : Var Γ' e), τ₂ x = σ₂ x)
@@ -343,8 +315,6 @@ theorem NestSubst.congr_subst (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ
     rw [Subst.ext (σ := fun x => τ₁ (β x)) (σ' := fun x => σ₁ (β x)) fun x => e₁ (β x)] at hυ
     exact h.secondOrder X hX hp s υ₁ υ₂ hυ hr
 
-/-- A type without position, strictly positive in the variables with a position, is the same at
-the two pairs of substitutions: these variables do not occur in it. -/
 theorem NestSubst.plain_eq (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ @σ₂ @σ₁' @σ₂') {k : Nat}
     {marks : Name → Nat → Prop} {A : Term k Γ'} (ρ : Fin k → Nat)
     (hpos : ∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false → Term.Positive marks x A)
@@ -355,8 +325,6 @@ theorem NestSubst.plain_eq (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁
     (fun hp => by rw [hp] at hx; exact nomatch hx) (hpos e x hx)
     (Nest.eq_plain_of_isPlain hpl)).substLevels _
 
-/-- A type without position under the variables of an abstraction, strictly positive in the
-variables with a position, is the same at the two pairs of substitutions, under these variables. -/
 theorem NestSubst.plain_eq_liftN (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ @σ₂ @σ₁' @σ₂')
     {k : Nat} {marks : Name → Nat → Prop} (m : Nat) {A : Term k (Γ'.extend m)} (ρ : Fin k → Nat)
     (hpos : ∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false →
@@ -388,8 +356,6 @@ theorem NestSubst.plain_eq_liftN (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ 
           | false => exact .inr rfl) z).imp id
         fun ⟨x, hz, hx⟩ => hz ▸ hfree _ x hx⟩
 
-/-- A type without position, strictly positive in the variables with a position, is read at the
-second pair of substitutions as it is at the first one. -/
 theorem NestSubst.reads_of_plain (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ @σ₂ @σ₁' @σ₂')
     {k : Nat} {marks : Name → Nat → Prop} {A : Term k Γ'} (ρ : Fin k → Nat)
     (hpos : ∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false → Term.Positive marks x A)
@@ -405,7 +371,10 @@ theorem NestSubst.reads_of_plain (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ 
 
 end
 
-/-! ## Arguments of an Instance -/
+/-! ## Arguments of an Instance
+
+The pairs of substitutions extend, parameter by parameter, to the context of the parameters of an
+instance, at the nestings of its arguments. -/
 
 section
 
@@ -413,8 +382,6 @@ variable {α I : Type} {rd : I → Nest α → Nest α → Term 0 [] → Term 0 
   {pctx : Context 0 Δ} {ns₁ ns₂ : List (Nest α)}
   {θ₁ θ₂ θ₁' θ₂' : Subst 0 [] Δ}
 
-/-- The pairs of substitutions of the parameters of an instance, followed by the arguments of a
-variable, whose nestings are those of the arguments. -/
 theorem NestSubst.params_var
     (ih : NestSubst sig ι rd pctx (fun x => x) (Nesting.ofArgs ns₁) (Nesting.ofArgs ns₂) @θ₁ @θ₂
       @θ₁' @θ₂')
@@ -449,8 +416,6 @@ theorem NestSubst.params_var
         (α := Ren.weaken) (θ' := fun x => θ₁ x) (fun _ => rfl)] at hτ
       exact ih.secondOrder _ hX hp s τ₁ τ₂ hτ hr
 
-/-- The pairs of substitutions of the parameters of an instance, followed by the abstractions for
-a second-order variable, whose nestings are those of the abstractions. -/
 theorem NestSubst.params_secondOrder
     (ih : NestSubst sig ι rd pctx (fun x => x) (Nesting.ofArgs ns₁) (Nesting.ofArgs ns₂) @θ₁ @θ₂
       @θ₁' @θ₂')
@@ -497,12 +462,15 @@ theorem NestSubst.params_secondOrder
 
 end
 
-/-! ## Soundness of the Typing -/
+/-! ## Soundness of the Typing
 
-/-- The soundness of the typing, in the signatures whose entries the signature `Σ` gives their
-meaning, of the judgments that the nested types read: the hypothesis of the properties of the
-nested types, which the soundness of the typing reads at the signatures before, and proves of
-these judgments. -/
+The soundness of the typing is a hypothesis of the properties that read the judgments typed in the
+signatures before. -/
+
+/-- The soundness of the typing of the judgments that the nested types read, in the signatures whose
+entries the signature `Σ` gives their meaning.
+The properties of the nested types take it as a hypothesis, since the soundness of the typing, which
+proves it, is proved from them. -/
 structure TypingSound (sig : Signature) (ι : Interpretation) : Prop where
   /-- A typing. -/
   hasType : ∀ {sigT : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {t A : Term k Γ},
@@ -521,13 +489,16 @@ structure TypingSound (sig : Signature) (ι : Interpretation) : Prop where
     sig.ValidEntries ι sigT → HasInstanceArgs sigT ctx as params →
       ValidInstanceArgs sig ι ctx as params
 
-/-! ## Nested Types of a Signature -/
+/-! ## Nested Types of a Signature
+
+A type whose nesting has a position is a variable with a position, read as given, or an instance of
+a declared type whose arguments have positions, which each graph reads by its own clause. -/
 
 /-- The types typed in the signature `Σ_T` and strictly positive in the variables with a position
 are read by `rd` at their nestings, at the second pair of two pairs of substitutions, when they are
-read without position at the first pair, whose substitutions of the context are equal; the strict
-positivity reads the parameters that a block `𝒟` whose names are fresh declares, and those that the
-codata types of `Σ_T` do. -/
+read without position at the first pair, whose substitutions of the context are equal.
+The strict positivity reads the parameters that a block `𝒟` whose names are fresh declares, and
+those that the codata types of `Σ_T` do. -/
 def ReadsNested {α I : Type} (sig : Signature) (ι : Interpretation)
     (rd : I → Nest α → Nest α → Term 0 [] → Term 0 [] → Prop) (sigT : Signature) : Prop :=
   ∀ {k : Nat} {Γ : Scope} {ctx : Context k Γ} {A T : Term k Γ}, HasType sigT ctx A T →
@@ -581,15 +552,13 @@ section
 
 variable {α I : Type} {rd : I → Nest α → Nest α → Term 0 [] → Term 0 [] → Prop}
 
-/-! ## Readings -/
+/-! ## Readings
+
+A reading has a clause for a destructor whose result has no position, and one for a destructor whose
+result has a position. -/
 
 /-- The clause of a reading for a destructor whose result has no position, for the property `dr` of
-the destructors and the sorts `ok` of the reading. Its hypotheses, at a sort `κ` that `ok` admits:
-the result `B` has no position at the two nestings `ν₁` and `ν₂`; the arguments `Θ` are equal
-telescopes of `U_κ` at the substitutions `θ₁` and `θ₂`, and the same at `θ₁'` and `θ₂'`; the
-results are equal types of a sort `κ₁ ≼ κ` at `θ₁` and `θ₂` and equal arguments, and the same at
-`θ₁'` and `θ₂'`; and the destructors after it are read at `θ₁'` and `θ₂'` extended by each pair of
-equal abstractions for it. Its conclusion: the destructors are read at `θ₁'` and `θ₂'`. -/
+the destructors and the sorts `ok` of the reading. -/
 def Reading.PlainHead (sig : Signature) (ι : Interpretation) {α I : Type}
     (dr : I → {Γ : Scope} → {ns : List Name} → Nesting α Γ → Nesting α Γ → Destructors 0 Γ ns →
       Subst 0 [] Γ → Subst 0 [] Γ → Prop)
@@ -615,12 +584,7 @@ def Reading.PlainHead (sig : Signature) (ι : Interpretation) {α I : Type}
     dr i @ν₁ @ν₂ (.cons (d := d) p q ς Θ B ψ ds) @θ₁' @θ₂'
 
 /-- The clause of a reading for a destructor whose result has a position, for the property `rd` of
-the types, the property `dr` of the destructors and the sorts `ok` of the reading. Its hypotheses,
-at a sort `κ` that `ok` admits: the result `B` has a position at the two nestings `ν₁` and `ν₂`; the
-arguments `Θ` are equal telescopes of `U_κ` at the substitutions `θ₁` and `θ₂`, and the same at
-`θ₁'` and `θ₂'`; the results at `θ₁'` and `θ₂'` and equal arguments are read at their nestings;
-and the destructors after it are read at `θ₁'` and `θ₂'` extended by every pair of abstractions
-for it. Its conclusion: the destructors are read at `θ₁'` and `θ₂'`. -/
+the types, the property `dr` of the destructors and the sorts `ok` of the reading. -/
 def Reading.NestedHead (sig : Signature) (ι : Interpretation) {α I : Type}
     (rd : I → Nest α → Nest α → Term 0 [] → Term 0 [] → Prop)
     (dr : I → {Γ : Scope} → {ns : List Name} → Nesting α Γ → Nesting α Γ → Destructors 0 Γ ns →
@@ -643,17 +607,14 @@ def Reading.NestedHead (sig : Signature) (ι : Interpretation) {α I : Type}
       (Subst.snoc (e := .secondOrder ps ψ) θ₂' f₂)) →
     dr i @ν₁ @ν₂ (.cons (d := d) p q ς Θ B ψ ds) @θ₁' @θ₂'
 
-/-- A reading of the nested types: the property `rd` of two closed types and of their nestings,
-that a graph of the nestings reads both with one relation, the same property `dr` of the
-destructors of a codata type at two closed substitutions, and the sorts `ok` in which it reads
-them, with what the graph gives of them: the clauses of its destructors, a type without position
-that the meaning gives, and the clause of an instance of a codata type none of whose destructors is
-recursive. -/
+/-- A reading of the nested types: a property of two closed types and of their nestings, such as the
+graph of the nestings of the equality, or that of run time, reading both types with one relation,
+with the clauses that these graphs satisfy. -/
 structure Reading (sig : Signature) (ι : Interpretation) (α I : Type) where
   /-- Two closed types are read at their nestings, with one relation. -/
   rd : I → Nest α → Nest α → Term 0 [] → Term 0 [] → Prop
-  /-- The destructors are read at two nestings of their scope and two closed substitutions, with
-  one relation. -/
+  /-- The destructors are read at two nestings of their scope and two closed substitutions, with one
+  relation. -/
   dr : I → {Γ : Scope} → {ns : List Name} → Nesting α Γ → Nesting α Γ → Destructors 0 Γ ns →
     Subst 0 [] Γ → Subst 0 [] Γ → Prop
   /-- The sorts in which the destructors are read. -/
@@ -664,20 +625,12 @@ structure Reading (sig : Signature) (ι : Interpretation) (α I : Type) where
   /-- No destructor is read. -/
   nil : ∀ {i : I} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ} {θ₁ θ₂ : Subst 0 [] Γ},
     dr i @ν₁ @ν₂ .nil @θ₁ @θ₂
-  /-- A destructor whose arguments are equal telescopes and whose results are equal types at two
-  equal closed substitutions, and are the same at two other substitutions, followed by destructors
-  that are read at these, for each pair of equal abstractions for it, is read with them, as a
-  destructor whose result has no position. -/
+  /-- A destructor whose result has no position is read with the destructors after it. -/
   plain_head : Reading.PlainHead sig ι dr ok
-  /-- A destructor whose arguments are equal telescopes at two equal closed substitutions, and are
-  the same at two other substitutions, at which its results are read at their nestings, at equal
-  arguments, followed by destructors that are read at these substitutions, for each pair of
-  abstractions for it, is read with them, as a destructor whose result has a position. -/
+  /-- A destructor whose result has a position is read with the destructors after it. -/
   nested_head : Reading.NestedHead sig ι rd dr ok
-  /-- An instance of a codata type none of whose destructors is recursive, that the constraint of
-  its block admits, read without position at two lists of arguments, lives in a sort of the
-  reading, and is read at the nestings of two other lists of arguments at which its destructors are
-  read, at the values of its levels. -/
+  /-- An instance of a codata type none of whose destructors is recursive is read at the nestings of
+  its arguments. -/
   inst : ∀ {i : I} {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
     {ls : List (Level 0)} {ps : List Grade} {as₁ as₂ as₁' as₂' : InstanceArgs 0 [] decl.scope}
@@ -693,17 +646,16 @@ structure Reading (sig : Signature) (ι : Interpretation) (α I : Type) where
           as₁'.toSubst as₂'.toSubst →
         rd i (.inst νs₁) (.inst νs₂) (.inst D qs ls ps as₁') (.inst D qs ls ps as₂'))
 
-/-! ## Destructors of a Codata Type -/
+/-! ## Destructors of a Codata Type
+
+The destructors of a codata type none of whose destructors is recursive are read by a reading.
+The destructors after a destructor whose result has a position are typed in its context, and are
+those of the declaration renamed, which the strict positivity reads renamed. -/
 
 section
 
 variable {α I : Type}
 
-/-- The head of a first destructor well formed in `Σ_T`, renamed by `β` and at the values `ρ` of
-its levels, given the soundness of the typing in `Σ_T`, at two pairs of substitutions related as
-`NestSubst` relates them, the first of which are equal substitutions of its context, when its
-arguments avoid the variables with a position: its arguments are the same at both pairs and equal
-telescopes at the first, and its results at equal arguments are equal types. -/
 theorem WfDestructors.head_valid {α I : Type}
     {rd : I → Nest α → Nest α → Term 0 [] → Term 0 [] → Prop} (hS : TypingSound sig ι)
     {sigT : Signature} (hent : sig.ValidEntries ι sigT) {k : Nat}
@@ -735,12 +687,6 @@ theorem WfDestructors.head_valid {α I : Type}
     simp only [Context.atLevels, Context.substLevels_append] at h
     exact h.2 _ _ ((EqSubst.append_append_iff _ _ _ _ τ₁ τ₂).2 ⟨hE, hτ⟩)
 
-/-- The destructors of a codata type none of which is recursive, well formed in a signature `Σ_T`
-whose nested types a reading reads, and strictly positive in the variables with a position, are
-read by the reading, at the second pair of two pairs of substitutions, the first of which are equal
-substitutions of their context, given the soundness of the typing in `Σ_T`: by induction on their
-formation, where the destructors after a destructor whose result has a position are read whatever
-the abstractions for it, on which they do not depend. -/
 theorem WfDestructors.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) {sigT : Signature}
     (hent : sig.ValidEntries ι sigT) (hread : ReadsNested sig ι R.rd sigT)
     {decl : TypeDeclaration}
@@ -779,7 +725,6 @@ theorem WfDestructors.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) 
   case wfDestructors_cons =>
     intro sigT decl J Γ ν as d ns ps ctx p q ς Θ B ψ ds κ₁ κ _ hν hΘ hB hκ hp hds hΘ_ih hB_ih
       hds_ih hent hread fresh ρ Γ' β ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hrec hn hν₀ hpos hE hNS
-    -- What the strict positivity gives of the destructor.
     have hΘav : ∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false →
         ((Θ.rename β).atLevels ρ).Avoids x := fun e x hx =>
       (hpos e x hx).cons_inv.1.substLevels _
@@ -790,9 +735,7 @@ theorem WfDestructors.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) 
     have hdspos : ∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false →
         Destructors.Positive (sigT.PositiveIn decl) (.succ x) (ds.rename (Ren.lift @β)) :=
       fun e x hx => (hpos e x hx).cons_inv.2.2
-    -- The arguments and the result, at the substitutions.
     obtain ⟨hΘ₁, hΘ₂, hΘv, hBv⟩ := WfDestructors.head_valid hS hent hΘ hB ρ hΘav hE hNS
-    -- The result has no position, and the variables with a position do not occur in it.
     have hpl₁ : (B.rename (Ren.liftN ps.length @β)).nest (fun _ => none)
         (Nesting.liftN ps.length @ν₁) = .plain := by
       rw [Term.nest_rename _ (Ren.liftN ps.length @β)
@@ -804,7 +747,7 @@ theorem WfDestructors.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) 
       Nest.eq_plain_of_isPlain ((Term.nest_isPlain_congr
         (Nesting.liftN_isPlain_congr ps.length fun _ x => hNS.isPlain x) _).symm.trans
         (by rw [hpl₁]; rfl))
-    have hBav : ∀ (e : Scope.Entry) (z : Var (Γ'.extend ps.length) e),
+    have result_avoids : ∀ (e : Scope.Entry) (z : Var (Γ'.extend ps.length) e),
         (Nesting.liftN ps.length @ν₁ z).isPlain = false →
         ((B.rename (Ren.liftN ps.length @β)).atLevels ρ).Avoids z := fun e z hz => by
       obtain ⟨x, rfl, hx⟩ := Nesting.exists_of_liftN _ z fun h => by
@@ -812,8 +755,8 @@ theorem WfDestructors.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) 
         exact nomatch hz
       exact (Term.Positive.avoids (ν := Nesting.liftN ps.length @ν₁)
         (by rwa [Nesting.liftN_weakenN]) (hBpos e x (Nest.isPlain_eq_false hx)) hpl₁).substLevels _
-    have hB₁ := fun τ => ((hNS.append (Θ.atLevels ρ) τ τ).term_eq hBav).1
-    have hB₂ := fun τ => ((hNS.append (Θ.atLevels ρ) τ τ).term_eq hBav).2
+    have hB₁ := fun τ => ((hNS.append (Θ.atLevels ρ) τ τ).term_eq result_avoids).1
+    have hB₂ := fun τ => ((hNS.append (Θ.atLevels ρ) τ τ).term_eq result_avoids).2
     rw [Destructors.rename]
     refine R.plain_head hn
       ((Term.nest_substLevels _ _ _).trans hpl₁) ((Term.nest_substLevels _ _ _).trans hpl₂)
@@ -844,7 +787,6 @@ theorem WfDestructors.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) 
       hds_ih hent hread fresh ρ Γ' β ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hrec hn hν₀ hpos hE hNS
     have hds_eq : (ds.rename Ren.weaken).rename (Ren.lift (e := .secondOrder ps ψ) @β) =
         ds.rename (fun x => .succ (β x)) := Destructors.rename_rename_of (fun _ => rfl) ds
-    -- What the strict positivity gives of the destructor.
     have hΘav : ∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false →
         ((Θ.rename β).atLevels ρ).Avoids x := fun e x hx =>
       (hpos e x hx).cons_inv.1.substLevels _
@@ -856,7 +798,6 @@ theorem WfDestructors.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) 
         Destructors.Positive (sigT.PositiveIn decl) (.succ x)
           (ds.rename (fun x => .succ (e' := .secondOrder ps ψ) (β x))) :=
       fun e x hx => hds_eq ▸ (hpos e x hx).cons_inv.2.2
-    -- The arguments and the result, at the substitutions.
     obtain ⟨hΘ₁, hΘ₂, hΘv, hBv⟩ := WfDestructors.head_valid hS hent hΘ hB ρ hΘav hE hNS
     have hEa : ∀ τ₁ τ₂,
         EqSubst sig ι (Context.empty.append (((Θ.rename β).atLevels ρ).subst θ₁)) τ₁ τ₂ →
@@ -866,7 +807,6 @@ theorem WfDestructors.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) 
         rw [Θ.atLevels_rename_subst ρ @β] at hτ
         exact (EqSubst.append_append_iff _ _ _ _ τ₁ τ₂).2 ⟨hE, hτ⟩
     have hκ' : κ₁.atLevels ρ ≼ κ.atLevels ρ := Universe.substLevels_bounded _ hκ
-    -- The destructors after it, whatever the abstractions for it.
     have hrest : ∀ f₁ f₂ : Term 0 (Scope.extend [] ps.length),
         R.dr i (Nesting.lift (e := .secondOrder ps ψ) @ν₁)
           (Nesting.lift (e := .secondOrder ps ψ) @ν₂)
@@ -886,14 +826,12 @@ theorem WfDestructors.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) 
     cases hpl : ((B.rename (Ren.liftN ps.length @β)).nest (fun _ => none)
         (Nesting.liftN ps.length @ν₁)).isPlain with
     | true =>
-      -- The result has no position at these nestings: the variables with a position do not
-      -- occur in it.
       have hpl₁ := Nest.eq_plain_of_isPlain hpl
       have hpl₂ : (B.rename (Ren.liftN ps.length @β)).nest (fun _ => none)
           (Nesting.liftN ps.length @ν₂) = .plain :=
         Nest.eq_plain_of_isPlain ((Term.nest_isPlain_congr
           (Nesting.liftN_isPlain_congr ps.length fun _ x => hNS.isPlain x) _).symm.trans hpl)
-      have hBav : ∀ (e : Scope.Entry) (z : Var (Γ'.extend ps.length) e),
+      have result_avoids : ∀ (e : Scope.Entry) (z : Var (Γ'.extend ps.length) e),
           (Nesting.liftN ps.length @ν₁ z).isPlain = false →
           ((B.rename (Ren.liftN ps.length @β)).atLevels ρ).Avoids z := fun e z hz => by
         obtain ⟨x, rfl, hx⟩ := Nesting.exists_of_liftN _ z fun h => by
@@ -902,13 +840,12 @@ theorem WfDestructors.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) 
         exact (Term.Positive.avoids (ν := Nesting.liftN ps.length @ν₁)
           (by rwa [Nesting.liftN_weakenN]) (hBpos e x (Nest.isPlain_eq_false hx))
           hpl₁).substLevels _
-      have hB₁ := fun τ => ((hNS.append (Θ.atLevels ρ) τ τ).term_eq hBav).1
-      have hB₂ := fun τ => ((hNS.append (Θ.atLevels ρ) τ τ).term_eq hBav).2
+      have hB₁ := fun τ => ((hNS.append (Θ.atLevels ρ) τ τ).term_eq result_avoids).1
+      have hB₂ := fun τ => ((hNS.append (Θ.atLevels ρ) τ τ).term_eq result_avoids).2
       exact R.plain_head hn
         ((Term.nest_substLevels _ _ _).trans hpl₁) ((Term.nest_substLevels _ _ _).trans hpl₂)
         hΘv hΘ₁ hΘ₂ hκ' hBv hB₁ hB₂ fun f₁ f₂ _ => hrest f₁ f₂
     | false =>
-      -- The result has a position: the graph of the nestings reads it.
       have hpl₂ : ((B.rename (Ren.liftN ps.length @β)).nest (fun _ => none)
           (Nesting.liftN ps.length @ν₂)).isPlain = false :=
         (Term.nest_isPlain_congr
@@ -956,15 +893,16 @@ theorem WfDestructors.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) 
 
 end
 
-/-! ## Nested Types of a Well-Formed Signature -/
+/-! ## Nested Types of a Well-Formed Signature
+
+A reading reads the nested types of every signature whose entries have their meaning, by an
+induction on their typing.
+An instance whose arguments have positions is an instance of a codata type none of whose destructors
+is recursive, whose formation gives the strict positivity of its destructors and their typing in the
+signature before it. -/
 
 mutual
 
-/-- A type typed in the signature `Σ_T` and strictly positive in the variables with a position is
-read by `rd` at its nesting, given the soundness of the typing in `Σ_T` and the clause of the
-instances of `rd`: a type without position is the same at the two pairs of substitutions, a
-variable with a position is read as given, and an instance of a declared type whose arguments have
-positions is read by the clause, at the pairs of substitutions that its arguments give. -/
 theorem Term.nestReads (hS : TypingSound sig ι) {sigT : Signature}
     (hent : sig.ValidEntries ι sigT) (hinst : ReadsInstances sig ι rd sigT)
     (decl : TypeDeclaration) (fresh : ∀ e ∈ sigT, ∀ D ∈ decl.names, D ∉ e.names) {k : Nat}
@@ -1013,8 +951,7 @@ theorem Term.nestReads (hS : TypingSound sig ι) {sigT : Signature}
     cases hpl : (((Term.inst D qs ls ps as).rename β).nest (fun _ => none) @ν₁).isPlain with
     | true => exact hNS.reads_of_plain ρ hpos hpl hr
     | false =>
-      -- The arguments of the instance, at the nestings of the variables.
-      have ih : ∀ {params : Context k Δ}, HasInstanceArgs sigT ctx as params →
+      have args_nestSubst : ∀ {params : Context k Δ}, HasInstanceArgs sigT ctx as params →
           (∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false →
             InstanceArgs.Positive (sigT.PositiveIn decl) D x (as.rename β)) →
           NestSubst sig ι rd (params.atLevels ρ) (fun x => x)
@@ -1031,7 +968,7 @@ theorem Term.nestReads (hS : TypingSound sig ι) {sigT : Signature}
           rw [Term.rename] at h
           exact h.inst_args)
         hE (fun x => hNS.isPlain x)
-        (fun has => ih has fun e x hx => by
+        (fun has => args_nestSubst has fun e x hx => by
           have h := hpos e x hx
           rw [Term.rename] at h
           exact h.inst_args)
@@ -1046,10 +983,6 @@ theorem Term.nestReads (hS : TypingSound sig ι) {sigT : Signature}
   | .coind .., _, hpos, _, hNS, _, hr =>
     hNS.reads_of_plain ρ hpos rfl hr
 
-/-- The arguments of an instance typed in the signature `Σ_T` and strictly positive in the
-variables with a position give the parameters, at the two pairs of substitutions, two pairs of
-substitutions of the parameters, at the nestings of the arguments: the argument of each parameter
-is read at its nesting, as a type under the variables of its abstraction. -/
 theorem InstanceArgs.nestSubst (hS : TypingSound sig ι) {sigT : Signature}
     (hent : sig.ValidEntries ι sigT) (hinst : ReadsInstances sig ι rd sigT)
     (decl : TypeDeclaration) (fresh : ∀ e ∈ sigT, ∀ D ∈ decl.names, D ∉ e.names) {k : Nat}
@@ -1160,21 +1093,12 @@ theorem InstanceArgs.nestSubst (hS : TypingSound sig ι) {sigT : Signature}
 
 end
 
-/-- The types typed in a signature are read by `rd`, given the soundness of the typing in it and
-the clause of the instances of `rd`. -/
 theorem ReadsInstances.readsNested (hS : TypingSound sig ι) {sigT : Signature}
     (hent : sig.ValidEntries ι sigT) (hinst : ReadsInstances sig ι rd sigT) :
     ReadsNested sig ι rd sigT :=
   fun hA decl fresh ρ _ β _ _ _ _ _ _ hpos hE hNS s hr =>
     Term.nestReads hS hent hinst decl fresh ρ β _ hA hpos hE hNS s hr
 
-/-- The clause of the instances of a reading holds in the signatures whose entries have their
-meaning, given the soundness of the typing in them: an instance of a declared type one of whose
-arguments has a position is that of a codata type none of whose destructors is recursive, strictly
-positive in the parameters whose arguments have positions, whose destructors are read at the
-nestings of its arguments, by their formation in the signature before it; by induction on the
-signature, since the destructors of a codata type are typed in the signature before its
-declaration. -/
 theorem Reading.readsInstances (R : Reading sig ι α I) (hS : TypingSound sig ι) :
     (sigT : Signature) → sig.ValidEntries ι sigT → ReadsInstances sig ι R.rd sigT
   | sigT, hent => fun hA decl fresh ρ _ β _ _ _ _ _ _ hposA hE hiso ih hpl s hr => by
@@ -1198,8 +1122,6 @@ theorem Reading.readsInstances (R : Reading sig ι α I) (hS : TypingSound sig �
       rfl
     obtain ⟨hall₁, hnest₁⟩ := hall @ν₁ hpl
     obtain ⟨-, hnest₂⟩ := hall @ν₂ hpl₂
-    -- The declared type is a codata type none of whose destructors is recursive, strictly
-    -- positive in its parameters whose arguments have positions.
     have hmark : ∀ {e' : Scope.Entry} (y : Var declF.scope e'),
         (Nesting.ofArgs ((as.rename β).nest (fun _ => none) @ν₁) y).isPlain = false →
         sigT.PositiveIn decl D y.level := fun y hy =>
@@ -1211,7 +1133,7 @@ theorem Reading.readsInstances (R : Reading sig ι α I) (hS : TypingSound sig �
       rcases hD.2 with ⟨T, hT, rfl, -⟩ | ⟨T, hT, rfl, -⟩
       · exact TypeDeclaration.name_mem_names hT
       · exact TypeDeclaration.codata_name_mem_names hT
-    have hcod : ∀ i, sigT.PositiveIn decl D i →
+    have codata_positive : ∀ i, sigT.PositiveIn decl D i →
         ∃ T : CodataType declF.sorts declF.grades declF.levels declF.scope,
           sigT.HasCodataType D declF T ∧ T.positive i = true ∧
             ∀ J, ∀ r ∈ (T.body J).recursion declF.names, r = none := fun i hi => by
@@ -1227,15 +1149,14 @@ theorem Reading.readsInstances (R : Reading sig ι α I) (hS : TypingSound sig �
         subst he
         exact ⟨T, hT, hTp, hTr⟩
     obtain ⟨e₀, y₀, hy₀⟩ := InstanceArgs.exists_ofArgs (fun _ => none) (as.rename β) hall₁
-    obtain ⟨T, hT, -, hTrec⟩ := hcod _ (hmark y₀ hy₀)
+    obtain ⟨T, hT, -, hTrec⟩ := codata_positive _ (hmark y₀ hy₀)
     have hTmark : ∀ {e' : Scope.Entry} (y : Var declF.scope e'),
         (Nesting.ofArgs ((as.rename β).nest (fun _ => none) @ν₁) y).isPlain = false →
         T.positive y.level = true := fun y hy => by
-      obtain ⟨T', hT', hp', -⟩ := hcod _ (hmark y hy)
+      obtain ⟨T', hT', hp', -⟩ := codata_positive _ (hmark y hy)
       obtain ⟨-, hTT⟩ := hdT.hasCodataType_unique hT hT'
       cases hTT
       exact hp'
-    -- Its formation, in the signature before it.
     obtain ⟨sigF, hsuf, hdecl⟩ := hsigT.wfTypeDeclaration hT.1
     have hentF : sig.ValidEntries ι sigF :=
       fun e he => hent e (Signature.subset_of_cons_suffix hsuf he)
@@ -1253,14 +1174,12 @@ theorem Reading.readsInstances (R : Reading sig ι α I) (hS : TypingSound sig �
         rfl
       rw [hinst, hinst] at hr
       rw [hinst, hinst, hnest₁, hnest₂]
-      -- The instance lives in a sort of the reading, which reads it from its destructors.
       obtain ⟨j, hok, hfin⟩ := R.inst
         (νs₁ := (as.rename β).nest (fun _ => none) @ν₁)
         (νs₂ := (as.rename β).nest (fun _ => none) @ν₂)
         (as₁' := ((as.rename β).atLevels ρ).subst σ₁')
         (as₂' := ((as.rename β).atLevels ρ).subst σ₂') hTm hqp hl' (hTrec _) hadm hr
       refine hfin ?_
-      -- The values of the levels of the instance.
       let ρF : Fin declF.levels → Nat := fun i =>
         ((ls.map (Level.atLevels ρ)).getFin hl' i).closedValue
       have hget : ∀ i,
@@ -1275,20 +1194,18 @@ theorem Reading.readsInstances (R : Reading sig ι α I) (hS : TypingSound sig �
         show (ls.getFin hl i).atLevels ρ ≈ _
         rw [← hget i]
         exact Level.equivalence.symm (Level.ofNat_closedValue _)
-      -- The arguments at the first pair are equal arguments of the parameters.
       have eas : ∀ σ : Subst 0 [] Γ', ((as.rename β).atLevels ρ).subst σ =
           (as.atLevels ρ).subst (fun x => σ (β x)) := fun σ => by
         rw [InstanceArgs.atLevels, InstanceArgs.substLevels_rename]
         exact InstanceArgs.subst_rename_of (fun _ => rfl) _
-      have hEF : EqSubst sig ι ((declF.params hqp.inst).atLevels ρF)
+      have args_eqSubst : EqSubst sig ι ((declF.params hqp.inst).atLevels ρF)
           (fun x => (((as.rename β).atLevels ρ).subst σ₁).toSubst x)
           (fun x => (((as.rename β).atLevels ρ).subst σ₂).toSubst x) := by
         rw [eas, eas]
         exact EqSubst.levelEquiv hctxEq ((hS.hasInstanceArgs hent has ρ).2 _ _ hE)
-      -- The destructors of the type, at the nestings of the arguments.
       have hread : ReadsNested sig ι R.rd sigF :=
         ReadsInstances.readsNested hS hentF (Reading.readsInstances R hS sigF hentF)
-      have hdr := WfDestructors.reads R hS hentF hread freshF ρF j (β := fun x => x)
+      have destructors_read := WfDestructors.reads R hS hentF hread freshF ρF j (β := fun x => x)
         (hds _ hadm T hT.2.1) (hTrec _) hok
         (fun e y h => by
           cases hy : (Nesting.ofArgs ((as.rename β).nest (fun _ => none) @ν₁) y).isPlain with
@@ -1299,9 +1216,9 @@ theorem Reading.readsInstances (R : Reading sig ι α I) (hS : TypingSound sig �
         (fun e y hy => by
           rw [Destructors.rename_id_of (fun _ => rfl)]
           exact hpF _ hadm T hT.2.1 y (hTmark y hy))
-        hEF ((ih has).levelEquiv hctxEq)
-      rw [Destructors.rename_id_of (fun _ => rfl)] at hdr
-      exact hdr
+        args_eqSubst ((ih has).levelEquiv hctxEq)
+      rw [Destructors.rename_id_of (fun _ => rfl)] at destructors_read
+      exact destructors_read
 termination_by sigT => sigT.length
 decreasing_by
   have := List.IsSuffix.length_le hsuf

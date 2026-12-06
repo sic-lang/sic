@@ -6,10 +6,10 @@ import Sic.Core.Soundness.Substitution
 /-!
 # Equal Substitutions at Levels by Their Values
 
-Two equal substitutions of a context are equal substitutions of the context at levels of the same
-values, which the meaning of the closed judgments does not tell apart: the soundness reads the
-fields of a type declaration and the arguments of a destructor at the values of the levels of an
-instance, while an instance gives them at its own levels.
+This module states that two equal substitutions of a context are equal substitutions of the context
+at levels of the same values, which the meaning of the closed judgments does not tell apart.
+The soundness reads the fields of a type declaration and the arguments of a destructor at the values
+of the levels of an instance, while an instance gives them at its own levels.
 -/
 
 @[expose] public section
@@ -18,9 +18,6 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-- Two equal substitutions of a context are equal substitutions of a context equal to it up to its
-levels: each type of the context changes for one equal to it up to its levels, which the meaning of
-the closed judgments does not tell apart. -/
 theorem EqSubst.levelEquiv {sig : Signature} {ι : Interpretation} : {Γ : Scope} →
     {ctx₁ ctx₂ : Context 0 Γ} → Context.LevelEquiv ctx₁ ctx₂ → {σ₁ σ₂ : Subst 0 [] Γ} →
       EqSubst sig ι ctx₁ σ₁ σ₂ → EqSubst sig ι ctx₂ σ₁ σ₂
@@ -43,10 +40,6 @@ decreasing_by
     | (simp only [Context.size]; omega)
     | (rw [Context.size_append]; simp only [Context.size]; omega)
 
-/-- Two closed substitutions are equal for a telescope at levels `L` without variables, substituted
-by `τ`, if and only if they are equal for the telescope at the values of `L`, substituted by `τ'`
-equal to `τ` up to its levels, as the arguments of a destructor of a codata type and the fields of
-a constructor. -/
 theorem EqSubst.substLevels_iff_atLevels {sig : Signature} {ι : Interpretation} {k : Nat}
     (L : Fin k → Level 0) {Ξ : Scope} {ps : List Parameter} (Θ : Telescope k Ξ ps)
     {τ τ' : Subst 0 [] Ξ} (hτ : Subst.LevelEquiv τ τ') {σ₁ σ₂ : Subst 0 [] _} :
@@ -56,8 +49,6 @@ theorem EqSubst.substLevels_iff_atLevels {sig : Signature} {ι : Interpretation}
   ⟨EqSubst.levelEquiv (Context.LevelEquiv.append .empty (Θ.closedValues_levelEquiv L hτ)),
     EqSubst.levelEquiv (Context.LevelEquiv.append .empty (Θ.closedValues_levelEquiv L hτ).symm)⟩
 
-/-- Two closed substitutions equal for a context at levels `L` without variables are equal for it
-at the values of `L`. -/
 theorem EqSubst.atLevels_of_substLevels {sig : Signature} {ι : Interpretation} {k : Nat}
     (L : Fin k → Level 0) {Γ : Scope} {ctx : Context k Γ} {σ₁ σ₂ : Subst 0 [] Γ}
     (h : EqSubst sig ι (ctx.substLevels L) σ₁ σ₂) :
