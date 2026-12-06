@@ -170,18 +170,14 @@ theorem sub_best :
 
 theorem le_antisymm : ∀ π₁ π₂ : Multiplicity, π₁ ≤ π₂ → π₂ ≤ π₁ → π₁ = π₂ := by decide
 
-/-- The order of the multiplicities is reflexive. -/
 theorem le_refl' : ∀ π : Multiplicity, π ≤ π := by decide
 
-/-- The order of the multiplicities is transitive. -/
 theorem le_trans' : ∀ π₁ π₂ π₃ : Multiplicity, π₁ ≤ π₂ → π₂ ≤ π₃ → π₁ ≤ π₃ := by decide
 
-/-- The addition of the multiplicities is monotone. -/
 theorem add_le_add' :
     ∀ π₁ π₂ π₃ π₄ : Multiplicity, π₁ ≤ π₂ → π₃ ≤ π₄ → π₁ + π₃ ≤ π₂ + π₄ := by
   decide
 
-/-- The multiplication of the multiplicities is monotone in its first factor. -/
 theorem mul_le_mul_right' :
     ∀ π₁ π₂ π : Multiplicity, π₁ ≤ π₂ → π₁ * π ≤ π₂ * π := by
   decide
@@ -190,47 +186,34 @@ theorem mul_le_mul_right' :
 than `0` include those of the value. -/
 theorem mul_le_self : ∀ ϖ π : Multiplicity, ϖ ≠ .zero → ϖ * π ≤ π := by decide
 
-/-- A product of multiplicities other than `0` is other than `0`. -/
 theorem mul_ne_zero : ∀ ϖ π : Multiplicity, ϖ ≠ .zero → π ≠ .zero → ϖ * π ≠ .zero := by decide
 
-/-- A product other than `0` has its first factor other than `0`. -/
 theorem left_ne_zero_of_mul : ∀ x y : Multiplicity, x * y ≠ .zero → x ≠ .zero := by decide
 
-/-- A product other than `0` has its second factor other than `0`. -/
 theorem right_ne_zero_of_mul : ∀ x y : Multiplicity, x * y ≠ .zero → y ≠ .zero := by decide
 
-/-- A multiplicity times itself is itself: the product is idempotent. -/
 theorem mul_idem : ∀ π : Multiplicity, π * π = π := by decide
 
-/-- A sum whose first operand is not `0` is not `0`. -/
 theorem add_ne_zero_left : ∀ x y : Multiplicity, x ≠ .zero → x + y ≠ .zero := by decide
 
-/-- A sum whose second operand is not `0` is not `0`. -/
 theorem add_ne_zero_right : ∀ x y : Multiplicity, y ≠ .zero → x + y ≠ .zero := by
   decide
 
-/-- A sum that is `0` has its first operand `0`. -/
 theorem add_eq_zero_left : ∀ x y : Multiplicity, x + y = .zero → x = .zero := by decide
 
-/-- A sum that is `0` has its second operand `0`. -/
 theorem add_eq_zero_right : ∀ x y : Multiplicity, x + y = .zero → y = .zero := by decide
 
-/-- A multiplicity at least `1` is `1`, the order being that of the precision. -/
 theorem eq_one_of_one_le : ∀ π : Multiplicity, .one ≤ π → π = .one := by decide
 
-/-- A multiplicity at most `1` is not `0`, the order being that of the precision. -/
 theorem ne_zero_of_le_one : ∀ π : Multiplicity, π ≤ .one → π ≠ .zero := by decide
 
-/-- A product that is `1` has both its operands `1`. -/
 theorem mul_eq_one : ∀ x y : Multiplicity, x * y = .one → x = .one ∧ y = .one := by decide
 
-/-- A multiplicity above `0` is `0`: `0` is not below the others in the order of the precision. -/
 theorem eq_zero_of_le_of_eq_zero : ∀ x y : Multiplicity, x ≤ y → x = .zero → y = .zero := by
   decide
 
 /-! ## Sums -/
 
-/-- The sum of multiplicities that are all `0` is `0`. -/
 theorem sum_zero : {n : Nat} → sum (n := n) (fun _ => zero) = zero
   | 0 => rfl
   | _ + 1 => by
@@ -238,7 +221,6 @@ theorem sum_zero : {n : Nat} → sum (n := n) (fun _ => zero) = zero
     rw [sum_zero]
     rfl
 
-/-- The sum of the sums of multiplicities, index by index, is the sum of their sums. -/
 theorem sum_add : {n : Nat} → (f g : Fin n → Multiplicity) →
     sum (fun i => f i + g i) = sum f + sum g
   | 0, _, _ => rfl
@@ -247,7 +229,6 @@ theorem sum_add : {n : Nat} → (f g : Fin n → Multiplicity) →
     rw [sum_add (fun j => f j.succ) (fun j => g j.succ)]
     exact (by decide : ∀ a b c d : Multiplicity, (a + b) + (c + d) = (a + c) + (b + d)) _ _ _ _
 
-/-- The sum of multiplicities each multiplied by `π` is `π` times their sum. -/
 theorem sum_mul (π : Multiplicity) : {n : Nat} → (f : Fin n → Multiplicity) →
     sum (fun i => π * f i) = π * sum f
   | 0, _ => by cases π <;> rfl
@@ -256,12 +237,10 @@ theorem sum_mul (π : Multiplicity) : {n : Nat} → (f : Fin n → Multiplicity)
     rw [sum_mul π (fun j => f j.succ)]
     exact (by decide : ∀ p a b : Multiplicity, p * a + p * b = p * (a + b)) _ _ _
 
-/-- The sum is monotone, index by index. -/
 theorem sum_le : {n : Nat} → {f g : Fin n → Multiplicity} → (∀ i, f i ≤ g i) → sum f ≤ sum g
   | 0, _, _, _ => le_refl' _
   | _ + 1, _, _, h => add_le_add' _ _ _ _ (h 0) (sum_le fun j => h j.succ)
 
-/-- A sum whose multiplicities are `0` but at the index `i` is the multiplicity at `i`. -/
 theorem sum_single : {n : Nat} → (f : Fin n → Multiplicity) → (i : Fin n) →
     (∀ j, j ≠ i → f j = zero) → sum f = f i
   | _ + 1, f, i, h => by
@@ -276,7 +255,6 @@ theorem sum_single : {n : Nat} → (f : Fin n → Multiplicity) → (i : Fin n) 
         (fun j hj => h j.succ fun e => hj (Fin.succ_inj.mp e))]
       exact Multiplicity.modality.semiring.zero_add _
 
-/-- A sum over `m + k` indices whose `k` first multiplicities are `0` is the sum of the others. -/
 theorem sum_addNat {m : Nat} : (k : Nat) → (f : Fin (m + k) → Multiplicity) →
     (∀ j : Fin (m + k), (j : Nat) < k → f j = zero) → sum f = sum fun x : Fin m => f (x.addNat k)
   | 0, _, _ => rfl
