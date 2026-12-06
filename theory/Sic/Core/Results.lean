@@ -60,8 +60,6 @@ def Lifting.ofMotives {Γ Δ : Scope} (names : List Name) (qs : List Quality) (l
       | _ => none
     else none
 
-/-- A type of the block that the lifting of the scope of a recursor gives a motive has a name of
-the block, its instance at the arguments of the recursor and its motive in `C̄`. -/
 theorem Lifting.ofMotives_block_inv {Γ Δ : Scope} {names : List Name} {qs : List Quality}
     {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ} {l : Level k} {χ : Grade}
     {Cs : Motives k Γ} {D : Name} {b : Lifting.BlockMotive k Γ Γ}
@@ -85,8 +83,6 @@ def Telescope.types : {Γ : Scope} → {ps : List Parameter} → Telescope k Γ 
   | _, [], .nil => .nil
   | _, _ :: ps, .cons _ _ A Θ => .cons (A.rename (Ren.weakenN (ps.length + 1))) Θ.types
 
-/-- The types of the entries of a telescope have a type at each position before the number of its
-entries, and none from it on: `Terms.get` gives a term exactly below the length of the terms. -/
 theorem Telescope.get_types_isSome : {Γ : Scope} → {ps : List Parameter} →
     (Θ : Telescope k Γ ps) → (l : Nat) → (Θ.types.get l).isSome ↔ l < ps.length
   | _, [], .nil, _ => by simp [Telescope.types, Terms.get]
@@ -149,7 +145,6 @@ def Constructor.ResultTypes {j g k' : Nat} {Δ Γ : Scope} (sig : Signature) (v 
   Terms.ResultTypes sig v (ρ.liftN (c.params I).length) ((c.fields I).nest names) (c.params I)
     (c.fieldsAt I ls as).types (Args.bound (Γ := Γ) (c.params I)).terms R πs
 
-/-- The recursive results have the parameters of the fields whose nestings have a position. -/
 theorem Terms.ResultTypes.params_eq {sig : Signature} {v : Lifting.Variables} :
     {Δ' Δ : Scope} → {ρ : Lifting k Δ' Δ} → {ns : List (Nest Name)} → {ps : List Parameter} →
       {As xs : Terms k Δ} → {ps' : List Parameter} → {R : Telescope k Δ' ps'} → {πs : List Grade} →
@@ -159,7 +154,6 @@ theorem Terms.ResultTypes.params_eq {sig : Signature} {v : Lifting.Variables} :
   | _, _, _, _, _, _, _, _, _, _, .recursive _ h => congrArg _ h.params_eq
   | _, _, _, _, _, _, _, _, _, _, .nested _ h => congrArg _ h.params_eq
 
-/-- The recursive results have a factor each. -/
 theorem Terms.ResultTypes.length_factors {sig : Signature} {v : Lifting.Variables} :
     {Δ' Δ : Scope} → {ρ : Lifting k Δ' Δ} → {ns : List (Nest Name)} → {ps : List Parameter} →
       {As xs : Terms k Δ} → {ps' : List Parameter} → {R : Telescope k Δ' ps'} → {πs : List Grade} →
@@ -182,15 +176,11 @@ def Telescope.resultGrades : List (Nest Name) → List Grade → Nat → Grade
   | _ :: ns, _ :: es, l + 1 => Telescope.resultGrades ns es l
   | _, _, _ => Grade.zero
 
-/-- A position has the grade `0`, erased, when no grade of a recursive result is left. -/
 theorem Telescope.resultGrades_nil : (ns : List (Nest Name)) → (l : Nat) →
     Telescope.resultGrades ns [] l = Grade.zero
   | [], _ | .direct _ :: _, _ | .inst _ :: _, _ | .plain :: _, 0 => rfl
   | .plain :: ns, l + 1 => Telescope.resultGrades_nil ns l
 
-/-- The grade of the recursive result of the field at the position `o + l`, the `j`-th of the fields
-whose nestings `ns` have a position from the position `o`, is the `j`-th grade, `0` when there is
-none. -/
 theorem Telescope.resultGrades_of_nestPositions : (ns : List (Nest Name)) → (es : List Grade) →
     (o j l : Nat) → (Telescope.nestPositions ns o)[j]? = some (o + l) →
       Telescope.resultGrades ns es l = es.getD j Grade.zero
@@ -222,9 +212,6 @@ theorem Telescope.resultGrades_of_nestPositions : (ns : List (Nest Name)) → (e
         | nil => exact Telescope.resultGrades_nil _ _
         | cons e es => exact Telescope.resultGrades_of_nestPositions ns es (o + 1) j l h
 
-/-- The grade of the recursive result of the field at the position `l`, the `j`-th field whose
-nesting has a position, and that grade times the factor of the result, read from the grades `es`
-and the factors `πs` of the results. -/
 theorem Telescope.resultGrades_of_index {ns : List (Nest Name)} {es πs : List Grade} {j l : Nat}
     (hj : (Telescope.nestPositions ns 0)[j]? = some l) {e π : Grade} (he : es[j]? = some e)
     (hπ : πs[j]? = some π) :
@@ -252,8 +239,6 @@ def _root_.Sic.Grading.GradeVector.extendResults {Γ : Scope} (γ : GradeVector 
     extendResults (Γ := .var :: Γ) (γ ∙ e 0) (fun l => e (l + 1)) ns ps
   | [], _ | .plain :: _, [] | .direct _ :: _, [] | .inst _ :: _, [] => γ
 
-/-- The extension by the recursive results at the grades `es`, in order, is the extension by the
-variables of the telescope of their parameters at these grades. -/
 theorem _root_.Sic.Grading.GradeVector.extendResults_resultGrades {Γ : Scope} :
     (γ : GradeVector Γ.length) → (ns : List (Nest Name)) → (ps : List Parameter) →
     (es : List Grade) →
@@ -352,9 +337,6 @@ def Telescope.typesAt {Γ : Scope} :
   | _ :: _, .cons _ _ A Θ, .cons t ts =>
     .cons A (Telescope.typesAt (Θ.subst₀ (Subst₀.single t)) ts)
 
-/-- The types of the entries of a telescope at arguments have a type at each position before the
-number of its entries, and none from it on: `Terms.get` gives a term exactly below the length of
-the terms. -/
 theorem Telescope.get_typesAt_isSome {Γ : Scope} : {ps : List Parameter} →
     (Θ : Telescope k Γ ps) → (ts : Args k Γ ps) → (l : Nat) →
       ((Θ.typesAt ts).get l).isSome ↔ l < ps.length
@@ -410,8 +392,6 @@ def Constructor.ResultTerms {j g k' : Nat} {Δ Γ : Scope} (sig : Signature)
   Terms.ResultTerms sig v ρ φ ((c.fields I).nest names) (c.params I)
     ((c.fieldsAt I ls as).typesAt ts) ts.terms rs
 
-/-- The terms of the recursive results have the parameters of the fields whose nestings have a
-position. -/
 theorem Terms.ResultTerms.params_eq {sig : Signature} {v : Lifting.Variables} {Γ : Scope}
     {ρ : Lifting k Γ Γ} {φ : Name → Term k (.var :: Γ)} :
     {ns : List (Nest Name)} → {ps : List Parameter} → {As ts : Terms k Γ} →
@@ -422,7 +402,6 @@ theorem Terms.ResultTerms.params_eq {sig : Signature} {v : Lifting.Variables} {�
   | _, _, _, _, _, _, .recursive h => congrArg _ h.params_eq
   | _, _, _, _, _, _, .nested _ h => congrArg _ h.params_eq
 
-/-- The terms of fields whose nestings have no position have no recursive result. -/
 theorem Telescope.resultTerms_of_plain {sig : Signature} {v : Lifting.Variables} {k' : Nat}
     {Γ : Scope} {ρ : Lifting k Γ Γ} {φ : Name → Term k (.var :: Γ)} (names : List Name) :
     {Ξ : Scope} → {ps : List Parameter} → (Θ' : Telescope k' Ξ ps) → (Θ : Telescope k Γ ps) →

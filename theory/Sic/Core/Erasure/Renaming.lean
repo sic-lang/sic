@@ -39,16 +39,12 @@ def TargetRen.lift {n m : Nat} (α : TargetRen n m) (k : Nat) : TargetRen (n + k
       let y := α ⟨i - k, by omega⟩
       ⟨y + k, by have := y.isLt; omega⟩
 
-/-- The index of a variable renamed by a lift: itself when it is new, and the index that the
-renaming gives it, shifted by the new variables, otherwise. -/
 theorem TargetRen.lift_val {n m : Nat} (α : TargetRen n m) (k : Nat) (i : Fin (m + k)) :
     (α.lift k i : Nat) =
       if h : (i : Nat) < k then (i : Nat) else (α ⟨i - k, by omega⟩ : Nat) + k := by
   simp only [TargetRen.lift]
   split <;> rfl
 
-/-- An environment `E'` that binds each variable `α x` as `E` binds `x`, extended by the same cells
-`L` for `k` new variables, binds each variable `α.lift k x` as `L ++ E` binds `x`. -/
 theorem TargetRen.getElem?_lift {n m : Nat} {α : TargetRen n m} {E E' : List Nat}
     (hα : ∀ x : Fin m, E'[(α x : Nat)]? = E[(x : Nat)]?) (L : List Nat) {k : Nat}
     (hL : L.length = k) (x : Fin (m + k)) :
@@ -105,14 +101,12 @@ end
 
 /-! ## Validation -/
 
-/-- The identity lifted is the identity. -/
 theorem TargetRen.lift_id {n : Nat} (k : Nat) : TargetRen.lift (n := n) (m := n) id k = id := by
   funext i
   simp only [TargetRen.lift, id]
   split <;> (apply Fin.ext; simp only)
   omega
 
-/-- The composition of two renamings lifted is the composition of their lifts. -/
 theorem TargetRen.lift_comp {n m l : Nat} (α : TargetRen n m) (β : TargetRen m l) (k : Nat) :
     α.lift k ∘ β.lift k = TargetRen.lift (α ∘ β) k := by
   funext i
@@ -124,9 +118,7 @@ theorem TargetRen.lift_comp {n m l : Nat} (α : TargetRen n m) (β : TargetRen m
 
 mutual
 
-/-- The identity renaming leaves a term unchanged.
-
-ADE: [`wk-id`][ADE], in `Graded/Erasure/Target/Properties/Weakening.agda`. -/
+/-- ADE: [`wk-id`][ADE], in `Graded/Erasure/Target/Properties/Weakening.agda`. -/
 theorem Target.rename_id {n : Nat} : (M : Target n) → M.rename id = M
   | .var _ | .const .. | .erased => rfl
   | .ctor _ Ms => by rw [Target.rename, Targets.rename_id Ms]
@@ -134,18 +126,15 @@ theorem Target.rename_id {n : Nat} : (M : Target n) → M.rename id = M
   | .obs M _ _ _ Ms => by rw [Target.rename, Target.rename_id M, Targets.rename_id Ms]
   | .corec Ms Ps => by rw [Target.rename, Targets.rename_id Ms, TargetCorecBranches.rename_id Ps]
 
-/-- The identity renaming leaves terms unchanged. -/
 theorem Targets.rename_id {n : Nat} : (Ms : Targets n) → Ms.rename id = Ms
   | .nil => rfl
   | .cons _ _ M Ms => by rw [Targets.rename, Target.rename_id M, Targets.rename_id Ms]
 
-/-- The identity renaming leaves the branches of a recursor unchanged. -/
 theorem TargetBranches.rename_id {n : Nat} : (Ns : TargetBranches n) → Ns.rename id = Ns
   | .nil => rfl
   | .cons _ _ _ _ _ _ N Ns => by
     rw [TargetBranches.rename, TargetRen.lift_id, Target.rename_id N, TargetBranches.rename_id Ns]
 
-/-- The identity renaming leaves the branches of a corecursor unchanged. -/
 theorem TargetCorecBranches.rename_id {n : Nat} : (Ps : TargetCorecBranches n) → Ps.rename id = Ps
   | .nil => rfl
   | .cons _ _ _ _ _ _ _ _ _ P Ps => by
@@ -156,9 +145,7 @@ end
 
 mutual
 
-/-- Two renamings, one after the other, are the renaming by their composition.
-
-ADE: [`wk-comp`][ADE], in `Graded/Erasure/Target/Properties/Weakening.agda`. -/
+/-- ADE: [`wk-comp`][ADE], in `Graded/Erasure/Target/Properties/Weakening.agda`. -/
 theorem Target.rename_rename {n m l : Nat} (α : TargetRen n m) (β : TargetRen m l) :
     (M : Target l) → (M.rename β).rename α = M.rename (α ∘ β)
   | .var _ | .const .. | .erased => rfl
@@ -173,7 +160,6 @@ theorem Target.rename_rename {n m l : Nat} (α : TargetRen n m) (β : TargetRen 
     rw [Target.rename, Target.rename, Target.rename, Targets.rename_rename α β Ms,
       TargetCorecBranches.rename_rename α β Ps]
 
-/-- Two renamings of terms, one after the other, are the renaming by their composition. -/
 theorem Targets.rename_rename {n m l : Nat} (α : TargetRen n m) (β : TargetRen m l) :
     (Ms : Targets l) → (Ms.rename β).rename α = Ms.rename (α ∘ β)
   | .nil => rfl
@@ -181,8 +167,6 @@ theorem Targets.rename_rename {n m l : Nat} (α : TargetRen n m) (β : TargetRen
     rw [Targets.rename, Targets.rename, Targets.rename, Target.rename_rename α β M,
       Targets.rename_rename α β Ms]
 
-/-- Two renamings of the branches of a recursor, one after the other, are the renaming by their
-composition. -/
 theorem TargetBranches.rename_rename {n m l : Nat} (α : TargetRen n m) (β : TargetRen m l) :
     (Ns : TargetBranches l) → (Ns.rename β).rename α = Ns.rename (α ∘ β)
   | .nil => rfl
@@ -190,8 +174,6 @@ theorem TargetBranches.rename_rename {n m l : Nat} (α : TargetRen n m) (β : Ta
     rw [TargetBranches.rename, TargetBranches.rename, TargetBranches.rename,
       Target.rename_rename, TargetRen.lift_comp, TargetBranches.rename_rename α β Ns]
 
-/-- Two renamings of the branches of a corecursor, one after the other, are the renaming by their
-composition. -/
 theorem TargetCorecBranches.rename_rename {n m l : Nat} (α : TargetRen n m) (β : TargetRen m l) :
     (Ps : TargetCorecBranches l) → (Ps.rename β).rename α = Ps.rename (α ∘ β)
   | .nil => rfl
@@ -203,8 +185,6 @@ end
 
 /-! ## Casts -/
 
-/-- A term whose scope is cast to an equal one, renamed, is the term renamed by the renaming that
-reads each variable at its index in the cast scope: the indices are the same. -/
 theorem Target.rename_cast {n m m' : Nat} (h : m = m') (α : TargetRen n m') (M : Target m) :
     (h ▸ M).rename α = M.rename fun x => α (Fin.cast h x) := by
   subst h
@@ -212,14 +192,12 @@ theorem Target.rename_cast {n m m' : Nat} (h : m = m') (α : TargetRen n m') (M 
 
 /-! ## Multiplicities and Requirements -/
 
-/-- The multiplicities at which terms are stored do not depend on their variables. -/
 theorem Targets.multiplicities_rename {n m : Nat} (α : TargetRen n m) :
     (Ms : Targets m) → (Ms.rename α).multiplicities = Ms.multiplicities
   | .nil => rfl
   | .cons _ _ _ Ms => by
     simp only [Targets.rename, Targets.multiplicities, Targets.multiplicities_rename α Ms]
 
-/-- The requirements of the positions at which terms are stored do not depend on their variables. -/
 theorem Targets.requirements_rename {n m : Nat} (α : TargetRen n m) :
     (Ms : Targets m) → (Ms.rename α).requirements = Ms.requirements
   | .nil => rfl
@@ -230,14 +208,12 @@ theorem Targets.requirements_rename {n m : Nat} (α : TargetRen n m) :
 
 mutual
 
-/-- The term of a skeleton mentions no variable: a renaming leaves it unchanged. -/
 theorem Skeleton.target_rename {n m : Nat} (α : TargetRen n m) :
     (K : Skeleton) → (K.target : Target m).rename α = K.target
   | .empty => rfl
   | .ctor _ ks => by
     simp only [Skeleton.target, Target.rename, Skeleton.targets_rename α ks]
 
-/-- The terms of skeletons mention no variable: a renaming leaves them unchanged. -/
 theorem Skeleton.targets_rename {n m : Nat} (α : TargetRen n m) :
     (ks : List Skeleton) → (Skeleton.targets ks : Targets m).rename α = Skeleton.targets ks
   | [] => rfl
@@ -251,13 +227,11 @@ end
 
 mutual
 
-/-- Data renamed is data. -/
 theorem Target.IsData.rename {n m : Nat} (α : TargetRen n m) :
     {M : Target m} → M.IsData → (M.rename α).IsData
   | _, .erased => .erased
   | _, .ctor h => .ctor (h.rename α)
 
-/-- Terms that are data, renamed, are data. -/
 theorem Targets.IsData.rename {n m : Nat} (α : TargetRen n m) :
     {Ms : Targets m} → Ms.IsData → (Ms.rename α).IsData
   | _, .nil => .nil

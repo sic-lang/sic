@@ -179,10 +179,6 @@ def Shape.recursion (ς : Multiplicity) (σ : Shape) : List Multiplicity :=
 
 /-! ## Properties -/
 
-/-- The value of the ownership `ψ` of a result is monotone in the ownerships of its arguments: it is
-defined at the same ownerships, a meet of products of them, so that its least value, at the
-requirements of the arguments, bounds its value at any ownerships that meet them, which the
-requirement of the recursion reads. -/
 theorem ResultOwnership.value_mono :
     {c : Nat} → (ψ : ResultOwnership Multiplicity c) → (os os' : Fin c → Multiplicity) →
       (∀ k, os k ≤ os' k) →
@@ -215,12 +211,6 @@ theorem ResultOwnership.value_mono :
 
 mutual
 
-/-- The observations of a field keep the ownership `o · R` of the term, when the shape meets the
-requirements of the observations at it and `R`, not `0`, is below `ϱ · y · π` for the product `y`
-along each prefix of the paths after a prefix of the product `a`: the product along the prefix that
-a destructor observed ends is `a` times the value `w` of the ownership of its result at the least
-ownerships of its arguments, so that `R ≤ R · w`, and the value at any ownerships that meet these
-is above `w`. -/
 theorem Shape.keeps_of_prefixes {ς R o ϱ π : Multiplicity} (hR : R ≠ .zero) :
     (σ : Shape) → (a : Multiplicity) → σ.Meets (o * R) ς →
       (∀ y ∈ σ.prefixes ς a, R ≤ ϱ * y * π) → σ.Keeps (o * R) ς
@@ -254,8 +244,6 @@ theorem Shape.keeps_of_prefixes {ς R o ϱ π : Multiplicity} (hR : R ≠ .zero)
       exact (by decide : ∀ o R w v : Multiplicity, R ≤ R * w → w ≤ v → o * R ≤ o * R * v)
         _ _ _ _ hRw hwv
 
-/-- The observations from the shape of a result keep the ownership `o · R` of the term in the same
-conditions: the recursor itself asks nothing, and the next lifting as a shape does. -/
 theorem Shape.Next.keeps_of_prefixes {ς R o ϱ π : Multiplicity} (hR : R ≠ .zero) :
     (next : Shape.Next) → (a : Multiplicity) → next.Meets (o * R) ς →
       (∀ y ∈ next.prefixes ς a, R ≤ ϱ * y * π) → next.Keeps (o * R) ς

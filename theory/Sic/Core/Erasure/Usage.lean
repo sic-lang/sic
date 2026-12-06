@@ -147,12 +147,10 @@ end
 
 mutual
 
-/-- Data reads no variable. -/
 theorem Target.IsData.usage {n : Nat} {M : Target n} : M.IsData → Target.Usage 𝟘ᵛ M
   | .erased => .erased
   | .ctor h => .ctor h.usage
 
-/-- Terms that are data read no variable. -/
 theorem Targets.IsData.usage {n : Nat} {Ms : Targets n} : Ms.IsData → Targets.Usage 𝟘ᵛ Ms
   | .nil => .nil
   | .cons (π := π) (ϱ := ϱ) hM hMs => by

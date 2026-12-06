@@ -33,7 +33,6 @@ open Sic.Grading
 
 namespace MultiplicityVector
 
-/-- The vector of a built branch at the variable of an argument is the ownership of the argument. -/
 theorem extendBinders_argVar {m c : Nat} (φ : MultiplicityVector m) (πs : Fin 0 → Multiplicity)
     (πs' : Fin c → Multiplicity) (k : Fin c) :
     φ.extendBinders πs πs' (Shape.argVar m c k) = πs' k := by
@@ -44,14 +43,10 @@ theorem extendBinders_argVar {m c : Nat} (φ : MultiplicityVector m) (πs : Fin 
 
 end MultiplicityVector
 
-/-- The scale of a shape times `ς` is `ς`, since `ς · ς = ς`. -/
 theorem Shape.Next.scale_mul (ς : Multiplicity) : (next : Shape.Next) → next.scale ς * ς = ς
   | .recursor _ => by cases ς <;> rfl
   | .lifting _ => Multiplicity.mul_idem ς
 
-/-- The variables as terms have the ownerships `ws`, which meet the requirements of their positions,
-when each variable at a position of a multiplicity other than `0` has the ownership at its
-position, `↯` having every ownership. -/
 theorem Targets.Ownership.ofVars {Ω : Name → Multiplicity} {n : Nat} {φ : MultiplicityVector n} :
     {c : Nat} → (πs ϱs ws : Fin c → Multiplicity) → (xs : Fin c → Fin n) →
       (∀ k, πs k ≠ .zero → φ (xs k) = ws k) → (∀ k, ϱs k ≤ ws k) →
@@ -69,8 +64,6 @@ theorem Targets.Ownership.ofVars {Ω : Name → Multiplicity} {n : Nat} {φ : Mu
     rw [List.ofFn_succ]
     exact .cons hM (hϱ 0) hs
 
-/-- The branches of a recursor checked a second time, with the scope at `ς · φ` and the ownership
-`χ`, have their ownerships, the scope of the second check at `ς · ς · φ = ς · φ`. -/
 theorem TargetBranches.Ownership.second {Ω : Name → Multiplicity} {n : Nat}
     {φ : MultiplicityVector n} {ρ o o' ς χ : Multiplicity} :
     {Ns : TargetBranches n} → TargetBranches.Ownership Ω φ ρ o o' ς χ Ns →
@@ -85,15 +78,6 @@ theorem TargetBranches.Ownership.second {Ω : Name → Multiplicity} {n : Nat}
 
 mutual
 
-/-- The branches built from a shape of the ownerships `ς` and `χ` for the recursor
-`rec_ρ · ◀ ϱ with N̄` on the observations of the path `M` have their ownerships, when the branches
-of the recursor, checked a second time, keep `o` with the scope at `ς · φ`, and, when `ρ` times the
-factor of the shape is not `0`, the shape meets the requirements of the recursions at `o` and `M`
-keeps `o` with the scope at `ς · φ`: a destructor never observed at run time has the branch `↯`; the
-branch of another observes the path at the ownerships of its arguments, which keeps `o`, and gives
-the recursor, of the ownership `χ`, or the corecursor of the next lifting, of the ownership `1`,
-and when the recursor runs no recursion through its result, this result does not read the
-observation, the recursor of the multiplicity `0` running on the term of a skeleton. -/
 theorem TargetCorecBranches.Ownership.branches {Ω : Name → Multiplicity}
     {ρ ϱ o ς χ : Multiplicity} (hϱ : o * ϱ = o) (hz : ρ = .zero → ∃ o₀, o₀ ≤ .one ∧ o₀ * ϱ = o) :
     {m : Nat} → {φ : MultiplicityVector m} → {M : Target m} → {Ns : TargetBranches m} →
@@ -161,13 +145,6 @@ theorem TargetCorecBranches.Ownership.branches {Ω : Name → Multiplicity}
       exact key _ (fun x => MultiplicityVector.extendBinders_shift _ _ _ x)
         (fun k => MultiplicityVector.extendBinders_argVar _ _ _ k)
 
-/-- The result of the observation `O` of a field, for the shape of a result of the ownerships `ς`
-and `χ`, has the ownership of the result of the lifted destructor, when the branches of the
-recursor keep `o` with the scope at the scale of the shape, and, when the recursor runs a recursion
-through the shape, the shape meets the requirements of the recursions at `o` and `O` keeps `o`:
-the recursor on `O`, whose branches are checked at `o · ϱ = o`, or, at the multiplicity `0`, on the
-term of the skeleton of the motive, of an ownership `o₀ ≤ 1`, whose branches are checked at
-`o₀ · ϱ = o`, has the ownership `χ`, and the corecursor of the next lifting the ownership `1`. -/
 theorem Target.Ownership.body {Ω : Name → Multiplicity} {ρ ϱ o ς χ : Multiplicity}
     (hϱ : o * ϱ = o) (hz : ρ = .zero → ∃ o₀, o₀ ≤ .one ∧ o₀ * ϱ = o) {m : Nat}
     {φ : MultiplicityVector m}
@@ -193,12 +170,6 @@ theorem Target.Ownership.body {Ω : Name → Multiplicity} {ρ ϱ o ς χ : Mult
 
 end
 
-/-- `n.Ξ` at run time, over the scope of the recursor and the field, the variable `0`, has the
-ownership `1` of a new value, when the branches of the recursor have their ownerships, of which `o`
-is the ownership of the term of each level of the recursion, the shape has their ownerships `ς` and
-`χ`, and, when the multiplicity `ρ` of the recursor times the factor of the shape is not `0`, the
-shape meets the requirements of the recursions at `o` and the field, seen at `ς`, keeps `o`:
-otherwise, no branch of the corecursor observes the field. -/
 theorem Target.Ownership.nested {Ω : Name → Multiplicity} {ρ ϱ o o' ς χ : Multiplicity}
     (hϱ : o * ϱ = o) (hz : ρ = .zero → ∃ o₀, o₀ ≤ .one ∧ o₀ * ϱ = o) {n : Nat}
     {φ : MultiplicityVector n}

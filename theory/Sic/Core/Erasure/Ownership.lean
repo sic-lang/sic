@@ -167,8 +167,6 @@ end
 
 /-! ## Properties -/
 
-/-- The value of an ownership that is a constant is the constant, whatever the ownerships of the
-arguments. -/
 theorem ResultOwnership.value_const (χ : Multiplicity) : {n : Nat} → (os : List Multiplicity) →
     (⟨some χ, fun _ => none⟩ : ResultOwnership Multiplicity n).value os = some χ
   | 0, _ => rfl
@@ -181,14 +179,11 @@ theorem ResultOwnership.value_const (χ : Multiplicity) : {n : Nat} → (os : Li
 
 mutual
 
-/-- The term that a skeleton stands for has the ownership `1` of a new value. -/
 theorem Skeleton.ownership {Ω : Name → Multiplicity} {n : Nat} {φ : MultiplicityVector n} :
     (k : Skeleton) → Target.Ownership Ω φ .one k.target
   | .empty => .erased _
   | .ctor _ ks => .ctor (Skeleton.ownership_targets ks)
 
-/-- The terms that skeletons stand for have the ownership `1` of a new value, which satisfies the
-requirement `ω` at which they are stored. -/
 theorem Skeleton.ownership_targets {Ω : Name → Multiplicity} {n : Nat}
     {φ : MultiplicityVector n} :
     (ks : List Skeleton) →

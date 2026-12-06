@@ -32,18 +32,14 @@ def _root_.Sic.Grading.MultiplicityVector.rename {n m : Nat} (α : TargetRen n m
 
 namespace MultiplicityVector
 
-/-- The zero vector renamed is the zero vector.
-
-ADE: [`wk-𝟘ᶜ`][ADE], in `Graded/Context/Weakening.agda`. -/
+/-- ADE: [`wk-𝟘ᶜ`][ADE], in `Graded/Context/Weakening.agda`. -/
 theorem rename_zero {n m : Nat} (α : TargetRen n m) :
     MultiplicityVector.rename α (𝟘ᵛ : MultiplicityVector m) = 𝟘ᵛ :=
   funext fun _ => by
     simp only [MultiplicityVector.rename, Sic.Math.Vector.zero, ite_self]
     exact Multiplicity.sum_zero
 
-/-- The sum of two vectors renamed is the sum of their renamings.
-
-ADE: [`wk-+ᶜ`][ADE], in `Graded/Context/Weakening.agda`. -/
+/-- ADE: [`wk-+ᶜ`][ADE], in `Graded/Context/Weakening.agda`. -/
 theorem rename_add {n m : Nat} (α : TargetRen n m) (ν₁ ν₂ : MultiplicityVector m) :
     MultiplicityVector.rename α (ν₁ +ᶜ ν₂) =
       MultiplicityVector.rename α ν₁ +ᶜ MultiplicityVector.rename α ν₂ :=
@@ -56,9 +52,7 @@ theorem rename_add {n m : Nat} (α : TargetRen n m) (ν₁ ν₂ : MultiplicityV
     · rfl
     · rfl
 
-/-- A vector multiplied by `π` renamed is its renaming multiplied by `π`.
-
-ADE: [`wk-·ᶜ`][ADE], in `Graded/Context/Weakening.agda`. -/
+/-- ADE: [`wk-·ᶜ`][ADE], in `Graded/Context/Weakening.agda`. -/
 theorem rename_smul {n m : Nat} (α : TargetRen n m) (π : Multiplicity) (ν : MultiplicityVector m) :
     MultiplicityVector.rename α (π ·ᶜ ν) = π ·ᶜ MultiplicityVector.rename α ν :=
   funext fun y => by
@@ -70,9 +64,7 @@ theorem rename_smul {n m : Nat} (α : TargetRen n m) (π : Multiplicity) (ν : M
     · rfl
     · cases π <;> rfl
 
-/-- The renaming keeps the order.
-
-ADE: [`wk-≤ᶜ`][ADE], in `Graded/Context/Weakening.agda`. -/
+/-- ADE: [`wk-≤ᶜ`][ADE], in `Graded/Context/Weakening.agda`. -/
 theorem rename_le {n m : Nat} (α : TargetRen n m) {ν₁ ν₂ : MultiplicityVector m} (h : ν₁ ≤ᶜ ν₂) :
     MultiplicityVector.rename α ν₁ ≤ᶜ MultiplicityVector.rename α ν₂ := fun _ =>
   Multiplicity.sum_le fun x => by
@@ -80,9 +72,7 @@ theorem rename_le {n m : Nat} (α : TargetRen n m) {ν₁ ν₂ : MultiplicityVe
     · exact h x
     · exact Multiplicity.le_refl' _
 
-/-- The vector of one read of `x` renamed is the vector of one read of `α x`.
-
-ADE: [`wk-,≔`][ADE], in `Graded/Context/Weakening.agda`. -/
+/-- ADE: [`wk-,≔`][ADE], in `Graded/Context/Weakening.agda`. -/
 theorem rename_update {n m : Nat} (α : TargetRen n m) (x : Fin m) :
     MultiplicityVector.rename α (MultiplicityVector.update 𝟘ᵛ x .one) =
       MultiplicityVector.update 𝟘ᵛ (α x) .one :=
@@ -95,8 +85,6 @@ theorem rename_update {n m : Nat} (α : TargetRen n m) (x : Fin m) :
     · simp [h]
     · simp [h, Ne.symm h]
 
-/-- The vector of a branch at a variable of the scope, shifted under the binders of the branch, is
-the vector of the scope at this variable. -/
 theorem extendBinders_shift {m a b : Nat} (φ : MultiplicityVector m) (πs : Fin a → Multiplicity)
     (πs' : Fin b → Multiplicity) (x : Fin m) :
     φ.extendBinders πs πs' (TargetRen.shift m (a + b) x) = φ x := by
@@ -105,8 +93,6 @@ theorem extendBinders_shift {m a b : Nat} (φ : MultiplicityVector m) (πs : Fin
   simp only [MultiplicityVector.extendBinders, TargetRen.shift, h₁, h₂, ↓reduceDIte,
     Nat.add_sub_cancel, Fin.eta]
 
-/-- The vector of a branch renamed under its new variables is the vector of the scope renamed,
-extended by the multiplicities of the new variables. -/
 theorem rename_extendBinders {n m a b : Nat} (α : TargetRen n m) (δ : MultiplicityVector m)
     (πs : Fin a → Multiplicity) (πs' : Fin b → Multiplicity) :
     MultiplicityVector.rename (α.lift (a + b)) (δ.extendBinders πs πs') =
@@ -181,9 +167,7 @@ end MultiplicityVector
 
 mutual
 
-/-- A term renamed by `α` reads its variables as `α_* ν`.
-
-ADE: [`wkUsage`][ADE], in `Graded/Usage/Weakening.agda`. -/
+/-- ADE: [`wkUsage`][ADE], in `Graded/Usage/Weakening.agda`. -/
 theorem Target.Usage.rename {n m : Nat} (α : TargetRen n m) :
     {ν : MultiplicityVector m} → {M : Target m} → Target.Usage ν M →
       Target.Usage (MultiplicityVector.rename α ν) (M.rename α)
@@ -208,7 +192,6 @@ theorem Target.Usage.rename {n m : Nat} (α : TargetRen n m) :
     exact .corec (hMs.rename α) (hPs.rename α)
   | _, _, .sub h hle => .sub (h.rename α) (MultiplicityVector.rename_le α hle)
 
-/-- Terms renamed by `α` read their variables as `α_* ν`. -/
 theorem Targets.Usage.rename {n m : Nat} (α : TargetRen n m) :
     {ν : MultiplicityVector m} → {Ms : Targets m} → Targets.Usage ν Ms →
       Targets.Usage (MultiplicityVector.rename α ν) (Ms.rename α)
@@ -219,7 +202,6 @@ theorem Targets.Usage.rename {n m : Nat} (α : TargetRen n m) :
     rw [MultiplicityVector.rename_add, MultiplicityVector.rename_smul]
     exact .cons (hM.rename α) (fun h => (hz h).rename α) (hMs.rename α)
 
-/-- The branches of a recursor renamed by `α` read the variables of the scope as `α_* χ`. -/
 theorem TargetBranches.Usage.rename {n m : Nat} (α : TargetRen n m) :
     {ρ : Multiplicity} → {χ : MultiplicityVector m} → {Ns : TargetBranches m} →
       TargetBranches.Usage ρ χ Ns →
@@ -232,7 +214,6 @@ theorem TargetBranches.Usage.rename {n m : Nat} (α : TargetRen n m) :
     have h := MultiplicityVector.rename_le α hχ
     rwa [MultiplicityVector.rename_add, MultiplicityVector.rename_smul] at h
 
-/-- The branches of a corecursor renamed by `α` read the variables of the scope as `α_* δ`. -/
 theorem TargetCorecBranches.Usage.rename {n m : Nat} (α : TargetRen n m) :
     {δ : MultiplicityVector m} → {Ps : TargetCorecBranches m} → TargetCorecBranches.Usage δ Ps →
       TargetCorecBranches.Usage (MultiplicityVector.rename α δ) (Ps.rename α)

@@ -118,15 +118,11 @@ def Signature.recursiveResults (sig : Signature) (D : Name) (qs : List Quality) 
 
 /-! ## Properties -/
 
-/-- An entry that does not introduce the name `D` gives the recursive results of no data type named
-`D`. -/
 theorem Entry.recursiveResults_of_not_mem {sig : Signature} {D : Name} {qs : List Quality}
     {ps : List Grade} {v : Lifting.Variables} {χ : Grade} :
     {e : Entry} → D ∉ e.names → Entry.recursiveResults sig D qs ps v χ e = none :=
   fun h => Entry.lookup_of_not_mem h
 
-/-- In a signature whose names are distinct, the recursive results that the erasure reads are those
-of the block of the data type, along the whole signature. -/
 theorem Signature.Distinct.findSome?_recursiveResults {sig₀ : Signature} {v : Lifting.Variables}
     {χ : Grade} : {sig : Signature} → sig.Distinct → {D : Name} →
     {decl : TypeDeclaration} → {T : DataType decl.sorts decl.grades decl.levels decl.scope} →
@@ -140,8 +136,6 @@ theorem Signature.Distinct.findSome?_recursiveResults {sig₀ : Signature} {v : 
     simp only [hqp, ↓reduceDIte,
       List.find?_of_nodup_map (TypeDeclaration.dataTypes_nodup (hd.nodup hm)) hT, Option.map_some]
 
-/-- In a signature whose names are distinct, the recursive results that the erasure of a recursor
-reads are those of the block of its data type, at the instance. -/
 theorem Signature.Distinct.recursiveResults {sig : Signature} (hd : sig.Distinct) {D : Name}
     {decl : TypeDeclaration} {T : DataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasDataType D decl T) {qs : List Quality} {ps : List Grade}
@@ -151,8 +145,6 @@ theorem Signature.Distinct.recursiveResults {sig : Signature} (hd : sig.Distinct
       decl.recursiveResults sig v qs ps χ hqp.inst := by
   rw [Signature.recursiveResults, hd.findSome?_recursiveResults h hqp, Option.getD_some]
 
-/-- The recursive results of the fields of the constructor `con` are the results of the fields that
-have one, at their positions, in order. -/
 theorem Constructor.recursiveResults_eq_map {j g k' : Nat} {Δ : Scope} (sig : Signature)
     (v : Lifting.Variables) (names : List Name) (qs : List Quality) (ps : List Grade) (χ : Grade)
     (con : Constructor j g k' Δ) (I : Instance j g) :
@@ -166,8 +158,6 @@ theorem Constructor.recursiveResults_eq_map {j g k' : Nat} {Δ : Scope} (sig : S
 
 /-! ## Alignment With the Recursive Results of the Typing -/
 
-/-- The constructor `con` has one recursive result in the erasure for each recursive result that
-the typing binds in its branch, so that the `j`-th results of both are those of the same field. -/
 theorem Constructor.length_recursiveResults {j g k' : Nat} {Δ : Scope} (sig : Signature)
     (v : Lifting.Variables) (names : List Name) (qs : List Quality) (ps : List Grade) (χ : Grade)
     (con : Constructor j g k' Δ) (I : Instance j g) :
@@ -176,10 +166,6 @@ theorem Constructor.length_recursiveResults {j g k' : Nat} {Δ : Scope} (sig : S
   rw [Constructor.recursiveResults_eq_map, List.length_map]
   exact Telescope.length_nestPositions _ _ (Telescope.length_nest names (con.fields I)) 0
 
-/-- The `j`-th recursive result of the constructor `con` in the erasure is the one of the `j`-th of
-its fields whose nesting has a position, which the typing binds the `j`-th result of its branch:
-the recursor on the field when it is recursive, the corecursor of the shape of its type when the
-type has one, and `⊥` otherwise. -/
 theorem Constructor.getElem?_recursiveResults {j g k' : Nat} {Δ : Scope} (sig : Signature)
     (v : Lifting.Variables) (names : List Name) (qs : List Quality) (ps : List Grade) (χ : Grade)
     (con : Constructor j g k' Δ) (I : Instance j g) (i : Nat) :
@@ -189,28 +175,19 @@ theorem Constructor.getElem?_recursiveResults {j g k' : Nat} {Δ : Scope} (sig :
           (con.nestedShapes sig v .oneOne Grade.run names qs ps χ I)[l]?.join l := by
   rw [Constructor.recursiveResults_eq_map, List.getElem?_map]
 
-/-- The recursive result of a field is the recursor on this field exactly when the field is
-recursive. -/
 theorem RecursiveResult.ofField_eq_field {r : Option Name} {s : Option Shape} {l l' : Nat} :
     RecursiveResult.ofField r s l = .field l' ↔ l' = l ∧ r.isSome := by
   cases r <;> cases s <;> simp [RecursiveResult.ofField, eq_comm]
 
-/-- The recursive result of a field is erased exactly when the field is not recursive and its type
-has no shape. -/
 theorem RecursiveResult.ofField_eq_erased {r : Option Name} {s : Option Shape} {l : Nat} :
     RecursiveResult.ofField r s l = .erased ↔ r = none ∧ s = none := by
   cases r <;> cases s <;> simp [RecursiveResult.ofField]
 
-/-- The recursive result of a field is nested on this field, at the shape `σ`, exactly when the
-field is not recursive and its type has the shape `σ`. -/
 theorem RecursiveResult.ofField_eq_nested {r : Option Name} {s : Option Shape} {l l' : Nat}
     {σ : Shape} :
     RecursiveResult.ofField r s l = .nested l' σ ↔ l' = l ∧ r = none ∧ s = some σ := by
   cases r <;> cases s <;> simp [RecursiveResult.ofField, eq_comm]
 
-/-- The recursive result of the `j`-th field of the constructor `con` whose nesting has a
-position, the field `l`, is the corecursor of the shape `σ` exactly when the field is not recursive
-and the shape of its nested result is `σ`. -/
 theorem Constructor.recursiveResults_eq_nested {j g k' : Nat} {Δ : Scope} {sig : Signature}
     {v : Lifting.Variables} {names : List Name} {qs : List Quality} {ps : List Grade} {χ : Grade}
     {con : Constructor j g k' Δ} {I : Instance j g} {i l : Nat}
@@ -222,9 +199,6 @@ theorem Constructor.recursiveResults_eq_nested {j g k' : Nat} {Δ : Scope} {sig 
     RecursiveResult.ofField_eq_nested, Option.join_eq_some_iff]
   simp
 
-/-- A recursive result of the constructor `con` that is the corecursor of the shape `σ` on the field
-`l` is that of a field at the nesting of an instance, a nested field, whose nested result has the
-shape `σ`. -/
 theorem Constructor.inst_of_recursiveResults_eq_nested {j g k' : Nat} {Δ : Scope}
     {sig : Signature} {v : Lifting.Variables} {names : List Name} {qs : List Quality}
     {ps : List Grade} {χ : Grade} {con : Constructor j g k' Δ} {I : Instance j g} {i l : Nat}

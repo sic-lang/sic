@@ -59,7 +59,6 @@ def Shape.Motive.Of (m' : Shape.Motive) (m : Lifting.Result k) : Prop :=
 def Shape.Motive.AllOf (ms' : List Shape.Motive) (ms : List (Lifting.Result k)) : Prop :=
   ms'.map (fun m' => (m'.factor, m'.ownership)) = ms.map (fun m => (m.factor, m.ownership))
 
-/-- Shapes that carry the factors and the ownerships of results are as many as these. -/
 theorem Shape.Motive.AllOf.length_eq {ms' : List Shape.Motive} {ms : List (Lifting.Result k)}
     (h : Shape.Motive.AllOf ms' ms) : ms'.length = ms.length := by
   have := congrArg List.length h
@@ -82,7 +81,6 @@ namespace Lifting.Shapes
 
 variable {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {ν : Nesting Shape.Motive Γ}
 
-/-- Shapes that follow a lifting follow it under a new entry of both scopes. -/
 theorem lift {e : Scope.Entry} (h : ρ.Shapes @ν) : (ρ.lift (e := e)).Shapes (Nesting.lift @ν) := by
   intro a x
   cases x with
@@ -92,20 +90,17 @@ theorem lift {e : Scope.Entry} (h : ρ.Shapes @ν) : (ρ.lift (e := e)).Shapes (
     · exact .inl ⟨by show (ρ.motive x).map _ = none; rw [h₁]; rfl, h₂⟩
     · exact .inr ⟨.succ y, m, m', by show (ρ.motive x).map _ = _; rw [h₁]; rfl, h₂, h₃⟩
 
-/-- Shapes that follow a lifting follow it under new variables of both scopes. -/
 theorem liftN : (n : Nat) → {Γ' Γ : Scope} → {ρ : Lifting k Γ' Γ} → {ν : Nesting Shape.Motive Γ} →
     ρ.Shapes @ν → (ρ.liftN n).Shapes (Nesting.liftN n @ν)
   | 0, _, _, _, _, h => h
   | n + 1, _, _, _, _, h => liftN n h.lift
 
-/-- Shapes that follow a lifting follow it in a scope extended by a new entry. -/
 theorem weaken {e : Scope.Entry} (h : ρ.Shapes @ν) : (ρ.weaken (e := e)).Shapes @ν := by
   intro a x
   rcases h x with ⟨h₁, h₂⟩ | ⟨y, m, m', h₁, h₂, h₃⟩
   · exact .inl ⟨by show (ρ.motive x).map _ = none; rw [h₁]; rfl, h₂⟩
   · exact .inr ⟨.succ y, m, m', by show (ρ.motive x).map _ = _; rw [h₁]; rfl, h₂, h₃⟩
 
-/-- A variable whose shape has a position is lifted. -/
 theorem isSome {a : Scope.Entry} (h : ρ.Shapes @ν) (x : Var Γ a) (hx : ν x ≠ .plain) :
     (ρ.motive x).isSome := by
   rcases h x with ⟨-, h₂⟩ | ⟨y, m, -, h₁, -, -⟩
@@ -115,8 +110,6 @@ theorem isSome {a : Scope.Entry} (h : ρ.Shapes @ν) (x : Var Γ a) (hx : ν x �
 
 end Lifting.Shapes
 
-/-- The motive of a type of a block in a lifting under new variables has the ownership of its motive
-in the lifting. -/
 theorem Lifting.liftN_block_ownership {D : Name} : (n : Nat) → {Γ' Γ : Scope} →
     {ρ : Lifting k Γ' Γ} → {b : Lifting.BlockMotive k (Γ'.extend n) (Γ.extend n)} →
     (ρ.liftN n).block D = some b → ∃ b₀, ρ.block D = some b₀ ∧ b₀.ownership = b.ownership
@@ -126,8 +119,6 @@ theorem Lifting.liftN_block_ownership {D : Name} : (n : Nat) → {Γ' Γ : Scope
     obtain ⟨b₀, h₀, rfl⟩ := Option.map_eq_some_iff.1 h₁
     exact ⟨b₀, h₀, he⟩
 
-/-- Shapes of the types of a block that carry the ownerships of their motives in a lifting still do
-under new variables and in the scope extended by an entry. -/
 theorem Lifting.blockShapes_liftN_weaken {block : Name → Option Shape.Motive} {Γ' Γ : Scope}
     {ρ : Lifting k Γ' Γ} (n : Nat) {e : Scope.Entry}
     (hb : ρ.BlockShapes block) :
@@ -137,7 +128,6 @@ theorem Lifting.blockShapes_liftN_weaken {block : Name → Option Shape.Motive} 
   obtain ⟨Υ, hΥ⟩ := hb D b₀ hb₀
   exact ⟨Υ, he ▸ hΥ⟩
 
-/-- A lifting without type of a block has none under new variables. -/
 theorem Lifting.liftN_block_none : (n : Nat) → {Γ' Γ : Scope} → {ρ : Lifting k Γ' Γ} →
     (∀ D, ρ.block D = none) → ∀ D, (ρ.liftN n).block D = none
   | 0, _, _, _, h => h
@@ -146,7 +136,6 @@ theorem Lifting.liftN_block_none : (n : Nat) → {Γ' Γ : Scope} → {ρ : Lift
     rw [h D]
     rfl
 
-/-- A lifting without type of a block has none in a scope extended by a new entry. -/
 theorem Lifting.weaken_block_none {Γ' Γ : Scope} {e : Scope.Entry} {ρ : Lifting k Γ' Γ}
     (h : ∀ D, ρ.block D = none) : ∀ D, (ρ.weaken (e := e)).block D = none := fun D => by
   show (ρ.block D).map _ = none
@@ -157,7 +146,6 @@ theorem Lifting.weaken_block_none {Γ' Γ : Scope} {e : Scope.Entry} {ρ : Lifti
 
 mutual
 
-/-- A type keeps its shape when levels replace its level variables. -/
 theorem Term.shape_substLevels {k' : Nat} (ls' : Fin k → Level k') :
     {Γ : Scope} → {ν : Nesting Shape.Motive Γ} → {n : Nest Name} → (A : Term k Γ) →
       (A.substLevels ls').shape v lookup block @ν n = A.shape v lookup block @ν n
@@ -173,7 +161,6 @@ theorem Term.shape_substLevels {k' : Nat} (ls' : Fin k → Level k') :
   | _, _, _, .equality .. | _, _, _, .refl ..
   | _, _, _, .transp .. | _, _, _, .propExt .. | _, _, _, .coind .. => by rw [Term.substLevels]; rfl
 
-/-- The arguments of an instance keep their shapes when levels replace their level variables. -/
 theorem InstanceArgs.shapes_substLevels {k' : Nat} (ls' : Fin k → Level k') :
     {Γ Δ : Scope} → {ν : Nesting Shape.Motive Γ} → {ns : List (Nest Name)} →
       (as : InstanceArgs k Γ Δ) →
@@ -185,7 +172,6 @@ theorem InstanceArgs.shapes_substLevels {k' : Nat} (ls' : Fin k → Level k') :
 
 end
 
-/-- Destructors keep their shape when levels replace their level variables. -/
 theorem Destructors.shape_substLevels {k' : Nat} (sig : Signature) (D : Name)
     (ls' : Fin k → Level k') :
     {Γ : Scope} → (ν : Nesting Shape.Motive Γ) → {ns : List Name} → (ds : Destructors k Γ ns) →
@@ -199,7 +185,6 @@ theorem Destructors.shape_substLevels {k' : Nat} (sig : Signature) (D : Name)
 
 mutual
 
-/-- A type substituted by a substitution that keeps the nestings has the shape of the type. -/
 theorem Term.shape_subst_of :
     {Γ Δ : Scope} → {θ : Subst k Γ Δ} → {ν : Nesting Shape.Motive Δ} →
       {ν' : Nesting Shape.Motive Γ} → Subst.Nests θ @ν @ν' → {n : Nest Name} → (A : Term k Δ) →
@@ -224,8 +209,6 @@ theorem Term.shape_subst_of :
   | _, _, _, _, _, _, _, .transp .. | _, _, _, _, _, _, _, .propExt ..
   | _, _, _, _, _, _, _, .coind .. => by rw [Term.subst]; rfl
 
-/-- The arguments of an instance substituted by a substitution that keeps the nestings have the
-shapes of the arguments. -/
 theorem InstanceArgs.shapes_subst_of :
     {Γ Δ Ξ : Scope} → {θ : Subst k Γ Δ} → {ν : Nesting Shape.Motive Δ} →
       {ν' : Nesting Shape.Motive Γ} → Subst.Nests θ @ν @ν' → {ns : List (Nest Name)} →
@@ -242,7 +225,6 @@ end
 
 mutual
 
-/-- A type without position, where no declared type holds one, has no shape at no position. -/
 theorem Term.shape_eq_none_of_nest :
     {Γ : Scope} → {ν : Nesting Shape.Motive Γ} → (A : Term k Γ) →
       A.nest (fun _ => none) @ν = .plain → A.shape v lookup block @ν .plain = none
@@ -264,8 +246,6 @@ theorem Term.shape_eq_none_of_nest :
   | _, _, .equality .., _ | _, _, .refl .., _ | _, _, .transp .., _ | _, _, .propExt .., _ => rfl
   | _, _, .coind .., _ => rfl
 
-/-- Arguments of an instance without position, where no declared type holds one, have no shape at
-no position. -/
 theorem InstanceArgs.shapes_eq_nil_of_nest :
     {Γ Δ : Scope} → {ν : Nesting Shape.Motive Γ} → (as : InstanceArgs k Γ Δ) →
       (as.nest (fun _ => none) @ν).all Nest.isPlain = true →
@@ -280,7 +260,6 @@ theorem InstanceArgs.shapes_eq_nil_of_nest :
 
 end
 
-/-- A type in which no variable with a position occurs has no shape at no position. -/
 theorem Term.shape_eq_none_of_avoids {Γ : Scope} {ν : Nesting Shape.Motive Γ} {A : Term k Γ}
     (h : ∀ {e : Scope.Entry} (x : Var Γ e), ν x ≠ .plain → A.Avoids x) :
     A.shape v lookup block @ν .plain = none :=
@@ -288,7 +267,6 @@ theorem Term.shape_eq_none_of_avoids {Γ : Scope} {ν : Nesting Shape.Motive Γ}
 
 /-! ## Renamings -/
 
-/-- A renamed type has the shape of the type, at the shapes of the variables renamed. -/
 theorem Term.shape_rename {Γ Δ : Scope} (α : Ren Γ Δ) {ν : Nesting Shape.Motive Δ}
     {ν' : Nesting Shape.Motive Γ} (h : ∀ (a : Scope.Entry) (x : Var Δ a), ν' (α x) = ν x)
     {n : Nest Name} (A : Term k Δ) :
@@ -298,8 +276,6 @@ theorem Term.shape_rename {Γ Δ : Scope} (α : Ren Γ Δ) {ν : Nesting Shape.M
 
 /-! ## Nestings Without Position -/
 
-/-- The arguments of an instance, at nestings none of which has a position, have the shapes that
-they have at no nesting. -/
 theorem InstanceArgs.shapes_of_all_isPlain {Γ : Scope} {ν : Nesting Shape.Motive Γ} :
     {Δ : Scope} → (as : InstanceArgs k Γ Δ) → {ns : List (Nest Name)} →
       ns.all Nest.isPlain = true → as.shapes v lookup block @ν ns = as.shapes v lookup block @ν []
@@ -310,8 +286,6 @@ theorem InstanceArgs.shapes_of_all_isPlain {Γ : Scope} {ν : Nesting Shape.Moti
     rw [InstanceArgs.shapes, InstanceArgs.shapes, List.tail_cons, List.headD_cons, List.tail_nil,
       List.headD_nil, Nest.eq_plain_of_isPlain h.1, InstanceArgs.shapes_of_all_isPlain as h.2]
 
-/-- The arguments of an instance have the same shapes at their nestings and at the nestings of the
-arguments of the nesting of the instance. -/
 theorem InstanceArgs.shapes_ofArgs_args {Γ Δ : Scope} {ν : Nesting Shape.Motive Γ}
     (as : InstanceArgs k Γ Δ) (ns : List (Nest Name)) :
     as.shapes v lookup block @ν (Nest.ofArgs ns).args = as.shapes v lookup block @ν ns := by
@@ -324,8 +298,6 @@ theorem InstanceArgs.shapes_ofArgs_args {Γ Δ : Scope} {ν : Nesting Shape.Moti
 
 mutual
 
-/-- A type lifted by a lifting that lifts no variable, substituted, has the shape of the type, at
-the same nesting, where no variable has a position, on either side. -/
 theorem Term.Lifts.shape_subst :
     {Δ' Δ : Scope} → {ρ : Lifting k Δ' Δ} → {n : Nest Name} → {e : Term k Δ'} → {A : Term k Δ} →
       {A' : Term k Δ'} → {m : Lifting.Result k} → Term.Lifts sig v ρ n e A A' m →
@@ -345,8 +317,6 @@ theorem Term.Lifts.shape_subst :
     | plain => simp only [Term.subst, Term.shape, InstanceArgs.Lifts.shapes_subst has hρ θ h₁ h₂]
     | inst _ => simp only [Term.subst, Term.shape, InstanceArgs.Lifts.shapes_subst has hρ θ h₁ h₂]
 
-/-- The arguments of an instance lifted by a lifting that lifts no variable, substituted, have the
-shapes of the arguments, at the same nestings, where no variable has a position, on either side. -/
 theorem InstanceArgs.Lifts.shapes_subst :
     {Δ' Δ : Scope} → {ρ : Lifting k Δ' Δ} → {ns : List (Nest Name)} → {Ξ : Scope} →
       {as : InstanceArgs k Δ Ξ} → {S : List Nat} → {ms : List (Lifting.Result k)} → {Ξ' : Scope} →
@@ -377,9 +347,6 @@ end
 
 /-! ## Liftings Instantiated -/
 
-/-- An abstraction lifted by a lifting that lifts no variable, under the variables of its telescope,
-instantiated at arguments, has the shape of the abstraction, at the same nesting, where no variable
-has a position. -/
 theorem Term.Lifts.shape_instantiate_abstraction {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
     (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none) {ps : List Parameter} {n : Nest Name}
     {e : Term k (.var :: Γ'.extend ps.length)} {A : Term k (Γ.extend ps.length)}
@@ -397,8 +364,6 @@ namespace Lifting.Instantiates
 variable {Γ' Γ Δ' Δ : Scope} {θ : Subst k Γ Δ} {θ' : Subst k Γ' Δ'} {ρ : Lifting k Δ' Δ}
   {ρ' : Lifting k Γ' Γ} {ν : Nesting Name Δ}
 
-/-- The variables with a position of a lifting instantiated, under `n` new variables of the scopes
-and in the scope extended by an entry, are lifted. -/
 theorem isSome_liftN_weaken {νs : Nesting Shape.Motive Δ}
     (h : ∀ {a} (x : Var Δ a), νs x ≠ .plain → (ρ.motive x).isSome) (n : Nat) {e : Scope.Entry}
     {a : Scope.Entry} (z : Var (Δ.extend n) a) (hz : Nesting.liftN n @νs z ≠ .plain) :
@@ -408,9 +373,6 @@ theorem isSome_liftN_weaken {νs : Nesting Shape.Motive Δ}
     ((ρ.liftN n).motive (x.weakenN n)).map (Prod.map .succ id) from rfl, Option.isSome_map]
   exact Lifting.isSome_liftN_weakenN n ρ x (h x hx)
 
-/-- What a substitution gives the variables lifted keeps its shape, at the nesting of the variable,
-under `n` new variables of the scopes and in the scope extended by an entry, where no variable of
-the scope of the substitution has a position. -/
 theorem shape_liftN_weaken {νs : Nesting Shape.Motive Δ} {νs' : Nesting Shape.Motive Γ}
     (hνs' : ∀ (a : Scope.Entry) (x : Var Γ a), νs' x = .plain)
     (h : ∀ {a} (x : Var Δ a), (ρ.motive x).isSome →
@@ -434,14 +396,6 @@ end Lifting.Instantiates
 
 mutual
 
-/-- A type lifted at no position, substituted by an instantiation of its lifting, has, at its
-nesting, where the variables have the nestings of the instantiation, the shape of the type where
-each variable lifted has the shape of what the instantiation gives it, at its nesting, and the
-others none, when no variable of the scope of the instantiation has a position: the shape of a
-variable lifted, applied to arguments, is that of the abstraction that the instantiation gives it,
-which is lifted by a lifting that lifts no variable; the types lifted have shapes where the
-variables have the shapes of their liftings, `hex`, so that the arguments with a position at the
-nesting of the instance have shapes. -/
 theorem Term.Lifts.shape_instantiate {block₀ : Name → Option Shape.Motive}
     (hex : ∀ {Ξ' Ξ : Scope} {ρ₀ : Lifting k Ξ' Ξ} {n₀ : Nest Name} {e₀ : Term k Ξ'}
           {B₀ : Term k Ξ} {B₀' : Term k Ξ'} {m₀ : Lifting.Result k},
@@ -481,10 +435,6 @@ theorem Term.Lifts.shape_instantiate {block₀ : Name → Option Shape.Motive}
     | plain => simp only [Term.shape, Nest.args] at h ⊢; rw [h]
     | inst _ => simp only [Term.shape, Nest.args] at h ⊢; rw [h]
 
-/-- The arguments of an instance lifted at no position, substituted by an instantiation of their
-lifting, have, at their nestings, the shapes of the arguments where each variable lifted has the
-shape of what the instantiation gives it, at its nesting, and the others none, when no variable of
-the scope of the instantiation has a position, and the types lifted have shapes, `hex`. -/
 theorem InstanceArgs.Lifts.shapes_instantiate {block₀ : Name → Option Shape.Motive}
     (hex : ∀ {Ξ' Ξ : Scope} {ρ₀ : Lifting k Ξ' Ξ} {n₀ : Nest Name} {e₀ : Term k Ξ'}
           {B₀ : Term k Ξ} {B₀' : Term k Ξ'} {m₀ : Lifting.Result k},
@@ -550,9 +500,6 @@ end
 
 /-! ## Shapes of the Arguments of an Instance -/
 
-/-- The shapes of the arguments of an instance followed by an argument, when they are given, are
-those of the arguments before it, followed by the shape of the argument at its position when it
-has one. -/
 theorem InstanceArgs.shapes_snoc_eq_some {Γ Δ : Scope} {ν : Nesting Shape.Motive Γ}
     {e : Scope.Entry} {as : InstanceArgs k Γ Δ} {B : Term k (Γ.extend e.params.length)}
     {ns : List (Nest Name)} {l : List (Nat × Shape.Motive)}
@@ -577,7 +524,6 @@ theorem InstanceArgs.shapes_snoc_eq_some {Γ Δ : Scope} {ν : Nesting Shape.Mot
       · simpa using (Option.some.inj h).symm
       · exact nomatch h
 
-/-- The shapes of the arguments of an instance are at positions of its parameters. -/
 theorem InstanceArgs.lt_of_mem_shapes {Γ : Scope} {ν : Nesting Shape.Motive Γ} :
     {Δ : Scope} → (as : InstanceArgs k Γ Δ) → (ns : List (Nest Name)) →
       {l : List (Nat × Shape.Motive)} → as.shapes v lookup block @ν ns = some l →
@@ -597,7 +543,6 @@ theorem InstanceArgs.lt_of_mem_shapes {Γ : Scope} {ν : Nesting Shape.Motive Γ
         cases List.mem_singleton.1 hy
         exact Nat.lt_succ_self Δ.length
 
-/-- A key other than all the keys of a list of pairs has no value in it. -/
 theorem List.lookup_eq_none_of_ne {β : Type} {n : Nat} :
     (l : List (Nat × β)) → (∀ y ∈ l, y.1 ≠ n) → l.lookup n = none
   | [], _ => rfl
@@ -605,8 +550,6 @@ theorem List.lookup_eq_none_of_ne {β : Type} {n : Nat} :
     rw [List.lookup_cons, beq_eq_false_iff_ne.2 (h (a, b) (List.mem_cons_self ..)).symm]
     exact List.lookup_eq_none_of_ne l fun y hy => h y (List.mem_cons_of_mem _ hy)
 
-/-- The shape that the arguments of an instance give the parameter at the level of a variable,
-when they have shapes, is the shape of the argument of this variable, at its nesting. -/
 theorem InstanceArgs.lookup_shapes {Γ : Scope} {ν : Nesting Shape.Motive Γ} :
     {Δ : Scope} → (as : InstanceArgs k Γ Δ) → (ns : List (Nest Name)) →
       {l : List (Nat × Shape.Motive)} → as.shapes v lookup block @ν ns = some l →
@@ -649,14 +592,6 @@ theorem InstanceArgs.lookup_shapes {Γ : Scope} {ν : Nesting Shape.Motive Γ} :
 
 /-! ## Shapes of the Results of the Destructors at an Instance -/
 
-/-- The result of a destructor `d` of the codata type `D`, at a closed instance `D.{s̄; l̄; p̄} ā`
-lifted at a term `t`, at the observations of `t` by the destructors before `d` and at closed
-arguments of `d`, has, at its nesting, where no variable has a position, the shape of the result of
-`d` where the parameters have the shapes of the arguments `ā`: the lifting of `D` lifts the result
-of `d` at the parameters lifted, which the instance instantiates with the arguments lifted, whose
-shapes are those of the parameters, and the substitution of the destructors before `d` by
-observations keeps the nestings, when the types lifted have shapes, `hex`, and the types of the
-block that the lifting of the instance gives have the shapes of their motives. -/
 theorem TypeDeclaration.Lifts.shape_result {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {S : List Nat}
     {ns : List Name}

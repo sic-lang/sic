@@ -17,11 +17,9 @@ namespace Sic.Core
 
 open Sic.Grading Sic.Math
 
-/-- An annotation extends itself. -/
 theorem Heap.Annotation.Extends.refl (H : Heap) (g : Heap.Annotation) :
     Heap.Annotation.Extends H g g := fun _ _ => ⟨rfl, rfl⟩
 
-/-- The extension of the annotations is transitive along the extension of the heaps. -/
 theorem Heap.Annotation.Extends.trans {H H' : Heap} {g₁ g₂ g₃ : Heap.Annotation}
     (hH : H.Extends H') (h₁ : Heap.Annotation.Extends H g₁ g₂)
     (h₂ : Heap.Annotation.Extends H' g₂ g₃) : Heap.Annotation.Extends H g₁ g₃ := fun ℓ hℓ =>
@@ -35,19 +33,16 @@ def Heap.Annotation.set (g : Heap.Annotation) (ℓ n : Nat) (φ δ : Multiplicit
   ownership ℓ' n' := if h : ℓ' = ℓ ∧ n' = n then h.2 ▸ φ else g.ownership ℓ' n'
   usage ℓ' n' := if h : ℓ' = ℓ ∧ n' = n then h.2 ▸ δ else g.usage ℓ' n'
 
-/-- The annotation of a closure is the one that it is given. -/
 theorem Heap.Annotation.set_self (g : Heap.Annotation) (ℓ n : Nat) (φ δ : MultiplicityVector n) :
     (g.set ℓ n φ δ).ownership ℓ n = φ ∧ (g.set ℓ n φ δ).usage ℓ n = δ := by
   simp [Heap.Annotation.set]
 
-/-- The annotation of a new closure extends the annotation of the heap before it. -/
 theorem Heap.Annotation.set_extends (H : Heap) (g : Heap.Annotation) (n : Nat)
     (φ δ : MultiplicityVector n) : Heap.Annotation.Extends H g (g.set H.length n φ δ) :=
   fun ℓ hℓ => by
     have hne : ℓ ≠ H.length := Nat.ne_of_lt hℓ
     constructor <;> funext n' <;> simp [Heap.Annotation.set, hne]
 
-/-- An annotation valid for a heap is valid for the heap with a new value that is not a closure. -/
 theorem Heap.Annotation.Valid.concat {Ω : Name → Multiplicity} {H : Heap} {g : Heap.Annotation}
     (hg : g.Valid Ω H) {v : Value} (hv : ∀ n E Ps πs ϱs as, v ≠ .corec n E Ps πs ϱs as) :
     g.Valid Ω (H ++ [v]) := fun ℓ n E Ps πs ϱs as h => by
@@ -59,8 +54,6 @@ theorem Heap.Annotation.Valid.concat {Ω : Name → Multiplicity} {H : Heap} {g 
     rw [List.getElem?_concat_length] at h
     exact absurd (Option.some.inj h) (hv n E Ps πs ϱs as)
 
-/-- An annotation valid for a heap, with the ownership and the usage of the branches of a new
-closure, is valid for the heap with the closure. -/
 theorem Heap.Annotation.Valid.concat_corec {Ω : Name → Multiplicity} {H : Heap}
     {g : Heap.Annotation} (hg : g.Valid Ω H) {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n}
     {πs ϱs : List Multiplicity} {as : List Nat} {φ δ : MultiplicityVector n}
@@ -80,7 +73,6 @@ theorem Heap.Annotation.Valid.concat_corec {Ω : Name → Multiplicity} {H : Hea
         (Heap.Annotation.set_self g H.length n φ δ).2]
       exact ⟨hφ, hδ⟩
 
-/-- An annotation valid for a heap is valid for the heap with the cells of a binder. -/
 theorem Heap.Annotation.Valid.bind {Ω : Name → Multiplicity} {H : Heap} {g : Heap.Annotation}
     (hg : g.Valid Ω H) (πs : List Multiplicity) (as : List Nat) : g.Valid Ω (H.bind πs as) :=
   fun ℓ n E Ps πs' ϱs as' h => by

@@ -121,7 +121,6 @@ def Heap.Binds (H : Heap) : List Nat → List Nat → Prop
 and of its grades, a closed term, when the program defines it. -/
 abbrev Program : Type := Name → List Quality → List Grade → Option (Target 0)
 
-/-- The empty scope has no second-order variable. -/
 theorem Scope.FirstOrder.nil : Scope.FirstOrder [] := fun _ h => nomatch h
 
 /-- The body of the constant `f` at the instance of the qualities `qs` and of the grades `ps`,
@@ -228,8 +227,6 @@ def recursionsAt : List RecursiveResult → List Multiplicity → Nat → Multip
     (if k.fieldPosition = some l then π * k.factor else .zero) + recursionsAt ks πs l
   | _, _, _ => .zero
 
-/-- A field on which a result recurses, whose multiplicity times its factor is not `0`, has
-recursions. -/
 theorem recursionsAt_ne_zero {l : Nat} {k : RecursiveResult} {π : Multiplicity}
     (hk : k.fieldPosition = some l) (hπ : π * k.factor ≠ .zero) :
     {ks : List RecursiveResult} → {πs : List Multiplicity} → {j : Nat} →
@@ -433,20 +430,17 @@ end
 
 /-! ## Lengths -/
 
-/-- The evaluation of terms gives as many addresses. -/
 theorem EvalAll.length {P : Program} {ϖ : Multiplicity} {n : Nat} {H H' : Heap} {E : List Nat} :
     {Ms : Targets n} → {as : List Nat} → {R : List Nat} → EvalAll P ϖ H E Ms as H' R →
       Ms.multiplicities.length = as.length
   | _, _, _, .nil => rfl
   | _, _, _, .cons _ hs => congrArg (· + 1) hs.length
 
-/-- The unpacking of a state gives as many multiplicities as entries. -/
 theorem Unpack.length {H : Heap} : {k x : Nat} → {πs ϱs : List Multiplicity} → {ss : List Nat} →
     Unpack H k x πs ϱs ss → πs.length = ss.length
   | _, _, _, _, _, .zero _ => rfl
   | _, _, _, _, _, .pair _ hs => by simp [hs.length]
 
-/-- The recursive results of a branch are as many as their fields and their binders. -/
 theorem EvalResults.length {P : Program} {ϖ : Multiplicity} {n : Nat} {H H' : Heap}
     {E : List Nat} {ρ ϱ : Multiplicity} {Ns : TargetBranches n} {as : List Nat} :
     {ks : List RecursiveResult} → {πs : List Multiplicity} → {rs : List Nat} → {R : List Nat} →
@@ -460,8 +454,6 @@ theorem EvalResults.length {P : Program} {ϖ : Multiplicity} {n : Nat} {H H' : H
 The branches of a recursor or of a corecursor renamed, read at a position: the erasure copies the
 branches of a recursor, renamed, under the arguments of the branches that a nested result builds. -/
 
-/-- The branch at a position of the branches of a recursor renamed is the branch renamed under its
-new variables. -/
 theorem TargetBranches.get_rename {n m : Nat} (α : TargetRen n m) :
     (Ns : TargetBranches m) → (i : Nat) →
       (Ns.rename α).get i = (Ns.get i).map fun ⟨a, b, πs, κs, πs', ks, N⟩ =>
@@ -470,8 +462,6 @@ theorem TargetBranches.get_rename {n m : Nat} (α : TargetRen n m) :
   | .cons .., 0 => rfl
   | .cons _ _ _ _ _ _ _ Ns, i + 1 => TargetBranches.get_rename α Ns i
 
-/-- The branch at a position of the branches of a corecursor renamed is the branch renamed under its
-new variables. -/
 theorem TargetCorecBranches.get_rename {n m : Nat} (α : TargetRen n m) :
     (Ps : TargetCorecBranches m) → (i : Nat) →
       (Ps.rename α).get i = (Ps.get i).map fun ⟨o, b, c, πs, ϱs, πs', ϱs', ψ, ς, N⟩ =>
@@ -482,7 +472,6 @@ theorem TargetCorecBranches.get_rename {n m : Nat} (α : TargetRen n m) :
 
 /-! ## Determinism -/
 
-/-- The unpacking of a value is unique. -/
 theorem Unpack.det {H : Heap} {k x : Nat} {πs₁ πs₂ ϱs₁ ϱs₂ : List Multiplicity}
     {ss₁ ss₂ : List Nat} :
     Unpack H k x πs₁ ϱs₁ ss₁ → Unpack H k x πs₂ ϱs₂ ss₂ → πs₁ = πs₂ ∧ ϱs₁ = ϱs₂ ∧ ss₁ = ss₂
@@ -493,7 +482,6 @@ theorem Unpack.det {H : Heap} {k x : Nat} {πs₁ πs₂ ϱs₁ ϱs₂ : List Mu
     obtain ⟨rfl, rfl, rfl⟩ := Unpack.det hs hs'
     exact ⟨rfl, rfl, rfl⟩
 
-/-- The resumption of a value is unique. -/
 theorem EvalResume.det {H H₁ H₂ : Heap} {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n}
     {o : Resumption} {c : Nat} {ψ : ResultOwnership Multiplicity c} {w v₁ v₂ : Nat} :
     EvalResume H n E Ps o ψ w v₁ H₁ → EvalResume H n E Ps o ψ w v₂ H₂ → v₁ = v₂ ∧ H₁ = H₂
@@ -519,8 +507,7 @@ theorem EvalResume.det {H H₁ H₂ : Heap} {n : Nat} {E : List Nat} {Ps : Targe
 
 mutual
 
-/-- The evaluation is deterministic: a term evaluates to one address, in one heap, reading the same
-cells.
+/-- The evaluation is deterministic.
 RFC: `\mathsf{det}_\Downarrow` -/
 theorem Eval.det {P : Program} {ϖ : Multiplicity} {n : Nat} {H H₁ H₂ : Heap} {E : List Nat}
     {M : Target n} {a₁ a₂ : Nat} {R₁ R₂ : List Nat} (h₁ : Eval P ϖ H E M a₁ H₁ R₁)
@@ -555,7 +542,6 @@ theorem Eval.det {P : Program} {ϖ : Multiplicity} {n : Nat} {H H₁ H₂ : Heap
     exact ⟨rfl, rfl, rfl⟩
 termination_by structural h₁
 
-/-- The evaluation of terms is deterministic. -/
 theorem EvalAll.det {P : Program} {ϖ : Multiplicity} {n : Nat} {H H₁ H₂ : Heap} {E : List Nat}
     {Ms : Targets n} {as₁ as₂ : List Nat} {R₁ R₂ : List Nat} (h₁ : EvalAll P ϖ H E Ms as₁ H₁ R₁)
     (h₂ : EvalAll P ϖ H E Ms as₂ H₂ R₂) : as₁ = as₂ ∧ H₁ = H₂ ∧ R₁ = R₂ :=
@@ -567,7 +553,6 @@ theorem EvalAll.det {P : Program} {ϖ : Multiplicity} {n : Nat} {H H₁ H₂ : H
     exact ⟨rfl, rfl, rfl⟩
 termination_by structural h₁
 
-/-- The elimination of a value by a recursor is deterministic. -/
 theorem EvalRec.det {P : Program} {ϖ : Multiplicity} {n : Nat} {H H₁ H₂ : Heap} {E : List Nat}
     {ρ ϱ : Multiplicity} {Ns : TargetBranches n} {a v₁ v₂ : Nat} {R₁ R₂ : List Nat}
     (h₁ : EvalRec P ϖ H E ρ ϱ Ns a v₁ H₁ R₁) (h₂ : EvalRec P ϖ H E ρ ϱ Ns a v₂ H₂ R₂) :
@@ -583,7 +568,6 @@ theorem EvalRec.det {P : Program} {ϖ : Multiplicity} {n : Nat} {H H₁ H₂ : H
     exact ⟨rfl, rfl, rfl⟩
 termination_by structural h₁
 
-/-- The evaluation of the recursive results of a branch is deterministic. -/
 theorem EvalResults.det {P : Program} {ϖ : Multiplicity} {n : Nat} {H H₁ H₂ : Heap} {E : List Nat}
     {ρ ϱ : Multiplicity} {Ns : TargetBranches n} {as : List Nat} {ks : List RecursiveResult}
     {πs' : List Multiplicity} {rs₁ rs₂ : List Nat} {R₁ R₂ : List Nat}
@@ -608,7 +592,6 @@ theorem EvalResults.det {P : Program} {ϖ : Multiplicity} {n : Nat} {H H₁ H₂
     exact ⟨rfl, rfl, rfl⟩
 termination_by structural h₁
 
-/-- The observation of a value is deterministic. -/
 theorem EvalObs.det {P : Program} {ϖ : Multiplicity} {H H₁ H₂ : Heap} {a i c : Nat}
     {ψ : ResultOwnership Multiplicity c} {ς : Multiplicity} {πs ϱs : List Multiplicity}
     {bs : List Nat} {v₁ v₂ : Nat} {R₁ R₂ : List Nat}

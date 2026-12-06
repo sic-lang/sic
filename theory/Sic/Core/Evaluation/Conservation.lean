@@ -41,11 +41,8 @@ open Sic.Grading Sic.Math
 
 mutual
 
-/-- `cons_⇓`: a run of a term of the target language, at a weight other than `0`, whose usage
-bounds its reads by `ν`, in an environment of the demand `D_E` for `ν`, reads the cells and
-allocates cells as the demand of the environment allows, once the demand `D` of its value is
-counted:
-`ϖ · D_E + new_H(H, H') ≤ #R + ϖ · D`.
+/-- `cons_⇓`: a run reads and allocates cells as the demand of its environment allows, once the
+demand of its value is counted.
 Its counterpart in ADE is for the usage of the states along a step.
 RFC: `\mathsf{cons}_\Downarrow`
 
@@ -176,8 +173,6 @@ theorem Eval.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (hϖ : ϖ
           ac_rfl
 termination_by structural h
 
-/-- The invariant of the terms evaluated one after the other, each at the weight times its
-multiplicity, whose values have the demands of their positions. -/
 theorem EvalAll.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (hϖ : ϖ ≠ .zero)
     {n : Nat} {H H' : Heap} {E : List Nat} {Ms : Targets n} {as : List Nat} {R : List Nat}
     (h : EvalAll P ϖ H E Ms as H' R) {ν : MultiplicityVector n} {D_E : Demand}
@@ -223,9 +218,6 @@ theorem EvalAll.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (hϖ :
             ac_rfl
 termination_by structural h
 
-/-- The invariant of the elimination of a value by a recursor: the demand of the scope, for the
-reads of the branches, and `ρ` times that of the value pay the reads of the run and the demand of
-its value. -/
 theorem EvalRec.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (hϖ : ϖ ≠ .zero)
     {n : Nat} {H H' : Heap} {E : List Nat} {ρ ϱ : Multiplicity} {Ns : TargetBranches n}
     {a v : Nat} {R : List Nat} (h : EvalRec P ϖ H E ρ ϱ Ns a v H' R)
@@ -312,10 +304,6 @@ theorem EvalRec.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (hϖ :
       _ = U₁ +ᶜ U₂ +ᶜ ϖ ·ᶜ Dv := by ac_rfl
 termination_by structural h
 
-/-- The invariant of the recursive results of a branch: the demand of the scope, as many times as
-the multiplicities of the binders of the computed results, and `ρ` times the demands of the fields
-that the recursions use, pay the reads of the runs and the demands of the results, each as many
-times as the multiplicity of its binder. -/
 theorem EvalResults.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (hϖ : ϖ ≠ .zero)
     {n : Nat} {H H' : Heap} {E : List Nat} {ρ ϱ : Multiplicity} {Ns : TargetBranches n}
     {as : List Nat} {ks : List RecursiveResult} {πs : List Multiplicity} {rs : List Nat}
@@ -438,8 +426,6 @@ theorem EvalResults.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (h
       _ = U₁ +ᶜ U₂ +ᶜ ((ϖ * π) ·ᶜ Dr +ᶜ ϖ ·ᶜ Q) := by ac_rfl
 termination_by structural h
 
-/-- The invariant of an observation: the demand of the closure and of the arguments pay the reads
-of the run and the demand of its value. -/
 theorem EvalObs.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (hϖ : ϖ ≠ .zero)
     {H H' : Heap} {a i c₀ : Nat} {ψ₀ : ResultOwnership Multiplicity c₀} {ς₀ : Multiplicity}
     {πb ϱb : List Multiplicity} {bs : List Nat} {v : Nat} {R : List Nat}
@@ -542,7 +528,6 @@ end
 
 /-! ## Conservation -/
 
-/-- A value that holds no closure has only the demand `0`. -/
 theorem Heap.IsData.demand {H : Heap} : {ℓ : Nat} → H.IsData ℓ → {D : Demand} →
     H.ValueDemand ℓ D → D = 𝟘ᵛ
   | _, .erased h, _, .erased _ => rfl
@@ -566,10 +551,8 @@ theorem Heap.IsData.demand {H : Heap} : {ℓ : Nat} → H.IsData ℓ → {D : De
             ih (fun a ha => has a (List.mem_cons_of_mem _ ha)), Demand.smul_zero, Demand.add_zero]
     exact hz _ Ds (fun _ h => h) hDs _
 
-/-- `cons`: a closed term of the target language, whose usage reads no variable, run at the weight
-`1` in the empty heap, reads each cell of its heap as the multiplicity of the cell allows, once the
-reads that its value can still do are counted: a cell of the multiplicity `1` is read once, or not
-read and left to the value; a cell of the multiplicity `0` is never read.
+/-- `cons`: a closed run reads each cell of its heap as the multiplicity of the cell allows, once
+the reads that its value can still do are counted.
 Its counterpart in ADE is for the usage along the reduction of a whole run.
 RFC: `\mathsf{cons}`
 
@@ -586,9 +569,8 @@ theorem Eval.conservation {P : Program} (hP : P.Usage) {M : Target 0}
   exact (by decide : ∀ π u d : Multiplicity, .one * .zero + π ≤ u + .one * d → π ≤ u + d) _ _ _
     hc'
 
-/-- `cons_data`: a closed term of the target language, whose usage reads no variable, run at the
-weight `1` in the empty heap to a value that holds no closure, reads each cell of the multiplicity
-`1` of its heap exactly once, and never a cell of the multiplicity `0`.
+/-- `cons_data`: a closed run to a value that holds no closure reads each cell of the multiplicity
+`1` once and each cell of the multiplicity `0` never.
 RFC: `\mathsf{cons}_{\mathsf{data}}` -/
 theorem Eval.conservation_data {P : Program} (hP : P.Usage) {M : Target 0}
     (hM : Target.Usage 𝟘ᵛ M) {a : Nat} {H : Heap} {R : List Nat} (h : Eval P .one [] [] M a H R)

@@ -78,20 +78,14 @@ def Shape.Next.body {m : Nat} (ρ ϱ : Multiplicity) : Shape.Next → Target m �
 
 end
 
-/-- A recursor of the multiplicity `ρ` that runs no recursion through a meet of two factors runs
-none through either. -/
 theorem _root_.Sic.Grading.Multiplicity.mul_meet_eq_zero :
     ∀ ρ a b : Multiplicity, ρ * (a ⊓ b) = .zero → ρ * a = .zero ∧ ρ * b = .zero := by
   decide
 
-/-- A recursor of the multiplicity `ρ` that runs no recursion through a destructor observed at run
-time runs none through its result. -/
 theorem _root_.Sic.Grading.Multiplicity.mul_mul_eq_zero :
     ∀ ρ ρᵢ f : Multiplicity, ρᵢ ≠ .zero → ρ * (ρᵢ * f) = .zero → ρ * f = .zero := by
   decide
 
-/-- A recursor of the multiplicity `ρ` that runs no recursion through a shape runs none through the
-result of its first destructor, nor through the others. -/
 theorem Shape.mul_factor_cons_eq_zero {ρ : Multiplicity} {i c : Nat} {ρᵢ : Multiplicity}
     {πs ϱs πs' ϱs' : Fin c → Multiplicity} {ψ : ResultOwnership Multiplicity c} {ς : Multiplicity}
     {ψ₀ : ResultOwnership Multiplicity c} {ς₀ : Multiplicity} {next : Shape.Next} {rest : Shape}
@@ -103,12 +97,7 @@ theorem Shape.mul_factor_cons_eq_zero {ρ : Multiplicity} {i c : Nat} {ρᵢ : M
 
 mutual
 
-/-- The branches built from a shape `σ` for a recursor of the multiplicity `ρ` do not depend on the
-path `O` that they observe when `ρ · factor(σ)` is `0`: each destructor is either never observed at
-run time, and its branch is `↯`, or gives a result through which the recursor runs no recursion, the
-recursor on the term of a skeleton when `ρ` is `0`, or the branches of the next lifting, which do
-not depend on the path either, so that the corecursor built holds no observation of the field.
-It is the reason of the guard of `(own_N̄.,)`: where `ρ · factor(Ξ) = 0`, the branches built do not
+/-- The reason of the guard of `(own_N̄.,)`: where `ρ · factor(Ξ) = 0`, the branches built do not
 read the term observed, so that the ownership of a nested result asks nothing of its field there. -/
 theorem Shape.branches_eq_of_mul_factor {m : Nat} {ρ : Multiplicity} (ϱ : Multiplicity) :
     (σ : Shape) → ρ * σ.factor = .zero → (O O' : Target m) → (Ns : TargetBranches m) →
@@ -124,8 +113,6 @@ theorem Shape.branches_eq_of_mul_factor {m : Nat} {ρ : Multiplicity} (ϱ : Mult
       rw [Shape.Next.body_eq_of_mul_factor ϱ next
         (Multiplicity.mul_mul_eq_zero _ _ _ hρᵢ h'.1)]
 
-/-- The result of an observation, for a recursor of the multiplicity `ρ`, does not depend on the
-observation when `ρ` times the factor of its shape is `0`. -/
 theorem Shape.Next.body_eq_of_mul_factor {m : Nat} {ρ : Multiplicity} (ϱ : Multiplicity) :
     (next : Shape.Next) → ρ * next.factor = .zero → (O O' : Target m) → (Ns : TargetBranches m) →
       next.body ρ ϱ O Ns = next.body ρ ϱ O' Ns

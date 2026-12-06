@@ -55,7 +55,6 @@ namespace Term.HasResult
 
 variable {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {n : Nest Name}
 
-/-- A type whose terms have results, substituted. -/
 theorem subst {A : Term k Γ} (h : Term.HasResult sig v ρ n A) {Δ' Δ : Scope} {θ : Subst k Δ Γ}
     {θ' : Subst k Δ' Γ'} {ρ' : Lifting k Δ' Δ} (hs : Lifting.Substitutes θ θ' ρ ρ') :
     Term.HasResult sig v ρ' n (A.subst θ) := by
@@ -64,15 +63,11 @@ theorem subst {A : Term k Γ} (h : Term.HasResult sig v ρ n A) {Δ' Δ : Scope}
   rw [← Term.subst_subst_of (fun _ => rfl) A] at he
   exact ⟨e, he⟩
 
-/-- A type whose terms have results, by a lifting in a scope extended by a new entry, has them by
-the lifting. -/
 theorem of_weaken {e : Scope.Entry} {A : Term k Γ}
     (h : Term.HasResult sig v (ρ.weaken (e := e)) n A) : Term.HasResult sig v ρ n A := by
   intro Γ₂ θ θ' ρ₂ hs φ t
   exact h _ _ _ _ (hs.ofSnoc (.sort ⟨.prop, .zero⟩)) φ t
 
-/-- A type whose terms have results, under new variables, renamed under them in a scope extended
-by a new entry. -/
 theorem lift (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none) {e : Scope.Entry} (m : Nat)
     {A : Term k (Γ.extend m)} (h : Term.HasResult sig v (ρ.liftN m) n A) :
     Term.HasResult sig v ((ρ.lift (e := e)).liftN m) n (A.rename (Ren.liftN m Ren.weaken)) := by
@@ -83,8 +78,6 @@ theorem lift (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none) {e : Scope.Entry
   rw [e₁] at h'
   exact h'
 
-/-- A type whose terms have results, under new variables, has them by the lifting in a scope
-extended by a new entry. -/
 theorem weaken (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none) {e : Scope.Entry} (m : Nat)
     {A : Term k (Γ.extend m)} (h : Term.HasResult sig v (ρ.liftN m) n A) :
     Term.HasResult sig v ((ρ.weaken (e := e)).liftN m) n A := by
@@ -94,8 +87,6 @@ theorem weaken (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none) {e : Scope.Ent
   rw [e₁] at h'
   exact h'
 
-/-- An abstraction whose terms have results, under the variables of its telescope, at arguments
-for these variables. -/
 theorem instantiate (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none) :
     {ps : List Parameter} → {A : Term k (Γ.extend ps.length)} → (us : Args k Γ ps) →
       Term.HasResult sig v (ρ.liftN ps.length) n A → Term.HasResult sig v ρ n (A.instantiate us)
@@ -122,7 +113,6 @@ def Subst.HasResults (sig : Signature) (v : Lifting.Variables) {Γ' Γ Δ : Scop
   ∀ (a : Scope.Entry) (x : Var Δ a), ν x ≠ .plain →
     Term.HasResult sig v (ρ.liftN a.params.length) (ν x) (θ x)
 
-/-- A lifting that lifts no variable lifts none under a new entry. -/
 theorem Lifting.lift_motive_eq_none {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
     (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none) {e : Scope.Entry} :
     ∀ {a} (x : Var (e :: Γ) a), (ρ.lift (e := e)).motive x = none
@@ -136,7 +126,6 @@ namespace Subst.HasResults
 
 variable {Γ' Γ Δ : Scope} {θ : Subst k Γ Δ} {ρ : Lifting k Γ' Γ} {ν : Nesting Name Δ}
 
-/-- A substitution whose abstractions have results, under a new entry, which has no position. -/
 theorem lift (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none) {e : Scope.Entry}
     (h : Subst.HasResults sig v θ ρ @ν) :
     Subst.HasResults sig v (Subst.lift (e := e) θ) ρ.lift (Nesting.lift @ν) := fun _ x =>
@@ -144,7 +133,6 @@ theorem lift (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none) {e : Scope.Entry
   | .zero => fun hx => absurd rfl hx
   | .succ x => fun hx => (h _ x hx).lift hρ _
 
-/-- A substitution whose abstractions have results, under new variables. -/
 theorem liftN : (m : Nat) → {Γ' Γ Δ : Scope} → {θ : Subst k Γ Δ} → {ρ : Lifting k Γ' Γ} →
     {ν : Nesting Name Δ} → (∀ {a} (x : Var Γ a), ρ.motive x = none) →
       Subst.HasResults sig v θ ρ @ν →
@@ -154,14 +142,10 @@ theorem liftN : (m : Nat) → {Γ' Γ Δ : Scope} → {θ : Subst k Γ Δ} → {
     liftN (Γ' := .var :: Γ') (Γ := .var :: Γ) (Δ := .var :: Δ) m
       (Lifting.lift_motive_eq_none hρ) (h.lift hρ)
 
-/-- A substitution whose abstractions have results has them by the lifting in a scope extended by
-a new entry. -/
 theorem weaken (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none) {e : Scope.Entry}
     (h : Subst.HasResults sig v θ ρ @ν) : Subst.HasResults sig v θ (ρ.weaken (e := e)) @ν :=
   fun _ x hx => (h _ x hx).weaken hρ _
 
-/-- The substitution of arguments whose abstractions have results, followed by a term for a new
-variable, which has no position. -/
 theorem snocTerm {Δ : Scope} {as : InstanceArgs k Γ Δ} {ν : Nesting Name Δ}
     (h : Subst.HasResults sig v as.toSubst ρ @ν) (t : Term k Γ) :
     Subst.HasResults sig v (InstanceArgs.snoc (e := .var) as t).toSubst ρ (Nesting.lift @ν) :=
@@ -170,7 +154,6 @@ theorem snocTerm {Δ : Scope} {as : InstanceArgs k Γ Δ} {ν : Nesting Name Δ}
     | .zero => fun hx => absurd rfl hx
     | .succ x => fun hx => h _ x hx
 
-/-- The substitution of arguments whose abstractions have results, substituted. -/
 theorem substArgs {Δ : Scope} {as : InstanceArgs k Γ Δ} {ν : Nesting Name Δ}
     (h : Subst.HasResults sig v as.toSubst ρ @ν) {Ξ' Ξ : Scope} {w : Subst k Ξ Γ}
     {w' : Subst k Ξ' Γ'} {ρ₂ : Lifting k Ξ' Ξ} (hs : Lifting.Substitutes w w' ρ ρ₂) :
@@ -179,8 +162,6 @@ theorem substArgs {Δ : Scope} {as : InstanceArgs k Γ Δ} {ν : Nesting Name Δ
   rw [← InstanceArgs.toSubst_subst w as x]
   exact (h _ x hx).subst (hs.liftN a.params.length)
 
-/-- A substitution whose abstractions have results at the nestings of the arguments of an instance
-has them at the nestings of the arguments of the nesting of this instance. -/
 theorem ofArgs_args {ns : List (Nest Name)} (h : Subst.HasResults sig v θ ρ (Nesting.ofArgs ns)) :
     Subst.HasResults sig v θ ρ (Nesting.ofArgs (Nest.ofArgs ns).args) := by
   unfold Nest.ofArgs
@@ -214,9 +195,6 @@ def Signature.LiftingsHaveResults (sig₁ sig : Signature) : Prop :=
 
 mutual
 
-/-- The terms of a type lifted at no position, in a signature `Σ₁` whose liftings have results in
-`Σ`, substituted by an instantiation of its lifting whose abstractions have results, have
-results. -/
 theorem Term.Lifts.hasResult_instantiate
     (hsub : ∀ decl, Entry.typeDeclaration decl ∈ sig₁ → Entry.typeDeclaration decl ∈ sig)
     (hM : Signature.LiftingsHaveResults sig₁ sig) :
@@ -243,9 +221,6 @@ theorem Term.Lifts.hasResult_instantiate
     exact hM _ v (hsub _ h) hD hL hs.motive' (fun E => Nest.ofArgs_ne_direct _ E) hqp hl has' hS
       ho' φ t
 
-/-- The terms of the arguments of an instance lifted at no position, in a signature `Σ₁` whose
-liftings have results in `Σ`, substituted by an instantiation of their lifting whose abstractions
-have results, have results at their nestings. -/
 theorem InstanceArgs.Lifts.hasResults_instantiate
     (hsub : ∀ decl, Entry.typeDeclaration decl ∈ sig₁ → Entry.typeDeclaration decl ∈ sig)
     (hM : Signature.LiftingsHaveResults sig₁ sig) :
@@ -285,7 +260,6 @@ end
 
 mutual
 
-/-- The terms of a type lifted, in a signature whose liftings have results, have results. -/
 theorem Term.Lifts.hasResult (hM : Signature.LiftingsHaveResults sig sig) :
     {Γ' Γ : Scope} → {ρ : Lifting k Γ' Γ} → {n : Nest Name} → {e : Term k Γ'} → {A : Term k Γ} →
       {A' : Term k Γ'} → {m : Lifting.Result k} → Term.Lifts sig v ρ n e A A' m →
@@ -305,8 +279,6 @@ theorem Term.Lifts.hasResult (hM : Signature.LiftingsHaveResults sig sig) :
     exact hM _ v h hD hL hs.motive' hn hqp hl (has.subst hs) hS
       ((has.hasResults hM).substArgs hs) φ t
 
-/-- The terms of the arguments of an instance lifted, in a signature whose liftings have results,
-have results at their nestings. -/
 theorem InstanceArgs.Lifts.hasResults (hM : Signature.LiftingsHaveResults sig sig) :
     {Γ' Γ : Scope} → {ρ : Lifting k Γ' Γ} → {ns : List (Nest Name)} → {Δ : Scope} →
       {as : InstanceArgs k Γ Δ} → {S : List Nat} → {ms : List (Lifting.Result k)} → {Δ' : Scope} →
@@ -335,12 +307,6 @@ end
 
 /-! ## Results of an Instance Lifted -/
 
-/-- Each term of an instance of a codata type lifted, at a nesting that is not a position, has a
-recursive result in a signature `Σ` whose names are distinct, when the terms of the arguments of
-the instance with a position have, and when the destructors of the lifting are those of the type,
-lifted in a signature `Σ₁` whose liftings have results in `Σ`: the result is the corecursor whose
-branch of each destructor of the lifting is the result of the observation of the term by this
-destructor, whose type is the result that the declaration lifts, instantiated by the arguments. -/
 theorem TypeDeclaration.Lifts.hasResult (hsig : sig.Distinct)
     (hsub : ∀ decl, Entry.typeDeclaration decl ∈ sig₁ → Entry.typeDeclaration decl ∈ sig)
     (hM : Signature.LiftingsHaveResults sig₁ sig) {decl : TypeDeclaration} {D : Name}
@@ -428,9 +394,6 @@ theorem TypeDeclaration.Lifts.hasResult (hsig : sig.Distinct)
 
 /-! ## Signatures Whose Liftings Have Results -/
 
-/-- The liftings that a signature whose names are distinct declares, each after the destructors
-that it lifts, have results: those of the entries after a prefix of the signature, by induction on
-these entries, since the destructors of a lifting are lifted by the liftings before it. -/
 theorem Signature.LiftsInOrder.liftingsHaveResults (hsig : sig.Distinct)
     (hord : sig.LiftsInOrder) :
     ∀ (sig₁ pre : Signature), sig = pre ++ sig₁ → Signature.LiftingsHaveResults sig₁ sig
@@ -451,9 +414,6 @@ theorem Signature.LiftsInOrder.liftingsHaveResults (hsig : sig.Distinct)
 
 /-! ## Existence -/
 
-/-- A term of a type that is lifted, by a lifting that lifts no variable, has a recursive result,
-in a signature whose names are distinct and that declares each lifting after the destructors that
-it lifts, whatever the results of the terms of the types of the block are. -/
 theorem Term.Lifts.exists_nestedResult (hsig : sig.Distinct) (hord : sig.LiftsInOrder)
     {Γ : Scope} {ρ : Lifting k Γ Γ} (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none) {n : Nest Name}
     {u A A' : Term k Γ} {m : Lifting.Result k} (h : Term.Lifts sig v ρ n u A A' m)
@@ -464,10 +424,6 @@ theorem Term.Lifts.exists_nestedResult (hsig : sig.Distinct) (hord : sig.LiftsIn
   rw [Term.subst_id_of (fun _ => rfl)] at he
   exact ⟨e, he⟩
 
-/-- The terms of fields whose recursive results have types, substituted by a substitution of the
-lifting of these types, have recursive results, in a signature whose liftings have results: a
-recursive field has the result of its term, and a nested field, whose type is lifted, has one
-since the terms of a type lifted have. -/
 theorem Terms.ResultTypes.exists_resultTerms (hM : Signature.LiftingsHaveResults sig sig) :
     {Δ' Δ : Scope} → {ρ : Lifting k Δ' Δ} → {ns : List (Nest Name)} → {ps : List Parameter} →
       {As xs : Terms k Δ} → {ps' : List Parameter} → {R : Telescope k Δ' ps'} → {πs : List Grade} →
@@ -491,8 +447,6 @@ theorem Terms.ResultTypes.exists_resultTerms (hM : Signature.LiftingsHaveResults
     rw [Terms.subst, Terms.subst]
     exact ⟨_, .cons e rs, .nested he hr⟩
 
-/-- A lifting that lifts no variable and renames none, under the variables of a telescope,
-substituted by arguments of the telescope. -/
 theorem Lifting.Substitutes.args {Γ : Scope} {ρ : Lifting k Γ Γ}
     (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none) (hid : ∀ {a} (x : Var Γ a), ρ.ren x = x)
     {ps : List Parameter} (ts : Args k Γ ps) :
@@ -509,10 +463,6 @@ theorem Lifting.Substitutes.args {Γ : Scope} {ρ : Lifting k Γ Γ}
     show Subst₀.toSubst ts.toSubst₀ (Ren.liftN ps.length ρ.ren x) = _
     rw [Ren.liftN_id_of ps.length hid x, Term.rename_id_of (Ren.liftN_id_of _ hid)]
 
-/-- The terms of the fields of a telescope whose recursive results have types have recursive
-results, in a signature whose names are distinct and that declares each lifting after the
-destructors that it lifts, where the lifting of the block lifts no variable and renames none,
-whatever the results of the terms of the types of the block are. -/
 theorem Telescope.exists_resultTerms (hsig : sig.Distinct) (hord : sig.LiftsInOrder) {Γ : Scope}
     {ρ : Lifting k Γ Γ} (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none)
     (hid : ∀ {a} (x : Var Γ a), ρ.ren x = x) {ns : List (Nest Name)} {ps ps' : List Parameter}
@@ -528,10 +478,6 @@ theorem Telescope.exists_resultTerms (hsig : sig.Distinct) (hord : sig.LiftsInOr
   obtain rfl : ps'' = ps' := hr.params_eq.trans h.params_eq.symm
   exact ⟨rs, hr⟩
 
-/-- The terms of the fields of a constructor whose recursive results have types have recursive
-results, in a signature whose names are distinct and that declares each lifting after the
-destructors that it lifts, where the lifting of the block lifts no variable and renames none,
-whatever the results of the terms of the types of the block are. -/
 theorem Constructor.ResultTypes.exists_resultTerms (hsig : sig.Distinct)
     (hord : sig.LiftsInOrder) {j g k' : Nat} {Δ Γ : Scope} {c : Constructor j g k' Δ}
     {I : Instance j g} {names : List Name} {ls : Fin k' → Level k} {as : InstanceArgs k Γ Δ}

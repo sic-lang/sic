@@ -29,13 +29,10 @@ open Sic.Grading
 
 /-! ## Factors of the Recursive Results -/
 
-/-- The recursive result of a field recurses on this field, or on none. -/
 theorem RecursiveResult.fieldPosition_ofField (r : Option Name) (s : Option Shape) (l : Nat)
     {y : Nat} (h : (RecursiveResult.ofField r s l).fieldPosition = some y) : y = l := by
   cases r <;> cases s <;> simp_all [RecursiveResult.ofField, RecursiveResult.fieldPosition]
 
-/-- The recursive results of the fields whose nestings `ns` have a position, from the position `o`,
-recurse on fields at `o` or after it. -/
 theorem RecursiveResult.le_of_mem_ofField {f : Nat → Option Name} {s : Nat → Option Shape}
     {ns : List (Nest Name)} {o : Nat} {w : RecursiveResult}
     (hw : w ∈ (Telescope.nestPositions ns o).map fun l => RecursiveResult.ofField (f l) (s l) l)
@@ -43,7 +40,6 @@ theorem RecursiveResult.le_of_mem_ofField {f : Nat → Option Name} {s : Nat →
   obtain ⟨l, hl, rfl⟩ := List.mem_map.1 hw
   exact RecursiveResult.fieldPosition_ofField _ _ _ h ▸ Telescope.le_of_mem_nestPositions hl
 
-/-- No recursive result of the fields from the position `o + 1` recurses on the field at `o`. -/
 theorem RecursiveResult.find?_ofField_eq_none {f : Nat → Option Name} {s : Nat → Option Shape}
     {ns : List (Nest Name)} {o : Nat} (es : List Grade) :
     ((((Telescope.nestPositions ns (o + 1)).map fun l =>
@@ -53,34 +49,23 @@ theorem RecursiveResult.find?_ofField_eq_none {f : Nat → Option Name} {s : Nat
     have h := RecursiveResult.le_of_mem_ofField (List.of_mem_zip hx).1 (beq_iff_eq.1 hp)
     omega
 
-/-- Taking nothing leaves a multiplicity as it is. -/
 theorem _root_.Sic.Grading.Multiplicity.sub_zero_mul :
     ∀ (m : Multiplicity) (r : Grade), m = m - (Grade.zero * r).run := by
   decide
 
-/-- A grade times a factor without use at run time has no use at run time. -/
 theorem _root_.Sic.Grading.Grade.run_mul_mul_of_run_eq_zero :
     ∀ e π r : Grade, π.run = .zero → ((e * π) * r).run = .zero := by
   decide
 
-/-- The uses at run time of a grade times a factor of the multiplicity `1` times a grade are those
-of the two grades. -/
 theorem _root_.Sic.Grading.Grade.run_mul_mul_of_run_eq_one :
     ∀ e π r : Grade, π.run = .one → ((e * π) * r).run = (e * r).run := by
   decide
 
-/-- The uses at run time of a grade times a factor times a grade, the factor taken at run time. -/
 theorem _root_.Sic.Grading.Grade.run_mul_mul (e π r : Grade) :
     ((e * π) * r).run = e.run * (π.run * r.run) := by
   rw [(Grade.run_op _ _).2.1, (Grade.run_op _ _).2.1,
     (Multiplicity.modality.semiring.mul_assoc _ _ _)]
 
-/-- The multiplicity that the erasure gives the variable of the field at the position `o + l`, of
-the grade `p`, among the recursive results of the fields whose nestings are `ns` from the position
-`o`, read with the grades `es` of the results, is the uses at run time of the field that the
-recursor gives minus the uses of the recursion on it, its grade times its factor times the grade
-`r` of the recursor, when the factor of each recursive result is the run-time multiplicity of the
-factor in `πs` at its index: a result that does not recurse, of the factor `0`, takes no use. -/
 theorem _root_.Sic.Grading.Grade.fieldMultiplicity_ofField (r p : Grade) (f : Nat → Option Name)
     (s : Nat → Option Shape) :
     (ns : List (Nest Name)) → (o : Nat) → (es πs : List Grade) →
@@ -152,11 +137,6 @@ theorem _root_.Sic.Grading.Grade.fieldMultiplicity_ofField (r p : Grade) (f : Na
           rw [show o + (l + 1) = o + 1 + l by omega]
           exact fieldMultiplicity_ofField r p f s ns (o + 1) es πs hf' l
 
-/-- The multiplicity that the erasure gives the variable of the field `l` of the constructor `con`,
-of the grade `p`, with the grades `es` of the recursive results, is the uses at run time of the
-field that the recursor of the grade `r` gives minus the uses of the recursion on it, its grade
-times its factor in `πs` times `r`, as the usage counts them, when the factor of each recursive
-result of the erasure is the run-time multiplicity of the factor in `πs` at its index. -/
 theorem _root_.Sic.Grading.Grade.fieldMultiplicity_results (r p : Grade) {j g k' : Nat} {Δ : Scope}
     {sig : Signature} {v : Lifting.Variables} {names : List Name} {qs : List Quality}
     {ps : List Grade} {χ : Grade} (con : Constructor j g k' Δ) (I : Instance j g)
@@ -176,17 +156,11 @@ theorem _root_.Sic.Grading.Grade.fieldMultiplicity_results (r p : Grade) {j g k'
 
 /-! ## Validation of the Multiplicity of a Nested Field -/
 
-/-- The multiplicity that the erasure gives the variable of a nested field is below every
-multiplicity that, added to the uses of the corecursor of its result, covers the uses of the
-field. -/
 theorem _root_.Sic.Grading.Grade.fieldMultiplicity_nested_le (r p e : Grade) (l : Nat) (σ : Shape)
     (g : Multiplicity) (h : (r * p).run ≤ g + e.run * (σ.factor * r.run)) :
     r.fieldMultiplicity (some p) (some (.nested l σ, e)) ≤ g :=
   Multiplicity.sub_best.1 _ _ _ h
 
-/-- The multiplicity that the erasure gives the variable of a nested field, added to the uses of the
-corecursor of its result, covers the uses of the field exactly when some multiplicity does: it is
-the least of them. -/
 theorem _root_.Sic.Grading.Grade.fieldMultiplicity_nested_covers (r p e : Grade) (l : Nat)
     (σ : Shape) :
     (∃ g : Multiplicity, (r * p).run ≤ g + e.run * (σ.factor * r.run)) ↔
@@ -194,18 +168,10 @@ theorem _root_.Sic.Grading.Grade.fieldMultiplicity_nested_covers (r p e : Grade)
         e.run * (σ.factor * r.run) :=
   ⟨fun ⟨_, h⟩ => Multiplicity.sub_best.2 _ _ _ h, fun h => ⟨_, h⟩⟩
 
-/-- The uses of the corecursor of a nested result that the erasure subtracts, its grade times the
-factor of its shape times the grade of the recursor, are those that the usage of the recursor adds
-to the uses of the field, the grade times the factor `π` of the typing times the grade of the
-recursor, when the factor of the shape is `run(π)`. -/
 theorem _root_.Sic.Grading.Grade.nested_uses_eq (r e π : Grade) (σ : Shape)
     (h : σ.factor = π.run) : e.run * (σ.factor * r.run) = ((e * π) * r).run := by
   rw [Grade.run_mul_mul, h]
 
-/-- The typing and the erasure give each recursive result of the constructor `con` the same factor,
-the erasure at run time, in a signature whose names are distinct and that declares its liftings in
-order: `11ᵖ` for the recursor on a recursive field, and the factor of the shape of the lifting of
-the type of a nested field, which has one, for its corecursor. -/
 theorem Constructor.ResultTypes.factors_recursiveResults {k : Nat} {sig : Signature}
     {v : Lifting.Variables} (hsig : sig.Distinct) (hord : sig.LiftsInOrder) {j g k' : Nat}
     {Δ Γ : Scope} {con : Constructor j g k' Δ} {I : Instance j g} {names : List Name}

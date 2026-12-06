@@ -50,7 +50,6 @@ open Sic.Grading Sic.Math
 /-- The scope `Γ` declares variables only, and no second-order variable. -/
 def Scope.FirstOrder (Γ : Scope) : Prop := ∀ e ∈ Γ, e = .var
 
-/-- The entry of a variable is an entry of its scope. -/
 theorem Var.mem {Γ : Scope} {e : Scope.Entry} : Var Γ e → e ∈ Γ
   | .zero => List.mem_cons_self
   | .succ x => List.mem_cons_of_mem _ x.mem
@@ -80,21 +79,18 @@ def Resumption.ofArity (e : Bool) : Option Nat → Resumption
   | .none => .none
   | .some n => if e then .erased n else .unpack n
 
-/-- The first resumptions of two lists of resumptions less defined at each position are. -/
 theorem Resumption.headD_lessDefined {ks₁ ks₂ : List Resumption}
     (hk : ∀ i, Resumption.LessDefined (ks₂.getD i .none) (ks₁.getD i .none)) :
     Resumption.LessDefined (ks₂.headD .none) (ks₁.headD .none) := by
   have h := hk 0
   cases ks₁ <;> cases ks₂ <;> exact h
 
-/-- The other resumptions of two lists of resumptions less defined at each position are. -/
 theorem Resumption.tail_lessDefined {ks₁ ks₂ : List Resumption}
     (hk : ∀ i, Resumption.LessDefined (ks₂.getD i .none) (ks₁.getD i .none)) :
     ∀ i, Resumption.LessDefined (ks₂.tail.getD i .none) (ks₁.tail.getD i .none) := fun i => by
   have h := hk (i + 1)
   cases ks₁ <;> cases ks₂ <;> exact h
 
-/-- The resumption of a state erased by a larger set of grades is less defined. -/
 theorem Resumption.ofArity_lessDefined {e₁ e₂ : Bool} (h : e₁ = true → e₂ = true) :
     (o : Option Nat) → Resumption.LessDefined (Resumption.ofArity e₂ o) (Resumption.ofArity e₁ o)
   | .none => .inl rfl
@@ -105,7 +101,6 @@ theorem Resumption.ofArity_lessDefined {e₁ e₂ : Bool} (h : e₁ = true → e
     · exact .inr ⟨n, rfl, rfl⟩
     · exact .inl rfl
 
-/-- The resumptions of the same destructors, erased by a larger set of grades, are less defined. -/
 theorem Resumption.map_ofArity_lessDefined {α : Type} {e₁ e₂ : Bool} (h : e₁ = true → e₂ = true)
     (f : α → Option Nat) : (os : List α) → ∀ i, Resumption.LessDefined
       ((os.map fun o => Resumption.ofArity e₂ (f o)).getD i .none)
@@ -388,7 +383,6 @@ end
 
 @[inherit_doc] infix:50 " ⊑ " => Target.LessDefined
 
-/-- A scope of variables extended by variables is a scope of variables. -/
 theorem Scope.FirstOrder.extend {Γ : Scope} (hΓ : Γ.FirstOrder) :
     (a : Nat) → (Γ.extend a).FirstOrder
   | 0 => hΓ
@@ -429,8 +423,6 @@ def Skeleton.targets {n : Nat} : List Skeleton → Targets n
 
 end
 
-/-- The terms that skeletons stand for are those of the list of these terms, each at the
-multiplicity `0`. -/
 theorem Skeleton.targets_eq_ofList {n : Nat} :
     (ks : List Skeleton) →
       (Skeleton.targets ks : Targets n) = Targets.ofList (ks.map fun k => (.zero, k.target))
@@ -634,27 +626,22 @@ end
 
 /-! ## Properties -/
 
-/-- A cast of the number of variables keeps a term less defined than another. -/
 theorem Target.LessDefined.cast {n n' : Nat} (h : n = n') {M N : Target n} (hMN : M ⊑ N) :
     (h ▸ M : Target n') ⊑ h ▸ N := by
   subst h
   exact hMN
 
-/-- The terms of a list are stored at the multiplicities of the list. -/
 theorem Targets.multiplicities_ofList {n : Nat} :
     (Ms : List (Multiplicity × Target n)) → (Targets.ofList Ms).multiplicities = Ms.map (·.1)
   | [] => rfl
   | _ :: Ms => congrArg (_ :: ·) (Targets.multiplicities_ofList Ms)
 
-/-- The terms of a list are stored at the requirement `ω`. -/
 theorem Targets.requirements_ofList {n : Nat} :
     (Ms : List (Multiplicity × Target n)) →
       (Targets.ofList Ms).requirements = Ms.map fun _ => .omega
   | [] => rfl
   | _ :: Ms => congrArg (_ :: ·) (Targets.requirements_ofList Ms)
 
-/-- The erasure of the arguments of parameters, each at its parameter, stores each at the
-multiplicity at run time of the grade of its parameter. -/
 theorem Args.multiplicities_erase (sig : Signature) (S : Set Grade) [DecidablePred (· ∈ S)]
     {k : Nat} {Γ : Scope} (hΓ : Γ.FirstOrder) :
     {ps : List Parameter} → (ts : Args k Γ ps) →
@@ -662,8 +649,6 @@ theorem Args.multiplicities_erase (sig : Signature) (S : Set Grade) [DecidablePr
   | [], .nil => rfl
   | _ :: _, .cons _ ts => congrArg (_ :: ·) (Args.multiplicities_erase sig S hΓ ts)
 
-/-- The erasure of the arguments of parameters, each at its parameter, stores each at the
-requirement at run time of its parameter. -/
 theorem Args.requirements_erase (sig : Signature) (S : Set Grade) [DecidablePred (· ∈ S)]
     {k : Nat} {Γ : Scope} (hΓ : Γ.FirstOrder) :
     {ps : List Parameter} → (ts : Args k Γ ps) →
@@ -671,8 +656,6 @@ theorem Args.requirements_erase (sig : Signature) (S : Set Grade) [DecidablePred
   | [], .nil => rfl
   | _ :: _, .cons _ ts => congrArg (_ :: ·) (Args.requirements_erase sig S hΓ ts)
 
-/-- The erasure of the arguments of parameters, each at its parameter whose grade is mapped by `f`,
-stores each at the multiplicity at run time of this image. -/
 theorem Args.multiplicities_erase_map (sig : Signature) (S : Set Grade) [DecidablePred (· ∈ S)]
     {k : Nat} {Γ : Scope} (hΓ : Γ.FirstOrder) (f : Grade → Grade) :
     {ps : List Parameter} → (ts : Args k Γ ps) →
@@ -681,8 +664,6 @@ theorem Args.multiplicities_erase_map (sig : Signature) (S : Set Grade) [Decidab
   | [], .nil => rfl
   | _ :: _, .cons _ ts => congrArg (_ :: ·) (Args.multiplicities_erase_map sig S hΓ f ts)
 
-/-- The erasure of the arguments of parameters, each at its parameter whose grade is mapped by `f`,
-stores each at the requirement at run time of its parameter. -/
 theorem Args.requirements_erase_map (sig : Signature) (S : Set Grade) [DecidablePred (· ∈ S)]
     {k : Nat} {Γ : Scope} (hΓ : Γ.FirstOrder) (f : Grade → Grade) :
     {ps : List Parameter} → (ts : Args k Γ ps) →
@@ -691,7 +672,6 @@ theorem Args.requirements_erase_map (sig : Signature) (S : Set Grade) [Decidable
   | [], .nil => rfl
   | _ :: _, .cons _ ts => congrArg (_ :: ·) (Args.requirements_erase_map sig S hΓ f ts)
 
-/-- The ownership of a result read for as many arguments as its telescope has is itself. -/
 theorem ResultOwnership.toArity_self {α : Type} {n : Nat} (ψ : ResultOwnership α n) :
     ψ.toArity n = ψ := by
   cases ψ
@@ -699,12 +679,10 @@ theorem ResultOwnership.toArity_self {α : Type} {n : Nat} (ψ : ResultOwnership
 
 mutual
 
-/-- The term of a skeleton is data. -/
 theorem Skeleton.target_isData {n : Nat} : (k : Skeleton) → (k.target : Target n).IsData
   | .empty => .erased
   | .ctor _ ks => .ctor (Skeleton.targets_isData ks)
 
-/-- The terms of skeletons are data. -/
 theorem Skeleton.targets_isData {n : Nat} :
     (ks : List Skeleton) → (Skeleton.targets ks : Targets n).IsData
   | [] => .nil
@@ -714,13 +692,11 @@ end
 
 mutual
 
-/-- No variable occurs in data. -/
 theorem Target.IsData.not_occurs {n : Nat} {x : Fin n} :
     {M : Target n} → M.IsData → ¬M.Occurs x
   | _, .erased, h => nomatch h
   | _, .ctor hs, .ctor h => Targets.IsData.not_occurs hs h
 
-/-- No variable occurs in terms that are data. -/
 theorem Targets.IsData.not_occurs {n : Nat} {x : Fin n} :
     {Ms : Targets n} → Ms.IsData → ¬Ms.Occurs x
   | _, .nil, h => nomatch h
@@ -766,7 +742,6 @@ theorem Term.erase_lessDefined (sig : Signature) {S₁ S₂ : Set Grade} [Decida
           (fun h₁ => decide_eq_true (h r (of_decide_eq_true h₁))) _ _))
   | .transp _ _ _ _ _ u => Term.erase_lessDefined sig h hΓ u
 
-/-- The erasure of fields by a larger set of grades is less defined. -/
 theorem Terms.erase_lessDefined (sig : Signature) {S₁ S₂ : Set Grade} [DecidablePred (· ∈ S₁)]
     [DecidablePred (· ∈ S₂)] (h : S₁ ⊆ S₂) {k : Nat} {Γ : Scope} (hΓ : Γ.FirstOrder) :
     (ts : Terms k Γ) → (ps : List Parameter) →
@@ -782,7 +757,6 @@ theorem Terms.erase_lessDefined (sig : Signature) {S₁ S₂ : Set Grade} [Decid
       simp only [h₂, h₁, ↓reduceIte]
       exact Term.erase_lessDefined sig h hΓ t
 
-/-- The erasure of branches by a larger set of grades is less defined. -/
 theorem Branches.erase_lessDefined (sig : Signature) {S₁ S₂ : Set Grade}
     [DecidablePred (· ∈ S₁)] [DecidablePred (· ∈ S₂)] (h : S₁ ⊆ S₂) {k : Nat} {Γ : Scope}
     (hΓ : Γ.FirstOrder) (r : Grade) : (us : Branches k Γ) → (ws : List (List RecursiveResult)) →
@@ -797,8 +771,6 @@ theorem Branches.erase_lessDefined (sig : Signature) {S₁ S₂ : Set Grade}
       (Target.LessDefined.cast _ (Term.erase_lessDefined sig h ((hΓ.extend a).extend b) u))
       (Branches.erase_lessDefined sig h hΓ r us ws.tail fs.tail)
 
-/-- The erasure of the branches of a corecursor by a larger set of grades, at less defined
-resumptions, is less defined. -/
 theorem DestructorBranches.erase_lessDefined (sig : Signature) {S₁ S₂ : Set Grade}
     [DecidablePred (· ∈ S₁)] [DecidablePred (· ∈ S₂)] (h : S₁ ⊆ S₂) {k : Nat} {Γ : Scope}
     (hΓ : Γ.FirstOrder) : (vs : DestructorBranches k Γ) → (ps : List Grade) →

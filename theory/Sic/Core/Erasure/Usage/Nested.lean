@@ -25,8 +25,6 @@ open Sic.Grading
 
 namespace MultiplicityVector
 
-/-- The vector of the scope shifted under `a + b` new variables is the vector extended by `0` for
-each of them. -/
 theorem rename_shift {n a b : Nat} (ν : MultiplicityVector n) :
     MultiplicityVector.rename (TargetRen.shift n (a + b)) ν =
       ν.extendBinders (fun _ : Fin a => .zero) (fun _ : Fin b => .zero) :=
@@ -51,7 +49,6 @@ theorem rename_shift {n a b : Nat} (ν : MultiplicityVector n) :
       simp only [this, ↓reduceIte, MultiplicityVector.extendBinders,
         show ¬ (i : Nat) < b by omega, hi, ↓reduceDIte]
 
-/-- The vector of the corecursor of a nested result reads the field `factor(σ) · ρ` times. -/
 theorem nested_zero {n : Nat} (f ρ : Multiplicity) (χ : MultiplicityVector n) :
     (f ·ᶜ ((ρ ·ᶜ MultiplicityVector.update 𝟘ᵛ 0 .one) +ᶜ
       MultiplicityVector.rename (TargetRen.shift n 1) χ)) 0 = f * ρ := by
@@ -61,7 +58,6 @@ theorem nested_zero {n : Nat} (f ρ : Multiplicity) (χ : MultiplicityVector n) 
   simp [MultiplicityVector.update, Sic.Math.Vector.update, MultiplicityVector.extendBinders]
   cases f <;> cases ρ <;> rfl
 
-/-- The vector of the corecursor of a nested result reads the scope `factor(σ) · χ`. -/
 theorem nested_succ {n : Nat} (f ρ : Multiplicity) (χ : MultiplicityVector n) (x : Fin n) :
     (f ·ᶜ ((ρ ·ᶜ MultiplicityVector.update 𝟘ᵛ 0 .one) +ᶜ
       MultiplicityVector.rename (TargetRen.shift n 1) χ)) x.succ = f * χ x := by
@@ -74,8 +70,6 @@ theorem nested_succ {n : Nat} (f ρ : Multiplicity) (χ : MultiplicityVector n) 
 
 end MultiplicityVector
 
-/-- The variables as terms read each variable as the sum of the multiplicities of the positions that
-hold it. -/
 theorem Targets.Usage.ofVars {n : Nat} : {c : Nat} → (πs ϱs : Fin c → Multiplicity) →
     (xs : Fin c → Fin n) →
       Targets.Usage (MultiplicityVector.rename xs πs) (Targets.ofVars πs ϱs xs)
@@ -113,8 +107,6 @@ theorem Targets.Usage.ofVars {n : Nat} : {c : Nat} → (πs ϱs : Fin c → Mult
 
 namespace MultiplicityVector
 
-/-- The arguments of a built branch, as variables, read each argument as its multiplicity and no
-variable of the scope. -/
 theorem rename_argVar {m c : Nat} (πs : Fin c → Multiplicity) :
     MultiplicityVector.rename (Shape.argVar m c) πs =
       MultiplicityVector.extendBinders (𝟘ᵛ : MultiplicityVector m) (fun _ : Fin 0 => .zero) πs :=
@@ -141,13 +133,6 @@ end MultiplicityVector
 
 mutual
 
-/-- The branches built from a shape that fits the recursor of the multiplicity `ρ` read the
-variables of the path `M` as `ρ` times its reads, and those of the scope of the branches of the
-recursor as `χ`, at most as many times as the factor of the shape: the branch of each destructor
-observed at run time runs the recursor once on the observation of the path, or on the term of the
-skeleton of the motive when `ρ` is `0`, or captures it in the corecursor of the next lifting, whose
-factor bounds its reads in turn, and the factor of the shape is the meet of these factors, each
-times the multiplicity of its destructor. -/
 theorem TargetCorecBranches.Usage.branches {ρ ϱ : Multiplicity} :
     {m : Nat} → {ν χ : MultiplicityVector m} → {M : Target m} → {Ns : TargetBranches m} →
       (σ : Shape) → {π : Multiplicity} → Target.Usage ν M → TargetBranches.Usage ρ χ Ns →
@@ -198,9 +183,6 @@ theorem TargetCorecBranches.Usage.branches {ρ ϱ : Multiplicity} :
         · exact (by decide : ∀ r i f v y : Multiplicity, i ≠ .zero →
               i * f * (r * v + y) ≤ f * (r * (v + .zero) + y)) _ _ _ _ _ hz
 
-/-- The result of the observation `O` of a field, for the shape of a result that fits the recursor
-of the multiplicity `ρ`, reads the variables of `O` as `ρ` times its reads, and those of the scope
-of the branches of the recursor as `χ`, as many times as the factor of the shape. -/
 theorem Target.Usage.body {ρ ϱ : Multiplicity} {m : Nat}
     {ν χ : MultiplicityVector m} {O : Target m} {Ns : TargetBranches m} :
     (next : Shape.Next) → Target.Usage ν O → TargetBranches.Usage ρ χ Ns → next.Fits ρ →
@@ -224,9 +206,6 @@ theorem Target.Usage.body {ρ ϱ : Multiplicity} {m : Nat}
 
 end
 
-/-- `n.Ξ` at run time, for a shape that fits the recursor of the multiplicity `ρ`, reads the field,
-the variable `0`, `ρ` times, and the variables of the scope of the recursor as `χ`, each as many
-times as the factor of the shape. -/
 theorem Target.Usage.nested {ρ ϱ : Multiplicity} {n : Nat}
     {χ : MultiplicityVector n} {σ : Shape} {Ns : TargetBranches n}
     (hNs : TargetBranches.Usage ρ χ Ns)

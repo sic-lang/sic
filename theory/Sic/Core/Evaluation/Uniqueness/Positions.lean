@@ -18,8 +18,6 @@ namespace Sic.Core
 
 open Sic.Grading Sic.Math
 
-/-- The reach of positions is the sum of the reaches of their values, each times the references of
-its multiplicity. -/
 theorem Heap.PositionsReach.inv {H : Heap} {g : Heap.Annotation} : {πs : List Multiplicity} →
     {as : List Nat} → {U : Demand} → Heap.PositionsReach H g πs as U →
       ∃ Us, List.Pointwise (Heap.ValueReach H g) as Us ∧
@@ -29,8 +27,6 @@ theorem Heap.PositionsReach.inv {H : Heap} {g : Heap.Annotation} : {πs : List M
     obtain ⟨Us, hUs, rfl, hl⟩ := Heap.PositionsReach.inv hs
     exact ⟨_ :: Us, .cons h hUs, rfl, congrArg (· + 1) hl⟩
 
-/-- Positions whose values have reaches have the sum of these reaches, each times the references of
-its multiplicity. -/
 theorem Heap.PositionsReach.of_forall₂ {H : Heap} {g : Heap.Annotation} :
     {πs : List Multiplicity} → {as : List Nat} → {Us : List Demand} →
       List.Pointwise (Heap.ValueReach H g) as Us → πs.length = as.length →
@@ -39,7 +35,6 @@ theorem Heap.PositionsReach.of_forall₂ {H : Heap} {g : Heap.Annotation} :
   | _ :: _, _, _, .cons h hs, hl => .cons h (Heap.PositionsReach.of_forall₂ hs (Nat.succ.inj hl))
   | [], _, _, .cons _ _, hl | _ :: _, _, _, .nil, hl => nomatch hl
 
-/-- Reaches that refer to no reference of an address sum to none. -/
 theorem Demand.positions_eq_zero {b : Nat} : (πs : List Multiplicity) → (Us : List Demand) →
     (∀ U ∈ Us, U b = .zero) → Demand.positions πs Us b = .zero
   | π :: πs, U :: Us, h => by
@@ -49,7 +44,6 @@ theorem Demand.positions_eq_zero {b : Nat} : (πs : List Multiplicity) → (Us :
     cases π <;> rfl
   | [], _, _ | _ :: _, [], _ => rfl
 
-/-- Each term of a sum of reaches that refers to no reference of an address refers to none. -/
 theorem Demand.positions_get_zero {b : Nat} : (πs : List Multiplicity) → (Us : List Demand) →
     Demand.positions πs Us b = .zero → ∀ {j : Nat} {π : Multiplicity} {U : Demand},
       πs[j]? = some π → Us[j]? = some U → π * U b = .zero
@@ -64,7 +58,6 @@ theorem Demand.positions_get_zero {b : Nat} : (πs : List Multiplicity) → (Us 
   | [], _, _, _, _, _, hπ, _ => by simp at hπ
   | _ :: _, [], _, _, _, _, _, hU => by simp at hU
 
-/-- A sum of reaches whose terms refer to no reference of an address refers to none. -/
 theorem Demand.positions_of_zero {b : Nat} : (πs : List Multiplicity) → (Us : List Demand) →
     (∀ (j : Nat) (π : Multiplicity) (U : Demand), πs[j]? = some π → Us[j]? = some U →
       π * U b = .zero) → Demand.positions πs Us b = .zero
@@ -74,7 +67,6 @@ theorem Demand.positions_of_zero {b : Nat} : (πs : List Multiplicity) → (Us :
     rfl
   | [], _, _ | _ :: _, [], _ => rfl
 
-/-- A sum of reaches one of whose terms refers to an address refers to it. -/
 theorem Demand.positions_ne_zero {b : Nat} : (πs : List Multiplicity) → (Us : List Demand) →
     {j : Nat} → {π : Multiplicity} → {U : Demand} → πs[j]? = some π → Us[j]? = some U →
       π * U b ≠ .zero → Demand.positions πs Us b ≠ .zero
@@ -88,7 +80,6 @@ theorem Demand.positions_ne_zero {b : Nat} : (πs : List Multiplicity) → (Us :
   | [], _, _, _, _, hπ, _, _ => by simp at hπ
   | _ :: _, [], _, _, _, _, hU, _ => by simp at hU
 
-/-- Positions whose references refer to no reference of an address use it at no multiplicity. -/
 theorem Demand.positions_references_eq_zero {b : Nat} (πs : List Multiplicity) (Us : List Demand)
     (h : Demand.positions (πs.map Multiplicity.references) Us b = .zero) :
     Demand.positions πs Us b = .zero :=
@@ -96,8 +87,6 @@ theorem Demand.positions_references_eq_zero {b : Nat} (πs : List Multiplicity) 
     (by decide : ∀ π u : Multiplicity, π.references * u = .zero → π * u = .zero) π (U b)
       (Demand.positions_get_zero _ _ h (by rw [List.getElem?_map, hπ]; rfl) hU)
 
-/-- The element of a list of reaches that refer to no reference of an address, or the reach `0`,
-refers to none. -/
 theorem Demand.getD_eq_zero {b : Nat} {Us : List Demand} (h : ∀ U ∈ Us, U b = .zero) (l : Nat) :
     Us.getD l 𝟘ᵛ b = .zero := by
   rw [List.getD_eq_getElem?_getD]
@@ -105,7 +94,6 @@ theorem Demand.getD_eq_zero {b : Nat} {Us : List Demand} (h : ∀ U ∈ Us, U b 
   | none => rfl
   | some U => exact h U (List.mem_of_getElem? hl)
 
-/-- The values of a heap, related to their reaches one by one, refer to no address after it. -/
 theorem Heap.ValueReach.pointwise_eq_zero {H : Heap} {g : Heap.Annotation} :
     {as : List Nat} → {Us : List Demand} → List.Pointwise (Heap.ValueReach H g) as Us →
       ∀ {b : Nat}, H.length ≤ b → ∀ U ∈ Us, U b = .zero
@@ -115,8 +103,6 @@ theorem Heap.ValueReach.pointwise_eq_zero {H : Heap} {g : Heap.Annotation} :
     · exact h.eq_zero b hb
     · exact Heap.ValueReach.pointwise_eq_zero hs hb U hU
 
-/-- Binders within the multiplicities at which their values are stored use no address that the
-stored positions do not refer to. -/
 theorem Demand.positions_eq_zero_of_le {b : Nat} (πs₁ πs : List Multiplicity) (Us : List Demand)
     (hl : Us.length ≤ πs₁.length)
     (hle : ∀ (j : Nat) (π₁ π : Multiplicity), πs₁[j]? = some π₁ → πs[j]? = some π → π₁ ≤ π)
@@ -129,9 +115,6 @@ theorem Demand.positions_eq_zero_of_le {b : Nat} (πs₁ πs : List Multiplicity
       π * u = .zero) _ _ _ (hle j π₁ π hπ₁ hπ)
       (Demand.positions_get_zero _ _ h (by rw [List.getElem?_map, hπ₁]; rfl) hU)
 
-/-- Binders within the multiplicities at which their values are stored, one of which, of the
-multiplicity `1`, binds a value that refers to an address that the stored positions refer to once
-at most, use the address as the stored positions refer to it. -/
 theorem Demand.positions_eq_references_of_le {b : Nat} : (πs₁ πs : List Multiplicity) →
     (Us : List Demand) → Us.length ≤ πs₁.length →
       (∀ (j : Nat) (π₁ π : Multiplicity), πs₁[j]? = some π₁ → πs[j]? = some π → π₁ ≤ π) →
@@ -177,8 +160,6 @@ theorem Demand.positions_eq_references_of_le {b : Nat} : (πs₁ πs : List Mult
   | _, _ :: _, [], _, _, _, _, _, hU, _, _ => by simp at hU
   | [], _ :: _, _ :: _, hl, _, _, _, _, _, _, _ => by simp at hl
 
-/-- Positions that refer once at most to an address, one of which, of the multiplicity `1`, refers
-to it, use it as they refer to it. -/
 theorem Demand.positions_eq_references {b : Nat} (πs : List Multiplicity) (Us : List Demand)
     (hl : Us.length ≤ πs.length) {l : Nat} {U : Demand} (hπ : πs[l]? = some Multiplicity.one)
     (hU : Us[l]? = some U) (hb : U b ≠ .zero)
@@ -189,8 +170,6 @@ theorem Demand.positions_eq_references {b : Nat} (πs : List Multiplicity) (Us :
     cases h₂
     exact Multiplicity.le_refl' _) hπ hU hb hω
 
-/-- The multiplicities of the binders of a branch are above those at which their values are stored,
-on the lists. -/
 theorem Multiplicity.le_ofFn {b : Nat} (πs₁ : List Multiplicity) (πs : Fin b → Multiplicity)
     (h : ∀ j : Fin b, ∃ π₁, πs₁[(j : Nat)]? = some π₁ ∧ π₁ ≤ πs j) (j : Nat)
     (π₁ π : Multiplicity) (h₁ : πs₁[j]? = some π₁) (h₂ : (List.ofFn πs)[j]? = some π) :
@@ -205,7 +184,6 @@ theorem Multiplicity.le_ofFn {b : Nat} (πs₁ : List Multiplicity) (πs : Fin b
     exact hle
   · cases h₂
 
-/-- The references of multiplicities each times `π` are theirs, each times those of `π`. -/
 theorem Multiplicity.map_references_mul (π : Multiplicity) (πs : List Multiplicity) :
     (πs.map (π * ·)).map Multiplicity.references =
       (πs.map Multiplicity.references).map (π.references * ·) := by
@@ -213,7 +191,6 @@ theorem Multiplicity.map_references_mul (π : Multiplicity) (πs : List Multipli
   refine List.map_congr_left fun π' _ => ?_
   cases π <;> cases π' <;> rfl
 
-/-- The reach of a constructor is itself and the sum of the reaches of its fields. -/
 theorem Heap.ValueReach.ctor_inv {H : Heap} {g : Heap.Annotation} {ℓ i : Nat}
     {πs ϱs : List Multiplicity} {as : List Nat} {U : Demand}
     (h : H[ℓ]? = some (.ctor i πs ϱs as)) (hU : Heap.ValueReach H g ℓ U) :
@@ -227,8 +204,6 @@ theorem Heap.ValueReach.ctor_inv {H : Heap} {g : Heap.Annotation} {ℓ i : Nat}
     obtain ⟨Us, hUs, rfl, hl⟩ := hs'.inv
     exact ⟨Us, hUs, rfl, hl⟩
 
-/-- The reach of a closure is itself, the reach of its scope and the sum of the reaches of the
-entries of its state. -/
 theorem Heap.ValueReach.corec_inv {H : Heap} {g : Heap.Annotation} {ℓ n : Nat} {E : List Nat}
     {Ps : TargetCorecBranches n} {πs ϱs : List Multiplicity} {as : List Nat} {U : Demand}
     (h : H[ℓ]? = some (.corec n E Ps πs ϱs as)) (hU : Heap.ValueReach H g ℓ U) :

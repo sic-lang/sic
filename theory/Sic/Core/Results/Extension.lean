@@ -24,8 +24,6 @@ open Sic.Grading
 
 variable {k : Nat} {sig sig' : Signature} {v : Lifting.Variables}
 
-/-- The recursive results of fields are their results in a signature that has the type
-declarations of their signature. -/
 theorem Terms.ResultTypes.ofTypeDeclarations
     (hs : ∀ decl, Entry.typeDeclaration decl ∈ sig → Entry.typeDeclaration decl ∈ sig')
     {Δ' Δ : Scope} {ρ : Lifting k Δ' Δ} {ns : List (Nest Name)} {ps : List Parameter}
@@ -38,8 +36,6 @@ theorem Terms.ResultTypes.ofTypeDeclarations
   | recursive hD _ ih => exact .recursive hD ih
   | nested hA _ ih => exact .nested (hA.ofTypeDeclarations hs) ih
 
-/-- The recursive result of a term is its result in a signature that has the type declarations of
-its signature. -/
 theorem Term.NestedResult.ofTypeDeclarations
     (hs : ∀ decl, Entry.typeDeclaration decl ∈ sig → Entry.typeDeclaration decl ∈ sig')
     {Γ : Scope} {ρ : Lifting k Γ Γ} {φ : Name → Term k (.var :: Γ)} {n : Nest Name}
@@ -50,8 +46,6 @@ theorem Term.NestedResult.ofTypeDeclarations
   | inst h hn hqp hl has hS hL hgl hgs _ ih =>
     exact .inst ⟨hs _ h.1, h.2⟩ hn hqp hl (has.ofTypeDeclarations hs) hS (hs _ hL) hgl hgs ih
 
-/-- The recursive results of terms of fields are their results in a signature that has the type
-declarations of their signature. -/
 theorem Terms.ResultTerms.ofTypeDeclarations
     (hs : ∀ decl, Entry.typeDeclaration decl ∈ sig → Entry.typeDeclaration decl ∈ sig')
     {Γ : Scope} {ρ : Lifting k Γ Γ} {φ : Name → Term k (.var :: Γ)} {ns : List (Nest Name)}

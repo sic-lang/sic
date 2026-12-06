@@ -90,9 +90,6 @@ def Signature.recursionRequirement (sig : Signature) (D : Name) (qs : List Quali
 
 /-! ## Properties -/
 
-/-- The requirement of the recursion of a recursor on a block is below, at run time, the coefficient
-of each recursive field of each of its constructors that the recursor uses at run time, at each
-instance. -/
 theorem TypeDeclaration.recursionRequirement_run_le {decl : TypeDeclaration} {sig : Signature}
     {v : Lifting.Variables} {m : Mode} {χ : Grade} {qs : List Quality} {ps : List Grade}
     {I : Instance decl.sorts decl.grades} {i j : Nat}
@@ -109,15 +106,11 @@ theorem TypeDeclaration.recursionRequirement_run_le {decl : TypeDeclaration} {si
     (by rw [TypeDeclaration.recursivePositions, List.getElem?_map, hi]; rfl)
     (by rw [List.getElem?_map, hi]; rfl) hl hp hc
 
-/-- An entry that does not introduce the name `D` gives the requirement of the recursion on the
-block of no data type named `D`. -/
 theorem Entry.recursionRequirement_of_not_mem {sig : Signature} {D : Name} {qs : List Quality}
     {ps : List Grade} {v : Lifting.Variables} {χ : Grade} :
     {e : Entry} → D ∉ e.names → Entry.recursionRequirement sig D qs ps v χ e = none :=
   fun h => Entry.lookup_of_not_mem h
 
-/-- In a signature whose names are distinct, the requirement of the recursion that the erasure
-reads is the one of the block of the data type, in the mode `11ᵐ`, along the whole signature. -/
 theorem Signature.Distinct.recursionRequirement {sig₀ : Signature} {v : Lifting.Variables}
     {χ : Grade} : {sig : Signature} → sig.Distinct → {D : Name} →
     {decl : TypeDeclaration} → {T : DataType decl.sorts decl.grades decl.levels decl.scope} →
@@ -131,8 +124,6 @@ theorem Signature.Distinct.recursionRequirement {sig₀ : Signature} {v : Liftin
     simp only [hqp, ↓reduceDIte,
       List.find?_of_nodup_map (TypeDeclaration.dataTypes_nodup (hd.nodup hm)) hT, Option.map_some]
 
-/-- In a signature whose names are distinct, the requirement of the recursion that the erasure of a
-recursor reads is the one of the block of its data type, in the mode `11ᵐ`. -/
 theorem Signature.Distinct.recursionRequirement_eq {sig : Signature} (hd : sig.Distinct) {D : Name}
     {decl : TypeDeclaration} {T : DataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasDataType D decl T) {qs : List Quality} {ps : List Grade}
@@ -142,9 +133,6 @@ theorem Signature.Distinct.recursionRequirement_eq {sig : Signature} (hd : sig.D
       decl.recursionRequirement sig v .oneOne χ qs ps hqp.inst := by
   rw [Signature.recursionRequirement, hd.recursionRequirement h hqp, Option.getD_some]
 
-/-- Each product along a prefix of a path of the shape of a nested field gives the requirement of
-the recursion a pair, of the requirement of the field times the product and of the grade with which
-the recursor uses the field. -/
 theorem TypeDeclaration.mem_nestedPairs {decl : TypeDeclaration} {sig : Signature}
     {v : Lifting.Variables} {m : Mode} {χ : Grade} {qs : List Quality} {ps : List Grade}
     {I : Instance decl.sorts decl.grades} {ax : Grade → Multiplicity} {i j : Nat}
@@ -163,16 +151,12 @@ theorem TypeDeclaration.mem_nestedPairs {decl : TypeDeclaration} {sig : Signatur
     exact ⟨hσ, hp⟩
   · exact List.mem_map.2 ⟨y, hy, rfl⟩
 
-/-- The requirement of the recursion of a recursor is never `0` at run time. -/
 theorem TypeDeclaration.recursionRequirement_run_ne_zero {decl : TypeDeclaration}
     {sig : Signature} {v : Lifting.Variables} {m : Mode} {χ : Grade} {qs : List Quality}
     {ps : List Grade} {I : Instance decl.sorts decl.grades} :
     (decl.recursionRequirement sig v m χ qs ps I).run ≠ .zero :=
   Parameter.recursionAxis_ne_zero _
 
-/-- The requirement of the recursion of a recursor on a block is below, at run time, the requirement
-of each nested field that the recursor uses at run time times the product along each prefix of the
-paths of its shape times the grade with which the recursor uses the field, at each instance. -/
 theorem TypeDeclaration.recursionRequirement_run_le_nested {decl : TypeDeclaration}
     {sig : Signature} {v : Lifting.Variables} {m : Mode} {χ : Grade} {qs : List Quality}
     {ps : List Grade} {I : Instance decl.sorts decl.grades} {i j : Nat}

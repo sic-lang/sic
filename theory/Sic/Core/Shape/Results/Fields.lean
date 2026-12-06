@@ -39,9 +39,6 @@ variable {k : Nat} {v : Lifting.Variables} {lookup : Shape.Lookup}
 
 mutual
 
-/-- A type substituted by any substitution has the shape of the type at the nesting of the type,
-where no variable has a position, the variables having no shapes: each variable is at no position,
-where any term has no shape. -/
 theorem Term.shape_subst_nest (mark : Name → Option Name) :
     {Γ Δ : Scope} → (θ : Subst k Γ Δ) → {ν : Nesting Shape.Motive Δ} →
       {ν' : Nesting Shape.Motive Γ} → {μ : Nesting Name Δ} →
@@ -79,8 +76,6 @@ theorem Term.shape_subst_nest (mark : Name → Option Name) :
   | _, _, _, _, _, _, _, _, _, .transp .. | _, _, _, _, _, _, _, _, _, .propExt ..
   | _, _, _, _, _, _, _, _, _, .coind .. => by rw [Term.subst]; rfl
 
-/-- The arguments of an instance substituted by any substitution have the shapes of the arguments
-at their nestings, where no variable has a position, the variables having no shapes. -/
 theorem InstanceArgs.shapes_subst_nest (mark : Name → Option Name) :
     {Γ Δ Ξ : Scope} → (θ : Subst k Γ Δ) → {ν : Nesting Shape.Motive Δ} →
       {ν' : Nesting Shape.Motive Γ} → {μ : Nesting Name Δ} →
@@ -98,8 +93,6 @@ theorem InstanceArgs.shapes_subst_nest (mark : Name → Option Name) :
 
 end
 
-/-- A type at other levels, substituted by any substitution, has the shape of the type at the
-nesting of a field of a block, where the variables have no position and no shape. -/
 theorem Term.shape_subst_blockNest (names : List Name) {k' : Nat} (ls : Fin k' → Level k)
     {Γ Δ : Scope} (θ : Subst k Γ Δ) (A : Term k' Δ) :
     ((A.substLevels ls).subst θ).shape v lookup block Nesting.plain (A.blockNest names) =
@@ -112,9 +105,6 @@ theorem Term.shape_subst_blockNest (names : List Name) {k' : Nat} (ls : Fin k' �
 
 /-! ## Fields at an Instance -/
 
-/-- The shape of the nested result of each field of a telescope, at its nesting in the block, is
-that of the type of the field at other levels, at a substitution of the variables of its scope
-and at the terms of the fields before it, at the same nesting. -/
 theorem Telescope.nestedShapes_typesAt (names : List Name) {k' : Nat} (ls : Fin k' → Level k) :
     {Δ : Scope} → {ps : List Parameter} → (Θ : Telescope k' Δ ps) → {Γ : Scope} →
       (θ : Subst k Γ Δ) → (ts : Args k Γ ps) → (l : Nat) → {A : Term k Γ} → {n : Nest Name} →
@@ -138,9 +128,6 @@ theorem Telescope.nestedShapes_typesAt (names : List Name) {k' : Nat} (ls : Fin 
     rw [hΘ] at hA'
     exact Telescope.nestedShapes_typesAt names ls Θ _ ts l hA' hn
 
-/-- The shape of the nested result of each field of a telescope, at its nesting in the block, is
-that of the type of the field at other levels and at a substitution of the variables of its scope,
-in the scope of all the fields, at the same nesting. -/
 theorem Telescope.nestedShapes_types (names : List Name) {k' : Nat} (ls : Fin k' → Level k) :
     {Δ : Scope} → {ps : List Parameter} → (Θ : Telescope k' Δ ps) → {Γ : Scope} →
       (θ : Subst k Γ Δ) → (l : Nat) → {A : Term k (Γ.extend ps.length)} → {n : Nest Name} →
@@ -160,8 +147,6 @@ theorem Telescope.nestedShapes_types (names : List Name) {k' : Nat} (ls : Fin k'
   | _, _ :: _, .cons _ _ _ Θ, _, θ, l + 1, _, _, hA, hn =>
     Telescope.nestedShapes_types names ls Θ (Subst.lift θ) l hA hn
 
-/-- The shape of a nested result is the shape of the lifting of the type of its field, whatever its
-factor and its ownership. -/
 theorem Shape.Motive.nested_eq_some {m : Option Shape.Motive} {σ : Shape} :
     Shape.Motive.nested m = some σ ↔ ∃ π χ', m = some ⟨.lifting σ, π, χ'⟩ := by
   constructor
@@ -171,11 +156,6 @@ theorem Shape.Motive.nested_eq_some {m : Option Shape.Motive} {σ : Shape} :
   · rintro ⟨π, χ', rfl⟩
     rfl
 
-/-- The shape that the erasure of a recursor gives the nested result of the field `l` of the
-constructor `con`, `Constructor.nestedShapes` in the mode `11ᵐ` on the axis of the uses at run time,
-is the shape of the lifting that the type `A` of the field at the instance, at the levels `ls`, at
-the arguments `as` and at the terms `ts` of the fields, has at the nesting `n` of the field in the
-block, the shape that the relation of run time reads of the result. -/
 theorem Constructor.nestedShapes_shape {j g k' : Nat} {Δ : Scope} {sig : Signature}
     {names : List Name} {qs : List Quality} {ps : List Grade} {χ : Grade}
     {con : Constructor j g k' Δ} {I : Instance j g} {Γ : Scope} (ls : Fin k' → Level k)
@@ -188,8 +168,6 @@ theorem Constructor.nestedShapes_shape {j g k' : Nat} {Δ : Scope} {sig : Signat
   rw [Constructor.nestedShapes, Telescope.nestedShapes_typesAt names ls (con.fields I)
     as.toSubst ts l hA hn, Option.some.injEq, Shape.Motive.nested_eq_some]
 
-/-- The shape that the declaration of a nested field gives its result is the shape of the lifting
-of the type of a field. -/
 theorem Telescope.exists_shape_of_nestedShapes {v : Lifting.Variables} {lookup : Shape.Lookup}
     {block : Name → Option Shape.Motive} {names : List Name} {σ : Shape} :
     {Γ : Scope} → {ps : List Parameter} → (Θ : Telescope k Γ ps) → (l : Nat) →
@@ -203,8 +181,6 @@ theorem Telescope.exists_shape_of_nestedShapes {v : Lifting.Variables} {lookup :
     | some ⟨.lifting _, π, χ'⟩, rfl => exact ⟨_, A, _, π, χ', hA⟩
   | _, _ :: _, .cons _ _ _ Θ, l + 1, h => Telescope.exists_shape_of_nestedShapes Θ l h
 
-/-- The shape that the erasure gives the nested result of a field, in the mode `11ᵐ` on the axis of
-the uses at run time, fits the recursor of the grade `r`. -/
 theorem Constructor.nestedShapes_fits {j g k' : Nat} {Δ : Scope} {sig : Signature}
     {v : Lifting.Variables} {names : List Name} {qs : List Quality} {ps : List Grade} {χ : Grade}
     {con : Constructor j g k' Δ} {I : Instance j g} {l : Nat} {σ : Shape}
@@ -213,8 +189,6 @@ theorem Constructor.nestedShapes_fits {j g k' : Nat} {Δ : Scope} {sig : Signatu
   obtain ⟨_, _, _, _, _, hA⟩ := Telescope.exists_shape_of_nestedShapes _ l h
   exact Shape.fits_of_shapes hA
 
-/-- The shape of the nested result of a field, in the mode `md` on the axis of the uses at run time,
-has the ownerships `ς` and `χ` of the recursor, at their run-time multiplicities. -/
 theorem Constructor.nestedShapes_uniform {j g k' : Nat} {Δ : Scope} {sig : Signature}
     {v : Lifting.Variables} {md : Mode} {names : List Name} {qs : List Quality} {ps : List Grade}
     {χ : Grade} {con : Constructor j g k' Δ} {I : Instance j g} {l : Nat} {σ : Shape}
@@ -225,8 +199,6 @@ theorem Constructor.nestedShapes_uniform {j g k' : Nat} {Δ : Scope} {sig : Sign
 
 /-! ## Shapes of the Block -/
 
-/-- Each type of the block that the lifting of the scope of a recursor gives a motive has a shape,
-the recursor itself, of the factor `11ᵖ` and of the ownership of the results of the recursor. -/
 theorem Signature.blockShapes_of_block {sig : Signature} {Γ Δ : Scope}
     {names : List Name} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
     {as : InstanceArgs k Γ Δ} {l : Level k} {χ : Grade} {Cs : Motives k Γ} :
@@ -238,8 +210,6 @@ theorem Signature.blockShapes_of_block {sig : Signature} {Γ Δ : Scope}
 
 /-! ## Factors of the Recursive Results -/
 
-/-- The lifting of the scope of a recursor, under new variables, lifts no variable, so that the
-variables have no shapes. -/
 theorem Lifting.ofMotives_shapes {Γ Δ : Scope} {names : List Name} {qs : List Quality}
     {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ} {l : Level k} {χ : Grade}
     {Cs : Motives k Γ} (n : Nat) :
@@ -258,8 +228,6 @@ theorem Lifting.ofMotives_shapes {Γ Δ : Scope} {names : List Name} {qs : List 
   intro _ x
   exact Or.inl ⟨h n _ (fun _ => rfl) x, rfl⟩
 
-/-- Each type of the block that the lifting of the scope of a recursor, under new variables, gives
-a motive has a shape, of the factor `11ᵖ` and of the ownership of the results of the recursor. -/
 theorem Signature.blockShapes_of_block_liftN {sig : Signature} {Γ Δ : Scope}
     {names : List Name} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
     {as : InstanceArgs k Γ Δ} {l : Level k} {χ : Grade} {Cs : Motives k Γ} (n : Nat) :
@@ -270,11 +238,6 @@ theorem Signature.blockShapes_of_block_liftN {sig : Signature} {Γ Δ : Scope}
   obtain ⟨Υ, hΥ⟩ := Signature.blockShapes_of_block D b₀ h₀
   exact ⟨Υ, he ▸ hΥ⟩
 
-/-- The recursive result of each field whose nesting has a position, the `j`-th of them, has the
-factor of the shape of its type: `11ᵖ` for a recursive field, and, for a nested field, the factor
-of the shape of the lifting of its type, which it has, in a signature whose names are distinct and
-that declares each lifting after the destructors that it lifts, where the shapes of the variables
-follow the lifting and those of the types of the block carry their ownerships. -/
 theorem Terms.ResultTypes.factor_shape {sig : Signature} {md : Mode} {ax : Grade → Multiplicity}
     (hsig : sig.Distinct) (hord : sig.LiftsInOrder) :
     {Δ' Δ : Scope} → {ρ : Lifting k Δ' Δ} → {ns : List (Nest Name)} → {ps : List Parameter} →
@@ -338,8 +301,6 @@ theorem Terms.ResultTypes.factor_shape {sig : Signature} {md : Mode} {ax : Grade
         exact h.factor_shape hsig hord hν.weaken (Lifting.blockShapes_liftN_weaken 0 hb) (o + 1)
           j l n A hj hn hA
 
-/-- A type at a nesting that is a position has no shape of a lifting: the recursor itself, or no
-shape. -/
 theorem Term.nested_shape_direct {sig : Signature} {md : Mode} {ax : Grade → Multiplicity}
     {names : List Name} {qs : List Quality} {ps : List Grade} {χ : Grade} {Γ : Scope}
     (D : Name) : (A : Term k Γ) →
@@ -353,7 +314,6 @@ theorem Term.nested_shape_direct {sig : Signature} {md : Mode} {ax : Grade → M
   | .obs _ _ _ _ _ _ _ _ | .corec _ _ _ _ _ _ _ _ _ | .equality .. | .refl .. | .transp ..
   | .propExt .. | .coind .. => rfl
 
-/-- A type at the nesting of an instance whose shape is given is the corecursor of a lifting. -/
 theorem Term.shape_inst_lifting {lookup : Shape.Lookup} {block : Name → Option Shape.Motive}
     {Γ : Scope} {ms : List (Nest Name)} {m : Shape.Motive} :
     (A : Term k Γ) → A.shape v lookup block Nesting.plain (.inst ms) = some m →
@@ -368,8 +328,6 @@ theorem Term.shape_inst_lifting {lookup : Shape.Lookup} {block : Name → Option
   | .sort _, h | .const _ _ _ _, h | .ctor _ _ _ _ _ _ _, h | .recursor _ _ _ _ _ _ _ _ _ _ _ _, h
   | .obs _ _ _ _ _ _ _ _, h | .corec _ _ _ _ _ _ _ _ _, h => by simp [Term.shape] at h
 
-/-- The `i`-th field of the constructor `con` whose nesting has a position, the field `l`, has a
-nesting other than none, and a type in the scope of all the fields. -/
 theorem Constructor.exists_nest_of_nestPositions {j g k' : Nat} {Δ Γ : Scope}
     {con : Constructor j g k' Δ} {I : Instance j g} {names : List Name} (ls : Fin k' → Level k)
     (as : InstanceArgs k Γ Δ) {i l : Nat}
@@ -385,11 +343,6 @@ theorem Constructor.exists_nest_of_nestPositions {j g k' : Nat} {Δ Γ : Scope}
     ((Telescope.get_types_isSome (con.fieldsAt I ls as) l).2 hlt)
   exact ⟨n, A, hn, hp, hA⟩
 
-/-- The `i`-th recursive result of the constructor `con`, at the field `l`, has the factor `π` of
-the typing, whose run-time multiplicity is the factor of the shape of the field that the erasure
-reads, when the field is nested, in a signature whose names are distinct and that declares each
-lifting after the destructors that it lifts: both read the shape of the lifting of the type of the
-field. -/
 theorem Constructor.ResultTypes.factor_nested {sig : Signature} {md : Mode}
     (hsig : sig.Distinct) (hord : sig.LiftsInOrder) {j g k' : Nat} {Δ Γ : Scope}
     {con : Constructor j g k' Δ} {I : Instance j g} {names : List Name} {ls : Fin k' → Level k}
@@ -417,10 +370,6 @@ theorem Constructor.ResultTypes.factor_nested {sig : Signature} {md : Mode}
     cases hm'
     exact ⟨π, hπ, Shape.factor_eq_run hm⟩
 
-/-- The nested field that is the `i`-th field of the constructor `con` whose nesting has a position
-has a shape, in a signature whose names are distinct and that declares each lifting after the
-destructors that it lifts, when the typing gives it a recursive result: the type of the field
-lifted has a shape. -/
 theorem Constructor.ResultTypes.nestedShapes_isSome {sig : Signature} {md : Mode}
     {ax : Grade → Multiplicity} (hsig : sig.Distinct) (hord : sig.LiftsInOrder) {j g k' : Nat}
     {Δ Γ : Scope} {con : Constructor j g k' Δ} {I : Instance j g} {names : List Name}

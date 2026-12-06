@@ -38,8 +38,6 @@ def Demand.values : List (Multiplicity × Nat × Demand) → Demand
   | b :: bs => b.1 ·ᶜ b.2.2 +ᶜ Demand.values bs
   | [] => 𝟘ᵛ
 
-/-- The demand of positions is the sum of the demands of their values, each times its multiplicity.
--/
 theorem Heap.PositionsDemand.inv {H : Heap} : {πs : List Multiplicity} → {as : List Nat} →
     {D : Demand} → Heap.PositionsDemand H πs as D →
       ∃ Ds, Heap.ValueDemands H as Ds ∧ D = Demand.positions πs Ds ∧
@@ -49,8 +47,6 @@ theorem Heap.PositionsDemand.inv {H : Heap} : {πs : List Multiplicity} → {as 
     obtain ⟨Ds, hDs, rfl, hl⟩ := Heap.PositionsDemand.inv hs
     exact ⟨_ :: Ds, .cons h hDs, rfl, congrArg (· + 1) hl⟩
 
-/-- Positions whose values have demands have the sum of these demands, each times its multiplicity.
--/
 theorem Heap.PositionsDemand.of_forall₂ {H : Heap} : {πs : List Multiplicity} → {as : List Nat} →
     {Ds : List Demand} → Heap.ValueDemands H as Ds → πs.length = as.length →
       Heap.PositionsDemand H πs as (Demand.positions πs Ds)
@@ -58,7 +54,6 @@ theorem Heap.PositionsDemand.of_forall₂ {H : Heap} : {πs : List Multiplicity}
   | _ :: _, _, _, .cons h hs, hl => .cons h (Heap.PositionsDemand.of_forall₂ hs (Nat.succ.inj hl))
   | [], _, _, .cons _ _, hl | _ :: _, _, _, .nil, hl => nomatch hl
 
-/-- The sum of demands at multiplicities each times `π` is `π` times their sum. -/
 theorem Demand.positions_map_mul (π : Multiplicity) :
     (πs : List Multiplicity) → (Ds : List Demand) →
       Demand.positions (πs.map (π * ·)) Ds = π ·ᶜ Demand.positions πs Ds
@@ -68,7 +63,6 @@ theorem Demand.positions_map_mul (π : Multiplicity) :
   | [], _ => (Demand.smul_zero π).symm
   | _ :: _, [] => (Demand.smul_zero π).symm
 
-/-- The demands at the multiplicity `0` sum to `0`. -/
 theorem Demand.positions_replicate_zero : (k : Nat) → (Ds : List Demand) →
     Demand.positions (List.replicate k .zero) Ds = 𝟘ᵛ
   | 0, _ => rfl
@@ -77,7 +71,6 @@ theorem Demand.positions_replicate_zero : (k : Nat) → (Ds : List Demand) →
     rw [List.replicate_succ, Demand.positions, Demand.positions_replicate_zero k Ds,
       Demand.zero_smul, Demand.zero_add]
 
-/-- The uses of the values of two binders joined are those of each. -/
 theorem Demand.values_append : (bs₁ bs₂ : List (Multiplicity × Nat × Demand)) →
     Demand.values (bs₁ ++ bs₂) = Demand.values bs₁ +ᶜ Demand.values bs₂
   | [], _ => (Demand.zero_add _).symm
@@ -85,7 +78,6 @@ theorem Demand.values_append : (bs₁ bs₂ : List (Multiplicity × Nat × Deman
     rw [List.cons_append, Demand.values, Demand.values, Demand.values_append bs₁ bs₂,
       Demand.add_assoc]
 
-/-- The uses of the values of a binder are the sum of their demands at its multiplicities. -/
 theorem Demand.values_zip : (πs : List Multiplicity) → (as : List Nat) → (Ds : List Demand) →
     πs.length = as.length → as.length = Ds.length →
       Demand.values (πs.zip (as.zip Ds)) = Demand.positions πs Ds
@@ -96,8 +88,6 @@ theorem Demand.values_zip : (πs : List Multiplicity) → (as : List Nat) → (D
   | [], _ :: _, _, h, _ | _ :: _, [], _, h, _ | _, [], _ :: _, _, h | _, _ :: _, [], _, h =>
     nomatch h
 
-/-- The reads of the cells of a binder with one more variable are those of the others, and of the
-last cell. -/
 theorem Demand.cells_concat : (c : Nat) → (bs : List (Multiplicity × Nat × Demand)) →
     (b : Multiplicity × Nat × Demand) →
       Demand.cells c (bs ++ [b]) = Demand.cells c bs +ᶜ b.1 ·ᶜ Demand.unit (c + bs.length)
@@ -109,14 +99,11 @@ theorem Demand.cells_concat : (c : Nat) → (bs : List (Multiplicity × Nat × D
     rw [List.cons_append, Demand.cells, Demand.cells, Demand.cells_concat (c + 1) bs b,
       Demand.add_assoc, List.length_cons, Nat.add_assoc, Nat.add_comm 1]
 
-/-- The uses of the values of a binder with one more variable are those of the others, and of the
-last value. -/
 theorem Demand.values_concat (bs : List (Multiplicity × Nat × Demand))
     (b : Multiplicity × Nat × Demand) :
     Demand.values (bs ++ [b]) = Demand.values bs +ᶜ b.1 ·ᶜ b.2.2 := by
   rw [Demand.values_append, Demand.values, Demand.values, Demand.add_zero]
 
-/-- The demand of a constructor is that of its fields. -/
 theorem Heap.ValueDemand.ctor_inv {H : Heap} {ℓ i : Nat} {πs ϱs : List Multiplicity}
     {as : List Nat} {D : Demand} (hℓ : H[ℓ]? = some (.ctor i πs ϱs as)) :
     Heap.ValueDemand H ℓ D → Heap.PositionsDemand H πs as D
@@ -128,8 +115,6 @@ theorem Heap.ValueDemand.ctor_inv {H : Heap} {ℓ i : Nat} {πs ϱs : List Multi
     cases h
     exact hs
 
-/-- The demand of a closure is that of its environment, for the reads of its branches, and that of
-its state. -/
 theorem Heap.ValueDemand.corec_inv {H : Heap} {ℓ n : Nat} {E : List Nat}
     {Ps : TargetCorecBranches n} {πs ϱs : List Multiplicity} {as : List Nat} {D : Demand}
     (hℓ : H[ℓ]? = some (.corec n E Ps πs ϱs as)) :
@@ -143,9 +128,6 @@ theorem Heap.ValueDemand.corec_inv {H : Heap} {ℓ n : Nat} {E : List Nat}
     cases h
     exact ⟨_, _, _, hPs, hE, hs, rfl⟩
 
-/-- The demand of a value that the pairs of a state pack is the sum of the demands of the entries,
-each at the multiplicity at which the pairs store it: the end of the pairs, without field, has none.
--/
 theorem Unpack.demand {H : Heap} : {k x : Nat} → {πs ϱs : List Multiplicity} → {ss : List Nat} →
     Unpack H k x πs ϱs ss → {D : Demand} → Heap.ValueDemand H x D →
       ∃ Ds, Heap.ValueDemands H ss Ds ∧ D = Demand.positions πs Ds
@@ -162,12 +144,10 @@ theorem Unpack.demand {H : Heap} : {k x : Nat} → {πs ϱs : List Multiplicity}
     refine ⟨_ :: Dss, .cons hy hDss, ?_⟩
     simp only [Demand.positions, Demand.positions_map_mul, Demand.add_zero]
 
-/-- The demands of values hold in each heap that extends their heap. -/
 theorem Heap.ValueDemands.mono {H H' : Heap} (hH : H.Extends H') {as : List Nat}
     {Ds : List Demand} (h : Heap.ValueDemands H as Ds) : Heap.ValueDemands H' as Ds :=
   List.Pointwise.imp (fun _ _ h => h.mono hH) h
 
-/-- Demands at lower multiplicities, one by one, sum to a lower demand. -/
 theorem Demand.positions_le : (πs₁ πs₂ : List Multiplicity) → πs₁.length = πs₂.length →
     (∀ (j : Nat) π₁ π₂, πs₁[j]? = some π₁ → πs₂[j]? = some π₂ → π₁ ≤ π₂) → (Ds : List Demand) →
       Demand.positions πs₁ Ds ≤ᶜ Demand.positions πs₂ Ds
@@ -177,8 +157,6 @@ theorem Demand.positions_le : (πs₁ πs₂ : List Multiplicity) → πs₁.len
   | [], [], _, _, _ | _ :: _, _ :: _, _, _, [] => Demand.le_refl _
   | [], _ :: _, hl, _, _ | _ :: _, [], hl, _, _ => nomatch hl
 
-/-- The demands of positions joined are those of each, when the first are as many as their
-multiplicities. -/
 theorem Demand.positions_append : (πs₁ πs₂ : List Multiplicity) → (Ds₁ Ds₂ : List Demand) →
     πs₁.length = Ds₁.length →
       Demand.positions (πs₁ ++ πs₂) (Ds₁ ++ Ds₂) =
@@ -189,7 +167,6 @@ theorem Demand.positions_append : (πs₁ πs₂ : List Multiplicity) → (Ds₁
       Demand.positions_append πs₁ πs₂ Ds₁ Ds₂ (Nat.succ.inj hl), Demand.add_assoc]
   | [], _, _ :: _, _, hl | _ :: _, _, [], _, hl => nomatch hl
 
-/-- The cells that a binder allocates from the address `c` are not read before it. -/
 theorem Demand.cells_lt : (c : Nat) → (bs : List (Multiplicity × Nat × Demand)) → ∀ b, b < c →
     Demand.cells c bs b = .zero
   | _, [], _, _ => rfl
@@ -199,8 +176,6 @@ theorem Demand.cells_lt : (c : Nat) → (bs : List (Multiplicity × Nat × Deman
       show Demand.unit c b = .zero by simp [Demand.unit, Nat.ne_of_lt hb]]
     cases x.1 <;> rfl
 
-/-- The cell that a binder allocates for its variable at a position is read as many times as the
-multiplicity of the variable. -/
 theorem Demand.cells_get : (c : Nat) → (bs : List (Multiplicity × Nat × Demand)) → (j : Nat) →
     (x : Multiplicity × Nat × Demand) → bs[j]? = some x → Demand.cells c bs (c + j) = x.1
   | c, x :: bs, 0, _, h => by
@@ -215,8 +190,6 @@ theorem Demand.cells_get : (c : Nat) → (bs : List (Multiplicity × Nat × Dema
       show Demand.unit c (c + 1 + j) = .zero by simp [Demand.unit]; omega]
     cases x.1 <;> cases y.1 <;> rfl
 
-/-- Demands at multiplicities below those of a binder sum to a demand below the sum at those of the
-binder. -/
 theorem Demand.positions_le_ofFn {b : Nat} (πs₁ : List Multiplicity) (πs : Fin b → Multiplicity)
     (hl : πs₁.length = b) (h : ∀ j : Fin b, ∃ π₁, πs₁[(j : Nat)]? = some π₁ ∧ π₁ ≤ πs j)
     (Ds : List Demand) : Demand.positions πs₁ Ds ≤ᶜ Demand.positions (List.ofFn πs) Ds :=
@@ -231,7 +204,6 @@ theorem Demand.positions_le_ofFn {b : Nat} (πs₁ : List Multiplicity) (πs : F
       exact hle
     · cases h₂) Ds
 
-/-- The values with demands have a demand at each of their positions. -/
 theorem Heap.ValueDemands.getElem? {H : Heap} :
     {as : List Nat} → {Ds : List Demand} → Heap.ValueDemands H as Ds → (j : Nat) → {a : Nat} →
       as[j]? = some a → Heap.ValueDemand H a (Ds.getD j 𝟘ᵛ)

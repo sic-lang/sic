@@ -46,13 +46,7 @@ open Sic.Grading Sic.Math
 
 mutual
 
-/-- `reach_⇓`: a run of a term of the target language that has an ownership and a usage, in a heap
-whose annotation is valid, keeps the references: its value has a reach, under an annotation that
-extends that of the heap and is valid for the heap of its end, which refers to no address of the
-heap that the environment does not refer to, and, when the term is owned alone, each address that
-its value claims is referred to once at most by its value and a frame `F` of the heap, when each
-address that the term claims through its environment is referred to once at most by the
-environment and the frame.
+/-- `reach_⇓`: a run keeps the references of the heap.
 RFC: `\mathsf{reach}_\Downarrow` -/
 theorem Eval.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ownership Ω) (hP : P.Usage)
     {ϖ : Multiplicity} {n : Nat} {H H' : Heap} {E : List Nat} {M : Target n} {a : Nat}
@@ -330,10 +324,6 @@ theorem Eval.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ownership
             f + (.zero + (v + .zero)) ≠ .omega) _ _ _ h h1
 termination_by structural h
 
-/-- The invariant of the evaluation of terms: their values have reaches, which refer to no address
-of the heap that the environment does not refer to, and each address that a value of a term owned
-alone, at a position of a multiplicity other than `0`, claims is referred to once at most by the
-values and the frame. -/
 theorem EvalAll.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ownership Ω) (hP : P.Usage)
     {ϖ : Multiplicity} {n : Nat} {H H' : Heap} {E : List Nat} {Ms : Targets n} {as : List Nat}
     {R : List Nat} (h : EvalAll P ϖ H E Ms as H' R) {φ ν : MultiplicityVector n}
@@ -414,8 +404,6 @@ theorem EvalAll.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
           _ _ _ h
 termination_by structural h
 
-/-- The invariant of the elimination of a value by a recursor, whose branches see the value at the
-ownership `θ` at each level of the recursion. -/
 theorem EvalRec.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ownership Ω) (hP : P.Usage)
     {ϖ : Multiplicity} {n : Nat} {H H' : Heap} {E : List Nat} {ρ ϱ : Multiplicity}
     {Ns : TargetBranches n} {a v : Nat} {R : List Nat} (h : EvalRec P ϖ H E ρ ϱ Ns a v H' R)
@@ -772,10 +760,6 @@ theorem EvalRec.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
     rfl
 termination_by structural h
 
-/-- The invariant of the evaluation of the recursive results of a branch: their values have
-reaches, which refer to no address of the heap that the recursions do not need, and each address
-that a result owned alone and read once claims is referred to once at most by the results, each as
-many times as its binder reads it, and the frame. -/
 theorem EvalResults.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ownership Ω)
     (hP : P.Usage) {ϖ : Multiplicity} {n : Nat} {H H' : Heap} {E : List Nat}
     {ρ ϱ : Multiplicity} {Ns : TargetBranches n} {as : List Nat} {ks : List RecursiveResult}
@@ -1151,7 +1135,6 @@ theorem EvalResults.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ow
           _ _ _ h
 termination_by structural h
 
-/-- The invariant of the observation of a value. -/
 theorem EvalObs.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ownership Ω) (hP : P.Usage)
     {ϖ : Multiplicity} {H H' : Heap} {a i c : Nat} {ψ : ResultOwnership Multiplicity c}
     {ς : Multiplicity} {πs ϱs : List Multiplicity} {bs : List Nat} {v : Nat} {R : List Nat}
@@ -1585,9 +1568,7 @@ end
 
 /-! ## Uniqueness -/
 
-/-- `uniq_⇓`: the value of a term owned alone is referred to by no frame of the heap: a frame that
-refers once at most, with the environment, to each address that the term claims through its
-environment does not refer to the address of the value of the term.
+/-- `uniq_⇓`: the value of a term owned alone is referred to by no frame of the heap.
 RFC: `\mathsf{uniq}_\Downarrow` -/
 theorem Eval.uniqueness {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ownership Ω)
     (hP : P.Usage) {ϖ : Multiplicity} {n : Nat} {H H' : Heap} {E : List Nat} {M : Target n}
