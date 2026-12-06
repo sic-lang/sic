@@ -10,7 +10,7 @@ The metatheory, in `theory/`, formalizes in Lean the type system of [RFC 36](htt
 The core follows the graded type theory of the [formalization of Abel, Danielsson and Eriksson](https://github.com/graded-type-theory/graded-type-theory) (ADE), from which it differs by its three modes, its grades, which count the uses at run time and in total, and its levels, which are not terms.
 The proofs follow most of the metatheory of ADE, from the logical relation to the properties of the usage.
 Of the [formalization of the logical relation by Pujet](https://github.com/loic-p/logrel-mltt), the proofs follow the encoding of the logical relation as a predicate indexed by its interpretation, which needs no induction-recursion, absent from Lean.
-The doc string of each declaration that has a counterpart in these formalizations, or is a step of one, names this counterpart, which the bibliography of the documentation gives at the commit that `flake.nix` pins.
+The doc string of each declaration that has a counterpart in these formalizations, or is a step of one, names this counterpart, which the [bibliography of the documentation](https://sic-lang.github.io/sic/theory/references.html) gives at the commit that [`flake.nix`](https://github.com/sic-lang/sic/blob/main/flake.nix) pins.
 
 ## License
 
