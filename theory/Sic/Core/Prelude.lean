@@ -8,11 +8,13 @@ import Sic.Core.Syntax.Signature
 /-!
 # Prelude
 
-The prelude of annex 12 of RFC 36: three type declarations that the type system uses for its own
-needs, the unit `Unit`, the pair `Pair` and the type of positions `Step`, the packing `⟨Θ⟩` of a
-telescope into nested pairs, the packing `⟨t̄⟩` of its arguments and the unpacking of a term of a
-packing, with the commutation of these definitions with the renamings and the substitutions; the
-typing of a corecursor reads them, and the modules of `Sic/Core/Prelude/` give their properties.
+This module defines the prelude of annex 12 of RFC 36: three type declarations that the type system
+uses for its own needs, the unit `Unit`, the pair `Pair` and the type of positions `Step`, the
+packing `⟨Θ⟩` of a telescope into nested pairs, the packing `⟨t̄⟩` of its arguments and the
+unpacking of a term of a packing, with the commutation of these definitions with the renamings and
+the substitutions; the typing of a corecursor reads them, and the modules
+`Sic/Core/Typing/Prelude.lean`, `Sic/Core/Usage/Prelude.lean` and `Sic/Core/Ownership/Prelude.lean`
+give their properties.
 
 The packing lives in a universe, whatever the sorts of the entries of the telescope, so that a
 recursor on it may build a term of any sort: a data type of propositions with a constructor has
@@ -26,7 +28,10 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-! ## Declarations -/
+/-! ## Declarations
+
+The prelude declares the unit, the pair and the type of positions, and a signature holds the
+prelude when it holds these three declarations. -/
 
 /-- `mk : ()`, the constructor of the unit. -/
 def Prelude.unitMk : Constructor 0 0 1 [] :=
@@ -154,7 +159,12 @@ def Signature.HasPrelude (sig : Signature) : Prop := ∀ e ∈ Signature.prelude
 
 theorem Signature.hasPrelude_prelude : Signature.prelude.HasPrelude := fun _ h => h
 
-/-! ## Packing -/
+/-! ## Packing
+
+A telescope packs into the nested pairs of its entries, which end with the unit, and its arguments
+into the nested pairs of their terms, instances of the data types of a signature that holds the
+prelude.
+The packing commutes with the renamings and the substitutions. -/
 
 variable {k : Nat}
 
@@ -265,7 +275,10 @@ theorem Args.pack_rename : {Γ Δ : Scope} → {ps : List Parameter} → (α : R
     rw [h₁, h₂, h₃]
     rfl
 
-/-! ## Unpacking -/
+/-! ## Unpacking
+
+A term of a packing unpacks into the terms of the entries, by a recursor on each pair and then on
+the unit, which commutes with the substitutions. -/
 
 /-- `unpack_r u : ⟨Θ⟩_{κ̄; l} return C : κ with b`: the term `b`, over the variables of the
 telescope `Θ`, at the terms that the packed term `u` holds, by a recursor on each pair, then on the
@@ -443,7 +456,10 @@ theorem Term.unpack_subst (r : Grade) : {Γ Δ : Scope} → {ps : List Parameter
     erw [h₅, h₆, h₇]
     rfl
 
-/-! ### Packing of the Variables -/
+/-! ### Packing of the Variables
+
+A term over a term of a packing, at the packing of the variables of the telescope, unpacks the pair
+of the first entry into this entry and the packing of the rest. -/
 
 /-- `e[⟨x̄⟩ / z]`: the term `e`, over a term `z` of the packing of the telescope `Θ`, at the packing
 of the variables of `Θ`, under them. -/
@@ -606,7 +622,10 @@ theorem Term.atPack_pair {Γ : Scope} {p : Parameter} {ps : List Parameter} (q :
       · congr 1
         exact hrest.symm
 
-/-! ## Positions -/
+/-! ## Positions
+
+The positions of a corecursor are the instances of the type of positions at the packing of its
+state, which an observation resumes into the corecursor from a new state. -/
 
 /-- The arguments `(A, B)` of an instance of the type of positions. -/
 abbrev Prelude.stepArgs {Γ : Scope} (A B : Term k Γ) : InstanceArgs k Γ Prelude.stepScope :=
@@ -698,7 +717,10 @@ def Term.observed {Γ Δ : Scope} (names : List Name) (rec : Option Name) (r : G
     | none => v
     | some ⟨_, S, κs⟩ => Term.resume r D qs ls ps as Ss gs κ χ S κs v
 
-/-! ### Commutation of the Positions with the Substitutions -/
+/-! ### Commutation of the Positions with the Substitutions
+
+The states, the positions, the resumption and the observed terms commute with the
+substitutions. -/
 
 theorem States.get_subst_eq {Γ Δ : Scope} (θ : Subst k Γ Δ) :
     (Ss : States k Δ) → (j : Nat) →
@@ -819,7 +841,10 @@ theorem Term.observed_subst {Γ Δ Ξ : Scope} (θ : Subst k Γ Δ) (names : Lis
       obtain ⟨ps', S, κs⟩ := x
       exact Term.resume_subst θ r D qs ls ps as Ss gs κ χ S κs v
 
-/-! ### Commutation of the Positions with the Instantiation of the Levels -/
+/-! ### Commutation of the Positions with the Instantiation of the Levels
+
+The packing, the unpacking, the states, the positions, the resumption and the observed terms
+commute with the instantiation of the level variables. -/
 
 theorem Telescope.packLevel_subst {k' : Nat} (ls' : Fin k → Level k') :
     (κs : List (Universe k)) → (l : Level k) →

@@ -6,12 +6,13 @@ import Sic.Core.Substitution.Composition
 /-!
 # Instantiation of the Levels
 
-The laws of the instantiation `[l̄' / l̄]` of the level variables of annex 09 of RFC 36: it replaces
-levels only, so that it commutes with the renamings and the substitutions, and the instantiations
-compose; the instance of a declaration of the signature at levels; a variable declared in a context
-is declared, with its type instantiated, in the context instantiated.
+This module states the laws of the instantiation `[l̄' / l̄]` of the level variables of annex 09 of
+RFC 36: it replaces levels only, so that it commutes with the renamings and the substitutions, and
+the instantiations compose; the instance of a declaration of the signature at levels; a variable
+declared in a context is declared, with its type instantiated, in the context instantiated.
 
-ADE have no level variables.
+ADE have no instantiation of level variables: their levels are terms, which their substitutions
+replace as any other term.
 -/
 
 @[expose] public section
@@ -880,7 +881,10 @@ theorem States.get_substLevels_eq {k k' : Nat} {Γ : Scope} (ls' : Fin k → Lev
   | .cons .., 0 => rfl
   | .cons _ _ _ Ss, j + 1 => States.get_substLevels_eq ls' Ss j
 
-/-! ## Entries of Contexts -/
+/-! ## Entries of Contexts
+
+A variable declared in a context is declared, with its type instantiated, in the context
+instantiated. -/
 
 theorem Context.VarIn.substLevels {k k' : Nat} (ls' : Fin k → Level k') {Γ : Scope}
     {ctx : Context k Γ} {x : Var Γ .var} {A : Term k Γ} :

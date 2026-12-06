@@ -5,9 +5,9 @@ public import Sic.Core.Substitution.Composition
 /-!
 # Closed Substitutions
 
-The closed substitutions of annex 09 of RFC 36: the substitution of closed terms for the variables
-of a scope, built by appending substitutions, and the substitutions that give variables for
-variables.
+This module defines the closed substitutions of annex 09 of RFC 36: the substitution of closed terms
+for the variables of a scope, built by appending substitutions, and the substitutions that give
+variables for variables.
 
 ADE have no closed substitutions: their substitutions are defined between any two contexts.
 -/
@@ -20,7 +20,10 @@ open Sic.Grading
 
 variable {k : Nat}
 
-/-! ## Closed Substitutions -/
+/-! ## Closed Substitutions
+
+A closed substitution of a scope extended by new variables is a closed substitution of the scope
+followed by one of the new variables. -/
 
 /-- The renaming of the empty scope, which has no variable. -/
 def Ren.empty {Γ : Scope} : Ren Γ [] := fun x => nomatch x

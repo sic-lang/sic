@@ -7,9 +7,10 @@ public import Sic.Core.Substitution.Rules
 /-!
 # Nesting of the Renamed Types
 
-A renaming keeps the nesting of a type of annex 08 of RFC 36, at the nestings of the variables that
-it renames, and so the nestings of the fields of a block, whose variables have no position: the
-fields after a recursive field, which do not depend on it, are renamed under it.
+This module states that a renaming keeps the nesting of a type of annex 08 of RFC 36, at the
+nestings of the variables that it renames, and so the nestings of the fields of a block, whose
+variables have no position: the fields after a recursive field, which do not depend on it, are
+renamed under it.
 A variable of a scope keeps its nesting under new variables, which have no position.
 A type keeps its nesting when levels replace its level variables, since the nesting does not read
 the levels, and so do the variables of the scope of a destructor.
@@ -136,7 +137,10 @@ theorem Destructors.Pos.nesting_substLevels {k' : Nat} (L : Fin k → Level k') 
   | _, _, _, _, _, _, _, .here, _ => rfl
   | _, _, _, _, _, _, _, .there h, ν => h.nesting_substLevels L (Nesting.lift @ν)
 
-/-! ## Substituted Types -/
+/-! ## Substituted Types
+
+A substitution of the first order that gives each variable a value of its nesting keeps the nesting
+of a type, and a map of the nestings maps the nesting of a type. -/
 
 /-- The nesting of what a substitution of the first order gives a variable. -/
 def Val.nest {Γ : Scope} {e : Scope.Entry} (mark : Name → Option α) (ν : Nesting α Γ) :

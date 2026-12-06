@@ -7,10 +7,10 @@ import Sic.Core.Substitution.Levels
 /-!
 # Substitutions of the Rules
 
-The substitutions that the rules of annexes 15 and 21 of RFC 36 build: the motive `C[T.c(x̄) / z]`
-at a constructor, the corecursor at the variables of its state, the motives and the branches at a
-position and the observations, with their commutation with the renamings, the substitutions and the
-instantiation of the levels.
+This module defines the substitutions that the rules of annexes 15 and 21 of RFC 36 build: the
+motive `C[T.c(x̄) / z]` at a constructor, the corecursor at the variables of its state, the motives
+and the branches at a position and the observations, with their commutation with the renamings, the
+substitutions and the instantiation of the levels.
 
 ADE have none of them: their eliminators substitute their constructors in their motives directly,
 and they have no codata types.
@@ -24,7 +24,10 @@ open Sic.Grading
 
 variable {k : Nat}
 
-/-! ## Motives, Branches and States at a Position -/
+/-! ## Motives, Branches and States at a Position
+
+The motive, the branch, the state or the term at a position of a list commutes with the
+substitutions and the instantiation of the levels, which keep the length of the list. -/
 
 theorem Motives.get_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) :
     {Cs : Motives k Δ} → {j n : Nat} → {C : Term k (Δ.extend (n + 1))} → Cs.get j = some ⟨n, C⟩ →
@@ -257,7 +260,10 @@ theorem Terms.length_substLevels {k' : Nat} (ls' : Fin k → Level k') {Γ : Sco
   | .nil => rfl
   | .cons _ ts => congrArg (· + 1) (Terms.length_substLevels ls' ts)
 
-/-! ## Motives at a Constructor -/
+/-! ## Motives at a Constructor
+
+The motive at a constructor applied to the new variables of its fields is the type of the branch
+of the constructor. -/
 
 /-- `C[T.c(x̄) / z]`: the motive `C`, over the term `z` it eliminates, at the constructor `c` of the
 instance `T = D.{s̄; l̄; p̄} ā` applied to the new variables `x̄` of its fields, whose entries have
@@ -336,7 +342,9 @@ theorem Term.atCtor_rename_weaken {Γ Δ : Scope} (C : Term k Γ) (D : Name) (qs
       (σ' := fun x => .var (Ren.weakenN fs.length x)) (fun _ => rfl)]
   exact Term.subst₀_eq_rename_of (fun _ => rfl) C
 
-/-! ## Recursors at a Variable -/
+/-! ## Recursors at a Variable
+
+The recursor on a new variable gives the recursive result of a term of a type of the block. -/
 
 /-- `z. rec_{r; ς; χ} T z return C̄ : κ with ū`: the recursor of the instance `T = D.{s̄; l̄; p̄} ā`
 on a new variable `z`, the recursive result `f(D, z)` of a term `z` of the type `D` of the block
@@ -381,7 +389,10 @@ theorem Term.recursorAt_substLevels {k' : Nat} {Γ Δ : Scope} (ls' : Fin k → 
   simp only [Term.recursorAt, Term.substLevels, InstanceArgs.substLevels_rename,
     Motives.substLevels_rename, Branches.substLevels_rename, Args.substLevels]
 
-/-! ## Observations -/
+/-! ## Observations
+
+The observations of a term by the destructors before a position replace these destructors in the
+scope of the telescope and of the result of the destructor at the position. -/
 
 theorem Term.observation_subst {Γ Δ Ξ : Scope} (θ : Subst k Γ Δ) (D : Name) (qs : List Quality)
     (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Δ Ξ) (t : Term k Δ) (d : Name)
@@ -532,7 +543,10 @@ theorem Destructors.Pos.obsSubstOf_rename {k' : Nat} {Γ' Γ'' Δ : Scope}
     hd.obsSubstOf_subst (Ren.toSubst α) D qs ls ps as t x, ← Term.rename_eq_subst,
     ← InstanceArgs.rename_eq_subst]
 
-/-! ## Corecursors at Their State -/
+/-! ## Corecursors at Their State
+
+The corecursor at the new variables of a state is the term whose observations the types of the
+branches observe. -/
 
 /-- `corec_r T from ȳ return Θ̄ with ḡ`: the corecursor of the instance `T = D.{s̄; l̄; p̄} ā` at
 the new variables `ȳ` of a state, whose entries have the parameters `ps`, as its state, the term

@@ -10,8 +10,9 @@ import Sic.Core.Syntax.Terms
 /-!
 # Reduction
 
-The weak head reduction of annex 16 of RFC 36, `Σ ⊢ t ⟶ u`, the computation of the type theory:
-the meaning computes the closed terms, `Σ ⊢ t ⇓ v`, and the erasure is sound for this computation.
+This module defines the weak head reduction of annex 16 of RFC 36, `Σ ⊢ t ⟶ u`, the computation of
+the type theory: the meaning computes the closed terms, `Σ ⊢ t ⇓ v`, and the erasure is sound for
+this computation.
 The core reduces by the rule `(δ_⟶)`, which unfolds a definition, the data types by `(ι_⟶)`,
 which runs the branch of a constructor that a recursor eliminates, and `(rec_⟶)`, which reduces the
 term that a recursor eliminates, the codata types by `(β_⟶)`, which runs the branch of a
@@ -240,7 +241,10 @@ def Computes (sig : Signature) (t v : Term 0 []) : Prop :=
 theorem Whnf.computes {sig : Signature} {v : Term 0 []} (h : Whnf sig v) : Computes sig v v :=
   ⟨.refl _, h⟩
 
-/-! ## Determinism -/
+/-! ## Determinism
+
+The reduction is deterministic and stops at the head normal forms, so that a term reduces to one
+head normal form at most. -/
 
 theorem Neutral.not_red {sig : Signature} {k : Nat} {Γ : Scope} {t u : Term k Γ}
     (hsig : sig.Distinct) (hn : Neutral sig t) (h : Red sig t u) : False := by

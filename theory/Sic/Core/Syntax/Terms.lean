@@ -5,9 +5,9 @@ public import Sic.Core.Syntax
 /-!
 # Properties of the Terms
 
-Properties of the terms of annex 08 of RFC 36: the terms of the arguments determine them, the
-recursive occurrences of the types of a block in a telescope, the positions of the branches and of
-the states, and the lengths of the scopes extended.
+This module states properties of the terms of annex 08 of RFC 36: the terms of the arguments
+determine them, the recursive occurrences of the types of a block in a telescope, the positions of
+the branches and of the states, and the lengths of the scopes extended.
 
 ADE have no telescopes, no blocks and no second-order variables.
 -/
@@ -18,7 +18,10 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-! ## Terms -/
+/-! ## Terms
+
+The terms of the arguments determine them, the recursive fields of a telescope are instances of
+types of the block, and the branches at a position are unique. -/
 
 theorem Args.terms_inj {k : Nat} {Γ : Scope} :
     {ps : List Parameter} → {ts us : Args k Γ ps} → ts.terms = us.terms → ts = us
@@ -106,7 +109,10 @@ theorem DestructorBranches.exists_of_forall {k : Nat} {Γ : Scope} :
     | zero => exact ⟨_, rfl, hb⟩
     | succ i => exact hvs i (Nat.lt_of_succ_lt_succ hi)
 
-/-! ## Scopes -/
+/-! ## Scopes
+
+A scope extended by new variables has as many more entries, and a position of branches or of terms
+is below their number. -/
 
 theorem Scope.length_extend (Γ : Scope) : (a : Nat) → (Γ.extend a).length = Γ.length + a
   | 0 => rfl

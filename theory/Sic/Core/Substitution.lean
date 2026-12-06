@@ -5,14 +5,14 @@ public import Sic.Core.Syntax
 /-!
 # Substitution
 
-The substitutions of annex 09 of RFC 36: the substitutions of the first order, among them the
-substitution `B[t̄ / Θ]` of the arguments of a telescope for its variables, the substitutions of the
-second order, which replace each application `X[t̄]` by `B[t̄ / x̄]` where `x̄. B` is the
-abstraction given to `X`, among them the substitution `[ā / Δ]` of the arguments of an instance for
-its parameters and the substitution `[ā / Δ, t.T / d̄₁]`, which also gives the destructors before a
-destructor the observations of a term by them, and the instantiation `[l̄' / l̄]` of the level
-variables; the entries of the contexts, `x : A ∈ Γ` and `X : (Θ ⊢ A) ∈ Γ`, give the types of the
-variables weakened to the scope of the context.
+This module defines the substitutions of annex 09 of RFC 36: the substitutions of the first order,
+among them the substitution `B[t̄ / Θ]` of the arguments of a telescope for its variables, the
+substitutions of the second order, which replace each application `X[t̄]` by `B[t̄ / x̄]` where
+`x̄. B` is the abstraction given to `X`, among them the substitution `[ā / Δ]` of the arguments of
+an instance for its parameters and the substitution `[ā / Δ, t.T / d̄₁]`, which also gives the
+destructors before a destructor the observations of a term by them, and the instantiation
+`[l̄' / l̄]` of the level variables; the entries of the contexts, `x : A ∈ Γ` and `X : (Θ ⊢ A) ∈ Γ`,
+give the types of the variables weakened to the scope of the context.
 
 A substitution of the second order replaces a second-order variable by an abstraction, so that it
 substitutes the arguments of each application in the abstraction, which is not a subterm of the
@@ -37,7 +37,10 @@ open Sic.Grading
 
 variable {k : Nat}
 
-/-! ## Renamings -/
+/-! ## Renamings
+
+A renaming gives each variable of a scope a variable of another scope with the same entry, and
+renames every part of the syntax under the variables that it binds. -/
 
 /-- A renaming of the scope `Δ` in the scope `Γ`, which keeps the entry of each variable.
 
@@ -229,7 +232,10 @@ theorem Destructors.grade_rename {Γ Δ : Scope} (d : Name) :
     rw [Destructors.rename, Destructors.grade, Destructors.grade,
       Destructors.grade_rename d (Ren.lift α) ds]
 
-/-! ## Substitutions of the First Order -/
+/-! ## Substitutions of the First Order
+
+A substitution of the first order gives each variable a variable with the same entry, or a term
+for a variable, and substitutes every part of the syntax under the variables that it binds. -/
 
 /-- What a substitution of the first order gives a variable whose entry is `e`. -/
 inductive Val (k : Nat) (Γ : Scope) : Scope.Entry → Type where
@@ -391,7 +397,10 @@ def Term.instantiateTerms₂ {Γ : Scope} {m a : Nat} (g : Term k ((Γ.extend m)
     (ts us : Terms k Γ) : Option (Term k Γ) :=
   (g.instantiateTerms (us.rename (Ren.weakenN m))).bind (·.instantiateTerms ts)
 
-/-! ## Substitutions of the Second Order -/
+/-! ## Substitutions of the Second Order
+
+A substitution of the second order gives each variable an abstraction, which it instantiates at the
+arguments of each application of the variable. -/
 
 /-- A substitution of the second order of the scope `Δ` in the scope `Γ`, which gives each variable
 an abstraction over a variable for each entry of its telescope.
@@ -547,7 +556,9 @@ def Destructors.Pos.obsSubstOf {k' : Nat} {Γ' Δ : Scope} {d : Name} {p q ς : 
     (t : Term k Γ') : Subst k Γ' Ξ :=
   hd.obsSubst (t.observation D qs ls ps as) as.toSubst
 
-/-! ## Instantiation of the Level Variables -/
+/-! ## Instantiation of the Level Variables
+
+The instantiation replaces the level variables by levels in every part of the syntax. -/
 
 /-- `l[l̄' / l̄]`: the level `l` in which the level `ls' i` replaces the variable `i`.
 RFC: `\mathsf{subst}_l` -/
@@ -654,7 +665,10 @@ def DestructorBranches.substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Leve
 
 end
 
-/-! ## Telescopes and Contexts -/
+/-! ## Telescopes and Contexts
+
+A context instantiates its level variables and extends by the entries of a telescope, and a type
+declaration gives its sort and the fields of its constructors at an instance. -/
 
 /-- The context `Γ` in which the levels `ls'` replace the level variables.
 RFC: `\mathsf{inst}_l.\Gamma` -/
@@ -705,7 +719,10 @@ def Destructors.substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Level k') :
 /-- A closed term in the scope `Γ`, which it does not use. -/
 def Term.weakenClosed {Γ : Scope} (t : Term k []) : Term k Γ := t.rename fun x => by cases x
 
-/-! ## Entries of Contexts -/
+/-! ## Entries of Contexts
+
+A context declares each of its variables with its type, and each second-order variable with its
+telescope and its type, weakened to the scope of the context. -/
 
 /-- `x : A ∈ Γ`: the variable `x` is declared in the context with the type `A`, weakened to the
 scope of the context. -/

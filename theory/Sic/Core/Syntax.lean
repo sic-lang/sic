@@ -8,8 +8,8 @@ public import Sic.Math.List
 /-!
 # Syntax
 
-The syntax of annex 08 of RFC 36: the terms, their arguments, the telescopes, the contexts and the
-entries of the signatures.
+This module defines the syntax of annex 08 of RFC 36: the terms, their arguments, the telescopes,
+the contexts and the entries of the signatures.
 A variable is a de Bruijn index, as in the formalization of ADE: the number of entries between the
 variable and its declaration, the last entry being `0`.
 A variable `x : A` and a second-order variable `X : (Θ ⊢ A)` are both used applied to a term for
@@ -44,7 +44,10 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-! ## Terms -/
+/-! ## Terms
+
+A term lives over a number of level variables in a scope, and so do its arguments, its telescopes
+and the parts of its recursors and corecursors, which bind the variables of their scopes. -/
 
 /-- The name of an entry of the signature, or of a type that a declaration declares: a name that
 a declaration gives, or the name of the lifting of a type at positions of its parameters, which

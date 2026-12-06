@@ -5,8 +5,8 @@ public import Sic.Core.Level
 /-!
 # Universes
 
-The sorts of annex 07 of RFC 36: the universes `U_l`, whose elements are types, and the universes of
-propositions `Ω_l`, whose elements are propositions, both indexed by a level.
+This module defines the sorts of annex 07 of RFC 36: the universes `U_l`, whose elements are types,
+and the universes of propositions `Ω_l`, whose elements are propositions, both indexed by a level.
 A sort is named a universe here, since `Sort` is a keyword of Lean, and the RFC calls both kinds of
 sorts universes.
 The sort variables of the declarations and of the definitions stand for `U` or `Ω`, and each entry
@@ -19,6 +19,10 @@ ADE have the universes `U_l` only, and no universes of propositions.
 @[expose] public section
 
 namespace Sic.Core
+
+/-! ## Qualities
+
+A quality tells the universes from the universes of propositions. -/
 
 /-- The quality of a sort.
 RFC: `\mathsf{syntax}_s` -/
@@ -54,7 +58,9 @@ instance : LE Quality := ⟨Le⟩
 instance (s₁ s₂ : Quality) : Decidable (s₁ ≤ s₂) :=
   inferInstanceAs (Decidable (s₂ = prop → s₁ = prop))
 
-/-! ## Properties -/
+/-! ### Properties
+
+The join of two qualities is their least upper bound. -/
 
 /-- The join of two qualities is the least quality above both.
 RFC: `{\sqcup}{\le}_s.\mathsf{left}`
@@ -65,6 +71,10 @@ theorem join_isLeast : ∀ s₁ s₂ : Quality, Math.IsLeastUpperBound (· ≤ �
   cases s₁ <;> cases s₂ <;> exact ⟨by decide, by decide, by decide⟩
 
 end Quality
+
+/-! ## Sorts
+
+A sort is a quality at a level, and the sorts are ordered by their qualities and their levels. -/
 
 /-- A sort `κ = s_l` over `k` level variables.
 RFC: `\mathsf{syntax}_\kappa`
@@ -91,7 +101,10 @@ def Bounded (κ₁ κ₂ : Universe k) : Prop := κ₁.quality ≤ κ₂.quality
 
 instance (κ₁ κ₂ : Universe k) : Decidable (κ₁ ≼ κ₂) := inferInstanceAs (Decidable (_ ∧ _))
 
-/-! ## Properties -/
+/-! ### Properties
+
+The bound of the sorts is a preorder, in which two sorts at the same level have a least upper
+bound. -/
 
 /-- The bound of the sorts is a preorder.
 RFC: `\mathsf{preorder}_\kappa.\mathsf{refl}`

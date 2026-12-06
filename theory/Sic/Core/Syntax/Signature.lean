@@ -7,10 +7,10 @@ import Sic.Core.Syntax.Terms
 /-!
 # Properties of the Signatures
 
-Properties of the signatures of annex 08 of RFC 36: the names of the type declarations, the entries,
-the types, the constructors and the destructors of a signature whose names are distinct are unique,
-and so are the parameters of the fields of a constructor, of the arguments of a destructor and the
-position of a declared type.
+This module states properties of the signatures of annex 08 of RFC 36: the names of the type
+declarations, the entries, the types, the constructors and the destructors of a signature whose
+names are distinct are unique, and so are the parameters of the fields of a constructor, of the
+arguments of a destructor and the position of a declared type.
 The cases of a block are its constructors, or its destructors, each with the position of its type:
 a constructor or a destructor of a type is in a case, and a case holds the position of its type.
 In a signature whose names are distinct, what the erasure of a corecursor reads of its type at each
@@ -30,8 +30,8 @@ open Sic.Grading
 
 /-! ## Signatures
 
-An entry of the signature has sort, level and grade variables, the qualities and the grades of an
-instance being given to its type, its body, its parameters and its sort. -/
+The lookups of a signature whose names are distinct find the one entry that introduces a name, and
+what this entry declares at an instance. -/
 
 theorem Signature.HasConstant.mono {sig sig' : Signature} (hs : sig ⊆ sig') {f : Name}
     {j k g : Nat} {m : Mode} {p : Grade} {A : Instance j g → Term k []} :
