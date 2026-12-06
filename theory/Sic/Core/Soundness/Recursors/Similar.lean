@@ -7,16 +7,15 @@ import Sic.Core.Substitution.Composition
 /-!
 # Types of the Same Shape at a Nesting
 
-The recursive results of two terms of a field nested below a codata type, at two instances of the
-type of the field, are corecursors of the same lifting when the two instances have the same
-declared types, at the same sorts and grades, along the nesting of the field: the arguments of
-these types and their levels may differ, and what the positions hold is not read.
+This module defines when two types have the same shape at a nesting, which the recursive results of
+two terms of a field nested below a codata type need.
+These results, at two instances of the type of the field, are corecursors of the same lifting when
+the two instances have the same declared types, at the same sorts and grades, along the nesting of
+the field.
+The arguments of these types and their levels may differ, and what the positions hold is not read.
 
-The meaning of the types does not tell it: a proposition declared as a codata type has the truth
-of its destructors as its only meaning, which does not determine its name.
-The two instances of the type of a field are the same type at two substitutions, and so are the
-results of the destructors of an instance: a type at two substitutions that give the variables
-types of the same shape, at the nestings of these variables, has the same shape at its nesting.
+The meaning of the types does not tell it, since a proposition declared as a codata type has the
+truth of its destructors as its only meaning, which does not determine its name.
 
 ADE have no declared types, and no nesting.
 -/
@@ -29,7 +28,10 @@ open Sic.Grading
 
 variable {k : Nat}
 
-/-! ## Shape -/
+/-! ## Shape
+
+The same shape is defined of two types, of the arguments of two instances, and of the types of two
+telescopes, each at its nestings. -/
 
 mutual
 
@@ -66,7 +68,9 @@ def Terms.Similar {Γ : Scope} : List (Nest Name) → Terms k Γ → Terms k Γ 
   | ν :: ns, .cons A₁ As₁, .cons A₂ As₂ => Term.Similar ν A₁ A₂ ∧ Terms.Similar ns As₁ As₂
   | _, _, _ => True
 
-/-! ## Stability -/
+/-! ## Stability
+
+The renamings and the substitutions keep the same shape. -/
 
 mutual
 
@@ -142,7 +146,12 @@ theorem Terms.Similar.subst₀ {Γ' Γ : Scope} :
   | _ :: _, .nil, _, _, _, _ => trivial
   | _ :: _, .cons _ _, .nil, _, _, _ => trivial
 
-/-! ## A Type at Two Substitutions -/
+/-! ## A Type at Two Substitutions
+
+The two instances of the type of a field are the same type at two substitutions, and so are the
+results of the destructors of an instance.
+A type at two substitutions that give the variables types of the same shape, at the nestings of
+these variables, has the same shape at its nesting. -/
 
 /-- Two substitutions give each variable abstractions of the same shape, at the nesting `ν` of the
 variable. -/
@@ -216,7 +225,10 @@ theorem InstanceArgs.similar_subst {k' : Nat} (mark : Name → Option Name)
 
 end
 
-/-! ## Arguments of an Instance and Observations -/
+/-! ## Arguments of an Instance and Observations
+
+The arguments of two instances of the same shape give substitutions of the same shape, and so do
+two observations at a destructor, from substitutions of the same shape. -/
 
 theorem InstanceArgs.Similar.toSubst {Γ : Scope} :
     {Δ : Scope} → {ns : List (Nest Name)} → {as₁ as₂ : InstanceArgs k Γ Δ} →

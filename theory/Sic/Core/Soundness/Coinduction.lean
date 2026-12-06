@@ -14,14 +14,16 @@ import Sic.Core.Syntax.Signature
 /-!
 # Soundness of the Rule of the Coinduction
 
-The rule `(coind)` of annex 15 of RFC 36 keeps the meaning of annex 21, as `Rules` proves it of the
-other rules: at a closed substitution of the context, the proof makes the two terms equal terms of
-their instance, by `(eq_ν)`, which relates two terms when some relations, one for each type of the
-block, relate them and are consistent with the clauses of the destructors.
+This module states that the rule `(coind)` of annex 15 of RFC 36 keeps the meaning of annex 21, as
+`Sic/Core/Soundness/Rules.lean` states it of the other rules.
+At a closed substitution of the context, the two terms are equal terms of their instance by
+`(eq_ν)`, which relates two terms when some relations, one for each type of the block, relate them
+and are consistent with the clauses of the destructors.
 The relations are those of the pairs of canonical terms that two closed terms of each type compute
-to, which its relation `A_j` makes true; a branch of a destructor that is not recursive makes the
-observations of the two terms equal, and a branch of a recursive destructor makes the relation of
-the type of its result true at the observations, which compute to a pair of these relations.
+to, which its relation `A_j` makes true.
+A branch of a destructor that is not recursive makes the observations of the two terms equal, and a
+branch of a recursive destructor makes the relation of the type of its result true at the
+observations, which compute to a pair of these relations.
 On a proposition, any two proofs are equal.
 
 ADE have no codata types.

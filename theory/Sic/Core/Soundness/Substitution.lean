@@ -7,20 +7,8 @@ import Sic.Core.Soundness.Closed
 /-!
 # Equal Substitutions
 
-The properties of the equal closed substitutions `eq(Γ)` of a context that the soundness of the
-rules uses.
-
-A substitution of the context `Γ, Θ` is a substitution `σ` of `Γ` followed by a substitution `τ` of
-the variables of `Θ`, written `(σ, τ)`, which `Subst.append` builds and `Subst.dropN` and
-`Subst.topN` take apart; `eq(Γ, Θ)` relates `(σ₁, τ₁)` and `(σ₂, τ₂)` when `eq(Γ)` relates `σ₁` and
-`σ₂` and `eq(Θ[σ₁])` relates `τ₁` and `τ₂`, as the clause `(eq_X)` of a second-order variable
-reads it.
-
-The relation `eq(Γ)` of a meaningful context is a partial equivalence relation, as the meaning of a
-hypothetical judgment needs for the rules `(sym)` and `(trans)`.
-The clause `(eq_X)` takes the arguments of a second-order variable in `eq(Θ[σ₁])`, at the first of
-the two substitutions, so that its symmetry needs `eq(Θ[σ₁]) = eq(Θ[σ₂])`: a meaningful telescope
-has the same equal substitutions at equal substitutions of its context.
+This module states the properties of the equal closed substitutions `eq(Γ)` of a context that the
+soundness of the rules uses.
 
 ADE prove the symmetry and the transitivity of their equal substitutions in
 `Definition/LogicalRelation/Substitution.agda`, by recursion on the context, whose variables are of
@@ -35,7 +23,11 @@ open Sic.Grading
 
 variable {k : Nat}
 
-/-! ## Substitutions of a Context Extended by a Telescope -/
+/-! ## Substitutions of a Context Extended by a Telescope
+
+A substitution of the context `Γ, Θ` is a substitution `σ` of `Γ` followed by a substitution `τ` of
+the variables of `Θ`, written `(σ, τ)`, which `Subst.append` builds and `Subst.dropN` and
+`Subst.topN` take apart. -/
 
 /-- The substitution `σ` of the scope `Γ` extended by `n` variables, on the variables of `Γ`. -/
 def Subst.dropN {Ξ Γ : Scope} (n : Nat) (σ : Subst k Ξ (Γ.extend n)) : Subst k Ξ Γ :=
@@ -145,7 +137,10 @@ theorem Subst.exists_args (ps : List Parameter) (τ : Subst k [] (Scope.extend [
     ∃ ts : Args k [] ps, @Eq (Subst k [] (Scope.extend [] ps.length)) ts.toSubst @τ :=
   ⟨_, Subst.args_toSubst ps τ⟩
 
-/-! ## Corecursors at Closed States -/
+/-! ## Corecursors at Closed States
+
+A closed substitution followed by the terms of a state commutes with the corecursor at this state
+and with the instantiations of the branches. -/
 
 theorem Args.terms_rename {Γ Δ : Scope} (α : Ren Γ Δ) :
     {ps : List Parameter} → (ts : Args k Δ ps) → (ts.rename α).terms = ts.terms.rename α
@@ -203,7 +198,15 @@ theorem Term.instantiate_instantiate_subst_closed {Γ : Scope} (σ : Subst k [] 
       (Args.rename_subst_of (fun _ => rfl) ts).symm
   rw [Term.instantiate_subst, Term.instantiate_subst, h, Term.instantiate_instantiate_subst]
 
-/-! ## Equal Substitutions -/
+/-! ## Equal Substitutions
+
+The relation `eq(Γ, Θ)` relates `(σ₁, τ₁)` and `(σ₂, τ₂)` when `eq(Γ)` relates `σ₁` and `σ₂` and
+`eq(Θ[σ₁])` relates `τ₁` and `τ₂`, as the clause `(eq_X)` of a second-order variable reads it.
+The relation `eq(Γ)` of a meaningful context is a partial equivalence relation, as the meaning of a
+hypothetical judgment needs for the rules `(sym)` and `(trans)`.
+The clause `(eq_X)` takes the arguments of a second-order variable in `eq(Θ[σ₁])`, at the first of
+the two substitutions, so that its symmetry needs `eq(Θ[σ₁]) = eq(Θ[σ₂])`.
+A meaningful telescope has the same equal substitutions at equal substitutions of its context. -/
 
 section
 
@@ -439,8 +442,9 @@ theorem EqSubst.right {Γ : Scope} {ctx : Context 0 Γ} {σ₁ σ₂ : Subst 0 [
 
 The arguments `t̄` of a telescope `Θ` in a context `Γ` mean, at two equal closed substitutions `σ₁`
 and `σ₂` of `Γ`, equal substitutions `[t̄[σ₁] / x̄]` and `[ū[σ₂] / x̄]` of the context that `Θ[σ₁]`
-forms, as `(⊨Γ_tel≡)` says; the substitution of the first argument `t` then of `σ₁` is the
-substitution of `σ₁` followed by `t[σ₁]`, as the rule `(tel_,≡)` needs.
+forms, as `(⊨Γ_tel≡)` says.
+The substitution of the first argument `t` then of `σ₁` is the substitution of `σ₁` followed by
+`t[σ₁]`, as the rule `(tel_,≡)` needs.
 -/
 
 theorem Telescope.subst₀_single_subst {Γ : Scope} {ps : List Parameter}
@@ -517,7 +521,10 @@ theorem EqSubst.args_cons_subst_iff {Γ : Scope} {ps : List Parameter} {q : Grad
   rw [EqSubst.telescope_cons_iff, d₁, d₂, Subst.dropN_append_cons,
     EqSubst.congr (Subst.ext (Subst.topN_append _ _)) (Subst.ext (Subst.topN_append _ _))]
 
-/-! ## Entries of a Context under Equal Substitutions -/
+/-! ## Entries of a Context under Equal Substitutions
+
+A closed substitution of a context extended by an entry substitutes its tail in a term or a
+telescope weakened past this entry. -/
 
 theorem Term.subst_weaken {Γ : Scope} {e : Scope.Entry} (σ : Subst k [] (e :: Γ)) (A : Term k Γ) :
     (A.rename Ren.weaken).subst σ = A.subst (Subst.tail σ) :=

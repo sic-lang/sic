@@ -5,9 +5,9 @@ public import Sic.Core.Meaning
 /-!
 # Meaning of the Premises of a Recursor
 
-The premises of `(rec)` on the motives and on the branches, `hCs`, `hCt` and `hus` of
-`HasType.recursor`, in the meaning at closed levels, which the soundness of `(rec)`, `(rec_≡)` and
-`(ι)` and the run-time relation of the recursors use together.
+This module defines the meaning of the premises of `(rec)` on the motives and on the branches, which
+the soundness of `(rec)`, `(rec_≡)` and `(ι)` and the run-time relation of the recursors use
+together.
 -/
 
 @[expose] public section

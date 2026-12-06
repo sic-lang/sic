@@ -16,32 +16,15 @@ import Sic.Core.Typing.Signature
 /-!
 # Types Read at Their Nestings
 
-A type that is strictly positive in variables, as annex 15 of RFC 36 says it, is read by the graphs
-of the nestings of annex 21, that of the equality and that of run time, at any closed types given
-for these variables, when the graph reads them at their nestings.
-This module holds what the two graphs share, stated of a reading `rd`, a property of two closed
-types and of their nestings, which is the graph of the nestings of the equality, or that of run
-time, reading both types with one relation.
+This module states what the two graphs of the nestings of annex 21 of RFC 36 share, that of the
+equality and that of run time.
+A type that is strictly positive in variables, as annex 15 says it, is read by each graph at any
+closed types given for these variables, when the graph reads them at their nestings.
+The properties are stated of a reading `rd`, which is either graph.
 
-The types given for the variables with a position have no meaning yet, as the types of a block
-before its meaning, so that the judgments typed with these variables say nothing of them: the proof
-carries, beside them, two equal closed substitutions of the context, at which every judgment is
-meaningful, and which give the same abstractions to the variables without position.
-What a variable with a position does not occur in is then the same at both, and has its meaning,
-and a type whose nesting has a position is a variable with a position, read as given, or an
-instance of a declared type whose arguments have positions, which each graph reads by its own
-clause, `ReadsInstances`: it is an instance of a codata type none of whose destructors is
-recursive, whose formation gives the strict positivity of its destructors and their typing in the
-signature before it.
-
-The destructors after a destructor whose result has a position are typed in its context, and are
-those of the declaration renamed, which the strict positivity reads renamed: the properties are
-stated of a type or of destructors renamed, the substitutions and the nestings being those of the
-scope that the renaming reaches, so that no property of a renamed term has to be moved back to the
-term.
-
-The soundness of the typing is proved from these properties, which read it at the judgments of the
-signatures before: they take it as a hypothesis, `TypingSound`.
+The properties are stated of a type or of destructors renamed, the substitutions and the nestings
+being those of the scope that the renaming reaches, so that no property of a renamed term has to be
+moved back to the term.
 
 ADE have no declared types, and no nesting.
 -/
@@ -55,6 +38,13 @@ open Sic.Grading
 section
 
 variable {sig : Signature} {ι : Interpretation}
+
+/-! ## Substitutions at the Nestings
+
+The types given for the variables with a position have no meaning yet, as the types of a block
+before its meaning, so that the judgments typed with these variables say nothing of them.
+The proof carries, beside them, two equal closed substitutions of the context, at which every
+judgment is meaningful, and which give the same abstractions to the variables without position. -/
 
 /-- Two pairs of closed substitutions of a scope `Γ'`, which the renaming `β` reaches from the
 scope of a context: `(σ₁, σ₂)`, at which the judgments of the context are meaningful, and
@@ -295,7 +285,10 @@ theorem NestSubst.args_eq (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ 
 
 end
 
-/-! ## Types Without Position -/
+/-! ## Types Without Position
+
+What a variable with a position does not occur in is the same at both pairs of substitutions, and
+has its meaning. -/
 
 section
 
@@ -378,7 +371,10 @@ theorem NestSubst.reads_of_plain (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ 
 
 end
 
-/-! ## Arguments of an Instance -/
+/-! ## Arguments of an Instance
+
+The pairs of substitutions extend, parameter by parameter, to the context of the parameters of an
+instance, at the nestings of its arguments. -/
 
 section
 
@@ -466,7 +462,10 @@ theorem NestSubst.params_secondOrder
 
 end
 
-/-! ## Soundness of the Typing -/
+/-! ## Soundness of the Typing
+
+The soundness of the typing is a hypothesis of the properties that read the judgments typed in the
+signatures before. -/
 
 /-- The soundness of the typing of the judgments that the nested types read, in the signatures
 whose entries the signature `Σ` gives their meaning.
@@ -490,7 +489,10 @@ structure TypingSound (sig : Signature) (ι : Interpretation) : Prop where
     sig.ValidEntries ι sigT → HasInstanceArgs sigT ctx as params →
       ValidInstanceArgs sig ι ctx as params
 
-/-! ## Nested Types of a Signature -/
+/-! ## Nested Types of a Signature
+
+A type whose nesting has a position is a variable with a position, read as given, or an instance of
+a declared type whose arguments have positions, which each graph reads by its own clause. -/
 
 /-- The types typed in the signature `Σ_T` and strictly positive in the variables with a position
 are read by `rd` at their nestings, at the second pair of two pairs of substitutions, when they are
@@ -550,7 +552,10 @@ section
 
 variable {α I : Type} {rd : I → Nest α → Nest α → Term 0 [] → Term 0 [] → Prop}
 
-/-! ## Readings -/
+/-! ## Readings
+
+A reading has a clause for a destructor whose result has no position, and one for a destructor whose
+result has a position. -/
 
 /-- The clause of a reading for a destructor whose result has no position, for the property `dr` of
 the destructors and the sorts `ok` of the reading. -/
@@ -641,7 +646,11 @@ structure Reading (sig : Signature) (ι : Interpretation) (α I : Type) where
           as₁'.toSubst as₂'.toSubst →
         rd i (.inst νs₁) (.inst νs₂) (.inst D qs ls ps as₁') (.inst D qs ls ps as₂'))
 
-/-! ## Destructors of a Codata Type -/
+/-! ## Destructors of a Codata Type
+
+The destructors of a codata type none of whose destructors is recursive are read by a reading.
+The destructors after a destructor whose result has a position are typed in its context, and are
+those of the declaration renamed, which the strict positivity reads renamed. -/
 
 section
 
@@ -884,7 +893,13 @@ theorem WfDestructors.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) 
 
 end
 
-/-! ## Nested Types of a Well-Formed Signature -/
+/-! ## Nested Types of a Well-Formed Signature
+
+A reading reads the nested types of every signature whose entries have their meaning, by an
+induction on their typing.
+An instance whose arguments have positions is an instance of a codata type none of whose
+destructors is recursive, whose formation gives the strict positivity of its destructors and their
+typing in the signature before it. -/
 
 mutual
 

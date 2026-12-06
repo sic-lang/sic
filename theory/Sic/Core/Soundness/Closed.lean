@@ -8,31 +8,29 @@ import Sic.Core.Results.Extension
 /-!
 # Closed Judgments
 
-The properties of the closed judgments of the meaning that the soundness of the rules uses: they are
-partial equivalence relations, as the rules `(sym)` and `(trans)` say, the equality of terms holds
-at every type equal to its own, as `(conv_≡)` says, and a step of reduction of a term or of a type
-changes no judgment, as `(δ)` needs; equal terms of a sort are also equal types, as `(U_type≡)` and
-`(Ω_type≡)` say, and two sorts at levels of the same value are equal terms of the universe above
-them, as `(U_≡)` and `(Ω_≡)` say.
-
-The equality `eq(v)` of a closed canonical type that is not a proposition relates canonical terms,
-as the meaning of the judgments says, while the equality of the proofs of a proposition relates all
-the closed terms when it is true; a type that has the equality of a proposition, and relates some
-terms, is then a proposition too, which the conversion needs, since the clauses of the equality of
-terms depend on whether the type computes to a proposition.
-These proofs hold in every signature whose names are distinct, so that a closed term computes to one
+This module states the properties of the closed judgments of the meaning that the soundness of the
+rules uses.
+They hold in every signature whose names are distinct, so that a closed term computes to one
 canonical term at most, and each type has a unique equality of its terms.
 
 ADE prove these properties on their logical relation, at two derivations of the reducibility of the
-types, which their relation does not identify; the meaning of Sic gives each type a unique
-equality, `HasEq.unique`, from which they follow at once.
+types, which their relation does not identify.
+The meaning of Sic gives each type a unique equality, `HasEq.unique`, from which they follow at
+once.
 -/
 
 @[expose] public section
 
 namespace Sic.Core
 
-/-! ## Canonical Terms -/
+/-! ## Canonical Terms
+
+The equality `eq(v)` of a closed canonical type that is not a proposition relates canonical terms,
+as the meaning of the judgments says, while the equality of the proofs of a proposition relates all
+the closed terms when it is true.
+A type that has the equality of a proposition, and relates some terms, is then a proposition too,
+which the conversion needs, since the clauses of the equality of terms depend on whether the type
+computes to a proposition. -/
 
 theorem UnivRel.whnf {sig sig' : Signature} {ι : Interpretation} {n : Nat}
     {below : LevelRel.Below n} {v : Term 0 []} {R : TermRel} (h : UnivRel sig ι n below v R) :
@@ -145,7 +143,10 @@ theorem HasEq.isProp_iff {sig : Signature} {ι : Interpretation} {v w t u : Term
     IsProp sig ι v ↔ IsProp sig ι w :=
   ⟨fun hp => hA.isProp_of_prop hd hB hp htu, fun hp => hB.isProp_of_prop hd hA hp htu⟩
 
-/-! ## Partial Equivalence Relations -/
+/-! ## Partial Equivalence Relations
+
+The closed judgments of equality are symmetric and transitive, as the rules `(sym)` and `(trans)`
+say, so that they relate each of their sides to itself. -/
 
 theorem EqTypeClause.symm {sig : Signature} {ι : Interpretation} {A B : Term 0 []} :
     EqTypeClause sig ι A B → EqTypeClause sig ι B A
@@ -219,7 +220,9 @@ theorem ValidEqTerm₀.right {sig : Signature} {ι : Interpretation} {t u A : Te
     (h : ValidEqTerm₀ sig ι t u A) : ValidTerm₀ sig ι u A :=
   h.symm.trans h
 
-/-! ## Conversion -/
+/-! ## Conversion
+
+The equality of terms holds at every type equal to its own, as `(conv_≡)` says. -/
 
 theorem EqTermClause.conv {sig : Signature} {ι : Interpretation} {t u A B : Term 0 []}
     (hd : sig.Distinct) (h : EqTermClause sig ι t u A) (hAB : EqTypeClause sig ι A B) :
@@ -245,9 +248,10 @@ theorem ValidEqTerm₀.conv {sig : Signature} {ι : Interpretation} {t u A B : T
 
 /-! ## Reduction
 
-The steps of reduction are those of the signature whose constants are interpreted, where the meaning
-computes, so that a declared constant steps to its interpretation; `Red.interpret` gives the steps
-of the signature itself.
+A step of reduction of a term or of a type changes no closed judgment, as `(δ)` needs.
+The steps are those of the signature whose constants are interpreted, where the meaning computes, so
+that a declared constant steps to its interpretation.
+`Red.interpret` gives the steps of the signature itself.
 -/
 
 theorem Red.interpret {sig : Signature} {ι : Interpretation} {k : Nat} {Γ : Scope}
@@ -364,7 +368,10 @@ theorem ValidEqTerm₀.red_type_iff {sig : Signature} {ι : Interpretation} {t u
   · rintro ⟨⟨hs, hc⟩, h'⟩
     exact ⟨⟨hs, ((EqTypeClause.red_iff hd h).2 hc.symm).symm⟩, h'⟩
 
-/-! ## Sorts -/
+/-! ## Sorts
+
+Equal terms of a sort are equal types, as `(U_type≡)` and `(Ω_type≡)` say, and two sorts at levels
+of the same value are equal terms of the universe above them, as `(U_≡)` and `(Ω_≡)` say. -/
 
 /-- The closed case of `(U_type≡)`.
 

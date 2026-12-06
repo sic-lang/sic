@@ -12,13 +12,14 @@ import Sic.Core.Syntax.Signature
 /-!
 # Soundness of the Declared Types
 
-The rules of the declared types of annex 15 of RFC 36 keep the meaning of annex 21: an instance of a
-declared type is a type of the sort of its declaration, whose fields are those of its declaration at
-its levels and its arguments, and equal arguments give instances with the same equality of their
-canonical terms, or the same truth.
-The proofs take the premises at two equal closed substitutions of the context, as those of `Rules`.
+This module gives the meaning of the instances and of the constructors of the declared types at
+closed terms, from which `Sic/Core/Soundness/Rules.lean` states that the rules of the declared types
+of annex 15 of RFC 36 keep the meaning of annex 21.
+The proofs take the premises at two equal closed substitutions of the context, as those of
+`Sic/Core/Soundness/Rules.lean` do.
 
-ADE have no declared types: their types are those of the theory.
+ADE have no declared types.
+Their types are those of the theory.
 -/
 
 @[expose] public section
@@ -34,23 +35,13 @@ variable {sig : Signature} {ι : Interpretation}
 /-! ## Levels Without Variables
 
 The meaning of a type declaration holds at the values of its levels, which the proofs on its data
-types and its codata types read at the values of levels without variables: the facts that relate
-the two are stated once.
-Those of the syntax hold at any arguments: the instances of the block, the fields of the
-constructors and the level of the sort at the values of the levels are those at the levels, up to
-the levels.
-Those of the equalities follow: two substitutions are equal for the fields of a constructor at the
-values of the levels if and only if they are for its fields at the levels, and equal instances of
-the block at the levels are equal at their values.
-Those of the meaning hold at equal arguments of the parameters, whose equality moves to the values
-of the levels: the destructors and the fields are meaningful there.
-Those of the graphs hold in a signature whose names are distinct: the relations of the
-destructors, plain and of run time, go from the levels to their values and back, the level of the
-sort with them on the way back, while those at nestings, plain and of run time, only come back from
-the values to the levels; the relations of the fields of the instances of the
-block go to the values of the levels, and the telescopes of the fields of a constructor at the
-values of the levels are ones at the levels, with the positions of their instances at run
-time. -/
+types and its codata types read at the values of levels without variables.
+The facts that relate the two are stated once. -/
+
+/-! ### Syntax
+
+The instances of the block, the fields of the constructors and the level of the sort at the values
+of the levels are those at the levels, up to the levels, at any arguments. -/
 
 theorem TypeDeclaration.blockInstance_atLevels_subst (decl : TypeDeclaration) {qs : List Quality}
     {ls : List (Level 0)} {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
@@ -87,6 +78,12 @@ theorem TypeDeclaration.sort_atLevels_closedValue (decl : TypeDeclaration) {qs :
         fun i => (ls.getFin hl i).closedValue).level.closedValue =
       (decl.sortAt hqp.inst (ls.getFin hl)).level.closedValue :=
   Level.closedValue_subst_equiv (fun _ => Level.ofNat_closedValue _) _
+
+/-! ### Equalities
+
+Two substitutions are equal for the fields of a constructor at the values of the levels if and only
+if they are for its fields at the levels, and equal instances of the block at the levels are equal
+at their values. -/
 
 theorem Constructor.eqSubst_fields_atLevels {decl : TypeDeclaration}
     (c : Constructor decl.sorts decl.grades decl.levels decl.scope) {qs : List Quality}
@@ -132,6 +129,11 @@ section
 variable {decl : TypeDeclaration} {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
   {hqp : Instance.AsMany decl.sorts decl.grades qs ps} {hl : ls.length = decl.levels}
 
+/-! ### Meaning
+
+The destructors and the fields of a meaningful declaration are meaningful at equal arguments of the
+parameters, whose equality moves to the values of the levels. -/
+
 theorem ValidTypeDeclaration.destructorsAtClosedLevels (hv : ValidTypeDeclaration sig ι decl)
     (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls.length = decl.levels)
     (hadm : decl.constraint hqp.inst) {a₁ a₂ : InstanceArgs 0 [] decl.scope}
@@ -167,6 +169,15 @@ theorem ValidTypeDeclaration.fieldsAtClosedLevels (hv : ValidTypeDeclaration sig
         (((c.fields hqp.inst).atLevels
           fun i => (ls.getFin hl i).closedValue).subst a₂.toSubst) := fun _ hT _ hc =>
   (hv.fields _ hadm hT hc _).2 _ _ (EqSubst.atLevels_of_substLevels (ls.getFin hl) has)
+
+/-! ### Graphs
+
+In a signature whose names are distinct, the relations of the destructors, plain and of run time, go
+from the levels to their values and back, the level of the sort with them on the way back.
+Those at nestings, plain and of run time, only come back from the values to the levels.
+The relations of the fields of the instances of the block go to the values of the levels, and the
+telescopes of the fields of a constructor at the values of the levels are ones at the levels, with
+the positions of their instances at run time. -/
 
 theorem DesRel.atLevels_of_substLevels (hd : sig.Distinct)
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {n : Nat} {s : Quality}
@@ -332,18 +343,15 @@ theorem Constructor.runNestRel_instances (hd : sig.Distinct) {P : Program}
 
 end
 
-/-! ## Declared Types
+/-! ## Fields and Telescopes Read by the Graphs
 
-An instance of a declared type is a type of the sort of its declaration, whose fields are those of
-its declaration at its levels and its arguments: the meaning of the declaration makes them closed
-telescopes equal in this sort for equal arguments, which the graph of the sort gives the same
-equality of their terms, so that equal arguments give instances with the same equality of their
-canonical terms, or the same truth.
-
+The graphs of the sorts read equal closed types of a sort as the equality of their terms, and equal
+closed telescopes of fields as the equality of the terms of their fields, as the meaning of the
+closed judgments reads them.
 The equality of the terms of the rest of a telescope is the one that the graph gives it at each
-term of its first type: it is defined from the graph, as the relation that some equality of the
-terms of the rest relates, rather than chosen among them, since the graph gives one at most.
-The instance at levels of the same values then follows as for the constants. -/
+term of its first type.
+It is defined from the graph, as the relation that some equality of the terms of the rest relates,
+since the graph gives one at most. -/
 
 theorem ValidEqTerm₀.fieldRel {A₁ A₂ : Term 0 []} {κ₁ : Universe 0} {n : Nat} {s : Quality}
     (hκs : κ₁.quality ≤ s) (hκn : κ₁.level.closedValue ≤ n)
@@ -1086,6 +1094,15 @@ theorem RunFieldRel.atArgs_head (hd : sig.Distinct) (P : Program) {m n : Nat}
       (hB _ _ ((hT ts ts).1 hts)).symm)).1,
     fun ts hts => (hrun ts _ (hB _ _ ((hT ts ts).1 hts))).2⟩
 
+/-! ## Instances
+
+An instance of a declared type is a type of the sort of its declaration, whose fields are those of
+its declaration at its levels and its arguments.
+The meaning of the declaration makes them closed telescopes equal in this sort for equal arguments,
+which the graph of the sort gives the same equality of their terms, so that equal arguments give
+instances with the same equality of their canonical terms, or the same truth.
+The instance at levels of the same values then follows as for the constants. -/
+
 theorem ValidEqTerm₀.ofUniv (hd : sig.Distinct) {t u v w : Term 0 []} {l : Level 0} {R : TermRel}
     (ht : Computesι sig ι t v) (hu : Computesι sig ι u w)
     (hv : (levelRel sig ι l.closedValue).univ v R) (hw : (levelRel sig ι l.closedValue).univ w R)
@@ -1479,6 +1496,15 @@ theorem ValidTypeDeclaration.nestHeads (hd : sig.Distinct) {decl : TypeDeclarati
     obtain ⟨T', hT', rfl⟩ := TypeDeclaration.mem_names_of_dataTypes hT hD
     exact (ValidEqTerm₀.inst hd ⟨hdecl, hT', rfl⟩ hv hqp hl hadm has).blockInstance_atLevels_sort
       hqp hl
+
+/-! ## Constructors
+
+The equality of the terms of an instance of a data type is that of its block, which relates two
+constructors at fields that the telescopes of their fields relate.
+A constructor at equal fields is then a term of its instance, as `(c)` and `(c_≡)` say, and two
+equal terms of an instance whose fields are not nested compute to the same constructor.
+An instance of a data type is a proposition only when its declaration has the quality of the
+propositions. -/
 
 /-- The closed case of `(c)` and `(c_≡)`. -/
 theorem ValidEqTerm₀.ctor (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}

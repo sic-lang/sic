@@ -11,13 +11,15 @@ import Sic.Core.Soundness.Substitution
 /-!
 # Soundness of the Rules of the Transport
 
-The rules `(transp)`, `(transp_≡)` and `(transp_same)` of annex 15 of RFC 36 keep the meaning of
-annex 21, as `Rules` proves it of the other rules.
+This module states that the rules `(transp)`, `(transp_≡)` and `(transp_same)` of annex 15 of
+RFC 36 keep the meaning of annex 21, as `Sic/Core/Soundness/Rules.lean` states it of the other
+rules.
 A transport reduces to its term by `(transp_⟶)`, whatever its motive, so that the meaning sees only
-the term: at two equal closed substitutions, the proof makes the equality of the two terms of the
-transport true, which `(ty_∼)` makes their equality as terms of their type, so that the motive gives
-equal types at them, and the term, a term of the motive at the first, is one of the motive at the
-second.
+the term.
+At two equal closed substitutions, the equality of the two terms of the transport is true, which
+`(ty_∼)` makes their equality as terms of their type.
+The motive then gives equal types at them, and the term, a term of the motive at the first, is one
+of the motive at the second.
 
 ADE transport by their eliminator [`J`][ADE], whose motive also binds the proof, and which computes
 only on the reflexivity, in `Definition/LogicalRelation/Substitution/Introductions/Identity.agda`.

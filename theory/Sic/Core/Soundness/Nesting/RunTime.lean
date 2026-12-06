@@ -11,16 +11,9 @@ import Sic.Core.Syntax.Signature
 /-!
 # Run Time of the Nested Types
 
-The graph of the nestings of run time of annex 21 of RFC 36 is a reading of the nested types: it
-reads two closed types, each at its nesting, with the same relation of run time of their terms.
-A type that is strictly positive in variables is then read by the graph at any closed types given
-for these variables, when the graph reads them at their nestings: the relation of run time of its
-terms is the same at two substitutions, as the meaning of a nested field of a block asks, for each
-program and whatever the relations given at its positions.
-
-The graph reads the equality of the arguments of a destructor, and that of its result when it has
-no position, which the meaning of the destructor gives at the first pair of substitutions: it reads
-no equality at a result that has a position.
+This module states that the graph of the nestings of run time of annex 21 of RFC 36 is a reading of
+the nested types, which reads two closed types, each at its nesting, with the same relation of run
+time of their terms.
 
 ADE have no declared types, and no nesting.
 -/
@@ -35,7 +28,10 @@ section
 
 variable {sig : Signature} {ι : Interpretation} {P : Program}
 
-/-! ## Types Read by the Graph of the Nestings of Run Time -/
+/-! ## Types Read by the Graph of the Nestings of Run Time
+
+The graph reads a type, or the destructors of a codata type, at two nestings, in the sorts whose
+level it bounds. -/
 
 /-- The graph of the nestings of run time at the level `n` reads two closed types, each at its
 nesting, with the same relation of run time of their terms, for the program `P`. -/
@@ -59,7 +55,13 @@ def RunNestDesReads (sig : Signature) (ι : Interpretation) (P : Program) (n : N
 def RunNestReadsOk (n : Nat) (_ : Unit) (κ : Universe 0) : Prop :=
   κ.level.closedValue ≤ n
 
-/-! ## Destructors Read by the Graph of the Nestings of Run Time -/
+/-! ## Destructors Read by the Graph of the Nestings of Run Time
+
+The graph reads the destructors of a codata type by the clauses of a reading, for a destructor whose
+result has no position and for one whose result has a position.
+It reads the equality of the arguments of a destructor, and that of its result when it has no
+position, which the meaning of the destructor gives at the first pair of substitutions.
+It reads no equality at a result that has a position. -/
 
 theorem RunNestDesReads.of_plain_head (hd : sig.Distinct) {n : Nat} :
     Reading.PlainHead sig ι (fun _ => @RunNestDesReads sig ι P n) (RunNestReadsOk n) := by
@@ -184,7 +186,9 @@ theorem RunNestDesReads.of_nested_head (hd : sig.Distinct) {n : Nat} :
     have hSG : S = G := Math.Rel₃.ext_of_iff (RunNestDesRel.unique hd ihm ih h₁ _ h₀₁)
     exact hSG ▸ h₂
 
-/-! ## Instances of Codata Types -/
+/-! ## Instances of Codata Types
+
+An instance of a codata type that the graph reads is of a level that the graph bounds. -/
 
 theorem RunFieldRel.codata_inv (hd : sig.Distinct) {n : Nat} {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -218,7 +222,13 @@ theorem RunFieldRel.codata_inv (hd : sig.Distinct) {n : Nat} {decl : TypeDeclara
   | propBelow m hm hb' =>
     exact Nat.le_trans (Nat.le_of_eq (hb m _ (levelRel_prop_iff.1 hb'))) (Nat.le_of_lt hm)
 
-/-! ## Reading of Run Time -/
+/-! ## Reading of Run Time
+
+A type that is strictly positive in variables is read by the graph at any closed types given for
+these variables, when the graph reads them at their nestings.
+The relation of run time of its terms is then the same at two substitutions, as the meaning of a
+nested field of a block asks, for each program and whatever the relations given at its positions.
+-/
 
 /-- The reading of the graph of the nestings of run time at the level `n`, for the program `P`. -/
 def runNestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (P : Program)

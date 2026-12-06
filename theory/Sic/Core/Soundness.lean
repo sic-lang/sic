@@ -20,21 +20,23 @@ import Sic.Core.Typing.Presuppositions
 /-!
 # Soundness of the Judgments
 
-Every judgment of annex 15 of RFC 36 is meaningful, as annex 21 defines it, at every value of its
-level variables, in a signature whose constant declarations the interpretation gives terms of their
-types, `(hyp_ι)`.
+This module states that every judgment of annex 15 of RFC 36 is meaningful, as annex 21 defines it,
+at every value of its level variables, in a signature whose constant declarations the
+interpretation gives terms of their types, `(hyp_ι)`.
 
-The proof is by the induction on the derivations, `Derivations.induction`, with the fields of the
-record as its motives: each case takes the values `ρ` of the level variables, instantiates the
-levels of its premises by them, which commutes with the substitutions and the entries of the
-contexts and of the signature, and concludes by the rule of the same name in `Rules`, `Recursors`,
-`Corecursors`, `Transport` or `Coinduction`.
+The proof is by the induction on the derivations, `Derivations.induction`, with the fields of
+`SoundnessIn` as its motives.
+Each case takes the values `ρ` of the level variables, instantiates the levels of its premises by
+them, which commutes with the substitutions and the entries of the contexts and of the signature,
+and concludes by the rule of the same name in `Sic/Core/Soundness/Rules.lean`,
+`Sic/Core/Soundness/Recursors.lean`, `Sic/Core/Soundness/Corecursors.lean`,
+`Sic/Core/Soundness/Transport.lean` or `Sic/Core/Soundness/Coinduction.lean`.
 A premise that is not a subterm of the derivation, such as the well-formed signature that
-`presuppositions` gives, has no hypothesis of the induction: the meaningful signature and context
+`presuppositions` gives, has no hypothesis of the induction, so the meaningful signature and context
 of a case come from the meaning of one of its premises.
 The type declarations, their fields and their destructors have an induction of their own, after that
-of the judgments in a context: a nested field reads the soundness of the typing on derivations that
-are no subterms of its own, those of the types that it goes through.
+of the judgments in a context, since a nested field reads the soundness of the typing on derivations
+that are no subterms of its own, those of the types that it goes through.
 
 ADE prove the fundamental theorem for their judgments with a context of definitions and without
 levels, whose definitions have bodies, so that they need no interpretation.
@@ -52,7 +54,10 @@ RFC: `\mathsf{hyp}_\iota` -/
 def ValidInterpretation (ι : Interpretation) (sig : Signature) : Prop :=
   ∀ c, .constantDeclaration c ∈ sig → ValidConstantDeclaration sig ι c
 
-/-! ## Judgments in a Signature That Gives Their Entries Their Meaning -/
+/-! ## Judgments in a Signature That Gives Their Entries Their Meaning
+
+The judgments in a context are proved meaningful by the induction on the derivations, whose cases
+take their premises at levels without variables. -/
 
 /-- Every judgment typed in the signature `Σ_T` is meaningful in a signature `Σ` that gives the
 entries of `Σ_T` their meaning.
@@ -1003,7 +1008,10 @@ theorem soundnessIn.typingSound {ι : Interpretation} {sigM : Signature} (hd : s
   hasArgs hι h := soundnessIn.hasArgs hd hord hι h
   hasInstanceArgs hι h := soundnessIn.hasInstanceArgs hd hord hι h
 
-/-! ## Type Declarations in a Signature That Gives Their Entries Their Meaning -/
+/-! ## Type Declarations in a Signature That Gives Their Entries Their Meaning
+
+A type declaration, with its fields and its destructors, is proved meaningful by an induction of
+its own, which reads the soundness of the judgments in a context. -/
 
 /-- Every type declaration typed in the signature `Σ_T` is meaningful in a signature `Σ` that gives
 the entries of `Σ_T` their meaning. -/
@@ -1190,7 +1198,10 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
     exact fun I hI T hT =>
       hd_ih I hI T (by simp only [TypeDeclaration.codataTypes, hb]; exact hT) hdis hord hι
   all_goals intros; trivial
-/-! ## Signatures -/
+/-! ## Soundness
+
+A well-formed signature gives its own entries their meaning, so that the judgments typed in it are
+meaningful in it. -/
 
 /-- ADE: [`defn-valid`][ADE], in `Definition/LogicalRelation/Fundamental.agda`. -/
 theorem WfSig.validEntries {ι : Interpretation} {sigM : Signature}

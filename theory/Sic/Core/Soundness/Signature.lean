@@ -6,15 +6,18 @@ import Sic.Core.Meaning.Judgments
 /-!
 # Entries of the Signature
 
+This module defines when a signature `Σ'` gives the entries of a signature `Σ` their meaning, and
+states that a well-formed signature gives its own entries theirs.
 The soundness of the rules `(f)`, `(δ)`, `(f_≡)`, `(D)` and `(D_≡)` reads an entry of the signature
 `Σ` of their typing, while their meaning is in a signature `Σ'` that holds the entries of `Σ` and
-gives each of them its meaning: the judgments typed in `Σ` are proved meaningful in every such `Σ'`,
-so that each entry of a well-formed signature, typed in the signature before it, is meaningful in
-the whole signature.
+gives each of them its meaning.
+The judgments typed in `Σ` are proved meaningful in every such `Σ'`, so that each entry of a
+well-formed signature, typed in the signature before it, is meaningful in the whole signature.
 
-The meaning is not proved in the signature before the entry and then extended: a type declaration
-quantifies over the closed terms of its fields, which a larger signature may add, so that a type
-meaningful in a signature need not be in a larger one, while the typing ensures that it is.
+The meaning is not proved in the signature before the entry and then extended.
+A type declaration quantifies over the closed terms of its fields, which a larger signature may add,
+so that a type meaningful in a signature need not be in a larger one, while the typing ensures that
+it is.
 
 ADE extend the typed judgments and the typed reductions along a well-formed extension of their
 context of definitions, [`» ∇′ ⊇ ∇`][ADE], on which their logical relation is defined.

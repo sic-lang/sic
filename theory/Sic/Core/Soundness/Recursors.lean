@@ -18,8 +18,9 @@ import Sic.Core.Syntax.Signature
 /-!
 # Soundness of the Rules of the Recursors
 
-The rules `(rec)`, `(rec_≡)`, `(ι)` and `(η_c)` of annex 15 of RFC 36 keep the meaning of annex 21,
-as `Rules` proves it of the other rules, from the meaning of the data types.
+This module states that the rules `(rec)`, `(rec_≡)`, `(ι)` and `(η_c)` of annex 15 of RFC 36 keep
+the meaning of annex 21, as `Sic/Core/Soundness/Rules.lean` states it of the other rules, from the
+meaning of the data types.
 
 ADE prove the validity of the rules of their eliminators in
 `Definition/LogicalRelation/Substitution/Introductions/`, one module for each type.
@@ -39,12 +40,12 @@ variable {sig : Signature} {ι : Interpretation}
 
 A recursor on two equal closed terms of an instance of a data type of a meaningful declaration
 computes, by the reduction of their terms, then by `(ι_⟶)`, to the branches of the constructor that
-both compute to, at the terms of their fields, which the equality of the instance relates; the
-branches at equal substitutions of the fields are equal terms of the motive at the constructor,
+both compute to, at the terms of their fields, which the equality of the instance relates.
+The branches at equal substitutions of the fields are equal terms of the motive at the constructor,
 which the motive makes equal to the motive at the term.
 On a proposition, whose proofs need not compute, the truth of the instance gives a constructor with
-terms of its fields, whose branch is a proof of the motive, then a proposition, at the constructor:
-the motive is then true at the term, and the recursors are equal proofs of it. -/
+terms of its fields, whose branch is a proof of the motive, then a proposition, at the constructor.
+The motive is then true at the term, and the recursors are equal proofs of it. -/
 
 theorem Red.iota_subst {decl : TypeDeclaration} {D : Name}
     {T : DataType decl.sorts decl.grades decl.levels decl.scope}

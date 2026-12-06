@@ -10,18 +10,13 @@ import Sic.Core.Soundness.Substitution
 /-!
 # Meaning of the Recursive Results of the Fields of a Constructor
 
-The recursive results of the terms of the fields of a constructor, on two sides, are equal
-arguments of the telescope of the recursive results, at the terms of the first side, when the
-equality of the fields relates these terms: the result of a recursive field is that of a term of a
-type of the block, which the relation at its position makes equal, and the result of a field
-nested below a codata type is equal by the meaning of the recursive result of a nested field,
-which `Nested` proves.
-
-The telescope of the recursive results is in the scope of the fields, and each result is in the
-scope of the results before it: the statement is at a closed substitution of the scope of the
-fields, and at closed terms of the results before, which the induction extends, result by result.
-The types of the fields of the second side are any types of the same shape as those of the first,
-as the types of the fields of a constructor at two instances and at two lists of terms are.
+This module states that the recursive results of the terms of the fields of a constructor, on two
+sides, are equal arguments of the telescope of the recursive results, at the terms of the first
+side, when the equality of the fields relates these terms.
+The result of a recursive field is that of a term of a type of the block, which the relation at its
+position makes equal.
+The result of a field nested below a codata type is equal by the meaning of the recursive result of
+a nested field, which `Sic/Core/Soundness/Recursors/Nested.lean` states.
 
 ADE have no declared types, and no recursive results of this form.
 -/
@@ -34,7 +29,10 @@ open Sic.Grading
 
 variable {sig : Signature} {ι : Interpretation} {v : Lifting.Variables}
 
-/-! ## Shape of the Types of the Fields -/
+/-! ## Shape of the Types of the Fields
+
+The types of the fields of the second side are any types of the same shape as those of the first,
+as the types of the fields of a telescope at two levels and at two substitutions are. -/
 
 theorem Telescope.similar_types {k k' : Nat} (names : List Name) (ls₁ ls₂ : Fin k → Level k') :
     {Γ Ξ : Scope} → {ps : List Parameter} → (Θ : Telescope k Ξ ps) → (θ₁ θ₂ : Subst k' Γ Ξ) →
@@ -53,7 +51,12 @@ theorem Telescope.similar_typesAt {k k' : Nat} (names : List Name) (ls₁ ls₂ 
   rw [← Telescope.types_toSubst₀, ← Telescope.types_toSubst₀]
   exact (Telescope.similar_types names ls₁ ls₂ Θ θ₁ θ₂).subst₀ _ _
 
-/-! ## Equality of the Recursive Results -/
+/-! ## Equality of the Recursive Results
+
+The telescope of the recursive results is in the scope of the fields, and each result is in the
+scope of the results before it.
+The statement is at a closed substitution of the scope of the fields, and at closed terms of the
+results before, which the induction extends, result by result. -/
 
 theorem EqSubst.resultTerms (hd : sig.Distinct)
     (hord : sig.LiftsInOrder)
@@ -176,7 +179,10 @@ theorem EqSubst.resultTerms (hd : sig.Distinct)
                 ih (hs.ofSnoc (e := .var) _) hctx'
                   ((EqSubst.var_iff ..).2 ⟨hθ', he.trans he.symm⟩) hAs hxs hN₂ hS₂ hr₁ hr₂⟩
 
-/-! ## Recursive Results of a Constructor -/
+/-! ## Recursive Results of a Constructor
+
+The telescope of the recursive results of a constructor is that of its fields, at the instance and
+at the terms of the constructor. -/
 
 theorem Terms.subst_toSubst {ps : List Parameter} (ts : Args 0 [] ps) :
     (As : Terms 0 (Scope.extend [] ps.length)) → As.subst ts.toSubst = As.subst₀ ts.toSubst₀

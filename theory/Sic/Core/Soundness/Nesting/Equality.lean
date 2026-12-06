@@ -11,15 +11,9 @@ import Sic.Core.Syntax.Signature
 /-!
 # Equality of the Nested Types
 
-The graph of the nestings of the equality of annex 21 of RFC 36 is a reading of the nested types:
-it reads two closed types, each at its nesting, with the same equality of their terms.
-A position is read in a sort of the quality of the sort of the type it holds: the types given for
-the variables with a position are read where the types of a universe that stand for them are, and a
-type of a universe is not read as a proposition.
-A type that is strictly positive in variables is then read by the graph at any closed types given
-for these variables, when the graph reads them at their nestings: the equality of its terms is the
-same at two substitutions, as the meaning of a nested field of a block asks, whatever the relations
-given at its positions.
+This module states that the graph of the nestings of the equality of annex 21 of RFC 36 is a
+reading of the nested types, which reads two closed types, each at its nesting, with the same
+equality of their terms.
 
 ADE have no declared types, and no nesting.
 -/
@@ -34,7 +28,11 @@ section
 
 variable {sig : Signature} {ι : Interpretation}
 
-/-! ## Types Read by the Graph of the Nestings -/
+/-! ## Types Read by the Graph of the Nestings
+
+A position is read in a sort of the quality of the sort of the type it holds.
+The types given for the variables with a position are read where the types of a universe that stand
+for them are, and a type of a universe is not read as a proposition. -/
 
 /-- The graph of the nestings of the sort of the quality `s` at the level `n` reads two closed
 types, each at its nesting, with the same equality of their terms, where the positions hold types
@@ -85,7 +83,10 @@ theorem NestReads.quality_of_univ {A₁ A₂ : Term 0 []} {κ : Universe 0} {n :
         | propBelow m _ hP =>
           exact (UnivRel.not_prop hd (levelRel_univ_iff.1 h₁) (levelRel_prop_iff.1 hP)).elim
 
-/-! ## Destructors Read by the Graph of the Nestings -/
+/-! ## Destructors Read by the Graph of the Nestings
+
+The graph reads the destructors of a codata type by the clauses of a reading, for a destructor whose
+result has no position and for one whose result has a position. -/
 
 theorem NestDesRel.of_plain_head (hd : sig.Distinct) {n : Nat} {sT : Quality} :
     Reading.PlainHead sig ι (NestDesReads sig ι n sT) (NestReadsOk n) := by
@@ -197,6 +198,11 @@ theorem NestDesRel.of_nested_head (hd : sig.Distinct) {n : Nat} {sT : Quality} :
     have hSG : S = G := Math.Rel₂.ext_of_iff (NestDesRel.unique hd ih h₁ _ _ h₀₁)
     exact hSG ▸ h₂
 
+/-! ## Instances of Codata Types
+
+An instance of a codata type that the graph reads is of a level that the graph bounds, and is read
+in the sort of the types when its declaration is of the quality of the types. -/
+
 theorem FieldRel.codata_inv (hd : sig.Distinct) {n : Nat} {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
     {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}
@@ -236,7 +242,12 @@ theorem FieldRel.codata_inv (hd : sig.Distinct) {n : Nat} {decl : TypeDeclaratio
     obtain ⟨e, hκ'⟩ := hb m _ (levelRel_prop_iff.1 hb')
     exact ⟨Nat.le_trans (Nat.le_of_eq e) (Nat.le_of_lt hm), fun hκ => nomatch hκ.symm.trans hκ'⟩
 
-/-! ## Reading of the Equality -/
+/-! ## Reading of the Equality
+
+A type that is strictly positive in variables is read by the graph at any closed types given for
+these variables, when the graph reads them at their nestings.
+The equality of its terms is then the same at two substitutions, as the meaning of a nested field
+of a block asks, whatever the relations given at its positions. -/
 
 /-- The reading of the graph of the nestings of the equality at the level `n`, at positions that
 hold types of sorts of the quality `sT`. -/

@@ -13,22 +13,27 @@ import Sic.Core.Syntax.Signature
 /-!
 # Soundness of the Rules
 
-Each rule of annex 15 of RFC 36 keeps the meaning of annex 21: when its premises are meaningful, in
-the context of the rule at levels without variables, so is its conclusion; `Recursors` and
-`Corecursors` prove it of the rules of the recursors and of those of the observations and the
-corecursors, and `Transport` of those of the transport, in the same way.
+This module states that each rule of annex 15 of RFC 36 keeps the meaning of annex 21.
+When the premises of a rule are meaningful, in the context of the rule at levels without variables,
+so is its conclusion.
+`Sic/Core/Soundness/Recursors.lean`, `Sic/Core/Soundness/Corecursors.lean`,
+`Sic/Core/Soundness/Coinduction.lean` and `Sic/Core/Soundness/Transport.lean` state it in the same
+way of the rules of the recursors, of those of the observations and the corecursors, of the rule of
+the coinduction and of those of the transport.
 The proofs take the premises at two equal closed substitutions `σ₁` and `σ₂` of the context, and
-draw the conclusion from the closed judgments, whose properties `Closed` gives; the symmetry and the
-transitivity of `eq(Γ)` move a premise from one substitution to the other.
+draw the conclusion from the closed judgments, whose properties `Sic/Core/Soundness/Closed.lean`
+gives.
+The symmetry and the transitivity of `eq(Γ)` move a premise from one substitution to the other.
 
-A rule whose conclusion is that of an other judgment of the same meaning has no proof of its own:
-the reflexivity of types and terms is the meaning of their premise, as `Σ; Γ ⊨ A` is `Σ; Γ ⊨ A ≡ A`
-and `Σ; Γ ⊨ t : A` is `Σ; Γ ⊨ t ≡ t : A`, and the proof of a rule of equality gives that of the rule
-of typing of the same name, such as `(conv)` from `(conv_≡)`.
-The rules of the contexts are the clauses of their meaning, such as `validCtx₀_var`, those of the
-signatures make each entry meaningful in the whole signature, as `Judgments` proves, and the rule
-`(decl)` asks the interpretation of the constant to be a term of its type, which the hypothesis
-`(hyp_ι)` of the soundness gives.
+A rule whose conclusion is that of another judgment of the same meaning has no proof of its own.
+The reflexivity of types and terms is the meaning of their premise, as `Σ; Γ ⊨ A` is
+`Σ; Γ ⊨ A ≡ A` and `Σ; Γ ⊨ t : A` is `Σ; Γ ⊨ t ≡ t : A`, and the proof of a rule of equality gives
+that of the rule of typing of the same name, such as `(conv)` from `(conv_≡)`.
+The rules of the contexts are the clauses of their meaning, such as `validCtx₀_var`.
+Those of the signatures make each entry meaningful in the whole signature, as
+`Sic/Core/Soundness.lean` states it.
+The rule `(decl)` asks the interpretation of the constant to be a term of its type, which the
+hypothesis `(hyp_ι)` of the soundness gives.
 
 ADE prove the validity of each rule in `Definition/LogicalRelation/Substitution/Introductions/`,
 for their judgments with a context of definitions and without levels.
@@ -44,7 +49,10 @@ section
 
 variable {sig : Signature} {ι : Interpretation}
 
-/-! ## Equality of Types and of Terms -/
+/-! ## Equality of Types and of Terms
+
+The judgments of equality in a context are partial equivalence relations, as `(sym)` and `(trans)`
+say, and the equality of terms holds at every type equal to its own, as `(conv_≡)` says. -/
 
 /-- `(sym_type)` keeps the meaning.
 
@@ -96,7 +104,10 @@ theorem ValidEqTermΓ.conv {Γ : Scope} {ctx : Context 0 Γ} {t u A B : Term 0 �
     ValidEqTermΓ sig ι ctx t u B :=
   ⟨hA.right, fun _ _ hσ => (h.2 _ _ hσ).conv (hA.2 _ _ (hσ.left h.1.1))⟩
 
-/-! ## Sorts -/
+/-! ## Sorts
+
+The rules of the sorts and the irrelevance of the proofs keep the meaning, in a signature whose
+names are distinct, which a meaningful context ensures. -/
 
 theorem ValidCtx₀.distinct : {Γ : Scope} → {ctx : Context 0 Γ} → ValidCtx₀ sig ι ctx → sig.Distinct
   | _, .empty, h => by rw [ValidCtx₀] at h; exact h
@@ -134,7 +145,11 @@ theorem ValidEqTermΓ.irr {Γ : Scope} {ctx : Context 0 Γ} {t u A : Term 0 Γ} 
     ⟨ht.2 _ _ (hσ.left ht.1.1),
       (hu.2 _ _ (hσ.right ht.1.1)).conv (ht.1.2 _ _ (hσ.symm ht.1.1))⟩⟩
 
-/-! ## Variables and Arguments of Telescopes -/
+/-! ## Variables and Arguments of Telescopes
+
+Equal substitutions of a meaningful context give equal terms of the types of its variables, so that
+the rules of the variables, of the second-order variables and of the arguments of telescopes keep
+the meaning. -/
 
 /-- ADE: [`varᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Var.agda`. -/
 theorem EqSubst.varIn {Γ : Scope} {ctx : Context 0 Γ} {x : Var Γ .var} {A : Term 0 Γ}
@@ -273,9 +288,9 @@ theorem ValidEqArgsΓ.cons {Γ : Scope} {ps : List Parameter} {ctx : Context 0 �
 
 A constant of the signature `Σ_T` of the typing unfolds, in a signature `Σ` that gives the entries
 of `Σ_T` their meaning, once the constants are interpreted, to a body that is a term of its type at
-the values of its levels, and so at levels of these values, which the meaning
-does not tell apart: the constant is then a term of its type, as `(f)` says, which gives `(δ)` by a
-step of reduction and `(f_≡)` at levels of the same values.
+the values of its levels, and so at levels of these values, which the meaning does not tell apart.
+The constant is then a term of its type, as `(f)` says, which gives `(δ)` by a step of reduction and
+`(f_≡)` at levels of the same values.
 -/
 
 /-- The closed case of `(f)`. -/
@@ -343,7 +358,9 @@ theorem ValidEqTermΓ.const {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
   ⟨hc.1, fun _ _ h => (hc.2 _ _ h).levelEquiv (Term.LevelEquiv.refl _)
     (.const f qs ps (Level.ListEquiv.of_getFin hl₁ hl₂ hls)) (Term.LevelEquiv.refl _)⟩
 
-/-! ## Arguments of Instances -/
+/-! ## Arguments of Instances
+
+The rules that form the arguments of an instance keep the meaning. -/
 
 /-- `(arg_ε≡)` keeps the meaning, and `(arg_ε)` with it. -/
 theorem ValidEqInstanceArgsΓ.nil {Γ : Scope} {ctx : Context 0 Γ} (hctx : ValidCtx₀ sig ι ctx) :
@@ -385,7 +402,9 @@ theorem ValidEqInstanceArgsΓ.secondOrder {Γ Δ : Scope} {ps : List Parameter}
   simp only [Term.subst_append]
   exact hB.2 _ _ ((EqSubst.append_append_iff ctx _ σ₁ σ₂ τ₁ τ₂).2 ⟨h, hτ⟩)
 
-/-! ## Telescopes in a Sort -/
+/-! ## Telescopes and Fields in a Sort
+
+The rules that form the telescopes in a sort and the fields of a constructor keep the meaning. -/
 
 /-- `(tel_κε≡)` keeps the meaning, and `(tel_κε)` with it. -/
 theorem ValidEqTelescopeΓ.nil {Γ : Scope} {ctx : Context 0 Γ} (hctx : ValidCtx₀ sig ι ctx)
@@ -482,7 +501,10 @@ theorem ValidFieldsΓ.nested {Γ : Scope} {ps : List Parameter} {ctx : Context 0
   rw [Telescope.subst_lift_single, Telescope.subst_lift_single, heq, heq]
   exact hΘ.2 σ₁ σ₂ h
 
-/-! ## Formation of the Destructors of a Block -/
+/-! ## Formation of the Destructors of a Block
+
+The rules that form the destructors of a block keep the meaning, which a renaming of their context
+keeps. -/
 
 theorem ValidEqDestructors₀.rename {κ : Universe 0} :
     {Γ Δ : Scope} → {ns : List Name} → (α : Ren Γ Δ) → {inst : Name → Term 0 Δ} →
@@ -606,6 +628,12 @@ theorem ValidDestructorsΓ.recursive {Γ : Scope} {d : Name} {ns : List Name} {p
   exact ⟨hΘ.2 σ₁ σ₂ h, rfl, fun f₁ f₂ =>
     ValidEqDestructors₀.rename (θ₁' := σ₁) (θ₂' := σ₂) Ren.weaken (fun _ => rfl) (fun _ => rfl)
       (hds.2 σ₁ σ₂ h)⟩
+
+/-! ## Codata Types Read by the Graphs
+
+The graphs of the sorts read equal destructors of a meaningful declaration, plain and at run time,
+as the relations of the codata types of its block, which give an instance of a codata type the
+equality of its terms in the graph of its sort, or its truth. -/
 
 theorem ValidEqDestructors₀.desRel (hd : sig.Distinct) {κ : Universe 0} (Rf : Name → TermRel) :
     {Γ : Scope} → {ns : List Name} → {inst : Name → Term 0 Γ} → {rs : Nat → Option Name} →
@@ -986,7 +1014,10 @@ theorem ValidEqTermΓ.ctor {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
       (Terms.LevelEquiv.refl _))
     (Term.LevelEquiv.refl _)
 
-/-! ## Equality of Two Terms -/
+/-! ## Equality of Two Terms
+
+The rules of the type of the equality of two terms, of its proof by reflexivity and of the
+extensionality of the propositions keep the meaning. -/
 
 /-- The closed case of `(∼_≡)`.
 
@@ -1117,7 +1148,9 @@ theorem ValidTermΓ.propExt {Γ : Scope} {ctx : Context 0 Γ} {l : Level 0} {A B
       imp_true hA ht hw₁ hb₁ hw₂ hb₂, imp_true hB hu hw₂ hb₂ hw₁ hb₁⟩,
     fun hP => absurd hP not_computesToProp_sort⟩
 
-/-! ## Entries of the Signature -/
+/-! ## Entries of the Signature
+
+A judgment in the empty context is a closed one, so that the rule `(def)` keeps the meaning. -/
 
 theorem ValidEqTermΓ.empty {t u A : Term 0 []} (h : ValidEqTermΓ sig ι .empty t u A) :
     ValidEqTerm₀ sig ι t u A := by

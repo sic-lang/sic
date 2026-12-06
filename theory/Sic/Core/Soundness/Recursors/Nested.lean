@@ -19,22 +19,24 @@ import Sic.Core.Syntax.Signature
 /-!
 # Meaning of the Recursive Result of a Nested Field
 
-The recursive results of two terms of a field nested below a codata type, which the equality of
-the type of the field relates, are equal terms of this type lifted at the first term, when the
-results of the terms of the types of the block are equal terms of their motives: the equality of
-the field is that of the graph of the nestings of annex 21 of RFC 36, which this module follows,
-clause by clause.
+This module states that the recursive results of two terms of a field nested below a codata type,
+which the equality of the type of the field relates, are equal terms of this type lifted at the
+first term, when the results of the terms of the types of the block are equal terms of their
+motives.
+The equality of the field is that of the graph of the nestings of annex 21 of RFC 36, which the
+proof follows, clause by clause.
 
 At a position, the results are those of the terms of a type of the block.
 At an instance of a codata type, they are corecursors of its lifting, without state, whose
 observations step to their branches, the results of the observations of the terms, which the
-equality of the destructors of the type relates: the lifting has the destructors of the type whose
-results have a position, at the same arguments, and its results are the results of these, lifted,
-so that the equality of its destructors, which the meaning of the type lifted gives, relates the
-observations of the corecursors, destructor by destructor.
-A proposition declared as a codata type has proofs that need not compute: its destructors relate
-some abstractions, and the results of its destructors are propositions, whose truth holds of any
-term.
+equality of the destructors of the type relates.
+The lifting has the destructors of the type whose results have a position, at the same arguments,
+and its results are the results of these, lifted, so that the equality of its destructors, which
+the meaning of the type lifted gives, relates the observations of the corecursors, destructor by
+destructor.
+A proposition declared as a codata type has proofs that need not compute.
+Its destructors relate some abstractions, and the results of its destructors are propositions,
+whose truth holds of any term.
 
 The second term is of an instance of the type of the field at other levels and arguments, of the
 same shape, which is all that its result reads of it.
@@ -52,7 +54,10 @@ section
 
 variable {sig : Signature} {ι : Interpretation}
 
-/-! ## Relations That Do Not Read the Computation -/
+/-! ## Relations That Do Not Read the Computation
+
+The graph of the nestings relates the terms that compute as terms that it relates, and any terms
+when the quality is that of the propositions, when the relations given at its positions do. -/
 
 /-- The relation `R`, given at a position that holds a type of a sort of the quality `sT`, relates
 the terms that compute as terms that it relates, and any terms when the quality is that of the
@@ -77,7 +82,10 @@ theorem NestRel.congr_computes {n : Nat} {sT s : Quality} {τ : Nest NestLeaf} {
     · simp only [TermRel.computed, ha, hb]
   | codataProp => exact .rfl
 
-/-! ## Telescopes Used More -/
+/-! ## Telescopes Used More
+
+A telescope scaled by a grade has the substitutions and the equality of the fields of the
+telescope, and the terms of arguments do not depend on the parameters that they are given for. -/
 
 theorem Telescope.scale_subst₀ {k : Nat} (r : Grade) :
     {Γ Δ : Scope} → {ps : List Parameter} → (σ : Subst₀ k Γ Δ) → (Θ : Telescope k Δ ps) →
@@ -123,7 +131,9 @@ theorem Term.subst_toSubst_cast {k : Nat} {ps ps' : List Parameter} (h : ps'.len
   rw [← Term.instantiateTerms_terms, ← Term.instantiateTerms_terms, hts,
     Term.instantiateTerms_cast h X]
 
-/-! ## Corecursors Without State -/
+/-! ## Corecursors Without State
+
+An observation of a corecursor without state steps to the branch of its destructor. -/
 
 theorem Red.beta_stateless {decl : TypeDeclaration}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
@@ -156,7 +166,11 @@ theorem Red.beta_stateless {decl : TypeDeclaration}
   rw [hrec] at h
   exact h
 
-/-! ## Equality of the Destructors, Position by Position -/
+/-! ## Equality of the Destructors, Position by Position
+
+The equality of the destructors of a codata type none of whose destructors is recursive relates two
+observations exactly when, at each destructor, the equality of its result relates them at arguments
+that the equality of its telescope relates. -/
 
 theorem DesRel.of_positions (hd : sig.Distinct) {n : Nat} {s : Quality} {k' : Nat}
     (L : Fin k' → Level 0) :
@@ -236,7 +250,11 @@ section
 
 variable {sig : Signature} {ι : Interpretation} {v : Lifting.Variables}
 
-/-! ## Recursive Results and Liftings of an Instance -/
+/-! ## Recursive Results and Liftings of an Instance
+
+A type of the same shape as an instance, the recursive result of a term of an instance of a codata
+type and the lifting of an instance are read off the instance, and a type that the graph reads as a
+field is a type. -/
 
 theorem Term.Similar.inst_inv {k : Nat} {Γ Δ : Scope} {ns : List (Nest Name)} {D : Name}
     {qs : List Quality} {ls₁ : List (Level k)} {ps : List Grade} {as₁ : InstanceArgs k Γ Δ}
@@ -345,7 +363,10 @@ theorem FieldRel.validType {n : Nat} {s : Quality} {A v : Term 0 []} {F : TermRe
     exact ⟨hd, v, v, fun _ _ => _, hA, hA, .prop m _ hu fun _ _ => .rfl,
       .prop m _ hu fun _ _ => .rfl, fun _ _ => .rfl⟩
 
-/-! ## Soundness of the Recursive Results -/
+/-! ## Soundness of the Recursive Results
+
+The recursive results of two terms of a nested field are equal terms of its type lifted, at each
+clause of the graph of the nestings. -/
 
 /-- The relation `x.2` given at a position that holds the type `D` of the block relates terms whose
 recursive results are equal terms of the motive of `D` at the first one. -/

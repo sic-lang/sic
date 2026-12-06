@@ -6,10 +6,10 @@ import Sic.Core.Soundness.Substitution
 /-!
 # Equal Substitutions at Levels by Their Values
 
-Two equal substitutions of a context are equal substitutions of the context at levels of the same
-values, which the meaning of the closed judgments does not tell apart: the soundness reads the
-fields of a type declaration and the arguments of a destructor at the values of the levels of an
-instance, while an instance gives them at its own levels.
+This module states that two equal substitutions of a context are equal substitutions of the context
+at levels of the same values, which the meaning of the closed judgments does not tell apart.
+The soundness reads the fields of a type declaration and the arguments of a destructor at the values
+of the levels of an instance, while an instance gives them at its own levels.
 -/
 
 @[expose] public section

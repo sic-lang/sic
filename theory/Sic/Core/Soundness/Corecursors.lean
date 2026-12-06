@@ -14,11 +14,13 @@ import Sic.Core.Syntax.Signature
 /-!
 # Soundness of the Rules of the Corecursors
 
-The rules `(d)`, `(d_≡)`, `(corec)`, `(corec_≡)`, `(β)` and `(η_d)` of annex 15 of RFC 36 keep the
-meaning of annex 21, as `Rules` proves it of the other rules, from the meaning of the codata types:
-the equality of the corecursors is proved by coinduction, and a recursive destructor resumes its
-position, a constructor of the type of positions of the prelude, which the recursors on its
-constructor and on the pairs of a packing eliminate, as `Recursors` reduces them.
+This module states that the rules `(d)`, `(d_≡)`, `(corec)`, `(corec_≡)`, `(β)` and `(η_d)` of
+annex 15 of RFC 36 keep the meaning of annex 21, as `Sic/Core/Soundness/Rules.lean` states it of the
+other rules, from the meaning of the codata types.
+The equality of the corecursors is proved by coinduction.
+A recursive destructor resumes its position, a constructor of the type of positions of the prelude,
+which the recursors on its constructor and on the pairs of a packing eliminate, as
+`Sic/Core/Soundness/Recursors.lean` reduces them.
 
 ADE prove the validity of the rules of their eliminators in
 `Definition/LogicalRelation/Substitution/Introductions/`, one module for each type.
@@ -39,9 +41,10 @@ variable {sig : Signature} {ι : Interpretation}
 An observation of two equal closed terms of an instance of a codata type of a meaningful declaration
 computes, by the reduction of their terms, then by `(β_⟶)`, as the observations of the corecursors
 that both compute to, which the equality of the instance relates, whatever the instance that an
-observation carries; the destructors before the one observed are, in its telescope and its result,
-the observations of the term, which compute as those of its corecursor, so that the equality of the
-destructors relates them, from the first destructor to the observed one.
+observation carries.
+The destructors before the one observed are, in its telescope and its result, the observations of
+the term, which compute as those of its corecursor, so that the equality of the destructors relates
+them, from the first destructor to the observed one.
 On a proposition, whose proofs need not compute, the truth of the instance gives abstractions that
 its destructors relate, and every result is a proposition, whose truth holds of any term, so that
 the observations of the proofs need not compute.
@@ -549,9 +552,9 @@ theorem ValidEqTermΓ.obs {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
 
 The positions of a corecursor are the constructors of the type of positions, a new state or a term
 already built, which has no recursive field, and a new state is a packing, whose canonical terms are
-the nested pairs of the arguments of the state: equal positions are the same constructor at equal
-terms, and resume, by `(ι_⟶)` on the position and on each pair, to the corecursor from the new
-state, or to the term already built. -/
+the nested pairs of the arguments of the state.
+Equal positions are the same constructor at equal terms, and resume, by `(ι_⟶)` on the position and
+on each pair, to the corecursor from the new state, or to the term already built. -/
 
 theorem ValidEqTerm₀.positions_inv (hpre : sig.HasPrelude) {κ : Universe 0} {r χ : Grade}
     {ps : List Parameter} {S : Telescope 0 [] ps} {κs : List (Universe 0)} {T g₁ g₂ : Term 0 []}
@@ -744,14 +747,15 @@ theorem RedStar.resume_next (hpre : sig.HasPrelude) {r : Grade} {D : Name} {qs :
 /-! ## Corecursors
 
 A corecursor is a canonical term of the instance it carries, and two corecursors of a codata type of
-a meaningful declaration are equal when their observations are, destructor by destructor: the
-destructors before the one observed are, in its telescope and its result, the observations of the
-first corecursor, from the first destructor to the last one, as the equality of the destructors
+a meaningful declaration are equal when their observations are, destructor by destructor.
+The destructors before the one observed are, in its telescope and its result, the observations of
+the first corecursor, from the first destructor to the last one, as the equality of the destructors
 reads them.
 An observation of a corecursor computes, by `(β_⟶)`, as the branch of its destructor at the state
 and the arguments, which the premises of `(corec)` make equal terms of the result of the
-destructor, whose telescope and result, over the state, observe the corecursor from the state:
-the corecursor itself, once the state is substituted.
+destructor.
+The telescope and the result of the destructor, over the state, observe the corecursor from the
+state, which is the corecursor itself once the state is substituted.
 On a proposition, the observations of the corecursor, related to themselves, make it true. -/
 
 theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Universe 0} {k' : Nat}
@@ -1442,8 +1446,9 @@ theorem ValidEqTermΓ.beta {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
 /-! ## Extensionality of the Codata Types
 
 Two terms of an instance of a codata type whose observations are equal, destructor by destructor,
-are equal: the equality of the destructors relates their observations, as it relates those of two
-corecursors, and then the observations of the corecursors they compute to, which compute as theirs.
+are equal, since the equality of the destructors relates their observations, as it relates those of
+two corecursors, and then the observations of the corecursors they compute to, which compute as
+theirs.
 On a proposition, the observations of the first term, related to themselves, make it true. -/
 
 theorem DesRel.obsEquiv (hd : sig.Distinct) {n : Nat} {s : Quality} :
