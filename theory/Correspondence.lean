@@ -1,5 +1,6 @@
 import Lean.CoreM
 import Lean.DeclarationRange
+import Lean.Data.Json
 import Lean.DocString
 import Lean.Parser.Command
 import Lean.Util.Path
@@ -14,10 +15,13 @@ has, so that renaming a formula in an RFC cannot leave the pages behind.
 A page of the progress, `correspondence.md`, gives for each of these files how many of its names
 are formalized, as the parent chapter of their pages.
 
-Run with the directory of the RFCs, the URL of their files, the directory of the pages and the
-directories of the libraries, `Sic/` and `SicExample/`, whose modules it imports, as Lake builds
-them; it prints the entries of the page of the progress and of the pages for the summary of the
-book.
+Run with the directory of the blocks of math of the RFCs, the URL of their files, the directory of
+the pages and the directories of the libraries, `Sic/` and `SicExample/`, whose modules it imports,
+as Lake builds them; it prints the entries of the page of the progress and of the pages for the
+summary of the book.
+The directory of the blocks of math holds, for each AsciiDoc file of the RFCs, at its path followed
+by `.json`, its title and its blocks of math, each with the heading and the identifier of its
+section, as Asciidoctor parses them, which `flake.nix` writes.
 A name ends its line, which may break the formula after it: in the last column of a formula,
 `&&(…)`, or after the fraction of a rule, `\;(…)`, as the check `names` of the RFCs requires.
 The formula of a name is the part of its block of math between the separators, `\\[1em]` after a
@@ -36,7 +40,8 @@ structure RfcName where
   name : String
   /-- The path of the file, from the directory of the RFCs. -/
   file : String
-  /-- The anchor of the section, as GitHub makes it from the heading. -/
+  /-- The anchor of the section, the identifier that GitHub and the book of the RFCs give it, empty
+  before the first section, where the link leads to the file. -/
   anchor : String
   /-- The heading of the section. -/
   section_ : String
@@ -58,13 +63,6 @@ def nameOfLine (line : String) : Option String := Id.run do
       let name := (parts.getLast!.dropEnd 1).toString
       if name.all (· != '(') && name.all (· != ')') then return some name
   return none
-
-/-- The anchor that GitHub gives a heading: lower case, a hyphen for each space, and only the
-letters, the digits, the hyphens and the underscores. -/
-def anchorOf (heading : String) : String :=
-  String.map (fun c => if c == ' ' then '-' else c)
-    (String.ofList (heading.toLower.toList.filter fun c =>
-      c.isAlphanum || c == ' ' || c == '-' || c == '_'))
 
 /-- The names of a block of math, each with its formula: the part of the block between the
 separators, `\\[1em]` after a formula and `\\[2em]` after a rule, that holds the line of the name,
@@ -94,44 +92,49 @@ def namesOfMath (block : Array String) : Except String (Array (String × String)
     | several => throw s!"one formula has several names: {", ".intercalate several.toList}"
   return names
 
-/-- The title and the names of the file `file` of the directory `dir`. -/
+/-- A block of math of a file of the RFCs, as Asciidoctor parses it. -/
+structure MathBlock where
+  /-- The heading of its section, in the HTML that Asciidoctor writes, if it is in one. -/
+  heading : Option String
+  /-- The identifier of its section, if it is in one. -/
+  anchor : Option String
+  /-- Its LaTeX. -/
+  source : String
+  deriving FromJson
+
+/-- A file of the RFCs, as Asciidoctor parses it. -/
+structure RfcFile where
+  /-- Its title, in the HTML that Asciidoctor writes, if it has one. -/
+  title : Option String
+  /-- Its blocks of math, in their order. -/
+  blocks : Array MathBlock
+  deriving FromJson
+
+/-- The title and the names of the file `file` of the RFCs, from its blocks of math in the directory
+`dir`; a block before the first section has the title of the file as its heading, and no anchor. -/
 def readNames (dir : System.FilePath) (file : String) : IO (String × Array RfcName) := do
-  let mut title := file
-  let mut heading := ""
-  -- The lines of the current block of code, and whether it is a block of math.
-  let mut block : Option (Array String) := none
-  let mut isMath := false
+  let parsed ← match (Json.parse (← IO.FS.readFile (dir / s!"{file}.json"))).bind fromJson? with
+    | .ok (parsed : RfcFile) => pure parsed
+    | .error message => throw <| IO.userError s!"{file}: {message}"
+  let title := parsed.title.getD file
   let mut names := #[]
-  for line in (← IO.FS.lines (dir / file)) do
-    if line.startsWith "```" then
-      match block with
-      | some lines =>
-        if isMath then
-          match namesOfMath lines with
-          | .ok found =>
-            for (name, formula) in found do
-              names := names.push
-                { name, file, anchor := anchorOf heading, section_ := heading, formula }
-          | .error message => throw <| IO.userError s!"{file}, {heading}: {message}"
-        block := none
-      | none =>
-        block := some #[]
-        isMath := line == "```math"
-    else if let some lines := block then
-      block := some (lines.push line)
-    else if line.startsWith "#" then
-      let text := (line.dropWhile (· == '#')).trimAsciiStart.toString
-      if line.startsWith "# " then title := text
-      heading := text
+  for block in parsed.blocks do
+    let heading := block.heading.getD title
+    match namesOfMath (block.source.splitOn "\n").toArray with
+    | .ok found =>
+      for (name, formula) in found do
+        names := names.push
+          { name, file, anchor := block.anchor.getD "", section_ := heading, formula }
+    | .error message => throw <| IO.userError s!"{file}, {heading}: {message}"
   return (title, names)
 
-/-- The Markdown files of the RFCs, in `text/` and its subdirectories, in the order of their
-paths. -/
+/-- The AsciiDoc files of the RFCs, in `text/` and its subdirectories, in the order of their
+paths, from their blocks of math in the directory `dir`. -/
 def rfcFiles (dir : System.FilePath) : IO (Array String) := do
   let files ← (dir / "text").walkDir
   let files := files.filterMap fun path =>
-    if path.extension == some "md" then
-      (path.toString.drop (dir.toString.length + 1)).toString
+    if path.extension == some "json" then
+      (path.toString.drop (dir.toString.length + 1)).dropEnd ".json".length |>.toString
     else none
   return files.qsort (· < ·)
 
@@ -217,7 +220,8 @@ def page (url path title : String) (names : Array RfcName)
     with the source of the declarations that formalize it.\n"
   for n in names do
     out := out ++ s!"\n## $({n.name})$\n\n"
-    out := out ++ s!"In [{n.section_}]({url}/{n.file}#{n.anchor}):\n\n$$\n{n.formula}\n$$\n"
+    let fragment := if n.anchor.isEmpty then "" else s!"#{n.anchor}"
+    out := out ++ s!"In [{n.section_}]({url}/{n.file}{fragment}):\n\n$$\n{n.formula}\n$$\n"
     match decls.get? n.name with
       | some ds =>
         for d in ds do
@@ -258,7 +262,7 @@ def progressPage (files : Array Progress) : String := Id.run do
 /-- Unsafe, since the parser of the statements needs the notations of the imported modules, which
 only their environment extensions hold, and loading these runs the initializers of the modules. -/
 unsafe def main : List String → IO UInt32
-  | rfcs :: url :: out :: dirs@(_ :: _) => do
+  | math :: url :: out :: dirs@(_ :: _) => do
     initSearchPath (← findSysroot)
     enableInitializersExecution
     let dirs := dirs.map System.FilePath.mk
@@ -272,11 +276,12 @@ unsafe def main : List String → IO UInt32
     let mut progress := #[]
     IO.FS.createDirAll out
     IO.println "- [Correspondence](correspondence.md)"
-    for file in ← rfcFiles rfcs do
-      let (title, names) ← readNames rfcs file
+    for file in ← rfcFiles math do
+      let (title, names) ← readNames math file
       if names.isEmpty then continue
       known := names.foldl (·.insert ·.name) known
-      let path := (file.drop "text/".length).toString
+      let path := (System.FilePath.mk (file.drop "text/".length).toString).withExtension "md"
+        |>.toString
       let target := System.FilePath.mk out / path
       if let some parent := target.parent then IO.FS.createDirAll parent
       IO.FS.writeFile target (page url path title names decls)
@@ -290,6 +295,6 @@ unsafe def main : List String → IO UInt32
         IO.eprintln s!"{d.name} formalizes {name}, which no RFC names"
     return if unknown.isEmpty then 0 else 1
   | _ => do
-    IO.eprintln "usage: lean --run Correspondence.lean <RFCs> <URL of their files> <pages> \
-      <directory of a library>…"
+    IO.eprintln "usage: lean --run Correspondence.lean <blocks of math of the RFCs> \
+      <URL of their files> <pages> <directory of a library>…"
     return 2

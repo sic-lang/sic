@@ -74,6 +74,48 @@
           # The files of the RFCs at the pinned commit, to which the pages of the correspondence
           # link.
           rfcsUrl = "https://github.com/sic-lang/rfcs/blob/${rfcs.rev}";
+          # The extension of Asciidoctor that prints, as JSON, the title of a document and its
+          # blocks of math, those of its AsciiDoc table cells included, each with the heading and
+          # the identifier of its section.
+          # A cell of style AsciiDoc holds a document of its own, which has no parent: the walk up
+          # from a block goes from such a document to its cell.
+          mathBlocks = pkgs.writeText "math-blocks.rb" ''
+            require 'json'
+
+            Asciidoctor::Extensions.register do
+              tree_processor do
+                process do |document|
+                  cells = document.find_by(context: :table_cell, traverse_documents: true)
+                    .select { |cell| cell.style == :asciidoc }
+                    .to_h { |cell| [cell.inner_document, cell] }
+                  blocks = document
+                    .find_by(context: :stem, style: 'latexmath', traverse_documents: true)
+                    .map do |block|
+                      section = block.parent
+                      until section.nil? || section.context == :section
+                        section = section.parent || cells[section]
+                      end
+                      { heading: section&.title, anchor: section&.id, source: block.source }
+                    end
+                  puts JSON.generate({ title: document.doctitle, blocks: blocks })
+                  nil
+                end
+              end
+            end
+          '';
+          # The title and the blocks of math of each AsciiDoc file of the RFCs, as Asciidoctor
+          # parses them with the attributes on the identifiers of the book of the RFCs, which
+          # GitHub sets too, failing on any warning: a JSON file at the path of each file followed
+          # by .json, which Correspondence.lean reads.
+          rfcsMath = pkgs.runCommand "rfcs-math" { nativeBuildInputs = [ pkgs.asciidoctor ]; } ''
+            mkdir "$out"
+            cd ${rfcs}
+            find text -name '*.adoc' -print0 | while IFS= read -r -d "" file; do
+              mkdir -p "$out/$(dirname "$file")"
+              asciidoctor --failure-level=WARN -a idprefix= -a idseparator=- -r ${mathBlocks} \
+                -o /dev/null "$file" >"$out/$file.json"
+            done
+          '';
           # Mermaid 12, in place of the Mermaid 11.6.0 that mdbook-mermaid 0.17.1 bundles, whose
           # layout stretches the boxes of the graph of the imports far wider than their modules.
           mermaidJs = pkgs.fetchurl {
@@ -123,7 +165,7 @@
               lake --dir theory build --wfail
               {
                 printf '[Introduction](introduction.md)\n\n'
-                lake --dir theory env lean --run theory/Correspondence.lean ${rfcs} ${rfcsUrl} \
+                lake --dir theory env lean --run theory/Correspondence.lean ${rfcsMath} ${rfcsUrl} \
                   site theory/Sic theory/SicExample
                 lake --dir theory env lean --run theory/Imports.lean theory/imports.toml \
                   site/imports.md theory/Sic
@@ -177,7 +219,7 @@
             correspondence = {
               command = ''
                 lake --dir theory build --wfail
-                lake --dir theory env lean --run theory/Correspondence.lean ${rfcs} ${rfcsUrl} \
+                lake --dir theory env lean --run theory/Correspondence.lean ${rfcsMath} ${rfcsUrl} \
                   "$(mktemp -d)" theory/Sic theory/SicExample >/dev/null
               '';
               packages = [ pkgs.lean4 ];
