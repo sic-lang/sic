@@ -88,8 +88,7 @@ theorem HasEq.canonical {sig : Signature} {ι : Interpretation} {v w₁ w₂ : T
     | codata hc => exact CodataType.blockRel_whnf hc.2.1 (hc.2.2 ▸ hvw)
   | .prop k b h _, hn, _ => absurd ⟨k, b, h⟩ hn
 
-/-- A closed term that is no head normal form of the empty signature: a constant, which it does not
-declare. -/
+/-- A closed term that is no head normal form of the empty signature. -/
 def Term.unknown : Term 0 [] := .const "" [] [] []
 
 theorem Term.unknown_not_whnf : ¬ Whnf [] Term.unknown := by

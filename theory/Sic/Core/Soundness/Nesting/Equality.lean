@@ -55,7 +55,7 @@ def NestDesReads (sig : Signature) (ι : Interpretation) (n : Nat) (sT s : Quali
     NestDesRel sig ι n (fun m _ => levelRel sig ι m) sT s @ν₂ ds @θ₂ S
 
 /-- The sorts in which the graph of the nestings at the level `n` reads in the sort of the quality
-`s`: those of the quality `s` whose level `n` bounds. -/
+`s`. -/
 def NestReadsOk (n : Nat) (s : Quality) (κ : Universe 0) : Prop :=
   κ.level.closedValue ≤ n ∧ s = κ.quality
 
@@ -239,10 +239,8 @@ theorem FieldRel.codata_inv (hd : sig.Distinct) {n : Nat} {decl : TypeDeclaratio
 
 /-! ## Reading of the Equality -/
 
-/-- The reading of the graph of the nestings of the equality at the level `n`, of the sorts whose
-level `n` bounds, at positions that hold types of sorts of the quality `sT`: two types, or the
-destructors of a codata type at two substitutions, are read with one equality, in the sort of a
-quality. -/
+/-- The reading of the graph of the nestings of the equality at the level `n`, at positions that
+hold types of sorts of the quality `sT`. -/
 def nestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (n : Nat)
     (sT : Quality) :
     Reading sig ι NestLeaf Quality where

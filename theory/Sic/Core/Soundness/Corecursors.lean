@@ -71,8 +71,8 @@ theorem Computesι.obs_corec_iff {Δ₁ Δ₂ Δ : Scope} {D₁ D₂ D : Name} {
     | beta h hi hD hqp hl hg hv' => exact ⟨.step (.beta h hi hD hqp hl hg hv') hs, hv⟩
     | obs h => exact nomatch h
 
-/-- The observations `f` compute as the observations `o` at all closed arguments, or the quality `s`
-is that of the propositions, whose proofs need not compute. -/
+/-- The observations `f` compute as the observations `o`, unless the quality `s` is that of the
+propositions, whose proofs need not compute. -/
 def ObsEquiv (sig : Signature) (ι : Interpretation) (s : Quality) (f o : Observations) : Prop :=
   s = .prop ∨ ∀ d ps (τ : Subst 0 [] (Scope.extend [] ps.length)) v,
     Computesι sig ι ((f d ps).subst τ) v ↔ Computesι sig ι ((o d ps).subst τ) v
@@ -592,8 +592,8 @@ theorem ValidEqTerm₀.positions_inv (hpre : sig.HasPrelude) {κ : Universe 0} {
     | .cons t₁ .nil, .cons t₂ .nil, hts =>
       exact ⟨t₁, t₂, h₁, h₂, (EqSubst.args_cons_iff.1 hts).1⟩
 
-/-- `x ⇓ ⟨t̄⟩`: the closed term `x` computes to the nested pairs of the terms `t̄`, which end with
-the unit, each pair at any instance, its second term computing in turn. -/
+/-- `x ⇓ ⟨t̄⟩`: the closed term `x` computes to the nested pairs of the terms `t̄`, at any
+instances. -/
 def Term.Packs (sig : Signature) (ι : Interpretation) : Term 0 [] → Terms 0 [] → Prop
   | x, .nil => ∃ (qs : List Quality) (ls : List (Level 0)) (ps : List Grade) (Δ : Scope)
       (as : InstanceArgs 0 [] Δ), Computesι sig ι x (.ctor "Unit" qs ls ps as "mk" .nil)
@@ -1200,9 +1200,8 @@ theorem ValidEqTerm₀.corecBranch {Γ : Scope} {ctx : Context 0 Γ} {decl : Typ
   rw [Term.branchResult_corecAt] at hb
   exact hb
 
-/-- The branches `gs₁` and `gs₂` of two corecursors are equal terms of the results of their
-destructors, as `(corec_≡)` premises them, over the states `Ss` and the corecursors of the first
-branches: the premise that the Lean of `(corec_≡)` reads, at the levels without variables. -/
+/-- The premise of `(corec_≡)` on the branches `gs₁` and `gs₂` of two corecursors, in the meaning at
+levels without variables. -/
 def CorecBranchesEqValid (sig : Signature) (ι : Interpretation) {Γ : Scope} (ctx : Context 0 Γ)
     (decl : TypeDeclaration) (qs : List Quality) (ls : List (Level 0)) (ps : List Grade)
     (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls.length = decl.levels)
@@ -1235,9 +1234,8 @@ def CorecBranchesEqValid (sig : Signature) (ι : Interpretation) {Γ : Scope} (c
           (hd.obsSubstOf T'.name qs ls ps (as.rename (Ren.weakenN ps''.length))
             (Term.corecAt r T'.name qs ls ps as Ss gs₁ ps'')))))
 
-/-- The branches of a corecursor are terms of the results of their destructors, as `(corec)`
-premises them: the premise that the Lean of `(corec)` and of `(β)` reads, at the levels without
-variables. -/
+/-- The premise of `(corec)` and of `(β)` on the branches of a corecursor, in the meaning at levels
+without variables. -/
 def CorecBranchesValid (sig : Signature) (ι : Interpretation) {Γ : Scope} (ctx : Context 0 Γ)
     (decl : TypeDeclaration) (qs : List Quality) (ls : List (Level 0)) (ps : List Grade)
     (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls.length = decl.levels)

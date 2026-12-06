@@ -54,8 +54,8 @@ def ValidInterpretation (ι : Interpretation) (sig : Signature) : Prop :=
 
 /-! ## Judgments in a Signature That Gives Their Entries Their Meaning -/
 
-/-- Every judgment typed in the signature `Σ_T` is meaningful in a signature `Σ` whose names are
-distinct and that gives the entries of `Σ_T` their meaning.
+/-- Every judgment typed in the signature `Σ_T` is meaningful in a signature `Σ` that gives the
+entries of `Σ_T` their meaning.
 Its counterpart in ADE is for the judgments in a context.
 
 ADE: [`fundamental`][ADE], in `Definition/LogicalRelation/Fundamental.agda`. -/
@@ -1005,9 +1005,8 @@ theorem soundnessIn.typingSound {ι : Interpretation} {sigM : Signature} (hd : s
 
 /-! ## Type Declarations in a Signature That Gives Their Entries Their Meaning -/
 
-/-- Every type declaration typed in the signature `Σ_T` is meaningful in a signature `Σ` whose names
-are distinct and that gives the entries of `Σ_T` their meaning, as its fields and its destructors
-are. -/
+/-- Every type declaration typed in the signature `Σ_T` is meaningful in a signature `Σ` that gives
+the entries of `Σ_T` their meaning. -/
 structure DeclarationSoundnessIn : Prop where
   /-- The fields of a constructor in a sort. -/
   wfFields : ∀ {ι : Interpretation} {sigM sig : Signature} {decl : TypeDeclaration}
@@ -1229,8 +1228,7 @@ structure Soundness : Prop where
   RFC: `\mathsf{sound}.\mathsf{def}` -/
   wfConstantDefinition : ∀ {ι : Interpretation} {sig : Signature} {d : ConstantDefinition},
     ValidInterpretation ι sig → WfConstantDefinition sig d → ValidConstantDefinition sig ι d
-  /-- A well-formed constant declaration is meaningful in the signature that it extends, when the
-  interpretation gives it a term of its type, as `(hyp_ι)` asks.
+  /-- A well-formed constant declaration is meaningful in the signature that it extends.
   RFC: `\mathsf{sound}.\mathsf{decl}` -/
   wfConstantDeclaration : ∀ {ι : Interpretation} {sig : Signature} {c : ConstantDeclaration},
     ValidInterpretation ι (.constantDeclaration c :: sig) → WfConstantDeclaration sig c →

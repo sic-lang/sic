@@ -651,8 +651,9 @@ theorem ValidEqTelescope₀.runTelRel (hd : sig.Distinct) (P : Program) {κ : Un
 
 /-- The types of the fields of a closed telescope at the positions that `nested` holds of, those
 whose nesting is that of an instance, are terms of a sort that the sort of the quality `s` at the
-level `n` bounds, the rest being so at every term of each field: the graph of the nestings does not
-tell that such a type is a type without position, which the meaning of a declaration does. -/
+level `n` bounds.
+The graph of the nestings does not tell that such a type is a type without position, while the
+meaning of a declaration does. -/
 def Telescope.NestHeads (sig : Signature) (ι : Interpretation) (n : Nat) (s : Quality) :
     {ps : List Parameter} → (Nat → Prop) → Telescope 0 [] ps → Prop
   | [], _, .nil => True

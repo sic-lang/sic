@@ -17,14 +17,12 @@ namespace Sic.Core
 open Sic.Grading
 
 /-- The premises `hCs`, `hCt` and `hus` of `(rec)`, `HasType.recursor`, in the meaning at levels
-without variables: a motive for each type of the block, a type of the sort `κ` over a term of the
-instance of this type, and a branch for each case of the block, over its fields and its recursive
-results.
+without variables.
 The premises `hCl` and `hul` on the numbers of motives and of branches are absent, since the
 meaning does not use them.
-The premises `hRs` and `hut` are kept apart: `hRs` gives the types of the recursive results at
-grades of the fields, which the soundness takes at some grades, as `(rec)` states them, and the
-run-time relation at the grades `π̄` of `(rec▶)`; `hut` is stated at these types. -/
+The premises `hRs` and `hut` are kept apart, since the soundness takes the types of the recursive
+results that `hRs` gives at some grades of the fields, as `(rec)` states them, the run-time relation
+takes them at the grades `π̄` of `(rec▶)`, and `hut` is stated at these types. -/
 structure ValidRecursorPremises (sig : Signature) (ι : Interpretation) {Γ : Scope}
     (ctx : Context 0 Γ) (decl : TypeDeclaration) (qs : List Quality) (ls : List (Level 0))
     (ps : List Grade) (hqp : Instance.AsMany decl.sorts decl.grades qs ps)

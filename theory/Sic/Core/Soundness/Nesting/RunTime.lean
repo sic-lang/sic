@@ -55,8 +55,7 @@ def RunNestDesReads (sig : Signature) (ι : Interpretation) (P : Program) (n : N
     ∃ S, RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D @ν₁ ds @θ₁ S ∧
       RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D @ν₂ ds @θ₂ S
 
-/-- The sorts in which the graph of the nestings of run time at the level `n` reads: those whose
-level `n` bounds. -/
+/-- The sorts in which the graph of the nestings of run time at the level `n` reads. -/
 def RunNestReadsOk (n : Nat) (_ : Unit) (κ : Universe 0) : Prop :=
   κ.level.closedValue ≤ n
 
@@ -224,9 +223,7 @@ theorem RunFieldRel.codata_inv (hd : sig.Distinct) {n : Nat} {decl : TypeDeclara
 
 /-! ## Reading of Run Time -/
 
-/-- The reading of the graph of the nestings of run time at the level `n`, for the program `P`, of
-the sorts whose level `n` bounds: two types, or the destructors of a codata type at two
-substitutions, are read with one relation of run time. -/
+/-- The reading of the graph of the nestings of run time at the level `n`, for the program `P`. -/
 def runNestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (P : Program)
     (n : Nat) : Reading sig ι RunNestLeaf Unit where
   rd _ := RunNestReads sig ι P n

@@ -33,9 +33,8 @@ variable {k : Nat}
 
 mutual
 
-/-- Two types have the same shape at the nesting `n`: at the nesting of an instance, they are
-instances of the same declared type, at the same sorts and grades, whose arguments have the same
-shape at their nestings; nothing is asked without position, nor at a position. -/
+/-- Two types have the same shape at the nesting `n`: the same declared types, at the same sorts and
+grades, along `n`. -/
 inductive Term.Similar : {Γ : Scope} → Nest Name → Term k Γ → Term k Γ → Prop where
   /-- No position. -/
   | plain {Γ : Scope} {A₁ A₂ : Term k Γ} : Term.Similar .plain A₁ A₂

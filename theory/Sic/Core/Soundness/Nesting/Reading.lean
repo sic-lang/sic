@@ -58,9 +58,8 @@ variable {sig : Signature} {ι : Interpretation}
 
 /-- Two pairs of closed substitutions of a scope `Γ'`, which the renaming `β` reaches from the
 scope of a context: `(σ₁, σ₂)`, at which the judgments of the context are meaningful, and
-`(σ₁', σ₂')`, which give the variables with a position, by the nestings `ν₁` and `ν₂`, types that
-the reading `rd` reads at them, at the arguments at which it reads those of the first pair without
-position, and which give the other variables what the first pair gives them.
+`(σ₁', σ₂')`, which give the variables with a position types that the reading `rd` reads at the
+nestings `ν₁` and `ν₂`.
 The renaming is that of the destructors after a destructor on which they do not depend, which the
 strict positivity reads renamed. -/
 structure NestSubst {α I : Type} (sig : Signature) (ι : Interpretation)
@@ -469,10 +468,10 @@ end
 
 /-! ## Soundness of the Typing -/
 
-/-- The soundness of the typing, in the signatures whose entries the signature `Σ` gives their
-meaning, of the judgments that the nested types read: the hypothesis of the properties of the
-nested types, which the soundness of the typing reads at the signatures before, and proves of
-these judgments. -/
+/-- The soundness of the typing of the judgments that the nested types read, in the signatures
+whose entries the signature `Σ` gives their meaning.
+The properties of the nested types take it as a hypothesis, since the soundness of the typing,
+which proves it, is proved from them. -/
 structure TypingSound (sig : Signature) (ι : Interpretation) : Prop where
   /-- A typing. -/
   hasType : ∀ {sigT : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {t A : Term k Γ},
@@ -495,9 +494,9 @@ structure TypingSound (sig : Signature) (ι : Interpretation) : Prop where
 
 /-- The types typed in the signature `Σ_T` and strictly positive in the variables with a position
 are read by `rd` at their nestings, at the second pair of two pairs of substitutions, when they are
-read without position at the first pair, whose substitutions of the context are equal; the strict
-positivity reads the parameters that a block `𝒟` whose names are fresh declares, and those that the
-codata types of `Σ_T` do. -/
+read without position at the first pair, whose substitutions of the context are equal.
+The strict positivity reads the parameters that a block `𝒟` whose names are fresh declares, and
+those that the codata types of `Σ_T` do. -/
 def ReadsNested {α I : Type} (sig : Signature) (ι : Interpretation)
     (rd : I → Nest α → Nest α → Term 0 [] → Term 0 [] → Prop) (sigT : Signature) : Prop :=
   ∀ {k : Nat} {Γ : Scope} {ctx : Context k Γ} {A T : Term k Γ}, HasType sigT ctx A T →
@@ -554,12 +553,7 @@ variable {α I : Type} {rd : I → Nest α → Nest α → Term 0 [] → Term 0 
 /-! ## Readings -/
 
 /-- The clause of a reading for a destructor whose result has no position, for the property `dr` of
-the destructors and the sorts `ok` of the reading. Its hypotheses, at a sort `κ` that `ok` admits:
-the result `B` has no position at the two nestings `ν₁` and `ν₂`; the arguments `Θ` are equal
-telescopes of `U_κ` at the substitutions `θ₁` and `θ₂`, and the same at `θ₁'` and `θ₂'`; the
-results are equal types of a sort `κ₁ ≼ κ` at `θ₁` and `θ₂` and equal arguments, and the same at
-`θ₁'` and `θ₂'`; and the destructors after it are read at `θ₁'` and `θ₂'` extended by each pair of
-equal abstractions for it. Its conclusion: the destructors are read at `θ₁'` and `θ₂'`. -/
+the destructors and the sorts `ok` of the reading. -/
 def Reading.PlainHead (sig : Signature) (ι : Interpretation) {α I : Type}
     (dr : I → {Γ : Scope} → {ns : List Name} → Nesting α Γ → Nesting α Γ → Destructors 0 Γ ns →
       Subst 0 [] Γ → Subst 0 [] Γ → Prop)
@@ -585,12 +579,7 @@ def Reading.PlainHead (sig : Signature) (ι : Interpretation) {α I : Type}
     dr i @ν₁ @ν₂ (.cons (d := d) p q ς Θ B ψ ds) @θ₁' @θ₂'
 
 /-- The clause of a reading for a destructor whose result has a position, for the property `rd` of
-the types, the property `dr` of the destructors and the sorts `ok` of the reading. Its hypotheses,
-at a sort `κ` that `ok` admits: the result `B` has a position at the two nestings `ν₁` and `ν₂`; the
-arguments `Θ` are equal telescopes of `U_κ` at the substitutions `θ₁` and `θ₂`, and the same at
-`θ₁'` and `θ₂'`; the results at `θ₁'` and `θ₂'` and equal arguments are read at their nestings;
-and the destructors after it are read at `θ₁'` and `θ₂'` extended by every pair of abstractions
-for it. Its conclusion: the destructors are read at `θ₁'` and `θ₂'`. -/
+the types, the property `dr` of the destructors and the sorts `ok` of the reading. -/
 def Reading.NestedHead (sig : Signature) (ι : Interpretation) {α I : Type}
     (rd : I → Nest α → Nest α → Term 0 [] → Term 0 [] → Prop)
     (dr : I → {Γ : Scope} → {ns : List Name} → Nesting α Γ → Nesting α Γ → Destructors 0 Γ ns →
@@ -613,12 +602,9 @@ def Reading.NestedHead (sig : Signature) (ι : Interpretation) {α I : Type}
       (Subst.snoc (e := .secondOrder ps ψ) θ₂' f₂)) →
     dr i @ν₁ @ν₂ (.cons (d := d) p q ς Θ B ψ ds) @θ₁' @θ₂'
 
-/-- A reading of the nested types: the property `rd` of two closed types and of their nestings,
-that a graph of the nestings reads both with one relation, the same property `dr` of the
-destructors of a codata type at two closed substitutions, and the sorts `ok` in which it reads
-them, with what the graph gives of them: the clauses of its destructors, a type without position
-that the meaning gives, and the clause of an instance of a codata type none of whose destructors is
-recursive. -/
+/-- A reading of the nested types: a property of two closed types and of their nestings, such as
+the graph of the nestings of the equality, or that of run time, reading both types with one
+relation, with the clauses that these graphs satisfy. -/
 structure Reading (sig : Signature) (ι : Interpretation) (α I : Type) where
   /-- Two closed types are read at their nestings, with one relation. -/
   rd : I → Nest α → Nest α → Term 0 [] → Term 0 [] → Prop
@@ -634,20 +620,12 @@ structure Reading (sig : Signature) (ι : Interpretation) (α I : Type) where
   /-- No destructor is read. -/
   nil : ∀ {i : I} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ} {θ₁ θ₂ : Subst 0 [] Γ},
     dr i @ν₁ @ν₂ .nil @θ₁ @θ₂
-  /-- A destructor whose arguments are equal telescopes and whose results are equal types at two
-  equal closed substitutions, and are the same at two other substitutions, followed by destructors
-  that are read at these, for each pair of equal abstractions for it, is read with them, as a
-  destructor whose result has no position. -/
+  /-- A destructor whose result has no position is read with the destructors after it. -/
   plain_head : Reading.PlainHead sig ι dr ok
-  /-- A destructor whose arguments are equal telescopes at two equal closed substitutions, and are
-  the same at two other substitutions, at which its results are read at their nestings, at equal
-  arguments, followed by destructors that are read at these substitutions, for each pair of
-  abstractions for it, is read with them, as a destructor whose result has a position. -/
+  /-- A destructor whose result has a position is read with the destructors after it. -/
   nested_head : Reading.NestedHead sig ι rd dr ok
-  /-- An instance of a codata type none of whose destructors is recursive, that the constraint of
-  its block admits, read without position at two lists of arguments, lives in a sort of the
-  reading, and is read at the nestings of two other lists of arguments at which its destructors are
-  read, at the values of its levels. -/
+  /-- An instance of a codata type none of whose destructors is recursive is read at the nestings
+  of its arguments. -/
   inst : ∀ {i : I} {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
     {ls : List (Level 0)} {ps : List Grade} {as₁ as₂ as₁' as₂' : InstanceArgs 0 [] decl.scope}
