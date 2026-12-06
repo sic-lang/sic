@@ -361,27 +361,23 @@ theorem ValidEqTerm₀.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Nam
         (((B.substLevels (ls.getFin hl)).subst
           (Subst.liftN _ (hpos.obsSubstOf D qs ls ps a₂ t₂))).instantiate
             bs₂) := by
-  -- The levels without variables at which the declaration is meaningful.
   let L := ls.getFin hl
   let ρ : Fin decl.levels → Nat := fun i => (L i).closedValue
   let Lρ : Fin decl.levels → Level 0 := fun i => .ofNat (ρ i)
   let I : Instance decl.sorts decl.grades := hqp.inst
-  -- The instances of the block, at the levels without variables and at the arguments.
-  let X : InstanceArgs 0 [] decl.scope → Name → Term 0 [] := fun a D' =>
+  let blockInst : InstanceArgs 0 [] decl.scope → Name → Term 0 [] := fun a D' =>
     ((decl.blockInstance I D' (.identity decl.scope)).atLevels ρ).subst a.toSubst
-  have hXeq : ∀ D' ∈ decl.names, ∃ κ₁, ValidEqTerm₀ sig ι (X a₁ D') (X a₂ D') (.sort κ₁) :=
+  have hXeq :
+      ∀ D' ∈ decl.names, ∃ κ₁, ValidEqTerm₀ sig ι (blockInst a₁ D') (blockInst a₂ D') (.sort κ₁) :=
     fun D' hD' => by
       obtain ⟨T', hT', rfl⟩ := TypeDeclaration.mem_names_of_codataTypes h.2.1 hD'
       exact ⟨_, ValidEqTerm₀.blockInstance_atLevels hqp hl
         (ValidEqTerm₀.instCodata hd ⟨h.1, hT', rfl⟩ hv hqp hl hadm has)⟩
-  -- The equality of the instance.
   have hI : Computesι sig ι (.inst D qs ls ps a₁) (.inst D qs ls ps a₁) :=
     (Whnf.inst ..).computes
   obtain ⟨v, -, R, hcv, -, hR, -⟩ := ht.1.2
   cases Computesι.det hd hcv hI
-  -- Observations related by the equality of the destructors, at the equalities of the instances
-  -- for the recursive destructors, which those of the terms compute as.
-  have hobs : ∃ (rsR : Nat → Option TermRel) (S : ObsRel) (o₁ o₂ : Observations),
+  have related_obs : ∃ (rsR : Nat → Option TermRel) (S : ObsRel) (o₁ o₂ : Observations),
       DesRel sig ι ((decl.sort I).atLevels ρ).level.closedValue (fun m _ => levelRel sig ι m)
         ((decl.sort I).atLevels ρ).quality rsR ((T.body I).atLevels ρ) a₁.toSubst S ∧
       S o₁ o₂ ∧
@@ -389,7 +385,7 @@ theorem ValidEqTerm₀.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Nam
       ObsEquiv sig ι (decl.sort I).quality (t₂.observation D qs ls ps a₂) o₂ ∧
       (∀ i, (T.body I).recursionAt decl.names i = none → rsR i = none) ∧
       (∀ i D', (T.body I).recursionAt decl.names i = some D' → ∃ R v, rsR i = some R ∧
-        Computesι sig ι (X a₁ D') v ∧
+        Computesι sig ι (blockInst a₁ D') v ∧
         FieldRel sig ι ((decl.sort I).atLevels ρ).level.closedValue (fun m _ => levelRel sig ι m)
           ((decl.sort I).atLevels ρ).quality v R) := by
     have hlev : ∀ {s : Quality} {rs : Nat → Option TermRel} {S : ObsRel},
@@ -402,7 +398,7 @@ theorem ValidEqTerm₀.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Nam
         FieldRel sig ι (decl.sortAt I L).level.closedValue (fun m _ => levelRel sig ι m) s
           (.inst D' qs ls ps a₁) R' →
         FieldRel sig ι ((decl.sort I).atLevels ρ).level.closedValue (fun m _ => levelRel sig ι m)
-          s (X a₁ D') R' := fun hF' => by
+          s (blockInst a₁ D') R' := fun hF' => by
       rw [decl.sort_atLevels_closedValue hqp hl]
       exact FieldRel.blockInstance_atLevels hd hqp hl hF'
     rcases HasEq.instCodata_inv hd h hqp hl hR with ⟨hs, S, hS, rfl⟩ | ⟨hs, S, hS, hRb⟩
@@ -448,26 +444,25 @@ theorem ValidEqTerm₀.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Nam
         .codata ⟨h.1, hT', rfl⟩ hqp hl rfl hs rfl S hS
       rw [hi]
       exact ⟨_, _, rfl, (Whnf.inst ..).computes, hs ▸ hF (.prop hP')⟩
-  obtain ⟨rsR, S, o₁, o₂, hSρ, ho, hf₁, hf₂, hN, hRr⟩ := hobs
+  obtain ⟨rsR, S, o₁, o₂, hSρ, ho, hf₁, hf₂, hN, hRr⟩ := related_obs
   obtain ⟨⟨κ₁, hBeq⟩, hres⟩ := (hpos.substLevels Lρ).sound hd
     (hv.destructorsAtClosedLevels hqp hl hadm has T h.2.1) hN hRr
     (fun i D' hi => hXeq D' (Destructors.recursionAt_mem hi)) hSρ ho hf₁ hf₂
-  -- The substitutions of the scope of the destructor, at the levels of the declaration and at the
-  -- levels without variables, are the same.
-  have hcE : ∀ {f : Observations} {a : InstanceArgs 0 [] decl.scope},
+  have scope_levelEquiv : ∀ {f : Observations} {a : InstanceArgs 0 [] decl.scope},
       Subst.LevelEquiv ((hpos.substLevels Lρ).obsSubst f a.toSubst) (hpos.obsSubst f a.toSubst) :=
     fun {f a} {_} x => by
       show Term.LevelEquiv ((hpos.substLevels Lρ).obsSubst f a.toSubst x)
         (hpos.obsSubst f a.toSubst x)
       rw [Destructors.Pos.obsSubst_posSubstLevels]
       exact Term.LevelEquiv.refl _
-  have hbsρ := (EqSubst.substLevels_iff_atLevels L Θ hcE.symm).1 hbs
+  have hbsρ := (EqSubst.substLevels_iff_atLevels L Θ scope_levelEquiv.symm).1 hbs
   have hBE : ∀ {f : Observations} {a : InstanceArgs 0 [] decl.scope}
       {τ : Subst 0 [] (Scope.extend [] ps'.length)},
       Term.LevelEquiv ((B.substLevels Lρ).subst
           (Subst.append ((hpos.substLevels Lρ).obsSubst f a.toSubst) τ))
         ((B.substLevels L).subst (Subst.append (hpos.obsSubst f a.toSubst) τ)) :=
-    (B.closedValues_levelEquiv L (Subst.LevelEquiv.append hcE.symm (Subst.LevelEquiv.refl _))).symm
+    (B.closedValues_levelEquiv L
+      (Subst.LevelEquiv.append scope_levelEquiv.symm (Subst.LevelEquiv.refl _))).symm
   rw [Term.instantiate_eq_subst, Term.instantiate_eq_subst, Term.subst_append, Term.subst_append]
   refine ⟨?_, ?_⟩
   · have hr := hres bs₁ bs₂ hbsρ
@@ -514,8 +509,7 @@ theorem ValidEqTermΓ.obs {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
   obtain ⟨h', hv⟩ := hent.hasCodataType h
   have hctx := has.1
   have hd := hctx.distinct
-  -- The scope of the destructor, substituted, is that of the observations of the terms substituted.
-  have hc : ∀ (σ : Subst 0 [] Γ) (t : Term 0 Γ) (as : InstanceArgs 0 Γ decl.scope) {a}
+  have scope_subst : ∀ (σ : Subst 0 [] Γ) (t : Term 0 Γ) (as : InstanceArgs 0 Γ decl.scope) {a}
       (x : Var Ξ a), (hpos.obsSubstOf D qs ls₁ ps as t x).subst
         (Subst.liftN a.params.length σ) =
         hpos.obsSubstOf D qs ls₁ ps (as.subst σ) (t.subst σ) x :=
@@ -527,7 +521,7 @@ theorem ValidEqTermΓ.obs {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
         (hpos.obsSubstOf D qs ls₁ ps as t)).subst σ =
       (Θ.substLevels (ls₁.getFin hl₁)).subst
         (hpos.obsSubstOf D qs ls₁ ps (as.subst σ) (t.subst σ)) :=
-    fun σ t as => Telescope.subst_subst_of (hc σ t as) _
+    fun σ t as => Telescope.subst_subst_of (scope_subst σ t as) _
   have hA : ∀ (σ : Subst 0 [] Γ) (t : Term 0 Γ) (as : InstanceArgs 0 Γ decl.scope)
       (bs : Args 0 Γ ps'),
       (((B.substLevels (ls₁.getFin hl₁)).subst
@@ -536,7 +530,7 @@ theorem ValidEqTermΓ.obs {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
       ((B.substLevels (ls₁.getFin hl₁)).subst (Subst.liftN _
         (hpos.obsSubstOf D qs ls₁ ps (as.subst σ) (t.subst σ)))).instantiate (bs.subst σ) :=
     fun σ t as bs => by
-      rw [Term.instantiate_subst, Term.subst_subst_of (Subst.liftN_subst_of _ (hc σ t as))]
+      rw [Term.instantiate_subst, Term.subst_subst_of (Subst.liftN_subst_of _ (scope_subst σ t as))]
   have hcl := fun σ₁ σ₂ (hσ : EqSubst sig ι ctx σ₁ σ₂) => by
     have hbs' := hbs.2 σ₁ σ₂ hσ
     rw [hΘ] at hbs'
@@ -936,11 +930,9 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
   let Lρ : Fin decl.levels → Level 0 := fun i => .ofNat (ρ i)
   let I : Instance decl.sorts decl.grades := hqp.inst
   have hDs := hv.destructorsAtClosedLevels hqp hl hadm has
-  -- The instances of the block, at the levels without variables and at the first arguments.
-  let X : Name → Term 0 [] := fun D' =>
+  let blockInst : Name → Term 0 [] := fun D' =>
     ((decl.blockInstance I D' (.identity decl.scope)).atLevels ρ).subst a₁.toSubst
-  -- The observations of a pair of `P`, at the levels without variables.
-  have hobs : ∀ T' ∈ decl.codataTypes, ∀ v w, P T'.name v w →
+  have pair_obs : ∀ T' ∈ decl.codataTypes, ∀ v w, P T'.name v w →
       ∃ (r₁ r₂ : Grade) (ss₁ ss₂ : Terms 0 []) (Ss₁ Ss₂ : States 0 [])
         (gs₁ gs₂ : DestructorBranches 0 []),
         v = .corec r₁ T'.name qs ls ps a₁ ss₁ Ss₁ gs₁ ∧
@@ -974,17 +966,16 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
   · rw [TypeDeclaration.sortAt, Universe.substLevels, hs] at hI
     obtain ⟨S, hS, hU⟩ := hv.codataUnivRel hd hdecl hqp hl hadm has hs
     have hmono := CodataType.BlockMono.of_desRel hd hS
-    -- The relations of the instances, joined with `P`.
     let Y : Name → TermRel := fun D' a b => CodataType.blockRel decl.codataTypes S D' a b ∨ P D' a b
     have hF : ∀ D', D' ∈ decl.names → FieldRel sig ι (decl.sortAt I L).level.closedValue
-        (fun m _ => levelRel sig ι m) .type (X D')
+        (fun m _ => levelRel sig ι m) .type (blockInst D')
         ((CodataType.blockRel decl.codataTypes S D').computed sig ι) := fun D' hD' => by
       obtain ⟨T', hT', rfl⟩ := TypeDeclaration.mem_names_of_codataTypes hT hD'
       exact FieldRel.blockInstance_atLevels hd hqp hl (.univ rfl (hU T' hT').1)
     have hcons : ∀ T' ∈ decl.codataTypes, ∀ a b, P T'.name a b →
         corecRel T'.name (S Y T') a b := by
       intro T' hT' a b hab
-      obtain ⟨r₁, r₂, ss₁, ss₂, Ss₁, Ss₂, gs₁, gs₂, rfl, rfl, hob⟩ := hobs T' hT' a b hab
+      obtain ⟨r₁, r₂, ss₁, ss₂, Ss₁, Ss₂, gs₁, gs₂, rfl, rfl, hob⟩ := pair_obs T' hT' a b hab
       refine ⟨_, _, ⟨r₁, qs, ls, ps, _, a₁, ss₁, Ss₁, gs₁, rfl, rfl⟩,
         ⟨r₂, qs, ls, ps, _, a₂, ss₂, Ss₂, gs₂, rfl, rfl⟩, ?_⟩
       refine DesRel.of_obsRel hd Lρ (T'.body I) (hDs T' hT')
@@ -1020,16 +1011,15 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
   · rw [TypeDeclaration.sortAt, Universe.substLevels, hs] at hI
     obtain ⟨S, hS, hPr⟩ := hv.codataPropRel hd hdecl hqp hl hadm has hs
     have hmono := CodataType.BlockTruthMono.of_desRel hd hS
-    -- The truths of the instances, joined with `P`.
     let Y : Name → Prop := fun D' => CodataType.blockTruth decl.codataTypes S D' ∨ ∃ a b, P D' a b
     have hF : ∀ D', D' ∈ decl.names → FieldRel sig ι (decl.sortAt I L).level.closedValue
-        (fun m _ => levelRel sig ι m) .prop (X D')
+        (fun m _ => levelRel sig ι m) .prop (blockInst D')
         (fun _ _ => CodataType.blockTruth decl.codataTypes S D') := fun D' hD' => by
       obtain ⟨T', hT', rfl⟩ := TypeDeclaration.mem_names_of_codataTypes hT hD'
       exact FieldRel.blockInstance_atLevels hd hqp hl (.prop (hPr T' hT').1)
     have hcons : ∀ T' ∈ decl.codataTypes, (∃ a b, P T'.name a b) → (S Y T').truth := by
       intro T' hT' ⟨a, b, hab⟩
-      obtain ⟨r₁, r₂, ss₁, ss₂, Ss₁, Ss₂, gs₁, gs₂, rfl, rfl, hob⟩ := hobs T' hT' a b hab
+      obtain ⟨r₁, r₂, ss₁, ss₂, Ss₁, Ss₂, gs₁, gs₂, rfl, rfl, hob⟩ := pair_obs T' hT' a b hab
       have hS₁ := DesRel.of_obsRel hd Lρ (T'.body I) (hDs T' hT')
         (fun i hi => by rw [hi]; rfl) (fun i D' hi => by rw [hi]; exact ⟨_, rfl⟩)
         (DesRel.atLevels_of_substLevels hd (hS Y T' hT'))
@@ -1186,16 +1176,14 @@ theorem ValidEqTerm₀.corecBranch {Γ : Scope} {ctx : Context 0 Γ} {decl : Typ
           (hpos.obsSubstOf T.name qs ls ps (as.subst σ₁)
             (Term.corec r T.name qs ls ps (as.subst σ₁) ss₁.terms (Ss.subst σ₁) (gs.subst σ₁)))
           ts.toSubst))) := by
-  -- The scope of the destructor at the first state.
-  have hc := fun (a : Scope.Entry) (x : Var Ξ a) =>
+  have scope_at_state := fun (a : Scope.Entry) (x : Var Ξ a) =>
     hpos.obsSubstOf_corecAt σ₁ r T.name qs ls ps as Ss gs ss₁
       (InstanceArgs.toSubst_rename_subst_append σ₁ as ss₁) x
-  -- The context of the branch at the substitutions and the states.
   have hstate : EqSubst sig ι (ctx.append S) (Subst.append σ₁ ss₁.toSubst)
       (Subst.append σ₂ ss₂.toSubst) :=
     (EqSubst.append_append_iff ctx S _ _ _ _).2 ⟨hσ, hss⟩
   have hτ := (EqSubst.append_append_iff (ctx.append S) _ _ _ _ _).2
-    ⟨hstate, by rw [Telescope.subst_subst_of (fun x => hc _ x)]; exact hts⟩
+    ⟨hstate, by rw [Telescope.subst_subst_of (fun x => scope_at_state _ x)]; exact hts⟩
   have hb := hgv.2 _ _ hτ
   rw [Term.branchResult_corecAt] at hb
   exact hb
@@ -1291,15 +1279,14 @@ theorem ValidEqTermΓ.corec {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
         (.corec r T.name qs ls₁ ps (as₂.subst σ₂) (ss₂.subst σ₂).terms (Ss₂.subst σ₂)
           (gs₂.subst σ₂))
         (.inst T.name qs ls₁ ps (as₁.subst σ₁)) := fun σ₁ σ₂ hσ => by
-    -- The corecursors of the block from equal closed states.
-    let P : Name → TermRel := fun D' v w =>
+    let corecPairs : Name → TermRel := fun D' v w =>
       ∃ (j : Nat) (T' : CodataType decl.sorts decl.grades decl.levels decl.scope)
         (ps'' : List Parameter) (S' : Telescope 0 Γ ps'') (ts₁ ts₂ : Args 0 [] ps''),
         decl.codataTypes[j]? = some T' ∧ T'.name = D' ∧ Ss₁.get j = some ⟨0, ps'', S'⟩ ∧
         EqSubst sig ι (Context.empty.append (S'.subst σ₁)) ts₁.toSubst ts₂.toSubst ∧
         v = .corec r D' qs ls₁ ps (as₁.subst σ₁) ts₁.terms (Ss₁.subst σ₁) (gs₁.subst σ₁) ∧
         w = .corec r D' qs ls₁ ps (as₂.subst σ₂) ts₂.terms (Ss₂.subst σ₂) (gs₂.subst σ₂)
-    refine ValidEqTerm₀.corec hd h₀.1 hv hqp hl₁ hadm (has.2 σ₁ σ₂ hσ) P ?_
+    refine ValidEqTerm₀.corec hd h₀.1 hv hqp hl₁ hadm (has.2 σ₁ σ₂ hσ) corecPairs ?_
       (List.mem_of_getElem? hh)
       ⟨h', T, ps', S₁, ss₁.subst σ₁, ss₂.subst σ₂, hh, rfl, hS₁, hss.2 σ₁ σ₂ hσ, rfl, rfl⟩
     rintro T' hT' v w ⟨j, T'', ps'', S', ts₁, ts₂, hj, hn', hSj, hts, rfl, rfl⟩
@@ -1325,7 +1312,6 @@ theorem ValidEqTermΓ.corec {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
       exact .inl (((ValidEqTerm₀.red_iff hd hred₂).2
         ((ValidEqTerm₀.red_iff hd hred₁).2 hb).symm).symm)
     | some D'' =>
-      -- The type of the result, its state, and the prelude that its positions need.
       obtain ⟨T₃, hT₃, rfl⟩ := TypeDeclaration.mem_names_of_codataTypes hT' (Term.blockName_mem hbn)
       obtain ⟨j₃, hj₃⟩ := List.mem_iff_getElem?.1 hT₃
       obtain ⟨ps₃, S₃, S₃', hS₃, hS₃'⟩ := hSs j₃ T₃ hj₃
@@ -1562,8 +1548,7 @@ theorem ValidEqTerm₀.etaObs (hd : sig.Distinct) {decl : TypeDeclaration} {D : 
   let Lρ : Fin decl.levels → Level 0 := fun i => .ofNat (ρ i)
   let I : Instance decl.sorts decl.grades := hqp.inst
   have hDs := hv.destructorsAtClosedLevels hqp hl hadm has
-  -- The observations at the levels without variables.
-  have hobs' : ∀ (d : Name) (p q ς : Grade) (ps' : List Parameter) (Ξ : Scope)
+  have obs_atLevels : ∀ (d : Name) (p q ς : Grade) (ps' : List Parameter) (Ξ : Scope)
       (Θ : Telescope decl.levels Ξ ps') (B : Term decl.levels (Ξ.extend ps'.length))
       (ψ : ResultOwnership Grade ps'.length) (hpos : (T.body I).Pos d p q ς Ξ Θ B ψ)
       (ts us : Args 0 [] ps'),
@@ -1579,8 +1564,7 @@ theorem ValidEqTerm₀.etaObs (hd : sig.Distinct) {decl : TypeDeclaration} {D : 
     exact (hobs d p q ς ps' Ξ Θ B ψ hpos ts us hτ').levelEquiv (Term.LevelEquiv.refl _)
       (Term.LevelEquiv.refl _) (Term.closedValues_levelEquiv L B (Subst.LevelEquiv.refl _))
   rcases HasEq.instCodata_inv hd h hqp hl hR with ⟨hs, S, hS, rfl⟩ | ⟨hs, S, hS, hRb⟩
-  · -- An instance in a universe: the terms compute to corecursors, whose observations are theirs.
-    have hmono := CodataType.BlockMono.of_desRel hd hS
+  · have hmono := CodataType.BlockMono.of_desRel hd hS
     have hU : ∀ T' ∈ decl.codataTypes, UnivRel sig ι (decl.sortAt I L).level.closedValue
         (fun m _ => levelRel sig ι m) (.inst T'.name qs ls ps as)
         (CodataType.blockRel decl.codataTypes S T'.name) := fun T' hT' =>
@@ -1599,7 +1583,7 @@ theorem ValidEqTerm₀.etaObs (hd : sig.Distinct) {decl : TypeDeclaration} {D : 
         rw [hi]
         exact ⟨_, _, rfl, (Whnf.inst ..).computes,
           FieldRel.blockInstance_atLevels hd hqp hl (.univ rfl (hU T' hT'))⟩)
-      hDS hobs'
+      hDS obs_atLevels
     have hU₁ : (levelRel sig ι (decl.sortAt I L).level.closedValue).univ
         (.inst D qs ls ps as) (CodataType.blockRel decl.codataTypes S T.name) := by
       rw [h.2.2]
@@ -1619,8 +1603,7 @@ theorem ValidEqTerm₀.etaObs (hd : sig.Distinct) {decl : TypeDeclaration} {D : 
     have hrel := CodataType.blockRel_fold hmono hnd h.2.1 ⟨o₁, o₂, hc₁, hc₂, hS₂⟩
     rw [h.2.2] at hrel
     exact ⟨ht.1, fun _ => ⟨_, w₁, w₂, _, hI, hw₁, hw₂, hR, hrel⟩, fun hp => absurd hp hnp⟩
-  · -- A proposition: the observations of the first term make it true.
-    have hmono := CodataType.BlockTruthMono.of_desRel hd hS
+  · have hmono := CodataType.BlockTruthMono.of_desRel hd hS
     have hP : ∀ T' ∈ decl.codataTypes, PropRel sig ι (decl.sortAt I L).level.closedValue
         (fun m _ => levelRel sig ι m) (.inst T'.name qs ls ps as)
         (CodataType.blockTruth decl.codataTypes S T'.name) := fun T' hT' =>
@@ -1638,7 +1621,7 @@ theorem ValidEqTerm₀.etaObs (hd : sig.Distinct) {decl : TypeDeclaration} {D : 
         rw [hi]
         exact ⟨_, _, rfl, (Whnf.inst ..).computes,
           FieldRel.blockInstance_atLevels hd hqp hl (.prop (hP T' hT'))⟩)
-      hDS hobs'
+      hDS obs_atLevels
     have hSp := DesRel.isPer hd (levelRel_isPer_lt hd _) (fun i x hx => by
       cases hr : (T.body I).recursionAt decl.names i with
       | none => rw [hr] at hx; cases hx
@@ -1684,14 +1667,13 @@ theorem ValidEqTermΓ.etaObs {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ
     (has.2 σ₁ σ₁ (hσ.left hctx)) (ht.2 σ₁ σ₁ (hσ.left hctx))
     hu'.right
     fun d p q ς ps' Ξ Θ B ψ hpos ts us hτ => ?_
-  -- The scope of the destructor, substituted, is that of the observations of the term substituted.
-  have hc {a : Scope.Entry} (x : Var Ξ a) := hpos.obsSubstOf_subst σ₁ D qs ls ps as t x
+  have scope_subst {a : Scope.Entry} (x : Var Ξ a) := hpos.obsSubstOf_subst σ₁ D qs ls ps as t x
   have hb := (hobs d p q ς ps' Ξ Θ B ψ hpos).2 _ _
     ((EqSubst.append_append_iff ctx _ σ₁ σ₂ ts.toSubst us.toSubst).2
-      ⟨hσ, by rw [Telescope.subst_subst_of hc]; exact hτ⟩)
+      ⟨hσ, by rw [Telescope.subst_subst_of scope_subst]; exact hτ⟩)
   rw [← Term.subst_append, ← Term.subst_append, ← Term.subst_append, Term.observation_subst,
     Term.observation_subst, Term.observation_subst_args, Term.observation_subst_args,
-    Term.subst_subst_of (Subst.liftN_subst_of _ hc), Term.subst_append] at hb
+    Term.subst_subst_of (Subst.liftN_subst_of _ scope_subst), Term.subst_append] at hb
   exact hb
 
 end

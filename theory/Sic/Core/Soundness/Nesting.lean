@@ -241,13 +241,11 @@ theorem Term.readsBlockNest {α J : Type} {rd : J → Nest α → Nest α → Te
   let τE : Term 0 [] → Subst 0 [] (Scope.extend []
       (List.replicate decl.names.length (⟨.zero, .zero⟩ : Parameter)).length) :=
     fun U => (Args.ofNames (fun _ => U) decl.names).toSubst
-  -- The variables of the context have no position.
-  have hold : ∀ (e : Scope.Entry) (y : Var Γ e), νX (y.weakenN _) = .plain := fun e y => by
+  have context_plain : ∀ (e : Scope.Entry) (y : Var Γ e), νX (y.weakenN _) = .plain := fun e y => by
     show ((decl.blockArgs I as).toSubst₀ (y.weakenN _)).nest mark Nesting.plain = _
     rw [Args.toSubst₀_weakenN]
     rfl
-  -- A type variable has the position that holds its type of the block, and is given its instance.
-  have hnew : ∀ z : Var (Scope.extend []
+  have type_var_position : ∀ z : Var (Scope.extend []
         (List.replicate decl.names.length (⟨.zero, .zero⟩ : Parameter)).length) .var,
       ∃ D, D ∈ decl.names ∧ νX (Ren.liftN _ Ren.empty z) = .direct D ∧
         ∀ σ : Subst 0 [] Γ, τ σ z = ((decl.blockInstance I D as).atLevels ρ).subst σ := fun z => by
@@ -267,15 +265,14 @@ theorem Term.readsBlockNest {α J : Type} {rd : J → Nest α → Nest α → Te
       exact (Subst.append_liftN_empty σ (τ σ) z).symm.trans e.symm
   have hmp : ∀ (g : Name → α) (n : Nest Name), (n.map g).isPlain = n.isPlain := fun g n => by
     cases n <;> rfl
-  -- The substitutions that give the type variables `U₁` and `U₂` are equal.
-  have hE : EqSubst sig ι ((ctx.append (Telescope.sorts κ decl.names.length)).atLevels ρ)
-      (Subst.append σ₁ (τE U₁)) (Subst.append σ₂ (τE U₂)) := by
+  have type_vars_eqSubst :
+      EqSubst sig ι ((ctx.append (Telescope.sorts κ decl.names.length)).atLevels ρ)
+        (Subst.append σ₁ (τE U₁)) (Subst.append σ₂ (τE U₂)) := by
     rw [Context.atLevels, Context.substLevels_append, Telescope.sorts_substLevels]
     refine (EqSubst.append_append_iff _ _ _ _ _ _).2 ⟨hσ, ?_⟩
     rw [Telescope.sorts_subst]
     exact EqSubst.ofNames _ _ _ fun _ _ => hU
-  have hplain := hpl _ _ ((hS.hasType hent hA₀ ρ).2 _ _ hE)
-  -- The two pairs of substitutions, at the nestings of the type variables.
+  have hplain := hpl _ _ ((hS.hasType hent hA₀ ρ).2 _ _ type_vars_eqSubst)
   have hNS : NestSubst sig ι rd ((ctx.append (Telescope.sorts κ decl.names.length)).atLevels ρ)
       (fun x => x) (fun x => (νX x).map f₁) (fun x => (νX x).map f₂)
       (Subst.append σ₁ (τE U₁)) (Subst.append σ₂ (τE U₂))
@@ -285,21 +282,21 @@ theorem Term.readsBlockNest {α J : Type} {rd : J → Nest α → Nest α → Te
         rcases Var.cases_extend _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
         · rw [Subst.append_weakenN, Subst.append_weakenN]
         · obtain rfl := Var.extend_var (Γ := []) (fun y => nomatch y) _ z
-          obtain ⟨D, -, hD, -⟩ := hnew z
+          obtain ⟨D, -, hD, -⟩ := type_var_position z
           rw [hmp, hD] at hx
           exact nomatch hx
       right := fun x hx => by
         rcases Var.cases_extend _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
         · rw [Subst.append_weakenN, Subst.append_weakenN]
         · obtain rfl := Var.extend_var (Γ := []) (fun y => nomatch y) _ z
-          obtain ⟨D, -, hD, -⟩ := hnew z
+          obtain ⟨D, -, hD, -⟩ := type_var_position z
           rw [hmp, hD] at hx
           exact nomatch hx
       var := fun x hx s hr => by
         rcases Var.cases_extend _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
-        · rw [hmp, hold] at hx
+        · rw [hmp, context_plain] at hx
           exact nomatch hx
-        · obtain ⟨D, hDm, hD, hτ⟩ := hnew z
+        · obtain ⟨D, hDm, hD, hτ⟩ := type_var_position z
           rw [Subst.append_liftN_empty, Subst.append_liftN_empty,
             show τE U₁ z = U₁ from Args.ofNames_const_toSubst U₁ decl.names z,
             show τE U₂ z = U₂ from Args.ofNames_const_toSubst U₂ decl.names z] at hr
@@ -310,31 +307,31 @@ theorem Term.readsBlockNest {α J : Type} {rd : J → Nest α → Nest α → Te
           exact hdir D hDm s hr
       secondOrder := fun X _ _ _ hp => by
         rcases Var.cases_extend _ X with ⟨y, rfl⟩ | ⟨z, rfl⟩
-        · rw [hmp, hold] at hp
+        · rw [hmp, context_plain] at hp
           exact nomatch hp
         · exact nomatch Var.extend_var (Γ := []) (fun y => nomatch y) _ z }
   have hr := hread hA₀ decl fresh ρ (fun x => x)
     (fun e x hx => by
       rw [Term.rename_id]
       rcases Var.cases_extend _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
-      · rw [hmp, hold] at hx
+      · rw [hmp, context_plain] at hx
         exact nomatch hx
       · obtain rfl := Var.extend_var (Γ := []) (fun y => nomatch y) _ z
         exact hpos z)
-    hE hNS j (by rw [Term.rename_id]; exact hplain)
+    type_vars_eqSubst hNS j (by rw [Term.rename_id]; exact hplain)
   rw [Term.rename_id] at hr
-  -- The nesting of the field is that of `A₀`, at the nestings of the type variables.
   have hmark : ∀ (g : Name → α), ∀ e ∈ sigT, ∀ D ∈ e.names, (mark D).map g = none :=
     fun g e he D hD => by
       have hn : D ∉ decl.names := fun h => fresh e he D h hD
       show (if D ∈ decl.names then some D else none).map g = none
       simp only [hn, ite_false, Option.map_none]
-  have hnest : ∀ (g : Name → α),
+  have field_nest_eq : ∀ (g : Name → α),
       ((A₀.instantiate (decl.blockArgs I as)).blockNest decl.names).map g =
         A₀.nest (fun _ => none) (fun x => (νX x).map g) := fun g => by
     rw [Term.blockNest, Term.nest_instantiate, Term.nest_map g mark (fun _ _ => rfl) A₀]
     exact Term.nest_of_fresh _ (hmark g) A₀ hA₀
-  rw [hnest, hnest, Term.instantiate_atLevels_subst, Term.instantiate_atLevels_subst]
+  rw [field_nest_eq, field_nest_eq, Term.instantiate_atLevels_subst,
+    Term.instantiate_atLevels_subst]
   exact hr
 
 theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : sig.Distinct)
@@ -379,7 +376,6 @@ theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : s
   obtain ⟨q, l⟩ := κ
   obtain rfl : q = .type := hq
   have hκρ : κ₁.atLevels ρ ≼ Universe.atLevels ρ ⟨.type, l⟩ := Universe.substLevels_bounded _ hκ
-  -- The unit of the prelude is a type of `κ`, for the type variables.
   have hctx : WfCtx sigT ctx := WfCtx.of_append (contextPresuppositions.hasType hA₀)
   have hUnit : HasType sigT ctx (.inst "Unit" [] [l] [] .nil) (.sort ⟨.type, l⟩) :=
     .inst hpre.unit.hasDeclaredType

@@ -716,7 +716,6 @@ theorem WfDestructors.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) 
   case wfDestructors_cons =>
     intro sigT decl J Γ ν as d ns ps ctx p q ς Θ B ψ ds κ₁ κ _ hν hΘ hB hκ hp hds hΘ_ih hB_ih
       hds_ih hent hread fresh ρ Γ' β ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hrec hn hν₀ hpos hE hNS
-    -- What the strict positivity gives of the destructor.
     have hΘav : ∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false →
         ((Θ.rename β).atLevels ρ).Avoids x := fun e x hx =>
       (hpos e x hx).cons_inv.1.substLevels _
@@ -727,9 +726,7 @@ theorem WfDestructors.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) 
     have hdspos : ∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false →
         Destructors.Positive (sigT.PositiveIn decl) (.succ x) (ds.rename (Ren.lift @β)) :=
       fun e x hx => (hpos e x hx).cons_inv.2.2
-    -- The arguments and the result, at the substitutions.
     obtain ⟨hΘ₁, hΘ₂, hΘv, hBv⟩ := WfDestructors.head_valid hS hent hΘ hB ρ hΘav hE hNS
-    -- The result has no position, and the variables with a position do not occur in it.
     have hpl₁ : (B.rename (Ren.liftN ps.length @β)).nest (fun _ => none)
         (Nesting.liftN ps.length @ν₁) = .plain := by
       rw [Term.nest_rename _ (Ren.liftN ps.length @β)
@@ -741,7 +738,7 @@ theorem WfDestructors.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) 
       Nest.eq_plain_of_isPlain ((Term.nest_isPlain_congr
         (Nesting.liftN_isPlain_congr ps.length fun _ x => hNS.isPlain x) _).symm.trans
         (by rw [hpl₁]; rfl))
-    have hBav : ∀ (e : Scope.Entry) (z : Var (Γ'.extend ps.length) e),
+    have result_avoids : ∀ (e : Scope.Entry) (z : Var (Γ'.extend ps.length) e),
         (Nesting.liftN ps.length @ν₁ z).isPlain = false →
         ((B.rename (Ren.liftN ps.length @β)).atLevels ρ).Avoids z := fun e z hz => by
       obtain ⟨x, rfl, hx⟩ := Nesting.exists_of_liftN _ z fun h => by
@@ -749,8 +746,8 @@ theorem WfDestructors.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) 
         exact nomatch hz
       exact (Term.Positive.avoids (ν := Nesting.liftN ps.length @ν₁)
         (by rwa [Nesting.liftN_weakenN]) (hBpos e x (Nest.isPlain_eq_false hx)) hpl₁).substLevels _
-    have hB₁ := fun τ => ((hNS.append (Θ.atLevels ρ) τ τ).term_eq hBav).1
-    have hB₂ := fun τ => ((hNS.append (Θ.atLevels ρ) τ τ).term_eq hBav).2
+    have hB₁ := fun τ => ((hNS.append (Θ.atLevels ρ) τ τ).term_eq result_avoids).1
+    have hB₂ := fun τ => ((hNS.append (Θ.atLevels ρ) τ τ).term_eq result_avoids).2
     rw [Destructors.rename]
     refine R.plain_head hn
       ((Term.nest_substLevels _ _ _).trans hpl₁) ((Term.nest_substLevels _ _ _).trans hpl₂)
@@ -781,7 +778,6 @@ theorem WfDestructors.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) 
       hds_ih hent hread fresh ρ Γ' β ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hrec hn hν₀ hpos hE hNS
     have hds_eq : (ds.rename Ren.weaken).rename (Ren.lift (e := .secondOrder ps ψ) @β) =
         ds.rename (fun x => .succ (β x)) := Destructors.rename_rename_of (fun _ => rfl) ds
-    -- What the strict positivity gives of the destructor.
     have hΘav : ∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false →
         ((Θ.rename β).atLevels ρ).Avoids x := fun e x hx =>
       (hpos e x hx).cons_inv.1.substLevels _
@@ -793,7 +789,6 @@ theorem WfDestructors.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) 
         Destructors.Positive (sigT.PositiveIn decl) (.succ x)
           (ds.rename (fun x => .succ (e' := .secondOrder ps ψ) (β x))) :=
       fun e x hx => hds_eq ▸ (hpos e x hx).cons_inv.2.2
-    -- The arguments and the result, at the substitutions.
     obtain ⟨hΘ₁, hΘ₂, hΘv, hBv⟩ := WfDestructors.head_valid hS hent hΘ hB ρ hΘav hE hNS
     have hEa : ∀ τ₁ τ₂,
         EqSubst sig ι (Context.empty.append (((Θ.rename β).atLevels ρ).subst θ₁)) τ₁ τ₂ →
@@ -803,7 +798,6 @@ theorem WfDestructors.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) 
         rw [Θ.atLevels_rename_subst ρ @β] at hτ
         exact (EqSubst.append_append_iff _ _ _ _ τ₁ τ₂).2 ⟨hE, hτ⟩
     have hκ' : κ₁.atLevels ρ ≼ κ.atLevels ρ := Universe.substLevels_bounded _ hκ
-    -- The destructors after it, whatever the abstractions for it.
     have hrest : ∀ f₁ f₂ : Term 0 (Scope.extend [] ps.length),
         R.dr i (Nesting.lift (e := .secondOrder ps ψ) @ν₁)
           (Nesting.lift (e := .secondOrder ps ψ) @ν₂)
@@ -823,14 +817,12 @@ theorem WfDestructors.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) 
     cases hpl : ((B.rename (Ren.liftN ps.length @β)).nest (fun _ => none)
         (Nesting.liftN ps.length @ν₁)).isPlain with
     | true =>
-      -- The result has no position at these nestings: the variables with a position do not
-      -- occur in it.
       have hpl₁ := Nest.eq_plain_of_isPlain hpl
       have hpl₂ : (B.rename (Ren.liftN ps.length @β)).nest (fun _ => none)
           (Nesting.liftN ps.length @ν₂) = .plain :=
         Nest.eq_plain_of_isPlain ((Term.nest_isPlain_congr
           (Nesting.liftN_isPlain_congr ps.length fun _ x => hNS.isPlain x) _).symm.trans hpl)
-      have hBav : ∀ (e : Scope.Entry) (z : Var (Γ'.extend ps.length) e),
+      have result_avoids : ∀ (e : Scope.Entry) (z : Var (Γ'.extend ps.length) e),
           (Nesting.liftN ps.length @ν₁ z).isPlain = false →
           ((B.rename (Ren.liftN ps.length @β)).atLevels ρ).Avoids z := fun e z hz => by
         obtain ⟨x, rfl, hx⟩ := Nesting.exists_of_liftN _ z fun h => by
@@ -839,13 +831,12 @@ theorem WfDestructors.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) 
         exact (Term.Positive.avoids (ν := Nesting.liftN ps.length @ν₁)
           (by rwa [Nesting.liftN_weakenN]) (hBpos e x (Nest.isPlain_eq_false hx))
           hpl₁).substLevels _
-      have hB₁ := fun τ => ((hNS.append (Θ.atLevels ρ) τ τ).term_eq hBav).1
-      have hB₂ := fun τ => ((hNS.append (Θ.atLevels ρ) τ τ).term_eq hBav).2
+      have hB₁ := fun τ => ((hNS.append (Θ.atLevels ρ) τ τ).term_eq result_avoids).1
+      have hB₂ := fun τ => ((hNS.append (Θ.atLevels ρ) τ τ).term_eq result_avoids).2
       exact R.plain_head hn
         ((Term.nest_substLevels _ _ _).trans hpl₁) ((Term.nest_substLevels _ _ _).trans hpl₂)
         hΘv hΘ₁ hΘ₂ hκ' hBv hB₁ hB₂ fun f₁ f₂ _ => hrest f₁ f₂
     | false =>
-      -- The result has a position: the graph of the nestings reads it.
       have hpl₂ : ((B.rename (Ren.liftN ps.length @β)).nest (fun _ => none)
           (Nesting.liftN ps.length @ν₂)).isPlain = false :=
         (Term.nest_isPlain_congr
@@ -945,8 +936,7 @@ theorem Term.nestReads (hS : TypingSound sig ι) {sigT : Signature}
     cases hpl : (((Term.inst D qs ls ps as).rename β).nest (fun _ => none) @ν₁).isPlain with
     | true => exact hNS.reads_of_plain ρ hpos hpl hr
     | false =>
-      -- The arguments of the instance, at the nestings of the variables.
-      have ih : ∀ {params : Context k Δ}, HasInstanceArgs sigT ctx as params →
+      have args_nestSubst : ∀ {params : Context k Δ}, HasInstanceArgs sigT ctx as params →
           (∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false →
             InstanceArgs.Positive (sigT.PositiveIn decl) D x (as.rename β)) →
           NestSubst sig ι rd (params.atLevels ρ) (fun x => x)
@@ -963,7 +953,7 @@ theorem Term.nestReads (hS : TypingSound sig ι) {sigT : Signature}
           rw [Term.rename] at h
           exact h.inst_args)
         hE (fun x => hNS.isPlain x)
-        (fun has => ih has fun e x hx => by
+        (fun has => args_nestSubst has fun e x hx => by
           have h := hpos e x hx
           rw [Term.rename] at h
           exact h.inst_args)
@@ -1117,8 +1107,6 @@ theorem Reading.readsInstances (R : Reading sig ι α I) (hS : TypingSound sig �
       rfl
     obtain ⟨hall₁, hnest₁⟩ := hall @ν₁ hpl
     obtain ⟨-, hnest₂⟩ := hall @ν₂ hpl₂
-    -- The declared type is a codata type none of whose destructors is recursive, strictly
-    -- positive in its parameters whose arguments have positions.
     have hmark : ∀ {e' : Scope.Entry} (y : Var declF.scope e'),
         (Nesting.ofArgs ((as.rename β).nest (fun _ => none) @ν₁) y).isPlain = false →
         sigT.PositiveIn decl D y.level := fun y hy =>
@@ -1130,7 +1118,7 @@ theorem Reading.readsInstances (R : Reading sig ι α I) (hS : TypingSound sig �
       rcases hD.2 with ⟨T, hT, rfl, -⟩ | ⟨T, hT, rfl, -⟩
       · exact TypeDeclaration.name_mem_names hT
       · exact TypeDeclaration.codata_name_mem_names hT
-    have hcod : ∀ i, sigT.PositiveIn decl D i →
+    have codata_positive : ∀ i, sigT.PositiveIn decl D i →
         ∃ T : CodataType declF.sorts declF.grades declF.levels declF.scope,
           sigT.HasCodataType D declF T ∧ T.positive i = true ∧
             ∀ J, ∀ r ∈ (T.body J).recursion declF.names, r = none := fun i hi => by
@@ -1146,15 +1134,14 @@ theorem Reading.readsInstances (R : Reading sig ι α I) (hS : TypingSound sig �
         subst he
         exact ⟨T, hT, hTp, hTr⟩
     obtain ⟨e₀, y₀, hy₀⟩ := InstanceArgs.exists_ofArgs (fun _ => none) (as.rename β) hall₁
-    obtain ⟨T, hT, -, hTrec⟩ := hcod _ (hmark y₀ hy₀)
+    obtain ⟨T, hT, -, hTrec⟩ := codata_positive _ (hmark y₀ hy₀)
     have hTmark : ∀ {e' : Scope.Entry} (y : Var declF.scope e'),
         (Nesting.ofArgs ((as.rename β).nest (fun _ => none) @ν₁) y).isPlain = false →
         T.positive y.level = true := fun y hy => by
-      obtain ⟨T', hT', hp', -⟩ := hcod _ (hmark y hy)
+      obtain ⟨T', hT', hp', -⟩ := codata_positive _ (hmark y hy)
       obtain ⟨-, hTT⟩ := hdT.hasCodataType_unique hT hT'
       cases hTT
       exact hp'
-    -- Its formation, in the signature before it.
     obtain ⟨sigF, hsuf, hdecl⟩ := hsigT.wfTypeDeclaration hT.1
     have hentF : sig.ValidEntries ι sigF :=
       fun e he => hent e (Signature.subset_of_cons_suffix hsuf he)
@@ -1172,14 +1159,12 @@ theorem Reading.readsInstances (R : Reading sig ι α I) (hS : TypingSound sig �
         rfl
       rw [hinst, hinst] at hr
       rw [hinst, hinst, hnest₁, hnest₂]
-      -- The instance lives in a sort of the reading, which reads it from its destructors.
       obtain ⟨j, hok, hfin⟩ := R.inst
         (νs₁ := (as.rename β).nest (fun _ => none) @ν₁)
         (νs₂ := (as.rename β).nest (fun _ => none) @ν₂)
         (as₁' := ((as.rename β).atLevels ρ).subst σ₁')
         (as₂' := ((as.rename β).atLevels ρ).subst σ₂') hTm hqp hl' (hTrec _) hadm hr
       refine hfin ?_
-      -- The values of the levels of the instance.
       let ρF : Fin declF.levels → Nat := fun i =>
         ((ls.map (Level.atLevels ρ)).getFin hl' i).closedValue
       have hget : ∀ i,
@@ -1194,20 +1179,18 @@ theorem Reading.readsInstances (R : Reading sig ι α I) (hS : TypingSound sig �
         show (ls.getFin hl i).atLevels ρ ≈ _
         rw [← hget i]
         exact Level.equivalence.symm (Level.ofNat_closedValue _)
-      -- The arguments at the first pair are equal arguments of the parameters.
       have eas : ∀ σ : Subst 0 [] Γ', ((as.rename β).atLevels ρ).subst σ =
           (as.atLevels ρ).subst (fun x => σ (β x)) := fun σ => by
         rw [InstanceArgs.atLevels, InstanceArgs.substLevels_rename]
         exact InstanceArgs.subst_rename_of (fun _ => rfl) _
-      have hEF : EqSubst sig ι ((declF.params hqp.inst).atLevels ρF)
+      have args_eqSubst : EqSubst sig ι ((declF.params hqp.inst).atLevels ρF)
           (fun x => (((as.rename β).atLevels ρ).subst σ₁).toSubst x)
           (fun x => (((as.rename β).atLevels ρ).subst σ₂).toSubst x) := by
         rw [eas, eas]
         exact EqSubst.levelEquiv hctxEq ((hS.hasInstanceArgs hent has ρ).2 _ _ hE)
-      -- The destructors of the type, at the nestings of the arguments.
       have hread : ReadsNested sig ι R.rd sigF :=
         ReadsInstances.readsNested hS hentF (Reading.readsInstances R hS sigF hentF)
-      have hdr := WfDestructors.reads R hS hentF hread freshF ρF j (β := fun x => x)
+      have destructors_read := WfDestructors.reads R hS hentF hread freshF ρF j (β := fun x => x)
         (hds _ hadm T hT.2.1) (hTrec _) hok
         (fun e y h => by
           cases hy : (Nesting.ofArgs ((as.rename β).nest (fun _ => none) @ν₁) y).isPlain with
@@ -1218,9 +1201,9 @@ theorem Reading.readsInstances (R : Reading sig ι α I) (hS : TypingSound sig �
         (fun e y hy => by
           rw [Destructors.rename_id_of (fun _ => rfl)]
           exact hpF _ hadm T hT.2.1 y (hTmark y hy))
-        hEF ((ih has).levelEquiv hctxEq)
-      rw [Destructors.rename_id_of (fun _ => rfl)] at hdr
-      exact hdr
+        args_eqSubst ((ih has).levelEquiv hctxEq)
+      rw [Destructors.rename_id_of (fun _ => rfl)] at destructors_read
+      exact destructors_read
 termination_by sigT => sigT.length
 decreasing_by
   have := List.IsSuffix.length_le hsuf

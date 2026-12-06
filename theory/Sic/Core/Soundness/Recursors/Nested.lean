@@ -442,16 +442,13 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
     rw [List.length_append, hl, List.length_map, has₁.length_eq]
   have hl₂' : (ls₂ ++ ms₂.map (·.level)).length = decl.levels + S.length := by
     rw [List.length_append, hl₂, List.length_map, has₂.length_eq]
-  -- The lifting, its type and its destructors.
   let declL := decl.lifting D S nms body
   let TL : CodataType declL.sorts declL.grades declL.levels declL.scope := decl.liftingType D S body
   have hTL : sig.HasCodataType (Lifting.name D S) declL TL := Signature.hasCodataType_lifting hLm
   have hTLmem : TL ∈ declL.codataTypes := hTL.2.1
   have hLf := hord.lifts h.1 hDn hLm
   let I' : Instance (decl.sorts + 1) (decl.liftingGrades S) := hqpL.inst
-  -- The type has no recursive destructor at the instance of the type declaration that each
-  -- instance of the lifting at the qualities and grades of the instance holds.
-  have hFrecAt : ∀ (ms : List (Lifting.Result 0))
+  have type_nonrec_at : ∀ (ms : List (Lifting.Result 0))
       (hpm : Instance.AsMany (decl.sorts + 1) (decl.liftingGrades S) (qs ++ [v.quality])
         (v.grades ps ms)),
       ∀ T' ∈ decl.codataTypes, T'.name = D →
@@ -460,9 +457,8 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
     cases eq_of_heq (hd.hasCodataType_unique ⟨h.1, hT', hn'⟩ h).2
     rw [hqp.lifted_inst hpm]
     exact hrec
-  have hFrec := hFrecAt ms₁ hqpL
+  have hFrec := type_nonrec_at ms₁ hqpL
   have hrecL : ∀ r ∈ (TL.body I').recursion declL.names, r = none := hLf.recursion I' hFrec
-  -- The observations of the results.
   let L := ls.getFin hl
   let L₂ := ls₂.getFin hl₂
   let L' := (ls ++ ms₁.map (·.level)).getFin hl'
@@ -497,20 +493,18 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
     have ht₁ : t₁.rename ρ₁.ren = t₁ := Term.rename_id_of hid₁ t₁
     rw (transparency := .default) [ht₁] at hΘeq hBL
     obtain ⟨SΘ, hΘ, hsound⟩ := horacle ls₂ as₂ d' p q ς ps₁ Ξ Θ B ψ hpos
-    -- The arguments of the destructor of the lifting are those of the destructor of the type.
-    have hΘ'' : TelRel sig ι nL (fun m _ => levelRel sig ι m) .type (fun _ => .plain)
+    have lifting_args : TelRel sig ι nL (fun m _ => levelRel sig ι m) .type (fun _ => .plain)
         (((Θ.substLevels L).subst (hpos.obsSubstOf D qs ls ps as t₁)).scale
           (v.recursion * mr.factor)) SΘ' := by
       have e := hΘeq
       rw [Telescope.rename_id_of hid₁] at e
       exact e ▸ hΘ'
     have hSS := TelRel.unique hd (levelRel_isPer_lt hd _)
-      (TelRel.levelLe (Nat.le_max_left nL n) hΘ'') _ _
+      (TelRel.levelLe (Nat.le_max_left nL n) lifting_args) _ _
       (TelRel.levelLe (Nat.le_max_right nL n) (hΘ.scale (v.recursion * mr.factor)))
     obtain ⟨ts, hts⟩ := Args.exists_terms_map (Parameter.scale (v.recursion * mr.factor)) ps₁ ts'
     obtain ⟨us, hus⟩ := Args.exists_terms_map (Parameter.scale (v.recursion * mr.factor)) ps₁ us'
     have hSΘ : SΘ ts.terms us.terms := (hSS _ _).1 (hts ▸ hus ▸ hts')
-    -- The results of the observations, at the arguments.
     have hφ₁ : (fun E => ((φ₁ E).rename (Ren.lift (Ren.weakenN ps₁.length))).subst
         (Subst.lift ts.toSubst)) = φ₁ := funext fun E => Term.subst_lift_toSubst_rename ts (φ₁ E)
     have hφ₂ : (fun E => ((φ₂ E).rename (Ren.lift (Ren.weakenN ps₁.length))).subst
@@ -535,7 +529,6 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
       Term.subst_toSubst_cast _ _ ts ts' hts, Term.subst_append] at hL'
     have hE := hsound ts us hSΘ _ _ _ _ mr hsim' hN₁ hN₂ hL' (hF'.validType hd hvB)
     have hFg : F' (g₁.subst ts.toSubst) (g₂.subst us.toSubst) := hF'.of_validEqTerm hvB hE
-    -- The observations of the corecursors step to their branches.
     have hiL : declL.codataCases[i]? = some (0, TL, d') := by
       show (List.map (fun c => (0, TL, c)) nms ++ [])[i]? = _
       rw [List.append_nil, List.getElem?_map, hi]
@@ -543,25 +536,23 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
     have hrecN : (TL.body I').resultName declL.names d' = none :=
       (hpos'.resultName declL.names (hd.destructors_nodup hTL)).trans
         (hLf.blockName_pos I' hFrec hpos')
-    -- The destructor has no result of the block at the instance of the second side either.
     let I₂' : Instance (decl.sorts + 1) (decl.liftingGrades S) := hqpL₂.inst
     obtain ⟨_, _, _, _, _, _, _, _, ⟨hpos₂'⟩⟩ := Destructors.exists_pos (TL.body I₂') hpos'.mem
     have hrecN₂ : (TL.body I₂').resultName declL.names d' = none :=
       (hpos₂'.resultName declL.names (hd.destructors_nodup hTL)).trans
-        (hLf.blockName_pos I₂' (hFrecAt ms₂ hqpL₂) hpos₂')
-    have hr₁ : ∀ w, Computesι sig ι ((o₁' d' _).subst ts'.toSubst) w ↔
+        (hLf.blockName_pos I₂' (type_nonrec_at ms₂ hqpL₂) hpos₂')
+    have corec₁_steps : ∀ w, Computesι sig ι ((o₁' d' _).subst ts'.toSubst) w ↔
         Computesι sig ι (g₁.subst ts.toSubst) w := fun w => by
       subst he₁
       rw [Term.observation_subst_args, ← hts]
       exact Computesι.red_iff hd (Red.beta_stateless hTL hqpL hl' hiL hrecN hg₁ ts)
-    have hr₂ : s' = .prop ∨ ∀ w, Computesι sig ι ((o₂' d' _).subst us'.toSubst) w ↔
+    have corec₂_steps : s' = .prop ∨ ∀ w, Computesι sig ι ((o₂' d' _).subst us'.toSubst) w ↔
         Computesι sig ι (g₂.subst us.toSubst) w := hO.imp_right fun hO' w =>
       (hO' d' _ us'.toSubst w).trans (by
         subst he₂
         rw [Term.observation_subst_args, ← hus]
         exact Computesι.red_iff hd (Red.beta_stateless hTL hqpL₂ hl₂' hiL hrecN₂ hg₂ us))
-    exact (hF'.congr_computes (hr₂.elim .inl fun h₂ => .inr ⟨hr₁, h₂⟩)).2 hFg
-  -- The meaning of the instance lifted.
+    exact (hF'.congr_computes (corec₂_steps.elim .inl fun h₂ => .inr ⟨corec₁_steps, h₂⟩)).2 hFg
   obtain ⟨-, vA, -, R, hcA, -, hR, -, -⟩ := id hA'
   have hIA : Computesι sig ι
       (.inst (Lifting.name D S) (qs ++ [v.quality]) (ls ++ ms₁.map (·.level))

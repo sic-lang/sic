@@ -381,7 +381,6 @@ theorem EqSubst.isPer : {Γ : Scope} → (ctx : Context 0 Γ) → ValidCtx₀ si
       (EqSubst.append_append_iff (sig := sig) (ι := ι) ctx Θ σ₁ σ₂ τ₁ τ₂).2 ⟨h, hτ⟩
     have unapp := fun {σ₁ σ₂ τ₁ τ₂} h =>
       ((EqSubst.append_append_iff (sig := sig) (ι := ι) ctx Θ σ₁ σ₂ τ₁ τ₂).1 h).2
-    -- `eq(Θ[σ])` is a partial equivalence relation when `(σ, σ) ∈ eq(Γ)`.
     have symΘ : ∀ {σ τ₁ τ₂}, EqSubst sig ι ctx σ σ →
         EqSubst sig ι (Context.empty.append (Θ.subst σ)) τ₁ τ₂ →
         EqSubst sig ι (Context.empty.append (Θ.subst σ)) τ₂ τ₁ :=
@@ -391,7 +390,6 @@ theorem EqSubst.isPer : {Γ : Scope} → (ctx : Context 0 Γ) → ValidCtx₀ si
         EqSubst sig ι (Context.empty.append (Θ.subst σ)) τ₂ τ₃ →
         EqSubst sig ι (Context.empty.append (Θ.subst σ)) τ₁ τ₃ :=
       fun hσ h₁₂ h₂₃ => unapp (transΓΘ _ _ _ (app hσ h₁₂) (app hσ h₂₃))
-    -- `A[σ₁⇑][τ₁] ≡ A[σ₂⇑][τ₂]` for equal substitutions of `Γ, Θ`.
     have hAapp : ∀ {σ₁ σ₂ τ₁ τ₂}, EqSubst sig ι ctx σ₁ σ₂ →
         EqSubst sig ι (Context.empty.append (Θ.subst σ₁)) τ₁ τ₂ →
         ValidEqType₀ sig ι ((A.subst (Subst.liftN ps.length σ₁)).subst τ₁)

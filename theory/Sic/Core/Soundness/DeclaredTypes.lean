@@ -450,8 +450,6 @@ theorem ValidEqFields₀.telRel (hd : sig.Distinct) {κ : Universe 0} {names : L
   | [], _, .nil, .nil, _ => ⟨FieldsRel.nil, .nil, .nil⟩
   | _ :: _, rs, .cons q₁ p A₁ Θ₁, .cons q₂ _ A₂ Θ₂, h => by
     have ih := levelRel_isPer_lt (ι := ι) hd κ.level.closedValue
-    -- A first field whose nesting has a position, read by the graph of the nestings, and a rest
-    -- that does not depend on it.
     have hnested : rs 0 ≠ .plain →
         (∃ F, NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality κ.quality
             ((rs 0).map fun D => (inst₁ D, Rf D)) A₁ F ∧
@@ -558,8 +556,6 @@ theorem ValidEqFields₀.runTelRel (hd : sig.Distinct) (P : Program) {κ : Unive
           ((rs (i + 1)).map fun D => (inst D, Rf D))
           ((rs (i + 1)).map fun D => (inst D, Rf D)) :=
       fun _ _ => Nest.rel₃_refl (fun _ _ _ _ => .rfl) _
-    -- A first field whose nesting has a position, read by the graph of the nestings, and a rest
-    -- that does not depend on it.
     have hnested : rs 0 ≠ .plain →
         (∃ R, RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
             ((rs 0).map fun D => (inst₁ D, Rf D)) A₁ R ∧
@@ -1014,8 +1010,7 @@ theorem FieldRel.atArgs_head (hd : sig.Distinct) {m n : Nat} {s : Quality} {ps :
   have ih := levelRel_isPer_lt (ι := ι) hd n
   have hT := TelRel.eqSubst_iff_plain hd hT₁
   have hSp := TelRel.isPer hd (levelRel_isPer_lt hd m) (fun _ => .plain) hT₁
-  -- A type equal to the result at `θ₁` and the arguments `ts` has the equality at `ts`.
-  have hres : ∀ (ts : Args 0 [] ps) (A : Term 0 []),
+  have equal_type_has_eq : ∀ (ts : Args 0 [] ps) (A : Term 0 []),
       ValidEqTerm₀ sig ι (B.subst (Subst.append θ₁ ts.toSubst)) A (.sort κ₁) →
       (∃ v, Computesι sig ι (B.subst (Subst.append θ₁ ts.toSubst)) v) ∧
       (∀ v, Computesι sig ι (B.subst (Subst.append θ₁ ts.toSubst)) v →
@@ -1028,26 +1023,27 @@ theorem FieldRel.atArgs_head (hd : sig.Distinct) {m n : Nat} {s : Quality} {ps :
       rw [FieldRel.atArgs_eq hd ih hw₁ hF₁]
       exact ⟨⟨w₁, hw₁⟩, fun v hv => (Computesι.det hd hw₁ hv) ▸ hF₁,
         fun v hv => (Computesι.det hd hw₂ hv) ▸ hF₂⟩
-  -- The results at `θ₁` and equal arguments are equal types.
-  have hBB : ∀ ts us : Args 0 [] ps, SΘ ts.terms us.terms →
+  have results_equal : ∀ ts us : Args 0 [] ps, SΘ ts.terms us.terms →
       ValidEqTerm₀ sig ι (B.subst (Subst.append θ₁ ts.toSubst))
         (B.subst (Subst.append θ₁ us.toSubst)) (.sort κ₁) := fun ts us hts =>
     have huu := hSp.right hts
     (hB _ _ ((hT ts us).1 hts)).trans (hB _ _ ((hT us us).1 huu)).symm
-  refine ⟨fun ts hts => ⟨(hres ts _ (hBB ts ts hts)).1, (hres ts _ (hBB ts ts hts)).2.1⟩,
+  refine ⟨fun ts hts => ⟨(equal_type_has_eq ts _ (results_equal ts ts hts)).1,
+      (equal_type_has_eq ts _ (results_equal ts ts hts)).2.1⟩,
     fun ts hts => ?_, fun ts us hts t u => ?_, fun f₁ f₂ hf τ₁ τ₂ hτ => ?_⟩
-  · have h := hres ts _ (hB _ _ ((hT ts ts).1 hts))
+  · have h := equal_type_has_eq ts _ (hB _ _ ((hT ts ts).1 hts))
     obtain ⟨w₁, w₂, -, -, hw₂, -⟩ := (hB _ _ ((hT ts ts).1 hts)).fieldRel hq hn
     exact ⟨⟨w₂, hw₂⟩, h.2.2⟩
   · obtain ⟨ts', us', rfl, rfl, -⟩ := hT₁.to_eqSubst_plain hd _ _ hts
     have huu := hSp.right hts
-    obtain ⟨⟨w', hw'⟩, -⟩ := hres us' _ (hBB us' us' huu)
-    rw [FieldRel.atArgs_eq hd ih (ts := us') hw' ((hres ts' _ (hBB ts' us' hts)).2.2 w' hw')]
+    obtain ⟨⟨w', hw'⟩, -⟩ := equal_type_has_eq us' _ (results_equal us' us' huu)
+    rw [FieldRel.atArgs_eq hd ih (ts := us') hw'
+      ((equal_type_has_eq ts' _ (results_equal ts' us' hts)).2.2 w' hw')]
   · obtain ⟨ts, rfl⟩ := Subst.exists_args ps @τ₁
     obtain ⟨us, rfl⟩ := Subst.exists_args ps @τ₂
     have hts := (hT ts us).2 hτ
     have htt := hSp.left hts
-    obtain ⟨⟨w, hw⟩, hF, -⟩ := hres ts _ (hBB ts ts htt)
+    obtain ⟨⟨w, hw⟩, hF, -⟩ := equal_type_has_eq ts _ (results_equal ts ts htt)
     exact (hF w hw).validEqTerm hd hw (hf _ _ hts)
 
 theorem RunFieldRel.atArgs_head (hd : sig.Distinct) (P : Program) {m n : Nat}
@@ -1162,8 +1158,7 @@ theorem ValidTypeDeclaration.fieldsRel (hd : sig.Distinct) {decl : TypeDeclarati
     TelRel.unique hd (levelRel_isPer_lt hd _) h' _ _ h₁'
   rw [hS]
   refine ⟨h₁', h₂', fun hRf hI => ?_⟩
-  -- The positions hold the instances of the block, up to the values of their levels.
-  have hτ : ∀ i, Nest.All
+  have positions_hold_block : ∀ i, Nest.All
       (fun x : NestLeaf => NestRel sig ι
         (((decl.sort hqp.inst).atLevels
           fun i => (ls.getFin hl i).closedValue).level.closedValue)
@@ -1175,14 +1170,15 @@ theorem ValidTypeDeclaration.fieldsRel (hd : sig.Distinct) {decl : TypeDeclarati
         NestRel.levelEquiv hd (levelRel_levelInvariant_lt hd _) (hRf D hD)
           (decl.blockInstance_atLevels_subst hqp hl as₁ D).symm .plain)
       (Telescope.nestAt_all decl.names _ i)
-  -- The types of the nested fields are terms of a sort, since the instances of the block are.
-  have hH := hF.nestHeads fun D hD => (hI D hD).blockInstance_atLevels_sort hqp hl
+  have nested_in_sort := hF.nestHeads fun D hD => (hI D hD).blockInstance_atLevels_sort hqp hl
   refine ⟨fun ts us => (TelRel.eqSubst_iff hd h₁
-    (hH.imp fun _ h => h.elim fun _ h => Nest.map_eq_inst h) hτ ts us).trans
+    (nested_in_sort.imp fun _ h => h.elim fun _ h => Nest.map_eq_inst h) positions_hold_block
+      ts us).trans
       (c.eqSubst_fields_atLevels hqp hl as₁),
     fun fs₁ fs₂ hs => ?_⟩
   obtain ⟨ts, us, rfl, rfl, hts⟩ := TelRel.to_eqSubst hd h₁
-    (hH.imp fun _ h => h.elim fun _ h => Nest.map_eq_inst h) hτ fs₁ fs₂ hs
+    (nested_in_sort.imp fun _ h => h.elim fun _ h => Nest.map_eq_inst h) positions_hold_block
+    fs₁ fs₂ hs
   exact ⟨ts, us, rfl, rfl, (c.eqSubst_fields_atLevels hqp hl as₁).1 hts⟩
 
 theorem ValidTypeDeclaration.runUnivRel (hd : sig.Distinct) {decl : TypeDeclaration}
@@ -1323,9 +1319,9 @@ theorem ValidTypeDeclaration.univRel (hd : sig.Distinct) {decl : TypeDeclaration
       ((DataType.blockRel decl.dataTypes S D).computed sig ι) := fun D hD => by
     obtain ⟨T', hT', rfl⟩ := TypeDeclaration.mem_names_of_dataTypes hT hD
     exact .plain (hI _) (hF T' hT')
-  -- The instances of the block are equal types of its sort, which the nested fields read.
-  have hV : ∀ D ∈ decl.names, ValidEqTerm₀ sig ι (.inst D qs ls ps as₁) (.inst D qs ls ps as₂)
-      (.sort (decl.sortAt hqp.inst (ls.getFin hl))) := fun D hD => by
+  have block_equal_types : ∀ D ∈ decl.names,
+      ValidEqTerm₀ sig ι (.inst D qs ls ps as₁) (.inst D qs ls ps as₂)
+        (.sort (decl.sortAt hqp.inst (ls.getFin hl))) := fun D hD => by
     obtain ⟨T', hT', rfl⟩ := TypeDeclaration.mem_names_of_dataTypes hT hD
     show ValidEqTerm₀ sig ι _ _ (.sort ⟨(decl.sort hqp.inst).quality,
       (decl.sortAt hqp.inst (ls.getFin hl)).level⟩)
@@ -1336,7 +1332,7 @@ theorem ValidTypeDeclaration.univRel (hd : sig.Distinct) {decl : TypeDeclaration
         ⟨_, levelRel_run_iff.2 (hR T' hT').1, levelRel_run_iff.2 (hR T' hT').2⟩
   obtain ⟨-, -, hiff⟩ :=
     hS₀ (fun D => (DataType.blockRel decl.dataTypes S D).computed sig ι) T hT c hc
-  obtain ⟨hof, hto⟩ := hiff hRf hV
+  obtain ⟨hof, hto⟩ := hiff hRf block_equal_types
   refine ⟨hof, hto, fun fs₁ fs₂ h => ?_⟩
   have hper : IsPer (S (DataType.blockRel decl.dataTypes S) c) :=
     TelRel.isPer hd ih (fun i => Nest.All.map_rel₃ (fun D hD => by
@@ -1418,9 +1414,9 @@ theorem ValidTypeDeclaration.propRel (hd : sig.Distinct) {decl : TypeDeclaration
       (fun _ _ => DataType.blockTruth decl.dataTypes S D) := fun D hD => by
     obtain ⟨T', hT', rfl⟩ := TypeDeclaration.mem_names_of_dataTypes hT hD
     exact .plain (hI _) (.prop (hP T' hT').1)
-  -- The instances of the block are equal propositions of its sort, which the nested fields read.
-  have hV : ∀ D ∈ decl.names, ValidEqTerm₀ sig ι (.inst D qs ls ps as₁) (.inst D qs ls ps as₂)
-      (.sort (decl.sortAt hqp.inst (ls.getFin hl))) := fun D hD => by
+  have block_equal_props : ∀ D ∈ decl.names,
+      ValidEqTerm₀ sig ι (.inst D qs ls ps as₁) (.inst D qs ls ps as₂)
+        (.sort (decl.sortAt hqp.inst (ls.getFin hl))) := fun D hD => by
     obtain ⟨T', hT', rfl⟩ := TypeDeclaration.mem_names_of_dataTypes hT hD
     show ValidEqTerm₀ sig ι _ _ (.sort ⟨(decl.sort hqp.inst).quality,
       (decl.sortAt hqp.inst (ls.getFin hl)).level⟩)
@@ -1428,7 +1424,7 @@ theorem ValidTypeDeclaration.propRel (hd : sig.Distinct) {decl : TypeDeclaration
     exact ValidEqTerm₀.ofProp hd (Whnf.inst ..).computes (Whnf.inst ..).computes
       (levelRel_prop_iff.2 (hP T' hT').1) (levelRel_prop_iff.2 (hP T' hT').2)
   obtain ⟨hof, hto⟩ :=
-    (hS₀ (fun D _ _ => DataType.blockTruth decl.dataTypes S D) T hT c hc).2.2 hRf hV
+    (hS₀ (fun D _ _ => DataType.blockTruth decl.dataTypes S D) T hT c hc).2.2 hRf block_equal_props
   have hper : IsPer (S (DataType.blockTruth decl.dataTypes S) c) :=
     TelRel.isPer hd ih (fun i => Nest.map_rel₃ (r := fun (x : NestLeaf) _ _ => IsPer x.2)
       (fun _ => ⟨id, fun h _ => h⟩) _) (hS₀ _ T hT c hc).1

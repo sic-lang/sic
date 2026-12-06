@@ -210,8 +210,7 @@ theorem ValidEqTerm₀.recursor_block {sigT : Signature} {Γ : Scope} {ctx : Con
       obtain ⟨j, hj⟩ := List.mem_iff_getElem?.1 hT'
       rw [hidx j T' hj]
       exact hCs j T' hj
-  -- The motive of a type of the block in the motives substituted is its motive, substituted.
-  have hK : ∀ τ : Subst 0 [] Γ, ∀ D' ∈ decl.names, ∀ C,
+  have motive_subst : ∀ τ : Subst 0 [] Γ, ∀ D' ∈ decl.names, ∀ C,
       (Cs₁.subst τ).get (decl.names.idxOf D') = some ⟨0, C⟩ → ∃ j T' C',
         decl.dataTypes[j]? = some T' ∧ T'.name = D' ∧ Cs₁.get j = some ⟨0, C'⟩ ∧
           C = C'.subst (Subst.lift τ) := by
@@ -222,11 +221,7 @@ theorem ValidEqTerm₀.recursor_block {sigT : Signature} {Γ : Scope} {ctx : Con
     rw [hidx j T' hj, Motives.get_subst τ hC''] at hC'
     cases hC'
     exact ⟨j, T', C', hj, rfl, hC'', rfl⟩
-  -- The branches of a constructor, at equal substitutions of the context, at equal arguments of its
-  -- fields, related at the fields whose nestings have a position by relations whose terms have
-  -- recursive results equal in their motives, are equal terms of the motive at the constructor, and
-  -- the recursors on the constructor step to them.
-  have hbranch : ∀ τ₁ τ₂ : Subst 0 [] Γ, EqSubst sig ι ctx τ₁ τ₂ → ∀ T' ∈ decl.dataTypes,
+  have branches_equal : ∀ τ₁ τ₂ : Subst 0 [] Γ, EqSubst sig ι ctx τ₁ τ₂ → ∀ T' ∈ decl.dataTypes,
       ∀ con ∈ T'.constructors, ∀ C' : Term 0 (.var :: Γ),
       Cs₁.get (decl.names.idxOf T'.name) = some ⟨0, C'⟩ →
       ∀ ts₁ ts₂ : Args 0 [] (con.params hqp.inst),
@@ -286,8 +281,7 @@ theorem ValidEqTerm₀.recursor_block {sigT : Signature} {Γ : Scope} {ctx : Con
   have htσ : ValidEqTerm₀ sig ι t₁ t₁ (.inst T.name qs ls₁ ps (as₁.subst σ₁)) :=
     ht'.trans ht'.symm
   cases hs : (decl.sort hqp.inst).quality
-  · -- An instance in a universe: induction on `(eq_μ)`.
-    obtain ⟨S, hU, hval, hmono, -, hnest, hiff⟩ := hv.univRel hd hdecl hqp hl₁ hadm hasσ hs
+  · obtain ⟨S, hU, hval, hmono, -, hnest, hiff⟩ := hv.univRel hd hdecl hqp hl₁ hadm hasσ hs
     let X : Name → TermRel := fun D' a b => DataType.blockRel decl.dataTypes S D' a b ∧
       ∀ C' : Term 0 (.var :: Γ), Cs₁.get (decl.names.idxOf D') = some ⟨0, C'⟩ → ValidEqTerm₀ sig ι
         (.recursor r ς χ D' qs ls₁ ps (as₁.subst σ₁) a κ (Cs₁.subst σ₁) (us₁.subst σ₁))
@@ -309,7 +303,7 @@ theorem ValidEqTerm₀.recursor_block {sigT : Signature} {Γ : Scope} {ctx : Con
         intro D' b hb a₁ a₂ hX
         obtain ⟨hD', C, hC, rfl⟩ := Lifting.ofMotives_block_inv hb
         rw [Term.recursorAt_subst₀, Term.recursorAt_subst₀]
-        obtain ⟨j'', T'', C'', hj'', rfl, hC'', rfl⟩ := hK σ₁ D' hD' C hC
+        obtain ⟨j'', T'', C'', hj'', rfl, hC'', rfl⟩ := motive_subst σ₁ D' hD' C hC
         obtain ⟨v', w', hv', hw', hXvw⟩ := hX
         have hT'' := List.mem_of_getElem? hj''
         have hP := hXvw.2 C'' ((hidx j'' T'' hj'').symm ▸ hC'')
@@ -319,7 +313,7 @@ theorem ValidEqTerm₀.recursor_block {sigT : Signature} {Γ : Scope} {ctx : Con
         have hP' := hP.conv ((hCv j'' T'' C'' hj'' hC'').motive hσ₁ hvt)
         exact (ValidEqTerm₀.redStar_iff hd (RedStar.recursor hv'.1)).2
           ((ValidEqTerm₀.redStar_iff hd (RedStar.recursor hw'.1)).2 hP'.symm).symm
-      obtain ⟨v₁, v₂, hb, hr₁, hr₂⟩ := hbranch σ₁ σ₂ hσ T' hT' con hcon C' hC' ts₁ ts₂
+      obtain ⟨v₁, v₂, hb, hr₁, hr₂⟩ := branches_equal σ₁ σ₂ hσ T' hT' con hcon C' hC' ts₁ ts₂
         (by rw [Constructor.fieldsAt_subst]; exact hts) _ .type _ hQ
         (fun D' a a' b b' h => by
           rcases h with h | ⟨ha, hb⟩
@@ -347,8 +341,7 @@ theorem ValidEqTerm₀.recursor_block {sigT : Signature} {Γ : Scope} {ctx : Con
     have hP' := hP.conv (hCv₀.motive hσ₁ hwt)
     exact (ValidEqTerm₀.redStar_iff hd (RedStar.recursor hw₁.1)).2
       ((ValidEqTerm₀.redStar_iff hd (RedStar.recursor hw₂.1)).2 hP'.symm).symm
-  · -- A proposition: induction on `(true_μ)`.
-    obtain ⟨S, hP, hmono, -, hnest, hiff⟩ := hv.propRel hd hdecl hqp hl₁ hadm hasσ hs
+  · obtain ⟨S, hP, hmono, -, hnest, hiff⟩ := hv.propRel hd hdecl hqp hl₁ hadm hasσ hs
     have hP' := levelRel_prop_iff.2 (hP T hT).1
     have hprop : ComputesToProp sig ι (.inst T.name qs ls₁ ps (as₁.subst σ₁)) :=
       ⟨_, hI _, _, _, hP'⟩
@@ -389,11 +382,11 @@ theorem ValidEqTerm₀.recursor_block {sigT : Signature} {Γ : Scope} {ctx : Con
         intro D' b hb a₁ a₂ hB
         obtain ⟨hD', C, hC, rfl⟩ := Lifting.ofMotives_block_inv hb
         rw [Term.recursorAt_subst₀, Term.recursorAt_subst₀]
-        obtain ⟨j'', T'', C'', hj'', rfl, hC'', rfl⟩ := hK σ₁ D' hD' C hC
+        obtain ⟨j'', T'', C'', hj'', rfl, hC'', rfl⟩ := motive_subst σ₁ D' hD' C hC
         have ha₁ := hvalP T'' (List.mem_of_getElem? hj'') a₁ hB.1
         exact (hB.2 C'' ((hidx j'' T'' hj'').symm ▸ hC'') a₁ ha₁).prop_any hd
           ((hCv j'' T'' C'' hj'' hC'').motive_prop hσ₁ ha₁)
-      obtain ⟨v₁, v₂, hb, -, -⟩ := hbranch σ₁ σ₁ hσ₁ T' hT' con hcon C' hC' ts₁ ts₁
+      obtain ⟨v₁, v₂, hb, -, -⟩ := branches_equal σ₁ σ₁ hσ₁ T' hT' con hcon C' hC' ts₁ ts₁
         (by rw [Constructor.fieldsAt_subst]; exact hts) _ .prop _ hQ
         (fun _ _ _ _ _ _ => Iff.rfl) (hnest B T' hT' con hcon _ _ hfs)
       obtain ⟨i, j, hi, hj⟩ := TypeDeclaration.exists_cases hT' hcon
@@ -593,8 +586,7 @@ theorem ValidEqTermΓ.etaCtor {sigT : Signature} {Γ : Scope} {ctx : Context 0 �
   cases Computesι.det hd hcv hI
   have hasσ := has.2 σ₁ σ₁ hσ₁
   cases hs : (decl.sort hqp.inst).quality
-  · -- An instance in a universe: the term computes to the constructor, at both substitutions.
-    obtain ⟨S, hU, -, hmono, hrec, -, hiff⟩ := hv.univRel hd hdecl hqp hl hadm hasσ hs
+  · obtain ⟨S, hU, -, hmono, hrec, -, hiff⟩ := hv.univRel hd hdecl hqp hl hadm hasσ hs
     have hU' := levelRel_univ_iff.2 (hU T hT).1
     have hnp := Computesι.not_computesToProp hd hI hU'
     obtain ⟨v', w₁, w₂, R', hv', hw₁, hw₂, hR', hrel⟩ := ht'.2.1 hnp
@@ -625,8 +617,7 @@ theorem ValidEqTermΓ.etaCtor {sigT : Signature} {Γ : Scope} {ctx : Context 0 �
       exact hb
     exact ((ValidEqTerm₀.redStar_iff hd (RedStar.recursor hw₂.1)).2
       ((ValidEqTerm₀.red_iff hd (Red.iota_subst₀ hsig hi σ₂ hqp hl ts₂ hu hr)).2 hbr.symm)).symm
-  · -- A proposition: the motive is one, which `e` proves.
-    obtain ⟨s, l⟩ := κ
+  · obtain ⟨s, l⟩ := κ
     have hs' : s = .prop := hκ hs (List.ne_nil_of_mem (List.mem_of_getElem? hi))
     subst hs'
     have ht₁ := ht.2 σ₁ σ₁ hσ₁

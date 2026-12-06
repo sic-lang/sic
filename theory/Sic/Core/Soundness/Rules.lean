@@ -1005,12 +1005,11 @@ theorem ValidEqTerm₀.equality {s : Quality} {l₁ l₂ : Level 0} {A₁ A₂ t
     ⟨fun h => ((ht.2.symm hd).trans hd (h.trans hd hu.2)).conv hd hAA,
       fun h => ht.2.trans hd ((h.conv hd hAA.symm).trans hd (hu.2.symm hd))⟩
   have hl₂ : l₂.closedValue = l₁.closedValue := (hl Fin.elim0).symm
-  -- The types compute to types of `s_l₁` that the relation of this sort relates, which `(ty_∼)`
-  -- reads at the level of `l₁`, and so at that of `l₂`.
   obtain ⟨-, hcl⟩ := hA
   obtain ⟨v, w, R, hv, hw, hR, hvw⟩ := hcl.sort_inv
-  have hP : ∃ b₁ b₂, (levelRel sig ι l₁.closedValue).prop (.equality s l₁ A₁ t₁ u₁) b₁ ∧
-      (levelRel sig ι l₁.closedValue).prop (.equality s l₂ A₂ t₂ u₂) b₂ := by
+  have equalities_props :
+      ∃ b₁ b₂, (levelRel sig ι l₁.closedValue).prop (.equality s l₁ A₁ t₁ u₁) b₁ ∧
+        (levelRel sig ι l₁.closedValue).prop (.equality s l₂ A₂ t₂ u₂) b₂ := by
     cases hR with
     | univ n hn =>
       cases levelRel_univ_iff.1 hn with
@@ -1027,13 +1026,13 @@ theorem ValidEqTerm₀.equality {s : Quality} {l₁ l₂ : Level 0} {A₁ A₂ t
       | data _ _ _ hv => cases hv
       | codata _ _ _ hv => cases hv
     | prop _ _ hp => exact absurd ⟨_, _, hp⟩ not_isProp_sort
-  obtain ⟨b₁, b₂, hb₁, hb₂⟩ := hP
+  obtain ⟨b₁, b₂, hb₁, hb₂⟩ := equalities_props
   have hU := HasEq.univ (sig := sig) (ι := ι) (l₁.closedValue + 1)
     (levelRel_univ_iff.2 (.prop (l := l₁) rfl rfl))
   refine ⟨(ValidEqTerm₀.sort hd (q := .prop) (Level.equivalence.refl l₁)).univType,
     fun _ => ⟨_, _, _, _, (Whnf.sort _).computes, (Whnf.equality ..).computes,
       (Whnf.equality ..).computes, hU, b₁, b₂, hb₁, hb₂, ?_⟩,
-    fun hP => absurd hP not_computesToProp_sort⟩
+    fun equalities_props => absurd equalities_props not_computesToProp_sort⟩
   exact (levelRel_prop_equality hd hb₁).trans (htruth.trans (levelRel_prop_equality hd hb₂).symm)
 
 /-- `(∼_≡)` keeps the meaning, and `(∼)` with it.
@@ -1060,7 +1059,6 @@ theorem ValidTermΓ.of_equality_eq {Γ : Scope} {ctx : Context 0 Γ} {s : Qualit
   have hσ₁ := hσ.left hE.1.1
   have hE₁ := hE.2 σ₁ σ₁ hσ₁
   refine ⟨hE₁.propType, ?_⟩
-  -- The proposition computes to itself, whose truth `b` is the equality of the two terms.
   obtain ⟨-, hcl⟩ := hE₁
   obtain ⟨v, w, R, hv, -, hR, hvw⟩ := hcl.sort_inv
   obtain ⟨n, b, hb⟩ := hR.prop_isProp hvw
@@ -1091,18 +1089,15 @@ theorem ValidTermΓ.propExt {Γ : Scope} {ctx : Context 0 Γ} {l : Level 0} {A B
   refine .of_equality_eq (ValidEqTermΓ.equality
     (ValidEqTermΓ.sort hctx (q := .prop) (Level.equivalence.refl l)) hA hB
     (Level.equivalence.refl _)) fun σ₁ hσ₁ => ?_
-  -- `Ω_l` relates two propositions with the same truth, and a proposition of `Ω_l` computes to one.
   have hU := HasEq.univ (sig := sig) (ι := ι) (l.closedValue + 1)
     (levelRel_univ_iff.2 (.prop (l := l) rfl rfl))
-  have hprop : ∀ {X : Term 0 []}, ValidEqTerm₀ sig ι X X (.sort ⟨.prop, l⟩) →
+  have computes_to_prop : ∀ {X : Term 0 []}, ValidEqTerm₀ sig ι X X (.sort ⟨.prop, l⟩) →
       ∃ w b, Computesι sig ι X w ∧ (levelRel sig ι l.closedValue).prop w b := fun hX => by
     obtain ⟨-, hcl⟩ := hX
     obtain ⟨v, w, R, hv, -, hR, hvw⟩ := hcl.sort_inv
     obtain ⟨b, -, hb, -⟩ := (hR.unique hd hU v w).1 hvw
     exact ⟨v, b, hv, hb⟩
-  -- An implication makes its conclusion true when its hypothesis is, which every closed term
-  -- proves then.
-  have himp : ∀ {X Y : Term 0 Γ} {s : Term 0 (.var :: Γ)} {wX wY : Term 0 []} {bX bY : Prop},
+  have imp_true : ∀ {X Y : Term 0 Γ} {s : Term 0 (.var :: Γ)} {wX wY : Term 0 []} {bX bY : Prop},
       ValidTermΓ sig ι ctx X (.sort ⟨.prop, l⟩) →
       ValidTermΓ sig ι (ctx.var X) s (Y.rename Ren.weaken) →
       Computesι sig ι (X.subst σ₁) wX → (levelRel sig ι l.closedValue).prop wX bX →
@@ -1116,10 +1111,10 @@ theorem ValidTermΓ.propExt {Γ : Scope} {ctx : Context 0 Γ} {l : Level 0} {A B
           (Subst.append (n := 1) σ₁ (Subst.closedSingle (X.subst σ₁)))
           (Subst.append (n := 1) σ₁ (Subst.closedSingle (X.subst σ₁)))).2 ⟨hσ₁, hp⟩))
       exact hs'.prop_true hwY hbY
-  obtain ⟨w₁, b₁, hw₁, hb₁⟩ := hprop (hA.2 σ₁ σ₁ hσ₁)
-  obtain ⟨w₂, b₂, hw₂, hb₂⟩ := hprop (hB.2 σ₁ σ₁ hσ₁)
+  obtain ⟨w₁, b₁, hw₁, hb₁⟩ := computes_to_prop (hA.2 σ₁ σ₁ hσ₁)
+  obtain ⟨w₂, b₂, hw₂, hb₂⟩ := computes_to_prop (hB.2 σ₁ σ₁ hσ₁)
   exact ⟨fun _ => ⟨_, w₁, w₂, _, (Whnf.sort _).computes, hw₁, hw₂, hU, b₁, b₂, hb₁, hb₂,
-      himp hA ht hw₁ hb₁ hw₂ hb₂, himp hB hu hw₂ hb₂ hw₁ hb₁⟩,
+      imp_true hA ht hw₁ hb₁ hw₂ hb₂, imp_true hB hu hw₂ hb₂ hw₁ hb₁⟩,
     fun hP => absurd hP not_computesToProp_sort⟩
 
 /-! ## Entries of the Signature -/

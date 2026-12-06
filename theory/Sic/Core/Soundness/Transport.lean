@@ -37,12 +37,10 @@ theorem ValidEqTerm₀.equality_eq {s : Quality} {l : Level 0} {A t₁ t₂ p p'
     (hE : ValidEqTerm₀ sig ι (.equality s l A t₁ t₂) (.equality s l A t₁ t₂) (.sort ⟨.prop, l⟩))
     (hp : ValidEqTerm₀ sig ι p p' (.equality s l A t₁ t₂)) : EqTermClause sig ι t₁ t₂ A := by
   have hd := hE.1.1
-  -- The equality computes to itself, a proposition whose truth is `b`.
   obtain ⟨-, hcl⟩ := hE
   obtain ⟨v, w, R, hv, -, hR, hvw⟩ := hcl.sort_inv
   obtain ⟨n, b, hb⟩ := hR.prop_isProp hvw
   cases Computesι.det hd hv (Whnf.equality ..).computes
-  -- The proof is a proof of it, so that it is true.
   exact (levelRel_prop_equality hd hb).1 (hp.prop_true hv hb)
 
 theorem ValidTermΓ.equality_eq {Γ : Scope} {ctx : Context 0 Γ} {s : Quality} {l : Level 0}
