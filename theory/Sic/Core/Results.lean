@@ -78,8 +78,8 @@ theorem Lifting.ofMotives_block_inv {Γ Δ : Scope} {names : List Name} {qs : Li
 
 The types of the fields are read in the scope of all the fields of the constructor. -/
 
-/-- The types of the entries of the telescope `Θ`, in order, each in the scope of all the
-entries. -/
+/-- The types of the entries of the telescope `Θ`, in order, each in the scope of all the entries.
+-/
 def Telescope.types : {Γ : Scope} → {ps : List Parameter} → Telescope k Γ ps →
     Terms k (Γ.extend ps.length)
   | _, [], .nil => .nil
@@ -116,8 +116,8 @@ inductive Terms.ResultTypes (sig : Signature) (v : Lifting.Variables) :
       {ps ps' : List Parameter} {A x : Term k Δ} {As xs : Terms k Δ} {R : Telescope k Δ' ps'}
       {πs : List Grade} (h : Terms.ResultTypes sig v ρ ns ps As xs R πs) :
       Terms.ResultTypes sig v ρ (.plain :: ns) (p :: ps) (.cons A As) (.cons x xs) R πs
-  /-- A recursive field `x` of the type `D` of the block: `y : C_D[x / z]`, the motive of `D` at
-  the field, with the factor `11ᵖ`, since the recursion is on the field itself.
+  /-- A recursive field `x` of the type `D` of the block: `y : C_D[x / z]`, the motive of `D` at the
+  field, with the factor `11ᵖ`, since the recursion is on the field itself.
   RFC: `\uparrow_{\Theta T}` -/
   | recursive {Δ' Δ : Scope} {ρ : Lifting k Δ' Δ} {D : Name} {ns : List (Nest Name)}
       {p : Parameter} {ps ps' : List Parameter} {A x : Term k Δ} {As xs : Terms k Δ}
@@ -126,8 +126,8 @@ inductive Terms.ResultTypes (sig : Signature) (v : Lifting.Variables) :
       Terms.ResultTypes sig v ρ (.direct D :: ns) (p :: ps) (.cons A As) (.cons x xs)
         (.cons Grade.zero p (b.motive.subst₀ (Subst₀.single (x.rename ρ.ren))) R)
         (Grade.linearLinear :: πs)
-  /-- A nested field `x : A`, whose nesting is that of an instance: `y : A'`, the type `A` lifted
-  at the field, with the factor `π` of the lifting.
+  /-- A nested field `x : A`, whose nesting is that of an instance: `y : A'`, the type `A` lifted at
+  the field, with the factor `π` of the lifting.
   RFC: `\uparrow_{\Theta\lambda}` -/
   | nested {Δ' Δ : Scope} {ρ : Lifting k Δ' Δ} {ms ns : List (Nest Name)} {p : Parameter}
       {ps ps' : List Parameter} {A x : Term k Δ} {As xs : Terms k Δ} {A' : Term k Δ'}
@@ -371,8 +371,7 @@ inductive Terms.ResultTerms (sig : Signature) (v : Lifting.Variables) {Γ : Scop
       (h : Terms.ResultTerms sig v ρ φ ns ps As ts rs) :
       Terms.ResultTerms sig v ρ φ (.direct D :: ns) (p :: ps) (.cons A As) (.cons t ts)
         (.cons (p := p) ((φ D).subst₀ (Subst₀.single t)) rs)
-  /-- The term `t` of a nested field, whose nesting is that of an instance: its recursive
-  result.
+  /-- The term `t` of a nested field, whose nesting is that of an instance: its recursive result.
   RFC: `\mathsf{res}_{\Theta\lambda}` -/
   | nested {ms ns : List (Nest Name)} {p : Parameter} {ps ps' : List Parameter} {A t e : Term k Γ}
       {As ts : Terms k Γ} {rs : Args k Γ ps'} (he : Term.NestedResult sig v ρ φ (.inst ms) A t e)

@@ -55,8 +55,8 @@ inductive Heap.Claims (H : Heap) (g : Heap.Annotation) : Nat → Nat → Prop wh
       (h : H[ℓ]? = some (.corec n E Ps πs ϱs as)) (ha : as[k]? = some a) (hπ : πs[k]? = some π)
       (hπ₀ : π ≠ .zero) (hϱ : ϱs[k]? = some .one) (hb : Heap.Claims H g a b) :
       Heap.Claims H g ℓ b
-  /-- A closure claims what the cell of each variable of its scope that it owns alone and reads,
-  as the annotation gives the ownership and the usage of its scope, claims.
+  /-- A closure claims what the cell of each variable of its scope that it owns alone and reads, as
+  the annotation gives the ownership and the usage of its scope, claims.
   RFC: `\mathsf{claim}.\mathsf{scope}` -/
   | scope {ℓ n c b : Nat} {E : List Nat} {Ps : TargetCorecBranches n}
       {πs ϱs : List Multiplicity} {as : List Nat} (x : Fin n)
@@ -228,8 +228,8 @@ theorem Heap.Claims.of_extends {H H' : Heap} {g g' : Heap.Annotation} (hH : H.Ex
     · cases (hH.getElem? hc).symm.trans h'
       exact .cell hc (ih (.inl ⟨U, hU⟩))
 
-/-- A term claims through its environment in a heap that extends its heap only what it claims in
-its heap.
+/-- A term claims through its environment in a heap that extends its heap only what it claims in its
+heap.
 RFC: `\mathsf{claim}_E.{\sqsupseteq}` -/
 theorem Heap.EnvClaims.of_extends {H H' : Heap} {g g' : Heap.Annotation} (hH : H.Extends H')
     (hg : Heap.Annotation.Extends H g g') {n : Nat} {E : List Nat} {φ ν : MultiplicityVector n}

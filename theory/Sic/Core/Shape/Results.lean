@@ -68,8 +68,8 @@ variable {k : Nat}
 The shape of a type lifted reads the shapes of its variables and of the liftings of the signature.
 -/
 
-/-- What a type lifted gives the recursive result that it is the type of, as the lifting gives
-it. -/
+/-- What a type lifted gives the recursive result that it is the type of, as the lifting gives it.
+-/
 structure Shape.Motive where
   /-- The shape `Υ` of the recursive result. -/
   next : Shape.Next
@@ -131,9 +131,9 @@ end
 The shape of a lifting is computed from the destructors that it lifts, entry by entry of the
 signature. -/
 
-/-- The shape of the lifting of the type `D` whose destructors are `d̄`, checked in the mode `m`,
-on the axis `ax` of the grades, where `ν` gives the shapes of the variables lifted, and the meet of
-the grades of its destructors times the factors of their results, absent without destructor, as
+/-- The shape of the lifting of the type `D` whose destructors are `d̄`, checked in the mode `m`, on
+the axis `ax` of the grades, where `ν` gives the shapes of the variables lifted, and the meet of the
+grades of its destructors times the factors of their results, absent without destructor, as
 `Destructors.Lifts` and `Destructors.Factor` give them.
 The axis `β` of the grades is the function `ax : Grade → Multiplicity`, `Grade.run` or
 `Grade.total`: an axis reads each grade on one of its multiplicities, which is what a projection of

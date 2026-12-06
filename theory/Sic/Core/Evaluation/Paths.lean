@@ -104,8 +104,8 @@ inductive Heap.EnvReach (H : Heap) (g : Heap.Annotation) :
   /-- The empty environment refers to nothing.
   RFC: `\mathsf{reach}_E.\varepsilon` -/
   | nil {ν : MultiplicityVector 0} : Heap.EnvReach H g [] ν 𝟘ᵛ
-  /-- The last variable, a cell of the address `c` bound to the address `ℓ`, read `ν(x)` times,
-  and the others.
+  /-- The last variable, a cell of the address `c` bound to the address `ℓ`, read `ν(x)` times, and
+  the others.
   RFC: `\mathsf{reach}_E.{,}` -/
   | cons {n : Nat} {c : Nat} {π : Multiplicity} {ℓ : Nat} {E : List Nat}
       {ν : MultiplicityVector (n + 1)} {U₁ U₂ : Demand} (hc : H[c]? = some (.cell π ℓ))

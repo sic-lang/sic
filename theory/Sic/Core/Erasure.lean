@@ -139,8 +139,8 @@ inductive Target : Nat → Type where
 
 /-- `M̄ = (M₁ ▶ π₁ ◀ ϱ₁, …, Mₐ ▶ πₐ ◀ ϱₐ)`: terms of the target language, the first one first, each
 stored at the multiplicity `π` of the position that holds its value, a field, an argument or an
-entry of a state, which bounds the uses of the value through this position, and with the
-requirement `ϱ` of the position on the ownership of the value, at run time.
+entry of a state, which bounds the uses of the value through this position, and with the requirement
+`ϱ` of the position on the ownership of the value, at run time.
 RFC: `\mathsf{syntax}_{\bar M}` -/
 inductive Targets : Nat → Type where
   /-- `()`. -/
@@ -149,12 +149,12 @@ inductive Targets : Nat → Type where
   | cons {n : Nat} (π ϱ : Multiplicity) (M : Target n) (Ms : Targets n) : Targets n
 
 /-- `N̄`: the branches of a recursor of the target language, in order.
-The branch `(x̄ ▶ π̄ ◀ κ̄; ȳ ▶ π̄' ← w̄). N` is a term over a new variable for each of the `a` fields and of
-the `b` recursive results, of the multiplicities `π̄` and `π̄'` at run time, each variable of a
-field with the coefficient `κ` of its ownership, which multiplies the ownership of the term of the
-recursor, at run time, and `w̄` gives, for each recursive result, the result that it computes: the
-recursor on a recursive field, the corecursor of a lifting on a nested field, with its shape, or
-nothing when the result is erased.
+The branch `(x̄ ▶ π̄ ◀ κ̄; ȳ ▶ π̄' ← w̄). N` is a term over a new variable for each of the `a`
+fields and of the `b` recursive results, of the multiplicities `π̄` and `π̄'` at run time, each
+variable of a field with the coefficient `κ` of its ownership, which multiplies the ownership of the
+term of the recursor, at run time, and `w̄` gives, for each recursive result, the result that it
+computes: the recursor on a recursive field, the corecursor of a lifting on a nested field, with its
+shape, or nothing when the result is erased.
 RFC: `\mathsf{syntax}_{\bar N}` -/
 inductive TargetBranches : Nat → Type where
   /-- `()`. -/
@@ -165,11 +165,11 @@ inductive TargetBranches : Nat → Type where
       TargetBranches n
 
 /-- `P̄`: the branches of a corecursor of the target language, in order.
-The branch `(ȳ ▶ π̄ ◀ ϱ̄; z̄ ▶ π̄' ◀ ϱ̄' ↻ k ◀ ψ ◀ ς). P` is a term over a new variable for each of the `b`
-entries of the state and of the `c` arguments, of the multiplicities `π̄` and `π̄'` and of the
-requirements `ϱ̄` and `ϱ̄'` of their entries at run time, `k` is its resumption, `ψ` the ownership
-of the result of its destructor and `ς` the ownership that its destructor requires of the value that
-it observes, at run time.
+The branch `(ȳ ▶ π̄ ◀ ϱ̄; z̄ ▶ π̄' ◀ ϱ̄' ↻ k ◀ ψ ◀ ς). P` is a term over a new variable for each of
+the `b` entries of the state and of the `c` arguments, of the multiplicities `π̄` and `π̄'` and of
+the requirements `ϱ̄` and `ϱ̄'` of their entries at run time, `k` is its resumption, `ψ` the
+ownership of the result of its destructor and `ς` the ownership that its destructor requires of the
+value that it observes, at run time.
 RFC: `\mathsf{syntax}_{\bar P}` -/
 inductive TargetCorecBranches : Nat → Type where
   /-- `()`. -/
@@ -247,8 +247,8 @@ inductive TargetBranches.Occurs : {n : Nat} → Fin n → TargetBranches n → P
       {Ns : TargetBranches n} (h : TargetBranches.Occurs x Ns) :
       TargetBranches.Occurs x (.cons a b πs κs πs' ks N Ns)
 
-/-- The variable `x` occurs in one of the branches of a corecursor, under their new variables,
-which shift it. -/
+/-- The variable `x` occurs in one of the branches of a corecursor, under their new variables, which
+shift it. -/
 inductive TargetCorecBranches.Occurs : {n : Nat} → Fin n → TargetCorecBranches n → Prop where
   /-- In the first branch.
   RFC: `\mathsf{occurs}_{\bar P}.P` -/
@@ -315,15 +315,14 @@ inductive Target.LessDefined : {n : Nat} → Target n → Target n → Prop wher
       (h : Target.LessDefined M N) (hs : TargetBranches.LessDefined Ms Ns) :
       Target.LessDefined (.recursor ρ ϱ M Ms) (.recursor ρ ϱ N Ns)
   /-- A recursor on data whose recursion requires `ω`, which states nothing, such as a recursor on
-  the term of the skeleton of the type of its term, which holds nothing but what this type gives,
-  is less defined than a recursor on any term, of more defined branches, whatever the requirement
-  of its recursion.
+  the term of the skeleton of the type of its term, which holds nothing but what this type gives, is
+  less defined than a recursor on any term, of more defined branches, whatever the requirement of
+  its recursion.
   RFC: `{\sqsubseteq}.\mathsf{rec}_{\mathsf{data}}` -/
   | data {n : Nat} {ρ ϱ : Multiplicity} {M N : Target n} {Ms Ns : TargetBranches n}
       (h : Target.IsData M) (hs : TargetBranches.LessDefined Ms Ns) :
       Target.LessDefined (.recursor ρ .omega M Ms) (.recursor ρ ϱ N Ns)
-  /-- An observation is less defined than the same observation of a more defined term and
-  arguments.
+  /-- An observation is less defined than the same observation of a more defined term and arguments.
   RFC: `{\sqsubseteq}.d` -/
   | obs {n : Nat} {M N : Target n} {i c : Nat} {ψ : ResultOwnership Multiplicity c}
       {ς : Multiplicity} {Ms Ns : Targets n} (h : Target.LessDefined M N)
@@ -366,8 +365,7 @@ inductive TargetCorecBranches.LessDefined :
   /-- `()`.
   RFC: `{\sqsubseteq}_{\bar P}.\varepsilon` -/
   | nil {n : Nat} : TargetCorecBranches.LessDefined (n := n) .nil .nil
-  /-- `((ȳ ▶ π̄ ◀ ϱ̄; z̄ ▶ π̄' ◀ ϱ̄' ↻ k₁ ◀ ψ). P₁, P̄₁) ⊑
-  ((ȳ ▶ π̄ ◀ ϱ̄; z̄ ▶ π̄' ◀ ϱ̄' ↻ k₂ ◀ ψ). P₂, P̄₂)`.
+  /-- `((ȳ ▶ π̄ ◀ ϱ̄; z̄ ▶ π̄' ◀ ϱ̄' ↻ k₁ ◀ ψ). P₁, P̄₁) ⊑ ((ȳ ▶ π̄ ◀ ϱ̄; z̄ ▶ π̄' ◀ ϱ̄' ↻ k₂ ◀ ψ). P₂, P̄₂)`.
   RFC: `{\sqsubseteq}_{\bar P}.{,}` -/
   | cons {n : Nat} {o₁ o₂ : Resumption} {b c : Nat} {πs ϱs : Fin b → Multiplicity}
       {πs' ϱs' : Fin c → Multiplicity} {ψ : ResultOwnership Multiplicity c} {ς : Multiplicity}
@@ -467,8 +465,8 @@ def ResultOwnership.toArity {α : Type} {n : Nat} (ψ : ResultOwnership α n) (c
     ResultOwnership α c :=
   ⟨ψ.constant, fun j => if h : (j : Nat) < n then ψ.coefficient ⟨j, h⟩ else none⟩
 
-/-- The parameters of no argument, the ownership of a result that has no constant and no factor,
-and the requirement `ωω` on the value observed, which states nothing, which a destructor that the
+/-- The parameters of no argument, the ownership of a result that has no constant and no factor, and
+the requirement `ωω` on the value observed, which states nothing, which a destructor that the
 signature does not give has. -/
 def ResultOwnership.noArguments :
     Σ ps : List Parameter, ResultOwnership Grade ps.length × Grade :=
@@ -481,13 +479,13 @@ mutual
 grade is in `S`.
 A second-order variable has no erasure, since the scope has none.
 The cases, the parameters of the fields, of the arguments and of the entries of the state, the
-ownerships of the results of the destructors, the recursive results of the branches, with the
-shapes of the nested fields, and the states that the branches resume are those of the declarations
-in the signature `sig`.
+ownerships of the results of the destructors, the recursive results of the branches, with the shapes
+of the nested fields, and the states that the branches resume are those of the declarations in the
+signature `sig`.
 A constructor or an observation whose case the signature does not give, and a field, an argument or
 an entry whose parameter it does not give, in a term that no declaration types, are erased.
-Whether a grade is in `S` decides the erasure of its position, so that `S` is decidable, as the
-sets `S^m` are.
+Whether a grade is in `S` decides the erasure of its position, so that `S` is decidable, as the sets
+`S^m` are.
 RFC: `\mathsf{erase}_t`
 
 ADE: [`erase′`][ADE], in `Graded/Erasure/Extraction.agda`.
@@ -545,8 +543,8 @@ def Terms.erase (sig : Signature) (S : Set Grade) [DecidablePred (· ∈ S)] {k 
 /-- `⌊ū⌋_{S, r, w̄̄, p̄̄}`: the erasure of the branches of a recursor of grade `r`, under their new
 variables, each with what computes each of its recursive results, in the recursive results `ws` of
 its constructor.
-A result whose grade is in `S` is not computed, `⊥`, nor one that its constructor does not give,
-in a term that no declaration types.
+A result whose grade is in `S` is not computed, `⊥`, nor one that its constructor does not give, in
+a term that no declaration types.
 RFC: `\mathsf{erase}_{\bar u}` -/
 def Branches.erase (sig : Signature) (S : Set Grade) [DecidablePred (· ∈ S)] {k : Nat} {Γ : Scope}
     (hΓ : Γ.FirstOrder) (r : Grade) :

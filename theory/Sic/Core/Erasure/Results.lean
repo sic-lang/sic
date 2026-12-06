@@ -72,8 +72,8 @@ def RecursiveResult.ofField (recursion : Option Name) (shape : Option Shape) (l 
 
 /-- `w̄`: the recursive results of the fields of the constructor `con` at the instance `I`, in a
 block whose types are named `names`, for a recursor of the variables `v` whose results that are
-motives have the ownership `χ`, at the instance of the qualities `qs` and of the grades `ps`, in
-the signature `sig`. -/
+motives have the ownership `χ`, at the instance of the qualities `qs` and of the grades `ps`, in the
+signature `sig`. -/
 def Constructor.recursiveResults {j g k' : Nat} {Δ : Scope} (sig : Signature)
     (v : Lifting.Variables) (names : List Name) (qs : List Quality) (ps : List Grade) (χ : Grade)
     (con : Constructor j g k' Δ) (I : Instance j g) : List RecursiveResult :=
@@ -82,9 +82,9 @@ def Constructor.recursiveResults {j g k' : Nat} {Δ : Scope} (sig : Signature)
     else some (RecursiveResult.ofField ((con.fields I).recursionAt names y.2)
       (con.nestedShapes sig v .oneOne Grade.run names qs ps χ I)[y.2]?.join y.2)
 
-/-- The recursive results of the fields of each constructor of the block, in the order of the
-cases, for a recursor of the variables `v` whose results that are motives have the ownership `χ`, at
-the instance `I` of the qualities `qs` and of the grades `ps`, in the signature `sig`. -/
+/-- The recursive results of the fields of each constructor of the block, in the order of the cases,
+for a recursor of the variables `v` whose results that are motives have the ownership `χ`, at the
+instance `I` of the qualities `qs` and of the grades `ps`, in the signature `sig`. -/
 def TypeDeclaration.recursiveResults (decl : TypeDeclaration) (sig : Signature)
     (v : Lifting.Variables) (qs : List Quality) (ps : List Grade) (χ : Grade)
     (I : Instance decl.sorts decl.grades) : List (List RecursiveResult) :=
@@ -92,8 +92,8 @@ def TypeDeclaration.recursiveResults (decl : TypeDeclaration) (sig : Signature)
 
 /-- The recursive results of the fields of each constructor of the block of the data type `D`, for a
 recursor of the variables `v` whose results that are motives have the ownership `χ`, at the instance
-of the qualities `qs` and of the grades `ps`, in the signature `sig`, when the entry declares
-them. -/
+of the qualities `qs` and of the grades `ps`, in the signature `sig`, when the entry declares them.
+-/
 def Entry.recursiveResults (sig : Signature) (D : Name) (qs : List Quality) (ps : List Grade)
     (v : Lifting.Variables) (χ : Grade) : Entry → Option (List (List RecursiveResult)) :=
   Entry.lookup D fun decl =>

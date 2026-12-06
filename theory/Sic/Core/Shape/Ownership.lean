@@ -117,8 +117,8 @@ end
 field, whose branches see the term of the recursor at the ownership `o`, the corecursors capturing
 the scope at `ς`, so that each observation has an ownership within `o`, as each level of the
 recursion.
-The RFC writes the ownerships of the arguments of the observation `ō'`, which
-`Shape.argOwnerships` gives.
+The RFC writes the ownerships of the arguments of the observation `ō'`, which `Shape.argOwnerships`
+gives.
 The source checks the first part, `Shape.Meets`, and its requirement of the recursion gives the
 second, `Shape.Keeps`.
 RFC: `\mathsf{requires}_\Xi` -/

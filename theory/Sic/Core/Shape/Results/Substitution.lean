@@ -74,8 +74,8 @@ def Lifting.Shapes {Γ' Γ : Scope} (ρ : Lifting k Γ' Γ) (ν : Nesting Shape.
     ∃ (y : Var Γ' a.motive) (m : Lifting.Result k) (m' : Shape.Motive),
       ρ.motive x = some (y, m) ∧ ν x = .direct m' ∧ m'.Of m
 
-/-- The types of the blocks that the lifting `ρ` lifts have shapes in `block`, with the mode
-`11ᵐ` and the ownerships of their motives in the lifting. -/
+/-- The types of the blocks that the lifting `ρ` lifts have shapes in `block`, with the mode `11ᵐ`
+and the ownerships of their motives in the lifting. -/
 def Lifting.BlockShapes {Γ' Γ : Scope} (ρ : Lifting k Γ' Γ) (block : Name → Option Shape.Motive) :
     Prop :=
   ∀ D b, ρ.block D = some b → ∃ Υ, block D = some ⟨Υ, .linearLinear, b.ownership⟩

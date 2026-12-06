@@ -22,8 +22,8 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-- `α_* ν`: the multiplicities of the variables renamed by `α`, each variable reading as the sum
-of the multiplicities of the variables that `α` sends to it.
+/-- `α_* ν`: the multiplicities of the variables renamed by `α`, each variable reading as the sum of
+the multiplicities of the variables that `α` sends to it.
 
 ADE: [`wkConₘ`][ADE], in `Graded/Context/Weakening.agda`. -/
 def _root_.Sic.Grading.MultiplicityVector.rename {n m : Nat} (α : TargetRen n m)

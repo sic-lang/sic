@@ -96,15 +96,15 @@ inductive Value where
   /-- `⟨E; P̄; ℓ̄ ▶ π̄ ◀ ϱ̄⟩`. -/
   | corec (n : Nat) (E : List Nat) (Ps : TargetCorecBranches n) (πs ϱs : List Multiplicity)
       (as : List Nat)
-  /-- `bind_π(ℓ)`: the cell of a variable bound to the address `ℓ` by a binder of multiplicity
-  `π`. -/
+  /-- `bind_π(ℓ)`: the cell of a variable bound to the address `ℓ` by a binder of multiplicity `π`.
+  -/
   | cell (π : Multiplicity) (a : Nat)
 
 /-- `H`: the heap, the value at each address, the first one at `0`. -/
 abbrev Heap : Type := List Value
 
-/-- `(H, bind_π̄(ℓ̄))`: the heap `H` followed by the cells that a binder allocates for its variables,
-bound to the addresses `ℓ̄`.
+/-- `(H, bind_π̄(ℓ̄))`: the heap `H` followed by the cells that a binder allocates for its
+variables, bound to the addresses `ℓ̄`.
 RFC: `\mathsf{bind}_H` -/
 def Heap.bind (H : Heap) (πs : List Multiplicity) (as : List Nat) : Heap :=
   H ++ List.zipWith Value.cell πs as
@@ -274,10 +274,10 @@ inductive Eval (P : Program) : {n : Nat} → Multiplicity → Heap → List Nat 
       {M : Target n} {Ns : TargetBranches n} {a b : Nat} {R₁ R₂ : List Nat}
       (h : Eval P (ϖ * ρ) H₁ E M a H₂ R₁) (hr : EvalRec P ϖ H₂ E ρ ϱ Ns a b H₃ R₂) :
       Eval P ϖ H₁ E (.recursor ρ ϱ M Ns) b H₃ (R₁ ++ R₂)
-  /-- An observation evaluates its term, then its arguments, in order, each at the weight times
-  its multiplicity, then observes the value of its term, with the multiplicities and the
-  requirements of the arguments, the ownership of the result and the ownership that the destructor
-  requires of the value.
+  /-- An observation evaluates its term, then its arguments, in order, each at the weight times its
+  multiplicity, then observes the value of its term, with the multiplicities and the requirements of
+  the arguments, the ownership of the result and the ownership that the destructor requires of the
+  value.
   RFC: `\mathsf{eval}_d` -/
   | obs {ϖ : Multiplicity} {n : Nat} {H₁ H₂ H₃ H₄ : Heap} {E : List Nat} {M : Target n} {i c : Nat}
       {ψ : ResultOwnership Multiplicity c} {ς : Multiplicity} {Ms : Targets n} {a b : Nat}

@@ -54,8 +54,8 @@ A shape of a lifting is a shape of a result in the RFC, and a case of its own he
 no subtypes of inductive types.
 RFC: `\mathsf{syntax}_\Upsilon` -/
 inductive Shape.Next : Type where
-  /-- `⋆_Z`: the recursor itself, with the skeleton `Z` of the motive, on whose term the recursor
-  of the multiplicity `0` runs instead of the observation. -/
+  /-- `⋆_Z`: the recursor itself, with the skeleton `Z` of the motive, on whose term the recursor of
+  the multiplicity `0` runs instead of the observation. -/
   | recursor (K : Skeleton) : Shape.Next
   /-- `Ξ`. -/
   | lifting (σ : Shape) : Shape.Next

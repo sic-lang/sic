@@ -67,8 +67,8 @@ inductive Heap.ValueDemand (H : Heap) : Nat → Demand → Prop where
   | ctor {ℓ i : Nat} {πs ϱs : List Multiplicity} {as : List Nat} {D : Demand}
       (h : H[ℓ]? = some (.ctor i πs ϱs as)) (hs : Heap.PositionsDemand H πs as D) :
       Heap.ValueDemand H ℓ D
-  /-- A closure reads the cells as its branches allow, which read the variables of its scope as
-  `δ` allows, and as its state allows, each entry as many times as its multiplicity.
+  /-- A closure reads the cells as its branches allow, which read the variables of its scope as `δ`
+  allows, and as its state allows, each entry as many times as its multiplicity.
   RFC: `\mathsf{demand}_\ell.\mathsf{corec}` -/
   | corec {ℓ n : Nat} {E : List Nat} {Ps : TargetCorecBranches n} {πs ϱs : List Multiplicity}
       {as : List Nat} {δ : MultiplicityVector n} {D₁ D₂ : Demand}
@@ -95,8 +95,8 @@ inductive Heap.EnvDemand (H : Heap) : {n : Nat} → List Nat → MultiplicityVec
   /-- The empty environment reads no cell.
   RFC: `\mathsf{demand}_E.\varepsilon` -/
   | nil {ν : MultiplicityVector 0} : Heap.EnvDemand H [] ν 𝟘ᵛ
-  /-- The last variable, a cell of the address `c` bound to the address `ℓ`, read `ν(x)` times,
-  and the others.
+  /-- The last variable, a cell of the address `c` bound to the address `ℓ`, read `ν(x)` times, and
+  the others.
   RFC: `\mathsf{demand}_E.{,}` -/
   | cons {n : Nat} {c : Nat} {π : Multiplicity} {ℓ : Nat} {E : List Nat}
       {ν : MultiplicityVector (n + 1)} {D₁ D₂ : Demand} (hc : H[c]? = some (.cell π ℓ))
