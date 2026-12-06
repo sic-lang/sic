@@ -1115,9 +1115,7 @@ end
 A substitution of the second order after one of the first order is one of the first order after one
 of the second order, when the four swap. -/
 
-/-- Substituting by `σ` then by `θ₁` is substituting by `θ₂` then by `σ'`, variable by variable:
-a variable that `σ` renames to `y` becomes `θ₁ y` either way, and a variable that `σ` replaces by
-`u` becomes `u[θ₁]`. -/
+/-- Substituting by `σ` then by `θ₁` is substituting by `θ₂` then by `σ'`, variable by variable. -/
 def Subst₀.Swaps {Γ Δ Ξ Ψ : Scope} (σ : Subst₀ k Δ Ξ) (θ₁ : Subst k Γ Δ) (θ₂ : Subst k Ψ Ξ)
     (σ' : Subst₀ k Γ Ψ) : Prop :=
   (∀ {a} (x : Var Ξ a) (y : Var Δ a), σ x = .var y →
@@ -1900,8 +1898,7 @@ A substitution of the first order is the substitution of the second order that g
 the term it gives it, or the abstraction of the variable it gives it, so that the laws of the
 substitutions of the second order hold for it. -/
 
-/-- The value `v` as an abstraction over the variables of the telescope of its entry: the term
-itself, for a variable without telescope, or the abstraction `ȳ. y[ȳ]` of the variable `y`. -/
+/-- The value `v` as an abstraction over the variables of the telescope of its entry. -/
 def Val.eta {Γ : Scope} {e : Scope.Entry} : Val k Γ e → Term k (Γ.extend e.params.length)
   | .var y => Var.eta y
   | .term t => t

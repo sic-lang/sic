@@ -154,7 +154,7 @@ structure Normal (k : Nat) where
   /-- The constant added to each variable that the level uses, and `none` for the others. -/
   offset : Fin k → Option Nat
 
-/-- The value `x` of a variable plus an offset. -/
+/-- The part that a variable of the value `x` adds to the value of a normal form, by its offset. -/
 def shift (x : Nat) : Option Nat → Nat
   | some a => x + a
   | none => 0

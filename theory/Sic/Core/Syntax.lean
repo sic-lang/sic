@@ -669,10 +669,9 @@ def TypeDeclaration.recursivePositions (decl : TypeDeclaration)
   decl.cases.map fun x =>
     ((x.2.2.fields I).recursion decl.names).zipIdx.filterMap fun y => y.1.map fun _ => y.2
 
-/-- The requirement of the recursion on one axis, the uses at run time or all the uses: the meet of
-`1` and of the coefficient `ϱ · π` of each recursive field of the requirement `ϱ` that the recursor
-uses with the multiplicity `π`, on this axis, other than `0`, a field that it does not use being
-eliminated by no recursion. -/
+/-- The requirement of the recursion on one axis, the uses at run time or all the uses, from the
+requirement and the multiplicity of each recursive field, a field that the recursor does not use
+being eliminated by no recursion. -/
 def Parameter.recursionAxis : List (Multiplicity × Multiplicity) → Multiplicity
   | [] => .one
   | (ϱ, π) :: xs =>
@@ -691,16 +690,15 @@ theorem Parameter.recursionAxis_ne_zero :
 /-- `r̂`: the requirement of the recursion of a recursor that uses its term with the grade `c`, on a
 block whose constructors have, in order, the recursive fields at the positions `es` and the
 parameters `fs` of their fields, and whose nested fields give on each axis `ax` the pairs
-`nested ax`: the meet, on each axis, of `11ᵖ`, of the coefficient `r · (c · q)` of each recursive
-field of the requirement `r` and of the grade `q` that the recursor uses on this axis, the
-coefficient of the variable of the field, a field without parameter, in a term that no declaration
-types, having the coefficient `ωωᵖ`, which states nothing, and of the product `ϱ · π` of each pair
-`π ◀ ϱ` of a nested field whose multiplicity `π` is not `0`: each recursion of a recursor is a use
-of a recursive field, whose ownership is the ownership of its value times this coefficient, or of an
-observation of a nested field, whose ownership the pair bounds, so that the branches, which run at
-each level of the recursion, see the term of the recursor at its ownership times `r̂`, which every
-level has, since the grades are idempotent; the pairs of the nested fields are read from their
-shapes on each axis, which the syntax does not give.
+`nested ax`.
+Each recursion of a recursor is a use of a recursive field, whose ownership is the ownership of its
+value times the coefficient of the variable of the field, or of an observation of a nested field,
+whose ownership the pair bounds, so that the branches, which run at each level of the recursion, see
+the term of the recursor at its ownership times `r̂`, which every level has, since the grades are
+idempotent.
+A field without parameter, in a term that no declaration types, has the coefficient `ωωᵖ`, which
+states nothing, and the pairs of the nested fields are read from their shapes on each axis, which
+the syntax does not give.
 RFC: `\mathsf{recursion}_p` -/
 def Parameter.recursion (c : Grade) (es : List (List Nat)) (fs : List (List Parameter))
     (nested : (Grade → Multiplicity) → List (Multiplicity × Multiplicity)) : Grade :=
