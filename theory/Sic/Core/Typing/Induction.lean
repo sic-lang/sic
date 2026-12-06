@@ -197,8 +197,9 @@ theorem Derivations.induction :
       -- The types of the hypotheses are those of the minor premises of the recursors, which Lean
       -- infers from the type of the conclusion, ascribed with the recursor of `WfSig` applied to
       -- the motives and to the hypotheses, so that the rules are read from `Sic/Core/Typing.lean`
-      -- and not restated; the recursor applied is ascribed its full type, the motive of `WfSig` of
-      -- every derivation, so that a hypothesis missing or extra fails here.
+      -- and not restated.
+      -- The recursor applied is ascribed its full type, the motive of `WfSig` of every derivation,
+      -- so that a hypothesis missing or extra fails here.
       -- The hypotheses are given in the order of the rules in `Sic/Core/Typing.lean`, the judgments
       -- in their order, then the rules of each judgment in their order, so that a rule added or
       -- moved there is added or moved here: a hypothesis out of this order would be given the type

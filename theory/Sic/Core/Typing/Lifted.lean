@@ -331,8 +331,7 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
       hAt ht₁ ht₂ ht hgl hgs hΘ hB hBt hgt hgr has_ih hAt_ih ht₁_ih ht₂_ih ht_ih hBt_ih hgt_ih
       hgr_ih Base Γ ctx' θ hL hθ
     let p₀ : Parameter := ⟨Grading.Grade.one, Grading.Grade.one⟩
-    -- The observations of the variables of a branch, substituted under them.
-    have hc : ∀ (X : Var (Δ.extend 3) .var) (Y : Var (Γ.extend 3) .var),
+    have observations_subst : ∀ (X : Var (Δ.extend 3) .var) (Y : Var (Γ.extend 3) .var),
         (Term.var₀ X).subst (Subst.liftN 3 θ) = Term.var₀ Y →
         ∀ {T' : CodataType decl.sorts decl.grades decl.levels
         decl.scope} {d : Name} {p q ς : Grading.Grade} {ps₁ : List Parameter} {Ξ : Scope}
@@ -352,8 +351,8 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
           rw [Term.observation_subst, InstanceArgs.subst_liftN_rename_weakenN, hX])
         (θ' := ((as.subst θ).rename (Ren.weakenN 3)).toSubst)
         (fun v => by rw [InstanceArgs.toSubst_subst, InstanceArgs.subst_liftN_rename_weakenN]) v
-    -- A term over two variables renamed under them commutes with a substitution lifted.
-    have hcomm : ∀ (m : Nat) {Δ Ψ : Scope} (σ' : Subst k Δ Ψ) (t' : Term k (Ψ.extend 2)),
+    have rename_subst_comm : ∀ (m : Nat) {Δ Ψ : Scope} (σ' : Subst k Δ Ψ)
+        (t' : Term k (Ψ.extend 2)),
         (t'.rename (Ren.liftN 2 (Ren.weakenN m))).subst (Subst.liftN 2 (Subst.liftN m σ')) =
           (t'.subst (Subst.liftN 2 σ')).rename (Ren.liftN 2 (Ren.weakenN m)) := fun m _ _ σ' t' =>
       (Term.subst_rename_of (Subst.liftN_rename_comm_of 2 (θ₂ := σ')
@@ -380,24 +379,27 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
     · intro i j T' d p q ς ps₁ Ξ Θ B ψ hi hd
       have e := congrArg (Telescope.subst (Subst.liftN 3 θ))
         (hΘ i j T' d p q ς ps₁ Ξ Θ B ψ hi hd)
-      rw [Telescope.subst_subst_of (hc (.succ (.succ .zero)) (.succ (.succ .zero)) rfl hd),
-        Telescope.subst_subst_of (hc (.succ .zero) (.succ .zero) rfl hd)] at e
+      rw [Telescope.subst_subst_of
+          (observations_subst (.succ (.succ .zero)) (.succ (.succ .zero)) rfl hd),
+        Telescope.subst_subst_of (observations_subst (.succ .zero) (.succ .zero) rfl hd)] at e
       exact e
     · intro i j T' d p q ς ps₁ Ξ Θ B ψ hi hd
       have e := congrArg (Term.subst (Subst.liftN ps₁.length (Subst.liftN 3 θ)))
         (hB i j T' d p q ς ps₁ Ξ Θ B ψ hi hd)
-      rw [Term.subst_subst_of
-          (Subst.liftN_subst_of _ (hc (.succ (.succ .zero)) (.succ (.succ .zero)) rfl hd)),
-        Term.subst_subst_of (Subst.liftN_subst_of _ (hc (.succ .zero) (.succ .zero) rfl hd))] at e
+      rw [Term.subst_subst_of (Subst.liftN_subst_of _
+            (observations_subst (.succ (.succ .zero)) (.succ (.succ .zero)) rfl hd)),
+        Term.subst_subst_of (Subst.liftN_subst_of _
+            (observations_subst (.succ .zero) (.succ .zero) rfl hd))] at e
       exact e
     · intro i j T' d p q ς ps₁ Ξ Θ B ψ A' hi hA' hd hn
       obtain ⟨A₀, hA₀, rfl⟩ := Terms.get_subst_inv _ hA'
       have ih := hBt_ih i j T' d p q ς ps₁ Ξ Θ B ψ A₀ hi hA₀ hd hn hL
         ((((hθ.var _).var _).var _).append _)
       erw [Term.subst_lift_rename_weaken,
-        Telescope.subst_subst_of (hc (.succ (.succ .zero)) (.succ (.succ .zero)) rfl hd),
-        Term.subst_subst_of
-          (Subst.liftN_subst_of _ (hc (.succ (.succ .zero)) (.succ (.succ .zero)) rfl hd))] at ih
+        Telescope.subst_subst_of
+          (observations_subst (.succ (.succ .zero)) (.succ (.succ .zero)) rfl hd),
+        Term.subst_subst_of (Subst.liftN_subst_of _
+            (observations_subst (.succ (.succ .zero)) (.succ (.succ .zero)) rfl hd))] at ih
       exact ih
     · intro i j T' d p q ς ps₁ Ξ Θ B ψ A' g hi hA' hd hn hg
       obtain ⟨A₀, hA₀, rfl⟩ := Terms.get_subst_inv _ hA'
@@ -405,10 +407,11 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
       have ih := hgt_ih i j T' d p q ς ps₁ Ξ Θ B ψ A₀ g₀ hi hA₀ hd hn hg₀ hL
         ((((hθ.var _).var _).var _).append _)
       erw [Term.subst_lift_rename_weaken,
-        Telescope.subst_subst_of (hc (.succ (.succ .zero)) (.succ (.succ .zero)) rfl hd)] at ih
+        Telescope.subst_subst_of
+          (observations_subst (.succ (.succ .zero)) (.succ (.succ .zero)) rfl hd)] at ih
       simp only [Term.subst] at ih
-      erw [Term.subst_subst_of
-          (Subst.liftN_subst_of _ (hc (.succ (.succ .zero)) (.succ (.succ .zero)) rfl hd)),
+      erw [Term.subst_subst_of (Subst.liftN_subst_of _
+            (observations_subst (.succ (.succ .zero)) (.succ (.succ .zero)) rfl hd)),
         Term.observation_subst, Term.observation_subst,
         InstanceArgs.subst_liftN_rename_weakenN 3 θ as] at ih
       exact ih
@@ -426,8 +429,9 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
             (Args.cons (p := p₀) ((Term.var₀ (.succ .zero) : Term k (Δ.extend 3)).observation
               T'.name qs ls ps (as.rename (Ren.weakenN 3)) d ps₁) .nil))).subst
             (Subst.liftN ps₁.length (Subst.liftN 3 θ))) := ih
-      erw [Term.instantiate_subst, hcomm, hcomm, Term.subst_lift_rename_weaken,
-        Telescope.subst_subst_of (hc (.succ (.succ .zero)) (.succ (.succ .zero)) rfl hd)] at ih
+      erw [Term.instantiate_subst, rename_subst_comm, rename_subst_comm,
+        Term.subst_lift_rename_weaken, Telescope.subst_subst_of
+          (observations_subst (.succ (.succ .zero)) (.succ (.succ .zero)) rfl hd)] at ih
       simp only [Args.subst] at ih
       erw [Term.observation_subst, Term.observation_subst,
         InstanceArgs.subst_liftN_rename_weakenN] at ih
