@@ -32,14 +32,12 @@ structure UsageStableUnderExtension : Prop where
   RFC: `\mathsf{ext}_{▶}.t` -/
   usage : ∀ {sig sig' : Signature} {k : Nat} {Γ : Scope} {γ : GradeVector Γ.length} {m : Mode}
     {t : Term k Γ}, sig ⊆ sig' → Usage sig γ m t → Usage sig' γ m t
-  /-- Arguments of a telescope use their variables in the same way in a signature with more
-  entries.
+  /-- Arguments of a telescope use their variables in the same way in a signature with more entries.
   RFC: `\mathsf{ext}_{▶}.\bar t` -/
   usageArgs : ∀ {sig sig' : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter}
     {γ : GradeVector Γ.length} {m : Mode} {ts : Args k Γ ps},
     sig ⊆ sig' → UsageArgs sig γ m ts → UsageArgs sig' γ m ts
-  /-- Arguments of an instance use their variables in the same way in a signature with more
-  entries.
+  /-- Arguments of an instance use their variables in the same way in a signature with more entries.
   RFC: `\mathsf{ext}_{▶}.\bar a` -/
   usageInstanceArgs : ∀ {sig sig' : Signature} {k : Nat} {Γ Δ : Scope} {γ : GradeVector Γ.length}
     {m : Mode} {ζ : GradeVector Δ.length} {as : InstanceArgs k Γ Δ},

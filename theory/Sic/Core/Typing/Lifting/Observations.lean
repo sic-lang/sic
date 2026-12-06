@@ -198,8 +198,8 @@ theorem Subst.Observes.liftable (hT : sig.HasCodataType D decl T)
 The arguments and the result of a destructor, at the observations of a term by the destructors
 before it, are typed in the context of the term. -/
 
-/-- The observations are those of the destructors of `T`, of which the destructors renamed are the last
-ones, as `link` states. -/
+/-- The observations are those of the destructors of `T`, of which the destructors renamed are the
+last ones, as `link` states. -/
 theorem WfDestructors.observations (hT : sig.HasCodataType D decl T)
     (hadm : decl.constraint hqp.inst) {Γ : Scope} {ctx' : Context k Γ}
     {as : InstanceArgs k Γ decl.scope} {t : Term k Γ} {ι : Instance decl.sorts decl.grades} :

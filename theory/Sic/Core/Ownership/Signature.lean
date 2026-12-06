@@ -63,14 +63,14 @@ theorem OwnershipSig.recursiveResult {sig : Signature} (hs : OwnershipSig sig)
 /-- The judgments of ownership hold in every signature that has more entries before theirs, all of
 distinct names. -/
 structure OwnershipStableUnderExtension : Prop where
-  /-- The value of a term has the same ownership in a signature that has more entries before
-  theirs, all of distinct names.
+  /-- The value of a term has the same ownership in a signature that has more entries before theirs,
+  all of distinct names.
   RFC: `\mathsf{ext}_{◀}.t` -/
   ownership : ∀ {sig pre : Signature} {k : Nat} {Γ : Scope} {φ : Var Γ .var → Grade} {m : Mode}
     {p : Grade} {t : Term k Γ}, (pre ++ sig).Distinct → Ownership sig φ m p t →
       Ownership (pre ++ sig) φ m p t
-  /-- Arguments of a telescope have the same ownerships in a signature that has more entries
-  before theirs, all of distinct names.
+  /-- Arguments of a telescope have the same ownerships in a signature that has more entries before
+  theirs, all of distinct names.
   RFC: `\mathsf{ext}_{◀}.\bar t` -/
   ownershipArgs : ∀ {sig pre : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter}
     {φ : Var Γ .var → Grade} {m : Mode} {ts : Args k Γ ps} {os : List Grade},

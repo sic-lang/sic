@@ -34,8 +34,8 @@ ADE: [`_▸[_]_`][ADE], in `Graded/Usage.agda`. -/
 inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector Γ.length → Mode →
     Term k Γ → Prop where
   /--
-  The application `x[t̄]` uses `x` with the grade of the mode, and each argument `tⱼ` with the
-  grade `pⱼ` of its entry, checked in the mode `m ⊙ pⱼ`.
+  The application `x[t̄]` uses `x` with the grade of the mode, and each argument `tⱼ` with the grade
+  `pⱼ` of its entry, checked in the mode `m ⊙ pⱼ`.
   A variable with an empty telescope uses itself only.
   Its counterparts in ADE are for a variable and for an application.
   RFC: `\mathsf{var}_{X▶}`
@@ -182,10 +182,10 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
   One of them runs at each observation, so that the corecursor uses the variables as a lower bound
   `δ` of these uses allows.
   The observation resumes the position that the branch of a recursive destructor gives into the
-  corecursor, which uses the variables again, or gives the term already built, so that `δ` is also
-  a lower bound of the uses of the branch plus those of the corecursor, both counted `p` times, as
-  the eliminator of the natural numbers of ADE bounds its uses by those of its branch for the
-  successor plus its own uses again.
+  corecursor, which uses the variables again, or gives the term already built, so that `δ` is also a
+  lower bound of the uses of the branch plus those of the corecursor, both counted `p` times, as the
+  eliminator of the natural numbers of ADE bounds its uses by those of its branch for the successor
+  plus its own uses again.
   Each branch uses the variable of an entry of the state as `⌜m'⌝ · r` times the grade of the entry
   allows, and that of an argument as `⌜m'⌝` times the grade of its entry allows.
   Its states, which are types, use no variable, checked in the mode `00ᵐ`, and the instance that it
@@ -267,9 +267,9 @@ inductive UsageInstanceArgs (sig : Signature) : {k : Nat} → {Γ Δ : Scope} �
       (has : UsageInstanceArgs sig γ m ζ as) (ha : Usage sig δ (m ⊙ p) a) :
       UsageInstanceArgs sig (Δ := Scope.Entry.var :: Δ) (γ +ᶜ (p ·ᶜ δ)) m (ζ ∙ p)
         (.snoc (e := .var) as a)
-  /-- The arguments of the parameters before a second-order variable, and the abstraction for it,
-  of the grade `p` of the variable, whose term, checked in the mode `m' = m ⊙ p`, uses each
-  variable of the telescope as its grade `pᵢ` allows, as `⌜m'⌝ · pᵢ`.
+  /-- The arguments of the parameters before a second-order variable, and the abstraction for it, of
+  the grade `p` of the variable, whose term, checked in the mode `m' = m ⊙ p`, uses each variable of
+  the telescope as its grade `pᵢ` allows, as `⌜m'⌝ · pᵢ`.
   RFC: `\mathsf{arg}_{X▶}` -/
   | secondOrder {k : Nat} {Γ Δ : Scope} {ps : List Parameter} {ψ : ResultOwnership Grade ps.length}
       {as : InstanceArgs k Γ Δ} {B : Term k (Γ.extend ps.length)} {m : Mode}

@@ -63,8 +63,8 @@ def Nest.ofArgs (ns : List (Nest α)) : Nest α :=
 
 mutual
 
-/-- `λ ↦ h`: the nesting `λ` whose positions hold what `f` gives for the objects that those of
-`λ` hold.
+/-- `λ ↦ h`: the nesting `λ` whose positions hold what `f` gives for the objects that those of `λ`
+hold.
 RFC: `\mathsf{map}_\lambda` -/
 def Nest.map {β : Type} (f : α → β) : Nest α → Nest β
   | .plain => .plain
@@ -125,8 +125,8 @@ def Term.nest {Γ : Scope} (mark : Name → Option α) (ν : Nesting α Γ) : Te
     | none => Nest.ofArgs (as.nest mark ν)
   | _ => .plain
 
-/-- `nest_Λ(ā)`: the nesting of each of the arguments `ā` of an instance, the last one first,
-under the variables that its abstraction binds.
+/-- `nest_Λ(ā)`: the nesting of each of the arguments `ā` of an instance, the last one first, under
+the variables that its abstraction binds.
 RFC: `\mathsf{nest}_{\bar a}` -/
 def InstanceArgs.nest {Γ Δ : Scope} (mark : Name → Option α) (ν : Nesting α Γ) :
     InstanceArgs k Γ Δ → List (Nest α)
@@ -307,8 +307,8 @@ theorem Telescope.length_nest {Γ : Scope} (names : List Name) :
   | _ :: _, .cons _ _ _ Θ => congrArg (· + 1) (Telescope.length_nest names Θ)
 
 /-- The parameters of the recursive results of the fields whose entries have the parameters `ps`,
-those of the recursive and of the nested fields, whose nestings `ns` have a position, in order:
-each result has the parameter of its field, which no judgment reads. -/
+those of the recursive and of the nested fields, whose nestings `ns` have a position, in order: each
+result has the parameter of its field, which no judgment reads. -/
 def Telescope.nestResultParams : List (Nest Name) → List Parameter → List Parameter
   | .plain :: ns, _ :: ps => Telescope.nestResultParams ns ps
   | _ :: ns, p :: ps => p :: Telescope.nestResultParams ns ps
@@ -398,8 +398,8 @@ gives the nestings of the variables of the scope of the destructors, those of th
 which their type is strictly positive.
 A destructor has no position, as the variables that the arguments of a destructor bind.
 The RFC gives in one list the type of the block of a recursive destructor and the nesting of the
-result of each other destructor; the Lean reads the first from `Destructors.recursion`, and keeps
-of the second whether it has a position, which is all that the rules read of it.
+result of each other destructor; the Lean reads the first from `Destructors.recursion`, and keeps of
+the second whether it has a position, which is all that the rules read of it.
 RFC: `\mathsf{nest}_B`
 RFC: `\mathsf{nest}_{\bar d}` -/
 def Destructors.nested : {Γ : Scope} → Nesting α Γ → {ns : List Name} → Destructors k Γ ns →
@@ -416,8 +416,8 @@ def Destructors.nestedAt {Γ : Scope} {ns : List Name} (ν : Nesting α Γ)
   fun i => ((ds.nested @ν)[i]?).getD false
 
 /-- The nestings of the variables of the scope `Ξ` of a destructor, at its position in destructors
-of the scope `Γ`, whose variables have the nestings `ν`: the destructors before it have no
-position. -/
+of the scope `Γ`, whose variables have the nestings `ν`: the destructors before it have no position.
+-/
 def Destructors.Pos.nesting {α : Type} {k' : Nat} {d : Name} {p q ς : Grading.Grade}
     {ps : List Parameter} :
     {Γ : Scope} → {ns : List Name} → {ds : Destructors k' Γ ns} → {Ξ : Scope} →

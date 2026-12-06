@@ -163,8 +163,8 @@ theorem WfSig.lifting_inv_before {E : TypeDeclaration} {F : Name} {S : List Nat}
   | _ :: pre, h, hn =>
     WfSig.lifting_inv_before pre (Presuppositions.tail presuppositions h) hn
 
-/-- A well-formed signature declares each of its liftings after the type and the destructors that
-it lifts.
+/-- A well-formed signature declares each of its liftings after the type and the destructors that it
+lifts.
 RFC: `\mathsf{order}_\Sigma` -/
 theorem WfSig.liftsInOrder {sig : Signature} (h : WfSig sig) : sig.LiftsInOrder := by
   intro pre sig₁ decl D S ns body he hd hD

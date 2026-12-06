@@ -178,10 +178,10 @@ structure ContextPresuppositions : Prop where
     EqTelescope sig ctx Θ₁ Θ₂ κ → WfCtx sig ctx
 
 theorem jointPresuppositions : Presuppositions ∧ ContextPresuppositions := by
-  -- The motives of the judgments in a context carry both presuppositions, since the rules
-  -- `(ctx_x)` and `(ctx_X)`, the cases `wfCtx_var` and `wfCtx_secondOrder`, give the signature of a
-  -- context from that of the type or of the telescope that extends it, which the well-formedness of
-  -- the context of this type or telescope alone does not give.
+  -- The motives of the judgments in a context carry both presuppositions, since the rules `(ctx_x)`
+  -- and `(ctx_X)`, the cases `wfCtx_var` and `wfCtx_secondOrder`, give the signature of a context
+  -- from that of the type or of the telescope that extends it, which the well-formedness of the
+  -- context of this type or telescope alone does not give.
   suffices H : Derivations.Conclusion
       (wfSig := fun l _ => WfSig l.tail)
       (wfConstantDefinition := fun sig _ _ => WfSig sig)

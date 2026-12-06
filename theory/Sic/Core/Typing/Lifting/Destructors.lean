@@ -142,8 +142,8 @@ theorem Lifting.resultGrade_prop_mode (p : Grade) :
     (Lifting.resultGrade .prop p).mode ≠ .oneOne :=
   Mode.mul_zeroOne_grade_mode_ne_oneOne p.mode
 
-/-- The destructors are the last ones of the type `T`, at the observations of the term by those before
-them, as `link` states. -/
+/-- The destructors are the last ones of the type `T`, at the observations of the term by those
+before them, as `link` states. -/
 theorem Destructors.Lifts.wfDestructors {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {S : List Nat}
     {ns₀ : List Name}

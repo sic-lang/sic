@@ -186,8 +186,8 @@ theorem Usage.unitRecursor (hpre : sig.HasPrelude) {Γ : Scope} {m : Mode} {l : 
   · intro h
     exact nomatch h
 
-/-- In the mode `11ᵐ`, the recursor uses its term at run time, whose constructor chooses the
-branch. -/
+/-- In the mode `11ᵐ`, the recursor uses its term at run time, whose constructor chooses the branch.
+-/
 theorem Usage.stepRecursor (hpre : sig.HasPrelude) {Γ : Scope} {m : Mode} {q : Quality}
     {ls : List (Level k)} {p q' ρ r ς χ' g₀ g₁ : Grade} {κ : Universe k}
     {as : InstanceArgs k Γ Prelude.stepScope}

@@ -45,8 +45,8 @@ def Scope.remove : (Γ : Scope) → {e : Scope.Entry} → Var Γ e → Scope
   | _ :: Γ, _, .zero => Γ
   | e' :: Γ, _, .succ x => e' :: Scope.remove Γ x
 
-/-- The renaming of the scope without the variable `x` that skips `x`, and so reaches every
-variable but `x`. -/
+/-- The renaming of the scope without the variable `x` that skips `x`, and so reaches every variable
+but `x`. -/
 def Var.skip : {Γ : Scope} → {e : Scope.Entry} → (x : Var Γ e) → Ren Γ (Scope.remove Γ x)
   | _ :: _, _, .zero => Ren.weaken
   | _ :: _, _, .succ x => Ren.lift (Var.skip x)
@@ -174,8 +174,8 @@ def TypeDeclaration.Positive (decl : TypeDeclaration) (D : Name) (i : Nat) : Pro
     ∃ T ∈ decl.codataTypes, T.name = D ∧ T.positive i
 
 /-- `D ⊕ X ∈ Σ; 𝒟`: the strict positivity of the block `𝒟` in the signature `Σ` reads that the type
-`D` is strictly positive in its parameter at the position `i`: a type of the block declares it,
-for its recursive fields and destructors, or a codata type of the signature does, none of whose
+`D` is strictly positive in its parameter at the position `i`: a type of the block declares it, for
+its recursive fields and destructors, or a codata type of the signature does, none of whose
 destructors is recursive, at any instance, below which the types of a block may be nested.
 RFC: `\in_{\oplus\mathcal{D}}` -/
 def Signature.PositiveIn (sig : Signature) (decl : TypeDeclaration) (D : Name) (i : Nat) : Prop :=

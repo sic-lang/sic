@@ -55,8 +55,7 @@ inductive WfSig : Signature → Prop where
   | constantDeclaration {sig : Signature} {c : ConstantDeclaration}
       (h : WfConstantDeclaration sig c)
       (fresh : ∀ e ∈ sig, c.name ∉ e.names) : WfSig (.constantDeclaration c :: sig)
-  /-- A type declaration, whose names of types are distinct, and none of them the name of a
-  lifting.
+  /-- A type declaration, whose names of types are distinct, and none of them the name of a lifting.
   RFC: `\mathsf{sig}_{\mathsf{data}}`
   RFC: `\mathsf{sig}_{\mathsf{codata}}` -/
   | typeDeclaration {sig : Signature} {decl : TypeDeclaration}
@@ -167,8 +166,8 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
   ADE: [`var`][ADE], in `Definition/Typed.agda`. -/
   | var {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {x : Var Γ .var} {A : Term k Γ}
       (hctx : WfCtx sig ctx) (hx : ctx.VarIn x A) : HasType sig ctx (.var₀ x) A
-  /-- An application of a second-order variable to arguments of its telescope has its type, in
-  which the arguments are substituted for the variables of the telescope.
+  /-- An application of a second-order variable to arguments of its telescope has its type, in which
+  the arguments are substituted for the variables of the telescope.
   RFC: `\mathsf{var}_X` -/
   | secondOrder {sig : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter}
       {ψ : ResultOwnership Grade ps.length} {ctx : Context k Γ} {X : Var Γ (.secondOrder ps ψ)}
@@ -461,9 +460,9 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
           (Subst.liftN _ (hd.obsSubstOf D qs ls ps as t))).instantiate bs)
   /-- A corecursor from a state, with a state for each type of the block and a branch for each case
   of the block, is a term of the instance that it carries.
-  The branch of a destructor is a term of its result over the variables of the state of its type
-  and those of its telescope, at the observations by the destructors before it of the corecursor of
-  its type from these variables.
+  The branch of a destructor is a term of its result over the variables of the state of its type and
+  those of its telescope, at the observations by the destructors before it of the corecursor of its
+  type from these variables.
   The positions `h'` of the type of the corecursor in the block, `j` of a type and `i` of a case
   give the states and the branches, as the order of the declaration does.
   RFC: `\mathsf{corec}` -/
@@ -624,8 +623,8 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
       (hu : EqTerm sig ctx u u' (C.subst₀ (Subst₀.single t₁))) :
       EqTerm sig ctx (.transp A t₁ t₂ C t u) (.transp A' t₁' t₂' C' t' u')
         (C.subst₀ (Subst₀.single t₂))
-  /-- A transport between two equal instances of its motive, those at the two terms of the
-  equality, is its term.
+  /-- A transport between two equal instances of its motive, those at the two terms of the equality,
+  is its term.
   RFC: `\mathsf{transp}_\mathsf{same}` -/
   | transpSame {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {s : Quality}
       {l : Level k} {κ : Universe k} {A t₁ t₂ t u : Term k Γ} {C : Term k (.var :: Γ)}
@@ -1025,8 +1024,8 @@ inductive HasArgs : Signature → {k : Nat} → {Γ : Scope} → {ps : List Para
   RFC: `\mathsf{tel}_\varepsilon` -/
   | nil {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} (hctx : WfCtx sig ctx) :
       HasArgs sig ctx .nil .nil
-  /-- The first argument, of the type of the first entry, and the others, of the telescope that
-  it instantiates.
+  /-- The first argument, of the type of the first entry, and the others, of the telescope that it
+  instantiates.
   RFC: `\mathsf{tel}_{,}` -/
   | cons {sig : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter} {ctx : Context k Γ}
       {q : Grade} {p : Parameter}
@@ -1112,8 +1111,8 @@ inductive WfTelescope : Signature → {k : Nat} → {Γ : Scope} → {ps : List 
   RFC: `\mathsf{tel}_{\kappa\varepsilon}` -/
   | nil {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {κ : Universe k}
       (hctx : WfCtx sig ctx) : WfTelescope sig ctx .nil κ
-  /-- The first entry, whose type lives in a sort that `κ₂` bounds, with a grade without use at
-  run time if it is a proposition, and the others.
+  /-- The first entry, whose type lives in a sort that `κ₂` bounds, with a grade without use at run
+  time if it is a proposition, and the others.
   RFC: `\mathsf{tel}_{\kappa,}` -/
   | cons {sig : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter} {ctx : Context k Γ}
       {q : Grade}
@@ -1162,8 +1161,7 @@ inductive EqTelescope : Signature → {k : Nat} → {Γ : Scope} → {ps : List 
 /--
 `Σ; Γ ⊢_𝒟 Θ : κ`: the fields `Θ` of a constructor of the block of data types `decl`, at the instance
 `ι` of its sort and grade variables, live in the sort `κ`, in the context `Γ` of the parameters
-extended by the fields before them that are not recursive, where `ā` are the parameters
-themselves.
+extended by the fields before them that are not recursive, where `ā` are the parameters themselves.
 A field whose type is an instance of a type of the block is recursive, and a field whose nesting is
 that of an instance is nested.
 The fields are checked in the signature `Σ`, which the block does not extend, so that the types of
@@ -1182,8 +1180,8 @@ inductive WfFields : Signature → (decl : TypeDeclaration) → Instance decl.so
       {Γ : Scope} {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ}
       {κ : Universe decl.levels}
       (hctx : WfCtx sig ctx) : WfFields sig decl ι as ctx .nil κ
-  /-- A first field whose type has no position and lives in a sort that `κ` bounds, and the
-  others, in the context extended by it.
+  /-- A first field whose type has no position and lives in a sort that `κ` bounds, and the others,
+  in the context extended by it.
   RFC: `\mathsf{fields}_{,}` -/
   | cons {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ}
@@ -1204,8 +1202,8 @@ inductive WfFields : Signature → (decl : TypeDeclaration) → Instance decl.so
       (hp : κ.quality = .prop → p.usage.mode ≠ .oneOne) :
       WfFields sig decl ι as ctx (.cons q p (decl.blockInstance ι D as) (Θ.rename Ren.weaken)) κ
   /-- A first field that is nested, a type `A₀` at the types of the block in place of its type
-  variables `X̄`, one for each type of the block, in each of which `A₀` is strictly positive, and the
-  others, which do not depend on it, in the same context.
+  variables `X̄`, one for each type of the block, in each of which `A₀` is strictly positive, and
+  the others, which do not depend on it, in the same context.
   RFC: `\mathsf{fields}_\lambda` -/
   | nested {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ}
@@ -1228,8 +1226,8 @@ inductive WfFields : Signature → (decl : TypeDeclaration) → Instance decl.so
 `Σ; Γ ⊢_{𝒟; Π} d̄ : κ`: the destructors `d̄` of a codata type of the block `decl`, at the instance
 `ι` of its sort and grade variables, live in the sort `κ = s_l`, in the context `Γ` of the
 parameters extended by the destructors before them that are not recursive and whose results have no
-position, where `ā` are the parameters themselves and `ν` gives the nestings of the variables,
-those of the parameters `Π` in which the type is strictly positive.
+position, where `ā` are the parameters themselves and `ν` gives the nestings of the variables, those
+of the parameters `Π` in which the type is strictly positive.
 The result of a destructor has a position when a parameter of `Π` occurs in it, below instances of
 declared types, and a destructor whose result is an instance of a type of the block is recursive.
 The arguments and the results are checked in the signature `Σ`, which the block does not extend, so
@@ -1266,10 +1264,10 @@ inductive WfDestructors : Signature → (decl : TypeDeclaration) → Instance de
       (hds : WfDestructors sig decl ι (Nesting.lift @ν) (as.rename Ren.weaken)
         (ctx.secondOrder Θ B ψ) ds κ) :
       WfDestructors sig decl ι @ν as ctx (.cons (d := d) p q ς Θ B ψ ds) κ
-  /-- A first destructor that is not recursive and whose result has a position, whose arguments
-  live in the universe of the level of `κ` and whose result lives in a sort that `κ` bounds, with a
-  grade without use at run time if it is a proposition, and the others, which do not depend on it,
-  in the same context.
+  /-- A first destructor that is not recursive and whose result has a position, whose arguments live
+  in the universe of the level of `κ` and whose result lives in a sort that `κ` bounds, with a grade
+  without use at run time if it is a proposition, and the others, which do not depend on it, in the
+  same context.
   RFC: `\bar d_{\kappa\lambda}` -/
   | nested {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope} {d : Name}

@@ -175,8 +175,8 @@ theorem _root_.Sic.Grading.GradeVector.extendGrades_extendResults_addNat {Γ : S
 mutual
 
 /-- The absence of the erased variables of a term.
-The names of the signature are distinct, so that the usage and the erasure of a constructor read
-the grades of its fields in the same declaration.
+The names of the signature are distinct, so that the usage and the erasure of a constructor read the
+grades of its fields in the same declaration.
 Its counterpart in ADE is for `S^{𝟙ᵐ}`.
 RFC: `\mathsf{absent}_S`
 

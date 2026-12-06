@@ -101,8 +101,7 @@ structure StableUnderExtension : Prop where
   eqTelescope : ∀ {sig sig' : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter}
     {ctx : Context k Γ} {Θ₁ Θ₂ : Telescope k Γ ps} {κ : Universe k},
     sig ⊆ sig' → WfSig sig' → EqTelescope sig ctx Θ₁ Θ₂ κ → EqTelescope sig' ctx Θ₁ Θ₂ κ
-  /-- The destructors of a codata type in a sort are in this sort in a signature with more
-  entries.
+  /-- The destructors of a codata type in a sort are in this sort in a signature with more entries.
   RFC: `\mathsf{ext}_\vdash.\bar d` -/
   wfDestructors : ∀ {sig sig' : Signature} {decl : TypeDeclaration}
     {ι : Instance decl.sorts decl.grades} {Γ : Scope} {ns : List Name} {ν : Nesting Nat Γ}

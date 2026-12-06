@@ -243,8 +243,8 @@ The rules of the recursors on the pair and on the unit are the rules of the data
 instances of the prelude, whose premises on the block hold by computation. -/
 
 /-- A telescope of sorts, whose entries have the parameters `ps`: the recursive results that the
-rules of the recursors are given for the constructors that the block of the recursor does not
-have. -/
+rules of the recursors are given for the constructors that the block of the recursor does not have.
+-/
 private def Telescope.propositions {Γ : Scope} : (ps : List Parameter) → Telescope k Γ ps
   | [] => .nil
   | p :: ps => .cons Grade.zero p (.sort ⟨.prop, .zero⟩) (Telescope.propositions ps)
