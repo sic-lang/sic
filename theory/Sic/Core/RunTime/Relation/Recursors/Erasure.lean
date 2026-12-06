@@ -7,9 +7,11 @@ import Sic.Core.Syntax.Signature
 /-!
 # Erasure of the Recursors at Run Time
 
-The properties of the cases of a block of data types, of the erased branches of a recursor and of
-the recursions and the grades of its recursive results, which the relation of run time of the
-recursors reads.
+This module states the properties of the cases of a block of data types, of the erased branches of a
+recursor and of the recursions and the grades of its recursive results, which the relation of run
+time of the recursors reads.
+
+ADE have no declared types.
 -/
 
 @[expose] public section
@@ -20,10 +22,11 @@ open Sic.Grading
 
 variable {sig : Signature} {ι : Interpretation} {P : Program}
 
-/-! ## Signatures -/
+/-! ## Signatures
 
-/-- In a signature whose names are distinct, the case of a constructor of a data type is a case of
-the block of its declaration with this constructor. -/
+In a signature whose names are distinct, the case of a constructor is its case in the block of its
+declaration. -/
+
 theorem Signature.Distinct.cases_of_constructorCase (hd : sig.Distinct) {decl : TypeDeclaration}
     {T : DataType decl.sorts decl.grades decl.levels decl.scope}
     {con : Constructor decl.sorts decl.grades decl.levels decl.scope}
@@ -46,8 +49,6 @@ theorem Signature.Distinct.cases_of_constructorCase (hd : sig.Distinct) {decl : 
     (show (T'.name, con'.name) = (T.name, con.name) by rw [hn.1, hn.2])
   exact ⟨j, he ▸ hx⟩
 
-/-- In a signature whose names are distinct, the case of a constructor of a block is its position in
-the cases of the block. -/
 theorem Entry.constructorCase_of_cases {decl : TypeDeclaration}
     (hn : (decl.cases.map fun x => (x.2.1.name, x.2.2.name)).Nodup) {i j : Nat}
     {T : DataType decl.sorts decl.grades decl.levels decl.scope}
@@ -67,12 +68,11 @@ theorem Entry.constructorCase_of_cases {decl : TypeDeclaration}
     simp only [Bool.and_eq_true, beq_iff_eq] at hpx
     exact congrArg some (List.getElem?_inj_of_nodup_map hn hx hi (by rw [hpx.1, hpx.2]))
 
-/-! ## Erasure -/
+/-! ## Erasure
 
-/-- The branch at a position of the erased branches of a recursor is the erasure of the branch at
-this position, with the multiplicities and the coefficients of ownership that the erasure gives its
-binders and the recursive results that it gives, each `⊥` when the grade of its result is
-erased. -/
+The erasure of a recursor keeps each branch at its case, and the recursions and the grades of its
+recursive results are those that the fields of the branch give. -/
+
 theorem Branches.get_erase (sig : Signature) (S : Math.Set Grade) [DecidablePred (· ∈ S)]
     {k : Nat} {Γ : Scope} (hΓ : Γ.FirstOrder) (r : Grade) : (us : Branches k Γ) →
     (ws : List (List RecursiveResult)) → (fs : List (List Parameter)) →
@@ -103,8 +103,6 @@ theorem Branches.get_erase (sig : Signature) (S : Math.Set Grade) [DecidablePred
       · rfl
     exact ⟨gs, h₁, he ▸ hf ▸ h₂⟩
 
-/-- No recursion of the recursive results of the fields from the position `o`, each erased when its
-grade is in `S`, runs on a field before `o`. -/
 theorem RecursiveResult.recursionsAt_ofField_lt (S : Math.Set Grade) [DecidablePred (· ∈ S)]
     {f : Nat → Option Name} {s : Nat → Option Shape} (ns : List (Nest Name)) {o x : Nat}
     (hx : x < o) : (es : List Grade) →
@@ -131,8 +129,6 @@ theorem RecursiveResult.recursionsAt_ofField_lt (S : Math.Set Grade) [DecidableP
         ih (fun w' hw' => hmem w' (List.mem_cons_of_mem _ hw')) es]
       rfl
 
-/-- The recursion that the recursive result of the field at `o` runs on this field: its factor, at
-the multiplicity of its grade. -/
 theorem RecursiveResult.recursionsAt_ofField_self (r : Option Name) (s : Option Shape) (o : Nat)
     (m : Multiplicity) :
     (if (RecursiveResult.ofField r s o).fieldPosition = some o then
@@ -154,11 +150,6 @@ theorem RecursiveResult.recursionsAt_ofField_self (r : Option Name) (s : Option 
       rw [ite_eq_right nofun]
       exact (by decide : ∀ m : Multiplicity, Multiplicity.zero + .zero = m * .zero) _
 
-/-- The recursions that the recursive results of the fields whose nestings are `ns`, from the
-position `o`, each erased when its grade in `es` is in `S`, run on the field at `o + l`, at the
-run-time multiplicities of their grades: the run-time multiplicity of the grade of the result of the
-field times its factor in `πs`, when the grades of `S` have no use at run time and the factor of
-each recursive result is the run-time multiplicity of the factor in `πs` at its index. -/
 theorem Telescope.recursionsAt_results (S : Math.Set Grade) [DecidablePred (· ∈ S)]
     (hS : ∀ e ∈ S, e.run = .zero) (f : Nat → Option Name) (s : Nat → Option Shape) :
     (ns : List (Nest Name)) → (o : Nat) → (es πs : List Grade) →
@@ -216,29 +207,20 @@ theorem Telescope.recursionsAt_results (S : Math.Set Grade) [DecidablePred (· �
             Multiplicity.modality.semiring.zero_add]
           rfl
 
-/-- The uses at run time of a field of the grade `p`, stored at a multiplicity `π` within it, that
-a recursor of the grade `r` gives are within those that the branch makes of it, when its usage
-bounds them by the grade `g` of its variable and the grade `x` of its recursions, its result times
-its factor: by the variable of the field, at the multiplicity that the erasure gives it, and by the
-recursions on it. -/
 theorem _root_.Sic.Grading.Grade.run_mul_le_fieldMultiplicity :
     ∀ (π : Multiplicity) (r p x g : Grade), r.run * π ≤ r.run * p.run → r * p ≤ g + x * r →
       r.run * π ≤ ((r * p).run - (x * r).run) + r.run * x.run := by
   decide
 
-/-- The grades of a branch of a recursor used at run time make the field of a recursive result
-used at run time used too, when the factor of the result is: the usage covers the uses of the
-recursions on the field by the grade of the field. It is `Grade.used_of_usage` in the mode `11ᵐ`,
-whose grade is `1`, with the grades erased at run time for the multiplicities `0` at run time, as
-`Mode.erased_values` relates them; `Grade.used_of_usage` is in the uses at run time, which read the
-usage, and the relation of run time, which reads no usage, cannot import it. -/
+/-- `Grade.used_of_usage` in the mode `11ᵐ`, whose grade is `1`, with the grades erased at run time
+for the multiplicities `0` at run time, as `Mode.erased_values` relates them.
+The relation of run time reads no usage, so that it cannot import `Grade.used_of_usage`, which is in
+the uses at run time. -/
 theorem _root_.Sic.Grading.Grade.used_of_result : ∀ r p g e π : Grade,
     r ∉ Mode.oneOne.erased → r * p ≤ g + (e * π) * r → e ∉ Mode.oneOne.erased →
       π.run ≠ .zero → p ∉ Mode.oneOne.erased := by
   decide
 
-/-- Arguments whose grades are all erased are related to addresses as many as them, whatever they
-are. -/
 theorem RunsAsArgs.of_erased {H : Heap} : {ps : List Parameter} → {g : Nat → Grade} →
     (ts : Args 0 [] ps) → (bs : List Nat) → (Θ : Telescope 0 [] ps) →
     (∀ l (p : Parameter), ps[l]? = some p → g l ∈ Mode.oneOne.erased) → bs.length = ps.length →

@@ -18,26 +18,11 @@ import Sic.Core.Syntax.Signature
 /-!
 # Run Time of the Observations
 
-The relation of run time of the destructors of a codata type holds of observations and of the
-address of a value when the observations are equal at equal arguments, destructor by destructor,
-and when the observation of the value by each destructor whose grade is used at run time, at
-arguments related to addresses, evaluates to an address to which the observation is related at the
-result of the destructor.
-This is what a corecursor and the recursive result of a nested field both need, apart from what
-their values are, so that neither module of them imports the other.
+This module states the relation of run time of the destructors of a codata type, and that the
+observations are valid at run time, `(d)`.
+The relation is what a corecursor and the recursive result of a nested field both need, apart from
+what their values are, so that neither module of them imports the other.
 
-The observations at run time: the erasure of an observation evaluates its term, then its arguments,
-then observes the closure at the address of the term by the destructor of its case.
-
-A term of an instance of a codata type that is a type is related to the address of its value by
-`(®_ν)`, some relations consistent with its clauses: the term computes to a corecursor whose
-observations are related to the address, destructor by destructor, so that, at the position of the
-observed destructor, whose grade is used at run time, arguments related to addresses by the relation
-of its telescope give an observation that evaluates to an address related to the observation of the
-corecursor at its result.
-The observations of the term and those of the corecursor it computes to are equal, as the soundness
-of the observations relates them, so that the telescope and the result of the destructor are equal
-types at both, with the same relations of run time.
 The formation gives the destructors of a proposition grades without use at run time, so that no
 observation of a proof runs.
 
@@ -52,12 +37,14 @@ open Sic.Grading
 
 variable {sig : Signature} {ι : Interpretation} {P : Program}
 
-/-- Observations whose results are equal, destructor by destructor, at equal arguments, and whose
-observations by each destructor whose grade is used at run time, at arguments related to addresses
-in a heap that extends `H`, evaluate to addresses to which they are related, are related to the
-address `a` by the relation of run time of the destructors, at instantiated levels: as terms of the
-result of each destructor that is not recursive, and by the relation `R` that `rsR` gives each
-recursive one, whose result is the instance of the block; the converse of `Destructors.Pos.run`. -/
+/-! ## Relation of the Destructors
+
+The relation of run time of the destructors of a codata type holds of observations and of the
+address of a value when the observations are equal at equal arguments, destructor by destructor, and
+when the observation of the value by each destructor whose grade is used at run time, at arguments
+related to addresses, evaluates to an address to which the observation is related at the result of
+the destructor. -/
+
 theorem RunDesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} (L : Fin k' → Level 0) :
     {Γ : Scope} → {ns : List Name} → (ds : Destructors k' Γ ns) → {inst : Name → Term 0 Γ} →
       {rs : Nat → Option Name} → {nested : Nat → Bool} → {θ θ' : Subst 0 [] Γ} →
@@ -186,14 +173,9 @@ theorem RunDesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} (L : F
           rw [hBD, Term.subst_append_rename_weakenN]
         exact ⟨w, H'', tr, hev, hw D' R hr0 hR0 e⟩
 
-/-- Observations whose results are equal, destructor by destructor, at equal arguments, and whose
-observations by each destructor whose grade is used at run time, at arguments related to addresses
-in a heap that extends `H`, evaluate to addresses to which they are related, are related to the
-address `a` by the relation of run time of the destructors, none of which is recursive, at
-instantiated levels: the telescopes and the results that the clauses of the relation carry replace
-the meaning of the destructors that `RunDesRel.of_obs` reads, as `DesRel.of_positions` does for the
-equality, and the observation by each destructor may read the equality and the relation of run
-time of its result, which the clause of the destructor gives. -/
+/-- Reads the telescopes and the results that the clauses of the relation carry, where
+`RunDesRel.of_obs` reads the meaning of the destructors, as `DesRel.of_positions` does for the
+equality. -/
 theorem RunDesRel.of_positions (hd : sig.Distinct) {n : Nat} {k' : Nat} (L : Fin k' → Level 0) :
     {Γ : Scope} → {ns : List Name} → (ds : Destructors k' Γ ns) → {rs : Nat → Option RunRel} →
       (∀ i, rs i = none) → {D : Name} → {θ : Subst 0 [] Γ} → {S : RunObsRel} →
@@ -251,14 +233,20 @@ theorem RunDesRel.of_positions (hd : sig.Distinct) {n : Nat} {k' : Nat} (L : Fin
         hts ⟨v, _, _, hv', hF ts htt v hv', hR ts htt v hv'⟩ ϖ'
       exact ⟨w, H'', tr, hev, RunFieldRel.of_runsAs hd (hR ts htt v hv') hv' hw⟩
 
-/-! ## Observations -/
+/-! ## Observations
 
-/-- The destructor at a position of destructors of run time, whose grade is used at run time,
-observes a value whose observations are related at run time: at arguments related to addresses by
-the relation of run time of its telescope, in a heap that extends that of the value, the
-observation evaluates to an address to which the observation of the term is related at the result
-of the destructor; the relations of the recursive destructors relate only terms related at their
-instances. -/
+The erasure of an observation evaluates its term, then its arguments, then observes the closure at
+the address of the term by the destructor of its case.
+A term of an instance of a codata type that is a type is related to the address of its value by
+`(®_ν)`, some relations consistent with its clauses: the term computes to a corecursor whose
+observations are related to the address, destructor by destructor, so that, at the position of the
+observed destructor, whose grade is used at run time, arguments related to addresses by the relation
+of its telescope give an observation that evaluates to an address related to the observation of the
+corecursor at its result.
+The observations of the term and those of the corecursor it computes to are equal, as the soundness
+of the observations relates them, so that the telescope and the result of the destructor are equal
+types at both, with the same relations of run time. -/
+
 theorem Destructors.Pos.run (hd : sig.Distinct) {κ : Universe 0} {d : Name} {p q ς : Grade}
     {ps : List Parameter} :
     {Γ : Scope} → {ns : List Name} → {ds : Destructors 0 Γ ns} → {Ξ : Scope} →
@@ -346,10 +334,6 @@ theorem Destructors.Pos.run (hd : sig.Distinct) {κ : Universe 0} {d : Name} {p 
         obtain ⟨-, hGo⟩ := ho
         exact h.run hd (hds _ _) hN' (hR' _) (hG _) hGo hp
 
-/-- At a position of destructors equal at two substitutions of their scope, the telescope and the
-result of the destructor are equal at two observations whose abstractions the destructors before it
-relate, at equal arguments, as terms of their results; the result of a recursive destructor being an
-instance of the block, equal at both substitutions. -/
 theorem Destructors.Pos.validEq {κ : Universe 0} {d : Name} {p q ς : Grade} {ps : List Parameter} :
     {Γ : Scope} → {ns : List Name} → {ds : Destructors 0 Γ ns} → {Ξ : Scope} →
       {Θ : Telescope 0 Ξ ps} → {B : Term 0 (Ξ.extend ps.length)} →
@@ -410,12 +394,7 @@ theorem Destructors.Pos.validEq {κ : Universe 0} {d : Name} {p q ς : Grade} {p
     · obtain ⟨-, hds⟩ := hv
       exact h.validEq (hds _ _) hI' hobs'
 
-/-- `(d)` at run time, closed: a term of an instance of a codata type of `Σ`, whose type declaration
-is meaningful, related to an address, observed by a destructor whose grade is used at run time, at
-arguments that the meaning relates to themselves and that are related to addresses in a heap that
-extends that of the term, evaluates to an address to which the observation is related at its
-result, in a signature whose names are distinct; the formation makes the grade of the destructor of
-a proposition without use at run time. -/
+/-- The rule `(d)` at run time, for closed terms. -/
 theorem RunsAs.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasCodataType D decl T) (hv : ValidTypeDeclaration sig ι decl) {qs : List Quality}
@@ -445,13 +424,11 @@ theorem RunsAs.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
         ((B.substLevels (ls.getFin hl)).subst
           (Subst.append (hpos.obsSubstOf D qs ls ps as t) ts.toSubst)) := by
   obtain ⟨hdecl, hT, hD⟩ := id h
-  -- The levels without variables at which the declaration is meaningful.
   let L := ls.getFin hl
   let ρ : Fin decl.levels → Nat := fun i => (L i).closedValue
   let Lρ : Fin decl.levels → Level 0 := fun i => .ofNat (ρ i)
   let I : Instance decl.sorts decl.grades := hqp.inst
   have hDs := hv.destructorsAtClosedLevels hqp hl hadm has
-  -- The instances of the block, at the levels without variables and at the arguments.
   let X : Name → Term 0 [] := fun D' =>
     ((decl.blockInstance I D' (.identity decl.scope)).atLevels ρ).subst as.toSubst
   have hXeq : ∀ D' ∈ decl.names, ∃ κ₁, ValidEqTerm₀ sig ι (X D') (X D') (.sort κ₁) :=
@@ -461,14 +438,12 @@ theorem RunsAs.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
         (ValidEqTerm₀.instCodata hd ⟨hdecl, hT', rfl⟩ hv hqp hl hadm has)⟩
   have hI : Computesι sig ι (.inst D qs ls ps as) (.inst D qs ls ps as) :=
     (Whnf.inst ..).computes
-  -- The instance is a type, since the destructor of a proposition has no use at run time.
   have hs : (decl.sort I).quality = .type := by
     cases hs : (decl.sort I).quality with
     | type => rfl
     | prop =>
       exact absurd ((by decide : ∀ p : Grade, p ∉ Mode.oneOne.erased → p.mode = .oneOne) p hpr)
         (hprop hs)
-  -- The term computes to a corecursor whose observations `(®_ν)` relates.
   obtain ⟨v, hcv, hrun⟩ := ht
   cases Computesι.det hd hI hcv
   rcases hrun with ⟨k, b, hk⟩ | ⟨R, hR, htR⟩
@@ -489,7 +464,6 @@ theorem RunsAs.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       ((T.body I).atLevels ρ) as.toSubst (S Y T) := by
     rw [e]
     exact RunDesRel.atLevels_of_substLevels hd (hS Y T hT)
-  -- The observation by the destructor, at arguments related by the relation of its telescope.
   obtain ⟨i, RΘ, hi, hRΘ, hobsR⟩ := (hpos.substLevels Lρ).run hd (hDs T hT)
     (fun i hi => by rw [hi]; rfl) (fun i D' hi => ⟨_, by rw [hi]; rfl, fun H₀ t₀ b htb => by
       obtain ⟨T', hT', rfl⟩ := TypeDeclaration.mem_names_of_codataTypes hT
@@ -501,7 +475,6 @@ theorem RunsAs.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       exact RunsAs.levelEquiv hd (decl.blockInstance_atLevels_subst hqp hl as _).symm
         ⟨_, (Whnf.inst ..).computes, .inr ⟨_, .univ n (levelRel_run_iff.2 hU), w, hw, Y, hY,
           hYw⟩⟩⟩) hSρ hSo hpr
-  -- The equality of the term relates its observations to those of the corecursor.
   obtain ⟨v₂, -, Req, hcv₂, -, hReq, -⟩ := htv.1.2
   cases Computesι.det hd hcv₂ hI
   obtain ⟨-, Se, hSe, rfl⟩ := (HasEq.instCodata_inv hd h hqp hl hReq).resolve_right
@@ -518,7 +491,6 @@ theorem RunsAs.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
   obtain ⟨o₁, o₂, hc₁, hc₂, ho⟩ := CodataType.blockRel_unfold hmono hT hrel'
   cases Computesι.det hd hv' hw₁
   cases Computesι.det hd hv' hw₂
-  -- The observations of the corecursor are those of the run time.
   have hoo : ∀ {o o'' : Observations}, v'.CorecObservations T.name o →
       v'.CorecObservations T.name o'' → o = o'' := fun {o o''} h₁ h₂ => by
     obtain ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩ := h₁
@@ -554,7 +526,6 @@ theorem RunsAs.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     rw [hi, decl.sort_atLevels_closedValue hqp hl, hq']
     exact ⟨_, _, rfl, (Whnf.inst ..).computes,
       FieldRel.blockInstance_atLevels hd hqp hl (.univ rfl hU)⟩
-  -- The telescope and the result of the destructor at both observations are equal.
   obtain ⟨htel, hBeq⟩ := (hpos.substLevels Lρ).validEq (hDs T hT)
     (fun i D' hi => hXeq D' (Destructors.recursionAt_mem hi))
     (fun _ _ _ _ _ _ _ _ _ hpos' => (hpos'.sound hd (hDs T hT)
@@ -563,7 +534,6 @@ theorem RunsAs.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
   have hres := ((hpos.substLevels Lρ).sound hd (hDs T hT)
     (fun i hi => by rw [hi]; rfl) hRr
     (fun i D' hi => hXeq D' (Destructors.recursionAt_mem hi)) hDes ho hf₁ hf₂).2
-  -- The arguments, at the levels without variables, are related by the relation of the telescope.
   have hcE : Subst.LevelEquiv
       ((hpos.substLevels Lρ).obsSubstOf D qs ls ps as t)
       (hpos.obsSubstOf D qs ls ps as t) := by
@@ -580,10 +550,8 @@ theorem RunsAs.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
   have hRΘts : RΘ H' ts.terms bs := (RunTelRel.congr hd (levelRel_isPer_lt hd _)
     (levelRel_run_unique_lt hd _) h₂ _ _ hRΘ
     (fun _ => .plain) H' ts.terms bs).1 hS'
-  -- The observation evaluates to an address to which the observation of the corecursor is related.
   obtain ⟨w, H'', tr, hev, hw⟩ := hobsR H' hH' ts bs hRΘts ϖ₀
   refine ⟨i, w, H'', tr, hD ▸ hi, hev, hev.extends, ?_⟩
-  -- The observation of the term computes as that of the corecursor.
   have hcomp : ∀ w', Computesι sig ι ((o' d ps').subst ts.toSubst) w' ↔
       Computesι sig ι (.obs D qs ls ps as t d ts.terms) w' := by
     rcases hf₁ with hp' | hf
@@ -592,7 +560,6 @@ theorem RunsAs.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       rw [← Term.observation_subst_args]
       exact (hf d ps' ts.toSubst w').symm
   have hw₁ := (RunsAs.congr_computes hcomp).1 hw
-  -- Its result at the observations of the corecursor is equal to that at those of the term.
   have hBT : ValidEqType₀ sig ι
       ((B.substLevels Lρ).subst (Subst.append
         ((hpos.substLevels Lρ).obsSubstOf D qs ls ps as t) ts.toSubst))
@@ -608,12 +575,7 @@ theorem RunsAs.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
   exact hw₂.levelEquiv hd
     (B.closedValues_levelEquiv L (Subst.LevelEquiv.append hcE.symm (Subst.LevelEquiv.refl _))).symm
 
-/-- `(d)` at run time: an observation of a term of an instance of a codata type of `Σ`, whose type
-declaration is meaningful, valid at run time with the grades `γ`, by a destructor whose grade is
-used at run time, at arguments valid at run time with the grades `δ`, is valid at run time at its
-result with the grades `γ + δ`, in a signature whose names are distinct: its erasure evaluates its
-term, then its arguments, then observes the closure, in every environment that binds the scope
-through a renaming. -/
+/-- The rule `(d)` at run time. -/
 theorem RunValidRen.obs (hd : sig.Distinct) {Γ : Scope} {hΓ : Γ.FirstOrder} {ctx : Context 0 Γ}
     {γ δ : GradeVector Γ.length} {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
@@ -644,7 +606,6 @@ theorem RunValidRen.obs (hd : sig.Distinct) {Γ : Scope} {hΓ : Γ.FirstOrder} {
     h (hS.add _ _ h')) hE
   have hEδ : RunsAsSubst sig ι P H ctx δ σ V := RunsAsSubst.of_counted ctx (fun x h h' =>
     h (hS.add _ _ (by rw [Grade.modality.semiring.add_comm]; exact h'))) hE
-  -- The scope of the destructor, substituted, is that of the observations of the term substituted.
   have hc {a : Scope.Entry} (x : Var Ξ a) := hpos.obsSubstOf_subst σ D qs ls ps as t x
   have hΘ : ((Θ.substLevels (ls.getFin hl)).subst
       (hpos.obsSubstOf D qs ls ps as t)).subst σ =
@@ -659,7 +620,6 @@ theorem RunValidRen.obs (hd : sig.Distinct) {Γ : Scope} {hΓ : Γ.FirstOrder} {
         (bs.subst σ).toSubst) := by
     rw [Term.instantiate_subst, Term.subst_subst_of (Subst.liftN_subst_of _ hc),
       Term.instantiate_eq_subst, Term.subst_append]
-  -- The term, then the arguments, then the observation.
   obtain ⟨a, H₁, tr₁, hev, hH₁, hta⟩ := htr ϖ₀ σ H E V hσ hEV hEγ g E' hg
   obtain ⟨bs', H₂, tr₂, hevs, hH₂, hruns⟩ :=
     hbr ϖ₀ σ H₁ E V hσ (hEV.mono hH₁) (hEδ.mono hd hH₁ ctx) g E' hg

@@ -10,11 +10,11 @@ import Sic.Core.Usage.Signature
 /-!
 # Uses of the Program of a Signature
 
-The program of a well-used signature whose names are distinct and that declares its liftings in
-order is well used, `⊢ ⌊Σ⌋ ▶` of annex 20 of RFC 36, which the conservation of the bindings assumes:
-each body of the program is the erasure of the body of a constant definition of the mode `11ᵐ`,
-which uses no variable in the signature before it, and so in the whole signature, in which the
-program erases it.
+This module states that the program of a well-used signature whose names are distinct and that
+declares its liftings in order is well used, `⊢ ⌊Σ⌋ ▶` of annex 20 of RFC 36, which the conservation
+of the bindings assumes: each body of the program is the erasure of the body of a constant
+definition of the mode `11ᵐ`, which uses no variable in the signature before it, and so in the whole
+signature, in which the program erases it.
 
 ADE have no signatures.
 -/
@@ -25,9 +25,7 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-- `⊢ ⌊Σ⌋ ▶`: the program of a well-used signature whose names are distinct and that declares its
-liftings in order, erased at run time, reads no variable in its bodies, and its binders as their
-multiplicities allow.
+/-- `⊢ ⌊Σ⌋ ▶`: the usage of the program of a signature.
 RFC: `\mathsf{usage}_{\lfloor \Sigma \rfloor}` -/
 theorem UsageSig.compile_usage {sig : Signature} (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hu : UsageSig sig) :

@@ -14,11 +14,11 @@ import Sic.Core.RunTime.Uses.Signature
 /-!
 # Uniqueness of the Extraction
 
-The uniqueness of what the value of the extraction owns alone, of annex 22 of RFC 36: the erasure by
-`S^{11ᵐ}` of a closed term used in the mode `11ᵐ` and owned alone at run time, run under the
-program of a signature whose names are distinct, that declares its liftings in order and whose
-entries have their usages and their ownerships, has a value whose reach refers once at most to each
-address that it claims, `(uniq_⌊⌋)`.
+This module states the uniqueness of what the value of the extraction owns alone, of annex 22 of RFC
+36: the erasure by `S^{11ᵐ}` of a closed term used in the mode `11ᵐ` and owned alone at run time,
+run under the program of a signature whose names are distinct, that declares its liftings in order
+and whose entries have their usages and their ownerships, has a value whose reach refers once at
+most to each address that it claims, `(uniq_⌊⌋)`.
 A closed term runs in the empty heap, which no frame refers to, so that the invariant of the
 evaluation, `reach_⇓`, is read at the frame that refers to nothing: what remains is that the value
 itself does not share what it owns alone.
@@ -34,11 +34,7 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-- The erasure by `S^{11ᵐ}` of a closed term used in the mode `11ᵐ`, whose ownership has the
-run-time multiplicity `1`, run at the weight `1` in the empty heap under the program of a signature
-whose names are distinct, that declares its liftings in order and whose entries have their usages
-and their ownerships, has a value whose reach, under an annotation valid for its heap, refers once
-at most to each address that the value claims.
+/-- The extraction keeps what its value owns alone unshared.
 RFC: `\mathsf{uniq}_{\lfloor\rfloor}` -/
 theorem extraction_uniqueness {sig : Signature} {k : Nat} {t : Term k []}
     {γ : GradeVector ([] : Scope).length} (hd : sig.Distinct) (hord : sig.LiftsInOrder)

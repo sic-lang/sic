@@ -10,16 +10,8 @@ import Sic.Core.Syntax.Signature
 /-!
 # Levels of the Relation of Run Time
 
-The relation of run time of annex 22 of RFC 36 reads the levels of its type by their values, as the
-meaning does: two types that differ only by levels of the same values compute to canonical types
-that differ in the same way, which the graph of run time does not tell apart, so that a term related
-to an address at one is related to it at the other, and so are the arguments of two telescopes that
-differ in the same way.
-It reads the levels of its terms by their values too: a term whose levels change for equal ones is
-related to the same addresses, by mutual recursion on the graph of run time, level by level, as its
-monotonicity in the heap is proved, since the canonical term that it computes changes in the same
-way, and the relations of its type read its levels only through the equality of the terms of its
-fields and of its observations, which the meaning proves to read them by their values.
+This module states that the relation of run time of annex 22 of RFC 36 reads the levels of its type
+and of its term by their values, as the meaning does.
 
 ADE have levels as terms, and no counterpart is needed there.
 -/
@@ -30,8 +22,13 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-- A term related to an address at a type is related to it at every type equal to it up to its
-levels, in a signature whose names are distinct. -/
+/-! ## Types Equal up to the Values of Their Levels
+
+Two types that differ only by levels of the same values compute to canonical types that differ in
+the same way, which the graph of run time does not tell apart, so that a term related to an address
+at one is related to it at the other, and so are the arguments of two telescopes that differ in the
+same way. -/
+
 theorem RunsAs.levelEquiv {sig : Signature} {ι : Interpretation} {P : Program} {H : Heap}
     {t : Term 0 []} {a : Nat} {A A' : Term 0 []} (hd : sig.Distinct)
     (hAA : Term.LevelEquiv A A') : RunsAs sig ι P H t a A → RunsAs sig ι P H t a A'
@@ -41,8 +38,6 @@ theorem RunsAs.levelEquiv {sig : Signature} {ι : Interpretation} {P : Program} 
     · exact ⟨v', hA', .inl (hp.levelEquiv hd hv)⟩
     · exact ⟨v', hA', .inr ⟨R, hR.levelEquiv hd hv, ht⟩⟩
 
-/-- Arguments related to addresses at a telescope are related to them at every telescope equal to
-it up to its levels, in a signature whose names are distinct. -/
 theorem RunsAsArgs.levelEquiv {sig : Signature} {ι : Interpretation} {P : Program} {H : Heap}
     (hd : sig.Distinct) : {ps : List Parameter} → {g : Nat → Grade} → {ts : Args 0 [] ps} →
     {bs : List Nat} →
@@ -56,16 +51,21 @@ theorem RunsAsArgs.levelEquiv {sig : Signature} {ι : Interpretation} {P : Progr
 
 /-! ## Terms Equal up to the Values of Their Levels
 
-The relation of run time of a type relates a term whose levels change for equal ones to the same
-addresses: the relations of the data types by induction on their least fixed points, which relate
-the terms that a related term equals up to its levels, and those of the codata types by the
-consistency of the relations of the terms that a related term equals up to its levels; the rest of a
-telescope, and the destructors after a destructor, given for the term of the first field or for the
-observation by the first destructor, have relations of run time at the term whose levels change,
-which those at the term itself are, by the relation of run time of the types up to their levels. -/
+A term whose levels change for equal ones is related to the same addresses, by mutual recursion on
+the graph of run time, level by level, as its monotonicity in the heap is proved, since the
+canonical term that it computes changes in the same way, and the relations of its type read its
+levels only through the equality of the terms of its fields and of its observations, which the
+meaning proves to read them by their values.
+The relations of the data types relate it by induction on their least fixed points, which relate the
+terms that a related term equals up to its levels, and those of the codata types by the consistency
+of the relations of the terms that a related term equals up to its levels.
+The rest of a telescope, and the destructors after a destructor, given for the term of the first
+field or for the observation by the first destructor, have relations of run time at the term whose
+levels change, which those at the term itself are, by the relation of run time of the types up to
+their levels. -/
 
-/-- A relation of run time relates a term whose levels change for equal ones to the same
-addresses. -/
+/-- A relation of run time relates a term whose levels change for equal ones to the same addresses.
+-/
 abbrev RunRel.LevelInvariant (R : RunRel) : Prop :=
   ∀ {H : Heap} {t t' : Term 0 []} {a : Nat}, R H t a → Term.LevelEquiv t t' → R H t' a
 
@@ -74,9 +74,6 @@ ones to the same addresses. -/
 abbrev RunLevelRel.LevelInvariant (L : RunLevelRel) : Prop :=
   ∀ {v : Term 0 []} {R : RunRel}, L v R → R.LevelInvariant
 
-/-- `®⇓(R₂)` relates a term whose levels change for equal ones to an address that `®⇓(R₁)` relates
-the term to, when `R₂` relates so the canonical terms that `R₁` relates, in a signature whose names
-are distinct. -/
 theorem RunRel.computed_levelEquiv {sig : Signature} {ι : Interpretation} {R₁ R₂ : RunRel}
     {H : Heap} (hd : sig.Distinct) (h : ∀ v v' a, R₁ H v a → Term.LevelEquiv v v' → R₂ H v' a)
     {t t' : Term 0 []} {a : Nat} :
@@ -85,9 +82,6 @@ theorem RunRel.computed_levelEquiv {sig : Signature} {ι : Interpretation} {R₁
     have ⟨v', hc', hvv⟩ := Computes.levelEquiv hd.interpret hc ht
     ⟨v', hc', h _ _ a hv hvv⟩
 
-/-- The relation of run time of the terms of the fields of a telescope `x : A, Θ` relates terms
-whose levels change for equal ones to the addresses that another relates the terms to, when the
-relations of `A` do so, and those of `Θ[a / x]` do so for each term `a` that the first relates. -/
 theorem RunFieldsRel.cons_levelEquiv {F F' : RunRel} {G G' : Term 0 [] → RunFieldsRel} {H : Heap}
     (hF : ∀ t t' a, F H t a → Term.LevelEquiv t t' → F' H t' a)
     (hG : ∀ t t' a, F H t a → Term.LevelEquiv t t' → ∀ ts ts' as, G t H ts as →
@@ -97,8 +91,6 @@ theorem RunFieldsRel.cons_levelEquiv {F F' : RunRel} {G G' : Term 0 [] → RunFi
   | .cons t ts, .cons t' ts', a :: as, ⟨h₁, h₂⟩, .cons ht hts =>
     ⟨hF t t' a h₁ ht, hG t t' a h₁ ht ts ts' as h₂ hts⟩
 
-/-- `(®_x̄)` relates the value at an address to an abstraction whose levels change for equal ones,
-when the relations of the result types relate the terms whose levels change for equal ones. -/
 theorem RunAbstractionRel.levelEquiv {P : Program} {ps : List Parameter} {i : Nat}
     {ψ : ResultOwnership Grade ps.length} {ς : Grade} {SΘ : RunFieldsRel}
     {F : Terms 0 [] → RunRel}
@@ -112,9 +104,6 @@ theorem RunAbstractionRel.levelEquiv {P : Program} {ps : List Parameter} {i : Na
 
 mutual
 
-/-- The relation of run time of a type of `U_n` relates a term whose levels change for equal ones to
-the same addresses, if those of the levels below `n` do, in a signature whose names are
-distinct. -/
 theorem RunUnivRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → RunLevelRel.LevelInvariant ((levelRel sig ι m).run P))
     {v : Term 0 []} {R : RunRel} :
@@ -159,9 +148,6 @@ theorem RunUnivRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : P
       _, ht, hx⟩
 termination_by structural h => h
 
-/-- The relation of run time of the terms of the fields of a telescope relates terms whose levels
-change for equal ones to the addresses that another relation of the same telescope relates the terms
-to, at positions whose relations do so. -/
 theorem RunTelRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → RunLevelRel.LevelInvariant ((levelRel sig ι m).run P))
     {rs₁ : Nat → Nest RunNestLeaf} {ps : List Parameter} {Θ : Telescope 0 [] ps}
@@ -207,9 +193,6 @@ theorem RunTelRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : Pr
           (fun i => hRs (i + 1)) H
 termination_by structural h _ _ _ _ => h
 
-/-- The relation of run time that the graph of the nestings gives the terms of a type relates a term
-whose levels change for equal ones to the addresses that another relation of the same type relates
-the term to, at positions whose relations do so. -/
 theorem RunNestRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → RunLevelRel.LevelInvariant ((levelRel sig ι m).run P))
     {τ₁ : Nest RunNestLeaf} {A : Term 0 []} {R₁ : RunRel} :
@@ -262,9 +245,6 @@ theorem RunNestRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : P
       | codataProp => exact fun _ _ _ _ _ _ => trivial
 termination_by structural h _ _ _ _ => h
 
-/-- The relation of run time of the observations by destructors read at nestings relates
-observations whose levels change for equal ones to the addresses that another relation of the same
-destructors relates the observations to, at positions whose relations do so. -/
 theorem RunNestDesRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : Program}
     {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → RunLevelRel.LevelInvariant ((levelRel sig ι m).run P)) {D : Name}
@@ -341,9 +321,6 @@ theorem RunNestDesRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P 
             (hG' (.sort ⟨.type, .zero⟩)) (Nesting.lift_rel₃ hRs) H o o' a h₂ e⟩
 termination_by structural h _ _ _ _ => h
 
-/-- The relation of run time of the observations by destructors relates observations whose levels
-change for equal ones to the addresses that another relation of the same destructors relates the
-observations to, at relations of the recursive destructors that do so. -/
 theorem RunDesRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → RunLevelRel.LevelInvariant ((levelRel sig ι m).run P))
     {D : Name} {rs₁ : Nat → Option RunRel} {Γ : Scope} {ns : List Name}
@@ -415,8 +392,6 @@ theorem RunDesRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : Pr
               (hG' (.sort ⟨.type, .zero⟩)) (fun i => hRs (i + 1)) H o o' a h₂ e⟩
 termination_by structural h _ _ _ _ => h
 
-/-- The relation of run time of the type of a field relates a term whose levels change for equal
-ones to the same addresses. -/
 theorem RunFieldRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → RunLevelRel.LevelInvariant ((levelRel sig ι m).run P))
     {v : Term 0 []} {R : RunRel} :
@@ -430,8 +405,6 @@ termination_by structural h => h
 
 end
 
-/-- The relations of run time of every level relate a term whose levels change for equal ones to the
-same addresses, in a signature whose names are distinct. -/
 theorem levelRel_run_levelInvariant {sig : Signature} {ι : Interpretation} {P : Program}
     (hd : sig.Distinct) (n : Nat) : RunLevelRel.LevelInvariant ((levelRel sig ι n).run P) :=
   have ih : ∀ m, m < n → RunLevelRel.LevelInvariant ((levelRel sig ι m).run P) :=
@@ -440,15 +413,11 @@ theorem levelRel_run_levelInvariant {sig : Signature} {ι : Interpretation} {P :
 termination_by n
 decreasing_by all_goals assumption
 
-/-- The relation of run time of a canonical type relates a term whose levels change for equal ones
-to the same addresses, in a signature whose names are distinct. -/
 theorem HasRun.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : Program} {v : Term 0 []}
     {R : RunRel} (hd : sig.Distinct) : HasRun sig ι P v R → R.LevelInvariant
   | .univ n hn => levelRel_run_levelInvariant hd n hn
   | .prop _ _ _ hR => fun _ _ => hR _ _ _
 
-/-- A term whose levels change for equal ones is related to the addresses that the term is related
-to, in a signature whose names are distinct. -/
 theorem RunsAs.term_levelEquiv {sig : Signature} {ι : Interpretation} {P : Program} {H : Heap}
     {t t' : Term 0 []} {a : Nat} {A : Term 0 []} (hd : sig.Distinct)
     (ht : Term.LevelEquiv t t') : RunsAs sig ι P H t a A → RunsAs sig ι P H t' a A

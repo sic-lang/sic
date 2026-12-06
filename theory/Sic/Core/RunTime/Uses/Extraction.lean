@@ -11,12 +11,13 @@ import Sic.Core.RunTime.Uses.Signature
 /-!
 # Uses of the Extraction
 
-The conservation of the bindings by the extraction, of annex 22 of RFC 36: the erasure by
-`S^{11ᵐ}` of a closed term used in the mode `11ᵐ`, run under the program of a well-used signature
-whose names are distinct and that declares its liftings in order, reads each cell of its heap as
-the multiplicity of the cell allows, once the reads that its value can still do are counted,
-`(cons_⌊⌋)`; when its value holds no closure, each cell of the multiplicity `1` is read exactly
-once, and no cell of the multiplicity `0`, `(cons_⌊⌋.data)`.
+This module states the conservation of the bindings by the extraction, of annex 22 of RFC 36: the
+erasure by `S^{11ᵐ}` of a closed term used in the mode `11ᵐ`, run under the program of a well-used
+signature whose names are distinct and that declares its liftings in order, reads each cell of its
+heap as the multiplicity of the cell allows, once the reads that its value can still do are counted,
+`(cons_⌊⌋)`.
+When its value holds no closure, each cell of the multiplicity `1` is read exactly once, and no cell
+of the multiplicity `0`, `(cons_⌊⌋.data)`.
 The erasure keeps no level, so that the run is the same at every value of the level variables of the
 term, and the typing is not needed: the usage alone bounds the reads.
 
@@ -30,14 +31,10 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-- The run-time multiplicities of the grades of the empty scope are the vector `0^ν`. -/
 theorem GradeVector.run_nil (γ : GradeVector ([] : Scope).length) : γ.run = 𝟘ᵛ :=
   funext fun x => x.elim0
 
-/-- The erasure by `S^{11ᵐ}` of a closed term used in the mode `11ᵐ`, run at the weight `1` in the
-empty heap under the program of a well-used signature whose names are distinct and that declares
-its liftings in order, reads each cell of its heap as the multiplicity of the cell allows, once the
-reads that its value can still do are counted.
+/-- The extraction conserves the bindings.
 RFC: `\mathsf{cons}_{\lfloor\rfloor}` -/
 theorem extraction_conservation {sig : Signature} {k : Nat} {t : Term k []}
     {γ : GradeVector ([] : Scope).length} (hd : sig.Distinct) (hord : sig.LiftsInOrder)
@@ -49,9 +46,7 @@ theorem extraction_conservation {sig : Signature} {k : Nat} {t : Term k []}
   rw [GradeVector.run_nil] at hM
   exact Eval.conservation (hu.compile_usage hd hord) hM h
 
-/-- The erasure by `S^{11ᵐ}` of a closed term used in the mode `11ᵐ`, run as in
-`extraction_conservation` to a value that holds no closure, reads each cell of the multiplicity `1`
-of its heap exactly once, and never a cell of the multiplicity `0`.
+/-- The extraction to a value without closure reads each cell of the multiplicity `1` exactly once.
 RFC: `\mathsf{cons}_{\lfloor\rfloor}.\mathsf{data}` -/
 theorem extraction_conservation_data {sig : Signature} {k : Nat} {t : Term k []}
     {γ : GradeVector ([] : Scope).length} (hd : sig.Distinct) (hord : sig.LiftsInOrder)

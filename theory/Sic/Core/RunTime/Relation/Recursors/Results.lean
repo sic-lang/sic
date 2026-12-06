@@ -10,11 +10,14 @@ import Sic.Core.Soundness.Substitution
 /-!
 # Evaluation of the Recursive Results
 
-The recursive results of a branch at run time, one for each field whose nesting has a position, in
-order, at the types of the recursive results that the typing gives: the recursor on the term of a
-recursive field and the corecursor of the shape of the type of a nested field, which a relation of
-run time, or the equality for the term of a skeleton, gives the terms of the fields, evaluate to
-addresses related to the results, at each result whose grade is used at run time.
+This module states that the recursive results of a branch at run time, one for each field whose
+nesting has a position, in order, at the types of the recursive results that the typing gives,
+evaluate to addresses related to the results, at each result whose grade is used at run time: the
+recursor on the term of a recursive field and the corecursor of the shape of the type of a nested
+field, which a relation of run time, or the equality for the term of a skeleton, gives the terms of
+the fields.
+
+ADE have no declared types.
 -/
 
 @[expose] public section
@@ -25,11 +28,15 @@ open Sic.Grading
 
 variable {sig : Signature} {ι : Interpretation} {P : Program}
 
-/-! ## Recursive Results -/
+/-! ## Recursive Results
+
+The recursive results of a branch evaluate, in order, to addresses related to them at their types,
+from the relations of the terms of the fields. -/
 
 /-- `Qd` holds of the terms `ts` of the fields, at their addresses `bs`, at each recursive field of
 a type `D` of the block whose result, at its grade in `es`, is used at run time, and `Qn` at each
-such nested field, of its nesting and of its type in `As`; the nestings of the fields are `ns`. -/
+such nested field, of its nesting and of its type in `As`.
+The nestings of the fields are `ns`. -/
 def Terms.RecAt (Qd : Name → Term 0 [] → Nat → Prop)
     (Qn : Nest Name → Term 0 [] → Term 0 [] → Nat → Prop) :
     List (Nest Name) → Terms 0 [] → List Grade → Terms 0 [] → List Nat → Prop
@@ -41,18 +48,16 @@ def Terms.RecAt (Qd : Name → Term 0 [] → Nat → Prop)
   | _, _, _, _, _ => True
 
 /-- The types of the entries of a closed telescope are terms of universes, each at every term of the
-types of the entries before it. Each entry has its own universe, rather than one universe bounding
-them all, as in `ValidEqTelescope₀`, since the context of a branch, which gives these types, gives
-one universe to each of its entries. -/
+types of the entries before it.
+Each entry has its own universe, rather than one universe bounding them all, as in
+`ValidEqTelescope₀`, since the context of a branch, which gives these types, gives one universe to
+each of its entries. -/
 def Telescope.ValidSorts₀ (sig : Signature) (ι : Interpretation) :
     {ps : List Parameter} → Telescope 0 [] ps → Prop
   | [], .nil => True
   | _ :: _, .cons _ _ A Θ => (∃ κ, ValidTerm₀ sig ι A (.sort κ)) ∧
       ∀ v, ValidTerm₀ sig ι v A → Telescope.ValidSorts₀ sig ι (Θ.subst₀ (Subst₀.single v))
 
-/-- A closed telescope equal to itself in a sort `κ` has types that are terms of universes, each at
-every term of the types of the entries before it: `Telescope.ValidSorts₀` only drops the bound `κ`
-of the universes of the entries. -/
 theorem ValidEqTelescope₀.validSorts {κ : Universe 0} :
     {ps : List Parameter} → {Θ : Telescope 0 [] ps} → ValidEqTelescope₀ sig ι κ Θ Θ →
       Telescope.ValidSorts₀ sig ι Θ
@@ -62,9 +67,7 @@ theorem ValidEqTelescope₀.validSorts {κ : Universe 0} :
     obtain ⟨⟨κ₁, -, hA⟩, hΘ⟩ := h
     exact ⟨⟨κ₁, hA⟩, fun v hv => ValidEqTelescope₀.validSorts (hΘ v v hv)⟩
 
-/-- Each type of a closed telescope whose types are terms of universes, at arguments that the
-meaning relates to themselves, has a relation of run time: the way the walk of the recursive
-results reads `Telescope.ValidSorts₀`. -/
+/-- The form in which the walk of the recursive results reads `Telescope.ValidSorts₀`. -/
 theorem Telescope.ValidSorts₀.hasRun (P : Program) :
     {ps : List Parameter} → {Θ : Telescope 0 [] ps} → Telescope.ValidSorts₀ sig ι Θ →
       (ts : Args 0 [] ps) → EqSubst sig ι (Context.empty.append Θ) ts.toSubst ts.toSubst →
@@ -80,8 +83,6 @@ theorem Telescope.ValidSorts₀.hasRun (P : Program) :
     obtain ⟨ht, hts'⟩ := EqSubst.args_cons_iff.1 hts
     exact Telescope.ValidSorts₀.hasRun P (hΘ _ ht) ts hts' i A h
 
-/-- `Θ[σ⇑][v / x] = Θ[σ, v]`, with the substitution followed by `v` that the arguments of a
-telescope read. -/
 theorem Telescope.subst_lift_single_snoc {Γ : Scope} {ps : List Parameter} (σ : Subst 0 [] Γ)
     (v : Term 0 []) (Θ : Telescope 0 (.var :: Γ) ps) :
     (Θ.subst (Subst.lift σ)).subst₀ (Subst₀.single v) = Θ.subst (Subst.snoc (e := .var) σ v) := by
@@ -91,13 +92,6 @@ theorem Telescope.subst_lift_single_snoc {Γ : Scope} {ps : List Parameter} (σ 
   intro a x
   cases x <;> rfl
 
-/-- The fields that the relation of run time of a telescope relates to their addresses in the heap
-`H₀`, whose nestings are `ns`, satisfy `Qd` at each recursive field whose result is used at run
-time, and `Qn` at each such nested field: at the position of a recursive field of the type `D`, the
-relation of the position implies `Qd` on the terms that `V D` holds of, and the field of a result
-used at run time is used too; at the position of a nested field, its relation of run time read at
-its nesting, of a term of its type, at the grade of the field, implies `Qn` when the result is used
-at run time. -/
 theorem RunTelRel.recAt {n : Nat} {below : LevelRel.Below n} {Qd : Name → Term 0 [] → Nat → Prop}
     {Qn : Nest Name → Term 0 [] → Term 0 [] → Nat → Prop} {V : Name → Term 0 [] → Prop}
     {H₀ : Heap} :
@@ -174,12 +168,6 @@ theorem RunTelRel.recAt {n : Nat} {below : LevelRel.Below n} {Qd : Name → Term
       RunTelRel.recAt (hG t) ns (Nat.succ.inj hlen) es ts (fun i => hd' (i + 1))
         (fun i => hN (i + 1)) (fun l => hg (l + 1)) bs hGt hts' hV'⟩
 
-/-- The fields of arguments related at their positions by the graph of the nestings, at the
-addresses to which the terms `G (some D)` of the types `D` of their recursive fields, and `G none`
-of the others, evaluate, satisfy `Qd` at each recursive field, when `Qd D` holds of each term of a
-recursive field that `V D` relates, at each address to which `G (some D)` evaluates, at some
-weight, in a heap that extends `H₀`, to a heap that `Hf` extends, and `Qn` at each nested field,
-when the relation that the graph of the nestings gives its type relates its term to a term. -/
 theorem EvalAll.recAt {n nE : Nat} {sE : Quality} {L : Name → NestLeaf} {ϖ : Multiplicity}
     {E : List Nat} {G : Option Name → Multiplicity × Target n}
     {V : Name → TermRel} {Qd : Name → Term 0 [] → Nat → Prop}
@@ -222,18 +210,6 @@ theorem EvalAll.recAt {n nE : Nat} {sE : Quality} {L : Name → NestLeaf} {ϖ : 
   | [], _ :: _, _, _, hl, _, _, _, _, _, _, _, _, _, _, _ => nomatch hl
   | _ :: _, [], _, _, hl, _, _, _, _, _, _, _, _, _, _, _ => nomatch hl
 
-/-- The recursive results of a branch at run time, by induction on the types `R` of the recursive
-results of the fields, whose nestings are `ns`, the types of the fields being `As` and their
-variables `xs`, which `θ` substitutes by the terms of the fields and `θ'` the results before:
-from the addresses `bs` of the fields, the last of the addresses `bsAll` from the position `o`,
-the recursive results evaluate, at each weight, in each heap that extends `H₀` and with the
-branches renamed by any `g` in any environment `E'` that binds each variable `g x` as `E` binds
-`x`, to addresses related to the results `rs` at their types, each at its grade in `es`, when the
-results are terms of their types, these types terms of universes, and what the recursor or the
-corecursor of each result whose grade is used at run time computes is related to it: `Qd` for the
-recursor on a recursive field of the type `D`, at the motive of `D`, and `Qn` for the corecursor of
-the shape `σ` that `s` gives a nested field, at the type of the field lifted, from a cell that holds
-the address of the field. -/
 theorem Args.evalResults (hd : sig.Distinct) {v : Lifting.Variables} {ρr ϱ : Multiplicity}
     {m : Nat} {Ns : TargetBranches m} {E : List Nat} {ρ₁ : Lifting 0 [] []}
     {φ : Name → Term 0 [.var]} {lookup : Shape.Lookup} {block : Name → Option Shape.Motive}
@@ -323,7 +299,6 @@ theorem Args.evalResults (hd : sig.Distinct) {v : Lifting.Variables} {ρr ϱ : M
     | recursive hr =>
     rename_i rs
     obtain ⟨hQt, hQ'⟩ := hQ
-    -- The type of the result is the motive of `D` at the term of the field.
     have hty : (b.motive.subst₀ (Subst₀.single (x.rename ρ.ren))).subst θ' =
         (b.subst θ θ').motive.subst₀ (Subst₀.single (x.subst θ)) := by
       rw [Term.subst_subst₀_of (Subst₀.Swaps.single _ θ') b.motive, hs.subst_rename₀ x,
@@ -436,8 +411,7 @@ theorem Args.evalResults (hd : sig.Distinct) {v : Lifting.Variables} {ρr ϱ : M
         exact .erased hevs
       · rw [Telescope.subst_lift_single_snoc]
         exact hruns
-    · -- The corecursor of the shape, from a new cell that holds the address of the field.
-      let Hc := H' ++ [.cell ((ϖ * e.run) * (σ.factor * ρr)) a]
+    · let Hc := H' ++ [.cell ((ϖ * e.run) * (σ.factor * ρr)) a]
       have hHc : H'.Extends Hc := List.prefix_append _ _
       obtain ⟨w, H₂, R₁, hev, hH₂, hrun⟩ := hQt he σ π χ eR (A'.subst θ') mr hsh hres hL
         (ValidTerm₀.hasRun P hκ) hvr (ϖ * e.run) Hc H'.length _ (hH'.trans hHc)
@@ -452,7 +426,6 @@ theorem Args.evalResults (hd : sig.Distinct) {v : Lifting.Variables} {ρr ϱ : M
       · rw [Telescope.subst_lift_single_snoc]
         exact hruns
 
-/-- Terms of a list evaluate to as many addresses. -/
 theorem EvalAll.length_ofList {n : Nat} {ϖ : Multiplicity} {H H' : Heap} {E : List Nat} :
     (Ms : List (Multiplicity × Target n)) → {as : List Nat} → {R : List Nat} →
       EvalAll P ϖ H E (Targets.ofList Ms) as H' R → as.length = Ms.length

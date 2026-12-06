@@ -7,10 +7,11 @@ import Sic.Core.Meaning.Uniqueness.Per
 /-!
 # Run Time of the Nested Results of an Erased Recursor
 
-The recursive result of a nested field at run time, `n.Ξ`, when the recursor is of the multiplicity
-`0`: the recursor then runs on the term of the skeleton of its type, whose nested fields are `↯`,
-and the corecursor of the shape observes no field, since the result of each of its branches is the
-recursor on the term of the skeleton of its motive, or the corecursor of the next lifting.
+This module states the relation of run time of the recursive result of a nested field, `n.Ξ`, when
+the recursor is of the multiplicity `0`: the recursor then runs on the term of the skeleton of its
+type, whose nested fields are `↯`, and the corecursor of the shape observes no field, since the
+result of each of its branches is the recursor on the term of the skeleton of its motive, or the
+corecursor of the next lifting.
 The fields of the term of the skeleton are related by the equality of the block rather than by its
 relation of run time, so that the proof is an induction on the graph of the nestings of the
 equality, beside the one on the graph of run time when the recursor is used.
@@ -51,9 +52,6 @@ variable {sig : Signature} {ι : Interpretation} {P : Program} {v : Lifting.Vari
   {ρ₁ : Lifting 0 [] []} {φ : Name → Term 0 [.var]} {block : Name → Option Shape.Motive}
   {ϱ : Multiplicity} {m₀ : Nat} {Ns₀ : TargetBranches m₀} {E₀ : List Nat} {Hb : Heap}
 
-/-- The recursive result of the multiplicity `0` of a closed term at a position that holds a type of
-the block runs as the leaf of the position says, for any relation of the path, which the body does
-not evaluate. -/
 theorem NestedRunsAt.skeleton_direct {D : Name} {x : NestLeaf}
     (hx : SkeletonResultLeaf sig ι P ρ₁ φ block ϱ Ns₀ E₀ Hb D x) (A : Term 0 []) {t t' : Term 0 []}
     (ht : x.2 t t') (R : RunRel) :
@@ -70,12 +68,6 @@ theorem NestedRunsAt.skeleton_direct {D : Name} {x : NestLeaf}
 
 mutual
 
-/-- The recursive result of the multiplicity `0` of a closed term that the equality of a type, by
-the graph of the nestings, relates to a term, runs, for any relation of the path: its shape, on any
-path, gives a value related to the result at the type lifted, in a signature whose names are
-distinct and whose liftings are those of its types, in their order, when the shapes of the types of
-the block follow `ρ₁`, and the relation at each position runs as the leaf of the position says and
-does not read the computation. -/
 theorem NestRel.skeletonRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hb : ρ₁.BlockShapes block)
     {n : Nat} {sT s : Quality} {τ : Nest NestLeaf} {A : Term 0 []} {F : TermRel} :
@@ -127,12 +119,6 @@ theorem NestRel.skeletonRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
               fun ts hts => hN ts hts _⟩
 termination_by structural h _ _ _ _ _ _ _ => h
 
-/-- At a position of a destructor in destructors that the graph of the nestings reads, at
-instantiated levels, an observation `f₁` that computes as an observation that the equality of the
-destructors relates to an observation, gives, at arguments of the destructor that the equality of
-its telescope relates to themselves, a term whose recursive result of the multiplicity `0` runs at
-its result: the destructors before it are equal abstractions, or have a result with a position, on
-which the destructors after them do not depend. -/
 theorem NestDesRel.skeletonRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hb : ρ₁.BlockShapes block)
     {n : Nat} {sT s : Quality} {d : Name} {p q ς : Grade} {ps : List Parameter} :
@@ -196,11 +182,6 @@ termination_by structural _ _ _ _ _ _ _ _ _ _ _ h _ _ _ _ _ _ _ _ _ _ _ _ => h
 
 end
 
-/-- `n.Ξ` at run time for the recursor of the multiplicity `0`: the corecursor without state of the
-shape of the type of a nested field, whose field is bound to any cell, in a heap that extends the
-heap `Hb` of the cells of `E₀`, evaluates to a value related to the recursive result of the field at
-the type lifted, when the hypotheses of `NestRel.skeletonRuns` hold and the equality of the type
-relates the field to a term: the field is never read. -/
 theorem RunsAs.nestedSkeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hb : ρ₁.BlockShapes block)
     {n : Nat} {sT s : Quality} {τ : Nest NestLeaf} {A : Term 0 []} {F : TermRel}

@@ -17,11 +17,11 @@ import Sic.Core.Soundness.Closed
 /-!
 # Run Time of the Recursors
 
-The recursors at run time: the erasure of a recursor evaluates its term, or the term of the
-skeleton of its instance when its grade is erased, then eliminates the value of the case of its
-constructor by the branch of the case, with its fields and its recursive results, each the recursor
-on its recursive field, the corecursor of the shape of the type of its nested field,
-`RunsAs.nested`, or `↯` when its grade is erased.
+This module states that the recursors are valid at run time, `(rec)`: the erasure of a recursor
+evaluates its term, or the term of the skeleton of its instance when its grade is erased, then
+eliminates the value of the case of its constructor by the branch of the case, with its fields and
+its recursive results, each the recursor on its recursive field, the corecursor of the shape of the
+type of its nested field, `RunsAs.nested`, or `↯` when its grade is erased.
 
 When the grade of the recursor is used at run time, the term of the recursor is related to the
 address of its value at its instance, by `(®_μ)`, the least relations closed under its clauses: the
@@ -31,13 +31,13 @@ constructor steps to its branch, at the terms of the fields and at the recursive
 these relations relate to the addresses of the fields and of the results.
 
 When the grade of the recursor is erased, every type of the block has one constructor at most, and
-every field of the branch is erased, so that the term of the skeleton of the instance stands for
-the term: the term computes to a canonical term that `(eq_μ)` relates, and the relations of the
+every field of the branch is erased, so that the term of the skeleton of the instance stands for the
+term: the term computes to a canonical term that `(eq_μ)` relates, and the relations of the
 canonical terms that `(eq_μ)` relates, whose type is accessible for `≺`, and on the terms of whose
 skeletons the recursor evaluates to the address of a value related to the recursor at the motive,
 are closed, since the term of the skeleton of a type unfolds into its constructor, applied to the
-terms of the skeletons of the types of its recursive fields,
-within a depth that their ancestors, fewer than the types of the block, never reach.
+terms of the skeletons of the types of its recursive fields, within a depth that their ancestors,
+fewer than the types of the block, never reach.
 
 Both cases eliminate a constructor in the same way, once its fields are related to their addresses
 and its recursive results evaluated, which `RunsAs.recursor_ctor` states.
@@ -54,8 +54,6 @@ open Sic.Grading
 
 variable {sig : Signature} {ι : Interpretation} {P : Program}
 
-/-- The fields of arguments related at the recursive fields by `Q`, a recursive field of a type `D`
-of which is marked by `rs`, have terms that `Q D` relates. -/
 theorem Terms.RecRel.exists_of_mem {Q : Name → TermRel} {D : Name} : {ps : List Parameter} →
     (rs : List (Option Name)) → rs.length = ps.length → (ts us : Args 0 [] ps) →
     Terms.RecRel Q rs ts.terms us.terms → some D ∈ rs → ∃ t u, Q D t u
@@ -72,7 +70,10 @@ theorem Terms.RecRel.exists_of_mem {Q : Name → TermRel} {D : Name} : {ps : Lis
   | [], _ :: _, hl, _, _, _, _ => nomatch hl
   | _ :: _, [], hl, _, _, _, _ => nomatch hl
 
-/-! ## Recursors -/
+/-! ## Recursors
+
+A recursor whose branches are valid at run time is related, at its motive, to the address of the
+value that its erasure computes, whether its grade is used at run time or erased. -/
 
 section
 
@@ -87,11 +88,6 @@ variable {Γ : Scope} {hΓ : Γ.FirstOrder} {ctx : Context 0 Γ} {decl : TypeDec
     Telescope 0 (Γ.extend (con.params hqp.inst).length)
       (con.nestResultParams hqp.inst decl.names)} {πs : Nat → List Grade}
 
-/-- `r ∉ S`, by induction on `(®_μ)`: the erased recursor, its branches renamed by `g` in an
-environment `E'` that binds each variable `g x` as `E` binds `x`, eliminates the address of a term
-of the instance related to it to the address of a value to which the recursor on the term is related
-at the motive at the term; the recursive result of a nested field is the corecursor of its shape,
-`RunsAs.nested`, whose leaves are the recursor on the terms of the types of the block. -/
 theorem RunsAs.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (h : sig.HasDataType D decl T)
     (hv : ValidTypeDeclaration sig ι decl) (hadm : decl.constraint hqp.inst)
@@ -126,7 +122,6 @@ theorem RunsAs.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
   have hasσ := has.2 σ σ hσ
   have hI : ∀ D', Computesι sig ι (.inst D' qs ls ps (as.subst σ))
       (.inst D' qs ls ps (as.subst σ)) := fun _ => (Whnf.inst ..).computes
-  -- The relations of run time of the block at the arguments substituted.
   obtain ⟨S, hS, hU⟩ := hv.runUnivRel hd hdecl hqp hl hadm hasσ hs P
   have hmono : DataType.RunBlockMono decl.dataTypes S :=
     DataType.RunBlockMono.of_runTelRel hd (levelRel_run_mono_lt hd _)
@@ -140,10 +135,6 @@ theorem RunsAs.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     .recursor r ς χ' D' qs ls ps (as.subst σ) t κ (Cs.subst σ) (us.subst σ)
   have hρ : r.run ≠ .zero := fun h0 =>
     hr ((Mode.erased_values.1 r).2 h0)
-  -- The relations of the canonical terms that `(®_μ)` relates and on whose addresses the erased
-  -- recursor evaluates, in each heap that extends `H`, with its branches renamed by any renaming in
-  -- any environment that binds the renamed scope as `E` binds the scope, to the address of a value
-  -- related to the recursor at the motive.
   let X : Name → RunRel := fun D' H₀ w a => DataType.runBlockRel sig hqp.inst decl.dataTypes S D' H₀
     w a ∧
     ∀ ϖ' H', H₀.Extends H' → H.Extends H' →
@@ -153,7 +144,6 @@ theorem RunsAs.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       ∀ C' : Term 0 (.var :: Γ), Cs.get (decl.names.idxOf D') = some ⟨0, C'⟩ →
         ∃ b H₂ tr, EvalRec P ϖ' H' E'' r.run ϱ (Ns.rename g') a b H₂ tr ∧ H'.Extends H₂ ∧
           RunsAs sig ι P H₂ (f D' w) b ((C'.subst (Subst.lift σ)).subst₀ (Subst₀.single w))
-  -- These relations are monotone in the heap: the relation of the block is.
   have hXmono : ∀ D', (X D').Monotone := by
     intro D' H₀ H₀' hH₀ w a hX
     have hD' : D' ∈ decl.names := hX.1 (fun D'' _ _ _ => D'' ∈ decl.names)
@@ -161,8 +151,6 @@ theorem RunsAs.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     obtain ⟨T₃, hT₃, rfl⟩ := TypeDeclaration.mem_names_of_dataTypes hT hD'
     exact ⟨RunUnivRel.mono hd (levelRel_run_mono_lt hd _) (hU T₃ hT₃).1 hH₀ hX.1,
       fun ϖ' H' hH' hHH' => hX.2 ϖ' H' (hH₀.trans hH') hHH'⟩
-  -- The leaves of the nested results: the recursor on a term of a type of the block, on the address
-  -- of a path that runs to it, in a heap that extends `H`.
   have hleaf : ∀ {m₁ : Nat} (g₁ : TargetRen m₁ Γ.length) (E₁ : List Nat),
       (∀ x : Fin Γ.length, E₁[(g₁ x : Nat)]? = E[(x : Nat)]?) → ∀ D',
       RunResultLeaf sig ι P
@@ -198,7 +186,6 @@ theorem RunsAs.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     refine ⟨DataType.runBlockRel_fold hmono hT' hcb,
       fun ϖ' H' hH' hHH' _ g' E'' hg' hwv C' hC' => ?_⟩
     obtain ⟨con, hcon, i, fs, bs, hw, hi, ha, hSX⟩ := hc
-    -- The case of the constructor.
     obtain ⟨j₀, hij⟩ := hd.cases_of_constructorCase ⟨hdecl, hT', rfl⟩ hcon hi
     obtain ⟨i', j, hi', hj⟩ := TypeDeclaration.exists_cases hT' hcon
     obtain rfl : i = i' := List.getElem?_inj_of_nodup_map (hd.cases_nodup hdecl) hij hi' rfl
@@ -207,7 +194,6 @@ theorem RunsAs.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     have hfac := Constructor.ResultTypes.factors_recursiveResults hd hord hRt
     obtain ⟨u₁, hu₁⟩ := hprem.branches i j T' con hi'
     have hlg := Branches.length_grades hu₁
-    -- A field of a recursive result used at run time, whose factor is, is used at run time.
     have hused : ∀ l (p : Parameter) (j' : Nat) (w' : RecursiveResult),
         (con.params hqp.inst)[l]? = some p →
         (Telescope.nestPositions ((con.fields hqp.inst).nest decl.names) 0)[j']? = some l →
@@ -235,7 +221,6 @@ theorem RunsAs.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         by rw [List.getElem?_map, hlp]; rfl,
         (by decide : ∀ a r q : Grade, (a * (r * q)).run ≤ a.run * (r.run * q.run)) _ _ _⟩)
       (fun l D' hl => by
-        -- The requirement of the recursion is below the coefficient of the field.
         obtain ⟨hmem, hlt⟩ := Telescope.mem_positions_of_recursionAt hl
         refine ⟨_, _, by rw [List.getElem?_map, List.getElem?_eq_getElem hlt]; rfl,
           by rw [List.getElem?_map, List.getElem?_eq_getElem hlt]; rfl, fun hne => ?_⟩
@@ -250,20 +235,17 @@ theorem RunsAs.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       (fun h0 => absurd h0 hρ)
       fun ts hfs hts hrecV => by
         subst hfs
-        -- The fields, related at their types.
         refine ⟨(RunsAsArgs.of_fields hd hdecl hv hT' hcon hqp hl hadm hasσ hs hS
           (fun T' hT' => (hU T' hT').1) (fun _ _ _ _ h => h.1) hts (gs i)
           (fun l p hl' hgl => (by decide : ∀ r p g x : Grade, r ∉ Mode.oneOne.erased →
             r * p ≤ g + x * r → g ∉ Mode.oneOne.erased → p ∉ Mode.oneOne.erased) r p.usage
             (gs i l) _ hr (hg i j T' con l p hi' hl') hgl) hSX).mono hd hH', ?_⟩
-        -- The recursive results used at run time, of fields that `X` relates.
         rw [Telescope.recursion_eq_map_nest] at hrecV
         refine RunTelRel.recAt (hS X T' hT' con hcon) _ (Telescope.length_nest _ _) _ ts
           (fun l D hD => ?_)
           (fun l ms hms => ⟨fun h0 => ?_, fun p A t R b hl' hA htA hRn hb he => ?_⟩)
           (fun l D p hD hl' he => ?_) bs hSX hts hrecV
-        · -- A recursive field: the recursor on it, by `X`.
-          have hr' : (con.fields hqp.inst).nestAt decl.names l = .direct D := by
+        · have hr' : (con.fields hqp.inst).nestAt decl.names l = .direct D := by
             simp only [Telescope.nestAt, hD, Option.getD_some]
           refine ⟨(_, (X D).computed sig ι), by rw [hr']; rfl,
             fun t b ⟨v, hcv, hXv⟩ hVt ϖ'' H'' hH'' _ g₂ E₂ hg₂ => ?_⟩
@@ -286,13 +268,11 @@ theorem RunsAs.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
           cases hC₄'
           rw [Term.recursorAt_subst₀]
           exact RunsAs.recursor_of_redStar hd hprem.motives_valid hrec hσ hj₃ hC₃' hcv.1 hVt hrun
-        · -- A nested field has a position.
-          have hn : (con.fields hqp.inst).nestAt decl.names l = .inst ms := by
+        · have hn : (con.fields hqp.inst).nestAt decl.names l = .inst ms := by
             simp only [Telescope.nestAt, hms, Option.getD_some]
           rw [hn] at h0
           exact nomatch Nest.map_eq_plain.1 h0
-        · -- A nested field: the corecursor of its shape, `RunsAs.nested`.
-          have hn : (con.fields hqp.inst).nestAt decl.names l = .inst ms := by
+        · have hn : (con.fields hqp.inst).nestAt decl.names l = .inst ms := by
             simp only [Telescope.nestAt, hms, Option.getD_some]
           rw [hn] at hRn
           intro σ' π χ'' e A' mr hsh hres hL hrun hval ϖ'' H'' c π' hH'' hcell _ g₂ E₂ hg₂
@@ -326,8 +306,7 @@ theorem RunsAs.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
             (Nest.rel_map (fun D' => hleaf g₂ E₂ hg₂ D') _) htA hres hL hsh hrun hval
             (hHH'.trans hH'') (fun hπ => ⟨π', b, hcell, hmR (hH'.trans hH'') (hb (hpu hπ))⟩) ϖ''
             H'' (List.prefix_refl _)
-        · -- The field of a recursive result used at run time is used too.
-          obtain ⟨j', hj'⟩ := List.mem_iff_getElem?.1
+        · obtain ⟨j', hj'⟩ := List.mem_iff_getElem?.1
             (Telescope.mem_nestPositions.2 ⟨_, hD, rfl⟩ : 0 + l ∈ _)
           rw [Nat.zero_add] at hj'
           have hw : (con.recursiveResults sig ⟨κ.quality, r, ς⟩ decl.names qs ps χ'
@@ -342,7 +321,6 @@ theorem RunsAs.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
             rfl
           exact hused l p j' _ hl' hj' hw (by decide : Multiplicity.one ≠ .zero) he
     exact ⟨v, H₃, tr, hev, hH₃, hrun C' hC'⟩
-  -- The term of the recursor, related to its address by `(®_μ)`, which the relations `X` contain.
   obtain ⟨v, hv₀, hp₀ | ⟨R, hR, w, htw, hRw⟩⟩ := ht
   · cases Computesι.det hd hv₀ (hI _)
     obtain ⟨_, _, hp₁⟩ := hp₀
@@ -356,13 +334,6 @@ theorem RunsAs.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     exact ⟨b, H₂, tr, hev, hH₂,
       RunsAs.recursor_of_redStar hd hprem.motives_valid hrec hσ hh hC htw.1 htv hrun⟩
 
-/-- `r ∈ S`, by induction on `(eq_μ)`: the term of the skeleton of the instance evaluates to an
-address that the erased recursor, its branches renamed by `g` in an environment `E'` that binds
-each variable `g x` as `E` binds `x`, eliminates to the address of a value to which the recursor on
-a term of the instance is related at the motive at the term, when every type of the block has one
-constructor at most; the recursive result of a nested field is the corecursor of its shape,
-`RunsAs.nestedSkeleton`, whose leaves are the recursor on the terms of the skeletons of the types of
-the block. -/
 theorem RunsAs.recursor_skeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (h : sig.HasDataType D decl T)
     (hv : ValidTypeDeclaration sig ι decl) (hadm : decl.constraint hqp.inst)
@@ -397,7 +368,6 @@ theorem RunsAs.recursor_skeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
   have hasσ := has.2 σ σ hσ
   have hI : ∀ D', Computesι sig ι (.inst D' qs ls ps (as.subst σ))
       (.inst D' qs ls ps (as.subst σ)) := fun _ => (Whnf.inst ..).computes
-  -- The equality of the block at the arguments substituted.
   obtain ⟨SM, hUM, hval, hmonoM, hrecM, hNM, hiffM⟩ := hv.univRel hd hdecl hqp hl hadm hasσ hs
   let I : Instance decl.sorts decl.grades := hqp.inst
   let Ns := us.erase sig Mode.oneOne.erased hΓ r
@@ -405,12 +375,7 @@ theorem RunsAs.recursor_skeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     ((sig.caseFieldParams T.name qs ps).getD [])
   let f : Name → Term 0 [] → Term 0 [] := fun D' t =>
     .recursor r ς χ' D' qs ls ps (as.subst σ) t κ (Cs.subst σ) (us.subst σ)
-  -- The erased recursor on the term of a skeleton of the type `D'` of a canonical term `v`, within
-  -- the depth of the number of the types of the block minus that of the ancestors `A` of `D'`,
-  -- evaluated in any scope and environment, since it mentions no variable, evaluates, in each heap
-  -- that extends the heap of this term, with its branches renamed by any renaming in any
-  -- environment that binds the renamed scope as `E` binds the scope, to the address of a value
-  -- related to the recursor on `v` at the motive.
+  -- The term of a skeleton mentions no variable, so that it evaluates in any scope and environment.
   let Pk : Name → Term 0 [] → Prop := fun D' v => ∀ (A : List Name) (d : Nat), A.Nodup →
     (∀ X ∈ A, X ∈ decl.names) → (∀ X ∈ A, Relation.TransGen (decl.Below I) D' X) →
     d + A.length = decl.names.length → ∀ {n₁ : Nat} ϖ' (E₁ : List Nat) H₂ a H₃ tr₀, H.Extends H₂ →
@@ -421,13 +386,9 @@ theorem RunsAs.recursor_skeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     ∃ b H₄ tr, EvalRec P ϖ'' H' E'' r.run .omega (Ns.rename g') a b H₄ tr ∧ H'.Extends H₄ ∧
       ∀ C' : Term 0 (.var :: Γ), Cs.get (decl.names.idxOf D') = some ⟨0, C'⟩ →
         RunsAs sig ι P H₄ (f D' v) b ((C'.subst (Subst.lift σ)).subst₀ (Subst₀.single v))
-  -- The relations of the canonical terms that `(eq_μ)` relates, whose type is accessible for `≺`,
-  -- and on the terms of whose skeletons the erased recursor evaluates as `Pk` states.
   let X : Name → TermRel := fun D' v w =>
     DataType.blockRel decl.dataTypes SM D' v w ∧ Acc (decl.Below I) D' ∧ Pk D' v
   have hr0 : r.run = .zero := (Mode.erased_values.1 r).1 hr
-  -- The leaves of the nested results: the recursor on the term of the skeleton of a type of the
-  -- block, which stands for a term of this type that `X` relates, in a heap that extends `H`.
   have hleaf : ∀ {m₁ : Nat} (g₁ : TargetRen m₁ Γ.length) (E₁ : List Nat),
       (∀ x : Fin Γ.length, E₁[(g₁ x : Nat)]? = E[(x : Nat)]?) → ∀ D',
       SkeletonResultLeaf sig ι P
@@ -472,7 +433,6 @@ theorem RunsAs.recursor_skeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     have hrX := hrecM X T' hT' con hcon _ _ hSX
     have hcons : T'.constructors = [con] :=
       List.eq_singleton_of_mem_of_length_le_one hcon (h1 T' hT')
-    -- The type is accessible for `≺`: each type below it is that of a recursive field.
     have hacc : Acc (decl.Below I) T'.name := Acc.intro _ fun D'' ⟨T₀, hT₀, hn₀, c₀, hc₀, hm⟩ => by
       cases List.eq_of_nodup_map (TypeDeclaration.dataTypes_nodup hnd) hT₀ hT' hn₀
       rw [hcons] at hc₀
@@ -483,11 +443,9 @@ theorem RunsAs.recursor_skeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     refine ⟨DataType.blockRel_closed hmonoM hT'
       ⟨con, hcon, ts.terms, us'.terms, hvc, hwc, hSX'⟩, hacc, ?_⟩
     intro A d hA hAn hAD hdA n₁ _ E₁ H₂ a H₃ _ hH₂ hev hvv ϖ'' H' hH' _ g' E'' hg'
-    -- The depth is not reached, since the ancestors are fewer than the types of the block.
     have hlt := TypeDeclaration.length_ancestors_lt hacc (TypeDeclaration.name_mem_names hT') hA
       hAn hAD
     obtain ⟨d', rfl⟩ : ∃ d', d = d' + 1 := ⟨d - 1, by omega⟩
-    -- The term of the skeleton unfolds into the constructor of the case of the type.
     obtain ⟨i, j, hi, hj⟩ := TypeDeclaration.exists_cases hT' hcon
     rw [TypeDeclaration.skeleton_succ hnd I hT' rfl hcons
       (Entry.constructorCase_of_cases (hd.cases_nodup hdecl) hi)] at hev
@@ -497,8 +455,6 @@ theorem RunsAs.recursor_skeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     have hHH' : H.Extends H' := hH₂.trans (hall.extends.trans hH₂₀)
     have hbl : bs.length = (con.params I).length := by
       rw [EvalAll.length_ofList _ hall, List.length_map, Telescope.length_recursion]
-    -- The fields of the term of the skeleton are stored at the multiplicity `0`, and the grade of
-    -- the recursor has no use at run time.
     have hπv : ∀ (l : Nat) (p : Parameter), (con.params I)[l]? = some p →
         ∃ π₀, (Targets.ofList (((con.fields I).recursion decl.names).map fun
             | some D' => ((.zero : Multiplicity), ((decl.skeleton I d' D').target : Target n₁))
@@ -514,9 +470,6 @@ theorem RunsAs.recursor_skeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       congr 1
       simp only [Function.comp_apply]
       split <;> rfl
-    -- The fields of the term of the skeleton are stored at the requirement `ω`, and the
-    -- coefficients of their ownerships are `0`, since the grade of the recursor has no use at run
-    -- time.
     have hκv : ∀ (l : Nat) (p : Parameter), (con.params I)[l]? = some p →
         ∃ π₀ ϱ₀, (Targets.ofList (((con.fields I).recursion decl.names).map fun
             | some D' => ((.zero : Multiplicity), ((decl.skeleton I d' D').target : Target n₁))
@@ -539,8 +492,6 @@ theorem RunsAs.recursor_skeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       hHH' ϖ''
       (hH'.getElem? List.getElem?_concat_length) hπv hκv
       (fun l _ hl => by
-        -- The fields of the term of the skeleton, which the recursor does not use, state nothing of
-        -- the requirement of its recursion.
         obtain ⟨-, hlt⟩ := Telescope.mem_positions_of_recursionAt hl
         obtain ⟨π₀, ϱ₀, hπ₀, hϱ₀, -⟩ := hκv l _ (List.getElem?_eq_getElem hlt)
         exact ⟨π₀, ϱ₀, hπ₀, hϱ₀, fun hne => absurd ((by decide : ∀ (g : Grade) (π : Multiplicity),
@@ -548,20 +499,16 @@ theorem RunsAs.recursor_skeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       (fun _ => rfl)
       fun ts' hfs _ _ => by
         obtain rfl := Args.terms_inj hfs
-        -- The fields are erased, at grades erased since the grade of the recursor is.
         refine ⟨RunsAsArgs.of_erased ts' bs _ (fun l p hl' => (by decide : ∀ r p g x : Grade,
           r ∈ Mode.oneOne.erased → r * p ≤ g + x * r → g ∈ Mode.oneOne.erased) r p.usage
           (gs i l) _ hr (hg i j T' con l p hi hl')) hbl, ?_⟩
-        -- The recursive results used at run time, on the terms of the skeletons of the recursive
-        -- fields.
         rw [Telescope.recursion_eq_map_nest] at hall hrX
         refine EvalAll.recAt (V := fun D => (X D).computed sig ι)
           (L := fun D => (.inst D qs ls ps (as.subst σ), (X D).computed sig ι)) (sE := .type) _
           ?_ ?_ (Telescope.length_nest _ _) _ _ ts' us'
           (List.prefix_refl _) hall hrX (hNM X T' hT' con hcon _ _ hSX)
         rotate_left
-        · -- A nested field: the corecursor of its shape, `RunsAs.nestedSkeleton`, never reads it.
-          intro ms A t u F b _ hF htu σ' π χ'' e A' mr hsh hres hL hrun hval ϖ'' H''' c π' hH''' _
+        · intro ms A t u F b _ hF htu σ' π χ'' e A' mr hsh hres hL hrun hval ϖ'' H''' c π' hH''' _
             _ g₂ E₂ hg₂
           rw [hr0]
           exact RunsAs.nestedSkeleton hd hord
@@ -606,8 +553,6 @@ theorem RunsAs.recursor_skeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
           (hrun' C₄' ((hidx j₄ _ hj₄).symm ▸ hC₄'))
     refine ⟨b, H₄, tr, hevr, hH₄, fun C' hC' => hrun C' ?_⟩
     rwa [hidx j T' hj] at hC'
-  -- The term of the recursor computes to a canonical term that `(eq_μ)` relates, which the
-  -- relations `X` contain.
   obtain ⟨v', w₁, w₂, R', hv', hw₁, -, hR', hrel⟩ :=
     htv.2.1 (Computesι.not_computesToProp hd (hI _) (levelRel_univ_iff.2 (hUM T hT).1))
   cases Computesι.det hd (hI _) hv'
@@ -625,11 +570,7 @@ theorem RunsAs.recursor_skeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
   rw [Skeleton.target_rename, hd.skeleton ⟨hdecl, hT, rfl⟩ hqp]
   exact hev
 
-/-- `(rec)` keeps the validity at run time: the erasure of the recursor evaluates its term, or the
-term of the skeleton of its instance when its grade `r` is erased, then the branch of the case of
-its value, in every environment that binds the scope through a renaming. A recursor on a block of
-propositions has no constructor, in the mode `11ᵐ`, so that no term of its instance is true and none
-is substituted.
+/-- The rule `(rec)` at run time.
 
 ADE: [`fundamental′`][ADE], in `Graded/Erasure/LogicalRelation/Fundamental.agda`. -/
 theorem RunValidRen.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
@@ -663,7 +604,6 @@ theorem RunValidRen.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
   rw [hCσ]
   cases hs : (decl.sort hqp.inst).quality with
   | prop =>
-    -- No term of an instance of a block of propositions without constructor is true.
     have hasσ := has.2 σ σ hσ
     obtain ⟨S, hP, hmono, -, -, -⟩ := hv.propRel hd hdecl hqp hl hadm hasσ hs
     have hP' := levelRel_prop_iff.2 (hP T hT).1
@@ -679,21 +619,20 @@ theorem RunValidRen.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     cases hi
   | type =>
     by_cases hrS : r ∈ Mode.oneOne.erased
-    · -- The term of the skeleton of the instance stands for the term.
-      have h1 : ∀ T' ∈ decl.dataTypes, T'.constructors.length ≤ 1 := fun T' hT' => by
-        refine Nat.le_of_not_lt fun h2 => ?_
-        exact (by decide : ∀ r : Grade, r ∈ Mode.oneOne.erased → r.mode ≠ .oneOne) r hrS
-          (hr ⟨T', hT', h2⟩)
+    · have at_most_one_constructor : ∀ T' ∈ decl.dataTypes, T'.constructors.length ≤ 1 :=
+        fun T' hT' => by
+          refine Nat.le_of_not_lt fun h2 => ?_
+          exact (by decide : ∀ r : Grade, r ∈ Mode.oneOne.erased → r.mode ≠ .oneOne) r hrS
+            (hr ⟨T', hT', h2⟩)
       obtain ⟨a, H₂, b, H₃, tr, hev, hevr, hH₃, hrun⟩ := RunsAs.recursor_skeleton hd hord h hv hadm
-        has hh hC hprem hrp husr hs hrS h1 hσ hEV hEχ g E' hgE
+        has hh hC hprem hrp husr hs hrS at_most_one_constructor hσ hEV hEχ g E' hgE
         (List.prefix_refl H) w htσ
       refine ⟨b, H₃, [] ++ tr, ?_, hH₃, hrun⟩
       show Eval P w H E' ((Target.recursor _ (if r ∈ Mode.oneOne.erased then _ else _)
         (if r ∈ Mode.oneOne.erased then _ else _) _).rename g) b H₃ _
       rw [ite_eq_left hrS, ite_eq_left hrS]
       exact .recursor hev hevr
-    · -- The term evaluates to the address of its value.
-      have hγ : RunsAsSubst sig ι P H ctx γ σ V := RunsAsSubst.of_counted ctx (fun x h h' =>
+    · have hγ : RunsAsSubst sig ι P H ctx γ σ V := RunsAsSubst.of_counted ctx (fun x h h' =>
         h (hS.mul _ _ hrS (hS.add _ _ h'))) hE
       obtain ⟨a, H₁, tr₁, hev, hH₁, hta⟩ := htr hrS (w * r.run) σ H E V hσ hEV hγ g E' hgE
       obtain ⟨b, H₂, tr₂, hevr, hH₂, hrun⟩ := RunsAs.recursor hd hord h hv hadm has hh hC hprem

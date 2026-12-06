@@ -5,10 +5,8 @@ public import Sic.Core.Lifting
 /-!
 # Shape of the Liftings
 
-The parameters and the destructors that a lifting of annex 13 of RFC 36 keeps: the positions of
-the arguments lifted of an instance are positions of its parameters, in order and distinct, with a
-result each, and the destructors of a lifting are among those of the codata type that it lifts, in
-their order.
+This module states which parameters and destructors a lifting of annex 13 of RFC 36 keeps, in their
+order and once each.
 
 ADE have no declared types, and no liftings.
 -/
@@ -21,9 +19,11 @@ open Sic.Grading
 
 variable {k : Nat} {sig : Signature} {v : Lifting.Variables}
 
-/-! ## Arguments That Are Lifted -/
+/-! ## Arguments That Are Lifted
 
-/-- The positions of the arguments lifted are positions of the parameters. -/
+The positions of the arguments lifted of an instance are positions of its parameters, in order and
+distinct, with a result each. -/
+
 theorem InstanceArgs.Lifts.lt {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
     {ns : List (Nest Name)} :
     {Δ : Scope} → {as : InstanceArgs k Γ Δ} → {S : List Nat} → {ms : List (Lifting.Result k)} →
@@ -37,7 +37,6 @@ theorem InstanceArgs.Lifts.lt {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
       exact Nat.lt_succ_self _
   | _, _, _, _, _, _, .absent has _ _, i, hi => Nat.lt_succ_of_lt (has.lt i hi)
 
-/-- The arguments lifted have a result each. -/
 theorem InstanceArgs.Lifts.length_eq {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
     {ns : List (Nest Name)} :
     {Δ : Scope} → {as : InstanceArgs k Γ Δ} → {S : List Nat} → {ms : List (Lifting.Result k)} →
@@ -49,7 +48,6 @@ theorem InstanceArgs.Lifts.length_eq {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
     rfl
   | _, _, _, _, _, _, .absent has _ _ => has.length_eq
 
-/-- The positions of the arguments lifted are distinct. -/
 theorem InstanceArgs.Lifts.nodup {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
     {ns : List (Nest Name)} :
     {Δ : Scope} → {as : InstanceArgs k Γ Δ} → {S : List Nat} → {ms : List (Lifting.Result k)} →
@@ -63,9 +61,10 @@ theorem InstanceArgs.Lifts.nodup {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
         exact Nat.lt_irrefl _ (he ▸ has.lt i hi)⟩
   | _, _, _, _, _, _, .absent has _ _ => has.nodup
 
-/-! ## Destructors That Are Lifted -/
+/-! ## Destructors That Are Lifted
 
-/-- The destructors lifted are among the destructors that are lifted, in their order. -/
+The destructors of a lifting are among those of the codata type that it lifts, in their order. -/
+
 theorem Destructors.Lifts.sublist {Γ₀ : Scope} {κ : Universe k}
     {o : Name → (ps : List Parameter) → Term k (Γ₀.extend ps.length)} :
     {Γ' : Scope} → {ρ : Lifting k Γ' Γ₀} → {Ξ : Scope} → {θ : Subst k Γ₀ Ξ} → {ns : List Name} →
