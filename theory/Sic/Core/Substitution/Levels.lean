@@ -773,6 +773,12 @@ theorem InstanceArgs.toSubst_substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k �
   | _, .snoc _ _, _, .zero => rfl
   | _, .snoc as _, _, .succ x => InstanceArgs.toSubst_substLevels ls' as x
 
+/-! ## Constructors, Observations and Corecursors
+
+A constructor, an observation and a corecursor applied to arguments, and the fields of a constructor
+at an instance, commute with the substitutions of the second order and with the instantiation of the
+levels. -/
+
 theorem Args.terms_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) :
     {ps : List Parameter} → (ts : Args k Δ ps) → (ts.subst θ).terms = ts.terms.subst θ
   | [], .nil => rfl
@@ -857,6 +863,11 @@ theorem Constructor.fieldsAt_substLevels {j g k' k'' : Nat} {Γ Δ : Scope} (c :
   rw [Constructor.fieldsAt, Constructor.fieldsAt,
     Telescope.substLevels_subst_of (InstanceArgs.toSubst_substLevels ls' as),
     Telescope.substLevels_substLevels]
+
+/-! ## Instances of the Entries
+
+The instance of an entry of the signature at levels, and the states at a position, commute with the
+instantiation of the levels. -/
 
 /-- `A[s̄' / s̄, l̄' / l̄, p̄' / p̄]`: the type or the body `A` of an entry of the signature at the
 instance `ι` of its sort and grade variables, then at the levels `l̄'`, weakened from the empty

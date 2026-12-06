@@ -21,7 +21,8 @@ open Sic.Grading
 /-! ## Terms
 
 The terms of the arguments determine them, the recursive fields of a telescope are instances of
-types of the block, and the branches at a position are unique. -/
+types of the block, the branches at a position are unique, and the branches of the destructors are
+determined by their branches at each position, and built from them. -/
 
 theorem Args.terms_inj {k : Nat} {Γ : Scope} :
     {ps : List Parameter} → {ts us : Args k Γ ps} → ts.terms = us.terms → ts = us
@@ -111,8 +112,7 @@ theorem DestructorBranches.exists_of_forall {k : Nat} {Γ : Scope} :
 
 /-! ## Scopes
 
-A scope extended by new variables has as many more entries, and a position of branches or of terms
-is below their number. -/
+A scope extended by new variables has as many more entries. -/
 
 theorem Scope.length_extend (Γ : Scope) : (a : Nat) → (Γ.extend a).length = Γ.length + a
   | 0 => rfl
@@ -129,6 +129,11 @@ theorem Scope.length_extend_extend_extend (Γ : Scope) (a b c : Nat) :
     (((Γ.extend a).extend b).extend c).length = Γ.length + (a + b + c) := by
   rw [Scope.length_extend, Scope.length_extend, Scope.length_extend]
   omega
+
+/-! ## Positions
+
+A branch or a term at a position is before the end of its list, and the branch at a position has as
+many grades as recursive results. -/
 
 theorem Branches.lt_length_of_get {k : Nat} {Γ : Scope} :
     {us : Branches k Γ} → {i : Nat} → {a : Σ n m, Term k ((Γ.extend n).extend m)} →
