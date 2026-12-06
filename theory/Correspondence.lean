@@ -1,7 +1,6 @@
 import Lean.CoreM
 import Lean.DeclarationRange
 import Lean.Data.Json
-import Lean.DocString
 import Lean.Parser.Command
 import Lean.Util.Path
 import Scripts.Library
@@ -184,16 +183,9 @@ def namesOfDoc (doc : String) : Except String (Array String) := do
 /-- The declarations of the libraries in `dirs`, from their roots, that formalize each name. -/
 def declarationsOf (dirs : List (Name × System.FilePath)) :
     CoreM (Std.HashMap String (Array Formalization)) := do
-  let env ← getEnv
   let mut result := {}
-  for (decl, _) in env.constants.map₁.toList do
-    -- The declarations that Lean generates, such as the unary function of a definition by
-    -- well-founded recursion, have the doc string of their definition but no position of their own.
-    if decl.isInternal then continue
-    let some idx := env.getModuleIdxFor? decl | continue
-    let module := env.header.moduleNames[idx.toNat]!
+  for (decl, module, doc) in ← libraryDocStrings (← getEnv) (dirs.map (·.1)) do
     let some (root, dir) := dirs.find? (·.1.isPrefixOf module) | continue
-    let some doc ← findDocString? env decl | continue
     let names ← match namesOfDoc doc with
       | .ok names => pure names
       | .error message => throwError "the doc string of {decl}: {message}"
