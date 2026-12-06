@@ -5,11 +5,11 @@ public import Sic.Core.Syntax
 /-!
 # Terms Equal up to the Values of Their Levels
 
+This module defines the equivalence of two terms equal up to the values of their levels.
 Two levels of annex 06 of RFC 36 are equal when their values are, so that two terms of annex 08 are
 the same term when they differ only by levels of the same values; the levels of the Lean are
 written, and two terms written with different levels of the same values are two terms, which this
 relation relates.
-It is an equivalence relation.
 
 ADE have levels as terms, which their rules of equality and their logical relation compare as terms;
 the levels of Sic are not terms, and no counterpart is needed there.
@@ -21,7 +21,10 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-! ## Definition -/
+/-! ## Definition
+
+Two terms are equal up to their levels when they have the same form, with equal levels at the same
+places, and so are the parts of the syntax. -/
 
 /-- Two lists of levels whose levels are equal one by one. -/
 inductive Level.ListEquiv {k : Nat} : List (Level k) → List (Level k) → Prop where
@@ -64,8 +67,8 @@ inductive Term.LevelEquiv {k : Nat} : {Γ : Scope} → Term k Γ → Term k Γ �
       {as₁ as₂ : InstanceArgs k Γ Δ} (c : Name) {ts₁ ts₂ : Terms k Γ} (h : Level.ListEquiv ls₁ ls₂)
       (has : InstanceArgs.LevelEquiv as₁ as₂) (hts : Terms.LevelEquiv ts₁ ts₂) :
       Term.LevelEquiv (.ctor D qs ls₁ ps as₁ c ts₁) (.ctor D qs ls₂ ps as₂ c ts₂)
-  /-- A recursor of an instance at equal levels, with arguments, a term, motives and branches
-  equal up to their levels, the sorts of their motives having the same quality at equal levels. -/
+  /-- A recursor of an instance at equal levels, with arguments, a term, motives and branches equal
+  up to their levels, the sorts of their motives having the same quality at equal levels. -/
   | recursor {Γ Δ : Scope} (r ς χ : Grade) (D : Name) (qs : List Quality)
       {ls₁ ls₂ : List (Level k)} (ps : List Grade) {as₁ as₂ : InstanceArgs k Γ Δ}
       {t₁ t₂ : Term k Γ} (s : Quality) {l₁ l₂ : Level k} {Cs₁ Cs₂ : Motives k Γ}
@@ -217,7 +220,9 @@ inductive Destructors.LevelEquiv {k : Nat} :
       (hds : Destructors.LevelEquiv ds₁ ds₂) :
       Destructors.LevelEquiv (.cons (d := d) p q ς Θ₁ B₁ ψ ds₁) (.cons p q ς Θ₂ B₂ ψ ds₂)
 
-/-! ## Equivalence -/
+/-! ## Equivalence
+
+The relation is reflexive, symmetric and transitive on every part of the syntax. -/
 
 theorem Level.ListEquiv.refl {k : Nat} : (ls : List (Level k)) → ListEquiv ls ls
   | [] => .nil
@@ -362,7 +367,6 @@ theorem Branches.LevelEquiv.symm {k : Nat} {Γ : Scope} {us₁ us₂ : Branches 
   | .nil => .nil
   | .cons h hs => .cons h.symm hs.symm
 
-/-- Two telescopes equal up to their levels in the other order. -/
 theorem Telescope.LevelEquiv.symm {k : Nat} {Γ : Scope} {ps : List Parameter}
     {Θ₁ Θ₂ : Telescope k Γ ps} : Telescope.LevelEquiv Θ₁ Θ₂ → Telescope.LevelEquiv Θ₂ Θ₁
   | .nil => .nil

@@ -5,14 +5,14 @@ public import Sic.Core.Syntax
 /-!
 # Substitution
 
-The substitutions of annex 09 of RFC 36: the substitutions of the first order, among them the
-substitution `B[t̄ / Θ]` of the arguments of a telescope for its variables, the substitutions of the
-second order, which replace each application `X[t̄]` by `B[t̄ / x̄]` where `x̄. B` is the
-abstraction given to `X`, among them the substitution `[ā / Δ]` of the arguments of an instance for
-its parameters and the substitution `[ā / Δ, t.T / d̄₁]`, which also gives the destructors before a
-destructor the observations of a term by them, and the instantiation `[l̄' / l̄]` of the level
-variables; the entries of the contexts, `x : A ∈ Γ` and `X : (Θ ⊢ A) ∈ Γ`, give the types of the
-variables weakened to the scope of the context.
+This module defines the substitutions of annex 09 of RFC 36: the substitutions of the first order,
+among them the substitution `B[t̄ / Θ]` of the arguments of a telescope for its variables, the
+substitutions of the second order, which replace each application `X[t̄]` by `B[t̄ / x̄]` where
+`x̄. B` is the abstraction given to `X`, among them the substitution `[ā / Δ]` of the arguments of
+an instance for its parameters and the substitution `[ā / Δ, t.T / d̄₁]`, which also gives the
+destructors before a destructor the observations of a term by them, and the instantiation
+`[l̄' / l̄]` of the level variables; the entries of the contexts, `x : A ∈ Γ` and `X : (Θ ⊢ A) ∈ Γ`,
+give the types of the variables weakened to the scope of the context.
 
 A substitution of the second order replaces a second-order variable by an abstraction, so that it
 substitutes the arguments of each application in the abstraction, which is not a subterm of the
@@ -37,7 +37,10 @@ open Sic.Grading
 
 variable {k : Nat}
 
-/-! ## Renamings -/
+/-! ## Renamings
+
+A renaming gives each variable of a scope a variable of another scope with the same entry, and
+renames every part of the syntax under the variables that it binds. -/
 
 /-- A renaming of the scope `Δ` in the scope `Γ`, which keeps the entry of each variable.
 
@@ -177,8 +180,8 @@ def Telescope.sorts {Γ : Scope} (κ : Universe k) :
   | 0 => .nil
   | n + 1 => .cons .zero ⟨.zero, .zero⟩ (.sort κ) (Telescope.sorts κ n)
 
-/-- The arguments that `f` gives for the names `names`, in order, for the telescope of as many
-type variables. -/
+/-- The arguments that `f` gives for the names `names`, in order, for the telescope of as many type
+variables. -/
 def Args.ofNames {Γ : Scope} (f : Name → Term k Γ) :
     (names : List Name) → Args k Γ (List.replicate names.length ⟨.zero, .zero⟩)
   | [] => .nil
@@ -192,13 +195,11 @@ def TypeDeclaration.blockArgs {Γ : Scope} (decl : TypeDeclaration)
     Args decl.levels Γ (List.replicate decl.names.length ⟨.zero, .zero⟩) :=
   Args.ofNames (fun D => decl.blockInstance ι D as) decl.names
 
-/-- A renamed term is the instance of the same type of a block. -/
 theorem Term.blockName_rename {Γ Δ : Scope} (names : List Name) (α : Ren Γ Δ) :
     (A : Term k Δ) → (A.rename α).blockName names = A.blockName names
   | .var .. | .sort _ | .const .. | .inst .. | .ctor .. | .recursor .. | .obs .. | .corec ..
   | .equality .. | .refl .. | .transp .. | .propExt .. | .coind .. => rfl
 
-/-- A renamed telescope has its recursive fields at the same positions. -/
 theorem Telescope.recursion_rename {Γ Δ : Scope} (names : List Name) :
     {ps : List Parameter} → (α : Ren Γ Δ) → (Θ : Telescope k Δ ps) →
       (Θ.rename α).recursion names = Θ.recursion names
@@ -215,7 +216,6 @@ def Destructors.rename {Γ Δ : Scope} (α : Ren Γ Δ) :
   | _, .cons p q ς Θ B ψ ds =>
     .cons p q ς (Θ.rename α) (B.rename (Ren.liftN _ α)) ψ (ds.rename (Ren.lift α))
 
-/-- Renamed destructors have their recursive destructors at the same positions. -/
 theorem Destructors.recursion_rename {Γ Δ : Scope} (names : List Name) :
     {ns : List Name} → (α : Ren Γ Δ) → (ds : Destructors k Δ ns) →
       (ds.rename α).recursion names = ds.recursion names
@@ -224,7 +224,6 @@ theorem Destructors.recursion_rename {Γ Δ : Scope} (names : List Name) :
     rw [Destructors.rename, Destructors.recursion, Destructors.recursion, Term.blockName_rename,
       Destructors.recursion_rename names (Ren.lift α) ds]
 
-/-- Renamed destructors give each destructor the same grade. -/
 theorem Destructors.grade_rename {Γ Δ : Scope} (d : Name) :
     {ns : List Name} → (α : Ren Γ Δ) → (ds : Destructors k Δ ns) →
       (ds.rename α).grade d = ds.grade d
@@ -233,10 +232,12 @@ theorem Destructors.grade_rename {Γ Δ : Scope} (d : Name) :
     rw [Destructors.rename, Destructors.grade, Destructors.grade,
       Destructors.grade_rename d (Ren.lift α) ds]
 
-/-! ## Substitutions of the First Order -/
+/-! ## Substitutions of the First Order
 
-/-- What a substitution of the first order gives a variable whose entry is `e`: a variable with the
-same entry, or a term for a variable. -/
+A substitution of the first order gives each variable a variable with the same entry, or a term for
+a variable, and substitutes every part of the syntax under the variables that it binds. -/
+
+/-- What a substitution of the first order gives a variable whose entry is `e`. -/
 inductive Val (k : Nat) (Γ : Scope) : Scope.Entry → Type where
   /-- A variable. -/
   | var {e : Scope.Entry} (x : Var Γ e) : Val k Γ e
@@ -369,8 +370,8 @@ def DestructorBranches.subst₀ {Γ Δ : Scope} (σ : Subst₀ k Γ Δ) : Destru
 end
 
 /--
-`B[t̄ / Θ]`: the term `B`, over the new variables of a telescope, in which the arguments `t̄`
-are substituted for these variables, the first one first.
+`B[t̄ / Θ]`: the term `B`, over the new variables of a telescope, in which the arguments `t̄` are
+substituted for these variables, the first one first.
 RFC: `\mathsf{subst}_\Theta`
 -/
 def Term.instantiate {Γ : Scope} :
@@ -380,8 +381,7 @@ def Term.instantiate {Γ : Scope} :
     Term.instantiate (B.subst₀ (Subst₀.liftN ps.length (Subst₀.single t))) ts
 
 /-- `B[t̄ / x̄]`, for the terms `t̄` of the fields of a constructor, which do not carry the
-parameters of their entries: each new variable of the scope becomes its term, when there are as many
-terms as new variables, as `Term.instantiate` does for the arguments of a telescope. -/
+parameters of their entries, when there are as many terms as new variables. -/
 def Term.instantiateTerms {Γ : Scope} :
     {n : Nat} → Term k (Γ.extend n) → Terms k Γ → Option (Term k Γ)
   | 0, B, .nil => some B
@@ -397,7 +397,10 @@ def Term.instantiateTerms₂ {Γ : Scope} {m a : Nat} (g : Term k ((Γ.extend m)
     (ts us : Terms k Γ) : Option (Term k Γ) :=
   (g.instantiateTerms (us.rename (Ren.weakenN m))).bind (·.instantiateTerms ts)
 
-/-! ## Substitutions of the Second Order -/
+/-! ## Substitutions of the Second Order
+
+A substitution of the second order gives each variable an abstraction, which it instantiates at the
+arguments of each application of the variable. -/
 
 /-- A substitution of the second order of the scope `Δ` in the scope `Γ`, which gives each variable
 an abstraction over a variable for each entry of its telescope.
@@ -544,8 +547,7 @@ def Destructors.Pos.obsSubst {k' : Nat} {Γ' : Scope} {d : Name} {p q ς : Grade
 /-- `[ā / Δ, t.T / d̄₁]`: at the position of a destructor `d` in the destructors
 `d̄ = (d̄₁ | d | d̄₂)` of the scope `Δ` of the instance `T = D.{s̄; l̄; p̄} ā`, the substitution
 `[ā / Δ]` of the scope, followed by the observation `x̄. t.(T.d')(x̄)` of the term `t` for each
-destructor `d'` of `d̄₁`.
-It is `obsSubst` at `θ = [ā / Δ]`, the substitution of the arguments of the instance. -/
+destructor `d'` of `d̄₁`. -/
 def Destructors.Pos.obsSubstOf {k' : Nat} {Γ' Δ : Scope} {d : Name} {p q ς : Grade}
     {ps' : List Parameter} {ns : List Name} {ds : Destructors k' Δ ns} {Ξ : Scope}
     {Θ : Telescope k' Ξ ps'} {B : Term k' (Ξ.extend ps'.length)}
@@ -554,7 +556,9 @@ def Destructors.Pos.obsSubstOf {k' : Nat} {Γ' Δ : Scope} {d : Name} {p q ς : 
     (t : Term k Γ') : Subst k Γ' Ξ :=
   hd.obsSubst (t.observation D qs ls ps as) as.toSubst
 
-/-! ## Instantiation of the Level Variables -/
+/-! ## Instantiation of the Level Variables
+
+The instantiation replaces the level variables by levels in every part of the syntax. -/
 
 /-- `l[l̄' / l̄]`: the level `l` in which the level `ls' i` replaces the variable `i`.
 RFC: `\mathsf{subst}_l` -/
@@ -661,7 +665,10 @@ def DestructorBranches.substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Leve
 
 end
 
-/-! ## Telescopes and Contexts -/
+/-! ## Telescopes and Contexts
+
+A context instantiates its level variables and extends by the entries of a telescope, and a type
+declaration gives its sort and the fields of its constructors at an instance. -/
 
 /-- The context `Γ` in which the levels `ls'` replace the level variables.
 RFC: `\mathsf{inst}_l.\Gamma` -/
@@ -687,8 +694,8 @@ def Context.size {k : Nat} : {Γ : Scope} → Context k Γ → Nat
   | _, .var ctx _ => ctx.size + 1
   | _, .secondOrder (ps := ps) ctx _ _ _ => ctx.size + ps.length + 1
 
-/-- `κ[T]`: the sort of the type declaration at the instance `I` of the sort and grade variables
-and the levels `ls`.
+/-- `κ[T]`: the sort of the type declaration at the instance `I` of the sort and grade variables and
+the levels `ls`.
 RFC: `\mathsf{inst}_T` -/
 def TypeDeclaration.sortAt (decl : TypeDeclaration) (I : Instance decl.sorts decl.grades)
     (ls : Fin decl.levels → Level k) : Universe k :=
@@ -712,11 +719,13 @@ def Destructors.substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Level k') :
 /-- A closed term in the scope `Γ`, which it does not use. -/
 def Term.weakenClosed {Γ : Scope} (t : Term k []) : Term k Γ := t.rename fun x => by cases x
 
-/-! ## Entries of Contexts -/
+/-! ## Entries of Contexts
 
-/-- `x : A ∈ Γ`: the variable `x` is declared with the type `A` in the context, by the cases of the
-last entry; the empty context, which has no variable, has no constructor, and the type is weakened
-to the scope of the context. -/
+A context declares each of its variables with its type, and each second-order variable with its
+telescope and its type, weakened to the scope of the context. -/
+
+/-- `x : A ∈ Γ`: the variable `x` is declared in the context with the type `A`, weakened to the
+scope of the context. -/
 inductive Context.VarIn {k : Nat} : {Γ : Scope} → Context k Γ → Var Γ .var → Term k Γ → Prop where
   /-- The last entry.
   RFC: `\in_\Gamma.x` -/
@@ -733,10 +742,8 @@ inductive Context.VarIn {k : Nat} : {Γ : Scope} → Context k Γ → Var Γ .va
       {x : Var Γ .var} {A : Term k Γ} {Θ : Telescope k Γ ps} {B : Term k (Γ.extend ps.length)}
       (h : VarIn ctx x A) : VarIn (ctx.secondOrder Θ B ψ) x.succ (A.rename Ren.weaken)
 
-/-- `X : (Θ ⊢ A) ∈ Γ`: the second-order variable `X` is declared with the telescope `Θ` and the
-type `A` in the context, by the cases of the last entry; the empty context, which has no
-second-order variable, has no constructor, and the telescope and the type are weakened to the scope
-of the context. -/
+/-- `X : (Θ ⊢ A) ∈ Γ`: the second-order variable `X` is declared in the context with the telescope
+`Θ` and the type `A`, weakened to the scope of the context. -/
 inductive Context.SecondOrderIn {k : Nat} : {Γ : Scope} → {ps : List Parameter} →
     {ψ : ResultOwnership Grade ps.length} → Context k Γ → Var Γ (.secondOrder ps ψ) →
     Telescope k Γ ps → Term k (Γ.extend ps.length) → Prop where
@@ -868,11 +875,9 @@ theorem DestructorBranches.rename_id_of {Γ : Scope} {α : Ren Γ Γ}
 
 end
 
-/-- Renaming each variable to itself changes nothing. -/
 theorem Term.rename_id {Γ : Scope} (t : Term k Γ) : t.rename (fun x => x) = t :=
   Term.rename_id_of (fun _ => rfl) t
 
-/-- Renaming each variable to itself changes no destructor. -/
 theorem Destructors.rename_id_of : {Γ : Scope} → {ns : List Name} → {α : Ren Γ Γ} →
     (∀ {a} (x : Var Γ a), α x = x) → (ds : Destructors k Γ ns) → ds.rename α = ds
   | _, _, _, _, .nil => rfl
@@ -982,7 +987,6 @@ theorem DestructorBranches.subst₀_id_of {Γ : Scope} {σ : Subst₀ k Γ Γ}
 
 end
 
-/-- The identity substitution of the first order changes nothing. -/
 theorem Term.subst₀_id {Γ : Scope} (t : Term k Γ) : t.subst₀ Subst₀.id = t :=
   Term.subst₀_id_of (fun _ => rfl) t
 
@@ -991,12 +995,11 @@ def Val.subst₀ {Γ Δ : Scope} {a : Scope.Entry} (σ : Subst₀ k Γ Δ) : Val
   | .var x => σ x
   | .term t => .term (t.subst₀ σ)
 
-/-- The application of a value to arguments: a variable applied to them, or the term itself. -/
+/-- The application of a value to arguments. -/
 def Val.apply {Γ : Scope} {a : Scope.Entry} : Val k Γ a → Args k Γ a.params → Term k Γ
   | .var y, us => .var y us
   | .term t, _ => t
 
-/-- A substitution of the first order applies to `x[t̄]` what it gives `x`. -/
 theorem Term.subst₀_var {Γ Δ : Scope} {a : Scope.Entry} (σ : Subst₀ k Γ Δ) (x : Var Δ a)
     (ts : Args k Δ a.params) : (Term.var x ts).subst₀ σ = (σ x).apply (ts.subst₀ σ) := by
   unfold Term.subst₀

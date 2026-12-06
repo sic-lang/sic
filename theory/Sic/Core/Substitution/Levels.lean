@@ -6,12 +6,13 @@ import Sic.Core.Substitution.Composition
 /-!
 # Instantiation of the Levels
 
-The laws of the instantiation `[l̄' / l̄]` of the level variables of annex 09 of RFC 36: it replaces
-levels only, so that it commutes with the renamings and the substitutions, and the instantiations
-compose; the instance of a declaration of the signature at levels; a variable declared in a context
-is declared, with its type instantiated, in the context instantiated.
+This module states the laws of the instantiation `[l̄' / l̄]` of the level variables of annex 09 of
+RFC 36: it replaces levels only, so that it commutes with the renamings and the substitutions, and
+the instantiations compose; the instance of a declaration of the signature at levels; a variable
+declared in a context is declared, with its type instantiated, in the context instantiated.
 
-ADE have no level variables.
+ADE have no instantiation of level variables: their levels are terms, which their substitutions
+replace as any other term.
 -/
 
 @[expose] public section
@@ -56,7 +57,6 @@ theorem Level.subst_subst {k' k'' : Nat} (ls₁ : Fin k → Level k') (ls₂ : F
 
 mutual
 
-/-- The instantiation of the level variables commutes with the renamings. -/
 theorem Term.substLevels_rename {k' : Nat} {Γ Δ : Scope} (ls' : Fin k → Level k') (α : Ren Γ Δ) :
     (t : Term k Δ) → (t.rename α).substLevels ls' = (t.substLevels ls').rename α
   | .var x ts => by
@@ -152,7 +152,6 @@ theorem Telescope.substLevels_rename {k' : Nat} {Γ Δ : Scope} {ps : List Param
     rw [Telescope.rename, Telescope.substLevels, Telescope.substLevels, Telescope.rename,
       Telescope.substLevels_rename ls' (Ren.lift α) Θ, Term.substLevels_rename]
 
-/-- The levels of renamed destructors are instantiated as those of the destructors. -/
 theorem Destructors.substLevels_rename {k' : Nat} {Γ Δ : Scope} (ls' : Fin k → Level k')
     (α : Ren Γ Δ) :
     {ns : List Name} → (ds : Destructors k Δ ns) →
@@ -182,7 +181,6 @@ theorem DestructorBranches.substLevels_rename {k' : Nat} {Γ Δ : Scope} (ls' : 
 
 end
 
-/-- The instantiation of the level variables of a value commutes with the renamings. -/
 theorem Val.substLevels_rename {k' : Nat} {Γ Δ : Scope} {a : Scope.Entry} (ls' : Fin k → Level k')
     (α : Ren Γ Δ) : (v : Val k Δ a) → (v.rename α).substLevels ls' = (v.substLevels ls').rename α
   | .var _ => rfl
@@ -348,16 +346,12 @@ theorem DestructorBranches.substLevels_subst₀_of {k' : Nat} {Γ Δ : Scope} {l
 
 end
 
-/-- A term with the term `t` for its last variable, at instantiated levels, is the term at these
-levels with `t` at these levels for its last variable. -/
 theorem Term.substLevels_subst₀_single {k' : Nat} {Γ : Scope} (B : Term k (.var :: Γ))
     {t : Term k Γ} {ls' : Fin k → Level k'} :
     (B.subst₀ (Subst₀.single t)).substLevels ls' =
       (B.substLevels ls').subst₀ (Subst₀.single (t.substLevels ls')) :=
   Term.substLevels_subst₀_of (fun x => by cases x <;> rfl) B
 
-/-- A telescope with the term `t` for its last variable, at instantiated levels, is the telescope
-at these levels with `t` at these levels for its last variable. -/
 theorem Telescope.substLevels_subst₀_single {k' : Nat} {Γ : Scope} {ps : List Parameter}
     (Θ : Telescope k (.var :: Γ) ps) {t : Term k Γ} {ls' : Fin k → Level k'} :
     (Θ.subst₀ (Subst₀.single t)).substLevels ls' =
@@ -381,8 +375,6 @@ theorem Term.substLevels_instantiate {k' : Nat} {Γ : Scope} (ls' : Fin k → Le
       (σ := Subst₀.single t) (σ' := Subst₀.single (t.substLevels ls'))
       fun x => by cases x <;> rfl) B
 
-/-- Instantiating the level variables of a sort by `ls₁` then by `ls₂` is instantiating them by
-their composition. -/
 theorem Universe.substLevels_substLevels {k' k'' : Nat} (ls₁ : Fin k → Level k')
     (ls₂ : Fin k' → Level k'') (κ : Universe k) :
     (κ.substLevels ls₁).substLevels ls₂ = κ.substLevels fun i => (ls₁ i).subst ls₂ := by
@@ -549,32 +541,26 @@ theorem Context.substLevels_append {k' : Nat} (ls' : Fin k → Level k') :
   | _, [], _, .nil => rfl
   | _, _ :: _, ctx, .cons _ _ A Θ => Context.substLevels_append ls' (ctx.var A) Θ
 
-/-- Equal levels are equal once the same levels replace their variables. -/
 theorem Level.subst_equal {k' : Nat} (ls' : Fin k → Level k') {l₁ l₂ : Level k} (h : l₁ ≈ l₂) :
     l₁.subst ls' ≈ l₂.subst ls' := fun ρ => by
   rw [Level.value_subst, Level.value_subst]
   exact h _
 
-/-- A level below an other is below it once the same levels replace their variables. -/
 theorem Level.subst_le {k' : Nat} (ls' : Fin k → Level k') {l₁ l₂ : Level k} (h : l₁ ≤ l₂) :
     l₁.subst ls' ≤ l₂.subst ls' := fun ρ => by
   rw [Level.value_subst, Level.value_subst]
   exact h _
 
-/-- A sort that bounds an other bounds it once the same levels replace their level variables. -/
 theorem Universe.substLevels_bounded {k' : Nat} (ls' : Fin k → Level k') {κ₁ κ₂ : Universe k}
     (h : κ₁ ≼ κ₂) : κ₁.substLevels ls' ≼ κ₂.substLevels ls' :=
   ⟨h.1, Level.subst_le ls' h.2⟩
 
-/-- The levels of a list, instantiated, are the levels at its positions, instantiated. -/
 theorem Level.getFin_map_subst {k' n : Nat} (ls' : Fin k → Level k') (ls : List (Level k))
     (hl : ls.length = n) :
     (ls.map (Level.subst ls')).getFin ((List.length_map _).trans hl) =
       fun i => (ls.getFin hl i).subst ls' :=
   List.getFin_map _ _ _
 
-/-- Lists of levels equal position by position are so once the same levels replace their
-variables. -/
 theorem Level.getFin_map_subst_equal {k' n : Nat} (ls' : Fin k → Level k')
     {ls₁ ls₂ : List (Level k)}
     {hl₁ : ls₁.length = n} {hl₂ : ls₂.length = n} (h : ∀ i, ls₁.getFin hl₁ i ≈ ls₂.getFin hl₂ i)
@@ -584,48 +570,40 @@ theorem Level.getFin_map_subst_equal {k' n : Nat} (ls' : Fin k → Level k')
   rw [Level.getFin_map_subst ls' ls₁ hl₁, Level.getFin_map_subst ls' ls₂ hl₂]
   exact Level.subst_equal ls' (h i)
 
-/-- A sort at the levels of a list, instantiated, is the sort at the levels instantiated. -/
 theorem Universe.substLevels_substLevels_getFin {k' n : Nat} (ls' : Fin k → Level k')
     (κ : Universe n) (ls : List (Level k)) (hl : ls.length = n) :
     (κ.substLevels (ls.getFin hl)).substLevels ls' =
       κ.substLevels ((ls.map (Level.subst ls')).getFin ((List.length_map _).trans hl)) := by
   rw [Universe.substLevels_substLevels, Level.getFin_map_subst]
 
-/-- A term at the levels of a list, instantiated, is the term at the levels instantiated. -/
 theorem Term.substLevels_substLevels_getFin {k' n : Nat} {Γ : Scope} (ls' : Fin k → Level k')
     (t : Term n Γ) (ls : List (Level k)) (hl : ls.length = n) :
     (t.substLevels (ls.getFin hl)).substLevels ls' =
       t.substLevels ((ls.map (Level.subst ls')).getFin ((List.length_map _).trans hl)) := by
   rw [Term.substLevels_substLevels, Level.getFin_map_subst]
 
-/-- A telescope at the levels of a list, instantiated, is the telescope at the levels
-instantiated. -/
 theorem Telescope.substLevels_substLevels_getFin {k' n : Nat} {Γ : Scope} {ps : List Parameter}
     (ls' : Fin k → Level k') (Θ : Telescope n Γ ps) (ls : List (Level k)) (hl : ls.length = n) :
     (Θ.substLevels (ls.getFin hl)).substLevels ls' =
       Θ.substLevels ((ls.map (Level.subst ls')).getFin ((List.length_map _).trans hl)) := by
   rw [Telescope.substLevels_substLevels, Level.getFin_map_subst]
 
-/-- A context at the levels of a list, instantiated, is the context at the levels instantiated. -/
 theorem Context.substLevels_substLevels_getFin {k' n : Nat} {Γ : Scope} (ls' : Fin k → Level k')
     (ctx : Context n Γ) (ls : List (Level k)) (hl : ls.length = n) :
     (ctx.substLevels (ls.getFin hl)).substLevels ls' =
       ctx.substLevels ((ls.map (Level.subst ls')).getFin ((List.length_map _).trans hl)) := by
   rw [Context.substLevels_substLevels, Level.getFin_map_subst]
 
-/-- The new variables of a scope have no level to instantiate. -/
 theorem Args.substLevels_bound {k' : Nat} (ls' : Fin k → Level k') :
     {Γ : Scope} → (ps : List Parameter) →
       (Args.bound (Γ := Γ) ps : Args k _ ps).substLevels ls' = Args.bound ps
   | _, [] => rfl
   | _, _ :: ps => congrArg (Args.cons _) (Args.substLevels_bound ls' (Γ := .var :: _) ps)
 
-/-- A variable as an abstraction has no level to instantiate. -/
 theorem Var.eta_substLevels {k' : Nat} {Γ : Scope} {e : Scope.Entry} (ls' : Fin k → Level k')
     (x : Var Γ e) : (Var.eta x : Term k _).substLevels ls' = Var.eta x := by
   rw [Var.eta, Term.substLevels, Args.substLevels_bound, Var.eta]
 
-/-- The parameters themselves have no level. -/
 theorem InstanceArgs.identity_substLevels {k' : Nat} (ls' : Fin k → Level k') :
     (Δ : Scope) → (InstanceArgs.identity (k := k) Δ).substLevels ls' = InstanceArgs.identity Δ
   | [] => rfl
@@ -789,22 +767,23 @@ theorem DestructorBranches.substLevels_subst_of {k' : Nat} {Γ Δ : Scope} {ls' 
 
 end
 
-/-- The substitution of the arguments of an instance for its parameters, with their levels
-instantiated, gives each parameter its argument instantiated. -/
 theorem InstanceArgs.toSubst_substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Level k') :
     {Δ : Scope} → (as : InstanceArgs k Γ Δ) → ∀ {a} (x : Var Δ a),
       (as.toSubst x).substLevels ls' = (as.substLevels ls').toSubst x
   | _, .snoc _ _, _, .zero => rfl
   | _, .snoc as _, _, .succ x => InstanceArgs.toSubst_substLevels ls' as x
 
-/-- The terms of substituted arguments are the terms of the arguments substituted. -/
+/-! ## Constructors, Observations and Corecursors
+
+A constructor, an observation and a corecursor applied to arguments, and the fields of a constructor
+at an instance, commute with the substitutions of the second order and with the instantiation of the
+levels. -/
+
 theorem Args.terms_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) :
     {ps : List Parameter} → (ts : Args k Δ ps) → (ts.subst θ).terms = ts.terms.subst θ
   | [], .nil => rfl
   | _ :: _, .cons _ ts => congrArg _ (Args.terms_subst θ ts)
 
-/-- A constructor applied to arguments, substituted, is the constructor applied to the arguments
-substituted. -/
 theorem Term.ctor_subst {Γ Δ Ξ : Scope} (θ : Subst k Γ Δ) (D : Name) (qs : List Quality)
     (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Δ Ξ) (c : Name)
     {ps' : List Parameter} (ts : Args k Δ ps') :
@@ -813,8 +792,6 @@ theorem Term.ctor_subst {Γ Δ Ξ : Scope} (θ : Subst k Γ Δ) (D : Name) (qs :
   rw [Args.terms_subst]
   rfl
 
-/-- An observation applied to arguments, substituted, is the observation of the term substituted
-applied to the arguments substituted. -/
 theorem Term.obs_subst {Γ Δ Ξ : Scope} (θ : Subst k Γ Δ) (D : Name) (qs : List Quality)
     (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Δ Ξ) (t : Term k Δ) (d : Name)
     {ps' : List Parameter} (bs : Args k Δ ps') :
@@ -823,8 +800,6 @@ theorem Term.obs_subst {Γ Δ Ξ : Scope} (θ : Subst k Γ Δ) (D : Name) (qs : 
   rw [Args.terms_subst]
   rfl
 
-/-- A corecursor from a state, substituted, is the corecursor substituted from the state
-substituted. -/
 theorem Term.corec_subst {Γ Δ Ξ : Scope} (θ : Subst k Γ Δ) (r : Grade) (D : Name)
     (qs : List Quality) (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Δ Ξ)
     {ps' : List Parameter} (ss : Args k Δ ps') (Ss : States k Δ) (gs : DestructorBranches k Δ) :
@@ -833,15 +808,12 @@ theorem Term.corec_subst {Γ Δ Ξ : Scope} (θ : Subst k Γ Δ) (r : Grade) (D 
   rw [Args.terms_subst]
   rfl
 
-/-- The terms of arguments at instantiated levels are the terms of the arguments at these
-levels. -/
 theorem Args.terms_substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Level k') :
     {ps : List Parameter} → (ts : Args k Γ ps) →
       (ts.substLevels ls').terms = ts.terms.substLevels ls'
   | [], .nil => rfl
   | _ :: _, .cons _ ts => congrArg _ (Args.terms_substLevels ls' ts)
 
-/-- The new variables, at instantiated levels, are themselves. -/
 theorem Args.bound_substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Level k') :
     ∀ ps : List Parameter, (Args.bound (k := k) (Γ := Γ) ps).substLevels ls' = Args.bound ps
   | [] => rfl
@@ -852,8 +824,6 @@ theorem Args.bound_substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Level k'
     rw [Args.bound_substLevels ls' ps]
     rfl
 
-/-- A constructor applied to arguments, at instantiated levels, is the constructor applied to the
-arguments at these levels. -/
 theorem Term.ctor_substLevels {k' : Nat} {Γ Ξ : Scope} (ls' : Fin k → Level k') (D : Name)
     (qs : List Quality) (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Γ Ξ) (c : Name)
     {ps' : List Parameter} (ts : Args k Γ ps') :
@@ -863,8 +833,6 @@ theorem Term.ctor_substLevels {k' : Nat} {Γ Ξ : Scope} (ls' : Fin k → Level 
   rw [Args.terms_substLevels]
   rfl
 
-/-- An observation applied to arguments, at instantiated levels, is the observation of the term
-applied to the arguments at these levels. -/
 theorem Term.obs_substLevels {k' : Nat} {Γ Ξ : Scope} (ls' : Fin k → Level k') (D : Name)
     (qs : List Quality) (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Γ Ξ)
     (t : Term k Γ) (d : Name) {ps' : List Parameter} (bs : Args k Γ ps') :
@@ -874,8 +842,6 @@ theorem Term.obs_substLevels {k' : Nat} {Γ Ξ : Scope} (ls' : Fin k → Level k
   rw [Args.terms_substLevels]
   rfl
 
-/-- A corecursor from a state, at instantiated levels, is the corecursor from the state at these
-levels. -/
 theorem Term.corec_substLevels {k' : Nat} {Γ Ξ : Scope} (ls' : Fin k → Level k') (r : Grade)
     (D : Name) (qs : List Quality) (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Γ Ξ)
     {ps' : List Parameter} (ss : Args k Γ ps') (Ss : States k Γ) (gs : DestructorBranches k Γ) :
@@ -885,15 +851,11 @@ theorem Term.corec_substLevels {k' : Nat} {Γ Ξ : Scope} (ls' : Fin k → Level
   rw [Args.terms_substLevels]
   rfl
 
-/-- The fields of a constructor at arguments of an instance, substituted, are its fields at the
-arguments substituted. -/
 theorem Constructor.fieldsAt_subst {j g k' : Nat} {Γ Δ Ξ : Scope} (c : Constructor j g k' Ξ)
     (I : Instance j g) (ls : Fin k' → Level k) (as : InstanceArgs k Δ Ξ) (θ : Subst k Γ Δ) :
     (c.fieldsAt I ls as).subst θ = c.fieldsAt I ls (as.subst θ) :=
   Telescope.subst_subst_of (InstanceArgs.toSubst_subst θ as) _
 
-/-- The fields of a constructor at levels and arguments of an instance, at instantiated levels, are
-its fields at the levels and the arguments at these levels. -/
 theorem Constructor.fieldsAt_substLevels {j g k' k'' : Nat} {Γ Δ : Scope} (c : Constructor j g k' Δ)
     (I : Instance j g) (ls : Fin k' → Level k) (as : InstanceArgs k Γ Δ) (ls' : Fin k → Level k'') :
     (c.fieldsAt I ls as).substLevels ls' =
@@ -901,6 +863,11 @@ theorem Constructor.fieldsAt_substLevels {j g k' k'' : Nat} {Γ Δ : Scope} (c :
   rw [Constructor.fieldsAt, Constructor.fieldsAt,
     Telescope.substLevels_subst_of (InstanceArgs.toSubst_substLevels ls' as),
     Telescope.substLevels_substLevels]
+
+/-! ## Instances of the Entries
+
+The instance of an entry of the signature at levels, and the states at a position, commute with the
+instantiation of the levels. -/
 
 /-- `A[s̄' / s̄, l̄' / l̄, p̄' / p̄]`: the type or the body `A` of an entry of the signature at the
 instance `ι` of its sort and grade variables, then at the levels `l̄'`, weakened from the empty
@@ -910,8 +877,6 @@ def Signature.instanceType {k k' j g : Nat} {Γ : Scope} (A : Instance j g → T
     (ι : Instance j g) (ls : Fin k' → Level k) : Term k Γ :=
   ((A ι).substLevels ls).weakenClosed
 
-/-- An entry of the signature at the levels `ls`, then instantiated by `ls'`, is the entry at the
-levels `ls` instantiated by `ls'`. -/
 theorem Signature.instanceType_substLevels {k k' k'' j g : Nat} {Γ : Scope}
     (A : Instance j g → Term k' []) (ι : Instance j g) (ls : Fin k' → Level k)
     (ls' : Fin k → Level k'') :
@@ -920,7 +885,6 @@ theorem Signature.instanceType_substLevels {k k' k'' j g : Nat} {Γ : Scope}
   rw [Signature.instanceType, Signature.instanceType, Term.weakenClosed, Term.weakenClosed,
     Term.substLevels_rename, Term.substLevels_substLevels]
 
-/-- The states at a position of states instantiated are the states at the position, instantiated. -/
 theorem States.get_substLevels_eq {k k' : Nat} {Γ : Scope} (ls' : Fin k → Level k') :
     (Ss : States k Γ) → (j : Nat) →
       (Ss.substLevels ls').get j = (Ss.get j).map fun x => ⟨x.1, x.2.1, x.2.2.substLevels ls'⟩
@@ -928,10 +892,11 @@ theorem States.get_substLevels_eq {k k' : Nat} {Γ : Scope} (ls' : Fin k → Lev
   | .cons .., 0 => rfl
   | .cons _ _ _ Ss, j + 1 => States.get_substLevels_eq ls' Ss j
 
-/-! ## Entries of Contexts -/
+/-! ## Entries of Contexts
 
-/-- A variable declared in a context is declared, with its type instantiated, in the context
+A variable declared in a context is declared, with its type instantiated, in the context
 instantiated. -/
+
 theorem Context.VarIn.substLevels {k k' : Nat} (ls' : Fin k → Level k') {Γ : Scope}
     {ctx : Context k Γ} {x : Var Γ .var} {A : Term k Γ} :
     ctx.VarIn x A → (ctx.substLevels ls').VarIn x (A.substLevels ls')
@@ -940,8 +905,6 @@ theorem Context.VarIn.substLevels {k k' : Nat} (ls' : Fin k → Level k') {Γ : 
   | .succSecondOrder h => by
     rw [Term.substLevels_rename]; exact .succSecondOrder (h.substLevels ls')
 
-/-- A second-order variable declared in a context is declared, with its telescope and its type
-instantiated, in the context instantiated. -/
 theorem Context.SecondOrderIn.substLevels {k k' : Nat} (ls' : Fin k → Level k') {Γ : Scope}
     {ps : List Parameter} {ψ : ResultOwnership Grade ps.length} {ctx : Context k Γ}
     {X : Var Γ (.secondOrder ps ψ)} {Θ : Telescope k Γ ps} {A : Term k (Γ.extend ps.length)} :
