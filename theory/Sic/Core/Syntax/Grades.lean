@@ -49,7 +49,6 @@ position `l`, and `0`, erased, after them. -/
 def Parameter.grades (ps : List Parameter) : Nat → Grade :=
   fun l => (ps.map (·.usage)).getD l Grade.zero
 
-/-- The grade of the entry at a position is that of its parameter. -/
 theorem Parameter.grades_of_getElem? {ps : List Parameter} {l : Nat} {p : Parameter}
     (h : ps[l]? = some p) : Parameter.grades ps l = p.usage := by
   simp [Parameter.grades, List.getD_eq_getElem?_getD, h]

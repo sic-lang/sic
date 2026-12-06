@@ -192,13 +192,11 @@ def TypeDeclaration.blockArgs {Γ : Scope} (decl : TypeDeclaration)
     Args decl.levels Γ (List.replicate decl.names.length ⟨.zero, .zero⟩) :=
   Args.ofNames (fun D => decl.blockInstance ι D as) decl.names
 
-/-- A renamed term is the instance of the same type of a block. -/
 theorem Term.blockName_rename {Γ Δ : Scope} (names : List Name) (α : Ren Γ Δ) :
     (A : Term k Δ) → (A.rename α).blockName names = A.blockName names
   | .var .. | .sort _ | .const .. | .inst .. | .ctor .. | .recursor .. | .obs .. | .corec ..
   | .equality .. | .refl .. | .transp .. | .propExt .. | .coind .. => rfl
 
-/-- A renamed telescope has its recursive fields at the same positions. -/
 theorem Telescope.recursion_rename {Γ Δ : Scope} (names : List Name) :
     {ps : List Parameter} → (α : Ren Γ Δ) → (Θ : Telescope k Δ ps) →
       (Θ.rename α).recursion names = Θ.recursion names
@@ -215,7 +213,6 @@ def Destructors.rename {Γ Δ : Scope} (α : Ren Γ Δ) :
   | _, .cons p q ς Θ B ψ ds =>
     .cons p q ς (Θ.rename α) (B.rename (Ren.liftN _ α)) ψ (ds.rename (Ren.lift α))
 
-/-- Renamed destructors have their recursive destructors at the same positions. -/
 theorem Destructors.recursion_rename {Γ Δ : Scope} (names : List Name) :
     {ns : List Name} → (α : Ren Γ Δ) → (ds : Destructors k Δ ns) →
       (ds.rename α).recursion names = ds.recursion names
@@ -224,7 +221,6 @@ theorem Destructors.recursion_rename {Γ Δ : Scope} (names : List Name) :
     rw [Destructors.rename, Destructors.recursion, Destructors.recursion, Term.blockName_rename,
       Destructors.recursion_rename names (Ren.lift α) ds]
 
-/-- Renamed destructors give each destructor the same grade. -/
 theorem Destructors.grade_rename {Γ Δ : Scope} (d : Name) :
     {ns : List Name} → (α : Ren Γ Δ) → (ds : Destructors k Δ ns) →
       (ds.rename α).grade d = ds.grade d
@@ -868,11 +864,9 @@ theorem DestructorBranches.rename_id_of {Γ : Scope} {α : Ren Γ Γ}
 
 end
 
-/-- Renaming each variable to itself changes nothing. -/
 theorem Term.rename_id {Γ : Scope} (t : Term k Γ) : t.rename (fun x => x) = t :=
   Term.rename_id_of (fun _ => rfl) t
 
-/-- Renaming each variable to itself changes no destructor. -/
 theorem Destructors.rename_id_of : {Γ : Scope} → {ns : List Name} → {α : Ren Γ Γ} →
     (∀ {a} (x : Var Γ a), α x = x) → (ds : Destructors k Γ ns) → ds.rename α = ds
   | _, _, _, _, .nil => rfl
@@ -982,7 +976,6 @@ theorem DestructorBranches.subst₀_id_of {Γ : Scope} {σ : Subst₀ k Γ Γ}
 
 end
 
-/-- The identity substitution of the first order changes nothing. -/
 theorem Term.subst₀_id {Γ : Scope} (t : Term k Γ) : t.subst₀ Subst₀.id = t :=
   Term.subst₀_id_of (fun _ => rfl) t
 
@@ -996,7 +989,6 @@ def Val.apply {Γ : Scope} {a : Scope.Entry} : Val k Γ a → Args k Γ a.params
   | .var y, us => .var y us
   | .term t, _ => t
 
-/-- A substitution of the first order applies to `x[t̄]` what it gives `x`. -/
 theorem Term.subst₀_var {Γ Δ : Scope} {a : Scope.Entry} (σ : Subst₀ k Γ Δ) (x : Var Δ a)
     (ts : Args k Δ a.params) : (Term.var x ts).subst₀ σ = (σ x).apply (ts.subst₀ σ) := by
   unfold Term.subst₀

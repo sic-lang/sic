@@ -185,7 +185,6 @@ theorem shift_maxOffset (x : Nat) :
   | none, some b => by simp only [maxOffset, shift]; omega
   | none, none => rfl
 
-/-- A level has the value of its normal form. -/
 theorem value_normalize (ρ : Fin k → Nat) : ∀ l : Level k, (normalize l).value ρ = value ρ l
   | zero => by
     show Max.max 0 (supFin k fun i => shift (ρ i) none) = 0
@@ -284,7 +283,6 @@ theorem Normal.value_mono (n : Normal k) {ρ₁ ρ₂ : Fin k → Nat} (h : ∀ 
       (Nat.le_trans (le_supFin (fun i => shift (ρ₂ i) (n.offset i)) i) (Nat.le_max_right _ _))
   exact (Nat.max_le).mpr ⟨Nat.le_max_left _ _, this⟩
 
-/-- The comparison of two normal forms decides the order of their values. -/
 theorem Normal.le_iff (n₁ n₂ : Normal k) : n₁.Le n₂ ↔ ∀ ρ, n₁.value ρ ≤ n₂.value ρ := by
   constructor
   · intro ⟨hc, ho⟩ ρ

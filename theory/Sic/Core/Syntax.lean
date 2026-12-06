@@ -57,7 +57,6 @@ inductive Name : Type where
   | lifting (D : Name) (S : List Nat)
   deriving DecidableEq
 
-/-- A string is the name that a declaration gives. -/
 instance : Coe String Name := ⟨.base⟩
 
 /--
@@ -684,7 +683,6 @@ def Parameter.recursionAxis : List (Multiplicity × Multiplicity) → Multiplici
   | (ϱ, π) :: xs =>
     if π = .zero then Parameter.recursionAxis xs else (ϱ * π) ⊓ Parameter.recursionAxis xs
 
-/-- The requirement of the recursion on an axis is never `0`. -/
 theorem Parameter.recursionAxis_ne_zero :
     (xs : List (Multiplicity × Multiplicity)) → Parameter.recursionAxis xs ≠ .zero
   | [] => by decide
@@ -825,32 +823,25 @@ abbrev Instance.AsMany.inst {j g : Nat} {qs : List Quality} {ps : List Grade}
     (hqp : Instance.AsMany j g qs ps) : Instance j g :=
   .ofLists qs ps hqp.sorts hqp.grades
 
-/-- The instance that the qualities `qs` give gives each sort variable the quality at its position
-in `qs`. -/
 theorem Instance.AsMany.sorts_inst {j g : Nat} {qs : List Quality} {ps : List Grade}
     (hqp : Instance.AsMany j g qs ps) (i : Fin j) :
     hqp.inst.sorts i = qs[(i : Nat)]'(by rw [hqp.sorts]; exact i.isLt) :=
   rfl
 
-/-- The instance that the grades `ps` give gives each grade variable the grade at its position in
-`ps`. -/
 theorem Instance.AsMany.grades_inst {j g : Nat} {qs : List Quality} {ps : List Grade}
     (hqp : Instance.AsMany j g qs ps) (i : Fin g) :
     hqp.inst.grades i = ps[(i : Nat)]'(by rw [hqp.grades]; exact i.isLt) :=
   rfl
 
-/-- The instance that the qualities and the grades of an instance give is this instance. -/
 theorem Instance.AsMany.inst_ofFn {j g : Nat} (ι : Instance j g)
     (hqp : Instance.AsMany j g (List.ofFn ι.sorts) (List.ofFn ι.grades)) : hqp.inst = ι := by
   unfold Instance.AsMany.inst Instance.ofLists
   rw [List.getFin_ofFn, List.getFin_ofFn]
 
-/-- The qualities of the sort variables at the instance that the qualities `qs` give are `qs`. -/
 theorem Instance.AsMany.ofFn_inst_sorts {j g : Nat} {qs : List Quality} {ps : List Grade}
     (hqp : Instance.AsMany j g qs ps) : List.ofFn hqp.inst.sorts = qs :=
   List.ofFn_getFin qs hqp.sorts
 
-/-- The grades of the grade variables at the instance that the grades `ps` give are `ps`. -/
 theorem Instance.AsMany.ofFn_inst_grades {j g : Nat} {qs : List Quality} {ps : List Grade}
     (hqp : Instance.AsMany j g qs ps) : List.ofFn hqp.inst.grades = ps :=
   List.ofFn_getFin ps hqp.grades
@@ -870,7 +861,6 @@ def Entry.lookup {α : Type} (D : Name) (f : TypeDeclaration → Option α) : En
   | .typeDeclaration decl => if D ∈ decl.names then f decl else none
   | _ => none
 
-/-- An entry that does not introduce the name `D` gives nothing to a lookup of `D`. -/
 theorem Entry.lookup_of_not_mem {α : Type} {D : Name} {f : TypeDeclaration → Option α} :
     {e : Entry} → D ∉ e.names → Entry.lookup D f e = none
   | .typeDeclaration _, hD => by
@@ -880,13 +870,11 @@ theorem Entry.lookup_of_not_mem {α : Type} {D : Name} {f : TypeDeclaration → 
   | .constantDefinition _, _ => rfl
   | .constantDeclaration _, _ => rfl
 
-/-- A type declaration that introduces the name `D` gives a lookup of `D` its value. -/
 theorem Entry.lookup_typeDeclaration {α : Type} {D : Name} {f : TypeDeclaration → Option α}
     {decl : TypeDeclaration} (hD : D ∈ decl.names) :
     Entry.lookup D f (.typeDeclaration decl) = f decl := by
   simp only [Entry.lookup, hD, ↓reduceIte]
 
-/-- A signature none of whose entries introduces the name `D` gives nothing to a lookup of `D`. -/
 theorem Signature.findSome?_lookup_of_not_mem {α : Type} {D : Name}
     {f : TypeDeclaration → Option α} :
     {sig : Signature} → (∀ e ∈ sig, D ∉ e.names) → sig.findSome? (Entry.lookup D f) = none
@@ -896,14 +884,11 @@ theorem Signature.findSome?_lookup_of_not_mem {α : Type} {D : Name}
       (by rw [Entry.lookup_of_not_mem (h e List.mem_cons_self)]; rfl)]
     exact Signature.findSome?_lookup_of_not_mem fun e' he' => h e' (List.mem_cons_of_mem _ he')
 
-/-- The entries of a suffix of a signature whose names are distinct have distinct names. -/
 theorem Signature.Distinct.suffix {sig₂ : Signature} :
     (pre : Signature) → (pre ++ sig₂).Distinct → sig₂.Distinct
   | [], h => h
   | _ :: pre, h => Signature.Distinct.suffix pre h.1
 
-/-- In a signature whose names are distinct, the first value that `f` gives an entry is the value
-that it gives the entry that has the name `n`, when `f` gives none to the entries without it. -/
 theorem Signature.Distinct.findSome?_eq {β : Type} {f : Entry → Option β} {n : Name} :
     {sig : Signature} → sig.Distinct → {e₀ : Entry} → e₀ ∈ sig → n ∈ e₀.names →
       (∀ e ∈ sig, (f e).isSome → n ∈ e.names) → sig.findSome? f = f e₀
@@ -928,9 +913,6 @@ theorem Signature.Distinct.findSome?_eq {β : Type} {f : Entry → Option β} {n
       rw [List.findSome?_cons_of_isNone (by rw [hfe]; rfl)]
       exact hd.findSome?_eq he₀' hn₀ fun e' he' => hf e' (List.mem_cons_of_mem _ he')
 
-/-- In a signature whose names are distinct, a lookup of a name that a type declaration of the
-signature introduces gives the value that this declaration gives, the only entry that introduces
-the name. -/
 theorem Signature.Distinct.findSome?_lookup {α : Type} {D : Name}
     {f : TypeDeclaration → Option α} {decl : TypeDeclaration} {sig : Signature}
     (hd : sig.Distinct) (he : .typeDeclaration decl ∈ sig) (hD : D ∈ decl.names) :

@@ -362,7 +362,6 @@ theorem Branches.LevelEquiv.symm {k : Nat} {Γ : Scope} {us₁ us₂ : Branches 
   | .nil => .nil
   | .cons h hs => .cons h.symm hs.symm
 
-/-- Two telescopes equal up to their levels in the other order. -/
 theorem Telescope.LevelEquiv.symm {k : Nat} {Γ : Scope} {ps : List Parameter}
     {Θ₁ Θ₂ : Telescope k Γ ps} : Telescope.LevelEquiv Θ₁ Θ₂ → Telescope.LevelEquiv Θ₂ Θ₁
   | .nil => .nil

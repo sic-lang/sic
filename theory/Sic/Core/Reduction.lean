@@ -243,13 +243,11 @@ ADE: [`_⊢_↘_∷_`][ADE], in `Definition/Typed.agda`. -/
 def Computes (sig : Signature) (t v : Term 0 []) : Prop :=
   RedStar sig t v ∧ Whnf sig v
 
-/-- A closed head normal form computes to itself, in no step. -/
 theorem Whnf.computes {sig : Signature} {v : Term 0 []} (h : Whnf sig v) : Computes sig v v :=
   ⟨.refl _, h⟩
 
 /-! ## Determinism -/
 
-/-- A neutral term does not reduce. -/
 theorem Neutral.not_red {sig : Signature} {k : Nat} {Γ : Scope} {t u : Term k Γ}
     (hsig : sig.Distinct) (hn : Neutral sig t) (h : Red sig t u) : False := by
   induction h with
@@ -365,7 +363,6 @@ theorem RedStar.det {sig : Signature} {k : Nat} {Γ : Scope} {t u₁ u₂ : Term
     cases h₁.det hsig h₂
     exact hs₁.det hsig hw₁ hs₂ hw₂
 
-/-- Steps followed by steps are steps. -/
 theorem RedStar.trans {sig : Signature} {k : Nat} {Γ : Scope} {t u v : Term k Γ}
     (h₁ : RedStar sig t u) (h₂ : RedStar sig u v) : RedStar sig t v := by
   induction h₁ with

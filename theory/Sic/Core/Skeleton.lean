@@ -74,7 +74,6 @@ def Signature.skeleton (sig : Signature) (D : Name) (qs : List Quality)
     (ps : List Grade) : Skeleton :=
   (sig.findSome? (Entry.skeleton D qs ps)).getD .empty
 
-/-- An entry that does not introduce the name `D` gives the skeleton of no data type named `D`. -/
 theorem Entry.skeleton_of_not_mem {D : Name} {qs : List Quality} {ps : List Grade} :
     {e : Entry} → D ∉ e.names → Entry.skeleton D qs ps e = none :=
   fun h => Entry.lookup_of_not_mem h

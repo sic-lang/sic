@@ -26,8 +26,6 @@ variable {k : Nat}
 
 /-! ## Motives, Branches and States at a Position -/
 
-/-- The motive at a position of motives substituted is the motive substituted, under its
-variables. -/
 theorem Motives.get_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) :
     {Cs : Motives k Δ} → {j n : Nat} → {C : Term k (Δ.extend (n + 1))} → Cs.get j = some ⟨n, C⟩ →
       (Cs.subst θ).get j = some ⟨n, C.subst (Subst.liftN (n + 1) θ)⟩
@@ -35,8 +33,6 @@ theorem Motives.get_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) :
   | .cons .., 0, _, _, h => by cases h; rfl
   | .cons _ _ Cs, _ + 1, _, _, h => Motives.get_subst θ (Cs := Cs) h
 
-/-- The branch at a position of branches substituted is the branch substituted, under its
-variables. -/
 theorem Branches.get_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) :
     {us : Branches k Δ} → {i n m : Nat} → {u : Term k ((Δ.extend n).extend m)} →
       us.get i = some ⟨n, m, u⟩ →
@@ -45,8 +41,6 @@ theorem Branches.get_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) :
   | .cons .., 0, _, _, _, h => by cases h; rfl
   | .cons _ _ _ _ us, _ + 1, _, _, _, h => Branches.get_subst θ (us := us) h
 
-/-- The motive at a position of motives whose levels are instantiated is a motive of the motives,
-instantiated. -/
 theorem Motives.get_substLevels {k' : Nat} (ls' : Fin k → Level k') {Γ : Scope} :
     {Cs : Motives k Γ} → {j n : Nat} → {C : Term k' (Γ.extend (n + 1))} →
       (Cs.substLevels ls').get j = some ⟨n, C⟩ →
@@ -55,7 +49,6 @@ theorem Motives.get_substLevels {k' : Nat} (ls' : Fin k → Level k') {Γ : Scop
   | .cons .., 0, _, _, h => by cases h; exact ⟨_, rfl, rfl⟩
   | .cons _ _ Cs, _ + 1, _, _, h => Motives.get_substLevels ls' (Cs := Cs) h
 
-/-- The motive at a position of motives is there once their levels are instantiated. -/
 theorem Motives.get_substLevels_of {k' : Nat} (ls' : Fin k → Level k') {Γ : Scope} :
     {Cs : Motives k Γ} → {j n : Nat} → {C : Term k (Γ.extend (n + 1))} → Cs.get j = some ⟨n, C⟩ →
       (Cs.substLevels ls').get j = some ⟨n, C.substLevels ls'⟩
@@ -63,8 +56,6 @@ theorem Motives.get_substLevels_of {k' : Nat} (ls' : Fin k → Level k') {Γ : S
   | .cons .., 0, _, _, h => by cases h; rfl
   | .cons _ _ Cs, _ + 1, _, _, h => Motives.get_substLevels_of ls' (Cs := Cs) h
 
-/-- The branch at a position of branches whose levels are instantiated is a branch of the branches,
-instantiated. -/
 theorem Branches.get_substLevels {k' : Nat} (ls' : Fin k → Level k') {Γ : Scope} :
     {us : Branches k Γ} → {i n m : Nat} → {u : Term k' ((Γ.extend n).extend m)} →
       (us.substLevels ls').get i = some ⟨n, m, u⟩ →
@@ -73,7 +64,6 @@ theorem Branches.get_substLevels {k' : Nat} (ls' : Fin k → Level k') {Γ : Sco
   | .cons .., 0, _, _, _, h => by cases h; exact ⟨_, rfl, rfl⟩
   | .cons _ _ _ _ us, _ + 1, _, _, _, h => Branches.get_substLevels ls' (us := us) h
 
-/-- The branch at a position of branches is there once their levels are instantiated. -/
 theorem Branches.get_substLevels_of {k' : Nat} (ls' : Fin k → Level k') {Γ : Scope} :
     {us : Branches k Γ} → {i n m : Nat} → {u : Term k ((Γ.extend n).extend m)} →
       us.get i = some ⟨n, m, u⟩ → (us.substLevels ls').get i = some ⟨n, m, u.substLevels ls'⟩
@@ -81,7 +71,6 @@ theorem Branches.get_substLevels_of {k' : Nat} (ls' : Fin k → Level k') {Γ : 
   | .cons .., 0, _, _, _, h => by cases h; rfl
   | .cons _ _ _ _ us, _ + 1, _, _, _, h => Branches.get_substLevels_of ls' (us := us) h
 
-/-- A motive at a position of motives substituted is a motive of the motives, substituted. -/
 theorem Motives.get_subst_inv {Γ Δ : Scope} (θ : Subst k Γ Δ) :
     {Cs : Motives k Δ} → {j n : Nat} → {C : Term k (Γ.extend (n + 1))} →
       (Cs.subst θ).get j = some ⟨n, C⟩ →
@@ -90,7 +79,6 @@ theorem Motives.get_subst_inv {Γ Δ : Scope} (θ : Subst k Γ Δ) :
   | .cons .., 0, _, _, h => by cases h; exact ⟨_, rfl, rfl⟩
   | .cons _ _ Cs, _ + 1, _, _, h => Motives.get_subst_inv θ (Cs := Cs) h
 
-/-- A branch at a position of branches substituted is a branch of the branches, substituted. -/
 theorem Branches.get_subst_inv {Γ Δ : Scope} (θ : Subst k Γ Δ) :
     {us : Branches k Δ} → {i n m : Nat} → {u : Term k ((Γ.extend n).extend m)} →
       (us.subst θ).get i = some ⟨n, m, u⟩ →
@@ -99,48 +87,38 @@ theorem Branches.get_subst_inv {Γ Δ : Scope} (θ : Subst k Γ Δ) :
   | .cons .., 0, _, _, _, h => by cases h; exact ⟨_, rfl, rfl⟩
   | .cons _ _ _ _ us, _ + 1, _, _, _, h => Branches.get_subst_inv θ (us := us) h
 
-/-- Motives substituted are as many. -/
 theorem Motives.length_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) :
     (Cs : Motives k Δ) → (Cs.subst θ).length = Cs.length
   | .nil => rfl
   | .cons _ _ Cs => congrArg (· + 1) (Motives.length_subst θ Cs)
 
-/-- Motives whose levels are instantiated are as many. -/
 theorem Motives.length_substLevels {k' : Nat} (ls' : Fin k → Level k') {Γ : Scope} :
     (Cs : Motives k Γ) → (Cs.substLevels ls').length = Cs.length
   | .nil => rfl
   | .cons _ _ Cs => congrArg (· + 1) (Motives.length_substLevels ls' Cs)
 
-/-- Branches substituted are as many. -/
 theorem Branches.length_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) :
     (us : Branches k Δ) → (us.subst θ).length = us.length
   | .nil => rfl
   | .cons _ _ _ _ us => congrArg (· + 1) (Branches.length_subst θ us)
 
-/-- Branches whose levels are instantiated are as many. -/
 theorem Branches.length_substLevels {k' : Nat} (ls' : Fin k → Level k') {Γ : Scope} :
     (us : Branches k Γ) → (us.substLevels ls').length = us.length
   | .nil => rfl
   | .cons _ _ _ _ us => congrArg (· + 1) (Branches.length_substLevels ls' us)
 
-/-- The grades of the recursive results of a branch of branches substituted are those of the
-branch. -/
 theorem Branches.grades_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) :
     (us : Branches k Δ) → (i : Nat) → (us.subst θ).grades i = us.grades i
   | .nil, _ => rfl
   | .cons .., 0 => rfl
   | .cons _ _ _ _ us, i + 1 => Branches.grades_subst θ us i
 
-/-- The grades of the recursive results of a branch of branches whose levels are instantiated are
-those of the branch. -/
 theorem Branches.grades_substLevels {k' : Nat} (ls' : Fin k → Level k') {Γ : Scope} :
     (us : Branches k Γ) → (i : Nat) → (us.substLevels ls').grades i = us.grades i
   | .nil, _ => rfl
   | .cons .., 0 => rfl
   | .cons _ _ _ _ us, i + 1 => Branches.grades_substLevels ls' us i
 
-/-- The state at a position of states substituted is the state substituted, under its
-variables. -/
 theorem States.get_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) :
     {Ss : States k Δ} → {j n : Nat} → {ps : List Parameter} → {S : Telescope k (Δ.extend n) ps} →
       Ss.get j = some ⟨n, ps, S⟩ → (Ss.subst θ).get j = some ⟨n, ps, S.subst (Subst.liftN n θ)⟩
@@ -148,8 +126,6 @@ theorem States.get_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) :
   | .cons .., 0, _, _, _, h => by cases h; rfl
   | .cons _ _ _ Ss, _ + 1, _, _, _, h => States.get_subst θ (Ss := Ss) h
 
-/-- The state at a position of states whose levels are instantiated is a state of the states,
-instantiated. -/
 theorem States.get_substLevels {k' : Nat} (ls' : Fin k → Level k') {Γ : Scope} :
     {Ss : States k Γ} → {j n : Nat} → {ps : List Parameter} → {S : Telescope k' (Γ.extend n) ps} →
       (Ss.substLevels ls').get j = some ⟨n, ps, S⟩ →
@@ -158,7 +134,6 @@ theorem States.get_substLevels {k' : Nat} (ls' : Fin k → Level k') {Γ : Scope
   | .cons .., 0, _, _, _, h => by cases h; exact ⟨_, rfl, rfl⟩
   | .cons _ _ _ Ss, _ + 1, _, _, _, h => States.get_substLevels ls' (Ss := Ss) h
 
-/-- The state at a position of states is there once their levels are instantiated. -/
 theorem States.get_substLevels_of {k' : Nat} (ls' : Fin k → Level k') {Γ : Scope} :
     {Ss : States k Γ} → {j n : Nat} → {ps : List Parameter} → {S : Telescope k (Γ.extend n) ps} →
       Ss.get j = some ⟨n, ps, S⟩ → (Ss.substLevels ls').get j = some ⟨n, ps, S.substLevels ls'⟩
@@ -166,7 +141,6 @@ theorem States.get_substLevels_of {k' : Nat} (ls' : Fin k → Level k') {Γ : Sc
   | .cons .., 0, _, _, _, h => by cases h; rfl
   | .cons _ _ _ Ss, _ + 1, _, _, _, h => States.get_substLevels_of ls' (Ss := Ss) h
 
-/-- A state at a position of states substituted is a state of the states, substituted. -/
 theorem States.get_subst_inv {Γ Δ : Scope} (θ : Subst k Γ Δ) :
     {Ss : States k Δ} → {j n : Nat} → {ps : List Parameter} → {S : Telescope k (Γ.extend n) ps} →
       (Ss.subst θ).get j = some ⟨n, ps, S⟩ →
@@ -175,27 +149,22 @@ theorem States.get_subst_inv {Γ Δ : Scope} (θ : Subst k Γ Δ) :
   | .cons .., 0, _, _, _, h => by cases h; exact ⟨_, rfl, rfl⟩
   | .cons _ _ _ Ss, _ + 1, _, _, _, h => States.get_subst_inv θ (Ss := Ss) h
 
-/-- States substituted are as many. -/
 theorem States.length_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) :
     (Ss : States k Δ) → (Ss.subst θ).length = Ss.length
   | .nil => rfl
   | .cons _ _ _ Ss => congrArg (· + 1) (States.length_subst θ Ss)
 
-/-- The states of a corecursor whose levels are instantiated are as many. -/
 theorem States.length_substLevels {k' : Nat} (ls' : Fin k → Level k') {Γ : Scope} :
     (Ss : States k Γ) → (Ss.substLevels ls').length = Ss.length
   | .nil => rfl
   | .cons _ _ _ Ss => congrArg (· + 1) (States.length_substLevels ls' Ss)
 
-/-- The sorts of a state of states substituted are the sorts of the state. -/
 theorem States.sorts_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) :
     (Ss : States k Δ) → (j : Nat) → (Ss.subst θ).sorts j = Ss.sorts j
   | .nil, _ => rfl
   | .cons .., 0 => rfl
   | .cons _ _ _ Ss, j + 1 => States.sorts_subst θ Ss j
 
-/-- The sorts of a state of states whose levels are instantiated are the sorts of the state,
-instantiated. -/
 theorem States.sorts_substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Level k') :
     (Ss : States k Γ) → (j : Nat) →
       (Ss.substLevels ls').sorts j = (Ss.sorts j).map (Universe.substLevels ls')
@@ -203,8 +172,6 @@ theorem States.sorts_substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Level 
   | .cons .., 0 => rfl
   | .cons _ _ _ Ss, j + 1 => States.sorts_substLevels ls' Ss j
 
-/-- The branch at a position of the branches of the destructors substituted is the branch
-substituted, under its variables. -/
 theorem DestructorBranches.get_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) :
     {vs : DestructorBranches k Δ} → {i n m a : Nat} →
     {v : Term k (((Δ.extend n).extend m).extend a)} →
@@ -215,8 +182,6 @@ theorem DestructorBranches.get_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) :
   | .cons .., 0, _, _, _, _, h => by cases h; rfl
   | .cons _ _ _ _ vs, _ + 1, _, _, _, _, h => DestructorBranches.get_subst θ (vs := vs) h
 
-/-- The branch at a position of the branches of the destructors whose levels are instantiated is a
-branch of the branches, instantiated. -/
 theorem DestructorBranches.get_substLevels {k' : Nat} (ls' : Fin k → Level k') {Γ : Scope} :
     {vs : DestructorBranches k Γ} → {i n m a : Nat} →
     {v : Term k' (((Γ.extend n).extend m).extend a)} →
@@ -226,8 +191,6 @@ theorem DestructorBranches.get_substLevels {k' : Nat} (ls' : Fin k → Level k')
   | .cons .., 0, _, _, _, _, h => by cases h; exact ⟨_, rfl, rfl⟩
   | .cons _ _ _ _ vs, _ + 1, _, _, _, _, h => DestructorBranches.get_substLevels ls' (vs := vs) h
 
-/-- The branch at a position of the branches of the destructors is there once their levels are
-instantiated. -/
 theorem DestructorBranches.get_substLevels_of {k' : Nat} (ls' : Fin k → Level k') {Γ : Scope} :
     {vs : DestructorBranches k Γ} → {i n m a : Nat} →
     {v : Term k (((Γ.extend n).extend m).extend a)} →
@@ -236,8 +199,6 @@ theorem DestructorBranches.get_substLevels_of {k' : Nat} (ls' : Fin k → Level 
   | .cons .., 0, _, _, _, _, h => by cases h; rfl
   | .cons _ _ _ _ vs, _ + 1, _, _, _, _, h => DestructorBranches.get_substLevels_of ls' (vs := vs) h
 
-/-- A branch at a position of the branches of the destructors substituted is a branch of the
-branches, substituted. -/
 theorem DestructorBranches.get_subst_inv {Γ Δ : Scope} (θ : Subst k Γ Δ) :
     {vs : DestructorBranches k Δ} → {i n m a : Nat} →
     {v : Term k (((Γ.extend n).extend m).extend a)} →
@@ -248,19 +209,16 @@ theorem DestructorBranches.get_subst_inv {Γ Δ : Scope} (θ : Subst k Γ Δ) :
   | .cons .., 0, _, _, _, _, h => by cases h; exact ⟨_, rfl, rfl⟩
   | .cons _ _ _ _ vs, _ + 1, _, _, _, _, h => DestructorBranches.get_subst_inv θ (vs := vs) h
 
-/-- Branches of the destructors substituted are as many. -/
 theorem DestructorBranches.length_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) :
     (vs : DestructorBranches k Δ) → (vs.subst θ).length = vs.length
   | .nil => rfl
   | .cons _ _ _ _ vs => congrArg (· + 1) (DestructorBranches.length_subst θ vs)
 
-/-- The branches of the destructors whose levels are instantiated are as many. -/
 theorem DestructorBranches.length_substLevels {k' : Nat} (ls' : Fin k → Level k') {Γ : Scope} :
     (vs : DestructorBranches k Γ) → (vs.substLevels ls').length = vs.length
   | .nil => rfl
   | .cons _ _ _ _ vs => congrArg (· + 1) (DestructorBranches.length_substLevels ls' vs)
 
-/-- The term at a position of terms substituted is the term substituted. -/
 theorem Terms.get_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) :
     {ts : Terms k Δ} → {j : Nat} → {t : Term k Δ} → ts.get j = some t →
       (ts.subst θ).get j = some (t.subst θ)
@@ -268,7 +226,6 @@ theorem Terms.get_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) :
   | .cons .., 0, _, h => by cases h; rfl
   | .cons _ ts, _ + 1, _, h => Terms.get_subst θ (ts := ts) h
 
-/-- A term at a position of terms substituted is a term of the terms, substituted. -/
 theorem Terms.get_subst_inv {Γ Δ : Scope} (θ : Subst k Γ Δ) :
     {ts : Terms k Δ} → {j : Nat} → {t : Term k Γ} → (ts.subst θ).get j = some t →
       ∃ t₀, ts.get j = some t₀ ∧ t = t₀.subst θ
@@ -276,13 +233,11 @@ theorem Terms.get_subst_inv {Γ Δ : Scope} (θ : Subst k Γ Δ) :
   | .cons .., 0, _, h => by cases h; exact ⟨_, rfl, rfl⟩
   | .cons _ ts, _ + 1, _, h => Terms.get_subst_inv θ (ts := ts) h
 
-/-- Terms substituted are as many. -/
 theorem Terms.length_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) :
     (ts : Terms k Δ) → (ts.subst θ).length = ts.length
   | .nil => rfl
   | .cons _ ts => congrArg (· + 1) (Terms.length_subst θ ts)
 
-/-- The term at a position of terms is there once their levels are instantiated. -/
 theorem Terms.get_substLevels_of {k' : Nat} (ls' : Fin k → Level k') {Γ : Scope} :
     {ts : Terms k Γ} → {j : Nat} → {t : Term k Γ} → ts.get j = some t →
       (ts.substLevels ls').get j = some (t.substLevels ls')
@@ -290,8 +245,6 @@ theorem Terms.get_substLevels_of {k' : Nat} (ls' : Fin k → Level k') {Γ : Sco
   | .cons .., 0, _, h => by cases h; rfl
   | .cons _ ts, _ + 1, _, h => Terms.get_substLevels_of ls' (ts := ts) h
 
-/-- A term at a position of terms whose levels are instantiated is a term of the terms,
-instantiated. -/
 theorem Terms.get_substLevels {k' : Nat} (ls' : Fin k → Level k') {Γ : Scope} :
     {ts : Terms k Γ} → {j : Nat} → {t : Term k' Γ} → (ts.substLevels ls').get j = some t →
       ∃ t₀, ts.get j = some t₀ ∧ t = t₀.substLevels ls'
@@ -299,7 +252,6 @@ theorem Terms.get_substLevels {k' : Nat} (ls' : Fin k → Level k') {Γ : Scope}
   | .cons .., 0, _, h => by cases h; exact ⟨_, rfl, rfl⟩
   | .cons _ ts, _ + 1, _, h => Terms.get_substLevels ls' (ts := ts) h
 
-/-- Terms whose levels are instantiated are as many. -/
 theorem Terms.length_substLevels {k' : Nat} (ls' : Fin k → Level k') {Γ : Scope} :
     (ts : Terms k Γ) → (ts.substLevels ls').length = ts.length
   | .nil => rfl
@@ -316,9 +268,6 @@ def Term.atCtor {Γ Δ : Scope} (C : Term k (.var :: Γ)) (D : Name) (qs : List 
   (C.rename (Ren.lift (Ren.weakenN fs.length))).subst₀
     (Subst₀.single (.ctor D qs ls ps (as.rename (Ren.weakenN fs.length)) c (Args.bound fs).terms))
 
-/-- `C[T.c(x̄) / z][t̄ / x̄] = C[T.c(t̄) / z]`: the motive at a constructor applied to the new
-variables of its fields, instantiated by arguments of the fields, is the motive at the constructor
-applied to them. -/
 theorem Term.atCtor_instantiate {Γ Δ : Scope} (C : Term k (.var :: Γ)) (D : Name)
     (qs : List Quality) (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Γ Δ) (c : Name)
     {fs : List Parameter} (ts : Args k Γ fs) :
@@ -338,8 +287,6 @@ theorem Term.atCtor_instantiate {Γ Δ : Scope} (C : Term k (.var :: Γ)) (D : N
     rfl
   | succ y => exact Args.toSubst₀_weakenN ts y
 
-/-- The motive at a constructor, substituted under the variables of the fields, is the motive
-substituted, at the constructor of the instance substituted. -/
 theorem Term.atCtor_subst {Γ Γ' Δ : Scope} (θ : Subst k Γ' Γ) (C : Term k (.var :: Γ)) (D : Name)
     (qs : List Quality) (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Γ Δ) (c : Name)
     (fs : List Parameter) :
@@ -369,8 +316,6 @@ theorem Term.atCtor_subst {Γ Γ' Δ : Scope} (θ : Subst k Γ' Γ) (C : Term k 
         Term.rename_rename_of (Ren.liftN_comp_of _ fun _ => rfl)]
       rfl
 
-/-- The motive at a constructor whose levels are instantiated is the motive instantiated, at the
-constructor of the instance instantiated. -/
 theorem Term.atCtor_substLevels {k' : Nat} (ls' : Fin k → Level k') {Γ Δ : Scope}
     (C : Term k (.var :: Γ)) (D : Name) (qs : List Quality) (ls : List (Level k)) (ps : List Grade)
     (as : InstanceArgs k Γ Δ) (c : Name) (fs : List Parameter) :
@@ -381,8 +326,6 @@ theorem Term.atCtor_substLevels {k' : Nat} (ls' : Fin k → Level k') {Γ Δ : S
   rw [Term.substLevels, InstanceArgs.substLevels_rename, ← Args.terms_substLevels,
     Args.substLevels_bound]
 
-/-- A motive that does not depend on the term it eliminates, at a constructor, is the motive under
-the variables of the fields. -/
 theorem Term.atCtor_rename_weaken {Γ Δ : Scope} (C : Term k Γ) (D : Name) (qs : List Quality)
     (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Γ Δ) (c : Name)
     (fs : List Parameter) :
@@ -404,8 +347,6 @@ def Term.recursorAt {Γ Δ : Scope} (r ς χ : Grade) (qs : List Quality) (ls : 
   .recursor r ς χ D qs ls ps (as.rename Ren.weaken) (.var .zero .nil) κ (Cs.rename Ren.weaken)
     (us.rename Ren.weaken)
 
-/-- `(z. rec T z return C̄ with ū)[t / z] = rec T t return C̄ with ū`: the recursor on a variable,
-at a term, is the recursor on this term. -/
 theorem Term.recursorAt_subst₀ {Γ Δ : Scope} (r ς χ : Grade) (qs : List Quality)
     (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Γ Δ) (κ : Universe k)
     (Cs : Motives k Γ) (us : Branches k Γ) (D : Name) (t : Term k Γ) :
@@ -420,8 +361,6 @@ theorem Term.recursorAt_subst₀ {Γ Δ : Scope} (r ς χ : Grade) (qs : List Qu
     Branches.subst₀_id_of (σ := Subst₀.id) (fun _ => rfl)]
   rfl
 
-/-- The recursor on a variable, substituted under this variable, is the recursor substituted, on
-the variable. -/
 theorem Term.recursorAt_subst {Γ Δ Ξ : Scope} (θ : Subst k Γ Δ) (r ς χ : Grade)
     (qs : List Quality) (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Δ Ξ)
     (κ : Universe k) (Cs : Motives k Δ) (us : Branches k Δ) (D : Name) :
@@ -433,8 +372,6 @@ theorem Term.recursorAt_subst {Γ Δ Ξ : Scope} (θ : Subst k Γ Δ) (r ς χ :
     Motives.rename_subst_of (fun _ => rfl), Branches.rename_subst_of (fun _ => rfl)]
   rfl
 
-/-- The recursor on a variable, at instantiated levels, is the recursor at these levels, on the
-variable. -/
 theorem Term.recursorAt_substLevels {k' : Nat} {Γ Δ : Scope} (ls' : Fin k → Level k')
     (r ς χ : Grade) (qs : List Quality) (ls : List (Level k)) (ps : List Grade)
     (as : InstanceArgs k Γ Δ) (κ : Universe k) (Cs : Motives k Γ) (us : Branches k Γ) (D : Name) :
@@ -446,8 +383,6 @@ theorem Term.recursorAt_substLevels {k' : Nat} {Γ Δ : Scope} (ls' : Fin k → 
 
 /-! ## Observations -/
 
-/-- The observation of a term, substituted under the variables of its arguments, is the observation
-of the term substituted. -/
 theorem Term.observation_subst {Γ Δ Ξ : Scope} (θ : Subst k Γ Δ) (D : Name) (qs : List Quality)
     (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Δ Ξ) (t : Term k Δ) (d : Name)
     (ps' : List Parameter) :
@@ -460,8 +395,6 @@ theorem Term.observation_subst {Γ Δ Ξ : Scope} (θ : Subst k Γ Δ) (D : Name
   rw [Term.subst_rename_of h, InstanceArgs.subst_rename_of h,
     Term.rename_subst_of (fun _ => rfl), InstanceArgs.rename_subst_of (fun _ => rfl)]
 
-/-- The observation of a term, renamed under the variables of its arguments, is the observation of
-the term renamed. -/
 theorem Term.observation_rename {Γ Δ Ξ : Scope} (α : Ren Γ Δ) (D : Name) (qs : List Quality)
     (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Δ Ξ) (t : Term k Δ) (d : Name)
     (ps' : List Parameter) :
@@ -471,8 +404,6 @@ theorem Term.observation_rename {Γ Δ Ξ : Scope} (α : Ren Γ Δ) (D : Name) (
       (Subst.liftN_eta_of ps'.length (fun _ => rfl)),
     Term.observation_subst, ← Term.rename_eq_subst, ← InstanceArgs.rename_eq_subst]
 
-/-- The observation of a term, at arguments, is the observation by the destructor applied to
-them. -/
 theorem Term.observation_instantiate {Γ Δ : Scope} (D : Name) (qs : List Quality)
     (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Γ Δ) (t : Term k Γ) (d : Name)
     {ps' : List Parameter} (ts : Args k Γ ps') :
@@ -495,8 +426,6 @@ def Destructors.Pos.substLevels {k' : Nat} (ls' : Fin k → Level k') {d : Name}
   | _, _, _, _, _, _, _, .here => .here
   | _, _, _, _, _, _, _, .there h => .there (h.substLevels ls')
 
-/-- The substitution of the destructors before a position is the same at instantiated levels, since
-it reads only the scopes. -/
 theorem Destructors.Pos.obsSubst_posSubstLevels {k' k'' : Nat} {Γ' : Scope}
     (ls' : Fin k' → Level k'')
     (o : Name → (ps' : List Parameter) → Term k (Γ'.extend ps'.length)) {d : Name} {p q ς : Grade}
@@ -509,8 +438,6 @@ theorem Destructors.Pos.obsSubst_posSubstLevels {k' k'' : Nat} {Γ' : Scope}
   | _, _, _, _, _, _, _, .here, _, _, _ => rfl
   | _, _, _, _, _, _, _, .there h, _, _, x => h.obsSubst_posSubstLevels ls' o _ x
 
-/-- The observation of a term, at instantiated levels, is the observation of the term at these
-levels. -/
 theorem Term.observation_substLevels {k' : Nat} {Γ Δ : Scope} (ls' : Fin k → Level k') (D : Name)
     (qs : List Quality) (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Γ Δ)
     (t : Term k Γ) (d : Name) (ps' : List Parameter) :
@@ -520,9 +447,6 @@ theorem Term.observation_substLevels {k' : Nat} {Γ Δ : Scope} (ls' : Fin k →
   simp only [Term.observation, Term.substLevels, ← Args.terms_substLevels, Args.substLevels_bound,
     Term.substLevels_rename, InstanceArgs.substLevels_rename]
 
-/-- The substitution of the destructors before a position, then by `σ`, is the substitution of the
-destructors before it by the observations substituted, when the substitution of the scope and the
-observations commute with `σ`. -/
 theorem Destructors.Pos.obsSubst_subst {k' : Nat} {Γ' Γ'' : Scope} (σ : Subst k Γ'' Γ')
     {o : Name → (ps' : List Parameter) → Term k (Γ'.extend ps'.length)}
     {o' : Name → (ps' : List Parameter) → Term k (Γ''.extend ps'.length)}
@@ -541,9 +465,6 @@ theorem Destructors.Pos.obsSubst_subst {k' : Nat} {Γ' Γ'' : Scope} (σ : Subst
     | .zero => ho _ _
     | .succ x => h x
 
-/-- The substitution of the destructors before a position, at instantiated levels, is the
-substitution of the destructors before it by the observations at these levels, when the
-substitution of the scope and the observations commute with the instantiation. -/
 theorem Destructors.Pos.obsSubst_substLevels {k' k'' : Nat} {Γ' : Scope} (ls' : Fin k → Level k'')
     {o : Name → (ps' : List Parameter) → Term k (Γ'.extend ps'.length)}
     {o' : Name → (ps' : List Parameter) → Term k'' (Γ'.extend ps'.length)}
@@ -561,8 +482,6 @@ theorem Destructors.Pos.obsSubst_substLevels {k' k'' : Nat} {Γ' : Scope} (ls' :
     | .zero => ho _ _
     | .succ x => h x
 
-/-- The substitution at the observations of a term is the substitution of the destructors before a
-position by these observations, after the substitution of the scope by the arguments. -/
 theorem Destructors.Pos.obsSubstOf_def {k' : Nat} {Γ' Δ : Scope} {d : Name} {p q ς : Grade}
     {ps' : List Parameter} {ns : List Name} {ds : Destructors k' Δ ns} {Ξ : Scope}
     {Θ : Telescope k' Ξ ps'} {B : Term k' (Ξ.extend ps'.length)}
@@ -573,9 +492,6 @@ theorem Destructors.Pos.obsSubstOf_def {k' : Nat} {Γ' Δ : Scope} {d : Name} {p
       (hd.obsSubst (t.observation D qs ls ps as) as.toSubst) :=
   rfl
 
-/-- The substitution of the destructors before a position by the observations of a term, at
-instantiated levels, is the substitution by the observations of the term at these levels, at the
-arguments at these levels. -/
 theorem Destructors.Pos.obsSubstOf_substLevels {k' k'' : Nat} {Γ' Δ : Scope}
     (ls' : Fin k → Level k'') (D : Name) (qs : List Quality) (ls : List (Level k))
     (ps : List Grade) (as : InstanceArgs k Γ' Δ) (t : Term k Γ') {d : Name} {p q ς : Grade}
@@ -589,9 +505,6 @@ theorem Destructors.Pos.obsSubstOf_substLevels {k' k'' : Nat} {Γ' Δ : Scope}
   hd.obsSubst_substLevels ls' (fun d ps' => Term.observation_substLevels ls' D qs ls ps as t d ps')
     (InstanceArgs.toSubst_substLevels ls' as)
 
-/-- The substitution of the destructors before a position by the observations of a term,
-substituted, is the substitution by the observations of the term substituted, at the arguments
-substituted. -/
 theorem Destructors.Pos.obsSubstOf_subst {k' : Nat} {Γ' Γ'' Δ : Scope}
     (σ : Subst k Γ'' Γ') (D : Name) (qs : List Quality) (ls : List (Level k)) (ps : List Grade)
     (as : InstanceArgs k Γ' Δ) (t : Term k Γ') {d : Name} {p q ς : Grade} {ps' : List Parameter}
@@ -605,8 +518,6 @@ theorem Destructors.Pos.obsSubstOf_subst {k' : Nat} {Γ' Γ'' Δ : Scope}
   hd.obsSubst_subst σ (fun d ps' => Term.observation_subst σ D qs ls ps as t d ps')
     (InstanceArgs.toSubst_subst σ as)
 
-/-- The substitution of the destructors before a position by the observations of a term, renamed,
-is the substitution by the observations of the term renamed, at the arguments renamed. -/
 theorem Destructors.Pos.obsSubstOf_rename {k' : Nat} {Γ' Γ'' Δ : Scope}
     (α : Ren Γ'' Γ') (D : Name) (qs : List Quality) (ls : List (Level k)) (ps : List Grade)
     (as : InstanceArgs k Γ' Δ) (t : Term k Γ') {d : Name} {p q ς : Grade} {ps' : List Parameter}
@@ -632,8 +543,6 @@ def Term.corecAt {Γ Δ : Scope} (r : Grade) (D : Name) (qs : List Quality) (ls 
   .corec r D qs ls ps (as.rename (Ren.weakenN ps'.length)) (Args.bound ps').terms
     (Ss.rename (Ren.weakenN ps'.length)) (gs.rename (Ren.weakenN ps'.length))
 
-/-- The corecursor at the variables of a state, substituted under these variables, is the
-corecursor substituted, at the variables of the state. -/
 theorem Term.corecAt_subst {Γ Δ Ξ : Scope} (θ : Subst k Γ Δ) (r : Grade) (D : Name)
     (qs : List Quality) (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Δ Ξ)
     (Ss : States k Δ) (gs : DestructorBranches k Δ) (ps' : List Parameter) :
@@ -648,9 +557,6 @@ theorem Term.corecAt_subst {Γ Δ Ξ : Scope} (θ : Subst k Γ Δ) (r : Grade) (
     InstanceArgs.rename_subst_of (fun _ => rfl), States.rename_subst_of (fun _ => rfl),
     DestructorBranches.rename_subst_of (fun _ => rfl)]
 
-/-- `(corec_r T from ȳ return Θ̄ with ḡ)[t̄ / ȳ] = corec_r T from t̄ return Θ̄ with ḡ`: the
-corecursor at the variables of a state, instantiated by arguments of the state, is the corecursor
-from them. -/
 theorem Term.corecAt_instantiate {Γ Δ : Scope} (r : Grade) (D : Name) (qs : List Quality)
     (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Γ Δ) (Ss : States k Γ)
     (gs : DestructorBranches k Γ) {ps' : List Parameter} (ss : Args k Γ ps') :
@@ -667,8 +573,6 @@ theorem Term.corecAt_instantiate {Γ Δ : Scope} (r : Grade) (D : Name) (qs : Li
     DestructorBranches.subst₀_id_of (σ := Subst₀.id) (fun _ => rfl), ← Args.terms_subst₀,
     Args.bound_toSubst₀]
 
-/-- The corecursor at the variables of a state, at instantiated levels, is the corecursor at these
-levels, at the variables of the state. -/
 theorem Term.corecAt_substLevels {k' : Nat} {Γ Δ : Scope} (ls' : Fin k → Level k') (r : Grade)
     (D : Name) (qs : List Quality) (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Γ Δ)
     (Ss : States k Γ) (gs : DestructorBranches k Γ) (ps' : List Parameter) :
@@ -679,8 +583,6 @@ theorem Term.corecAt_substLevels {k' : Nat} {Γ Δ : Scope} (ls' : Fin k → Lev
     InstanceArgs.substLevels_rename, States.substLevels_rename,
         DestructorBranches.substLevels_rename]
 
-/-- The corecursor from the variables of a state, renamed under the variables of the state, is the
-corecursor from these variables of its instance, states and branches renamed. -/
 theorem Term.corecAt_rename {Γ Δ Ξ : Scope} (α : Ren Γ Δ) (r : Grade) (D : Name)
     (qs : List Quality) (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Δ Ξ)
     (Ss : States k Δ) (gs : DestructorBranches k Δ) (ps' : List Parameter) :
@@ -696,9 +598,6 @@ theorem Term.corecAt_rename {Γ Δ Ξ : Scope} (α : Ren Γ Δ) (r : Grade) (D :
       (DestructorBranches.subst_rename_of (fun _ => rfl) gs)]
   rfl
 
-/-- The substitution of the destructors before a position by the observations of a corecursor at
-the variables of its state, substituted under them, is the substitution by the observations of the
-corecursor substituted. -/
 theorem Destructors.Pos.obsSubstOf_corecAt_subst {k' : Nat} {Γ' Γ'' Δ : Scope}
     (σ : Subst k Γ'' Γ') (r : Grade) (D : Name) (qs : List Quality) (ls : List (Level k))
     (ps : List Grade) (as : InstanceArgs k Γ' Δ) (Ss : States k Γ') (gs : DestructorBranches k Γ')
