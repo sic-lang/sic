@@ -5,10 +5,11 @@ public import Sic.Grading.GradeVector
 /-!
 # Vectors of Multiplicities
 
-The vectors of multiplicities of annex 10 of RFC 36, one multiplicity for each variable of a term of
-the target language: the vectors of `Sic/Math/Vector.lean` whose elements are multiplicities, whose
-operations, order and laws are those of the vectors at the modality of the multiplicities,
-`Multiplicity.modality`, and the projection of a vector of grades on its multiplicities at run time.
+This module defines the vectors of multiplicities of annex 10 of RFC 36, one multiplicity for each
+variable of a term of the target language: the vectors of `Sic/Math/Vector.lean` whose elements are
+multiplicities, whose operations, order and laws are those of the vectors at the modality of the
+multiplicities, `Multiplicity.modality`, and the projection of a vector of grades on its
+multiplicities at run time.
 ADE have no such projection, since their erasure keeps no count of the uses.
 -/
 
@@ -20,42 +21,41 @@ namespace Sic.Grading
 RFC: `\mathsf{vector}_\nu` -/
 abbrev MultiplicityVector (n : Nat) : Type := Sic.Math.Vector Multiplicity n
 
-/-- `0^ν`, the zero vector of multiplicities, whose components are all the multiplicity `0`.
+/-- `0^ν`, the zero vector of multiplicities.
 RFC: `\mathsf{zero}_\nu` -/
 notation "𝟘ᵛ" => Sic.Math.Vector.zero Multiplicity.zero
 
-/-! The operations and the laws of the vectors that the target language names, under the name of
-the vectors of multiplicities, so that only this module names the vectors. -/
+/-! ## Operations
+
+The operations and the laws of the vectors that the target language uses take the name of the
+vectors of multiplicities, so that only this module names the vectors. -/
+
 namespace MultiplicityVector
 
 export Sic.Math.Vector (add add_le_add extend module smul update zero)
 
-/-! ## Properties -/
+/-! ## Properties
 
-/-- The zero vector is a unit of the addition. -/
+The vectors of multiplicities satisfy the laws of the vectors at the modality of the multiplicities.
+-/
+
 theorem zero_add {n : Nat} (ν : MultiplicityVector n) : 𝟘ᵛ +ᶜ ν = ν :=
   (MultiplicityVector.module Multiplicity.modality).zero_add ν
 
-/-- The order is reflexive. -/
 theorem le_refl {n : Nat} (ν : MultiplicityVector n) : ν ≤ᶜ ν :=
   (Sic.Math.Vector.preorder Multiplicity.modality).refl ν
 
-/-- Two equal vectors are ordered. -/
 theorem le_of_eq {n : Nat} {ν₁ ν₂ : MultiplicityVector n} (h : ν₁ = ν₂) : ν₁ ≤ᶜ ν₂ :=
   h ▸ le_refl ν₁
 
-/-- The order is transitive. -/
 theorem le_trans {n : Nat} {ν₁ ν₂ ν₃ : MultiplicityVector n} (h₁ : ν₁ ≤ᶜ ν₂) (h₂ : ν₂ ≤ᶜ ν₃) :
     ν₁ ≤ᶜ ν₃ :=
   (Sic.Math.Vector.preorder Multiplicity.modality).trans h₁ h₂
 
-/-- The addition is monotone. -/
 theorem add_le_add' {n : Nat} {ν₁ ν₂ μ₁ μ₂ : MultiplicityVector n} (hν : ν₁ ≤ᶜ ν₂)
     (hμ : μ₁ ≤ᶜ μ₂) : ν₁ +ᶜ μ₁ ≤ᶜ ν₂ +ᶜ μ₂ :=
   Sic.Math.Vector.add_le_add Multiplicity.modality hν hμ
 
-/-- A vector transported along an equality of sizes gives each index the element of its
-transported index. -/
 theorem cast_apply {n n' : Nat} (h : n = n') (ν : MultiplicityVector n) (i : Fin n') :
     (h ▸ ν) i = ν (i.cast h.symm) := by
   subst h
@@ -63,14 +63,18 @@ theorem cast_apply {n n' : Nat} (h : n = n') (ν : MultiplicityVector n) (i : Fi
 
 end MultiplicityVector
 
+/-! ## Projection
+
+The projection of a vector of grades on its multiplicities at run time commutes with the operations
+and keeps the order, as the projection of the grades does. -/
+
 namespace GradeVector
 
 /-- `run(γ)`: the vector of the run-time multiplicities of the grades of `γ`.
 RFC: `\mathsf{run}_\gamma` -/
 def run {n : Nat} (γ : GradeVector n) : MultiplicityVector n := fun x => (γ x).run
 
-/-- The projection of the vectors on their multiplicities at run time commutes with their operations
-and keeps their order, as the projection of the grades does. -/
+/-- The laws of the projection of the vectors of grades on their multiplicities at run time. -/
 structure RunCommutes : Prop where
   /-- The zero vector of grades has the zero vector of multiplicities.
   RFC: `\mathsf{run}_\gamma.{00}` -/

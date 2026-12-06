@@ -6,9 +6,17 @@ public import Sic.Math.Set
 /-!
 # Sets of Grades
 
-The sets of grades of annex 11 of RFC 36: the greatest lower bound of a set of grades, which the
-usage of the recursion of the data and codata types takes over all the shapes of a term, and the
-sets of the grades that a term checked in a mode does not count, which the erasure replaces.
+This module defines the sets of grades of annex 11 of RFC 36: the greatest lower bound of a set of
+grades, which the usage of the recursion of the data and codata types takes over all the shapes of a
+term, and the sets of the grades that a term checked in a mode does not count, which the erasure
+replaces.
+
+ADE define the greatest lower bound of a sequence of grades rather than of a set
+([`Greatest-lower-bound`][ADE], in `Graded/Modality.agda`), and state that the multiplication
+commutes with it as a field of [`Has-well-behaved-GLBs`][ADE], a property that a modality may have,
+which this module proves of the grades.
+ADE have no sets of uncounted grades: their extraction erases a position when its grade is
+[`𝟘`][ADE] ([`erase`][ADE], in `Graded/Erasure/Extraction.agda`).
 -/
 
 @[expose] public section
@@ -39,7 +47,6 @@ def all : List Grade :=
 theorem mem_all (p : Grade) : p ∈ all := by
   rcases cases p with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> simp [all]
 
-/-- The meet of `g` and of the grades of a list is their greatest lower bound. -/
 theorem isGLB_foldl (L : List Grade) : ∀ g : Grade,
     IsGLB { p | p = g ∨ p ∈ L } (L.foldl (· ⊓ ·) g) := by
   have meet_le : ∀ g x : Grade, g ⊓ x ≤ g ∧ g ⊓ x ≤ x := by decide
@@ -99,7 +106,7 @@ theorem exists_isGLB (S : Set Grade) [DecidablePred (· ∈ S)] (h : ∃ p, p �
 def range {I : Type} (p : I → Grade) : Set Grade :=
   { x | ∃ i, p i = x }
 
-/-- The greatest lower bound of a family is superadditive, for every family `(pᵢ)` and `(qᵢ)`.
+/-- The greatest lower bound of a family is superadditive.
 RFC: `\textstyle\bigwedge{+}_p` -/
 theorem glb_add {I : Type} (p q : I → Grade) {g h k : Grade} (hg : IsGLB (range p) g)
     (hh : IsGLB (range q) h) (hk : IsGLB (range fun i => p i + q i) k) : g + h ≤ k :=
@@ -108,34 +115,35 @@ theorem glb_add {I : Type} (p q : I → Grade) {g h k : Grade} (hg : IsGLB (rang
 /-- The multiplication by a grade commutes with the greatest lower bound of a family indexed by a
 non-empty set.
 RFC: `\textstyle\bigwedge{\cdot}_p`
-The proof is the finiteness of the grades: the grades `p` such that `l ≤ r · p` form a filter, which
-has a least element.
 
 ADE: [`·-GLBˡ`][ADE], in `Graded/Modality.agda`. -/
 theorem glb_mul {I : Type} (p : I → Grade) (i₀ : I) (r : Grade) {g : Grade}
     (hg : IsGLB (range p) g) : IsGLB (range fun i => r * p i) (r * g) := by
   refine ⟨fun _ ⟨i, hi⟩ => hi ▸ mul_le_mul_left r _ _ (hg.1 (p i) ⟨i, rfl⟩), ?_⟩
   intro l hl
-  have filter : ∀ r l : Grade, (∃ p, l ≤ r * p) → ∃ f, ∀ p, l ≤ r * p ↔ f ≤ p := by decide
-  obtain ⟨f, hf⟩ := filter r l ⟨p i₀, hl _ ⟨i₀, rfl⟩⟩
+  have filter_has_least : ∀ r l : Grade, (∃ p, l ≤ r * p) → ∃ f, ∀ p, l ≤ r * p ↔ f ≤ p := by
+    decide
+  obtain ⟨f, hf⟩ := filter_has_least r l ⟨p i₀, hl _ ⟨i₀, rfl⟩⟩
   exact (hf g).2 (hg.2 f fun x ⟨i, hi⟩ => hi ▸ (hf (p i)).1 (hl _ ⟨i, rfl⟩))
 
 end Grade
 
-/-! ## Uncounted Grades -/
+/-! ## Uncounted Grades
+
+A term checked in a mode does not count the grades of the positions that it checks in a more erased
+mode, which the erasure replaces. -/
 
 namespace Mode
 
 /-- `S^m`: the grades of the positions that a term checked in the mode `m` checks in a more erased
-mode, `m ⊙ p ≠ m`, and which it does not count.
+mode, and which it does not count.
 RFC: `\mathsf{uncounted}_m` -/
 def erased (m : Mode) : Set Grade := { p | m ⊙ p ≠ m }
 
 instance (m : Mode) : DecidablePred (· ∈ m.erased) :=
   fun p => inferInstanceAs (Decidable (m ⊙ p ≠ m))
 
-/-- The three sets `S^m`: the mode `11ᵐ` of run time does not count the grades without use at run
-time, the mode `01ᵐ` the grade `00ᵖ`, and the mode `00ᵐ`, which counts no use, erases nothing.
+/-- The three sets `S^m`.
 RFC: `\mathsf{values}_m` -/
 theorem erased_values :
     (∀ p, p ∈ oneOne.erased ↔ p.run = .zero) ∧
@@ -145,9 +153,7 @@ theorem erased_values :
 
 end Mode
 
-/-- A set `S` of grades erases only what a term checked in the mode `m` does not count, and
-follows the rules of usage: a variable checked in the mode `m` uses itself with a grade outside
-`S`, and a grade above a grade of `S`, or a part of a sum in `S`, is in `S`. -/
+/-- A set `S` of grades erases only what a term checked in the mode `m` does not count. -/
 structure ErasesUncounted (m : Mode) (S : Set Grade) : Prop where
   /-- The grade `⌜m⌝` is not erased.
   RFC: `\mathsf{uncounted}_S.\mathsf{grade}` -/
@@ -178,12 +184,10 @@ theorem Mode.erasesUncounted (m : Mode) : ErasesUncounted m m.erased where
   factor := by revert m; decide
   mode := fun _ h => Decidable.of_not_not h
 
-/-- A product of grades with a use at run time keeps the mode `11ᵐ`, factor by factor. -/
 theorem Mode.oneOne_odot_mul :
     ∀ r p : Grade, r * p ∉ Mode.oneOne.erased → (Mode.oneOne ⊙ r) ⊙ p = .oneOne := by
   decide
 
-/-- The grade of the mode `11ᵐ ⊙ p` of a grade `p` with a use at run time is `1`. -/
 theorem Mode.grade_odot_of_not_erased :
     ∀ p : Grade, p ∉ Mode.oneOne.erased → (Mode.oneOne ⊙ p).grade = Grade.one := by
   decide

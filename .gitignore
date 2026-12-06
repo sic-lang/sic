@@ -7,7 +7,7 @@
 /mermaid.min.js
 /site/
 
-# Written by nix run .#setup-vscode, then personal.
+# Written by nix run .#setup-vscode, then customized by each contributor.
 /.vscode/
 
 # The builds of Lake.

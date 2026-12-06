@@ -3,27 +3,28 @@ module
 /-!
 # Orders
 
-The laws of the preorders and of the least upper bounds, as records whose fields are the laws, so
-that each law is stated once and named, and each relation proves that it satisfies them.
-They are stated on a relation, as the record `Equivalence` of Lean, which states the laws of the
+This module states the laws of the preorders and of the least upper bounds as structures whose
+fields are the laws, so that each law is stated once and named, and each relation proves that it
+satisfies them.
+They are stated on a relation, as the structure `Equivalence` of Lean, which states the laws of the
 equivalences, so that they apply to any relation, whether it is the instance `LE` of its type or
 not.
 
-ADE reach the preorders of the standard library of Agda through `Tools/Relation.agda`, whose
-record [`IsPreorder`][ADE] states the reflexivity for an underlying equivalence rather than for each
+ADE reach the preorders of the standard library of Agda through `Tools/Relation.agda`, whose record
+[`IsPreorder`][ADE] states the reflexivity for an underlying equivalence rather than for each
 element.
 They have no record of the least upper bounds: `Tools/Nat.agda` uses the least upper bound of two
 natural numbers that the standard library proves (`⊔-lub`), their own lemmas give only the upper
 bounds of the maximum of two universe levels ([`≤ᵘ⊔ᵘʳ`][ADE] and [`≤ᵘ⊔ᵘˡ`][ADE], in
-`Definition/Untyped/Properties/NotParametrised.agda`), and they define the greatest lower bound of
-a sequence of grades as a product ([`Greatest-lower-bound`][ADE], in `Graded/Modality.agda`).
+`Definition/Untyped/Properties/NotParametrised.agda`), and they define the greatest lower bound of a
+sequence of grades as a product ([`Greatest-lower-bound`][ADE], in `Graded/Modality.agda`).
 -/
 
 @[expose] public section
 
 namespace Sic.Math
 
-/-- The relation `r` is a preorder: reflexive and transitive. -/
+/-- The relation `r` is a preorder. -/
 structure IsPreorder {α : Type} (r : α → α → Prop) : Prop where
   /-- The relation is reflexive.
   RFC: `\mathsf{preorder}_l.\mathsf{refl}`
@@ -36,8 +37,7 @@ structure IsPreorder {α : Type} (r : α → α → Prop) : Prop where
   RFC: `\mathsf{preorder}_\mu.\mathsf{trans}` -/
   trans : ∀ {a b c}, r a b → r b c → r a c
 
-/-- `j` is the least upper bound of `a` and `b` for the relation `r`: it is above both, and below
-every element above both. -/
+/-- `j` is the least upper bound of `a` and `b` for the relation `r`. -/
 structure IsLeastUpperBound {α : Type} (r : α → α → Prop) (a b j : α) : Prop where
   /-- `j` is above `a`.
   RFC: `{\sqcup}{\le}_s.\mathsf{left}`

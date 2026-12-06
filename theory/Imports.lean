@@ -7,12 +7,13 @@ Checks the imports of the modules of a library against the rules of `imports.tom
 page of the graph of their imports.
 
 A rule names modules, each with the modules below it, such as `Sic.Core.Usage.Renaming` below
-`Sic.Core.Usage`, and either the modules they must not import or the only modules they may import,
-and fails if one of them imports a module that it forbids or does not allow, directly or through
-other modules, which it shows by the path of the imports from the one to the other; a rule or a
-group that names no module fails too, so that renaming a module cannot leave a rule behind, and so
-does a rule that names modules of several groups, since the page lists it in the section of its
-group.
+`Sic.Core.Usage`, and either the modules that they must not import or the only modules that they
+may import.
+The check fails if one of these modules imports a module that the rule forbids or does not allow,
+directly or through other modules, and shows the path of the imports from the one to the other.
+It also fails on a rule or a group that names no module, so that renaming a module cannot leave a
+rule behind, and on a rule that names modules of several groups, since the page lists a rule in the
+section of its group.
 The imports are those of the modules as Lake builds them, so that the check reads the graph that
 Lean uses, not a parse of the sources.
 
@@ -140,33 +141,41 @@ def Rules.groupArrows (rules : Rules) (modules : Array Name)
         arrows := arrows.push (index, target)
   return arrows
 
+/-- The state of a node in the depth-first search of `findCycle`. -/
+inductive Visit where
+  /-- Before the search reaches the node. -/
+  | unreached
+  /-- While the node is on the path of the search. -/
+  | onPath
+  /-- Once every arrow from the node is followed. -/
+  | explored
+  deriving BEq, Inhabited
+
 /-- A cycle of the arrows between the nodes `0` to `n - 1`, if there is one, as the nodes along it
 from a node back to the same node: a depth-first search, which follows each arrow once. -/
 def findCycle (n : Nat) (arrows : Array (Nat × Nat)) : Option (List Nat) := Id.run do
   let mut next : Array (Array Nat) := Array.replicate n #[]
   for (source, target) in arrows do
     next := next.modify source (·.push target)
-  -- The state of each node: `0` before the search reaches it, `1` while it is on the path of the
-  -- search, `2` once every arrow from it is followed.
-  let mut state : Array Nat := Array.replicate n 0
+  let mut state : Array Visit := Array.replicate n .unreached
   for root in [0:n] do
-    if state[root]! != 0 then continue
+    if state[root]! != .unreached then continue
     -- The path of the search from `root`, each node with the index of the next arrow to follow.
     let mut path : Array (Nat × Nat) := #[(root, 0)]
-    state := state.set! root 1
+    state := state.set! root .onPath
     while 0 < path.size do
       let (node, index) := path.back!
       match next[node]![index]? with
       | none =>
-        state := state.set! node 2
+        state := state.set! node .explored
         path := path.pop
       | some target =>
         path := path.set! (path.size - 1) (node, index + 1)
-        if state[target]! == 1 then
+        if state[target]! == .onPath then
           let start := (path.findIdx? (·.1 == target)).getD 0
           return some ((path.extract start path.size).toList.map (·.1) ++ [target])
-        if state[target]! == 0 then
-          state := state.set! target 1
+        if state[target]! == .unreached then
+          state := state.set! target .onPath
           path := path.push (target, 0)
   return none
 
@@ -232,9 +241,9 @@ def reaches (arrows : Array (String × String)) (start target : String) : Bool :
         seen := seen.push next
   return false
 
-/-- The arrows of a graph without cycles, as `checkRules` requires the graph of the groups to be,
-that no path of its other arrows replaces, its transitive reduction: they draw the same imports,
-since a module brings the modules that it imports. -/
+/-- The transitive reduction of a graph without cycles, such as the graph of the groups that
+`checkRules` accepts: the arrows that no path of the other arrows replaces.
+They draw the same imports as the graph, since a module brings the modules that it imports. -/
 def reduce (arrows : Array (String × String)) : Array (String × String) :=
   arrows.filter fun (source, target) =>
     !arrows.any fun (source', next) =>
@@ -322,7 +331,6 @@ def page (rules : Rules) (modules : Array Name) (graph : Std.HashMap Name (Array
       lines := lines.push s!"  {source} --> {target}"
     lines := lines ++ #["```", ""]
     let groupRules := rules.rules.filter (·.modules.any (groupOf · == index))
-    -- The sentence of a rule.
     let sentence (rule : Rule) : String :=
       let names (ms : Array Name) := ", ".intercalate (ms.toList.map fun m => s!"`{m}`")
       match rule.imports with
@@ -330,7 +338,6 @@ def page (rules : Rules) (modules : Array Name) (graph : Std.HashMap Name (Array
         s!"No module of {names rule.modules} imports a module of {names ms}: {rule.reason}."
       | .allowed ms =>
         s!"The modules of {names rule.modules} import only modules of {names ms}: {rule.reason}."
-    -- A single rule is a paragraph of its own, several a list.
     match groupRules.toList with
     | [] => pure ()
     | [rule] => lines := lines ++ #[sentence rule, ""]
@@ -339,7 +346,7 @@ def page (rules : Rules) (modules : Array Name) (graph : Std.HashMap Name (Array
       for rule in groupRules do
         lines := lines.push s!"- {sentence rule}"
       lines := lines.push ""
-  -- The empty line after the last list, which would end the page with two.
+  -- The last section ends with an empty line, which the newline at the end of the page replaces.
   if lines.back? == some "" then lines := lines.pop
   return "\n".intercalate lines.toList ++ "\n"
 

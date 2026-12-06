@@ -3,11 +3,12 @@ module
 /-!
 # Modalities
 
-The modalities of annex 02 of RFC 36, whose laws the multiplicities and the grades satisfy alike,
-and the modules over them, whose laws the vectors of grades satisfy, as records whose fields are the
-laws, so that each law is stated once and named, and each kind of objects proves that it satisfies
-them; the laws that follow from those of a modality are theorems on its record, which every
-modality gets.
+This module states the laws of the modalities of annex 02 of RFC 36, which the multiplicities and
+the grades satisfy alike, and of the modules over them, which the vectors of grades satisfy.
+Each kind of laws is a structure whose fields are the laws, so that each law is stated once and
+named, and each kind of objects proves that it satisfies them.
+The laws that follow from those of a modality are theorems on its structure, which every modality
+gets.
 
 ADE state the laws of the modalities as the fields of their record [`Modality`][ADE], in
 `Graded/Modality.agda`.
@@ -50,12 +51,11 @@ structure IsSemiring (α : Type) [Add α] [Mul α] (zero one : α) : Prop where
   RFC: `\mathsf{semiring}_\xi.\mathsf{rzero}_{\cdot}` -/
   mul_zero : ∀ a : α, a * zero = zero
 
-/-- The zero is neutral on the right of the addition too, since the addition is commutative. -/
 theorem IsSemiring.add_zero {α : Type} [Add α] [Mul α] {zero one : α}
     (h : IsSemiring α zero one) (a : α) : a + zero = a :=
   (h.add_comm _ _).trans (h.zero_add _)
 
-/-- The meet of `α` is associative, commutative and idempotent.
+/-- The meet of `α` makes it a semilattice.
 
 ADE: [`∧-Semilattice`][ADE], in `Graded/Modality.agda`. -/
 structure IsMeetSemilattice (α : Type) [Min α] : Prop where
@@ -69,7 +69,7 @@ structure IsMeetSemilattice (α : Type) [Min α] : Prop where
   RFC: `\mathsf{meet}_\xi.\mathsf{idem}` -/
   meet_idem : ∀ a : α, a ⊓ a = a
 
-/-- The operation `mul` of `α` distributes over its operation `add`, on both sides.
+/-- The operation `mul` of `α` distributes over its operation `add`.
 
 ADE: [`·-distrib-∧`][ADE], in `Graded/Modality.agda`.
 
@@ -88,8 +88,8 @@ structure DistributesOver {α : Type} (mul add : α → α → α) : Prop where
 
 /-- The addition `addV` and the multiplication `smulV` by the elements of `R` make `V` a module over
 the semiring `R`, whose zero is `zero` and whose unit is `one`, the zero of `V` being `zeroV`.
-The operations of `V` are parameters, as the relation of `IsPreorder`, so that the record applies to
-operations that are not the instances of `V`. -/
+The operations of `V` are parameters, as the relation of `IsPreorder`, so that the structure applies
+to operations that are not the instances of `V`. -/
 structure IsModule (R V : Type) [Add R] [Mul R] (zero one : R)
     (zeroV : V) (addV : V → V → V) (smulV : R → V → V) : Prop where
   /-- The addition is associative.
@@ -120,8 +120,7 @@ structure IsModule (R V : Type) [Add R] [Mul R] (zero one : R)
   RFC: `\mathsf{module}_\mu.\mathsf{rzero}_{\cdot}` -/
   smul_zero : ∀ p : R, smulV p zeroV = zeroV
 
-/-- The zero of `α` is well behaved: it differs from the unit `one`, and a sum, a meet or a product
-is zero only when its operands are.
+/-- `zero` is a well-behaved zero of `α`, whose unit is `one`.
 
 ADE: [`Has-well-behaved-zero`][ADE], in `Graded/Modality.agda`. -/
 structure HasWellBehavedZero (α : Type) [Add α] [Mul α] [Min α] (zero one : α) : Prop where
@@ -138,8 +137,7 @@ structure HasWellBehavedZero (α : Type) [Add α] [Mul α] [Min α] (zero one : 
   RFC: `0_\xi.{\cdot}` -/
   mul_eq_zero : ∀ a b : α, a * b = zero → a = zero ∨ b = zero
 
-/-- The order of a meet, `a ≤ b` when `a = a ⊓ b`, as in ADE, which the multiplicities and the
-grades take as their order.
+/-- The order of a meet, as in ADE, which the multiplicities and the grades take as their order.
 RFC: `\mathsf{order}_\xi` -/
 def order {α : Type} [Min α] (a b : α) : Prop :=
   a = a ⊓ b
@@ -147,14 +145,13 @@ def order {α : Type} [Min α] (a b : α) : Prop :=
 instance {α : Type} [Min α] [DecidableEq α] (a b : α) : Decidable (order a b) :=
   inferInstanceAs (Decidable (a = a ⊓ b))
 
-/-- `α` is a modality, whose zero is `zero` and whose unit is `one`: a semiring whose addition and
-multiplication distribute over its meet, with a well-behaved zero.
+/-- `α` is a modality, whose zero is `zero` and whose unit is `one`.
 
 ADE: [`Modality`][ADE], in `Graded/Modality.agda`. -/
 structure IsModality (α : Type) [Add α] [Mul α] [Min α] (zero one : α) : Prop where
   /-- The addition and the multiplication form a semiring. -/
   semiring : IsSemiring α zero one
-  /-- The meet is associative, commutative and idempotent. -/
+  /-- The meet makes `α` a semilattice. -/
   meet : IsMeetSemilattice α
   /-- The multiplication distributes over the addition. -/
   mul_add : DistributesOver (α := α) (· * ·) (· + ·)
@@ -165,11 +162,10 @@ structure IsModality (α : Type) [Add α] [Mul α] [Min α] (zero one : α) : Pr
   /-- The zero is well behaved. -/
   zero : HasWellBehavedZero α zero one
 
-/-- Proves a record of laws, such as `IsModality`, on a type whose quantifiers are decidable, such
-as a finite one: splits the record into its laws, then decides each of them.
-It splits every goal that is a structure, so a law that is itself a conjunction, an existential or
-an equivalence, rather than a quantified statement, is split too, and its parts must then be
-decidable on their own. -/
+/-- Proves a structure of laws, such as `IsModality`, on a type whose quantifiers are decidable,
+such as a finite one.
+A law that is itself a structure, such as a conjunction, an existential or an equivalence, is split
+too, so its parts must be decidable on their own. -/
 macro "decide_laws" : tactic => `(tactic| ((repeat' constructor) <;> decide))
 
 namespace IsModality
