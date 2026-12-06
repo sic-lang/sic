@@ -70,6 +70,11 @@ abbrev zero : Grade := noneNone
 /-- The grade `11ᵖ`, which `linear / linear` names. -/
 abbrev one : Grade := linearLinear
 
+/-! ## Cases
+
+Every grade is one of the seven and is determined by its two multiplicities, so that `decide` checks
+a statement on the grades. -/
+
 theorem cases (p : Grade) :
     p = noneNone ∨ p = noneLinear ∨ p = noneUnrestricted ∨ p = linearLinear ∨
       p = linearUnrestricted ∨ p = affineLinear ∨ p = unrestrictedUnrestricted := by
