@@ -140,33 +140,41 @@ def Rules.groupArrows (rules : Rules) (modules : Array Name)
         arrows := arrows.push (index, target)
   return arrows
 
+/-- The state of a node in the depth-first search of `findCycle`. -/
+inductive Visit where
+  /-- Before the search reaches the node. -/
+  | unreached
+  /-- While the node is on the path of the search. -/
+  | onPath
+  /-- Once every arrow from the node is followed. -/
+  | explored
+  deriving BEq, Inhabited
+
 /-- A cycle of the arrows between the nodes `0` to `n - 1`, if there is one, as the nodes along it
 from a node back to the same node: a depth-first search, which follows each arrow once. -/
 def findCycle (n : Nat) (arrows : Array (Nat × Nat)) : Option (List Nat) := Id.run do
   let mut next : Array (Array Nat) := Array.replicate n #[]
   for (source, target) in arrows do
     next := next.modify source (·.push target)
-  -- The state of each node: `0` before the search reaches it, `1` while it is on the path of the
-  -- search, `2` once every arrow from it is followed.
-  let mut state : Array Nat := Array.replicate n 0
+  let mut state : Array Visit := Array.replicate n .unreached
   for root in [0:n] do
-    if state[root]! != 0 then continue
+    if state[root]! != .unreached then continue
     -- The path of the search from `root`, each node with the index of the next arrow to follow.
     let mut path : Array (Nat × Nat) := #[(root, 0)]
-    state := state.set! root 1
+    state := state.set! root .onPath
     while 0 < path.size do
       let (node, index) := path.back!
       match next[node]![index]? with
       | none =>
-        state := state.set! node 2
+        state := state.set! node .explored
         path := path.pop
       | some target =>
         path := path.set! (path.size - 1) (node, index + 1)
-        if state[target]! == 1 then
+        if state[target]! == .onPath then
           let start := (path.findIdx? (·.1 == target)).getD 0
           return some ((path.extract start path.size).toList.map (·.1) ++ [target])
-        if state[target]! == 0 then
-          state := state.set! target 1
+        if state[target]! == .unreached then
+          state := state.set! target .onPath
           path := path.push (target, 0)
   return none
 
