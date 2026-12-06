@@ -6,8 +6,7 @@ import Scripts.Library
 Replays in the kernel the declarations of each module of the libraries, in the environment of its
 imports, and fails if the kernel rejects one, so that no declaration that a metaprogram added to the
 environment without the kernel checking it passes for checked.
-It replays only the modules that have a source, not the builds that Lake keeps of the modules that
-were deleted or renamed.
+It replays only the modules that have a source, among the builds that Lake keeps.
 
 Run with the directories of the libraries, `Sic/` and `SicExample/`, whose modules it reads as Lake
 builds them.

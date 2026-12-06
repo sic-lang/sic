@@ -12,8 +12,8 @@
       inputs.flake-parts.follows = "flake-parts";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    # The RFCs that the metatheory formalizes, whose names the pages of the correspondence list:
-    # flake.lock pins the commit of the branch of RFC 36 until it is merged.
+    # The RFCs that the metatheory formalizes, whose names the pages of the correspondence list.
+    # The input follows the branch of RFC 36, which is under review.
     rfcs = {
       url = "github:sic-lang/rfcs/type-system";
       flake = false;
@@ -103,10 +103,10 @@
               end
             end
           '';
-          # The title and the blocks of math of each AsciiDoc file of the RFCs, as Asciidoctor
-          # parses them with the attributes on the identifiers of the book of the RFCs, which
-          # GitHub sets too, failing on any warning: a JSON file at the path of each file followed
-          # by .json, which Correspondence.lean reads.
+          # The title and the blocks of math of each AsciiDoc file of the RFCs, in a JSON file at
+          # its path followed by .json, which Correspondence.lean reads.
+          # Asciidoctor gives each section the identifier that the book of the RFCs and GitHub give
+          # it.
           rfcsMath = pkgs.runCommand "rfcs-math" { nativeBuildInputs = [ pkgs.asciidoctor ]; } ''
             mkdir "$out"
             cd ${rfcs}
@@ -122,9 +122,7 @@
             url = "https://cdn.jsdelivr.net/npm/mermaid@12.2.0/dist/mermaid.min.js";
             hash = "sha256-qKam+AWwdKgmGiglyG+ZyAVKyzs19Qu34kpPnyw8O58=";
           };
-          # Generates the documentation of the metatheory with doc-gen4, in
-          # theory/docbuild/.lake/build/doc: Lake fetches doc-gen4, whose libraries need a C
-          # compiler, and the facet docs of the module SicDocs documents every module it imports.
+          # Lake fetches doc-gen4, whose libraries need a C compiler.
           docs = mkCommand {
             name = "docs";
             packages = [
@@ -146,9 +144,6 @@
               echo "The documentation is in $PWD/docbuild/.lake/build/doc."
             '';
           };
-          # Builds into book/ the site that GitHub Pages serves: the book of the correspondence,
-          # whose introduction is the README and whose pages Correspondence.lean writes into site/,
-          # and the documentation of the metatheory in book/theory/.
           buildSite = mkCommand {
             name = "build-site";
             packages = [
@@ -171,8 +166,8 @@
                   site/imports.md theory/Sic
                 printf -- '- [Imports](imports.md)\n'
               } >site/SUMMARY.md
-              # The JavaScript files of mdbook-mermaid, which its install command writes next to the
-              # book.toml it rewrites: a temporary one, which keeps that of the repository as it is.
+              # The install command of mdbook-mermaid writes its JavaScript files next to the
+              # book.toml that it rewrites: a temporary one keeps that of the repository as it is.
               mermaid=$(mktemp -d)
               trap 'rm -rf "$mermaid"' EXIT
               touch "$mermaid/book.toml"
@@ -201,10 +196,6 @@
 
           devkit.checks = {
             flake.command = "nix flake check --quiet";
-            # Builds the Lean package of the metatheory, whose proofs the kernel of Lean checks,
-            # replays in the kernel the declarations of the modules that have a source, which
-            # catches those added without checking them, and checks the axioms they depend on; a
-            # warning fails it too.
             lean = {
               command = ''
                 lake --dir theory build --wfail
@@ -214,8 +205,6 @@
               '';
               packages = [ pkgs.lean4 ];
             };
-            # Relates the declarations of the metatheory to the names of the RFCs, which fails if
-            # one of them gives a name that no RFC has.
             correspondence = {
               command = ''
                 lake --dir theory build --wfail
@@ -224,10 +213,6 @@
               '';
               packages = [ pkgs.lean4 ];
             };
-            # Checks the imports of the modules of Sic/ against the rules of theory/imports.toml,
-            # through the modules they import in turn, which fails with the path of the imports
-            # that a rule forbids or does not allow, or with the groups that import each other in a
-            # cycle.
             imports = {
               command = ''
                 lake --dir theory build --wfail
@@ -236,9 +221,8 @@
               '';
               packages = [ pkgs.lean4 ];
             };
-            # Checks that every module of the libraries of theory/ lists its public imports, then
-            # its private ones, each in alphabetical order, so that the place of an import never
-            # depends on who added it.
+            # A single order of the imports, so that the place of an import never depends on who
+            # added it.
             import-order = {
               command = ''
                 ${librarySources} |
@@ -277,11 +261,9 @@
               command = "markdownlint-cli2 '**/*.md'";
               packages = [ pkgs.markdownlint-cli2 ];
             };
-            # Checks that every module of the libraries of theory/ imports only what it uses, and
-            # publicly only what the types of its public declarations mention, with the import
-            # minimizer of Lake, which takes the arguments of the check, so that
-            # `nix run '.#check-shake' -- --fix` applies its fixes; it reads every module, since the
-            # libraries have no root module that imports them all.
+            # The import minimizer of Lake takes the arguments of the check, so that
+            # `nix run '.#check-shake' -- --fix` applies its fixes.
+            # It reads every module, since the libraries have no root module that imports them all.
             shake = {
               command = ''
                 lake --dir theory build --wfail
@@ -373,8 +355,7 @@
             '';
           };
 
-          # Every command, which the flake check builds, and so lints, even those that no check
-          # runs.
+          # The flake check builds, and so lints, every command, even those that no check runs.
           checks = lib.mapAttrs (_: command: command.command.run) config.devkit.commands;
         };
     };
