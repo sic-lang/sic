@@ -3,22 +3,15 @@ module
 /-!
 # Lists
 
-Properties of the lists that Lean does not provide: the positions and the images of the elements of
-a list whose images are distinct, the element at the position that `findIdx?` finds, the first
-element after a prefix, the pairs of the elements of two lists of the same length, the numbered
-elements of a list of a known length, the results of a function defined at every element of a list,
-the length of a list whose distinct elements are all in another, the lists related element by
-element, and the elements of a list after the reverse of a range of numbers.
+This module holds the definitions and the properties of the lists that Lean does not provide.
 
 ADE reach the lists of the standard library of Agda through `Tools/List.agda`, which numbers the
-elements of a list by the positions below its length, rather than below a length given with a
-proof, and relates two lists element by element as here; the other facts have no counterpart there.
+elements of a list by the positions below its length, rather than below a length given with a proof,
+and relates two lists element by element as here; the other facts have no counterpart there.
 -/
 
 @[expose] public section
 
-/-- Two elements of a list whose images by `f` are distinct, which have the same image, are
-equal. -/
 theorem List.eq_of_nodup_map {α β : Type} {f : α → β} :
     {l : List α} → (l.map f).Nodup → {a b : α} → a ∈ l → b ∈ l → f a = f b → a = b
   | [], _, _, _, ha, _, _ => nomatch ha
@@ -30,8 +23,6 @@ theorem List.eq_of_nodup_map {α β : Type} {f : α → β} :
     · exact absurd (by rw [← hab]; exact List.mem_map_of_mem ha') h.1
     · exact List.eq_of_nodup_map h.2 ha' hb' hab
 
-/-- The element at a position of a list whose elements are distinct has the position as its first
-index. -/
 theorem List.idxOf?_of_getElem? {α : Type} [BEq α] [LawfulBEq α] :
     {l : List α} → {j : Nat} → {a : α} → l.Nodup → l[j]? = some a → l.idxOf? a = some j
   | _ :: _, 0, _, _, h => by
@@ -44,8 +35,6 @@ theorem List.idxOf?_of_getElem? {α : Type} [BEq α] [LawfulBEq α] :
     rw [List.idxOf?_cons, hne, List.idxOf?_of_getElem? (List.nodup_cons.1 hn).2 h]
     rfl
 
-/-- Two positions of a list whose images by `f` are distinct, which hold elements with the same
-image, are equal. -/
 theorem List.getElem?_inj_of_nodup_map {α β : Type} {f : α → β} :
     {l : List α} → (l.map f).Nodup → {i i' : Nat} → {a b : α} → l[i]? = some a →
       l[i']? = some b → f a = f b → i = i'
@@ -62,8 +51,7 @@ theorem List.getElem?_inj_of_nodup_map {α β : Type} {f : α → β} :
       exact absurd (hab.symm ▸ List.mem_map_of_mem (List.mem_of_getElem? ha)) h.1
     | i + 1, i' + 1, ha, hb => exact congrArg (· + 1) (List.getElem?_inj_of_nodup_map h.2 ha hb hab)
 
-/-- The position that `findIdx?` finds holds an element that satisfies the predicate, as
-`List.of_findIdx?_eq_some`, without its choice. -/
+/-- A counterpart of `List.of_findIdx?_eq_some` that does not depend on `Classical.choice`. -/
 theorem List.getElem?_of_findIdx?_eq_some {α : Type} {p : α → Bool} :
     {l : List α} → {i : Nat} → l.findIdx? p = some i → ∃ a, l[i]? = some a ∧ p a = true
   | [], _, h => nomatch h
@@ -85,8 +73,6 @@ theorem List.getElem?_of_findIdx?_eq_some {α : Type} {p : α → Bool} :
         rw [List.getElem?_cons_succ]
         exact List.getElem?_of_findIdx?_eq_some hl
 
-/-- A list with an element that satisfies the predicate has a position that `findIdx?` finds, as
-`List.findIdx?_isSome`, without its choice. -/
 theorem List.findIdx?_isSome_of_mem {α : Type} {p : α → Bool} :
     {l : List α} → {a : α} → a ∈ l → p a = true → (l.findIdx? p).isSome
   | [], _, h, _ => nomatch h
@@ -106,7 +92,6 @@ theorem List.findIdx?_isSome_of_mem {α : Type} {p : α → Bool} :
         | none => rw [hl] at hs; cases hs
         | some _ => rfl
 
-/-- A list of one element at most that holds `a` is `[a]`. -/
 theorem List.eq_singleton_of_mem_of_length_le_one {α : Type} :
     {l : List α} → {a : α} → a ∈ l → l.length ≤ 1 → l = [a]
   | [], _, h, _ => nomatch h
@@ -114,21 +99,15 @@ theorem List.eq_singleton_of_mem_of_length_le_one {α : Type} :
   | [_], _, .tail _ h, _ => nomatch h
   | _ :: _ :: _, _, _, h => absurd h (Nat.not_succ_le_zero _ ∘ Nat.le_of_succ_le_succ)
 
-/-- The first element after the first `i` elements of a list is its element at the position `i`. -/
 theorem List.headD_drop {α : Type} {l : List α} {i : Nat} {a d : α} (h : l[i]? = some a) :
     (l.drop i).headD d = a := by
   rw [List.headD_eq_head?_getD, List.head?_drop, h]
   rfl
 
-/-- The first element of a list mapped, from a position on, is the image of the element of the list
-at this position. -/
 theorem List.headD_drop_map {α β : Type} {f : α → β} {l : List α} {i : Nat} {a : α} {d : β}
     (h : l[i]? = some a) : ((l.map f).drop i).headD d = f a :=
   List.headD_drop (by rw [List.getElem?_map, h]; rfl)
 
-/-- The elements `ks j` of positions `j < m`, each `x` when the element `gs[j]` satisfies `p`, and
-`g` of the element of `L` at `j` otherwise, pair the elements of `gs` with those of `L`, of length
-`m`. -/
 theorem List.ofFn_ite_getElem? {α β γ : Type} {m : Nat} (p : α → Prop) [DecidablePred p] (x : β)
     (g : Option γ → β) (gs : Vector α m) (L : List γ) (hL : L.length = m) :
     List.ofFn (fun j : Fin m => if p gs[j] then x else g L[(j : Nat)]?) =
@@ -145,7 +124,6 @@ theorem List.ofFn_ite_getElem? {α β γ : Type} {m : Nat} (p : α → Prop) [De
 def List.getFin {α : Type} (l : List α) {n : Nat} (h : l.length = n) : Fin n → α :=
   fun i => l.get (i.cast h.symm)
 
-/-- The elements of a list mapped by `f` are the elements of the list mapped by `f`. -/
 theorem List.getFin_map {α β : Type} (f : α → β) (l : List α) {n : Nat}
     (h : (l.map f).length = n) :
     (l.map f).getFin h = fun i => f (l.getFin ((List.length_map f).symm.trans h) i) := by
@@ -153,14 +131,12 @@ theorem List.getFin_map {α β : Type} (f : α → β) (l : List α) {n : Nat}
   simp [List.getFin]
 
 -- ADE: `L.lookup-tabulate`, of the standard library of Agda, in `Tools/List.agda`.
-/-- The numbered elements of the list of the values of a function are these values. -/
 theorem List.getFin_ofFn {α : Type} {n : Nat} (f : Fin n → α) (h : (List.ofFn f).length = n) :
     (List.ofFn f).getFin h = f := by
   funext i
   simp [List.getFin]
 
 -- ADE: `L.tabulate-lookup`, of the standard library of Agda, in `Tools/List.agda`.
-/-- The numbered elements of a list are the list. -/
 theorem List.ofFn_getFin {α : Type} :
     (l : List α) → {n : Nat} → (h : l.length = n) → List.ofFn (l.getFin h) = l
   | [], _, h => by subst h; rfl
@@ -169,21 +145,18 @@ theorem List.ofFn_getFin {α : Type} :
     rw [List.ofFn_succ]
     exact congrArg (a :: ·) (List.ofFn_getFin l rfl)
 
-/-- The first numbered elements of two lists appended are those of the first list. -/
 theorem List.getFin_append_castAdd {α : Type} (l₁ l₂ : List α) {n m : Nat} (h₁ : l₁.length = n)
     (h : (l₁ ++ l₂).length = n + m) (i : Fin n) :
     (l₁ ++ l₂).getFin h (i.castAdd m) = l₁.getFin h₁ i := by
   subst h₁
   simp [List.getFin]
 
-/-- The last numbered elements of two lists appended are those of the second list. -/
 theorem List.getFin_append_natAdd {α : Type} (l₁ l₂ : List α) {n m : Nat} (h₁ : l₁.length = n)
     (h₂ : l₂.length = m) (h : (l₁ ++ l₂).length = n + m) (i : Fin m) :
     (l₁ ++ l₂).getFin h (i.natAdd n) = l₂.getFin h₂ i := by
   subst h₁ h₂
   simp [List.getFin]
 
-/-- An element of a list whose images by `f` are distinct is the first one with its image. -/
 theorem List.find?_of_nodup_map {α β : Type} [BEq β] [LawfulBEq β] {f : α → β} :
     {l : List α} → (l.map f).Nodup → {a : α} → a ∈ l → l.find? (f · == f a) = some a
   | [], _, _, ha => nomatch ha
@@ -196,8 +169,6 @@ theorem List.find?_of_nodup_map {α β : Type} [BEq β] [LawfulBEq β] {f : α �
       rw [List.find?_cons_of_neg (p := fun x => f x == f a) (l := l) hne]
       exact List.find?_of_nodup_map h.2 ha'
 
-/-- The results of a function at the elements of a list, all defined, are at the same positions as
-the elements. -/
 theorem List.getElem?_of_mapM {α β : Type} {f : α → Option β} :
     {l : List α} → {l' : List β} → l.mapM f = some l' → ∀ {i : Nat} {a : α}, l[i]? = some a →
       ∃ b, f a = some b ∧ l'[i]? = some b
@@ -219,7 +190,6 @@ theorem List.getElem?_of_mapM {α β : Type} {f : α → Option β} :
           exact ⟨b, hfa, rfl⟩
         | succ i => exact List.getElem?_of_mapM hl ha
 
-/-- A function defined at every element of a list is defined at the list. -/
 theorem List.exists_mapM_eq_some {α β : Type} {f : α → Option β} :
     {l : List α} → (∀ a ∈ l, ∃ b, f a = some b) → ∃ l', l.mapM f = some l'
   | [], _ => ⟨[], rfl⟩
@@ -229,7 +199,6 @@ theorem List.exists_mapM_eq_some {α β : Type} {f : α → Option β} :
       h a' (List.mem_cons_of_mem _ ha')
     exact ⟨b :: l', by simp [List.mapM_cons, hb, hl']⟩
 
-/-- The index of the image of an element in the images of a list, distinct, is its position. -/
 theorem List.idxOf?_map_of_nodup {α β : Type} [BEq β] [LawfulBEq β] {f : α → β} :
     {l : List α} → (l.map f).Nodup → {i : Nat} → {a : α} → l[i]? = some a →
       (l.map f).idxOf? (f a) = some i
@@ -248,14 +217,12 @@ theorem List.idxOf?_map_of_nodup {α β : Type} [BEq β] [LawfulBEq β] {f : α 
         List.idxOf?_map_of_nodup hn.2 ha]
       rfl
 
-/-- A list whose elements are distinct and all in a list `l₂` is not longer than `l₂`, as
-`List.Nodup.length_le_of_subset`, without its choice: removing the first element `a` of the list
-from `l₂` keeps the others in `l₂` and shortens it by one. -/
+/-- A counterpart of `List.Nodup.length_le_of_subset` that does not depend on `Classical.choice`. -/
 theorem List.length_le_of_nodup_subset {α : Type} [BEq α] [LawfulBEq α] :
     {l₁ l₂ : List α} → l₁.Nodup → (∀ a ∈ l₁, a ∈ l₂) → l₁.length ≤ l₂.length
   | [], _, _, _ => Nat.zero_le _
   | a :: t, l₂, hn, h => by
-    have hmem : ∀ {l : List α} {x : α}, x ≠ a → x ∈ l → x ∈ l.erase a := by
+    have erase_keeps_others : ∀ {l : List α} {x : α}, x ≠ a → x ∈ l → x ∈ l.erase a := by
       intro l x hx hl
       induction l with
       | nil => cases hl
@@ -271,7 +238,7 @@ theorem List.length_le_of_nodup_subset {α : Type} [BEq α] [LawfulBEq α] :
           rcases List.mem_cons.1 hl with rfl | hl
           · exact List.mem_cons_self
           · exact List.mem_cons_of_mem _ (ih hl)
-    have hlen : ∀ {l : List α}, a ∈ l → (l.erase a).length + 1 = l.length := by
+    have erase_shortens : ∀ {l : List α}, a ∈ l → (l.erase a).length + 1 = l.length := by
       intro l hl
       induction l with
       | nil => cases hl
@@ -284,11 +251,15 @@ theorem List.length_le_of_nodup_subset {α : Type} [BEq α] [LawfulBEq α] :
           · exact absurd (beq_self_eq_true _) (by rw [hba]; exact Bool.false_ne_true)
           · simp only [Bool.false_eq_true, ↓reduceIte, List.length_cons, ih hl]
     have ht := List.length_le_of_nodup_subset (l₂ := l₂.erase a) (List.nodup_cons.1 hn).2
-      fun x hx => hmem (fun (e : x = a) => (List.nodup_cons.1 hn).1 (e ▸ hx))
+      fun x hx => erase_keeps_others (fun (e : x = a) => (List.nodup_cons.1 hn).1 (e ▸ hx))
         (h x (List.mem_cons_of_mem _ hx))
-    have hl := hlen (h a List.mem_cons_self)
+    have hl := erase_shortens (h a List.mem_cons_self)
     simp only [List.length_cons]
     omega
+
+/-! ## Pointwise Relations
+
+`List.Pointwise` relates two lists element by element. -/
 
 -- ADE: `Pointwise.Pointwise`, of the standard library of Agda, in `Tools/List.agda`.
 /-- Two lists of the same length whose elements are related by `R`, one by one. -/
@@ -304,33 +275,28 @@ namespace List.Pointwise
 variable {α β : Type} {R : α → β → Prop}
 
 -- ADE: `Pointwise.map`, of the standard library of Agda, in `Tools/List.agda`.
-/-- Lists related by a relation are related by each relation that it implies. -/
 theorem imp {S : α → β → Prop} (hRS : ∀ a b, R a b → S a b) :
     {as : List α} → {bs : List β} → List.Pointwise R as bs → List.Pointwise S as bs
   | _, _, .nil => .nil
   | _, _, .cons h hs => .cons (hRS _ _ h) (hs.imp hRS)
 
 -- ADE: `Pointwise.Pointwise-length`, of the standard library of Agda, in `Tools/List.agda`.
-/-- Lists related one by one have the same length. -/
 theorem length : {as : List α} → {bs : List β} → List.Pointwise R as bs → as.length = bs.length
   | _, _, .nil => rfl
   | _, _, .cons _ hs => congrArg (· + 1) hs.length
 
 -- ADE: `Pointwise.++⁺`, of the standard library of Agda, in `Tools/List.agda`.
-/-- Lists related one by one, joined, are related one by one. -/
 theorem append : {as₁ : List α} → {bs₁ : List β} → {as₂ : List α} → {bs₂ : List β} →
     List.Pointwise R as₁ bs₁ → List.Pointwise R as₂ bs₂ → List.Pointwise R (as₁ ++ as₂) (bs₁ ++ bs₂)
   | _, _, _, _, .nil, h₂ => h₂
   | _, _, _, _, .cons h hs, h₂ => .cons h (hs.append h₂)
 
 -- ADE: `Pointwise.replicate⁺`, of the standard library of Agda, in `Tools/List.agda`.
-/-- Two related elements, as many times as wanted, are related one by one. -/
 theorem replicate {a : α} {b : β} (h : R a b) :
     (k : Nat) → List.Pointwise R (List.replicate k a) (List.replicate k b)
   | 0 => .nil
   | k + 1 => .cons h (replicate h k)
 
-/-- The elements at the same position of lists related one by one are related. -/
 theorem mem : {as : List α} → {bs : List β} → List.Pointwise R as bs → ∀ x ∈ as.zip bs, R x.1 x.2
   | _, _, .nil, _, h => nomatch h
   | _, _, .cons h hs, x, hx => by
@@ -339,8 +305,6 @@ theorem mem : {as : List α} → {bs : List β} → List.Pointwise R as bs → �
     · exact hs.mem x hx
 
 -- ADE: `Pointwise.lookup⁺`, of the standard library of Agda, in `Tools/List.agda`.
-/-- An element of the first of lists related one by one is related to the element at its position
-in the second. -/
 theorem getElem? : {as : List α} → {bs : List β} → List.Pointwise R as bs → {j : Nat} → {a : α} →
     as[j]? = some a → ∃ b, bs[j]? = some b ∧ R a b
   | _, _, .nil, _, _, h => nomatch h
@@ -351,9 +315,11 @@ theorem getElem? : {as : List α} → {bs : List β} → List.Pointwise R as bs 
 
 end List.Pointwise
 
-/-- The elements of a list after the reverse of the `c` numbers from `a` are the elements of the
-list: its element at the position `x` is the element at the position `x + c` of the
-concatenation. -/
+/-! ## Ranges
+
+A list after the reverse of a range of numbers keeps its elements, shifted by the length of the
+range. -/
+
 theorem List.getElem?_reverse_range'_append_right (a c x : Nat) (E : List Nat) :
     ((List.range' a c).reverse ++ E)[x + c]? = E[x]? := by
   rw [List.getElem?_append_right (by simp), List.length_reverse, List.length_range',

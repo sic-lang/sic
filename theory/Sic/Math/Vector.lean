@@ -6,8 +6,8 @@ public import Sic.Math.Order
 /-!
 # Vectors
 
-The vectors of annex 10 of RFC 36, one element of a modality for each index of a finite set, on
-which the operations of the modality act index by index.
+This module defines the vectors of annex 10 of RFC 36, one element of a modality for each index of a
+finite set, on which the operations of the modality act index by index.
 The indices of a vector of `n` elements are the numbers below `n`, the index `0` being the one that
 extends a vector, as the de Bruijn indices number the entries of a context, the last one first.
 
@@ -44,7 +44,7 @@ theorem eq_iff {μ₁ μ₂ : ι → α} : μ₁ = μ₂ ↔ ∀ i, μ₁ i = μ
   ⟨fun h _ => h ▸ rfl, funext⟩
 
 -- ADE: `𝟘ᶜ`, in `Graded/Context.agda`.
-/-- The zero vector, which gives each index the element `zero`, the zero of the modality.
+/-- The zero vector of a modality whose zero is `zero`.
 RFC: `\mathsf{op}_\mu.0` -/
 def zero (zero : α) : ι → α := fun _ => zero
 
@@ -95,7 +95,8 @@ def update (μ : Vector α n) (i : Fin n) (ξ : α) : Vector α n :=
 /-! ## Properties
 
 The operations satisfy at each index the laws of a modality, as the module of ADE over a modality
-does. -/
+does, and commute with the extension, and the equality and the order of the vectors are decidable.
+-/
 
 variable [Add α] [Mul α] [Min α] {zero one : α}
 
@@ -191,7 +192,7 @@ structure ExtendCommutes (α : Type) [Add α] [Mul α] (zero : α) : Prop where
 
 omit [Min α] in
 -- ADE: the clauses of `_+ᶜ_`, `_·ᶜ_` and `replicateᶜ` on `_∙_`, in `Graded/Context.agda`.
-/-- The extension commutes with the operations, whatever the laws of `α`.
+/-- The extension commutes with the operations.
 RFC: `\mathsf{op}{\bullet}_\mu.0`
 RFC: `\mathsf{op}{\bullet}_\mu.{+}`
 RFC: `\mathsf{op}{\bullet}_\mu.{\cdot}` -/
@@ -201,12 +202,12 @@ theorem extend_commutes : ExtendCommutes α zero where
   smul_extend _ _ _ := funext fun i => by cases i using Fin.cases <;> rfl
 
 -- ADE: `≈ᶜ-decidable`, in `Graded/Context/Properties/Equivalence.agda`.
-/-- The equality of two vectors is decidable when that of their elements is.
+/-- The equality of two vectors is decidable.
 RFC: `\mathsf{decidable}_\mu.{=}` -/
 instance [DecidableEq α] : DecidableEq (Vector α n) := fun _ _ => decidable_of_iff _ eq_iff.symm
 
 -- ADE: `≤ᶜ-decidable`, in `Graded/Context/Properties/PartialOrder.agda`.
-/-- The order of two vectors is decidable when the equality of their elements is.
+/-- The order of two vectors is decidable.
 RFC: `\mathsf{decidable}_\mu.{\le}` -/
 instance [DecidableEq α] (μ₁ μ₂ : Vector α n) : Decidable (μ₁ ≤ᶜ μ₂) :=
   inferInstanceAs (Decidable (∀ _, _))

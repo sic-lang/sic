@@ -5,11 +5,11 @@ public import Sic.Grading.Multiplicity
 /-!
 # Grades
 
-The grades of annex 04 of RFC 36: a grade counts the uses of a variable along two axes, its uses at
-run time and all its uses, as a pair of multiplicities.
+This module defines the grades of annex 04 of RFC 36, which count the uses of a variable along two
+axes, its uses at run time and all its uses, as a pair of multiplicities.
 ADE have no such modality, and prove the laws of a modality for each of their instances; the grades
 are proved here to satisfy them, for the multiplications that the RFC states.
-Their meaning, the pairs of numbers of uses, is in `Sic/Grading/Meaning/`.
+Their meaning, the pairs of numbers of uses, is in `Sic/Grading/Meaning/Grade.lean`.
 -/
 
 @[expose] public section
@@ -37,7 +37,9 @@ structure Grade where
 
 namespace Grade
 
-/-! The seven grades, named in Sic after their two multiplicities, `none`, `linear` and
+/-! ## Names
+
+The seven grades are named in Sic after their two multiplicities, `none`, `linear` and
 `unrestricted` for `0`, `1` and `ω`, except a run-time multiplicity `ω` under a total multiplicity
 `1`, named `affine` since it counts at most one use. -/
 
@@ -68,7 +70,11 @@ abbrev zero : Grade := noneNone
 /-- The grade `11ᵖ`, which `linear / linear` names. -/
 abbrev one : Grade := linearLinear
 
-/-- Every grade is one of the seven. -/
+/-! ## Cases
+
+Every grade is one of the seven and is determined by its two multiplicities, so that `decide` checks
+a statement on the grades. -/
+
 theorem cases (p : Grade) :
     p = noneNone ∨ p = noneLinear ∨ p = noneUnrestricted ∨ p = linearLinear ∨
       p = linearUnrestricted ∨ p = affineLinear ∨ p = unrestrictedUnrestricted := by
@@ -76,7 +82,7 @@ theorem cases (p : Grade) :
   cases π₁ <;> cases π₂ <;> simp_all [noneNone, noneLinear, noneUnrestricted, linearLinear,
     linearUnrestricted, affineLinear, unrestrictedUnrestricted]
 
-/-- Decides a statement on all the grades by checking each of the seven. -/
+/-- Lets `decide` prove a statement on every grade. -/
 instance {P : Grade → Prop} [DecidablePred P] : Decidable (∀ p, P p) :=
   decidable_of_iff (P noneNone ∧ P noneLinear ∧ P noneUnrestricted ∧ P linearLinear ∧
       P linearUnrestricted ∧ P affineLinear ∧ P unrestrictedUnrestricted)
@@ -84,7 +90,7 @@ instance {P : Grade → Prop} [DecidablePred P] : Decidable (∀ p, P p) :=
       rcases cases p with rfl | rfl | rfl | rfl | rfl | rfl | rfl <;> assumption,
       fun h => ⟨h _, h _, h _, h _, h _, h _, h _⟩⟩
 
-/-- Decides a statement on some grade by checking each of the seven. -/
+/-- Lets `decide` prove a statement on some grade. -/
 instance {P : Grade → Prop} [DecidablePred P] : Decidable (∃ p, P p) :=
   decidable_of_iff (P noneNone ∨ P noneLinear ∨ P noneUnrestricted ∨ P linearLinear ∨
       P linearUnrestricted ∨ P affineLinear ∨ P unrestrictedUnrestricted)
@@ -100,7 +106,7 @@ theorem ext {p q : Grade} (hr : p.run = q.run) (ht : p.total = q.total) : p = q 
 
 The operations act on each multiplicity, and the seven grades are closed under them. -/
 
-/-- The addition of the grades, `⟨π₁, π₂⟩ + ⟨π₃, π₄⟩ = ⟨π₁ + π₃, π₂ + π₄⟩`.
+/-- The addition of the grades.
 RFC: `\mathsf{op}_p.{+}` -/
 def add (p q : Grade) : Grade where
   run := p.run + q.run
@@ -110,7 +116,7 @@ def add (p q : Grade) : Grade where
     rw [p.run_zero hp, q.run_zero hq]
     rfl
 
-/-- The multiplication of the grades, `⟨π₁, π₂⟩ · ⟨π₃, π₄⟩ = ⟨π₁ · π₃, π₂ · π₄⟩`.
+/-- The multiplication of the grades.
 RFC: `\mathsf{op}_p.{\cdot}` -/
 def mul (p q : Grade) : Grade where
   run := p.run * q.run
@@ -121,7 +127,7 @@ def mul (p q : Grade) : Grade where
       rfl
     · rw [q.run_zero hq, Multiplicity.modality.semiring.mul_zero]
 
-/-- The meet of the grades, `⟨π₁, π₂⟩ ∧ ⟨π₃, π₄⟩ = ⟨π₁ ∧ π₃, π₂ ∧ π₄⟩`.
+/-- The meet of the grades.
 RFC: `\mathsf{op}_p.{\wedge}` -/
 def meet (p q : Grade) : Grade where
   run := p.run ⊓ q.run
@@ -143,7 +149,7 @@ theorem mul_def (p q : Grade) : p * q = mul p q := rfl
 
 theorem meet_def (p q : Grade) : p ⊓ q = meet p q := rfl
 
-/-- The order of the grades, `p ≤ q` when `p = p ∧ q`, as in ADE. -/
+/-- The order of the grades, `p ≤ q` when `p = p ⊓ q`, as in ADE. -/
 instance : LE Grade where
   le := order
 
@@ -158,10 +164,11 @@ theorem le_iff (p q : Grade) : p ≤ q ↔ p.run ≤ q.run ∧ p.total ≤ q.tot
   · intro ⟨hr, ht⟩
     exact ext hr ht
 
-/-! The table of the RFC, row by row, in the order of the multiplicities. -/
+/-! ## Tables
 
-/-- The table of the names of the grades, whose rows give a grade, named after its two
-multiplicities, as `noneLinear` is `none / linear`, with its components.
+The tables of the RFC give the grades row by row, in the order of the multiplicities. -/
+
+/-- The table of the names of the grades.
 RFC: `\mathsf{names}_p` -/
 theorem names_table :
     [(noneNone.run, noneNone.total),
@@ -180,8 +187,8 @@ theorem names_table :
     (.omega, .omega)] := by
   decide
 
-/-- The grades that allow discarding a variable, `p ≤ 00ᵖ`, are exactly those that allow duplicating
-it, `p ≤ p + p`: `00ᵖ`, `0ωᵖ` and `ωωᵖ`.
+/-- The grades that allow discarding a variable, `p ≤ 00ᵖ`, are those that allow duplicating it,
+`p ≤ p + p`.
 RFC: `\mathsf{discard}_p` -/
 theorem discard_iff_duplicate :
     ∀ p : Grade, (p ≤ zero ↔ p ≤ p + p) ∧
@@ -216,12 +223,10 @@ The projection on the run-time multiplicity is a homomorphism of modalities. -/
 RFC: `\mathsf{run}_p` -/
 theorem run_mk (π₁ π₂ : Multiplicity) (h : π₂ = .zero → π₁ = .zero) : run ⟨π₁, π₂, h⟩ = π₁ := rfl
 
-/-- The projection preserves the operations and the units. -/
 theorem run_op : ∀ p q : Grade, (p + q).run = p.run + q.run ∧ (p * q).run = p.run * q.run ∧
     (p ⊓ q).run = p.run ⊓ q.run ∧ zero.run = .zero ∧ one.run = .one :=
   fun _ _ => ⟨rfl, rfl, rfl, rfl, rfl⟩
 
-/-- The projection preserves the order. -/
 theorem run_le {p q : Grade} (h : p ≤ q) : p.run ≤ q.run :=
   ((le_iff p q).1 h).1
 
