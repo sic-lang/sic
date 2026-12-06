@@ -6,9 +6,9 @@ public import Sic.Core.Evaluation
 /-!
 # Inversions of the Ownership
 
-The inversions of the ownership of the target language, for the proof of the invariant of the
-uniqueness at run time: what the ownership of a term of each form gives, and the ownership of the
-term of a position, of a branch of a recursor and of a branch of a corecursor.
+This module states what the proof of the invariant of the uniqueness at run time reads of the
+ownership of the target language, by inversion: what the ownership of a term of each form gives, and
+the ownership of the term of a position, of a branch of a recursor and of a branch of a corecursor.
 -/
 
 @[expose] public section
@@ -21,7 +21,6 @@ namespace Target.Ownership
 
 variable {Ω : Name → Multiplicity} {n : Nat} {φ : MultiplicityVector n}
 
-/-- A variable has an ownership below the one that `φ` gives it. -/
 theorem var_inv {x : Fin n} : {o : Multiplicity} → {M : Target n} →
     Target.Ownership Ω φ o M → M = .var x → o ≤ φ x
   | _, _, .var _, h => by
@@ -31,7 +30,6 @@ theorem var_inv {x : Fin n} : {o : Multiplicity} → {M : Target n} →
   | _, _, .const .., h | _, _, .erased _, h | _, _, .ctor _, h
   | _, _, .recursor .., h | _, _, .obs .., h | _, _, .corec .., h => nomatch h
 
-/-- A constant has an ownership below the one that `Ω` gives it. -/
 theorem const_inv {f : Name} {qs : List Quality} {ps : List Grade} :
     {o : Multiplicity} → {M : Target n} →
       Target.Ownership Ω φ o M → M = .const f qs ps → o ≤ Ω f
@@ -42,7 +40,6 @@ theorem const_inv {f : Name} {qs : List Quality} {ps : List Grade} :
   | _, _, .var _, h | _, _, .erased _, h | _, _, .ctor _, h
   | _, _, .recursor .., h | _, _, .obs .., h | _, _, .corec .., h => nomatch h
 
-/-- The fields of a constructor satisfy the requirements of their positions. -/
 theorem ctor_inv {i : Nat} {Ms : Targets n} :
     {o : Multiplicity} → {M : Target n} → Target.Ownership Ω φ o M → M = .ctor i Ms →
       ∃ os, Targets.Ownership Ω φ os Ms
@@ -53,8 +50,6 @@ theorem ctor_inv {i : Nat} {Ms : Targets n} :
   | _, _, .var _, h | _, _, .const .., h | _, _, .erased _, h
   | _, _, .recursor .., h | _, _, .obs .., h | _, _, .corec .., h => nomatch h
 
-/-- A recursor has an ownership below that of its branches, checked with the ownership of its term
-times the requirement of its recursion. -/
 theorem recursor_inv {ρ ϱ : Multiplicity} {M : Target n} {Ns : TargetBranches n} :
     {o : Multiplicity} → {M' : Target n} →
       Target.Ownership Ω φ o M' → M' = .recursor ρ ϱ M Ns →
@@ -69,8 +64,6 @@ theorem recursor_inv {ρ ϱ : Multiplicity} {M : Target n} {Ns : TargetBranches 
   | _, _, .var _, h | _, _, .const .., h | _, _, .erased _, h | _, _, .ctor _, h
   | _, _, .obs .., h | _, _, .corec .., h => nomatch h
 
-/-- An observation has an ownership below that of its term times the value of the ownership of the
-result of its destructor. -/
 theorem obs_inv {M : Target n} {i c : Nat} {ψ : ResultOwnership Multiplicity c}
     {ς : Multiplicity} {Ms : Targets n} :
     {o : Multiplicity} → {M' : Target n} → Target.Ownership Ω φ o M' → M' = .obs M i ψ ς Ms →
@@ -85,8 +78,6 @@ theorem obs_inv {M : Target n} {i c : Nat} {ψ : ResultOwnership Multiplicity c}
   | _, _, .var _, h | _, _, .const .., h | _, _, .erased _, h | _, _, .ctor _, h
   | _, _, .recursor .., h | _, _, .corec .., h => nomatch h
 
-/-- The state of a corecursor satisfies the requirements of its positions, and its branches have
-their ownerships. -/
 theorem corec_inv {Ms : Targets n} {Ps : TargetCorecBranches n} :
     {o : Multiplicity} → {M' : Target n} → Target.Ownership Ω φ o M' → M' = .corec Ms Ps →
       ∃ os, Targets.Ownership Ω φ os Ms ∧ TargetCorecBranches.Ownership Ω φ Ps
@@ -101,7 +92,6 @@ end Target.Ownership
 
 namespace Target.Ownership
 
-/-- A constructor builds a new value, whose ownership is at most `1`. -/
 theorem ctor_le {Ω : Name → Multiplicity} {n : Nat} {φ : MultiplicityVector n} {i : Nat}
     {Ms : Targets n} : {o : Multiplicity} → {M : Target n} → Target.Ownership Ω φ o M →
       M = .ctor i Ms → o ≤ .one
@@ -112,7 +102,6 @@ theorem ctor_le {Ω : Name → Multiplicity} {n : Nat} {φ : MultiplicityVector 
 
 end Target.Ownership
 
-/-- The ownership of each term of a list satisfies the requirement of its position. -/
 theorem Targets.Ownership.get {Ω : Name → Multiplicity} {n : Nat} {φ : MultiplicityVector n} :
     {os : List Multiplicity} → {Ms : Targets n} → Targets.Ownership Ω φ os Ms → {k : Nat} →
       {ϱ : Multiplicity} → Ms.requirements[k]? = some ϱ → ∃ o, os[k]? = some o ∧ ϱ ≤ o
@@ -122,16 +111,12 @@ theorem Targets.Ownership.get {Ω : Name → Multiplicity} {n : Nat} {φ : Multi
     exact ⟨_, rfl, hϱ⟩
   | _, _, .cons _ _ hMs, k + 1, _, h => hMs.get (k := k) (by simpa [Targets.requirements] using h)
 
-/-- Terms that have ownerships have as many ownerships. -/
 theorem Targets.Ownership.length {Ω : Name → Multiplicity} {n : Nat} {φ : MultiplicityVector n} :
     {os : List Multiplicity} → {Ms : Targets n} → Targets.Ownership Ω φ os Ms →
       os.length = Ms.multiplicities.length
   | _, _, .nil => rfl
   | _, _, .cons _ _ hMs => congrArg (· + 1) hMs.length
 
-/-- The ownership of the branches of a recursor gives that of each branch, with the ownership of the
-variable of each recursive result, and the ownerships of the shape of each nested result, with its
-requirements when the recursor runs a recursion through it. -/
 theorem TargetBranches.Ownership.get {Ω : Name → Multiplicity} {n : Nat}
     {φ : MultiplicityVector n} {ρ o o' ς χ : Multiplicity} : {Ns : TargetBranches n} →
     TargetBranches.Ownership Ω φ ρ o o' ς χ Ns → (i : Nat) → {a b : Nat} →
@@ -148,7 +133,6 @@ theorem TargetBranches.Ownership.get {Ω : Name → Multiplicity} {n : Nat}
     exact ⟨hN, hks⟩
   | _, .cons _ _ _ hNs, i + 1, _, _, _, _, _, _, _, h => TargetBranches.Ownership.get hNs i h
 
-/-- The ownership of the branches of a corecursor gives that of each branch. -/
 theorem TargetCorecBranches.Ownership.get {Ω : Name → Multiplicity} {n : Nat}
     {φ : MultiplicityVector n} : {Ps : TargetCorecBranches n} →
     TargetCorecBranches.Ownership Ω φ Ps → (i : Nat) → {k : Resumption} → {b c : Nat} →

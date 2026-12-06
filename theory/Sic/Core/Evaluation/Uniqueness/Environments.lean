@@ -5,9 +5,9 @@ public import Sic.Core.Evaluation.Claims
 /-!
 # Environments
 
-The reach and the claims of an environment under another usage, for the proof of the invariant of
-the uniqueness at run time: the environment of a term whose usage is above the one that its reach
-reads, and the environment of the term of a position.
+This module states what the proof of the invariant of the uniqueness at run time reads of the reach
+and the claims of an environment under another usage: the environment of a term whose usage is above
+the one that its reach reads, and the environment of the term of a position.
 -/
 
 @[expose] public section
@@ -16,8 +16,6 @@ namespace Sic.Core
 
 open Sic.Grading Sic.Math
 
-/-- The reach of an environment for a vector above another keeps the addresses that the frame and
-the environment refer to once at most, and the addresses that the environment does not refer to. -/
 theorem Heap.EnvReach.sub {H : Heap} {g : Heap.Annotation} {n : Nat} {E : List Nat}
     {φ ν ν' : MultiplicityVector n} {U_E F : Demand} (hE : Heap.EnvReach H g E ν U_E)
     (hle : ν ≤ᶜ ν') (hc : ∀ b, Heap.EnvClaims H g E φ ν b → F b + U_E b ≠ .omega) :
@@ -32,10 +30,6 @@ theorem Heap.EnvReach.sub {H : Heap} {g : Heap.Annotation} {n : Nat} {E : List N
       (hU' b) h
   · exact Multiplicity.eq_zero_of_le_of_eq_zero _ _ (hU' b) hb
 
-/-- The term of a position of the multiplicity `π`, in an environment whose reach is that of the
-position and of the rest: its usage, `0` for data at the multiplicity `0`, the reach of the
-environment for it, which refers to no address that the position does not refer to, and to the
-addresses that the term claims once at most with the frame and the rest. -/
 theorem Target.Usage.atPosition {H : Heap} {g : Heap.Annotation} {n : Nat} {E : List Nat}
     {φ ν₁ ν₂ : MultiplicityVector n} {π : Multiplicity} {M : Target n} {U₁ U₂ F : Demand}
     (hν₁ : Target.Usage ν₁ M) (hz : π = .zero → M.IsData)

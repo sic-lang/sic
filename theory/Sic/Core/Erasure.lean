@@ -8,37 +8,38 @@ public import Sic.Math.Set
 /-!
 # Erasure
 
-The erasure of annex 19 of RFC 36, which compiles a term to an untyped target language: `⌊t⌋_S`
-replaces by `↯` the positions of `t` whose grade is in the set `S`, and the set of grades `S^m` of
-the grades that a term checked in the mode `m` does not count gives the extraction, `⌊t⌋_{S^{11ᵐ}}`,
-and the program that the proofs see, `⌊t⌋_{S^{01ᵐ}}`.
+This module defines the erasure of annex 19 of RFC 36, which compiles a term to an untyped target
+language.
+The erasure `⌊t⌋_S` replaces by `↯` the positions of `t` whose grade is in the set `S`.
+The set `S^m` of the grades that a term checked in the mode `m` does not count gives the extraction,
+`⌊t⌋_{S^{11ᵐ}}`, and the program that the proofs see, `⌊t⌋_{S^{01ᵐ}}`.
 The target language has variables, the constants with their qualities and their grades,
 `f.{s̄; p̄}`, a value `↯` that stands for what was erased, the constructors and the recursors of the
 data types, and the observations and the corecursors of the codata types, whose fields, terms,
 arguments and states are positions, erased by their grades.
 It keeps only what its evaluation reads: a constructor and an observation keep the case of their
 constructor and of their destructor in its block, which chooses a branch, since the names are only
-distinct in their type; a branch of a recursor keeps the field of each of its recursive results,
-with the shape of the corecursor that a nested field gives, or none when the result is erased, and a
-branch of a corecursor the number of the entries of the state it resumes, when its destructor is
-recursive.
+distinct in their type.
+A branch of a recursor keeps the field of each of its recursive results, with the shape of the
+corecursor that a nested field gives, or none when the result is erased, and a branch of a
+corecursor the number of the entries of the state it resumes, when its destructor is recursive.
 
 The translation is defined on the terms in a scope of variables only, which the hypothesis
 `Γ.FirstOrder` states: the programs are closed, and the branches of a recursor or of a corecursor
 bind variables, while a second-order variable only appears in the contexts in which the declarations
 are checked.
-A variable thus has no arguments, and the target language has no second-order variables: the
-clause of a second-order variable discharges it by `Γ.FirstOrder`, so that the clauses are those of
-the RFC.
-The new variables of a branch extend the scope, whose length the target language counts, so that
-the erasure of a branch casts its number of variables by `Scope.length_extend_extend`; the
-non-uniform parameters of a branch of a corecursor, which the corecursors do not have yet, have no
+A variable thus has no arguments, and the target language has no second-order variables: the clause
+of a second-order variable discharges it by `Γ.FirstOrder`, so that the clauses are those of the
+RFC.
+The new variables of a branch extend the scope, whose length the target language counts, so that the
+erasure of a branch casts its number of variables by `Scope.length_extend_extend`.
+The non-uniform parameters of a branch of a corecursor, which the corecursors do not have, have no
 variables in the target language.
 
 ADE extract the terms of their type theory, in which the definitions are names, and replace each
-erased part by [`↯`][ADE] or by a term that does not terminate, as its strictness requires; they
-erase the grade [`𝟘`][ADE] only, in the mode [`𝟙ᵐ`][ADE], while the erasure here is stated for every
-set of grades.
+erased part by [`↯`][ADE] or by a term that does not terminate, as its strictness requires.
+They erase the grade [`𝟘`][ADE] only, in the mode [`𝟙ᵐ`][ADE], while the erasure here is stated for
+every set of grades.
 -/
 
 @[expose] public section
@@ -50,23 +51,20 @@ open Sic.Grading Sic.Math
 /-- The scope `Γ` declares variables only, and no second-order variable. -/
 def Scope.FirstOrder (Γ : Scope) : Prop := ∀ e ∈ Γ, e = .var
 
-/-- The entry of a variable is an entry of its scope. -/
 theorem Var.mem {Γ : Scope} {e : Scope.Entry} : Var Γ e → e ∈ Γ
   | .zero => List.mem_cons_self
   | .succ x => List.mem_cons_of_mem _ x.mem
 
-/-- `k`: the resumption of a branch of a corecursor of the target language: `none`, the RFC's `⊥`,
-when its destructor is not recursive, `unpack n` when the branch resumes a state of `n` entries,
-which it unpacks from the new state that its position packs, and `erased n`, the RFC's `↯ₙ`, when
-the branch resumes a state of `n` entries that the erasure erases, the corecursor having a grade
-in the erased set, so that its new state is not read.
+/-- `k`: the resumption of a branch of a corecursor of the target language.
 RFC: `\mathsf{syntax}_k` -/
 inductive Resumption where
-  /-- `⊥`. -/
+  /-- `⊥`: the destructor of the branch is not recursive. -/
   | none
-  /-- `n`. -/
+  /-- `n`: the branch resumes a state of `n` entries, which it unpacks from the new state that its
+  position packs. -/
   | unpack (n : Nat)
-  /-- `↯ₙ`. -/
+  /-- `↯ₙ`: the branch resumes a state of `n` entries that the erasure erases, the corecursor having
+  a grade in the erased set, so that its new state is not read. -/
   | erased (n : Nat)
 
 /-- `k₁ ⊑ k₂`: a resumption is less defined than another, itself or, for an erased state, the
@@ -80,21 +78,18 @@ def Resumption.ofArity (e : Bool) : Option Nat → Resumption
   | .none => .none
   | .some n => if e then .erased n else .unpack n
 
-/-- The first resumptions of two lists of resumptions less defined at each position are. -/
 theorem Resumption.headD_lessDefined {ks₁ ks₂ : List Resumption}
     (hk : ∀ i, Resumption.LessDefined (ks₂.getD i .none) (ks₁.getD i .none)) :
     Resumption.LessDefined (ks₂.headD .none) (ks₁.headD .none) := by
   have h := hk 0
   cases ks₁ <;> cases ks₂ <;> exact h
 
-/-- The other resumptions of two lists of resumptions less defined at each position are. -/
 theorem Resumption.tail_lessDefined {ks₁ ks₂ : List Resumption}
     (hk : ∀ i, Resumption.LessDefined (ks₂.getD i .none) (ks₁.getD i .none)) :
     ∀ i, Resumption.LessDefined (ks₂.tail.getD i .none) (ks₁.tail.getD i .none) := fun i => by
   have h := hk (i + 1)
   cases ks₁ <;> cases ks₂ <;> exact h
 
-/-- The resumption of a state erased by a larger set of grades is less defined. -/
 theorem Resumption.ofArity_lessDefined {e₁ e₂ : Bool} (h : e₁ = true → e₂ = true) :
     (o : Option Nat) → Resumption.LessDefined (Resumption.ofArity e₂ o) (Resumption.ofArity e₁ o)
   | .none => .inl rfl
@@ -105,7 +100,6 @@ theorem Resumption.ofArity_lessDefined {e₁ e₂ : Bool} (h : e₁ = true → e
     · exact .inr ⟨n, rfl, rfl⟩
     · exact .inl rfl
 
-/-- The resumptions of the same destructors, erased by a larger set of grades, are less defined. -/
 theorem Resumption.map_ofArity_lessDefined {α : Type} {e₁ e₂ : Bool} (h : e₁ = true → e₂ = true)
     (f : α → Option Nat) : (os : List α) → ∀ i, Resumption.LessDefined
       ((os.map fun o => Resumption.ofArity e₂ (f o)).getD i .none)
@@ -145,8 +139,8 @@ inductive Target : Nat → Type where
 
 /-- `M̄ = (M₁ ▶ π₁ ◀ ϱ₁, …, Mₐ ▶ πₐ ◀ ϱₐ)`: terms of the target language, the first one first, each
 stored at the multiplicity `π` of the position that holds its value, a field, an argument or an
-entry of a state, which bounds the uses of the value through this position, and with the
-requirement `ϱ` of the position on the ownership of the value, at run time.
+entry of a state, which bounds the uses of the value through this position, and with the requirement
+`ϱ` of the position on the ownership of the value, at run time.
 RFC: `\mathsf{syntax}_{\bar M}` -/
 inductive Targets : Nat → Type where
   /-- `()`. -/
@@ -154,13 +148,13 @@ inductive Targets : Nat → Type where
   /-- `(M ▶ π ◀ ϱ, M̄)`. -/
   | cons {n : Nat} (π ϱ : Multiplicity) (M : Target n) (Ms : Targets n) : Targets n
 
-/-- `N̄`: the branches of a recursor of the target language, in order; the branch
-`(x̄ ▶ π̄ ◀ κ̄; ȳ ▶ π̄' ← w̄). N` is a term over a new variable for each of the `a` fields and of
-the `b` recursive results, of the multiplicities `π̄` and `π̄'` at run time, each variable of a
-field with the coefficient `κ` of its ownership, which multiplies the ownership of the term of the
-recursor, at run time, and `w̄` gives, for each recursive result, the result that it computes: the
-recursor on a recursive field, the corecursor of a lifting on a nested field, with its shape, or
-nothing when the result is erased.
+/-- `N̄`: the branches of a recursor of the target language, in order.
+The branch `(x̄ ▶ π̄ ◀ κ̄; ȳ ▶ π̄' ← w̄). N` is a term over a new variable for each of the `a`
+fields and of the `b` recursive results, of the multiplicities `π̄` and `π̄'` at run time, each
+variable of a field with the coefficient `κ` of its ownership, which multiplies the ownership of the
+term of the recursor, at run time, and `w̄` gives, for each recursive result, the result that it
+computes: the recursor on a recursive field, the corecursor of a lifting on a nested field, with its
+shape, or nothing when the result is erased.
 RFC: `\mathsf{syntax}_{\bar N}` -/
 inductive TargetBranches : Nat → Type where
   /-- `()`. -/
@@ -170,12 +164,12 @@ inductive TargetBranches : Nat → Type where
       (ks : Fin b → RecursiveResult) (N : Target (n + (a + b))) (Ns : TargetBranches n) :
       TargetBranches n
 
-/-- `P̄`: the branches of a corecursor of the target language, in order; the branch
-`(ȳ ▶ π̄ ◀ ϱ̄; z̄ ▶ π̄' ◀ ϱ̄' ↻ k ◀ ψ ◀ ς). P` is a term over a new variable for each of the `b`
-entries of the state and of the `c` arguments, of the multiplicities `π̄` and `π̄'` and of the
-requirements `ϱ̄` and `ϱ̄'` of their entries at run time, `k` is its resumption, `ψ` the ownership
-of the result of its destructor and `ς` the ownership that its destructor requires of the value that
-it observes, at run time.
+/-- `P̄`: the branches of a corecursor of the target language, in order.
+The branch `(ȳ ▶ π̄ ◀ ϱ̄; z̄ ▶ π̄' ◀ ϱ̄' ↻ k ◀ ψ ◀ ς). P` is a term over a new variable for each of
+the `b` entries of the state and of the `c` arguments, of the multiplicities `π̄` and `π̄'` and of
+the requirements `ϱ̄` and `ϱ̄'` of their entries at run time, `k` is its resumption, `ψ` the
+ownership of the result of its destructor and `ς` the ownership that its destructor requires of the
+value that it observes, at run time.
 RFC: `\mathsf{syntax}_{\bar P}` -/
 inductive TargetCorecBranches : Nat → Type where
   /-- `()`. -/
@@ -253,8 +247,8 @@ inductive TargetBranches.Occurs : {n : Nat} → Fin n → TargetBranches n → P
       {Ns : TargetBranches n} (h : TargetBranches.Occurs x Ns) :
       TargetBranches.Occurs x (.cons a b πs κs πs' ks N Ns)
 
-/-- The variable `x` occurs in one of the branches of a corecursor, under their new variables,
-which shift it. -/
+/-- The variable `x` occurs in one of the branches of a corecursor, under their new variables, which
+shift it. -/
 inductive TargetCorecBranches.Occurs : {n : Nat} → Fin n → TargetCorecBranches n → Prop where
   /-- In the first branch.
   RFC: `\mathsf{occurs}_{\bar P}.P` -/
@@ -275,8 +269,7 @@ end
 
 mutual
 
-/-- The term of the target language is data: it is built of constructors and of `↯` only, and has
-no variable. -/
+/-- The term of the target language is data. -/
 inductive Target.IsData : {n : Nat} → Target n → Prop where
   /-- `↯` is data.
   RFC: `\mathsf{data}_M.\text{↯}` -/
@@ -322,15 +315,14 @@ inductive Target.LessDefined : {n : Nat} → Target n → Target n → Prop wher
       (h : Target.LessDefined M N) (hs : TargetBranches.LessDefined Ms Ns) :
       Target.LessDefined (.recursor ρ ϱ M Ms) (.recursor ρ ϱ N Ns)
   /-- A recursor on data whose recursion requires `ω`, which states nothing, such as a recursor on
-  the term of the skeleton of the type of its term, which holds nothing but what this type gives,
-  is less defined than a recursor on any term, of more defined branches, whatever the requirement
-  of its recursion.
+  the term of the skeleton of the type of its term, which holds nothing but what this type gives, is
+  less defined than a recursor on any term, of more defined branches, whatever the requirement of
+  its recursion.
   RFC: `{\sqsubseteq}.\mathsf{rec}_{\mathsf{data}}` -/
   | data {n : Nat} {ρ ϱ : Multiplicity} {M N : Target n} {Ms Ns : TargetBranches n}
       (h : Target.IsData M) (hs : TargetBranches.LessDefined Ms Ns) :
       Target.LessDefined (.recursor ρ .omega M Ms) (.recursor ρ ϱ N Ns)
-  /-- An observation is less defined than the same observation of a more defined term and
-  arguments.
+  /-- An observation is less defined than the same observation of a more defined term and arguments.
   RFC: `{\sqsubseteq}.d` -/
   | obs {n : Nat} {M N : Target n} {i c : Nat} {ψ : ResultOwnership Multiplicity c}
       {ς : Multiplicity} {Ms Ns : Targets n} (h : Target.LessDefined M N)
@@ -388,7 +380,6 @@ end
 
 @[inherit_doc] infix:50 " ⊑ " => Target.LessDefined
 
-/-- A scope of variables extended by variables is a scope of variables. -/
 theorem Scope.FirstOrder.extend {Γ : Scope} (hΓ : Γ.FirstOrder) :
     (a : Nat) → (Γ.extend a).FirstOrder
   | 0 => hΓ
@@ -429,8 +420,6 @@ def Skeleton.targets {n : Nat} : List Skeleton → Targets n
 
 end
 
-/-- The terms that skeletons stand for are those of the list of these terms, each at the
-multiplicity `0`. -/
 theorem Skeleton.targets_eq_ofList {n : Nat} :
     (ks : List Skeleton) →
       (Skeleton.targets ks : Targets n) = Targets.ofList (ks.map fun k => (.zero, k.target))
@@ -451,14 +440,10 @@ def Targets.requirements {n : Nat} : Targets n → List Multiplicity
   | .cons _ ϱ _ Ms => ϱ :: Ms.requirements
 
 /-- `π_l`: the multiplicity at run time of the variable of a field of grade `p` in a branch of a
-recursor of grade `r`, given the recursive result that names the field, when one does and the grades
-`ē` of the results have an element for it, with its grade `e`: the uses at run time of the field
-that the recursor gives, `run(r · p)`, minus those of the recursion on the field, `run(e · r)` for
-the recursor on the field itself and `run(e) · (factor(Ξ) · run(r))` for the corecursor of the shape
-`Ξ` of a nested field, which runs the recursor on the observations of the field as often as its
-factor allows at each read of the result, the least multiplicity that the usage allows the variable;
-a field that no result names has `run(r · p)`, as does a field whose result has no grade, and a
-field without grade, in a term that no declaration types, has `ω`, which states nothing.
+recursor of grade `r`, given the recursive result that names the field, with its grade `e`: the uses
+at run time of the field that the recursor gives minus those of the recursion on the field, the
+least multiplicity that the usage allows the variable.
+A field without grade, in a term that no declaration types, has `ω`, which states nothing.
 RFC: `\mathsf{erase}_{\bar u}.\pi` -/
 def _root_.Sic.Grading.Grade.fieldMultiplicity (r : Grade) :
     Option Grade → Option (RecursiveResult × Grade) → Multiplicity
@@ -468,24 +453,21 @@ def _root_.Sic.Grading.Grade.fieldMultiplicity (r : Grade) :
   | none, _ => .omega
 
 /-- `κ_l`: the coefficient at run time of the ownership of the variable of a field of the parameter
-`p`, grade `q` and requirement `r'`, in a branch of a recursor of grade `r`, which multiplies the
-ownership of the term of the recursor: the value that the field requires, `r'`, is used `r · q`
-times through the variable, `run(r' · (r · q))`; a field without parameter, in a term that no
-declaration types, has `ω`, which states nothing.
+`p` in a branch of a recursor of grade `r`, which multiplies the ownership of the term of the
+recursor.
+A field without parameter, in a term that no declaration types, has `ω`, which states nothing.
 RFC: `\mathsf{erase}_{\bar u}.\kappa` -/
 def _root_.Sic.Grading.Grade.fieldCoefficient (r : Grade) : Option Parameter → Multiplicity
   | some p => (p.requirement * (r * p.usage)).run
   | none => .omega
 
-/-- The ownership `ψ` of the result of a destructor read for `c` arguments: its constant, and the
-coefficient of each of the first `c` variables of its telescope, none for an argument beyond them,
-in a term that no declaration types. -/
+/-- The ownership `ψ` of the result of a destructor read for `c` arguments. -/
 def ResultOwnership.toArity {α : Type} {n : Nat} (ψ : ResultOwnership α n) (c : Nat) :
     ResultOwnership α c :=
   ⟨ψ.constant, fun j => if h : (j : Nat) < n then ψ.coefficient ⟨j, h⟩ else none⟩
 
-/-- The parameters of no argument, the ownership of a result that has no constant and no factor,
-and the requirement `ωω` on the value observed, which states nothing, which a destructor that the
+/-- The parameters of no argument, the ownership of a result that has no constant and no factor, and
+the requirement `ωω` on the value observed, which states nothing, which a destructor that the
 signature does not give has. -/
 def ResultOwnership.noArguments :
     Σ ps : List Parameter, ResultOwnership Grade ps.length × Grade :=
@@ -495,26 +477,16 @@ mutual
 
 /--
 `⌊t⌋_S`: the erasure of a term of a scope of variables, which replaces by `↯` the positions whose
-grade is in `S`: `U_l`, `Ω_l` and the instances `T` are erased, a variable is kept, a constant
-`f.{s̄; l̄; p̄}` keeps its qualities and its grades, `f.{s̄; p̄}`, a constructor keeps its case and
-its fields, each at the parameter of its field, a recursor keeps the multiplicity at run time of its
-grade, the requirement at run time `run(r̂)` of its recursion on its block, its term, at its grade,
-or, when its grade is erased, `ω`, which states nothing, and the term of the skeleton of its type,
-and its branches, without its instance and its motives, an observation keeps its term, the case of
-its destructor, the ownership at run time of its result and its arguments, each at the parameter of
-its argument, a corecursor keeps its state, each entry at its grade times the grade of the
-corecursor, and its branches, without its instance and its states, an equality `t ∼.{s; l}_A u` and
-the proofs `refl.{s; l}_A(t)`, `propext.{l}(A, B, x. t, y. u)` and
-`coind(T, t₁, t₂, (x₁, x₂). Ā, t, ḡ)` are erased, and a transport `transp(A, t₁, t₂, x. C, t, u)`
-keeps only its term `u`; a second-order variable has no erasure, since the scope has none.
+grade is in `S`.
+A second-order variable has no erasure, since the scope has none.
 The cases, the parameters of the fields, of the arguments and of the entries of the state, the
-ownerships of the results of the destructors, the recursive results of the branches, with the
-shapes of the nested fields, and the states that the branches resume are those of the declarations
-in the signature `sig`; a constructor or an observation whose case the signature does not give,
-and a field, an argument or an entry whose parameter it does not give, in a term that no
-declaration types, are erased.
-Whether a grade is in `S` decides the erasure of its position, so that `S` is decidable, as the
-sets `S^m` are.
+ownerships of the results of the destructors, the recursive results of the branches, with the shapes
+of the nested fields, and the states that the branches resume are those of the declarations in the
+signature `sig`.
+A constructor or an observation whose case the signature does not give, and a field, an argument or
+an entry whose parameter it does not give, in a term that no declaration types, are erased.
+Whether a grade is in `S` decides the erasure of its position, so that `S` is decidable, as the sets
+`S^m` are.
 RFC: `\mathsf{erase}_t`
 
 ADE: [`erase′`][ADE], in `Graded/Erasure/Extraction.agda`.
@@ -557,9 +529,9 @@ def Term.erase (sig : Signature) (S : Set Grade) [DecidablePred (· ∈ S)] {k :
   | .transp _ _ _ _ _ u => u.erase sig S hΓ
 
 /-- `⌊t̄⌋_{S, p̄}`: the erasure of the fields of a constructor, of the arguments of an observation
-or of the state of a corecursor, each at its parameter in `ps`, of grade `p` and requirement `r`,
-stored at the multiplicity `run(p)` and the requirement `run(r)`; a term without parameter is
-erased, and stored at `ω` and at the requirement `ω`, which state nothing.
+or of the state of a corecursor, each at its parameter in `ps`.
+A term without parameter is erased, and stored at the multiplicity and the requirement `ω`, which
+state nothing.
 RFC: `\mathsf{erase}_{\bar t}` -/
 def Terms.erase (sig : Signature) (S : Set Grade) [DecidablePred (· ∈ S)] {k : Nat} {Γ : Scope}
     (hΓ : Γ.FirstOrder) : Terms k Γ → List Parameter → Targets Γ.length
@@ -571,13 +543,9 @@ def Terms.erase (sig : Signature) (S : Set Grade) [DecidablePred (· ∈ S)] {k 
 
 /-- `⌊ū⌋_{S, r, w̄̄, p̄̄}`: the erasure of the branches of a recursor of grade `r`, under their new
 variables, each with what computes each of its recursive results, in the recursive results `ws` of
-its constructor, or `⊥` when the grade of the result is in `S`, so that the result is not computed,
-or when its constructor gives no result at its position, in a term that no declaration types; the
-variable of a field of grade `p`, in the grades `fs` of the fields of its constructor, has the
-multiplicity that `Grade.fieldMultiplicity` gives it from the first recursive result of `ws` that
-names the field and has a grade `e` in the grades `gs` of the results, and the coefficient of
-ownership `run(r' · (r · p))`, where `r'` is the requirement of the field, and the variable of a
-recursive result of grade `e` the multiplicity `run(e)`.
+its constructor.
+A result whose grade is in `S` is not computed, `⊥`, nor one that its constructor does not give, in
+a term that no declaration types.
 RFC: `\mathsf{erase}_{\bar u}` -/
 def Branches.erase (sig : Signature) (S : Set Grade) [DecidablePred (· ∈ S)] {k : Nat} {Γ : Scope}
     (hΓ : Γ.FirstOrder) (r : Grade) :
@@ -594,16 +562,12 @@ def Branches.erase (sig : Signature) (S : Set Grade) [DecidablePred (· ∈ S)] 
       (us.erase sig S hΓ r ws.tail fs.tail)
 
 /-- `⌊ḡ⌋_{S, p̄, k̄, q̄̄}`: the erasure of the branches of a corecursor, under their new variables,
-each at the grade `p` of its destructor in `ps`, with its resumption in `ks`; the variable of an
-entry of its state or of an argument whose parameter in `pss` has the grade `q` has the multiplicity
+each at the grade `p` of its destructor in `ps`, with its resumption in `ks`.
+The variable of an entry of its state or of an argument of the grade `q` has the multiplicity
 `run(⌜11ᵐ ⊙ p⌝ · q)`, the grade that the usage gives it at run time, which is `0` when `p` has no
-use at run time, since no observation then runs the branch, and the requirement at run time of its
-parameter, and `ω` for both when the parameter is not given, in a term that no declaration types;
-the branch has the ownership at run time of the result of its destructor in `pss` and the ownership
-at run time that its destructor requires of the value that it observes; a branch without grade, or
-with non-uniform parameters, which the corecursors do not have yet, is erased, its variables have
-the multiplicity and the requirement `ω`, its result an ownership without constant and without
-factor, and it requires `ω`, which states nothing.
+use at run time, since no observation then runs the branch.
+A branch without grade, or with non-uniform parameters, which the corecursors do not have, is
+erased, and states nothing of its variables, of its result and of the value that it observes.
 RFC: `\mathsf{erase}_{\bar g}` -/
 def DestructorBranches.erase (sig : Signature) (S : Set Grade) [DecidablePred (· ∈ S)] {k : Nat}
     {Γ : Scope} (hΓ : Γ.FirstOrder) :
@@ -632,29 +596,31 @@ def DestructorBranches.erase (sig : Signature) (S : Set Grade) [DecidablePred (�
 
 end
 
-/-! ## Properties -/
+/-! ## Casts
 
-/-- A cast of the number of variables keeps a term less defined than another. -/
+A cast of the number of variables keeps the order of definedness of the target language. -/
+
 theorem Target.LessDefined.cast {n n' : Nat} (h : n = n') {M N : Target n} (hMN : M ⊑ N) :
     (h ▸ M : Target n') ⊑ h ▸ N := by
   subst h
   exact hMN
 
-/-- The terms of a list are stored at the multiplicities of the list. -/
+/-! ## Multiplicities and Requirements
+
+The positions that the erasure builds from a list or from the arguments of a term have the
+multiplicities and the requirements at run time that their source gives them. -/
+
 theorem Targets.multiplicities_ofList {n : Nat} :
     (Ms : List (Multiplicity × Target n)) → (Targets.ofList Ms).multiplicities = Ms.map (·.1)
   | [] => rfl
   | _ :: Ms => congrArg (_ :: ·) (Targets.multiplicities_ofList Ms)
 
-/-- The terms of a list are stored at the requirement `ω`. -/
 theorem Targets.requirements_ofList {n : Nat} :
     (Ms : List (Multiplicity × Target n)) →
       (Targets.ofList Ms).requirements = Ms.map fun _ => .omega
   | [] => rfl
   | _ :: Ms => congrArg (_ :: ·) (Targets.requirements_ofList Ms)
 
-/-- The erasure of the arguments of parameters, each at its parameter, stores each at the
-multiplicity at run time of the grade of its parameter. -/
 theorem Args.multiplicities_erase (sig : Signature) (S : Set Grade) [DecidablePred (· ∈ S)]
     {k : Nat} {Γ : Scope} (hΓ : Γ.FirstOrder) :
     {ps : List Parameter} → (ts : Args k Γ ps) →
@@ -662,8 +628,6 @@ theorem Args.multiplicities_erase (sig : Signature) (S : Set Grade) [DecidablePr
   | [], .nil => rfl
   | _ :: _, .cons _ ts => congrArg (_ :: ·) (Args.multiplicities_erase sig S hΓ ts)
 
-/-- The erasure of the arguments of parameters, each at its parameter, stores each at the
-requirement at run time of its parameter. -/
 theorem Args.requirements_erase (sig : Signature) (S : Set Grade) [DecidablePred (· ∈ S)]
     {k : Nat} {Γ : Scope} (hΓ : Γ.FirstOrder) :
     {ps : List Parameter} → (ts : Args k Γ ps) →
@@ -671,8 +635,6 @@ theorem Args.requirements_erase (sig : Signature) (S : Set Grade) [DecidablePred
   | [], .nil => rfl
   | _ :: _, .cons _ ts => congrArg (_ :: ·) (Args.requirements_erase sig S hΓ ts)
 
-/-- The erasure of the arguments of parameters, each at its parameter whose grade is mapped by `f`,
-stores each at the multiplicity at run time of this image. -/
 theorem Args.multiplicities_erase_map (sig : Signature) (S : Set Grade) [DecidablePred (· ∈ S)]
     {k : Nat} {Γ : Scope} (hΓ : Γ.FirstOrder) (f : Grade → Grade) :
     {ps : List Parameter} → (ts : Args k Γ ps) →
@@ -681,8 +643,6 @@ theorem Args.multiplicities_erase_map (sig : Signature) (S : Set Grade) [Decidab
   | [], .nil => rfl
   | _ :: _, .cons _ ts => congrArg (_ :: ·) (Args.multiplicities_erase_map sig S hΓ f ts)
 
-/-- The erasure of the arguments of parameters, each at its parameter whose grade is mapped by `f`,
-stores each at the requirement at run time of its parameter. -/
 theorem Args.requirements_erase_map (sig : Signature) (S : Set Grade) [DecidablePred (· ∈ S)]
     {k : Nat} {Γ : Scope} (hΓ : Γ.FirstOrder) (f : Grade → Grade) :
     {ps : List Parameter} → (ts : Args k Γ ps) →
@@ -691,20 +651,25 @@ theorem Args.requirements_erase_map (sig : Signature) (S : Set Grade) [Decidable
   | [], .nil => rfl
   | _ :: _, .cons _ ts => congrArg (_ :: ·) (Args.requirements_erase_map sig S hΓ f ts)
 
-/-- The ownership of a result read for as many arguments as its telescope has is itself. -/
+/-! ## Arities
+
+An ownership of the results keeps its own arity. -/
+
 theorem ResultOwnership.toArity_self {α : Type} {n : Nat} (ψ : ResultOwnership α n) :
     ψ.toArity n = ψ := by
   cases ψ
   simp only [ResultOwnership.toArity, Fin.is_lt, ↓reduceDIte]
 
+/-! ## Data
+
+The terms of the skeletons are data, and data reads no variable. -/
+
 mutual
 
-/-- The term of a skeleton is data. -/
 theorem Skeleton.target_isData {n : Nat} : (k : Skeleton) → (k.target : Target n).IsData
   | .empty => .erased
   | .ctor _ ks => .ctor (Skeleton.targets_isData ks)
 
-/-- The terms of skeletons are data. -/
 theorem Skeleton.targets_isData {n : Nat} :
     (ks : List Skeleton) → (Skeleton.targets ks : Targets n).IsData
   | [] => .nil
@@ -714,13 +679,11 @@ end
 
 mutual
 
-/-- No variable occurs in data. -/
 theorem Target.IsData.not_occurs {n : Nat} {x : Fin n} :
     {M : Target n} → M.IsData → ¬M.Occurs x
   | _, .erased, h => nomatch h
   | _, .ctor hs, .ctor h => Targets.IsData.not_occurs hs h
 
-/-- No variable occurs in terms that are data. -/
 theorem Targets.IsData.not_occurs {n : Nat} {x : Fin n} :
     {Ms : Targets n} → Ms.IsData → ¬Ms.Occurs x
   | _, .nil, h => nomatch h
@@ -728,6 +691,11 @@ theorem Targets.IsData.not_occurs {n : Nat} {x : Fin n} :
   | _, .cons _ hs, .tail ho => Targets.IsData.not_occurs hs ho
 
 end
+
+/-! ## Erasure by More Grades
+
+The erasure by more grades replaces more positions by `↯`, which gives a less defined term of the
+target language. -/
 
 mutual
 
@@ -766,7 +734,6 @@ theorem Term.erase_lessDefined (sig : Signature) {S₁ S₂ : Set Grade} [Decida
           (fun h₁ => decide_eq_true (h r (of_decide_eq_true h₁))) _ _))
   | .transp _ _ _ _ _ u => Term.erase_lessDefined sig h hΓ u
 
-/-- The erasure of fields by a larger set of grades is less defined. -/
 theorem Terms.erase_lessDefined (sig : Signature) {S₁ S₂ : Set Grade} [DecidablePred (· ∈ S₁)]
     [DecidablePred (· ∈ S₂)] (h : S₁ ⊆ S₂) {k : Nat} {Γ : Scope} (hΓ : Γ.FirstOrder) :
     (ts : Terms k Γ) → (ps : List Parameter) →
@@ -782,7 +749,6 @@ theorem Terms.erase_lessDefined (sig : Signature) {S₁ S₂ : Set Grade} [Decid
       simp only [h₂, h₁, ↓reduceIte]
       exact Term.erase_lessDefined sig h hΓ t
 
-/-- The erasure of branches by a larger set of grades is less defined. -/
 theorem Branches.erase_lessDefined (sig : Signature) {S₁ S₂ : Set Grade}
     [DecidablePred (· ∈ S₁)] [DecidablePred (· ∈ S₂)] (h : S₁ ⊆ S₂) {k : Nat} {Γ : Scope}
     (hΓ : Γ.FirstOrder) (r : Grade) : (us : Branches k Γ) → (ws : List (List RecursiveResult)) →
@@ -797,8 +763,6 @@ theorem Branches.erase_lessDefined (sig : Signature) {S₁ S₂ : Set Grade}
       (Target.LessDefined.cast _ (Term.erase_lessDefined sig h ((hΓ.extend a).extend b) u))
       (Branches.erase_lessDefined sig h hΓ r us ws.tail fs.tail)
 
-/-- The erasure of the branches of a corecursor by a larger set of grades, at less defined
-resumptions, is less defined. -/
 theorem DestructorBranches.erase_lessDefined (sig : Signature) {S₁ S₂ : Set Grade}
     [DecidablePred (· ∈ S₁)] [DecidablePred (· ∈ S₂)] (h : S₁ ⊆ S₂) {k : Nat} {Γ : Scope}
     (hΓ : Γ.FirstOrder) : (vs : DestructorBranches k Γ) → (ps : List Grade) →

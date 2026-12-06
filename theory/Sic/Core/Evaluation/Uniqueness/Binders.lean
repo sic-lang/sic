@@ -8,9 +8,9 @@ import Sic.Core.Evaluation.Uniqueness.Positions
 /-!
 # Binders
 
-The reach and the claims of the binders of a branch, for the proof of the invariant of the
-uniqueness at run time: what the unpacking of a value gives of its reach and of its claims, and
-what a term claims through the cells that the evaluation binds for a branch.
+This module states what the proof of the invariant of the uniqueness at run time reads of the reach
+and the claims of the binders of a branch: what the unpacking of a value gives of its reach and of
+its claims, and what a term claims through the cells that the evaluation binds for a branch.
 -/
 
 @[expose] public section
@@ -19,8 +19,6 @@ namespace Sic.Core
 
 open Sic.Grading Sic.Math
 
-/-- The value that packs a state refers to what its entries refer to, each as the references of the
-multiplicity at which the pack stores it. -/
 theorem Unpack.reach {g : Heap.Annotation} : {H : Heap} → {k x : Nat} →
     {πs ϱs : List Multiplicity} → {ss : List Nat} → Unpack H k x πs ϱs ss → {U : Demand} →
       Heap.ValueReach H g x U → ∃ Ss Z, List.Pointwise (Heap.ValueReach H g) ss Ss ∧
@@ -37,8 +35,6 @@ theorem Unpack.reach {g : Heap.Annotation} : {H : Heap} → {k x : Nat} →
       Demand.positions_map_mul, Demand.add_zero, Demand.smul_add]
     ac_rfl
 
-/-- The value that packs a state claims what each entry that the pack stores at the requirement `1`
-and at a multiplicity other than `0` claims. -/
 theorem Unpack.claims {g : Heap.Annotation} {b : Nat} : {H : Heap} → {k x : Nat} →
     {πs ϱs : List Multiplicity} → {ss : List Nat} → Unpack H k x πs ϱs ss → {j s : Nat} →
       {π : Multiplicity} → ss[j]? = some s → πs[j]? = some π → π ≠ .zero →
@@ -58,9 +54,6 @@ theorem Unpack.claims {g : Heap.Annotation} {b : Nat} : {H : Heap} → {k x : Na
       (hu.claims hs hπ₃
         (Multiplicity.right_ne_zero_of_mul _ _ hπ₀) hϱ₃ hb)
 
-/-- What a branch claims through its environment, the cells of its `a + b` variables from the
-address `c` and its scope: what the cell of a variable of a field or of a result that it owns alone
-and reads claims, or what it claims through its scope. -/
 theorem Heap.EnvClaims.bind_cases {H : Heap} {g : Heap.Annotation} {n a b : Nat} {E : List Nat}
     {c : Nat} {φ ν : MultiplicityVector n} {φs πs : Fin a → Multiplicity}
     {φs' πs' : Fin b → Multiplicity} {b' : Nat}

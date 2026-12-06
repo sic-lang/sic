@@ -7,11 +7,11 @@ import Sic.Core.Shape.Results.Lifting
 /-!
 # Shapes in a Signature With More Entries
 
-The shape that a signature gives a type, when it has one, is the shape that a signature with more
-entries before them gives it, when their names are distinct: the shape of a lifting reads the
-entries from the lifting on, which an extension does not change, and the shape of a type, where no
-variable has a position, has no argument without shape at a position, so that the shapes of the
-liftings that it reads are given, and given alike.
+This module states that the shape that a signature gives a type, when it has one, is the shape that
+a signature with more entries before them gives it, when their names are distinct.
+The shape of a lifting reads the entries from the lifting on, which an extension does not change,
+and the shape of a type, where no variable has a position, has no argument without shape at a
+position, so that the shapes of the liftings that it reads are given, and given alike.
 The shapes of the nested fields of a constructor of a block of the signature are then the same in
 the signature with more entries, when each nested field has a shape, as the other fields have none
 in both, and so is the requirement of the recursion of a recursor on the block, which reads them.
@@ -27,9 +27,11 @@ open Sic.Grading
 
 variable {k : Nat} {v : Lifting.Variables} {md : Mode} {ax : Grade → Multiplicity}
 
-/-! ## Shapes of the Liftings -/
+/-! ## Shapes of the Liftings
 
-/-- A lifting that has a shape along the entries of a signature is declared by one of them. -/
+The shapes of the liftings of a signature are those that a signature with more entries before them
+gives them. -/
+
 theorem Signature.mem_of_shapes {D : Name} {qs : List Quality} {ps : List Grade}
     {ms : List (Nat × Shape.Motive)} {σ : Shape × Grade} :
     (sig : Signature) → Signature.shapes v md ax sig D qs ps ms = some σ →
@@ -50,8 +52,6 @@ theorem Signature.mem_of_shapes {D : Name} {qs : List Quality} {ps : List Grade}
     obtain ⟨L', h₁, h₂⟩ := Signature.mem_of_shapes sig h
     exact ⟨L', List.mem_cons_of_mem _ h₁, h₂⟩
 
-/-- A lifting that has a shape along the entries of a signature has the same shape along the
-entries of a signature with more entries before them, whose names are distinct. -/
 theorem Signature.shapes_append_of_eq_some {sig pre : Signature} (hd : (pre ++ sig).Distinct)
     {D : Name} {qs : List Quality} {ps : List Grade} {ms : List (Nat × Shape.Motive)}
     {σ : Shape × Grade} (h : Signature.shapes v md ax sig D qs ps ms = some σ) :
@@ -59,13 +59,12 @@ theorem Signature.shapes_append_of_eq_some {sig pre : Signature} (hd : (pre ++ s
   obtain ⟨L, hL, hn⟩ := Signature.mem_of_shapes sig h
   rw [Signature.shapes_append hL hn pre hd, h]
 
-/-! ## Shapes of the Types -/
+/-! ## Shapes of the Types
+
+The shape of a type is the same in a signature with more entries. -/
 
 mutual
 
-/-- A type, where no variable has a position, keeps the shape that it has where `lookup₁` gives the
-shapes of the liftings, where `lookup₂` gives them, when `lookup₂` gives each shape that `lookup₁`
-gives: each instance at a nesting with positions has its arguments at a position with shapes. -/
 theorem Term.shape_of_extends {lookup₁ lookup₂ : Shape.Lookup}
     {block : Name → Option Shape.Motive}
     (hl : ∀ D qs ps ms σ, lookup₁ D qs ps ms = some σ → lookup₂ D qs ps ms = some σ) :
@@ -101,9 +100,6 @@ theorem Term.shape_of_extends {lookup₁ lookup₂ : Shape.Lookup}
   | _, _, _, _, .obs _ _ _ _ _ _ _ _, _, h => nomatch h
   | _, _, _, _, .corec _ _ _ _ _ _ _ _ _, _, h => nomatch h
 
-/-- The arguments of an instance, where no variable has a position, keep the shapes that they have
-where `lookup₁` gives the shapes of the liftings, where `lookup₂` gives them, when `lookup₂` gives
-each shape that `lookup₁` gives: an argument at no position has no shape whatever the liftings. -/
 theorem InstanceArgs.shapes_of_extends {lookup₁ lookup₂ : Shape.Lookup}
     {block : Name → Option Shape.Motive}
     (hl : ∀ D qs ps ms σ, lookup₁ D qs ps ms = some σ → lookup₂ D qs ps ms = some σ) :
@@ -121,7 +117,6 @@ theorem InstanceArgs.shapes_of_extends {lookup₁ lookup₂ : Shape.Lookup}
       rw [Term.shape_of_extends hl hν' B hB]
       rfl
     | none =>
-      -- An argument without shape is at no position, where no lifting gives it one.
       rw [InstanceArgs.shapes, h₀, hB] at h
       simp only at h
       split at h
@@ -133,10 +128,11 @@ theorem InstanceArgs.shapes_of_extends {lookup₁ lookup₂ : Shape.Lookup}
 
 end
 
-/-! ## Shapes of the Nested Fields -/
+/-! ## Shapes of the Nested Fields
 
-/-- The skeleton of a type that an entry of a signature declares is the same along the entries of a
-signature with more entries before them, whose names are distinct. -/
+The shapes of the nested fields of a constructor are the same in a signature with more entries, when
+each nested field has one. -/
+
 theorem Signature.skeleton_append {sig pre : Signature} (hd : (pre ++ sig).Distinct) {e₀ : Entry}
     (he₀ : e₀ ∈ sig) {D : Name} (hD : D ∈ e₀.names) (qs : List Quality) (ps : List Grade) :
     (pre ++ sig).skeleton D qs ps = sig.skeleton D qs ps := by
@@ -147,8 +143,6 @@ theorem Signature.skeleton_append {sig pre : Signature} (hd : (pre ++ sig).Disti
     (Signature.Distinct.suffix pre hd).findSome?_eq he₀ hD
       fun e he => hf e (List.mem_append_right pre he)]
 
-/-- The shapes of the types of a block that an entry of a signature declares are the same along the
-entries of a signature with more entries before them, whose names are distinct. -/
 theorem Signature.blockShapes_append {sig pre : Signature} (hd : (pre ++ sig).Distinct)
     {decl : TypeDeclaration} (hdecl : .typeDeclaration decl ∈ sig) (qs : List Quality)
     (ps : List Grade) (χ : Grade) :
@@ -159,18 +153,11 @@ theorem Signature.blockShapes_append {sig pre : Signature} (hd : (pre ++ sig).Di
   · next hD => rw [Signature.skeleton_append hd hdecl hD]
   · rfl
 
-/-- A type at a position has the shape that the shapes of the types of the block give it, or that of
-its variable, whatever the shapes of the liftings. -/
 theorem Term.shape_direct {lookup₁ lookup₂ : Shape.Lookup} {block : Name → Option Shape.Motive}
     {Γ : Scope} {ν : Nesting Shape.Motive Γ} (E : Name) (A : Term k Γ) :
     A.shape v lookup₁ block @ν (.direct E) = A.shape v lookup₂ block @ν (.direct E) := by
   cases A <;> rfl
 
-/-- The shapes of the nested results of the fields of a telescope are the same where `lookup₂`
-gives the shapes of the liftings as where `lookup₁` does, when `lookup₂` gives each shape that
-`lookup₁` gives and each nested field has a shape where `lookup₁` gives them: a field at no
-position has no shape, and a recursive field the shape of the type of the block, whatever the
-liftings. -/
 theorem Telescope.nestedShapes_of_extends {lookup₁ lookup₂ : Shape.Lookup}
     {block : Name → Option Shape.Motive}
     (hl : ∀ D qs ps ms σ, lookup₁ D qs ps ms = some σ → lookup₂ D qs ps ms = some σ)
@@ -200,9 +187,6 @@ theorem Telescope.nestedShapes_of_extends {lookup₁ lookup₂ : Shape.Lookup}
       | none => rw [hA] at hσ; exact nomatch hσ
       | some s => rw [Term.shape_of_extends hl h₀ A hA]
 
-/-- The shapes of the nested results of the fields of a constructor of a block that an entry of a
-signature declares are the same along the entries of a signature with more entries before them,
-whose names are distinct, when each nested field has a shape along the entries of the signature. -/
 theorem Constructor.nestedShapes_append {sig pre : Signature} (hd : (pre ++ sig).Distinct)
     {decl : TypeDeclaration} (hdecl : .typeDeclaration decl ∈ sig) (qs : List Quality)
     (ps : List Grade) (χ : Grade)
@@ -216,9 +200,6 @@ theorem Constructor.nestedShapes_append {sig pre : Signature} (hd : (pre ++ sig)
   exact Telescope.nestedShapes_of_extends
     (fun _ _ _ _ _ hσ => Signature.shapes_append_of_eq_some hd hσ) decl.names _ h
 
-/-- Each nested field of a constructor of a block that an entry of a signature declares has a shape
-along the entries of a signature with more entries before them, whose names are distinct, when it
-has one along the entries of the signature. -/
 theorem Constructor.NestedHaveShapes.append {sig pre : Signature} (hd : (pre ++ sig).Distinct)
     {decl : TypeDeclaration} (hdecl : .typeDeclaration decl ∈ sig) {qs : List Quality}
     {ps : List Grade} {χ : Grade}
@@ -230,9 +211,6 @@ theorem Constructor.NestedHaveShapes.append {sig pre : Signature} (hd : (pre ++ 
   rw [Constructor.nestedShapes_append hd hdecl qs ps χ h]
   exact h l ns hl
 
-/-- A field of a telescope whose recursive result has the shape of a lifting is nested, when the
-types of the block have the shape of the recursor itself: a field at no position has no shape, and
-a recursive field the shape of the type of its block. -/
 theorem Telescope.nest_of_nestedShapes {lookup : Shape.Lookup}
     {block : Name → Option Shape.Motive}
     (hb : ∀ D μ, block D = some μ → ∃ K, μ.next = .recursor K) (names : List Name) :
@@ -280,7 +258,6 @@ theorem Telescope.nest_of_nestedShapes {lookup : Shape.Lookup}
       | propExt _ _ _ _ _ => exact nomatch h
       | coind _ _ _ _ _ _ _ _ _ _ => exact nomatch h
 
-/-- A field of a constructor whose recursive result has the shape of a lifting is nested. -/
 theorem Constructor.nest_of_nestedShapes {j g k' : Nat} {Δ : Scope} {sig : Signature}
     {names : List Name} {qs : List Quality} {ps : List Grade} {χ : Grade}
     {con : Constructor j g k' Δ} {I : Instance j g} {l : Nat} {σ : Shape}
@@ -292,11 +269,11 @@ theorem Constructor.nest_of_nestedShapes {j g k' : Nat} {Δ : Scope} {sig : Sign
     · cases hD; exact ⟨_, rfl⟩
     · exact nomatch hD) names _ h
 
-/-! ## Requirement of the Recursion -/
+/-! ## Requirement of the Recursion
 
-/-- The requirement of the recursion of a recursor on a block that an entry of a signature declares,
-whose nested fields have shapes, is the same along the entries of a signature with more entries
-before them, whose names are distinct. -/
+The requirement of the recursion on a block is the same in a signature with more entries, when each
+nested field has a shape. -/
+
 theorem TypeDeclaration.recursionRequirement_append {sig pre : Signature}
     (hd : (pre ++ sig).Distinct) {decl : TypeDeclaration} (hdecl : .typeDeclaration decl ∈ sig)
     {v : Lifting.Variables} {m : Mode} {χ : Grade} {qs : List Quality} {ps : List Grade}
@@ -315,9 +292,6 @@ theorem TypeDeclaration.recursionRequirement_append {sig pre : Signature}
   exact Grade.ext (by simp only [Parameter.recursion]; rw [hn Grade.run (by simp)])
     (by simp only [Parameter.recursion]; rw [hn Grade.total (by simp)])
 
-/-- The nested fields of the constructors of a block that an entry of a signature declares have
-shapes along the entries of a signature with more entries before them, whose names are distinct,
-when they have shapes along the entries of the signature. -/
 theorem TypeDeclaration.NestedHaveShapes.append {sig pre : Signature}
     (hd : (pre ++ sig).Distinct) {decl : TypeDeclaration} (hdecl : .typeDeclaration decl ∈ sig)
     {v : Lifting.Variables} {m : Mode} {χ : Grade} {qs : List Quality} {ps : List Grade}

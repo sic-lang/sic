@@ -5,9 +5,9 @@ public import Sic.Core.Erasure.Usage
 /-!
 # Ownership of the Target Language
 
-The ownership of the target language of annex 19 of RFC 36, `Ω; φ ⊢ M ◀ o`: the value of the term
-`M` has the ownership `o` at run time, a multiplicity, given the ownership `φ` of each variable and
-the ownership `Ω` of each constant.
+This module defines the ownership of the target language of annex 19 of RFC 36, `Ω; φ ⊢ M ◀ o`: the
+value of the term `M` has the ownership `o` at run time, a multiplicity, given the ownership `φ` of
+each variable and the ownership `Ω` of each constant.
 It follows the ownership of annex 18 on the run-time components that the target language keeps: the
 requirements of the positions, the coefficients of the variables of the fields of the branches of
 the recursors, the requirements of the variables of the branches of the corecursors, the ownerships
@@ -18,9 +18,10 @@ in every case: the erasure stores no position whose requirement the source does 
 ownership a result reads.
 A recursor whose branches have nested results also gives them the ownership `ς` that the destructors
 of the liftings require of the value that they observe, and the ownership `χ` of their results that
-are motives: the corecursor of a nested result captures the scope, which its observations see at
-`ς · φ`, and runs the recursor on the observations of the field, whose results have the ownership
-`χ`, so that each branch is checked a second time with the scope at `ς · φ` and the ownership `χ`.
+are motives.
+The corecursor of a nested result captures the scope, which its observations see at `ς · φ`, and
+runs the recursor on the observations of the field, whose results have the ownership `χ`, so that
+each branch is checked a second time with the scope at `ς · φ` and the ownership `χ`.
 ADE have no such judgment.
 -/
 
@@ -104,14 +105,11 @@ inductive Targets.Ownership (Ω : Name → Multiplicity) :
       (hMs : Targets.Ownership Ω φ os Ms) : Targets.Ownership Ω φ (o :: os) (.cons π ϱ M Ms)
 
 /-- `Ω; φ ⊢ N̄ ◀ ρ; o; o'; ς; χ`: each branch of a recursor of the multiplicity `ρ` whose term has
-the ownership `o` has the ownership `o'`, given the ownership `o · κ` of the variable of each field,
-of the coefficient `κ`, and the ownership of each recursive result times its multiplicity `π'`,
-`o' · π'` for a result of the recursor and `1 · π'` for a nested result, a new value; each branch
-has also the ownership `χ` with the scope at `ς · φ` and the results of the recursor at `χ · π'`, as
-the recursions run from a nested result see them, and the shape of each nested result has the
-ownerships `ς` and `χ`, and, when `ρ` times its factor is not `0`, meets the requirements of the
-recursions, and the variable of its field, seen at `ς`, keeps `o`: otherwise the corecursor of the
-result observes the field on no path that the evaluation follows. -/
+the ownership `o` has the ownership `o'`, and the ownership `χ` with the scope at `ς · φ`, as the
+recursions run from a nested result see them.
+When `ρ` times the factor of the shape of a nested result is `0`, the corecursor of the result
+observes the field on no path that the evaluation follows, so that the shape asks nothing of the
+field. -/
 inductive TargetBranches.Ownership (Ω : Name → Multiplicity) :
     {n : Nat} → MultiplicityVector n → Multiplicity → Multiplicity → Multiplicity → Multiplicity →
       Multiplicity → TargetBranches n → Prop where
@@ -134,15 +132,11 @@ inductive TargetBranches.Ownership (Ω : Name → Multiplicity) :
       (hNs : TargetBranches.Ownership Ω φ ρ o o' ς χ Ns) :
       TargetBranches.Ownership Ω φ ρ o o' ς χ (.cons a b πs κs πs' ks N Ns)
 
-/-- `Ω; φ ⊢ P̄ ◀`: each branch of a corecursor has, for all the ownerships `ō` of its arguments that
-satisfy their requirements, the value of the ownership `ψ` of the result of its destructor at `ō`,
-or the ownership `1` of a new value when it resumes the corecursor, given the ownership `ς · φ(x)`
-of each variable `x` of the scope, `ς` times its own, the ownership `ς · ϱ · π` of the variable of
-each entry of the state, of the requirement `ς` of the destructor on the value that it observes, of
-the requirement `ϱ` and of the multiplicity `π`, and `o · π'` of the variable of each argument, of
-the ownership `o` and the multiplicity `π'`; the ownership `ψ` of the result of a destructor whose
-branch resumes the corecursor is a constant, which the term already built of its position
-requires. -/
+/-- `Ω; φ ⊢ P̄ ◀`: each branch of a corecursor has, for all the ownerships of its arguments that
+satisfy their requirements, the ownership of the result of its destructor, or the ownership `1` of a
+new value when it resumes the corecursor.
+The ownership of the result of a destructor whose branch resumes the corecursor is a constant, which
+the term already built of its position requires. -/
 inductive TargetCorecBranches.Ownership (Ω : Name → Multiplicity) :
     {n : Nat} → MultiplicityVector n → TargetCorecBranches n → Prop where
   /-- No branch.
@@ -165,10 +159,11 @@ inductive TargetCorecBranches.Ownership (Ω : Name → Multiplicity) :
 
 end
 
-/-! ## Properties -/
+/-! ## Constant Ownerships of the Results
 
-/-- The value of an ownership that is a constant is the constant, whatever the ownerships of the
-arguments. -/
+An ownership of the results that reads no argument gives its ownership whatever the ownerships of
+the arguments are. -/
+
 theorem ResultOwnership.value_const (χ : Multiplicity) : {n : Nat} → (os : List Multiplicity) →
     (⟨some χ, fun _ => none⟩ : ResultOwnership Multiplicity n).value os = some χ
   | 0, _ => rfl
@@ -179,16 +174,17 @@ theorem ResultOwnership.value_const (χ : Multiplicity) : {n : Nat} → (os : Li
     rw [ResultOwnership.value_const χ (n := n) os]
     rfl
 
+/-! ## Skeletons
+
+The terms of the skeletons, data that the program builds, have the ownership `1` of a new value. -/
+
 mutual
 
-/-- The term that a skeleton stands for has the ownership `1` of a new value. -/
 theorem Skeleton.ownership {Ω : Name → Multiplicity} {n : Nat} {φ : MultiplicityVector n} :
     (k : Skeleton) → Target.Ownership Ω φ .one k.target
   | .empty => .erased _
   | .ctor _ ks => .ctor (Skeleton.ownership_targets ks)
 
-/-- The terms that skeletons stand for have the ownership `1` of a new value, which satisfies the
-requirement `ω` at which they are stored. -/
 theorem Skeleton.ownership_targets {Ω : Name → Multiplicity} {n : Nat}
     {φ : MultiplicityVector n} :
     (ks : List Skeleton) →

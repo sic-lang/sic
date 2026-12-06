@@ -16,19 +16,19 @@ import Sic.Core.Evaluation.Conservation.Usage
 /-!
 # Uniqueness
 
-The uniqueness at run time of annex 20 of RFC 36, on the claims of
+This module states the uniqueness at run time of annex 20 of RFC 36, on the claims of
 `Sic/Core/Evaluation/Claims.lean` and the reaches of `Sic/Core/Evaluation/Paths.lean`.
 
-The invariant, `reach_⇓`, follows a run of a term that has an ownership and a usage: its value has
-a reach that refers to no address of the heap that its environment does not refer to, and, when the
-term is owned alone, each address that its value claims is referred to once at most by its value
-and by a frame of the heap, the reach of what the rest of the program still uses, when each address
-that the term claims through its environment is referred to once at most by the environment and
-the frame.
+The invariant, `reach_⇓`, follows a run of a term that has an ownership and a usage: its value has a
+reach that refers to no address of the heap that its environment does not refer to, and, when the
+term is owned alone, each address that its value claims is referred to once at most by its value and
+by a frame of the heap, the reach of what the rest of the program still uses, when each address that
+the term claims through its environment is referred to once at most by the environment and the
+frame.
 The frame of a subterm adds, to that of the term, the reach of what the term evaluates or reads
 after it, so that a value that a subterm owns alone is reached by nothing that remains.
-The uniqueness at run time, `uniq_⇓`, follows: the frame does not refer to the value of a term
-owned alone.
+The uniqueness at run time, `uniq_⇓`, follows: the frame does not refer to the value of a term owned
+alone.
 
 The modules of `Sic/Core/Evaluation/Uniqueness/` hold the lemmas that the proof of the invariant
 reads, which the RFC does not state.
@@ -42,17 +42,14 @@ namespace Sic.Core
 
 open Sic.Grading Sic.Math
 
-/-! ## Invariant -/
+/-! ## Invariant
+
+The invariant holds of each judgment of the evaluation, with a frame for what the rest of the
+program still uses. -/
 
 mutual
 
-/-- `reach_⇓`: a run of a term of the target language that has an ownership and a usage, in a heap
-whose annotation is valid, keeps the references: its value has a reach, under an annotation that
-extends that of the heap and is valid for the heap of its end, which refers to no address of the
-heap that the environment does not refer to, and, when the term is owned alone, each address that
-its value claims is referred to once at most by its value and a frame `F` of the heap, when each
-address that the term claims through its environment is referred to once at most by the
-environment and the frame.
+/-- `reach_⇓`: a run keeps the references of the heap.
 RFC: `\mathsf{reach}_\Downarrow` -/
 theorem Eval.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ownership Ω) (hP : P.Usage)
     {ϖ : Multiplicity} {n : Nat} {H H' : Heap} {E : List Nat} {M : Target n} {a : Nat}
@@ -152,18 +149,18 @@ theorem Eval.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ownership
         rw [hF b hb, hEχ.toEnvReach.eq_zero b hb]
         rfl) hc₁
     have hEχ₂ := hEχ.toEnvReach.mono hH₁₂ hg₁₂
-    -- At the multiplicity `0`, the term is data, which evaluates to a constructor, a new value of
-    -- an ownership at most `1`.
-    have hθz : ρ = .zero → ∃ o₀, o₀ ≤ .one ∧ o₀ * ϱ = o₁ * ϱ := fun hρ0 => ⟨o₁, by
-      cases hz hρ0 with
-      | erased =>
-        cases hev
-        cases hr with
-        | iota hlook => simp at hlook
-      | ctor _ => exact hoM.ctor_le rfl, rfl⟩
+    have owned_at_most_one_of_zero : ρ = .zero → ∃ o₀, o₀ ≤ .one ∧ o₀ * ϱ = o₁ * ϱ :=
+      fun hρ0 => ⟨o₁, by
+        cases hz hρ0 with
+        | erased =>
+          cases hev
+          cases hr with
+          | iota hlook => simp at hlook
+        | ctor _ => exact hoM.ctor_le rfl, rfl⟩
     obtain ⟨g₃, U, hg₂₃, hg₃, hU, hA, hB⟩ := EvalRec.reach hΩ hP hr hoNs hχ
       (fun h => (Multiplicity.mul_eq_one _ _ h).2)
-      ((by decide : ∀ o ϱ : Multiplicity, o * ϱ * ϱ = o * ϱ) _ _) hθz hg₂ hEχ₂ hUa (F := F)
+      ((by decide : ∀ o ϱ : Multiplicity, o * ϱ * ϱ = o * ϱ) _ _) owned_at_most_one_of_zero hg₂ hEχ₂
+      hUa (F := F)
       (fun b hb => hF b (Nat.le_trans hH₁₂.length_le hb))
       (fun b hb => by
         have hb₁ := hb.of_extends hH₁₂ hg₁₂ hEχ.toEnvReach
@@ -330,10 +327,6 @@ theorem Eval.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ownership
             f + (.zero + (v + .zero)) ≠ .omega) _ _ _ h h1
 termination_by structural h
 
-/-- The invariant of the evaluation of terms: their values have reaches, which refer to no address
-of the heap that the environment does not refer to, and each address that a value of a term owned
-alone, at a position of a multiplicity other than `0`, claims is referred to once at most by the
-values and the frame. -/
 theorem EvalAll.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ownership Ω) (hP : P.Usage)
     {ϖ : Multiplicity} {n : Nat} {H H' : Heap} {E : List Nat} {Ms : Targets n} {as : List Nat}
     {R : List Nat} (h : EvalAll P ϖ H E Ms as H' R) {φ ν : MultiplicityVector n}
@@ -414,8 +407,6 @@ theorem EvalAll.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
           _ _ _ h
 termination_by structural h
 
-/-- The invariant of the elimination of a value by a recursor, whose branches see the value at the
-ownership `θ` at each level of the recursion. -/
 theorem EvalRec.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ownership Ω) (hP : P.Usage)
     {ϖ : Multiplicity} {n : Nat} {H H' : Heap} {E : List Nat} {ρ ϱ : Multiplicity}
     {Ns : TargetBranches n} {a v : Nat} {R : List Nat} (h : EvalRec P ϖ H E ρ ϱ Ns a v H' R)
@@ -435,11 +426,9 @@ theorem EvalRec.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
   | .iota (H₂ := H₂) (i := i) (πs₀ := πs₀) (ϱs₀ := ϱs₀) (as := as) (a' := a') (b := b')
       (πs := πs) (κs := κs) (πs' := πs') (ks := ks) (N := N) (rs := rs) hlook hN hla hπ hκ hϱ
       hres hv => by
-    -- The reach of the constructor, the sum of those of its fields.
     obtain ⟨Us, hUs, rfl, hl₀⟩ := ha.ctor_inv hlook
     obtain ⟨hN_own, hks⟩ := hNs.get _ hN
     obtain ⟨δ, hNu, hχle, hk, hσ⟩ := hχ.get _ hN
-    -- The reads of the scope by the branch and by its recursions.
     obtain ⟨U', hU', hE'⟩ := hE.toEnvSum.le hχle
     obtain ⟨U_δ, Uχs, rfl, hEδ, hEs⟩ := hE'.split
     obtain ⟨Uχ', rfl, hEχ'⟩ := hEs.unsmul
@@ -450,7 +439,6 @@ theorem EvalRec.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
     have hlr := hres.length
     have hlU : as.length = Us.length := hUs.length
     have hlen : (List.ofFn ks).length = (List.ofFn πs').length := by simp
-    -- The checks of the evaluation, on the lists.
     have hπL : ∀ (l : Nat) (π₀ π : Multiplicity), πs₀[l]? = some π₀ →
         (List.ofFn πs)[l]? = some π →
         ρ * π₀ ≤ π + ρ * recursionsAt (List.ofFn ks) (List.ofFn πs') l := fun l π₀ π h₀ h₁ => by
@@ -473,8 +461,7 @@ theorem EvalRec.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
     have hrecL : ∀ (j : Nat) (k : RecursiveResult) (l : Nat), (List.ofFn ks)[j]? = some k →
         k.fieldPosition = some l → l < Us.length :=
       fun j k l h hk => hlU ▸ hres.lt j k l h hk
-    -- A field on which a result recurses is referred to by the value, unless `ρ` is `0`.
-    have hrec0 : ∀ b, ρ.references * (Demand.unit a b +
+    have recursed_field_referred : ∀ b, ρ.references * (Demand.unit a b +
         Demand.positions (πs₀.map Multiplicity.references) Us b) = .zero →
         ∀ (j : Nat) (k : RecursiveResult) (l : Nat), (List.ofFn ks)[j]? = some k →
         k.fieldPosition = some l → k.factor ≠ .zero →
@@ -504,8 +491,7 @@ theorem EvalRec.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
         exact (by decide : ∀ ρ π₀ π x u : Multiplicity, ρ ≠ .zero → x ≠ .zero →
           ρ * π₀ ≤ π + ρ * x → π₀.references * u = .zero → ρ.references * u = .zero)
           _ _ _ _ _ hρ hne (hπL l π₀ π hπ₀ hπl) ht
-    -- The branch reads no field that the value does not refer to.
-    have hP0 : ∀ b, ρ.references * (Demand.unit a b +
+    have branch_reads_referred_fields : ∀ b, ρ.references * (Demand.unit a b +
         Demand.positions (πs₀.map Multiplicity.references) Us b) = .zero →
         Demand.positions (List.ofFn πs) Us b = .zero := fun b h0 =>
       Demand.positions_of_zero _ _ fun l π U hπl hU => by
@@ -525,9 +511,7 @@ theorem EvalRec.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
             (by rw [List.getElem?_map, hπ₀]; rfl) hU
           exact (by decide : ∀ ρ π₀ π x u : Multiplicity, ρ * π₀ ≤ π + ρ * x → ρ ≠ .zero →
             π₀.references * u = .zero → π * u = .zero) _ _ _ _ _ hle hρ ht
-    -- A field that the value owns alone and holds once: the frame and the scope do not refer to
-    -- what it claims, and the branch and its recursions use it once.
-    have hfield : ∀ (b l a_l : Nat), θ = .one → ρ = .one → as[l]? = some a_l →
+    have owned_field_used_once : ∀ (b l a_l : Nat), θ = .one → ρ = .one → as[l]? = some a_l →
         πs₀[l]? = some Multiplicity.one → ϱs₀[l]? = some Multiplicity.one →
         Heap.Claims H g a_l b →
         F b = .zero ∧ U_δ b = .zero ∧ U_χ b = .zero ∧ b < H.length ∧
@@ -575,7 +559,6 @@ theorem EvalRec.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
           Multiplicity.one * t ≤ p + Multiplicity.one * r → Multiplicity.one ≤ p + r)
           _ _ _ hT0 hTω hQ3',
         Demand.recursions_le_need hρ hχ0 hlen hkL⟩
-    -- The recursive results, in the frame of what the branch reads after them.
     have hH₁₂ := hres.extends
     obtain ⟨g₂, Vs, hg₁₂, hg₂, hVs, hA_R, hB_R⟩ := EvalResults.reach hΩ hP hres hNs hχ hθ hθϱ hθz
       (κs := List.ofFn κs)
@@ -601,10 +584,10 @@ theorem EvalRec.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
           x = .zero) _ _ _ h hχb
         have hs0 := Demand.computed_ne_zero hlen hj hf hkL
         have hn := Demand.computed_mul_le_need (ρ := ρ) (Us := Us) (Uχ := U_χ) (b := b) hlen
-          (hrec0 b hra) hkL
+          (recursed_field_referred b hra) hkL
         rw [hcomp] at hs0 hn
         show (F b + (U_δ b + Demand.positions (List.ofFn πs) Us b)) + _ ≠ _
-        rw [hP0 b hra]
+        rw [branch_reads_referred_fields b hra]
         have hfc : F b + U_χ b ≠ .omega := (by decide : ∀ f x c : Multiplicity,
           f + (x + c) ≠ .omega → x = .zero → f + c ≠ .omega) _ _ _ h hra
         exact (by decide : ∀ f c d s n : Multiplicity, f + c ≠ .omega → c ≠ .zero →
@@ -620,7 +603,7 @@ theorem EvalRec.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
         rw [hθ hθ'] at hle
         obtain ⟨rfl, hρ1, rfl⟩ := (by decide : ∀ ϱ₀ ρ π₀ : Multiplicity,
           Multiplicity.one ≤ ϱ₀ * (ρ * π₀) → ϱ₀ = .one ∧ ρ = .one ∧ π₀ = .one) _ _ _ hle
-        obtain ⟨hf0, hδ0, -, -, -, h1, h4⟩ := hfield b l a_l hθ' hρ1 hal hπ₀ hϱ₀ hb
+        obtain ⟨hf0, hδ0, -, -, -, h1, h4⟩ := owned_field_used_once b l a_l hθ' hρ1 hal hπ₀ hϱ₀ hb
         show (F b + (U_δ b + Demand.positions (List.ofFn πs) Us b)) + _ ≠ _
         rw [hf0, hδ0]
         exact (by decide : ∀ p r n : Multiplicity, Multiplicity.one ≤ p + r → r ≤ n →
@@ -633,12 +616,11 @@ theorem EvalRec.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
         obtain ⟨hθ', rfl, hρ1, rfl⟩ := (by decide : ∀ θ κ ϱ₀ ρ π₀ : Multiplicity,
           θ * κ = .one → κ ≤ ϱ₀ * (ρ * π₀) → θ = .one ∧ ϱ₀ = .one ∧ ρ = .one ∧ π₀ = .one)
           _ _ _ _ _ hθκ hκle
-        obtain ⟨hf0, hδ0, -, -, -, h1, h4⟩ := hfield b l a_l hθ' hρ1 hal hπ₀ hϱ₀ hb
+        obtain ⟨hf0, hδ0, -, -, -, h1, h4⟩ := owned_field_used_once b l a_l hθ' hρ1 hal hπ₀ hϱ₀ hb
         show (F b + (U_δ b + Demand.positions (List.ofFn πs) Us b)) + _ ≠ _
         rw [hf0, hδ0]
         exact (by decide : ∀ p r n : Multiplicity, Multiplicity.one ≤ p + r → r ≤ n →
           (.zero + (.zero + p)) + n ≠ .omega) _ _ _ h1 h4)
-    -- The cells of the branch and the reach of its environment.
     have hH₂' : H₂.Extends (H₂.bind ((List.ofFn πs ++ List.ofFn πs').map (ϖ * ·)) (as ++ rs)) :=
       List.prefix_append _ _
     have hgr := Heap.Annotation.Extends.refl H₂ g₂
@@ -657,8 +639,8 @@ theorem EvalRec.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
         (H₂.bind ((List.ofFn πs ++ List.ofFn πs').map (ϖ * ·)) (as ++ rs))[H₂.length + j]? =
           some (.cell (ϖ * π) a₀) := fun j π a₀ h₁ h₂ =>
       Heap.bind_getElem? H₂ _ _ j _ _ (by rw [List.getElem?_map, h₁]; rfl) h₂
-    -- A new cell that the branch owns alone is read once, and nothing else refers to it.
-    have hnew : ∀ (j : Nat), (List.ofFn πs ++ List.ofFn πs')[j]? = some Multiplicity.one →
+    have new_cell_referred_once : ∀ (j : Nat),
+        (List.ofFn πs ++ List.ofFn πs')[j]? = some Multiplicity.one →
         F (H₂.length + j) + (U_δ (H₂.length + j) + C (H₂.length + j) +
           (Demand.positions (List.ofFn πs) Us (H₂.length + j) +
             Demand.positions (List.ofFn πs') Vs (H₂.length + j))) ≠ .omega := fun j hj => by
@@ -666,7 +648,6 @@ theorem EvalRec.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
       rw [hF _ hle, hEδ.toEnvReach.eq_zero _ hle, hCc j _ hj, hUs0 _ hle,
         hVs0 _ (Nat.le_add_right _ _)]
       decide
-    -- The branch.
     obtain ⟨g₃, U, hg₂₃, hg₃, hU, hA_N, hB_N⟩ := Eval.reach hΩ hP hv hN_own hNu
       (hg₂.bind _ _) hEN.toEnvReach (F := F)
       (fun b hb => hF b (Nat.le_trans (hH₁₂.trans hH₂').length_le hb))
@@ -692,10 +673,11 @@ theorem EvalRec.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
             simp [hπ1]
           rcases hcl.cell_inv (hcell l _ _ hπsl (by
             rw [List.getElem?_append_left (hla ▸ l.2)]; exact hal)) with rfl | hcl'
-          · exact hnew l hπsl
+          · exact new_cell_referred_once l hπsl
           · obtain ⟨U_l, -, hUal⟩ := hUs.getElem? hal
-            obtain ⟨hf0, hδ0, hχ0, hblt, ⟨U_l', hUl', hul⟩, h1, h4⟩ := hfield b l _ hθ' hρ1 hal
-              hπ₀ hϱ₀ (hcl'.of_extends (hH₁₂.trans hH₂') hg₁₂ (.inl ⟨_, hUal⟩))
+            obtain ⟨hf0, hδ0, hχ0, hblt, ⟨U_l', hUl', hul⟩, h1, h4⟩ :=
+              owned_field_used_once b l _ hθ' hρ1 hal hπ₀ hϱ₀
+                (hcl'.of_extends (hH₁₂.trans hH₂') hg₁₂ (.inl ⟨_, hUal⟩))
             have hPne : Demand.positions (List.ofFn πs) Us b ≠ .zero :=
               Demand.positions_ne_zero _ _ (π := .one) (by
                 rw [List.getElem?_ofFn]
@@ -719,7 +701,7 @@ theorem EvalRec.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
           rcases hcl.cell_inv (hcell (a' + j) _ r_j hπsj (by
             rw [List.getElem?_append_right (by omega), hla, Nat.add_sub_cancel_left]
             exact hrj)) with rfl | hcl'
-          · exact hnew (a' + j) hπsj
+          · exact new_cell_referred_once (a' + j) hπsj
           · obtain ⟨V_j, -, hVj⟩ := hVs.getElem? hrj
             have hcl₂ := hcl'.of_extends hH₂' hgr (.inl ⟨_, hVj⟩)
             have h : (F b + (U_δ b + Demand.positions (List.ofFn πs) Us b)) +
@@ -752,7 +734,7 @@ theorem EvalRec.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
           have hblt := hE.lt hχb
           have hn0 : Demand.need ρ Us U_χ (List.ofFn ks) b = .zero :=
             Demand.need_eq_zero_of_computed hlen (hcomp.trans hs0) hkL
-          rw [hP0 b hra, hC0 b (Nat.lt_of_lt_of_le hblt hH₁₂.length_le),
+          rw [branch_reads_referred_fields b hra, hC0 b (Nat.lt_of_lt_of_le hblt hH₁₂.length_le),
             Demand.positions_eq_zero _ _ (hA_R b hblt hn0)]
           exact (by decide : ∀ f c d s : Multiplicity, f + c ≠ .omega → c ≠ .zero →
             d ≠ .zero → c ≤ d + s * c → f + (d + .zero + (.zero + .zero)) ≠ .omega)
@@ -767,15 +749,12 @@ theorem EvalRec.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
     refine hA_N b (Nat.lt_of_lt_of_le hb (hH₁₂.trans hH₂').length_le) ?_
     show U_δ b + C b + (Demand.positions (List.ofFn πs) Us b +
       Demand.positions (List.ofFn πs') Vs b) = _
-    rw [hδ0, hC0 b (Nat.lt_of_lt_of_le hb hH₁₂.length_le), hP0 b hra,
-      Demand.positions_eq_zero _ _ (hA_R b hb (Demand.need_eq_zero (hrec0 b hra) hχ0))]
+    rw [hδ0, hC0 b (Nat.lt_of_lt_of_le hb hH₁₂.length_le), branch_reads_referred_fields b hra,
+      Demand.positions_eq_zero _ _
+        (hA_R b hb (Demand.need_eq_zero (recursed_field_referred b hra) hχ0))]
     rfl
 termination_by structural h
 
-/-- The invariant of the evaluation of the recursive results of a branch: their values have
-reaches, which refer to no address of the heap that the recursions do not need, and each address
-that a result owned alone and read once claims is referred to once at most by the results, each as
-many times as its binder reads it, and the frame. -/
 theorem EvalResults.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ownership Ω)
     (hP : P.Usage) {ϖ : Multiplicity} {n : Nat} {H H' : Heap} {E : List Nat}
     {ρ ϱ : Multiplicity} {Ns : TargetBranches n} {as : List Nat} {ks : List RecursiveResult}
@@ -983,7 +962,6 @@ theorem EvalResults.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ow
       Demand.need_eq_zero (fun j k l _ _ _ => by
         rw [Demand.getD_eq_zero (Heap.ValueReach.pointwise_eq_zero has hb) l]
         cases ρ <;> rfl) (hE.eq_zero b hb)
-    -- The cell of the field, which the corecursor captures with the scope of the recursor.
     have hH₁ : H.Extends (H ++ [.cell (ϖ * π * (σ.factor * ρ)) a]) := List.prefix_append _ _
     have hgr := Heap.Annotation.Extends.refl H g
     have hcell : (H ++ [.cell (ϖ * π * (σ.factor * ρ)) a])[H.length]? =
@@ -996,8 +974,7 @@ theorem EvalResults.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ow
         rw [funext (MultiplicityVector.nested_succ σ.factor ρ χ)]
         exact ((hE.mono hH₁ hgr).toEnvSum.smul σ.factor).toEnvReach)
     rw [MultiplicityVector.nested_zero] at hEn
-    -- The corecursor, a new value, owns the field as the branch owns its variable.
-    have hM := Target.Ownership.nested (Ω := Ω) (ρ := ρ) (ϱ := ϱ) (o' := o') hθϱ hθz
+    have nested_owns_field := Target.Ownership.nested (Ω := Ω) (ρ := ρ) (ϱ := ϱ) (o' := o') hθϱ hθz
       (φ' := (φ.extendBinders (fun _ : Fin 0 => .zero) (fun _ : Fin 1 => θ * κ) :
         MultiplicityVector (n + 1)))
       (fun x => MultiplicityVector.extendBinders_shift (a := 0) (b := 1) _ _ _ x)
@@ -1007,7 +984,7 @@ theorem EvalResults.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ow
           σ.factor * ρ * U_l b + σ.factor * U_χ b := fun b hb => by
       rw [hu b hb]
       cases U_l b <;> rfl
-    obtain ⟨g₂, V, hg₁₂, hg₂, hV, hA₁, hB₁⟩ := Eval.reach hΩ hP hev hM
+    obtain ⟨g₂, V, hg₁₂, hg₂, hV, hA₁, hB₁⟩ := Eval.reach hΩ hP hev nested_owns_field
       (Target.Usage.nested hχ hfits) (hg.concat (fun _ _ _ _ _ _ h => nomatch h)) hEn
       (F := F +ᶜ Demand.need ρ Us U_χ ks')
       (fun b hb => by
@@ -1064,8 +1041,7 @@ theorem EvalResults.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ow
     have hH₁₂ := hev.extends
     have hg₀ := hgr.trans hH₁ hg₁₂
     have hH₀ := hH₁.trans hH₁₂
-    -- The summand of the result, by which the scope and the field are read.
-    have hV0 : ∀ b, b < H.length → σ.factor * ρ * U_l b + σ.factor * U_χ b = .zero →
+    have result_summand_zero : ∀ b, b < H.length → σ.factor * ρ * U_l b + σ.factor * U_χ b = .zero →
         V b = .zero := fun b hb h0 =>
       hA₁ b (by simp; omega) (by
         show σ.factor * ρ * (Demand.unit H.length b + U_l b) + σ.factor * U_χ b = _
@@ -1085,7 +1061,8 @@ theorem EvalResults.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ow
         by_cases hf : σ.factor = .zero
         · have h := hc (j + 1) k hj' hf' b hb₁
           rw [hneed, hf] at h
-          rw [hV0 b (hE.lt hχb) (by rw [hf]; cases ρ <;> cases U_l b <;> cases U_χ b <;> rfl)]
+          rw [result_summand_zero b (hE.lt hχb)
+            (by rw [hf]; cases ρ <;> cases U_l b <;> cases U_χ b <;> rfl)]
           exact (by decide : ∀ f π ρ u c n : Multiplicity,
             f + ((.zero * ρ * u + .zero * c) + n) ≠ .omega → f + π * .zero + n ≠ .omega)
             _ _ _ _ _ _ h
@@ -1106,7 +1083,7 @@ theorem EvalResults.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ow
         have hx := (by decide : ∀ f x n : Multiplicity, f + (x + n) ≠ .omega → n ≠ .zero →
           x = .zero) _ _ _ h hnf
         show (F b + π * V b) + _ ≠ _
-        rw [hV0 b (hUa'.lt hu') hx]
+        rw [result_summand_zero b (hUa'.lt hu') hx]
         exact (by decide : ∀ f π x n : Multiplicity, f + (x + n) ≠ .omega →
           f + π * .zero + n ≠ .omega) _ _ _ _ h)
       (fun j l' σ' a' κ' hj' hκ' hθκ' hfρ' ha' b hb => by
@@ -1121,14 +1098,14 @@ theorem EvalResults.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ow
         have hx := (by decide : ∀ f x n : Multiplicity, f + (x + n) ≠ .omega → n ≠ .zero →
           x = .zero) _ _ _ h hnf
         show (F b + π * V b) + _ ≠ _
-        rw [hV0 b (hUa'.lt hu') hx]
+        rw [result_summand_zero b (hUa'.lt hu') hx]
         exact (by decide : ∀ f π x n : Multiplicity, f + (x + n) ≠ .omega →
           f + π * .zero + n ≠ .omega) _ _ _ _ h)
     refine ⟨g₃, V :: Vs, hg₀.trans hH₀ hg₂₃, hg₃, .cons (hV.mono hs.extends hg₂₃) hVs,
       fun b hb h0 V' hV' => ?_, fun b j r' hr' hπ' ho' hcl => ?_⟩
     · rw [hneed] at h0
       rcases List.mem_cons.1 hV' with rfl | hV'
-      · exact hV0 b hb (Multiplicity.add_eq_zero_left _ _ h0)
+      · exact result_summand_zero b hb (Multiplicity.add_eq_zero_left _ _ h0)
       · exact hA₂ b (Nat.lt_of_lt_of_le hb hH₀.length_le)
           (Multiplicity.add_eq_zero_right _ _ h0) V' hV'
     · show F b + (π * V b + Demand.positions πs'' Vs b) ≠ _
@@ -1151,7 +1128,6 @@ theorem EvalResults.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ow
           _ _ _ h
 termination_by structural h
 
-/-- The invariant of the observation of a value. -/
 theorem EvalObs.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ownership Ω) (hP : P.Usage)
     {ϖ : Multiplicity} {H H' : Heap} {a i c : Nat} {ψ : ResultOwnership Multiplicity c}
     {ς : Multiplicity} {πs ϱs : List Multiplicity} {bs : List Nat} {v : Nat} {R : List Nat}
@@ -1179,12 +1155,10 @@ theorem EvalObs.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
     have hu' : ψ'.value os = some u := by
       cases hψ
       exact hu
-    -- The reach of the closure: itself, its scope and its state.
     obtain ⟨U_δc, Ss, hEc, hSs, rfl, hl₁⟩ := ha.corec_inv hlook
     obtain ⟨hval₁, hval₂⟩ := hg _ _ _ _ _ _ _ hlook
     obtain ⟨hown, hψc⟩ := hval₁.get _ hPi
     obtain ⟨δi, hNu, hδ, hres⟩ := hval₂.get _ hPi
-    -- The ownership of the branch, at the ownerships of the arguments.
     have hosF := List.ofFn_getFin os (hol.trans hlc)
     have hreq : ∀ l, ϱb' l ≤ os.getFin (hol.trans hlc) l := fun l => by
       obtain ⟨ϱ₂, hϱ₂', hle⟩ := hϱ₂ l
@@ -1202,7 +1176,6 @@ theorem EvalObs.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
       rcases hvN with ⟨hk, rfl⟩ | ⟨hk, rfl⟩
       · exact .inl ⟨hk, by rw [hosF]; exact hu'⟩
       · exact .inr ⟨hk, rfl⟩)
-    -- The reads of the scope by the branch, and by the closure that it resumes.
     obtain ⟨U_δi, hle_i, hEi⟩ := hEc.toEnvSum.le hδ
     have hle_r : k ≠ .none → ∀ b, U_δc b ≤ U_δi b + U_δc b := fun hk => by
       obtain ⟨U'', hU'', hE''⟩ := hEc.toEnvSum.le (hres hk)
@@ -1215,9 +1188,7 @@ theorem EvalObs.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
       · exact hb
     have ho₁ : ς' = .one → o₁ = .one := fun h1 => (by decide : ∀ x y z : Multiplicity,
       x = .one → x ≤ y → y ≤ z → z = .one) _ _ _ h1 hς' hς
-    -- A variable of the scope that the closure owns alone and reads is read by no branch that
-    -- resumes the closure, which captures it again.
-    have hscope : ∀ (x : Fin n) (cx b : Nat), Ec[(x : Nat)]? = some cx →
+    have owned_scope_not_resumed : ∀ (x : Fin n) (cx b : Nat), Ec[(x : Nat)]? = some cx →
         g.usage a n x ≠ .zero → g.ownership a n x = .one → Heap.Claims H g cx b → o₁ = .one →
         F b = .zero ∧ U_δc b ≠ .zero ∧ U_δc b ≠ .omega ∧
         Demand.positions (πs₁.map Multiplicity.references) Ss b = .zero ∧
@@ -1237,7 +1208,6 @@ theorem EvalObs.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
         · exact hk
         · exact absurd (hle_r hk b) ((by decide : ∀ d di : Multiplicity, d ≠ .zero →
             d ≠ .omega → d ≤ di → ¬ d ≤ di + d) _ _ hdc hdω (hle_i b))
-    -- The cells of the branch and the reach of its environment.
     have hH' : H.Extends (H.bind ((List.ofFn πb ++ List.ofFn πb').map (ϖ * ·)) (ss ++ bs)) :=
       List.prefix_append _ _
     have hgr := Heap.Annotation.Extends.refl H g
@@ -1269,8 +1239,8 @@ theorem EvalObs.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
       Demand.positions_eq_zero _ _ (Heap.ValueReach.pointwise_eq_zero hSs hb)
     have hUs0 : ∀ b, H.length ≤ b → Demand.positions (List.ofFn πb') Us b = .zero := fun b hb =>
       Demand.positions_eq_zero _ _ (Heap.ValueReach.pointwise_eq_zero hbs hb)
-    -- A new cell that the branch owns alone is read once, and nothing else refers to it.
-    have hnew : ∀ (j : Nat), (List.ofFn πb ++ List.ofFn πb')[j]? = some Multiplicity.one →
+    have new_cell_referred_once : ∀ (j : Nat),
+        (List.ofFn πb ++ List.ofFn πb')[j]? = some Multiplicity.one →
         (F (H.length + j) + Φ (H.length + j)) + (U_δi (H.length + j) + C (H.length + j) +
           (Demand.positions (List.ofFn πb) Ss (H.length + j) +
             Demand.positions (List.ofFn πb') Us (H.length + j))) ≠ .omega := fun j hj => by
@@ -1278,8 +1248,7 @@ theorem EvalObs.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
       rw [hF _ hle, hΦ0 _ (hEc.eq_zero _ hle), hEi.toEnvReach.eq_zero _ hle, hCc j _ hj,
         hSs0 _ hle, hUs0 _ hle]
       decide
-    -- What the branch uses of the heap, when the closure and the arguments refer to none of it.
-    have hzeroN : ∀ b, b < H.length → (Demand.unit a b + (U_δc b +
+    have branch_uses_zero : ∀ b, b < H.length → (Demand.unit a b + (U_δc b +
         Demand.positions (πs₁.map Multiplicity.references) Ss b)) +
         Demand.positions (πs.map Multiplicity.references) Us b = .zero →
         U_δi b + C b + (Demand.positions (List.ofFn πb) Ss b +
@@ -1289,7 +1258,6 @@ theorem EvalObs.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
       rw [Multiplicity.eq_zero_of_le_of_eq_zero _ _ (hle_i b) hd,
         hC0 b hb, hS0 b hp, hU0 b hq]
       rfl
-    -- The branch.
     obtain ⟨g₂, U_w, hg₁₂, hg₂, hUw, hA_N, hB_N⟩ := Eval.reach hΩ hP hw hN_own hNu
       (hg.bind _ _) hEN.toEnvReach (F := F +ᶜ Φ)
       (fun b hb => by
@@ -1323,7 +1291,7 @@ theorem EvalObs.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
           rcases hcl.cell_inv (hcell l _ s_l hπsl (by
             rw [List.getElem?_append_left (hlb ▸ l.2)]
             exact hsl)) with rfl | hcl'
-          · exact hnew l hπsl
+          · exact new_cell_referred_once l hπsl
           · obtain ⟨S_l, hSl, hSal⟩ := hSs.getElem? hsl
             have hcl₀ := hcl'.of_extends hH' hgr (.inl ⟨_, hSal⟩)
             have h : F b + ((Demand.unit a b + (U_δc b +
@@ -1365,7 +1333,7 @@ theorem EvalObs.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
           rcases hcl.cell_inv (hcell (b' + j) _ b_j hπsj (by
             rw [List.getElem?_append_right (by omega), hlb, Nat.add_sub_cancel_left]
             exact hbj)) with rfl | hcl'
-          · exact hnew (b' + j) hπsj
+          · exact new_cell_referred_once (b' + j) hπsj
           · obtain ⟨U_j, hUj, hUbj⟩ := hbs.getElem? hbj
             have hcl₀ := hcl'.of_extends hH' hgr (.inl ⟨_, hUbj⟩)
             have h : F b + ((Demand.unit a b + (U_δc b +
@@ -1392,7 +1360,8 @@ theorem EvalObs.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
           obtain ⟨hς1, hφ1⟩ := Multiplicity.mul_eq_one _ _ hφx
           have hδcx : g.usage a n x ≠ .zero := (by decide : ∀ d di : Multiplicity, d ≤ di →
             di ≠ .zero → d ≠ .zero) _ _ (hδ x) hδx
-          obtain ⟨hf, hd0, hdω, hp, hq, hk⟩ := hscope x cx b hcx hδcx hφ1 hclx (ho₁ hς1)
+          obtain ⟨hf, hd0, hdω, hp, hq, hk⟩ :=
+            owned_scope_not_resumed x cx b hcx hδcx hφ1 hclx (ho₁ hς1)
           have hΦb : Φ b = .zero := by
             rcases hΦ with ⟨-, rfl⟩ | ⟨hk', -⟩
             · rfl
@@ -1405,8 +1374,7 @@ theorem EvalObs.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
     have hwzero : ∀ b, b < H.length → (Demand.unit a b + (U_δc b +
         Demand.positions (πs₁.map Multiplicity.references) Ss b)) +
         Demand.positions (πs.map Multiplicity.references) Us b = .zero → U_w b = .zero :=
-      fun b hb h0 => hA_N b (Nat.lt_of_lt_of_le hb hH'.length_le) (hzeroN b hb h0)
-    -- The resumption of the value of the branch.
+      fun b hb h0 => hA_N b (Nat.lt_of_lt_of_le hb hH'.length_le) (branch_uses_zero b hb h0)
     cases hr with
     | none =>
       refine ⟨g₂, U_w, hgH, hg₂, hUw, hwzero, fun ho b hb => ?_⟩
@@ -1497,7 +1465,7 @@ theorem EvalObs.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
             cases (List.getElem?_concat_length (l := H₂)).symm.trans h'
             rw [(Heap.Annotation.set_self g₂ H₂.length n _ _).2] at hδx
             rw [(Heap.Annotation.set_self g₂ H₂.length n _ _).1] at hφx
-            obtain ⟨-, -, -, -, -, hk'⟩ := hscope x _ b hcx hδx hφx
+            obtain ⟨-, -, -, -, -, hk'⟩ := owned_scope_not_resumed x _ b hcx hδx hφx
               (hb'.of_extends (hH₁₂.trans hH₂₃) hg₃ (.inr (hEc.get x hcx))) ho1
             exact absurd hk' hk
     | erased hlw =>
@@ -1551,7 +1519,7 @@ theorem EvalObs.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
             cases (List.getElem?_concat_length (l := H₂)).symm.trans h'
             rw [(Heap.Annotation.set_self g₂ H₂.length n _ _).2] at hδx
             rw [(Heap.Annotation.set_self g₂ H₂.length n _ _).1] at hφx
-            obtain ⟨-, -, -, -, -, hk'⟩ := hscope x' _ b hcx hδx hφx
+            obtain ⟨-, -, -, -, -, hk'⟩ := owned_scope_not_resumed x' _ b hcx hδx hφx
               (hb'.of_extends (hH₁₂.trans hH₂₃) hg₃ (.inr (hEc.get x' hcx))) ho1
             exact absurd hk' hk
     | done hk hlw hπw hϱw =>
@@ -1583,11 +1551,11 @@ termination_by structural h
 
 end
 
-/-! ## Uniqueness -/
+/-! ## Uniqueness
 
-/-- `uniq_⇓`: the value of a term owned alone is referred to by no frame of the heap: a frame that
-refers once at most, with the environment, to each address that the term claims through its
-environment does not refer to the address of the value of the term.
+The frame of a run of a term owned alone does not refer to its value. -/
+
+/-- `uniq_⇓`: the value of a term owned alone is referred to by no frame of the heap.
 RFC: `\mathsf{uniq}_\Downarrow` -/
 theorem Eval.uniqueness {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ownership Ω)
     (hP : P.Usage) {ϖ : Multiplicity} {n : Nat} {H H' : Heap} {E : List Nat} {M : Target n}

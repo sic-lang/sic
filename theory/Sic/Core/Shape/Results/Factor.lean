@@ -6,16 +6,17 @@ public import Sic.Core.Shape.Results
 /-!
 # Factors, Fits and Ownerships of the Shapes of the Types Lifted
 
-The shape of annex 14 of RFC 36 that a type lifted has, on the axis of the uses at run time, keeps
-what the lifting declares: its factor is the run-time multiplicity of the factor that it carries,
-it fits the recursor in the mode `11ᵐ`, and it has the ownerships `ς` and `χ` of the recursor, `ς`
-the requirement of the lifted destructors and `χ` the ownership of the results that are motives.
+This module states that the shape of annex 14 of RFC 36 that a type lifted has, on the axis of the
+uses at run time, keeps what the lifting declares: its factor is the run-time multiplicity of the
+factor that it carries, it fits the recursor in the mode `11ᵐ`, and it has the ownerships `ς` and
+`χ` of the recursor, `ς` the requirement of the lifted destructors and `χ` the ownership of the
+results that are motives.
 
-Each of these is a property of the shapes that every shape keeps: the shape of a variable lifted
-has it when the shapes of the variables have it, the shape of a type of the block, the recursor
-itself, has it, and the shape of a lifting has it when the shapes of the arguments lifted have it,
-since the destructors of the lifting are built from the results of the destructors that it lifts,
-whose shapes have it in turn.
+Each of these is a property of the shapes that every shape keeps: the shape of a variable lifted has
+it when the shapes of the variables have it, the shape of a type of the block, the recursor itself,
+has it, and the shape of a lifting has it when the shapes of the arguments lifted have it, since the
+destructors of the lifting are built from the results of the destructors that it lifts, whose shapes
+have it in turn.
 One walk of the terms carries any such property, and the signature, entry by entry, gives it to the
 shapes of the liftings, as the shape follows the signature.
 
@@ -30,9 +31,11 @@ open Sic.Grading
 
 variable {k : Nat}
 
-/-! ## Properties That the Shapes Keep -/
+/-! ## Properties That the Shapes Keep
 
-/-- A property of the shapes of the variables holds under a new variable, which has none. -/
+A property of the motives that the variables, the types of the block and the liftings have holds of
+the shape of every type lifted. -/
+
 theorem Nesting.motives_lift {P : Shape.Motive → Prop} {Γ : Scope} {e : Scope.Entry}
     {ν : Nesting Shape.Motive Γ}
     (h : ∀ {a : Scope.Entry} (x : Var Γ a) (m : Shape.Motive), (ν x).motive = some m → P m) :
@@ -43,7 +46,6 @@ theorem Nesting.motives_lift {P : Shape.Motive → Prop} {Γ : Scope} {e : Scope
   | zero => simp [Nesting.lift, Nest.motive] at hm
   | succ x => exact h x m hm
 
-/-- A property of the shapes of the variables holds under new variables, which have none. -/
 theorem Nesting.motives_liftN {P : Shape.Motive → Prop} : (n : Nat) → {Γ : Scope} →
     {ν : Nesting Shape.Motive Γ} →
     (∀ {a : Scope.Entry} (x : Var Γ a) (m : Shape.Motive), (ν x).motive = some m → P m) →
@@ -52,14 +54,12 @@ theorem Nesting.motives_liftN {P : Shape.Motive → Prop} : (n : Nat) → {Γ : 
   | 0, _, _, h => h
   | n + 1, _, _, h => Nesting.motives_liftN n (Nesting.motives_lift h)
 
-/-- The variables without position have no shape, of which any property holds. -/
 theorem Nesting.motives_plain {P : Shape.Motive → Prop} {Γ : Scope} :
     ∀ {a : Scope.Entry} (x : Var Γ a) (m : Shape.Motive),
       (Nesting.plain (α := Shape.Motive) x).motive = some m → P m := by
   intro a x m hm
   simp [Nesting.plain, Nest.motive] at hm
 
-/-- The parameters lifted with shapes that have a property have shapes that have it. -/
 theorem Nesting.motives_of_shapes {P : Shape.Motive → Prop} {Δ : Scope}
     (ms : List (Nat × Shape.Motive)) (h : ∀ x ∈ ms, P x.2) :
     ∀ {a : Scope.Entry} (x : Var Δ a) (m : Shape.Motive),
@@ -76,10 +76,6 @@ theorem Nesting.motives_of_shapes {P : Shape.Motive → Prop} {Δ : Scope}
 
 mutual
 
-/-- The shape of a type has a property that the shapes of the variables, those of the types of the
-block and the shapes of the liftings at arguments that have it have: the shape of a variable is
-its own, that of a type of the block is given, and that of an instance is a lifting at the shapes
-of its arguments lifted. -/
 theorem Term.shape_of_motives {P : Shape.Motive → Prop} {v : Lifting.Variables}
     {lookup : Shape.Lookup} {block : Name → Option Shape.Motive}
     (hl : ∀ D qs ps (ms : List (Nat × Shape.Motive)) σ π, (∀ x ∈ ms, P x.2) →
@@ -106,9 +102,6 @@ theorem Term.shape_of_motives {P : Shape.Motive → Prop} {v : Lifting.Variables
   | _, _, _, _, .obs _ _ _ _ _ _ _ _, _, h => by simp [Term.shape] at h
   | _, _, _, _, .corec _ _ _ _ _ _ _ _ _, _, h => by simp [Term.shape] at h
 
-/-- The shapes of the arguments of an instance that are lifted have a property that the shapes of
-the variables, those of the types of the block and the shapes of the liftings at arguments that
-have it have. -/
 theorem InstanceArgs.shapes_of_motives {P : Shape.Motive → Prop} {v : Lifting.Variables}
     {lookup : Shape.Lookup} {block : Name → Option Shape.Motive}
     (hl : ∀ D qs ps (ms : List (Nat × Shape.Motive)) σ π, (∀ x ∈ ms, P x.2) →
@@ -143,10 +136,6 @@ theorem InstanceArgs.shapes_of_motives {P : Shape.Motive → Prop} {v : Lifting.
 
 end
 
-/-- The shapes of the liftings that the entries of a signature declare have a property, as the
-shapes of the liftings at arguments that have it, when the shape of the destructors of a type, at
-parameters whose shapes have it and where the liftings of the entries before have it, has it: the
-shape of a lifting is that of the destructors of the type lifted, along the entries before it. -/
 theorem Signature.shapes_of_motives {P : Shape.Motive → Prop} (v : Lifting.Variables) (md : Mode)
     (ax : Grade → Multiplicity)
     (hds : ∀ (sig' : Signature) {k' : Nat} {Γ : Scope} {ns : List Name}
@@ -182,11 +171,11 @@ theorem Signature.shapes_of_motives {P : Shape.Motive → Prop} (v : Lifting.Var
     simp only [Signature.shapes] at h
     exact Signature.shapes_of_motives v md ax hds sig' D qs ps ms σ π hms h
 
-/-! ## Factors -/
+/-! ## Factors
 
-/-- The shape of the destructors of a type, on the axis of the uses at run time, has the factor that
-it gives as a grade, its run-time multiplicity, and gives one exactly when it has a destructor, when
-the shapes of the variables and those of the liftings have the factors that they carry. -/
+The factor of the shape of a type lifted is the run-time multiplicity of the factor that the lifting
+carries. -/
+
 theorem Destructors.shape_factor (sig : Signature) (v : Lifting.Variables) (md : Mode)
     {lookup : Shape.Lookup} (D : Name)
     (hl : ∀ D qs ps (ms : List (Nat × Shape.Motive)) σ π,
@@ -230,9 +219,6 @@ theorem Destructors.shape_factor (sig : Signature) (v : Lifting.Variables) (md :
             (Grade.run_op _ _).2.2.1, Option.getD_some] at hi ih₁ ⊢
           rw [hi, ← ih₁]
 
-/-- The shapes of the liftings that a signature declares, on the axis of the uses at run time, have
-the factors that they give as grades, at their run-time multiplicities, at arguments whose shapes
-have the factors that they carry. -/
 theorem Signature.shapes_factor (v : Lifting.Variables) (md : Mode) (sig : Signature) :
     ∀ D qs ps (ms : List (Nat × Shape.Motive)) σ π,
       (∀ x ∈ ms, x.2.next.factor = x.2.factor.run) →
@@ -240,10 +226,6 @@ theorem Signature.shapes_factor (v : Lifting.Variables) (md : Mode) (sig : Signa
   Signature.shapes_of_motives (P := fun m => m.next.factor = m.factor.run) v md Grade.run
     (fun sig' _ _ _ ds D ν hν hl => (Destructors.shape_factor sig' v md D hl ν hν ds).1) sig
 
-/-- The factor of the shape of the lifting of the type of a nested field, read in the mode `md` on
-the axis of the uses at run time, is the run-time multiplicity of the grade factor that the shape
-carries: the factor of each destructor of a lifting is its multiplicity times the factor of its
-result, whose shape carries it in turn, and the recursor itself has the factor `1`. -/
 theorem Shape.factor_eq_run {sig : Signature} {v : Lifting.Variables} {md : Mode}
     {names : List Name} {qs : List Quality} {ps : List Grade} {χ : Grade} {Γ : Scope}
     {A : Term k Γ} {n : Nest Name} {σ : Shape} {π χ' : Grade}
@@ -259,27 +241,19 @@ theorem Shape.factor_eq_run {sig : Signature} {v : Lifting.Variables} {md : Mode
       · cases hm)
     Nesting.motives_plain n A _ h
 
-/-! ## Fits -/
+/-! ## Fits
 
-/-- The grade of the mode `11ᵐ` times the grade of the result of a lifted destructor is that grade,
-the grade of a mode. -/
+The shape of a type lifted fits the recursor in the mode `11ᵐ`. -/
+
 theorem Lifting.oneOne_odot_resultGrade :
     ∀ (s : Quality) (p : Grade),
       (Mode.oneOne ⊙ Lifting.resultGrade s p).grade = Lifting.resultGrade s p := by
   decide
 
-/-- The uses at run time of an argument of a lifted destructor, its grade times the grade of the
-recursor times the factor of the result, are within the grade of the recursor times the grade of the
-destructor times the factor times the grade of the argument. -/
 theorem _root_.Sic.Grading.Multiplicity.mul_fits :
     ∀ g r f u : Multiplicity, g * ((r * f) * u) ≤ r * (g * f) * u := by
   decide
 
-/-- The shape of the destructors of a type, in the mode `11ᵐ` on the axis of the uses at run time,
-fits the recursor of the grade `r` of the lifting, when the shapes of the variables and those of
-the liftings carry their factors and fit it: each argument of a lifted destructor is used `r` times
-the factor of its result more, within `r` times the multiplicity of the destructor times this
-factor times its own multiplicity. -/
 theorem Destructors.shape_fits (sig : Signature) (v : Lifting.Variables) {lookup : Shape.Lookup}
     (D : Name)
     (hl : ∀ D qs ps (ms : List (Nat × Shape.Motive)) σ π,
@@ -305,10 +279,6 @@ theorem Destructors.shape_fits (sig : Signature) (v : Lifting.Variables) {lookup
       simp only [Parameter.scale, Lifting.oneOne_odot_resultGrade, hf, (Grade.run_op _ _).2.1]
       exact Multiplicity.mul_fits _ _ _ _
 
-/-- The shape of the lifting of the type of a nested field, read in the mode `11ᵐ` on the axis of
-the uses at run time, fits the recursor of the grade `r` of the lifting: the lifting scales the
-arguments of its destructors by `r` times the factors of their results, whose shapes fit it in
-turn, and the recursor itself fits it. -/
 theorem Shape.fits_of_shapes {sig : Signature} {v : Lifting.Variables} {names : List Name}
     {qs : List Quality} {ps : List Grade} {χ : Grade} {Γ : Scope} {A : Term k Γ} {n : Nest Name}
     {σ : Shape} {π χ' : Grade}
@@ -329,13 +299,10 @@ theorem Shape.fits_of_shapes {sig : Signature} {v : Lifting.Variables} {names : 
       · cases hm)
     Nesting.motives_plain n A _ h).2
 
-/-! ## Ownerships -/
+/-! ## Ownerships
 
-/-- The shape of the destructors of a type, on the axis of the uses at run time, has the ownerships
-`ς` and `χ`, `ς` the requirement of the lifting, when the shapes of the variables and those of the
-liftings have them and the ownership that each carries is the run-time multiplicity of the ownership
-of its shape: each lifted destructor requires `ς`, and its result has the ownership that the shape
-of its result carries, as a constant. -/
+The shape of a type lifted has the ownerships `ς` and `χ` of the recursor. -/
+
 theorem Destructors.shape_uniform (sig : Signature) (v : Lifting.Variables) (md : Mode)
     {lookup : Shape.Lookup} (D : Name) (χ : Multiplicity)
     (hl : ∀ D qs ps (ms : List (Nat × Shape.Motive)) σ π,
@@ -364,11 +331,6 @@ theorem Destructors.shape_uniform (sig : Signature) (v : Lifting.Variables) (md 
       rw [← ho]
       rfl
 
-/-- The shape of the lifting of the type of a nested field, read on the axis of the uses at run
-time, has the ownerships `ς` and `χ` of the recursor, at their run-time multiplicities: each
-lifted destructor requires the requirement `ς` of the lifting, and its result has the ownership
-`χ` of the results that are motives when it is the recursor itself, and `1` when it is the
-corecursor of the next lifting, a new value, whose shape has them in turn. -/
 theorem Shape.uniform_of_shapes {sig : Signature} {v : Lifting.Variables} {md : Mode}
     {names : List Name} {qs : List Quality} {ps : List Grade} {χ : Grade} {Γ : Scope}
     {A : Term k Γ} {n : Nest Name} {σ : Shape} {π χ' : Grade}

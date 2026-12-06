@@ -8,10 +8,10 @@ import Sic.Core.Syntax.Terms
 /-!
 # Functionality of the Recursive Results
 
-In a signature whose names are distinct, the fields of a constructor have one telescope of
-recursive results at most: the nesting of a field tells which rule gives its result, the motive of
-a type of the block is the one that the lifting of the block gives its name, and the type of a
-nested field has one lifting at most.
+This module states that, in a signature whose names are distinct, the fields of a constructor have
+one telescope of recursive results at most: the nesting of a field tells which rule gives its
+result, the motive of a type of the block is the one that the lifting of the block gives its name,
+and the type of a nested field has one lifting at most.
 
 ADE have no declared types, and no recursive results of this form.
 -/
@@ -24,8 +24,7 @@ open Sic.Grading
 
 variable {k : Nat} {sig : Signature} {v : Lifting.Variables}
 
-/-- Fields have one telescope of recursive results at most, and one list of factors, in a signature
-whose names are distinct.
+/-- Fields have one telescope of recursive results at most, and one list of factors.
 RFC: `\mathsf{unique}_{\uparrow\Theta}` -/
 theorem Terms.ResultTypes.unique (hd : sig.Distinct) :
     {Δ' Δ : Scope} → {ρ : Lifting k Δ' Δ} → {ns : List (Nest Name)} → {ps : List Parameter} →
@@ -54,8 +53,7 @@ theorem Terms.ResultTypes.unique (hd : sig.Distinct) :
       cases h
       exact ⟨rfl, rfl⟩
 
-/-- A term has one recursive result at most, at its type and at its nesting, in a signature whose
-names are distinct.
+/-- A term has one recursive result at most, at its type and at its nesting.
 RFC: `\mathsf{unique}_{\mathsf{res}}` -/
 theorem Term.NestedResult.unique (hd : sig.Distinct) :
     {Γ : Scope} → {ρ : Lifting k Γ Γ} → {φ : Name → Term k (.var :: Γ)} → {n : Nest Name} →
@@ -95,8 +93,7 @@ theorem Term.NestedResult.unique (hd : sig.Distinct) :
         (hgt₂ i _ p q ς ps₁ Ξ Θ B ψ g₂ (List.getElem?_eq_getElem hi') hd₁ hg₂)
       exact hg₁.trans hg₂.symm
 
-/-- The terms of fields have one list of recursive results at most, in a signature whose names are
-distinct.
+/-- The terms of fields have one list of recursive results at most.
 RFC: `\mathsf{unique}_{\mathsf{res}\Theta}` -/
 theorem Terms.ResultTerms.unique (hd : sig.Distinct) {Γ : Scope} {ρ : Lifting k Γ Γ}
     {φ : Name → Term k (.var :: Γ)} :

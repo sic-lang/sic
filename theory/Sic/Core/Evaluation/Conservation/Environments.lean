@@ -6,8 +6,9 @@ import Sic.Core.Evaluation.Conservation.Demands
 /-!
 # Environments
 
-The demand of an environment, for the proof of the invariant of the conservation of the bindings:
-the demand for a usage without read, and the demand of the variable that a term reads.
+This module states what the proof of the invariant of the conservation of the bindings reads of the
+demand of an environment: the demand for a usage without read, and the demand of the variable that a
+term reads.
 -/
 
 @[expose] public section
@@ -16,7 +17,6 @@ namespace Sic.Core
 
 open Sic.Grading Sic.Math
 
-/-- The sum over an environment for a vector of `0`s is `0`. -/
 theorem Heap.EnvSum.eq_zero {H : Heap} {R : Nat → Demand → Prop} : {n : Nat} → {E : List Nat} →
     {ν : MultiplicityVector n} → {D : Demand} → Heap.EnvSum H R E ν D → (∀ x, ν x = .zero) →
       D = 𝟘ᵛ
@@ -24,8 +24,6 @@ theorem Heap.EnvSum.eq_zero {H : Heap} {R : Nat → Demand → Prop} : {n : Nat}
   | _, _, ν, _, .cons _ _ hE, hν => by
     rw [Heap.EnvSum.eq_zero hE fun x => hν x.succ, hν 0, Demand.zero_smul, Demand.zero_add]
 
-/-- The sum over an environment for the vector of one read of the variable `x` is one read of its
-cell, and what `R` gives its value. -/
 theorem Heap.EnvSum.var_inv {H : Heap} {R : Nat → Demand → Prop} : {n : Nat} → {E : List Nat} →
     {ν : MultiplicityVector n} → {D : Demand} → Heap.EnvSum H R E ν D → (x : Fin n) →
       ν x = .one → (∀ y, y ≠ x → ν y = .zero) →
@@ -45,7 +43,6 @@ theorem Heap.EnvSum.var_inv {H : Heap} {R : Nat → Demand → Prop} : {n : Nat}
       refine ⟨c', π, ℓ, Dx, hx', hc', hv', ?_⟩
       rw [hy 0 (Fin.succ_ne_zero x).symm, Demand.zero_smul, Demand.zero_add]
 
-/-- A sum for a vector gives `π` times the sum for the vector multiplied by `π`. -/
 theorem Heap.EnvSum.smul {H : Heap} {R : Nat → Demand → Prop} (π : Multiplicity) :
     {n : Nat} → {E : List Nat} → {ν : MultiplicityVector n} → {D : Demand} →
       Heap.EnvSum H R E ν D → Heap.EnvSum H R E (π ·ᶜ ν) (π ·ᶜ D)
@@ -61,20 +58,15 @@ theorem Heap.EnvSum.smul {H : Heap} {R : Nat → Demand → Prop} (π : Multipli
       exact (by decide : ∀ p v u d e : Multiplicity,
         p * v * (u + d) + p * e = p * (v * (u + d) + e)) _ _ _ _ _] at h'
 
-/-- The demand of an environment for a vector multiplied by `π` is `π` times its demand for the
-vector. -/
 theorem Heap.EnvDemand.smul {H : Heap} (π : Multiplicity) {n : Nat} {E : List Nat}
     {ν : MultiplicityVector n} {D : Demand} (h : Heap.EnvDemand H E ν D) :
     Heap.EnvDemand H E (π ·ᶜ ν) (π ·ᶜ D) :=
   (h.toEnvSum.smul π).toEnvDemand
 
-/-- The demand of an environment for a vector of `0`s is `0`. -/
 theorem Heap.EnvDemand.eq_zero {H : Heap} {n : Nat} {E : List Nat} {ν : MultiplicityVector n}
     {D : Demand} (h : Heap.EnvDemand H E ν D) (hν : ∀ x, ν x = .zero) : D = 𝟘ᵛ :=
   h.toEnvSum.eq_zero hν
 
-/-- The demand of an environment for the vector of one read of the variable `x` is that of one read
-of its cell, and of a use of its value. -/
 theorem Heap.EnvDemand.var_inv {H : Heap} {n : Nat} {E : List Nat} {ν : MultiplicityVector n}
     {D : Demand} (h : Heap.EnvDemand H E ν D) (x : Fin n) (hx : ν x = .one)
     (hy : ∀ y, y ≠ x → ν y = .zero) :
