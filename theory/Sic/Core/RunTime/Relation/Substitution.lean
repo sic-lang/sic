@@ -5,13 +5,13 @@ public import Sic.Core.RunTime.Relation
 /-!
 # Substitutions at Run Time
 
-The closed substitutions of a context extended by a telescope at run time: a substitution of the
-context and its addresses, as a vector of grades requires, followed by arguments of the telescope
-related to their addresses at grades `g`, stand for the context extended by the telescope, its
-variables at the grades `g`, the addresses of the arguments, the last one first, before those of the
-context.
-The branches of a recursor extend the context of the recursor by the fields of their constructor
-and by their recursive results, at the grades of their variables.
+This module gives the closed substitutions of a context extended by a telescope at run time: a
+substitution of the context and its addresses, as a vector of grades requires, followed by arguments
+of the telescope related to their addresses at grades `g`, stand for the context extended by the
+telescope, its variables at the grades `g`, the addresses of the arguments, the last one first,
+before those of the context.
+The branches of a recursor extend the context of the recursor by the fields of their constructor and
+by their recursive results, at the grades of their variables.
 
 ADE extend their substitutions one variable at a time, in
 `Graded/Erasure/LogicalRelation/Hidden.agda`.

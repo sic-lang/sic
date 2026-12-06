@@ -5,10 +5,14 @@ public import Sic.Core.RunTime.Relation
 /-!
 # Subsumption of the Validity at Run Time
 
-A term valid at run time with grades `γ` is valid with any grades `δ ≤ᶜ γ`, as the rule `sub` of the
-usage gives a term the grades lower than its uses: a variable whose grade in `δ` is in `S^{11ᵐ}` has
-its grade in `γ` in `S^{11ᵐ}` too, since this set holds every grade above one of its grades, so that
-the addresses that stand for a substitution as `δ` requires stand for it as `γ` requires.
+This module states that a term valid at run time with grades `γ` is valid with any grades `δ ≤ᶜ γ`,
+as the rule `sub` of the usage gives a term the grades lower than its uses: a variable whose grade
+in `δ` is in `S^{11ᵐ}` has its grade in `γ` in `S^{11ᵐ}` too, since this set holds every grade above
+one of its grades, so that the addresses that stand for a substitution as `δ` requires stand for it
+as `γ` requires.
+
+ADE state it for their validity at run time, [`subsumption-▸⊩ʳ∷[]-≤`][ADE], in
+`Graded/Erasure/LogicalRelation/Hidden.agda`.
 -/
 
 @[expose] public section

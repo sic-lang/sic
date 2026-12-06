@@ -11,23 +11,25 @@ import Sic.Core.Syntax.Signature
 /-!
 # Ownership of the Erasure
 
-The preservation of the ownership by the erasure of annex 19 of RFC 36: the erasure at run time of
-a term checked in the mode `11ᵐ` has, in the ownership of the target language, the run-time
-multiplicity of its ownership, given the run-time multiplicities of the ownerships of its variables
-and of its constants.
+This module states the preservation of the ownership by the erasure of annex 19 of RFC 36: the
+erasure at run time of a term checked in the mode `11ᵐ` has, in the ownership of the target
+language, the run-time multiplicity of its ownership, given the run-time multiplicities of the
+ownerships of its variables and of its constants.
 The erasure keeps the positions that the mode `11ᵐ` checks in the mode `11ᵐ` again, and their
-requirements, and replaces the others with `↯`, which has every ownership; the run-time
-multiplicity keeps the product and the meet of the grades, so that the coefficients that the
-erasure stores give the run-time multiplicities of the ownerships of the variables of the
+requirements, and replaces the others with `↯`, which has every ownership.
+The run-time multiplicity keeps the product and the meet of the grades, so that the coefficients
+that the erasure stores give the run-time multiplicities of the ownerships of the variables of the
 branches, and the value of the ownership of the result of a destructor, which reads only the
 ownerships of the arguments checked in the mode of the observation, is kept.
 A recursor whose block has nested fields gives each nested result the ownership `1` of a new value,
 and checks its branches a second time, at the requirement `ς` of the lifted destructors and the
-ownership `χ`, as the target does; the shape of each nested result has these ownerships, and, when
-the recursor runs a recursion through it, meets the requirements of the recursions and keeps the
-ownership of the term, since the premise `hused` of the rule of the recursor makes the field used
-at run time, so that the requirement of the recursion reads its pairs.
+ownership `χ`, as the target does.
+The shape of each nested result has these ownerships, and, when the recursor runs a recursion
+through it, meets the requirements of the recursions and keeps the ownership of the term, since the
+premise `hused` of the rule of the recursor makes the field used at run time, so that the
+requirement of the recursion reads its pairs.
 A block without nested field checks its branches a second time as the first.
+
 ADE have no such property: their erasure keeps no ownership.
 -/
 
@@ -37,7 +39,9 @@ namespace Sic.Core
 
 open Sic.Grading Sic.Math
 
-/-! ## Values of the Ownerships of Results -/
+/-! ## Values of the Ownerships of Results
+
+The value of the ownership of a result commutes with the run-time multiplicity of the grades. -/
 
 theorem ResultOwnership.value_map_run : {n : Nat} → (ψ : ResultOwnership Grade n) →
     (os : List Grade) → (os' : List Multiplicity) → os'.length = os.length →
@@ -64,7 +68,11 @@ theorem ResultOwnership.value_map_run : {n : Nat} → (ψ : ResultOwnership Grad
     cases (ψ.coefficient 0).map (o * ·) <;> cases ψ.tail.value os <;>
       simp [Option.merge, (Grade.run_op _ _).2.2.1]
 
-/-! ## Extensions of the Ownerships of the Variables -/
+/-! ## Extensions of the Ownerships of the Variables
+
+The ownerships of the variables of a scope extended by fields, by recursive results, by arguments or
+by binders extend those of the scope, and agree at run time with the coefficients that the erasure
+stores. -/
 
 /-- The ownerships `φ` of the variables of the scope `Γ`, extended by the ownership `v l` of the new
 variable of index `l` of `n` new variables, the first one at `0`. -/
@@ -217,7 +225,9 @@ theorem Ownership.RunAgree.extendBinders {Γ : Scope} {φ : Var Γ .var → Grad
       congr 1
       exact Fin.ext (by simp only; omega)
 
-/-! ## Transports -/
+/-! ## Transports
+
+The ownership of the target language is kept by the casts of the number of its variables. -/
 
 theorem Target.Ownership.cast {Ω : Name → Multiplicity} {n n' : Nat} (h : n = n')
     {φ : MultiplicityVector n'} {o : Multiplicity} {M : Target n}
@@ -225,7 +235,10 @@ theorem Target.Ownership.cast {Ω : Name → Multiplicity} {n n' : Nat} (h : n =
   subst h
   exact hM
 
-/-! ## Erasure -/
+/-! ## Branches
+
+The erasure of the branches of a recursor or of a corecursor has the ownership that their premises
+give them. -/
 
 theorem Branches.erase_ownership {sig : Signature} {S : Set Grade} [DecidablePred (· ∈ S)]
     {Ω : Name → Multiplicity} {k : Nat} {Γ : Scope} (hΓ : Γ.FirstOrder) (r : Grade)
@@ -338,6 +351,11 @@ theorem DestructorBranches.erase_ownership {sig : Signature} {S : Set Grade} [De
       rw [e₁, e₂] at hP₁
       exact ⟨b₁, c₁, v₁, p₁, hg₁, hp₁, hP₁⟩
 
+/-! ## Grades, Multiplicities and Modes
+
+The proof of the erasure reads these facts on the grades, the multiplicities, the parameters and the
+modes. -/
+
 theorem Grade.exists_run_above :
     ∀ (r : Grade) (o : Multiplicity), r.run ≤ o → ∃ g : Grade, g.run = o ∧ r ≤ g := by
   decide
@@ -373,6 +391,11 @@ theorem Mode.oneOne_odot_of_not_erased {m : Mode} (hm : m = .oneOne) (u : Grade)
 theorem Mode.not_erased_of_odot {m : Mode} {u : Grade} (hm : m = .oneOne) (h : m ⊙ u = m) :
     u ∉ Mode.oneOne.erased :=
   fun hS => hS (hm ▸ h)
+
+/-! ## Erasure
+
+The erasure at run time of a term, of arguments or of a state checked in the mode `11ᵐ` has the
+run-time multiplicity of its ownership. -/
 
 mutual
 

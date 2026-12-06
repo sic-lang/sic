@@ -6,22 +6,17 @@ public import Sic.Core.Positivity
 /-!
 # Liftings
 
-The liftings of annex 13 of RFC 36: the lifting of a codata type at a set of its parameters is a
-codata type declared from it, over a motive for each of these parameters and a term `y` of the
-type, whose terms hold, for each observation of `y`, a term of the motive at each position of the
-parameters in the result.
+This module defines the liftings of annex 13 of RFC 36: the lifting of a codata type at a set of its
+parameters is a codata type declared from it, over a motive for each of these parameters and a term
+`y` of the type, whose terms hold, for each observation of `y`, a term of the motive at each
+position of the parameters in the result.
 The recursive result of a field nested below the codata type has this type.
 
-The lifting has the destructors of the codata type whose results mention a parameter lifted, each
-at the arguments of its own, used as many times as the recursor that computes its result uses them,
-the grade of the recursor times the factor of the result lifted, and its result is the result lifted
-at the observation of `y`: a parameter becomes its motive at this observation, and an instance of a
-declared type the instance of its lifting, a new value, owned alone.
-The factor and the ownership of a result that is a motive are variables of the lifting, one each
-for the motive of each parameter, which an instance gives: the recursive result of a motive may be
-the result of the recursor, of the factor `11ᵖ` and of the ownership of the results of the
-recursor, or, when an instance gives the motive the lifting of another type, a corecursor of this
-lifting, of its own factor and owned alone.
+The factor and the ownership of a result that is a motive are variables of the lifting, one each for
+the motive of each parameter, which an instance gives: the recursive result of a motive may be the
+result of the recursor, of the factor `11ᵖ` and of the ownership of the results of the recursor, or,
+when an instance gives the motive the lifting of another type, a corecursor of this lifting, of its
+own factor and owned alone.
 The lifting is a relation, as the strict positivity is, whose cases it follows: its definition reads
 which parameters occur in a term, and a term in which a variable does not occur is a term of the
 scope without it.
@@ -29,34 +24,11 @@ It reads the signature for the level of the sort of a declared type and for the 
 instance lifted names, which the signature declares: the motive of each parameter has a level of its
 own, and a type lifted lives at the level of its instance joined to the levels of its motives.
 The declaration of a lifting, which reads the syntax only, is thus before the relation.
-
-The factor of the result of a destructor of a lifting is the grade that multiplies the uses of the
-scope by the recursive result that this destructor observes.
-The result of a destructor of a lifting is a motive, at the observation of the term lifted, of the
-factor that the lifting gives this motive, or an instance of another lifting, whose recursive result
-is a corecursor: an observation of it runs one branch, at the grade of its destructor, so that it
-uses the scope as the meet of the grades of its destructors times their factors allows, as the
-usage of a corecursor bounds its uses by those of each branch.
-A lifting without destructor is never observed, and uses nothing, of the factor `00ᵖ`.
-The factor reads the syntax, the liftings that the signature declares and the motives of the
-lifting of the scope, and no judgment, and is a relation, as the lifting is: an instance of a
-lifting that the signature does not declare has no factor.
 The lifting of an instance reads the factor of the instance of the lifting that it gives, so that
-the factor is before the relation.
-
-The type of the recursive result of a field nested below a codata type is the type of the field
-lifted at the types of its block, each of which has the motive of the recursor: an instance of a
-type of the block is lifted to this motive, as a parameter lifted is.
-The lifting follows the nesting of the field, which its declaration gives: the type of the field at
-an instance may hold the types of the block elsewhere, where the declaration has a parameter, and
-these are not positions of the block.
+the factor is before the relation too.
 
 The RFC names the variables, so that the motive of a parameter is found by its name, and a type of
-the declaration is a type of its lifting as it is; with de Bruijn indices, a lifting of scopes gives
-each variable of a scope its variable in the scope of the lifting, and each variable lifted its
-motive.
-The motive of a parameter follows it in the parameters of the lifting, so that this scope is
-defined entry by entry.
+the declaration is a type of its lifting as it is.
 
 ADE have no declared types, and no liftings.
 -/
@@ -69,7 +41,11 @@ open Sic.Grading
 
 variable {k : Nat}
 
-/-! ## Motives -/
+/-! ## Motives
+
+The motive of a parameter is a second-order variable over the telescope of the parameter extended at
+its end by a term of the parameter, and of the least ownership, so that its telescope, its arguments
+and its scope are extended at their end. -/
 
 /-- The ownership of a result that is the constant `χ`, without factor, whatever the `n` arguments
 are. -/
@@ -105,7 +81,11 @@ theorem Scope.extend_snoc : (Γ : Scope) → (ps : List Parameter) → (p : Para
   | _, [], _ => rfl
   | Γ, _ :: ps, p => Scope.extend_snoc (.var :: Γ) ps p
 
-/-! ## Liftings of Scopes -/
+/-! ## Liftings of Scopes
+
+With de Bruijn indices, a lifting of scopes gives each variable of a scope its variable in the scope
+of the lifting, and each variable lifted and each type of the block its motive, with what this
+motive gives the results that it is the type of. -/
 
 /-- What a type lifted gives the result of a destructor of a lifting that has this type. -/
 structure Lifting.Result (k : Nat) where
@@ -178,6 +158,11 @@ def weaken {Γ' Γ : Scope} {e : Scope.Entry} (ρ : Lifting k Γ' Γ) : Lifting 
 
 end Lifting
 
+/-! ## What the Rules of the Lifting Read
+
+The rules of the lifting read whether a variable lifted occurs in a term, and the nestings of the
+arguments of an instance. -/
+
 /-- No variable lifted occurs in the term `t`. -/
 def Term.AvoidsLifted {Γ' Γ : Scope} (ρ : Lifting k Γ' Γ) (t : Term k Γ) : Prop :=
   ∀ {e : Scope.Entry} (x : Var Γ e), (ρ.motive x).isSome → t.Avoids x
@@ -193,7 +178,10 @@ def Nest.args {α : Type} : Nest α → List (Nest α)
   | .inst ns => ns
   | _ => []
 
-/-! ## Variables of a Lifting -/
+/-! ## Variables of a Lifting
+
+A lifting adds to the variables of its type declaration a quality, the grade of its recursor and the
+requirement of its destructors, and, for each motive, a level variable and two grade variables. -/
 
 /-- The sort and grade variables that a lifting adds to those of its type declaration, at an
 instance, but those of its motives.
@@ -214,6 +202,12 @@ abbrev Lifting.Variables.grades (v : Lifting.Variables) (ps : List Grade)
     (ms : List (Lifting.Result k)) : List Grade :=
   ps ++ v.recursion :: v.requirement :: Lifting.Result.grades ms
 
+/-! ## Name and Level of a Lifting
+
+The name of a lifting is a name of the signature that the type lifted and the positions of its
+parameters lifted determine, and its level joins the level of the type lifted to those of its
+motives. -/
+
 /-- `F^Π`: the name of the lifting of the type `F` at the set `Π` of its parameters at the positions
 `S`, in order, a name of the signature that `F` and `S` determine. -/
 def Lifting.name (F : Name) (S : List Nat) : Name := .lifting F S
@@ -227,7 +221,10 @@ theorem Lifting.name_inj {D F : Name} {S' S : List Nat}
 RFC: `\textstyle\bigsqcup_l` -/
 def Level.joins (l : Level k) (ls : List (Level k)) : Level k := ls.foldl .max l
 
-/-! ## Parameters of a Lifting -/
+/-! ## Parameters of a Lifting
+
+The motive of a parameter lifted follows it in the parameters of the lifting, so that these
+parameters, their scope and the lifting of this scope are defined entry by entry. -/
 
 /-- The scope `Δ'` extended by the entry `e` of a parameter, followed by the entry of its motive if
 the parameter is lifted. -/
@@ -301,7 +298,11 @@ def Context.lifted (S : List Nat) (s : Quality) (mv : Nat → Lifting.Result k) 
       (Θ.rename (Lifting.base S mv Δ).ren)
       (A.rename (Ren.liftN ps.length (Lifting.base S mv Δ).ren)) ψ
 
-/-! ## Declaration of a Lifting -/
+/-! ## Declaration of a Lifting
+
+The declaration of a lifting reads the syntax only, and gives the block of one codata type over the
+variables of the type declaration and those that the lifting adds, whose destructors the relation
+gives. -/
 
 /-- The number of the grade variables of the lifting of a type of the type declaration `decl` at
 its parameters at the positions `S`: those of `decl`, the grade `r` of the recursor, the requirement
@@ -447,7 +448,19 @@ theorem Signature.hasCodataType_lifting {sig : Signature} {decl : TypeDeclaratio
     sig.HasCodataType (Lifting.name F S) (decl.lifting F S ns body) (decl.liftingType F S body) :=
   ⟨h, List.mem_cons_self, rfl⟩
 
-/-! ## Factors -/
+/-! ## Factors
+
+The factor of the result of a destructor of a lifting is the grade that multiplies the uses of the
+scope by the recursive result that this destructor observes.
+The result of a destructor of a lifting is a motive, at the observation of the term lifted, of the
+factor that the lifting gives this motive, or an instance of another lifting, whose recursive result
+is a corecursor: an observation of it runs one branch, at the grade of its destructor, so that it
+uses the scope as the meet of the grades of its destructors times their factors allows, as the usage
+of a corecursor bounds its uses by those of each branch.
+A lifting without destructor is never observed, and uses nothing, of the factor `00ᵖ`.
+The factor reads the syntax, the liftings that the signature declares and the motives of the lifting
+of the scope, and no judgment, and is a relation, as the lifting is: an instance of a lifting that
+the signature does not declare has no factor. -/
 
 /-- The meet of a grade and of the meet of a list of grades, the latter absent when the list is
 empty: the meet of the grades of a list of destructors, of which there may be none. -/
@@ -508,7 +521,17 @@ inductive Destructors.Factor (sig : Signature) :
 
 end
 
-/-! ## Liftings of Types -/
+/-! ## Liftings of Types
+
+The lifting of a type turns a variable lifted and an instance of a type of the block into their
+motives at the term lifted, and an instance of another declared type of which an argument is lifted
+into the instance of its lifting, a new value, owned alone.
+The type of the recursive result of a field nested below a codata type is the type of the field
+lifted at the types of its block, each of which has the motive of the recursor: an instance of a
+type of the block is lifted to this motive, as a parameter lifted is.
+The lifting follows the nesting of the field, which its declaration gives: the type of the field at
+an instance may hold the types of the block elsewhere, where the declaration has a parameter, and
+these are not positions of the block. -/
 
 mutual
 
@@ -602,7 +625,12 @@ inductive InstanceArgs.Lifts (sig : Signature) (v : Lifting.Variables) :
 
 end
 
-/-! ## Liftings of Destructors -/
+/-! ## Liftings of Destructors
+
+The lifting has the destructors of the codata type whose results mention a parameter lifted, each at
+the arguments of its own, used as many times as the recursor that computes its result uses them, the
+grade of the recursor times the factor of the result lifted, and its result is the result lifted at
+the observation of `y`. -/
 
 /-- The parameter `p` of an argument of a destructor, in the lifting, used `r` times more, `r` being
 the grade of the recursor times the factor of the result lifted. -/
@@ -677,7 +705,10 @@ inductive Destructors.Lifts {Γ₀ : Scope} (sig : Signature) (v : Lifting.Varia
       (hds : Destructors.Lifts sig v κ o ρ (θ.snoc (e := .secondOrder ps ψ) (o d ps)) ds ds') :
       Destructors.Lifts sig v κ o ρ @θ (.cons (d := d) p q ς Θ B ψ ds) ds'
 
-/-! ## Signatures That Hold a Lifting -/
+/-! ## Signatures That Hold a Lifting
+
+A signature holds a lifting when it declares it with the destructors that the relation gives the
+destructors of the type lifted. -/
 
 /-- `Σ; 𝒟 ⊢ D ↑_Π d̄'`: the destructors `d̄'` are those of the lifting of the type `F` of the type
 declaration `decl` at its parameters at the positions `S`.

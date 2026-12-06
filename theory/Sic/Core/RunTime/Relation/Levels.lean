@@ -10,16 +10,8 @@ import Sic.Core.Syntax.Signature
 /-!
 # Levels of the Relation of Run Time
 
-The relation of run time of annex 22 of RFC 36 reads the levels of its type by their values, as the
-meaning does: two types that differ only by levels of the same values compute to canonical types
-that differ in the same way, which the graph of run time does not tell apart, so that a term related
-to an address at one is related to it at the other, and so are the arguments of two telescopes that
-differ in the same way.
-It reads the levels of its terms by their values too: a term whose levels change for equal ones is
-related to the same addresses, by mutual recursion on the graph of run time, level by level, as its
-monotonicity in the heap is proved, since the canonical term that it computes changes in the same
-way, and the relations of its type read its levels only through the equality of the terms of its
-fields and of its observations, which the meaning proves to read them by their values.
+This module states that the relation of run time of annex 22 of RFC 36 reads the levels of its type
+and of its term by their values, as the meaning does.
 
 ADE have levels as terms, and no counterpart is needed there.
 -/
@@ -29,6 +21,13 @@ ADE have levels as terms, and no counterpart is needed there.
 namespace Sic.Core
 
 open Sic.Grading
+
+/-! ## Types Equal up to the Values of Their Levels
+
+Two types that differ only by levels of the same values compute to canonical types that differ in
+the same way, which the graph of run time does not tell apart, so that a term related to an address
+at one is related to it at the other, and so are the arguments of two telescopes that differ in the
+same way. -/
 
 theorem RunsAs.levelEquiv {sig : Signature} {ι : Interpretation} {P : Program} {H : Heap}
     {t : Term 0 []} {a : Nat} {A A' : Term 0 []} (hd : sig.Distinct)
@@ -52,13 +51,18 @@ theorem RunsAsArgs.levelEquiv {sig : Signature} {ι : Interpretation} {P : Progr
 
 /-! ## Terms Equal up to the Values of Their Levels
 
-The relation of run time of a type relates a term whose levels change for equal ones to the same
-addresses: the relations of the data types by induction on their least fixed points, which relate
-the terms that a related term equals up to its levels, and those of the codata types by the
-consistency of the relations of the terms that a related term equals up to its levels; the rest of a
-telescope, and the destructors after a destructor, given for the term of the first field or for the
-observation by the first destructor, have relations of run time at the term whose levels change,
-which those at the term itself are, by the relation of run time of the types up to their levels. -/
+A term whose levels change for equal ones is related to the same addresses, by mutual recursion on
+the graph of run time, level by level, as its monotonicity in the heap is proved, since the
+canonical term that it computes changes in the same way, and the relations of its type read its
+levels only through the equality of the terms of its fields and of its observations, which the
+meaning proves to read them by their values.
+The relations of the data types relate it by induction on their least fixed points, which relate the
+terms that a related term equals up to its levels, and those of the codata types by the consistency
+of the relations of the terms that a related term equals up to its levels.
+The rest of a telescope, and the destructors after a destructor, given for the term of the first
+field or for the observation by the first destructor, have relations of run time at the term whose
+levels change, which those at the term itself are, by the relation of run time of the types up to
+their levels. -/
 
 /-- A relation of run time relates a term whose levels change for equal ones to the same
 addresses. -/

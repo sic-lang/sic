@@ -24,28 +24,29 @@ import Sic.Core.Usage.Inversion
 /-!
 # Fundamental Lemma of the Run Time
 
-The fundamental lemma of annex 22 of RFC 36: a term typed and used in the mode `11ᵐ` of run time, in
-a context whose variables are all of the first order, is valid at run time with its grades,
-`Σ; γ; Γ ⊨^® t : A`, at every value of its level variables, when the program `𝒫` realizes the
-constants of the mode `11ᵐ` of the signature, `(hyp_𝒫)`.
+This module states the fundamental lemma of annex 22 of RFC 36: a term typed and used in the mode
+`11ᵐ` of run time, in a context whose variables are all of the first order, is valid at run time
+with its grades, `Σ; γ; Γ ⊨^® t : A`, at every value of its level variables, when the program `𝒫`
+realizes the constants of the mode `11ᵐ` of the signature, `(hyp_𝒫)`.
 
 The proof is by the induction on the derivations, `Derivations.induction`, on the typing, as the
-soundness of the typing is: each case inverts the usage of the term, `Usage.inv_…`, which gives
-the grades of the rule of its form above those of the judgment, and concludes by the lemma of the
-same name in `Rules`, `DeclaredTypes`, `Recursors` or `Corecursors`, from the validity at run time
-of the subterms, at the usages that the inversion gives them, and from the meaning of their
-typings, which the soundness gives, then by the subsumption `RunValidRen.sub`.
+soundness of the typing is: each case inverts the usage of the term, `Usage.inv_…`, which gives the
+grades of the rule of its form above those of the judgment, and concludes by the lemma of the same
+name in `Rules`, `DeclaredTypes`, `Recursors` or `Corecursors`, from the validity at run time of the
+subterms, at the usages that the inversion gives them, and from the meaning of their typings, which
+the soundness gives, then by the subsumption `RunValidRen.sub`.
 A proof, which the erasure erases, ignores its usage and concludes by `RunValidRen.proof`, from the
 meaning of its type, a proposition.
 The induction proves the validity at run time in every environment that binds the scope through a
 renaming, `RunValidRen`, since the erasure of a nested result copies the branches of its recursor,
-renamed, under new binders; `RunValidRen.runValid` gives back `RunValid` at the identity.
+renamed, under new binders.
+`RunValidRen.runValid` gives back `RunValid` at the identity.
 The usage checks in the mode `11ᵐ` again each subterm of a grade that `S^{11ᵐ}` does not erase, and
 the erasure replaces the others, so that the induction stays in the mode `11ᵐ`.
 
 ADE prove their fundamental lemma, [`fundamental`][ADE], in
-`Graded/Erasure/LogicalRelation/Fundamental.agda`, by recursion on the typing, with the inversion
-of the usage, [`inv-usage-…`][ADE], of `Graded/Usage/Inversion.agda`, and the subsumption of their
+`Graded/Erasure/LogicalRelation/Fundamental.agda`, by recursion on the typing, with the inversion of
+the usage, [`inv-usage-…`][ADE], of `Graded/Usage/Inversion.agda`, and the subsumption of their
 validity, [`subsumption-▸⊩ʳ∷[]-≤`][ADE].
 -/
 
@@ -54,6 +55,11 @@ validity, [`subsumption-▸⊩ʳ∷[]-≤`][ADE].
 namespace Sic.Core
 
 open Sic.Grading
+
+/-! ## Constants Realized
+
+A program realizes the constants of the mode `11ᵐ` of a signature when each of them, at every
+instance, is valid at run time. -/
 
 /-- The program `𝒫` realizes the constants of the signature `Σ_T` of the mode `11ᵐ` of run time, in
 the signature `Σ`. -/
@@ -133,6 +139,11 @@ theorem WfCtx.validSorts {ι : Interpretation} {sigM sig : Signature} (hd : sigM
     rw [Telescope.subst_lift_single_snoc]
     exact WfCtx.validSorts hd hord hι (ctx.var A) Θ h ρ _
       ((EqSubst.var_iff _ _ _ _).2 ⟨hθ, hv'⟩)
+
+/-! ## Fundamental Lemma in a Signature
+
+The fundamental lemma holds of the terms and of the arguments typed in a signature, in a larger
+signature that gives their entries their meaning. -/
 
 /-- The fundamental lemma of the run time for the terms typed in a signature `Σ_T`, in a signature
 `Σ` that gives the entries of `Σ_T` their meaning.

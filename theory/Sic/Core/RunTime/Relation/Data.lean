@@ -5,8 +5,10 @@ public import Sic.Core.Evaluation.Heap
 /-!
 # Data at Run Time
 
-The runs of the data of annex 19 of RFC 36, for the recursor on the term of a skeleton, which is
-data: data evaluates in every environment and heap, reading no cell.
+This module states the runs of the data of annex 19 of RFC 36, for the recursor on the term of a
+skeleton, which is data: data evaluates in every environment and heap, reading no cell.
+
+ADE run no recursor on a skeleton, and need no data.
 -/
 
 @[expose] public section

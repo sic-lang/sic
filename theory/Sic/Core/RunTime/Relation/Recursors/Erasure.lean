@@ -7,9 +7,11 @@ import Sic.Core.Syntax.Signature
 /-!
 # Erasure of the Recursors at Run Time
 
-The properties of the cases of a block of data types, of the erased branches of a recursor and of
-the recursions and the grades of its recursive results, which the relation of run time of the
-recursors reads.
+This module states the properties of the cases of a block of data types, of the erased branches of a
+recursor and of the recursions and the grades of its recursive results, which the relation of run
+time of the recursors reads.
+
+ADE have no declared types.
 -/
 
 @[expose] public section
@@ -20,7 +22,10 @@ open Sic.Grading
 
 variable {sig : Signature} {ι : Interpretation} {P : Program}
 
-/-! ## Signatures -/
+/-! ## Signatures
+
+In a signature whose names are distinct, the case of a constructor is its case in the block of its
+declaration. -/
 
 theorem Signature.Distinct.cases_of_constructorCase (hd : sig.Distinct) {decl : TypeDeclaration}
     {T : DataType decl.sorts decl.grades decl.levels decl.scope}
@@ -63,7 +68,10 @@ theorem Entry.constructorCase_of_cases {decl : TypeDeclaration}
     simp only [Bool.and_eq_true, beq_iff_eq] at hpx
     exact congrArg some (List.getElem?_inj_of_nodup_map hn hx hi (by rw [hpx.1, hpx.2]))
 
-/-! ## Erasure -/
+/-! ## Erasure
+
+The erasure of a recursor keeps each branch at its case, and the recursions and the grades of its
+recursive results are those that the fields of the branch give. -/
 
 theorem Branches.get_erase (sig : Signature) (S : Math.Set Grade) [DecidablePred (· ∈ S)]
     {k : Nat} {Γ : Scope} (hΓ : Γ.FirstOrder) (r : Grade) : (us : Branches k Γ) →

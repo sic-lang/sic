@@ -20,19 +20,24 @@ import Sic.Core.Syntax.Signature
 /-!
 # Run Time of the Corecursors
 
-The position that the branch of a recursive destructor gives is a constructor of the type of
-positions of the prelude, which has no recursive field: a new state, whose packing unpacks into the
-nested pairs of the arguments of the state, related to the addresses that the evaluation unpacks
-when the grade of the corecursor is used at run time, and whose entries have grades without use at
-run time otherwise, so that the evaluation does not read it; or a term already built, related to
-the address of its field.
+This module states that the corecursors are valid at run time, `(corec)`.
+A corecursor is related to the address of the closure of its branches that its erasure allocates, by
+coinduction: the relations of `(®_ν)`, joined with the corecursors of the block from states related
+to the addresses of such closures, are consistent with the clauses of `(®_ν)`, since an observation
+by a destructor whose grade is used at run time runs its branch, valid at run time at the state and
+the arguments, and gives the observation, or a position that it resumes into a new closure of the
+same branches or into a term already built.
 
-A corecursor is related to the address of the closure of its branches that its erasure allocates,
-by coinduction: the relations of `(®_ν)`, joined with the corecursors of the block from states
-related to the addresses of such closures, are consistent with the clauses of `(®_ν)`, since an
-observation by a destructor whose grade is used at run time runs its branch, valid at run time at
-the state and the arguments, and gives the observation, or a position that it resumes into a new
-closure of the same branches or into a term already built.
+The position that the branch of a recursive destructor gives is a constructor of the type of
+positions of the prelude, which has no recursive field.
+It is a new state, or a term already built.
+The packing of a new state unpacks into the nested pairs of its arguments, related to the addresses
+that the evaluation unpacks when the grade of the corecursor is used at run time.
+Otherwise the entries of the state have grades without use at run time, so that the evaluation does
+not read it.
+A term already built is related to the address of its field.
+
+ADE have no codata types.
 -/
 
 @[expose] public section
@@ -45,7 +50,10 @@ section
 
 variable {sig : Signature} {ι : Interpretation} {P : Program}
 
-/-! ## Corecursors -/
+/-! ## Corecursors
+
+A corecursor whose branches are valid at run time is related to the address of the closure of its
+branches. -/
 
 theorem _root_.Sic.Grading.GradeVector.extendParams_eq_extendGrades {Γ : Scope} :
     (γ : GradeVector Γ.length) → (r : Grade) → (ps : List Parameter) →

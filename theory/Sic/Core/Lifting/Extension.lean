@@ -5,20 +5,14 @@ public import Sic.Core.Lifting
 /-!
 # Liftings Along the Signatures
 
-The liftings of annex 13 of RFC 36 hold in every signature that has the entries of theirs: the
-relations read their signature only by the entries that it has, the declaration of the type of an
-instance and that of its lifting, so that a signature that has these type declarations gives the
-same premises, as a signature with more entries does, and as the signature of the meaning does, in
-which the constants alone change.
+This module states that the liftings of annex 13 of RFC 36 hold in every signature that has the
+entries of theirs: the relations read their signature only by the entries that it has, the
+declaration of the type of an instance and that of its lifting, so that a signature that has these
+type declarations gives the same premises, as a signature with more entries does, and as the
+signature of the meaning does, in which the constants alone change.
 
-A lifting is checked in the signature before it, while a later entry reads it in its own
-signature, which has more entries.
-A signature declares its liftings in order when the destructors of each are lifted in the signature
-before it: the proofs that follow the liftings that a lifting reads, as the existence of the
-recursive results, go by induction on the entries of such a signature.
-
-The factors hold likewise in every signature that has the type declarations of theirs: they read
-their signature only by the declarations of the liftings that they name.
+A lifting is checked in the signature before it, while a later entry reads it in its own signature,
+which has more entries.
 
 ADE have no declared types, and no liftings.
 -/
@@ -31,7 +25,11 @@ open Sic.Grading
 
 variable {k : Nat} {sig sig' : Signature} {v : Lifting.Variables}
 
-/-! ## Factors -/
+/-! ## Factors
+
+The factors hold in every signature that has the type declarations of theirs, and so in every larger
+signature, since they read their signature only by the declarations of the liftings that they name.
+-/
 
 mutual
 
@@ -58,7 +56,10 @@ theorem Term.Factor.extend (hs : sig ⊆ sig') {Γ' Γ : Scope} {ρ : Lifting k 
     {B : Term k Γ'} {π : Grade} (h : Term.Factor sig ρ B π) : Term.Factor sig' ρ B π :=
   h.ofTypeDeclarations fun _ h' => hs h'
 
-/-! ## Liftings -/
+/-! ## Liftings
+
+The liftings of types, of arguments and of destructors hold in every signature that has the type
+declarations of theirs, and so in every larger signature. -/
 
 mutual
 
@@ -114,7 +115,11 @@ theorem TypeDeclaration.Lifts.extend (hs : sig ⊆ sig') {decl : TypeDeclaration
   let ⟨T, hT, hn, hb⟩ := h
   ⟨T, hT, hn, fun I => (hb I).extend hs⟩
 
-/-! ## Order of the Liftings -/
+/-! ## Order of the Liftings
+
+A signature declares its liftings in order when the destructors of each are lifted in the signature
+before it: the proofs that follow the liftings that a lifting reads, as the existence of the
+recursive results, go by induction on the entries of such a signature. -/
 
 /-- The signature declares each of its liftings after the type and the destructors that it lifts.
 RFC: `\mathsf{order}_{\uparrow}` -/

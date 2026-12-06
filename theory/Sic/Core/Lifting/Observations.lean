@@ -10,19 +10,17 @@ import Sic.Core.Syntax.Signature
 /-!
 # Liftings at the Observations of a Term
 
-The result of a destructor of the lifting of a codata type of annex 13 of RFC 36, at an instance of
-the lifting, at arguments lifted and at a term `t` of the instance lifted, is the result of the
-destructor that it lifts, at the arguments of the instance and at the observations of `t`, lifted
-at the observation of `t` by this destructor: the type of the recursive result of this observation.
+This module states that the result of a destructor of the lifting of a codata type of annex 13 of
+RFC 36, at an instance of the lifting, at arguments lifted and at a term `t` of the instance lifted,
+is the result of the destructor that it lifts, at the arguments of the instance and at the
+observations of `t`, lifted at the observation of `t` by this destructor: the type of the recursive
+result of this observation.
 
 The declaration lifts this result at the parameters of the type, where a parameter lifted becomes
-its motive; the instance gives each parameter its argument and each motive the argument lifted, so
-that the result is the instantiation of a lifting, whose nesting is that of the result of the
-destructor, where the parameters have the nestings of the arguments.
-
-The substitution of the destructors before a position by the observations of a term gives a
-variable an observation, without position, or a variable of the scope at arguments: the nesting of a
-type substituted by such a substitution is the nesting of the type.
+its motive.
+The instance gives each parameter its argument and each motive the argument lifted, so that the
+result is the instantiation of a lifting, whose nesting is that of the result of the destructor,
+where the parameters have the nestings of the arguments.
 
 ADE have no declared types, and no liftings.
 -/
@@ -35,7 +33,10 @@ open Sic.Grading
 
 variable {k : Nat} {sig : Signature} {v : Lifting.Variables}
 
-/-! ## Nestings of the Parameters of an Instance -/
+/-! ## Nestings of the Parameters of an Instance
+
+The nestings of the parameters of an instance are those of its arguments, the last one first, and no
+position for the parameters after them. -/
 
 theorem Nesting.ofArgs_nil {α : Type} {Δ : Scope} {a : Scope.Entry} (x : Var Δ a) :
     Nesting.ofArgs (α := α) [] x = .plain := by
@@ -51,7 +52,12 @@ theorem Nesting.ofArgs_succ {α : Type} {Δ : Scope} {e a : Scope.Entry} (ns : L
   | nil => exact (Nesting.ofArgs_nil x).symm
   | cons _ _ => rfl
 
-/-! ## Nesting of a Type Substituted -/
+/-! ## Nesting of a Type Substituted
+
+A substitution that keeps the nestings of the variables keeps the nesting of a type.
+The substitution of the destructors before a position by the observations of a term gives a variable
+an observation, without position, or a variable of the scope at arguments, so that it keeps the
+nestings. -/
 
 /-- The substitution `θ` keeps the nestings `ν` of the variables of its scope, at the nestings `ν'`
 of the variables of the other. -/
@@ -154,7 +160,10 @@ theorem Destructors.Pos.nests {α : Type} {k' : Nat} {Γ' : Scope}
     rw [e]
     exact h.snocObs (e := .secondOrder ps' ψ') D qs ls ps as t d'' bs
 
-/-! ## Telescopes Used More -/
+/-! ## Telescopes Used More
+
+A telescope used more commutes with the substitutions and the instantiation of the level variables.
+-/
 
 theorem Telescope.scale_substLevels {k' : Nat} (r : Grade) (ls' : Fin k → Level k') :
     {Γ : Scope} → {ps : List Parameter} → (Θ : Telescope k Γ ps) →
@@ -172,7 +181,10 @@ theorem Telescope.scale_subst (r : Grade) :
     congrArg (Telescope.cons .unrestrictedUnrestricted (p.scale r) (A.subst θ))
       (Telescope.scale_subst r (Subst.lift θ) Θ)
 
-/-! ## Destructors of a Lifting at a Position -/
+/-! ## Destructors of a Lifting at a Position
+
+A destructor of a lifting is the destructor of the same name of the codata type lifted, at its
+arguments used more, with its result lifted at its observation. -/
 
 theorem Term.cast_cast {Γ : Scope} {n m : Nat} (h : n = m) (h' : m = n) (t : Term k (Γ.extend n)) :
     (h' ▸ (h ▸ t : Term k (Γ.extend m)) : Term k (Γ.extend n)) = t := by
@@ -233,7 +245,10 @@ theorem Destructors.Lifts.pos {Γ₀ : Scope} {κ : Universe k}
     | here => exact absurd ((Destructors.Lifts.sublist hds).subset hd'.mem) hnd'.1
     | there hd₀ => exact Destructors.Lifts.pos hds hnd'.2 hd₀ hd'
 
-/-! ## Arguments Lifted as an Instantiation -/
+/-! ## Arguments Lifted as an Instantiation
+
+The arguments of an instance, lifted, give an instantiation of the lifting of the parameters: each
+parameter its argument, and each motive the argument lifted. -/
 
 theorem Lifting.Instantiates.consLifted {Γ' Γ Δ' Δ : Scope} {ρ : Lifting k Γ' Γ}
     {ρb : Lifting k Δ' Δ} {a : Scope.Entry} {ns : List (Nest Name)} {as : InstanceArgs k Γ Δ}
@@ -391,7 +406,10 @@ theorem Lifting.Instantiates.ofRen {Γ' Γ Δ' Δ Δ₂' : Scope} {θ : Subst k 
     obtain ⟨B', hB', hL⟩ := h.lifted x y₀ l₀ hy₀
     exact ⟨B', (hθ y₀).trans hB', hL⟩
 
-/-! ## Results of the Destructors of a Lifting -/
+/-! ## Results of the Destructors of a Lifting
+
+The result of a destructor of a lifting at an instance is the result of the destructor that it
+lifts, lifted at the observation of the term. -/
 
 theorem Term.substLevels_subst_cast {k' : Nat} {Γ Δ : Scope} {n m : Nat} (h : n = m)
     (ls' : Fin k → Level k') (θ : Subst k' Γ Δ) (B : Term k (Δ.extend n)) :

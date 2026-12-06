@@ -10,11 +10,14 @@ import Sic.Core.Soundness.Substitution
 /-!
 # Evaluation of the Recursive Results
 
-The recursive results of a branch at run time, one for each field whose nesting has a position, in
-order, at the types of the recursive results that the typing gives: the recursor on the term of a
-recursive field and the corecursor of the shape of the type of a nested field, which a relation of
-run time, or the equality for the term of a skeleton, gives the terms of the fields, evaluate to
-addresses related to the results, at each result whose grade is used at run time.
+This module states that the recursive results of a branch at run time, one for each field whose
+nesting has a position, in order, at the types of the recursive results that the typing gives,
+evaluate to addresses related to the results, at each result whose grade is used at run time: the
+recursor on the term of a recursive field and the corecursor of the shape of the type of a nested
+field, which a relation of run time, or the equality for the term of a skeleton, gives the terms of
+the fields.
+
+ADE have no declared types.
 -/
 
 @[expose] public section
@@ -25,7 +28,10 @@ open Sic.Grading
 
 variable {sig : Signature} {ι : Interpretation} {P : Program}
 
-/-! ## Recursive Results -/
+/-! ## Recursive Results
+
+The recursive results of a branch evaluate, in order, to addresses related to them at their types,
+from the relations of the terms of the fields. -/
 
 /-- `Qd` holds of the terms `ts` of the fields, at their addresses `bs`, at each recursive field of
 a type `D` of the block whose result, at its grade in `es`, is used at run time, and `Qn` at each

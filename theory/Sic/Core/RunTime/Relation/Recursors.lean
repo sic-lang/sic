@@ -17,11 +17,11 @@ import Sic.Core.Soundness.Closed
 /-!
 # Run Time of the Recursors
 
-The recursors at run time: the erasure of a recursor evaluates its term, or the term of the
-skeleton of its instance when its grade is erased, then eliminates the value of the case of its
-constructor by the branch of the case, with its fields and its recursive results, each the recursor
-on its recursive field, the corecursor of the shape of the type of its nested field,
-`RunsAs.nested`, or `↯` when its grade is erased.
+This module states that the recursors are valid at run time, `(rec)`: the erasure of a recursor
+evaluates its term, or the term of the skeleton of its instance when its grade is erased, then
+eliminates the value of the case of its constructor by the branch of the case, with its fields and
+its recursive results, each the recursor on its recursive field, the corecursor of the shape of the
+type of its nested field, `RunsAs.nested`, or `↯` when its grade is erased.
 
 When the grade of the recursor is used at run time, the term of the recursor is related to the
 address of its value at its instance, by `(®_μ)`, the least relations closed under its clauses: the
@@ -31,13 +31,13 @@ constructor steps to its branch, at the terms of the fields and at the recursive
 these relations relate to the addresses of the fields and of the results.
 
 When the grade of the recursor is erased, every type of the block has one constructor at most, and
-every field of the branch is erased, so that the term of the skeleton of the instance stands for
-the term: the term computes to a canonical term that `(eq_μ)` relates, and the relations of the
+every field of the branch is erased, so that the term of the skeleton of the instance stands for the
+term: the term computes to a canonical term that `(eq_μ)` relates, and the relations of the
 canonical terms that `(eq_μ)` relates, whose type is accessible for `≺`, and on the terms of whose
 skeletons the recursor evaluates to the address of a value related to the recursor at the motive,
 are closed, since the term of the skeleton of a type unfolds into its constructor, applied to the
-terms of the skeletons of the types of its recursive fields,
-within a depth that their ancestors, fewer than the types of the block, never reach.
+terms of the skeletons of the types of its recursive fields, within a depth that their ancestors,
+fewer than the types of the block, never reach.
 
 Both cases eliminate a constructor in the same way, once its fields are related to their addresses
 and its recursive results evaluated, which `RunsAs.recursor_ctor` states.
@@ -70,7 +70,10 @@ theorem Terms.RecRel.exists_of_mem {Q : Name → TermRel} {D : Name} : {ps : Lis
   | [], _ :: _, hl, _, _, _, _ => nomatch hl
   | _ :: _, [], hl, _, _, _, _ => nomatch hl
 
-/-! ## Recursors -/
+/-! ## Recursors
+
+A recursor whose branches are valid at run time is related, at its motive, to the address of the
+value that its erasure computes, whether its grade is used at run time or erased. -/
 
 section
 

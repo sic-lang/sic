@@ -13,13 +13,14 @@ import Sic.Core.Usage.Absence
 /-!
 # Usage of the Erasure
 
-The preservation of the usage by the erasure of annex 19 of RFC 36: the erasure at run time of a
-term checked in the mode `11ᵐ` reads its variables as the run-time multiplicities of their grades
-allow, in the usage of the target language.
+This module states the preservation of the usage by the erasure of annex 19 of RFC 36: the erasure
+at run time of a term checked in the mode `11ᵐ` reads its variables as the run-time multiplicities
+of their grades allow, in the usage of the target language.
 The erasure removes the positions whose grade has no use at run time, which the usage counts `0`
 times at run time, keeps the others, which the mode `11ᵐ` checks in the mode `11ᵐ` again, and gives
 each binder the multiplicity that the usage gives its variable at run time, or a lower one for the
 variable of a field, which the recursion on the field also reads.
+
 ADE have no such property: their erasure keeps no count of the uses.
 -/
 
@@ -29,7 +30,10 @@ namespace Sic.Core
 
 open Sic.Grading Sic.Math
 
-/-! ## Multiplicities -/
+/-! ## Multiplicities
+
+A grade that the mode `11ᵐ` does not erase multiplies the uses at run time by at most one, and a
+grade that it erases by zero. -/
 
 theorem _root_.Sic.Grading.Grade.run_mul_le_of_not_erased :
     ∀ p : Grade, p ∉ Mode.oneOne.erased → ∀ π : Multiplicity, p.run * π ≤ π := by
@@ -47,7 +51,10 @@ theorem _root_.Sic.Grading.GradeVector.run_smul_of_erased {n : Nat} {p : Grade}
     (hp : p ∈ Mode.oneOne.erased) (γ : GradeVector n) : GradeVector.run (p ·ᶜ γ) = 𝟘ᵛ :=
   funext fun x => Grade.run_mul_of_erased p (γ x) hp
 
-/-! ## Uses of the Nested Fields -/
+/-! ## Uses of the Nested Fields
+
+The usage of a recursor makes each nested field used at run time when its recursion is, as the
+premise `hused` of the rule of the recursor of the ownership requires. -/
 
 theorem _root_.Sic.Grading.Multiplicity.used_of_recursion_used :
     ∀ a r q g e π : Multiplicity, a * r * q ≤ g + (e * π) * r → (a * r * e) * π ≠ .zero →
@@ -128,14 +135,19 @@ theorem Usage.recursor_used {sig : Signature} (hsig : sig.Distinct) (hord : sig.
     rw [hre, hf] at hu
     exact Grade.used_of_usage m r p'.usage (gs i l) e π (hrπ ▸ hg i j T' con l p' hc hp') hu
 
-/-! ## Transports -/
+/-! ## Transports
+
+The usage of the target language is kept by the casts of the number of its variables. -/
 
 theorem Target.Usage.cast {n n' : Nat} (h : n = n') {ν : MultiplicityVector n} {M : Target n}
     (hM : Target.Usage ν M) : Target.Usage (h ▸ ν) (h ▸ M) := by
   subst h
   exact hM
 
-/-! ## Extensions -/
+/-! ## Extensions
+
+The grades of a scope extended by new variables bound at run time the multiplicities that the
+erasure gives the binders of these variables. -/
 
 theorem _root_.Sic.Grading.GradeVector.extendGrades_lt {Γ : Scope} (γ : GradeVector Γ.length)
     (g : Nat → Grade) : (ps : List Parameter) → (i : Fin (Γ.extend ps.length).length) →
@@ -202,7 +214,10 @@ theorem _root_.Sic.Grading.MultiplicityVector.extendBinders_le_run {Γ : Scope}
       rw [ez, GradeVector.extendGrades_addNat]
       exact (Multiplicity.modality.meet.meet_idem _).symm
 
-/-! ## Recursive Fields -/
+/-! ## Recursive Fields
+
+The grades of the recursive results of a telescope bound at run time the multiplicities of their
+binders. -/
 
 theorem Telescope.run_resultSum_le : (ns : List (Nest Name)) → (ps : List Parameter) →
     ns.length = ps.length → (es : List Grade) →
@@ -230,7 +245,10 @@ theorem Telescope.run_resultSum_le : (ns : List (Nest Name)) → (ps : List Para
       (Telescope.run_resultSum_le ns ps (Nat.succ.inj hl) es (Nat.succ.inj he)
         (fun j => πs j.succ) fun j e' h => hk j.succ e' (by simpa using h))
 
-/-! ## Branches -/
+/-! ## Branches
+
+The erasure of the branches of a recursor or of a corecursor reads their variables as the grades
+that their premises give them allow. -/
 
 theorem Branches.erase_usage {sig : Signature} {S : Set Grade} [DecidablePred (· ∈ S)] {k : Nat}
     {Γ : Scope} (hΓ : Γ.FirstOrder) (r : Grade) (χ : MultiplicityVector Γ.length) :
@@ -316,6 +334,11 @@ theorem DestructorBranches.erase_usage {sig : Signature} {S : Set Grade} [Decida
 theorem Mode.grade_odot_mul_of_erased :
     ∀ p q : Grade, p ∈ Mode.oneOne.erased → ((Mode.oneOne ⊙ p).grade * q).run = .zero := by
   decide
+
+/-! ## Erasure
+
+The erasure at run time of a term or of arguments checked in the mode `11ᵐ` reads its variables as
+the run-time multiplicities of their grades allow. -/
 
 mutual
 

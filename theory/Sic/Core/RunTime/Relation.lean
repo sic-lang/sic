@@ -5,18 +5,13 @@ public import Sic.Core.Meaning
 /-!
 # Relation of Run Time
 
-The relation of run time of annex 22 of RFC 36, `t ®_H a : A`, between a closed term `t` of the
-source of a closed type `A` and the address `a` of a value of the target language in the heap `H`,
-which states that the value at `a` is what the erasure by `S^{11ᵐ}` of `t` computes at run time: the
-type computes to a proposition, whose proofs are related to every address, or to a canonical type,
-whose relation of run time, which the meaning gives, relates the term to the address.
-
-A term with grades `γ` is valid at run time, `Σ; γ; Γ ⊨® t : A`, when its erasure computes, from the
-addresses of the variables that `γ` counts at run time, a value related to the term substituted by
-the closed terms that these addresses stand for: the statement of the fundamental lemma.
-The arguments of a telescope are related to addresses, `t̄ ®_H b̄ : Θ`, and valid at run time,
-`Σ; γ; Γ ⊨® t̄ : Θ`, in the same way, each at the type of its entry, when its grade is used at run
-time.
+This module defines the relation of run time of annex 22 of RFC 36, `t ®_H a : A`, between a closed
+term `t` of the source of a closed type `A` and the address `a` of a value of the target language in
+the heap `H`, and the validity at run time, which the fundamental lemma states.
+The relation states that the value at `a` is what the erasure by `S^{11ᵐ}` of `t` computes at run
+time: the type computes to a proposition, whose proofs are related to every address, or to a
+canonical type, whose relation of run time, which the meaning gives, relates the term to the
+address.
 
 ADE relate a term to the term of the target language that it extracts to, [`t ® v ∷ A / [A]`][ADE],
 by recursion on the proof that `A` is reducible, in `Graded/Erasure/LogicalRelation.agda`.
@@ -27,6 +22,12 @@ by recursion on the proof that `A` is reducible, in `Graded/Erasure/LogicalRelat
 namespace Sic.Core
 
 open Sic.Grading
+
+/-! ## Relations to Addresses
+
+A closed term, the closed arguments of a telescope and a closed substitution are related to the
+addresses of their values in a heap, each argument and each variable at its type, when the erasure
+keeps it. -/
 
 /-- `t ®_H a : A`: the closed term `t` is related to the address `a` in the heap `H` at the closed
 type `A`.
@@ -76,6 +77,12 @@ def RunsAsSubst (sig : Signature) (ι : Interpretation) (P : Program) (H : Heap)
       RunsAsSubst sig ι P H ctx (fun x => γ x.succ) (Subst.tail σ) E' ∧
       (γ 0 ∉ Mode.oneOne.erased → RunsAs sig ι P H (σ .zero) a (A.subst (Subst.tail σ)))
   | _, .secondOrder .., _, _, _ => False
+
+/-! ## Validity at Run Time
+
+A term, or the arguments of a telescope, are valid at run time with grades when their erasure
+evaluates, from addresses that stand for a closed substitution at these grades, to values related to
+them substituted. -/
 
 /-- `Σ; γ; Γ ⊨® t : A`, at levels without variables: the erasure of `t` by `S^{11ᵐ}` evaluates, from
 the addresses of the variables that `γ` counts at run time, to a value related to `t` substituted by

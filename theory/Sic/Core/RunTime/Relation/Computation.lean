@@ -7,18 +7,20 @@ import Sic.Core.Soundness.Closed
 /-!
 # Computation of the Relation of Run Time
 
-The relation of run time of annex 22 of RFC 36, `t ®_H a : A`, relates a term as the canonical term
-it computes to, so that it holds of a term exactly when it holds of the terms it reduces to; and it
-relates the terms of a type as those of every type equal to it, whose relations of run time are the
-same, when the term is a term of the type, which tells a proposition from a type without terms
+This module states that the relation of run time of annex 22 of RFC 36, `t ®_H a : A`, relates a
+term as the canonical term it computes to, so that it holds of a term exactly when it holds of the
+terms it reduces to.
+It relates the terms of a type as those of every type equal to it, whose relations of run time are
+the same, when the term is a term of the type, which tells a proposition from a type without terms
 whose relations of run time are the same.
 
 ADE prove that their relation is kept by the reduction of the source, [`sourceRedSubstTerm`][ADE]
 and [`sourceRedSubstTerm′`][ADE], in `Graded/Erasure/LogicalRelation/Reduction.agda`, by recursion
 on the proof that the type is reducible, and by the conversion, [`convTermʳ`][ADE], in
 `Graded/Erasure/LogicalRelation/Conversion.agda`, by recursion on the proofs that both types are
-reducible; here both follow from the computation of the term and from the equality of the types,
-which compares their relations of run time.
+reducible.
+Here both follow from the computation of the term and from the equality of the types, which compares
+their relations of run time.
 -/
 
 @[expose] public section

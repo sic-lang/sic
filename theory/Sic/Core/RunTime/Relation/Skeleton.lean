@@ -7,16 +7,8 @@ import Sic.Math.Relation
 /-!
 # Skeletons at Run Time
 
-The skeleton of annex 14 of RFC 36 at run time, on whose term the erasure of a recursor whose grade
-is erased runs: in a signature whose names are distinct, the skeleton of a data type is that of the
-block of its declaration, and the case of a constructor that of its block; the term of the skeleton
-of a type with exactly one constructor unfolds into this constructor applied to the terms of the
-skeletons of the types of its recursive fields, and to `↯` for its other fields.
-
-The depth of the skeleton, the number of the types of the block, is never reached along a path of
-types that has an end: a type with exactly one constructor is above the types of its recursive
-fields, and a type accessible for this relation is above none of its ancestors, which are distinct
-types of the block, fewer than them.
+This module states the properties of the skeleton of annex 14 of RFC 36 at run time, on whose term
+the erasure of a recursor whose grade is erased runs.
 
 ADE erase the eliminations of the pairs and of the unit whose grade is erased by running their
 branch on erased fields, in `Graded/Erasure/Extraction.agda`, without recursive results, so that
@@ -29,7 +21,10 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-! ## Signatures -/
+/-! ## Signatures
+
+In a signature whose names are distinct, the skeleton of a data type is that of the block of its
+declaration, and the case of a constructor that of its block. -/
 
 theorem Signature.Distinct.skeleton : {sig : Signature} → sig.Distinct → {D : Name} →
     {decl : TypeDeclaration} → {T : DataType decl.sorts decl.grades decl.levels decl.scope} →
@@ -45,7 +40,11 @@ theorem Signature.Distinct.skeleton : {sig : Signature} → sig.Distinct → {D 
       List.find?_of_nodup_map (TypeDeclaration.dataTypes_nodup (hd.nodup hm)) hT, Option.map_some,
       Option.getD_some]
 
-/-! ## Unfolding -/
+/-! ## Unfolding
+
+The term of the skeleton of a type with exactly one constructor unfolds into this constructor
+applied to the terms of the skeletons of the types of its recursive fields, and to `↯` for its other
+fields. -/
 
 theorem TypeDeclaration.skeleton_succ {decl : TypeDeclaration} (hn : decl.names.Nodup)
     (I : Instance decl.sorts decl.grades) {n d : Nat} {D : Name}
@@ -67,7 +66,12 @@ theorem TypeDeclaration.skeleton_succ {decl : TypeDeclaration} (hn : decl.names.
   funext r
   cases r <;> rfl
 
-/-! ## Acyclicity -/
+/-! ## Acyclicity
+
+The depth of the skeleton, the number of the types of the block, is never reached along a path of
+types that has an end: a type with exactly one constructor is above the types of its recursive
+fields, and a type accessible for this relation is above none of its ancestors, which are distinct
+types of the block, fewer than them. -/
 
 /-- `D' ≺ D`: the data type `D` of the block of the type declaration `decl` has exactly one
 constructor, of which a recursive field, at the instance `I`, is of the type `D'`, so that a closed

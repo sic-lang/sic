@@ -9,19 +9,10 @@ import Sic.Core.Syntax.Signature
 /-!
 # Functionality of the Liftings
 
-In a signature whose names are distinct, a type has one lifting at most, at a term and at its
-nesting, of one level: each rule reads the form of the type and its nesting, the signature has one
-declaration for a name, and an argument is either lifted or kept.
-
-An argument that is lifted at no position holds a variable lifted, so that it is not kept: the
-proof shows it first, by recursion on the relation, a variable lifted being in its own application,
-and an instance without position having an argument lifted, without position either.
-
-The factors are functions of the result of a destructor of a lifting too, in such a signature: an
-instance of a lifting reads one list of destructors, whose factors are unique by induction.
-Without block, the factor that the lifting of a type gives is the factor of this type lifted: the
-motive of a variable lifted reads its factor from the lifting of the scope, and the lifting of an
-instance takes its factor as a premise.
+This module states that, in a signature whose names are distinct, a type has one lifting at most, at
+a term and at its nesting, of one level: each rule reads the form of the type and its nesting, the
+signature has one declaration for a name, and an argument is either lifted or kept.
+The factors are functions of the result of a destructor of a lifting too, in such a signature.
 
 ADE have no declared types, and no liftings.
 -/
@@ -34,7 +25,9 @@ open Sic.Grading
 
 variable {k : Nat} {sig : Signature} {v : Lifting.Variables}
 
-/-! ## Declarations of Liftings -/
+/-! ## Declarations of Liftings
+
+The declaration of a lifting determines the names of its destructors and its body. -/
 
 theorem TypeDeclaration.lifting_destructors {decl : TypeDeclaration} {F : Name} {S : List Nat}
     {ns₁ ns₂ : List Name}
@@ -55,7 +48,10 @@ theorem TypeDeclaration.lifting_body {decl : TypeDeclaration} {F : Name} {S : Li
   injection hb with hb
   injection hb with _ _ _ _ hb
 
-/-! ## Factors -/
+/-! ## Distinct Motives
+
+A lifting of scopes gives distinct variables lifted distinct motives when it lifts the parameters of
+a type declaration, and keeps this property under new entries. -/
 
 theorem Var.level_heq {Γ : Scope} {e e' : Scope.Entry} {x : Var Γ e} {y : Var Γ e'} (h : e = e')
     (hxy : HEq x y) : x.level = y.level := by
@@ -149,6 +145,15 @@ theorem TypeDeclaration.name_mem_lifting_names {decl : TypeDeclaration} {F : Nam
     Lifting.name F S ∈ Entry.names (.typeDeclaration (decl.lifting F S ns body)) := by
   simp [Entry.names, TypeDeclaration.lifting, TypeDeclaration.liftingType, TypeDeclaration.names]
 
+/-! ## Factors
+
+The factor of the result of a destructor of a lifting is unique, in a signature whose names are
+distinct: an instance of a lifting reads one list of destructors, whose factors are unique by
+induction.
+Without block, the factor that the lifting of a type gives is the factor of this type lifted: the
+motive of a variable lifted reads its factor from the lifting of the scope, and the lifting of an
+instance takes its factor as a premise. -/
+
 mutual
 
 /-- The uniqueness of the factor.
@@ -201,7 +206,10 @@ theorem Term.Lifts.factor {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} (hρ : ∀ D,
   | block hD => cases (hρ _).symm.trans hD
   | inst _ _ _ _ _ _ _ _ hπ => exact hπ
 
-/-! ## Variables Lifted -/
+/-! ## Variables Lifted
+
+A lifting under new entries, or in an extended scope, lifts the variables that it lifted before and
+no other. -/
 
 theorem Lifting.isSome_of_weaken {Γ' Γ : Scope} {e a : Scope.Entry} (ρ : Lifting k Γ' Γ)
     (x : Var Γ a) (h : ((ρ.weaken (e := e)).motive x).isSome) : (ρ.motive x).isSome := by
@@ -247,7 +255,9 @@ theorem Lifting.weaken_motive_eq_none {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
   rw [hρ x]
   rfl
 
-/-! ## Variables That Occur in an Instance -/
+/-! ## Variables That Occur in an Instance
+
+A variable that does not occur in an instance does not occur in its arguments. -/
 
 theorem Term.Avoids.inst_args {Γ Δ : Scope} {e : Scope.Entry} {x : Var Γ e} {D : Name}
     {qs : List Quality} {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ} :
@@ -271,7 +281,11 @@ theorem InstanceArgs.Avoids.of_snoc {Γ Δ : Scope} {e e' : Scope.Entry} {x : Va
     injection has' with _ _ _ has hB
     exact ⟨⟨as'', has⟩, Term.Avoids.of_liftN _ ⟨B'', hB⟩⟩
 
-/-! ## Arguments Lifted and Arguments Kept -/
+/-! ## Arguments Lifted and Arguments Kept
+
+An argument that is lifted at no position holds a variable lifted, so that it is not kept: a
+variable lifted is in its own application, and an instance without position has an argument lifted,
+without position either. -/
 
 mutual
 
@@ -304,7 +318,10 @@ theorem InstanceArgs.Lifts.not_avoidsLifted :
 
 end
 
-/-! ## Liftings That Lift No Variable -/
+/-! ## Liftings That Lift No Variable
+
+A lifting that lifts no variable lifts none under new entries either, so that two such liftings of
+the arguments of an instance lift those at the same positions. -/
 
 theorem Term.avoidsLifted_of_none {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
     (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none) (n : Nat) {e : Scope.Entry}
@@ -335,7 +352,10 @@ theorem InstanceArgs.Lifts.positions_eq {Γ₁' Γ₁ Γ₂' Γ₂ : Scope} {ρ�
       exact (hB₂.not_avoidsLifted hn (Term.avoidsLifted_of_none hρ₂ _ _)).elim
     | absent has₂ _ _ => exact InstanceArgs.Lifts.positions_eq hρ₁ hρ₂ has₁ has₂
 
-/-! ## Functionality -/
+/-! ## Functionality
+
+In a signature whose names are distinct, the lifting of a type and that of the arguments of an
+instance are unique. -/
 
 mutual
 

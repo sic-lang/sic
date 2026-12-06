@@ -7,11 +7,11 @@ import Sic.Core.Typing.Presuppositions
 /-!
 # Extraction
 
-The soundness of the extraction, of annex 22 of RFC 36: the erasure by `S^{11ᵐ}` of a closed term
-typed and used in the mode `11ᵐ`, run in the empty heap, computes a value to which the relation of
-run time of its type relates the term, `(sound_⌊⌋)`; at an instance of a data type that is not a
-proposition, this value is the constructor of the case of the constructor that the term computes,
-`(sound_c)`.
+This module states the soundness of the extraction, of annex 22 of RFC 36: the erasure by `S^{11ᵐ}`
+of a closed term typed and used in the mode `11ᵐ`, run in the empty heap, computes a value to which
+the relation of run time of its type relates the term, `(sound_⌊⌋)`.
+At an instance of a data type that is not a proposition, this value is the constructor of the case
+of the constructor that the term computes, `(sound_c)`.
 
 ADE state the soundness of their extraction for the natural numbers and for the unit types, whose
 closed terms and their erasures reduce to the same numeral or to the unit.

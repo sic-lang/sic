@@ -8,18 +8,10 @@ import Sic.Core.Substitution.Levels
 /-!
 # Substitution of the Liftings
 
-The parts of the declaration of a lifting of annex 13 of RFC 36 under the renamings, the
-substitutions and the instantiation of the level variables: a telescope followed by an entry, as
-the telescope of a motive is, and the parameters, the type of the parameter `y` and the sort of the
-lifting at an instance of its variables, where the levels of the motives are those of the arguments
-lifted.
-
-The renaming of the parameters in the parameters lifted does not read the levels of the motives.
-
-The lifting of a type is stable under the instantiation of the level variables, and, when the
-lifting of the scope lifts no variable, as the one of the block of a recursor, under a
-substitution: the lifting substituted gives the types of the block their motives substituted, and
-its renaming commutes with the substitutions of both scopes.
+This module states the stability of the liftings of annex 13 of RFC 36 under the renamings, the
+substitutions and the instantiation of the level variables, and that of the parts of their
+declaration: a telescope followed by an entry, as the telescope of a motive is, and the parameters,
+the type of the parameter `y` and the sort of the lifting at an instance of its variables.
 
 ADE have no declared types, and no liftings.
 -/
@@ -32,7 +24,10 @@ open Sic.Grading
 
 variable {k : Nat}
 
-/-! ## Factors of the Instances -/
+/-! ## Factors of the Instances
+
+The factor of an instance of a lifting reads neither the levels nor the arguments of the instance,
+nor the lifting of the scope. -/
 
 theorem Term.Factor.inst_congr {sig : Signature} {k' : Nat} {Γ₁' Γ₁ Γ₂' Γ₂ Δ₁ Δ₂ : Scope}
     {ρ₁ : Lifting k Γ₁' Γ₁} (ρ₂ : Lifting k' Γ₂' Γ₂) {D : Name} {qs : List Quality}
@@ -42,7 +37,10 @@ theorem Term.Factor.inst_congr {sig : Signature} {k' : Nat} {Γ₁' Γ₁ Γ₂'
   cases h with
   | inst hdecl hD h hqp hds => exact .inst hdecl hD h hqp hds
 
-/-! ## Telescopes Followed by an Entry -/
+/-! ## Telescopes Followed by an Entry
+
+The renamings, the substitutions and the instantiation of the level variables commute with the
+extension of a telescope by one entry at its end. -/
 
 theorem Telescope.rename_snoc {Γ Δ : Scope} {p : Parameter} (q : Grade) (α : Ren Γ Δ) :
     {ps : List Parameter} → (Θ : Telescope k Δ ps) → (A : Term k (Δ.extend ps.length)) →
@@ -74,7 +72,11 @@ theorem Telescope.substLevels_snoc {k' : Nat} {Γ : Scope} {p : Parameter} (q : 
   | _ :: _, .cons q' p' A' Θ, A =>
     congrArg (Telescope.cons q' p' (A'.substLevels ls')) (Telescope.substLevels_snoc q ls' Θ A)
 
-/-! ## Renaming of the Parameters -/
+/-! ## Renaming of the Parameters
+
+A lifting under new entries renames the variables and moves the motives of the types of the block
+under these entries, while the lifting of the parameters gives no type of a block a motive, and its
+renaming does not read the levels of the motives. -/
 
 theorem Lifting.liftN_ren {Γ' Γ : Scope} (n : Nat) (ρ : Lifting k Γ' Γ) :
     @Lifting.ren k _ _ (ρ.liftN n) = fun {_} x => Ren.liftN n ρ.ren x := by
@@ -153,7 +155,10 @@ where
     | [], _, x => nomatch x
     | _ :: Δ, _, x => Lifting.cons_ren_congr _ _ (go Δ) _ x
 
-/-! ## Instances of the Variables -/
+/-! ## Instances of the Variables
+
+The parts of the declaration of a lifting at an instance of its variables are those at its
+variables, instantiated, where the levels of the motives are those of the arguments lifted. -/
 
 theorem Level.subst_joins {k' : Nat} (ls' : Fin k → Level k') :
     (ls : List (Level k)) → (l : Level k) →
@@ -299,7 +304,9 @@ theorem TypeDeclaration.liftedInstance_substLevels {Γ : Scope} (decl : TypeDecl
   exact congrArg (fun ls₀ => Term.inst F qs ls₀ ps _)
     ((congrArg List.ofFn (Level.lifted_subst ls ls' hl h)).trans (List.ofFn_getFin ls hl))
 
-/-! ## Parameters of a Lifting -/
+/-! ## Parameters of a Lifting
+
+The parameters of a lifting commute with the instantiation of the level variables. -/
 
 theorem Context.liftedVar_substLevels {k' : Nat} {Δ' : Scope} (ls' : Fin k → Level k')
     (κ : Universe k) (ctx : Context k Δ') (A : Term k Δ') :
@@ -338,7 +345,11 @@ theorem Context.lifted_substLevels {k' : Nat} (S : List Nat) (s : Quality)
       Lifting.base_ren S mv (fun i => (mv i).substLevels ls') Δ]
     rfl
 
-/-! ## Liftings Substituted -/
+/-! ## Liftings Substituted
+
+When the lifting of the scope lifts no variable, as the one of the block of a recursor, the lifting
+of a type is stable under a substitution: the lifting substituted gives the types of the block their
+motives substituted, and its renaming commutes with the substitutions of both scopes. -/
 
 /-- The motive of a type of a block, substituted by `θ` and `θ'`. -/
 def Lifting.BlockMotive.subst {Γ' Γ Δ' Δ : Scope} (θ : Subst k Γ Δ) (θ' : Subst k Γ' Δ')
@@ -550,7 +561,10 @@ theorem InstanceArgs.Lifts.subst {sig : Signature} {v : Lifting.Variables} :
 
 end
 
-/-! ## Liftings at Instantiated Levels -/
+/-! ## Liftings at Instantiated Levels
+
+The lifting of a type is stable under the instantiation of the level variables, which instantiates
+the levels of the motives too. -/
 
 /-- The motive of a type of a block, at instantiated levels. -/
 def Lifting.BlockMotive.substLevels {k' : Nat} {Γ' Γ : Scope} (ls' : Fin k → Level k')

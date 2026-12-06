@@ -11,8 +11,11 @@ import Sic.Core.Soundness.Substitution
 /-!
 # Erasure of the Corecursors at Run Time
 
-The properties of the positions that the branches of the destructors of a codata type give, and of
-the erased arguments and observations, which the relation of run time of the corecursors reads.
+This module states the properties of the positions that the branches of the destructors of a codata
+type give, and of the erased arguments and observations, which the relation of run time of the
+corecursors reads.
+
+ADE have no codata types.
 -/
 
 @[expose] public section
@@ -23,7 +26,11 @@ open Sic.Grading
 
 variable {sig : Signature} {ι : Interpretation} {P : Program}
 
-/-! ## Positions -/
+/-! ## Positions
+
+The constructors of the pairs and of the steps of the prelude have fixed cases, and a position
+related to an address unpacks into the arguments of a new state, or resumes into a term already
+built. -/
 
 theorem Signature.Distinct.pairCase (hd : sig.Distinct) (hpre : sig.HasPrelude) {i : Nat}
     (hi : sig.constructorCase "Pair" "mk" = some i) : i = 0 := by
@@ -208,7 +215,10 @@ theorem RunsAs.resume (hd : sig.Distinct) (hpre : sig.HasPrelude) {κ : Universe
       rw [RunsAs.redStar_iff hd (RedStar.resume_done hpre hct.1)]
       exact hruns.1 hq
 
-/-! ## Erasure -/
+/-! ## Erasure
+
+The erasure of the branches of the destructors keeps each branch at its position, and the erasure of
+arguments evaluates each erased one to `↯`, and each other one at the multiplicity of its grade. -/
 
 theorem DestructorBranches.get_erase (S : Math.Set Grade) [DecidablePred (· ∈ S)] {k : Nat}
     {Γ : Scope} (hΓ : Γ.FirstOrder) :

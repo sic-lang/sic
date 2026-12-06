@@ -24,10 +24,11 @@ import Sic.Core.Soundness.Substitution
 /-!
 # Run Time of the Nested Results
 
-The recursive result of a nested field at run time, `n.Ξ`: the corecursor without state whose
-branches the evaluation builds from the shape `Ξ` and the branches of the recursor, one for each
-destructor that the lifting keeps, each observing the field by the destructor that it lifts and
-giving the recursor on this observation, or the corecursor of the next lifting.
+This module states the relation of run time of the recursive result of a nested field, `n.Ξ`: the
+corecursor without state whose branches the evaluation builds from the shape `Ξ` and the branches of
+the recursor, one for each destructor that the lifting keeps, each observing the field by the
+destructor that it lifts and giving the recursor on this observation, or the corecursor of the next
+lifting.
 
 ADE have no nested fields.
 -/
@@ -38,7 +39,11 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-! ## Paths, Leaves and Nested Results at Run Time -/
+/-! ## Paths, Leaves and Nested Results at Run Time
+
+A path runs to an address that a relation relates to a term, whatever the renaming, the weight and
+the later heap, and the recursive result of a nested field, from such a path, gives a value related
+to it at its type lifted. -/
 
 section
 
@@ -93,7 +98,10 @@ def NestedRunsAt (ν : Nest Name) (A t : Term 0 []) (R : RunRel) : Prop :=
 
 end
 
-/-! ## Relations That Do Not Read the Computation -/
+/-! ## Relations That Do Not Read the Computation
+
+A relation of run time that the computation builds, or that the graph of the nestings gives, relates
+the terms that compute as the terms that it relates. -/
 
 section
 
@@ -122,7 +130,10 @@ theorem RunNestRel.congr_computes {n : Nat} {τ : Nest RunNestLeaf} {A : Term 0 
 
 end
 
-/-! ## Nested Results of an Instance -/
+/-! ## Nested Results of an Instance
+
+The recursive result of a nested field runs at a type without position, at a type of the block, and
+at an instance, whose arguments lifted have the shapes of their motives. -/
 
 section
 
@@ -528,7 +539,10 @@ theorem RunAbstractionRel.congr_computes {ps : List Parameter} {i : Nat}
 
 end
 
-/-! ## Observations of a Term of an Instance -/
+/-! ## Observations of a Term of an Instance
+
+A term of an instance of a codata type that has a meaning gives its observations the relation of the
+destructors that the meaning reads. -/
 
 section
 
@@ -581,7 +595,10 @@ theorem ValidTerm₀.desRel (hd : sig.Distinct) {decl : TypeDeclaration} {D : Na
 
 end
 
-/-! ## Nested Results at Run Time -/
+/-! ## Nested Results at Run Time
+
+The recursive result of a nested field runs at every nesting, by induction on the graph of the
+nestings of run time. -/
 
 section
 

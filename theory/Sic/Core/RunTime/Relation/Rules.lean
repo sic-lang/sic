@@ -11,21 +11,16 @@ import Sic.Core.Soundness.Substitution
 /-!
 # Validity at Run Time of the Rules
 
-The cases of the fundamental lemma of annex 22 of RFC 36 that need no induction on a declaration:
-each lemma states that a term of the form of a rule of the typing is valid at run time,
-`Σ; γ; Γ ⊨^® t : A`, from the meaning of its premises and from the validity at run time of its
+This module states the cases of the fundamental lemma of annex 22 of RFC 36 that need no induction
+on a declaration: each lemma states that a term of the form of a rule of the typing is valid at run
+time, `Σ; γ; Γ ⊨^® t : A`, from the meaning of its premises and from the validity at run time of its
 subterms, so that the fundamental lemma, which reads the judgments, only puts them together.
-
-A term of a sort, a type or a proposition, is erased, and related to every address, as the meaning
-says, since its type computes to a sort; a constant is evaluated in the program, without the
-addresses of the variables, as a closed term, so that the program that realizes its closed instances
-realizes it in every context; and a term valid at run time at a type is valid at every type equal to
-it, as the meaning of its typing says.
 
 ADE prove these cases in `Graded/Erasure/LogicalRelation/Fundamental.agda` and in the modules of
 `Graded/Erasure/LogicalRelation/Fundamental/`, by recursion on the typing, with the validity of the
-logical relation of the typing as an argument; the cases here are lemmas on the meaning, and the
-induction on the typing is in `Fundamental`, since the relation of run time reads no judgment.
+logical relation of the typing as an argument.
+The cases here are lemmas on the meaning, and the induction on the typing is in `Fundamental`, since
+the relation of run time reads no judgment.
 -/
 
 @[expose] public section
@@ -34,7 +29,12 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-! ## Sorts -/
+/-! ## Sorts
+
+A sort relates every term to every address, and a type of a sort that has a meaning computes to a
+type that has a relation of run time.
+A term of a sort, a type or a proposition, and a proof are erased, and related to every address, as
+the meaning says. -/
 
 theorem HasRun.sort {sig : Signature} {ι : Interpretation} {P : Program} (κ : Universe 0) :
     HasRun sig ι P (.sort κ) fun _ _ _ => True := by
@@ -92,7 +92,10 @@ theorem RunValidRen.proof {sig : Signature} {ι : Interpretation} {P : Program} 
   exact ⟨H.length, H ++ [.erased], [], he ▸ .erased, List.prefix_append _ _,
     ⟨v, hv, .inl (hR.prop_isProp hvw)⟩⟩
 
-/-! ## Variables -/
+/-! ## Variables
+
+A variable is related to the address that the environment binds it to, at its type, when its grade
+is used at run time. -/
 
 /-- ADE: [`®∷→®∷◂`][ADE], in `Graded/Erasure/LogicalRelation/Hidden.agda`. -/
 theorem RunsAsSubst.varIn {sig : Signature} {ι : Interpretation} {P : Program} {H : Heap}
@@ -125,7 +128,10 @@ theorem RunValidRen.var {sig : Signature} {ι : Interpretation} {P : Program} {�
   obtain ⟨c, π, hc, hcell⟩ := hEV.getElem? ha
   exact ⟨a, H, [c], .var ((hg _).trans hc) hcell, List.prefix_refl H, hrun⟩
 
-/-! ## Constants -/
+/-! ## Constants
+
+A constant is evaluated in the program, without the addresses of the variables, as a closed term, so
+that the program that realizes its closed instances realizes it in every context. -/
 
 /-- ADE: [`fundamental′`][ADE], in `Graded/Erasure/LogicalRelation/Fundamental.agda`. -/
 theorem RunValidRen.const {sig : Signature} {ι : Interpretation} {P : Program} {Γ : Scope}
@@ -197,7 +203,10 @@ theorem RunValidArgsRen.cons {sig : Signature} {ι : Interpretation} {P : Progra
     · rw [← hΘ]
       exact hruns
 
-/-! ## Conversion -/
+/-! ## Conversion
+
+A term valid at run time at a type is valid at every type equal to it, as the meaning of its typing
+says. -/
 
 /-- ADE: [`conv-▸⊩ʳ∷`][ADE], in `Graded/Erasure/LogicalRelation/Hidden.agda`. -/
 theorem RunValidRen.conv {sig : Signature} {ι : Interpretation} {P : Program} {Γ : Scope}

@@ -12,12 +12,12 @@ import Sic.Core.Syntax.Signature
 /-!
 # Run Time of the Declared Types
 
-The constructors of the data types of a meaningful declaration at run time: a constructor applied
-to arguments of its fields, allocated with the addresses of their values, is related to its address
-at its instance, when each argument is related to its address at the type of its field, as `(®_μ)`
-relates it once unfolded, `(®_c)` relating the fields by the relation of run time of the telescope
-of the fields, whose recursive fields are related by `(®_μ)`, as their types, the instances of the
-block, say.
+This module states that the constructors of the data types of a meaningful declaration are valid at
+run time: a constructor applied to arguments of its fields, allocated with the addresses of their
+values, is related to its address at its instance, when each argument is related to its address at
+the type of its field, as `(®_μ)` relates it once unfolded, `(®_c)` relating the fields by the
+relation of run time of the telescope of the fields, whose recursive fields are related by `(®_μ)`,
+as their types, the instances of the block, say.
 Conversely, the relation of run time of an instance of a data type of a type is `(®_μ)` of its
 block, and the arguments that the relation of the fields relates to addresses are related to them at
 their fields, which the recursors read.
@@ -41,6 +41,12 @@ open Sic.Grading
 section
 
 variable {sig : Signature} {ι : Interpretation} {P : Program}
+
+/-! ## Relations of the Fields
+
+The type of a field that the graph gives has a relation of run time, which relates a term to an
+address exactly when the relation of the field does, and so do those of a nesting and of a
+telescope. -/
 
 theorem RunFieldRel.of_runsAs (hd : sig.Distinct) {n : Nat} {v A t : Term 0 []} {R : RunRel}
     {H : Heap} {b : Nat} (hR : RunFieldRel sig ι P n (fun m _ => levelRel sig ι m) v R)
@@ -217,6 +223,11 @@ theorem RunsAsArgs.length {H : Heap} : {ps : List Parameter} → {g : Nat → Gr
   | [], _, .nil, _ :: _, .nil, h => (h : False).elim
   | _ :: _, _, .cons _ _, [], .cons _ _ _ _, h => (h : False).elim
 
+/-! ## Relations of the Declared Types
+
+The relation of run time of an instance of a data type or of a codata type of a type is the relation
+of its block. -/
+
 theorem HasRun.data (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     {T : DataType decl.sorts decl.grades decl.levels decl.scope} (h : sig.HasDataType D decl T)
     {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
@@ -273,6 +284,11 @@ theorem HasRun.codata (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     | codata h' _ _ hv' _ hn S hS =>
       obtain ⟨rfl, rfl, -, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hv'
       exact ⟨n, S, hn, hS, rfl⟩
+
+/-! ## Constructors
+
+A constructor applied to arguments of its fields is related to its address exactly when each
+argument is related to its address at its field. -/
 
 theorem RunsAs.ctor_inv (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     {T : DataType decl.sorts decl.grades decl.levels decl.scope} (h : sig.HasDataType D decl T)

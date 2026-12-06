@@ -7,17 +7,15 @@ import Sic.Core.Lifting.Functionality
 /-!
 # Instantiation of the Liftings
 
-A type lifted by a lifting that lifts variables, as the result of a destructor of the lifting of a
-codata type of annex 13 of RFC 36 is, substituted by a substitution that gives each variable lifted
-an abstraction lifted, at its nesting, and its motive this abstraction lifted, is the type
-substituted, lifted at the term substituted: the motive of a variable applied to arguments becomes
-the abstraction lifted at these arguments.
+This module states that a type lifted by a lifting that lifts variables, as the result of a
+destructor of the lifting of a codata type of annex 13 of RFC 36 is, substituted by a substitution
+that gives each variable lifted an abstraction lifted, at its nesting, and its motive this
+abstraction lifted, is the type substituted, lifted at the term substituted: the motive of a
+variable applied to arguments becomes the abstraction lifted at these arguments.
 
 The type lifted has no position, since the lifting has no type of a block, while the type
 substituted has the positions of the abstractions for its variables: its nesting is that of the
 type, where each variable has the nesting at which its abstraction is lifted.
-A variable that is not lifted has no position, so that an argument in which no variable lifted
-occurs has none.
 
 The lifting of the scope of the type substituted lifts no variable, as the one of the block of a
 recursor: the abstraction lifted of a variable is lifted under the variables of its telescope, and
@@ -35,7 +33,10 @@ open Sic.Grading
 
 variable {k : Nat} {sig : Signature} {v : Lifting.Variables}
 
-/-! ## Arguments Followed by a Term -/
+/-! ## Arguments Followed by a Term
+
+The substitutions and the renamings commute with the extension of arguments, or of a scope, by one
+entry at its end. -/
 
 theorem Args.subst_snoc {Γ Δ : Scope} {p : Parameter} (θ : Subst k Γ Δ) :
     {ps : List Parameter} → (ts : Args k Δ ps) → (t : Term k Δ) →
@@ -51,7 +52,9 @@ theorem Term.rename_extend_snoc : {Γ Δ : Scope} → (ps : List Parameter) → 
   | Γ, Δ, _ :: ps, p, α, B =>
     Term.rename_extend_snoc (Γ := .var :: Γ) (Δ := .var :: Δ) ps p (Ren.lift α) B
 
-/-! ## Substitutions That Keep the Variables Before the Last One -/
+/-! ## Substitutions That Keep the Variables Before the Last One
+
+A substitution that keeps the variables before the last one undoes the weakening by this one. -/
 
 theorem Term.subst_rename_weaken_of {Γ : Scope} {e : Scope.Entry} {θ : Subst k Γ (e :: Γ)}
     (h : ∀ {a} (x : Var Γ a), θ (.succ x) = Var.eta x) (t : Term k Γ) :
@@ -71,7 +74,11 @@ theorem Term.subst_lift_rename_lift_weaken_of {Γ : Scope} {e e' : Scope.Entry}
       exact Var.eta_rename Ren.weaken x
   (Term.subst_rename_of key t).trans (Term.subst_id_of (fun _ => rfl) t)
 
-/-! ## Liftings That Lift No Variable, Substituted -/
+/-! ## Liftings That Lift No Variable, Substituted
+
+A lifting that lifts no variable is substituted into another one that lifts none by the
+substitutions that the instantiation of an abstraction lifted goes through: the substitution of one
+term, the weakenings, and the substitutions that keep the variables before new entries. -/
 
 theorem Lifting.Substitutes.single {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
     (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none) (u : Term k Γ) :
@@ -204,7 +211,11 @@ theorem Lifting.Substitutes.ofLiftN {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
         ((Term.subst_rename_of key b.motive).trans
           (Term.subst_id_of (fun _ => rfl) b.motive)).symm)
 
-/-! ## Abstractions Lifted -/
+/-! ## Abstractions Lifted
+
+An abstraction lifted at the variable that it binds stays one under the substitutions of a lifting
+that lifts no variable, and its instantiation at arguments is the body instantiated, lifted at a
+term. -/
 
 theorem Term.Lifts.congr {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {n₁ n₂ : Nest Name}
     {e₁ e₂ : Term k Γ'} {A₁ A₂ : Term k Γ} {A₁' A₂' : Term k Γ'} {m : Lifting.Result k}
@@ -269,7 +280,11 @@ theorem Term.Lifts.instantiateAbstraction {Γ' Γ : Scope} {ρ : Lifting k Γ' �
         (Term.subst₀_extend_snoc (Γ := Γ') (Δ := .var :: Γ') ps Lifting.termParam
           (Subst₀.single (u.rename ρ.ren)) B').symm)
 
-/-! ## Liftings Instantiated -/
+/-! ## Liftings Instantiated
+
+A lifting instantiated gives each variable lifted an abstraction lifted, while a variable that is
+not lifted has no position, so that an argument in which no variable lifted occurs has none.
+It stays a lifting instantiated under new entries of both scopes. -/
 
 /-- The lifting `ρ'` is the lifting `ρ` instantiated by `θ` in the scope that it lifts and by `θ'`
 in the scope in which it lifts it, where `ν` gives the nestings of the variables of `ρ`. -/
@@ -368,7 +383,10 @@ theorem subst_rename (h : Lifting.Instantiates sig v θ θ' ρ ρ' @ν) (n : Nat
 
 end Lifting.Instantiates
 
-/-! ## Types Without Position -/
+/-! ## Types Without Position
+
+A type in which no variable that has a position occurs has no position, and the arguments of an
+instance whose nestings have no position are lifted as the arguments without nestings are. -/
 
 theorem Term.nest_eq_plain_of_avoids {α : Type} {Γ : Scope} {ν : Nesting α Γ} {A : Term k Γ}
     (h : ∀ {e : Scope.Entry} (x : Var Γ e), ν x ≠ .plain → A.Avoids x) :
@@ -412,7 +430,10 @@ theorem InstanceArgs.Lifts.ofArgs_args {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
   · next hns => exact h.of_all_isPlain hns
   · exact h
 
-/-! ## Instantiation -/
+/-! ## Instantiation
+
+The lifting of a type commutes with the substitution of the variables lifted by abstractions lifted,
+at the term substituted. -/
 
 mutual
 

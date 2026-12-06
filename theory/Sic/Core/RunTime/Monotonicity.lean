@@ -9,10 +9,10 @@ import Sic.Math.Nat
 /-!
 # Monotonicity of the Relation of Run Time
 
-The relation of run time of annex 22 of RFC 36 is monotone in the heap: a term related to an address
-in a heap stays related to it in each heap that extends it, since the relations of the data types
-read only values that the heap keeps, by induction on their least fixed points, and those of the
-codata types are stated in each heap that extends it.
+This module states that the relation of run time of annex 22 of RFC 36 is monotone in the heap: a
+term related to an address in a heap stays related to it in each heap that extends it, since the
+relations of the data types read only values that the heap keeps, by induction on their least fixed
+points, and those of the codata types are stated in each heap that extends it.
 The relation that the graph of the nestings of run time of annex 21 gives a type is monotone in the
 heap too, when the relations that the nesting holds are.
 
@@ -24,6 +24,12 @@ ADE have no heap in their target language, so that they have no monotonicity.
 namespace Sic.Core
 
 open Sic.Grading
+
+/-! ## Monotone Relations
+
+A relation of run time is monotone in the heap when it keeps its pairs in each heap that extends the
+heap, and the relations that the computation, the fields and the constructors build grow with their
+parts, from a heap to one that extends it. -/
 
 /-- A relation of run time is monotone in the heap. -/
 abbrev RunRel.Monotone (R : RunRel) : Prop :=
@@ -50,6 +56,11 @@ theorem DataType.runCtorRel_mono {j g k : Nat} {Δ : Scope} {sig : Signature} {I
     {v : Term 0 []} {a : Nat} : T.runCtorRel sig I D S H v a → T.runCtorRel sig I D S' H' v a :=
   fun ⟨c, hc, i, ts, as, hv, hi, ha, hs⟩ =>
     ⟨c, hc, i, ts, as, hv, hi, hH.getElem? ha, h c hc ts as hs⟩
+
+/-! ## Least Fixed Points of the Data Types
+
+When the relations of the fields of the constructors of a block grow with those of the recursive
+fields, the relation of the block folds and unfolds as a fixed point of its constructors. -/
 
 /-- The relations of run time `S X c` of the fields of the constructors `c` of the data types `Ts`
 grow with the relations `X` of the recursive fields. -/
@@ -386,6 +397,11 @@ theorem levelRel_runNest_mono {sig : Signature} {ι : Interpretation} {P : Progr
     (h : RunNestRel sig ι P n (fun m _ => levelRel sig ι m) τ A R)
     (hτ : Nest.All (fun x => x.2.Monotone) τ) : R.Monotone :=
   RunNestRel.monotone hd (levelRel_run_mono_lt hd _) hτ h
+
+/-! ## Monotonicity of the Relation of Run Time
+
+The relation of run time of a type, and the relations of a term, of arguments and of a substitution
+to addresses, are monotone in the heap. -/
 
 theorem HasRun.mono {sig : Signature} {ι : Interpretation} {P : Program} {v : Term 0 []}
     {R : RunRel} (hd : sig.Distinct) : HasRun sig ι P v R → R.Monotone

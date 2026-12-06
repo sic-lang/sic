@@ -7,9 +7,10 @@ import Sic.Core.Syntax.Signature
 /-!
 # Recursion of the Liftings
 
-The lifting of a codata type without recursive destructor has no recursive destructor: the result
-of a destructor of the lifting is a motive, or an instance of the lifting of the type that the
-result lifted is an instance of, which is the lifting itself only if this type is the type lifted.
+This module states that the lifting of a codata type without recursive destructor has no recursive
+destructor: the result of a destructor of the lifting is a motive, or an instance of the lifting of
+the type that the result lifted is an instance of, which is the lifting itself only if this type is
+the type lifted.
 
 The result lifted is the result of a destructor substituted by the parameters themselves and by the
 observations of the destructors before it, so the proof shows that this substitution makes no
@@ -27,7 +28,12 @@ open Sic.Grading
 
 variable {k : Nat}
 
-/-! ## Neutral Abstractions -/
+/-! ## Neutral Abstractions
+
+A neutral abstraction, an observation or a variable of the scope at arguments, stays neutral under
+the renamings, and no instantiation of it makes an instance of a type of a block.
+Neither a substitution by neutral abstractions nor an instantiation of the level variables makes a
+term an instance of a type of a block that it was not. -/
 
 /-- An abstraction over `n` variables is neutral, so that no instantiation of these variables makes
 it an instance of a declared type. -/
@@ -116,7 +122,10 @@ theorem Destructors.recursion_substLevels {k' : Nat} (names : List Name)
     rw [Destructors.substLevels, Destructors.recursion, Destructors.recursion,
       Term.blockName_substLevels, Destructors.recursion_substLevels names ls' ds]
 
-/-! ## Recursion of a Lifting -/
+/-! ## Recursion of a Lifting
+
+The results of the destructors of a lifting of a codata type without recursive destructor are no
+instance of this lifting. -/
 
 theorem Term.blockName_cast {Γ : Scope} (names : List Name) {n m : Nat} (h : n = m)
     (B : Term k (Γ.extend n)) : (h ▸ B).blockName names = B.blockName names := by

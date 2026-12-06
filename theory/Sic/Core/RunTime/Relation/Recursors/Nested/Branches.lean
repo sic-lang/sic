@@ -6,9 +6,10 @@ import Sic.Core.Soundness.Recursors.Nested
 /-!
 # Branches Built From a Shape at Run Time
 
-The branches that the evaluation builds from a shape, one for each element of the shape, and the
-arguments of the destructors that they lift: the variables of the arguments as terms, and arguments
-related to addresses at the telescope of a lifted destructor, whose entries are used more.
+This module states the properties of the branches that the evaluation builds from a shape, one for
+each element of the shape, and of the arguments of the destructors that they lift: the variables of
+the arguments as terms, and arguments related to addresses at the telescope of a lifted destructor,
+whose entries are used more.
 None of them reads a nesting.
 
 ADE have no nested fields.
@@ -20,7 +21,9 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-! ## Branches Built From a Shape -/
+/-! ## Branches Built From a Shape
+
+The branches built from a shape have one branch for each element of the shape, at its position. -/
 
 theorem Shape.branches_get {m : Nat} (ρ ϱ : Multiplicity) (M : Target m) (Ns : TargetBranches m) :
     (k : Nat) → (σ : Shape) → {i c : Nat} → {ρᵢ : Multiplicity} →
@@ -41,7 +44,10 @@ theorem Shape.branches_get {m : Nat} (ρ ϱ : Multiplicity) (M : Target m) (Ns :
   | k + 1, .cons .., _, _, _, _, _, _, _, _, _, _, _, _, _, h =>
     Shape.branches_get ρ ϱ M Ns k _ h
 
-/-! ## Arguments of a Built Branch -/
+/-! ## Arguments of a Built Branch
+
+The variables of the arguments of a built branch, as terms, are renamed, used and required as the
+variables are, and evaluate to the addresses that the environment binds them to. -/
 
 theorem Targets.rename_ofVars {n n' : Nat} (α : TargetRen n' n) :
     {c : Nat} → (πs ϱs : Fin c → Multiplicity) → (xs : Fin c → Fin n) →
@@ -99,7 +105,11 @@ theorem Targets.evalAll_ofVars (P : Program) (ϖ : Multiplicity) {n : Nat} (E : 
         | zero => rfl
         | succ k => exact hk' k hk
 
-/-! ## Arguments of a Lifted Destructor -/
+/-! ## Arguments of a Lifted Destructor
+
+Arguments related to addresses at a telescope whose entries are used more are related to them at the
+telescope, and to other addresses that agree with them at each argument whose grade is used at run
+time. -/
 
 section
 

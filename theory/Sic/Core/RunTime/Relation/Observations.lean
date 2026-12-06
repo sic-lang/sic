@@ -18,26 +18,11 @@ import Sic.Core.Syntax.Signature
 /-!
 # Run Time of the Observations
 
-The relation of run time of the destructors of a codata type holds of observations and of the
-address of a value when the observations are equal at equal arguments, destructor by destructor,
-and when the observation of the value by each destructor whose grade is used at run time, at
-arguments related to addresses, evaluates to an address to which the observation is related at the
-result of the destructor.
-This is what a corecursor and the recursive result of a nested field both need, apart from what
-their values are, so that neither module of them imports the other.
+This module states the relation of run time of the destructors of a codata type, and that the
+observations are valid at run time, `(d)`.
+The relation is what a corecursor and the recursive result of a nested field both need, apart from
+what their values are, so that neither module of them imports the other.
 
-The observations at run time: the erasure of an observation evaluates its term, then its arguments,
-then observes the closure at the address of the term by the destructor of its case.
-
-A term of an instance of a codata type that is a type is related to the address of its value by
-`(®_ν)`, some relations consistent with its clauses: the term computes to a corecursor whose
-observations are related to the address, destructor by destructor, so that, at the position of the
-observed destructor, whose grade is used at run time, arguments related to addresses by the relation
-of its telescope give an observation that evaluates to an address related to the observation of the
-corecursor at its result.
-The observations of the term and those of the corecursor it computes to are equal, as the soundness
-of the observations relates them, so that the telescope and the result of the destructor are equal
-types at both, with the same relations of run time.
 The formation gives the destructors of a proposition grades without use at run time, so that no
 observation of a proof runs.
 
@@ -51,6 +36,14 @@ namespace Sic.Core
 open Sic.Grading
 
 variable {sig : Signature} {ι : Interpretation} {P : Program}
+
+/-! ## Relation of the Destructors
+
+The relation of run time of the destructors of a codata type holds of observations and of the
+address of a value when the observations are equal at equal arguments, destructor by destructor, and
+when the observation of the value by each destructor whose grade is used at run time, at arguments
+related to addresses, evaluates to an address to which the observation is related at the result of
+the destructor. -/
 
 theorem RunDesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} (L : Fin k' → Level 0) :
     {Γ : Scope} → {ns : List Name} → (ds : Destructors k' Γ ns) → {inst : Name → Term 0 Γ} →
@@ -240,7 +233,19 @@ theorem RunDesRel.of_positions (hd : sig.Distinct) {n : Nat} {k' : Nat} (L : Fin
         hts ⟨v, _, _, hv', hF ts htt v hv', hR ts htt v hv'⟩ ϖ'
       exact ⟨w, H'', tr, hev, RunFieldRel.of_runsAs hd (hR ts htt v hv') hv' hw⟩
 
-/-! ## Observations -/
+/-! ## Observations
+
+The erasure of an observation evaluates its term, then its arguments, then observes the closure at
+the address of the term by the destructor of its case.
+A term of an instance of a codata type that is a type is related to the address of its value by
+`(®_ν)`, some relations consistent with its clauses: the term computes to a corecursor whose
+observations are related to the address, destructor by destructor, so that, at the position of the
+observed destructor, whose grade is used at run time, arguments related to addresses by the relation
+of its telescope give an observation that evaluates to an address related to the observation of the
+corecursor at its result.
+The observations of the term and those of the corecursor it computes to are equal, as the soundness
+of the observations relates them, so that the telescope and the result of the destructor are equal
+types at both, with the same relations of run time. -/
 
 theorem Destructors.Pos.run (hd : sig.Distinct) {κ : Universe 0} {d : Name} {p q ς : Grade}
     {ps : List Parameter} :

@@ -23,8 +23,10 @@ import Sic.Core.Syntax.Signature
 /-!
 # Constructors at Run Time
 
-The erased recursor eliminates the address of a constructor of a type of a block by the branch of
-its case, which `RunsAs.recursor_ctor` states, as both cases of the recursors at run time do.
+This module states that the erasure of a recursor eliminates the address of a constructor of a type
+of a block by the branch of its case, as both cases of the recursors at run time do.
+
+ADE have no declared types.
 -/
 
 @[expose] public section
@@ -46,7 +48,10 @@ theorem Terms.RecRel.of_diag {Q Q' : Name → TermRel} :
     Terms.RecRel.of_diag (Q := Q) rs (fun D hD => h D (List.mem_cons_of_mem _ hD)) hs
   | [], _, _, _ | some _ :: _, .nil, _, _ | none :: _, .nil, _, _ => trivial
 
-/-! ## Branches -/
+/-! ## Branches
+
+The branches of a recursor are valid at run time, and the relation of run time of a recursor takes
+them as a premise, with those of its meaning. -/
 
 section
 
@@ -151,6 +156,11 @@ theorem Motives.get_subst_idxOf (hT : T ∈ decl.dataTypes) (hnd : decl.names.No
   rw [TypeDeclaration.idxOf_dataTypes hnd hj, Motives.get_subst σ hC'] at hC
   cases hC
   exact ⟨j, T', C', hj, rfl, hC', rfl⟩
+
+/-! ## Elimination of a Constructor
+
+A recursor on a term that computes to a constructor runs the branch of its case, at the fields and
+at the recursive results of the constructor. -/
 
 theorem RunsAs.recursor_of_redStar (hd : sig.Distinct)
     (hCv : ∀ j T' C', decl.dataTypes[j]? = some T' → Cs.get j = some ⟨0, C'⟩ →
