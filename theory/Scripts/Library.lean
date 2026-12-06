@@ -1,7 +1,7 @@
 module
 
-public import Lean.DocString
-import Lean.Util.Path
+public import Lean.Environment
+import Lean.DocString
 
 /-!
 The libraries of the package, which the scripts of `theory/` take as the directories of their
