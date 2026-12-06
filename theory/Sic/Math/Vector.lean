@@ -44,7 +44,7 @@ theorem eq_iff {μ₁ μ₂ : ι → α} : μ₁ = μ₂ ↔ ∀ i, μ₁ i = μ
   ⟨fun h _ => h ▸ rfl, funext⟩
 
 -- ADE: `𝟘ᶜ`, in `Graded/Context.agda`.
-/-- The zero vector, of the zero `zero` of the modality.
+/-- The zero vector of a modality whose zero is `zero`.
 RFC: `\mathsf{op}_\mu.0` -/
 def zero (zero : α) : ι → α := fun _ => zero
 
