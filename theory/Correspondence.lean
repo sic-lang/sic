@@ -10,15 +10,16 @@ import Scripts.Library
 Writes the pages of the correspondence between the RFCs and the formalization: for each file of the
 RFCs that names definitions, formulas or rules, a page that gives each name with its formula, as the
 RFC writes it, and the source of the declarations whose doc strings give it, as their files write
-it, so that a reader compares them on one page; it fails if a doc string gives a name that no RFC
-has, so that renaming a formula in an RFC cannot leave the pages behind.
+it, so that a reader compares them on one page.
+It fails if a doc string gives a name that no RFC has, so that renaming a formula in an RFC cannot
+leave the pages behind.
 A page of the progress, `correspondence.md`, gives for each of these files how many of its names
 are formalized, as the parent chapter of their pages.
 
 Run with the directory of the blocks of math of the RFCs, the URL of their files, the directory of
 the pages and the directories of the libraries, `Sic/` and `SicExample/`, whose modules it imports,
-as Lake builds them; it prints the entries of the page of the progress and of the pages for the
-summary of the book.
+as Lake builds them.
+It prints the entries of the page of the progress and of the pages for the summary of the book.
 The directory of the blocks of math holds, for each AsciiDoc file of the RFCs, at its path followed
 by `.json`, its title and its blocks of math, each with the heading and the identifier of its
 section, as Asciidoctor parses them, which `flake.nix` writes.
