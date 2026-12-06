@@ -197,8 +197,7 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
   RFC: `\Omega` -/
   | prop {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {l : Level k}
       (hctx : WfCtx sig ctx) : HasType sig ctx (.sort ⟨.prop, l⟩) (.sort ⟨.type, .succ l⟩)
-  /-- An instance of a declared type that its constraint admits, whose arguments are arguments of
-  its parameters, is in the sort of its type declaration.
+  /-- An instance of a declared type is in the sort of its type declaration.
   RFC: `D` -/
   | inst {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {decl : TypeDeclaration}
       {D : Name} {ζ : Instance decl.sorts decl.grades → GradeVector decl.scope.length}
@@ -634,8 +633,7 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
       (hu : HasType sig ctx u (C.subst₀ (Subst₀.single t₁)))
       (hCC : EqTerm sig ctx (C.subst₀ (Subst₀.single t₁)) (C.subst₀ (Subst₀.single t₂)) (.sort κ)) :
       EqTerm sig ctx (.transp A t₁ t₂ C t u) u (C.subst₀ (Subst₀.single t₂))
-  /-- Two applications of the same constructor, at equal arguments of the instance, at equal levels
-  and at equal arguments of its fields, are equal.
+  /-- Two applications of the same constructor at equal arguments of its fields are equal.
   RFC: `c_\equiv` -/
   | ctor {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {decl : TypeDeclaration}
       {D : Name} {T : DataType decl.sorts decl.grades decl.levels decl.scope}
@@ -716,8 +714,8 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
         κ.quality = .prop) :
       EqTerm sig ctx (.recursor r ς χ D qs ls₁ ps as₁ t₁ κ Cs₁ us₁)
         (.recursor r ς χ D qs ls₂ ps as₂ t₂ κ Cs₂ us₂) (C₁.subst₀ (Subst₀.single t₁))
-  /-- Two observations by the same destructor, at equal arguments of the instance, at equal levels,
-  of equal terms, at equal arguments of its telescope, are equal.
+  /-- Two observations by the same destructor of equal terms, at equal arguments of its telescope,
+  are equal.
   RFC: `d_\equiv`
 
   ADE: [`app-cong`][ADE], in `Definition/Typed.agda`.
@@ -1180,8 +1178,7 @@ inductive WfFields : Signature → (decl : TypeDeclaration) → Instance decl.so
       {Γ : Scope} {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ}
       {κ : Universe decl.levels}
       (hctx : WfCtx sig ctx) : WfFields sig decl ι as ctx .nil κ
-  /-- A first field whose type has no position and lives in a sort that `κ` bounds, and the others,
-  in the context extended by it.
+  /-- A first field whose type has no position, and the others, in the context extended by it.
   RFC: `\mathsf{fields}_{,}` -/
   | cons {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ}
@@ -1192,8 +1189,7 @@ inductive WfFields : Signature → (decl : TypeDeclaration) → Instance decl.so
       (hp : κ₁.quality = .prop → p.usage.mode ≠ .oneOne) :
       WfFields sig decl ι as ctx (.cons q p A Θ) κ
   /-- A first field that is recursive, a type `D` of the block at the instance of the block and at
-  the parameters, with a grade without use at run time if the block is a block of propositions, and
-  the others, which do not depend on it, in the same context.
+  the parameters, and the others, which do not depend on it, in the same context.
   RFC: `\mathsf{fields}_{\mathsf{rec}}` -/
   | recursive {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ}
@@ -1245,10 +1241,8 @@ inductive WfDestructors : Signature → (decl : TypeDeclaration) → Instance de
       {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope}
       {ctx : Context decl.levels Γ} {κ : Universe decl.levels} (hctx : WfCtx sig ctx) :
       WfDestructors sig decl ι @ν as ctx .nil κ
-  /-- A first destructor that is not recursive and whose result has no position, whose arguments
-  live in the universe of the level of `κ` and whose result lives in a sort that `κ` bounds, with a
-  grade without use at run time if it is a proposition, and the others, in the context extended by
-  it.
+  /-- A first destructor that is not recursive and whose result has no position, and the others, in
+  the context extended by it.
   RFC: `\bar d_{\kappa|}` -/
   | cons {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope} {d : Name}
@@ -1264,10 +1258,8 @@ inductive WfDestructors : Signature → (decl : TypeDeclaration) → Instance de
       (hds : WfDestructors sig decl ι (Nesting.lift @ν) (as.rename Ren.weaken)
         (ctx.secondOrder Θ B ψ) ds κ) :
       WfDestructors sig decl ι @ν as ctx (.cons (d := d) p q ς Θ B ψ ds) κ
-  /-- A first destructor that is not recursive and whose result has a position, whose arguments live
-  in the universe of the level of `κ` and whose result lives in a sort that `κ` bounds, with a grade
-  without use at run time if it is a proposition, and the others, which do not depend on it, in the
-  same context.
+  /-- A first destructor that is not recursive and whose result has a position, and the others,
+  which do not depend on it, in the same context.
   RFC: `\bar d_{\kappa\lambda}` -/
   | nested {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope} {d : Name}
@@ -1281,10 +1273,9 @@ inductive WfDestructors : Signature → (decl : TypeDeclaration) → Instance de
       (hp : κ₁.quality = .prop → p.mode ≠ .oneOne)
       (hds : WfDestructors sig decl ι @ν as ctx ds κ) :
       WfDestructors sig decl ι @ν as ctx (.cons (d := d) p q ς Θ B ψ (ds.rename Ren.weaken)) κ
-  /-- A first destructor that is recursive, whose arguments live in the universe of the level of `κ`
-  and whose result is a type `D` of the block at the instance of the block and at the parameters,
-  with a grade without use at run time if the block is a block of propositions, and the others,
-  which do not depend on it, in the same context.
+  /-- A first destructor that is recursive, whose result is a type `D` of the block at the instance
+  of the block and at the parameters, and the others, which do not depend on it, in the same
+  context.
   RFC: `\bar d_{\kappa\mathsf{rec}}` -/
   | recursive {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope} {d : Name}
