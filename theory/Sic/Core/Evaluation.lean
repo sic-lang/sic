@@ -409,7 +409,7 @@ end
 /-! ## Lengths
 
 A run of positions, an unpacking and a run of the recursive results give one address for each
-position, field or recursive result. -/
+position, entry of the state or recursive result. -/
 
 theorem EvalAll.length {P : Program} {ϖ : Multiplicity} {n : Nat} {H H' : Heap} {E : List Nat} :
     {Ms : Targets n} → {as : List Nat} → {R : List Nat} → EvalAll P ϖ H E Ms as H' R →
