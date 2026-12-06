@@ -111,7 +111,7 @@ theorem RunValidRen.proof {sig : Signature} {ι : Interpretation} {P : Program} 
 variable `x : A ∈ Γ`, when its grade is not in `S^{11ᵐ}`, an address to which `σ(x)` is related at
 `A[σ]`.
 
-ADE: [`®∷→®∷◂`][ADE], in `Graded/Erasure/LogicalRelation.agda`. -/
+ADE: [`®∷→®∷◂`][ADE], in `Graded/Erasure/LogicalRelation/Hidden.agda`. -/
 theorem RunsAsSubst.varIn {sig : Signature} {ι : Interpretation} {P : Program} {H : Heap}
     {Γ : Scope} {ctx : Context 0 Γ} {x : Var Γ .var} {A : Term 0 Γ} (hx : ctx.VarIn x A) :
     ∀ {γ : GradeVector Γ.length} {σ : Subst 0 [] Γ} {E : List Nat},

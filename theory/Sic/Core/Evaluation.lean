@@ -254,7 +254,7 @@ each access to a variable; the weight is the multiplicity of the uses of the val
 cell that the run allocates has the multiplicity of its binder times the weight.
 Its counterpart in ADE is for the weight.
 
-ADE: [`∣ S ∣≡ q`][ADE], in `Graded/Heap/Reduction.agda`. -/
+ADE: [`∣_∣≡_`][ADE], in `Graded/Heap/Untyped.agda`. -/
 inductive Eval (P : Program) : {n : Nat} → Multiplicity → Heap → List Nat → Target n → Nat → Heap →
     List Nat → Prop where
   /-- A variable reads its cell, which gives the address of its value.

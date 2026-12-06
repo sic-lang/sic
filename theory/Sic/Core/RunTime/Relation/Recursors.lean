@@ -631,7 +631,7 @@ its value, in every environment that binds the scope through a renaming. A recur
 propositions has no constructor, in the mode `11ᵐ`, so that no term of its instance is true and none
 is substituted.
 
-ADE: [`fundamental`][ADE], in `Graded/Erasure/LogicalRelation/Fundamental.agda`. -/
+ADE: [`fundamental′`][ADE], in `Graded/Erasure/LogicalRelation/Fundamental.agda`. -/
 theorem RunValidRen.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (h : sig.HasDataType D decl T)
     (hv : ValidTypeDeclaration sig ι decl) (hadm : decl.constraint hqp.inst)

@@ -23,7 +23,7 @@ The mode `00ᵐ` counts no use, `01ᵐ` counts all the uses, none at run time, a
 uses and the uses at run time.
 RFC: `\mathsf{syntax}_m`
 
-ADE: [`Mode`][ADE], in `Graded/Mode.agda`.
+ADE: [`Mode`][ADE], in `Graded/Mode/Instances/Zero-one.agda`.
 -/
 inductive Mode where
   /-- `00ᵐ`: no use. -/
@@ -38,7 +38,7 @@ inductive Mode where
 A mode of ADE, which has two: `𝟘ᵐ` and `𝟙ᵐ`, over a modality that here is the multiplicities.
 The modes of Sic project on them.
 
-ADE: [`Mode`][ADE], in `Graded/Mode.agda`.
+ADE: [`Mode`][ADE], in `Graded/Mode/Instances/Zero-one.agda`.
 -/
 inductive Multiplicity.Mode where
   /-- `𝟘ᵐ`. -/

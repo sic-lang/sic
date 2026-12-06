@@ -288,7 +288,7 @@ theorem HasType.subst₀_single_liftN {Γ : Scope} {ps : List Parameter} {ctx : 
 term of the type at these arguments.
 Its counterpart in ADE is for one variable.
 
-ADE: [`substTerm`][ADE], in `Definition/Typed/Substitution/Primitive.agda`. -/
+ADE: [`subst-⊢₀`][ADE], in `Definition/Typed/Substitution/Primitive/Primitive.agda`. -/
 theorem HasType.instantiate {Γ : Scope} :
     {ps : List Parameter} → {ctx : Context k Γ} → {Θ : Telescope k Γ ps} → {ts : Args k Γ ps} →
       {B T : Term k (Γ.extend ps.length)} → HasType sig (ctx.append Θ) B T →

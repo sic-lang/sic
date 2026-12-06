@@ -64,7 +64,7 @@ address at its type; a second-order variable has no address, since the erasure k
 RFC: `\circledR_\varepsilon`
 RFC: `\circledR_x`
 
-ADE: [`_®_∷[_]_◂_`][ADE], in `Graded/Erasure/LogicalRelation.agda`. -/
+ADE: [`_®_∷[_]_◂_`][ADE], in `Graded/Erasure/LogicalRelation/Hidden.agda`. -/
 def RunsAsSubst (sig : Signature) (ι : Interpretation) (P : Program) (H : Heap) :
     {Γ : Scope} → Context 0 Γ → GradeVector Γ.length → Subst 0 [] Γ → List Nat → Prop
   /- `(®_ε)`. -/

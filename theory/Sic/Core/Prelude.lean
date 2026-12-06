@@ -88,9 +88,9 @@ term of `X[x]`, used once, in a universe; the constraint admits the instances wh
 `A` has a grade without use at run time, which the formation requires.
 RFC: `\mathsf{prelude}.\mathsf{Pair}`
 
-ADE: [`Σʷ`][ADE], in `Definition/Untyped.agda`.
+ADE: [`Σʷ_,_▷_▹_`][ADE], in `Definition/Untyped.agda`.
 
-ADE: [`Σˢ`][ADE], in `Definition/Untyped.agda`. -/
+ADE: [`Σˢ_,_▷_▹_`][ADE], in `Definition/Untyped.agda`. -/
 def Prelude.pair : TypeDeclaration where
   sorts := 1
   levels := 2

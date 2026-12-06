@@ -127,9 +127,7 @@ structure Presuppositions : Prop where
 
 /-- Every judgment in a context holds in a well-formed context.
 
-ADE: [`wfTerm`][ADE], in `Definition/Typed/Properties/Well-formed.agda`.
-
-ADE: [`wfEqTerm`][ADE], in `Definition/Typed/Properties/Well-formed.agda`. -/
+ADE: [`wf`][ADE], in `Definition/Typed/Properties/Well-formed.agda`. -/
 structure ContextPresuppositions : Prop where
   /-- A type is in a well-formed context.
   RFC: `\mathsf{presup}_\Gamma.A` -/
@@ -370,9 +368,7 @@ RFC: `\mathsf{presup}_\Gamma.\Theta`
 RFC: `\mathsf{presup}_\Gamma.\Theta_{\bar\kappa}`
 RFC: `\mathsf{presup}_\Gamma.\Theta_\equiv`
 
-ADE: [`wfTerm`][ADE], in `Definition/Typed/Properties/Well-formed.agda`.
-
-ADE: [`wfEqTerm`][ADE], in `Definition/Typed/Properties/Well-formed.agda`. -/
+ADE: [`wf`][ADE], in `Definition/Typed/Properties/Well-formed.agda`. -/
 theorem contextPresuppositions : ContextPresuppositions := jointPresuppositions.2
 
 /-- A well-formed type declaration introduces names of types that no entry of the signature does. -/

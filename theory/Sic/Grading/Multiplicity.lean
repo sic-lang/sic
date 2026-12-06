@@ -21,7 +21,7 @@ open Sic.Math
 /-- A multiplicity, which counts the uses of a variable.
 RFC: `\mathsf{syntax}_\pi`
 
-ADE: [`Linearity`][ADE], in `Graded/Modality/Instances/Linearity.agda`. -/
+ADE: [`Zero-one-many`][ADE], in `Graded/Modality/Instances/Zero-one-many.agda`. -/
 inductive Multiplicity where
   /-- `0`: no use. -/
   | zero
