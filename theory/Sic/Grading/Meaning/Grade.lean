@@ -6,9 +6,9 @@ public import Sic.Grading.Meaning.Multiplicity
 /-!
 # Meaning of the Grades
 
-The meaning of the grades of annex 04 of RFC 36: a grade stands for the pairs of numbers of uses
-it allows, at run time and in total, and its operations and its order are the best abstractions of
-those of the pairs.
+This module gives the meaning of the grades of annex 04 of RFC 36: a grade stands for the pairs of
+numbers of uses it allows, at run time and in total, and its operations and its order are the best
+abstractions of those of the pairs.
 -/
 
 @[expose] public section

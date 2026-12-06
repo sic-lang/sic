@@ -5,11 +5,11 @@ public import Sic.Grading.Multiplicity
 /-!
 # Grades
 
-The grades of annex 04 of RFC 36: a grade counts the uses of a variable along two axes, its uses at
-run time and all its uses, as a pair of multiplicities.
+This module defines the grades of annex 04 of RFC 36, which count the uses of a variable along two
+axes, its uses at run time and all its uses, as a pair of multiplicities.
 ADE have no such modality, and prove the laws of a modality for each of their instances; the grades
 are proved here to satisfy them, for the multiplications that the RFC states.
-Their meaning, the pairs of numbers of uses, is in `Sic/Grading/Meaning/`.
+Their meaning, the pairs of numbers of uses, is in `Sic/Grading/Meaning/Grade.lean`.
 -/
 
 @[expose] public section
@@ -37,7 +37,9 @@ structure Grade where
 
 namespace Grade
 
-/-! The seven grades, named in Sic after their two multiplicities, `none`, `linear` and
+/-! ## Names
+
+The seven grades are named in Sic after their two multiplicities, `none`, `linear` and
 `unrestricted` for `0`, `1` and `ω`, except a run-time multiplicity `ω` under a total multiplicity
 `1`, named `affine` since it counts at most one use. -/
 
@@ -157,7 +159,9 @@ theorem le_iff (p q : Grade) : p ≤ q ↔ p.run ≤ q.run ∧ p.total ≤ q.tot
   · intro ⟨hr, ht⟩
     exact ext hr ht
 
-/-! The table of the RFC, row by row, in the order of the multiplicities. -/
+/-! ## Tables
+
+The tables of the RFC give the grades row by row, in the order of the multiplicities. -/
 
 /-- The table of the names of the grades.
 RFC: `\mathsf{names}_p` -/

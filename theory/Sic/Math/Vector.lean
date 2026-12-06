@@ -6,8 +6,8 @@ public import Sic.Math.Order
 /-!
 # Vectors
 
-The vectors of annex 10 of RFC 36, one element of a modality for each index of a finite set, on
-which the operations of the modality act index by index.
+This module defines the vectors of annex 10 of RFC 36, one element of a modality for each index of a
+finite set, on which the operations of the modality act index by index.
 The indices of a vector of `n` elements are the numbers below `n`, the index `0` being the one that
 extends a vector, as the de Bruijn indices number the entries of a context, the last one first.
 
@@ -95,7 +95,8 @@ def update (μ : Vector α n) (i : Fin n) (ξ : α) : Vector α n :=
 /-! ## Properties
 
 The operations satisfy at each index the laws of a modality, as the module of ADE over a modality
-does. -/
+does, and commute with the extension, and the equality and the order of the vectors are
+decidable. -/
 
 variable [Add α] [Mul α] [Min α] {zero one : α}
 

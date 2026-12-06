@@ -3,10 +3,10 @@ module
 /-!
 # Natural Numbers
 
-Properties of the natural numbers that Lean does not provide: a fact of every number restricted to
-the numbers below a bound, as the recursions on a number read the facts of the numbers below it.
+This module holds a property of the natural numbers that Lean does not provide, by which a recursion
+on a number reads the facts of the numbers below it.
 
-ADE have no counterpart of this restriction.
+ADE have no counterpart of this property.
 -/
 
 @[expose] public section

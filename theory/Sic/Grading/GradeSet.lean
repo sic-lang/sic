@@ -6,9 +6,10 @@ public import Sic.Math.Set
 /-!
 # Sets of Grades
 
-The sets of grades of annex 11 of RFC 36: the greatest lower bound of a set of grades, which the
-usage of the recursion of the data and codata types takes over all the shapes of a term, and the
-sets of the grades that a term checked in a mode does not count, which the erasure replaces.
+This module defines the sets of grades of annex 11 of RFC 36: the greatest lower bound of a set of
+grades, which the usage of the recursion of the data and codata types takes over all the shapes of a
+term, and the sets of the grades that a term checked in a mode does not count, which the erasure
+replaces.
 -/
 
 @[expose] public section
@@ -118,7 +119,10 @@ theorem glb_mul {I : Type} (p : I → Grade) (i₀ : I) (r : Grade) {g : Grade}
 
 end Grade
 
-/-! ## Uncounted Grades -/
+/-! ## Uncounted Grades
+
+A term checked in a mode does not count the grades of the positions that it checks in a more erased
+mode, which the erasure replaces. -/
 
 namespace Mode
 

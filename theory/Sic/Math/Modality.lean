@@ -3,11 +3,12 @@ module
 /-!
 # Modalities
 
-The modalities of annex 02 of RFC 36, whose laws the multiplicities and the grades satisfy alike,
-and the modules over them, whose laws the vectors of grades satisfy, as records whose fields are the
-laws, so that each law is stated once and named, and each kind of objects proves that it satisfies
-them; the laws that follow from those of a modality are theorems on its record, which every
-modality gets.
+This module states the laws of the modalities of annex 02 of RFC 36, which the multiplicities and
+the grades satisfy alike, and of the modules over them, which the vectors of grades satisfy.
+Each kind of laws is a structure whose fields are the laws, so that each law is stated once and
+named, and each kind of objects proves that it satisfies them.
+The laws that follow from those of a modality are theorems on its structure, which every modality
+gets.
 
 ADE state the laws of the modalities as the fields of their record `Modality`, in
 `Graded/Modality.agda`.

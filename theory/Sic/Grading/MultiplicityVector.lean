@@ -5,10 +5,11 @@ public import Sic.Grading.GradeVector
 /-!
 # Vectors of Multiplicities
 
-The vectors of multiplicities of annex 10 of RFC 36, one multiplicity for each variable of a term of
-the target language: the vectors of `Sic/Math/Vector.lean` whose elements are multiplicities, whose
-operations, order and laws are those of the vectors at the modality of the multiplicities,
-`Multiplicity.modality`, and the projection of a vector of grades on its multiplicities at run time.
+This module defines the vectors of multiplicities of annex 10 of RFC 36, one multiplicity for each
+variable of a term of the target language: the vectors of `Sic/Math/Vector.lean` whose elements are
+multiplicities, whose operations, order and laws are those of the vectors at the modality of the
+multiplicities, `Multiplicity.modality`, and the projection of a vector of grades on its
+multiplicities at run time.
 ADE have no such projection, since their erasure keeps no count of the uses.
 -/
 
@@ -24,13 +25,19 @@ abbrev MultiplicityVector (n : Nat) : Type := Sic.Math.Vector Multiplicity n
 RFC: `\mathsf{zero}_\nu` -/
 notation "𝟘ᵛ" => Sic.Math.Vector.zero Multiplicity.zero
 
-/-! The operations and the laws of the vectors that the target language names, under the name of
-the vectors of multiplicities, so that only this module names the vectors. -/
+/-! ## Operations
+
+The operations and the laws of the vectors that the target language uses take the name of the
+vectors of multiplicities, so that only this module names the vectors. -/
+
 namespace MultiplicityVector
 
 export Sic.Math.Vector (add add_le_add extend module smul update zero)
 
-/-! ## Properties -/
+/-! ## Properties
+
+The vectors of multiplicities satisfy the laws of the vectors at the modality of the
+multiplicities. -/
 
 theorem zero_add {n : Nat} (ν : MultiplicityVector n) : 𝟘ᵛ +ᶜ ν = ν :=
   (MultiplicityVector.module Multiplicity.modality).zero_add ν
@@ -55,6 +62,11 @@ theorem cast_apply {n n' : Nat} (h : n = n') (ν : MultiplicityVector n) (i : Fi
   rfl
 
 end MultiplicityVector
+
+/-! ## Projection
+
+The projection of a vector of grades on its multiplicities at run time commutes with the operations
+and keeps the order, as the projection of the grades does. -/
 
 namespace GradeVector
 

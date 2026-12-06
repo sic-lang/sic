@@ -3,7 +3,7 @@ module
 /-!
 # Lists
 
-This module holds the definitions and the properties of the lists that the core of Lean lacks.
+This module holds the definitions and the properties of the lists that Lean does not provide.
 
 ADE reach the lists of the standard library of Agda through `Tools/List.agda`, which numbers the
 elements of a list by the positions below its length, rather than below a length given with a

@@ -6,8 +6,9 @@ public import Sic.Math.Set
 /-!
 # Meaning of the Multiplicities
 
-The meaning of the multiplicities of annex 03 of RFC 36: a multiplicity stands for the numbers of
-uses it allows, and its operations and its order are the best abstractions of those of the numbers.
+This module gives the meaning of the multiplicities of annex 03 of RFC 36: a multiplicity stands for
+the numbers of uses it allows, and its operations and its order are the best abstractions of those
+of the numbers.
 -/
 
 @[expose] public section

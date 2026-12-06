@@ -5,8 +5,8 @@ public import Sic.Grading.Grade
 /-!
 # Modes
 
-The modes of annex 05 of RFC 36: a mode is the setting in which the usage of a term is checked,
-named after the grade with which a variable checked in this mode uses itself.
+This module defines the modes of annex 05 of RFC 36: a mode is the setting in which the usage of a
+term is checked, named after the grade with which a variable checked in this mode uses itself.
 ADE have the two modes `𝟘ᵐ` and `𝟙ᵐ`, which are `00ᵐ` and `11ᵐ` here: the mode `01ᵐ` is added so
 that an erased term still counts all its uses.
 -/
@@ -90,7 +90,9 @@ def odot (m : Mode) (p : Grade) : Mode :=
 
 @[inherit_doc] infixr:70 " ⊙ " => odot
 
-/-! The modes with their grades, and the product of two modes. -/
+/-! ## Grades and Products
+
+The RFC gives the grades of the modes and the products of two modes. -/
 
 theorem grades :
     [zeroZero, zeroOne, oneOne].map grade = [Grade.zero, Grade.noneLinear, Grade.one] := rfl
@@ -105,10 +107,10 @@ theorem mul_more_erased : ∀ m₁ m₂ : Mode,
 
 end Mode
 
-/-! ### Modes of ADE
+/-! ## Modes of ADE
 
 The two modes of ADE have on the multiplicities the structure that the three modes have on the
-grades. -/
+grades, and the modes of Sic project on them. -/
 
 namespace Multiplicity.Mode
 
@@ -147,8 +149,6 @@ def mul (m₁ m₂ : Mode) : Mode :=
 checked in the mode `m`. -/
 def odot (m : Mode) (π : Multiplicity) : Mode :=
   mul m π.mode
-
-/-! The modes of ADE with their multiplicities, and the product of two modes. -/
 
 theorem multiplicities : [zero, one].map multiplicity = [Multiplicity.zero, Multiplicity.one] := rfl
 
