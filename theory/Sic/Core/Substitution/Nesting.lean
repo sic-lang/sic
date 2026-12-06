@@ -138,8 +138,7 @@ theorem Destructors.Pos.nesting_substLevels {k' : Nat} (L : Fin k → Level k') 
 
 /-! ## Substituted Types -/
 
-/-- The nesting of what a substitution of the first order gives a variable: that of the variable
-it gives, or that of the term. -/
+/-- The nesting of what a substitution of the first order gives a variable. -/
 def Val.nest {Γ : Scope} {e : Scope.Entry} (mark : Name → Option α) (ν : Nesting α Γ) :
     Val k Γ e → Nest α
   | .var y => ν y

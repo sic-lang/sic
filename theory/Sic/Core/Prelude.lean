@@ -28,17 +28,16 @@ open Sic.Grading
 
 /-! ## Declarations -/
 
-/-- `mk : ()`, the constructor of the unit, without fields. -/
+/-- `mk : ()`, the constructor of the unit. -/
 def Prelude.unitMk : Constructor 0 0 1 [] :=
   { name := "mk", params := fun _ => [], fields := fun _ => .nil }
 
-/-- `Unit ≔ mk : ()`, the type of the unit, which uses no parameter. -/
+/-- `Unit ≔ mk : ()`, the type of the unit. -/
 def Prelude.unitType : DataType 0 0 1 [] :=
   { name := "Unit", usage := fun _ => 𝟘ᶜ,
     positive := fun _ => false, constructors := [Prelude.unitMk] }
 
-/-- `data.{; l; | ⊤} ε : U_l where Unit ▶ 00ᵞ ≔ mk : ε`: the unit, at each level, with a single
-constructor without fields.
+/-- `data.{; l; | ⊤} ε : U_l where Unit ▶ 00ᵞ ≔ mk : ε`: the unit, at each level.
 RFC: `\mathsf{prelude}.\mathsf{Unit}`
 
 ADE: [`Unitʷ`][ADE], in `Definition/Untyped.agda`.
@@ -144,7 +143,7 @@ def Prelude.step : TypeDeclaration where
   sort _ := ⟨.type, .max (.var 0) (.var 1)⟩
   body := .data [Prelude.stepType]
 
-/-- The prelude, the unit, then the pair, then the type of positions, the last one first.
+/-- The prelude, the last declaration first.
 RFC: `\mathsf{prelude}_\Sigma` -/
 def Signature.prelude : Signature :=
   [.typeDeclaration Prelude.step, .typeDeclaration Prelude.pair, .typeDeclaration Prelude.unit]
@@ -202,8 +201,8 @@ abbrev Prelude.pairInst {Γ : Scope} (κ : Universe k) (l₂ : Level k) (p r : G
     (B : Term k (.var :: Γ)) : Term k Γ :=
   .inst "Pair" [κ.quality] [κ.level, l₂] [p, r] (Prelude.pairArgs A B)
 
-/-- The signature that holds the prelude has the data types of its declarations; the declarations
-of the prelude each hold one data type, which the default proofs of the memberships find. -/
+/-- The default proofs of the memberships hold for the declarations of the prelude, each of which
+holds one data type. -/
 theorem Signature.HasPrelude.of_mem {sig : Signature} (hpre : sig.HasPrelude)
     {decl : TypeDeclaration} {T : DataType decl.sorts decl.grades decl.levels decl.scope}
     (he : .typeDeclaration decl ∈ Signature.prelude := by simp [Signature.prelude])
@@ -618,9 +617,8 @@ abbrev Prelude.stepInst {Γ : Scope} (s : Quality) (l₁ l₂ : Level k) (p q r 
     (A B : Term k Γ) : Term k Γ :=
   .inst "Step" [s] [l₁, l₂] [p, q, r] (Prelude.stepArgs A B)
 
-/-- `q_s`: the grade of a term already built of a position, of the quality `s`: `11ᵖ` in a universe,
-and `01ᵖ`, without use at run time, in a universe of propositions, as the constraint of the type of
-positions requires.
+/-- `q_s`: the grade of a term already built of a position of the quality `s`, without use at run
+time in a universe of propositions, as the constraint of the type of positions requires.
 RFC: `q_s` -/
 def Prelude.doneGrade : Quality → Grade
   | .type => Grade.one
@@ -686,8 +684,8 @@ def Term.resume {Γ Δ : Scope} {ps' : List Parameter} (r : Grade) (D : Name) (q
 /-- The observation of a corecursor of the grade `r` of the instance `D'.{s̄; l̄; p̄} ā`, of the
 sort `κ`, with the states `Ss` and the branches `gs`, by a destructor whose result is an instance of
 the type `rec` of the block whose names are `names`, if any, and the constant of the ownership of
-whose result is `χ`, at the branch `v` at the state and the arguments: `resume(v)` for the
-corecursor of the instance of `rec`, if the destructor is recursive, and `v` otherwise.
+whose result is `χ`, at the branch `v` at the state and the arguments, resumed if the destructor is
+recursive.
 RFC: `\mathsf{resume}_B` -/
 def Term.observed {Γ Δ : Scope} (names : List Name) (rec : Option Name) (r : Grade)
     (qs : List Quality) (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Γ Δ)

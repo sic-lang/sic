@@ -231,8 +231,7 @@ theorem Destructors.grade_rename {Γ Δ : Scope} (d : Name) :
 
 /-! ## Substitutions of the First Order -/
 
-/-- What a substitution of the first order gives a variable whose entry is `e`: a variable with the
-same entry, or a term for a variable. -/
+/-- What a substitution of the first order gives a variable whose entry is `e`. -/
 inductive Val (k : Nat) (Γ : Scope) : Scope.Entry → Type where
   /-- A variable. -/
   | var {e : Scope.Entry} (x : Var Γ e) : Val k Γ e
@@ -376,8 +375,7 @@ def Term.instantiate {Γ : Scope} :
     Term.instantiate (B.subst₀ (Subst₀.liftN ps.length (Subst₀.single t))) ts
 
 /-- `B[t̄ / x̄]`, for the terms `t̄` of the fields of a constructor, which do not carry the
-parameters of their entries: each new variable of the scope becomes its term, when there are as many
-terms as new variables, as `Term.instantiate` does for the arguments of a telescope. -/
+parameters of their entries, when there are as many terms as new variables. -/
 def Term.instantiateTerms {Γ : Scope} :
     {n : Nat} → Term k (Γ.extend n) → Terms k Γ → Option (Term k Γ)
   | 0, B, .nil => some B
@@ -540,8 +538,7 @@ def Destructors.Pos.obsSubst {k' : Nat} {Γ' : Scope} {d : Name} {p q ς : Grade
 /-- `[ā / Δ, t.T / d̄₁]`: at the position of a destructor `d` in the destructors
 `d̄ = (d̄₁ | d | d̄₂)` of the scope `Δ` of the instance `T = D.{s̄; l̄; p̄} ā`, the substitution
 `[ā / Δ]` of the scope, followed by the observation `x̄. t.(T.d')(x̄)` of the term `t` for each
-destructor `d'` of `d̄₁`.
-It is `obsSubst` at `θ = [ā / Δ]`, the substitution of the arguments of the instance. -/
+destructor `d'` of `d̄₁`. -/
 def Destructors.Pos.obsSubstOf {k' : Nat} {Γ' Δ : Scope} {d : Name} {p q ς : Grade}
     {ps' : List Parameter} {ns : List Name} {ds : Destructors k' Δ ns} {Ξ : Scope}
     {Θ : Telescope k' Ξ ps'} {B : Term k' (Ξ.extend ps'.length)}
@@ -710,9 +707,8 @@ def Term.weakenClosed {Γ : Scope} (t : Term k []) : Term k Γ := t.rename fun x
 
 /-! ## Entries of Contexts -/
 
-/-- `x : A ∈ Γ`: the variable `x` is declared with the type `A` in the context, by the cases of the
-last entry; the empty context, which has no variable, has no constructor, and the type is weakened
-to the scope of the context. -/
+/-- `x : A ∈ Γ`: the variable `x` is declared in the context with the type `A`, weakened to the
+scope of the context. -/
 inductive Context.VarIn {k : Nat} : {Γ : Scope} → Context k Γ → Var Γ .var → Term k Γ → Prop where
   /-- The last entry.
   RFC: `\in_\Gamma.x` -/
@@ -729,10 +725,8 @@ inductive Context.VarIn {k : Nat} : {Γ : Scope} → Context k Γ → Var Γ .va
       {x : Var Γ .var} {A : Term k Γ} {Θ : Telescope k Γ ps} {B : Term k (Γ.extend ps.length)}
       (h : VarIn ctx x A) : VarIn (ctx.secondOrder Θ B ψ) x.succ (A.rename Ren.weaken)
 
-/-- `X : (Θ ⊢ A) ∈ Γ`: the second-order variable `X` is declared with the telescope `Θ` and the
-type `A` in the context, by the cases of the last entry; the empty context, which has no
-second-order variable, has no constructor, and the telescope and the type are weakened to the scope
-of the context. -/
+/-- `X : (Θ ⊢ A) ∈ Γ`: the second-order variable `X` is declared in the context with the telescope
+`Θ` and the type `A`, weakened to the scope of the context. -/
 inductive Context.SecondOrderIn {k : Nat} : {Γ : Scope} → {ps : List Parameter} →
     {ψ : ResultOwnership Grade ps.length} → Context k Γ → Var Γ (.secondOrder ps ψ) →
     Telescope k Γ ps → Term k (Γ.extend ps.length) → Prop where
@@ -984,7 +978,7 @@ def Val.subst₀ {Γ Δ : Scope} {a : Scope.Entry} (σ : Subst₀ k Γ Δ) : Val
   | .var x => σ x
   | .term t => .term (t.subst₀ σ)
 
-/-- The application of a value to arguments: a variable applied to them, or the term itself. -/
+/-- The application of a value to arguments. -/
 def Val.apply {Γ : Scope} {a : Scope.Entry} : Val k Γ a → Args k Γ a.params → Term k Γ
   | .var y, us => .var y us
   | .term t, _ => t

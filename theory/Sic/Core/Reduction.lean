@@ -136,11 +136,7 @@ inductive Red (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Term k Γ
       Red sig (.const d.name qs ls ps)
         (Signature.instanceType d.body hqp.inst (ls.getFin hl))
   /-- A recursor on a constructor applied to the terms of its fields steps to the branch of the
-  constructor, the case `i` of the block of its type, with the terms of the fields substituted for
-  its variables of the fields and, for those of the recursive results, the recursive results of
-  these terms, at the fields of the constructor at the instance of the recursor, where the result
-  of a term of a type of the block is the recursor on it, at this instance, with the same motives
-  and the same branches.
+  constructor, with the recursive results of these terms.
   RFC: `\iota_{\longrightarrow}`
 
   ADE: [`natrec-zero`][ADE], in `Definition/Typed.agda`.
@@ -182,11 +178,9 @@ inductive Red (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Term k Γ
       {ps : List Grade} {as : InstanceArgs k Γ Δ} {t t' : Term k Γ} {Cs : Motives k Γ}
       {us : Branches k Γ} (h : Red sig t t') :
       Red sig (.recursor r ς χ D qs ls ps as t κ Cs us) (.recursor r ς χ D qs ls ps as t' κ Cs us)
-  /-- An observation of a corecursor steps to the branch of the destructor, the case `i` of the
-  block of the type of the corecursor, with the terms of the state and the arguments substituted for
-  its variables, resumed if the destructor is recursive, so that a new state that the branch gives
-  becomes the corecursor from it; the instance that the observation carries plays no part, as that
-  of a recursor does not, and the parameters being uniform, the branch binds none of them.
+  /-- An observation of a corecursor steps to the branch of the destructor, at the state and the
+  arguments, resumed if the destructor is recursive, so that a new state that the branch gives
+  becomes the corecursor from it.
   RFC: `\beta_{\longrightarrow}`
 
   ADE: [`β-red`][ADE], in `Definition/Typed.agda`.

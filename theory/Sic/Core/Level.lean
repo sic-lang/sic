@@ -61,15 +61,15 @@ def value (ρ : Fin k → Nat) : Level k → Nat
   | max l₁ l₂ => Max.max (value ρ l₁) (value ρ l₂)
   | var i => ρ i
 
-/-- Two levels are equal when their values are equal under every assignment.
+/-- The equality of levels.
 RFC: `=_l` -/
 def Equal (l₁ l₂ : Level k) : Prop := ∀ ρ : Fin k → Nat, value ρ l₁ = value ρ l₂
 
-/-- `l₁ ≈ l₂`, the equality of levels, written `l₁ = l₂` in the RFC, which is not the equality
-`=` of their syntax in Lean. -/
+/-- `l₁ ≈ l₂`, the equality of levels, written `l₁ = l₂` in the RFC, which is not the equality `=`
+of their syntax in Lean. -/
 instance : HasEquiv (Level k) := ⟨Equal⟩
 
-/-- A level is below another when its value is below under every assignment.
+/-- The order of levels.
 RFC: `\le_l` -/
 def Le (l₁ l₂ : Level k) : Prop := ∀ ρ : Fin k → Nat, value ρ l₁ ≤ value ρ l₂
 
@@ -125,7 +125,7 @@ level uses, of the variable plus a constant.
 Two normal forms are compared by their constants, which decides the equality and the order of
 levels. -/
 
-/-- The largest of the `n` values of `f`, and `0` when `n` is `0`. -/
+/-- The largest of the `n` values of `f`. -/
 def supFin : (n : Nat) → (Fin n → Nat) → Nat
   | 0, _ => 0
   | n + 1, f => Max.max (f 0) (supFin n fun i => f i.succ)
@@ -154,7 +154,7 @@ structure Normal (k : Nat) where
   /-- The constant added to each variable that the level uses, and `none` for the others. -/
   offset : Fin k → Option Nat
 
-/-- The value of the variable `x` plus the offset `o`, and `0` without offset. -/
+/-- The value `x` of a variable plus an offset. -/
 def shift (x : Nat) : Option Nat → Nat
   | some a => x + a
   | none => 0
@@ -253,8 +253,8 @@ theorem value_normalize (ρ : Fin k → Nat) : ∀ l : Level k, (normalize l).va
     rw [h₃] at h₁
     omega
 
-/-- One offset is below another when each variable that the first uses, the second uses with an
-offset at least as large. -/
+/-- The order of the offsets of a variable: the second uses the variable with an offset at least as
+large as the first, if the first uses it. -/
 def OffsetLe : Option Nat → Option Nat → Prop
   | some a, some b => a ≤ b
   | some _, none => False
@@ -265,8 +265,7 @@ instance : ∀ o₁ o₂, Decidable (OffsetLe o₁ o₂)
   | some _, none => isFalse id
   | none, _ => isTrue trivial
 
-/-- The comparison of two normal forms: the constant of the first is below the value of the second
-when the variables are `0`, and the offsets of the first are below those of the second. -/
+/-- The comparison of two normal forms, which decides the order of their values. -/
 def Normal.Le (n₁ n₂ : Normal k) : Prop :=
   n₁.const ≤ n₂.value (fun _ => 0) ∧ ∀ i, OffsetLe (n₁.offset i) (n₂.offset i)
 
@@ -335,14 +334,14 @@ theorem Normal.le_iff (n₁ n₂ : Normal k) : n₁.Le n₂ ↔ ∀ ρ, n₁.val
         show a ≤ b
         omega
 
-/-- The order of two levels is decidable, by their normal forms.
+/-- The order of levels is decidable.
 RFC: `\mathsf{decidable}_l.{\le}` -/
 instance (l₁ l₂ : Level k) : Decidable (l₁ ≤ l₂) :=
   decidable_of_iff ((normalize l₁).Le (normalize l₂)) (by
     rw [Normal.le_iff, le_def]
     simp only [value_normalize])
 
-/-- The equality of two levels is decidable, as the order is.
+/-- The equality of levels is decidable.
 RFC: `\mathsf{decidable}_l.{=}` -/
 instance (l₁ l₂ : Level k) : Decidable (l₁ ≈ l₂) :=
   decidable_of_iff (l₁ ≤ l₂ ∧ l₂ ≤ l₁) (equal_iff_le_le l₁ l₂).symm

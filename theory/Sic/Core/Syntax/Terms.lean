@@ -112,15 +112,13 @@ theorem Scope.length_extend (Γ : Scope) : (a : Nat) → (Γ.extend a).length = 
   | 0 => rfl
   | a + 1 => (Scope.length_extend (.var :: Γ) a).trans (Nat.succ_add _ _)
 
-/-- The length of the scope `Γ` extended by `a`, then `b` variables, as the scope of a branch of a
-recursor is. -/
+/-- Gives the length of the scope of a branch of a recursor. -/
 theorem Scope.length_extend_extend (Γ : Scope) (a b : Nat) :
     ((Γ.extend a).extend b).length = Γ.length + (a + b) := by
   rw [Scope.length_extend, Scope.length_extend]
   omega
 
-/-- The length of the scope `Γ` extended by `a`, then `b`, then `c` variables, as the scope of a
-branch of a corecursor is. -/
+/-- Gives the length of the scope of a branch of a corecursor. -/
 theorem Scope.length_extend_extend_extend (Γ : Scope) (a b c : Nat) :
     (((Γ.extend a).extend b).extend c).length = Γ.length + (a + b + c) := by
   rw [Scope.length_extend, Scope.length_extend, Scope.length_extend]

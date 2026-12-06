@@ -59,10 +59,7 @@ inductive Name : Type where
 
 instance : Coe String Name := ⟨.base⟩
 
-/--
-What the terms see of an entry of a telescope: the grade `p` with which the entry is used, and the
-requirement `r` on the ownership of its argument.
--/
+/-- What the terms see of an entry of a telescope. -/
 structure Parameter where
   /-- The grade `p` with which the entry is used. -/
   usage : Grade
@@ -115,7 +112,7 @@ inductive Scope.Entry where
   ownership `ψ` of its result. -/
   | secondOrder (ps : List Parameter) (ψ : ResultOwnership Grade ps.length)
 
-/-- The parameters of the telescope of an entry, none for a variable. -/
+/-- The parameters of the telescope of an entry. -/
 @[reducible] def Scope.Entry.params : Scope.Entry → List Parameter
   | .var => []
   | .secondOrder ps _ => ps
@@ -506,9 +503,7 @@ structure Constructor (j g k : Nat) (Δ : Scope) where
   /-- The fields `Θ`, for each instance. -/
   fields : (I : Instance j g) → Telescope k Δ (params I)
 
-/-- `D ▶ ζ ⊕ Π ≔ c₁ : Θ₁ | … | cₙ : Θₙ`, a data type of a declaration, the grades `ζ` with which it
-uses the parameters `Δ`, those `Π` of the parameters in which it is strictly positive, and its
-constructors, in order. -/
+/-- `D ▶ ζ ⊕ Π ≔ c₁ : Θ₁ | … | cₙ : Θₙ`, a data type of a declaration. -/
 structure DataType (j g k : Nat) (Δ : Scope) where
   /-- The name `D`. -/
   name : Name
@@ -575,9 +570,7 @@ def Destructors.recursionAt {k : Nat} {Γ : Scope} {ns : List Name} (names : Lis
     (ds : Destructors k Γ ns) : Nat → Option Name :=
   fun i => ((ds.recursion names)[i]?).join
 
-/-- `D ▶ ζ ⊕ Π ≔ d₁ : … | … | dₙ : …`, a codata type of a declaration, the grades `ζ` with which it
-uses the parameters `Δ`, those `Π` of the parameters in which it is strictly positive, and its
-destructors, in order. -/
+/-- `D ▶ ζ ⊕ Π ≔ d₁ : … | … | dₙ : …`, a codata type of a declaration. -/
 structure CodataType (j g k : Nat) (Δ : Scope) where
   /-- The name `D`. -/
   name : Name
@@ -604,8 +597,7 @@ inductive TypeDeclaration.Body (j g k : Nat) (Δ : Scope) where
 /--
 A type declaration, `data.{s̄; l̄; p̄ | C} Δ : κ where D₁ ≔ …; …; Dₙ ≔ …` or
 `codata.{s̄; l̄; p̄ | C} Δ : κ where D₁ ≔ …; …; Dₙ ≔ …`, a block of data types or of codata types
-declared together, with the constraint `C` on its instances, their parameters `Δ` and their sort
-`κ`.
+declared together.
 -/
 structure TypeDeclaration where
   /-- The number of sort variables. -/
@@ -626,14 +618,14 @@ structure TypeDeclaration where
   /-- The types `D₁ ≔ …; …; Dₙ ≔ …` of the block. -/
   body : TypeDeclaration.Body sorts grades levels scope
 
-/-- The data types of a type declaration, none for a block of codata types. -/
+/-- The data types of a type declaration. -/
 def TypeDeclaration.dataTypes (decl : TypeDeclaration) :
     List (DataType decl.sorts decl.grades decl.levels decl.scope) :=
   match decl.body with
   | .data Ts => Ts
   | .codata _ => []
 
-/-- The codata types of a type declaration, none for a block of data types. -/
+/-- The codata types of a type declaration. -/
 def TypeDeclaration.codataTypes (decl : TypeDeclaration) :
     List (CodataType decl.sorts decl.grades decl.levels decl.scope) :=
   match decl.body with
@@ -846,8 +838,8 @@ theorem Instance.AsMany.ofFn_inst_grades {j g : Nat} {qs : List Quality} {ps : L
     (hqp : Instance.AsMany j g qs ps) : List.ofFn hqp.inst.grades = ps :=
   List.ofFn_getFin ps hqp.grades
 
-/-- Whether the qualities `qs` and the grades `ps` are as many as `j` sort variables and `g` grade
-variables, which the lookups of a declared type at an instance decide. -/
+/-- Lets the lookups of a declared type at an instance decide whether the qualities `qs` and the
+grades `ps` are as many as `j` sort variables and `g` grade variables. -/
 instance Instance.AsMany.decidable (j g : Nat) (qs : List Quality) (ps : List Grade) :
     Decidable (Instance.AsMany j g qs ps) :=
   if hq : qs.length = j then
@@ -855,8 +847,8 @@ instance Instance.AsMany.decidable (j g : Nat) (qs : List Quality) (ps : List Gr
   else .isFalse fun hqp => hq hqp.sorts
 
 /-- The value `f decl` that the type declaration `decl` of an entry gives, when the entry is a type
-declaration that introduces the name `D`, and `none` otherwise: what the lookups of the declared
-type `D` read of the entry that declares it. -/
+declaration that introduces the name `D`: what the lookups of the declared type `D` read of the
+entry that declares it. -/
 def Entry.lookup {α : Type} (D : Name) (f : TypeDeclaration → Option α) : Entry → Option α
   | .typeDeclaration decl => if D ∈ decl.names then f decl else none
   | _ => none

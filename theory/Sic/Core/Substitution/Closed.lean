@@ -25,9 +25,8 @@ variable {k : Nat}
 /-- The renaming of the empty scope, which has no variable. -/
 def Ren.empty {Γ : Scope} : Ren Γ [] := fun x => nomatch x
 
-/-- Where a variable of the scope `Γ` extended by `n` variables comes from: a variable `y` of `Γ`,
-which is `y.weakenN n`, or one of the new variables, a variable of the empty scope extended by
-them. -/
+/-- Where a variable of the scope `Γ` extended by `n` variables comes from: `Γ` or the new
+variables. -/
 def Var.split {Γ : Scope} {e : Scope.Entry} :
     (n : Nat) → Var (Γ.extend n) e → Var Γ e ⊕ Var (Scope.extend [] n) e
   | 0, x => .inl x
@@ -38,8 +37,7 @@ def Var.split {Γ : Scope} {e : Scope.Entry} :
     | .inr z => .inr (Ren.liftN n Ren.empty z)
 
 /-- `(θ₁, θ₂)`: the closed substitution `θ₁` of the scope `Γ` followed by the closed substitution
-`θ₂` of `n` new variables, which gives each variable of `Γ` what `θ₁` gives it, and each new
-variable what `θ₂` gives it.
+`θ₂` of `n` new variables.
 RFC: `\mathsf{pair}_\theta` -/
 def Subst.append {Γ : Scope} {n : Nat} (θ₁ : Subst k [] Γ) (θ₂ : Subst k [] (Scope.extend [] n)) :
     Subst k [] (Γ.extend n) := fun x =>

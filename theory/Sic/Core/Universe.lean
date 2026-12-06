@@ -20,7 +20,7 @@ ADE have the universes `U_l` only, and no universes of propositions.
 
 namespace Sic.Core
 
-/-- The quality of a sort, as the sort qualities of Rocq: a universe or a universe of propositions.
+/-- The quality of a sort.
 RFC: `\mathsf{syntax}_s` -/
 inductive Quality where
   /-- `U`, the quality of the universes. -/
@@ -31,12 +31,12 @@ inductive Quality where
 
 namespace Quality
 
-/-- Decides a statement on all the qualities by checking both. -/
+/-- Lets `decide` prove a statement on every quality. -/
 instance {P : Quality → Prop} [DecidablePred P] : Decidable (∀ s, P s) :=
   decidable_of_iff (P type ∧ P prop)
     ⟨fun ⟨h₁, h₂⟩ s => by cases s <;> assumption, fun h => ⟨h _, h _⟩⟩
 
-/-- The join of two qualities, `Ω` when both are, and `U` otherwise.
+/-- The join of two qualities.
 RFC: `\sqcup_s` -/
 def join : Quality → Quality → Quality
   | prop, prop => prop
@@ -45,7 +45,7 @@ def join : Quality → Quality → Quality
 
 instance : Max Quality := ⟨join⟩
 
-/-- A quality is below another when it is `Ω` whenever the other is.
+/-- The order of the qualities.
 RFC: `\le_s` -/
 def Le (s₁ s₂ : Quality) : Prop := s₂ = prop → s₁ = prop
 
@@ -66,12 +66,12 @@ theorem join_isLeast : ∀ s₁ s₂ : Quality, Math.IsLeastUpperBound (· ≤ �
 
 end Quality
 
-/-- A sort `κ` over `k` level variables, `s_l`: `U_l` or `Ω_l`.
+/-- A sort `κ = s_l` over `k` level variables.
 RFC: `\mathsf{syntax}_\kappa`
 
 ADE: [`U`][ADE], in `Definition/Untyped.agda`. -/
 structure Universe (k : Nat) where
-  /-- `U` or `Ω`. -/
+  /-- The quality `s` of the sort. -/
   quality : Quality
   /-- The level `l` of the sort. -/
   level : Level k
@@ -82,9 +82,7 @@ namespace Universe
 variable {k : Nat}
 
 /--
-`κ₁ ≼ κ₂`: the sort `κ₂` bounds the sort `κ₁`, when the quality of `κ₁` is below the quality of
-`κ₂`, so that `κ₁` is a universe of propositions when `κ₂` is, and the level of `κ₁` below the level
-of `κ₂`.
+`κ₁ ≼ κ₂`: the sort `κ₂` bounds the sort `κ₁`.
 RFC: `\preceq_\kappa`
 -/
 def Bounded (κ₁ κ₂ : Universe k) : Prop := κ₁.quality ≤ κ₂.quality ∧ κ₁.level ≤ κ₂.level
@@ -95,7 +93,7 @@ instance (κ₁ κ₂ : Universe k) : Decidable (κ₁ ≼ κ₂) := inferInstan
 
 /-! ## Properties -/
 
-/-- The relation `≼` is a preorder.
+/-- The bound of the sorts is a preorder.
 RFC: `\mathsf{preorder}_\kappa.\mathsf{refl}`
 RFC: `\mathsf{preorder}_\kappa.\mathsf{trans}` -/
 theorem preorder : Math.IsPreorder (α := Universe k) (· ≼ ·) where

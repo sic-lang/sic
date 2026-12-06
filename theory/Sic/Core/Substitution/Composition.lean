@@ -1673,10 +1673,9 @@ theorem DestructorBranches.subst_id_of {Γ : Scope} {θ : Subst k Γ Γ}
 
 end
 
-/-- A substitution `σ` of the first order then one `θ₁` of the second order are the substitution
-`θ₂` of the second order that gives each variable what `σ` gives it, substituted by `θ₁`: `u[θ₁]`
-when `σ` gives it a term `u`, and `θ₁(y)` when `σ` renames it to `y`, which the RFC, whose variables
-are named, writes `θ₁(x)`.
+/-- A substitution of the first order then one of the second order are one substitution of the
+second order, which gives a variable that the first renames to `y` what the second gives `y`,
+written `θ₁(x)` in the RFC, whose variables are named.
 RFC: `\mathsf{comp}_{\sigma\theta}.t` -/
 theorem Term.subst_subst₀ {Γ Δ Ξ : Scope} {σ : Subst₀ k Δ Ξ} {θ₁ : Subst k Γ Δ}
     {θ₂ : Subst k Γ Ξ}
