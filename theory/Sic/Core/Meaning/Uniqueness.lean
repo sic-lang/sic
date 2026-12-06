@@ -209,10 +209,7 @@ of the judgments. -/
 theorem levelRel_prop_equality {sig : Signature} {ι : Interpretation} {n : Nat} {s : Quality}
     {l : Level 0} {A t u : Term 0 []} {b : Prop} (hd : sig.Distinct)
     (h : (levelRel sig ι n).prop (.equality s l A t u) b) : b ↔ EqTermClause sig ι t u A := by
-  -- The type `A` computes to `w`, a type of a universe, whose terms are equal when they compute to
-  -- canonical terms that its equality relates, or a proposition, whose proofs are equal when it is
-  -- true: the two cases of the clause, which the uniqueness of `eq(w)` makes agree with the truth.
-  have htype : ∀ {w : Term 0 []} {R : TermRel}, Computesι sig ι A w →
+  have univ_truth_iff_clause : ∀ {w : Term 0 []} {R : TermRel}, Computesι sig ι A w →
       (levelRel sig ι n).univ w R → (R.computed sig ι t u ↔ EqTermClause sig ι t u A) :=
     fun {w R} hA hR =>
       have hnp := Computesι.not_computesToProp hd hA hR
@@ -222,7 +219,7 @@ theorem levelRel_prop_equality {sig : Signature} {ι : Interpretation} {n : Nat}
           have ⟨_, w₁, w₂, R', hA', ht, hu, hE, htu⟩ := hc hnp
           ⟨w₁, w₂, ht, hu, (HasEq.unique hd hE
             (.univ n (Computesι.det hd hA hA' ▸ hR)) w₁ w₂).1 htu⟩⟩
-  have hprop : ∀ {w : Term 0 []} {b' : Prop}, Computesι sig ι A w →
+  have prop_truth_iff_clause : ∀ {w : Term 0 []} {b' : Prop}, Computesι sig ι A w →
       (levelRel sig ι n).prop w b' → (b' ↔ EqTermClause sig ι t u A) :=
     fun {w b'} hA hp =>
       have hcp : ComputesToProp sig ι A := ⟨w, hA, n, b', hp⟩
@@ -235,7 +232,7 @@ theorem levelRel_prop_equality {sig : Signature} {ι : Interpretation} {n : Nat}
   cases levelRel_prop_iff.1 h with
   | data _ _ _ hv => cases hv
   | codata _ _ _ hv => cases hv
-  | equalityUniv _ hA hR => exact htype hA (levelRel_univ_iff.2 hR)
-  | equalityProp _ hA hP => exact hprop hA (levelRel_prop_iff.2 hP)
+  | equalityUniv _ hA hR => exact univ_truth_iff_clause hA (levelRel_univ_iff.2 hR)
+  | equalityProp _ hA hP => exact prop_truth_iff_clause hA (levelRel_prop_iff.2 hP)
 
 end Sic.Core

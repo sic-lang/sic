@@ -699,15 +699,14 @@ theorem PropRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
         fun X _ hT => DesRel.levelEquiv hd ih (hS X _ hT)
           (Destructors.substLevels_levelEquiv hls' _) has.toSubst
   -- The truth `R.computed sig ι t u` of the case is a pattern of its index only once `R` is named:
-  -- the application of an unnamed relation is not one. The equality of the terms of a type of `U_n`
-  -- relates the terms whose levels change for equal ones as it does as the type of a field.
+  -- the application of an unnamed relation is not one.
   | .equalityUniv (R := R) hl hA hR, h => by
     cases h with
     | equality _ hl' hA' ht hu =>
       obtain ⟨_, hA'', hw⟩ := Computes.levelEquiv hd.interpret hA hA'
-      have htu := propext ⟨fun h => FieldRel.rel_levelEquiv hd ih (.univ rfl hR) h ht hu,
+      have same_truth := propext ⟨fun h => FieldRel.rel_levelEquiv hd ih (.univ rfl hR) h ht hu,
         fun h => FieldRel.rel_levelEquiv hd ih (.univ rfl hR) h ht.symm hu.symm⟩
-      exact htu ▸ .equalityUniv ((Level.equal_closed_iff.1 hl') ▸ hl) hA''
+      exact same_truth ▸ .equalityUniv ((Level.equal_closed_iff.1 hl') ▸ hl) hA''
         (UnivRel.levelEquiv hd ih hR hw)
   | .equalityProp hl hA hP, h => by
     cases h with
