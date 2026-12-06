@@ -20,8 +20,6 @@ open Sic.Math
 -- ADE: `Mode`, in `Graded/Mode.agda`, which has the modes `𝟘ᵐ` and `𝟙ᵐ` only.
 /--
 A mode of the core.
-The mode `00ᵐ` counts no use, `01ᵐ` counts all the uses, none at run time, and `11ᵐ` counts all the
-uses and the uses at run time.
 RFC: `\mathsf{syntax}_m`
 -/
 inductive Mode where
@@ -34,10 +32,7 @@ inductive Mode where
   deriving DecidableEq
 
 -- ADE: `Mode`, in `Graded/Mode.agda`.
-/--
-A mode of ADE, which has two: `𝟘ᵐ` and `𝟙ᵐ`, over a modality that here is the multiplicities.
-The modes of Sic project on them.
--/
+/-- A mode of ADE, over a modality that here is the multiplicities. -/
 inductive Multiplicity.Mode where
   /-- `𝟘ᵐ`. -/
   | zero
@@ -47,7 +42,7 @@ inductive Multiplicity.Mode where
 
 namespace Mode
 
-/-- Decides a statement on all the modes by checking each of the three. -/
+/-- Lets `decide` prove a statement on every mode. -/
 instance {P : Mode → Prop} [DecidablePred P] : Decidable (∀ m, P m) :=
   decidable_of_iff (P zeroZero ∧ P zeroOne ∧ P oneOne)
     ⟨fun ⟨h₁, h₂, h₃⟩ m => by cases m <;> assumption, fun h => ⟨h _, h _, h _⟩⟩
@@ -65,9 +60,8 @@ end Mode
 namespace Grade
 
 -- ADE: `⌞_⌟`, in `Graded/Mode.agda`.
-/-- The mode `⌞p⌟` in which a term used with the grade `p` is checked: `00ᵐ` for `00ᵖ`, `01ᵐ` for
-the other grades whose run-time multiplicity is `0`, those of proofs, specifications and
-permissions, and `11ᵐ` for the grades used at run time.
+/-- The mode `⌞p⌟` in which a term used with the grade `p` is checked, `01ᵐ` for the grades of the
+proofs, the specifications and the permissions.
 RFC: `\mathsf{mode}_p` -/
 def mode (p : Grade) : Mode :=
   match p.run, p.total with
@@ -80,7 +74,7 @@ end Grade
 namespace Mode
 
 -- ADE: `_·ᵐ_`, in `Graded/Mode.agda`.
-/-- The product of two modes, `m₁ ·ᵐ m₂`, the mode of the product of their grades.
+/-- The product of two modes, `m₁ ·ᵐ m₂`.
 RFC: `\mathsf{product}_m.{\cdot}` -/
 def mul (m₁ m₂ : Mode) : Mode :=
   (m₁.grade * m₂.grade).mode
@@ -118,7 +112,7 @@ grades. -/
 
 namespace Multiplicity.Mode
 
-/-- Decides a statement on both modes of ADE. -/
+/-- Lets `decide` prove a statement on every mode of ADE. -/
 instance {P : Mode → Prop} [DecidablePred P] : Decidable (∀ m, P m) :=
   decidable_of_iff (P .zero ∧ P .one)
     ⟨fun ⟨h₁, h₂⟩ m => by cases m <;> assumption, fun h => ⟨h _, h _⟩⟩
@@ -134,8 +128,7 @@ end Multiplicity.Mode
 namespace Multiplicity
 
 -- ADE: `⌞_⌟`, in `Graded/Mode.agda`.
-/-- The mode `⌞π⌟` in which a term used with the multiplicity `π` is checked: `𝟘ᵐ` for `0` and `𝟙ᵐ`
-for the multiplicities that are used. -/
+/-- The mode `⌞π⌟` in which a term used with the multiplicity `π` is checked. -/
 def mode : Multiplicity → Mode
   | .zero => .zero
   | _ => .one
@@ -145,7 +138,7 @@ end Multiplicity
 namespace Multiplicity.Mode
 
 -- ADE: `_·ᵐ_`, in `Graded/Mode.agda`.
-/-- The product of two modes of ADE, `m₁ ·ᵐ m₂`, the mode of the product of their multiplicities. -/
+/-- The product of two modes of ADE, `m₁ ·ᵐ m₂`. -/
 def mul (m₁ m₂ : Mode) : Mode :=
   (m₁.multiplicity * m₂.multiplicity).mode
 
@@ -167,8 +160,8 @@ end Multiplicity.Mode
 
 namespace Mode
 
-/-- The modes project on those of ADE as the grades project on their run-time
-multiplicity, the two erased modes on `𝟘ᵐ` and the mode of run time on `𝟙ᵐ`. -/
+/-- The projection of the modes on those of ADE, as the grades project on their run-time
+multiplicity. -/
 def run : Mode → Multiplicity.Mode
   | zeroZero => .zero
   | zeroOne => .zero

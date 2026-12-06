@@ -25,7 +25,7 @@ RFC: `\mathsf{uses}_p` -/
 def usesPair (π₁ π₂ : Multiplicity) : Set (Nat × Nat) :=
   { x | x.1 ∈ Multiplicity.uses π₁ ∧ x.2 ∈ Multiplicity.uses π₂ ∧ x.1 ≤ x.2 }
 
-/-- The pairs of numbers of uses that a grade allows, those of its pair of multiplicities. -/
+/-- The pairs of numbers of uses that a grade allows. -/
 def uses (p : Grade) : Set (Nat × Nat) :=
   usesPair p.run p.total
 
@@ -38,8 +38,7 @@ instance (x : Nat × Nat) (p : Grade) : Decidable (x ∈ uses p) :=
 
 /--
 `IsBest S p` says that `p` is the best grade for the set `S` of pairs of numbers of uses,
-`best(S) = p` in the RFC: it allows all the pairs of `S`, and allows the fewest among the grades
-that do.
+`best(S) = p` in the RFC.
 RFC: `\mathsf{best}_p`
 -/
 def IsBest (S : Set (Nat × Nat)) (p : Grade) : Prop :=

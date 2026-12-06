@@ -20,7 +20,7 @@ namespace Sic.Grading
 RFC: `\mathsf{vector}_\nu` -/
 abbrev MultiplicityVector (n : Nat) : Type := Sic.Math.Vector Multiplicity n
 
-/-- `0^ν`, the zero vector of multiplicities, whose components are all the multiplicity `0`.
+/-- `0^ν`, the zero vector of multiplicities.
 RFC: `\mathsf{zero}_\nu` -/
 notation "𝟘ᵛ" => Sic.Math.Vector.zero Multiplicity.zero
 
@@ -62,8 +62,7 @@ namespace GradeVector
 RFC: `\mathsf{run}_\gamma` -/
 def run {n : Nat} (γ : GradeVector n) : MultiplicityVector n := fun x => (γ x).run
 
-/-- The projection of the vectors on their multiplicities at run time commutes with their operations
-and keeps their order, as the projection of the grades does. -/
+/-- The laws of the projection of the vectors of grades on their multiplicities at run time. -/
 structure RunCommutes : Prop where
   /-- The zero vector of grades has the zero vector of multiplicities.
   RFC: `\mathsf{run}_\gamma.{00}` -/

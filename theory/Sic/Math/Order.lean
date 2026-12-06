@@ -24,7 +24,7 @@ a sequence of grades as a product (`Greatest-lower-bound`, in `Graded/Modality.a
 namespace Sic.Math
 
 -- ADE: `IsPreorder`, of the standard library of Agda, in `Tools/Relation.agda`.
-/-- The relation `r` is a preorder: reflexive and transitive. -/
+/-- The relation `r` is a preorder. -/
 structure IsPreorder {α : Type} (r : α → α → Prop) : Prop where
   /-- The relation is reflexive.
   RFC: `\mathsf{preorder}_l.\mathsf{refl}`
@@ -37,8 +37,7 @@ structure IsPreorder {α : Type} (r : α → α → Prop) : Prop where
   RFC: `\mathsf{preorder}_\mu.\mathsf{trans}` -/
   trans : ∀ {a b c}, r a b → r b c → r a c
 
-/-- `j` is the least upper bound of `a` and `b` for the relation `r`: it is above both, and below
-every element above both. -/
+/-- `j` is the least upper bound of `a` and `b` for the relation `r`. -/
 structure IsLeastUpperBound {α : Type} (r : α → α → Prop) (a b j : α) : Prop where
   /-- `j` is above `a`.
   RFC: `{\sqcup}{\le}_s.\mathsf{left}`

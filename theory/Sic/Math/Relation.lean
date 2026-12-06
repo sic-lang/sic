@@ -36,8 +36,7 @@ theorem Rel₃.ext_of_iff {α β γ : Type} {S S' : α → β → γ → Prop}
     (h : ∀ a b c, S a b c ↔ S' a b c) : S = S' :=
   funext fun a => funext fun b => funext fun c => propext (h a b c)
 
-/-- The relation that the graph `P` gives `x`: the elements that some relation `S` of the graph at
-`x` relates. -/
+/-- The relation that the graph `P`, a property of an element and of a relation, gives `x`. -/
 def Rel₂.ofGraph {X α β : Type} (P : X → (α → β → Prop) → Prop) : X → α → β → Prop :=
   fun x a b => ∃ S, P x S ∧ S a b
 
@@ -46,8 +45,8 @@ theorem Rel₂.ofGraph_eq {X α β : Type} {P : X → (α → β → Prop) → P
     Rel₂.ofGraph P x = S :=
   Rel₂.ext_of_iff fun a b => ⟨fun ⟨_, h', hs⟩ => (hP _ h' a b).1 hs, fun hs => ⟨S, h, hs⟩⟩
 
-/-- The relation between three elements that the graph `P` gives `x`: the elements that some
-relation `S` of the graph at `x` relates. -/
+/-- The relation between three elements that the graph `P`, a property of an element and of a
+relation, gives `x`. -/
 def Rel₃.ofGraph {X α β γ : Type} (P : X → (α → β → γ → Prop) → Prop) :
     X → α → β → γ → Prop :=
   fun x a b c => ∃ S, P x S ∧ S a b c

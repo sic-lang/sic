@@ -97,7 +97,7 @@ theorem exists_isGLB (S : Set Grade) [DecidablePred (· ∈ S)] (h : ∃ p, p �
 def range {I : Type} (p : I → Grade) : Set Grade :=
   { x | ∃ i, p i = x }
 
-/-- The greatest lower bound of a family is superadditive, for every family `(pᵢ)` and `(qᵢ)`.
+/-- The greatest lower bound of a family is superadditive.
 RFC: `\textstyle\bigwedge{+}_p` -/
 theorem glb_add {I : Type} (p q : I → Grade) {g h k : Grade} (hg : IsGLB (range p) g)
     (hh : IsGLB (range q) h) (hk : IsGLB (range fun i => p i + q i) k) : g + h ≤ k :=
@@ -124,15 +124,14 @@ end Grade
 namespace Mode
 
 /-- `S^m`: the grades of the positions that a term checked in the mode `m` checks in a more erased
-mode, `m ⊙ p ≠ m`, and which it does not count.
+mode, and which it does not count.
 RFC: `\mathsf{uncounted}_m` -/
 def erased (m : Mode) : Set Grade := { p | m ⊙ p ≠ m }
 
 instance (m : Mode) : DecidablePred (· ∈ m.erased) :=
   fun p => inferInstanceAs (Decidable (m ⊙ p ≠ m))
 
-/-- The three sets `S^m`: the mode `11ᵐ` of run time does not count the grades without use at run
-time, the mode `01ᵐ` the grade `00ᵖ`, and the mode `00ᵐ`, which counts no use, erases nothing.
+/-- The three sets `S^m`.
 RFC: `\mathsf{values}_m` -/
 theorem erased_values :
     (∀ p, p ∈ oneOne.erased ↔ p.run = .zero) ∧
@@ -142,9 +141,7 @@ theorem erased_values :
 
 end Mode
 
-/-- A set `S` of grades erases only what a term checked in the mode `m` does not count, and
-follows the rules of usage: a variable checked in the mode `m` uses itself with a grade outside
-`S`, and a grade above a grade of `S`, or a part of a sum in `S`, is in `S`. -/
+/-- A set `S` of grades erases only what a term checked in the mode `m` does not count. -/
 structure ErasesUncounted (m : Mode) (S : Set Grade) : Prop where
   /-- The grade `⌜m⌝` is not erased.
   RFC: `\mathsf{uncounted}_S.\mathsf{grade}` -/

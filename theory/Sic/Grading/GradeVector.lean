@@ -22,7 +22,7 @@ RFC: `\mathsf{vector}_\gamma` -/
 abbrev GradeVector (n : Nat) : Type := Sic.Math.Vector Grade n
 
 -- ADE: `𝟘ᶜ`, in `Graded/Context.agda`.
-/-- `𝟘ᶜ`, the zero vector of grades, whose components are all the grade `𝟘`.
+/-- `𝟘ᶜ`, the zero vector of grades.
 RFC: `\mathsf{zero}_\gamma` -/
 notation "𝟘ᶜ" => Sic.Math.Vector.zero Grade.zero
 

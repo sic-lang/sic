@@ -38,15 +38,13 @@ instance (n : Nat) (π : Multiplicity) : Decidable (n ∈ uses π) :=
 
 /--
 `IsBest S π₁` says that `π₁` is the best multiplicity for the set `S` of numbers of uses,
-`best(S) = π₁` in the RFC: it allows all the numbers of `S`, and allows the fewest among the
-multiplicities that do.
+`best(S) = π₁` in the RFC.
 RFC: `\mathsf{best}_\pi`
 -/
 def IsBest (S : Set Nat) (π₁ : Multiplicity) : Prop :=
   S ⊆ uses π₁ ∧ ∀ π₂, S ⊆ uses π₂ → uses π₁ ⊆ uses π₂
 
-/-- The order of the multiplicities is the reverse inclusion of the numbers of uses they allow: a
-lower multiplicity allows more numbers of uses.
+/-- The order of the multiplicities is the reverse inclusion of the numbers of uses they allow.
 RFC: `\le_\pi` -/
 theorem le_iff_uses (π₁ π₂ : Multiplicity) : π₁ ≤ π₂ ↔ uses π₂ ⊆ uses π₁ := by
   constructor
