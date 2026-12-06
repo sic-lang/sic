@@ -196,8 +196,8 @@ theorem Term.Factor.unique_inst (hd : sig.Distinct) {Γ₁ Γ₂ Γ' Δ : Scope}
   Term.Factor.unique hd (ρ := { ρ₁ with motive := fun _ => none })
     (fun _ _ _ _ _ _ _ _ hx => nomatch hx) (h₁.inst_congr _ ls as) (h₂.inst_congr _ ls as)
 
-/-- Lets the lifting of a destructor read the factor of its result from the lifting of this
-result. -/
+/-- Lets the lifting of a destructor read the factor of its result from the lifting of this result.
+-/
 theorem Term.Lifts.factor {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} (hρ : ∀ D, ρ.block D = none)
     {n : Nest Name} {e : Term k Γ'} {A : Term k Γ} {A' : Term k Γ'} {m : Lifting.Result k}
     (h : Term.Lifts sig v ρ n e A A' m) : Term.Factor sig ρ A' m.factor := by

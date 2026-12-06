@@ -64,8 +64,8 @@ field or for the observation by the first destructor, have relations of run time
 levels change, which those at the term itself are, by the relation of run time of the types up to
 their levels. -/
 
-/-- A relation of run time relates a term whose levels change for equal ones to the same
-addresses. -/
+/-- A relation of run time relates a term whose levels change for equal ones to the same addresses.
+-/
 abbrev RunRel.LevelInvariant (R : RunRel) : Prop :=
   ∀ {H : Heap} {t t' : Term 0 []} {a : Nat}, R H t a → Term.LevelEquiv t t' → R H t' a
 

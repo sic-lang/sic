@@ -93,9 +93,8 @@ theorem DataType.runBlockRel_unfold {j g k : Nat} {Δ : Scope} {sig : Signature}
 
 A relation of run time relates a term to an address in each heap that extends a heap in which it
 relates them: the relations of the data types read the values of the heap, which every heap that
-extends it keeps, by induction on their least fixed points, and those of the codata types relate
-the observations in each heap that extends the heap of the closure, which a later heap extends
-too.
+extends it keeps, by induction on their least fixed points, and those of the codata types relate the
+observations in each heap that extends the heap of the closure, which a later heap extends too.
 The relation that the graph of the nestings gives a type, which the fields of a telescope read at
 their nestings, is monotone when the relations of its positions are.
 An observation of a value of a codata type reads the relation of its result in the heap that the

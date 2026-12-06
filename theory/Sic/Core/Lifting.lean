@@ -271,8 +271,8 @@ def Context.liftedVar {Δ' : Scope} (κ : Universe k) :
       (Lifting.resultOwnership .unrestrictedUnrestricted _)
   | false, ctx, A => .var ctx A
 
-/-- The context `Γ, X : (Θ ⊢ A ◀ ψ)`, followed by the motive `C : (Θ, z : X[Θ] ⊢ κ)` of `X` if it
-is lifted. -/
+/-- The context `Γ, X : (Θ ⊢ A ◀ ψ)`, followed by the motive `C : (Θ, z : X[Θ] ⊢ κ)` of `X` if it is
+lifted. -/
 def Context.liftedSecondOrder {Δ' : Scope} {ps : List Parameter} (κ : Universe k) :
     (b : Bool) → Context k Δ' → Telescope k Δ' ps → Term k (Δ'.extend ps.length) →
       (ψ : ResultOwnership Grade ps.length) →
@@ -284,8 +284,8 @@ def Context.liftedSecondOrder {Δ' : Scope} {ps : List Parameter} (κ : Universe
   | false, ctx, Θ, A, ψ => .secondOrder ctx Θ A ψ
 
 /-- The parameters `Δ` in which each parameter at a position of `S` is followed by its motive, a
-type over the telescope of the parameter and a term of it, of the sort of the quality `s` and of
-the level that `mv` gives the position.
+type over the telescope of the parameter and a term of it, of the sort of the quality `s` and of the
+level that `mv` gives the position.
 RFC: `\mathsf{params}_{\uparrow}` -/
 def Context.lifted (S : List Nat) (s : Quality) (mv : Nat → Lifting.Result k) :
     {Δ : Scope} → Context k Δ → Context k (Δ.lifted S)
@@ -304,8 +304,8 @@ The declaration of a lifting reads the syntax only, and gives the block of one c
 variables of the type declaration and those that the lifting adds, whose destructors the relation
 gives. -/
 
-/-- The number of the grade variables of the lifting of a type of the type declaration `decl` at
-its parameters at the positions `S`: those of `decl`, the grade `r` of the recursor, the requirement
+/-- The number of the grade variables of the lifting of a type of the type declaration `decl` at its
+parameters at the positions `S`: those of `decl`, the grade `r` of the recursor, the requirement
 `ς`, and the factor `φ_Y` and the ownership `χ_Y` of the results that are the motive of each
 parameter `Y` of `S`. -/
 abbrev TypeDeclaration.liftingGrades (decl : TypeDeclaration) (S : List Nat) : Nat :=
@@ -589,8 +589,8 @@ inductive Term.Lifts (sig : Signature) (v : Lifting.Variables) :
 /-- `Σ ⊢ ā ↑_λ̄ = (Π'; l̄; ḡ; ā')`: the arguments `ā'` are the arguments `ā` of an instance lifted,
 whose nestings are `ns`, the last one first, and none for the arguments after those of `ns`, `S` the
 positions of the parameters `Π'` whose arguments are lifted, in order, and `m̄` the levels `l̄` of
-these arguments lifted and the factors and the ownerships `ḡ` of the recursive results that they
-are the types of. -/
+these arguments lifted and the factors and the ownerships `ḡ` of the recursive results that they are
+the types of. -/
 inductive InstanceArgs.Lifts (sig : Signature) (v : Lifting.Variables) :
     {Γ' Γ : Scope} → Lifting k Γ' Γ → List (Nest Name) → {Δ : Scope} → InstanceArgs k Γ Δ →
       List Nat → List (Lifting.Result k) → {Δ' : Scope} → InstanceArgs k Γ' Δ' → Prop where

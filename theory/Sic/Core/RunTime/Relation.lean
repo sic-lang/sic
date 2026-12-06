@@ -116,9 +116,9 @@ recursor: the validity at run time of a branch is then needed of its erasure ren
 environment.
 A closure stores the scope, the environment and the code of its branches, so that a renamed term
 does not evaluate into the same heap as the term, and no lemma of the evaluation gives the renamed
-run from the run of the term: the validity at run time is proved, by the fundamental lemma, in
-every environment that binds the variables of the renamed erasure as the environment binds those of
-the erasure, and gives back `RunValid` and `RunValidArgs` at the identity. -/
+run from the run of the term: the validity at run time is proved, by the fundamental lemma, in every
+environment that binds the variables of the renamed erasure as the environment binds those of the
+erasure, and gives back `RunValid` and `RunValidArgs` at the identity. -/
 
 /-- `RunValid` of `t` where its erasure, renamed by any `g`, evaluates in any environment `E'` that
 binds each variable `g x` to the cell to which `E` binds `x`. -/
