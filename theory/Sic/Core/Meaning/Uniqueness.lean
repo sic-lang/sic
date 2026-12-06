@@ -9,27 +9,32 @@ import Sic.Math.Nat
 /-!
 # Uniqueness of the Relations of the Levels
 
-The relations of every level of annex 21 of RFC 36 are unique, by induction on the level: the
-equality of the terms of a type is a partial equivalence relation, and it is unique, as are the
-truth of a proposition and the relation of run time of a type, given those of the levels below it,
-which `Sic.Core.Meaning.Equality.Properties` and `Sic.Core.Meaning.RunTime.Properties` prove on the
-graphs of a level; the partial equivalence relations come first, in
-`Sic.Core.Meaning.Uniqueness.Per`.
-The graph of the nestings of a level has the same properties, at the relations that a nesting
-holds, and agrees with the graph of the types, which `Sic.Core.Meaning.Equality.Nesting` proves.
+This module states that the relations of every level of annex 21 of RFC 36 are unique, by induction
+on the level: the equality of the terms of a type is a partial equivalence relation, and it is
+unique, as are the truth of a proposition and the relation of run time of a type, given those of the
+levels below it, which `Sic/Core/Meaning/Equality/Properties.lean` and
+`Sic/Core/Meaning/RunTime/Properties.lean` prove on the graphs of a level.
+The partial equivalence relations come first, in `Sic/Core/Meaning/Uniqueness/Per.lean`.
+The graph of the nestings of a level has the same properties, at the relations that a nesting holds,
+and agrees with the graph of the types, which `Sic/Core/Meaning/Equality/Nesting.lean` proves.
 The graph of the nestings of run time of a level gives a type a unique relation too, at the
-relations that a nesting holds, and agrees with the graph of run time on the terms that the
-equality of a type relates to themselves, which `Sic.Core.Meaning.RunTime.Nesting` proves.
+relations that a nesting holds, and agrees with the graph of run time on the terms that the equality
+of a type relates to themselves, which `Sic/Core/Meaning/RunTime/Nesting.lean` proves.
 Both agreements read that the graph of the types and the graph of run time give the same relations
-to types whose levels have the same values, which `Sic.Core.Meaning.Levels` proves.
-The equality of the terms of a universe compares the relations of run time of the level below it,
-so that its transitivity needs their uniqueness, which the induction gives with the partial
-equivalence relations.
+to types whose levels have the same values, which `Sic/Core/Meaning/Levels.lean` proves.
+The equality of the terms of a universe compares the relations of run time of the level below it, so
+that its transitivity needs their uniqueness, which the induction gives with the partial equivalence
+relations.
 The uniqueness of the equality of the terms of a type also shows that the truth of an equality is
 the clause of the equality of its two terms in the meaning of the judgments.
 The proofs of the soundness use two consequences: the relations of the destructors of a block of
 codata types grow with the relations of its instances, and a type of a universe does not compute to
 a proposition.
+
+ADE prove that their relation of the erasure does not depend on the proof that the type is
+reducible, by [`irrelevanceTerm`][ADE], in `Graded/Erasure/LogicalRelation/Irrelevance.agda`, while
+the uniqueness of the relation of run time here compares two relations that the graph of run time
+gives the same type.
 -/
 
 @[expose] public section
@@ -38,8 +43,13 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-- `eq(v)` is a partial equivalence relation, symmetric and transitive, in a signature whose names
-are distinct.
+/-! ## Laws of the Relations
+
+In a signature whose names are distinct, the relations of every level are unique and their
+equalities partial equivalence relations, and the graphs of the nestings agree with the graph of the
+types and with the graph of run time. -/
+
+/-- The symmetry and the transitivity of `eq(v)`.
 RFC: `\mathsf{per}_{\mathsf{eq}}.\mathsf{symm}`
 RFC: `\mathsf{per}_{\mathsf{eq}}.\mathsf{trans}` -/
 theorem HasEq.isPer {sig : Signature} {ι : Interpretation} {v : Term 0 []} {R : TermRel}
@@ -47,8 +57,7 @@ theorem HasEq.isPer {sig : Signature} {ι : Interpretation} {v : Term 0 []} {R :
   | .univ n h => (levelRel_isPer hd n).univ_isPer h
   | .prop _ _ _ hR => ⟨fun h => (hR _ _).2 ((hR _ _).1 h), fun h _ => (hR _ _).2 ((hR _ _).1 h)⟩
 
-/-- `eq(v)` is unique: two equalities of the terms of a type relate the same terms, in a signature
-whose names are distinct.
+/-- The uniqueness of `eq(v)`.
 RFC: `\mathsf{unique}_{\mathsf{eq}}` -/
 theorem HasEq.unique {sig : Signature} {ι : Interpretation} {v : Term 0 []} {R R' : TermRel}
     (hd : sig.Distinct) : HasEq sig ι v R → HasEq sig ι v R' → ∀ t u, R t u ↔ R' t u
@@ -61,8 +70,7 @@ theorem HasEq.unique {sig : Signature} {ι : Interpretation} {v : Term 0 []} {R 
     cases PropRel.level hd (levelRel_prop_iff.1 h) (levelRel_prop_iff.1 h')
     exact fun t u => (hR t u).trans (((levelRel_isPer hd k).prop_unique h h').trans (hR' t u).symm)
 
-/-- `ty(s_n)[λ]` gives a type a partial equivalence relation, symmetric and transitive, when the
-relations that the nesting holds are, in a signature whose names are distinct.
+/-- The symmetry and the transitivity of the equalities that `ty(s_n)[λ]` gives.
 RFC: `\mathsf{per}_\lambda.\mathsf{symm}`
 RFC: `\mathsf{per}_\lambda.\mathsf{trans}` -/
 theorem levelRel_nest_isPer {sig : Signature} {ι : Interpretation} {n : Nat} {sT s : Quality}
@@ -71,8 +79,7 @@ theorem levelRel_nest_isPer {sig : Signature} {ι : Interpretation} {n : Nat} {s
     (hτ : Nest.All (fun x => IsPer x.2) τ) : IsPer F :=
   NestRel.isPer hd (levelRel_isPer_lt hd _) hτ h
 
-/-- `ty(s_n)[λ]` gives a type a unique equality of its terms: two equalities of a type at a nesting
-relate the same terms, in a signature whose names are distinct.
+/-- The uniqueness of the equalities that `ty(s_n)[λ]` gives.
 RFC: `\mathsf{unique}_\lambda` -/
 theorem levelRel_nest_unique {sig : Signature} {ι : Interpretation} {n : Nat}
     {sT sT' s s' : Quality} {τ : Nest NestLeaf} {A : Term 0 []} {F F' : TermRel} (hd : sig.Distinct)
@@ -80,9 +87,7 @@ theorem levelRel_nest_unique {sig : Signature} {ι : Interpretation} {n : Nat}
     (h' : NestRel sig ι n (fun m _ => levelRel sig ι m) sT' s' τ A F') : ∀ t u, F t u ↔ F' t u :=
   NestRel.unique hd (levelRel_isPer_lt hd _) h _ _ h'
 
-/-- `ty(s_n)[λ]` agrees with the graph of the types: when each position of the nesting holds a type
-with the equality of its terms, the equality that it gives a type is the one that the type has
-without position, if it has one, in a signature whose names are distinct.
+/-- The agreement of `ty(s_n)[λ]` with the graph of the types.
 RFC: `\mathsf{agree}_\lambda` -/
 theorem levelRel_nest_agree {sig : Signature} {ι : Interpretation} {n : Nat} {sT sT' s s' : Quality}
     {τ : Nest NestLeaf} {A : Term 0 []} {F F' : TermRel} (hd : sig.Distinct)
@@ -93,21 +98,16 @@ theorem levelRel_nest_agree {sig : Signature} {ι : Interpretation} {n : Nat} {s
     ∀ t u, F t u ↔ F' t u :=
   NestRel.agree hd (levelRel_isPer_lt hd _) h hτ _ _ h'
 
-/-- The relations of run time of every level are unique, in a signature whose names are
-distinct. -/
 theorem levelRel_run_unique {sig : Signature} {ι : Interpretation} {P : Program}
     (hd : sig.Distinct) (n : Nat) : RunLevelRel.Unique ((levelRel sig ι n).run P) :=
   (levelRel_isPer hd n).run_unique
 
-/-- The relations of run time of the levels below `n` are unique, in a signature whose names are
-distinct: the hypothesis that the laws of the graphs of the level `n` take. -/
+/-- The hypothesis that the laws of the graphs of the level `n` take. -/
 theorem levelRel_run_unique_lt {sig : Signature} {ι : Interpretation} {P : Program}
     (hd : sig.Distinct) (n : Nat) : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P) :=
   Nat.forall_lt (levelRel_run_unique hd) n
 
-/-- `rt(U_n)[λ]` gives a type a unique relation of run time: two relations of run time of a type at
-a nesting relate the same terms to the same addresses in each heap, in a signature whose names are
-distinct.
+/-- The uniqueness of the relations of run time that `rt(U_n)[λ]` gives.
 RFC: `\mathsf{unique}_{\circledR\lambda}` -/
 theorem levelRel_runNest_unique {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     {τ : Nest RunNestLeaf} {A : Term 0 []} {R R' : RunRel} (hd : sig.Distinct)
@@ -118,10 +118,7 @@ theorem levelRel_runNest_unique {sig : Signature} {ι : Interpretation} {P : Pro
     (levelRel_run_unique_lt hd _) h
     _ h'
 
-/-- `rt(U_n)[λ]` relates what the graph of run time relates: when each position of the nesting
-holds a type with its relation of run time, the relation that it gives a type relates a term to an
-address when the relation that the type has without position does, in a signature whose names are
-distinct.
+/-- The agreement of `rt(U_n)[λ]` with the graph of run time, on what the graph relates.
 RFC: `\mathsf{agree}_{\circledR\lambda}.\lambda` -/
 theorem levelRel_runNest_agree_nest {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     {τ : Nest RunNestLeaf} {A : Term 0 []} {R R' : RunRel} (hd : sig.Distinct)
@@ -131,11 +128,8 @@ theorem levelRel_runNest_agree_nest {sig : Signature} {ι : Interpretation} {P :
     ∀ H t a, R' H t a → R H t a :=
   RunNestRel.of_plain hd (levelRel_isPer_lt hd _) (levelRel_run_unique_lt hd _) h hτ _ h'
 
-/-- The graph of run time relates what `rt(U_n)[λ]` relates and the equality relates to itself: when
-each position of the nesting holds a type with its relation of run time, the relation that a type
-has without position relates a term to an address when the relation that the nesting gives the type
-does and the equality of the type relates the term to itself, in a signature whose names are
-distinct.
+/-- The agreement of the graph of run time with `rt(U_n)[λ]`, on the terms that the equality relates
+to themselves.
 RFC: `\mathsf{agree}_{\circledR\lambda}.\bot` -/
 theorem levelRel_runNest_agree_plain {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     {sT s : Quality} {τ : Nest RunNestLeaf} {A : Term 0 []} {R R' : RunRel} {E : TermRel}
@@ -147,8 +141,7 @@ theorem levelRel_runNest_agree_plain {sig : Signature} {ι : Interpretation} {P 
     ∀ H t a, E t t → R H t a → R' H t a :=
   RunNestRel.to_plain hd (levelRel_isPer_lt hd _) (levelRel_run_unique_lt hd _) h hτ _ h' _ _ hE
 
-/-- `®(v)` is unique: two relations of run time of a type relate the same terms to the same
-addresses in each heap, in a signature whose names are distinct.
+/-- The uniqueness of `®(v)`.
 RFC: `\mathsf{unique}_\circledR`
 
 ADE: [`irrelevanceTerm`][ADE], in `Graded/Erasure/LogicalRelation/Irrelevance.agda`. -/
@@ -164,21 +157,16 @@ theorem HasRun.unique {sig : Signature} {ι : Interpretation} {P : Program} {v :
       (levelRel_prop_iff.1 h)).elim
   | .prop _ _ _ hR, .prop _ _ _ hR' => fun H t a => ⟨fun _ => hR' H t a, fun _ => hR H t a⟩
 
-/-- `®(v)` is unique as a relation, in a signature whose names are distinct. -/
 theorem HasRun.eq {sig : Signature} {ι : Interpretation} {P : Program} {v : Term 0 []}
     {R R' : RunRel} (hd : sig.Distinct) (h : HasRun sig ι P v R) (h' : HasRun sig ι P v R') :
     R = R' :=
   Math.Rel₃.ext_of_iff (h.unique hd h')
 
-/-- Two types with a common relation of run time have the same relations of run time, in a signature
-whose names are distinct. -/
 theorem HasRun.iff_of_common {sig : Signature} {ι : Interpretation} {P : Program}
     {v w : Term 0 []} {R : RunRel} (hd : sig.Distinct) (hv : HasRun sig ι P v R)
     (hw : HasRun sig ι P w R) (R' : RunRel) : HasRun sig ι P v R' ↔ HasRun sig ι P w R' :=
   ⟨fun h => h.eq hd hv ▸ hw, fun h => h.eq hd hw ▸ hv⟩
 
-/-- The relations of run time of a proposition are those that relate every term to every address,
-in a signature whose names are distinct. -/
 theorem HasRun.prop_iff {sig : Signature} {ι : Interpretation} {P : Program} {v : Term 0 []}
     {k : Nat} {b : Prop} (hd : sig.Distinct) (hp : (levelRel sig ι k).prop v b) (R : RunRel) :
     HasRun sig ι P v R ↔ ∀ H t a, R H t a :=
@@ -191,8 +179,6 @@ The partial equivalences of the levels make the relations of the destructors of 
 types grow with the relations of its instances, and the uniqueness of the computations keeps a type
 of a universe apart from the propositions. -/
 
-/-- The relations of the destructors of a block of codata types, given for every relation of its
-instances, grow with them, in a signature whose names are distinct. -/
 theorem CodataType.BlockMono.of_desRel {sig : Signature} {ι : Interpretation}
     (hd : sig.Distinct)
     {decl : TypeDeclaration} {I : Instance decl.sorts decl.grades} {n : Nat}
@@ -207,8 +193,6 @@ theorem CodataType.BlockMono.of_desRel {sig : Signature} {ι : Interpretation}
     (hS Y T hT)
     fun _ => Option.rel_map (fun D _ _ => TermRel.computed_mono (hXY D)) _
 
-/-- The relations of the destructors of a block of codata types that are propositions, given for
-every truth of its instances, grow with them, in a signature whose names are distinct. -/
 theorem CodataType.BlockTruthMono.of_desRel {sig : Signature} {ι : Interpretation}
     (hd : sig.Distinct) {decl : TypeDeclaration} {I : Instance decl.sorts decl.grades} {n : Nat}
     {L : Fin decl.levels → Level 0} {θ : Subst 0 [] decl.scope}
@@ -222,8 +206,6 @@ theorem CodataType.BlockTruthMono.of_desRel {sig : Signature} {ι : Interpretati
     (hS B' T hT)
     fun _ => Option.rel_map (fun D _ _ => hB D) _
 
-/-- A closed type that computes to a type of a universe does not compute to a proposition, in a
-signature whose names are distinct. -/
 theorem Computesι.not_computesToProp {sig : Signature} {ι : Interpretation} (hd : sig.Distinct)
     {A v : Term 0 []} {n : Nat} {R : TermRel} (hA : Computesι sig ι A v)
     (hR : (levelRel sig ι n).univ v R) : ¬ ComputesToProp sig ι A := fun ⟨_, hA', _, _, hk⟩ => by
@@ -235,15 +217,10 @@ theorem Computesι.not_computesToProp {sig : Signature} {ι : Interpretation} (h
 The truth that `ty(Ω_n)` gives an equality is the clause of the equality of its terms in the meaning
 of the judgments. -/
 
-/-- The truth of an equality is the equality of the meaning of its two terms, in a signature whose
-names are distinct. -/
 theorem levelRel_prop_equality {sig : Signature} {ι : Interpretation} {n : Nat} {s : Quality}
     {l : Level 0} {A t u : Term 0 []} {b : Prop} (hd : sig.Distinct)
     (h : (levelRel sig ι n).prop (.equality s l A t u) b) : b ↔ EqTermClause sig ι t u A := by
-  -- The type `A` computes to `w`, a type of a universe, whose terms are equal when they compute to
-  -- canonical terms that its equality relates, or a proposition, whose proofs are equal when it is
-  -- true: the two cases of the clause, which the uniqueness of `eq(w)` makes agree with the truth.
-  have htype : ∀ {w : Term 0 []} {R : TermRel}, Computesι sig ι A w →
+  have univ_truth_iff_clause : ∀ {w : Term 0 []} {R : TermRel}, Computesι sig ι A w →
       (levelRel sig ι n).univ w R → (R.computed sig ι t u ↔ EqTermClause sig ι t u A) :=
     fun {w R} hA hR =>
       have hnp := Computesι.not_computesToProp hd hA hR
@@ -253,7 +230,7 @@ theorem levelRel_prop_equality {sig : Signature} {ι : Interpretation} {n : Nat}
           have ⟨_, w₁, w₂, R', hA', ht, hu, hE, htu⟩ := hc hnp
           ⟨w₁, w₂, ht, hu, (HasEq.unique hd hE
             (.univ n (Computesι.det hd hA hA' ▸ hR)) w₁ w₂).1 htu⟩⟩
-  have hprop : ∀ {w : Term 0 []} {b' : Prop}, Computesι sig ι A w →
+  have prop_truth_iff_clause : ∀ {w : Term 0 []} {b' : Prop}, Computesι sig ι A w →
       (levelRel sig ι n).prop w b' → (b' ↔ EqTermClause sig ι t u A) :=
     fun {w b'} hA hp =>
       have hcp : ComputesToProp sig ι A := ⟨w, hA, n, b', hp⟩
@@ -266,7 +243,7 @@ theorem levelRel_prop_equality {sig : Signature} {ι : Interpretation} {n : Nat}
   cases levelRel_prop_iff.1 h with
   | data _ _ _ hv => cases hv
   | codata _ _ _ hv => cases hv
-  | equalityUniv _ hA hR => exact htype hA (levelRel_univ_iff.2 hR)
-  | equalityProp _ hA hP => exact hprop hA (levelRel_prop_iff.2 hP)
+  | equalityUniv _ hA hR => exact univ_truth_iff_clause hA (levelRel_univ_iff.2 hR)
+  | equalityProp _ hA hP => exact prop_truth_iff_clause hA (levelRel_prop_iff.2 hP)
 
 end Sic.Core

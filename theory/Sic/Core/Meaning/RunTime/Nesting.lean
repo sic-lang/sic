@@ -8,26 +8,26 @@ import Sic.Core.Syntax.Signature
 /-!
 # Agreement of the Graph of the Nestings of Run Time
 
-The graph of the nestings of run time of annex 21 of RFC 36 agrees with the graph of run time, at
-positions that hold types with their relations of run time, on the terms that the equality of a
-type relates to themselves.
+This module states that the graph of the nestings of run time of annex 21 of RFC 36 agrees with the
+graph of run time, at positions that hold types with their relations of run time, on the terms that
+the equality of a type relates to themselves.
 The two graphs do not give a type the same relation: a position holds no equality, so that the
 observation of a term by a destructor whose result has a position is related at run time alone,
 while the graph of run time asks that it be one that the equality gives to the destructor.
-The graph of the nestings then relates every term that the graph of run time relates, and the
-graph of run time relates those of them that the equality of the type relates to themselves.
+The graph of the nestings then relates every term that the graph of run time relates, and the graph
+of run time relates those of them that the equality of the type relates to themselves.
 
 Both are proved by recursion on the clauses of the graph of the nestings, after the uniqueness of
 the relations of a level: the clause of a type without position is that of the graph of run time,
-the relation of a position is that of its type, which is unique and the same for the types equal
-up to the values of their levels, a property of the graph of run time that `Sic.Core.Meaning.Levels`
-proves, and the clauses of an instance of a codata type are those of the graph of run time, where
-the block has no recursive destructor.
+the relation of a position is that of its type, which is unique and the same for the types equal up
+to the values of their levels, a property of the graph of run time that
+`Sic/Core/Meaning/Levels.lean` proves, and the clauses of an instance of a codata type are those of
+the graph of run time, where the block has no recursive destructor.
 The second reads the equality of the observations of a term from the equality of the term, which
 gives the equality that the graph of run time asks of each observation.
-An instance of a codata type may live below the level of the graph of the nestings that reads it,
-as for the equality, and the graphs of run time of a level relate what those of a level below
-relate, which the first section proves.
+An instance of a codata type may live below the level of the graph of the nestings that reads it, as
+for the equality, and the graphs of run time of a level relate what those of a level below relate,
+which the first section proves.
 
 ADE have no declared types, and no nesting.
 -/
@@ -38,10 +38,11 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-! ## The Graph at a Higher Level -/
+/-! ## The Graph at a Higher Level
 
-/-- A type of a field of a sort that `U_m` bounds is one of a sort that `U_n` bounds, at a level
-`n` above `m`, with the same relation of run time. -/
+The graphs of run time of a level relate what the graphs of run time of a level below relate, with
+the same relation. -/
+
 theorem RunFieldRel.levelLe {sig : Signature} {ι : Interpretation} {P : Program} {m n : Nat}
     (hmn : m ≤ n) {v : Term 0 []} {R : RunRel}
     (h : RunFieldRel sig ι P m (fun k _ => levelRel sig ι k) v R) :
@@ -56,8 +57,6 @@ theorem RunFieldRel.levelLe {sig : Signature} {ι : Interpretation} {P : Program
 
 mutual
 
-/-- A telescope of run time in `U_m` is one in `U_n`, at a level `n` above `m`, with the same
-relation. -/
 theorem RunTelRel.levelLe {sig : Signature} {ι : Interpretation} {P : Program} {m n : Nat}
     (hmn : m ≤ n) {rs : Nat → Nest RunNestLeaf} {ps : List Parameter} {Θ : Telescope 0 [] ps}
     {S : RunFieldsRel} :
@@ -70,8 +69,6 @@ theorem RunTelRel.levelLe {sig : Signature} {ι : Interpretation} {P : Program} 
     .nested hrs (RunNestRel.levelLe hmn hR) G fun a => RunTelRel.levelLe hmn (hG a)
 termination_by structural h => h
 
-/-- A type that the graph of the nestings of run time reads at the level `m` is read at a level
-`n` above `m`, with the same relation. -/
 theorem RunNestRel.levelLe {sig : Signature} {ι : Interpretation} {P : Program} {m n : Nat}
     (hmn : m ≤ n) {τ : Nest RunNestLeaf} {A : Term 0 []} {R : RunRel} :
     RunNestRel sig ι P m (fun k _ => levelRel sig ι k) τ A R →
@@ -84,8 +81,6 @@ theorem RunNestRel.levelLe {sig : Signature} {ι : Interpretation} {P : Program}
     .codataProp h hqp hl hA hadm hκ (Nat.le_trans hn hmn) hrec
 termination_by structural h => h
 
-/-- Destructors that the graph of the nestings of run time reads at the level `m` are read at a
-level `n` above `m`, with the same relation. -/
 theorem RunNestDesRel.levelLe {sig : Signature} {ι : Interpretation} {P : Program} {m n : Nat}
     (hmn : m ≤ n) {D : Name} {Γ : Scope} {ν : Nesting RunNestLeaf Γ} {ns : List Name}
     {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ} {S : RunObsRel} :
@@ -104,8 +99,6 @@ termination_by structural h => h
 
 end
 
-/-- Destructors of run time in `U_m` are of run time in `U_n`, at a level `n` above `m`, with the
-same relation. -/
 theorem RunDesRel.levelLe {sig : Signature} {ι : Interpretation} {P : Program} {m n : Nat}
     (hmn : m ≤ n) {D : Name} {rs : Nat → Option RunRel} {Γ : Scope} {ns : List Name}
     {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ} {S : RunObsRel} :
@@ -120,10 +113,12 @@ theorem RunDesRel.levelLe {sig : Signature} {ι : Interpretation} {P : Program} 
   | .recursive hi hrs hRΘ G hG =>
     .recursive hi hrs (hRΘ.levelLe hmn) G fun f => RunDesRel.levelLe hmn (hG f)
 
-/-! ## Instances of Codata Types -/
+/-! ## Instances of Codata Types
 
-/-- An instance of a codata type in a universe has a relation of run time by the clauses of
-`rt(U_m)`, at its level `m`, which the level of the field bounds. -/
+An instance of a codata type has, as the type of a field, the relation of run time of its own level:
+the one that the graph of run time gives it if it lives in a universe, and that of the propositions
+otherwise. -/
+
 theorem RunFieldRel.codata_type {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -151,8 +146,6 @@ theorem RunFieldRel.codata_type {sig : Signature} {ι : Interpretation} {P : Pro
       obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hv'
       exact nomatch hκ.symm.trans hs'
 
-/-- An instance of a codata type in `Ω_n` has the relation of run time of the propositions, which
-relates every term to every address. -/
 theorem RunFieldRel.codata_prop {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -177,12 +170,13 @@ theorem RunFieldRel.codata_prop {sig : Signature} {ι : Interpretation} {P : Pro
   | prop _ => exact fun _ _ _ => trivial
   | propBelow _ _ _ => exact fun _ _ _ => trivial
 
-/-! ## The Graph of the Nestings Relates What the Graph of Run Time Relates -/
+/-! ## The Graph of the Nestings Relates What the Graph of Run Time Relates
+
+At positions that hold types with their relations of run time, the graph of the nestings of run time
+relates a term to an address when the graph of run time does. -/
 
 mutual
 
-/-- The graph of the nestings of run time relates a term to an address when the graph of run time
-does, at positions that hold types with their relations of run time. -/
 theorem RunNestRel.of_plain {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ihm : ∀ m, m < n → (levelRel sig ι m).IsPer)
     (ih : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P))
@@ -221,9 +215,6 @@ theorem RunNestRel.of_plain {sig : Signature} {ι : Interpretation} {P : Program
   | .codataProp _ _ _ _ _ _ _ _, _, _, _ => fun _ _ _ _ => trivial
 termination_by structural h _ _ _ => h
 
-/-- The graph of the nestings of run time relates the observations by destructors to an address when
-the graph of the destructors of run time does, at positions that hold types with their relations of
-run time. -/
 theorem RunNestDesRel.of_plain {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ihm : ∀ m, m < n → (levelRel sig ι m).IsPer)
     (ih : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P))
@@ -277,13 +268,14 @@ termination_by structural h _ _ _ => h
 
 end
 
-/-! ## The Graph of Run Time Relates What the Equality Relates to Itself -/
+/-! ## The Graph of Run Time Relates What the Equality Relates to Itself
+
+At positions that hold types with their relations of run time, the graph of run time relates a term
+to an address when the graph of the nestings of run time does and the equality of the type relates
+the term to itself. -/
 
 mutual
 
-/-- The graph of run time relates a term to an address when the graph of the nestings of run time
-does and the equality of the type relates the term to itself, at positions that hold types with
-their relations of run time. -/
 theorem RunNestRel.to_plain {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ihm : ∀ m, m < n → (levelRel sig ι m).IsPer)
     (ih : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P))
@@ -357,9 +349,6 @@ theorem RunNestRel.to_plain {sig : Signature} {ι : Interpretation} {P : Program
       exact fun H t a _ _ => RunFieldRel.codata_prop hd h hqp hκ hR' H t a
 termination_by structural h _ _ _ _ _ _ => h
 
-/-- The graph of the destructors of run time relates the observations by destructors to an address
-when the graph of the nestings of run time does and the equality of the destructors relates the
-observations to themselves, at positions that hold types with their relations of run time. -/
 theorem RunNestDesRel.to_plain {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ihm : ∀ m, m < n → (levelRel sig ι m).IsPer)
     (ih : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P))

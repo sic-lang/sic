@@ -5,9 +5,8 @@ public import Sic.Core.Meaning
 /-!
 # Meaning of the Judgments
 
-The meaning of the judgments of annex 21 of RFC 36 unfolded: the meaning of an entry of the
-signature by its clauses, that of a context by its last entry, and the fields and the destructors of
-a meaningful type declaration.
+This module states the meaning of the judgments of annex 21 of RFC 36 in the forms that the RFC
+writes and that the proofs read.
 
 ADE have no type declarations, and their contexts have no second-order variables.
 -/
@@ -20,12 +19,10 @@ open Sic.Grading
 
 /-! ## Closed Judgments
 
-The clauses of the closed judgments are stated without the meaning `⊨ Σ` of their signature, which
-they require, so that the meaning of the signatures is defined from them. -/
+The meaning of the constants reads, as the RFC states it, the closed judgments of their bodies and
+of their interpretations, rather than their clauses. -/
 
-/-- `(⊨def)`, as the RFC states it: at each instance of the sort and grade variables and each value
-of the level variables, the body is a term of the type; the names of the signature are then
-distinct, since an instance exists whatever the numbers of the variables.
+/-- `(⊨def)`, as the RFC states it.
 RFC: `{\vDash}\mathsf{def}` -/
 theorem ValidConstantDefinition.iff {sig : Signature} {ι : Interpretation}
     {d : ConstantDefinition} :
@@ -36,8 +33,7 @@ theorem ValidConstantDefinition.iff {sig : Signature} {ι : Interpretation}
     fun h => ⟨(h ⟨fun _ => .type, fun _ => .zero⟩ fun _ => 0).1.1,
       fun inst ρ => ⟨(h inst ρ).1.2, (h inst ρ).2⟩⟩⟩
 
-/-- `(⊨decl)`, as the RFC states it: at each instance of the sort and grade variables and each value
-of the level variables, the interpretation of the constant is a term of its type.
+/-- `(⊨decl)`, as the RFC states it.
 RFC: `{\vDash}\mathsf{decl}` -/
 theorem ValidConstantDeclaration.iff {sig : Signature} {ι : Interpretation}
     {c : ConstantDeclaration} :
@@ -48,7 +44,10 @@ theorem ValidConstantDeclaration.iff {sig : Signature} {ι : Interpretation}
     fun h => ⟨(h ⟨fun _ => .type, fun _ => .zero⟩ fun _ => 0).1.1,
       fun inst ρ => ⟨(h inst ρ).1.2, (h inst ρ).2⟩⟩⟩
 
-/-! ## Hypothetical Judgments -/
+/-! ## Hypothetical Judgments
+
+The meaning of a context reads, as the RFC states it, the judgment of its last type in the context
+before it. -/
 
 /-- `(⊨ctx_x)`, as the RFC states it.
 RFC: `{\vDash}\mathsf{ctx}_x` -/
@@ -64,12 +63,13 @@ theorem validCtx₀_secondOrder {sig : Signature} {ι : Interpretation} {Γ : Sc
     ValidCtx₀ sig ι (ctx.secondOrder Θ A ψ) ↔ ValidTypeΓ sig ι (ctx.append Θ) A := by
   rw [ValidCtx₀]; rfl
 
-/-! ## Destructors of a Block -/
+/-! ## Destructors of a Block
 
-/-- The destructors after a destructor that is not recursive are equal for every pair of
-abstractions for it whose instances at equal arguments are equal terms of its result, whether its
-result has a position or not: the two clauses of the destructors that are not recursive are read as
-one, by what does not read the nestings. -/
+The destructors of a codata type are meaningful by clauses that the proofs may read without the
+nestings. -/
+
+/-- Reads the two clauses of the destructors that are not recursive as one, for the proofs that do
+not read the nestings. -/
 theorem ValidEqDestructors₀.cons_inv {sig : Signature} {ι : Interpretation} {κ : Universe 0}
     {Γ : Scope} {d : Name} {ns : List Name} {ps : List Parameter} {p q ς : Grade}
     {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
@@ -109,10 +109,11 @@ theorem ValidEqDestructors₀.cons_inv {sig : Signature} {ι : Interpretation} {
     rw [hr] at h
     exact h
 
-/-! ## Signatures and Entries -/
+/-! ## Signatures and Entries
 
-/-- The fields of the constructors of a data type of a meaningful type declaration are fields in its
-sort, at each instance that its constraint admits. -/
+The meaning of a type declaration is unfolded at each instance that its constraint admits and at
+each value of the level variables. -/
+
 theorem ValidTypeDeclaration.fields {sig : Signature} {ι : Interpretation} {decl : TypeDeclaration}
     (h : ValidTypeDeclaration sig ι decl) (I : Instance decl.sorts decl.grades)
     (hadm : decl.constraint I) {T : DataType decl.sorts decl.grades decl.levels decl.scope}
@@ -127,9 +128,6 @@ theorem ValidTypeDeclaration.fields {sig : Signature} {ι : Interpretation} {dec
   · exact h I hadm T hT c hc
   · exact nomatch hT
 
-/-- The destructors of a codata type of a meaningful type declaration are in its sort, with the
-types of the block at the parameters themselves as the results of the recursive ones, at each
-instance that its constraint admits. -/
 theorem ValidTypeDeclaration.destructors {sig : Signature} {ι : Interpretation}
     {decl : TypeDeclaration} (h : ValidTypeDeclaration sig ι decl)
     (I : Instance decl.sorts decl.grades)
@@ -144,9 +142,7 @@ theorem ValidTypeDeclaration.destructors {sig : Signature} {ι : Interpretation}
   · exact nomatch hT
   · exact h I hadm T hT
 
-/-- Arguments of the parameters of a type declaration at an instance, meaningful for every value of
-the level variables, are meaningful at the values `ρ`, as arguments of the parameters at the
-levels instantiated by `ρ`: the induction hypothesis of the arguments of an instance, at `ρ`. -/
+/-- The induction hypothesis of the arguments of an instance, at the values `ρ`. -/
 theorem ValidInstanceArgs.atLevels {sig : Signature} {ι : Interpretation} {k : Nat} {Γ : Scope}
     {ctx : Context k Γ} {decl : TypeDeclaration} {I : Instance decl.sorts decl.grades}
     {ls : List (Level k)} (hl : ls.length = decl.levels) {as : InstanceArgs k Γ decl.scope}
@@ -159,9 +155,7 @@ theorem ValidInstanceArgs.atLevels {sig : Signature} {ι : Interpretation} {k : 
   simp only [Context.atLevels, Context.substLevels_substLevels_getFin] at h'
   exact h'
 
-/-- Equal arguments of the parameters of a type declaration at an instance, for every value of the
-level variables, are equal at the values `ρ`, as arguments of the parameters at the levels
-instantiated by `ρ`: the induction hypothesis of the arguments of two equal instances, at `ρ`. -/
+/-- The induction hypothesis of the arguments of two equal instances, at the values `ρ`. -/
 theorem ValidEqInstanceArgs.atLevels {sig : Signature} {ι : Interpretation} {k : Nat} {Γ : Scope}
     {ctx : Context k Γ} {decl : TypeDeclaration} {I : Instance decl.sorts decl.grades}
     {ls : List (Level k)} (hl : ls.length = decl.levels) {as₁ as₂ : InstanceArgs k Γ decl.scope}

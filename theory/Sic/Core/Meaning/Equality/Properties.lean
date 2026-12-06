@@ -8,10 +8,10 @@ import Sic.Core.Syntax.Signature
 /-!
 # Relations of the Meaning
 
-The relations of annex 21 of RFC 36 are partial equivalence relations, and each type has one: the
-relations built from others, the least fixed points of the data types and the greatest fixed points
-of the codata types, and the relations of a level, by mutual recursion on the graph, which gives a
-type a single level and a single sort.
+This module states that the relations of annex 21 of RFC 36 are partial equivalence relations, and
+that each type has one: the relations built from others, the least fixed points of the data types
+and the greatest fixed points of the codata types, and the relations of a level, by mutual recursion
+on the graph, which gives a type a single level and a single sort.
 The graph of the nestings is in the same recursion: its relations grow with those that the nestings
 hold, invert them and compose them, as the relations of the telescopes and of the destructors do
 with those of their recursive positions.
@@ -27,14 +27,14 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-! ## Equality of the Canonical Terms -/
+/-! ## Equality of the Canonical Terms
 
-/-- `ty(U_n)` at the level `n`. -/
+The relations of a level unfold into the graphs of its sorts. -/
+
 theorem levelRel_univ (sig : Signature) (ι : Interpretation) (n : Nat) :
     (levelRel sig ι n).univ = UnivRel sig ι n fun m _ => levelRel sig ι m := by
   rw [levelRel]
 
-/-- `ty(Ω_n)` at the level `n`. -/
 theorem levelRel_prop (sig : Signature) (ι : Interpretation) (n : Nat) :
     (levelRel sig ι n).prop = PropRel sig ι n fun m _ => levelRel sig ι m := by
   rw [levelRel]
@@ -51,7 +51,6 @@ adds the cases of its clauses.
 A type is given by the clauses of one level and one sort at most, which `UnivRel.level`,
 `UnivRel.not_prop` and `PropRel.level` show by cases, without induction. -/
 
-/-- The names of a signature stay distinct when its constants are interpreted. -/
 theorem Signature.Distinct.interpret {ι : Interpretation} :
     {sig : Signature} → sig.Distinct → (sig.interpret ι).Distinct
   | [], _ => trivial
@@ -64,38 +63,33 @@ theorem Signature.Distinct.interpret {ι : Interpretation} :
       exact hfresh e'' he'' n hn
     · cases e <;> exact hc
 
-/-- In a signature whose names are distinct, a closed term computes to one canonical term at
-most. -/
 theorem Computesι.det {sig : Signature} {ι : Interpretation} {t v₁ v₂ : Term 0 []}
     (hd : sig.Distinct) (h₁ : Computesι sig ι t v₁) (h₂ : Computesι sig ι t v₂) : v₁ = v₂ :=
   Computes.det hd.interpret h₁ h₂
 
-/-- The equality that `ty(U_n)` gives a type is unique. -/
 theorem LevelRel.IsPer.univ_eq {L : LevelRel} (hL : L.IsPer) {v : Term 0 []} {R R' : TermRel}
     (h : L.univ v R) (h' : L.univ v R') : R = R' :=
   Math.Rel₂.ext_of_iff (hL.univ_unique h h')
 
-/-- The relation of run time that `rt(U_n)` gives a type is unique. -/
 theorem LevelRel.IsPer.run_eq {L : LevelRel} (hL : L.IsPer) {P : Program} {v : Term 0 []}
     {R R' : RunRel} (h : L.run P v R) (h' : L.run P v R') : R = R' :=
   Math.Rel₃.ext_of_iff (hL.run_unique h h')
 
-/-- `ty(U_n)` at the level `n`, as the clauses of `UnivRel`. -/
 theorem levelRel_univ_iff {sig : Signature} {ι : Interpretation} {n : Nat} {v : Term 0 []}
     {R : TermRel} :
     (levelRel sig ι n).univ v R ↔ UnivRel sig ι n (fun m _ => levelRel sig ι m) v R := by
   rw [levelRel_univ]
 
-/-- `ty(Ω_n)` at the level `n`, as the clauses of `PropRel`. -/
 theorem levelRel_prop_iff {sig : Signature} {ι : Interpretation} {n : Nat} {v : Term 0 []}
     {b : Prop} :
     (levelRel sig ι n).prop v b ↔ PropRel sig ι n (fun m _ => levelRel sig ι m) v b := by
   rw [levelRel_prop]
 
-/-! ### Relations Built From Others -/
+/-! ### Relations Built From Others
 
-/-- `eq⇓(R)` is a partial equivalence relation when `R` is one, in a signature whose names are
-distinct. -/
+The relations built from others are partial equivalence relations when these are, and grow with
+them, invert them and compose them as they do. -/
+
 theorem TermRel.computed_isPer {sig : Signature} {ι : Interpretation} {R : TermRel}
     (hd : sig.Distinct) (hR : IsPer R) : IsPer (R.computed sig ι) where
   symm := fun ⟨v, w, ht, hu, h⟩ => ⟨w, v, hu, ht, hR.symm h⟩
@@ -103,23 +97,17 @@ theorem TermRel.computed_isPer {sig : Signature} {ι : Interpretation} {R : Term
     cases Computesι.det hd hu hu'
     exact ⟨v, x, ht, hx, hR.trans h h'⟩
 
-/-- `eq⇓(R)` relates the same terms for relations `R` that relate the same terms. -/
 theorem TermRel.computed_congr {sig : Signature} {ι : Interpretation} {R R' : TermRel}
     (h : ∀ t u, R t u ↔ R' t u) : ∀ t u, R.computed sig ι t u ↔ R'.computed sig ι t u :=
   fun _ _ => ⟨fun ⟨v, w, ht, hu, hvw⟩ => ⟨v, w, ht, hu, (h v w).1 hvw⟩,
     fun ⟨v, w, ht, hu, hvw⟩ => ⟨v, w, ht, hu, (h v w).2 hvw⟩⟩
 
-/-- The equality of the terms of the fields of the empty telescope is a partial equivalence
-relation. -/
 theorem FieldsRel.nil_isPer : IsPer FieldsRel.nil where
   symm {ts us} h := match ts, us, h with
     | .nil, .nil, _ => trivial
   trans {ts us ws} h h' := match ts, us, ws, h, h' with
     | .nil, .nil, .nil, _, _ => trivial
 
-/-- The equality of the terms of the fields of a telescope `x : A, Θ` is a partial equivalence
-relation, when the equality of the terms of `A` is one, and so is the equality of the terms of
-`Θ[a / x]` for each term `a` of `A`, the same for equal terms. -/
 theorem FieldsRel.cons_isPer {F : TermRel} {G : Term 0 [] → FieldsRel} (hF : IsPer F)
     (hG : ∀ a, F a a → IsPer (G a))
     (hresp : ∀ a₁ a₂, F a₁ a₂ → ∀ ts us, G a₁ ts us ↔ G a₂ ts us) :
@@ -131,8 +119,6 @@ theorem FieldsRel.cons_isPer {F : TermRel} {G : Term 0 [] → FieldsRel} (hF : I
     | .cons t _ts, .cons u us, .cons _w ws, ⟨h₁, h₂⟩, ⟨h₁', h₂'⟩ =>
       ⟨hF.trans h₁ h₁', (hG t (hF.left h₁)).trans h₂ ((hresp t u h₁ us ws).2 h₂')⟩
 
-/-- The equalities of the terms of the fields of two telescopes `x : A, Θ` relate the same terms,
-when those of `A` do, and those of `Θ[a / x]` do for each term `a` of `A`. -/
 theorem FieldsRel.cons_congr {F F' : TermRel} {G G' : Term 0 [] → FieldsRel} (hFp : IsPer F)
     (hF : ∀ t u, F t u ↔ F' t u) (hG : ∀ a, F a a → ∀ ts us, G a ts us ↔ G' a ts us) :
     ∀ ts us, FieldsRel.cons F G ts us ↔ FieldsRel.cons F' G' ts us
@@ -144,7 +130,6 @@ theorem FieldsRel.cons_congr {F F' : TermRel} {G G' : Term 0 [] → FieldsRel} (
         have h₁' := (hF t u).2 h₁
         ⟨h₁', (hG t (hFp.left h₁') ts us).2 h₂⟩⟩
 
-/-- A closed term is a constructor of one declared type, one name, and one list of fields. -/
 theorem Term.IsCtor.inj {D D' c c' : Name} {ts ts' : Terms 0 []} {v : Term 0 []}
     (h : v.IsCtor D c ts) (h' : v.IsCtor D' c' ts') : D = D' ∧ c = c' ∧ ts = ts' := by
   obtain ⟨_, _, _, _, _, rfl⟩ := h
@@ -152,8 +137,6 @@ theorem Term.IsCtor.inj {D D' c c' : Name} {ts ts' : Terms 0 []} {v : Term 0 []}
   cases h'
   exact ⟨rfl, rfl, rfl⟩
 
-/-- `(eq_c)` is a partial equivalence relation when the equalities of the terms of the fields of the
-constructors are, which have distinct names. -/
 theorem DataType.ctorRel_isPer {j g k : Nat} {Δ : Scope} {D : Name} {T : DataType j g k Δ}
     {S : Constructor j g k Δ → FieldsRel} (hc : (T.constructors.map (·.name)).Nodup)
     (hS : ∀ c ∈ T.constructors, IsPer (S c)) : IsPer (T.ctorRel D S) where
@@ -163,8 +146,6 @@ theorem DataType.ctorRel_isPer {j g k : Nat} {Δ : Scope} {D : Name} {T : DataTy
     cases List.eq_of_nodup_map hc hcm hcm' hn
     exact ⟨c, hcm, ts, vs, hv, hx, (hS c hcm).trans h h'⟩
 
-/-- `(eq_c)` relates the same terms for equalities of the terms of the fields that relate the same
-terms. -/
 theorem DataType.ctorRel_congr {j g k : Nat} {Δ : Scope} {D : Name} {T : DataType j g k Δ}
     {S S' : Constructor j g k Δ → FieldsRel}
     (h : ∀ c ∈ T.constructors, ∀ ts us, S c ts us ↔ S' c ts us) :
@@ -172,15 +153,12 @@ theorem DataType.ctorRel_congr {j g k : Nat} {Δ : Scope} {D : Name} {T : DataTy
   fun _ _ => ⟨fun ⟨c, hcm, ts, us, hv, hw, hS⟩ => ⟨c, hcm, ts, us, hv, hw, (h c hcm ts us).1 hS⟩,
     fun ⟨c, hcm, ts, us, hv, hw, hS⟩ => ⟨c, hcm, ts, us, hv, hw, (h c hcm ts us).2 hS⟩⟩
 
-/-- `(true_D)` is the same for equalities of the terms of the fields that relate the same terms. -/
 theorem DataType.truth_congr {j g k : Nat} {Δ : Scope} {T : DataType j g k Δ}
     {S S' : Constructor j g k Δ → FieldsRel}
     (h : ∀ c ∈ T.constructors, ∀ ts us, S c ts us ↔ S' c ts us) : T.truth S ↔ T.truth S' :=
   ⟨fun ⟨c, hcm, ts, hS⟩ => ⟨c, hcm, ts, (h c hcm ts ts).1 hS⟩,
     fun ⟨c, hcm, ts, hS⟩ => ⟨c, hcm, ts, (h c hcm ts ts).2 hS⟩⟩
 
-/-- The equalities of the terms of the fields of two telescopes `x : A, Θ` relate the terms that the
-first one relates, when those of `A` do, and those of `Θ[a / x]` do for the terms `a` of `A`. -/
 theorem FieldsRel.cons_mono {F₁ F₂ : TermRel} {G₁ G₂ : Term 0 [] → FieldsRel}
     (hF : ∀ t u, F₁ t u → F₂ t u) (hG : ∀ t u, F₁ t u → ∀ ts us, G₁ t ts us → G₂ t ts us) :
     ∀ ts us, FieldsRel.cons F₁ G₁ ts us → FieldsRel.cons F₂ G₂ ts us
@@ -188,8 +166,6 @@ theorem FieldsRel.cons_mono {F₁ F₂ : TermRel} {G₁ G₂ : Term 0 [] → Fie
   | .cons _ _, .nil, h => h.elim
   | .cons t ts, .cons u us, ⟨h₁, h₂⟩ => ⟨hF t u h₁, hG t u h₁ ts us h₂⟩
 
-/-- The equality of the terms of the fields of a telescope `x : A, Θ` relates in the other order the
-terms that the equality of another one relates, when those of `A` do, and those of `Θ[a / x]` do. -/
 theorem FieldsRel.cons_symm {F₁ F₂ : TermRel} {G₁ G₂ : Term 0 [] → FieldsRel}
     (hF : ∀ t u, F₁ t u → F₂ u t) (hG : ∀ t u, F₁ t u → ∀ ts us, G₁ t ts us → G₂ u us ts) :
     ∀ ts us, FieldsRel.cons F₁ G₁ ts us → FieldsRel.cons F₂ G₂ us ts
@@ -197,8 +173,6 @@ theorem FieldsRel.cons_symm {F₁ F₂ : TermRel} {G₁ G₂ : Term 0 [] → Fie
   | .cons _ _, .nil, h => h.elim
   | .cons t ts, .cons u us, ⟨h₁, h₂⟩ => ⟨hF t u h₁, hG t u h₁ ts us h₂⟩
 
-/-- The equality of the terms of the fields of a telescope `x : A, Θ` relates the terms that two
-others relate in a chain, when those of `A` do, and those of `Θ[a / x]` do. -/
 theorem FieldsRel.cons_trans {F₁ F₂ F₃ : TermRel} {G₁ G₂ G₃ : Term 0 [] → FieldsRel}
     (hF : ∀ t u v, F₁ t u → F₂ u v → F₃ t v)
     (hG : ∀ t u v, F₁ t u → F₂ u v → ∀ ts us vs, G₁ t ts us → G₂ u us vs → G₃ t ts vs) :
@@ -210,22 +184,16 @@ theorem FieldsRel.cons_trans {F₁ F₂ F₃ : TermRel} {G₁ G₂ G₃ : Term 0
   | .cons t ts, .cons u us, .cons v vs, ⟨h₁, h₂⟩, ⟨h₁', h₂'⟩ =>
     ⟨hF t u v h₁ h₁', hG t u v h₁ h₁' ts us vs h₂ h₂'⟩
 
-/-- `eq⇓(R₂)` relates the terms that `eq⇓(R₁)` relates, when `R₂` relates the canonical terms that
-`R₁` relates. -/
 theorem TermRel.computed_mono {sig : Signature} {ι : Interpretation} {R₁ R₂ : TermRel}
     (h : ∀ v w, R₁ v w → R₂ v w) {t u : Term 0 []} :
     R₁.computed sig ι t u → R₂.computed sig ι t u :=
   fun ⟨v, w, ht, hu, hvw⟩ => ⟨v, w, ht, hu, h v w hvw⟩
 
-/-- `eq⇓(R₂)` relates in the other order the terms that `eq⇓(R₁)` relates, when `R₂` relates so the
-canonical terms that `R₁` relates. -/
 theorem TermRel.computed_symm {sig : Signature} {ι : Interpretation} {R₁ R₂ : TermRel}
     (h : ∀ v w, R₁ v w → R₂ w v) {t u : Term 0 []} :
     R₁.computed sig ι t u → R₂.computed sig ι u t :=
   fun ⟨v, w, ht, hu, hvw⟩ => ⟨w, v, hu, ht, h v w hvw⟩
 
-/-- `eq⇓(R₃)` relates the terms that `eq⇓(R₁)` and `eq⇓(R₂)` relate in a chain, when `R₃` relates so
-the canonical terms, in a signature whose names are distinct. -/
 theorem TermRel.computed_trans {sig : Signature} {ι : Interpretation} {R₁ R₂ R₃ : TermRel}
     (hd : sig.Distinct) (h : ∀ v w x, R₁ v w → R₂ w x → R₃ v x) {t u w : Term 0 []} :
     R₁.computed sig ι t u → R₂.computed sig ι u w → R₃.computed sig ι t w :=
@@ -233,14 +201,16 @@ theorem TermRel.computed_trans {sig : Signature} {ι : Interpretation} {R₁ R�
     cases Computesι.det hd hu hu'
     exact ⟨v, x, ht, hw, h _ _ _ h₁ h₂⟩
 
-/-- The images of an option by two functions are related when the images of each value are. -/
+/-! ### Options
+
+The relations given at the recursive positions, through options, relate the images of two options by
+the relations of the images of their values. -/
+
 theorem Option.rel_map {α β γ : Type} {r : β → γ → Prop} {f : α → β} {g : α → γ}
     (h : ∀ x, r (f x) (g x)) : (o : Option α) → Option.Rel r (o.map f) (o.map g)
   | none => .none
   | some x => .some (h x)
 
-/-- The images of an option by three functions are all none, or related when the images of each
-value are. -/
 theorem Option.rel_map₃ {α β : Type} {r : β → β → β → Prop} {f g h : α → β}
     (hr : ∀ x, r (f x) (g x) (h x)) (o : Option α) :
     (o.map f = none ∧ o.map g = none ∧ o.map h = none) ∨
@@ -249,7 +219,6 @@ theorem Option.rel_map₃ {α β : Type} {r : β → β → β → Prop} {f g h 
   | none => .inl ⟨rfl, rfl, rfl⟩
   | some x => .inr ⟨_, _, _, rfl, rfl, rfl, hr x⟩
 
-/-- The same values at the recursive fields are related, when each one is related to itself. -/
 theorem Option.rel_refl {α : Type} {r : α → α → Prop} (h : ∀ x, r x x) :
     (o : Option α) → Option.Rel r o o
   | none => .none
@@ -258,10 +227,10 @@ theorem Option.rel_refl {α : Type} {r : α → α → Prop} (h : ∀ x, r x x) 
 /-! ### Least Fixed Points
 
 The equality `(eq_μ)` of the terms of the instances of a block is the least relation closed under
-the clauses of its constructors, which every relation closed under them contains; it is closed
-under them itself, and is a partial equivalence relation, when the equality of the terms of the
-fields grows with the relations of the recursive fields, and inverts and composes them, by the
-strict positivity of their occurrences. -/
+the clauses of its constructors, which every relation closed under them contains.
+It is closed under them itself, and is a partial equivalence relation, when the equality of the
+terms of the fields grows with the relations of the recursive fields, and inverts and composes them,
+by the strict positivity of their occurrences. -/
 
 /-- The equalities `S X c` of the fields of the constructors `c` of the data types `Ts` grow with
 the relations `X` of the recursive fields. -/
@@ -277,16 +246,16 @@ def DataType.BlockTruthMono {j g k : Nat} {Δ : Scope} (Ts : List (DataType j g 
   ∀ B B' : Name → Prop, (∀ D, B D → B' D) → ∀ T ∈ Ts,
     ∀ c ∈ T.constructors, ∀ ts us, S B c ts us → S B' c ts us
 
-/-- The equalities `S X c` of the fields of the constructors `c` of the data types `Ts` are
-inverted by relations `Y` of the recursive fields that invert the relations `X`. -/
+/-- The equalities `S X c` of the fields of the constructors `c` of the data types `Ts` are inverted
+by relations `Y` of the recursive fields that invert the relations `X`. -/
 def DataType.BlockSymm {j g k : Nat} {Δ : Scope} (Ts : List (DataType j g k Δ))
     (S : (Name → TermRel) → Constructor j g k Δ → FieldsRel) : Prop :=
   ∀ X Y : Name → TermRel, (∀ D v w, X D v w → Y D w v) → ∀ T ∈ Ts,
     ∀ c ∈ T.constructors, ∀ ts us, S X c ts us → S Y c us ts
 
 /-- The equalities `S X c` and `S Y c` of the fields of the constructors `c` of the data types `Ts`
-compose into `S Z c` by relations `Z` of the recursive fields that compose the relations `X` and
-`Y` and, unlike those of `CodataType.BlockTrans`, also contain the relations `X`. -/
+compose into `S Z c` by relations `Z` of the recursive fields that compose the relations `X` and `Y`
+and, unlike those of `CodataType.BlockTrans`, also contain the relations `X`. -/
 def DataType.BlockTrans {j g k : Nat} {Δ : Scope} (Ts : List (DataType j g k Δ))
     (S : (Name → TermRel) → Constructor j g k Δ → FieldsRel) : Prop :=
   ∀ X Y Z : Name → TermRel, (∀ D u v w, X D u v → Y D v w → Z D u w) →
@@ -298,8 +267,6 @@ section LeastFixedPoints
 variable {j g k : Nat} {Δ : Scope} {Ts : List (DataType j g k Δ)}
   {S : (Name → TermRel) → Constructor j g k Δ → FieldsRel}
 
-/-- `(eq_μ)` is closed under the clauses of the constructors, when the equality of the terms of the
-fields grows with the relations of the recursive fields. -/
 theorem DataType.blockRel_closed
     (hmono : DataType.BlockMono Ts S)
     {T : DataType j g k Δ} (hT : T ∈ Ts) {v w : Term 0 []}
@@ -309,8 +276,6 @@ theorem DataType.blockRel_closed
     have ⟨c, hc, ts, us, hv, hw, hs⟩ := h
     hX T hT v w ⟨c, hc, ts, us, hv, hw, hmono _ X (fun _ _ _ h => h X hX) T hT c hc ts us hs⟩
 
-/-- `(eq_μ)` relates the constructors that the clauses relate only, when the equality of the terms
-of the fields grows with the relations of the recursive fields. -/
 theorem DataType.blockRel_inv
     (hmono : DataType.BlockMono Ts S)
     {D : Name} {v w : Term 0 []} (h : DataType.blockRel Ts S D v w) :
@@ -321,9 +286,6 @@ theorem DataType.blockRel_inv
         hmono _ _ (fun _ _ _ ⟨_, hT', hD, hr⟩ => hD ▸ DataType.blockRel_closed hmono hT' hr)
           T hT c hc ts us hs⟩
 
-/-- `(eq_μ)` is a partial equivalence relation, when the equality of the terms of the fields grows
-with the relations of the recursive fields, and inverts and composes them, and when the names of the
-types and of the constructors of each type are distinct. -/
 theorem DataType.blockRel_isPer
     (hmono : DataType.BlockMono Ts S)
     (hsymm : DataType.BlockSymm Ts S) (htrans : DataType.BlockTrans Ts S)
@@ -347,8 +309,6 @@ theorem DataType.blockRel_isPer
           ⟨c, hcm, ts, vs, hu, hw', htrans _ _ _ (fun _ _ _ _ h₁ h₂ => h₁.2 _ h₂)
             (fun _ _ _ h => h.1) T hT c hcm ts us vs hs hs'⟩⟩)).2 _ h₂
 
-/-- `(true_μ)` is closed under the clauses of the constructors, when the equality of the terms of
-the fields grows with the truths of the recursive fields. -/
 theorem DataType.blockTruth_closed {S' : (Name → Prop) → Constructor j g k Δ → FieldsRel}
     (hmono : DataType.BlockTruthMono Ts S')
     {T : DataType j g k Δ} (hT : T ∈ Ts) (h : T.truth (S' (DataType.blockTruth Ts S'))) :
@@ -357,8 +317,6 @@ theorem DataType.blockTruth_closed {S' : (Name → Prop) → Constructor j g k �
     have ⟨c, hc, ts, hs⟩ := h
     hB T hT ⟨c, hc, ts, hmono _ B (fun _ h => h B hB) T hT c hc ts ts hs⟩
 
-/-- `(true_μ)` holds by the clause of a constructor only, when the equality of the terms of the
-fields grows with the truths of the recursive fields. -/
 theorem DataType.blockTruth_inv {S' : (Name → Prop) → Constructor j g k Δ → FieldsRel}
     (hmono : DataType.BlockTruthMono Ts S')
     {D : Name} (h : DataType.blockTruth Ts S' D) :
@@ -370,8 +328,6 @@ theorem DataType.blockTruth_inv {S' : (Name → Prop) → Constructor j g k Δ �
 
 end LeastFixedPoints
 
-/-- `(eq_μ)` relates the same terms for equalities of the terms of the fields that relate the same
-terms. -/
 theorem DataType.blockRel_congr {j g k : Nat} {Δ : Scope} {Ts : List (DataType j g k Δ)}
     {S S' : (Name → TermRel) → Constructor j g k Δ → FieldsRel}
     (h : ∀ X, ∀ T ∈ Ts, ∀ c ∈ T.constructors, ∀ ts us, S X c ts us ↔ S' X c ts us) (D : Name) :
@@ -381,7 +337,6 @@ theorem DataType.blockRel_congr {j g k : Nat} {Δ : Scope} {Ts : List (DataType 
     fun hr X hX => hr X fun T hT v w hc =>
       hX T hT v w ((DataType.ctorRel_congr (h X T hT) v w).2 hc)⟩
 
-/-- `(true_μ)` is the same for equalities of the terms of the fields that relate the same terms. -/
 theorem DataType.blockTruth_congr {j g k : Nat} {Δ : Scope} {Ts : List (DataType j g k Δ)}
     {S S' : (Name → Prop) → Constructor j g k Δ → FieldsRel}
     (h : ∀ B, ∀ T ∈ Ts, ∀ c ∈ T.constructors, ∀ ts us, S B c ts us ↔ S' B c ts us) (D : Name) :
@@ -389,7 +344,14 @@ theorem DataType.blockTruth_congr {j g k : Nat} {Δ : Scope} {Ts : List (DataTyp
   ⟨fun hr B hB => hr B fun T hT hc => hB T hT ((DataType.truth_congr (h B T hT)).1 hc),
     fun hr B hB => hr B fun T hT hc => hB T hT ((DataType.truth_congr (h B T hT)).2 hc)⟩
 
-/-- A closed term has the observations of one corecursor at most. -/
+/-! ### Observations
+
+A closed term has the observations of one corecursor at most.
+The relations of the observations and of the abstractions for the destructors, the equality `(eq_d)`
+of the corecursors and the truth of the observations grow with the relations that they read.
+These relations are partial equivalence relations when the relations that they read are, and invert
+and compose them as these do. -/
+
 theorem Term.CorecObservations.unique {D D' : Name} {v : Term 0 []} {o o' : Observations}
     (h : v.CorecObservations D o) (h' : v.CorecObservations D' o') : o = o' := by
   obtain ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩ := h
@@ -397,9 +359,6 @@ theorem Term.CorecObservations.unique {D D' : Name} {v : Term 0 []} {o o' : Obse
   cases h'
   rfl
 
-/-- The equality of the abstractions for a destructor is a partial equivalence relation, when the
-equality of its arguments is one, and so is the equality of the terms of its result at equal
-arguments, the same for equal arguments. -/
 theorem AbstractionRel.isPer {ps : List Parameter} {SΘ : FieldsRel} {F : Terms 0 [] → TermRel}
     (hS : IsPer SΘ) (hF : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms → IsPer (F ts.terms))
     (hresp : ∀ ts us, SΘ ts us → ∀ t u, F ts t u ↔ F us t u) :
@@ -411,8 +370,6 @@ theorem AbstractionRel.isPer {ps : List Parameter} {SΘ : FieldsRel} {F : Terms 
     have huu := hS.right hts
     (hF ts (hS.left hts)).trans (h ts us hts) ((hresp _ _ hts _ _).2 (h' us us huu))
 
-/-- The equalities of the abstractions for a destructor relate the same abstractions, when the
-equalities of its arguments relate the same arguments, and those of its result the same terms. -/
 theorem AbstractionRel.congr {ps : List Parameter} {SΘ SΘ' : FieldsRel}
     {F F' : Terms 0 [] → TermRel} (hSp : IsPer SΘ) (hS : ∀ ts us, SΘ ts us ↔ SΘ' ts us)
     (hF : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms → ∀ t u, F ts.terms t u ↔ F' ts.terms t u) :
@@ -423,10 +380,6 @@ theorem AbstractionRel.congr {ps : List Parameter} {SΘ SΘ' : FieldsRel}
       (hF ts (hSp.left hts') _ _).1 (h ts us hts'),
     fun h ts us hts => (hF ts (hSp.left hts) _ _).2 (h ts us ((hS _ _).1 hts))⟩
 
-/-- The equality of the abstractions for a destructor `d` followed by the destructors after it is a
-partial equivalence relation, when the equality `W` of the abstractions for `d` is one, and so is
-the equality `G f` of the destructors after it for each abstraction `f`, the same for equal
-abstractions. -/
 theorem ObsRel.cons_isPer {d : Name} {ps : List Parameter}
     {W : Term 0 (Scope.extend [] ps.length) → Term 0 (Scope.extend [] ps.length) → Prop}
     {G : Term 0 (Scope.extend [] ps.length) → ObsRel} (hW : IsPer W) (hG : ∀ f, W f f → IsPer (G f))
@@ -437,9 +390,6 @@ theorem ObsRel.cons_isPer {d : Name} {ps : List Parameter}
   trans := fun ⟨h₁, h₂⟩ ⟨h₁', h₂'⟩ =>
     ⟨hW.trans h₁ h₁', (hG _ (hW.left h₁)).trans h₂ ((hresp _ _ h₁ _ _).2 h₂')⟩
 
-/-- The equalities of the abstractions for a destructor `d` followed by the destructors after it
-relate the same abstractions, when those for `d` do, and those of the destructors after it do for
-each abstraction for `d`. -/
 theorem ObsRel.cons_congr {d : Name} {ps : List Parameter}
     {W W' : Term 0 (Scope.extend [] ps.length) → Term 0 (Scope.extend [] ps.length) → Prop}
     {G G' : Term 0 (Scope.extend [] ps.length) → ObsRel} (hWp : IsPer W)
@@ -452,20 +402,14 @@ theorem ObsRel.cons_congr {d : Name} {ps : List Parameter}
         have h₁' := (hW _ _).2 h₁
         ⟨h₁', (hG _ (hWp.left h₁') _ _).2 h₂⟩⟩
 
-/-- `(eq_d)` relates the terms that it relates for an equality of the destructors that relates
-fewer abstractions. -/
 theorem corecRel_mono {D : Name} {S S' : ObsRel} (h : ∀ o₁ o₂, S o₁ o₂ → S' o₁ o₂) :
     ∀ v w, corecRel D S v w → corecRel D S' v w :=
   fun _ _ ⟨o₁, o₂, hv, hw, hS⟩ => ⟨o₁, o₂, hv, hw, h _ _ hS⟩
 
-/-- `(eq_d)` relates in the other order the terms that it relates for an equality of the
-destructors whose related abstractions the other equality relates in the other order. -/
 theorem corecRel_symm {D : Name} {S S' : ObsRel} (h : ∀ o₁ o₂, S o₁ o₂ → S' o₂ o₁) :
     ∀ v w, corecRel D S v w → corecRel D S' w v :=
   fun _ _ ⟨o₁, o₂, hv, hw, hS⟩ => ⟨o₂, o₁, hw, hv, h _ _ hS⟩
 
-/-- `(eq_d)` relates the terms that it relates in a chain for two equalities of the destructors,
-when the third equality relates the abstractions that they relate in a chain. -/
 theorem corecRel_trans {D : Name} {S S' S'' : ObsRel}
     (h : ∀ o₁ o₂ o₃, S o₁ o₂ → S' o₂ o₃ → S'' o₁ o₃) :
     ∀ u v w, corecRel D S u v → corecRel D S' v w → corecRel D S'' u w :=
@@ -473,15 +417,11 @@ theorem corecRel_trans {D : Name} {S S' S'' : ObsRel}
     cases hv.unique hv'
     exact ⟨o₁, o₃, hu, hw, h _ _ _ hS hS'⟩
 
-/-- `(eq_d)` relates the same terms for equalities of the destructors that relate the same
-abstractions. -/
 theorem corecRel_congr {D : Name} {S S' : ObsRel} (h : ∀ o₁ o₂, S o₁ o₂ ↔ S' o₁ o₂) :
     ∀ v w, corecRel D S v w ↔ corecRel D S' v w :=
   fun _ _ => ⟨corecRel_mono (fun o₁ o₂ => (h o₁ o₂).1) _ _,
     corecRel_mono (fun o₁ o₂ => (h o₁ o₂).2) _ _⟩
 
-/-- `(true_d)` holds when it holds for an equality of the destructors that relates fewer
-abstractions. -/
 theorem ObsRel.truth_mono {S S' : ObsRel} (h : ∀ o₁ o₂, S o₁ o₂ → S' o₁ o₂) :
     S.truth → S'.truth :=
   fun ⟨o, ho⟩ => ⟨o, h o o ho⟩
@@ -490,9 +430,10 @@ theorem ObsRel.truth_mono {S S' : ObsRel} (h : ∀ o₁ o₂, S o₁ o₂ → S'
 
 The equality `(eq_ν)` of the terms of the instances of a block of codata types is the greatest
 relation consistent with the clauses of its destructors, which contains every relation consistent
-with them; it is consistent with them itself, closed under them, and a partial equivalence
-relation, when the equality of the destructors grows with the relations of the recursive
-destructors, and inverts and composes them, by the strict positivity of their occurrences. -/
+with them.
+It is consistent with them itself, closed under them, and a partial equivalence relation, when the
+equality of the destructors grows with the relations of the recursive destructors, and inverts and
+composes them, by the strict positivity of their occurrences. -/
 
 /-- The equalities `S X T` of the destructors of the codata types `T` of `Ts` grow with the
 relations `X` of the recursive destructors. -/
@@ -527,8 +468,6 @@ section GreatestFixedPoints
 variable {j g k : Nat} {Δ : Scope} {Ts : List (CodataType j g k Δ)}
   {S : (Name → TermRel) → CodataType j g k Δ → ObsRel}
 
-/-- `(eq_ν)` is consistent with the clauses of the destructors, when the equality of the destructors
-grows with the relations of the recursive destructors. -/
 theorem CodataType.blockRel_unfold
     (hmono : CodataType.BlockMono Ts S)
     {T : CodataType j g k Δ} (hT : T ∈ Ts) {v w : Term 0 []}
@@ -537,11 +476,7 @@ theorem CodataType.blockRel_unfold
   have ⟨X, hX, hv⟩ := h
   corecRel_mono (hmono X _ (fun _ _ _ h => ⟨X, hX, h⟩) T hT) _ _ (hX T hT v w hv)
 
-/-- `(eq_ν)` relates the pairs of a relation `P` of each type of the block, when the clauses of the
-destructors relate the pairs of `P` at the relations that `(eq_ν)` joined with `P` gives the
-recursive destructors, and when the equality of the destructors grows with these relations: the
-relations that `(eq_ν)` joined with `P` gives the types are consistent with the clauses, a proof
-by coinduction up to `(eq_ν)`. -/
+/-- The principle of coinduction up to `(eq_ν)`. -/
 theorem CodataType.blockRel_coind
     (hmono : CodataType.BlockMono Ts S)
     {P : Name → TermRel}
@@ -557,9 +492,6 @@ theorem CodataType.blockRel_coind
       · exact hP T' hT' a b hab,
     .inr h⟩
 
-/-- `(eq_ν)` is closed under the clauses of the destructors, when the equality of the destructors
-grows with the relations of the recursive destructors, and when the names of the types are
-distinct. -/
 theorem CodataType.blockRel_fold
     (hmono : CodataType.BlockMono Ts S)
     (hn : (Ts.map (·.name)).Nodup) {T : CodataType j g k Δ} (hT : T ∈ Ts) {v w : Term 0 []}
@@ -572,9 +504,6 @@ theorem CodataType.blockRel_fold
       exact corecRel_mono (hmono _ _ (fun _ _ _ h => .inl h) T hT) _ _ hab)
     ⟨rfl, h⟩
 
-/-- `(eq_ν)` relates in the other order the terms that `(eq_ν)` relates for another equality of the
-destructors, when the second one inverts the first one, at relations of the recursive destructors
-that do so. -/
 theorem CodataType.blockRel_symm {S' : (Name → TermRel) → CodataType j g k Δ → ObsRel}
     (hsymm : CodataType.BlockSymm Ts S S')
     (D : Name) {v w : Term 0 []} :
@@ -583,9 +512,6 @@ theorem CodataType.blockRel_symm {S' : (Name → TermRel) → CodataType j g k �
     have ⟨o₁, o₂, hw, hv, hs⟩ := hX T hT w v hvw
     ⟨o₂, o₁, hv, hw, hsymm X _ (fun _ _ _ h => h) T hT o₁ o₂ hs⟩, h⟩
 
-/-- `(eq_ν)` relates the terms that `(eq_ν)` relates in a chain for two other equalities of the
-destructors, when the third one composes the two others, at relations of the recursive destructors
-that do so. -/
 theorem CodataType.blockRel_trans {S' S'' : (Name → TermRel) → CodataType j g k Δ → ObsRel}
     (htrans : CodataType.BlockTrans Ts S S' S'')
     (D : Name) {u v w : Term 0 []} :
@@ -599,8 +525,6 @@ theorem CodataType.blockRel_trans {S' S'' : (Name → TermRel) → CodataType j 
       exact ⟨o₁, o₃, hu, hw, htrans X Y _ (fun _ _ _ _ h₁ h₂ => ⟨_, h₁, h₂⟩) T hT o₁ o₂ o₃ hs hs'⟩,
     _, h, h'⟩
 
-/-- `(eq_ν)` is a partial equivalence relation, when the equality of the destructors inverts and
-composes the relations of the recursive destructors. -/
 theorem CodataType.blockRel_isPer
     (hsymm : CodataType.BlockSymm Ts S S)
     (htrans : CodataType.BlockTrans Ts S S S)
@@ -608,8 +532,6 @@ theorem CodataType.blockRel_isPer
   symm := CodataType.blockRel_symm hsymm D
   trans := CodataType.blockRel_trans htrans D
 
-/-- `(true_ν)` is consistent with the clauses of the destructors, when the equality of the
-destructors grows with the truths of the recursive destructors. -/
 theorem CodataType.blockTruth_unfold {S' : (Name → Prop) → CodataType j g k Δ → ObsRel}
     (hmono : CodataType.BlockTruthMono Ts S')
     {T : CodataType j g k Δ} (hT : T ∈ Ts) (h : CodataType.blockTruth Ts S' T.name) :
@@ -617,11 +539,7 @@ theorem CodataType.blockTruth_unfold {S' : (Name → Prop) → CodataType j g k 
   have ⟨B, hB, hb⟩ := h
   ObsRel.truth_mono (hmono B _ (fun _ h => ⟨B, hB, h⟩) T hT) (hB T hT hb)
 
-/-- `(true_ν)` holds of the types of the block that some truths `B` hold of, when the clauses of the
-destructors make the truths of `B` true at the truths that `(true_ν)` joined with `B` gives the
-recursive destructors, and when the equality of the destructors grows with these truths: the truths
-that `(true_ν)` joined with `B` gives the types are consistent with the clauses, a proof by
-coinduction up to `(true_ν)`. -/
+/-- The principle of coinduction up to `(true_ν)`. -/
 theorem CodataType.blockTruth_coind {S' : (Name → Prop) → CodataType j g k Δ → ObsRel}
     (hmono : CodataType.BlockTruthMono Ts S')
     {B : Name → Prop}
@@ -635,9 +553,6 @@ theorem CodataType.blockTruth_coind {S' : (Name → Prop) → CodataType j g k �
       · exact hB T' hT' hb,
     .inr h⟩
 
-/-- `(true_ν)` holds by the clause of the destructors of its type, when the equality of the
-destructors grows with the truths of the recursive destructors, and when the names of the types are
-distinct. -/
 theorem CodataType.blockTruth_fold {S' : (Name → Prop) → CodataType j g k Δ → ObsRel}
     (hmono : CodataType.BlockTruthMono Ts S')
     (hn : (Ts.map (·.name)).Nodup) {T : CodataType j g k Δ} (hT : T ∈ Ts)
@@ -651,16 +566,12 @@ theorem CodataType.blockTruth_fold {S' : (Name → Prop) → CodataType j g k Δ
 
 end GreatestFixedPoints
 
-/-- `(eq_ν)` relates the terms that it relates for an equality of the destructors that relates
-fewer abstractions. -/
 theorem CodataType.blockRel_mono {j g k : Nat} {Δ : Scope} {Ts : List (CodataType j g k Δ)}
     {S S' : (Name → TermRel) → CodataType j g k Δ → ObsRel}
     (h : ∀ X, ∀ T ∈ Ts, ∀ o₁ o₂, S X T o₁ o₂ → S' X T o₁ o₂) (D : Name) {v w : Term 0 []} :
     CodataType.blockRel Ts S D v w → CodataType.blockRel Ts S' D v w :=
   fun ⟨X, hX, hv⟩ => ⟨X, fun T hT v w hx => corecRel_mono (h X T hT) _ _ (hX T hT v w hx), hv⟩
 
-/-- `(eq_ν)` relates the same terms for equalities of the destructors that relate the same
-abstractions. -/
 theorem CodataType.blockRel_congr {j g k : Nat} {Δ : Scope} {Ts : List (CodataType j g k Δ)}
     {S S' : (Name → TermRel) → CodataType j g k Δ → ObsRel}
     (h : ∀ X, ∀ T ∈ Ts, ∀ o₁ o₂, S X T o₁ o₂ ↔ S' X T o₁ o₂) (D : Name) :
@@ -668,15 +579,12 @@ theorem CodataType.blockRel_congr {j g k : Nat} {Δ : Scope} {Ts : List (CodataT
   fun _ _ => ⟨CodataType.blockRel_mono (fun X T hT o₁ o₂ => (h X T hT o₁ o₂).1) D,
     CodataType.blockRel_mono (fun X T hT o₁ o₂ => (h X T hT o₁ o₂).2) D⟩
 
-/-- `(true_ν)` holds when it holds for an equality of the destructors whose truth implies that of
-the other. -/
 theorem CodataType.blockTruth_mono {j g k : Nat} {Δ : Scope} {Ts : List (CodataType j g k Δ)}
     {S S' : (Name → Prop) → CodataType j g k Δ → ObsRel}
     (h : ∀ B, ∀ T ∈ Ts, (S B T).truth → (S' B T).truth) (D : Name) :
     CodataType.blockTruth Ts S D → CodataType.blockTruth Ts S' D :=
   fun ⟨B, hB, hb⟩ => ⟨B, fun T hT h' => h B T hT (hB T hT h'), hb⟩
 
-/-- `(true_ν)` is the same for equalities of the destructors that relate the same abstractions. -/
 theorem CodataType.blockTruth_congr {j g k : Nat} {Δ : Scope} {Ts : List (CodataType j g k Δ)}
     {S S' : (Name → Prop) → CodataType j g k Δ → ObsRel}
     (h : ∀ B, ∀ T ∈ Ts, ∀ o₁ o₂, S B T o₁ o₂ ↔ S' B T o₁ o₂) (D : Name) :
@@ -684,9 +592,8 @@ theorem CodataType.blockTruth_congr {j g k : Nat} {Δ : Scope} {Ts : List (Codat
   ⟨CodataType.blockTruth_mono (fun B T hT => ObsRel.truth_mono fun o₁ o₂ => (h B T hT o₁ o₂).1) D,
     CodataType.blockTruth_mono (fun B T hT => ObsRel.truth_mono fun o₁ o₂ => (h B T hT o₁ o₂).2) D⟩
 
-/-- `(eq_ν)` is `(eq_d)` for a type whose equality of the destructors reads no relation of the
-block, as that of a type without recursive destructor: the types of the block have distinct
-names. -/
+/-- Reads `(eq_ν)` as `(eq_d)` for a type whose equality of the destructors reads no relation of the
+block, such as a type without recursive destructor. -/
 theorem CodataType.blockRel_iff_corecRel {j g k : Nat} {Δ : Scope} {Ts : List (CodataType j g k Δ)}
     {S : (Name → TermRel) → CodataType j g k Δ → ObsRel} (hn : (Ts.map (·.name)).Nodup)
     {T : CodataType j g k Δ} (hT : T ∈ Ts) {S₀ : ObsRel}
@@ -697,8 +604,8 @@ theorem CodataType.blockRel_iff_corecRel {j g k : Nat} {Δ : Scope} {Ts : List (
       cases List.eq_of_nodup_map hn hT hT' hD.symm
       exact corecRel_mono (fun o₁ o₂ => (h _ o₁ o₂).2) _ _ hab, rfl, hc⟩⟩
 
-/-- `(true_ν)` is `(true_d)` for a type whose equality of the destructors reads no truth of the
-block, as that of a type without recursive destructor. -/
+/-- Reads `(true_ν)` as `(true_d)` for a type whose equality of the destructors reads no truth of
+the block, such as a type without recursive destructor. -/
 theorem CodataType.blockTruth_iff_truth {j g k : Nat} {Δ : Scope} {Ts : List (CodataType j g k Δ)}
     {S : (Name → Prop) → CodataType j g k Δ → ObsRel} (hn : (Ts.map (·.name)).Nodup)
     {T : CodataType j g k Δ} (hT : T ∈ Ts) {S₀ : ObsRel}
@@ -709,12 +616,14 @@ theorem CodataType.blockTruth_iff_truth {j g k : Nat} {Δ : Scope} {Ts : List (C
       cases List.eq_of_nodup_map hn hT hT' hD.symm
       exact ObsRel.truth_mono (fun o₁ o₂ => (h _ o₁ o₂).2) hb, rfl, hc⟩⟩
 
-/-! ### A Type Has One Level and One Sort -/
+/-! ### A Type Has One Level and One Sort
+
+A closed canonical type is a type of one sort at most, which its form and the signature give, in a
+signature whose names are distinct. -/
 
 /-- The closed canonical type `v` is a type of the sort of the quality `s` at the level `n`, by its
 form and the declaration of its type in the signature, as the clauses of `ty(U_n)`, `ty(Ω_n)` and
-`rt(U_n)` read it: a universe of the level below `n`, an instance of a declared type whose sort at
-the instance has the quality `s` and the level `n`, or an equality at the level `n`, a proposition.
+`rt(U_n)` read it.
 The level and the quality of a type are read from it and from the signature alone, without the
 relations, so that `Term.IsTypeOfSort.unique` gives them once for all these relations. -/
 inductive Term.IsTypeOfSort (sig : Signature) (v : Term 0 []) : Quality → Nat → Prop where
@@ -734,8 +643,6 @@ inductive Term.IsTypeOfSort (sig : Signature) (v : Term 0 []) : Quality → Nat 
   | equality (s : Quality) {l : Level 0} {A t u : Term 0 []} (hv : v = .equality s l A t u) :
       Term.IsTypeOfSort sig v .prop l.closedValue
 
-/-- A closed canonical type is a type of one sort at most, its quality and its level, in a signature
-whose names are distinct. -/
 theorem Term.IsTypeOfSort.unique {sig : Signature} (hd : sig.Distinct) {v : Term 0 []}
     {s s' : Quality} {n n' : Nat} (h : v.IsTypeOfSort sig s n) (h' : v.IsTypeOfSort sig s' n') :
     s = s' ∧ n = n' := by
@@ -754,7 +661,6 @@ theorem Term.IsTypeOfSort.unique {sig : Signature} (hd : sig.Distinct) {v : Term
       exact ⟨rfl, rfl⟩
     | univ _ _ hv' | equality _ hv' => subst hv; cases hv'
 
-/-- A type of `U_n` is a type of the sort of the universes at the level `n`. -/
 theorem UnivRel.isTypeOfSort {sig : Signature} {ι : Interpretation} {n : Nat}
     {below : LevelRel.Below n} {v : Term 0 []} {R : TermRel} (h : UnivRel sig ι n below v R) :
     v.IsTypeOfSort sig .type n := by
@@ -766,7 +672,6 @@ theorem UnivRel.isTypeOfSort {sig : Signature} {ι : Interpretation} {n : Nat}
   | codata h hqp hl hv hs hn =>
     exact hs ▸ hn ▸ .inst h.1 (h.2.2 ▸ TypeDeclaration.codata_name_mem_names h.2.1) hqp hl hv
 
-/-- A proposition of `Ω_n` is a type of the sort of the propositions at the level `n`. -/
 theorem PropRel.isTypeOfSort {sig : Signature} {ι : Interpretation} {n : Nat}
     {below : LevelRel.Below n} {v : Term 0 []} {b : Prop} (h : PropRel sig ι n below v b) :
     v.IsTypeOfSort sig .prop n := by
@@ -778,8 +683,6 @@ theorem PropRel.isTypeOfSort {sig : Signature} {ι : Interpretation} {n : Nat}
   | equalityUniv hl => exact hl ▸ .equality _ rfl
   | equalityProp hl => exact hl ▸ .equality _ rfl
 
-/-- Two instances of a declared type of a signature whose names are distinct, given by a data type
-and by a codata type, do not exist. -/
 theorem Signature.Distinct.inst_data_codata {sig : Signature} (hd : sig.Distinct)
     {decl₁ decl₂ : TypeDeclaration} {D₁ D₂ : Name}
     {T₁ : DataType decl₁.sorts decl₁.grades decl₁.levels decl₁.scope}
@@ -792,20 +695,17 @@ theorem Signature.Distinct.inst_data_codata {sig : Signature} (hd : sig.Distinct
   subst hD
   exact hd.not_hasDataType_hasCodataType h₁ h₂
 
-/-- A type of a universe has one level, in a signature whose names are distinct. -/
 theorem UnivRel.level {sig : Signature} {ι : Interpretation} {n m : Nat} {below₁ : LevelRel.Below n}
     {below₂ : LevelRel.Below m} {v : Term 0 []} {R R' : TermRel} (hd : sig.Distinct)
     (h : UnivRel sig ι n below₁ v R) (h' : UnivRel sig ι m below₂ v R') : n = m :=
   (h.isTypeOfSort.unique hd h'.isTypeOfSort).2
 
-/-- A type of a universe is not a proposition, in a signature whose names are distinct. -/
 theorem UnivRel.not_prop {sig : Signature} {ι : Interpretation} {n m : Nat}
     {below₁ : LevelRel.Below n} {below₂ : LevelRel.Below m} {v : Term 0 []} {R : TermRel} {b : Prop}
     (hd : sig.Distinct) (h : UnivRel sig ι n below₁ v R) (h' : PropRel sig ι m below₂ v b) :
     False :=
   nomatch (h.isTypeOfSort.unique hd h'.isTypeOfSort).1
 
-/-- A proposition has one level, in a signature whose names are distinct. -/
 theorem PropRel.level {sig : Signature} {ι : Interpretation} {n m : Nat} {below₁ : LevelRel.Below n}
     {below₂ : LevelRel.Below m} {v : Term 0 []} {b b' : Prop} (hd : sig.Distinct)
     (h : PropRel sig ι n below₁ v b) (h' : PropRel sig ι m below₂ v b') : n = m :=
@@ -818,14 +718,13 @@ block is a partial equivalence relation by the transfer of the equalities of the
 relations of the recursive fields, which identifies the equalities of the fields that are not
 recursive by their uniqueness.
 The transfer between the relations that nestings hold compares nestings with the same positions,
-`Nest.Rel` and `Nest.Rel₃`; a chain of three asks that the third relation of a position relate the
-terms that the first one relates, since the truth of a proposition nested at a position reads its
-relations at one term, which a chain of two relations does not give. -/
+`Nest.Rel` and `Nest.Rel₃`.
+A chain of three asks that the third relation of a position relate the terms that the first one
+relates, since the truth of a proposition nested at a position reads its relations at one term,
+which a chain of two relations does not give. -/
 
 mutual
 
-/-- The equality of the terms of a type of `U_n` is a partial equivalence relation, if the relations
-of the levels below `n` are partial equivalence relations. -/
 theorem UnivRel.isPer {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {v : Term 0 []} {R : TermRel} :
     UnivRel sig ι n (fun m _ => levelRel sig ι m) v R → IsPer R
@@ -870,9 +769,6 @@ theorem UnivRel.isPer {sig : Signature} {ι : Interpretation} {n : Nat} (hd : si
         o₁ o₂ o₃ hs hs') _
 termination_by structural h => h
 
-/-- The equality of the abstractions for destructors relates in the other order the abstractions
-that the equality of the same destructors relates, at relations of the recursive destructors that do
-so. -/
 theorem DesRel.symm_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s₁ : Quality} {rs₁ : Nat → Option TermRel}
     {Γ : Scope} {ns : List Name} {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ} {S₁ : ObsRel} :
@@ -922,8 +818,6 @@ theorem DesRel.symm_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd : s
               (fun i => hR (i + 1)) _ _ h₂⟩
 termination_by structural h _ _ _ _ _ => h
 
-/-- The equality of the abstractions for destructors relates the abstractions that two equalities of
-the same destructors relate in a chain, at relations of the recursive destructors that do so. -/
 theorem DesRel.trans_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s₁ : Quality} {rs₁ : Nat → Option TermRel}
     {Γ : Scope} {ns : List Name} {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ} {S₁ : ObsRel} :
@@ -1007,8 +901,6 @@ theorem DesRel.trans_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd : 
                 _ _ _ (hG'' (.sort ⟨.type, .zero⟩)) (fun i => hR (i + 1)) _ _ _ h₂ h₂'⟩
 termination_by structural h _ _ _ _ _ _ _ _ _ => h
 
-/-- The equalities of the abstractions for destructors relate the same abstractions, at relations of
-the recursive destructors that relate the same terms. -/
 theorem DesRel.congr {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s₁ : Quality} {rs₁ : Nat → Option TermRel}
     {Γ : Scope} {ns : List Name} {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ} {S₁ : ObsRel} :
@@ -1055,7 +947,6 @@ theorem DesRel.congr {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig
           and_congr (AbstractionRel.congr hSΘp hSS (fun _ _ => hr) _ _) (hGG o₁ o₂)
 termination_by structural h _ _ _ _ _ => h
 
-/-- The equality of the terms of the type of a field is a partial equivalence relation. -/
 theorem FieldRel.isPer {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s : Quality} {v : Term 0 []} {F : TermRel} :
     FieldRel sig ι n (fun m _ => levelRel sig ι m) s v F → IsPer F
@@ -1065,8 +956,6 @@ theorem FieldRel.isPer {sig : Signature} {ι : Interpretation} {n : Nat} (hd : s
   | .propBelow _ _ _ => ⟨id, fun h _ => h⟩
 termination_by structural h => h
 
-/-- The equality of the terms of the fields of a telescope relates the terms that the equality of
-the same telescope relates, at positions whose relations relate more terms. -/
 theorem TelRel.mono {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s₁ : Quality}
     {rs₁ : Nat → Nest NestLeaf} {ps : List Parameter} {Θ : Telescope 0 [] ps}
@@ -1096,8 +985,6 @@ theorem TelRel.mono {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.
         TelRel.mono hd ih (hG t) _ _ _ (hG' t) (fun i => hR (i + 1)) ts us hg
 termination_by structural h _ _ _ _ _ => h
 
-/-- The equality of the terms of the fields of a telescope relates in the other order the terms that
-the equality of the same telescope relates, at positions whose relations do so. -/
 theorem TelRel.symm_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s₁ : Quality}
     {rs₁ : Nat → Nest NestLeaf} {ps : List Parameter} {Θ : Telescope 0 [] ps}
@@ -1127,9 +1014,6 @@ theorem TelRel.symm_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd : s
         TelRel.symm_of hd ih (hG u) _ _ _ (hG' u) (fun i => hR (i + 1)) ts us hg
 termination_by structural h _ _ _ _ _ => h
 
-/-- The equality of the terms of the fields of a telescope relates the terms that two equalities of
-the same telescope relate in a chain, at positions whose relations do so and whose third relation
-relates the terms that the first one relates. -/
 theorem TelRel.trans_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s₁ : Quality}
     {rs₁ : Nat → Nest NestLeaf} {ps : List Parameter} {Θ : Telescope 0 [] ps}
@@ -1177,8 +1061,6 @@ theorem TelRel.trans_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd : 
               ts us vs hg hg'
 termination_by structural h _ _ _ _ _ _ _ _ _ => h
 
-/-- The equalities of the terms of the fields of a telescope relate the same terms, at positions
-whose relations relate the same terms. -/
 theorem TelRel.congr {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s₁ : Quality}
     {rs₁ : Nat → Nest NestLeaf} {ps : List Parameter} {Θ : Telescope 0 [] ps}
@@ -1212,8 +1094,6 @@ theorem TelRel.congr {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig
       | .cons t ts, .cons u us => exact and_congr (hFF t u) (hGG ts us)
 termination_by structural h _ _ _ _ _ => h
 
-/-- A type of `U_n` has a unique equality of its terms, if the relations of the levels below `n` are
-partial equivalence relations. -/
 theorem UnivRel.unique {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {v : Term 0 []} {R : TermRel} :
     UnivRel sig ι n (fun m _ => levelRel sig ι m) v R →
@@ -1251,7 +1131,6 @@ theorem UnivRel.unique {sig : Signature} {ι : Interpretation} {n : Nat} (hd : s
         (hS' X T hT) fun _ => Option.rel_refl (fun _ _ _ => .rfl) _) _
 termination_by structural h _ _ => h
 
-/-- A proposition of `Ω_n` has a unique truth. -/
 theorem PropRel.unique {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {v : Term 0 []} {b : Prop} :
     PropRel sig ι n (fun m _ => levelRel sig ι m) v b →
@@ -1290,7 +1169,6 @@ theorem PropRel.unique {sig : Signature} {ι : Interpretation} {n : Nat} (hd : s
       exact PropRel.unique hd ih hP _ hP'
 termination_by structural h _ _ => h
 
-/-- The type of a field has a unique equality of its terms. -/
 theorem FieldRel.unique {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s : Quality} {v : Term 0 []} {F : TermRel} :
     FieldRel sig ι n (fun m _ => levelRel sig ι m) s v F →
@@ -1330,8 +1208,6 @@ theorem FieldRel.unique {sig : Signature} {ι : Interpretation} {n : Nat} (hd : 
       exact fun _ _ => (ih m hm).prop_unique h h'
 termination_by structural h _ _ _ => h
 
-/-- The equality that the graph of the nestings gives the terms of a type relates the terms that the
-equality of the same type relates, at positions whose relations relate more terms. -/
 theorem NestRel.mono {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {sT₁ sT₂ s₁ : Quality} {τ₁ : Nest NestLeaf}
     {A : Term 0 []} {F₁ : TermRel} :
@@ -1381,8 +1257,6 @@ theorem NestRel.mono {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig
           (Nesting.ofArgs_rel₃ hνs))
 termination_by structural h _ _ _ _ _ => h
 
-/-- The equality that the graph of the nestings gives the terms of a type relates in the other order
-the terms that the equality of the same type relates, at positions whose relations do so. -/
 theorem NestRel.symm_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {sT₁ sT₂ s₁ : Quality} {τ₁ : Nest NestLeaf}
     {A : Term 0 []} {F₁ : TermRel} :
@@ -1432,8 +1306,6 @@ theorem NestRel.symm_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd : 
           ⟨o, NestDesRel.symm_of hd ih hS _ _ _ hS' (Nesting.ofArgs_rel₃ hνs) o o ho⟩
 termination_by structural h _ _ _ _ _ => h
 
-/-- The equalities that the graph of the nestings gives the terms of a type relate the same terms,
-at positions whose relations relate the same terms. -/
 theorem NestRel.congr {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {sT₁ sT₂ s₁ : Quality} {τ₁ : Nest NestLeaf}
     {A : Term 0 []} {F₁ : TermRel} :
@@ -1484,10 +1356,6 @@ theorem NestRel.congr {sig : Signature} {ι : Interpretation} {n : Nat} (hd : si
           ObsRel.truth_mono fun o₁ o₂ => (hc o₁ o₂).2⟩
 termination_by structural h _ _ _ _ _ => h
 
-/-- The equality that the graph of the nestings gives the terms of a type relates the terms that two
-equalities of the same type relate in a chain, at positions whose relations do so and whose third
-relation relates the terms that the first one relates: the truth of a proposition reads the
-relations of its positions at one term, which a chain does not give. -/
 theorem NestRel.trans_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {sT₁ sT₂ sT₃ s₁ : Quality} {τ₁ : Nest NestLeaf}
     {A : Term 0 []} {F₁ : TermRel} :
@@ -1558,8 +1426,6 @@ theorem NestRel.trans_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd :
             (Nesting.ofArgs_rel₃ (hνs.outer fun _ _ _ hr => hr.2))) h₁
 termination_by structural h _ _ _ _ _ _ _ _ _ => h
 
-/-- The equality of the abstractions for destructors read at nestings relates the abstractions that
-the equality of the same destructors relates, at positions whose relations relate more terms. -/
 theorem NestDesRel.mono {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {sT₁ sT₂ s₁ : Quality} {Γ : Scope}
     {ν₁ : Nesting NestLeaf Γ} {ns : List Name} {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ}
@@ -1612,9 +1478,6 @@ theorem NestDesRel.mono {sig : Signature} {ι : Interpretation} {n : Nat} (hd : 
             (Nesting.lift_rel₃ hR) _ _ h₂⟩
 termination_by structural h _ _ _ _ _ => h
 
-/-- The equality of the abstractions for destructors read at nestings relates in the other order the
-abstractions that the equality of the same destructors relates, at positions whose relations do
-so. -/
 theorem NestDesRel.symm_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {sT₁ sT₂ s₁ : Quality} {Γ : Scope}
     {ν₁ : Nesting NestLeaf Γ} {ns : List Name} {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ}
@@ -1671,8 +1534,6 @@ theorem NestDesRel.symm_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd
             (Nesting.lift_rel₃ hR) _ _ h₂⟩
 termination_by structural h _ _ _ _ _ => h
 
-/-- The equalities of the abstractions for destructors read at nestings relate the same
-abstractions, at positions whose relations relate the same terms. -/
 theorem NestDesRel.congr {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {sT₁ sT₂ s₁ : Quality} {Γ : Scope}
     {ν₁ : Nesting NestLeaf Γ} {ns : List Name} {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ}
@@ -1722,9 +1583,6 @@ theorem NestDesRel.congr {sig : Signature} {ι : Interpretation} {n : Nat} (hd :
             (Nesting.lift_rel₃ hR) o₁ o₂)
 termination_by structural h _ _ _ _ _ => h
 
-/-- The equality of the abstractions for destructors read at nestings relates the abstractions that
-two equalities of the same destructors relate in a chain, at positions whose relations do so and
-whose third relation relates the terms that the first one relates. -/
 theorem NestDesRel.trans_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {sT₁ sT₂ sT₃ s₁ : Quality} {Γ : Scope}
     {ν₁ : Nesting NestLeaf Γ} {ns : List Name} {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ}
@@ -1804,8 +1662,6 @@ termination_by structural h _ _ _ _ _ _ _ _ _ => h
 
 end
 
-/-- The equality of the terms of the fields of a telescope is a partial equivalence relation, at
-positions whose relations are. -/
 theorem TelRel.isPer {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s : Quality}
     {rs : Nat → Nest NestLeaf} (hrs : ∀ i, Nest.All (fun x => IsPer x.2) (rs i))
@@ -1817,8 +1673,6 @@ theorem TelRel.isPer {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig
     (fun i => Nest.All.rel₃ (fun _ hx => ⟨fun _ _ _ => hx.trans, fun _ _ h => h⟩) (hrs i))
     _ _ _ h₁ h₂
 
-/-- A telescope has a unique equality of the terms of its fields, at given nestings of its
-fields. -/
 theorem TelRel.unique {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s : Quality}
     {rs : Nat → Nest NestLeaf} {ps : List Parameter} {Θ : Telescope 0 [] ps}
@@ -1827,9 +1681,6 @@ theorem TelRel.unique {sig : Signature} {ι : Interpretation} {n : Nat} (hd : si
     ∀ ts us, S ts us ↔ S' ts us :=
   TelRel.congr hd ih h _ _ _ h' fun _ => Nest.rel₃_refl (fun _ _ _ => .rfl) _
 
-/-- Two derivations of the equality of the same closed telescope `Θ` of arguments of a destructor:
-the equalities of the abstractions for it that they give agree, when the equalities of its results
-agree at the arguments that both derivations relate to themselves. -/
 theorem AbstractionRel.unique_of_agree {sig : Signature} {ι : Interpretation} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {ps : List Parameter}
     {Θ : Telescope 0 [] ps} {SΘ SΘ' : FieldsRel} {F F' : Terms 0 [] → TermRel}
@@ -1842,9 +1693,6 @@ theorem AbstractionRel.unique_of_agree {sig : Signature} {ι : Interpretation} {
   AbstractionRel.congr (TelRel.isPer hd ih (fun _ => .plain) hΘ) hSS fun ts hts =>
     hF ts hts ((hSS _ _).1 hts)
 
-/-- Two derivations of the equality of the abstractions for a destructor, whose arguments are a
-closed telescope `Θ` and whose result type `A t̄` computes, at equal arguments `t̄`, to a type of
-fields: the equalities of the abstractions that they give agree. -/
 theorem AbstractionRel.unique_of_fieldRel {sig : Signature} {ι : Interpretation} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {ps : List Parameter}
     {Θ : Telescope 0 [] ps} {A : Args 0 [] ps → Term 0 []} {s s' : Quality} {SΘ SΘ' : FieldsRel}
@@ -1861,8 +1709,6 @@ theorem AbstractionRel.unique_of_fieldRel {sig : Signature} {ι : Interpretation
     have ⟨_, hv⟩ := hB ts hts
     FieldRel.unique hd ih (hF ts hts _ hv) _ _ (hF' ts hts' _ hv)
 
-/-- The equality of the abstractions for destructors is a partial equivalence relation, at relations
-of the recursive destructors that are. -/
 theorem DesRel.isPer {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s : Quality}
     {rs : Nat → Option TermRel} (hrs : ∀ i x, rs i = some x → IsPer x) {Γ : Scope}
@@ -1877,8 +1723,6 @@ theorem DesRel.isPer {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig
     | none => exact .inl ⟨rfl, rfl, rfl⟩
     | some x => exact .inr ⟨x, x, x, rfl, rfl, rfl, fun _ _ _ => (hrs i x hi).trans⟩) _ _ _ h₁ h₂
 
-/-- Destructors have a unique equality of the abstractions for them, at given relations of their
-recursive destructors. -/
 theorem DesRel.unique {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s : Quality} {rs : Nat → Option TermRel}
     {Γ : Scope} {ns : List Name} {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ} {S : ObsRel}
@@ -1887,8 +1731,6 @@ theorem DesRel.unique {sig : Signature} {ι : Interpretation} {n : Nat} (hd : si
     ∀ o₁ o₂, S o₁ o₂ ↔ S' o₁ o₂ :=
   DesRel.congr hd ih h _ _ _ h' fun _ => Option.rel_refl (fun _ _ _ => .rfl) _
 
-/-- The equality of the abstractions for destructors relates the abstractions that the equality of
-the same destructors relates, at relations of the recursive destructors that relate more terms. -/
 theorem DesRel.mono {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s₁ : Quality} {rs₁ : Nat → Option TermRel}
     {Γ : Scope} {ns : List Name} {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ} {S₁ : ObsRel} :
@@ -1923,8 +1765,6 @@ theorem DesRel.mono {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.
           DesRel.mono hd ih (hG (.sort ⟨.type, .zero⟩)) _ _ _ (hG' (.sort ⟨.type, .zero⟩))
             (fun i => hR (i + 1)) _ _ h₂⟩
 
-/-- The equality that the graph of the nestings gives the terms of a type is a partial equivalence
-relation, at positions whose relations are. -/
 theorem NestRel.isPer {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {sT s : Quality} {τ : Nest NestLeaf}
     (hτ : Nest.All (fun x => IsPer x.2) τ) {A : Term 0 []} {F : TermRel}
@@ -1933,7 +1773,6 @@ theorem NestRel.isPer {sig : Signature} {ι : Interpretation} {n : Nat} (hd : si
   trans h₁ h₂ := NestRel.trans_of hd ih h _ _ _ h _ _ _ h
     (hτ.rel₃ fun _ hx => ⟨fun _ _ _ => hx.trans, fun _ _ h => h⟩) _ _ _ h₁ h₂
 
-/-- A type has a unique equality of its terms by the graph of the nestings, at a given nesting. -/
 theorem NestRel.unique {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {sT sT' s : Quality} {τ : Nest NestLeaf}
     {A : Term 0 []} {F : TermRel}
@@ -1942,15 +1781,12 @@ theorem NestRel.unique {sig : Signature} {ι : Interpretation} {n : Nat} (hd : s
   NestRel.congr hd ih h _ _ _ h' (Nest.rel₃_refl (fun _ _ _ => .rfl) τ)
 
 /-- The equality of the terms of the types `A t̄` at the arguments `t̄` of a telescope, by the graph
-of a sort, indexed by the terms of the arguments: the type at arguments computes to a type with an
-equality of its terms, and terms that are not those of arguments relate nothing. -/
+of a sort, indexed by the terms of the arguments. -/
 def FieldRel.atArgs (sig : Signature) (ι : Interpretation) (n : Nat) (s : Quality)
     {ps : List Parameter} (A : Args 0 [] ps → Term 0 []) : Terms 0 [] → TermRel :=
   Math.Rel₂.ofGraph fun tms F => ∃ ts : Args 0 [] ps, ts.terms = tms ∧
     ∃ w, Computesι sig ι (A ts) w ∧ FieldRel sig ι n (fun m _ => levelRel sig ι m) s w F
 
-/-- The equality of the terms of the types at arguments is, at the terms of arguments, the equality
-of the terms of the type at them, in a signature whose names are distinct. -/
 theorem FieldRel.atArgs_eq {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s : Quality} {ps : List Parameter}
     {A : Args 0 [] ps → Term 0 []} {ts : Args 0 [] ps} {w : Term 0 []} {F : TermRel}
@@ -1962,17 +1798,13 @@ theorem FieldRel.atArgs_eq {sig : Signature} {ι : Interpretation} {n : Nat} (hd
     exact FieldRel.unique hd ih hF' _ _ hF
 
 /-- The equality of the terms of the types `A t̄` at the arguments `t̄` of a telescope, by the graph
-of the nestings at the nesting `τ`, indexed by the terms of the arguments: terms that are not those
-of arguments relate nothing. -/
+of the nestings at the nesting `τ`, indexed by the terms of the arguments. -/
 def NestRel.atArgs (sig : Signature) (ι : Interpretation) (n : Nat) (sT s : Quality)
     (τ : Nest NestLeaf) {ps : List Parameter} (A : Args 0 [] ps → Term 0 []) :
     Terms 0 [] → TermRel :=
   Math.Rel₂.ofGraph fun tms F => ∃ ts : Args 0 [] ps, ts.terms = tms ∧
     NestRel sig ι n (fun m _ => levelRel sig ι m) sT s τ (A ts) F
 
-/-- The equality of the terms of the types at arguments by the graph of the nestings is, at the
-terms of arguments, the equality of the terms of the type at them, in a signature whose names are
-distinct. -/
 theorem NestRel.atArgs_eq {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {sT s : Quality} {τ : Nest NestLeaf}
     {ps : List Parameter} {A : Args 0 [] ps → Term 0 []} {ts : Args 0 [] ps} {F : TermRel}
@@ -1982,9 +1814,6 @@ theorem NestRel.atArgs_eq {sig : Signature} {ι : Interpretation} {n : Nat} (hd 
     cases Args.terms_inj hts'
     exact NestRel.unique hd ih hF' _ _ hF
 
-/-- Two derivations of the equality of the abstractions for a destructor, whose arguments are a
-closed telescope `Θ` and whose result type `A t̄` is, at equal arguments `t̄`, a type of the graph
-of the nestings without position: the equalities of the abstractions that they give agree. -/
 theorem AbstractionRel.unique_of_nestRel {sig : Signature} {ι : Interpretation} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {ps : List Parameter}
     {Θ : Telescope 0 [] ps} {A : Args 0 [] ps → Term 0 []} {sT sT' s s' : Quality}
@@ -1999,8 +1828,6 @@ theorem AbstractionRel.unique_of_nestRel {sig : Signature} {ι : Interpretation}
   AbstractionRel.unique_of_agree hd ih hΘ hΘ' fun ts hts hts' =>
     NestRel.unique hd ih (hF ts hts) _ _ (hF' ts hts')
 
-/-- The equality of the abstractions for destructors read at nestings is a partial equivalence
-relation, at positions whose relations are. -/
 theorem NestDesRel.isPer {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {sT s : Quality} {Γ : Scope}
     {ν : Nesting NestLeaf Γ} (hν : Nesting.All (fun x => IsPer x.2) @ν) {ns : List Name}
@@ -2012,8 +1839,6 @@ theorem NestDesRel.isPer {sig : Signature} {ι : Interpretation} {n : Nat} (hd :
     (fun e x => Nest.All.rel₃ (fun _ hx => ⟨fun _ _ _ => hx.trans, fun _ _ h => h⟩) (hν e x))
     _ _ _ h₁ h₂
 
-/-- Destructors read at nestings have a unique equality of the abstractions for them, at given
-nestings of their variables. -/
 theorem NestDesRel.unique {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {sT sT' s : Quality} {Γ : Scope}
     {ν : Nesting NestLeaf Γ} {ns : List Name} {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ}
@@ -2023,9 +1848,8 @@ theorem NestDesRel.unique {sig : Signature} {ι : Interpretation} {n : Nat} (hd 
     ∀ o₁ o₂, S o₁ o₂ ↔ S' o₁ o₂ :=
   NestDesRel.congr hd ih h _ _ _ h' fun _ x => Nest.rel₃_refl (fun _ _ _ => .rfl) (ν x)
 
-/-- The equality of the terms of the fields of the constructors of a block, at relations `F X D` of
-the instances of its types `D` at the positions of the nestings of its fields, grows with `X` when
-they do: the premise of the properties of `(eq_μ)` and `(true_μ)`. -/
+/-- The premise of the properties of `(eq_μ)` and `(true_μ)`, for the relations and the truths
+alike. -/
 theorem TelRel.block_mono {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {j g k : Nat} {Δ : Scope} {α : Type}
     {Ts : List (DataType j g k Δ)} {s : Quality}
@@ -2040,9 +1864,6 @@ theorem TelRel.block_mono {sig : Signature} {ι : Interpretation} {n : Nat} (hd 
   TelRel.mono hd ih (hS X T hT c hc) _ _ _ (hS Y T hT c hc)
     (fun _ => Nest.map_rel₃ (fun D => hXY D) _) ts us
 
-/-- The equalities of the fields of the constructors of a block, graphs of telescopes whose
-recursive fields, at the instances `inst D`, have the equalities computed from the relations `X`,
-grow with these relations. -/
 theorem DataType.BlockMono.of_telRel {sig : Signature} {ι : Interpretation} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {j g k : Nat} {Δ : Scope}
     {Ts : List (DataType j g k Δ)} {s : Quality} {rec : Constructor j g k Δ → Nat → Nest Name}
@@ -2054,13 +1875,16 @@ theorem DataType.BlockMono.of_telRel {sig : Signature} {ι : Interpretation} {n 
   TelRel.block_mono hd ih (F := fun X D => (inst D, (X D).computed sig ι)) hS X Y
     fun D _ _ => TermRel.computed_mono (hXY D)
 
-/-- A type of a universe is not a proposition, in a signature whose names are distinct. -/
+/-! ### Level of the Types of the Universes
+
+A type of a universe of the relations of a level has one level and is not a proposition, in a
+signature whose names are distinct. -/
+
 theorem HasEq.univ_not_prop {sig : Signature} {ι : Interpretation} {v : Term 0 []} {n k : Nat}
     {R : TermRel} {b : Prop} (hd : sig.Distinct) (h : (levelRel sig ι n).univ v R)
     (h' : (levelRel sig ι k).prop v b) : False :=
   UnivRel.not_prop hd (levelRel_univ_iff.1 h) (levelRel_prop_iff.1 h')
 
-/-- The level of a type of a universe is unique, in a signature whose names are distinct. -/
 theorem HasEq.univ_level {sig : Signature} {ι : Interpretation} {v : Term 0 []} {n n' : Nat}
     {R R' : TermRel} (hd : sig.Distinct) (h : (levelRel sig ι n).univ v R)
     (h' : (levelRel sig ι n').univ v R') : n = n' :=
