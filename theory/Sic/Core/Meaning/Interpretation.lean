@@ -95,8 +95,7 @@ def Args.atLevels {k : Nat} {Γ : Scope} {ps : List Parameter} (ρ : Fin k → N
     Args 0 Γ ps :=
   ts.substLevels fun i => .ofNat (ρ i)
 
-/-- `ā[ρ]`: the arguments `ā` of an instance in which each level variable `i` has the value
-`ρ i`.
+/-- `ā[ρ]`: the arguments `ā` of an instance in which each level variable `i` has the value `ρ i`.
 RFC: `\mathsf{inst}_\rho` -/
 def InstanceArgs.atLevels {k : Nat} {Γ Δ : Scope} (ρ : Fin k → Nat) (as : InstanceArgs k Γ Δ) :
     InstanceArgs 0 Γ Δ :=

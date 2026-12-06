@@ -62,8 +62,8 @@ inductive HasEq (sig : Signature) (ι : Interpretation) (v : Term 0 []) (R : Ter
   /-- A type of the universe `U_n`.
   RFC: `\mathsf{eq}_{\mathsf{type}}` -/
   | univ (n : Nat) (h : (levelRel sig ι n).univ v R)
-  /-- A proposition of `Ω_n`, whose closed terms are all equal proofs when it is true, and none
-  when it is false.
+  /-- A proposition of `Ω_n`, whose closed terms are all equal proofs when it is true, and none when
+  it is false.
   RFC: `\mathsf{eq}_{\mathsf{true}}`
   RFC: `\mathsf{eq}_{\mathsf{false}}` -/
   | prop (n : Nat) (b : Prop) (h : (levelRel sig ι n).prop v b) (hR : ∀ t u, R t u ↔ b)
@@ -290,10 +290,10 @@ def ValidTelescopeΓ (sig : Signature) (ι : Interpretation) {Γ : Scope} {ps : 
     (ctx : Context 0 Γ) (Θ : Telescope 0 Γ ps) (κ : Universe 0) : Prop :=
   ValidEqTelescopeΓ sig ι ctx Θ Θ κ
 
-/-- `Σ ⊨ d̄[θ₁] ≡ d̄[θ₂] : κ` for the destructors `d̄` of a codata type: the destructors at the closed
-substitutions `θ₁` and `θ₂` of their scope are equal in the sort `κ`, given the instances `inst D`
-of the types of the block, the recursive destructors that `rs` gives and the destructors whose
-results have a position that `nested` gives.
+/-- `Σ ⊨ d̄[θ₁] ≡ d̄[θ₂] : κ` for the destructors `d̄` of a codata type: the destructors at the
+closed substitutions `θ₁` and `θ₂` of their scope are equal in the sort `κ`, given the instances
+`inst D` of the types of the block, the recursive destructors that `rs` gives and the destructors
+whose results have a position that `nested` gives.
 The destructors after a recursive destructor, or after one whose result has a position, do not
 depend on it.
 The Lean carries the closed substitutions of the scope of the destructors, as the equality of the

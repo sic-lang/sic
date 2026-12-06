@@ -248,9 +248,9 @@ inductive UnivRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
       UnivRel sig ι n below (.sort ⟨.prop, l⟩) fun P Q =>
         ∃ b₁ b₂, (below k (hk ▸ Nat.lt_succ_self k)).prop P b₁ ∧
           (below k (hk ▸ Nat.lt_succ_self k)).prop Q b₂ ∧ (b₁ ↔ b₂)
-  /-- `(ty_D)`: an instance of a data type of the signature in `U_n`, whose canonical terms are equal
-  by `(eq_μ)`, when the fields of the constructors of its block are telescopes in `U_n` whatever the
-  relations given at their positions.
+  /-- `(ty_D)`: an instance of a data type of the signature in `U_n`, whose canonical terms are
+  equal by `(eq_μ)`, when the fields of the constructors of its block are telescopes in `U_n`
+  whatever the relations given at their positions.
   RFC: `\mathsf{ty}_D` -/
   | data {decl : TypeDeclaration} {D : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -358,8 +358,8 @@ inductive TelRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Leve
   RFC: `\mathsf{ty}_{\Theta\varepsilon}` -/
   | nil {s : Quality} {rs : Nat → Nest NestLeaf} :
       TelRel sig ι n below s rs .nil FieldsRel.nil
-  /-- `(ty_Θ,)`: a first type without position, that computes to a type of a sort that `s_n`
-  bounds, whose terms are equal by `F`, and a rest that is a telescope for each term of it.
+  /-- `(ty_Θ,)`: a first type without position, that computes to a type of a sort that `s_n` bounds,
+  whose terms are equal by `F`, and a rest that is a telescope for each term of it.
   RFC: `\mathsf{ty}_{\Theta,}` -/
   | cons {s : Quality} {rs : Nat → Nest NestLeaf} {q : Grade} {p : Parameter}
       {ps : List Parameter} {A v : Term 0 []} {Θ : Telescope 0 [.var] ps} {F : TermRel}
@@ -398,8 +398,8 @@ inductive DesRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Leve
   | nil {s : Quality} {rs : Nat → Option TermRel} {Γ : Scope} {θ : Subst 0 [] Γ} :
       DesRel sig ι n below s rs .nil @θ fun _ _ => True
   /-- `(ty_d̄|)`: a destructor `d : (Θ ⊢ B ◀ ψ)` that is not recursive, whose arguments `Θ[θ]` are a
-  telescope in `U_n` and whose result type `B[θ, t̄]` computes, at equal arguments `t̄`, to a type of
-  a sort that `s_n` bounds, followed by destructors in the sort for each abstraction for `d`.
+  telescope in `U_n` and whose result type `B[θ, t̄]` computes, at equal arguments `t̄`, to a type
+  of a sort that `s_n` bounds, followed by destructors in the sort for each abstraction for `d`.
   RFC: `\mathsf{ty}_{\bar d|}` -/
   | cons {s : Quality} {rs : Nat → Option TermRel} {Γ : Scope} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q : Grade}
@@ -421,8 +421,8 @@ inductive DesRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Leve
       DesRel sig ι n below s rs (.cons (d := d) p q ς Θ B ψ ds) @θ fun o₁ o₂ =>
         AbstractionRel SΘ F (o₁ d ps) (o₂ d ps) ∧ G (o₁ d ps) o₁ o₂
   /-- `(ty_d̄rec)`: a recursive destructor `d : (Θ ⊢ B ◀ ψ)`, whose arguments `Θ[θ]` are a telescope
-  in `U_n` and whose results are equal by the relation that `rs` gives it, followed by destructors in
-  the sort that do not depend on `d`.
+  in `U_n` and whose results are equal by the relation that `rs` gives it, followed by destructors
+  in the sort that do not depend on `d`.
   RFC: `\mathsf{ty}_{\bar d\mathsf{rec}}` -/
   | recursive {s : Quality} {rs : Nat → Option TermRel} {Γ : Scope} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q : Grade}
@@ -531,10 +531,10 @@ inductive NestRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
 substitution `θ` of their scope, are in the sort of the quality `s` at the level `n`, and the
 abstractions for them are equal by `S`, where `ν` gives the nestings of the variables of their
 scope, those of the arguments of the parameters.
-The destructors after a destructor whose result has a position do not depend on it, as those after
-a recursive destructor, since the relations given at the positions are any relations: an
-abstraction that the equality of the result relates to another need not be related to itself, and
-the destructors after it would have no equality at it.
+The destructors after a destructor whose result has a position do not depend on it, as those after a
+recursive destructor, since the relations given at the positions are any relations: an abstraction
+that the equality of the result relates to another need not be related to itself, and the
+destructors after it would have no equality at it.
 The quality `sT` is that of the sorts of the types that the positions hold, as for the types.
 -/
 inductive NestDesRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : LevelRel.Below n) :
@@ -566,8 +566,8 @@ inductive NestDesRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : 
         AbstractionRel SΘ F (o₁ d ps) (o₂ d ps) ∧ G (o₁ d ps) o₁ o₂
   /-- `(ty_λ|λ)`: a destructor `d : (Θ ⊢ B ◀ ψ)` whose result has a position, whose arguments `Θ[θ]`
   are a telescope in `U_n` and whose result type `B[θ, t̄]` is, at equal arguments `t̄` and at the
-  nesting of `B`, a type of a sort that `s_n` bounds, followed by destructors in the sort that do not
-  depend on `d`.
+  nesting of `B`, a type of a sort that `s_n` bounds, followed by destructors in the sort that do
+  not depend on `d`.
   RFC: `\mathsf{ty}_{\lambda|\lambda}` -/
   | nested {sT s : Quality} {Γ : Scope} {ν : Nesting NestLeaf Γ} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q : Grade}

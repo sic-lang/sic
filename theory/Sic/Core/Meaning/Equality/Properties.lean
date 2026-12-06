@@ -246,16 +246,16 @@ def DataType.BlockTruthMono {j g k : Nat} {Δ : Scope} (Ts : List (DataType j g 
   ∀ B B' : Name → Prop, (∀ D, B D → B' D) → ∀ T ∈ Ts,
     ∀ c ∈ T.constructors, ∀ ts us, S B c ts us → S B' c ts us
 
-/-- The equalities `S X c` of the fields of the constructors `c` of the data types `Ts` are
-inverted by relations `Y` of the recursive fields that invert the relations `X`. -/
+/-- The equalities `S X c` of the fields of the constructors `c` of the data types `Ts` are inverted
+by relations `Y` of the recursive fields that invert the relations `X`. -/
 def DataType.BlockSymm {j g k : Nat} {Δ : Scope} (Ts : List (DataType j g k Δ))
     (S : (Name → TermRel) → Constructor j g k Δ → FieldsRel) : Prop :=
   ∀ X Y : Name → TermRel, (∀ D v w, X D v w → Y D w v) → ∀ T ∈ Ts,
     ∀ c ∈ T.constructors, ∀ ts us, S X c ts us → S Y c us ts
 
 /-- The equalities `S X c` and `S Y c` of the fields of the constructors `c` of the data types `Ts`
-compose into `S Z c` by relations `Z` of the recursive fields that compose the relations `X` and
-`Y` and, unlike those of `CodataType.BlockTrans`, also contain the relations `X`. -/
+compose into `S Z c` by relations `Z` of the recursive fields that compose the relations `X` and `Y`
+and, unlike those of `CodataType.BlockTrans`, also contain the relations `X`. -/
 def DataType.BlockTrans {j g k : Nat} {Δ : Scope} (Ts : List (DataType j g k Δ))
     (S : (Name → TermRel) → Constructor j g k Δ → FieldsRel) : Prop :=
   ∀ X Y Z : Name → TermRel, (∀ D u v w, X D u v → Y D v w → Z D u w) →

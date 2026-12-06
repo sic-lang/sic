@@ -275,8 +275,8 @@ theorem Level.value_ofNat {k : Nat} (ρ : Fin k → Nat) : (n : Nat) → (Level.
 theorem Level.ofNat_closedValue (l : Level 0) : Level.ofNat l.closedValue ≈ l :=
   Level.equal_closed_iff.2 (Level.value_ofNat _ _)
 
-/-- Relates the entries that the meaning of the signature gives at the values of their levels to
-the definitions that the reduction unfolds at the levels of their instances. -/
+/-- Relates the entries that the meaning of the signature gives at the values of their levels to the
+definitions that the reduction unfolds at the levels of their instances. -/
 theorem Term.substLevels_levelEquiv_atLevels {k : Nat} {Γ : Scope} (ls : Fin k → Level 0)
     (t : Term k Γ) : Term.LevelEquiv (t.substLevels ls) (t.atLevels fun i => (ls i).closedValue) :=
   Term.substLevels_levelEquiv (fun i => Level.equivalence.symm (Level.ofNat_closedValue (ls i))) t
@@ -306,8 +306,7 @@ theorem Val.LevelEquiv.apply {k : Nat} {Γ : Scope} {e : Scope.Entry} {v₁ v₂
   | .var y, hs => .var y hs
   | .term h, _ => h
 
-/-- Two substitutions of the first order that give each variable values equal up to their
-levels. -/
+/-- Two substitutions of the first order that give each variable values equal up to their levels. -/
 def Subst₀.LevelEquiv {k : Nat} {Γ Δ : Scope} (σ₁ σ₂ : Subst₀ k Γ Δ) : Prop :=
   ∀ {e : Scope.Entry} (x : Var Δ e), Val.LevelEquiv (σ₁ x) (σ₂ x)
 
