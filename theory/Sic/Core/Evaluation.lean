@@ -79,13 +79,10 @@ namespace Sic.Core
 
 open Sic.Grading Sic.Math
 
-/-- A value at run time: `↯`, the constructor of the case `i` of its block applied to the addresses
-of its fields, each at the multiplicity and the requirement of its field, the closure of a
-corecursor, with the addresses `E` of the cells of the `n` variables of its scope, its branches `P̄`
-and the addresses of its state, each at the multiplicity and the requirement of its entry, or the
-cell of a variable; the multiplicities bound the uses of the values through these positions, and the
-requirements their ownerships at run time; the cases and the addresses are counted from `0`, while
-the RFC counts them from `1`.
+/-- A value at run time.
+Each address that a value holds comes with the multiplicity and the requirement of its position,
+which bound the uses of the value at this address and its ownership at run time.
+The cases and the addresses are counted from `0`, while the RFC counts them from `1`.
 RFC: `\mathsf{syntax}_V` -/
 inductive Value where
   /-- `↯`. -/
@@ -102,9 +99,8 @@ inductive Value where
 /-- `H`: the heap, the value at each address, the first one at `0`. -/
 abbrev Heap : Type := List Value
 
-/-- `(H, bind_π̄(ℓ̄))`: the heap `H` followed by a cell for each address of `ℓ̄`, of the
-multiplicity at its position in `π̄`, which a binder allocates for its variables, at the addresses
-from `|H|`.
+/-- `(H, bind_π̄(ℓ̄))`: the heap `H` followed by the cells that a binder allocates for its variables,
+bound to the addresses `ℓ̄`.
 RFC: `\mathsf{bind}_H` -/
 def Heap.bind (H : Heap) (πs : List Multiplicity) (as : List Nat) : Heap :=
   H ++ List.zipWith Value.cell πs as
@@ -136,9 +132,8 @@ def Entry.compile (sig : Signature) (S : Set Grade) [DecidablePred (· ∈ S)] (
     else none
   | _ => none
 
-/-- `⌊Σ⌋_S`: the program of the signature `sig`, erased by the set of grades `S`, which gives the
-constant `f.{s̄; p̄}` the erasure of the body of `f` at this instance, in the last entry of `sig`
-that defines it in the mode `11ᵐ`.
+/-- `⌊Σ⌋_S`: the program of the signature `sig`, erased by the set of grades `S`, which takes each
+constant from the last entry of `sig` that defines it.
 RFC: `\mathsf{erase}_\Sigma` -/
 def Signature.compile (sig : Signature) (S : Set Grade) [DecidablePred (· ∈ S)] : Program :=
   fun f qs ps => sig.findSome? (Entry.compile sig S f qs ps)
@@ -160,13 +155,12 @@ def TargetCorecBranches.get {n : Nat} : TargetCorecBranches n → Nat →
   | .cons o b c πs ϱs πs' ϱs' ψ ς N _, 0 => some (o, ⟨b, c, πs, ϱs, πs', ϱs', ψ, ς, N⟩)
   | .cons _ _ _ _ _ _ _ _ _ _ Ns, i + 1 => Ns.get i
 
-/-- `H ⊢ unpack_k(x) = ℓ̄ ▶ π̄ ◀ ϱ̄`: the addresses of the `k` entries that the value at the address
-`x` packs, the first fields of `k` nested pairs, at the multiplicities and the requirements at which
-the pairs store them, each times those of the second fields that hold its pair, the pairs ending
-with a constructor without field. -/
+/-- `H ⊢ unpack_k(x) = ℓ̄ ▶ π̄ ◀ ϱ̄`: the addresses of the `k` entries of a state that the value at
+the address `x` packs in nested pairs, with the multiplicities and the requirements at which the
+pairs store them. -/
 inductive Unpack : Heap → Nat → Nat → List Multiplicity → List Multiplicity → List Nat → Prop where
-  /-- No entry: the end of the pairs, a constructor without field, the unit of the prelude, whose
-  value is never read, so that it must hold nothing; the evaluation is stuck otherwise.
+  /-- No entry: the end of the pairs, the unit of the prelude, which holds nothing since its value
+  is never read.
   RFC: `\mathsf{unpack}_\Downarrow.0` -/
   | zero {H : Heap} {x i : Nat} (h : H[x]? = some (.ctor i [] [] [])) : Unpack H 0 x [] [] []
   /-- A pair of an entry and of the others.
@@ -177,11 +171,7 @@ inductive Unpack : Heap → Nat → Nat → List Multiplicity → List Multiplic
       Unpack H (k + 1) x (π :: πs.map (π' * ·)) (ϱ :: ϱs.map (ϱ' * ·)) (y :: ss)
 
 /-- `H ⊢ ⟨E; P̄⟩ ↻_k w ◀ ψ ⇓ v; H'`: the value at the address `w` that the branch of a destructor of
-the ownership at run time `ψ` of its result gives, resumed: itself when the branch resumes no
-state, a new closure of the same branches from the state of `k` entries that `next` packs, each at
-the multiplicity and the requirement at which the pack stores it, times those of the field of
-`next`, or from `k` erased entries, which stand at the address of the new state without reading it,
-at the multiplicity and the requirement `0`, or the term already built that `done` holds. -/
+the ownership at run time `ψ` of its result gives, resumed into the value `v` of the observation. -/
 inductive EvalResume : Heap → (n : Nat) → List Nat → TargetCorecBranches n → Resumption →
     {c : Nat} → ResultOwnership Multiplicity c → Nat → Nat → Heap → Prop where
   /-- The branch resumes no state.
@@ -196,9 +186,8 @@ inductive EvalResume : Heap → (n : Nat) → List Nat → TargetCorecBranches n
       (hs : Unpack H k x πs ϱs ss) :
       EvalResume H n E Ps (.unpack k) ψ w H.length
         (H ++ [.corec n E Ps (πs.map (π * ·)) (ϱs.map (ϱ * ·)) ss])
-  /-- `next(x)`, for an erased state: a new closure whose `k` entries stand at the address `x`,
-  which is not read, at the multiplicity `0`, the multiplicity of the field of `next`, so that the
-  state is never used, and at the requirement `0`; the evaluation is stuck otherwise.
+  /-- `next(x)`, for an erased state: a new closure whose entries stand at the address `x`, at the
+  multiplicity `0`, so that the state is never used.
   RFC: `\mathsf{resume}_\Downarrow.\text{↯}` -/
   | erased {H : Heap} {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n} {c : Nat}
       {ψ : ResultOwnership Multiplicity c} {ϱ : Multiplicity} {k w x : Nat}
@@ -206,10 +195,8 @@ inductive EvalResume : Heap → (n : Nat) → List Nat → TargetCorecBranches n
       EvalResume H n E Ps (.erased k) ψ w H.length
         (H ++ [.corec n E Ps (List.replicate k .zero) (List.replicate k .zero)
           (List.replicate k x)])
-  /-- `done(x)`: the term already built `x`, whose field has a multiplicity other than `0`, so that
-  the value that it gives is one that it may use, and a requirement that gives it at least the
-  constant of the ownership of the result, `ω` when it has none, which the observation gives it; the
-  evaluation is stuck otherwise.
+  /-- `done(x)`: the term already built `x`, whose field lets the branch use its value and gives it
+  the ownership that the observation gives the result.
   RFC: `\mathsf{resume}_\Downarrow.\mathsf{done}` -/
   | done {H : Heap} {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n} {c : Nat}
       {ψ : ResultOwnership Multiplicity c} {π ϱ : Multiplicity} {o : Resumption} {w x : Nat}
@@ -217,10 +204,9 @@ inductive EvalResume : Heap → (n : Nat) → List Nat → TargetCorecBranches n
       (hϱ : ψ.constant.getD .omega ≤ ϱ) : EvalResume H n E Ps o ψ w x H
 
 /-- `recursions_{w̄,π̄'}(l)`: the multiplicity of the recursions that a branch of a recursor runs on
-its field at the position `l`, the multiplicity in `π̄'` of the binder of each recursive result
-whose field in `w̄` is `l`, times the factor of the result: the recursion runs once, but its result
-is read as its binder allows, each read using the value that the recursion builds from the field,
-and a nested result uses the field as often as its shape allows at each read.
+its field at the position `l`.
+A recursion runs once, but each read of its result, as its binder allows, uses the value that it
+builds from the field, as often as the factor of the result says.
 RFC: `\mathsf{recursions}_{\bar w, \bar\pi', l}` -/
 def recursionsAt : List RecursiveResult → List Multiplicity → Nat → Multiplicity
   | k :: ks, π :: πs, l =>
@@ -247,8 +233,9 @@ mutual
 /-- `𝒫; ϖ; H; E ⊢ M ⇓ a; H'; R`: the term `M` of the target language evaluates, at the weight `ϖ`,
 in the environment `E` of the addresses of the cells of its variables, the last one first, and the
 heap `H`, to the address `a` of its value in the heap `H'`, reading the cells `R`, in order, one for
-each access to a variable; the weight is the multiplicity of the uses of the value, so that each
-cell that the run allocates has the multiplicity of its binder times the weight.
+each access to a variable.
+The weight is the multiplicity of the uses of the value, so that each cell that the run allocates
+has the multiplicity of its binder times the weight.
 Its counterpart in ADE is for the weight.
 
 ADE: [`∣_∣≡_`][ADE], in `Graded/Heap/Untyped.agda`. -/
@@ -319,17 +306,11 @@ inductive EvalAll (P : Program) : {n : Nat} → Multiplicity → Heap → List N
       EvalAll P ϖ H₁ E (.cons π ϱ M Ms) (a :: as) H₃ (R₁ ++ R₂)
 
 /-- `𝒫; ϖ; H; E ⊢ rec_ρ a ◀ ϱ with N̄ ⇓ b; H'; R`: the recursor of the multiplicity `ρ`, of the
-requirement `ϱ` of the recursion of its block, with the branches `N̄`, in the environment `E`, at
-the weight `ϖ`, eliminates the value at the address `a`, a constructor: the branch of its case
-evaluates, with cells for its fields and its recursive results, each the recursor on its field, the
-corecursor of a nested result or `↯` when it is erased, at the weight times the multiplicity of its
-binder, at the multiplicities of its binders times the weight; the uses that the branch makes of
-each field, by its cell and by the recursions on it, must be within the uses that the constructor
-allows, `ρ` times the multiplicity of the field, the coefficient of the ownership that the branch
-gives the variable of each field within the requirement of the field times these uses, and the
-requirement `ϱ`, which the branches assume of the term of each level of the recursion, within the
-requirement times these uses of each field on which the recursor computes a result, a recursion
-being a use of the field, and the evaluation is stuck otherwise. -/
+requirement `ϱ` of the recursion of its block, with the branches `N̄`, eliminates the constructor at
+the address `a` by the branch of its case.
+The evaluation is stuck when the branch uses a field, by its cell and by the recursions on it, more
+than the constructor allows, or assumes of a field or of the term of a level of the recursion more
+ownership than the requirement of the field allows. -/
 inductive EvalRec (P : Program) : {n : Nat} → Multiplicity → Heap → List Nat → Multiplicity →
     Multiplicity → TargetBranches n → Nat → Nat → Heap → List Nat → Prop where
   /-- RFC: `\iota_\Downarrow` -/
@@ -352,10 +333,7 @@ inductive EvalRec (P : Program) : {n : Nat} → Multiplicity → Heap → List N
       EvalRec P ϖ H₁ E ρ ϱ Ns a v H₃ (R₁ ++ R₂)
 
 /-- `𝒫; ϖ; H; E ⊢ rec_ρ ā ◀ ϱ with N̄ ← w̄ ▶ π̄' ⇓ b̄; H'; R`: the recursive results of a branch, in
-order, each at the weight `ϖ` times the multiplicity of its binder in `π̄'`: the recursor on the
-field at its position in `ā`, the corecursor of a nested result, which captures the scope of the
-recursor with a cell for its field, of the multiplicity of the uses that the corecursor makes of the
-field, or `↯` when it is erased. -/
+order, each at the weight `ϖ` times the multiplicity of its binder in `π̄'`. -/
 inductive EvalResults (P : Program) : {n : Nat} → Multiplicity → Heap → List Nat → Multiplicity →
     Multiplicity → TargetBranches n → List Nat → List RecursiveResult → List Multiplicity →
     List Nat → Heap → List Nat → Prop where
@@ -379,8 +357,9 @@ inductive EvalResults (P : Program) : {n : Nat} → Multiplicity → Heap → Li
       (hs : EvalResults P ϖ H₂ E ρ ϱ Ns as ks πs rs H₃ R₂) :
       EvalResults P ϖ H₁ E ρ ϱ Ns as (.field j :: ks) (π :: πs) (r :: rs) H₃ (R₁ ++ R₂)
   /-- The corecursor of the shape `σ` on the field at the position `l`, `n.Ξ`, in the scope of the
-  recursor with a cell for the field, then the others; the variable `x` of the field, which the
-  RFC names apart from the scope, is the de Bruijn index `0`.
+  recursor with a cell for the field, then the others.
+  The variable `x` of the field, which the RFC names apart from the scope, is the de Bruijn index
+  `0`.
   RFC: `\mathsf{results}_\Downarrow.\mathsf{nest}` -/
   | nested {ϖ : Multiplicity} {n : Nat} {H₁ H₂ H₃ : Heap} {E : List Nat} {ρ ϱ : Multiplicity}
       {Ns : TargetBranches n} {as : List Nat} {l a r : Nat} {σ : Shape}
@@ -391,18 +370,12 @@ inductive EvalResults (P : Program) : {n : Nat} → Multiplicity → Heap → Li
       (hs : EvalResults P ϖ H₂ E ρ ϱ Ns as ks πs rs H₃ R₂) :
       EvalResults P ϖ H₁ E ρ ϱ Ns as (.nested l σ :: ks) (π :: πs) (r :: rs) H₃ (R₁ ++ R₂)
 
-/-- `𝒫; ϖ; H ⊢ a.dᵢ(b̄ ▶ π̄ ◀ ϱ̄) ◀ ψ ◀ ς ⇓ c; H'; R`: the observation by the destructor of the case
-`i`, of the ownership at run time `ψ` of its result and requiring the ownership at run time `ς` of
-the value that it observes, at the weight `ϖ`, applied to the arguments at the
-addresses `b̄`, at the multiplicities `π̄` and the requirements `ϱ̄`, of the value at the address
-`a`, a closure: the branch of the case evaluates in the environment of the closure, with cells for
-its state and the arguments, at the multiplicities of its binders times the weight, and its value is
-resumed when the branch resumes a state; the uses that the branch makes of each entry of the state
-and of each argument, by its cell, must be within the uses that the closure or the observation
-allows, the ownership that it gives each entry of the state within the requirement of the entry,
-the requirement that it assumes of each argument within the one that the observation passes, the
-ownership of its result the one that the observation expects, and the ownership that it assumes of
-the value within the one that the observation requires, and the evaluation is stuck otherwise. -/
+/-- `𝒫; ϖ; H ⊢ a.dᵢ(b̄ ▶ π̄ ◀ ϱ̄) ◀ ψ ◀ ς ⇓ c; H'; R`: the observation of the closure at the address
+`a` by the destructor of the case `i`, of the ownership at run time `ψ` of its result and requiring
+the ownership at run time `ς` of the closure, applied to the arguments at the addresses `b̄`, at the
+multiplicities `π̄` and the requirements `ϱ̄`.
+The evaluation is stuck when the branch of the case uses an entry of its state or an argument more
+than the closure or the observation allows, or assumes ownerships that they do not give. -/
 inductive EvalObs (P : Program) : Multiplicity → Heap → Nat → Nat → {c : Nat} →
     ResultOwnership Multiplicity c → Multiplicity → List Multiplicity → List Multiplicity →
     List Nat → Nat → Heap → List Nat → Prop where

@@ -48,11 +48,9 @@ def Shape.argVar (m c : Nat) (k : Fin c) : Fin (m + (0 + c)) :=
 mutual
 
 /-- `branches_{ρ,ϱ}(Ξ, O, N̄)`: the branches built from the shape `Ξ` for the recursor
-`rec_ρ · ◀ ϱ with N̄` on the observations of the term `O`, the path from the field: the branch of
-each destructor, without state, binds its arguments and observes `O` by the destructor that it
-lifts, at these arguments, then gives the result of this observation, or `↯` when the destructor is
-never observed at run time; the term and the branches are shifted under the arguments, which the RFC
-names by fresh variables instead.
+`rec_ρ · ◀ ϱ with N̄` on the observations of the term `O`, the path from the field.
+The term and the branches are shifted under the arguments, which the RFC names by fresh variables
+instead.
 RFC: `\mathsf{branches}_\Xi` -/
 def Shape.branches {m : Nat} (ρ ϱ : Multiplicity) : Shape → Target m → TargetBranches m →
     TargetCorecBranches m
@@ -66,10 +64,9 @@ def Shape.branches {m : Nat} (ρ ϱ : Multiplicity) : Shape → Target m → Tar
           (Ns.rename (TargetRen.shift m (0 + c))))
       (rest.branches ρ ϱ M Ns)
 
-/-- `body_{ρ,ϱ}(Υ, O, N̄)`: the result of the observation `O` of a field: the recursor
-`rec_ρ O ◀ ϱ with N̄` for `⋆_Z`, or `rec_0 target(Z) ◀ ϱ with N̄` on the term of the skeleton `Z`
-of the motive when `ρ` is `0`, as the erasure of a recursor on an erased term, and the corecursor
-without state of the next lifting, whose branches observe `O` in turn, for its shape.
+/-- `body_{ρ,ϱ}(Υ, O, N̄)`: the result of the observation `O` of a field.
+When `ρ` is `0`, the recursor runs on the term of the skeleton of the motive, as the erasure of a
+recursor on an erased term.
 RFC: `\mathsf{body}_\Upsilon` -/
 def Shape.Next.body {m : Nat} (ρ ϱ : Multiplicity) : Shape.Next → Target m → TargetBranches m →
     Target m

@@ -31,8 +31,8 @@ ADE have no reaches: their usage states no uniqueness.
 
 namespace Sic.Grading
 
-/-- `⌈π⌉`: the references that a position of the multiplicity `π` makes to its value, none for `0`,
-whose position is never read, and one otherwise.
+/-- `⌈π⌉`: the references that a position of the multiplicity `π` makes to its value, none when the
+position is never read.
 RFC: `\mathsf{refs}_\pi` -/
 def Multiplicity.references : Multiplicity → Multiplicity
   | .zero => .zero
@@ -47,9 +47,8 @@ namespace Sic.Core
 
 open Sic.Grading Sic.Math
 
-/-- `g`: an annotation of the heap, which gives the closure at each address, of a scope of `n`
-variables, the ownership `φ_ℓ` and the usage `δ_ℓ` of its scope, those of the corecursor that built
-it, which its value does not hold.
+/-- `g`: an annotation of the heap, which gives each closure the ownership and the usage of its
+scope, those of the corecursor that built it, which its value does not hold.
 RFC: `\mathsf{annotation}_H` -/
 structure Heap.Annotation where
   /-- `φ_ℓ`: the ownership of the scope of the closure at the address `ℓ`. -/
@@ -99,8 +98,7 @@ inductive Heap.PositionsReach (H : Heap) (g : Heap.Annotation) :
       Heap.PositionsReach H g (π :: πs) (ℓ :: as) ((π.references ·ᶜ U₁) +ᶜ U₂)
 
 /-- `H; g ⊢ E ⇝_ν U`: a term that reads the variables of the environment `E`, the last one first, as
-`ν` allows, refers to the addresses as `U` counts: `ν(x)` reads of the cell of `x`, each referring
-to the cell and to its value. -/
+`ν` allows, refers to the addresses as `U` counts. -/
 inductive Heap.EnvReach (H : Heap) (g : Heap.Annotation) :
     {n : Nat} → List Nat → MultiplicityVector n → Demand → Prop where
   /-- The empty environment refers to nothing.

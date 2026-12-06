@@ -64,8 +64,7 @@ theorem Shape.Motive.AllOf.length_eq {ms' : List Shape.Motive} {ms : List (Lifti
   have := congrArg List.length h
   rwa [List.length_map, List.length_map] at this
 
-/-- The shapes `ν` of the variables follow the lifting `ρ`: a variable lifted has a shape, which
-carries the factor and the ownership of its motive, and the others have no position. -/
+/-- The shapes `ν` of the variables follow the lifting `ρ`. -/
 def Lifting.Shapes {Γ' Γ : Scope} (ρ : Lifting k Γ' Γ) (ν : Nesting Shape.Motive Γ) : Prop :=
   ∀ {a : Scope.Entry} (x : Var Γ a), (ρ.motive x = none ∧ ν x = .plain) ∨
     ∃ (y : Var Γ' a.motive) (m : Lifting.Result k) (m' : Shape.Motive),

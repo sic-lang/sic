@@ -48,14 +48,14 @@ inductive Shape : Type where
       (ψ : ResultOwnership Multiplicity c) (ς : Multiplicity) (ψ₀ : ResultOwnership Multiplicity c)
       (ς₀ : Multiplicity) (next : Shape.Next) (rest : Shape) : Shape
 
-/-- `Υ`: the shape of the result of a lifted destructor, `⋆_Z`, the recursor itself, when its type
-lifted is a motive, with the skeleton `Z` of this motive, on whose term the recursor of the
-multiplicity `0` runs instead of the observation, or the shape of the next lifting, when it is an
-instance of a lifting; a shape is a shape of a result in the RFC, and a case of its own here, since
-Lean has no subtypes of inductive types.
+/-- `Υ`: the shape of the result of a lifted destructor, the recursor itself when its type lifted is
+a motive, or the shape of the next lifting when it is an instance of a lifting.
+A shape of a lifting is a shape of a result in the RFC, and a case of its own here, since Lean has
+no subtypes of inductive types.
 RFC: `\mathsf{syntax}_\Upsilon` -/
 inductive Shape.Next : Type where
-  /-- `⋆_Z`. -/
+  /-- `⋆_Z`: the recursor itself, with the skeleton `Z` of the motive, on whose term the recursor
+  of the multiplicity `0` runs instead of the observation. -/
   | recursor (K : Skeleton) : Shape.Next
   /-- `Ξ`. -/
   | lifting (σ : Shape) : Shape.Next
@@ -72,8 +72,7 @@ def Shape.drop : Nat → Shape → Shape
 mutual
 
 /-- `factor(Ξ)`: the factor of a shape, the multiplicity by which the uses of the scope by the
-recursive result that it shapes are multiplied: the meet of the multiplicities at run time of its
-destructors times the factors of their results, and `0` without destructor, which is never
+recursive result that it shapes are multiplied, `0` for a shape without destructor, which is never
 observed.
 RFC: `\mathsf{factor}_\Xi` -/
 def Shape.factor : Shape → Multiplicity
@@ -94,12 +93,9 @@ end
 
 mutual
 
-/-- `Ξ fits ρ`: the shape fits the recursor of the multiplicity `ρ`: the multiplicity at run time of
-each argument of each lifted destructor is within `ρ` times the multiplicity at run time of the
-destructor times the factor of its result times the multiplicity of the argument in the observation,
-at every depth, as the lifting scales the arguments of the destructors that it lifts, since the
-observation by the lifted destructor reads its arguments as many times as the recursor reads the
-observation that it builds, and a destructor never observed reads none.
+/-- `Ξ fits ρ`: the shape fits the recursor of the multiplicity `ρ`, at every depth, since the
+observation by a lifted destructor reads its arguments as many times as the recursor reads the
+observation that it builds.
 RFC: `\mathsf{fits}_\Xi` -/
 def Shape.Fits (ρ : Multiplicity) : Shape → Prop
   | .nil => True

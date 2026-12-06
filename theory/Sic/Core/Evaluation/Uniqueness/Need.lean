@@ -17,11 +17,8 @@ namespace Sic.Core
 
 open Sic.Grading Sic.Math
 
-/-- The references that the recursions of a branch of a recursor of the multiplicity `ρ` need, for
-each recursive result that it computes, on the field at the position `l`, what its value refers to:
-one reference to the field, unless `ρ` is `0`, and the reads of the scope by the branches, `U_χ`,
-for a result of the recursor, and the reads of the field and of the scope by the corecursor of a
-nested result, `factor(σ) · ρ` and `factor(σ)` times. -/
+/-- The references that the recursions of a branch of a recursor of the multiplicity `ρ` need, what
+the values of the results that it computes refer to. -/
 def Demand.need (ρ : Multiplicity) (Us : List Demand) (Uχ : Demand) :
     List RecursiveResult → Demand
   | [] => 𝟘ᵛ

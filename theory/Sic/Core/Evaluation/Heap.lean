@@ -20,8 +20,7 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-- `H ⊑ H'`: the heap `H'` extends the heap `H`, with the same value at each address of `H`, as
-the list `H` is a prefix of `H'`.
+/-- `H ⊑ H'`: the heap `H'` extends the heap `H`, with the same value at each address of `H`.
 RFC: `\sqsubseteq_H` -/
 abbrev Heap.Extends (H H' : Heap) : Prop := H <+: H'
 

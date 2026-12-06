@@ -30,17 +30,15 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-- `w`: the recursive result of a branch of a recursor of the target language: `erased`, the RFC's
-`⊥`, when the result is erased, `field l` when it is the recursor on the recursive field `l`, and
-`nested l σ` when it is the corecursor of a lifting, of the shape `σ`, on the nested field `l`; the
-positions are counted from `0`, while the RFC counts them from `1`.
+/-- `w`: the recursive result of a branch of a recursor of the target language.
+The positions are counted from `0`, while the RFC counts them from `1`.
 RFC: `\mathsf{syntax}_w` -/
 inductive RecursiveResult where
-  /-- `⊥`. -/
+  /-- `⊥`: the result is erased. -/
   | erased
-  /-- `l`. -/
+  /-- `l`: the recursor on the recursive field `l`. -/
   | field (l : Nat)
-  /-- `n.Ξ`. -/
+  /-- `n.Ξ`: the corecursor of a lifting, of the shape `σ`, on the nested field `l`. -/
   | nested (l : Nat) (σ : Shape)
 
 /-- The position of the field on which a result recurses, by the recursor on the field itself or by
@@ -50,8 +48,7 @@ def RecursiveResult.fieldPosition : RecursiveResult → Option Nat
   | .erased => none
 
 /-- The factor of a result, the multiplicity by which it multiplies the uses of the scope by the
-recursion that computes it: `0` when it is erased, `1` for the recursor itself, and the factor of
-the shape of a nested result.
+recursion that computes it.
 RFC: `\mathsf{factor}_w` -/
 def RecursiveResult.factor : RecursiveResult → Multiplicity
   | .erased => .zero
@@ -61,9 +58,7 @@ def RecursiveResult.factor : RecursiveResult → Multiplicity
 /-! ## Recursive Results of a Block -/
 
 /-- What computes the recursive result of the field at the position `l`, whose nesting has a
-position: the recursor on the field itself when it is recursive, of the type `D` of the block that
-`recursion` gives, the corecursor of the lifting of its type when its type has the shape `shape`,
-and nothing otherwise, in a term that no rule types. -/
+position. -/
 def RecursiveResult.ofField (recursion : Option Name) (shape : Option Shape) (l : Nat) :
     RecursiveResult :=
   match recursion, shape with
@@ -74,8 +69,7 @@ def RecursiveResult.ofField (recursion : Option Name) (shape : Option Shape) (l 
 /-- `w̄`: the recursive results of the fields of the constructor `con` at the instance `I`, in a
 block whose types are named `names`, for a recursor of the variables `v` whose results that are
 motives have the ownership `χ`, at the instance of the qualities `qs` and of the grades `ps`, in
-the signature `sig`: one for each field whose nesting has a position, in order, what computes it,
-the shapes of the nested fields read in the mode `11ᵐ` on the axis of the uses at run time. -/
+the signature `sig`. -/
 def Constructor.recursiveResults {j g k' : Nat} {Δ : Scope} (sig : Signature)
     (v : Lifting.Variables) (names : List Name) (qs : List Quality) (ps : List Grade) (χ : Grade)
     (con : Constructor j g k' Δ) (I : Instance j g) : List RecursiveResult :=
@@ -110,7 +104,7 @@ recursor, for a recursor of the variables `v`, which are the quality `s_C` of th
 motives, its grade `r` and the requirement `ς` of the lifted destructors, whose results that are
 motives have the ownership `χ`, at the instance of the qualities `qs` and of the grades `ps`, in the
 last entry of the signature that declares the block, which the erasure of a recursor reads to tell
-what computes each recursive result, and none when no entry declares it.
+what computes each recursive result.
 RFC: `\mathsf{results}_c` -/
 def Signature.recursiveResults (sig : Signature) (D : Name) (qs : List Quality) (ps : List Grade)
     (v : Lifting.Variables) (χ : Grade) : List (List RecursiveResult) :=

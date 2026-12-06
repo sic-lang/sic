@@ -67,17 +67,15 @@ inductive Heap.Claims (H : Heap) (g : Heap.Annotation) : Nat → Nat → Prop wh
       (hb : Heap.Claims H g a b) : Heap.Claims H g c b
 
 /-- `H; g ⊢ E ⊳_{φ;ν} b`: a term that owns the variables of the environment `E` as `φ` gives and
-reads them as `ν` allows claims the address `b`, which the cell of a variable that it owns alone and
-reads claims.
+reads them as `ν` allows claims the address `b` through them.
 RFC: `\mathsf{claim}_E` -/
 def Heap.EnvClaims (H : Heap) (g : Heap.Annotation) {n : Nat} (E : List Nat)
     (φ ν : MultiplicityVector n) (b : Nat) : Prop :=
   ∃ (x : Fin n) (c : Nat), E[(x : Nat)]? = some c ∧ φ x = .one ∧ ν x ≠ .zero ∧
     Heap.Claims H g c b
 
-/-- `⊢_Ω H ◀ g`: the annotation `g` is valid for the heap `H`: the branches of each closure have
-their ownership under the ownership of its scope, given the ownership `Ω` of each constant, and
-their usage under the usage of its scope.
+/-- `⊢_Ω H ◀ g`: the annotation `g` is valid for the heap `H`, given the ownership `Ω` of each
+constant.
 RFC: `\mathsf{valid}_g` -/
 def Heap.Annotation.Valid (Ω : Name → Multiplicity) (H : Heap) (g : Heap.Annotation) : Prop :=
   ∀ ℓ n E Ps πs ϱs as, H[ℓ]? = some (.corec n E Ps πs ϱs as) →

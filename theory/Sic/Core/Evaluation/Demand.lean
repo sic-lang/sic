@@ -45,7 +45,7 @@ RFC: `\mathsf{unit}_D` -/
 def Demand.unit (c : Nat) : Demand := fun c' => if c' = c then .one else .zero
 
 /-- `#R`: the uses of the trace `R`, which gives each address the multiplicity of the number of its
-reads in `R`, `0`, `1`, or `ω` for more than one.
+reads in `R`.
 RFC: `\mathsf{uses}_R` -/
 def Demand.uses (R : List Nat) : Demand := fun c =>
   match R.count c with
@@ -88,7 +88,7 @@ inductive Heap.PositionsDemand (H : Heap) : List Multiplicity → List Nat → D
       Heap.PositionsDemand H (π :: πs) (ℓ :: as) ((π ·ᶜ D₁) +ᶜ D₂)
 
 /-- `H ⊢ E ▶_ν D`: a term that reads the variables of the environment `E`, the last one first, as
-`ν` allows, reads the cells as `D` allows: `ν(x)` reads of the cell of `x`, each using its value. -/
+`ν` allows, reads the cells as `D` allows. -/
 inductive Heap.EnvDemand (H : Heap) : {n : Nat} → List Nat → MultiplicityVector n → Demand → Prop
     where
   /-- The empty environment reads no cell.
@@ -105,7 +105,7 @@ inductive Heap.EnvDemand (H : Heap) : {n : Nat} → List Nat → MultiplicityVec
 end
 
 /-- `new_H(H, H')`: the multiplicities of the cells that a run from the heap `H` to the heap `H'`
-allocates, `0` at every other address.
+allocates.
 RFC: `\mathsf{new}_H` -/
 def Demand.allocated (H H' : Heap) : Demand := fun c =>
   if H.length ≤ c then
@@ -120,8 +120,7 @@ RFC: `\mathsf{usage}_{\mathcal{P}}` -/
 def Program.Usage (P : Program) : Prop :=
   ∀ f qs ps M, P f qs ps = some M → Target.Usage (𝟘ᵛ : MultiplicityVector 0) M
 
-/-- `data_H(ℓ)`: the value at the address `ℓ` holds no closure, `↯` or a constructor whose fields
-are such values. -/
+/-- `data_H(ℓ)`: the value at the address `ℓ` holds no closure. -/
 inductive Heap.IsData (H : Heap) : Nat → Prop where
   /-- `↯`.
   RFC: `\mathsf{data}_\ell.\text{↯}` -/

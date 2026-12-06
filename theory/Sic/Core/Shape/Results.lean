@@ -65,8 +65,8 @@ variable {k : Nat}
 
 /-! ## Shapes of the Types Lifted -/
 
-/-- What a type lifted gives the recursive result that it is the type of: the shape `Υ` of this
-result, its factor `π` and its ownership `χ'`, as grades, as the lifting gives them. -/
+/-- What a type lifted gives the recursive result that it is the type of, as the lifting gives
+it. -/
 structure Shape.Motive where
   /-- The shape `Υ` of the recursive result. -/
   next : Shape.Next
@@ -81,7 +81,7 @@ the factor and the ownership of its motive, when the signature declares this lif
 abbrev Shape.Lookup : Type :=
   Name → List Quality → List Grade → List (Nat × Shape.Motive) → Option (Shape × Grade)
 
-/-- The shape of a variable whose nesting is `n`: the shape of a position, none for the others. -/
+/-- The shape of a variable whose nesting is `n`. -/
 def Nest.motive : Nest Shape.Motive → Option Shape.Motive
   | .direct m => some m
   | _ => none
@@ -90,11 +90,7 @@ mutual
 
 /-- The shape of the recursive result of a term of the type `A`, whose nesting is `n`, where
 `lookup` gives the shapes of the liftings, `block` the shapes of the types of the block and `ν`
-those of the variables lifted, as `Term.Lifts` lifts it: a variable lifted, applied to arguments,
-has its shape, an instance of a type of the block at a position that holds it has the shape of this
-type, and an instance of another declared type, of which an argument at least is lifted and each
-argument whose nesting has a position has a shape, the shape of the lifting of this type at the
-positions and the shapes of these arguments, of the ownership `11ᵖ`.
+those of the variables lifted, as `Term.Lifts` lifts it.
 RFC: `\mathsf{shape}_A` -/
 def Term.shape (v : Lifting.Variables) (lookup : Shape.Lookup) (block : Name → Option Shape.Motive)
     {Γ : Scope} (ν : Nesting Shape.Motive Γ) (n : Nest Name) : Term k Γ → Option Shape.Motive
@@ -110,10 +106,8 @@ def Term.shape (v : Lifting.Variables) (lookup : Shape.Lookup) (block : Name →
 termination_by structural A => A
 
 /-- The positions and the shapes of the arguments `ā` of an instance that are lifted, whose nestings
-are `ns`, the last one first, the first argument first, as `InstanceArgs.Lifts` lifts them: the
-position of an argument is the number of the arguments before it; an argument without shape is
-not lifted when its nesting has no position, and the arguments have no shapes when its nesting has
-one, since the lifting lifts it.
+are `ns`, the last one first, the first argument first, as `InstanceArgs.Lifts` lifts them.
+The position of an argument is the number of the arguments before it.
 RFC: `\mathsf{shape}_{\bar a}` -/
 def InstanceArgs.shapes (v : Lifting.Variables) (lookup : Shape.Lookup)
     (block : Name → Option Shape.Motive) {Γ : Scope} (ν : Nesting Shape.Motive Γ) :
@@ -134,10 +128,7 @@ end
 /-- The shape of the lifting of the type `D` whose destructors are `d̄`, checked in the mode `m`,
 on the axis `ax` of the grades, where `ν` gives the shapes of the variables lifted, and the meet of
 the grades of its destructors times the factors of their results, absent without destructor, as
-`Destructors.Lifts` and `Destructors.Factor` give them: a destructor whose result has a shape is
-kept, at the case that the signature gives it, and the others are not; the multiplicities of the
-shape are those of the grades on the axis, the uses at run time or all the uses, and the arguments
-of the lifted destructor are used as the mode `m` gives its grade.
+`Destructors.Lifts` and `Destructors.Factor` give them.
 The axis `β` of the grades is the function `ax : Grade → Multiplicity`, `Grade.run` or
 `Grade.total`: an axis reads each grade on one of its multiplicities, which is what a projection of
 a grade does, so the walk applies the projection itself, with no name of the axis to decode.
@@ -171,11 +162,8 @@ def Shape.motives {Δ : Scope} (ms : List (Nat × Shape.Motive)) : Nesting Shape
     | none => .plain
 
 /-- The shapes of the liftings that the entries of a signature declare, checked in the mode `m`, on
-the axis `ax` of the grades: the shape of the lifting of the type `D` at the positions of `ms`, at
-the instance of the qualities `qs` and of the grades `ps`, is that of the destructors of `D` at this
-instance, where the parameters at these positions have the shapes of `ms`, which reads the
-declaration of `D`, its cases and the shapes of the liftings in the entries before the lifting, so
-that the shape does not depend on the entries after it.
+the axis `ax` of the grades, each read from the entries before its lifting, so that it does not
+depend on the entries after it.
 RFC: `\mathsf{shape}_\Sigma` -/
 def Signature.shapes (v : Lifting.Variables) (m : Mode) (ax : Grade → Multiplicity) :
     Signature → Shape.Lookup
@@ -199,25 +187,21 @@ termination_by structural sig => sig
 
 /-- The shapes of the types of the block whose names are `names`, for a recursor whose results that
 are motives have the ownership `χ`, at the instance of the qualities `qs` and of the grades `ps`:
-the recursor itself, on the term of the skeleton of the type when its multiplicity is `0`, of the
-factor `11ᵖ` and of the ownership `χ`, as the lifting of the block gives them, and none for the
-other names.
+the recursor itself, as the lifting of the block gives it.
 RFC: `\mathsf{shape}_{\mathcal{D}}` -/
 def Signature.blockShapes (sig : Signature) (names : List Name) (qs : List Quality)
     (ps : List Grade) (χ : Grade) : Name → Option Shape.Motive :=
   fun D => if D ∈ names then some ⟨.recursor (sig.skeleton D qs ps), .linearLinear, χ⟩ else none
 
-/-- The shape of the nested result of a field, from the shape of its type: the shape of the lifting
-when the result is the corecursor of a lifting, and none for the others. -/
+/-- The shape of the nested result of a field, from the shape of its type. -/
 def Shape.Motive.nested : Option Shape.Motive → Option Shape
   | some ⟨.lifting σ, _, _⟩ => some σ
   | _ => none
 
-/-- The shapes of the nested results of the fields of a telescope, the first one first: the shape
-of the lifting of the type of each nested field, at the nesting of its type in the block whose names
-are `names`, where `lookup` gives the shapes of the liftings and `block` those of the types of the
-block, and none for the other fields; the variables of the fields have no shape, since the lifting
-of a block lifts no variable.
+/-- The shapes of the nested results of the fields of a telescope, the first one first, at the
+nestings of their types in the block whose names are `names`, where `lookup` gives the shapes of the
+liftings and `block` those of the types of the block.
+The variables of the fields have no shape, since the lifting of a block lifts no variable.
 RFC: `\mathsf{shapes}_\Theta` -/
 def Telescope.nestedShapes (v : Lifting.Variables) (lookup : Shape.Lookup)
     (block : Name → Option Shape.Motive) (names : List Name) :
@@ -230,8 +214,7 @@ def Telescope.nestedShapes (v : Lifting.Variables) (lookup : Shape.Lookup)
 /-- The shapes of the nested results of the fields of the constructor `con` at the instance `I`, in
 a block whose types are named `names`, of a recursor of the variables `v` whose results that are
 motives have the ownership `χ`, at the instance of the qualities `qs` and of the grades `ps`,
-computed in the mode `m` on the axis `ax` of the grades, in the signature `sig`: the shape of each
-nested field, and none for the other fields, in order.
+computed in the mode `m` on the axis `ax` of the grades, in the signature `sig`.
 RFC: `\mathsf{shapes}_c` -/
 def Constructor.nestedShapes {j g k' : Nat} {Δ : Scope} (sig : Signature) (v : Lifting.Variables)
     (m : Mode) (ax : Grade → Multiplicity) (names : List Name) (qs : List Quality)
@@ -240,8 +223,7 @@ def Constructor.nestedShapes {j g k' : Nat} {Δ : Scope} (sig : Signature) (v : 
   (con.fields I).nestedShapes v (sig.shapes v m ax) (sig.blockShapes names qs ps χ) names
 
 /-- Each nested field of the constructor `con` at the instance `I` has a shape, computed as
-`Constructor.nestedShapes` computes it: the field whose type is at the nesting of an instance, in
-the block whose types are named `names`, has the shape of a lifting that the signature declares. -/
+`Constructor.nestedShapes` computes it. -/
 def Constructor.NestedHaveShapes {j g k' : Nat} {Δ : Scope} (sig : Signature)
     (v : Lifting.Variables) (m : Mode) (ax : Grade → Multiplicity) (names : List Name)
     (qs : List Quality) (ps : List Grade) (χ : Grade) (con : Constructor j g k' Δ)

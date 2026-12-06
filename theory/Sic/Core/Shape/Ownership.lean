@@ -38,9 +38,8 @@ def Shape.Next.scale (ς : Multiplicity) : Shape.Next → Multiplicity
 
 mutual
 
-/-- `Ξ ◀ ς; χ`: the shape has the ownerships `ς` and `χ`: each lifted destructor requires `ς` of the
-value that it observes, and its result has the ownership `own_χ(Υ)` of the shape `Υ` of its result,
-whatever the ownerships of its arguments, as the lifting declares them.
+/-- `Ξ ◀ ς; χ`: the shape has the ownerships `ς` and `χ` that the lifting declares for its
+destructors and their results.
 RFC: `\mathsf{uniform}_\Xi` -/
 def Shape.Uniform (ς χ : Multiplicity) : Shape → Prop
   | .nil => True
@@ -68,13 +67,9 @@ def Shape.argOwnerships {c : Nat} (s : Multiplicity) (os πs ϱs πs' : Fin c �
 mutual
 
 /-- `Ξ meets o; ς`: the shape meets the requirements of the observations of a field, whose branches
-see the term of the recursor at the ownership `o`, the corecursors capturing the scope at `ς`: for
-each destructor observed on the axis of the shape, the requirement `ς₀` of the destructor that it
-lifts on the value that it observes is within `o`, and, for all the ownerships of the arguments of
-its branch that meet their requirements, the arguments of the observation meet the requirements of
-their positions in it, and the value of the ownership `ψ₀` of its result at them is defined, and the
-shape of its result meets them in turn; a destructor never observed has the branch `↯`, which
-observes nothing; the requirement `r̂` of the recursion gives the rest, that the value keeps `o`.
+see the term of the recursor at the ownership `o`, the corecursors capturing the scope at `ς`.
+A destructor never observed has the branch `↯`, which observes nothing, and the requirement `r̂` of
+the recursion gives the rest, that the value keeps `o`.
 RFC: `\mathsf{meets}_\Xi` -/
 def Shape.Meets (o ς : Multiplicity) : Shape → Prop
   | .nil => True
@@ -96,11 +91,8 @@ end
 
 mutual
 
-/-- `Ξ keeps o; ς`: the observations of a field keep the ownership `o` of the term of the recursor:
-for each destructor observed on the axis of the shape, for all the ownerships of the arguments of
-its branch that meet their requirements, the value of the ownership `ψ₀` of its result at them, when
-it is defined, keeps `o`, and the observations from the shape of its result keep it in turn, which
-the requirement `r̂` of the recursion gives along the prefixes of the paths of the destructors
+/-- `Ξ keeps o; ς`: the observations of a field keep the ownership `o` of the term of the recursor,
+which the requirement `r̂` of the recursion gives along the prefixes of the paths of the destructors
 observed.
 RFC: `\mathsf{keeps}_\Xi` -/
 def Shape.Keeps (o ς : Multiplicity) : Shape → Prop
@@ -123,15 +115,12 @@ end
 
 /-- `Ξ requires o; ς`: the shape meets the requirements of the recursions on the observations of a
 field, whose branches see the term of the recursor at the ownership `o`, the corecursors capturing
-the scope at `ς`: for each destructor observed on the axis of the shape, the requirement `ς₀` of
-the destructor that it lifts on the value that it observes is within `o`, and, for all the
-ownerships of the arguments of its branch that meet their requirements, the arguments of the
-observation meet the requirements of their positions in it, and the value of the ownership `ψ₀` of
-its result at them is defined and keeps `o`, so that the observation has an ownership within `o`,
-as each level of the recursion, and the shape of its result meets the requirements in turn; a
-destructor never observed, whose branch is `↯`, asks nothing; the RFC writes the ownerships of the
-arguments of the observation `ō'`, which `Shape.argOwnerships` gives. The source checks the first
-part, `Shape.Meets`, and its requirement of the recursion gives the second, `Shape.Keeps`.
+the scope at `ς`, so that each observation has an ownership within `o`, as each level of the
+recursion.
+The RFC writes the ownerships of the arguments of the observation `ō'`, which
+`Shape.argOwnerships` gives.
+The source checks the first part, `Shape.Meets`, and its requirement of the recursion gives the
+second, `Shape.Keeps`.
 RFC: `\mathsf{requires}_\Xi` -/
 def Shape.Requires (o ς : Multiplicity) (σ : Shape) : Prop :=
   σ.Meets o ς ∧ σ.Keeps o ς
@@ -144,11 +133,10 @@ def Shape.Next.Requires (o ς : Multiplicity) (next : Shape.Next) : Prop :=
 mutual
 
 /-- The products `a · ψ₁⁻ · … · ψ_h⁻` along the prefixes `d₁ … d_h` of the paths of the shape, other
-than the empty one, after a prefix of the product `a`: each destructor observed extends the prefix,
-whose product is then times the value `ψ⁻` of the ownership `ψ₀` of the result of the destructor
-that it lifts at the least ownerships of the arguments of its branch, their requirements, or `1`
-when this value is not defined, and the paths go on in the shape of its result; a destructor never
-observed extends no path.
+than the empty one, after a prefix of the product `a`.
+Each `ψ⁻` is the value of the ownership of the result of the destructor that a destructor of the
+path lifts at the least ownerships of the arguments of its branch, or `1` when this value is not
+defined.
 RFC: `\mathsf{prefixes}_\Xi` -/
 def Shape.prefixes (ς a : Multiplicity) : Shape → List Multiplicity
   | .nil => []

@@ -27,9 +27,7 @@ open Sic.Grading
 /-- The pairs `c_l ◀ r_l · ς · ψ₁⁻ · … · ψ_h⁻` that the nested fields of the cases of the block give
 the requirement of the recursion on the axis `ax`, for a recursor of the variables `v`, checked in
 the mode `m`, whose results that are motives have the ownership `χ`, at the instance `I` of the
-qualities `qs` and of the grades `ps`: for each nested field of the requirement `r_l`, used with the
-grade `c_l = ⌜m⌝ · r · q_l`, the pair of each product that its shape on the axis gives, on the
-axis. -/
+qualities `qs` and of the grades `ps`. -/
 def TypeDeclaration.nestedPairs (decl : TypeDeclaration) (sig : Signature) (v : Lifting.Variables)
     (m : Mode) (χ : Grade) (qs : List Quality) (ps : List Grade)
     (I : Instance decl.sorts decl.grades) (ax : Grade → Multiplicity) :
@@ -57,8 +55,7 @@ def TypeDeclaration.NestedHaveShapes (decl : TypeDeclaration) (sig : Signature)
 checked in the mode `m`, of the variables `v`, the quality `s_C` of the sorts of its motives, its
 grade `r` and the requirement `ς` of the lifted destructors, whose results that are motives have
 the ownership `χ`, on the block at the instance `I` of the qualities `qs` and of the grades `ps`, in
-the signature `sig`: its term is used with the grade `⌜m⌝ · r`, and its nested fields give their
-pairs on each axis `β`.
+the signature `sig`.
 RFC: `\mathsf{recursion}_{\mathcal{D}}` -/
 def TypeDeclaration.recursionRequirement (decl : TypeDeclaration) (sig : Signature)
     (v : Lifting.Variables) (m : Mode) (χ : Grade) (qs : List Quality) (ps : List Grade)
