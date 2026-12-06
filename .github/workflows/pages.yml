@@ -9,7 +9,7 @@ permissions:
   contents: read
 
 # One deployment at a time: a push during a deployment waits for it, and replaces any older push
-# still waiting, as in the starter workflows of GitHub Pages.
+# still waiting.
 concurrency:
   group: pages
   cancel-in-progress: false
