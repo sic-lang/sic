@@ -134,7 +134,6 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
   have hn := TypeDeclaration.codataTypes_nodup hnd
   have hT' : T' ∈ decl.codataTypes := List.mem_of_getElem? hj
   have hasσ := has.2 σ σ hσ
-  -- The levels without variables at which the declaration is meaningful.
   let L := ls.getFin hl
   let ρ : Fin decl.levels → Nat := fun i => (L i).closedValue
   let Lρ : Fin decl.levels → Level 0 := fun i => .ofNat (ρ i)
@@ -143,11 +142,9 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       (.inst D' qs ls ps (as.subst σ)) := fun _ => (Whnf.inst ..).computes
   cases hs : (decl.sort I).quality with
   | prop =>
-    -- A proposition, whose proofs are related to every address.
     obtain ⟨_, -, hPr⟩ := hv.codataPropRel hd hdecl hqp hl hadm hasσ hs
     exact ⟨_, hw _, .inl ⟨_, _, levelRel_prop_iff.2 (hPr T' hT').1⟩⟩
   | type =>
-    -- The relations of run time of the instances of the block.
     obtain ⟨Sr, hU⟩ := hv.codataRunUnivRel hd hdecl hqp hl hadm hasσ hs P
     obtain ⟨n, S, hnS, hS, -⟩ := HasRun.codata hd (D := T'.name) ⟨hdecl, hT', rfl⟩ hqp hl
       (.univ _ (levelRel_run_iff.2 (hU T' hT').1)) hs
@@ -162,7 +159,6 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
         (fun _ => Option.rel_map (fun D' H₂ _ _ => RunRel.computed_mono (hXY D' H₂)) _)
     have e : ((decl.sort I).atLevels ρ).level.closedValue = n :=
       (decl.sort_atLevels_closedValue hqp hl).trans hnS
-    -- The grades of the destructors and the resumptions that the erasure of the closure reads.
     obtain ⟨grs, hgrs, hgrs'⟩ := hd.destructorGrades h hqp
     have hrt := hd.resumedTypes h hqp
     let ks : List Resumption := ((sig.resumedTypes D qs ps).getD []).map
@@ -172,10 +168,8 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       ((sig.destructorArguments D qs ps).getD []).map fun ⟨j, as⟩ =>
         ((Ss.get j).elim [] fun ⟨_, ps, _⟩ => ps.map fun p => ⟨r * p.usage, p.requirement⟩, as)
     let Ps := gs.erase sig Mode.oneOne.erased hΓ ((sig.destructorGrades D qs ps).getD []) ks pss
-    -- The corecursors of the block from closed states related to the addresses of closures of the
-    -- branches, renamed in an environment that binds the renamed scope as `E` binds the scope,
-    -- joined with `(®_ν)`; a closure stores the requirements at run time of the entries of its
-    -- state when `r` is used at run time, and any requirements otherwise, which no branch reads.
+    -- A closure stores any requirements of the entries of its state when `r` has no use at run
+    -- time, since no branch reads them.
     let Clo : Name → RunRel := fun D' H₁ v b =>
       ∃ (j₁ : Nat) (T₁ : CodataType decl.sorts decl.grades decl.levels decl.scope)
         (ps₁ : List Parameter) (S₁ : Telescope 0 Γ ps₁) (ts₁ : Args 0 [] ps₁) (bs₁ : List Nat)
@@ -206,7 +200,6 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
           ((T₂.body I).substLevels Lρ) (as.subst σ).toSubst (S X T₂) := by
         rw [e]
         exact RunDesRel.atLevels_of_substLevels hd (hS X T₂ hT₁)
-      -- The case of a destructor of the type and its branch.
       have hcase : ∀ {d p q ς ps' Ξ} {Θ : Telescope decl.levels Ξ ps'}
           {B : Term decl.levels (Ξ.extend ps'.length)} {ψ : ResultOwnership Grade ps'.length},
           (T₂.body I).Pos d p q ς Ξ Θ B ψ → ∃ i g, decl.codataCases[i]? = some (j₁, T₂, d) ∧
@@ -218,9 +211,7 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       refine RunDesRel.of_obs hd Lρ (T₂.body I) (rs := (T₂.body I).recursionAt decl.names)
         (hv.destructorsAtClosedLevels hqp hl hadm hasσ T₂ hT₁) (fun i hi => by rw [hi]; rfl)
         (fun i D' hi => by rw [hi]; exact ⟨_, rfl⟩) hSρ ?_ ?_
-      · -- The observations by a destructor that is not recursive step to its branch, whose
-        -- premise makes it a term of the result of the destructor.
-        intro d p q ς ps' Ξ Θ B ψ hpos ts₂ us₂ hτ hr0
+      · intro d p q ς ps' Ξ Θ B ψ hpos ts₂ us₂ hτ hr0
         obtain ⟨i, g, hi, hg⟩ := hcase hpos
         have hτ' := (EqSubst.substLevels_iff_atLevels L Θ (Subst.LevelEquiv.refl _)).2 hτ
         have hb := ValidEqTerm₀.corecBranch hpos
@@ -240,24 +231,19 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
         exact (((ValidEqTerm₀.red_iff hd hred₂).2
           ((ValidEqTerm₀.red_iff hd hred₁).2 hb).symm).symm).levelEquiv (Term.LevelEquiv.refl _)
           (Term.LevelEquiv.refl _) (Term.closedValues_levelEquiv L B (Subst.LevelEquiv.refl _))
-      · -- The observation by a destructor whose grade is used at run time runs its branch, valid
-        -- at run time, and resumes its value.
-        intro d p q ς ps' Ξ Θ B ψ hpos i' hpr hi' H₂ hH₂ ts₂ bs₂ hτ hbs₂ ϖ₀
+      · intro d p q ς ps' Ξ Θ B ψ hpos i' hpr hi' H₂ hH₂ ts₂ bs₂ hτ hbs₂ ϖ₀
         obtain ⟨i, g, hi, hg⟩ := hcase hpos
         obtain rfl : i' = i :=
           Option.some.inj (hi'.symm.trans (hd.destructorCase_of_codataCases hdecl hi))
         have hτ' := (EqSubst.substLevels_iff_atLevels L Θ (Subst.LevelEquiv.refl _)).2 hτ
         have hbs₂' :=
           RunsAsArgs.levelEquiv hd (Θ.closedValues_levelEquiv L (Subst.LevelEquiv.refl _)).symm hbs₂
-        -- The branch in the closure, at the grade of its destructor.
         have hpg : ((sig.destructorGrades D qs ps).getD [])[i']? = some p := by
           rw [hgrs]
           exact hgrs' i' j₁ T₂ d hi p (hpos.grade (hd.destructors_nodup h₀))
         have hget :=
           DestructorBranches.get_erase (sig := sig) Mode.oneOne.erased hΓ gs _ ks pss hg hpg
         simp only [hpr, ↓reduceIte] at hget
-        -- The parameters of the entries of the state and of the arguments of the branch, and the
-        -- ownership of its result.
         have hpss : (pss.drop i').headD ([], ResultOwnership.noArguments) =
             (ps₁.map fun p => ⟨r * p.usage, p.requirement⟩, ⟨ps', ψ, ς⟩) :=
           List.headD_drop (by
@@ -265,8 +251,6 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
             rw [hpos.arguments (hd.destructors_nodup h₀)]
             rfl)
         rw [hpss, Mode.grade_odot_of_not_erased p hpr, ResultOwnership.toArity_self] at hget
-        -- The uses of each entry and of each argument by the branch are those that the closure
-        -- and the observation allow.
         have hπ₁ : ∀ j : Fin ps₁.length, ∃ π₁,
             (ps₁.map fun p => (r * p.usage).run)[(j : Nat)]? = some π₁ ∧
             π₁ ≤ ((ps₁.map fun p => (⟨r * p.usage, p.requirement⟩ : Parameter))[(j : Nat)]?.map
@@ -283,9 +267,6 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
             simp only [List.getElem?_eq_getElem j.2, Option.map_some,
               Option.getD_some, List.getElem_map, Grade.modality.semiring.one_mul]
             exact Multiplicity.le_refl' _⟩
-        -- The ownership that the branch gives each entry of the state is within the requirement
-        -- that the closure stores, which is that of the entry when `r` is used at run time, and
-        -- the multiplicity of the entry is `0` otherwise.
         have hϱ₁ : ∀ j : Fin ps₁.length, ∃ ϱ₁, ϱs₁[(j : Nat)]? = some ϱ₁ ∧
             ((ps₁.map fun p => (⟨r * p.usage, p.requirement⟩ : Parameter))[(j : Nat)]?.map
               (·.requirement.run)).getD .omega *
@@ -311,13 +292,10 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
             simp only [List.getElem?_eq_getElem j.2, Option.map_some, Option.getD_some,
               List.getElem_map]
             exact Multiplicity.le_refl' _⟩
-        -- The constant of the ownership of the result at run time is that of the type of the
-        -- positions.
-        have hψc : (ψ.map Grade.run).constant.getD .omega ≤
+        have result_ownership_constant : (ψ.map Grade.run).constant.getD .omega ≤
             (ψ.constant.getD .unrestrictedUnrestricted).run := by
           simp only [ResultOwnership.map]
           cases ψ.constant <;> exact Multiplicity.le_refl' _
-        -- The context of the branch, at the grades of its variables.
         have hc := fun (a' : Scope.Entry) (x : Var Ξ a') =>
           hpos.obsSubstOf_corecAt σ r T₂.name qs ls ps as Ss gs ts₁
             (InstanceArgs.toSubst_rename_subst_append σ as ts₁) x
@@ -341,7 +319,6 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
         have hbr := hgr i' j₁ T₂ d ps₁ S₁ p q ς ps' Ξ Θ B ψ g hi hS₁ hpos hg hpr
         rw [GradeVector.extendParams_eq_extendGrades,
           GradeVector.extendParams_eq_extendGrades] at hbr
-        -- The branch binds its variables to cells, at the multiplicities of its binders.
         let πs₁ : Fin ps₁.length → Multiplicity := fun j =>
           ((ps₁.map fun p => (⟨r * p.usage, p.requirement⟩ : Parameter))[(j : Nat)]?.map
             fun q => (Grade.one * q.usage).run).getD .omega
@@ -359,8 +336,6 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
           have h' := (Heap.binds_bind H₂ hlen).reverse.append
             (hEV.mono (hH₁.trans (hH₂.trans hH₂')))
           rwa [List.reverse_append, List.append_assoc] at h'
-        -- The renamed branch runs in the environment of the closure, extended by the cells of its
-        -- variables, which binds its renamed scope as the environment of the branch binds it.
         have hL : ((List.range' H₂.length (bs₁ ++ bs₂).length).reverse).length =
             ps₁.length + ps'.length := by
           simp only [List.length_reverse, List.length_range', List.length_append, hlen₁, hlen₂]
@@ -381,7 +356,6 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
         rw [Term.observation_subst_args]
         cases hbn : B.blockName decl.names with
         | none =>
-          -- The branch gives the observation.
           have hk : ks.getD i' .none = .none := by
             simp only [ks, hrt, Option.getD_some, List.map_map, List.getD_eq_getElem?_getD,
               List.getElem?_map, hi, Option.map_some, Function.comp_apply]
@@ -400,7 +374,6 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
           · simp only [hpos.recursionAt_index, hbn] at hD'
             cases hD'
         | some D₃ =>
-          -- The branch gives a position of the corecursor of the type of the result.
           obtain ⟨T₃, hT₃, rfl⟩ := TypeDeclaration.mem_names_of_codataTypes hT
             (Term.blockName_mem hbn)
           obtain ⟨j₃, hj₃⟩ := List.mem_iff_getElem?.1 hT₃
@@ -425,9 +398,9 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
           simp only [Term.branchResult, hbn, hst] at hb hrun
           simp only [Term.observed, hbn, hst] at hred
           obtain ⟨v', H₄, hres, -, hnext | ⟨rfl, hdone⟩⟩ := RunsAs.resume hd hpr hs hb hrun
-            m E₁ (Ps.rename g₁) T₃.name qs ls ps (as.subst σ) (Ss.subst σ) (gs.subst σ) _ hψc
-          · -- A new state: a new closure of the branches.
-            obtain ⟨ts₃, bs₃, ϱs₃, hred', hτ₃, hbs₃, rfl, hϱs₃, rfl⟩ := hnext
+            m E₁ (Ps.rename g₁) T₃.name qs ls ps (as.subst σ) (Ss.subst σ) (gs.subst σ) _
+            result_ownership_constant
+          · obtain ⟨ts₃, bs₃, ϱs₃, hred', hτ₃, hbs₃, rfl, hϱs₃, rfl⟩ := hnext
             refine ⟨_, _, tr, .beta hclo
               (by rw [TargetCorecBranches.get_rename, hget]; rfl) hlen₁ hlen₂ hπ₁ hπ₂ hϱ₁ hϱ₂ rfl
               (Multiplicity.le_refl' _) hev hres,
@@ -441,8 +414,7 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
                 bs₃, ϱs₃, m, g₁, E₁, hj₃, rfl, hS₃, hτ₃,
                 (hH₁.trans (hH₂.trans (hH₂'.trans hH₃))).trans (List.prefix_append _ _),
                 hbs₃.mono hd (List.prefix_append _ _), hg₁, by simp, hϱs₃.1, hϱs₃.2, rfl⟩⟩
-          · -- A term already built, related at the instance of the type of the result.
-            refine ⟨_, _, tr, .beta hclo
+          · refine ⟨_, _, tr, .beta hclo
               (by rw [TargetCorecBranches.get_rename, hget]; rfl) hlen₁ hlen₂ hπ₁ hπ₂ hϱ₁ hϱ₂ rfl
               (Multiplicity.le_refl' _) hev hres,
               fun hr0 => ?_, fun D' R hD' hR he => ?_⟩
@@ -457,7 +429,6 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
                 (RunFieldRel.of_runsAs hd (hFR T₃ hT₃) (hw _)
                   (h₁.levelEquiv hd
                     (decl.blockInstance_atLevels_subst hqp hl (as.subst σ) T₃.name)))
-    -- The corecursor is related to the closure.
     exact ⟨_, hw _, .inr ⟨_, .univ n (levelRel_run_iff.2 (.codata ⟨hdecl, hT', rfl⟩ hqp hl rfl hs
       hnS S hS)), _, (Whnf.corec ..).computes, X, hcons,
       .inr ⟨j, T', ps'', S', ts, bs, _, m, g, E', hj, rfl, hS', hts, List.prefix_refl _, hbs, hg,
@@ -497,7 +468,6 @@ theorem RunValidRen.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name
   have hS₀ := Mode.erasesUncounted .oneOne
   have hEδ : RunsAsSubst sig ι P H ctx δ σ V := RunsAsSubst.of_counted ctx (fun x h h' =>
     h (hS₀.add _ _ (by rw [Grade.modality.semiring.add_comm]; exact h'))) hE
-  -- The erasure evaluates the state, each entry at its grade times `r`.
   have hst : (((sig.position T.name).bind Ss.get).elim [] fun ⟨_, ps, _⟩ =>
       ps.map fun p => (⟨r * p.usage, p.requirement⟩ : Parameter)) =
       ps'.map fun p => ⟨r * p.usage, p.requirement⟩ := by
@@ -509,8 +479,7 @@ theorem RunValidRen.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name
       H.Extends H' ∧
       RunsAsArgs sig ι P H' (fun l => r * Parameter.grades ps' l) (ss.subst σ) bs (S.subst σ) := by
     by_cases hr : r ∈ Mode.oneOne.erased
-    · -- Every entry is erased.
-      have hrS := (by decide : ∀ r u : Grade, r ∈ Mode.oneOne.erased → r * u ∈ Mode.oneOne.erased)
+    · have hrS := (by decide : ∀ r u : Grade, r ∈ Mode.oneOne.erased → r * u ∈ Mode.oneOne.erased)
         r
       obtain ⟨bs, H', hev, hH', hl⟩ := Args.evalAll_erased (sig := sig) (P := P)
         Mode.oneOne.erased hΓ g ϖ₀ E' ss (ps'.map fun p => ⟨r * p.usage, p.requirement⟩)
@@ -519,15 +488,13 @@ theorem RunValidRen.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name
             exact hrS u'.usage hr) H
       exact ⟨bs, H', [], hev, hH', RunsAsArgs.of_erased (ss.subst σ) bs (S.subst σ)
         (fun _ _ _ => hrS _ hr) hl⟩
-    · -- The state is valid at run time with the grades `γ`.
-      have hEγ : RunsAsSubst sig ι P H ctx γ σ V := RunsAsSubst.of_counted ctx (fun x h h' =>
+    · have hEγ : RunsAsSubst sig ι P H ctx γ σ V := RunsAsSubst.of_counted ctx (fun x h h' =>
         h ((by decide : ∀ r u : Grade, r ∉ Mode.oneOne.erased → r * u ∈ Mode.oneOne.erased →
           u ∈ Mode.oneOne.erased) r _ hr (hS₀.add _ _ h'))) hE
       obtain ⟨bs, H', tr, hev, hH', hrs⟩ := hssr hr (ϖ₀ * r.run) σ H E V hσ hEV hEγ g E' hg
       refine ⟨bs, H', tr, ?_, hH', RunsAsArgs.of_counted (fun l h' => (by decide : ∀ r u : Grade,
         r * u ∉ Mode.oneOne.erased → u ∉ Mode.oneOne.erased) r _ h') hrs⟩
       exact Terms.evalAll_erase_mul_of_not_erased hΓ hr g _ _ hev
-  -- Then it allocates the closure of its branches, to which the corecursor is related.
   refine ⟨H'.length, H' ++ [.corec _ E' ((gs.erase sig Mode.oneOne.erased hΓ
     ((sig.destructorGrades T.name qs ps).getD []) (((sig.resumedTypes T.name qs ps).getD []).map
       fun h => Resumption.ofArity (decide (r ∈ Mode.oneOne.erased)) (h.bind Ss.arity))

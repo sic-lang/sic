@@ -279,8 +279,7 @@ theorem fundamentalIn : FundamentalIn := by
             ((Rs con).atLevels ρ) πs :=
         Constructor.ResultTypes.forall_substLevels_ofTypeDeclarations
           (fun _ he => (hι _ he).1) _ hRs
-      -- The factors of the results that the usage reads are those of the typing.
-      have hRsπ : ∀ (i : Nat) j T' con, decl.cases[i]? = some (j, T', con) →
+      have usage_factors_of_typing : ∀ (i : Nat) j T' con, decl.cases[i]? = some (j, T', con) →
           Constructor.ResultTypes sigM ⟨κ.quality, r, ς⟩ con hqp.inst decl.names
             ((ls.map (Level.atLevels ρ)).getFin hl')
             (as.atLevels ρ)
@@ -369,9 +368,7 @@ theorem fundamentalIn : FundamentalIn := by
         simp only [Branches.atLevels, Branches.grades_substLevels]
         rw [List.getFin_map]
         exact hb
-      -- The context of each branch is meaningful, and the types of its recursive results are
-      -- terms of universes, by the typing of the branch.
-      have hctx : ∀ (i : Nat) j T' con, decl.cases[i]? = some (j, T', con) →
+      have branch_contexts_valid : ∀ (i : Nat) j T' con, decl.cases[i]? = some (j, T', con) →
           ValidCtx₀ sigM ι (((ctx.atLevels ρ).append (con.fieldsAt hqp.inst
             ((ls.map (Level.atLevels ρ)).getFin hl')
             (as.atLevels ρ))).append
@@ -400,10 +397,11 @@ theorem fundamentalIn : FundamentalIn := by
           exact hs
       have hc := RunValidRen.recursor (P := P) (γ := γ') hw.distinct hw.liftsInOrder hM hv hadm
         has' hh (Motives.get_substLevels_of _ hC) hprem
-        ⟨hRsπ, hctx, hsorts, hrec, fun i j T' con l p hi hl => by
-          simpa only [Branches.atLevels, Branches.grades_substLevels,
-            show Mode.oneOne.grade = Grade.one from rfl, Grade.modality.semiring.one_mul]
-            using hg i j T' con l p hi hl,
+        ⟨usage_factors_of_typing, branch_contexts_valid, hsorts, hrec,
+          fun i j T' con l p hi hl => by
+            simpa only [Branches.atLevels, Branches.grades_substLevels,
+              show Mode.oneOne.grade = Grade.one from rfl, Grade.modality.semiring.one_mul]
+              using hg i j T' con l p hi hl,
           fun i j T' con hi => by
             simpa only [Branches.atLevels, Branches.grades_substLevels] using hχ i j T' con hi⟩
         ht' htr husr (hr rfl) (fun hq' => match hc : decl.cases with

@@ -93,7 +93,6 @@ theorem Usage.recursor_used {sig : Signature} (hsig : sig.Distinct) (hord : sig.
         (m.grade * r * p'.usage).run ≠ .zero := by
   intro i j T' con hc l σ p' hσ hp' hu
   obtain ⟨R, hR'⟩ := hR i j T' con hc
-  -- The field is nested, the `i'`-th of the fields whose nestings have a position.
   have hlen : l < ((con.fields hqp.inst).nest decl.names).length := by
     rw [Telescope.length_nest]
     exact (List.getElem?_eq_some_iff.1 hp').1
@@ -358,7 +357,6 @@ theorem Usage.erase_usage {sig : Signature} (hd : sig.Distinct) (hord : sig.Lift
   | .recursor (D := D) (decl := decl) (qs := qs) (ps := ps) (r := r) (ς := ς) (χ' := χ') (κ := κ)
       (us := us) (χ := χ) (δs := δs) (gs := gs) (πs := πs) h hqp _ _ ht hul hus hR hu hg hχ _ _ =>
       by
-    -- The branches, whose binders have the multiplicities of their variables at run time.
     have hbr : TargetBranches.Usage r.run χ.run (us.erase sig Mode.oneOne.erased hΓ r
         (sig.recursiveResults D qs ps ⟨κ.quality, r, ς⟩ χ')
         ((sig.caseFieldParams D qs ps).getD [])) := by
@@ -377,7 +375,6 @@ theorem Usage.erase_usage {sig : Signature} (hd : sig.Distinct) (hord : sig.Lift
         (a := con.recursiveResults sig ⟨κ.quality, r, ς⟩ decl.names qs ps χ'
           hqp.inst) (by simp [TypeDeclaration.recursiveResults, hc])
       rw [hfs, hws]
-      -- The typing and the erasure give each recursive result the same factor.
       obtain ⟨R, hR'⟩ := hR i j T' con hc
       have hf := hR'.factors_recursiveResults hd hord
       have hln := Telescope.length_nest decl.names (con.fields hqp.inst)
@@ -385,8 +382,7 @@ theorem Usage.erase_usage {sig : Signature} (hd : sig.Distinct) (hord : sig.Lift
         Terms.ResultTypes.length_factors hR'
       refine ⟨(δs i).run, ?_, ?_, fun j hj h0 => hj ((Mode.erased_values.1 _).2 h0),
         fun j l σ hj => ?_⟩
-      · -- The erased branch reads the new variables below the grades that its usage gives them.
-        have ih := Usage.erase_usage hd hord ((hΓ.extend _).extend _) hm
+      · have ih := Usage.erase_usage hd hord ((hΓ.extend _).extend _) hm
           (hu i j T' con u' hc hu')
         rw [hgs', GradeVector.extendResults_resultGrades] at ih
         refine .sub (Target.Usage.cast _ ih) (MultiplicityVector.extendBinders_le_run _ _ _ _ _
@@ -403,8 +399,7 @@ theorem Usage.erase_usage {sig : Signature} (hd : sig.Distinct) (hord : sig.Lift
         · rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by simp), Option.getD_some,
             _root_.Vector.getElem_toList]
           exact (Multiplicity.modality.meet.meet_idem _).symm
-      · -- The bound of the recursions, each result at its factor.
-        have hχi := GradeVector.run_commutes.run_le (hχ i j T' con hc)
+      · have hχi := GradeVector.run_commutes.run_le (hχ i j T' con hc)
         rw [GradeVector.run_commutes.run_add, GradeVector.run_commutes.run_smul, hgs'] at hχi
         refine MultiplicityVector.le_trans hχi (MultiplicityVector.add_le_add'
           (MultiplicityVector.le_refl _) fun x => Multiplicity.mul_le_mul_right' _ _ _ ?_)
@@ -419,14 +414,12 @@ theorem Usage.erase_usage {sig : Signature} (hd : sig.Distinct) (hord : sig.Lift
           cases Option.some.inj he
           rw [(Grade.run_op _ _).2.1]
           split
-          · -- An erased result runs no recursion, and has no use at run time.
-            rename_i hS
+          · rename_i hS
             have hz : gs'[j'].run = .zero := (Mode.erased_values.1 _).1 hS
             show gs'[j'].run * π.run ≤ gs'[j'].run * _
             rw [hz]
             exact (by decide : ∀ b c : Multiplicity, Multiplicity.zero * b ≤ .zero * c) _ _
-          · -- A computed result runs the recursion at its factor.
-            have hlt : (j' : Nat) < (con.recursiveResults sig ⟨κ.quality, r, ς⟩ decl.names qs ps χ'
+          · have hlt : (j' : Nat) < (con.recursiveResults sig ⟨κ.quality, r, ς⟩ decl.names qs ps χ'
                 hqp.inst).length := by
               rw [Constructor.length_recursiveResults]
               exact j'.2
@@ -435,8 +428,7 @@ theorem Usage.erase_usage {sig : Signature} (hd : sig.Distinct) (hord : sig.Lift
             cases Option.some.inj hπ'
             rw [List.getElem?_eq_getElem hlt, Option.getD_some, hw]
             exact Multiplicity.le_refl' _
-      · -- The shape of a nested result fits the recursor.
-        rw [Constructor.getElem?_recursiveResults] at hj
+      · rw [Constructor.getElem?_recursiveResults] at hj
         obtain ⟨l', -, he⟩ := Option.map_eq_some_iff.1 hj
         obtain ⟨rfl, -, hs⟩ := RecursiveResult.ofField_eq_nested.1 he
         exact Constructor.nestedShapes_fits (Option.join_eq_some_iff.1 hs)
@@ -465,7 +457,6 @@ theorem Usage.erase_usage {sig : Signature} (hd : sig.Distinct) (hord : sig.Lift
     rw [GradeVector.run_commutes.run_add]
     refine .corec (UsageArgs.erase_usage_mul hd hord hΓ hm rfl hss)
       (DestructorBranches.erase_usage hΓ δ.run vs _ _ _ fun i hi => ?_)
-    -- The branch of the destructor of the case `i`.
     obtain ⟨j, T', d, ps'', S', p, q, ς, ps₁, Ξ, Θ, B, ψ, g, hc, hSj, ⟨hpos⟩, hg, hpg, hargs,
       hres⟩ := hd.corecCase h hqp hSs hgl hgs hi
     refine ⟨ps''.length, ps₁.length, g, p, hg, hpg, ?_⟩
@@ -474,8 +465,7 @@ theorem Usage.erase_usage {sig : Signature} (hd : sig.Distinct) (hord : sig.Lift
     have hδp := GradeVector.run_commutes.run_le (hδ i j T' d p q ς ps₁ Ξ Θ B ψ hc hpos)
     rw [GradeVector.run_commutes.run_smul] at hδp
     by_cases hpS : p ∈ Mode.oneOne.erased
-    · -- No observation runs the branch, whose variables have the multiplicity `0`.
-      simp only [hpS, ↓reduceIte]
+    · simp only [hpS, ↓reduceIte]
       rw [(Mode.erased_values.1 p).1 hpS,
         (MultiplicityVector.module Multiplicity.modality).zero_smul] at hδp
       refine ⟨𝟘ᵛ, .sub .erased (MultiplicityVector.le_of_eq (funext fun x => ?_)), hδp,
@@ -513,8 +503,7 @@ theorem Usage.erase_usage {sig : Signature} (hd : sig.Distinct) (hord : sig.Lift
           Option.getD_some, Parameter.grades_of_getElem? (List.getElem?_eq_getElem l.2),
           Mode.grade]
         exact (Multiplicity.modality.meet.meet_idem _).symm
-      · -- A branch that resumes the corecursor captures the scope again.
-        cases hbn : B.blockName decl.names with
+      · cases hbn : B.blockName decl.names with
         | none => simp [hbn, Resumption.ofArity] at hk
         | some D' =>
           have h₂ := GradeVector.run_commutes.run_le

@@ -151,8 +151,6 @@ theorem RunNestRel.runsAs {n : Nat} {τ : Nest RunNestLeaf} {A t : Term 0 []} {R
       κ₁.level.closedValue ≤ n ∧ ValidEqTerm₀ sig ι A A (.sort κ₁))
     (ht : ValidEqTerm₀ sig ι t t A) (hr : R H t b) : RunsAs sig ι P H t b A := by
   have hd : sig.Distinct := ht.1.1
-  -- An instance of a declared type is a type without position, whose equality relates the term to
-  -- itself: the graph of run time then relates what the graph of the nestings does.
   have hsort : (∃ νs, τ = .inst νs) → RunsAs sig ι P H t b A := fun hi => by
     obtain ⟨_, hs, hn, hv⟩ := hA hi
     obtain ⟨_, _, E, hc, _, hE, _, _⟩ := hv.fieldRel hs hn
@@ -372,7 +370,6 @@ theorem RunsAs.ctor (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     refine ⟨_, hw _, .inr ⟨_, hR T hT, _, (Whnf.ctor ..).computes,
       DataType.runBlockRel_fold hmono hT
         ⟨con, hc, i, ts.terms, bs, ⟨qs, ls, ps, _, as, rfl⟩, hi, ha, ?_⟩⟩⟩
-    -- The fields at the values of the levels, which the meaning of the declaration gives.
     let X : Name → RunRel := DataType.runBlockRel sig hqp.inst decl.dataTypes S
     obtain ⟨S', h₁, -⟩ := (hv.fieldsAtClosedLevels hqp hl hadm has T hT con hc).runTelRel hd P hs
       fun D' => (X D').computed sig ι
@@ -424,8 +421,6 @@ theorem RunsAsArgs.of_fields (hd : sig.Distinct) {decl : TypeDeclaration}
     RunsAsArgs sig ι P H g ts bs (con.fieldsAt hqp.inst (ls.getFin hl) as) := by
   have ih : ∀ m, m < (decl.sortAt hqp.inst (ls.getFin hl)).level.closedValue →
       RunLevelRel.Unique ((levelRel sig ι m).run P) := levelRel_run_unique_lt hd _
-  -- The fields at the values of the levels, which the meaning of the declaration gives.
-  -- The relations `(®_μ)` of the block relate the fields that the relations `X` within them do.
   let Y : Name → RunRel := DataType.runBlockRel sig hqp.inst decl.dataTypes S
   have hY : S Y con H ts.terms bs :=
     RunTelRel.block_mono hd (levelRel_run_mono_lt hd _)

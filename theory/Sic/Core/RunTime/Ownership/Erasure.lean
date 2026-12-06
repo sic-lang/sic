@@ -411,8 +411,7 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
     exact .ctor hos
   | .recursor (D := D) (decl := decl) (qs := qs) (ps := ps) (r := r) (ς := ς) (χ := χ) (κ := κ)
       (us := us) (o := o) (p := p) h hqp ht hns hul hus hu hu' hmeets hused => by
-    -- The branches, whose variables have the run-time multiplicities of their ownerships.
-    have hbr : ∀ o',
+    have branches_owned : ∀ o',
         (r ∉ Mode.oneOne.erased →
           o' = o.run * (sig.recursionRequirement D qs ps ⟨κ.quality, r, ς⟩ χ).run) →
         (r ∈ Mode.oneOne.erased → o' = .one * .omega) →
@@ -423,7 +422,6 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
       rw [hd.recursionRequirement_eq h hqp] at ho₁
       rw [hd.recursiveResults h hqp, hd.caseFieldParams h hqp, Option.getD_some]
       rw [hm] at hns hmeets hused
-      -- The case of each branch.
       have hcase : ∀ i a b (u : Term k ((Γ.extend a).extend b)), us.get i = some ⟨a, b, u⟩ →
           ∃ j T' con u', decl.cases[i]? = some (j, T', con) ∧
           us.get i = some ⟨(con.params hqp.inst).length,
@@ -442,8 +440,6 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
         exact ⟨j, T', con, u', hc, hu',
           List.headD_drop (by simp [hc]),
           List.headD_drop (by simp [TypeDeclaration.recursiveResults, hc])⟩
-      -- The run-time multiplicities of the ownerships of the variables of a branch, at the
-      -- ownerships `φ₀` of the scope and `c` of the results of the recursor.
       have hagree : ∀ i j T' con (gs' : _root_.Vector Grade
             (con.nestResultParams hqp.inst decl.names).length)
           (φ₀ : Var Γ .var → Grade) (φ₀' : MultiplicityVector Γ.length) (c : Grade),
@@ -466,17 +462,14 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
         intro i j T' con gs' φ₀ φ₀' c hc hgs' hφ₀
         rw [Ownership.extendResults_eq, Ownership.extendFields_eq]
         refine Ownership.RunAgree.extendBinders hφ₀ _ _ _ _ (fun l => ?_) (fun l => ?_)
-        · -- The variable of a field.
-          simp only [List.getElem?_eq_getElem l.2, Option.map_some, Option.getD_some,
+        · simp only [List.getElem?_eq_getElem l.2, Option.map_some, Option.getD_some,
             Grade.fieldCoefficient, (Grade.run_op _ _).2.1, hm, Mode.oneOne_grade]
           by_cases hr : r ∈ Mode.oneOne.erased
           · rw [ho₂ hr, (Mode.erased_values.1 r).1 hr]
             exact Multiplicity.mul_fieldCoefficient_zero _ _ _ _
           · rw [ho₁ hr]
             exact Multiplicity.mul_fieldCoefficient _ _ _ _
-        · -- The variable of a recursive result: of the ownership `c` for a result of the
-          -- recursor, and `1` for a nested result, a new value.
-          rw [hgs', (Grade.run_op _ _).2.1, List.getD_eq_getElem?_getD (l := gs'.toList),
+        · rw [hgs', (Grade.run_op _ _).2.1, List.getD_eq_getElem?_getD (l := gs'.toList),
             List.getElem?_eq_getElem (l := gs'.toList) (i := l)
               (by rw [_root_.Vector.length_toList]; exact l.2),
             Option.getD_some, _root_.Vector.getElem_toList]
@@ -505,8 +498,7 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
               rw [Nat.zero_add, hσ]
               rfl
       rcases decl.hasNestedField_or_not hqp.inst with hN | hN
-      · -- A block with a nested field: the second check, at `ς · φ` and the ownership `χ`.
-        refine ⟨ς.run, χ.run, Branches.erase_ownership hΓ r φ' o' p.run ς.run χ.run us _ _
+      · refine ⟨ς.run, χ.run, Branches.erase_ownership hΓ r φ' o' p.run ς.run χ.run us _ _
           fun i a b gs' u hget hgs' => ?_⟩
         obtain ⟨j, T', con, u', hc, hu'', hfs, hws⟩ := hcase i a b u hget
         cases Option.some.inj (hget.symm.trans hu'')
@@ -522,8 +514,6 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
             (hu' hN i j T' con u' hc hget)), fun j' l σ hS hj => ?_⟩
         obtain ⟨-, hσ⟩ := Constructor.inst_of_recursiveResults_eq_nested hj
         refine ⟨Constructor.nestedShapes_uniform hσ, fun hg => ?_⟩
-        -- The guard: the recursor runs a recursion through the shape, so that the branch uses the
-        -- result, and so the field, at run time.
         have hr : r ∉ Mode.oneOne.erased := fun hr => by
           rw [(Mode.erased_values.1 r).1 hr] at hg
           exact hg rfl
@@ -548,8 +538,7 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
         exact ⟨Ownership.nestedField_requires hc hσ hp' hc' o
             (hmeets i j T' con hc Grade.run List.mem_cons_self l σ hσ),
           Ownership.nestedField_keeps hc hσ hp' hc' o⟩
-      · -- A block without nested field: the second check is the first, at `1 · φ` and `p`.
-        refine ⟨.one, p.run, Branches.erase_ownership hΓ r φ' o' p.run .one p.run us _ _
+      · refine ⟨.one, p.run, Branches.erase_ownership hΓ r φ' o' p.run .one p.run us _ _
           fun i a b gs' u hget hgs' => ?_⟩
         obtain ⟨j, T', con, u', hc, hu'', hfs, hws⟩ := hcase i a b u hget
         cases Option.some.inj (hget.symm.trans hu'')
@@ -565,11 +554,11 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
     simp only [Term.erase]
     by_cases hr : r ∈ Mode.oneOne.erased
     · simp only [hr, ↓reduceIte]
-      obtain ⟨_, _, hNs⟩ := hbr _ (fun h' => absurd hr h') fun _ => rfl
+      obtain ⟨_, _, hNs⟩ := branches_owned _ (fun h' => absurd hr h') fun _ => rfl
       exact .recursor (sig.skeleton _ _ _).ownership hNs
     · simp only [hr, ↓reduceIte]
       have hm' : m ⊙ r = .oneOne := hm ▸ (Mode.erasesUncounted .oneOne).mode _ hr
-      obtain ⟨_, _, hNs⟩ := hbr _ (fun _ => rfl) fun h' => absurd h' hr
+      obtain ⟨_, _, hNs⟩ := branches_owned _ (fun _ => rfl) fun h' => absurd h' hr
       exact .recursor (Ownership.erase_ownership hd hs hΩ hΓ hφ hm' ht) hNs
   | .obs (ψ := ψ) (os := os) h hqp hpos ht hbs hv hf hς => by
     obtain ⟨i, hi⟩ := Signature.destructorCase_of_mem h.1 h.2.1 hpos.mem
@@ -593,7 +582,6 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
     obtain ⟨_, hos, -⟩ := OwnershipArgs.erase_ownership_map hd hs hΩ hΓ hφ (r * ·)
       (fun u hu => by rw [hm]; exact Mode.oneOne_odot_mul _ _ hu) hss
     refine .corec hos (DestructorBranches.erase_ownership hΓ φ' vs _ _ _ fun i hi => ?_)
-    -- The branch of the destructor of the case `i`.
     obtain ⟨j, T', d, ps'', S', p, q, ς, ps₁, Ξ, Θ, B, ψ, g, hc, hSj, ⟨hpos⟩, hg, hpg, hargs,
       hres⟩ := hd.corecCase h hqp hSs hgl hgs hi
     have hT' := (TypeDeclaration.mem_casesFrom (List.mem_of_getElem? hc)).1
@@ -602,8 +590,7 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
     simp only [hSj]
     refine ⟨?_, fun hk => ?_⟩
     rotate_left
-    · -- A branch that resumes the corecursor: its destructor is recursive, of a constant result.
-      have hbn : B.blockName decl.names ≠ none := fun hbn => hk (by
+    · have hbn : B.blockName decl.names ≠ none := fun hbn => hk (by
         simp [hbn, Resumption.ofArity])
       obtain ⟨χ, hχ⟩ := hs.recursiveResult h.1 _ hT' hpos hbn
       refine ⟨χ.run, ?_⟩
@@ -617,7 +604,6 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
     simp only [hpS, ↓reduceIte]
     have hm' : m ⊙ p = .oneOne := hm ▸ (Mode.erasesUncounted .oneOne).mode _ hpS
     have hgp := Mode.grade_odot_of_not_erased p hpS
-    -- Ownerships of the arguments that satisfy their requirements.
     obtain ⟨gs, hal, hgs⟩ := Parameter.exists_allow (m ⊙ p) ps₁ (List.ofFn os)
       (by simp) fun l q' o hq' ho => by
         obtain ⟨hl, rfl⟩ := List.getElem?_eq_some_iff.1 ho
@@ -626,7 +612,6 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
     have hgl' : gs.length = ps₁.length := by
       have := congrArg List.length hgs
       simpa using this
-    -- The ownerships of the variables of the branch.
     have hag : ∀ (v : Nat → Grade), (∀ l, v l = ((ps₁[l]?).map fun q' =>
           gs.getD l .unrestrictedUnrestricted * ((m ⊙ p).grade * q'.usage)).getD
             .zero) →
@@ -660,7 +645,6 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
         exact e.symm
     cases hbn : B.blockName decl.names with
     | none =>
-      -- The result of the destructor, at the ownerships of the arguments.
       have hk0 : Resumption.ofArity (decide (r ∈ Mode.oneOne.erased))
           (((B.blockName decl.names).bind decl.names.idxOf?).bind Ss.arity) = .none := by
         simp [hbn, Resumption.ofArity]
@@ -675,7 +659,6 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
           (hgo i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hc hSj hpos hg hbn gs val hal hval))
       · exact absurd hk0 hne
     | some D' =>
-      -- The branch resumes the corecursor: a new value.
       have hk0 : Resumption.ofArity (decide (r ∈ Mode.oneOne.erased))
           (((B.blockName decl.names).bind decl.names.idxOf?).bind Ss.arity) ≠ .none := by
         obtain ⟨T₃, hT₃, rfl⟩ := TypeDeclaration.mem_names_of_codataTypes hT'

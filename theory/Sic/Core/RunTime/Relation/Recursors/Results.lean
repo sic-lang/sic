@@ -293,7 +293,6 @@ theorem Args.evalResults (hd : sig.Distinct) {v : Lifting.Variables} {ρr ϱ : M
     | recursive hr =>
     rename_i rs
     obtain ⟨hQt, hQ'⟩ := hQ
-    -- The type of the result is the motive of `D` at the term of the field.
     have hty : (b.motive.subst₀ (Subst₀.single (x.rename ρ.ren))).subst θ' =
         (b.subst θ θ').motive.subst₀ (Subst₀.single (x.subst θ)) := by
       rw [Term.subst_subst₀_of (Subst₀.Swaps.single _ θ') b.motive, hs.subst_rename₀ x,
@@ -406,8 +405,7 @@ theorem Args.evalResults (hd : sig.Distinct) {v : Lifting.Variables} {ρr ϱ : M
         exact .erased hevs
       · rw [Telescope.subst_lift_single_snoc]
         exact hruns
-    · -- The corecursor of the shape, from a new cell that holds the address of the field.
-      let Hc := H' ++ [.cell ((ϖ * e.run) * (σ.factor * ρr)) a]
+    · let Hc := H' ++ [.cell ((ϖ * e.run) * (σ.factor * ρr)) a]
       have hHc : H'.Extends Hc := List.prefix_append _ _
       obtain ⟨w, H₂, R₁, hev, hH₂, hrun⟩ := hQt he σ π χ eR (A'.subst θ') mr hsh hres hL
         (ValidTerm₀.hasRun P hκ) hvr (ϖ * e.run) Hc H'.length _ (hH'.trans hHc)
