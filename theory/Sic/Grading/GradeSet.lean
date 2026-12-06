@@ -10,6 +10,13 @@ This module defines the sets of grades of annex 11 of RFC 36: the greatest lower
 grades, which the usage of the recursion of the data and codata types takes over all the shapes of a
 term, and the sets of the grades that a term checked in a mode does not count, which the erasure
 replaces.
+
+ADE define the greatest lower bound of a sequence of grades rather than of a set
+(`Greatest-lower-bound`, in `Graded/Modality.agda`), and state that the multiplication commutes with
+it as a field of `Has-well-behaved-GLBs`, a property that a modality may have, which this module
+proves of the grades.
+ADE have no sets of uncounted grades: their extraction erases a position when its grade is `𝟘`
+(`erase`, in `Graded/Erasure/Extraction.agda`).
 -/
 
 @[expose] public section

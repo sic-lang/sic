@@ -10,6 +10,8 @@ This module defines the vectors of grades of annex 10 of RFC 36, one grade for e
 context: the vectors of `Sic/Math/Vector.lean` whose elements are grades, whose operations, order
 and laws are those of the vectors at the modality of the grades, `Grade.modality`.
 The entries are numbered by de Bruijn indices, the last entry of the context being `0`.
+These vectors differ from the contexts of grades of ADE, `Conₘ`, as the vectors of
+`Sic/Math/Vector.lean` do.
 -/
 
 @[expose] public section
