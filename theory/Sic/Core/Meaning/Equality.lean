@@ -25,7 +25,7 @@ the level of `l` whose equality of terms relates `t` and `u`.
 The universes are defined one level after the other, and at each level by a least relation, which
 gives each type of the level together with the equality of its terms: this induction-recursion is
 encoded by its graph, an inductive relation between a type and the equality of its terms, as the
-formalization of the logical relation by Pujet encodes its own, `_⊩LR_▸_▸_▸_`.
+formalization of the logical relation by Pujet encodes its own, [`_⊩LR_▸_▸_▸_`][Pujet].
 The graph gives one type at a time, rather than two equal types, and two types are equal when they
 have the same equality of terms, so that the fields of a constructor, whose types depend on the
 fields before them, need only the condition that equal fields before them give the same equality of

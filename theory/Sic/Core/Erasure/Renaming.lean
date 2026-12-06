@@ -12,10 +12,10 @@ A renaming `α : TargetRen n m` gives each of the `m` variables of a term a vari
 variables of the renamed term, and a binder of `k` new variables lifts it, `α.lift k`, the new
 variables keeping their indices, below those of the scope.
 
-ADE rename the terms of their target language by `wk`, in `Graded/Erasure/Target.agda`, along the
-weakenings `Wk`, a data type of the identity, of a new variable and of a lift by one variable, while
-a renaming here is any function on the indices, lifted by several variables at once, the number of
-the new variables of a branch.
+ADE rename the terms of their target language by [`wk`][ADE], in `Graded/Erasure/Target.agda`, along
+the weakenings [`Wk`][ADE], a data type of the identity, of a new variable and of a lift by one
+variable, while a renaming here is any function on the indices, lifted by several variables at once,
+the number of the new variables of a branch.
 -/
 
 @[expose] public section

@@ -36,8 +36,9 @@ non-uniform parameters of a branch of a corecursor, which the corecursors do not
 variables in the target language.
 
 ADE extract the terms of their type theory, in which the definitions are names, and replace each
-erased part by `↯` or by a term that does not terminate, as its strictness requires; they erase the
-grade `𝟘` only, in the mode `𝟙ᵐ`, while the erasure here is stated for every set of grades.
+erased part by [`↯`][ADE] or by a term that does not terminate, as its strictness requires; they
+erase the grade [`𝟘`][ADE] only, in the mode [`𝟙ᵐ`][ADE], while the erasure here is stated for every
+set of grades.
 -/
 
 @[expose] public section

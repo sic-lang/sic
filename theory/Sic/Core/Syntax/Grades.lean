@@ -13,7 +13,8 @@ fields give, have their grades with the recursive results, in `Results`.
 They read the grades that the syntax carries, and no judgment, so that the usage, which checks them,
 and the relation of run time, which relates the variables that they do not erase, both read them.
 
-ADE extend their grade vectors by one grade for each variable, by `_∙_` in `Graded/Context.agda`.
+ADE extend their grade vectors by one grade for each variable, by [`_∙_`][ADE] in
+`Graded/Context.agda`.
 -/
 
 @[expose] public section

@@ -16,8 +16,8 @@ The proofs are by structural recursion on the derivation, whose term is given by
 that the subsumption keeps it.
 A transport, which no rule of usage concludes yet, has no usage.
 
-ADE invert their usage in `Graded/Usage/Inversion.agda`, one lemma `inv-usage-…` for each form of
-term, which gives the grades of the rule above those of the judgment.
+ADE invert their usage in `Graded/Usage/Inversion.agda`, one lemma [`inv-usage-…`][ADE] for each
+form of term, which gives the grades of the rule above those of the judgment.
 -/
 
 @[expose] public section

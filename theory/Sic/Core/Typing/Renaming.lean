@@ -13,8 +13,8 @@ A renaming is the substitution of the second order `Ren.toSubst`, and the typed 
 family of substitutions that `Subst.Liftable` accepts: a typed renaming lifted under variables gives
 each variable a variable, declared with its type, substituted, so that the rule `(var_x)` types it.
 
-ADE weaken by the renamings that keep the order of the variables, `ρ ∷ Δ ⊇ Γ`; here the renamings
-are all those that the context types.
+ADE weaken by the renamings that keep the order of the variables, [`ρ ∷ Δ ⊇ Γ`][ADE]; here the
+renamings are all those that the context types.
 -/
 
 @[expose] public section

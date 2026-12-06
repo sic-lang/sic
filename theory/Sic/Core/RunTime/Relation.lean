@@ -18,8 +18,8 @@ The arguments of a telescope are related to addresses, `t̄ ®_H b̄ : Θ`, and 
 `Σ; γ; Γ ⊨® t̄ : Θ`, in the same way, each at the type of its entry, when its grade is used at run
 time.
 
-ADE relate a term to the term of the target language that it extracts to, `t ® v ∷ A / [A]`, by
-recursion on the proof that `A` is reducible, in `Graded/Erasure/LogicalRelation.agda`.
+ADE relate a term to the term of the target language that it extracts to, [`t ® v ∷ A / [A]`][ADE],
+by recursion on the proof that `A` is reducible, in `Graded/Erasure/LogicalRelation.agda`.
 -/
 
 @[expose] public section

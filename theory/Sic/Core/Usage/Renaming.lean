@@ -19,7 +19,7 @@ give the premises of each rule; it is by mutual structural recursion on the deri
 clause `where` of the theorem.
 
 ADE weaken the usage by the renamings that keep the order of the variables, whose vectors give the
-grade `𝟘` to the new variables; here the renamings are all of them.
+grade [`𝟘`][ADE] to the new variables; here the renamings are all of them.
 -/
 
 @[expose] public section

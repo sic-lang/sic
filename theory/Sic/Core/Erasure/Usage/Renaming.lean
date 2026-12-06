@@ -11,8 +11,9 @@ variables: a term renamed by `α` reads each of its new variables as the variabl
 it read, `α_* ν`, the sum of their multiplicities, which the representation of the variables by de
 Bruijn indices needs, since the RFC names its variables.
 
-ADE prove that the usage is kept by the weakenings, `wkUsage`, in `Graded/Usage/Weakening.agda`, for
-the terms of their type theory, whose target language has no usage.
+ADE prove that the usage is kept by the weakenings, [`wkUsage`][ADE], in
+`Graded/Usage/Weakening.agda`, for the terms of their type theory, whose target language has no
+usage.
 -/
 
 @[expose] public section

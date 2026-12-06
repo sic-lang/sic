@@ -29,10 +29,10 @@ which no rule unfolds, or a recursor or an observation of a neutral term.
 The reduction is untyped and defined on open terms, since the meaning defines the judgments from it
 and the algorithm of the conversion reduces terms of a context.
 
-ADE reduce typed terms, `Γ ⊢ t ⇒ u ∷ A`, so that a step gives the equality of its two sides at once,
-which their logical relation needs before it proves the preservation of the types; their definitions
-are numbered in their context, so that two definitions never share a name, while the names of a
-signature are distinct when it is well formed.
+ADE reduce typed terms, [`Γ ⊢ t ⇒ u ∷ A`][ADE], so that a step gives the equality of its two sides
+at once, which their logical relation needs before it proves the preservation of the types; their
+definitions are numbered in their context, so that two definitions never share a name, while the
+names of a signature are distinct when it is well formed.
 -/
 
 @[expose] public section

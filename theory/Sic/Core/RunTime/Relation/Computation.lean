@@ -13,9 +13,9 @@ relates the terms of a type as those of every type equal to it, whose relations 
 same, when the term is a term of the type, which tells a proposition from a type without terms
 whose relations of run time are the same.
 
-ADE prove that their relation is kept by the reduction of the source, `sourceRedSubstTerm` and
-`sourceRedSubstTerm′`, in `Graded/Erasure/LogicalRelation/Reduction.agda`, by recursion on the proof
-that the type is reducible, and by the conversion, `convTermʳ`, in
+ADE prove that their relation is kept by the reduction of the source, [`sourceRedSubstTerm`][ADE]
+and [`sourceRedSubstTerm′`][ADE], in `Graded/Erasure/LogicalRelation/Reduction.agda`, by recursion
+on the proof that the type is reducible, and by the conversion, [`convTermʳ`][ADE], in
 `Graded/Erasure/LogicalRelation/Conversion.agda`, by recursion on the proofs that both types are
 reducible; here both follow from the computation of the term and from the equality of the types,
 which compares their relations of run time.

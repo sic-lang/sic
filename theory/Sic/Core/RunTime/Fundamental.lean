@@ -43,10 +43,10 @@ renamed, under new binders; `RunValidRen.runValid` gives back `RunValid` at the 
 The usage checks in the mode `11ᵐ` again each subterm of a grade that `S^{11ᵐ}` does not erase, and
 the erasure replaces the others, so that the induction stays in the mode `11ᵐ`.
 
-ADE prove their fundamental lemma, `fundamental`, in
+ADE prove their fundamental lemma, [`fundamental`][ADE], in
 `Graded/Erasure/LogicalRelation/Fundamental.agda`, by recursion on the typing, with the inversion
-of the usage, `inv-usage-…`, of `Graded/Usage/Inversion.agda`, and the subsumption of their
-validity, `subsumption-▸⊩ʳ∷[]-≤`.
+of the usage, [`inv-usage-…`][ADE], of `Graded/Usage/Inversion.agda`, and the subsumption of their
+validity, [`subsumption-▸⊩ʳ∷[]-≤`][ADE].
 -/
 
 @[expose] public section
