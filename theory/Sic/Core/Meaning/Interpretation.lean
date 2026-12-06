@@ -62,13 +62,10 @@ RFC: `\mathsf{inst}_\rho` -/
 def Level.atLevels {k : Nat} (ρ : Fin k → Nat) (l : Level k) : Level 0 :=
   l.subst fun i => .ofNat (ρ i)
 
-/-- The substitution of the levels without variables of the values `ρ` for the level variables is
-the instantiation `[ρ]` of the levels. -/
 @[simp] theorem Level.subst_ofNat {k : Nat} (ρ : Fin k → Nat) :
     (Level.subst fun i => (.ofNat (ρ i) : Level 0)) = Level.atLevels ρ :=
   rfl
 
-/-- The levels instantiated by `ρ` are as many as the levels. -/
 theorem Level.length_atLevels {k n : Nat} (ρ : Fin k → Nat) {ls : List (Level k)}
     (hl : ls.length = n) : (ls.map (Level.atLevels ρ)).length = n :=
   (List.length_map _).trans hl
@@ -78,9 +75,6 @@ RFC: `\mathsf{inst}_\rho` -/
 def Term.atLevels {k : Nat} {Γ : Scope} (ρ : Fin k → Nat) (t : Term k Γ) : Term 0 Γ :=
   t.substLevels fun i => .ofNat (ρ i)
 
-/-- A term over `n` new variables, renamed under them then at levels, substituted by `θ` and by `τ`
-for the new variables, is the term at levels substituted by the renaming composed with `θ` and by
-`τ`. -/
 theorem Term.atLevels_rename_subst_append {k n : Nat} {Γ Γ' : Scope} (B : Term k (Γ.extend n))
     (ρ : Fin k → Nat) (β : Ren Γ' Γ) (θ : Subst 0 [] Γ') (τ : Subst 0 [] (Scope.extend [] n)) :
     ((B.rename (Ren.liftN n β)).atLevels ρ).subst (Subst.append θ τ) =
@@ -117,8 +111,6 @@ def Branches.atLevels {k : Nat} {Γ : Scope} (ρ : Fin k → Nat) (us : Branches
     Branches 0 Γ :=
   us.substLevels fun i => .ofNat (ρ i)
 
-/-- An instance at the values `ρ` of the level variables is the instance at its levels and its
-arguments at these values. -/
 theorem Term.atLevels_inst {k : Nat} {Γ Δ : Scope} (ρ : Fin k → Nat) (D : Name)
     (qs : List Quality) (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Γ Δ) :
     (Term.inst D qs ls ps as).atLevels ρ =
@@ -136,8 +128,6 @@ def Telescope.atLevels {k : Nat} {Γ : Scope} {ps : List Parameter} (ρ : Fin k 
     (Θ : Telescope k Γ ps) : Telescope 0 Γ ps :=
   Θ.substLevels fun i => .ofNat (ρ i)
 
-/-- A telescope renamed then at levels, substituted by `θ`, is the telescope at levels substituted
-by the renaming composed with `θ`. -/
 theorem Telescope.atLevels_rename_subst {k : Nat} {Γ Γ' : Scope} {ps : List Parameter}
     (Θ : Telescope k Γ ps) (ρ : Fin k → Nat) (β : Ren Γ' Γ) (θ : Subst 0 [] Γ') :
     ((Θ.rename β).atLevels ρ).subst θ = (Θ.atLevels ρ).subst (fun x => θ (β x)) := by

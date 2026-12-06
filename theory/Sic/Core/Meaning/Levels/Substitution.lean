@@ -27,7 +27,6 @@ open Sic.Grading
 
 mutual
 
-/-- A renaming keeps two terms equal up to their levels. -/
 theorem Term.LevelEquiv.rename {k : Nat} {Γ Δ : Scope} (α : Ren Γ Δ) {t₁ t₂ : Term k Δ} :
     Term.LevelEquiv t₁ t₂ → Term.LevelEquiv (t₁.rename α) (t₂.rename α)
   | .var x h => .var (α x) (h.rename α)
@@ -100,7 +99,6 @@ theorem DestructorBranches.LevelEquiv.rename {k : Nat} {Γ Δ : Scope} (α : Ren
 
 end
 
-/-- Equal levels replace the level variables by equal levels. -/
 theorem Level.subst_equiv {k k' : Nat} {ls₁ ls₂ : Fin k → Level k'} (h : ∀ i, ls₁ i ≈ ls₂ i)
     (l : Level k) : l.subst ls₁ ≈ l.subst ls₂ := fun ρ => by
   rw [Level.value_subst, Level.value_subst]
@@ -120,7 +118,6 @@ theorem Level.ListEquiv.map_subst {k k' : Nat} {ls₁ ls₂ : Fin k → Level k'
 
 mutual
 
-/-- Equal levels that replace the level variables give terms equal up to their levels. -/
 theorem Term.substLevels_levelEquiv {k k' : Nat} {Γ : Scope} {ls₁ ls₂ : Fin k → Level k'}
     (h : ∀ i, ls₁ i ≈ ls₂ i) : (t : Term k Γ) →
     Term.LevelEquiv (t.substLevels ls₁) (t.substLevels ls₂)
@@ -196,7 +193,6 @@ theorem Branches.substLevels_levelEquiv {k k' : Nat} {Γ : Scope} {ls₁ ls₂ :
   | .cons _ _ _ u us =>
     .cons (Term.substLevels_levelEquiv h u) (Branches.substLevels_levelEquiv h us)
 
-/-- Equal levels that replace the level variables give telescopes equal up to their levels. -/
 theorem Telescope.substLevels_levelEquiv {k k' : Nat} {ls₁ ls₂ : Fin k → Level k'}
     (h : ∀ i, ls₁ i ≈ ls₂ i) : {Γ : Scope} → {ps : List Parameter} → (Θ : Telescope k Γ ps) →
       Telescope.LevelEquiv (Θ.substLevels ls₁) (Θ.substLevels ls₂)
@@ -221,7 +217,6 @@ theorem DestructorBranches.substLevels_levelEquiv {k k' : Nat} {Γ : Scope}
 
 end
 
-/-- Equal levels that replace the level variables give destructors equal up to their levels. -/
 theorem Destructors.substLevels_levelEquiv {k k' : Nat} {ls₁ ls₂ : Fin k → Level k'}
     (h : ∀ i, ls₁ i ≈ ls₂ i) : {Γ : Scope} → {ns : List Name} → (ds : Destructors k Γ ns) →
       Destructors.LevelEquiv (ds.substLevels ls₁) (ds.substLevels ls₂)
@@ -230,13 +225,11 @@ theorem Destructors.substLevels_levelEquiv {k k' : Nat} {ls₁ ls₂ : Fin k →
     .cons p q ς ψ (Telescope.substLevels_levelEquiv h Θ) (Term.substLevels_levelEquiv h B)
       (Destructors.substLevels_levelEquiv h ds)
 
-/-- Two lists of equal levels have the same length. -/
 theorem Level.ListEquiv.length_eq {k : Nat} {ls₁ ls₂ : List (Level k)} :
     ListEquiv ls₁ ls₂ → ls₁.length = ls₂.length
   | .nil => rfl
   | .cons _ hs => congrArg (· + 1) hs.length_eq
 
-/-- Two lists of equal levels give equal levels to the variables they replace. -/
 theorem Level.ListEquiv.getFin {k : Nat} : {ls₁ ls₂ : List (Level k)} → ListEquiv ls₁ ls₂ →
     {n : Nat} → (h₁ : ls₁.length = n) → (h₂ : ls₂.length = n) → (i : Fin n) →
     ls₁.getFin h₁ i ≈ ls₂.getFin h₂ i
@@ -247,7 +240,6 @@ theorem Level.ListEquiv.getFin {k : Nat} : {ls₁ ls₂ : List (Level k)} → Li
     | ⟨0, _⟩ => exact h
     | ⟨j + 1, hj⟩ => exact hs.getFin rfl (Nat.succ.inj h₂) ⟨j, Nat.lt_of_succ_lt_succ hj⟩
 
-/-- Two lists of levels equal one by one are equal lists of levels. -/
 theorem Level.ListEquiv.of_getFin {k : Nat} : {ls₁ ls₂ : List (Level k)} → {n : Nat} →
     (h₁ : ls₁.length = n) → (h₂ : ls₂.length = n) → (∀ i, ls₁.getFin h₁ i ≈ ls₂.getFin h₂ i) →
     ListEquiv ls₁ ls₂
@@ -261,18 +253,15 @@ theorem Level.ListEquiv.of_getFin {k : Nat} : {ls₁ ls₂ : List (Level k)} →
 
 /-! ## Levels Without Variables -/
 
-/-- Two levels without variables are equal when their values are. -/
 theorem Level.equal_closed_iff {l₁ l₂ : Level 0} : l₁ ≈ l₂ ↔ l₁.closedValue = l₂.closedValue :=
   ⟨fun h => h Fin.elim0, fun h ρ => by
     rw [show ρ = Fin.elim0 from funext fun i => i.elim0]
     exact h⟩
 
-/-- The numeral of a level is a level of the same value. -/
 theorem Level.value_ofNat {k : Nat} (ρ : Fin k → Nat) : (n : Nat) → (Level.ofNat n).value ρ = n
   | 0 => rfl
   | n + 1 => congrArg (· + 1) (Level.value_ofNat ρ n)
 
-/-- A level without variables equals the numeral of its value. -/
 theorem Level.ofNat_closedValue (l : Level 0) : Level.ofNat l.closedValue ≈ l :=
   Level.equal_closed_iff.2 (Level.value_ofNat _ _)
 
@@ -297,14 +286,11 @@ inductive Val.LevelEquiv {k : Nat} {Γ : Scope} :
   /-- Two terms equal up to their levels. -/
   | term {t₁ t₂ : Term k Γ} (h : Term.LevelEquiv t₁ t₂) : Val.LevelEquiv (.term t₁) (.term t₂)
 
-/-- A renaming keeps two values equal up to their levels. -/
 theorem Val.LevelEquiv.rename {k : Nat} {Γ Δ : Scope} {e : Scope.Entry} (α : Ren Γ Δ)
     {v₁ v₂ : Val k Δ e} : Val.LevelEquiv v₁ v₂ → Val.LevelEquiv (v₁.rename α) (v₂.rename α)
   | .var x => .var (α x)
   | .term h => .term (h.rename α)
 
-/-- Two values equal up to their levels applied to arguments equal up to their levels give terms
-equal up to their levels. -/
 theorem Val.LevelEquiv.apply {k : Nat} {Γ : Scope} {e : Scope.Entry} {v₁ v₂ : Val k Γ e}
     {us₁ us₂ : Args k Γ e.params} :
     Val.LevelEquiv v₁ v₂ → Args.LevelEquiv us₁ us₂ → Term.LevelEquiv (v₁.apply us₁) (v₂.apply us₂)
@@ -316,7 +302,6 @@ levels. -/
 def Subst₀.LevelEquiv {k : Nat} {Γ Δ : Scope} (σ₁ σ₂ : Subst₀ k Γ Δ) : Prop :=
   ∀ {e : Scope.Entry} (x : Var Δ e), Val.LevelEquiv (σ₁ x) (σ₂ x)
 
-/-- Two substitutions equal up to their levels stay so under a new entry. -/
 theorem Subst₀.LevelEquiv.lift {k : Nat} {Γ Δ : Scope} {e : Scope.Entry} {σ₁ σ₂ : Subst₀ k Γ Δ}
     (h : Subst₀.LevelEquiv σ₁ σ₂) :
     Subst₀.LevelEquiv (Subst₀.lift (e := e) σ₁) (Subst₀.lift σ₂) := by
@@ -325,14 +310,12 @@ theorem Subst₀.LevelEquiv.lift {k : Nat} {Γ Δ : Scope} {e : Scope.Entry} {σ
   | zero => exact .var _
   | succ x => exact (h x).rename _
 
-/-- Two substitutions equal up to their levels stay so under new variables. -/
 theorem Subst₀.LevelEquiv.liftN {k : Nat} :
     {Γ Δ : Scope} → (n : Nat) → {σ₁ σ₂ : Subst₀ k Γ Δ} → Subst₀.LevelEquiv σ₁ σ₂ →
       Subst₀.LevelEquiv (Subst₀.liftN n σ₁) (Subst₀.liftN n σ₂)
   | _, _, 0, _, _, h => h
   | _, _, n + 1, _, _, h => Subst₀.LevelEquiv.liftN n (Subst₀.LevelEquiv.lift h)
 
-/-- Two terms equal up to their levels substituted for the last variable. -/
 theorem Subst₀.LevelEquiv.single {k : Nat} {Γ : Scope} {t₁ t₂ : Term k Γ}
     (h : Term.LevelEquiv t₁ t₂) : Subst₀.LevelEquiv (Subst₀.single t₁) (Subst₀.single t₂) := by
   intro _ x
@@ -342,8 +325,6 @@ theorem Subst₀.LevelEquiv.single {k : Nat} {Γ : Scope} {t₁ t₂ : Term k Γ
 
 mutual
 
-/-- A substitution of the first order equal up to the levels keeps two terms equal up to their
-levels. -/
 theorem Term.LevelEquiv.subst₀ {k : Nat} {Γ Δ : Scope} {σ₁ σ₂ : Subst₀ k Γ Δ}
     (hσ : Subst₀.LevelEquiv σ₁ σ₂) {t₁ t₂ : Term k Δ} :
     Term.LevelEquiv t₁ t₂ → Term.LevelEquiv (t₁.subst₀ σ₁) (t₂.subst₀ σ₂)
@@ -402,8 +383,6 @@ theorem Branches.LevelEquiv.subst₀ {k : Nat} {Γ Δ : Scope} {σ₁ σ₂ : Su
   | .cons h hs =>
     .cons (h.subst₀ (Subst₀.LevelEquiv.liftN _ (Subst₀.LevelEquiv.liftN _ hσ))) (hs.subst₀ hσ)
 
-/-- A substitution of the first order equal up to the levels keeps two telescopes equal up to their
-levels. -/
 theorem Telescope.LevelEquiv.subst₀ {k : Nat} {Γ Δ : Scope} {ps : List Parameter}
     {σ₁ σ₂ : Subst₀ k Γ Δ} (hσ : Subst₀.LevelEquiv σ₁ σ₂) {Θ₁ Θ₂ : Telescope k Δ ps} :
     Telescope.LevelEquiv Θ₁ Θ₂ → Telescope.LevelEquiv (Θ₁.subst₀ σ₁) (Θ₂.subst₀ σ₂)
@@ -426,8 +405,6 @@ theorem DestructorBranches.LevelEquiv.subst₀ {k : Nat} {Γ Δ : Scope} {σ₁ 
 
 end
 
-/-- Arguments equal up to their levels instantiate terms equal up to their levels to terms equal up
-to their levels. -/
 theorem Term.LevelEquiv.instantiate {k : Nat} {Γ : Scope} :
     {ps : List Parameter} → {B₁ B₂ : Term k (Γ.extend ps.length)} → {ts₁ ts₂ : Args k Γ ps} →
       Term.LevelEquiv B₁ B₂ → Args.LevelEquiv ts₁ ts₂ →
@@ -445,7 +422,6 @@ levels. -/
 def Subst.LevelEquiv {k : Nat} {Γ Δ : Scope} (θ₁ θ₂ : Subst k Γ Δ) : Prop :=
   ∀ {e : Scope.Entry} (x : Var Δ e), Term.LevelEquiv (θ₁ x) (θ₂ x)
 
-/-- Two substitutions equal up to their levels stay so under a new entry. -/
 theorem Subst.LevelEquiv.lift {k : Nat} {Γ Δ : Scope} {e : Scope.Entry} {θ₁ θ₂ : Subst k Γ Δ}
     (h : Subst.LevelEquiv θ₁ θ₂) : Subst.LevelEquiv (Subst.lift (e := e) θ₁) (Subst.lift θ₂) := by
   intro _ x
@@ -453,33 +429,27 @@ theorem Subst.LevelEquiv.lift {k : Nat} {Γ Δ : Scope} {e : Scope.Entry} {θ₁
   | zero => exact Term.LevelEquiv.refl _
   | succ x => exact (h x).rename _
 
-/-- Two substitutions equal up to their levels stay so under new variables. -/
 theorem Subst.LevelEquiv.liftN {k : Nat} :
     {Γ Δ : Scope} → (n : Nat) → {θ₁ θ₂ : Subst k Γ Δ} → Subst.LevelEquiv θ₁ θ₂ →
       Subst.LevelEquiv (Subst.liftN n θ₁) (Subst.liftN n θ₂)
   | _, _, 0, _, _, h => h
   | _, _, n + 1, _, _, h => Subst.LevelEquiv.liftN n (Subst.LevelEquiv.lift h)
 
-/-- Arguments of an instance equal up to their levels are substitutions equal up to their levels. -/
 theorem InstanceArgs.LevelEquiv.toSubst {k : Nat} {Γ : Scope} :
     {Δ : Scope} → {as₁ as₂ : InstanceArgs k Γ Δ} → InstanceArgs.LevelEquiv as₁ as₂ →
       Subst.LevelEquiv as₁.toSubst as₂.toSubst
   | _, _, _, .snoc _ h, _, .zero => h
   | _, _, _, .snoc has _, _, .succ x => has.toSubst x
 
-/-- A substitution is equal to itself up to its levels. -/
 theorem Subst.LevelEquiv.refl {k : Nat} {Γ Δ : Scope} (θ : Subst k Γ Δ) : Subst.LevelEquiv θ θ :=
   fun x => Term.LevelEquiv.refl (θ x)
 
-/-- Substitutions equal up to their levels stay so when each is followed by an abstraction, the two
-equal up to their levels. -/
 theorem Subst.LevelEquiv.snoc {k : Nat} {Γ' Γ : Scope} {e : Scope.Entry} {θ₁ θ₂ : Subst k Γ' Γ}
     (h : Subst.LevelEquiv θ₁ θ₂) {f₁ f₂ : Term k (Γ'.extend e.params.length)}
     (hf : Term.LevelEquiv f₁ f₂) : Subst.LevelEquiv (Subst.snoc (e := e) θ₁ f₁) (Subst.snoc θ₂ f₂)
   | _, .zero => hf
   | _, .succ x => h x
 
-/-- Pairs of closed substitutions equal up to their levels are equal up to their levels. -/
 theorem Subst.LevelEquiv.append {k : Nat} {Γ : Scope} {n : Nat} {θ₁ θ₂ : Subst k [] Γ}
     {τ₁ τ₂ : Subst k [] (Scope.extend [] n)} (h : Subst.LevelEquiv θ₁ θ₂)
     (h' : Subst.LevelEquiv τ₁ τ₂) : Subst.LevelEquiv (Subst.append θ₁ τ₁) (Subst.append θ₂ τ₂) := by
@@ -491,15 +461,12 @@ theorem Subst.LevelEquiv.append {k : Nat} {Γ : Scope} {n : Nat} {θ₁ θ₂ : 
       (Subst.append θ₂ τ₂ (Ren.liftN n Ren.empty z))
     rw [Subst.append_liftN_empty, Subst.append_liftN_empty]; exact h' z
 
-/-- Substitutions equal up to their levels, the other way. -/
 theorem Subst.LevelEquiv.symm {k : Nat} {Γ Δ : Scope} {θ₁ θ₂ : Subst k Γ Δ}
     (h : Subst.LevelEquiv θ₁ θ₂) : Subst.LevelEquiv θ₂ θ₁ :=
   fun x => (h x).symm
 
 mutual
 
-/-- A substitution of the second order equal up to the levels keeps two terms equal up to their
-levels. -/
 theorem Term.LevelEquiv.subst {k : Nat} {Γ Δ : Scope} {θ₁ θ₂ : Subst k Γ Δ}
     (hθ : Subst.LevelEquiv θ₁ θ₂) {t₁ t₂ : Term k Δ} :
     Term.LevelEquiv t₁ t₂ → Term.LevelEquiv (t₁.subst θ₁) (t₂.subst θ₂)
@@ -556,8 +523,6 @@ theorem Branches.LevelEquiv.subst {k : Nat} {Γ Δ : Scope} {θ₁ θ₂ : Subst
   | .cons h hs =>
     .cons (h.subst (Subst.LevelEquiv.liftN _ (Subst.LevelEquiv.liftN _ hθ))) (hs.subst hθ)
 
-/-- A substitution of the second order equal up to the levels keeps two telescopes equal up to their
-levels. -/
 theorem Telescope.LevelEquiv.subst {k : Nat} {Γ Δ : Scope} {ps : List Parameter}
     {θ₁ θ₂ : Subst k Γ Δ} (hθ : Subst.LevelEquiv θ₁ θ₂) {Θ₁ Θ₂ : Telescope k Δ ps} :
     Telescope.LevelEquiv Θ₁ Θ₂ → Telescope.LevelEquiv (Θ₁.subst θ₁) (Θ₂.subst θ₂)
@@ -580,17 +545,12 @@ theorem DestructorBranches.LevelEquiv.subst {k : Nat} {Γ Δ : Scope} {θ₁ θ�
 
 end
 
-/-- A term at levels `L` without variables, substituted by `σ₁`, is the term at the values of `L`
-substituted by `σ₂`, up to its levels, when `σ₁` and `σ₂` are equal up to their levels. -/
 theorem Term.closedValues_levelEquiv {k : Nat} {Γ Δ : Scope} (L : Fin k → Level 0)
     (t : Term k Δ) {σ₁ σ₂ : Subst 0 Γ Δ} (hσ : Subst.LevelEquiv σ₁ σ₂) :
     Term.LevelEquiv ((t.substLevels L).subst σ₁)
       ((t.atLevels fun i => (L i).closedValue).subst σ₂) :=
   Term.LevelEquiv.subst hσ (Term.substLevels_levelEquiv_atLevels L t)
 
-/-- A telescope at levels `L` without variables, substituted by `σ₁`, is the telescope at the
-values of `L` substituted by `σ₂`, up to its levels, when `σ₁` and `σ₂` are equal up to their
-levels. -/
 theorem Telescope.closedValues_levelEquiv {k : Nat} {Γ Ξ : Scope} {ps : List Parameter}
     (L : Fin k → Level 0) (Θ : Telescope k Ξ ps) {σ₁ σ₂ : Subst 0 Γ Ξ}
     (hσ : Subst.LevelEquiv σ₁ σ₂) :
@@ -600,8 +560,6 @@ theorem Telescope.closedValues_levelEquiv {k : Nat} {Γ Ξ : Scope} {ps : List P
     (Telescope.substLevels_levelEquiv
       (fun i => Level.equivalence.symm (Level.ofNat_closedValue (L i))) Θ)
 
-/-- The fields of a constructor at levels of the same values and at arguments equal up to their
-levels are equal up to their levels. -/
 theorem Constructor.fieldsAt_levelEquiv {j g k k' : Nat} {Γ Δ : Scope} (c : Constructor j g k Δ)
     (I : Instance j g) {ls₁ ls₂ : Fin k → Level k'} {as₁ as₂ : InstanceArgs k' Γ Δ}
     (hls : ∀ i, ls₁ i ≈ ls₂ i) (has : InstanceArgs.LevelEquiv as₁ as₂) :

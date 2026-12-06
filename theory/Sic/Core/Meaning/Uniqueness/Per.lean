@@ -19,8 +19,6 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-- The relations of every level are partial equivalence relations, and their relations of run time
-unique, in a signature whose names are distinct. -/
 theorem levelRel_isPer {sig : Signature} {ι : Interpretation} (hd : sig.Distinct) (n : Nat) :
     (levelRel sig ι n).IsPer :=
   have ih : ∀ m, m < n → (levelRel sig ι m).IsPer := fun m _ => levelRel_isPer hd m

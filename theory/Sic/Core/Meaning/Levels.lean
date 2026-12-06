@@ -41,7 +41,6 @@ open Sic.Grading
 
 /-! ## Reduction -/
 
-/-- The branches of two branches equal up to their levels are equal up to their levels. -/
 theorem Branches.LevelEquiv.get {k : Nat} {Γ : Scope} :
     {us₁ us₂ : Branches k Γ} → Branches.LevelEquiv us₁ us₂ → {i n m : Nat} →
       {u₁ : Term k ((Γ.extend n).extend m)} → us₁.get i = some ⟨n, m, u₁⟩ →
@@ -52,8 +51,6 @@ theorem Branches.LevelEquiv.get {k : Nat} {Γ : Scope} :
     exact ⟨_, rfl, h⟩
   | _, _, .cons _ hs, _ + 1, _, _, _, he => hs.get he
 
-/-- Terms equal up to their levels, instantiated by fields equal up to their levels, are equal up to
-their levels. -/
 theorem Term.LevelEquiv.instantiateTerms {k : Nat} {Γ : Scope} :
     {n : Nat} → {u₁ u₂ : Term k (Γ.extend n)} → Term.LevelEquiv u₁ u₂ → {ts₁ ts₂ : Terms k Γ} →
       Terms.LevelEquiv ts₁ ts₂ → {v₁ : Term k Γ} → u₁.instantiateTerms ts₁ = some v₁ →
@@ -67,8 +64,6 @@ theorem Term.LevelEquiv.instantiateTerms {k : Nat} {Γ : Scope} :
   | 0, _, _, _, _, _, .cons .., _, hv => nomatch hv
   | _ + 1, _, _, _, _, _, .nil, _, hv => nomatch hv
 
-/-- A branch of a corecursor and one equal up to its levels, instantiated by states and arguments
-equal up to their levels, are equal up to their levels. -/
 theorem Term.LevelEquiv.instantiateTerms₂ {k : Nat} {Γ : Scope} {m a : Nat}
     {g₁ g₂ : Term k ((Γ.extend m).extend a)} (h : Term.LevelEquiv g₁ g₂)
     {ts₁ ts₂ us₁ us₂ : Terms k Γ}
@@ -84,7 +79,6 @@ theorem Term.LevelEquiv.instantiateTerms₂ {k : Nat} {Γ : Scope} {m a : Nat}
     obtain ⟨v₂, hv₂, hvv⟩ := hw.instantiateTerms hts hv
     exact ⟨v₂, by rw [hg₂]; exact hv₂, hvv⟩
 
-/-- A neutral term stays one when its levels change for equal ones. -/
 theorem Neutral.levelEquiv {sig : Signature} {k : Nat} {Γ : Scope} {t t' : Term k Γ}
     (hn : Neutral sig t) (h : Term.LevelEquiv t t') : Neutral sig t' := by
   induction hn generalizing t' with
@@ -97,7 +91,6 @@ theorem Neutral.levelEquiv {sig : Signature} {k : Nat} {Γ : Scope} {t t' : Term
     cases h with
     | obs _ _ _ _ _ _ ht => exact .obs (ih ht)
 
-/-- A head normal form stays one when its levels change for equal ones. -/
 theorem Whnf.levelEquiv {sig : Signature} {k : Nat} {Γ : Scope} {t t' : Term k Γ}
     (hw : Whnf sig t) (h : Term.LevelEquiv t t') : Whnf sig t' := by
   cases hw with
@@ -115,7 +108,6 @@ theorem Universe.ListEquiv.tail {k : Nat} {κs₁ κs₂ : List (Universe k)} :
   | .nil => .nil
   | .cons _ _ hs => hs
 
-/-- The levels of packings of sorts equal one by one, below equal levels, are equal. -/
 theorem Telescope.packLevel_equiv {k : Nat} : {κs₁ κs₂ : List (Universe k)} →
     Universe.ListEquiv κs₁ κs₂ → {l₁ l₂ : Level k} → l₁ ≈ l₂ →
       Telescope.packLevel κs₁ l₁ ≈ Telescope.packLevel κs₂ l₂
@@ -126,8 +118,6 @@ theorem Telescope.packLevel_equiv {k : Nat} : {κs₁ κs₂ : List (Universe k)
     simp only [Level.value]
     rw [h ρ, Telescope.packLevel_equiv hs hl ρ]
 
-/-- The packings of telescopes equal up to their levels, at sorts equal one by one and at equal
-levels, are equal up to their levels. -/
 theorem Telescope.LevelEquiv.pack {k : Nat} : {Γ : Scope} → {ps : List Parameter} →
     {Θ₁ Θ₂ : Telescope k Γ ps} → Telescope.LevelEquiv Θ₁ Θ₂ →
     {κs₁ κs₂ : List (Universe k)} → Universe.ListEquiv κs₁ κs₂ → {l₁ l₂ : Level k} → l₁ ≈ l₂ →
@@ -141,8 +131,6 @@ theorem Telescope.LevelEquiv.pack {k : Nat} : {Γ : Scope} → {ps : List Parame
     .inst _ _ _ (.cons h (.cons (Telescope.packLevel_equiv hs hl) .nil))
       (.snoc (.snoc .nil hA) (hΘ.pack hs hl))
 
-/-- Unpackings of terms, telescopes, motives and terms equal up to their levels, at sorts equal one
-by one and at equal levels, are equal up to their levels. -/
 theorem Term.LevelEquiv.unpack {k : Nat} (r : Grade) : {Γ : Scope} → {ps : List Parameter} →
     {u₁ u₂ : Term k Γ} → Term.LevelEquiv u₁ u₂ → {Θ₁ Θ₂ : Telescope k Γ ps} →
     Telescope.LevelEquiv Θ₁ Θ₂ → {κs₁ κs₂ : List (Universe k)} → Universe.ListEquiv κs₁ κs₂ →
@@ -167,8 +155,6 @@ theorem Term.LevelEquiv.unpack {k : Nat} (r : Grade) : {Γ : Scope} → {ps : Li
         (.cons (Term.LevelEquiv.unpack r (Term.LevelEquiv.refl _) (hΘ.rename _) hs hl s hs'
           (hC.rename _) (hb.rename _)) .nil)
 
-/-- The states at a position of states equal up to their levels are equal up to their levels, and
-so are their sorts. -/
 theorem States.LevelEquiv.getAt {k : Nat} {Γ : Scope} : {Ss₁ Ss₂ : States k Γ} →
     States.LevelEquiv Ss₁ Ss₂ → (j : Nat) →
       (Ss₁.get j = none ∧ Ss₂.get j = none) ∨
@@ -179,8 +165,6 @@ theorem States.LevelEquiv.getAt {k : Nat} {Γ : Scope} : {Ss₁ Ss₂ : States k
   | _, _, .cons hS hκ _, 0 => .inr ⟨_, _, _, _, rfl, rfl, hS, hκ⟩
   | _, _, .cons _ _ hs, j + 1 => hs.getAt j
 
-/-- The states of a type in states equal up to their levels, and their sorts, are equal up to
-their levels. -/
 theorem States.LevelEquiv.stateOf {k : Nat} {Γ : Scope} (names : List Name) (D : Name)
     {Ss₁ Ss₂ : States k Γ} (h : States.LevelEquiv Ss₁ Ss₂) :
     (Ss₁.stateOf names D = none ∧ Ss₂.stateOf names D = none) ∨
@@ -199,8 +183,6 @@ theorem States.LevelEquiv.stateOf {k : Nat} {Γ : Scope} (names : List Name) (D 
       | zero => exact .inr ⟨_, S₁, S₂, _, _, rfl, rfl, hS, hκ⟩
       | succ => exact .inl ⟨rfl, rfl⟩
 
-/-- `resume` of positions equal up to their levels, for corecursors equal up to their levels, of
-sorts of the same quality at equal levels, is equal up to its levels. -/
 theorem Term.LevelEquiv.resume {k : Nat} {Γ Δ : Scope} {ps' : List Parameter} (r : Grade)
     (D : Name) (qs : List Quality) {ls₁ ls₂ : List (Level k)} (ps : List Grade)
     {as₁ as₂ : InstanceArgs k Γ Δ} {Ss₁ Ss₂ : States k Γ} {gs₁ gs₂ : DestructorBranches k Γ}
@@ -222,8 +204,6 @@ theorem Term.LevelEquiv.resume {k : Nat} {Γ Δ : Scope} {ps' : List Parameter} 
           ((hSs.rename _).rename _) ((hgs.rename _).rename _)))
       (.cons (Term.LevelEquiv.refl _) .nil))
 
-/-- The observed terms of corecursors equal up to their levels, of sorts of the same quality at
-equal levels, at branches equal up to their levels, are equal up to their levels. -/
 theorem Term.LevelEquiv.observed {k : Nat} {Γ Δ : Scope} (names : List Name) (rec : Option Name)
     (r : Grade) (qs : List Quality) {ls₁ ls₂ : List (Level k)} (ps : List Grade)
     {as₁ as₂ : InstanceArgs k Γ Δ} {Ss₁ Ss₂ : States k Γ} {gs₁ gs₂ : DestructorBranches k Γ}
@@ -242,8 +222,6 @@ theorem Term.LevelEquiv.observed {k : Nat} {Γ Δ : Scope} (names : List Name) (
     · rw [h₁, h₂]
       exact Term.LevelEquiv.resume r D qs ps s χ hl has hSs hgs hκ hS hκs hv
 
-/-- A term whose levels change for equal ones reduces to the term its reduct becomes so, in a
-signature whose names are distinct. -/
 theorem Red.levelEquiv {sig : Signature} {k : Nat} {Γ : Scope} {t t' u : Term k Γ}
     (hsig : sig.Distinct) (hr : Red sig t u) (h : Term.LevelEquiv t t') :
     ∃ u', Red sig t' u' ∧ Term.LevelEquiv u u' := by
@@ -295,7 +273,6 @@ theorem Red.levelEquiv {sig : Signature} {k : Nat} {Γ : Scope} {t t' u : Term k
     cases h with
     | transp _ _ _ _ _ hu => exact ⟨_, .transp, hu⟩
 
-/-- A term whose levels change for equal ones reduces to the term its reducts become so. -/
 theorem RedStar.levelEquiv {sig : Signature} {k : Nat} {Γ : Scope} {t t' u : Term k Γ}
     (hsig : sig.Distinct) (hr : RedStar sig t u) (h : Term.LevelEquiv t t') :
     ∃ u', RedStar sig t' u' ∧ Term.LevelEquiv u u' := by
@@ -306,8 +283,6 @@ theorem RedStar.levelEquiv {sig : Signature} {k : Nat} {Γ : Scope} {t t' u : Te
     obtain ⟨u', hs', h'⟩ := ih h₁
     exact ⟨u', .step hr' hs', h'⟩
 
-/-- A closed term whose levels change for equal ones computes to the canonical term its canonical
-term becomes so. -/
 theorem Computes.levelEquiv {sig : Signature} {t t' v : Term 0 []} (hsig : sig.Distinct)
     (hc : Computes sig t v) (h : Term.LevelEquiv t t') :
     ∃ v', Computes sig t' v' ∧ Term.LevelEquiv v v' := by
@@ -324,7 +299,6 @@ that each kind of declaration adds the cases of its clauses. -/
 
 mutual
 
-/-- Two types equal up to their levels have the same nesting, which reads no level. -/
 theorem Term.LevelEquiv.nest {k : Nat} {α : Type} (mark : Name → Option α) {Γ : Scope}
     {ν : Nesting α Γ} {t₁ t₂ : Term k Γ} :
     Term.LevelEquiv t₁ t₂ → t₁.nest mark @ν = t₂.nest mark @ν
@@ -340,7 +314,6 @@ theorem Term.LevelEquiv.nest {k : Nat} {α : Type} (mark : Name → Option α) {
   | .corec _ _ _ _ _ _ _ _ _ => rfl
   | .equality .. | .reflProof .. | .transp .. | .propExt .. | .coind .. => rfl
 
-/-- The arguments of two instances equal up to their levels have the same nestings. -/
 theorem InstanceArgs.LevelEquiv.nest {k : Nat} {α : Type} (mark : Name → Option α) {Γ Δ : Scope}
     {ν : Nesting α Γ} {as₁ as₂ : InstanceArgs k Γ Δ} :
     InstanceArgs.LevelEquiv as₁ as₂ → as₁.nest mark @ν = as₂.nest mark @ν
@@ -372,14 +345,12 @@ structure LevelRel.LevelInvariant (L : LevelRel) : Prop where
   equal ones. -/
   rel : L.RelInvariant
 
-/-- A sort whose level changes for one of the same value. -/
 theorem Term.LevelEquiv.sort_value {s : Quality} {l : Level 0} {A' : Term 0 []} {k : Nat}
     (h : Term.LevelEquiv (.sort ⟨s, l⟩) A') (hl : l.closedValue = k) :
     ∃ l', A' = .sort ⟨s, l'⟩ ∧ l'.closedValue = k := by
   cases h with
   | sort _ h => exact ⟨_, rfl, (Level.equal_closed_iff.1 h) ▸ hl⟩
 
-/-- The closed levels `ls₁` and `ls₂` equal one by one give the level `l` the same value. -/
 theorem Level.closedValue_subst_equiv {k : Nat} {ls₁ ls₂ : Fin k → Level 0}
     (h : ∀ i, ls₁ i ≈ ls₂ i) (l : Level k) :
     (l.subst ls₁).closedValue = (l.subst ls₂).closedValue :=
@@ -387,8 +358,6 @@ theorem Level.closedValue_subst_equiv {k : Nat} {ls₁ ls₂ : Fin k → Level 0
 
 mutual
 
-/-- The equality of the terms of a type of `U_n` relates the terms whose levels change for equal
-ones, in a signature whose names are distinct. -/
 theorem UnivRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant) {v : Term 0 []}
     {R : TermRel} {t u t' u' : Term 0 []} :
@@ -450,8 +419,6 @@ theorem UnivRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
         · exact .obs _ _ _ d hl₂ (has₂.rename _) (Term.LevelEquiv.rename _ (.corec _ _ _ _ hl₂ has₂
             ‹_› ‹_› ‹_›)) (Terms.LevelEquiv.refl _)
 
-/-- The equality of the terms of the fields of a telescope relates the terms whose levels change
-for equal ones, at positions whose relations do. -/
 theorem TelRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant) {s₁ : Quality}
     {rs₁ : Nat → Nest NestLeaf} {ps : List Parameter} {Θ : Telescope 0 [] ps} {S₁ : FieldsRel}
@@ -488,8 +455,6 @@ theorem TelRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
           (hG' (.sort ⟨.type, .zero⟩)) (fun i => hR (i + 1)) h₂ hts hus⟩
 termination_by structural h _ _ _ _ _ _ _ _ => h
 
-/-- The equality that the graph of the nestings gives the terms of a type relates the terms whose
-levels change for equal ones, at positions whose relations do. -/
 theorem NestRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant) {sT₁ sT₂ s₁ : Quality}
     {τ₁ : Nest NestLeaf} {A : Term 0 []} {F₁ : TermRel} {t u t' u' : Term 0 []} :
@@ -554,8 +519,6 @@ theorem NestRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
           (fun _ _ => Term.LevelEquiv.refl _) (fun _ _ => Term.LevelEquiv.refl _)⟩
 termination_by structural h _ _ _ _ _ _ _ _ => h
 
-/-- The equality of the abstractions for destructors read at nestings relates the observations whose
-levels change for equal ones, at positions whose relations do. -/
 theorem NestDesRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant) {sT₁ sT₂ s₁ : Quality}
     {Γ : Scope} {ν₁ : Nesting NestLeaf Γ} {ns : List Name} {ds : Destructors 0 Γ ns}
@@ -610,8 +573,6 @@ theorem NestDesRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {n : N
           (hG' (.sort ⟨.type, .zero⟩)) (Nesting.lift_rel₃ hR) h₂ e₁ e₂⟩
 termination_by structural h _ _ _ _ _ _ _ _ => h
 
-/-- The equality of the abstractions for destructors relates the observations whose levels change
-for equal ones, at relations of the recursive destructors that do. -/
 theorem DesRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant) {s₁ : Quality}
     {rs₁ : Nat → Option TermRel} {Γ : Scope} {ns : List Name} {ds : Destructors 0 Γ ns}
@@ -660,8 +621,6 @@ theorem DesRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
           DesRel.rel_levelEquiv hd ih (hG (.sort ⟨.type, .zero⟩)) _ _ _
             (hG' (.sort ⟨.type, .zero⟩)) (fun i => hR (i + 1)) h₂ e₁ e₂⟩
 
-/-- The equality of the terms of the type of a field relates the terms whose levels change for equal
-ones. -/
 theorem FieldRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant) {s : Quality}
     {v : Term 0 []} {F : TermRel} {t u t' u' : Term 0 []} :
@@ -682,7 +641,6 @@ end
 
 mutual
 
-/-- `ty(U_n)` gives the types whose levels change for equal ones. -/
 theorem UnivRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant)
     {v v' : Term 0 []} {R : TermRel} :
@@ -716,7 +674,6 @@ theorem UnivRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
         fun X _ hT => DesRel.levelEquiv hd ih (hS X _ hT)
           (Destructors.substLevels_levelEquiv hls' _) has.toSubst
 
-/-- `ty(Ω_n)` gives the propositions whose levels change for equal ones. -/
 theorem PropRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant)
     {v v' : Term 0 []} {b : Prop} :
@@ -761,8 +718,6 @@ theorem PropRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
       exact .equalityProp ((Level.equal_closed_iff.1 hl') ▸ hl) hA''
         (PropRel.levelEquiv hd ih hP hw)
 
-/-- A telescope whose levels change for equal ones has the same equality of the terms of its
-fields, at positions that hold the same relations and types whose levels change for equal ones. -/
 theorem TelRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant) {s : Quality}
     {rs rs' : Nat → Nest NestLeaf} {ps : List Parameter} {Θ Θ' : Telescope 0 [] ps}
@@ -784,8 +739,6 @@ theorem TelRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
         (hΘ.subst₀ (Subst₀.LevelEquiv.single (Term.LevelEquiv.refl a)))
         (fun i => hR (i + 1))
 
-/-- A type whose levels change for equal ones has, at a nesting, the same equality of its terms, at
-positions that hold the same relations and types whose levels change for equal ones. -/
 theorem NestRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant)
     {sT s : Quality} {τ τ' : Nest NestLeaf}
@@ -827,9 +780,6 @@ theorem NestRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
           (NestDesRel.levelEquiv hd ih hS (Destructors.substLevels_levelEquiv hls' _) has.toSubst
             (Nesting.ofArgs_rel₃ hνs))
 
-/-- Destructors whose levels change for equal ones, at a closed substitution whose levels change for
-equal ones, have, at nestings, the same equality of the abstractions for them, at positions that
-hold the same relations and types whose levels change for equal ones. -/
 theorem NestDesRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant)
     {sT s : Quality} {Γ : Scope}
@@ -862,8 +812,6 @@ theorem NestDesRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
       fun f => NestDesRel.levelEquiv hd ih (hG f) hds (hθ.snoc (Term.LevelEquiv.refl f))
         (Nesting.lift_rel₃ hνν)
 
-/-- Destructors whose levels change for equal ones, at a closed substitution whose levels change for
-equal ones, have the same equality of the abstractions for them. -/
 theorem DesRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant)
     {s : Quality} {Γ : Scope}
@@ -892,7 +840,6 @@ theorem DesRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
       (fun f hf => DesRel.levelEquiv hd ih (hG f hf) hds (hθ.snoc (Term.LevelEquiv.refl f)))
       hresp hrs
 
-/-- The type of a field whose levels change for equal ones has the same equality of its terms. -/
 theorem FieldRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant)
     {s : Quality} {v v' : Term 0 []}
@@ -908,8 +855,6 @@ end
 
 mutual
 
-/-- `rt(U_n)` gives the types whose levels change for equal ones, with the same relation of run
-time. -/
 theorem RunUnivRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant)
     {v v' : Term 0 []} {R : RunRel} :
@@ -943,9 +888,6 @@ theorem RunUnivRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Progr
         fun X _ hT => RunDesRel.levelEquiv hd ih (hS X _ hT)
           (Destructors.substLevels_levelEquiv hls' _) has.toSubst
 
-/-- A telescope whose levels change for equal ones has the same relation of run time of the terms
-of its fields, at positions that hold the same relations and types whose levels change for equal
-ones. -/
 theorem RunTelRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant)
     {rs rs' : Nat → Nest RunNestLeaf}
@@ -967,9 +909,6 @@ theorem RunTelRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Progra
         (hΘ.subst₀ (Subst₀.LevelEquiv.single (Term.LevelEquiv.refl a)))
         (fun i => hRs (i + 1))
 
-/-- A type whose levels change for equal ones has, at a nesting, the same relation of run time of
-its terms, at positions that hold the same relations and types whose levels change for equal
-ones. -/
 theorem RunNestRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant)
     {τ τ' : Nest RunNestLeaf}
@@ -1009,9 +948,6 @@ theorem RunNestRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Progr
         exact .codataProp hD hqp hl' rfl hadm hκ
           ((Level.closedValue_subst_equiv hls' _) ▸ hn) hrec
 
-/-- Destructors whose levels change for equal ones, at a closed substitution whose levels change for
-equal ones, have, at nestings, the same relation of run time of the observations by them, at
-positions that hold the same relations and types whose levels change for equal ones. -/
 theorem RunNestDesRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant) {D : Name} {Γ : Scope}
     {ν ν' : Nesting RunNestLeaf Γ} {ns : List Name} {ds ds' : Destructors 0 Γ ns}
@@ -1046,8 +982,6 @@ theorem RunNestDesRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Pr
       fun f => RunNestDesRel.levelEquiv hd ih (hG f) hds (hθ.snoc (Term.LevelEquiv.refl f))
         (Nesting.lift_rel₃ hνν)
 
-/-- Destructors whose levels change for equal ones, at a closed substitution whose levels change for
-equal ones, have the same relation of run time of the observations by them. -/
 theorem RunDesRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant) {D : Name} {Γ : Scope}
     {rs : Nat → Option RunRel} {ns : List Name} {ds ds' : Destructors 0 Γ ns} {θ θ' : Subst 0 [] Γ}
@@ -1083,8 +1017,6 @@ theorem RunDesRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Progra
       G (fun f hf => RunDesRel.levelEquiv hd ih (hG f hf) hds (hθ.snoc (Term.LevelEquiv.refl f)))
       hrs
 
-/-- The type of a field whose levels change for equal ones has the same relation of run time of its
-terms. -/
 theorem RunFieldRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant)
     {v v' : Term 0 []} {R : RunRel} :
@@ -1097,7 +1029,6 @@ theorem RunFieldRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Prog
 
 end
 
-/-- The relations of every level give the types whose levels change for equal ones. -/
 theorem levelRel_levelInvariant {sig : Signature} {ι : Interpretation} (hd : sig.Distinct)
     (n : Nat) :
     (levelRel sig ι n).LevelInvariant :=
@@ -1116,16 +1047,12 @@ theorem levelRel_levelInvariant_lt {sig : Signature} {ι : Interpretation} (hd :
     (n : Nat) : ∀ m, m < n → (levelRel sig ι m).LevelInvariant :=
   Nat.forall_lt (levelRel_levelInvariant hd) n
 
-/-- A canonical type whose levels change for equal ones has the same equality of its terms, in a
-signature whose names are distinct. -/
 theorem HasEq.levelEquiv {sig : Signature} {ι : Interpretation} {v v' : Term 0 []} {R : TermRel}
     (hd : sig.Distinct) (hA : HasEq sig ι v R) (h : Term.LevelEquiv v v') : HasEq sig ι v' R :=
   match hA with
   | .univ n hn => .univ n ((levelRel_levelInvariant hd n).univ hn h)
   | .prop n b hn hR => .prop n b ((levelRel_levelInvariant hd n).prop hn h) hR
 
-/-- A canonical type whose levels change for equal ones has the same relation of run time, in a
-signature whose names are distinct. -/
 theorem HasRun.levelEquiv {sig : Signature} {ι : Interpretation} {P : Program} {v v' : Term 0 []}
     {R : RunRel} (hd : sig.Distinct) (hA : HasRun sig ι P v R) (h : Term.LevelEquiv v v') :
     HasRun sig ι P v' R :=
@@ -1133,8 +1060,6 @@ theorem HasRun.levelEquiv {sig : Signature} {ι : Interpretation} {P : Program} 
   | .univ n hn => .univ n ((levelRel_levelInvariant hd n).run hn h)
   | .prop n b hn hR => .prop n b ((levelRel_levelInvariant hd n).prop hn h) hR
 
-/-- The equality of the terms of a canonical type relates the terms whose levels change for equal
-ones, in a signature whose names are distinct. -/
 theorem HasEq.rel_levelEquiv {sig : Signature} {ι : Interpretation} {v : Term 0 []} {R : TermRel}
     {t u t' u' : Term 0 []} (hd : sig.Distinct) (hA : HasEq sig ι v R) (htu : R t u)
     (ht : Term.LevelEquiv t t') (hu : Term.LevelEquiv u u') : R t' u' :=
@@ -1142,8 +1067,6 @@ theorem HasEq.rel_levelEquiv {sig : Signature} {ι : Interpretation} {v : Term 0
   | .univ n hn => (levelRel_levelInvariant hd n).rel hn htu ht hu
   | .prop _ _ _ hR => (hR t' u').2 ((hR t u).1 htu)
 
-/-- A proposition whose levels change for equal ones stays a proposition, in a signature whose
-names are distinct. -/
 theorem IsProp.levelEquiv {sig : Signature} {ι : Interpretation} {v v' : Term 0 []}
     (hd : sig.Distinct) (hA : IsProp sig ι v) (h : Term.LevelEquiv v v') : IsProp sig ι v' :=
   let ⟨n, b, hn⟩ := hA
@@ -1152,8 +1075,6 @@ theorem IsProp.levelEquiv {sig : Signature} {ι : Interpretation} {v v' : Term 0
 /-! ## Closed Judgments
 No closed judgment tells apart two terms whose levels change for equal ones. -/
 
-/-- A closed type that computes to a proposition still does when its levels change for equal
-ones, in a signature whose names are distinct. -/
 theorem ComputesToProp.levelEquiv {sig : Signature} {ι : Interpretation} {A A' : Term 0 []}
     (hd : sig.Distinct) (hA : ComputesToProp sig ι A) (h : Term.LevelEquiv A A') :
     ComputesToProp sig ι A' :=
@@ -1161,8 +1082,6 @@ theorem ComputesToProp.levelEquiv {sig : Signature} {ι : Interpretation} {A A' 
   let ⟨_, hc', h₀⟩ := hc.levelEquiv hd.interpret h
   ⟨_, hc', hp.levelEquiv hd h₀⟩
 
-/-- The clause of `(⊨_type≡)` still holds when the levels of the types change for equal ones, in a
-signature whose names are distinct. -/
 theorem EqTypeClause.levelEquiv {sig : Signature} {ι : Interpretation} {A B A' B' : Term 0 []}
     (hd : sig.Distinct) (hAB : EqTypeClause sig ι A B) (hA : Term.LevelEquiv A A')
     (hB : Term.LevelEquiv B B') : EqTypeClause sig ι A' B' :=
@@ -1173,8 +1092,6 @@ theorem EqTypeClause.levelEquiv {sig : Signature} {ι : Interpretation} {A B A' 
     ⟨fun h => ((hr P Q).1 (h.levelEquiv hd hA₀.symm)).levelEquiv hd hB₀,
       fun h => ((hr P Q).2 (h.levelEquiv hd hB₀.symm)).levelEquiv hd hA₀⟩⟩
 
-/-- The clauses of `(⊨_≡)` and `(⊨_≡Ω)` still hold when the levels of the terms and of the type
-change for equal ones, in a signature whose names are distinct. -/
 theorem EqTermClause.levelEquiv {sig : Signature} {ι : Interpretation} {t u A t' u' A' : Term 0 []}
     (hd : sig.Distinct) (htu : EqTermClause sig ι t u A) (ht : Term.LevelEquiv t t')
     (hu : Term.LevelEquiv u u') (hA : Term.LevelEquiv A A') : EqTermClause sig ι t' u' A' := by
@@ -1189,14 +1106,11 @@ theorem EqTermClause.levelEquiv {sig : Signature} {ι : Interpretation} {t u A t
     obtain ⟨_, hcA', hA₀⟩ := hcA.levelEquiv hd.interpret hA
     exact ⟨_, R, hcA', hR.levelEquiv hd hA₀, hR.rel_levelEquiv hd htu' ht hu⟩
 
-/-- `(⊨_type≡)` still holds when the levels of the types change for equal ones. -/
 theorem ValidEqType₀.levelEquiv {sig : Signature} {ι : Interpretation} {A B A' B' : Term 0 []}
     (hAB : ValidEqType₀ sig ι A B) (hA : Term.LevelEquiv A A') (hB : Term.LevelEquiv B B') :
     ValidEqType₀ sig ι A' B' :=
   ⟨hAB.1, hAB.2.levelEquiv hAB.1 hA hB⟩
 
-/-- `(⊨_≡)` and `(⊨_≡Ω)` still hold when the levels of the terms and of the type change for equal
-ones. -/
 theorem ValidEqTerm₀.levelEquiv {sig : Signature} {ι : Interpretation} {t u A t' u' A' : Term 0 []}
     (htu : ValidEqTerm₀ sig ι t u A) (ht : Term.LevelEquiv t t') (hu : Term.LevelEquiv u u')
     (hA : Term.LevelEquiv A A') : ValidEqTerm₀ sig ι t' u' A' :=
@@ -1225,7 +1139,6 @@ inductive Context.LevelEquiv {k : Nat} : {Γ : Scope} → Context k Γ → Conte
       (hA : Term.LevelEquiv A₁ A₂) :
       Context.LevelEquiv (ctx₁.secondOrder Θ₁ A₁ ψ) (ctx₂.secondOrder Θ₂ A₂ ψ)
 
-/-- Equal levels that replace the level variables give contexts equal up to their levels. -/
 theorem Context.substLevels_levelEquiv {k k' : Nat} {ls₁ ls₂ : Fin k → Level k'}
     (h : ∀ i, ls₁ i ≈ ls₂ i) : {Γ : Scope} → (ctx : Context k Γ) →
       Context.LevelEquiv (ctx.substLevels ls₁) (ctx.substLevels ls₂)
@@ -1234,23 +1147,18 @@ theorem Context.substLevels_levelEquiv {k k' : Nat} {ls₁ ls₂ : Fin k → Lev
   | _, .secondOrder ctx Θ A ψ => .secondOrder ψ (Context.substLevels_levelEquiv h ctx)
       (Telescope.substLevels_levelEquiv h Θ) (Term.substLevels_levelEquiv h A)
 
-/-- Two contexts equal up to their levels in the other order. -/
 theorem Context.LevelEquiv.symm {k : Nat} {Γ : Scope} {ctx₁ ctx₂ : Context k Γ} :
     Context.LevelEquiv ctx₁ ctx₂ → Context.LevelEquiv ctx₂ ctx₁
   | .empty => .empty
   | .var h hA => .var h.symm hA.symm
   | .secondOrder ψ h hΘ hA => .secondOrder ψ h.symm hΘ.symm hA.symm
 
-/-- Contexts and telescopes equal up to their levels give appended contexts equal up to their
-levels. -/
 theorem Context.LevelEquiv.append {k : Nat} : {Γ : Scope} → {ps : List Parameter} →
     {ctx₁ ctx₂ : Context k Γ} → {Θ₁ Θ₂ : Telescope k Γ ps} → Context.LevelEquiv ctx₁ ctx₂ →
       Telescope.LevelEquiv Θ₁ Θ₂ → Context.LevelEquiv (ctx₁.append Θ₁) (ctx₂.append Θ₂)
   | _, _, _, _, _, _, h, .nil => h
   | _, _, _, _, _, _, h, .cons _ _ hA hΘ => Context.LevelEquiv.append (Γ := .var :: _) (h.var hA) hΘ
 
-/-- Two closed telescopes equal in a sort stay so when their levels, and that of the sort, change
-for equal ones, which the meaning of the closed judgments does not tell apart. -/
 theorem ValidEqTelescope₀.levelEquiv {sig : Signature} {ι : Interpretation} {κ κ' : Universe 0}
     (hq : κ.quality = κ'.quality) (hl : κ.level ≈ κ'.level) :
     {ps : List Parameter} → {Θ₁ Θ₂ Θ₁' Θ₂' : Telescope 0 [] ps} →

@@ -24,7 +24,6 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-- A level joined to levels, and a level equal to it joined to equal levels, are equal. -/
 theorem Level.joins_equiv {k : Nat} : {ls₁ ls₂ : List (Level k)} → Level.ListEquiv ls₁ ls₂ →
     {l₁ l₂ : Level k} → l₁ ≈ l₂ → l₁.joins ls₁ ≈ l₂.joins ls₂
   | _, _, .nil, _, _, h => h
@@ -33,27 +32,22 @@ theorem Level.joins_equiv {k : Nat} : {ls₁ ls₂ : List (Level k)} → Level.L
       show Max.max _ _ = Max.max _ _
       rw [hl ρ, h ρ]
 
-/-- Lists of equal levels, followed by lists of equal levels, are lists of equal levels. -/
 theorem Level.ListEquiv.append {k : Nat} : {ls₁ ls₂ ls₁' ls₂' : List (Level k)} →
     Level.ListEquiv ls₁ ls₂ → Level.ListEquiv ls₁' ls₂' →
       Level.ListEquiv (ls₁ ++ ls₁') (ls₂ ++ ls₂')
   | _, _, _, _, .nil, h' => h'
   | _, _, _, _, .cons h hs, h' => .cons h (hs.append h')
 
-/-- Two terms equal up to their levels stay so in a scope equal to theirs. -/
 theorem Term.LevelEquiv.cast {k : Nat} {Γ Γ' : Scope} (h : Γ = Γ') {t₁ t₂ : Term k Γ}
     (ht : Term.LevelEquiv t₁ t₂) : Term.LevelEquiv (h ▸ t₁) (h ▸ t₂) := by
   subst h
   exact ht
 
-/-- The terms of arguments equal up to their levels are equal up to their levels. -/
 theorem Args.LevelEquiv.terms {k : Nat} {Γ : Scope} : {ps : List Parameter} →
     {ts₁ ts₂ : Args k Γ ps} → Args.LevelEquiv ts₁ ts₂ → Terms.LevelEquiv ts₁.terms ts₂.terms
   | _, _, _, .nil => .nil
   | _, _, _, .cons h hs => .cons h hs.terms
 
-/-- Terms equal up to their levels to the terms of arguments of a telescope are the terms of
-arguments of this telescope. -/
 theorem Args.exists_of_terms_levelEquiv {k : Nat} {Γ : Scope} : {ps : List Parameter} →
     (ts : Args k Γ ps) → {fs : Terms k Γ} → Terms.LevelEquiv ts.terms fs →
       ∃ ts₂ : Args k Γ ps, ts₂.terms = fs ∧ Args.LevelEquiv ts ts₂
@@ -66,8 +60,6 @@ theorem Args.exists_of_terms_levelEquiv {k : Nat} {Γ : Scope} : {ps : List Para
       obtain ⟨ts₂, rfl, hts⟩ := Args.exists_of_terms_levelEquiv ts hs
       exact ⟨.cons _ ts₂, rfl, .cons h hts⟩
 
-/-- The types of the entries of telescopes equal up to their levels, at arguments equal up to their
-levels, are equal up to their levels. -/
 theorem Telescope.LevelEquiv.typesAt {k : Nat} {Γ : Scope} : {ps : List Parameter} →
     {Θ₁ Θ₂ : Telescope k Γ ps} → {ts₁ ts₂ : Args k Γ ps} → Telescope.LevelEquiv Θ₁ Θ₂ →
       Args.LevelEquiv ts₁ ts₂ → Terms.LevelEquiv (Θ₁.typesAt ts₁) (Θ₂.typesAt ts₂)
@@ -75,8 +67,6 @@ theorem Telescope.LevelEquiv.typesAt {k : Nat} {Γ : Scope} : {ps : List Paramet
   | _, _, _, _, _, .cons _ _ hA hΘ, .cons ht hts =>
     .cons hA (Telescope.LevelEquiv.typesAt (hΘ.subst₀ (Subst₀.LevelEquiv.single ht)) hts)
 
-/-- The motives of motives equal up to their levels, at a position, are equal up to their
-levels. -/
 theorem Motives.LevelEquiv.get {k : Nat} {Γ : Scope} : {Cs₁ Cs₂ : Motives k Γ} →
     Motives.LevelEquiv Cs₁ Cs₂ → (i : Nat) →
       (Cs₁.get i = none ∧ Cs₂.get i = none) ∨
@@ -86,8 +76,6 @@ theorem Motives.LevelEquiv.get {k : Nat} {Γ : Scope} : {Cs₁ Cs₂ : Motives k
   | _, _, .cons h _, 0 => .inr ⟨_, _, _, rfl, rfl, h⟩
   | _, _, .cons _ hs, i + 1 => hs.get i
 
-/-- Branches of the destructors equal up to their levels have, at a position, branches equal up to
-their levels. -/
 theorem DestructorBranches.LevelEquiv.get {k : Nat} {Γ : Scope} :
     {vs₁ vs₂ : DestructorBranches k Γ} → DestructorBranches.LevelEquiv vs₁ vs₂ → {i n m a : Nat} →
       {v₁ : Term k (((Γ.extend n).extend m).extend a)} → vs₁.get i = some ⟨n, m, a, v₁⟩ →
@@ -98,15 +86,12 @@ theorem DestructorBranches.LevelEquiv.get {k : Nat} {Γ : Scope} :
     exact ⟨_, rfl, h⟩
   | _, _, .cons _ hs, _ + 1, _, _, _, _, he => hs.get he
 
-/-- Branches of the destructors equal up to their levels are as many. -/
 theorem DestructorBranches.LevelEquiv.length_eq {k : Nat} {Γ : Scope} :
     {gs₁ gs₂ : DestructorBranches k Γ} →
     DestructorBranches.LevelEquiv gs₁ gs₂ → gs₁.length = gs₂.length
   | _, _, .nil => rfl
   | _, _, .cons _ hs => congrArg (· + 1) hs.length_eq
 
-/-- Branches of the destructors, each of which is equal up to its levels to a branch that has a
-property of its position, are equal up to their levels to branches that have this property. -/
 theorem DestructorBranches.LevelEquiv.exists_of_forall {k : Nat} {Γ : Scope} :
     (gs₁ : DestructorBranches k Γ) →
       (Q : Nat → (Σ n m a, Term k (((Γ.extend n).extend m).extend a)) → Prop) →
@@ -125,8 +110,6 @@ theorem DestructorBranches.LevelEquiv.exists_of_forall {k : Nat} {Γ : Scope} :
       exact hq
     | succ i => exact hqs i b hb
 
-/-- The substitutions of the observations of terms equal up to their levels, after substitutions
-equal up to their levels, are equal up to their levels. -/
 theorem Destructors.Pos.obsSubst_levelEquiv {k k' : Nat} {Γ' : Scope} {d : Name} {p q ς : Grade}
     {ps : List Parameter} {o₁ o₂ : Name → (ps' : List Parameter) → Term k (Γ'.extend ps'.length)}
     (ho : ∀ d ps', Term.LevelEquiv (o₁ d ps') (o₂ d ps')) :
@@ -158,13 +141,11 @@ inductive Lifting.Result.ListEquiv {k : Nat} :
   | cons {m₁ m₂ : Lifting.Result k} {ms₁ ms₂ : List (Lifting.Result k)} (h : m₁.LevelEquiv m₂)
       (hs : ListEquiv ms₁ ms₂) : ListEquiv (m₁ :: ms₁) (m₂ :: ms₂)
 
-/-- The levels of results equal up to their levels are equal. -/
 theorem Lifting.Result.ListEquiv.levels {k : Nat} : {ms₁ ms₂ : List (Lifting.Result k)} →
     Lifting.Result.ListEquiv ms₁ ms₂ → Level.ListEquiv (ms₁.map (·.level)) (ms₂.map (·.level))
   | _, _, .nil => .nil
   | _, _, .cons h hs => .cons h.level hs.levels
 
-/-- The grades of results equal up to their levels are the same. -/
 theorem Lifting.Result.ListEquiv.grades {k : Nat} : {ms₁ ms₂ : List (Lifting.Result k)} →
     Lifting.Result.ListEquiv ms₁ ms₂ → Lifting.Result.grades ms₁ = Lifting.Result.grades ms₂
   | _, _, .nil => rfl
@@ -173,7 +154,6 @@ theorem Lifting.Result.ListEquiv.grades {k : Nat} : {ms₁ ms₂ : List (Lifting
     simp only [Lifting.Result.grades, List.flatMap_cons] at ih ⊢
     rw [h.factor, h.ownership, ih]
 
-/-- Lists of results equal up to their levels, followed by such lists, are such lists. -/
 theorem Lifting.Result.ListEquiv.append {k : Nat} : {ms₁ ms₂ ms₁' ms₂' : List (Lifting.Result k)} →
     Lifting.Result.ListEquiv ms₁ ms₂ → Lifting.Result.ListEquiv ms₁' ms₂' →
       Lifting.Result.ListEquiv (ms₁ ++ ms₁') (ms₂ ++ ms₂')
@@ -212,7 +192,6 @@ namespace Lifting.LevelEquiv
 
 variable {k : Nat} {Γ' Γ : Scope} {ρ₁ ρ₂ : Lifting k Γ' Γ}
 
-/-- Two liftings equal up to their levels stay so under a new entry of both scopes. -/
 theorem lift {e : Scope.Entry} (h : Lifting.LevelEquiv ρ₁ ρ₂) :
     Lifting.LevelEquiv (ρ₁.lift (e := e)) ρ₂.lift where
   ren := by
@@ -236,7 +215,6 @@ theorem lift {e : Scope.Entry} (h : Lifting.LevelEquiv ρ₁ ρ₂) :
         by show (ρ₂.block D).map _ = _; rw [h₂]; rfl,
         ⟨hb.type.rename _, hb.motive.rename _, hb.level, hb.ownership⟩⟩
 
-/-- Two liftings equal up to their levels stay so in a scope extended by a new entry. -/
 theorem weaken {e : Scope.Entry} (h : Lifting.LevelEquiv ρ₁ ρ₂) :
     Lifting.LevelEquiv (ρ₁.weaken (e := e)) ρ₂.weaken where
   ren := by
@@ -257,13 +235,11 @@ theorem weaken {e : Scope.Entry} (h : Lifting.LevelEquiv ρ₁ ρ₂) :
         by show (ρ₂.block D).map _ = _; rw [h₂]; rfl, ⟨hb.type, hb.motive.rename _, hb.level,
           hb.ownership⟩⟩
 
-/-- Two liftings equal up to their levels stay so under new variables. -/
 theorem liftN : (n : Nat) → {Γ' Γ : Scope} → {ρ₁ ρ₂ : Lifting k Γ' Γ} →
     Lifting.LevelEquiv ρ₁ ρ₂ → Lifting.LevelEquiv (ρ₁.liftN n) (ρ₂.liftN n)
   | 0, _, _, _, _, h => h
   | n + 1, _, _, _, _, h => liftN n h.lift
 
-/-- A lifting equal up to its levels to one that lifts no variable lifts none. -/
 theorem motive_eq_none (h : Lifting.LevelEquiv ρ₁ ρ₂)
     (hρ : ∀ {a} (x : Var Γ a), ρ₁.motive x = none) : ∀ {a} (x : Var Γ a), ρ₂.motive x = none :=
   fun x => by
@@ -271,8 +247,6 @@ theorem motive_eq_none (h : Lifting.LevelEquiv ρ₁ ρ₂)
     · exact h₂
     · exact nomatch (hρ x).symm.trans h₁
 
-/-- Two terms equal up to their levels, renamed under variables by liftings equal up to their
-levels, are equal up to their levels. -/
 theorem rename_liftN (h : Lifting.LevelEquiv ρ₁ ρ₂) (n : Nat) {B₁ B₂ : Term k (Γ.extend n)}
     (hB : Term.LevelEquiv B₁ B₂) :
     Term.LevelEquiv (B₁.rename (Ren.liftN n ρ₁.ren)) (B₂.rename (Ren.liftN n ρ₂.ren)) := by
@@ -280,8 +254,6 @@ theorem rename_liftN (h : Lifting.LevelEquiv ρ₁ ρ₂) (n : Nat) {B₁ B₂ :
   rw [e]
   exact hB.rename _
 
-/-- The liftings of the scopes of two recursors of instances at equal levels, with arguments and
-motives equal up to their levels, in sorts of equal levels, are equal up to their levels. -/
 theorem ofMotives {Γ Δ : Scope} (names : List Name) (qs : List Quality)
     {ls₁ ls₂ : List (Level k)} (ps : List Grade) {as₁ as₂ : InstanceArgs k Γ Δ}
     {l₁ l₂ : Level k} (χ : Grade) {Cs₁ Cs₂ : Motives k Γ} (hls : Level.ListEquiv ls₁ ls₂)
@@ -308,9 +280,6 @@ end Lifting.LevelEquiv
 
 mutual
 
-/-- A type lifted by a lifting that lifts no variable, at a term, and a type equal to it up to its
-levels: the second one is lifted by a lifting equal to the first one up to its levels, at a term
-equal up to its levels, to a type equal up to its levels, of a result equal up to its levels. -/
 theorem Term.Lifts.levelEquiv {sig : Signature} {k : Nat} {v : Lifting.Variables} :
     {Γ' Γ : Scope} → {ρ₁ ρ₂ : Lifting k Γ' Γ} → {n : Nest Name} → {e₁ e₂ : Term k Γ'} →
       {A₁ A₂ : Term k Γ} → {A₁' : Term k Γ'} → {m₁ : Lifting.Result k} →
@@ -344,10 +313,6 @@ theorem Term.Lifts.levelEquiv {sig : Signature} {k : Nat} {v : Lifting.Variables
         .inst _ _ _ (hls.append hms.levels) (.snoc has' he),
         ⟨Level.joins_equiv hms.levels (Level.subst_equiv (hls.getFin hl hl₂) _), rfl, rfl⟩⟩
 
-/-- The arguments of an instance lifted by a lifting that lifts no variable, and arguments equal
-to them up to their levels: the second ones are lifted by a lifting equal to the first one up to
-its levels, at the same positions, to arguments equal up to their levels, of results equal up to
-their levels. -/
 theorem InstanceArgs.Lifts.levelEquiv {sig : Signature} {k : Nat} {v : Lifting.Variables} :
     {Γ' Γ : Scope} → {ρ₁ ρ₂ : Lifting k Γ' Γ} → {ns : List (Nest Name)} → {Δ : Scope} →
       {as₁ as₂ : InstanceArgs k Γ Δ} → {S : List Nat} → {ms₁ : List (Lifting.Result k)} →
@@ -379,10 +344,6 @@ theorem InstanceArgs.Lifts.levelEquiv {sig : Signature} {k : Nat} {v : Lifting.V
 
 end
 
-/-- The recursive result of a term, by a lifting that lifts no variable, in a signature whose names
-are distinct, and a term equal to it up to its levels: the second one has a recursive result equal
-up to its levels, at a type, by a lifting and with results of the types of the block equal up to
-their levels. -/
 theorem Term.NestedResult.levelEquiv {sig : Signature} {k : Nat} {v : Lifting.Variables}
     (hsig : sig.Distinct) :
     {Γ : Scope} → {ρ₁ ρ₂ : Lifting k Γ Γ} → {φ₁ φ₂ : Name → Term k (.var :: Γ)} →
@@ -461,10 +422,6 @@ theorem Term.NestedResult.levelEquiv {sig : Signature} {k : Nat} {v : Lifting.Va
       obtain ⟨g₂, hg₂, -⟩ := hgse.get hg
       exact ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, hd, g₂, hg₂⟩
 
-/-- The recursive results of the terms of fields, by a lifting that lifts no variable, in a
-signature whose names are distinct, and terms equal to them up to their levels: the second ones
-have recursive results equal up to their levels, at types, by a lifting and with results of the
-types of the block equal up to their levels. -/
 theorem Terms.ResultTerms.levelEquiv {sig : Signature} {k : Nat} {v : Lifting.Variables}
     (hsig : sig.Distinct) {Γ : Scope} {ρ₁ ρ₂ : Lifting k Γ Γ}
     {φ₁ φ₂ : Name → Term k (.var :: Γ)} (hρ : Lifting.LevelEquiv ρ₁ ρ₂)

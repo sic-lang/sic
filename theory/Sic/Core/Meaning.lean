@@ -551,13 +551,9 @@ structure IsPer {α : Type} (R : α → α → Prop) : Prop where
   /-- `R` is transitive. -/
   trans {t u w : α} : R t u → R u w → R t w
 
-/-- A partial equivalence relation relates to itself the first term of each pair that it
-relates. -/
 theorem IsPer.left {α : Type} {R : α → α → Prop} (h : IsPer R) {t u : α} (htu : R t u) : R t t :=
   h.trans htu (h.symm htu)
 
-/-- A partial equivalence relation relates to itself the second term of each pair that it
-relates. -/
 theorem IsPer.right {α : Type} {R : α → α → Prop} (h : IsPer R) {t u : α} (htu : R t u) :
     R u u :=
   h.trans (h.symm htu) htu

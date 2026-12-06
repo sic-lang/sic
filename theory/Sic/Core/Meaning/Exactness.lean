@@ -27,13 +27,11 @@ theorem ValidSig.distinct {ι : Interpretation} {sig : Signature} (h : ValidSig 
     sig.Distinct :=
   h.1
 
-/-- A sort computes to nothing else than itself. -/
 theorem Computes.sort_inv {sig : Signature} {κ : Universe 0} {v : Term 0 []} :
     Computes sig (.sort κ) v → v = .sort κ
   | ⟨.refl _, _⟩ => rfl
   | ⟨.step h _, _⟩ => nomatch h
 
-/-- The terms that the universe of propositions `Ω_l` relates are propositions. -/
 theorem HasEq.prop_isProp {sig : Signature} {ι : Interpretation} {l : Level 0} {R : TermRel}
     {v w : Term 0 []} (hR : HasEq sig ι (.sort ⟨.prop, l⟩) R) (hvw : R v w) : IsProp sig ι v := by
   cases hR with
@@ -49,21 +47,17 @@ theorem HasEq.prop_isProp {sig : Signature} {ι : Interpretation} {l : Level 0} 
     | data _ _ _ hv => cases hv
     | codata _ _ _ hv => cases hv
 
-/-- A sort is not a proposition. -/
 theorem not_isProp_sort {sig : Signature} {ι : Interpretation} {κ : Universe 0} :
     ¬ IsProp sig ι (.sort κ) := fun ⟨_, _, h⟩ => by
   cases levelRel_prop_iff.1 h with
   | data _ _ _ hv => cases hv
   | codata _ _ _ hv => cases hv
 
-/-- A sort does not compute to a proposition. -/
 theorem not_computesToProp_sort {sig : Signature} {ι : Interpretation} {κ : Universe 0} :
     ¬ ComputesToProp sig ι (.sort κ) := fun ⟨_, hc, hp⟩ => by
   cases hc.sort_inv
   exact not_isProp_sort hp
 
-/-- The clause of two equal terms of a sort, which is not a proposition: the terms compute to values
-that the equality of the sort relates. -/
 theorem EqTermClause.sort_inv {sig : Signature} {ι : Interpretation} {t u : Term 0 []}
     {κ : Universe 0} (h : EqTermClause sig ι t u (.sort κ)) :
     ∃ w₁ w₂ R, Computesι sig ι t w₁ ∧ Computesι sig ι u w₂ ∧ HasEq sig ι (.sort κ) R ∧ R w₁ w₂ := by

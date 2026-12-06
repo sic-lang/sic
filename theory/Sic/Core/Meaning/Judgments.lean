@@ -111,8 +111,6 @@ theorem ValidEqDestructors₀.cons_inv {sig : Signature} {ι : Interpretation} {
 
 /-! ## Signatures and Entries -/
 
-/-- The fields of the constructors of a data type of a meaningful type declaration are fields in its
-sort, at each instance that its constraint admits. -/
 theorem ValidTypeDeclaration.fields {sig : Signature} {ι : Interpretation} {decl : TypeDeclaration}
     (h : ValidTypeDeclaration sig ι decl) (I : Instance decl.sorts decl.grades)
     (hadm : decl.constraint I) {T : DataType decl.sorts decl.grades decl.levels decl.scope}
@@ -127,9 +125,6 @@ theorem ValidTypeDeclaration.fields {sig : Signature} {ι : Interpretation} {dec
   · exact h I hadm T hT c hc
   · exact nomatch hT
 
-/-- The destructors of a codata type of a meaningful type declaration are in its sort, with the
-types of the block at the parameters themselves as the results of the recursive ones, at each
-instance that its constraint admits. -/
 theorem ValidTypeDeclaration.destructors {sig : Signature} {ι : Interpretation}
     {decl : TypeDeclaration} (h : ValidTypeDeclaration sig ι decl)
     (I : Instance decl.sorts decl.grades)

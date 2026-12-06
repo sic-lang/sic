@@ -34,27 +34,21 @@ abbrev RunLevelRel.Unique (L : RunLevelRel) : Prop :=
 
 /-! ## Relations Built from Others -/
 
-/-- `rt(U_n)` at the level `n`, as the clauses of `RunUnivRel`. -/
 theorem levelRel_run_iff {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     {v : Term 0 []} {R : RunRel} :
     (levelRel sig ι n).run P v R ↔ RunUnivRel sig ι P n (fun m _ => levelRel sig ι m) v R := by
   rw [levelRel]
 
-/-- `®⇓(R)` relates the same terms and addresses for relations `R` that do. -/
 theorem RunRel.computed_congr {sig : Signature} {ι : Interpretation} {R R' : RunRel}
     (h : ∀ H t a, R H t a ↔ R' H t a) :
     ∀ H t a, R.computed sig ι H t a ↔ R'.computed sig ι H t a :=
   fun H _ a =>
     ⟨fun ⟨v, ht, hv⟩ => ⟨v, ht, (h H v a).1 hv⟩, fun ⟨v, ht, hv⟩ => ⟨v, ht, (h H v a).2 hv⟩⟩
 
-/-- `R^p` relates the same terms and addresses for relations `R` that do. -/
 theorem RunRel.atGrade_congr {p : Grade} {R R' : RunRel} {H : Heap} {t : Term 0 []} {a : Nat}
     (h : R H t a ↔ R' H t a) : RunRel.atGrade p R H t a ↔ RunRel.atGrade p R' H t a :=
   imp_congr_right fun _ => h
 
-/-- The relations of run time of the terms of the fields of two telescopes `x : A, Θ` relate the
-same terms and addresses in a heap, when those of `A` do, and those of `Θ[a / x]` do for each term
-`a` that the first relates. -/
 theorem RunFieldsRel.cons_congr {F F' : RunRel} {G G' : Term 0 [] → RunFieldsRel} {H : Heap}
     (hF : ∀ t a, F H t a ↔ F' H t a)
     (hG : ∀ t a, F H t a → ∀ ts as, G t H ts as ↔ G' t H ts as) :
@@ -67,8 +61,6 @@ theorem RunFieldsRel.cons_congr {F F' : RunRel} {G G' : Term 0 [] → RunFieldsR
         have h₁' := (hF t a).2 h₁
         ⟨h₁', (hG t a h₁' ts as).2 h₂⟩⟩
 
-/-- `(®_c)` relates the same terms and addresses for relations of the terms of the fields that
-do. -/
 theorem DataType.runCtorRel_congr {j g k : Nat} {Δ : Scope} {sig : Signature} {I : Instance j g}
     {D : Name}
     {T : DataType j g k Δ} {S S' : Constructor j g k Δ → RunFieldsRel}
@@ -80,8 +72,6 @@ theorem DataType.runCtorRel_congr {j g k : Nat} {Δ : Scope} {sig : Signature} {
       fun ⟨c, hc, i, ts, as, hv, hi, ha, hs⟩ =>
         ⟨c, hc, i, ts, as, hv, hi, ha, (h c hc H ts as).2 hs⟩⟩
 
-/-- `(®_μ)` relates the same terms and addresses for relations of the terms of the fields that
-do. -/
 theorem DataType.runBlockRel_congr {j g k : Nat} {Δ : Scope} {sig : Signature} {I : Instance j g}
     {Ts : List (DataType j g k Δ)} {S S' : (Name → RunRel) → Constructor j g k Δ → RunFieldsRel}
     (h : ∀ X, ∀ T ∈ Ts, ∀ c ∈ T.constructors, ∀ H ts as, S X c H ts as ↔ S' X c H ts as)
@@ -92,14 +82,11 @@ theorem DataType.runBlockRel_congr {j g k : Nat} {Δ : Scope} {sig : Signature} 
     fun hr X hX => hr X fun T hT H v a hc =>
       hX T hT H v a ((DataType.runCtorRel_congr (h X T hT) H v a).2 hc)⟩
 
-/-- `(®_d)` relates in a heap `H'` what it relates in a heap `H`, at relations of the observations
-that do so. -/
 theorem runCorecRel_mono {D : Name} {S S' : RunObsRel} {H H' : Heap}
     (h : ∀ o a, S H o a → S' H' o a) {v : Term 0 []} {a : Nat} :
     runCorecRel D S H v a → runCorecRel D S' H' v a :=
   fun ⟨o, hv, hs⟩ => ⟨o, hv, h o a hs⟩
 
-/-- `(®_ν)` relates the same terms and addresses for relations of the observations that do. -/
 theorem CodataType.runBlockRel_congr {j g k : Nat} {Δ : Scope} {Ts : List (CodataType j g k Δ)}
     {S S' : (Name → RunRel) → CodataType j g k Δ → RunObsRel}
     (h : ∀ X, ∀ T ∈ Ts, ∀ H o a, S X T H o a ↔ S' X T H o a) (D : Name) :
@@ -109,9 +96,6 @@ theorem CodataType.runBlockRel_congr {j g k : Nat} {Δ : Scope} {Ts : List (Coda
     fun ⟨X, hX, hv⟩ => ⟨X, fun T hT H v a hx =>
       runCorecRel_mono (fun o a => (h X T hT H o a).2) (hX T hT H v a hx), hv⟩⟩
 
-/-- `(®_x̄)` relates the same abstractions and addresses for relations of the arguments that relate
-the same arguments, and relations of the results that relate the same terms at the arguments that
-they relate. -/
 theorem RunAbstractionRel.congr {P : Program} {ps : List Parameter} {i : Nat}
     {ψ : ResultOwnership Grade ps.length} {ς : Grade}
     {SΘ SΘ' : RunFieldsRel} {F F' : Terms 0 [] → RunRel}
@@ -130,7 +114,6 @@ theorem RunAbstractionRel.congr {P : Program} {ps : List Parameter} {i : Nat}
 
 /-! ## A Type Has One Level and One Sort -/
 
-/-- A type of `rt(U_n)` is a type of the sort of the universes at the level `n`. -/
 theorem RunUnivRel.isTypeOfSort {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     {below : LevelRel.Below n} {v : Term 0 []} {R : RunRel} (h : RunUnivRel sig ι P n below v R) :
     v.IsTypeOfSort sig .type n := by
@@ -142,15 +125,12 @@ theorem RunUnivRel.isTypeOfSort {sig : Signature} {ι : Interpretation} {P : Pro
   | codata h hqp hl hv hs hn =>
     exact hs ▸ hn ▸ .inst h.1 (h.2.2 ▸ TypeDeclaration.codata_name_mem_names h.2.1) hqp hl hv
 
-/-- A type of a universe has one level of run time, in a signature whose names are distinct. -/
 theorem RunUnivRel.level {sig : Signature} {ι : Interpretation} {P : Program} {n m : Nat}
     {below₁ : LevelRel.Below n} {below₂ : LevelRel.Below m} {v : Term 0 []} {R R' : RunRel}
     (hd : sig.Distinct) (h : RunUnivRel sig ι P n below₁ v R)
     (h' : RunUnivRel sig ι P m below₂ v R') : n = m :=
   (h.isTypeOfSort.unique hd h'.isTypeOfSort).2
 
-/-- A type of a universe of run time is not a proposition, in a signature whose names are
-distinct. -/
 theorem RunUnivRel.not_prop {sig : Signature} {ι : Interpretation} {P : Program} {n m : Nat}
     {below₁ : LevelRel.Below n} {below₂ : LevelRel.Below m} {v : Term 0 []} {R : RunRel}
     {b : Prop} (hd : sig.Distinct) (h : RunUnivRel sig ι P n below₁ v R)
@@ -159,9 +139,6 @@ theorem RunUnivRel.not_prop {sig : Signature} {ι : Interpretation} {P : Program
 
 /-! ## The Relation of Run Time Reads the Equality -/
 
-/-- The relation of run time of the terms of the fields of a telescope none of whose fields has a
-position relates only terms that the equality gives to its fields, in a signature whose names are
-distinct, if the relations of the levels below `n` are partial equivalence relations. -/
 theorem RunTelRel.fieldsRel {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ihm : ∀ m, m < n → (levelRel sig ι m).IsPer)
     {rs : Nat → Nest RunNestLeaf} {ps : List Parameter} {Θ : Telescope 0 [] ps}
@@ -199,8 +176,6 @@ recursion. -/
 
 mutual
 
-/-- A type of `U_n` has a unique relation of run time, if the relations of the levels below `n`
-are unique and their equalities partial equivalence relations. -/
 theorem RunUnivRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ihm : ∀ m, m < n → (levelRel sig ι m).IsPer)
     (ih : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P)) {v : Term 0 []}
@@ -241,8 +216,6 @@ theorem RunUnivRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {
         (hS' X T hT) fun _ => Option.rel_refl (fun _ _ _ _ => .rfl) _) _
 termination_by structural h _ _ => h
 
-/-- The relations of run time of the terms of the fields of a telescope relate the same terms and
-addresses, at nestings of the fields whose positions have relations that do. -/
 theorem RunTelRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ihm : ∀ m, m < n → (levelRel sig ι m).IsPer)
     (ih : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P))
@@ -274,8 +247,6 @@ theorem RunTelRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {n
         fun t _ _ => RunTelRel.congr hd ihm ih (hG t) _ _ (hG' t) (fun i => hRs (i + 1)) H
 termination_by structural h _ _ _ _ => h
 
-/-- The relations of run time of the observations by destructors relate the same observations and
-addresses, at relations of the recursive destructors that do. -/
 theorem RunDesRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ihm : ∀ m, m < n → (levelRel sig ι m).IsPer)
     (ih : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P)) {D : Name}
@@ -328,7 +299,6 @@ theorem RunDesRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {n
           (hGG H o a)
 termination_by structural h _ _ _ _ => h
 
-/-- The type of a field has a unique relation of run time. -/
 theorem RunFieldRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ihm : ∀ m, m < n → (levelRel sig ι m).IsPer)
     (ih : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P)) {v : Term 0 []}
@@ -366,8 +336,6 @@ theorem RunFieldRel.congr {sig : Signature} {ι : Interpretation} {P : Program} 
     | propBelow => exact fun _ _ _ => .rfl
 termination_by structural h _ _ => h
 
-/-- The relations of run time that the graph of the nestings gives a type relate the same terms and
-addresses, at positions whose relations do. -/
 theorem RunNestRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ihm : ∀ m, m < n → (levelRel sig ι m).IsPer)
     (ih : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P))
@@ -413,8 +381,6 @@ theorem RunNestRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {
       | codataProp => exact fun _ _ _ => .rfl
 termination_by structural h _ _ _ _ => h
 
-/-- The relations of run time of the observations by destructors read at nestings relate the same
-observations and addresses, at positions whose relations do. -/
 theorem RunNestDesRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ihm : ∀ m, m < n → (levelRel sig ι m).IsPer)
     (ih : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P)) {D : Name} {Γ : Scope}
@@ -470,7 +436,6 @@ termination_by structural h _ _ _ _ => h
 
 end
 
-/-- A type has a unique relation of run time by the graph of the nestings, at a given nesting. -/
 theorem RunNestRel.unique {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ihm : ∀ m, m < n → (levelRel sig ι m).IsPer)
     (ih : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P)) {τ : Nest RunNestLeaf}
@@ -489,9 +454,6 @@ def RunFieldRel.atArgs (sig : Signature) (ι : Interpretation) (P : Program) (n 
   Math.Rel₃.ofGraph fun tms R => ∃ ts : Args 0 [] ps, ts.terms = tms ∧
     ∃ w, Computesι sig ι (A ts) w ∧ RunFieldRel sig ι P n (fun m _ => levelRel sig ι m) w R
 
-/-- The relation of run time of the terms of the types at arguments is, at the terms of arguments,
-the relation of run time of the terms of the type at them, in a signature whose names are
-distinct. -/
 theorem RunFieldRel.atArgs_eq {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ihm : ∀ m, m < n → (levelRel sig ι m).IsPer)
     (ih : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P)) {ps : List Parameter}
@@ -512,9 +474,6 @@ def RunNestRel.atArgs (sig : Signature) (ι : Interpretation) (P : Program) (n :
   Math.Rel₃.ofGraph fun tms R => ∃ ts : Args 0 [] ps, ts.terms = tms ∧
     RunNestRel sig ι P n (fun m _ => levelRel sig ι m) τ (A ts) R
 
-/-- The relation of run time of the terms of the types at arguments by the graph of run time of the
-nestings is, at the terms of arguments, the relation of run time of the terms of the type at them,
-in a signature whose names are distinct. -/
 theorem RunNestRel.atArgs_eq {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ihm : ∀ m, m < n → (levelRel sig ι m).IsPer)
     (ih : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P)) {τ : Nest RunNestLeaf}
@@ -525,10 +484,6 @@ theorem RunNestRel.atArgs_eq {sig : Signature} {ι : Interpretation} {P : Progra
     cases Args.terms_inj hts'
     exact RunNestRel.unique hd ihm ih hR' _ hR
 
-/-- Two derivations of the equality and of the relation of run time of the same closed telescope `Θ`
-of arguments of a destructor: the relations of run time of the abstractions for it that they give
-agree, when the relations of run time of its results agree at the arguments that both derivations
-of the equality relate to themselves. -/
 theorem RunAbstractionRel.unique_of_agree {sig : Signature} {ι : Interpretation} {P : Program}
     {n : Nat} (hd : sig.Distinct) (ihm : ∀ m, m < n → (levelRel sig ι m).IsPer)
     (ih : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P)) {ps : List Parameter}
@@ -547,9 +502,6 @@ theorem RunAbstractionRel.unique_of_agree {sig : Signature} {ι : Interpretation
       have hts' := RunTelRel.fieldsRel hd ihm hRΘ (fun _ => rfl) _ _ hΘ (fun _ => rfl) H _ bs hts
       hR ts hts' ((hSS _ _).1 hts')
 
-/-- Two derivations of the relation of run time of the abstractions for a destructor, whose
-arguments are a closed telescope `Θ` and whose result type `A t̄` computes, at equal arguments `t̄`,
-to a type of fields: the relations of run time of the abstractions that they give agree. -/
 theorem RunAbstractionRel.unique_of_runFieldRel {sig : Signature} {ι : Interpretation} {P : Program}
     {n : Nat} (hd : sig.Distinct) (ihm : ∀ m, m < n → (levelRel sig ι m).IsPer)
     (ih : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P)) {ps : List Parameter}
@@ -570,10 +522,6 @@ theorem RunAbstractionRel.unique_of_runFieldRel {sig : Signature} {ι : Interpre
     have ⟨_, hv⟩ := hB ts hts
     RunFieldRel.congr hd ihm ih (hR ts hts _ hv) _ (hR' ts hts' _ hv)
 
-/-- Two derivations of the relation of run time of the abstractions for a destructor, whose
-arguments are a closed telescope `Θ` and whose result type `A t̄` is, at equal arguments `t̄`, a
-type of the graph of run time of the nestings without position: the relations of run time of the
-abstractions that they give agree. -/
 theorem RunAbstractionRel.unique_of_runNestRel {sig : Signature} {ι : Interpretation} {P : Program}
     {n : Nat} (hd : sig.Distinct) (ihm : ∀ m, m < n → (levelRel sig ι m).IsPer)
     (ih : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P)) {ps : List Parameter}
@@ -592,8 +540,6 @@ theorem RunAbstractionRel.unique_of_runNestRel {sig : Signature} {ι : Interpret
   RunAbstractionRel.unique_of_agree hd ihm ih hΘ hRΘ hΘ' hRΘ' fun ts hts hts' =>
     RunNestRel.unique hd ihm ih (hR ts hts) _ (hR' ts hts')
 
-/-- Destructors read at nestings have a unique relation of run time of the observations by them, at
-given nestings of their variables. -/
 theorem RunNestDesRel.unique {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ihm : ∀ m, m < n → (levelRel sig ι m).IsPer)
     (ih : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P)) {D : Name} {Γ : Scope}

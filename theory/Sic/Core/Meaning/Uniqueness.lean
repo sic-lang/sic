@@ -93,8 +93,6 @@ theorem levelRel_nest_agree {sig : Signature} {ι : Interpretation} {n : Nat} {s
     ∀ t u, F t u ↔ F' t u :=
   NestRel.agree hd (levelRel_isPer_lt hd _) h hτ _ _ h'
 
-/-- The relations of run time of every level are unique, in a signature whose names are
-distinct. -/
 theorem levelRel_run_unique {sig : Signature} {ι : Interpretation} {P : Program}
     (hd : sig.Distinct) (n : Nat) : RunLevelRel.Unique ((levelRel sig ι n).run P) :=
   (levelRel_isPer hd n).run_unique
@@ -164,21 +162,16 @@ theorem HasRun.unique {sig : Signature} {ι : Interpretation} {P : Program} {v :
       (levelRel_prop_iff.1 h)).elim
   | .prop _ _ _ hR, .prop _ _ _ hR' => fun H t a => ⟨fun _ => hR' H t a, fun _ => hR H t a⟩
 
-/-- `®(v)` is unique as a relation, in a signature whose names are distinct. -/
 theorem HasRun.eq {sig : Signature} {ι : Interpretation} {P : Program} {v : Term 0 []}
     {R R' : RunRel} (hd : sig.Distinct) (h : HasRun sig ι P v R) (h' : HasRun sig ι P v R') :
     R = R' :=
   Math.Rel₃.ext_of_iff (h.unique hd h')
 
-/-- Two types with a common relation of run time have the same relations of run time, in a signature
-whose names are distinct. -/
 theorem HasRun.iff_of_common {sig : Signature} {ι : Interpretation} {P : Program}
     {v w : Term 0 []} {R : RunRel} (hd : sig.Distinct) (hv : HasRun sig ι P v R)
     (hw : HasRun sig ι P w R) (R' : RunRel) : HasRun sig ι P v R' ↔ HasRun sig ι P w R' :=
   ⟨fun h => h.eq hd hv ▸ hw, fun h => h.eq hd hw ▸ hv⟩
 
-/-- The relations of run time of a proposition are those that relate every term to every address,
-in a signature whose names are distinct. -/
 theorem HasRun.prop_iff {sig : Signature} {ι : Interpretation} {P : Program} {v : Term 0 []}
     {k : Nat} {b : Prop} (hd : sig.Distinct) (hp : (levelRel sig ι k).prop v b) (R : RunRel) :
     HasRun sig ι P v R ↔ ∀ H t a, R H t a :=
@@ -191,8 +184,6 @@ The partial equivalences of the levels make the relations of the destructors of 
 types grow with the relations of its instances, and the uniqueness of the computations keeps a type
 of a universe apart from the propositions. -/
 
-/-- The relations of the destructors of a block of codata types, given for every relation of its
-instances, grow with them, in a signature whose names are distinct. -/
 theorem CodataType.BlockMono.of_desRel {sig : Signature} {ι : Interpretation}
     (hd : sig.Distinct)
     {decl : TypeDeclaration} {I : Instance decl.sorts decl.grades} {n : Nat}
@@ -207,8 +198,6 @@ theorem CodataType.BlockMono.of_desRel {sig : Signature} {ι : Interpretation}
     (hS Y T hT)
     fun _ => Option.rel_map (fun D _ _ => TermRel.computed_mono (hXY D)) _
 
-/-- The relations of the destructors of a block of codata types that are propositions, given for
-every truth of its instances, grow with them, in a signature whose names are distinct. -/
 theorem CodataType.BlockTruthMono.of_desRel {sig : Signature} {ι : Interpretation}
     (hd : sig.Distinct) {decl : TypeDeclaration} {I : Instance decl.sorts decl.grades} {n : Nat}
     {L : Fin decl.levels → Level 0} {θ : Subst 0 [] decl.scope}
@@ -222,8 +211,6 @@ theorem CodataType.BlockTruthMono.of_desRel {sig : Signature} {ι : Interpretati
     (hS B' T hT)
     fun _ => Option.rel_map (fun D _ _ => hB D) _
 
-/-- A closed type that computes to a type of a universe does not compute to a proposition, in a
-signature whose names are distinct. -/
 theorem Computesι.not_computesToProp {sig : Signature} {ι : Interpretation} (hd : sig.Distinct)
     {A v : Term 0 []} {n : Nat} {R : TermRel} (hA : Computesι sig ι A v)
     (hR : (levelRel sig ι n).univ v R) : ¬ ComputesToProp sig ι A := fun ⟨_, hA', _, _, hk⟩ => by
@@ -235,8 +222,6 @@ theorem Computesι.not_computesToProp {sig : Signature} {ι : Interpretation} (h
 The truth that `ty(Ω_n)` gives an equality is the clause of the equality of its terms in the meaning
 of the judgments. -/
 
-/-- The truth of an equality is the equality of the meaning of its two terms, in a signature whose
-names are distinct. -/
 theorem levelRel_prop_equality {sig : Signature} {ι : Interpretation} {n : Nat} {s : Quality}
     {l : Level 0} {A t u : Term 0 []} {b : Prop} (hd : sig.Distinct)
     (h : (levelRel sig ι n).prop (.equality s l A t u) b) : b ↔ EqTermClause sig ι t u A := by
