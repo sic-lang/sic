@@ -949,7 +949,7 @@ theorem EvalResults.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ow
           hB₂ b j r' (by simpa using hr') (by simpa using hπ') (fun k hk hke => ho' k hk hke) hcl
         exact (by decide : ∀ f x y : Multiplicity, f + x + y ≠ .omega → f + (x + y) ≠ .omega)
           _ _ _ h
-  | .nested (H₂ := H₂) (l := l) (a := a) (r := r) (σ := σ) (ks := ks') (π := π) (πs := πs'')
+  | .nested (H₂ := H₂) (j := l) (a := a) (r := r) (σ := σ) (ks := ks') (π := π) (πs := πs'')
       (rs := rs') hl hev hs => by
     obtain ⟨U_l, hUl, hUa⟩ := has.getElem? hl
     obtain ⟨κ, hκ, hfits, huni, hreq⟩ := hks 0 l σ a rfl hl

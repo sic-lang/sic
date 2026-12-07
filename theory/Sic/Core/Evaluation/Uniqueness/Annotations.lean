@@ -27,12 +27,12 @@ theorem Heap.Annotation.Extends.trans {H H' : Heap} {g₁ g₂ g₃ : Heap.Annot
   have hℓ' : ℓ < H'.length := Nat.lt_of_lt_of_le hℓ hH.length_le
   ⟨(h₂ ℓ hℓ').1.trans (h₁ ℓ hℓ).1, (h₂ ℓ hℓ').2.trans (h₁ ℓ hℓ).2⟩
 
-/-- The annotation `g` with the ownership `φ` and the usage `δ` of the scope of `n` variables of the
+/-- The annotation `𝒜` with the ownership `φ` and the usage `ν` of the scope of `n` variables of the
 closure at the address `ℓ`. -/
-def Heap.Annotation.set (g : Heap.Annotation) (ℓ n : Nat) (φ δ : MultiplicityVector n) :
+def Heap.Annotation.set (𝒜 : Heap.Annotation) (ℓ n : Nat) (φ ν : MultiplicityVector n) :
     Heap.Annotation where
-  ownership ℓ' n' := if h : ℓ' = ℓ ∧ n' = n then h.2 ▸ φ else g.ownership ℓ' n'
-  usage ℓ' n' := if h : ℓ' = ℓ ∧ n' = n then h.2 ▸ δ else g.usage ℓ' n'
+  ownership ℓ' n' := if h : ℓ' = ℓ ∧ n' = n then h.2 ▸ φ else 𝒜.ownership ℓ' n'
+  usage ℓ' n' := if h : ℓ' = ℓ ∧ n' = n then h.2 ▸ ν else 𝒜.usage ℓ' n'
 
 theorem Heap.Annotation.set_self (g : Heap.Annotation) (ℓ n : Nat) (φ δ : MultiplicityVector n) :
     (g.set ℓ n φ δ).ownership ℓ n = φ ∧ (g.set ℓ n φ δ).usage ℓ n = δ := by

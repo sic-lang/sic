@@ -18,19 +18,19 @@ namespace Sic.Core
 
 open Sic.Grading Sic.Math
 
-/-- `H ⊢ ℓ̄ ▶ D̄`: the values at the addresses `ℓ̄` have the demands `D̄`, one by one. -/
+/-- `H ⊢ ℓ̄ ▶ μ̄`: the values at the addresses `ℓ̄` have the demands `μ̄`, one by one. -/
 abbrev Heap.ValueDemands (H : Heap) : List Nat → List Demand → Prop :=
   List.Pointwise (Heap.ValueDemand H)
 
-/-- `Σ π̄ · D̄`: the demands `Ds`, each times the multiplicity at its position in `πs`. -/
+/-- `∑ π̄ · μ̄`: the demands `Ds`, each times the multiplicity at its position in `πs`. -/
 def Demand.positions : List Multiplicity → List Demand → Demand
   | π :: πs, D :: Ds => π ·ᶜ D +ᶜ Demand.positions πs Ds
   | _, _ => 𝟘ᵛ
 
-/-- The reads of the cells that a binder allocates from the address `c`, one for each binder, each
+/-- The reads of the cells that a binder allocates from the address `ℓ`, one for each binder, each
 as many times as its multiplicity. -/
-def Demand.cells (c : Nat) : List (Multiplicity × Nat × Demand) → Demand
-  | b :: bs => b.1 ·ᶜ Demand.unit c +ᶜ Demand.cells (c + 1) bs
+def Demand.cells (ℓ : Nat) : List (Multiplicity × Nat × Demand) → Demand
+  | b :: bs => b.1 ·ᶜ Demand.unit ℓ +ᶜ Demand.cells (ℓ + 1) bs
   | [] => 𝟘ᵛ
 
 /-- The uses of the values that a binder binds, each as many times as its multiplicity. -/
