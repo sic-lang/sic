@@ -68,15 +68,15 @@ inductive HasEq (sig : Signature) (ι : Interpretation) (v : Term 0 []) (R : Ter
   RFC: `\mathsf{eq}_{\mathsf{false}}` -/
   | prop (n : Nat) (b : Prop) (h : (levelRel sig ι n).prop v b) (hR : ∀ t u, R t u ↔ b)
 
-/-- `®(v) = R`: `R` is the relation of run time of the terms of the closed canonical type `v`. -/
+/-- `®(v) = Q`: `Q` is the relation of run time of the terms of the closed canonical type `v`. -/
 inductive HasRun (sig : Signature) (ι : Interpretation) (P : Program) (v : Term 0 [])
-    (R : RunRel) : Prop where
+    (Q : RunRel) : Prop where
   /-- A type of the universe `U_n`.
   RFC: `\circledR_{\mathsf{type}}` -/
-  | univ (n : Nat) (h : (levelRel sig ι n).run P v R)
+  | univ (n : Nat) (h : (levelRel sig ι n).run P v Q)
   /-- A proposition of `Ω_n`, whose closed terms are related to every address.
   RFC: `\circledR_{\mathsf{prop}}` -/
-  | prop (n : Nat) (b : Prop) (h : (levelRel sig ι n).prop v b) (hR : ∀ H t a, R H t a)
+  | prop (n : Nat) (b : Prop) (h : (levelRel sig ι n).prop v b) (hR : ∀ H t a, Q H t a)
 
 /-- `(prop_v)`: `v` is a proposition, a term of a universe of propositions.
 RFC: `\mathsf{prop}_v` -/
@@ -486,7 +486,7 @@ def ValidFields (sig : Signature) (ι : Interpretation) {k : Nat} {Γ : Scope} {
 A signature is meaningful when its names are distinct and each of its entries is meaningful in the
 whole signature. -/
 
-/-- `Σ ⊨ D`: the type declaration `D` is meaningful in the signature `Σ`, by `(⊨data)` for a block
+/-- `Σ ⊨ 𝒟`: the type declaration `𝒟` is meaningful in the signature `Σ`, by `(⊨data)` for a block
 of data types and by `(⊨codata)` for a block of codata types.
 The meaning ignores the grades, and the names of the constructors and of the destructors, distinct,
 are those of the signature.

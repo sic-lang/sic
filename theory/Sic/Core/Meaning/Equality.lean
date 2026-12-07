@@ -93,10 +93,10 @@ Pujet: [`LogRelKit`][Pujet], in `Definition/LogicalRelation.agda`. -/
 structure LevelRel where
   /-- `(v, R) ∈ ty(U_n)`: `v` is a type of `U_n`, whose canonical terms are equal by `R`. -/
   univ : Term 0 [] → TermRel → Prop
-  /-- `(v, b) ∈ ty(Ω_n)`: `v` is a proposition of `Ω_n`, whose truth is `b`. -/
+  /-- `(v, τ) ∈ ty(Ω_n)`: `v` is a proposition of `Ω_n`, whose truth is `τ`. -/
   prop : Term 0 [] → Prop → Prop
-  /-- `(v, R) ∈ rt(U_n)`: `v` is a type of `U_n`, whose terms are related at run time by `R` to the
-  addresses of the values that the program `P` computes. -/
+  /-- `(v, Q) ∈ rt(U_n)`: `v` is a type of `U_n`, whose terms are related at run time by `Q` to the
+  addresses of the values that the program `𝒫` computes. -/
   run : Program → Term 0 [] → RunRel → Prop
 
 /-- The relations of the sorts of the levels below `n`.
@@ -134,36 +134,36 @@ def Term.IsCtor (D c : Name) (ts : Terms 0 []) (v : Term 0 []) : Prop :=
     (as : InstanceArgs 0 [] Δ), v = .ctor D qs ls ps as c ts
 
 /-- `(eq_c)`: the equality of the canonical terms of an instance of the data type `T`, named `D`,
-given the equality `S c` of the terms of the fields of each constructor `c`.
+given the equality `G c` of the terms of the fields of each constructor `c`.
 The instance that a constructor carries only determines the type of the term.
 RFC: `\mathsf{eq}_c` -/
 def DataType.ctorRel {j g k : Nat} {Δ : Scope} (D : Name) (T : DataType j g k Δ)
-    (S : Constructor j g k Δ → FieldsRel) : TermRel :=
-  fun v w => ∃ c ∈ T.constructors, ∃ ts us, v.IsCtor D c.name ts ∧ w.IsCtor D c.name us ∧ S c ts us
+    (G : Constructor j g k Δ → FieldsRel) : TermRel :=
+  fun v w => ∃ c ∈ T.constructors, ∃ ts us, v.IsCtor D c.name ts ∧ w.IsCtor D c.name us ∧ G c ts us
 
-/-- `(true_D)`: the truth of a proposition declared as the data type `T`, given the equality `S c`
+/-- `(true_D)`: the truth of a proposition declared as the data type `T`, given the equality `G c`
 of the terms of the fields of each constructor `c`.
 RFC: `\mathsf{true}_D` -/
 def DataType.truth {j g k : Nat} {Δ : Scope} (T : DataType j g k Δ)
-    (S : Constructor j g k Δ → FieldsRel) : Prop :=
-  ∃ c ∈ T.constructors, ∃ ts, S c ts ts
+    (G : Constructor j g k Δ → FieldsRel) : Prop :=
+  ∃ c ∈ T.constructors, ∃ ts, G c ts ts
 
 /-- `(eq_μ)`: the equality of the canonical terms of the instances of the data types `Ts` of a
-block, the least relations closed under `(eq_c)`, where the equality `S X c` of the terms of the
-fields of each constructor `c` relates its recursive fields by the relations `X`.
+block, the least relations closed under `(eq_c)`, where the equality `G R c` of the terms of the
+fields of each constructor `c` relates its recursive fields by the relations `R`.
 RFC: `\mathsf{eq}_\mu` -/
 def DataType.blockRel {j g k : Nat} {Δ : Scope} (Ts : List (DataType j g k Δ))
-    (S : (Name → TermRel) → Constructor j g k Δ → FieldsRel) (D : Name) : TermRel :=
-  fun v w => ∀ X : Name → TermRel,
-    (∀ T ∈ Ts, ∀ v w, T.ctorRel T.name (S X) v w → X T.name v w) → X D v w
+    (G : (Name → TermRel) → Constructor j g k Δ → FieldsRel) (D : Name) : TermRel :=
+  fun v w => ∀ R : Name → TermRel,
+    (∀ T ∈ Ts, ∀ v w, T.ctorRel T.name (G R) v w → R T.name v w) → R D v w
 
 /-- `(true_μ)`: the truth of the propositions declared as the data types `Ts` of a block, the least
-truths closed under `(true_D)`, where the equality `S B c` of the terms of the fields of each
-constructor `c` reads the truths `B` of its recursive fields.
+truths closed under `(true_D)`, where the equality `G b c` of the terms of the fields of each
+constructor `c` reads the truths `b` of its recursive fields.
 RFC: `\mathsf{true}_\mu` -/
 def DataType.blockTruth {j g k : Nat} {Δ : Scope} (Ts : List (DataType j g k Δ))
-    (S : (Name → Prop) → Constructor j g k Δ → FieldsRel) (D : Name) : Prop :=
-  ∀ B : Name → Prop, (∀ T ∈ Ts, T.truth (S B) → B T.name) → B D
+    (G : (Name → Prop) → Constructor j g k Δ → FieldsRel) (D : Name) : Prop :=
+  ∀ b : Name → Prop, (∀ T ∈ Ts, T.truth (G b) → b T.name) → b D
 
 /-- Closed abstractions, one for each destructor, found by its name and the parameters of its
 arguments: the observations of a closed term of a codata type, or what the destructors of the type
@@ -181,41 +181,41 @@ def Term.CorecObservations (D : Name) (v : Term 0 []) (o : Observations) : Prop 
     v = .corec r D qs ls ps as ss Ss gs ∧ o = v.observation D qs ls ps as
 
 /-- `(eq_d)`: the equality of the canonical terms of an instance of the codata type named `D`, given
-the equality `S` of the abstractions for its destructors.
+the equality `G` of the abstractions for its destructors.
 The instance that a corecursor carries only determines the type of the term, as for `(eq_c)`.
 RFC: `\mathsf{eq}_d` -/
-def corecRel (D : Name) (S : ObsRel) : TermRel :=
-  fun v w => ∃ o₁ o₂, v.CorecObservations D o₁ ∧ w.CorecObservations D o₂ ∧ S o₁ o₂
+def corecRel (D : Name) (G : ObsRel) : TermRel :=
+  fun v w => ∃ o₁ o₂, v.CorecObservations D o₁ ∧ w.CorecObservations D o₂ ∧ G o₁ o₂
 
-/-- `(true_d)`: the truth of a proposition declared as a codata type, given the equality `S` of the
+/-- `(true_d)`: the truth of a proposition declared as a codata type, given the equality `G` of the
 abstractions for its destructors.
 RFC: `\mathsf{true}_d` -/
-def ObsRel.truth (S : ObsRel) : Prop :=
-  ∃ o, S o o
+def ObsRel.truth (G : ObsRel) : Prop :=
+  ∃ o, G o o
 
-/-- The equality of the closed abstractions for a destructor whose arguments have the equality `SΘ`
+/-- The equality of the closed abstractions for a destructor whose arguments have the equality `GΘ`
 and whose result type has the equality `F t̄` of its terms at the arguments `t̄`. -/
-def AbstractionRel {ps : List Parameter} (SΘ : FieldsRel) (F : Terms 0 [] → TermRel)
+def AbstractionRel {ps : List Parameter} (GΘ : FieldsRel) (F : Terms 0 [] → TermRel)
     (f₁ f₂ : Term 0 (Scope.extend [] ps.length)) : Prop :=
-  ∀ ts us : Args 0 [] ps, SΘ ts.terms us.terms →
+  ∀ ts us : Args 0 [] ps, GΘ ts.terms us.terms →
     F ts.terms (f₁.subst ts.toSubst) (f₂.subst us.toSubst)
 
 /-- `(eq_ν)`: the equality of the canonical terms of the instances of the codata types `Ts` of a
-block, the greatest relations consistent with `(eq_d)`, where the equality `S X T` of the
-destructors of each type `T` relates the results of its recursive destructors by the relations `X`.
+block, the greatest relations consistent with `(eq_d)`, where the equality `G R T` of the
+destructors of each type `T` relates the results of its recursive destructors by the relations `R`.
 RFC: `\mathsf{eq}_\nu` -/
 def CodataType.blockRel {j g k : Nat} {Δ : Scope} (Ts : List (CodataType j g k Δ))
-    (S : (Name → TermRel) → CodataType j g k Δ → ObsRel) (D : Name) : TermRel :=
-  fun v w => ∃ X : Name → TermRel,
-    (∀ T ∈ Ts, ∀ v w, X T.name v w → corecRel T.name (S X T) v w) ∧ X D v w
+    (G : (Name → TermRel) → CodataType j g k Δ → ObsRel) (D : Name) : TermRel :=
+  fun v w => ∃ R : Name → TermRel,
+    (∀ T ∈ Ts, ∀ v w, R T.name v w → corecRel T.name (G R T) v w) ∧ R D v w
 
 /-- `(true_ν)`: the truth of the propositions declared as the codata types `Ts` of a block, the
-greatest truths consistent with `(true_d)`, where the equality `S B T` of the destructors of each
-type `T` reads the truths `B` of its recursive destructors.
+greatest truths consistent with `(true_d)`, where the equality `G b T` of the destructors of each
+type `T` reads the truths `b` of its recursive destructors.
 RFC: `\mathsf{true}_\nu` -/
 def CodataType.blockTruth {j g k : Nat} {Δ : Scope} (Ts : List (CodataType j g k Δ))
-    (S : (Name → Prop) → CodataType j g k Δ → ObsRel) (D : Name) : Prop :=
-  ∃ B : Name → Prop, (∀ T ∈ Ts, B T.name → (S B T).truth) ∧ B D
+    (G : (Name → Prop) → CodataType j g k Δ → ObsRel) (D : Name) : Prop :=
+  ∃ b : Name → Prop, (∀ T ∈ Ts, b T.name → (G b T).truth) ∧ b D
 
 /-! ## Graph of the Sorts
 
@@ -347,7 +347,7 @@ inductive PropRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
 
 /--
 `ty(s_n)` for the telescopes: `Θ` is a closed telescope in the sort of the quality `s` at the level
-`n`, the terms of whose entries are equal by `S`.
+`n`, the terms of whose entries are equal by `G`.
 The entry at the position `i` has the nesting `rs i`, which gives, at each of its positions, the
 closed instance of a type of a block and the relation of its terms, given rather than computed.
 A telescope that is not the fields of a constructor has no position, `rs` being `fun _ => .plain`.
@@ -381,7 +381,7 @@ inductive TelRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Leve
 
 /--
 `ty(s_n)` for the destructors: the destructors `d̄`, at the closed substitution `θ` of their scope,
-are in the sort of the quality `s` at the level `n`, and the abstractions for them are equal by `S`.
+are in the sort of the quality `s` at the level `n`, and the abstractions for them are equal by `G`.
 The destructors at the positions `i` where `rs i` is `R` are recursive, and their results are equal
 by `R`, given rather than computed.
 The Lean carries the closed substitution of the scope of the destructors, rather than the closed
@@ -530,7 +530,7 @@ inductive NestRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
 /--
 `ty(s_n)[Λ]` for the destructors: the destructors `d̄`, none of which is recursive, at the closed
 substitution `θ` of their scope, are in the sort of the quality `s` at the level `n`, and the
-abstractions for them are equal by `S`, where `Λ` gives the nestings of the variables of their
+abstractions for them are equal by `G`, where `Λ` gives the nestings of the variables of their
 scope, those of the arguments of the parameters.
 The destructors after a destructor whose result has a position do not depend on it, as those after a
 recursive destructor, since the relations given at the positions are any relations: an abstraction

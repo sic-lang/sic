@@ -5,10 +5,10 @@ public import Sic.Core.Meaning
 /-!
 # Relation of Run Time
 
-This module defines the relation of run time of annex 22 of RFC 36, `t ®_H a : A`, between a closed
-term `t` of the source of a closed type `A` and the address `a` of a value of the target language in
+This module defines the relation of run time of annex 22 of RFC 36, `t ®_H ℓ : A`, between a closed
+term `t` of the source of a closed type `A` and the address `ℓ` of a value of the target language in
 the heap `H`, and the validity at run time, which the fundamental lemma states.
-The relation states that the value at `a` is what the erasure by `S^{11ᵐ}` of `t` computes at run
+The relation states that the value at `ℓ` is what the erasure by `S^{11ᵐ}` of `t` computes at run
 time: the type computes to a proposition, whose proofs are related to every address, or to a
 canonical type, whose relation of run time, which the meaning gives, relates the term to the
 address.
@@ -29,7 +29,7 @@ A closed term, the closed arguments of a telescope and a closed substitution are
 addresses of their values in a heap, each argument and each variable at its type, when the erasure
 keeps it. -/
 
-/-- `t ®_H a : A`: the closed term `t` is related to the address `a` in the heap `H` at the closed
+/-- `t ®_H ℓ : A`: the closed term `t` is related to the address `ℓ` in the heap `H` at the closed
 type `A`.
 A proof is related to every address, as `(rt_⇓)` relates the terms of a field, since it has no use
 at run time and the meaning does not compute it.
@@ -37,12 +37,12 @@ RFC: `\circledR_A`
 
 ADE: [`_®_∷_/_`][ADE], in `Graded/Erasure/LogicalRelation.agda`. -/
 def RunsAs (sig : Signature) (ι : Interpretation) (P : Program) (H : Heap) (t : Term 0 [])
-    (a : Nat) (A : Term 0 []) : Prop :=
+    (ℓ : Nat) (A : Term 0 []) : Prop :=
   ∃ v, Computesι sig ι A v ∧
-    (IsProp sig ι v ∨ ∃ R, HasRun sig ι P v R ∧ R.computed sig ι H t a)
+    (IsProp sig ι v ∨ ∃ R, HasRun sig ι P v R ∧ R.computed sig ι H t ℓ)
 
-/-- `t̄ ®_H^{p̄} b̄ : Θ`: the closed arguments `t̄` of the closed telescope `Θ`, at the grades `p̄`,
-the grade `p l` of the argument at each position `l`, are related to the addresses `b̄` of their
+/-- `t̄ ®_H^{p̄} ℓ̄ : Θ`: the closed arguments `t̄` of the closed telescope `Θ`, at the grades `p̄`,
+the grade `p l` of the argument at each position `l`, are related to the addresses `ℓ̄` of their
 values in the heap `H`, the first one first.
 Only an argument whose grade is not in `S^{11ᵐ}`, which the erasure keeps, is related to its
 address.
@@ -58,8 +58,8 @@ def RunsAsArgs (sig : Signature) (ι : Interpretation) (P : Program) (H : Heap) 
       RunsAsArgs sig ι P H (fun l => g (l + 1)) ts bs (Θ.subst₀ (Subst₀.single t))
   | _, _, _, _, _ => False
 
-/-- `(σ, V) ∈ ®_H(Γ, γ)`: the addresses `V` of the values of the variables of the context `Γ` in the
-heap `H`, the last one first, which the cells of the environment bind, stand for the closed
+/-- `(σ, ℓ̄) ∈ ®_H(Γ, γ)`: the addresses `ℓ̄` of the values of the variables of the context `Γ` in
+the heap `H`, the last one first, which the cells of the environment bind, stand for the closed
 substitution `σ` at the grades `γ`.
 Only a variable whose grade in `γ` is not in `S^{11ᵐ}`, whose uses the erasure keeps, is related to
 its address.
