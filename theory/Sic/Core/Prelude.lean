@@ -665,7 +665,7 @@ def Term.positions {Γ : Scope} {ps : List Parameter} (κ : Universe k) (r χ : 
     (Prelude.doneGrade κ.quality) χ (S.pack κs (Telescope.packLevel κs .zero)) T
 
 /-- `pos_{Θ̄}(B, T)`: the type of the branch of a destructor whose declared result is `B` and whose
-result is `T`, at the states `Ss` of the block whose names are `names`, of the sort `κ`, with the
+result is `T`, of the sort `κ`, at the states `Ss` of the block whose names are `names`, with the
 constant `χ` of the ownership of the result.
 RFC: `\mathsf{pos}_{\bar\Theta}` -/
 def Term.branchResult {k' : Nat} {Ψ Γ : Scope} (names : List Name) (B : Term k' Ψ)
