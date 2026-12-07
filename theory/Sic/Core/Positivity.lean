@@ -146,17 +146,17 @@ inductive Destructors.Positive (marks : Name → Nat → Prop) :
   RFC: `\oplus_{\bar d|}` -/
   | cons {Γ : Scope} {e : Scope.Entry} {x : Var Γ e} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q ς : Grade} {Θ : Telescope k Γ ps}
-      {B : Term k (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
+      {B : Term k (Γ.extend ps.length)} {κ : Universe k} {ψ : ResultOwnership Grade ps.length}
       {ds : Destructors k (.secondOrder ps ψ :: Γ) ns} (hΘ : Θ.Avoids x)
       (hB : Term.Positive marks (x.weakenN ps.length) B)
       (hds : Destructors.Positive marks (.succ x) ds) :
-      Destructors.Positive marks x (.cons (d := d) p q ς Θ B ψ ds)
+      Destructors.Positive marks x (.cons (d := d) p q ς Θ B κ ψ ds)
 
 theorem Destructors.Positive.cons_inv {marks : Name → Nat → Prop} {Γ : Scope} {e : Scope.Entry}
     {x : Var Γ e} {d : Name} {ns : List Name} {ps : List Parameter} {p q ς : Grade}
-    {Θ : Telescope k Γ ps} {B : Term k (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
-    {ds : Destructors k (.secondOrder ps ψ :: Γ) ns}
-    (h : Destructors.Positive marks x (.cons (d := d) p q ς Θ B ψ ds)) :
+    {Θ : Telescope k Γ ps} {B : Term k (Γ.extend ps.length)} {κ : Universe k}
+    {ψ : ResultOwnership Grade ps.length} {ds : Destructors k (.secondOrder ps ψ :: Γ) ns}
+    (h : Destructors.Positive marks x (.cons (d := d) p q ς Θ B κ ψ ds)) :
     Θ.Avoids x ∧ Term.Positive marks (x.weakenN ps.length) B ∧
       Destructors.Positive marks (.succ x) ds := by
   cases h with

@@ -407,7 +407,7 @@ RFC: `\mathsf{nest}_{\bar d}` -/
 def Destructors.nested : {Γ : Scope} → Nesting α Γ → {ns : List Name} → Destructors k Γ ns →
     List Bool
   | _, _, _, .nil => []
-  | _, Λ, _, .cons (ps := ps) _ _ _ _ B _ ds =>
+  | _, Λ, _, .cons (ps := ps) _ _ _ _ B _ _ ds =>
     (!(B.nest (fun _ => none) (Nesting.liftN ps.length @Λ)).isPlain) ::
       ds.nested (Nesting.lift @Λ)
 

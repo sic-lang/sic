@@ -335,12 +335,13 @@ inductive UsageDestructors (sig : Signature) {k : Nat} : {Γ : Scope} → {ns : 
   as `⌜m⌝ · q` allows.
   RFC: `\bar d_{|▶}` -/
   | cons {Γ : Scope} {d : Name} {ns : List Name} {ps : List Parameter} {p q ς : Grade}
-      {Θ : Telescope k Γ ps} {B : Term k (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
+      {Θ : Telescope k Γ ps} {B : Term k (Γ.extend ps.length)} {κ : Universe k}
+      {ψ : ResultOwnership Grade ps.length}
       {ds : Destructors k (.secondOrder ps ψ :: Γ) ns} {m : Mode} {γ δ η : GradeVector Γ.length}
       (hΘ : UsageTelescope sig γ (m ⊙ p) Θ)
       (hB : Usage sig (δ.extendTelescope (m ⊙ p).grade Θ) (m ⊙ p) B)
       (hds : UsageDestructors sig (Γ := .secondOrder ps ψ :: Γ) (η ∙ (m.grade * q)) m ds) :
-      UsageDestructors sig ((p ·ᶜ (γ +ᶜ δ)) +ᶜ η) m (.cons (d := d) p q ς Θ B ψ ds)
+      UsageDestructors sig ((p ·ᶜ (γ +ᶜ δ)) +ᶜ η) m (.cons (d := d) p q ς Θ B κ ψ ds)
   /-- Destructors may be given grades lower than their uses.
   RFC: `\mathsf{sub}_{\bar d▶}` -/
   | sub {Γ : Scope} {ns : List Name} {ds : Destructors k Γ ns} {m : Mode}

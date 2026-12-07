@@ -162,7 +162,7 @@ theorem RunNestRel.atArgs_head (hd : sig.Distinct) (P : Program) {m n : Nat} {ps
 theorem RunNestDesReads.of_nested_head (hd : sig.Distinct) {n : Nat} :
     Reading.NestedHead sig ι (fun _ => RunNestReads sig ι P n) (fun _ => @RunNestDesReads sig ι P n)
       (RunNestReadsOk n) := by
-  intro _ κ hn Γ d ns ps p q ς Θ B ψ ds ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hν₁ hν₂ hΘ hΘ₁ hΘ₂ hB hds
+  intro _ κ hn Γ d ns ps p q ς Θ B _ ψ ds ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hν₁ hν₂ hΘ hΘ₁ hΘ₂ hB hds
   intro D hcase
   have ihm := levelRel_isPer_lt (ι := ι) hd n
   have ih : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P) :=

@@ -278,7 +278,7 @@ inductive RunDesRel (sig : Signature) (ι : Interpretation) (P : Program) (n : N
   `p` is used at run time.
   RFC: `\mathsf{rt}_{\bar d|}` -/
   | cons {D : Name} {rs : Nat → Option RunRel} {Γ : Scope} {d : Name} {ns : List Name}
-      {ps : List Parameter} {p q ς : Grade}
+      {ps : List Parameter} {p q ς : Grade} {κ : Universe 0}
       {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
       {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {θ : Subst 0 [] Γ} {SΘ : FieldsRel}
       {RΘ : RunFieldsRel} {i : Nat} (hi : sig.destructorCase D d = some i)
@@ -297,7 +297,7 @@ inductive RunDesRel (sig : Signature) (ι : Interpretation) (P : Program) (n : N
       (hG : ∀ f, AbstractionRel SΘ F f f →
         RunDesRel sig ι P n below D (fun i => rs (i + 1)) ds (Subst.snoc θ f) (G f))
       (hrs : rs 0 = none) :
-      RunDesRel sig ι P n below D rs (.cons (d := d) p q ς Θ B ψ ds) @θ fun H o a =>
+      RunDesRel sig ι P n below D rs (.cons (d := d) p q ς Θ B κ ψ ds) @θ fun H o a =>
         AbstractionRel SΘ F (o d ps) (o d ps) ∧
           (p ∉ Mode.oneOne.erased → RunAbstractionRel P i ψ ς RΘ R (o d ps) H a) ∧ G (o d ps) H o a
   /-- `(rt_d̄rec)`: a recursive destructor `d : (Θ ⊢ B ◀ ψ) ▶ p`, whose arguments `Θ[θ]` are a
@@ -306,13 +306,13 @@ inductive RunDesRel (sig : Signature) (ι : Interpretation) (P : Program) (n : N
   The observation of a term by `d` is related by `(®_x̄)` when `p` is used at run time.
   RFC: `\mathsf{rt}_{\bar d\mathsf{rec}}` -/
   | recursive {D : Name} {rs : Nat → Option RunRel} {Γ : Scope} {d : Name} {ns : List Name}
-      {ps : List Parameter} {p q ς : Grade}
+      {ps : List Parameter} {p q ς : Grade} {κ : Universe 0}
       {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
       {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {θ : Subst 0 [] Γ} {RΘ : RunFieldsRel}
       {R : RunRel} {i : Nat} (hi : sig.destructorCase D d = some i) (hrs : rs 0 = some R)
       (hRΘ : RunTelRel sig ι P n below (fun _ => .plain) (Θ.subst θ) RΘ) (G : RunObsRel)
       (hG : ∀ f, RunDesRel sig ι P n below D (fun i => rs (i + 1)) ds (Subst.snoc θ f) G) :
-      RunDesRel sig ι P n below D rs (.cons (d := d) p q ς Θ B ψ ds) @θ fun H o a =>
+      RunDesRel sig ι P n below D rs (.cons (d := d) p q ς Θ B κ ψ ds) @θ fun H o a =>
         (p ∉ Mode.oneOne.erased → RunAbstractionRel P i ψ ς RΘ (fun _ => R) (o d ps) H a) ∧ G H o a
 
 /--
@@ -415,7 +415,7 @@ inductive RunNestDesRel (sig : Signature) (ι : Interpretation) (P : Program) (n
   `p` is used at run time.
   RFC: `\mathsf{rt}_{\lambda|}` -/
   | cons {D : Name} {Γ : Scope} {ν : Nesting RunNestLeaf Γ} {d : Name} {ns : List Name}
-      {ps : List Parameter} {p q ς : Grade}
+      {ps : List Parameter} {p q ς : Grade} {κ : Universe 0}
       {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
       {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {θ : Subst 0 [] Γ} {SΘ : FieldsRel}
       {RΘ : RunFieldsRel} {i : Nat} (hi : sig.destructorCase D d = some i)
@@ -431,7 +431,7 @@ inductive RunNestDesRel (sig : Signature) (ι : Interpretation) (P : Program) (n
       (hG : ∀ f, AbstractionRel SΘ F f f →
         RunNestDesRel sig ι P n below D (Nesting.lift @ν) ds (Subst.snoc θ f) (G f))
       (hresp : ∀ f₁ f₂, AbstractionRel SΘ F f₁ f₂ → ∀ H o a, G f₁ H o a ↔ G f₂ H o a) :
-      RunNestDesRel sig ι P n below D @ν (.cons (d := d) p q ς Θ B ψ ds) @θ fun H o a =>
+      RunNestDesRel sig ι P n below D @ν (.cons (d := d) p q ς Θ B κ ψ ds) @θ fun H o a =>
         AbstractionRel SΘ F (o d ps) (o d ps) ∧
           (p ∉ Mode.oneOne.erased → RunAbstractionRel P i ψ ς RΘ R (o d ps) H a) ∧ G (o d ps) H o a
   /-- `(rt_λ|λ)`: a destructor `d : (Θ ⊢ B ◀ ψ) ▶ p` whose result has a position, whose arguments
@@ -441,7 +441,7 @@ inductive RunNestDesRel (sig : Signature) (ι : Interpretation) (P : Program) (n
   The observation of a term by `d` is related by `(®_x̄)` when `p` is used at run time.
   RFC: `\mathsf{rt}_{\lambda|\lambda}` -/
   | nested {D : Name} {Γ : Scope} {ν : Nesting RunNestLeaf Γ} {d : Name} {ns : List Name}
-      {ps : List Parameter} {p q ς : Grade}
+      {ps : List Parameter} {p q ς : Grade} {κ : Universe 0}
       {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
       {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {θ : Subst 0 [] Γ} {SΘ : FieldsRel}
       {RΘ : RunFieldsRel} {i : Nat} (hi : sig.destructorCase D d = some i)
@@ -454,7 +454,7 @@ inductive RunNestDesRel (sig : Signature) (ι : Interpretation) (P : Program) (n
           (B.subst (Subst.append θ ts.toSubst)) (R ts.terms))
       (G : RunObsRel)
       (hG : ∀ f, RunNestDesRel sig ι P n below D (Nesting.lift @ν) ds (Subst.snoc θ f) G) :
-      RunNestDesRel sig ι P n below D @ν (.cons (d := d) p q ς Θ B ψ ds) @θ fun H o a =>
+      RunNestDesRel sig ι P n below D @ν (.cons (d := d) p q ς Θ B κ ψ ds) @θ fun H o a =>
         (p ∉ Mode.oneOne.erased → RunAbstractionRel P i ψ ς RΘ R (o d ps) H a) ∧ G H o a
 
 end

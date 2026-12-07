@@ -1241,8 +1241,8 @@ inductive WfDestructors : Signature → (decl : TypeDeclaration) → Instance de
       {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope}
       {ctx : Context decl.levels Γ} {κ : Universe decl.levels} (hctx : WfCtx sig ctx) :
       WfDestructors sig decl ι @ν as ctx .nil κ
-  /-- A first destructor that is not recursive and whose result has no position, and the others, in
-  the context extended by it.
+  /-- A first destructor that is not recursive and whose result has no position, of the sort `κ₁`
+  that it records, and the others, in the context extended by it.
   RFC: `\bar d_{\kappa|}` -/
   | cons {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope} {d : Name}
@@ -1257,9 +1257,9 @@ inductive WfDestructors : Signature → (decl : TypeDeclaration) → Instance de
       (hp : κ₁.quality = .prop → p.mode ≠ .oneOne)
       (hds : WfDestructors sig decl ι (Nesting.lift @ν) (as.rename Ren.weaken)
         (ctx.secondOrder Θ B ψ) ds κ) :
-      WfDestructors sig decl ι @ν as ctx (.cons (d := d) p q ς Θ B ψ ds) κ
-  /-- A first destructor that is not recursive and whose result has a position, and the others,
-  which do not depend on it, in the same context.
+      WfDestructors sig decl ι @ν as ctx (.cons (d := d) p q ς Θ B κ₁ ψ ds) κ
+  /-- A first destructor that is not recursive and whose result has a position, of the sort `κ₁`
+  that it records, and the others, which do not depend on it, in the same context.
   RFC: `\bar d_{\kappa\lambda}` -/
   | nested {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope} {d : Name}
@@ -1272,10 +1272,10 @@ inductive WfDestructors : Signature → (decl : TypeDeclaration) → Instance de
       (hB : HasType sig (ctx.append Θ) B (.sort κ₁)) (hκ : κ₁ ≼ κ)
       (hp : κ₁.quality = .prop → p.mode ≠ .oneOne)
       (hds : WfDestructors sig decl ι @ν as ctx ds κ) :
-      WfDestructors sig decl ι @ν as ctx (.cons (d := d) p q ς Θ B ψ (ds.rename Ren.weaken)) κ
+      WfDestructors sig decl ι @ν as ctx (.cons (d := d) p q ς Θ B κ₁ ψ (ds.rename Ren.weaken)) κ
   /-- A first destructor that is recursive, whose result is a type `D` of the block at the instance
-  of the block and at the parameters, and the others, which do not depend on it, in the same
-  context.
+  of the block and at the parameters, of the sort `κ` of the block that it records, and the others,
+  which do not depend on it, in the same context.
   RFC: `\bar d_{\kappa\mathsf{rec}}` -/
   | recursive {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope} {d : Name}
@@ -1286,7 +1286,7 @@ inductive WfDestructors : Signature → (decl : TypeDeclaration) → Instance de
       (hp : κ.quality = .prop → p.mode ≠ .oneOne)
       (hds : WfDestructors sig decl ι @ν as ctx ds κ) :
       WfDestructors sig decl ι @ν as ctx
-        (.cons (d := d) p q ς Θ (decl.blockInstance ι D (as.rename (Ren.weakenN ps.length))) ψ
+        (.cons (d := d) p q ς Θ (decl.blockInstance ι D (as.rename (Ren.weakenN ps.length))) κ ψ
           (ds.rename Ren.weaken)) κ
 
 /--

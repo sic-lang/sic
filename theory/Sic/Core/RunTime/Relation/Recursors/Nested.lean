@@ -734,7 +734,7 @@ theorem RunNestDesRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       _, hσ, _, hνB => by
     cases hE with
     | recursive hrs' => rw [hrs 0] at hrs'; cases hrs'
-    | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘE hΘE FE _ hFE _ _ hGE _ _ =>
+    | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘE hΘE FE _ hFE _ _ hGE _ _ =>
       have ihE := levelRel_isPer_lt (ι := ι) hd (max n nE)
       have hSp := TelRel.isPer hd (levelRel_isPer_lt hd _) (fun _ => .plain) hΘ
       have hFv : ∀ ts : Args 0 [] ps', SΘ ts.terms ts.terms → ∃ v,

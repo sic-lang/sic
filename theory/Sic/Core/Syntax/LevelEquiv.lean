@@ -212,13 +212,16 @@ inductive Destructors.LevelEquiv {k : Nat} :
     {Γ : Scope} → {ns : List Name} → Destructors k Γ ns → Destructors k Γ ns → Prop where
   /-- No destructor. -/
   | nil {Γ : Scope} : Destructors.LevelEquiv (Γ := Γ) .nil .nil
-  /-- `d : (Θ ⊢ B ◀ ψ) ▶ p; q ◀ ς`, then the destructors after it. -/
+  /-- `d : (Θ ⊢ B : κ_B ◀ ψ) ▶ p; q ◀ ς`, then the destructors after it, the sorts of their results
+  having the same quality at equal levels. -/
   | cons {Γ : Scope} {d : Name} {ns : List Name} {ps : List Parameter} (p q ς : Grade)
-      {Θ₁ Θ₂ : Telescope k Γ ps} {B₁ B₂ : Term k (Γ.extend ps.length)}
-      (ψ : ResultOwnership Grade ps.length) {ds₁ ds₂ : Destructors k (.secondOrder ps ψ :: Γ) ns}
-      (hΘ : Telescope.LevelEquiv Θ₁ Θ₂) (hB : Term.LevelEquiv B₁ B₂)
+      {Θ₁ Θ₂ : Telescope k Γ ps} {B₁ B₂ : Term k (Γ.extend ps.length)} (s : Quality)
+      {l₁ l₂ : Level k} (ψ : ResultOwnership Grade ps.length)
+      {ds₁ ds₂ : Destructors k (.secondOrder ps ψ :: Γ) ns}
+      (hΘ : Telescope.LevelEquiv Θ₁ Θ₂) (hB : Term.LevelEquiv B₁ B₂) (hκ : l₁ ≈ l₂)
       (hds : Destructors.LevelEquiv ds₁ ds₂) :
-      Destructors.LevelEquiv (.cons (d := d) p q ς Θ₁ B₁ ψ ds₁) (.cons p q ς Θ₂ B₂ ψ ds₂)
+      Destructors.LevelEquiv (.cons (d := d) p q ς Θ₁ B₁ ⟨s, l₁⟩ ψ ds₁)
+        (.cons p q ς Θ₂ B₂ ⟨s, l₂⟩ ψ ds₂)
 
 /-! ## Equivalence
 
@@ -317,9 +320,9 @@ end
 theorem Destructors.LevelEquiv.refl {k : Nat} {Γ : Scope} {ns : List Name} :
     (ds : Destructors k Γ ns) → Destructors.LevelEquiv ds ds
   | .nil => .nil
-  | .cons p q ς Θ B ψ ds =>
-    .cons p q ς ψ (Telescope.LevelEquiv.refl Θ) (Term.LevelEquiv.refl B)
-      (Destructors.LevelEquiv.refl ds)
+  | .cons p q ς Θ B ⟨s, l⟩ ψ ds =>
+    .cons p q ς s ψ (Telescope.LevelEquiv.refl Θ) (Term.LevelEquiv.refl B)
+      (Level.equivalence.refl l) (Destructors.LevelEquiv.refl ds)
 
 mutual
 

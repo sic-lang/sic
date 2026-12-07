@@ -405,7 +405,7 @@ inductive DesRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Leve
   | cons {s : Quality} {rs : Nat → Option TermRel} {Γ : Scope} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q : Grade}
       {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
-      {ς : Grade}
+      {κ : Universe 0} {ς : Grade}
       {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {θ : Subst 0 [] Γ} {SΘ : FieldsRel}
       (hΘ : TelRel sig ι n below .type (fun _ => .plain) (Θ.subst θ) SΘ) (F : Terms 0 [] → TermRel)
       (hB : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms →
@@ -419,7 +419,7 @@ inductive DesRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Leve
         DesRel sig ι n below s (fun i => rs (i + 1)) ds (Subst.snoc θ f) (G f))
       (hresp : ∀ f₁ f₂, AbstractionRel SΘ F f₁ f₂ → ∀ o₁ o₂, G f₁ o₁ o₂ ↔ G f₂ o₁ o₂)
       (hrs : rs 0 = none) :
-      DesRel sig ι n below s rs (.cons (d := d) p q ς Θ B ψ ds) @θ fun o₁ o₂ =>
+      DesRel sig ι n below s rs (.cons (d := d) p q ς Θ B κ ψ ds) @θ fun o₁ o₂ =>
         AbstractionRel SΘ F (o₁ d ps) (o₂ d ps) ∧ G (o₁ d ps) o₁ o₂
   /-- `(ty_d̄rec)`: a recursive destructor `d : (Θ ⊢ B ◀ ψ)`, whose arguments `Θ[θ]` are a telescope
   in `U_n` and whose results are equal by the relation that `rs` gives it, followed by destructors
@@ -428,12 +428,12 @@ inductive DesRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Leve
   | recursive {s : Quality} {rs : Nat → Option TermRel} {Γ : Scope} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q : Grade}
       {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
-      {ς : Grade}
+      {κ : Universe 0} {ς : Grade}
       {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {θ : Subst 0 [] Γ} {SΘ : FieldsRel}
       {R : TermRel} (hrs : rs 0 = some R)
       (hΘ : TelRel sig ι n below .type (fun _ => .plain) (Θ.subst θ) SΘ) (G : ObsRel)
       (hG : ∀ f, DesRel sig ι n below s (fun i => rs (i + 1)) ds (Subst.snoc θ f) G) :
-      DesRel sig ι n below s rs (.cons (d := d) p q ς Θ B ψ ds) @θ fun o₁ o₂ =>
+      DesRel sig ι n below s rs (.cons (d := d) p q ς Θ B κ ψ ds) @θ fun o₁ o₂ =>
         AbstractionRel SΘ (fun _ => R) (o₁ d ps) (o₂ d ps) ∧ G o₁ o₂
 
 /--
@@ -552,7 +552,7 @@ inductive NestDesRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : 
   | cons {sT s : Quality} {Γ : Scope} {ν : Nesting NestLeaf Γ} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q : Grade}
       {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
-      {ς : Grade}
+      {κ : Universe 0} {ς : Grade}
       {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {θ : Subst 0 [] Γ} {SΘ : FieldsRel}
       (hν : B.nest (fun _ => none) (Nesting.liftN ps.length @ν) = .plain)
       (hΘ : TelRel sig ι n below .type (fun _ => .plain) (Θ.subst θ) SΘ) (F : Terms 0 [] → TermRel)
@@ -563,7 +563,7 @@ inductive NestDesRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : 
       (hG : ∀ f, AbstractionRel SΘ F f f →
         NestDesRel sig ι n below sT s (Nesting.lift @ν) ds (Subst.snoc θ f) (G f))
       (hresp : ∀ f₁ f₂, AbstractionRel SΘ F f₁ f₂ → ∀ o₁ o₂, G f₁ o₁ o₂ ↔ G f₂ o₁ o₂) :
-      NestDesRel sig ι n below sT s @ν (.cons (d := d) p q ς Θ B ψ ds) @θ fun o₁ o₂ =>
+      NestDesRel sig ι n below sT s @ν (.cons (d := d) p q ς Θ B κ ψ ds) @θ fun o₁ o₂ =>
         AbstractionRel SΘ F (o₁ d ps) (o₂ d ps) ∧ G (o₁ d ps) o₁ o₂
   /-- `(ty_λ|λ)`: a destructor `d : (Θ ⊢ B ◀ ψ)` whose result has a position, whose arguments `Θ[θ]`
   are a telescope in `U_n` and whose result type `B[θ, t̄]` is, at equal arguments `t̄` and at the
@@ -573,7 +573,7 @@ inductive NestDesRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : 
   | nested {sT s : Quality} {Γ : Scope} {ν : Nesting NestLeaf Γ} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q : Grade}
       {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
-      {ς : Grade}
+      {κ : Universe 0} {ς : Grade}
       {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {θ : Subst 0 [] Γ} {SΘ : FieldsRel}
       (hν : B.nest (fun _ => none) (Nesting.liftN ps.length @ν) ≠ .plain)
       (hΘ : TelRel sig ι n below .type (fun _ => .plain) (Θ.subst θ) SΘ) (F : Terms 0 [] → TermRel)
@@ -582,7 +582,7 @@ inductive NestDesRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : 
           (B.subst (Subst.append θ ts.toSubst)) (F ts.terms))
       (hBresp : ∀ ts us, SΘ ts us → ∀ t u, F ts t u ↔ F us t u) (G : ObsRel)
       (hG : ∀ f, NestDesRel sig ι n below sT s (Nesting.lift @ν) ds (Subst.snoc θ f) G) :
-      NestDesRel sig ι n below sT s @ν (.cons (d := d) p q ς Θ B ψ ds) @θ fun o₁ o₂ =>
+      NestDesRel sig ι n below sT s @ν (.cons (d := d) p q ς Θ B κ ψ ds) @θ fun o₁ o₂ =>
         AbstractionRel SΘ F (o₁ d ps) (o₂ d ps) ∧ G o₁ o₂
 
 end

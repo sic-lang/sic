@@ -72,14 +72,15 @@ nestings. -/
 not read the nestings. -/
 theorem ValidEqDestructors₀.cons_inv {sig : Signature} {ι : Interpretation} {κ : Universe 0}
     {Γ : Scope} {d : Name} {ns : List Name} {ps : List Parameter} {p q ς : Grade}
-    {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
+    {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {κ₁ : Universe 0}
+    {ψ : ResultOwnership Grade ps.length}
     {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {inst : Name → Term 0 Γ}
     {rs : Nat → Option Name} {nested : Nat → Bool} {θ₁ θ₂ : Subst 0 [] Γ}
-    (h : ValidEqDestructors₀ sig ι κ inst rs nested (.cons (d := d) p q ς Θ B ψ ds) θ₁ θ₂) :
+    (h : ValidEqDestructors₀ sig ι κ inst rs nested (.cons (d := d) p q ς Θ B κ₁ ψ ds) θ₁ θ₂) :
     ValidEqTelescope₀ sig ι ⟨.type, κ.level⟩ (Θ.subst θ₁) (Θ.subst θ₂) ∧
     match rs 0 with
     | none =>
-      (∃ κ₁, κ₁ ≼ κ ∧ ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
+      (κ₁ ≼ κ ∧ ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
         ValidEqTerm₀ sig ι (B.subst (Subst.append θ₁ τ₁)) (B.subst (Subst.append θ₂ τ₂))
           (.sort κ₁)) ∧
       ∀ f₁ f₂, (∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
@@ -87,7 +88,7 @@ theorem ValidEqDestructors₀.cons_inv {sig : Signature} {ι : Interpretation} {
         ValidEqDestructors₀ sig ι κ (fun D => (inst D).rename Ren.weaken) (fun i => rs (i + 1))
           (fun i => nested (i + 1)) ds
           (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)
-    | some D => B = (inst D).rename (Ren.weakenN ps.length) ∧
+    | some D => B = (inst D).rename (Ren.weakenN ps.length) ∧ κ₁ = κ ∧
       ∀ f₁ f₂, ValidEqDestructors₀ sig ι κ (fun D => (inst D).rename Ren.weaken)
         (fun i => rs (i + 1)) (fun i => nested (i + 1)) ds
         (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁)

@@ -213,14 +213,14 @@ before it, and the result under its arguments. -/
 def Destructors.rename {Γ Δ : Scope} (α : Ren Γ Δ) :
     {ns : List Name} → Destructors k Δ ns → Destructors k Γ ns
   | _, .nil => .nil
-  | _, .cons p q ς Θ B ψ ds =>
-    .cons p q ς (Θ.rename α) (B.rename (Ren.liftN _ α)) ψ (ds.rename (Ren.lift α))
+  | _, .cons p q ς Θ B κ ψ ds =>
+    .cons p q ς (Θ.rename α) (B.rename (Ren.liftN _ α)) κ ψ (ds.rename (Ren.lift α))
 
 theorem Destructors.recursion_rename {Γ Δ : Scope} (names : List Name) :
     {ns : List Name} → (α : Ren Γ Δ) → (ds : Destructors k Δ ns) →
       (ds.rename α).recursion names = ds.recursion names
   | _, _, .nil => rfl
-  | _, α, .cons _ _ _ _ B _ ds => by
+  | _, α, .cons _ _ _ _ B _ _ ds => by
     rw [Destructors.rename, Destructors.recursion, Destructors.recursion, Term.blockName_rename,
       Destructors.recursion_rename names (Ren.lift α) ds]
 
@@ -228,7 +228,7 @@ theorem Destructors.grade_rename {Γ Δ : Scope} (d : Name) :
     {ns : List Name} → (α : Ren Γ Δ) → (ds : Destructors k Δ ns) →
       (ds.rename α).grade d = ds.grade d
   | _, _, .nil => rfl
-  | _, α, .cons _ _ _ _ _ _ ds => by
+  | _, α, .cons _ _ _ _ _ _ _ ds => by
     rw [Destructors.rename, Destructors.grade, Destructors.grade,
       Destructors.grade_rename d (Ren.lift α) ds]
 
@@ -713,8 +713,8 @@ RFC: `\mathsf{inst}_l.\bar d` -/
 def Destructors.substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Level k') :
     {ns : List Name} → Destructors k Γ ns → Destructors k' Γ ns
   | _, .nil => .nil
-  | _, .cons p q ς Θ B ψ ds =>
-    .cons p q ς (Θ.substLevels ls') (B.substLevels ls') ψ (ds.substLevels ls')
+  | _, .cons p q ς Θ B κ ψ ds =>
+    .cons p q ς (Θ.substLevels ls') (B.substLevels ls') (κ.substLevels ls') ψ (ds.substLevels ls')
 
 /-- A closed term in the scope `Γ`, which it does not use. -/
 def Term.weakenClosed {Γ : Scope} (t : Term k []) : Term k Γ := t.rename fun x => by cases x
@@ -881,7 +881,7 @@ theorem Term.rename_id {Γ : Scope} (t : Term k Γ) : t.rename (fun x => x) = t 
 theorem Destructors.rename_id_of : {Γ : Scope} → {ns : List Name} → {α : Ren Γ Γ} →
     (∀ {a} (x : Var Γ a), α x = x) → (ds : Destructors k Γ ns) → ds.rename α = ds
   | _, _, _, _, .nil => rfl
-  | _, _, _, h, .cons p q ς Θ B ψ ds => by
+  | _, _, _, h, .cons p q ς Θ B _ ψ ds => by
     rw [Destructors.rename, Telescope.rename_id_of h Θ, Term.rename_id_of (Ren.liftN_id_of _ h) B,
       Destructors.rename_id_of (Ren.lift_id_of h) ds]
 

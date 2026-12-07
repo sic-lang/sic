@@ -192,11 +192,11 @@ theorem DesRel.of_positions (hd : sig.Distinct) {n : Nat} {s : Quality} {k' : Na
   | _, _, .nil, _, _, _, _, h, _, _, _ => by
     cases h
     trivial
-  | _, _, .cons (d := d) (ps := ps) p q ς Θ B ψ ds, rs, hN, θ, _, h, o₁, o₂, hv => by
+  | _, _, .cons (d := d) (ps := ps) p q ς Θ B _ ψ ds, rs, hN, θ, _, h, o₁, o₂, hv => by
     have ih := levelRel_isPer_lt (ι := ι) hd n
     cases h with
     | recursive hrs => rw [hN 0] at hrs; cases hrs
-    | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ hΘ F hB hF hBresp G hG hresp =>
+    | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ hΘ F hB hF hBresp G hG hresp =>
       have hSp := TelRel.isPer hd ih (fun _ => .plain) hΘ
       have hEp := AbstractionRel.isPer hSp (fun ts hts =>
         have ⟨v, hv'⟩ := hB ts hts
@@ -227,12 +227,12 @@ theorem DesRel.positions (hd : sig.Distinct) {n : Nat} {s : Quality} {k' : Nat}
         F ((o d ps).subst ts.toSubst) ((o d ps).subst us.toSubst)
   | _, _, .nil, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hpos, _, _, _, _, _, _, _, _, _ =>
     nomatch hpos
-  | _, _, .cons _ _ _ _ _ _ ds, _, hN, _, _, h, _, ho, _, _, _, _, _, _, _, _, _, hpos, _, hΘ',
+  | _, _, .cons _ _ _ _ _ _ _ ds, _, hN, _, _, h, _, ho, _, _, _, _, _, _, _, _, _, hpos, _, hΘ',
       ts, us, hts, v, _, hv, hF' => by
     have ihm := levelRel_isPer_lt (ι := ι) hd n
     cases h with
     | recursive hrs => rw [hN 0] at hrs; cases hrs
-    | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ hΘ F hB hF _ G hG _ =>
+    | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ hΘ F hB hF _ G hG _ =>
       obtain ⟨hA, hGo⟩ := ho
       cases hpos with
       | here =>

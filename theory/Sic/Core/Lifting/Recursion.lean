@@ -118,7 +118,7 @@ theorem Destructors.recursion_substLevels {k' : Nat} (names : List Name)
     {Γ : Scope} → {ns : List Name} → (ds : Destructors k Γ ns) →
       (ds.substLevels ls').recursion names = ds.recursion names
   | _, _, .nil => rfl
-  | _, _, .cons _ _ _ _ B _ ds => by
+  | _, _, .cons _ _ _ _ B _ _ ds => by
     rw [Destructors.substLevels, Destructors.recursion, Destructors.recursion,
       Term.blockName_substLevels, Destructors.recursion_substLevels names ls' ds]
 

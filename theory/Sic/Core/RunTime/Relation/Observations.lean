@@ -82,7 +82,7 @@ theorem RunDesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} (L : F
   | _, _, .nil, _, _, _, _, _, _, _, _, _, _, _, h, _, _, _, _, _ => by
     cases h
     trivial
-  | _, _, .cons (d := d) (ps := ps) p q ς Θ B ψ ds, inst, rs, _, θ, θ', hm, rsR, hN, hS, D, S, h,
+  | _, _, .cons (d := d) (ps := ps) p q ς Θ B _ ψ ds,inst, rs, _, θ, θ', hm, rsR, hN, hS, D, S, h,
       H, o, a, hv, hr => by
     have ihm := levelRel_isPer_lt (ι := ι) hd κ.level.closedValue
     rw [Destructors.substLevels] at hm
@@ -124,7 +124,7 @@ theorem RunDesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} (L : F
       obtain ⟨-, hds⟩ := hm
       cases h with
       | recursive _ hrs => rw [hN 0 hr0] at hrs; cases hrs
-      | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ RΘ i hi hΘ hRΘ F R hB hF hR G hG _ =>
+      | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ RΘ i hi hΘ hRΘ F R hB hF hR G hG _ =>
         have hSp := TelRel.isPer hd ihm (fun _ => .plain) hΘ
         have hT := TelRel.eqSubst_iff_plain hd hΘ
         have hA : AbstractionRel SΘ F (o d ps) (o d ps) := fun ts us hts => by
@@ -152,7 +152,7 @@ theorem RunDesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} (L : F
         obtain ⟨v, hv''⟩ := hB ts htt
         exact ⟨w, H'', tr, hev, RunFieldRel.of_runsAs hd (hR ts htt v hv'') hv'' (hw hr0)⟩
     · rename_i D' hr0
-      obtain ⟨hBD, hds⟩ := hm
+      obtain ⟨hBD, -, hds⟩ := hm
       obtain ⟨R, hR0⟩ := hS 0 D' hr0
       cases h with
       | cons _ _ _ _ _ _ _ _ _ _ hrs => rw [hR0] at hrs; cases hrs
@@ -212,11 +212,11 @@ theorem RunDesRel.of_positions (hd : sig.Distinct) {n : Nat} {k' : Nat} (L : Fin
   | _, _, .nil, _, _, _, _, _, h, _, _, _, _, _ => by
     cases h
     trivial
-  | _, _, .cons (d := d) (ps := ps) p q ς Θ B ψ ds, rs, hN, D, θ, _, h, H, o, a, hv, hr => by
+  | _, _, .cons (d := d) (ps := ps) p q ς Θ B _ ψ ds,rs, hN, D, θ, _, h, H, o, a, hv, hr => by
     have ihm := levelRel_isPer_lt (ι := ι) hd n
     cases h with
     | recursive _ hrs => rw [hN 0] at hrs; cases hrs
-    | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ RΘ i hi hΘ hRΘ F R hB hF hR G hG _ =>
+    | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ RΘ i hi hΘ hRΘ F R hB hF hR G hG _ =>
       have hSp := TelRel.isPer hd ihm (fun _ => .plain) hΘ
       have hA : AbstractionRel SΘ F (o d ps) (o d ps) := fun ts us hts => by
         have htt := hSp.left hts
@@ -285,7 +285,7 @@ theorem Destructors.Pos.run (hd : sig.Distinct) {κ : Universe 0} {d : Name} {p 
         obtain ⟨v, hv'⟩ := hB ts htt
         exact ⟨w, H'', tr, hev, (hRv ts htt v hv').runsAs hv' hw⟩
     · rename_i D' hr
-      obtain ⟨rfl, -⟩ := hv
+      obtain ⟨rfl, -, -⟩ := hv
       obtain ⟨R, hR0, hRr⟩ := hR 0 D' hr
       cases hS with
       | cons _ _ _ _ _ _ _ _ _ _ hrs => rw [hR0] at hrs; cases hrs
@@ -326,7 +326,7 @@ theorem Destructors.Pos.run (hd : sig.Distinct) {κ : Universe 0} {d : Name} {p 
         obtain ⟨v, hv'⟩ := hB ts htt
         exact (hF ts htt v hv').validEqTerm hd hv' (hA ts us hts)
     · rename_i D' hr
-      obtain ⟨-, hds⟩ := hv
+      obtain ⟨-, -, hds⟩ := hv
       obtain ⟨R, hR0, -⟩ := hR 0 D' hr
       cases hS with
       | cons _ _ _ _ _ _ _ _ _ _ hrs => rw [hR0] at hrs; cases hrs
@@ -364,10 +364,10 @@ theorem Destructors.Pos.validEq {κ : Universe 0} {d : Name} {p q ς : Grade} {p
     obtain ⟨hΘ, hv⟩ := hv
     refine ⟨hΘ, ?_⟩
     split at hv
-    · obtain ⟨⟨κ₁, -, hB⟩, -⟩ := hv
-      exact fun ts us hτ => ⟨κ₁, hB _ _ hτ⟩
+    · obtain ⟨⟨-, hB⟩, -⟩ := hv
+      exact fun ts us hτ => ⟨_, hB _ _ hτ⟩
     · rename_i D hr
-      obtain ⟨rfl, -⟩ := hv
+      obtain ⟨rfl, -, -⟩ := hv
       obtain ⟨κ₁, hI0⟩ := hI 0 D hr
       refine fun ts us _ => ⟨κ₁, ?_⟩
       rw [Term.subst_append_rename_weakenN, Term.subst_append_rename_weakenN]
@@ -391,7 +391,7 @@ theorem Destructors.Pos.validEq {κ : Universe 0} {d : Name} {p q ς : Grade} {p
       obtain ⟨ts, rfl⟩ := Subst.exists_args ps' @τ₁
       obtain ⟨us, rfl⟩ := Subst.exists_args ps' @τ₂
       exact hobs _ _ _ _ _ _ _ _ _ .here ts us hτ
-    · obtain ⟨-, hds⟩ := hv
+    · obtain ⟨-, -, hds⟩ := hv
       exact h.validEq (hds _ _) hI' hobs'
 
 /-- The rule `(d)` at run time, for closed terms. -/

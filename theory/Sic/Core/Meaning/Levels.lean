@@ -806,7 +806,7 @@ theorem NestDesRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
       Nesting.Rel (fun x y => Term.LevelEquiv x.1 y.1 ∧ x.2 = y.2) @ν @ν' →
       NestDesRel sig ι n (fun m _ => levelRel sig ι m) sT s @ν' ds' @θ' S
   | .nil, .nil, _, _ => .nil
-  | .cons (ps := ps) hν hΘ F hF hBresp G hG hresp, .cons (B₂ := B') _ _ _ _ hΘe hBe hds, hθ,
+  | .cons (ps := ps) hν hΘ F hF hBresp G hG hresp, .cons (B₂ := B') _ _ _ _ _ hΘe hBe _ hds, hθ,
       hνν =>
     have hB := Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hνν) B'
     .cons (hB.eq_plain.1.2 (Term.LevelEquiv.nest _ hBe ▸ hν))
@@ -817,7 +817,7 @@ theorem NestDesRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
       (fun f hf => NestDesRel.levelEquiv hd ih (hG f hf) hds (hθ.snoc (Term.LevelEquiv.refl f))
         (Nesting.lift_rel₃ hνν))
       hresp
-  | .nested (ps := ps) hν hΘ F hF hBresp G hG, .cons (B₂ := B') _ _ _ _ hΘe hBe hds, hθ, hνν =>
+  | .nested (ps := ps) hν hΘ F hF hBresp G hG, .cons (B₂ := B') _ _ _ _ _ hΘe hBe _ hds, hθ, hνν =>
     have hB := Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hνν) B'
     .nested (fun h => hν (Term.LevelEquiv.nest _ hBe ▸ hB.eq_plain.1.1 h))
       (TelRel.levelEquiv hd ih hΘ (hΘe.subst hθ) (fun _ => .plain)) F
@@ -836,10 +836,10 @@ theorem DesRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
     DesRel sig ι n (fun m _ => levelRel sig ι m) s rs ds @θ S → Destructors.LevelEquiv ds ds' →
       Subst.LevelEquiv θ θ' → DesRel sig ι n (fun m _ => levelRel sig ι m) s rs ds' @θ' S
   | .nil, .nil, _ => .nil
-  | .recursive hrs hΘ G hG, .cons _ _ _ _ hΘe _ hds, hθ =>
+  | .recursive hrs hΘ G hG, .cons _ _ _ _ _ hΘe _ _ hds, hθ =>
     .recursive hrs (TelRel.levelEquiv hd ih hΘ (hΘe.subst hθ) (fun _ => .plain)) G
       fun f => DesRel.levelEquiv hd ih (hG f) hds (hθ.snoc (Term.LevelEquiv.refl f))
-  | .cons hΘ F hB hF hBresp G hG hresp hrs, .cons _ _ _ _ hΘe hBe hds, hθ =>
+  | .cons hΘ F hB hF hBresp G hG hresp hrs, .cons _ _ _ _ _ hΘe hBe _ hds, hθ =>
     .cons (TelRel.levelEquiv hd ih hΘ (hΘe.subst hθ) (fun _ => .plain)) F
       (fun ts hts =>
         have ⟨_, hv⟩ := hB ts hts
@@ -973,7 +973,7 @@ theorem RunNestDesRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Pr
       Nesting.Rel (fun x y => Term.LevelEquiv x.1 y.1 ∧ x.2 = y.2) @ν @ν' →
       RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D @ν' ds' @θ' S
   | .nil, .nil, _, _ => .nil
-  | .cons (ps := ps) hi hν hΘ hRΘ F R hF hR G hG hresp, .cons (B₂ := B') _ _ _ _ hΘe hBe hds,
+  | .cons (ps := ps) hi hν hΘ hRΘ F R hF hR G hG hresp, .cons (B₂ := B') _ _ _ _ _ hΘe hBe _ hds,
       hθ, hνν =>
     have hB := Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hνν) B'
     .cons hi (hB.eq_plain.1.2 (Term.LevelEquiv.nest _ hBe ▸ hν))
@@ -986,7 +986,7 @@ theorem RunNestDesRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Pr
       G
       (fun f hf => RunNestDesRel.levelEquiv hd ih (hG f hf) hds (hθ.snoc (Term.LevelEquiv.refl f))
         (Nesting.lift_rel₃ hνν)) hresp
-  | .nested (ps := ps) hi hν hΘ hRΘ R hR G hG, .cons (B₂ := B') _ _ _ _ hΘe hBe hds, hθ, hνν =>
+  | .nested (ps := ps) hi hν hΘ hRΘ R hR G hG, .cons (B₂ := B') _ _ _ _ _ hΘe hBe _ hds, hθ, hνν =>
     have hB := Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hνν) B'
     .nested hi (fun h => hν (Term.LevelEquiv.nest _ hBe ▸ hB.eq_plain.1.1 h))
       (TelRel.levelEquiv hd ih hΘ (hΘe.subst hθ) (fun _ => .plain))
@@ -1006,11 +1006,11 @@ theorem RunDesRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Progra
       Destructors.LevelEquiv ds ds' → Subst.LevelEquiv θ θ' →
         RunDesRel sig ι P n (fun m _ => levelRel sig ι m) D rs ds' @θ' S
   | .nil, .nil, _ => .nil
-  | .recursive hi hrs hRΘ G hG, .cons _ _ _ _ hΘe _ hds, hθ =>
+  | .recursive hi hrs hRΘ G hG, .cons _ _ _ _ _ hΘe _ _ hds, hθ =>
     .recursive hi hrs
       (RunTelRel.levelEquiv hd ih hRΘ (hΘe.subst hθ) (fun _ => .plain)) G
       fun f => RunDesRel.levelEquiv hd ih (hG f) hds (hθ.snoc (Term.LevelEquiv.refl f))
-  | .cons hi hΘ hRΘ F R hB hF hR G hG hrs, .cons _ _ _ _ hΘe hBe hds, hθ =>
+  | .cons hi hΘ hRΘ F R hB hF hR G hG hrs, .cons _ _ _ _ _ hΘe hBe _ hds, hθ =>
     .cons hi (TelRel.levelEquiv hd ih hΘ (hΘe.subst hθ) (fun _ => .plain))
       (RunTelRel.levelEquiv hd ih hRΘ (hΘe.subst hθ) (fun _ => .plain))
       F R

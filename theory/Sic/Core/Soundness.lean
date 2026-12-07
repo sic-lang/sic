@@ -1131,19 +1131,19 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
       simp only [Context.atLevels, Context.substLevels_append] at hB'
       have hds' := hds_ih hdis hord hι η
       show ValidDestructorsΓ sigM ι _ _ _ _ (.cons p q ς (Θ.substLevels fun i => .ofNat (η i))
-        (B.substLevels fun i => .ofNat (η i)) ψ
+        (B.substLevels fun i => .ofNat (η i)) _ ψ
         ((ds.rename Ren.weaken).substLevels fun i => .ofNat (η i))) _
       rw [Destructors.substLevels_rename]
       refine ValidDestructorsΓ.nested
         (by simp [Destructors.recursionAt, Destructors.recursion, hn])
         (by simp [Destructors.nestedAt, Destructors.nested, Nest.isPlain_eq_false hν])
         (soundnessIn.wfTelescope hdis hord hι hΘ η) hB' (Universe.substLevels_bounded _ hκ) ?_
-      have hr : (fun i => (Destructors.cons (d := d) p q ς Θ B ψ
+      have hr : (fun i => (Destructors.cons (d := d) p q ς Θ B κ₁ ψ
           (ds.rename Ren.weaken)).recursionAt decl.names (i + 1)) = ds.recursionAt decl.names := by
         funext i
         simp only [Destructors.recursionAt, Destructors.recursion, Destructors.recursion_rename,
           List.getElem?_cons_succ]
-      have hr' : (fun i => (Destructors.cons (d := d) p q ς Θ B ψ
+      have hr' : (fun i => (Destructors.cons (d := d) p q ς Θ B κ₁ ψ
           (ds.rename Ren.weaken)).nestedAt @ν (i + 1)) = ds.nestedAt @ν := by
         funext i
         simp only [Destructors.nestedAt, Destructors.nested,
@@ -1159,7 +1159,7 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
     exact fun η => by
       have hds' := hds_ih hdis hord hι η
       show ValidDestructorsΓ sigM ι _ _ _ _ (.cons p q ς (Θ.substLevels fun i => .ofNat (η i))
-        ((decl.blockInstance I D (as.rename (Ren.weakenN ps.length))).atLevels η) ψ
+        ((decl.blockInstance I D (as.rename (Ren.weakenN ps.length))).atLevels η) _ ψ
         ((ds.rename Ren.weaken).substLevels fun i => .ofNat (η i))) _
       rw [Destructors.substLevels_rename,
         show (decl.blockInstance I D (as.rename (Ren.weakenN ps.length))).atLevels η =
@@ -1169,13 +1169,13 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
         (by simp [Destructors.recursionAt, Destructors.recursion, TypeDeclaration.blockInstance,
           Term.blockName, hD]) (soundnessIn.wfTelescope hdis hord hι hΘ η) ?_
       have hr : (fun i => (Destructors.cons (d := d) p q ς Θ
-          (decl.blockInstance I D (as.rename (Ren.weakenN ps.length))) ψ
+          (decl.blockInstance I D (as.rename (Ren.weakenN ps.length))) κ ψ
           (ds.rename Ren.weaken)).recursionAt decl.names (i + 1)) = ds.recursionAt decl.names := by
         funext i
         simp only [Destructors.recursionAt, Destructors.recursion, Destructors.recursion_rename,
           List.getElem?_cons_succ]
       have hr' : (fun i => (Destructors.cons (d := d) p q ς Θ
-          (decl.blockInstance I D (as.rename (Ren.weakenN ps.length))) ψ
+          (decl.blockInstance I D (as.rename (Ren.weakenN ps.length))) κ ψ
           (ds.rename Ren.weaken)).nestedAt @ν (i + 1)) = ds.nestedAt @ν := by
         funext i
         simp only [Destructors.nestedAt, Destructors.nested,

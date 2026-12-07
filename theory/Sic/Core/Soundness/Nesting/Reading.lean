@@ -583,7 +583,7 @@ def Reading.PlainHead (sig : Signature) (ι : Interpretation) {α I : Type}
       dr i (Nesting.lift (e := .secondOrder ps ψ) @ν₁) (Nesting.lift (e := .secondOrder ps ψ) @ν₂)
         ds (Subst.snoc (e := .secondOrder ps ψ) θ₁' f₁)
         (Subst.snoc (e := .secondOrder ps ψ) θ₂' f₂)) →
-    dr i @ν₁ @ν₂ (.cons (d := d) p q ς Θ B ψ ds) @θ₁' @θ₂'
+    dr i @ν₁ @ν₂ (.cons (d := d) p q ς Θ B κ₁ ψ ds) @θ₁' @θ₂'
 
 /-- The clause of a reading for a destructor whose result has a position, for the property `rd` of
 the types, the property `dr` of the destructors and the sorts `ok` of the reading. -/
@@ -594,7 +594,8 @@ def Reading.NestedHead (sig : Signature) (ι : Interpretation) {α I : Type}
     (ok : I → Universe 0 → Prop) : Prop :=
   ∀ {i : I} {κ : Universe 0}, ok i κ → ∀ {Γ : Scope} {d : Name} {ns : List Name}
     {ps : List Parameter} {p q ς : Grade} {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)}
-    {ψ : ResultOwnership Grade ps.length} {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns}
+    {κ₁ : Universe 0} {ψ : ResultOwnership Grade ps.length}
+    {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns}
     {ν₁ ν₂ : Nesting α Γ} {θ₁ θ₂ θ₁' θ₂' : Subst 0 [] Γ},
     B.nest (fun _ => none) (Nesting.liftN ps.length @ν₁) ≠ .plain →
     B.nest (fun _ => none) (Nesting.liftN ps.length @ν₂) ≠ .plain →
@@ -607,7 +608,7 @@ def Reading.NestedHead (sig : Signature) (ι : Interpretation) {α I : Type}
     (∀ f₁ f₂, dr i (Nesting.lift (e := .secondOrder ps ψ) @ν₁)
       (Nesting.lift (e := .secondOrder ps ψ) @ν₂) ds (Subst.snoc (e := .secondOrder ps ψ) θ₁' f₁)
       (Subst.snoc (e := .secondOrder ps ψ) θ₂' f₂)) →
-    dr i @ν₁ @ν₂ (.cons (d := d) p q ς Θ B ψ ds) @θ₁' @θ₂'
+    dr i @ν₁ @ν₂ (.cons (d := d) p q ς Θ B κ₁ ψ ds) @θ₁' @θ₂'
 
 /-- A reading of the nested types: a property of two closed types and of their nestings, such as the
 graph of the nestings of the equality, or that of run time, reading both types with one relation,

@@ -52,9 +52,9 @@ theorem Destructors.recursionAt_mem {k : Nat} {names : List Name} {D : Name} :
     {Γ : Scope} → {ns : List Name} → {ds : Destructors k Γ ns} → {i : Nat} →
       ds.recursionAt names i = some D → D ∈ names
   | _, _, .nil, _, h => by simp [Destructors.recursionAt, Destructors.recursion] at h
-  | _, _, .cons _ _ _ _ B _ _, 0, h => Term.blockName_mem (A := B) (by
+  | _, _, .cons _ _ _ _ B _ _ _, 0, h => Term.blockName_mem (A := B) (by
       simpa [Destructors.recursionAt, Destructors.recursion] using h)
-  | _, _, .cons _ _ _ _ _ _ ds, i + 1, h => Destructors.recursionAt_mem (ds := ds) (i := i)
+  | _, _, .cons _ _ _ _ _ _ _ ds, i + 1, h => Destructors.recursionAt_mem (ds := ds) (i := i)
       (by simpa [Destructors.recursionAt, Destructors.recursion] using h)
 
 theorem Signature.HasDataType.hasDeclaredType {sig : Signature} {D : Name} {decl : TypeDeclaration}
@@ -785,6 +785,17 @@ theorem Destructors.Pos.resultConstant {k : Nat} {d : Name} {p q ς : Grade} {ps
     simp only [Destructors.resultConstant, hne, ↓reduceIte]
     exact h.resultConstant (List.nodup_cons.1 hn).2
 
+theorem Destructors.Pos.resultSort {k : Nat} {d : Name} {p q ς : Grade} {ps : List Parameter} :
+    {Γ : Scope} → {ns : List Name} → {ds : Destructors k Γ ns} → {Ξ : Scope} →
+      {Θ : Telescope k Ξ ps} → {B : Term k (Ξ.extend ps.length)} →
+      {ψ : ResultOwnership Grade ps.length} → ns.Nodup →
+        (hpos : Destructors.Pos d p q ς ds Ξ Θ B ψ) → ds.resultSort d = some hpos.sort
+  | _, _, _, _, _, _, _, _, .here => by simp [Destructors.resultSort, Destructors.Pos.sort]
+  | _, d' :: _, _, _, _, _, _, hn, .there h => by
+    have hne : d' ≠ d := fun he => (List.nodup_cons.1 hn).1 (he ▸ h.mem)
+    simp only [Destructors.resultSort, hne, ↓reduceIte, Destructors.Pos.sort]
+    exact h.resultSort (List.nodup_cons.1 hn).2
+
 theorem Destructors.Pos.recursionAt_index {k : Nat} {d : Name} {p q ς : Grade} {ps : List Parameter}
     (names : List Name) :
     {Γ : Scope} → {ns : List Name} → {ds : Destructors k Γ ns} → {Ξ : Scope} →
@@ -804,7 +815,7 @@ theorem Destructors.exists_pos {k : Nat} {d : Name} :
         (B : Term k (Ξ.extend ps.length)) (ψ : ResultOwnership Grade ps.length),
         Nonempty (Destructors.Pos d p q ς ds Ξ Θ B ψ)
   | _, _, .nil, h => nomatch h
-  | _, d' :: _, .cons p q ς Θ B ψ ds, h => by
+  | _, d' :: _, .cons p q ς Θ B _ ψ ds, h => by
     by_cases he : d' = d
     · subst he
       exact ⟨p, q, ς, _, _, Θ, B, ψ, ⟨.here⟩⟩

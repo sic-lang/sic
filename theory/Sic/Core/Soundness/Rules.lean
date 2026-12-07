@@ -515,8 +515,8 @@ theorem ValidEqDestructors₀.rename {κ : Universe 0} :
       ValidEqDestructors₀ sig ι κ inst rs nested ds θ₁' θ₂' →
       ValidEqDestructors₀ sig ι κ (fun D => (inst D).rename α) rs nested (ds.rename α) θ₁ θ₂
   | _, _, _, _, _, _, _, .nil, _, _, _, _, _, _, h => h
-  | _, _, _, α, inst, rs, nested, .cons (ps := ps) (ψ := ψ) _ _ _ Θ B ds, θ₁, θ₂, θ₁', θ₂', h₁, h₂,
-      h => by
+  | _, _, _, α, inst, rs, nested, .cons (ps := ps) (ψ := ψ) _ _ _ Θ B _ ds, θ₁, θ₂, θ₁', θ₂', h₁,
+      h₂, h => by
     rw [ValidEqDestructors₀] at h
     rw [Destructors.rename, ValidEqDestructors₀, Telescope.subst_rename_of h₁,
       Telescope.subst_rename_of h₂]
@@ -539,8 +539,8 @@ theorem ValidEqDestructors₀.rename {κ : Universe 0} :
         _).trans (Term.rename_rename_of (α₁ := Ren.lift α) (α₂ := Ren.weaken)
           (α₃ := fun x => Ren.weaken (α x)) (fun _ => rfl) _).symm
     split at h
-    · obtain ⟨⟨κ₁, hκ, hBe⟩, hds⟩ := h
-      refine ⟨⟨κ₁, hκ, fun τ₁ τ₂ hτ => ?_⟩, fun f₁ f₂ hf => ?_⟩
+    · obtain ⟨⟨hκ, hBe⟩, hds⟩ := h
+      refine ⟨⟨hκ, fun τ₁ τ₂ hτ => ?_⟩, fun f₁ f₂ hf => ?_⟩
       · rw [hB θ₁ θ₁' h₁, hB θ₂ θ₂' h₂]
         exact hBe τ₁ τ₂ hτ
       · rw [hinst]
@@ -548,16 +548,16 @@ theorem ValidEqDestructors₀.rename {κ : Universe 0} :
           (hds f₁ f₂ fun τ₁ τ₂ hτ => ?_)
         rw [← hB θ₁ θ₁' h₁]
         exact hf τ₁ τ₂ hτ
-    · obtain ⟨⟨κ₁, hκ, hBe⟩, hds⟩ := h
-      refine ⟨⟨κ₁, hκ, fun τ₁ τ₂ hτ => ?_⟩, fun f₁ f₂ => ?_⟩
+    · obtain ⟨⟨hκ, hBe⟩, hds⟩ := h
+      refine ⟨⟨hκ, fun τ₁ τ₂ hτ => ?_⟩, fun f₁ f₂ => ?_⟩
       · rw [hB θ₁ θ₁' h₁, hB θ₂ θ₂' h₂]
         exact hBe τ₁ τ₂ hτ
       · rw [hinst]
         exact ValidEqDestructors₀.rename (Ren.lift α) (hsnoc θ₁ θ₁' h₁ f₁) (hsnoc θ₂ θ₂' h₂ f₂)
           (hds f₁ f₂)
     · rename_i D _ _
-      obtain ⟨hBD, hds⟩ := h
-      refine ⟨?_, fun f₁ f₂ => ?_⟩
+      obtain ⟨hBD, hκ, hds⟩ := h
+      refine ⟨?_, hκ, fun f₁ f₂ => ?_⟩
       · rw [hBD, Term.rename_rename_of (α₁ := Ren.liftN ps.length α)
             (α₂ := Ren.weakenN ps.length) (α₃ := fun x => (α x).weakenN ps.length)
             (fun x => Ren.liftN_weakenN _ α x),
@@ -584,10 +584,10 @@ theorem ValidDestructorsΓ.cons {Γ : Scope} {d : Name} {ns : List Name} {ps : L
     (hB : ValidTermΓ sig ι (ctx.append Θ) B (.sort κ₁)) (hκ : κ₁ ≼ κ)
     (hds : ValidDestructorsΓ sig ι (ctx.secondOrder Θ B ψ) (fun D => (inst D).rename Ren.weaken)
       (fun i => rs (i + 1)) (fun i => nested (i + 1)) ds κ) :
-    ValidDestructorsΓ sig ι ctx inst rs nested (.cons (d := d) p q ς Θ B ψ ds) κ := by
+    ValidDestructorsΓ sig ι ctx inst rs nested (.cons (d := d) p q ς Θ B κ₁ ψ ds) κ := by
   refine ⟨hΘ.1, fun σ₁ σ₂ h => ?_⟩
   rw [ValidEqDestructors₀, hr, hn]
-  refine ⟨hΘ.2 σ₁ σ₂ h, ⟨κ₁, hκ, fun τ₁ τ₂ hτ =>
+  refine ⟨hΘ.2 σ₁ σ₂ h, ⟨hκ, fun τ₁ τ₂ hτ =>
     hB.2 _ _ ((EqSubst.append_append_iff ctx Θ σ₁ σ₂ τ₁ τ₂).2 ⟨h, hτ⟩)⟩, fun f₁ f₂ hf => ?_⟩
   refine hds.2 _ _ ((EqSubst.secondOrder_iff ctx Θ B ψ _ _).2 ⟨h, fun τ₁ τ₂ hτ => ?_⟩)
   show ValidEqTerm₀ sig ι (f₁.subst τ₁) (f₂.subst τ₂) ((B.subst (Subst.liftN _ σ₁)).subst τ₁)
@@ -604,10 +604,10 @@ theorem ValidDestructorsΓ.nested {Γ : Scope} {d : Name} {ns : List Name} {ps :
     (hB : ValidTermΓ sig ι (ctx.append Θ) B (.sort κ₁)) (hκ : κ₁ ≼ κ)
     (hds : ValidDestructorsΓ sig ι ctx inst (fun i => rs (i + 1)) (fun i => nested (i + 1)) ds κ) :
     ValidDestructorsΓ sig ι ctx inst rs nested
-      (.cons (d := d) p q ς Θ B ψ (ds.rename Ren.weaken)) κ := by
+      (.cons (d := d) p q ς Θ B κ₁ ψ (ds.rename Ren.weaken)) κ := by
   refine ⟨hΘ.1, fun σ₁ σ₂ h => ?_⟩
   rw [ValidEqDestructors₀, hr, hn]
-  exact ⟨hΘ.2 σ₁ σ₂ h, ⟨κ₁, hκ, fun τ₁ τ₂ hτ =>
+  exact ⟨hΘ.2 σ₁ σ₂ h, ⟨hκ, fun τ₁ τ₂ hτ =>
     hB.2 _ _ ((EqSubst.append_append_iff ctx Θ σ₁ σ₂ τ₁ τ₂).2 ⟨h, hτ⟩)⟩, fun f₁ f₂ =>
     ValidEqDestructors₀.rename (θ₁' := σ₁) (θ₂' := σ₂) Ren.weaken (fun _ => rfl) (fun _ => rfl)
       (hds.2 σ₁ σ₂ h)⟩
@@ -621,11 +621,11 @@ theorem ValidDestructorsΓ.recursive {Γ : Scope} {d : Name} {ns : List Name} {p
     {D : Name} (hr : rs 0 = some D) (hΘ : ValidTelescopeΓ sig ι ctx Θ ⟨.type, κ.level⟩)
     (hds : ValidDestructorsΓ sig ι ctx inst (fun i => rs (i + 1)) (fun i => nested (i + 1)) ds κ) :
     ValidDestructorsΓ sig ι ctx inst rs nested
-      (.cons (d := d) p q ς Θ ((inst D).rename (Ren.weakenN ps.length)) ψ (ds.rename Ren.weaken))
-      κ := by
+      (.cons (d := d) p q ς Θ ((inst D).rename (Ren.weakenN ps.length)) κ ψ
+        (ds.rename Ren.weaken)) κ := by
   refine ⟨hΘ.1, fun σ₁ σ₂ h => ?_⟩
   rw [ValidEqDestructors₀, hr]
-  exact ⟨hΘ.2 σ₁ σ₂ h, rfl, fun f₁ f₂ =>
+  exact ⟨hΘ.2 σ₁ σ₂ h, rfl, rfl, fun f₁ f₂ =>
     ValidEqDestructors₀.rename (θ₁' := σ₁) (θ₂' := σ₂) Ren.weaken (fun _ => rfl) (fun _ => rfl)
       (hds.2 σ₁ σ₂ h)⟩
 
@@ -644,7 +644,7 @@ theorem ValidEqDestructors₀.desRel (hd : sig.Distinct) {κ : Universe 0} (Rf :
         DesRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
           (fun i => (rs i).map Rf) ds @θ₂ S
   | _, _, _, _, _, .nil, _, _, _ => ⟨fun _ _ => True, .nil, .nil⟩
-  | _, _, _, rs, _, .cons (d := d) (ps := ps) _ _ _ Θ B ψ ds, θ₁, θ₂, h => by
+  | _, _, _, rs, _, .cons (d := d) (ps := ps) _ _ _ Θ B κ₁ ψ ds, θ₁, θ₂, h => by
     replace h := h.cons_inv
     obtain ⟨hΘ, h⟩ := h
     have ih := levelRel_isPer_lt (ι := ι) hd κ.level.closedValue
@@ -652,7 +652,7 @@ theorem ValidEqDestructors₀.desRel (hd : sig.Distinct) {κ : Universe 0} (Rf :
     have hSp := TelRel.isPer hd ih (fun _ => .plain) hT₁
     split at h
     · rename_i hr
-      obtain ⟨⟨κ₁, hκ, hB⟩, hds⟩ := h
+      obtain ⟨⟨hκ, hB⟩, hds⟩ := h
       obtain ⟨hF₁, hF₂, hBresp, hcond⟩ := FieldRel.atArgs_head hd hT₁ hκ.1 (hκ.2 Fin.elim0) hB
       let F : Terms 0 [] → TermRel := FieldRel.atArgs sig ι κ.level.closedValue κ.quality fun ts =>
         B.subst (Subst.append θ₁ ts.toSubst)
@@ -686,7 +686,7 @@ theorem ValidEqDestructors₀.desRel (hd : sig.Distinct) {κ : Universe 0} (Rf :
         .cons hT₂ F (fun ts hts => (hF₂ ts hts).1) (fun ts hts => (hF₂ ts hts).2) hBresp G
           (fun f hf => (hG f hf).2) hresp hr'⟩
     · rename_i D hr
-      obtain ⟨-, hds⟩ := h
+      obtain ⟨-, -, hds⟩ := h
       let f₀ : Term 0 (Scope.extend [] ps.length) := .sort ⟨.type, .zero⟩
       obtain ⟨G, h₀₁, h₀₂⟩ := ValidEqDestructors₀.desRel hd Rf (hds f₀ f₀)
       have hr' : (rs 0).map Rf = some (Rf D) := by rw [hr]; rfl
@@ -709,7 +709,7 @@ theorem ValidEqDestructors₀.runDesRel (hd : sig.Distinct) (P : Program) {κ : 
         RunDesRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m) D
           (fun i => (rs i).map Rf) ds @θ₂ S
   | _, _, _, _, _, .nil, _, _, _, _ => ⟨fun _ _ _ => True, .nil, .nil⟩
-  | _, _, _, rs, _, .cons (d := d) (ps := ps) _ _ _ Θ B ψ ds, θ₁, θ₂, hcase, h => by
+  | _, _, _, rs, _, .cons (d := d) (ps := ps) _ _ _ Θ B κ₁ ψ ds, θ₁, θ₂, hcase, h => by
     replace h := h.cons_inv
     obtain ⟨hΘ, h⟩ := h
     have ihm := levelRel_isPer_lt (ι := ι) hd κ.level.closedValue
@@ -724,7 +724,7 @@ theorem ValidEqDestructors₀.runDesRel (hd : sig.Distinct) (P : Program) {κ : 
     obtain ⟨RΘ, hRT₁, hRT₂⟩ := hΘ.runTelRel hd P rfl
     split at h
     · rename_i hr
-      obtain ⟨⟨κ₁, hκ, hB⟩, hds⟩ := h
+      obtain ⟨⟨hκ, hB⟩, hds⟩ := h
       obtain ⟨hF₁, hF₂, -, hcond⟩ := FieldRel.atArgs_head hd hT₁ hκ.1 (hκ.2 Fin.elim0) hB
       obtain ⟨hR₁, hR₂⟩ := RunFieldRel.atArgs_head hd P hT₁ (hκ.2 Fin.elim0) hB
       let F : Terms 0 [] → TermRel := FieldRel.atArgs sig ι κ.level.closedValue κ.quality fun ts =>
@@ -752,7 +752,7 @@ theorem ValidEqDestructors₀.runDesRel (hd : sig.Distinct) (P : Program) {κ : 
         .cons hi hT₂ hRT₂ F R (fun ts hts => (hF₂ ts hts).1)
           (fun ts hts => hs ▸ (hF₂ ts hts).2) hR₂ G (fun f hf => (hG f hf).2) hr'⟩
     · rename_i D' hr
-      obtain ⟨-, hds⟩ := h
+      obtain ⟨-, -, hds⟩ := h
       let f₀ : Term 0 (Scope.extend [] ps.length) := .sort ⟨.type, .zero⟩
       obtain ⟨G, h₀₁, h₀₂⟩ := ValidEqDestructors₀.runDesRel hd P hs D Rf hcase' (hds f₀ f₀)
       have hr' : (rs 0).map Rf = some (Rf D') := by rw [hr]; rfl

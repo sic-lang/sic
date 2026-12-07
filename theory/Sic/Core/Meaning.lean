@@ -294,6 +294,8 @@ def ValidTelescopeΓ (sig : Signature) (ι : Interpretation) {Γ : Scope} {ps : 
 closed substitutions `θ₁` and `θ₂` of their scope are equal in the sort `κ`, given the instances
 `inst D` of the types of the block, the recursive destructors that `rs` gives and the destructors
 whose results have a position that `nested` gives.
+The result of a destructor that is not recursive is a type of the sort that it records, which `κ`
+bounds, and a recursive destructor records `κ`.
 The destructors after a recursive destructor, or after one whose result has a position, do not
 depend on it.
 The Lean carries the closed substitutions of the scope of the destructors, as the equality of the
@@ -307,12 +309,12 @@ def ValidEqDestructors₀ (sig : Signature) (ι : Interpretation) (κ : Universe
       Destructors 0 Γ ns → Subst 0 [] Γ → Subst 0 [] Γ → Prop
   /- `(⊨d̄_κε)`. -/
   | _, _, _, _, _, .nil, _, _ => sig.Distinct
-  | _, _ :: _, inst, rs, nested, .cons (ps := ps) _ _ _ Θ B ψ ds, θ₁, θ₂ =>
+  | _, _ :: _, inst, rs, nested, .cons (ps := ps) _ _ _ Θ B κ₁ ψ ds, θ₁, θ₂ =>
     ValidEqTelescope₀ sig ι ⟨.type, κ.level⟩ (Θ.subst θ₁) (Θ.subst θ₂) ∧
     match rs 0, nested 0 with
     /- `(⊨d̄_κ|)`. -/
     | none, false =>
-      (∃ κ₁, κ₁ ≼ κ ∧ ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
+      (κ₁ ≼ κ ∧ ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
         ValidEqTerm₀ sig ι (B.subst (Subst.append θ₁ τ₁)) (B.subst (Subst.append θ₂ τ₂))
           (.sort κ₁)) ∧
       ∀ f₁ f₂, (∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
@@ -322,14 +324,14 @@ def ValidEqDestructors₀ (sig : Signature) (ι : Interpretation) (κ : Universe
           (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)
     /- `(⊨d̄_κλ)`. -/
     | none, true =>
-      (∃ κ₁, κ₁ ≼ κ ∧ ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
+      (κ₁ ≼ κ ∧ ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
         ValidEqTerm₀ sig ι (B.subst (Subst.append θ₁ τ₁)) (B.subst (Subst.append θ₂ τ₂))
           (.sort κ₁)) ∧
       ∀ f₁ f₂, ValidEqDestructors₀ sig ι κ (fun D => (inst D).rename Ren.weaken)
         (fun i => rs (i + 1)) (fun i => nested (i + 1)) ds
         (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)
     /- `(⊨d̄_κrec)`. -/
-    | some D, _ => B = (inst D).rename (Ren.weakenN ps.length) ∧
+    | some D, _ => B = (inst D).rename (Ren.weakenN ps.length) ∧ κ₁ = κ ∧
       ∀ f₁ f₂, ValidEqDestructors₀ sig ι κ (fun D => (inst D).rename Ren.weaken)
         (fun i => rs (i + 1)) (fun i => nested (i + 1)) ds
         (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)

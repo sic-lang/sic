@@ -111,9 +111,10 @@ theorem AbstractionRel.congr_computes {n : Nat} {s : Quality} {ps : List Paramet
 
 theorem DesRel.head (hd : sig.Distinct) {n : Nat} {s : Quality} {rs : Nat → Option TermRel}
     {Γ : Scope} {d : Name} {ns : List Name} {ps : List Parameter} {p q ς : Grade}
-    {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
-    {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {θ : Subst 0 [] Γ} {S : ObsRel}
-    (h : DesRel sig ι n (fun m _ => levelRel sig ι m) s rs (.cons (d := d) p q ς Θ B ψ ds) @θ S)
+    {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {κ_B : Universe 0}
+    {ψ : ResultOwnership Grade ps.length} {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns}
+    {θ : Subst 0 [] Γ} {S : ObsRel}
+    (h : DesRel sig ι n (fun m _ => levelRel sig ι m) s rs (.cons (d := d) p q ς Θ B κ_B ψ ds) @θ S)
     (hr : rs 0 = none) {o₁ o₂ f₁ f₂ : Observations} (hS : S o₁ o₂)
     (hf₁ : ObsEquiv sig ι s f₁ o₁) (hf₂ : ObsEquiv sig ι s f₂ o₂) :
     (∀ ts us : Args 0 [] ps,
@@ -124,7 +125,7 @@ theorem DesRel.head (hd : sig.Distinct) {n : Nat} {s : Quality} {rs : Nat → Op
       (Subst.snoc (e := .secondOrder ps ψ) θ (f₁ d ps)) S' ∧ S' o₁ o₂ := by
   cases h with
   | recursive hrs => rw [hr] at hrs; cases hrs
-  | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ hΘ F hB hF hBresp G hG hresp =>
+  | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ hΘ F hB hF hBresp G hG hresp =>
     obtain ⟨hA, hGo⟩ := hS
     have ih := levelRel_isPer_lt (ι := ι) hd n
     have hSp := TelRel.isPer hd ih (fun _ => .plain) hΘ
@@ -160,9 +161,10 @@ theorem DesRel.head (hd : sig.Distinct) {n : Nat} {s : Quality} {rs : Nat → Op
 
 theorem DesRel.headRec (hd : sig.Distinct) {n : Nat} {s : Quality} {rs : Nat → Option TermRel}
     {Γ : Scope} {d : Name} {ns : List Name} {ps : List Parameter} {p q ς : Grade}
-    {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
-    {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {θ : Subst 0 [] Γ} {S : ObsRel}
-    (h : DesRel sig ι n (fun m _ => levelRel sig ι m) s rs (.cons (d := d) p q ς Θ B ψ ds) @θ S)
+    {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {κ_B : Universe 0}
+    {ψ : ResultOwnership Grade ps.length} {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns}
+    {θ : Subst 0 [] Γ} {S : ObsRel}
+    (h : DesRel sig ι n (fun m _ => levelRel sig ι m) s rs (.cons (d := d) p q ς Θ B κ_B ψ ds) @θ S)
     {R : TermRel} (hr : rs 0 = some R) {v : Term 0 []}
     (hR : FieldRel sig ι n (fun m _ => levelRel sig ι m) s v R) {o₁ o₂ f₁ f₂ : Observations}
     (hS : S o₁ o₂) (hf₁ : ObsEquiv sig ι s f₁ o₁) (hf₂ : ObsEquiv sig ι s f₂ o₂) :
@@ -173,7 +175,7 @@ theorem DesRel.headRec (hd : sig.Distinct) {n : Nat} {s : Quality} {rs : Nat →
       (Subst.snoc (e := .secondOrder ps ψ) θ f) S' ∧ S' o₁ o₂ := by
   cases h with
   | cons _ _ _ _ _ _ _ _ hrs => rw [hr] at hrs; cases hrs
-  | @recursive _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ R' hrs hΘ G hG =>
+  | @recursive _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ R' hrs hΘ G hG =>
     rw [hr] at hrs
     cases hrs
     obtain ⟨hA, hGo⟩ := hS
@@ -223,10 +225,10 @@ theorem Destructors.Pos.sound (hd : sig.Distinct) {κ : Universe 0} {d : Name} {
     obtain ⟨-, hv⟩ := hv
     split at hv
     · rename_i hr
-      obtain ⟨⟨κ₁, -, hB⟩, -⟩ := hv
-      exact ⟨⟨κ₁, fun ts us hτ => hB _ _ hτ⟩, (DesRel.head hd hS (hN 0 hr) ho hf₁ hf₂).1⟩
+      obtain ⟨⟨-, hB⟩, -⟩ := hv
+      exact ⟨⟨_, fun ts us hτ => hB _ _ hτ⟩, (DesRel.head hd hS (hN 0 hr) ho hf₁ hf₂).1⟩
     · rename_i D hr
-      obtain ⟨rfl, -⟩ := hv
+      obtain ⟨rfl, -, -⟩ := hv
       obtain ⟨R, v, hR0, hcv, hFv⟩ := hR 0 D hr
       obtain ⟨κ₁, hI0⟩ := hI 0 D hr
       have hhead := (DesRel.headRec hd hS hR0 hFv ho hf₁ hf₂).1
@@ -266,7 +268,7 @@ theorem Destructors.Pos.sound (hd : sig.Distinct) {κ : Universe 0} {d : Name} {
         exact hhead ts us hτ
       exact h.sound hd (hds _ _ hcond) hN' (hR' _) (hI' _ _) hS' ho' hf₁ hf₂
     · rename_i D hr
-      obtain ⟨-, hds⟩ := hv
+      obtain ⟨-, -, hds⟩ := hv
       obtain ⟨R, v, hR0, -, hFv⟩ := hR 0 D hr
       obtain ⟨-, hrest⟩ := DesRel.headRec hd hS hR0 hFv ho hf₁ hf₂
       obtain ⟨S', hS', ho'⟩ := hrest (f₁ d' ps')
@@ -792,7 +794,7 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
   | _, _, .nil, _, _, _, _, _, _, _, _, _, _, h, _, _, _, _ => by
     cases h
     trivial
-  | _, _, .cons (d := d) (ps := ps) p q ς Θ B ψ ds, inst, rs, _, θ, θ', hm, rsR, hN, hS, _, h,
+  | _, _, .cons (d := d) (ps := ps) p q ς Θ B _ ψ ds, inst, rs, _, θ, θ', hm, rsR, hN, hS, _, h,
       o₁, o₂, hv, hr => by
     have ih := levelRel_isPer_lt (ι := ι) hd n
     rw [Destructors.substLevels] at hm
@@ -831,7 +833,7 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
       obtain ⟨-, hds⟩ := hm
       cases h with
       | recursive hrs => rw [hN 0 hr0] at hrs; cases hrs
-      | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ hΘ F hB hF hBresp G hG hresp =>
+      | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ hΘ F hB hF hBresp G hG hresp =>
         have hSp := TelRel.isPer hd ih (fun _ => .plain) hΘ
         have hEp := AbstractionRel.isPer hSp (fun ts hts =>
           have ⟨v, hv'⟩ := hB ts hts
@@ -855,11 +857,11 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
         exact ⟨hA, DesRel.of_obsRel hd L ds (hds _ _ hcond) (fun i => hN (i + 1))
           (fun i => hS (i + 1)) (hG _ hff) hv' hr'⟩
     · rename_i D hr0
-      obtain ⟨hBD, hds⟩ := hm
+      obtain ⟨hBD, -, hds⟩ := hm
       obtain ⟨R, hR0⟩ := hS 0 D hr0
       cases h with
       | cons _ _ _ _ _ _ _ _ hrs => rw [hR0] at hrs; cases hrs
-      | @recursive _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ R' hrs hΘ G hG =>
+      | @recursive _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ R' hrs hΘ G hG =>
         rw [hR0] at hrs
         cases hrs
         have hT := TelRel.eqSubst_iff_plain hd hΘ
@@ -1493,7 +1495,7 @@ theorem DesRel.obsEquiv (hd : sig.Distinct) {n : Nat} {s : Quality} :
   | _, _, _, .nil, _, _, _, h, _, _, _, _, _, _, _ => by
     cases h
     trivial
-  | rs, _, _, .cons (d := d) (ps := ps) _ _ _ _ _ _ _, _, _, hRF, h, f₁, f₂, o₁, o₂, hS, hf₁,
+  | rs, _, _, .cons (d := d) (ps := ps) _ _ _ _ _ _ _ _, _, _, hRF, h, f₁, f₂, o₁, o₂, hS, hf₁,
       hf₂ => by
     have hc : ∀ {f o : Observations}, ObsEquiv sig ι s f o → s = .prop ∨
         ∀ τ w, Computesι sig ι ((f d ps).subst τ) w ↔ Computesι sig ι ((o d ps).subst τ) w :=
@@ -1503,7 +1505,7 @@ theorem DesRel.obsEquiv (hd : sig.Distinct) {n : Nat} {s : Quality} :
           ∀ w, Computesι sig ι b w ↔ Computesι sig ι b' w)) → (R a b ↔ R a' b') :=
       fun i => hRF (i + 1)
     cases h with
-    | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ hΘ F hB hF hBresp G hG hresp =>
+    | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ hΘ F hB hF hBresp G hG hresp =>
       obtain ⟨hA, hGf⟩ := hS
       have ih := levelRel_isPer_lt (ι := ι) hd n
       have hSp := TelRel.isPer hd ih (fun _ => .plain) hΘ
@@ -1528,7 +1530,7 @@ theorem DesRel.obsEquiv (hd : sig.Distinct) {n : Nat} {s : Quality} :
           · exact .inl h₁
           exact .inr ⟨fun _ _ => .rfl, h₁⟩)).1 hff
       exact ⟨hA', (hresp _ _ hfo o₁ o₂).1 (DesRel.obsEquiv hd hRF' (hG _ hff) hGf hf₁ hf₂)⟩
-    | @recursive _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ R hrs hΘ G hG =>
+    | @recursive _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ R hrs hΘ G hG =>
       obtain ⟨hA, hGf⟩ := hS
       refine ⟨fun ts us hts => (hRF 0 R hrs ?_).1 (hA ts us hts),
         DesRel.obsEquiv hd hRF' (hG (o₁ d ps)) hGf hf₁ hf₂⟩
