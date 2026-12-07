@@ -1,6 +1,9 @@
 module
 
-public import Sic.Core.Meaning.Equality.Properties
+public import Sic.Core.Meaning
+public import Sic.Core.Nesting.Relation
+public import Sic.Math.Relation
+import Sic.Core.Meaning.Equality.Properties
 import Sic.Core.Syntax.Signature
 
 /-!

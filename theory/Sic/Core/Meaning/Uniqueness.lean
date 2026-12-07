@@ -1,5 +1,6 @@
 module
 
+public import Sic.Core.Meaning.Equality.Properties
 public import Sic.Core.Meaning.RunTime.Properties
 public import Sic.Core.Meaning.Uniqueness.Per
 import Sic.Core.Meaning.Equality.Nesting
