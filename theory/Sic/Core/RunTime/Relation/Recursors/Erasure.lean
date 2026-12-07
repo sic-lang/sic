@@ -221,6 +221,11 @@ theorem _root_.Sic.Grading.Grade.used_of_result : ∀ r p g e π : Grade,
       π.run ≠ .zero → p ∉ Mode.oneOne.erased := by
   decide
 
+/-! ## Erased Arguments
+
+Arguments whose grades the mode `11ᵐ` all erases are related at run time to any addresses, as many
+as they are. -/
+
 theorem RunsAsArgs.of_erased {H : Heap} : {ps : List Parameter} → {g : Nat → Grade} →
     (ts : Args 0 [] ps) → (bs : List Nat) → (Θ : Telescope 0 [] ps) →
     (∀ l (p : Parameter), ps[l]? = some p → g l ∈ Mode.oneOne.erased) → bs.length = ps.length →
