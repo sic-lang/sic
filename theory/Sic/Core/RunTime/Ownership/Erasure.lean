@@ -235,10 +235,9 @@ theorem Target.Ownership.cast {Ω : Name → Multiplicity} {n n' : Nat} (h : n =
   subst h
   exact hM
 
-/-! ## Branches
+/-! ## Branches of a Recursor
 
-The erasure of the branches of a recursor or of a corecursor has the ownership that their premises
-give them. -/
+The erasure of the branches of a recursor has the ownership that their premises give them. -/
 
 theorem Branches.erase_ownership {sig : Signature} {S : Set Grade} [DecidablePred (· ∈ S)]
     {Ω : Name → Multiplicity} {k : Nat} {Γ : Scope} (hΓ : Γ.FirstOrder) (r : Grade)
@@ -281,6 +280,11 @@ theorem Branches.erase_ownership {sig : Signature} {S : Set Grade} [DecidablePre
       | none => rw [hw] at hj; cases hj
       | some w => rw [hw] at hj; cases hj; rfl
 
+/-! ## Grades and Multiplicities
+
+The proof of the erasure reads these facts on the grade of the mode `11ᵐ` and on the products of the
+grades and of the multiplicities. -/
+
 theorem _root_.Sic.Grading.Grade.oneOne_mul_run_ne_zero :
     ∀ (r e : Grade) (c : Multiplicity), r.run * c ≠ .zero → e.run ≠ .zero →
       (Mode.oneOne.grade * r * e).run * c ≠ .zero := by
@@ -296,6 +300,10 @@ theorem Multiplicity.mul_fieldCoefficient_zero :
     ∀ o r q u : Multiplicity, Multiplicity.one * .omega * (q * (.zero * u)) =
       o * r * q * (Multiplicity.one * .zero * u) := by
   decide
+
+/-! ## Branches of a Corecursor
+
+The erasure of the branches of a corecursor has the ownership that their premises give them. -/
 
 theorem DestructorBranches.erase_ownership {sig : Signature} {S : Set Grade} [DecidablePred (· ∈ S)]
     {Ω : Name → Multiplicity} {k : Nat} {Γ : Scope} (hΓ : Γ.FirstOrder)
