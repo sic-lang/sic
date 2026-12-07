@@ -19,11 +19,11 @@ A claim follows a reference that the reach of the value counts, so that what a v
 its reach: the claims of a closure read the usage of its scope in the annotation, which its reach
 reads too.
 
-The annotation is valid for a heap, `⊢_Ω H ◀ 𝒜`, when the branches of each closure have their
+The annotation is valid for a heap, `⊢_φ_Σ H ◀ 𝒜`, when the branches of each closure have their
 ownership under the ownership of its scope, and their usage under the usage of its scope, which the
 evaluation gives each closure that it builds, from the corecursor that builds it.
-The program has its ownership, `⊢ 𝒫 ◀ Ω`, when each of its bodies has the ownership that `Ω` gives
-its constant.
+The program has its ownership, `⊢ 𝒫 ◀ φ_Σ`, when each of its bodies has the ownership that `φ_Σ`
+gives its constant.
 
 ADE have no ownership, and no claims.
 -/
@@ -76,16 +76,18 @@ def Heap.EnvClaims (H : Heap) (𝒜 : Heap.Annotation) {n : Nat} (E : List Nat)
   ∃ (x : Fin n) (c : Nat), E[(x : Nat)]? = some c ∧ φ x = .one ∧ ν x ≠ .zero ∧
     Heap.Claims H 𝒜 c ℓ
 
-/-- `⊢_Ω H ◀ 𝒜`: the annotation `𝒜` is valid for the heap `H`, given the ownership `Ω` of each
+/-- `⊢_φ_Σ H ◀ 𝒜`: the annotation `𝒜` is valid for the heap `H`, given the ownership `φ_Σ` of each
 constant.
+The binder `Ω` stands for `φ_Σ`.
 RFC: `\mathsf{valid}_{\mathcal{A}}` -/
 def Heap.Annotation.Valid (Ω : Name → Multiplicity) (H : Heap) (𝒜 : Heap.Annotation) : Prop :=
   ∀ ℓ n E Ps πs ϱs as, H[ℓ]? = some (.corec n E Ps πs ϱs as) →
     TargetCorecBranches.Ownership Ω (𝒜.ownership ℓ n) Ps ∧
       TargetCorecBranches.Usage (𝒜.usage ℓ n) Ps
 
-/-- `⊢ 𝒫 ◀ Ω`: each body of the program, a closed term, has the ownership that `Ω` gives its
+/-- `⊢ 𝒫 ◀ φ_Σ`: each body of the program, a closed term, has the ownership that `φ_Σ` gives its
 constant.
+The binder `Ω` stands for `φ_Σ`.
 RFC: `\mathsf{own}_{\mathcal{P}}` -/
 def Program.Ownership (P : Program) (Ω : Name → Multiplicity) : Prop :=
   ∀ f qs ps M, P f qs ps = some M → Target.Ownership Ω (𝟘ᵛ : MultiplicityVector 0) (Ω f) M
