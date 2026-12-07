@@ -50,10 +50,10 @@ section
 
 variable {sig : Signature} {ι : Interpretation} {P : Program}
 
-/-! ## Corecursors
+/-! ## Grades of the Parameters
 
-A corecursor whose branches are valid at run time is related to the address of the closure of its
-branches. -/
+The grades of a scope extended by parameters at a grade are those that the grades of the parameters,
+multiplied by this grade, give the new variables. -/
 
 theorem _root_.Sic.Grading.GradeVector.extendParams_eq_extendGrades {Γ : Scope} :
     (γ : GradeVector Γ.length) → (r : Grade) → (ps : List Parameter) →
@@ -63,6 +63,11 @@ theorem _root_.Sic.Grading.GradeVector.extendParams_eq_extendGrades {Γ : Scope}
     rw [GradeVector.extendParams, GradeVector.extendGrades,
       extendParams_eq_extendGrades (Γ := .var :: Γ)]
     rfl
+
+/-! ## Corecursors
+
+A corecursor whose branches are valid at run time is related to the address of the closure of its
+branches. -/
 
 /-- The branches of a corecursor whose destructors have a grade used at run time are valid at run
 time, at the grades that the usage of `(corec)` premises in the mode `11ᵐ`, in every environment
