@@ -130,10 +130,11 @@ theorem RunNestRel.congr_computes {n : Nat} {τ : Nest RunNestLeaf} {A : Term 0 
 
 end
 
-/-! ## Nested Results of an Instance
+/-! ## Arguments of an Observation
 
-The recursive result of a nested field runs at a type without position, at a type of the block, and
-at an instance, whose arguments lifted have the shapes of their motives. -/
+The arguments of a telescope scaled by a grade are related at run time as those of the telescope, at
+any addresses that agree with theirs at the positions used at run time, and an observation of a path
+runs at such arguments. -/
 
 section
 
@@ -250,6 +251,11 @@ theorem Target.RunsTo.obs_args {R : RunRel} {t : Term 0 []} {m : Nat} {E : List 
   refine ⟨w₃, H₇, tr₁ ++ (tr₂ ++ tr₃), ?_, Eval.extends hev, hRb⟩
   rw [Target.rename, Target.rename_rename, Targets.rename_ofVars]
   exact hev
+
+/-! ## Nested Results of an Instance
+
+The recursive result of a nested field runs at a type without position, at a type of the block, and
+at an instance, whose arguments lifted have the shapes of their motives. -/
 
 /-- The recursor is used at run time when `ρ` is not `0`, the hypothesis `hr`, since the lifting
 scales the arguments of the destructors that it lifts by its grade, while the branches built read
@@ -526,6 +532,11 @@ theorem NestedRunsAt.direct {D : Name} {x : RunNestLeaf}
         (ValidEqTerm₀.levelEquiv ht (.refl t) (.refl t) hA.symm) g E hE H O hHb hO ϖ H₁ hH₁
     | inst _ _ hn => exact absurd rfl (hn _)
   | inst _ hn => exact absurd rfl (hn _)
+
+/-! ## Destructors That Do Not Read the Computation
+
+The relation of a destructor at run time relates an address to a body that computes as a body that
+it relates to this address, when the relations of its results do not read the computation. -/
 
 theorem RunAbstractionRel.congr_computes {ps : List Parameter} {i : Nat}
     {ψ : ResultOwnership Grade ps.length} {ς : Grade} {RΘ : RunFieldsRel}
