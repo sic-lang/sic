@@ -133,7 +133,6 @@ names. -/
 
 /-- In a signature whose names are distinct, a name is introduced by one entry at most.
 RFC: `\mathsf{unique}_\Sigma` -/
-
 theorem Signature.Distinct.entry_unique : {sig : Signature} → sig.Distinct → {e₁ e₂ : Entry} →
     {n : Name} → e₁ ∈ sig → e₂ ∈ sig → n ∈ e₁.names → n ∈ e₂.names → e₁ = e₂ := by
   intro sig
@@ -957,7 +956,6 @@ run time. -/
 
 /-- The destructors of the codata types of a signature, at an instance that the constraint admits,
 of a block of propositions, have grades without use at run time. -/
-
 def Signature.ErasesPropDestructors (sig : Signature) : Prop :=
   ∀ {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope},
