@@ -12,12 +12,12 @@ import Sic.Core.Syntax.Signature
 /-!
 # Run Time of the Declared Types
 
-The constructors of the data types of a meaningful declaration at run time: a constructor applied
-to arguments of its fields, allocated with the addresses of their values, is related to its address
-at its instance, when each argument is related to its address at the type of its field, as `(®_μ)`
-relates it once unfolded, `(®_c)` relating the fields by the relation of run time of the telescope
-of the fields, whose recursive fields are related by `(®_μ)`, as their types, the instances of the
-block, say.
+This module states that the constructors of the data types of a meaningful declaration are valid at
+run time: a constructor applied to arguments of its fields, allocated with the addresses of their
+values, is related to its address at its instance, when each argument is related to its address at
+the type of its field, as `(®_μ)` relates it once unfolded, `(®_c)` relating the fields by the
+relation of run time of the telescope of the fields, whose recursive fields are related by `(®_μ)`,
+as their types, the instances of the block, say.
 Conversely, the relation of run time of an instance of a data type of a type is `(®_μ)` of its
 block, and the arguments that the relation of the fields relates to addresses are related to them at
 their fields, which the recursors read.
@@ -42,8 +42,12 @@ section
 
 variable {sig : Signature} {ι : Interpretation} {P : Program}
 
-/-- A term related to an address at a type that computes to the type of a field is related to it by
-the relation of run time of the field. -/
+/-! ## Relations of the Fields
+
+The type of a field that the graph gives has a relation of run time, which relates a term to an
+address exactly when the relation of the field does, and so do those of a nesting and of a
+telescope. -/
+
 theorem RunFieldRel.of_runsAs (hd : sig.Distinct) {n : Nat} {v A t : Term 0 []} {R : RunRel}
     {H : Heap} {b : Nat} (hR : RunFieldRel sig ι P n (fun m _ => levelRel sig ι m) v R)
     (hA : Computesι sig ι A v) (h : RunsAs sig ι P H t b A) : R H t b := by
@@ -61,10 +65,6 @@ theorem RunFieldRel.of_runsAs (hd : sig.Distinct) {n : Nat} {v A t : Term 0 []} 
   | prop _ => trivial
   | propBelow _ _ _ => trivial
 
-/-- A term related to an address at a type is related to it by the relation of run time that the
-graph of the nestings gives the type, at positions that hold types with their relations of run
-time, in a signature whose names are distinct, when the type is a term of a sort whose level the
-level `n` bounds if it is an instance of a declared type. -/
 theorem RunNestRel.of_runsAs (hd : sig.Distinct) {n : Nat} {τ : Nest RunNestLeaf}
     {A t : Term 0 []} {R : RunRel} {H : Heap} {b : Nat}
     (h : RunNestRel sig ι P n (fun m _ => levelRel sig ι m) τ A R)
@@ -92,10 +92,6 @@ theorem RunNestRel.of_runsAs (hd : sig.Distinct) {n : Nat} {τ : Nest RunNestLea
   cases h' with
   | plain hc hR' => exact hR'.of_runsAs hd hc hr
 
-/-- Arguments of a closed telescope of the graph of run time, which the meaning relates to
-themselves and which are related to addresses at its fields, are related to them by the relation of
-run time of the terms of its fields, at positions that hold types with their relations of run
-time. -/
 theorem RunTelRel.of_runsAsArgs (hd : sig.Distinct) {n : Nat} {H : Heap} :
     {ps : List Parameter} → {Θ : Telescope 0 [] ps} → {S : RunFieldsRel} →
       {rs : Nat → Nest RunNestLeaf} →
@@ -128,9 +124,6 @@ theorem RunTelRel.of_runsAsArgs (hd : sig.Distinct) {n : Nat} {H : Heap} :
         (RunTelRel.of_runsAsArgs hd (hG t) (hH.2 t ht) (fun i => hτ (i + 1)) _ hg' ts hts bs
           hbs)
 
-/-- Arguments of a closed telescope of the graph of run time without nested position, which the
-meaning relates to themselves and which are related to addresses at its fields, are related to them
-by the relation of run time of the terms of its fields. -/
 theorem RunTelRel.of_runsAsArgs_plain (hd : sig.Distinct) {n : Nat} {H : Heap}
     {ps : List Parameter} {Θ : Telescope 0 [] ps} {S : RunFieldsRel}
     (h : RunTelRel sig ι P n (fun m _ => levelRel sig ι m) (fun _ => .plain) Θ S) (g : Nat → Grade)
@@ -140,8 +133,6 @@ theorem RunTelRel.of_runsAsArgs_plain (hd : sig.Distinct) {n : Nat} {H : Heap}
   RunTelRel.of_runsAsArgs hd h (Telescope.nestHeads_of_not _ fun _ ⟨_, h⟩ => nomatch h)
     (fun _ => .plain) g hg ts hts bs hbs
 
-/-- The type of a field, or of the result of a destructor, of the graph of run time has a relation
-of run time. -/
 theorem RunFieldRel.hasRun {n : Nat} {v : Term 0 []} {R : RunRel}
     (h : RunFieldRel sig ι P n (fun m _ => levelRel sig ι m) v R) : ∃ R', HasRun sig ι P v R' := by
   cases h with
@@ -150,8 +141,6 @@ theorem RunFieldRel.hasRun {n : Nat} {v : Term 0 []} {R : RunRel}
   | prop h => exact ⟨_, .prop n _ (levelRel_prop_iff.2 h) fun _ _ _ => trivial⟩
   | propBelow m _ h => exact ⟨_, .prop m _ h fun _ _ _ => trivial⟩
 
-/-- A term related to an address by the relation of run time of the type of a field is related to
-it at a type that computes to this type: the converse of `RunFieldRel.of_runsAs`. -/
 theorem RunFieldRel.runsAs {n : Nat} {v A t : Term 0 []} {R : RunRel} {H : Heap} {b : Nat}
     (hR : RunFieldRel sig ι P n (fun m _ => levelRel sig ι m) v R) (hA : Computesι sig ι A v)
     (h : R H t b) : RunsAs sig ι P H t b A := by
@@ -161,11 +150,6 @@ theorem RunFieldRel.runsAs {n : Nat} {v A t : Term 0 []} {R : RunRel} {H : Heap}
   | prop h' => exact ⟨v, hA, .inl ⟨n, _, levelRel_prop_iff.2 h'⟩⟩
   | propBelow m _ h' => exact ⟨v, hA, .inl ⟨m, _, h'⟩⟩
 
-/-- A term that the meaning relates to itself and that the relation of run time that the graph of
-the nestings gives a type relates to an address is related to it at the type, at positions that
-hold types with their relations of run time, when the type is a term of a sort whose level the
-level `n` bounds if it is an instance of a declared type: the converse of `RunNestRel.of_runsAs`,
-for the terms that the equality of the type relates to themselves. -/
 theorem RunNestRel.runsAs {n : Nat} {τ : Nest RunNestLeaf} {A t : Term 0 []} {R : RunRel}
     {H : Heap} {b : Nat} (h : RunNestRel sig ι P n (fun m _ => levelRel sig ι m) τ A R)
     (hτ : Nest.All (fun x => RunNestRel sig ι P n (fun m _ => levelRel sig ι m) .plain x.1 x.2) τ)
@@ -173,8 +157,6 @@ theorem RunNestRel.runsAs {n : Nat} {τ : Nest RunNestLeaf} {A t : Term 0 []} {R
       κ₁.level.closedValue ≤ n ∧ ValidEqTerm₀ sig ι A A (.sort κ₁))
     (ht : ValidEqTerm₀ sig ι t t A) (hr : R H t b) : RunsAs sig ι P H t b A := by
   have hd : sig.Distinct := ht.1.1
-  -- An instance of a declared type is a type without position, whose equality relates the term to
-  -- itself: the graph of run time then relates what the graph of the nestings does.
   have hsort : (∃ νs, τ = .inst νs) → RunsAs sig ι P H t b A := fun hi => by
     obtain ⟨_, hs, hn, hv⟩ := hA hi
     obtain ⟨_, _, E, hc, _, hE, _, _⟩ := hv.fieldRel hs hn
@@ -192,10 +174,6 @@ theorem RunNestRel.runsAs {n : Nat} {τ : Nest RunNestLeaf} {A t : Term 0 []} {R
   | codata => exact hsort ⟨_, rfl⟩
   | codataProp => exact hsort ⟨_, rfl⟩
 
-/-- Arguments of a closed telescope of the graph of run time, which the meaning relates to
-themselves and which its relation of run time relates to addresses, are related to them at its
-fields, at positions that hold types with their relations of run time: the converse of
-`RunTelRel.of_runsAsArgs`. -/
 theorem RunsAsArgs.of_runTelRel {n : Nat} {H : Heap} :
     {ps : List Parameter} → {Θ : Telescope 0 [] ps} → {S : RunFieldsRel} →
       {rs : Nat → Nest RunNestLeaf} →
@@ -228,9 +206,6 @@ theorem RunsAsArgs.of_runTelRel {n : Nat} {H : Heap} :
       exact And.intro (fun hp => hRn.runsAs (hτ 0) hH.1 ht (hb (hg 0 _ rfl hp)))
         (RunsAsArgs.of_runTelRel (hG t) (hH.2 t ht) (fun i => hτ (i + 1)) _ hg' ts hts bs hbs)
 
-/-- Arguments of a closed telescope of the graph of run time without nested position, which the
-meaning relates to themselves and which its relation of run time relates to addresses, are related
-to them at its fields: the converse of `RunTelRel.of_runsAsArgs_plain`. -/
 theorem RunsAsArgs.of_runTelRel_plain {n : Nat} {H : Heap} {ps : List Parameter}
     {Θ : Telescope 0 [] ps} {S : RunFieldsRel}
     (h : RunTelRel sig ι P n (fun m _ => levelRel sig ι m) (fun _ => .plain) Θ S) (g : Nat → Grade)
@@ -240,7 +215,6 @@ theorem RunsAsArgs.of_runTelRel_plain {n : Nat} {H : Heap} {ps : List Parameter}
   RunsAsArgs.of_runTelRel h (Telescope.nestHeads_of_not _ fun _ ⟨_, h⟩ => nomatch h)
     (fun _ => .plain) g hg ts hts bs hS
 
-/-- Arguments related to addresses are as many as the addresses. -/
 theorem RunsAsArgs.length {H : Heap} : {ps : List Parameter} → {g : Nat → Grade} →
     {ts : Args 0 [] ps} → {bs : List Nat} → {Θ : Telescope 0 [] ps} →
     RunsAsArgs sig ι P H g ts bs Θ → bs.length = ps.length
@@ -249,8 +223,11 @@ theorem RunsAsArgs.length {H : Heap} : {ps : List Parameter} → {g : Nat → Gr
   | [], _, .nil, _ :: _, .nil, h => (h : False).elim
   | _ :: _, _, .cons _ _, [], .cons _ _ _ _, h => (h : False).elim
 
-/-- The relation of run time of an instance of a data type of a type is `(®_μ)` of its block, for
-relations of the fields that the graph of a level gives, in a signature whose names are distinct. -/
+/-! ## Relations of the Declared Types
+
+The relation of run time of an instance of a data type or of a codata type of a type is the relation
+of its block. -/
+
 theorem HasRun.data (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     {T : DataType decl.sorts decl.grades decl.levels decl.scope} (h : sig.HasDataType D decl T)
     {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
@@ -279,9 +256,6 @@ theorem HasRun.data (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       exact ⟨n, S, hS, rfl⟩
     | codata hc _ _ hv' => exact (hd.inst_data_codata h hc hv').elim
 
-/-- The relation of run time of an instance of a codata type of a type is `(®_ν)` of its block, for
-relations of the destructors that the graph of its level gives, in a signature whose names are
-distinct. -/
 theorem HasRun.codata (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} (h : sig.HasCodataType D decl T)
     {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
@@ -311,10 +285,11 @@ theorem HasRun.codata (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       obtain ⟨rfl, rfl, -, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hv'
       exact ⟨n, S, hn, hS, rfl⟩
 
-/-- A closed term of an instance of a data type of a type, whose constructors have no field with a
-position, related to an address, computes to a constructor whose fields the meaning relates to
-themselves and are related to the fields of a value of its case at the address, each at the type of
-its entry, in a signature whose names are distinct. -/
+/-! ## Constructors
+
+A constructor applied to arguments of its fields is related to its address exactly when each
+argument is related to its address at its field. -/
+
 theorem RunsAs.ctor_inv (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     {T : DataType decl.sorts decl.grades decl.levels decl.scope} (h : sig.HasDataType D decl T)
     {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
@@ -376,11 +351,7 @@ theorem RunsAs.ctor_inv (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       (fun j => by rw [hnr T'' hT' c hc j]; exact .plain) _
       (fun _ _ hl' hgl => (Parameter.grades_of_getElem? hl') ▸ hgl) ts hts bs hSc⟩
 
-/-- `(c)` at run time, closed: a constructor of a data type of `Σ`, whose type declaration is
-meaningful, applied to arguments of its fields that the meaning relates to themselves, is related at
-its instance to the address of a value of its case whose fields are the addresses to which the
-arguments are related, in a signature whose names are distinct: a proof of a proposition is related
-to every address, and a term of a type, by `(®_μ)` unfolded once. -/
+/-- The rule `(c)` at run time, for closed terms. -/
 theorem RunsAs.ctor (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     {T : DataType decl.sorts decl.grades decl.levels decl.scope}
     {con : Constructor decl.sorts decl.grades decl.levels decl.scope}
@@ -415,7 +386,6 @@ theorem RunsAs.ctor (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     refine ⟨_, hw _, .inr ⟨_, hR T hT, _, (Whnf.ctor ..).computes,
       DataType.runBlockRel_fold hmono hT
         ⟨con, hc, i, ts.terms, bs, ⟨qs, ls, ps, _, as, rfl⟩, hi, ha, ?_⟩⟩⟩
-    -- The fields at the values of the levels, which the meaning of the declaration gives.
     let X : Name → RunRel := DataType.runBlockRel sig hqp.inst decl.dataTypes S
     obtain ⟨S', h₁, -⟩ := (hv.fieldsAtClosedLevels hqp hl hadm has T hT con hc).runTelRel hd P hs
       fun D' => (X D').computed sig ι
@@ -432,10 +402,6 @@ theorem RunsAs.ctor (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
   · obtain ⟨S, hP, -⟩ := hv.propRel hd hdecl hqp hl hadm has hs
     exact ⟨_, hw _, .inl ⟨_, _, levelRel_prop_iff.2 (hP T hT).1⟩⟩
 
-/-- The converse of `RunsAs.ctor`: the arguments of the fields of a constructor of a meaningful
-declaration, which `(®_c)` relates to addresses at relations `X` of the recursive fields within
-`(®_μ)`, are related to them, each at the type of its entry, when its grade is used at run time,
-the recursive fields at the instances of the block, as the branches of a recursor read them. -/
 theorem RunsAsArgs.of_fields (hd : sig.Distinct) {decl : TypeDeclaration}
     {T : DataType decl.sorts decl.grades decl.levels decl.scope}
     {con : Constructor decl.sorts decl.grades decl.levels decl.scope}
@@ -471,8 +437,6 @@ theorem RunsAsArgs.of_fields (hd : sig.Distinct) {decl : TypeDeclaration}
     RunsAsArgs sig ι P H g ts bs (con.fieldsAt hqp.inst (ls.getFin hl) as) := by
   have ih : ∀ m, m < (decl.sortAt hqp.inst (ls.getFin hl)).level.closedValue →
       RunLevelRel.Unique ((levelRel sig ι m).run P) := levelRel_run_unique_lt hd _
-  -- The fields at the values of the levels, which the meaning of the declaration gives.
-  -- The relations `(®_μ)` of the block relate the fields that the relations `X` within them do.
   let Y : Name → RunRel := DataType.runBlockRel sig hqp.inst decl.dataTypes S
   have hY : S Y con H ts.terms bs :=
     RunTelRel.block_mono hd (levelRel_run_mono_lt hd _)
@@ -490,11 +454,7 @@ theorem RunsAsArgs.of_fields (hd : sig.Distinct) {decl : TypeDeclaration}
     (Constructor.runNestRel_instances hd hT con hU) g hg ts
       ((con.eqSubst_fields_atLevels hqp hl as).2 hts) bs hS')
 
-/-- `(c)` at run time: a constructor of a data type of `Σ`, whose type declaration is meaningful,
-applied to arguments of its fields valid at run time with the grades `γ`, is valid at run time at
-its instance with the grades `γ`, in a signature whose names are distinct: its erasure evaluates its
-arguments, then allocates a value of its case with their addresses, the same in every environment
-that binds the scope through a renaming. -/
+/-- The rule `(c)` at run time. -/
 theorem RunValidRen.ctor (hd : sig.Distinct) {Γ : Scope} {hΓ : Γ.FirstOrder} {ctx : Context 0 Γ}
     {γ : GradeVector Γ.length} {decl : TypeDeclaration} {D : Name}
     {T : DataType decl.sorts decl.grades decl.levels decl.scope}

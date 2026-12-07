@@ -24,10 +24,11 @@ import Sic.Core.Soundness.Substitution
 /-!
 # Run Time of the Nested Results
 
-The recursive result of a nested field at run time, `n.Ξ`: the corecursor without state whose
-branches the evaluation builds from the shape `Ξ` and the branches of the recursor, one for each
-destructor that the lifting keeps, each observing the field by the destructor that it lifts and
-giving the recursor on this observation, or the corecursor of the next lifting.
+This module states the relation of run time of the recursive result of a nested field, `n.Ξ`: the
+corecursor without state whose branches the evaluation builds from the shape `Ξ` and the branches of
+the recursor, one for each destructor that the lifting keeps, each observing the field by the
+destructor that it lifts and giving the recursor on this observation, or the corecursor of the next
+lifting.
 
 ADE have no nested fields.
 -/
@@ -38,17 +39,20 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-! ## Paths, Leaves and Nested Results at Run Time -/
+/-! ## Paths, Leaves and Nested Results at Run Time
+
+A path runs to an address that a relation relates to a term, whatever the renaming, the weight and
+the later heap, and the recursive result of a nested field, from such a path, gives a value related
+to it at its type lifted. -/
 
 section
 
 variable (sig : Signature) (ι : Interpretation) (P : Program)
 
 /-- The path `O` from a field, in the environment `E` and from the heap `H`, runs to an address that
-`R` relates to `t`: renamed by any renaming `f`, in any environment `E'` that binds each variable
-`f x` as `E` binds `x`, it evaluates, at every weight and in every heap that extends `H`, to an
-address that `R` relates to `t` in the heap after its evaluation, which extends the heap before;
-the built branches evaluate the path under their arguments, whose environment extends `E`. -/
+`R` relates to `t`, whatever the renaming of its variables, the weight and the heap that extends
+`H`.
+The built branches evaluate the path under their arguments, whose environment extends `E`. -/
 def Target.RunsTo (R : RunRel) (t : Term 0 []) {m : Nat} (E : List Nat) (H : Heap)
     (O : Target m) : Prop :=
   ∀ {m' : Nat} (f : TargetRen m' m) (E' : List Nat),
@@ -94,7 +98,10 @@ def NestedRunsAt (ν : Nest Name) (A t : Term 0 []) (R : RunRel) : Prop :=
 
 end
 
-/-! ## Relations That Do Not Read the Computation -/
+/-! ## Relations That Do Not Read the Computation
+
+A relation of run time that the computation builds, or that the graph of the nestings gives, relates
+the terms that compute as the terms that it relates. -/
 
 section
 
@@ -104,12 +111,9 @@ variable {sig : Signature} {ι : Interpretation} {P : Program}
 def RunLeafCongr (sig : Signature) (ι : Interpretation) (R : RunRel) : Prop :=
   ∀ H a a' w, (∀ u, Computesι sig ι a u ↔ Computesι sig ι a' u) → (R H a w ↔ R H a' w)
 
-/-- A relation computed relates the terms that compute as terms that it relates. -/
 theorem RunRel.computed_leafCongr (R : RunRel) : RunLeafCongr sig ι (R.computed sig ι) :=
   fun _ _ _ _ h => ⟨fun ⟨u, hu, hR⟩ => ⟨u, (h u).1 hu, hR⟩, fun ⟨u, hu, hR⟩ => ⟨u, (h u).2 hu, hR⟩⟩
 
-/-- The relation of run time that the graph of the nestings gives a type relates the terms that
-compute as terms that it relates, when the relations at its positions do. -/
 theorem RunNestRel.congr_computes {n : Nat} {τ : Nest RunNestLeaf} {A : Term 0 []} {R : RunRel}
     (hR : RunNestRel sig ι P n (fun m _ => levelRel sig ι m) τ A R)
     (hτ : Nest.All (fun x => RunLeafCongr sig ι x.2) τ) : RunLeafCongr sig ι R := by
@@ -126,7 +130,11 @@ theorem RunNestRel.congr_computes {n : Nat} {τ : Nest RunNestLeaf} {A : Term 0 
 
 end
 
-/-! ## Nested Results of an Instance -/
+/-! ## Arguments of an Observation
+
+The arguments of a telescope scaled by a grade are related at run time as those of the telescope, at
+any addresses that agree with theirs at the positions used at run time, and an observation of a path
+runs at such arguments. -/
 
 section
 
@@ -134,11 +142,6 @@ variable {sig : Signature} {ι : Interpretation} {P : Program} {v : Lifting.Vari
   {ρ₁ : Lifting 0 [] []} {φ : Name → Term 0 [.var]} {block : Name → Option Shape.Motive}
   {ρ ϱ : Multiplicity} {m₀ : Nat} {Ns₀ : TargetBranches m₀} {E₀ : List Nat} {Hb : Heap}
 
-/-- Arguments of a telescope whose entries are used `r` times more, which its relation of run time
-relates to addresses, are arguments of the telescope that its equality relates to themselves, as
-many as the addresses, and its relation of run time relates them, in each heap that extends the
-first one, to addresses that are the same at each position used at run time, when the entries used
-at run time are used at run time `r` times more too. -/
 theorem RunTelRel.of_scale (hd : sig.Distinct) {n n' : Nat} {ps : List Parameter}
     {Θ : Telescope 0 [] ps} {r : Grade} {SΘ SΘ' : FieldsRel} {RΘ' : RunFieldsRel}
     (hΘ : TelRel sig ι n (fun m _ => levelRel sig ι m) .type (fun _ => .plain) Θ SΘ)
@@ -167,7 +170,6 @@ theorem RunTelRel.of_scale (hd : sig.Distinct) {n n' : Nat} {ps : List Parameter
   have heqΘ := (TelRel.eqSubst_iff_plain hd hΘ ts ts).1 hSΘ
   refine RunTelRel.of_runsAsArgs_plain hd hRΘ (Parameter.grades ps)
     (fun _ _ h hu => by rw [Parameter.grades_of_getElem? h]; exact hu) ts heqΘ as ?_
-  -- A position whose grade is used at run time is a position of the telescope.
   have hpos : ∀ l, Parameter.grades ps l ∉ Mode.oneOne.erased →
       ∃ h : l < ps.length, ps[l].usage ∉ Mode.oneOne.erased := fun l hg => by
     by_cases hlc : l < ps.length
@@ -186,11 +188,6 @@ theorem RunTelRel.of_scale (hd : sig.Distinct) {n n' : Nat} {ps : List Parameter
       (by rw [List.getElem?_map, List.getElem?_eq_getElem hlc]; rfl)]
     exact hus _ (List.getElem_mem hlc) hu
 
-/-- The observation that a built branch makes of a path that runs to an address related to `t` by
-`R`, by the destructor of the case `i`, at the variables of its arguments, whose cells bind the
-addresses `b̄`, runs to an address that `Rb` relates to the observation of `t`, when `R` relates `t`
-only to observations that run so, at the arguments related to addresses that are those of `b̄` at
-each position used at run time. -/
 theorem Target.RunsTo.obs_args {R : RunRel} {t : Term 0 []} {m : Nat} {E : List Nat} {H : Heap}
     {O : Target m} (hO : O.RunsTo P R t E H) {ps : List Parameter} {i : Nat}
     {ψ : ResultOwnership Grade ps.length} {ς : Grade} {RΘ : RunFieldsRel}
@@ -207,7 +204,6 @@ theorem Target.RunsTo.obs_args {R : RunRel} {t : Term 0 []} {m : Nat} {E : List 
         (Targets.ofVars (fun j => ps[j].usage.run) (fun j => ps[j].requirement.run)
           (Shape.argVar m ps.length))) := by
   intro m'' f' E'' hE'' ϖ₂ H₄ hH₄
-  -- The path runs to an address related to `t`.
   obtain ⟨a₀, H₅, tr₁, hev₁, hext₁, hR₀⟩ := hO (f' ∘ TargetRen.shift m (0 + ps.length)) E''
     (fun x => by
       show E''[(f' (TargetRen.shift m (0 + ps.length) x) : Nat)]? = E[(x : Nat)]?
@@ -218,7 +214,6 @@ theorem Target.RunsTo.obs_args {R : RunRel} {t : Term 0 []} {m : Nat} {E : List 
         rw [Nat.zero_add]
       rw [e, List.getElem?_reverse_range'_append_right])
     ϖ₂ H₄ ((hH.trans (List.prefix_append _ _)).trans hH₄)
-  -- The arguments of the observation are the cells of the arguments of the branch.
   have hcells : ∀ k : Fin ps.length, ps[k].usage.run ≠ .zero → ∃ c' π',
       E''[(f' (Shape.argVar m ps.length k) : Nat)]? = some c' ∧
         H₅[c']? = some (.cell π' (bs[(k : Nat)]'(by rw [hlen]; exact k.isLt))) := fun k _ => by
@@ -240,7 +235,6 @@ theorem Target.RunsTo.obs_args {R : RunRel} {t : Term 0 []} {m : Nat} {E : List 
     hrel H₆ ((List.prefix_append _ _).trans (hH₄.trans (hext₁.trans hext₂))) as₂ hl₂
       fun l hlc hu => by
         rw [hk₂ ⟨l, hlc⟩ hu, List.getElem?_eq_getElem (by rw [hlen]; exact hlc)]
-  -- The observation of the value of the path at them runs to an address related to its result.
   obtain ⟨w₃, H₇, tr₃, hobs, hRb⟩ := hAbs H₅ a₀ hR₀ H₆ hext₂ ts as₂ hRΘ₂ ϖ₂
   have hmul : List.ofFn (fun j : Fin ps.length => ps[j].usage.run) = ps.map (·.usage.run) :=
     List.ext_getElem (by simp) fun _ _ _ => by simp
@@ -258,22 +252,17 @@ theorem Target.RunsTo.obs_args {R : RunRel} {t : Term 0 []} {m : Nat} {E : List 
   rw [Target.rename, Target.rename_rename, Targets.rename_ofVars]
   exact hev
 
-/-- The recursive result of a closed term `t` of an instance of a codata type of `Σ` without
-recursive destructor, at the nesting of an instance, at run time: the body of its shape, the
-corecursor without state of the shape of the lifting, evaluates to a closure that is related to the
-result, a corecursor of the lifting, at the instance lifted, when the recursive results of the
-observations of `t` by the destructors used at run time are, and when these observations run, from
-an address that `R` relates to `t`, to addresses related to them, when `ρ` is not `0`: the closure
-observed by a destructor of the lifting used at run time runs its branch, which observes the path by
-the destructor that it lifts, at the arguments of the observation, and gives the body of the shape
-of the result on this observation, a path from the field again; when `ρ` is `0`, the body of the
-recursor runs on the term of the skeleton of its motive, and the observation of the path is never
-evaluated.
-The recursor is used at run time when `ρ` is not `0`, `hr`, since the lifting scales the arguments
-of the destructors that it lifts by its grade, while the branches built read them through the
-destructors lifted; and the shapes of the types of the block carry the factor `11ᵖ` and the
-ownerships of the motives that `ρ₁` gives them, `hb`, so that the arguments lifted have the shapes
-of their motives, at which the shape of the instance is that of the lifting of the result. -/
+/-! ## Nested Results of an Instance
+
+The recursive result of a nested field runs at a type without position, at a type of the block, and
+at an instance, whose arguments lifted have the shapes of their motives. -/
+
+/-- The recursor is used at run time when `ρ` is not `0`, the hypothesis `hr`, since the lifting
+scales the arguments of the destructors that it lifts by its grade, while the branches built read
+them through the destructors lifted.
+The shapes of the types of the block carry the factor `11ᵖ` and the ownerships of the motives that
+`ρ₁` gives them, the hypothesis `hb`, so that the arguments lifted have the shapes of their motives,
+at which the shape of the instance is that of the lifting of the result. -/
 theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hr : ρ ≠ .zero → v.recursion ∉ Mode.oneOne.erased)
     (hb : ρ₁.BlockShapes block)
@@ -314,7 +303,6 @@ theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
   have hqpL := hqp.lifting v has₁.length_eq
   have hl' : (ls ++ ms₁.map (·.level)).length = decl.levels + S.length := by
     rw [List.length_append, hl, List.length_map, has₁.length_eq]
-  -- The lifting, its type and its destructors.
   let declL := decl.lifting D S nms body
   let TL : CodataType declL.sorts declL.grades declL.levels declL.scope := decl.liftingType D S body
   have hTL : sig.HasCodataType (Lifting.name D S) declL TL := Signature.hasCodataType_lifting hLm
@@ -331,7 +319,6 @@ theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       ((TL.body I').recursionAt declL.names i).map f = none := fun f i => by
     rw [Destructors.recursionAt_eq_none hrecL i]
     rfl
-  -- The shape of the instance is the shape of the lifting at the shapes of the arguments lifted.
   obtain ⟨ms', hms', hmsA⟩ := has₁.shapes (fun _ h => h)
     (hord.liftingsHaveShapes (md := .oneOne) (ax := Grade.run) hd sig [] rfl)
     (ν := Nesting.plain) (fun x => nomatch x) hb
@@ -340,12 +327,10 @@ theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     exact nomatch hsh
   rw [Term.shape_inst (fun _ h => by cases h) hms' hne] at hsh
   obtain ⟨⟨σ, π⟩, hσ, rfl⟩ := Option.map_eq_some_iff.1 hsh
-  -- The body evaluates to a closure of the branches built from the shape.
   let Ps := σ.branches ρ ϱ O (Ns₀.rename g)
   let H₂ : Heap := H₁ ++ [.corec m E Ps [] [] []]
   have hwH : H₂[H₁.length]? = some (.corec m E Ps [] [] []) := by simp [H₂]
   refine ⟨H₁.length, H₂, [], .corec .nil, List.prefix_append _ _, ?_⟩
-  -- The observations of the result, a corecursor of the lifting.
   let L' := (ls ++ ms₁.map (·.level)).getFin hl'
   let θ' : Subst 0 [] (.var :: decl.scope.lifted S) := (InstanceArgs.snoc (e := .var) as' t).toSubst
   generalize he : Term.corec v.recursion (Lifting.name D S) (qs ++ [v.quality])
@@ -356,7 +341,6 @@ theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
   have hc' : e.CorecObservations (Lifting.name D S) o' :=
     ⟨_, _, _, _, _, _, _, _, _, he.symm, by subst he; rfl⟩
   have hwe : Computesι sig ι e e := Whnf.computes (he ▸ .corec ..)
-  -- The instance lifted, a type or a proposition with a relation of run time.
   have hIA : Computesι sig ι
       (.inst (Lifting.name D S) (qs ++ [v.quality]) (ls ++ ms₁.map (·.level))
         (v.grades ps ms₁) (.snoc (e := .var) as' t))
@@ -382,7 +366,6 @@ theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       exact RunUnivRel.not_prop hd (levelRel_run_iff.1 hU) (levelRel_prop_iff.1 hk)
     obtain ⟨nR', Sr, hnR, hSr, rfl⟩ := HasRun.codata hd hTL hqpL hl' (.univ nR hU) hs
     subst hnR
-    -- The equality of the destructors of the lifting relates the observations of the result.
     obtain ⟨vE, w₁, w₂, RE, hvE, hw₁, hw₂, hRE, hRw⟩ := hval.2.1 hnp
     cases Computesι.det hd hIA hvE
     cases Computesι.det hd hwe hw₁
@@ -399,8 +382,6 @@ theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     cases he₁
     cases he₂
     have hPos := DesRel.positions hd L' (TL.body I') (hrs _) (hSE XE TL hTLmem) hSo
-    -- The closure and the result are related by `(®_ν)`, for the relations `X` that relate the
-    -- result to the closure in every heap that extends the one of the closure.
     refine .inr ⟨_, .univ nR hU, _, hwe, X, fun T' hT' Hx vx ax hX => ?_, rfl, rfl, rfl,
       List.prefix_refl _⟩
     cases List.mem_singleton.1 hT'
@@ -408,7 +389,6 @@ theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     refine ⟨o', hc', RunDesRel.of_positions hd L' (TL.body I') (hrs _) (hSr X TL hTLmem) hPos ?_⟩
     intro d' p' q' ς' ps₁' Ξ' Θ' B' ψ' hpos' i' SΘ' RΘ' hp'u hi' hΘ' hRΘ' H' hH' ts' bs hts'
       hfield ϖ'
-    -- The destructor of the type that the destructor of the lifting lifts.
     have hidx := hpos'.getElem?_index
     obtain ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, hpos, g₁, hg₁⟩ := hgs₁ _ d' hidx
     obtain ⟨mr, hps, hΘeq, hBL⟩ := TypeDeclaration.Lifts.observation (v := v) hd h hLf
@@ -430,7 +410,6 @@ theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       (hp'g ▸ Lifting.resultGrade_run_eq_zero _ _ ((Mode.erased_values.1 _).1 hp₀)))
     have hprun : p'.run ≠ .zero := fun h0 => hp'u ((Mode.erased_values.1 p').2 h0)
     obtain ⟨SΘ, Rb, i, hi, hΘ, hRun, hNest⟩ := horacle d' p q ς ps₁ Ξ Θ B ψ hpos hpu
-    -- The arguments of the destructor of the lifting are those of the destructor of the type.
     rw [Telescope.rename_id_of hid₁] at hΘeq
     have hΘ'' : TelRel sig ι (declL.sortAt I' L').level.closedValue
         (fun m _ => levelRel sig ι m) .type (fun _ => .plain)
@@ -447,7 +426,6 @@ theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     have hSΘ' : SΘ' ts'.terms ts'.terms := RunTelRel.fieldsRel hd
       (levelRel_isPer_lt hd _)
       hRΘ' (fun _ => rfl) _ _ hΘ' (fun _ => rfl) H' ts'.terms bs hts'
-    -- The recursive result of the observation, a term of the result of the destructor lifted.
     have hφ : (fun E => ((φ E).rename (Ren.lift (Ren.weakenN ps₁.length))).subst
         (Subst.lift ts.toSubst)) = φ := funext fun E => Term.subst_lift_toSubst_rename ts (φ E)
     have hN := (hgt₁ _ d' p q ς ps₁ Ξ Θ B ψ g₁ hidx hpos hg₁).subst
@@ -471,8 +449,6 @@ theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     have hvalI := FieldRel.validEqTerm hd hFB hvB ((hFB.congr_computes (.inr ⟨hred, hred⟩)).1
       (hPos d' p' q' ς' _ Ξ' Θ' B' ψ' hpos' SΘ' hΘ' ts' ts' hSΘ' vB FB hvB hFB))
     obtain ⟨R'', hR''⟩ := hRB.hasRun
-    -- The branch of the destructor, which observes the path by the destructor that it lifts, at
-    -- its arguments, and gives the body of the shape of the result on this observation.
     have hP := Shape.branches_get ρ ϱ O (Ns₀.rename g) hpos'.index σ hdrop
     let c := ps₁.length
     let O' : Target (m + (0 + c)) :=
@@ -499,8 +475,7 @@ theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
           ((t.observation D qs ls ps as d' ps₁).subst ts.toSubst) E' Hd := by
       intro hρ hmf
       obtain ⟨RΘ, hRΘ, hAbs⟩ := hRun hρ
-      -- The factor of the shape of the instance is used at run time, so that the path runs.
-      have hπ : π.run ≠ .zero := fun h0 => by
+      have shape_factor_used : π.run ≠ .zero := fun h0 => by
         rcases Multiplicity.modality.zero.mul_eq_zero _ _ (hfac h0) with h1 | h1
         · exact hprun h1
         · exact hmf h1
@@ -514,7 +489,7 @@ theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       intro m'' f' E'' hE''
       exact Target.RunsTo.obs_args (i := (sig.destructorCase D d').getD 0)
         (πs := (List.ofFn (Fin.elim0 : Fin 0 → Multiplicity) ++ List.ofFn πs').map (ϖ' * ·))
-        (hO hρ hπ) (by rw [hcase]; exact hAbs) ts
+        (hO hρ shape_factor_used) (by rw [hcase]; exact hAbs) ts
         (hH₁.trans ((List.prefix_append _ _).trans (hHx.trans hH'))) hlen (by simp [hlen]; rfl)
         (hrel RΘ hRΘ hus) f' E'' hE''
     obtain ⟨w'', H₃, tr, hev, hext, hrunI⟩ := hNest ts hSΘ (g₁.subst ts.toSubst) _ mr mS hN hL''
@@ -539,15 +514,10 @@ theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       simp only [hps', List.map_map, List.getElem?_map, List.getElem?_eq_getElem j.isLt]
       rfl
 
-/-- The recursive result of a closed term at a nesting without position, which no type lifts,
-vacuously runs. -/
 theorem NestedRunsAt.plain (A t : Term 0 []) (R : RunRel) :
     NestedRunsAt sig ι P v ρ₁ φ block ρ ϱ Ns₀ E₀ Hb .plain A t R :=
   fun _ _ _ _ _ hL => (hL.not_avoidsLifted rfl fun x _ => nomatch x).elim
 
-/-- The recursive result of a closed term of a type at a position that holds a type of the block,
-which has the levels of the type of the leaf up to their values, runs as the leaf of the position
-says. -/
 theorem NestedRunsAt.direct {D : Name} {x : RunNestLeaf}
     (hx : RunResultLeaf sig ι P ρ₁ φ block ρ ϱ Ns₀ E₀ Hb D x) {A t : Term 0 []}
     (hA : Term.LevelEquiv x.1 A) (ht : ValidTerm₀ sig ι t A) :
@@ -563,8 +533,11 @@ theorem NestedRunsAt.direct {D : Name} {x : RunNestLeaf}
     | inst _ _ hn => exact absurd rfl (hn _)
   | inst _ hn => exact absurd rfl (hn _)
 
-/-- An abstraction related at run time to an address is related to it when it computes as an
-abstraction that is, at a relation of its result that does not read the computation. -/
+/-! ## Destructors That Do Not Read the Computation
+
+The relation of a destructor at run time relates an address to a body that computes as a body that
+it relates to this address, when the relations of its results do not read the computation. -/
+
 theorem RunAbstractionRel.congr_computes {ps : List Parameter} {i : Nat}
     {ψ : ResultOwnership Grade ps.length} {ς : Grade} {RΘ : RunFieldsRel}
     {Rb : Terms 0 [] → RunRel} {f g : Term 0 (Scope.extend [] ps.length)} {H : Heap} {a : Nat}
@@ -577,16 +550,15 @@ theorem RunAbstractionRel.congr_computes {ps : List Parameter} {i : Nat}
 
 end
 
-/-! ## Observations of a Term of an Instance -/
+/-! ## Observations of a Term of an Instance
+
+A term of an instance of a codata type that has a meaning gives its observations the relation of the
+destructors that the meaning reads. -/
 
 section
 
 variable {sig : Signature} {ι : Interpretation}
 
-/-- The observations of a closed term of an instance of a codata type of `Σ`, in a universe of
-types, none of whose destructors is recursive, are related to themselves by the equality of the
-destructors of the type: the term computes to a corecursor whose observations the equality
-relates, and its observations compute as them. -/
 theorem ValidTerm₀.desRel (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasCodataType D decl T) {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
@@ -626,7 +598,6 @@ theorem ValidTerm₀.desRel (hd : sig.Distinct) {decl : TypeDeclaration} {D : Na
     rw [Destructors.recursionAt_eq_none hrec i]
     rfl
   have hDes := hSe (CodataType.blockRel decl.codataTypes Se) T h.2.1
-  -- The observations of the term compute as those of the corecursor, and conversely.
   rcases ObsEquiv.of_computes (s := .type) hd (qs := qs) (ls := ls) (ps := ps) (as := as) hw₁
     ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩ with hf | hf
   · exact nomatch hf
@@ -635,7 +606,10 @@ theorem ValidTerm₀.desRel (hd : sig.Distinct) {decl : TypeDeclaration} {D : Na
 
 end
 
-/-! ## Nested Results at Run Time -/
+/-! ## Nested Results at Run Time
+
+The recursive result of a nested field runs at every nesting, by induction on the graph of the
+nestings of run time. -/
 
 section
 
@@ -645,13 +619,6 @@ variable {sig : Signature} {ι : Interpretation} {P : Program} {v : Lifting.Vari
 
 mutual
 
-/-- The recursive result of a closed term of a type, which the graph of the nestings of run time
-reads at the relation `R`, runs: its shape, on a path that runs to an address that `R` relates to
-the term, gives a value related to the result at the type lifted, in a signature whose names are
-distinct, whose liftings are those of its types, in their order, and whose destructors of a codata
-proposition, at an instance that the constraint of its block admits, are erased, when the recursor
-is used at run time, the shapes of the types of the block follow `ρ₁`, and the relation at each
-position runs as the leaf of the position says and does not read the computation. -/
 theorem RunNestRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hr : v.recursion ∉ Mode.oneOne.erased)
     (hb : ρ₁.BlockShapes block)
@@ -691,12 +658,6 @@ theorem RunNestRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         fun _ _ _ _ _ _ _ _ _ hpos hpu => absurd (hprop h hqp hadm hκ hpos) hpu
 termination_by structural h _ _ _ _ _ => h
 
-/-- At a position of a destructor, whose grade is used at run time, in destructors that the graph
-of the nestings of run time reads, and that the equality of the destructors reads too, the
-observations `f`, which this equality relates to themselves, give the telescope of the destructor,
-with its equality and its relation of run time, and a relation of run time of its result: the
-observation of an address related to observations that `f` computes as runs to addresses related
-to the observations by `f`, and the recursive results of these observations run. -/
 theorem RunNestDesRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hr : v.recursion ∉ Mode.oneOne.erased)
     (hb : ρ₁.BlockShapes block)
@@ -731,8 +692,7 @@ theorem RunNestDesRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       _, f, _, _, _, hσ, _, hνB => by
     subst hσ hνB
     refine ⟨SΘ, RΘ, R, i, hi, hΘ, hRΘ, fun H o a ho hSo => ?_, fun ts _ => ?_⟩
-    · -- The observation by `o` runs, and the observation by `f` computes as it.
-      refine RunAbstractionRel.congr_computes (fun H' ts bs hts =>
+    · refine RunAbstractionRel.congr_computes (fun H' ts bs hts =>
         RunNestRel.congr_computes
           (hR ts (RunTelRel.fieldsRel hd (levelRel_isPer_lt hd _) hRΘ
           (fun _ => rfl) _ _ hΘ
@@ -740,8 +700,7 @@ theorem RunNestDesRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       rcases ho with ho | ho
       · exact nomatch ho
       · exact ho d ps τ w
-    · -- The result has no position.
-      simp only [Destructors.Pos.nesting]
+    · simp only [Destructors.Pos.nesting]
       rw [((Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hRel) B).eq_plain.1.1 hν)]
       exact NestedRunsAt.plain _ _ _
   | _, _, _, _, _, B, _, .here, _, _, _,
@@ -751,8 +710,7 @@ theorem RunNestDesRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     have hAllB := Term.nest_all (p := fun x : RunNestLeaf => RunLeafCongr sig ι x.2)
       (mark := fun _ => none) (fun _ _ h => nomatch h) (Nesting.liftN_rel₃ ps.length hAll) B
     refine ⟨SΘ, RΘ, R, i, hi, hΘ, hRΘ, fun H o a ho hSo => ?_, fun ts hts => ?_⟩
-    · -- The observation by `o` runs, and the observation by `f` computes as it.
-      refine RunAbstractionRel.congr_computes (fun H' ts bs hts =>
+    · refine RunAbstractionRel.congr_computes (fun H' ts bs hts =>
         RunNestRel.congr_computes
           (hR ts (RunTelRel.fieldsRel hd (levelRel_isPer_lt hd _) hRΘ
           (fun _ => rfl) _ _ hΘ
@@ -760,8 +718,7 @@ theorem RunNestDesRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       rcases ho with ho | ho
       · exact nomatch ho
       · exact ho d ps τ w
-    · -- The observation is a term of the result, which the equality of the destructors gives.
-      cases hE with
+    · cases hE with
       | recursive hrs' => rw [hrs 0] at hrs'; cases hrs'
       | cons hΘE _ hBE hFE _ _ _ _ _ =>
         have htE := (TelRel.unique hd (levelRel_isPer_lt hd _)
@@ -785,7 +742,6 @@ theorem RunNestDesRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         fun ts hts => by
           cases hF ts hts with
           | plain hA hF' => exact ⟨_, hA, hF'⟩
-      -- The observations by `f` at `d'` are related to themselves by the clause of `d'`.
       have hAf : AbstractionRel SΘ F (f d' ps') (f d' ps') := fun ts us hts => by
         have htt := hSp.left hts
         obtain ⟨vB, hvB, hFB⟩ := hFv ts htt
@@ -799,7 +755,6 @@ theorem RunNestDesRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         hr hb hprop hp (hG _ hAf) (Nesting.lift_rel₃ hAll) (Nesting.lift_rel₃ hRel)
         (fun i => hrs (i + 1)) (hGE _ hSf.1) hSf.2 hpu hσ hνB
       refine ⟨SΘ₁, RΘ₁, Rb, i, hi, hΘ₁, hRΘ₁, fun H o a ho hSo => hAbs H o a ho ?_, hN⟩
-      -- The destructors after `d'` are the same for the observations by `f` and by `o` at `d'`.
       have hfo : AbstractionRel SΘ F (f d' ps') (o d' ps') :=
         (AbstractionRel.congr_computes (s := .type) hSp
           (fun ts hts => (hFv ts hts).imp fun _ h => h.2)
@@ -818,12 +773,6 @@ termination_by structural _ _ _ _ _ _ _ _ _ _ _ h _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ 
 
 end
 
-/-- `n.Ξ` at run time: the corecursor without state of the shape of the type of a nested field,
-whose field is bound to a cell, in a heap that extends the heap `Hb` of the cells of `E₀`, that
-holds an address that the relation of run time of the type relates to the field, evaluates to a
-value related to the recursive result of the field at the type lifted, when the hypotheses of
-`RunNestRel.nestedRuns` hold and the relations of the positions are monotone in the heap: the path
-from the field is the field itself. -/
 theorem RunsAs.nested (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hr : v.recursion ∉ Mode.oneOne.erased)
     (hb : ρ₁.BlockShapes block)
@@ -848,7 +797,6 @@ theorem RunsAs.nested (hd : sig.Distinct) (hord : sig.LiftsInOrder)
   refine RunNestRel.nestedRuns hd hord hr hb hprop hR hτ hν t ht e A' mr _ hres hL hsh hrun
     hval (TargetRen.shift m₀ 1) (c :: E₀) (fun x => List.getElem?_cons_succ) H (.var 0) hHb
     (fun _ hπ m' f E' hE' ϖ' H' hH' => ?_) ϖ H₁ hH₁
-  -- The path from the field is the field, whose cell holds an address related to it.
   obtain ⟨π', a, hca, hRa⟩ := hc hπ
   have hE0 : E'[(f 0 : Nat)]? = some c := hE' 0
   exact ⟨a, H', [c], .var hE0 (Heap.Extends.getElem? hH' hca), List.prefix_refl _, hmono hH' hRa⟩

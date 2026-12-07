@@ -24,28 +24,29 @@ import Sic.Core.Usage.Inversion
 /-!
 # Fundamental Lemma of the Run Time
 
-The fundamental lemma of annex 22 of RFC 36: a term typed and used in the mode `11ᵐ` of run time, in
-a context whose variables are all of the first order, is valid at run time with its grades,
-`Σ; γ; Γ ⊨^® t : A`, at every value of its level variables, when the program `𝒫` realizes the
-constants of the mode `11ᵐ` of the signature, `(hyp_𝒫)`.
+This module states the fundamental lemma of annex 22 of RFC 36: a term typed and used in the mode
+`11ᵐ` of run time, in a context whose variables are all of the first order, is valid at run time
+with its grades, `Σ; γ; Γ ⊨^® t : A`, at every value of its level variables, when the program `𝒫`
+realizes the constants of the mode `11ᵐ` of the signature, `(hyp_𝒫)`.
 
 The proof is by the induction on the derivations, `Derivations.induction`, on the typing, as the
-soundness of the typing is: each case inverts the usage of the term, `Usage.inv_…`, which gives
-the grades of the rule of its form above those of the judgment, and concludes by the lemma of the
-same name in `Rules`, `DeclaredTypes`, `Recursors` or `Corecursors`, from the validity at run time
-of the subterms, at the usages that the inversion gives them, and from the meaning of their
-typings, which the soundness gives, then by the subsumption `RunValidRen.sub`.
+soundness of the typing is: each case inverts the usage of the term, `Usage.inv_…`, which gives the
+grades of the rule of its form above those of the judgment, and concludes by the lemma of the same
+name in `Rules`, `DeclaredTypes`, `Recursors` or `Corecursors`, from the validity at run time of the
+subterms, at the usages that the inversion gives them, and from the meaning of their typings, which
+the soundness gives, then by the subsumption `RunValidRen.sub`.
 A proof, which the erasure erases, ignores its usage and concludes by `RunValidRen.proof`, from the
 meaning of its type, a proposition.
 The induction proves the validity at run time in every environment that binds the scope through a
 renaming, `RunValidRen`, since the erasure of a nested result copies the branches of its recursor,
-renamed, under new binders; `RunValidRen.runValid` gives back `RunValid` at the identity.
+renamed, under new binders.
+`RunValidRen.runValid` gives back `RunValid` at the identity.
 The usage checks in the mode `11ᵐ` again each subterm of a grade that `S^{11ᵐ}` does not erase, and
 the erasure replaces the others, so that the induction stays in the mode `11ᵐ`.
 
 ADE prove their fundamental lemma, [`fundamental`][ADE], in
-`Graded/Erasure/LogicalRelation/Fundamental.agda`, by recursion on the typing, with the inversion
-of the usage, [`inv-usage-…`][ADE], of `Graded/Usage/Inversion.agda`, and the subsumption of their
+`Graded/Erasure/LogicalRelation/Fundamental.agda`, by recursion on the typing, with the inversion of
+the usage, [`inv-usage-…`][ADE], of `Graded/Usage/Inversion.agda`, and the subsumption of their
 validity, [`subsumption-▸⊩ʳ∷[]-≤`][ADE].
 -/
 
@@ -55,9 +56,13 @@ namespace Sic.Core
 
 open Sic.Grading
 
+/-! ## Constants Realized
+
+A program realizes the constants of the mode `11ᵐ` of a signature when each of them, at every
+instance, is valid at run time. -/
+
 /-- The program `𝒫` realizes the constants of the signature `Σ_T` of the mode `11ᵐ` of run time, in
-the signature `Σ`: each of them, at each closed instance of its variables, is valid at run time in
-the empty context, at its type at this instance. -/
+the signature `Σ`. -/
 def Program.Realizes (sig : Signature) (ι : Interpretation) (P : Program) (sigT : Signature) :
     Prop :=
   ∀ {f : Name} {j k' g : Nat} {p : Grade} {A : Instance j g → Term k' []},
@@ -68,10 +73,11 @@ def Program.Realizes (sig : Signature) (ι : Interpretation) (P : Program) (sigT
         RunValid sig ι P Scope.FirstOrder.nil .empty 𝟘ᶜ (.const f qs ls ps)
           (Signature.instanceType A hqp.inst (ls.getFin hl))
 
-/-- The premise of `(corec)` at run time on its branches, each branch valid at run time for every
-value of the level variables, in every environment that binds its scope through a renaming, when the
-grade of its destructor is used at run time, holds at the levels without variables `ρ`, as
-`CorecBranchesEqValid.atLevels` does for the meaning. -/
+/-! ## Values of the Level Variables
+
+The premise of the rule `(corec)` on its branches, and the validity of the sorts of the entries of a
+well-formed telescope, hold at every value of the level variables. -/
+
 theorem RunValidCorecBranches.atLevels {sig : Signature} {ι : Interpretation} {P : Program}
     {k : Nat} {Γ : Scope} {hΓ : Γ.FirstOrder} {ctx : Context k Γ} {decl : TypeDeclaration}
     {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
@@ -119,11 +125,6 @@ theorem RunValidCorecBranches.atLevels {sig : Signature} {ι : Interpretation} {
   rw [List.getFin_map]
   exact hb
 
-/-- The types of the entries of a telescope that extends a well-formed context, at every value of
-the level variables, and at every closed substitution of the context that the meaning relates to
-itself, are terms of universes at every term of the types of the entries before them, in a signature
-that gives the entries of the typing their meaning: each entry of a well-formed context is a term of
-a sort, which the soundness of the typing makes meaningful. -/
 theorem WfCtx.validSorts {ι : Interpretation} {sigM sig : Signature} (hd : sigM.Distinct)
     (hord : sigM.LiftsInOrder) (hι : sigM.ValidEntries ι sig) {k : Nat} :
     {Γ : Scope} → {ps : List Parameter} → (ctx : Context k Γ) → (Θ : Telescope k Γ ps) →
@@ -144,11 +145,13 @@ theorem WfCtx.validSorts {ι : Interpretation} {sigM sig : Signature} (hd : sigM
     exact WfCtx.validSorts hd hord hι (ctx.var A) Θ h ρ _
       ((EqSubst.var_iff _ _ _ _).2 ⟨hθ, hv'⟩)
 
-/-- Every term typed in the signature `Σ_T` and used in the mode `11ᵐ`, in a context whose variables
-are all of the first order, is valid at run time, at every value of its level variables and in
-every environment that binds the scope through a renaming, in a well-formed signature `Σ` that gives
-the entries of `Σ_T` their meaning, when the program `𝒫` realizes the constants of `Σ_T` of the mode
-`11ᵐ`.
+/-! ## Fundamental Lemma in a Signature
+
+The fundamental lemma holds of the terms and of the arguments typed in a signature, in a larger
+signature that gives their entries their meaning. -/
+
+/-- The fundamental lemma of the run time for the terms typed in a signature `Σ_T`, in a signature
+`Σ` that gives the entries of `Σ_T` their meaning.
 
 ADE: [`fundamental`][ADE], in `Graded/Erasure/LogicalRelation/Fundamental.agda`. -/
 structure FundamentalIn : Prop where
@@ -166,12 +169,7 @@ structure FundamentalIn : Prop where
       UsageArgs sig γ .oneOne ts →
         ∀ ρ, RunValidArgsRen sigM ι P hΓ (ctx.atLevels ρ) γ (ts.atLevels ρ) (Θ.atLevels ρ)
 
-/-- Every term typed in the signature `Σ_T` and used in the mode `11ᵐ`, in a context whose variables
-are all of the first order, is valid at run time, in every environment that binds the scope through
-a renaming, in a well-formed signature `Σ` that gives the entries of `Σ_T` their meaning, when the
-program realizes the constants of `Σ_T` of the mode `11ᵐ`.
-
-ADE: [`fundamental`][ADE], in `Graded/Erasure/LogicalRelation/Fundamental.agda`. -/
+/-- ADE: [`fundamental`][ADE], in `Graded/Erasure/LogicalRelation/Fundamental.agda`. -/
 theorem fundamentalIn : FundamentalIn := by
   suffices H : Derivations.Conclusion
       (hasType := fun sig {k Γ} ctx t A _ => ∀ {ι P sigM} {hΓ : Γ.FirstOrder}
@@ -297,8 +295,7 @@ theorem fundamentalIn : FundamentalIn := by
             ((Rs con).atLevels ρ) πs :=
         Constructor.ResultTypes.forall_substLevels_ofTypeDeclarations
           (fun _ he => (hι _ he).1) _ hRs
-      -- The factors of the results that the usage reads are those of the typing.
-      have hRsπ : ∀ (i : Nat) j T' con, decl.cases[i]? = some (j, T', con) →
+      have usage_factors_of_typing : ∀ (i : Nat) j T' con, decl.cases[i]? = some (j, T', con) →
           Constructor.ResultTypes sigM ⟨κ.quality, r, ς⟩ con hqp.inst decl.names
             ((ls.map (Level.atLevels ρ)).getFin hl')
             (as.atLevels ρ)
@@ -387,9 +384,7 @@ theorem fundamentalIn : FundamentalIn := by
         simp only [Branches.atLevels, Branches.grades_substLevels]
         rw [List.getFin_map]
         exact hb
-      -- The context of each branch is meaningful, and the types of its recursive results are
-      -- terms of universes, by the typing of the branch.
-      have hctx : ∀ (i : Nat) j T' con, decl.cases[i]? = some (j, T', con) →
+      have branch_contexts_valid : ∀ (i : Nat) j T' con, decl.cases[i]? = some (j, T', con) →
           ValidCtx₀ sigM ι (((ctx.atLevels ρ).append (con.fieldsAt hqp.inst
             ((ls.map (Level.atLevels ρ)).getFin hl')
             (as.atLevels ρ))).append
@@ -418,10 +413,11 @@ theorem fundamentalIn : FundamentalIn := by
           exact hs
       have hc := RunValidRen.recursor (P := P) (γ := γ') hw.distinct hw.liftsInOrder hM hv hadm
         has' hh (Motives.get_substLevels_of _ hC) hprem
-        ⟨hRsπ, hctx, hsorts, hrec, fun i j T' con l p hi hl => by
-          simpa only [Branches.atLevels, Branches.grades_substLevels,
-            show Mode.oneOne.grade = Grade.one from rfl, Grade.modality.semiring.one_mul]
-            using hg i j T' con l p hi hl,
+        ⟨usage_factors_of_typing, branch_contexts_valid, hsorts, hrec,
+          fun i j T' con l p hi hl => by
+            simpa only [Branches.atLevels, Branches.grades_substLevels,
+              show Mode.oneOne.grade = Grade.one from rfl, Grade.modality.semiring.one_mul]
+              using hg i j T' con l p hi hl,
           fun i j T' con hi => by
             simpa only [Branches.atLevels, Branches.grades_substLevels] using hχ i j T' con hi⟩
         ht' htr husr (hr rfl) (fun hq' => match hc : decl.cases with

@@ -5,13 +5,13 @@ public import Sic.Core.RunTime.Relation
 /-!
 # Substitutions at Run Time
 
-The closed substitutions of a context extended by a telescope at run time: a substitution of the
-context and its addresses, as a vector of grades requires, followed by arguments of the telescope
-related to their addresses at grades `g`, stand for the context extended by the telescope, its
-variables at the grades `g`, the addresses of the arguments, the last one first, before those of the
-context.
-The branches of a recursor extend the context of the recursor by the fields of their constructor
-and by their recursive results, at the grades of their variables.
+This module gives the closed substitutions of a context extended by a telescope at run time: a
+substitution of the context and its addresses, as a vector of grades requires, followed by arguments
+of the telescope related to their addresses at grades `g`, stand for the context extended by the
+telescope, its variables at the grades `g`, the addresses of the arguments, the last one first,
+before those of the context.
+The branches of a recursor extend the context of the recursor by the fields of their constructor and
+by their recursive results, at the grades of their variables.
 
 ADE extend their substitutions one variable at a time, in
 `Graded/Erasure/LogicalRelation/Hidden.agda`.
@@ -25,8 +25,6 @@ open Sic.Grading
 
 variable {k : Nat}
 
-/-- `(σ, (t, t̄)) = ((σ, t), t̄)`: a closed substitution of a context followed by the arguments
-`t, t̄` of a telescope is the substitution followed by `t`, then by `t̄`. -/
 theorem Subst.append_cons {Γ : Scope} {p : Parameter} {ps : List Parameter} (σ : Subst k [] Γ)
     (t : Term k []) (ts : Args k [] ps) :
     @Eq (Subst k [] (Γ.extend (ps.length + 1)))
@@ -64,10 +62,6 @@ theorem Subst.append_cons {Γ : Scope} {p : Parameter} {ps : List Parameter} (σ
       (Ren.liftN ps.length (Ren.empty (Γ := [.var])) z)).trans
       (Subst.append_liftN_empty (Subst.closedSingle t) ts.toSubst z)
 
-/-- `(σ, E) ∈ ®_H(Γ, γ)` and `t̄ ®_H^{g} b̄ : Θ[σ]` give `((σ, t̄), b̄ʳ ++ E) ∈ ®_H(Γ, Θ; γ • g)`: a
-closed substitution of a context, followed by arguments of a telescope related to their addresses at
-the grades `g`, stands for the context extended by the telescope, its variables at the grades `g`,
-with the addresses of the arguments, the last one first, before those of the context. -/
 theorem RunsAsSubst.append {sig : Signature} {ι : Interpretation} {P : Program} {H : Heap} :
     {Γ : Scope} → {ps : List Parameter} → (ctx : Context 0 Γ) → (Θ : Telescope 0 Γ ps) →
       {γ : GradeVector Γ.length} → {g : Nat → Grade} → {σ : Subst 0 [] Γ} → {E : List Nat} →

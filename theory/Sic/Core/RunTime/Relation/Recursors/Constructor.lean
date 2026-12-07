@@ -23,8 +23,10 @@ import Sic.Core.Syntax.Signature
 /-!
 # Constructors at Run Time
 
-The erased recursor eliminates the address of a constructor of a type of a block by the branch of
-its case, which `RunsAs.recursor_ctor` states, as both cases of the recursors at run time do.
+This module states that the erasure of a recursor eliminates the address of a constructor of a type
+of a block by the branch of its case, as both cases of the recursors at run time do.
+
+ADE have no declared types.
 -/
 
 @[expose] public section
@@ -35,8 +37,6 @@ open Sic.Grading
 
 variable {sig : Signature} {ι : Interpretation} {P : Program}
 
-/-- Terms related to themselves at the recursive fields by `Q` are related to themselves by `Q'`,
-when `Q'` relates each term to itself that `Q` does. -/
 theorem Terms.RecRel.of_diag {Q Q' : Name → TermRel} :
     (rs : List (Option Name)) → {ts : Terms 0 []} →
       (∀ D, some D ∈ rs → ∀ t, Q D t t → Q' D t t) → Terms.RecRel Q rs ts ts →
@@ -48,7 +48,10 @@ theorem Terms.RecRel.of_diag {Q Q' : Name → TermRel} :
     Terms.RecRel.of_diag (Q := Q) rs (fun D hD => h D (List.mem_cons_of_mem _ hD)) hs
   | [], _, _, _ | some _ :: _, .nil, _, _ | none :: _, .nil, _, _ => trivial
 
-/-! ## Branches -/
+/-! ## Branches
+
+The branches of a recursor are valid at run time, and the relation of run time of a recursor takes
+them as a premise, with those of its meaning. -/
 
 section
 
@@ -60,9 +63,8 @@ variable {Γ : Scope} {hΓ : Γ.FirstOrder} {ctx : Context 0 Γ} {decl : TypeDec
   {χ : GradeVector Γ.length} {δs : Nat → GradeVector Γ.length} {gs : Nat → Nat → Grade}
   {κ : Universe 0}
 
-/-- The branches of a recursor are valid at run time: each branch, in the context extended by the
-fields of its constructor and by its recursive results `Rs`, the types that the typing gives them,
-at the grades of its variables, in every environment that binds its scope through a renaming. -/
+/-- The branches of a recursor are valid at run time, in every environment that binds their scope
+through a renaming. -/
 def RunValidBranches (sig : Signature) (ι : Interpretation) (P : Program) (hΓ : Γ.FirstOrder)
     (ctx : Context 0 Γ) (decl : TypeDeclaration) (qs : List Quality) (ls : List (Level 0))
     (ps : List Grade) (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
@@ -86,11 +88,7 @@ def RunValidBranches (sig : Signature) (ι : Interpretation) (P : Program) (hΓ 
         (Ren.weakenN _))
 
 /-- The premises `hRs`, `hctx`, `hsorts`, `hrec`, `hg` and `hχ` of the relation of run time of a
-recursor, `(rec▶)`, in the meaning at levels without variables: the recursive results of each
-constructor have the types `Rs`, at the grades `πs` of its fields; the context of each branch,
-extended by the fields and by these results, is meaningful, and these results have sorts; the
-recursors on the terms of the types of the block are equal terms of their motives; the grade of
-each field bounds the use of the recursor, and the grades `δs` of each branch bound `χ`.
+recursor, `(rec▶)`, in the meaning at levels without variables.
 The premises on the motives and on the branches are those of `ValidRecursorPremises`, and the
 validity of the branches at run time is `RunValidBranches`. -/
 structure RunRecursorPremises (sig : Signature) (ι : Interpretation) (ctx : Context 0 Γ)
@@ -138,7 +136,11 @@ structure RunRecursorPremises (sig : Signature) (ι : Interpretation) (ctx : Con
         (List.zipWith (· * ·) (us.grades i) (πs i)))
       ((con.fields hqp.inst).nest decl.names) ·ᶜ χ
 
-/-- The motives of a block of data types, one for each type, give one to each name of the block. -/
+/-! ## Motives of a Block
+
+The motives that give a motive to each data type of a block give one to each of its names, at the
+index of the name. -/
+
 theorem Motives.get_idxOf (hT : T ∈ decl.dataTypes) (hnd : decl.names.Nodup)
     (hCs : ∀ j T', decl.dataTypes[j]? = some T' → ∃ C', Cs.get j = some ⟨0, C'⟩) {D' : Name}
     (hD' : D' ∈ decl.names) : ∃ C, Cs.get (decl.names.idxOf D') = some ⟨0, C⟩ := by
@@ -147,8 +149,6 @@ theorem Motives.get_idxOf (hT : T ∈ decl.dataTypes) (hnd : decl.names.Nodup)
   rw [TypeDeclaration.idxOf_dataTypes hnd hj]
   exact hCs j T' hj
 
-/-- The motive of a name of a block of data types in its motives substituted by `σ` is the motive of
-the type of this name, substituted. -/
 theorem Motives.get_subst_idxOf (hT : T ∈ decl.dataTypes) (hnd : decl.names.Nodup)
     (hCs : ∀ j T', decl.dataTypes[j]? = some T' → ∃ C', Cs.get j = some ⟨0, C'⟩)
     (σ : Subst 0 [] Γ) {D' : Name} (hD' : D' ∈ decl.names) {C}
@@ -162,7 +162,11 @@ theorem Motives.get_subst_idxOf (hT : T ∈ decl.dataTypes) (hnd : decl.names.No
   cases hC
   exact ⟨j, T', C', hj, rfl, hC', rfl⟩
 
-/-- A recursor on a term is related at the motive at the term as on the value of the term. -/
+/-! ## Elimination of a Constructor
+
+A recursor on a term that computes to a constructor runs the branch of its case, at the fields and
+at the recursive results of the constructor. -/
+
 theorem RunsAs.recursor_of_redStar (hd : sig.Distinct)
     (hCv : ∀ j T' C', decl.dataTypes[j]? = some T' → Cs.get j = some ⟨0, C'⟩ →
       ValidTermΓ sig ι (ctx.var (.inst T'.name qs ls ps as)) C' (.sort κ))
@@ -189,15 +193,6 @@ theorem RunsAs.recursor_of_redStar (hd : sig.Distinct)
   have hmot := (hCv j T' C' hj hCj).motive hσ hvv
   exact (RunsAs.redStar_iff hd (RedStar.recursor htv)).2 (hrun.conv hd hrv.2 hmot.2)
 
-/-- The erased recursor, its branches renamed by `g` in an environment `E'` that binds each variable
-`g x` as `E` binds `x`, eliminates the address of a constructor of a type of the block, by the
-branch of its case, to the address of a value to which the recursor on a term of the instance that
-computes to this constructor is related at the motive at the term, when the fields of the
-constructor are related to their addresses at their grades in the branch, and what computes each
-recursive result used at run time, the recursor on a recursive field or the corecursor of the shape
-of a nested field, with the branches renamed by any renaming in any such environment, is related
-to the result: the recursive results of the branch are those of the typing, `Rs` with the factors
-`πs`, whose contexts are meaningful and whose types are terms of universes. -/
 theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (h : sig.HasDataType D decl T)
     (hv : ValidTypeDeclaration sig ι decl) (hadm : decl.constraint hqp.inst)
@@ -286,9 +281,7 @@ theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
   have hasσ := has.2 σ σ hσ
   have hI : ∀ D', Computesι sig ι (.inst D' qs ls ps (as.subst σ))
       (.inst D' qs ls ps (as.subst σ)) := fun _ => (Whnf.inst ..).computes
-  -- The equality of the block at the arguments substituted.
   obtain ⟨SM, hUM, hval, hmonoM, hrecM, hNM, hiffM⟩ := hv.univRel hd hdecl hqp hl hadm hasσ hs
-  -- The meaning of the constructor gives the arguments of its fields.
   obtain ⟨qs', ls', ps', Δ', as', rfl⟩ := hw
   obtain ⟨v', w₁, w₂, R', hv', hw₁, -, hR', hrel⟩ :=
     hwv.2.1 (Computesι.not_computesToProp hd (hI _) (levelRel_univ_iff.2 (hUM T' hT').1))
@@ -312,7 +305,6 @@ theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         exact h'.trans h'.symm)
       (hrecM _ T' hT' con hcon _ _ hself)
   obtain ⟨hfa, hQ⟩ := hfr ts rfl hts hrecV
-  -- The case of the constructor, its branch and its recursive results, those of the typing.
   obtain ⟨u, hu⟩ := hus i j T' con hi
   have hRt := hRs i j T' con hi
   have hρ := Lifting.ofMotives_substitutes σ decl.names qs ls ps as κ.level χ' Cs
@@ -322,8 +314,6 @@ theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
   have hθ : EqSubst sig ι (ctx.append (con.fieldsAt hqp.inst (ls.getFin hl) as))
       (Subst.append σ ts.toSubst) (Subst.append σ ts.toSubst) :=
     (EqSubst.append_append_iff ctx _ σ σ _ _).2 ⟨hσ, by rw [Constructor.fieldsAt_subst]; exact hts⟩
-  -- The recursive results are equal arguments of their types: the recursor on a recursive field
-  -- and the result of a nested field.
   have hEq := EqSubst.constructorResultTerms hd hord
     (L := fun D' => (.inst D' qs ls ps (as.subst σ),
       (DataType.blockRel decl.dataTypes SM D').computed sig ι))
@@ -341,7 +331,6 @@ theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
   obtain ⟨gs₀, hgs, hget⟩ := Branches.get_erase sig Mode.oneOne.erased hΓ r us
     (sig.recursiveResults T.name qs ps ⟨κ.quality, r, ς⟩ χ')
     ((sig.caseFieldParams T.name qs ps).getD []) hu
-  -- The recursive results that the erasure reads, those of the fields of the constructor.
   have hws : ((sig.recursiveResults T.name qs ps ⟨κ.quality, r, ς⟩ χ').drop i).headD [] =
       con.recursiveResults sig ⟨κ.quality, r, ς⟩ decl.names qs ps χ' hqp.inst := by
     rw [hd.recursiveResults ⟨hdecl, hT, rfl⟩ hqp, TypeDeclaration.recursiveResults]
@@ -357,7 +346,6 @@ theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       ∃ π : Grade, (πs i)[j]? = some π ∧ w.factor = π.run := by
     rw [← Constructor.recursiveResults_eq_map]
     exact hfac
-  -- The types of the fields, which `θ` gives the types of the fields at the terms.
   have hAs : ((con.fieldsAt hqp.inst (ls.getFin hl) as).types.subst
       (Subst.append σ ts.toSubst)) =
       (con.fieldsAt hqp.inst (ls.getFin hl) (as.subst σ)).typesAt ts :=
@@ -398,7 +386,6 @@ theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         σ').1 hσ'
       exact ⟨σ', π, χ'', by rw [hσ']; rfl, hsh⟩)
     hrs' hEq (hsorts i j T' con hi _ hθ) hQ ϖ₀ H' (List.prefix_refl _) g E' hgE
-  -- The branch, at the substitution of its context by `σ`, the fields and the results.
   have hEqbr := (EqSubst.append_append_iff _ (Rs con) _ _ _ _).2 ⟨hθ, hEq⟩
   have hχi : RunsAsSubst sig ι P H₂ ctx (δs i) σ V :=
     RunsAsSubst.of_counted ctx (fun x hδ => (by decide : ∀ c d x : Grade,
@@ -412,7 +399,6 @@ theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
   obtain ⟨C', hC'⟩ : ∃ C' : Term 0 (.var :: Γ), Cs.get j = some ⟨0, C'⟩ := hCs j T' hj
   have hbr := husr i j T' con C' u hi hC' hu
   rw [hgs, GradeVector.extendResults_resultGrades] at hbr
-  -- The branch binds its variables to cells, at the multiplicities of its binders.
   let ws := con.recursiveResults sig ⟨κ.quality, r, ς⟩ decl.names qs ps χ' hqp.inst
   let πs₀ : Fin (con.params hqp.inst).length → Multiplicity := fun l =>
     r.fieldMultiplicity
@@ -429,8 +415,6 @@ theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       (vs.reverse ++ (bs.reverse ++ V)) := by
     have h' := (Heap.binds_bind H₂ hlen).reverse.append (hEV.mono (hH'.trans (hH₂.trans hH₂')))
     rwa [List.reverse_append, List.append_assoc] at h'
-  -- The renamed branch runs in the environment `E'` extended by the cells of its variables, which
-  -- binds its renamed scope as the environment of the branch binds it.
   have hL : ((List.range' H₂.length (bs ++ vs).length).reverse).length =
       (con.params hqp.inst).length +
         (con.nestResultParams hqp.inst decl.names).length := by
@@ -441,7 +425,6 @@ theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     ((List.range' H₂.length (bs ++ vs).length).reverse ++ E')
     (fun x => TargetRen.getElem?_lift hgE _ hL _)
   rw [← Target.rename_cast] at hev
-  -- The erased recursor steps to the erased branch.
   have hks : List.ofFn
       (fun j : Fin (con.nestResultParams hqp.inst decl.names).length =>
         if gs₀[j] ∈ Mode.oneOne.erased then RecursiveResult.erased
@@ -458,15 +441,12 @@ theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
   have hπs' : List.ofFn πs₀' = gs₀.toList.map Grade.run := by
     apply List.ext_getElem <;> simp [πs₀']
   rw [← hπs'] at hevs
-  -- The parameter of each field, which the signature gives the case.
   have hfs : ∀ (l : Nat) (p' : Parameter), (con.params hqp.inst)[l]? = some p' →
       ((((sig.caseFieldParams T.name qs ps).getD []).drop i).headD [])[l]? = some p' :=
     fun l p' hp' => by
       rw [hd.caseFieldParams ⟨hdecl, hT, rfl⟩ hqp, Option.getD_some,
         List.headD_drop (by rw [List.getElem?_map, hi]; rfl), hp']
-  -- The uses of each field by the branch are within those that the constructor allows: by its
-  -- variable and by the recursions of the recursive results on it.
-  have hπ : ∀ l : Fin (con.params hqp.inst).length,
+  have field_uses_allowed : ∀ l : Fin (con.params hqp.inst).length,
       ∃ π₀, πv[(l : Nat)]? = some π₀ ∧ r.run * π₀ ≤ πs₀ l + r.run * recursionsAt
       (List.ofFn fun j : Fin (con.nestResultParams hqp.inst decl.names).length =>
         if gs₀[j] ∈ Mode.oneOne.erased then RecursiveResult.erased
@@ -488,9 +468,7 @@ theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     rw [hks, hπs', hr]
     simp only [πs₀, ws, hfs l p' hp', Option.map_some, he]
     exact Grade.run_mul_le_fieldMultiplicity π₀ r p'.usage _ _ hle hgl
-  -- The coefficient of the ownership of each field is within the one that the constructor
-  -- allows.
-  have hκ : ∀ l : Fin (con.params hqp.inst).length, ∃ π₀ ϱ₀,
+  have field_coefficients_allowed : ∀ l : Fin (con.params hqp.inst).length, ∃ π₀ ϱ₀,
       πv[(l : Nat)]? = some π₀ ∧ ϱv[(l : Nat)]? = some ϱ₀ ∧
       r.fieldCoefficient
           ((((sig.caseFieldParams T.name qs ps).getD []).drop i).headD [])[(l : Nat)]?
@@ -502,11 +480,8 @@ theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     refine ⟨π₀, ϱ₀, hπ₀, hϱ₀, ?_⟩
     rw [hfs l p' hp']
     exact hle
-  -- The requirement of the recursion is within the requirement times the uses of each field on
-  -- which a recursive result recurses by the recursor: such a field is recursive and has
-  -- recursions, so that the constructor allows uses of it unless the grade of the recursor has
-  -- none at run time.
-  have hϱ : ∀ (j' : Fin (con.nestResultParams hqp.inst decl.names).length) (l : Nat),
+  have recursion_requirement_allowed :
+      ∀ (j' : Fin (con.nestResultParams hqp.inst decl.names).length) (l : Nat),
       (if gs₀[j'] ∈ Mode.oneOne.erased then RecursiveResult.erased
         else (ws[(j' : Nat)]?).getD .erased) = .field l →
         ∃ π₀ ϱ₀, πv[l]? = some π₀ ∧ ϱv[l]? = some ϱ₀ ∧ ϱ ≤ ϱ₀ * (r.run * π₀) := by
@@ -534,7 +509,7 @@ theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
           | some _ => rfl
         obtain ⟨_, hx⟩ := Option.isSome_iff_exists.1 this
         exact (List.getElem?_eq_some_iff.1 hx).1
-      obtain ⟨π₁, hπ₁, hle₁⟩ := hπ ⟨l, hlt⟩
+      obtain ⟨π₁, hπ₁, hle₁⟩ := field_uses_allowed ⟨l, hlt⟩
       cases hπ₀.symm.trans hπ₁
       have hne := recursionsAt_ne_zero (l := l) (k := .field l) (π := πs₀' j') rfl
         ((by decide : ∀ g : Grade, g ∉ Mode.oneOne.erased → g.run * .one ≠ .zero) _ hg')
@@ -551,11 +526,11 @@ theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         exact (by decide : ∀ x : Multiplicity, .omega ≤ x) _
       · exact hle hz
   refine ⟨v, H₃, tr₁ ++ tr₂, .iota ha (by rw [TargetBranches.get_rename, hget]; rfl)
-    (RunsAsArgs.length hfa) hπ hκ hϱ (hks ▸ hevs) hev, hH₂.trans (hH₂'.trans hH₃),
+    (RunsAsArgs.length hfa) field_uses_allowed field_coefficients_allowed
+    recursion_requirement_allowed (hks ▸ hevs) hev, hH₂.trans (hH₂'.trans hH₃),
     fun C'' hC'' => ?_⟩
   rw [hC'] at hC''
   cases hC''
-  -- The recursor on the constructor steps to the branch, at the motive at the constructor.
   rw [Term.subst_append_rename_weakenN, Term.atCtor_subst_append] at hrun
   have hrun₁ := (RunsAs.redStar_iff hd
     (.step (Red.iota_subst (D' := T'.name) (qs'' := qs') (ls'' := ls') (ps'' := ps') (as := as')

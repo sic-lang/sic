@@ -12,17 +12,13 @@ import Sic.Core.Typing.Presuppositions
 /-!
 # Programs of a Signature
 
-The programs that realize a signature at run time, and the fundamental lemma of annex 22 of RFC 36
-in a well-formed signature whose entries use their variables as their grades allow: a program
-realizes the signature when it holds the erasure of the signature by `S^{11ᵐ}` and realizes its
-constant declarations of the mode `11ᵐ`, `(hyp_𝒫)`; it then realizes every constant of the mode
-`11ᵐ`, those that the signature defines by the fundamental lemma of their bodies.
-
-The realization of the constant definitions is proved entry by entry, each in the signature before
-it, as the meaning of a well-formed signature is: the fundamental lemma of its body, at the values
-of the levels of an instance, and the constant, which steps to its body at these levels, is related
-to the address of this body, since the relation of run time reads the levels of a term by their
-values and the erasure reads none.
+This module defines the programs that realize a signature at run time, and states the fundamental
+lemma of annex 22 of RFC 36 in a well-formed signature whose entries use their variables as their
+grades allow.
+A program realizes the signature when it holds the erasure of the signature by `S^{11ᵐ}` and
+realizes its constant declarations of the mode `11ᵐ`, `(hyp_𝒫)`.
+It then realizes every constant of the mode `11ᵐ`, those that the signature defines by the
+fundamental lemma of their bodies.
 
 ADE prove their fundamental lemma in a context of definitions whose terms are all erased by the
 extraction or well-resourced, and their extraction compiles the definitions with the term.
@@ -34,9 +30,18 @@ namespace Sic.Core
 
 open Sic.Grading Sic.Math
 
+/-! ## Programs That Realize a Signature
+
+A program that realizes the constant declarations of a well-formed signature realizes its constant
+definitions too.
+The realization of the constant definitions is proved entry by entry, each in the signature before
+it, as the meaning of a well-formed signature is: the fundamental lemma of its body, at the values
+of the levels of an instance, and the constant, which steps to its body at these levels, is related
+to the address of this body, since the relation of run time reads the levels of a term by their
+values and the erasure reads none. -/
+
 /-- `(hyp_𝒫)`: the program `𝒫` holds the erasure `⌊Σ⌋_{S^{11ᵐ}}` of the signature, and realizes its
-constant declarations of the mode `11ᵐ`: each of them, at each closed instance of its variables, is
-valid at run time in the empty context, at its type at this instance.
+constant declarations of the mode `11ᵐ`.
 RFC: `\mathsf{hyp}_{\mathcal{P}}` -/
 structure ValidProgram (ι : Interpretation) (P : Program) (sig : Signature) : Prop where
   /-- `𝒫 ⊇ ⌊Σ⌋_{S^{11ᵐ}}`. -/
@@ -49,8 +54,6 @@ structure ValidProgram (ι : Interpretation) (P : Program) (sig : Signature) : P
       RunValid sig ι P Scope.FirstOrder.nil .empty 𝟘ᶜ (.const c.name qs ls ps)
         (Signature.instanceType c.type hqp.inst (ls.getFin hl))
 
-/-- The program of a signature whose names are distinct gives a constant of the mode `11ᵐ` that the
-signature defines the erasure of its body. -/
 theorem Signature.Distinct.findSome?_compile {S : Set Grade} [DecidablePred (· ∈ S)]
     {sigE : Signature} {qs : List Quality} {ps : List Grade} {sig : Signature} (hd : sig.Distinct)
     {d : ConstantDefinition} (h : .constantDefinition d ∈ sig) (hm : d.mode = .oneOne)
@@ -68,8 +71,6 @@ theorem Signature.Distinct.findSome?_compile {S : Set Grade} [DecidablePred (· 
       · simp at he
     | _ => simp [Entry.compile] at he
 
-/-- A program that holds the erasure of a signature whose names are distinct gives a constant of the
-mode `11ᵐ` that the signature defines the erasure of its body. -/
 theorem ValidProgram.constantDefinition {ι : Interpretation} {P : Program} {sig : Signature}
     (hP : ValidProgram ι P sig) (hd : sig.Distinct) {d : ConstantDefinition}
     (h : .constantDefinition d ∈ sig) (hm : d.mode = .oneOne) {qs : List Quality} {ps : List Grade}
@@ -78,13 +79,7 @@ theorem ValidProgram.constantDefinition {ι : Interpretation} {P : Program} {sig
       = some ((d.body hqp.inst).erase sig Mode.oneOne.erased Scope.FirstOrder.nil) :=
   hP.compile _ _ _ _ (hd.findSome?_compile h hm hqp)
 
-/-- A program that realizes a well-formed signature `Σ` realizes the constants of the mode `11ᵐ` of
-a well-formed suffix of `Σ` whose entries use their variables as their grades allow, when the
-interpretation gives the constant declarations of `Σ` terms of their types: a constant definition by
-the fundamental lemma of its body, typed in the signature before it, whose constants are realized by
-induction, and a constant declaration by `(hyp_𝒫)`.
-
-ADE: [`fundamental′`][ADE], in `Graded/Erasure/LogicalRelation/Fundamental.agda`. -/
+/-- ADE: [`fundamental′`][ADE], in `Graded/Erasure/LogicalRelation/Fundamental.agda`. -/
 theorem WfSig.realizes {ι : Interpretation} {P : Program} {sigM : Signature}
     (hι : ValidInterpretation ι sigM) (hwM : WfSig sigM) (hP : ValidProgram ι P sigM) :
     (sig : Signature) → WfSig sig → UsageSig sig → sig <:+ sigM → P.Realizes sigM ι sig
@@ -145,12 +140,12 @@ theorem WfSig.realizes {ι : Interpretation} {P : Program} {sigM : Signature}
           hm ▸ .constantDefinition hc'
         exact hrest hc'' qs ls ps hqp hl
 
-/-! ## Judgments in a Signature -/
+/-! ## Judgments in a Signature
 
-/-- Every term typed and used in the mode `11ᵐ`, in a context whose variables are all of the first
-order, is valid at run time at every value of its level variables, in a signature whose entries use
-their variables as their grades allow, when the interpretation gives the constant declarations of
-the signature terms of their types and the program realizes the signature.
+A term, or arguments of a telescope, typed and used in the mode `11ᵐ` are valid at run time at the
+values of their levels, under a program that realizes the signature. -/
+
+/-- The fundamental lemma of the run time.
 
 ADE: [`fundamental`][ADE], in `Graded/Erasure/LogicalRelation/Fundamental.agda`. -/
 structure Fundamental : Prop where
@@ -170,10 +165,7 @@ structure Fundamental : Prop where
       UsageArgs sig γ .oneOne ts →
         ∀ ρ, RunValidArgs sig ι P hΓ (ctx.atLevels ρ) γ (ts.atLevels ρ) (Θ.atLevels ρ)
 
-/-- The fundamental lemma of the run time: the signature of a judgment is well formed, so that it
-gives its own entries their meaning and the program realizes its constants of the mode `11ᵐ`.
-
-ADE: [`fundamental`][ADE], in `Graded/Erasure/LogicalRelation/Fundamental.agda`. -/
+/-- ADE: [`fundamental`][ADE], in `Graded/Erasure/LogicalRelation/Fundamental.agda`. -/
 theorem fundamental : Fundamental where
   hasType hι hP hu h hut ρ :=
     have hw := presuppositions.hasType h

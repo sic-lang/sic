@@ -9,10 +9,10 @@ import Sic.Math.Nat
 /-!
 # Monotonicity of the Relation of Run Time
 
-The relation of run time of annex 22 of RFC 36 is monotone in the heap: a term related to an address
-in a heap stays related to it in each heap that extends it, since the relations of the data types
-read only values that the heap keeps, by induction on their least fixed points, and those of the
-codata types are stated in each heap that extends it.
+This module states that the relation of run time of annex 22 of RFC 36 is monotone in the heap: a
+term related to an address in a heap stays related to it in each heap that extends it, since the
+relations of the data types read only values that the heap keeps, by induction on their least fixed
+points, and those of the codata types are stated in each heap that extends it.
 The relation that the graph of the nestings of run time of annex 21 gives a type is monotone in the
 heap too, when the relations that the nesting holds are.
 
@@ -25,8 +25,13 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-- A relation of run time is monotone in the heap: it relates a term to an address in each heap
-that extends a heap in which it relates them. -/
+/-! ## Monotone Relations
+
+A relation of run time is monotone in the heap when it keeps its pairs in each heap that extends the
+heap, and the relations that the computation, the fields and the constructors build grow with their
+parts, from a heap to one that extends it. -/
+
+/-- A relation of run time is monotone in the heap. -/
 abbrev RunRel.Monotone (R : RunRel) : Prop :=
   ∀ {H H' : Heap}, H.Extends H' → ∀ {t : Term 0 []} {a : Nat}, R H t a → R H' t a
 
@@ -34,30 +39,28 @@ abbrev RunRel.Monotone (R : RunRel) : Prop :=
 abbrev RunLevelRel.Monotone (L : RunLevelRel) : Prop :=
   ∀ {v : Term 0 []} {R : RunRel}, L v R → R.Monotone
 
-/-- `®⇓(R₂)` relates in a heap `H'` what `®⇓(R₁)` relates in a heap `H`, when `R₂` relates so the
-canonical terms that `R₁` relates. -/
 theorem RunRel.computed_mono {sig : Signature} {ι : Interpretation} {R₁ R₂ : RunRel} {H H' : Heap}
     (h : ∀ v a, R₁ H v a → R₂ H' v a) {t : Term 0 []} {a : Nat} :
     R₁.computed sig ι H t a → R₂.computed sig ι H' t a :=
   fun ⟨v, ht, hv⟩ => ⟨v, ht, h v a hv⟩
 
-/-- The relation of run time of the terms of the fields of a telescope `x : A, Θ` relates in a heap
-`H'` what another relates in a heap `H`, when the relations of `A` do so, and those of `Θ[a / x]` do
-so for each term `a` that the first relates. -/
 theorem RunFieldsRel.cons_mono {F F' : RunRel} {G G' : Term 0 [] → RunFieldsRel} {H H' : Heap}
     (hF : ∀ t a, F H t a → F' H' t a)
     (hG : ∀ t a, F H t a → ∀ ts as, G t H ts as → G' t H' ts as) :
     ∀ ts as, RunFieldsRel.cons F G H ts as → RunFieldsRel.cons F' G' H' ts as
   | .cons t ts, a :: as, ⟨h₁, h₂⟩ => ⟨hF t a h₁, hG t a h₁ ts as h₂⟩
 
-/-- `(®_c)` relates in a heap `H'` that extends `H` what it relates in `H`, at relations of the
-terms of the fields that do so. -/
 theorem DataType.runCtorRel_mono {j g k : Nat} {Δ : Scope} {sig : Signature} {I : Instance j g}
     {D : Name} {T : DataType j g k Δ} {S S' : Constructor j g k Δ → RunFieldsRel} {H H' : Heap}
     (hH : H.Extends H') (h : ∀ c ∈ T.constructors, ∀ ts as, S c H ts as → S' c H' ts as)
     {v : Term 0 []} {a : Nat} : T.runCtorRel sig I D S H v a → T.runCtorRel sig I D S' H' v a :=
   fun ⟨c, hc, i, ts, as, hv, hi, ha, hs⟩ =>
     ⟨c, hc, i, ts, as, hv, hi, hH.getElem? ha, h c hc ts as hs⟩
+
+/-! ## Least Fixed Points of the Data Types
+
+When the relations of the fields of the constructors of a block grow with those of the recursive
+fields, the relation of the block folds and unfolds as a fixed point of its constructors. -/
 
 /-- The relations of run time `S X c` of the fields of the constructors `c` of the data types `Ts`
 grow with the relations `X` of the recursive fields. -/
@@ -66,8 +69,6 @@ def DataType.RunBlockMono {j g k : Nat} {Δ : Scope} (Ts : List (DataType j g k 
   ∀ X Y : Name → RunRel, (∀ D H v a, X D H v a → Y D H v a) → ∀ T ∈ Ts,
     ∀ c ∈ T.constructors, ∀ H ts as, S X c H ts as → S Y c H ts as
 
-/-- `(®_μ)` is closed under the clauses of the constructors, when the relation of the terms of the
-fields grows with the relations of the recursive fields. -/
 theorem DataType.runBlockRel_fold {j g k : Nat} {Δ : Scope} {sig : Signature} {I : Instance j g}
     {Ts : List (DataType j g k Δ)} {S : (Name → RunRel) → Constructor j g k Δ → RunFieldsRel}
     (hmono : DataType.RunBlockMono Ts S)
@@ -77,8 +78,6 @@ theorem DataType.runBlockRel_fold {j g k : Nat} {Δ : Scope} {sig : Signature} {
   fun X hX => hX T hT H v a (DataType.runCtorRel_mono (List.prefix_refl H)
     (fun c hc ts as => hmono _ X (fun _ _ _ _ h => h X hX) T hT c hc H ts as) h)
 
-/-- `(®_μ)` relates only what its clauses relate, when the relation of the terms of the fields
-grows with the relations of the recursive fields: the converse of `DataType.runBlockRel_fold`. -/
 theorem DataType.runBlockRel_unfold {j g k : Nat} {Δ : Scope} {sig : Signature} {I : Instance j g}
     {Ts : List (DataType j g k Δ)} {S : (Name → RunRel) → Constructor j g k Δ → RunFieldsRel}
     (hmono : DataType.RunBlockMono Ts S)
@@ -94,9 +93,8 @@ theorem DataType.runBlockRel_unfold {j g k : Nat} {Δ : Scope} {sig : Signature}
 
 A relation of run time relates a term to an address in each heap that extends a heap in which it
 relates them: the relations of the data types read the values of the heap, which every heap that
-extends it keeps, by induction on their least fixed points, and those of the codata types relate
-the observations in each heap that extends the heap of the closure, which a later heap extends
-too.
+extends it keeps, by induction on their least fixed points, and those of the codata types relate the
+observations in each heap that extends the heap of the closure, which a later heap extends too.
 The relation that the graph of the nestings gives a type, which the fields of a telescope read at
 their nestings, is monotone when the relations of its positions are.
 An observation of a value of a codata type reads the relation of its result in the heap that the
@@ -105,9 +103,6 @@ compared at each pair of heaps of a relation `K` between heaps, contained in the
 reflexive: the extension itself for the monotonicity, and the equality of the heaps for the growth
 of the relation with those of the positions. -/
 
-/-- The relation of run time of the observations by destructors relates in a heap `H'` that extends
-`H` what another relation of the same destructors relates in `H`, at relations of the recursive
-destructors that relate more terms and addresses in each heap. -/
 theorem RunDesRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) {H H' : Heap} (hH : H.Extends H') {D : Name} {rs₁ : Nat → Option RunRel}
     {Γ : Scope} {ns : List Name} {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ} {S₁ : RunObsRel} :
@@ -157,8 +152,6 @@ termination_by structural h _ _ _ _ => h
 
 mutual
 
-/-- The relation of run time of a type of `U_n` is monotone in the heap, if those of the levels
-below `n` are. -/
 theorem RunUnivRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct)
     (ih : ∀ m, m < n → RunLevelRel.Monotone ((levelRel sig ι m).run P)) {v : Term 0 []}
@@ -193,9 +186,6 @@ theorem RunUnivRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n
       _, hH, hx⟩
 termination_by structural h => h
 
-/-- The relation of run time of the terms of the fields of a telescope relates in a heap `H'` what
-another relation of the same telescope relates in a heap `H`, for the heaps that `K` relates, at
-nestings of the fields whose positions have relations that do so. -/
 theorem RunTelRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → RunLevelRel.Monotone ((levelRel sig ι m).run P))
     {K : Heap → Heap → Prop} (hK : ∀ {H H' : Heap}, K H H' → H.Extends H') (hKr : ∀ H, K H H)
@@ -233,7 +223,6 @@ theorem RunTelRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n 
         fun t _ _ => RunTelRel.mono hd ih hK hKr (hG t) _ _ (hG' t) (fun i => hRs (i + 1)) H H' hH
 termination_by structural h _ _ _ _ => h
 
-/-- The relation of run time of the type of a field is monotone in the heap. -/
 theorem RunFieldRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct)
     (ih : ∀ m, m < n → RunLevelRel.Monotone ((levelRel sig ι m).run P)) {v : Term 0 []}
@@ -244,9 +233,6 @@ theorem RunFieldRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {
   | .propBelow _ _ _ => fun _ {_ _} _ => trivial
 termination_by structural h => h
 
-/-- The relation of run time that the graph of the nestings gives a type relates in a heap `H'`
-what another relation of the same type relates in a heap `H`, for the heaps that `K` relates, at
-positions whose relations do so. -/
 theorem RunNestRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → RunLevelRel.Monotone ((levelRel sig ι m).run P))
     {K : Heap → Heap → Prop} (hK : ∀ {H H' : Heap}, K H H' → H.Extends H') (hKr : ∀ H, K H H)
@@ -293,9 +279,6 @@ theorem RunNestRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n
       | codataProp => exact fun _ _ _ _ _ _ => trivial
 termination_by structural h _ _ _ _ => h
 
-/-- The relation of run time of the observations by destructors read at nestings relates in a heap
-`H'` what another relation of the same destructors relates in a heap `H`, for the heaps that `K`
-relates, at positions whose relations do so. -/
 theorem RunNestDesRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → RunLevelRel.Monotone ((levelRel sig ι m).run P))
     {K : Heap → Heap → Prop} (hK : ∀ {H H' : Heap}, K H H' → H.Extends H') (hKr : ∀ H, K H H)
@@ -350,10 +333,8 @@ termination_by structural h _ _ _ _ => h
 
 end
 
-/-- The relation of run time of the terms of the fields of the constructors of a block, at
-relations `F X D` of the instances of its types `D` at the positions of the nestings of its fields,
-grows with `X` when they do, in one heap: the premise of `DataType.runBlockRel_fold` and
-`DataType.runBlockRel_unfold`, the properties of `(®_μ)`. -/
+/-- The premise of `DataType.runBlockRel_fold` and `DataType.runBlockRel_unfold`, the properties of
+`(®_μ)`. -/
 theorem RunTelRel.block_mono {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → RunLevelRel.Monotone ((levelRel sig ι m).run P))
     {j g k : Nat} {Δ : Scope} {α : Type} {Ts : List (DataType j g k Δ)}
@@ -370,9 +351,6 @@ theorem RunTelRel.block_mono {sig : Signature} {ι : Interpretation} {P : Progra
     (hS X T hT c hc) _ _ (hS Y T hT c hc)
     (fun _ => Nest.map_rel₃ (fun D H _ e _ _ => e ▸ hXY D H _ _) _) H H rfl ts as
 
-/-- The relations of run time of the fields of the constructors of a block, graphs of telescopes
-whose recursive fields, at the instances `inst D`, have the relations computed from the relations
-`X`, grow with these relations. -/
 theorem DataType.RunBlockMono.of_runTelRel {sig : Signature} {ι : Interpretation} {P : Program}
     {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → RunLevelRel.Monotone ((levelRel sig ι m).run P))
@@ -386,8 +364,6 @@ theorem DataType.RunBlockMono.of_runTelRel {sig : Signature} {ι : Interpretatio
   RunTelRel.block_mono hd ih (F := fun X D => (inst D, (X D).computed sig ι)) hS X Y
     fun D H _ _ => RunRel.computed_mono (hXY D H)
 
-/-- The relations of run time of every level are monotone in the heap, in a signature whose names
-are distinct. -/
 theorem levelRel_run_mono {sig : Signature} {ι : Interpretation} {P : Program}
     (hd : sig.Distinct) (n : Nat) : RunLevelRel.Monotone ((levelRel sig ι n).run P) :=
   have ih : ∀ m, m < n → RunLevelRel.Monotone ((levelRel sig ι m).run P) :=
@@ -396,8 +372,7 @@ theorem levelRel_run_mono {sig : Signature} {ι : Interpretation} {P : Program}
 termination_by n
 decreasing_by all_goals assumption
 
-/-- The relations of run time of the levels below `n` are monotone in the heap, in a signature whose
-names are distinct: the hypothesis that the laws of the graphs of the level `n` take. -/
+/-- The hypothesis that the laws of the graphs of the level `n` take. -/
 theorem levelRel_run_mono_lt {sig : Signature} {ι : Interpretation} {P : Program}
     (hd : sig.Distinct) (n : Nat) : ∀ m, m < n → RunLevelRel.Monotone ((levelRel sig ι m).run P) :=
   Nat.forall_lt (levelRel_run_mono hd) n
@@ -407,8 +382,6 @@ theorem levelRel_run_mono_lt {sig : Signature} {ι : Interpretation} {P : Progra
 The relation of run time that the graph of the nestings gives a type is monotone in the heap when
 the relations of its positions are, the relation `K` being the extension of the heaps. -/
 
-/-- The relation of run time that the graph of the nestings gives a type is monotone in the heap, at
-positions whose relations are. -/
 theorem RunNestRel.monotone {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → RunLevelRel.Monotone ((levelRel sig ι m).run P))
     {τ : Nest RunNestLeaf} (hτ : Nest.All (fun x => x.2.Monotone) τ) {A : Term 0 []} {R : RunRel}
@@ -416,8 +389,7 @@ theorem RunNestRel.monotone {sig : Signature} {ι : Interpretation} {P : Program
   fun {_ _} hH {_ _} hr => RunNestRel.mono hd ih (K := Heap.Extends) id List.prefix_refl h _ _ h
     (hτ.rel₃ fun _ hx => by intro _ _ hH _ _ h; exact hx hH h) _ _ hH _ _ hr
 
-/-- `rt(U_n)[λ]` gives a type a relation of run time that is monotone in the heap, when the
-relations that the nesting holds are, in a signature whose names are distinct.
+/-- The monotonicity in the heap of the relations of run time that `rt(U_n)[λ]` gives.
 RFC: `\mathsf{ext}_{\circledR\lambda}` -/
 theorem levelRel_runNest_mono {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     {τ : Nest RunNestLeaf} {A : Term 0 []} {R : RunRel} (hd : sig.Distinct)
@@ -425,14 +397,17 @@ theorem levelRel_runNest_mono {sig : Signature} {ι : Interpretation} {P : Progr
     (hτ : Nest.All (fun x => x.2.Monotone) τ) : R.Monotone :=
   RunNestRel.monotone hd (levelRel_run_mono_lt hd _) hτ h
 
-/-- `®(v)` is monotone in the heap, in a signature whose names are distinct. -/
+/-! ## Monotonicity of the Relation of Run Time
+
+The relation of run time of a type, and the relations of a term, of arguments and of a substitution
+to addresses, are monotone in the heap. -/
+
 theorem HasRun.mono {sig : Signature} {ι : Interpretation} {P : Program} {v : Term 0 []}
     {R : RunRel} (hd : sig.Distinct) : HasRun sig ι P v R → R.Monotone
   | .univ n h => levelRel_run_mono hd n h
   | .prop _ _ _ hR => fun _ {_ _} _ => hR _ _ _
 
-/-- `t ®_H a : A` holds in each heap `H'` that extends `H`, in a signature whose names are
-distinct.
+/-- The monotonicity in the heap of the relation of run time.
 RFC: `\mathsf{ext}_\circledR` -/
 theorem RunsAs.mono {sig : Signature} {ι : Interpretation} {P : Program} {H H' : Heap}
     {t : Term 0 []} {a : Nat} {A : Term 0 []} (hd : sig.Distinct) (hH : H.Extends H') :
@@ -441,8 +416,6 @@ theorem RunsAs.mono {sig : Signature} {ι : Interpretation} {P : Program} {H H' 
   | ⟨v, hA, .inr ⟨R, hR, ht⟩⟩ =>
     ⟨v, hA, .inr ⟨R, hR, RunRel.computed_mono (fun _ _ hv => hR.mono hd hH hv) ht⟩⟩
 
-/-- Addresses that stand for a substitution in the heap `H` stand for it in each heap `H'` that
-extends `H`, in a signature whose names are distinct. -/
 theorem RunsAsSubst.mono {sig : Signature} {ι : Interpretation} {P : Program} {H H' : Heap}
     (hd : sig.Distinct) (hH : H.Extends H') :
     {Γ : Scope} → (ctx : Context 0 Γ) → {γ : GradeVector Γ.length} → {σ : Subst 0 [] Γ} →
@@ -453,8 +426,6 @@ theorem RunsAsSubst.mono {sig : Signature} {ι : Interpretation} {P : Program} {
     exact ⟨a, E', hE, RunsAsSubst.mono hd hH ctx hs, fun hγ => (hx hγ).mono hd hH⟩
   | _, .secondOrder .., _, _, _, h => h
 
-/-- Arguments related to addresses at a telescope in the heap `H` are related to them in each heap
-`H'` that extends `H`, in a signature whose names are distinct. -/
 theorem RunsAsArgs.mono {sig : Signature} {ι : Interpretation} {P : Program} {H H' : Heap}
     (hd : sig.Distinct) (hH : H.Extends H') :
     {ps : List Parameter} → {g : Nat → Grade} → {ts : Args 0 [] ps} → {bs : List Nat} →
