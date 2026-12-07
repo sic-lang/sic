@@ -504,7 +504,7 @@ def ValidTypeDeclaration (sig : Signature) (ι : Interpretation) (decl : TypeDec
         ((T.body I).recursionAt decl.names)
         ((T.body I).nestedAt (Nesting.ofPositive T.positive)) (T.body I) (decl.sort I)
 
-/-- `Σ ⊨ e`: the entry `e` is meaningful in the signature `Σ`. -/
+/-- `Σ ⊨ ℰ`: the entry `ℰ` is meaningful in the signature `Σ`. -/
 def ValidEntry (sig : Signature) (ι : Interpretation) : Entry → Prop
   | .typeDeclaration decl => ValidTypeDeclaration sig ι decl
   | .constantDefinition d => ValidConstantDefinition sig ι d

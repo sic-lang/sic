@@ -39,14 +39,14 @@ variable {k : Nat} {α : Type}
 A nesting is no position, a position that holds an object, or the nestings of the arguments of an
 instance, and the nestings of the variables of a scope are a function of its variables. -/
 
-/-- `⊥`, `h` or `(λ̄)`: the nesting of a type, the positions at which it holds what `α` gives for
+/-- `⊥`, `𝒪` or `(λ̄)`: the nesting of a type, the positions at which it holds what `α` gives for
 the types of a block.
 RFC: `\mathsf{syntax}_\lambda` -/
 inductive Nest (α : Type) where
   /-- `⊥`: no position. -/
   | plain : Nest α
-  /-- `h`: a position, which holds `a`. -/
-  | direct (a : α) : Nest α
+  /-- `𝒪`: a position, which holds the object `𝒪`. -/
+  | direct (𝒪 : α) : Nest α
   /-- `(λ̄)`: an instance of a declared type, with the nesting of each of its arguments, the last
   one first, as the arguments are. -/
   | inst (ns : List (Nest α)) : Nest α
@@ -63,7 +63,7 @@ def Nest.ofArgs (ns : List (Nest α)) : Nest α :=
 
 mutual
 
-/-- `λ ↦ h`: the nesting `λ` whose positions hold what `f` gives for the objects that those of `λ`
+/-- `λ ↦ 𝒪_D`: the nesting `λ` whose positions hold what `f` gives for the objects that those of `λ`
 hold.
 RFC: `\mathsf{map}_\lambda` -/
 def Nest.map {β : Type} (f : α → β) : Nest α → Nest β
@@ -86,16 +86,16 @@ namespace Nesting
 /-- The nestings of the variables of a scope none of which has a position. -/
 def plain {Γ : Scope} : Nesting α Γ := fun _ => .plain
 
-/-- The nestings `ν` under a new entry, which has no position. -/
-def lift {Γ : Scope} {e : Scope.Entry} (ν : Nesting α Γ) : Nesting α (e :: Γ) := fun x =>
+/-- The nestings `Λ` under a new entry, which has no position. -/
+def lift {Γ : Scope} {e : Scope.Entry} (Λ : Nesting α Γ) : Nesting α (e :: Γ) := fun x =>
   match x with
   | .zero => .plain
-  | .succ x => ν x
+  | .succ x => Λ x
 
-/-- The nestings `ν` under `n` new variables. -/
+/-- The nestings `Λ` under `n` new variables. -/
 def liftN {Γ : Scope} : (n : Nat) → Nesting α Γ → Nesting α (Γ.extend n)
-  | 0, ν => ν
-  | n + 1, ν => liftN n (lift ν)
+  | 0, Λ => Λ
+  | n + 1, Λ => liftN n (lift Λ)
 
 /-- `Δ ↦ λ̄`: the nestings of the parameters of a declared type at an instance whose arguments have
 the nestings `λ̄`, the last one first.
@@ -115,23 +115,23 @@ and has no position when none of them has one. -/
 mutual
 
 /-- `nest_Λ(A)`: the nesting of the type `A`, where `mark` gives the types of the block what their
-positions hold and `ν` the nestings of the variables.
+positions hold and `Λ` the nestings of the variables.
 RFC: `\mathsf{nest}_A` -/
-def Term.nest {Γ : Scope} (mark : Name → Option α) (ν : Nesting α Γ) : Term k Γ → Nest α
-  | .var x _ => ν x
+def Term.nest {Γ : Scope} (mark : Name → Option α) (Λ : Nesting α Γ) : Term k Γ → Nest α
+  | .var x _ => Λ x
   | .inst D _ _ _ as =>
     match mark D with
     | some a => .direct a
-    | none => Nest.ofArgs (as.nest mark ν)
+    | none => Nest.ofArgs (as.nest mark Λ)
   | _ => .plain
 
 /-- `nest_Λ(ā)`: the nesting of each of the arguments `ā` of an instance, the last one first, under
 the variables that its abstraction binds.
 RFC: `\mathsf{nest}_{\bar a}` -/
-def InstanceArgs.nest {Γ Δ : Scope} (mark : Name → Option α) (ν : Nesting α Γ) :
+def InstanceArgs.nest {Γ Δ : Scope} (mark : Name → Option α) (Λ : Nesting α Γ) :
     InstanceArgs k Γ Δ → List (Nest α)
   | .nil => []
-  | .snoc as B => B.nest mark (ν.liftN _) :: as.nest mark ν
+  | .snoc as B => B.nest mark (Λ.liftN _) :: as.nest mark Λ
 
 end
 
@@ -393,7 +393,7 @@ RFC: `\mathsf{nest}_\Pi` -/
 def Nesting.ofPositive {Γ : Scope} (positive : Nat → Bool) : Nesting Nat Γ := fun x =>
   if positive x.level then .direct x.level else .plain
 
-/-- `nest_{𝒟; Π}(d̄)`: whether the result of each destructor has a position, in order, where `ν`
+/-- `nest_{𝒟; Π}(d̄)`: whether the result of each destructor has a position, in order, where `Λ`
 gives the nestings of the variables of the scope of the destructors, those of the parameters in
 which their type is strictly positive.
 A destructor has no position, as the variables that the arguments of a destructor bind.
@@ -406,9 +406,9 @@ RFC: `\mathsf{nest}_{\bar d}` -/
 def Destructors.nested : {Γ : Scope} → Nesting α Γ → {ns : List Name} → Destructors k Γ ns →
     List Bool
   | _, _, _, .nil => []
-  | _, ν, _, .cons (ps := ps) _ _ _ _ B _ ds =>
-    (!(B.nest (fun _ => none) (Nesting.liftN ps.length @ν)).isPlain) ::
-      ds.nested (Nesting.lift @ν)
+  | _, Λ, _, .cons (ps := ps) _ _ _ _ B _ ds =>
+    (!(B.nest (fun _ => none) (Nesting.liftN ps.length @Λ)).isPlain) ::
+      ds.nested (Nesting.lift @Λ)
 
 /-- Whether the result of the destructor at each position of the destructors `d̄` has a position,
 the first destructor at `0`, and none after its destructors. -/
@@ -417,7 +417,7 @@ def Destructors.nestedAt {Γ : Scope} {ns : List Name} (ν : Nesting α Γ)
   fun i => ((ds.nested @ν)[i]?).getD false
 
 /-- The nestings of the variables of the scope `Ξ` of a destructor, at its position in destructors
-of the scope `Γ`, whose variables have the nestings `ν`: the destructors before it have no position.
+of the scope `Γ`, whose variables have the nestings `Λ`: the destructors before it have no position.
 -/
 def Destructors.Pos.nesting {α : Type} {k' : Nat} {d : Name} {p q ς : Grading.Grade}
     {ps : List Parameter} :
@@ -425,8 +425,8 @@ def Destructors.Pos.nesting {α : Type} {k' : Nat} {d : Name} {p q ς : Grading.
       {Θ : Telescope k' Ξ ps} → {B : Term k' (Ξ.extend ps.length)} →
       {ψ : ResultOwnership Grading.Grade ps.length} → Destructors.Pos d p q ς ds Ξ Θ B ψ →
         Nesting α Γ → Nesting α Ξ
-  | _, _, _, _, _, _, _, .here, ν => ν
-  | _, _, _, _, _, _, _, .there h, ν => h.nesting (Nesting.lift @ν)
+  | _, _, _, _, _, _, _, .here, Λ => Λ
+  | _, _, _, _, _, _, _, .there h, Λ => h.nesting (Nesting.lift @Λ)
 
 /-! ## Recursive Fields
 
@@ -457,7 +457,7 @@ theorem Telescope.nestAt_eq_direct {Γ : Scope} {names : List Name} {D : Name} :
   | _ :: _, .cons _ _ A _, 0 => Term.blockNest_eq_direct A
   | _ :: _, .cons _ _ _ Θ, i + 1 => Telescope.nestAt_eq_direct Θ i
 
-/-- The type of the block that a field whose type has the nesting `ν` is a recursive field of: the
+/-- The type of the block that a field whose type has the nesting `λ` is a recursive field of: the
 type that its position holds, and none for the other nestings. -/
 def Nest.blockName : Nest Name → Option Name
   | .direct D => some D

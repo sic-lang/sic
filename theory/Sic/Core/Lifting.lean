@@ -208,9 +208,9 @@ The name of a lifting is a name of the signature that the type lifted and the po
 parameters lifted determine, and its level joins the level of the type lifted to those of its
 motives. -/
 
-/-- `F^Π`: the name of the lifting of the type `F` at the set `Π` of its parameters at the positions
-`S`, in order, a name of the signature that `F` and `S` determine. -/
-def Lifting.name (F : Name) (S : List Nat) : Name := .lifting F S
+/-- `D^Π`: the name of the lifting of the type `D` at the set `Π` of its parameters at the positions
+`S`, in order, a name of the signature that `D` and `S` determine. -/
+def Lifting.name (D : Name) (S : List Nat) : Name := .lifting D S
 
 theorem Lifting.name_inj {D F : Name} {S' S : List Nat}
     (h : Lifting.name D S' = Lifting.name F S) : D = F ∧ S' = S := by
@@ -306,7 +306,7 @@ gives. -/
 
 /-- The number of the grade variables of the lifting of a type of the type declaration `decl` at its
 parameters at the positions `S`: those of `decl`, the grade `r` of the recursor, the requirement
-`ς`, and the factor `φ_Y` and the ownership `χ_Y` of the results that are the motive of each
+`ς`, and the factor `π_Y` and the ownership `χ_Y` of the results that are the motive of each
 parameter `Y` of `S`. -/
 abbrev TypeDeclaration.liftingGrades (decl : TypeDeclaration) (S : List Nat) : Nat :=
   decl.grades + (2 + 2 * S.length)
@@ -354,11 +354,11 @@ lifting. -/
 def Lifting.motiveLevel (k : Nat) (S : List Nat) (i : Nat) : Level (k + S.length) :=
   if h : S.idxOf i < S.length then .var (Fin.natAdd k ⟨S.idxOf i, h⟩) else .zero
 
-/-- `φ_Y` (`o = 0`) or `χ_Y` (`o = 1`): the factor or the ownership of the results that are the
+/-- `π_Y` (`b = 0`) or `χ_Y` (`b = 1`): the factor or the ownership of the results that are the
 motive of the parameter at a position of `S`, at an instance `I` of the variables of the lifting. -/
 def Lifting.motiveGrade {j g : Nat} (S : List Nat) (I : Instance j (g + (2 + 2 * S.length)))
-    (o : Fin 2) (i : Nat) : Grade :=
-  if h : S.idxOf i < S.length then I.grades (Fin.natAdd g ⟨2 + 2 * S.idxOf i + o, by omega⟩)
+    (b : Fin 2) (i : Nat) : Grade :=
+  if h : S.idxOf i < S.length then I.grades (Fin.natAdd g ⟨2 + 2 * S.idxOf i + b, by omega⟩)
   else .unrestrictedUnrestricted
 
 /-- The level, the factor and the ownership of the motive of the parameter at a position of `S`, in
@@ -377,19 +377,19 @@ def TypeDeclaration.liftingScope (decl : TypeDeclaration) (S : List Nat)
     Lifting (decl.levels + S.length) (.var :: decl.scope.lifted S) (.var :: decl.scope) :=
   (Lifting.base S (decl.liftingMotive S I) decl.scope).lift
 
-/-- The instance `F.{s̄; l̄; p̄} ā` of the type `F` of the type declaration at its variables, among
+/-- The instance `D.{s̄; l̄; p̄} ā` of the type `D` of the type declaration at its variables, among
 those of its lifting, of which the parameter `y` is a term. -/
-def TypeDeclaration.liftedInstance {Γ : Scope} (decl : TypeDeclaration) (F : Name) (n : Nat)
+def TypeDeclaration.liftedInstance {Γ : Scope} (decl : TypeDeclaration) (D : Name) (n : Nat)
     (I : Instance decl.sorts decl.grades) (as : InstanceArgs (decl.levels + n) Γ decl.scope) :
     Term (decl.levels + n) Γ :=
-  .inst F (List.ofFn I.sorts) (List.ofFn (Level.lifted n)) (List.ofFn I.grades) as
+  .inst D (List.ofFn I.sorts) (List.ofFn (Level.lifted n)) (List.ofFn I.grades) as
 
 /-- `x̄. y.(T.d)(x̄)`: the observation of the parameter `y` of a lifting by the destructor `d` of
-the type `F` that it lifts, in the scope of the parameters of `F` extended by `y`. -/
-def TypeDeclaration.liftedObservation (decl : TypeDeclaration) (F : Name) (n : Nat)
+the type `D` that it lifts, in the scope of the parameters of `D` extended by `y`. -/
+def TypeDeclaration.liftedObservation (decl : TypeDeclaration) (D : Name) (n : Nat)
     (I : Instance decl.sorts decl.grades) (d : Name) (ps : List Parameter) :
     Term (decl.levels + n) (Scope.extend (.var :: decl.scope) ps.length) :=
-  Term.observation F (List.ofFn I.sorts) (List.ofFn (Level.lifted n)) (List.ofFn I.grades)
+  Term.observation D (List.ofFn I.sorts) (List.ofFn (Level.lifted n)) (List.ofFn I.grades)
     ((InstanceArgs.identity decl.scope).rename Ren.weaken) (.var₀ .zero) d ps
 
 /-- The sort of the lifting of a type of the type declaration `decl` at its parameters at the
@@ -407,25 +407,25 @@ abbrev TypeDeclaration.LiftingBody (decl : TypeDeclaration) (S : List Nat) (ns :
   Instance (decl.sorts + 1) (decl.liftingGrades S) →
     Destructors (decl.levels + S.length) (.var :: decl.scope.lifted S) ns
 
-/-- `F^Π ≔ body`: the codata type of the lifting of the type `F` of `decl` at its parameters at the
+/-- `D^Π ≔ body`: the codata type of the lifting of the type `D` of `decl` at its parameters at the
 positions `S`, of destructors `body`, which uses its parameters with the least grades and is
 strictly positive in none of them. -/
-def TypeDeclaration.liftingType (decl : TypeDeclaration) (F : Name) (S : List Nat)
+def TypeDeclaration.liftingType (decl : TypeDeclaration) (D : Name) (S : List Nat)
     {ns : List Name} (body : decl.LiftingBody S ns) :
     CodataType (decl.sorts + 1) (decl.liftingGrades S) (decl.levels + S.length)
       (.var :: decl.scope.lifted S) where
-  name := Lifting.name F S
+  name := Lifting.name D S
   usage := fun _ _ => .unrestrictedUnrestricted
   positive := fun _ => false
   destructors := ns
   body := body
 
-/-- `F^Π`: the lifting of the type `F` of the type declaration `decl` at its parameters at the
+/-- `D^Π`: the lifting of the type `D` of the type declaration `decl` at its parameters at the
 positions `S`, with the destructors `d̄'`, whose names are `ns`: a block of one codata type, over
 the variables of `decl` and those that the lifting adds, whose parameters are those of `decl`, each
-parameter of `S` followed by its motive, and a term `y` of `F` at these parameters.
+parameter of `S` followed by its motive, and a term `y` of `D` at these parameters.
 RFC: `\mathsf{lifting}_{\mathcal{D}}` -/
-def TypeDeclaration.lifting (decl : TypeDeclaration) (F : Name) (S : List Nat) (ns : List Name)
+def TypeDeclaration.lifting (decl : TypeDeclaration) (D : Name) (S : List Nat) (ns : List Name)
     (body : decl.LiftingBody S ns) : TypeDeclaration where
   sorts := decl.sorts + 1
   levels := decl.levels + S.length
@@ -436,11 +436,11 @@ def TypeDeclaration.lifting (decl : TypeDeclaration) (F : Name) (S : List Nat) (
     .var
       (((decl.params I.lifted).substLevels (Level.lifted S.length)).lifted S
         (I.sorts (Fin.last decl.sorts)) (decl.liftingMotive S I))
-      (decl.liftedInstance F S.length I.lifted
+      (decl.liftedInstance D S.length I.lifted
         ((InstanceArgs.identity decl.scope).rename
           (Lifting.base S (decl.liftingMotive S I) decl.scope).ren))
   sort := decl.liftingSort S
-  body := .codata [decl.liftingType F S body]
+  body := .codata [decl.liftingType D S body]
 
 theorem Signature.hasCodataType_lifting {sig : Signature} {decl : TypeDeclaration} {F : Name}
     {S : List Nat} {ns : List Name} {body : decl.LiftingBody S ns}
@@ -537,7 +537,7 @@ mutual
 
 /--
 `Σ ⊢ A ↑_λ u = A' : (s_C)_l ▷ π; χ'`: the type `A'`, of the level `l`, is the type `A`, whose
-nesting is `n`, lifted at the term `e` of `A`, and the recursive result that it is the type of has
+nesting is `λ`, lifted at the term `u` of `A`, and the recursive result that it is the type of has
 the factor `π` and the ownership `χ'`, which `m` gathers, where `ρ` gives the variables and the
 types of the block lifted, their motives and what these give the results, and `v` the variables of
 the lifting.
@@ -547,25 +547,25 @@ inductive Term.Lifts (sig : Signature) (v : Lifting.Variables) :
       Lifting.Result k → Prop where
   /-- A variable lifted, at arguments: its motive, at these arguments and at the term.
   RFC: `\uparrow_X` -/
-  | var {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {e : Term k Γ'} {a : Scope.Entry} {x : Var Γ a}
+  | var {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {u : Term k Γ'} {a : Scope.Entry} {x : Var Γ a}
       {y : Var Γ' a.motive} {m : Lifting.Result k} {ts : Args k Γ a.params}
       (hx : ρ.motive x = some (y, m)) (hts : ts.AvoidsLifted ρ) :
-      Term.Lifts sig v ρ .plain e (.var x ts) (.var y ((ts.rename ρ.ren).snoc e)) m
+      Term.Lifts sig v ρ .plain u (.var x ts) (.var y ((ts.rename ρ.ren).snoc u)) m
   /-- An instance of a type of the block lifted, at a position that holds this type: the motive of
   this type at the term, of the factor `11ᵖ`, since its recursive result runs the recursor once.
   The position tells that the instance is the one that the motive is over, which a well-formed
   declaration ensures, so the rule does not compare them.
   RFC: `\uparrow_T` -/
-  | block {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {e : Term k Γ'} {Δ : Scope} {D : Name}
+  | block {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {u : Term k Γ'} {Δ : Scope} {D : Name}
       {qs : List Quality} {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ}
       {b : Lifting.BlockMotive k Γ' Γ} (hD : ρ.block D = some b) :
-      Term.Lifts sig v ρ (.direct D) e (.inst D qs ls ps as) (b.motive.subst₀ (Subst₀.single e))
+      Term.Lifts sig v ρ (.direct D) u (.inst D qs ls ps as) (b.motive.subst₀ (Subst₀.single u))
         ⟨b.level, .linearLinear, b.ownership⟩
   /-- An instance of a declared type of which an argument at least is lifted: the instance of the
   lifting of this type at the parameters of these arguments, at these arguments lifted and at the
   term, of the ownership `11ᵖ`, since its recursive result is a new value, a corecursor.
   RFC: `\uparrow_D` -/
-  | inst {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {n : Nest Name} {e : Term k Γ'}
+  | inst {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {n : Nest Name} {u : Term k Γ'}
       {decl : TypeDeclaration} {Δ' : Scope}
       {D : Name} {qs : List Quality} {ls : List (Level k)} {ms : List (Lifting.Result k)}
       {ps : List Grade}
@@ -579,18 +579,18 @@ inductive Term.Lifts (sig : Signature) (v : Lifting.Variables) :
       (hL : .typeDeclaration (decl.lifting D S ns body) ∈ sig)
       (hπ : Term.Factor sig ρ
         (.inst (Lifting.name D S) (qs ++ [v.quality]) (ls ++ ms.map (·.level)) (v.grades ps ms)
-          (.snoc (e := .var) as' e)) π) :
-      Term.Lifts sig v ρ n e (.inst D qs ls ps as)
+          (.snoc (e := .var) as' u)) π) :
+      Term.Lifts sig v ρ n u (.inst D qs ls ps as)
         (.inst (Lifting.name D S) (qs ++ [v.quality]) (ls ++ ms.map (·.level)) (v.grades ps ms)
-          (.snoc (e := .var) as' e))
+          (.snoc (e := .var) as' u))
         ⟨((decl.sort hqp.inst).level.subst (ls.getFin hl)).joins (ms.map (·.level)),
           π, .linearLinear⟩
 
-/-- `Σ ⊢ ā ↑_λ̄ = (Π'; l̄; ḡ; ā')`: the arguments `ā'` are the arguments `ā` of an instance lifted,
-whose nestings are `ns`, the last one first, and none for the arguments after those of `ns`, `S` the
-positions of the parameters `Π'` whose arguments are lifted, in order, and `m̄` the levels `l̄` of
-these arguments lifted and the factors and the ownerships `ḡ` of the recursive results that they are
-the types of. -/
+/-- `Σ ⊢ ā ↑_λ̄ = (Π'; l̄; π̄, χ̄; ā')`: the arguments `ā'` are the arguments `ā` of an instance
+lifted, whose nestings are `ns`, the last one first, and none for the arguments after those of `ns`,
+`S` the positions of the parameters `Π'` whose arguments are lifted, in order, and `m̄` the levels
+`l̄` of these arguments lifted and the factors `π̄` and the ownerships `χ̄` of the recursive results
+that they are the types of. -/
 inductive InstanceArgs.Lifts (sig : Signature) (v : Lifting.Variables) :
     {Γ' Γ : Scope} → Lifting k Γ' Γ → List (Nest Name) → {Δ : Scope} → InstanceArgs k Γ Δ →
       List Nat → List (Lifting.Result k) → {Δ' : Scope} → InstanceArgs k Γ' Δ' → Prop where
@@ -710,26 +710,26 @@ inductive Destructors.Lifts {Γ₀ : Scope} (sig : Signature) (v : Lifting.Varia
 A signature holds a lifting when it declares it with the destructors that the relation gives the
 destructors of the type lifted. -/
 
-/-- `Σ; 𝒟 ⊢ D ↑_Π d̄'`: the destructors `d̄'` are those of the lifting of the type `F` of the type
+/-- `Σ; 𝒟 ⊢ D ↑_Π d̄'`: the destructors `d̄'` are those of the lifting of the type `D` of the type
 declaration `decl` at its parameters at the positions `S`.
 RFC: `\uparrow_{\mathcal{D}}` -/
-def TypeDeclaration.Lifts (sig : Signature) (decl : TypeDeclaration) (F : Name) (S : List Nat)
+def TypeDeclaration.Lifts (sig : Signature) (decl : TypeDeclaration) (D : Name) (S : List Nat)
     {ns : List Name}
     (body : decl.LiftingBody S ns) : Prop :=
-  ∃ T ∈ decl.codataTypes, T.name = F ∧
+  ∃ T ∈ decl.codataTypes, T.name = D ∧
     ∀ I : Instance (decl.sorts + 1) (decl.liftingGrades S),
       Destructors.Lifts sig I.liftingVariables (decl.liftingSort S I)
-        (decl.liftedObservation F S.length I.lifted) (decl.liftingScope S I)
+        (decl.liftedObservation D S.length I.lifted) (decl.liftingScope S I)
         ((InstanceArgs.identity decl.scope).rename Ren.weaken).toSubst
         ((T.body I.lifted).substLevels (Level.lifted S.length)) (body I)
 
-/-- `F^Π ∈ Σ`: the signature holds the lifting of its codata type `F` at its parameters at the
+/-- `D^Π ∈ Σ`: the signature holds the lifting of its codata type `D` at its parameters at the
 positions `S`.
 RFC: `\in_{\uparrow}` -/
-def Signature.HasLifting (sig : Signature) (F : Name) (S : List Nat) : Prop :=
+def Signature.HasLifting (sig : Signature) (D : Name) (S : List Nat) : Prop :=
   ∃ (decl : TypeDeclaration) (ns : List Name)
     (body : decl.LiftingBody S ns),
-    .typeDeclaration decl ∈ sig ∧ decl.Lifts sig F S body ∧
-      .typeDeclaration (decl.lifting F S ns body) ∈ sig
+    .typeDeclaration decl ∈ sig ∧ decl.Lifts sig D S body ∧
+      .typeDeclaration (decl.lifting D S ns body) ∈ sig
 
 end Sic.Core

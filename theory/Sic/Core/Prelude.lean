@@ -168,7 +168,7 @@ The packing commutes with the renamings and the substitutions. -/
 
 variable {k : Nat}
 
-/-- `level_κ̄(l) = l₁ ⊔ (… ⊔ (lₐ ⊔ l))`: the level of the packing of a telescope whose entries live
+/-- `level_κ̄(l) = l₁ ⊔ (… ⊔ (lₙ ⊔ l))`: the level of the packing of a telescope whose entries live
 in the sorts `κ̄`, of levels `l̄`, below the level `l`.
 RFC: `\mathsf{level}_{\bar\kappa}` -/
 def Telescope.packLevel (κs : List (Universe k)) (l : Level k) : Level k :=
@@ -280,8 +280,8 @@ theorem Args.pack_rename : {Γ Δ : Scope} → {ps : List Parameter} → (α : R
 A term of a packing unpacks into the terms of the entries, by a recursor on each pair and then on
 the unit, which commutes with the substitutions. -/
 
-/-- `unpack_r u : ⟨Θ⟩_{κ̄; l} return C : κ with b`: the term `b`, over the variables of the
-telescope `Θ`, at the terms that the packed term `u` holds, by a recursor on each pair, then on the
+/-- `unpack_r t : ⟨Θ⟩_{κ̄; l} return C : κ with u`: the term `u`, over the variables of the
+telescope `Θ`, at the terms that the packed term `t` holds, by a recursor on each pair, then on the
 unit, each using its term with the grade `r`, with the motive `C` of the sort `κ`, which does not
 depend on the term eliminated; the pair and the unit have no nested field, and these recursors carry
 the ownership `11ᵖ` for the results of such fields.
@@ -294,15 +294,15 @@ def Term.unpack (r : Grade) : {Γ : Scope} → {ps : List Parameter} → Term k 
     Telescope k Γ ps → List (Universe k) → Level k → Universe k → Term k Γ →
     Term k (Γ.extend ps.length) →
       Term k Γ
-  | _, [], u, .nil, _, l, κ, C, b =>
-    .recursor r Grade.one Grade.one "Unit" [] [l] [] .nil u κ (.cons 0 (C.rename Ren.weaken) .nil)
-      (.cons 0 0 #v[] b .nil)
-  | _, _ :: ps, u, .cons _ p A Θ, κs, l, κ, C, b =>
+  | _, [], t, .nil, _, l, κ, C, u =>
+    .recursor r Grade.one Grade.one "Unit" [] [l] [] .nil t κ (.cons 0 (C.rename Ren.weaken) .nil)
+      (.cons 0 0 #v[] u .nil)
+  | _, _ :: ps, t, .cons _ p A Θ, κs, l, κ, C, u =>
     .recursor r Grade.one Grade.one "Pair" [(κs.headD ⟨.type, l⟩).quality]
       [(κs.headD ⟨.type, l⟩).level, Telescope.packLevel κs.tail l] [p.usage, p.requirement]
-      (Prelude.pairArgs A (Θ.pack κs.tail l)) u κ (.cons 0 (C.rename Ren.weaken) .nil)
+      (Prelude.pairArgs A (Θ.pack κs.tail l)) t κ (.cons 0 (C.rename Ren.weaken) .nil)
       (.cons 2 0 #v[] (Term.unpack r (.var₀ .zero) (Θ.rename Ren.weaken) κs.tail l κ
-        (C.rename (Ren.weakenN 2)) (b.rename (Ren.liftN ps.length Ren.weaken))) .nil)
+        (C.rename (Ren.weakenN 2)) (u.rename (Ren.liftN ps.length Ren.weaken))) .nil)
 
 theorem Term.unpack_subst₀ (r : Grade) : {Γ Δ : Scope} → {ps : List Parameter} →
     (σ : Subst₀ k Γ Δ) → (u : Term k Δ) → (Θ : Telescope k Δ ps) → (κs : List (Universe k)) →
@@ -461,11 +461,11 @@ theorem Term.unpack_subst (r : Grade) : {Γ Δ : Scope} → {ps : List Parameter
 A term over a term of a packing, at the packing of the variables of the telescope, unpacks the pair
 of the first entry into this entry and the packing of the rest. -/
 
-/-- `e[⟨x̄⟩ / z]`: the term `e`, over a term `z` of the packing of the telescope `Θ`, at the packing
+/-- `t[⟨x̄⟩ / z]`: the term `t`, over a term `z` of the packing of the telescope `Θ`, at the packing
 of the variables of `Θ`, under them. -/
-def Term.atPack {Γ : Scope} {ps : List Parameter} (e : Term k (.var :: Γ)) (Θ : Telescope k Γ ps)
+def Term.atPack {Γ : Scope} {ps : List Parameter} (t : Term k (.var :: Γ)) (Θ : Telescope k Γ ps)
     (κs : List (Universe k)) (l : Level k) : Term k (Γ.extend ps.length) :=
-  (e.rename (Ren.lift (Ren.weakenN ps.length))).subst₀
+  (t.rename (Ren.lift (Ren.weakenN ps.length))).subst₀
     (Subst₀.single ((Args.bound ps).pack (Θ.rename (Ren.weakenN ps.length)) κs l))
 
 theorem Term.atPack_pair {Γ : Scope} {p : Parameter} {ps : List Parameter} (q : Grade)
@@ -677,9 +677,9 @@ def Term.branchResult {k' : Nat} {Ψ Γ : Scope} (names : List Name) (B : Term k
     | none => T
     | some ⟨_, S, κs⟩ => Term.positions κ r χ S κs T
 
-/-- `resume(v)`: the position `v` of a corecursor of the grade `r` of the instance
+/-- `resume(t)`: the position `t` of a corecursor of the grade `r` of the instance
 `T = D.{s̄; l̄; p̄} ā` of the sort `κ`, with the states `Ss` and the branches `gs`, the state of `D`
-being `Θ`, whose entries live in the sorts `κ̄`, resumed: a recursor on `v`, which unpacks a new
+being `Θ`, whose entries live in the sorts `κ̄`, resumed: a recursor on `t`, which unpacks a new
 state into the corecursor of `T` from it, and gives a term already built itself; the type of the
 positions has no nested field, and this recursor carries the ownership `11ᵖ` for the results of such
 fields.
@@ -687,11 +687,11 @@ RFC: `\mathsf{resume}` -/
 def Term.resume {Γ Δ : Scope} {ps' : List Parameter} (r : Grade) (D : Name) (qs : List Quality)
     (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Γ Δ) (Ss : States k Γ)
     (gs : DestructorBranches k Γ) (κ : Universe k) (χ : Grade) (S : Telescope k Γ ps')
-    (κs : List (Universe k)) (v : Term k Γ) : Term k Γ :=
+    (κs : List (Universe k)) (t : Term k Γ) : Term k Γ :=
   .recursor Grade.one Grade.one Grade.one "Step" [κ.quality]
     [Telescope.packLevel κs (Telescope.packLevel κs .zero), κ.level]
     [r, Prelude.doneGrade κ.quality, χ]
-    (Prelude.stepArgs (S.pack κs (Telescope.packLevel κs .zero)) (.inst D qs ls ps as)) v κ
+    (Prelude.stepArgs (S.pack κs (Telescope.packLevel κs .zero)) (.inst D qs ls ps as)) t κ
     (.cons 0 ((Term.inst D qs ls ps as).rename Ren.weaken) .nil)
     (.cons 1 0 #v[] (Term.unpack r (.var₀ .zero) (S.rename Ren.weaken) κs
         (Telescope.packLevel κs .zero) κ ((Term.inst D qs ls ps as).rename Ren.weaken)
@@ -702,19 +702,19 @@ def Term.resume {Γ Δ : Scope} {ps' : List Parameter} (r : Grade) (D : Name) (q
 /-- The observation of a corecursor of the grade `r` of the instance `D'.{s̄; l̄; p̄} ā`, of the
 sort `κ`, with the states `Ss` and the branches `gs`, by a destructor whose result is an instance of
 the type `rec` of the block whose names are `names`, if any, and the constant of the ownership of
-whose result is `χ`, at the branch `v` at the state and the arguments, resumed if the destructor is
+whose result is `χ`, at the branch `t` at the state and the arguments, resumed if the destructor is
 recursive.
 RFC: `\mathsf{resume}_B` -/
 def Term.observed {Γ Δ : Scope} (names : List Name) (rec : Option Name) (r : Grade)
     (qs : List Quality) (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Γ Δ)
-    (Ss : States k Γ) (gs : DestructorBranches k Γ) (κ : Universe k) (χ : Grade) (v : Term k Γ) :
+    (Ss : States k Γ) (gs : DestructorBranches k Γ) (κ : Universe k) (χ : Grade) (t : Term k Γ) :
     Term k Γ :=
   match rec with
-  | none => v
+  | none => t
   | some D =>
     match Ss.stateOf names D with
-    | none => v
-    | some ⟨_, S, κs⟩ => Term.resume r D qs ls ps as Ss gs κ χ S κs v
+    | none => t
+    | some ⟨_, S, κs⟩ => Term.resume r D qs ls ps as Ss gs κ χ S κs t
 
 /-! ### Commutation of the Positions with the Substitutions
 
