@@ -91,9 +91,10 @@ def Nest.motive : Nest Shape.Motive → Option Shape.Motive
 
 mutual
 
-/-- The shape of the recursive result of a term of the type `A`, whose nesting is `n`, where
+/-- The shape of the recursive result of a term of the type `A`, whose nesting is `λ`, where
 `lookup` gives the shapes of the liftings, `block` the shapes of the types of the block and `Λ`
 those of the variables lifted, as `Term.Lifts` lifts it.
+The binder `n` stands for `λ`.
 RFC: `\mathsf{shape}_A` -/
 def Term.shape (v : Lifting.Variables) (lookup : Shape.Lookup) (block : Name → Option Shape.Motive)
     {Γ : Scope} (Λ : Nesting Shape.Motive Γ) (n : Nest Name) : Term k Γ → Option Shape.Motive
@@ -109,7 +110,7 @@ def Term.shape (v : Lifting.Variables) (lookup : Shape.Lookup) (block : Name →
 termination_by structural A => A
 
 /-- The positions and the shapes of the arguments `ā` of an instance that are lifted, whose nestings
-are `ns`, the last one first, the first argument first, as `InstanceArgs.Lifts` lifts them.
+are `λ̄`, the last one first, the first argument first, as `InstanceArgs.Lifts` lifts them.
 The position of an argument is the number of the arguments before it.
 RFC: `\mathsf{shape}_{\bar a}` -/
 def InstanceArgs.shapes (v : Lifting.Variables) (lookup : Shape.Lookup)

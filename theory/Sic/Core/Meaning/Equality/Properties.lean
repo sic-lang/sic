@@ -1799,7 +1799,8 @@ theorem FieldRel.atArgs_eq {sig : Signature} {ι : Interpretation} {n : Nat} (hd
     exact FieldRel.unique hd ih hF' _ _ hF
 
 /-- The equality of the terms of the types `A t̄` at the arguments `t̄` of a telescope, by the graph
-of the nestings at the nesting `τ`, indexed by the terms of the arguments. -/
+of the nestings at the nesting `λ`, indexed by the terms of the arguments.
+The binder `τ` stands for `λ`. -/
 def NestRel.atArgs (sig : Signature) (ι : Interpretation) (n : Nat) (sT s : Quality)
     (τ : Nest NestLeaf) {ps : List Parameter} (A : Args 0 [] ps → Term 0 []) :
     Terms 0 [] → TermRel :=

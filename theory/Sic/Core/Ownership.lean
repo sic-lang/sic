@@ -63,8 +63,9 @@ def Nest.resultOwnership (p : Grade) : Nest Name → Grade
   | _ => p
 
 /-- `own_p(λ̄)`: the ownerships of the values of the recursive results of the fields whose types
-have the nestings `ns`, those of the recursive and of the nested fields, in order, in a branch of a
+have the nestings `λ̄`, those of the recursive and of the nested fields, in order, in a branch of a
 recursor of the ownership `p`.
+The binder `ns` stands for `λ̄`.
 RFC: `\mathsf{own}_{\bar\lambda}` -/
 def Telescope.resultOwnerships (p : Grade) (ns : List (Nest Name)) : List Grade :=
   ns.filterMap fun n => if n.isPlain then none else some (n.resultOwnership p)

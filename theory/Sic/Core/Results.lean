@@ -99,7 +99,7 @@ The types of the recursive results follow the nesting of the fields, one for eac
 nesting has a position. -/
 
 /--
-The recursive results `Θ'` of the fields `x̄`, whose types are `Ā`, whose nestings are `ns` and
+The recursive results `Θ'` of the fields `x̄`, whose types are `Ā`, whose nestings are `λ̄` and
 whose entries have the parameters `ps`, in a signature, where `ρ` gives the types of the block their
 motives and `v` the variables of the liftings, with their factors `πs`, which multiply the uses of
 the results.
@@ -173,7 +173,7 @@ The grades of the recursive results are read at the positions of the fields that
 extend the vectors of grades of a branch. -/
 
 /-- `e_b`: the grade of the recursive result of the field at each position `b` of the fields whose
-nestings are `ns`, the first field at `0`, read from the grades `es` of the recursive results in
+nestings are `λ̄`, the first field at `0`, read from the grades `es` of the recursive results in
 order. -/
 def Telescope.resultGrades : List (Nest Name) → List Grade → Nat → Grade
   | .plain :: _, _, 0 => Grade.zero
@@ -233,7 +233,8 @@ theorem Telescope.resultGrades_of_index {ns : List (Nest Name)} {es πs : List G
 
 /-- `γ • e_{b₁} • … • e_{bₙ}`: the vector `γ` extended by the grade `e b` of the recursive result
 of each field that has one, at its position `b` in the fields whose entries have the parameters `ps`
-and whose nestings are `ns`, the first field at `0`, in order.
+and whose nestings are `λ̄`, the first field at `0`, in order.
+The binder `ns` stands for `λ̄`.
 Its counterpart in ADE applies once for each variable.
 
 ADE: [`_∙_`][ADE], in `Graded/Context.agda`. -/
@@ -261,7 +262,7 @@ theorem _root_.Sic.Grading.GradeVector.extendResults_resultGrades {Γ : Scope} :
   | _, .inst _ :: _, [], _ => rfl
 
 /-- `e_{b₁} + … + e_{bₙ}`: the sum of the grades `e b` of the recursive results of the fields whose
-nestings `ns` have a position, at their positions `b`, the first field at `0`. -/
+nestings `λ̄` have a position, at their positions `b`, the first field at `0`. -/
 def Telescope.resultSum (e : Nat → Grade) : List (Nest Name) → Grade
   | [] => Grade.zero
   | .plain :: ns => Telescope.resultSum (fun b => e (b + 1)) ns
@@ -273,7 +274,7 @@ The terms of the recursive results follow their types: the recursor on a recursi
 corecursor of the lifting on a nested field. -/
 
 /--
-The recursive result `t'` of the term `t` of the type `A`, whose nesting is `n`, in a signature,
+The recursive result `t'` of the term `t` of the type `A`, whose nesting is `λ`, in a signature,
 where `ℱ` gives each type `D` of the block the result `z. ℱ(D, z)` of a term `z` of this type, `ρ`
 the motives of these types and `v` the variables of the liftings.
 -/
@@ -348,7 +349,7 @@ theorem Telescope.get_typesAt_isSome {Γ : Scope} : {ps : List Parameter} →
 
 /--
 The recursive results `t̄'` of the terms `t̄` of fields, whose types are `Ā`, whose nestings are
-`ns` and whose entries have the parameters `ps`, in a signature, where `ℱ` gives each type `D` of
+`λ̄` and whose entries have the parameters `ps`, in a signature, where `ℱ` gives each type `D` of
 the block the result `z. ℱ(D, z)` of a term of this type: the arguments of the telescope of the
 recursive results.
 -/

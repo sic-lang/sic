@@ -78,12 +78,13 @@ def RunResultLeaf (D : Name) (x : RunNestLeaf) : Prop :=
       H₁.Extends H₂ ∧
       RunsAs sig ι P H₂ ((φ D).subst₀ (Subst₀.single t)) w (b.motive.subst₀ (Subst₀.single t))
 
-/-- The recursive result `e` of the closed term `t` of the type `A`, whose nesting is `ν`, at run
+/-- The recursive result `e` of the closed term `t` of the type `A`, whose nesting is `λ`, at run
 time: when `A` lifted at `t` is a type with a relation of run time, of which `e` is a term, the body
 of the shape of `A`, on a path that runs to an address that `Q` relates to `t` when the recursor and
 the factor of the shape are used at run time, gives a value related to `e` at `A` lifted, in any
 environment that binds the variables of the branches renamed as `E₀` binds them, from any heap that
-extends the heap `Hb` in which the cells of `E₀` live. -/
+extends the heap `Hb` in which the cells of `E₀` live.
+The binder `ν` stands for `λ`. -/
 def NestedRunsAt (ν : Nest Name) (A t : Term 0 []) (Q : RunRel) : Prop :=
   ∀ (e A' : Term 0 []) (mr : Lifting.Result 0) (ms : Shape.Motive),
     Term.NestedResult sig v ρ₁ φ ν A t e → Term.Lifts sig v ρ₁ ν t A A' mr →

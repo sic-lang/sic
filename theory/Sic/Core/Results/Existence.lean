@@ -46,8 +46,9 @@ variable {k : Nat} {sig sig₁ : Signature} {v : Lifting.Variables}
 A type has results when each of its terms, under each substitution of its lifting, has a recursive
 result, which the substitutions, the lifts and the weakenings of the type keep. -/
 
-/-- Each term of the type `A`, whose nesting is `n`, substituted by a substitution of its lifting
-`ρ`, has a recursive result, whatever the results of the terms of the types of the block are. -/
+/-- Each term of the type `A`, whose nesting is `λ`, substituted by a substitution of its lifting
+`ρ`, has a recursive result, whatever the results of the terms of the types of the block are.
+The binder `n` stands for `λ`. -/
 def Term.HasResult (sig : Signature) (v : Lifting.Variables) {Γ' Γ : Scope} (ρ : Lifting k Γ' Γ)
     (n : Nest Name) (A : Term k Γ) : Prop :=
   ∀ (Γ₂ : Scope) (θ : Subst k Γ₂ Γ) (θ' : Subst k Γ₂ Γ') (ρ₂ : Lifting k Γ₂ Γ₂),

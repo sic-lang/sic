@@ -587,7 +587,7 @@ inductive Term.Lifts (sig : Signature) (v : Lifting.Variables) :
           π, .linearLinear⟩
 
 /-- `Σ ⊢ ā ↑_λ̄ = (Π'; l̄; π̄, χ̄; ā')`: the arguments `ā'` are the arguments `ā` of an instance
-lifted, whose nestings are `ns`, the last one first, and none for the arguments after those of `ns`,
+lifted, whose nestings are `λ̄`, the last one first, and none for the arguments after those of `λ̄`,
 `S` the positions of the parameters `Π'` whose arguments are lifted, in order, and `m̄` the levels
 `l̄` of these arguments lifted and the factors `π̄` and the ownerships `χ̄` of the recursive results
 that they are the types of. -/

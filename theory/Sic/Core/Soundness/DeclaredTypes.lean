@@ -915,7 +915,7 @@ theorem TelRel.recRel (hd : sig.Distinct) {n : Nat} {s : Quality} {Rf : Name →
           cases hF with
           | direct _ _ => exact ⟨htu, ih⟩
 
-/-- The terms `ts₁` and `ts₂` of the fields of the closed telescope `Θ`, whose nestings are `ns`,
+/-- The terms `ts₁` and `ts₂` of the fields of the closed telescope `Θ`, whose nestings are `λ̄`,
 are related, at each field whose nesting has a position, by an equality that the graph of the
 nestings of the sort of the quality `s` at the level `n` gives the type of the field, at the terms
 `ts₁` of the fields before it, where `L` gives each type of the block its closed instance and the

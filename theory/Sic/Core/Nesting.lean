@@ -307,16 +307,17 @@ theorem Telescope.length_nest {Γ : Scope} (names : List Name) :
   | _ :: _, .cons _ _ _ Θ => congrArg (· + 1) (Telescope.length_nest names Θ)
 
 /-- The parameters of the recursive results of the fields whose entries have the parameters `ps`,
-those of the recursive and of the nested fields, whose nestings `ns` have a position, in order: each
+those of the recursive and of the nested fields, whose nestings `λ̄` have a position, in order: each
 result has the parameter of its field, which no judgment reads. -/
 def Telescope.nestResultParams : List (Nest Name) → List Parameter → List Parameter
   | .plain :: ns, _ :: ps => Telescope.nestResultParams ns ps
   | _ :: ns, p :: ps => p :: Telescope.nestResultParams ns ps
   | [], _ | _ :: _, [] => []
 
-/-- The positions of the fields whose nestings `ns` have a position, from the position `o`, in
+/-- The positions of the fields whose nestings `λ̄` have a position, from the position `o`, in
 order: the positions of the fields that have a recursive result, whose parameters
-`Telescope.nestResultParams` gives. -/
+`Telescope.nestResultParams` gives.
+The binder `ns` stands for `λ̄`. -/
 def Telescope.nestPositions (ns : List (Nest Name)) (o : Nat) : List Nat :=
   (ns.zipIdx o).filterMap fun y => if y.1.isPlain then none else some y.2
 
