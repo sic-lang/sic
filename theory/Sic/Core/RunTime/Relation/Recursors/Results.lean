@@ -28,10 +28,10 @@ open Sic.Grading
 
 variable {sig : Signature} {ι : Interpretation} {P : Program}
 
-/-! ## Recursive Results
+/-! ## Properties of the Recursive Results
 
-The recursive results of a branch evaluate, in order, to addresses related to them at their types,
-from the relations of the terms of the fields. -/
+A property of the recursive results of a branch reads the terms of its fields, at their addresses,
+at each field whose nesting has a position and whose result is used at run time. -/
 
 /-- `Qd` holds of the terms `ts` of the fields, at their addresses `bs`, at each recursive field of
 a type `D` of the block whose result, at its grade in `es`, is used at run time, and `Qn` at each
@@ -46,6 +46,11 @@ def Terms.RecAt (Qd : Name → Term 0 [] → Nat → Prop)
   | .inst ms :: ns, .cons A As, e :: es, .cons t ts, b :: bs =>
     (e ∉ Mode.oneOne.erased → Qn (.inst ms) A t b) ∧ Terms.RecAt Qd Qn ns As es ts bs
   | _, _, _, _, _ => True
+
+/-! ## Sorts of a Closed Telescope
+
+The walk of the recursive results reads the sorts of the entries of a closed telescope, which have
+relations of run time, and substitutes these entries one at a time. -/
 
 /-- The types of the entries of a closed telescope are terms of universes, each at every term of the
 types of the entries before it.
@@ -91,6 +96,11 @@ theorem Telescope.subst_lift_single_snoc {Γ : Scope} {ps : List Parameter} (σ 
   apply Subst.ext
   intro a x
   cases x <;> rfl
+
+/-! ## Recursive Results
+
+The recursive results of a branch evaluate, in order, to addresses related to them at their types,
+from the relations of the terms of the fields. -/
 
 theorem RunTelRel.recAt {n : Nat} {below : LevelRel.Below n} {Qd : Name → Term 0 [] → Nat → Prop}
     {Qn : Nest Name → Term 0 [] → Term 0 [] → Nat → Prop} {V : Name → Term 0 [] → Prop}
@@ -425,6 +435,10 @@ theorem Args.evalResults (hd : sig.Distinct) {v : Lifting.Variables} {ρr ϱ : M
         exact .nested hao hev hevs
       · rw [Telescope.subst_lift_single_snoc]
         exact hruns
+
+/-! ## Lengths of the Evaluations
+
+The evaluation of a list of targets gives one address for each of them. -/
 
 theorem EvalAll.length_ofList {n : Nat} {ϖ : Multiplicity} {H H' : Heap} {E : List Nat} :
     (Ms : List (Multiplicity × Target n)) → {as : List Nat} → {R : List Nat} →
