@@ -221,7 +221,8 @@ theorem RunDesRel.of_positions (hd : sig.Distinct) {n : Nat} {k' : Nat} (L : Fin
       have hA : AbstractionRel SΘ F (o d ps) (o d ps) := fun ts us hts => by
         have htt := hSp.left hts
         obtain ⟨v, hv'⟩ := hB ts htt
-        exact hv d p q ς ps _ Θ B ψ .here SΘ hΘ ts us hts v _ hv' (hF ts htt v hv')
+        exact hv d p q ς ps _ Θ B ψ .here SΘ hΘ ts us hts v _ hv'
+          ((hF ts htt v hv').qualityLe (s₂ := .type) fun h => nomatch h)
       refine ⟨hA, fun hp H' hH' ts bs hts ϖ' => ?_,
         RunDesRel.of_positions hd L ds (fun i => hN (i + 1)) (hG _ hA)
           (fun d' p' q' ς' ps' Ξ' Θ' B' ψ' hpos => hv d' p' q' ς' ps' Ξ' Θ' B' ψ' (.there hpos))
@@ -230,7 +231,8 @@ theorem RunDesRel.of_positions (hd : sig.Distinct) {n : Nat} {k' : Nat} (L : Fin
         ts.terms bs hts
       obtain ⟨v, hv'⟩ := hB ts htt
       obtain ⟨w, H'', tr, hev, hw⟩ := hr d p q ς ps _ Θ B ψ .here i SΘ RΘ hp hi hΘ hRΘ H' hH' ts bs
-        hts ⟨v, _, _, hv', hF ts htt v hv', hR ts htt v hv'⟩ ϖ'
+        hts ⟨v, _, _, hv', (hF ts htt v hv').qualityLe (s₂ := .type) (fun h => nomatch h),
+          hR ts htt v hv'⟩ ϖ'
       exact ⟨w, H'', tr, hev, RunFieldRel.of_runsAs hd (hR ts htt v hv') hv' hw⟩
 
 /-! ## Observations

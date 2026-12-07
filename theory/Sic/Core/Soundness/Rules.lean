@@ -653,8 +653,9 @@ theorem ValidEqDestructors₀.desRel (hd : sig.Distinct) {κ : Universe 0} (Rf :
     split at h
     · rename_i hr
       obtain ⟨⟨hκ, hB⟩, hds⟩ := h
-      obtain ⟨hF₁, hF₂, hBresp, hcond⟩ := FieldRel.atArgs_head hd hT₁ hκ.1 (hκ.2 Fin.elim0) hB
-      let F : Terms 0 [] → TermRel := FieldRel.atArgs sig ι κ.level.closedValue κ.quality fun ts =>
+      obtain ⟨hF₁, hF₂, hBresp, hcond⟩ :=
+        FieldRel.atArgs_head hd hT₁ (fun h => h) (hκ.2 Fin.elim0) hB
+      let F : Terms 0 [] → TermRel := FieldRel.atArgs sig ι κ.level.closedValue κ₁.quality fun ts =>
         B.subst (Subst.append θ₁ ts.toSubst)
       let G : Term 0 (Scope.extend [] ps.length) → ObsRel := Math.Rel₂.ofGraph fun f S' =>
         DesRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
@@ -681,10 +682,10 @@ theorem ValidEqDestructors₀.desRel (hd : sig.Distinct) {κ : Universe 0} (Rf :
           rw [hGeq f₁ S' h₁, hGeq f₂ S'' h₁']
           exact DesRel.unique hd ih h₂ _ _ h₂' o₁ o₂
       have hr' : (rs 0).map Rf = none := by rw [hr]; rfl
-      exact ⟨_, .cons hT₁ F (fun ts hts => (hF₁ ts hts).1) (fun ts hts => (hF₁ ts hts).2) hBresp G
-          (fun f hf => (hG f hf).1) hresp hr',
-        .cons hT₂ F (fun ts hts => (hF₂ ts hts).1) (fun ts hts => (hF₂ ts hts).2) hBresp G
-          (fun f hf => (hG f hf).2) hresp hr'⟩
+      exact ⟨_, .cons hT₁ F (fun ts hts => (hF₁ ts hts).1) (fun ts hts => (hF₁ ts hts).2) hκ.1
+          hBresp G (fun f hf => (hG f hf).1) hresp hr',
+        .cons hT₂ F (fun ts hts => (hF₂ ts hts).1) (fun ts hts => (hF₂ ts hts).2) hκ.1
+          hBresp G (fun f hf => (hG f hf).2) hresp hr'⟩
     · rename_i D hr
       obtain ⟨-, -, hds⟩ := h
       let f₀ : Term 0 (Scope.extend [] ps.length) := .sort ⟨.type, .zero⟩
@@ -725,9 +726,9 @@ theorem ValidEqDestructors₀.runDesRel (hd : sig.Distinct) (P : Program) {κ : 
     split at h
     · rename_i hr
       obtain ⟨⟨hκ, hB⟩, hds⟩ := h
-      obtain ⟨hF₁, hF₂, -, hcond⟩ := FieldRel.atArgs_head hd hT₁ hκ.1 (hκ.2 Fin.elim0) hB
+      obtain ⟨hF₁, hF₂, -, hcond⟩ := FieldRel.atArgs_head hd hT₁ (fun h => h) (hκ.2 Fin.elim0) hB
       obtain ⟨hR₁, hR₂⟩ := RunFieldRel.atArgs_head hd P hT₁ (hκ.2 Fin.elim0) hB
-      let F : Terms 0 [] → TermRel := FieldRel.atArgs sig ι κ.level.closedValue κ.quality fun ts =>
+      let F : Terms 0 [] → TermRel := FieldRel.atArgs sig ι κ.level.closedValue κ₁.quality fun ts =>
         B.subst (Subst.append θ₁ ts.toSubst)
       let R : Terms 0 [] → RunRel := RunFieldRel.atArgs sig ι P κ.level.closedValue fun ts =>
         B.subst (Subst.append θ₁ ts.toSubst)
@@ -748,9 +749,9 @@ theorem ValidEqDestructors₀.runDesRel (hd : sig.Distinct) (P : Program) {κ : 
         exact ⟨h₁, h₂⟩
       have hr' : (rs 0).map Rf = none := by rw [hr]; rfl
       exact ⟨_, .cons hi hT₁ hRT₁ F R (fun ts hts => (hF₁ ts hts).1)
-          (fun ts hts => hs ▸ (hF₁ ts hts).2) hR₁ G (fun f hf => (hG f hf).1) hr',
+          (fun ts hts => (hF₁ ts hts).2) hR₁ G (fun f hf => (hG f hf).1) hr',
         .cons hi hT₂ hRT₂ F R (fun ts hts => (hF₂ ts hts).1)
-          (fun ts hts => hs ▸ (hF₂ ts hts).2) hR₂ G (fun f hf => (hG f hf).2) hr'⟩
+          (fun ts hts => (hF₂ ts hts).2) hR₂ G (fun f hf => (hG f hf).2) hr'⟩
     · rename_i D' hr
       obtain ⟨-, -, hds⟩ := h
       let f₀ : Term 0 (Scope.extend [] ps.length) := .sort ⟨.type, .zero⟩

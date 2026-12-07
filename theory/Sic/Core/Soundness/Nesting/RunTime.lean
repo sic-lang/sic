@@ -78,10 +78,9 @@ theorem RunNestDesReads.of_plain_head (hd : sig.Distinct) {n : Nat} :
   have hSp := TelRel.isPer hd (levelRel_isPer_lt hd κ.level.closedValue)
     (fun _ => .plain) hT₁
   have hκn : κ₁.level.closedValue ≤ n := Nat.le_trans (hκ.2 Fin.elim0) hn
-  have hκs : κ₁.quality ≤ Quality.type := fun h => nomatch h
-  obtain ⟨hF₁, hF₂, -, hcond⟩ := FieldRel.atArgs_head hd hT₁ hκs hκn hB
+  obtain ⟨hF₁, hF₂, -, hcond⟩ := FieldRel.atArgs_head hd hT₁ (fun h => h) hκn hB
   obtain ⟨hR₁, hR₂⟩ := RunFieldRel.atArgs_head hd P hT₁ hκn hB
-  let F : Terms 0 [] → TermRel := FieldRel.atArgs sig ι n .type fun ts =>
+  let F : Terms 0 [] → TermRel := FieldRel.atArgs sig ι n κ₁.quality fun ts =>
     B.subst (Subst.append θ₁ ts.toSubst)
   let R : Terms 0 [] → RunRel := RunFieldRel.atArgs sig ι P n fun ts =>
     B.subst (Subst.append θ₁ ts.toSubst)

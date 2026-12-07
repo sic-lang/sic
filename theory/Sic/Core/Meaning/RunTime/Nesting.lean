@@ -368,7 +368,7 @@ theorem RunNestDesRel.to_plain {sig : Signature} {ι : Interpretation} {P : Prog
     cases h' with
     | cons hi' hΘ' hRΘ' F' R' hB' hF' hR' _ hG' _ =>
       cases hE with
-      | cons hΘE FE hBE hFE _ _ hGE _ _ =>
+      | cons hΘE FE hBE hFE _ _ _ hGE _ _ =>
         obtain rfl := Option.some.inj (hi.symm.trans hi')
         have hEE := AbstractionRel.unique_of_nestRel hd ihm hΘ hF hΘ' fun ts hts =>
           have ⟨_, hv⟩ := hB' ts hts
@@ -390,7 +390,7 @@ theorem RunNestDesRel.to_plain {sig : Signature} {ι : Interpretation} {P : Prog
     cases h' with
     | cons hi' hΘ' hRΘ' F' R' hB' hF' hR' _ hG' _ =>
       cases hE with
-      | cons hΘE FE hBE hFE _ _ hGE _ _ =>
+      | cons hΘE FE hBE hFE _ _ _ hGE _ _ =>
         obtain rfl := Option.some.inj (hi.symm.trans hi')
         have hSS := TelRel.unique hd ihm hΘ _ _ hΘ'
         have hEE := AbstractionRel.unique_of_fieldRel hd ihm hΘE hBE hFE hΘ' hF'

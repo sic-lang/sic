@@ -196,7 +196,7 @@ theorem DesRel.of_positions (hd : sig.Distinct) {n : Nat} {s : Quality} {k' : Na
     have ih := levelRel_isPer_lt (ι := ι) hd n
     cases h with
     | recursive hrs => rw [hN 0] at hrs; cases hrs
-    | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ hΘ F hB hF hBresp G hG hresp =>
+    | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ hΘ F hB hF hκ hBresp G hG hresp =>
       have hSp := TelRel.isPer hd ih (fun _ => .plain) hΘ
       have hEp := AbstractionRel.isPer hSp (fun ts hts =>
         have ⟨v, hv'⟩ := hB ts hts
@@ -204,7 +204,8 @@ theorem DesRel.of_positions (hd : sig.Distinct) {n : Nat} {s : Quality} {k' : Na
       have hA : AbstractionRel SΘ F (o₁ d ps) (o₂ d ps) := fun ts us hts => by
         have htt := hSp.left hts
         obtain ⟨v, hv''⟩ := hB ts htt
-        exact hv d p q ς ps _ Θ B ψ .here SΘ hΘ ts us hts v _ hv'' (hF ts htt v hv'')
+        exact hv d p q ς ps _ Θ B ψ .here SΘ hΘ ts us hts v _ hv''
+          ((hF ts htt v hv'').qualityLe hκ)
       have hff := hEp.left hA
       exact ⟨hA, DesRel.of_positions hd L ds (fun i => hN (i + 1)) (hG _ hff)
         fun d' p' q' ς' ps' Ξ' Θ' B' ψ' hpos => hv d' p' q' ς' ps' Ξ' Θ' B' ψ' (.there hpos)⟩
@@ -232,7 +233,7 @@ theorem DesRel.positions (hd : sig.Distinct) {n : Nat} {s : Quality} {k' : Nat}
     have ihm := levelRel_isPer_lt (ι := ι) hd n
     cases h with
     | recursive hrs => rw [hN 0] at hrs; cases hrs
-    | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ hΘ F hB hF _ G hG _ =>
+    | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ hΘ F hB hF _ _ G hG _ =>
       obtain ⟨hA, hGo⟩ := ho
       cases hpos with
       | here =>
@@ -712,15 +713,16 @@ theorem NestDesRel.resultSound (hd : sig.Distinct)
           ResultSoundAt sig ι v ρ₁ ρ₂ φ₁ φ₂ νB
             (B.subst (Subst.append (fun {e} x => σ e x) ts.toSubst))
             ((f₁ d ps).subst ts.toSubst) ((f₂ d ps).subst us.toSubst)
-  | _, _, _, _, _, B, _, .here, _, _, _, .cons (SΘ := SΘ) hν hΘ F hF _ _ _ _, _, _, hRel, _, _, _,
-      _, hSo, hf₁, hf₂, _, hσ, _, hνB => by
+  | _, _, _, _, _, B, _, .here, _, _, _, .cons (SΘ := SΘ) hν hΘ F hF hκ _ _ _ _, _, _, hRel, _, _,
+      _, _, hSo, hf₁, hf₂, _, hσ, _, hνB => by
     subst hσ hνB
     have hSp := TelRel.isPer hd (levelRel_isPer_lt hd _) (fun _ => .plain) hΘ
     refine ⟨SΘ, hΘ, fun ts us hts => ?_⟩
     have htt := hSp.left hts
     exact NestRel.resultSound hd hord (hF ts htt) .plain
       ((Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hRel) B).cast hν hν) _ _
-      ((NestRel.congr_computes (hF ts htt) .plain (hf₁.at hf₂ d ps _ _)).2 (hSo.1 ts us hts))
+      ((NestRel.congr_computes ((hF ts htt).qualityLe hκ) .plain (hf₁.at hf₂ d ps _ _)).2
+        (hSo.1 ts us hts))
   | _, _, _, _, _, B, _, .here, _, _, _, .nested (SΘ := SΘ) _ hΘ F hF _ _ _, hAll, _, hRel, _, _, _,
       _, hSo, hf₁, hf₂, _, hσ, _, hνB => by
     subst hσ hνB
@@ -733,14 +735,14 @@ theorem NestDesRel.resultSound (hd : sig.Distinct)
       (Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hRel) B) _ _
       ((NestRel.congr_computes (hF ts htt) hAllB (hf₁.at hf₂ d ps _ _)).2 (hSo.1 ts us hts))
   | _, _, _, _, _, _, _, .there (d' := d') (ps' := ps') hp, _, _, _,
-      .cons (SΘ := SΘ) _ hΘ F hF hBresp G hG hresp, hAll, _, hRel, o₁, o₂, f₁, _, hSo, hf₁,
+      .cons (SΘ := SΘ) _ hΘ F hF hκ hBresp G hG hresp, hAll, _, hRel, o₁, o₂, f₁, _, hSo, hf₁,
       hf₂, _, hσ, _, hνB => by
     have ih := levelRel_isPer_lt (ι := ι) hd n
     have hSp := TelRel.isPer hd ih (fun _ => .plain) hΘ
     have hFv : ∀ ts : Args 0 [] ps', SΘ ts.terms ts.terms →
         ∃ v, FieldRel sig ι n (fun m _ => levelRel sig ι m) s v (F ts.terms) := fun ts hts => by
       cases hF ts hts with
-      | plain _ hF' => exact ⟨_, hF'⟩
+      | plain _ hF' => exact ⟨_, hF'.qualityLe hκ⟩
     have hEp := AbstractionRel.isPer hSp
       (fun ts hts => NestRel.isPer hd ih .plain (hF ts hts)) hBresp
     have ho₁ := hEp.left hSo.1

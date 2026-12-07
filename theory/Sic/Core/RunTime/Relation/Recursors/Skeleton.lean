@@ -138,14 +138,14 @@ theorem NestDesRel.skeletonRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms → ∀ R,
           NestedRunsAt sig ι P v ρ₁ φ block .zero ϱ Ns₀ E₀ Hb νB
             (B.subst (Subst.append (fun {e} x => σ e x) ts.toSubst)) ((f₁ d ps).subst ts.toSubst) R
-  | _, _, _, _, _, B, _, .here, _, _, _, .cons (SΘ := SΘ) hν hΘ F hF _ _ _ _, _, _, hRel, _, _, _,
-      hSo, hf₁, _, hσ, _, hνB => by
+  | _, _, _, _, _, B, _, .here, _, _, _, .cons (SΘ := SΘ) hν hΘ F hF hκ _ _ _ _, _, _, hRel, _, _,
+      _, hSo, hf₁, _, hσ, _, hνB => by
     subst hσ hνB
     refine ⟨SΘ, hΘ, fun ts hts => ?_⟩
     exact NestRel.skeletonRuns hd hord hb (hF ts hts) .plain
       ((Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hRel) B).cast hν hν) _ _
-      ((NestRel.congr_computes (hF ts hts) .plain (hf₁.at (.inr fun _ _ _ _ => .rfl) d ps _ _)).2
-        (hSo.1 ts ts hts))
+      ((NestRel.congr_computes ((hF ts hts).qualityLe hκ) .plain
+        (hf₁.at (.inr fun _ _ _ _ => .rfl) d ps _ _)).2 (hSo.1 ts ts hts))
   | _, _, _, _, _, B, _, .here, _, _, _, .nested (SΘ := SΘ) _ hΘ F hF _ _ _, hAll, _, hRel, _, _, _,
       hSo, hf₁, _, hσ, _, hνB => by
     subst hσ hνB
@@ -157,14 +157,14 @@ theorem NestDesRel.skeletonRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       ((NestRel.congr_computes (hF ts hts) hAllB (hf₁.at (.inr fun _ _ _ _ => .rfl) d ps _ _)).2
         (hSo.1 ts ts hts))
   | _, _, _, _, _, _, _, .there (d' := d') (ps' := ps') hp, _, _, _,
-      .cons (SΘ := SΘ) _ hΘ F hF hBresp G hG hresp, hAll, _, hRel, o₁, o₂, f₁, hSo, hf₁, _, hσ,
+      .cons (SΘ := SΘ) _ hΘ F hF hκ hBresp G hG hresp, hAll, _, hRel, o₁, o₂, f₁, hSo, hf₁, _, hσ,
       _, hνB => by
     have ih := levelRel_isPer_lt (ι := ι) hd n
     have hSp := TelRel.isPer hd ih (fun _ => .plain) hΘ
     have hFv : ∀ ts : Args 0 [] ps', SΘ ts.terms ts.terms →
         ∃ v, FieldRel sig ι n (fun m _ => levelRel sig ι m) s v (F ts.terms) := fun ts hts => by
       cases hF ts hts with
-      | plain _ hF' => exact ⟨_, hF'⟩
+      | plain _ hF' => exact ⟨_, hF'.qualityLe hκ⟩
     have hEp := AbstractionRel.isPer hSp
       (fun ts hts => NestRel.isPer hd ih .plain (hF ts hts)) hBresp
     have ho₁ := hEp.left hSo.1

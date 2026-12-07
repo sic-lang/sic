@@ -84,8 +84,8 @@ theorem NestDesRel.levelLe {sig : Signature} {ι : Interpretation} {m n : Nat} (
     NestDesRel sig ι m (fun k _ => levelRel sig ι k) sT s @ν ds @θ S →
       NestDesRel sig ι n (fun k _ => levelRel sig ι k) sT s @ν ds @θ S
   | .nil => .nil
-  | .cons hν hΘ F hF hBresp G hG hresp =>
-    .cons hν (TelRel.levelLe hmn hΘ) F (fun ts hts => NestRel.levelLe hmn (hF ts hts)) hBresp G
+  | .cons hν hΘ F hF hκ hBresp G hG hresp =>
+    .cons hν (TelRel.levelLe hmn hΘ) F (fun ts hts => NestRel.levelLe hmn (hF ts hts)) hκ hBresp G
       (fun f hf => NestDesRel.levelLe hmn (hG f hf)) hresp
   | .nested hν hΘ F hF hBresp G hG =>
     .nested hν (TelRel.levelLe hmn hΘ) F (fun ts hts => NestRel.levelLe hmn (hF ts hts)) hBresp G
@@ -100,8 +100,8 @@ theorem DesRel.levelLe {sig : Signature} {ι : Interpretation} {m n : Nat} (hmn 
     DesRel sig ι m (fun k _ => levelRel sig ι k) s rs ds @θ S →
       DesRel sig ι n (fun k _ => levelRel sig ι k) s rs ds @θ S
   | .nil => .nil
-  | .cons hΘ F hB hF hBresp G hG hresp hrs =>
-    .cons (hΘ.levelLe hmn) F hB (fun ts hts v hv => (hF ts hts v hv).levelLe hmn) hBresp G
+  | .cons hΘ F hB hF hκ hBresp G hG hresp hrs =>
+    .cons (hΘ.levelLe hmn) F hB (fun ts hts v hv => (hF ts hts v hv).levelLe hmn) hκ hBresp G
       (fun f hf => DesRel.levelLe hmn (hG f hf)) hresp hrs
   | .recursive hrs hΘ G hG =>
     .recursive hrs (hΘ.levelLe hmn) G fun f => DesRel.levelLe hmn (hG f)
@@ -235,12 +235,12 @@ theorem NestDesRel.agree {sig : Signature} {ι : Interpretation} {n : Nat} (hd :
         DesRel sig ι n (fun m _ => levelRel sig ι m) s' (fun _ => none) ds @θ S' →
         ∀ o₁ o₂, S o₁ o₂ ↔ S' o₁ o₂
   | .nil, _, _, _, h' => by cases h'; exact fun _ _ => .rfl
-  | .cons (ps := ps) (SΘ := SΘ) _ hΘ F hF hBresp _ hG _, hν, _, _, h' => by
+  | .cons (ps := ps) (SΘ := SΘ) _ hΘ F hF _ hBresp _ hG _, hν, _, _, h' => by
     have hSΘp := TelRel.isPer hd ih (fun _ => .plain) hΘ
     have hEp := AbstractionRel.isPer hSΘp (fun ts hts => NestRel.isPer hd ih .plain (hF ts hts))
       hBresp
     cases h' with
-    | cons hΘ' F' hB' hF' _ _ hG' _ _ =>
+    | cons hΘ' F' hB' hF' _ _ _ hG' _ _ =>
       have hEE := AbstractionRel.unique_of_agree hd ih hΘ hΘ' fun ts hts hts' =>
         have ⟨_, hv⟩ := hB' ts hts'
         NestRel.agree hd ih (hF ts hts) .plain _ _ (.plain (sT := .type) hv (hF' ts hts' _ hv))
@@ -249,7 +249,7 @@ theorem NestDesRel.agree {sig : Signature} {ι : Interpretation} {n : Nat} (hd :
     | recursive hrs' => cases hrs'
   | .nested (ps := ps) (B := B) (SΘ := SΘ) _ hΘ F hF _ _ hG, hν, _, _, h' => by
     cases h' with
-    | cons hΘ' F' hB' hF' hBresp' _ hG' _ _ =>
+    | cons hΘ' F' hB' hF' _ hBresp' _ hG' _ _ =>
       have hSΘp' := TelRel.isPer hd ih (fun _ => .plain) hΘ'
       have hEE := AbstractionRel.unique_of_agree hd ih hΘ hΘ' fun ts hts hts' =>
         have ⟨_, hv⟩ := hB' ts hts'

@@ -779,7 +779,7 @@ theorem DesRel.symm_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd : s
         (∀ i, Option.Rel (fun x y => ∀ t u, x t u → y u t) (rs₁ i) (rs₂ i)) →
         ∀ o₁ o₂, S₁ o₁ o₂ → S₂ o₂ o₁
   | .nil, _, _, _, h', _ => by cases h'; exact fun _ _ _ => trivial
-  | .cons (ps := ps) (SΘ := SΘ) hΘ F hB hF hBresp _ hG _ hrs, _, _, _, h', hR => by
+  | .cons (ps := ps) (SΘ := SΘ) hΘ F hB hF _ hBresp _ hG _ hrs, _, _, _, h', hR => by
     have hSΘp : IsPer SΘ :=
       ⟨fun h => TelRel.symm_of hd ih hΘ _ _ _ hΘ (fun _ => .plain) _ _ h,
         fun h h' => TelRel.trans_of hd ih hΘ _ _ _ hΘ _ _ _ hΘ (fun _ => .plain)
@@ -787,7 +787,7 @@ theorem DesRel.symm_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd : s
     have hEp := AbstractionRel.isPer hSΘp
       (fun ts hts => have ⟨_, hv⟩ := hB ts hts; FieldRel.isPer hd ih (hF ts hts _ hv)) hBresp
     cases h' with
-    | cons hΘ' F' _ hF' _ _ hG' hresp' _ =>
+    | cons hΘ' F' _ hF' _ _ _ hG' hresp' _ =>
       have hSS := TelRel.congr hd ih hΘ _ _ _ hΘ' (fun _ => .plain)
       have hFF : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms → ∀ t u,
           F ts.terms t u ↔ F' ts.terms t u := fun ts hts =>
@@ -806,7 +806,7 @@ theorem DesRel.symm_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd : s
         fun h h' => TelRel.trans_of hd ih hΘ _ _ _ hΘ _ _ _ hΘ (fun _ => .plain)
           _ _ _ h h'⟩
     cases h' with
-    | cons _ _ _ _ _ _ _ _ hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
+    | cons _ _ _ _ _ _ _ _ _ hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
     | recursive hrs' hΘ' _ hG' =>
       have h0 := hR 0
       rw [hrs, hrs'] at h0
@@ -833,7 +833,7 @@ theorem DesRel.trans_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd : 
         ∀ o₁ o₂ o₃, S₁ o₁ o₂ → S₂ o₂ o₃ → S₃ o₁ o₃
   | .nil, _, _, _, h', _, _, _, h'', _ => by
     cases h'; cases h''; exact fun _ _ _ _ _ => trivial
-  | .cons (ps := ps) (SΘ := SΘ) hΘ F hB hF hBresp _ hG _ hrs, _, _, _, h', _, _, _, h'', hR => by
+  | .cons (ps := ps) (SΘ := SΘ) hΘ F hB hF _ hBresp _ hG _ hrs, _, _, _, h', _, _, _, h'', hR => by
     have hSΘp : IsPer SΘ :=
       ⟨fun h => TelRel.symm_of hd ih hΘ _ _ _ hΘ (fun _ => .plain) _ _ h,
         fun h h' => TelRel.trans_of hd ih hΘ _ _ _ hΘ _ _ _ hΘ (fun _ => .plain)
@@ -841,9 +841,9 @@ theorem DesRel.trans_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd : 
     have hEp := AbstractionRel.isPer hSΘp
       (fun ts hts => have ⟨_, hv⟩ := hB ts hts; FieldRel.isPer hd ih (hF ts hts _ hv)) hBresp
     cases h' with
-    | cons hΘ' F' _ hF' _ _ hG' hresp' _ =>
+    | cons hΘ' F' _ hF' _ _ _ hG' hresp' _ =>
       cases h'' with
-      | cons hΘ'' F'' _ hF'' _ _ hG'' _ _ =>
+      | cons hΘ'' F'' _ hF'' _ _ _ hG'' _ _ =>
         have hSS' := TelRel.congr hd ih hΘ _ _ _ hΘ' (fun _ => .plain)
         have hSS'' := TelRel.congr hd ih hΘ _ _ _ hΘ'' (fun _ => .plain)
         have hFF' : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms → ∀ t u,
@@ -876,13 +876,13 @@ theorem DesRel.trans_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd : 
         fun h h' => TelRel.trans_of hd ih hΘ _ _ _ hΘ _ _ _ hΘ (fun _ => .plain)
           _ _ _ h h'⟩
     cases h' with
-    | cons _ _ _ _ _ _ _ _ hrs' =>
+    | cons _ _ _ _ _ _ _ _ _ hrs' =>
       rcases hR 0 with ⟨h0, -, -⟩ | ⟨_, _, _, -, h0, -⟩
       · rw [hrs] at h0; cases h0
       · rw [hrs'] at h0; cases h0
     | recursive hrs' hΘ' _ hG' =>
       cases h'' with
-      | cons _ _ _ _ _ _ _ _ hrs'' =>
+      | cons _ _ _ _ _ _ _ _ _ hrs'' =>
         rcases hR 0 with ⟨h0, -, -⟩ | ⟨_, _, _, -, -, h0, -⟩
         · rw [hrs] at h0; cases h0
         · rw [hrs''] at h0; cases h0
@@ -911,7 +911,7 @@ theorem DesRel.congr {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig
         (∀ i, Option.Rel (fun x y => ∀ t u, x t u ↔ y t u) (rs₁ i) (rs₂ i)) →
         ∀ o₁ o₂, S₁ o₁ o₂ ↔ S₂ o₁ o₂
   | .nil, _, _, _, h', _ => by cases h'; exact fun _ _ => .rfl
-  | .cons (ps := ps) (SΘ := SΘ) hΘ F hB hF hBresp _ hG _ hrs, _, _, _, h', hR => by
+  | .cons (ps := ps) (SΘ := SΘ) hΘ F hB hF _ hBresp _ hG _ hrs, _, _, _, h', hR => by
     have hSΘp : IsPer SΘ :=
       ⟨fun h => TelRel.symm_of hd ih hΘ _ _ _ hΘ (fun _ => .plain) _ _ h,
         fun h h' => TelRel.trans_of hd ih hΘ _ _ _ hΘ _ _ _ hΘ (fun _ => .plain)
@@ -919,7 +919,7 @@ theorem DesRel.congr {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig
     have hEp := AbstractionRel.isPer hSΘp
       (fun ts hts => have ⟨_, hv⟩ := hB ts hts; FieldRel.isPer hd ih (hF ts hts _ hv)) hBresp
     cases h' with
-    | cons hΘ' F' _ hF' _ _ hG' _ _ =>
+    | cons hΘ' F' _ hF' _ _ _ hG' _ _ =>
       have hSS := TelRel.congr hd ih hΘ _ _ _ hΘ' (fun _ => .plain)
       have hFF : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms → ∀ t u,
           F ts.terms t u ↔ F' ts.terms t u := fun ts hts =>
@@ -935,7 +935,7 @@ theorem DesRel.congr {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig
         fun h h' => TelRel.trans_of hd ih hΘ _ _ _ hΘ _ _ _ hΘ (fun _ => .plain)
           _ _ _ h h'⟩
     cases h' with
-    | cons _ _ _ _ _ _ _ _ hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
+    | cons _ _ _ _ _ _ _ _ _ hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
     | recursive hrs' hΘ' _ hG' =>
       have h0 := hR 0
       rw [hrs, hrs'] at h0
@@ -947,6 +947,23 @@ theorem DesRel.congr {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig
         exact fun o₁ o₂ =>
           and_congr (AbstractionRel.congr hSΘp hSS (fun _ _ => hr) _ _) (hGG o₁ o₂)
 termination_by structural h _ _ _ _ _ => h
+
+/-- A type of a sort that the sort of a quality bounds is one of a sort that the sort of a quality
+above it, at the same level, bounds. -/
+theorem FieldRel.qualityLe {sig : Signature} {ι : Interpretation} {n : Nat}
+    {below : LevelRel.Below n} {s₁ s₂ : Quality} (hs : s₁ ≤ s₂) {v : Term 0 []} {F : TermRel} :
+    FieldRel sig ι n below s₁ v F → FieldRel sig ι n below s₂ v F
+  | .univ h₁ h => .univ (by cases s₂ <;> simp_all [LE.le, Quality.Le]) h
+  | .univBelow h₁ m hm h => .univBelow (by cases s₂ <;> simp_all [LE.le, Quality.Le]) m hm h
+  | .prop h => .prop h
+  | .propBelow m hm h => .propBelow m hm h
+
+/-- A type without position of a sort that the sort of a quality bounds is one of a sort that the
+sort of a quality above it, at the same level, bounds. -/
+theorem NestRel.qualityLe {sig : Signature} {ι : Interpretation} {n : Nat}
+    {below : LevelRel.Below n} {sT s₁ s₂ : Quality} (hs : s₁ ≤ s₂) {A : Term 0 []} {F : TermRel} :
+    NestRel sig ι n below sT s₁ .plain A F → NestRel sig ι n below sT s₂ .plain A F
+  | .plain hA hF => .plain hA (hF.qualityLe hs)
 
 theorem FieldRel.isPer {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s : Quality} {v : Term 0 []} {F : TermRel} :
@@ -1437,7 +1454,7 @@ theorem NestDesRel.mono {sig : Signature} {ι : Interpretation} {n : Nat} (hd : 
         Nesting.Rel (fun x y => ∀ t u, x.2 t u → y.2 t u) @ν₁ @ν₂ →
         ∀ o₁ o₂, S₁ o₁ o₂ → S₂ o₁ o₂
   | .nil, _, _, _, h', _ => by cases h'; exact fun _ _ _ => trivial
-  | .cons (ps := ps) (B := B) (SΘ := SΘ) hν hΘ F hF hBresp _ hG _, _, _, _, h', hR => by
+  | .cons (ps := ps) (B := B) (SΘ := SΘ) hν hΘ F hF _ hBresp _ hG _, _, _, _, h', hR => by
     have hSΘp : IsPer SΘ :=
       ⟨fun h => TelRel.symm_of hd ih hΘ _ _ _ hΘ (fun _ => .plain) _ _ h,
         fun h h' => TelRel.trans_of hd ih hΘ _ _ _ hΘ _ _ _ hΘ (fun _ => .plain)
@@ -1449,7 +1466,7 @@ theorem NestDesRel.mono {sig : Signature} {ι : Interpretation} {n : Nat} (hd : 
     have hEp := AbstractionRel.isPer hSΘp hFp hBresp
     have hB := Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hR) B
     cases h' with
-    | cons _ hΘ' F' hF' _ _ hG' hresp' =>
+    | cons _ hΘ' F' hF' _ _ _ hG' hresp' =>
       have hSS := TelRel.congr hd ih hΘ _ _ _ hΘ' (fun _ => .plain)
       have hFF : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms → ∀ t u,
           F ts.terms t u ↔ F' ts.terms t u := fun ts hts =>
@@ -1489,7 +1506,7 @@ theorem NestDesRel.symm_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd
         Nesting.Rel (fun x y => ∀ t u, x.2 t u → y.2 u t) @ν₁ @ν₂ →
         ∀ o₁ o₂, S₁ o₁ o₂ → S₂ o₂ o₁
   | .nil, _, _, _, h', _ => by cases h'; exact fun _ _ _ => trivial
-  | .cons (ps := ps) (B := B) (SΘ := SΘ) hν hΘ F hF hBresp _ hG _, _, _, _, h', hR => by
+  | .cons (ps := ps) (B := B) (SΘ := SΘ) hν hΘ F hF _ hBresp _ hG _, _, _, _, h', hR => by
     have hSΘp : IsPer SΘ :=
       ⟨fun h => TelRel.symm_of hd ih hΘ _ _ _ hΘ (fun _ => .plain) _ _ h,
         fun h h' => TelRel.trans_of hd ih hΘ _ _ _ hΘ _ _ _ hΘ (fun _ => .plain)
@@ -1501,7 +1518,7 @@ theorem NestDesRel.symm_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd
     have hEp := AbstractionRel.isPer hSΘp hFp hBresp
     have hB := Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hR) B
     cases h' with
-    | cons _ hΘ' F' hF' _ _ hG' hresp' =>
+    | cons _ hΘ' F' hF' _ _ _ hG' hresp' =>
       have hSS := TelRel.congr hd ih hΘ _ _ _ hΘ' (fun _ => .plain)
       have hFF : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms → ∀ t u,
           F ts.terms t u ↔ F' ts.terms t u := fun ts hts =>
@@ -1545,7 +1562,7 @@ theorem NestDesRel.congr {sig : Signature} {ι : Interpretation} {n : Nat} (hd :
         Nesting.Rel (fun x y => ∀ t u, x.2 t u ↔ y.2 t u) @ν₁ @ν₂ →
         ∀ o₁ o₂, S₁ o₁ o₂ ↔ S₂ o₁ o₂
   | .nil, _, _, _, h', _ => by cases h'; exact fun _ _ => .rfl
-  | .cons (ps := ps) (B := B) (SΘ := SΘ) hν hΘ F hF hBresp _ hG _, _, _, _, h', hR => by
+  | .cons (ps := ps) (B := B) (SΘ := SΘ) hν hΘ F hF _ hBresp _ hG _, _, _, _, h', hR => by
     have hSΘp : IsPer SΘ :=
       ⟨fun h => TelRel.symm_of hd ih hΘ _ _ _ hΘ (fun _ => .plain) _ _ h,
         fun h h' => TelRel.trans_of hd ih hΘ _ _ _ hΘ _ _ _ hΘ (fun _ => .plain)
@@ -1557,7 +1574,7 @@ theorem NestDesRel.congr {sig : Signature} {ι : Interpretation} {n : Nat} (hd :
     have hEp := AbstractionRel.isPer hSΘp hFp hBresp
     have hB := Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hR) B
     cases h' with
-    | cons _ hΘ' F' hF' _ _ hG' hresp' =>
+    | cons _ hΘ' F' hF' _ _ _ hG' hresp' =>
       have hSS := TelRel.congr hd ih hΘ _ _ _ hΘ' (fun _ => .plain)
       have hFF : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms → ∀ t u,
           F ts.terms t u ↔ F' ts.terms t u := fun ts hts =>
@@ -1599,7 +1616,7 @@ theorem NestDesRel.trans_of {sig : Signature} {ι : Interpretation} {n : Nat} (h
         ∀ o₁ o₂ o₃, S₁ o₁ o₂ → S₂ o₂ o₃ → S₃ o₁ o₃
   | .nil, _, _, _, h', _, _, _, h'', _ => by
     cases h'; cases h''; exact fun _ _ _ _ _ => trivial
-  | .cons (ps := ps) (B := B) (SΘ := SΘ) hν hΘ F hF hBresp _ hG _, _, _, _, h', _, _, _, h'',
+  | .cons (ps := ps) (B := B) (SΘ := SΘ) hν hΘ F hF _ hBresp _ hG _, _, _, _, h', _, _, _, h'',
       hR => by
     have hSΘp : IsPer SΘ :=
       ⟨fun h => TelRel.symm_of hd ih hΘ _ _ _ hΘ (fun _ => .plain) _ _ h,
@@ -1612,9 +1629,9 @@ theorem NestDesRel.trans_of {sig : Signature} {ι : Interpretation} {n : Nat} (h
     have hEp := AbstractionRel.isPer hSΘp hFp hBresp
     have hB := Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hR) B
     cases h' with
-    | cons _ hΘ' F' hF' _ _ hG' hresp' =>
+    | cons _ hΘ' F' hF' _ _ _ hG' hresp' =>
       cases h'' with
-      | cons _ hΘ'' F'' hF'' _ _ hG'' _ =>
+      | cons _ hΘ'' F'' hF'' _ _ _ hG'' _ =>
         have hSS' := TelRel.congr hd ih hΘ _ _ _ hΘ' (fun _ => .plain)
         have hSS'' := TelRel.congr hd ih hΘ _ _ _ hΘ'' (fun _ => .plain)
         have hFF' : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms → ∀ t u,
@@ -1741,12 +1758,12 @@ theorem DesRel.mono {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.
         (∀ i, Option.Rel (fun x y => ∀ t u, x t u → y t u) (rs₁ i) (rs₂ i)) →
         ∀ o₁ o₂, S₁ o₁ o₂ → S₂ o₁ o₂
   | .nil, _, _, _, h', _ => by cases h'; exact fun _ _ _ => trivial
-  | .cons (ps := ps) (SΘ := SΘ) hΘ F hB hF hBresp _ hG _ hrs, _, _, _, h', hR => by
+  | .cons (ps := ps) (SΘ := SΘ) hΘ F hB hF _ hBresp _ hG _ hrs, _, _, _, h', hR => by
     have hSΘp := TelRel.isPer hd ih (fun _ => .plain) hΘ
     have hEp := AbstractionRel.isPer hSΘp
       (fun ts hts => have ⟨_, hv⟩ := hB ts hts; FieldRel.isPer hd ih (hF ts hts _ hv)) hBresp
     cases h' with
-    | cons hΘ' F' _ hF' _ _ hG' _ _ =>
+    | cons hΘ' F' _ hF' _ _ _ hG' _ _ =>
       have hEE := AbstractionRel.unique_of_fieldRel hd ih hΘ hB hF hΘ' hF'
       exact fun o₁ o₂ ⟨h₁, h₂⟩ =>
         have hf := hEp.left h₁
@@ -1755,7 +1772,7 @@ theorem DesRel.mono {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.
     | recursive hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
   | .recursive hrs hΘ _ hG, _, _, _, h', hR => by
     cases h' with
-    | cons _ _ _ _ _ _ _ _ hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
+    | cons _ _ _ _ _ _ _ _ _ hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
     | recursive hrs' hΘ' _ hG' =>
       have h0 := hR 0
       rw [hrs, hrs'] at h0

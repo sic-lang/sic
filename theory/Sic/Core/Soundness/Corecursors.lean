@@ -125,14 +125,14 @@ theorem DesRel.head (hd : sig.Distinct) {n : Nat} {s : Quality} {rs : Nat → Op
       (Subst.snoc (e := .secondOrder ps ψ) θ (f₁ d ps)) S' ∧ S' o₁ o₂ := by
   cases h with
   | recursive hrs => rw [hr] at hrs; cases hrs
-  | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ hΘ F hB hF hBresp G hG hresp =>
+  | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ hΘ F hB hF hκ hBresp G hG hresp =>
     obtain ⟨hA, hGo⟩ := hS
     have ih := levelRel_isPer_lt (ι := ι) hd n
     have hSp := TelRel.isPer hd ih (fun _ => .plain) hΘ
     have hFv : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms →
         ∃ v, FieldRel sig ι n (fun m _ => levelRel sig ι m) s v (F ts.terms) := fun ts hts =>
       have ⟨v, hv⟩ := hB ts hts
-      ⟨v, hF ts hts v hv⟩
+      ⟨v, (hF ts hts v hv).qualityLe hκ⟩
     have hEp := AbstractionRel.isPer hSp (fun ts hts =>
       have ⟨_, hv⟩ := hFv ts hts
       FieldRel.isPer hd ih hv) hBresp
@@ -174,7 +174,7 @@ theorem DesRel.headRec (hd : sig.Distinct) {n : Nat} {s : Quality} {rs : Nat →
     ∀ f, ∃ S', DesRel sig ι n (fun m _ => levelRel sig ι m) s (fun i => rs (i + 1)) ds
       (Subst.snoc (e := .secondOrder ps ψ) θ f) S' ∧ S' o₁ o₂ := by
   cases h with
-  | cons _ _ _ _ _ _ _ _ hrs => rw [hr] at hrs; cases hrs
+  | cons _ _ _ _ _ _ _ _ _ hrs => rw [hr] at hrs; cases hrs
   | @recursive _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ R' hrs hΘ G hG =>
     rw [hr] at hrs
     cases hrs
@@ -833,7 +833,7 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
       obtain ⟨-, hds⟩ := hm
       cases h with
       | recursive hrs => rw [hN 0 hr0] at hrs; cases hrs
-      | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ hΘ F hB hF hBresp G hG hresp =>
+      | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ hΘ F hB hF _ hBresp G hG hresp =>
         have hSp := TelRel.isPer hd ih (fun _ => .plain) hΘ
         have hEp := AbstractionRel.isPer hSp (fun ts hts =>
           have ⟨v, hv'⟩ := hB ts hts
@@ -860,7 +860,7 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
       obtain ⟨hBD, -, hds⟩ := hm
       obtain ⟨R, hR0⟩ := hS 0 D hr0
       cases h with
-      | cons _ _ _ _ _ _ _ _ hrs => rw [hR0] at hrs; cases hrs
+      | cons _ _ _ _ _ _ _ _ _ hrs => rw [hR0] at hrs; cases hrs
       | @recursive _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ R' hrs hΘ G hG =>
         rw [hR0] at hrs
         cases hrs
@@ -1505,14 +1505,14 @@ theorem DesRel.obsEquiv (hd : sig.Distinct) {n : Nat} {s : Quality} :
           ∀ w, Computesι sig ι b w ↔ Computesι sig ι b' w)) → (R a b ↔ R a' b') :=
       fun i => hRF (i + 1)
     cases h with
-    | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ hΘ F hB hF hBresp G hG hresp =>
+    | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ hΘ F hB hF hκ hBresp G hG hresp =>
       obtain ⟨hA, hGf⟩ := hS
       have ih := levelRel_isPer_lt (ι := ι) hd n
       have hSp := TelRel.isPer hd ih (fun _ => .plain) hΘ
       have hFv : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms →
           ∃ v, FieldRel sig ι n (fun m _ => levelRel sig ι m) s v (F ts.terms) := fun ts hts =>
         have ⟨v, hv⟩ := hB ts hts
-        ⟨v, hF ts hts v hv⟩
+        ⟨v, (hF ts hts v hv).qualityLe hκ⟩
       have hEp := AbstractionRel.isPer hSp (fun ts hts =>
         have ⟨_, hv⟩ := hFv ts hts
         FieldRel.isPer hd ih hv) hBresp
