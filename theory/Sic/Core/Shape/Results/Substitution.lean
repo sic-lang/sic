@@ -68,11 +68,11 @@ theorem Shape.Motive.AllOf.length_eq {ms' : List Shape.Motive} {ms : List (Lifti
   have := congrArg List.length h
   rwa [List.length_map, List.length_map] at this
 
-/-- The shapes `ν` of the variables follow the lifting `ρ`. -/
-def Lifting.Shapes {Γ' Γ : Scope} (ρ : Lifting k Γ' Γ) (ν : Nesting Shape.Motive Γ) : Prop :=
-  ∀ {a : Scope.Entry} (x : Var Γ a), (ρ.motive x = none ∧ ν x = .plain) ∨
+/-- The shapes `Λ` of the variables follow the lifting `ρ`. -/
+def Lifting.Shapes {Γ' Γ : Scope} (ρ : Lifting k Γ' Γ) (Λ : Nesting Shape.Motive Γ) : Prop :=
+  ∀ {a : Scope.Entry} (x : Var Γ a), (ρ.motive x = none ∧ Λ x = .plain) ∨
     ∃ (y : Var Γ' a.motive) (m : Lifting.Result k) (m' : Shape.Motive),
-      ρ.motive x = some (y, m) ∧ ν x = .direct m' ∧ m'.Of m
+      ρ.motive x = some (y, m) ∧ Λ x = .direct m' ∧ m'.Of m
 
 /-- The types of the blocks that the lifting `ρ` lifts have shapes in `block`, with the mode `11ᵐ`
 and the ownerships of their motives in the lifting. -/

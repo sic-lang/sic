@@ -393,7 +393,7 @@ inductive RunNestRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
 /--
 `rt_D(U_n)[Λ]` for the destructors: the destructors `d̄` of the codata type `D`, none of which is
 recursive, at the closed substitution `θ` of their scope, are of run time in `U_n`, and the
-observations of a term and an address are related by `S`, where `ν` gives the nestings of the
+observations of a term and an address are related by `S`, where `Λ` gives the nestings of the
 variables of their scope, those of the arguments of the parameters.
 The destructors after a destructor whose result has a position do not depend on it, as those after a
 recursive destructor, and the relation does not read the equality of its observation, which the

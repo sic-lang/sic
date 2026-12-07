@@ -1222,7 +1222,7 @@ inductive WfFields : Signature → (decl : TypeDeclaration) → Instance decl.so
 `Σ; Γ ⊢_{𝒟; Π} d̄ : κ`: the destructors `d̄` of a codata type of the block `decl`, at the instance
 `ι` of its sort and grade variables, live in the sort `κ = s_l`, in the context `Γ` of the
 parameters extended by the destructors before them that are not recursive and whose results have no
-position, where `ā` are the parameters themselves and `ν` gives the nestings of the variables, those
+position, where `ā` are the parameters themselves and `Λ` gives the nestings of the variables, those
 of the parameters `Π` in which the type is strictly positive.
 The result of a destructor has a position when a parameter of `Π` occurs in it, below instances of
 declared types, and a destructor whose result is an instance of a type of the block is recursive.

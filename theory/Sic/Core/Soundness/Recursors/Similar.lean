@@ -153,10 +153,10 @@ results of the destructors of an instance.
 A type at two substitutions that give the variables types of the same shape, at the nestings of
 these variables, has the same shape at its nesting. -/
 
-/-- Two substitutions give each variable abstractions of the same shape, at the nesting `ν` of the
-variable. -/
-def Subst.Similar {Γ Δ : Scope} (θ₁ θ₂ : Subst k Γ Δ) (ν : Nesting Name Δ) : Prop :=
-  ∀ {e : Scope.Entry} (x : Var Δ e), Term.Similar (ν x) (θ₁ x) (θ₂ x)
+/-- Two substitutions give each variable abstractions of the same shape, at the nesting `Λ(x)` of
+the variable. -/
+def Subst.Similar {Γ Δ : Scope} (θ₁ θ₂ : Subst k Γ Δ) (Λ : Nesting Name Δ) : Prop :=
+  ∀ {e : Scope.Entry} (x : Var Δ e), Term.Similar (Λ x) (θ₁ x) (θ₂ x)
 
 theorem Subst.Similar.lift {Γ Δ : Scope} {e₀ : Scope.Entry} {θ₁ θ₂ : Subst k Γ Δ}
     {ν : Nesting Name Δ} (h : Subst.Similar θ₁ θ₂ @ν) :

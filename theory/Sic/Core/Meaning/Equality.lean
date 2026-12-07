@@ -530,7 +530,7 @@ inductive NestRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
 /--
 `ty(s_n)[Λ]` for the destructors: the destructors `d̄`, none of which is recursive, at the closed
 substitution `θ` of their scope, are in the sort of the quality `s` at the level `n`, and the
-abstractions for them are equal by `S`, where `ν` gives the nestings of the variables of their
+abstractions for them are equal by `S`, where `Λ` gives the nestings of the variables of their
 scope, those of the arguments of the parameters.
 The destructors after a destructor whose result has a position do not depend on it, as those after a
 recursive destructor, since the relations given at the positions are any relations: an abstraction
