@@ -23,7 +23,7 @@ Two closed terms are equal proofs of a proposition exactly when each of them is 
 a meaningful signature has distinct names and no sort computes to a proposition, which tells the
 propositions apart from the types. -/
 
-/-- The names of a meaningful signature are distinct.
+/-- The distinctness of the names of a meaningful signature.
 RFC: `\mathsf{distinct}_{\vDash\Sigma}` -/
 theorem ValidSig.distinct {ι : Interpretation} {sig : Signature} (h : ValidSig ι sig) :
     sig.Distinct :=
