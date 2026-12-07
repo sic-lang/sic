@@ -6,15 +6,18 @@ import Sic.Core.Meaning.Judgments
 /-!
 # Entries of the Signature
 
+This module defines when a signature `Σ'` gives the entries of a signature `Σ` their meaning, and
+states that a meaningful signature gives its own entries theirs.
 The soundness of the rules `(f)`, `(δ)`, `(f_≡)`, `(D)` and `(D_≡)` reads an entry of the signature
 `Σ` of their typing, while their meaning is in a signature `Σ'` that holds the entries of `Σ` and
-gives each of them its meaning: the judgments typed in `Σ` are proved meaningful in every such `Σ'`,
-so that each entry of a well-formed signature, typed in the signature before it, is meaningful in
-the whole signature.
+gives each of them its meaning.
+The judgments typed in `Σ` are proved meaningful in every such `Σ'`, so that each entry of a
+well-formed signature, typed in the signature before it, is meaningful in the whole signature.
 
-The meaning is not proved in the signature before the entry and then extended: a type declaration
-quantifies over the closed terms of its fields, which a larger signature may add, so that a type
-meaningful in a signature need not be in a larger one, while the typing ensures that it is.
+The meaning is not proved in the signature before the entry and then extended.
+A type declaration quantifies over the closed terms of its fields, which a larger signature may add,
+so that a type meaningful in a signature need not be in a larger one, while the typing ensures that
+it is.
 
 ADE extend the typed judgments and the typed reductions along a well-formed extension of their
 context of definitions, [`» ∇′ ⊇ ∇`][ADE], on which their logical relation is defined.
@@ -31,14 +34,10 @@ judgments typed in `Σ_T` are meaningful in `Σ`. -/
 def Signature.ValidEntries (ι : Interpretation) (sig sigT : Signature) : Prop :=
   ∀ e ∈ sigT, e ∈ sig ∧ ValidEntry sig ι e
 
-/-- A meaningful signature gives its own entries their meaning. -/
 theorem ValidSig.validEntries {ι : Interpretation} {sig : Signature} (h : ValidSig ι sig) :
     sig.ValidEntries ι sig :=
   fun e he => ⟨he, h.2 e he⟩
 
-/-- A constant of `Σ_T` unfolds in `Σ`, once the constants are interpreted, to a body that is a term
-of its type at each instance of its sort and grade variables and each value of its level
-variables: the body of a definition, or the interpretation of a declaration. -/
 theorem Signature.ValidEntries.hasConstant {ι : Interpretation} {sig sigT : Signature}
     (h : sig.ValidEntries ι sigT) {f : Name} {j k' g : Nat} {m : Mode} {p : Grade}
     {A : Instance j g → Term k' []} :
@@ -61,14 +60,12 @@ theorem Signature.ValidEntries.hasConstant {ι : Interpretation} {sig sigT : Sig
         (List.mem_map_of_mem (f := Entry.interpret ι) hmem) hqp hl,
       ValidConstantDeclaration.iff.1 hv⟩
 
-/-- A data type of `Σ_T` is a data type of `Σ`, whose type declaration is meaningful in `Σ`. -/
 theorem Signature.ValidEntries.hasDataType {ι : Interpretation} {sig sigT : Signature}
     (h : sig.ValidEntries ι sigT) {D : Name} {decl : TypeDeclaration}
     {T : DataType decl.sorts decl.grades decl.levels decl.scope} :
     sigT.HasDataType D decl T → sig.HasDataType D decl T ∧ ValidTypeDeclaration sig ι decl
   | ⟨hd, hT, hn⟩ => have ⟨hm, hv⟩ := h _ hd; ⟨⟨hm, hT, hn⟩, hv⟩
 
-/-- A codata type of `Σ_T` is a codata type of `Σ`, whose type declaration is meaningful in `Σ`. -/
 theorem Signature.ValidEntries.hasCodataType {ι : Interpretation} {sig sigT : Signature}
     (h : sig.ValidEntries ι sigT) {D : Name} {decl : TypeDeclaration}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} :

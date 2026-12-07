@@ -13,25 +13,30 @@ import Sic.Core.Syntax.Signature
 /-!
 # Soundness of the Rules
 
-Each rule of annex 15 of RFC 36 keeps the meaning of annex 21: when its premises are meaningful, in
-the context of the rule at levels without variables, so is its conclusion; `Recursors` and
-`Corecursors` prove it of the rules of the recursors and of those of the observations and the
-corecursors, and `Transport` of those of the transport, in the same way.
+This module states that each rule of annex 15 of RFC 36 keeps the meaning of annex 21.
+When the premises of a rule are meaningful, in the context of the rule at levels without variables,
+so is its conclusion.
+`Sic/Core/Soundness/Recursors.lean`, `Sic/Core/Soundness/Corecursors.lean`,
+`Sic/Core/Soundness/Coinduction.lean` and `Sic/Core/Soundness/Transport.lean` state it in the same
+way of the rules of the recursors, of those of the observations and the corecursors, of the rule of
+the coinduction and of those of the transport.
 The proofs take the premises at two equal closed substitutions `σ₁` and `σ₂` of the context, and
-draw the conclusion from the closed judgments, whose properties `Closed` gives; the symmetry and the
-transitivity of `eq(Γ)` move a premise from one substitution to the other.
+draw the conclusion from the closed judgments, whose properties `Sic/Core/Soundness/Closed.lean`
+gives.
+The symmetry and the transitivity of `eq(Γ)` move a premise from one substitution to the other.
 
-A rule whose conclusion is that of an other judgment of the same meaning has no proof of its own:
-the reflexivity of types and terms is the meaning of their premise, as `Σ; Γ ⊨ A` is `Σ; Γ ⊨ A ≡ A`
+A rule whose conclusion is that of another judgment of the same meaning has no proof of its own.
+The reflexivity of types and terms is the meaning of their premise, as `Σ; Γ ⊨ A` is `Σ; Γ ⊨ A ≡ A`
 and `Σ; Γ ⊨ t : A` is `Σ; Γ ⊨ t ≡ t : A`, and the proof of a rule of equality gives that of the rule
 of typing of the same name, such as `(conv)` from `(conv_≡)`.
-The rules of the contexts are the clauses of their meaning, such as `validCtx₀_var`, those of the
-signatures make each entry meaningful in the whole signature, as `Judgments` proves, and the rule
-`(decl)` asks the interpretation of the constant to be a term of its type, which the hypothesis
-`(hyp_ι)` of the soundness gives.
+The rules of the contexts are the clauses of their meaning, such as `validCtx₀_var`.
+Those of the signatures make each entry meaningful in the whole signature, as
+`Sic/Core/Soundness.lean` states it.
+The rule `(decl)` asks the interpretation of the constant to be a term of its type, which the
+hypothesis `(hyp_ι)` of the soundness gives.
 
-ADE prove the validity of each rule in `Definition/LogicalRelation/Substitution/Introductions/`,
-for their judgments with a context of definitions and without levels.
+ADE prove the validity of each rule in `Definition/LogicalRelation/Substitution/Introductions/`, for
+their judgments with a context of definitions and without levels.
 -/
 
 @[expose] public section
@@ -44,7 +49,10 @@ section
 
 variable {sig : Signature} {ι : Interpretation}
 
-/-! ## Equality of Types and of Terms -/
+/-! ## Equality of Types and of Terms
+
+The judgments of equality in a context are partial equivalence relations, as `(sym)` and `(trans)`
+say, and the equality of terms holds at every type equal to its own, as `(conv_≡)` says. -/
 
 /-- `(sym_type)` keeps the meaning.
 
@@ -61,22 +69,17 @@ theorem ValidEqTypeΓ.trans {Γ : Scope} {ctx : Context 0 Γ} {A₁ A₂ A₃ : 
     ValidEqTypeΓ sig ι ctx A₁ A₃ :=
   ⟨h₁.1, fun _ _ hσ => (h₁.2 _ _ hσ).trans (h₂.2 _ _ (hσ.right h₁.1))⟩
 
-/-- `Σ; Γ ⊨ A ≡ B` gives `Σ; Γ ⊨ A`.
-
-ADE: [`wf-⊩ᵛ≡`][ADE], in `Definition/LogicalRelation/Substitution.agda`. -/
+/-- ADE: [`wf-⊩ᵛ≡`][ADE], in `Definition/LogicalRelation/Substitution.agda`. -/
 theorem ValidEqTypeΓ.left {Γ : Scope} {ctx : Context 0 Γ} {A B : Term 0 Γ}
     (h : ValidEqTypeΓ sig ι ctx A B) : ValidTypeΓ sig ι ctx A :=
   h.trans h.symm
 
-/-- `Σ; Γ ⊨ A ≡ B` gives `Σ; Γ ⊨ B`.
-
-ADE: [`wf-⊩ᵛ≡`][ADE], in `Definition/LogicalRelation/Substitution.agda`. -/
+/-- ADE: [`wf-⊩ᵛ≡`][ADE], in `Definition/LogicalRelation/Substitution.agda`. -/
 theorem ValidEqTypeΓ.right {Γ : Scope} {ctx : Context 0 Γ} {A B : Term 0 Γ}
     (h : ValidEqTypeΓ sig ι ctx A B) : ValidTypeΓ sig ι ctx B :=
   h.symm.trans h
 
-/-- `(sym)` keeps the meaning: the equality at the substitutions swapped is at the type of the
-second, which the type converts back to the first.
+/-- `(sym)` keeps the meaning.
 
 ADE: [`sym-⊩ᵛ≡∷`][ADE], in `Definition/LogicalRelation/Substitution.agda`. -/
 theorem ValidEqTermΓ.symm {Γ : Scope} {ctx : Context 0 Γ} {t u A : Term 0 Γ}
@@ -84,8 +87,7 @@ theorem ValidEqTermΓ.symm {Γ : Scope} {ctx : Context 0 Γ} {t u A : Term 0 Γ}
   ⟨h.1, fun _ _ hσ =>
     (h.2 _ _ (hσ.symm h.1.1)).symm.conv (h.1.2 _ _ (hσ.symm h.1.1))⟩
 
-/-- `(trans)` keeps the meaning: the second equality, at the second substitution twice, is at its
-type, which the type converts to that of the first.
+/-- `(trans)` keeps the meaning.
 
 ADE: [`trans-⊩ᵛ≡∷`][ADE], in `Definition/LogicalRelation/Substitution.agda`. -/
 theorem ValidEqTermΓ.trans {Γ : Scope} {ctx : Context 0 Γ} {t₁ t₂ t₃ A : Term 0 Γ}
@@ -102,18 +104,18 @@ theorem ValidEqTermΓ.conv {Γ : Scope} {ctx : Context 0 Γ} {t u A B : Term 0 �
     ValidEqTermΓ sig ι ctx t u B :=
   ⟨hA.right, fun _ _ hσ => (h.2 _ _ hσ).conv (hA.2 _ _ (hσ.left h.1.1))⟩
 
-/-! ## Sorts -/
+/-! ## Sorts
 
-/-- A meaningful context is in a signature whose names are distinct, as `(⊨ctx_ε)` says for the
-empty context. -/
+The rules of the sorts and the irrelevance of the proofs keep the meaning, in a signature whose
+names are distinct, which a meaningful context ensures. -/
+
 theorem ValidCtx₀.distinct : {Γ : Scope} → {ctx : Context 0 Γ} → ValidCtx₀ sig ι ctx → sig.Distinct
   | _, .empty, h => by rw [ValidCtx₀] at h; exact h
   | _, .var ctx A, h => ValidCtx₀.distinct ((validCtx₀_var ctx A).1 h).1
   | _, .secondOrder ctx Θ A ψ, h =>
     ValidCtx₀.distinct (ValidCtx₀.append_left ((validCtx₀_secondOrder ctx Θ A ψ).1 h).1)
 
-/-- `(U_≡)` and `(Ω_≡)` keep the meaning, and `(U)` and `(Ω)` with them, at the equal levels `l` and
-`l`.
+/-- `(U_≡)` and `(Ω_≡)` keep the meaning, and `(U)` and `(Ω)` with them.
 
 ADE: [`⊩ᵛU≡U∷U`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Universe.agda`. -/
 theorem ValidEqTermΓ.sort {Γ : Scope} {ctx : Context 0 Γ} (hctx : ValidCtx₀ sig ι ctx)
@@ -135,9 +137,7 @@ theorem ValidEqTermΓ.propType {Γ : Scope} {ctx : Context 0 Γ} {A B : Term 0 �
     (h : ValidEqTermΓ sig ι ctx A B (.sort ⟨.prop, l⟩)) : ValidEqTypeΓ sig ι ctx A B :=
   ⟨h.1.1, fun _ _ hσ => (h.2 _ _ hσ).propType⟩
 
-/-- `(irr)` keeps the meaning: at two equal substitutions, the first term is a proof of the
-proposition at the first, and so is the second term, by conversion, so that `(exact_Ω)` makes them
-equal proofs. -/
+/-- `(irr)` keeps the meaning. -/
 theorem ValidEqTermΓ.irr {Γ : Scope} {ctx : Context 0 Γ} {t u A : Term 0 Γ} {l : Level 0}
     (ht : ValidTermΓ sig ι ctx t A) (hu : ValidTermΓ sig ι ctx u A)
     (hA : ValidTermΓ sig ι ctx A (.sort ⟨.prop, l⟩)) : ValidEqTermΓ sig ι ctx t u A :=
@@ -145,11 +145,13 @@ theorem ValidEqTermΓ.irr {Γ : Scope} {ctx : Context 0 Γ} {t u A : Term 0 Γ} 
     ⟨ht.2 _ _ (hσ.left ht.1.1),
       (hu.2 _ _ (hσ.right ht.1.1)).conv (ht.1.2 _ _ (hσ.symm ht.1.1))⟩⟩
 
-/-! ## Variables and Arguments of Telescopes -/
+/-! ## Variables and Arguments of Telescopes
 
-/-- `(σ₁, σ₂) ∈ eq(Γ)` gives the variable `x : A ∈ Γ` equal closed terms of the type `A[σ₁]`.
+Equal substitutions of a meaningful context give equal terms of the types of its variables, so that
+the rules of the variables, of the second-order variables and of the arguments of telescopes keep
+the meaning. -/
 
-ADE: [`varᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Var.agda`. -/
+/-- ADE: [`varᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Var.agda`. -/
 theorem EqSubst.varIn {Γ : Scope} {ctx : Context 0 Γ} {x : Var Γ .var} {A : Term 0 Γ}
     (hx : ctx.VarIn x A) {σ₁ σ₂ : Subst 0 [] Γ} (h : EqSubst sig ι ctx σ₁ σ₂) :
     ValidEqTerm₀ sig ι (σ₁ x) (σ₂ x) (A.subst σ₁) := by
@@ -164,9 +166,6 @@ theorem EqSubst.varIn {Γ : Scope} {ctx : Context 0 Γ} {x : Var Γ .var} {A : T
     rw [Term.subst_weaken]
     exact ih ((EqSubst.secondOrder_iff ctx Θ B _ σ₁ σ₂).1 h).1
 
-/-- `(σ₁, σ₂) ∈ eq(Γ)` gives the second-order variable `X : (Θ ⊢ A) ∈ Γ` abstractions whose
-instances by arguments in `eq(Θ[σ₁])` are equal closed terms of the type `A[σ₁⇑]` at these
-arguments. -/
 theorem EqSubst.secondOrderIn {Γ : Scope} {ps : List Parameter} {ctx : Context 0 Γ}
     {ψ : ResultOwnership Grade ps.length} {X : Var Γ (.secondOrder ps ψ)}
     {Θ : Telescope 0 Γ ps} {A : Term 0 (Γ.extend ps.length)} (hX : ctx.SecondOrderIn X Θ A)
@@ -185,9 +184,7 @@ theorem EqSubst.secondOrderIn {Γ : Scope} {ps : List Parameter} {ctx : Context 
     rw [Telescope.subst_weaken, Term.subst_liftN_weaken]
     exact ih ((EqSubst.secondOrder_iff ctx Θ' B _ σ₁ σ₂).1 h).1
 
-/-- The type of the variable `x : A ∈ Γ` is a type in the context, when `Σ ⊨ Γ`.
-
-ADE: [`varᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Var.agda`. -/
+/-- ADE: [`varᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Var.agda`. -/
 theorem Context.VarIn.validTypeΓ {Γ : Scope} {ctx : Context 0 Γ} {x : Var Γ .var} {A : Term 0 Γ}
     (hx : ctx.VarIn x A) : ValidCtx₀ sig ι ctx → ValidTypeΓ sig ι ctx A := by
   induction hx with
@@ -208,9 +205,6 @@ theorem Context.VarIn.validTypeΓ {Γ : Scope} {ctx : Context 0 Γ} {x : Var Γ 
     exact (ih (ValidCtx₀.append_left ((validCtx₀_secondOrder ctx Θ B _).1 hctx).1)).2 _ _
       ((EqSubst.secondOrder_iff ctx Θ B _ σ₁ σ₂).1 h).1
 
-/-- The type of the second-order variable `X : (Θ ⊢ A) ∈ Γ` is a type in the context extended by its
-telescope, when `Σ ⊨ Γ`: at two equal substitutions `σ₁` and `σ₂` of `Γ`, followed by equal
-substitutions of `Θ[σ₁]`, it gives equal closed types. -/
 theorem Context.SecondOrderIn.validEqType {Γ : Scope} {ps : List Parameter} {ctx : Context 0 Γ}
     {ψ : ResultOwnership Grade ps.length} {X : Var Γ (.secondOrder ps ψ)} {Θ : Telescope 0 Γ ps}
     {A : Term 0 (Γ.extend ps.length)} (hX : ctx.SecondOrderIn X Θ A) :
@@ -238,18 +232,14 @@ theorem Context.SecondOrderIn.validEqType {Γ : Scope} {ps : List Parameter} {ct
     exact ih (ValidCtx₀.append_left ((validCtx₀_secondOrder ctx Θ' B _).1 hctx).1) _ _
       ((EqSubst.secondOrder_iff ctx Θ' B _ σ₁ σ₂).1 h).1 τ₁ τ₂ hτ
 
-/-- `(var)` keeps the meaning: equal substitutions give the variable equal terms of its type.
+/-- `(var)` keeps the meaning.
 
 ADE: [`varᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Var.agda`. -/
 theorem ValidTermΓ.var {Γ : Scope} {ctx : Context 0 Γ} {x : Var Γ .var} {A : Term 0 Γ}
     (hctx : ValidCtx₀ sig ι ctx) (hx : ctx.VarIn x A) : ValidTermΓ sig ι ctx (.var₀ x) A :=
   ⟨hx.validTypeΓ hctx, fun _ _ h => EqSubst.varIn hx h⟩
 
-/-- `(var_X≡)` keeps the meaning, and `(var_X)` with it: equal substitutions give the second-order
-variable equal abstractions, whose instances by the equal substitutions that the arguments give its
-telescope are equal terms of its type.
-The type at the arguments `t̄` substituted by `σ₁` and by `σ₂` is the type at `t̄[σ₁]` and at
-`ū[σ₂]`, then at `ū[σ₂]` and at `t̄[σ₂]`, both equal by the meaning of the entry. -/
+/-- `(var_X≡)` keeps the meaning, and `(var_X)` with it. -/
 theorem ValidEqTermΓ.secondOrder {Γ : Scope} {ps : List Parameter}
     {ψ : ResultOwnership Grade ps.length}
     {ctx : Context 0 Γ} {X : Var Γ (.secondOrder ps ψ)} {Θ : Telescope 0 Γ ps}
@@ -269,14 +259,12 @@ theorem ValidEqTermΓ.secondOrder {Γ : Scope} {ps : List Parameter}
   · rw [hA, hX', hX']
     exact EqSubst.secondOrderIn hX h _ _ (hts.2 _ _ h)
 
-/-- `(tel_ε≡)` keeps the meaning, and `(tel_ε)` with it: no arguments are equal substitutions of the
-empty telescope. -/
+/-- `(tel_ε≡)` keeps the meaning, and `(tel_ε)` with it. -/
 theorem ValidEqArgsΓ.nil {Γ : Scope} {ctx : Context 0 Γ} (hctx : ValidCtx₀ sig ι ctx) :
     ValidEqArgsΓ sig ι ctx .nil .nil .nil :=
   ⟨hctx, fun _ _ _ => (EqSubst.empty_iff _ _).2 trivial⟩
 
-/-- `(tel_,≡)` keeps the meaning, and `(tel_,)` with it: equal first arguments of `A`, and equal
-arguments of `Θ[t / x]`, are equal arguments of `x : A, Θ`. -/
+/-- `(tel_,≡)` keeps the meaning, and `(tel_,)` with it. -/
 theorem ValidEqArgsΓ.cons {Γ : Scope} {ps : List Parameter} {ctx : Context 0 Γ} {q : Grade}
     {p : Parameter} {t u A : Term 0 Γ} {ts us : Args 0 Γ ps} {Θ : Telescope 0 (.var :: Γ) ps}
     (ht : ValidEqTermΓ sig ι ctx t u A)
@@ -300,13 +288,12 @@ theorem ValidEqArgsΓ.cons {Γ : Scope} {ps : List Parameter} {ctx : Context 0 �
 
 A constant of the signature `Σ_T` of the typing unfolds, in a signature `Σ` that gives the entries
 of `Σ_T` their meaning, once the constants are interpreted, to a body that is a term of its type at
-the values of its levels, and so at levels of these values, which the meaning
-does not tell apart: the constant is then a term of its type, as `(f)` says, which gives `(δ)` by a
-step of reduction and `(f_≡)` at levels of the same values.
+the values of its levels, and so at levels of these values, which the meaning does not tell apart.
+The constant is then a term of its type, as `(f)` says, which gives `(δ)` by a step of reduction and
+`(f_≡)` at levels of the same values.
 -/
 
-/-- `(f)`, closed: a constant of `Σ_T` at closed levels is a term of its type at these levels, in a
-signature `Σ` that gives the entries of `Σ_T` their meaning. -/
+/-- The closed case of `(f)`. -/
 theorem ValidTerm₀.const {sigT : Signature} (hd : sig.Distinct) (hent : sig.ValidEntries ι sigT)
     {f : Name} {j k' g : Nat} {m : Mode} {p : Grade}
     {A : Instance j g → Term k' []} (h : sigT.HasConstant f j k' g m p A) {qs : List Quality}
@@ -338,7 +325,7 @@ theorem ValidTermΓ.const {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
   · simp only [Signature.instanceType, Term.subst_weakenClosed]
     exact hc
 
-/-- `(δ)` keeps the meaning: the constant is a term of its type, and steps to its body.
+/-- `(δ)` keeps the meaning.
 
 ADE: [`δ-redᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Definition.agda`. -/
 theorem ValidEqTermΓ.delta {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
@@ -358,8 +345,7 @@ theorem ValidEqTermΓ.delta {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
   · simp only [Signature.instanceType, Term.subst_weakenClosed]
     exact ((ValidEqTerm₀.red_iff hctx.distinct hr).1 hc).symm
 
-/-- `(f_≡)` keeps the meaning: the instances of the constant at levels of the same values are the
-same term up to its levels. -/
+/-- `(f_≡)` keeps the meaning. -/
 theorem ValidEqTermΓ.const {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     (hctx : ValidCtx₀ sig ι ctx) (hent : sig.ValidEntries ι sigT) {f : Name}
     {j k' g : Nat} {m : Mode} {p : Grade} {A : Instance j g → Term k' []}
@@ -372,17 +358,16 @@ theorem ValidEqTermΓ.const {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
   ⟨hc.1, fun _ _ h => (hc.2 _ _ h).levelEquiv (Term.LevelEquiv.refl _)
     (.const f qs ps (Level.ListEquiv.of_getFin hl₁ hl₂ hls)) (Term.LevelEquiv.refl _)⟩
 
-/-! ## Arguments of Instances -/
+/-! ## Arguments of Instances
 
-/-- `(arg_ε≡)` keeps the meaning, and `(arg_ε)` with it: no arguments are equal substitutions of the
-empty parameters. -/
+The rules that form the arguments of an instance keep the meaning. -/
+
+/-- `(arg_ε≡)` keeps the meaning, and `(arg_ε)` with it. -/
 theorem ValidEqInstanceArgsΓ.nil {Γ : Scope} {ctx : Context 0 Γ} (hctx : ValidCtx₀ sig ι ctx) :
     ValidEqInstanceArgsΓ sig ι ctx .nil .nil .empty :=
   ⟨hctx, fun _ _ _ => (EqSubst.empty_iff _ _).2 trivial⟩
 
-/-- `(arg_x≡)` keeps the meaning, and `(arg_x)` with it: equal arguments of the parameters before a
-variable, and equal arguments of its type, which the first ones instantiate, are equal substitutions
-of the parameters. -/
+/-- `(arg_x≡)` keeps the meaning, and `(arg_x)` with it. -/
 theorem ValidEqInstanceArgsΓ.var {Γ Δ : Scope} {ctx : Context 0 Γ} {as₁ as₂ : InstanceArgs 0 Γ Δ}
     {params : Context 0 Δ} {a₁ a₂ : Term 0 Γ} {A : Term 0 Δ}
     (has : ValidEqInstanceArgsΓ sig ι ctx as₁ as₂ params)
@@ -394,11 +379,7 @@ theorem ValidEqInstanceArgsΓ.var {Γ Δ : Scope} {ctx : Context 0 Γ} {as₁ as
   rw [← Term.subst_subst_of (InstanceArgs.toSubst_subst σ₁ as₁) A]
   exact ha.2 σ₁ σ₂ h
 
-/-- `(arg_X≡)` keeps the meaning, and `(arg_X)` with it: equal arguments of the parameters before a
-second-order variable, and equal abstractions for it, under the variables of its telescope, which
-the first ones instantiate, are equal substitutions of the parameters; the abstractions at equal
-substitutions of the telescope are the abstractions at equal substitutions of the context extended
-by it. -/
+/-- `(arg_X≡)` keeps the meaning, and `(arg_X)` with it. -/
 theorem ValidEqInstanceArgsΓ.secondOrder {Γ Δ : Scope} {ps : List Parameter}
     {ψ : ResultOwnership Grade ps.length}
     {ctx : Context 0 Γ} {as₁ as₂ : InstanceArgs 0 Γ Δ} {params : Context 0 Δ}
@@ -421,17 +402,16 @@ theorem ValidEqInstanceArgsΓ.secondOrder {Γ Δ : Scope} {ps : List Parameter}
   simp only [Term.subst_append]
   exact hB.2 _ _ ((EqSubst.append_append_iff ctx _ σ₁ σ₂ τ₁ τ₂).2 ⟨h, hτ⟩)
 
-/-! ## Telescopes in a Sort -/
+/-! ## Telescopes and Fields in a Sort
+
+The rules that form the telescopes in a sort and the fields of a constructor keep the meaning. -/
 
 /-- `(tel_κε≡)` keeps the meaning, and `(tel_κε)` with it. -/
 theorem ValidEqTelescopeΓ.nil {Γ : Scope} {ctx : Context 0 Γ} (hctx : ValidCtx₀ sig ι ctx)
     {κ : Universe 0} : ValidEqTelescopeΓ sig ι ctx .nil .nil κ :=
   ⟨hctx, fun _ _ _ => hctx.distinct⟩
 
-/-- `(tel_κ,≡)` keeps the meaning, and `(tel_κ,)` with it: the first types are equal types of the
-sort `κ₁`, which `κ₂` bounds, and the rest of the telescopes at equal terms of them are the
-telescopes at equal substitutions of the context extended by the first entry of the first one; the
-meaning ignores the grades. -/
+/-- `(tel_κ,≡)` keeps the meaning, and `(tel_κ,)` with it. -/
 theorem ValidEqTelescopeΓ.cons {Γ : Scope} {ps : List Parameter} {ctx : Context 0 Γ}
     {q₁ q₂ : Grade} {p : Parameter} {A₁ A₂ : Term 0 Γ} {Θ₁ Θ₂ : Telescope 0 (.var :: Γ) ps}
     {κ₁ κ₂ : Universe 0} (hA : ValidEqTermΓ sig ι ctx A₁ A₂ (.sort κ₁)) (hκ : κ₁ ≼ κ₂)
@@ -446,15 +426,13 @@ theorem ValidEqTelescopeΓ.cons {Γ : Scope} {ps : List Parameter} {ctx : Contex
   rw [Telescope.subst_lift_single, Telescope.subst_lift_single]
   exact hΘ.2 _ _ ((EqSubst.var_iff ctx A₁ _ _).2 ⟨h, hv⟩)
 
-/-- `(fields_ε)` keeps the meaning: no field. -/
+/-- `(fields_ε)` keeps the meaning. -/
 theorem ValidFieldsΓ.nil {Γ : Scope} {ctx : Context 0 Γ} (hctx : ValidCtx₀ sig ι ctx)
     {names : List Name} {inst : Name → Term 0 Γ} {rs : Nat → Nest Name} {κ : Universe 0} :
     ValidFieldsΓ sig ι ctx names inst rs .nil κ :=
   ⟨hctx, fun _ _ _ => hctx.distinct⟩
 
-/-- `(fields_,)` keeps the meaning: a first field without position, whose type is a type of the
-sort `κ₁`, which `κ` bounds, and the rest at equal terms of it, which are the fields at equal
-substitutions of the context extended by it, at which the instances of the block are the same. -/
+/-- `(fields_,)` keeps the meaning. -/
 theorem ValidFieldsΓ.cons {Γ : Scope} {ps : List Parameter} {ctx : Context 0 Γ} {q : Grade}
     {p : Parameter} {A : Term 0 Γ} {Θ : Telescope 0 (.var :: Γ) ps} {κ₁ κ : Universe 0}
     {names : List Name} {inst : Name → Term 0 Γ} {rs : Nat → Nest Name}
@@ -478,8 +456,7 @@ theorem ValidFieldsΓ.cons {Γ : Scope} {ps : List Parameter} {ctx : Context 0 �
       (Subst.append (n := 1) σ₂ (Subst.closedSingle v₂)) from funext fun D => (heq σ₂ v₂ D).symm]
   exact this
 
-/-- `(fields_rec)` keeps the meaning: a first field that is recursive, the instance of a type of the
-block, and the rest, which does not depend on it, at any terms of it. -/
+/-- `(fields_rec)` keeps the meaning. -/
 theorem ValidFieldsΓ.recursive {Γ : Scope} {ps : List Parameter} {ctx : Context 0 Γ} {q : Grade}
     {p : Parameter} {Θ : Telescope 0 Γ ps} {κ : Universe 0} {names : List Name}
     {inst : Name → Term 0 Γ} {rs : Nat → Nest Name} {D : Name} (hr : rs 0 = .direct D)
@@ -494,10 +471,7 @@ theorem ValidFieldsΓ.recursive {Γ : Scope} {ps : List Parameter} {ctx : Contex
   rw [Telescope.subst_lift_single, Telescope.subst_lift_single, heq, heq]
   exact hΘ.2 σ₁ σ₂ h
 
-/-- `(fields_λ)` keeps the meaning: a first field that is nested, which the graphs of the nestings
-read with one equality and with one relation of run time at equal substitutions of the context,
-and which is a type of a sort that `κ` bounds when the instances of the types of the block are types
-of `κ`, and the rest, which does not depend on it, at any terms of it. -/
+/-- `(fields_λ)` keeps the meaning. -/
 theorem ValidFieldsΓ.nested {Γ : Scope} {ps : List Parameter} {ctx : Context 0 Γ} {q : Grade}
     {p : Parameter} {A : Term 0 Γ} {Θ : Telescope 0 Γ ps} {κ : Universe 0} {names : List Name}
     {inst : Name → Term 0 Γ} {rs : Nat → Nest Name} {νs : List (Nest Name)}
@@ -527,10 +501,11 @@ theorem ValidFieldsΓ.nested {Γ : Scope} {ps : List Parameter} {ctx : Context 0
   rw [Telescope.subst_lift_single, Telescope.subst_lift_single, heq, heq]
   exact hΘ.2 σ₁ σ₂ h
 
-/-! ## Formation of the Destructors of a Block -/
+/-! ## Formation of the Destructors of a Block
 
-/-- Renamed destructors, at closed substitutions that the renaming composes, are equal when the
-destructors are, at the composed substitutions, with the instances of the block renamed. -/
+The rules that form the destructors of a block keep the meaning, which a renaming of their context
+keeps. -/
+
 theorem ValidEqDestructors₀.rename {κ : Universe 0} :
     {Γ Δ : Scope} → {ns : List Name} → (α : Ren Γ Δ) → {inst : Name → Term 0 Δ} →
       {rs : Nat → Option Name} → {nested : Nat → Bool} → {ds : Destructors 0 Δ ns} →
@@ -592,14 +567,13 @@ theorem ValidEqDestructors₀.rename {κ : Universe 0} :
         exact ValidEqDestructors₀.rename (Ren.lift α) (hsnoc θ₁ θ₁' h₁ f₁) (hsnoc θ₂ θ₂' h₂ f₂)
           (hds f₁ f₂)
 
-/-- `(⊨d̄_κε)`, in a context. -/
+/-- `(⊨d̄_κε)` in a context. -/
 theorem ValidDestructorsΓ.nil {Γ : Scope} {ctx : Context 0 Γ} {inst : Name → Term 0 Γ}
     {rs : Nat → Option Name} {nested : Nat → Bool} {κ : Universe 0} (hctx : ValidCtx₀ sig ι ctx) :
     ValidDestructorsΓ sig ι ctx inst rs nested .nil κ :=
   ⟨hctx, fun _ _ _ => by rw [ValidEqDestructors₀]; exact hctx.distinct⟩
 
-/-- `(⊨d̄_κ|)`, in a context: the destructors after a destructor that is not recursive and whose
-result has no position are in the context extended by it. -/
+/-- `(⊨d̄_κ|)` in a context. -/
 theorem ValidDestructorsΓ.cons {Γ : Scope} {d : Name} {ns : List Name} {ps : List Parameter}
     {ctx : Context 0 Γ} {p q : Grade} {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)}
     {ψ : ResultOwnership Grade ps.length}
@@ -620,8 +594,7 @@ theorem ValidDestructorsΓ.cons {Γ : Scope} {d : Name} {ns : List Name} {ps : L
   rw [Term.subst_append]
   exact hf τ₁ τ₂ hτ
 
-/-- `(⊨d̄_κλ)`, in a context: the destructors after a destructor that is not recursive and whose
-result has a position, which do not depend on it, are in the same context. -/
+/-- `(⊨d̄_κλ)` in a context. -/
 theorem ValidDestructorsΓ.nested {Γ : Scope} {d : Name} {ns : List Name} {ps : List Parameter}
     {ctx : Context 0 Γ} {p q : Grade} {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)}
     {ψ : ResultOwnership Grade ps.length} {ς : Grade} {ds : Destructors 0 Γ ns}
@@ -639,8 +612,7 @@ theorem ValidDestructorsΓ.nested {Γ : Scope} {d : Name} {ns : List Name} {ps :
     ValidEqDestructors₀.rename (θ₁' := σ₁) (θ₂' := σ₂) Ren.weaken (fun _ => rfl) (fun _ => rfl)
       (hds.2 σ₁ σ₂ h)⟩
 
-/-- `(⊨d̄_κrec)`, in a context: the destructors after a recursive destructor, which do not depend on
-it, are in the same context. -/
+/-- `(⊨d̄_κrec)` in a context. -/
 theorem ValidDestructorsΓ.recursive {Γ : Scope} {d : Name} {ns : List Name} {ps : List Parameter}
     {ctx : Context 0 Γ} {p q : Grade} {Θ : Telescope 0 Γ ps} {ψ : ResultOwnership Grade ps.length}
     {ς : Grade}
@@ -657,13 +629,12 @@ theorem ValidDestructorsΓ.recursive {Γ : Scope} {d : Name} {ns : List Name} {p
     ValidEqDestructors₀.rename (θ₁' := σ₁) (θ₂' := σ₂) Ren.weaken (fun _ => rfl) (fun _ => rfl)
       (hds.2 σ₁ σ₂ h)⟩
 
-/-- Destructors equal in a sort `κ` at two closed substitutions of their scope are destructors of
-the graph of `κ` with the same equality of the abstractions for them, at these substitutions,
-whatever the relations `Rf D` of the results of their recursive destructors of the type `D`, in a
-signature whose names are distinct: the equality of the results of a destructor is defined from the
-graph at the first substitution, rather than chosen, since the graph gives one at most, and so is
-that of the destructors after it, at each abstraction for it; after a recursive destructor, on which
-they do not depend, it is the one at any abstraction. -/
+/-! ## Codata Types Read by the Graphs
+
+The graphs of the sorts read equal destructors of a meaningful declaration, plain and at run time,
+as the relations of the codata types of its block, which give an instance of a codata type the
+equality of its terms in the graph of its sort, or its truth. -/
+
 theorem ValidEqDestructors₀.desRel (hd : sig.Distinct) {κ : Universe 0} (Rf : Name → TermRel) :
     {Γ : Scope} → {ns : List Name} → {inst : Name → Term 0 Γ} → {rs : Nat → Option Name} →
       {nested : Nat → Bool} → {ds : Destructors 0 Γ ns} → {θ₁ θ₂ : Subst 0 [] Γ} →
@@ -727,14 +698,6 @@ theorem ValidEqDestructors₀.desRel (hd : sig.Distinct) {κ : Universe 0} (Rf :
         have hSG : S = G := Math.Rel₂.ext_of_iff (DesRel.unique hd ih h₁ _ _ h₀₁)
         exact hSG ▸ h₂
 
-/-- Destructors of the codata type `D` equal in a sort `κ` of types at two closed substitutions of
-their scope are destructors of the graph of run time of `U_n`, at the level `n` of `κ`, with the
-same relation of run time of the observations by them, at these substitutions, for each program
-`P`, whatever the relations `Rf D'` of the results of their recursive destructors of the type `D'`,
-in a signature whose names are distinct and that gives each of them a case: as for the equality,
-the relations of the results of a destructor and of the destructors after it are defined from the
-graph at the first substitution, and after a recursive destructor, on which they do not depend, it
-is the one at any abstraction. -/
 theorem ValidEqDestructors₀.runDesRel (hd : sig.Distinct) (P : Program) {κ : Universe 0}
     (hs : κ.quality = .type) (D : Name) (Rf : Name → RunRel) :
     {Γ : Scope} → {ns : List Name} → {inst : Name → Term 0 Γ} → {rs : Nat → Option Name} →
@@ -801,11 +764,6 @@ theorem ValidEqDestructors₀.runDesRel (hd : sig.Distinct) (P : Program) {κ : 
         have hSG : S = G := Math.Rel₃.ext_of_iff (RunDesRel.congr hd ihm ih h₁ _ _ h₀₁ hrr)
         exact hSG ▸ h₂
 
-/-- At equal closed arguments of the parameters of a meaningful type declaration, the destructors of
-each of its codata types, at relations `Rf D` of its recursive destructors of the type `D`, are
-destructors of the graph of its sort at the two arguments with one equality `S Rf T` of the
-abstractions for them, defined from the graph rather than chosen, since the graph gives one at
-most. -/
 theorem ValidTypeDeclaration.destructorsRel (hd : sig.Distinct) {decl : TypeDeclaration}
     (hv : ValidTypeDeclaration sig ι decl) {qs : List Quality} {ls : List (Level 0)}
     {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
@@ -838,10 +796,6 @@ theorem ValidTypeDeclaration.destructorsRel (hd : sig.Distinct) {decl : TypeDecl
   rw [hS]
   exact ⟨h₁', h₂'⟩
 
-/-- The instances of the types of a meaningful block of codata types in a universe, at equal closed
-arguments of its parameters, are types of the graph of its sort whose equality is `(eq_ν)`, at the
-equality `S` of the destructors that the graph gives, which grows with the relations of the
-recursive destructors. -/
 theorem ValidTypeDeclaration.codataUnivRel (hd : sig.Distinct) {decl : TypeDeclaration}
     (hdecl : .typeDeclaration decl ∈ sig) (hv : ValidTypeDeclaration sig ι decl)
     {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
@@ -873,12 +827,6 @@ theorem ValidTypeDeclaration.codataUnivRel (hd : sig.Distinct) {decl : TypeDecla
     ⟨.codata ⟨hdecl, hT, rfl⟩ hqp hl rfl hs rfl S fun X T' hT' => hs ▸ (hS₀ _ T' hT').1,
       .codata ⟨hdecl, hT, rfl⟩ hqp hl rfl hs rfl S fun X T' hT' => hs ▸ (hS₀ _ T' hT').2⟩⟩
 
-/-- The instances of the types of a meaningful block of codata types in a universe, at equal closed
-arguments of its parameters, are types of the graph of run time of its sort whose relation of run
-time is `(®_ν)`, at a relation `S` of the destructors common to the two arguments, for each program
-`P`: the destructors of each type at the two arguments are destructors of the graph of run time with
-the same relation, defined from the graph at the first arguments, rather than chosen, since the
-graph gives one at most. -/
 theorem ValidTypeDeclaration.codataRunUnivRel (hd : sig.Distinct) {decl : TypeDeclaration}
     (hdecl : .typeDeclaration decl ∈ sig) (hv : ValidTypeDeclaration sig ι decl)
     {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
@@ -933,10 +881,6 @@ theorem ValidTypeDeclaration.codataRunUnivRel (hd : sig.Distinct) {decl : TypeDe
     ⟨.codata ⟨hdecl, hT, rfl⟩ hqp hl rfl hs rfl S fun X T' hT' => (hS X T' hT').1,
       .codata ⟨hdecl, hT, rfl⟩ hqp hl rfl hs rfl S fun X T' hT' => (hS X T' hT').2⟩⟩
 
-/-- The instances of the types of a meaningful block of codata types in a universe of propositions,
-at equal closed arguments of its parameters, are propositions of the graph of its sort whose truth
-is `(true_ν)`, at the equality `S` of the destructors that the graph gives, which grows with the
-truths of the recursive destructors. -/
 theorem ValidTypeDeclaration.codataPropRel (hd : sig.Distinct) {decl : TypeDeclaration}
     (hdecl : .typeDeclaration decl ∈ sig) (hv : ValidTypeDeclaration sig ι decl)
     {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
@@ -974,11 +918,7 @@ An instance of a codata type is a term of its sort, as `(D)` gives it, whose des
 of the graph of its sort at equal arguments, and the rules of the instances and of the constructors
 of the declared types keep the meaning. -/
 
-/-- `(D)`, closed, for a codata type: two instances of a codata type of `Σ`, whose type declaration
-is meaningful, at the same levels and at equal arguments of its parameters, are equal terms of its
-sort: the destructors of the types of its block at the two arguments are destructors of the graph
-of the sort with the same equality of the abstractions for them, and of the graph of run time with
-the same relation of the observations by them, for each program. -/
+/-- The closed case of `(D)`, for a codata type. -/
 theorem ValidEqTerm₀.instCodata (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasCodataType D decl T) (hv : ValidTypeDeclaration sig ι decl) {qs : List Quality}
@@ -1006,9 +946,7 @@ theorem ValidEqTerm₀.instCodata (hd : sig.Distinct) {decl : TypeDeclaration} {
     exact ValidEqTerm₀.ofProp hd (hw as₁) (hw as₂) (levelRel_prop_iff.2 (hP T hT).1)
       (levelRel_prop_iff.2 (hP T hT).2)
 
-/-- `(D_≡)` keeps the meaning, and `(D)` with it: equal arguments give, at equal substitutions of
-the context, equal arguments of the parameters, hence equal instances, and the second instance at
-levels of the same values is the same term up to its levels. -/
+/-- `(D_≡)` keeps the meaning, and `(D)` with it. -/
 theorem ValidEqTermΓ.inst {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     (hent : sig.ValidEntries ι sigT) {decl : TypeDeclaration} {D : Name}
     {ζ : Instance decl.sorts decl.grades → GradeVector decl.scope.length}
@@ -1039,10 +977,7 @@ theorem ValidEqTermΓ.inst {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     (.inst D qs ps (Level.ListEquiv.of_getFin hl₁ hl₂ hls) (InstanceArgs.LevelEquiv.refl _))
     (Term.LevelEquiv.refl _)
 
-/-- `(c_≡)` keeps the meaning, and `(c)` with it: equal arguments of the instance and of the fields
-give, at equal substitutions of the context, equal arguments of the parameters and equal arguments
-of the fields at the first ones, hence equal constructors, and the second constructor at levels of
-the same values is the same term up to its levels. -/
+/-- `(c_≡)` keeps the meaning, and `(c)` with it. -/
 theorem ValidEqTermΓ.ctor {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     (hent : sig.ValidEntries ι sigT) {decl : TypeDeclaration} {D : Name}
     {T : DataType decl.sorts decl.grades decl.levels decl.scope}
@@ -1079,12 +1014,12 @@ theorem ValidEqTermΓ.ctor {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
       (Terms.LevelEquiv.refl _))
     (Term.LevelEquiv.refl _)
 
-/-! ## Equality of Two Terms -/
+/-! ## Equality of Two Terms
 
-/-- `(∼_≡)`, closed: two equalities of equal terms of equal types of the sort `s_l₁`, at levels of
-the same value, are equal propositions of `Ω_l₁`: the type of each computes to a type of this sort,
-which `(ty_∼)` reads, and their truths, that of the equality of their terms, agree, since the terms
-of the second are equal to those of the first, at an equal type.
+The rules of the type of the equality of two terms, of its proof by reflexivity and of the
+extensionality of the propositions keep the meaning. -/
+
+/-- The closed case of `(∼_≡)`.
 
 ADE: [`→⊩Id≡Id∷U`][ADE], in
 `Definition/LogicalRelation/Substitution/Introductions/Identity.agda`. -/
@@ -1101,12 +1036,11 @@ theorem ValidEqTerm₀.equality {s : Quality} {l₁ l₂ : Level 0} {A₁ A₂ t
     ⟨fun h => ((ht.2.symm hd).trans hd (h.trans hd hu.2)).conv hd hAA,
       fun h => ht.2.trans hd ((h.conv hd hAA.symm).trans hd (hu.2.symm hd))⟩
   have hl₂ : l₂.closedValue = l₁.closedValue := (hl Fin.elim0).symm
-  -- The types compute to types of `s_l₁` that the relation of this sort relates, which `(ty_∼)`
-  -- reads at the level of `l₁`, and so at that of `l₂`.
   obtain ⟨-, hcl⟩ := hA
   obtain ⟨v, w, R, hv, hw, hR, hvw⟩ := hcl.sort_inv
-  have hP : ∃ b₁ b₂, (levelRel sig ι l₁.closedValue).prop (.equality s l₁ A₁ t₁ u₁) b₁ ∧
-      (levelRel sig ι l₁.closedValue).prop (.equality s l₂ A₂ t₂ u₂) b₂ := by
+  have equalities_props :
+      ∃ b₁ b₂, (levelRel sig ι l₁.closedValue).prop (.equality s l₁ A₁ t₁ u₁) b₁ ∧
+        (levelRel sig ι l₁.closedValue).prop (.equality s l₂ A₂ t₂ u₂) b₂ := by
     cases hR with
     | univ n hn =>
       cases levelRel_univ_iff.1 hn with
@@ -1123,7 +1057,7 @@ theorem ValidEqTerm₀.equality {s : Quality} {l₁ l₂ : Level 0} {A₁ A₂ t
       | data _ _ _ hv => cases hv
       | codata _ _ _ hv => cases hv
     | prop _ _ hp => exact absurd ⟨_, _, hp⟩ not_isProp_sort
-  obtain ⟨b₁, b₂, hb₁, hb₂⟩ := hP
+  obtain ⟨b₁, b₂, hb₁, hb₂⟩ := equalities_props
   have hU := HasEq.univ (sig := sig) (ι := ι) (l₁.closedValue + 1)
     (levelRel_univ_iff.2 (.prop (l := l₁) rfl rfl))
   refine ⟨(ValidEqTerm₀.sort hd (q := .prop) (Level.equivalence.refl l₁)).univType,
@@ -1132,8 +1066,7 @@ theorem ValidEqTerm₀.equality {s : Quality} {l₁ l₂ : Level 0} {A₁ A₂ t
     fun hP => absurd hP not_computesToProp_sort⟩
   exact (levelRel_prop_equality hd hb₁).trans (htruth.trans (levelRel_prop_equality hd hb₂).symm)
 
-/-- `(∼_≡)` keeps the meaning, and `(∼)` with it: equal types and equal terms give, at equal
-substitutions of the context, equal closed types and terms, hence equal equalities.
+/-- `(∼_≡)` keeps the meaning, and `(∼)` with it.
 
 ADE: [`Id-congᵗᵛ`][ADE], in
 `Definition/LogicalRelation/Substitution/Introductions/Identity.agda`. -/
@@ -1146,10 +1079,6 @@ theorem ValidEqTermΓ.equality {Γ : Scope} {ctx : Context 0 Γ} {s : Quality} {
       (ValidEqTerm₀.sort hA.1.1.distinct (q := .prop) (Level.equivalence.refl l₁)).univType⟩,
     fun σ₁ σ₂ hσ => ValidEqTerm₀.equality (hA.2 σ₁ σ₂ hσ) (ht.2 σ₁ σ₂ hσ) (hu.2 σ₁ σ₂ hσ) hl⟩
 
-/-- Every term is a proof of the equality of two terms of a type of a sort that are equal at every
-closed substitution: at two equal substitutions, the equality is a proposition, by `(∼)` at the
-first, whose truth, which `(ty_∼)` gives, is the equality of the terms, so that any two closed
-terms, the two proofs among them, are equal proofs of it. -/
 theorem ValidTermΓ.of_equality_eq {Γ : Scope} {ctx : Context 0 Γ} {s : Quality} {l : Level 0}
     {A t₁ t₂ p : Term 0 Γ}
     (hE : ValidEqTermΓ sig ι ctx (.equality s l A t₁ t₂) (.equality s l A t₁ t₂) (.sort ⟨.prop, l⟩))
@@ -1161,7 +1090,6 @@ theorem ValidTermΓ.of_equality_eq {Γ : Scope} {ctx : Context 0 Γ} {s : Qualit
   have hσ₁ := hσ.left hE.1.1
   have hE₁ := hE.2 σ₁ σ₁ hσ₁
   refine ⟨hE₁.propType, ?_⟩
-  -- The proposition computes to itself, whose truth `b` is the equality of the two terms.
   obtain ⟨-, hcl⟩ := hE₁
   obtain ⟨v, w, R, hv, -, hR, hvw⟩ := hcl.sort_inv
   obtain ⟨n, b, hb⟩ := hR.prop_isProp hvw
@@ -1169,7 +1097,7 @@ theorem ValidTermΓ.of_equality_eq {Γ : Scope} {ctx : Context 0 Γ} {s : Qualit
   exact ⟨fun hn => absurd ⟨_, hv, n, b, hb⟩ hn, fun _ => ⟨_, fun _ _ => b, hv,
     .prop n b hb fun _ _ => .rfl, (levelRel_prop_equality hd hb).2 (htrue σ₁ hσ₁)⟩⟩
 
-/-- `(refl_∼)` keeps the meaning: the term is equal to itself at every closed substitution.
+/-- `(refl_∼)` keeps the meaning.
 
 ADE: [`rflᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Identity.agda`. -/
 theorem ValidTermΓ.reflProof {Γ : Scope} {ctx : Context 0 Γ} {s : Quality} {l : Level 0}
@@ -1179,9 +1107,7 @@ theorem ValidTermΓ.reflProof {Γ : Scope} {ctx : Context 0 Γ} {s : Quality} {l
   .of_equality_eq (ValidEqTermΓ.equality hA ht ht (Level.equivalence.refl l))
     fun σ hσ => (ht.2 σ σ hσ).2
 
-/-- `(propext)` keeps the meaning: at a closed substitution, the two propositions of `Ω_l` have the
-same truth, since each implication, at the substitution followed by a proof of its hypothesis, makes
-its conclusion true when its hypothesis is. -/
+/-- `(propext)` keeps the meaning. -/
 theorem ValidTermΓ.propExt {Γ : Scope} {ctx : Context 0 Γ} {l : Level 0} {A B : Term 0 Γ}
     {t u : Term 0 (.var :: Γ)} (hA : ValidTermΓ sig ι ctx A (.sort ⟨.prop, l⟩))
     (hB : ValidTermΓ sig ι ctx B (.sort ⟨.prop, l⟩))
@@ -1194,18 +1120,15 @@ theorem ValidTermΓ.propExt {Γ : Scope} {ctx : Context 0 Γ} {l : Level 0} {A B
   refine .of_equality_eq (ValidEqTermΓ.equality
     (ValidEqTermΓ.sort hctx (q := .prop) (Level.equivalence.refl l)) hA hB
     (Level.equivalence.refl _)) fun σ₁ hσ₁ => ?_
-  -- `Ω_l` relates two propositions with the same truth, and a proposition of `Ω_l` computes to one.
   have hU := HasEq.univ (sig := sig) (ι := ι) (l.closedValue + 1)
     (levelRel_univ_iff.2 (.prop (l := l) rfl rfl))
-  have hprop : ∀ {X : Term 0 []}, ValidEqTerm₀ sig ι X X (.sort ⟨.prop, l⟩) →
+  have computes_to_prop : ∀ {X : Term 0 []}, ValidEqTerm₀ sig ι X X (.sort ⟨.prop, l⟩) →
       ∃ w b, Computesι sig ι X w ∧ (levelRel sig ι l.closedValue).prop w b := fun hX => by
     obtain ⟨-, hcl⟩ := hX
     obtain ⟨v, w, R, hv, -, hR, hvw⟩ := hcl.sort_inv
     obtain ⟨b, -, hb, -⟩ := (hR.unique hd hU v w).1 hvw
     exact ⟨v, b, hv, hb⟩
-  -- An implication makes its conclusion true when its hypothesis is, which every closed term
-  -- proves then.
-  have himp : ∀ {X Y : Term 0 Γ} {s : Term 0 (.var :: Γ)} {wX wY : Term 0 []} {bX bY : Prop},
+  have imp_true : ∀ {X Y : Term 0 Γ} {s : Term 0 (.var :: Γ)} {wX wY : Term 0 []} {bX bY : Prop},
       ValidTermΓ sig ι ctx X (.sort ⟨.prop, l⟩) →
       ValidTermΓ sig ι (ctx.var X) s (Y.rename Ren.weaken) →
       Computesι sig ι (X.subst σ₁) wX → (levelRel sig ι l.closedValue).prop wX bX →
@@ -1219,23 +1142,22 @@ theorem ValidTermΓ.propExt {Γ : Scope} {ctx : Context 0 Γ} {l : Level 0} {A B
           (Subst.append (n := 1) σ₁ (Subst.closedSingle (X.subst σ₁)))
           (Subst.append (n := 1) σ₁ (Subst.closedSingle (X.subst σ₁)))).2 ⟨hσ₁, hp⟩))
       exact hs'.prop_true hwY hbY
-  obtain ⟨w₁, b₁, hw₁, hb₁⟩ := hprop (hA.2 σ₁ σ₁ hσ₁)
-  obtain ⟨w₂, b₂, hw₂, hb₂⟩ := hprop (hB.2 σ₁ σ₁ hσ₁)
+  obtain ⟨w₁, b₁, hw₁, hb₁⟩ := computes_to_prop (hA.2 σ₁ σ₁ hσ₁)
+  obtain ⟨w₂, b₂, hw₂, hb₂⟩ := computes_to_prop (hB.2 σ₁ σ₁ hσ₁)
   exact ⟨fun _ => ⟨_, w₁, w₂, _, (Whnf.sort _).computes, hw₁, hw₂, hU, b₁, b₂, hb₁, hb₂,
-      himp hA ht hw₁ hb₁ hw₂ hb₂, himp hB hu hw₂ hb₂ hw₁ hb₁⟩,
+      imp_true hA ht hw₁ hb₁ hw₂ hb₂, imp_true hB hu hw₂ hb₂ hw₁ hb₁⟩,
     fun hP => absurd hP not_computesToProp_sort⟩
 
-/-! ## Entries of the Signature -/
+/-! ## Entries of the Signature
 
-/-- A judgment in the empty context is its closed judgment, at the substitution of no variable. -/
+A judgment in the empty context is a closed one, so that the rule `(def)` keeps the meaning. -/
+
 theorem ValidEqTermΓ.empty {t u A : Term 0 []} (h : ValidEqTermΓ sig ι .empty t u A) :
     ValidEqTerm₀ sig ι t u A := by
   have h' := h.2 (fun x => nomatch x) (fun x => nomatch x) ((EqSubst.empty_iff _ _).2 trivial)
   rwa [Term.subst_empty, Term.subst_empty, Term.subst_empty] at h'
 
-/-- `(def)` keeps the meaning: a body that is a term of the type in the empty context, at each
-instance of the sort and grade variables and each value of the level variables, makes the definition
-meaningful; the meaning ignores the mode and the ownership.
+/-- `(def)` keeps the meaning.
 
 ADE: [`defn-valid`][ADE], in `Definition/LogicalRelation/Fundamental.agda`. -/
 theorem ValidConstantDefinition.intro {d : ConstantDefinition}

@@ -8,33 +8,30 @@ import Sic.Core.Results.Extension
 /-!
 # Closed Judgments
 
-The properties of the closed judgments of the meaning that the soundness of the rules uses: they are
-partial equivalence relations, as the rules `(sym)` and `(trans)` say, the equality of terms holds
-at every type equal to its own, as `(conv_≡)` says, and a step of reduction of a term or of a type
-changes no judgment, as `(δ)` needs; equal terms of a sort are also equal types, as `(U_type≡)` and
-`(Ω_type≡)` say, and two sorts at levels of the same value are equal terms of the universe above
-them, as `(U_≡)` and `(Ω_≡)` say.
-
-The equality `eq(v)` of a closed canonical type that is not a proposition relates canonical terms,
-as the meaning of the judgments says, while the equality of the proofs of a proposition relates all
-the closed terms when it is true; a type that has the equality of a proposition, and relates some
-terms, is then a proposition too, which the conversion needs, since the clauses of the equality of
-terms depend on whether the type computes to a proposition.
-These proofs hold in every signature whose names are distinct, so that a closed term computes to one
+This module states the properties of the closed judgments of the meaning that the soundness of the
+rules uses.
+They hold in every signature whose names are distinct, so that a closed term computes to one
 canonical term at most, and each type has a unique equality of its terms.
 
 ADE prove these properties on their logical relation, at two derivations of the reducibility of the
-types, which their relation does not identify; the meaning of Sic gives each type a unique
-equality, `HasEq.unique`, from which they follow at once.
+types, which their relation does not identify.
+The meaning of Sic gives each type a unique equality, `HasEq.unique`, from which they follow at
+once.
 -/
 
 @[expose] public section
 
 namespace Sic.Core
 
-/-! ## Canonical Terms -/
+/-! ## Canonical Terms
 
-/-- `ty(U_n)` gives canonical types: sorts and instances of declared types. -/
+The equality `eq(v)` of a closed canonical type that is not a proposition relates canonical terms,
+as the meaning of the judgments says, while the equality of the proofs of a proposition relates all
+the closed terms when it is true.
+A type that has the equality of a proposition, and relates some terms, is then a proposition too,
+which the conversion needs, since the clauses of the equality of terms depend on whether the type
+computes to a proposition. -/
+
 theorem UnivRel.whnf {sig sig' : Signature} {ι : Interpretation} {n : Nat}
     {below : LevelRel.Below n} {v : Term 0 []} {R : TermRel} (h : UnivRel sig ι n below v R) :
     Whnf sig' v := by
@@ -44,7 +41,6 @@ theorem UnivRel.whnf {sig sig' : Signature} {ι : Interpretation} {n : Nat}
   | data _ _ _ hv => subst hv; exact .inst _ _ _ _ _
   | codata _ _ _ hv => subst hv; exact .inst _ _ _ _ _
 
-/-- `ty(Ω_n)` gives canonical propositions: instances of declared types and equalities. -/
 theorem PropRel.whnf {sig sig' : Signature} {ι : Interpretation} {n : Nat}
     {below : LevelRel.Below n} {v : Term 0 []} {b : Prop} (h : PropRel sig ι n below v b) :
     Whnf sig' v := by
@@ -53,28 +49,22 @@ theorem PropRel.whnf {sig sig' : Signature} {ι : Interpretation} {n : Nat}
   | codata _ _ _ hv => subst hv; exact .inst _ _ _ _ _
   | equalityUniv | equalityProp => exact .equality _ _ _ _ _
 
-/-- `(eq_c)` relates canonical terms: constructors. -/
 theorem DataType.ctorRel_whnf {sig' : Signature} {j g k : Nat} {Δ : Scope} {D : Name}
     {T : DataType j g k Δ} {S : Constructor j g k Δ → FieldsRel} {v w : Term 0 []}
     (h : T.ctorRel D S v w) : Whnf sig' v ∧ Whnf sig' w := by
   obtain ⟨_, _, _, _, ⟨_, _, _, _, _, rfl⟩, ⟨_, _, _, _, _, rfl⟩, _⟩ := h
   exact ⟨.ctor _ _ _ _ _ _ _, .ctor _ _ _ _ _ _ _⟩
 
-/-- `(eq_μ)` relates canonical terms: constructors, since the relations that relate canonical
-terms are closed under `(eq_c)`. -/
 theorem DataType.blockRel_whnf {sig' : Signature} {j g k : Nat} {Δ : Scope}
     {Ts : List (DataType j g k Δ)} {S : (Name → TermRel) → Constructor j g k Δ → FieldsRel}
     {D : Name} {v w : Term 0 []} (h : DataType.blockRel Ts S D v w) : Whnf sig' v ∧ Whnf sig' w :=
   h (fun _ v w => Whnf sig' v ∧ Whnf sig' w) fun _ _ _ _ hc => DataType.ctorRel_whnf hc
 
-/-- `(eq_d)` relates canonical terms: corecursors. -/
 theorem corecRel_whnf {sig' : Signature} {D : Name} {S : ObsRel} {v w : Term 0 []}
     (h : corecRel D S v w) : Whnf sig' v ∧ Whnf sig' w := by
   obtain ⟨_, _, ⟨_, _, _, _, _, _, _, _, _, rfl, -⟩, ⟨_, _, _, _, _, _, _, _, _, rfl, -⟩, _⟩ := h
   exact ⟨.corec _ _ _ _ _ _ _ _ _, .corec _ _ _ _ _ _ _ _ _⟩
 
-/-- `(eq_ν)` relates canonical terms at a type of its block: corecursors, since the relations
-consistent with `(eq_d)` relate them. -/
 theorem CodataType.blockRel_whnf {sig' : Signature} {j g k : Nat} {Δ : Scope}
     {Ts : List (CodataType j g k Δ)} {S : (Name → TermRel) → CodataType j g k Δ → ObsRel}
     {T : CodataType j g k Δ} (hT : T ∈ Ts) {v w : Term 0 []}
@@ -82,7 +72,6 @@ theorem CodataType.blockRel_whnf {sig' : Signature} {j g k : Nat} {Δ : Scope}
   have ⟨_, hX, hv⟩ := h
   corecRel_whnf (hX T hT v w hv)
 
-/-- `eq(v)` relates closed canonical terms, of any signature, when `v` is not a proposition. -/
 theorem HasEq.canonical {sig : Signature} {ι : Interpretation} {v w₁ w₂ : Term 0 []} {R : TermRel}
     (sig' : Signature) : HasEq sig ι v R → ¬ IsProp sig ι v → R w₁ w₂ → Whnf sig' w₁ ∧ Whnf sig' w₂
   | .univ _ h, _, hvw => by
@@ -97,11 +86,9 @@ theorem HasEq.canonical {sig : Signature} {ι : Interpretation} {v w₁ w₂ : T
     | codata hc => exact CodataType.blockRel_whnf hc.2.1 (hc.2.2 ▸ hvw)
   | .prop k b h _, hn, _ => absurd ⟨k, b, h⟩ hn
 
-/-- A closed term that is no head normal form of the empty signature: a constant, which it does not
-declare. -/
+/-- A closed term that is no head normal form of the empty signature. -/
 def Term.unknown : Term 0 [] := .const "" [] [] []
 
-/-- `Term.unknown` is no head normal form of the empty signature. -/
 theorem Term.unknown_not_whnf : ¬ Whnf [] Term.unknown := by
   have : ∀ {t : Term 0 []}, Whnf [] t → t ≠ Term.unknown := by
     intro t h ht
@@ -119,8 +106,6 @@ theorem Term.unknown_not_whnf : ¬ Whnf [] Term.unknown := by
       | obs => cases ht
   exact fun h => this h rfl
 
-/-- The equality of the proofs of a proposition relates all the closed terms, or none, in a
-signature whose names are distinct. -/
 theorem HasEq.prop_any {sig : Signature} {ι : Interpretation} {v t u t' u' : Term 0 []}
     {R : TermRel} (hd : sig.Distinct) (hA : HasEq sig ι v R) (hp : IsProp sig ι v) (htu : R t u) :
     R t' u' := by
@@ -128,8 +113,6 @@ theorem HasEq.prop_any {sig : Signature} {ι : Interpretation} {v t u t' u' : Te
   have hR : ∀ t u, R t u ↔ b := hA.unique hd (.prop k b hk fun _ _ => .rfl)
   exact (hR _ _).2 ((hR t u).1 htu)
 
-/-- Two equal closed terms of a type that computes to a proposition are proofs of it, which is then
-true. -/
 theorem ValidEqTerm₀.prop_true {sig : Signature} {ι : Interpretation} {t u A v : Term 0 []}
     {n : Nat} {b : Prop} (h : ValidEqTerm₀ sig ι t u A) (hA : Computesι sig ι A v)
     (hb : (levelRel sig ι n).prop v b) : b := by
@@ -137,8 +120,6 @@ theorem ValidEqTerm₀.prop_true {sig : Signature} {ι : Interpretation} {t u A 
   cases Computesι.det h.1.1 hv' hA
   exact (hR.unique h.1.1 (.prop n b hb fun _ _ => .rfl) _ _).1 htu
 
-/-- The canonical form of a type that computes to a proposition is a proposition, in a signature
-whose names are distinct. -/
 theorem ComputesToProp.isProp {sig : Signature} {ι : Interpretation} {A v : Term 0 []}
     (hp : ComputesToProp sig ι A) (hd : sig.Distinct) (hA : Computesι sig ι A v) :
     IsProp sig ι v := by
@@ -146,44 +127,37 @@ theorem ComputesToProp.isProp {sig : Signature} {ι : Interpretation} {A v : Ter
   cases Computesι.det hd hA hA₁
   exact hp
 
-/-- A type of a sort is a proposition or not, as its equality says, in a signature whose names are
-distinct. -/
 theorem HasEq.isProp_or {sig : Signature} {ι : Interpretation} {v : Term 0 []} {R : TermRel}
     (hd : sig.Distinct) : HasEq sig ι v R → IsProp sig ι v ∨ ¬ IsProp sig ι v
   | .univ _ h => .inr fun ⟨_, _, h'⟩ => HasEq.univ_not_prop hd h h'
   | .prop k b h _ => .inl ⟨k, b, h⟩
 
-/-- A type whose equality is that of a proposition, and relates two terms, is a proposition, in a
-signature whose names are distinct. -/
 theorem HasEq.isProp_of_prop {sig : Signature} {ι : Interpretation} {v w t u : Term 0 []}
     {R : TermRel} (hd : sig.Distinct) (hA : HasEq sig ι v R) (hB : HasEq sig ι w R)
     (hp : IsProp sig ι v) (htu : R t u) : IsProp sig ι w :=
   (hB.isProp_or hd).elim id fun hn =>
     (Term.unknown_not_whnf (hB.canonical [] hn (hA.prop_any hd hp htu (u' := Term.unknown))).1).elim
 
-/-- Two types with the same equality, which relates two terms, are both propositions or neither, in
-a signature whose names are distinct. -/
 theorem HasEq.isProp_iff {sig : Signature} {ι : Interpretation} {v w t u : Term 0 []}
     {R : TermRel} (hd : sig.Distinct) (hA : HasEq sig ι v R) (hB : HasEq sig ι w R) (htu : R t u) :
     IsProp sig ι v ↔ IsProp sig ι w :=
   ⟨fun hp => hA.isProp_of_prop hd hB hp htu, fun hp => hB.isProp_of_prop hd hA hp htu⟩
 
-/-! ## Partial Equivalence Relations -/
+/-! ## Partial Equivalence Relations
 
-/-- The clause of `(⊨_type≡)` is symmetric. -/
+The closed judgments of equality are symmetric and transitive, as the rules `(sym)` and `(trans)`
+say, so that they relate each of their sides to itself. -/
+
 theorem EqTypeClause.symm {sig : Signature} {ι : Interpretation} {A B : Term 0 []} :
     EqTypeClause sig ι A B → EqTypeClause sig ι B A
   | ⟨A₀, B₀, R, hA, hB, hA₀, hB₀, hr⟩ =>
     ⟨B₀, A₀, R, hB, hA, hB₀, hA₀, fun P Q => (hr P Q).symm⟩
 
-/-- `Σ ⊨ A ≡ B` is symmetric.
-
-ADE: [`symEq`][ADE], in `Definition/LogicalRelation/Properties/Symmetry.agda`. -/
+/-- ADE: [`symEq`][ADE], in `Definition/LogicalRelation/Properties/Symmetry.agda`. -/
 theorem ValidEqType₀.symm {sig : Signature} {ι : Interpretation} {A B : Term 0 []}
     (h : ValidEqType₀ sig ι A B) : ValidEqType₀ sig ι B A :=
   ⟨h.1, h.2.symm⟩
 
-/-- The clause of `(⊨_type≡)` is transitive, in a signature whose names are distinct. -/
 theorem EqTypeClause.trans {sig : Signature} {ι : Interpretation} {A B C : Term 0 []}
     (hd : sig.Distinct) :
     EqTypeClause sig ι A B → EqTypeClause sig ι B C → EqTypeClause sig ι A C
@@ -193,24 +167,19 @@ theorem EqTypeClause.trans {sig : Signature} {ι : Interpretation} {A B C : Term
     subst hRR'
     exact ⟨A₀, C₀, R, hA, hC, hA₀, hC₀, fun P Q => (hr P Q).trans (hr' P Q)⟩
 
-/-- `Σ ⊨ A ≡ B` is transitive.
-
-ADE: [`transEq`][ADE], in `Definition/LogicalRelation/Properties/Transitivity.agda`. -/
+/-- ADE: [`transEq`][ADE], in `Definition/LogicalRelation/Properties/Transitivity.agda`. -/
 theorem ValidEqType₀.trans {sig : Signature} {ι : Interpretation} {A B C : Term 0 []}
     (h : ValidEqType₀ sig ι A B) (h' : ValidEqType₀ sig ι B C) : ValidEqType₀ sig ι A C :=
   ⟨h.1, h.2.trans h.1 h'.2⟩
 
-/-- `Σ ⊨ A ≡ B` gives `Σ ⊨ A`. -/
 theorem ValidEqType₀.left {sig : Signature} {ι : Interpretation} {A B : Term 0 []}
     (h : ValidEqType₀ sig ι A B) : ValidType₀ sig ι A :=
   h.trans h.symm
 
-/-- `Σ ⊨ A ≡ B` gives `Σ ⊨ B`. -/
 theorem ValidEqType₀.right {sig : Signature} {ι : Interpretation} {A B : Term 0 []}
     (h : ValidEqType₀ sig ι A B) : ValidType₀ sig ι B :=
   h.symm.trans h
 
-/-- The clauses of `(⊨_≡)` and `(⊨_≡Ω)` are symmetric, in a signature whose names are distinct. -/
 theorem EqTermClause.symm {sig : Signature} {ι : Interpretation} {t u A : Term 0 []}
     (hd : sig.Distinct) (h : EqTermClause sig ι t u A) : EqTermClause sig ι u t A := by
   refine ⟨fun hn => ?_, fun hp => ?_⟩
@@ -219,14 +188,11 @@ theorem EqTermClause.symm {sig : Signature} {ι : Interpretation} {t u A : Term 
   · obtain ⟨A₀, R, hA, hR, htu⟩ := h.2 hp
     exact ⟨A₀, R, hA, hR, (hR.isPer hd).symm htu⟩
 
-/-- `Σ ⊨ t ≡ u : A` is symmetric.
-
-ADE: [`symEqTerm`][ADE], in `Definition/LogicalRelation/Properties/Symmetry.agda`. -/
+/-- ADE: [`symEqTerm`][ADE], in `Definition/LogicalRelation/Properties/Symmetry.agda`. -/
 theorem ValidEqTerm₀.symm {sig : Signature} {ι : Interpretation} {t u A : Term 0 []}
     (h : ValidEqTerm₀ sig ι t u A) : ValidEqTerm₀ sig ι u t A :=
   ⟨h.1, h.2.symm h.1.1⟩
 
-/-- The clauses of `(⊨_≡)` and `(⊨_≡Ω)` are transitive, in a signature whose names are distinct. -/
 theorem EqTermClause.trans {sig : Signature} {ι : Interpretation} {t u w A : Term 0 []}
     (hd : sig.Distinct) (h : EqTermClause sig ι t u A) (h' : EqTermClause sig ι u w A) :
     EqTermClause sig ι t w A := by
@@ -241,26 +207,23 @@ theorem EqTermClause.trans {sig : Signature} {ι : Interpretation} {t u w A : Te
     cases Computesι.det hd hA hA'
     exact ⟨A₀, R, hA, hR, (hR.isPer hd).trans htu ((hR'.unique hd hR _ _).1 huw)⟩
 
-/-- `Σ ⊨ t ≡ u : A` is transitive.
-
-ADE: [`transEqTerm`][ADE], in `Definition/LogicalRelation/Properties/Transitivity.agda`. -/
+/-- ADE: [`transEqTerm`][ADE], in `Definition/LogicalRelation/Properties/Transitivity.agda`. -/
 theorem ValidEqTerm₀.trans {sig : Signature} {ι : Interpretation} {t u w A : Term 0 []}
     (h : ValidEqTerm₀ sig ι t u A) (h' : ValidEqTerm₀ sig ι u w A) : ValidEqTerm₀ sig ι t w A :=
   ⟨h.1, h.2.trans h.1.1 h'.2⟩
 
-/-- `Σ ⊨ t ≡ u : A` gives `Σ ⊨ t : A`. -/
 theorem ValidEqTerm₀.left {sig : Signature} {ι : Interpretation} {t u A : Term 0 []}
     (h : ValidEqTerm₀ sig ι t u A) : ValidTerm₀ sig ι t A :=
   h.trans h.symm
 
-/-- `Σ ⊨ t ≡ u : A` gives `Σ ⊨ u : A`. -/
 theorem ValidEqTerm₀.right {sig : Signature} {ι : Interpretation} {t u A : Term 0 []}
     (h : ValidEqTerm₀ sig ι t u A) : ValidTerm₀ sig ι u A :=
   h.symm.trans h
 
-/-! ## Conversion -/
+/-! ## Conversion
 
-/-- The clauses of `(⊨_≡)` and `(⊨_≡Ω)` hold at every type equal to `A`. -/
+The equality of terms holds at every type equal to its own, as `(conv_≡)` says. -/
+
 theorem EqTermClause.conv {sig : Signature} {ι : Interpretation} {t u A B : Term 0 []}
     (hd : sig.Distinct) (h : EqTermClause sig ι t u A) (hAB : EqTypeClause sig ι A B) :
     EqTermClause sig ι t u B := by
@@ -278,21 +241,19 @@ theorem EqTermClause.conv {sig : Signature} {ι : Interpretation} {t u A B : Ter
     refine ⟨fun _ => ⟨B₀, v, w, R, hB, ht, hu, hB₀, hvw⟩, fun hpB => ?_⟩
     exact ⟨B₀, R, hB, hB₀, hB₀.prop_any hd (hpB.isProp hd hB) hvw⟩
 
-/-- `Σ ⊨ t ≡ u : A` and `Σ ⊨ A ≡ B` give `Σ ⊨ t ≡ u : B`.
-
-ADE: [`convEqTerm₁`][ADE], in `Definition/LogicalRelation/Properties/Conversion.agda`. -/
+/-- ADE: [`convEqTerm₁`][ADE], in `Definition/LogicalRelation/Properties/Conversion.agda`. -/
 theorem ValidEqTerm₀.conv {sig : Signature} {ι : Interpretation} {t u A B : Term 0 []}
     (h : ValidEqTerm₀ sig ι t u A) (hAB : ValidEqType₀ sig ι A B) : ValidEqTerm₀ sig ι t u B :=
   ⟨hAB.right, h.2.conv hAB.1 hAB.2⟩
 
 /-! ## Reduction
 
-The steps of reduction are those of the signature whose constants are interpreted, where the meaning
-computes, so that a declared constant steps to its interpretation; `Red.interpret` gives the steps
-of the signature itself.
+A step of reduction of a term or of a type changes no closed judgment, as `(δ)` needs.
+The steps are those of the signature whose constants are interpreted, where the meaning computes, so
+that a declared constant steps to its interpretation.
+`Red.interpret` gives the steps of the signature itself.
 -/
 
-/-- A step of reduction of `Σ` is a step of reduction once its constants are interpreted. -/
 theorem Red.interpret {sig : Signature} {ι : Interpretation} {k : Nat} {Γ : Scope}
     {t u : Term k Γ} : Red sig t u → Red (sig.interpret ι) t u
   | .delta h hqp hl => .delta (List.mem_map_of_mem (f := Entry.interpret ι) h) hqp hl
@@ -307,9 +268,6 @@ theorem Red.interpret {sig : Signature} {ι : Interpretation} {k : Nat} {Γ : Sc
   | .transp => .transp
 
 open Sic.Grading in
-/-- `(ι_⟶)` on a constructor none of whose fields has a position in the nesting of its type, which
-has no recursive result: the recursor steps to the branch at the terms `fs` of the fields, those of
-arguments of the fields. -/
 theorem Red.iota_plain {sig : Signature} {k : Nat} {Γ : Scope} {decl : TypeDeclaration}
     {i j : Nat} {T : DataType decl.sorts decl.grades decl.levels decl.scope}
     {con : Constructor decl.sorts decl.grades decl.levels decl.scope} {Δ : Scope} {r ς χ : Grade}
@@ -327,7 +285,6 @@ theorem Red.iota_plain {sig : Signature} {k : Nat} {Γ : Scope} {decl : TypeDecl
   exact .iota h hi hD hc hqp hl hu (Telescope.resultTerms_of_plain _ _ _ ts hpl) hv
 
 open Sic.Grading in
-/-- A recursor reduces as its term does. -/
 theorem RedStar.recursor {sig' : Signature} {k : Nat} {Γ Δ : Scope} {r ς χ : Grade}
     {κ : Universe k} {D : Name}
     {qs : List Quality} {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ}
@@ -338,8 +295,6 @@ theorem RedStar.recursor {sig' : Signature} {k : Nat} {Γ Δ : Scope} {r ς χ :
   | refl => exact .refl _
   | step h _ ih => exact .step (.recursor h) ih
 
-/-- A term computes to the canonical terms of the term it reduces to, in a signature whose names are
-distinct. -/
 theorem Computesι.red_iff {sig : Signature} {ι : Interpretation} {t t' v : Term 0 []}
     (hd : sig.Distinct) (h : Red (sig.interpret ι) t t') :
     Computesι sig ι t v ↔ Computesι sig ι t' v := by
@@ -352,8 +307,6 @@ theorem Computesι.red_iff {sig : Signature} {ι : Interpretation} {t t' v : Ter
   · rintro ⟨hs, hw⟩
     exact ⟨.step h hs, hw⟩
 
-/-- A term computes to the canonical terms of the terms it reduces to, in a signature whose names
-are distinct. -/
 theorem Computesι.redStar_iff {sig : Signature} {ι : Interpretation} (hd : sig.Distinct)
     {t t' v : Term 0 []} (h : RedStar (sig.interpret ι) t t') :
     Computesι sig ι t v ↔ Computesι sig ι t' v := by
@@ -361,30 +314,22 @@ theorem Computesι.redStar_iff {sig : Signature} {ι : Interpretation} (hd : sig
   | refl => exact .rfl
   | step h _ ih => exact (Computesι.red_iff hd h).trans ih
 
-/-- A type computes to a proposition exactly when the type it reduces to does, in a signature whose
-names are distinct. -/
 theorem ComputesToProp.red_iff {sig : Signature} {ι : Interpretation} {A A' : Term 0 []}
     (hd : sig.Distinct) (h : Red (sig.interpret ι) A A') :
     ComputesToProp sig ι A ↔ ComputesToProp sig ι A' := by
   simp only [ComputesToProp, Computesι.red_iff hd h]
 
-/-- The clause of `(⊨_type≡)` holds of a type exactly when it holds of the type it reduces to, in a
-signature whose names are distinct. -/
 theorem EqTypeClause.red_iff {sig : Signature} {ι : Interpretation} {A A' B : Term 0 []}
     (hd : sig.Distinct) (h : Red (sig.interpret ι) A A') :
     EqTypeClause sig ι A B ↔ EqTypeClause sig ι A' B := by
   simp only [EqTypeClause, Computesι.red_iff hd h]
 
-/-- `Σ ⊨ A ≡ B` holds exactly when `Σ ⊨ A' ≡ B` does, for a step `A ⟶ A'`.
-
-ADE: [`redSubst*`][ADE], in `Definition/LogicalRelation/Properties/Reduction.agda`. -/
+/-- ADE: [`redSubst*`][ADE], in `Definition/LogicalRelation/Properties/Reduction.agda`. -/
 theorem ValidEqType₀.red_iff {sig : Signature} {ι : Interpretation} {A A' B : Term 0 []}
     (hd : sig.Distinct) (h : Red (sig.interpret ι) A A') :
     ValidEqType₀ sig ι A B ↔ ValidEqType₀ sig ι A' B := by
   simp only [ValidEqType₀, EqTypeClause.red_iff hd h]
 
-/-- The clauses of `(⊨_≡)` and `(⊨_≡Ω)` hold of a term exactly when they hold of the term it reduces
-to, in a signature whose names are distinct. -/
 theorem EqTermClause.red_iff {sig : Signature} {ι : Interpretation} {t t' u A : Term 0 []}
     (hd : sig.Distinct) (h : Red (sig.interpret ι) t t') :
     EqTermClause sig ι t u A ↔ EqTermClause sig ι t' u A := by
@@ -394,22 +339,17 @@ theorem EqTermClause.red_iff {sig : Signature} {ι : Interpretation} {t t' u A :
   · obtain ⟨A₀, R, hA, hR, htu⟩ := h' hp
     exact ⟨A₀, R, hA, hR, hR.prop_any hd (hp.isProp hd hA) htu⟩
 
-/-- The clauses of `(⊨_≡)` and `(⊨_≡Ω)` hold at a type exactly when they hold at the type it reduces
-to, in a signature whose names are distinct. -/
 theorem EqTermClause.red_type_iff {sig : Signature} {ι : Interpretation} {t u A A' : Term 0 []}
     (hd : sig.Distinct) (h : Red (sig.interpret ι) A A') :
     EqTermClause sig ι t u A ↔ EqTermClause sig ι t u A' := by
   simp only [EqTermClause, ComputesToProp.red_iff hd h, Computesι.red_iff hd h]
 
-/-- `Σ ⊨ t ≡ u : A` holds exactly when `Σ ⊨ t' ≡ u : A` does, for a step `t ⟶ t'`.
-
-ADE: [`redSubst*Term`][ADE], in `Definition/LogicalRelation/Properties/Reduction.agda`. -/
+/-- ADE: [`redSubst*Term`][ADE], in `Definition/LogicalRelation/Properties/Reduction.agda`. -/
 theorem ValidEqTerm₀.red_iff {sig : Signature} {ι : Interpretation} {t t' u A : Term 0 []}
     (hd : sig.Distinct) (h : Red (sig.interpret ι) t t') :
     ValidEqTerm₀ sig ι t u A ↔ ValidEqTerm₀ sig ι t' u A := by
   simp only [ValidEqTerm₀, EqTermClause.red_iff hd h]
 
-/-- `Σ ⊨ t ≡ u : A` holds exactly when `Σ ⊨ t' ≡ u : A` does, for steps `t ⟶* t'`. -/
 theorem ValidEqTerm₀.redStar_iff {sig : Signature} {ι : Interpretation} (hd : sig.Distinct)
     {t t' u A : Term 0 []}
     (h : RedStar (sig.interpret ι) t t') :
@@ -418,7 +358,6 @@ theorem ValidEqTerm₀.redStar_iff {sig : Signature} {ι : Interpretation} (hd :
   | refl => exact .rfl
   | step h _ ih => exact (ValidEqTerm₀.red_iff hd h).trans ih
 
-/-- `Σ ⊨ t ≡ u : A` holds exactly when `Σ ⊨ t ≡ u : A'` does, for a step `A ⟶ A'`. -/
 theorem ValidEqTerm₀.red_type_iff {sig : Signature} {ι : Interpretation} {t u A A' : Term 0 []}
     (hd : sig.Distinct) (h : Red (sig.interpret ι) A A') :
     ValidEqTerm₀ sig ι t u A ↔ ValidEqTerm₀ sig ι t u A' := by
@@ -429,9 +368,12 @@ theorem ValidEqTerm₀.red_type_iff {sig : Signature} {ι : Interpretation} {t u
   · rintro ⟨⟨hs, hc⟩, h'⟩
     exact ⟨⟨hs, ((EqTypeClause.red_iff hd h).2 hc.symm).symm⟩, h'⟩
 
-/-! ## Sorts -/
+/-! ## Sorts
 
-/-- `(U_type≡)`, closed: equal terms of a universe are equal types.
+Equal terms of a sort are equal types, as `(U_type≡)` and `(Ω_type≡)` say, and two sorts at levels
+of the same value are equal terms of the universe above them, as `(U_≡)` and `(Ω_≡)` say. -/
+
+/-- The closed case of `(U_type≡)`.
 
 ADE: [`⊩≡∷U→⊩≡`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Universe.agda`. -/
 theorem ValidEqTerm₀.univType {sig : Signature} {ι : Interpretation} {A B : Term 0 []}
@@ -450,7 +392,7 @@ theorem ValidEqTerm₀.univType {sig : Signature} {ι : Interpretation} {A B : T
     | codata _ _ _ hv => cases hv
   | prop _ _ hp => exact absurd ⟨_, _, hp⟩ not_isProp_sort
 
-/-- `(Ω_type≡)`, closed: equal propositions are equal types. -/
+/-- The closed case of `(Ω_type≡)`. -/
 theorem ValidEqTerm₀.propType {sig : Signature} {ι : Interpretation} {A B : Term 0 []}
     {l : Level 0} (h : ValidEqTerm₀ sig ι A B (.sort ⟨.prop, l⟩)) : ValidEqType₀ sig ι A B := by
   obtain ⟨⟨hd, -⟩, hcl⟩ := h
@@ -467,8 +409,7 @@ theorem ValidEqTerm₀.propType {sig : Signature} {ι : Interpretation} {A B : T
     | codata _ _ _ hv => cases hv
   | prop _ _ hp => exact absurd ⟨_, _, hp⟩ not_isProp_sort
 
-/-- `(U_≡)` and `(Ω_≡)`, closed: two sorts of the same quality at levels of the same value are equal
-terms of the universe above the level of the first, in a signature whose names are distinct.
+/-- The closed case of `(U_≡)` and `(Ω_≡)`.
 
 ADE: [`⊩U≡U∷U`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Universe.agda`. -/
 theorem ValidEqTerm₀.sort {sig : Signature} {ι : Interpretation} (hd : sig.Distinct)

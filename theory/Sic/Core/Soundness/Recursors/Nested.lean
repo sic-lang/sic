@@ -19,22 +19,24 @@ import Sic.Core.Syntax.Signature
 /-!
 # Meaning of the Recursive Result of a Nested Field
 
-The recursive results of two terms of a field nested below a codata type, which the equality of
-the type of the field relates, are equal terms of this type lifted at the first term, when the
-results of the terms of the types of the block are equal terms of their motives: the equality of
-the field is that of the graph of the nestings of annex 21 of RFC 36, which this module follows,
-clause by clause.
+This module states that the recursive results of two terms of a field nested below a codata type,
+which the equality of the type of the field relates, are equal terms of this type lifted at the
+first term, when the results of the terms of the types of the block are equal terms of their
+motives.
+The equality of the field is that of the graph of the nestings of annex 21 of RFC 36, which the
+proof follows, clause by clause.
 
 At a position, the results are those of the terms of a type of the block.
 At an instance of a codata type, they are corecursors of its lifting, without state, whose
 observations step to their branches, the results of the observations of the terms, which the
-equality of the destructors of the type relates: the lifting has the destructors of the type whose
-results have a position, at the same arguments, and its results are the results of these, lifted,
-so that the equality of its destructors, which the meaning of the type lifted gives, relates the
-observations of the corecursors, destructor by destructor.
-A proposition declared as a codata type has proofs that need not compute: its destructors relate
-some abstractions, and the results of its destructors are propositions, whose truth holds of any
-term.
+equality of the destructors of the type relates.
+The lifting has the destructors of the type whose results have a position, at the same arguments,
+and its results are the results of these, lifted, so that the equality of its destructors, which the
+meaning of the type lifted gives, relates the observations of the corecursors, destructor by
+destructor.
+A proposition declared as a codata type has proofs that need not compute.
+Its destructors relate some abstractions, and the results of its destructors are propositions, whose
+truth holds of any term.
 
 The second term is of an instance of the type of the field at other levels and arguments, of the
 same shape, which is all that its result reads of it.
@@ -52,7 +54,10 @@ section
 
 variable {sig : Signature} {ι : Interpretation}
 
-/-! ## Relations That Do Not Read the Computation -/
+/-! ## Relations That Do Not Read the Computation
+
+The graph of the nestings relates the terms that compute as terms that it relates, and any terms
+when the quality is that of the propositions, when the relations given at its positions do. -/
 
 /-- The relation `R`, given at a position that holds a type of a sort of the quality `sT`, relates
 the terms that compute as terms that it relates, and any terms when the quality is that of the
@@ -61,9 +66,6 @@ def LeafCongr (sig : Signature) (ι : Interpretation) (sT : Quality) (R : TermRe
   ∀ a a' b b', (sT = .prop ∨ ((∀ w, Computesι sig ι a w ↔ Computesι sig ι a' w) ∧
     ∀ w, Computesι sig ι b w ↔ Computesι sig ι b' w)) → (R a b ↔ R a' b')
 
-/-- The equality that the graph of the nestings gives a type relates the terms that compute as
-terms that it relates, and any terms when the quality is that of the propositions, when the
-relations at its positions do. -/
 theorem NestRel.congr_computes {n : Nat} {sT s : Quality} {τ : Nest NestLeaf} {A : Term 0 []}
     {F : TermRel} (hF : NestRel sig ι n (fun m _ => levelRel sig ι m) sT s τ A F)
     (hτ : Nest.All (fun x => LeafCongr sig ι sT x.2) τ) {a a' b b' : Term 0 []}
@@ -80,9 +82,11 @@ theorem NestRel.congr_computes {n : Nat} {sT s : Quality} {τ : Nest NestLeaf} {
     · simp only [TermRel.computed, ha, hb]
   | codataProp => exact .rfl
 
-/-! ## Telescopes Used More -/
+/-! ## Telescopes Used More
 
-/-- A telescope whose entries are used more, substituted by a substitution of the first order. -/
+A telescope scaled by a grade has the substitutions and the equality of the fields of the telescope,
+and the terms of arguments do not depend on the parameters that they are given for. -/
+
 theorem Telescope.scale_subst₀ {k : Nat} (r : Grade) :
     {Γ Δ : Scope} → {ps : List Parameter} → (σ : Subst₀ k Γ Δ) → (Θ : Telescope k Δ ps) →
       (Θ.scale r).subst₀ σ = (Θ.subst₀ σ).scale r
@@ -91,8 +95,6 @@ theorem Telescope.scale_subst₀ {k : Nat} (r : Grade) :
     congrArg (Telescope.cons .unrestrictedUnrestricted (p.scale r) (A.subst₀ σ))
       (Telescope.scale_subst₀ r (Subst₀.lift σ) Θ)
 
-/-- A telescope whose entries are used more is a telescope in the same sort, with the same
-equality: the meaning ignores the grades. -/
 theorem TelRel.scale {n : Nat} (r : Grade) {s : Quality} :
     {rs : Nat → Nest NestLeaf} → {ps : List Parameter} → {Θ : Telescope 0 [] ps} →
       {S : FieldsRel} → TelRel sig ι n (fun m _ => levelRel sig ι m) s rs Θ S →
@@ -107,7 +109,6 @@ theorem TelRel.scale {n : Nat} (r : Grade) {s : Quality} :
       rw [Telescope.scale_subst₀]
       exact (hG a).scale r
 
-/-- Arguments of a telescope whose entries are used more are arguments of the telescope. -/
 theorem Args.exists_terms_map {k : Nat} {Γ : Scope} (f : Parameter → Parameter) :
     (ps : List Parameter) → (ts' : Args k Γ (ps.map f)) → ∃ ts : Args k Γ ps, ts.terms = ts'.terms
   | [], .nil => ⟨.nil, rfl⟩
@@ -115,17 +116,12 @@ theorem Args.exists_terms_map {k : Nat} {Γ : Scope} (f : Parameter → Paramete
     have ⟨ts, h⟩ := Args.exists_terms_map f ps ts'
     ⟨.cons t ts, congrArg (Terms.cons t) h⟩
 
-/-- A term over as many variables as two equal numbers, brought to the other number, is
-instantiated by terms as the term is. -/
 theorem Term.instantiateTerms_cast {k : Nat} {Γ : Scope} {n m : Nat} (h : n = m)
     (g : Term k (Γ.extend n)) (ts : Terms k Γ) :
     (h ▸ g : Term k (Γ.extend m)).instantiateTerms ts = g.instantiateTerms ts := by
   subst h
   rfl
 
-/-- A term over the variables of a telescope, brought over those of a telescope of the same length,
-is substituted by closed arguments of this telescope as the term is by the same arguments of the
-first one. -/
 theorem Term.subst_toSubst_cast {k : Nat} {ps ps' : List Parameter} (h : ps'.length = ps.length)
     (X : Term k (Scope.extend [] ps'.length)) (ts : Args k [] ps) (ts' : Args k [] ps')
     (hts : ts.terms = ts'.terms) :
@@ -135,10 +131,10 @@ theorem Term.subst_toSubst_cast {k : Nat} {ps ps' : List Parameter} (h : ps'.len
   rw [← Term.instantiateTerms_terms, ← Term.instantiateTerms_terms, hts,
     Term.instantiateTerms_cast h X]
 
-/-! ## Corecursors Without State -/
+/-! ## Corecursors Without State
 
-/-- `(β_⟶)` for a closed corecursor without state, at a destructor that is not recursive: the
-observation steps to the branch of its destructor at the arguments. -/
+An observation of a corecursor without state steps to the branch of its destructor. -/
+
 theorem Red.beta_stateless {decl : TypeDeclaration}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (h₀ : sig.HasCodataType T.name decl T) {qs : List Quality} {ls : List (Level 0)}
@@ -170,12 +166,12 @@ theorem Red.beta_stateless {decl : TypeDeclaration}
   rw [hrec] at h
   exact h
 
-/-! ## Equality of the Destructors, Position by Position -/
+/-! ## Equality of the Destructors, Position by Position
 
-/-- Observations whose results are related, destructor by destructor, at equal arguments, by the
-equality of the result of the destructor, are related by the equality of the destructors, none of
-which is recursive, at instantiated levels: the destructors before each destructor being the
-observations `o₁`, as the equality of the destructors reads them, from the first one. -/
+The equality of the destructors of a codata type none of whose destructors is recursive relates two
+observations exactly when, at each destructor, the equality of its result relates them at arguments
+that the equality of its telescope relates. -/
+
 theorem DesRel.of_positions (hd : sig.Distinct) {n : Nat} {s : Quality} {k' : Nat}
     (L : Fin k' → Level 0) :
     {Γ : Scope} → {ns : List Name} → (ds : Destructors k' Γ ns) → {rs : Nat → Option TermRel} →
@@ -213,10 +209,6 @@ theorem DesRel.of_positions (hd : sig.Distinct) {n : Nat} {s : Quality} {k' : Na
       exact ⟨hA, DesRel.of_positions hd L ds (fun i => hN (i + 1)) (hG _ hff)
         fun d' p' q' ς' ps' Ξ' Θ' B' ψ' hpos => hv d' p' q' ς' ps' Ξ' Θ' B' ψ' (.there hpos)⟩
 
-/-- Observations that the equality of the destructors, none of which is recursive, at instantiated
-levels, relates to themselves give, at each position, at arguments that the equality of the
-telescope of its destructor relates, terms that the equality of its result relates: the converse of
-`DesRel.of_positions`, for the observations related to themselves. -/
 theorem DesRel.positions (hd : sig.Distinct) {n : Nat} {s : Quality} {k' : Nat}
     (L : Fin k' → Level 0) :
     {Γ : Scope} → {ns : List Name} → (ds : Destructors k' Γ ns) → {rs : Nat → Option TermRel} →
@@ -258,10 +250,12 @@ section
 
 variable {sig : Signature} {ι : Interpretation} {v : Lifting.Variables}
 
-/-! ## Recursive Results and Liftings of an Instance -/
+/-! ## Recursive Results and Liftings of an Instance
 
-/-- A type of the shape of an instance, at the nesting of an instance, is an instance of the same
-declared type, at the same sorts and grades. -/
+A type of the same shape as an instance, the recursive result of a term of an instance of a codata
+type and the lifting of an instance are read off the instance, and a type that the graph reads as a
+field is a type. -/
+
 theorem Term.Similar.inst_inv {k : Nat} {Γ Δ : Scope} {ns : List (Nest Name)} {D : Name}
     {qs : List Quality} {ls₁ : List (Level k)} {ps : List Grade} {as₁ : InstanceArgs k Γ Δ}
     {A₂ : Term k Γ} :
@@ -270,8 +264,6 @@ theorem Term.Similar.inst_inv {k : Nat} {Γ Δ : Scope} {ns : List (Nest Name)} 
         A₂ = .inst D qs ls₂ ps as₂ ∧ InstanceArgs.Similar ns as₁ as₂
   | .inst h => ⟨_, _, rfl, h⟩
 
-/-- The recursive result of a term of an instance of a codata type of `Σ`, at the nesting of an
-instance, is a corecursor of a lifting of this type, as the rule gives it. -/
 theorem Term.NestedResult.inst_inv {k : Nat} (hd : sig.Distinct) {Γ : Scope} {ρ : Lifting k Γ Γ}
     {φ : Name → Term k (.var :: Γ)} {ns : List (Nest Name)} {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
@@ -314,8 +306,6 @@ theorem Term.NestedResult.inst_inv {k : Nat} (hd : sig.Distinct) {Γ : Scope} {�
     cases eq_of_heq has
     exact ⟨hqp₂, hl₂, _, _, _, _, _, _, _, rfl, has₂, hL₂, hgs₂, hgt₂⟩
 
-/-- An instance of a declared type of `Σ` lifted at the nesting of an instance is the instance of
-a lifting of this type, as the rule gives it. -/
 theorem Term.Lifts.inst_inv {k : Nat} (hd : sig.Distinct) {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
     {ns : List (Nest Name)} {decl : TypeDeclaration} {D : Name}
     (hdecl : .typeDeclaration decl ∈ sig) (hD : D ∈ decl.names) {qs : List Quality}
@@ -334,9 +324,6 @@ theorem Term.Lifts.inst_inv {k : Nat} (hd : sig.Distinct) {Γ' Γ : Scope} {ρ :
     cases eq_of_heq has
     exact ⟨_, _, _, _, rfl, has₂⟩
 
-/-- The lifting of a closed instance of a codata type at the nesting of an instance, whose
-arguments lift to `as'` at the positions `S`, is the instance of the lifting of the type at `S`, at
-the arguments `as'` and the term, whose scope is that of the type lifted at `S`. -/
 theorem Term.Lifts.inst_lifted (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} (h : sig.HasCodataType D decl T)
     {ρ : Lifting 0 [] []} (hρ : ∀ {a} (x : Var [] a), ρ.motive x = none) {qs : List Quality}
@@ -361,7 +348,6 @@ theorem Term.Lifts.inst_lifted (hd : sig.Distinct) {decl : TypeDeclaration} {D :
     (fun j h₁ h₂ => TypeDeclaration.liftingMotive_inst has.nodup hqp hl has.length_eq hl' j h₁ h₂)
   exact ⟨hΔ, rfl⟩
 
-/-- The type of a field that the graph of the types reads is a type. -/
 theorem FieldRel.validType {n : Nat} {s : Quality} {A v : Term 0 []} {F : TermRel}
     (hd : sig.Distinct) (hF : FieldRel sig ι n (fun m _ => levelRel sig ι m) s v F)
     (hA : Computesι sig ι A v) : ValidType₀ sig ι A := by
@@ -377,7 +363,10 @@ theorem FieldRel.validType {n : Nat} {s : Quality} {A v : Term 0 []} {F : TermRe
     exact ⟨hd, v, v, fun _ _ => _, hA, hA, .prop m _ hu fun _ _ => .rfl,
       .prop m _ hu fun _ _ => .rfl, fun _ _ => .rfl⟩
 
-/-! ## Soundness of the Recursive Results -/
+/-! ## Soundness of the Recursive Results
+
+The recursive results of two terms of a nested field are equal terms of its type lifted, at each
+clause of the graph of the nestings. -/
 
 /-- The relation `x.2` given at a position that holds the type `D` of the block relates terms whose
 recursive results are equal terms of the motive of `D` at the first one. -/
@@ -387,10 +376,10 @@ def ResultLeaf (sig : Signature) (ι : Interpretation) (ρ₁ : Lifting 0 [] [])
     ValidEqTerm₀ sig ι ((φ₁ D).subst₀ (Subst₀.single a)) ((φ₂ D).subst₀ (Subst₀.single a'))
       (b.motive.subst₀ (Subst₀.single a))
 
-/-- The recursive results of the closed terms `t₁` and `t₂`, of the type `A₁`, whose nesting is
-`ν`, and of any type of the same shape, are equal terms of `A₁` lifted at `t₁`, when this type
-lifted is a type: `ρ₁` and `ρ₂` give the types of the block their motives, and `φ₁` and `φ₂` the
-results of the terms of these types, on each side. -/
+/-- The recursive results of the closed terms `t₁` and `t₂`, of the type `A₁`, whose nesting is `ν`,
+and of any type of the same shape, are equal terms of `A₁` lifted at `t₁`, when this type lifted is
+a type: `ρ₁` and `ρ₂` give the types of the block their motives, and `φ₁` and `φ₂` the results of
+the terms of these types, on each side. -/
 def ResultSoundAt (sig : Signature) (ι : Interpretation) (v : Lifting.Variables)
     (ρ₁ ρ₂ : Lifting 0 [] []) (φ₁ φ₂ : Name → Term 0 [.var]) (ν : Nest Name)
     (A₁ t₁ t₂ : Term 0 []) : Prop :=
@@ -398,8 +387,6 @@ def ResultSoundAt (sig : Signature) (ι : Interpretation) (v : Lifting.Variables
     Term.NestedResult sig v ρ₁ φ₁ ν A₁ t₁ e₁ → Term.NestedResult sig v ρ₂ φ₂ ν A₂ t₂ e₂ →
     Term.Lifts sig v ρ₁ ν t₁ A₁ A' m → ValidType₀ sig ι A' → ValidEqTerm₀ sig ι e₁ e₂ A'
 
-/-- A closed lifting, under the variables of a telescope, substituted by closed arguments of the
-telescope. -/
 theorem Lifting.Substitutes.closedArgs (ρ : Lifting 0 [] []) {ps : List Parameter}
     (ts : Args 0 [] ps) :
     Lifting.Substitutes ts.toSubst ts.toSubst (ρ.liftN ps.length) ρ :=
@@ -411,8 +398,6 @@ theorem Lifting.Substitutes.closedArgs (ρ : Lifting 0 [] []) {ps : List Paramet
         exact Ren.liftN_id_of ps.length hid x
       rw [e₁, Term.rename_id_of (Ren.liftN_id_of _ hid)]
 
-/-- The result of a term of a type of the block, renamed under the arguments of a destructor and
-substituted by closed arguments, is this result. -/
 theorem Term.subst_lift_toSubst_rename {ps : List Parameter} (ts : Args 0 [] ps)
     (t : Term 0 [.var]) :
     (t.rename (Ren.lift (Ren.weakenN ps.length))).subst (Subst.lift ts.toSubst) = t :=
@@ -422,8 +407,6 @@ theorem Term.subst_lift_toSubst_rename {ps : List Parameter} (ts : Args 0 [] ps)
     | _, .succ x => nomatch x
   (Term.subst_rename_of key t).trans (Term.subst_id_of (fun _ => rfl) t)
 
-/-- Two terms that the equality of a type relates, both head normal forms, are equal terms of the
-type. -/
 theorem HasEq.validEqTerm_whnf (hd : sig.Distinct) {A v t u : Term 0 []} {R : TermRel}
     (hA : Computesι sig ι A v) (hR : HasEq sig ι v R) (ht : Whnf (sig.interpret ι) t)
     (hu : Whnf (sig.interpret ι) u) (h : R t u) : ValidEqTerm₀ sig ι t u A :=
@@ -433,12 +416,6 @@ theorem HasEq.validEqTerm_whnf (hd : sig.Distinct) {A v t u : Term 0 []} {R : Te
       cases Computesι.det hd hA hv'
       exact ⟨v, R, hA, hR, h⟩⟩
 
-/-- The recursive results of two terms of an instance of a codata type of `Σ` without recursive
-destructor, at the nesting of an instance, are equal terms of the instance lifted, when the results
-of their observations are, destructor by destructor, at equal arguments: the results are
-corecursors of the lifting of the type, which the signature declares, and whose destructors are
-those of the type lifted, and the equality of the destructors of the lifting, which the meaning of
-the instance lifted gives, relates their observations, which step to their branches. -/
 theorem ResultSoundAt.inst (hd : sig.Distinct)
     (hord : sig.LiftsInOrder)
     {ρ₁ ρ₂ : Lifting 0 [] []} {φ₁ φ₂ : Name → Term 0 [.var]} {n : Nat} {decl : TypeDeclaration}
@@ -486,16 +463,13 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
     rw [List.length_append, hl, List.length_map, has₁.length_eq]
   have hl₂' : (ls₂ ++ ms₂.map (·.level)).length = decl.levels + S.length := by
     rw [List.length_append, hl₂, List.length_map, has₂.length_eq]
-  -- The lifting, its type and its destructors.
   let declL := decl.lifting D S nms body
   let TL : CodataType declL.sorts declL.grades declL.levels declL.scope := decl.liftingType D S body
   have hTL : sig.HasCodataType (Lifting.name D S) declL TL := Signature.hasCodataType_lifting hLm
   have hTLmem : TL ∈ declL.codataTypes := hTL.2.1
   have hLf := hord.lifts h.1 hDn hLm
   let I' : Instance (decl.sorts + 1) (decl.liftingGrades S) := hqpL.inst
-  -- The type has no recursive destructor at the instance of the type declaration that each
-  -- instance of the lifting at the qualities and grades of the instance holds.
-  have hFrecAt : ∀ (ms : List (Lifting.Result 0))
+  have type_nonrec_at : ∀ (ms : List (Lifting.Result 0))
       (hpm : Instance.AsMany (decl.sorts + 1) (decl.liftingGrades S) (qs ++ [v.quality])
         (v.grades ps ms)),
       ∀ T' ∈ decl.codataTypes, T'.name = D →
@@ -504,9 +478,8 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
     cases eq_of_heq (hd.hasCodataType_unique ⟨h.1, hT', hn'⟩ h).2
     rw [hqp.lifted_inst hpm]
     exact hrec
-  have hFrec := hFrecAt ms₁ hqpL
+  have hFrec := type_nonrec_at ms₁ hqpL
   have hrecL : ∀ r ∈ (TL.body I').recursion declL.names, r = none := hLf.recursion I' hFrec
-  -- The observations of the results.
   let L := ls.getFin hl
   let L₂ := ls₂.getFin hl₂
   let L' := (ls ++ ms₁.map (·.level)).getFin hl'
@@ -541,20 +514,18 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
     have ht₁ : t₁.rename ρ₁.ren = t₁ := Term.rename_id_of hid₁ t₁
     rw (transparency := .default) [ht₁] at hΘeq hBL
     obtain ⟨SΘ, hΘ, hsound⟩ := horacle ls₂ as₂ d' p q ς ps₁ Ξ Θ B ψ hpos
-    -- The arguments of the destructor of the lifting are those of the destructor of the type.
-    have hΘ'' : TelRel sig ι nL (fun m _ => levelRel sig ι m) .type (fun _ => .plain)
+    have lifting_args : TelRel sig ι nL (fun m _ => levelRel sig ι m) .type (fun _ => .plain)
         (((Θ.substLevels L).subst (hpos.obsSubstOf D qs ls ps as t₁)).scale
           (v.recursion * mr.factor)) SΘ' := by
       have e := hΘeq
       rw [Telescope.rename_id_of hid₁] at e
       exact e ▸ hΘ'
     have hSS := TelRel.unique hd (levelRel_isPer_lt hd _)
-      (TelRel.levelLe (Nat.le_max_left nL n) hΘ'') _ _
+      (TelRel.levelLe (Nat.le_max_left nL n) lifting_args) _ _
       (TelRel.levelLe (Nat.le_max_right nL n) (hΘ.scale (v.recursion * mr.factor)))
     obtain ⟨ts, hts⟩ := Args.exists_terms_map (Parameter.scale (v.recursion * mr.factor)) ps₁ ts'
     obtain ⟨us, hus⟩ := Args.exists_terms_map (Parameter.scale (v.recursion * mr.factor)) ps₁ us'
     have hSΘ : SΘ ts.terms us.terms := (hSS _ _).1 (hts ▸ hus ▸ hts')
-    -- The results of the observations, at the arguments.
     have hφ₁ : (fun E => ((φ₁ E).rename (Ren.lift (Ren.weakenN ps₁.length))).subst
         (Subst.lift ts.toSubst)) = φ₁ := funext fun E => Term.subst_lift_toSubst_rename ts (φ₁ E)
     have hφ₂ : (fun E => ((φ₂ E).rename (Ren.lift (Ren.weakenN ps₁.length))).subst
@@ -579,7 +550,6 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
       Term.subst_toSubst_cast _ _ ts ts' hts, Term.subst_append] at hL'
     have hE := hsound ts us hSΘ _ _ _ _ mr hsim' hN₁ hN₂ hL' (hF'.validType hd hvB)
     have hFg : F' (g₁.subst ts.toSubst) (g₂.subst us.toSubst) := hF'.of_validEqTerm hvB hE
-    -- The observations of the corecursors step to their branches.
     have hiL : declL.codataCases[i]? = some (0, TL, d') := by
       show (List.map (fun c => (0, TL, c)) nms ++ [])[i]? = _
       rw [List.append_nil, List.getElem?_map, hi]
@@ -587,25 +557,23 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
     have hrecN : (TL.body I').resultName declL.names d' = none :=
       (hpos'.resultName declL.names (hd.destructors_nodup hTL)).trans
         (hLf.blockName_pos I' hFrec hpos')
-    -- The destructor has no result of the block at the instance of the second side either.
     let I₂' : Instance (decl.sorts + 1) (decl.liftingGrades S) := hqpL₂.inst
     obtain ⟨_, _, _, _, _, _, _, _, ⟨hpos₂'⟩⟩ := Destructors.exists_pos (TL.body I₂') hpos'.mem
     have hrecN₂ : (TL.body I₂').resultName declL.names d' = none :=
       (hpos₂'.resultName declL.names (hd.destructors_nodup hTL)).trans
-        (hLf.blockName_pos I₂' (hFrecAt ms₂ hqpL₂) hpos₂')
-    have hr₁ : ∀ w, Computesι sig ι ((o₁' d' _).subst ts'.toSubst) w ↔
+        (hLf.blockName_pos I₂' (type_nonrec_at ms₂ hqpL₂) hpos₂')
+    have corec₁_steps : ∀ w, Computesι sig ι ((o₁' d' _).subst ts'.toSubst) w ↔
         Computesι sig ι (g₁.subst ts.toSubst) w := fun w => by
       subst he₁
       rw [Term.observation_subst_args, ← hts]
       exact Computesι.red_iff hd (Red.beta_stateless hTL hqpL hl' hiL hrecN hg₁ ts)
-    have hr₂ : s' = .prop ∨ ∀ w, Computesι sig ι ((o₂' d' _).subst us'.toSubst) w ↔
+    have corec₂_steps : s' = .prop ∨ ∀ w, Computesι sig ι ((o₂' d' _).subst us'.toSubst) w ↔
         Computesι sig ι (g₂.subst us.toSubst) w := hO.imp_right fun hO' w =>
       (hO' d' _ us'.toSubst w).trans (by
         subst he₂
         rw [Term.observation_subst_args, ← hus]
         exact Computesι.red_iff hd (Red.beta_stateless hTL hqpL₂ hl₂' hiL hrecN₂ hg₂ us))
-    exact (hF'.congr_computes (hr₂.elim .inl fun h₂ => .inr ⟨hr₁, h₂⟩)).2 hFg
-  -- The meaning of the instance lifted.
+    exact (hF'.congr_computes (corec₂_steps.elim .inl fun h₂ => .inr ⟨corec₁_steps, h₂⟩)).2 hFg
   obtain ⟨-, vA, -, R, hcA, -, hR, -, -⟩ := id hA'
   have hIA : Computesι sig ι
       (.inst (Lifting.name D S) (qs ++ [v.quality]) (ls ++ ms₁.map (·.level))
@@ -635,8 +603,6 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
     cases List.mem_singleton.1 hT'
     exact ⟨o₁', hC (hrs _) (hS' _ TL hTLmem) (.inl rfl)⟩
 
-/-- The nestings of the variables of the scope of a position are the same at instantiated levels,
-and so is the nesting of the result of its destructor. -/
 theorem Destructors.Pos.nest_substLevels {α : Type} {k k' : Nat} (L : Fin k → Level k') {d : Name}
     {p q ς : Grade} {ps : List Parameter} :
     {Γ : Scope} → {nms : List Name} → {ds : Destructors k Γ nms} → {Ξ : Scope} →
@@ -649,13 +615,10 @@ theorem Destructors.Pos.nest_substLevels {α : Type} {k k' : Nat} (L : Fin k →
   | _, _, _, _, _, B, _, .here, _ => (Term.nest_substLevels (fun _ => none) L B).symm
   | _, _, _, _, _, _, _, .there h, _ => h.nest_substLevels L _
 
-/-- Related nestings stay related when the last two are replaced by nestings equal to them. -/
 theorem Nest.Rel₃.cast {α β γ : Type} {r : α → β → γ → Prop} {n : Nest α} {m m' : Nest β}
     {o o' : Nest γ} (h : Nest.Rel₃ r n m o) (hm : m = m') (ho : o = o') : Nest.Rel₃ r n m' o' :=
   hm ▸ ho ▸ h
 
-/-- The observations `f₁` and `f₂`, which compute as `o₁` and `o₂`, do at closed arguments, for a
-destructor, or the quality is that of the propositions. -/
 theorem ObsEquiv.at {s : Quality} {f₁ f₂ o₁ o₂ : Observations}
     (hf₁ : ObsEquiv sig ι s f₁ o₁) (hf₂ : ObsEquiv sig ι s f₂ o₂) (d : Name)
     (ps : List Parameter) (τ₁ τ₂ : Subst 0 [] (Scope.extend [] ps.length)) :
@@ -670,11 +633,6 @@ theorem ObsEquiv.at {s : Quality} {f₁ f₂ o₁ o₂ : Observations}
 
 mutual
 
-/-- The recursive results of two terms that the equality of a type relates, by the graph of the
-nestings, are equal terms of the type lifted at the first one, in a signature whose names are
-distinct and whose liftings are those of its types: at each position, the relation given relates
-terms whose results are equal terms of the motive of the type that the position holds, and does
-not read their computation. -/
 theorem NestRel.resultSound (hd : sig.Distinct)
     (hord : sig.LiftsInOrder)
     {ρ₁ ρ₂ : Lifting 0 [] []} {φ₁ φ₂ : Name → Term 0 [.var]} {n : Nat} {sT s : Quality}
@@ -732,12 +690,6 @@ theorem NestRel.resultSound (hd : sig.Distinct)
               (hpos.nest_substLevels _ _)
 termination_by structural h _ _ _ _ _ _ => h
 
-/-- At a position of a destructor in destructors that the graph of the nestings reads, at
-instantiated levels, observations that compute as observations that the equality of the
-destructors relates give, at equal arguments of the destructor, terms whose recursive results are
-equal terms of its result lifted at the first one: the destructors before it are, one by one,
-equal abstractions for them, or have a result with a position, on which the destructors after
-them do not depend. -/
 theorem NestDesRel.resultSound (hd : sig.Distinct)
     (hord : sig.LiftsInOrder)
     {ρ₁ ρ₂ : Lifting 0 [] []} {φ₁ φ₂ : Name → Term 0 [.var]} {n : Nat} {sT s : Quality}

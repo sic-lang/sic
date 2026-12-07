@@ -11,13 +11,14 @@ import Sic.Core.Soundness.Substitution
 /-!
 # Soundness of the Rules of the Transport
 
-The rules `(transp)`, `(transp_≡)` and `(transp_same)` of annex 15 of RFC 36 keep the meaning of
-annex 21, as `Rules` proves it of the other rules.
+This module states that the rules `(transp)`, `(transp_≡)` and `(transp_same)` of annex 15 of RFC 36
+keep the meaning of annex 21, as `Sic/Core/Soundness/Rules.lean` states it of the other rules.
 A transport reduces to its term by `(transp_⟶)`, whatever its motive, so that the meaning sees only
-the term: at two equal closed substitutions, the proof makes the equality of the two terms of the
-transport true, which `(ty_∼)` makes their equality as terms of their type, so that the motive gives
-equal types at them, and the term, a term of the motive at the first, is one of the motive at the
-second.
+the term.
+At two equal closed substitutions, the equality of the two terms of the transport is true, which
+`(ty_∼)` makes their equality as terms of their type.
+The motive then gives equal types at them, and the term, a term of the motive at the first, is one
+of the motive at the second.
 
 ADE transport by their eliminator [`J`][ADE], whose motive also binds the proof, and which computes
 only on the reflexivity, in `Definition/LogicalRelation/Substitution/Introductions/Identity.agda`.
@@ -33,24 +34,16 @@ section
 
 variable {sig : Signature} {ι : Interpretation}
 
-/-- A closed proof of a closed equality, a proposition of `Ω_l`, makes its two terms equal terms of
-its type: the equality computes to itself, a proposition whose truth `b` the proof makes true, and
-`(ty_∼)` makes `b` the equality of the terms. -/
 theorem ValidEqTerm₀.equality_eq {s : Quality} {l : Level 0} {A t₁ t₂ p p' : Term 0 []}
     (hE : ValidEqTerm₀ sig ι (.equality s l A t₁ t₂) (.equality s l A t₁ t₂) (.sort ⟨.prop, l⟩))
     (hp : ValidEqTerm₀ sig ι p p' (.equality s l A t₁ t₂)) : EqTermClause sig ι t₁ t₂ A := by
   have hd := hE.1.1
-  -- The equality computes to itself, a proposition whose truth is `b`.
   obtain ⟨-, hcl⟩ := hE
   obtain ⟨v, w, R, hv, -, hR, hvw⟩ := hcl.sort_inv
   obtain ⟨n, b, hb⟩ := hR.prop_isProp hvw
   cases Computesι.det hd hv (Whnf.equality ..).computes
-  -- The proof is a proof of it, so that it is true.
   exact (levelRel_prop_equality hd hb).1 (hp.prop_true hv hb)
 
-/-- A proof of the equality of two terms of a type of a sort makes them, at a closed substitution,
-equal terms of the type: the equality is a proposition, by `(∼)`, whose closed proofs make its
-terms equal, `ValidEqTerm₀.equality_eq`. -/
 theorem ValidTermΓ.equality_eq {Γ : Scope} {ctx : Context 0 Γ} {s : Quality} {l : Level 0}
     {A t₁ t₂ t : Term 0 Γ} (hA : ValidTermΓ sig ι ctx A (.sort ⟨s, l⟩))
     (ht₁ : ValidTermΓ sig ι ctx t₁ A) (ht₂ : ValidTermΓ sig ι ctx t₂ A)
@@ -59,11 +52,7 @@ theorem ValidTermΓ.equality_eq {Γ : Scope} {ctx : Context 0 Γ} {s : Quality} 
   ⟨(ht₁.2 σ σ hσ).1, ValidEqTerm₀.equality_eq
     ((ValidEqTermΓ.equality hA ht₁ ht₂ (Level.equivalence.refl l)).2 σ σ hσ) (ht.2 σ σ hσ)⟩
 
-/-- `(transp_≡)` keeps the meaning, and `(transp)` with it: at two equal substitutions, the two
-transports step to their terms, by `(transp_⟶)`, which are equal terms of the motive at the first of
-the two terms of the equality; the proof makes these two terms equal, so that the motive gives equal
-types at them, at the first substitution, and the terms are equal terms of the motive at the
-second.
+/-- `(transp_≡)` keeps the meaning, and `(transp)` with it.
 
 ADE: [`J-congᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Identity.agda`.
 
@@ -92,11 +81,7 @@ theorem ValidEqTermΓ.transp {Γ : Scope} {ctx : Context 0 Γ} {s : Quality} {l 
   refine (ValidEqTerm₀.red_iff hd .transp).2 ?_
   exact ((ValidEqTerm₀.red_iff hd .transp).2 (hu'.conv (hCv.motive hσ₁ h₁₂)).symm).symm
 
-/-- `(transp_same)` keeps the meaning: the term is a term of the motive at the second of the two
-terms of the equality, since the two instances of the motive are equal types, and at two equal
-substitutions the transport steps to it, by `(transp_⟶)`.
-The proof of the equality, the type and the motive play no part: the meaning removes the transport
-whatever they are. -/
+/-- `(transp_same)` keeps the meaning. -/
 theorem ValidEqTermΓ.transpSame {Γ : Scope} {ctx : Context 0 Γ} {κ : Universe 0}
     {A t₁ t₂ t u : Term 0 Γ} {C : Term 0 (.var :: Γ)}
     (hu : ValidTermΓ sig ι ctx u (C.subst₀ (Subst₀.single t₁)))

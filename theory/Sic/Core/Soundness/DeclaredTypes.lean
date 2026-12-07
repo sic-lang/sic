@@ -12,13 +12,14 @@ import Sic.Core.Syntax.Signature
 /-!
 # Soundness of the Declared Types
 
-The rules of the declared types of annex 15 of RFC 36 keep the meaning of annex 21: an instance of a
-declared type is a type of the sort of its declaration, whose fields are those of its declaration at
-its levels and its arguments, and equal arguments give instances with the same equality of their
-canonical terms, or the same truth.
-The proofs take the premises at two equal closed substitutions of the context, as those of `Rules`.
+This module gives the meaning of the instances and of the constructors of the declared types at
+closed terms, from which `Sic/Core/Soundness/Rules.lean` states that the rules of the declared types
+of annex 15 of RFC 36 keep the meaning of annex 21.
+The proofs take the premises at two equal closed substitutions of the context, as those of
+`Sic/Core/Soundness/Rules.lean` do.
 
-ADE have no declared types: their types are those of the theory.
+ADE have no declared types.
+Their types are those of the theory.
 -/
 
 @[expose] public section
@@ -34,27 +35,14 @@ variable {sig : Signature} {ι : Interpretation}
 /-! ## Levels Without Variables
 
 The meaning of a type declaration holds at the values of its levels, which the proofs on its data
-types and its codata types read at the values of levels without variables: the facts that relate
-the two are stated once.
-Those of the syntax hold at any arguments: the instances of the block, the fields of the
-constructors and the level of the sort at the values of the levels are those at the levels, up to
-the levels.
-Those of the equalities follow: two substitutions are equal for the fields of a constructor at the
-values of the levels if and only if they are for its fields at the levels, and equal instances of
-the block at the levels are equal at their values.
-Those of the meaning hold at equal arguments of the parameters, whose equality moves to the values
-of the levels: the destructors and the fields are meaningful there.
-Those of the graphs hold in a signature whose names are distinct: the relations of the
-destructors, plain and of run time, go from the levels to their values and back, the level of the
-sort with them on the way back, while those at nestings, plain and of run time, only come back from
-the values to the levels; the relations of the fields of the instances of the
-block go to the values of the levels, and the telescopes of the fields of a constructor at the
-values of the levels are ones at the levels, with the positions of their instances at run
-time. -/
+types and its codata types read at the values of levels without variables.
+The facts that relate the two are stated once. -/
 
-/-- The instance of a type of a block at the parameters themselves, at the values of the levels
-`ls`, substituted by the arguments `ā`, is the instance of the type at `ls` and `ā`, up to the
-levels. -/
+/-! ### Syntax
+
+The instances of the block, the fields of the constructors and the level of the sort at the values
+of the levels are those at the levels, up to the levels, at any arguments. -/
+
 theorem TypeDeclaration.blockInstance_atLevels_subst (decl : TypeDeclaration) {qs : List Quality}
     {ls : List (Level 0)} {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
     (hl : ls.length = decl.levels)
@@ -73,8 +61,6 @@ theorem TypeDeclaration.blockInstance_atLevels_subst (decl : TypeDeclaration) {q
         Fin.val_cast, Level.subst]
       exact Level.ofNat_closedValue _) (InstanceArgs.LevelEquiv.refl as)
 
-/-- The fields of a constructor at the values of the levels `ls`, substituted by the arguments `ā`,
-are its fields at `ls` and `ā`, up to the levels. -/
 theorem Constructor.fields_atLevels_subst {decl : TypeDeclaration}
     (c : Constructor decl.sorts decl.grades decl.levels decl.scope) {qs : List Quality}
     {ls : List (Level 0)} {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
@@ -85,8 +71,6 @@ theorem Constructor.fields_atLevels_subst {decl : TypeDeclaration}
       (c.fieldsAt hqp.inst (ls.getFin hl) as) :=
   ((c.fields _).closedValues_levelEquiv (ls.getFin hl) (Subst.LevelEquiv.refl _)).symm
 
-/-- The level of the sort of a type declaration has the same value at the values of the levels
-`ls` and at `ls`. -/
 theorem TypeDeclaration.sort_atLevels_closedValue (decl : TypeDeclaration) {qs : List Quality}
     {ls : List (Level 0)} {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
     (hl : ls.length = decl.levels) :
@@ -95,8 +79,12 @@ theorem TypeDeclaration.sort_atLevels_closedValue (decl : TypeDeclaration) {qs :
       (decl.sortAt hqp.inst (ls.getFin hl)).level.closedValue :=
   Level.closedValue_subst_equiv (fun _ => Level.ofNat_closedValue _) _
 
-/-- Two closed substitutions are equal for the fields of a constructor at the values of the levels
-`ls`, at arguments `ā`, if and only if they are equal for its fields at `ls`. -/
+/-! ### Equalities
+
+Two substitutions are equal for the fields of a constructor at the values of the levels if and only
+if they are for its fields at the levels, and equal instances of the block at the levels are equal
+at their values. -/
+
 theorem Constructor.eqSubst_fields_atLevels {decl : TypeDeclaration}
     (c : Constructor decl.sorts decl.grades decl.levels decl.scope) {qs : List Quality}
     {ls : List (Level 0)} {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
@@ -108,9 +96,6 @@ theorem Constructor.eqSubst_fields_atLevels {decl : TypeDeclaration}
         σ₁ σ₂ :=
   (EqSubst.substLevels_iff_atLevels (ls.getFin hl) _ (Subst.LevelEquiv.refl _)).symm
 
-/-- Two instances of a type of a block at the levels `ls`, at arguments `ā₁` and `ā₂`, equal terms
-of a type, are equal terms of the type as the instances of the type at the values of `ls`,
-substituted by `ā₁` and `ā₂`. -/
 theorem ValidEqTerm₀.blockInstance_atLevels {decl : TypeDeclaration} {qs : List Quality}
     {ls : List (Level 0)} {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
     (hl : ls.length = decl.levels) {D : Name}
@@ -124,9 +109,6 @@ theorem ValidEqTerm₀.blockInstance_atLevels {decl : TypeDeclaration} {qs : Lis
   h.levelEquiv (decl.blockInstance_atLevels_subst hqp hl as₁ D).symm
     (decl.blockInstance_atLevels_subst hqp hl as₂ D).symm (Term.LevelEquiv.refl _)
 
-/-- Two instances of a type of a block at the levels `ls`, at arguments `ā₁` and `ā₂`, equal terms
-of the sort of the declaration at `ls`, are equal terms of the sort at the values of `ls` as the
-instances of the type at the values of `ls`, substituted by `ā₁` and `ā₂`. -/
 theorem ValidEqTerm₀.blockInstance_atLevels_sort {decl : TypeDeclaration} {qs : List Quality}
     {ls : List (Level 0)} {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
     (hl : ls.length = decl.levels) {D : Name}
@@ -147,8 +129,11 @@ section
 variable {decl : TypeDeclaration} {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
   {hqp : Instance.AsMany decl.sorts decl.grades qs ps} {hl : ls.length = decl.levels}
 
-/-- The destructors of each codata type of a meaningful type declaration are meaningful at the
-values of levels `ls` without variables, at equal arguments `a₁` and `a₂` of its parameters. -/
+/-! ### Meaning
+
+The destructors and the fields of a meaningful declaration are meaningful at equal arguments of the
+parameters, whose equality moves to the values of the levels. -/
+
 theorem ValidTypeDeclaration.destructorsAtClosedLevels (hv : ValidTypeDeclaration sig ι decl)
     (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls.length = decl.levels)
     (hadm : decl.constraint hqp.inst) {a₁ a₂ : InstanceArgs 0 [] decl.scope}
@@ -165,9 +150,6 @@ theorem ValidTypeDeclaration.destructorsAtClosedLevels (hv : ValidTypeDeclaratio
         a₁.toSubst a₂.toSubst := fun _ hT =>
   (hv.destructors _ hadm hT _).2 _ _ (EqSubst.atLevels_of_substLevels (ls.getFin hl) has)
 
-/-- The fields of each constructor of each data type of a meaningful type declaration are
-meaningful at the values of levels `ls` without variables, at equal arguments `a₁` and `a₂` of its
-parameters. -/
 theorem ValidTypeDeclaration.fieldsAtClosedLevels (hv : ValidTypeDeclaration sig ι decl)
     (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls.length = decl.levels)
     (hadm : decl.constraint hqp.inst) {a₁ a₂ : InstanceArgs 0 [] decl.scope}
@@ -188,8 +170,15 @@ theorem ValidTypeDeclaration.fieldsAtClosedLevels (hv : ValidTypeDeclaration sig
           fun i => (ls.getFin hl i).closedValue).subst a₂.toSubst) := fun _ hT _ hc =>
   (hv.fields _ hadm hT hc _).2 _ _ (EqSubst.atLevels_of_substLevels (ls.getFin hl) has)
 
-/-- A relation of the destructors of a codata type of a block at the levels `ls` is one at the
-values of `ls`, in a signature whose names are distinct. -/
+/-! ### Graphs
+
+In a signature whose names are distinct, the relations of the destructors, plain and of run time, go
+from the levels to their values and back, the level of the sort with them on the way back.
+Those at nestings, plain and of run time, only come back from the values to the levels.
+The relations of the fields of the instances of the block go to the values of the levels, and the
+telescopes of the fields of a constructor at the values of the levels are ones at the levels, with
+the positions of their instances at run time. -/
+
 theorem DesRel.atLevels_of_substLevels (hd : sig.Distinct)
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {n : Nat} {s : Quality}
     {rs : Nat → Option TermRel} {θ : Subst 0 [] decl.scope} {S : ObsRel}
@@ -202,8 +191,6 @@ theorem DesRel.atLevels_of_substLevels (hd : sig.Distinct)
       (fun _ => Level.equivalence.symm (Level.ofNat_closedValue _)) _)
     (Subst.LevelEquiv.refl _)
 
-/-- A relation of run time of the destructors of a codata type of a block at the levels `ls` is one
-at the values of `ls`, in a signature whose names are distinct. -/
 theorem RunDesRel.atLevels_of_substLevels (hd : sig.Distinct) {P : Program}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {n : Nat} {D : Name}
     {rs : Nat → Option RunRel} {θ : Subst 0 [] decl.scope} {S : RunObsRel}
@@ -216,10 +203,6 @@ theorem RunDesRel.atLevels_of_substLevels (hd : sig.Distinct) {P : Program}
       (fun _ => Level.equivalence.symm (Level.ofNat_closedValue _)) _)
     (Subst.LevelEquiv.refl _)
 
-/-- The converse of `DesRel.atLevels_of_substLevels`: a relation of the destructors of a codata
-type of a block, at the values of the levels `ls` and at the value there of the level of the sort,
-is one at `ls`, at the value of the level of the sort at `ls`, in a signature whose names are
-distinct. -/
 theorem DesRel.substLevels_of_atLevels (hd : sig.Distinct)
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {s : Quality}
     {rs : Nat → Option TermRel} {θ : Subst 0 [] decl.scope} {S : ObsRel}
@@ -234,10 +217,6 @@ theorem DesRel.substLevels_of_atLevels (hd : sig.Distinct)
     (Destructors.substLevels_levelEquiv (fun _ => Level.ofNat_closedValue _) _)
     (Subst.LevelEquiv.refl _)
 
-/-- The converse of `RunDesRel.atLevels_of_substLevels`: a relation of run time of the destructors
-of a codata type of a block, at the values of the levels `ls` and at the value there of the level
-of the sort, is one at `ls`, at the value of the level of the sort at `ls`, in a signature whose
-names are distinct. -/
 theorem RunDesRel.substLevels_of_atLevels (hd : sig.Distinct) {P : Program}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {D : Name}
     {rs : Nat → Option RunRel} {θ : Subst 0 [] decl.scope} {S : RunObsRel}
@@ -252,8 +231,6 @@ theorem RunDesRel.substLevels_of_atLevels (hd : sig.Distinct) {P : Program}
     (Destructors.substLevels_levelEquiv (fun _ => Level.ofNat_closedValue _) _)
     (Subst.LevelEquiv.refl _)
 
-/-- A relation that the graph of the nestings gives the destructors of a codata type of a block at
-the values of the levels `ls` is one at `ls`, in a signature whose names are distinct. -/
 theorem NestDesRel.substLevels_of_atLevels (hd : sig.Distinct)
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {n : Nat} {sT s : Quality}
     {ν : Nesting NestLeaf decl.scope} {θ : Subst 0 [] decl.scope} {S : ObsRel}
@@ -265,9 +242,6 @@ theorem NestDesRel.substLevels_of_atLevels (hd : sig.Distinct)
     (Destructors.substLevels_levelEquiv (fun _ => Level.ofNat_closedValue _) _)
     (Subst.LevelEquiv.refl _) (fun _ _ => Nest.rel₃_refl (fun _ => ⟨Term.LevelEquiv.refl _, rfl⟩) _)
 
-/-- A relation that the graph of the nestings of run time gives the destructors of a codata type of
-a block at the values of the levels `ls` is one at `ls`, in a signature whose names are
-distinct. -/
 theorem RunNestDesRel.substLevels_of_atLevels (hd : sig.Distinct) {P : Program}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {n : Nat} {D : Name}
     {ν : Nesting RunNestLeaf decl.scope} {θ : Subst 0 [] decl.scope} {S : RunObsRel}
@@ -279,9 +253,6 @@ theorem RunNestDesRel.substLevels_of_atLevels (hd : sig.Distinct) {P : Program}
     (Destructors.substLevels_levelEquiv (fun _ => Level.ofNat_closedValue _) _)
     (Subst.LevelEquiv.refl _) (fun _ _ => Nest.rel₃_refl (fun _ => ⟨Term.LevelEquiv.refl _, rfl⟩) _)
 
-/-- The relation that the graph of the fields gives an instance of a type of a block at the levels
-`ls` and at arguments `ā` is one of the instance of the type at the values of `ls`, substituted by
-`ā`, in a signature whose names are distinct. -/
 theorem FieldRel.blockInstance_atLevels (hd : sig.Distinct) {decl : TypeDeclaration}
     {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
     (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
@@ -294,10 +265,6 @@ theorem FieldRel.blockInstance_atLevels (hd : sig.Distinct) {decl : TypeDeclarat
   FieldRel.levelEquiv hd (levelRel_levelInvariant_lt hd _) h
     (decl.blockInstance_atLevels_subst hqp hl as D).symm
 
-/-- The fields of a constructor at the values of the levels `ls`, at arguments `ā`, telescopes of
-the graph of a sort at the value of its level there, whose positions hold the instances of the
-block there, are telescopes of the graph at `ls`, whose positions hold the instances at `ls`, with
-the same equality of their terms, in a signature whose names are distinct. -/
 theorem TelRel.fieldsAt_of_atLevels (hd : sig.Distinct)
     {c : Constructor decl.sorts decl.grades decl.levels decl.scope}
     {as : InstanceArgs 0 [] decl.scope} {s : Quality} {Rf : Name → TermRel} {S : FieldsRel}
@@ -324,11 +291,6 @@ theorem TelRel.fieldsAt_of_atLevels (hd : sig.Distinct)
       (g := fun D => (.inst D qs ls ps as, Rf D)) (h := fun D => (.inst D qs ls ps as, Rf D))
       (fun D => ⟨decl.blockInstance_atLevels_subst hqp hl as D, rfl⟩) _)
 
-/-- The fields of a constructor at the values of the levels `ls`, at arguments `ā`, telescopes of
-the graph of run time of a sort at the value of its level there, whose positions hold the
-instances of the block there, are telescopes of the graph at `ls`, whose positions hold the
-instances at `ls`, with the same relation of their terms, in a signature whose names are
-distinct. -/
 theorem RunTelRel.fieldsAt_of_atLevels (hd : sig.Distinct) {P : Program}
     {c : Constructor decl.sorts decl.grades decl.levels decl.scope}
     {as : InstanceArgs 0 [] decl.scope} {Rf : Name → RunRel} {S : RunFieldsRel}
@@ -355,10 +317,6 @@ theorem RunTelRel.fieldsAt_of_atLevels (hd : sig.Distinct) {P : Program}
       (g := fun D => (.inst D qs ls ps as, Rf D)) (h := fun D => (.inst D qs ls ps as, Rf D))
       (fun D => ⟨decl.blockInstance_atLevels_subst hqp hl as D, rfl⟩) _)
 
-/-- The positions of the fields of a constructor of a block of data types, at the values of the
-levels `ls` and at arguments `ā`, hold the instances of the block there, which the graph of run
-time relates by relations `X`, when the instances at `ls` are types of a universe with these
-relations, in a signature whose names are distinct. -/
 theorem Constructor.runNestRel_instances (hd : sig.Distinct) {P : Program}
     {T : DataType decl.sorts decl.grades decl.levels decl.scope} (hT : T ∈ decl.dataTypes)
     (c : Constructor decl.sorts decl.grades decl.levels decl.scope)
@@ -385,23 +343,16 @@ theorem Constructor.runNestRel_instances (hd : sig.Distinct) {P : Program}
 
 end
 
-/-! ## Declared Types
+/-! ## Fields and Telescopes Read by the Graphs
 
-An instance of a declared type is a type of the sort of its declaration, whose fields are those of
-its declaration at its levels and its arguments: the meaning of the declaration makes them closed
-telescopes equal in this sort for equal arguments, which the graph of the sort gives the same
-equality of their terms, so that equal arguments give instances with the same equality of their
-canonical terms, or the same truth.
+The graphs of the sorts read equal closed types of a sort as the equality of their terms, and equal
+closed telescopes of fields as the equality of the terms of their fields, as the meaning of the
+closed judgments reads them.
+The equality of the terms of the rest of a telescope is the one that the graph gives it at each term
+of its first type.
+It is defined from the graph, as the relation that some equality of the terms of the rest relates,
+since the graph gives one at most. -/
 
-The equality of the terms of the rest of a telescope is the one that the graph gives it at each
-term of its first type: it is defined from the graph, as the relation that some equality of the
-terms of the rest relates, rather than chosen among them, since the graph gives one at most.
-The instance at levels of the same values then follows as for the constants. -/
-
-/-- Two equal closed terms of a sort `κ₁` that the sort of the quality `s` at the level `n` bounds,
-as `(⊨tel_κ,)` gives the types of the first fields of two equal closed telescopes, compute to types
-of the fields of this sort, whose terms are equal by the same `F`: the terms that `F` relates are
-equal terms of the first type. -/
 theorem ValidEqTerm₀.fieldRel {A₁ A₂ : Term 0 []} {κ₁ : Universe 0} {n : Nat} {s : Quality}
     (hκs : κ₁.quality ≤ s) (hκn : κ₁.level.closedValue ≤ n)
     (h : ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁)) :
@@ -450,9 +401,6 @@ theorem ValidEqTerm₀.fieldRel {A₁ A₂ : Term 0 []} {κ₁ : Universe 0} {n 
         fun a₁ a₂ hb₁ => ⟨(ValidEqTerm₀.propType h).left, fun hn => absurd ⟨w₁, hw₁, _, _, h₁⟩ hn,
           fun _ => ⟨w₁, fun _ _ => b₁, hw₁, .prop _ b₁ h₁ fun _ _ => .rfl, hb₁⟩⟩⟩
 
-/-- Two equal closed terms of a sort `κ₁` whose level the level `n` bounds compute to types with a
-common relation of run time `R` of the graph of `U_n`, for each program `P`: the relation that the
-equality of `U_n` gives them, or the one of the propositions. -/
 theorem ValidEqTerm₀.runFieldRel (P : Program) {A₁ A₂ : Term 0 []} {κ₁ : Universe 0} {n : Nat}
     (hκn : κ₁.level.closedValue ≤ n) (h : ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁)) :
     ∃ w₁ w₂ R, Computesι sig ι A₁ w₁ ∧ Computesι sig ι A₂ w₂ ∧
@@ -489,7 +437,6 @@ theorem ValidEqTerm₀.runFieldRel (P : Program) {A₁ A₂ : Term 0 []} {κ₁ 
         · exact .prop (heq ▸ levelRel_prop_iff.1 hw)
       exact ⟨w₁, w₂, _, hw₁, hw₂, hF w₁ b₁ h₁, hF w₂ b₂ h₂⟩
 
-/-- Two closed telescopes equal in the sort `κ` are equal fields without position. -/
 theorem ValidEqTelescope₀.toFields {κ : Universe 0} (names : List Name)
     (inst₁ inst₂ : Name → Term 0 []) :
     {ps : List Parameter} → {Θ₁ Θ₂ : Telescope 0 [] ps} → ValidEqTelescope₀ sig ι κ Θ₁ Θ₂ →
@@ -500,11 +447,6 @@ theorem ValidEqTelescope₀.toFields {κ : Universe 0} (names : List Name)
     rw [ValidEqFields₀]
     exact ⟨h.1, fun v₁ v₂ hv => ValidEqTelescope₀.toFields names inst₁ inst₂ (h.2 v₁ v₂ hv)⟩
 
-/-- Two closed fields equal in the sort `κ` are telescopes of the graph of this sort with the same
-equality of the terms of their fields, whatever the relations `Rf D` given at the positions of
-their nestings for the instances of the type `D`, in a signature whose names are distinct: the
-equality of the rest after a field whose nesting has a position, on which it does not depend, is
-the one at any term. -/
 theorem ValidEqFields₀.telRel (hd : sig.Distinct) {κ : Universe 0} {names : List Name}
     {inst₁ inst₂ : Name → Term 0 []} (Rf : Name → TermRel) :
     {ps : List Parameter} → {rs : Nat → Nest Name} → {Θ₁ Θ₂ : Telescope 0 [] ps} →
@@ -516,8 +458,6 @@ theorem ValidEqFields₀.telRel (hd : sig.Distinct) {κ : Universe 0} {names : L
   | [], _, .nil, .nil, _ => ⟨FieldsRel.nil, .nil, .nil⟩
   | _ :: _, rs, .cons q₁ p A₁ Θ₁, .cons q₂ _ A₂ Θ₂, h => by
     have ih := levelRel_isPer_lt (ι := ι) hd κ.level.closedValue
-    -- A first field whose nesting has a position, read by the graph of the nestings, and a rest
-    -- that does not depend on it.
     have hnested : rs 0 ≠ .plain →
         (∃ F, NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality κ.quality
             ((rs 0).map fun D => (inst₁ D, Rf D)) A₁ F ∧
@@ -596,8 +536,6 @@ theorem ValidEqFields₀.telRel (hd : sig.Distinct) {κ : Universe 0} {names : L
       obtain ⟨hN, -, -, hΘ⟩ := h
       exact hnested (fun h => nomatch hr.symm.trans h) (hr ▸ hN Rf) hΘ
 
-/-- Two closed telescopes equal in the sort `κ` are telescopes of the graph of this sort with the
-same equality of the terms of their fields, in a signature whose names are distinct. -/
 theorem ValidEqTelescope₀.telRel (hd : sig.Distinct) {κ : Universe 0} {ps : List Parameter}
     {Θ₁ Θ₂ : Telescope 0 [] ps} (h : ValidEqTelescope₀ sig ι κ Θ₁ Θ₂) :
     ∃ S, TelRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality (fun _ => .plain)
@@ -607,13 +545,6 @@ theorem ValidEqTelescope₀.telRel (hd : sig.Distinct) {κ : Universe 0} {ps : L
   ValidEqFields₀.telRel hd (fun _ _ _ => False) (h.toFields [] (fun _ => .sort ⟨.type, .zero⟩)
     (fun _ => .sort ⟨.type, .zero⟩))
 
-/-- Two closed fields equal in a sort `κ` of types are telescopes of the graph of run time of `U_n`,
-at the level `n` of `κ`, with the same relation of run time of the terms of their fields, for each
-program `P`, whatever the relations `Rf D` given at the positions of their nestings for the
-instances of the type `D`, in a signature whose names are distinct: the relation of the rest is
-defined from the graph at the first telescope, rather than chosen, since the graph gives one at
-most, and after a field whose nesting has a position, on which the rest does not depend, it is the
-one at any term. -/
 theorem ValidEqFields₀.runTelRel (hd : sig.Distinct) (P : Program) {κ : Universe 0}
     (hs : κ.quality = .type) {names : List Name} {inst₁ inst₂ : Name → Term 0 []}
     (Rf : Name → RunRel) :
@@ -633,8 +564,6 @@ theorem ValidEqFields₀.runTelRel (hd : sig.Distinct) (P : Program) {κ : Unive
           ((rs (i + 1)).map fun D => (inst D, Rf D))
           ((rs (i + 1)).map fun D => (inst D, Rf D)) :=
       fun _ _ => Nest.rel₃_refl (fun _ _ _ _ => .rfl) _
-    -- A first field whose nesting has a position, read by the graph of the nestings, and a rest
-    -- that does not depend on it.
     have hnested : rs 0 ≠ .plain →
         (∃ R, RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
             ((rs 0).map fun D => (inst₁ D, Rf D)) A₁ R ∧
@@ -714,9 +643,6 @@ theorem ValidEqFields₀.runTelRel (hd : sig.Distinct) (P : Program) {κ : Unive
       obtain ⟨-, hN, -, hΘ⟩ := h
       exact hnested (fun h => nomatch hr.symm.trans h) (hr ▸ hN hs P Rf) hΘ
 
-/-- Two closed telescopes equal in a sort `κ` of types are telescopes of the graph of run time of
-`U_n`, at the level `n` of `κ`, with the same relation of run time of the terms of their fields, for
-each program `P`, in a signature whose names are distinct. -/
 theorem ValidEqTelescope₀.runTelRel (hd : sig.Distinct) (P : Program) {κ : Universe 0}
     (hs : κ.quality = .type) {ps : List Parameter} {Θ₁ Θ₂ : Telescope 0 [] ps}
     (h : ValidEqTelescope₀ sig ι κ Θ₁ Θ₂) :
@@ -729,8 +655,9 @@ theorem ValidEqTelescope₀.runTelRel (hd : sig.Distinct) (P : Program) {κ : Un
 
 /-- The types of the fields of a closed telescope at the positions that `nested` holds of, those
 whose nesting is that of an instance, are terms of a sort that the sort of the quality `s` at the
-level `n` bounds, the rest being so at every term of each field: the graph of the nestings does not
-tell that such a type is a type without position, which the meaning of a declaration does. -/
+level `n` bounds.
+The graph of the nestings does not tell that such a type is a type without position, while the
+meaning of a declaration does. -/
 def Telescope.NestHeads (sig : Signature) (ι : Interpretation) (n : Nat) (s : Quality) :
     {ps : List Parameter} → (Nat → Prop) → Telescope 0 [] ps → Prop
   | [], _, .nil => True
@@ -740,7 +667,6 @@ def Telescope.NestHeads (sig : Signature) (ι : Interpretation) (n : Nat) (s : Q
     ∀ a, ValidEqTerm₀ sig ι a a A →
       Telescope.NestHeads sig ι n s (fun i => nested (i + 1)) (Θ.subst₀ (Subst₀.single a))
 
-/-- A telescope none of whose positions is that of an instance has nothing to tell of them. -/
 theorem Telescope.nestHeads_of_not {n : Nat} {s : Quality} :
     {ps : List Parameter} → {nested : Nat → Prop} → (Θ : Telescope 0 [] ps) →
       (∀ i, ¬ nested i) → Θ.NestHeads sig ι n s nested
@@ -749,7 +675,6 @@ theorem Telescope.nestHeads_of_not {n : Nat} {s : Quality} :
     rw [Telescope.NestHeads]
     exact ⟨fun h₀ => (h 0 h₀).elim, fun _ _ => Telescope.nestHeads_of_not _ fun i => h (i + 1)⟩
 
-/-- A telescope that has what there is to tell of some of its positions has it of fewer. -/
 theorem Telescope.NestHeads.imp {n : Nat} {s : Quality} :
     {ps : List Parameter} → {nested nested' : Nat → Prop} → {Θ : Telescope 0 [] ps} →
       Θ.NestHeads sig ι n s nested → (∀ i, nested' i → nested i) → Θ.NestHeads sig ι n s nested'
@@ -758,9 +683,6 @@ theorem Telescope.NestHeads.imp {n : Nat} {s : Quality} :
     rw [Telescope.NestHeads] at h ⊢
     exact ⟨fun h₀ => h.1 (hi 0 h₀), fun a ha => (h.2 a ha).imp fun i => hi (i + 1)⟩
 
-/-- The types of the nested fields of two closed fields equal in the sort `κ` are terms of a sort
-that `κ` bounds, when the instances of the types of the block are equal types of `κ`, as the
-meaning of the nested fields tells. -/
 theorem ValidEqFields₀.nestHeads {κ : Universe 0} {names : List Name}
     {inst₁ inst₂ : Name → Term 0 []} :
     {ps : List Parameter} → {rs : Nat → Nest Name} → {Θ₁ Θ₂ : Telescope 0 [] ps} →
@@ -784,8 +706,6 @@ theorem ValidEqFields₀.nestHeads {κ : Universe 0} {names : List Name}
       obtain ⟨κ₁, hκ, hA⟩ := hS hI
       exact ⟨κ₁, hκ.1, hκ.2 Fin.elim0, hA.trans hA.symm⟩
 
-/-- Equal closed terms of a type that computes to a type of a field, whose terms are equal by `F`,
-are related by `F`: the converse of the last property of `ValidEqTerm₀.fieldRel`. -/
 theorem FieldRel.of_validEqTerm {n : Nat} {s : Quality} {A v t u : Term 0 []} {F : TermRel}
     (hF : FieldRel sig ι n (fun m _ => levelRel sig ι m) s v F) (hA : Computesι sig ι A v)
     (h : ValidEqTerm₀ sig ι t u A) : F t u := by
@@ -805,8 +725,6 @@ theorem FieldRel.of_validEqTerm {n : Nat} {s : Quality} {A v t u : Term 0 []} {F
   | prop hP => exact hprop n _ (levelRel_prop_iff.2 hP)
   | propBelow m _ hP => exact hprop m _ hP
 
-/-- Two equal closed terms of the type of a field, whose terms are equal by `F`, are related by `F`:
-the converse of `FieldRel.of_validEqTerm`. -/
 theorem FieldRel.validEqTerm (hd : sig.Distinct) {n : Nat} {s : Quality} {A v t u : Term 0 []}
     {F : TermRel} (hF : FieldRel sig ι n (fun m _ => levelRel sig ι m) s v F)
     (hA : Computesι sig ι A v) (htu : F t u) : ValidEqTerm₀ sig ι t u A := by
@@ -826,10 +744,6 @@ theorem FieldRel.validEqTerm (hd : sig.Distinct) {n : Nat} {s : Quality} {A v t 
   | prop hP => exact hprop n _ (levelRel_prop_iff.2 hP) htu
   | propBelow m _ hP => exact hprop m _ hP htu
 
-/-- A type that the graph of the nestings reads, at positions that hold types with the equality of
-their terms, is a type without position: the type of the block that a position holds, up to the
-values of its levels, and an instance of a declared type when it is a term of a sort that the sort
-of the quality `s` at the level `n` bounds, in a signature whose names are distinct. -/
 theorem NestRel.plain_of_leaves (hd : sig.Distinct) {n : Nat} {sT s : Quality}
     {τ : Nest NestLeaf} {A : Term 0 []} {F : TermRel}
     (h : NestRel sig ι n (fun m _ => levelRel sig ι m) sT s τ A F)
@@ -854,9 +768,6 @@ theorem NestRel.plain_of_leaves (hd : sig.Distinct) {n : Nat} {sT s : Quality}
   | codata => exact hsort (hA ⟨_, rfl⟩)
   | codataProp => exact hsort (hA ⟨_, rfl⟩)
 
-/-- The equality that the graph of the nestings gives a type, at positions that hold types with the
-equality of their terms, relates the equal terms of the type, and only them, in a signature whose
-names are distinct, when the type is a term of a sort if it is an instance of a declared type. -/
 theorem NestRel.validEqTerm_iff (hd : sig.Distinct) {n : Nat} {sT s : Quality} {τ : Nest NestLeaf}
     {A : Term 0 []} {F : TermRel} (h : NestRel sig ι n (fun m _ => levelRel sig ι m) sT s τ A F)
     (hτ : Nest.All
@@ -869,9 +780,6 @@ theorem NestRel.validEqTerm_iff (hd : sig.Distinct) {n : Nat} {sT s : Quality} {
   cases h' with
   | plain hc hF => exact ⟨hF.validEqTerm hd hc, hF.of_validEqTerm hc⟩
 
-/-- Equal closed arguments of a closed telescope of the graph of a sort, whose fields have the
-equality `S`, have terms related by `S`, at positions that hold types with the equality of their
-terms: the converse of `ValidEqTelescope₀.telRel`, for the arguments. -/
 theorem TelRel.of_eqSubst {n : Nat} {s : Quality} :
     {ps : List Parameter} → {Θ : Telescope 0 [] ps} → {S : FieldsRel} →
       {rs : Nat → Nest NestLeaf} →
@@ -898,9 +806,6 @@ theorem TelRel.of_eqSubst {n : Nat} {s : Quality} :
       exact ⟨(hF.validEqTerm_iff hd (hτ 0) hH.1 t u).2 ht, TelRel.of_eqSubst (hG t) (hH.2 t htt)
         (fun i => hτ (i + 1)) ts us hts⟩
 
-/-- Terms of the fields of a closed telescope of the graph of a sort, related by the equality `S` of
-its fields, are the terms of equal arguments of the telescope, at positions that hold types with
-the equality of their terms: the converse of `TelRel.of_eqSubst`. -/
 theorem TelRel.to_eqSubst (hd : sig.Distinct) {n : Nat} {s : Quality} :
     {ps : List Parameter} → {Θ : Telescope 0 [] ps} → {S : FieldsRel} →
       {rs : Nat → Nest NestLeaf} →
@@ -946,8 +851,6 @@ theorem TelRel.to_eqSubst (hd : sig.Distinct) {n : Nat} {s : Quality} :
         exact key t u ts us hv (TelRel.to_eqSubst hd (hG t) (hH.2 t (hv.trans hv.symm))
           (fun i => hτ (i + 1)) ts us hts)
 
-/-- Terms of the fields of a closed telescope of the graph of a sort without nested position,
-related by the equality `S` of its fields, are the terms of equal arguments of the telescope. -/
 theorem TelRel.to_eqSubst_plain (hd : sig.Distinct) {n : Nat} {s : Quality} {ps : List Parameter}
     {Θ : Telescope 0 [] ps} {S : FieldsRel}
     (h : TelRel sig ι n (fun m _ => levelRel sig ι m) s (fun _ => .plain) Θ S)
@@ -964,9 +867,6 @@ def Terms.RecRel (Q : Name → TermRel) : List (Option Name) → Terms 0 [] → 
   | none :: rs, .cons _ ts₁, .cons _ ts₂ => Terms.RecRel Q rs ts₁ ts₂
   | [], _, _ | _ :: _, .nil, _ | _ :: _, .cons _ _, .nil => True
 
-/-- Terms of the fields of a closed telescope of the graph of a sort, related by the equality `S` of
-its fields, are related at its recursive fields, which `rs` marks, by the relations `Rf` that the
-positions of their nestings hold. -/
 theorem TelRel.recRel (hd : sig.Distinct) {n : Nat} {s : Quality} {Rf : Name → TermRel} :
     {ps : List Parameter} → {Θ : Telescope 0 [] ps} → {S : FieldsRel} →
       {rs' : Nat → Nest NestLeaf} →
@@ -1028,9 +928,6 @@ def Terms.NestedRel (sig : Signature) (ι : Interpretation) (n : Nat) (s : Quali
       Terms.NestedRel sig ι n s L ns (Θ.subst₀ (Subst₀.single t₁)) ts₁ ts₂
   | _, _, _, _, _ => True
 
-/-- Terms of the fields of a closed telescope of the graph of a sort, related by the equality `S` of
-its fields, are related at its fields whose nestings `ns` have a position by the equalities that
-the graph of the nestings gives their types. -/
 theorem TelRel.nestedRel (hd : sig.Distinct) {n : Nat} {s : Quality} {L : Name → NestLeaf} :
     {ps : List Parameter} → {Θ : Telescope 0 [] ps} → {S : FieldsRel} →
       {rs' : Nat → Nest NestLeaf} →
@@ -1072,9 +969,6 @@ theorem TelRel.nestedRel (hd : sig.Distinct) {n : Nat} {s : Quality} {L : Name �
         | [], _ => trivial
         | ν :: _, hrs => exact ⟨fun _ => ⟨_, (hrs 0) ▸ hF, htu⟩, ih⟩
 
-/-- Arguments related by the equality of the fields of a closed telescope of the graph of a sort are
-equal arguments of the telescope, and conversely, at positions that hold types with the equality of
-their terms. -/
 theorem TelRel.eqSubst_iff (hd : sig.Distinct) {n : Nat} {s : Quality} {ps : List Parameter}
     {Θ : Telescope 0 [] ps} {S : FieldsRel} {rs : Nat → Nest NestLeaf}
     (h : TelRel sig ι n (fun m _ => levelRel sig ι m) s rs Θ S)
@@ -1089,8 +983,6 @@ theorem TelRel.eqSubst_iff (hd : sig.Distinct) {n : Nat} {s : Quality} {ps : Lis
     exact hE,
   h.of_eqSubst hH hτ ts us⟩
 
-/-- Arguments related by the equality of the fields of a closed telescope of the graph of a sort
-without nested position are equal arguments of the telescope, and conversely. -/
 theorem TelRel.eqSubst_iff_plain (hd : sig.Distinct) {n : Nat} {s : Quality} {ps : List Parameter}
     {Θ : Telescope 0 [] ps} {S : FieldsRel}
     (h : TelRel sig ι n (fun m _ => levelRel sig ι m) s (fun _ => .plain) Θ S)
@@ -1098,12 +990,6 @@ theorem TelRel.eqSubst_iff_plain (hd : sig.Distinct) {n : Nat} {s : Quality} {ps
     S ts.terms us.terms ↔ EqSubst sig ι (Context.empty.append Θ) ts.toSubst us.toSubst :=
   h.eqSubst_iff hd (Telescope.nestHeads_of_not _ fun _ ⟨_, h⟩ => nomatch h) (fun _ => .plain) ts us
 
-/-- The head of a destructor without position whose arguments are a closed telescope `Θ` of the
-graph of a sort, with the equality `SΘ`, and whose results `B` are equal types of a sort `κ₁` at
-two substitutions `θ₁` and `θ₂` and equal arguments: the equality of its result at the arguments
-`ts`, `FieldRel.atArgs` of the results at `θ₁`, is the equality of the terms of the results at
-`θ₁` and at `θ₂`, the same at equal arguments, and equal abstractions for the destructor have equal
-instances at equal arguments. -/
 theorem FieldRel.atArgs_head (hd : sig.Distinct) {m n : Nat} {s : Quality} {ps : List Parameter}
     {Θ : Telescope 0 [] ps} {SΘ : FieldsRel}
     (hT₁ : TelRel sig ι m (fun k _ => levelRel sig ι k) .type (fun _ => .plain) Θ SΘ) {Γ : Scope}
@@ -1132,8 +1018,7 @@ theorem FieldRel.atArgs_head (hd : sig.Distinct) {m n : Nat} {s : Quality} {ps :
   have ih := levelRel_isPer_lt (ι := ι) hd n
   have hT := TelRel.eqSubst_iff_plain hd hT₁
   have hSp := TelRel.isPer hd (levelRel_isPer_lt hd m) (fun _ => .plain) hT₁
-  -- A type equal to the result at `θ₁` and the arguments `ts` has the equality at `ts`.
-  have hres : ∀ (ts : Args 0 [] ps) (A : Term 0 []),
+  have equal_type_has_eq : ∀ (ts : Args 0 [] ps) (A : Term 0 []),
       ValidEqTerm₀ sig ι (B.subst (Subst.append θ₁ ts.toSubst)) A (.sort κ₁) →
       (∃ v, Computesι sig ι (B.subst (Subst.append θ₁ ts.toSubst)) v) ∧
       (∀ v, Computesι sig ι (B.subst (Subst.append θ₁ ts.toSubst)) v →
@@ -1146,33 +1031,29 @@ theorem FieldRel.atArgs_head (hd : sig.Distinct) {m n : Nat} {s : Quality} {ps :
       rw [FieldRel.atArgs_eq hd ih hw₁ hF₁]
       exact ⟨⟨w₁, hw₁⟩, fun v hv => (Computesι.det hd hw₁ hv) ▸ hF₁,
         fun v hv => (Computesι.det hd hw₂ hv) ▸ hF₂⟩
-  -- The results at `θ₁` and equal arguments are equal types.
-  have hBB : ∀ ts us : Args 0 [] ps, SΘ ts.terms us.terms →
+  have results_equal : ∀ ts us : Args 0 [] ps, SΘ ts.terms us.terms →
       ValidEqTerm₀ sig ι (B.subst (Subst.append θ₁ ts.toSubst))
         (B.subst (Subst.append θ₁ us.toSubst)) (.sort κ₁) := fun ts us hts =>
     have huu := hSp.right hts
     (hB _ _ ((hT ts us).1 hts)).trans (hB _ _ ((hT us us).1 huu)).symm
-  refine ⟨fun ts hts => ⟨(hres ts _ (hBB ts ts hts)).1, (hres ts _ (hBB ts ts hts)).2.1⟩,
+  refine ⟨fun ts hts => ⟨(equal_type_has_eq ts _ (results_equal ts ts hts)).1,
+      (equal_type_has_eq ts _ (results_equal ts ts hts)).2.1⟩,
     fun ts hts => ?_, fun ts us hts t u => ?_, fun f₁ f₂ hf τ₁ τ₂ hτ => ?_⟩
-  · have h := hres ts _ (hB _ _ ((hT ts ts).1 hts))
+  · have h := equal_type_has_eq ts _ (hB _ _ ((hT ts ts).1 hts))
     obtain ⟨w₁, w₂, -, -, hw₂, -⟩ := (hB _ _ ((hT ts ts).1 hts)).fieldRel hq hn
     exact ⟨⟨w₂, hw₂⟩, h.2.2⟩
   · obtain ⟨ts', us', rfl, rfl, -⟩ := hT₁.to_eqSubst_plain hd _ _ hts
     have huu := hSp.right hts
-    obtain ⟨⟨w', hw'⟩, -⟩ := hres us' _ (hBB us' us' huu)
-    rw [FieldRel.atArgs_eq hd ih (ts := us') hw' ((hres ts' _ (hBB ts' us' hts)).2.2 w' hw')]
+    obtain ⟨⟨w', hw'⟩, -⟩ := equal_type_has_eq us' _ (results_equal us' us' huu)
+    rw [FieldRel.atArgs_eq hd ih (ts := us') hw'
+      ((equal_type_has_eq ts' _ (results_equal ts' us' hts)).2.2 w' hw')]
   · obtain ⟨ts, rfl⟩ := Subst.exists_args ps @τ₁
     obtain ⟨us, rfl⟩ := Subst.exists_args ps @τ₂
     have hts := (hT ts us).2 hτ
     have htt := hSp.left hts
-    obtain ⟨⟨w, hw⟩, hF, -⟩ := hres ts _ (hBB ts ts htt)
+    obtain ⟨⟨w, hw⟩, hF, -⟩ := equal_type_has_eq ts _ (results_equal ts ts htt)
     exact (hF w hw).validEqTerm hd hw (hf _ _ hts)
 
-/-- The relation of run time of the result at the arguments `ts`, `RunFieldRel.atArgs` of the
-results at `θ₁`, of a destructor without position whose arguments are a closed telescope `Θ` of
-the graph of a sort, with the equality `SΘ`, and whose results are equal types of a sort `κ₁` at
-two substitutions `θ₁` and `θ₂` and equal arguments: it is the relation of run time of the terms
-of the results at `θ₁` and at `θ₂`. -/
 theorem RunFieldRel.atArgs_head (hd : sig.Distinct) (P : Program) {m n : Nat}
     {ps : List Parameter} {Θ : Telescope 0 [] ps} {SΘ : FieldsRel}
     (hT₁ : TelRel sig ι m (fun k _ => levelRel sig ι k) .type (fun _ => .plain) Θ SΘ) {Γ : Scope}
@@ -1213,9 +1094,15 @@ theorem RunFieldRel.atArgs_head (hd : sig.Distinct) (P : Program) {m n : Nat}
       (hB _ _ ((hT ts ts).1 hts)).symm)).1,
     fun ts hts => (hrun ts _ (hB _ _ ((hT ts ts).1 hts))).2⟩
 
-/-- Two closed terms that compute to types of `U_l` with the same equality of their terms and, for
-each program, a common relation of run time are equal terms of `U_l`, in a signature whose names are
-distinct. -/
+/-! ## Instances
+
+An instance of a declared type is a type of the sort of its declaration, whose fields are those of
+its declaration at its levels and its arguments.
+The meaning of the declaration makes them closed telescopes equal in this sort for equal arguments,
+which the graph of the sort gives the same equality of their terms, so that equal arguments give
+instances with the same equality of their canonical terms, or the same truth.
+The instance at levels of the same values then follows as for the constants. -/
+
 theorem ValidEqTerm₀.ofUniv (hd : sig.Distinct) {t u v w : Term 0 []} {l : Level 0} {R : TermRel}
     (ht : Computesι sig ι t v) (hu : Computesι sig ι u w)
     (hv : (levelRel sig ι l.closedValue).univ v R) (hw : (levelRel sig ι l.closedValue).univ w R)
@@ -1228,8 +1115,6 @@ theorem ValidEqTerm₀.ofUniv (hd : sig.Distinct) {t u v w : Term 0 []} {l : Lev
     fun _ => ⟨_, _, _, _, (Whnf.sort _).computes, ht, hu, hU, ⟨R, hv, hw⟩, hr⟩,
     fun hP => absurd hP not_computesToProp_sort⟩
 
-/-- Two closed terms that compute to propositions of `Ω_l` with the same truth are equal terms of
-`Ω_l`, in a signature whose names are distinct. -/
 theorem ValidEqTerm₀.ofProp (hd : sig.Distinct) {t u v w : Term 0 []} {l : Level 0} {b : Prop}
     (ht : Computesι sig ι t v) (hu : Computesι sig ι u w)
     (hv : (levelRel sig ι l.closedValue).prop v b) (hw : (levelRel sig ι l.closedValue).prop w b) :
@@ -1242,13 +1127,6 @@ theorem ValidEqTerm₀.ofProp (hd : sig.Distinct) {t u v w : Term 0 []} {l : Lev
     fun _ => ⟨_, _, _, _, (Whnf.sort _).computes, ht, hu, hU, b, b, hv, hw, .rfl⟩,
     fun hP => absurd hP not_computesToProp_sort⟩
 
-/-- At equal closed arguments of the parameters of a meaningful type declaration, the fields of each
-constructor of one of its types, at relations `Rf D` given at the positions of their nestings for
-the instances of the type `D`, are telescopes of the graph of its sort with one equality `S Rf c`
-of their terms, defined from the graph rather than chosen, since the graph gives one at most; when
-the instances of the types of the block, at the first arguments, are types of the graph whose
-equalities are the relations `Rf D`, and are, at the two arguments, equal types of the sort of the
-declaration, the equality relates the terms of equal arguments of the fields, and only them. -/
 theorem ValidTypeDeclaration.fieldsRel (hd : sig.Distinct) {decl : TypeDeclaration}
     (hv : ValidTypeDeclaration sig ι decl) {qs : List Quality} {ls : List (Level 0)}
     {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
@@ -1297,8 +1175,7 @@ theorem ValidTypeDeclaration.fieldsRel (hd : sig.Distinct) {decl : TypeDeclarati
     TelRel.unique hd (levelRel_isPer_lt hd _) h' _ _ h₁'
   rw [hS]
   refine ⟨h₁', h₂', fun hRf hI => ?_⟩
-  -- The positions hold the instances of the block, up to the values of their levels.
-  have hτ : ∀ i, Nest.All
+  have positions_hold_block : ∀ i, Nest.All
       (fun x : NestLeaf => NestRel sig ι
         (((decl.sort hqp.inst).atLevels
           fun i => (ls.getFin hl i).closedValue).level.closedValue)
@@ -1310,22 +1187,17 @@ theorem ValidTypeDeclaration.fieldsRel (hd : sig.Distinct) {decl : TypeDeclarati
         NestRel.levelEquiv hd (levelRel_levelInvariant_lt hd _) (hRf D hD)
           (decl.blockInstance_atLevels_subst hqp hl as₁ D).symm .plain)
       (Telescope.nestAt_all decl.names _ i)
-  -- The types of the nested fields are terms of a sort, since the instances of the block are.
-  have hH := hF.nestHeads fun D hD => (hI D hD).blockInstance_atLevels_sort hqp hl
+  have nested_in_sort := hF.nestHeads fun D hD => (hI D hD).blockInstance_atLevels_sort hqp hl
   refine ⟨fun ts us => (TelRel.eqSubst_iff hd h₁
-    (hH.imp fun _ h => h.elim fun _ h => Nest.map_eq_inst h) hτ ts us).trans
+    (nested_in_sort.imp fun _ h => h.elim fun _ h => Nest.map_eq_inst h) positions_hold_block
+      ts us).trans
       (c.eqSubst_fields_atLevels hqp hl as₁),
     fun fs₁ fs₂ hs => ?_⟩
   obtain ⟨ts, us, rfl, rfl, hts⟩ := TelRel.to_eqSubst hd h₁
-    (hH.imp fun _ h => h.elim fun _ h => Nest.map_eq_inst h) hτ fs₁ fs₂ hs
+    (nested_in_sort.imp fun _ h => h.elim fun _ h => Nest.map_eq_inst h) positions_hold_block
+    fs₁ fs₂ hs
   exact ⟨ts, us, rfl, rfl, (c.eqSubst_fields_atLevels hqp hl as₁).1 hts⟩
 
-/-- The instances of the types of a meaningful block of data types in a universe, at equal closed
-arguments of its parameters, are types of the graph of run time of its sort whose relation of run
-time is `(®_μ)`, at a relation `S` of the fields common to the two arguments, for each program `P`:
-the fields of each constructor at the two arguments are telescopes of the graph of run time with
-the same relation, defined from the graph at the first arguments, rather than chosen, since the
-graph gives one at most, whatever the relations of the recursive fields. -/
 theorem ValidTypeDeclaration.runUnivRel (hd : sig.Distinct) {decl : TypeDeclaration}
     (hdecl : .typeDeclaration decl ∈ sig) (hv : ValidTypeDeclaration sig ι decl)
     {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
@@ -1384,12 +1256,6 @@ theorem ValidTypeDeclaration.runUnivRel (hd : sig.Distinct) {decl : TypeDeclarat
     ⟨.data ⟨hdecl, hT, rfl⟩ hqp hl rfl hs rfl S fun X T' hT' c hc => (hS X T' hT' c hc).1,
       .data ⟨hdecl, hT, rfl⟩ hqp hl rfl hs rfl S fun X T' hT' c hc => (hS X T' hT' c hc).2⟩⟩
 
-/-- The instances of the types of a meaningful block of data types in a universe, at equal closed
-arguments of its parameters, are types of the graph of its sort whose equality is `(eq_μ)`, at the
-equality `S` of the fields that the graph gives, which grows with the relations of the recursive
-fields; two terms that compute to terms that `(eq_μ)` relates are equal terms of the instance at the
-first arguments; at the relations `(eq_μ)` of the recursive fields, `S` relates the terms of equal
-arguments of the fields at the first arguments, and only them, and each of them to itself. -/
 theorem ValidTypeDeclaration.univRel (hd : sig.Distinct) {decl : TypeDeclaration}
     (hdecl : .typeDeclaration decl ∈ sig) (hv : ValidTypeDeclaration sig ι decl)
     {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
@@ -1470,9 +1336,9 @@ theorem ValidTypeDeclaration.univRel (hd : sig.Distinct) {decl : TypeDeclaration
       ((DataType.blockRel decl.dataTypes S D).computed sig ι) := fun D hD => by
     obtain ⟨T', hT', rfl⟩ := TypeDeclaration.mem_names_of_dataTypes hT hD
     exact .plain (hI _) (hF T' hT')
-  -- The instances of the block are equal types of its sort, which the nested fields read.
-  have hV : ∀ D ∈ decl.names, ValidEqTerm₀ sig ι (.inst D qs ls ps as₁) (.inst D qs ls ps as₂)
-      (.sort (decl.sortAt hqp.inst (ls.getFin hl))) := fun D hD => by
+  have block_equal_types : ∀ D ∈ decl.names,
+      ValidEqTerm₀ sig ι (.inst D qs ls ps as₁) (.inst D qs ls ps as₂)
+        (.sort (decl.sortAt hqp.inst (ls.getFin hl))) := fun D hD => by
     obtain ⟨T', hT', rfl⟩ := TypeDeclaration.mem_names_of_dataTypes hT hD
     show ValidEqTerm₀ sig ι _ _ (.sort ⟨(decl.sort hqp.inst).quality,
       (decl.sortAt hqp.inst (ls.getFin hl)).level⟩)
@@ -1483,7 +1349,7 @@ theorem ValidTypeDeclaration.univRel (hd : sig.Distinct) {decl : TypeDeclaration
         ⟨_, levelRel_run_iff.2 (hR T' hT').1, levelRel_run_iff.2 (hR T' hT').2⟩
   obtain ⟨-, -, hiff⟩ :=
     hS₀ (fun D => (DataType.blockRel decl.dataTypes S D).computed sig ι) T hT c hc
-  obtain ⟨hof, hto⟩ := hiff hRf hV
+  obtain ⟨hof, hto⟩ := hiff hRf block_equal_types
   refine ⟨hof, hto, fun fs₁ fs₂ h => ?_⟩
   have hper : IsPer (S (DataType.blockRel decl.dataTypes S) c) :=
     TelRel.isPer hd ih (fun i => Nest.All.map_rel₃ (fun D hD => by
@@ -1492,11 +1358,6 @@ theorem ValidTypeDeclaration.univRel (hd : sig.Distinct) {decl : TypeDeclaration
       (hS₀ _ T hT c hc).1
   exact hper.left h
 
-/-- The instances of the types of a meaningful block of data types in a universe of propositions,
-at equal closed arguments of its parameters, are propositions of the graph of its sort whose truth
-is `(true_μ)`, at the equality `S` of the fields that the graph gives, which grows with the truths
-of the recursive fields; at the truths `(true_μ)` of the recursive fields, `S` relates the terms of
-equal arguments of the fields at the first arguments, and only them. -/
 theorem ValidTypeDeclaration.propRel (hd : sig.Distinct) {decl : TypeDeclaration}
     (hdecl : .typeDeclaration decl ∈ sig) (hv : ValidTypeDeclaration sig ι decl)
     {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
@@ -1570,9 +1431,9 @@ theorem ValidTypeDeclaration.propRel (hd : sig.Distinct) {decl : TypeDeclaration
       (fun _ _ => DataType.blockTruth decl.dataTypes S D) := fun D hD => by
     obtain ⟨T', hT', rfl⟩ := TypeDeclaration.mem_names_of_dataTypes hT hD
     exact .plain (hI _) (.prop (hP T' hT').1)
-  -- The instances of the block are equal propositions of its sort, which the nested fields read.
-  have hV : ∀ D ∈ decl.names, ValidEqTerm₀ sig ι (.inst D qs ls ps as₁) (.inst D qs ls ps as₂)
-      (.sort (decl.sortAt hqp.inst (ls.getFin hl))) := fun D hD => by
+  have block_equal_props : ∀ D ∈ decl.names,
+      ValidEqTerm₀ sig ι (.inst D qs ls ps as₁) (.inst D qs ls ps as₂)
+        (.sort (decl.sortAt hqp.inst (ls.getFin hl))) := fun D hD => by
     obtain ⟨T', hT', rfl⟩ := TypeDeclaration.mem_names_of_dataTypes hT hD
     show ValidEqTerm₀ sig ι _ _ (.sort ⟨(decl.sort hqp.inst).quality,
       (decl.sortAt hqp.inst (ls.getFin hl)).level⟩)
@@ -1580,17 +1441,13 @@ theorem ValidTypeDeclaration.propRel (hd : sig.Distinct) {decl : TypeDeclaration
     exact ValidEqTerm₀.ofProp hd (Whnf.inst ..).computes (Whnf.inst ..).computes
       (levelRel_prop_iff.2 (hP T' hT').1) (levelRel_prop_iff.2 (hP T' hT').2)
   obtain ⟨hof, hto⟩ :=
-    (hS₀ (fun D _ _ => DataType.blockTruth decl.dataTypes S D) T hT c hc).2.2 hRf hV
+    (hS₀ (fun D _ _ => DataType.blockTruth decl.dataTypes S D) T hT c hc).2.2 hRf block_equal_props
   have hper : IsPer (S (DataType.blockTruth decl.dataTypes S) c) :=
     TelRel.isPer hd ih (fun i => Nest.map_rel₃ (r := fun (x : NestLeaf) _ _ => IsPer x.2)
       (fun _ => ⟨id, fun h _ => h⟩) _) (hS₀ _ T hT c hc).1
   exact ⟨hof, hto, fun _ _ h => hper.left h⟩
 
-/-- `(D)`, closed: two instances of a declared type of `Σ`, whose type declaration is meaningful, at
-the same levels and at equal arguments of its parameters, are equal terms of its sort: the fields
-of each constructor at the two arguments are telescopes of the graph of the sort with the same
-equality of their terms, and of the graph of run time with the same relation of their terms, for
-each program. -/
+/-- The closed case of `(D)`. -/
 theorem ValidEqTerm₀.inst (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     {T : DataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasDataType D decl T) (hv : ValidTypeDeclaration sig ι decl) {qs : List Quality}
@@ -1618,10 +1475,6 @@ theorem ValidEqTerm₀.inst (hd : sig.Distinct) {decl : TypeDeclaration} {D : Na
     exact ValidEqTerm₀.ofProp hd (hw as₁) (hw as₂) (levelRel_prop_iff.2 (hP T hT).1)
       (levelRel_prop_iff.2 (hP T hT).2)
 
-/-- The types of the nested fields of a constructor of a meaningful type declaration of `Σ`, at
-the values of the levels of an instance and at equal closed arguments of its parameters, are terms
-of a sort that the sort of the declaration bounds, the rest being so at every term of each field:
-the instances of the types of the block are equal types of this sort. -/
 theorem ValidTypeDeclaration.nestHeads (hd : sig.Distinct) {decl : TypeDeclaration}
     (hdecl : .typeDeclaration decl ∈ sig) (hv : ValidTypeDeclaration sig ι decl)
     {T : DataType decl.sorts decl.grades decl.levels decl.scope} (hT : T ∈ decl.dataTypes)
@@ -1644,10 +1497,16 @@ theorem ValidTypeDeclaration.nestHeads (hd : sig.Distinct) {decl : TypeDeclarati
     exact (ValidEqTerm₀.inst hd ⟨hdecl, hT', rfl⟩ hv hqp hl hadm has).blockInstance_atLevels_sort
       hqp hl
 
-/-- `(c)` and `(c_≡)`, closed: two applications of a constructor of a declared type of `Σ`, whose
-type declaration is meaningful, at the same levels, at equal arguments of the parameters and at
-equal arguments of its fields, are equal terms of the instance: canonical terms that `(eq_c)`
-relates, or proofs of a proposition that the first one makes true. -/
+/-! ## Constructors
+
+The equality of the terms of an instance of a data type is that of its block, which relates two
+constructors at fields that the telescopes of their fields relate.
+A constructor at equal fields is then a term of its instance, as `(c)` and `(c_≡)` say, and two
+equal terms of an instance whose fields are not nested compute to the same constructor.
+An instance of a data type is a proposition only when its declaration has the quality of the
+propositions. -/
+
+/-- The closed case of `(c)` and `(c_≡)`. -/
 theorem ValidEqTerm₀.ctor (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     {T : DataType decl.sorts decl.grades decl.levels decl.scope}
     {con : Constructor decl.sorts decl.grades decl.levels decl.scope}
@@ -1696,8 +1555,6 @@ theorem ValidEqTerm₀.ctor (hd : sig.Distinct) {decl : TypeDeclaration} {D : Na
       fun _ => ⟨_, fun _ _ => DataType.blockTruth decl.dataTypes S T.name, hw,
         .prop _ _ hP' fun _ _ => .rfl, htrue⟩⟩
 
-/-- The equality of the terms of an instance in a universe of a data type of `Σ` is `(eq_μ)`, at an
-equality of the fields of the constructors of its block that the graph gives. -/
 theorem HasEq.dataInst (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     {T : DataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasDataType D decl T) {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
@@ -1728,8 +1585,6 @@ theorem HasEq.dataInst (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       exact nomatch hs.symm.trans hs'
     | codata h' _ _ hv => exact (hd.inst_data_codata h h' hv).elim
 
-/-- A proposition that is an instance of a data type of `Σ` is an instance in a universe of
-propositions. -/
 theorem PropRel.dataInst_quality (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     {T : DataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasDataType D decl T) {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
@@ -1744,10 +1599,6 @@ theorem PropRel.dataInst_quality (hd : sig.Distinct) {decl : TypeDeclaration} {D
     exact hs'
   | codata h' _ _ hv => exact (hd.inst_data_codata h h' hv).elim
 
-/-- Two equal terms of an instance in a universe of a data type of `Σ` whose constructors have no
-field with a position compute to the same constructor of a type of the block, applied to equal
-arguments of its fields: the canonical terms that `(eq_μ)` relates, which the equality of the
-instance, its meaning as a type, gives. -/
 theorem ValidEqTerm₀.ctor_inv {decl : TypeDeclaration} {D : Name}
     {T : DataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasDataType D decl T) {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}

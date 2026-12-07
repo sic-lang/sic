@@ -12,18 +12,19 @@ import Sic.Core.Typing.Presuppositions
 /-!
 # Nested Fields of a Block
 
-A nested field of a block, as annex 15 of RFC 36 forms it, has the type `A₀[D̄ x̄_Δ / X̄]`, where
-`A₀` is typed in the signature before the block, with a type variable of `X̄` for each type of the
-block, in which it is strictly positive.
-Its meaning in annex 21 has three parts, proved here from the readings of the nested types, at two
-equal closed substitutions of the context: the graph of the nestings of the equality reads the two
-types with one equality, that of run time with one relation, and the two types are equal when the
-instances of the types of the block are.
+This module states the meaning of the nested fields of a block, as annex 21 of RFC 36 gives it.
+A nested field of a block, as annex 15 forms it, has the type `A₀[D̄ x̄_Δ / X̄]`, where `A₀` is
+typed in the signature before the block, with a type variable of `X̄` for each type of the block, in
+which it is strictly positive.
+Its meaning has three parts, proved here from the readings of the nested types, at two equal closed
+substitutions of the context.
+The graph of the nestings of the equality reads the two types with one equality, that of run time
+with one relation, and the two types are equal when the instances of the types of the block are.
 
-The types of the block have no meaning yet: the readings are taken at the substitutions that give
-the type variables the unit of the prelude, a type of every universe, at which `A₀` has its
-meaning, and at those that give them the instances of the types of the block, whose positions hold
-the relations given for these types.
+The types of the block have no meaning yet.
+The readings are taken at the substitutions that give the type variables the unit of the prelude, a
+type of every universe, at which `A₀` has its meaning, and at those that give them the instances of
+the types of the block, whose positions hold the relations given for these types.
 The nesting of the field, read on the declaration with the names of the block, is that of `A₀` at
 the nestings of the type variables, since no type of the block occurs in `A₀`, typed before the
 block.
@@ -40,14 +41,15 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-! ## Type Variables of a Block -/
+/-! ## Type Variables of a Block
+
+The type variables of a block take a term for each name of the block, which commutes, as the
+telescope of their sorts does, with the substitutions of levels and of terms. -/
 
 section
 
 variable {k : Nat}
 
-/-- The closed arguments that give one term for every name give it to each variable of their
-telescope. -/
 theorem Args.ofNames_const_toSubst (U : Term k []) :
     (names : List Name) →
       (z : Var (Scope.extend [] (List.replicate names.length (⟨.zero, .zero⟩ : Parameter)).length)
@@ -69,8 +71,6 @@ theorem Args.ofNames_const_toSubst (U : Term k []) :
       rw [Subst.append_liftN_empty]
       exact Args.ofNames_const_toSubst U names z'
 
-/-- The arguments that `f` gives for names are, for each variable of their telescope, the term
-that `f` gives for one of the names. -/
 theorem Args.ofNames_toSubst₀ {Γ : Scope} (f : Name → Term k Γ) :
     (names : List Name) →
       (z : Var (Scope.extend [] (List.replicate names.length (⟨.zero, .zero⟩ : Parameter)).length)
@@ -101,8 +101,6 @@ theorem Args.ofNames_toSubst₀ {Γ : Scope} (f : Name → Term k Γ) :
         Subst₀.liftN_empty]
       exact h
 
-/-- The telescope of the type variables of a sort, where levels replace the level variables, is
-that of the sort where they do. -/
 theorem Telescope.sorts_substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Level k')
     (κ : Universe k) : (n : Nat) →
       (Telescope.sorts (Γ := Γ) κ n).substLevels ls' = Telescope.sorts (κ.substLevels ls') n
@@ -111,7 +109,6 @@ theorem Telescope.sorts_substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Lev
     rw [Telescope.sorts, Telescope.substLevels, Telescope.sorts_substLevels ls' κ n]
     rfl
 
-/-- A substitution does not change the telescope of the type variables of a sort. -/
 theorem Telescope.sorts_subst {Ξ Γ : Scope} (σ : Subst k Ξ Γ) (κ : Universe k) : (n : Nat) →
     (Telescope.sorts (Γ := Γ) κ n).subst σ = Telescope.sorts κ n
   | 0 => rfl
@@ -119,8 +116,6 @@ theorem Telescope.sorts_subst {Ξ Γ : Scope} (σ : Subst k Ξ Γ) (κ : Univers
     rw [Telescope.sorts, Telescope.subst, Telescope.sorts_subst (Subst.lift σ) κ n]
     rfl
 
-/-- A substitution of the first order does not change the telescope of the type variables of a
-sort. -/
 theorem Telescope.sorts_subst₀ {Ξ Γ : Scope} (σ : Subst₀ k Ξ Γ) (κ : Universe k) : (n : Nat) →
     (Telescope.sorts (Γ := Γ) κ n).subst₀ σ = Telescope.sorts κ n
   | 0 => rfl
@@ -128,7 +123,6 @@ theorem Telescope.sorts_subst₀ {Ξ Γ : Scope} (σ : Subst₀ k Ξ Γ) (κ : U
     rw [Telescope.sorts, Telescope.subst₀, Telescope.sorts_subst₀ (Subst₀.lift σ) κ n]
     rfl
 
-/-- The arguments that `f` gives for names, where levels replace the level variables. -/
 theorem Args.ofNames_substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Level k')
     (f : Name → Term k Γ) : (names : List Name) →
       (Args.ofNames f names).substLevels ls' = Args.ofNames (fun D => (f D).substLevels ls') names
@@ -137,7 +131,6 @@ theorem Args.ofNames_substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Level 
     rw [Args.ofNames, Args.substLevels, Args.ofNames_substLevels ls' f names]
     rfl
 
-/-- The arguments that `f` gives for names, substituted. -/
 theorem Args.ofNames_subst {Ξ Γ : Scope} (σ : Subst k Ξ Γ) (f : Name → Term k Γ) :
     (names : List Name) →
       (Args.ofNames f names).subst σ = Args.ofNames (fun D => (f D).subst σ) names
@@ -146,7 +139,6 @@ theorem Args.ofNames_subst {Ξ Γ : Scope} (σ : Subst k Ξ Γ) (f : Name → Te
     rw [Args.ofNames, Args.subst, Args.ofNames_subst σ f names]
     rfl
 
-/-- `B[t̄ / Θ][ρ][σ] = B[ρ][σ, t̄[ρ][σ]]`. -/
 theorem Term.instantiate_atLevels_subst {Γ : Scope} {ps : List Parameter} (ρ : Fin k → Nat)
     (σ : Subst 0 [] Γ) (B : Term k (Γ.extend ps.length)) (ts : Args k Γ ps) :
     ((B.instantiate ts).atLevels ρ).subst σ =
@@ -155,10 +147,13 @@ theorem Term.instantiate_atLevels_subst {Γ : Scope} {ps : List Parameter} (ρ :
     Term.instantiate_eq_subst, Term.subst_append]
   rfl
 
+/-! ## Nestings Without the Names of a Block
+
+A term typed in a signature none of whose entries declares a name of the block has the same nesting
+whether the names of the block are marked or not. -/
+
 mutual
 
-/-- A type typed in a signature has the same nesting whatever the names that the signature does not
-declare hold, since none of them occurs in it. -/
 theorem Term.nest_of_fresh {α : Type} {sigT : Signature} (mark : Name → Option α)
     (hmark : ∀ e ∈ sigT, ∀ D ∈ e.names, mark D = none) :
     {Γ : Scope} → {ctx : Context k Γ} → {T : Term k Γ} → {ν : Nesting α Γ} → (A : Term k Γ) →
@@ -185,8 +180,6 @@ theorem Term.nest_of_fresh {α : Type} {sigT : Signature} (mark : Name → Optio
   | _, _, _, _, .equality .., _ | _, _, _, _, .refl .., _
   | _, _, _, _, .transp .., _ | _, _, _, _, .propExt .., _ | _, _, _, _, .coind .., _ => rfl
 
-/-- The arguments of an instance typed in a signature have the same nestings whatever the names
-that the signature does not declare hold. -/
 theorem InstanceArgs.nest_of_fresh {α : Type} {sigT : Signature} (mark : Name → Option α)
     (hmark : ∀ e ∈ sigT, ∀ D ∈ e.names, mark D = none) :
     {Γ Δ : Scope} → {ctx : Context k Γ} → {ν : Nesting α Γ} → (as : InstanceArgs k Γ Δ) →
@@ -204,14 +197,15 @@ end
 
 end
 
-/-! ## Nested Fields -/
+/-! ## Nested Fields
+
+Equal instances of the types of the block are equal substitutions of the type variables, at which a
+nested field has the three parts of its meaning. -/
 
 section
 
 variable {sig : Signature} {ι : Interpretation}
 
-/-- The arguments that two functions give for names are equal arguments of the telescope of the
-type variables of a sort, when the functions give each name equal types of the sort. -/
 theorem EqSubst.ofNames {κ : Universe 0} (f₁ f₂ : Name → Term 0 []) : (names : List Name) →
     (∀ D ∈ names, ValidEqTerm₀ sig ι (f₁ D) (f₂ D) (.sort κ)) →
       EqSubst sig ι (Context.empty.append (Telescope.sorts κ names.length))
@@ -226,13 +220,6 @@ theorem EqSubst.ofNames {κ : Universe 0} (f₁ f₂ : Name → Term 0 []) : (na
     exact ⟨h D List.mem_cons_self,
       EqSubst.ofNames f₁ f₂ names fun D' hD' => h D' (List.mem_cons_of_mem _ hD')⟩
 
-/-- The type `A₀[D̄ ā / X̄]` of a nested field of a block, where `A₀` is typed in the signature
-before the block, in the context extended by a type variable of the sort `κ` for each type of the
-block, and strictly positive in these variables, is read by a reading `rd` of the nested types at
-its nesting, at two equal closed substitutions of the context, where each position holds what
-`f₁` and `f₂` give the type of the block it holds: `rd` reads the instances of the types of the
-block as given, where it reads without position the types `U₁` and `U₂` of the sort `κ`, given
-for the type variables, and reads without position the types of a sort that `κ` bounds. -/
 theorem Term.readsBlockNest {α J : Type} {rd : J → Nest α → Nest α → Term 0 [] → Term 0 [] → Prop}
     {sigT : Signature} (hS : TypingSound sig ι) (hent : sig.ValidEntries ι sigT)
     (hread : ReadsNested sig ι rd sigT) {decl : TypeDeclaration}
@@ -266,13 +253,11 @@ theorem Term.readsBlockNest {α J : Type} {rd : J → Nest α → Nest α → Te
   let τE : Term 0 [] → Subst 0 [] (Scope.extend []
       (List.replicate decl.names.length (⟨.zero, .zero⟩ : Parameter)).length) :=
     fun U => (Args.ofNames (fun _ => U) decl.names).toSubst
-  -- The variables of the context have no position.
-  have hold : ∀ (e : Scope.Entry) (y : Var Γ e), νX (y.weakenN _) = .plain := fun e y => by
+  have context_plain : ∀ (e : Scope.Entry) (y : Var Γ e), νX (y.weakenN _) = .plain := fun e y => by
     show ((decl.blockArgs I as).toSubst₀ (y.weakenN _)).nest mark Nesting.plain = _
     rw [Args.toSubst₀_weakenN]
     rfl
-  -- A type variable has the position that holds its type of the block, and is given its instance.
-  have hnew : ∀ z : Var (Scope.extend []
+  have type_var_position : ∀ z : Var (Scope.extend []
         (List.replicate decl.names.length (⟨.zero, .zero⟩ : Parameter)).length) .var,
       ∃ D, D ∈ decl.names ∧ νX (Ren.liftN _ Ren.empty z) = .direct D ∧
         ∀ σ : Subst 0 [] Γ, τ σ z = ((decl.blockInstance I D as).atLevels ρ).subst σ := fun z => by
@@ -292,15 +277,14 @@ theorem Term.readsBlockNest {α J : Type} {rd : J → Nest α → Nest α → Te
       exact (Subst.append_liftN_empty σ (τ σ) z).symm.trans e.symm
   have hmp : ∀ (g : Name → α) (n : Nest Name), (n.map g).isPlain = n.isPlain := fun g n => by
     cases n <;> rfl
-  -- The substitutions that give the type variables `U₁` and `U₂` are equal.
-  have hE : EqSubst sig ι ((ctx.append (Telescope.sorts κ decl.names.length)).atLevels ρ)
-      (Subst.append σ₁ (τE U₁)) (Subst.append σ₂ (τE U₂)) := by
+  have type_vars_eqSubst :
+      EqSubst sig ι ((ctx.append (Telescope.sorts κ decl.names.length)).atLevels ρ)
+        (Subst.append σ₁ (τE U₁)) (Subst.append σ₂ (τE U₂)) := by
     rw [Context.atLevels, Context.substLevels_append, Telescope.sorts_substLevels]
     refine (EqSubst.append_append_iff _ _ _ _ _ _).2 ⟨hσ, ?_⟩
     rw [Telescope.sorts_subst]
     exact EqSubst.ofNames _ _ _ fun _ _ => hU
-  have hplain := hpl _ _ ((hS.hasType hent hA₀ ρ).2 _ _ hE)
-  -- The two pairs of substitutions, at the nestings of the type variables.
+  have hplain := hpl _ _ ((hS.hasType hent hA₀ ρ).2 _ _ type_vars_eqSubst)
   have hNS : NestSubst sig ι rd ((ctx.append (Telescope.sorts κ decl.names.length)).atLevels ρ)
       (fun x => x) (fun x => (νX x).map f₁) (fun x => (νX x).map f₂)
       (Subst.append σ₁ (τE U₁)) (Subst.append σ₂ (τE U₂))
@@ -310,21 +294,21 @@ theorem Term.readsBlockNest {α J : Type} {rd : J → Nest α → Nest α → Te
         rcases Var.cases_extend _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
         · rw [Subst.append_weakenN, Subst.append_weakenN]
         · obtain rfl := Var.extend_var (Γ := []) (fun y => nomatch y) _ z
-          obtain ⟨D, -, hD, -⟩ := hnew z
+          obtain ⟨D, -, hD, -⟩ := type_var_position z
           rw [hmp, hD] at hx
           exact nomatch hx
       right := fun x hx => by
         rcases Var.cases_extend _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
         · rw [Subst.append_weakenN, Subst.append_weakenN]
         · obtain rfl := Var.extend_var (Γ := []) (fun y => nomatch y) _ z
-          obtain ⟨D, -, hD, -⟩ := hnew z
+          obtain ⟨D, -, hD, -⟩ := type_var_position z
           rw [hmp, hD] at hx
           exact nomatch hx
       var := fun x hx s hr => by
         rcases Var.cases_extend _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
-        · rw [hmp, hold] at hx
+        · rw [hmp, context_plain] at hx
           exact nomatch hx
-        · obtain ⟨D, hDm, hD, hτ⟩ := hnew z
+        · obtain ⟨D, hDm, hD, hτ⟩ := type_var_position z
           rw [Subst.append_liftN_empty, Subst.append_liftN_empty,
             show τE U₁ z = U₁ from Args.ofNames_const_toSubst U₁ decl.names z,
             show τE U₂ z = U₂ from Args.ofNames_const_toSubst U₂ decl.names z] at hr
@@ -335,42 +319,33 @@ theorem Term.readsBlockNest {α J : Type} {rd : J → Nest α → Nest α → Te
           exact hdir D hDm s hr
       secondOrder := fun X _ _ _ hp => by
         rcases Var.cases_extend _ X with ⟨y, rfl⟩ | ⟨z, rfl⟩
-        · rw [hmp, hold] at hp
+        · rw [hmp, context_plain] at hp
           exact nomatch hp
         · exact nomatch Var.extend_var (Γ := []) (fun y => nomatch y) _ z }
   have hr := hread hA₀ decl fresh ρ (fun x => x)
     (fun e x hx => by
       rw [Term.rename_id]
       rcases Var.cases_extend _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
-      · rw [hmp, hold] at hx
+      · rw [hmp, context_plain] at hx
         exact nomatch hx
       · obtain rfl := Var.extend_var (Γ := []) (fun y => nomatch y) _ z
         exact hpos z)
-    hE hNS j (by rw [Term.rename_id]; exact hplain)
+    type_vars_eqSubst hNS j (by rw [Term.rename_id]; exact hplain)
   rw [Term.rename_id] at hr
-  -- The nesting of the field is that of `A₀`, at the nestings of the type variables.
   have hmark : ∀ (g : Name → α), ∀ e ∈ sigT, ∀ D ∈ e.names, (mark D).map g = none :=
     fun g e he D hD => by
       have hn : D ∉ decl.names := fun h => fresh e he D h hD
       show (if D ∈ decl.names then some D else none).map g = none
       simp only [hn, ite_false, Option.map_none]
-  have hnest : ∀ (g : Name → α),
+  have field_nest_eq : ∀ (g : Name → α),
       ((A₀.instantiate (decl.blockArgs I as)).blockNest decl.names).map g =
         A₀.nest (fun _ => none) (fun x => (νX x).map g) := fun g => by
     rw [Term.blockNest, Term.nest_instantiate, Term.nest_map g mark (fun _ _ => rfl) A₀]
     exact Term.nest_of_fresh _ (hmark g) A₀ hA₀
-  rw [hnest, hnest, Term.instantiate_atLevels_subst, Term.instantiate_atLevels_subst]
+  rw [field_nest_eq, field_nest_eq, Term.instantiate_atLevels_subst,
+    Term.instantiate_atLevels_subst]
   exact hr
 
-/-- The meaning of a nested field of a block, whose type is `A₀[D̄ ā / X̄]`, where `A₀` is typed in
-the signature before the block, which holds the prelude, in the context extended by a type variable
-of the universe `κ` for each type of the block, in a sort that `κ` bounds, and strictly positive in
-these variables, at two equal closed substitutions of the context, given the soundness of the
-typing: the graph of the nestings of the equality reads the two types with one equality, whatever
-the relations given at the positions of the types of the block, that of run time reads them with
-one relation, for each program and whatever the relations given at these positions, and they are
-equal types of the sort of `A₀` when the instances of the types of the block are equal types of
-`κ`. -/
 theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : sig.Distinct)
     (hent : sig.ValidEntries ι sigT) (hpre : sigT.HasPrelude) {decl : TypeDeclaration}
     (fresh : ∀ e ∈ sigT, ∀ D ∈ decl.names, D ∉ e.names) (I : Instance decl.sorts decl.grades)
@@ -413,7 +388,6 @@ theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : s
   obtain ⟨q, l⟩ := κ
   obtain rfl : q = .type := hq
   have hκρ : κ₁.atLevels ρ ≼ Universe.atLevels ρ ⟨.type, l⟩ := Universe.substLevels_bounded _ hκ
-  -- The unit of the prelude is a type of `κ`, for the type variables.
   have hctx : WfCtx sigT ctx := WfCtx.of_append (contextPresuppositions.hasType hA₀)
   have hUnit : HasType sigT ctx (.inst "Unit" [] [l] [] .nil) (.sort ⟨.type, l⟩) :=
     .inst hpre.unit.hasDeclaredType

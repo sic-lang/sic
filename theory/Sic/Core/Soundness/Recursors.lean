@@ -18,8 +18,9 @@ import Sic.Core.Syntax.Signature
 /-!
 # Soundness of the Rules of the Recursors
 
-The rules `(rec)`, `(rec_≡)`, `(ι)` and `(η_c)` of annex 15 of RFC 36 keep the meaning of annex 21,
-as `Rules` proves it of the other rules, from the meaning of the data types.
+This module states that the rules `(rec)`, `(rec_≡)`, `(ι)` and `(η_c)` of annex 15 of RFC 36 keep
+the meaning of annex 21, as `Sic/Core/Soundness/Rules.lean` states it of the other rules, from the
+meaning of the data types.
 
 ADE prove the validity of the rules of their eliminators in
 `Definition/LogicalRelation/Substitution/Introductions/`, one module for each type.
@@ -39,16 +40,13 @@ variable {sig : Signature} {ι : Interpretation}
 
 A recursor on two equal closed terms of an instance of a data type of a meaningful declaration
 computes, by the reduction of their terms, then by `(ι_⟶)`, to the branches of the constructor that
-both compute to, at the terms of their fields, which the equality of the instance relates; the
-branches at equal substitutions of the fields are equal terms of the motive at the constructor,
+both compute to, at the terms of their fields, which the equality of the instance relates.
+The branches at equal substitutions of the fields are equal terms of the motive at the constructor,
 which the motive makes equal to the motive at the term.
 On a proposition, whose proofs need not compute, the truth of the instance gives a constructor with
-terms of its fields, whose branch is a proof of the motive, then a proposition, at the constructor:
-the motive is then true at the term, and the recursors are equal proofs of it. -/
+terms of its fields, whose branch is a proof of the motive, then a proposition, at the constructor.
+The motive is then true at the term, and the recursors are equal proofs of it. -/
 
-/-- `(ι_⟶)` steps a recursor whose branches are substituted by `σ`, on a constructor of a declared
-type of `Σ` applied to the terms of closed arguments of its fields, to the branch of the
-constructor substituted by `σ` followed by the arguments and by their recursive results. -/
 theorem Red.iota_subst {decl : TypeDeclaration} {D : Name}
     {T : DataType decl.sorts decl.grades decl.levels decl.scope}
     {con : Constructor decl.sorts decl.grades decl.levels decl.scope}
@@ -74,9 +72,6 @@ theorem Red.iota_subst {decl : TypeDeclaration} {D : Name}
       (fun _ hdecl => List.mem_map_of_mem (f := Entry.interpret ι) hdecl) hrs)
     (Term.instantiateTerms₂_subst_append σ u ts rs)
 
-/-- `(ι_⟶)` steps a recursor whose branches are substituted by `σ`, on a constructor none of whose
-fields has a position applied to the terms of closed arguments of its fields, to the branch of the
-constructor substituted by `σ` followed by the arguments. -/
 theorem Red.iota_subst₀ {decl : TypeDeclaration} {D : Name}
     {T : DataType decl.sorts decl.grades decl.levels decl.scope}
     {con : Constructor decl.sorts decl.grades decl.levels decl.scope}
@@ -99,9 +94,6 @@ theorem Red.iota_subst₀ {decl : TypeDeclaration} {D : Name}
     ((Term.instantiateTerms_terms _ ts).trans
       (congrArg some ((Term.instantiate_eq_subst _ ts).trans (Term.subst_append σ _ u))))
 
-/-- `C[T.c(x̄) / z][σ, t̄ / x̄] = C[σ⇑][T[σ].c(t̄) / z]`: the motive at a constructor, substituted
-by `σ` followed by closed arguments of its fields, is the motive substituted by `σ` at the
-constructor of the instance substituted, applied to the arguments. -/
 theorem Term.atCtor_subst_append {Γ Δ : Scope} (σ : Subst 0 [] Γ) (C : Term 0 (.var :: Γ))
     (D : Name) (qs : List Quality) (ls : List (Level 0)) (ps : List Grade) (as : InstanceArgs 0 Γ Δ)
     (c : Name) {fs : List Parameter} (ts : Args 0 [] fs) :
@@ -110,8 +102,6 @@ theorem Term.atCtor_subst_append {Γ Δ : Scope} (σ : Subst 0 [] Γ) (C : Term 
         (Subst₀.single (.ctor D qs ls ps (as.subst σ) c ts.terms)) := by
   rw [← Term.subst_append, Term.atCtor_subst, ← Term.instantiate_eq_subst, Term.atCtor_instantiate]
 
-/-- A motive of a sort, meaningful over a term of an instance, gives equal types at equal
-substitutions and equal terms of the instance. -/
 theorem ValidTermΓ.motive {Γ : Scope} {ctx : Context 0 Γ} {A : Term 0 Γ} {C : Term 0 (.var :: Γ)}
     {κ : Universe 0} (hC : ValidTermΓ sig ι (ctx.var A) C (.sort κ)) {σ₁ σ₂ : Subst 0 [] Γ}
     {a₁ a₂ : Term 0 []} (hσ : EqSubst sig ι ctx σ₁ σ₂)
@@ -126,8 +116,6 @@ theorem ValidTermΓ.motive {Γ : Scope} {ctx : Context 0 Γ} {A : Term 0 Γ} {C 
   · exact ValidEqTerm₀.univType hC'
   · exact ValidEqTerm₀.propType hC'
 
-/-- A motive of a universe of propositions, meaningful over a term of an instance, is a proposition
-at a substitution and a term of the instance. -/
 theorem ValidTermΓ.motive_prop {Γ : Scope} {ctx : Context 0 Γ} {A : Term 0 Γ}
     {C : Term 0 (.var :: Γ)} {l : Level 0} (hC : ValidTermΓ sig ι (ctx.var A) C (.sort ⟨.prop, l⟩))
     {σ : Subst 0 [] Γ} {a : Term 0 []} (hσ : EqSubst sig ι ctx σ σ)
@@ -139,7 +127,6 @@ theorem ValidTermΓ.motive_prop {Γ : Scope} {ctx : Context 0 Γ} {A : Term 0 Γ
   obtain ⟨w₁, w₂, R, hw₁, -, hR, hw⟩ := hC'.2.sort_inv
   exact ⟨w₁, hw₁, HasEq.prop_isProp hR hw⟩
 
-/-- Relations at the recursive fields grow with the relations. -/
 theorem Terms.RecRel.mono {Q Q' : Name → TermRel} :
     (rs : List (Option Name)) → {ts₁ ts₂ : Terms 0 []} →
       (∀ D, some D ∈ rs → ∀ t₁ t₂, Q D t₁ t₂ → Q' D t₁ t₂) → Terms.RecRel Q rs ts₁ ts₂ →
@@ -153,20 +140,13 @@ theorem Terms.RecRel.mono {Q Q' : Name → TermRel} :
   | [], _, _, _, _ | some _ :: _, .nil, _, _, _ | none :: _, .nil, _, _, _
   | some _ :: _, .cons _ _, .nil, _, _ | none :: _, .cons _ _, .nil, _, _ => trivial
 
-/-- Two terms equal in a type that computes to a proposition make it true, so that any two terms are
-equal in it. -/
 theorem ValidEqTerm₀.prop_any (hd : sig.Distinct) {t u t' u' A : Term 0 []}
     (h : ValidEqTerm₀ sig ι t u A) (hA : ComputesToProp sig ι A) : ValidEqTerm₀ sig ι t' u' A := by
   obtain ⟨w, R, hw, hR, hrel⟩ := h.2.2 hA
   exact ⟨h.1, fun hn => absurd hA hn,
     fun _ => ⟨w, R, hw, hR, hR.prop_any hd (hA.isProp hd hw) hrel⟩⟩
 
-/-- `(rec_≡)` at closed terms, for each type of the block: at equal substitutions `σ₁` and `σ₂` of
-the context, the recursors on equal closed terms `t₁` and `t₂` of the instance of a type `T` of the
-block are equal terms of its motive at `t₁`, the motive and the branches substituted, by induction
-on `(eq_μ)` or on `(true_μ)`, which relate the terms of all the types of the block together: the
-statement for the type of the term of `(rec_≡)`, and for the other types, which the recursors on
-their recursive fields reach. -/
+/-- The closed case of `(rec_≡)`. -/
 theorem ValidEqTerm₀.recursor_block {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     (hent : sig.ValidEntries ι sigT) (hord : sig.LiftsInOrder) {decl : TypeDeclaration} {D : Name}
     {T₀ : DataType decl.sorts decl.grades decl.levels decl.scope}
@@ -231,8 +211,7 @@ theorem ValidEqTerm₀.recursor_block {sigT : Signature} {Γ : Scope} {ctx : Con
       obtain ⟨j, hj⟩ := List.mem_iff_getElem?.1 hT'
       rw [hidx j T' hj]
       exact hCs j T' hj
-  -- The motive of a type of the block in the motives substituted is its motive, substituted.
-  have hK : ∀ τ : Subst 0 [] Γ, ∀ D' ∈ decl.names, ∀ C,
+  have motive_subst : ∀ τ : Subst 0 [] Γ, ∀ D' ∈ decl.names, ∀ C,
       (Cs₁.subst τ).get (decl.names.idxOf D') = some ⟨0, C⟩ → ∃ j T' C',
         decl.dataTypes[j]? = some T' ∧ T'.name = D' ∧ Cs₁.get j = some ⟨0, C'⟩ ∧
           C = C'.subst (Subst.lift τ) := by
@@ -243,11 +222,7 @@ theorem ValidEqTerm₀.recursor_block {sigT : Signature} {Γ : Scope} {ctx : Con
     rw [hidx j T' hj, Motives.get_subst τ hC''] at hC'
     cases hC'
     exact ⟨j, T', C', hj, rfl, hC'', rfl⟩
-  -- The branches of a constructor, at equal substitutions of the context, at equal arguments of its
-  -- fields, related at the fields whose nestings have a position by relations whose terms have
-  -- recursive results equal in their motives, are equal terms of the motive at the constructor, and
-  -- the recursors on the constructor step to them.
-  have hbranch : ∀ τ₁ τ₂ : Subst 0 [] Γ, EqSubst sig ι ctx τ₁ τ₂ → ∀ T' ∈ decl.dataTypes,
+  have branches_equal : ∀ τ₁ τ₂ : Subst 0 [] Γ, EqSubst sig ι ctx τ₁ τ₂ → ∀ T' ∈ decl.dataTypes,
       ∀ con ∈ T'.constructors, ∀ C' : Term 0 (.var :: Γ),
       Cs₁.get (decl.names.idxOf T'.name) = some ⟨0, C'⟩ →
       ∀ ts₁ ts₂ : Args 0 [] (con.params hqp.inst),
@@ -307,8 +282,7 @@ theorem ValidEqTerm₀.recursor_block {sigT : Signature} {Γ : Scope} {ctx : Con
   have htσ : ValidEqTerm₀ sig ι t₁ t₁ (.inst T.name qs ls₁ ps (as₁.subst σ₁)) :=
     ht'.trans ht'.symm
   cases hs : (decl.sort hqp.inst).quality
-  · -- An instance in a universe: induction on `(eq_μ)`.
-    obtain ⟨S, hU, hval, hmono, -, hnest, hiff⟩ := hv.univRel hd hdecl hqp hl₁ hadm hasσ hs
+  · obtain ⟨S, hU, hval, hmono, -, hnest, hiff⟩ := hv.univRel hd hdecl hqp hl₁ hadm hasσ hs
     let X : Name → TermRel := fun D' a b => DataType.blockRel decl.dataTypes S D' a b ∧
       ∀ C' : Term 0 (.var :: Γ), Cs₁.get (decl.names.idxOf D') = some ⟨0, C'⟩ → ValidEqTerm₀ sig ι
         (.recursor r ς χ D' qs ls₁ ps (as₁.subst σ₁) a κ (Cs₁.subst σ₁) (us₁.subst σ₁))
@@ -330,7 +304,7 @@ theorem ValidEqTerm₀.recursor_block {sigT : Signature} {Γ : Scope} {ctx : Con
         intro D' b hb a₁ a₂ hX
         obtain ⟨hD', C, hC, rfl⟩ := Lifting.ofMotives_block_inv hb
         rw [Term.recursorAt_subst₀, Term.recursorAt_subst₀]
-        obtain ⟨j'', T'', C'', hj'', rfl, hC'', rfl⟩ := hK σ₁ D' hD' C hC
+        obtain ⟨j'', T'', C'', hj'', rfl, hC'', rfl⟩ := motive_subst σ₁ D' hD' C hC
         obtain ⟨v', w', hv', hw', hXvw⟩ := hX
         have hT'' := List.mem_of_getElem? hj''
         have hP := hXvw.2 C'' ((hidx j'' T'' hj'').symm ▸ hC'')
@@ -340,7 +314,7 @@ theorem ValidEqTerm₀.recursor_block {sigT : Signature} {Γ : Scope} {ctx : Con
         have hP' := hP.conv ((hCv j'' T'' C'' hj'' hC'').motive hσ₁ hvt)
         exact (ValidEqTerm₀.redStar_iff hd (RedStar.recursor hv'.1)).2
           ((ValidEqTerm₀.redStar_iff hd (RedStar.recursor hw'.1)).2 hP'.symm).symm
-      obtain ⟨v₁, v₂, hb, hr₁, hr₂⟩ := hbranch σ₁ σ₂ hσ T' hT' con hcon C' hC' ts₁ ts₂
+      obtain ⟨v₁, v₂, hb, hr₁, hr₂⟩ := branches_equal σ₁ σ₂ hσ T' hT' con hcon C' hC' ts₁ ts₂
         (by rw [Constructor.fieldsAt_subst]; exact hts) _ .type _ hQ
         (fun D' a a' b b' h => by
           rcases h with h | ⟨ha, hb⟩
@@ -368,8 +342,7 @@ theorem ValidEqTerm₀.recursor_block {sigT : Signature} {Γ : Scope} {ctx : Con
     have hP' := hP.conv (hCv₀.motive hσ₁ hwt)
     exact (ValidEqTerm₀.redStar_iff hd (RedStar.recursor hw₁.1)).2
       ((ValidEqTerm₀.redStar_iff hd (RedStar.recursor hw₂.1)).2 hP'.symm).symm
-  · -- A proposition: induction on `(true_μ)`.
-    obtain ⟨S, hP, hmono, -, hnest, hiff⟩ := hv.propRel hd hdecl hqp hl₁ hadm hasσ hs
+  · obtain ⟨S, hP, hmono, -, hnest, hiff⟩ := hv.propRel hd hdecl hqp hl₁ hadm hasσ hs
     have hP' := levelRel_prop_iff.2 (hP T hT).1
     have hprop : ComputesToProp sig ι (.inst T.name qs ls₁ ps (as₁.subst σ₁)) :=
       ⟨_, hI _, _, _, hP'⟩
@@ -410,11 +383,11 @@ theorem ValidEqTerm₀.recursor_block {sigT : Signature} {Γ : Scope} {ctx : Con
         intro D' b hb a₁ a₂ hB
         obtain ⟨hD', C, hC, rfl⟩ := Lifting.ofMotives_block_inv hb
         rw [Term.recursorAt_subst₀, Term.recursorAt_subst₀]
-        obtain ⟨j'', T'', C'', hj'', rfl, hC'', rfl⟩ := hK σ₁ D' hD' C hC
+        obtain ⟨j'', T'', C'', hj'', rfl, hC'', rfl⟩ := motive_subst σ₁ D' hD' C hC
         have ha₁ := hvalP T'' (List.mem_of_getElem? hj'') a₁ hB.1
         exact (hB.2 C'' ((hidx j'' T'' hj'').symm ▸ hC'') a₁ ha₁).prop_any hd
           ((hCv j'' T'' C'' hj'' hC'').motive_prop hσ₁ ha₁)
-      obtain ⟨v₁, v₂, hb, -, -⟩ := hbranch σ₁ σ₁ hσ₁ T' hT' con hcon C' hC' ts₁ ts₁
+      obtain ⟨v₁, v₂, hb, -, -⟩ := branches_equal σ₁ σ₁ hσ₁ T' hT' con hcon C' hC' ts₁ ts₁
         (by rw [Constructor.fieldsAt_subst]; exact hts) _ .prop _ hQ
         (fun _ _ _ _ _ _ => Iff.rfl) (hnest B T' hT' con hcon _ _ hfs)
       obtain ⟨i, j, hi, hj⟩ := TypeDeclaration.exists_cases hT' hcon
@@ -426,13 +399,7 @@ theorem ValidEqTerm₀.recursor_block {sigT : Signature} {Γ : Scope} {ctx : Con
     exact ((htrue B hclosed).2 C₁ ((hidx h' T hh).symm ▸ hC) _ htσ).prop_any hd
       (hCv₀.motive_prop hσ₁ htσ)
 
-/-- `(rec_≡)` keeps the meaning, and `(rec)` with it: at equal substitutions of the context, the
-recursors on the canonical terms that `(eq_μ)` relates are equal terms of the motive, by induction
-on `(eq_μ)`, the least relations closed under its clauses: the relations of the canonical terms that
-`(eq_μ)` relates and on which the recursors are equal are closed, since the recursors on two
-constructors step to their branches, at equal arguments of the fields and at recursive results that
-these relations make equal. On a proposition, the truths of its instances whose motives are true at
-every proof are closed likewise, so that the motive at the term is true.
+/-- `(rec_≡)` keeps the meaning, and `(rec)` with it.
 
 ADE: [`natrec-congᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Nat.agda`.
 
@@ -501,9 +468,7 @@ theorem ValidEqTermΓ.recursor {sigT : Signature} {Γ : Scope} {ctx : Context 0 
   exact ValidEqTerm₀.recursor_block hent hord h hqp hl₁ hl₂ hadm hctx has hprem₁ hus₂ hRs₁
     hRs₂ hut hκ hσ hh hC (ht.2 σ₁ σ₂ hσ)
 
-/-- `(ι)` keeps the meaning: at equal substitutions of the context, the recursors on the constructor
-are equal terms of the motive, by `(rec_≡)`, and the second one steps to the substituted instance of
-the branch by the arguments and by the recursive results.
+/-- `(ι)` keeps the meaning.
 
 ADE: [`natrec-zeroᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Nat.agda`.
 
@@ -576,12 +541,7 @@ theorem ValidEqTermΓ.iota {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
   rw [Args.terms_subst] at hred
   exact ((ValidEqTerm₀.red_iff hd hred).1 hr.symm).symm
 
-/-- `(η_c)` keeps the meaning: at equal substitutions of the context, the term `t` of an instance in
-a universe computes to the single constructor of its type, at fields equal to those of the other
-substitution, without recursive results since it has no recursive field, so that the recursor at the
-other substitution steps to `e` at this constructor, equal to `e` at the term `t` since the two are
-equal terms of the instance; on a proposition, the motive is a proposition, true since `e` proves
-it.
+/-- `(η_c)` keeps the meaning.
 
 ADE: [`unitrec-β-ηᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Unit.agda`. -/
 theorem ValidEqTermΓ.etaCtor {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
@@ -627,8 +587,7 @@ theorem ValidEqTermΓ.etaCtor {sigT : Signature} {Γ : Scope} {ctx : Context 0 �
   cases Computesι.det hd hcv hI
   have hasσ := has.2 σ₁ σ₁ hσ₁
   cases hs : (decl.sort hqp.inst).quality
-  · -- An instance in a universe: the term computes to the constructor, at both substitutions.
-    obtain ⟨S, hU, -, hmono, hrec, -, hiff⟩ := hv.univRel hd hdecl hqp hl hadm hasσ hs
+  · obtain ⟨S, hU, -, hmono, hrec, -, hiff⟩ := hv.univRel hd hdecl hqp hl hadm hasσ hs
     have hU' := levelRel_univ_iff.2 (hU T hT).1
     have hnp := Computesι.not_computesToProp hd hI hU'
     obtain ⟨v', w₁, w₂, R', hv', hw₁, hw₂, hR', hrel⟩ := ht'.2.1 hnp
@@ -659,8 +618,7 @@ theorem ValidEqTermΓ.etaCtor {sigT : Signature} {Γ : Scope} {ctx : Context 0 �
       exact hb
     exact ((ValidEqTerm₀.redStar_iff hd (RedStar.recursor hw₂.1)).2
       ((ValidEqTerm₀.red_iff hd (Red.iota_subst₀ hsig hi σ₂ hqp hl ts₂ hu hr)).2 hbr.symm)).symm
-  · -- A proposition: the motive is one, which `e` proves.
-    obtain ⟨s, l⟩ := κ
+  · obtain ⟨s, l⟩ := κ
     have hs' : s = .prop := hκ hs (List.ne_nil_of_mem (List.mem_of_getElem? hi))
     subst hs'
     have ht₁ := ht.2 σ₁ σ₁ hσ₁
