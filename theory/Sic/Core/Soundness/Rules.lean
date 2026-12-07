@@ -1063,7 +1063,7 @@ theorem ValidEqTerm₀.equality {s : Quality} {l₁ l₂ : Level 0} {A₁ A₂ t
   refine ⟨(ValidEqTerm₀.sort hd (q := .prop) (Level.equivalence.refl l₁)).univType,
     fun _ => ⟨_, _, _, _, (Whnf.sort _).computes, (Whnf.equality ..).computes,
       (Whnf.equality ..).computes, hU, b₁, b₂, hb₁, hb₂, ?_⟩,
-    fun equalities_props => absurd equalities_props not_computesToProp_sort⟩
+    fun hP => absurd hP not_computesToProp_sort⟩
   exact (levelRel_prop_equality hd hb₁).trans (htruth.trans (levelRel_prop_equality hd hb₂).symm)
 
 /-- `(∼_≡)` keeps the meaning, and `(∼)` with it.
