@@ -78,7 +78,7 @@ def Heap.EnvClaims (H : Heap) (g : Heap.Annotation) {n : Nat} (E : List Nat)
 
 /-- `⊢_Ω H ◀ g`: the annotation `g` is valid for the heap `H`, given the ownership `Ω` of each
 constant.
-RFC: `\mathsf{valid}_g` -/
+RFC: `\mathsf{valid}_{\mathcal{A}}` -/
 def Heap.Annotation.Valid (Ω : Name → Multiplicity) (H : Heap) (g : Heap.Annotation) : Prop :=
   ∀ ℓ n E Ps πs ϱs as, H[ℓ]? = some (.corec n E Ps πs ϱs as) →
     TargetCorecBranches.Ownership Ω (g.ownership ℓ n) Ps ∧

@@ -38,16 +38,16 @@ open Sic.Grading Sic.Math
 
 /-- `D`: a demand, which gives each address a multiplicity, the reads of the cell at this address
 that remain to be done, the first address at `0`.
-RFC: `\mathsf{demand}_D` -/
+RFC: `\mathsf{demand}_\mu` -/
 abbrev Demand : Type := Nat → Multiplicity
 
 /-- `[c]`: the demand of one read of the cell at the address `c`.
-RFC: `\mathsf{unit}_D` -/
+RFC: `\mathsf{unit}_\mu` -/
 def Demand.unit (c : Nat) : Demand := fun c' => if c' = c then .one else .zero
 
 /-- `#R`: the uses of the trace `R`, which gives each address the multiplicity of the number of its
 reads in `R`.
-RFC: `\mathsf{uses}_R` -/
+RFC: `\mathsf{uses}_{\mathcal{T}}` -/
 def Demand.uses (R : List Nat) : Demand := fun c =>
   match R.count c with
   | 0 => .zero
@@ -136,7 +136,7 @@ inductive Heap.IsData (H : Heap) : Nat → Prop where
 The uses of a trace count each of its reads once, and add up along its parts. -/
 
 /-- The uses of two traces joined are the sum of their uses.
-RFC: `\mathsf{uses}_R.{\cdot}` -/
+RFC: `\mathsf{uses}_{\mathcal{T}}.{\cdot}` -/
 theorem Demand.uses_append (R₁ R₂ : List Nat) :
     Demand.uses (R₁ ++ R₂) = Demand.uses R₁ +ᶜ Demand.uses R₂ := by
   funext c
@@ -146,7 +146,7 @@ theorem Demand.uses_append (R₁ R₂ : List Nat) :
   rcases k₁ with _ | _ | k₁ <;> rcases k₂ with _ | _ | k₂ <;> rfl
 
 /-- The uses of a trace of one read are the demand of this read.
-RFC: `\mathsf{uses}_R.\mathsf{unit}` -/
+RFC: `\mathsf{uses}_{\mathcal{T}}.\mathsf{unit}` -/
 theorem Demand.uses_singleton (c : Nat) : Demand.uses [c] = Demand.unit c := by
   funext c'
   simp only [Demand.uses, Demand.unit, List.count_singleton, beq_iff_eq]

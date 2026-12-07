@@ -121,7 +121,7 @@ structure Presuppositions : Prop where
   wfTypeDeclaration : ∀ {sig : Signature} {decl : TypeDeclaration},
     WfTypeDeclaration sig decl → WfSig sig
   /-- The signature that a well-formed signature extends is well formed.
-  RFC: `\mathsf{presup}_\Sigma.e` -/
+  RFC: `\mathsf{presup}_\Sigma.\mathcal{E}` -/
   tail : ∀ {e : Entry} {sig : Signature}, WfSig (e :: sig) → WfSig sig
 
 /-- Every judgment in a context holds in a well-formed context.
@@ -346,7 +346,7 @@ RFC: `\mathsf{presup}_\Sigma.\mathsf{fields}`
 RFC: `\mathsf{presup}_\Sigma.\bar d`
 RFC: `\mathsf{presup}_\Sigma.\mathsf{data}`
 RFC: `\mathsf{presup}_\Sigma.\mathsf{codata}`
-RFC: `\mathsf{presup}_\Sigma.e`
+RFC: `\mathsf{presup}_\Sigma.\mathcal{E}`
 
 ADE: [`wf`][ADE], in `Definition/Typed/Properties/Well-formed.agda`.
 

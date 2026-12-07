@@ -56,7 +56,7 @@ theorem Var.mem {Γ : Scope} {e : Scope.Entry} : Var Γ e → e ∈ Γ
   | .succ x => List.mem_cons_of_mem _ x.mem
 
 /-- `k`: the resumption of a branch of a corecursor of the target language.
-RFC: `\mathsf{syntax}_k` -/
+RFC: `\mathsf{syntax}_\varkappa` -/
 inductive Resumption where
   /-- `⊥`: the destructor of the branch is not recursive. -/
   | none
@@ -456,7 +456,7 @@ def _root_.Sic.Grading.Grade.fieldMultiplicity (r : Grade) :
 `p` in a branch of a recursor of grade `r`, which multiplies the ownership of the term of the
 recursor.
 A field without parameter, in a term that no declaration types, has `ω`, which states nothing.
-RFC: `\mathsf{erase}_{\bar u}.\kappa` -/
+RFC: `\mathsf{erase}_{\bar u}.\chi` -/
 def _root_.Sic.Grading.Grade.fieldCoefficient (r : Grade) : Option Parameter → Multiplicity
   | some p => (p.requirement * (r * p.usage)).run
   | none => .omega

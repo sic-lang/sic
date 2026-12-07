@@ -58,7 +58,7 @@ structure Heap.Annotation where
 
 /-- `g ⊑_H g'`: the annotation `g'` extends the annotation `g` of the heap `H`, with the same
 ownership and usage at each address of `H`.
-RFC: `\sqsubseteq_g` -/
+RFC: `\sqsubseteq_{\mathcal{A}}` -/
 def Heap.Annotation.Extends (H : Heap) (g g' : Heap.Annotation) : Prop :=
   ∀ ℓ, ℓ < H.length → g'.ownership ℓ = g.ownership ℓ ∧ g'.usage ℓ = g.usage ℓ
 

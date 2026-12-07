@@ -60,7 +60,7 @@ def Level.ofNat {k : Nat} : Nat → Level k
 def Level.closedValue (l : Level 0) : Nat := l.value Fin.elim0
 
 /-- `l[ρ]`: the level `l` in which each level variable `i` has the value `ρ i`.
-RFC: `\mathsf{inst}_\rho` -/
+RFC: `\mathsf{inst}_\eta` -/
 def Level.atLevels {k : Nat} (ρ : Fin k → Nat) (l : Level k) : Level 0 :=
   l.subst fun i => .ofNat (ρ i)
 
@@ -73,7 +73,7 @@ theorem Level.length_atLevels {k n : Nat} (ρ : Fin k → Nat) {ls : List (Level
   (List.length_map _).trans hl
 
 /-- `t[ρ]`: the term `t` in which each level variable `i` has the value `ρ i`.
-RFC: `\mathsf{inst}_\rho` -/
+RFC: `\mathsf{inst}_\eta` -/
 def Term.atLevels {k : Nat} {Γ : Scope} (ρ : Fin k → Nat) (t : Term k Γ) : Term 0 Γ :=
   t.substLevels fun i => .ofNat (ρ i)
 
@@ -85,29 +85,29 @@ theorem Term.atLevels_rename_subst_append {k n : Nat} {Γ Γ' : Scope} (B : Term
   exact Term.subst_rename_of (Subst.append_liftN_rename β (fun _ => rfl) τ) _
 
 /-- `Γ[ρ]`: the context `Γ` in which each level variable `i` has the value `ρ i`.
-RFC: `\mathsf{inst}_\rho` -/
+RFC: `\mathsf{inst}_\eta` -/
 def Context.atLevels {k : Nat} {Γ : Scope} (ρ : Fin k → Nat) (ctx : Context k Γ) : Context 0 Γ :=
   ctx.substLevels fun i => .ofNat (ρ i)
 
 /-- `t̄[ρ]`: the arguments `t̄` in which each level variable `i` has the value `ρ i`.
-RFC: `\mathsf{inst}_\rho` -/
+RFC: `\mathsf{inst}_\eta` -/
 def Args.atLevels {k : Nat} {Γ : Scope} {ps : List Parameter} (ρ : Fin k → Nat) (ts : Args k Γ ps) :
     Args 0 Γ ps :=
   ts.substLevels fun i => .ofNat (ρ i)
 
 /-- `ā[ρ]`: the arguments `ā` of an instance in which each level variable `i` has the value `ρ i`.
-RFC: `\mathsf{inst}_\rho` -/
+RFC: `\mathsf{inst}_\eta` -/
 def InstanceArgs.atLevels {k : Nat} {Γ Δ : Scope} (ρ : Fin k → Nat) (as : InstanceArgs k Γ Δ) :
     InstanceArgs 0 Γ Δ :=
   as.substLevels fun i => .ofNat (ρ i)
 
 /-- `C̄[ρ]`: the motives `C̄` in which each level variable `i` has the value `ρ i`.
-RFC: `\mathsf{inst}_\rho` -/
+RFC: `\mathsf{inst}_\eta` -/
 def Motives.atLevels {k : Nat} {Γ : Scope} (ρ : Fin k → Nat) (Cs : Motives k Γ) : Motives 0 Γ :=
   Cs.substLevels fun i => .ofNat (ρ i)
 
 /-- `ū[ρ]`: the branches `ū` in which each level variable `i` has the value `ρ i`.
-RFC: `\mathsf{inst}_\rho` -/
+RFC: `\mathsf{inst}_\eta` -/
 def Branches.atLevels {k : Nat} {Γ : Scope} (ρ : Fin k → Nat) (us : Branches k Γ) :
     Branches 0 Γ :=
   us.substLevels fun i => .ofNat (ρ i)
@@ -119,12 +119,12 @@ theorem Term.atLevels_inst {k : Nat} {Γ Δ : Scope} (ρ : Fin k → Nat) (D : N
   rfl
 
 /-- `κ[ρ]`: the sort `κ` in which each level variable `i` has the value `ρ i`.
-RFC: `\mathsf{inst}_\rho` -/
+RFC: `\mathsf{inst}_\eta` -/
 def Universe.atLevels {k : Nat} (ρ : Fin k → Nat) (κ : Universe k) : Universe 0 :=
   κ.substLevels fun i => .ofNat (ρ i)
 
 /-- `Θ[ρ]`: the telescope `Θ` in which each level variable `i` has the value `ρ i`.
-RFC: `\mathsf{inst}_\rho` -/
+RFC: `\mathsf{inst}_\eta` -/
 def Telescope.atLevels {k : Nat} {Γ : Scope} {ps : List Parameter} (ρ : Fin k → Nat)
     (Θ : Telescope k Γ ps) : Telescope 0 Γ ps :=
   Θ.substLevels fun i => .ofNat (ρ i)
@@ -136,7 +136,7 @@ theorem Telescope.atLevels_rename_subst {k : Nat} {Γ Γ' : Scope} {ps : List Pa
   exact Telescope.subst_rename_of (fun _ => rfl) _
 
 /-- `d̄[ρ]`: the destructors `d̄` in which each level variable `i` has the value `ρ i`.
-RFC: `\mathsf{inst}_\rho` -/
+RFC: `\mathsf{inst}_\eta` -/
 def Destructors.atLevels {k : Nat} {Γ : Scope} {ns : List Name} (ρ : Fin k → Nat)
     (ds : Destructors k Γ ns) : Destructors 0 Γ ns :=
   ds.substLevels fun i => .ofNat (ρ i)

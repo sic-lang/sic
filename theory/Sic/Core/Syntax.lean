@@ -711,7 +711,7 @@ def Parameter.recursion (c : Grade) (es : List (List Nat)) (fs : List (List Para
     run_zero := fun h => absurd h (Parameter.recursionAxis_ne_zero _) }
 
 /-- An entry of the signature.
-RFC: `\mathsf{syntax}_e` -/
+RFC: `\mathsf{syntax}_{\mathcal{E}}` -/
 inductive Entry where
   /-- A constant definition. -/
   | constantDefinition (d : ConstantDefinition)
@@ -721,7 +721,7 @@ inductive Entry where
   | typeDeclaration (decl : TypeDeclaration)
 
 /-- The names that an entry introduces.
-RFC: `\mathsf{names}_e` -/
+RFC: `\mathsf{names}_{\mathcal{E}}` -/
 def Entry.names : Entry → List Name
   | .constantDefinition d => [d.name]
   | .constantDeclaration c => [c.name]
@@ -730,8 +730,8 @@ def Entry.names : Entry → List Name
 /-- A signature, its entries in order, the last entry first, so that `Σ, e` is `e :: Σ`.
 The membership of the lists, `e ∈ Σ`, is the one of the signatures.
 RFC: `\mathsf{syntax}_\Sigma`
-RFC: `\in_\Sigma.e`
-RFC: `\in_\Sigma.e,e`
+RFC: `\in_\Sigma.\mathcal{E}`
+RFC: `\in_\Sigma.\mathcal{E},\mathcal{E}`
 
 ADE: [`DCon`][ADE], in `Definition/Untyped/NotParametrised.agda`. -/
 abbrev Signature : Type := List Entry

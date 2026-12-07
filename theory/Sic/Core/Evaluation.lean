@@ -212,7 +212,7 @@ inductive EvalResume : Heap → (n : Nat) → List Nat → TargetCorecBranches n
 its field at the position `l`.
 A recursion runs once, but each read of its result, as its binder allows, uses the value that it
 builds from the field, as often as the factor of the result says.
-RFC: `\mathsf{recursions}_{\bar w, \bar\pi', l}` -/
+RFC: `\mathsf{recursions}_{\bar w, \bar\pi', b}` -/
 def recursionsAt : List RecursiveResult → List Multiplicity → Nat → Multiplicity
   | k :: ks, π :: πs, l =>
     (if k.fieldPosition = some l then π * k.factor else .zero) + recursionsAt ks πs l
