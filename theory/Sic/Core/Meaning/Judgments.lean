@@ -142,29 +142,29 @@ theorem ValidTypeDeclaration.destructors {sig : Signature} {ι : Interpretation}
   · exact nomatch hT
   · exact h I hadm T hT
 
-/-- The induction hypothesis of the arguments of an instance, at the values `ρ`. -/
+/-- The induction hypothesis of the arguments of an instance, at the values `η`. -/
 theorem ValidInstanceArgs.atLevels {sig : Signature} {ι : Interpretation} {k : Nat} {Γ : Scope}
     {ctx : Context k Γ} {decl : TypeDeclaration} {I : Instance decl.sorts decl.grades}
     {ls : List (Level k)} (hl : ls.length = decl.levels) {as : InstanceArgs k Γ decl.scope}
     (h : ValidInstanceArgs sig ι ctx as ((decl.params I).substLevels (ls.getFin hl)))
-    (ρ : Fin k → Nat) :
-    ValidInstanceArgsΓ sig ι (ctx.atLevels ρ) (as.atLevels ρ)
+    (η : Fin k → Nat) :
+    ValidInstanceArgsΓ sig ι (ctx.atLevels η) (as.atLevels η)
       ((decl.params I).substLevels
-        ((ls.map (Level.atLevels ρ)).getFin (Level.length_atLevels ρ hl))) := by
-  have h' := h ρ
+        ((ls.map (Level.atLevels η)).getFin (Level.length_atLevels η hl))) := by
+  have h' := h η
   simp only [Context.atLevels, Context.substLevels_substLevels_getFin] at h'
   exact h'
 
-/-- The induction hypothesis of the arguments of two equal instances, at the values `ρ`. -/
+/-- The induction hypothesis of the arguments of two equal instances, at the values `η`. -/
 theorem ValidEqInstanceArgs.atLevels {sig : Signature} {ι : Interpretation} {k : Nat} {Γ : Scope}
     {ctx : Context k Γ} {decl : TypeDeclaration} {I : Instance decl.sorts decl.grades}
     {ls : List (Level k)} (hl : ls.length = decl.levels) {as₁ as₂ : InstanceArgs k Γ decl.scope}
     (h : ValidEqInstanceArgs sig ι ctx as₁ as₂ ((decl.params I).substLevels (ls.getFin hl)))
-    (ρ : Fin k → Nat) :
-    ValidEqInstanceArgsΓ sig ι (ctx.atLevels ρ) (as₁.atLevels ρ) (as₂.atLevels ρ)
+    (η : Fin k → Nat) :
+    ValidEqInstanceArgsΓ sig ι (ctx.atLevels η) (as₁.atLevels η) (as₂.atLevels η)
       ((decl.params I).substLevels
-        ((ls.map (Level.atLevels ρ)).getFin (Level.length_atLevels ρ hl))) := by
-  have h' := h ρ
+        ((ls.map (Level.atLevels η)).getFin (Level.length_atLevels η hl))) := by
+  have h' := h η
   simp only [Context.atLevels, Context.substLevels_substLevels_getFin] at h'
   exact h'
 
