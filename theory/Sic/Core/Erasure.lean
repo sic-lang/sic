@@ -562,7 +562,7 @@ def Branches.erase (sig : Signature) (S : Set Grade) [DecidablePred (· ∈ S)] 
       (us.erase sig S hΓ r ws.tail fs.tail)
 
 /-- `⌊ḡ⌋_{S, p̄, ϰ̄, ō̄}`: the erasure of the branches of a corecursor, under their new variables,
-each at the grade `p` of its destructor in `ps`, with its resumption in `ks`.
+each at the grade `p` of its destructor in `p̄`, with its resumption in `ϰ̄`.
 The variable of an entry of its state or of an argument of the grade `o` has the multiplicity
 `run(⌜11ᵐ ⊙ p⌝ · o)`, the grade that the usage gives it at run time, which is `0` when `p` has no
 use at run time, since no observation then runs the branch.
