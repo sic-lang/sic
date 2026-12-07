@@ -6,10 +6,10 @@ public import Sic.Core.Syntax.Grades
 /-!
 # Recursive Results
 
-The recursive results of the fields of a constructor, which a branch of a recursor binds after the
-fields: a result for each recursive field, of the motive of its type at the field, and one for each
-field nested below a codata type, of the type of the field lifted at the field, where each type of
-the block has its motive.
+This module defines the recursive results of the fields of a constructor, which a branch of a
+recursor binds after the fields: a result for each recursive field, of the motive of its type at the
+field, and one for each field nested below a codata type, of the type of the field lifted at the
+field, where each type of the block has its motive.
 
 The nesting of the fields, which the declaration gives, tells which fields are recursive, which are
 nested, and where the types of the block are in the types of the nested ones.
@@ -18,18 +18,18 @@ positions of these fields.
 The results are a relation, as the lifting is: a nested field whose type has no lifting, since the
 signature does not declare it, has no result.
 
-The computation of a recursor on a constructor gives these results their terms: the recursor on
-the term of a recursive field, and, for the term of a nested field, the corecursor of the lifting of
-its type, whose branches are the results of the observations of the term, down to the terms of the
-types of the block.
+The computation of a recursor on a constructor gives these results their terms: the recursor on the
+term of a recursive field, and, for the term of a nested field, the corecursor of the lifting of its
+type, whose branches are the results of the observations of the term, down to the terms of the types
+of the block.
 The result of an observation follows the result of its destructor at the arguments of the instance,
 which is not a part of the type of the field, so that these terms are a relation by rules too.
 
-The RFC names the variables, so that the type of a field is a type in the context of the fields
-and of the results, and writes the result `f(E, t)` of a term of a type of the block for any `f`;
-with de Bruijn indices, `f` at a type is a term over a variable, renamed under the arguments of a
-destructor, and the types of the fields are renamed in the scope of all
-the fields, and the lifting of the block is taken under the fields and weakened under each result.
+The RFC names the variables, so that the type of a field is a type in the context of the fields and
+of the results, and writes the result `f(E, t)` of a term of a type of the block for any `f`.
+With de Bruijn indices, `f` at a type is a term over a variable, renamed under the arguments of a
+destructor, and the types of the fields are renamed in the scope of all the fields, and the lifting
+of the block is taken under the fields and weakened under each result.
 
 ADE have no declared types, and no recursive results of this form.
 -/
@@ -42,12 +42,12 @@ open Sic.Grading
 
 variable {k : Nat}
 
-/-! ## Block of a Recursor -/
+/-! ## Block of a Recursor
 
-/-- The lifting of the scope of a recursor in itself, which lifts no variable, and the types of the
-block whose names are `names`: each has its instance at the variables `qs`, `ls`, `ps` and at the
-arguments `as` of the recursor, its motive in `C̄`, without non-uniform parameter, the level `l` of
-the sort of the motives, and the ownership `χ` of the results of the recursor. -/
+The lifting of the block of a recursor gives each type of the block its motive. -/
+
+/-- The lifting of the scope of a recursor in itself, which lifts no variable and gives the types of
+the block whose names are `names` their motives in `C̄`. -/
 def Lifting.ofMotives {Γ Δ : Scope} (names : List Name) (qs : List Quality) (ls : List (Level k))
     (ps : List Grade) (as : InstanceArgs k Γ Δ) (l : Level k) (χ : Grade) (Cs : Motives k Γ) :
     Lifting k Γ Γ where
@@ -60,8 +60,6 @@ def Lifting.ofMotives {Γ Δ : Scope} (names : List Name) (qs : List Quality) (l
       | _ => none
     else none
 
-/-- A type of the block that the lifting of the scope of a recursor gives a motive has a name of
-the block, its instance at the arguments of the recursor and its motive in `C̄`. -/
 theorem Lifting.ofMotives_block_inv {Γ Δ : Scope} {names : List Name} {qs : List Quality}
     {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ} {l : Level k} {χ : Grade}
     {Cs : Motives k Γ} {D : Name} {b : Lifting.BlockMotive k Γ Γ}
@@ -76,17 +74,17 @@ theorem Lifting.ofMotives_block_inv {Γ Δ : Scope} {names : List Name} {qs : Li
   · simp only [hD, ↓reduceIte] at h
     cases h
 
-/-! ## Types of the Fields -/
+/-! ## Types of the Fields
 
-/-- The types of the entries of the telescope `Θ`, in order, each in the scope of all the
-entries. -/
+The types of the fields are read in the scope of all the fields of the constructor. -/
+
+/-- The types of the entries of the telescope `Θ`, in order, each in the scope of all the entries.
+-/
 def Telescope.types : {Γ : Scope} → {ps : List Parameter} → Telescope k Γ ps →
     Terms k (Γ.extend ps.length)
   | _, [], .nil => .nil
   | _, _ :: ps, .cons _ _ A Θ => .cons (A.rename (Ren.weakenN (ps.length + 1))) Θ.types
 
-/-- The types of the entries of a telescope have a type at each position before the number of its
-entries, and none from it on: `Terms.get` gives a term exactly below the length of the terms. -/
 theorem Telescope.get_types_isSome : {Γ : Scope} → {ps : List Parameter} →
     (Θ : Telescope k Γ ps) → (l : Nat) → (Θ.types.get l).isSome ↔ l < ps.length
   | _, [], .nil, _ => by simp [Telescope.types, Terms.get]
@@ -95,14 +93,16 @@ theorem Telescope.get_types_isSome : {Γ : Scope} → {ps : List Parameter} →
     simp only [Telescope.types, Terms.get, List.length_cons, Nat.add_lt_add_iff_right]
     exact Telescope.get_types_isSome Θ l
 
-/-! ## Recursive Results -/
+/-! ## Recursive Results
+
+The types of the recursive results follow the nesting of the fields, one for each field whose
+nesting has a position. -/
 
 /--
 The recursive results `R` of the fields `x̄`, whose types are `Ā`, whose nestings are `ns` and whose
 entries have the parameters `ps`, in a signature, where `ρ` gives the types of the block their
-motives and `v` the variables of the liftings, with their factors `πs`: a variable `y` for each
-field whose nesting has a position, in order, and one factor for each result, in the same order,
-which the uses of the result multiply.
+motives and `v` the variables of the liftings, with their factors `πs`, which multiply the uses of
+the results.
 -/
 inductive Terms.ResultTypes (sig : Signature) (v : Lifting.Variables) :
     {Δ' Δ : Scope} → Lifting k Δ' Δ → List (Nest Name) → List Parameter → Terms k Δ → Terms k Δ →
@@ -116,8 +116,8 @@ inductive Terms.ResultTypes (sig : Signature) (v : Lifting.Variables) :
       {ps ps' : List Parameter} {A x : Term k Δ} {As xs : Terms k Δ} {R : Telescope k Δ' ps'}
       {πs : List Grade} (h : Terms.ResultTypes sig v ρ ns ps As xs R πs) :
       Terms.ResultTypes sig v ρ (.plain :: ns) (p :: ps) (.cons A As) (.cons x xs) R πs
-  /-- A recursive field `x` of the type `D` of the block: `y : C_D[x / z]`, the motive of `D` at
-  the field, with the factor `11ᵖ`, since the recursion is on the field itself.
+  /-- A recursive field `x` of the type `D` of the block: `y : C_D[x / z]`, the motive of `D` at the
+  field, with the factor `11ᵖ`, since the recursion is on the field itself.
   RFC: `\uparrow_{\Theta T}` -/
   | recursive {Δ' Δ : Scope} {ρ : Lifting k Δ' Δ} {D : Name} {ns : List (Nest Name)}
       {p : Parameter} {ps ps' : List Parameter} {A x : Term k Δ} {As xs : Terms k Δ}
@@ -126,8 +126,8 @@ inductive Terms.ResultTypes (sig : Signature) (v : Lifting.Variables) :
       Terms.ResultTypes sig v ρ (.direct D :: ns) (p :: ps) (.cons A As) (.cons x xs)
         (.cons Grade.zero p (b.motive.subst₀ (Subst₀.single (x.rename ρ.ren))) R)
         (Grade.linearLinear :: πs)
-  /-- A nested field `x : A`, whose nesting is that of an instance: `y : A'`, the type `A` lifted
-  at the field, with the factor `π` of the lifting.
+  /-- A nested field `x : A`, whose nesting is that of an instance: `y : A'`, the type `A` lifted at
+  the field, with the factor `π` of the lifting.
   RFC: `\uparrow_{\Theta\lambda}` -/
   | nested {Δ' Δ : Scope} {ρ : Lifting k Δ' Δ} {ms ns : List (Nest Name)} {p : Parameter}
       {ps ps' : List Parameter} {A x : Term k Δ} {As xs : Terms k Δ} {A' : Term k Δ'}
@@ -140,8 +140,7 @@ inductive Terms.ResultTypes (sig : Signature) (v : Lifting.Variables) :
 /-- The recursive results `R` of the fields of the constructor `c` at the instance `I`, at the
 levels `ls` and at the arguments `ā`, in a block whose types have the names `names`, in the scope
 `Γ` extended by its fields, where `ρ` gives the types of the block their motives in `Γ`, with their
-factors `πs`, one for each result: the nestings are those of the fields of the declaration, and the
-types those of the fields at the instance. -/
+factors `πs`, one for each result. -/
 def Constructor.ResultTypes {j g k' : Nat} {Δ Γ : Scope} (sig : Signature) (v : Lifting.Variables)
     (c : Constructor j g k' Δ) (I : Instance j g) (names : List Name) (ls : Fin k' → Level k)
     (as : InstanceArgs k Γ Δ) (ρ : Lifting k Γ Γ) {ps' : List Parameter}
@@ -149,7 +148,6 @@ def Constructor.ResultTypes {j g k' : Nat} {Δ Γ : Scope} (sig : Signature) (v 
   Terms.ResultTypes sig v (ρ.liftN (c.params I).length) ((c.fields I).nest names) (c.params I)
     (c.fieldsAt I ls as).types (Args.bound (Γ := Γ) (c.params I)).terms R πs
 
-/-- The recursive results have the parameters of the fields whose nestings have a position. -/
 theorem Terms.ResultTypes.params_eq {sig : Signature} {v : Lifting.Variables} :
     {Δ' Δ : Scope} → {ρ : Lifting k Δ' Δ} → {ns : List (Nest Name)} → {ps : List Parameter} →
       {As xs : Terms k Δ} → {ps' : List Parameter} → {R : Telescope k Δ' ps'} → {πs : List Grade} →
@@ -159,7 +157,6 @@ theorem Terms.ResultTypes.params_eq {sig : Signature} {v : Lifting.Variables} :
   | _, _, _, _, _, _, _, _, _, _, .recursive _ h => congrArg _ h.params_eq
   | _, _, _, _, _, _, _, _, _, _, .nested _ h => congrArg _ h.params_eq
 
-/-- The recursive results have a factor each. -/
 theorem Terms.ResultTypes.length_factors {sig : Signature} {v : Lifting.Variables} :
     {Δ' Δ : Scope} → {ρ : Lifting k Δ' Δ} → {ns : List (Nest Name)} → {ps : List Parameter} →
       {As xs : Terms k Δ} → {ps' : List Parameter} → {R : Telescope k Δ' ps'} → {πs : List Grade} →
@@ -170,11 +167,14 @@ theorem Terms.ResultTypes.length_factors {sig : Signature} {v : Lifting.Variable
   | _, _, _, _, _, _, _, _, _, _, .recursive _ h => congrArg (· + 1) h.length_factors
   | _, _, _, _, _, _, _, _, _, _, .nested _ h => congrArg (· + 1) h.length_factors
 
-/-! ## Grades of the Recursive Results -/
+/-! ## Grades of the Recursive Results
+
+The grades of the recursive results are read at the positions of the fields that they follow, and
+extend the vectors of grades of a branch. -/
 
 /-- `e_l`: the grade of the recursive result of the field at each position `l` of the fields whose
 nestings are `ns`, the first field at `0`, read from the grades `es` of the recursive results in
-order, and `0` for a field without result, whose nesting has no position. -/
+order. -/
 def Telescope.resultGrades : List (Nest Name) → List Grade → Nat → Grade
   | .plain :: _, _, 0 => Grade.zero
   | .plain :: ns, es, l + 1 => Telescope.resultGrades ns es l
@@ -182,15 +182,11 @@ def Telescope.resultGrades : List (Nest Name) → List Grade → Nat → Grade
   | _ :: ns, _ :: es, l + 1 => Telescope.resultGrades ns es l
   | _, _, _ => Grade.zero
 
-/-- A position has the grade `0`, erased, when no grade of a recursive result is left. -/
 theorem Telescope.resultGrades_nil : (ns : List (Nest Name)) → (l : Nat) →
     Telescope.resultGrades ns [] l = Grade.zero
   | [], _ | .direct _ :: _, _ | .inst _ :: _, _ | .plain :: _, 0 => rfl
   | .plain :: ns, l + 1 => Telescope.resultGrades_nil ns l
 
-/-- The grade of the recursive result of the field at the position `o + l`, the `j`-th of the fields
-whose nestings `ns` have a position from the position `o`, is the `j`-th grade, `0` when there is
-none. -/
 theorem Telescope.resultGrades_of_nestPositions : (ns : List (Nest Name)) → (es : List Grade) →
     (o j l : Nat) → (Telescope.nestPositions ns o)[j]? = some (o + l) →
       Telescope.resultGrades ns es l = es.getD j Grade.zero
@@ -222,9 +218,6 @@ theorem Telescope.resultGrades_of_nestPositions : (ns : List (Nest Name)) → (e
         | nil => exact Telescope.resultGrades_nil _ _
         | cons e es => exact Telescope.resultGrades_of_nestPositions ns es (o + 1) j l h
 
-/-- The grade of the recursive result of the field at the position `l`, the `j`-th field whose
-nesting has a position, and that grade times the factor of the result, read from the grades `es`
-and the factors `πs` of the results. -/
 theorem Telescope.resultGrades_of_index {ns : List (Nest Name)} {es πs : List Grade} {j l : Nat}
     (hj : (Telescope.nestPositions ns 0)[j]? = some l) {e π : Grade} (he : es[j]? = some e)
     (hπ : πs[j]? = some π) :
@@ -252,8 +245,6 @@ def _root_.Sic.Grading.GradeVector.extendResults {Γ : Scope} (γ : GradeVector 
     extendResults (Γ := .var :: Γ) (γ ∙ e 0) (fun l => e (l + 1)) ns ps
   | [], _ | .plain :: _, [] | .direct _ :: _, [] | .inst _ :: _, [] => γ
 
-/-- The extension by the recursive results at the grades `es`, in order, is the extension by the
-variables of the telescope of their parameters at these grades. -/
 theorem _root_.Sic.Grading.GradeVector.extendResults_resultGrades {Γ : Scope} :
     (γ : GradeVector Γ.length) → (ns : List (Nest Name)) → (ps : List Parameter) →
     (es : List Grade) →
@@ -276,17 +267,15 @@ def Telescope.resultSum (e : Nat → Grade) : List (Nest Name) → Grade
   | .plain :: ns => Telescope.resultSum (fun l => e (l + 1)) ns
   | _ :: ns => e 0 + Telescope.resultSum (fun l => e (l + 1)) ns
 
-/-! ## Terms of the Recursive Results -/
+/-! ## Terms of the Recursive Results
+
+The terms of the recursive results follow their types: the recursor on a recursive field, and the
+corecursor of the lifting on a nested field. -/
 
 /--
 The recursive result `e` of the term `t` of the type `A`, whose nesting is `n`, in a signature,
 where `φ` gives each type `E` of the block the result `z. f(E, z)` of a term `z` of this type, `ρ`
 the motives of these types and `v` the variables of the liftings.
-The result of a term of a type of the block is `f` at it; the result of a term of an instance of a
-codata type is the corecursor without state of the lifting of this instance at the term, which the
-signature declares, with a branch for each destructor of the lifting: the result of the
-observation of the term by the destructor of the same name, at the variables of its arguments,
-whose type is the result of this destructor at the arguments of the instance.
 -/
 inductive Term.NestedResult (sig : Signature) (v : Lifting.Variables) :
     {Γ : Scope} → Lifting k Γ Γ → (Name → Term k (.var :: Γ)) → Nest Name → Term k Γ → Term k Γ →
@@ -302,13 +291,9 @@ inductive Term.NestedResult (sig : Signature) (v : Lifting.Variables) :
       Term.NestedResult sig v ρ φ (.direct D) (.inst D qs ls ps as) t
         ((φ D).subst₀ (Subst₀.single t))
   /-- A term of an instance of a codata type whose nesting is not a position, of which an argument
-  at least is lifted: the corecursor of the instance of the lifting of this type, as the lifting of
-  the instance at the term gives it, without state, whose branch of each destructor `d` of the
-  lifting, at the position `i`, is the result of the observation of the term by the destructor `d`
-  of the type, which is one of its destructors, at the position `hd` in the destructors
-  `d̄ = (d̄₁ | d : (Θ ⊢ B ◀ ψ) ▶ p; q ◀ ς | d̄₂)` of the type at the instance: the type of this
-  observation is `B`, the destructors `d̄₁` before it being the observations of the term by them,
-  and its nesting is that of `B`, where the parameters have the nestings of the arguments.
+  at least is lifted: the corecursor without state of the lifting of this instance, whose branch of
+  each destructor of the lifting is the result of the observation of the term by the destructor of
+  the same name of the type.
   RFC: `\mathsf{res}_D` -/
   | inst {Γ : Scope} {ρ : Lifting k Γ Γ} {φ : Name → Term k (.var :: Γ)} {n : Nest Name}
       {t : Term k Γ} {decl : TypeDeclaration}
@@ -352,9 +337,6 @@ def Telescope.typesAt {Γ : Scope} :
   | _ :: _, .cons _ _ A Θ, .cons t ts =>
     .cons A (Telescope.typesAt (Θ.subst₀ (Subst₀.single t)) ts)
 
-/-- The types of the entries of a telescope at arguments have a type at each position before the
-number of its entries, and none from it on: `Terms.get` gives a term exactly below the length of
-the terms. -/
 theorem Telescope.get_typesAt_isSome {Γ : Scope} : {ps : List Parameter} →
     (Θ : Telescope k Γ ps) → (ts : Args k Γ ps) → (l : Nat) →
       ((Θ.typesAt ts).get l).isSome ↔ l < ps.length
@@ -367,8 +349,8 @@ theorem Telescope.get_typesAt_isSome {Γ : Scope} : {ps : List Parameter} →
 /--
 The recursive results `r̄` of the terms `t̄` of fields, whose types are `Ā`, whose nestings are `ns`
 and whose entries have the parameters `ps`, in a signature, where `φ` gives each type `E` of the
-block the result `z. f(E, z)` of a term of this type: a term for each field whose nesting has a
-position, in order, the arguments of the telescope of the recursive results.
+block the result `z. f(E, z)` of a term of this type: the arguments of the telescope of the
+recursive results.
 -/
 inductive Terms.ResultTerms (sig : Signature) (v : Lifting.Variables) {Γ : Scope}
     (ρ : Lifting k Γ Γ) (φ : Name → Term k (.var :: Γ)) :
@@ -389,8 +371,7 @@ inductive Terms.ResultTerms (sig : Signature) (v : Lifting.Variables) {Γ : Scop
       (h : Terms.ResultTerms sig v ρ φ ns ps As ts rs) :
       Terms.ResultTerms sig v ρ φ (.direct D :: ns) (p :: ps) (.cons A As) (.cons t ts)
         (.cons (p := p) ((φ D).subst₀ (Subst₀.single t)) rs)
-  /-- The term `t` of a nested field, whose nesting is that of an instance: its recursive
-  result.
+  /-- The term `t` of a nested field, whose nesting is that of an instance: its recursive result.
   RFC: `\mathsf{res}_{\Theta\lambda}` -/
   | nested {ms ns : List (Nest Name)} {p : Parameter} {ps ps' : List Parameter} {A t e : Term k Γ}
       {As ts : Terms k Γ} {rs : Args k Γ ps'} (he : Term.NestedResult sig v ρ φ (.inst ms) A t e)
@@ -400,8 +381,7 @@ inductive Terms.ResultTerms (sig : Signature) (v : Lifting.Variables) {Γ : Scop
 
 /-- The recursive results `r̄` of the terms `t̄` of the fields of the constructor `c` at the
 instance `I`, at the levels `ls` and at the arguments `ā`, in a block whose types have the names
-`names`: the nestings are those of the fields of the declaration, and the types those of the
-fields at the instance and at the terms. -/
+`names`. -/
 def Constructor.ResultTerms {j g k' : Nat} {Δ Γ : Scope} (sig : Signature)
     (v : Lifting.Variables) (c : Constructor j g k' Δ) (I : Instance j g) (names : List Name)
     (ls : Fin k' → Level k) (as : InstanceArgs k Γ Δ) (ρ : Lifting k Γ Γ)
@@ -410,8 +390,6 @@ def Constructor.ResultTerms {j g k' : Nat} {Δ Γ : Scope} (sig : Signature)
   Terms.ResultTerms sig v ρ φ ((c.fields I).nest names) (c.params I)
     ((c.fieldsAt I ls as).typesAt ts) ts.terms rs
 
-/-- The terms of the recursive results have the parameters of the fields whose nestings have a
-position. -/
 theorem Terms.ResultTerms.params_eq {sig : Signature} {v : Lifting.Variables} {Γ : Scope}
     {ρ : Lifting k Γ Γ} {φ : Name → Term k (.var :: Γ)} :
     {ns : List (Nest Name)} → {ps : List Parameter} → {As ts : Terms k Γ} →
@@ -422,7 +400,6 @@ theorem Terms.ResultTerms.params_eq {sig : Signature} {v : Lifting.Variables} {�
   | _, _, _, _, _, _, .recursive h => congrArg _ h.params_eq
   | _, _, _, _, _, _, .nested _ h => congrArg _ h.params_eq
 
-/-- The terms of fields whose nestings have no position have no recursive result. -/
 theorem Telescope.resultTerms_of_plain {sig : Signature} {v : Lifting.Variables} {k' : Nat}
     {Γ : Scope} {ρ : Lifting k Γ Γ} {φ : Name → Term k (.var :: Γ)} (names : List Name) :
     {Ξ : Scope} → {ps : List Parameter} → (Θ' : Telescope k' Ξ ps) → (Θ : Telescope k Γ ps) →

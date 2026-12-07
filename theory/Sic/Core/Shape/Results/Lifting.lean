@@ -9,29 +9,32 @@ import Sic.Core.Syntax.Signature
 /-!
 # Shapes of the Types Lifted
 
-The shape of annex 14 of RFC 36 follows the lifting of annex 13: a type lifted has a shape, which
-gives the recursive result the factor and the ownership that the lifting gives it, in a signature
-whose names are distinct and that declares each lifting after the destructors that it lifts.
+This module states that the shape of annex 14 of RFC 36 follows the lifting of annex 13: a type
+lifted has a shape, which gives the recursive result the factor and the ownership that the lifting
+gives it, in a signature whose names are distinct and that declares each lifting after the
+destructors that it lifts.
 
 The shape of an instance of a lifting is that of the destructors of the type lifted, whose results
-are lifted by the liftings declared before, which have shapes: the proof follows the signature,
-entry by entry, as the shape does.
+are lifted by the liftings declared before, which have shapes.
+The proof follows the signature, entry by entry, as the shape does.
 The shape gives a lifting the meet of the grades of its destructors times the factors of their
-results: the proof builds the factor of the destructors of the lifting from their shape, and the
-factor of an instance of a lifting is one.
+results.
+The proof builds the factor of the destructors of the lifting from their shape, and the factor of an
+instance of a lifting is one.
 The element of the shape at the index of a destructor of the lifting is the one that the shape
 builds from the destructor that it lifts, at the grade, the requirement, the ownership and the
 arguments of the destructor of the lifting, which the run time of the nested results reads.
 The declaration lifts the destructors at its parameters, where the parameters lifted have their
 motives, and the shape reads them at the nestings of the parameters, whose positions hold the shapes
-of the arguments lifted: the substitution of the parameters by those of the lifting, and of the
-destructors before a destructor by the observations of the term lifted, keeps the shapes.
+of the arguments lifted.
+The substitution of the parameters by those of the lifting, and of the destructors before a
+destructor by the observations of the term lifted, keeps the shapes.
 A type lifted in the signature before a lifting has the same shape along the entries of this
-signature as along those of the whole signature, whose names are distinct: it reads only the
-shapes of the liftings declared before, so that the element of the shape that the whole signature
-gives an instance of a lifting, at the index of a destructor, which the shape builds along the
-entries after the declaration of the lifting, holds the shape of the result of the destructor lifted
-along the entries of the whole signature.
+signature as along those of the whole signature, whose names are distinct: it reads only the shapes
+of the liftings declared before, so that the element of the shape that the whole signature gives an
+instance of a lifting, at the index of a destructor, which the shape builds along the entries after
+the declaration of the lifting, holds the shape of the result of the destructor lifted along the
+entries of the whole signature.
 
 ADE have no nested fields.
 -/
@@ -45,7 +48,10 @@ open Sic.Grading
 variable {k : Nat} {sig sig₁ : Signature} {v : Lifting.Variables} {md : Mode}
   {ax : Grade → Multiplicity}
 
-/-! ## Shapes of the Types Lifted -/
+/-! ## Shapes of the Types Lifted
+
+A type lifted has a shape that carries the factor and the ownership of its lifting, when the
+liftings of the signature have shapes. -/
 
 /-- The shapes of the liftings that the signature `Σ₁` declares follow their factors in the
 signature `Σ`: an instance of such a lifting, whose motives have shapes that carry their factors and
@@ -65,8 +71,6 @@ def Signature.LiftingsHaveShapes (md : Mode) (ax : Grade → Multiplicity) (sig�
       Term.Factor sig ρ (.inst (Lifting.name D S) (qs ++ [v.quality]) ls (v.grades ps ms) as) π →
         ∃ σ, Signature.shapes v md ax sig₁ D qs ps (S.zip ms') = some (σ, π)
 
-/-- The shape of an instance of a declared type, at a nesting that is not a position, whose
-arguments lifted have shapes: that of the lifting at them. -/
 theorem Term.shape_inst {lookup : Shape.Lookup} {block : Name → Option Shape.Motive} {Γ : Scope}
     {ν : Nesting Shape.Motive Γ} {n : Nest Name} (hn : ∀ E, n ≠ .direct E) {Δ : Scope} {D : Name}
     {qs : List Quality} {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ}
@@ -82,9 +86,6 @@ theorem Term.shape_inst {lookup : Shape.Lookup} {block : Name → Option Shape.M
 
 mutual
 
-/-- A type lifted, in a signature `Σ₁` whose liftings have shapes in `Σ`, has a shape, which carries
-the factor and the ownership of the recursive result that it is the type of, where the shapes of the
-variables follow the lifting, and those of the types of the block carry their ownerships. -/
 theorem Term.Lifts.shape
     (hsub : ∀ decl, Entry.typeDeclaration decl ∈ sig₁ → Entry.typeDeclaration decl ∈ sig)
     (hM : Signature.LiftingsHaveShapes md ax sig₁ sig) {block : Name → Option Shape.Motive} :
@@ -114,9 +115,6 @@ theorem Term.Lifts.shape
     rw [Term.shape_inst hn hms' hl', hσ]
     rfl
 
-/-- The arguments of an instance lifted, in a signature `Σ₁` whose liftings have shapes in `Σ`,
-have shapes at the positions of the arguments lifted, which carry the factors and the ownerships of
-the recursive results that these are the types of. -/
 theorem InstanceArgs.Lifts.shapes
     (hsub : ∀ decl, Entry.typeDeclaration decl ∈ sig₁ → Entry.typeDeclaration decl ∈ sig)
     (hM : Signature.LiftingsHaveShapes md ax sig₁ sig) {block : Name → Option Shape.Motive} :
@@ -147,11 +145,11 @@ theorem InstanceArgs.Lifts.shapes
 
 end
 
-/-! ## Shapes of the Liftings Declared Before -/
+/-! ## Shapes of the Liftings Declared Before
 
-/-- The shape of the lifting of a type at the positions of `m̄`, whose name is a name of an entry of
-`Σ₁`, along the entries of a signature `pre ++ Σ₁` whose names are distinct, is the one along the
-entries of `Σ₁`, since no entry of `pre` has this name. -/
+A type lifted in a part of the signature has the same shape in the whole signature, whose names are
+distinct. -/
+
 theorem Signature.shapes_append {sig₁ : Signature} {D : Name} {qs : List Quality}
     {ps : List Grade} {ms : List (Nat × Shape.Motive)} {L : TypeDeclaration}
     (hL : .typeDeclaration L ∈ sig₁) (hn : Lifting.name D (ms.map (·.1)) ∈ L.names) :
@@ -175,10 +173,6 @@ theorem Signature.shapes_append {sig₁ : Signature} {D : Name} {qs : List Quali
 
 mutual
 
-/-- A type lifted, in a signature `Σ₁` whose liftings have shapes in `Σ₀`, has the same shape along
-the entries of `Σ₁` and along those of a signature `pre ++ Σ₁` whose names are distinct, where the
-shapes of the variables follow the lifting, and those of the types of the block carry their
-ownerships: it reads only the shapes of the liftings of `Σ₁`. -/
 theorem Term.Lifts.shape_append {sig₀ pre : Signature} (hsig : (pre ++ sig₁).Distinct)
     (hsub : ∀ decl, Entry.typeDeclaration decl ∈ sig₁ → Entry.typeDeclaration decl ∈ sig₀)
     (hM : Signature.LiftingsHaveShapes md ax sig₁ sig₀) {block : Name → Option Shape.Motive} :
@@ -205,10 +199,6 @@ theorem Term.Lifts.shape_append {sig₀ pre : Signature} (hsig : (pre ++ sig₁)
       Signature.shapes_append hL (by rw [hfst]; exact TypeDeclaration.name_mem_lifting_names) pre
         hsig]
 
-/-- The arguments of an instance lifted, in a signature `Σ₁` whose liftings have shapes in `Σ₀`,
-have the same shapes along the entries of `Σ₁` and along those of a signature `pre ++ Σ₁` whose
-names are distinct, where the shapes of the variables follow the lifting, and those of the types of
-the block carry their ownerships. -/
 theorem InstanceArgs.Lifts.shapes_append {sig₀ pre : Signature} (hsig : (pre ++ sig₁).Distinct)
     (hsub : ∀ decl, Entry.typeDeclaration decl ∈ sig₁ → Entry.typeDeclaration decl ∈ sig₀)
     (hM : Signature.LiftingsHaveShapes md ax sig₁ sig₀) {block : Name → Option Shape.Motive} :
@@ -235,19 +225,17 @@ theorem InstanceArgs.Lifts.shapes_append {sig₀ pre : Signature} (hsig : (pre +
 
 end
 
-/-! ## Shapes of the Destructors Lifted -/
+/-! ## Shapes of the Destructors Lifted
 
-/-- A result of a destructor of a lifting has its factor at the parameters of the lifting cast to an
-equal number. -/
+The shape of a lifting gives its destructors the factor and the elements that the lifting gives
+them. -/
+
 theorem Term.Factor.cast_liftN {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {n₁ n₂ : Nat} (h : n₁ = n₂)
     {B : Term k (Γ'.extend n₁)} {π : Grade} (hB : Term.Factor sig (ρ.liftN n₁) B π) :
     Term.Factor sig (ρ.liftN n₂) (h ▸ B) π := by
   subst h
   exact hB
 
-/-- The destructors of a codata type lifted, in a signature `Σ₁` whose liftings have shapes in `Σ`,
-have the factor that their shape gives, where the substitution of the destructors before each by
-observations keeps the shapes, which follow the lifting. -/
 theorem Destructors.Lifts.shape_factor {sigC : Signature}
     (hsub : ∀ decl, Entry.typeDeclaration decl ∈ sig₁ → Entry.typeDeclaration decl ∈ sig)
     (hM : Signature.LiftingsHaveShapes md ax sig₁ sig) (D : Name) {Γ₀ : Scope} {κ : Universe k}
@@ -294,14 +282,6 @@ theorem Destructors.Lifts.shape_factor {sigC : Signature}
     simp only [Destructors.shape, hn]
     exact hds.shape_factor hsub hM D ho hθ' hρ hb
 
-/-- The shape of the destructors of a codata type lifted, in a signature `Σ₁` whose liftings have
-shapes in `Σ`, from the index of a destructor of the lifting on, in destructors whose names are
-distinct: it starts with the element that the shape builds from the destructor of the same name
-that it lifts, whose result has a shape, and the destructor of the lifting has the grade, the
-requirement, the ownership of its result and the arguments that this element reads, its arguments
-being those of the destructor lifted, used `r` times the factor of the shape more; the factor of
-the destructors is used at run time when the grade of the destructor of the lifting times the factor
-of the shape is, as a meet of these products. -/
 theorem Destructors.Lifts.shape_get {sigC : Signature}
     (hsub : ∀ decl, Entry.typeDeclaration decl ∈ sig₁ → Entry.typeDeclaration decl ∈ sig)
     (hM : Signature.LiftingsHaveShapes md ax sig₁ sig) {pre : Signature}
@@ -399,10 +379,11 @@ theorem Destructors.Lifts.shape_get {sigC : Signature}
       simp only [Destructors.shape, hn]
       exact hds.shape_get hsub hM hsig D ho hnd'.2 hθ' hρ hb hd₀ hd'
 
-/-! ## Shapes of the Parameters of a Lifting -/
+/-! ## Shapes of the Parameters of a Lifting
 
-/-- The lifting of parameters lifts the parameters at the positions of `S`, each with the result of
-its position. -/
+The parameters lifted of a declaration have the shapes of their motives at the nestings of the
+parameters. -/
+
 theorem Lifting.base_motive_map (S : List Nat) (mv : Nat → Lifting.Result k) :
     (Δ : Scope) → ∀ {a : Scope.Entry} (x : Var Δ a),
       ((Lifting.base S mv Δ).motive x).map (·.2) = if x.level ∈ S then some (mv x.level) else none
@@ -431,8 +412,6 @@ theorem Lifting.base_motive_map (S : List Nat) (mv : Nat → Lifting.Result k) :
         show Option.map _ (Option.map _ ((Lifting.base S mv Δ).motive x)) = _
         cases (Lifting.base S mv Δ).motive x <;> rfl
 
-/-- The shape of the position `S[j]` among positions and shapes paired is the shape at `j`, the
-positions being distinct. -/
 theorem _root_.List.lookup_zip_getElem {β : Type} :
     {S : List Nat} → {ms : List β} → S.Nodup → (j : Nat) → (h₁ : j < S.length) →
       (h₂ : j < ms.length) → (S.zip ms).lookup S[j] = some ms[j]
@@ -447,7 +426,6 @@ theorem _root_.List.lookup_zip_getElem {β : Type} :
     rw [List.zip_cons_cons, List.getElem_cons_succ, List.getElem_cons_succ, List.lookup, hi]
     exact List.lookup_zip_getElem (List.nodup_cons.1 hS).2 j _ _
 
-/-- A position that is not among positions paired with shapes has no shape. -/
 theorem _root_.List.lookup_zip_eq_none {β : Type} {i : Nat} :
     {S : List Nat} → {ms : List β} → i ∉ S → (S.zip ms).lookup i = none
   | [], _, _ => rfl
@@ -457,9 +435,6 @@ theorem _root_.List.lookup_zip_eq_none {β : Type} {i : Nat} :
     rw [List.zip_cons_cons, List.lookup, hi]
     exact List.lookup_zip_eq_none fun h' => h (List.mem_cons_of_mem _ h')
 
-/-- The shapes of the parameters of a type declaration, whose parameters at distinct positions are
-lifted with shapes that carry the factors and the ownerships of their motives, follow the lifting
-of these parameters. -/
 theorem Lifting.base_shapes {S : List Nat} (hS : S.Nodup) {mv : Nat → Lifting.Result k}
     {ms' : List Shape.Motive} (hl : ms'.length = S.length)
     (hmv : ∀ j (h₁ : j < S.length) (h₂ : j < ms'.length), (ms'[j]).Of (mv S[j])) (Δ : Scope) :
@@ -485,9 +460,6 @@ theorem Lifting.base_shapes {S : List Nat} (hS : S.Nodup) {mv : Nat → Lifting.
       | none => .plain) = _
     rw [List.lookup_zip_eq_none hi]
 
-/-- The shapes of the parameters of a type declaration at distinct positions `S`, which carry the
-factors and the ownerships of the results `m̄`, follow the lifting of the scope of its lifting at
-the instance of the grades of these results, under the parameter that the lifting observes. -/
 theorem TypeDeclaration.liftingScope_shapes {decl : TypeDeclaration} {S : List Nat} (hS : S.Nodup)
     {qs : List Quality} {ps : List Grade} {ms : List (Lifting.Result k)}
     (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hm : ms.length = S.length)
@@ -505,18 +477,16 @@ theorem TypeDeclaration.liftingScope_shapes {decl : TypeDeclaration} {S : List N
       obtain ⟨h₃, h₄⟩ := Prod.mk.inj hmj
       exact ⟨h₃.trans hf.symm, h₄.trans ho.symm⟩) decl.scope)
 
-/-! ## Signatures Whose Liftings Have Shapes -/
+/-! ## Signatures Whose Liftings Have Shapes
 
-/-- The names of the lifting of a type are its name. -/
+A signature that declares each lifting after the destructors that it lifts gives each of its
+liftings a shape. -/
+
 theorem TypeDeclaration.lifting_names {decl : TypeDeclaration} {F : Name} {S : List Nat}
     {ns : List Name}
     {body : decl.LiftingBody S ns} :
     (decl.lifting F S ns body).names = [Lifting.name F S] := rfl
 
-/-- The shape of the lifting of the codata type `D` at the positions `S` of the parameters, along
-the entries from the declaration of this lifting on, whose entries after it have distinct names and
-declare `D`, is that of the destructors of `D` at the instance, where the parameters at these
-positions have the shapes of `m̄'`, along the entries after the declaration. -/
 theorem Signature.shapes_lifting {sig₁ : Signature} (hsig : sig₁.Distinct) {decl : TypeDeclaration}
     {D : Name} {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (hT : sig₁.HasCodataType D decl T) {S : List Nat} {ns : List Name}
@@ -557,10 +527,6 @@ theorem Signature.shapes_lifting {sig₁ : Signature} (hsig : sig₁.Distinct) {
     | constantDefinition _ => cases he'
     | constantDeclaration _ => cases he'
 
-/-- The liftings that a signature whose names are distinct declares, each after the destructors
-that it lifts, have shapes: those of the entries after a prefix of the signature, by induction on
-these entries, since the destructors of a lifting are lifted by the liftings before it, and the
-shape of a lifting reads the shapes of the liftings before it. -/
 theorem Signature.LiftsInOrder.liftingsHaveShapes (hsig : sig.Distinct) (hord : sig.LiftsInOrder) :
     ∀ (sig₁ pre : Signature), sig = pre ++ sig₁ → Signature.LiftingsHaveShapes md ax sig₁ sig
   | [], _, _ => by
@@ -582,7 +548,6 @@ theorem Signature.LiftsInOrder.liftingsHaveShapes (hsig : sig.Distinct) (hord : 
       have hsig₁ : Signature.Distinct sig₁ :=
         Signature.Distinct.suffix (pre ++ [.typeDeclaration (decl.lifting D S ns body)])
           (by rw [List.append_assoc]; exact he ▸ hsig)
-      -- The factor of the instance of the lifting is that of its destructors.
       generalize hI : Term.inst (Lifting.name D S) (qs ++ [v.quality]) ls (v.grades ps ms) as =
         B at hπ
       cases hπ with
@@ -597,7 +562,6 @@ theorem Signature.LiftsInOrder.liftingsHaveShapes (hsig : sig.Distinct) (hord : 
             TypeDeclaration.name_mem_lifting_names)
         obtain rfl := TypeDeclaration.lifting_destructors heL
         obtain rfl := TypeDeclaration.lifting_body heL
-        -- The shape of the destructors of `D` gives the lifting the factor of its destructors.
         let I : Instance (decl.sorts + 1) (decl.liftingGrades S) := (hqp.lifting v hm).inst
         have hLd := hb I
         rw [hqp.liftingVariables_inst v hm,
@@ -635,17 +599,11 @@ theorem Signature.LiftsInOrder.liftingsHaveShapes (hsig : sig.Distinct) (hord : 
         simp only [Signature.shapes]
         exact ih k v hdecl hD hL' hqp hS hm hms hπ
 
-/-! ## Elements of the Shapes of the Liftings -/
+/-! ## Elements of the Shapes of the Liftings
 
-/-- The shape that a signature whose names are distinct, and that declares each lifting after the
-destructors that it lifts, gives the lifting of the codata type `D` at its parameters at the
-positions `S`, at an instance whose arguments lifted have the shapes `m̄'`, which carry the factors
-and the ownerships of the results `m̄`, has, at the index of a destructor `d` of the lifting, the
-element that it builds from the destructor `d` of `D`, whose result has a shape along the entries
-of the whole signature, where the parameters have the shapes of the arguments, and the destructor
-of the lifting has the grade, the requirement, the ownership of its result and the arguments that
-this element reads; the factor of the lifting is used at run time when the grade of the
-destructor of the lifting times the factor of the shape is. -/
+The element of the shape of a lifting at a destructor holds the shape of the result of the
+destructor lifted, along the whole signature. -/
+
 theorem Signature.LiftsInOrder.shapes_get (hsig : sig.Distinct) (hord : sig.LiftsInOrder)
     {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} (hT : sig.HasCodataType D decl T)
@@ -687,13 +645,11 @@ theorem Signature.LiftsInOrder.shapes_get (hsig : sig.Distinct) (hord : sig.Lift
     rw [List.append_assoc]
     exact he
   have ih := hord.liftingsHaveShapes (md := md) (ax := ax) hsig sig₁ _ hpre
-  -- The declaration lifts the destructors of `D` in the signature before the lifting.
   obtain ⟨hdecl₁, T₀, hT₀, hn₀, hb⟩ := hord pre sig₁ decl D S ns body he hT.1 hD
   cases eq_of_heq (hsig.hasCodataType_unique ⟨hT.1, hT₀, hn₀⟩ hT).2
   have hsig₁ : Signature.Distinct sig₁ :=
     Signature.Distinct.suffix (pre ++ [.typeDeclaration (decl.lifting D S ns body)]) (hpre ▸ hsig)
   have hT₁ : Signature.HasCodataType sig₁ D decl T := ⟨hdecl₁, hT.2.1, hT.2.2⟩
-  -- The case of a destructor is the one of the declaration of `D`, before the lifting.
   have hcase : ∀ d, Signature.destructorCase sig₁ D d = sig.destructorCase D d := fun d =>
     (hsig₁.destructorCase hT₁).trans (hsig.destructorCase hT).symm
   have hLd := hb (hqp.lifting v hm).inst
@@ -709,7 +665,6 @@ theorem Signature.LiftsInOrder.shapes_get (hsig : sig.Distinct) (hord : sig.Lift
       rw [Lifting.base_block]
       rfl)
     (hd.substLevels (Level.lifted S.length)) hd'
-  -- The shape of the lifting is the one that its entry declares.
   have hfst : (S.zip ms').map (·.1) = S :=
     List.map_fst_zip (by rw [hms.length_eq, hm]; exact Nat.le_refl _)
   refine ⟨((T.body hqp.inst).shape sig₁ v md ax (Signature.shapes v md ax sig₁) D
@@ -728,12 +683,11 @@ theorem Signature.LiftsInOrder.shapes_get (hsig : sig.Distinct) (hord : sig.Lift
     rw [h₇]
     exact h₈
 
-/-! ## Shapes of the Types Lifted in a Signature -/
+/-! ## Shapes of the Types Lifted in a Signature
 
-/-- A type lifted, in a signature whose names are distinct and that declares each lifting after the
-destructors that it lifts, has a shape, which carries the factor and the ownership of the recursive
-result that it is the type of, where the shapes of the variables follow the lifting, and those of
-the types of the block carry their ownerships. -/
+A type lifted in a signature whose liftings are declared in order has the shape that its lifting
+gives it. -/
+
 theorem Term.Lifts.shape_eq (hsig : sig.Distinct) (hord : sig.LiftsInOrder)
     {block : Name → Option Shape.Motive} {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {n : Nest Name}
     {e : Term k Γ'} {A : Term k Γ} {A' : Term k Γ'} {m : Lifting.Result k}

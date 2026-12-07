@@ -6,9 +6,9 @@ import Sic.Core.Evaluation.Conservation.Demands
 /-!
 # Recursions
 
-The demands of the recursions of a branch of a recursor, for the proof of the invariant of the
-conservation of the bindings: the demands of the fields that the recursive results use, each as
-many times as the multiplicity of the binder of its result.
+This module states what the proof of the invariant of the conservation of the bindings reads of the
+demands of the recursions of a branch of a recursor: the demands of the fields that the recursive
+results use, each as many times as the multiplicity of the binder of its result.
 -/
 
 @[expose] public section
@@ -36,8 +36,6 @@ def Demand.recursions : List RecursiveResult → List Multiplicity → List Dema
   | .erased :: ks, _ :: πs, Ds => Demand.recursions ks πs Ds
   | _, _, _ => 𝟘ᵛ
 
-/-- The multiplicities of the computed results, as a list, are those that the usage of the branches
-sums. -/
 theorem Multiplicity.computed_ofFn : {b : Nat} → (ks : Fin b → RecursiveResult) →
     (πs : Fin b → Multiplicity) →
       Multiplicity.computed (List.ofFn ks) (List.ofFn πs) =
@@ -47,7 +45,6 @@ theorem Multiplicity.computed_ofFn : {b : Nat} → (ks : Fin b → RecursiveResu
     rw [List.ofFn_succ, List.ofFn_succ, Multiplicity.sum, Multiplicity.computed,
       Multiplicity.computed_ofFn (fun j => ks j.succ) (fun j => πs j.succ)]
 
-/-- The sum of demands at the sum of two multiplicities, one by one, is the sum of the sums. -/
 theorem Demand.positions_add : (πs₁ πs₂ : List Multiplicity) → (Ds : List Demand) →
     πs₁.length = Ds.length → πs₂.length = Ds.length →
       Demand.positions (List.zipWith (· + ·) πs₁ πs₂) Ds =
@@ -61,8 +58,6 @@ theorem Demand.positions_add : (πs₁ πs₂ : List Multiplicity) → (Ds : Lis
   | [], _, _ :: _, h₁, _ | _ :: _, _, [], h₁, _ => nomatch h₁
   | [], _ :: _, [], _, h₂ | _ :: _, [], _ :: _, _, h₂ => nomatch h₂
 
-/-- The sum of demands at the multiplicity `π` at the position `l` and `0` elsewhere is `π` times
-the demand at `l`. -/
 theorem Demand.positions_single (π : Multiplicity) : (l o : Nat) → (Ds : List Demand) →
     l < o + Ds.length → o ≤ l →
       Demand.positions ((List.range' o Ds.length).map fun l' => if l' = l then π else .zero) Ds =
@@ -92,8 +87,6 @@ theorem Demand.positions_single (π : Multiplicity) : (l o : Nat) → (Ds : List
       rw [show l - o = (l - (o + 1)) + 1 by omega]
       rfl
 
-/-- The recursions of a branch regroup by field: each field is used as many times as the
-multiplicities of the binders of the results that its recursions compute, times their factors. -/
 theorem Demand.recursions_eq : (ks : List RecursiveResult) → (πs : List Multiplicity) →
     (Ds : List Demand) → ks.length = πs.length →
       (∀ (j : Nat) (k : RecursiveResult) l, ks[j]? = some k → k.fieldPosition = some l →
@@ -119,8 +112,7 @@ theorem Demand.recursions_eq : (ks : List RecursiveResult) → (πs : List Multi
       intro i _ _
       simp [recursionsAt]
     rw [hsplit, Demand.positions_add _ _ _ (by simp) (by simp), ← ih]
-    -- The first result uses its field `π · factor(k)` times, or none when it is erased.
-    have hone : ∀ l, l < Ds.length → ∀ π' : Multiplicity,
+    have positions_one_field : ∀ l, l < Ds.length → ∀ π' : Multiplicity,
         Demand.positions ((List.range Ds.length).map fun l' =>
           if l = l' then π' else .zero) Ds = π' ·ᶜ Ds.getD l 𝟘ᵛ := fun l hlt π' => by
       rw [List.range_eq_range', show ((List.range' 0 Ds.length).map fun l' =>
@@ -142,17 +134,14 @@ theorem Demand.recursions_eq : (ks : List RecursiveResult) → (πs : List Multi
     | field l =>
       rw [Demand.recursions]
       simp only [RecursiveResult.fieldPosition, RecursiveResult.factor, Option.some.injEq]
-      rw [hone l (hk 0 _ l rfl rfl) (π * .one),
+      rw [positions_one_field l (hk 0 _ l rfl rfl) (π * .one),
         Multiplicity.modality.semiring.mul_one]
     | nested l σ =>
       rw [Demand.recursions]
       simp only [RecursiveResult.fieldPosition, RecursiveResult.factor, Option.some.injEq]
-      rw [hone l (hk 0 _ l rfl rfl) (π * σ.factor)]
+      rw [positions_one_field l (hk 0 _ l rfl rfl) (π * σ.factor)]
   | [], _ :: _, _, hl, _ | _ :: _, [], _, hl, _ => nomatch hl
 
-/-- The uses of the fields by a branch of the recursor of the multiplicity `ρ`: `ρ` times their
-multiplicities in the constructor are within those of their binders plus `ρ` times those of the
-recursions on them. -/
 theorem Demand.positions_le_add (ρ : Multiplicity) : (πs₀ πs ρs : List Multiplicity) →
     (Ds : List Demand) → πs₀.length = Ds.length → πs.length = Ds.length →
       ρs.length = Ds.length →
@@ -173,7 +162,6 @@ theorem Demand.positions_le_add (ρ : Multiplicity) : (πs₀ πs ρs : List Mul
   | _, [], _, _ :: _, _, h₁, _, _ | _, _ :: _, _, [], _, h₁, _, _ => nomatch h₁
   | _, _, [], _ :: _, _, _, h₂, _ | _, _, _ :: _, [], _, _, h₂, _ => nomatch h₂
 
-/-- The recursive results of a branch are on its fields. -/
 theorem EvalResults.lt {P : Program} {ϖ : Multiplicity} {n : Nat} {H H' : Heap}
     {E : List Nat} {ρ ϱ : Multiplicity} {Ns : TargetBranches n} {as : List Nat} :
     {ks : List RecursiveResult} → {πs : List Multiplicity} → {rs : List Nat} → {R : List Nat} →

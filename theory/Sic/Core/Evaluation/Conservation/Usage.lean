@@ -6,9 +6,9 @@ public import Sic.Core.Evaluation
 /-!
 # Inversions of the Usage
 
-The inversions of the usage of the target language, for the proof of the invariant of the
-conservation of the bindings: what the usage of a term of each form gives, and the usage of a
-branch of a recursor and of a branch of a corecursor.
+This module states what the proof of the invariant of the conservation of the bindings reads of the
+usage of the target language, by inversion: what the usage of a term of each form gives, and the
+usage of a branch of a recursor and of a branch of a corecursor.
 -/
 
 @[expose] public section
@@ -21,7 +21,6 @@ namespace Target.Usage
 
 variable {n : Nat}
 
-/-- A variable reads itself once, at most. -/
 theorem var_inv {x : Fin n} :
     {ν : MultiplicityVector n} → {M : Target n} → Target.Usage ν M → M = .var x →
     ν ≤ᶜ MultiplicityVector.update 𝟘ᵛ x .one
@@ -32,7 +31,6 @@ theorem var_inv {x : Fin n} :
   | _, _, .const .., h | _, _, .erased, h | _, _, .ctor _, h | _, _, .recursor .., h
   | _, _, .obs .., h | _, _, .corec .., h => nomatch h
 
-/-- A term that reads no variable, a constant or `↯`, reads none. -/
 theorem zero_inv : {ν : MultiplicityVector n} → {M : Target n} → Target.Usage ν M →
     (M = .erased ∨ ∃ f qs ps, M = .const f qs ps) → ν ≤ᶜ 𝟘ᵛ
   | _, _, .const .., _ | _, _, .erased, _ => MultiplicityVector.le_refl _
@@ -41,7 +39,6 @@ theorem zero_inv : {ν : MultiplicityVector n} → {M : Target n} → Target.Usa
   | _, _, .corec .., h => by
     rcases h with h | ⟨_, _, _, h⟩ <;> exact nomatch h
 
-/-- A constructor reads the variables of its fields. -/
 theorem ctor_inv {i : Nat} {Ms : Targets n} :
     {ν : MultiplicityVector n} → {M : Target n} → Target.Usage ν M →
     M = .ctor i Ms → ∃ ν', ν ≤ᶜ ν' ∧ Targets.Usage ν' Ms
@@ -54,8 +51,6 @@ theorem ctor_inv {i : Nat} {Ms : Targets n} :
   | _, _, .var _, h | _, _, .const .., h | _, _, .erased, h | _, _, .recursor .., h
   | _, _, .obs .., h | _, _, .corec .., h => nomatch h
 
-/-- A recursor reads the variables of its term as its multiplicity allows, and those of its
-branches. -/
 theorem recursor_inv {ρ ϱ : Multiplicity} {M : Target n} {Ns : TargetBranches n} :
     {ν : MultiplicityVector n} → {M' : Target n} → Target.Usage ν M' → M' = .recursor ρ ϱ M Ns →
       ∃ ν₁ χ, ν ≤ᶜ (ρ ·ᶜ ν₁) +ᶜ χ ∧ Target.Usage ν₁ M ∧ (ρ = .zero → M.IsData) ∧
@@ -69,7 +64,6 @@ theorem recursor_inv {ρ ϱ : Multiplicity} {M : Target n} {Ns : TargetBranches 
   | _, _, .var _, h | _, _, .const .., h | _, _, .erased, h | _, _, .ctor _, h | _, _, .obs .., h
   | _, _, .corec .., h => nomatch h
 
-/-- An observation reads the variables of its term and of its arguments. -/
 theorem obs_inv {M : Target n} {i c : Nat} {ψ : ResultOwnership Multiplicity c}
     {ς : Multiplicity} {Ms : Targets n} :
     {ν : MultiplicityVector n} → {M' : Target n} → Target.Usage ν M' → M' = .obs M i ψ ς Ms →
@@ -84,7 +78,6 @@ theorem obs_inv {M : Target n} {i c : Nat} {ψ : ResultOwnership Multiplicity c}
   | _, _, .recursor .., h
   | _, _, .corec .., h => nomatch h
 
-/-- A corecursor reads the variables of its state, and those of its branches. -/
 theorem corec_inv {Ms : Targets n} {Ps : TargetCorecBranches n} :
     {ν : MultiplicityVector n} → {M' : Target n} → Target.Usage ν M' → M' = .corec Ms Ps →
       ∃ ν₁ δ, ν ≤ᶜ ν₁ +ᶜ δ ∧ Targets.Usage ν₁ Ms ∧ TargetCorecBranches.Usage δ Ps
@@ -100,7 +93,6 @@ theorem corec_inv {Ms : Targets n} {Ps : TargetCorecBranches n} :
 
 end Target.Usage
 
-/-- The usage of the branches of a recursor gives that of each branch. -/
 theorem TargetBranches.Usage.get {n : Nat} {ρ : Multiplicity} {χ : MultiplicityVector n} :
     {Ns : TargetBranches n} → TargetBranches.Usage ρ χ Ns → (i : Nat) → {a b : Nat} →
       {πs κs : Fin a → Multiplicity} → {πs' : Fin b → Multiplicity} →
@@ -116,7 +108,6 @@ theorem TargetBranches.Usage.get {n : Nat} {ρ : Multiplicity} {χ : Multiplicit
     exact ⟨_, hN, hχ, hk, hσ⟩
   | _, .cons _ _ _ _ hNs, i + 1, _, _, _, _, _, _, _, h => TargetBranches.Usage.get hNs i h
 
-/-- The usage of the branches of a corecursor gives that of each branch. -/
 theorem TargetCorecBranches.Usage.get {n : Nat} {δ : MultiplicityVector n} :
     {Ps : TargetCorecBranches n} → TargetCorecBranches.Usage δ Ps → (i : Nat) →
       {o : Resumption} → {b c : Nat} → {πs ϱs : Fin b → Multiplicity} →

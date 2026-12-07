@@ -6,11 +6,12 @@ public import Sic.Core.Evaluation.Paths
 /-!
 # Claims
 
-The claims of the uniqueness at run time of annex 20 of RFC 36: a value owned alone claims the
-addresses that it holds alone, `H; g ⊢ ℓ ⊳ b`, itself, the fields and the entries of the state that
-it stores at the requirement `1` and at a multiplicity other than `0`, the cells of the variables of
-its scope that its closure owns alone and reads, as the annotation `g` of the heap gives the
-ownership and the usage of its scope, and what the value bound by each cell that it claims claims.
+This module defines the claims of the uniqueness at run time of annex 20 of RFC 36.
+A value owned alone claims the addresses that it holds alone, `H; g ⊢ ℓ ⊳ b`, itself, the fields and
+the entries of the state that it stores at the requirement `1` and at a multiplicity other than `0`,
+the cells of the variables of its scope that its closure owns alone and reads, as the annotation `g`
+of the heap gives the ownership and the usage of its scope, and what the value bound by each cell
+that it claims claims.
 The uniqueness at run time compares the claims of the values owned alone with the references that
 the reaches of `Sic/Core/Evaluation/Paths.lean` count: an address claimed is referred to at most
 once.
@@ -20,8 +21,9 @@ reads too.
 
 The annotation is valid for a heap, `⊢_Ω H ◀ g`, when the branches of each closure have their
 ownership under the ownership of its scope, and their usage under the usage of its scope, which the
-evaluation gives each closure that it builds, from the corecursor that builds it; the program has
-its ownership, `⊢ 𝒫 ◀ Ω`, when each of its bodies has the ownership that `Ω` gives its constant.
+evaluation gives each closure that it builds, from the corecursor that builds it.
+The program has its ownership, `⊢ 𝒫 ◀ Ω`, when each of its bodies has the ownership that `Ω` gives
+its constant.
 
 ADE have no ownership, and no claims.
 -/
@@ -53,8 +55,8 @@ inductive Heap.Claims (H : Heap) (g : Heap.Annotation) : Nat → Nat → Prop wh
       (h : H[ℓ]? = some (.corec n E Ps πs ϱs as)) (ha : as[k]? = some a) (hπ : πs[k]? = some π)
       (hπ₀ : π ≠ .zero) (hϱ : ϱs[k]? = some .one) (hb : Heap.Claims H g a b) :
       Heap.Claims H g ℓ b
-  /-- A closure claims what the cell of each variable of its scope that it owns alone and reads,
-  as the annotation gives the ownership and the usage of its scope, claims.
+  /-- A closure claims what the cell of each variable of its scope that it owns alone and reads, as
+  the annotation gives the ownership and the usage of its scope, claims.
   RFC: `\mathsf{claim}.\mathsf{scope}` -/
   | scope {ℓ n c b : Nat} {E : List Nat} {Ps : TargetCorecBranches n}
       {πs ϱs : List Multiplicity} {as : List Nat} (x : Fin n)
@@ -67,17 +69,15 @@ inductive Heap.Claims (H : Heap) (g : Heap.Annotation) : Nat → Nat → Prop wh
       (hb : Heap.Claims H g a b) : Heap.Claims H g c b
 
 /-- `H; g ⊢ E ⊳_{φ;ν} b`: a term that owns the variables of the environment `E` as `φ` gives and
-reads them as `ν` allows claims the address `b`, which the cell of a variable that it owns alone and
-reads claims.
+reads them as `ν` allows claims the address `b` through them.
 RFC: `\mathsf{claim}_E` -/
 def Heap.EnvClaims (H : Heap) (g : Heap.Annotation) {n : Nat} (E : List Nat)
     (φ ν : MultiplicityVector n) (b : Nat) : Prop :=
   ∃ (x : Fin n) (c : Nat), E[(x : Nat)]? = some c ∧ φ x = .one ∧ ν x ≠ .zero ∧
     Heap.Claims H g c b
 
-/-- `⊢_Ω H ◀ g`: the annotation `g` is valid for the heap `H`: the branches of each closure have
-their ownership under the ownership of its scope, given the ownership `Ω` of each constant, and
-their usage under the usage of its scope.
+/-- `⊢_Ω H ◀ g`: the annotation `g` is valid for the heap `H`, given the ownership `Ω` of each
+constant.
 RFC: `\mathsf{valid}_g` -/
 def Heap.Annotation.Valid (Ω : Name → Multiplicity) (H : Heap) (g : Heap.Annotation) : Prop :=
   ∀ ℓ n E Ps πs ϱs as, H[ℓ]? = some (.corec n E Ps πs ϱs as) →
@@ -90,9 +90,10 @@ RFC: `\mathsf{own}_{\mathcal{P}}` -/
 def Program.Ownership (P : Program) (Ω : Name → Multiplicity) : Prop :=
   ∀ f qs ps M, P f qs ps = some M → Target.Ownership Ω (𝟘ᵛ : MultiplicityVector 0) (Ω f) M
 
-/-! ## Properties -/
+/-! ## Inversions
 
-/-- A cell claims itself and what the value that it binds claims. -/
+A cell claims itself and what its value claims, and `↯` claims only itself. -/
+
 theorem Heap.Claims.cell_inv {H : Heap} {g : Heap.Annotation} {c a b : Nat} {π : Multiplicity}
     (hc : H[c]? = some (.cell π a)) (h : Heap.Claims H g c b) : b = c ∨ Heap.Claims H g a b := by
   cases h with
@@ -102,15 +103,18 @@ theorem Heap.Claims.cell_inv {H : Heap} {g : Heap.Annotation} {c a b : Nat} {π 
     cases hc.symm.trans h'
     exact .inr hb
 
-/-- `↯` claims itself alone. -/
 theorem Heap.Claims.erased_inv {H : Heap} {g : Heap.Annotation} {ℓ b : Nat}
     (hℓ : H[ℓ]? = some .erased) (h : Heap.Claims H g ℓ b) : b = ℓ := by
   cases h with
   | self => rfl
   | ctor h' | state h' | scope _ h' | cell h' => cases hℓ.symm.trans h'
 
+/-! ## Claims in the Reach
+
+What a value or an environment claims is referred to by its reach. -/
+
 /-- What a value claims is in its reach, and what a cell claims is the cell or in the reach of the
-value that it binds: each claim follows a reference that the reach counts.
+value that it binds.
 RFC: `\mathsf{claim}.{⇝}`
 RFC: `\mathsf{claim}.\mathsf{bind}_{⇝}` -/
 theorem Heap.Claims.reach_ne_zero {H : Heap} {g : Heap.Annotation} {ℓ b : Nat}
@@ -163,8 +167,12 @@ theorem Heap.EnvClaims.reach_ne_zero {H : Heap} {g : Heap.Annotation} {n : Nat} 
   obtain ⟨x, c, hc, -, hν, hb⟩ := h
   exact hU.ne_zero x hc hν hb.reach_ne_zero.2
 
-/-- The claims of a value hold in each heap that extends its heap, annotated by an annotation that
-extends its annotation.
+/-! ## Extension
+
+The claims hold in each heap that extends their heap, under an annotation that extends theirs, and
+back, for a value or an environment that the smaller heap reaches. -/
+
+/-- The claims of a value hold in each heap that extends its heap.
 RFC: `\mathsf{claim}.{\sqsubseteq}` -/
 theorem Heap.Claims.mono {H H' : Heap} {g g' : Heap.Annotation} (hH : H.Extends H')
     (hg : Heap.Annotation.Extends H g g') {ℓ b : Nat} (h : Heap.Claims H g ℓ b) :
@@ -179,9 +187,7 @@ theorem Heap.Claims.mono {H H' : Heap} {g g' : Heap.Annotation} (hH : H.Extends 
       (by rw [(hg _ hℓ).1]; exact hφ) ih
   | cell h _ ih => exact .cell (hH.getElem? h) ih
 
-/-- A value that has a reach in a heap, or a cell that binds one, claims in a heap that extends it,
-annotated by an annotation that extends its annotation, only what it claims in the heap: its paths
-stay in the heap.
+/-- A value claims in a heap that extends its heap only what it claims in its heap.
 RFC: `\mathsf{claim}.{\sqsupseteq}` -/
 theorem Heap.Claims.of_extends {H H' : Heap} {g g' : Heap.Annotation} (hH : H.Extends H')
     (hg : Heap.Annotation.Extends H g g') {ℓ b : Nat} (h : Heap.Claims H' g' ℓ b) :
@@ -222,8 +228,8 @@ theorem Heap.Claims.of_extends {H H' : Heap} {g g' : Heap.Annotation} (hH : H.Ex
     · cases (hH.getElem? hc).symm.trans h'
       exact .cell hc (ih (.inl ⟨U, hU⟩))
 
-/-- A term claims through an environment that has a reach in a heap, in a heap that extends it,
-only what it claims in the heap.
+/-- A term claims through its environment in a heap that extends its heap only what it claims in its
+heap.
 RFC: `\mathsf{claim}_E.{\sqsupseteq}` -/
 theorem Heap.EnvClaims.of_extends {H H' : Heap} {g g' : Heap.Annotation} (hH : H.Extends H')
     (hg : Heap.Annotation.Extends H g g') {n : Nat} {E : List Nat} {φ ν : MultiplicityVector n}
@@ -232,8 +238,10 @@ theorem Heap.EnvClaims.of_extends {H H' : Heap} {g g' : Heap.Annotation} (hH : H
   obtain ⟨x, c, hc, hφ, hν, hb⟩ := h
   exact ⟨x, c, hc, hφ, hν, hb.of_extends hH hg (.inr (hU.get x hc))⟩
 
-/-- A term that reads variables as a vector allows claims what it claims reading them as a vector
-that reads each variable that it reads. -/
+/-! ## Usages
+
+The claims of an environment depend only on the variables that its usage reads. -/
+
 theorem Heap.EnvClaims.imp {H : Heap} {g : Heap.Annotation} {n : Nat} {E : List Nat}
     {φ ν ν' : MultiplicityVector n} {b : Nat} (h : Heap.EnvClaims H g E φ ν b)
     (hν : ∀ x, ν x ≠ .zero → ν' x ≠ .zero) : Heap.EnvClaims H g E φ ν' b := by

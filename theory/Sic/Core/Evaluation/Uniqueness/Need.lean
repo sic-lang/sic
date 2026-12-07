@@ -6,9 +6,10 @@ public import Sic.Core.Evaluation.Paths
 /-!
 # Needs of the Recursions
 
-The references that the recursions of a branch of a recursor need, for the proof of the invariant
-of the uniqueness at run time: the proof of the case of the recursor compares them with the
-references of the fields of the constructor and of the scope of the branches.
+This module defines the references that the recursions of a branch of a recursor need, for the proof
+of the invariant of the uniqueness at run time.
+The proof of the case of the recursor compares them with the references of the fields of the
+constructor and of the scope of the branches.
 -/
 
 @[expose] public section
@@ -17,11 +18,8 @@ namespace Sic.Core
 
 open Sic.Grading Sic.Math
 
-/-- The references that the recursions of a branch of a recursor of the multiplicity `ρ` need, for
-each recursive result that it computes, on the field at the position `l`, what its value refers to:
-one reference to the field, unless `ρ` is `0`, and the reads of the scope by the branches, `U_χ`,
-for a result of the recursor, and the reads of the field and of the scope by the corecursor of a
-nested result, `factor(σ) · ρ` and `factor(σ)` times. -/
+/-- The references that the recursions of a branch of a recursor of the multiplicity `ρ` need, what
+the values of the results that it computes refer to. -/
 def Demand.need (ρ : Multiplicity) (Us : List Demand) (Uχ : Demand) :
     List RecursiveResult → Demand
   | [] => 𝟘ᵛ
@@ -34,8 +32,6 @@ namespace Demand
 
 variable {ρ : Multiplicity} {Us : List Demand} {Uχ : Demand} {b : Nat}
 
-/-- The recursions need no reference to an address that neither their fields nor the scope refer
-to. -/
 theorem need_eq_zero : {ks : List RecursiveResult} →
     (∀ (j : Nat) (k : RecursiveResult) l, ks[j]? = some k → k.fieldPosition = some l →
       k.factor ≠ .zero → ρ.references * Us.getD l 𝟘ᵛ b = .zero) →
@@ -56,7 +52,6 @@ theorem need_eq_zero : {ks : List RecursiveResult} →
     · exact (by decide : ∀ f ρ u : Multiplicity, ρ.references * u = .zero →
         f * ρ * u + f * .zero + .zero = .zero) _ _ _ (h 0 _ l rfl rfl hf)
 
-/-- The recursions need the reads of the scope, when a result that reads it is computed. -/
 theorem need_ne_zero_scope : {ks : List RecursiveResult} → {j : Nat} → {k : RecursiveResult} →
     ks[j]? = some k → k.factor ≠ .zero → Uχ b ≠ .zero → Demand.need ρ Us Uχ ks b ≠ .zero
   | .field _ :: ks, 0, _, _, _, hχ =>
@@ -74,7 +69,6 @@ theorem need_ne_zero_scope : {ks : List RecursiveResult} → {j : Nat} → {k : 
   | .nested _ _ :: ks, j + 1, _, h, hf, hχ =>
     Multiplicity.add_ne_zero_right _ _ (need_ne_zero_scope (ks := ks) (j := j) h hf hχ)
 
-/-- The recursions need a reference to the field of each result of the recursor. -/
 theorem need_ne_zero_field : {ks : List RecursiveResult} → {j l : Nat} →
     ks[j]? = some (.field l) → ρ.references * Us.getD l 𝟘ᵛ b ≠ .zero →
       Demand.need ρ Us Uχ ks b ≠ .zero
@@ -88,7 +82,6 @@ theorem need_ne_zero_field : {ks : List RecursiveResult} → {j l : Nat} →
   | .nested .. :: ks, j + 1, _, h, hl =>
     Multiplicity.add_ne_zero_right _ _ (need_ne_zero_field (ks := ks) (j := j) h hl)
 
-/-- The recursions need the reads of the field of each nested result by its corecursor. -/
 theorem need_ne_zero_nested : {ks : List RecursiveResult} → {j l : Nat} → {σ : Shape} →
     ks[j]? = some (.nested l σ) → σ.factor * ρ * Us.getD l 𝟘ᵛ b ≠ .zero →
       Demand.need ρ Us Uχ ks b ≠ .zero
@@ -102,7 +95,6 @@ theorem need_ne_zero_nested : {ks : List RecursiveResult} → {j l : Nat} → {�
   | .nested .. :: ks, j + 1, _, _, h, hl =>
     Multiplicity.add_ne_zero_right _ _ (need_ne_zero_nested (ks := ks) (j := j) h hl)
 
-/-- The recursions need nothing when no result reads anything. -/
 theorem need_eq_zero_of_computed : {ks : List RecursiveResult} → {πs : List Multiplicity} →
     ks.length = πs.length → Multiplicity.computed ks πs = .zero →
       (∀ (j : Nat) (k : RecursiveResult) (π : Multiplicity), ks[j]? = some k → k ≠ .erased →
@@ -127,8 +119,6 @@ theorem need_eq_zero_of_computed : {ks : List RecursiveResult} → {πs : List M
     cases ρ <;> cases Us.getD l 𝟘ᵛ b <;> cases Uχ b <;> rfl
   | _ :: _, [], hl, _, _ => nomatch hl
 
-/-- The multiplicities of the results that are computed, times their factors, are not `0` together
-when one of them reads the scope. -/
 theorem computed_ne_zero : {ks : List RecursiveResult} → {πs : List Multiplicity} →
     ks.length = πs.length → {j : Nat} → {k : RecursiveResult} → ks[j]? = some k →
       k.factor ≠ .zero →
@@ -143,8 +133,6 @@ theorem computed_ne_zero : {ks : List RecursiveResult} → {πs : List Multiplic
       (j := j) h hf fun j => hk (j + 1))
   | _ :: _, [], hl, _, _, _, _, _ => nomatch hl
 
-/-- The reads of the scope, as many times as the results that are computed are read, each times its
-factor, are within what the recursions need, when they need no reference to their fields. -/
 theorem computed_mul_le_need : {ks : List RecursiveResult} → {πs : List Multiplicity} →
     ks.length = πs.length →
       (∀ (j : Nat) (k : RecursiveResult) l, ks[j]? = some k → k.fieldPosition = some l →
@@ -183,8 +171,6 @@ theorem computed_mul_le_need : {ks : List RecursiveResult} → {πs : List Multi
           (h 0 _ l rfl rfl hf) ih
   | [], _ :: _, hl, _, _ | _ :: _, [], hl, _, _ => nomatch hl
 
-/-- The uses of the fields by the recursions of the recursor of the multiplicity `1` are within
-what the recursions need, when the branches read no variable of the scope at the address. -/
 theorem recursions_le_need (hρ : ρ = .one) (hχ : Uχ b = .zero) : {ks : List RecursiveResult} →
     {πs : List Multiplicity} → ks.length = πs.length →
       (∀ (j : Nat) (k : RecursiveResult) (π : Multiplicity), ks[j]? = some k → k ≠ .erased →

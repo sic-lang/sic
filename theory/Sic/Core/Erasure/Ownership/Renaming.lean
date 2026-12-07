@@ -6,10 +6,11 @@ public import Sic.Core.Erasure.Renaming
 /-!
 # Ownership of the Renamed Terms of the Target Language
 
-The ownership of the target language of `Sic/Core/Erasure/Ownership.lean` is kept by the renamings
-of its variables: a term renamed by `α` has the ownership of the term, given ownerships of its new
-variables that give each variable that `α` renames the ownership of the variable, which the
-representation of the variables by de Bruijn indices needs, since the RFC names its variables.
+This module states that the ownership of the target language of `Sic/Core/Erasure/Ownership.lean` is
+kept by the renamings of its variables: a term renamed by `α` has the ownership of the term, given
+ownerships of its new variables that give each variable that `α` renames the ownership of the
+variable, which the representation of the variables by de Bruijn indices needs, since the RFC names
+its variables.
 
 ADE have no ownership.
 -/
@@ -20,8 +21,6 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-- The ownerships of a branch at a variable renamed by `α` lifted are those of the branch before
-the renaming, when the ownerships of the scope agree along `α`. -/
 theorem _root_.Sic.Grading.MultiplicityVector.extendBinders_lift {n m a b : Nat}
     (α : TargetRen n m) {φ' : MultiplicityVector n} {φ : MultiplicityVector m}
     (hφ : ∀ x, φ' (α x) = φ x) (πs : Fin a → Multiplicity) (πs' : Fin b → Multiplicity)
@@ -47,12 +46,12 @@ theorem _root_.Sic.Grading.MultiplicityVector.extendBinders_lift {n m a b : Nat}
       Nat.add_sub_cancel, Fin.eta]
     exact hφ _
 
-/-! ## Renaming -/
+/-! ## Renaming
+
+Each syntactic class of the target language keeps its ownership along the renamings. -/
 
 mutual
 
-/-- A term renamed by `α` has the ownership of the term, given ownerships `φ'` of its variables that
-agree with `φ` along `α`. -/
 theorem Target.Ownership.rename {Ω : Name → Multiplicity} {n m : Nat} (α : TargetRen n m)
     {φ' : MultiplicityVector n} {φ : MultiplicityVector m} (hφ : ∀ x, φ' (α x) = φ x) :
     {o : Multiplicity} → {M : Target m} → Target.Ownership Ω φ o M →
@@ -68,8 +67,6 @@ theorem Target.Ownership.rename {Ω : Name → Multiplicity} {n m : Nat} (α : T
   | _, _, .corec hMs hPs => .corec (hMs.rename α hφ) (hPs.rename α hφ)
   | _, _, .sub h hle => .sub (h.rename α hφ) hle
 
-/-- Terms renamed by `α` have the ownerships of the terms, given ownerships `φ'` of their variables
-that agree with `φ` along `α`. -/
 theorem Targets.Ownership.rename {Ω : Name → Multiplicity} {n m : Nat} (α : TargetRen n m)
     {φ' : MultiplicityVector n} {φ : MultiplicityVector m} (hφ : ∀ x, φ' (α x) = φ x) :
     {os : List Multiplicity} → {Ms : Targets m} → Targets.Ownership Ω φ os Ms →
@@ -77,8 +74,6 @@ theorem Targets.Ownership.rename {Ω : Name → Multiplicity} {n m : Nat} (α : 
   | _, _, .nil => .nil
   | _, _, .cons hM hϱ hMs => .cons (hM.rename α hφ) hϱ (hMs.rename α hφ)
 
-/-- The branches of a recursor renamed by `α` have the ownerships of the branches, given ownerships
-`φ'` of the variables of the scope that agree with `φ` along `α`. -/
 theorem TargetBranches.Ownership.rename {Ω : Name → Multiplicity} {n m : Nat} (α : TargetRen n m)
     {φ' : MultiplicityVector n} {φ : MultiplicityVector m} (hφ : ∀ x, φ' (α x) = φ x) :
     {ρ o o' ς χ : Multiplicity} → {Ns : TargetBranches m} →
@@ -91,8 +86,6 @@ theorem TargetBranches.Ownership.rename {Ω : Name → Multiplicity} {n m : Nat}
         (fun x => congrArg (_ * ·) (hφ x)) _ _))
       hks (hNs.rename α hφ)
 
-/-- The branches of a corecursor renamed by `α` have the ownerships of the branches, given
-ownerships `φ'` of the variables of the scope that agree with `φ` along `α`. -/
 theorem TargetCorecBranches.Ownership.rename {Ω : Name → Multiplicity} {n m : Nat}
     (α : TargetRen n m) {φ' : MultiplicityVector n} {φ : MultiplicityVector m}
     (hφ : ∀ x, φ' (α x) = φ x) :

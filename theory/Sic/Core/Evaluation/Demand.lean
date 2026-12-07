@@ -6,13 +6,14 @@ public import Sic.Core.Evaluation.Heap
 /-!
 # Demand
 
-The demands of annex 20 of RFC 36: a demand `D` gives each address of a heap a multiplicity, the
-reads of the cell at this address that remain to be done, and the uses of a trace `#R` the reads
-that a run did, so that the conservation of the bindings compares them.
-The demand of a value, `H ⊢ ℓ ▶ D`, bounds the reads that a use of the value can still do: `↯` and
-a constructor do none of their own, a constructor passes on those of its fields, each as many times
-as the multiplicity of its field, and a closure does those of its branches, which read the variables
-of its scope as some `δ` of the usage allows, each read of a variable reading its cell and using its
+This module defines the demands of annex 20 of RFC 36.
+A demand `D` gives each address of a heap a multiplicity, the reads of the cell at this address that
+remain to be done, and the uses of a trace `#R` the reads that a run did, so that the conservation
+of the bindings compares them.
+The demand of a value, `H ⊢ ℓ ▶ D`, bounds the reads that a use of the value can still do: `↯` and a
+constructor do none of their own, a constructor passes on those of its fields, each as many times as
+the multiplicity of its field, and a closure does those of its branches, which read the variables of
+its scope as some `δ` of the usage allows, each read of a variable reading its cell and using its
 value, and passes on those of its state, each as many times as the multiplicity of its entry.
 The demand of an environment, `H ⊢ E ▶_ν D`, bounds the reads of a term that reads its variables as
 `ν` allows: `ν(x)` reads of the cell of `x`, each using its value.
@@ -45,7 +46,7 @@ RFC: `\mathsf{unit}_D` -/
 def Demand.unit (c : Nat) : Demand := fun c' => if c' = c then .one else .zero
 
 /-- `#R`: the uses of the trace `R`, which gives each address the multiplicity of the number of its
-reads in `R`, `0`, `1`, or `ω` for more than one.
+reads in `R`.
 RFC: `\mathsf{uses}_R` -/
 def Demand.uses (R : List Nat) : Demand := fun c =>
   match R.count c with
@@ -66,8 +67,8 @@ inductive Heap.ValueDemand (H : Heap) : Nat → Demand → Prop where
   | ctor {ℓ i : Nat} {πs ϱs : List Multiplicity} {as : List Nat} {D : Demand}
       (h : H[ℓ]? = some (.ctor i πs ϱs as)) (hs : Heap.PositionsDemand H πs as D) :
       Heap.ValueDemand H ℓ D
-  /-- A closure reads the cells as its branches allow, which read the variables of its scope as
-  `δ` allows, and as its state allows, each entry as many times as its multiplicity.
+  /-- A closure reads the cells as its branches allow, which read the variables of its scope as `δ`
+  allows, and as its state allows, each entry as many times as its multiplicity.
   RFC: `\mathsf{demand}_\ell.\mathsf{corec}` -/
   | corec {ℓ n : Nat} {E : List Nat} {Ps : TargetCorecBranches n} {πs ϱs : List Multiplicity}
       {as : List Nat} {δ : MultiplicityVector n} {D₁ D₂ : Demand}
@@ -88,14 +89,14 @@ inductive Heap.PositionsDemand (H : Heap) : List Multiplicity → List Nat → D
       Heap.PositionsDemand H (π :: πs) (ℓ :: as) ((π ·ᶜ D₁) +ᶜ D₂)
 
 /-- `H ⊢ E ▶_ν D`: a term that reads the variables of the environment `E`, the last one first, as
-`ν` allows, reads the cells as `D` allows: `ν(x)` reads of the cell of `x`, each using its value. -/
+`ν` allows, reads the cells as `D` allows. -/
 inductive Heap.EnvDemand (H : Heap) : {n : Nat} → List Nat → MultiplicityVector n → Demand → Prop
     where
   /-- The empty environment reads no cell.
   RFC: `\mathsf{demand}_E.\varepsilon` -/
   | nil {ν : MultiplicityVector 0} : Heap.EnvDemand H [] ν 𝟘ᵛ
-  /-- The last variable, a cell of the address `c` bound to the address `ℓ`, read `ν(x)` times,
-  and the others.
+  /-- The last variable, a cell of the address `c` bound to the address `ℓ`, read `ν(x)` times, and
+  the others.
   RFC: `\mathsf{demand}_E.{,}` -/
   | cons {n : Nat} {c : Nat} {π : Multiplicity} {ℓ : Nat} {E : List Nat}
       {ν : MultiplicityVector (n + 1)} {D₁ D₂ : Demand} (hc : H[c]? = some (.cell π ℓ))
@@ -105,7 +106,7 @@ inductive Heap.EnvDemand (H : Heap) : {n : Nat} → List Nat → MultiplicityVec
 end
 
 /-- `new_H(H, H')`: the multiplicities of the cells that a run from the heap `H` to the heap `H'`
-allocates, `0` at every other address.
+allocates.
 RFC: `\mathsf{new}_H` -/
 def Demand.allocated (H H' : Heap) : Demand := fun c =>
   if H.length ≤ c then
@@ -120,8 +121,7 @@ RFC: `\mathsf{usage}_{\mathcal{P}}` -/
 def Program.Usage (P : Program) : Prop :=
   ∀ f qs ps M, P f qs ps = some M → Target.Usage (𝟘ᵛ : MultiplicityVector 0) M
 
-/-- `data_H(ℓ)`: the value at the address `ℓ` holds no closure, `↯` or a constructor whose fields
-are such values. -/
+/-- `data_H(ℓ)`: the value at the address `ℓ` holds no closure. -/
 inductive Heap.IsData (H : Heap) : Nat → Prop where
   /-- `↯`.
   RFC: `\mathsf{data}_\ell.\text{↯}` -/
@@ -131,7 +131,9 @@ inductive Heap.IsData (H : Heap) : Nat → Prop where
   | ctor {ℓ i : Nat} {πs ϱs : List Multiplicity} {as : List Nat}
       (h : H[ℓ]? = some (.ctor i πs ϱs as)) (hs : ∀ a ∈ as, Heap.IsData H a) : Heap.IsData H ℓ
 
-/-! ## Properties -/
+/-! ## Uses of the Traces
+
+The uses of a trace count each of its reads once, and add up along its parts. -/
 
 /-- The uses of two traces joined are the sum of their uses.
 RFC: `\mathsf{uses}_R.{\cdot}` -/
@@ -153,6 +155,10 @@ theorem Demand.uses_singleton (c : Nat) : Demand.uses [c] = Demand.unit c := by
     simp
   · simp [h, Ne.symm h]
 
+/-! ## Extension
+
+The demands hold in each heap that extends their heap. -/
+
 mutual
 
 /-- The demand of a value holds in each heap that extends its heap.
@@ -163,7 +169,6 @@ theorem Heap.ValueDemand.mono {H H' : Heap} (hH : H.Extends H') {ℓ : Nat} {D :
   | .ctor h hs => .ctor (hH.getElem? h) (hs.mono hH)
   | .corec h hPs hE hs => .corec (hH.getElem? h) hPs (hE.mono hH) (hs.mono hH)
 
-/-- The demand of positions holds in each heap that extends their heap. -/
 theorem Heap.PositionsDemand.mono {H H' : Heap} (hH : H.Extends H') {πs : List Multiplicity}
     {as : List Nat} {D : Demand} : Heap.PositionsDemand H πs as D → Heap.PositionsDemand H' πs as D
   | .nil => .nil
@@ -182,8 +187,8 @@ end
 
 The demand of an environment and its reach, in `Sic/Core/Evaluation/Paths.lean`, have the same
 shape: `ν(x)` reads of the cell of each variable `x`, each read counting the cell and what a
-judgment `R` gives the value that the cell binds; their properties along the operations of the
-vectors are proved once, on this shape. -/
+judgment `R` gives the value that the cell binds.
+Their properties along the operations of the vectors are proved once, on this shape. -/
 
 /-- The sum over the environment `E` of `ν(x)` times the read of the cell of `x` and what `R` gives
 the value that it binds, the last variable first. -/
@@ -197,13 +202,11 @@ inductive Heap.EnvSum (H : Heap) (R : Nat → Demand → Prop) :
       (h : R ℓ D₁) (hE : Heap.EnvSum H R E (fun x => ν x.succ) D₂) :
       Heap.EnvSum H R (c :: E) ν ((ν 0 ·ᶜ (Demand.unit c +ᶜ D₁)) +ᶜ D₂)
 
-/-- The demand of an environment is a sum of the demands of its values. -/
 theorem Heap.EnvDemand.toEnvSum {H : Heap} {n : Nat} {E : List Nat} {ν : MultiplicityVector n}
     {D : Demand} : Heap.EnvDemand H E ν D → Heap.EnvSum H (Heap.ValueDemand H) E ν D
   | .nil => .nil
   | .cons hc h hE => .cons hc h hE.toEnvSum
 
-/-- A sum of the demands of the values of an environment is a demand of the environment. -/
 theorem Heap.EnvSum.toEnvDemand {H : Heap} {n : Nat} {E : List Nat} {ν : MultiplicityVector n}
     {D : Demand} : Heap.EnvSum H (Heap.ValueDemand H) E ν D → Heap.EnvDemand H E ν D
   | .nil => .nil
@@ -213,7 +216,6 @@ namespace Heap.EnvSum
 
 variable {H : Heap} {R : Nat → Demand → Prop}
 
-/-- A sum for a vector gives the sum `0` for the vector `0`. -/
 theorem zero {n : Nat} {E : List Nat} {ν : MultiplicityVector n} {D : Demand} :
     Heap.EnvSum H R E ν D → Heap.EnvSum H R E (𝟘ᵛ : MultiplicityVector n) (𝟘ᵛ : Demand)
   | .nil => .nil
@@ -222,7 +224,6 @@ theorem zero {n : Nat} {E : List Nat} {ν : MultiplicityVector n} {D : Demand} :
     rwa [show ((𝟘ᵛ : MultiplicityVector (_ + 1)) 0 ·ᶜ (Demand.unit c +ᶜ D₁)) +ᶜ
         (𝟘ᵛ : Demand) = 𝟘ᵛ from funext fun _ => rfl] at h'
 
-/-- A sum for a sum of vectors splits into a sum for each. -/
 theorem split {n : Nat} {E : List Nat} {ν₁ ν₂ : MultiplicityVector n} {D : Demand} :
     Heap.EnvSum H R E (ν₁ +ᶜ ν₂) D →
       ∃ D₁ D₂, D = D₁ +ᶜ D₂ ∧ Heap.EnvSum H R E ν₁ D₁ ∧ Heap.EnvSum H R E ν₂ D₂
@@ -239,7 +240,6 @@ theorem split {n : Nat} {E : List Nat} {ν₁ ν₂ : MultiplicityVector n} {D :
     have hs := Multiplicity.modality.semiring
     rw [hs.add_assoc, hs.add_assoc, ← hs.add_assoc x₂, hs.add_comm x₂ (D₁ a), hs.add_assoc]
 
-/-- A sum for a vector multiplied by `π` is `π` times a sum for the vector. -/
 theorem unsmul {n : Nat} {E : List Nat} {π : Multiplicity} {ν : MultiplicityVector n}
     {D : Demand} : Heap.EnvSum H R E (π ·ᶜ ν) D → ∃ D', D = π ·ᶜ D' ∧ Heap.EnvSum H R E ν D'
   | .nil => ⟨_, funext fun _ => (Multiplicity.modality.semiring.mul_zero π).symm, .nil⟩
@@ -250,7 +250,6 @@ theorem unsmul {n : Nat} {E : List Nat} {π : Multiplicity} {ν : MultiplicityVe
     simp only [Sic.Math.Vector.add, Sic.Math.Vector.smul]
     rw [Multiplicity.modality.semiring.mul_assoc, ← Multiplicity.modality.mul_add.left]
 
-/-- A sum for a vector lower than another is lower than a sum for the other. -/
 theorem le : {n : Nat} → {E : List Nat} → {μ ν : MultiplicityVector n} → {D : Demand} →
     Heap.EnvSum H R E μ D → μ ≤ᶜ ν → ∃ D', D ≤ᶜ D' ∧ Heap.EnvSum H R E ν D'
   | _, _, _, _, _, .nil, _ => ⟨_, (Sic.Math.Vector.preorder Multiplicity.modality).refl _, .nil⟩
@@ -263,16 +262,14 @@ theorem le : {n : Nat} → {E : List Nat} → {μ ν : MultiplicityVector n} →
 
 end Heap.EnvSum
 
-/-- An environment that has a demand for a vector has the demand `0` for the vector `0`, whose term
-reads no variable.
+/-- An environment that has a demand for a vector has the demand `0` for the vector `0`.
 RFC: `\mathsf{demand}_E.0` -/
 theorem Heap.EnvDemand.zero {H : Heap} {n : Nat} {E : List Nat} {ν : MultiplicityVector n}
     {D : Demand} (h : Heap.EnvDemand H E ν D) :
     Heap.EnvDemand H E (𝟘ᵛ : MultiplicityVector n) (𝟘ᵛ : Demand) :=
   h.toEnvSum.zero.toEnvDemand
 
-/-- The demand of an environment for a sum of vectors splits into a demand for each, with the same
-demands of the values.
+/-- The demand of an environment for a sum of vectors splits into a demand for each.
 RFC: `\mathsf{demand}_E.{+}` -/
 theorem Heap.EnvDemand.split {H : Heap} {n : Nat} {E : List Nat} {ν₁ ν₂ : MultiplicityVector n}
     {D : Demand} (h : Heap.EnvDemand H E (ν₁ +ᶜ ν₂) D) :
@@ -281,7 +278,7 @@ theorem Heap.EnvDemand.split {H : Heap} {n : Nat} {E : List Nat} {ν₁ ν₂ : 
   exact ⟨D₁, D₂, hD, h₁.toEnvDemand, h₂.toEnvDemand⟩
 
 /-- The demand of an environment for a vector multiplied by `π` is `π` times a demand for the
-vector, with the same demands of the values.
+vector.
 RFC: `\mathsf{demand}_E.{\cdot}` -/
 theorem Heap.EnvDemand.unsmul {H : Heap} {n : Nat} {E : List Nat} {π : Multiplicity}
     {ν : MultiplicityVector n} {D : Demand} (h : Heap.EnvDemand H E (π ·ᶜ ν) D) :
@@ -290,8 +287,7 @@ theorem Heap.EnvDemand.unsmul {H : Heap} {n : Nat} {E : List Nat} {π : Multipli
   exact ⟨D', hD, h'.toEnvDemand⟩
 
 /-- The demand of an environment for a vector lower than another is lower than a demand for the
-other, with the same demands of the values: a term given lower multiplicities than its reads is
-given a lower demand than they make.
+other.
 RFC: `\mathsf{demand}_E.{\le}` -/
 theorem Heap.EnvDemand.le {H : Heap} {n : Nat} {E : List Nat} {μ ν : MultiplicityVector n}
     {D : Demand} (h : Heap.EnvDemand H E μ D) (hle : μ ≤ᶜ ν) :

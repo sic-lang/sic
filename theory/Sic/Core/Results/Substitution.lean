@@ -9,12 +9,12 @@ import Sic.Core.Substitution.Levels
 /-!
 # Substitution of the Recursive Results
 
-The recursive results of fields, their types and their terms, substituted, are those of the fields
-substituted: the lifting of the block of a recursor lifts no variable, so that a substitution only
-changes the arguments that the types of the fields keep, the instances of the types of the block
-and their motives.
-They are those of the fields at instantiated levels in the same way, once levels replace their
-level variables.
+This module states that the recursive results of fields, their types and their terms, substituted,
+are those of the fields substituted: the lifting of the block of a recursor lifts no variable, so
+that a substitution only changes the arguments that the types of the fields keep, the instances of
+the types of the block and their motives.
+They are those of the fields at instantiated levels in the same way, once levels replace their level
+variables.
 The recursive results of the fields of a constructor follow: the types of its fields, at the
 arguments of an instance substituted, are these types substituted under the fields.
 
@@ -29,10 +29,11 @@ open Sic.Grading
 
 variable {k : Nat} {sig : Signature} {v : Lifting.Variables}
 
-/-! ## Block of a Recursor -/
+/-! ## Block of a Recursor
 
-/-- The lifting of the block of a recursor, substituted, is the lifting of the block at the
-arguments and at the motives substituted. -/
+The lifting of the block of a recursor lifts no variable, so that a substitution commutes with it.
+-/
+
 theorem Lifting.ofMotives_substitutes {Γ Δ Ξ : Scope} (θ : Subst k Γ Δ) (names : List Name)
     (qs : List Quality) (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Δ Ξ)
     (l : Level k) (χ : Grade) (Cs : Motives k Δ) :
@@ -65,18 +66,16 @@ theorem Lifting.ofMotives_substitutes {Γ Δ Ξ : Scope} (θ : Subst k Γ Δ) (n
     · simp only [hD, ↓reduceIte]
       rfl
 
-/-! ## Types of the Fields -/
+/-! ## Types of the Fields
 
-/-- A term renamed under new variables, substituted under them by a substitution of the first
-order, is the term substituted, renamed under them. -/
+The types of the fields, substituted, are the types of the fields substituted. -/
+
 theorem Term.subst₀_liftN_rename_weakenN {Γ Δ : Scope} (n : Nat) (σ : Subst₀ k Γ Δ)
     (t : Term k Δ) :
     (t.rename (Ren.weakenN n)).subst₀ (Subst₀.liftN n σ) = (t.subst₀ σ).rename (Ren.weakenN n) :=
   (Term.subst₀_rename_of (fun _ => rfl) t).trans
     (Term.rename_subst₀_of (fun x => (Subst₀.liftN_weakenN n σ x).symm) t).symm
 
-/-- The types of the entries of a telescope substituted are the types of its entries, substituted
-under the entries. -/
 theorem Telescope.types_subst : {Γ Δ : Scope} → {ps : List Parameter} → (θ : Subst k Γ Δ) →
     (Θ : Telescope k Δ ps) → (Θ.subst θ).types = Θ.types.subst (Subst.liftN ps.length θ)
   | _, _, [], _, .nil => rfl
@@ -85,8 +84,6 @@ theorem Telescope.types_subst : {Γ Δ : Scope} → {ps : List Parameter} → (�
     rw [Telescope.types_subst (Subst.lift θ) Θ]
     exact congrArg (Terms.cons · _) (Term.subst_liftN_rename_weakenN (ps.length + 1) θ A).symm
 
-/-- The types of the entries of a telescope substituted by a substitution of the first order are
-the types of its entries, substituted under the entries. -/
 theorem Telescope.types_subst₀ : {Γ Δ : Scope} → {ps : List Parameter} → (σ : Subst₀ k Γ Δ) →
     (Θ : Telescope k Δ ps) → (Θ.subst₀ σ).types = Θ.types.subst₀ (Subst₀.liftN ps.length σ)
   | _, _, [], _, .nil => rfl
@@ -95,8 +92,6 @@ theorem Telescope.types_subst₀ : {Γ Δ : Scope} → {ps : List Parameter} →
     rw [Telescope.types_subst₀ (Subst₀.lift σ) Θ]
     exact congrArg (Terms.cons · _) (Term.subst₀_liftN_rename_weakenN (ps.length + 1) σ A).symm
 
-/-- The types of the entries of a telescope, at arguments of the telescope, are the types of its
-entries at these arguments. -/
 theorem Telescope.types_toSubst₀ : {Γ : Scope} → {ps : List Parameter} → (Θ : Telescope k Γ ps) →
     (ts : Args k Γ ps) → Θ.types.subst₀ ts.toSubst₀ = Θ.typesAt ts
   | _, [], .nil, .nil => rfl
@@ -110,8 +105,6 @@ theorem Telescope.types_toSubst₀ : {Γ : Scope} → {ps : List Parameter} → 
       exact (Terms.subst₀_subst₀_of (fun _ => rfl) Θ.types).symm
     exact (congrArg (Terms.cons · _) (e₁.trans (Term.subst₀_id A))).trans (congrArg _ e₂)
 
-/-- The types of the entries of a telescope at arguments, substituted, are the types of the
-entries of the telescope substituted, at the arguments substituted. -/
 theorem Telescope.typesAt_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) :
     {ps : List Parameter} → (Θ : Telescope k Δ ps) → (ts : Args k Δ ps) →
       (Θ.typesAt ts).subst θ = (Θ.subst θ).typesAt (ts.subst θ)
@@ -121,10 +114,10 @@ theorem Telescope.typesAt_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) :
       Telescope.subst_subst₀_of (Subst₀.Swaps.single t θ) Θ]
     rfl
 
-/-! ## Types of the Recursive Results -/
+/-! ## Types of the Recursive Results
 
-/-- The recursive results of fields, substituted, are those of the fields and of their types
-substituted, at the lifting of the block substituted. -/
+The types of the recursive results, substituted, are those of the fields substituted. -/
+
 theorem Terms.ResultTypes.subst :
     {Δ' Δ : Scope} → {ρ : Lifting k Δ' Δ} → {ns : List (Nest Name)} → {ps : List Parameter} →
       {As xs : Terms k Δ} → {ps' : List Parameter} → {R : Telescope k Δ' ps'} → {πs : List Grade} →
@@ -146,10 +139,10 @@ theorem Terms.ResultTypes.subst :
     rw [Terms.subst, Terms.subst, Telescope.subst]
     exact .nested hA' (h.subst hs.weaken)
 
-/-! ## Terms of the Recursive Results -/
+/-! ## Terms of the Recursive Results
 
-/-- The result of a term of a type of the block, renamed under the arguments of a destructor and
-then substituted under them, is this result substituted and then renamed. -/
+The terms of the recursive results, substituted, are those of the fields substituted. -/
+
 theorem Term.subst_lift_liftN_rename_lift_weakenN {Γ Δ : Scope} (n : Nat) (θ : Subst k Γ Δ)
     (t : Term k (.var :: Δ)) :
     (t.rename (Ren.lift (Ren.weakenN n))).subst (Subst.lift (Subst.liftN n θ)) =
@@ -159,9 +152,6 @@ theorem Term.subst_lift_liftN_rename_lift_weakenN {Γ Δ : Scope} (n : Nat) (θ 
       (fun x => (Subst.lift_rename_comm_of (θ₁ := Subst.liftN n θ) (α₁ := Ren.weakenN n)
         (θ₂ := θ) (α₂ := Ren.weakenN n) (fun x => Subst.liftN_weakenN n θ x) x).symm) t).symm
 
-/-- The recursive result of a term, substituted, is that of the term substituted, at its type
-substituted, at the lifting of the block substituted, where the result of a term of a type of the
-block is substituted under this term. -/
 theorem Term.NestedResult.subst :
     {Δ : Scope} → {ρ : Lifting k Δ Δ} → {φ : Name → Term k (.var :: Δ)} → {n : Nest Name} →
       {A t e : Term k Δ} → Term.NestedResult sig v ρ φ n A t e →
@@ -193,8 +183,6 @@ theorem Term.NestedResult.subst :
         funext fun E => Term.subst_lift_liftN_rename_lift_weakenN ps₁.length θ (φ E)] at ih
       exact ih
 
-/-- The recursive results of the terms of fields, substituted, are those of the terms and of their
-types substituted, at the lifting of the block substituted. -/
 theorem Terms.ResultTerms.subst {Δ : Scope} {ρ : Lifting k Δ Δ}
     {φ : Name → Term k (.var :: Δ)} {Γ : Scope} {θ : Subst k Γ Δ} {ρ' : Lifting k Γ Γ}
     (hs : Lifting.Substitutes θ θ ρ ρ') :
@@ -214,7 +202,10 @@ theorem Terms.ResultTerms.subst {Δ : Scope} {ρ : Lifting k Δ Δ}
     rw [Terms.subst, Terms.subst, Args.subst]
     exact .nested (he.subst hs) (h.subst hs)
 
-/-! ## Recursive Results of a Constructor -/
+/-! ## Recursive Results of a Constructor
+
+The recursive results of the fields of a constructor, substituted, are those of the fields at the
+instance substituted. -/
 
 section
 
@@ -222,8 +213,6 @@ variable {j g k' : Nat} {Ξ Δ Γ : Scope} {c : Constructor j g k' Ξ} {I : Inst
   {names : List Name} {ls : Fin k' → Level k} {as : InstanceArgs k Δ Ξ} {ρ : Lifting k Δ Δ}
   {ps' : List Parameter} {θ : Subst k Γ Δ} {ρ' : Lifting k Γ Γ}
 
-/-- The recursive results of the fields of a constructor, substituted under the fields, are those
-of its fields at the arguments substituted, at the lifting of the block substituted. -/
 theorem Constructor.ResultTypes.subst {R : Telescope k (Δ.extend (c.params I).length) ps'}
     {πs : List Grade} (h : Constructor.ResultTypes sig v c I names ls as ρ R πs)
     (hs : Lifting.Substitutes θ θ ρ ρ') :
@@ -234,8 +223,6 @@ theorem Constructor.ResultTypes.subst {R : Telescope k (Δ.extend (c.params I).l
     Args.bound_subst] at h'
   exact h'
 
-/-- The recursive results of the terms of the fields of a constructor, substituted, are those of
-the terms substituted, at the arguments substituted, at the lifting of the block substituted. -/
 theorem Constructor.ResultTerms.subst {φ : Name → Term k (.var :: Δ)}
     {ts : Args k Δ (c.params I)} {rs : Args k Δ ps'}
     (h : Constructor.ResultTerms sig v c I names ls as ρ φ ts rs)
@@ -248,10 +235,10 @@ theorem Constructor.ResultTerms.subst {φ : Name → Term k (.var :: Δ)}
 
 end
 
-/-! ## Instantiated Levels -/
+/-! ## Instantiated Levels
 
-/-- The lifting of the block of a recursor, at instantiated levels, is the lifting of the block at
-the levels, at the arguments and at the motives instantiated. -/
+The recursive results of fields at instantiated levels are those of the fields at these levels. -/
+
 theorem Lifting.ofMotives_substLevels {k' : Nat} {Γ Δ : Scope} (ls' : Fin k → Level k')
     (names : List Name) (qs : List Quality) (ls : List (Level k)) (ps : List Grade)
     (as : InstanceArgs k Γ Δ) (l : Level k) (χ : Grade) (Cs : Motives k Γ) :
@@ -283,8 +270,6 @@ theorem Lifting.ofMotives_substLevels {k' : Nat} {Γ Δ : Scope} (ls' : Fin k �
     · simp only [hD, ↓reduceIte]
       rfl
 
-/-- The types of the entries of a telescope at instantiated levels are the types of its entries at
-these levels. -/
 theorem Telescope.types_substLevels {k' : Nat} (ls' : Fin k → Level k') :
     {Γ : Scope} → {ps : List Parameter} → (Θ : Telescope k Γ ps) →
       (Θ.substLevels ls').types = Θ.types.substLevels ls'
@@ -294,8 +279,6 @@ theorem Telescope.types_substLevels {k' : Nat} (ls' : Fin k → Level k') :
     rw [Telescope.types_substLevels ls' Θ, Term.substLevels_rename]
     rfl
 
-/-- The types of the entries of a telescope at arguments, at instantiated levels, are the types of
-the entries of the telescope at these levels, at the arguments at these levels. -/
 theorem Telescope.typesAt_substLevels {k' : Nat} (ls' : Fin k → Level k') {Γ : Scope} :
     {ps : List Parameter} → (Θ : Telescope k Γ ps) → (ts : Args k Γ ps) →
       (Θ.typesAt ts).substLevels ls' = (Θ.substLevels ls').typesAt (ts.substLevels ls')
@@ -306,8 +289,6 @@ theorem Telescope.typesAt_substLevels {k' : Nat} (ls' : Fin k → Level k') {Γ 
       Telescope.substLevels_subst₀_single Θ]
     rfl
 
-/-- The recursive results of fields, at instantiated levels, are those of the fields and of their
-types at these levels, at the lifting of the block at these levels. -/
 theorem Terms.ResultTypes.substLevels {k' : Nat} (ls' : Fin k → Level k') :
     {Δ' Δ : Scope} → {ρ : Lifting k Δ' Δ} → {ns : List (Nest Name)} → {ps : List Parameter} →
       {As xs : Terms k Δ} → {ps' : List Parameter} → {R : Telescope k Δ' ps'} → {πs : List Grade} →
@@ -336,9 +317,6 @@ theorem Terms.ResultTypes.substLevels {k' : Nat} (ls' : Fin k → Level k') :
     rw [Terms.substLevels, Terms.substLevels, Telescope.substLevels]
     exact .nested hA' ih
 
-/-- The recursive result of a term, at instantiated levels, is that of the term at these levels, at
-its type at these levels, at the lifting of the block at these levels, where the result of a term
-of a type of the block is at these levels. -/
 theorem Term.NestedResult.substLevels {k' : Nat} (ls' : Fin k → Level k') :
     {Γ : Scope} → {ρ : Lifting k Γ Γ} → {φ : Name → Term k (.var :: Γ)} → {n : Nest Name} →
       {A t e : Term k Γ} → Term.NestedResult sig v ρ φ n A t e →
@@ -372,8 +350,6 @@ theorem Term.NestedResult.substLevels {k' : Nat} (ls' : Fin k → Level k') :
       simp only [Term.substLevels_rename] at ih
       exact ih
 
-/-- The recursive results of the terms of fields, at instantiated levels, are those of the terms
-and of their types at these levels, at the lifting of the block at these levels. -/
 theorem Terms.ResultTerms.substLevels {k' : Nat} (ls' : Fin k → Level k') {Γ : Scope}
     {ρ : Lifting k Γ Γ} {φ : Name → Term k (.var :: Γ)} :
     {ns : List (Nest Name)} → {ps : List Parameter} → {As ts : Terms k Γ} →
@@ -398,9 +374,6 @@ variable {j g k' k'' : Nat} {Δ Γ : Scope} {c : Constructor j g k' Δ} {I : Ins
   {names : List Name} {ls : Fin k' → Level k} {as : InstanceArgs k Γ Δ} {ρ : Lifting k Γ Γ}
   {ps' : List Parameter}
 
-/-- The recursive results of the fields of a constructor, at instantiated levels, are those of its
-fields at the levels and at the arguments at these levels, at the lifting of the block at these
-levels. -/
 theorem Constructor.ResultTypes.substLevels (ls' : Fin k → Level k'')
     {R : Telescope k (Γ.extend (c.params I).length) ps'} {πs : List Grade}
     (h : Constructor.ResultTypes sig v c I names ls as ρ R πs) :
@@ -411,9 +384,6 @@ theorem Constructor.ResultTypes.substLevels (ls' : Fin k → Level k'')
     ← Args.terms_substLevels, Args.bound_substLevels] at h'
   exact h'
 
-/-- The recursive results of the terms of the fields of a constructor, at instantiated levels, are
-those of the terms at these levels, at the levels and at the arguments at these levels, at the
-lifting of the block at these levels. -/
 theorem Constructor.ResultTerms.substLevels (ls' : Fin k → Level k'')
     {φ : Name → Term k (.var :: Γ)} {ts : Args k Γ (c.params I)} {rs : Args k Γ ps'}
     (h : Constructor.ResultTerms sig v c I names ls as ρ φ ts rs) :
@@ -427,7 +397,10 @@ theorem Constructor.ResultTerms.substLevels (ls' : Fin k → Level k'')
 
 end
 
-/-! ## Recursive Results of a Recursor -/
+/-! ## Recursive Results of a Recursor
+
+The recursive results that a recursor gives the branch that it runs are kept by the substitutions
+and the instantiations of the levels of the recursor. -/
 
 section
 
@@ -435,8 +408,6 @@ variable {j g k' k'' : Nat} {Ξ Δ Γ : Scope} {c : Constructor j g k' Ξ} {I : 
   {names : List Name} {qs : List Quality} {ls : List (Level k)} {gs : List Grade}
   {as : InstanceArgs k Δ Ξ} {κ : Universe k} {Cs : Motives k Δ} {ps' : List Parameter}
 
-/-- The recursive results of the terms of the fields of a constructor that a recursor computes,
-substituted, are those that the recursor substituted computes on the terms substituted. -/
 theorem Constructor.ResultTerms.subst_recursorAt (θ : Subst k Γ Δ) {hl : ls.length = k'}
     {r ς χ : Grade} {us : Branches k Δ} {ts : Args k Δ (c.params I)} {rs : Args k Δ ps'}
     (h : Constructor.ResultTerms sig v c I names (ls.getFin hl) as
@@ -450,8 +421,6 @@ theorem Constructor.ResultTerms.subst_recursorAt (θ : Subst k Γ Δ) {hl : ls.l
   rw [funext fun E => Term.recursorAt_subst θ r ς χ qs ls gs as κ Cs us E] at h'
   exact h'
 
-/-- The recursive results of the fields of a constructor in a recursor, at instantiated levels,
-are its results in the recursor at these levels. -/
 theorem Constructor.ResultTypes.substLevels_ofMotives (ls' : Fin k → Level k'')
     {hl : ls.length = k'} {χ : Grade} {R : Telescope k (Δ.extend (c.params I).length) ps'}
     {πs : List Grade}
@@ -466,9 +435,6 @@ theorem Constructor.ResultTypes.substLevels_ofMotives (ls' : Fin k → Level k''
   rw [Lifting.ofMotives_substLevels, ← Level.getFin_map_subst ls' ls hl] at h'
   exact h'
 
-/-- The recursive results of the terms of the fields of a constructor that a recursor computes,
-at instantiated levels, are those that the recursor at these levels computes on the terms at these
-levels. -/
 theorem Constructor.ResultTerms.substLevels_recursorAt (ls' : Fin k → Level k'')
     {hl : ls.length = k'} {r ς χ : Grade} {us : Branches k Δ} {ts : Args k Δ (c.params I)}
     {rs : Args k Δ ps'}

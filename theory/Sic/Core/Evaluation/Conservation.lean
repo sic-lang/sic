@@ -12,13 +12,14 @@ import Sic.Core.Erasure.Usage.Nested
 /-!
 # Conservation
 
-The conservation of the bindings of annex 20 of RFC 36: a run of a term of the target language that
-reads its variables as its usage allows reads each cell that it allocates, of the multiplicity `π`,
-as `π` allows, once the reads that the value that it computes can still do are counted, its demand.
-The invariant, `𝒫; ϖ; H; E ⊢ M ⇓ a; H'; R` with `ν ⊢ M ▶` and `H ⊢ E ▶_ν D_E`, bounds the demand
-of the environment, at the weight `ϖ`, plus the multiplicities of the cells that the run allocates,
-by the reads of the run plus the demand of its value, at the weight: `ϖ · D_E + new_H(H, H') ≤ #R +
-ϖ · D`.
+This module states the conservation of the bindings of annex 20 of RFC 36: a run of a term of the
+target language that reads its variables as its usage allows reads each cell that it allocates, of
+the multiplicity `π`, as `π` allows, once the reads that the value that it computes can still do are
+counted, its demand.
+The invariant, `𝒫; ϖ; H; E ⊢ M ⇓ a; H'; R` with `ν ⊢ M ▶` and `H ⊢ E ▶_ν D_E`, bounds the demand of
+the environment, at the weight `ϖ`, plus the multiplicities of the cells that the run allocates, by
+the reads of the run plus the demand of its value, at the weight:
+`ϖ · D_E + new_H(H, H') ≤ #R + ϖ · D`.
 A closed term, run at the weight `1`, then reads each cell of the multiplicity `1` that it allocates
 once, or leaves the read to its value, and never reads a cell of the multiplicity `0`; a value
 without closure leaves no read, so that each such cell is read exactly once.
@@ -37,15 +38,16 @@ namespace Sic.Core
 
 open Sic.Grading Sic.Math
 
-/-! ## Invariant -/
+/-! ## Invariant
+
+The invariant bounds, for each judgment of the evaluation run at a weight, the demand of the
+environment and the cells that the run allocates by the reads of the run and the demand of its
+value. -/
 
 mutual
 
-/-- `cons_⇓`: a run of a term of the target language, at a weight other than `0`, whose usage
-bounds its reads by `ν`, in an environment of the demand `D_E` for `ν`, reads the cells and
-allocates cells as the demand of the environment allows, once the demand `D` of its value is
-counted:
-`ϖ · D_E + new_H(H, H') ≤ #R + ϖ · D`.
+/-- `cons_⇓`: a run reads and allocates cells as the demand of its environment allows, once the
+demand of its value is counted.
 Its counterpart in ADE is for the usage of the states along a step.
 RFC: `\mathsf{cons}_\Downarrow`
 
@@ -176,8 +178,6 @@ theorem Eval.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (hϖ : ϖ
           ac_rfl
 termination_by structural h
 
-/-- The invariant of the terms evaluated one after the other, each at the weight times its
-multiplicity, whose values have the demands of their positions. -/
 theorem EvalAll.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (hϖ : ϖ ≠ .zero)
     {n : Nat} {H H' : Heap} {E : List Nat} {Ms : Targets n} {as : List Nat} {R : List Nat}
     (h : EvalAll P ϖ H E Ms as H' R) {ν : MultiplicityVector n} {D_E : Demand}
@@ -223,9 +223,6 @@ theorem EvalAll.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (hϖ :
             ac_rfl
 termination_by structural h
 
-/-- The invariant of the elimination of a value by a recursor: the demand of the scope, for the
-reads of the branches, and `ρ` times that of the value pay the reads of the run and the demand of
-its value. -/
 theorem EvalRec.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (hϖ : ϖ ≠ .zero)
     {n : Nat} {H H' : Heap} {E : List Nat} {ρ ϱ : Multiplicity} {Ns : TargetBranches n}
     {a v : Nat} {R : List Nat} (h : EvalRec P ϖ H E ρ ϱ Ns a v H' R)
@@ -242,7 +239,6 @@ theorem EvalRec.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (hϖ :
     obtain ⟨Dδ, DS, rfl, hEδ, hES⟩ := hE'.split
     obtain ⟨Dχ₂, rfl, hEχ₂⟩ := hES.unsmul
     have hlr := hres.length
-    -- The recursive results.
     obtain ⟨Drs, hDrs, hDres⟩ := EvalResults.conserve hP hϖ hres hNs hEχ₂ hDs
       (fun j k π hj hke hπj h0 => by
         rw [List.getElem?_ofFn] at hj hπj
@@ -260,14 +256,12 @@ theorem EvalRec.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (hϖ :
           cases hj)
     have hH₂ : H₂.Extends (H₂.bind ((List.ofFn πs ++ List.ofFn πs').map (ϖ * ·)) (as ++ rs)) :=
       List.prefix_append _ _
-    -- The branch, with cells for the fields and the results.
     obtain ⟨C, hEbr, hal⟩ := Heap.EnvDemand.bindBranch ϖ πs πs'
       ((hEδ.mono hres.extends).mono hH₂) ((hDs.mono hres.extends).mono hH₂) (hDrs.mono hH₂) hla
       (by simp at hlr; omega)
     obtain ⟨Dv, hvv, hDv⟩ := Eval.conserve hP hϖ hv hNu hEbr
     refine ⟨Dv, hvv, ?_⟩
-    -- The uses of the fields by the branch and by the recursions.
-    have hfield := Demand.positions_le_add ρ πs₀ (List.ofFn πs)
+    have fields_within_uses := Demand.positions_le_add ρ πs₀ (List.ofFn πs)
       ((List.range Ds.length).map (recursionsAt (List.ofFn ks) (List.ofFn πs'))) Ds
       (hl₀.trans hDs.length) (by simp [← hDs.length, hla]) (by simp)
       (fun l π₀ π r h₀ h₁ h₂ => by
@@ -284,7 +278,7 @@ theorem EvalRec.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (hϖ :
           exact hle
         · cases h₁)
     rw [← Demand.recursions_eq _ _ _ (by simp) (fun j k l h hk => hDs.length ▸ hres.lt j k l h hk)]
-      at hfield
+      at fields_within_uses
     rw [Multiplicity.computed_ofFn] at hDres
     rw [Demand.allocated_trans hres.extends (hH₂.trans hv.extends),
       Demand.allocated_trans hH₂ hv.extends, hal, Demand.uses_append]
@@ -294,14 +288,16 @@ theorem EvalRec.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (hϖ :
     generalize Demand.allocated _ H' = A₂ at hDv ⊢
     generalize Demand.uses R₁ = U₁ at hDres ⊢
     generalize Demand.uses R₂ = U₂ at hDv ⊢
-    generalize Demand.recursions (List.ofFn ks) (List.ofFn πs') Ds = Rc at hfield hDres ⊢
-    generalize Demand.positions (List.ofFn πs) Ds = Q₁ at hfield hDv ⊢
+    generalize Demand.recursions (List.ofFn ks) (List.ofFn πs') Ds = Rc
+      at fields_within_uses hDres ⊢
+    generalize Demand.positions (List.ofFn πs) Ds = Q₁ at fields_within_uses hDv ⊢
     generalize Demand.positions (List.ofFn πs') Drs = Q₂ at hDres hDv ⊢
-    generalize Demand.positions πs₀ Ds = P₀ at hfield ⊢
+    generalize Demand.positions πs₀ Ds = P₀ at fields_within_uses ⊢
     generalize Multiplicity.sum _ = S at hD' hDres ⊢
     calc ϖ ·ᶜ (Dχ +ᶜ ρ ·ᶜ P₀) +ᶜ (A₁ +ᶜ (ϖ ·ᶜ C +ᶜ A₂))
         ≤ᶜ ϖ ·ᶜ (Dδ +ᶜ S ·ᶜ Dχ₂ +ᶜ (Q₁ +ᶜ ρ ·ᶜ Rc)) +ᶜ (A₁ +ᶜ (ϖ ·ᶜ C +ᶜ A₂)) :=
-          Demand.add_le_add_right (Demand.smul_le_smul ϖ (Demand.add_le_add hD' hfield)) _
+          Demand.add_le_add_right
+            (Demand.smul_le_smul ϖ (Demand.add_le_add hD' fields_within_uses)) _
       _ = (ϖ ·ᶜ S ·ᶜ Dχ₂ +ᶜ ϖ ·ᶜ ρ ·ᶜ Rc +ᶜ A₁) +ᶜ (ϖ ·ᶜ Dδ +ᶜ ϖ ·ᶜ C +ᶜ ϖ ·ᶜ Q₁ +ᶜ A₂) := by
           simp only [Demand.smul_add]
           ac_rfl
@@ -312,10 +308,6 @@ theorem EvalRec.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (hϖ :
       _ = U₁ +ᶜ U₂ +ᶜ ϖ ·ᶜ Dv := by ac_rfl
 termination_by structural h
 
-/-- The invariant of the recursive results of a branch: the demand of the scope, as many times as
-the multiplicities of the binders of the computed results, and `ρ` times the demands of the fields
-that the recursions use, pay the reads of the runs and the demands of the results, each as many
-times as the multiplicity of its binder. -/
 theorem EvalResults.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (hϖ : ϖ ≠ .zero)
     {n : Nat} {H H' : Heap} {E : List Nat} {ρ ϱ : Multiplicity} {Ns : TargetBranches n}
     {as : List Nat} {ks : List RecursiveResult} {πs : List Multiplicity} {rs : List Nat}
@@ -385,11 +377,10 @@ theorem EvalResults.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (h
     have hπ : π ≠ .zero := fun h0 => hk 0 _ π rfl (fun h => nomatch h) rfl h0
     have hD := hDs.getElem? l hl
     have hH : H.Extends (H ++ [.cell ((ϖ * π) * (σ.factor * ρ)) a]) := List.prefix_append _ _
-    -- The corecursor reads its field `factor(σ) · ρ` times and the scope `factor(σ)` times.
-    have hν := MultiplicityVector.nested_succ σ.factor ρ χ
+    have nested_reads_scope := MultiplicityVector.nested_succ σ.factor ρ χ
     have hEn := Heap.EnvDemand.cons (ν := σ.factor ·ᶜ ((ρ ·ᶜ MultiplicityVector.update 𝟘ᵛ 0 .one)
         +ᶜ MultiplicityVector.rename (TargetRen.shift n 1) χ)) List.getElem?_concat_length
-      (hD.mono hH) (by rw [funext hν]; exact (hE.mono hH).smul σ.factor)
+      (hD.mono hH) (by rw [funext nested_reads_scope]; exact (hE.mono hH).smul σ.factor)
     obtain ⟨Dr, hvr, hDr⟩ := Eval.conserve hP (Multiplicity.mul_ne_zero ϖ π hϖ hπ) hev
       (Target.Usage.nested hNs (hσ 0 l σ rfl)) hEn
     obtain ⟨Drs, hDrs, hDt⟩ := EvalResults.conserve hP hϖ hs hNs ((hE.mono hH).mono hev.extends)
@@ -438,8 +429,6 @@ theorem EvalResults.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (h
       _ = U₁ +ᶜ U₂ +ᶜ ((ϖ * π) ·ᶜ Dr +ᶜ ϖ ·ᶜ Q) := by ac_rfl
 termination_by structural h
 
-/-- The invariant of an observation: the demand of the closure and of the arguments pay the reads
-of the run and the demand of its value. -/
 theorem EvalObs.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (hϖ : ϖ ≠ .zero)
     {H H' : Heap} {a i c₀ : Nat} {ψ₀ : ResultOwnership Multiplicity c₀} {ς₀ : Multiplicity}
     {πb ϱb : List Multiplicity} {bs : List Nat} {v : Nat} {R : List Nat}
@@ -457,8 +446,7 @@ theorem EvalObs.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (hϖ :
     obtain ⟨Dbl, hDbl, rfl, hlbs⟩ := hb.inv
     have hH₁ : H.Extends (H.bind ((List.ofFn πs ++ List.ofFn πs').map (ϖ * ·)) (ss ++ bs)) :=
       List.prefix_append _ _
-    -- The branch runs from a demand `Di` of the scope for its reads, the closure keeping `Drest`.
-    have key : ∀ Di Drest, H.EnvDemand E δᵢ Di → Dδ ≤ᶜ Di +ᶜ Drest →
+    have branch_conserve : ∀ Di Drest, H.EnvDemand E δᵢ Di → Dδ ≤ᶜ Di +ᶜ Drest →
         ∃ Dw, H₂.ValueDemand w Dw ∧
           ϖ ·ᶜ (Dδ +ᶜ Demand.positions πs₁ Dsl +ᶜ Demand.positions πb Dbl) +ᶜ
             Demand.allocated H H₂ ≤ᶜ Demand.uses R +ᶜ ϖ ·ᶜ (Dw +ᶜ Drest) := by
@@ -491,12 +479,12 @@ theorem EvalObs.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (hϖ :
     cases hr with
     | none =>
       obtain ⟨Di, hDi, hEi⟩ := hEδ.le hδ
-      obtain ⟨Dw, hvw, hDw⟩ := key Di 𝟘ᵛ hEi (by rwa [Demand.add_zero])
+      obtain ⟨Dw, hvw, hDw⟩ := branch_conserve Di 𝟘ᵛ hEi (by rwa [Demand.add_zero])
       rw [Demand.add_zero] at hDw
       exact ⟨Dw, hvw, by rw [Demand.add_assoc] at hDw; rwa [Demand.add_assoc]⟩
     | done _ hwv hπd _ =>
       obtain ⟨Di, hDi, hEi⟩ := hEδ.le hδ
-      obtain ⟨Dw, hvw, hDw⟩ := key Di 𝟘ᵛ hEi (by rwa [Demand.add_zero])
+      obtain ⟨Dw, hvw, hDw⟩ := branch_conserve Di 𝟘ᵛ hEi (by rwa [Demand.add_zero])
       obtain ⟨Ds, hDs, rfl, -⟩ := (hvw.ctor_inv hwv).inv
       obtain _ | ⟨hx, hDs⟩ := hDs
       cases hDs
@@ -506,7 +494,7 @@ theorem EvalObs.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (hϖ :
     | next hwv hu =>
       obtain ⟨D', hD', hE'⟩ := hEδ.le (hres (by simp))
       obtain ⟨Di, Drest, rfl, hEi, hEr⟩ := hE'.split
-      obtain ⟨Dw, hvw, hDw⟩ := key Di Drest hEi hD'
+      obtain ⟨Dw, hvw, hDw⟩ := branch_conserve Di Drest hEi hD'
       obtain ⟨Ds, hDs, rfl, -⟩ := (hvw.ctor_inv hwv).inv
       obtain _ | ⟨hx, hDs⟩ := hDs
       cases hDs
@@ -523,7 +511,7 @@ theorem EvalObs.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (hϖ :
     | erased hwv =>
       obtain ⟨D', hD', hE'⟩ := hEδ.le (hres (by simp))
       obtain ⟨Di, Drest, rfl, hEi, hEr⟩ := hE'.split
-      obtain ⟨Dw, hvw, hDw⟩ := key Di Drest hEi hD'
+      obtain ⟨Dw, hvw, hDw⟩ := branch_conserve Di Drest hEi hD'
       obtain ⟨Ds, hDs, rfl, -⟩ := (hvw.ctor_inv hwv).inv
       obtain _ | ⟨hx, hDs⟩ := hDs
       cases hDs
@@ -540,9 +528,12 @@ termination_by structural h
 
 end
 
-/-! ## Conservation -/
+/-! ## Conservation
 
-/-- A value that holds no closure has only the demand `0`. -/
+A closed term run at the weight `1` reads each cell that it allocates as the multiplicity of the
+cell allows, once the demand of its value is counted, and a value that is data has the demand `0`,
+so that each cell of the multiplicity `1` is then read exactly once. -/
+
 theorem Heap.IsData.demand {H : Heap} : {ℓ : Nat} → H.IsData ℓ → {D : Demand} →
     H.ValueDemand ℓ D → D = 𝟘ᵛ
   | _, .erased h, _, .erased _ => rfl
@@ -551,9 +542,8 @@ theorem Heap.IsData.demand {H : Heap} : {ℓ : Nat} → H.IsData ℓ → {D : De
     cases h'
   | _, .ctor (as := as₀) h hs, _, hD => by
     obtain ⟨Ds, hDs, rfl, -⟩ := (hD.ctor_inv h).inv
-    -- The demands of the fields, each `0`, sum to `0`.
-    have hz : ∀ (as : List Nat) (Ds : List Demand), (∀ a ∈ as, a ∈ as₀) → H.ValueDemands as Ds →
-        ∀ πs : List Multiplicity, Demand.positions πs Ds = 𝟘ᵛ := by
+    have fields_demand_zero : ∀ (as : List Nat) (Ds : List Demand), (∀ a ∈ as, a ∈ as₀) →
+        H.ValueDemands as Ds → ∀ πs : List Multiplicity, Demand.positions πs Ds = 𝟘ᵛ := by
       intro as Ds has hDs
       induction hDs with
       | nil => intro πs; cases πs <;> rfl
@@ -564,12 +554,10 @@ theorem Heap.IsData.demand {H : Heap} : {ℓ : Nat} → H.IsData ℓ → {D : De
         | cons π πs =>
           rw [Demand.positions, Heap.IsData.demand (hs _ (has _ List.mem_cons_self)) hv,
             ih (fun a ha => has a (List.mem_cons_of_mem _ ha)), Demand.smul_zero, Demand.add_zero]
-    exact hz _ Ds (fun _ h => h) hDs _
+    exact fields_demand_zero _ Ds (fun _ h => h) hDs _
 
-/-- `cons`: a closed term of the target language, whose usage reads no variable, run at the weight
-`1` in the empty heap, reads each cell of its heap as the multiplicity of the cell allows, once the
-reads that its value can still do are counted: a cell of the multiplicity `1` is read once, or not
-read and left to the value; a cell of the multiplicity `0` is never read.
+/-- `cons`: a closed run reads each cell of its heap as the multiplicity of the cell allows, once
+the reads that its value can still do are counted.
 Its counterpart in ADE is for the usage along the reduction of a whole run.
 RFC: `\mathsf{cons}`
 
@@ -586,9 +574,8 @@ theorem Eval.conservation {P : Program} (hP : P.Usage) {M : Target 0}
   exact (by decide : ∀ π u d : Multiplicity, .one * .zero + π ≤ u + .one * d → π ≤ u + d) _ _ _
     hc'
 
-/-- `cons_data`: a closed term of the target language, whose usage reads no variable, run at the
-weight `1` in the empty heap to a value that holds no closure, reads each cell of the multiplicity
-`1` of its heap exactly once, and never a cell of the multiplicity `0`.
+/-- `cons_data`: a closed run to a value that holds no closure reads each cell of the multiplicity
+`1` once and each cell of the multiplicity `0` never.
 RFC: `\mathsf{cons}_{\mathsf{data}}` -/
 theorem Eval.conservation_data {P : Program} (hP : P.Usage) {M : Target 0}
     (hM : Target.Usage 𝟘ᵛ M) {a : Nat} {H : Heap} {R : List Nat} (h : Eval P .one [] [] M a H R)
