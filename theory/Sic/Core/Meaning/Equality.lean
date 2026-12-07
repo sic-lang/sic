@@ -69,8 +69,9 @@ open Sic.Grading
 /-! ## Relations
 
 The relations of the meaning relate closed terms, the terms of fields, or closed terms and addresses
-at run time, the positions of a nesting hold them with the instances of the types of a block, and
-`LevelRel` gathers those of the sorts of a level. -/
+at run time.
+The positions of a nesting hold them with the instances of the types of a block, and `LevelRel`
+gathers those of the sorts of a level. -/
 
 /-- A relation between closed terms. -/
 abbrev TermRel : Type := Term 0 [] → Term 0 [] → Prop
