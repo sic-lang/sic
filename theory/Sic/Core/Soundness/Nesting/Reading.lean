@@ -49,7 +49,7 @@ The proof carries, beside them, two equal closed substitutions of the context, a
 judgment is meaningful, and which give the same abstractions to the variables without position. -/
 
 /-- Two pairs of closed substitutions of a scope `Γ'`, which the renaming `β` reaches from the scope
-of a context: `(σ₁, σ₂)`, at which the judgments of the context are meaningful, and `(σ₁', σ₂')`,
+of a context: `(θ₁, θ₂)`, at which the judgments of the context are meaningful, and `(θ₁', θ₂')`,
 which give the variables with a position types that the reading `rd` reads at the nestings `Λ₁` and
 `Λ₂`.
 The renaming is that of the destructors after a destructor on which they do not depend, which the
@@ -57,25 +57,25 @@ strict positivity reads renamed. -/
 structure NestSubst {α I : Type} (sig : Signature) (ι : Interpretation)
     (rd : I → Nest α → Nest α → Term 0 [] → Term 0 [] → Prop) {Γ' Γ : Scope}
     (ctx : Context 0 Γ) (β : Ren Γ' Γ) (Λ₁ Λ₂ : Nesting α Γ')
-    (σ₁ σ₂ σ₁' σ₂' : Subst 0 [] Γ') : Prop where
+    (θ₁ θ₂ θ₁' θ₂' : Subst 0 [] Γ') : Prop where
   /-- The two nestings give a position to the same variables. -/
   isPlain : ∀ {e : Scope.Entry} (x : Var Γ' e), (Λ₁ x).isPlain = (Λ₂ x).isPlain
   /-- The first substitutions give the same abstraction to a variable without position. -/
-  left : ∀ {e : Scope.Entry} (x : Var Γ' e), (Λ₁ x).isPlain = true → σ₁' x = σ₁ x
+  left : ∀ {e : Scope.Entry} (x : Var Γ' e), (Λ₁ x).isPlain = true → θ₁' x = θ₁ x
   /-- The second substitutions give the same abstraction to a variable without position. -/
-  right : ∀ {e : Scope.Entry} (x : Var Γ' e), (Λ₁ x).isPlain = true → σ₂' x = σ₂ x
+  right : ∀ {e : Scope.Entry} (x : Var Γ' e), (Λ₁ x).isPlain = true → θ₂' x = θ₂ x
   /-- A variable with a position is given types read at its nestings. -/
   var : ∀ (x : Var Γ' .var), (Λ₁ x).isPlain = false → ∀ s,
-    rd s .plain .plain (σ₁ x) (σ₂ x) →
-      rd s (Λ₁ x) (Λ₂ x) (σ₁' x) (σ₂' x)
+    rd s .plain .plain (θ₁ x) (θ₂ x) →
+      rd s (Λ₁ x) (Λ₂ x) (θ₁' x) (θ₂' x)
   /-- A second-order variable of the context with a position is given abstractions whose instances
   at equal arguments of its telescope are read at its nestings. -/
   secondOrder : ∀ {ps : List Parameter} {ψ : ResultOwnership Grade ps.length}
     (X : Var Γ (.secondOrder ps ψ)) {Θ : Telescope 0 Γ ps} {A : Term 0 (Γ.extend ps.length)},
     ctx.SecondOrderIn X Θ A → (Λ₁ (β X)).isPlain = false → ∀ s τ₁ τ₂,
-      EqSubst sig ι (Context.empty.append (Θ.subst fun x => σ₁ (β x))) τ₁ τ₂ →
-      rd s .plain .plain ((σ₁ (β X)).subst τ₁) ((σ₂ (β X)).subst τ₂) →
-        rd s (Λ₁ (β X)) (Λ₂ (β X)) ((σ₁' (β X)).subst τ₁) ((σ₂' (β X)).subst τ₂)
+      EqSubst sig ι (Context.empty.append (Θ.subst fun x => θ₁ (β x))) τ₁ τ₂ →
+      rd s .plain .plain ((θ₁ (β X)).subst τ₁) ((θ₂ (β X)).subst τ₂) →
+        rd s (Λ₁ (β X)) (Λ₂ (β X)) ((θ₁' (β X)).subst τ₁) ((θ₂' (β X)).subst τ₂)
 
 theorem Context.SecondOrderIn.of_append {k : Nat} :
     {Γ : Scope} → {ps : List Parameter} → {ctx : Context k Γ} → (Θ : Telescope k Γ ps) →

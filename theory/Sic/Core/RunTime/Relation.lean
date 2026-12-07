@@ -58,9 +58,9 @@ def RunsAsArgs (sig : Signature) (ι : Interpretation) (P : Program) (H : Heap) 
       RunsAsArgs sig ι P H (fun l => g (l + 1)) ts bs (Θ.subst₀ (Subst₀.single t))
   | _, _, _, _, _ => False
 
-/-- `(σ, ℓ̄) ∈ ®_H(Γ, γ)`: the addresses `ℓ̄` of the values of the variables of the context `Γ` in
+/-- `(θ, ℓ̄) ∈ ®_H(Γ, γ)`: the addresses `ℓ̄` of the values of the variables of the context `Γ` in
 the heap `H`, the last one first, which the cells of the environment bind, stand for the closed
-substitution `σ` at the grades `γ`.
+substitution `θ` at the grades `γ`.
 Only a variable whose grade in `γ` is not in `S^{11ᵐ}`, whose uses the erasure keeps, is related to
 its address.
 A second-order variable has no address, since the erasure keeps no abstraction.

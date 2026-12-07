@@ -162,7 +162,7 @@ def Subst.tail {k : Nat} {Γ Δ : Scope} {e : Scope.Entry} (σ : Subst k Γ (e :
   fun x => σ x.succ
 
 /--
-`(σ₁, σ₂) ∈ eq(Γ)`: `σ₁` and `σ₂` are equal closed substitutions of `Γ`.
+`(θ₁, θ₂) ∈ eq(Γ)`: `θ₁` and `θ₂` are equal closed substitutions of `Γ`.
 RFC: `\mathsf{eq}_\varepsilon`
 RFC: `\mathsf{eq}_x`
 RFC: `\mathsf{eq}_X`
