@@ -200,8 +200,8 @@ inductive EvalResume : Heap → (n : Nat) → List Nat → TargetCorecBranches n
       EvalResume H n E Ps (.erased k) ψ w H.length
         (H ++ [.corec n E Ps (List.replicate k .zero) (List.replicate k .zero)
           (List.replicate k ℓ₁)])
-  /-- `done(ℓ₁)`: the term already built `ℓ₁`, whose field lets the branch use its value and gives it
-  the ownership that the observation gives the result.
+  /-- `done(ℓ₁)`: the term already built `ℓ₁`, whose field lets the branch use its value and gives
+  it the ownership that the observation gives the result.
   RFC: `\mathsf{resume}_\Downarrow.\mathsf{done}` -/
   | done {H : Heap} {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n} {c : Nat}
       {ψ : ResultOwnership Multiplicity c} {π ϱ : Multiplicity} {o : Resumption} {w ℓ₁ : Nat}
@@ -375,10 +375,10 @@ inductive EvalResults (P : Program) : {n : Nat} → Multiplicity → Heap → Li
       (hs : EvalResults P ϖ H₂ E ρ ϱ Ns as ks πs rs H₃ R₂) :
       EvalResults P ϖ H₁ E ρ ϱ Ns as (.nested j σ :: ks) (π :: πs) (r :: rs) H₃ (R₁ ++ R₂)
 
-/-- `𝒫; ϖ; H ⊢ ℓ.dᵢ(ℓ̄ ▶ π̄ ◀ ϱ̄) ◀ ψ ◀ ς ⇓ ℓ'; H'; 𝒯`: the observation of the closure at the address
-`ℓ` by the destructor of the case `i`, of the ownership at run time `ψ` of its result and requiring
-the ownership at run time `ς` of the closure, applied to the arguments at the addresses `ℓ̄`, at the
-multiplicities `π̄` and the requirements `ϱ̄`.
+/-- `𝒫; ϖ; H ⊢ ℓ.dᵢ(ℓ̄ ▶ π̄ ◀ ϱ̄) ◀ ψ ◀ ς ⇓ ℓ'; H'; 𝒯`: the observation of the closure at the
+address `ℓ` by the destructor of the case `i`, of the ownership at run time `ψ` of its result and
+requiring the ownership at run time `ς` of the closure, applied to the arguments at the addresses
+`ℓ̄`, at the multiplicities `π̄` and the requirements `ϱ̄`.
 The evaluation is stuck when the branch of the case uses an entry of its state or an argument more
 than the closure or the observation allows, or assumes ownerships that they do not give. -/
 inductive EvalObs (P : Program) : Multiplicity → Heap → Nat → Nat → {c : Nat} →

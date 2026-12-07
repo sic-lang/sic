@@ -7,11 +7,11 @@ public import Sic.Core.Evaluation.Paths
 # Claims
 
 This module defines the claims of the uniqueness at run time of annex 20 of RFC 36.
-A value owned alone claims the addresses that it holds alone, `H; 𝒜 ⊢ ℓ ⊳ ℓ'`, itself, the fields and
-the entries of the state that it stores at the requirement `1` and at a multiplicity other than `0`,
-the cells of the variables of its scope that its closure owns alone and reads, as the annotation `𝒜`
-of the heap gives the ownership and the usage of its scope, and what the value bound by each cell
-that it claims claims.
+A value owned alone claims the addresses that it holds alone, `H; 𝒜 ⊢ ℓ ⊳ ℓ'`, itself, the fields
+and the entries of the state that it stores at the requirement `1` and at a multiplicity other than
+`0`, the cells of the variables of its scope that its closure owns alone and reads, as the
+annotation `𝒜` of the heap gives the ownership and the usage of its scope, and what the value bound
+by each cell that it claims claims.
 The uniqueness at run time compares the claims of the values owned alone with the references that
 the reaches of `Sic/Core/Evaluation/Paths.lean` count: an address claimed is referred to at most
 once.
