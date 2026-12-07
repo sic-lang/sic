@@ -22,6 +22,8 @@ A type that is strictly positive in variables, as annex 15 says it, is read by e
 closed types given for these variables, when the graph reads them at their nestings.
 The properties are stated of a reading `rd`, which is either graph.
 
+The destructors after a destructor whose result has a position are typed in its context, and are
+those of the declaration renamed, which the strict positivity reads renamed.
 The properties are stated of a type or of destructors renamed, the substitutions and the nestings
 being those of the scope that the renaming reaches, so that no property of a renamed term has to be
 moved back to the term.
@@ -648,9 +650,7 @@ structure Reading (sig : Signature) (ι : Interpretation) (α I : Type) where
 
 /-! ## Destructors of a Codata Type
 
-The destructors of a codata type none of whose destructors is recursive are read by a reading.
-The destructors after a destructor whose result has a position are typed in its context, and are
-those of the declaration renamed, which the strict positivity reads renamed. -/
+The destructors of a codata type none of whose destructors is recursive are read by a reading. -/
 
 section
 
