@@ -5,10 +5,10 @@ public import Sic.Core.Results
 /-!
 # Usage
 
-The judgment of usage of annex 17 of RFC 36, `Σ; γ ⊢ t ▶ m`: checked in the mode `m`, the term `t`
-uses each variable of its scope as the grade that `γ` gives it allows.
-Usage is defined on the term and the signature alone, whose binders and entries carry the grades:
-a second-order variable uses its arguments with the grades of the parameters of its telescope, which
+This module defines the judgment of usage of annex 17 of RFC 36, `Σ; γ ⊢ t ▶ m`: checked in the mode
+`m`, the term `t` uses each variable of its scope as the grade that `γ` gives it allows.
+Usage is defined on the term and the signature alone, whose binders and entries carry the grades: a
+second-order variable uses its arguments with the grades of the parameters of its telescope, which
 its scope gives.
 
 The usage of an instance of a declared type reads the grades `ζ` with which its type uses its
@@ -16,6 +16,7 @@ parameters, which the declaration gives and its formation checks against the usa
 of its constructors or of its destructors, defined here.
 The usage of a signature does not check the destructors of a lifting of annex 13, which uses its
 parameters with the least grades.
+
 ADE have no second-order variables, no constants, no sorts of propositions and no declared types.
 -/
 
@@ -33,9 +34,9 @@ ADE: [`_▸[_]_`][ADE], in `Graded/Usage.agda`. -/
 inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector Γ.length → Mode →
     Term k Γ → Prop where
   /--
-  The application `x[t̄]` uses `x` with the grade of the mode, and each argument `tⱼ` with the
-  grade `pⱼ` of its entry, checked in the mode `m ⊙ pⱼ`; a variable with an empty telescope uses
-  itself only.
+  The application `x[t̄]` uses `x` with the grade of the mode, and each argument `tⱼ` with the grade
+  `pⱼ` of its entry, checked in the mode `m ⊙ pⱼ`.
+  A variable with an empty telescope uses itself only.
   Its counterparts in ADE are for a variable and for an application.
   RFC: `\mathsf{var}_{X▶}`
 
@@ -74,8 +75,8 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
       (has : UsageInstanceArgs sig δ (m ⊙ .noneLinear) (ζ hqp.inst) as) :
       Usage sig (.noneLinear ·ᶜ δ) m (.inst D qs ls ps as)
   /-- A constructor uses the variables of the terms of its fields, each checked in the mode of the
-  grade of its field and counted with this grade, as the arguments of its telescope do; the
-  instance it carries uses none.
+  grade of its field and counted with this grade, as the arguments of its telescope do.
+  The instance that it carries uses none.
   RFC: `c_{▶}` -/
   | ctor {k : Nat} {Γ : Scope} {decl : TypeDeclaration} {D : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope}
@@ -86,19 +87,22 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
       {ts : Args k Γ (con.params hqp.inst)} (hts : UsageArgs sig γ m ts) :
       Usage sig γ m (.ctor D qs ls ps as con.name ts.terms)
   /-- A recursor uses the variables of its term `r` times, the term checked in the mode `m ⊙ r`, and
-  those of its branches: each branch uses the variables of the scope as `δs i`, the variable of the
-  field at the position `l` as `gs i l` and that of its recursive result with the grade `e_l` that
-  the branch gives it; a use of the recursive result of a field runs the recursion on it again, as
-  many times as the factor of the result, `11ᵖ` for a recursive field and the factor of the lifting
-  of its type for a nested one, each of which uses the field `r` times and the variables of the
-  scope as `χ`, so that each result counts its grade times its factor: the uses of a field and of
-  its result must cover `⌜m⌝ · r` times the grade of the field at the instance, and `χ` the uses of
-  each branch and of its recursive results; its motives, which are types, use no variable, checked
-  in the mode `00ᵐ`; in the mode `11ᵐ`, a recursor on a block of which a type has two constructors
-  or more uses its term at run time, whose constructor chooses the branch; a recursor on a block of
-  propositions that has a constructor, whose motives are then propositions, builds a proof from a
-  proof, and is checked only in a mode other than `11ᵐ`, as an observation whose result is a proof,
-  since a proof is related to no value at run time that a recursor could eliminate.
+  those of its branches.
+  Each branch uses the variables of the scope as `δs i`, the variable of the field at the position
+  `l` as `gs i l` and that of its recursive result with the grade `e_l` that the branch gives it.
+  A use of the recursive result of a field runs the recursion on it again, as many times as the
+  factor of the result, `11ᵖ` for a recursive field and the factor of the lifting of its type for a
+  nested one, each of which uses the field `r` times and the variables of the scope as `χ`, so that
+  each result counts its grade times its factor.
+  The uses of a field and of its result must cover `⌜m⌝ · r` times the grade of the field at the
+  instance, and `χ` the uses of each branch and of its recursive results.
+  Its motives, which are types, use no variable, checked in the mode `00ᵐ`.
+  In the mode `11ᵐ`, a recursor on a block of which a type has two constructors or more uses its
+  term at run time, whose constructor chooses the branch.
+  A recursor on a block of propositions that has a constructor, whose motives are then propositions,
+  builds a proof from a proof, and is checked only in a mode other than `11ᵐ`, as an observation
+  whose result is a proof, since a proof is related to no value at run time that a recursor could
+  eliminate.
   RFC: `\mathsf{rec}_{▶}`
 
   ADE: [`natrec-no-nrₘ`][ADE], in `Graded/Usage.agda`.
@@ -150,10 +154,10 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
         m ≠ .oneOne) :
       Usage sig ((r ·ᶜ γ) +ᶜ χ) m (.recursor r ς χ' D qs ls ps as t κ Cs us)
   /-- An observation uses the variables of its term once, the term checked in the mode `m`, and
-  those of its arguments as the arguments of the telescope of the destructor at the instance do; the
-  mode must allow the grade `p` of the destructor, as the mode of a constant must, so that a result
-  without use at run time is observed only in a term without use at run time; the instance it
-  carries uses none.
+  those of its arguments as the arguments of the telescope of the destructor at the instance do.
+  The mode must allow the grade `p` of the destructor, as the mode of a constant must, so that a
+  result without use at run time is observed only in a term without use at run time.
+  The instance that it carries uses none.
   RFC: `d_{▶}`
 
   ADE: [`_∘ₘ_`][ADE], in `Graded/Usage.agda`.
@@ -174,16 +178,18 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
       Usage sig (γ +ᶜ δ) m (.obs D qs ls ps as t d bs.terms)
   /-- A corecursor uses the variables of its state `r` times, the state checked in the mode `m ⊙ r`,
   and those of its branches, each checked in the mode `m' = m ⊙ p` of the grade `p` of its
-  destructor, with uses `δs i` counted `p` times; one of them runs at each observation, so that the
-  corecursor uses the variables as a lower bound `δ` of these uses allows; the observation resumes
-  the position that the branch of a recursive destructor gives into the corecursor, which uses the
-  variables again, or gives the term already built, so that `δ` is also a lower bound of the uses
-  of the branch plus those of the corecursor, both counted `p` times, as the eliminator of the
-  natural numbers of Abel, Danielsson and Eriksson bounds its uses by those of its branch for the
-  successor plus its own uses again; each branch uses the
-  variable of an entry of the state as `⌜m'⌝ · r` times the grade of the entry allows, and that of
-  an argument as `⌜m'⌝` times the grade of its entry allows; its states, which are types, use no
-  variable, checked in the mode `00ᵐ`; the instance it carries uses none.
+  destructor, with uses `δs i` counted `p` times.
+  One of them runs at each observation, so that the corecursor uses the variables as a lower bound
+  `δ` of these uses allows.
+  The observation resumes the position that the branch of a recursive destructor gives into the
+  corecursor, which uses the variables again, or gives the term already built, so that `δ` is also a
+  lower bound of the uses of the branch plus those of the corecursor, both counted `p` times, as the
+  eliminator of the natural numbers of ADE bounds its uses by those of its branch for the successor
+  plus its own uses again.
+  Each branch uses the variable of an entry of the state as `⌜m'⌝ · r` times the grade of the entry
+  allows, and that of an argument as `⌜m'⌝` times the grade of its entry allows.
+  Its states, which are types, use no variable, checked in the mode `00ᵐ`, and the instance that it
+  carries uses none.
   RFC: `\mathsf{corec}_{▶}` -/
   | corec {k : Nat} {Γ : Scope} {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -261,9 +267,9 @@ inductive UsageInstanceArgs (sig : Signature) : {k : Nat} → {Γ Δ : Scope} �
       (has : UsageInstanceArgs sig γ m ζ as) (ha : Usage sig δ (m ⊙ p) a) :
       UsageInstanceArgs sig (Δ := Scope.Entry.var :: Δ) (γ +ᶜ (p ·ᶜ δ)) m (ζ ∙ p)
         (.snoc (e := .var) as a)
-  /-- The arguments of the parameters before a second-order variable, and the abstraction for it,
-  of the grade `p` of the variable, whose term, checked in the mode `m' = m ⊙ p`, uses each
-  variable of the telescope as its grade `pᵢ` allows, as `⌜m'⌝ · pᵢ`.
+  /-- The arguments of the parameters before a second-order variable, and the abstraction for it, of
+  the grade `p` of the variable, whose term, checked in the mode `m' = m ⊙ p`, uses each variable of
+  the telescope as its grade `pᵢ` allows, as `⌜m'⌝ · pᵢ`.
   RFC: `\mathsf{arg}_{X▶}` -/
   | secondOrder {k : Nat} {Γ Δ : Scope} {ps : List Parameter} {ψ : ResultOwnership Grade ps.length}
       {as : InstanceArgs k Γ Δ} {B : Term k (Γ.extend ps.length)} {m : Mode}
@@ -274,8 +280,7 @@ inductive UsageInstanceArgs (sig : Signature) : {k : Nat} → {Γ Δ : Scope} �
         (.snoc (e := .secondOrder ps ψ) as B)
 
 /-- `Σ; γ ⊢ Θ ▶ m`: checked in the mode `m`, the types of the telescope `Θ` use the variables of its
-scope as `γ` allows, each entry `x : A ▶ p; q ◀ r` counting the uses of its type `p` times, and the
-types after it using `x` as `q` allows.
+scope as `γ` allows.
 Its counterpart in ADE applies once for each entry.
 
 ADE: [`ΠΣₘ`][ADE], in `Graded/Usage.agda`. -/
@@ -315,9 +320,7 @@ inductive UsageConstructors (sig : Signature) {j g k : Nat} {Δ : Scope} (ι : I
       (hcs : UsageConstructors sig ι δ m cs) : UsageConstructors sig ι (γ +ᶜ δ) m (c :: cs)
 
 /-- `Σ; γ ⊢ d̄ ▶ m`: checked in the mode `m`, the destructors `d̄` of a codata type use the
-variables of their scope as `γ` allows, each destructor `d : (Θ ⊢ B ◀ ψ) ▶ p; q ◀ ς` counting the
-uses of its arguments and of its result `p` times, its result using each argument as the types after
-the argument do, and the destructors after it using `d` as `q` allows.
+variables of their scope as `γ` allows.
 Its counterpart in ADE applies once for each destructor.
 
 ADE: [`ΠΣₘ`][ADE], in `Graded/Usage.agda`. -/
@@ -343,14 +346,9 @@ inductive UsageDestructors (sig : Signature) {k : Nat} : {Γ : Scope} → {ns : 
       {γ δ : GradeVector Γ.length} (h : UsageDestructors sig γ m ds) (hle : δ ≤ᶜ γ) :
       UsageDestructors sig δ m ds
 
-/--
-`⊢ Σ ▶`: the entries of the signature use the variables as their grades allow: at each instance of
-its sort and grade variables, the body of a constant definition uses no variable, in the mode of the
-definition; at each instance that the constraint of a type declaration admits, the constructors or
-the destructors of each of its types use the parameters as the grades `ζ` of the type allow, the
-uses of all of them added, in the signature extended by the declaration, which gives the grades of
-its types; the destructors of the lifting of a type of the signature are not checked, since the
-lifting uses its parameters with the least grades, which state nothing.
+/-- `⊢ Σ ▶`: the entries of the signature use the variables as their grades allow, at each instance
+of their sort and grade variables.
+A type declaration is checked in the signature extended by it, which gives the grades of its types.
 -/
 inductive UsageSig : Signature → Prop where
   /-- The empty signature.
@@ -381,7 +379,8 @@ inductive UsageSig : Signature → Prop where
       (hu : ∀ ι, decl.constraint ι → ∀ T ∈ decl.codataTypes, ∃ γ,
         UsageDestructors (.typeDeclaration decl :: sig) γ .oneOne (T.body ι) ∧ T.usage ι ≤ᶜ γ) :
       UsageSig (.typeDeclaration decl :: sig)
-  /-- The lifting of a codata type of a block of the signature, whose destructors are not checked.
+  /-- The lifting of a codata type of a block of the signature, whose destructors are not checked,
+  since the lifting uses its parameters with the least grades, which state nothing.
   RFC: `\mathsf{sig}_{\mathsf{lift}▶}` -/
   | lifting {sig : Signature} {decl : TypeDeclaration} {F : Name} {S : List Nat} {ns : List Name}
       {body : decl.LiftingBody S ns}

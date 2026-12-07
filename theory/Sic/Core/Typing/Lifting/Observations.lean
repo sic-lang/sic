@@ -11,25 +11,25 @@ import Sic.Core.Typing.Signature
 /-!
 # Typing at the Observations of a Term
 
-The arguments and the result of a destructor of a codata type of annex 15 of RFC 36, in which the
-destructors before it are the observations of a term of an instance of the type at variables, are
-typed in the context of the term: the lifting of a codata type declares each of its destructors at
-the arguments of the destructor that it lifts, and lifts its result, both at the observations of
-the parameter `y`.
+This module proves that the arguments and the result of a destructor of a codata type of annex 15 of
+RFC 36, in which the destructors before it are the observations of a term of an instance of the type
+at variables, are typed in the context of the term: the lifting of a codata type declares each of
+its destructors at the arguments of the destructor that it lifts, and lifts its result, both at the
+observations of the parameter `y`.
 
 The substitution of the destructors before a position by the observations of a term is a
 substitution of the second order, which gives a destructor an abstraction that is not a variable.
 The substitutions that give each parameter a variable, and each destructor before a position the
-observation of a term by it, are a family that `Subst.Liftable` accepts: the rules `(d)` and
-`(d_≡)` type the observation at arguments of the telescope of the destructor, substituted.
+observation of a term by it, are a family that `Subst.Liftable` accepts: the rules `(d)` and `(d_≡)`
+type the observation at arguments of the telescope of the destructor, substituted.
 The arguments of the instance are variables, so that an application of a parameter stays one: the
 stability of the typing under the substitutions that give a parameter any abstraction would need the
 equality of a type substituted by equal substitutions.
 
 The judgment of the destructors of a block types each destructor in the context of the destructors
-before it that are not recursive, while a position has them all: the proof follows this judgment,
-at the destructors renamed in the scope of the position, where the substitution of the position
-gives each variable what the substitution of the judgment gives the variable that it renames.
+before it that are not recursive, while a position has them all: the proof follows this judgment, at
+the destructors renamed in the scope of the position, where the substitution of the position gives
+each variable what the substitution of the judgment gives the variable that it renames.
 
 ADE have no declared types.
 -/
@@ -45,14 +45,14 @@ variable {sig : Signature} {k : Nat} {decl : TypeDeclaration} {D : Name}
   {ls : List (Level k)} {ps : List Grade} {hqp : Instance.AsMany decl.sorts decl.grades qs ps}
   {hl : ls.length = decl.levels}
 
-/-! ## Substitutions of Observations -/
+/-! ## Substitutions of Observations
+
+A substitution that observes a term gives each variable a variable and each second-order variable a
+variable or the observation of the term by a destructor, and such substitutions extend under new
+variables. -/
 
 /-- The substitution `θ` of the context `Ξ` in the context `Γ` observes the term `t` of the instance
-`D.{s̄; l̄; p̄} ā` of the codata type `T`: it gives each variable a variable, declared with its
-type, substituted, and each second-order variable either a variable, declared with its telescope and
-its type, substituted, or the observation of `t` by a destructor of `T`, whose telescope and result,
-at the observations of `t` by the destructors before it, are this telescope and this type,
-substituted. -/
+`D.{s̄; l̄; p̄} ā` of the codata type `T`. -/
 structure Subst.Observes (sig : Signature) {k : Nat} {decl : TypeDeclaration} (D : Name)
     (T : CodataType decl.sorts decl.grades decl.levels decl.scope) (qs : List Quality)
     (ls : List (Level k)) (ps : List Grade) (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
@@ -92,10 +92,6 @@ def Subst.Observes.Base (sig : Signature) {k : Nat} {decl : TypeDeclaration} (D 
   ∃ (as : InstanceArgs k Γ decl.scope) (t : Term k Γ),
     Subst.Observes sig D T qs ls ps hqp hl as t ctx' @θ ctx
 
-/-- A substitution that observes a term, followed by the observation of the term by a destructor,
-observes the term, in the context extended by a second-order variable whose telescope and type,
-substituted, are the telescope and the result of the destructor, at the observations of the term by
-the destructors before it. -/
 theorem Subst.Observes.snoc {Γ Ξ : Scope} {as : InstanceArgs k Γ decl.scope} {t : Term k Γ}
     {ctx' : Context k Γ} {θ : Subst k Γ Ξ} {ctx : Context k Ξ}
     (h : Subst.Observes sig D T qs ls ps hqp hl as t ctx' @θ ctx) {d : Name} {p q ς : Grade}
@@ -129,8 +125,6 @@ theorem Subst.Observes.snoc {Γ Ξ : Scope} {as : InstanceArgs k Γ decl.scope} 
       rw [Telescope.subst_snoc_rename_weaken, Term.subst_liftN_snoc_rename_weaken]
       exact h.secondOrderIn hX
 
-/-- A substitution that observes a term, lifted under variables, observes the term, renamed, when
-the context of the substitution is well formed. -/
 theorem Subst.Observes.Base.lifted {Γ Ξ : Scope} {ctx' : Context k Γ} {θ : Subst k Γ Ξ}
     {ctx : Context k Ξ} :
     Subst.Lifted (@Subst.Observes.Base sig k decl D T qs ls ps hqp hl) ctx' @θ ctx →
@@ -174,9 +168,6 @@ theorem Subst.Observes.Base.lifted {Γ Ξ : Scope} {ctx' : Context k Γ} {θ : S
             exact Term.rename_subst_of (Subst.liftN_rename_after_of ps'.length
               (fun x => hd.obsSubstOf_rename Ren.weaken D qs ls ps as t x)) _
 
-/-- The substitutions that observe a term of an instance of a codata type of the signature, which
-its constraint admits, give what the stability of the typing asks of a family of substitutions: the
-rules `(d)` and `(d_≡)` type the observation of the term at arguments. -/
 theorem Subst.Observes.liftable (hT : sig.HasCodataType D decl T)
     (hadm : decl.constraint hqp.inst) :
     Subst.Liftable sig (@Subst.Observes.Base sig k decl D T qs ls ps hqp hl) where
@@ -202,15 +193,13 @@ theorem Subst.Observes.liftable (hT : sig.HasCodataType D decl T)
     rw [Term.var_subst_of hy]
     exact .var hctx hyin
 
-/-! ## Destructors at the Observations of a Term -/
+/-! ## Destructors at the Observations of a Term
 
-/-- The arguments and the result of a destructor at a position of destructors in a sort, renamed,
-at a substitution that gives each variable what a substitution that observes a term gives the
-variable that it renames, followed by the observations of the term by the destructors before the
-position: the arguments are a telescope in the universe of the level of the sort, and the result,
-when the destructor is not recursive, is in a sort that the sort bounds.
-The observations are those of the destructors of `T`, of which the destructors renamed are the last
-ones, as `link` states. -/
+The arguments and the result of a destructor, at the observations of a term by the destructors
+before it, are typed in the context of the term. -/
+
+/-- The observations are those of the destructors of `T`, of which the destructors renamed are the
+last ones, as `link` states. -/
 theorem WfDestructors.observations (hT : sig.HasCodataType D decl T)
     (hadm : decl.constraint hqp.inst) {Γ : Scope} {ctx' : Context k Γ}
     {as : InstanceArgs k Γ decl.scope} {t : Term k Γ} {ι : Instance decl.sorts decl.grades} :
@@ -340,11 +329,6 @@ theorem WfDestructors.observations (hT : sig.HasCodataType D decl T)
         (Subst.snoc (e := .secondOrder ps₀ ψ₀) @θ' (t.observation D qs ls ps as d₀ ps₀)) @θ
         (fun x => hβ x) hO (fun h'' => link (.there h'')) h'
 
-/-- The arguments and the result of a destructor of a codata type of a well-formed signature, at an
-instance that its constraint admits, at variables that a typed renaming of its parameters gives,
-and at the observations of a term of this instance by the destructors before it: the arguments are
-a telescope in the universe of the level of the sort of the type, and the result, when the
-destructor is not recursive, is in a sort that this sort bounds. -/
 theorem Destructors.Pos.hasType_observations (hT : sig.HasCodataType D decl T)
     (hadm : decl.constraint hqp.inst) {Γ : Scope} {ctx' : Context k Γ}
     {α : Ren Γ decl.scope}

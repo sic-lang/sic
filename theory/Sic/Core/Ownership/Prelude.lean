@@ -8,16 +8,11 @@ import Sic.Core.Shape.Results.Extension
 /-!
 # Ownership of the Prelude
 
-The ownership of the prelude of annex 12 of RFC 36, which annex 18 states: its declarations are data
-types only, whose values have the ownerships that their constructors give, and the packing of
-arguments, the recursors on the pair, on the unit and on the type of positions, the unpacking of a
-term of a packing and the resumption of a position, which an observation of a recursive destructor
-computes, have the ownerships that their rules show.
-
-The rules of the recursors on the pair, on the unit and on the type of positions are the rules of
-the data types at the instances of the prelude, whose premises on the block hold by computation; the
-resumption shows what the rules of the corecursors require of the branches of their recursive
-destructors.
+This module proves the ownership of the prelude of annex 12 of RFC 36, which annex 18 states: its
+declarations are data types only, whose values have the ownerships that their constructors give, and
+the packing of arguments, the recursors on the pair, on the unit and on the type of positions, the
+unpacking of a term of a packing and the resumption of a position, which an observation of a
+recursive destructor computes, have the ownerships that their rules show.
 
 ADE have no prelude and no codata types, hence no positions: their pairs and their unit are types of
 the theory, and a program of their theory nests the eliminations of their pairs and of their unit
@@ -32,19 +27,21 @@ open Sic.Grading
 
 variable {sig : Signature} {k : Nat}
 
-/-! ## Formation -/
+/-! ## Formation
 
-/-- The prelude declares data types only, whose values have the ownerships that their constructors
-give.
+The declarations of the prelude are data types only, whose values have the ownerships that their
+constructors give. -/
+
+/-- The ownership of the prelude.
 RFC: `\mathsf{prelude}_{◀}` -/
 theorem OwnershipSig.prelude : OwnershipSig Signature.prelude :=
   .data (.data (.data .empty rfl) rfl) rfl
 
-/-! ## Packing -/
+/-! ## Packing
 
-/-- The packing of arguments that satisfy the requirements of their entries is a new value, of the
-ownership `11ᵖ`, as every constructor: each pair requires of its first term the requirement of its
-entry, and of the rest a new value, which it is.
+The packing of arguments is a new value, as every constructor. -/
+
+/-- The ownership of the packing.
 RFC: `\mathsf{pack}_{\bar t◀}` -/
 theorem Ownership.pack {sig : Signature} (hpre : sig.HasPrelude) {Γ : Scope}
     {φ : Var Γ .var → Grade} {m : Mode} :
@@ -64,11 +61,11 @@ theorem Ownership.pack {sig : Signature} (hpre : sig.HasPrelude) {Γ : Scope}
       (.cons ht hr (.cons (hm ▸ Ownership.pack hpre (Θ.subst₀ (Subst₀.single t)) κs.tail l hts)
         (fun _ => by decide) .nil))
 
-/-! ## Recursors of the Pair, of the Unit and of the Type of Positions -/
+/-! ## Recursors of the Pair, of the Unit and of the Type of Positions
 
-/-- The recursor on a term of the pair has the ownership of its branch, checked with the ownership
-`o` of the term times the requirement of each field, times the grade `⌜m⌝ · r` of the recursor times
-the grade of the field, for its variable. -/
+The rules of the recursors on the pair, on the unit and on the type of positions are the rules of
+the data types at the instances of the prelude, whose premises on the block hold by computation. -/
+
 theorem Ownership.pairRecursor (hpre : sig.HasPrelude) {Γ : Scope} {φ : Var Γ .var → Grade}
     {m : Mode} {q : Quality} {ls : List (Level k)} {p ρ r ς χ o p' : Grade} {κ : Universe k}
     {as : InstanceArgs k Γ Prelude.pairScope} {t : Term k Γ} {C : Term k (.var :: Γ)}
@@ -106,7 +103,6 @@ theorem Ownership.pairRecursor (hpre : sig.HasPrelude) {Γ : Scope} {φ : Var Γ
     | 0, rfl =>
       exact nomatch (show Nest.inst ms ∈ [Nest.plain, Nest.plain] from List.mem_of_getElem? hms)
 
-/-- The recursor on a term of the unit has the ownership of its branch. -/
 theorem Ownership.unitRecursor (hpre : sig.HasPrelude) {Γ : Scope} {φ : Var Γ .var → Grade}
     {m : Mode} {l : Level k} {r ς χ o p' : Grade} {κ : Universe k} {t u : Term k Γ}
     {C : Term k (.var :: Γ)}
@@ -142,9 +138,6 @@ theorem Ownership.unitRecursor (hpre : sig.HasPrelude) {Γ : Scope} {φ : Var Γ
     | 0, rfl =>
       exact nomatch (show Nest.inst ms ∈ ([] : List (Nest Name)) from List.mem_of_getElem? hms)
 
-/-- The recursor on a term of the type of positions has the ownership of its branches, each checked
-with the ownership `o` of the term times the requirement of its field, times the grade `⌜m⌝ · r`
-of the recursor times the grade of the field, for its variable. -/
 theorem Ownership.stepRecursor (hpre : sig.HasPrelude) {Γ : Scope} {φ : Var Γ .var → Grade}
     {m : Mode} {q : Quality} {ls : List (Level k)} {p q' ρ r ς χ o p' : Grade} {κ : Universe k}
     {as : InstanceArgs k Γ Prelude.stepScope} {t : Term k Γ} {C : Term k (.var :: Γ)}
@@ -189,10 +182,11 @@ theorem Ownership.stepRecursor (hpre : sig.HasPrelude) {Γ : Scope} {φ : Var Γ
     | 0, rfl => exact nomatch (show Nest.inst ms ∈ [Nest.plain] from List.mem_of_getElem? hms)
     | 1, rfl => exact nomatch (show Nest.inst ms ∈ [Nest.plain] from List.mem_of_getElem? hms)
 
-/-! ## Unpacking -/
+/-! ## Unpacking
 
-/-- The ownerships of the variables extended by those of the variables of a telescope are the same
-for two ownerships `o₁` and `o₂` that give each entry the same ownership. -/
+The unpacking has the ownership of its branch, in which each entry of the telescope keeps the
+ownership of the term times its requirement times the grade with which the branch uses it. -/
+
 theorem Ownership.extendFields_congr {o₁ o₂ g : Grade}
     (h : ∀ p : Parameter, (o₁ * p.requirement) * (g * p.usage) =
       (o₂ * p.requirement) * (g * p.usage)) :
@@ -204,11 +198,7 @@ theorem Ownership.extendFields_congr {o₁ o₂ g : Grade}
       Ownership.extendFields (Γ := .var :: Γ) _ o₂ g ps
     rw [Ownership.extendFields_congr h _ ps, h p]
 
-/-- The unpacking has the ownership of its branch, checked with the ownership `o` of its term times
-the requirement of each entry of the telescope, times the grade `⌜m⌝ · r` times the grade of the
-entry, for its variable: the second field of each pair requires `11ᵖ` and has the grade `11ᵖ`, and
-`⌜m⌝ · r` is idempotent, so that each entry keeps the ownership `o` times its requirement times the
-grade with which the branch uses it.
+/-- The ownership of the unpacking.
 RFC: `\mathsf{unpack}_{◀}` -/
 theorem Ownership.unpack (hpre : sig.HasPrelude) (r : Grade) {κ : Universe k} :
     {Γ : Scope} → {ps : List Parameter} → {φ : Var Γ .var → Grade} → {m : Mode} → {o p' : Grade} →
@@ -236,15 +226,13 @@ theorem Ownership.unpack (hpre : sig.HasPrelude) (r : Grade) {κ : Universe k} :
       (C := C.rename (Ren.weakenN 2)) hy hb'
     exact Ownership.pairRecursor hpre hu ih
 
-/-! ## Resumption -/
+/-! ## Resumption
 
-/-- The resumption of a position `v` of the ownership `o` has every ownership `p'` below the
-ownership `11ᵖ` of the corecursor resumed, a new value, and below the ownership of the term already
-built, which the recursor gives the ownership `o` times its requirement `χ`, times the grade
-`⌜m⌝ · q_s` with which the branch uses it, since a position resumes the corecursor or gives a term
-already built: the corecursor from the variables of the state, each of the ownership `o` times the
-grade `⌜m⌝ · r` of the new state, times its requirement, times the grade with which the corecursor
-uses it, has the ownership `11ᵖ` of a new value.
+The resumption shows what the rules of the corecursors require of the branches of their recursive
+destructors. -/
+
+/-- The ownership of the resumption of a position, which resumes the corecursor or gives a term
+already built.
 RFC: `\mathsf{resume}_{◀}` -/
 theorem Ownership.resume (hpre : sig.HasPrelude) {Γ Δ : Scope} {ps' : List Parameter} {r : Grade}
     {D : Name} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}

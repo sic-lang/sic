@@ -10,19 +10,13 @@ import Sic.Core.Typing.Substitution
 /-!
 # Typing of the Prelude
 
-The typing of the prelude of annex 12 of RFC 36, which annex 15 states: each of its declarations is
-well formed in the declarations before it, at every instance that its constraint admits; the packing
-of a telescope whose entries live in sorts is a type of a universe, and the packing of its arguments
-a term of it; a term `u` of the packing `⟨Θ⟩` of a telescope, unpacked into a term `b` over the
-variables of `Θ`, by a recursor on each pair, then on the unit, with a motive that does not depend
-on the term unpacked, is typed, computes on the packing of arguments and is extensional.
-
-The rules of the recursors on the pair and on the unit are the rules of the data types at the
-instances of the prelude, whose premises on the block hold by computation.
+This module proves the typing of the prelude of annex 12 of RFC 36, which annex 15 states, and of
+the packing and the unpacking that the prelude gives.
 
 ADE have no prelude: their pairs and their unit are types of the theory, which a program names, and
-a program of their theory nests the eliminations of their pairs and of their unit itself; their weak
-pairs lack the extensionality, `EqTerm.pairEta`, which the pairs of the prelude have here.
+a program of their theory nests the eliminations of their pairs and of their unit itself.
+Their weak pairs lack the extensionality, `EqTerm.pairEta`, which the pairs of the prelude have
+here.
 -/
 
 @[expose] public section
@@ -33,22 +27,26 @@ open Sic.Grading
 
 variable {sig : Signature} {k : Nat}
 
-/-! ## Formation -/
+/-! ## Sorts
 
-/-- A sort is a term of the universe above its level, in a well-formed context. -/
+A sort is a term of the universe above its level, and a term of a sort is a type. -/
+
 theorem HasType.sort {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ}
     (hctx : WfCtx sig ctx) : (κ : Universe k) →
       HasType sig ctx (.sort κ) (.sort ⟨.type, .succ κ.level⟩)
   | ⟨.type, _⟩ => .univ hctx
   | ⟨.prop, _⟩ => .prop hctx
 
-/-- A term of a sort is a type. -/
 theorem WfType.ofSort {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {A : Term k Γ} :
     {κ : Universe k} → HasType sig ctx A (.sort κ) → WfType sig ctx A
   | ⟨.type, _⟩, h => .univType h
   | ⟨.prop, _⟩, h => .propType h
 
-/-- The unit is well formed in every well-formed signature that does not introduce its name. -/
+/-! ## Formation
+
+Each declaration of the prelude is well formed in the declarations before it, at every instance that
+its constraint admits, so that the prelude is a well-formed signature. -/
+
 theorem WfTypeDeclaration.unit {sig : Signature} (h : WfSig sig)
     (fresh : ∀ e ∈ sig, ∀ D ∈ Prelude.unit.names, D ∉ e.names) :
     WfTypeDeclaration sig Prelude.unit :=
@@ -68,7 +66,6 @@ theorem WfTypeDeclaration.unit {sig : Signature} (h : WfSig sig)
       decide)
     fresh
 
-/-- The parameters of the pair form a context, whatever the sort of `A`. -/
 theorem WfCtx.pairParams {sig : Signature} (h : WfSig sig) (ι : Instance 1 2) :
     WfCtx sig (Prelude.pair.params ι) := by
   have hA : WfCtx sig (Context.empty.var (.sort ⟨ι.sorts 0, .var 0⟩) : Context 2 [.var]) :=
@@ -76,7 +73,6 @@ theorem WfCtx.pairParams {sig : Signature} (h : WfSig sig) (ι : Instance 1 2) :
   have hx := WfCtx.var (WfType.ofSort (HasType.var hA .zero))
   exact .secondOrder (WfType.ofSort (HasType.sort hx ⟨.type, .var 1⟩))
 
-/-- The pair is well formed in every well-formed signature that does not introduce its name. -/
 theorem WfTypeDeclaration.pair {sig : Signature} (h : WfSig sig)
     (fresh : ∀ e ∈ sig, ∀ D ∈ Prelude.pair.names, D ∉ e.names) :
     WfTypeDeclaration sig Prelude.pair :=
@@ -115,15 +111,12 @@ theorem WfTypeDeclaration.pair {sig : Signature} (h : WfSig sig)
       decide)
     fresh
 
-/-- The parameters of the type of positions form a context, whatever the sort of `B`. -/
 theorem WfCtx.stepParams {sig : Signature} (h : WfSig sig) (ι : Instance 1 3) :
     WfCtx sig (Prelude.step.params ι) := by
   have hS : WfCtx sig (Context.empty.var (.sort ⟨.type, .var 0⟩) : Context 2 [.var]) :=
     .var (WfType.ofSort (HasType.sort (.empty h) _))
   exact .var (WfType.ofSort (HasType.sort hS ⟨ι.sorts 0, .var 1⟩))
 
-/-- The type of positions is well formed in every well-formed signature that does not introduce its
-name. -/
 theorem WfTypeDeclaration.step {sig : Signature} (h : WfSig sig)
     (fresh : ∀ e ∈ sig, ∀ D ∈ Prelude.step.names, D ∉ e.names) :
     WfTypeDeclaration sig Prelude.step :=
@@ -162,7 +155,7 @@ theorem WfTypeDeclaration.step {sig : Signature} (h : WfSig sig)
       decide)
     fresh
 
-/-- The prelude is a well-formed signature.
+/-- The typing of the prelude.
 RFC: `\mathsf{prelude}_{\vdash}` -/
 theorem WfSig.prelude : WfSig Signature.prelude :=
   have hu : WfSig [.typeDeclaration Prelude.unit] :=
@@ -171,10 +164,11 @@ theorem WfSig.prelude : WfSig Signature.prelude :=
     .typeDeclaration (.pair hu (by decide)) (by decide) fun _ _ h => nomatch List.mem_singleton.1 h
   .typeDeclaration (.step hp (by decide)) (by decide) fun _ _ h => nomatch List.mem_singleton.1 h
 
-/-! ## Packing -/
+/-! ## Packing
 
-/-- The arguments `(A, x. B)` are arguments of the parameters of the pair, when `A` is a type of the
-sort `κ` and `B` a type of `U_{l₂}` over a variable of `A`. -/
+The packing of a telescope whose entries live in sorts is a type of a universe, and the packing of
+its arguments a term of it. -/
+
 theorem HasInstanceArgs.pair {Γ : Scope} {ctx : Context k Γ} {A : Term k Γ}
     {B : Term k (.var :: Γ)} {κ : Universe k} {l₂ : Level k} (p r : Grade)
     (hA : HasType sig ctx A (.sort κ)) (hB : HasType sig (ctx.var A) B (.sort ⟨.type, l₂⟩)) :
@@ -193,9 +187,7 @@ theorem HasInstanceArgs.pair {Γ : Scope} {ctx : Context k Γ} {A : Term k Γ}
       (.var₀ .zero) .nil)
     (A := .sort ⟨.type, l₂⟩) has hB
 
-/-- An instance of the pair is a type of the universe of the join of its levels.
-
-ADE: [`ΠΣⱼ`][ADE], in `Definition/Typed.agda`. -/
+/-- ADE: [`ΠΣⱼ`][ADE], in `Definition/Typed.agda`. -/
 theorem HasType.pairInst {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelude) {κA : Universe k}
     {l₂ : Level k} {p ρ : Grade} {A : Term k Γ} {B : Term k (.var :: Γ)}
     (hadm : κA.quality = .prop → p.mode ≠ .oneOne)
@@ -204,7 +196,7 @@ theorem HasType.pairInst {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelud
   .inst hpre.pair.hasDeclaredType
     ⟨rfl, rfl⟩ rfl hadm (HasInstanceArgs.pair p ρ hA hB)
 
-/-- The packing of a telescope is a type of the universe of the level of its packing.
+/-- The typing of the packing of a telescope.
 RFC: `\mathsf{pack}_{\Theta:}` -/
 theorem HasType.packLevel {sig : Signature} (hpre : sig.HasPrelude) {Γ : Scope} :
     {ps : List Parameter} → {ctx : Context k Γ} → {Θ : Telescope k Γ ps} →
@@ -216,8 +208,7 @@ theorem HasType.packLevel {sig : Signature} (hpre : sig.HasPrelude) {Γ : Scope}
     exact .nil hctx
   | _, _, _, _, _, .cons hA _ hΘ hp => HasType.pairInst hpre hp hA (HasType.packLevel hpre hΘ)
 
-/-- The packing of arguments of a telescope whose entries live in sorts is a term of the packing of
-the telescope.
+/-- The typing of the packing of arguments.
 RFC: `\mathsf{pack}_{\bar t:}`
 
 ADE: [`prodⱼ`][ADE], in `Definition/Typed.agda`.
@@ -249,11 +240,14 @@ theorem HasType.packArgs (hpre : sig.HasPrelude) : {Γ : Scope} → {ps : List P
     rw [Prelude.pairSecond]
     exact .cons ht (.cons hr (.nil hctx))
 
-/-! ## Rules of the Pair and of the Unit -/
+/-! ## Rules of the Pair and of the Unit
+
+The rules of the recursors on the pair and on the unit are the rules of the data types at the
+instances of the prelude, whose premises on the block hold by computation. -/
 
 /-- A telescope of sorts, whose entries have the parameters `ps`: the recursive results that the
-rules of the recursors are given for the constructors that the block of the recursor does not
-have. -/
+rules of the recursors are given for the constructors that the block of the recursor does not have.
+-/
 private def Telescope.propositions {Γ : Scope} : (ps : List Parameter) → Telescope k Γ ps
   | [] => .nil
   | p :: ps => .cons Grade.zero p (.sort ⟨.prop, .zero⟩) (Telescope.propositions ps)
@@ -302,9 +296,7 @@ theorem HasType.pairRecursor {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPr
       exact (congrArg (HasType sig ((ctx.var A).var B) u)
         (Term.rename_id_of (Γ := .var :: .var :: Γ) (α := Ren.weakenN 0) (fun _ => rfl) _)).mpr hu
 
-/-- The recursor on a term of the unit, whose branch has the motive at the constructor.
-
-ADE: [`unitrecⱼ`][ADE], in `Definition/Typed.agda`. -/
+/-- ADE: [`unitrecⱼ`][ADE], in `Definition/Typed.agda`. -/
 theorem HasType.unitRecursor {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelude) {l : Level k}
     {r ς χ : Grade} {t u : Term k Γ} {C : Term k (.var :: Γ)} {κ : Universe k}
     (ht : HasType sig ctx t (.inst "Unit" [] [l] [] .nil))
@@ -335,9 +327,7 @@ theorem HasType.unitRecursor {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPr
       exact (congrArg (HasType sig ctx u)
         (Term.rename_id_of (Γ := Γ) (α := Ren.weakenN 0) (fun _ => rfl) _)).mpr hu
 
-/-- The recursor on a pair built by its constructor is its branch at the fields.
-
-ADE: [`prodrec-β`][ADE], in `Definition/Typed.agda`. -/
+/-- ADE: [`prodrec-β`][ADE], in `Definition/Typed.agda`. -/
 theorem EqTerm.pairIota {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelude) {κA : Universe k}
     {l₂ : Level k} {p ρ r ς χ : Grade} {A t P : Term k Γ} {B C : Term k (.var :: Γ)}
     {κ : Universe k} {u : Term k (.var :: .var :: Γ)}
@@ -393,9 +383,7 @@ theorem EqTerm.pairIota {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelude
       exact (congrArg (HasType sig ((ctx.var A).var B) u)
         (Term.rename_id_of (Γ := .var :: .var :: Γ) (α := Ren.weakenN 0) (fun _ => rfl) _)).mpr hu
 
-/-- The recursor on the constructor of the unit is its branch.
-
-ADE: [`unitrec-β`][ADE], in `Definition/Typed.agda`. -/
+/-- ADE: [`unitrec-β`][ADE], in `Definition/Typed.agda`. -/
 theorem EqTerm.unitIota {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelude) {l : Level k}
     {r ς χ : Grade} {u : Term k Γ} {C : Term k (.var :: Γ)} {κ : Universe k} (hctx : WfCtx sig ctx)
     (hC : HasType sig (ctx.var (.inst "Unit" [] [l] [] .nil)) C (.sort κ))
@@ -428,8 +416,6 @@ theorem EqTerm.unitIota {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelude
       exact (congrArg (HasType sig ctx u)
         (Term.rename_id_of (Γ := Γ) (α := Ren.weakenN 0) (fun _ => rfl) _)).mpr hu
 
-/-- A term over a pair, at the constructor applied to the variables of its fields, has its type at
-the constructor. -/
 theorem HasType.pairAtCtor {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelude)
     {κA : Universe k} {l₂ : Level k} {p ρ : Grade} {A : Term k Γ} {B e Cm : Term k (.var :: Γ)}
     (hadm : κA.quality = .prop → p.mode ≠ .oneOne)
@@ -484,7 +470,6 @@ theorem HasType.pairAtCtor {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrel
       (stableUnderRenaming.hasType (HasType.pairInst hpre hadm hA hB) hW)))
   exact stableUnderSubstitution.hasType he₂ (TypedSubst.single hMK)
 
-/-- A term over a pair is the recursor on the pair whose branch is the term at the constructor. -/
 theorem EqTerm.pairEta {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelude) {κA : Universe k}
     {l₂ : Level k} {p ρ r ς χ : Grade} {A t : Term k Γ} {B e Cm : Term k (.var :: Γ)}
     {κ : Universe k} (hadm : κA.quality = .prop → p.mode ≠ .oneOne)
@@ -537,9 +522,7 @@ theorem EqTerm.pairEta {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelude)
         (Term.rename_id_of (Γ := .var :: .var :: Γ) (α := Ren.weakenN 0) (fun _ => rfl) _)).mpr
         (HasType.pairAtCtor hpre hadm hA hB he)
 
-/-- A term over the unit is the recursor on the unit whose branch is the term at the constructor.
-
-ADE: [`unitrec-β-η`][ADE], in `Definition/Typed.agda`. -/
+/-- ADE: [`unitrec-β-η`][ADE], in `Definition/Typed.agda`. -/
 theorem EqTerm.unitEta {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelude) {l : Level k}
     {r ς χ : Grade} {t : Term k Γ} {e Cm : Term k (.var :: Γ)} {κ : Universe k}
     (ht : HasType sig ctx t (.inst "Unit" [] [l] [] .nil))
@@ -586,9 +569,7 @@ theorem EqTerm.unitEta {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelude)
       exact (congrArg (HasType sig ctx _)
         (Term.rename_id_of (Γ := Γ) (α := Ren.weakenN 0) (fun _ => rfl) _)).mpr hu
 
-/-- Two recursors on a pair whose branches are equal are equal.
-
-ADE: [`prodrec-cong`][ADE], in `Definition/Typed.agda`. -/
+/-- ADE: [`prodrec-cong`][ADE], in `Definition/Typed.agda`. -/
 theorem EqTerm.pairRecursorBranch {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelude)
     {κA : Universe k} {l₂ : Level k} {p ρ r ς χ : Grade} {A t : Term k Γ} {B C : Term k (.var :: Γ)}
     {κ : Universe k} {u₁ u₂ : Term k (.var :: .var :: Γ)}
@@ -644,7 +625,11 @@ theorem EqTerm.pairRecursorBranch {Γ : Scope} {ctx : Context k Γ} (hpre : sig.
       exact (congrArg (EqTerm sig ((ctx.var A).var B) u₁ u₂)
         (Term.rename_id_of (Γ := .var :: .var :: Γ) (α := Ren.weakenN 0) (fun _ => rfl) _)).mpr hu
 
-/-! ## Unpacking -/
+/-! ## Unpacking
+
+A term `u` of the packing `⟨Θ⟩` of a telescope, unpacked into a term `b` over the variables of `Θ`,
+by a recursor on each pair, then on the unit, with a motive that does not depend on the term
+unpacked, is typed, computes on the packing of arguments and is extensional. -/
 
 /-- What the unpacking of the rest of a telescope, in the branch of the pair, asks of its telescope,
 of its packed term, of its motive and of its term: the premises of `(unpack:)` in the context
@@ -665,8 +650,6 @@ structure UnpackBranch (sig : Signature) {Γ : Scope} {ps : List Parameter} (ctx
         (b.rename (Ren.liftN ps.length Ren.weaken))
         ((C.rename (Ren.weakenN 2)).rename (Ren.weakenN ps.length))
 
-/-- The premises of `(unpack:)` give those of the unpacking of the rest of the telescope, in the
-branch of the pair. -/
 theorem UnpackBranch.of (hpre : sig.HasPrelude) {Γ : Scope} {ps : List Parameter}
     {ctx : Context k Γ} {A : Term k Γ} {Θ : Telescope k (.var :: Γ) ps}
     {κs : List (Universe k)} {l : Level k} {C : Term k Γ} {κ : Universe k}
@@ -706,8 +689,7 @@ theorem UnpackBranch.of (hpre : sig.HasPrelude) {Γ : Scope} {ps : List Paramete
     (α₃ := fun x => Ren.weakenN ps.length (Ren.weakenN 2 x)) (fun _ => rfl)]
   exact hb₂
 
-/-- The unpacking of a term of the packing of a telescope whose entries live in sorts, into a term
-over the variables of the telescope, of a type that does not depend on them, has this type.
+/-- The typing of the unpacking.
 RFC: `\mathsf{unpack}_{:}`
 
 ADE: [`prodrecⱼ`][ADE], in `Definition/Typed.agda`.

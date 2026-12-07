@@ -7,14 +7,13 @@ import Sic.Core.Syntax.Terms
 /-!
 # Inversion of the Usage
 
-The judgments of usage of annex 17 of RFC 36, inverted: a term of a given form uses its variables as
-the rule of its form allows, with grades above those of the judgment, since the subsumption
-`(sub_▶)` may end its derivation.
+This module proves the inversion of the judgments of usage of annex 17 of RFC 36: a term of a given
+form uses its variables as the rule of its form allows, with grades above those of the judgment,
+since the subsumption `(sub_▶)` may end its derivation.
 Each lemma takes the entries of the signature that the term names, in a signature whose names are
 distinct, so that the rule of the derivation reads the same entries.
 The proofs are by structural recursion on the derivation, whose term is given by an equation, so
 that the subsumption keeps it.
-A transport, which no rule of usage concludes yet, has no usage.
 
 ADE invert their usage in `Graded/Usage/Inversion.agda`, one lemma [`inv-usage-…`][ADE] for each
 form of term, which gives the grades of the rule above those of the judgment.
@@ -26,12 +25,12 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-! ## Variables and Constants -/
+/-! ## Variables and Constants
 
-/-- The application `x[t̄]` uses `x` with the grade of the mode, and its arguments as their
-telescope does, with grades above those of the judgment.
+A variable applied to arguments uses itself and its arguments, and a constant uses no variable, as
+their rules allow. -/
 
-ADE: [`inv-usage-var`][ADE], in `Graded/Usage/Inversion.agda`.
+/-- ADE: [`inv-usage-var`][ADE], in `Graded/Usage/Inversion.agda`.
 
 ADE: [`inv-usage-app`][ADE], in `Graded/Usage/Inversion.agda`. -/
 theorem Usage.inv_var {sig : Signature} {k : Nat} {Γ : Scope} {e : Scope.Entry} {x : Var Γ e}
@@ -47,10 +46,7 @@ theorem Usage.inv_var {sig : Signature} {k : Nat} {Γ : Scope} {e : Scope.Entry}
   | _, _, .const .., he | _, _, .sort, he | _, _, .inst .., he | _, _, .ctor .., he
   | _, _, .recursor .., he | _, _, .obs .., he | _, _, .corec .., he => nomatch he
 
-/-- A constant of an entry of the mode `m₂`, in a signature whose names are distinct, uses no
-variable, in a mode `m` that `m₂` allows.
-
-ADE: [`inv-usage-defn`][ADE], in `Graded/Usage/Inversion.agda`. -/
+/-- ADE: [`inv-usage-defn`][ADE], in `Graded/Usage/Inversion.agda`. -/
 theorem Usage.inv_const {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope} {f : Name}
     {j k' g : Nat} {m₂ : Mode} {p : Grade} {A : Instance j g → Term k' []}
     (h : sig.HasConstant f j k' g m₂ p A) {qs : List Quality} {ls : List (Level k)}
@@ -67,11 +63,12 @@ theorem Usage.inv_const {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Sc
   | _, _, .var .., he | _, _, .sort, he | _, _, .inst .., he | _, _, .ctor .., he
   | _, _, .recursor .., he | _, _, .obs .., he | _, _, .corec .., he => nomatch he
 
-/-! ## Declared Types -/
+/-! ## Declared Types
 
-/-- A constructor of a data type, in a signature whose names are distinct, uses the variables of
-the terms of its fields as their telescope does, with grades above those of the judgment.
-Its counterpart in ADE is for the pairs.
+A constructor, an observation, a recursor and a corecursor use the variables as the premises of
+their rules allow. -/
+
+/-- Its counterpart in ADE is for the pairs.
 
 ADE: [`inv-usage-prodʷ`][ADE], in `Graded/Usage/Inversion.agda`. -/
 theorem Usage.inv_ctor {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope}
@@ -97,12 +94,7 @@ theorem Usage.inv_ctor {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Sco
   | _, _, .var .., he | _, _, .const .., he | _, _, .sort, he | _, _, .inst .., he
   | _, _, .recursor .., he | _, _, .obs .., he | _, _, .corec .., he => nomatch he
 
-/-- An observation of a term of a codata type, by the destructor at a position of the type at the
-instance, in a signature whose names are distinct, uses the variables of its term once and those of
-its arguments as their telescope does, with grades above those of the judgment, in a mode that the
-grade of the destructor allows.
-
-ADE: [`inv-usage-app`][ADE], in `Graded/Usage/Inversion.agda`.
+/-- ADE: [`inv-usage-app`][ADE], in `Graded/Usage/Inversion.agda`.
 
 ADE: [`inv-usage-fst`][ADE], in `Graded/Usage/Inversion.agda`.
 
@@ -134,10 +126,7 @@ theorem Usage.inv_obs {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scop
   | _, _, .var .., he | _, _, .const .., he | _, _, .sort, he | _, _, .inst .., he
   | _, _, .ctor .., he | _, _, .recursor .., he | _, _, .corec .., he => nomatch he
 
-/-- A recursor on a block of data types, in a signature whose names are distinct, uses the
-variables as the premises of `(rec_▶)` allow, with grades above those of the judgment.
-
-ADE: [`inv-usage-natrec-no-nr`][ADE], in `Graded/Usage/Inversion.agda`.
+/-- ADE: [`inv-usage-natrec-no-nr`][ADE], in `Graded/Usage/Inversion.agda`.
 
 ADE: [`inv-usage-prodrec`][ADE], in `Graded/Usage/Inversion.agda`.
 
@@ -204,9 +193,6 @@ theorem Usage.inv_recursor {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ :
   | _, _, .var .., he | _, _, .const .., he | _, _, .sort, he | _, _, .inst .., he
   | _, _, .ctor .., he | _, _, .obs .., he | _, _, .corec .., he => nomatch he
 
-/-- A corecursor of a block of codata types, from a state of the type at a position of the block,
-in a signature whose names are distinct, uses the variables as the premises of `(corec_▶)` allow,
-with grades above those of the judgment. -/
 theorem Usage.inv_corec {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope}
     {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
@@ -259,9 +245,10 @@ theorem Usage.inv_corec {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Sc
   | _, _, .var .., he | _, _, .const .., he | _, _, .sort, he | _, _, .inst .., he
   | _, _, .ctor .., he | _, _, .recursor .., he | _, _, .obs .., he => nomatch he
 
-/-! ## Transports -/
+/-! ## Transports
 
-/-- A transport has no usage: no rule of usage concludes it, and the subsumption keeps its term. -/
+A transport has no usage, since no rule of usage concludes it. -/
+
 theorem Usage.inv_transp {sig : Signature} {k : Nat} {Γ : Scope} {A t₁ t₂ : Term k Γ}
     {C : Term k (Γ.extend 1)} {t u : Term k Γ} {m : Mode} :
     ∀ {γ : GradeVector Γ.length} {v : Term k Γ}, Usage sig γ m v → v = .transp A t₁ t₂ C t u →

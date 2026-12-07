@@ -8,10 +8,11 @@ import Sic.Core.Typing.Presuppositions
 /-!
 # Well-Formed Signatures
 
-Properties of the well-formed signatures of annex 15 of RFC 36: each type declaration of a
-well-formed signature is well formed in the signature before it, so that its parameters form a
-context of the signature, at each instance that its constraint admits, and a destructor of a block
-of propositions has a grade without use at run time, as the rules `(d̄_κ|)` and `(d̄_κrec)` premise.
+This module proves properties of the well-formed signatures of annex 15 of RFC 36.
+Each type declaration of a well-formed signature is well formed in the signature before it, so that
+its parameters form a context of the signature, at each instance that its constraint admits.
+A destructor of a block of propositions has a grade without use at run time, as a premise of the
+rules `(d̄_κ|)` and `(d̄_κrec)` requires.
 
 ADE have no type declarations: their types are built in.
 -/
@@ -22,8 +23,6 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-- A type declaration of a well-formed signature is well formed in the signature before it: the
-signature ends with the declaration, followed by this signature. -/
 theorem WfSig.wfTypeDeclaration {decl : TypeDeclaration} :
     {sig : Signature} → WfSig sig → .typeDeclaration decl ∈ sig →
       ∃ sig', (.typeDeclaration decl :: sig') <:+ sig ∧ WfTypeDeclaration sig' decl
@@ -36,7 +35,6 @@ theorem WfSig.wfTypeDeclaration {decl : TypeDeclaration} :
         (Presuppositions.tail presuppositions h).wfTypeDeclaration he
       exact ⟨sig', hs.trans (List.suffix_cons _ _), hdecl⟩
 
-/-- A signature that ends a well-formed signature is well formed. -/
 theorem WfSig.of_suffix {sig' : Signature} :
     {sig : Signature} → WfSig sig → sig' <:+ sig → WfSig sig'
   | [], h, hs => List.eq_nil_of_suffix_nil hs ▸ h
@@ -45,13 +43,10 @@ theorem WfSig.of_suffix {sig' : Signature} :
     · exact h
     · exact (Presuppositions.tail presuppositions h).of_suffix hs
 
-/-- The entries of the signature before an entry of a signature are entries of the signature. -/
 theorem Signature.subset_of_cons_suffix {e : Entry} {sig' sig : Signature}
     (h : (e :: sig') <:+ sig) : sig' ⊆ sig :=
   fun _ he => h.subset (List.mem_cons_of_mem _ he)
 
-/-- The parameters of a type declaration of a well-formed signature, at an instance that its
-constraint admits, form a context of the signature. -/
 theorem WfSig.wfCtx_params {sig : Signature} (h : WfSig sig) {decl : TypeDeclaration}
     (hd : .typeDeclaration decl ∈ sig) {I : Instance decl.sorts decl.grades}
     (hI : decl.constraint I) : WfCtx sig (decl.params I) := by
@@ -62,8 +57,6 @@ theorem WfSig.wfCtx_params {sig : Signature} (h : WfSig sig) {decl : TypeDeclara
   | codata _ _ hΔ _ _ _ =>
     exact stableUnderExtension.wfCtx (Signature.subset_of_cons_suffix hs) h (hΔ _ hI)
 
-/-- A destructor of destructors that live in a sort of propositions has a grade whose mode is not
-`11ᵐ`. -/
 theorem WfDestructors.mode_of_grade {sig : Signature} {decl : TypeDeclaration}
     {I : Instance decl.sorts decl.grades} {d : Name} {p : Grade} :
     {Γ : Scope} → {ns : List Name} → {ν : Nesting Nat Γ} →
@@ -91,8 +84,6 @@ theorem WfDestructors.mode_of_grade {sig : Signature} {decl : TypeDeclaration}
       exact hp hq
     · exact hds.mode_of_grade hg hq
 
-/-- A destructor of a codata type of a well-formed signature, at an instance that the constraint
-admits, of a block of propositions, has a grade whose mode is not `11ᵐ`. -/
 theorem WfSig.destructor_mode {sig : Signature} (h : WfSig sig) {D : Name}
     {decl : TypeDeclaration} {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (hT : sig.HasCodataType D decl T) {I : Instance decl.sorts decl.grades}
@@ -107,8 +98,6 @@ theorem WfSig.destructor_mode {sig : Signature} (h : WfSig sig) {D : Name}
     exact (hds I hI T hT.2.1).mode_of_grade
       (hpos.grade (h.distinct.destructors_nodup hT))
 
-/-- A destructor of a codata type of a well-formed signature, at an instance that the constraint
-admits, of a block of propositions, has a grade without use at run time. -/
 theorem WfSig.destructor_erased {sig : Signature} (h : WfSig sig) {D : Name}
     {decl : TypeDeclaration} {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (hT : sig.HasCodataType D decl T) {I : Instance decl.sorts decl.grades}
@@ -119,7 +108,6 @@ theorem WfSig.destructor_erased {sig : Signature} (h : WfSig sig) {D : Name}
   (by decide : ∀ p : Grade, p.mode ≠ .oneOne → p ∈ Mode.oneOne.erased) p
     (h.destructor_mode hT hI hpos hκ)
 
-/-- A well-formed signature erases the destructors of its blocks of propositions. -/
 theorem WfSig.erasesPropDestructors {sig : Signature} (h : WfSig sig) :
     sig.ErasesPropDestructors :=
   fun {_ _ _} hT {_ _} _ hI hκ {_ _ _ _ _ _ _ _ _} hpos => h.destructor_erased hT hI hpos hκ

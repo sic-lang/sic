@@ -12,10 +12,10 @@ import Sic.Core.Typing.Signature
 /-!
 # Typed Lifting of the Parameters
 
-The lifting of the parameters of a codata type in the parameters of its lifting, of annex 13 of
-RFC 36, is typed, `Lifting.Typed`, when the parameters are well formed and each parameter lifted is
-a type: the motive of each parameter lifted is declared over the telescope of the parameter,
-followed by a term of it, in the sort of its level.
+This module proves that the lifting of the parameters of a codata type in the parameters of its
+lifting, of annex 13 of RFC 36, is typed, `Lifting.Typed`, when the parameters are well formed and
+each parameter lifted is a type: the motive of each parameter lifted is declared over the telescope
+of the parameter, followed by a term of it, in the sort of its level.
 The parameters of the lifting, the parameters lifted followed by the term `y` of the type at them,
 are then well formed, at each instance that the constraint of the type declaration admits.
 
@@ -34,9 +34,10 @@ open Sic.Grading
 
 variable {sig : Signature} {k : Nat}
 
-/-! ## Parameters Lifted at Other Levels -/
+/-! ## Parameters Lifted at Other Levels
 
-/-- The parameters lifted are types at instantiated levels. -/
+The parameters lifted stay types at instantiated levels. -/
+
 theorem Context.LiftsTypes.substLevels {k' : Nat} (ls' : Fin k → Level k') {S : List Nat} :
     {Δ : Scope} → {ctx : Context k Δ} → ctx.LiftsTypes sig S →
       (ctx.substLevels ls').LiftsTypes sig S
@@ -48,10 +49,11 @@ theorem Context.LiftsTypes.substLevels {k' : Nat} (ls' : Fin k → Level k') {S 
       rw [Context.substLevels_append, Telescope.substLevels_rename, Var.eta_substLevels] at hX
       exact hX⟩
 
-/-! ## Typed Lifting Extended by a Parameter -/
+/-! ## Typed Lifting Extended by a Parameter
 
-/-- The lifting extended by a variable, lifted or not, is typed in the contexts extended by the
-variable, followed by its motive if it is lifted, when the variable lifted is a type. -/
+A typed lifting extends by a variable or by a second-order variable, lifted or not, followed by its
+motive when it is lifted. -/
+
 theorem Lifting.Typed.liftedVar {Δ' Δ : Scope} {ctx' : Context k Δ'} {ρ : Lifting k Δ' Δ}
     {ctx : Context k Δ} {A : Term k Δ} (s : Quality) (l : Lifting.Result k)
     (h : Lifting.Typed sig s ctx' ρ ctx) (hA : WfType sig ctx A) :
@@ -86,9 +88,6 @@ theorem Lifting.Typed.liftedVar {Δ' Δ : Scope} {ctx' : Context k Δ'} {ρ : Li
           rw [Lifting.cons_true_ren]
           exact hy }
 
-/-- The lifting extended by a second-order variable, lifted or not, is typed in the contexts
-extended by the variable, followed by its motive if it is lifted, when the variable lifted is a
-type, at the variables of its telescope. -/
 theorem Lifting.Typed.liftedSecondOrder {Δ' Δ : Scope} {ps : List Parameter}
     {ψ : ResultOwnership Grade ps.length} {ctx' : Context k Δ'} {ρ : Lifting k Δ' Δ}
     {ctx : Context k Δ} {Θ : Telescope k Δ ps} {A : Term k (Δ.extend ps.length)} (s : Quality)
@@ -144,10 +143,11 @@ theorem Lifting.Typed.liftedSecondOrder {Δ' Δ : Scope} {ps : List Parameter}
           rw [Lifting.cons_true_ren]
           exact hy }
 
-/-! ## Typed Lifting of the Parameters -/
+/-! ## Typed Lifting of the Parameters
 
-/-- The lifting of the parameters in the parameters lifted is typed, when the parameters are well
-formed and each parameter lifted is a type. -/
+The lifting of the parameters in the parameters lifted is typed when the parameters are well formed
+and each parameter lifted is a type. -/
+
 theorem Context.lifted_typed (S : List Nat) (s : Quality) (mv : Nat → Lifting.Result k) :
     {Δ : Scope} → {ctx : Context k Δ} → WfCtx sig ctx → ctx.LiftsTypes sig S →
       Lifting.Typed sig s (ctx.lifted S s mv) (Lifting.base S mv Δ) ctx
@@ -163,11 +163,11 @@ theorem Context.lifted_typed (S : List Nat) (s : Quality) (mv : Nat → Lifting.
       (Context.lifted_typed S s mv (WfCtx.of_append (contextPresuppositions.wfType hA)) hS.1)
       hA _ fun hb => hS.2 (of_decide_eq_true hb)
 
-/-! ## Parameters of a Lifting -/
+/-! ## Parameters of a Lifting
 
-/-- The instance of a codata type of a well-formed signature at its variables and at its parameters,
-among those of its lifting, of which the parameter `y` of the lifting is a term, is a type in these
-parameters, at an instance that the constraint of its type declaration admits. -/
+The parameters of the lifting of a codata type, the parameters lifted followed by the term `y` of
+the type at them, are well formed, and the lifting of the parameters under `y` is typed in them. -/
+
 theorem TypeDeclaration.liftedInstance_wfType {decl : TypeDeclaration} {F : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} (hsig : WfSig sig)
     (hT : sig.HasCodataType F decl T) (n : Nat) {ι : Instance decl.sorts decl.grades}
@@ -189,9 +189,6 @@ theorem TypeDeclaration.liftedInstance_wfType {decl : TypeDeclaration} {F : Name
     exact hadm
   exact .ofSort (.inst ⟨hT.1, .inr ⟨T, hT.2.1, hT.2.2, rfl⟩⟩ hqp hl hI has)
 
-/-- The lifting of the parameters of a codata type of a well-formed signature, under the term `y`
-of the type at them, is typed in the parameters of the lifting of the type, at an instance that the
-constraint of its type declaration admits, when each parameter lifted is a type. -/
 theorem TypeDeclaration.lifting_typed {decl : TypeDeclaration} {F : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} (hsig : WfSig sig)
     (hT : sig.HasCodataType F decl T) (S : List Nat) {ns : List Name}

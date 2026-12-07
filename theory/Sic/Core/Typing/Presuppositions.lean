@@ -6,13 +6,10 @@ import Sic.Core.Typing.Induction
 /-!
 # Presuppositions
 
-The presuppositions of the judgments of annex 15 of RFC 36: every judgment holds in a well-formed
-signature, and the signature that a well-formed signature extends is well formed, so that the names
-of a well-formed signature are distinct.
-The proof is by the induction on the derivations, `Derivations.induction`, through a premise that is
-a judgment in the same signature, down to the rule `(ctx_ε)`, whose premise is `⊢ Σ`, with the
-fields of the records as its motives; a judgment in a context also holds in a well-formed context,
-by the same induction, whose motives carry both for the judgments in a context.
+This module proves the presuppositions of the judgments of annex 15 of RFC 36: every judgment holds
+in a well-formed signature, and the signature that a well-formed signature extends is well formed,
+so that the names of a well-formed signature are distinct.
+A judgment in a context also holds in a well-formed context.
 
 ADE prove the well-formedness of the contexts of their judgments, for contexts of definitions.
 -/
@@ -27,11 +24,13 @@ variable {sig : Signature} {k : Nat}
 
 /-! ## Presuppositions
 
-Every judgment holds in a well-formed signature, and the signature that a well-formed signature
-extends is well formed: each rule has a premise that is a judgment in the same signature, down to
-the rule `(ctx_ε)`, whose premise is `⊢ Σ`.
-The proof is by the induction on the derivations, through such a premise, with the fields of the
-records as its motives, which also gives the well-formedness of the contexts.
+Each rule has a premise that is a judgment in the same signature, down to the rule `(ctx_ε)`, whose
+premise is `⊢ Σ`.
+The proof is by the induction on the derivations, `Derivations.induction`, through such a premise,
+with the fields of the structures as its motives, which also gives the well-formedness of the
+contexts.
+The names of a well-formed signature are then distinct, since each of its entries introduces names
+that no entry before it does.
 -/
 
 /-- An instance of `j` sort variables and `g` grade variables, which exists whatever `j` and `g`. -/
@@ -178,12 +177,11 @@ structure ContextPresuppositions : Prop where
     {ctx : Context k Γ} {Θ₁ Θ₂ : Telescope k Γ ps} {κ : Universe k},
     EqTelescope sig ctx Θ₁ Θ₂ κ → WfCtx sig ctx
 
-/-- The judgments hold in well-formed signatures, and those in a context in well-formed contexts,
-by one induction on the derivations: the judgments in a context carry both, since the rules
-`(ctx_x)` and `(ctx_X)`, the cases `wfCtx_var` and `wfCtx_secondOrder`, give the signature of a
-context from that of the type or of the telescope that extends it, which the well-formedness of
-the context of this type or telescope alone does not give. -/
 theorem jointPresuppositions : Presuppositions ∧ ContextPresuppositions := by
+  -- The motives of the judgments in a context carry both presuppositions, since the rules `(ctx_x)`
+  -- and `(ctx_X)`, the cases `wfCtx_var` and `wfCtx_secondOrder`, give the signature of a context
+  -- from that of the type or of the telescope that extends it, which the well-formedness of the
+  -- context of this type or telescope alone does not give.
   suffices H : Derivations.Conclusion
       (wfSig := fun l _ => WfSig l.tail)
       (wfConstantDefinition := fun sig _ _ => WfSig sig)
@@ -371,20 +369,16 @@ RFC: `\mathsf{presup}_\Gamma.\Theta_\equiv`
 ADE: [`wf`][ADE], in `Definition/Typed/Properties/Well-formed.agda`. -/
 theorem contextPresuppositions : ContextPresuppositions := jointPresuppositions.2
 
-/-- A well-formed type declaration introduces names of types that no entry of the signature does. -/
 theorem WfTypeDeclaration.fresh {sig : Signature} {decl : TypeDeclaration} :
     WfTypeDeclaration sig decl → ∀ e ∈ sig, ∀ D ∈ decl.names, D ∉ e.names
   | .data _ _ _ _ _ _ h => h
   | .codata _ _ _ _ _ _ h => h
 
-/-- The type declaration that ends a well-formed signature is well formed in the signature before
-it, and names each of its types once. -/
 theorem WfSig.typeDeclaration_inv {decl : TypeDeclaration} {sig : Signature} :
     WfSig (.typeDeclaration decl :: sig) → WfTypeDeclaration sig decl ∧ decl.names.Nodup
   | .typeDeclaration h hn _ => ⟨h, hn⟩
   | .lifting h _ _ => ⟨h, List.pairwise_singleton _ _⟩
 
-/-- The last entry of a well-formed signature introduces names that no entry before it does. -/
 theorem WfSig.fresh {e : Entry} {sig : Signature} :
     WfSig (e :: sig) → ∀ e' ∈ sig, ∀ n ∈ e.names, n ∉ e'.names
   | .constantDefinition _ h, e', he', n, hn => by

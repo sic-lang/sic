@@ -8,8 +8,8 @@ import Sic.Core.Syntax.Signature
 /-!
 # Absence of the Erased Variables
 
-The absence of annex 19 of RFC 36: a variable whose grade is in a set of grades `S` does not occur
-in the erasure by `S` of a term checked in a mode whose uses `S` does not erase.
+This module proves the absence of annex 19 of RFC 36: a variable whose grade is in a set of grades
+`S` does not occur in the erasure by `S` of a term checked in a mode whose uses `S` does not erase.
 The property is one of the usage, stated on the erasure, which reads no judgment: the erasure
 follows the grades of the signature and of the terms alone, so that the property is with the usage,
 and the erasure and the evaluation of its target language import no judgment.
@@ -21,15 +21,11 @@ namespace Sic.Core
 
 open Sic.Grading Sic.Math
 
-/-- A term of the target language transported along an equality of the sizes of its scope has the
-occurrences of the term, at the transported indices. -/
 theorem Target.occurs_cast {n n' : Nat} (h : n = n') (M : Target n) (y : Fin n') :
     (h ▸ M).Occurs y → M.Occurs (y.cast h.symm) := by
   subst h
   exact id
 
-/-- A variable occurs in the erasure of branches when it occurs, as an old variable of the scope
-of a branch, in the erasure of the term of this branch. -/
 theorem Branches.occurs_erase {sig : Signature} {S : Set Grade} [DecidablePred (· ∈ S)] {k : Nat}
     {Γ : Scope} (hΓ : Γ.FirstOrder) {x : Fin Γ.length} (r : Grade) : (us : Branches k Γ) →
       (ws : List (List RecursiveResult)) → (fs : List (List Parameter)) →
@@ -45,7 +41,6 @@ theorem Branches.occurs_erase {sig : Signature} {S : Set Grade} [DecidablePred (
       obtain ⟨i, a', b', u', hu, ho⟩ := Branches.occurs_erase hΓ r us ws.tail fs.tail h
       exact ⟨i + 1, a', b', u', hu, ho⟩
 
-/-- The grades extended by the variables of a telescope give each old variable its grade. -/
 theorem _root_.Sic.Grading.GradeVector.extendParams_addNat {Γ : Scope} (γ : GradeVector Γ.length)
     (r : Grade) :
     (ps : List Parameter) → (x : Fin Γ.length) →
@@ -61,9 +56,6 @@ theorem _root_.Sic.Grading.GradeVector.extendParams_addNat {Γ : Scope} (γ : Gr
     rw [he]
     exact h
 
-/-- A variable occurs in the erasure of the branches of a corecursor when it occurs, as an old
-variable of the scope of a branch whose grade is not erased, in the erasure of the term of this
-branch. -/
 theorem DestructorBranches.occurs_erase {sig : Signature} {S : Set Grade} [DecidablePred (· ∈ S)]
     {k : Nat} {Γ : Scope} (hΓ : Γ.FirstOrder) {x : Fin Γ.length} :
     (vs : DestructorBranches k Γ) → (ps : List Grade) → (ks : List Resumption) →
@@ -105,7 +97,6 @@ theorem DestructorBranches.occurs_erase {sig : Signature} {S : Set Grade} [Decid
       rw [List.getElem?_tail] at hp
       exact ⟨i + 1, b', c', v', p', hv, hp, hpS, ho⟩
 
-/-- The branch at a position of the branches of the destructors is before their end. -/
 theorem DestructorBranches.lt_length_of_get {k : Nat} {Γ : Scope} :
     {vs : DestructorBranches k Γ} → {i : Nat} →
       {a : Σ n m a, Term k (((Γ.extend n).extend m).extend a)} → vs.get i = some a →
@@ -115,8 +106,6 @@ theorem DestructorBranches.lt_length_of_get {k : Nat} {Γ : Scope} :
   | .cons _ _ _ _ vs, _ + 1, _, h =>
     Nat.succ_lt_succ (DestructorBranches.lt_length_of_get (vs := vs) h)
 
-/-- The grades extended by the variables of two telescopes, one after the other, give each old
-variable its grade. -/
 theorem _root_.Sic.Grading.GradeVector.extendParams_extendParams_addNat {Γ : Scope}
     (γ : GradeVector Γ.length) (r₁ r₂ : Grade) (ps₁ ps₂ : List Parameter) (x : Fin Γ.length) :
     (γ.extendParams r₁ ps₁).extendParams r₂ ps₂
@@ -131,8 +120,6 @@ theorem _root_.Sic.Grading.GradeVector.extendParams_extendParams_addNat {Γ : Sc
       omega)
   rw [he, GradeVector.extendParams_addNat, GradeVector.extendParams_addNat]
 
-/-- The grades extended by a grade for each variable of a telescope give each old variable its
-grade. -/
 theorem _root_.Sic.Grading.GradeVector.extendGrades_addNat {Γ : Scope} (γ : GradeVector Γ.length)
     (g : Nat → Grade) :
     (ps : List Parameter) → (x : Fin Γ.length) →
@@ -149,7 +136,6 @@ theorem _root_.Sic.Grading.GradeVector.extendGrades_addNat {Γ : Scope} (γ : Gr
     rw [he]
     exact h
 
-/-- The grades extended by a grade for each recursive result give each old variable its grade. -/
 theorem _root_.Sic.Grading.GradeVector.extendResults_addNat {Γ : Scope} (γ : GradeVector Γ.length)
     (e : Nat → Grade) : (ns : List (Nest Name)) → (ps : List Parameter) → (x : Fin Γ.length) →
       γ.extendResults e ns ps ((x.addNat (Telescope.nestResultParams ns ps).length).cast
@@ -159,7 +145,6 @@ theorem _root_.Sic.Grading.GradeVector.extendResults_addNat {Γ : Scope} (γ : G
   | .plain :: ns, _ :: ps, x => extendResults_addNat γ (fun l => e (l + 1)) ns ps x
   | [], _, _ | .direct _ :: _, [], _ | .inst _ :: _, [], _ | .plain :: _, [], _ => rfl
 where
-  /-- A recursive result before the others shifts the old variables by one. -/
   extendResults_addNat_cons {Γ : Scope} {n : Nat} {δ : GradeVector (Γ.extend (n + 1)).length}
       {γ : GradeVector Γ.length}
       (h : ∀ x : Fin Γ.length, δ ((x.succ.addNat n).cast (Scope.length_extend (.var :: Γ) _).symm) =
@@ -172,8 +157,6 @@ where
     rw [he]
     exact h x
 
-/-- The grades extended by a grade for each field, then for each recursive result, as in the scope
-of a branch of a recursor, give each old variable its grade. -/
 theorem _root_.Sic.Grading.GradeVector.extendGrades_extendResults_addNat {Γ : Scope}
     (γ : GradeVector Γ.length) (g e : Nat → Grade) (ns : List (Nest Name)) (ps : List Parameter)
     (x : Fin Γ.length) :
@@ -191,10 +174,9 @@ theorem _root_.Sic.Grading.GradeVector.extendGrades_extendResults_addNat {Γ : S
 
 mutual
 
-/--
-A variable whose grade is in `S` does not occur in the erasure by `S` of a term checked in a mode
-`m` whose uses `S` does not erase, in a signature whose names are distinct, so that the usage and
-the erasure of a constructor read the grades of its fields in the same declaration.
+/-- The absence of the erased variables of a term.
+The names of the signature are distinct, so that the usage and the erasure of a constructor read the
+grades of its fields in the same declaration.
 Its counterpart in ADE is for `S^{𝟙ᵐ}`.
 RFC: `\mathsf{absent}_S`
 
@@ -285,9 +267,6 @@ theorem Usage.absent {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope
           hS.mul _ _ hpS hpδ) ho
   | .sub h hle, hx, ho => Usage.absent hd hS hΓ h (hS.le _ _ (hle x) hx) ho
 
-/-- A variable whose grade is in `S` does not occur in the erasure by `S` of the arguments of a
-telescope checked in a mode `m` whose uses `S` does not erase, each at the parameter of its
-entry. -/
 theorem UsageArgs.absent {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope}
     {m : Mode} {S : Set Grade} [DecidablePred (· ∈ S)] (hS : ErasesUncounted m S)
     (hΓ : Γ.FirstOrder) {x : Fin Γ.length} {ps : List Parameter} {γ : GradeVector Γ.length}
@@ -310,10 +289,6 @@ theorem UsageArgs.absent {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : S
       rw [Grade.modality.semiring.add_comm] at hx'
       exact UsageArgs.absent hd hS hΓ hts (hS.add _ _ hx') ho
 
-/-- A variable whose grade, times `r`, is in `S` does not occur in the erasure by `S` of the
-arguments of a telescope checked in the mode `m ⊙ r`, where `S` does not erase the uses of the mode
-`m`, each at the parameter of its entry whose grade is multiplied by `r`: the state of a
-corecursor. -/
 theorem UsageArgs.absent_mul {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope}
     {m m' : Mode} {S : Set Grade} [DecidablePred (· ∈ S)] (hS : ErasesUncounted m S)
     (hΓ : Γ.FirstOrder) {x : Fin Γ.length} {r : Grade} (hm : m ⊙ r = m') {ps : List Parameter}

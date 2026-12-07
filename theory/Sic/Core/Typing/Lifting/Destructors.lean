@@ -14,16 +14,17 @@ import Sic.Core.Typing.Signature
 /-!
 # Typing of the Destructors Lifted
 
-The destructors of the lifting of a codata type of annex 13 of RFC 36 are destructors of the sort of
-the lifting, in the context of a typed lifting, when the type that they lift is a codata type of a
-well-formed signature without recursive destructor, and the level of its sort is below the level of
-the sort of the lifting.
+This module proves that the destructors of the lifting of a codata type of annex 13 of RFC 36 are
+destructors of the sort of the lifting, in the context of a typed lifting, when the type that they
+lift is a codata type of a well-formed signature without recursive destructor, and the level of its
+sort is below the level of the sort of the lifting.
 
 The destructors lifted are those of the type at the observations of a term `t` of an instance of it
 at variables, which the lifting takes as its parameter `y`: the arguments of a destructor, at these
 observations, are a telescope of the context of `t`, and so are they, renamed and used more, in the
-context of the lifting; its result, at these observations, is a type of which the observation of `t`
-by the destructor is a term, so that its lifting at this observation is a type.
+context of the lifting.
+Its result, at these observations, is a type of which the observation of `t` by the destructor is a
+term, so that its lifting at this observation is a type.
 
 The proof is by structural recursion on the destructors that are lifted, as the relation of their
 lifting is: each destructor lifted extends the context of the lifting by a second-order variable,
@@ -42,9 +43,10 @@ open Sic.Grading
 
 variable {sig : Signature} {k : Nat}
 
-/-! ## Telescopes in a Sort -/
+/-! ## Telescopes in a Sort
 
-/-- A telescope in a sort is a telescope in each sort that bounds it. -/
+A telescope in a sort is a telescope in each sort that bounds it. -/
+
 theorem WfTelescope.mono {Γ : Scope} {κ κ' : Universe k} (hκ : κ ≼ κ') :
     {ps : List Parameter} → {ctx : Context k Γ} → {Θ : Telescope k Γ ps} →
       WfTelescope sig ctx Θ κ → WfTelescope sig ctx Θ κ'
@@ -52,10 +54,11 @@ theorem WfTelescope.mono {Γ : Scope} {κ κ' : Universe k} (hκ : κ ≼ κ') :
   | _, _, _, .cons hA hκ₁ hΘ hp =>
     .cons hA (Universe.preorder.trans hκ₁ hκ) (WfTelescope.mono (Γ := .var :: Γ) hκ hΘ) hp
 
-/-! ## Telescopes Used More -/
+/-! ## Telescopes Used More
 
-/-- A telescope in a sort, whose entries are used `r` times more, is a telescope in this sort: an
-entry without use at run time stays one. -/
+A telescope whose entries are used more stays a telescope of its sort, and extends a context with
+the same types. -/
+
 theorem WfTelescope.scale {Γ : Scope} {κ : Universe k} (r : Grade) :
     {ps : List Parameter} → {ctx : Context k Γ} → {Θ : Telescope k Γ ps} →
       WfTelescope sig ctx Θ κ → WfTelescope sig ctx (Θ.scale r) κ
@@ -64,15 +67,12 @@ theorem WfTelescope.scale {Γ : Scope} {κ : Universe k} (r : Grade) :
     .cons hA hκ₁ (WfTelescope.scale (Γ := .var :: Γ) r hΘ)
       (fun h => Mode.mul_mode_ne_oneOne r _ (hp h))
 
-/-- A term of a scope extended by as many variables, one more of which is in the scope. -/
 theorem Term.cast_extend_succ {Γ : Scope} {n m : Nat} (h' : n = m) (h : n + 1 = m + 1)
     (B : Term k (Γ.extend (n + 1))) :
     (h ▸ B : Term k (Γ.extend (m + 1))) = (h' ▸ B : Term k (Scope.extend (.var :: Γ) m)) := by
   subst h'
   rfl
 
-/-- A term of a sort in a context extended by a telescope is one in the context extended by the
-telescope whose entries are used `r` times more, which has the same types. -/
 theorem HasType.append_scale {Γ : Scope} (r : Grade) {κ : Universe k} :
     {ps : List Parameter} → {ctx : Context k Γ} → {Θ : Telescope k Γ ps} →
       {B : Term k (Γ.extend ps.length)} →
@@ -85,16 +85,16 @@ theorem HasType.append_scale {Γ : Scope} (r : Grade) {κ : Universe k} :
     rw [Term.cast_extend_succ h' h B]
     exact HasType.append_scale (Γ := .var :: Γ) r h' hB
 
-/-! ## Observation of a Term -/
+/-! ## Observation of a Term
+
+The observation of a term by a destructor, as an abstraction over the variables of its telescope, is
+a term of its result. -/
 
 variable {decl : TypeDeclaration} {D : Name}
   {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
   {ls : List (Level k)} {ps : List Grade} {hqp : Instance.AsMany decl.sorts decl.grades qs ps}
   {hl : ls.length = decl.levels}
 
-/-- The observation of a term of an instance of a codata type by a destructor, as an abstraction
-over the variables of its telescope, is a term of its result, in the context extended by this
-telescope, both at the observations of the term by the destructors before it. -/
 theorem HasType.observation (hT : sig.HasCodataType D decl T)
     (hadm : decl.constraint hqp.inst) {Γ : Scope} {ctx : Context k Γ}
     {as : InstanceArgs k Γ decl.scope} {t : Term k Γ}
@@ -123,30 +123,28 @@ theorem HasType.observation (hT : sig.HasCodataType D decl T)
     Term.instantiate_bound_rename] at h
   exact h
 
-/-! ## Sort and Names of a Lifting -/
+/-! ## Sort and Names of a Lifting
 
-/-- A level below a level is below this level joined to others. -/
+The level of the sort of a lifting is that of the type lifted joined to the levels of the motives,
+so that it bounds every level below that of the type. -/
+
 theorem Level.le_joins {l' : Level k} :
     (ls : List (Level k)) → (l : Level k) → l' ≤ l → l' ≤ l.joins ls
   | [], _, h => h
   | l₁ :: ls, l, h =>
     Level.le_joins ls (.max l l₁) fun ρ => Nat.le_trans (h ρ) (Nat.le_max_left _ _)
 
-/-! ## Typing of the Destructors Lifted -/
+/-! ## Typing of the Destructors Lifted
 
-/-- The grade of the result of a destructor of a lifting whose motives are propositions has no use
-at run time. -/
+The destructors lifted are destructors of the sort of the lifting, whose grades have no use at run
+time when the motives are propositions. -/
+
 theorem Lifting.resultGrade_prop_mode (p : Grade) :
     (Lifting.resultGrade .prop p).mode ≠ .oneOne :=
   Mode.mul_zeroOne_grade_mode_ne_oneOne p.mode
 
-/-- The destructors of a codata type of a well-formed signature, none of which is recursive, at an
-instance that its constraint admits, lifted at a term of this instance at variables that a typed
-renaming of its parameters gives, are destructors of the lifting of the type, in the sort of the
-lifting, whose level is above the level of the sort of the type, in the context of a typed lifting
-whose motives have the quality of the lifting, and which lifts no type of a block.
-The destructors are the last ones of the type `T`, at the observations of the term by those before
-them, as `link` states. -/
+/-- The destructors are the last ones of the type `T`, at the observations of the term by those
+before them, as `link` states. -/
 theorem Destructors.Lifts.wfDestructors {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {S : List Nat}
     {ns₀ : List Name}

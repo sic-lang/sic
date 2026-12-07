@@ -13,9 +13,9 @@ import Sic.Core.Typing.Signature
 /-!
 # Typing of the Liftings
 
-The typing of the liftings of annex 13 of RFC 36, which annex 15 states: the lifting of a codata
-type without recursive destructor of a well-formed signature is a well-formed type declaration in
-this signature, when each parameter at which the type is lifted is a type.
+This module proves the typing of the liftings of annex 13 of RFC 36, which annex 15 states: the
+lifting of a codata type without recursive destructor of a well-formed signature is a well-formed
+type declaration in this signature, when each parameter at which the type is lifted is a type.
 
 The parameters of the lifting form a context, since the lifting of the parameters of the type in
 them is typed, and its destructors, those of the type lifted at the parameter `y`, are destructors
@@ -37,9 +37,7 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-- The lifting of a codata type without recursive destructor of a well-formed signature, at
-parameters each of which is a type, is a well-formed type declaration in this signature, when no
-entry of the signature introduces its name.
+/-- The well-formedness of the lifting of a codata type.
 RFC: `\mathsf{lift}_\vdash` -/
 theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : TypeDeclaration}
     (hd : .typeDeclaration decl ∈ sig) {F : Name} {S : List Nat} {ns : List Name}
@@ -113,9 +111,6 @@ theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : T
     exact (Destructors.Lifts.sublist
       (hb ⟨fun _ => .type, fun _ => .unrestrictedUnrestricted⟩)).nodup hc
 
-/-- A type declaration of a well-formed signature one of whose types has the name of a lifting is
-the lifting of a type of a type declaration of the signature, with the destructors of this type
-lifted. -/
 theorem WfSig.lifting_inv {E : TypeDeclaration} {F : Name} {S : List Nat} :
     {sig : Signature} → WfSig sig → .typeDeclaration E ∈ sig → Lifting.name F S ∈ E.names →
       ∃ (decl : TypeDeclaration) (F' : Name) (S' : List Nat) (ns : List Name)
@@ -135,8 +130,7 @@ theorem WfSig.lifting_inv {E : TypeDeclaration} {F : Name} {S : List Nat} :
       exact ⟨decl, F', S', ns, body, rfl, List.mem_cons_of_mem _ hd,
         hl.extend (List.subset_cons_self _ _)⟩
 
-/-- A well-formed signature holds the lifting that it declares of a type of one of its type
-declarations: the destructors with which it declares this lifting are those of the type lifted.
+/-- A well-formed signature holds the liftings that it declares.
 RFC: `\mathsf{sig}_{\uparrow}` -/
 theorem WfSig.lifts {sig : Signature} (h : WfSig sig) {decl : TypeDeclaration}
     (hd : .typeDeclaration decl ∈ sig) {D : Name} (hD : D ∈ decl.names) {S : List Nat}
@@ -155,9 +149,6 @@ theorem WfSig.lifts {sig : Signature} (h : WfSig sig) {decl : TypeDeclaration}
   obtain rfl := TypeDeclaration.lifting_body he
   exact ⟨T, hT, hn, hb⟩
 
-/-- A type declaration of a well-formed signature one of whose types has the name of a lifting is
-the lifting of a type of a type declaration of the signature before it, with the destructors of
-this type lifted in the signature before it. -/
 theorem WfSig.lifting_inv_before {E : TypeDeclaration} {F : Name} {S : List Nat}
     {sig₁ : Signature} :
     (pre : Signature) → WfSig (pre ++ .typeDeclaration E :: sig₁) → Lifting.name F S ∈ E.names →
@@ -172,9 +163,8 @@ theorem WfSig.lifting_inv_before {E : TypeDeclaration} {F : Name} {S : List Nat}
   | _ :: pre, h, hn =>
     WfSig.lifting_inv_before pre (Presuppositions.tail presuppositions h) hn
 
-/-- A well-formed signature declares each of its liftings after the type that it lifts and the
-destructors that it lifts: the rule of the liftings asks for the declaration of the type in the
-signature before the lifting, and for these destructors, lifted in it.
+/-- A well-formed signature declares each of its liftings after the type and the destructors that it
+lifts.
 RFC: `\mathsf{order}_\Sigma` -/
 theorem WfSig.liftsInOrder {sig : Signature} (h : WfSig sig) : sig.LiftsInOrder := by
   intro pre sig₁ decl D S ns body he hd hD

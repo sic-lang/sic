@@ -7,8 +7,9 @@ import Sic.Core.Syntax.Signature
 /-!
 # Usage Along the Signatures
 
-The judgments of usage of annex 17 of RFC 36 hold in every signature that has the entries of theirs:
-the usage reads its signature only by the entries that it has, the constants, the declared types,
+This module proves that the judgments of usage of annex 17 of RFC 36 hold in every signature that
+has the entries of theirs.
+The usage reads its signature only by the entries that it has, the constants, the declared types,
 the data types and the codata types, so that a signature with more entries gives the same premises.
 
 The judgment `⊢ Σ ▶` checks the body of each constant definition in the signature before it, while
@@ -31,14 +32,12 @@ structure UsageStableUnderExtension : Prop where
   RFC: `\mathsf{ext}_{▶}.t` -/
   usage : ∀ {sig sig' : Signature} {k : Nat} {Γ : Scope} {γ : GradeVector Γ.length} {m : Mode}
     {t : Term k Γ}, sig ⊆ sig' → Usage sig γ m t → Usage sig' γ m t
-  /-- Arguments of a telescope use their variables in the same way in a signature with more
-  entries.
+  /-- Arguments of a telescope use their variables in the same way in a signature with more entries.
   RFC: `\mathsf{ext}_{▶}.\bar t` -/
   usageArgs : ∀ {sig sig' : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter}
     {γ : GradeVector Γ.length} {m : Mode} {ts : Args k Γ ps},
     sig ⊆ sig' → UsageArgs sig γ m ts → UsageArgs sig' γ m ts
-  /-- Arguments of an instance use their variables in the same way in a signature with more
-  entries.
+  /-- Arguments of an instance use their variables in the same way in a signature with more entries.
   RFC: `\mathsf{ext}_{▶}.\bar a` -/
   usageInstanceArgs : ∀ {sig sig' : Signature} {k : Nat} {Γ Δ : Scope} {γ : GradeVector Γ.length}
     {m : Mode} {ζ : GradeVector Δ.length} {as : InstanceArgs k Γ Δ},
@@ -99,8 +98,6 @@ where
     | .cons hA hΘ => .cons (usage hs hA) (usageTelescope hs hΘ)
     | .sub h hle => .sub (usageTelescope hs h) hle
 
-/-- The body of each constant definition of a well-used signature uses no variable, in the mode of
-the definition, in the whole signature, which has the entries of the signature before it. -/
 theorem UsageSig.constantDefinition_usage {sig : Signature} (hu : UsageSig sig)
     {d : ConstantDefinition} (hd : .constantDefinition d ∈ sig) (ι : Instance d.sorts d.grades) :
     Usage sig 𝟘ᶜ d.mode (d.body ι) := by

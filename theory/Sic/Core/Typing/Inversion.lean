@@ -8,10 +8,10 @@ import Sic.Core.Typing.Presuppositions
 /-!
 # Inversion
 
-The inversion of the rules `(var_X)` and `(D)` of annex 15 of RFC 36: a typing of an application of
-a second-order variable, or of an instance of a declared type, has the premises of its rule, since
-the rule of its term and the rule `(conv)`, which keeps the term and its premises, are the only ones
-that conclude it.
+This module proves the inversion of the rules `(var_X)` and `(D)` of annex 15 of RFC 36: a typing of
+an application of a second-order variable, or of an instance of a declared type, has the premises of
+its rule, since the rule of its term and the rule `(conv)`, which keeps the term and its premises,
+are the only ones that conclude it.
 The proof is by the induction on the derivations, `Derivations.induction`, through the premise of
 `(conv)`.
 
@@ -33,9 +33,7 @@ open Sic.Grading
 
 variable {sig : Signature} {k : Nat}
 
-/-- An application of a second-order variable that has a type is typed by `(var_X)`: the variable is
-in the context with a telescope, and the arguments are arguments of this telescope.
-Its counterpart in ADE is for the applications.
+/-- Its counterpart in ADE is for the applications.
 
 ADE: [`inversion-app`][ADE], in `Definition/Typed/Inversion.agda`. -/
 theorem HasType.secondOrder_inv {Γ : Scope} {ctx : Context k Γ} {ps : List Parameter}
@@ -45,7 +43,6 @@ theorem HasType.secondOrder_inv {Γ : Scope} {ctx : Context k Γ} {ps : List Par
       ctx.SecondOrderIn X Θ A ∧ HasArgs sig ctx ts Θ :=
   go h rfl
 where
-  /-- The inversion, by induction on the derivation of a term equal to the application. -/
   go {Γ : Scope} {ctx : Context k Γ} {ps : List Parameter} {ψ : ResultOwnership Grade ps.length}
       {X : Var Γ (.secondOrder ps ψ)} {ts : Args k Γ ps} : {t B : Term k Γ} →
       HasType sig ctx t B → t = .var X ts →
@@ -68,9 +65,7 @@ where
       intros; cases ‹_ = _›
     all_goals intros; trivial
 
-/-- An instance of a declared type that has a type is typed by `(D)`: the signature has the declared
-type, whose constraint admits the instance, and the arguments are arguments of its parameters.
-Its counterpart in ADE is for the types of functions and of pairs.
+/-- Its counterpart in ADE is for the types of functions and of pairs.
 
 ADE: [`inversion-ΠΣ-U`][ADE], in `Definition/Typed/Inversion/Primitive.agda`. -/
 theorem HasType.inst_inv {Γ Δ : Scope} {ctx : Context k Γ} {D : Name} {qs : List Quality}
@@ -85,7 +80,6 @@ theorem HasType.inst_inv {Γ Δ : Scope} {ctx : Context k Γ} {D : Name} {qs : L
           ((decl.params hqp.inst).substLevels (ls.getFin hl)) :=
   go h rfl
 where
-  /-- The inversion, by induction on the derivation of a term equal to the instance. -/
   go {Γ Δ : Scope} {ctx : Context k Γ} {D : Name} {qs : List Quality} {ls : List (Level k)}
       {ps : List Grade} {as : InstanceArgs k Γ Δ} : {t B : Term k Γ} →
       HasType sig ctx t B → t = .inst D qs ls ps as →
@@ -119,8 +113,6 @@ where
       intros; cases ‹_ = _›
     all_goals intros; trivial
 
-/-- An instance of a type of a type declaration of the signature, which has a type, has the
-premises of the rule `(D)` at this type declaration, the only one that declares its name. -/
 theorem HasType.inst_inv_of_mem {Γ : Scope} {ctx : Context k Γ} {decl : TypeDeclaration} {D : Name}
     {qs : List Quality} {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ decl.scope}
     {B : Term k Γ} (h : HasType sig ctx (.inst D qs ls ps as) B)

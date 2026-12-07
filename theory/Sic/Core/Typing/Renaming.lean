@@ -5,26 +5,28 @@ public import Sic.Core.Typing.Lifted
 /-!
 # Renaming of the Typing
 
-The judgments of typing and of equality of annex 15 of RFC 36 are stable under the typed renamings
-`Σ; Γ ⊢ α : Δ`: a judgment in the context `Δ` holds, renamed by `α`, in the context `Γ`, whose
-declarations give each variable of `Δ` its type, renamed.
+This module proves that the judgments of typing and of equality of annex 15 of RFC 36 are stable
+under the typed renamings `Σ; Γ ⊢ α : Δ`: a judgment in the context `Δ` holds, renamed by `α`, in
+the context `Γ`, whose declarations give each variable of `Δ` its type, renamed.
 
 A renaming is the substitution of the second order `Ren.toSubst`, and the typed renamings are a
 family of substitutions that `Subst.Liftable` accepts: a typed renaming lifted under variables gives
 each variable a variable, declared with its type, substituted, so that the rule `(var_x)` types it.
 
-ADE weaken by the renamings that keep the order of the variables, [`ρ ∷ Δ ⊇ Γ`][ADE]; here the
-renamings are all those that the context types.
+ADE weaken by the renamings that keep the order of the variables, [`ρ ∷ Δ ⊇ Γ`][ADE].
+Here the renamings are all those that the context types.
 -/
 
 @[expose] public section
 
 namespace Sic.Core
 
-/-! ## Typed Renamings -/
+/-! ## Typed Renamings
 
-/-- `Σ; Γ ⊢ α : Δ`: the renaming `α` of the scope `Δ` in the scope `Γ` is typed, the context `Γ`
-being well formed and declaring the image of each variable of `Δ` with its type, renamed.
+A typed renaming gives each variable of its scope a variable declared with its type, renamed, and
+the typed renamings are closed under the weakening, the composition and the lift. -/
+
+/-- `Σ; Γ ⊢ α : Δ`: the renaming `α` of the scope `Δ` in the scope `Γ` is typed.
 RFC: `\mathsf{ren}_\vdash`
 
 ADE: [`_»_∷ʷ_⊇_`][ADE], in `Definition/Typed/Weakening.agda`. -/
@@ -47,10 +49,7 @@ def TypedRen.Base (sig : Signature) {k : Nat} {Γ Δ : Scope} (ctx' : Context k 
     (ctx : Context k Δ) : Prop :=
   ∃ α : Ren Γ Δ, TypedRen sig ctx' α ctx ∧ ∀ {a} (x : Var Δ a), θ x = Var.eta (α x)
 
-/-- A typed renaming lifted under variables gives each variable the abstraction of a variable,
-declared with its type, substituted.
-
-ADE: [`wkIndex`][ADE], in `Definition/Typed/Weakening.agda`. -/
+/-- ADE: [`wkIndex`][ADE], in `Definition/Typed/Weakening.agda`. -/
 theorem TypedRen.Base.lifted {Γ Δ : Scope} {ctx' : Context k Γ} {θ : Subst k Γ Δ}
     {ctx : Context k Δ} :
     Subst.Lifted (@TypedRen.Base sig k) ctx' @θ ctx →
@@ -63,7 +62,6 @@ theorem TypedRen.Base.lifted {Γ Δ : Scope} {ctx' : Context k Γ} {θ : Subst k
       | .zero => by rw [Term.subst_lift_rename_weaken]; exact .zero
       | .succVar hx => by rw [Term.subst_lift_rename_weaken]; exact .succVar (hv hx)⟩
 
-/-- The typed renamings give what the stability of the typing asks of a family of substitutions. -/
 theorem TypedRen.liftable : Subst.Liftable sig (@TypedRen.Base sig k) :=
   .ofSecondOrderIn (fun ⟨_, h, _⟩ => h.wfCtx)
     (fun ⟨α, h, hθ⟩ hX => ⟨α _, hθ _, by
@@ -74,17 +72,12 @@ theorem TypedRen.liftable : Subst.Liftable sig (@TypedRen.Base sig k) :=
       rw [Term.var_subst_of (hθ x)]
       exact .var hctx (hv hx))
 
-/-- The renaming of a context in the context extended by a variable is typed, when the context
-extended is well formed.
-
-ADE: [`step`][ADE], in `Definition/Typed/Weakening.agda`. -/
+/-- ADE: [`step`][ADE], in `Definition/Typed/Weakening.agda`. -/
 theorem TypedRen.weaken {Γ : Scope} {ctx : Context k Γ} {B : Term k Γ} (h : WfCtx sig (ctx.var B)) :
     TypedRen sig (ctx.var B) Ren.weaken ctx :=
   ⟨h, .succVar, .succVar⟩
 
-/-- Two typed renamings compose.
-
-ADE: [`_•ₜ_`][ADE], in `Definition/Typed/Weakening.agda`. -/
+/-- ADE: [`_•ₜ_`][ADE], in `Definition/Typed/Weakening.agda`. -/
 theorem TypedRen.comp {Γ Δ Ξ : Scope} {ctx₁ : Context k Γ} {ctx₂ : Context k Δ}
     {ctx₃ : Context k Ξ} {α₁ : Ren Γ Δ} {α₂ : Ren Δ Ξ} (h₁ : TypedRen sig ctx₁ α₁ ctx₂)
     (h₂ : TypedRen sig ctx₂ α₂ ctx₃) : TypedRen sig ctx₁ (fun x => α₁ (α₂ x)) ctx₃ :=
@@ -96,9 +89,7 @@ theorem TypedRen.comp {Γ Δ Ξ : Scope} {ctx₁ : Context k Γ} {ctx₂ : Conte
       ← Term.rename_rename_of (Ren.liftN_comp_of _ (α₁ := α₁) (α₂ := α₂) (fun _ => rfl))]
     exact h₁.secondOrderIn (h₂.secondOrderIn hX)⟩
 
-/-- A typed renaming lifted under a variable, whose type, renamed, is a type.
-
-ADE: [`lift`][ADE], in `Definition/Typed/Weakening.agda`. -/
+/-- ADE: [`lift`][ADE], in `Definition/Typed/Weakening.agda`. -/
 theorem TypedRen.lift {Γ Δ : Scope} {ctx' : Context k Γ} {α : Ren Γ Δ} {ctx : Context k Δ}
     {A : Term k Δ} (h : TypedRen sig ctx' α ctx) (hA : WfType sig ctx' (A.rename α)) :
     TypedRen sig (ctx'.var (A.rename α)) (Ren.lift α) (ctx.var A) :=
@@ -123,7 +114,10 @@ theorem TypedRen.lift {Γ Δ : Scope} {ctx' : Context k Γ} {α : Ren Γ Δ} {ct
         ← Term.rename_rename_of (Ren.liftN_comp_of _ (α₁ := Ren.weaken) (α₂ := α) (fun _ => rfl))]
       exact .succVar (h.secondOrderIn hX)⟩
 
-/-! ## Stability of the Typing -/
+/-! ## Stability of the Typing
+
+The stability of each judgment in a context under the typed renamings is a field of
+`StableUnderRenaming`. -/
 
 /-- The judgments in a context are stable under the typed renamings of the context.
 
