@@ -7,9 +7,10 @@ public import Sic.Core.Substitution.Rules
 /-!
 # Nesting of the Renamed Types
 
-A renaming keeps the nesting of a type of annex 08 of RFC 36, at the nestings of the variables that
-it renames, and so the nestings of the fields of a block, whose variables have no position: the
-fields after a recursive field, which do not depend on it, are renamed under it.
+This module states that a renaming keeps the nesting of a type of annex 08 of RFC 36, at the
+nestings of the variables that it renames, and so the nestings of the fields of a block, whose
+variables have no position: the fields after a recursive field, which do not depend on it, are
+renamed under it.
 A variable of a scope keeps its nesting under new variables, which have no position.
 A type keeps its nesting when levels replace its level variables, since the nesting does not read
 the levels, and so do the variables of the scope of a destructor.
@@ -23,7 +24,6 @@ namespace Sic.Core
 
 variable {k : Nat} {α : Type}
 
-/-- The nestings of the variables that a renaming renames stay theirs under a new entry. -/
 theorem Nesting.lift_rename {Γ Δ : Scope} {e₀ : Scope.Entry} {ρ : Ren Γ Δ} {ν : Nesting α Δ}
     {ν' : Nesting α Γ} (h : ∀ (e : Scope.Entry) (x : Var Δ e), ν' (ρ x) = ν x) :
     ∀ (e : Scope.Entry) (x : Var (e₀ :: Δ) e),
@@ -33,7 +33,6 @@ theorem Nesting.lift_rename {Γ Δ : Scope} {e₀ : Scope.Entry} {ρ : Ren Γ Δ
     | .zero => rfl
     | .succ x => h _ x
 
-/-- The nestings of the variables that a renaming renames stay theirs under new variables. -/
 theorem Nesting.liftN_rename :
     {Γ Δ : Scope} → (n : Nat) → {ρ : Ren Γ Δ} → {ν : Nesting α Δ} → {ν' : Nesting α Γ} →
       (∀ (e : Scope.Entry) (x : Var Δ e), ν' (ρ x) = ν x) →
@@ -42,7 +41,6 @@ theorem Nesting.liftN_rename :
   | _, _, 0, _, _, _, h => h
   | _, _, n + 1, _, _, _, h => Nesting.liftN_rename n (Nesting.lift_rename h)
 
-/-- A variable of a scope keeps its nesting under new variables. -/
 theorem Nesting.liftN_weakenN :
     {Γ : Scope} → (n : Nat) → (ν : Nesting α Γ) → {e : Scope.Entry} → (x : Var Γ e) →
       Nesting.liftN n @ν (x.weakenN n) = ν x
@@ -51,7 +49,6 @@ theorem Nesting.liftN_weakenN :
 
 mutual
 
-/-- A renamed type has the nesting of the type, at the nestings of the variables renamed. -/
 theorem Term.nest_rename (mark : Name → Option α) :
     {Γ Δ : Scope} → (ρ : Ren Γ Δ) → {ν : Nesting α Δ} → {ν' : Nesting α Γ} →
       (∀ (e : Scope.Entry) (x : Var Δ e), ν' (ρ x) = ν x) → (A : Term k Δ) →
@@ -69,8 +66,6 @@ theorem Term.nest_rename (mark : Name → Option α) :
   | _, _, _, _, _, _, .transp .. | _, _, _, _, _, _, .propExt ..
   | _, _, _, _, _, _, .coind .. => rfl
 
-/-- Renamed arguments of an instance have the nestings of the arguments, at the nestings of the
-variables renamed. -/
 theorem InstanceArgs.nest_rename (mark : Name → Option α) :
     {Γ Δ Ξ : Scope} → (ρ : Ren Γ Δ) → {ν : Nesting α Δ} → {ν' : Nesting α Γ} →
       (∀ (e : Scope.Entry) (x : Var Δ e), ν' (ρ x) = ν x) → (as : InstanceArgs k Δ Ξ) →
@@ -83,12 +78,10 @@ theorem InstanceArgs.nest_rename (mark : Name → Option α) :
 
 end
 
-/-- A renamed type of a field has the nesting of the type. -/
 theorem Term.blockNest_rename {Γ Δ : Scope} (names : List Name) (ρ : Ren Γ Δ) (A : Term k Δ) :
     (A.rename ρ).blockNest names = A.blockNest names :=
   Term.nest_rename _ ρ (fun _ _ => rfl) A
 
-/-- A renamed telescope has the nestings of the telescope. -/
 theorem Telescope.nest_rename {Γ Δ : Scope} (names : List Name) :
     {ps : List Parameter} → (ρ : Ren Γ Δ) → (Θ : Telescope k Δ ps) →
       (Θ.rename ρ).nest names = Θ.nest names
@@ -97,8 +90,6 @@ theorem Telescope.nest_rename {Γ Δ : Scope} (names : List Name) :
     rw [Telescope.rename, Telescope.nest, Telescope.nest, Term.blockNest_rename,
       Telescope.nest_rename names (Ren.lift ρ) Θ]
 
-/-- Renamed destructors have their results with a position at the same positions, at the nestings
-of the variables renamed. -/
 theorem Destructors.nested_rename :
     {Γ Δ : Scope} → {ns : List Name} → (ρ : Ren Γ Δ) → {ν : Nesting α Δ} → {ν' : Nesting α Γ} →
       (∀ (e : Scope.Entry) (x : Var Δ e), ν' (ρ x) = ν x) → (ds : Destructors k Δ ns) →
@@ -111,7 +102,6 @@ theorem Destructors.nested_rename :
 
 mutual
 
-/-- A type keeps its nesting when levels replace its level variables. -/
 theorem Term.nest_substLevels {k' : Nat} (mark : Name → Option α) (ls' : Fin k → Level k') :
     {Γ : Scope} → {ν : Nesting α Γ} → (A : Term k Γ) →
       (A.substLevels ls').nest mark @ν = A.nest mark @ν
@@ -127,7 +117,6 @@ theorem Term.nest_substLevels {k' : Nat} (mark : Name → Option α) (ls' : Fin 
   | _, _, .equality .. | _, _, .refl ..
   | _, _, .transp .. | _, _, .propExt .. | _, _, .coind .. => by rw [Term.substLevels]; rfl
 
-/-- The arguments of an instance keep their nestings when levels replace their level variables. -/
 theorem InstanceArgs.nest_substLevels {k' : Nat} (mark : Name → Option α)
     (ls' : Fin k → Level k') :
     {Γ Δ : Scope} → {ν : Nesting α Γ} → (as : InstanceArgs k Γ Δ) →
@@ -139,8 +128,6 @@ theorem InstanceArgs.nest_substLevels {k' : Nat} (mark : Name → Option α)
 
 end
 
-/-- The nestings of the variables of the scope of a position are the same at instantiated levels,
-since they read only the scopes. -/
 theorem Destructors.Pos.nesting_substLevels {k' : Nat} (L : Fin k → Level k') {d : Name}
     {p q ς : Grading.Grade} {ps : List Parameter} :
     {Γ : Scope} → {nms : List Name} → {ds : Destructors k Γ nms} → {Ξ : Scope} →
@@ -150,29 +137,28 @@ theorem Destructors.Pos.nesting_substLevels {k' : Nat} (L : Fin k → Level k') 
   | _, _, _, _, _, _, _, .here, _ => rfl
   | _, _, _, _, _, _, _, .there h, ν => h.nesting_substLevels L (Nesting.lift @ν)
 
-/-! ## Substituted Types -/
+/-! ## Substituted Types
 
-/-- The nesting of what a substitution of the first order gives a variable: that of the variable
-it gives, or that of the term. -/
+A substitution of the first order that gives each variable a value of its nesting keeps the nesting
+of a type, and a map of the nestings maps the nesting of a type. -/
+
+/-- The nesting of what a substitution of the first order gives a variable. -/
 def Val.nest {Γ : Scope} {e : Scope.Entry} (mark : Name → Option α) (ν : Nesting α Γ) :
     Val k Γ e → Nest α
   | .var y => ν y
   | .term t => t.nest mark @ν
 
-/-- A renamed value has the nesting of the value, at the nestings of the variables it renames. -/
 theorem Val.nest_rename (mark : Name → Option α) {Γ Δ : Scope} (ρ : Ren Γ Δ) {ν : Nesting α Δ}
     {ν' : Nesting α Γ} (h : ∀ (e : Scope.Entry) (x : Var Δ e), ν' (ρ x) = ν x) {e : Scope.Entry} :
     (v : Val k Δ e) → (v.rename ρ).nest mark @ν' = v.nest mark @ν
   | .var y => h _ y
   | .term t => Term.nest_rename mark ρ h t
 
-/-- A value applied to arguments has the nesting of the value. -/
 theorem Val.nest_apply (mark : Name → Option α) {Γ : Scope} {ν : Nesting α Γ} {e : Scope.Entry} :
     (v : Val k Γ e) → (us : Args k Γ e.params) → (v.apply us).nest mark @ν = v.nest mark @ν
   | .var _, _ => rfl
   | .term _, _ => rfl
 
-/-- A substitution that gives each variable its nesting still does under a new entry. -/
 theorem Subst₀.lift_nest (mark : Name → Option α) {Γ Δ : Scope} {e₀ : Scope.Entry}
     {σ : Subst₀ k Γ Δ} {ν : Nesting α Δ} {ν' : Nesting α Γ}
     (h : ∀ (e : Scope.Entry) (x : Var Δ e), (σ x).nest mark @ν' = ν x) :
@@ -183,7 +169,6 @@ theorem Subst₀.lift_nest (mark : Name → Option α) {Γ Δ : Scope} {e₀ : S
     | .zero => rfl
     | .succ x => (Val.nest_rename mark Ren.weaken (fun _ _ => rfl) (σ x)).trans (h _ x)
 
-/-- A substitution that gives each variable its nesting still does under new variables. -/
 theorem Subst₀.liftN_nest (mark : Name → Option α) :
     {Γ Δ : Scope} → (n : Nat) → {σ : Subst₀ k Γ Δ} → {ν : Nesting α Δ} → {ν' : Nesting α Γ} →
       (∀ (e : Scope.Entry) (x : Var Δ e), (σ x).nest mark @ν' = ν x) →
@@ -194,8 +179,6 @@ theorem Subst₀.liftN_nest (mark : Name → Option α) :
 
 mutual
 
-/-- A substituted type has the nesting of the type, at the nestings of what the substitution gives
-the variables. -/
 theorem Term.nest_subst₀ (mark : Name → Option α) :
     {Γ Δ : Scope} → (σ : Subst₀ k Γ Δ) → {ν : Nesting α Δ} → {ν' : Nesting α Γ} →
       (∀ (e : Scope.Entry) (x : Var Δ e), (σ x).nest mark @ν' = ν x) → (A : Term k Δ) →
@@ -215,7 +198,6 @@ theorem Term.nest_subst₀ (mark : Name → Option α) :
   | _, _, _, _, _, _, .transp .. | _, _, _, _, _, _, .propExt .. | _, _, _, _, _, _, .coind .. => by
     rw [Term.subst₀]; rfl
 
-/-- Substituted arguments of an instance have the nestings of the arguments. -/
 theorem InstanceArgs.nest_subst₀ (mark : Name → Option α) :
     {Γ Δ Ξ : Scope} → (σ : Subst₀ k Γ Δ) → {ν : Nesting α Δ} → {ν' : Nesting α Γ} →
       (∀ (e : Scope.Entry) (x : Var Δ e), (σ x).nest mark @ν' = ν x) →
@@ -227,16 +209,12 @@ theorem InstanceArgs.nest_subst₀ (mark : Name → Option α) :
 
 end
 
-/-- `nest(B[t̄ / Θ])`: a type in which arguments replace the variables of a telescope has the
-nesting of the type, at the nestings of the arguments for these variables. -/
 theorem Term.nest_instantiate (mark : Name → Option α) {Γ : Scope} {ps : List Parameter}
     {ν : Nesting α Γ} (B : Term k (Γ.extend ps.length)) (ts : Args k Γ ps) :
     (B.instantiate ts).nest mark @ν = B.nest mark (fun x => (ts.toSubst₀ x).nest mark @ν) := by
   rw [Term.instantiate_eq_subst₀]
   exact Term.nest_subst₀ mark _ (fun _ _ => rfl) B
 
-/-- The nesting of an instance, mapped by `f`, is that of the nestings of its arguments, each
-mapped by `f`. -/
 theorem Nest.ofArgs_map {β : Type} (f : α → β) (ns : List (Nest α)) :
     (Nest.ofArgs ns).map f = Nest.ofArgs (Nest.mapList f ns) := by
   have hall : ∀ ns : List (Nest α), (Nest.mapList f ns).all Nest.isPlain = ns.all Nest.isPlain := by
@@ -250,7 +228,6 @@ theorem Nest.ofArgs_map {β : Type} (f : α → β) (ns : List (Nest α)) :
   rw [hall]
   split <;> rfl
 
-/-- Nestings mapped by `f` still are under a new entry. -/
 theorem Nesting.lift_map {β : Type} (f : α → β) {Γ : Scope} {e₀ : Scope.Entry} {ν : Nesting α Γ}
     {ν' : Nesting β Γ} (h : ∀ (e : Scope.Entry) (x : Var Γ e), (ν x).map f = ν' x) :
     ∀ (e : Scope.Entry) (x : Var (e₀ :: Γ) e),
@@ -260,7 +237,6 @@ theorem Nesting.lift_map {β : Type} (f : α → β) {Γ : Scope} {e₀ : Scope.
     | .zero => rfl
     | .succ x => h _ x
 
-/-- Nestings mapped by `f` still are under new variables. -/
 theorem Nesting.liftN_map {β : Type} (f : α → β) :
     {Γ : Scope} → (n : Nat) → {ν : Nesting α Γ} → {ν' : Nesting β Γ} →
       (∀ (e : Scope.Entry) (x : Var Γ e), (ν x).map f = ν' x) →
@@ -271,8 +247,6 @@ theorem Nesting.liftN_map {β : Type} (f : α → β) :
 
 mutual
 
-/-- `nest_Λ(A) ↦ f`: the nesting of a type, mapped by `f`, is its nesting where the types of the
-block and the variables hold what `f` gives. -/
 theorem Term.nest_map {β : Type} (f : α → β) (mark : Name → Option α) :
     {Γ : Scope} → {ν : Nesting α Γ} → {ν' : Nesting β Γ} →
       (∀ (e : Scope.Entry) (x : Var Γ e), (ν x).map f = ν' x) → (A : Term k Γ) →
@@ -294,7 +268,6 @@ theorem Term.nest_map {β : Type} (f : α → β) (mark : Name → Option α) :
   | _, _, _, _, .equality .. | _, _, _, _, .refl ..
   | _, _, _, _, .transp .. | _, _, _, _, .propExt .. | _, _, _, _, .coind .. => rfl
 
-/-- The nestings of the arguments of an instance, each mapped by `f`. -/
 theorem InstanceArgs.nest_map {β : Type} (f : α → β) (mark : Name → Option α) :
     {Γ Δ : Scope} → {ν : Nesting α Γ} → {ν' : Nesting β Γ} →
       (∀ (e : Scope.Entry) (x : Var Γ e), (ν x).map f = ν' x) → (as : InstanceArgs k Γ Δ) →

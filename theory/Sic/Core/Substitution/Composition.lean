@@ -5,9 +5,9 @@ public import Sic.Core.Substitution
 /-!
 # Composition of the Substitutions
 
-The composition of the substitutions of annex 09 of RFC 36: the renamings and the substitutions of
-both orders compose, and the substitution `B[t̄ / Θ]` commutes with each of them; a renaming is a
-substitution of the second order, and so is a substitution of the first order.
+This module states the composition of the substitutions of annex 09 of RFC 36: the renamings and the
+substitutions of both orders compose, and the substitution `B[t̄ / Θ]` commutes with each of them; a
+renaming is a substitution of the second order, and so is a substitution of the first order.
 
 ADE compose substitutions of the first order only, in `Definition/Untyped/Properties.agda`.
 -/
@@ -35,7 +35,9 @@ The laws of the second order rely on it, since a substitution of the second orde
 abstraction that it gives each applied variable.
 -/
 
-/-! ### Renamings after Renamings -/
+/-! ### Renamings after Renamings
+
+A renaming after a renaming renames by their composition. -/
 
 theorem Ren.lift_comp_of {Γ Δ Ξ : Scope} {b : Scope.Entry} {α₁ : Ren Γ Δ} {α₂ : Ren Δ Ξ}
     {α₃ : Ren Γ Ξ} (h : ∀ {a} (x : Var Ξ a), α₁ (α₂ x) = α₃ x) :
@@ -166,7 +168,6 @@ theorem DestructorBranches.rename_rename_of {Γ Δ Ξ : Scope} {α₁ : Ren Γ �
 
 end
 
-/-- Renaming destructors by `α₂` then by `α₁` is renaming them by their composition `α₃`. -/
 theorem Destructors.rename_rename_of : {Γ Δ Ξ : Scope} → {ns : List Name} → {α₁ : Ren Γ Δ} →
     {α₂ : Ren Δ Ξ} → {α₃ : Ren Γ Ξ} → (∀ {a} (x : Var Ξ a), α₁ (α₂ x) = α₃ x) →
       (ds : Destructors k Ξ ns) → (ds.rename α₂).rename α₁ = ds.rename α₃
@@ -176,20 +177,20 @@ theorem Destructors.rename_rename_of : {Γ Δ Ξ : Scope} → {ns : List Name} �
       Term.rename_rename_of (Ren.liftN_comp_of _ h) B,
       Destructors.rename_rename_of (Ren.lift_comp_of h) ds]
 
-/-- Renaming a value by `α₂` then by `α₁` is renaming it by their composition `α₃`. -/
 theorem Val.rename_rename_of {Γ Δ Ξ : Scope} {a : Scope.Entry} {α₁ : Ren Γ Δ} {α₂ : Ren Δ Ξ}
     {α₃ : Ren Γ Ξ} (h : ∀ {a} (x : Var Ξ a), α₁ (α₂ x) = α₃ x) :
     (v : Val k Ξ a) → (v.rename α₂).rename α₁ = v.rename α₃
   | .var x => congrArg Val.var (h x)
   | .term t => congrArg Val.term (Term.rename_rename_of h t)
 
-/-- Renaming each variable to itself changes no value. -/
 theorem Val.rename_id_of {Γ : Scope} {a : Scope.Entry} {α : Ren Γ Γ}
     (h : ∀ {a} (x : Var Γ a), α x = x) : (v : Val k Γ a) → v.rename α = v
   | .var x => congrArg Val.var (h x)
   | .term t => congrArg Val.term (Term.rename_id_of h t)
 
-/-! ### Substitutions after Renamings -/
+/-! ### Substitutions after Renamings
+
+A substitution of the first order after a renaming substitutes by their composition. -/
 
 theorem Subst₀.lift_rename_of {Γ Δ Ξ : Scope} {b : Scope.Entry} {σ : Subst₀ k Γ Δ} {α : Ren Δ Ξ}
     {σ' : Subst₀ k Γ Ξ} (h : ∀ {a} (x : Var Ξ a), σ (α x) = σ' x) :
@@ -321,15 +322,15 @@ theorem DestructorBranches.subst₀_rename_of {Γ Δ Ξ : Scope} {σ : Subst₀ 
 
 end
 
-/-- Renaming a value by `α` then substituting it by `σ` is substituting it by their composition
-`σ'`. -/
 theorem Val.subst₀_rename_of {Γ Δ Ξ : Scope} {a : Scope.Entry} {σ : Subst₀ k Γ Δ} {α : Ren Δ Ξ}
     {σ' : Subst₀ k Γ Ξ} (h : ∀ {a} (x : Var Ξ a), σ (α x) = σ' x) :
     (v : Val k Ξ a) → (v.rename α).subst₀ σ = v.subst₀ σ'
   | .var x => h x
   | .term t => congrArg Val.term (Term.subst₀_rename_of h t)
 
-/-! ### Renamings after Substitutions -/
+/-! ### Renamings after Substitutions
+
+A renaming after a substitution of the first order substitutes by their composition. -/
 
 theorem Subst₀.lift_rename_after_of {Γ Δ Ξ : Scope} {b : Scope.Entry} {σ : Subst₀ k Δ Ξ}
     {α : Ren Γ Δ} {σ' : Subst₀ k Γ Ξ} (h : ∀ {a} (x : Var Ξ a), (σ x).rename α = σ' x) :
@@ -474,21 +475,20 @@ theorem DestructorBranches.rename_subst₀_of {Γ Δ Ξ : Scope} {σ : Subst₀ 
 
 end
 
-/-- Substituting a value by `σ` then renaming it by `α` is substituting it by their composition
-`σ'`. -/
 theorem Val.rename_subst₀_of {Γ Δ Ξ : Scope} {a : Scope.Entry} {σ : Subst₀ k Δ Ξ} {α : Ren Γ Δ}
     {σ' : Subst₀ k Γ Ξ} (h : ∀ {a} (x : Var Ξ a), (σ x).rename α = σ' x) :
     (v : Val k Ξ a) → (v.subst₀ σ).rename α = v.subst₀ σ'
   | .var x => h x
   | .term t => congrArg Val.term (Term.rename_subst₀_of h t)
 
-/-- A value under a new entry, substituted under it, is the value substituted, under the entry. -/
 theorem Val.rename_weaken_subst₀_lift {Γ Δ : Scope} {a b : Scope.Entry} (σ : Subst₀ k Γ Δ)
     (v : Val k Δ a) :
     (v.rename Ren.weaken).subst₀ (Subst₀.lift (e := b) σ) = (v.subst₀ σ).rename Ren.weaken :=
   (Val.subst₀_rename_of (fun _ => rfl) v).trans (Val.rename_subst₀_of (fun _ => rfl) v).symm
 
-/-! ### Substitutions after Substitutions -/
+/-! ### Substitutions after Substitutions
+
+A substitution of the first order after another one substitutes by their composition. -/
 
 theorem Subst₀.lift_subst₀_of {Γ Δ Ξ : Scope} {b : Scope.Entry} {σ : Subst₀ k Δ Ξ}
     {τ : Subst₀ k Γ Δ} {σ' : Subst₀ k Γ Ξ} (h : ∀ {a} (x : Var Ξ a), (σ x).subst₀ τ = σ' x) :
@@ -625,16 +625,16 @@ theorem DestructorBranches.subst₀_subst₀_of {Γ Δ Ξ : Scope} {σ : Subst�
 
 end
 
-/-! ### Weakenings and New Variables -/
+/-! ### Weakenings and New Variables
 
-/-- A renaming under new variables renames an old variable as it does without them. -/
+A renaming or a substitution under new variables keeps the old variables and the new ones, and
+substitutions that agree on every variable agree on every term. -/
+
 theorem Ren.liftN_weakenN {Γ Δ : Scope} {a : Scope.Entry} :
     ∀ (n : Nat) (α : Ren Γ Δ) (x : Var Δ a), Ren.liftN n α (x.weakenN n) = (α x).weakenN n
   | 0, _, _ => rfl
   | n + 1, α, x => Ren.liftN_weakenN (Γ := .var :: Γ) (Δ := .var :: Δ) n (Ren.lift α) x.succ
 
-/-- A substitution under new variables gives an old variable what it gives it without them,
-under them. -/
 theorem Subst₀.liftN_weakenN {Γ Δ : Scope} {a : Scope.Entry} :
     ∀ (n : Nat) (σ : Subst₀ k Γ Δ) (x : Var Δ a),
       Subst₀.liftN n σ (x.weakenN n) = (σ x).rename (Ren.weakenN n)
@@ -643,7 +643,6 @@ theorem Subst₀.liftN_weakenN {Γ Δ : Scope} {a : Scope.Entry} :
     rw [Var.weakenN, Subst₀.liftN, Subst₀.liftN_weakenN (Γ := .var :: Γ) (Δ := .var :: Δ) n]
     exact Val.rename_rename_of (fun _ => rfl) (σ x)
 
-/-- A renaming under the new variables keeps them. -/
 theorem Args.bound_rename {Γ Δ : Scope} :
     ∀ (ps : List Parameter) (α : Ren Γ Δ),
       (Args.bound (k := k) (Γ := Δ) ps).rename (Ren.liftN ps.length α) = Args.bound ps
@@ -656,7 +655,6 @@ theorem Args.bound_rename {Γ Δ : Scope} :
     rw [Args.bound_rename ps (Ren.lift α), Term.rename, Ren.liftN_weakenN]
     rfl
 
-/-- A substitution of the first order under the new variables keeps them. -/
 theorem Args.bound_subst₀ {Γ Δ : Scope} :
     ∀ (ps : List Parameter) (σ : Subst₀ k Γ Δ),
       (Args.bound (Γ := Δ) ps).subst₀ (Subst₀.liftN ps.length σ) = Args.bound ps
@@ -669,7 +667,6 @@ theorem Args.bound_subst₀ {Γ Δ : Scope} :
     rw [Args.bound_subst₀ ps (Subst₀.lift σ), Term.subst₀_var, Subst₀.liftN_weakenN]
     rfl
 
-/-- Substituting each variable by itself changes no value. -/
 theorem Val.subst₀_id_of {Γ : Scope} {a : Scope.Entry} {σ : Subst₀ k Γ Γ}
     (h : ∀ {a} (x : Var Γ a), σ x = .var x) : (v : Val k Γ a) → v.subst₀ σ = v
   | .var x => h x
@@ -682,7 +679,10 @@ theorem Term.subst₀_congr {Γ Δ : Scope} {σ σ' : Subst₀ k Γ Δ}
     (h : ∀ {a} (x : Var Δ a), σ x = σ' x) (t : Term k Δ) : t.subst₀ σ = t.subst₀ σ' :=
   by rw [← Term.subst₀_rename_of (α := fun x => x) h t, Term.rename_id]
 
-/-! ### Instantiation -/
+/-! ### Instantiation
+
+The substitution `B[t̄ / Θ]` is a substitution of the first order, which commutes with the renamings
+and the substitutions of the first order. -/
 
 /-- The substitution of the first order that `B[t̄ / Θ]` applies at once: each new variable of the
 scope becomes its argument. -/
@@ -691,7 +691,6 @@ def Args.toSubst₀ {Γ : Scope} :
   | [], .nil => Subst₀.id
   | _ :: ps, .cons t ts => fun x => (Subst₀.liftN ps.length (Subst₀.single t) x).subst₀ ts.toSubst₀
 
-/-- `B[t̄ / Θ]` is the substitution `Args.toSubst₀`. -/
 theorem Term.instantiate_eq_subst₀ {Γ : Scope} :
     {ps : List Parameter} → (B : Term k (Γ.extend ps.length)) → (ts : Args k Γ ps) →
       B.instantiate ts = B.subst₀ ts.toSubst₀
@@ -699,7 +698,6 @@ theorem Term.instantiate_eq_subst₀ {Γ : Scope} :
   | _ :: _, B, .cons _ ts =>
     (Term.instantiate_eq_subst₀ _ ts).trans (Term.subst₀_subst₀_of (fun _ => rfl) B)
 
-/-- `Args.toSubst₀` keeps the old variables. -/
 theorem Args.toSubst₀_weakenN {Γ : Scope} {a : Scope.Entry} :
     {ps : List Parameter} → (ts : Args k Γ ps) → (y : Var Γ a) →
       ts.toSubst₀ (y.weakenN ps.length) = .var y
@@ -710,7 +708,6 @@ theorem Args.toSubst₀_weakenN {Γ : Scope} {a : Scope.Entry} :
     rw [Subst₀.liftN_weakenN]
     exact Args.toSubst₀_weakenN ts y
 
-/-- `Args.toSubst₀ t̄` gives the new variables the arguments `t̄`. -/
 theorem Args.bound_toSubst₀ {Γ : Scope} :
     {ps : List Parameter} → (ts : Args k Γ ps) → (Args.bound ps).subst₀ ts.toSubst₀ = ts
   | [], .nil => rfl
@@ -727,7 +724,6 @@ theorem Args.bound_toSubst₀ {Γ : Scope} :
     rw [Term.subst₀_rename_of (α := Ren.weakenN ps.length) (σ' := Subst₀.id)
       (Args.toSubst₀_weakenN ts), Term.subst₀_id]
 
-/-- `(x̄. x[x̄])[t̄ / x̄] = x[t̄]`. -/
 theorem Var.eta_instantiate {Γ : Scope} {e : Scope.Entry} (x : Var Γ e) (ts : Args k Γ e.params) :
     (Var.eta x).instantiate ts = .var x ts := by
   rw [Term.instantiate_eq_subst₀, Var.eta, Term.subst₀_var, Args.toSubst₀_weakenN,
@@ -754,8 +750,6 @@ theorem Subst₀.liftN_comm_of {Γ Δ Ξ Ψ : Scope} :
   | n + 1, _, _, _, _, h => Subst₀.liftN_comm_of (Γ := .var :: Γ) (Δ := .var :: Δ) (Ξ := .var :: Ξ)
       (Ψ := .var :: Ψ) n (Subst₀.lift_comm_of h)
 
-/-- Two pairs of substitutions of the first order whose compositions agree on every variable
-agree on every term. -/
 theorem Term.subst₀_comm_of {Γ Δ Ξ Ψ : Scope} {σ₁ : Subst₀ k Δ Ξ} {σ₂ : Subst₀ k Γ Δ}
     {σ₃ : Subst₀ k Ψ Ξ} {σ₄ : Subst₀ k Γ Ψ}
     (h : ∀ {a} (x : Var Ξ a), (σ₁ x).subst₀ σ₂ = (σ₃ x).subst₀ σ₄) (t : Term k Ξ) :
@@ -763,8 +757,6 @@ theorem Term.subst₀_comm_of {Γ Δ Ξ Ψ : Scope} {σ₁ : Subst₀ k Δ Ξ} {
   (Term.subst₀_subst₀_of (fun _ => rfl) t).trans
     (Term.subst₀_subst₀_of (fun x => (h x).symm) t).symm
 
-/-- The substitution of `t` for the last variable, then `σ`, is `σ` under it, then the substitution
-of `t[σ]`. -/
 theorem Subst₀.single_comm {Γ Δ : Scope} (t : Term k Δ) (σ : Subst₀ k Γ Δ) :
     ∀ {a} (x : Var (.var :: Δ) a),
       (Subst₀.single t x).subst₀ σ = (Subst₀.lift σ x).subst₀ (Subst₀.single (t.subst₀ σ))
@@ -828,7 +820,9 @@ theorem Term.instantiate_rename {Γ Δ : Scope} (α : Ren Γ Δ) :
       (Subst₀.liftN_rename_comm_of ps.length (σ₂ := Subst₀.single (t.rename α)) (α₂ := Ren.lift α)
         fun x => by cases x <;> rfl) B).trans (Term.subst₀_rename_of (fun _ => rfl) B).symm)
 
-/-! ### Substitutions of the Second Order after Renamings -/
+/-! ### Substitutions of the Second Order after Renamings
+
+A substitution of the second order after a renaming substitutes by their composition. -/
 
 theorem Subst.lift_rename_of {Γ Δ Ξ : Scope} {b : Scope.Entry} {θ : Subst k Γ Δ} {α : Ren Δ Ξ}
     {θ' : Subst k Γ Ξ} (h : ∀ {a} (x : Var Ξ a), θ (α x) = θ' x) :
@@ -957,9 +951,11 @@ theorem DestructorBranches.subst_rename_of {Γ Δ Ξ : Scope} {θ : Subst k Γ �
 
 end
 
-/-! ### Renamings after Substitutions of the Second Order -/
+/-! ### Renamings after Substitutions of the Second Order
 
-/-- `(x̄. x[x̄])[α] = x̄. α(x)[x̄]`. -/
+A renaming after a substitution of the second order substitutes by their composition, which renames
+each abstraction under its variables. -/
+
 theorem Var.eta_rename {Γ Δ : Scope} {e : Scope.Entry} (α : Ren Γ Δ) (x : Var Δ e) :
     (Var.eta (k := k) x).rename (Ren.liftN e.params.length α) = Var.eta (α x) := by
   rw [Var.eta, Term.rename, Ren.liftN_weakenN, Args.bound_rename]
@@ -1114,25 +1110,24 @@ theorem DestructorBranches.rename_subst_of {Γ Δ Ξ : Scope} {θ : Subst k Δ �
 
 end
 
-/-! ### Substitutions of the Second Order after Substitutions of the First Order -/
+/-! ### Substitutions of the Second Order after Substitutions of the First Order
 
-/-- Substituting by `σ` then by `θ₁` is substituting by `θ₂` then by `σ'`, variable by variable:
-a variable that `σ` renames to `y` becomes `θ₁ y` either way, and a variable that `σ` replaces by
-`u` becomes `u[θ₁]`. -/
+A substitution of the second order after one of the first order is one of the first order after one
+of the second order, when the four swap. -/
+
+/-- Substituting by `σ` then by `θ₁` is substituting by `θ₂` then by `σ'`, variable by variable. -/
 def Subst₀.Swaps {Γ Δ Ξ Ψ : Scope} (σ : Subst₀ k Δ Ξ) (θ₁ : Subst k Γ Δ) (θ₂ : Subst k Ψ Ξ)
     (σ' : Subst₀ k Γ Ψ) : Prop :=
   (∀ {a} (x : Var Ξ a) (y : Var Δ a), σ x = .var y →
     (θ₂ x).subst₀ (Subst₀.liftN a.params.length σ') = θ₁ y) ∧
   ∀ (x : Var Ξ .var) (u : Term k Δ), σ x = .term u → (θ₂ x).subst₀ σ' = u.subst θ₁
 
-/-- `(x̄. x[x̄])[σ⇑] = x̄. y[x̄]`, when `σ` renames `x` to `y`. -/
 theorem Var.eta_subst₀_of {Γ Δ : Scope} {e : Scope.Entry} {σ : Subst₀ k Γ Δ} {x : Var Δ e}
     {y : Var Γ e} (h : σ x = .var y) :
     (Var.eta (k := k) x).subst₀ (Subst₀.liftN e.params.length σ) = Var.eta y := by
   rw [Var.eta, Term.subst₀_var, Subst₀.liftN_weakenN, h, Args.bound_subst₀]
   rfl
 
-/-- A term under a new entry, substituted under it, is the term substituted, under the entry. -/
 theorem Term.rename_weaken_subst₀_lift {Γ Δ : Scope} {b : Scope.Entry} (σ : Subst₀ k Γ Δ)
     (t : Term k Δ) :
     (t.rename Ren.weaken).subst₀ (Subst₀.lift (e := b) σ) = (t.subst₀ σ).rename Ren.weaken :=
@@ -1185,7 +1180,6 @@ theorem Subst₀.Swaps.liftN {Γ Δ Ξ Ψ : Scope} :
 
 mutual
 
-/-- A substitution of the first order then one of the second order swap, as `Subst₀.Swaps` says. -/
 theorem Term.subst_subst₀_of {Γ Δ Ξ Ψ : Scope} {σ : Subst₀ k Δ Ξ} {θ₁ : Subst k Γ Δ}
     {θ₂ : Subst k Ψ Ξ} {σ' : Subst₀ k Γ Ψ} (h : Subst₀.Swaps σ θ₁ θ₂ σ') :
     (t : Term k Ξ) → (t.subst₀ σ).subst θ₁ = (t.subst θ₂).subst₀ σ'
@@ -1304,7 +1298,6 @@ theorem DestructorBranches.subst_subst₀_of {Γ Δ Ξ Ψ : Scope} {σ : Subst�
 
 end
 
-/-- The substitution of an argument swaps with a substitution of the second order. -/
 theorem Subst₀.Swaps.single {Γ Δ : Scope} (t : Term k Δ) (θ : Subst k Γ Δ) :
     Subst₀.Swaps (Subst₀.single t) θ (Subst.lift θ) (Subst₀.single (t.subst θ)) := by
   refine ⟨fun x y e => ?_, fun x u e => ?_⟩
@@ -1336,7 +1329,11 @@ theorem Term.instantiate_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) :
     congr 1
     exact Term.subst_subst₀_of (Subst₀.Swaps.liftN _ (Subst₀.Swaps.single t θ)) B
 
-/-! ### Substitutions of the Second Order after Substitutions of the Second Order -/
+/-! ### Substitutions of the Second Order after Substitutions of the Second Order
+
+A substitution of the second order after another one substitutes by their composition, which
+substitutes each abstraction under its variables, and the substitution of the arguments of an
+instance commutes with them. -/
 
 /-- Substitutions of the second order that agree on every variable agree on every term.
 
@@ -1345,21 +1342,16 @@ theorem Term.subst_congr {Γ Δ : Scope} {θ θ' : Subst k Γ Δ}
     (h : ∀ {a} (x : Var Δ a), θ x = θ' x) (t : Term k Δ) : t.subst θ = t.subst θ' := by
   rw [← Term.subst_rename_of (α := fun x => x) h t, Term.rename_id]
 
-/-- Substitutions of the second order that agree on every variable agree on every variable under new
-variables. -/
 theorem Subst.liftN_congr {Γ Δ : Scope} (n : Nat) {θ θ' : Subst k Γ Δ}
     (h : ∀ {a} (x : Var Δ a), θ x = θ' x) {a : Scope.Entry} (x : Var (Δ.extend n) a) :
     Subst.liftN n θ x = Subst.liftN n θ' x := by
   have e := Subst.liftN_rename_of n (α := fun x => x) h x
   rwa [Ren.liftN_id_of n (fun _ => rfl)] at e
 
-/-- Substitutions of the second order that agree on every variable agree on every telescope. -/
 theorem Telescope.subst_congr {Γ Δ : Scope} {ps : List Parameter} {θ θ' : Subst k Γ Δ}
     (h : ∀ {a} (x : Var Δ a), θ x = θ' x) (Θ : Telescope k Δ ps) : Θ.subst θ = Θ.subst θ' := by
   rw [← Telescope.subst_rename_of (α := fun x => x) h Θ, Telescope.rename_id_of (fun _ => rfl)]
 
-/-- A substitution of the second order under new variables gives an old variable what it gives it
-without them, under them. -/
 theorem Subst.liftN_weakenN {Γ Δ : Scope} {a : Scope.Entry} :
     ∀ (n : Nat) (θ : Subst k Γ Δ) (x : Var Δ a),
       Subst.liftN n θ (x.weakenN n) = (θ x).rename (Ren.liftN a.params.length (Ren.weakenN n))
@@ -1369,7 +1361,6 @@ theorem Subst.liftN_weakenN {Γ Δ : Scope} {a : Scope.Entry} :
     rw [Subst.liftN_weakenN (Γ := .var :: Γ) (Δ := .var :: Δ) n]
     exact Term.rename_rename_of (Ren.liftN_comp_of _ fun _ => rfl) (θ x)
 
-/-- A substitution of the second order under the new variables keeps them. -/
 theorem Args.bound_subst {Γ Δ : Scope} :
     ∀ (ps : List Parameter) (θ : Subst k Γ Δ),
       (Args.bound (Γ := Δ) ps).subst (Subst.liftN ps.length θ) = Args.bound ps
@@ -1382,7 +1373,6 @@ theorem Args.bound_subst {Γ Δ : Scope} :
     rw [Args.bound_subst ps (Subst.lift θ), Term.subst, Subst.liftN_weakenN]
     rfl
 
-/-- `(x̄. X[x̄])[θ⇑⇑]`, for the last variable `X`, is itself. -/
 theorem Var.eta_subst_lift {Γ Δ : Scope} {e : Scope.Entry} (θ : Subst k Γ Δ) :
     (Var.eta (k := k) (.zero : Var (e :: Δ) e)).subst (Subst.liftN e.params.length (Subst.lift θ)) =
       Var.eta .zero := by
@@ -1568,16 +1558,12 @@ theorem DestructorBranches.subst_subst_of {Γ Δ Ξ : Scope} {θ₁ : Subst k Δ
 
 end
 
-/-- `[ā / Δ][θ] = [ā[θ] / Δ]`: the substitution of the arguments of an instance, then by `θ`, is the
-substitution of the arguments substituted by `θ`, each under the variables of its abstraction. -/
 theorem InstanceArgs.toSubst_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) :
     {Ψ : Scope} → (as : InstanceArgs k Δ Ψ) → ∀ {a} (x : Var Ψ a),
       (as.toSubst x).subst (Subst.liftN a.params.length θ) = (as.subst θ).toSubst x
   | _, .snoc _ _, _, .zero => rfl
   | _, .snoc as _, _, .succ x => InstanceArgs.toSubst_subst θ as x
 
-/-- A term renamed and then substituted is the term substituted and then renamed, when the
-substitutions give a variable and its image the same term, renamed. -/
 theorem Term.subst_rename_comm_of {Γ Δ Ξ Ψ : Scope} {θ₁ : Subst k Γ Δ} {α₁ : Ren Δ Ξ}
     {θ₂ : Subst k Ψ Ξ} {α₂ : Ren Γ Ψ}
     (h : ∀ {a} (x : Var Ξ a), θ₁ (α₁ x) = (θ₂ x).rename (Ren.liftN a.params.length α₂))
@@ -1585,8 +1571,6 @@ theorem Term.subst_rename_comm_of {Γ Δ Ξ Ψ : Scope} {θ₁ : Subst k Γ Δ} 
   (Term.subst_rename_of (θ' := fun x => θ₁ (α₁ x)) (fun _ => rfl) t).trans
     (Term.rename_subst_of (fun x => (h x).symm) t).symm
 
-/-- A telescope renamed and then substituted is the telescope substituted and then renamed, when the
-substitutions give a variable and its image the same term, renamed. -/
 theorem Telescope.subst_rename_comm_of {Γ Δ Ξ Ψ : Scope} {ps : List Parameter}
     {θ₁ : Subst k Γ Δ} {α₁ : Ren Δ Ξ} {θ₂ : Subst k Ψ Ξ} {α₂ : Ren Γ Ψ}
     (h : ∀ {a} (x : Var Ξ a), θ₁ (α₁ x) = (θ₂ x).rename (Ren.liftN a.params.length α₂))
@@ -1594,22 +1578,22 @@ theorem Telescope.subst_rename_comm_of {Γ Δ Ξ Ψ : Scope} {ps : List Paramete
   (Telescope.subst_rename_of (θ' := fun x => θ₁ (α₁ x)) (fun _ => rfl) Θ).trans
     (Telescope.rename_subst_of (fun x => (h x).symm) Θ).symm
 
-/-- A sort, at arguments, is the sort. -/
 theorem Term.sort_instantiate {Γ : Scope} (κ : Universe k) :
     {ps : List Parameter} → (ts : Args k Γ ps) → (Term.sort κ).instantiate ts = .sort κ
   | [], .nil => rfl
   | _ :: ps, .cons _ ts => Term.sort_instantiate (ps := ps) κ ts
 
-/-- `[ā / Δ]` renamed is `[ā[α] / Δ]`: the substitution of the arguments of an instance, renamed by
-`α`, is the substitution of the arguments renamed by `α`, each under the variables of its
-abstraction. -/
 theorem InstanceArgs.toSubst_rename {Γ Δ : Scope} (α : Ren Γ Δ) :
     {Ψ : Scope} → (as : InstanceArgs k Δ Ψ) → ∀ {a} (x : Var Ψ a),
       (as.toSubst x).rename (Ren.liftN a.params.length α) = (as.rename α).toSubst x
   | _, .snoc _ _, _, .zero => rfl
   | _, .snoc as _, _, .succ x => InstanceArgs.toSubst_rename α as x
 
-/-! ### Identity and Telescopes -/
+/-! ### Identity and Telescopes
+
+A substitution of the second order that gives each variable its own abstraction changes nothing, and
+a substitution of the first order then one of the second order are one substitution of the second
+order. -/
 
 theorem Subst.lift_id_of {Γ : Scope} {b : Scope.Entry} {θ : Subst k Γ Γ}
     (h : ∀ {a} (x : Var Γ a), θ x = Var.eta x) :
@@ -1717,10 +1701,9 @@ theorem DestructorBranches.subst_id_of {Γ : Scope} {θ : Subst k Γ Γ}
 
 end
 
-/-- A substitution `σ` of the first order then one `θ₁` of the second order are the substitution
-`θ₂` of the second order that gives each variable what `σ` gives it, substituted by `θ₁`: `u[θ₁]`
-when `σ` gives it a term `u`, and `θ₁(y)` when `σ` renames it to `y`, which the RFC, whose variables
-are named, writes `θ₁(x)`.
+/-- A substitution of the first order then one of the second order are one substitution of the
+second order, which gives a variable that the first renames to `y` what the second gives `y`,
+written `θ₁(x)` in the RFC, whose variables are named.
 RFC: `\mathsf{comp}_{\sigma\theta}.t` -/
 theorem Term.subst_subst₀ {Γ Δ Ξ : Scope} {σ : Subst₀ k Δ Ξ} {θ₁ : Subst k Γ Δ}
     {θ₂ : Subst k Γ Ξ}
@@ -1729,7 +1712,6 @@ theorem Term.subst_subst₀ {Γ Δ Ξ : Scope} {σ : Subst₀ k Δ Ξ} {θ₁ : 
     (t.subst₀ σ).subst θ₁ = t.subst θ₂ :=
   (Term.subst_subst₀_of (σ' := Subst₀.id) (swaps_id hterm hvar) t).trans (Term.subst₀_id _)
 where
-  /-- The hypotheses make `σ`, `θ₁`, `θ₂` and the identity swap. -/
   swaps_id {Γ Δ Ξ : Scope} {σ : Subst₀ k Δ Ξ} {θ₁ : Subst k Γ Δ} {θ₂ : Subst k Γ Ξ}
       (hterm : ∀ (x : Var Ξ .var) (u : Term k Δ), σ x = .term u → θ₂ x = u.subst θ₁)
       (hvar : ∀ {a} (x : Var Ξ a) (y : Var Δ a), σ x = .var y → θ₂ x = θ₁ y) :
@@ -1788,23 +1770,17 @@ theorem Motives.subst_liftN_rename_weakenN {Γ Δ : Scope} (n : Nat) (θ : Subst
     (θ' := fun x => (θ x).rename (Ren.liftN _ (Ren.weakenN n)))
     (fun x => Subst.liftN_weakenN n θ x), Motives.rename_subst_of (fun _ => rfl)]
 
-/-- A term renamed under a new entry, substituted under it, is the term substituted, renamed under
-it. -/
 theorem Term.subst_lift_rename_weaken {Γ Δ : Scope} {e : Scope.Entry} (θ : Subst k Γ Δ)
     (t : Term k Δ) :
     (t.rename (Ren.weaken (e := e))).subst (Subst.lift θ) = (t.subst θ).rename Ren.weaken :=
   (Term.subst_rename_of (fun _ => rfl) t).trans (Term.rename_subst_of (fun _ => rfl) t).symm
 
-/-- A telescope renamed under a new entry, substituted under it, is the telescope substituted,
-renamed under it. -/
 theorem Telescope.subst_lift_rename_weaken {Γ Δ : Scope} {e : Scope.Entry} {ps : List Parameter}
     (θ : Subst k Γ Δ) (Θ : Telescope k Δ ps) :
     (Θ.rename (Ren.weaken (e := e))).subst (Subst.lift θ) = (Θ.subst θ).rename Ren.weaken :=
   (Telescope.subst_rename_of (fun _ => rfl) Θ).trans
     (Telescope.rename_subst_of (fun _ => rfl) Θ).symm
 
-/-- A term renamed under a new entry before `n` variables, substituted under them, is the term
-substituted, renamed under them. -/
 theorem Term.subst_liftN_lift_rename_weaken {Γ Δ : Scope} {e : Scope.Entry} (n : Nat)
     (θ : Subst k Γ Δ) (t : Term k (Δ.extend n)) :
     (t.rename (Ren.liftN n (Ren.weaken (e := e)))).subst (Subst.liftN n (Subst.lift θ)) =
@@ -1813,22 +1789,16 @@ theorem Term.subst_liftN_lift_rename_weaken {Γ Δ : Scope} {e : Scope.Entry} (n
     (θ₂ := θ) (α₂ := Ren.weaken) fun _ => rfl) t).trans
     (Term.rename_subst_of (fun _ => rfl) t).symm
 
-/-- A term renamed under a new entry, substituted by a substitution followed by an abstraction for
-this entry, is the term substituted. -/
 theorem Term.subst_snoc_rename_weaken {Γ Δ : Scope} {e : Scope.Entry} (θ : Subst k Γ Δ)
     (B : Term k (Γ.extend e.params.length)) (t : Term k Δ) :
     (t.rename (Ren.weaken (e := e))).subst (Subst.snoc θ B) = t.subst θ :=
   Term.subst_rename_of (fun _ => rfl) t
 
-/-- A telescope renamed under a new entry, substituted by a substitution followed by an abstraction
-for this entry, is the telescope substituted. -/
 theorem Telescope.subst_snoc_rename_weaken {Γ Δ : Scope} {e : Scope.Entry} {ps : List Parameter}
     (θ : Subst k Γ Δ) (B : Term k (Γ.extend e.params.length)) (Θ : Telescope k Δ ps) :
     (Θ.rename (Ren.weaken (e := e))).subst (Subst.snoc θ B) = Θ.subst θ :=
   Telescope.subst_rename_of (fun _ => rfl) Θ
 
-/-- A term renamed under a new entry before `n` variables, substituted under them by a substitution
-followed by an abstraction for this entry, is the term substituted under them. -/
 theorem Term.subst_liftN_snoc_rename_weaken {Γ Δ : Scope} {e : Scope.Entry} (n : Nat)
     (θ : Subst k Γ Δ) (B : Term k (Γ.extend e.params.length)) (t : Term k (Δ.extend n)) :
     (t.rename (Ren.liftN n (Ren.weaken (e := e)))).subst (Subst.liftN n (Subst.snoc θ B)) =
@@ -1836,25 +1806,19 @@ theorem Term.subst_liftN_snoc_rename_weaken {Γ Δ : Scope} {e : Scope.Entry} (n
   Term.subst_rename_of (Subst.liftN_rename_of n (θ := Subst.snoc θ B) (α := Ren.weaken)
     (θ' := θ) fun _ => rfl) t
 
-/-- Motives renamed under a new variable, substituted under it, are the motives substituted, renamed
-under it. -/
 theorem Motives.subst_lift_rename_weaken {Γ Δ : Scope} (θ : Subst k Γ Δ) (Cs : Motives k Δ) :
     (Cs.rename (Ren.weaken (e := .var))).subst (Subst.lift θ) = (Cs.subst θ).rename Ren.weaken :=
   (Motives.subst_rename_of (fun _ => rfl) Cs).trans (Motives.rename_subst_of (fun _ => rfl) Cs).symm
 
-/-- Terms renamed under a new variable, substituted under it, are the terms substituted, renamed
-under it. -/
 theorem Terms.subst_lift_rename_weaken {Γ Δ : Scope} (θ : Subst k Γ Δ) (ts : Terms k Δ) :
     (ts.rename (Ren.weaken (e := .var))).subst (Subst.lift θ) = (ts.subst θ).rename Ren.weaken :=
   (Terms.subst_rename_of (fun _ => rfl) ts).trans (Terms.rename_subst_of (fun _ => rfl) ts).symm
 
-/-- The terms of arguments substituted are the terms of the arguments substituted. -/
 theorem Args.terms_subst₀ {Γ Δ : Scope} (σ : Subst₀ k Γ Δ) :
     {ps : List Parameter} → (ts : Args k Δ ps) → (ts.subst₀ σ).terms = ts.terms.subst₀ σ
   | [], .nil => rfl
   | _ :: _, .cons _ ts => congrArg _ (Args.terms_subst₀ σ ts)
 
-/-- `B[t̄ / x̄]` for the terms of arguments is their instantiation. -/
 theorem Term.instantiateTerms_terms {Γ : Scope} :
     {ps : List Parameter} → (B : Term k (Γ.extend ps.length)) → (ts : Args k Γ ps) →
       B.instantiateTerms ts.terms = some (B.instantiate ts)
@@ -1871,8 +1835,6 @@ image, so that the laws of the substitutions hold for the renamings. -/
 abstraction `ȳ. α(x)[ȳ]`. -/
 def Ren.toSubst {Γ Δ : Scope} (α : Ren Γ Δ) : Subst k Γ Δ := fun x => Var.eta (α x)
 
-/-- A substitution that gives each variable the abstraction of its image by a renaming does so
-under a new entry. -/
 theorem Subst.lift_eta_of {Γ Δ : Scope} {b : Scope.Entry} {θ : Subst k Γ Δ} {α : Ren Γ Δ}
     (h : ∀ {a} (x : Var Δ a), θ x = Var.eta (α x)) :
     ∀ {a} (x : Var (b :: Δ) a), Subst.lift θ x = Var.eta (Ren.lift α x)
@@ -1882,30 +1844,22 @@ theorem Subst.lift_eta_of {Γ Δ : Scope} {b : Scope.Entry} {θ : Subst k Γ Δ}
     rw [h x]
     exact Var.eta_rename Ren.weaken (α x)
 
-/-- A substitution that gives each variable the abstraction of its image by a renaming does so
-under new variables. -/
 theorem Subst.liftN_eta_of {Γ Δ : Scope} :
     ∀ (n : Nat) {θ : Subst k Γ Δ} {α : Ren Γ Δ}, (∀ {a} (x : Var Δ a), θ x = Var.eta (α x)) →
       ∀ {a} (x : Var (Δ.extend n) a), Subst.liftN n θ x = Var.eta (Ren.liftN n α x)
   | 0, _, _, h => h
   | n + 1, _, _, h => Subst.liftN_eta_of (Γ := .var :: Γ) (Δ := .var :: Δ) n (Subst.lift_eta_of h)
 
-/-- An application of a variable that a substitution gives a variable is the application of this
-variable. -/
 theorem Term.var_subst_of {Γ Δ : Scope} {e : Scope.Entry} {θ : Subst k Γ Δ} {x : Var Δ e}
     {y : Var Γ e} (h : θ x = Var.eta y) (ts : Args k Δ e.params) :
     (Term.var x ts).subst θ = .var y (ts.subst θ) := by
   rw [Term.subst, h, Var.eta_instantiate]
 
-/-- A term renamed is the term substituted by a substitution that gives each variable the
-abstraction of its image. -/
 theorem Term.rename_eq_subst_of {Γ Δ : Scope} {α : Ren Γ Δ} {θ : Subst k Γ Δ}
     (h : ∀ {a} (x : Var Δ a), θ x = Var.eta (α x)) (t : Term k Δ) : t.rename α = t.subst θ :=
   (Term.subst_id_of (θ := fun x => Var.eta x) (fun _ => rfl) (t.rename α)).symm.trans
     (Term.subst_rename_of (fun x => (h x).symm) t)
 
-/-- A telescope renamed is the telescope substituted by a substitution that gives each variable the
-abstraction of its image. -/
 theorem Telescope.rename_eq_subst_of {Γ Δ : Scope} {ps : List Parameter} {α : Ren Γ Δ}
     {θ : Subst k Γ Δ} (h : ∀ {a} (x : Var Δ a), θ x = Var.eta (α x)) (Θ : Telescope k Δ ps) :
     Θ.rename α = Θ.subst θ :=
@@ -1932,8 +1886,6 @@ theorem Telescope.rename_eq_subst {Γ Δ : Scope} {ps : List Parameter} (α : Re
   (Telescope.subst_id_of (θ := fun x => Var.eta x) (fun _ => rfl) (Θ.rename α)).symm.trans
     (Telescope.subst_rename_of (fun _ => rfl) Θ)
 
-/-- A closed term weakened to a scope, substituted, is the closed term weakened to the other
-scope. -/
 theorem Term.weakenClosed_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) (t : Term k []) :
     (t.weakenClosed : Term k Δ).subst θ = t.weakenClosed := by
   rw [Term.weakenClosed, Term.weakenClosed, Term.subst_rename_of (fun _ => rfl),
@@ -1946,8 +1898,7 @@ A substitution of the first order is the substitution of the second order that g
 the term it gives it, or the abstraction of the variable it gives it, so that the laws of the
 substitutions of the second order hold for it. -/
 
-/-- The value `v` as an abstraction over the variables of the telescope of its entry: the term
-itself, for a variable without telescope, or the abstraction `ȳ. y[ȳ]` of the variable `y`. -/
+/-- The value `v` as an abstraction over the variables of the telescope of its entry. -/
 def Val.eta {Γ : Scope} {e : Scope.Entry} : Val k Γ e → Term k (Γ.extend e.params.length)
   | .var y => Var.eta y
   | .term t => t
@@ -1956,8 +1907,6 @@ def Val.eta {Γ : Scope} {e : Scope.Entry} : Val k Γ e → Term k (Γ.extend e.
 variable the abstraction of its value. -/
 def Subst₀.toSubst {Γ Δ : Scope} (σ : Subst₀ k Γ Δ) : Subst k Γ Δ := fun x => (σ x).eta
 
-/-- A substitution of the first order then the identity is the identity then the substitution as
-one of the second order. -/
 theorem Subst₀.Swaps.toSubst {Γ Δ : Scope} (σ : Subst₀ k Γ Δ) :
     Subst₀.Swaps σ (fun x => Var.eta x) σ.toSubst Subst₀.id :=
   ⟨fun x y h => by
@@ -1971,14 +1920,11 @@ theorem Subst₀.Swaps.toSubst {Γ Δ : Scope} (σ : Subst₀ k Γ Δ) :
       rw [h', Val.eta]
       exact (Term.subst₀_id u).trans (Term.subst_id_of (fun _ => rfl) u).symm⟩
 
-/-- The identity, under new variables, gives each variable its abstraction. -/
 theorem Subst.liftN_eta_id {Γ : Scope} (n : Nat) :
     ∀ {a} (x : Var (Γ.extend n) a), Subst.liftN n (fun x => Var.eta (k := k) x) x = Var.eta x :=
   fun x => (Subst.liftN_eta_of n (α := fun x => x) (fun _ => rfl) x).trans
     (congrArg Var.eta (Ren.liftN_id_of n (fun _ => rfl) x))
 
-/-- A term substituted by a substitution of the first order under new variables is the term
-substituted by it as one of the second order, under them. -/
 theorem Term.subst₀_liftN_eq_subst {Γ Δ : Scope} (n : Nat) (σ : Subst₀ k Γ Δ)
     (t : Term k (Δ.extend n)) :
     t.subst₀ (Subst₀.liftN n σ) = t.subst (Subst.liftN n σ.toSubst) := by
@@ -1986,47 +1932,38 @@ theorem Term.subst₀_liftN_eq_subst {Γ Δ : Scope} (n : Nat) (σ : Subst₀ k 
   rwa [Term.subst_id_of (Subst.liftN_eta_id n),
     Term.subst₀_id_of (σ := Subst₀.liftN n Subst₀.id) (Subst₀.liftN_id_of n fun _ => rfl)] at h
 
-/-- A term substituted by a substitution of the first order is the term substituted by it as one of
-the second order. -/
 theorem Term.subst₀_eq_subst {Γ Δ : Scope} (σ : Subst₀ k Γ Δ) (t : Term k Δ) :
     t.subst₀ σ = t.subst σ.toSubst := by
   have h := Term.subst_subst₀_of (Subst₀.Swaps.toSubst σ) t
   rwa [Term.subst_id_of fun _ => rfl, Term.subst₀_id_of (σ := Subst₀.id) fun _ => rfl] at h
 
-/-- Arguments substituted by a substitution of the first order are the arguments substituted by it
-as one of the second order. -/
 theorem Args.subst₀_eq_subst {Γ Δ : Scope} {ps : List Parameter} (σ : Subst₀ k Γ Δ)
     (ts : Args k Δ ps) : ts.subst₀ σ = ts.subst σ.toSubst := by
   have h := Args.subst_subst₀_of (Subst₀.Swaps.toSubst σ) ts
   rwa [Args.subst_id_of fun _ => rfl, Args.subst₀_id_of (σ := Subst₀.id) fun _ => rfl] at h
 
-/-- Terms substituted by a substitution of the first order are the terms substituted by it as one
-of the second order. -/
 theorem Terms.subst₀_eq_subst {Γ Δ : Scope} (σ : Subst₀ k Γ Δ) :
     (ts : Terms k Δ) → ts.subst₀ σ = ts.subst σ.toSubst
   | .nil => rfl
   | .cons t ts => by
     rw [Terms.subst₀, Terms.subst, Term.subst₀_eq_subst, Terms.subst₀_eq_subst σ ts]
 
-/-- Arguments of an instance substituted by a substitution of the first order are the arguments
-substituted by it as one of the second order. -/
 theorem InstanceArgs.subst₀_eq_subst {Γ Δ Ξ : Scope} (σ : Subst₀ k Γ Δ)
     (as : InstanceArgs k Δ Ξ) : as.subst₀ σ = as.subst σ.toSubst := by
   have h := InstanceArgs.subst_subst₀_of (Subst₀.Swaps.toSubst σ) as
   rwa [InstanceArgs.subst_id_of fun _ => rfl,
     InstanceArgs.subst₀_id_of (σ := Subst₀.id) fun _ => rfl] at h
 
-/-- A telescope substituted by a substitution of the first order is the telescope substituted by it
-as one of the second order. -/
 theorem Telescope.subst₀_eq_subst {Γ Δ : Scope} {ps : List Parameter} (σ : Subst₀ k Γ Δ)
     (Θ : Telescope k Δ ps) : Θ.subst₀ σ = Θ.subst σ.toSubst := by
   have h := Telescope.subst_subst₀_of (Subst₀.Swaps.toSubst σ) Θ
   rwa [Telescope.subst_id_of fun _ => rfl,
     Telescope.subst₀_id_of (σ := Subst₀.id) fun _ => rfl] at h
 
-/-! ## Substitutions of the First Order as Renamings -/
+/-! ## Substitutions of the First Order as Renamings
 
-/-- A substitution of the first order that gives each variable a variable renames. -/
+A substitution of the first order that gives each variable a variable renames by these variables. -/
+
 theorem Term.subst₀_eq_rename_of {Γ Δ : Scope} {σ : Subst₀ k Γ Δ} {α : Ren Γ Δ}
     (h : ∀ {a} (x : Var Δ a), σ x = .var (α x)) (t : Term k Δ) : t.subst₀ σ = t.rename α := by
   rw [Term.subst₀_eq_subst, Term.rename_eq_subst_of (θ := σ.toSubst) (fun x => by
@@ -2034,38 +1971,28 @@ theorem Term.subst₀_eq_rename_of {Γ Δ : Scope} {σ : Subst₀ k Γ Δ} {α :
     rw [h x]
     rfl)]
 
-/-- A substitution of the first order that gives each variable a variable or the term of a
-variable renames. -/
 theorem Term.subst₀_eq_rename_of_eta {Γ Δ : Scope} {σ : Subst₀ k Γ Δ} {α : Ren Γ Δ}
     (h : ∀ {a} (x : Var Δ a), (σ x).eta = Var.eta (α x)) (t : Term k Δ) :
     t.subst₀ σ = t.rename α := by
   rw [Term.subst₀_eq_subst, Term.rename_eq_subst_of (θ := σ.toSubst) h]
 
-/-- A substitution of the first order of a telescope that gives each variable a variable or the term
-of a variable renames it. -/
 theorem Telescope.subst₀_eq_rename_of_eta {Γ Δ : Scope} {ps : List Parameter} {σ : Subst₀ k Γ Δ}
     {α : Ren Γ Δ} (h : ∀ {a} (x : Var Δ a), (σ x).eta = Var.eta (α x)) (Θ : Telescope k Δ ps) :
     Θ.subst₀ σ = Θ.rename α := by
   rw [Telescope.subst₀_eq_subst, Telescope.rename_eq_subst_of (θ := σ.toSubst) h]
 
-/-- A term renamed then substituted by a substitution that gives each variable a variable or the
-term of a variable is the term renamed. -/
 theorem Term.subst₀_rename_eq_rename_of {Γ Δ Ξ : Scope} {σ : Subst₀ k Γ Δ} {α : Ren Δ Ξ}
     {ρ : Ren Γ Ξ} (h : ∀ {a} (x : Var Ξ a), (σ (α x)).eta = Var.eta (ρ x)) (t : Term k Ξ) :
     (t.rename α).subst₀ σ = t.rename ρ :=
   (Term.subst₀_rename_of (σ' := fun x => σ (α x)) (fun _ => rfl) t).trans
     (Term.subst₀_eq_rename_of_eta h t)
 
-/-- Substituting then renaming is renaming then substituting, when the two agree on each
-variable. -/
 theorem Term.subst₀_rename_comm_of {Γ Δ Ξ Ψ : Scope} {σ₁ : Subst₀ k Δ Ξ} {α₁ : Ren Γ Δ}
     {σ₂ : Subst₀ k Γ Ψ} {α₂ : Ren Ψ Ξ} (h : ∀ {a} (x : Var Ξ a), (σ₁ x).rename α₁ = σ₂ (α₂ x))
     (t : Term k Ξ) : (t.subst₀ σ₁).rename α₁ = (t.rename α₂).subst₀ σ₂ :=
   (Term.rename_subst₀_of (σ' := fun x => σ₂ (α₂ x)) h t).trans
     (Term.subst₀_rename_of (fun _ => rfl) t).symm
 
-/-- Substituting then renaming a telescope is renaming then substituting it, when the two agree on
-each variable. -/
 theorem Telescope.subst₀_rename_comm_of {Γ Δ Ξ Ψ : Scope} {ps : List Parameter}
     {σ₁ : Subst₀ k Δ Ξ} {α₁ : Ren Γ Δ} {σ₂ : Subst₀ k Γ Ψ} {α₂ : Ren Ψ Ξ}
     (h : ∀ {a} (x : Var Ξ a), (σ₁ x).rename α₁ = σ₂ (α₂ x)) (Θ : Telescope k Ξ ps) :
@@ -2073,7 +2000,6 @@ theorem Telescope.subst₀_rename_comm_of {Γ Δ Ξ Ψ : Scope} {ps : List Param
   (Telescope.rename_subst₀_of (σ' := fun x => σ₂ (α₂ x)) h Θ).trans
     (Telescope.subst₀_rename_of (fun _ => rfl) Θ).symm
 
-/-- `X[x]` at the abstraction `x. B` is `B`. -/
 theorem Term.subst₀_single_zero_rename_lift_weaken {Γ : Scope} (B : Term k (.var :: Γ)) :
     (B.rename (Ren.lift Ren.weaken)).subst₀ (Subst₀.single (.var₀ .zero)) = B := by
   rw [Term.subst₀_rename_of (σ' := fun x => Subst₀.single (.var₀ .zero) (Ren.lift Ren.weaken x))
@@ -2088,9 +2014,10 @@ theorem Term.subst₀_single_rename_weaken {Γ : Scope} (C t : Term k Γ) :
   (Term.subst₀_rename_of (σ := Subst₀.single t) (α := Ren.weaken) (σ' := Subst₀.id)
     (fun _ => rfl) C).trans (Term.subst₀_id C)
 
-/-! ## Contexts -/
+/-! ## Contexts
 
-/-- The entries of `Γ, Θ` are those of `Γ` and of `Θ`. -/
+A context extended by a telescope has the entries of both. -/
+
 theorem Context.size_append {k : Nat} :
     {Γ : Scope} → {ps : List Parameter} → (ctx : Context k Γ) → (Θ : Telescope k Γ ps) →
       (ctx.append Θ).size = ctx.size + ps.length

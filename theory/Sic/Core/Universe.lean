@@ -5,8 +5,8 @@ public import Sic.Core.Level
 /-!
 # Universes
 
-The sorts of annex 07 of RFC 36: the universes `U_l`, whose elements are types, and the universes of
-propositions `Ω_l`, whose elements are propositions, both indexed by a level.
+This module defines the sorts of annex 07 of RFC 36: the universes `U_l`, whose elements are types,
+and the universes of propositions `Ω_l`, whose elements are propositions, both indexed by a level.
 A sort is named a universe here, since `Sort` is a keyword of Lean, and the RFC calls both kinds of
 sorts universes.
 The sort variables of the declarations and of the definitions stand for `U` or `Ω`, and each entry
@@ -20,7 +20,11 @@ ADE have the universes `U_l` only, and no universes of propositions.
 
 namespace Sic.Core
 
-/-- The quality of a sort, as the sort qualities of Rocq: a universe or a universe of propositions.
+/-! ## Qualities
+
+A quality tells the universes from the universes of propositions. -/
+
+/-- The quality of a sort.
 RFC: `\mathsf{syntax}_s` -/
 inductive Quality where
   /-- `U`, the quality of the universes. -/
@@ -31,12 +35,12 @@ inductive Quality where
 
 namespace Quality
 
-/-- Decides a statement on all the qualities by checking both. -/
+/-- Lets `decide` prove a statement on every quality. -/
 instance {P : Quality → Prop} [DecidablePred P] : Decidable (∀ s, P s) :=
   decidable_of_iff (P type ∧ P prop)
     ⟨fun ⟨h₁, h₂⟩ s => by cases s <;> assumption, fun h => ⟨h _, h _⟩⟩
 
-/-- The join of two qualities, `Ω` when both are, and `U` otherwise.
+/-- The join of two qualities.
 RFC: `\sqcup_s` -/
 def join : Quality → Quality → Quality
   | prop, prop => prop
@@ -45,7 +49,7 @@ def join : Quality → Quality → Quality
 
 instance : Max Quality := ⟨join⟩
 
-/-- A quality is below another when it is `Ω` whenever the other is.
+/-- The order of the qualities.
 RFC: `\le_s` -/
 def Le (s₁ s₂ : Quality) : Prop := s₂ = prop → s₁ = prop
 
@@ -54,7 +58,9 @@ instance : LE Quality := ⟨Le⟩
 instance (s₁ s₂ : Quality) : Decidable (s₁ ≤ s₂) :=
   inferInstanceAs (Decidable (s₂ = prop → s₁ = prop))
 
-/-! ## Properties -/
+/-! ### Properties
+
+The join of two qualities is their least upper bound. -/
 
 /-- The join of two qualities is the least quality above both.
 RFC: `{\sqcup}{\le}_s.\mathsf{left}`
@@ -66,12 +72,16 @@ theorem join_isLeast : ∀ s₁ s₂ : Quality, Math.IsLeastUpperBound (· ≤ �
 
 end Quality
 
-/-- A sort `κ` over `k` level variables, `s_l`: `U_l` or `Ω_l`.
+/-! ## Sorts
+
+A sort is a quality at a level, and the sorts are ordered by their qualities and their levels. -/
+
+/-- A sort `κ = s_l` over `k` level variables.
 RFC: `\mathsf{syntax}_\kappa`
 
 ADE: [`U`][ADE], in `Definition/Untyped.agda`. -/
 structure Universe (k : Nat) where
-  /-- `U` or `Ω`. -/
+  /-- The quality `s` of the sort. -/
   quality : Quality
   /-- The level `l` of the sort. -/
   level : Level k
@@ -82,9 +92,7 @@ namespace Universe
 variable {k : Nat}
 
 /--
-`κ₁ ≼ κ₂`: the sort `κ₂` bounds the sort `κ₁`, when the quality of `κ₁` is below the quality of
-`κ₂`, so that `κ₁` is a universe of propositions when `κ₂` is, and the level of `κ₁` below the level
-of `κ₂`.
+`κ₁ ≼ κ₂`: the sort `κ₂` bounds the sort `κ₁`.
 RFC: `\preceq_\kappa`
 -/
 def Bounded (κ₁ κ₂ : Universe k) : Prop := κ₁.quality ≤ κ₂.quality ∧ κ₁.level ≤ κ₂.level
@@ -93,9 +101,12 @@ def Bounded (κ₁ κ₂ : Universe k) : Prop := κ₁.quality ≤ κ₂.quality
 
 instance (κ₁ κ₂ : Universe k) : Decidable (κ₁ ≼ κ₂) := inferInstanceAs (Decidable (_ ∧ _))
 
-/-! ## Properties -/
+/-! ### Properties
 
-/-- The relation `≼` is a preorder.
+The bound of the sorts is a preorder, in which two sorts at the same level have a least upper bound.
+-/
+
+/-- The bound of the sorts is a preorder.
 RFC: `\mathsf{preorder}_\kappa.\mathsf{refl}`
 RFC: `\mathsf{preorder}_\kappa.\mathsf{trans}` -/
 theorem preorder : Math.IsPreorder (α := Universe k) (· ≼ ·) where

@@ -10,14 +10,15 @@ import Sic.Core.Syntax.Terms
 /-!
 # Reduction
 
-The weak head reduction of annex 16 of RFC 36, `Σ ⊢ t ⟶ u`, the computation of the type theory:
-the meaning computes the closed terms, `Σ ⊢ t ⇓ v`, and the erasure is sound for this computation.
-The core reduces by the rule `(δ_⟶)`, which unfolds a definition, the data types by `(ι_⟶)`,
-which runs the branch of a constructor that a recursor eliminates, and `(rec_⟶)`, which reduces the
-term that a recursor eliminates, the codata types by `(β_⟶)`, which runs the branch of a
-destructor in the corecursor that it observes, and `(d_⟶)`, which reduces the term that an
-observation observes, and the equality by `(transp_⟶)`, which reduces a transport to its term,
-whatever its motive and its proof.
+This module defines the weak head reduction of annex 16 of RFC 36, `Σ ⊢ t ⟶ u`, the computation of
+the type theory: the meaning computes the closed terms, `Σ ⊢ t ⇓ v`, and the erasure is sound for
+this computation.
+The core reduces by the rule `(δ_⟶)`, which unfolds a definition, the data types by `(ι_⟶)`, which
+runs the branch of a constructor that a recursor eliminates, and `(rec_⟶)`, which reduces the term
+that a recursor eliminates, the codata types by `(β_⟶)`, which runs the branch of a destructor in
+the corecursor that it observes, and `(d_⟶)`, which reduces the term that an observation observes,
+and the equality by `(transp_⟶)`, which reduces a transport to its term, whatever its motive and its
+proof.
 Every rule but `(transp_⟶)` is a rule of the equality of the terms, so that a step that reduces no
 transport, at the head of a term or below a recursor or an observation, is an equality of the terms;
 the transport is equal to its term only between equal instances of its motive, `(transp_same)`, and
@@ -105,8 +106,7 @@ inductive Whnf (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Prop whe
   | ctor {Δ : Scope} (D : Name) (qs : List Quality) (ls : List (Level k)) (ps : List Grade)
       (as : InstanceArgs k Γ Δ) (c : Name) (ts : Terms k Γ) :
       Whnf sig (.ctor D qs ls ps as c ts)
-  /-- `corec_r T from t̄ return Θ̄ with ḡ`, a corecursor, which computes only when it is
-  observed.
+  /-- `corec_r T from t̄ return Θ̄ with ḡ`, a corecursor, which computes only when it is observed.
   Its counterpart in ADE is for the functions.
 
   ADE: [`lamₙ`][ADE], in `Definition/Untyped/Whnf.agda`. -/
@@ -136,11 +136,7 @@ inductive Red (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Term k Γ
       Red sig (.const d.name qs ls ps)
         (Signature.instanceType d.body hqp.inst (ls.getFin hl))
   /-- A recursor on a constructor applied to the terms of its fields steps to the branch of the
-  constructor, the case `i` of the block of its type, with the terms of the fields substituted for
-  its variables of the fields and, for those of the recursive results, the recursive results of
-  these terms, at the fields of the constructor at the instance of the recursor, where the result
-  of a term of a type of the block is the recursor on it, at this instance, with the same motives
-  and the same branches.
+  constructor, with the recursive results of these terms.
   RFC: `\iota_{\longrightarrow}`
 
   ADE: [`natrec-zero`][ADE], in `Definition/Typed.agda`.
@@ -182,11 +178,9 @@ inductive Red (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Term k Γ
       {ps : List Grade} {as : InstanceArgs k Γ Δ} {t t' : Term k Γ} {Cs : Motives k Γ}
       {us : Branches k Γ} (h : Red sig t t') :
       Red sig (.recursor r ς χ D qs ls ps as t κ Cs us) (.recursor r ς χ D qs ls ps as t' κ Cs us)
-  /-- An observation of a corecursor steps to the branch of the destructor, the case `i` of the
-  block of the type of the corecursor, with the terms of the state and the arguments substituted for
-  its variables, resumed if the destructor is recursive, so that a new state that the branch gives
-  becomes the corecursor from it; the instance that the observation carries plays no part, as that
-  of a recursor does not, and the parameters being uniform, the branch binds none of them.
+  /-- An observation of a corecursor steps to the branch of the destructor, at the state and the
+  arguments, resumed if the destructor is recursive, so that a new state that the branch gives
+  becomes the corecursor from it.
   RFC: `\beta_{\longrightarrow}`
 
   ADE: [`β-red`][ADE], in `Definition/Typed.agda`.
@@ -243,13 +237,14 @@ ADE: [`_⊢_↘_∷_`][ADE], in `Definition/Typed.agda`. -/
 def Computes (sig : Signature) (t v : Term 0 []) : Prop :=
   RedStar sig t v ∧ Whnf sig v
 
-/-- A closed head normal form computes to itself, in no step. -/
 theorem Whnf.computes {sig : Signature} {v : Term 0 []} (h : Whnf sig v) : Computes sig v v :=
   ⟨.refl _, h⟩
 
-/-! ## Determinism -/
+/-! ## Determinism
 
-/-- A neutral term does not reduce. -/
+The reduction is deterministic and stops at the head normal forms, so that a term reduces to one
+head normal form at most. -/
+
 theorem Neutral.not_red {sig : Signature} {k : Nat} {Γ : Scope} {t u : Term k Γ}
     (hsig : sig.Distinct) (hn : Neutral sig t) (h : Red sig t u) : False := by
   induction h with
@@ -365,7 +360,6 @@ theorem RedStar.det {sig : Signature} {k : Nat} {Γ : Scope} {t u₁ u₂ : Term
     cases h₁.det hsig h₂
     exact hs₁.det hsig hw₁ hs₂ hw₂
 
-/-- Steps followed by steps are steps. -/
 theorem RedStar.trans {sig : Signature} {k : Nat} {Γ : Scope} {t u v : Term k Γ}
     (h₁ : RedStar sig t u) (h₂ : RedStar sig u v) : RedStar sig t v := by
   induction h₁ with

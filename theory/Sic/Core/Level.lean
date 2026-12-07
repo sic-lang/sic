@@ -5,9 +5,9 @@ public import Sic.Math.Order
 /-!
 # Levels
 
-The levels of annex 06 of RFC 36, which index the sorts, the universes `U_l` and the universes of
-propositions `Ω_l`: `0`, a successor `l + 1`, the larger `l₁ ⊔ l₂` of two levels, or a level
-variable.
+This module defines the levels of annex 06 of RFC 36, which index the sorts, the universes `U_l` and
+the universes of propositions `Ω_l`: `0`, a successor `l + 1`, the larger `l₁ ⊔ l₂` of two levels,
+or a level variable.
 Two levels are equal, or ordered, when their values are whatever natural numbers their variables
 take, so that the values are the meaning of the levels, exact by construction.
 The equality and the order are decided by a normal form: the value of a level is the larger of a
@@ -61,15 +61,15 @@ def value (ρ : Fin k → Nat) : Level k → Nat
   | max l₁ l₂ => Max.max (value ρ l₁) (value ρ l₂)
   | var i => ρ i
 
-/-- Two levels are equal when their values are equal under every assignment.
+/-- The equality of levels.
 RFC: `=_l` -/
 def Equal (l₁ l₂ : Level k) : Prop := ∀ ρ : Fin k → Nat, value ρ l₁ = value ρ l₂
 
-/-- `l₁ ≈ l₂`, the equality of levels, written `l₁ = l₂` in the RFC, which is not the equality
-`=` of their syntax in Lean. -/
+/-- `l₁ ≈ l₂`, the equality of levels, written `l₁ = l₂` in the RFC, which is not the equality `=`
+of their syntax in Lean. -/
 instance : HasEquiv (Level k) := ⟨Equal⟩
 
-/-- A level is below another when its value is below under every assignment.
+/-- The order of levels.
 RFC: `\le_l` -/
 def Le (l₁ l₂ : Level k) : Prop := ∀ ρ : Fin k → Nat, value ρ l₁ ≤ value ρ l₂
 
@@ -125,7 +125,7 @@ level uses, of the variable plus a constant.
 Two normal forms are compared by their constants, which decides the equality and the order of
 levels. -/
 
-/-- The largest of the `n` values of `f`, and `0` when `n` is `0`. -/
+/-- The largest of the `n` values of `f`. -/
 def supFin : (n : Nat) → (Fin n → Nat) → Nat
   | 0, _ => 0
   | n + 1, f => Max.max (f 0) (supFin n fun i => f i.succ)
@@ -154,7 +154,7 @@ structure Normal (k : Nat) where
   /-- The constant added to each variable that the level uses, and `none` for the others. -/
   offset : Fin k → Option Nat
 
-/-- The value of the variable `x` plus the offset `o`, and `0` without offset. -/
+/-- The part that a variable of the value `x` adds to the value of a normal form, by its offset. -/
 def shift (x : Nat) : Option Nat → Nat
   | some a => x + a
   | none => 0
@@ -185,7 +185,6 @@ theorem shift_maxOffset (x : Nat) :
   | none, some b => by simp only [maxOffset, shift]; omega
   | none, none => rfl
 
-/-- A level has the value of its normal form. -/
 theorem value_normalize (ρ : Fin k → Nat) : ∀ l : Level k, (normalize l).value ρ = value ρ l
   | zero => by
     show Max.max 0 (supFin k fun i => shift (ρ i) none) = 0
@@ -195,16 +194,15 @@ theorem value_normalize (ρ : Fin k → Nat) : ∀ l : Level k, (normalize l).va
     have ih := value_normalize ρ l
     simp only [Normal.value, normalize, value] at ih ⊢
     rw [← ih]
-    -- Both sides bound each other, through the bounds of `supFin`.
     apply Nat.le_antisymm
-    · have : (supFin k fun i => shift (ρ i) (((normalize l).offset i).map (· + 1))) ≤
+    · have sup_succ_le : (supFin k fun i => shift (ρ i) (((normalize l).offset i).map (· + 1))) ≤
           Max.max (normalize l).const
             (supFin k fun i => shift (ρ i) ((normalize l).offset i)) + 1 :=
         (supFin_le_iff _ _).mpr fun i => by
           have := le_supFin (fun i => shift (ρ i) ((normalize l).offset i)) i
           cases h : (normalize l).offset i <;> simp only [h, Option.map, shift] at this ⊢ <;> omega
       omega
-    · have : (supFin k fun i => shift (ρ i) ((normalize l).offset i)) + 1 ≤
+    · have succ_sup_le : (supFin k fun i => shift (ρ i) ((normalize l).offset i)) + 1 ≤
           Max.max ((normalize l).const + 1)
             (supFin k fun i => shift (ρ i) (((normalize l).offset i).map (· + 1))) := by
         have hs := (supFin_le_iff (fun i => shift (ρ i) ((normalize l).offset i))
@@ -221,24 +219,23 @@ theorem value_normalize (ρ : Fin k → Nat) : ∀ l : Level k, (normalize l).va
     have ih₂ := value_normalize ρ l₂
     simp only [Normal.value, normalize, value, shift_maxOffset] at ih₁ ih₂ ⊢
     rw [← ih₁, ← ih₂]
-    -- The largest of the larger of two values is the larger of their largest.
-    have h₁ := le_supFin (fun i => Max.max (shift (ρ i) ((normalize l₁).offset i))
+    have le_sup_max := le_supFin (fun i => Max.max (shift (ρ i) ((normalize l₁).offset i))
       (shift (ρ i) ((normalize l₂).offset i)))
-    have h₂ := le_supFin (fun i => shift (ρ i) ((normalize l₁).offset i))
-    have h₃ := le_supFin (fun i => shift (ρ i) ((normalize l₂).offset i))
-    have hs₁ := (supFin_le_iff (fun i => Max.max (shift (ρ i) ((normalize l₁).offset i))
+    have le_sup_left := le_supFin (fun i => shift (ρ i) ((normalize l₁).offset i))
+    have le_sup_right := le_supFin (fun i => shift (ρ i) ((normalize l₂).offset i))
+    have sup_max_le := (supFin_le_iff (fun i => Max.max (shift (ρ i) ((normalize l₁).offset i))
       (shift (ρ i) ((normalize l₂).offset i)))
       (Max.max (supFin k fun i => shift (ρ i) ((normalize l₁).offset i))
         (supFin k fun i => shift (ρ i) ((normalize l₂).offset i)))).mpr
-      fun i => by have := h₂ i; have := h₃ i; omega
-    have hs₂ := (supFin_le_iff (fun i => shift (ρ i) ((normalize l₁).offset i))
+      fun i => by have := le_sup_left i; have := le_sup_right i; omega
+    have sup_left_le := (supFin_le_iff (fun i => shift (ρ i) ((normalize l₁).offset i))
       (supFin k fun i => Max.max (shift (ρ i) ((normalize l₁).offset i))
         (shift (ρ i) ((normalize l₂).offset i)))).mpr
-      fun i => by have := h₁ i; omega
-    have hs₃ := (supFin_le_iff (fun i => shift (ρ i) ((normalize l₂).offset i))
+      fun i => by have := le_sup_max i; omega
+    have sup_right_le := (supFin_le_iff (fun i => shift (ρ i) ((normalize l₂).offset i))
       (supFin k fun i => Max.max (shift (ρ i) ((normalize l₁).offset i))
         (shift (ρ i) ((normalize l₂).offset i)))).mpr
-      fun i => by have := h₁ i; omega
+      fun i => by have := le_sup_max i; omega
     omega
   | var i => by
     show Max.max 0 (supFin k fun j => shift (ρ j) (if j = i then some 0 else none)) = ρ i
@@ -254,8 +251,8 @@ theorem value_normalize (ρ : Fin k → Nat) : ∀ l : Level k, (normalize l).va
     rw [h₃] at h₁
     omega
 
-/-- One offset is below another when each variable that the first uses, the second uses with an
-offset at least as large. -/
+/-- The order of the offsets of a variable: the second uses the variable with an offset at least as
+large as the first, if the first uses it. -/
 def OffsetLe : Option Nat → Option Nat → Prop
   | some a, some b => a ≤ b
   | some _, none => False
@@ -266,8 +263,7 @@ instance : ∀ o₁ o₂, Decidable (OffsetLe o₁ o₂)
   | some _, none => isFalse id
   | none, _ => isTrue trivial
 
-/-- The comparison of two normal forms: the constant of the first is below the value of the second
-when the variables are `0`, and the offsets of the first are below those of the second. -/
+/-- The comparison of two normal forms, which decides the order of their values. -/
 def Normal.Le (n₁ n₂ : Normal k) : Prop :=
   n₁.const ≤ n₂.value (fun _ => 0) ∧ ∀ i, OffsetLe (n₁.offset i) (n₂.offset i)
 
@@ -284,7 +280,6 @@ theorem Normal.value_mono (n : Normal k) {ρ₁ ρ₂ : Fin k → Nat} (h : ∀ 
       (Nat.le_trans (le_supFin (fun i => shift (ρ₂ i) (n.offset i)) i) (Nat.le_max_right _ _))
   exact (Nat.max_le).mpr ⟨Nat.le_max_left _ _, this⟩
 
-/-- The comparison of two normal forms decides the order of their values. -/
 theorem Normal.le_iff (n₁ n₂ : Normal k) : n₁.Le n₂ ↔ ∀ ρ, n₁.value ρ ≤ n₂.value ρ := by
   constructor
   · intro ⟨hc, ho⟩ ρ
@@ -305,23 +300,22 @@ theorem Normal.le_iff (n₁ n₂ : Normal k) : n₁.Le n₂ ↔ ∀ ρ, n₁.val
           (Nat.le_trans this (Nat.le_max_right _ _))
   · intro h
     refine ⟨Nat.le_trans (Nat.le_max_left _ _) (h _), fun i => ?_⟩
-    -- The variable `i` alone is made larger than the value of the second form when all the
-    -- variables are `0`, so that the offset of the first one at `i` shows.
-    obtain ⟨N, hN⟩ : ∃ N, N = n₂.value (fun _ => 0) + 1 := ⟨_, rfl⟩
-    obtain ⟨ρ, hρi, hρj⟩ : ∃ ρ : Fin k → Nat, ρ i = N ∧ ∀ j, j ≠ i → ρ j = 0 :=
-      ⟨fun j => if j = i then N else 0, by simp, fun j hj => by simp [hj]⟩
+    obtain ⟨large, large_eq⟩ : ∃ large, large = n₂.value (fun _ => 0) + 1 := ⟨_, rfl⟩
+    obtain ⟨ρ, ρ_i_large, ρ_others_zero⟩ :
+        ∃ ρ : Fin k → Nat, ρ i = large ∧ ∀ j, j ≠ i → ρ j = 0 :=
+      ⟨fun j => if j = i then large else 0, by simp, fun j hj => by simp [hj]⟩
     have hρ := h ρ
-    have bound : n₂.value ρ ≤ Max.max (n₂.value fun _ => 0) (shift N (n₂.offset i)) := by
+    have bound : n₂.value ρ ≤ Max.max (n₂.value fun _ => 0) (shift large (n₂.offset i)) := by
       refine (Nat.max_le).mpr ⟨Nat.le_trans (Nat.le_max_left _ (supFin k _))
         (Nat.le_max_left _ _), (supFin_le_iff _ _).mpr fun j => ?_⟩
       by_cases hj : j = i
-      · subst hj; rw [hρi]; exact Nat.le_max_right _ _
-      · rw [hρj j hj]
+      · subst hj; rw [ρ_i_large]; exact Nat.le_max_right _ _
+      · rw [ρ_others_zero j hj]
         exact Nat.le_trans (Nat.le_trans (le_supFin (fun j => shift 0 (n₂.offset j)) j)
           (Nat.le_max_right _ _)) (Nat.le_max_left _ _)
     have below : shift (ρ i) (n₁.offset i) ≤ n₁.value ρ :=
       Nat.le_trans (le_supFin (fun j => shift (ρ j) (n₁.offset j)) i) (Nat.le_max_right _ _)
-    rw [hρi] at below
+    rw [ρ_i_large] at below
     revert below bound
     cases n₁.offset i with
     | none => intros; trivial
@@ -337,14 +331,14 @@ theorem Normal.le_iff (n₁ n₂ : Normal k) : n₁.Le n₂ ↔ ∀ ρ, n₁.val
         show a ≤ b
         omega
 
-/-- The order of two levels is decidable, by their normal forms.
+/-- The order of levels is decidable.
 RFC: `\mathsf{decidable}_l.{\le}` -/
 instance (l₁ l₂ : Level k) : Decidable (l₁ ≤ l₂) :=
   decidable_of_iff ((normalize l₁).Le (normalize l₂)) (by
     rw [Normal.le_iff, le_def]
     simp only [value_normalize])
 
-/-- The equality of two levels is decidable, as the order is.
+/-- The equality of levels is decidable.
 RFC: `\mathsf{decidable}_l.{=}` -/
 instance (l₁ l₂ : Level k) : Decidable (l₁ ≈ l₂) :=
   decidable_of_iff (l₁ ≤ l₂ ∧ l₂ ≤ l₁) (equal_iff_le_le l₁ l₂).symm

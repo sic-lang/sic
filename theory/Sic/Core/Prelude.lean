@@ -8,11 +8,13 @@ import Sic.Core.Syntax.Signature
 /-!
 # Prelude
 
-The prelude of annex 12 of RFC 36: three type declarations that the type system uses for its own
-needs, the unit `Unit`, the pair `Pair` and the type of positions `Step`, the packing `⟨Θ⟩` of a
-telescope into nested pairs, the packing `⟨t̄⟩` of its arguments and the unpacking of a term of a
-packing, with the commutation of these definitions with the renamings and the substitutions; the
-typing of a corecursor reads them, and the modules of `Sic/Core/Prelude/` give their properties.
+This module defines the prelude of annex 12 of RFC 36: three type declarations that the type system
+uses for its own needs, the unit `Unit`, the pair `Pair` and the type of positions `Step`, the
+packing `⟨Θ⟩` of a telescope into nested pairs, the packing `⟨t̄⟩` of its arguments and the
+unpacking of a term of a packing, with the commutation of these definitions with the renamings and
+the substitutions; the typing of a corecursor reads them, and the modules
+`Sic/Core/Typing/Prelude.lean`, `Sic/Core/Usage/Prelude.lean` and `Sic/Core/Ownership/Prelude.lean`
+give their properties.
 
 The packing lives in a universe, whatever the sorts of the entries of the telescope, so that a
 recursor on it may build a term of any sort: a data type of propositions with a constructor has
@@ -26,19 +28,21 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-! ## Declarations -/
+/-! ## Declarations
 
-/-- `mk : ()`, the constructor of the unit, without fields. -/
+The prelude declares the unit, the pair and the type of positions, and a signature holds the prelude
+when it holds these three declarations. -/
+
+/-- `mk : ()`, the constructor of the unit. -/
 def Prelude.unitMk : Constructor 0 0 1 [] :=
   { name := "mk", params := fun _ => [], fields := fun _ => .nil }
 
-/-- `Unit ≔ mk : ()`, the type of the unit, which uses no parameter. -/
+/-- `Unit ≔ mk : ()`, the type of the unit. -/
 def Prelude.unitType : DataType 0 0 1 [] :=
   { name := "Unit", usage := fun _ => 𝟘ᶜ,
     positive := fun _ => false, constructors := [Prelude.unitMk] }
 
-/-- `data.{; l; | ⊤} ε : U_l where Unit ▶ 00ᵞ ≔ mk : ε`: the unit, at each level, with a single
-constructor without fields.
+/-- `data.{; l; | ⊤} ε : U_l where Unit ▶ 00ᵞ ≔ mk : ε`: the unit, at each level.
 RFC: `\mathsf{prelude}.\mathsf{Unit}`
 
 ADE: [`Unitʷ`][ADE], in `Definition/Untyped.agda`.
@@ -107,8 +111,8 @@ def Prelude.pair : TypeDeclaration where
 /-- The scope of the parameters of the type of positions, `A` and `B`, the last one first. -/
 abbrev Prelude.stepScope : Scope := [.var, .var]
 
-/-- `next : (x : A ▶ p; 00ᵖ ◀ 11ᵖ)`, the constructor of a new state, which requires the ownership
-of a new value, that of every packing of arguments. -/
+/-- `next : (x : A ▶ p; 00ᵖ ◀ 11ᵖ)`, the constructor of a new state, which requires the ownership of
+a new value, that of every packing of arguments. -/
 def Prelude.stepNext : Constructor 1 3 2 Prelude.stepScope where
   name := "next"
   params ι := [⟨ι.grades 0, Grade.one⟩]
@@ -144,7 +148,7 @@ def Prelude.step : TypeDeclaration where
   sort _ := ⟨.type, .max (.var 0) (.var 1)⟩
   body := .data [Prelude.stepType]
 
-/-- The prelude, the unit, then the pair, then the type of positions, the last one first.
+/-- The prelude, the last declaration first.
 RFC: `\mathsf{prelude}_\Sigma` -/
 def Signature.prelude : Signature :=
   [.typeDeclaration Prelude.step, .typeDeclaration Prelude.pair, .typeDeclaration Prelude.unit]
@@ -153,10 +157,14 @@ def Signature.prelude : Signature :=
 RFC: `\mathsf{prelude}_\in` -/
 def Signature.HasPrelude (sig : Signature) : Prop := ∀ e ∈ Signature.prelude, e ∈ sig
 
-/-- The prelude holds its own declarations. -/
 theorem Signature.hasPrelude_prelude : Signature.prelude.HasPrelude := fun _ h => h
 
-/-! ## Packing -/
+/-! ## Packing
+
+A telescope packs into the nested pairs of its entries, which end with the unit, and its arguments
+into the nested pairs of their terms, instances of the data types of a signature that holds the
+prelude.
+The packing commutes with the renamings and the substitutions. -/
 
 variable {k : Nat}
 
@@ -172,8 +180,8 @@ abbrev Prelude.pairArgs {Γ : Scope} (A : Term k Γ) (B : Term k (.var :: Γ)) :
   .snoc (.snoc .nil A) B
 
 /-- `⟨Θ⟩_{κ̄; l}`: the telescope `Θ`, whose entries live in the sorts `κ̄`, packed in the universe
-`U_l`, the nested pairs of its entries, with their grades and their requirements, which end with
-the unit of `U_l`; the Lean takes `U_l` for a sort that `κ̄` lacks, a case that the judgment
+`U_l`, the nested pairs of its entries, with their grades and their requirements, which end with the
+unit of `U_l`; the Lean takes `U_l` for a sort that `κ̄` lacks, a case that the judgment
 `Σ; Γ ⊢ Θ : κ̄ ≤ l` excludes.
 RFC: `\mathsf{pack}_\Theta` -/
 def Telescope.pack {Γ : Scope} : {ps : List Parameter} → Telescope k Γ ps → List (Universe k) →
@@ -203,8 +211,8 @@ abbrev Prelude.pairInst {Γ : Scope} (κ : Universe k) (l₂ : Level k) (p r : G
     (B : Term k (.var :: Γ)) : Term k Γ :=
   .inst "Pair" [κ.quality] [κ.level, l₂] [p, r] (Prelude.pairArgs A B)
 
-/-- The signature that holds the prelude has the data types of its declarations; the declarations
-of the prelude each hold one data type, which the default proofs of the memberships find. -/
+/-- The default proofs of the memberships hold for the declarations of the prelude, each of which
+holds one data type. -/
 theorem Signature.HasPrelude.of_mem {sig : Signature} (hpre : sig.HasPrelude)
     {decl : TypeDeclaration} {T : DataType decl.sorts decl.grades decl.levels decl.scope}
     (he : .typeDeclaration decl ∈ Signature.prelude := by simp [Signature.prelude])
@@ -212,22 +220,18 @@ theorem Signature.HasPrelude.of_mem {sig : Signature} (hpre : sig.HasPrelude)
     sig.HasDataType T.name decl T :=
   ⟨hpre _ he, hT, rfl⟩
 
-/-- The signature that holds the prelude has its pair. -/
 theorem Signature.HasPrelude.pair {sig : Signature} (hpre : sig.HasPrelude) :
     sig.HasDataType "Pair" Prelude.pair Prelude.pairType :=
   hpre.of_mem
 
-/-- The signature that holds the prelude has its unit. -/
 theorem Signature.HasPrelude.unit {sig : Signature} (hpre : sig.HasPrelude) :
     sig.HasDataType "Unit" Prelude.unit Prelude.unitType :=
   hpre.of_mem
 
-/-- The signature that holds the prelude has its type of positions. -/
 theorem Signature.HasPrelude.step {sig : Signature} (hpre : sig.HasPrelude) :
     sig.HasDataType "Step" Prelude.step Prelude.stepType :=
   hpre.of_mem
 
-/-- The type `X[y]` of the second field of the pair, at the abstraction `x. B` for `X`, is `B`. -/
 theorem Prelude.pairSecond {Γ : Scope} (B : Term k (.var :: Γ)) :
     (B.rename (Ren.liftN 1 Ren.weaken)).instantiate
       (ps := [⟨.unrestrictedUnrestricted, .unrestrictedUnrestricted⟩])
@@ -235,7 +239,6 @@ theorem Prelude.pairSecond {Γ : Scope} (B : Term k (.var :: Γ)) :
       B :=
   Term.subst₀_single_zero_rename_lift_weaken B
 
-/-- The packing of a telescope, substituted, is the packing of the telescope substituted. -/
 theorem Telescope.pack_subst : {Γ Δ : Scope} → {ps : List Parameter} → (θ : Subst k Γ Δ) →
     (Θ : Telescope k Δ ps) → (κs : List (Universe k)) → (l : Level k) →
       (Θ.pack κs l).subst θ = (Θ.subst θ).pack κs l
@@ -246,19 +249,16 @@ theorem Telescope.pack_subst : {Γ Δ : Scope} → {ps : List Parameter} → (θ
     rw [Telescope.pack_subst (Subst.lift θ) Θ]
     rfl
 
-/-- The packing of a telescope, renamed, is the packing of the telescope renamed. -/
 theorem Telescope.pack_rename {Γ Δ : Scope} {ps : List Parameter} (α : Ren Γ Δ)
     (Θ : Telescope k Δ ps) (κs : List (Universe k)) (l : Level k) :
     (Θ.pack κs l).rename α = (Θ.rename α).pack κs l := by
   rw [Term.rename_eq_subst, Telescope.rename_eq_subst, Telescope.pack_subst]
 
-/-- The packing of a telescope, substituted, is the packing of the telescope substituted. -/
 theorem Telescope.pack_subst₀ {Γ Δ : Scope} {ps : List Parameter} (σ : Subst₀ k Γ Δ)
     (Θ : Telescope k Δ ps) (κs : List (Universe k)) (l : Level k) :
     (Θ.pack κs l).subst₀ σ = (Θ.subst₀ σ).pack κs l := by
   rw [Term.subst₀_eq_subst, Telescope.subst₀_eq_subst, Telescope.pack_subst]
 
-/-- The packing of arguments, renamed, is the packing of the arguments renamed. -/
 theorem Args.pack_rename : {Γ Δ : Scope} → {ps : List Parameter} → (α : Ren Γ Δ) →
     (ts : Args k Δ ps) → (Θ : Telescope k Δ ps) → (κs : List (Universe k)) → (l : Level k) →
       (ts.pack Θ κs l).rename α = (ts.rename α).pack (Θ.rename α) κs l
@@ -275,13 +275,16 @@ theorem Args.pack_rename : {Γ Δ : Scope} → {ps : List Parameter} → (α : R
     rw [h₁, h₂, h₃]
     rfl
 
-/-! ## Unpacking -/
+/-! ## Unpacking
+
+A term of a packing unpacks into the terms of the entries, by a recursor on each pair and then on
+the unit, which commutes with the substitutions. -/
 
 /-- `unpack_r u : ⟨Θ⟩_{κ̄; l} return C : κ with b`: the term `b`, over the variables of the
 telescope `Θ`, at the terms that the packed term `u` holds, by a recursor on each pair, then on the
 unit, each using its term with the grade `r`, with the motive `C` of the sort `κ`, which does not
-depend on the term eliminated; the pair and the unit have no nested field, and these recursors
-carry the ownership `11ᵖ` for the results of such fields.
+depend on the term eliminated; the pair and the unit have no nested field, and these recursors carry
+the ownership `11ᵖ` for the results of such fields.
 RFC: `\mathsf{unpack}`
 
 ADE: [`prodrec`][ADE], in `Definition/Untyped.agda`.
@@ -301,7 +304,6 @@ def Term.unpack (r : Grade) : {Γ : Scope} → {ps : List Parameter} → Term k 
       (.cons 2 0 #v[] (Term.unpack r (.var₀ .zero) (Θ.rename Ren.weaken) κs.tail l κ
         (C.rename (Ren.weakenN 2)) (b.rename (Ren.liftN ps.length Ren.weaken))) .nil)
 
-/-- The unpacking, substituted, is the unpacking of the terms substituted. -/
 theorem Term.unpack_subst₀ (r : Grade) : {Γ Δ : Scope} → {ps : List Parameter} →
     (σ : Subst₀ k Γ Δ) → (u : Term k Δ) → (Θ : Telescope k Δ ps) → (κs : List (Universe k)) →
     (l : Level k) → (κ : Universe k) → (C : Term k Δ) → (b : Term k (Δ.extend ps.length)) →
@@ -361,8 +363,6 @@ theorem Term.unpack_subst₀ (r : Grade) : {Γ Δ : Scope} → {ps : List Parame
     erw [h₆, h₇]
     rfl
 
-/-- The unpacking in the branch of a pair, at the fields `t` and `P`, is the unpacking of `P` into
-the term at `t`. -/
 theorem Term.unpack_branch_instantiate (r : Grade) {Γ : Scope} {p : Parameter} {ps : List Parameter}
     (t P : Term k Γ) (Θ : Telescope k (.var :: Γ) ps) (κs : List (Universe k)) (l : Level k)
     (κ : Universe k) (C : Term k Γ) (b : Term k (Scope.extend (.var :: Γ) ps.length)) :
@@ -405,7 +405,6 @@ theorem Term.unpack_branch_instantiate (r : Grade) {Γ : Scope} {p : Parameter} 
   erw [h₅]
   rfl
 
-/-- The unpacking, substituted, is the unpacking of the terms substituted. -/
 theorem Term.unpack_subst (r : Grade) : {Γ Δ : Scope} → {ps : List Parameter} →
     (θ : Subst k Γ Δ) → (u : Term k Δ) → (Θ : Telescope k Δ ps) → (κs : List (Universe k)) →
     (l : Level k) → (κ : Universe k) → (C : Term k Δ) → (b : Term k (Δ.extend ps.length)) →
@@ -457,7 +456,10 @@ theorem Term.unpack_subst (r : Grade) : {Γ Δ : Scope} → {ps : List Parameter
     erw [h₅, h₆, h₇]
     rfl
 
-/-! ### Packing of the Variables -/
+/-! ### Packing of the Variables
+
+A term over a term of a packing, at the packing of the variables of the telescope, unpacks the pair
+of the first entry into this entry and the packing of the rest. -/
 
 /-- `e[⟨x̄⟩ / z]`: the term `e`, over a term `z` of the packing of the telescope `Θ`, at the packing
 of the variables of `Θ`, under them. -/
@@ -466,9 +468,6 @@ def Term.atPack {Γ : Scope} {ps : List Parameter} (e : Term k (.var :: Γ)) (Θ
   (e.rename (Ren.lift (Ren.weakenN ps.length))).subst₀
     (Subst₀.single ((Args.bound ps).pack (Θ.rename (Ren.weakenN ps.length)) κs l))
 
-/-- The term `e` at the packing of the variables of a telescope that starts with an entry `x : A`,
-in the branch of the pair of `x` and `y`, is the term `e` at the pair of `x` and of the packing of
-the variables of the rest, which unpacks `y`. -/
 theorem Term.atPack_pair {Γ : Scope} {p : Parameter} {ps : List Parameter} (q : Grade)
     (A : Term k Γ) (Θ : Telescope k (.var :: Γ) ps) (κA : Universe k) (κs : List (Universe k))
     (l : Level k) (e : Term k (.var :: Γ)) :
@@ -478,11 +477,10 @@ theorem Term.atPack_pair {Γ : Scope} {p : Parameter} {ps : List Parameter} (q :
         (Ren.lift (Ren.weaken (e := .var)))).atPack (Θ.rename Ren.weaken) κs l =
       (e.atPack (.cons q p A Θ) (κA :: κs) l).rename
         (Ren.liftN ps.length (Ren.weaken (e := .var))) := by
-  -- The renaming that skips `y` and the variables of the rest, on the scope of the telescope.
-  let ρ : Ren ((Scope.extend (.var :: .var :: Γ) ps.length)) Γ :=
+  let skipFieldsAndRest : Ren ((Scope.extend (.var :: .var :: Γ) ps.length)) Γ :=
     fun v => Var.weakenN ps.length (Var.succ (Var.succ v))
-  have hρ : ∀ {a} (v : Var Γ a), Ren.liftN ps.length (Ren.weaken (e := .var))
-      (Ren.weakenN (Γ := Γ) (ps.length + 1) v) = ρ v :=
+  have skipFieldsAndRest_eq : ∀ {a} (v : Var Γ a), Ren.liftN ps.length (Ren.weaken (e := .var))
+      (Ren.weakenN (Γ := Γ) (ps.length + 1) v) = skipFieldsAndRest v :=
     fun v => Ren.liftN_weakenN ps.length Ren.weaken v.succ
   let MK : Term k (.var :: .var :: Γ) := .ctor "Pair" [κA.quality]
     [κA.level, Telescope.packLevel κs l] [p.usage, p.requirement]
@@ -530,7 +528,7 @@ theorem Term.atPack_pair {Γ : Scope} {p : Parameter} {ps : List Parameter} (q :
   | succ v =>
     show Val.var (Var.weakenN ps.length v.succ.succ) =
       Val.var (Ren.liftN ps.length (Ren.weaken (e := .var)) (Ren.weakenN (ps.length + 1) v))
-    rw [hρ]
+    rw [skipFieldsAndRest_eq]
   | zero =>
     show Val.term _ = Val.term _
     congr 1
@@ -552,11 +550,12 @@ theorem Term.atPack_pair {Γ : Scope} {p : Parameter} {ps : List Parameter} (q :
         Term.rename_rename_of (α₁ := Ren.lift (Ren.weakenN ps.length))
           (α₂ := s₃) (fun _ => rfl) A
       have e₃ : (A.rename m).subst₀
-          (Subst₀.single PK') = A.rename ρ := Term.subst₀_rename_eq_rename_of (fun _ => rfl) A
+          (Subst₀.single PK') = A.rename skipFieldsAndRest :=
+        Term.subst₀_rename_eq_rename_of (fun _ => rfl) A
       exact (congrArg (fun (t : Term k (.var :: .var :: .var :: Γ)) =>
         (t.rename (Ren.lift (Ren.weakenN ps.length))).subst₀ (Subst₀.single PK')) e₁).trans
         ((congrArg (·.subst₀ (Subst₀.single PK')) e₂).trans
-          (e₃.trans (Term.rename_rename_of hρ A).symm))
+          (e₃.trans (Term.rename_rename_of skipFieldsAndRest_eq A).symm))
     have hB : ((((Θ.pack κs l).rename (Ren.lift (Ren.weakenN 2))).rename
         (Ren.lift (Ren.lift (Ren.weaken (e := .var))))).rename
           (Ren.lift (Ren.lift (Ren.weakenN ps.length)))).subst₀ (Subst₀.lift (Subst₀.single PK')) =
@@ -572,12 +571,12 @@ theorem Term.atPack_pair {Γ : Scope} {p : Parameter} {ps : List Parameter} (q :
         Term.rename_rename_of (Ren.lift_comp_of (α₁ := Ren.lift (Ren.weakenN ps.length))
           (α₂ := s₃) (fun _ => rfl)) _
       have e₃ : ((Θ.pack κs l).rename (Ren.lift m)).subst₀
-          (Subst₀.lift (Subst₀.single PK')) = (Θ.pack κs l).rename (Ren.lift ρ) :=
+          (Subst₀.lift (Subst₀.single PK')) = (Θ.pack κs l).rename (Ren.lift skipFieldsAndRest) :=
         Term.subst₀_rename_eq_rename_of (fun x => by cases x <;> rfl) _
       have e₄ : ((Θ.rename (Ren.lift W')).pack κs l).rename (Ren.lift L) =
-          (Θ.pack κs l).rename (Ren.lift ρ) := by
+          (Θ.pack κs l).rename (Ren.lift skipFieldsAndRest) := by
         rw [← Telescope.pack_rename]
-        exact Term.rename_rename_of (Ren.lift_comp_of hρ) _
+        exact Term.rename_rename_of (Ren.lift_comp_of skipFieldsAndRest_eq) _
       exact (congrArg (fun (t : Term k (.var :: .var :: .var :: .var :: Γ)) =>
         (t.rename (Ren.lift (Ren.lift (Ren.weakenN ps.length)))).subst₀
           (Subst₀.lift (Subst₀.single PK'))) e₁).trans
@@ -601,7 +600,7 @@ theorem Term.atPack_pair {Γ : Scope} {p : Parameter} {ps : List Parameter} (q :
             | succ v =>
               show Var.eta (Ren.liftN ps.length (Ren.weaken (e := .var) (Γ := .var :: Γ))
                 (Ren.weakenN (ps.length + 1) v)) = _
-              rw [hρ]
+              rw [skipFieldsAndRest_eq]
               rfl),
         Telescope.rename_rename_of (α₁ := Ren.weakenN ps.length) (α₂ := Ren.weaken)
           (α₃ := fun v => Var.weakenN ps.length (Ren.weaken v)) (fun _ => rfl)]
@@ -623,7 +622,10 @@ theorem Term.atPack_pair {Γ : Scope} {p : Parameter} {ps : List Parameter} (q :
       · congr 1
         exact hrest.symm
 
-/-! ## Positions -/
+/-! ## Positions
+
+The positions of a corecursor are the instances of the type of positions at the packing of its
+state, which an observation resumes into the corecursor from a new state. -/
 
 /-- The arguments `(A, B)` of an instance of the type of positions. -/
 abbrev Prelude.stepArgs {Γ : Scope} (A B : Term k Γ) : InstanceArgs k Γ Prelude.stepScope :=
@@ -634,9 +636,8 @@ abbrev Prelude.stepInst {Γ : Scope} (s : Quality) (l₁ l₂ : Level k) (p q r 
     (A B : Term k Γ) : Term k Γ :=
   .inst "Step" [s] [l₁, l₂] [p, q, r] (Prelude.stepArgs A B)
 
-/-- `q_s`: the grade of a term already built of a position, of the quality `s`: `11ᵖ` in a universe,
-and `01ᵖ`, without use at run time, in a universe of propositions, as the constraint of the type of
-positions requires.
+/-- `q_s`: the grade of a term already built of a position of the quality `s`, without use at run
+time in a universe of propositions, as the constraint of the type of positions requires.
 RFC: `q_s` -/
 def Prelude.doneGrade : Quality → Grade
   | .type => Grade.one
@@ -664,9 +665,8 @@ def Term.positions {Γ : Scope} {ps : List Parameter} (κ : Universe k) (r χ : 
     (Prelude.doneGrade κ.quality) χ (S.pack κs (Telescope.packLevel κs .zero)) T
 
 /-- `pos_{Θ̄}(B, T)`: the type of the branch of a destructor whose declared result is `B` and whose
-result is `T`, at the states `Ss` of the block whose names are `names`: the positions of the state
-of the type of the block that `B` names, of the sort `κ`, with the constant `χ` of the ownership of
-the result, if `B` is an instance of a type of the block, and `T` otherwise.
+result is `T`, of the sort `κ`, at the states `Ss` of the block whose names are `names`, with the
+constant `χ` of the ownership of the result.
 RFC: `\mathsf{pos}_{\bar\Theta}` -/
 def Term.branchResult {k' : Nat} {Ψ Γ : Scope} (names : List Name) (B : Term k' Ψ)
     (κ : Universe k) (r χ : Grade) (Ss : States k Γ) (T : Term k Γ) : Term k Γ :=
@@ -681,8 +681,8 @@ def Term.branchResult {k' : Nat} {Ψ Γ : Scope} (names : List Name) (B : Term k
 `T = D.{s̄; l̄; p̄} ā` of the sort `κ`, with the states `Ss` and the branches `gs`, the state of `D`
 being `Θ`, whose entries live in the sorts `κ̄`, resumed: a recursor on `v`, which unpacks a new
 state into the corecursor of `T` from it, and gives a term already built itself; the type of the
-positions has no nested field, and this recursor carries the ownership `11ᵖ` for the results of
-such fields.
+positions has no nested field, and this recursor carries the ownership `11ᵖ` for the results of such
+fields.
 RFC: `\mathsf{resume}` -/
 def Term.resume {Γ Δ : Scope} {ps' : List Parameter} (r : Grade) (D : Name) (qs : List Quality)
     (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Γ Δ) (Ss : States k Γ)
@@ -702,8 +702,8 @@ def Term.resume {Γ Δ : Scope} {ps' : List Parameter} (r : Grade) (D : Name) (q
 /-- The observation of a corecursor of the grade `r` of the instance `D'.{s̄; l̄; p̄} ā`, of the
 sort `κ`, with the states `Ss` and the branches `gs`, by a destructor whose result is an instance of
 the type `rec` of the block whose names are `names`, if any, and the constant of the ownership of
-whose result is `χ`, at the branch `v` at the state and the arguments: `resume(v)` for the
-corecursor of the instance of `rec`, if the destructor is recursive, and `v` otherwise.
+whose result is `χ`, at the branch `v` at the state and the arguments, resumed if the destructor is
+recursive.
 RFC: `\mathsf{resume}_B` -/
 def Term.observed {Γ Δ : Scope} (names : List Name) (rec : Option Name) (r : Grade)
     (qs : List Quality) (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Γ Δ)
@@ -716,9 +716,10 @@ def Term.observed {Γ Δ : Scope} (names : List Name) (rec : Option Name) (r : G
     | none => v
     | some ⟨_, S, κs⟩ => Term.resume r D qs ls ps as Ss gs κ χ S κs v
 
-/-! ### Commutation of the Positions with the Substitutions -/
+/-! ### Commutation of the Positions with the Substitutions
 
-/-- The states at a position of states substituted are the states at the position, substituted. -/
+The states, the positions, the resumption and the observed terms commute with the substitutions. -/
+
 theorem States.get_subst_eq {Γ Δ : Scope} (θ : Subst k Γ Δ) :
     (Ss : States k Δ) → (j : Nat) →
       (Ss.subst θ).get j =
@@ -727,8 +728,6 @@ theorem States.get_subst_eq {Γ Δ : Scope} (θ : Subst k Γ Δ) :
   | .cons .., 0 => rfl
   | .cons _ _ _ Ss, j + 1 => States.get_subst_eq θ Ss j
 
-/-- The state of a type of a block whose names are distinct, at its position in the states, when it
-has no non-uniform parameters. -/
 theorem States.stateOf_of_get {Γ : Scope} {decl : TypeDeclaration} (h : decl.names.Nodup)
     {j : Nat} {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (hj : decl.codataTypes[j]? = some T) {Ss : States k Γ} {ps : List Parameter}
@@ -739,7 +738,6 @@ theorem States.stateOf_of_get {Γ : Scope} {decl : TypeDeclaration} (h : decl.na
   simp only [hS]
   rfl
 
-/-- The state of a type in states substituted is its state, substituted, with the same sorts. -/
 theorem States.stateOf_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) (names : List Name)
     (Ss : States k Δ) (D : Name) :
     (Ss.subst θ).stateOf names D =
@@ -756,7 +754,6 @@ theorem States.stateOf_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) (names : List 
       obtain ⟨n, ps, S⟩ := x
       cases n <;> rfl
 
-/-- The positions of a state, substituted, are the positions of the state substituted. -/
 theorem Term.positions_subst {Γ Δ : Scope} {ps : List Parameter} (θ : Subst k Γ Δ)
     (κ : Universe k) (r χ : Grade) (S : Telescope k Δ ps) (κs : List (Universe k))
     (T : Term k Δ) :
@@ -766,8 +763,6 @@ theorem Term.positions_subst {Γ Δ : Scope} {ps : List Parameter} (θ : Subst k
   rw [← h]
   rfl
 
-/-- The type of the result of a branch, substituted, is the type of the result of the branch
-substituted, at the states substituted. -/
 theorem Term.branchResult_subst {k' : Nat} {Ψ Γ Δ : Scope} (θ : Subst k Γ Δ) (names : List Name)
     (B : Term k' Ψ) (κ : Universe k) (r χ : Grade) (Ss : States k Δ) (T : Term k Δ) :
     (Term.branchResult names B κ r χ Ss T).subst θ =
@@ -784,8 +779,6 @@ theorem Term.branchResult_subst {k' : Nat} {Ψ Γ Δ : Scope} (θ : Subst k Γ �
       obtain ⟨ps, S, κs⟩ := x
       exact Term.positions_subst θ κ r χ S κs T
 
-/-- `resume(v)`, substituted, is `resume` of the position substituted, for the corecursor
-substituted. -/
 theorem Term.resume_subst {Γ Δ Ξ : Scope} {ps' : List Parameter} (θ : Subst k Γ Δ) (r : Grade)
     (D : Name) (qs : List Quality) (ls : List (Level k)) (ps : List Grade)
     (as : InstanceArgs k Δ Ξ) (Ss : States k Δ) (gs : DestructorBranches k Δ) (κ : Universe k)
@@ -827,8 +820,6 @@ theorem Term.resume_subst {Γ Δ Ξ : Scope} {ps' : List Parameter} (θ : Subst 
   erw [Term.subst_lift_rename_weaken, hu]
   rfl
 
-/-- The observed term, substituted, is the observed term at the corecursor and the branch
-substituted. -/
 theorem Term.observed_subst {Γ Δ Ξ : Scope} (θ : Subst k Γ Δ) (names : List Name)
     (rec : Option Name) (r : Grade) (qs : List Quality) (ls : List (Level k)) (ps : List Grade)
     (as : InstanceArgs k Δ Ξ) (Ss : States k Δ) (gs : DestructorBranches k Δ) (κ : Universe k)
@@ -848,9 +839,11 @@ theorem Term.observed_subst {Γ Δ Ξ : Scope} (θ : Subst k Γ Δ) (names : Lis
       obtain ⟨ps', S, κs⟩ := x
       exact Term.resume_subst θ r D qs ls ps as Ss gs κ χ S κs v
 
-/-! ### Commutation of the Positions with the Instantiation of the Levels -/
+/-! ### Commutation of the Positions with the Instantiation of the Levels
 
-/-- The level of a packing, instantiated, is the level of the packing at the sorts instantiated. -/
+The packing, the unpacking, the states, the positions, the resumption and the observed terms commute
+with the instantiation of the level variables. -/
+
 theorem Telescope.packLevel_subst {k' : Nat} (ls' : Fin k → Level k') :
     (κs : List (Universe k)) → (l : Level k) →
       (Telescope.packLevel κs l).subst ls' =
@@ -858,8 +851,6 @@ theorem Telescope.packLevel_subst {k' : Nat} (ls' : Fin k → Level k') :
   | [], _ => rfl
   | _ :: κs, l => congrArg (Level.max _) (Telescope.packLevel_subst ls' κs l)
 
-/-- The packing of a telescope, instantiated, is the packing of the telescope instantiated, at the
-sorts and the level instantiated. -/
 theorem Telescope.pack_substLevels {k' : Nat} (ls' : Fin k → Level k') : {Γ : Scope} →
     {ps : List Parameter} → (Θ : Telescope k Γ ps) → (κs : List (Universe k)) → (l : Level k) →
       (Θ.pack κs l).substLevels ls' =
@@ -878,8 +869,6 @@ theorem Telescope.pack_substLevels {k' : Nat} (ls' : Fin k → Level k') : {Γ :
     erw [h, Telescope.packLevel_subst]
     rfl
 
-/-- The state of a type in states instantiated is its state, instantiated, at its sorts
-instantiated. -/
 theorem States.stateOf_substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Level k')
     (names : List Name) (Ss : States k Γ) (D : Name) :
     (Ss.substLevels ls').stateOf names D =
@@ -898,8 +887,6 @@ theorem States.stateOf_substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Leve
       obtain ⟨n, ps, S⟩ := x
       cases n <;> rfl
 
-/-- The type of the result of a branch, instantiated, is the type of the result of the branch
-instantiated, at the sort and the states instantiated. -/
 theorem Term.branchResult_substLevels {k'' k' : Nat} {Ψ Γ : Scope} (ls' : Fin k → Level k')
     (names : List Name) (B : Term k'' Ψ) (κ : Universe k) (r χ : Grade) (Ss : States k Γ)
     (T : Term k Γ) :
@@ -921,8 +908,6 @@ theorem Term.branchResult_substLevels {k'' k' : Nat} {Ψ Γ : Scope} (ls' : Fin 
       erw [Telescope.pack_substLevels, Telescope.packLevel_subst]
       rfl
 
-/-- The unpacking, instantiated, is the unpacking of the terms instantiated, at the sorts and the
-level instantiated. -/
 theorem Term.unpack_substLevels {k' : Nat} (ls' : Fin k → Level k') (r : Grade) :
     {Γ : Scope} → {ps : List Parameter} → (u : Term k Γ) → (Θ : Telescope k Γ ps) →
     (κs : List (Universe k)) → (l : Level k) → (κ : Universe k) → (C : Term k Γ) →
@@ -954,8 +939,6 @@ theorem Term.unpack_substLevels {k' : Nat} (ls' : Fin k → Level k') (r : Grade
         Term.substLevels_rename, Term.substLevels_rename, Telescope.substLevels_rename]
       rfl
 
-/-- `resume(v)`, instantiated, is `resume` of the position instantiated, for the corecursor
-instantiated, of the sort instantiated. -/
 theorem Term.resume_substLevels {k' : Nat} {Γ Δ : Scope} {ps' : List Parameter}
     (ls' : Fin k → Level k') (r : Grade) (D : Name) (qs : List Quality) (ls : List (Level k))
     (ps : List Grade) (as : InstanceArgs k Γ Δ) (Ss : States k Γ) (gs : DestructorBranches k Γ)
@@ -973,8 +956,6 @@ theorem Term.resume_substLevels {k' : Nat} {Γ Δ : Scope} {ps' : List Parameter
     DestructorBranches.substLevels_rename]
   rfl
 
-/-- The observed term, instantiated, is the observed term at the corecursor, the sort and the
-branch instantiated. -/
 theorem Term.observed_substLevels {k' : Nat} {Γ Δ : Scope} (ls' : Fin k → Level k')
     (names : List Name) (rec : Option Name) (r : Grade) (qs : List Quality)
     (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Γ Δ) (Ss : States k Γ)

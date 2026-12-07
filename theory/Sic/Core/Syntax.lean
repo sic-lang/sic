@@ -8,8 +8,8 @@ public import Sic.Math.List
 /-!
 # Syntax
 
-The syntax of annex 08 of RFC 36: the terms, their arguments, the telescopes, the contexts and the
-entries of the signatures.
+This module defines the syntax of annex 08 of RFC 36: the terms, their arguments, the telescopes,
+the contexts and the entries of the signatures.
 A variable is a de Bruijn index, as in the formalization of ADE: the number of entries between the
 variable and its declaration, the last entry being `0`.
 A variable `x : A` and a second-order variable `X : (Θ ⊢ A)` are both used applied to a term for
@@ -17,9 +17,9 @@ each entry of their telescope, `x[]` and `X[t̄]`.
 A scope tells which of its entries are variables and which are second-order variables, and gives
 each second-order variable its signature: for each entry of its telescope, the grade `p` with which
 it uses its argument and the requirement on the ownership of this argument, and the ownership `ψ` of
-its result; the usage and the ownership of `X[t̄]` read them in the scope, from the
-binder of `X`, as the usage of the other terms reads its grades from their binders; a term only uses
-the variables of its scope, each applied to an argument for each entry of its telescope.
+its result; the usage and the ownership of `X[t̄]` read them in the scope, from the binder of `X`,
+as the usage of the other terms reads its grades from their binders; a term only uses the variables
+of its scope, each applied to an argument for each entry of its telescope.
 A variable `x : A` and a second-order variable `X : (ε ⊢ A)` both have an empty telescope, and only
 their entries tell them apart, in the scope as in the context.
 
@@ -44,11 +44,14 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-! ## Terms -/
+/-! ## Terms
 
-/-- The name of an entry of the signature, or of a type that a declaration declares: a name that
-a declaration gives, or the name of the lifting of a type at positions of its parameters, which
-this type and these positions determine and which no declaration gives. -/
+A term lives over a number of level variables in a scope, and so do its arguments, its telescopes
+and the parts of its recursors and corecursors, which bind the variables of their scopes. -/
+
+/-- The name of an entry of the signature, or of a type that a declaration declares: a name that a
+declaration gives, or the name of the lifting of a type at positions of its parameters, which this
+type and these positions determine and which no declaration gives. -/
 inductive Name : Type where
   /-- A name that a declaration gives. -/
   | base (s : String)
@@ -57,13 +60,9 @@ inductive Name : Type where
   | lifting (D : Name) (S : List Nat)
   deriving DecidableEq
 
-/-- A string is the name that a declaration gives. -/
 instance : Coe String Name := ⟨.base⟩
 
-/--
-What the terms see of an entry of a telescope: the grade `p` with which the entry is used, and the
-requirement `r` on the ownership of its argument.
--/
+/-- What the terms see of an entry of a telescope. -/
 structure Parameter where
   /-- The grade `p` with which the entry is used. -/
   usage : Grade
@@ -116,7 +115,7 @@ inductive Scope.Entry where
   ownership `ψ` of its result. -/
   | secondOrder (ps : List Parameter) (ψ : ResultOwnership Grade ps.length)
 
-/-- The parameters of the telescope of an entry, none for a variable. -/
+/-- The parameters of the telescope of an entry. -/
 @[reducible] def Scope.Entry.params : Scope.Entry → List Parameter
   | .var => []
   | .secondOrder ps _ => ps
@@ -124,16 +123,16 @@ inductive Scope.Entry where
 /-- A scope, the entries of a context, the last entry first. -/
 abbrev Scope : Type := List Scope.Entry
 
-/-- The scope `Γ` extended by `a` variables, the variables of a telescope, the first of them
-first. -/
+/-- The scope `Γ` extended by `a` variables, the variables of a telescope, the first of them first.
+-/
 def Scope.extend (Γ : Scope) : Nat → Scope
   | 0 => Γ
   | a + 1 => Scope.extend (.var :: Γ) a
 
 /-- A variable of the scope `Γ` whose entry is `e`, by its de Bruijn index.
-The RFC names the variables, and an object is the same whatever names its bound variables take;
-the indices make this convention needless, and so the condition that the variable that extends a
-context is fresh in it, since the new variable is `0` and the others are shifted.
+The RFC names the variables, and an object is the same whatever names its bound variables take; the
+indices make this convention needless, and so the condition that the variable that extends a context
+is fresh in it, since the new variable is `0` and the others are shifted.
 RFC: `\notin_\Gamma` -/
 inductive Var : Scope → Scope.Entry → Type where
   /-- The last entry of the scope. -/
@@ -141,8 +140,8 @@ inductive Var : Scope → Scope.Entry → Type where
   /-- An entry before the last one. -/
   | succ {Γ : Scope} {e e' : Scope.Entry} (x : Var Γ e) : Var (e' :: Γ) e
 
-/-- The position of a variable in its scope, the first entry being `0`, by which a type declares
-the parameters in which it is strictly positive. -/
+/-- The position of a variable in its scope, the first entry being `0`, by which a type declares the
+parameters in which it is strictly positive. -/
 def Var.level : {Γ : Scope} → {e : Scope.Entry} → Var Γ e → Nat
   | _ :: Γ, _, .zero => Γ.length
   | _, _, .succ x => x.level
@@ -178,8 +177,8 @@ inductive Term (k : Nat) : Scope → Type where
   instance `T = D.{s̄; l̄; p̄} ā` with the grade `r`, with a motive `C_j` of the sort `κ` for each
   type of the block and a branch `u_ji` for each constructor of each type, in the order of the
   declaration; the recursor carries the instance of the term it eliminates, so that its usage and
-  its ownership read the grades and the requirements of the fields at this instance, and the sort
-  of its motives with the ownerships of the results of its nested fields, `ς` that their observation
+  its ownership read the grades and the requirements of the fields at this instance, and the sort of
+  its motives with the ownerships of the results of its nested fields, `ς` that their observation
   requires of them and `χ` of what it gives, so that its computation writes these results. -/
   | recursor {Γ : Scope} {Δ : Scope} (r ς χ : Grade) (D : Name) (qs : List Quality)
       (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Γ Δ) (t : Term k Γ)
@@ -282,8 +281,8 @@ inductive Branches (k : Nat) : Scope → Type where
       (us : Branches k Γ) : Branches k Γ
 
 /--
-`Θ = (x₁ : A₁ ▶ p₁; q₁ ◀ r₁, …, xₐ : Aₐ ▶ pₐ; qₐ ◀ rₐ)`: a telescope in the scope `Γ`, whose
-entries have the parameters `ps`, each type in the scope of the entries before it; the entry
+`Θ = (x₁ : A₁ ▶ p₁; q₁ ◀ r₁, …, xₐ : Aₐ ▶ pₐ; qₐ ◀ rₐ)`: a telescope in the scope `Γ`, whose entries
+have the parameters `ps`, each type in the scope of the entries before it; the entry
 `x : A ▶ p; q ◀ r` is used with the grade `p`, requires the ownership `r` of its argument, and its
 variable is used with the grade `q` by the types after it.
 RFC: `\mathsf{syntax}_\Theta`
@@ -319,8 +318,8 @@ RFC: `\mathsf{syntax}_{\bar g}` -/
 inductive DestructorBranches (k : Nat) : Scope → Type where
   /-- `()`. -/
   | nil {Γ : Scope} : DestructorBranches k Γ
-  /-- `((x̄; ȳ; z̄). g, ḡ)`, with `n` non-uniform parameters, `m` entries of the state and
-  `a` arguments. -/
+  /-- `((x̄; ȳ; z̄). g, ḡ)`, with `n` non-uniform parameters, `m` entries of the state and `a`
+  arguments. -/
   | cons {Γ : Scope} (n m a : Nat) (v : Term k (((Γ.extend n).extend m).extend a))
       (vs : DestructorBranches k Γ) :
       DestructorBranches k Γ
@@ -348,8 +347,8 @@ def Telescope.recursion {k : Nat} {Γ : Scope} (names : List Name) :
   | [], .nil => []
   | _ :: _, .cons _ _ A Θ => A.blockName names :: Θ.recursion names
 
-/-- The type `D` of the block whose names are `names` of the recursive field at each position of
-the telescope `Θ`, the first one at `0`, and none at the other positions. -/
+/-- The type `D` of the block whose names are `names` of the recursive field at each position of the
+telescope `Θ`, the first one at `0`, and none at the other positions. -/
 def Telescope.recursionAt {k : Nat} {Γ : Scope} {ps : List Parameter} (names : List Name)
     (Θ : Telescope k Γ ps) : Nat → Option Name :=
   fun i => ((Θ.recursion names)[i]?).join
@@ -415,8 +414,8 @@ def States.length {k : Nat} {Γ : Scope} : States k Γ → Nat
   | .nil => 0
   | .cons _ _ _ Ss => Ss.length + 1
 
-/-- The state at a position of states, with its number of non-uniform parameters and the
-parameters of its entries. -/
+/-- The state at a position of states, with its number of non-uniform parameters and the parameters
+of its entries. -/
 def States.get {k : Nat} {Γ : Scope} :
     States k Γ → Nat → Option (Σ n, Σ ps : List Parameter, Telescope k (Γ.extend n) ps)
   | .nil, _ => none
@@ -507,9 +506,7 @@ structure Constructor (j g k : Nat) (Δ : Scope) where
   /-- The fields `Θ`, for each instance. -/
   fields : (I : Instance j g) → Telescope k Δ (params I)
 
-/-- `D ▶ ζ ⊕ Π ≔ c₁ : Θ₁ | … | cₙ : Θₙ`, a data type of a declaration, the grades `ζ` with which it
-uses the parameters `Δ`, those `Π` of the parameters in which it is strictly positive, and its
-constructors, in order. -/
+/-- `D ▶ ζ ⊕ Π ≔ c₁ : Θ₁ | … | cₙ : Θₙ`, a data type of a declaration. -/
 structure DataType (j g k : Nat) (Δ : Scope) where
   /-- The name `D`. -/
   name : Name
@@ -539,10 +536,10 @@ inductive Destructors (k : Nat) : Scope → List Name → Type where
       (ds : Destructors k (.secondOrder ps ψ :: Γ) ns) : Destructors k Γ (d :: ns)
 
 /--
-`d̄ = (d̄₁ | d : (Θ ⊢ B ◀ ψ) ▶ p; q ◀ ς | d̄₂)`: a position of the destructor `d` in the
-destructors `d̄` of the scope `Γ`, as the rules of the observations decompose them, whose telescope
-`Θ` and result `B` are in the scope `Ξ`, the scope `Γ` extended by the destructors `d̄₁` before it,
-as second-order variables.
+`d̄ = (d̄₁ | d : (Θ ⊢ B ◀ ψ) ▶ p; q ◀ ς | d̄₂)`: a position of the destructor `d` in the destructors
+`d̄` of the scope `Γ`, as the rules of the observations decompose them, whose telescope `Θ` and
+result `B` are in the scope `Ξ`, the scope `Γ` extended by the destructors `d̄₁` before it, as
+second-order variables.
 The position is a datum rather than a proposition, as a variable is, so that the substitution of the
 destructors before it is defined on it.
 -/
@@ -576,9 +573,7 @@ def Destructors.recursionAt {k : Nat} {Γ : Scope} {ns : List Name} (names : Lis
     (ds : Destructors k Γ ns) : Nat → Option Name :=
   fun i => ((ds.recursion names)[i]?).join
 
-/-- `D ▶ ζ ⊕ Π ≔ d₁ : … | … | dₙ : …`, a codata type of a declaration, the grades `ζ` with which it
-uses the parameters `Δ`, those `Π` of the parameters in which it is strictly positive, and its
-destructors, in order. -/
+/-- `D ▶ ζ ⊕ Π ≔ d₁ : … | … | dₙ : …`, a codata type of a declaration. -/
 structure CodataType (j g k : Nat) (Δ : Scope) where
   /-- The name `D`. -/
   name : Name
@@ -605,8 +600,7 @@ inductive TypeDeclaration.Body (j g k : Nat) (Δ : Scope) where
 /--
 A type declaration, `data.{s̄; l̄; p̄ | C} Δ : κ where D₁ ≔ …; …; Dₙ ≔ …` or
 `codata.{s̄; l̄; p̄ | C} Δ : κ where D₁ ≔ …; …; Dₙ ≔ …`, a block of data types or of codata types
-declared together, with the constraint `C` on its instances, their parameters `Δ` and their sort
-`κ`.
+declared together.
 -/
 structure TypeDeclaration where
   /-- The number of sort variables. -/
@@ -627,14 +621,14 @@ structure TypeDeclaration where
   /-- The types `D₁ ≔ …; …; Dₙ ≔ …` of the block. -/
   body : TypeDeclaration.Body sorts grades levels scope
 
-/-- The data types of a type declaration, none for a block of codata types. -/
+/-- The data types of a type declaration. -/
 def TypeDeclaration.dataTypes (decl : TypeDeclaration) :
     List (DataType decl.sorts decl.grades decl.levels decl.scope) :=
   match decl.body with
   | .data Ts => Ts
   | .codata _ => []
 
-/-- The codata types of a type declaration, none for a block of data types. -/
+/-- The codata types of a type declaration. -/
 def TypeDeclaration.codataTypes (decl : TypeDeclaration) :
     List (CodataType decl.sorts decl.grades decl.levels decl.scope) :=
   match decl.body with
@@ -654,16 +648,16 @@ def TypeDeclaration.casesFrom {α β : Type} (f : α → List β) : Nat → List
   | _, [] => []
   | i, T :: Ts => (f T).map (fun c => (i, T, c)) ++ TypeDeclaration.casesFrom f (i + 1) Ts
 
-/-- The cases of a recursor on a block: the constructors of its types, each with the position of
-its type and its type, in the order of the declaration, which is that of the branches. -/
+/-- The cases of a recursor on a block: the constructors of its types, each with the position of its
+type and its type, in the order of the declaration, which is that of the branches. -/
 def TypeDeclaration.cases (decl : TypeDeclaration) :
     List (Nat × DataType decl.sorts decl.grades decl.levels decl.scope ×
       Constructor decl.sorts decl.grades decl.levels decl.scope) :=
   TypeDeclaration.casesFrom DataType.constructors 0 decl.dataTypes
 
 /-- The cases of a corecursor on a block: the names of the destructors of its types, each with the
-position of its type and its type, in the order of the declaration, which is that of the
-branches. -/
+position of its type and its type, in the order of the declaration, which is that of the branches.
+-/
 def TypeDeclaration.codataCases (decl : TypeDeclaration) :
     List (Nat × CodataType decl.sorts decl.grades decl.levels decl.scope × Name) :=
   TypeDeclaration.casesFrom CodataType.destructors 0 decl.codataTypes
@@ -675,16 +669,14 @@ def TypeDeclaration.recursivePositions (decl : TypeDeclaration)
   decl.cases.map fun x =>
     ((x.2.2.fields I).recursion decl.names).zipIdx.filterMap fun y => y.1.map fun _ => y.2
 
-/-- The requirement of the recursion on one axis, the uses at run time or all the uses: the meet of
-`1` and of the coefficient `ϱ · π` of each recursive field of the requirement `ϱ` that the recursor
-uses with the multiplicity `π`, on this axis, other than `0`, a field that it does not use being
-eliminated by no recursion. -/
+/-- The requirement of the recursion on one axis, the uses at run time or all the uses, from the
+requirement and the multiplicity of each recursive field, a field that the recursor does not use
+being eliminated by no recursion. -/
 def Parameter.recursionAxis : List (Multiplicity × Multiplicity) → Multiplicity
   | [] => .one
   | (ϱ, π) :: xs =>
     if π = .zero then Parameter.recursionAxis xs else (ϱ * π) ⊓ Parameter.recursionAxis xs
 
-/-- The requirement of the recursion on an axis is never `0`. -/
 theorem Parameter.recursionAxis_ne_zero :
     (xs : List (Multiplicity × Multiplicity)) → Parameter.recursionAxis xs ≠ .zero
   | [] => by decide
@@ -695,19 +687,18 @@ theorem Parameter.recursionAxis_ne_zero :
     · exact ih
     · exact (by decide : ∀ x y : Multiplicity, y ≠ .zero → x ⊓ y ≠ .zero) _ _ ih
 
-/-- `r̂`: the requirement of the recursion of a recursor that uses its term with the grade `c`, on
-a block whose constructors have, in order, the recursive fields at the positions `es` and the
+/-- `r̂`: the requirement of the recursion of a recursor that uses its term with the grade `c`, on a
+block whose constructors have, in order, the recursive fields at the positions `es` and the
 parameters `fs` of their fields, and whose nested fields give on each axis `ax` the pairs
-`nested ax`: the meet, on each axis, of `11ᵖ`, of the coefficient `r · (c · q)` of each recursive
-field of the requirement `r` and of the grade `q` that the recursor uses on this axis, the
-coefficient of the variable of the field, a field without parameter, in a term that no declaration
-types, having the coefficient `ωωᵖ`, which states nothing, and of the product `ϱ · π` of each pair
-`π ◀ ϱ` of a nested field whose multiplicity `π` is not `0`: each recursion of a recursor is a use
-of a recursive field, whose ownership is the ownership of its value times this coefficient, or of
-an observation of a nested field, whose ownership the pair bounds, so that the branches, which run
-at each level of the recursion, see the term of the recursor at its ownership times `r̂`, which
-every level has, since the grades are idempotent; the pairs of the nested fields are read from
-their shapes on each axis, which the syntax does not give.
+`nested ax`.
+Each recursion of a recursor is a use of a recursive field, whose ownership is the ownership of its
+value times the coefficient of the variable of the field, or of an observation of a nested field,
+whose ownership the pair bounds, so that the branches, which run at each level of the recursion, see
+the term of the recursor at its ownership times `r̂`, which every level has, since the grades are
+idempotent.
+A field without parameter, in a term that no declaration types, has the coefficient `ωωᵖ`, which
+states nothing, and the pairs of the nested fields are read from their shapes on each axis, which
+the syntax does not give.
 RFC: `\mathsf{recursion}_p` -/
 def Parameter.recursion (c : Grade) (es : List (List Nat)) (fs : List (List Parameter))
     (nested : (Grade → Multiplicity) → List (Multiplicity × Multiplicity)) : Grade :=
@@ -825,38 +816,31 @@ abbrev Instance.AsMany.inst {j g : Nat} {qs : List Quality} {ps : List Grade}
     (hqp : Instance.AsMany j g qs ps) : Instance j g :=
   .ofLists qs ps hqp.sorts hqp.grades
 
-/-- The instance that the qualities `qs` give gives each sort variable the quality at its position
-in `qs`. -/
 theorem Instance.AsMany.sorts_inst {j g : Nat} {qs : List Quality} {ps : List Grade}
     (hqp : Instance.AsMany j g qs ps) (i : Fin j) :
     hqp.inst.sorts i = qs[(i : Nat)]'(by rw [hqp.sorts]; exact i.isLt) :=
   rfl
 
-/-- The instance that the grades `ps` give gives each grade variable the grade at its position in
-`ps`. -/
 theorem Instance.AsMany.grades_inst {j g : Nat} {qs : List Quality} {ps : List Grade}
     (hqp : Instance.AsMany j g qs ps) (i : Fin g) :
     hqp.inst.grades i = ps[(i : Nat)]'(by rw [hqp.grades]; exact i.isLt) :=
   rfl
 
-/-- The instance that the qualities and the grades of an instance give is this instance. -/
 theorem Instance.AsMany.inst_ofFn {j g : Nat} (ι : Instance j g)
     (hqp : Instance.AsMany j g (List.ofFn ι.sorts) (List.ofFn ι.grades)) : hqp.inst = ι := by
   unfold Instance.AsMany.inst Instance.ofLists
   rw [List.getFin_ofFn, List.getFin_ofFn]
 
-/-- The qualities of the sort variables at the instance that the qualities `qs` give are `qs`. -/
 theorem Instance.AsMany.ofFn_inst_sorts {j g : Nat} {qs : List Quality} {ps : List Grade}
     (hqp : Instance.AsMany j g qs ps) : List.ofFn hqp.inst.sorts = qs :=
   List.ofFn_getFin qs hqp.sorts
 
-/-- The grades of the grade variables at the instance that the grades `ps` give are `ps`. -/
 theorem Instance.AsMany.ofFn_inst_grades {j g : Nat} {qs : List Quality} {ps : List Grade}
     (hqp : Instance.AsMany j g qs ps) : List.ofFn hqp.inst.grades = ps :=
   List.ofFn_getFin ps hqp.grades
 
-/-- Whether the qualities `qs` and the grades `ps` are as many as `j` sort variables and `g` grade
-variables, which the lookups of a declared type at an instance decide. -/
+/-- Lets the lookups of a declared type at an instance decide whether the qualities `qs` and the
+grades `ps` are as many as `j` sort variables and `g` grade variables. -/
 instance Instance.AsMany.decidable (j g : Nat) (qs : List Quality) (ps : List Grade) :
     Decidable (Instance.AsMany j g qs ps) :=
   if hq : qs.length = j then
@@ -864,13 +848,12 @@ instance Instance.AsMany.decidable (j g : Nat) (qs : List Quality) (ps : List Gr
   else .isFalse fun hqp => hq hqp.sorts
 
 /-- The value `f decl` that the type declaration `decl` of an entry gives, when the entry is a type
-declaration that introduces the name `D`, and `none` otherwise: what the lookups of the declared
-type `D` read of the entry that declares it. -/
+declaration that introduces the name `D`: what the lookups of the declared type `D` read of the
+entry that declares it. -/
 def Entry.lookup {α : Type} (D : Name) (f : TypeDeclaration → Option α) : Entry → Option α
   | .typeDeclaration decl => if D ∈ decl.names then f decl else none
   | _ => none
 
-/-- An entry that does not introduce the name `D` gives nothing to a lookup of `D`. -/
 theorem Entry.lookup_of_not_mem {α : Type} {D : Name} {f : TypeDeclaration → Option α} :
     {e : Entry} → D ∉ e.names → Entry.lookup D f e = none
   | .typeDeclaration _, hD => by
@@ -880,13 +863,11 @@ theorem Entry.lookup_of_not_mem {α : Type} {D : Name} {f : TypeDeclaration → 
   | .constantDefinition _, _ => rfl
   | .constantDeclaration _, _ => rfl
 
-/-- A type declaration that introduces the name `D` gives a lookup of `D` its value. -/
 theorem Entry.lookup_typeDeclaration {α : Type} {D : Name} {f : TypeDeclaration → Option α}
     {decl : TypeDeclaration} (hD : D ∈ decl.names) :
     Entry.lookup D f (.typeDeclaration decl) = f decl := by
   simp only [Entry.lookup, hD, ↓reduceIte]
 
-/-- A signature none of whose entries introduces the name `D` gives nothing to a lookup of `D`. -/
 theorem Signature.findSome?_lookup_of_not_mem {α : Type} {D : Name}
     {f : TypeDeclaration → Option α} :
     {sig : Signature} → (∀ e ∈ sig, D ∉ e.names) → sig.findSome? (Entry.lookup D f) = none
@@ -896,14 +877,11 @@ theorem Signature.findSome?_lookup_of_not_mem {α : Type} {D : Name}
       (by rw [Entry.lookup_of_not_mem (h e List.mem_cons_self)]; rfl)]
     exact Signature.findSome?_lookup_of_not_mem fun e' he' => h e' (List.mem_cons_of_mem _ he')
 
-/-- The entries of a suffix of a signature whose names are distinct have distinct names. -/
 theorem Signature.Distinct.suffix {sig₂ : Signature} :
     (pre : Signature) → (pre ++ sig₂).Distinct → sig₂.Distinct
   | [], h => h
   | _ :: pre, h => Signature.Distinct.suffix pre h.1
 
-/-- In a signature whose names are distinct, the first value that `f` gives an entry is the value
-that it gives the entry that has the name `n`, when `f` gives none to the entries without it. -/
 theorem Signature.Distinct.findSome?_eq {β : Type} {f : Entry → Option β} {n : Name} :
     {sig : Signature} → sig.Distinct → {e₀ : Entry} → e₀ ∈ sig → n ∈ e₀.names →
       (∀ e ∈ sig, (f e).isSome → n ∈ e.names) → sig.findSome? f = f e₀
@@ -928,9 +906,6 @@ theorem Signature.Distinct.findSome?_eq {β : Type} {f : Entry → Option β} {n
       rw [List.findSome?_cons_of_isNone (by rw [hfe]; rfl)]
       exact hd.findSome?_eq he₀' hn₀ fun e' he' => hf e' (List.mem_cons_of_mem _ he')
 
-/-- In a signature whose names are distinct, a lookup of a name that a type declaration of the
-signature introduces gives the value that this declaration gives, the only entry that introduces
-the name. -/
 theorem Signature.Distinct.findSome?_lookup {α : Type} {D : Name}
     {f : TypeDeclaration → Option α} {decl : TypeDeclaration} {sig : Signature}
     (hd : sig.Distinct) (he : .typeDeclaration decl ∈ sig) (hD : D ∈ decl.names) :
@@ -1039,8 +1014,8 @@ RFC: `\mathsf{position}_D` -/
 def Signature.position (sig : Signature) (D : Name) : Option Nat :=
   sig.findSome? (Entry.position D)
 
-/-- The case of the constructor `c` of the data type `D` in its block, when the entry declares
-them. -/
+/-- The case of the constructor `c` of the data type `D` in its block, when the entry declares them.
+-/
 def Entry.constructorCase (D c : Name) : Entry → Option Nat :=
   Entry.lookup D fun decl =>
     decl.cases.findIdx? fun x => x.2.1.name == D && x.2.2.name == c
@@ -1082,8 +1057,8 @@ def Entry.resumedTypes (D : Name) (qs : List Quality) (ps : List Grade) :
 /-- The position in the block of the type of the result of each destructor of the block of the
 codata type `D`, at the instance of the qualities `qs` and of the grades `ps`, in the order of the
 declaration, which is that of the branches of a corecursor, `none` for a destructor that is not
-recursive, in the last entry of the signature that declares them, which the erasure of a
-corecursor reads to find the state that a branch resumes.
+recursive, in the last entry of the signature that declares them, which the erasure of a corecursor
+reads to find the state that a branch resumes.
 RFC: `\mathsf{resumed}_d` -/
 def Signature.resumedTypes (sig : Signature) (D : Name) (qs : List Quality) (ps : List Grade) :
     Option (List (Option Nat)) :=

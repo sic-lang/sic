@@ -5,11 +5,12 @@ public import Sic.Core.Syntax
 /-!
 # Grades of the Binders
 
-The grades of the variables that the binders of the syntax of annex 08 of RFC 36 introduce, which
-the rules of usage of annex 17 write in their premises by the extension `•` of the grade vectors of
-annex 10: each variable of a telescope at the grade of its entry, or at a grade given for its
-position; the recursive results of a branch of a recursor, whose positions the nestings of its
-fields give, have their grades with the recursive results, in `Results`.
+This module gives the grades of the variables that the binders of the syntax of annex 08 of RFC 36
+introduce, which the rules of usage of annex 17 write in their premises by the extension `•` of the
+grade vectors of annex 10: each variable of a telescope at the grade of its entry, or at a grade
+given for its position; the recursive results of a branch of a recursor, whose positions the
+nestings of its fields give, have their grades with the recursive results, in
+`Sic/Core/Results.lean`.
 They read the grades that the syntax carries, and no judgment, so that the usage, which checks them,
 and the relation of run time, which relates the variables that they do not erase, both read them.
 
@@ -49,7 +50,6 @@ position `l`, and `0`, erased, after them. -/
 def Parameter.grades (ps : List Parameter) : Nat → Grade :=
   fun l => (ps.map (·.usage)).getD l Grade.zero
 
-/-- The grade of the entry at a position is that of its parameter. -/
 theorem Parameter.grades_of_getElem? {ps : List Parameter} {l : Nat} {p : Parameter}
     (h : ps[l]? = some p) : Parameter.grades ps l = p.usage := by
   simp [Parameter.grades, List.getD_eq_getElem?_getD, h]

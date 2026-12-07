@@ -5,9 +5,9 @@ public import Sic.Core.Substitution.Composition
 /-!
 # Closed Substitutions
 
-The closed substitutions of annex 09 of RFC 36: the substitution of closed terms for the variables
-of a scope, built by appending substitutions, and the substitutions that give variables for
-variables.
+This module defines the closed substitutions of annex 09 of RFC 36: the substitution of closed terms
+for the variables of a scope, built by appending substitutions, and the substitutions that give
+variables for variables.
 
 ADE have no closed substitutions: their substitutions are defined between any two contexts.
 -/
@@ -20,14 +20,16 @@ open Sic.Grading
 
 variable {k : Nat}
 
-/-! ## Closed Substitutions -/
+/-! ## Closed Substitutions
+
+A closed substitution of a scope extended by new variables is a closed substitution of the scope
+followed by one of the new variables. -/
 
 /-- The renaming of the empty scope, which has no variable. -/
 def Ren.empty {Γ : Scope} : Ren Γ [] := fun x => nomatch x
 
-/-- Where a variable of the scope `Γ` extended by `n` variables comes from: a variable `y` of `Γ`,
-which is `y.weakenN n`, or one of the new variables, a variable of the empty scope extended by
-them. -/
+/-- Where a variable of the scope `Γ` extended by `n` variables comes from: `Γ` or the new
+variables. -/
 def Var.split {Γ : Scope} {e : Scope.Entry} :
     (n : Nat) → Var (Γ.extend n) e → Var Γ e ⊕ Var (Scope.extend [] n) e
   | 0, x => .inl x
@@ -38,8 +40,7 @@ def Var.split {Γ : Scope} {e : Scope.Entry} :
     | .inr z => .inr (Ren.liftN n Ren.empty z)
 
 /-- `(θ₁, θ₂)`: the closed substitution `θ₁` of the scope `Γ` followed by the closed substitution
-`θ₂` of `n` new variables, which gives each variable of `Γ` what `θ₁` gives it, and each new
-variable what `θ₂` gives it.
+`θ₂` of `n` new variables.
 RFC: `\mathsf{pair}_\theta` -/
 def Subst.append {Γ : Scope} {n : Nat} (θ₁ : Subst k [] Γ) (θ₂ : Subst k [] (Scope.extend [] n)) :
     Subst k [] (Γ.extend n) := fun x =>
@@ -47,7 +48,6 @@ def Subst.append {Γ : Scope} {n : Nat} (θ₁ : Subst k [] Γ) (θ₂ : Subst k
   | .inl y => θ₁ y
   | .inr y => θ₂ y
 
-/-- A variable of the scope `Γ` extended by `n` variables is a variable of `Γ` or a new one. -/
 theorem Var.cases_extend {Γ : Scope} {e : Scope.Entry} :
     (n : Nat) → (x : Var (Γ.extend n) e) →
       (∃ y : Var Γ e, x = y.weakenN n) ∨
@@ -63,7 +63,6 @@ theorem Var.cases_extend {Γ : Scope} {e : Scope.Entry} :
     · refine .inr ⟨Ren.liftN n Ren.empty z, ?_⟩
       exact (Ren.liftN_comp_of n (α₃ := Ren.empty) (fun y => nomatch y) z).symm
 
-/-- A variable of `Γ` comes from `Γ`. -/
 theorem Var.split_weakenN {Γ : Scope} {e : Scope.Entry} :
     (n : Nat) → (y : Var Γ e) → (y.weakenN n).split n = .inl y
   | 0, _ => rfl
@@ -73,7 +72,6 @@ theorem Var.split_weakenN {Γ : Scope} {e : Scope.Entry} :
       Var.split_weakenN (Γ := .var :: Γ) n y.succ]
     rfl
 
-/-- A new variable is a new variable. -/
 theorem Var.split_liftN_empty {Γ : Scope} {e : Scope.Entry} :
     (n : Nat) → (z : Var (Scope.extend [] n) e) →
       (Ren.liftN n (Ren.empty (Γ := Γ)) z).split n = .inr z
@@ -98,8 +96,8 @@ theorem Var.split_liftN_empty {Γ : Scope} {e : Scope.Entry} :
 
 A substitution of the first order that gives each variable a variable, as a variable or as a term
 for a variable, is the renaming that these variables make, which shows that the arguments `x̄` of
-the new variables instantiate a term renamed under them as itself, so that
-`(x̄. x[x̄])[θ] = θ(x)`. -/
+the new variables instantiate a term renamed under them as itself, so that `(x̄. x[x̄])[θ] = θ(x)`.
+-/
 
 /-- The value `v` is the variable `y`, as a variable, or as a term for a variable. -/
 inductive Val.IsVar {Γ : Scope} : {a : Scope.Entry} → Var Γ a → Val k Γ a → Prop where
@@ -130,7 +128,6 @@ theorem Subst₀.liftN_isVar {Γ Δ : Scope} :
 
 mutual
 
-/-- A substitution that gives each variable a variable renames by them. -/
 theorem Term.subst₀_isVar {Γ Δ : Scope} {σ : Subst₀ k Γ Δ} {α : Ren Γ Δ}
     (h : ∀ {a} (x : Var Δ a), (σ x).IsVar (α x)) : (t : Term k Δ) → t.subst₀ σ = t.rename α
   | .var x ts => by
@@ -232,7 +229,6 @@ theorem DestructorBranches.subst₀_isVar {Γ Δ : Scope} {σ : Subst₀ k Γ Δ
 
 end
 
-/-- A substitution of the first order under `n` new variables gives the new variables themselves. -/
 theorem Subst₀.liftN_empty {Γ : Scope} :
     ∀ (n : Nat) (σ : Subst₀ k Γ []) {a : Scope.Entry} (z : Var (Scope.extend [] n) a),
       Subst₀.liftN n σ z = .var (Ren.liftN n Ren.empty z)
@@ -252,8 +248,6 @@ theorem Subst₀.liftN_empty {Γ : Scope} :
         Subst₀.liftN_empty (Γ := .var :: Γ) n _ z,
         Ren.liftN_comp_of n (α₃ := Ren.empty) (fun y => nomatch y) z]
 
-/-- The arguments `x̄` of the new variables give, under them, the variable of a term renamed under
-them. -/
 theorem Args.bound_toSubst₀_isVar :
     (ps : List Parameter) → {Γ : Scope} → ∀ {a} (x : Var (Γ.extend ps.length) a),
       ((Args.bound (k := k) (Γ := Γ) ps).toSubst₀
@@ -304,22 +298,16 @@ theorem Args.bound_toSubst₀_isVar :
         rwa [Ren.liftN_comp_of ps.length (α₃ := Ren.empty) (fun y => nomatch y) z] at this
     exact key x
 
-/-- `B[α⇑][x̄ / x̄] = B`: a term renamed under new variables, then instantiated by them, is
-itself. -/
 theorem Term.instantiate_bound_rename {Γ : Scope} (ps : List Parameter)
     (B : Term k (Γ.extend ps.length)) :
     (B.rename (Ren.liftN ps.length (Ren.weakenN ps.length))).instantiate (Args.bound ps) = B := by
   rw [Term.instantiate_eq_subst₀, Term.subst₀_rename_of (fun _ => rfl),
     Term.subst₀_isVar (α := fun x => x) (Args.bound_toSubst₀_isVar ps), Term.rename_id]
 
-/-- `(x̄. x[x̄])[θ⇑] = θ(x)`: the variable `x`, as an abstraction, substituted by `θ`, is what `θ`
-gives it. -/
 theorem Var.eta_subst {Γ Δ : Scope} {e : Scope.Entry} (θ : Subst k Γ Δ) (x : Var Δ e) :
     (Var.eta x).subst (Subst.liftN e.params.length θ) = θ x := by
   rw [Var.eta, Term.subst, Subst.liftN_weakenN, Args.bound_subst, Term.instantiate_bound_rename]
 
-/-- `[x̄_Δ / Δ][θ]`: the parameters themselves, substituted by `θ`, give each parameter what `θ`
-gives it. -/
 theorem InstanceArgs.identity_subst {Γ : Scope} :
     {Δ : Scope} → (θ : Subst k Γ Δ) → ∀ {a} (x : Var Δ a),
       ((InstanceArgs.identity Δ).subst θ).toSubst x = θ x
@@ -329,7 +317,6 @@ theorem InstanceArgs.identity_subst {Γ : Scope} :
     rw [InstanceArgs.subst_rename_of (α := Ren.weaken) (θ' := fun y => θ y.succ) (fun _ => rfl)]
     exact InstanceArgs.identity_subst (fun y => θ y.succ) x
 
-/-- Arguments of an instance with the same substitution are the same. -/
 theorem InstanceArgs.toSubst_inj {Γ : Scope} :
     {Δ : Scope} → {as₁ as₂ : InstanceArgs k Γ Δ} →
       (∀ {a} (x : Var Δ a), as₁.toSubst x = as₂.toSubst x) → as₁ = as₂
@@ -338,32 +325,25 @@ theorem InstanceArgs.toSubst_inj {Γ : Scope} :
     have h₀ : B₁ = B₂ := h .zero
     rw [h₀, InstanceArgs.toSubst_inj fun x => h (.succ x)]
 
-/-- `x̄_Δ[ā / Δ] = ā`: the parameters themselves, substituted by the arguments of an instance, are
-these arguments. -/
 theorem InstanceArgs.identity_subst_toSubst {Γ Δ : Scope} (as : InstanceArgs k Γ Δ) :
     (InstanceArgs.identity Δ).subst as.toSubst = as :=
   InstanceArgs.toSubst_inj fun x => InstanceArgs.identity_subst as.toSubst x
 
-/-- The parameters themselves, renamed, give each parameter the abstraction of its image. -/
 theorem InstanceArgs.identity_rename_toSubst {Γ Δ : Scope} (α : Ren Γ Δ) {a : Scope.Entry}
     (x : Var Δ a) : ((InstanceArgs.identity (k := k) Δ).rename α).toSubst x = Var.eta (α x) := by
   rw [InstanceArgs.rename_eq_subst, InstanceArgs.identity_subst]
   rfl
 
-/-- `(θ₁, θ₂)` gives the variables of `Γ` what `θ₁` gives them. -/
 theorem Subst.append_weakenN {Γ : Scope} {n : Nat} (θ₁ : Subst k [] Γ)
     (θ₂ : Subst k [] (Scope.extend [] n)) {a : Scope.Entry} (y : Var Γ a) :
     Subst.append θ₁ θ₂ (y.weakenN n) = θ₁ y := by
   simp only [Subst.append, Var.split_weakenN]
 
-/-- `(θ₁, θ₂)` gives the new variables what `θ₂` gives them. -/
 theorem Subst.append_liftN_empty {Γ : Scope} {n : Nat} (θ₁ : Subst k [] Γ)
     (θ₂ : Subst k [] (Scope.extend [] n)) {a : Scope.Entry} (z : Var (Scope.extend [] n) a) :
     Subst.append θ₁ θ₂ (Ren.liftN n Ren.empty z) = θ₂ z := by
   simp only [Subst.append, Var.split_liftN_empty]
 
-/-- A closed substitution followed by closed arguments gives a renamed variable under the arguments
-what a substitution that the renaming composes gives the variable. -/
 theorem Subst.append_liftN_rename {Γ Δ : Scope} {n : Nat} (α : Ren Γ Δ) {θ : Subst 0 [] Γ}
     {θ' : Subst 0 [] Δ} (h : ∀ {a} (x : Var Δ a), θ (α x) = θ' x)
     (τ : Subst 0 [] (Scope.extend [] n)) {a : Scope.Entry} (x : Var (Δ.extend n) a) :
@@ -387,7 +367,6 @@ def Args.toSubst : {ps : List Parameter} → Args k [] ps → Subst k [] (Scope.
   | [], .nil => fun x => nomatch x
   | _ :: _, .cons t ts => Subst.append (Subst.closedSingle t) ts.toSubst
 
-/-- A variable of a scope whose entries are variables is a variable, under new variables. -/
 theorem Var.extend_var {Γ : Scope} (hΓ : ∀ {b}, Var Γ b → b = .var) :
     (n : Nat) → {b : Scope.Entry} → Var (Γ.extend n) b → b = .var
   | 0, _, x => hΓ x
@@ -396,13 +375,10 @@ theorem Var.extend_var {Γ : Scope} (hΓ : ∀ {b}, Var Γ b → b = .var) :
         | .zero => rfl
         | .succ y => hΓ y) n x
 
-/-- A substitution of the empty scope changes no term, under new variables. -/
 theorem Term.subst_liftN_empty {a : Nat} (θ : Subst k [] []) (t : Term k (Scope.extend [] a)) :
     t.subst (Subst.liftN a θ) = t :=
   Term.subst_id_of (Subst.liftN_id_of a fun x => by cases x) t
 
-/-- `(θ₁, θ₂)` gives each variable what `θ₁` under the new variables gives it, substituted by
-`θ₂`. -/
 theorem Subst.append_eq_liftN {Γ : Scope} {n : Nat} (θ₁ : Subst k [] Γ)
     (θ₂ : Subst k [] (Scope.extend [] n)) {a : Scope.Entry} (x : Var (Γ.extend n) a) :
     Subst.append θ₁ θ₂ x = (Subst.liftN n θ₁ x).subst (Subst.liftN a.params.length θ₂) := by
@@ -417,8 +393,6 @@ theorem Subst.append_eq_liftN {Γ : Scope} {n : Nat} (θ₁ : Subst k [] Γ)
       Subst.liftN_id_of n (fun y => by cases y)]
     rfl
 
-/-- Substituting a closed term `t` for a variable is the same with the substitution `[t / x]` of the
-first order as with the closed substitution `[t / x]` of the second order. -/
 theorem Subst₀.Swaps.closedSingle (t : Term k []) :
     Subst₀.Swaps (Subst₀.single t) (fun x => nomatch x : Subst k [] []) (Subst.closedSingle t)
       Subst₀.id := by
@@ -432,8 +406,6 @@ theorem Subst₀.Swaps.closedSingle (t : Term k []) :
       exact (Term.subst₀_id t).trans (Term.subst_id_of (fun x => by cases x) t).symm
     | succ x => cases x
 
-/-- `B[t / x]`, for a closed term `t`, is the same under `n` new variables with both
-substitutions. -/
 theorem Term.subst₀_liftN_single_closed (n : Nat) (t : Term k [])
     (B : Term k (Scope.extend [.var] n)) :
     B.subst₀ (Subst₀.liftN n (Subst₀.single t)) = B.subst (Subst.liftN n (Subst.closedSingle t)) :=
@@ -455,19 +427,14 @@ theorem Term.instantiate_eq_subst :
         (Term.subst_subst_of (fun x =>
           (Subst.append_eq_liftN (Subst.closedSingle t) ts.toSubst x).symm) B))
 
-/-- A closed term weakened to the empty scope is itself. -/
 theorem Term.weakenClosed_nil (t : Term k []) : (t.weakenClosed : Term k []) = t :=
   Term.rename_id_of (fun x => by cases x) t
 
-/-- A closed term weakened to a scope, then substituted by a closed substitution, is itself. -/
 theorem Term.subst_weakenClosed {Γ : Scope} (σ : Subst k [] Γ) (t : Term k []) :
     (t.weakenClosed : Term k Γ).subst σ = t :=
   (Term.subst_rename_of (θ' := fun x => Var.eta x) (fun x => by cases x) t).trans
     (Term.subst_id_of (fun _ => rfl) t)
 
-/-- `Θ[σ⇑][v / x] = Θ[σ, v]`: a telescope under a new variable, substituted by a closed
-substitution `σ` of the context, then by a closed term `v` for this variable, is substituted by `σ`
-followed by `v`. -/
 theorem Telescope.subst_lift_single {Γ : Scope} {ps : List Parameter}
     (σ : Subst k [] Γ) (v : Term k []) (Θ : Telescope k (.var :: Γ) ps) :
     (Θ.subst (Subst.lift σ)).subst₀ (Subst₀.single v) =
@@ -478,9 +445,6 @@ theorem Telescope.subst_lift_single {Γ : Scope} {ps : List Parameter}
         (Telescope.subst_subst_of
           (fun x => (Subst.append_eq_liftN (n := 1) σ (Subst.closedSingle v) x).symm) Θ)))
 
-/-- `C[σ⇑][v / x] = C[σ, v]`: a term under a new variable, substituted by a closed substitution `σ`
-of the context, then by a closed term `v` for this variable, is substituted by `σ` followed by
-`v`. -/
 theorem Term.subst_lift_single {Γ : Scope} (σ : Subst k [] Γ) (v : Term k [])
     (C : Term k (.var :: Γ)) :
     (C.subst (Subst.lift σ)).subst₀ (Subst₀.single v) =
