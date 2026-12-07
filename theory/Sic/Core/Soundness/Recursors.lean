@@ -38,11 +38,15 @@ variable {sig : Signature} {ι : Interpretation}
 
 /-! ## Recursors
 
-A recursor on two equal closed terms of an instance of a data type of a meaningful declaration
-computes, by the reduction of their terms, then by `(ι_⟶)`, to the branches of the constructor that
-both compute to, at the terms of their fields, which the equality of the instance relates.
+A recursor whose motives are in a universe, on two equal closed terms of an instance of a data type
+of a meaningful declaration, computes, by the reduction of their terms, then by `(ι_⟶)`, to the
+branches of the constructor that both compute to, at the terms of their fields, which the equality
+of the instance relates.
 The branches at equal substitutions of the fields are equal terms of the motive at the constructor,
 which the motive makes equal to the motive at the term.
+A recursor whose motives are propositions takes no step: the branches at the constructor are proofs
+of the motive at the constructor, then of the motive at the term, a proposition, and the recursors
+are equal proofs of it.
 On a proposition, whose proofs need not compute, the truth of the instance gives a constructor with
 terms of its fields, whose branch is a proof of the motive, then a proposition, at the constructor.
 The motive is then true at the term, and the recursors are equal proofs of it. -/
@@ -61,7 +65,8 @@ theorem Red.iota_subst {decl : TypeDeclaration} {D : Name}
     {rs : Args 0 [] ps'}
     (hrs : Constructor.ResultTerms sig ⟨κ.quality, r, ς⟩ con hqp.inst decl.names (ls.getFin hl) as'
       (Lifting.ofMotives decl.names qs ls ps as' κ.level χ Cs)
-      (Term.recursorAt r ς χ qs ls ps as' κ Cs (us.subst σ)) ts rs) :
+      (Term.recursorAt r ς χ qs ls ps as' κ Cs (us.subst σ)) ts rs)
+    (hκ : κ.quality = .type) :
     Red (sig.interpret ι)
       (.recursor r ς χ D' qs ls ps as' (.ctor D qs'' ls'' ps'' as con.name ts.terms) κ Cs
         (us.subst σ))
@@ -70,7 +75,7 @@ theorem Red.iota_subst {decl : TypeDeclaration} {D : Name}
     (Branches.get_subst σ hu)
     (Terms.ResultTerms.ofTypeDeclarations
       (fun _ hdecl => List.mem_map_of_mem (f := Entry.interpret ι) hdecl) hrs)
-    (Term.instantiateTerms₂_subst_append σ u ts rs)
+    (Term.instantiateTerms₂_subst_append σ u ts rs) hκ
 
 theorem Red.iota_subst₀ {decl : TypeDeclaration} {D : Name}
     {T : DataType decl.sorts decl.grades decl.levels decl.scope}
@@ -84,7 +89,7 @@ theorem Red.iota_subst₀ {decl : TypeDeclaration} {D : Name}
     (h0 : ∀ ν ∈ (con.fields hqp.inst).nest decl.names, ν = .plain)
     {r ς χ : Grade} {κ : Universe 0} {D' : Name} {qs'' : List Quality} {ls'' : List (Level 0)}
     {ps'' : List Grade} {Δ : Scope} {as : InstanceArgs 0 [] Δ}
-    {as' : InstanceArgs 0 [] decl.scope} {Cs : Motives 0 []} :
+    {as' : InstanceArgs 0 [] decl.scope} {Cs : Motives 0 []} (hκ : κ.quality = .type) :
     Red (sig.interpret ι)
       (.recursor r ς χ D' qs ls ps as' (.ctor D qs'' ls'' ps'' as con.name ts.terms) κ Cs
         (us.subst σ))
@@ -92,7 +97,7 @@ theorem Red.iota_subst₀ {decl : TypeDeclaration} {D : Name}
   Red.iota_plain (List.mem_map_of_mem (f := Entry.interpret ι) h.1) hi h.2.2 rfl hqp hl h0 ts rfl
     (Branches.get_subst σ hu)
     ((Term.instantiateTerms_terms _ ts).trans
-      (congrArg some ((Term.instantiate_eq_subst _ ts).trans (Term.subst_append σ _ u))))
+      (congrArg some ((Term.instantiate_eq_subst _ ts).trans (Term.subst_append σ _ u)))) hκ
 
 theorem Term.atCtor_subst_append {Γ Δ : Scope} (σ : Subst 0 [] Γ) (C : Term 0 (.var :: Γ))
     (D : Name) (qs : List Quality) (ls : List (Level 0)) (ps : List Grade) (as : InstanceArgs 0 Γ Δ)
@@ -117,10 +122,12 @@ theorem ValidTermΓ.motive {Γ : Scope} {ctx : Context 0 Γ} {A : Term 0 Γ} {C 
   · exact ValidEqTerm₀.propType hC'
 
 theorem ValidTermΓ.motive_prop {Γ : Scope} {ctx : Context 0 Γ} {A : Term 0 Γ}
-    {C : Term 0 (.var :: Γ)} {l : Level 0} (hC : ValidTermΓ sig ι (ctx.var A) C (.sort ⟨.prop, l⟩))
-    {σ : Subst 0 [] Γ} {a : Term 0 []} (hσ : EqSubst sig ι ctx σ σ)
+    {C : Term 0 (.var :: Γ)} {κ : Universe 0} (hC : ValidTermΓ sig ι (ctx.var A) C (.sort κ))
+    (hκ : κ.quality = .prop) {σ : Subst 0 [] Γ} {a : Term 0 []} (hσ : EqSubst sig ι ctx σ σ)
     (ha : ValidEqTerm₀ sig ι a a (A.subst σ)) :
     ComputesToProp sig ι ((C.subst (Subst.lift σ)).subst₀ (Subst₀.single a)) := by
+  obtain ⟨s, l⟩ := κ
+  cases hκ
   rw [Term.subst_lift_single]
   have hC' := hC.2 _ _ ((EqSubst.var_iff ctx A (Subst.append (n := 1) σ (Subst.closedSingle a))
     (Subst.append (n := 1) σ (Subst.closedSingle a))).2 ⟨hσ, ha⟩)
@@ -240,13 +247,13 @@ theorem ValidEqTerm₀.recursor_block {sigT : Signature} {Γ : Scope} {ctx : Con
         (con.fieldsAt hqp.inst (ls₁.getFin hl₁) (as₁.subst τ₁)) ts₁.terms ts₂.terms →
       ∃ v₁ v₂, ValidEqTerm₀ sig ι v₁ v₂ ((C'.subst (Subst.lift τ₁)).subst₀
           (Subst₀.single (.ctor T'.name qs ls₁ ps (as₁.subst τ₁) con.name ts₁.terms))) ∧
-        (∀ {qs'' : List Quality} {ls'' : List (Level 0)} {ps'' : List Grade} {Δ'' : Scope}
-          {as'' : InstanceArgs 0 [] Δ''},
+        (κ.quality = .type → ∀ {qs'' : List Quality} {ls'' : List (Level 0)} {ps'' : List Grade}
+          {Δ'' : Scope} {as'' : InstanceArgs 0 [] Δ''},
           Red (sig.interpret ι) (.recursor r ς χ T'.name qs ls₁ ps (as₁.subst τ₁)
             (.ctor T'.name qs'' ls'' ps'' as'' con.name ts₁.terms) κ (Cs₁.subst τ₁)
             (us₁.subst τ₁)) v₁) ∧
-        (∀ {qs'' : List Quality} {ls'' : List (Level 0)} {ps'' : List Grade} {Δ'' : Scope}
-          {as'' : InstanceArgs 0 [] Δ''},
+        (κ.quality = .type → ∀ {qs'' : List Quality} {ls'' : List (Level 0)} {ps'' : List Grade}
+          {Δ'' : Scope} {as'' : InstanceArgs 0 [] Δ''},
           Red (sig.interpret ι) (.recursor r ς χ T'.name qs ls₂ ps (as₂.subst τ₂)
             (.ctor T'.name qs'' ls'' ps'' as'' con.name ts₂.terms) κ (Cs₂.subst τ₂)
             (us₂.subst τ₂)) v₂) := by
@@ -273,8 +280,8 @@ theorem ValidEqTerm₀.recursor_block {sigT : Signature} {Γ : Scope} {ctx : Con
     have hb' := hb.2 _ _ ((EqSubst.append_append_iff _ (Rs₁ con) _ _ _ _).2 ⟨hfs, hres⟩)
     rw [Term.subst_append_rename_weakenN, Term.atCtor_subst_append] at hb'
     have hsig' : sig.HasDataType T'.name decl T' := ⟨hdecl, hT', rfl⟩
-    exact ⟨_, _, hb', Red.iota_subst hsig' hi τ₁ hqp hl₁ ts₁ hu₁ hrs₁,
-      Red.iota_subst hsig' hi τ₂ hqp hl₂ ts₂ hu₂ hrs₂⟩
+    exact ⟨_, _, hb', fun hq => Red.iota_subst hsig' hi τ₁ hqp hl₁ ts₁ hu₁ hrs₁ hq,
+      fun hq => Red.iota_subst hsig' hi τ₂ hqp hl₂ ts₂ hu₂ hrs₂ hq⟩
   have hσ₁ := hσ.left hctx
   have hI : ∀ D', Computesι sig ι (.inst D' qs ls₁ ps (as₁.subst σ₁))
       (.inst D' qs ls₁ ps (as₁.subst σ₁)) := fun _ => (Whnf.inst ..).computes
@@ -308,12 +315,15 @@ theorem ValidEqTerm₀.recursor_block {sigT : Signature} {Γ : Scope} {ctx : Con
         obtain ⟨v', w', hv', hw', hXvw⟩ := hX
         have hT'' := List.mem_of_getElem? hj''
         have hP := hXvw.2 C'' ((hidx j'' T'' hj'').symm ▸ hC'')
-        have hvt : ValidEqTerm₀ sig ι v' a₁ (.inst T''.name qs ls₁ ps (as₁.subst σ₁)) := by
-          have h₁₂ := hval T'' hT'' a₁ a₂ ⟨v', w', hv', hw', hXvw.1⟩
-          exact (ValidEqTerm₀.redStar_iff hd hv'.1).1 (h₁₂.trans h₁₂.symm)
+        have h₁₂ := hval T'' hT'' a₁ a₂ ⟨v', w', hv', hw', hXvw.1⟩
+        have hvt : ValidEqTerm₀ sig ι v' a₁ (.inst T''.name qs ls₁ ps (as₁.subst σ₁)) :=
+          (ValidEqTerm₀.redStar_iff hd hv'.1).1 (h₁₂.trans h₁₂.symm)
         have hP' := hP.conv ((hCv j'' T'' C'' hj'' hC'').motive hσ₁ hvt)
-        exact (ValidEqTerm₀.redStar_iff hd (RedStar.recursor hv'.1)).2
-          ((ValidEqTerm₀.redStar_iff hd (RedStar.recursor hw'.1)).2 hP'.symm).symm
+        cases hq : κ.quality
+        · exact (ValidEqTerm₀.redStar_iff hd (RedStar.recursor hv'.1 hq)).2
+            ((ValidEqTerm₀.redStar_iff hd (RedStar.recursor hw'.1 hq)).2 hP'.symm).symm
+        · exact hP'.prop_any hd
+            ((hCv j'' T'' C'' hj'' hC'').motive_prop hq hσ₁ (h₁₂.trans h₁₂.symm))
       obtain ⟨v₁, v₂, hb, hr₁, hr₂⟩ := branches_equal σ₁ σ₂ hσ T' hT' con hcon C' hC' ts₁ ts₂
         (by rw [Constructor.fieldsAt_subst]; exact hts) _ .type _ hQ
         (fun D' a a' b b' h => by
@@ -329,8 +339,12 @@ theorem ValidEqTerm₀.recursor_block {sigT : Signature} {Γ : Scope} {ctx : Con
         hval T' hT' _ _ ⟨_, _, (Whnf.ctor ..).computes, (Whnf.ctor ..).computes,
           DataType.blockRel_closed hmono hT' ⟨con, hcon, ts₁.terms, ts₁.terms,
             ⟨_, _, _, _, _, rfl⟩, ⟨_, _, _, _, _, rfl⟩, (hiff T' hT' con hcon).2.2 _ _ hSb⟩⟩
-      have hb' := hb.conv ((hCv j T' C' hj ((hidx j T' hj) ▸ hC')).motive hσ₁ hca)
-      exact (ValidEqTerm₀.red_iff hd hr₁).2 ((ValidEqTerm₀.red_iff hd hr₂).2 hb'.symm).symm
+      have hCj := hCv j T' C' hj ((hidx j T' hj) ▸ hC')
+      have hb' := hb.conv (hCj.motive hσ₁ hca)
+      cases hq : κ.quality
+      · exact (ValidEqTerm₀.red_iff hd (hr₁ hq)).2
+          ((ValidEqTerm₀.red_iff hd (hr₂ hq)).2 hb'.symm).symm
+      · exact hb'.prop_any hd (hCj.motive_prop hq hσ₁ (hca.symm.trans hca))
     have hU' := levelRel_univ_iff.2 (hU T hT).1
     have hnp := Computesι.not_computesToProp hd (hI _) hU'
     obtain ⟨v', w₁, w₂, R', hv', hw₁, hw₂, hR', hrel⟩ := ht'.2.1 hnp
@@ -340,8 +354,10 @@ theorem ValidEqTerm₀.recursor_block {sigT : Signature} {Γ : Scope} {ctx : Con
     have hwt : ValidEqTerm₀ sig ι w₁ t₁ (.inst T.name qs ls₁ ps (as₁.subst σ₁)) :=
       (ValidEqTerm₀.redStar_iff hd hw₁.1).1 htσ
     have hP' := hP.conv (hCv₀.motive hσ₁ hwt)
-    exact (ValidEqTerm₀.redStar_iff hd (RedStar.recursor hw₁.1)).2
-      ((ValidEqTerm₀.redStar_iff hd (RedStar.recursor hw₂.1)).2 hP'.symm).symm
+    cases hq : κ.quality
+    · exact (ValidEqTerm₀.redStar_iff hd (RedStar.recursor hw₁.1 hq)).2
+        ((ValidEqTerm₀.redStar_iff hd (RedStar.recursor hw₂.1 hq)).2 hP'.symm).symm
+    · exact hP'.prop_any hd (hCv₀.motive_prop hq hσ₁ htσ)
   · obtain ⟨S, hP, hmono, -, hnest, hiff⟩ := hv.propRel hd hdecl hqp hl₁ hadm hasσ hs
     have hP' := levelRel_prop_iff.2 (hP T hT).1
     have hprop : ComputesToProp sig ι (.inst T.name qs ls₁ ps (as₁.subst σ₁)) :=
@@ -386,7 +402,7 @@ theorem ValidEqTerm₀.recursor_block {sigT : Signature} {Γ : Scope} {ctx : Con
         obtain ⟨j'', T'', C'', hj'', rfl, hC'', rfl⟩ := motive_subst σ₁ D' hD' C hC
         have ha₁ := hvalP T'' (List.mem_of_getElem? hj'') a₁ hB.1
         exact (hB.2 C'' ((hidx j'' T'' hj'').symm ▸ hC'') a₁ ha₁).prop_any hd
-          ((hCv j'' T'' C'' hj'' hC'').motive_prop hσ₁ ha₁)
+          ((hCv j'' T'' C'' hj'' hC'').motive_prop rfl hσ₁ ha₁)
       obtain ⟨v₁, v₂, hb, -, -⟩ := branches_equal σ₁ σ₁ hσ₁ T' hT' con hcon C' hC' ts₁ ts₁
         (by rw [Constructor.fieldsAt_subst]; exact hts) _ .prop _ hQ
         (fun _ _ _ _ _ _ => Iff.rfl) (hnest B T' hT' con hcon _ _ hfs)
@@ -395,9 +411,9 @@ theorem ValidEqTerm₀.recursor_block {sigT : Signature} {Γ : Scope} {ctx : Con
       have hca : ValidEqTerm₀ sig ι (.ctor T'.name qs ls₁ ps (as₁.subst σ₁) con.name ts₁.terms) a
           (.inst T'.name qs ls₁ ps (as₁.subst σ₁)) :=
         ha.prop_any hd ⟨_, hI _, _, _, levelRel_prop_iff.2 (hP T' hT').1⟩
-      exact (hb.conv (hCj.motive hσ₁ hca)).prop_any hd (hCj.motive_prop hσ₁ ha)
+      exact (hb.conv (hCj.motive hσ₁ hca)).prop_any hd (hCj.motive_prop rfl hσ₁ ha)
     exact ((htrue B hclosed).2 C₁ ((hidx h' T hh).symm ▸ hC) _ htσ).prop_any hd
-      (hCv₀.motive_prop hσ₁ htσ)
+      (hCv₀.motive_prop rfl hσ₁ htσ)
 
 /-- `(rec_≡)` keeps the meaning, and `(rec)` with it.
 
@@ -535,11 +551,16 @@ theorem ValidEqTermΓ.iota {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
   refine ⟨hrec.1, fun σ₁ σ₂ hσ => ?_⟩
   have hr := hrec.2 σ₁ σ₂ hσ
   rw [Term.instantiate_instantiate_subst_closed]
-  have hred := Red.iota_subst (ι := ι) hsig hi σ₂ hqp hl (ts.subst σ₂) hu
-    (Constructor.ResultTerms.subst_recursorAt σ₂ hrs) (D' := T.name) (as := as.subst σ₂)
-    (ls'' := ls) (qs'' := qs) (ps'' := ps)
-  rw [Args.terms_subst] at hred
-  exact ((ValidEqTerm₀.red_iff hd hred).1 hr.symm).symm
+  cases hq : κ.quality
+  · have hred := Red.iota_subst (ι := ι) hsig hi σ₂ hqp hl (ts.subst σ₂) hu
+      (Constructor.ResultTerms.subst_recursorAt σ₂ hrs) hq (D' := T.name) (as := as.subst σ₂)
+      (ls'' := ls) (qs'' := qs) (ps'' := ps)
+    rw [Args.terms_subst] at hred
+    exact ((ValidEqTerm₀.red_iff hd hred).1 hr.symm).symm
+  · have hσ₁ := hσ.left has.1
+    have hCp := (hprem.motives_valid j T C hj hC).motive_prop hq hσ₁ (hct.2 σ₁ σ₁ hσ₁)
+    rw [← Term.subst_subst₀_of (Subst₀.Swaps.single _ _)] at hCp
+    exact hr.prop_any hd hCp
 
 /-- `(η_c)` keeps the meaning.
 
@@ -581,13 +602,17 @@ theorem ValidEqTermΓ.etaCtor {sigT : Signature} {Γ : Scope} {ctx : Context 0 �
   have hσ₁ := hσ.left hctx
   rw [Term.subst_subst₀_of (Subst₀.Swaps.single _ _),
     Term.subst_subst₀_of (Subst₀.Swaps.single _ _)]
-  have hI : Computesι sig ι (.inst T.name qs ls ps (as.subst σ₁))
-      (.inst T.name qs ls ps (as.subst σ₁)) := (Whnf.inst ..).computes
-  obtain ⟨v, -, R, hcv, -, hR, -⟩ := ht'.1.2
-  cases Computesι.det hd hcv hI
-  have hasσ := has.2 σ₁ σ₁ hσ₁
-  cases hs : (decl.sort hqp.inst).quality
-  · obtain ⟨S, hU, -, hmono, hrec, -, hiff⟩ := hv.univRel hd hdecl hqp hl hadm hasσ hs
+  cases hq : κ.quality
+  · have hI : Computesι sig ι (.inst T.name qs ls ps (as.subst σ₁))
+        (.inst T.name qs ls ps (as.subst σ₁)) := (Whnf.inst ..).computes
+    obtain ⟨v, -, R, hcv, -, hR, -⟩ := ht'.1.2
+    cases Computesι.det hd hcv hI
+    have hasσ := has.2 σ₁ σ₁ hσ₁
+    have hs : (decl.sort hqp.inst).quality = .type := by
+      cases hs : (decl.sort hqp.inst).quality
+      · rfl
+      · exact nomatch hq.symm.trans (hκ hs (List.ne_nil_of_mem (List.mem_of_getElem? hi)))
+    obtain ⟨S, hU, -, hmono, hrec, -, hiff⟩ := hv.univRel hd hdecl hqp hl hadm hasσ hs
     have hU' := levelRel_univ_iff.2 (hU T hT).1
     have hnp := Computesι.not_computesToProp hd hI hU'
     obtain ⟨v', w₁, w₂, R', hv', hw₁, hw₂, hR', hrel⟩ := ht'.2.1 hnp
@@ -616,13 +641,11 @@ theorem ValidEqTermΓ.etaCtor {sigT : Signature} {Γ : Scope} {ctx : Context 0 �
       rw [Term.atCtor_subst_append, Term.subst_lift_single, Term.subst_lift_single,
         Term.subst_lift_single]
       exact hb
-    exact ((ValidEqTerm₀.redStar_iff hd (RedStar.recursor hw₂.1)).2
-      ((ValidEqTerm₀.red_iff hd (Red.iota_subst₀ hsig hi σ₂ hqp hl ts₂ hu hr)).2 hbr.symm)).symm
-  · obtain ⟨s, l⟩ := κ
-    have hs' : s = .prop := hκ hs (List.ne_nil_of_mem (List.mem_of_getElem? hi))
-    subst hs'
-    have ht₁ := ht.2 σ₁ σ₁ hσ₁
-    have hCp := hCv.motive_prop hσ₁ ht₁
+    exact ((ValidEqTerm₀.redStar_iff hd (RedStar.recursor hw₂.1 hq)).2
+      ((ValidEqTerm₀.red_iff hd (Red.iota_subst₀ hsig hi σ₂ hqp hl ts₂ hu hr hq)).2
+        hbr.symm)).symm
+  · have ht₁ := ht.2 σ₁ σ₁ hσ₁
+    have hCp := hCv.motive_prop hq hσ₁ ht₁
     have hb := he.2 _ _ ((EqSubst.var_iff ctx _
       (Subst.append (n := 1) σ₁ (Subst.closedSingle (t.subst σ₁)))
       (Subst.append (n := 1) σ₁ (Subst.closedSingle (t.subst σ₁)))).2 ⟨hσ₁, ht₁⟩)

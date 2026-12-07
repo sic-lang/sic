@@ -246,7 +246,7 @@ theorem Red.levelEquiv {sig : Signature} {k : Nat} {Γ : Scope} {t t' u : Term k
       have hl' := hls.length_eq.symm.trans hl
       exact ⟨_, .delta hd hqp hl',
         (Term.substLevels_levelEquiv (hls.getFin hl hl') _).rename _⟩
-  | iota hdecl hi hD hc hqp hl hu hrs hv =>
+  | iota hdecl hi hD hc hqp hl hu hrs hv hq =>
     cases h with
     | recursor _ _ _ _ _ _ s hls has ht hκ hCs hus =>
       cases ht with
@@ -261,12 +261,12 @@ theorem Red.levelEquiv {sig : Signature} {k : Nat} {Γ : Scope} {t t' u : Term k
           hrs ((Constructor.fieldsAt_levelEquiv _ _ (hls.getFin hl hl₂) has).typesAt htse)
           htse.terms
         obtain ⟨v', hv', hvv⟩ := huu.instantiateTerms₂ htse.terms hrse.terms hv
-        exact ⟨v', .iota hdecl hi hD hc hqp hl₂ hu' hrs₂ hv', hvv⟩
-  | recursor _ ih =>
+        exact ⟨v', .iota hdecl hi hD hc hqp hl₂ hu' hrs₂ hv' hq, hvv⟩
+  | recursor _ hq ih =>
     cases h with
     | recursor _ _ _ _ _ _ _ hl has ht hκ hCs hus =>
       obtain ⟨u', hr', hu⟩ := ih ht
-      exact ⟨_, .recursor hr', .recursor _ _ _ _ _ _ _ hl has hu hκ hCs hus⟩
+      exact ⟨_, .recursor hr' hq, .recursor _ _ _ _ _ _ _ hl has hu hκ hCs hus⟩
   | beta hdecl hi hD hqp hl hg hv =>
     cases h with
     | obs _ _ _ _ _ _ ht hbs =>

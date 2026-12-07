@@ -15,10 +15,11 @@ the type theory: the meaning computes the closed terms, `Σ ⊢ t ⇓ v`, and th
 this computation.
 The core reduces by the rule `(δ_⟶)`, which unfolds a definition, the data types by `(ι_⟶)`, which
 runs the branch of a constructor that a recursor eliminates, and `(rec_⟶)`, which reduces the term
-that a recursor eliminates, the codata types by `(β_⟶)`, which runs the branch of a destructor in
-the corecursor that it observes, and `(d_⟶)`, which reduces the term that an observation observes,
-and the equality by `(transp_⟶)`, which reduces a transport to its term, whatever its motive and its
-proof.
+that a recursor eliminates, both for a recursor whose motives are in a universe `U_l`, so that a
+recursor whose motives are propositions takes no step, the codata types by `(β_⟶)`, which runs the
+branch of a destructor in the corecursor that it observes, and `(d_⟶)`, which reduces the term that
+an observation observes, and the equality by `(transp_⟶)`, which reduces a transport to its term,
+whatever its motive and its proof.
 Every rule but `(transp_⟶)` is a rule of the equality of the terms, so that a step that reduces no
 transport, at the head of a term or below a recursor or an observation, is an equality of the terms;
 the transport is equal to its term only between equal instances of its motive, `(transp_same)`, and
@@ -135,8 +136,8 @@ inductive Red (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Term k Γ
       (hl : ls.length = d.levels) :
       Red sig (.const d.name qs ls ps)
         (Signature.instanceType d.body hqp.inst (ls.getFin hl))
-  /-- A recursor on a constructor applied to the terms of its fields steps to the branch of the
-  constructor, with the recursive results of these terms.
+  /-- A recursor on a constructor applied to the terms of its fields, whose motives are in a
+  universe, steps to the branch of the constructor, with the recursive results of these terms.
   RFC: `\iota_{\longrightarrow}`
 
   ADE: [`natrec-zero`][ADE], in `Definition/Typed.agda`.
@@ -161,9 +162,9 @@ inductive Red (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Term k Γ
       (hrs : Constructor.ResultTerms sig ⟨κ.quality, r, ς⟩ con hqp.inst
         decl.names (ls'.getFin hl) as' (Lifting.ofMotives decl.names qs' ls' ps' as' κ.level χ Cs)
         (Term.recursorAt r ς χ qs' ls' ps' as' κ Cs us) ts rs)
-      (hv : u.instantiateTerms₂ ts.terms rs.terms = some v) :
+      (hv : u.instantiateTerms₂ ts.terms rs.terms = some v) (hκ : κ.quality = .type) :
       Red sig (.recursor r ς χ D' qs' ls' ps' as' (.ctor D qs ls ps as c ts.terms) κ Cs us) v
-  /-- A recursor reduces the term it eliminates.
+  /-- A recursor whose motives are in a universe reduces the term it eliminates.
   RFC: `\mathsf{rec}_{\longrightarrow}`
 
   ADE: [`natrec-subst`][ADE], in `Definition/Typed.agda`.
@@ -176,7 +177,7 @@ inductive Red (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Term k Γ
   | recursor {Δ : Scope} {r ς χ : Grade} {κ : Universe k} {D : Name} {qs : List Quality}
       {ls : List (Level k)}
       {ps : List Grade} {as : InstanceArgs k Γ Δ} {t t' : Term k Γ} {Cs : Motives k Γ}
-      {us : Branches k Γ} (h : Red sig t t') :
+      {us : Branches k Γ} (h : Red sig t t') (hκ : κ.quality = .type) :
       Red sig (.recursor r ς χ D qs ls ps as t κ Cs us) (.recursor r ς χ D qs ls ps as t' κ Cs us)
   /-- An observation of a corecursor steps to the branch of the destructor, at the state and the
   arguments, resumed if the destructor is recursive, so that a new state that the branch gives
@@ -256,7 +257,7 @@ theorem Neutral.not_red {sig : Signature} {k : Nat} {Γ : Scope} {t u : Term k �
         (by simp [Entry.names])
       exact nomatch he
   | iota => cases hn with | recursor hn => exact nomatch hn
-  | recursor _ ih => cases hn with | recursor hn => exact ih hn
+  | recursor _ _ ih => cases hn with | recursor hn => exact ih hn
   | beta => cases hn with | obs hn => exact nomatch hn
   | obs _ ih => cases hn with | obs hn => exact ih hn
   | transp => cases hn
@@ -287,10 +288,10 @@ theorem Red.det {sig : Signature} {k : Nat} {Γ : Scope} {t u₁ u₂ : Term k �
         (by simp [Entry.names, hx])
       cases he
       rfl
-  | iota h₁ hi₁ hD₁ hc₁ _ _ hu₁ hrs₁ hv₁ =>
+  | iota h₁ hi₁ hD₁ hc₁ _ _ hu₁ hrs₁ hv₁ _ =>
     generalize hx : Term.recursor _ _ _ _ _ _ _ _ _ _ _ _ = x at h₂
     cases h₂ with
-    | iota h₂ hi₂ hD₂ hc₂ _ _ hu₂ hrs₂ hv₂ =>
+    | iota h₂ hi₂ hD₂ hc₂ _ _ hu₂ hrs₂ hv₂ _ =>
       simp only [Term.recursor.injEq, Term.ctor.injEq] at hx
       obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl, rfl, has, ⟨rfl, rfl, rfl, rfl, rfl, -, rfl, hts⟩,
         rfl, rfl, rfl⟩ := hx
@@ -312,14 +313,14 @@ theorem Red.det {sig : Signature} {k : Nat} {Γ : Scope} {t u₁ u₂ : Term k �
     | beta => cases hx
     | obs => cases hx
     | transp => cases hx
-    | recursor h =>
+    | recursor h _ =>
       simp only [Term.recursor.injEq] at hx
       obtain ⟨-, -, -, -, -, -, -, -, -, rfl, -⟩ := hx
       exact (Whnf.not_red hsig (.ctor ..) h).elim
-  | recursor h₁ ih =>
+  | recursor h₁ _ ih =>
     cases h₂ with
     | iota => exact (Whnf.not_red hsig (.ctor ..) h₁).elim
-    | recursor h₂ => rw [ih h₂]
+    | recursor h₂ _ => rw [ih h₂]
   | beta h₁ hi₁ hD₁ _ _ hg₁ hv₁ =>
     cases h₂ with
     | beta h₂ hi₂ hD₂ _ _ hg₂ hv₂ =>

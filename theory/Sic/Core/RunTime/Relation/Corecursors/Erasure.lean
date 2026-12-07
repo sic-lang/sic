@@ -162,7 +162,7 @@ theorem RunsAs.resume (hd : sig.Distinct) (hpre : sig.HasPrelude) {κ : Universe
       have hx := (EqSubst.args_cons_iff.1 hts).1
       have hred := fun (ts' : Args 0 [] ps') (hp' : Term.Packs sig ι x ts'.terms) =>
         RedStar.resume_next (r := r) (D := D') (qs := qs) (ls := ls) (ps := ps) (as := as)
-          (Ss := Ss) (gs := gs) (κ := κ) (χ := χ) (S := S) (κs := κs) hpre hct.1 ts' hp'
+          (Ss := Ss) (gs := gs) (κ := κ) (χ := χ) (S := S) (κs := κs) hpre hct.1 ts' hp' hκ
       by_cases hrS : r ∈ Mode.oneOne.erased
       · obtain ⟨ts₁, ts₂, hp₁, hp₂, hτ⟩ := ValidEqTerm₀.pack_inv hpre S κs _ hx
         have e₀ := Args.terms_inj (Term.Packs.det hd hp₁ hp₂)
@@ -212,7 +212,7 @@ theorem RunsAs.resume (hd : sig.Distinct) (hpre : sig.HasPrelude) {κ : Universe
       have ha' : H[w]? = some (.ctor 1 [(Prelude.doneGrade κ.quality).run] [χ.run] [b]) := ha
       refine ⟨b, H, .done hne ha' (fun h0 => hq ((Mode.erased_values.1 _).2 h0)) hψ,
         List.prefix_refl _, .inr ⟨rfl, ?_⟩⟩
-      rw [RunsAs.redStar_iff hd (RedStar.resume_done hpre hct.1)]
+      rw [RunsAs.redStar_iff hd (RedStar.resume_done hpre hct.1 hκ)]
       exact hruns.1 hq
 
 /-! ## Erasure
