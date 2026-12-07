@@ -136,6 +136,11 @@ structure RunRecursorPremises (sig : Signature) (ι : Interpretation) (ctx : Con
         (List.zipWith (· * ·) (us.grades i) (πs i)))
       ((con.fields hqp.inst).nest decl.names) ·ᶜ χ
 
+/-! ## Motives of a Block
+
+The motives that give a motive to each data type of a block give one to each of its names, at the
+index of the name. -/
+
 theorem Motives.get_idxOf (hT : T ∈ decl.dataTypes) (hnd : decl.names.Nodup)
     (hCs : ∀ j T', decl.dataTypes[j]? = some T' → ∃ C', Cs.get j = some ⟨0, C'⟩) {D' : Name}
     (hD' : D' ∈ decl.names) : ∃ C, Cs.get (decl.names.idxOf D') = some ⟨0, C⟩ := by
