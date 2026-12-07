@@ -20,7 +20,9 @@ rules, from the meaning of the codata types.
 The equality of the corecursors is proved by coinduction.
 A recursive destructor resumes its position, a constructor of the type of positions of the prelude,
 which the recursors on its constructor and on the pairs of a packing eliminate, as
-`Sic/Core/Soundness/Recursors.lean` reduces them.
+`Sic/Core/Soundness/Recursors.lean` reduces them, in a block of a universe; in a block of
+propositions, the recursors take no step, and the position that the branch computes to gives the
+new state or the proof of the result.
 
 ADE prove the validity of the rules of their eliminators in
 `Definition/LogicalRelation/Substitution/Introductions/`, one module for each type.
@@ -553,8 +555,9 @@ theorem ValidEqTermΓ.obs {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
 The positions of a corecursor are the constructors of the type of positions, a new state or a term
 already built, which has no recursive field, and a new state is a packing, whose canonical terms are
 the nested pairs of the arguments of the state.
-Equal positions are the same constructor at equal terms, and resume, by `(ι_⟶)` on the position and
-on each pair, to the corecursor from the new state, or to the term already built. -/
+Equal positions are the same constructor at equal terms, and resume, in a block of a universe, by
+`(ι_⟶)` on the position and on each pair, to the corecursor from the new state, or to the term
+already built. -/
 
 theorem ValidEqTerm₀.positions_inv (hpre : sig.HasPrelude) {κ : Universe 0} {r χ : Grade}
     {ps : List Parameter} {S : Telescope 0 [] ps} {κs : List (Universe 0)} {T g₁ g₂ : Term 0 []}
@@ -680,27 +683,28 @@ theorem ValidEqTerm₀.pack_inv (hpre : sig.HasPrelude) :
 
 theorem RedStar.unpack (hpre : sig.HasPrelude) (r : Grade) :
     {ps : List Parameter} → (Θ : Telescope 0 [] ps) → (κs : List (Universe 0)) → (l : Level 0) →
-      (κ : Universe 0) → (C : Term 0 []) → (b : Term 0 (Scope.extend [] ps.length)) →
-      {x : Term 0 []} → (ts : Args 0 [] ps) → Term.Packs sig ι x ts.terms →
+      (κ : Universe 0) → κ.quality = .type → (C : Term 0 []) →
+      (b : Term 0 (Scope.extend [] ps.length)) → {x : Term 0 []} → (ts : Args 0 [] ps) →
+      Term.Packs sig ι x ts.terms →
       RedStar (sig.interpret ι) (Term.unpack r x Θ κs l κ C b) (b.instantiate ts)
-  | [], .nil, _, l, κ, C, b, x, .nil, hx => by
+  | [], .nil, _, l, κ, hκ, C, b, x, .nil, hx => by
     simp only [Args.terms, Term.Packs] at hx
     obtain ⟨qs, ls, ps, Δ, as, hx, -⟩ := hx
-    exact (RedStar.recursor hx).trans (.step (Red.iota_plain (decl := Prelude.unit) (i := 0)
+    exact (RedStar.recursor hx hκ).trans (.step (Red.iota_plain (decl := Prelude.unit) (i := 0)
       (List.mem_map_of_mem (f := Entry.interpret ι) hpre.unit.1) rfl rfl rfl ⟨rfl, rfl⟩ rfl
-      (fun _ hν => nomatch hν) .nil rfl rfl rfl)
+      (fun _ hν => nomatch hν) .nil rfl rfl rfl hκ)
       (.refl _))
-  | _ :: _, .cons q p A Θ, κs, l, κ, C, b, x, .cons t ts, hx => by
+  | _ :: _, .cons q p A Θ, κs, l, κ, hκ, C, b, x, .cons t ts, hx => by
     simp only [Args.terms, Term.Packs] at hx
     obtain ⟨qs, ls, ps, Δ, as, y, ⟨hx, -⟩, hy⟩ := hx
-    exact (RedStar.recursor hx).trans (.step (Red.iota_plain (decl := Prelude.pair) (i := 0)
+    exact (RedStar.recursor hx hκ).trans (.step (Red.iota_plain (decl := Prelude.pair) (i := 0)
       (v := Term.unpack r y (Θ.subst₀ (Subst₀.single t)) κs.tail l κ C
         (b.subst₀ (Subst₀.liftN _ (Subst₀.single t))))
       (List.mem_map_of_mem (f := Entry.interpret ι) hpre.pair.1) rfl rfl rfl ⟨rfl, rfl⟩ rfl
       (fun ν hν => by change ν ∈ [Nest.plain, Nest.plain] at hν; simpa using hν)
       (.cons t (.cons y .nil)) rfl rfl
-      (congrArg some (Term.unpack_branch_instantiate (p := p) r t y Θ κs.tail l κ C b)))
-      (RedStar.unpack hpre r (Θ.subst₀ (Subst₀.single t)) κs.tail l κ C _ ts hy))
+      (congrArg some (Term.unpack_branch_instantiate (p := p) r t y Θ κs.tail l κ C b)) hκ)
+      (RedStar.unpack hpre r (Θ.subst₀ (Subst₀.single t)) κs.tail l κ hκ C _ ts hy))
 
 theorem RedStar.resume_done (hpre : sig.HasPrelude) {r : Grade} {D : Name} {qs : List Quality}
     {ls : List (Level 0)} {ps : List Grade} {Δ : Scope} {as : InstanceArgs 0 [] Δ}
@@ -708,12 +712,13 @@ theorem RedStar.resume_done (hpre : sig.HasPrelude) {r : Grade} {D : Name} {qs :
     {ps' : List Parameter} {S : Telescope 0 [] ps'} {κs : List (Universe 0)} {v t : Term 0 []}
     {qs' : List Quality} {ls' : List (Level 0)} {ps'' : List Grade} {Δ' : Scope}
     {as' : InstanceArgs 0 [] Δ'}
-    (hv : RedStar (sig.interpret ι) v (.ctor "Step" qs' ls' ps'' as' "done" (.cons t .nil))) :
+    (hv : RedStar (sig.interpret ι) v (.ctor "Step" qs' ls' ps'' as' "done" (.cons t .nil)))
+    (hκ : κ.quality = .type) :
     RedStar (sig.interpret ι) (Term.resume r D qs ls ps as Ss gs κ χ S κs v) t :=
-  (RedStar.recursor hv).trans (.step (Red.iota_plain (decl := Prelude.step) (i := 1) (v := t)
+  (RedStar.recursor hv hκ).trans (.step (Red.iota_plain (decl := Prelude.step) (i := 1) (v := t)
     (List.mem_map_of_mem (f := Entry.interpret ι) hpre.step.1) rfl rfl rfl ⟨rfl, rfl⟩ rfl
-    (fun ν hν => by change ν ∈ [Nest.plain] at hν; simpa using hν) (.cons t .nil) rfl rfl rfl)
-    (.refl _))
+    (fun ν hν => by change ν ∈ [Nest.plain] at hν; simpa using hν) (.cons t .nil) rfl rfl rfl
+    hκ) (.refl _))
 
 theorem RedStar.resume_next (hpre : sig.HasPrelude) {r : Grade} {D : Name} {qs : List Quality}
     {ls : List (Level 0)} {ps : List Grade} {Δ : Scope} {as : InstanceArgs 0 [] Δ}
@@ -722,7 +727,7 @@ theorem RedStar.resume_next (hpre : sig.HasPrelude) {r : Grade} {D : Name} {qs :
     {qs' : List Quality} {ls' : List (Level 0)} {ps'' : List Grade} {Δ' : Scope}
     {as' : InstanceArgs 0 [] Δ'}
     (hv : RedStar (sig.interpret ι) v (.ctor "Step" qs' ls' ps'' as' "next" (.cons x .nil)))
-    (ts : Args 0 [] ps') (hx : Term.Packs sig ι x ts.terms) :
+    (ts : Args 0 [] ps') (hx : Term.Packs sig ι x ts.terms) (hκ : κ.quality = .type) :
     RedStar (sig.interpret ι) (Term.resume r D qs ls ps as Ss gs κ χ S κs v)
       (.corec r D qs ls ps as ts.terms Ss gs) := by
   have hc : ∀ {a} (y : Var [] a), Subst₀.toSubst (Subst₀.single x) (Ren.weaken (e := .var) y) =
@@ -737,12 +742,13 @@ theorem RedStar.resume_next (hpre : sig.HasPrelude) {r : Grade} {D : Name} {qs :
       States.subst_rename_of hc, DestructorBranches.subst_rename_of hc,
           InstanceArgs.subst_id_of hid,
       States.subst_id_of hid, DestructorBranches.subst_id_of hid, Term.corecAt_instantiate]
-  refine (RedStar.recursor hv).trans (.step (Red.iota_plain (decl := Prelude.step) (i := 0)
+  refine (RedStar.recursor hv hκ).trans (.step (Red.iota_plain (decl := Prelude.step) (i := 0)
     (List.mem_map_of_mem (f := Entry.interpret ι) hpre.step.1) rfl rfl rfl ⟨rfl, rfl⟩ rfl
-    (fun ν hν => by change ν ∈ [Nest.plain] at hν; simpa using hν) (.cons x .nil) rfl rfl rfl) ?_)
+    (fun ν hν => by change ν ∈ [Nest.plain] at hν; simpa using hν) (.cons x .nil) rfl rfl rfl
+    hκ) ?_)
   rw [← hb]
   erw [Term.unpack_subst₀]
-  exact RedStar.unpack hpre r _ κs _ _ _ _ ts hx
+  exact RedStar.unpack hpre r _ κs _ _ hκ _ _ ts hx
 
 /-! ## Corecursors
 
@@ -893,7 +899,10 @@ theorem DesRel.of_obs (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Universe
         rw [e] at he
         exact hFv.of_validEqTerm hcv he)
 
-/-- The closed case of `(corec)`. -/
+/-- The closed case of `(corec)`: the pairs `P` of corecursors are equal when their observations
+are, or, at a recursive destructor, when these compute to a pair of `P` in a block of a universe,
+and give a pair of `P` or a proof of the result in a block of propositions, whose recursors on the
+positions take no step. -/
 theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
     (hdecl : .typeDeclaration decl ∈ sig) (hv : ValidTypeDeclaration sig ι decl) {qs : List Quality}
     {ls : List (Level 0)} {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
@@ -919,8 +928,12 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
               ((B.substLevels (ls.getFin hl)).subst (Subst.append
                 (hpos.obsSubstOf T.name qs ls ps a₁ v) ts.toSubst)) ∨
             ∃ D', B.blockName decl.names = some D' ∧
-              ∃ v' w', Computesι sig ι (.obs T.name qs ls ps a₁ v d ts.terms) v' ∧
-                Computesι sig ι (.obs T.name qs ls ps a₂ w d us.terms) w' ∧ P D' v' w')
+              ∃ v' w', ((decl.sort hqp.inst).quality = .type →
+                  Computesι sig ι (.obs T.name qs ls ps a₁ v d ts.terms) v' ∧
+                    Computesι sig ι (.obs T.name qs ls ps a₂ w d us.terms) w') ∧
+                (P D' v' w' ∨ (decl.sort hqp.inst).quality = .prop ∧
+                  ValidEqTerm₀ sig ι v' w' ((B.substLevels (ls.getFin hl)).subst (Subst.append
+                    (hpos.obsSubstOf T.name qs ls ps a₁ v) ts.toSubst))))
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} (hT : T ∈ decl.codataTypes)
     {v w : Term 0 []} (hvw : P T.name v w) :
     ValidEqTerm₀ sig ι v w (.inst T.name qs ls ps a₁) := by
@@ -951,18 +964,26 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
               ((B.substLevels Lρ).subst (Subst.append
                 (hpos.obsSubstOf T'.name qs ls ps a₁ v) ts.toSubst)) ∨
             ∃ D', B.blockName decl.names = some D' ∧
-              ∃ v' w', Computesι sig ι (((v.observation T'.name qs ls ps a₁) d ps').subst
-                  ts.toSubst) v' ∧
-                Computesι sig ι (((w.observation T'.name qs ls ps a₂) d ps').subst us.toSubst) w' ∧
-                P D' v' w' := fun T' hT' v w h => by
+              ∃ v' w', ((decl.sort I).quality = .type →
+                  Computesι sig ι (((v.observation T'.name qs ls ps a₁) d ps').subst
+                    ts.toSubst) v' ∧
+                  Computesι sig ι (((w.observation T'.name qs ls ps a₂) d ps').subst
+                    us.toSubst) w') ∧
+                (P D' v' w' ∨ (decl.sort I).quality = .prop ∧
+                  ValidEqTerm₀ sig ι v' w' ((B.substLevels Lρ).subst (Subst.append
+                    (hpos.obsSubstOf T'.name qs ls ps a₁ v) ts.toSubst))) :=
+      fun T' hT' v w h => by
     obtain ⟨r₁, r₂, ss₁, ss₂, Ss₁, Ss₂, gs₁, gs₂, hv₁, hw₂, hob⟩ := hP T' hT' v w h
     refine ⟨r₁, r₂, ss₁, ss₂, Ss₁, Ss₂, gs₁, gs₂, hv₁, hw₂,
       fun d p q ς ps' Ξ Θ B ψ hpos ts us hτ => ?_⟩
     rw [Term.observation_subst_args, Term.observation_subst_args]
     have hτ' := (EqSubst.substLevels_iff_atLevels L Θ (Subst.LevelEquiv.refl _)).2 hτ
-    exact (hob d p q ς ps' Ξ Θ B ψ hpos ts us hτ').imp_left fun he => he.levelEquiv
-      (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _)
-      (Term.closedValues_levelEquiv L B (Subst.LevelEquiv.refl _))
+    exact (hob d p q ς ps' Ξ Θ B ψ hpos ts us hτ').imp
+      (fun he => he.levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _)
+        (Term.closedValues_levelEquiv L B (Subst.LevelEquiv.refl _)))
+      fun ⟨D', hD', v', w', hc, hp⟩ => ⟨D', hD', v', w', hc, hp.imp_right fun ⟨hq, he⟩ =>
+        ⟨hq, he.levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _)
+          (Term.closedValues_levelEquiv L B (Subst.LevelEquiv.refl _))⟩⟩
   have hw : Computesι sig ι (.inst T.name qs ls ps a₁) (.inst T.name qs ls ps a₁) :=
     (Whnf.inst ..).computes
   cases hs : (decl.sort I).quality
@@ -990,13 +1011,16 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
         (fun d p q ς ps' Ξ Θ B ψ hpos ts us hτ D' R hD' hR e => ?_)
       rw [hD'] at hR
       cases hR
-      rcases hob d p q ς ps' Ξ Θ B ψ hpos ts us hτ with he | ⟨D'', hD'', v', w', hv', hw', hP'⟩
+      rcases hob d p q ς ps' Ξ Θ B ψ hpos ts us hτ with he | ⟨D'', hD'', v', w', hc, hP'⟩
       · exact TermRel.computed_mono (fun _ _ h => .inl h)
           ((hF D' (Destructors.recursionAt_mem hD')).of_validEqTerm (Whnf.inst ..).computes
             (by rw [Destructors.Pos.obsSubstOf_def, e] at he; exact he))
       · rw [← hpos.recursionAt_index, hD'] at hD''
         cases hD''
-        exact ⟨v', w', hv', hw', .inr hP'⟩
+        obtain ⟨hv', hw'⟩ := hc hs
+        rcases hP' with hP' | ⟨hq, -⟩
+        · exact ⟨v', w', hv', hw', .inr hP'⟩
+        · exact nomatch hs.symm.trans hq
     have hrel : CodataType.blockRel decl.codataTypes S T.name v w :=
       CodataType.blockRel_coind hmono hcons hvw
     have hU' : (levelRel sig ι (decl.sortAt I L).level.closedValue).univ
@@ -1032,13 +1056,17 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
         (fun d p q ς ps' Ξ Θ B ψ hpos ts us hτ D' R hD' hR e => by
           rw [hD'] at hR
           cases hR
-          rcases hob d p q ς ps' Ξ Θ B ψ hpos ts us hτ with he | ⟨D'', hD'', v', w', -, -, hP'⟩
+          rcases hob d p q ς ps' Ξ Θ B ψ hpos ts us hτ with
+            he | ⟨D'', hD'', v', w', -, hP' | ⟨-, he⟩⟩
           · exact .inl ((hF D' (Destructors.recursionAt_mem hD')).of_validEqTerm
               (Whnf.inst ..).computes
               (by rw [Destructors.Pos.obsSubstOf_def, e] at he; exact he))
           · rw [← hpos.recursionAt_index, hD'] at hD''
             cases hD''
-            exact .inr ⟨v', w', hP'⟩)
+            exact .inr ⟨v', w', hP'⟩
+          · exact .inl ((hF D' (Destructors.recursionAt_mem hD')).of_validEqTerm
+              (Whnf.inst ..).computes
+              (by rw [Destructors.Pos.obsSubstOf_def, e] at he; exact he)))
       have hSp := DesRel.isPer hd (levelRel_isPer_lt hd _) (fun i x hx => by
         cases hr : (T'.body I).recursionAt decl.names i with
         | none => rw [hr] at hx; cases hx
@@ -1334,13 +1362,16 @@ theorem ValidEqTermΓ.corec {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
         ⟨x₁, x₂, ⟨_, _, _, _, _, hx₁⟩, ⟨_, _, _, _, _, hx₂⟩, hx⟩ |
         ⟨t₁, t₂, ⟨_, _, _, _, _, ht₁⟩, ⟨_, _, _, _, _, ht₂⟩, ht⟩
       · obtain ⟨us₁, us₂, hp₁, hp₂, hus⟩ := ValidEqTerm₀.pack_inv hpr _ _ _ hx
-        exact .inr ⟨T₃.name, rfl, _, _,
-          ⟨.step hred₁ (RedStar.resume_next hpr hx₁.1 us₁ hp₁), .corec _ _ _ _ _ _ _ _ _⟩,
-          ⟨.step hred₂ (RedStar.resume_next hpr hx₂.1 us₂ hp₂), .corec _ _ _ _ _ _ _ _ _⟩,
-          j₃, T₃, ps₃, S₃, us₁, us₂, hj₃, rfl, hS₃, hus, rfl, rfl⟩
-      · exact .inl (((ValidEqTerm₀.redStar_iff hd (.step hred₂ (RedStar.resume_done hpr ht₂.1))).2
-          ((ValidEqTerm₀.redStar_iff hd (.step hred₁ (RedStar.resume_done hpr ht₁.1))).2
-            ht).symm).symm)
+        exact .inr ⟨T₃.name, rfl, _, _, fun hs =>
+          ⟨⟨.step hred₁ (RedStar.resume_next hpr hx₁.1 us₁ hp₁ hs), .corec _ _ _ _ _ _ _ _ _⟩,
+            ⟨.step hred₂ (RedStar.resume_next hpr hx₂.1 us₂ hp₂ hs), .corec _ _ _ _ _ _ _ _ _⟩⟩,
+          .inl ⟨j₃, T₃, ps₃, S₃, us₁, us₂, hj₃, rfl, hS₃, hus, rfl, rfl⟩⟩
+      · cases hs : (decl.sort hqp.inst).quality
+        · exact .inl (((ValidEqTerm₀.redStar_iff hd
+            (.step hred₂ (RedStar.resume_done hpr ht₂.1 hs))).2
+            ((ValidEqTerm₀.redStar_iff hd (.step hred₁ (RedStar.resume_done hpr ht₁.1 hs))).2
+              ht).symm).symm)
+        · exact .inr ⟨T₃.name, rfl, t₁, t₂, nofun, .inr ⟨rfl, ht⟩⟩
   refine ⟨⟨hctx, fun σ₁ σ₂ hσ => ?_⟩, fun σ₁ σ₂ hσ => ?_⟩
   · have hI := (ValidEqTerm₀.instCodata hd h₀ hv hqp hl₁ hadm (has.2 σ₁ σ₂ hσ)).trans
       (ValidEqTerm₀.instCodata hd h₀ hv hqp hl₁ hadm (has.2 σ₂ σ₂ (hσ.right hctx))).symm

@@ -188,10 +188,12 @@ theorem RunsAs.recursor_of_redStar (hd : sig.Distinct)
     RunsAs sig ι P H
       (.recursor r ς χ' T'.name qs ls ps (as.subst σ) t κ (Cs.subst σ) (us.subst σ)) b
       ((C'.subst (Subst.lift σ)).subst₀ (Subst₀.single t)) := by
-  have hvv := (ValidEqTerm₀.redStar_iff hd htv).1 hvt
-  have hrv := hrec j T' C' hj hCj σ hσ v v (hvv.trans hvv.symm)
-  have hmot := (hCv j T' C' hj hCj).motive hσ hvv
-  exact (RunsAs.redStar_iff hd (RedStar.recursor htv)).2 (hrun.conv hd hrv.2 hmot.2)
+  cases hq : κ.quality
+  · have hvv := (ValidEqTerm₀.redStar_iff hd htv).1 hvt
+    have hrv := hrec j T' C' hj hCj σ hσ v v (hvv.trans hvv.symm)
+    have hmot := (hCv j T' C' hj hCj).motive hσ hvv
+    exact (RunsAs.redStar_iff hd (RedStar.recursor htv hq)).2 (hrun.conv hd hrv.2 hmot.2)
+  · exact .of_computesToProp ((hCv j T' C' hj hCj).motive_prop hq hσ hvt)
 
 theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (h : sig.HasDataType D decl T)
@@ -531,10 +533,12 @@ theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     fun C'' hC'' => ?_⟩
   rw [hC'] at hC''
   cases hC''
+  cases hq : κ.quality
+  case prop => exact .of_computesToProp ((hCv j T' C' hj hC').motive_prop hq hσ hwv)
   rw [Term.subst_append_rename_weakenN, Term.atCtor_subst_append] at hrun
   have hrun₁ := (RunsAs.redStar_iff hd
     (.step (Red.iota_subst (D' := T'.name) (qs'' := qs') (ls'' := ls') (ps'' := ps') (as := as')
-      ⟨hdecl, hT', rfl⟩ hi σ hqp hl ts hu hrs) (.refl _))).2 hrun
+      ⟨hdecl, hT', rfl⟩ hi σ hqp hl ts hu hrs hq) (.refl _))).2 hrun
   have hca : ValidEqTerm₀ sig ι
       (.ctor T'.name qs ls ps (as.subst σ) con.name ts.terms)
       (.ctor T'.name qs' ls' ps' as' con.name ts.terms) (.inst T'.name qs ls ps (as.subst σ)) :=

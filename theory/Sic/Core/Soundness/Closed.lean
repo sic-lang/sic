@@ -257,11 +257,11 @@ that a declared constant steps to its interpretation.
 theorem Red.interpret {sig : Signature} {ι : Interpretation} {k : Nat} {Γ : Scope}
     {t u : Term k Γ} : Red sig t u → Red (sig.interpret ι) t u
   | .delta h hqp hl => .delta (List.mem_map_of_mem (f := Entry.interpret ι) h) hqp hl
-  | .iota h hi hD hc hqp hl hu hrs hv =>
+  | .iota h hi hD hc hqp hl hu hrs hv hκ =>
     .iota (List.mem_map_of_mem (f := Entry.interpret ι) h) hi hD hc hqp hl hu
       (Terms.ResultTerms.ofTypeDeclarations
-        (fun _ hdecl => List.mem_map_of_mem (f := Entry.interpret ι) hdecl) hrs) hv
-  | .recursor h => .recursor h.interpret
+        (fun _ hdecl => List.mem_map_of_mem (f := Entry.interpret ι) hdecl) hrs) hv hκ
+  | .recursor h hκ => .recursor h.interpret hκ
   | .beta h hi hD hqp hl hg hv =>
     .beta (List.mem_map_of_mem (f := Entry.interpret ι) h) hi hD hqp hl hg hv
   | .obs h => .obs h.interpret
@@ -279,21 +279,23 @@ theorem Red.iota_plain {sig : Signature} {k : Nat} {Γ : Scope} {decl : TypeDecl
     (hqp : Instance.AsMany decl.sorts decl.grades qs' ps') (hl : ls'.length = decl.levels)
     (hpl : ∀ ν ∈ (con.fields hqp.inst).nest decl.names, ν = .plain)
     (ts : Args k Γ (con.params hqp.inst)) (hts : ts.terms = fs)
-    (hu : us.get i = some ⟨n, 0, u⟩) (hv : u.instantiateTerms₂ fs .nil = some v) :
+    (hu : us.get i = some ⟨n, 0, u⟩) (hv : u.instantiateTerms₂ fs .nil = some v)
+    (hκ : κ.quality = .type) :
     Red sig (.recursor r ς χ D' qs' ls' ps' as' (.ctor D qs ls ps as c fs) κ Cs us) v := by
   subst hts
-  exact .iota h hi hD hc hqp hl hu (Telescope.resultTerms_of_plain _ _ _ ts hpl) hv
+  exact .iota h hi hD hc hqp hl hu (Telescope.resultTerms_of_plain _ _ _ ts hpl) hv hκ
 
 open Sic.Grading in
 theorem RedStar.recursor {sig' : Signature} {k : Nat} {Γ Δ : Scope} {r ς χ : Grade}
     {κ : Universe k} {D : Name}
     {qs : List Quality} {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ}
-    {Cs : Motives k Γ} {us : Branches k Γ} {t t' : Term k Γ} (h : RedStar sig' t t') :
+    {Cs : Motives k Γ} {us : Branches k Γ} {t t' : Term k Γ} (h : RedStar sig' t t')
+    (hκ : κ.quality = .type) :
     RedStar sig' (.recursor r ς χ D qs ls ps as t κ Cs us)
       (.recursor r ς χ D qs ls ps as t' κ Cs us) := by
   induction h with
   | refl => exact .refl _
-  | step h _ ih => exact .step (.recursor h) ih
+  | step h _ ih => exact .step (.recursor h hκ) ih
 
 theorem Computesι.red_iff {sig : Signature} {ι : Interpretation} {t t' v : Term 0 []}
     (hd : sig.Distinct) (h : Red (sig.interpret ι) t t') :

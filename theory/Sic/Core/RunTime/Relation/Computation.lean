@@ -37,6 +37,12 @@ theorem RunsAs.redStar_iff {sig : Signature} {ι : Interpretation} {P : Program}
     (h : RedStar (sig.interpret ι) t t') : RunsAs sig ι P H t a A ↔ RunsAs sig ι P H t' a A := by
   simp only [RunsAs, RunRel.computed, Computesι.redStar_iff hd h]
 
+theorem RunsAs.of_computesToProp {sig : Signature} {ι : Interpretation} {P : Program} {H : Heap}
+    {t : Term 0 []} {a : Nat} {A : Term 0 []} (hA : ComputesToProp sig ι A) :
+    RunsAs sig ι P H t a A :=
+  let ⟨v, hv, hp⟩ := hA
+  ⟨v, hv, .inl hp⟩
+
 /-- ADE: [`convTermʳ`][ADE], in `Graded/Erasure/LogicalRelation/Conversion.agda`. -/
 theorem RunsAs.conv {sig : Signature} {ι : Interpretation} {P : Program} {H : Heap}
     {t : Term 0 []} {a : Nat} {A B : Term 0 []} (hd : sig.Distinct)

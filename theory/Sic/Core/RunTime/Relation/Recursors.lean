@@ -28,7 +28,9 @@ address of its value at its instance, by `(®_μ)`, the least relations closed u
 relations of the canonical terms that `(®_μ)` relates and on whose addresses the recursor evaluates
 to the address of a value related to the recursor at the motive are closed, since the recursor on a
 constructor steps to its branch, at the terms of the fields and at the recursive results, which
-these relations relate to the addresses of the fields and of the results.
+these relations relate to the addresses of the fields and of the results, when its motives are in a
+universe; when they are propositions, the motive at the term is a proposition, which relates every
+term to every address.
 
 When the grade of the recursor is erased, every type of the block has one constructor at most, and
 every field of the branch is erased, so that the term of the skeleton of the instance stands for the
