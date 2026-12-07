@@ -139,6 +139,10 @@ theorem TypeDeclaration.liftingScope_distinctMotives (decl : TypeDeclaration) (S
     (decl.liftingScope S I).DistinctMotives :=
   (Lifting.base_distinctMotives S _ decl.scope).lift
 
+/-! ## Names of a Lifting
+
+The name of a lifting is a name of its declaration. -/
+
 theorem TypeDeclaration.name_mem_lifting_names {decl : TypeDeclaration} {F : Name} {S : List Nat}
     {ns : List Name}
     {body : decl.LiftingBody S ns} :
