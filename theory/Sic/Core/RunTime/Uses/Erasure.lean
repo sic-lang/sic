@@ -340,6 +340,11 @@ theorem DestructorBranches.erase_usage {sig : Signature} {S : Set Grade} [Decida
       rw [e₂] at hu₁
       exact ⟨b₁, c₁, v₁, p₁, hg₁, hp₁, δ₁, hu₁, hδ₁, hr₁⟩
 
+/-! ## Modes of Erased Positions
+
+The grade of the mode `11ᵐ ⊙ p`, at a grade `p` that the mode `11ᵐ` erases, gives each product with
+it no use at run time. -/
+
 theorem Mode.grade_odot_mul_of_erased :
     ∀ p q : Grade, p ∈ Mode.oneOne.erased → ((Mode.oneOne ⊙ p).grade * q).run = .zero := by
   decide
