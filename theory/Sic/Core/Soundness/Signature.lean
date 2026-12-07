@@ -7,7 +7,7 @@ import Sic.Core.Meaning.Judgments
 # Entries of the Signature
 
 This module defines when a signature `Σ'` gives the entries of a signature `Σ` their meaning, and
-states that a well-formed signature gives its own entries theirs.
+states that a meaningful signature gives its own entries theirs.
 The soundness of the rules `(f)`, `(δ)`, `(f_≡)`, `(D)` and `(D_≡)` reads an entry of the signature
 `Σ` of their typing, while their meaning is in a signature `Σ'` that holds the entries of `Σ` and
 gives each of them its meaning.
