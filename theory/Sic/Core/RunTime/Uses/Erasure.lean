@@ -144,10 +144,9 @@ theorem Target.Usage.cast {n n' : Nat} (h : n = n') {ν : MultiplicityVector n} 
   subst h
   exact hM
 
-/-! ## Extensions
+/-! ## Grades of New Variables
 
-The grades of a scope extended by new variables bound at run time the multiplicities that the
-erasure gives the binders of these variables. -/
+The extension of a vector of grades by new variables gives each of them its own grade. -/
 
 theorem _root_.Sic.Grading.GradeVector.extendGrades_lt {Γ : Scope} (γ : GradeVector Γ.length)
     (g : Nat → Grade) : (ps : List Parameter) → (i : Fin (Γ.extend ps.length).length) →
@@ -169,6 +168,11 @@ theorem _root_.Sic.Grading.GradeVector.extendGrades_lt {Γ : Scope} (γ : GradeV
       rw [h₀, e, GradeVector.extendGrades_addNat]
       rfl
 
+/-! ## Grades at Run Time
+
+The mode `11ᵐ` erases the grade `01ᵖ`, and the grades that a variable used once in this mode gives
+its scope are, at run time, `1` at this variable and `0` elsewhere. -/
+
 theorem Grade.noneLinear_erased : Grade.noneLinear ∈ Mode.oneOne.erased := by
   decide
 
@@ -179,6 +183,11 @@ theorem GradeVector.run_update_zero {n : Nat} (x : Fin n) :
     simp only [GradeVector.run, Sic.Math.Vector.add, Sic.Math.Vector.update,
       Sic.Math.Vector.zero]
     split <;> rfl
+
+/-! ## Extensions
+
+The grades of a scope extended by new variables bound at run time the multiplicities that the
+erasure gives the binders of these variables. -/
 
 theorem _root_.Sic.Grading.MultiplicityVector.extendBinders_le_run {Γ : Scope}
     (δ : GradeVector Γ.length) (g e : Nat → Grade) (ps ps' : List Parameter)
