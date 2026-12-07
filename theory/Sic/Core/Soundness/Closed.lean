@@ -261,6 +261,11 @@ that a declared constant steps to its interpretation.
 `Red.interpret` gives the steps of the signature itself.
 -/
 
+theorem Signature.HasCodataType.interpret {sig : Signature} {ι : Interpretation} {D : Name}
+    {decl : TypeDeclaration} {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
+    (h : sig.HasCodataType D decl T) : (sig.interpret ι).HasCodataType D decl T :=
+  ⟨List.mem_map_of_mem (f := Entry.interpret ι) h.1, h.2⟩
+
 theorem Red.interpret {sig : Signature} {ι : Interpretation} {k : Nat} {Γ : Scope}
     {t u : Term k Γ} : Red sig t u → Red (sig.interpret ι) t u
   | .delta h hqp hl => .delta (List.mem_map_of_mem (f := Entry.interpret ι) h) hqp hl
@@ -269,9 +274,10 @@ theorem Red.interpret {sig : Signature} {ι : Interpretation} {k : Nat} {Γ : Sc
       (Terms.ResultTerms.ofTypeDeclarations
         (fun _ hdecl => List.mem_map_of_mem (f := Entry.interpret ι) hdecl) hrs) hv hκ
   | .recursor h hκ => .recursor h.interpret hκ
-  | .beta h hi hD hqp hl hg hv =>
-    .beta (List.mem_map_of_mem (f := Entry.interpret ι) h) hi hD hqp hl hg hv
-  | .obs h => .obs h.interpret
+  | .beta h hi hD hqp hl hg hv hB hκ =>
+    .beta (List.mem_map_of_mem (f := Entry.interpret ι) h) hi hD hqp hl hg hv hB hκ
+  | .obs h hT hqp hB hκ =>
+    .obs h.interpret hT.interpret hqp hB hκ
   | .transp => .transp
 
 open Sic.Grading in

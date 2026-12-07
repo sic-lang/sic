@@ -100,6 +100,7 @@ theorem NestDesRel.of_plain_head (hd : sig.Distinct) {n : Nat} {sT : Quality} :
     (fun _ => .plain) hT₁
   have hκn : κ₁.level.closedValue ≤ n := Nat.le_trans (hκ.2 Fin.elim0) hn
   obtain ⟨hF₁, hF₂, hBresp, hcond⟩ := FieldRel.atArgs_head hd hT₁ (fun h => h) hκn hB
+  have hκB := ValidEqTerm₀.isTypeOfSort_atArgs hd hT₁ hB
   let F : Terms 0 [] → TermRel := FieldRel.atArgs sig ι n κ₁.quality fun ts =>
     B.subst (Subst.append θ₁ ts.toSubst)
   let G : Term 0 (Scope.extend [] ps.length) → ObsRel := Math.Rel₂.ofGraph fun f S' =>
@@ -129,9 +130,9 @@ theorem NestDesRel.of_plain_head (hd : sig.Distinct) {n : Nat} {sT : Quality} :
       rw [hGeq f₁ S' h₁, hGeq f₂ S'' h₁']
       exact NestDesRel.unique hd ih h₂ _ _ h₂' o₁ o₂
   refine ⟨_, .cons hν₁ (hΘ₁ ▸ hT₁.levelLe hn) F (fun ts hts => ?_) hκ.1 hBresp G
-      (fun f hf => (hG f hf).1) hresp,
+      (fun f hf => (hG f hf).1) hresp (fun ts hts => by rw [hB₁]; exact hκB.1 ts hts),
     .cons hν₂ (hΘ₂ ▸ hT₂.levelLe hn) F (fun ts hts => ?_) hκ.1 hBresp G
-      (fun f hf => (hG f hf).2) hresp⟩
+      (fun f hf => (hG f hf).2) hresp (fun ts hts => by rw [hB₂]; exact hκB.2 ts hts)⟩
   · obtain ⟨⟨w, hw⟩, hF⟩ := hF₁ ts hts
     rw [hB₁]
     exact .plain hw (hF w hw)
@@ -178,19 +179,21 @@ theorem NestRel.atArgs_head (hd : sig.Distinct) {m n : Nat} {sT s : Quality} {ps
 
 theorem NestDesRel.of_nested_head (hd : sig.Distinct) {n : Nat} {sT : Quality} :
     Reading.NestedHead sig ι (NestReads sig ι n sT) (NestDesReads sig ι n sT) (NestReadsOk n) := by
-  intro s κ ⟨hn, hs⟩ Γ d ns ps p q ς Θ B _ ψ ds ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hν₁ hν₂ hΘ hΘ₁ hΘ₂ hB hds
+  intro s κ ⟨hn, hs⟩ Γ d ns ps p q ς Θ B κ₁ ψ ds ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hν₁ hν₂ hΘ hΘ₁ hΘ₂ hκ hB
+    hds
   subst hs
   unfold NestDesReads at hds ⊢
   have ih := levelRel_isPer_lt (ι := ι) hd n
   obtain ⟨SΘ, hT₁, hT₂⟩ := hΘ.telRel hd
-  obtain ⟨hF₁, hF₂, hBresp⟩ := NestRel.atArgs_head hd hT₁ hB
-  let F : Terms 0 [] → TermRel := NestRel.atArgs sig ι n sT κ.quality
+  obtain ⟨hF₁, hF₂, hBresp⟩ :=
+    NestRel.atArgs_head hd hT₁ (hB _ ⟨Nat.le_trans (hκ.2 Fin.elim0) hn, rfl⟩)
+  let F : Terms 0 [] → TermRel := NestRel.atArgs sig ι n sT κ₁.quality
     (B.nest (fun _ => none) (Nesting.liftN ps.length @ν₁)) fun ts =>
       B.subst (Subst.append θ₁' ts.toSubst)
   let f₀ : Term 0 (Scope.extend [] ps.length) := .sort ⟨.type, .zero⟩
   obtain ⟨G, h₀₁, h₀₂⟩ := hds f₀ f₀
-  refine ⟨_, .nested hν₁ (hΘ₁ ▸ hT₁.levelLe hn) F hF₁ hBresp G (fun f => ?_),
-    .nested hν₂ (hΘ₂ ▸ hT₂.levelLe hn) F hF₂ hBresp G (fun f => ?_)⟩
+  refine ⟨_, .nested hν₁ (hΘ₁ ▸ hT₁.levelLe hn) F hF₁ hκ.1 hBresp G (fun f => ?_),
+    .nested hν₂ (hΘ₂ ▸ hT₂.levelLe hn) F hF₂ hκ.1 hBresp G (fun f => ?_)⟩
   · obtain ⟨S, h₁, h₂⟩ := hds f f₀
     have hSG : S = G := Math.Rel₂.ext_of_iff (NestDesRel.unique hd ih h₂ _ _ h₀₂)
     exact hSG ▸ h₁

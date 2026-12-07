@@ -126,13 +126,9 @@ theorem ValidTermΓ.motive_prop {Γ : Scope} {ctx : Context 0 Γ} {A : Term 0 Γ
     (hκ : κ.quality = .prop) {σ : Subst 0 [] Γ} {a : Term 0 []} (hσ : EqSubst sig ι ctx σ σ)
     (ha : ValidEqTerm₀ sig ι a a (A.subst σ)) :
     ComputesToProp sig ι ((C.subst (Subst.lift σ)).subst₀ (Subst₀.single a)) := by
-  obtain ⟨s, l⟩ := κ
-  cases hκ
   rw [Term.subst_lift_single]
-  have hC' := hC.2 _ _ ((EqSubst.var_iff ctx A (Subst.append (n := 1) σ (Subst.closedSingle a))
-    (Subst.append (n := 1) σ (Subst.closedSingle a))).2 ⟨hσ, ha⟩)
-  obtain ⟨w₁, w₂, R, hw₁, -, hR, hw⟩ := hC'.2.sort_inv
-  exact ⟨w₁, hw₁, HasEq.prop_isProp hR hw⟩
+  exact (hC.2 _ _ ((EqSubst.var_iff ctx A (Subst.append (n := 1) σ (Subst.closedSingle a))
+    (Subst.append (n := 1) σ (Subst.closedSingle a))).2 ⟨hσ, ha⟩)).computesToProp hκ
 
 theorem Terms.RecRel.mono {Q Q' : Name → TermRel} :
     (rs : List (Option Name)) → {ts₁ ts₂ : Terms 0 []} →

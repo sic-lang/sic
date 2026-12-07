@@ -84,6 +84,70 @@ theorem WfDestructors.mode_of_grade {sig : Signature} {decl : TypeDeclaration}
       exact hp hq
     · exact hds.mode_of_grade hg hq
 
+/-- A destructor that records its result in a sort of propositions has an erased grade, by the
+premise of the formation of each destructor. -/
+theorem WfDestructors.mode_of_resultSort {sig : Signature} {decl : TypeDeclaration}
+    {I : Instance decl.sorts decl.grades} {d : Name} {p : Grade} {κ_B : Universe decl.levels} :
+    {Γ : Scope} → {ns : List Name} → {ν : Nesting Nat Γ} →
+      {as : InstanceArgs decl.levels Γ decl.scope} →
+      {ctx : Context decl.levels Γ} → {ds : Destructors decl.levels Γ ns} →
+      {κ : Universe decl.levels} → WfDestructors sig decl I @ν as ctx ds κ → ds.grade d = some p →
+        ds.resultSort d = some κ_B → κ_B.quality = .prop → p.mode ≠ .oneOne
+  | _, _, _, _, _, _, _, .nil _, hg, _, _ => nomatch hg
+  | _, d' :: _, _, _, _, _, _, .cons _ _ _ _ _ hp hds, hg, hs, hq => by
+    simp only [Destructors.grade] at hg
+    simp only [Destructors.resultSort] at hs
+    split at hg
+    · next he =>
+      cases hg
+      simp only [he, ↓reduceIte] at hs
+      cases hs
+      exact hp hq
+    · next he =>
+      simp only [he, ↓reduceIte] at hs
+      exact hds.mode_of_resultSort hg hs hq
+  | _, d' :: _, _, _, _, _, _, .nested _ _ _ _ _ hp hds, hg, hs, hq => by
+    simp only [Destructors.grade, Destructors.grade_rename] at hg
+    simp only [Destructors.resultSort, Destructors.resultSort_rename] at hs
+    split at hg
+    · next he =>
+      cases hg
+      simp only [he, ↓reduceIte] at hs
+      cases hs
+      exact hp hq
+    · next he =>
+      simp only [he, ↓reduceIte] at hs
+      exact hds.mode_of_resultSort hg hs hq
+  | _, d' :: _, _, _, _, _, _, .recursive _ _ hp hds, hg, hs, hq => by
+    simp only [Destructors.grade, Destructors.grade_rename] at hg
+    simp only [Destructors.resultSort, Destructors.resultSort_rename] at hs
+    split at hg
+    · next he =>
+      cases hg
+      simp only [he, ↓reduceIte] at hs
+      cases hs
+      exact hp hq
+    · next he =>
+      simp only [he, ↓reduceIte] at hs
+      exact hds.mode_of_resultSort hg hs hq
+
+/-- A destructor of a codata type of a well-formed signature that records its result in a sort of
+propositions has an erased grade. -/
+theorem WfSig.destructor_sort_mode {sig : Signature} (h : WfSig sig) {D : Name}
+    {decl : TypeDeclaration} {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
+    (hT : sig.HasCodataType D decl T) {I : Instance decl.sorts decl.grades}
+    (hI : decl.constraint I) {d : Name} {p q ς : Grade} {ps : List Parameter} {Ξ : Scope}
+    {Θ : Telescope decl.levels Ξ ps} {B : Term decl.levels (Ξ.extend ps.length)}
+    {ψ : ResultOwnership Grade ps.length} (hpos : (T.body I).Pos d p q ς Ξ Θ B ψ) :
+    hpos.sort.quality = .prop → p.mode ≠ .oneOne := by
+  obtain ⟨_, _, hdecl⟩ := h.wfTypeDeclaration hT.1
+  cases hdecl with
+  | data hb _ _ _ _ _ _ => exact absurd hT.2.1 (by simp [TypeDeclaration.codataTypes, hb])
+  | codata hb _ _ hds _ _ _ =>
+    exact (hds I hI T hT.2.1).mode_of_resultSort
+      (hpos.grade (h.distinct.destructors_nodup hT))
+      (hpos.resultSort (h.distinct.destructors_nodup hT))
+
 theorem WfSig.destructor_mode {sig : Signature} (h : WfSig sig) {D : Name}
     {decl : TypeDeclaration} {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (hT : sig.HasCodataType D decl T) {I : Instance decl.sorts decl.grades}

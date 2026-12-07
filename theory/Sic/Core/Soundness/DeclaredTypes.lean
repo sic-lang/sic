@@ -401,6 +401,35 @@ theorem ValidEqTerm₀.fieldRel {A₁ A₂ : Term 0 []} {κ₁ : Universe 0} {n 
         fun a₁ a₂ hb₁ => ⟨(ValidEqTerm₀.propType h).left, fun hn => absurd ⟨w₁, hw₁, _, _, h₁⟩ hn,
           fun _ => ⟨w₁, fun _ _ => b₁, hw₁, .prop _ b₁ h₁ fun _ _ => .rfl, hb₁⟩⟩⟩
 
+/-- A type of the sort `κ₁` computes to a type of a sort of the quality of `κ₁`. -/
+theorem ValidEqTerm₀.isTypeOfSort {A₁ A₂ : Term 0 []} {κ₁ : Universe 0}
+    (h : ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁)) :
+    ∃ w, Computesι sig ι A₁ w ∧ ∃ k, w.IsTypeOfSort sig κ₁.quality k := by
+  obtain ⟨s₁, l₁⟩ := κ₁
+  obtain ⟨w₁, w₂, R, hw₁, -, hR, hvw⟩ := h.2.sort_inv
+  refine ⟨w₁, hw₁, ?_⟩
+  cases hR with
+  | prop _ _ hp => exact absurd ⟨_, _, hp⟩ not_isProp_sort
+  | univ k hk =>
+    cases levelRel_univ_iff.1 hk with
+    | data _ _ _ hv => cases hv
+    | codata _ _ _ hv => cases hv
+    | univ hl _ =>
+      subst hl
+      obtain ⟨⟨R', h₁, -⟩, -⟩ := hvw
+      exact ⟨_, (levelRel_univ_iff.1 h₁).isTypeOfSort⟩
+    | prop hl _ =>
+      subst hl
+      obtain ⟨b₁, -, h₁, -⟩ := hvw
+      exact ⟨_, (levelRel_prop_iff.1 h₁).isTypeOfSort⟩
+
+/-- A type of the sort `κ₁` computes only to types of sorts of the quality of `κ₁`. -/
+theorem ValidEqTerm₀.computes_isTypeOfSort {A₁ A₂ : Term 0 []} {κ₁ : Universe 0}
+    (h : ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁)) :
+    ∀ v, Computesι sig ι A₁ v → ∃ k, v.IsTypeOfSort sig κ₁.quality k := fun _ hv =>
+  have ⟨_, hw, hk⟩ := h.isTypeOfSort
+  Computesι.det h.1.1 hw hv ▸ hk
+
 theorem ValidEqTerm₀.runFieldRel (P : Program) {A₁ A₂ : Term 0 []} {κ₁ : Universe 0} {n : Nat}
     (hκn : κ₁.level.closedValue ≤ n) (h : ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁)) :
     ∃ w₁ w₂ R, Computesι sig ι A₁ w₁ ∧ Computesι sig ι A₂ w₂ ∧
@@ -989,6 +1018,25 @@ theorem TelRel.eqSubst_iff_plain (hd : sig.Distinct) {n : Nat} {s : Quality} {ps
     (ts us : Args 0 [] ps) :
     S ts.terms us.terms ↔ EqSubst sig ι (Context.empty.append Θ) ts.toSubst us.toSubst :=
   h.eqSubst_iff hd (Telescope.nestHeads_of_not _ fun _ ⟨_, h⟩ => nomatch h) (fun _ => .plain) ts us
+
+/-- The result type of a destructor of the sort `κ₁`, at the two substitutions of its scope and at
+equal arguments, computes only to types of sorts of the quality of `κ₁`. -/
+theorem ValidEqTerm₀.isTypeOfSort_atArgs (hd : sig.Distinct) {m : Nat} {ps : List Parameter}
+    {Θ : Telescope 0 [] ps} {SΘ : FieldsRel}
+    (hT₁ : TelRel sig ι m (fun k _ => levelRel sig ι k) .type (fun _ => .plain) Θ SΘ) {Γ : Scope}
+    {B : Term 0 (Γ.extend ps.length)} {θ₁ θ₂ : Subst 0 [] Γ} {κ₁ : Universe 0}
+    (hB : ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append Θ) τ₁ τ₂ →
+      ValidEqTerm₀ sig ι (B.subst (Subst.append θ₁ τ₁)) (B.subst (Subst.append θ₂ τ₂))
+        (.sort κ₁)) :
+    (∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms → ∀ v,
+      Computesι sig ι (B.subst (Subst.append θ₁ ts.toSubst)) v →
+        ∃ k, v.IsTypeOfSort sig κ₁.quality k) ∧
+    ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms → ∀ v,
+      Computesι sig ι (B.subst (Subst.append θ₂ ts.toSubst)) v →
+        ∃ k, v.IsTypeOfSort sig κ₁.quality k :=
+  ⟨fun ts hts => (hB _ _ ((TelRel.eqSubst_iff_plain hd hT₁ ts ts).1 hts)).computes_isTypeOfSort,
+    fun ts hts =>
+      (hB _ _ ((TelRel.eqSubst_iff_plain hd hT₁ ts ts).1 hts)).symm.computes_isTypeOfSort⟩
 
 theorem FieldRel.atArgs_head (hd : sig.Distinct) {m n : Nat} {s : Quality} {ps : List Parameter}
     {Θ : Telescope 0 [] ps} {SΘ : FieldsRel}

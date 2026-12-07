@@ -586,7 +586,8 @@ def Reading.PlainHead (sig : Signature) (ι : Interpretation) {α I : Type}
     dr i @ν₁ @ν₂ (.cons (d := d) p q ς Θ B κ₁ ψ ds) @θ₁' @θ₂'
 
 /-- The clause of a reading for a destructor whose result has a position, for the property `rd` of
-the types, the property `dr` of the destructors and the sorts `ok` of the reading. -/
+the types, the property `dr` of the destructors and the sorts `ok` of the reading.
+The result is read in every sort of the reading that is the sort it records. -/
 def Reading.NestedHead (sig : Signature) (ι : Interpretation) {α I : Type}
     (rd : I → Nest α → Nest α → Term 0 [] → Term 0 [] → Prop)
     (dr : I → {Γ : Scope} → {ns : List Name} → Nesting α Γ → Nesting α Γ → Destructors 0 Γ ns →
@@ -600,9 +601,9 @@ def Reading.NestedHead (sig : Signature) (ι : Interpretation) {α I : Type}
     B.nest (fun _ => none) (Nesting.liftN ps.length @ν₁) ≠ .plain →
     B.nest (fun _ => none) (Nesting.liftN ps.length @ν₂) ≠ .plain →
     ValidEqTelescope₀ sig ι ⟨.type, κ.level⟩ (Θ.subst θ₁) (Θ.subst θ₂) →
-    Θ.subst θ₁' = Θ.subst θ₁ → Θ.subst θ₂' = Θ.subst θ₂ →
-    (∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
-      rd i (B.nest (fun _ => none) (Nesting.liftN ps.length @ν₁))
+    Θ.subst θ₁' = Θ.subst θ₁ → Θ.subst θ₂' = Θ.subst θ₂ → κ₁ ≼ κ →
+    (∀ j, ok j κ₁ → ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
+      rd j (B.nest (fun _ => none) (Nesting.liftN ps.length @ν₁))
         (B.nest (fun _ => none) (Nesting.liftN ps.length @ν₂))
         (B.subst (Subst.append θ₁' τ₁)) (B.subst (Subst.append θ₂' τ₂))) →
     (∀ f₁ f₂, dr i (Nesting.lift (e := .secondOrder ps ψ) @ν₁)
@@ -860,8 +861,8 @@ theorem WfDestructors.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) 
       refine R.nested_head hn
         (fun h => by rw [e₁.symm.trans h] at hpl; exact nomatch hpl)
         (fun h => by rw [e₂.symm.trans h] at hpl₂; exact nomatch hpl₂)
-        hΘv hΘ₁ hΘ₂ (fun τ₁ τ₂ hτ => ?_) hrest
-      suffices h : R.rd i
+        hΘv hΘ₁ hΘ₂ hκ' (fun j hj τ₁ τ₂ hτ => ?_) hrest
+      suffices h : R.rd j
           ((B.rename (Ren.liftN ps.length @β)).nest (fun _ => none) (Nesting.liftN ps.length @ν₁))
           ((B.rename (Ren.liftN ps.length @β)).nest (fun _ => none) (Nesting.liftN ps.length @ν₂))
           (((B.rename (Ren.liftN ps.length @β)).atLevels ρ).subst (Subst.append θ₁' τ₁))
@@ -874,7 +875,7 @@ theorem WfDestructors.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) 
             (Subst.append (fun x => θ (β x)) τ) := fun θ τ =>
         Subst.ext (Subst.append_liftN_rename β (fun _ => rfl) τ)
       refine hread hB decl fresh ρ (Ren.liftN ps.length @β) (σ₁ := Subst.append θ₁ τ₁)
-        (σ₂ := Subst.append θ₂ τ₂) (fun e z hz => ?_) ?_ ?_ i ?_
+        (σ₂ := Subst.append θ₂ τ₂) (fun e z hz => ?_) ?_ ?_ j ?_
       · obtain ⟨x, rfl, hx⟩ := Nesting.exists_of_liftN _ z fun h => by
           rw [h] at hz
           exact nomatch hz
@@ -883,7 +884,7 @@ theorem WfDestructors.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) 
         exact (EqSubst.congr (eσ θ₁ τ₁) (eσ θ₂ τ₂)).2 (hEa τ₁ τ₂ hτ)
       · rw [Context.atLevels, Context.substLevels_append]
         exact hNS.append (Θ.atLevels ρ) τ₁ τ₂
-      · exact R.plain hn hκ' (hBv τ₁ τ₂ hτ)
+      · exact R.plain hj (Universe.preorder.refl _) (hBv τ₁ τ₂ hτ)
   case wfDestructors_recursive =>
     refine fun hD hΘ hp hds hΘ_ih hds_ih => fun hent hread fresh ρ Γ' β ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hrec hn
         hν₀ hpos hE hNS => ?_

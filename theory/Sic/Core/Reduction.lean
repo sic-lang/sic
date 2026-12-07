@@ -18,8 +18,9 @@ runs the branch of a constructor that a recursor eliminates, and `(rec_⟶)`, wh
 that a recursor eliminates, both for a recursor whose motives are in a universe `U_l`, so that a
 recursor whose motives are propositions takes no step, the codata types by `(β_⟶)`, which runs the
 branch of a destructor in the corecursor that it observes, and `(d_⟶)`, which reduces the term that
-an observation observes, and the equality by `(transp_⟶)`, which reduces a transport to its term,
-whatever its motive and its proof.
+an observation observes, both for a destructor whose result the block records in a universe, so
+that an observation whose result is a proposition takes no step, and the equality by `(transp_⟶)`,
+which reduces a transport to its term, whatever its motive and its proof.
 Every rule but `(transp_⟶)` is a rule of the equality of the terms, so that a step that reduces no
 transport, at the head of a term or below a recursor or an observation, is an equality of the terms;
 the transport is equal to its term only between equal instances of its motive, `(transp_same)`, and
@@ -179,7 +180,8 @@ inductive Red (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Term k Γ
       {ps : List Grade} {as : InstanceArgs k Γ Δ} {t t' : Term k Γ} {Cs : Motives k Γ}
       {us : Branches k Γ} (h : Red sig t t') (hκ : κ.quality = .type) :
       Red sig (.recursor r ς χ D qs ls ps as t κ Cs us) (.recursor r ς χ D qs ls ps as t' κ Cs us)
-  /-- An observation of a corecursor steps to the branch of the destructor, at the state and the
+  /-- An observation of a corecursor, by a destructor whose result the block records in a universe
+  at the instance of the corecursor, steps to the branch of the destructor, at the state and the
   arguments, resumed if the destructor is recursive, so that a new state that the branch gives
   becomes the corecursor from it.
   RFC: `\beta_{\longrightarrow}`
@@ -195,16 +197,19 @@ inductive Red (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Term k Γ
       {as : InstanceArgs k Γ Δ} {as' : InstanceArgs k Γ Δ'} {ss : Terms k Γ} {Ss : States k Γ}
       {gs : DestructorBranches k Γ} {d : Name} {bs : Terms k Γ} {m a : Nat}
       {g : Term k (((Γ.extend 0).extend m).extend a)} {v : Term k Γ}
+      {κ_B : Universe decl.levels}
       (h : .typeDeclaration decl ∈ sig) (hi : decl.codataCases[i]? = some (j, T, d))
       (hD : T.name = D) (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
       (hl : ls.length = decl.levels)
       (hg : gs.get i = some ⟨0, m, a, g⟩)
-      (hv : g.instantiateTerms₂ ss bs = some v) :
+      (hv : g.instantiateTerms₂ ss bs = some v)
+      (hB : (T.body hqp.inst).resultSort d = some κ_B) (hκ : κ_B.quality = .type) :
       Red sig (.obs D' qs' ls' ps' as' (.corec r D qs ls ps as ss Ss gs) d bs)
         (Term.observed decl.names ((T.body hqp.inst).resultName decl.names d) r qs ls
           ps as Ss gs ((decl.sort hqp.inst).substLevels (ls.getFin hl))
           (((T.body hqp.inst).resultConstant d).getD .unrestrictedUnrestricted) v)
-  /-- An observation reduces the term it observes.
+  /-- An observation, by a destructor whose result the block of the observed type records in a
+  universe at the instance that the observation carries, reduces the term it observes.
   RFC: `d_{\longrightarrow}`
 
   ADE: [`app-subst`][ADE], in `Definition/Typed.agda`.
@@ -213,7 +218,11 @@ inductive Red (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Term k Γ
 
   ADE: [`snd-subst`][ADE], in `Definition/Typed.agda`. -/
   | obs {Δ : Scope} {D : Name} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
-      {as : InstanceArgs k Γ Δ} {t t' : Term k Γ} {d : Name} {bs : Terms k Γ} (h : Red sig t t') :
+      {as : InstanceArgs k Γ Δ} {t t' : Term k Γ} {d : Name} {bs : Terms k Γ}
+      {decl : TypeDeclaration} {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
+      {κ_B : Universe decl.levels} (h : Red sig t t') (hT : sig.HasCodataType D decl T)
+      (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
+      (hB : (T.body hqp.inst).resultSort d = some κ_B) (hκ : κ_B.quality = .type) :
       Red sig (.obs D qs ls ps as t d bs) (.obs D qs ls ps as t' d bs)
   /-- A transport reduces to its term.
   RFC: `\mathsf{transp}_{\longrightarrow}` -/
@@ -259,7 +268,7 @@ theorem Neutral.not_red {sig : Signature} {k : Nat} {Γ : Scope} {t u : Term k �
   | iota => cases hn with | recursor hn => exact nomatch hn
   | recursor _ _ ih => cases hn with | recursor hn => exact ih hn
   | beta => cases hn with | obs hn => exact nomatch hn
-  | obs _ ih => cases hn with | obs hn => exact ih hn
+  | obs _ _ _ _ _ ih => cases hn with | obs hn => exact ih hn
   | transp => cases hn
 
 /-- A head normal form does not reduce.
@@ -339,7 +348,7 @@ theorem Red.det {sig : Signature} {k : Nat} {Γ : Scope} {t u₁ u₂ : Term k �
       cases hi₂
       rfl
     | obs h => exact (Whnf.not_red hsig (.corec ..) h).elim
-  | obs h₁ ih =>
+  | obs h₁ _ _ _ _ ih =>
     cases h₂ with
     | beta => exact (Whnf.not_red hsig (.corec ..) h₁).elim
     | obs h₂ => rw [ih h₂]

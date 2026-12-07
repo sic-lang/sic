@@ -757,7 +757,7 @@ theorem DesRel.symm_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd : s
         (∀ i, Option.Rel (fun x y => ∀ t u, x t u → y u t) (rs₁ i) (rs₂ i)) →
         ∀ o₁ o₂, S₁ o₁ o₂ → S₂ o₂ o₁
   | .nil, _, _, _, h', _ => by cases h'; exact fun _ _ _ => trivial
-  | .cons (ps := ps) (SΘ := SΘ) hΘ F hB hF _ hBresp _ hG _ hrs, _, _, _, h', hR => by
+  | .cons (ps := ps) (SΘ := SΘ) hΘ F hB hF _ hBresp _ hG _ hrs _, _, _, _, h', hR => by
     have hSΘp : IsPer SΘ :=
       ⟨fun h => TelRel.symm_of hd ih hΘ _ _ _ hΘ (fun _ => .plain) _ _ h,
         fun h h' => TelRel.trans_of hd ih hΘ _ _ _ hΘ _ _ _ hΘ (fun _ => .plain)
@@ -811,7 +811,8 @@ theorem DesRel.trans_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd : 
         ∀ o₁ o₂ o₃, S₁ o₁ o₂ → S₂ o₂ o₃ → S₃ o₁ o₃
   | .nil, _, _, _, h', _, _, _, h'', _ => by
     cases h'; cases h''; exact fun _ _ _ _ _ => trivial
-  | .cons (ps := ps) (SΘ := SΘ) hΘ F hB hF _ hBresp _ hG _ hrs, _, _, _, h', _, _, _, h'', hR => by
+  | .cons (ps := ps) (SΘ := SΘ) hΘ F hB hF _ hBresp _ hG _ hrs _, _, _, _, h', _, _, _, h'',
+      hR => by
     have hSΘp : IsPer SΘ :=
       ⟨fun h => TelRel.symm_of hd ih hΘ _ _ _ hΘ (fun _ => .plain) _ _ h,
         fun h h' => TelRel.trans_of hd ih hΘ _ _ _ hΘ _ _ _ hΘ (fun _ => .plain)
@@ -889,7 +890,7 @@ theorem DesRel.congr {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig
         (∀ i, Option.Rel (fun x y => ∀ t u, x t u ↔ y t u) (rs₁ i) (rs₂ i)) →
         ∀ o₁ o₂, S₁ o₁ o₂ ↔ S₂ o₁ o₂
   | .nil, _, _, _, h', _ => by cases h'; exact fun _ _ => .rfl
-  | .cons (ps := ps) (SΘ := SΘ) hΘ F hB hF _ hBresp _ hG _ hrs, _, _, _, h', hR => by
+  | .cons (ps := ps) (SΘ := SΘ) hΘ F hB hF _ hBresp _ hG _ hrs _, _, _, _, h', hR => by
     have hSΘp : IsPer SΘ :=
       ⟨fun h => TelRel.symm_of hd ih hΘ _ _ _ hΘ (fun _ => .plain) _ _ h,
         fun h h' => TelRel.trans_of hd ih hΘ _ _ _ hΘ _ _ _ hΘ (fun _ => .plain)
@@ -1432,7 +1433,7 @@ theorem NestDesRel.mono {sig : Signature} {ι : Interpretation} {n : Nat} (hd : 
         Nesting.Rel (fun x y => ∀ t u, x.2 t u → y.2 t u) @ν₁ @ν₂ →
         ∀ o₁ o₂, S₁ o₁ o₂ → S₂ o₁ o₂
   | .nil, _, _, _, h', _ => by cases h'; exact fun _ _ _ => trivial
-  | .cons (ps := ps) (B := B) (SΘ := SΘ) hν hΘ F hF _ hBresp _ hG _, _, _, _, h', hR => by
+  | .cons (ps := ps) (B := B) (SΘ := SΘ) hν hΘ F hF _ hBresp _ hG _ _, _, _, _, h', hR => by
     have hSΘp : IsPer SΘ :=
       ⟨fun h => TelRel.symm_of hd ih hΘ _ _ _ hΘ (fun _ => .plain) _ _ h,
         fun h h' => TelRel.trans_of hd ih hΘ _ _ _ hΘ _ _ _ hΘ (fun _ => .plain)
@@ -1455,7 +1456,7 @@ theorem NestDesRel.mono {sig : Signature} {ι : Interpretation} {n : Nat} (hd : 
         ⟨(hEE _ _).1 h₁, NestDesRel.mono hd ih (hG _ hf) _ _ _ (hG' _ ((hEE _ _).1 hf))
             (Nesting.lift_rel₃ hR) _ _ h₂⟩
     | nested hν' => exact absurd (hB.eq_plain.1.2 hν) hν'
-  | .nested (ps := ps) (B := B) (SΘ := SΘ) hν hΘ F hF hBresp _ hG, _, _, _, h', hR => by
+  | .nested (ps := ps) (B := B) (SΘ := SΘ) hν hΘ F hF _ hBresp _ hG, _, _, _, h', hR => by
     have hSΘp : IsPer SΘ :=
       ⟨fun h => TelRel.symm_of hd ih hΘ _ _ _ hΘ (fun _ => .plain) _ _ h,
         fun h h' => TelRel.trans_of hd ih hΘ _ _ _ hΘ _ _ _ hΘ (fun _ => .plain)
@@ -1463,7 +1464,7 @@ theorem NestDesRel.mono {sig : Signature} {ι : Interpretation} {n : Nat} (hd : 
     have hB := Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hR) B
     cases h' with
     | cons hν' => exact absurd (hB.eq_plain.1.1 hν') hν
-    | nested _ hΘ' F' hF' hBresp' _ hG' =>
+    | nested _ hΘ' F' hF' _ hBresp' _ hG' =>
       have hSS := TelRel.congr hd ih hΘ _ _ _ hΘ' (fun _ => .plain)
       exact fun o₁ o₂ ⟨h₁, h₂⟩ =>
         ⟨fun ts us hts =>
@@ -1484,7 +1485,7 @@ theorem NestDesRel.symm_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd
         Nesting.Rel (fun x y => ∀ t u, x.2 t u → y.2 u t) @ν₁ @ν₂ →
         ∀ o₁ o₂, S₁ o₁ o₂ → S₂ o₂ o₁
   | .nil, _, _, _, h', _ => by cases h'; exact fun _ _ _ => trivial
-  | .cons (ps := ps) (B := B) (SΘ := SΘ) hν hΘ F hF _ hBresp _ hG _, _, _, _, h', hR => by
+  | .cons (ps := ps) (B := B) (SΘ := SΘ) hν hΘ F hF _ hBresp _ hG _ _, _, _, _, h', hR => by
     have hSΘp : IsPer SΘ :=
       ⟨fun h => TelRel.symm_of hd ih hΘ _ _ _ hΘ (fun _ => .plain) _ _ h,
         fun h h' => TelRel.trans_of hd ih hΘ _ _ _ hΘ _ _ _ hΘ (fun _ => .plain)
@@ -1508,7 +1509,7 @@ theorem NestDesRel.symm_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd
           (NestDesRel.symm_of hd ih (hG _ hf) _ _ _ (hG' _ ((hEE _ _).1 hf))
             (Nesting.lift_rel₃ hR) _ _ h₂)⟩
     | nested hν' => exact absurd (hB.eq_plain.1.2 hν) hν'
-  | .nested (ps := ps) (B := B) (SΘ := SΘ) hν hΘ F hF hBresp _ hG, _, _, _, h', hR => by
+  | .nested (ps := ps) (B := B) (SΘ := SΘ) hν hΘ F hF _ hBresp _ hG, _, _, _, h', hR => by
     have hSΘp : IsPer SΘ :=
       ⟨fun h => TelRel.symm_of hd ih hΘ _ _ _ hΘ (fun _ => .plain) _ _ h,
         fun h h' => TelRel.trans_of hd ih hΘ _ _ _ hΘ _ _ _ hΘ (fun _ => .plain)
@@ -1516,7 +1517,7 @@ theorem NestDesRel.symm_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd
     have hB := Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hR) B
     cases h' with
     | cons hν' => exact absurd (hB.eq_plain.1.1 hν') hν
-    | nested _ hΘ' F' hF' hBresp' _ hG' =>
+    | nested _ hΘ' F' hF' _ hBresp' _ hG' =>
       have hSS := TelRel.congr hd ih hΘ _ _ _ hΘ' (fun _ => .plain)
       exact fun o₁ o₂ ⟨h₁, h₂⟩ =>
         ⟨fun ts us hts =>
@@ -1540,7 +1541,7 @@ theorem NestDesRel.congr {sig : Signature} {ι : Interpretation} {n : Nat} (hd :
         Nesting.Rel (fun x y => ∀ t u, x.2 t u ↔ y.2 t u) @ν₁ @ν₂ →
         ∀ o₁ o₂, S₁ o₁ o₂ ↔ S₂ o₁ o₂
   | .nil, _, _, _, h', _ => by cases h'; exact fun _ _ => .rfl
-  | .cons (ps := ps) (B := B) (SΘ := SΘ) hν hΘ F hF _ hBresp _ hG _, _, _, _, h', hR => by
+  | .cons (ps := ps) (B := B) (SΘ := SΘ) hν hΘ F hF _ hBresp _ hG _ _, _, _, _, h', hR => by
     have hSΘp : IsPer SΘ :=
       ⟨fun h => TelRel.symm_of hd ih hΘ _ _ _ hΘ (fun _ => .plain) _ _ h,
         fun h h' => TelRel.trans_of hd ih hΘ _ _ _ hΘ _ _ _ hΘ (fun _ => .plain)
@@ -1562,7 +1563,7 @@ theorem NestDesRel.congr {sig : Signature} {ι : Interpretation} {n : Nat} (hd :
         NestDesRel.congr hd ih (hG f hf) _ _ _ (hG' f ((hEE f f).1 hf))
             (Nesting.lift_rel₃ hR)
     | nested hν' => exact absurd (hB.eq_plain.1.2 hν) hν'
-  | .nested (ps := ps) (B := B) (SΘ := SΘ) hν hΘ F hF hBresp _ hG, _, _, _, h', hR => by
+  | .nested (ps := ps) (B := B) (SΘ := SΘ) hν hΘ F hF _ hBresp _ hG, _, _, _, h', hR => by
     have hSΘp : IsPer SΘ :=
       ⟨fun h => TelRel.symm_of hd ih hΘ _ _ _ hΘ (fun _ => .plain) _ _ h,
         fun h h' => TelRel.trans_of hd ih hΘ _ _ _ hΘ _ _ _ hΘ (fun _ => .plain)
@@ -1570,7 +1571,7 @@ theorem NestDesRel.congr {sig : Signature} {ι : Interpretation} {n : Nat} (hd :
     have hB := Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hR) B
     cases h' with
     | cons hν' => exact absurd (hB.eq_plain.1.1 hν') hν
-    | nested _ hΘ' F' hF' hBresp' _ hG' =>
+    | nested _ hΘ' F' hF' _ hBresp' _ hG' =>
       have hSS := TelRel.congr hd ih hΘ _ _ _ hΘ' (fun _ => .plain)
       exact fun o₁ o₂ => and_congr
         (AbstractionRel.congr hSΘp hSS (fun ts hts =>
@@ -1594,7 +1595,7 @@ theorem NestDesRel.trans_of {sig : Signature} {ι : Interpretation} {n : Nat} (h
         ∀ o₁ o₂ o₃, S₁ o₁ o₂ → S₂ o₂ o₃ → S₃ o₁ o₃
   | .nil, _, _, _, h', _, _, _, h'', _ => by
     cases h'; cases h''; exact fun _ _ _ _ _ => trivial
-  | .cons (ps := ps) (B := B) (SΘ := SΘ) hν hΘ F hF _ hBresp _ hG _, _, _, _, h', _, _, _, h'',
+  | .cons (ps := ps) (B := B) (SΘ := SΘ) hν hΘ F hF _ hBresp _ hG _ _, _, _, _, h', _, _, _, h'',
       hR => by
     have hSΘp : IsPer SΘ :=
       ⟨fun h => TelRel.symm_of hd ih hΘ _ _ _ hΘ (fun _ => .plain) _ _ h,
@@ -1628,7 +1629,7 @@ theorem NestDesRel.trans_of {sig : Signature} {ι : Interpretation} {n : Nat} (h
               ((hresp' _ _ ((hEE' _ _).1 h₁) _ _).2 h₂')⟩
       | nested hν'' => exact absurd (hB.eq_plain.2.2 hν) hν''
     | nested hν' => exact absurd (hB.eq_plain.1.2 hν) hν'
-  | .nested (ps := ps) (B := B) (SΘ := SΘ) hν hΘ F hF hBresp _ hG, _, _, _, h', _, _, _, h'',
+  | .nested (ps := ps) (B := B) (SΘ := SΘ) hν hΘ F hF _ hBresp _ hG, _, _, _, h', _, _, _, h'',
       hR => by
     have hSΘp : IsPer SΘ :=
       ⟨fun h => TelRel.symm_of hd ih hΘ _ _ _ hΘ (fun _ => .plain) _ _ h,
@@ -1637,10 +1638,10 @@ theorem NestDesRel.trans_of {sig : Signature} {ι : Interpretation} {n : Nat} (h
     have hB := Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hR) B
     cases h' with
     | cons hν' => exact absurd (hB.eq_plain.1.1 hν') hν
-    | nested _ hΘ' F' hF' hBresp' _ hG' =>
+    | nested _ hΘ' F' hF' _ hBresp' _ hG' =>
       cases h'' with
       | cons hν'' => exact absurd (hB.eq_plain.2.1 hν'') hν
-      | nested _ hΘ'' F'' hF'' _ _ hG'' =>
+      | nested _ hΘ'' F'' hF'' _ _ _ hG'' =>
         have hSS' := TelRel.congr hd ih hΘ _ _ _ hΘ' (fun _ => .plain)
         have hSS'' := TelRel.congr hd ih hΘ _ _ _ hΘ'' (fun _ => .plain)
         exact fun o₁ o₂ o₃ ⟨h₁, h₂⟩ ⟨h₁', h₂'⟩ =>
@@ -1736,7 +1737,7 @@ theorem DesRel.mono {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.
         (∀ i, Option.Rel (fun x y => ∀ t u, x t u → y t u) (rs₁ i) (rs₂ i)) →
         ∀ o₁ o₂, S₁ o₁ o₂ → S₂ o₁ o₂
   | .nil, _, _, _, h', _ => by cases h'; exact fun _ _ _ => trivial
-  | .cons (ps := ps) (SΘ := SΘ) hΘ F hB hF _ hBresp _ hG _ hrs, _, _, _, h', hR => by
+  | .cons (ps := ps) (SΘ := SΘ) hΘ F hB hF _ hBresp _ hG _ hrs _, _, _, _, h', hR => by
     have hSΘp := TelRel.isPer hd ih (fun _ => .plain) hΘ
     have hEp := AbstractionRel.isPer hSΘp
       (fun ts hts => have ⟨_, hv⟩ := hB ts hts; FieldRel.isPer hd ih (hF ts hts _ hv)) hBresp

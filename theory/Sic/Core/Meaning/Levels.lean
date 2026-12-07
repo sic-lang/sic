@@ -267,7 +267,7 @@ theorem Red.levelEquiv {sig : Signature} {k : Nat} {Γ : Scope} {t t' u : Term k
     | recursor _ _ _ _ _ _ _ hl has ht hκ hCs hus =>
       obtain ⟨u', hr', hu⟩ := ih ht
       exact ⟨_, .recursor hr' hq, .recursor _ _ _ _ _ _ _ hl has hu hκ hCs hus⟩
-  | beta hdecl hi hD hqp hl hg hv =>
+  | beta hdecl hi hD hqp hl hg hv hB hκ =>
     cases h with
     | obs _ _ _ _ _ _ ht hbs =>
       cases ht with
@@ -275,14 +275,14 @@ theorem Red.levelEquiv {sig : Signature} {k : Nat} {Γ : Scope} {t t' u : Term k
         obtain ⟨g', hg', hgg⟩ := hgs.get hg
         obtain ⟨v', hv', hvv⟩ := hgg.instantiateTerms₂ hss hbs hv
         have hl' := hls.length_eq.symm.trans hl
-        exact ⟨_, .beta hdecl hi hD hqp hl' hg' hv',
+        exact ⟨_, .beta hdecl hi hD hqp hl' hg' hv' hB hκ,
           Term.LevelEquiv.observed _ _ _ _ _ _ _ hls has hSs hgs
             (Level.subst_equiv (hls.getFin hl hl') _) hvv⟩
-  | obs _ ih =>
+  | obs _ hT hqp hB hκ ih =>
     cases h with
     | obs _ _ _ _ hl has ht hbs =>
       obtain ⟨u', hr', hu⟩ := ih ht
-      exact ⟨_, .obs hr', .obs _ _ _ _ hl has hu hbs⟩
+      exact ⟨_, .obs hr' hT hqp hB hκ, .obs _ _ _ _ hl has hu hbs⟩
   | transp =>
     cases h with
     | transp _ _ _ _ _ hu => exact ⟨_, .transp, hu⟩
@@ -367,6 +367,33 @@ theorem Term.LevelEquiv.sort_value {s : Quality} {l : Level 0} {A' : Term 0 []} 
     ∃ l', A' = .sort ⟨s, l'⟩ ∧ l'.closedValue = k := by
   cases h with
   | sort _ h => exact ⟨_, rfl, (Level.equal_closed_iff.1 h) ▸ hl⟩
+
+/-- A type whose levels change for equal ones keeps the quality of its sort. -/
+theorem Term.IsTypeOfSort.levelEquiv {sig : Signature} {v v' : Term 0 []} {s : Quality} {n : Nat}
+    (h : v.IsTypeOfSort sig s n) (he : Term.LevelEquiv v v') : ∃ n', v'.IsTypeOfSort sig s n' := by
+  cases h with
+  | univ s' _ hv =>
+    subst hv
+    cases he with
+    | sort _ _ => exact ⟨_, .univ s' rfl rfl⟩
+  | inst h hD hqp hl hv =>
+    subst hv
+    cases he with
+    | inst _ _ _ hls _ =>
+      exact ⟨_, .inst h hD hqp ((Level.ListEquiv.length_eq hls).symm.trans hl) rfl⟩
+  | equality s' hv =>
+    subst hv
+    cases he with
+    | equality _ _ _ _ _ => exact ⟨_, .equality s' rfl⟩
+
+/-- A type whose levels change for equal ones computes to types of sorts of the same quality. -/
+theorem Term.LevelEquiv.computes_isTypeOfSort {sig : Signature} {ι : Interpretation}
+    (hd : sig.Distinct) {A A' : Term 0 []} {s : Quality} (he : Term.LevelEquiv A A')
+    (h : ∀ v, Computesι sig ι A v → ∃ k, v.IsTypeOfSort sig s k) :
+    ∀ v', Computesι sig ι A' v' → ∃ k, v'.IsTypeOfSort sig s k := fun _ hv' =>
+  have ⟨v, hv, hvv⟩ := Computes.levelEquiv hd.interpret hv' he.symm
+  have ⟨_, hk⟩ := h v hv
+  hk.levelEquiv hvv.symm
 
 theorem Level.closedValue_subst_equiv {k : Nat} {ls₁ ls₂ : Fin k → Level 0}
     (h : ∀ i, ls₁ i ≈ ls₂ i) (l : Level k) :
@@ -548,7 +575,7 @@ theorem NestDesRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {n : N
         S₁ o₁ o₂ → (∀ d ps, Term.LevelEquiv (o₁ d ps) (o₁' d ps)) →
         (∀ d ps, Term.LevelEquiv (o₂ d ps) (o₂' d ps)) → S₂ o₁' o₂'
   | .nil, _, _, _, h', _, _, _, _ => by cases h'; trivial
-  | .cons (d := d) (ps := ps) (B := B) (SΘ := SΘ) hν hΘ F hF _ hBresp _ hG _, _, _, _, h', hR,
+  | .cons (d := d) (ps := ps) (B := B) (SΘ := SΘ) hν hΘ F hF _ hBresp _ hG _ _, _, _, _, h', hR,
       ⟨h₁, h₂⟩, e₁, e₂ => by
     have hp := levelRel_isPer_lt (ι := ι) hd n
     have hSp := TelRel.isPer hd hp (fun _ => .plain) hΘ
@@ -571,14 +598,14 @@ theorem NestDesRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {n : N
           (NestDesRel.rel_levelEquiv hd ih (hG _ hff) _ _ _ (hG' _ ((hEE _ _).1 hff))
             (Nesting.lift_rel₃ hR) h₂ e₁ e₂)⟩
     | nested hν' => exact absurd (hB.eq_plain.1.2 hν) hν'
-  | .nested (d := d) (ps := ps) (B := B) (SΘ := SΘ) hν hΘ F hF _ _ hG, _, _, _, h', hR,
+  | .nested (d := d) (ps := ps) (B := B) (SΘ := SΘ) hν hΘ F hF _ _ _ hG, _, _, _, h', hR,
       ⟨h₁, h₂⟩, e₁, e₂ => by
     have hp := levelRel_isPer_lt (ι := ι) hd n
     have hSp := TelRel.isPer hd hp (fun _ => .plain) hΘ
     have hB := Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hR) B
     cases h' with
     | cons hν' => exact absurd (hB.eq_plain.1.1 hν') hν
-    | nested _ hΘ' F' hF' _ _ hG' =>
+    | nested _ hΘ' F' hF' _ _ _ hG' =>
       have hSS := TelRel.unique hd hp hΘ _ _ hΘ'
       exact ⟨fun ts us hts =>
           have hts' := (hSS _ _).2 hts
@@ -602,8 +629,8 @@ theorem DesRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
         S₁ o₁ o₂ → (∀ d ps, Term.LevelEquiv (o₁ d ps) (o₁' d ps)) →
         (∀ d ps, Term.LevelEquiv (o₂ d ps) (o₂' d ps)) → S₂ o₁' o₂'
   | .nil, _, _, _, h', _, _, _, _ => by cases h'; trivial
-  | .cons (d := d) (ps := ps) (SΘ := SΘ) hΘ F hB hF _ hBresp _ hG _ hrs, _, _, _, h', hR, ⟨h₁, h₂⟩,
-      e₁, e₂ => by
+  | .cons (d := d) (ps := ps) (SΘ := SΘ) hΘ F hB hF _ hBresp _ hG _ hrs _, _, _, _, h', hR,
+      ⟨h₁, h₂⟩, e₁, e₂ => by
     have hp := levelRel_isPer_lt (ι := ι) hd n
     have hSp := TelRel.isPer hd hp (fun _ => .plain) hΘ
     have hEp := AbstractionRel.isPer hSp
@@ -806,7 +833,7 @@ theorem NestDesRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
       Nesting.Rel (fun x y => Term.LevelEquiv x.1 y.1 ∧ x.2 = y.2) @ν @ν' →
       NestDesRel sig ι n (fun m _ => levelRel sig ι m) sT s @ν' ds' @θ' S
   | .nil, .nil, _, _ => .nil
-  | .cons (ps := ps) hν hΘ F hF hκ hBresp G hG hresp,
+  | .cons (ps := ps) hν hΘ F hF hκ hBresp G hG hresp hκB,
       .cons (B₂ := B') (l₂ := l₂) _ _ _ _ _ hΘe hBe _ hds, hθ, hνν =>
     have hB := Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hνν) B'
     .cons (κ := ⟨_, l₂⟩) (hB.eq_plain.1.2 (Term.LevelEquiv.nest _ hBe ▸ hν))
@@ -816,15 +843,17 @@ theorem NestDesRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
       hκ hBresp G
       (fun f hf => NestDesRel.levelEquiv hd ih (hG f hf) hds (hθ.snoc (Term.LevelEquiv.refl f))
         (Nesting.lift_rel₃ hνν))
-      hresp
-  | .nested (ps := ps) hν hΘ F hF hBresp G hG, .cons (B₂ := B') _ _ _ _ _ hΘe hBe _ hds, hθ, hνν =>
+      hresp fun ts hts => Term.LevelEquiv.computes_isTypeOfSort hd
+        (hBe.subst (Subst.LevelEquiv.append hθ (Subst.LevelEquiv.refl _))) (hκB ts hts)
+  | .nested (ps := ps) hν hΘ F hF hκ hBresp G hG,
+      .cons (B₂ := B') (l₂ := l₂) _ _ _ _ _ hΘe hBe _ hds, hθ, hνν =>
     have hB := Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hνν) B'
-    .nested (fun h => hν (Term.LevelEquiv.nest _ hBe ▸ hB.eq_plain.1.1 h))
+    .nested (κ := ⟨_, l₂⟩) (fun h => hν (Term.LevelEquiv.nest _ hBe ▸ hB.eq_plain.1.1 h))
       (TelRel.levelEquiv hd ih hΘ (hΘe.subst hθ) (fun _ => .plain)) F
       (fun ts hts => NestRel.levelEquiv hd ih (hF ts hts)
         (hBe.subst (Subst.LevelEquiv.append hθ (Subst.LevelEquiv.refl _)))
         (by rw [Term.LevelEquiv.nest _ hBe]; exact hB))
-      hBresp G
+      hκ hBresp G
       fun f => NestDesRel.levelEquiv hd ih (hG f) hds (hθ.snoc (Term.LevelEquiv.refl f))
         (Nesting.lift_rel₃ hνν)
 
@@ -839,7 +868,8 @@ theorem DesRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
   | .recursive hrs hΘ G hG, .cons _ _ _ _ _ hΘe _ _ hds, hθ =>
     .recursive hrs (TelRel.levelEquiv hd ih hΘ (hΘe.subst hθ) (fun _ => .plain)) G
       fun f => DesRel.levelEquiv hd ih (hG f) hds (hθ.snoc (Term.LevelEquiv.refl f))
-  | .cons hΘ F hB hF hκ hBresp G hG hresp hrs, .cons (l₂ := l₂) _ _ _ _ _ hΘe hBe _ hds, hθ =>
+  | .cons hΘ F hB hF hκ hBresp G hG hresp hrs hκB, .cons (l₂ := l₂) _ _ _ _ _ hΘe hBe _ hds,
+      hθ =>
     .cons (κ := ⟨_, l₂⟩) (TelRel.levelEquiv hd ih hΘ (hΘe.subst hθ) (fun _ => .plain)) F
       (fun ts hts =>
         have ⟨_, hv⟩ := hB ts hts
@@ -854,7 +884,8 @@ theorem DesRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
         FieldRel.levelEquiv hd ih (hF ts hts v hv) hvv.symm)
       hκ hBresp G
       (fun f hf => DesRel.levelEquiv hd ih (hG f hf) hds (hθ.snoc (Term.LevelEquiv.refl f)))
-      hresp hrs
+      hresp hrs fun ts hts => Term.LevelEquiv.computes_isTypeOfSort hd
+        (hBe.subst (Subst.LevelEquiv.append hθ (Subst.LevelEquiv.refl _))) (hκB ts hts)
 
 theorem FieldRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant)
@@ -973,7 +1004,7 @@ theorem RunNestDesRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Pr
       Nesting.Rel (fun x y => Term.LevelEquiv x.1 y.1 ∧ x.2 = y.2) @ν @ν' →
       RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D @ν' ds' @θ' S
   | .nil, .nil, _, _ => .nil
-  | .cons (ps := ps) hi hν hΘ hRΘ F R hF hR G hG hresp,
+  | .cons (ps := ps) hi hν hΘ hRΘ F R hF hR G hG hresp hκB,
       .cons (B₂ := B') (l₂ := l₂) _ _ _ _ _ hΘe hBe _ hds, hθ, hνν =>
     have hB := Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hνν) B'
     .cons (κ := ⟨_, l₂⟩) hi (hB.eq_plain.1.2 (Term.LevelEquiv.nest _ hBe ▸ hν))
@@ -986,6 +1017,8 @@ theorem RunNestDesRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Pr
       G
       (fun f hf => RunNestDesRel.levelEquiv hd ih (hG f hf) hds (hθ.snoc (Term.LevelEquiv.refl f))
         (Nesting.lift_rel₃ hνν)) hresp
+      fun ts hts => Term.LevelEquiv.computes_isTypeOfSort hd
+        (hBe.subst (Subst.LevelEquiv.append hθ (Subst.LevelEquiv.refl _))) (hκB ts hts)
   | .nested (ps := ps) hi hν hΘ hRΘ R hR G hG, .cons (B₂ := B') _ _ _ _ _ hΘe hBe _ hds, hθ, hνν =>
     have hB := Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hνν) B'
     .nested hi (fun h => hν (Term.LevelEquiv.nest _ hBe ▸ hB.eq_plain.1.1 h))
@@ -1010,7 +1043,7 @@ theorem RunDesRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Progra
     .recursive hi hrs
       (RunTelRel.levelEquiv hd ih hRΘ (hΘe.subst hθ) (fun _ => .plain)) G
       fun f => RunDesRel.levelEquiv hd ih (hG f) hds (hθ.snoc (Term.LevelEquiv.refl f))
-  | .cons hi hΘ hRΘ F R hB hF hR G hG hrs, .cons (l₂ := l₂) _ _ _ _ _ hΘe hBe _ hds, hθ =>
+  | .cons hi hΘ hRΘ F R hB hF hR G hG hrs hκB, .cons (l₂ := l₂) _ _ _ _ _ hΘe hBe _ hds, hθ =>
     .cons (κ := ⟨_, l₂⟩) hi (TelRel.levelEquiv hd ih hΘ (hΘe.subst hθ) (fun _ => .plain))
       (RunTelRel.levelEquiv hd ih hRΘ (hΘe.subst hθ) (fun _ => .plain))
       F R
@@ -1031,7 +1064,8 @@ theorem RunDesRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Progra
             (Subst.LevelEquiv.refl _)))
         RunFieldRel.levelEquiv hd ih (hR ts hts v hv) hvv.symm)
       G (fun f hf => RunDesRel.levelEquiv hd ih (hG f hf) hds (hθ.snoc (Term.LevelEquiv.refl f)))
-      hrs
+      hrs fun ts hts => Term.LevelEquiv.computes_isTypeOfSort hd
+        (hBe.subst (Subst.LevelEquiv.append hθ (Subst.LevelEquiv.refl _))) (hκB ts hts)
 
 theorem RunFieldRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant)

@@ -272,9 +272,9 @@ inductive RunDesRel (sig : Signature) (ι : Interpretation) (P : Program) (n : N
       RunDesRel sig ι P n below D rs .nil @θ fun _ _ _ => True
   /-- `(rt_d̄|)`: a destructor `d : (Θ ⊢ B : κ_B ◀ ψ) ▶ p` that is not recursive, whose arguments
   `Θ[θ]` are a telescope of run time in `U_n` and whose result type `B[θ, t̄]` computes, at the
-  arguments `t̄` that the equality gives, to a type of a sort that the sort of the quality of `κ_B`
-  at the level `n` bounds, followed by destructors of run time for each abstraction that the
-  equality gives to `d`.
+  arguments `t̄` that the equality gives, to types of sorts of exactly the quality of `κ_B`, which
+  the sort of this quality at the level `n` bounds, followed by destructors of run time for each
+  abstraction that the equality gives to `d`.
   The observation of a term by `d` is one that the equality gives to `d`, related by `(®_x̄)` when
   `p` is used at run time.
   RFC: `\mathsf{rt}_{\bar d|}` -/
@@ -297,7 +297,10 @@ inductive RunDesRel (sig : Signature) (ι : Interpretation) (P : Program) (n : N
       (G : Term 0 (Scope.extend [] ps.length) → RunObsRel)
       (hG : ∀ f, AbstractionRel SΘ F f f →
         RunDesRel sig ι P n below D (fun i => rs (i + 1)) ds (Subst.snoc θ f) (G f))
-      (hrs : rs 0 = none) :
+      (hrs : rs 0 = none)
+      (hκB : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms → ∀ v,
+        Computesι sig ι (B.subst (Subst.append θ ts.toSubst)) v →
+          ∃ k, v.IsTypeOfSort sig κ.quality k) :
       RunDesRel sig ι P n below D rs (.cons (d := d) p q ς Θ B κ ψ ds) @θ fun H o a =>
         AbstractionRel SΘ F (o d ps) (o d ps) ∧
           (p ∉ Mode.oneOne.erased → RunAbstractionRel P i ψ ς RΘ R (o d ps) H a) ∧ G (o d ps) H o a
@@ -409,10 +412,10 @@ inductive RunNestDesRel (sig : Signature) (ι : Interpretation) (P : Program) (n
   | nil {D : Name} {Γ : Scope} {ν : Nesting RunNestLeaf Γ} {θ : Subst 0 [] Γ} :
       RunNestDesRel sig ι P n below D @ν .nil @θ fun _ _ _ => True
   /-- `(rt_λ|)`: a destructor `d : (Θ ⊢ B : κ_B ◀ ψ) ▶ p` whose result has no position, whose
-  arguments `Θ[θ]` are a telescope of run time in `U_n` and whose result type `B[θ, t̄]` is, at the
-  arguments `t̄` that the equality gives, a type of a sort that the sort of the quality of `κ_B` at
-  the level `n` bounds, followed by destructors of run time for each abstraction that the equality
-  gives to `d`.
+  arguments `Θ[θ]` are a telescope of run time in `U_n` and whose result type `B[θ, t̄]` computes,
+  at the arguments `t̄` that the equality gives, to types of sorts of exactly the quality of `κ_B`,
+  which the sort of this quality at the level `n` bounds, followed by destructors of run time for
+  each abstraction that the equality gives to `d`.
   The observation of a term by `d` is one that the equality gives to `d`, related by `(®_x̄)` when
   `p` is used at run time.
   RFC: `\mathsf{rt}_{\lambda|}` -/
@@ -433,7 +436,10 @@ inductive RunNestDesRel (sig : Signature) (ι : Interpretation) (P : Program) (n
       (G : Term 0 (Scope.extend [] ps.length) → RunObsRel)
       (hG : ∀ f, AbstractionRel SΘ F f f →
         RunNestDesRel sig ι P n below D (Nesting.lift @ν) ds (Subst.snoc θ f) (G f))
-      (hresp : ∀ f₁ f₂, AbstractionRel SΘ F f₁ f₂ → ∀ H o a, G f₁ H o a ↔ G f₂ H o a) :
+      (hresp : ∀ f₁ f₂, AbstractionRel SΘ F f₁ f₂ → ∀ H o a, G f₁ H o a ↔ G f₂ H o a)
+      (hκB : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms → ∀ v,
+        Computesι sig ι (B.subst (Subst.append θ ts.toSubst)) v →
+          ∃ k, v.IsTypeOfSort sig κ.quality k) :
       RunNestDesRel sig ι P n below D @ν (.cons (d := d) p q ς Θ B κ ψ ds) @θ fun H o a =>
         AbstractionRel SΘ F (o d ps) (o d ps) ∧
           (p ∉ Mode.oneOne.erased → RunAbstractionRel P i ψ ς RΘ R (o d ps) H a) ∧ G (o d ps) H o a

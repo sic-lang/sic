@@ -113,7 +113,7 @@ theorem RunDesRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n 
         ∀ o a, S₁ H o a → S₂ H' o a
   | .nil, _, _, h', _ => by cases h'; exact fun _ _ _ => trivial
   | .cons (ps := ps) (ψ := ψ) (ς := ς) (SΘ := SΘ) (i := i) hi hΘ hRΘ F R hB hF hR
-      _ hG hrs, _, _, h', hRs => by
+      _ hG hrs _, _, _, h', hRs => by
     have ih : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P) :=
       levelRel_run_unique_lt hd _
     have ihm := levelRel_isPer_lt (ι := ι) hd n
@@ -290,8 +290,8 @@ theorem RunNestDesRel.mono {sig : Signature} {ι : Interpretation} {P : Program}
         Nesting.Rel (fun x y => ∀ H H', K H H' → ∀ t a, x.2 H t a → y.2 H' t a) @ν₁ @ν₂ →
         ∀ H H', K H H' → ∀ o a, S₁ H o a → S₂ H' o a
   | .nil, _, _, h', _ => by cases h'; exact fun _ _ _ _ _ _ => trivial
-  | .cons (ps := ps) (B := B) (ψ := ψ) (ς := ς) (SΘ := SΘ) (i := i) hi hν hΘ hRΘ F R hF hR _ hG _,
-      _, _, h', hτ => by
+  | .cons (ps := ps) (B := B) (ψ := ψ) (ς := ς) (SΘ := SΘ) (i := i) hi hν hΘ hRΘ F R hF hR _ hG _
+      _, _, _, h', hτ => by
     have ihu : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P) :=
       levelRel_run_unique_lt hd _
     have ihm := levelRel_isPer_lt (ι := ι) hd n

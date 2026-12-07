@@ -67,6 +67,15 @@ theorem EqTermClause.sort_inv {sig : Signature} {ι : Interpretation} {t u : Ter
   cases hc.sort_inv
   exact ⟨w₁, w₂, R, h₁, h₂, hR, hw⟩
 
+/-- A type of a sort of propositions computes to a proposition. -/
+theorem ValidEqTerm₀.computesToProp {sig : Signature} {ι : Interpretation} {A A' : Term 0 []}
+    {κ : Universe 0} (h : ValidEqTerm₀ sig ι A A' (.sort κ)) (hκ : κ.quality = .prop) :
+    ComputesToProp sig ι A := by
+  obtain ⟨s, l⟩ := κ
+  cases hκ
+  obtain ⟨w₁, _, R, hw₁, -, hR, hw⟩ := h.2.sort_inv
+  exact ⟨w₁, hw₁, hR.prop_isProp hw⟩
+
 /-- `(exact_Ω)`: the exactness of the meaning for the proofs of a proposition.
 RFC: `\mathsf{exact}_\Omega` -/
 theorem exact_prop {sig : Signature} {ι : Interpretation} {A t u : Term 0 []} {l : Level 0}

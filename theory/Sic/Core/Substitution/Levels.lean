@@ -162,6 +162,16 @@ theorem Destructors.substLevels_rename {k' : Nat} {Γ Δ : Scope} (ls' : Fin k �
       Destructors.substLevels_rename ls' (Ren.lift α) ds, Telescope.substLevels_rename,
       Term.substLevels_rename]
 
+theorem Destructors.resultSort_substLevels {k' : Nat} (ls' : Fin k → Level k') :
+    {Γ : Scope} → {ns : List Name} → (ds : Destructors k Γ ns) → (d : Name) →
+      (ds.substLevels ls').resultSort d = (ds.resultSort d).map (Universe.substLevels ls')
+  | _, _, .nil, _ => rfl
+  | _, d' :: _, .cons _ _ _ _ _ _ _ ds, d => by
+    simp only [Destructors.substLevels, Destructors.resultSort]
+    split
+    · rfl
+    · exact Destructors.resultSort_substLevels ls' ds d
+
 theorem States.substLevels_rename {k' : Nat} {Γ Δ : Scope} (ls' : Fin k → Level k')
     (α : Ren Γ Δ) :
     (Ss : States k Δ) → (Ss.rename α).substLevels ls' = (Ss.substLevels ls').rename α

@@ -232,6 +232,14 @@ theorem Destructors.grade_rename {Γ Δ : Scope} (d : Name) :
     rw [Destructors.rename, Destructors.grade, Destructors.grade,
       Destructors.grade_rename d (Ren.lift α) ds]
 
+theorem Destructors.resultSort_rename {Γ Δ : Scope} (d : Name) :
+    {ns : List Name} → (α : Ren Γ Δ) → (ds : Destructors k Δ ns) →
+      (ds.rename α).resultSort d = ds.resultSort d
+  | _, _, .nil => rfl
+  | _, α, .cons _ _ _ _ _ _ _ ds => by
+    rw [Destructors.rename, Destructors.resultSort, Destructors.resultSort,
+      Destructors.resultSort_rename d (Ren.lift α) ds]
+
 /-! ## Substitutions of the First Order
 
 A substitution of the first order gives each variable a variable with the same entry, or a term for

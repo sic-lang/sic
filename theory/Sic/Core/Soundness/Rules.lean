@@ -682,10 +682,11 @@ theorem ValidEqDestructors₀.desRel (hd : sig.Distinct) {κ : Universe 0} (Rf :
           rw [hGeq f₁ S' h₁, hGeq f₂ S'' h₁']
           exact DesRel.unique hd ih h₂ _ _ h₂' o₁ o₂
       have hr' : (rs 0).map Rf = none := by rw [hr]; rfl
+      have hκB := ValidEqTerm₀.isTypeOfSort_atArgs hd hT₁ hB
       exact ⟨_, .cons hT₁ F (fun ts hts => (hF₁ ts hts).1) (fun ts hts => (hF₁ ts hts).2) hκ.1
-          hBresp G (fun f hf => (hG f hf).1) hresp hr',
+          hBresp G (fun f hf => (hG f hf).1) hresp hr' hκB.1,
         .cons hT₂ F (fun ts hts => (hF₂ ts hts).1) (fun ts hts => (hF₂ ts hts).2) hκ.1
-          hBresp G (fun f hf => (hG f hf).2) hresp hr'⟩
+          hBresp G (fun f hf => (hG f hf).2) hresp hr' hκB.2⟩
     · rename_i D hr
       obtain ⟨-, -, hds⟩ := h
       let f₀ : Term 0 (Scope.extend [] ps.length) := .sort ⟨.type, .zero⟩
@@ -748,10 +749,11 @@ theorem ValidEqDestructors₀.runDesRel (hd : sig.Distinct) (P : Program) {κ : 
         rw [hGeq f S' h₁]
         exact ⟨h₁, h₂⟩
       have hr' : (rs 0).map Rf = none := by rw [hr]; rfl
+      have hκB := ValidEqTerm₀.isTypeOfSort_atArgs hd hT₁ hB
       exact ⟨_, .cons hi hT₁ hRT₁ F R (fun ts hts => (hF₁ ts hts).1)
-          (fun ts hts => (hF₁ ts hts).2) hR₁ G (fun f hf => (hG f hf).1) hr',
+          (fun ts hts => (hF₁ ts hts).2) hR₁ G (fun f hf => (hG f hf).1) hr' hκB.1,
         .cons hi hT₂ hRT₂ F R (fun ts hts => (hF₂ ts hts).1)
-          (fun ts hts => (hF₂ ts hts).2) hR₂ G (fun f hf => (hG f hf).2) hr'⟩
+          (fun ts hts => (hF₂ ts hts).2) hR₂ G (fun f hf => (hG f hf).2) hr' hκB.2⟩
     · rename_i D' hr
       obtain ⟨-, -, hds⟩ := h
       let f₀ : Term 0 (Scope.extend [] ps.length) := .sort ⟨.type, .zero⟩

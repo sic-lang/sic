@@ -87,10 +87,10 @@ theorem RunNestDesRel.levelLe {sig : Signature} {ι : Interpretation} {P : Progr
     RunNestDesRel sig ι P m (fun k _ => levelRel sig ι k) D @ν ds @θ S →
       RunNestDesRel sig ι P n (fun k _ => levelRel sig ι k) D @ν ds @θ S
   | .nil => .nil
-  | .cons hi hν hΘ hRΘ F R hF hR G hG hresp =>
+  | .cons hi hν hΘ hRΘ F R hF hR G hG hresp hκB =>
     .cons hi hν (hΘ.levelLe hmn) (RunTelRel.levelLe hmn hRΘ) F R
       (fun ts hts => (hF ts hts).levelLe hmn) (fun ts hts => RunNestRel.levelLe hmn (hR ts hts)) G
-      (fun f hf => RunNestDesRel.levelLe hmn (hG f hf)) hresp
+      (fun f hf => RunNestDesRel.levelLe hmn (hG f hf)) hresp hκB
   | .nested hi hν hΘ hRΘ R hR G hG =>
     .nested hi hν (hΘ.levelLe hmn) (RunTelRel.levelLe hmn hRΘ) R
       (fun ts hts => RunNestRel.levelLe hmn (hR ts hts)) G
@@ -105,11 +105,11 @@ theorem RunDesRel.levelLe {sig : Signature} {ι : Interpretation} {P : Program} 
     RunDesRel sig ι P m (fun k _ => levelRel sig ι k) D rs ds @θ S →
       RunDesRel sig ι P n (fun k _ => levelRel sig ι k) D rs ds @θ S
   | .nil => .nil
-  | .cons hi hΘ hRΘ F R hB hF hR G hG hrs =>
+  | .cons hi hΘ hRΘ F R hB hF hR G hG hrs hκB =>
     .cons hi (hΘ.levelLe hmn) (hRΘ.levelLe hmn) F R hB
       (fun ts hts v hv => (hF ts hts v hv).levelLe hmn)
       (fun ts hts v hv => (hR ts hts v hv).levelLe hmn) G
-      (fun f hf => RunDesRel.levelLe hmn (hG f hf)) hrs
+      (fun f hf => RunDesRel.levelLe hmn (hG f hf)) hrs hκB
   | .recursive hi hrs hRΘ G hG =>
     .recursive hi hrs (hRΘ.levelLe hmn) G fun f => RunDesRel.levelLe hmn (hG f)
 
@@ -227,8 +227,8 @@ theorem RunNestDesRel.of_plain {sig : Signature} {ι : Interpretation} {P : Prog
         RunDesRel sig ι P n (fun m _ => levelRel sig ι m) D (fun _ => none) ds @θ S' →
         ∀ H o a, S' H o a → S H o a
   | .nil, _, _, h' => by cases h'; exact fun _ _ _ _ => trivial
-  | .cons (ps := ps) (ψ := ψ) (ς := ς) (SΘ := SΘ) (i := i) hi _ hΘ hRΘ F R hF hR _ hG _, hν, _,
-      h' => by
+  | .cons (ps := ps) (ψ := ψ) (ς := ς) (SΘ := SΘ) (i := i) hi _ hΘ hRΘ F R hF hR _ hG _ _, hν,
+      _, h' => by
     cases h' with
     | cons hi' hΘ' hRΘ' F' R' hB' hF' hR' _ hG' _ =>
       obtain rfl := Option.some.inj (hi.symm.trans hi')
@@ -363,8 +363,8 @@ theorem RunNestDesRel.to_plain {sig : Signature} {ι : Interpretation} {P : Prog
         DesRel sig ι n (fun m _ => levelRel sig ι m) s (fun _ => none) ds @θ SE →
         ∀ H o a, SE o o → S H o a → S' H o a
   | .nil, _, _, h', _, _, _ => by cases h'; exact fun _ _ _ _ _ => trivial
-  | .cons (ps := ps) (ψ := ψ) (ς := ς) (SΘ := SΘ) (i := i) hi _ hΘ hRΘ F R hF hR _ hG _, hν, _,
-      h', _, _, hE => by
+  | .cons (ps := ps) (ψ := ψ) (ς := ς) (SΘ := SΘ) (i := i) hi _ hΘ hRΘ F R hF hR _ hG _ _, hν,
+      _, h', _, _, hE => by
     cases h' with
     | cons hi' hΘ' hRΘ' F' R' hB' hF' hR' _ hG' _ =>
       cases hE with
