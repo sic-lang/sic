@@ -9,23 +9,23 @@ import Sic.Core.Syntax.Signature
 /-!
 # Agreement of the Graph of the Nestings
 
-The graph of the nestings of annex 21 of RFC 36 agrees with the graph of the types: at positions
-that hold types with the equality of their terms, it gives a type the equality that the graph of the
-types gives it, when this graph gives it one.
+This module states that the graph of the nestings of annex 21 of RFC 36 agrees with the graph of the
+types: at positions that hold types with the equality of their terms, it gives a type the equality
+that the graph of the types gives it, when this graph gives it one.
 The graph of the types need not give one: the graph of the nestings takes the relation of a position
 whatever the type that the position holds and whatever its level, which the formation of a
-declaration checks, and only asks that the position be read in a sort of the quality of the sorts
-of the types at the positions.
+declaration checks, and only asks that the position be read in a sort of the quality of the sorts of
+the types at the positions.
 
 The agreement is proved by recursion on the clauses of the graph of the nestings, after the
 properties of the relations of a level, which it reads: the clause of a type without position is
 that of the graph of the types, the relation of a position is the equality of its type, which is
-unique and the same for the types equal up to the values of their levels, a property of the graph
-of the types that `Sic.Core.Meaning.Levels` proves, and the clauses of an instance of a codata type
-are those of the graph of the types, where the block has no recursive destructor.
+unique and the same for the types equal up to the values of their levels, a property of the graph of
+the types that `Sic/Core/Meaning/Levels.lean` proves, and the clauses of an instance of a codata
+type are those of the graph of the types, where the block has no recursive destructor.
 An instance of a codata type may live below the level of the graph of the nestings that reads it,
-while the graph of the types reads it at its own level: the graphs of a level relate what those of
-a level below relate, which the first section proves.
+while the graph of the types reads it at its own level: the graphs of a level relate what those of a
+level below relate, which the first section proves.
 
 ADE have no declared types, and no nesting.
 -/
@@ -36,10 +36,10 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-! ## The Graph at a Higher Level -/
+/-! ## The Graph at a Higher Level
 
-/-- A type of a field of a sort that the sort of the quality `s` at the level `m` bounds is one of
-a sort that the sort at a level `n` above `m` bounds. -/
+The graphs of a level relate what the graphs of a level below relate, with the same equality. -/
+
 theorem FieldRel.levelLe {sig : Signature} {ι : Interpretation} {m n : Nat} (hmn : m ≤ n)
     {s : Quality} {v : Term 0 []} {F : TermRel}
     (h : FieldRel sig ι m (fun k _ => levelRel sig ι k) s v F) :
@@ -54,8 +54,6 @@ theorem FieldRel.levelLe {sig : Signature} {ι : Interpretation} {m n : Nat} (hm
 
 mutual
 
-/-- A telescope in the sort of the quality `s` at the level `m` is one in the sort at a level `n`
-above `m`, with the same equality. -/
 theorem TelRel.levelLe {sig : Signature} {ι : Interpretation} {m n : Nat} (hmn : m ≤ n)
     {s : Quality} {rs : Nat → Nest NestLeaf} {ps : List Parameter} {Θ : Telescope 0 [] ps}
     {S : FieldsRel} :
@@ -68,8 +66,6 @@ theorem TelRel.levelLe {sig : Signature} {ι : Interpretation} {m n : Nat} (hmn 
     .nested hrs (NestRel.levelLe hmn hF) G fun a => TelRel.levelLe hmn (hG a)
 termination_by structural h => h
 
-/-- A type that the graph of the nestings reads at the level `m` is read at a level `n` above
-`m`, with the same equality. -/
 theorem NestRel.levelLe {sig : Signature} {ι : Interpretation} {m n : Nat} (hmn : m ≤ n)
     {sT s : Quality} {τ : Nest NestLeaf} {A : Term 0 []} {F : TermRel} :
     NestRel sig ι m (fun k _ => levelRel sig ι k) sT s τ A F →
@@ -82,8 +78,6 @@ theorem NestRel.levelLe {sig : Signature} {ι : Interpretation} {m n : Nat} (hmn
     .codataProp h hqp hl hA hκ (Nat.le_trans hn hmn) hrec S (NestDesRel.levelLe hmn hS)
 termination_by structural h => h
 
-/-- Destructors that the graph of the nestings reads at the level `m` are read at a level `n`
-above `m`, with the same equality. -/
 theorem NestDesRel.levelLe {sig : Signature} {ι : Interpretation} {m n : Nat} (hmn : m ≤ n)
     {sT s : Quality} {Γ : Scope} {ν : Nesting NestLeaf Γ} {ns : List Name} {ds : Destructors 0 Γ ns}
     {θ : Subst 0 [] Γ} {S : ObsRel} :
@@ -100,8 +94,6 @@ termination_by structural h => h
 
 end
 
-/-- Destructors in the sort of the quality `s` at the level `m` are in the sort at a level `n`
-above `m`, with the same equality. -/
 theorem DesRel.levelLe {sig : Signature} {ι : Interpretation} {m n : Nat} (hmn : m ≤ n)
     {s : Quality} {rs : Nat → Option TermRel} {Γ : Scope} {ns : List Name}
     {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ} {S : ObsRel} :
@@ -114,10 +106,12 @@ theorem DesRel.levelLe {sig : Signature} {ι : Interpretation} {m n : Nat} (hmn 
   | .recursive hrs hΘ G hG =>
     .recursive hrs (hΘ.levelLe hmn) G fun f => DesRel.levelLe hmn (hG f)
 
-/-! ## Agreement -/
+/-! ## Agreement
 
-/-- An instance of a codata type in a universe is a type of a field by the clauses of `ty(U_m)`,
-at its level `m`, which the level of the field bounds. -/
+At positions that hold types with the equality of their terms, the graph of the nestings gives a
+type the equality that the graph of the types gives it, and reads an instance of a codata type as
+the graph of the types does at its own level. -/
+
 theorem FieldRel.codata_type {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -144,8 +138,6 @@ theorem FieldRel.codata_type {sig : Signature} {ι : Interpretation} {n : Nat} (
       obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hv'
       exact nomatch hκ.symm.trans hs'
 
-/-- An instance of a codata type in a universe of propositions is a type of a field by the clauses
-of `ty(Ω_m)`, at its level `m`, which the level of the field bounds. -/
 theorem FieldRel.codata_prop {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -174,8 +166,6 @@ theorem FieldRel.codata_prop {sig : Signature} {ι : Interpretation} {n : Nat} (
 
 mutual
 
-/-- The graph of the nestings gives a type the equality that the graph of the types gives it, at
-positions that hold types with the equality of their terms. -/
 theorem NestRel.agree {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer)
     {sT sT' s : Quality} {τ : Nest NestLeaf} {A : Term 0 []} {F : TermRel} :
@@ -233,8 +223,6 @@ theorem NestRel.agree {sig : Signature} {ι : Interpretation} {n : Nat} (hd : si
                 exact hS''.levelLe hm) o₁ o₂).symm).symm
 termination_by structural h _ _ _ _ => h
 
-/-- The graph of the nestings gives destructors the equality that the graph of the destructors
-gives them, at positions that hold types with the equality of their terms. -/
 theorem NestDesRel.agree {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer)
     {sT s : Quality} {Γ : Scope}

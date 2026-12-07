@@ -6,14 +6,8 @@ public import Sic.Core.Substitution.Closed
 /-!
 # Interpretation of the Constants
 
-The interpretation of the constants and the levels without variables of annex 21 of RFC 36, on
-which the meaning computes its closed terms.
-The meaning computes each constant to its interpretation `ι(c)`: it computes in the signature whose
-constants become definitions with these bodies, so that it has a single reduction, that of the
-conversion.
-The levels of a closed term need not be numerals, since an instance of a definition may give `l ⊔ 0`
-to its body, so that the meaning instantiates the level variables by numerals and relates the sorts
-and the instances by the values of their levels.
+This module defines the interpretation of the constants and the levels without variables of annex 21
+of RFC 36, on which the meaning computes its closed terms.
 -/
 
 @[expose] public section
@@ -22,7 +16,11 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-! ## Interpretation of the Constants -/
+/-! ## Interpretation of the Constants
+
+The meaning computes each constant to its interpretation `ι(c)`: it computes in the signature whose
+constants become definitions with these bodies, so that it has a single reduction, that of the
+conversion. -/
 
 /-- `ι`: an interpretation, which gives each constant a body, for each instance of its sort and
 grade variables. -/
@@ -46,7 +44,11 @@ computing to its interpretation. -/
 def Computesι (sig : Signature) (ι : Interpretation) (t v : Term 0 []) : Prop :=
   Computes (sig.interpret ι) t v
 
-/-! ## Levels Without Variables -/
+/-! ## Levels Without Variables
+
+The levels of a closed term need not be numerals, since an instance of a definition may give `l ⊔ 0`
+to its body, so that the meaning instantiates the level variables by numerals, `[ρ]`, and relates
+the sorts and the instances by the values of their levels. -/
 
 /-- The level without variables whose value is `n`, written as this number.
 RFC: `\mathsf{numeral}_l` -/
@@ -62,13 +64,10 @@ RFC: `\mathsf{inst}_\rho` -/
 def Level.atLevels {k : Nat} (ρ : Fin k → Nat) (l : Level k) : Level 0 :=
   l.subst fun i => .ofNat (ρ i)
 
-/-- The substitution of the levels without variables of the values `ρ` for the level variables is
-the instantiation `[ρ]` of the levels. -/
 @[simp] theorem Level.subst_ofNat {k : Nat} (ρ : Fin k → Nat) :
     (Level.subst fun i => (.ofNat (ρ i) : Level 0)) = Level.atLevels ρ :=
   rfl
 
-/-- The levels instantiated by `ρ` are as many as the levels. -/
 theorem Level.length_atLevels {k n : Nat} (ρ : Fin k → Nat) {ls : List (Level k)}
     (hl : ls.length = n) : (ls.map (Level.atLevels ρ)).length = n :=
   (List.length_map _).trans hl
@@ -78,9 +77,6 @@ RFC: `\mathsf{inst}_\rho` -/
 def Term.atLevels {k : Nat} {Γ : Scope} (ρ : Fin k → Nat) (t : Term k Γ) : Term 0 Γ :=
   t.substLevels fun i => .ofNat (ρ i)
 
-/-- A term over `n` new variables, renamed under them then at levels, substituted by `θ` and by `τ`
-for the new variables, is the term at levels substituted by the renaming composed with `θ` and by
-`τ`. -/
 theorem Term.atLevels_rename_subst_append {k n : Nat} {Γ Γ' : Scope} (B : Term k (Γ.extend n))
     (ρ : Fin k → Nat) (β : Ren Γ' Γ) (θ : Subst 0 [] Γ') (τ : Subst 0 [] (Scope.extend [] n)) :
     ((B.rename (Ren.liftN n β)).atLevels ρ).subst (Subst.append θ τ) =
@@ -99,8 +95,7 @@ def Args.atLevels {k : Nat} {Γ : Scope} {ps : List Parameter} (ρ : Fin k → N
     Args 0 Γ ps :=
   ts.substLevels fun i => .ofNat (ρ i)
 
-/-- `ā[ρ]`: the arguments `ā` of an instance in which each level variable `i` has the value
-`ρ i`.
+/-- `ā[ρ]`: the arguments `ā` of an instance in which each level variable `i` has the value `ρ i`.
 RFC: `\mathsf{inst}_\rho` -/
 def InstanceArgs.atLevels {k : Nat} {Γ Δ : Scope} (ρ : Fin k → Nat) (as : InstanceArgs k Γ Δ) :
     InstanceArgs 0 Γ Δ :=
@@ -117,8 +112,6 @@ def Branches.atLevels {k : Nat} {Γ : Scope} (ρ : Fin k → Nat) (us : Branches
     Branches 0 Γ :=
   us.substLevels fun i => .ofNat (ρ i)
 
-/-- An instance at the values `ρ` of the level variables is the instance at its levels and its
-arguments at these values. -/
 theorem Term.atLevels_inst {k : Nat} {Γ Δ : Scope} (ρ : Fin k → Nat) (D : Name)
     (qs : List Quality) (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Γ Δ) :
     (Term.inst D qs ls ps as).atLevels ρ =
@@ -136,8 +129,6 @@ def Telescope.atLevels {k : Nat} {Γ : Scope} {ps : List Parameter} (ρ : Fin k 
     (Θ : Telescope k Γ ps) : Telescope 0 Γ ps :=
   Θ.substLevels fun i => .ofNat (ρ i)
 
-/-- A telescope renamed then at levels, substituted by `θ`, is the telescope at levels substituted
-by the renaming composed with `θ`. -/
 theorem Telescope.atLevels_rename_subst {k : Nat} {Γ Γ' : Scope} {ps : List Parameter}
     (Θ : Telescope k Γ ps) (ρ : Fin k → Nat) (β : Ren Γ' Γ) (θ : Subst 0 [] Γ') :
     ((Θ.rename β).atLevels ρ).subst θ = (Θ.atLevels ρ).subst (fun x => θ (β x)) := by

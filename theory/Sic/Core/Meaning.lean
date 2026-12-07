@@ -5,34 +5,34 @@ public import Sic.Core.Meaning.RunTime
 /-!
 # Meaning
 
-The meaning of the judgments of annex 21 of RFC 36, after the meaning explanations of Martin-Löf: a
-closed judgment is true when its terms compute as it says, and a judgment in a context when it holds
-under every pair of equal closed substitutions of the context.
+This module defines the meaning of the judgments of annex 21 of RFC 36, after the meaning
+explanations of Martin-Löf: a closed judgment is true when its terms compute as it says, and a
+judgment in a context when it holds under every pair of equal closed substitutions of the context.
 Each judgment of the typing has a meaning, with the same objects: the signatures and their entries,
 the contexts, the types, the terms, the arguments of the telescopes and of the instances, the
 telescopes in a sort and the destructors in a sort.
 The meaning ignores the modes and the ownerships, as the typing does outside the judgments of usage
 and of ownership that the rule of the constant definitions reads, and it reads the grades only
 through the relations of run time, which the equality of the types compares: two instances of a
-declared type at different grades have the same equality of their terms, but not the same
-relations of run time, and they are not equal types.
+declared type at different grades have the same equality of their terms, but not the same relations
+of run time, and they are not equal types.
 Each entry is meaningful in the whole signature, and a closed judgment requires the names of its
 signature to be distinct, rather than its meaning, so that the soundness proves each entry
 meaningful in the whole signature from its typing in the signature before it.
 
 The relations of each level, the equality of the terms of its types, the truth of its propositions
 and the relations of run time of its types, are defined together, after those of the levels below
-it, by `levelRel`, which ties the graphs of `Sic.Core.Meaning.Equality` and of
-`Sic.Core.Meaning.RunTime`.
+it, by `levelRel`, which ties the graphs of `Sic/Core/Meaning/Equality.lean` and of
+`Sic/Core/Meaning/RunTime.lean`.
 These relations read the levels of the closed terms by their values, so that they do not tell apart
-types whose levels have the same values, which `Sic.Core.Meaning.Levels` proves.
+types whose levels have the same values, which `Sic/Core/Meaning/Levels.lean` proves.
 
 ADE give no meaning to the judgments: their logical relation is defined on the typed reduction, for
 the decidability of the conversion, and it is not a model of the type theory in the computations.
 The formalization of the logical relation by Pujet defines it on the typed reduction too, for the
-normalization, the canonicity and the consistency; it ties the relations of its two levels,
-[`kit`][Pujet], each given those of the levels below it, [`logRelRec`][Pujet], as `levelRel` ties
-those of every level `n`, by a recursion on `n`.
+normalization, the canonicity and the consistency.
+It ties the relations of its two levels, [`kit`][Pujet], each given those of the levels below it,
+[`logRelRec`][Pujet], as `levelRel` ties those of every level `n`, by a recursion on `n`.
 -/
 
 @[expose] public section
@@ -41,7 +41,10 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-! ## Relations of the Levels -/
+/-! ## Relations of the Levels
+
+The relations of all the levels, which `levelRel` ties, give the closed canonical types the equality
+of their terms and their relations of run time, and tell which of them are propositions. -/
 
 /-- The relations of the sorts of the level `n`, defined after those of the levels below it.
 
@@ -54,20 +57,18 @@ def levelRel (sig : Signature) (ι : Interpretation) (n : Nat) : LevelRel :=
 termination_by n
 decreasing_by all_goals assumption
 
-/-- `eq(v) = R`: the closed canonical type `v` is a type of a sort, whose canonical terms are equal
-by `R`, or a proposition, whose closed terms are equal by `R`. -/
+/-- `eq(v) = R`: `R` is the equality of the terms of the closed canonical type `v`. -/
 inductive HasEq (sig : Signature) (ι : Interpretation) (v : Term 0 []) (R : TermRel) : Prop where
   /-- A type of the universe `U_n`.
   RFC: `\mathsf{eq}_{\mathsf{type}}` -/
   | univ (n : Nat) (h : (levelRel sig ι n).univ v R)
-  /-- `(eq_true)` and `(eq_false)`: a proposition of `Ω_n` whose truth is `b`, whose closed terms
-  are all equal proofs when it is true, and none when it is false.
+  /-- A proposition of `Ω_n`, whose closed terms are all equal proofs when it is true, and none when
+  it is false.
   RFC: `\mathsf{eq}_{\mathsf{true}}`
   RFC: `\mathsf{eq}_{\mathsf{false}}` -/
   | prop (n : Nat) (b : Prop) (h : (levelRel sig ι n).prop v b) (hR : ∀ t u, R t u ↔ b)
 
-/-- `®(v) = R`: the closed canonical type `v` is a type of a sort, whose canonical terms are
-related at run time by `R`, or a proposition, whose closed terms are related to every address. -/
+/-- `®(v) = R`: `R` is the relation of run time of the terms of the closed canonical type `v`. -/
 inductive HasRun (sig : Signature) (ι : Interpretation) (P : Program) (v : Term 0 [])
     (R : RunRel) : Prop where
   /-- A type of the universe `U_n`.
@@ -89,25 +90,22 @@ def ComputesToProp (sig : Signature) (ι : Interpretation) (A : Term 0 []) : Pro
 
 /-! ## Closed Judgments
 
-The clauses of the closed judgments are stated without the meaning `⊨ Σ` of their signature, which
-they require, so that the meaning of the signatures is defined from them. -/
+The closed judgments and their clauses are stated without the meaning `⊨ Σ` of their signature,
+which they require, so that the meaning of the signatures is defined from them. -/
 
-/-- The clause of `(⊨_type≡)`: `A` and `B` compute to canonical types whose terms have the same
-equality and, for each program, the same relations of run time. -/
+/-- The clause of `(⊨_type≡)`: `A` and `B` are equal closed types. -/
 def EqTypeClause (sig : Signature) (ι : Interpretation) (A B : Term 0 []) : Prop :=
   ∃ v w R, Computesι sig ι A v ∧ Computesι sig ι B w ∧ HasEq sig ι v R ∧ HasEq sig ι w R ∧
     ∀ P Q, HasRun sig ι P v Q ↔ HasRun sig ι P w Q
 
-/-- The clauses of `(⊨_≡)` and `(⊨_≡Ω)` for the terms: `t` and `u` compute to equal canonical terms
-of the canonical form of `A`, or are equal proofs of it when it is a proposition. -/
+/-- The clauses of `(⊨_≡)` and `(⊨_≡Ω)` for the terms: `t` and `u` are equal closed terms of the
+type `A`. -/
 def EqTermClause (sig : Signature) (ι : Interpretation) (t u A : Term 0 []) : Prop :=
   (¬ ComputesToProp sig ι A → ∃ v w₁ w₂ R, Computesι sig ι A v ∧ Computesι sig ι t w₁ ∧
     Computesι sig ι u w₂ ∧ HasEq sig ι v R ∧ R w₁ w₂) ∧
   (ComputesToProp sig ι A → ∃ v R, Computesι sig ι A v ∧ HasEq sig ι v R ∧ R t u)
 
-/-- The clause of `Σ ⊨ f.{s̄; l̄; p̄} : A ▶ m ◀ p ≔ t`: at each instance of the sort and grade
-variables and each value of the level variables, the body is a term of the type; the meaning ignores
-the mode and the ownership. -/
+/-- The clause of `Σ ⊨ f.{s̄; l̄; p̄} : A ▶ m ◀ p ≔ t`, which ignores the mode and the ownership. -/
 def ConstantDefinition.Clause (sig : Signature) (ι : Interpretation) (d : ConstantDefinition) :
     Prop :=
   ∀ inst (ρ : Fin d.levels → Nat),
@@ -115,9 +113,7 @@ def ConstantDefinition.Clause (sig : Signature) (ι : Interpretation) (d : Const
       EqTermClause sig ι ((d.body inst).atLevels ρ) ((d.body inst).atLevels ρ)
         ((d.type inst).atLevels ρ)
 
-/-- The clause of `Σ ⊨ f.{s̄; l̄; p̄} : A ▶ m ◀ p`: at each instance of the sort and grade variables
-and each value of the level variables, the interpretation of the constant is a term of its type; the
-meaning ignores the mode and the ownership. -/
+/-- The clause of `Σ ⊨ f.{s̄; l̄; p̄} : A ▶ m ◀ p`, which ignores the mode and the ownership. -/
 def ConstantDeclaration.Clause (sig : Signature) (ι : Interpretation) (c : ConstantDeclaration) :
     Prop :=
   ∀ inst (ρ : Fin c.levels → Nat),
@@ -125,12 +121,12 @@ def ConstantDeclaration.Clause (sig : Signature) (ι : Interpretation) (c : Cons
       EqTermClause sig ι ((ι c inst).atLevels ρ) ((ι c inst).atLevels ρ)
         ((c.type inst).atLevels ρ)
 
-/-- `(⊨def)`: `Σ ⊨ f.{s̄; l̄; p̄} : A ▶ m ◀ p ≔ t`, in a signature whose names are distinct. -/
+/-- `(⊨def)`: `Σ ⊨ f.{s̄; l̄; p̄} : A ▶ m ◀ p ≔ t`. -/
 def ValidConstantDefinition (sig : Signature) (ι : Interpretation)
     (d : ConstantDefinition) : Prop :=
   sig.Distinct ∧ d.Clause sig ι
 
-/-- `(⊨decl)`: `Σ ⊨ f.{s̄; l̄; p̄} : A ▶ m ◀ p`, in a signature whose names are distinct. -/
+/-- `(⊨decl)`: `Σ ⊨ f.{s̄; l̄; p̄} : A ▶ m ◀ p`. -/
 def ValidConstantDeclaration (sig : Signature) (ι : Interpretation) (c : ConstantDeclaration) :
     Prop :=
   sig.Distinct ∧ c.Clause sig ι
@@ -156,17 +152,17 @@ RFC: `\vDash` -/
 def ValidTerm₀ (sig : Signature) (ι : Interpretation) (t A : Term 0 []) : Prop :=
   ValidEqTerm₀ sig ι t t A
 
-/-! ## Hypothetical Judgments -/
+/-! ## Hypothetical Judgments
+
+A judgment in a context holds, at levels without variables, under every pair of equal closed
+substitutions of the context, which `EqSubst` defines entry by entry. -/
 
 /-- The substitution `σ` without its last entry. -/
 def Subst.tail {k : Nat} {Γ Δ : Scope} {e : Scope.Entry} (σ : Subst k Γ (e :: Δ)) : Subst k Γ Δ :=
   fun x => σ x.succ
 
 /--
-`(σ₁, σ₂) ∈ eq(Γ)`: two equal closed substitutions of `Γ`, which give each variable equal closed
-terms of its type, and each second-order variable abstractions whose instances by equal arguments
-are equal terms of its type; the arguments of a telescope are the equal substitutions of the context
-it forms.
+`(σ₁, σ₂) ∈ eq(Γ)`: `σ₁` and `σ₂` are equal closed substitutions of `Γ`.
 RFC: `\mathsf{eq}_\varepsilon`
 RFC: `\mathsf{eq}_x`
 RFC: `\mathsf{eq}_X`
@@ -189,8 +185,7 @@ decreasing_by
     | (simp only [Context.size]; omega)
     | (rw [Context.size_append]; simp only [Context.size]; omega)
 
-/-- `Σ ⊨ Γ`, at levels without variables: the last type of the context is a type in the context
-before it.
+/-- `Σ ⊨ Γ`, at levels without variables.
 RFC: `{\vDash}\mathsf{ctx}_\varepsilon` -/
 def ValidCtx₀ (sig : Signature) (ι : Interpretation) : {Γ : Scope} → Context 0 Γ → Prop
   /- `(⊨ctx_ε)`. -/
@@ -234,9 +229,7 @@ def ValidTermΓ (sig : Signature) (ι : Interpretation) {Γ : Scope} (ctx : Cont
     (t A : Term 0 Γ) : Prop :=
   ValidEqTermΓ sig ι ctx t t A
 
-/-- `(⊨Γ_tel≡)`: `Σ; Γ ⊨ t̄ ≡ ū : Θ`, at levels without variables: the arguments substituted by two
-equal closed substitutions `σ₁` and `σ₂` of the context are equal substitutions of the context that
-the telescope `Θ[σ₁]` forms.
+/-- `(⊨Γ_tel≡)`: `Σ; Γ ⊨ t̄ ≡ ū : Θ`, at levels without variables.
 RFC: `{\vDash}\Gamma_{\mathsf{tel}\equiv}` -/
 def ValidEqArgsΓ (sig : Signature) (ι : Interpretation) {Γ : Scope} {ps : List Parameter}
     (ctx : Context 0 Γ) (ts us : Args 0 Γ ps) (Θ : Telescope 0 Γ ps) : Prop :=
@@ -251,8 +244,7 @@ def ValidArgsΓ (sig : Signature) (ι : Interpretation) {Γ : Scope} {ps : List 
     (ctx : Context 0 Γ) (ts : Args 0 Γ ps) (Θ : Telescope 0 Γ ps) : Prop :=
   ValidEqArgsΓ sig ι ctx ts ts Θ
 
-/-- `(⊨Γ_arg≡)`: `Σ; Γ ⊨ ā₁ ≡ ā₂ : Δ`, at levels without variables: the arguments substituted by
-two equal closed substitutions of the context are equal substitutions of the parameters `Δ`.
+/-- `(⊨Γ_arg≡)`: `Σ; Γ ⊨ ā₁ ≡ ā₂ : Δ`, at levels without variables.
 RFC: `{\vDash}\Gamma_{\mathsf{arg}\equiv}` -/
 def ValidEqInstanceArgsΓ (sig : Signature) (ι : Interpretation) {Γ Δ : Scope} (ctx : Context 0 Γ)
     (as₁ as₂ : InstanceArgs 0 Γ Δ) (params : Context 0 Δ) : Prop :=
@@ -266,11 +258,13 @@ def ValidInstanceArgsΓ (sig : Signature) (ι : Interpretation) {Γ Δ : Scope} 
     (as : InstanceArgs 0 Γ Δ) (params : Context 0 Δ) : Prop :=
   ValidEqInstanceArgsΓ sig ι ctx as as params
 
-/-! ## Telescopes -/
+/-! ## Telescopes, Destructors and Fields
 
-/-- `Σ ⊨ Θ₁ ≡ Θ₂ : κ`: two closed telescopes are equal in the sort `κ`, their first types being
-equal types of a sort that `κ` bounds, and the rest of them equal for every pair of equal terms of
-these types; the meaning ignores their grades.
+The telescopes, the destructors of a codata type and the fields of a constructor are meaningful in a
+sort, at levels without variables. -/
+
+/-- `Σ ⊨ Θ₁ ≡ Θ₂ : κ`: the closed telescopes `Θ₁` and `Θ₂` are equal in the sort `κ`.
+The meaning ignores their grades.
 RFC: `{\vDash}\mathsf{tel}_{\kappa\varepsilon}`
 RFC: `{\vDash}\mathsf{tel}_{\kappa,}` -/
 def ValidEqTelescope₀ (sig : Signature) (ι : Interpretation) (κ : Universe 0) :
@@ -283,8 +277,7 @@ def ValidEqTelescope₀ (sig : Signature) (ι : Interpretation) (κ : Universe 0
       ∀ v₁ v₂, ValidEqTerm₀ sig ι v₁ v₂ A₁ →
         ValidEqTelescope₀ sig ι κ (Θ₁.subst₀ (Subst₀.single v₁)) (Θ₂.subst₀ (Subst₀.single v₂))
 
-/-- `(⊨Γ_tel_κ≡)`: `Σ; Γ ⊨ Θ₁ ≡ Θ₂ : κ`, at levels without variables: the telescopes substituted by
-two equal closed substitutions of the context give equal closed telescopes in the sort `κ`.
+/-- `(⊨Γ_tel_κ≡)`: `Σ; Γ ⊨ Θ₁ ≡ Θ₂ : κ`, at levels without variables.
 RFC: `{\vDash}\Gamma_{\mathsf{tel}\kappa\equiv}` -/
 def ValidEqTelescopeΓ (sig : Signature) (ι : Interpretation) {Γ : Scope} {ps : List Parameter}
     (ctx : Context 0 Γ) (Θ₁ Θ₂ : Telescope 0 Γ ps) (κ : Universe 0) : Prop :=
@@ -297,17 +290,12 @@ def ValidTelescopeΓ (sig : Signature) (ι : Interpretation) {Γ : Scope} {ps : 
     (ctx : Context 0 Γ) (Θ : Telescope 0 Γ ps) (κ : Universe 0) : Prop :=
   ValidEqTelescopeΓ sig ι ctx Θ Θ κ
 
-/-- `Σ ⊨ d̄[θ₁] ≡ d̄[θ₂] : κ` for the destructors of a codata type, whose recursive destructors `rs`
-gives, of the instances `inst D` of the block, and the results with a position of whose other
-destructors `nested` gives: the destructors at two closed substitutions `θ₁` and `θ₂` of their
-scope are equal in the sort `κ`; the arguments of each destructor are equal telescopes in the
-universe of the level of `κ`; the results of a destructor that is not recursive are equal types of
-a sort that `κ` bounds at equal arguments, and the destructors after it are equal for every pair of
-abstractions for it whose instances at equal arguments are equal terms of its result, if its result
-has no position, and for every pair of abstractions for it, on which they do not depend, otherwise;
-the result of a recursive destructor of the type `D` is the instance `inst D` of the block,
-and the destructors after it are equal for every pair of abstractions for it, on which they do not
-depend.
+/-- `Σ ⊨ d̄[θ₁] ≡ d̄[θ₂] : κ` for the destructors `d̄` of a codata type: the destructors at the
+closed substitutions `θ₁` and `θ₂` of their scope are equal in the sort `κ`, given the instances
+`inst D` of the types of the block, the recursive destructors that `rs` gives and the destructors
+whose results have a position that `nested` gives.
+The destructors after a recursive destructor, or after one whose result has a position, do not
+depend on it.
 The Lean carries the closed substitutions of the scope of the destructors, as the equality of the
 abstractions for them does.
 RFC: `{\vDash}\bar d_{\kappa\varepsilon}`
@@ -346,9 +334,7 @@ def ValidEqDestructors₀ (sig : Signature) (ι : Interpretation) (κ : Universe
         (fun i => rs (i + 1)) (fun i => nested (i + 1)) ds
         (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)
 
-/-- `Σ; Γ ⊨_𝒟 d̄ : κ`, at levels without variables, for the destructors of a codata type, whose
-recursive destructors `rs` gives, of the instances `inst D` of the block: the destructors at two
-equal closed substitutions of the context are equal in the sort `κ`.
+/-- `Σ; Γ ⊨_𝒟 d̄ : κ` for the destructors of a codata type, at levels without variables.
 RFC: `{\vDash}\Gamma_{\bar d}` -/
 def ValidDestructorsΓ (sig : Signature) (ι : Interpretation) {Γ : Scope} {ns : List Name}
     (ctx : Context 0 Γ) (inst : Name → Term 0 Γ) (rs : Nat → Option Name) (nested : Nat → Bool)
@@ -356,17 +342,11 @@ def ValidDestructorsΓ (sig : Signature) (ι : Interpretation) {Γ : Scope} {ns 
   ValidCtx₀ sig ι ctx ∧
     ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ → ValidEqDestructors₀ sig ι κ inst rs nested ds σ₁ σ₂
 
-/-- `Σ ⊨ Θ₁ ≡ Θ₂ : κ` for the fields of two constructors of a block whose types are named `names`,
-whose nestings `rs` gives: the fields without position are equal types of a sort that `κ` bounds,
-the recursive fields of the type `D`, whose nesting is the position that holds `D`, are the
-instances `inst₁ D` and `inst₂ D` of the block, and the nested fields, whose nesting is that of an
-instance, have one equality of their terms by the graph of the nestings of the sort `κ`, whatever
-the relations `R` given at their positions for the instances of the block, and one relation of run
-time, for each program and whatever the relations `Q` given at their positions, if `κ` is a
-universe, and are equal types of a sort that `κ` bounds when the instances of the types of the block
-are equal types of `κ`; the rest of them are equal for every pair of equal terms of the fields
-without position, and for every pair of terms of the others, on which they do not depend; the
-meaning ignores their grades.
+/-- `Σ ⊨ Θ₁ ≡ Θ₂ : κ` for the fields of two constructors of a block whose types are named `names`:
+the fields, whose nestings `rs` gives, are equal in the sort `κ` at the instances `inst₁ D` and
+`inst₂ D` of the types of the block.
+The fields after a recursive or a nested field do not depend on it.
+The meaning ignores their grades.
 RFC: `{\vDash}\mathsf{fields}_\varepsilon`
 RFC: `{\vDash}\mathsf{fields}_{,}`
 RFC: `{\vDash}\mathsf{fields}_{\mathsf{rec}}`
@@ -404,10 +384,7 @@ def ValidEqFields₀ (sig : Signature) (ι : Interpretation) (κ : Universe 0) (
       ∀ v₁ v₂, ValidEqFields₀ sig ι κ names inst₁ inst₂ (fun i => rs (i + 1))
         (Θ₁.subst₀ (Subst₀.single v₁)) (Θ₂.subst₀ (Subst₀.single v₂))
 
-/-- `Σ; Γ ⊨ Θ : κ` for the fields of a constructor of a block whose types are named `names`, whose
-nestings `rs` gives, of the instances `inst D` of the block, at levels without variables: the
-fields substituted by two equal closed substitutions of the context give equal closed fields in the
-sort `κ`.
+/-- `Σ; Γ ⊨ Θ : κ` for the fields of a constructor, at levels without variables.
 RFC: `{\vDash}\Gamma_{\mathsf{fields}}` -/
 def ValidFieldsΓ (sig : Signature) (ι : Interpretation) {Γ : Scope} {ps : List Parameter}
     (ctx : Context 0 Γ) (names : List Name) (inst : Name → Term 0 Γ) (rs : Nat → Nest Name)
@@ -416,7 +393,9 @@ def ValidFieldsΓ (sig : Signature) (ι : Interpretation) {Γ : Scope} {ps : Lis
     ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ → ValidEqFields₀ sig ι κ names (fun D => (inst D).subst σ₁)
       (fun D => (inst D).subst σ₂) rs (Θ.subst σ₁) (Θ.subst σ₂)
 
-/-! ## Level Variables -/
+/-! ## Level Variables
+
+A hypothetical judgment holds when it holds at every value of its level variables, `(⊨_ρ)`. -/
 
 /-- `(⊨_ρ)`: `Σ ⊨ Γ`, for every value of the level variables.
 RFC: `\vDash_\rho` -/
@@ -502,18 +481,13 @@ def ValidFields (sig : Signature) (ι : Interpretation) {k : Nat} {Γ : Scope} {
   ∀ ρ, ValidFieldsΓ sig ι (ctx.atLevels ρ) names (fun D => (inst D).atLevels ρ) rs (Θ.atLevels ρ)
     (κ.atLevels ρ)
 
-/-! ## Signatures and Entries -/
+/-! ## Signatures and Entries
 
-/-- `Σ ⊨ D`: the type declaration `D` is meaningful in the signature `Σ`.
-`(⊨data)`: `Σ ⊨ data.{s̄; l̄; p̄ | C} Δ : κ where D₁ ▶ ζ₁ ≔ …; …`: at each instance of the sort and
-grade variables that `C` admits, the fields of each constructor are fields in the sort `κ`, in the
-context of the parameters, at each value of the level variables, whose nestings are read on the
-declaration, the instances of the block being its types at the parameters themselves.
-`(⊨codata)`: `Σ ⊨ codata.{s̄; l̄; p̄ | C} Δ : κ where D₁ ▶ ζ₁ ≔ …; …`: at each instance of the sort
-and grade variables that `C` admits, the destructors of each type are in the sort `κ`, in the
-context of the parameters, at each value of the level variables, whose recursive destructors have
-the types of the block at the parameters themselves as results, and the results of whose other
-destructors are read at the nestings of the parameters in which the type is strictly positive.
+A signature is meaningful when its names are distinct and each of its entries is meaningful in the
+whole signature. -/
+
+/-- `Σ ⊨ D`: the type declaration `D` is meaningful in the signature `Σ`, by `(⊨data)` for a block
+of data types and by `(⊨codata)` for a block of codata types.
 The meaning ignores the grades, and the names of the constructors and of the destructors, distinct,
 are those of the signature.
 RFC: `{\vDash}\mathsf{data}`
@@ -536,35 +510,32 @@ def ValidEntry (sig : Signature) (ι : Interpretation) : Entry → Prop
   | .constantDefinition d => ValidConstantDefinition sig ι d
   | .constantDeclaration c => ValidConstantDeclaration sig ι c
 
-/-- `⊨ Σ`: the names of the signature are distinct, and each of its entries is meaningful in the
-whole signature.
+/-- `⊨ Σ`: the signature `Σ` is meaningful.
 RFC: `{\vDash}\mathsf{sig}` -/
 def ValidSig (ι : Interpretation) (sig : Signature) : Prop :=
   sig.Distinct ∧ ∀ e ∈ sig, ValidEntry sig ι e
 
-/-! ## Partial Equivalence Relations -/
+/-! ## Partial Equivalence Relations
 
-/-- `R` is a partial equivalence relation: symmetric and transitive. -/
+The equalities of the meaning are partial equivalence relations, whose terms are those that they
+relate to themselves. -/
+
+/-- `R` is a partial equivalence relation. -/
 structure IsPer {α : Type} (R : α → α → Prop) : Prop where
   /-- `R` is symmetric. -/
   symm {t u : α} : R t u → R u t
   /-- `R` is transitive. -/
   trans {t u w : α} : R t u → R u w → R t w
 
-/-- A partial equivalence relation relates to itself the first term of each pair that it
-relates. -/
 theorem IsPer.left {α : Type} {R : α → α → Prop} (h : IsPer R) {t u : α} (htu : R t u) : R t t :=
   h.trans htu (h.symm htu)
 
-/-- A partial equivalence relation relates to itself the second term of each pair that it
-relates. -/
 theorem IsPer.right {α : Type} {R : α → α → Prop} (h : IsPer R) {t u : α} (htu : R t u) :
     R u u :=
   h.trans (h.symm htu) htu
 
-/-- The relations of the sorts of a level give each type they relate a unique equality of its terms,
-itself a partial equivalence relation, each proposition a unique truth, and each type a unique
-relation of run time. -/
+/-- The relations of the sorts of a level are unique, and the equalities that they give are partial
+equivalence relations. -/
 structure LevelRel.IsPer (L : LevelRel) : Prop where
   /-- The equality of the terms of a type of `U_n` is a partial equivalence relation. -/
   univ_isPer {v : Term 0 []} {R : TermRel} : L.univ v R → _root_.Sic.Core.IsPer R
