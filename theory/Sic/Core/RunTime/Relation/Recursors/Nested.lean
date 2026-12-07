@@ -24,7 +24,7 @@ import Sic.Core.Soundness.Substitution
 /-!
 # Run Time of the Nested Results
 
-This module states the relation of run time of the recursive result of a nested field, `n.Ξ`: the
+This module states the relation of run time of the recursive result of a nested field, `b.Ξ`: the
 corecursor without state whose branches the evaluation builds from the shape `Ξ` and the branches of
 the recursor, one for each destructor that the lifting keeps, each observing the field by the
 destructor that it lifts and giving the recursor on this observation, or the corecursor of the next

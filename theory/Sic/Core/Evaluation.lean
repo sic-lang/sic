@@ -361,19 +361,19 @@ inductive EvalResults (𝒫 : Program) : {n : Nat} → Multiplicity → Heap →
       (hj : as[j]? = some a) (h : EvalRec 𝒫 (ϖ * π) H₁ E ρ ϱ Ns a r H₂ R₁)
       (hs : EvalResults 𝒫 ϖ H₂ E ρ ϱ Ns as ks πs rs H₃ R₂) :
       EvalResults 𝒫 ϖ H₁ E ρ ϱ Ns as (.field j :: ks) (π :: πs) (r :: rs) H₃ (R₁ ++ R₂)
-  /-- The corecursor of the shape `σ` on the field at the position `j`, `j.Ξ`, in the scope of the
+  /-- The corecursor of the shape `Ξ` on the field at the position `j`, `j.Ξ`, in the scope of the
   recursor with a cell for the field, then the others.
   The variable `x` of the field, which the RFC names apart from the scope, is the de Bruijn index
   `0`.
   RFC: `\mathsf{results}_\Downarrow.\mathsf{nest}` -/
   | nested {ϖ : Multiplicity} {n : Nat} {H₁ H₂ H₃ : Heap} {E : List Nat} {ρ ϱ : Multiplicity}
-      {Ns : TargetBranches n} {as : List Nat} {j a r : Nat} {σ : Shape}
+      {Ns : TargetBranches n} {as : List Nat} {j a r : Nat} {Ξ : Shape}
       {ks : List RecursiveResult} {π : Multiplicity} {πs : List Multiplicity} {rs : List Nat}
       {R₁ R₂ : List Nat} (hl : as[j]? = some a)
-      (h : Eval 𝒫 (ϖ * π) (H₁ ++ [.cell ((ϖ * π) * (σ.factor * ρ)) a]) (H₁.length :: E)
-        (Target.nested ρ ϱ σ Ns) r H₂ R₁)
+      (h : Eval 𝒫 (ϖ * π) (H₁ ++ [.cell ((ϖ * π) * (Ξ.factor * ρ)) a]) (H₁.length :: E)
+        (Target.nested ρ ϱ Ξ Ns) r H₂ R₁)
       (hs : EvalResults 𝒫 ϖ H₂ E ρ ϱ Ns as ks πs rs H₃ R₂) :
-      EvalResults 𝒫 ϖ H₁ E ρ ϱ Ns as (.nested j σ :: ks) (π :: πs) (r :: rs) H₃ (R₁ ++ R₂)
+      EvalResults 𝒫 ϖ H₁ E ρ ϱ Ns as (.nested j Ξ :: ks) (π :: πs) (r :: rs) H₃ (R₁ ++ R₂)
 
 /-- `𝒫; ϖ; H ⊢ ℓ.dᵢ(ℓ̄ ▶ π̄ ◀ ϱ̄) ◀ ψ ◀ ς ⇓ ℓ'; H'; 𝒯`: the observation of the closure at the
 address `ℓ` by the destructor of the case `i`, of the ownership at run time `ψ` of its result and

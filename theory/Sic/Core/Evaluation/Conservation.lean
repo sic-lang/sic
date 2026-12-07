@@ -373,7 +373,7 @@ theorem EvalResults.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (h
             (ϖ ·ᶜ c ·ᶜ Dχ +ᶜ ϖ ·ᶜ ρ ·ᶜ Rc +ᶜ A₂) := by ac_rfl
       _ ≤ᶜ (U₁ +ᶜ (ϖ * π) ·ᶜ Dr) +ᶜ (U₂ +ᶜ ϖ ·ᶜ Q) := Demand.add_le_add hDr hDt
       _ = U₁ +ᶜ U₂ +ᶜ ((ϖ * π) ·ᶜ Dr +ᶜ ϖ ·ᶜ Q) := by ac_rfl
-  | .nested (π := π) (H₂ := H₂) (R₁ := R₁) (R₂ := R₂) (j := l) (a := a) (σ := σ) hl hev hs => by
+  | .nested (π := π) (H₂ := H₂) (R₁ := R₁) (R₂ := R₂) (j := l) (a := a) (Ξ := σ) hl hev hs => by
     have hπ : π ≠ .zero := fun h0 => hk 0 _ π rfl (fun h => nomatch h) rfl h0
     have hD := hDs.getElem? l hl
     have hH : H.Extends (H ++ [.cell ((ϖ * π) * (σ.factor * ρ)) a]) := List.prefix_append _ _

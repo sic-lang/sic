@@ -39,8 +39,8 @@ inductive RecursiveResult where
   | erased
   /-- `b`: the recursor on the recursive field `b`. -/
   | field (b : Nat)
-  /-- `b.Ξ`: the corecursor of a lifting, of the shape `σ`, on the nested field `b`. -/
-  | nested (b : Nat) (σ : Shape)
+  /-- `b.Ξ`: the corecursor of a lifting, of the shape `Ξ`, on the nested field `b`. -/
+  | nested (b : Nat) (Ξ : Shape)
 
 /-- The position of the field on which a result recurses, by the recursor on the field itself or by
 the recursors on its observations, if any. -/
