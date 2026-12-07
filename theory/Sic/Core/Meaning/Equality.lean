@@ -217,6 +217,33 @@ def CodataType.blockTruth {j g k : Nat} {Δ : Scope} (Ts : List (CodataType j g 
     (G : (Name → Prop) → CodataType j g k Δ → ObsRel) (D : Name) : Prop :=
   ∃ b : Name → Prop, (∀ T ∈ Ts, b T.name → (G b T).truth) ∧ b D
 
+/-! ## Sort of a Canonical Type
+
+The sort `κ[v]` of a closed canonical type `v` is given by its form and by the signature, without
+the relations, so that the clauses of the graph can ask for the quality of the sort of a type. -/
+
+/-- The closed canonical type `v` is a type of the sort of the quality `s` at the level `n`, by its
+form and the declaration of its type in the signature, as the clauses of `ty(U_n)`, `ty(Ω_n)` and
+`rt(U_n)` read it.
+The level and the quality of a type are read from it and from the signature alone, without the
+relations, so that `Term.IsTypeOfSort.unique` gives them once for all these relations. -/
+inductive Term.IsTypeOfSort (sig : Signature) (v : Term 0 []) : Quality → Nat → Prop where
+  /-- The universe `U_k` or `Ω_k`, a type of `U_{k + 1}`. -/
+  | univ {l : Level 0} {k : Nat} (s : Quality) (hl : l.closedValue = k) (hv : v = .sort ⟨s, l⟩) :
+      Term.IsTypeOfSort sig v .type (k + 1)
+  /-- An instance `D.{s̄; l̄; p̄} ā` of a declared type of the signature, of its sort `κ[T]`. -/
+  | inst {decl : TypeDeclaration} {D : Name} {qs : List Quality} {ls : List (Level 0)}
+      {ps : List Grade} {as : InstanceArgs 0 [] decl.scope} (h : .typeDeclaration decl ∈ sig)
+      (hD : D ∈ decl.names) (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
+      (hl : ls.length = decl.levels)
+      (hv : v = .inst D qs ls ps as) :
+      Term.IsTypeOfSort sig v
+        (decl.sortAt hqp.inst (ls.getFin hl)).quality
+        (decl.sortAt hqp.inst (ls.getFin hl)).level.closedValue
+  /-- An equality `t ∼.{s; l}_A u`, a proposition of `Ω_⟦l⟧`. -/
+  | equality (s : Quality) {l : Level 0} {A t u : Term 0 []} (hv : v = .equality s l A t u) :
+      Term.IsTypeOfSort sig v .prop l.closedValue
+
 /-! ## Graph of the Sorts
 
 The graph gives, at the level `n`, the types, the propositions, the telescopes, the destructors and
