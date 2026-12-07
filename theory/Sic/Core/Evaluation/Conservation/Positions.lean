@@ -22,7 +22,7 @@ open Sic.Grading Sic.Math
 abbrev Heap.ValueDemands (H : Heap) : List Nat → List Demand → Prop :=
   List.Pointwise (Heap.ValueDemand H)
 
-/-- `∑ π̄ · μ̄`: the demands `Ds`, each times the multiplicity at its position in `πs`. -/
+/-- `∑ π̄ · μ̄`: the demands `μ̄`, each times the multiplicity at its position in `π̄`. -/
 def Demand.positions : List Multiplicity → List Demand → Demand
   | π :: πs, D :: Ds => π ·ᶜ D +ᶜ Demand.positions πs Ds
   | _, _ => 𝟘ᵛ

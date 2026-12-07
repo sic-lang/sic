@@ -21,7 +21,7 @@ open Sic.Grading Sic.Math
 theorem Multiplicity.field_le : ∀ ρ π₀ π r p₀ p q d : Multiplicity, ρ * π₀ ≤ π + ρ * r →
     ρ * p₀ ≤ p + ρ * q → ρ * (π₀ * d + p₀) ≤ π * d + p + ρ * (r * d + q) := by decide
 
-/-- `Σ_{kⱼ ≠ ⊥} π'ⱼ · factor(kⱼ)`: the multiplicities of the binders of the results that a branch
+/-- `∑_{wⱼ ≠ ⊥} π'ⱼ · factor(wⱼ)`: the multiplicities of the binders of the results that a branch
 computes, each times the factor of its result. -/
 def Multiplicity.computed : List RecursiveResult → List Multiplicity → Multiplicity
   | k :: ks, π :: πs => π * k.factor + Multiplicity.computed ks πs

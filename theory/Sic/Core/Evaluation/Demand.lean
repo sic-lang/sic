@@ -76,7 +76,7 @@ inductive Heap.ValueDemand (H : Heap) : Nat → Demand → Prop where
       (hE : Heap.EnvDemand H E ν D₁) (hs : Heap.PositionsDemand H πs as D₂) :
       Heap.ValueDemand H ℓ (D₁ +ᶜ D₂)
 
-/-- `H ⊢ ℓ̄ ▶ π̄ ▶ D`: the values at the addresses `ℓ̄`, each used as many times as its multiplicity
+/-- `H ⊢ ℓ̄ ▶ π̄ ▶ μ`: the values at the addresses `ℓ̄`, each used as many times as its multiplicity
 in `π̄`, read the cells as `μ` allows. -/
 inductive Heap.PositionsDemand (H : Heap) : List Multiplicity → List Nat → Demand → Prop where
   /-- No position reads no cell.
