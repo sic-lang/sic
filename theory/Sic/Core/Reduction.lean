@@ -16,10 +16,10 @@ this computation.
 The core reduces by the rule `(δ_⟶)`, which unfolds a definition, the data types by `(ι_⟶)`, which
 runs the branch of a constructor that a recursor eliminates, and `(rec_⟶)`, which reduces the term
 that a recursor eliminates, both for a recursor whose motives are in a universe `U_l`, so that a
-recursor whose motives are propositions takes no step, the codata types by `(β_⟶)`, which runs the branch of a destructor in
-the corecursor that it observes, and `(d_⟶)`, which reduces the term that an observation observes,
-and the equality by `(transp_⟶)`, which reduces a transport to its term, whatever its motive and its
-proof.
+recursor whose motives are propositions takes no step, the codata types by `(β_⟶)`, which runs the
+branch of a destructor in the corecursor that it observes, and `(d_⟶)`, which reduces the term that
+an observation observes, and the equality by `(transp_⟶)`, which reduces a transport to its term,
+whatever its motive and its proof.
 Every rule but `(transp_⟶)` is a rule of the equality of the terms, so that a step that reduces no
 transport, at the head of a term or below a recursor or an observation, is an equality of the terms;
 the transport is equal to its term only between equal instances of its motive, `(transp_same)`, and
