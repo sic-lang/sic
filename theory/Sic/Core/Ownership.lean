@@ -54,7 +54,7 @@ def Ownership.extendResults {Γ : Scope} (φ : Var Γ .var → Grade) :
       os.tail es.tail n
 
 /-- `own_p(λ)`: the ownership of the value of the recursive result of a field whose type has the
-nesting `ν`, in a branch of a recursor of the ownership `p`: `11ᵖ` for a nested result, the
+nesting `λ`, in a branch of a recursor of the ownership `p`: `11ᵖ` for a nested result, the
 corecursor of a lifting, a new value, and `p` for the result of a recursive field, a result of the
 recursor.
 RFC: `\mathsf{own}_\lambda` -/
@@ -237,7 +237,7 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
               σ.factor ≠ .zero →
           (m.grade * r * p'.usage).run ≠ .zero) :
       Ownership sig φ m p (.recursor r ς χ D qs ls ps as t κ Cs us)
-  /-- An observation has the ownership `o` of its term times the value `v` of the ownership `ψ` of
+  /-- An observation has the ownership `o` of its term times the value `r` of the ownership `ψ` of
   the result of its destructor, given the ownerships of its arguments, which satisfy the
   requirements of the entries of the telescope of the destructor, as the arguments of a telescope
   do.
@@ -255,13 +255,13 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
       {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ decl.scope} {t : Term k Γ}
       {d : Name} {p q ς : Grade} {ps' : List Parameter} {Ξ : Scope}
       {Θ : Telescope decl.levels Ξ ps'} {B : Term decl.levels (Ξ.extend ps'.length)}
-      {ψ : ResultOwnership Grade ps'.length} {o v : Grade} {os : List Grade}
+      {ψ : ResultOwnership Grade ps'.length} {o r : Grade} {os : List Grade}
       (h : sig.HasCodataType D decl T) (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
       (hd : (T.body hqp.inst).Pos d p q ς Ξ Θ B ψ)
       (ht : Ownership sig φ m o t) {bs : Args k Γ ps'} (hbs : OwnershipArgs sig φ m bs os)
-      (hv : ψ.value os = some v)
+      (hv : ψ.value os = some r)
       (hf : ∀ i : Fin ps'.length, (ψ.coefficient i).isSome → m ⊙ ps'[i].usage = m)
-      (hς : ς ≤ o) : Ownership sig φ m (o * v) (.obs D qs ls ps as t d bs.terms)
+      (hς : ς ≤ o) : Ownership sig φ m (o * r) (.obs D qs ls ps as t d bs.terms)
   /-- A corecursor builds a new value, which has the ownership `11ᵖ`, whatever its state, whose
   terms satisfy the requirements of the entries of the state of its type, as the arguments of a
   telescope do, checked in the mode `m ⊙ r`.

@@ -70,15 +70,15 @@ inductive Target.Ownership (Ω : Name → Multiplicity) :
       {Ns : TargetBranches n} (hM : Target.Ownership Ω φ o M)
       (hNs : TargetBranches.Ownership Ω φ ρ (o * ϱ) o' ς χ Ns) :
       Target.Ownership Ω φ o' (.recursor ρ ϱ M Ns)
-  /-- An observation has the ownership `o` of its term times the value `v` of the ownership `ψ` of
+  /-- An observation has the ownership `o` of its term times the value `o'` of the ownership `ψ` of
   the result of its destructor, given the ownerships `os` of its arguments, which satisfy the
   requirements of their positions, and `o` satisfies the requirement `ς` of the destructor on the
   value that it observes.
   RFC: `\mathsf{own}_M.d` -/
   | obs {n : Nat} {φ : MultiplicityVector n} {M : Target n} {i c : Nat}
-      {ψ : ResultOwnership Multiplicity c} {ς : Multiplicity} {Ms : Targets n} {o v : Multiplicity}
+      {ψ : ResultOwnership Multiplicity c} {ς : Multiplicity} {Ms : Targets n} {o o' : Multiplicity}
       {os : List Multiplicity} (hM : Target.Ownership Ω φ o M) (hMs : Targets.Ownership Ω φ os Ms)
-      (hv : ψ.value os = some v) (hς : ς ≤ o) : Target.Ownership Ω φ (o * v) (.obs M i ψ ς Ms)
+      (hv : ψ.value os = some o') (hς : ς ≤ o) : Target.Ownership Ω φ (o * o') (.obs M i ψ ς Ms)
   /-- A corecursor builds a new value, of the ownership `1`, whose state satisfies the requirements
   of its positions, and whose branches have the ownerships of the results of their destructors.
   RFC: `\mathsf{own}_M.\mathsf{corec}` -/

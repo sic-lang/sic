@@ -48,8 +48,8 @@ def Shape.argVar (m c : Nat) (k : Fin c) : Fin (m + (0 + c)) :=
 
 mutual
 
-/-- `branches_{ρ,ϱ}(Ξ, O, N̄)`: the branches built from the shape `Ξ` for the recursor
-`rec_ρ · ◀ ϱ with N̄` on the observations of the term `O`, the path from the field.
+/-- `branches_{ρ,ϱ}(Ξ, M, N̄)`: the branches built from the shape `Ξ` for the recursor
+`rec_ρ · ◀ ϱ with N̄` on the observations of the term `M`, the path from the field.
 The term and the branches are shifted under the arguments, which the RFC names by fresh variables
 instead.
 RFC: `\mathsf{branches}_\Xi` -/
@@ -65,14 +65,14 @@ def Shape.branches {m : Nat} (ρ ϱ : Multiplicity) : Shape → Target m → Tar
           (Ns.rename (TargetRen.shift m (0 + c))))
       (rest.branches ρ ϱ M Ns)
 
-/-- `body_{ρ,ϱ}(Υ, O, N̄)`: the result of the observation `O` of a field.
+/-- `body_{ρ,ϱ}(Υ, M, N̄)`: the result of the observation `M` of a field.
 When `ρ` is `0`, the recursor runs on the term of the skeleton of the motive, as the erasure of a
 recursor on an erased term.
 RFC: `\mathsf{body}_\Upsilon` -/
 def Shape.Next.body {m : Nat} (ρ ϱ : Multiplicity) : Shape.Next → Target m → TargetBranches m →
     Target m
-  | .recursor K, O, Ns => .recursor ρ ϱ (if ρ = .zero then K.target else O) Ns
-  | .lifting σ, O, Ns => .corec .nil (σ.branches ρ ϱ O Ns)
+  | .recursor K, M, Ns => .recursor ρ ϱ (if ρ = .zero then K.target else M) Ns
+  | .lifting σ, M, Ns => .corec .nil (σ.branches ρ ϱ M Ns)
 
 end
 

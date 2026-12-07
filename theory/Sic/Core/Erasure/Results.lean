@@ -37,10 +37,10 @@ RFC: `\mathsf{syntax}_w` -/
 inductive RecursiveResult where
   /-- `⊥`: the result is erased. -/
   | erased
-  /-- `l`: the recursor on the recursive field `l`. -/
-  | field (l : Nat)
-  /-- `n.Ξ`: the corecursor of a lifting, of the shape `σ`, on the nested field `l`. -/
-  | nested (l : Nat) (σ : Shape)
+  /-- `b`: the recursor on the recursive field `b`. -/
+  | field (b : Nat)
+  /-- `b.Ξ`: the corecursor of a lifting, of the shape `σ`, on the nested field `b`. -/
+  | nested (b : Nat) (σ : Shape)
 
 /-- The position of the field on which a result recurses, by the recursor on the field itself or by
 the recursors on its observations, if any. -/
@@ -61,13 +61,13 @@ def RecursiveResult.factor : RecursiveResult → Multiplicity
 The recursive results of a block are read from the declaration of the block in the signature, down
 to each field of each constructor. -/
 
-/-- What computes the recursive result of the field at the position `l`, whose nesting has a
+/-- What computes the recursive result of the field at the position `b`, whose nesting has a
 position. -/
-def RecursiveResult.ofField (recursion : Option Name) (shape : Option Shape) (l : Nat) :
+def RecursiveResult.ofField (recursion : Option Name) (shape : Option Shape) (b : Nat) :
     RecursiveResult :=
   match recursion, shape with
-  | some _, _ => .field l
-  | none, some σ => .nested l σ
+  | some _, _ => .field b
+  | none, some σ => .nested b σ
   | none, none => .erased
 
 /-- `w̄`: the recursive results of the fields of the constructor `con` at the instance `I`, in a

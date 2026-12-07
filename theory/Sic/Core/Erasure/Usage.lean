@@ -59,22 +59,22 @@ inductive Target.Usage : {n : Nat} → MultiplicityVector n → Target n → Pro
   | ctor {n : Nat} {ν : MultiplicityVector n} {i : Nat} {Ms : Targets n}
       (hMs : Targets.Usage ν Ms) : Target.Usage ν (.ctor i Ms)
   /-- A recursor reads the variables of its term as its multiplicity `ρ` allows, and those of its
-  branches as `χ` allows; a term of the multiplicity `0` is data.
+  branches as `ν₂` allows; a term of the multiplicity `0` is data.
   RFC: `\mathsf{usage}_M.\mathsf{rec}` -/
-  | recursor {n : Nat} {ν χ : MultiplicityVector n} {ρ ϱ : Multiplicity} {M : Target n}
+  | recursor {n : Nat} {ν ν₂ : MultiplicityVector n} {ρ ϱ : Multiplicity} {M : Target n}
       {Ns : TargetBranches n} (hM : Target.Usage ν M) (hz : ρ = .zero → M.IsData)
-      (hNs : TargetBranches.Usage ρ χ Ns) : Target.Usage ((ρ ·ᶜ ν) +ᶜ χ) (.recursor ρ ϱ M Ns)
+      (hNs : TargetBranches.Usage ρ ν₂ Ns) : Target.Usage ((ρ ·ᶜ ν) +ᶜ ν₂) (.recursor ρ ϱ M Ns)
   /-- An observation reads the variables of its term and of its arguments once.
   RFC: `\mathsf{usage}_M.d` -/
   | obs {n : Nat} {ν₁ ν₂ : MultiplicityVector n} {M : Target n} {i c : Nat}
       {ψ : ResultOwnership Multiplicity c}
       {ς : Multiplicity} {Ms : Targets n} (hM : Target.Usage ν₁ M)
       (hMs : Targets.Usage ν₂ Ms) : Target.Usage (ν₁ +ᶜ ν₂) (.obs M i ψ ς Ms)
-  /-- A corecursor reads the variables of its state once, and those of its branches as `δ` allows.
+  /-- A corecursor reads the variables of its state once, and those of its branches as `ν₂` allows.
   RFC: `\mathsf{usage}_M.\mathsf{corec}` -/
-  | corec {n : Nat} {ν δ : MultiplicityVector n} {Ms : Targets n} {Ps : TargetCorecBranches n}
-      (hMs : Targets.Usage ν Ms) (hPs : TargetCorecBranches.Usage δ Ps) :
-      Target.Usage (ν +ᶜ δ) (.corec Ms Ps)
+  | corec {n : Nat} {ν ν₂ : MultiplicityVector n} {Ms : Targets n} {Ps : TargetCorecBranches n}
+      (hMs : Targets.Usage ν Ms) (hPs : TargetCorecBranches.Usage ν₂ Ps) :
+      Target.Usage (ν +ᶜ ν₂) (.corec Ms Ps)
   /-- A term may be given multiplicities lower than its reads.
   RFC: `\mathsf{usage}_M.\mathsf{sub}` -/
   | sub {n : Nat} {ν μ : MultiplicityVector n} {M : Target n} (h : Target.Usage ν M)
@@ -92,9 +92,9 @@ inductive Targets.Usage : {n : Nat} → MultiplicityVector n → Targets n → P
       {Ms : Targets n} (hM : Target.Usage ν₁ M) (hz : π = .zero → M.IsData)
       (hMs : Targets.Usage ν₂ Ms) : Targets.Usage ((π ·ᶜ ν₁) +ᶜ ν₂) (.cons π ϱ M Ms)
 
-/-- `ρ; χ ⊢ N̄ ▶`: the branches `N̄` of a recursor of the multiplicity `ρ` read the variables of the
-scope as `χ` allows.
-Each recursive result that a branch computes runs the recursor again, which reads the scope as `χ`
+/-- `ρ; ν ⊢ N̄ ▶`: the branches `N̄` of a recursor of the multiplicity `ρ` read the variables of the
+scope as `ν` allows.
+Each recursive result that a branch computes runs the recursor again, which reads the scope as `ν`
 allows again, as many times as the binder of the result and its factor allow.
 A result that the branch computes has a multiplicity other than `0`, since the recursion that
 computes it reads the field, whose uses a result never read would not count.
@@ -120,8 +120,8 @@ inductive TargetBranches.Usage :
       (hNs : TargetBranches.Usage ρ χ Ns) :
       TargetBranches.Usage ρ χ (.cons a b πs κs πs' ks N Ns)
 
-/-- `δ ⊢ P̄ ▶`: the branches `P̄` of a corecursor, which its closure captures with the scope, read
-the variables of the scope as `δ` allows: an observation runs one branch, and a branch that resumes
+/-- `ν ⊢ P̄ ▶`: the branches `P̄` of a corecursor, which its closure captures with the scope, read
+the variables of the scope as `ν` allows: an observation runs one branch, and a branch that resumes
 the corecursor captures the scope again in a new closure. -/
 inductive TargetCorecBranches.Usage : {n : Nat} → MultiplicityVector n → TargetCorecBranches n →
     Prop where
