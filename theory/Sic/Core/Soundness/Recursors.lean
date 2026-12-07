@@ -147,12 +147,6 @@ theorem Terms.RecRel.mono {Q Q' : Name → TermRel} :
   | [], _, _, _, _ | some _ :: _, .nil, _, _, _ | none :: _, .nil, _, _, _
   | some _ :: _, .cons _ _, .nil, _, _ | none :: _, .cons _ _, .nil, _, _ => trivial
 
-theorem ValidEqTerm₀.prop_any (hd : sig.Distinct) {t u t' u' A : Term 0 []}
-    (h : ValidEqTerm₀ sig ι t u A) (hA : ComputesToProp sig ι A) : ValidEqTerm₀ sig ι t' u' A := by
-  obtain ⟨w, R, hw, hR, hrel⟩ := h.2.2 hA
-  exact ⟨h.1, fun hn => absurd hA hn,
-    fun _ => ⟨w, R, hw, hR, hR.prop_any hd (hA.isProp hd hw) hrel⟩⟩
-
 /-- The closed case of `(rec_≡)`. -/
 theorem ValidEqTerm₀.recursor_block {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     (hent : sig.ValidEntries ι sigT) (hord : sig.LiftsInOrder) {decl : TypeDeclaration} {D : Name}

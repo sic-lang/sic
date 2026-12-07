@@ -127,6 +127,13 @@ theorem ComputesToProp.isProp {sig : Signature} {ι : Interpretation} {A v : Ter
   cases Computesι.det hd hA hA₁
   exact hp
 
+theorem ValidEqTerm₀.prop_any {sig : Signature} {ι : Interpretation} (hd : sig.Distinct)
+    {t u t' u' A : Term 0 []} (h : ValidEqTerm₀ sig ι t u A) (hA : ComputesToProp sig ι A) :
+    ValidEqTerm₀ sig ι t' u' A := by
+  obtain ⟨w, R, hw, hR, hrel⟩ := h.2.2 hA
+  exact ⟨h.1, fun hn => absurd hA hn,
+    fun _ => ⟨w, R, hw, hR, hR.prop_any hd (hA.isProp hd hw) hrel⟩⟩
+
 theorem HasEq.isProp_or {sig : Signature} {ι : Interpretation} {v : Term 0 []} {R : TermRel}
     (hd : sig.Distinct) : HasEq sig ι v R → IsProp sig ι v ∨ ¬ IsProp sig ι v
   | .univ _ h => .inr fun ⟨_, _, h'⟩ => HasEq.univ_not_prop hd h h'
