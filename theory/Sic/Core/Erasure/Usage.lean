@@ -29,16 +29,16 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-- `ν • π̄ • π̄'`: the vector `ν` extended by the multiplicities `πs` of `a` new variables, then by
-the multiplicities `πs'` of `b` new variables, the first one first, so that the last one has the
+/-- `ν • π̄ • π̄'`: the vector `ν` extended by the multiplicities `πs` of `n` new variables, then by
+the multiplicities `πs'` of `k` new variables, the first one first, so that the last one has the
 index `0`, as the binders of the branches number them.
 RFC: `\bullet_\nu` -/
-def _root_.Sic.Grading.MultiplicityVector.extendBinders {n a b : Nat} (ν : MultiplicityVector n)
-    (πs : Fin a → Multiplicity) (πs' : Fin b → Multiplicity) : MultiplicityVector (n + (a + b)) :=
+def _root_.Sic.Grading.MultiplicityVector.extendBinders {m n k : Nat} (ν : MultiplicityVector m)
+    (πs : Fin n → Multiplicity) (πs' : Fin k → Multiplicity) : MultiplicityVector (m + (n + k)) :=
   fun i =>
-    if h₁ : (i : Nat) < b then πs' ⟨b - 1 - i, by omega⟩
-    else if h₂ : (i : Nat) < a + b then πs ⟨a - 1 - (i - b), by omega⟩
-    else ν ⟨i - (a + b), by omega⟩
+    if h₁ : (i : Nat) < k then πs' ⟨k - 1 - i, by omega⟩
+    else if h₂ : (i : Nat) < n + k then πs ⟨n - 1 - (i - k), by omega⟩
+    else ν ⟨i - (n + k), by omega⟩
 
 mutual
 
