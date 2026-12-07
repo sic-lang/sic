@@ -27,7 +27,7 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-! ## Equality of the Canonical Terms
+/-! ## Unfolding of a Level
 
 The relations of a level unfold into the graphs of its sorts. -/
 
