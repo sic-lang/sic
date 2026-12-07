@@ -73,6 +73,11 @@ def Program.Realizes (sig : Signature) (ι : Interpretation) (P : Program) (sigT
         RunValid sig ι P Scope.FirstOrder.nil .empty 𝟘ᶜ (.const f qs ls ps)
           (Signature.instanceType A hqp.inst (ls.getFin hl))
 
+/-! ## Values of the Level Variables
+
+The premise of the rule `(corec)` on its branches, and the validity of the sorts of the entries of a
+well-formed telescope, hold at every value of the level variables. -/
+
 theorem RunValidCorecBranches.atLevels {sig : Signature} {ι : Interpretation} {P : Program}
     {k : Nat} {Γ : Scope} {hΓ : Γ.FirstOrder} {ctx : Context k Γ} {decl : TypeDeclaration}
     {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
