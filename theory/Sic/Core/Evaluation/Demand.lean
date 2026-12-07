@@ -118,8 +118,8 @@ def Demand.allocated (H H' : Heap) : Demand := fun c =>
 /-- `⊢ 𝒫 ▶`: each body of the program reads no variable, and its binders as their multiplicities
 allow.
 RFC: `\mathsf{usage}_{\mathcal{P}}` -/
-def Program.Usage (P : Program) : Prop :=
-  ∀ f qs ps M, P f qs ps = some M → Target.Usage (𝟘ᵛ : MultiplicityVector 0) M
+def Program.Usage (𝒫 : Program) : Prop :=
+  ∀ f qs ps M, 𝒫 f qs ps = some M → Target.Usage (𝟘ᵛ : MultiplicityVector 0) M
 
 /-- `data_H(ℓ)`: the value at the address `ℓ` holds no closure. -/
 inductive Heap.IsData (H : Heap) : Nat → Prop where

@@ -42,7 +42,7 @@ A position holds no equality: the relation of run time reads the equality of a f
 observation for what depends on it, and nothing depends on a field or on a result whose nesting has
 a position.
 
-The program `P` gives the constants of the target language their bodies, the erasure of the
+The program `𝒫` gives the constants of the target language their bodies, the erasure of the
 signature, and the interpretation `ι` the constants of the source, as in the equality, so that the
 relation holds for the programs that realize the declared constants as `ι` interprets them.
 

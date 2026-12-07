@@ -89,8 +89,8 @@ def Heap.Annotation.Valid (Ω : Name → Multiplicity) (H : Heap) (𝒜 : Heap.A
 constant.
 The binder `Ω` stands for `φ_Σ`.
 RFC: `\mathsf{own}_{\mathcal{P}}` -/
-def Program.Ownership (P : Program) (Ω : Name → Multiplicity) : Prop :=
-  ∀ f qs ps M, P f qs ps = some M → Target.Ownership Ω (𝟘ᵛ : MultiplicityVector 0) (Ω f) M
+def Program.Ownership (𝒫 : Program) (Ω : Name → Multiplicity) : Prop :=
+  ∀ f qs ps M, 𝒫 f qs ps = some M → Target.Ownership Ω (𝟘ᵛ : MultiplicityVector 0) (Ω f) M
 
 /-! ## Inversions
 

@@ -43,15 +43,15 @@ values and the erasure reads none. -/
 /-- `(hyp_𝒫)`: the program `𝒫` holds the erasure `⌊Σ⌋_{S^{11ᵐ}}` of the signature, and realizes its
 constant declarations of the mode `11ᵐ`.
 RFC: `\mathsf{hyp}_{\mathcal{P}}` -/
-structure ValidProgram (ι : Interpretation) (P : Program) (sig : Signature) : Prop where
+structure ValidProgram (ι : Interpretation) (𝒫 : Program) (sig : Signature) : Prop where
   /-- `𝒫 ⊇ ⌊Σ⌋_{S^{11ᵐ}}`. -/
-  compile : ∀ f qs ps b, sig.compile Mode.oneOne.erased f qs ps = some b → P f qs ps = some b
+  compile : ∀ f qs ps b, sig.compile Mode.oneOne.erased f qs ps = some b → 𝒫 f qs ps = some b
   /-- `𝒫` realizes the constant declarations of the mode `11ᵐ`. -/
   constantDeclaration : ∀ c, .constantDeclaration c ∈ sig → c.mode = .oneOne →
     ∀ (qs : List Quality) (ls : List (Level 0)) (ps : List Grade)
       (hqp : Instance.AsMany c.sorts c.grades qs ps)
       (hl : ls.length = c.levels),
-      RunValid sig ι P Scope.FirstOrder.nil .empty 𝟘ᶜ (.const c.name qs ls ps)
+      RunValid sig ι 𝒫 Scope.FirstOrder.nil .empty 𝟘ᶜ (.const c.name qs ls ps)
         (Signature.instanceType c.type hqp.inst (ls.getFin hl))
 
 theorem Signature.Distinct.findSome?_compile {S : Set Grade} [DecidablePred (· ∈ S)]
