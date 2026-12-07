@@ -42,7 +42,7 @@ def RunsAs (sig : Signature) (ι : Interpretation) (P : Program) (H : Heap) (t :
     (IsProp sig ι v ∨ ∃ R, HasRun sig ι P v R ∧ R.computed sig ι H t ℓ)
 
 /-- `t̄ ®_H^{p̄} ℓ̄ : Θ`: the closed arguments `t̄` of the closed telescope `Θ`, at the grades `p̄`,
-the grade `p l` of the argument at each position `l`, are related to the addresses `ℓ̄` of their
+the grade `p_b` of the argument at each position `b`, are related to the addresses `ℓ̄` of their
 values in the heap `H`, the first one first.
 Only an argument whose grade is not in `S^{11ᵐ}`, which the erasure keeps, is related to its
 address.

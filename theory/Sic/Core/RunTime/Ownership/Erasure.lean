@@ -74,13 +74,13 @@ The ownerships of the variables of a scope extended by fields, by recursive resu
 by binders extend those of the scope, and agree at run time with the coefficients that the erasure
 stores. -/
 
-/-- The ownerships `φ` of the variables of the scope `Γ`, extended by the ownership `v l` of the new
-variable of index `l` of `n` new variables, the first one at `0`. -/
-def Ownership.extendWith {Γ : Scope} (φ : Var Γ .var → Grade) (v : Nat → Grade) :
+/-- The ownerships `φ` of the variables of the scope `Γ`, extended by the ownership `o_b` of the new
+variable of index `b` of `n` new variables, the first one at `0`. -/
+def Ownership.extendWith {Γ : Scope} (φ : Var Γ .var → Grade) (o : Nat → Grade) :
     (n : Nat) → Var (Γ.extend n) .var → Grade
   | 0 => φ
-  | n + 1 => Ownership.extendWith (Γ := .var :: Γ) (fun | .zero => v 0 | .succ x => φ x)
-      (fun l => v (l + 1)) n
+  | n + 1 => Ownership.extendWith (Γ := .var :: Γ) (fun | .zero => o 0 | .succ x => φ x)
+      (fun b => o (b + 1)) n
 
 /-- The ownerships at run time `φ'` of the positions of a scope of first-order variables are the
 run-time multiplicities of the ownerships `φ` of its variables. -/
