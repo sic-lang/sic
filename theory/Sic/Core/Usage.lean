@@ -89,7 +89,8 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
   /-- A recursor uses the variables of its term `r` times, the term checked in the mode `m ⊙ r`, and
   those of its branches.
   Each branch uses the variables of the scope as `δs i`, the variable of the field at the position
-  `b` as `gs i b` and that of its recursive result with the grade `e_b` that the branch gives it.
+  `b` with the grade `q'_b` and that of its recursive result with the grade `e_b` that the branch
+  gives them.
   A use of the recursive result of a field runs the recursion on it again, as many times as the
   factor of the result, `11ᵖ` for a recursive field and the factor of the lifting of its type for a
   nested one, each of which uses the field `r` times and the variables of the scope as `δ`, so that
