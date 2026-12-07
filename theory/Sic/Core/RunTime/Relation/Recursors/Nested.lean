@@ -24,7 +24,7 @@ import Sic.Core.Soundness.Substitution
 /-!
 # Run Time of the Nested Results
 
-This module states the relation of run time of the recursive result of a nested field, `n.Ξ`: the
+This module states the relation of run time of the recursive result of a nested field, `b.Ξ`: the
 corecursor without state whose branches the evaluation builds from the shape `Ξ` and the branches of
 the recursor, one for each destructor that the lifting keeps, each observing the field by the
 destructor that it lifts and giving the recursor on this observation, or the corecursor of the next
@@ -49,15 +49,15 @@ section
 
 variable (sig : Signature) (ι : Interpretation) (P : Program)
 
-/-- The path `O` from a field, in the environment `E` and from the heap `H`, runs to an address that
-`R` relates to `t`, whatever the renaming of its variables, the weight and the heap that extends
+/-- The path `M` from a field, in the environment `E` and from the heap `H`, runs to an address that
+`Q` relates to `t`, whatever the renaming of its variables, the weight and the heap that extends
 `H`.
 The built branches evaluate the path under their arguments, whose environment extends `E`. -/
-def Target.RunsTo (R : RunRel) (t : Term 0 []) {m : Nat} (E : List Nat) (H : Heap)
-    (O : Target m) : Prop :=
+def Target.RunsTo (Q : RunRel) (t : Term 0 []) {m : Nat} (E : List Nat) (H : Heap)
+    (M : Target m) : Prop :=
   ∀ {m' : Nat} (f : TargetRen m' m) (E' : List Nat),
     (∀ x : Fin m, E'[(f x : Nat)]? = E[(x : Nat)]?) → ∀ ϖ H₁, H.Extends H₁ →
-      ∃ a H₂ tr, Eval P ϖ H₁ E' (O.rename f) a H₂ tr ∧ H₁.Extends H₂ ∧ R H₂ t a
+      ∃ a H₂ tr, Eval P ϖ H₁ E' (M.rename f) a H₂ tr ∧ H₁.Extends H₂ ∧ Q H₂ t a
 
 variable (v : Lifting.Variables) (ρ₁ : Lifting 0 [] []) (φ : Name → Term 0 [.var])
   (block : Name → Option Shape.Motive) (ρ ϱ : Multiplicity) {m₀ : Nat}
@@ -78,13 +78,14 @@ def RunResultLeaf (D : Name) (x : RunNestLeaf) : Prop :=
       H₁.Extends H₂ ∧
       RunsAs sig ι P H₂ ((φ D).subst₀ (Subst₀.single t)) w (b.motive.subst₀ (Subst₀.single t))
 
-/-- The recursive result `e` of the closed term `t` of the type `A`, whose nesting is `ν`, at run
+/-- The recursive result `e` of the closed term `t` of the type `A`, whose nesting is `λ`, at run
 time: when `A` lifted at `t` is a type with a relation of run time, of which `e` is a term, the body
-of the shape of `A`, on a path that runs to an address that `R` relates to `t` when the recursor and
+of the shape of `A`, on a path that runs to an address that `Q` relates to `t` when the recursor and
 the factor of the shape are used at run time, gives a value related to `e` at `A` lifted, in any
 environment that binds the variables of the branches renamed as `E₀` binds them, from any heap that
-extends the heap `Hb` in which the cells of `E₀` live. -/
-def NestedRunsAt (ν : Nest Name) (A t : Term 0 []) (R : RunRel) : Prop :=
+extends the heap `Hb` in which the cells of `E₀` live.
+The binder `ν` stands for `λ`. -/
+def NestedRunsAt (ν : Nest Name) (A t : Term 0 []) (Q : RunRel) : Prop :=
   ∀ (e A' : Term 0 []) (mr : Lifting.Result 0) (ms : Shape.Motive),
     Term.NestedResult sig v ρ₁ φ ν A t e → Term.Lifts sig v ρ₁ ν t A A' mr →
     A.shape v (Signature.shapes v .oneOne Grade.run sig) block Nesting.plain ν = some ms →
@@ -92,7 +93,7 @@ def NestedRunsAt (ν : Nest Name) (A t : Term 0 []) (R : RunRel) : Prop :=
     ∀ {m : Nat} (g : TargetRen m m₀) (E : List Nat),
       (∀ x : Fin m₀, E[(g x : Nat)]? = E₀[(x : Nat)]?) →
       ∀ (H : Heap) (O : Target m), Hb.Extends H →
-      (ρ ≠ .zero → ms.factor.run ≠ .zero → O.RunsTo P R t E H) → ∀ ϖ H₁, H.Extends H₁ →
+      (ρ ≠ .zero → ms.factor.run ≠ .zero → O.RunsTo P Q t E H) → ∀ ϖ H₁, H.Extends H₁ →
         ∃ w H₂ tr, Eval P ϖ H₁ E (ms.next.body ρ ϱ O (Ns₀.rename g)) w H₂ tr ∧ H₁.Extends H₂ ∧
           RunsAs sig ι P H₂ e w A'
 
@@ -107,9 +108,9 @@ section
 
 variable {sig : Signature} {ι : Interpretation} {P : Program}
 
-/-- The relation of run time `R` relates the terms that compute as terms that it relates. -/
-def RunLeafCongr (sig : Signature) (ι : Interpretation) (R : RunRel) : Prop :=
-  ∀ H a a' w, (∀ u, Computesι sig ι a u ↔ Computesι sig ι a' u) → (R H a w ↔ R H a' w)
+/-- The relation of run time `Q` relates the terms that compute as terms that it relates. -/
+def RunLeafCongr (sig : Signature) (ι : Interpretation) (Q : RunRel) : Prop :=
+  ∀ H a a' w, (∀ u, Computesι sig ι a u ↔ Computesι sig ι a' u) → (Q H a w ↔ Q H a' w)
 
 theorem RunRel.computed_leafCongr (R : RunRel) : RunLeafCongr sig ι (R.computed sig ι) :=
   fun _ _ _ _ h => ⟨fun ⟨u, hu, hR⟩ => ⟨u, (h u).1 hu, hR⟩, fun ⟨u, hu, hR⟩ => ⟨u, (h u).2 hu, hR⟩⟩

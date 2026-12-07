@@ -42,7 +42,7 @@ A position holds no equality: the relation of run time reads the equality of a f
 observation for what depends on it, and nothing depends on a field or on a result whose nesting has
 a position.
 
-The program `P` gives the constants of the target language their bodies, the erasure of the
+The program `𝒫` gives the constants of the target language their bodies, the erasure of the
 signature, and the interpretation `ι` the constants of the source, as in the equality, so that the
 relation holds for the programs that realize the declared constants as `ι` interprets them.
 
@@ -79,80 +79,80 @@ abbrev RunLevelRel : Type := Term 0 [] → RunRel → Prop
 the relation of run time of its terms. -/
 abbrev RunNestLeaf : Type := Term 0 [] × RunRel
 
-/-- `®⇓(R)`: the relation of run time of the closed terms of a type whose canonical terms are
-related at run time by `R`.
+/-- `®⇓(Q)`: the relation of run time of the closed terms of a type whose canonical terms are
+related at run time by `Q`.
 RFC: `\circledR_\Downarrow` -/
-def RunRel.computed (sig : Signature) (ι : Interpretation) (R : RunRel) : RunRel :=
-  fun H t a => ∃ v, Computesι sig ι t v ∧ R H v a
+def RunRel.computed (sig : Signature) (ι : Interpretation) (Q : RunRel) : RunRel :=
+  fun H t a => ∃ v, Computesι sig ι t v ∧ Q H v a
 
-/-- `R^p`: the relation `R` at the grade `p`, which relates every term and address when run time
+/-- `Q^p`: the relation `Q` at the grade `p`, which relates every term and address when run time
 does not use `p`, since the erasure replaces by `↯` a position of this grade.
 RFC: `\circledR_p` -/
-def RunRel.atGrade (p : Grade) (R : RunRel) : RunRel :=
-  fun H t a => p ∉ Mode.oneOne.erased → R H t a
+def RunRel.atGrade (p : Grade) (Q : RunRel) : RunRel :=
+  fun H t a => p ∉ Mode.oneOne.erased → Q H t a
 
 /-- The relation of run time of the terms of the fields of the empty telescope. -/
 def RunFieldsRel.nil : RunFieldsRel
   | _, .nil, [] => True
   | _, _, _ => False
 
-/-- The relation of run time of the terms of the fields of a telescope `x : A, Θ`, where `F` relates
-the first term to the first address, and `G a` the other terms, those of `Θ[a / x]`, to the other
+/-- The relation of run time of the terms of the fields of a telescope `x : A, Θ`, where `Q` relates
+the first term to the first address, and `J a` the other terms, those of `Θ[a / x]`, to the other
 addresses. -/
-def RunFieldsRel.cons (F : RunRel) (G : Term 0 [] → RunFieldsRel) : RunFieldsRel
-  | H, .cons t ts, a :: as => F H t a ∧ G t H ts as
+def RunFieldsRel.cons (Q : RunRel) (J : Term 0 [] → RunFieldsRel) : RunFieldsRel
+  | H, .cons t ts, a :: as => Q H t a ∧ J t H ts as
   | _, _, _ => False
 
 /-- `(®_c)`: the relation of run time of the canonical terms of the instance `I` of the data type
-`T`, named `D`, given the relation `S c` of the fields of each constructor `c`, which relates a
+`T`, named `D`, given the relation `J c` of the fields of each constructor `c`, which relates a
 constructor of `D` to a constructor of the target language of the same case.
 RFC: `\circledR_c` -/
 def DataType.runCtorRel {j g k : Nat} {Δ : Scope} (sig : Signature) (I : Instance j g) (D : Name)
-    (T : DataType j g k Δ) (S : Constructor j g k Δ → RunFieldsRel) : RunRel :=
+    (T : DataType j g k Δ) (J : Constructor j g k Δ → RunFieldsRel) : RunRel :=
   fun H v a => ∃ c ∈ T.constructors, ∃ i ts as, v.IsCtor D c.name ts ∧
     sig.constructorCase D c.name = some i ∧
       H[a]? = some (.ctor i ((c.params I).map (·.usage.run)) ((c.params I).map (·.requirement.run))
-        as) ∧ S c H ts as
+        as) ∧ J c H ts as
 
 /-- `(®_μ)`: the relations of run time of the canonical terms of the instances of the data types
-`Ts` of a block, the least relations closed under `(®_c)`, where the relation `S X c` of the fields
-of each constructor `c` relates its recursive fields by the relations `X`.
+`Ts` of a block, the least relations closed under `(®_c)`, where the relation `J Q c` of the fields
+of each constructor `c` relates its recursive fields by the relations `Q`.
 RFC: `\circledR_\mu` -/
 def DataType.runBlockRel {j g k : Nat} {Δ : Scope} (sig : Signature) (I : Instance j g)
-    (Ts : List (DataType j g k Δ)) (S : (Name → RunRel) → Constructor j g k Δ → RunFieldsRel)
+    (Ts : List (DataType j g k Δ)) (J : (Name → RunRel) → Constructor j g k Δ → RunFieldsRel)
     (D : Name) : RunRel :=
-  fun H v a => ∀ X : Name → RunRel,
-    (∀ T ∈ Ts, ∀ H v a, T.runCtorRel sig I T.name (S X) H v a → X T.name H v a) → X D H v a
+  fun H v a => ∀ Q : Name → RunRel,
+    (∀ T ∈ Ts, ∀ H v a, T.runCtorRel sig I T.name (J Q) H v a → Q T.name H v a) → Q D H v a
 
 /-- `(®_d)`: the relation of run time of the canonical terms of an instance of the codata type named
-`D`, given the relation `S` of the observations by its destructors.
+`D`, given the relation `J` of the observations by its destructors.
 RFC: `\circledR_d` -/
-def runCorecRel (D : Name) (S : RunObsRel) : RunRel :=
-  fun H v a => ∃ o, v.CorecObservations D o ∧ S H o a
+def runCorecRel (D : Name) (J : RunObsRel) : RunRel :=
+  fun H v a => ∃ o, v.CorecObservations D o ∧ J H o a
 
 /-- `(®_ν)`: the relations of run time of the canonical terms of the instances of the codata types
-`Ts` of a block, the greatest relations consistent with `(®_d)`, where the relation `S X T` of the
-destructors of each type `T` relates the results of its recursive destructors by the relations `X`.
+`Ts` of a block, the greatest relations consistent with `(®_d)`, where the relation `J Q T` of the
+destructors of each type `T` relates the results of its recursive destructors by the relations `Q`.
 RFC: `\circledR_\nu` -/
 def CodataType.runBlockRel {j g k : Nat} {Δ : Scope} (Ts : List (CodataType j g k Δ))
-    (S : (Name → RunRel) → CodataType j g k Δ → RunObsRel) (D : Name) : RunRel :=
-  fun H v a => ∃ X : Name → RunRel,
-    (∀ T ∈ Ts, ∀ H v a, X T.name H v a → runCorecRel T.name (S X T) H v a) ∧ X D H v a
+    (J : (Name → RunRel) → CodataType j g k Δ → RunObsRel) (D : Name) : RunRel :=
+  fun H v a => ∃ Q : Name → RunRel,
+    (∀ T ∈ Ts, ∀ H v a, Q T.name H v a → runCorecRel T.name (J Q T) H v a) ∧ Q D H v a
 
 /-- `(®_x̄)`: the closed abstraction `x̄. B` for the destructor of the case `i` is related at run
-time to the value at the address `a` of the heap `H` when, in each heap that extends `H`, the
-observation of the value by the destructor, at arguments that `SΘ` relates, gives a value that the
-relation `F t̄` of the result type relates to `B[t̄ / x̄]`.
+time to the value at the address `ℓ` of the heap `H` when, in each heap that extends `H`, the
+observation of the value by the destructor, at arguments that `JΘ` relates, gives a value that the
+relation `Q t̄` of the result type relates to `B[t̄ / x̄]`.
 The destructor gives its result the ownership `ψ`, and requires the ownership `ς` of the value that
 it observes.
 RFC: `\circledR_{\bar x}` -/
 def RunAbstractionRel (P : Program) {ps : List Parameter} (i : Nat)
-    (ψ : ResultOwnership Grade ps.length) (ς : Grade) (SΘ : RunFieldsRel)
-    (F : Terms 0 [] → RunRel) (f : Term 0 (Scope.extend [] ps.length)) (H : Heap) (a : Nat) :
+    (ψ : ResultOwnership Grade ps.length) (ς : Grade) (JΘ : RunFieldsRel)
+    (Q : Terms 0 [] → RunRel) (f : Term 0 (Scope.extend [] ps.length)) (H : Heap) (ℓ : Nat) :
     Prop :=
-  ∀ H', H.Extends H' → ∀ (ts : Args 0 [] ps) (bs : List Nat), SΘ H' ts.terms bs →
-    ∀ ϖ, ∃ w H'' R, EvalObs P ϖ H' a i (ψ.map Grade.run) ς.run (ps.map (·.usage.run))
-      (ps.map (·.requirement.run)) bs w H'' R ∧ F ts.terms H'' (f.subst ts.toSubst) w
+  ∀ H', H.Extends H' → ∀ (ts : Args 0 [] ps) (bs : List Nat), JΘ H' ts.terms bs →
+    ∀ ϖ, ∃ w H'' R, EvalObs P ϖ H' ℓ i (ψ.map Grade.run) ς.run (ps.map (·.usage.run))
+      (ps.map (·.requirement.run)) bs w H'' R ∧ Q ts.terms H'' (f.subst ts.toSubst) w
 
 /-! ## Graph of the Relations of Run Time
 
@@ -219,7 +219,7 @@ inductive RunUnivRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
 
 /--
 `rt(U_n)` for the telescopes: `Θ` is a closed telescope in `U_n`, whose terms of the entries are
-related to addresses by `S` at run time, where `rs` gives the nesting of each entry.
+related to addresses by `J` at run time, where `rs` gives the nesting of each entry.
 A telescope that is not the fields of a constructor has no position, `rs` being `fun _ => .plain`.
 -/
 inductive RunTelRel (sig : Signature) (ι : Interpretation) (P : Program) (n : Nat)
@@ -244,22 +244,22 @@ inductive RunTelRel (sig : Signature) (ι : Interpretation) (P : Program) (n : N
       RunTelRel sig ι P n below rs (.cons q p A Θ)
         (RunFieldsRel.cons (fun H t a => F t t ∧ RunRel.atGrade p.usage R H t a) G)
   /-- `(rt_Θλ)`: a first type `A ▶ p` whose nesting has a position, which is, at this nesting, a
-  type of a sort that `U_n` bounds, whose terms are related by `R` at run time when `p` is used at
+  type of a sort that `U_n` bounds, whose terms are related by `Q` at run time when `p` is used at
   run time, and a rest that is the same telescope, with the same relation, for every term.
   RFC: `\mathsf{rt}_{\Theta\lambda}` -/
   | nested {rs : Nat → Nest RunNestLeaf} {q : Grade} {p : Parameter} {ps : List Parameter}
-      {A : Term 0 []} {Θ : Telescope 0 [.var] ps} {R : RunRel} (hrs : rs 0 ≠ .plain)
-      (hR : RunNestRel sig ι P n below (rs 0) A R) (G : RunFieldsRel)
+      {A : Term 0 []} {Θ : Telescope 0 [.var] ps} {Q : RunRel} (hrs : rs 0 ≠ .plain)
+      (hR : RunNestRel sig ι P n below (rs 0) A Q) (G : RunFieldsRel)
       (hG : ∀ a, RunTelRel sig ι P n below (fun i => rs (i + 1)) (Θ.subst₀ (Subst₀.single a)) G) :
       RunTelRel sig ι P n below rs (.cons q p A Θ)
-        (RunFieldsRel.cons (RunRel.atGrade p.usage R) fun _ => G)
+        (RunFieldsRel.cons (RunRel.atGrade p.usage Q) fun _ => G)
 
 /--
 `rt(U_n)` for the destructors: the destructors `d̄` of the codata type `D`, at the closed
 substitution `θ` of their scope, are of run time in `U_n`, and the observations of a term and an
-address are related by `S`.
-The destructors at the positions `i` where `rs i` is `R` are recursive, and their results are
-related by `R`, given rather than computed.
+address are related by `J`.
+The destructors at the positions `i` where `rs i` is `Q` are recursive, and their results are
+related by `Q`, given rather than computed.
 The Lean carries the closed substitution of the scope of the destructors, as the equality does.
 -/
 inductive RunDesRel (sig : Signature) (ι : Interpretation) (P : Program) (n : Nat)
@@ -317,7 +317,7 @@ inductive RunDesRel (sig : Signature) (ι : Interpretation) (P : Program) (n : N
 
 /--
 The canonical type `v` of a field, or of the result of a destructor, is a type of a sort that `U_n`
-bounds, whose closed terms are related at run time by `R`.
+bounds, whose closed terms are related at run time by `Q`.
 RFC: `\mathsf{rt}_\Downarrow`
 -/
 inductive RunFieldRel (sig : Signature) (ι : Interpretation) (P : Program) (n : Nat)
@@ -337,7 +337,7 @@ inductive RunFieldRel (sig : Signature) (ι : Interpretation) (P : Program) (n :
 
 /--
 `rt(U_n)[λ]`: the closed type `A`, whose nesting is `λ`, is a type of a sort that `U_n` bounds,
-whose closed terms are related at run time by `R`, where the nesting gives, at each of its
+whose closed terms are related at run time by `Q`, where the nesting gives, at each of its
 positions, the closed instance of a type of a block and the relation of run time of its terms, given
 rather than computed.
 -/
@@ -393,7 +393,7 @@ inductive RunNestRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
 /--
 `rt_D(U_n)[Λ]` for the destructors: the destructors `d̄` of the codata type `D`, none of which is
 recursive, at the closed substitution `θ` of their scope, are of run time in `U_n`, and the
-observations of a term and an address are related by `S`, where `ν` gives the nestings of the
+observations of a term and an address are related by `J`, where `Λ` gives the nestings of the
 variables of their scope, those of the arguments of the parameters.
 The destructors after a destructor whose result has a position do not depend on it, as those after a
 recursive destructor, and the relation does not read the equality of its observation, which the

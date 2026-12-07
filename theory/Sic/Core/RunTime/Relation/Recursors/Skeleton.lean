@@ -7,7 +7,7 @@ import Sic.Core.Meaning.Uniqueness.Per
 /-!
 # Run Time of the Nested Results of an Erased Recursor
 
-This module states the relation of run time of the recursive result of a nested field, `n.Ξ`, when
+This module states the relation of run time of the recursive result of a nested field, `b.Ξ`, when
 the recursor is of the multiplicity `0`: the recursor then runs on the term of the skeleton of its
 type, whose nested fields are `↯`, and the corecursor of the shape observes no field, since the
 result of each of its branches is the recursor on the term of the skeleton of its motive, or the

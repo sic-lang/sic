@@ -60,7 +60,7 @@ variable {Γ : Scope} {hΓ : Γ.FirstOrder} {ctx : Context 0 Γ} {decl : TypeDec
   {ls : List (Level 0)} {ps : List Grade} {hqp : Instance.AsMany decl.sorts decl.grades qs ps}
   {hl : ls.length = decl.levels}
   {as : InstanceArgs 0 Γ decl.scope} {r ς χ' : Grade} {Cs : Motives 0 Γ} {us : Branches 0 Γ}
-  {χ : GradeVector Γ.length} {δs : Nat → GradeVector Γ.length} {gs : Nat → Nat → Grade}
+  {δ : GradeVector Γ.length} {δs : Nat → GradeVector Γ.length} {gs : Nat → Nat → Grade}
   {κ : Universe 0}
 
 /-- The branches of a recursor are valid at run time, in every environment that binds their scope
@@ -87,7 +87,7 @@ def RunValidBranches (sig : Signature) (ι : Interpretation) (P : Program) (hΓ 
       ((C'.atCtor T'.name qs ls ps as con.name (con.params hqp.inst)).rename
         (Ren.weakenN _))
 
-/-- The premises `hRs`, `hctx`, `hsorts`, `hrec`, `hg` and `hχ` of the relation of run time of a
+/-- The premises `hRs`, `hctx`, `hsorts`, `hrec`, `hg` and `hδ` of the relation of run time of a
 recursor, `(rec▶)`, in the meaning at levels without variables.
 The premises on the motives and on the branches are those of `ValidRecursorPremises`, and the
 validity of the branches at run time is `RunValidBranches`. -/
@@ -95,7 +95,7 @@ structure RunRecursorPremises (sig : Signature) (ι : Interpretation) (ctx : Con
     (decl : TypeDeclaration) (qs : List Quality) (ls : List (Level 0)) (ps : List Grade)
     (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls.length = decl.levels)
     (as : InstanceArgs 0 Γ decl.scope) (r ς χ' : Grade) (κ : Universe 0) (Cs : Motives 0 Γ)
-    (us : Branches 0 Γ) (χ : GradeVector Γ.length) (δs : Nat → GradeVector Γ.length)
+    (us : Branches 0 Γ) (δ : GradeVector Γ.length) (δs : Nat → GradeVector Γ.length)
     (gs : Nat → Nat → Grade)
     (Rs : (con : Constructor decl.sorts decl.grades decl.levels decl.scope) →
       Telescope 0 (Γ.extend (con.params hqp.inst).length)
@@ -129,12 +129,12 @@ structure RunRecursorPremises (sig : Signature) (ι : Interpretation) (ctx : Con
     r * p.usage ≤ gs i l +
       (Telescope.resultGrades ((con.fields hqp.inst).nest decl.names)
         (List.zipWith (· * ·) (us.grades i) (πs i)) l) * r
-  /-- `hχ`: the grades `δs` of each branch, with those of its recursive results, bound `χ`. -/
+  /-- `hδ`: the grades `δs` of each branch, with those of its recursive results, bound `δ`. -/
   bound : ∀ i j T' con, decl.cases[i]? = some (j, T', con) →
-    χ ≤ᶜ δs i +ᶜ Telescope.resultSum
+    δ ≤ᶜ δs i +ᶜ Telescope.resultSum
       (Telescope.resultGrades ((con.fields hqp.inst).nest decl.names)
         (List.zipWith (· * ·) (us.grades i) (πs i)))
-      ((con.fields hqp.inst).nest decl.names) ·ᶜ χ
+      ((con.fields hqp.inst).nest decl.names) ·ᶜ δ
 
 /-! ## Motives of a Block
 
@@ -202,11 +202,11 @@ theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     {Rs : (con : Constructor decl.sorts decl.grades decl.levels decl.scope) →
       Telescope 0 (Γ.extend (con.params hqp.inst).length)
         (con.nestResultParams hqp.inst decl.names)} {πs : Nat → List Grade}
-    (hrp : RunRecursorPremises sig ι ctx decl qs ls ps hqp hl as r ς χ' κ Cs us χ δs gs Rs πs)
+    (hrp : RunRecursorPremises sig ι ctx decl qs ls ps hqp hl as r ς χ' κ Cs us δ δs gs Rs πs)
     (husr : RunValidBranches sig ι P hΓ ctx decl qs ls ps hqp hl as Cs us δs gs Rs)
     (hs : (decl.sort hqp.inst).quality = .type) {σ : Subst 0 [] Γ} {H : Heap}
     {E V : List Nat} (hσ : EqSubst sig ι ctx σ σ) (hEV : H.Binds E V)
-    (hE : RunsAsSubst sig ι P H ctx χ σ V) {m : Nat} (g : TargetRen m Γ.length) (E' : List Nat)
+    (hE : RunsAsSubst sig ι P H ctx δ σ V) {m : Nat} (g : TargetRen m Γ.length) (E' : List Nat)
     (hgE : ∀ x : Fin Γ.length, E'[(g x : Nat)]? = E[(x : Nat)]?)
     {i j : Nat} {T' : DataType decl.sorts decl.grades decl.levels decl.scope}
     {con : Constructor decl.sorts decl.grades decl.levels decl.scope}
@@ -273,7 +273,7 @@ theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         RunsAs sig ι P H₃
           (.recursor r ς χ' T'.name qs ls ps (as.subst σ) w κ (Cs.subst σ) (us.subst σ))
           v ((C'.subst (Subst.lift σ)).subst₀ (Subst₀.single w)) := by
-  have ⟨hRs, hctx, hsorts, hrec, hg, hχ⟩ := hrp
+  have ⟨hRs, hctx, hsorts, hrec, hg, hδ⟩ := hrp
   obtain ⟨hCs, hCv, hus⟩ := hprem
   obtain ⟨hdecl, hT, rfl⟩ := id h
   have hnd : decl.names.Nodup := hd.nodup hdecl
@@ -388,9 +388,9 @@ theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     hrs' hEq (hsorts i j T' con hi _ hθ) hQ ϖ₀ H' (List.prefix_refl _) g E' hgE
   have hEqbr := (EqSubst.append_append_iff _ (Rs con) _ _ _ _).2 ⟨hθ, hEq⟩
   have hχi : RunsAsSubst sig ι P H₂ ctx (δs i) σ V :=
-    RunsAsSubst.of_counted ctx (fun x hδ => (by decide : ∀ c d x : Grade,
+    RunsAsSubst.of_counted ctx (fun x hx => (by decide : ∀ c d x : Grade,
         c ≤ d + x → d ∉ Mode.oneOne.erased → c ∉ Mode.oneOne.erased) _ _ _
-        (hχ i j T' con hi x) hδ) (hE.mono hd (hH'.trans hH₂))
+        (hδ i j T' con hi x) hx) (hE.mono hd (hH'.trans hH₂))
   have hfa₂ : RunsAsArgs sig ι P H₂ (gs i) ts bs
       ((con.fieldsAt hqp.inst (ls.getFin hl) as).subst σ) := by
     rw [Constructor.fieldsAt_subst]

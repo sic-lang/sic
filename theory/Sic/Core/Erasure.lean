@@ -55,8 +55,8 @@ theorem Var.mem {Γ : Scope} {e : Scope.Entry} : Var Γ e → e ∈ Γ
   | .zero => List.mem_cons_self
   | .succ x => List.mem_cons_of_mem _ x.mem
 
-/-- `k`: the resumption of a branch of a corecursor of the target language.
-RFC: `\mathsf{syntax}_k` -/
+/-- `ϰ`: the resumption of a branch of a corecursor of the target language.
+RFC: `\mathsf{syntax}_\varkappa` -/
 inductive Resumption where
   /-- `⊥`: the destructor of the branch is not recursive. -/
   | none
@@ -67,10 +67,10 @@ inductive Resumption where
   a grade in the erased set, so that its new state is not read. -/
   | erased (n : Nat)
 
-/-- `k₁ ⊑ k₂`: a resumption is less defined than another, itself or, for an erased state, the
+/-- `ϰ₁ ⊑ ϰ₂`: a resumption is less defined than another, itself or, for an erased state, the
 resumption that unpacks a state of as many entries. -/
-def Resumption.LessDefined (k₁ k₂ : Resumption) : Prop :=
-  k₁ = k₂ ∨ ∃ n, k₁ = .erased n ∧ k₂ = .unpack n
+def Resumption.LessDefined (ϰ₁ ϰ₂ : Resumption) : Prop :=
+  ϰ₁ = ϰ₂ ∨ ∃ n, ϰ₁ = .erased n ∧ ϰ₂ = .unpack n
 
 /-- The resumption of a branch whose destructor resumes, when it is recursive, a state of `n`
 entries, erased when `e` holds. -/
@@ -137,7 +137,7 @@ inductive Target : Nat → Type where
   its entry, with a branch for each destructor, in order. -/
   | corec {n : Nat} (Ms : Targets n) (Ns : TargetCorecBranches n) : Target n
 
-/-- `M̄ = (M₁ ▶ π₁ ◀ ϱ₁, …, Mₐ ▶ πₐ ◀ ϱₐ)`: terms of the target language, the first one first, each
+/-- `M̄ = (M₁ ▶ π₁ ◀ ϱ₁, …, Mₙ ▶ πₙ ◀ ϱₙ)`: terms of the target language, the first one first, each
 stored at the multiplicity `π` of the position that holds its value, a field, an argument or an
 entry of a state, which bounds the uses of the value through this position, and with the requirement
 `ϱ` of the position on the ownership of the value, at run time.
@@ -149,9 +149,9 @@ inductive Targets : Nat → Type where
   | cons {n : Nat} (π ϱ : Multiplicity) (M : Target n) (Ms : Targets n) : Targets n
 
 /-- `N̄`: the branches of a recursor of the target language, in order.
-The branch `(x̄ ▶ π̄ ◀ κ̄; ȳ ▶ π̄' ← w̄). N` is a term over a new variable for each of the `a`
+The branch `(x̄ ▶ π̄ ◀ χ̄; ȳ ▶ π̄' ← w̄). N` is a term over a new variable for each of the `a`
 fields and of the `b` recursive results, of the multiplicities `π̄` and `π̄'` at run time, each
-variable of a field with the coefficient `κ` of its ownership, which multiplies the ownership of the
+variable of a field with the coefficient `χ` of its ownership, which multiplies the ownership of the
 term of the recursor, at run time, and `w̄` gives, for each recursive result, the result that it
 computes: the recursor on a recursive field, the corecursor of a lifting on a nested field, with its
 shape, or nothing when the result is erased.
@@ -159,22 +159,22 @@ RFC: `\mathsf{syntax}_{\bar N}` -/
 inductive TargetBranches : Nat → Type where
   /-- `()`. -/
   | nil {n : Nat} : TargetBranches n
-  /-- `((x̄ ▶ π̄ ◀ κ̄; ȳ ▶ π̄' ← w̄). N, N̄)`. -/
+  /-- `((x̄ ▶ π̄ ◀ χ̄; ȳ ▶ π̄' ← w̄). N, N̄)`. -/
   | cons {n : Nat} (a b : Nat) (πs κs : Fin a → Multiplicity) (πs' : Fin b → Multiplicity)
       (ks : Fin b → RecursiveResult) (N : Target (n + (a + b))) (Ns : TargetBranches n) :
       TargetBranches n
 
 /-- `P̄`: the branches of a corecursor of the target language, in order.
-The branch `(ȳ ▶ π̄ ◀ ϱ̄; z̄ ▶ π̄' ◀ ϱ̄' ↻ k ◀ ψ ◀ ς). P` is a term over a new variable for each of
+The branch `(ȳ ▶ π̄ ◀ ϱ̄; z̄ ▶ π̄' ◀ ϱ̄' ↻ ϰ ◀ ψ ◀ ς). P` is a term over a new variable for each of
 the `b` entries of the state and of the `c` arguments, of the multiplicities `π̄` and `π̄'` and of
-the requirements `ϱ̄` and `ϱ̄'` of their entries at run time, `k` is its resumption, `ψ` the
+the requirements `ϱ̄` and `ϱ̄'` of their entries at run time, `ϰ` is its resumption, `ψ` the
 ownership of the result of its destructor and `ς` the ownership that its destructor requires of the
 value that it observes, at run time.
 RFC: `\mathsf{syntax}_{\bar P}` -/
 inductive TargetCorecBranches : Nat → Type where
   /-- `()`. -/
   | nil {n : Nat} : TargetCorecBranches n
-  /-- `((ȳ ▶ π̄ ◀ ϱ̄; z̄ ▶ π̄' ◀ ϱ̄' ↻ k ◀ ψ ◀ ς). P, P̄)`. -/
+  /-- `((ȳ ▶ π̄ ◀ ϱ̄; z̄ ▶ π̄' ◀ ϱ̄' ↻ ϰ ◀ ψ ◀ ς). P, P̄)`. -/
   | cons {n : Nat} (o : Resumption) (b c : Nat) (πs ϱs : Fin b → Multiplicity)
       (πs' ϱs' : Fin c → Multiplicity) (ψ : ResultOwnership Multiplicity c) (ς : Multiplicity)
       (N : Target (n + (b + c))) (Ns : TargetCorecBranches n) : TargetCorecBranches n
@@ -350,7 +350,7 @@ inductive TargetBranches.LessDefined : {n : Nat} → TargetBranches n → Target
   /-- `()`.
   RFC: `{\sqsubseteq}_{\bar N}.\varepsilon` -/
   | nil {n : Nat} : TargetBranches.LessDefined (n := n) .nil .nil
-  /-- `((x̄ ▶ π̄ ◀ κ̄; ȳ ▶ π̄' ← w̄₁). M, M̄) ⊑ ((x̄ ▶ π̄ ◀ κ̄; ȳ ▶ π̄' ← w̄₂). N, N̄)`, where each
+  /-- `((x̄ ▶ π̄ ◀ χ̄; ȳ ▶ π̄' ← w̄₁). M, M̄) ⊑ ((x̄ ▶ π̄ ◀ χ̄; ȳ ▶ π̄' ← w̄₂). N, N̄)`, where each
   recursive result of `w̄₁` is not computed or has the field it has in `w̄₂`.
   RFC: `{\sqsubseteq}_{\bar N}.{,}` -/
   | cons {n a b : Nat} {πs κs : Fin a → Multiplicity} {πs' : Fin b → Multiplicity}
@@ -365,8 +365,8 @@ inductive TargetCorecBranches.LessDefined :
   /-- `()`.
   RFC: `{\sqsubseteq}_{\bar P}.\varepsilon` -/
   | nil {n : Nat} : TargetCorecBranches.LessDefined (n := n) .nil .nil
-  /-- `((ȳ ▶ π̄ ◀ ϱ̄; z̄ ▶ π̄' ◀ ϱ̄' ↻ k₁ ◀ ψ). P₁, P̄₁) ⊑
-  ((ȳ ▶ π̄ ◀ ϱ̄; z̄ ▶ π̄' ◀ ϱ̄' ↻ k₂ ◀ ψ). P₂, P̄₂)`.
+  /-- `((ȳ ▶ π̄ ◀ ϱ̄; z̄ ▶ π̄' ◀ ϱ̄' ↻ ϰ₁ ◀ ψ). P₁, P̄₁) ⊑
+  ((ȳ ▶ π̄ ◀ ϱ̄; z̄ ▶ π̄' ◀ ϱ̄' ↻ ϰ₂ ◀ ψ). P₂, P̄₂)`.
   RFC: `{\sqsubseteq}_{\bar P}.{,}` -/
   | cons {n : Nat} {o₁ o₂ : Resumption} {b c : Nat} {πs ϱs : Fin b → Multiplicity}
       {πs' ϱs' : Fin c → Multiplicity} {ψ : ResultOwnership Multiplicity c} {ς : Multiplicity}
@@ -396,7 +396,7 @@ def States.arity {k : Nat} {Γ : Scope} (Ss : States k Γ) (j : Nat) : Option Na
   | some ⟨0, ps, _⟩ => some ps.length
   | _ => none
 
-/-- The terms `(M₁ ▶ π₁ ◀ ω, …, Mₐ ▶ πₐ ◀ ω)` of a list of terms and of their multiplicities, the
+/-- The terms `(M₁ ▶ π₁ ◀ ω, …, Mₖ ▶ πₖ ◀ ω)` of a list of terms and of their multiplicities, the
 first one first, each at the requirement `ω`, which states nothing. -/
 def Targets.ofList {n : Nat} : List (Multiplicity × Target n) → Targets n
   | [] => .nil
@@ -439,7 +439,7 @@ def Targets.requirements {n : Nat} : Targets n → List Multiplicity
   | .nil => []
   | .cons _ ϱ _ Ms => ϱ :: Ms.requirements
 
-/-- `π_l`: the multiplicity at run time of the variable of a field of grade `p` in a branch of a
+/-- `π_b`: the multiplicity at run time of the variable of a field of grade `q` in a branch of a
 recursor of grade `r`, given the recursive result that names the field, with its grade `e`: the uses
 at run time of the field that the recursor gives minus those of the recursion on the field, the
 least multiplicity that the usage allows the variable.
@@ -447,16 +447,16 @@ A field without grade, in a term that no declaration types, has `ω`, which stat
 RFC: `\mathsf{erase}_{\bar u}.\pi` -/
 def _root_.Sic.Grading.Grade.fieldMultiplicity (r : Grade) :
     Option Grade → Option (RecursiveResult × Grade) → Multiplicity
-  | some p, some (.field _, e) => (r * p).run - (e * r).run
-  | some p, some (.nested _ σ, e) => (r * p).run - e.run * (σ.factor * r.run)
-  | some p, some (.erased, _) | some p, none => (r * p).run
+  | some q, some (.field _, e) => (r * q).run - (e * r).run
+  | some q, some (.nested _ σ, e) => (r * q).run - e.run * (σ.factor * r.run)
+  | some q, some (.erased, _) | some q, none => (r * q).run
   | none, _ => .omega
 
-/-- `κ_l`: the coefficient at run time of the ownership of the variable of a field of the parameter
+/-- `χ_b`: the coefficient at run time of the ownership of the variable of a field of the parameter
 `p` in a branch of a recursor of grade `r`, which multiplies the ownership of the term of the
 recursor.
 A field without parameter, in a term that no declaration types, has `ω`, which states nothing.
-RFC: `\mathsf{erase}_{\bar u}.\kappa` -/
+RFC: `\mathsf{erase}_{\bar u}.\chi` -/
 def _root_.Sic.Grading.Grade.fieldCoefficient (r : Grade) : Option Parameter → Multiplicity
   | some p => (p.requirement * (r * p.usage)).run
   | none => .omega
@@ -541,9 +541,9 @@ def Terms.erase (sig : Signature) (S : Set Grade) [DecidablePred (· ∈ S)] {k 
     .cons p.usage.run p.requirement.run (if p.usage ∈ S then .erased else t.erase sig S hΓ)
       (ts.erase sig S hΓ ps)
 
-/-- `⌊ū⌋_{S, r, w̄̄, p̄̄}`: the erasure of the branches of a recursor of grade `r`, under their new
-variables, each with what computes each of its recursive results, in the recursive results `ws` of
-its constructor.
+/-- `⌊ū⌋_{S, r, w̄̄, q̄̄ ◀ r̄̄}`: the erasure of the branches of a recursor of grade `r`, under
+their new variables, each with what computes each of its recursive results, in the recursive results
+`ws` of its constructor.
 A result whose grade is in `S` is not computed, `⊥`, nor one that its constructor does not give, in
 a term that no declaration types.
 RFC: `\mathsf{erase}_{\bar u}` -/
@@ -561,10 +561,10 @@ def Branches.erase (sig : Signature) (S : Set Grade) [DecidablePred (· ∈ S)] 
       (Scope.length_extend_extend Γ a b ▸ u.erase sig S ((hΓ.extend a).extend b))
       (us.erase sig S hΓ r ws.tail fs.tail)
 
-/-- `⌊ḡ⌋_{S, p̄, k̄, q̄̄}`: the erasure of the branches of a corecursor, under their new variables,
-each at the grade `p` of its destructor in `ps`, with its resumption in `ks`.
-The variable of an entry of its state or of an argument of the grade `q` has the multiplicity
-`run(⌜11ᵐ ⊙ p⌝ · q)`, the grade that the usage gives it at run time, which is `0` when `p` has no
+/-- `⌊ḡ⌋_{S, p̄, ϰ̄, ō̄}`: the erasure of the branches of a corecursor, under their new variables,
+each at the grade `p` of its destructor in `p̄`, with its resumption in `ϰ̄`.
+The variable of an entry of its state or of an argument of the grade `o` has the multiplicity
+`run(⌜11ᵐ ⊙ p⌝ · o)`, the grade that the usage gives it at run time, which is `0` when `p` has no
 use at run time, since no observation then runs the branch.
 A branch without grade, or with non-uniform parameters, which the corecursors do not have, is
 erased, and states nothing of its variables, of its result and of the value that it observes.

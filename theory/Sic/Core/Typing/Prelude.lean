@@ -627,7 +627,7 @@ theorem EqTerm.pairRecursorBranch {Γ : Scope} {ctx : Context k Γ} (hpre : sig.
 
 /-! ## Unpacking
 
-A term `u` of the packing `⟨Θ⟩` of a telescope, unpacked into a term `b` over the variables of `Θ`,
+A term `t` of the packing `⟨Θ⟩` of a telescope, unpacked into a term `u` over the variables of `Θ`,
 by a recursor on each pair, then on the unit, with a motive that does not depend on the term
 unpacked, is typed, computes on the packing of arguments and is extensional. -/
 

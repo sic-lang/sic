@@ -7,8 +7,8 @@ public import Sic.Core.RunTime.Relation
 
 This module gives the closed substitutions of a context extended by a telescope at run time: a
 substitution of the context and its addresses, as a vector of grades requires, followed by arguments
-of the telescope related to their addresses at grades `g`, stand for the context extended by the
-telescope, its variables at the grades `g`, the addresses of the arguments, the last one first,
+of the telescope related to their addresses at grades `p̄`, stand for the context extended by the
+telescope, its variables at the grades `p̄`, the addresses of the arguments, the last one first,
 before those of the context.
 The branches of a recursor extend the context of the recursor by the fields of their constructor and
 by their recursive results, at the grades of their variables.

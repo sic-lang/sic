@@ -68,15 +68,15 @@ inductive HasEq (sig : Signature) (ι : Interpretation) (v : Term 0 []) (R : Ter
   RFC: `\mathsf{eq}_{\mathsf{false}}` -/
   | prop (n : Nat) (b : Prop) (h : (levelRel sig ι n).prop v b) (hR : ∀ t u, R t u ↔ b)
 
-/-- `®(v) = R`: `R` is the relation of run time of the terms of the closed canonical type `v`. -/
+/-- `®(v) = Q`: `Q` is the relation of run time of the terms of the closed canonical type `v`. -/
 inductive HasRun (sig : Signature) (ι : Interpretation) (P : Program) (v : Term 0 [])
-    (R : RunRel) : Prop where
+    (Q : RunRel) : Prop where
   /-- A type of the universe `U_n`.
   RFC: `\circledR_{\mathsf{type}}` -/
-  | univ (n : Nat) (h : (levelRel sig ι n).run P v R)
+  | univ (n : Nat) (h : (levelRel sig ι n).run P v Q)
   /-- A proposition of `Ω_n`, whose closed terms are related to every address.
   RFC: `\circledR_{\mathsf{prop}}` -/
-  | prop (n : Nat) (b : Prop) (h : (levelRel sig ι n).prop v b) (hR : ∀ H t a, R H t a)
+  | prop (n : Nat) (b : Prop) (h : (levelRel sig ι n).prop v b) (hR : ∀ H t a, Q H t a)
 
 /-- `(prop_v)`: `v` is a proposition, a term of a universe of propositions.
 RFC: `\mathsf{prop}_v` -/
@@ -162,7 +162,7 @@ def Subst.tail {k : Nat} {Γ Δ : Scope} {e : Scope.Entry} (σ : Subst k Γ (e :
   fun x => σ x.succ
 
 /--
-`(σ₁, σ₂) ∈ eq(Γ)`: `σ₁` and `σ₂` are equal closed substitutions of `Γ`.
+`(θ₁, θ₂) ∈ eq(Γ)`: `θ₁` and `θ₂` are equal closed substitutions of `Γ`.
 RFC: `\mathsf{eq}_\varepsilon`
 RFC: `\mathsf{eq}_x`
 RFC: `\mathsf{eq}_X`
@@ -395,86 +395,86 @@ def ValidFieldsΓ (sig : Signature) (ι : Interpretation) {Γ : Scope} {ps : Lis
 
 /-! ## Level Variables
 
-A hypothetical judgment holds when it holds at every value of its level variables, `(⊨_ρ)`. -/
+A hypothetical judgment holds when it holds at every value of its level variables, `(⊨_η)`. -/
 
-/-- `(⊨_ρ)`: `Σ ⊨ Γ`, for every value of the level variables.
-RFC: `\vDash_\rho` -/
+/-- `(⊨_η)`: `Σ ⊨ Γ`, for every value of the level variables.
+RFC: `\vDash_\eta` -/
 def ValidCtx (sig : Signature) (ι : Interpretation) {k : Nat} {Γ : Scope} (ctx : Context k Γ) :
     Prop :=
   ∀ ρ, ValidCtx₀ sig ι (ctx.atLevels ρ)
 
-/-- `(⊨_ρ)`: `Σ; Γ ⊨ A ≡ B`, for every value of the level variables.
-RFC: `\vDash_\rho` -/
+/-- `(⊨_η)`: `Σ; Γ ⊨ A ≡ B`, for every value of the level variables.
+RFC: `\vDash_\eta` -/
 def ValidEqType (sig : Signature) (ι : Interpretation) {k : Nat} {Γ : Scope} (ctx : Context k Γ)
     (A B : Term k Γ) : Prop :=
   ∀ ρ, ValidEqTypeΓ sig ι (ctx.atLevels ρ) (A.atLevels ρ) (B.atLevels ρ)
 
-/-- `(⊨_ρ)`: `Σ; Γ ⊨ A`, for every value of the level variables.
-RFC: `\vDash_\rho` -/
+/-- `(⊨_η)`: `Σ; Γ ⊨ A`, for every value of the level variables.
+RFC: `\vDash_\eta` -/
 def ValidType (sig : Signature) (ι : Interpretation) {k : Nat} {Γ : Scope} (ctx : Context k Γ)
     (A : Term k Γ) : Prop :=
   ∀ ρ, ValidTypeΓ sig ι (ctx.atLevels ρ) (A.atLevels ρ)
 
-/-- `(⊨_ρ)`: `Σ; Γ ⊨ t ≡ u : A`, for every value of the level variables.
-RFC: `\vDash_\rho` -/
+/-- `(⊨_η)`: `Σ; Γ ⊨ t ≡ u : A`, for every value of the level variables.
+RFC: `\vDash_\eta` -/
 def ValidEqTerm (sig : Signature) (ι : Interpretation) {k : Nat} {Γ : Scope} (ctx : Context k Γ)
     (t u A : Term k Γ) : Prop :=
   ∀ ρ, ValidEqTermΓ sig ι (ctx.atLevels ρ) (t.atLevels ρ) (u.atLevels ρ) (A.atLevels ρ)
 
-/-- `(⊨_ρ)`: `Σ; Γ ⊨ t : A`, for every value of the level variables.
-RFC: `\vDash_\rho` -/
+/-- `(⊨_η)`: `Σ; Γ ⊨ t : A`, for every value of the level variables.
+RFC: `\vDash_\eta` -/
 def ValidTerm (sig : Signature) (ι : Interpretation) {k : Nat} {Γ : Scope} (ctx : Context k Γ)
     (t A : Term k Γ) : Prop :=
   ∀ ρ, ValidTermΓ sig ι (ctx.atLevels ρ) (t.atLevels ρ) (A.atLevels ρ)
 
-/-- `(⊨_ρ)`: `Σ; Γ ⊨ t̄ ≡ ū : Θ`, for every value of the level variables.
-RFC: `\vDash_\rho` -/
+/-- `(⊨_η)`: `Σ; Γ ⊨ t̄ ≡ ū : Θ`, for every value of the level variables.
+RFC: `\vDash_\eta` -/
 def ValidEqArgs (sig : Signature) (ι : Interpretation) {k : Nat} {Γ : Scope} {ps : List Parameter}
     (ctx : Context k Γ) (ts us : Args k Γ ps) (Θ : Telescope k Γ ps) : Prop :=
   ∀ ρ, ValidEqArgsΓ sig ι (ctx.atLevels ρ) (ts.atLevels ρ) (us.atLevels ρ) (Θ.atLevels ρ)
 
-/-- `(⊨_ρ)`: `Σ; Γ ⊨ t̄ : Θ`, for every value of the level variables.
-RFC: `\vDash_\rho` -/
+/-- `(⊨_η)`: `Σ; Γ ⊨ t̄ : Θ`, for every value of the level variables.
+RFC: `\vDash_\eta` -/
 def ValidArgs (sig : Signature) (ι : Interpretation) {k : Nat} {Γ : Scope} {ps : List Parameter}
     (ctx : Context k Γ) (ts : Args k Γ ps) (Θ : Telescope k Γ ps) : Prop :=
   ∀ ρ, ValidArgsΓ sig ι (ctx.atLevels ρ) (ts.atLevels ρ) (Θ.atLevels ρ)
 
-/-- `(⊨_ρ)`: `Σ; Γ ⊨ ā₁ ≡ ā₂ : Δ`, for every value of the level variables.
-RFC: `\vDash_\rho` -/
+/-- `(⊨_η)`: `Σ; Γ ⊨ ā₁ ≡ ā₂ : Δ`, for every value of the level variables.
+RFC: `\vDash_\eta` -/
 def ValidEqInstanceArgs (sig : Signature) (ι : Interpretation) {k : Nat} {Γ Δ : Scope}
     (ctx : Context k Γ) (as₁ as₂ : InstanceArgs k Γ Δ) (params : Context k Δ) : Prop :=
   ∀ ρ, ValidEqInstanceArgsΓ sig ι (ctx.atLevels ρ) (as₁.atLevels ρ) (as₂.atLevels ρ)
     (params.atLevels ρ)
 
-/-- `(⊨_ρ)`: `Σ; Γ ⊨ ā : Δ`, for every value of the level variables.
-RFC: `\vDash_\rho` -/
+/-- `(⊨_η)`: `Σ; Γ ⊨ ā : Δ`, for every value of the level variables.
+RFC: `\vDash_\eta` -/
 def ValidInstanceArgs (sig : Signature) (ι : Interpretation) {k : Nat} {Γ Δ : Scope}
     (ctx : Context k Γ) (as : InstanceArgs k Γ Δ) (params : Context k Δ) : Prop :=
   ∀ ρ, ValidInstanceArgsΓ sig ι (ctx.atLevels ρ) (as.atLevels ρ) (params.atLevels ρ)
 
-/-- `(⊨_ρ)`: `Σ; Γ ⊨ Θ₁ ≡ Θ₂ : κ`, for every value of the level variables.
-RFC: `\vDash_\rho` -/
+/-- `(⊨_η)`: `Σ; Γ ⊨ Θ₁ ≡ Θ₂ : κ`, for every value of the level variables.
+RFC: `\vDash_\eta` -/
 def ValidEqTelescope (sig : Signature) (ι : Interpretation) {k : Nat} {Γ : Scope}
     {ps : List Parameter} (ctx : Context k Γ) (Θ₁ Θ₂ : Telescope k Γ ps) (κ : Universe k) : Prop :=
   ∀ ρ, ValidEqTelescopeΓ sig ι (ctx.atLevels ρ) (Θ₁.atLevels ρ) (Θ₂.atLevels ρ) (κ.atLevels ρ)
 
-/-- `(⊨_ρ)`: `Σ; Γ ⊨ Θ : κ`, for every value of the level variables.
-RFC: `\vDash_\rho` -/
+/-- `(⊨_η)`: `Σ; Γ ⊨ Θ : κ`, for every value of the level variables.
+RFC: `\vDash_\eta` -/
 def ValidTelescope (sig : Signature) (ι : Interpretation) {k : Nat} {Γ : Scope}
     {ps : List Parameter} (ctx : Context k Γ) (Θ : Telescope k Γ ps) (κ : Universe k) : Prop :=
   ∀ ρ, ValidTelescopeΓ sig ι (ctx.atLevels ρ) (Θ.atLevels ρ) (κ.atLevels ρ)
 
-/-- `(⊨_ρ)`: `Σ; Γ ⊨_𝒟 d̄ : κ` for the destructors of a codata type, for every value of the level
+/-- `(⊨_η)`: `Σ; Γ ⊨_𝒟 d̄ : κ` for the destructors of a codata type, for every value of the level
 variables.
-RFC: `\vDash_\rho` -/
+RFC: `\vDash_\eta` -/
 def ValidDestructors (sig : Signature) (ι : Interpretation) {k : Nat} {Γ : Scope}
     {ns : List Name} (ctx : Context k Γ) (inst : Name → Term k Γ) (rs : Nat → Option Name)
     (nested : Nat → Bool) (ds : Destructors k Γ ns) (κ : Universe k) : Prop :=
   ∀ ρ, ValidDestructorsΓ sig ι (ctx.atLevels ρ) (fun D => (inst D).atLevels ρ) rs nested
     (ds.atLevels ρ) (κ.atLevels ρ)
 
-/-- `(⊨_ρ)`: `Σ; Γ ⊨ Θ : κ` for the fields of a constructor, for every value of the level variables.
-RFC: `\vDash_\rho` -/
+/-- `(⊨_η)`: `Σ; Γ ⊨ Θ : κ` for the fields of a constructor, for every value of the level variables.
+RFC: `\vDash_\eta` -/
 def ValidFields (sig : Signature) (ι : Interpretation) {k : Nat} {Γ : Scope} {ps : List Parameter}
     (ctx : Context k Γ) (names : List Name) (inst : Name → Term k Γ) (rs : Nat → Nest Name)
     (Θ : Telescope k Γ ps) (κ : Universe k) : Prop :=
@@ -486,7 +486,7 @@ def ValidFields (sig : Signature) (ι : Interpretation) {k : Nat} {Γ : Scope} {
 A signature is meaningful when its names are distinct and each of its entries is meaningful in the
 whole signature. -/
 
-/-- `Σ ⊨ D`: the type declaration `D` is meaningful in the signature `Σ`, by `(⊨data)` for a block
+/-- `Σ ⊨ 𝒟`: the type declaration `𝒟` is meaningful in the signature `Σ`, by `(⊨data)` for a block
 of data types and by `(⊨codata)` for a block of codata types.
 The meaning ignores the grades, and the names of the constructors and of the destructors, distinct,
 are those of the signature.
@@ -504,7 +504,7 @@ def ValidTypeDeclaration (sig : Signature) (ι : Interpretation) (decl : TypeDec
         ((T.body I).recursionAt decl.names)
         ((T.body I).nestedAt (Nesting.ofPositive T.positive)) (T.body I) (decl.sort I)
 
-/-- `Σ ⊨ e`: the entry `e` is meaningful in the signature `Σ`. -/
+/-- `Σ ⊨ ℰ`: the entry `ℰ` is meaningful in the signature `Σ`. -/
 def ValidEntry (sig : Signature) (ι : Interpretation) : Entry → Prop
   | .typeDeclaration decl => ValidTypeDeclaration sig ι decl
   | .constantDefinition d => ValidConstantDefinition sig ι d

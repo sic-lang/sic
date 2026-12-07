@@ -287,22 +287,22 @@ not lifted has no position, so that an argument in which no variable lifted occu
 It stays a lifting instantiated under new entries of both scopes. -/
 
 /-- The lifting `ρ'` is the lifting `ρ` instantiated by `θ` in the scope that it lifts and by `θ'`
-in the scope in which it lifts it, where `ν` gives the nestings of the variables of `ρ`. -/
+in the scope in which it lifts it, where `Λ` gives the nestings of the variables of `ρ`. -/
 structure Lifting.Instantiates (sig : Signature) (v : Lifting.Variables) {Γ' Γ Δ' Δ : Scope}
     (θ : Subst k Γ Δ) (θ' : Subst k Γ' Δ') (ρ : Lifting k Δ' Δ) (ρ' : Lifting k Γ' Γ)
-    (ν : Nesting Name Δ) : Prop where
+    (Λ : Nesting Name Δ) : Prop where
   /-- The substitutions commute with the renamings of the liftings. -/
   ren : ∀ {a} (x : Var Δ a), θ' (ρ.ren x) = (θ x).rename (Ren.liftN a.params.length ρ'.ren)
   /-- The lifting instantiated lifts no variable. -/
   motive' : ∀ {a} (x : Var Γ a), ρ'.motive x = none
   /-- A variable that is not lifted has no position. -/
-  plain : ∀ {a} (x : Var Δ a), ρ.motive x = none → ν x = .plain
+  plain : ∀ {a} (x : Var Δ a), ρ.motive x = none → Λ x = .plain
   /-- The motive of a variable lifted is given the abstraction for the variable, lifted. -/
   lifted : ∀ {a} (x : Var Δ a) (y : Var Δ' a.motive) (m : Lifting.Result k),
     ρ.motive x = some (y, m) →
     ∃ B' : Term k (.var :: Γ'.extend a.params.length),
       θ' y = Scope.extend_snoc Γ' a.params Lifting.termParam ▸ B' ∧
-        Term.Lifts sig v (ρ'.liftN a.params.length).weaken (ν x) (.var₀ .zero) (θ x) B' m
+        Term.Lifts sig v (ρ'.liftN a.params.length).weaken (Λ x) (.var₀ .zero) (θ x) B' m
 
 namespace Lifting.Instantiates
 

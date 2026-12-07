@@ -232,35 +232,35 @@ It is closed under them itself, and is a partial equivalence relation, when the 
 terms of the fields grows with the relations of the recursive fields, and inverts and composes them,
 by the strict positivity of their occurrences. -/
 
-/-- The equalities `S X c` of the fields of the constructors `c` of the data types `Ts` grow with
-the relations `X` of the recursive fields. -/
+/-- The equalities `G R c` of the fields of the constructors `c` of the data types `Ts` grow with
+the relations `R` of the recursive fields. -/
 def DataType.BlockMono {j g k : Nat} {Δ : Scope} (Ts : List (DataType j g k Δ))
-    (S : (Name → TermRel) → Constructor j g k Δ → FieldsRel) : Prop :=
-  ∀ X Y : Name → TermRel, (∀ D v w, X D v w → Y D v w) → ∀ T ∈ Ts,
-    ∀ c ∈ T.constructors, ∀ ts us, S X c ts us → S Y c ts us
+    (G : (Name → TermRel) → Constructor j g k Δ → FieldsRel) : Prop :=
+  ∀ R R' : Name → TermRel, (∀ D v w, R D v w → R' D v w) → ∀ T ∈ Ts,
+    ∀ c ∈ T.constructors, ∀ ts us, G R c ts us → G R' c ts us
 
-/-- The equalities `S B c` of the fields of the constructors `c` of the data types `Ts` grow with
-the truths `B` of the recursive fields. -/
+/-- The equalities `G b c` of the fields of the constructors `c` of the data types `Ts` grow with
+the truths `b` of the recursive fields. -/
 def DataType.BlockTruthMono {j g k : Nat} {Δ : Scope} (Ts : List (DataType j g k Δ))
-    (S : (Name → Prop) → Constructor j g k Δ → FieldsRel) : Prop :=
-  ∀ B B' : Name → Prop, (∀ D, B D → B' D) → ∀ T ∈ Ts,
-    ∀ c ∈ T.constructors, ∀ ts us, S B c ts us → S B' c ts us
+    (G : (Name → Prop) → Constructor j g k Δ → FieldsRel) : Prop :=
+  ∀ b b' : Name → Prop, (∀ D, b D → b' D) → ∀ T ∈ Ts,
+    ∀ c ∈ T.constructors, ∀ ts us, G b c ts us → G b' c ts us
 
-/-- The equalities `S X c` of the fields of the constructors `c` of the data types `Ts` are inverted
-by relations `Y` of the recursive fields that invert the relations `X`. -/
+/-- The equalities `G R c` of the fields of the constructors `c` of the data types `Ts` are inverted
+by relations `R'` of the recursive fields that invert the relations `R`. -/
 def DataType.BlockSymm {j g k : Nat} {Δ : Scope} (Ts : List (DataType j g k Δ))
-    (S : (Name → TermRel) → Constructor j g k Δ → FieldsRel) : Prop :=
-  ∀ X Y : Name → TermRel, (∀ D v w, X D v w → Y D w v) → ∀ T ∈ Ts,
-    ∀ c ∈ T.constructors, ∀ ts us, S X c ts us → S Y c us ts
+    (G : (Name → TermRel) → Constructor j g k Δ → FieldsRel) : Prop :=
+  ∀ R R' : Name → TermRel, (∀ D v w, R D v w → R' D w v) → ∀ T ∈ Ts,
+    ∀ c ∈ T.constructors, ∀ ts us, G R c ts us → G R' c us ts
 
-/-- The equalities `S X c` and `S Y c` of the fields of the constructors `c` of the data types `Ts`
-compose into `S Z c` by relations `Z` of the recursive fields that compose the relations `X` and `Y`
-and, unlike those of `CodataType.BlockTrans`, also contain the relations `X`. -/
+/-- The equalities `G R c` and `G R' c` of the fields of the constructors `c` of the data types `Ts`
+compose into `G R'' c` by relations `R''` of the recursive fields that compose the relations `R` and
+`R'` and, unlike those of `CodataType.BlockTrans`, also contain the relations `R`. -/
 def DataType.BlockTrans {j g k : Nat} {Δ : Scope} (Ts : List (DataType j g k Δ))
-    (S : (Name → TermRel) → Constructor j g k Δ → FieldsRel) : Prop :=
-  ∀ X Y Z : Name → TermRel, (∀ D u v w, X D u v → Y D v w → Z D u w) →
-    (∀ D u v, X D u v → Z D u v) → ∀ T ∈ Ts,
-    ∀ c ∈ T.constructors, ∀ ts us vs, S X c ts us → S Y c us vs → S Z c ts vs
+    (G : (Name → TermRel) → Constructor j g k Δ → FieldsRel) : Prop :=
+  ∀ R R' R'' : Name → TermRel, (∀ D u v w, R D u v → R' D v w → R'' D u w) →
+    (∀ D u v, R D u v → R'' D u v) → ∀ T ∈ Ts,
+    ∀ c ∈ T.constructors, ∀ ts us vs, G R c ts us → G R' c us vs → G R'' c ts vs
 
 section LeastFixedPoints
 
@@ -435,33 +435,34 @@ It is consistent with them itself, closed under them, and a partial equivalence 
 equality of the destructors grows with the relations of the recursive destructors, and inverts and
 composes them, by the strict positivity of their occurrences. -/
 
-/-- The equalities `S X T` of the destructors of the codata types `T` of `Ts` grow with the
-relations `X` of the recursive destructors. -/
+/-- The equalities `G R T` of the destructors of the codata types `T` of `Ts` grow with the
+relations `R` of the recursive destructors. -/
 def CodataType.BlockMono {j g k : Nat} {Δ : Scope} (Ts : List (CodataType j g k Δ))
-    (S : (Name → TermRel) → CodataType j g k Δ → ObsRel) : Prop :=
-  ∀ X Y : Name → TermRel, (∀ D v w, X D v w → Y D v w) → ∀ T ∈ Ts, ∀ o₁ o₂,
-    S X T o₁ o₂ → S Y T o₁ o₂
+    (G : (Name → TermRel) → CodataType j g k Δ → ObsRel) : Prop :=
+  ∀ R R' : Name → TermRel, (∀ D v w, R D v w → R' D v w) → ∀ T ∈ Ts, ∀ o₁ o₂,
+    G R T o₁ o₂ → G R' T o₁ o₂
 
-/-- The equalities `S B T` of the destructors of the codata types `T` of `Ts` grow with the truths
-`B` of the recursive destructors. -/
+/-- The equalities `G b T` of the destructors of the codata types `T` of `Ts` grow with the truths
+`b` of the recursive destructors. -/
 def CodataType.BlockTruthMono {j g k : Nat} {Δ : Scope} (Ts : List (CodataType j g k Δ))
-    (S : (Name → Prop) → CodataType j g k Δ → ObsRel) : Prop :=
-  ∀ B B' : Name → Prop, (∀ D, B D → B' D) → ∀ T ∈ Ts, ∀ o₁ o₂, S B T o₁ o₂ → S B' T o₁ o₂
+    (G : (Name → Prop) → CodataType j g k Δ → ObsRel) : Prop :=
+  ∀ b b' : Name → Prop, (∀ D, b D → b' D) → ∀ T ∈ Ts, ∀ o₁ o₂, G b T o₁ o₂ → G b' T o₁ o₂
 
-/-- The equalities `S X T` of the destructors of the codata types `T` of `Ts` are inverted into the
-equalities `S' Y T` by relations `Y` of the recursive destructors that invert the relations `X`. -/
+/-- The equalities `G R T` of the destructors of the codata types `T` of `Ts` are inverted into the
+equalities `G' R' T` by relations `R'` of the recursive destructors that invert the relations `R`.
+-/
 def CodataType.BlockSymm {j g k : Nat} {Δ : Scope} (Ts : List (CodataType j g k Δ))
-    (S S' : (Name → TermRel) → CodataType j g k Δ → ObsRel) : Prop :=
-  ∀ X Y : Name → TermRel, (∀ D v w, X D v w → Y D w v) → ∀ T ∈ Ts, ∀ o₁ o₂,
-    S X T o₁ o₂ → S' Y T o₂ o₁
+    (G G' : (Name → TermRel) → CodataType j g k Δ → ObsRel) : Prop :=
+  ∀ R R' : Name → TermRel, (∀ D v w, R D v w → R' D w v) → ∀ T ∈ Ts, ∀ o₁ o₂,
+    G R T o₁ o₂ → G' R' T o₂ o₁
 
-/-- The equalities `S X T` and `S' Y T` of the destructors of the codata types `T` of `Ts` compose
-into the equalities `S'' Z T` by relations `Z` of the recursive destructors that compose the
-relations `X` and `Y`. -/
+/-- The equalities `G R T` and `G' R' T` of the destructors of the codata types `T` of `Ts` compose
+into the equalities `G'' R'' T` by relations `R''` of the recursive destructors that compose the
+relations `R` and `R'`. -/
 def CodataType.BlockTrans {j g k : Nat} {Δ : Scope} (Ts : List (CodataType j g k Δ))
-    (S S' S'' : (Name → TermRel) → CodataType j g k Δ → ObsRel) : Prop :=
-  ∀ X Y Z : Name → TermRel, (∀ D u v w, X D u v → Y D v w → Z D u w) → ∀ T ∈ Ts,
-    ∀ o₁ o₂ o₃, S X T o₁ o₂ → S' Y T o₂ o₃ → S'' Z T o₁ o₃
+    (G G' G'' : (Name → TermRel) → CodataType j g k Δ → ObsRel) : Prop :=
+  ∀ R R' R'' : Name → TermRel, (∀ D u v w, R D u v → R' D v w → R'' D u w) → ∀ T ∈ Ts,
+    ∀ o₁ o₂ o₃, G R T o₁ o₂ → G' R' T o₂ o₃ → G'' R'' T o₁ o₃
 
 section GreatestFixedPoints
 
@@ -1798,7 +1799,8 @@ theorem FieldRel.atArgs_eq {sig : Signature} {ι : Interpretation} {n : Nat} (hd
     exact FieldRel.unique hd ih hF' _ _ hF
 
 /-- The equality of the terms of the types `A t̄` at the arguments `t̄` of a telescope, by the graph
-of the nestings at the nesting `τ`, indexed by the terms of the arguments. -/
+of the nestings at the nesting `λ`, indexed by the terms of the arguments.
+The binder `τ` stands for `λ`. -/
 def NestRel.atArgs (sig : Signature) (ι : Interpretation) (n : Nat) (sT s : Quality)
     (τ : Nest NestLeaf) {ps : List Parameter} (A : Args 0 [] ps → Term 0 []) :
     Terms 0 [] → TermRel :=

@@ -347,7 +347,7 @@ theorem Term.atCtor_rename_weaken {Γ Δ : Scope} (C : Term k Γ) (D : Name) (qs
 The recursor on a new variable gives the recursive result of a term of a type of the block. -/
 
 /-- `z. rec_{r; ς; χ} T z return C̄ : κ with ū`: the recursor of the instance `T = D.{s̄; l̄; p̄} ā`
-on a new variable `z`, the recursive result `f(D, z)` of a term `z` of the type `D` of the block
+on a new variable `z`, the recursive result `ℱ(D, z)` of a term `z` of the type `D` of the block
 that the computation of a recursor gives. -/
 def Term.recursorAt {Γ Δ : Scope} (r ς χ : Grade) (qs : List Quality) (ls : List (Level k))
     (ps : List Grade) (as : InstanceArgs k Γ Δ) (κ : Universe k) (Cs : Motives k Γ)

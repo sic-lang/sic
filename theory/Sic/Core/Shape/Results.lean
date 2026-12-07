@@ -84,32 +84,33 @@ the factor and the ownership of its motive, when the signature declares this lif
 abbrev Shape.Lookup : Type :=
   Name → List Quality → List Grade → List (Nat × Shape.Motive) → Option (Shape × Grade)
 
-/-- The shape of a variable whose nesting is `n`. -/
+/-- The shape of a variable whose nesting is `λ`. -/
 def Nest.motive : Nest Shape.Motive → Option Shape.Motive
   | .direct m => some m
   | _ => none
 
 mutual
 
-/-- The shape of the recursive result of a term of the type `A`, whose nesting is `n`, where
-`lookup` gives the shapes of the liftings, `block` the shapes of the types of the block and `ν`
+/-- The shape of the recursive result of a term of the type `A`, whose nesting is `λ`, where
+`lookup` gives the shapes of the liftings, `block` the shapes of the types of the block and `Λ`
 those of the variables lifted, as `Term.Lifts` lifts it.
+The binder `n` stands for `λ`.
 RFC: `\mathsf{shape}_A` -/
 def Term.shape (v : Lifting.Variables) (lookup : Shape.Lookup) (block : Name → Option Shape.Motive)
-    {Γ : Scope} (ν : Nesting Shape.Motive Γ) (n : Nest Name) : Term k Γ → Option Shape.Motive
-  | .var x _ => (ν x).motive
+    {Γ : Scope} (Λ : Nesting Shape.Motive Γ) (n : Nest Name) : Term k Γ → Option Shape.Motive
+  | .var x _ => (Λ x).motive
   | .inst D qs _ ps as =>
     match n with
     | .direct _ => block D
     | _ =>
-      match as.shapes v lookup block ν n.args with
+      match as.shapes v lookup block Λ n.args with
       | some (m :: ms) => (lookup D qs ps (m :: ms)).map fun σ => ⟨.lifting σ.1, σ.2, .linearLinear⟩
       | _ => none
   | _ => none
 termination_by structural A => A
 
 /-- The positions and the shapes of the arguments `ā` of an instance that are lifted, whose nestings
-are `ns`, the last one first, the first argument first, as `InstanceArgs.Lifts` lifts them.
+are `λ̄`, the last one first, the first argument first, as `InstanceArgs.Lifts` lifts them.
 The position of an argument is the number of the arguments before it.
 RFC: `\mathsf{shape}_{\bar a}` -/
 def InstanceArgs.shapes (v : Lifting.Variables) (lookup : Shape.Lookup)
@@ -132,7 +133,7 @@ The shape of a lifting is computed from the destructors that it lifts, entry by 
 signature. -/
 
 /-- The shape of the lifting of the type `D` whose destructors are `d̄`, checked in the mode `m`, on
-the axis `ax` of the grades, where `ν` gives the shapes of the variables lifted, and the meet of the
+the axis `ax` of the grades, where `Λ` gives the shapes of the variables lifted, and the meet of the
 grades of its destructors times the factors of their results, absent without destructor, as
 `Destructors.Lifts` and `Destructors.Factor` give them.
 The axis `β` of the grades is the function `ax : Grade → Multiplicity`, `Grade.run` or
@@ -144,9 +145,9 @@ def Destructors.shape (sig : Signature) (v : Lifting.Variables) (m : Mode)
     {Γ : Scope} → Nesting Shape.Motive Γ → {ns : List Name} → Destructors k Γ ns →
       Shape × Option Grade
   | _, _, [], .nil => (.nil, none)
-  | _, ν, d :: _, .cons (ps := ps) p _ ς₀ _ B ψ₀ ds =>
-    let rest := ds.shape sig v m ax lookup D (Nesting.lift ν)
-    match B.shape v lookup (fun _ => none) (Nesting.liftN ps.length ν) .plain with
+  | _, Λ, d :: _, .cons (ps := ps) p _ ς₀ _ B ψ₀ ds =>
+    let rest := ds.shape sig v m ax lookup D (Nesting.lift Λ)
+    match B.shape v lookup (fun _ => none) (Nesting.liftN ps.length Λ) .plain with
     | none => rest
     | some μ =>
       let p' := Lifting.resultGrade v.quality p

@@ -35,8 +35,8 @@ telescopes, each at its nestings. -/
 
 mutual
 
-/-- Two types have the same shape at the nesting `n`: the same declared types, at the same sorts and
-grades, along `n`. -/
+/-- Two types have the same shape at the nesting `λ`: the same declared types, at the same sorts and
+grades, along `λ`. -/
 inductive Term.Similar : {Γ : Scope} → Nest Name → Term k Γ → Term k Γ → Prop where
   /-- No position. -/
   | plain {Γ : Scope} {A₁ A₂ : Term k Γ} : Term.Similar .plain A₁ A₂
@@ -48,8 +48,8 @@ inductive Term.Similar : {Γ : Scope} → Nest Name → Term k Γ → Term k Γ 
       (h : InstanceArgs.Similar ns as₁ as₂) :
       Term.Similar (.inst ns) (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂)
 
-/-- The arguments of two instances have the same shape at the nestings `ns`, the last one first, and
-without position after those of `ns`. -/
+/-- The arguments of two instances have the same shape at the nestings `λ̄`, the last one first, and
+without position after those of `λ̄`. -/
 inductive InstanceArgs.Similar :
     {Γ Δ : Scope} → List (Nest Name) → InstanceArgs k Γ Δ → InstanceArgs k Γ Δ → Prop where
   /-- No argument. -/
@@ -62,7 +62,7 @@ inductive InstanceArgs.Similar :
 
 end
 
-/-- The types `Ā₁` and `Ā₂` of fields have the same shape, one by one, at the nestings `ns` of the
+/-- The types `Ā₁` and `Ā₂` of fields have the same shape, one by one, at the nestings `λ̄` of the
 fields. -/
 def Terms.Similar {Γ : Scope} : List (Nest Name) → Terms k Γ → Terms k Γ → Prop
   | ν :: ns, .cons A₁ As₁, .cons A₂ As₂ => Term.Similar ν A₁ A₂ ∧ Terms.Similar ns As₁ As₂
@@ -153,10 +153,10 @@ results of the destructors of an instance.
 A type at two substitutions that give the variables types of the same shape, at the nestings of
 these variables, has the same shape at its nesting. -/
 
-/-- Two substitutions give each variable abstractions of the same shape, at the nesting `ν` of the
-variable. -/
-def Subst.Similar {Γ Δ : Scope} (θ₁ θ₂ : Subst k Γ Δ) (ν : Nesting Name Δ) : Prop :=
-  ∀ {e : Scope.Entry} (x : Var Δ e), Term.Similar (ν x) (θ₁ x) (θ₂ x)
+/-- Two substitutions give each variable abstractions of the same shape, at the nesting `Λ(x)` of
+the variable. -/
+def Subst.Similar {Γ Δ : Scope} (θ₁ θ₂ : Subst k Γ Δ) (Λ : Nesting Name Δ) : Prop :=
+  ∀ {e : Scope.Entry} (x : Var Δ e), Term.Similar (Λ x) (θ₁ x) (θ₂ x)
 
 theorem Subst.Similar.lift {Γ Δ : Scope} {e₀ : Scope.Entry} {θ₁ θ₂ : Subst k Γ Δ}
     {ν : Nesting Name Δ} (h : Subst.Similar θ₁ θ₂ @ν) :

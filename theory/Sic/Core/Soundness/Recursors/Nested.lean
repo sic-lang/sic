@@ -376,10 +376,11 @@ def ResultLeaf (sig : Signature) (ι : Interpretation) (ρ₁ : Lifting 0 [] [])
     ValidEqTerm₀ sig ι ((φ₁ D).subst₀ (Subst₀.single a)) ((φ₂ D).subst₀ (Subst₀.single a'))
       (b.motive.subst₀ (Subst₀.single a))
 
-/-- The recursive results of the closed terms `t₁` and `t₂`, of the type `A₁`, whose nesting is `ν`,
+/-- The recursive results of the closed terms `t₁` and `t₂`, of the type `A₁`, whose nesting is `λ`,
 and of any type of the same shape, are equal terms of `A₁` lifted at `t₁`, when this type lifted is
 a type: `ρ₁` and `ρ₂` give the types of the block their motives, and `φ₁` and `φ₂` the results of
-the terms of these types, on each side. -/
+the terms of these types, on each side.
+The binder `ν` stands for `λ`. -/
 def ResultSoundAt (sig : Signature) (ι : Interpretation) (v : Lifting.Variables)
     (ρ₁ ρ₂ : Lifting 0 [] []) (φ₁ φ₂ : Name → Term 0 [.var]) (ν : Nest Name)
     (A₁ t₁ t₂ : Term 0 []) : Prop :=

@@ -34,22 +34,22 @@ The graph reads a type, or the destructors of a codata type, at two nestings, in
 level it bounds. -/
 
 /-- The graph of the nestings of run time at the level `n` reads two closed types, each at its
-nesting, with the same relation of run time of their terms, for the program `P`. -/
-def RunNestReads (sig : Signature) (ι : Interpretation) (P : Program) (n : Nat)
+nesting, with the same relation of run time of their terms, for the program `𝒫`. -/
+def RunNestReads (sig : Signature) (ι : Interpretation) (𝒫 : Program) (n : Nat)
     (τ₁ τ₂ : Nest RunNestLeaf) (A₁ A₂ : Term 0 []) : Prop :=
-  ∃ R, RunNestRel sig ι P n (fun m _ => levelRel sig ι m) τ₁ A₁ R ∧
-    RunNestRel sig ι P n (fun m _ => levelRel sig ι m) τ₂ A₂ R
+  ∃ R, RunNestRel sig ι 𝒫 n (fun m _ => levelRel sig ι m) τ₁ A₁ R ∧
+    RunNestRel sig ι 𝒫 n (fun m _ => levelRel sig ι m) τ₂ A₂ R
 
 /-- The graph of the nestings of run time at the level `n` reads the destructors of a codata type at
 two nestings of their scope and two closed substitutions, with the same relation of run time of the
-observations by them, for the program `P`, whatever the name of the type, which gives them their
+observations by them, for the program `𝒫`, whatever the name of the type, which gives them their
 cases. -/
-def RunNestDesReads (sig : Signature) (ι : Interpretation) (P : Program) (n : Nat) {Γ : Scope}
+def RunNestDesReads (sig : Signature) (ι : Interpretation) (𝒫 : Program) (n : Nat) {Γ : Scope}
     {ns : List Name} (ν₁ ν₂ : Nesting RunNestLeaf Γ) (ds : Destructors 0 Γ ns)
     (θ₁ θ₂ : Subst 0 [] Γ) : Prop :=
   ∀ D, (∀ d ∈ ns, ∃ i, sig.destructorCase D d = some i) →
-    ∃ S, RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D @ν₁ ds @θ₁ S ∧
-      RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D @ν₂ ds @θ₂ S
+    ∃ S, RunNestDesRel sig ι 𝒫 n (fun m _ => levelRel sig ι m) D @ν₁ ds @θ₁ S ∧
+      RunNestDesRel sig ι 𝒫 n (fun m _ => levelRel sig ι m) D @ν₂ ds @θ₂ S
 
 /-- The sorts in which the graph of the nestings of run time at the level `n` reads. -/
 def RunNestReadsOk (n : Nat) (_ : Unit) (κ : Universe 0) : Prop :=
@@ -230,15 +230,15 @@ The relation of run time of its terms is then the same at two substitutions, as 
 nested field of a block asks, for each program and whatever the relations given at its positions.
 -/
 
-/-- The reading of the graph of the nestings of run time at the level `n`, for the program `P`. -/
-def runNestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (P : Program)
+/-- The reading of the graph of the nestings of run time at the level `n`, for the program `𝒫`. -/
+def runNestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (𝒫 : Program)
     (n : Nat) : Reading sig ι RunNestLeaf Unit where
-  rd _ := RunNestReads sig ι P n
-  dr _ := @RunNestDesReads sig ι P n
+  rd _ := RunNestReads sig ι 𝒫 n
+  dr _ := @RunNestDesReads sig ι 𝒫 n
   ok := RunNestReadsOk n
   plain := fun hn hκ h => by
     obtain ⟨w₁, w₂, R, hc₁, hc₂, hR₁, hR₂⟩ :=
-      h.runFieldRel P (Nat.le_trans (hκ.2 Fin.elim0) hn)
+      h.runFieldRel 𝒫 (Nat.le_trans (hκ.2 Fin.elim0) hn)
     exact ⟨R, .plain hc₁ hR₁, .plain hc₂ hR₂⟩
   nil := fun _ _ => ⟨fun _ _ _ => True, .nil, .nil⟩
   plain_head := RunNestDesReads.of_plain_head hd

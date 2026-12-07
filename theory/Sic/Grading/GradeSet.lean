@@ -32,12 +32,12 @@ recursion of the data and codata types takes over all the shapes of a term. -/
 
 namespace Grade
 
-/-- `g` is the greatest lower bound of the set `S` of grades, written `⋀ S`.
+/-- `q` is the greatest lower bound of the set `S` of grades, written `⋀ S`.
 RFC: `\textstyle\bigwedge_p`
 
 ADE: [`Greatest-lower-bound`][ADE], in `Graded/Modality.agda`. -/
-def IsGLB (S : Set Grade) (g : Grade) : Prop :=
-  (∀ p, p ∈ S → g ≤ p) ∧ ∀ r, (∀ p, p ∈ S → r ≤ p) → r ≤ g
+def IsGLB (S : Set Grade) (q : Grade) : Prop :=
+  (∀ p, p ∈ S → q ≤ p) ∧ ∀ r, (∀ p, p ∈ S → r ≤ p) → r ≤ q
 
 /-- The seven grades, in a list. -/
 def all : List Grade :=

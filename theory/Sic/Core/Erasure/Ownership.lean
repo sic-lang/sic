@@ -5,9 +5,9 @@ public import Sic.Core.Erasure.Usage
 /-!
 # Ownership of the Target Language
 
-This module defines the ownership of the target language of annex 19 of RFC 36, `Ω; φ ⊢ M ◀ o`: the
-value of the term `M` has the ownership `o` at run time, a multiplicity, given the ownership `φ` of
-each variable and the ownership `Ω` of each constant.
+This module defines the ownership of the target language of annex 19 of RFC 36, `φ_Σ; φ ⊢ M ◀ o`:
+the value of the term `M` has the ownership `o` at run time, a multiplicity, given the ownership `φ`
+of each variable and the ownership `φ_Σ` of each constant.
 It follows the ownership of annex 18 on the run-time components that the target language keeps: the
 requirements of the positions, the coefficients of the variables of the fields of the branches of
 the recursors, the requirements of the variables of the branches of the corecursors, the ownerships
@@ -41,14 +41,15 @@ def RecursiveResult.ownership (o' : Multiplicity) : RecursiveResult → Multipli
 
 mutual
 
-/-- `Ω; φ ⊢ M ◀ o`: the value of the term `M` of the target language has the ownership `o`, given
-the ownership `φ` of each variable and the ownership `Ω` of each constant. -/
+/-- `φ_Σ; φ ⊢ M ◀ o`: the value of the term `M` of the target language has the ownership `o`, given
+the ownership `φ` of each variable and the ownership `φ_Σ` of each constant.
+The binder `Ω` stands for `φ_Σ`. -/
 inductive Target.Ownership (Ω : Name → Multiplicity) :
     {n : Nat} → MultiplicityVector n → Multiplicity → Target n → Prop where
   /-- A variable has the ownership that `φ` gives it.
   RFC: `\mathsf{own}_M.x` -/
   | var {n : Nat} {φ : MultiplicityVector n} (x : Fin n) : Target.Ownership Ω φ (φ x) (.var x)
-  /-- A constant has the ownership that `Ω` gives it.
+  /-- A constant has the ownership that `φ_Σ` gives it.
   RFC: `\mathsf{own}_M.f` -/
   | const {n : Nat} {φ : MultiplicityVector n} (f : Name) (qs : List Quality) (ps : List Grade) :
       Target.Ownership Ω φ (Ω f) (.const f qs ps)
@@ -70,15 +71,15 @@ inductive Target.Ownership (Ω : Name → Multiplicity) :
       {Ns : TargetBranches n} (hM : Target.Ownership Ω φ o M)
       (hNs : TargetBranches.Ownership Ω φ ρ (o * ϱ) o' ς χ Ns) :
       Target.Ownership Ω φ o' (.recursor ρ ϱ M Ns)
-  /-- An observation has the ownership `o` of its term times the value `v` of the ownership `ψ` of
+  /-- An observation has the ownership `o` of its term times the value `o'` of the ownership `ψ` of
   the result of its destructor, given the ownerships `os` of its arguments, which satisfy the
   requirements of their positions, and `o` satisfies the requirement `ς` of the destructor on the
   value that it observes.
   RFC: `\mathsf{own}_M.d` -/
   | obs {n : Nat} {φ : MultiplicityVector n} {M : Target n} {i c : Nat}
-      {ψ : ResultOwnership Multiplicity c} {ς : Multiplicity} {Ms : Targets n} {o v : Multiplicity}
+      {ψ : ResultOwnership Multiplicity c} {ς : Multiplicity} {Ms : Targets n} {o o' : Multiplicity}
       {os : List Multiplicity} (hM : Target.Ownership Ω φ o M) (hMs : Targets.Ownership Ω φ os Ms)
-      (hv : ψ.value os = some v) (hς : ς ≤ o) : Target.Ownership Ω φ (o * v) (.obs M i ψ ς Ms)
+      (hv : ψ.value os = some o') (hς : ς ≤ o) : Target.Ownership Ω φ (o * o') (.obs M i ψ ς Ms)
   /-- A corecursor builds a new value, of the ownership `1`, whose state satisfies the requirements
   of its positions, and whose branches have the ownerships of the results of their destructors.
   RFC: `\mathsf{own}_M.\mathsf{corec}` -/
@@ -90,8 +91,9 @@ inductive Target.Ownership (Ω : Name → Multiplicity) :
   | sub {n : Nat} {φ : MultiplicityVector n} {p q : Multiplicity} {M : Target n}
       (h : Target.Ownership Ω φ p M) (hle : q ≤ p) : Target.Ownership Ω φ q M
 
-/-- `Ω; φ ⊢ M̄ ◀ ō`: the terms `M̄` have the ownerships `ō`, each satisfying the requirement of its
-position. -/
+/-- `φ_Σ; φ ⊢ M̄ ◀ ō`: the terms `M̄` have the ownerships `ō`, each satisfying the requirement of
+its position.
+The binder `Ω` stands for `φ_Σ`. -/
 inductive Targets.Ownership (Ω : Name → Multiplicity) :
     {n : Nat} → MultiplicityVector n → List Multiplicity → Targets n → Prop where
   /-- No term has no ownership.
@@ -104,12 +106,13 @@ inductive Targets.Ownership (Ω : Name → Multiplicity) :
       {Ms : Targets n} {os : List Multiplicity} (hM : Target.Ownership Ω φ o M) (hϱ : ϱ ≤ o)
       (hMs : Targets.Ownership Ω φ os Ms) : Targets.Ownership Ω φ (o :: os) (.cons π ϱ M Ms)
 
-/-- `Ω; φ ⊢ N̄ ◀ ρ; o; o'; ς; χ`: each branch of a recursor of the multiplicity `ρ` whose term has
+/-- `φ_Σ; φ ⊢ N̄ ◀ ρ; o; o'; ς; χ`: each branch of a recursor of the multiplicity `ρ` whose term has
 the ownership `o` has the ownership `o'`, and the ownership `χ` with the scope at `ς · φ`, as the
 recursions run from a nested result see them.
 When `ρ` times the factor of the shape of a nested result is `0`, the corecursor of the result
 observes the field on no path that the evaluation follows, so that the shape asks nothing of the
-field. -/
+field.
+The binder `Ω` stands for `φ_Σ`. -/
 inductive TargetBranches.Ownership (Ω : Name → Multiplicity) :
     {n : Nat} → MultiplicityVector n → Multiplicity → Multiplicity → Multiplicity → Multiplicity →
       Multiplicity → TargetBranches n → Prop where
@@ -132,11 +135,12 @@ inductive TargetBranches.Ownership (Ω : Name → Multiplicity) :
       (hNs : TargetBranches.Ownership Ω φ ρ o o' ς χ Ns) :
       TargetBranches.Ownership Ω φ ρ o o' ς χ (.cons a b πs κs πs' ks N Ns)
 
-/-- `Ω; φ ⊢ P̄ ◀`: each branch of a corecursor has, for all the ownerships of its arguments that
+/-- `φ_Σ; φ ⊢ P̄ ◀`: each branch of a corecursor has, for all the ownerships of its arguments that
 satisfy their requirements, the ownership of the result of its destructor, or the ownership `1` of a
 new value when it resumes the corecursor.
 The ownership of the result of a destructor whose branch resumes the corecursor is a constant, which
-the term already built of its position requires. -/
+the term already built of its position requires.
+The binder `Ω` stands for `φ_Σ`. -/
 inductive TargetCorecBranches.Ownership (Ω : Name → Multiplicity) :
     {n : Nat} → MultiplicityVector n → TargetCorecBranches n → Prop where
   /-- No branch.

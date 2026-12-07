@@ -25,7 +25,7 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-- The pairs `c_l ◀ r_l · ς · ψ₁⁻ · … · ψ_h⁻` that the nested fields of the cases of the block give
+/-- The pairs `q_b ◀ r_b · ς · ψ₁⁻ · … · ψ_h⁻` that the nested fields of the cases of the block give
 the requirement of the recursion on the axis `ax`, for a recursor of the variables `v`, checked in
 the mode `m`, whose results that are motives have the ownership `χ`, at the instance `I` of the
 qualities `qs` and of the grades `ps`. -/

@@ -20,7 +20,7 @@ so is its conclusion.
 `Sic/Core/Soundness/Coinduction.lean` and `Sic/Core/Soundness/Transport.lean` state it in the same
 way of the rules of the recursors, of those of the observations and the corecursors, of the rule of
 the coinduction and of those of the transport.
-The proofs take the premises at two equal closed substitutions `σ₁` and `σ₂` of the context, and
+The proofs take the premises at two equal closed substitutions `θ₁` and `θ₂` of the context, and
 draw the conclusion from the closed judgments, whose properties `Sic/Core/Soundness/Closed.lean`
 gives.
 The symmetry and the transitivity of `eq(Γ)` move a premise from one substitution to the other.

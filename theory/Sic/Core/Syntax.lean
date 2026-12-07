@@ -123,11 +123,11 @@ inductive Scope.Entry where
 /-- A scope, the entries of a context, the last entry first. -/
 abbrev Scope : Type := List Scope.Entry
 
-/-- The scope `Γ` extended by `a` variables, the variables of a telescope, the first of them first.
+/-- The scope `Γ` extended by `n` variables, the variables of a telescope, the first of them first.
 -/
 def Scope.extend (Γ : Scope) : Nat → Scope
   | 0 => Γ
-  | a + 1 => Scope.extend (.var :: Γ) a
+  | n + 1 => Scope.extend (.var :: Γ) n
 
 /-- A variable of the scope `Γ` whose entry is `e`, by its de Bruijn index.
 The RFC names the variables, and an object is the same whatever names its bound variables take; the
@@ -226,7 +226,7 @@ inductive Term (k : Nat) : Scope → Type where
       (ps : List Grade) (as : InstanceArgs k Γ Δ) (t₁ t₂ : Term k Γ) (As : Terms k (Γ.extend 2))
       (t : Term k Γ) (gs : DestructorBranches k Γ) : Term k Γ
 
-/-- `t̄ = (t₁, …, tₐ)`: the arguments of a telescope whose entries have the parameters `ps`, the
+/-- `t̄ = (t₁, …, tₙ)`: the arguments of a telescope whose entries have the parameters `ps`, the
 first one first.
 RFC: `\mathsf{syntax}_{\bar t}` -/
 inductive Args (k : Nat) : Scope → List Parameter → Type where
@@ -249,7 +249,7 @@ inductive InstanceArgs (k : Nat) : Scope → Scope → Type where
   | snoc {Γ Δ : Scope} {e : Scope.Entry} (as : InstanceArgs k Γ Δ)
       (B : Term k (Γ.extend e.params.length)) : InstanceArgs k Γ (e :: Δ)
 
-/-- `t̄ = (t₁, …, tₐ)`: the terms of the fields of a constructor, the first one first, the arguments
+/-- `t̄ = (t₁, …, tₙ)`: the terms of the fields of a constructor, the first one first, the arguments
 of the telescope of its fields, whose parameters the declaration gives rather than the term.
 RFC: `\mathsf{syntax}_{\bar t}` -/
 inductive Terms (k : Nat) : Scope → Type where
@@ -281,7 +281,7 @@ inductive Branches (k : Nat) : Scope → Type where
       (us : Branches k Γ) : Branches k Γ
 
 /--
-`Θ = (x₁ : A₁ ▶ p₁; q₁ ◀ r₁, …, xₐ : Aₐ ▶ pₐ; qₐ ◀ rₐ)`: a telescope in the scope `Γ`, whose entries
+`Θ = (x₁ : A₁ ▶ p₁; q₁ ◀ r₁, …, xₙ : Aₙ ▶ pₙ; qₙ ◀ rₙ)`: a telescope in the scope `Γ`, whose entries
 have the parameters `ps`, each type in the scope of the entries before it; the entry
 `x : A ▶ p; q ◀ r` is used with the grade `p`, requires the ownership `r` of its argument, and its
 variable is used with the grade `q` by the types after it.
@@ -598,8 +598,8 @@ inductive TypeDeclaration.Body (j g k : Nat) (Δ : Scope) where
   | codata (types : List (CodataType j g k Δ))
 
 /--
-A type declaration, `data.{s̄; l̄; p̄ | C} Δ : κ where D₁ ≔ …; …; Dₙ ≔ …` or
-`codata.{s̄; l̄; p̄ | C} Δ : κ where D₁ ≔ …; …; Dₙ ≔ …`, a block of data types or of codata types
+A type declaration, `data.{s̄; l̄; p̄ | Φ} Δ : κ where D₁ ≔ …; …; Dₙ ≔ …` or
+`codata.{s̄; l̄; p̄ | Φ} Δ : κ where D₁ ≔ …; …; Dₙ ≔ …`, a block of data types or of codata types
 declared together.
 -/
 structure TypeDeclaration where
@@ -609,7 +609,7 @@ structure TypeDeclaration where
   levels : Nat
   /-- The number of grade variables. -/
   grades : Nat
-  /-- The constraint `C` on the instances of the sort and grade variables, which gives those at
+  /-- The constraint `Φ` on the instances of the sort and grade variables, which gives those at
   which the declared types exist. -/
   constraint : Instance sorts grades → Prop
   /-- The scope of the parameters. -/
@@ -711,7 +711,7 @@ def Parameter.recursion (c : Grade) (es : List (List Nat)) (fs : List (List Para
     run_zero := fun h => absurd h (Parameter.recursionAxis_ne_zero _) }
 
 /-- An entry of the signature.
-RFC: `\mathsf{syntax}_e` -/
+RFC: `\mathsf{syntax}_{\mathcal{E}}` -/
 inductive Entry where
   /-- A constant definition. -/
   | constantDefinition (d : ConstantDefinition)
@@ -721,17 +721,17 @@ inductive Entry where
   | typeDeclaration (decl : TypeDeclaration)
 
 /-- The names that an entry introduces.
-RFC: `\mathsf{names}_e` -/
+RFC: `\mathsf{names}_{\mathcal{E}}` -/
 def Entry.names : Entry → List Name
   | .constantDefinition d => [d.name]
   | .constantDeclaration c => [c.name]
   | .typeDeclaration decl => decl.names
 
-/-- A signature, its entries in order, the last entry first, so that `Σ, e` is `e :: Σ`.
-The membership of the lists, `e ∈ Σ`, is the one of the signatures.
+/-- A signature, its entries in order, the last entry first, so that `Σ, ℰ` is `ℰ :: Σ`.
+The membership of the lists, `ℰ ∈ Σ`, is the one of the signatures.
 RFC: `\mathsf{syntax}_\Sigma`
-RFC: `\in_\Sigma.e`
-RFC: `\in_\Sigma.e,e`
+RFC: `\in_\Sigma.\mathcal{E}`
+RFC: `\in_\Sigma.\mathcal{E},\mathcal{E}`
 
 ADE: [`DCon`][ADE], in `Definition/Untyped/NotParametrised.agda`. -/
 abbrev Signature : Type := List Entry
@@ -752,7 +752,7 @@ inductive Signature.HasConstant (sig : Signature) :
       HasConstant sig c.name c.sorts c.levels c.grades c.mode c.ownership c.type
 
 /--
-`D.{s̄; l̄; p̄ | C} Δ : κ ▶ ζ ∈ Σ`: the signature has the declared type `D`, a data type or a codata
+`D.{s̄; l̄; p̄ | Φ} Δ : κ ▶ ζ ∈ Σ`: the signature has the declared type `D`, a data type or a codata
 type of the type declaration `decl`, whose variables, constraint, parameters and sort are those of
 `D`, and whose grades `ζ` are those of `D`, which the rules of the instances share.
 RFC: `\in_D`
@@ -764,7 +764,7 @@ def Signature.HasDeclaredType (sig : Signature) (D : Name) (decl : TypeDeclarati
       ∃ T ∈ decl.codataTypes, T.name = D ∧ T.usage = ζ)
 
 /--
-`(data.{s̄; l̄; p̄ | C} Δ : κ where …; D ▶ ζ ≔ …; …) ∈ Σ`: the signature has the data type `T`,
+`(data.{s̄; l̄; p̄ | Φ} Δ : κ where …; D ▶ ζ ≔ …; …) ∈ Σ`: the signature has the data type `T`,
 named `D`, of the type declaration `decl`, which the rules of the constructors and of the recursors
 share.
 -/
@@ -773,7 +773,7 @@ def Signature.HasDataType (sig : Signature) (D : Name) (decl : TypeDeclaration)
   .typeDeclaration decl ∈ sig ∧ T ∈ decl.dataTypes ∧ T.name = D
 
 /--
-`(codata.{s̄; l̄; p̄ | C} Δ : κ where …; D ▶ ζ ≔ …; …) ∈ Σ`: the signature has the codata type `T`,
+`(codata.{s̄; l̄; p̄ | Φ} Δ : κ where …; D ▶ ζ ≔ …; …) ∈ Σ`: the signature has the codata type `T`,
 named `D`, of the type declaration `decl`, which the meaning of its instances reads.
 -/
 def Signature.HasCodataType (sig : Signature) (D : Name) (decl : TypeDeclaration)

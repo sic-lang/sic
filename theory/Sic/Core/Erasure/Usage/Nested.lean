@@ -8,7 +8,7 @@ public import Sic.Core.Erasure.Usage.Renaming
 
 This module states that the branches that the evaluation builds for the corecursor of a nested
 result, in `Sic/Core/Erasure/Nested.lean`, read the variables of the scope as the factor of the
-shape times the vector `χ` of the branches of the recursor allows, when the shape fits the recursor.
+shape times the vector `ν` of the branches of the recursor allows, when the shape fits the recursor.
 An observation of the corecursor runs one built branch, which runs the recursor once on the
 observation of the field, or captures the scope in the corecursor of the next lifting, whose
 observations read it as its factor allows, and the multiplicity of the destructor scales these

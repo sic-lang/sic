@@ -36,7 +36,7 @@ at each field whose nesting has a position and whose result is used at run time.
 /-- `Qd` holds of the terms `ts` of the fields, at their addresses `bs`, at each recursive field of
 a type `D` of the block whose result, at its grade in `es`, is used at run time, and `Qn` at each
 such nested field, of its nesting and of its type in `As`.
-The nestings of the fields are `ns`. -/
+The nestings of the fields are `λ̄`. -/
 def Terms.RecAt (Qd : Name → Term 0 [] → Nat → Prop)
     (Qn : Nest Name → Term 0 [] → Term 0 [] → Nat → Prop) :
     List (Nest Name) → Terms 0 [] → List Grade → Terms 0 [] → List Nat → Prop

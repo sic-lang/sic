@@ -25,8 +25,8 @@ variable {k : Nat}
 
 /-! ## Substitutions of a Context Extended by a Telescope
 
-A substitution of the context `Γ, Θ` is a substitution `σ` of `Γ` followed by a substitution `τ` of
-the variables of `Θ`, written `(σ, τ)`, which `Subst.append` builds and `Subst.dropN` and
+A substitution of the context `Γ, Θ` is a substitution `θ` of `Γ` followed by a substitution `σ` of
+the variables of `Θ`, written `(θ, σ)`, which `Subst.append` builds and `Subst.dropN` and
 `Subst.topN` take apart. -/
 
 /-- The substitution `σ` of the scope `Γ` extended by `n` variables, on the variables of `Γ`. -/
@@ -200,12 +200,12 @@ theorem Term.instantiate_instantiate_subst_closed {Γ : Scope} (σ : Subst k [] 
 
 /-! ## Equal Substitutions
 
-The relation `eq(Γ, Θ)` relates `(σ₁, τ₁)` and `(σ₂, τ₂)` when `eq(Γ)` relates `σ₁` and `σ₂` and
-`eq(Θ[σ₁])` relates `τ₁` and `τ₂`, as the clause `(eq_X)` of a second-order variable reads it.
+The relation `eq(Γ, Θ)` relates `(θ₁, σ₁)` and `(θ₂, σ₂)` when `eq(Γ)` relates `θ₁` and `θ₂` and
+`eq(Θ[θ₁])` relates `σ₁` and `σ₂`, as the clause `(eq_X)` of a second-order variable reads it.
 The relation `eq(Γ)` of a meaningful context is a partial equivalence relation, as the meaning of a
 hypothetical judgment needs for the rules `(sym)` and `(trans)`.
-The clause `(eq_X)` takes the arguments of a second-order variable in `eq(Θ[σ₁])`, at the first of
-the two substitutions, so that its symmetry needs `eq(Θ[σ₁]) = eq(Θ[σ₂])`.
+The clause `(eq_X)` takes the arguments of a second-order variable in `eq(Θ[θ₁])`, at the first of
+the two substitutions, so that its symmetry needs `eq(Θ[θ₁]) = eq(Θ[θ₂])`.
 A meaningful telescope has the same equal substitutions at equal substitutions of its context. -/
 
 section
@@ -440,11 +440,11 @@ theorem EqSubst.right {Γ : Scope} {ctx : Context 0 Γ} {σ₁ σ₂ : Subst 0 [
 
 /-! ## Arguments of a Telescope
 
-The arguments `t̄` of a telescope `Θ` in a context `Γ` mean, at two equal closed substitutions `σ₁`
-and `σ₂` of `Γ`, equal substitutions `[t̄[σ₁] / x̄]` and `[ū[σ₂] / x̄]` of the context that `Θ[σ₁]`
+The arguments `t̄` of a telescope `Θ` in a context `Γ` mean, at two equal closed substitutions `θ₁`
+and `θ₂` of `Γ`, equal substitutions `[t̄[θ₁] / x̄]` and `[ū[θ₂] / x̄]` of the context that `Θ[θ₁]`
 forms, as `(⊨Γ_tel≡)` says.
-The substitution of the first argument `t` then of `σ₁` is the substitution of `σ₁` followed by
-`t[σ₁]`, as the rule `(tel_,≡)` needs.
+The substitution of the first argument `t` then of `θ₁` is the substitution of `θ₁` followed by
+`t[θ₁]`, as the rule `(tel_,≡)` needs.
 -/
 
 theorem Telescope.subst₀_single_subst {Γ : Scope} {ps : List Parameter}

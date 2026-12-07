@@ -24,7 +24,7 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-- `γ • (r · p₁) • … • (r · pₐ)`: the vector `γ` extended by a grade for each variable of a
+/-- `γ • (r · p₁) • … • (r · pₙ)`: the vector `γ` extended by a grade for each variable of a
 telescope whose parameters are `ps`, the grade `pᵢ` of its entry multiplied by `r`, the first
 variable first.
 
@@ -34,7 +34,7 @@ def _root_.Sic.Grading.GradeVector.extendParams {Γ : Scope} (γ : GradeVector �
   | [] => γ
   | p :: ps => extendParams (Γ := .var :: Γ) (γ ∙ (r * p.usage)) r ps
 
-/-- `γ • (r · q₁) • … • (r · qₐ)`: the vector `γ` extended by a grade for each variable of the
+/-- `γ • (r · q₁) • … • (r · qₙ)`: the vector `γ` extended by a grade for each variable of the
 telescope `Θ`, the grade `qᵢ` with which the types after its entry use it multiplied by `r`, the
 first variable first.
 
@@ -45,23 +45,23 @@ def _root_.Sic.Grading.GradeVector.extendTelescope {k : Nat} {Γ : Scope}
   | [], .nil => γ
   | _ :: _, .cons q _ _ Θ => extendTelescope (Γ := .var :: Γ) (γ ∙ (r * q)) r Θ
 
-/-- The grades of the entries whose parameters are `ps`, the grade `p l` of the entry at each
-position `l`, and `0`, erased, after them. -/
+/-- The grades of the entries whose parameters are `ps`, the grade `p b` of the entry at each
+position `b`, and `0`, erased, after them. -/
 def Parameter.grades (ps : List Parameter) : Nat → Grade :=
-  fun l => (ps.map (·.usage)).getD l Grade.zero
+  fun b => (ps.map (·.usage)).getD b Grade.zero
 
 theorem Parameter.grades_of_getElem? {ps : List Parameter} {l : Nat} {p : Parameter}
     (h : ps[l]? = some p) : Parameter.grades ps l = p.usage := by
   simp [Parameter.grades, List.getD_eq_getElem?_getD, h]
 
-/-- `γ • g₀ • … • gₐ₋₁`: the vector `γ` extended by the grade `g l` of the variable of the entry at
-each position `l` of a telescope whose parameters are `ps`, the first one at `0`.
+/-- `γ • q₀ • … • qₙ₋₁`: the vector `γ` extended by the grade `q b` of the variable of the entry at
+each position `b` of a telescope whose parameters are `ps`, the first one at `0`.
 
 ADE: [`_∙_`][ADE], in `Graded/Context.agda`. -/
 def _root_.Sic.Grading.GradeVector.extendGrades {Γ : Scope} (γ : GradeVector Γ.length)
-    (g : Nat → Grade) :
+    (q : Nat → Grade) :
     (ps : List Parameter) → GradeVector (Γ.extend ps.length).length
   | [] => γ
-  | _ :: ps => extendGrades (Γ := .var :: Γ) (γ ∙ g 0) (fun l => g (l + 1)) ps
+  | _ :: ps => extendGrades (Γ := .var :: Γ) (γ ∙ q 0) (fun b => q (b + 1)) ps
 
 end Sic.Core

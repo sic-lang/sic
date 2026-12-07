@@ -62,12 +62,12 @@ theorem DataType.runCtorRel_mono {j g k : Nat} {Δ : Scope} {sig : Signature} {I
 When the relations of the fields of the constructors of a block grow with those of the recursive
 fields, the relation of the block folds and unfolds as a fixed point of its constructors. -/
 
-/-- The relations of run time `S X c` of the fields of the constructors `c` of the data types `Ts`
-grow with the relations `X` of the recursive fields. -/
+/-- The relations of run time `J Q c` of the fields of the constructors `c` of the data types `Ts`
+grow with the relations `Q` of the recursive fields. -/
 def DataType.RunBlockMono {j g k : Nat} {Δ : Scope} (Ts : List (DataType j g k Δ))
-    (S : (Name → RunRel) → Constructor j g k Δ → RunFieldsRel) : Prop :=
-  ∀ X Y : Name → RunRel, (∀ D H v a, X D H v a → Y D H v a) → ∀ T ∈ Ts,
-    ∀ c ∈ T.constructors, ∀ H ts as, S X c H ts as → S Y c H ts as
+    (J : (Name → RunRel) → Constructor j g k Δ → RunFieldsRel) : Prop :=
+  ∀ Q Q' : Name → RunRel, (∀ D H v a, Q D H v a → Q' D H v a) → ∀ T ∈ Ts,
+    ∀ c ∈ T.constructors, ∀ H ts as, J Q c H ts as → J Q' c H ts as
 
 theorem DataType.runBlockRel_fold {j g k : Nat} {Δ : Scope} {sig : Signature} {I : Instance j g}
     {Ts : List (DataType j g k Δ)} {S : (Name → RunRel) → Constructor j g k Δ → RunFieldsRel}

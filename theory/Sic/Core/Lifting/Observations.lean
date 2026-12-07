@@ -59,17 +59,17 @@ The substitution of the destructors before a position by the observations of a t
 an observation, without position, or a variable of the scope at arguments, so that it keeps the
 nestings. -/
 
-/-- The substitution `θ` keeps the nestings `ν` of the variables of its scope, at the nestings `ν'`
+/-- The substitution `θ` keeps the nestings `Λ` of the variables of its scope, at the nestings `Λ'`
 of the variables of the other. -/
-def Subst.Nests {α : Type} {Γ Δ : Scope} (θ : Subst k Γ Δ) (ν : Nesting α Δ) (ν' : Nesting α Γ) :
+def Subst.Nests {α : Type} {Γ Δ : Scope} (θ : Subst k Γ Δ) (Λ : Nesting α Δ) (Λ' : Nesting α Γ) :
     Prop :=
   ∀ {e : Scope.Entry} (x : Var Δ e),
-    (ν x = .plain ∧
+    (Λ x = .plain ∧
       ∃ (Ξ : Scope) (D : Name) (qs : List Quality) (ls : List (Level k)) (ps : List Grade)
         (as : InstanceArgs k (Γ.extend e.params.length) Ξ) (t : Term k (Γ.extend e.params.length))
         (d : Name) (bs : Terms k (Γ.extend e.params.length)), θ x = .obs D qs ls ps as t d bs) ∨
       ∃ (y : Var Γ e) (us : Args k (Γ.extend e.params.length) e.params),
-        θ x = .var (y.weakenN e.params.length) us ∧ ν' y = ν x
+        θ x = .var (y.weakenN e.params.length) us ∧ Λ' y = Λ x
 
 theorem Subst.Nests.lift {α : Type} {Γ Δ : Scope} {e₀ : Scope.Entry} {θ : Subst k Γ Δ}
     {ν : Nesting α Δ} {ν' : Nesting α Γ} (h : Subst.Nests θ @ν @ν') :

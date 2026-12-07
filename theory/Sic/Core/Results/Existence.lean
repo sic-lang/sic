@@ -46,8 +46,9 @@ variable {k : Nat} {sig sig₁ : Signature} {v : Lifting.Variables}
 A type has results when each of its terms, under each substitution of its lifting, has a recursive
 result, which the substitutions, the lifts and the weakenings of the type keep. -/
 
-/-- Each term of the type `A`, whose nesting is `n`, substituted by a substitution of its lifting
-`ρ`, has a recursive result, whatever the results of the terms of the types of the block are. -/
+/-- Each term of the type `A`, whose nesting is `λ`, substituted by a substitution of its lifting
+`ρ`, has a recursive result, whatever the results of the terms of the types of the block are.
+The binder `n` stands for `λ`. -/
 def Term.HasResult (sig : Signature) (v : Lifting.Variables) {Γ' Γ : Scope} (ρ : Lifting k Γ' Γ)
     (n : Nest Name) (A : Term k Γ) : Prop :=
   ∀ (Γ₂ : Scope) (θ : Subst k Γ₂ Γ) (θ' : Subst k Γ₂ Γ') (ρ₂ : Lifting k Γ₂ Γ₂),
@@ -112,12 +113,12 @@ A substitution has results when the abstraction that it gives each variable lift
 which its lifts, its weakenings and its extensions keep. -/
 
 /-- The terms of the abstraction that the substitution `θ` gives each variable with a position,
-where `ν` gives the nestings of the variables, have results at the nesting of the variable, by the
+where `Λ` gives the nestings of the variables, have results at the nesting of the variable, by the
 lifting `ρ` under the variables of the abstraction. -/
 def Subst.HasResults (sig : Signature) (v : Lifting.Variables) {Γ' Γ Δ : Scope} (θ : Subst k Γ Δ)
-    (ρ : Lifting k Γ' Γ) (ν : Nesting Name Δ) : Prop :=
-  ∀ (a : Scope.Entry) (x : Var Δ a), ν x ≠ .plain →
-    Term.HasResult sig v (ρ.liftN a.params.length) (ν x) (θ x)
+    (ρ : Lifting k Γ' Γ) (Λ : Nesting Name Δ) : Prop :=
+  ∀ (a : Scope.Entry) (x : Var Δ a), Λ x ≠ .plain →
+    Term.HasResult sig v (ρ.liftN a.params.length) (Λ x) (θ x)
 
 theorem Lifting.lift_motive_eq_none {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
     (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none) {e : Scope.Entry} :

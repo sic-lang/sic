@@ -89,13 +89,14 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
   /-- A recursor uses the variables of its term `r` times, the term checked in the mode `m ⊙ r`, and
   those of its branches.
   Each branch uses the variables of the scope as `δs i`, the variable of the field at the position
-  `l` as `gs i l` and that of its recursive result with the grade `e_l` that the branch gives it.
+  `b` with the grade `q'_b` and that of its recursive result with the grade `e_b` that the branch
+  gives them.
   A use of the recursive result of a field runs the recursion on it again, as many times as the
   factor of the result, `11ᵖ` for a recursive field and the factor of the lifting of its type for a
-  nested one, each of which uses the field `r` times and the variables of the scope as `χ`, so that
+  nested one, each of which uses the field `r` times and the variables of the scope as `δ`, so that
   each result counts its grade times its factor.
   The uses of a field and of its result must cover `⌜m⌝ · r` times the grade of the field at the
-  instance, and `χ` the uses of each branch and of its recursive results.
+  instance, and `δ` the uses of each branch and of its recursive results.
   Its motives, which are types, use no variable, checked in the mode `00ᵐ`.
   In the mode `11ᵐ`, a recursor on a block of which a type has two constructors or more uses its
   term at run time, whose constructor chooses the branch.
@@ -116,7 +117,7 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ decl.scope} {r ς χ' : Grade}
       {κ : Universe k} {t : Term k Γ} {Cs : Motives k Γ} {us : Branches k Γ} {m : Mode}
-      {γ χ : GradeVector Γ.length} {δs : Nat → GradeVector Γ.length} {gs : Nat → Nat → Grade}
+      {γ δ : GradeVector Γ.length} {δs : Nat → GradeVector Γ.length} {gs : Nat → Nat → Grade}
       {πs : Nat → List Grade}
       (h : sig.HasDataType D decl T) (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
       (hl : ls.length = decl.levels)
@@ -145,14 +146,14 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
           (Telescope.resultGrades ((con.fields hqp.inst).nest decl.names)
             (List.zipWith (· * ·) (us.grades i) (πs i)) l) * r)
       (hχ : ∀ i j T' con, decl.cases[i]? = some (j, T', con) →
-        χ ≤ᶜ δs i +ᶜ Telescope.resultSum
+        δ ≤ᶜ δs i +ᶜ Telescope.resultSum
           (Telescope.resultGrades ((con.fields hqp.inst).nest decl.names)
             (List.zipWith (· * ·) (us.grades i) (πs i)))
-          ((con.fields hqp.inst).nest decl.names) ·ᶜ χ)
+          ((con.fields hqp.inst).nest decl.names) ·ᶜ δ)
       (hr : m = .oneOne → (∃ T' ∈ decl.dataTypes, 2 ≤ T'.constructors.length) → r.mode = .oneOne)
       (hprop : (decl.sort hqp.inst).quality = .prop → decl.cases ≠ [] →
         m ≠ .oneOne) :
-      Usage sig ((r ·ᶜ γ) +ᶜ χ) m (.recursor r ς χ' D qs ls ps as t κ Cs us)
+      Usage sig ((r ·ᶜ γ) +ᶜ δ) m (.recursor r ς χ' D qs ls ps as t κ Cs us)
   /-- An observation uses the variables of its term once, the term checked in the mode `m`, and
   those of its arguments as the arguments of the telescope of the destructor at the instance do.
   The mode must allow the grade `p` of the destructor, as the mode of a constant must, so that a

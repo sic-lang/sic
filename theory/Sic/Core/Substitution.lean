@@ -145,7 +145,7 @@ def DestructorBranches.rename {Γ Δ : Scope} (α : Ren Γ Δ) : DestructorBranc
 
 end
 
-/-- The arguments `(x₁, …, xₐ)`: the new variables of the scope `Γ.extend a`, in order, for a
+/-- The arguments `(x₁, …, xₙ)`: the new variables of the scope `Γ.extend n`, in order, for a
 telescope whose entries have the parameters `ps`. -/
 def Args.bound {Γ : Scope} : (ps : List Parameter) → Args k (Γ.extend ps.length) ps
   | [] => .nil

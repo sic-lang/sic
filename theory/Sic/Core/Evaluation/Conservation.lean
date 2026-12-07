@@ -16,10 +16,10 @@ This module states the conservation of the bindings of annex 20 of RFC 36: a run
 target language that reads its variables as its usage allows reads each cell that it allocates, of
 the multiplicity `π`, as `π` allows, once the reads that the value that it computes can still do are
 counted, its demand.
-The invariant, `𝒫; ϖ; H; E ⊢ M ⇓ a; H'; R` with `ν ⊢ M ▶` and `H ⊢ E ▶_ν D_E`, bounds the demand of
+The invariant, `𝒫; ϖ; H; E ⊢ M ⇓ ℓ; H'; 𝒯` with `ν ⊢ M ▶` and `H ⊢ E ▶_ν μ_E`, bounds the demand of
 the environment, at the weight `ϖ`, plus the multiplicities of the cells that the run allocates, by
 the reads of the run plus the demand of its value, at the weight:
-`ϖ · D_E + new_H(H, H') ≤ #R + ϖ · D`.
+`ϖ · μ_E + new_H(H, H') ≤ #𝒯 + ϖ · μ`.
 A closed term, run at the weight `1`, then reads each cell of the multiplicity `1` that it allocates
 once, or leaves the read to its value, and never reads a cell of the multiplicity `0`; a value
 without closure leaves no read, so that each such cell is read exactly once.
@@ -373,7 +373,7 @@ theorem EvalResults.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (h
             (ϖ ·ᶜ c ·ᶜ Dχ +ᶜ ϖ ·ᶜ ρ ·ᶜ Rc +ᶜ A₂) := by ac_rfl
       _ ≤ᶜ (U₁ +ᶜ (ϖ * π) ·ᶜ Dr) +ᶜ (U₂ +ᶜ ϖ ·ᶜ Q) := Demand.add_le_add hDr hDt
       _ = U₁ +ᶜ U₂ +ᶜ ((ϖ * π) ·ᶜ Dr +ᶜ ϖ ·ᶜ Q) := by ac_rfl
-  | .nested (π := π) (H₂ := H₂) (R₁ := R₁) (R₂ := R₂) (l := l) (a := a) (σ := σ) hl hev hs => by
+  | .nested (π := π) (H₂ := H₂) (R₁ := R₁) (R₂ := R₂) (j := l) (a := a) (Ξ := σ) hl hev hs => by
     have hπ : π ≠ .zero := fun h0 => hk 0 _ π rfl (fun h => nomatch h) rfl h0
     have hD := hDs.getElem? l hl
     have hH : H.Extends (H ++ [.cell ((ϖ * π) * (σ.factor * ρ)) a]) := List.prefix_append _ _

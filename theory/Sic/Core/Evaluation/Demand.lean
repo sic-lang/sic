@@ -7,17 +7,17 @@ public import Sic.Core.Evaluation.Heap
 # Demand
 
 This module defines the demands of annex 20 of RFC 36.
-A demand `D` gives each address of a heap a multiplicity, the reads of the cell at this address that
-remain to be done, and the uses of a trace `#R` the reads that a run did, so that the conservation
+A demand `μ` gives each address of a heap a multiplicity, the reads of the cell at this address that
+remain to be done, and the uses of a trace `#𝒯` the reads that a run did, so that the conservation
 of the bindings compares them.
-The demand of a value, `H ⊢ ℓ ▶ D`, bounds the reads that a use of the value can still do: `↯` and a
+The demand of a value, `H ⊢ ℓ ▶ μ`, bounds the reads that a use of the value can still do: `↯` and a
 constructor do none of their own, a constructor passes on those of its fields, each as many times as
 the multiplicity of its field, and a closure does those of its branches, which read the variables of
-its scope as some `δ` of the usage allows, each read of a variable reading its cell and using its
+its scope as some `ν` of the usage allows, each read of a variable reading its cell and using its
 value, and passes on those of its state, each as many times as the multiplicity of its entry.
-The demand of an environment, `H ⊢ E ▶_ν D`, bounds the reads of a term that reads its variables as
+The demand of an environment, `H ⊢ E ▶_ν μ`, bounds the reads of a term that reads its variables as
 `ν` allows: `ν(x)` reads of the cell of `x`, each using its value.
-A value may have several demands, one for each `δ` of each closure that it reaches, so that the
+A value may have several demands, one for each `ν` of each closure that it reaches, so that the
 properties split the demand of an environment rather than add two of them, whose choices may differ.
 The conservation also reads the multiplicities of the cells that a run allocates, `new_H(H, H')`,
 the usage of a program, `⊢ 𝒫 ▶`, whose bodies each have a usage, and the values that hold no
@@ -36,27 +36,27 @@ namespace Sic.Core
 
 open Sic.Grading Sic.Math
 
-/-- `D`: a demand, which gives each address a multiplicity, the reads of the cell at this address
+/-- `μ`: a demand, which gives each address a multiplicity, the reads of the cell at this address
 that remain to be done, the first address at `0`.
-RFC: `\mathsf{demand}_D` -/
+RFC: `\mathsf{demand}_\mu` -/
 abbrev Demand : Type := Nat → Multiplicity
 
-/-- `[c]`: the demand of one read of the cell at the address `c`.
-RFC: `\mathsf{unit}_D` -/
-def Demand.unit (c : Nat) : Demand := fun c' => if c' = c then .one else .zero
+/-- `[ℓ]`: the demand of one read of the cell at the address `ℓ`.
+RFC: `\mathsf{unit}_\mu` -/
+def Demand.unit (ℓ : Nat) : Demand := fun ℓ' => if ℓ' = ℓ then .one else .zero
 
-/-- `#R`: the uses of the trace `R`, which gives each address the multiplicity of the number of its
-reads in `R`.
-RFC: `\mathsf{uses}_R` -/
-def Demand.uses (R : List Nat) : Demand := fun c =>
-  match R.count c with
+/-- `#𝒯`: the uses of the trace `𝒯`, which gives each address the multiplicity of the number of its
+reads in `𝒯`.
+RFC: `\mathsf{uses}_{\mathcal{T}}` -/
+def Demand.uses (𝒯 : List Nat) : Demand := fun c =>
+  match 𝒯.count c with
   | 0 => .zero
   | 1 => .one
   | _ => .omega
 
 mutual
 
-/-- `H ⊢ ℓ ▶ D`: a use of the value at the address `ℓ` of the heap `H` reads the cells as `D`
+/-- `H ⊢ ℓ ▶ μ`: a use of the value at the address `ℓ` of the heap `H` reads the cells as `μ`
 allows. -/
 inductive Heap.ValueDemand (H : Heap) : Nat → Demand → Prop where
   /-- `↯` reads no cell.
@@ -67,17 +67,17 @@ inductive Heap.ValueDemand (H : Heap) : Nat → Demand → Prop where
   | ctor {ℓ i : Nat} {πs ϱs : List Multiplicity} {as : List Nat} {D : Demand}
       (h : H[ℓ]? = some (.ctor i πs ϱs as)) (hs : Heap.PositionsDemand H πs as D) :
       Heap.ValueDemand H ℓ D
-  /-- A closure reads the cells as its branches allow, which read the variables of its scope as `δ`
+  /-- A closure reads the cells as its branches allow, which read the variables of its scope as `ν`
   allows, and as its state allows, each entry as many times as its multiplicity.
   RFC: `\mathsf{demand}_\ell.\mathsf{corec}` -/
   | corec {ℓ n : Nat} {E : List Nat} {Ps : TargetCorecBranches n} {πs ϱs : List Multiplicity}
-      {as : List Nat} {δ : MultiplicityVector n} {D₁ D₂ : Demand}
-      (h : H[ℓ]? = some (.corec n E Ps πs ϱs as)) (hPs : TargetCorecBranches.Usage δ Ps)
-      (hE : Heap.EnvDemand H E δ D₁) (hs : Heap.PositionsDemand H πs as D₂) :
+      {as : List Nat} {ν : MultiplicityVector n} {D₁ D₂ : Demand}
+      (h : H[ℓ]? = some (.corec n E Ps πs ϱs as)) (hPs : TargetCorecBranches.Usage ν Ps)
+      (hE : Heap.EnvDemand H E ν D₁) (hs : Heap.PositionsDemand H πs as D₂) :
       Heap.ValueDemand H ℓ (D₁ +ᶜ D₂)
 
-/-- `H ⊢ ℓ̄ ▶ π̄ ▶ D`: the values at the addresses `ℓ̄`, each used as many times as its multiplicity
-in `π̄`, read the cells as `D` allows. -/
+/-- `H ⊢ ℓ̄ ▶ π̄ ▶ μ`: the values at the addresses `ℓ̄`, each used as many times as its multiplicity
+in `π̄`, read the cells as `μ` allows. -/
 inductive Heap.PositionsDemand (H : Heap) : List Multiplicity → List Nat → Demand → Prop where
   /-- No position reads no cell.
   RFC: `\mathsf{demand}_{\bar\ell}.\varepsilon` -/
@@ -88,20 +88,20 @@ inductive Heap.PositionsDemand (H : Heap) : List Multiplicity → List Nat → D
       (h : Heap.ValueDemand H ℓ D₁) (hs : Heap.PositionsDemand H πs as D₂) :
       Heap.PositionsDemand H (π :: πs) (ℓ :: as) ((π ·ᶜ D₁) +ᶜ D₂)
 
-/-- `H ⊢ E ▶_ν D`: a term that reads the variables of the environment `E`, the last one first, as
-`ν` allows, reads the cells as `D` allows. -/
+/-- `H ⊢ E ▶_ν μ`: a term that reads the variables of the environment `E`, the last one first, as
+`ν` allows, reads the cells as `μ` allows. -/
 inductive Heap.EnvDemand (H : Heap) : {n : Nat} → List Nat → MultiplicityVector n → Demand → Prop
     where
   /-- The empty environment reads no cell.
   RFC: `\mathsf{demand}_E.\varepsilon` -/
   | nil {ν : MultiplicityVector 0} : Heap.EnvDemand H [] ν 𝟘ᵛ
-  /-- The last variable, a cell of the address `c` bound to the address `ℓ`, read `ν(x)` times, and
-  the others.
+  /-- The last variable, a cell of the address `ℓ'` bound to the address `ℓ`, read `ν(x)` times,
+  and the others.
   RFC: `\mathsf{demand}_E.{,}` -/
-  | cons {n : Nat} {c : Nat} {π : Multiplicity} {ℓ : Nat} {E : List Nat}
-      {ν : MultiplicityVector (n + 1)} {D₁ D₂ : Demand} (hc : H[c]? = some (.cell π ℓ))
+  | cons {n : Nat} {ℓ' : Nat} {π : Multiplicity} {ℓ : Nat} {E : List Nat}
+      {ν : MultiplicityVector (n + 1)} {D₁ D₂ : Demand} (hc : H[ℓ']? = some (.cell π ℓ))
       (h : Heap.ValueDemand H ℓ D₁) (hE : Heap.EnvDemand H E (fun x => ν x.succ) D₂) :
-      Heap.EnvDemand H (c :: E) ν ((ν 0 ·ᶜ (Demand.unit c +ᶜ D₁)) +ᶜ D₂)
+      Heap.EnvDemand H (ℓ' :: E) ν ((ν 0 ·ᶜ (Demand.unit ℓ' +ᶜ D₁)) +ᶜ D₂)
 
 end
 
@@ -118,8 +118,8 @@ def Demand.allocated (H H' : Heap) : Demand := fun c =>
 /-- `⊢ 𝒫 ▶`: each body of the program reads no variable, and its binders as their multiplicities
 allow.
 RFC: `\mathsf{usage}_{\mathcal{P}}` -/
-def Program.Usage (P : Program) : Prop :=
-  ∀ f qs ps M, P f qs ps = some M → Target.Usage (𝟘ᵛ : MultiplicityVector 0) M
+def Program.Usage (𝒫 : Program) : Prop :=
+  ∀ f qs ps M, 𝒫 f qs ps = some M → Target.Usage (𝟘ᵛ : MultiplicityVector 0) M
 
 /-- `data_H(ℓ)`: the value at the address `ℓ` holds no closure. -/
 inductive Heap.IsData (H : Heap) : Nat → Prop where
@@ -136,7 +136,7 @@ inductive Heap.IsData (H : Heap) : Nat → Prop where
 The uses of a trace count each of its reads once, and add up along its parts. -/
 
 /-- The uses of two traces joined are the sum of their uses.
-RFC: `\mathsf{uses}_R.{\cdot}` -/
+RFC: `\mathsf{uses}_{\mathcal{T}}.{\cdot}` -/
 theorem Demand.uses_append (R₁ R₂ : List Nat) :
     Demand.uses (R₁ ++ R₂) = Demand.uses R₁ +ᶜ Demand.uses R₂ := by
   funext c
@@ -146,7 +146,7 @@ theorem Demand.uses_append (R₁ R₂ : List Nat) :
   rcases k₁ with _ | _ | k₁ <;> rcases k₂ with _ | _ | k₂ <;> rfl
 
 /-- The uses of a trace of one read are the demand of this read.
-RFC: `\mathsf{uses}_R.\mathsf{unit}` -/
+RFC: `\mathsf{uses}_{\mathcal{T}}.\mathsf{unit}` -/
 theorem Demand.uses_singleton (c : Nat) : Demand.uses [c] = Demand.unit c := by
   funext c'
   simp only [Demand.uses, Demand.unit, List.count_singleton, beq_iff_eq]

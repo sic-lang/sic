@@ -480,8 +480,8 @@ theorem RunFieldRel.atArgs_eq {sig : Signature} {ι : Interpretation} {P : Progr
     exact RunFieldRel.congr hd ihm ih hR' _ hR
 
 /-- The relation of run time of the terms of the types `A t̄` at the arguments `t̄` of a telescope,
-by the graph of run time of the nestings at the nesting `τ`, indexed by the terms of the arguments.
--/
+by the graph of run time of the nestings at the nesting `λ`, indexed by the terms of the arguments.
+The binder `τ` stands for `λ`. -/
 def RunNestRel.atArgs (sig : Signature) (ι : Interpretation) (P : Program) (n : Nat)
     (τ : Nest RunNestLeaf) {ps : List Parameter} (A : Args 0 [] ps → Term 0 []) :
     Terms 0 [] → RunRel :=

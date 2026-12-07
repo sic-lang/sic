@@ -6,8 +6,8 @@ public import Sic.Core.Erasure.Renaming
 # Corecursors of the Nested Results
 
 This module defines the corecursor that a nested result of a branch of a recursor of the target
-language of annex 19 of RFC 36 gives at run time, `n.Ξ`.
-The evaluation builds its branches from the branches of the recursor and from the shape `σ`, as the
+language of annex 19 of RFC 36 gives at run time, `b.Ξ`.
+The evaluation builds its branches from the branches of the recursor and from the shape `Ξ`, as the
 rule `(res_D)` of annex 14 builds the corecursor of the lifting from the observations of the field,
 one branch for each destructor that the lifting keeps, which observes the field by the destructor
 that it lifts and gives the result of this observation: the recursor on it, or the corecursor of the
@@ -48,8 +48,8 @@ def Shape.argVar (m c : Nat) (k : Fin c) : Fin (m + (0 + c)) :=
 
 mutual
 
-/-- `branches_{ρ,ϱ}(Ξ, O, N̄)`: the branches built from the shape `Ξ` for the recursor
-`rec_ρ · ◀ ϱ with N̄` on the observations of the term `O`, the path from the field.
+/-- `branches_{ρ,ϱ}(Ξ, M, N̄)`: the branches built from the shape `Ξ` for the recursor
+`rec_ρ · ◀ ϱ with N̄` on the observations of the term `M`, the path from the field.
 The term and the branches are shifted under the arguments, which the RFC names by fresh variables
 instead.
 RFC: `\mathsf{branches}_\Xi` -/
@@ -65,14 +65,14 @@ def Shape.branches {m : Nat} (ρ ϱ : Multiplicity) : Shape → Target m → Tar
           (Ns.rename (TargetRen.shift m (0 + c))))
       (rest.branches ρ ϱ M Ns)
 
-/-- `body_{ρ,ϱ}(Υ, O, N̄)`: the result of the observation `O` of a field.
+/-- `body_{ρ,ϱ}(Υ, M, N̄)`: the result of the observation `M` of a field.
 When `ρ` is `0`, the recursor runs on the term of the skeleton of the motive, as the erasure of a
 recursor on an erased term.
 RFC: `\mathsf{body}_\Upsilon` -/
 def Shape.Next.body {m : Nat} (ρ ϱ : Multiplicity) : Shape.Next → Target m → TargetBranches m →
     Target m
-  | .recursor K, O, Ns => .recursor ρ ϱ (if ρ = .zero then K.target else O) Ns
-  | .lifting σ, O, Ns => .corec .nil (σ.branches ρ ϱ O Ns)
+  | .recursor K, M, Ns => .recursor ρ ϱ (if ρ = .zero then K.target else M) Ns
+  | .lifting σ, M, Ns => .corec .nil (σ.branches ρ ϱ M Ns)
 
 end
 
@@ -123,13 +123,13 @@ theorem Shape.Next.body_eq_of_mul_factor {m : Nat} {ρ : Multiplicity} (ϱ : Mul
 
 end
 
-/-- `nested_{ρ,ϱ}(x, Ξ, N̄)`, `n.Ξ` at run time: the corecursor without state of the shape `σ` for
+/-- `nested_{ρ,ϱ}(x, Ξ, N̄)`, `b.Ξ` at run time: the corecursor without state of the shape `Ξ` for
 the recursor `rec_ρ · ◀ ϱ with N̄`, over the variables of the scope of the recursor and the field,
 the variable `0`, whose branches observe the field, as `(res_D)` builds the result of a nested
 field.
 RFC: `\mathsf{nested}_\Xi` -/
-def Target.nested {n : Nat} (ρ ϱ : Multiplicity) (σ : Shape) (Ns : TargetBranches n) :
+def Target.nested {n : Nat} (ρ ϱ : Multiplicity) (Ξ : Shape) (Ns : TargetBranches n) :
     Target (n + 1) :=
-  .corec .nil (σ.branches ρ ϱ (.var 0) (Ns.rename (TargetRen.shift n 1)))
+  .corec .nil (Ξ.branches ρ ϱ (.var 0) (Ns.rename (TargetRen.shift n 1)))
 
 end Sic.Core

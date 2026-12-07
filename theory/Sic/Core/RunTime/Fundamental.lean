@@ -63,14 +63,14 @@ instance, is valid at run time. -/
 
 /-- The program `𝒫` realizes the constants of the signature `Σ_T` of the mode `11ᵐ` of run time, in
 the signature `Σ`. -/
-def Program.Realizes (sig : Signature) (ι : Interpretation) (P : Program) (sigT : Signature) :
+def Program.Realizes (sig : Signature) (ι : Interpretation) (𝒫 : Program) (sigT : Signature) :
     Prop :=
   ∀ {f : Name} {j k' g : Nat} {p : Grade} {A : Instance j g → Term k' []},
     sigT.HasConstant f j k' g .oneOne p A →
       ∀ (qs : List Quality) (ls : List (Level 0)) (ps : List Grade)
         (hqp : Instance.AsMany j g qs ps)
         (hl : ls.length = k'),
-        RunValid sig ι P Scope.FirstOrder.nil .empty 𝟘ᶜ (.const f qs ls ps)
+        RunValid sig ι 𝒫 Scope.FirstOrder.nil .empty 𝟘ᶜ (.const f qs ls ps)
           (Signature.instanceType A hqp.inst (ls.getFin hl))
 
 /-! ## Values of the Level Variables

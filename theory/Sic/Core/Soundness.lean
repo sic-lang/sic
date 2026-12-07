@@ -26,7 +26,7 @@ gives terms of their types, `(hyp_ι)`.
 
 The proof is by the induction on the derivations, `Derivations.induction`, with the fields of
 `SoundnessIn` as its motives.
-Each case takes the values `ρ` of the level variables, instantiates the levels of its premises by
+Each case takes the values `η` of the level variables, instantiates the levels of its premises by
 them, which commutes with the substitutions and the entries of the contexts and of the signature,
 and concludes by the rule of the same name in `Sic/Core/Soundness/Rules.lean`,
 `Sic/Core/Soundness/Recursors.lean`, `Sic/Core/Soundness/Corecursors.lean`,
@@ -124,7 +124,7 @@ structure SoundnessIn : Prop where
       sigM.Distinct → sigM.LiftsInOrder → sigM.ValidEntries ι sig → EqTelescope sig ctx Θ₁ Θ₂ κ →
         ValidEqTelescope sigM ι ctx Θ₁ Θ₂ κ
 
-theorem Destructors.Pos.obsSubstOf_corecAt_atLevels {k k' : Nat} {Γ Δ : Scope} (ρ : Fin k → Nat)
+theorem Destructors.Pos.obsSubstOf_corecAt_atLevels {k k' : Nat} {Γ Δ : Scope} (η : Fin k → Nat)
     {d : Name} {p q ς : Grade} {ps₁ : List Parameter} {ns : List Name} {ds : Destructors k' Δ ns}
     {Ξ : Scope} {Θ : Telescope k' Ξ ps₁} {B : Term k' (Ξ.extend ps₁.length)}
     {ψ : ResultOwnership Grade ps₁.length} (hpos : ds.Pos d p q ς Ξ Θ B ψ) (r : Grade) (D : Name)
@@ -133,11 +133,11 @@ theorem Destructors.Pos.obsSubstOf_corecAt_atLevels {k k' : Nat} {Γ Δ : Scope}
     ∀ {a} (x : Var Ξ a),
       (hpos.obsSubstOf D qs ls ps (as.rename (Ren.weakenN ps'.length))
         (Term.corecAt r D qs ls ps as Ss gs ps') x).substLevels
-        (fun i => (.ofNat (ρ i) : Level 0)) =
-      hpos.obsSubstOf D qs (ls.map (Level.atLevels ρ)) ps
-        ((as.atLevels ρ).rename (Ren.weakenN ps'.length))
-        (Term.corecAt r D qs (ls.map (Level.atLevels ρ)) ps (as.atLevels ρ)
-          (Ss.substLevels fun i => .ofNat (ρ i)) (gs.substLevels fun i => .ofNat (ρ i)) ps') x :=
+        (fun i => (.ofNat (η i) : Level 0)) =
+      hpos.obsSubstOf D qs (ls.map (Level.atLevels η)) ps
+        ((as.atLevels η).rename (Ren.weakenN ps'.length))
+        (Term.corecAt r D qs (ls.map (Level.atLevels η)) ps (as.atLevels η)
+          (Ss.substLevels fun i => .ofNat (η i)) (gs.substLevels fun i => .ofNat (η i)) ps') x :=
   hpos.obsSubst_substLevels _ (fun d' ps'' => by
     rw [Term.observation_substLevels, Term.corecAt_substLevels, InstanceArgs.substLevels_rename,
       Level.subst_ofNat, InstanceArgs.atLevels])
@@ -175,11 +175,11 @@ theorem CorecBranchesEqValid.atLevels {sig : Signature} {ι : Interpretation} {k
           ((B.substLevels (ls.getFin hl)).subst (Subst.liftN _
             (hd.obsSubstOf T'.name qs ls ps (as.rename (Ren.weakenN ps''.length))
               (Term.corecAt r T'.name qs ls ps as Ss gs₁ ps''))))))
-    (ρ : Fin k → Nat) :
-    CorecBranchesEqValid sig ι (ctx.atLevels ρ) decl qs
-      (ls.map (Level.atLevels ρ)) ps hqp (Level.length_atLevels ρ hl)
-      (as.atLevels ρ) r (Ss.substLevels fun i => .ofNat (ρ i))
-      (gs₁.substLevels fun i => .ofNat (ρ i)) (gs₂.substLevels fun i => .ofNat (ρ i)) := by
+    (η : Fin k → Nat) :
+    CorecBranchesEqValid sig ι (ctx.atLevels η) decl qs
+      (ls.map (Level.atLevels η)) ps hqp (Level.length_atLevels η hl)
+      (as.atLevels η) r (Ss.substLevels fun i => .ofNat (η i))
+      (gs₁.substLevels fun i => .ofNat (η i)) (gs₂.substLevels fun i => .ofNat (η i)) := by
   refine ⟨fun i j T' d ps'' S' hi hSj p q ς ps₁ Ξ Θ B ψ hpos => ?_,
     fun i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g₁ g₂ hi hSj hpos hg₁ hg₂ => ?_⟩
   · obtain ⟨S₀, hS₀, rfl⟩ := States.get_substLevels _ hSj
@@ -189,16 +189,16 @@ theorem CorecBranchesEqValid.atLevels {sig : Signature} {ι : Interpretation} {k
   · obtain ⟨S₀, hS₀, rfl⟩ := States.get_substLevels _ hSj
     obtain ⟨g₁₀, hg₁₀, rfl⟩ := DestructorBranches.get_substLevels _ hg₁
     obtain ⟨g₂₀, hg₂₀, rfl⟩ := DestructorBranches.get_substLevels _ hg₂
-    have hb := hgt i j T' d ps'' S₀ p q ς ps₁ Ξ Θ B ψ g₁₀ g₂₀ hi hS₀ hpos hg₁₀ hg₂₀ ρ
+    have hb := hgt i j T' d ps'' S₀ p q ς ps₁ Ξ Θ B ψ g₁₀ g₂₀ hi hS₀ hpos hg₁₀ hg₂₀ η
     have hcl := fun (a : Scope.Entry) (x : Var Ξ a) =>
-      hpos.obsSubstOf_corecAt_atLevels ρ r T'.name qs ls ps as Ss gs₁ ps'' x
+      hpos.obsSubstOf_corecAt_atLevels η r T'.name qs ls ps as Ss gs₁ ps'' x
     simp only [Context.atLevels, Context.substLevels_append,
       Telescope.substLevels_subst_of (fun x => hcl _ x), Telescope.substLevels_substLevels,
       Term.atLevels, Term.branchResult_substLevels, States.substLevels_rename,
       Universe.substLevels_substLevels,
       Term.substLevels_subst_of (Subst.liftN_substLevels_of _ (fun x => hcl _ x)),
       Term.substLevels_substLevels] at hb
-    erw [Context.substLevels_append (fun i => (.ofNat (ρ i) : Level 0)) ctx S₀] at hb
+    erw [Context.substLevels_append (fun i => (.ofNat (η i) : Level 0)) ctx S₀] at hb
     rw [List.getFin_map]
     exact hb
 
@@ -206,16 +206,16 @@ theorem ValidRecursorPremises.atLevels {sig : Signature} {ι : Interpretation} {
     {Γ : Scope} {ctx : Context k Γ} {decl : TypeDeclaration} {qs : List Quality}
     {ls : List (Level k)} {ps : List Grade} {hqp : Instance.AsMany decl.sorts decl.grades qs ps}
     {as : InstanceArgs k Γ decl.scope} {Cs : Motives k Γ} {us : Branches k Γ} {κ : Universe k}
-    (ρ : Fin k → Nat)
+    (η : Fin k → Nat)
     (hCs : ∀ j T', decl.dataTypes[j]? = some T' → ∃ C', Cs.get j = some ⟨0, C'⟩)
     (hCt : ∀ j T' C', decl.dataTypes[j]? = some T' → Cs.get j = some ⟨0, C'⟩ →
-      ValidTermΓ sig ι ((ctx.var (.inst T'.name qs ls ps as)).atLevels ρ) (C'.atLevels ρ)
-        ((Term.sort κ).atLevels ρ))
+      ValidTermΓ sig ι ((ctx.var (.inst T'.name qs ls ps as)).atLevels η) (C'.atLevels η)
+        ((Term.sort κ).atLevels η))
     (hus : ∀ i j T' con, decl.cases[i]? = some (j, T', con) →
       ∃ u, us.get i = some ⟨(con.params hqp.inst).length,
         (con.nestResultParams hqp.inst decl.names).length, u⟩) :
-    ValidRecursorPremises sig ι (ctx.atLevels ρ) decl qs (ls.map (Level.atLevels ρ)) ps hqp
-      (as.atLevels ρ) (Cs.atLevels ρ) (us.atLevels ρ) (κ.atLevels ρ) where
+    ValidRecursorPremises sig ι (ctx.atLevels η) decl qs (ls.map (Level.atLevels η)) ps hqp
+      (as.atLevels η) (Cs.atLevels η) (us.atLevels η) (κ.atLevels η) where
   motives j T' hj := let ⟨_, hC'⟩ := hCs j T' hj; ⟨_, Motives.get_substLevels_of _ hC'⟩
   motives_valid j T' C' hj hC' := by
     obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_substLevels _ hC'
@@ -291,18 +291,18 @@ theorem CorecBranchesValid.atLevels {sig : Signature} {ι : Interpretation} {k :
           ((B.substLevels (ls.getFin hl)).subst (Subst.liftN _
             (hd.obsSubstOf T'.name qs ls ps (as.rename (Ren.weakenN ps''.length))
               (Term.corecAt r T'.name qs ls ps as Ss gs ps''))))))
-    (ρ : Fin k → Nat) :
-    CorecBranchesValid sig ι (ctx.atLevels ρ) decl qs
-      (ls.map (Level.atLevels ρ)) ps hqp (Level.length_atLevels ρ hl)
-      (as.atLevels ρ) r (Ss.substLevels fun i => .ofNat (ρ i))
-      (gs.substLevels fun i => .ofNat (ρ i)) :=
+    (η : Fin k → Nat) :
+    CorecBranchesValid sig ι (ctx.atLevels η) decl qs
+      (ls.map (Level.atLevels η)) ps hqp (Level.length_atLevels η hl)
+      (as.atLevels η) r (Ss.substLevels fun i => .ofNat (η i))
+      (gs.substLevels fun i => .ofNat (η i)) :=
   CorecBranchesEqValid.atLevels hqp hl
     (fun i j T' d ps'' S' hi hSj p q ς ps₁ Ξ Θ B ψ hpos =>
       have ⟨g, hg⟩ := hgs i j T' d ps'' S' hi hSj p q ς ps₁ Ξ Θ B ψ hpos
       ⟨g, g, hg, hg⟩)
     (fun i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g₁ g₂ hi hSj hpos hg₁ hg₂ => by
       cases DestructorBranches.get_inj hg₁ hg₂
-      exact hgt i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g₁ hi hSj hpos hg₁) ρ
+      exact hgt i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g₁ hi hSj hpos hg₁) η
 
 /-- Its counterpart in ADE is for the judgments in a context.
 
@@ -353,61 +353,61 @@ theorem soundnessIn : SoundnessIn := by
       rw [ValidCtx₀]
       exact hdis
   case wfCtx_var =>
-    exact fun h h_ih => fun hdis hord hι => fun ρ =>
-      (validCtx₀_var _ _).2 (h_ih hdis hord hι ρ)
+    exact fun h h_ih => fun hdis hord hι => fun η =>
+      (validCtx₀_var _ _).2 (h_ih hdis hord hι η)
   case wfCtx_secondOrder =>
     refine fun h h_ih => fun hdis hord hι => ?_
-    exact fun ρ => by
-      have hA := h_ih hdis hord hι ρ
+    exact fun η => by
+      have hA := h_ih hdis hord hι η
       simp only [Context.atLevels, Context.substLevels_append] at hA
       exact (validCtx₀_secondOrder _ _ _ _).2 hA
   case wfType_univType =>
-    exact fun h h_ih => fun hdis hord hι => fun ρ =>
-      ValidEqTermΓ.univType (h_ih hdis hord hι ρ)
+    exact fun h h_ih => fun hdis hord hι => fun η =>
+      ValidEqTermΓ.univType (h_ih hdis hord hι η)
   case wfType_propType =>
-    exact fun h h_ih => fun hdis hord hι => fun ρ =>
-      ValidEqTermΓ.propType (h_ih hdis hord hι ρ)
+    exact fun h h_ih => fun hdis hord hι => fun η =>
+      ValidEqTermΓ.propType (h_ih hdis hord hι η)
   case eqType_refl => exact fun h h_ih => fun hdis hord hι => h_ih hdis hord hι
-  case eqType_symm => exact fun h h_ih => fun hdis hord hι => fun ρ => (h_ih hdis hord hι ρ).symm
+  case eqType_symm => exact fun h h_ih => fun hdis hord hι => fun η => (h_ih hdis hord hι η).symm
   case eqType_trans =>
-    exact fun h₁ h₂ h₁_ih h₂_ih => fun hdis hord hι => fun ρ =>
-      (h₁_ih hdis hord hι ρ).trans (h₂_ih hdis hord hι ρ)
+    exact fun h₁ h₂ h₁_ih h₂_ih => fun hdis hord hι => fun η =>
+      (h₁_ih hdis hord hι η).trans (h₂_ih hdis hord hι η)
   case eqType_univType =>
-    exact fun h h_ih => fun hdis hord hι => fun ρ =>
-      ValidEqTermΓ.univType (h_ih hdis hord hι ρ)
+    exact fun h h_ih => fun hdis hord hι => fun η =>
+      ValidEqTermΓ.univType (h_ih hdis hord hι η)
   case eqType_propType =>
-    exact fun h h_ih => fun hdis hord hι => fun ρ =>
-      ValidEqTermΓ.propType (h_ih hdis hord hι ρ)
+    exact fun h h_ih => fun hdis hord hι => fun η =>
+      ValidEqTermΓ.propType (h_ih hdis hord hι η)
   case hasType_var =>
-    exact fun hctx hx hctx_ih => fun hdis hord hι => fun ρ =>
-      ValidTermΓ.var (hctx_ih hdis hord hι ρ) (hx.substLevels _)
+    exact fun hctx hx hctx_ih => fun hdis hord hι => fun η =>
+      ValidTermΓ.var (hctx_ih hdis hord hι η) (hx.substLevels _)
   case hasType_secondOrder =>
     refine fun hX hts hts_ih => fun hdis hord hι => ?_
-    exact fun ρ => by
-      have hts' := hts_ih hdis hord hι ρ
+    exact fun η => by
+      have hts' := hts_ih hdis hord hι η
       simp only [Term.atLevels, Term.substLevels_instantiate]
       exact ValidEqTermΓ.secondOrder hts'.1 (hX.substLevels _) hts'
   case hasType_const =>
     intro sig k Γ ctx f j k' g m p A qs ls ps hctx h hqp hl hctx_ih ι sigM hdis hord hι
-    exact fun ρ => by
-      have hl' := Level.length_atLevels (ls := ls) ρ hl
-      have hc := ValidTermΓ.const (hctx_ih hdis hord hι ρ) hι h hqp hl'
+    exact fun η => by
+      have hl' := Level.length_atLevels (ls := ls) η hl
+      have hc := ValidTermΓ.const (hctx_ih hdis hord hι η) hι h hqp hl'
       rw [List.getFin_map] at hc
       simp only [Term.atLevels, Signature.instanceType_substLevels]
       exact hc
   case hasType_univ =>
     refine fun hctx hctx_ih => fun hdis hord hι => ?_
-    exact fun ρ =>
-      ValidEqTermΓ.sort (q := .type) (hctx_ih hdis hord hι ρ) (Level.equivalence.refl _)
+    exact fun η =>
+      ValidEqTermΓ.sort (q := .type) (hctx_ih hdis hord hι η) (Level.equivalence.refl _)
   case hasType_prop =>
     refine fun hctx hctx_ih => fun hdis hord hι => ?_
-    exact fun ρ =>
-      ValidEqTermΓ.sort (q := .prop) (hctx_ih hdis hord hι ρ) (Level.equivalence.refl _)
+    exact fun η =>
+      ValidEqTermΓ.sort (q := .prop) (hctx_ih hdis hord hι η) (Level.equivalence.refl _)
   case hasType_inst =>
     intro sig k Γ ctx decl D ζ qs ls ps as h hqp hl hadm has has_ih ι sigM hdis hord hι
-    exact fun ρ => by
-      have hl' := Level.length_atLevels (ls := ls) ρ hl
-      have has' := (has_ih hdis hord hι).atLevels hl ρ
+    exact fun η => by
+      have hl' := Level.length_atLevels (ls := ls) η hl
+      have has' := (has_ih hdis hord hι).atLevels hl η
       have hc := ValidEqTermΓ.inst hι h hqp hl' hl' hadm has'
         fun _ => Level.equivalence.refl _
       rw [List.getFin_map] at hc
@@ -415,55 +415,55 @@ theorem soundnessIn : SoundnessIn := by
       exact hc
   case hasType_equality =>
     refine fun hA ht hu hA_ih ht_ih hu_ih => fun hdis hord hι => ?_
-    exact fun ρ =>
-      ValidEqTermΓ.equality (hA_ih hdis hord hι ρ) (ht_ih hdis hord hι ρ)
-        (hu_ih hdis hord hι ρ) (Level.equivalence.refl _)
+    exact fun η =>
+      ValidEqTermΓ.equality (hA_ih hdis hord hι η) (ht_ih hdis hord hι η)
+        (hu_ih hdis hord hι η) (Level.equivalence.refl _)
   case hasType_reflProof =>
     refine fun hA ht hA_ih ht_ih => fun hdis hord hι => ?_
-    exact fun ρ =>
-      ValidTermΓ.reflProof (hA_ih hdis hord hι ρ) (ht_ih hdis hord hι ρ)
+    exact fun η =>
+      ValidTermΓ.reflProof (hA_ih hdis hord hι η) (ht_ih hdis hord hι η)
   case hasType_transp =>
     intro sig k Γ ctx s l κ A t₁ t₂ t u C hA ht₁ ht₂ hC ht hu hA_ih ht₁_ih ht₂_ih hC_ih ht_ih hu_ih
       ι sigM hdis hord hι
-    exact fun ρ => by
-      have hu' := hu_ih hdis hord hι ρ
+    exact fun η => by
+      have hu' := hu_ih hdis hord hι η
       simp only [Term.atLevels] at hu' ⊢
       rw [Term.substLevels_subst₀_single] at hu'
       rw [Term.substLevels_subst₀_single]
-      exact ValidEqTermΓ.transp (hA_ih hdis hord hι ρ) (ht₁_ih hdis hord hι ρ)
-        (ht₂_ih hdis hord hι ρ) (hC_ih hdis hord hι ρ) (ht_ih hdis hord hι ρ) hu'
+      exact ValidEqTermΓ.transp (hA_ih hdis hord hι η) (ht₁_ih hdis hord hι η)
+        (ht₂_ih hdis hord hι η) (hC_ih hdis hord hι η) (ht_ih hdis hord hι η) hu'
   case hasType_propExt =>
     refine fun hA hB ht hu hA_ih hB_ih ht_ih hu_ih => fun hdis hord hι => ?_
-    exact fun ρ => by
-      have ht' := ht_ih hdis hord hι ρ
-      have hu' := hu_ih hdis hord hι ρ
+    exact fun η => by
+      have ht' := ht_ih hdis hord hι η
+      have hu' := hu_ih hdis hord hι η
       simp only [Term.atLevels, Term.substLevels_rename] at ht' hu'
-      exact ValidTermΓ.propExt (hA_ih hdis hord hι ρ) (hB_ih hdis hord hι ρ) ht' hu'
+      exact ValidTermΓ.propExt (hA_ih hdis hord hι η) (hB_ih hdis hord hι η) ht' hu'
   case hasType_coind =>
     intro sig k Γ ctx decl D T qs ls ps as l' t₁ t₂ t As gs h' A κs h hqp hl hadm has hh hA hAl
       hAt ht₁ ht₂ ht hgl hgs hΘ hB hBt hgt hgr has_ih hAt_ih ht₁_ih ht₂_ih ht_ih hBt_ih hgt_ih
       hgr_ih ι sigM hdis hord hι
-    exact fun ρ => by
-      let L' : Fin k → Level 0 := fun i => .ofNat (ρ i)
-      have hl' := Level.length_atLevels (ls := ls) ρ hl
-      have has' := (has_ih hdis hord hι).atLevels hl ρ
+    exact fun η => by
+      let L' : Fin k → Level 0 := fun i => .ofNat (η i)
+      have hl' := Level.length_atLevels (ls := ls) η hl
+      have has' := (has_ih hdis hord hι).atLevels hl η
       let p₀ : Parameter := ⟨Grade.one, Grade.one⟩
       have hsort := congrArg Universe.level
         (Universe.substLevels_substLevels_getFin L' (decl.sort hqp.inst) ls hl)
       simp only [Term.atLevels]
       rw [Term.substLevels, show ((decl.sort hqp.inst).substLevels
         (ls.getFin hl)).level.subst L' = _ from hsort]
-      refine ValidTermΓ.coind (l' := l'.atLevels ρ) (κs := fun i => (κs i).atLevels ρ) hι h hqp hl'
+      refine ValidTermΓ.coind (l' := l'.atLevels η) (κs := fun i => (κs i).atLevels η) hι h hqp hl'
         hadm has' hh (Terms.get_substLevels_of _ hA)
-        ((Terms.length_substLevels _ As).trans hAl) ?_ (ht₁_ih hdis hord hι ρ)
-        (ht₂_ih hdis hord hι ρ) ?_ ?_ ?_ ?_ ?_ ?_ ?_
+        ((Terms.length_substLevels _ As).trans hAl) ?_ (ht₁_ih hdis hord hι η)
+        (ht₂_ih hdis hord hι η) ?_ ?_ ?_ ?_ ?_ ?_ ?_
       · intro j T' A' hj hA'
         obtain ⟨A₀, hA₀, rfl⟩ := Terms.get_substLevels _ hA'
-        have ih := hAt_ih j T' A₀ hj hA₀ hdis hord hι ρ
+        have ih := hAt_ih j T' A₀ hj hA₀ hdis hord hι η
         simp only [Context.atLevels, Term.atLevels, Context.substLevels, Term.substLevels_rename]
           at ih
         exact ih
-      · have ih := ht_ih hdis hord hι ρ
+      · have ih := ht_ih hdis hord hι η
         simp only [Context.atLevels, Term.atLevels] at ih
         rw [show ((A.subst₀ (Subst₀.liftN 1 (Subst₀.single t₁))).subst₀ (Subst₀.single t₂)) =
             A.instantiate (Args.cons (p := p₀) t₁ (Args.cons (p := p₀) t₂ .nil)) from rfl,
@@ -494,7 +494,7 @@ theorem soundnessIn : SoundnessIn := by
         exact e
       · intro i j T' d p q ς ps₁ Ξ Θ B ψ A' hi hA' hpos hn
         obtain ⟨A₀, hA₀, rfl⟩ := Terms.get_substLevels _ hA'
-        have ih := hBt_ih i j T' d p q ς ps₁ Ξ Θ B ψ A₀ hi hA₀ hpos hn hdis hord hι ρ
+        have ih := hBt_ih i j T' d p q ς ps₁ Ξ Θ B ψ A₀ hi hA₀ hpos hn hdis hord hι η
         simp only [Context.atLevels, Term.atLevels] at ih
         erw [Context.substLevels_append] at ih
         simp only [Context.substLevels, Term.substLevels_rename, Term.substLevels] at ih
@@ -510,7 +510,7 @@ theorem soundnessIn : SoundnessIn := by
       · intro i j T' d p q ς ps₁ Ξ Θ B ψ A' g hi hA' hpos hn hg
         obtain ⟨A₀, hA₀, rfl⟩ := Terms.get_substLevels _ hA'
         obtain ⟨g₀, hg₀, rfl⟩ := DestructorBranches.get_substLevels _ hg
-        have ih := hgt_ih i j T' d p q ς ps₁ Ξ Θ B ψ A₀ g₀ hi hA₀ hpos hn hg₀ hdis hord hι ρ
+        have ih := hgt_ih i j T' d p q ς ps₁ Ξ Θ B ψ A₀ g₀ hi hA₀ hpos hn hg₀ hdis hord hι η
         simp only [Context.atLevels, Term.atLevels] at ih
         erw [Context.substLevels_append] at ih
         simp only [Context.substLevels, Term.substLevels_rename, Term.substLevels] at ih
@@ -529,7 +529,7 @@ theorem soundnessIn : SoundnessIn := by
         obtain ⟨A₀', hA₀', rfl⟩ := Terms.get_substLevels _ hA''
         obtain ⟨g₀, hg₀, rfl⟩ := DestructorBranches.get_substLevels _ hg
         have ih := hgr_ih i j T' d p q ς ps₁ Ξ Θ B ψ A₀ D' j' A₀' g₀ hi hA₀ hpos hn
-          hj' hA₀' hg₀ hdis hord hι ρ
+          hj' hA₀' hg₀ hdis hord hι η
         simp only [Context.atLevels, Term.atLevels] at ih
         replace ih : ValidTermΓ sigM ι _ _ ((((A₀'.rename (Ren.liftN 2 (Ren.weakenN 3))).rename
             (Ren.liftN 2 (Ren.weakenN ps₁.length))).instantiate
@@ -550,10 +550,10 @@ theorem soundnessIn : SoundnessIn := by
   case hasType_ctor =>
     intro sig k Γ ctx decl D T con qs ls ps as h hc hqp hl hadm has ts hts has_ih hts_ih ι sigM
       hdis hord hι
-    exact fun ρ => by
-      have hl' := Level.length_atLevels (ls := ls) ρ hl
-      have has' := (has_ih hdis hord hι).atLevels hl ρ
-      have hts' := hts_ih hdis hord hι ρ
+    exact fun η => by
+      have hl' := Level.length_atLevels (ls := ls) η hl
+      have has' := (has_ih hdis hord hι).atLevels hl η
+      have hts' := hts_ih hdis hord hι η
       simp only [Telescope.atLevels, Constructor.fieldsAt_substLevels] at hts'
       have hc' := ValidEqTermΓ.ctor hι h hc hqp hl' hl' hadm has'
         (fun _ => Level.equivalence.refl _) (by rw [List.getFin_map]; exact hts')
@@ -562,10 +562,10 @@ theorem soundnessIn : SoundnessIn := by
   case hasType_recursor =>
     intro sig k Γ ctx decl D T qs ls ps as r ς χ t Cs us κ h' C h hqp hl hadm has ht hh hC hCl hCs
       hCt hul hus Rs hRs hut hκ has_ih ht_ih hCt_ih hut_ih ι sigM hdis hord hι
-    exact fun ρ => by
-      have hl' := Level.length_atLevels (ls := ls) ρ hl
-      have has' := (has_ih hdis hord hι).atLevels hl ρ
-      have ht' := ht_ih hdis hord hι ρ
+    exact fun η => by
+      have hl' := Level.length_atLevels (ls := ls) η hl
+      have has' := (has_ih hdis hord hι).atLevels hl η
+      have ht' := ht_ih hdis hord hι η
       rw [Term.atLevels_inst] at ht'
       simp only [Term.atLevels]
       rw [Term.substLevels_subst₀_single]
@@ -573,8 +573,8 @@ theorem soundnessIn : SoundnessIn := by
       exact ValidEqTermΓ.recursor hι hord h hqp hl' hl' hadm has'
         ht' hh
         (Motives.get_substLevels_of _ hC)
-        (ValidRecursorPremises.atLevels ρ hCs
-          (fun j T' C' hj hC' => hCt_ih j T' C' hj hC' hdis hord hι ρ) hus)
+        (ValidRecursorPremises.atLevels η hCs
+          (fun j T' C' hj hC' => hCt_ih j T' C' hj hC' hdis hord hι η) hus)
         (fun i j T' con hi =>
           let ⟨_, hu⟩ := hus i j T' con hi; ⟨_, Branches.get_substLevels_of _ hu⟩)
         (Constructor.ResultTypes.forall_substLevels_ofTypeDeclarations
@@ -586,7 +586,7 @@ theorem soundnessIn : SoundnessIn := by
           obtain ⟨u₀, hu₀, rfl⟩ := Branches.get_substLevels _ hu₁
           obtain ⟨u₀', hu₀', rfl⟩ := Branches.get_substLevels _ hu₂
           cases Branches.get_inj hu₀ hu₀'
-          have hb := hut_ih i j T' con C₀ u₀ hi hC₀ hu₀ hdis hord hι ρ
+          have hb := hut_ih i j T' con C₀ u₀ hi hC₀ hu₀ hdis hord hι η
           simp only [Context.atLevels, Context.substLevels_append, Term.atLevels,
             Constructor.fieldsAt_substLevels, Term.substLevels_rename] at hb
           erw [Term.atCtor_substLevels] at hb
@@ -596,14 +596,14 @@ theorem soundnessIn : SoundnessIn := by
   case hasType_obs =>
     intro sig k Γ ctx decl D T qs ls ps as t d p q ς ps' Ξ Θ B ψ bs h hqp hl hadm hd has ht hbs
       has_ih ht_ih hbs_ih ι sigM hdis hord hι
-    exact fun ρ => by
-      have hl' := Level.length_atLevels (ls := ls) ρ hl
-      have has' := (has_ih hdis hord hι).atLevels hl ρ
-      have ht' := ht_ih hdis hord hι ρ
+    exact fun η => by
+      have hl' := Level.length_atLevels (ls := ls) η hl
+      have has' := (has_ih hdis hord hι).atLevels hl η
+      have ht' := ht_ih hdis hord hι η
       rw [Term.atLevels_inst] at ht'
-      have hbs' := hbs_ih hdis hord hι ρ
+      have hbs' := hbs_ih hdis hord hι η
       have hcl := fun {a} (x : Var Ξ a) =>
-        hd.obsSubstOf_substLevels (fun i => (.ofNat (ρ i) : Level 0)) D qs ls ps as t x
+        hd.obsSubstOf_substLevels (fun i => (.ofNat (η i) : Level 0)) D qs ls ps as t x
       simp only [Telescope.atLevels, Telescope.substLevels_subst_of hcl,
         Telescope.substLevels_substLevels] at hbs'
       have hc := ValidEqTermΓ.obs hι h hqp hl' hl' hadm hd has'
@@ -616,10 +616,10 @@ theorem soundnessIn : SoundnessIn := by
   case hasType_corec =>
     intro sig k Γ ctx decl D T qs ls ps as r Ss gs h' ps' S ss h hqp hl hadm hpre has hh hS hss
       hSl hSs hSt hgl hgs hgt has_ih hss_ih hSt_ih hgt_ih ι sigM hdis hord hι
-    exact fun ρ => by
-      have hl' := Level.length_atLevels (ls := ls) ρ hl
-      have has' := (has_ih hdis hord hι).atLevels hl ρ
-      have hss' := hss_ih hdis hord hι ρ
+    exact fun η => by
+      have hl' := Level.length_atLevels (ls := ls) η hl
+      have has' := (has_ih hdis hord hι).atLevels hl η
+      have hss' := hss_ih hdis hord hι η
       simp only [Term.atLevels, Term.substLevels, ← Args.terms_substLevels]
       exact ValidTermΓ.corec hι h hqp hl' hadm hpre has' hh
         (States.get_substLevels_of _ hS) hss'
@@ -628,61 +628,61 @@ theorem soundnessIn : SoundnessIn := by
           ⟨ps'', _, States.get_substLevels_of _ hS'⟩)
         (CorecBranchesValid.atLevels hqp hl hgs
           (fun i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hSj hpos hg =>
-            hgt_ih i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hSj hpos hg hdis hord hι) ρ)
+            hgt_ih i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hSj hpos hg hdis hord hι) η)
   case hasType_conv =>
-    exact fun ht h ht_ih h_ih => fun hdis hord hι => fun ρ =>
-      (ht_ih hdis hord hι ρ).conv (h_ih hdis hord hι ρ)
+    exact fun ht h ht_ih h_ih => fun hdis hord hι => fun η =>
+      (ht_ih hdis hord hι η).conv (h_ih hdis hord hι η)
   case eqTerm_refl => exact fun h h_ih => fun hdis hord hι => h_ih hdis hord hι
-  case eqTerm_symm => exact fun h h_ih => fun hdis hord hι => fun ρ => (h_ih hdis hord hι ρ).symm
+  case eqTerm_symm => exact fun h h_ih => fun hdis hord hι => fun η => (h_ih hdis hord hι η).symm
   case eqTerm_trans =>
-    exact fun h₁ h₂ h₁_ih h₂_ih => fun hdis hord hι => fun ρ =>
-      (h₁_ih hdis hord hι ρ).trans (h₂_ih hdis hord hι ρ)
+    exact fun h₁ h₂ h₁_ih h₂_ih => fun hdis hord hι => fun η =>
+      (h₁_ih hdis hord hι η).trans (h₂_ih hdis hord hι η)
   case eqTerm_conv =>
-    exact fun h hA h_ih hA_ih => fun hdis hord hι => fun ρ =>
-      (h_ih hdis hord hι ρ).conv (hA_ih hdis hord hι ρ)
+    exact fun h hA h_ih hA_ih => fun hdis hord hι => fun η =>
+      (h_ih hdis hord hι η).conv (hA_ih hdis hord hι η)
   case eqTerm_irr =>
     refine fun ht hu hA ht_ih hu_ih hA_ih => fun hdis hord hι => ?_
-    exact fun ρ =>
-      ValidEqTermΓ.irr (ht_ih hdis hord hι ρ) (hu_ih hdis hord hι ρ) (hA_ih hdis hord hι ρ)
+    exact fun η =>
+      ValidEqTermΓ.irr (ht_ih hdis hord hι η) (hu_ih hdis hord hι η) (hA_ih hdis hord hι η)
   case eqTerm_secondOrder =>
     refine fun hX hts hts_ih => fun hdis hord hι => ?_
-    exact fun ρ => by
-      have hts' := hts_ih hdis hord hι ρ
+    exact fun η => by
+      have hts' := hts_ih hdis hord hι η
       simp only [Term.atLevels, Term.substLevels_instantiate]
       exact ValidEqTermΓ.secondOrder hts'.1 (hX.substLevels _) hts'
   case eqTerm_delta =>
     intro sig k Γ ctx d qs ls ps hctx h hqp hl hctx_ih ι sigM hdis hord hι
-    exact fun ρ => by
-      have hl' := Level.length_atLevels (ls := ls) ρ hl
-      have hc := ValidEqTermΓ.delta (hctx_ih hdis hord hι ρ) hι h hqp hl'
+    exact fun η => by
+      have hl' := Level.length_atLevels (ls := ls) η hl
+      have hc := ValidEqTermΓ.delta (hctx_ih hdis hord hι η) hι h hqp hl'
       rw [List.getFin_map] at hc
       simp only [Term.atLevels, Signature.instanceType_substLevels]
       exact hc
   case eqTerm_const =>
     intro sig k Γ ctx f j k' g m p A qs ls₁ ls₂ ps hctx h hqp hl₁ hl₂ hls hctx_ih ι sigM hdis hord
       hι
-    exact fun ρ => by
-      have hl₁' := Level.length_atLevels (ls := ls₁) ρ hl₁
-      have hl₂' := Level.length_atLevels (ls := ls₂) ρ hl₂
-      have hc := ValidEqTermΓ.const (hctx_ih hdis hord hι ρ) hι h hqp hl₁' hl₂' (by
+    exact fun η => by
+      have hl₁' := Level.length_atLevels (ls := ls₁) η hl₁
+      have hl₂' := Level.length_atLevels (ls := ls₂) η hl₂
+      have hc := ValidEqTermΓ.const (hctx_ih hdis hord hι η) hι h hqp hl₁' hl₂' (by
           rw [List.getFin_map, List.getFin_map]
           exact fun i => Level.subst_equal _ (hls i))
       rw [List.getFin_map] at hc
       simp only [Term.atLevels, Signature.instanceType_substLevels]
       exact hc
   case eqTerm_univ =>
-    exact fun hctx hl hctx_ih => fun hdis hord hι => fun ρ =>
-      ValidEqTermΓ.sort (hctx_ih hdis hord hι ρ) (Level.subst_equal _ hl)
+    exact fun hctx hl hctx_ih => fun hdis hord hι => fun η =>
+      ValidEqTermΓ.sort (hctx_ih hdis hord hι η) (Level.subst_equal _ hl)
   case eqTerm_prop =>
-    exact fun hctx hl hctx_ih => fun hdis hord hι => fun ρ =>
-      ValidEqTermΓ.sort (hctx_ih hdis hord hι ρ) (Level.subst_equal _ hl)
+    exact fun hctx hl hctx_ih => fun hdis hord hι => fun η =>
+      ValidEqTermΓ.sort (hctx_ih hdis hord hι η) (Level.subst_equal _ hl)
   case eqTerm_inst =>
     intro sig k Γ ctx decl D ζ qs ls₁ ls₂ ps as₁ as₂ h hqp hl₁ hl₂ hadm has hls has_ih ι sigM hdis
       hord hι
-    exact fun ρ => by
-      have hl₁' := Level.length_atLevels (ls := ls₁) ρ hl₁
-      have hl₂' := Level.length_atLevels (ls := ls₂) ρ hl₂
-      have has' := (has_ih hdis hord hι).atLevels hl₁ ρ
+    exact fun η => by
+      have hl₁' := Level.length_atLevels (ls := ls₁) η hl₁
+      have hl₂' := Level.length_atLevels (ls := ls₂) η hl₂
+      have has' := (has_ih hdis hord hι).atLevels hl₁ η
       have hc := ValidEqTermΓ.inst hι h hqp hl₁' hl₂' hadm has' (by
           rw [List.getFin_map, List.getFin_map]
           exact fun i => Level.subst_equal _ (hls i))
@@ -691,25 +691,25 @@ theorem soundnessIn : SoundnessIn := by
       exact hc
   case eqTerm_equality =>
     refine fun hA ht hu hl hA_ih ht_ih hu_ih => fun hdis hord hι => ?_
-    exact fun ρ =>
-      ValidEqTermΓ.equality (hA_ih hdis hord hι ρ) (ht_ih hdis hord hι ρ)
-        (hu_ih hdis hord hι ρ) (Level.subst_equal _ hl)
+    exact fun η =>
+      ValidEqTermΓ.equality (hA_ih hdis hord hι η) (ht_ih hdis hord hι η)
+        (hu_ih hdis hord hι η) (Level.subst_equal _ hl)
   case eqTerm_transp =>
     intro sig k Γ ctx s l κ A A' t₁ t₁' t₂ t₂' t t' u u' C C' hA ht₁ ht₂ hC ht hu hA_ih ht₁_ih
       ht₂_ih hC_ih ht_ih hu_ih ι sigM hdis hord hι
-    exact fun ρ => by
-      have hu' := hu_ih hdis hord hι ρ
+    exact fun η => by
+      have hu' := hu_ih hdis hord hι η
       simp only [Term.atLevels] at hu' ⊢
       rw [Term.substLevels_subst₀_single] at hu'
       rw [Term.substLevels_subst₀_single]
-      exact ValidEqTermΓ.transp (hA_ih hdis hord hι ρ) (ht₁_ih hdis hord hι ρ)
-        (ht₂_ih hdis hord hι ρ) (hC_ih hdis hord hι ρ) (ht_ih hdis hord hι ρ) hu'
+      exact ValidEqTermΓ.transp (hA_ih hdis hord hι η) (ht₁_ih hdis hord hι η)
+        (ht₂_ih hdis hord hι η) (hC_ih hdis hord hι η) (ht_ih hdis hord hι η) hu'
   case eqTerm_transpSame =>
     intro sig k Γ ctx s l κ A t₁ t₂ t u C hA ht₁ ht₂ hC ht hu hCC hA_ih ht₁_ih ht₂_ih hC_ih ht_ih
       hu_ih hCC_ih ι sigM hdis hord hι
-    exact fun ρ => by
-      have hu' := hu_ih hdis hord hι ρ
-      have hCC' := hCC_ih hdis hord hι ρ
+    exact fun η => by
+      have hu' := hu_ih hdis hord hι η
+      have hCC' := hCC_ih hdis hord hι η
       simp only [Term.atLevels] at hu' hCC' ⊢
       rw [Term.substLevels_subst₀_single] at hu' hCC'
       rw [Term.substLevels_subst₀_single] at hCC' ⊢
@@ -717,11 +717,11 @@ theorem soundnessIn : SoundnessIn := by
   case eqTerm_ctor =>
     intro sig k Γ ctx decl D T con qs ls₁ ls₂ ps as₁ as₂ h hc hqp hl₁ hl₂ hadm has hls ts us hts
       has_ih hts_ih ι sigM hdis hord hι
-    exact fun ρ => by
-      have hl₁' := Level.length_atLevels (ls := ls₁) ρ hl₁
-      have hl₂' := Level.length_atLevels (ls := ls₂) ρ hl₂
-      have has' := (has_ih hdis hord hι).atLevels hl₁ ρ
-      have hts' := hts_ih hdis hord hι ρ
+    exact fun η => by
+      have hl₁' := Level.length_atLevels (ls := ls₁) η hl₁
+      have hl₂' := Level.length_atLevels (ls := ls₂) η hl₂
+      have has' := (has_ih hdis hord hι).atLevels hl₁ η
+      have hts' := hts_ih hdis hord hι η
       simp only [Telescope.atLevels, Constructor.fieldsAt_substLevels] at hts'
       have hc' := ValidEqTermΓ.ctor hι h hc hqp hl₁' hl₂' hadm has'
         (by
@@ -734,11 +734,11 @@ theorem soundnessIn : SoundnessIn := by
     intro sig k Γ ctx decl D T qs ls₁ ls₂ ps as₁ as₂ r ς χ t₁ t₂ Cs₁ Cs₂ us₁ us₂ κ h' C₁ h hqp hl₁
       hl₂ hadm has hls ht hh hC hCl₁ hCl₂ hCs₁ hCs₂ hCt hul₁ hul₂ hus₁ hus₂ hes Rs₁ Rs₂ hRs₁ hRs₂
       hut hκ has_ih ht_ih hCt_ih hut_ih ι sigM hdis hord hι
-    exact fun ρ => by
-      have hl₁' := Level.length_atLevels (ls := ls₁) ρ hl₁
-      have hl₂' := Level.length_atLevels (ls := ls₂) ρ hl₂
-      have has' := (has_ih hdis hord hι).atLevels hl₁ ρ
-      have ht' := ht_ih hdis hord hι ρ
+    exact fun η => by
+      have hl₁' := Level.length_atLevels (ls := ls₁) η hl₁
+      have hl₂' := Level.length_atLevels (ls := ls₂) η hl₂
+      have has' := (has_ih hdis hord hι).atLevels hl₁ η
+      have ht' := ht_ih hdis hord hι η
       rw [Term.atLevels_inst] at ht'
       simp only [Term.atLevels]
       rw [Term.substLevels_subst₀_single]
@@ -746,9 +746,9 @@ theorem soundnessIn : SoundnessIn := by
       exact ValidEqTermΓ.recursor hι hord h hqp hl₁' hl₂' hadm
         has' ht' hh
         (Motives.get_substLevels_of _ hC)
-        (ValidRecursorPremises.atLevels ρ hCs₁ (fun j T' C' hj hC' =>
+        (ValidRecursorPremises.atLevels η hCs₁ (fun j T' C' hj hC' =>
           let ⟨_, hC₂⟩ := hCs₂ j T' hj
-          have hCv := hCt_ih j T' C' _ hj hC' hC₂ hdis hord hι ρ
+          have hCv := hCt_ih j T' C' _ hj hC' hC₂ hdis hord hι η
           hCv.trans hCv.symm) hus₁)
         (fun i j T' con hi =>
           let ⟨_, hu⟩ := hus₂ i j T' con hi; ⟨_, Branches.get_substLevels_of _ hu⟩)
@@ -760,7 +760,7 @@ theorem soundnessIn : SoundnessIn := by
           obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_substLevels _ hC'
           obtain ⟨u₀, hu₀, rfl⟩ := Branches.get_substLevels _ hu₁
           obtain ⟨u₀', hu₀', rfl⟩ := Branches.get_substLevels _ hu₂
-          have hb := hut_ih i j T' con C₀ u₀ u₀' hi hC₀ hu₀ hu₀' hdis hord hι ρ
+          have hb := hut_ih i j T' con C₀ u₀ u₀' hi hC₀ hu₀ hu₀' hdis hord hι η
           simp only [Context.atLevels, Context.substLevels_append, Term.atLevels,
             Constructor.fieldsAt_substLevels, Term.substLevels_rename] at hb
           erw [Term.atCtor_substLevels] at hb
@@ -770,15 +770,15 @@ theorem soundnessIn : SoundnessIn := by
   case eqTerm_obs =>
     intro sig k Γ ctx decl D T qs ls₁ ls₂ ps as₁ as₂ t₁ t₂ d p q ς ps' Ξ Θ B ψ bs₁ bs₂ h hqp hl₁ hl₂
       hadm hd has hls ht hbs has_ih ht_ih hbs_ih ι sigM hdis hord hι
-    exact fun ρ => by
-      have hl₁' := Level.length_atLevels (ls := ls₁) ρ hl₁
-      have hl₂' := Level.length_atLevels (ls := ls₂) ρ hl₂
-      have has' := (has_ih hdis hord hι).atLevels hl₁ ρ
-      have ht' := ht_ih hdis hord hι ρ
+    exact fun η => by
+      have hl₁' := Level.length_atLevels (ls := ls₁) η hl₁
+      have hl₂' := Level.length_atLevels (ls := ls₂) η hl₂
+      have has' := (has_ih hdis hord hι).atLevels hl₁ η
+      have ht' := ht_ih hdis hord hι η
       rw [Term.atLevels_inst] at ht'
-      have hbs' := hbs_ih hdis hord hι ρ
+      have hbs' := hbs_ih hdis hord hι η
       have hcl := fun {a} (x : Var Ξ a) =>
-        hd.obsSubstOf_substLevels (fun i => (.ofNat (ρ i) : Level 0)) D qs ls₁ ps as₁ t₁ x
+        hd.obsSubstOf_substLevels (fun i => (.ofNat (η i) : Level 0)) D qs ls₁ ps as₁ t₁ x
       simp only [Telescope.atLevels, Telescope.substLevels_subst_of hcl,
         Telescope.substLevels_substLevels] at hbs'
       have hc := ValidEqTermΓ.obs hι h hqp hl₁' hl₂' hadm hd has'
@@ -796,11 +796,11 @@ theorem soundnessIn : SoundnessIn := by
       hl₁
       hl₂ hadm hpre has hls hh hS₁ hS₂ hss hSl₁ hSl₂ hSs hSk hSt hSe hgl₁ hgl₂ hgs hgt has_ih
       hss_ih hSt_ih hSe_ih hgt_ih ι sigM hdis hord hι
-    exact fun ρ => by
-      have hl₁' := Level.length_atLevels (ls := ls₁) ρ hl₁
-      have hl₂' := Level.length_atLevels (ls := ls₂) ρ hl₂
-      have has' := (has_ih hdis hord hι).atLevels hl₁ ρ
-      have hss' := hss_ih hdis hord hι ρ
+    exact fun η => by
+      have hl₁' := Level.length_atLevels (ls := ls₁) η hl₁
+      have hl₂' := Level.length_atLevels (ls := ls₂) η hl₂
+      have has' := (has_ih hdis hord hι).atLevels hl₁ η
+      have hss' := hss_ih hdis hord hι η
       simp only [Term.atLevels, Term.substLevels, ← Args.terms_substLevels]
       exact ValidEqTermΓ.corec hι h hqp hl₁' hl₂' hadm hpre has'
         (by
@@ -812,15 +812,15 @@ theorem soundnessIn : SoundnessIn := by
           ⟨ps'', _, _, States.get_substLevels_of _ hS₁', States.get_substLevels_of _ hS₂'⟩)
         (CorecBranchesEqValid.atLevels hqp hl₁ hgs
           (fun i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g₁ g₂ hi hSj hpos hg₁ hg₂ =>
-            hgt_ih i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g₁ g₂ hi hSj hpos hg₁ hg₂ hdis hord hι) ρ)
+            hgt_ih i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g₁ g₂ hi hSj hpos hg₁ hg₂ hdis hord hι) η)
   case eqTerm_iota =>
     intro sig k Γ ctx decl D T con qs ls ps as r ς χ Cs us κ i j C h hc hqp hl hadm u has ts hts
       hi hC hu rs hrs hCl hCs hCt hul hus Rs hRs hut hκ has_ih hts_ih hCt_ih hut_ih ι sigM hdis hord
       hι
-    exact fun ρ => by
-      have hl' := Level.length_atLevels (ls := ls) ρ hl
-      have has' := (has_ih hdis hord hι).atLevels hl ρ
-      have hts' := hts_ih hdis hord hι ρ
+    exact fun η => by
+      have hl' := Level.length_atLevels (ls := ls) η hl
+      have has' := (has_ih hdis hord hι).atLevels hl η
+      have hts' := hts_ih hdis hord hι η
       simp only [Telescope.atLevels, Constructor.fieldsAt_substLevels] at hts'
       simp only [Term.atLevels]
       rw [Term.substLevels_subst₀_single, Term.substLevels_instantiate,
@@ -828,14 +828,14 @@ theorem soundnessIn : SoundnessIn := by
       simp only [Term.substLevels, ← Args.terms_substLevels]
       exact ValidEqTermΓ.iota hι hord h hc hqp hl' hadm has'
         (by rw [List.getFin_map]; exact hts') hi (Motives.get_substLevels_of _ hC)
-        (ValidRecursorPremises.atLevels ρ hCs
-          (fun j T' C' hj hC' => hCt_ih j T' C' hj hC' hdis hord hι ρ) hus)
+        (ValidRecursorPremises.atLevels η hCs
+          (fun j T' C' hj hC' => hCt_ih j T' C' hj hC' hdis hord hι η) hus)
         (Constructor.ResultTypes.forall_substLevels_ofTypeDeclarations
           (fun _ he => (hι _ he).1) _ hRs)
         (fun i j T' con C' u hi hC' hu => by
           obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_substLevels _ hC'
           obtain ⟨u₀, hu₀, rfl⟩ := Branches.get_substLevels _ hu
-          have hb := hut_ih i j T' con C₀ u₀ hi hC₀ hu₀ hdis hord hι ρ
+          have hb := hut_ih i j T' con C₀ u₀ hi hC₀ hu₀ hdis hord hι η
           simp only [Context.atLevels, Context.substLevels_append, Term.atLevels,
             Constructor.fieldsAt_substLevels, Term.substLevels_rename] at hb
           erw [Term.atCtor_substLevels] at hb
@@ -848,17 +848,17 @@ theorem soundnessIn : SoundnessIn := by
     intro sig k Γ ctx decl D T con qs ls ps as r ς χ t Cs us κ i j C e h hc hqp hl hadm hr has ht
       he hi hC hu hCl hCs hCt hul hus Rs hRs hut hκ has_ih ht_ih he_ih hCt_ih hut_ih ι sigM hdis
       hord hι
-    exact fun ρ => by
-      have hl' := Level.length_atLevels (ls := ls) ρ hl
-      have has' := (has_ih hdis hord hι).atLevels hl ρ
+    exact fun η => by
+      have hl' := Level.length_atLevels (ls := ls) η hl
+      have has' := (has_ih hdis hord hι).atLevels hl η
       have hj := TypeDeclaration.dataTypes_getElem?_of_cases (List.mem_of_getElem? hi)
-      have ht' := ht_ih hdis hord hι ρ
-      have he' := he_ih hdis hord hι ρ
-      have hCv := hCt_ih _ T C hj hC hdis hord hι ρ
+      have ht' := ht_ih hdis hord hι η
+      have he' := he_ih hdis hord hι η
+      have hCv := hCt_ih _ T C hj hC hdis hord hι η
       simp only [Context.atLevels, Context.substLevels, Term.atLevels,
         Term.substLevels] at ht' he' hCv
       rw [h.2.2] at hCv
-      have hu' := Branches.get_substLevels_of (fun i => (.ofNat (ρ i) : Level 0)) hu
+      have hu' := Branches.get_substLevels_of (fun i => (.ofNat (η i) : Level 0)) hu
       erw [Term.atCtor_substLevels] at hu'
       simp only [Term.atLevels]
       rw [Term.substLevels_subst₀_single,
@@ -870,18 +870,18 @@ theorem soundnessIn : SoundnessIn := by
     intro sig k Γ ctx decl D T qs ls ps as r Ss gs h' i ps' S ss d p q ς ps₀ Ξ₀ Θ₀ B₀ ψ₀ g bs h hqp
       hl hadm hpre has hh hS hss hi hd hg hbs hSl hSs hSt hgl hgs hgt has_ih hss_ih hbs_ih hSt_ih
       hgt_ih ι sigM hdis hord hι
-    exact fun ρ => by
-      have hl' := Level.length_atLevels (ls := ls) ρ hl
-      have has' := (has_ih hdis hord hι).atLevels hl ρ
-      have hss' := hss_ih hdis hord hι ρ
-      have hbs' := hbs_ih hdis hord hι ρ
+    exact fun η => by
+      have hl' := Level.length_atLevels (ls := ls) η hl
+      have has' := (has_ih hdis hord hι).atLevels hl η
+      have hss' := hss_ih hdis hord hι η
+      have hbs' := hbs_ih hdis hord hι η
       have hcl : ∀ {a} (x : Var Ξ₀ a),
           (hd.obsSubstOf D qs ls ps as (Term.corec r D qs ls ps as ss.terms Ss gs) x).substLevels
-              (fun i => (.ofNat (ρ i) : Level 0)) =
-            hd.obsSubstOf D qs (ls.map (Level.atLevels ρ)) ps (as.atLevels ρ)
-              (Term.corec r D qs (ls.map (Level.atLevels ρ)) ps (as.atLevels ρ)
-                (ss.substLevels fun i => .ofNat (ρ i)).terms (Ss.substLevels fun i => .ofNat (ρ i))
-                (gs.substLevels fun i => .ofNat (ρ i))) x :=
+              (fun i => (.ofNat (η i) : Level 0)) =
+            hd.obsSubstOf D qs (ls.map (Level.atLevels η)) ps (as.atLevels η)
+              (Term.corec r D qs (ls.map (Level.atLevels η)) ps (as.atLevels η)
+                (ss.substLevels fun i => .ofNat (η i)).terms (Ss.substLevels fun i => .ofNat (η i))
+                (gs.substLevels fun i => .ofNat (η i))) x :=
         fun x => hd.obsSubst_substLevels _ (fun d' ps' => by
           rw [Term.observation_substLevels]
           simp only [Term.substLevels, ← Args.terms_substLevels, Level.subst_ofNat,
@@ -903,23 +903,23 @@ theorem soundnessIn : SoundnessIn := by
           ⟨ps'', _, States.get_substLevels_of _ hS'⟩)
         (CorecBranchesValid.atLevels hqp hl hgs
           (fun i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hSj hd hg =>
-            hgt_ih i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hSj hd hg hdis hord hι) ρ)
+            hgt_ih i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hSj hd hg hdis hord hι) η)
       rw [List.getFin_map] at hc
       exact hc
   case eqTerm_etaObs =>
     intro sig k Γ ctx decl D T qs ls ps as t u h hqp hl hadm hr has ht hu hobs has_ih ht_ih hu_ih
       hobs_ih ι sigM hdis hord hι
-    exact fun ρ => by
-      have hl' := Level.length_atLevels (ls := ls) ρ hl
-      have has' := (has_ih hdis hord hι).atLevels hl ρ
-      have ht' := ht_ih hdis hord hι ρ
-      have hu' := hu_ih hdis hord hι ρ
+    exact fun η => by
+      have hl' := Level.length_atLevels (ls := ls) η hl
+      have has' := (has_ih hdis hord hι).atLevels hl η
+      have ht' := ht_ih hdis hord hι η
+      have hu' := hu_ih hdis hord hι η
       simp only [Term.atLevels, Term.substLevels] at ht' hu'
       refine ValidEqTermΓ.etaObs hι h hqp hl' hadm has' ht' hu'
         fun d p q ς ps' Ξ Θ B ψ hpos => ?_
-      have hb := hobs_ih d p q ς ps' Ξ Θ B ψ hpos hdis hord hι ρ
+      have hb := hobs_ih d p q ς ps' Ξ Θ B ψ hpos hdis hord hι η
       have hcl := fun {a} (x : Var Ξ a) =>
-        hpos.obsSubstOf_substLevels (fun i => (.ofNat (ρ i) : Level 0)) D qs ls ps as t x
+        hpos.obsSubstOf_substLevels (fun i => (.ofNat (η i) : Level 0)) D qs ls ps as t x
       simp only [Context.atLevels, Context.substLevels_append,
         Telescope.substLevels_subst_of hcl, Telescope.substLevels_substLevels, Term.atLevels,
         Term.observation_substLevels, Term.substLevels_subst_of (Subst.liftN_substLevels_of _ hcl),
@@ -927,79 +927,79 @@ theorem soundnessIn : SoundnessIn := by
       rw [List.getFin_map]
       exact hb
   case hasArgs_nil =>
-    exact fun hctx hctx_ih => fun hdis hord hι => fun ρ =>
-      ValidEqArgsΓ.nil (hctx_ih hdis hord hι ρ)
+    exact fun hctx hctx_ih => fun hdis hord hι => fun η =>
+      ValidEqArgsΓ.nil (hctx_ih hdis hord hι η)
   case hasArgs_cons =>
     intro sig k Γ ps ctx q p t A ts Θ ht hts ht_ih hts_ih ι sigM hdis hord hι
-    exact fun ρ => by
-      have hts' := hts_ih hdis hord hι ρ
+    exact fun η => by
+      have hts' := hts_ih hdis hord hι η
       simp only [Telescope.atLevels] at hts'
       rw [Telescope.substLevels_subst₀_single] at hts'
-      exact ValidEqArgsΓ.cons (ht_ih hdis hord hι ρ) hts'
+      exact ValidEqArgsΓ.cons (ht_ih hdis hord hι η) hts'
   case eqArgs_nil =>
-    exact fun hctx hctx_ih => fun hdis hord hι => fun ρ =>
-      ValidEqArgsΓ.nil (hctx_ih hdis hord hι ρ)
+    exact fun hctx hctx_ih => fun hdis hord hι => fun η =>
+      ValidEqArgsΓ.nil (hctx_ih hdis hord hι η)
   case eqArgs_cons =>
     intro sig k Γ ps ctx q p t u A ts us Θ ht hts ht_ih hts_ih ι sigM hdis hord hι
-    exact fun ρ => by
-      have hts' := hts_ih hdis hord hι ρ
+    exact fun η => by
+      have hts' := hts_ih hdis hord hι η
       simp only [Telescope.atLevels] at hts'
       rw [Telescope.substLevels_subst₀_single] at hts'
-      exact ValidEqArgsΓ.cons (ht_ih hdis hord hι ρ) hts'
+      exact ValidEqArgsΓ.cons (ht_ih hdis hord hι η) hts'
   case hasInstanceArgs_nil =>
-    exact fun hctx hctx_ih => fun hdis hord hι => fun ρ =>
-      ValidEqInstanceArgsΓ.nil (hctx_ih hdis hord hι ρ)
+    exact fun hctx hctx_ih => fun hdis hord hι => fun η =>
+      ValidEqInstanceArgsΓ.nil (hctx_ih hdis hord hι η)
   case hasInstanceArgs_var =>
     intro sig k Γ Δ ctx as params a A has ha has_ih ha_ih ι sigM hdis hord hι
-    exact fun ρ => by
-      have ha' := ha_ih hdis hord hι ρ
+    exact fun η => by
+      have ha' := ha_ih hdis hord hι η
       simp only [Term.atLevels, Term.substLevels_subst_of (InstanceArgs.toSubst_substLevels _ as)]
         at ha'
-      exact ValidEqInstanceArgsΓ.var (has_ih hdis hord hι ρ) ha'
+      exact ValidEqInstanceArgsΓ.var (has_ih hdis hord hι η) ha'
   case hasInstanceArgs_secondOrder =>
     intro sig k Γ Δ ps ψ ctx as params Θ A B has hB has_ih hB_ih ι sigM hdis hord hι
-    exact fun ρ => by
-      have hB' := hB_ih hdis hord hι ρ
+    exact fun η => by
+      have hB' := hB_ih hdis hord hι η
       simp only [Context.atLevels, Term.atLevels, Context.substLevels_append,
         Telescope.substLevels_subst_of (InstanceArgs.toSubst_substLevels _ as),
         Term.substLevels_subst_of
           (Subst.liftN_substLevels_of _ (InstanceArgs.toSubst_substLevels _ as))] at hB'
-      exact ValidEqInstanceArgsΓ.secondOrder (has_ih hdis hord hι ρ) hB'
+      exact ValidEqInstanceArgsΓ.secondOrder (has_ih hdis hord hι η) hB'
   case eqInstanceArgs_nil =>
-    exact fun hctx hctx_ih => fun hdis hord hι => fun ρ =>
-      ValidEqInstanceArgsΓ.nil (hctx_ih hdis hord hι ρ)
+    exact fun hctx hctx_ih => fun hdis hord hι => fun η =>
+      ValidEqInstanceArgsΓ.nil (hctx_ih hdis hord hι η)
   case eqInstanceArgs_var =>
     intro sig k Γ Δ ctx as₁ as₂ params a₁ a₂ A has ha has_ih ha_ih ι sigM hdis hord hι
-    exact fun ρ => by
-      have ha' := ha_ih hdis hord hι ρ
+    exact fun η => by
+      have ha' := ha_ih hdis hord hι η
       simp only [Term.atLevels, Term.substLevels_subst_of (InstanceArgs.toSubst_substLevels _ as₁)]
         at ha'
-      exact ValidEqInstanceArgsΓ.var (has_ih hdis hord hι ρ) ha'
+      exact ValidEqInstanceArgsΓ.var (has_ih hdis hord hι η) ha'
   case eqInstanceArgs_secondOrder =>
     intro sig k Γ Δ ps ψ ctx as₁ as₂ params Θ A B₁ B₂ has hB has_ih hB_ih ι sigM hdis hord hι
-    exact fun ρ => by
-      have hB' := hB_ih hdis hord hι ρ
+    exact fun η => by
+      have hB' := hB_ih hdis hord hι η
       simp only [Context.atLevels, Term.atLevels, Context.substLevels_append,
         Telescope.substLevels_subst_of (InstanceArgs.toSubst_substLevels _ as₁),
         Term.substLevels_subst_of
           (Subst.liftN_substLevels_of _ (InstanceArgs.toSubst_substLevels _ as₁))] at hB'
-      exact ValidEqInstanceArgsΓ.secondOrder (has_ih hdis hord hι ρ) hB'
+      exact ValidEqInstanceArgsΓ.secondOrder (has_ih hdis hord hι η) hB'
   case wfTelescope_nil =>
-    exact fun hctx hctx_ih => fun hdis hord hι => fun ρ =>
-      ValidEqTelescopeΓ.nil (hctx_ih hdis hord hι ρ)
+    exact fun hctx hctx_ih => fun hdis hord hι => fun η =>
+      ValidEqTelescopeΓ.nil (hctx_ih hdis hord hι η)
   case wfTelescope_cons =>
     refine fun hA hκ hΘ hp hA_ih hΘ_ih => fun hdis hord hι => ?_
-    exact fun ρ =>
-      ValidEqTelescopeΓ.cons (hA_ih hdis hord hι ρ) (Universe.substLevels_bounded _ hκ)
-        (hΘ_ih hdis hord hι ρ)
+    exact fun η =>
+      ValidEqTelescopeΓ.cons (hA_ih hdis hord hι η) (Universe.substLevels_bounded _ hκ)
+        (hΘ_ih hdis hord hι η)
   case eqTelescope_nil =>
-    exact fun hctx hctx_ih => fun hdis hord hι => fun ρ =>
-      ValidEqTelescopeΓ.nil (hctx_ih hdis hord hι ρ)
+    exact fun hctx hctx_ih => fun hdis hord hι => fun η =>
+      ValidEqTelescopeΓ.nil (hctx_ih hdis hord hι η)
   case eqTelescope_cons =>
     refine fun hA hκ hΘ hp hA_ih hΘ_ih => fun hdis hord hι => ?_
-    exact fun ρ =>
-      ValidEqTelescopeΓ.cons (hA_ih hdis hord hι ρ) (Universe.substLevels_bounded _ hκ)
-        (hΘ_ih hdis hord hι ρ)
+    exact fun η =>
+      ValidEqTelescopeΓ.cons (hA_ih hdis hord hι η) (Universe.substLevels_bounded _ hκ)
+        (hΘ_ih hdis hord hι η)
   all_goals intros; trivial
 theorem soundnessIn.typingSound {ι : Interpretation} {sigM : Signature} (hd : sigM.Distinct)
     (hord : sigM.LiftsInOrder) : TypingSound sigM ι where
@@ -1056,23 +1056,23 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
       fun hdis hord hι h => H.wfTypeDeclaration h hdis hord hι⟩
   apply Derivations.induction
   case wfFields_nil =>
-    exact fun hctx hctx_ih => fun hdis hord hι fresh => fun ρ =>
-      ValidFieldsΓ.nil (soundnessIn.wfCtx hdis hord hι hctx ρ)
+    exact fun hctx hctx_ih => fun hdis hord hι fresh => fun η =>
+      ValidFieldsΓ.nil (soundnessIn.wfCtx hdis hord hι hctx η)
   case wfFields_cons =>
     intro sig decl I Γ as ctx ps q p A Θ κ₁ κ hn hA hκ hΘ hp hA_ih hΘ_ih ι sigM hdis hord hι fresh
-    exact fun ρ => by
-      have hΘ' := hΘ_ih hdis hord hι fresh ρ
-      rw [show (fun D => (decl.blockInstance I D (as.rename Ren.weaken)).atLevels ρ) =
-          fun D => ((decl.blockInstance I D as).atLevels ρ).rename Ren.weaken from
+    exact fun η => by
+      have hΘ' := hΘ_ih hdis hord hι fresh η
+      rw [show (fun D => (decl.blockInstance I D (as.rename Ren.weaken)).atLevels η) =
+          fun D => ((decl.blockInstance I D as).atLevels η).rename Ren.weaken from
         funext fun D => Term.substLevels_rename _ _ (decl.blockInstance I D as)] at hΘ'
-      exact ValidFieldsΓ.cons (soundnessIn.hasType hdis hord hι hA ρ)
+      exact ValidFieldsΓ.cons (soundnessIn.hasType hdis hord hι hA η)
         (Universe.substLevels_bounded _ hκ) hn hΘ'
   case wfFields_recursive =>
     intro sig decl I Γ as ctx ps q p D Θ κ hD hΘ hp hΘ_ih ι sigM hdis hord hι fresh
-    exact fun ρ => by
-      have hΘ' := hΘ_ih hdis hord hι fresh ρ
-      show ValidFieldsΓ sigM ι _ _ _ _ (.cons _ _ ((decl.blockInstance I D as).atLevels ρ)
-        ((Θ.rename Ren.weaken).substLevels fun i => .ofNat (ρ i))) _
+    exact fun η => by
+      have hΘ' := hΘ_ih hdis hord hι fresh η
+      show ValidFieldsΓ sigM ι _ _ _ _ (.cons _ _ ((decl.blockInstance I D as).atLevels η)
+        ((Θ.rename Ren.weaken).substLevels fun i => .ofNat (η i))) _
       rw [Telescope.substLevels_rename]
       refine ValidFieldsΓ.recursive (D := D)
         ((Term.blockNest_eq_direct _).2 (by simp [TypeDeclaration.blockInstance, Term.blockName,
@@ -1087,16 +1087,16 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
   case wfFields_nested =>
     intro sig decl I Γ as ctx ps q p A₀ Θ κ₁ κ νs hn hA₀ hκ hq hpos hpre hΘ hp hA₀_ih hΘ_ih ι sigM
       hdis hord hι fresh
-    exact fun ρ => by
-      have hΘ' := hΘ_ih hdis hord hι fresh ρ
+    exact fun η => by
+      have hΘ' := hΘ_ih hdis hord hι fresh η
       show ValidFieldsΓ sigM ι _ _ _ _
-        (.cons _ _ ((A₀.instantiate (decl.blockArgs I as)).atLevels ρ)
-          ((Θ.rename Ren.weaken).substLevels fun i => .ofNat (ρ i))) _
+        (.cons _ _ ((A₀.instantiate (decl.blockArgs I as)).atLevels η)
+          ((Θ.rename Ren.weaken).substLevels fun i => .ofNat (η i))) _
       rw [Telescope.substLevels_rename]
       refine ValidFieldsΓ.nested (νs := νs)
         (by simp [Telescope.nestAt, Telescope.nest, hn]) (fun σ₁ σ₂ hσ => ?_) ?_
       · have h := Term.validBlockNest (soundnessIn.typingSound hdis hord) hdis hι hpre fresh I as
-          hA₀ hκ hq hpos ρ hσ
+          hA₀ hκ hq hpos η hσ
         rw [hn] at h
         exact ⟨h.1, fun _ => h.2.1, h.2.2⟩
       · have hr : (fun i => (Telescope.cons q p (A₀.instantiate (decl.blockArgs I as))
@@ -1107,37 +1107,37 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
         rw [hr]
         exact hΘ'
   case wfDestructors_nil =>
-    exact fun hctx hctx_ih => fun hdis hord hι => fun ρ =>
-      ValidDestructorsΓ.nil (soundnessIn.wfCtx hdis hord hι hctx ρ)
+    exact fun hctx hctx_ih => fun hdis hord hι => fun η =>
+      ValidDestructorsΓ.nil (soundnessIn.wfCtx hdis hord hι hctx η)
   case wfDestructors_cons =>
     intro sig decl I Γ ν as d ns ps ctx p q ς Θ B ψ ds κ₁ κ hn hν hΘ hB hκ hp hds hΘ_ih hB_ih hds_ih
       ι sigM hdis hord hι
-    exact fun ρ => by
-      have hB' := soundnessIn.hasType hdis hord hι hB ρ
+    exact fun η => by
+      have hB' := soundnessIn.hasType hdis hord hι hB η
       simp only [Context.atLevels, Context.substLevels_append] at hB'
-      have hds' := hds_ih hdis hord hι ρ
-      rw [show (fun D => (decl.blockInstance I D (as.rename Ren.weaken)).atLevels ρ) =
-          fun D => ((decl.blockInstance I D as).atLevels ρ).rename Ren.weaken from
+      have hds' := hds_ih hdis hord hι η
+      rw [show (fun D => (decl.blockInstance I D (as.rename Ren.weaken)).atLevels η) =
+          fun D => ((decl.blockInstance I D as).atLevels η).rename Ren.weaken from
         funext fun D => Term.substLevels_rename _ _ (decl.blockInstance I D as)] at hds'
       exact ValidDestructorsΓ.cons
         (by simp [Destructors.recursionAt, Destructors.recursion, hn])
         (by simp [Destructors.nestedAt, Destructors.nested, hν, Nest.isPlain])
-        (soundnessIn.wfTelescope hdis hord hι hΘ ρ) hB' (Universe.substLevels_bounded _ hκ) hds'
+        (soundnessIn.wfTelescope hdis hord hι hΘ η) hB' (Universe.substLevels_bounded _ hκ) hds'
   case wfDestructors_nested =>
     intro sig decl I Γ ν as d ns ps ctx p q ς Θ B ψ ds κ₁ κ hn hν hΘ hB hκ hp hds hΘ_ih hB_ih hds_ih
       ι sigM hdis hord hι
-    exact fun ρ => by
-      have hB' := soundnessIn.hasType hdis hord hι hB ρ
+    exact fun η => by
+      have hB' := soundnessIn.hasType hdis hord hι hB η
       simp only [Context.atLevels, Context.substLevels_append] at hB'
-      have hds' := hds_ih hdis hord hι ρ
-      show ValidDestructorsΓ sigM ι _ _ _ _ (.cons p q ς (Θ.substLevels fun i => .ofNat (ρ i))
-        (B.substLevels fun i => .ofNat (ρ i)) ψ
-        ((ds.rename Ren.weaken).substLevels fun i => .ofNat (ρ i))) _
+      have hds' := hds_ih hdis hord hι η
+      show ValidDestructorsΓ sigM ι _ _ _ _ (.cons p q ς (Θ.substLevels fun i => .ofNat (η i))
+        (B.substLevels fun i => .ofNat (η i)) ψ
+        ((ds.rename Ren.weaken).substLevels fun i => .ofNat (η i))) _
       rw [Destructors.substLevels_rename]
       refine ValidDestructorsΓ.nested
         (by simp [Destructors.recursionAt, Destructors.recursion, hn])
         (by simp [Destructors.nestedAt, Destructors.nested, Nest.isPlain_eq_false hν])
-        (soundnessIn.wfTelescope hdis hord hι hΘ ρ) hB' (Universe.substLevels_bounded _ hκ) ?_
+        (soundnessIn.wfTelescope hdis hord hι hΘ η) hB' (Universe.substLevels_bounded _ hκ) ?_
       have hr : (fun i => (Destructors.cons (d := d) p q ς Θ B ψ
           (ds.rename Ren.weaken)).recursionAt decl.names (i + 1)) = ds.recursionAt decl.names := by
         funext i
@@ -1156,18 +1156,18 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
   case wfDestructors_recursive =>
     intro sig decl I Γ ν as d ns ps ctx p q ς Θ ψ D ds κ hD hΘ hp hds hΘ_ih hds_ih ι sigM hdis hord
       hι
-    exact fun ρ => by
-      have hds' := hds_ih hdis hord hι ρ
-      show ValidDestructorsΓ sigM ι _ _ _ _ (.cons p q ς (Θ.substLevels fun i => .ofNat (ρ i))
-        ((decl.blockInstance I D (as.rename (Ren.weakenN ps.length))).atLevels ρ) ψ
-        ((ds.rename Ren.weaken).substLevels fun i => .ofNat (ρ i))) _
+    exact fun η => by
+      have hds' := hds_ih hdis hord hι η
+      show ValidDestructorsΓ sigM ι _ _ _ _ (.cons p q ς (Θ.substLevels fun i => .ofNat (η i))
+        ((decl.blockInstance I D (as.rename (Ren.weakenN ps.length))).atLevels η) ψ
+        ((ds.rename Ren.weaken).substLevels fun i => .ofNat (η i))) _
       rw [Destructors.substLevels_rename,
-        show (decl.blockInstance I D (as.rename (Ren.weakenN ps.length))).atLevels ρ =
-          ((decl.blockInstance I D as).atLevels ρ).rename (Ren.weakenN ps.length) from
+        show (decl.blockInstance I D (as.rename (Ren.weakenN ps.length))).atLevels η =
+          ((decl.blockInstance I D as).atLevels η).rename (Ren.weakenN ps.length) from
         Term.substLevels_rename _ _ (decl.blockInstance I D as)]
       refine ValidDestructorsΓ.recursive (D := D)
         (by simp [Destructors.recursionAt, Destructors.recursion, TypeDeclaration.blockInstance,
-          Term.blockName, hD]) (soundnessIn.wfTelescope hdis hord hι hΘ ρ) ?_
+          Term.blockName, hD]) (soundnessIn.wfTelescope hdis hord hι hΘ η) ?_
       have hr : (fun i => (Destructors.cons (d := d) p q ς Θ
           (decl.blockInstance I D (as.rename (Ren.weakenN ps.length))) ψ
           (ds.rename Ren.weaken)).recursionAt decl.names (i + 1)) = ds.recursionAt decl.names := by

@@ -52,14 +52,14 @@ variable {k : Nat}
 
 instance : Max (Level k) := ⟨max⟩
 
-/-- The value `⟦l⟧_ρ` of the level `l` under the assignment `ρ`, which gives a natural number to
+/-- The value `⟦l⟧_η` of the level `l` under the assignment `η`, which gives a natural number to
 each level variable.
 RFC: `\mathsf{value}_l` -/
-def value (ρ : Fin k → Nat) : Level k → Nat
+def value (η : Fin k → Nat) : Level k → Nat
   | zero => 0
-  | succ l => value ρ l + 1
-  | max l₁ l₂ => Max.max (value ρ l₁) (value ρ l₂)
-  | var i => ρ i
+  | succ l => value η l + 1
+  | max l₁ l₂ => Max.max (value η l₁) (value η l₂)
+  | var i => η i
 
 /-- The equality of levels.
 RFC: `=_l` -/
@@ -159,9 +159,9 @@ def shift (x : Nat) : Option Nat → Nat
   | some a => x + a
   | none => 0
 
-/-- The value of a normal form under the assignment `ρ`. -/
-def Normal.value (ρ : Fin k → Nat) (n : Normal k) : Nat :=
-  Max.max n.const (supFin k fun i => shift (ρ i) (n.offset i))
+/-- The value of a normal form under the assignment `η`. -/
+def Normal.value (η : Fin k → Nat) (n : Normal k) : Nat :=
+  Max.max n.const (supFin k fun i => shift (η i) (n.offset i))
 
 /-- The larger of two offsets. -/
 def maxOffset : Option Nat → Option Nat → Option Nat
