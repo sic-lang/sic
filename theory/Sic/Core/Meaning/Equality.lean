@@ -453,9 +453,9 @@ inductive DesRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Leve
           ∃ k, v.IsTypeOfSort sig κ.quality k) :
       DesRel sig ι n below s rs (.cons (d := d) p q ς Θ B κ ψ ds) @θ fun o₁ o₂ =>
         AbstractionRel SΘ F (o₁ d ps) (o₂ d ps) ∧ G (o₁ d ps) o₁ o₂
-  /-- `(ty_d̄rec)`: a recursive destructor `d : (Θ ⊢ B ◀ ψ)`, whose arguments `Θ[θ]` are a telescope
-  in `U_n` and whose results are equal by the relation that `rs` gives it, followed by destructors
-  in the sort that do not depend on `d`.
+  /-- `(ty_d̄rec)`: a recursive destructor `d : (Θ ⊢ B : κ_B ◀ ψ)`, whose arguments `Θ[θ]` are a
+  telescope in `U_n` and whose results are equal by the relation that `rs` gives it, followed by
+  destructors in the sort that do not depend on `d`.
   RFC: `\mathsf{ty}_{\bar d\mathsf{rec}}` -/
   | recursive {s : Quality} {rs : Nat → Option TermRel} {Γ : Scope} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q : Grade}
