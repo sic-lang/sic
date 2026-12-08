@@ -271,14 +271,16 @@ theorem Usage.absent_in {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Sc
             (Scope.length_extend_extend_extend Γ 0 ps''.length ps₁.length).symm :=
         Fin.ext (by simp)
       rw [hidx] at ho
-      exact Usage.absent_in hd hS hM (hM.mode m hm p hpS) _ (hgu i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hc hSj hpos hg)
+      exact Usage.absent_in hd hS hM (hM.mode m hm p hpS) _
+        (hgu i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hc hSj hpos hg)
         ((GradeVector.extendParams_extendParams_addNat (δs i) _ _ ps'' ps₁ x).symm ▸
           hS.mul _ _ hpS hpδ) ho
   | .sub h hle, hx, ho => Usage.absent_in hd hS hM hm hΓ h (hS.le _ _ (hle x) hx) ho
 
 theorem UsageArgs.absent_in {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope}
     {m₀ m : Mode} {M : Set Mode} {S : Set Grade} [DecidablePred (· ∈ S)]
-    (hS : ErasesUncounted m₀ S) (hM : ModesCounting M S) (hm : m ∈ M) (hΓ : Γ.FirstOrder) {x : Fin Γ.length} {ps : List Parameter} {γ : GradeVector Γ.length}
+    (hS : ErasesUncounted m₀ S) (hM : ModesCounting M S) (hm : m ∈ M) (hΓ : Γ.FirstOrder)
+    {x : Fin Γ.length} {ps : List Parameter} {γ : GradeVector Γ.length}
     {ts : Args k Γ ps} :
     UsageArgs sig γ m ts → γ x ∈ S → ¬ (ts.terms.erase sig S hΓ ps).Occurs x
   | .nil, _, ho => nomatch ho
@@ -300,7 +302,8 @@ theorem UsageArgs.absent_in {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ 
 
 theorem UsageArgs.absent_mul_in {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope}
     {m₀ m m' : Mode} {M : Set Mode} {S : Set Grade} [DecidablePred (· ∈ S)]
-    (hS : ErasesUncounted m₀ S) (hM : ModesCounting M S) (hmM : m ∈ M) (hΓ : Γ.FirstOrder) {x : Fin Γ.length} {r : Grade} (hm : m ⊙ r = m') {ps : List Parameter}
+    (hS : ErasesUncounted m₀ S) (hM : ModesCounting M S) (hmM : m ∈ M) (hΓ : Γ.FirstOrder)
+    {x : Fin Γ.length} {r : Grade} (hm : m ⊙ r = m') {ps : List Parameter}
     {γ : GradeVector Γ.length} {ts : Args k Γ ps} :
     UsageArgs sig γ m' ts → r * γ x ∈ S →
       ¬ (ts.terms.erase sig S hΓ (ps.map fun p => ⟨r * p.usage, p.requirement⟩)).Occurs x
@@ -317,7 +320,8 @@ theorem UsageArgs.absent_mul_in {sig : Signature} (hd : sig.Distinct) {k : Nat} 
       · simp only [hp, ↓reduceIte] at ho
         have hr : r ∉ S := fun hr => hp (hS.factor _ _ (.inl hr))
         have hpu : p.usage ∉ S := fun hpu => hp (hS.factor _ _ (.inr hpu))
-        exact Usage.absent_in hd hS hM (hm ▸ hM.mode _ (hM.mode m hmM r hr) _ hpu) hΓ ht (hS.mul _ _ hpu (hS.add _ _ (hS.mul _ _ hr hx'))) ho
+        exact Usage.absent_in hd hS hM (hm ▸ hM.mode _ (hM.mode m hmM r hr) _ hpu) hΓ ht
+          (hS.mul _ _ hpu (hS.add _ _ (hS.mul _ _ hr hx'))) ho
     | tail ho =>
       have hδ : r * δ x ∈ S := by
         by_cases hr : r ∈ S
