@@ -16,6 +16,7 @@ import Sic.Core.Syntax.Signature
 import Sic.Core.Typing.Induction
 import Sic.Core.Typing.Lifting
 import Sic.Core.Typing.Presuppositions
+import Sic.Core.Typing.Signature
 
 /-!
 # Soundness of the Judgments
@@ -1315,6 +1316,17 @@ structure Soundness : Prop where
     {ps : List Parameter} {ctx : Context k Γ} {Θ₁ Θ₂ : Telescope k Γ ps} {κ : Universe k},
       ValidInterpretation ι sig → EqTelescope sig ctx Θ₁ Θ₂ κ →
         ValidEqTelescope sig ι ctx Θ₁ Θ₂ κ
+  /-- The fields of a constructor of a block of a well-formed signature, typed in the signature
+  before the block at the sort of the block at its instance, are meaningful in the signature.
+  RFC: `\mathsf{sound}.\mathsf{fields}` -/
+  wfFields : ∀ {ι : Interpretation} {sig sig₀ : Signature} {decl : TypeDeclaration}
+    {I : Instance decl.sorts decl.grades} {Γ : Scope} {as : InstanceArgs decl.levels Γ decl.scope}
+    {ctx : Context decl.levels Γ} {ps : List Parameter} {Θ : Telescope decl.levels Γ ps}
+    {κ : Universe decl.levels},
+      ValidInterpretation ι sig → WfSig sig → (.typeDeclaration decl :: sig₀) <:+ sig →
+        κ = decl.sort I → WfFields sig₀ decl I as ctx Θ κ →
+          ValidFields sig ι ctx decl.names (fun D => decl.blockInstance I D as)
+            (Θ.nestAt decl.names) Θ κ
   /-- The destructors of a codata type in a sort are meaningful.
   RFC: `\mathsf{sound}.\bar d` -/
   wfDestructors : ∀ {ι : Interpretation} {sig : Signature} {decl : TypeDeclaration}
@@ -1341,6 +1353,22 @@ theorem soundness_wfTypeDeclaration {ι : Interpretation} {sig : Signature}
     (hmem : .typeDeclaration decl ∈ sig) : ValidTypeDeclaration sig ι decl :=
   (WfSig.validEntries hι h.distinct h.liftsInOrder sig h (List.suffix_refl _) _ hmem).2
 
+/-- The signature before the block is well formed, and the signature gives its entries their
+meaning, none of them declaring a name of the block. -/
+theorem soundness_wfFields {ι : Interpretation} {sig sig₀ : Signature} {decl : TypeDeclaration}
+    {I : Instance decl.sorts decl.grades} {Γ : Scope} {as : InstanceArgs decl.levels Γ decl.scope}
+    {ctx : Context decl.levels Γ} {ps : List Parameter} {Θ : Telescope decl.levels Γ ps}
+    {κ : Universe decl.levels} (hι : ValidInterpretation ι sig) (h : WfSig sig)
+    (hs : (.typeDeclaration decl :: sig₀) <:+ sig) (hκ : κ = decl.sort I)
+    (hf : WfFields sig₀ decl I as ctx Θ κ) :
+    ValidFields sig ι ctx decl.names (fun D => decl.blockInstance I D as)
+      (Θ.nestAt decl.names) Θ κ :=
+  have h₀ := h.of_suffix hs
+  declarationSoundnessIn.wfFields h.distinct h.liftsInOrder
+    (WfSig.validEntries hι h.distinct h.liftsInOrder sig₀ (Presuppositions.tail presuppositions h₀)
+      ((List.suffix_cons _ _).trans hs))
+    (WfSig.fresh (e := .typeDeclaration decl) h₀) (hs.subset List.mem_cons_self) hκ hf
+
 /-- A well-formed signature is meaningful, since each of its entries is meaningful in it. -/
 theorem soundness_wfSig {ι : Interpretation} {sig : Signature} (hι : ValidInterpretation ι sig)
     (h : WfSig sig) : ValidSig ι sig :=
@@ -1355,6 +1383,7 @@ ADE: [`fundamental`][ADE], in `Definition/LogicalRelation/Fundamental.agda`. -/
 theorem soundness : Soundness where
   wfSig := soundness_wfSig
   wfConstantDefinition := soundness_wfConstantDefinition
+  wfFields := soundness_wfFields
   wfConstantDeclaration hι _ hmem := hι _ hmem
   wfCtx hι h :=
     have hw := presuppositions.wfCtx h
