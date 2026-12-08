@@ -180,7 +180,7 @@ mode of `M` again.
 The absence holds in the modes of such a set, for the erasure by a set `S` whose laws a mode gives:
 the set `{m}` for a set `S` that erases only what `m` does not count, and the modes other than `00ᵐ`
 for `S^{01ᵐ}`. -/
-structure ModesCounting (M : Set Mode) (S : Set Grade) : Prop where
+structure ModesCountNone (M : Set Mode) (S : Set Grade) : Prop where
   /-- The grade of each mode of `M` is not in `S`. -/
   grade : ∀ m, m ∈ M → m.grade ∉ S
   /-- A position whose grade is not in `S` is checked in a mode of `M`. -/
@@ -193,7 +193,7 @@ no grade of `S`, the laws of `S` being those of a set that erases only what a mo
 count. -/
 theorem Usage.absent_in {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope}
     {γ : GradeVector Γ.length} {m₀ m : Mode} {M : Set Mode} {t : Term k Γ} {S : Set Grade}
-    [DecidablePred (· ∈ S)] (hS : ErasesUncounted m₀ S) (hM : ModesCounting M S) (hm : m ∈ M)
+    [DecidablePred (· ∈ S)] (hS : ErasesUncounted m₀ S) (hM : ModesCountNone M S) (hm : m ∈ M)
     (hΓ : Γ.FirstOrder) {x : Fin Γ.length} :
     Usage sig γ m t → γ x ∈ S → ¬ (t.erase sig S hΓ).Occurs x
   | .var (e := .secondOrder ..) (x := y) _, _, _ => nomatch hΓ _ y.mem
@@ -279,7 +279,7 @@ theorem Usage.absent_in {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Sc
 
 theorem UsageArgs.absent_in {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope}
     {m₀ m : Mode} {M : Set Mode} {S : Set Grade} [DecidablePred (· ∈ S)]
-    (hS : ErasesUncounted m₀ S) (hM : ModesCounting M S) (hm : m ∈ M) (hΓ : Γ.FirstOrder)
+    (hS : ErasesUncounted m₀ S) (hM : ModesCountNone M S) (hm : m ∈ M) (hΓ : Γ.FirstOrder)
     {x : Fin Γ.length} {ps : List Parameter} {γ : GradeVector Γ.length}
     {ts : Args k Γ ps} :
     UsageArgs sig γ m ts → γ x ∈ S → ¬ (ts.terms.erase sig S hΓ ps).Occurs x
@@ -302,7 +302,7 @@ theorem UsageArgs.absent_in {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ 
 
 theorem UsageArgs.absent_mul_in {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope}
     {m₀ m m' : Mode} {M : Set Mode} {S : Set Grade} [DecidablePred (· ∈ S)]
-    (hS : ErasesUncounted m₀ S) (hM : ModesCounting M S) (hmM : m ∈ M) (hΓ : Γ.FirstOrder)
+    (hS : ErasesUncounted m₀ S) (hM : ModesCountNone M S) (hmM : m ∈ M) (hΓ : Γ.FirstOrder)
     {x : Fin Γ.length} {r : Grade} (hm : m ⊙ r = m') {ps : List Parameter}
     {γ : GradeVector Γ.length} {ts : Args k Γ ps} :
     UsageArgs sig γ m' ts → r * γ x ∈ S →
