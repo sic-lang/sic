@@ -32,8 +32,7 @@ open Sic.Grading Sic.Math
 
 /-! ## Multiplicities
 
-A grade that the mode `11ᵐ` does not erase multiplies the uses at run time by at most one, and a
-grade that it erases by zero. -/
+A grade that the mode `11ᵐ` does not erase multiplies the uses at run time by at most one. -/
 
 theorem _root_.Sic.Grading.Grade.run_mul_le_of_not_erased :
     ∀ p : Grade, p ∉ Mode.oneOne.erased → ∀ π : Multiplicity, p.run * π ≤ π := by
@@ -42,14 +41,6 @@ theorem _root_.Sic.Grading.Grade.run_mul_le_of_not_erased :
 theorem _root_.Sic.Grading.MultiplicityVector.smul_le_of_not_erased {n : Nat} {p : Grade}
     (hp : p ∉ Mode.oneOne.erased) (ν : MultiplicityVector n) : p.run ·ᶜ ν ≤ᶜ ν :=
   fun x => Grade.run_mul_le_of_not_erased p hp (ν x)
-
-theorem _root_.Sic.Grading.Grade.run_mul_of_erased :
-    ∀ p q : Grade, p ∈ Mode.oneOne.erased → (p * q).run = .zero := by
-  decide
-
-theorem _root_.Sic.Grading.GradeVector.run_smul_of_erased {n : Nat} {p : Grade}
-    (hp : p ∈ Mode.oneOne.erased) (γ : GradeVector n) : GradeVector.run (p ·ᶜ γ) = 𝟘ᵛ :=
-  funext fun x => Grade.run_mul_of_erased p (γ x) hp
 
 /-! ## Uses of the Nested Fields
 
@@ -170,11 +161,8 @@ theorem _root_.Sic.Grading.GradeVector.extendGrades_lt {Γ : Scope} (γ : GradeV
 
 /-! ## Grades at Run Time
 
-The mode `11ᵐ` erases the grade `01ᵖ`, and the grades that a variable used once in this mode gives
-its scope are, at run time, `1` at this variable and `0` elsewhere. -/
-
-theorem Grade.noneLinear_erased : Grade.noneLinear ∈ Mode.oneOne.erased := by
-  decide
+The grades that a variable used once in the mode `11ᵐ` gives its scope are, at run time, `1` at this
+variable and `0` elsewhere. -/
 
 theorem GradeVector.run_update_zero {n : Nat} (x : Fin n) :
     GradeVector.run (GradeVector.update 𝟘ᶜ x Mode.oneOne.grade +ᶜ 𝟘ᶜ) =
@@ -384,7 +372,7 @@ theorem Usage.erase_usage {sig : Signature} (hd : sig.Distinct) (hord : sig.Lift
     exact .erased
   | .inst .. => by
     simp only [Term.erase]
-    rw [GradeVector.run_smul_of_erased Grade.noneLinear_erased]
+    rw [GradeVector.run_commutes.run_zero]
     exact .erased
   | .ctor (con := con) h hc hqp hts => by
     obtain ⟨i, hi⟩ := Signature.constructorCase_of_mem h.1 h.2.1 hc

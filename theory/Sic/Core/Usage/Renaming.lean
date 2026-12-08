@@ -344,7 +344,9 @@ where
     | .const h hm, _ => by rw [GradeVector.rename_commutes.rename_zero]; exact .const h hm
     | .sort, _ => by rw [GradeVector.rename_commutes.rename_zero]; exact .sort
     | .inst h hqp has, hθ => by
-      rw [GradeVector.rename_commutes.rename_smul]; exact .inst h hqp (usageInstanceArgs has hθ)
+      have ih := usageInstanceArgs has hθ
+      rw [GradeVector.rename_commutes.rename_zero] at ih ⊢
+      exact .inst h hqp ih
     | .ctor h hc hqp hts, hθ => by
       rw [Term.ctor_subst]
       exact .ctor h hc hqp (usageArgs hts hθ)

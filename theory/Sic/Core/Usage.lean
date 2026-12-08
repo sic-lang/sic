@@ -63,18 +63,17 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
 
   ADE: [`Uₘ`][ADE], in `Graded/Usage.agda`. -/
   | sort {k : Nat} {Γ : Scope} {κ : Universe k} {m : Mode} : Usage sig 𝟘ᶜ m (.sort κ : Term k Γ)
-  /-- An instance of a declared type, a type, which the run time erases, is a position of the grade
-  `01ᵖ`: it uses the variables of its arguments as many times as the type uses its parameters, as
-  the grades `ζ` of the type at the instance say, checked in the mode `m ⊙ 01ᵖ` and counted `01ᵖ`
-  times, so that a type uses no variable at run time.
+  /-- An instance of a declared type, a type, which every erasure removes, uses no variable, in
+  every mode: its arguments, which use the variables as the grades `ζ` of the type at the instance
+  say, are checked in the mode `00ᵐ`, as the motives of a recursor and the states of a corecursor
+  are, so that it counts no use on either axis.
   RFC: `D_{▶}` -/
   | inst {k : Nat} {Γ : Scope} {decl : TypeDeclaration} {D : Name}
       {ζ : Instance decl.sorts decl.grades → GradeVector decl.scope.length} {qs : List Quality}
       {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ decl.scope} {m : Mode}
-      {δ : GradeVector Γ.length} (h : sig.HasDeclaredType D decl ζ)
-      (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
-      (has : UsageInstanceArgs sig δ (m ⊙ .noneLinear) (ζ hqp.inst) as) :
-      Usage sig (.noneLinear ·ᶜ δ) m (.inst D qs ls ps as)
+      (h : sig.HasDeclaredType D decl ζ) (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
+      (has : UsageInstanceArgs sig 𝟘ᶜ .zeroZero (ζ hqp.inst) as) :
+      Usage sig 𝟘ᶜ m (.inst D qs ls ps as)
   /-- A constructor uses the variables of the terms of its fields, each checked in the mode of the
   grade of its field and counted with this grade, as the arguments of its telescope do.
   The instance that it carries uses none.
