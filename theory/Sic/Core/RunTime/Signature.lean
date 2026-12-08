@@ -6,6 +6,7 @@ import Sic.Core.Erasure.Levels
 import Sic.Core.RunTime.Relation.Computation
 import Sic.Core.RunTime.Relation.Levels
 import Sic.Core.Soundness.Closed
+import Sic.Core.Soundness.Rules
 import Sic.Core.Typing.Lifting
 import Sic.Core.Typing.Presuppositions
 
@@ -18,7 +19,7 @@ grades allow.
 A program realizes the signature when it holds the erasure of the signature by `S^{11ᵐ}` and
 realizes its constant declarations of the mode `11ᵐ`, `(hyp_𝒫)`.
 It then realizes every constant of the mode `11ᵐ`, those that the signature defines by the
-fundamental lemma of their bodies.
+fundamental lemma of their bodies, or by their types alone when these types are propositions.
 
 ADE prove their fundamental lemma in a context of definitions whose terms are all erased by the
 extraction or well-resourced, and their extraction compiles the definitions with the term.
@@ -36,9 +37,11 @@ A program that realizes the constant declarations of a well-formed signature rea
 definitions too.
 The realization of the constant definitions is proved entry by entry, each in the signature before
 it, as the meaning of a well-formed signature is: the fundamental lemma of its body, at the values
-of the levels of an instance, and the constant, which steps to its body at these levels, is related
-to the address of this body, since the relation of run time reads the levels of a term by their
-values and the erasure reads none. -/
+of the levels of an instance, and the constant, which steps to its body at these levels when its
+entry records a universe as the sort of its type, is related to the address of this body, since the
+relation of run time reads the levels of a term by their values and the erasure reads none.
+A constant whose entry records a sort of propositions takes no step, and is related to every
+address, since its type, a type of this sort, computes to a proposition. -/
 
 /-- `(hyp_𝒫)`: the program `𝒫` holds the erasure `⌊Σ⌋_{S^{11ᵐ}}` of the signature, and realizes its
 constant declarations of the mode `11ᵐ`.
@@ -103,10 +106,10 @@ theorem WfSig.realizes {ι : Interpretation} {P : Program} {sigM : Signature}
       · cases h with
         | constantDefinition hdef _ =>
         cases hdef with
-        | intro _ ht =>
+        | intro hA ht =>
         cases hu with
         | constantDefinition _ hus =>
-        rename_i d
+        rename_i d _ _
         have hent := WfSig.validEntries hι hwM.distinct hwM.liftsInOrder sig hw
           ((List.suffix_cons _ sig).trans hs)
         have hf := (fundamentalIn.hasType (hΓ := Scope.FirstOrder.nil) hwM hent hrest
@@ -128,7 +131,13 @@ theorem WfSig.realizes {ι : Interpretation} {P : Program} {sigM : Signature}
           exact hev
         · rw [hσ₀, hσ₀] at hr
           rw [hσ₀, Signature.instanceType, Term.subst_weakenClosed]
-          have hred := (Red.delta (Γ := []) (hs.subset hc) hqp hl).interpret (ι := ι)
+          cases hq : (d.sort hqp.inst).quality
+          case prop =>
+            have hAv := soundnessIn.hasType hwM.distinct hwM.liftsInOrder hent (hA hqp.inst)
+            obtain ⟨v, hv, hp⟩ :=
+              ValidTerm₀.computesToProp_substLevels (fun ρ => (hAv ρ).empty) hq (ls.getFin hl)
+            exact ⟨v, hv, .inl hp⟩
+          have hred := (Red.delta (Γ := []) (hs.subset hc) hqp hl hq).interpret (ι := ι)
           rw [Signature.instanceType, Term.weakenClosed_nil] at hred
           exact (RunsAs.redStar_iff hwM.distinct (.step hred (.refl _))).2
             ((hr.levelEquiv hwM.distinct

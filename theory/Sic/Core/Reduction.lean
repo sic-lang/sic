@@ -13,22 +13,24 @@ import Sic.Core.Syntax.Terms
 This module defines the weak head reduction of annex 16 of RFC 36, `Σ ⊢ t ⟶ u`, the computation of
 the type theory: the meaning computes the closed terms, `Σ ⊢ t ⇓ v`, and the erasure is sound for
 this computation.
-The core reduces by the rule `(δ_⟶)`, which unfolds a definition, the data types by `(ι_⟶)`, which
-runs the branch of a constructor that a recursor eliminates, and `(rec_⟶)`, which reduces the term
-that a recursor eliminates, both for a recursor whose motives are in a universe `U_l`, so that a
-recursor whose motives are propositions takes no step, the codata types by `(β_⟶)`, which runs the
-branch of a destructor in the corecursor that it observes, and `(d_⟶)`, which reduces the term that
-an observation observes, both for a destructor whose result the block records in a universe, so
-that an observation whose result is a proposition takes no step, and the equality by `(transp_⟶)`,
-which reduces a transport to its term, whatever its proof, for a transport whose motive is in a
-universe `U_l`, so that a transport whose motive is a proposition takes no step.
+The core reduces by the rule `(δ_⟶)`, which unfolds a definition whose entry records a universe
+`U_l` as the sort of its type, so that a definition whose type is a proposition takes no step, the
+data types by `(ι_⟶)`, which runs the branch of a constructor that a recursor eliminates, and
+`(rec_⟶)`, which reduces the term that a recursor eliminates, both for a recursor whose motives are
+in a universe `U_l`, so that a recursor whose motives are propositions takes no step, the codata
+types by `(β_⟶)`, which runs the branch of a destructor in the corecursor that it observes, and
+`(d_⟶)`, which reduces the term that an observation observes, both for a destructor whose result
+the block records in a universe, so that an observation whose result is a proposition takes no
+step, and the equality by `(transp_⟶)`, which reduces a transport to its term, whatever its proof,
+for a transport whose motive is in a universe `U_l`, so that a transport whose motive is a
+proposition takes no step.
 Every rule but `(transp_⟶)` is a rule of the equality of the terms, so that a step that reduces no
 transport, at the head of a term or below a recursor or an observation, is an equality of the terms;
 the transport is equal to its term only between equal instances of its motive, `(transp_same)`, and
 its step serves the meaning, in which a true equality makes these two instances equal.
 A head normal form is a sort, an instance of a declared type, a constructor applied to the terms of
-its fields, a corecursor, an equality, or a neutral term, stuck on a variable or on a constant,
-which no rule unfolds, or a recursor or an observation of a neutral term.
+its fields, a corecursor, an equality, or a neutral term, stuck on a variable or on a declared
+constant, which has no body to unfold, or a recursor or an observation of a neutral term.
 
 The reduction is untyped and defined on open terms, since the meaning defines the judgments from it
 and the algorithm of the conversion reduces terms of a context.
@@ -129,13 +131,14 @@ ADE: [`_⊢_⇒_∷_`][ADE], in `Definition/Typed.agda`.
 
 ADE: [`_⊢_⇒_`][ADE], in `Graded/Erasure/Target.agda`. -/
 inductive Red (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Term k Γ → Prop where
-  /-- A constant definition unfolds to its body, at the instance of its variables.
+  /-- A constant definition whose entry records a universe as the sort of its type, at the instance
+  of its variables, unfolds to its body at this instance.
   RFC: `\delta_{\longrightarrow}`
 
   ADE: [`δ-red`][ADE], in `Definition/Typed.agda`. -/
   | delta {d : ConstantDefinition} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
       (h : .constantDefinition d ∈ sig) (hqp : Instance.AsMany d.sorts d.grades qs ps)
-      (hl : ls.length = d.levels) :
+      (hl : ls.length = d.levels) (hκ : (d.sort hqp.inst).quality = .type) :
       Red sig (.const d.name qs ls ps)
         (Signature.instanceType d.body hqp.inst (ls.getFin hl))
   /-- A recursor on a constructor applied to the terms of its fields, whose motives are in a

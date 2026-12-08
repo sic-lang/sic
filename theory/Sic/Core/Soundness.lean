@@ -1224,10 +1224,10 @@ theorem WfSig.validEntries {ι : Interpretation} {sigM : Signature}
       | constantDefinition hdef _ =>
         have ⟨hA, _⟩ := hdef
         exact ⟨soundnessIn.wfConstantDefinition hd hord hrest hdef,
-          fun inst => soundnessIn.hasType hd hord hrest (hA inst)⟩
+          fun inst ρ => (soundnessIn.hasType hd hord hrest (hA inst) ρ).empty⟩
       | constantDeclaration hdecl _ =>
         have ⟨hA⟩ := hdecl
-        exact ⟨hι _ hmem, fun inst => soundnessIn.hasType hd hord hrest (hA inst)⟩
+        exact ⟨hι _ hmem, fun inst ρ => (soundnessIn.hasType hd hord hrest (hA inst) ρ).empty⟩
       | typeDeclaration hdecl _ _ =>
         exact ⟨declarationSoundnessIn.wfTypeDeclaration hd hord hrest hmem hdecl, trivial⟩
       | lifting hdecl _ _ =>

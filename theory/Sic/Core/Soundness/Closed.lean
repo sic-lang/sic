@@ -257,7 +257,8 @@ theorem ValidEqTerm₀.conv {sig : Signature} {ι : Interpretation} {t u A B : T
 
 A step of reduction of a term or of a type changes no closed judgment, as `(δ)` needs.
 The steps are those of the signature whose constants are interpreted, where the meaning computes, so
-that a declared constant steps to its interpretation.
+that a declared constant whose entry records a universe as the sort of its type steps to its
+interpretation.
 `Red.interpret` gives the steps of the signature itself.
 -/
 
@@ -268,7 +269,7 @@ theorem Signature.HasCodataType.interpret {sig : Signature} {ι : Interpretation
 
 theorem Red.interpret {sig : Signature} {ι : Interpretation} {k : Nat} {Γ : Scope}
     {t u : Term k Γ} : Red sig t u → Red (sig.interpret ι) t u
-  | .delta h hqp hl => .delta (List.mem_map_of_mem (f := Entry.interpret ι) h) hqp hl
+  | .delta h hqp hl hκ => .delta (List.mem_map_of_mem (f := Entry.interpret ι) h) hqp hl hκ
   | .iota h hi hD hc hqp hl hu hrs hv hκ =>
     .iota (List.mem_map_of_mem (f := Entry.interpret ι) h) hi hD hc hqp hl hu
       (Terms.ResultTerms.ofTypeDeclarations
