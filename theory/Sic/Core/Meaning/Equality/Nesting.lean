@@ -67,9 +67,9 @@ theorem TelRel.levelLe {sig : Signature} {ι : Interpretation} {m n : Nat} (hmn 
 termination_by structural h => h
 
 theorem NestRel.levelLe {sig : Signature} {ι : Interpretation} {m n : Nat} (hmn : m ≤ n)
-    {sT s : Quality} {τ : Nest NestLeaf} {A : Term 0 []} {F : TermRel} :
-    NestRel sig ι m (fun k _ => levelRel sig ι k) sT s τ A F →
-      NestRel sig ι n (fun k _ => levelRel sig ι k) sT s τ A F
+    {s : Quality} {τ : Nest NestLeaf} {A : Term 0 []} {F : TermRel} :
+    NestRel sig ι m (fun k _ => levelRel sig ι k) s τ A F →
+      NestRel sig ι n (fun k _ => levelRel sig ι k) s τ A F
   | .plain hA hF => .plain hA (hF.levelLe hmn)
   | .direct hs hA => .direct hs hA
   | .codata h hqp hl hA hs hκ hn hrec S hS =>
@@ -79,17 +79,17 @@ theorem NestRel.levelLe {sig : Signature} {ι : Interpretation} {m n : Nat} (hmn
 termination_by structural h => h
 
 theorem NestDesRel.levelLe {sig : Signature} {ι : Interpretation} {m n : Nat} (hmn : m ≤ n)
-    {sT s : Quality} {Γ : Scope} {ν : Nesting NestLeaf Γ} {ns : List Name} {ds : Destructors 0 Γ ns}
+    {s : Quality} {Γ : Scope} {ν : Nesting NestLeaf Γ} {ns : List Name} {ds : Destructors 0 Γ ns}
     {θ : Subst 0 [] Γ} {S : ObsRel} :
-    NestDesRel sig ι m (fun k _ => levelRel sig ι k) sT s @ν ds @θ S →
-      NestDesRel sig ι n (fun k _ => levelRel sig ι k) sT s @ν ds @θ S
+    NestDesRel sig ι m (fun k _ => levelRel sig ι k) s @ν ds @θ S →
+      NestDesRel sig ι n (fun k _ => levelRel sig ι k) s @ν ds @θ S
   | .nil => .nil
   | .cons hν hΘ F hF hκ hBresp G hG hresp hκB =>
     .cons hν (TelRel.levelLe hmn hΘ) F (fun ts hts => NestRel.levelLe hmn (hF ts hts)) hκ hBresp G
       (fun f hf => NestDesRel.levelLe hmn (hG f hf)) hresp hκB
-  | .nested hν hΘ F hF hκ hBresp G hG =>
+  | .nested hν hΘ F hF hκ hBresp G hG hκB =>
     .nested hν (TelRel.levelLe hmn hΘ) F (fun ts hts => NestRel.levelLe hmn (hF ts hts)) hκ hBresp G
-      fun f => NestDesRel.levelLe hmn (hG f)
+      (fun f => NestDesRel.levelLe hmn (hG f)) hκB
 termination_by structural h => h
 
 end
@@ -168,14 +168,14 @@ mutual
 
 theorem NestRel.agree {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer)
-    {sT sT' s : Quality} {τ : Nest NestLeaf} {A : Term 0 []} {F : TermRel} :
-    NestRel sig ι n (fun m _ => levelRel sig ι m) sT s τ A F →
+    {s : Quality} {τ : Nest NestLeaf} {A : Term 0 []} {F : TermRel} :
+    NestRel sig ι n (fun m _ => levelRel sig ι m) s τ A F →
       Nest.All
-        (fun x => NestRel sig ι n (fun m _ => levelRel sig ι m) .type .type .plain x.1 x.2) τ →
+        (fun x => NestRel sig ι n (fun m _ => levelRel sig ι m) .type .plain x.1 x.2) τ →
       ∀ (s' : Quality) (F' : TermRel),
-        NestRel sig ι n (fun m _ => levelRel sig ι m) sT' s' .plain A F' →
+        NestRel sig ι n (fun m _ => levelRel sig ι m) s' .plain A F' →
         ∀ t u, F t u ↔ F' t u
-  | .plain hA hF, _, _, _, h' => NestRel.unique hd ih (.plain (sT := sT) hA hF) _ _ h'
+  | .plain hA hF, _, _, _, h' => NestRel.unique hd ih (.plain hA hF) _ _ h'
   | .direct _ hA, hτ, _, _, h' => by
     cases hτ with
     | direct hT =>
@@ -225,12 +225,12 @@ termination_by structural h _ _ _ _ => h
 
 theorem NestDesRel.agree {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer)
-    {sT s : Quality} {Γ : Scope}
+    {s : Quality} {Γ : Scope}
     {ν : Nesting NestLeaf Γ} {ns : List Name} {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ}
     {S : ObsRel} :
-    NestDesRel sig ι n (fun m _ => levelRel sig ι m) sT s @ν ds @θ S →
+    NestDesRel sig ι n (fun m _ => levelRel sig ι m) s @ν ds @θ S →
       Nesting.All
-        (fun x => NestRel sig ι n (fun m _ => levelRel sig ι m) .type .type .plain x.1 x.2) @ν →
+        (fun x => NestRel sig ι n (fun m _ => levelRel sig ι m) .type .plain x.1 x.2) @ν →
       ∀ (s' : Quality) (S' : ObsRel),
         DesRel sig ι n (fun m _ => levelRel sig ι m) s' (fun _ => none) ds @θ S' →
         ∀ o₁ o₂, S o₁ o₂ ↔ S' o₁ o₂
@@ -243,18 +243,18 @@ theorem NestDesRel.agree {sig : Signature} {ι : Interpretation} {n : Nat} (hd :
     | cons hΘ' F' hB' hF' _ _ _ hG' _ _ =>
       have hEE := AbstractionRel.unique_of_agree hd ih hΘ hΘ' fun ts hts hts' =>
         have ⟨_, hv⟩ := hB' ts hts'
-        NestRel.agree hd ih (hF ts hts) .plain _ _ (.plain (sT := .type) hv (hF' ts hts' _ hv))
+        NestRel.agree hd ih (hF ts hts) .plain _ _ (.plain hv (hF' ts hts' _ hv))
       exact ObsRel.cons_congr hEp hEE fun f hf =>
         NestDesRel.agree hd ih (hG f hf) (Nesting.lift_rel₃ hν) _ _ (hG' f ((hEE f f).1 hf))
     | recursive hrs' => cases hrs'
-  | .nested (ps := ps) (B := B) (SΘ := SΘ) _ hΘ F hF _ _ _ hG, hν, _, _, h' => by
+  | .nested (ps := ps) (B := B) (SΘ := SΘ) _ hΘ F hF _ _ _ hG _, hν, _, _, h' => by
     cases h' with
     | cons hΘ' F' hB' hF' _ hBresp' _ hG' _ _ =>
       have hSΘp' := TelRel.isPer hd ih (fun _ => .plain) hΘ'
       have hEE := AbstractionRel.unique_of_agree hd ih hΘ hΘ' fun ts hts hts' =>
         have ⟨_, hv⟩ := hB' ts hts'
         NestRel.agree hd ih (hF ts hts) (Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hν) B) _ _
-          (.plain (sT := .type) hv (hF' ts hts' _ hv))
+          (.plain hv (hF' ts hts' _ hv))
       have hEp' := AbstractionRel.isPer hSΘp'
         (fun ts hts => have ⟨_, hv⟩ := hB' ts hts; FieldRel.isPer hd ih (hF' ts hts _ hv)) hBresp'
       have hGG : ∀ f, AbstractionRel _ F' f f → ∀ o₁ o₂, _ ↔ _ := fun f hf =>

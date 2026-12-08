@@ -435,7 +435,7 @@ theorem RunNestDesRel.congr {sig : Signature} {ι : Interpretation} {P : Program
               (RunNestDesRel.congr hd ihm ih (hG _ h₁') _ _ (hG' _ h₁) (Nesting.lift_rel₃ hτ)
                 H o a).2 h₃⟩⟩
     | nested _ hν' => exact absurd (hB.eq_plain.1.2 hν) hν'
-  | .nested (ps := ps) (B := B) (SΘ := SΘ) hi hν hΘ hRΘ R hR _ hG, _, _, h', hτ => by
+  | .nested (ps := ps) (B := B) (SΘ := SΘ) hi hν hΘ hRΘ R hR _ hG _, _, _, h', hτ => by
     have hB := Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hτ) B
     cases h' with
     | cons _ hν' => exact absurd (hB.eq_plain.1.1 hν') hν

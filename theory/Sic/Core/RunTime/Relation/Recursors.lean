@@ -527,12 +527,10 @@ theorem RunsAs.recursor_skeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
           rw [hr0]
           exact RunsAs.nestedSkeleton hd hord
             Signature.blockShapes_of_block hF
-            (Nest.map_rel₃ (r := fun (x _ _ : NestLeaf) => LeafCongr sig ι .type x.2)
-              (fun D' a a' b b' h => by
-                rcases h with h | ⟨ha, hb⟩
-                · cases h
-                · exact ⟨fun ⟨v, w, hv, hw, hx⟩ => ⟨v, w, (ha v).1 hv, (hb w).1 hw, hx⟩,
-                    fun ⟨v, w, hv, hw, hx⟩ => ⟨v, w, (ha v).2 hv, (hb w).2 hw, hx⟩⟩) _)
+            (Nest.map_rel₃ (r := fun (x _ _ : NestLeaf) => LeafCongr sig ι x)
+              (LeafCongr.computed_block hd hdecl hqp hl hs fun _ _ _ h =>
+                have ⟨_, hT'', hD, _⟩ := DataType.blockRel_inv hmonoM h.1
+                hD ▸ TypeDeclaration.name_mem_names hT'') _)
             (Nest.rel_map (fun D' => hleaf g₂ E₂ hg₂ D') _) htu hres hL hsh hrun hval c H'''
             (hHH'.trans hH''') ϖ'' H''' (List.prefix_refl _)
         intro D'' hD'' t u ⟨v₁, w₁, hcv, hcw, hX₁⟩ ϖa Ha b' Hb Rb hHa hevb hHb ϖb H'' hH'' _ g₂ E₂

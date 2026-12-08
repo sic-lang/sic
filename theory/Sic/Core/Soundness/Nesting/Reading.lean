@@ -5,6 +5,7 @@ public import Sic.Core.Soundness.Signature
 public import Sic.Core.Typing
 import Sic.Core.Positivity.Nesting
 import Sic.Core.Positivity.Substitution
+import Sic.Core.Soundness.DeclaredTypes
 import Sic.Core.Soundness.Levels
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
@@ -76,6 +77,21 @@ structure NestSubst {α I : Type} (sig : Signature) (ι : Interpretation)
       EqSubst sig ι (Context.empty.append (Θ.subst fun x => θ₁ (β x))) τ₁ τ₂ →
       rd s .plain .plain ((θ₁ (β X)).subst τ₁) ((θ₂ (β X)).subst τ₂) →
         rd s (Λ₁ (β X)) (Λ₂ (β X)) ((θ₁' (β X)).subst τ₁) ((θ₂' (β X)).subst τ₂)
+  /-- A variable with a position is given types of sorts of the quality of the sort of the type to
+  which the first substitution at which the judgments are meaningful computes. -/
+  varQuality : ∀ (x : Var Γ' .var), (Λ₁ x).isPlain = false → ∀ q v k,
+    Computesι sig ι (θ₁ x) v → v.IsTypeOfSort sig q k →
+      (∃ k, (θ₁' x).IsTypeOfSort sig q k) ∧ ∃ k, (θ₂' x).IsTypeOfSort sig q k
+  /-- A second-order variable of the context with a position is given abstractions whose instances
+  at equal arguments of its telescope are types of sorts of the quality of the sort of the type to
+  which the instance of the first abstraction at which the judgments are meaningful computes. -/
+  secondOrderQuality : ∀ {ps : List Parameter} {ψ : ResultOwnership Grade ps.length}
+    (X : Var Γ (.secondOrder ps ψ)) {Θ : Telescope 0 Γ ps} {A : Term 0 (Γ.extend ps.length)},
+    ctx.SecondOrderIn X Θ A → (Λ₁ (β X)).isPlain = false → ∀ τ₁ τ₂,
+      EqSubst sig ι (Context.empty.append (Θ.subst fun x => θ₁ (β x))) τ₁ τ₂ → ∀ q v k,
+      Computesι sig ι ((θ₁ (β X)).subst τ₁) v → v.IsTypeOfSort sig q k →
+        (∃ k, ((θ₁' (β X)).subst τ₁).IsTypeOfSort sig q k) ∧
+          ∃ k, ((θ₂' (β X)).subst τ₂).IsTypeOfSort sig q k
 
 theorem Context.SecondOrderIn.of_append {k : Nat} :
     {Γ : Scope} → {ps : List Parameter} → {ctx : Context k Γ} → (Θ : Telescope k Γ ps) →
@@ -144,6 +160,13 @@ theorem NestSubst.levelEquiv {ctx' : Context 0 Γ} (hctx : Context.LevelEquiv ct
       (EqSubst.levelEquiv
         (Context.LevelEquiv.empty.append
           (hΘ.symm.subst (Subst.LevelEquiv.refl fun x => σ₁ (β x)))) hτ) hr
+  varQuality := h.varQuality
+  secondOrderQuality X _ _ hX hp τ₁ τ₂ hτ := by
+    obtain ⟨Θ, A, hX', hΘ⟩ := hX.levelEquiv hctx
+    exact h.secondOrderQuality X hX' hp τ₁ τ₂
+      (EqSubst.levelEquiv
+        (Context.LevelEquiv.empty.append
+          (hΘ.symm.subst (Subst.LevelEquiv.refl fun x => σ₁ (β x)))) hτ)
 
 theorem NestSubst.lift (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ @σ₂ @σ₁' @σ₂')
     {ps : List Parameter} (Θ : Telescope 0 Γ ps) (B : Term 0 (Γ.extend ps.length))
@@ -176,6 +199,17 @@ theorem NestSubst.lift (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ @σ
         (θ := fun x => Subst.snoc (e := .secondOrder ps ψ) σ₁ f₁ (Ren.lift @β x))
         (α := Ren.weaken) (θ' := fun x => σ₁ (β x)) (fun _ => rfl)] at hτ
       exact h.secondOrder _ hX hp s τ₁ τ₂ hτ hr
+  varQuality x hx := by
+    cases x with
+    | succ x => exact h.varQuality x hx
+  secondOrderQuality X _ _ hX hp τ₁ τ₂ hτ := by
+    cases hX with
+    | zero => exact nomatch hp
+    | succSecondOrder hX =>
+      rw [Telescope.subst_rename_of
+        (θ := fun x => Subst.snoc (e := .secondOrder ps ψ) σ₁ f₁ (Ren.lift @β x))
+        (α := Ren.weaken) (θ' := fun x => σ₁ (β x)) (fun _ => rfl)] at hτ
+      exact h.secondOrderQuality _ hX hp τ₁ τ₂ hτ
 
 theorem NestSubst.skip (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ @σ₂ @σ₁' @σ₂')
     {ps : List Parameter} (ψ : ResultOwnership Grade ps.length)
@@ -201,6 +235,10 @@ theorem NestSubst.skip (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ @σ
     cases x with
     | succ x => exact h.var x hx
   secondOrder X _ _ hX hp s τ₁ τ₂ hτ hr := h.secondOrder X hX hp s τ₁ τ₂ hτ hr
+  varQuality x hx := by
+    cases x with
+    | succ x => exact h.varQuality x hx
+  secondOrderQuality X _ _ hX hp τ₁ τ₂ hτ := h.secondOrderQuality X hX hp τ₁ τ₂ hτ
 
 theorem NestSubst.append (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ @σ₂ @σ₁' @σ₂')
     {ps : List Parameter} (Θ : Telescope 0 Γ ps) (τ₁ τ₂ : Subst 0 [] (Scope.extend [] ps.length)) :
@@ -242,6 +280,26 @@ theorem NestSubst.append (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ @
       rw [Telescope.subst_rename_of (α := Ren.weakenN ps.length) (θ' := fun x => σ₁ (β x))
         (fun y => by rw [Ren.weakenN, Ren.liftN_weakenN, Subst.append_weakenN])] at hυ
       exact h.secondOrder Y hY hp s υ₁ υ₂ hυ hr
+    · rw [Ren.liftN_comp_of ps.length (α₃ := Ren.empty) (fun y => nomatch y) z,
+        Nesting.liftN_empty] at hp
+      exact nomatch hp
+  varQuality x hx q v k hv := by
+    rcases Var.cases_extend _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
+    · rw [Nesting.liftN_weakenN] at hx
+      rw [Subst.append_weakenN] at hv
+      rw [Subst.append_weakenN, Subst.append_weakenN]
+      exact h.varQuality y hx q v k hv
+    · rw [Nesting.liftN_empty] at hx
+      exact nomatch hx
+  secondOrderQuality X _ _ hX hp υ₁ υ₂ hυ q v k hv := by
+    rcases Var.cases_extend _ X with ⟨Y, rfl⟩ | ⟨z, rfl⟩
+    · obtain ⟨Θ₀, A₀, hY, rfl⟩ := hX.of_append Θ
+      rw [Ren.liftN_weakenN, Nesting.liftN_weakenN] at hp
+      rw [Ren.liftN_weakenN, Subst.append_weakenN] at hv
+      rw [Ren.liftN_weakenN, Subst.append_weakenN, Subst.append_weakenN]
+      rw [Telescope.subst_rename_of (α := Ren.weakenN ps.length) (θ' := fun x => σ₁ (β x))
+        (fun y => by rw [Ren.weakenN, Ren.liftN_weakenN, Subst.append_weakenN])] at hυ
+      exact h.secondOrderQuality Y hY hp υ₁ υ₂ hυ q v k hv
     · rw [Ren.liftN_comp_of ps.length (α₃ := Ren.empty) (fun y => nomatch y) z,
         Nesting.liftN_empty] at hp
       exact nomatch hp
@@ -316,6 +374,15 @@ theorem NestSubst.congr_subst (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ
     rw [e₁ (β X), e₂ (β X)] at hr
     rw [Subst.ext (σ := fun x => τ₁ (β x)) (σ' := fun x => σ₁ (β x)) fun x => e₁ (β x)] at hυ
     exact h.secondOrder X hX hp s υ₁ υ₂ hυ hr
+  varQuality x hx q v k hv := by
+    rw [e₁' x, e₂' x]
+    rw [e₁ x] at hv
+    exact h.varQuality x hx q v k hv
+  secondOrderQuality X _ _ hX hp υ₁ υ₂ hυ q v k hv := by
+    rw [e₁' (β X), e₂' (β X)]
+    rw [e₁ (β X)] at hv
+    rw [Subst.ext (σ := fun x => τ₁ (β x)) (σ' := fun x => σ₁ (β x)) fun x => e₁ (β x)] at hυ
+    exact h.secondOrderQuality X hX hp υ₁ υ₂ hυ q v k hv
 
 theorem NestSubst.plain_eq (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ @σ₂ @σ₁' @σ₂') {k : Nat}
     {marks : Name → Nat → Prop} {A : Term k Γ'} (ρ : Fin k → Nat)
@@ -391,7 +458,9 @@ theorem NestSubst.params_var
     (hpl : l₁.isPlain = l₂.isPlain) (hl : l₁.isPlain = true → t₁' = t₁)
     (hr : l₁.isPlain = true → t₂' = t₂)
     (hv : l₁.isPlain = false → ∀ s, rd s .plain .plain t₁ t₂ →
-      rd s l₁ l₂ t₁' t₂') :
+      rd s l₁ l₂ t₁' t₂')
+    (hq : l₁.isPlain = false → ∀ q v k, Computesι sig ι t₁ v → v.IsTypeOfSort sig q k →
+      (∃ k, t₁'.IsTypeOfSort sig q k) ∧ ∃ k, t₂'.IsTypeOfSort sig q k) :
     NestSubst sig ι rd (pctx.var A₀) (fun x => x) (Nesting.ofArgs (l₁ :: ns₁))
       (Nesting.ofArgs (l₂ :: ns₂)) (Subst.snoc (e := .var) θ₁ t₁) (Subst.snoc (e := .var) θ₂ t₂)
       (Subst.snoc (e := .var) θ₁' t₁') (Subst.snoc (e := .var) θ₂' t₂') where
@@ -417,6 +486,16 @@ theorem NestSubst.params_var
       rw [Telescope.subst_rename_of (θ := fun x => Subst.snoc (e := .var) θ₁ t₁ x)
         (α := Ren.weaken) (θ' := fun x => θ₁ x) (fun _ => rfl)] at hτ
       exact ih.secondOrder _ hX hp s τ₁ τ₂ hτ hr
+  varQuality x hx := by
+    cases x with
+    | zero => exact hq hx
+    | succ x => exact ih.varQuality x hx
+  secondOrderQuality X _ _ hX hp τ₁ τ₂ hτ := by
+    cases hX with
+    | succVar hX =>
+      rw [Telescope.subst_rename_of (θ := fun x => Subst.snoc (e := .var) θ₁ t₁ x)
+        (α := Ren.weaken) (θ' := fun x => θ₁ x) (fun _ => rfl)] at hτ
+      exact ih.secondOrderQuality _ hX hp τ₁ τ₂ hτ
 
 theorem NestSubst.params_secondOrder
     (ih : NestSubst sig ι rd pctx (fun x => x) (Nesting.ofArgs ns₁) (Nesting.ofArgs ns₂) @θ₁ @θ₂
@@ -429,7 +508,11 @@ theorem NestSubst.params_secondOrder
     (hso : l₁.isPlain = false → ∀ s τ₁ τ₂,
       EqSubst sig ι (Context.empty.append (Θ₀.subst fun x => θ₁ x)) τ₁ τ₂ →
       rd s .plain .plain (f₁.subst τ₁) (f₂.subst τ₂) →
-        rd s l₁ l₂ (f₁'.subst τ₁) (f₂'.subst τ₂)) :
+        rd s l₁ l₂ (f₁'.subst τ₁) (f₂'.subst τ₂))
+    (hsoq : l₁.isPlain = false → ∀ τ₁ τ₂,
+      EqSubst sig ι (Context.empty.append (Θ₀.subst fun x => θ₁ x)) τ₁ τ₂ →
+      ∀ q v k, Computesι sig ι (f₁.subst τ₁) v → v.IsTypeOfSort sig q k →
+        (∃ k, (f₁'.subst τ₁).IsTypeOfSort sig q k) ∧ ∃ k, (f₂'.subst τ₂).IsTypeOfSort sig q k) :
     NestSubst sig ι rd (pctx.secondOrder Θ₀ A₀ ψ) (fun x => x) (Nesting.ofArgs (l₁ :: ns₁))
       (Nesting.ofArgs (l₂ :: ns₂)) (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁)
       (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂) (Subst.snoc (e := .secondOrder ps ψ) θ₁' f₁')
@@ -461,6 +544,21 @@ theorem NestSubst.params_secondOrder
         (θ := fun x => Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁ x) (α := Ren.weaken)
         (θ' := fun x => θ₁ x) (fun _ => rfl)] at hτ
       exact ih.secondOrder _ hX hp s τ₁ τ₂ hτ hr
+  varQuality x hx := by
+    cases x with
+    | succ x => exact ih.varQuality x hx
+  secondOrderQuality X _ _ hX hp τ₁ τ₂ hτ := by
+    cases hX with
+    | zero =>
+      rw [Telescope.subst_rename_of
+        (θ := fun x => Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁ x) (α := Ren.weaken)
+        (θ' := fun x => θ₁ x) (fun _ => rfl)] at hτ
+      exact hsoq hp τ₁ τ₂ hτ
+    | succSecondOrder hX =>
+      rw [Telescope.subst_rename_of
+        (θ := fun x => Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁ x) (α := Ren.weaken)
+        (θ' := fun x => θ₁ x) (fun _ => rfl)] at hτ
+      exact ih.secondOrderQuality _ hX hp τ₁ τ₂ hτ
 
 end
 
@@ -587,7 +685,8 @@ def Reading.PlainHead (sig : Signature) (ι : Interpretation) {α I : Type}
 
 /-- The clause of a reading for a destructor whose result has a position, for the property `rd` of
 the types, the property `dr` of the destructors and the sorts `ok` of the reading.
-The result is read in every sort of the reading that is the sort it records. -/
+The result is read in every sort of the reading that is the sort it records, and is a type of a sort
+of the quality of that sort. -/
 def Reading.NestedHead (sig : Signature) (ι : Interpretation) {α I : Type}
     (rd : I → Nest α → Nest α → Term 0 [] → Term 0 [] → Prop)
     (dr : I → {Γ : Scope} → {ns : List Name} → Nesting α Γ → Nesting α Γ → Destructors 0 Γ ns →
@@ -606,6 +705,9 @@ def Reading.NestedHead (sig : Signature) (ι : Interpretation) {α I : Type}
       rd j (B.nest (fun _ => none) (Nesting.liftN ps.length @ν₁))
         (B.nest (fun _ => none) (Nesting.liftN ps.length @ν₂))
         (B.subst (Subst.append θ₁' τ₁)) (B.subst (Subst.append θ₂' τ₂))) →
+    (∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
+      (∃ k, (B.subst (Subst.append θ₁' τ₁)).IsTypeOfSort sig κ₁.quality k) ∧
+        ∃ k, (B.subst (Subst.append θ₂' τ₂)).IsTypeOfSort sig κ₁.quality k) →
     (∀ f₁ f₂, dr i (Nesting.lift (e := .secondOrder ps ψ) @ν₁)
       (Nesting.lift (e := .secondOrder ps ψ) @ν₂) ds (Subst.snoc (e := .secondOrder ps ψ) θ₁' f₁)
       (Subst.snoc (e := .secondOrder ps ψ) θ₂' f₂)) →
@@ -649,6 +751,80 @@ structure Reading (sig : Signature) (ι : Interpretation) (α I : Type) where
           ((T.body hqp.inst).atLevels fun x => (ls.getFin hl x).closedValue)
           as₁'.toSubst as₂'.toSubst →
         rd i (.inst νs₁) (.inst νs₂) (.inst D qs ls ps as₁') (.inst D qs ls ps as₂'))
+
+/-! ## Quality of a Type at a Position
+
+A type with a position is a variable with a position or an instance whose arguments have positions,
+so that, at the substitutions that give the variables with a position types of the quality of the
+types to which the first substitution at which the judgments are meaningful computes, it is a type of
+a sort of the quality of the type to which it computes at that substitution. -/
+
+theorem Computes.inst_inv {sig' : Signature} {Δ : Scope} {D : Name} {qs : List Quality}
+    {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] Δ} {v : Term 0 []} :
+    Computes sig' (.inst D qs ls ps as) v → v = .inst D qs ls ps as
+  | ⟨.refl _, _⟩ => rfl
+  | ⟨.step h _, _⟩ => nomatch h
+
+/-- The sort of an instance does not depend on its arguments. -/
+theorem Term.IsTypeOfSort.inst_args {Δ : Scope} {D : Name} {qs : List Quality}
+    {ls : List (Level 0)} {ps : List Grade} {as as' : InstanceArgs 0 [] Δ} {q : Quality} {n : Nat}
+    (h : (Term.inst D qs ls ps as).IsTypeOfSort sig q n) :
+    (Term.inst D qs ls ps as').IsTypeOfSort sig q n := by
+  cases h with
+  | inst h hD hqp hl hv =>
+    cases hv
+    exact .inst h hD hqp hl rfl
+  | univ _ _ hv | equality _ hv => cases hv
+
+theorem Term.nestQuality (hS : TypingSound sig ι) {sigT : Signature}
+    (hent : sig.ValidEntries ι sigT) {marks : Name → Nat → Prop} {k : Nat} (ρ : Fin k → Nat)
+    {Γ : Scope} {ctx : Context k Γ} {T : Term k Γ} {Γ' : Scope} (β : Ren Γ' Γ)
+    {ν₁ ν₂ : Nesting α Γ'} {σ₁ σ₂ σ₁' σ₂' : Subst 0 [] Γ'} :
+    (A : Term k Γ) → HasType sigT ctx A T →
+      (∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false →
+        Term.Positive marks x (A.rename β)) →
+      EqSubst sig ι (ctx.atLevels ρ) (fun x => σ₁ (β x)) (fun x => σ₂ (β x)) →
+      NestSubst sig ι rd (ctx.atLevels ρ) @β @ν₁ @ν₂ @σ₁ @σ₂ @σ₁' @σ₂' →
+      ((A.rename β).nest (fun _ => none) @ν₁).isPlain = false → ∀ q v n,
+      Computesι sig ι (((A.rename β).atLevels ρ).subst σ₁) v → v.IsTypeOfSort sig q n →
+      (∃ k, (((A.rename β).atLevels ρ).subst σ₁').IsTypeOfSort sig q k) ∧
+        ∃ k, (((A.rename β).atLevels ρ).subst σ₂').IsTypeOfSort sig q k
+  | .var (e := .var) x .nil, _, _, _, hNS, hpl, q, v, n, hv, hq =>
+    hNS.varQuality (β x) hpl q v n hv hq
+  | .var (e := .secondOrder ps ψ) X ts, hA, hpos, hE, hNS, hpl, q, v, n, hv, hq => by
+    obtain ⟨Θ, A', hX, hts⟩ := hA.secondOrder_inv
+    have hfree : ∀ (e : Scope.Entry) (y : Var Γ' e), (ν₁ y).isPlain = false →
+        ((ts.rename β).atLevels ρ).Avoids y := fun e y hy => by
+      have h := hpos e y hy
+      rw [Term.rename] at h
+      exact h.var_args.substLevels _
+    obtain ⟨et₁, et₂⟩ := hNS.args_eq hfree
+    have ets : ∀ σ : Subst 0 [] Γ', ((ts.rename β).atLevels ρ).subst σ =
+        (ts.atLevels ρ).subst (fun x => σ (β x)) := fun σ => by
+      rw [Args.atLevels, Args.substLevels_rename]
+      exact Args.subst_rename_of (fun _ => rfl) _
+    have hsub : ∀ σ : Subst 0 [] Γ', (((Term.var X ts).rename β).atLevels ρ).subst σ =
+        (σ (β X)).subst (((ts.rename β).atLevels ρ).subst σ).toSubst := fun σ => by
+      rw [Term.rename, Term.atLevels, Term.substLevels, Term.subst]
+      exact Term.instantiate_eq_subst _ _
+    have hnest : ((Term.var X ts).rename β).nest (fun _ => none) @ν₁ = ν₁ (β X) := by
+      rw [Term.rename, Term.nest]
+    rw [hnest] at hpl
+    rw [hsub, ets] at hv
+    rw [hsub, hsub, et₁, et₂, ets, ets]
+    exact hNS.secondOrderQuality X (hX.substLevels _) hpl _ _ ((hS.hasArgs hent hts ρ).2 _ _ hE)
+      q v n hv hq
+  | .inst D qs ls ps as, _, _, _, _, _, q, v, n, hv, hq => by
+    obtain rfl := Computes.inst_inv hv
+    exact ⟨⟨n, hq.inst_args⟩, ⟨n, hq.inst_args⟩⟩
+  | .sort _, _, _, _, _, hpl, _, _, _, _, _ | .const _ _ _ _, _, _, _, _, hpl, _, _, _, _, _
+  | .ctor _ _ _ _ _ _ _, _, _, _, _, hpl, _, _, _, _, _
+  | .recursor _ _ _ _ _ _ _ _ _ _ _ _, _, _, _, _, hpl, _, _, _, _, _
+  | .obs _ _ _ _ _ _ _ _, _, _, _, _, hpl, _, _, _, _, _
+  | .corec _ _ _ _ _ _ _ _ _, _, _, _, _, hpl, _, _, _, _, _
+  | .equality .., _, _, _, _, hpl, _, _, _, _, _ | .refl .., _, _, _, _, hpl, _, _, _, _, _
+  | .transp .., _, _, _, _, hpl, _, _, _, _, _ | .propExt .., _, _, _, _, hpl, _, _, _, _, _
+  | .coind .., _, _, _, _, hpl, _, _, _, _, _ => nomatch hpl
 
 /-! ## Destructors of a Codata Type
 
@@ -858,10 +1034,32 @@ theorem WfDestructors.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) 
       have e₂ : ((B.rename (Ren.liftN ps.length @β)).atLevels ρ).nest (fun _ => none)
           (Nesting.liftN ps.length @ν₂) = (B.rename (Ren.liftN ps.length @β)).nest
             (fun _ => none) (Nesting.liftN ps.length @ν₂) := Term.nest_substLevels _ _ _
+      have eσ : ∀ (θ : Subst 0 [] Γ') (τ : Subst 0 [] (Scope.extend [] ps.length)),
+          @Eq (Subst 0 [] (Γ.extend ps.length))
+            (fun x => Subst.append θ τ (Ren.liftN ps.length @β x))
+            (Subst.append (fun x => θ (β x)) τ) := fun θ τ =>
+        Subst.ext (Subst.append_liftN_rename β (fun _ => rfl) τ)
       refine R.nested_head hn
         (fun h => by rw [e₁.symm.trans h] at hpl; exact nomatch hpl)
         (fun h => by rw [e₂.symm.trans h] at hpl₂; exact nomatch hpl₂)
-        hΘv hΘ₁ hΘ₂ hκ' (fun j hj τ₁ τ₂ hτ => ?_) hrest
+        hΘv hΘ₁ hΘ₂ hκ' (fun j hj τ₁ τ₂ hτ => ?_) (fun τ₁ τ₂ hτ => ?_) hrest
+      rotate_left
+      · obtain ⟨w, hw, k, hk⟩ := (hBv τ₁ τ₂ hτ).isTypeOfSort
+        have h := Term.nestQuality (rd := R.rd) (ν₂ := Nesting.liftN ps.length @ν₂)
+          (σ₂ := Subst.append θ₂ τ₂) hS hent ρ (Ren.liftN ps.length @β) B hB
+          (fun e z hz => by
+            obtain ⟨x, rfl, hx⟩ := Nesting.exists_of_liftN _ z fun h => by
+              rw [h] at hz
+              exact nomatch hz
+            exact hBpos e x (Nest.isPlain_eq_false hx))
+          (by
+            rw [Context.atLevels, Context.substLevels_append]
+            exact (EqSubst.congr (eσ θ₁ τ₁) (eσ θ₂ τ₂)).2 (hEa τ₁ τ₂ hτ))
+          (by
+            rw [Context.atLevels, Context.substLevels_append]
+            exact hNS.append (Θ.atLevels ρ) τ₁ τ₂)
+          hpl _ w k hw hk
+        exact h
       suffices h : R.rd j
           ((B.rename (Ren.liftN ps.length @β)).nest (fun _ => none) (Nesting.liftN ps.length @ν₁))
           ((B.rename (Ren.liftN ps.length @β)).nest (fun _ => none) (Nesting.liftN ps.length @ν₂))
@@ -869,11 +1067,6 @@ theorem WfDestructors.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) 
           (((B.rename (Ren.liftN ps.length @β)).atLevels ρ).subst (Subst.append θ₂' τ₂)) by
         rw [← e₁, ← e₂] at h
         exact h
-      have eσ : ∀ (θ : Subst 0 [] Γ') (τ : Subst 0 [] (Scope.extend [] ps.length)),
-          @Eq (Subst 0 [] (Γ.extend ps.length))
-            (fun x => Subst.append θ τ (Ren.liftN ps.length @β x))
-            (Subst.append (fun x => θ (β x)) τ) := fun θ τ =>
-        Subst.ext (Subst.append_liftN_rename β (fun _ => rfl) τ)
       refine hread hB decl fresh ρ (Ren.liftN ps.length @β) (σ₁ := Subst.append θ₁ τ₁)
         (σ₂ := Subst.append θ₂ τ₂) (fun e z hz => ?_) ?_ ?_ j ?_
       · obtain ⟨x, rfl, hx⟩ := Nesting.exists_of_liftN _ z fun h => by
@@ -1004,7 +1197,8 @@ theorem InstanceArgs.nestSubst (hS : TypingSound sig ι) {sigT : Signature}
         (((as.rename β).atLevels ρ).subst σ₂').toSubst
   | _, .nil, _, .nil _, _, _, _ =>
     { isPlain := fun x => (nomatch x), left := fun x => (nomatch x), right := fun x => (nomatch x),
-      var := fun x => (nomatch x), secondOrder := fun X => (nomatch X) }
+      var := fun x => (nomatch x), secondOrder := fun X => (nomatch X),
+      varQuality := fun x => (nomatch x), secondOrderQuality := fun X => (nomatch X) }
   | _, .snoc (e := .var) as a, _, .var (A := A₀) has ha, hpos, hE, hNS => by
     have hposas : ∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false →
         InstanceArgs.Positive (sigT.PositiveIn decl) D x (as.rename β) := fun e x hx => by
@@ -1028,7 +1222,8 @@ theorem InstanceArgs.nestSubst (hS : TypingSound sig ι) {sigT : Signature}
       (Term.nest_isPlain_congr (fun _ x => hNS.isPlain x) _)
       (fun h => (hNS.plain_eq ρ hposa h).1) (fun h => (hNS.plain_eq ρ hposa h).2)
       (fun _ s hr => Term.nestReads hS hent hinst decl fresh ρ β a ha hposa hE hNS s
-        hr)).congr_subst
+        hr)
+      (fun hpl => Term.nestQuality hS hent ρ β a ha hposa hE hNS hpl)).congr_subst
       (fun x => by cases x <;> rfl) (fun x => by cases x <;> rfl) (fun x => by cases x <;> rfl)
       (fun x => by cases x <;> rfl)
   | _, .snoc (e := .secondOrder ps ψ) as B, _, .secondOrder (Θ := Θ₀) (A := A₀) has hB, hpos, hE,
@@ -1053,6 +1248,24 @@ theorem InstanceArgs.nestSubst (hS : TypingSound sig ι) {sigT : Signature}
         (as.atLevels ρ).subst (fun x => σ (β x)) := fun σ => by
       rw [InstanceArgs.atLevels, InstanceArgs.substLevels_rename]
       exact InstanceArgs.subst_rename_of (fun _ => rfl) _
+    have eσ : ∀ (σ : Subst 0 [] Γ') (τ : Subst 0 [] (Scope.extend [] ps.length)),
+        @Eq (Subst 0 [] (Γ.extend ps.length))
+          (fun x => Subst.append σ τ (Ren.liftN ps.length @β x))
+          (Subst.append (fun x => σ (β x)) τ) := fun σ τ =>
+      Subst.ext (Subst.append_liftN_rename β (fun _ => rfl) τ)
+    have hΘeq : ((Θ₀.subst as.toSubst).atLevels ρ).subst (fun x => σ₁ (β x)) =
+        (Θ₀.atLevels ρ).subst (fun x => (((as.rename β).atLevels ρ).subst σ₁).toSubst x) := by
+      rw [eas, Telescope.atLevels, Telescope.substLevels_subst_of
+        (InstanceArgs.toSubst_substLevels _ as)]
+      exact Telescope.subst_subst_of (InstanceArgs.toSubst_subst _ _) _
+    have hposB' : ∀ (e : Scope.Entry) (z : Var (Γ'.extend ps.length) e),
+        (Nesting.liftN ps.length @ν₁ z).isPlain = false →
+        Term.Positive (sigT.PositiveIn decl) z (B.rename (Ren.liftN ps.length @β)) :=
+      fun e z hz => by
+        obtain ⟨x, rfl, hx⟩ := Nesting.exists_of_liftN _ z fun h => by
+          rw [h] at hz
+          exact nomatch hz
+        exact hposB e x (Nest.isPlain_eq_false hx)
     refine (ih.params_secondOrder (Θ₀.atLevels ρ) (A₀.atLevels ρ) ψ
       (l₁ := (B.rename (Ren.liftN ps.length @β)).nest (fun _ => none)
         (Nesting.liftN ps.length @ν₁))
@@ -1067,31 +1280,27 @@ theorem InstanceArgs.nestSubst (hS : TypingSound sig ι) {sigT : Signature}
       (Term.nest_isPlain_congr (Nesting.liftN_isPlain_congr ps.length fun _ x => hNS.isPlain x) _)
       (fun h => (hNS.plain_eq_liftN ps.length ρ hposB h).1)
       (fun h => (hNS.plain_eq_liftN ps.length ρ hposB h).2)
-      (fun _ s τ₁ τ₂ hτ hr => ?_)).congr_subst
+      (fun _ s τ₁ τ₂ hτ hr => ?_) (fun hpl τ₁ τ₂ hτ q v n hv => ?_)).congr_subst
       (fun x => by cases x <;> rfl) (fun x => by cases x <;> rfl) (fun x => by cases x <;> rfl)
       (fun x => by cases x <;> rfl)
-    rw [Term.subst_append, Term.subst_append] at hr ⊢
-    have eσ : ∀ (σ : Subst 0 [] Γ') (τ : Subst 0 [] (Scope.extend [] ps.length)),
-        @Eq (Subst 0 [] (Γ.extend ps.length))
-          (fun x => Subst.append σ τ (Ren.liftN ps.length @β x))
-          (Subst.append (fun x => σ (β x)) τ) := fun σ τ =>
-      Subst.ext (Subst.append_liftN_rename β (fun _ => rfl) τ)
-    have hΘeq : ((Θ₀.subst as.toSubst).atLevels ρ).subst (fun x => σ₁ (β x)) =
-        (Θ₀.atLevels ρ).subst (fun x => (((as.rename β).atLevels ρ).subst σ₁).toSubst x) := by
-      rw [eas, Telescope.atLevels, Telescope.substLevels_subst_of
-        (InstanceArgs.toSubst_substLevels _ as)]
-      exact Telescope.subst_subst_of (InstanceArgs.toSubst_subst _ _) _
-    refine Term.nestReads hS hent hinst decl fresh ρ (Ren.liftN ps.length @β) B hB
-      (fun e z hz => ?_) ?_ ?_ s hr
-    · obtain ⟨x, rfl, hx⟩ := Nesting.exists_of_liftN _ z fun h => by
-        rw [h] at hz
-        exact nomatch hz
-      exact hposB e x (Nest.isPlain_eq_false hx)
-    · rw [Context.atLevels, Context.substLevels_append]
-      exact (EqSubst.congr (eσ σ₁ τ₁) (eσ σ₂ τ₂)).2
-        ((EqSubst.append_append_iff _ _ _ _ τ₁ τ₂).2 ⟨hE, hΘeq ▸ hτ⟩)
-    · rw [Context.atLevels, Context.substLevels_append]
-      exact hNS.append _ τ₁ τ₂
+    · rw [Term.subst_append, Term.subst_append] at hr ⊢
+      refine Term.nestReads hS hent hinst decl fresh ρ (Ren.liftN ps.length @β) B hB hposB' ?_ ?_ s
+        hr
+      · rw [Context.atLevels, Context.substLevels_append]
+        exact (EqSubst.congr (eσ σ₁ τ₁) (eσ σ₂ τ₂)).2
+          ((EqSubst.append_append_iff _ _ _ _ τ₁ τ₂).2 ⟨hE, hΘeq ▸ hτ⟩)
+      · rw [Context.atLevels, Context.substLevels_append]
+        exact hNS.append _ τ₁ τ₂
+    · rw [Term.subst_append] at hv
+      rw [Term.subst_append, Term.subst_append]
+      refine Term.nestQuality (rd := rd) (ν₂ := Nesting.liftN ps.length @ν₂)
+        (σ₂ := Subst.append σ₂ τ₂) hS hent ρ (Ren.liftN ps.length @β) B hB hposB' ?_ ?_ hpl q v n
+        hv
+      · rw [Context.atLevels, Context.substLevels_append]
+        exact (EqSubst.congr (eσ σ₁ τ₁) (eσ σ₂ τ₂)).2
+          ((EqSubst.append_append_iff _ _ _ _ τ₁ τ₂).2 ⟨hE, hΘeq ▸ hτ⟩)
+      · rw [Context.atLevels, Context.substLevels_append]
+        exact hNS.append _ τ₁ τ₂
 
 end
 

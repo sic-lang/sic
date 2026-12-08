@@ -308,7 +308,7 @@ theorem RunNestDesRel.mono {sig : Signature} {ι : Interpretation} {P : Program}
           RunNestDesRel.mono hd ih hK hKr (hG _ h₁) _ _ (hG' _ ((hEE _ _).1 h₁))
             (Nesting.lift_rel₃ hτ) H H' hH o a h₃⟩
     | nested _ hν' => exact absurd (hB.eq_plain.1.2 hν) hν'
-  | .nested (ps := ps) (B := B) (SΘ := SΘ) hi hν hΘ hRΘ R hR _ hG, _, _, h', hτ => by
+  | .nested (ps := ps) (B := B) (SΘ := SΘ) hi hν hΘ hRΘ R hR _ hG _, _, _, h', hτ => by
     have ihu : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P) :=
       levelRel_run_unique_lt hd _
     have ihm := levelRel_isPer_lt (ι := ι) hd n

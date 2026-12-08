@@ -35,22 +35,20 @@ The types given for the variables with a position are read where the types of a 
 for them are, and a type of a universe is not read as a proposition. -/
 
 /-- The graph of the nestings of the sort of the quality `s` at the level `n` reads two closed
-types, each at its nesting, with the same equality of their terms, where the positions hold types of
-sorts of the quality `sT`. -/
-def NestReads (sig : Signature) (ι : Interpretation) (n : Nat) (sT s : Quality)
+types, each at its nesting, with the same equality of their terms. -/
+def NestReads (sig : Signature) (ι : Interpretation) (n : Nat) (s : Quality)
     (τ₁ τ₂ : Nest NestLeaf) (A₁ A₂ : Term 0 []) : Prop :=
-  ∃ F, NestRel sig ι n (fun m _ => levelRel sig ι m) sT s τ₁ A₁ F ∧
-    NestRel sig ι n (fun m _ => levelRel sig ι m) sT s τ₂ A₂ F
+  ∃ F, NestRel sig ι n (fun m _ => levelRel sig ι m) s τ₁ A₁ F ∧
+    NestRel sig ι n (fun m _ => levelRel sig ι m) s τ₂ A₂ F
 
 /-- The graph of the nestings at the level `n` reads the destructors of a codata type at two
 nestings of their scope and two closed substitutions, in the sort of the quality `s`, with the same
-equality of the observations by them, where the positions hold types of sorts of the quality `sT`.
--/
-def NestDesReads (sig : Signature) (ι : Interpretation) (n : Nat) (sT s : Quality) {Γ : Scope}
+equality of the observations by them. -/
+def NestDesReads (sig : Signature) (ι : Interpretation) (n : Nat) (s : Quality) {Γ : Scope}
     {ns : List Name} (ν₁ ν₂ : Nesting NestLeaf Γ) (ds : Destructors 0 Γ ns)
     (θ₁ θ₂ : Subst 0 [] Γ) : Prop :=
-  ∃ S, NestDesRel sig ι n (fun m _ => levelRel sig ι m) sT s @ν₁ ds @θ₁ S ∧
-    NestDesRel sig ι n (fun m _ => levelRel sig ι m) sT s @ν₂ ds @θ₂ S
+  ∃ S, NestDesRel sig ι n (fun m _ => levelRel sig ι m) s @ν₁ ds @θ₁ S ∧
+    NestDesRel sig ι n (fun m _ => levelRel sig ι m) s @ν₂ ds @θ₂ S
 
 /-- The sorts in which the graph of the nestings at the level `n` reads in the sort of the quality
 `s`. -/
@@ -58,8 +56,8 @@ def NestReadsOk (n : Nat) (s : Quality) (κ : Universe 0) : Prop :=
   κ.level.closedValue ≤ n ∧ s = κ.quality
 
 theorem NestReads.quality_of_univ {A₁ A₂ : Term 0 []} {κ : Universe 0} {n : Nat}
-    {sT s : Quality} (hκ : κ.quality = .type) (h : ValidEqTerm₀ sig ι A₁ A₂ (.sort κ))
-    (hr : NestReads sig ι n sT s .plain .plain A₁ A₂) : s = .type := by
+    {s : Quality} (hκ : κ.quality = .type) (h : ValidEqTerm₀ sig ι A₁ A₂ (.sort κ))
+    (hr : NestReads sig ι n s .plain .plain A₁ A₂) : s = .type := by
   obtain ⟨F, hF, -⟩ := hr
   obtain ⟨q, l⟩ := κ
   obtain rfl : q = .type := hκ
@@ -88,8 +86,8 @@ theorem NestReads.quality_of_univ {A₁ A₂ : Term 0 []} {κ : Universe 0} {n :
 The graph reads the destructors of a codata type by the clauses of a reading, for a destructor whose
 result has no position and for one whose result has a position. -/
 
-theorem NestDesRel.of_plain_head (hd : sig.Distinct) {n : Nat} {sT : Quality} :
-    Reading.PlainHead sig ι (NestDesReads sig ι n sT) (NestReadsOk n) := by
+theorem NestDesRel.of_plain_head (hd : sig.Distinct) {n : Nat} :
+    Reading.PlainHead sig ι (NestDesReads sig ι n) (NestReadsOk n) := by
   intro s κ κ₁ ⟨hn, hs⟩ Γ d ns ps p q ς Θ B ψ ds ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hν₁ hν₂ hΘ hΘ₁ hΘ₂ hκ hB hB₁
     hB₂ hds
   subst hs
@@ -104,16 +102,16 @@ theorem NestDesRel.of_plain_head (hd : sig.Distinct) {n : Nat} {sT : Quality} :
   let F : Terms 0 [] → TermRel := FieldRel.atArgs sig ι n κ₁.quality fun ts =>
     B.subst (Subst.append θ₁ ts.toSubst)
   let G : Term 0 (Scope.extend [] ps.length) → ObsRel := Math.Rel₂.ofGraph fun f S' =>
-    NestDesRel sig ι n (fun m _ => levelRel sig ι m) sT κ.quality
+    NestDesRel sig ι n (fun m _ => levelRel sig ι m) κ.quality
       (Nesting.lift (e := .secondOrder ps ψ) @ν₁) ds
       (Subst.snoc (e := .secondOrder ps ψ) θ₁' f) S'
   have hGeq : ∀ f S', _ → G f = S' := fun _ _ hS' =>
     Math.Rel₂.ofGraph_eq hS' fun _ h' => NestDesRel.unique hd ih h' _ _ hS'
   have hG : ∀ f, AbstractionRel SΘ F f f →
-      NestDesRel sig ι n (fun m _ => levelRel sig ι m) sT κ.quality
+      NestDesRel sig ι n (fun m _ => levelRel sig ι m) κ.quality
         (Nesting.lift (e := .secondOrder ps ψ) @ν₁) ds
         (Subst.snoc (e := .secondOrder ps ψ) θ₁' f) (G f) ∧
-      NestDesRel sig ι n (fun m _ => levelRel sig ι m) sT κ.quality
+      NestDesRel sig ι n (fun m _ => levelRel sig ι m) κ.quality
         (Nesting.lift (e := .secondOrder ps ψ) @ν₂) ds
         (Subst.snoc (e := .secondOrder ps ψ) θ₂' f) (G f) := fun f hf => by
     obtain ⟨S', h₁, h₂⟩ := hds f f (hcond f f hf)
@@ -140,29 +138,29 @@ theorem NestDesRel.of_plain_head (hd : sig.Distinct) {n : Nat} {sT : Quality} :
     rw [hB₂]
     exact .plain hv (hF v hv)
 
-theorem NestRel.atArgs_head (hd : sig.Distinct) {m n : Nat} {sT s : Quality} {ps : List Parameter}
+theorem NestRel.atArgs_head (hd : sig.Distinct) {m n : Nat} {s : Quality} {ps : List Parameter}
     {Θ : Telescope 0 [] ps} {SΘ : FieldsRel}
     (hT₁ : TelRel sig ι m (fun k _ => levelRel sig ι k) .type (fun _ => .plain) Θ SΘ) {Γ : Scope}
     {B : Term 0 (Γ.extend ps.length)} {τ₁ τ₂ : Nest NestLeaf} {θ₁ θ₂ : Subst 0 [] Γ}
     (hB : ∀ σ₁ σ₂, EqSubst sig ι (Context.empty.append Θ) σ₁ σ₂ →
-      NestReads sig ι n sT s τ₁ τ₂ (B.subst (Subst.append θ₁ σ₁)) (B.subst (Subst.append θ₂ σ₂))) :
+      NestReads sig ι n s τ₁ τ₂ (B.subst (Subst.append θ₁ σ₁)) (B.subst (Subst.append θ₂ σ₂))) :
     (∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms →
-      NestRel sig ι n (fun k _ => levelRel sig ι k) sT s τ₁ (B.subst (Subst.append θ₁ ts.toSubst))
-        (NestRel.atArgs sig ι n sT s τ₁ (fun ts => B.subst (Subst.append θ₁ ts.toSubst))
+      NestRel sig ι n (fun k _ => levelRel sig ι k) s τ₁ (B.subst (Subst.append θ₁ ts.toSubst))
+        (NestRel.atArgs sig ι n s τ₁ (fun ts => B.subst (Subst.append θ₁ ts.toSubst))
           ts.terms)) ∧
     (∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms →
-      NestRel sig ι n (fun k _ => levelRel sig ι k) sT s τ₂ (B.subst (Subst.append θ₂ ts.toSubst))
-        (NestRel.atArgs sig ι n sT s τ₁ (fun ts => B.subst (Subst.append θ₁ ts.toSubst))
+      NestRel sig ι n (fun k _ => levelRel sig ι k) s τ₂ (B.subst (Subst.append θ₂ ts.toSubst))
+        (NestRel.atArgs sig ι n s τ₁ (fun ts => B.subst (Subst.append θ₁ ts.toSubst))
           ts.terms)) ∧
     ∀ ts us, SΘ ts us → ∀ t u,
-      NestRel.atArgs sig ι n sT s τ₁ (fun ts => B.subst (Subst.append θ₁ ts.toSubst)) ts t u ↔
-        NestRel.atArgs sig ι n sT s τ₁ (fun ts => B.subst (Subst.append θ₁ ts.toSubst)) us t u := by
+      NestRel.atArgs sig ι n s τ₁ (fun ts => B.subst (Subst.append θ₁ ts.toSubst)) ts t u ↔
+        NestRel.atArgs sig ι n s τ₁ (fun ts => B.subst (Subst.append θ₁ ts.toSubst)) us t u := by
   have ih := levelRel_isPer_lt (ι := ι) hd n
   have hT := TelRel.eqSubst_iff_plain hd hT₁
   have hSp := TelRel.isPer hd (levelRel_isPer_lt hd m) (fun _ => .plain) hT₁
   have heq := fun (ts : Args 0 [] ps) F' =>
     NestRel.atArgs_eq (A := fun ts => B.subst (Subst.append θ₁ ts.toSubst)) (ts := ts) (F := F')
-      (sT := sT) (s := s) (τ := τ₁) hd ih
+      (s := s) (τ := τ₁) hd ih
   refine ⟨fun ts hts => ?_, fun ts hts => ?_, fun ts us hts t u => ?_⟩
   · obtain ⟨F', h₁, -⟩ := hB _ _ ((hT ts ts).1 hts)
     rw [heq ts F' h₁]
@@ -177,23 +175,26 @@ theorem NestRel.atArgs_head (hd : sig.Distinct) {m n : Nat} {sT s : Quality} {ps
     rw [heq ts' F' h₁, heq us' F'' h₁']
     exact NestRel.unique hd ih h₂ _ _ h₂' t u
 
-theorem NestDesRel.of_nested_head (hd : sig.Distinct) {n : Nat} {sT : Quality} :
-    Reading.NestedHead sig ι (NestReads sig ι n sT) (NestDesReads sig ι n sT) (NestReadsOk n) := by
+theorem NestDesRel.of_nested_head (hd : sig.Distinct) {n : Nat} :
+    Reading.NestedHead sig ι (NestReads sig ι n) (NestDesReads sig ι n) (NestReadsOk n) := by
   intro s κ ⟨hn, hs⟩ Γ d ns ps p q ς Θ B κ₁ ψ ds ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hν₁ hν₂ hΘ hΘ₁ hΘ₂ hκ hB
-    hds
+    hq hds
   subst hs
   unfold NestDesReads at hds ⊢
   have ih := levelRel_isPer_lt (ι := ι) hd n
   obtain ⟨SΘ, hT₁, hT₂⟩ := hΘ.telRel hd
+  have hT := TelRel.eqSubst_iff_plain hd hT₁
   obtain ⟨hF₁, hF₂, hBresp⟩ :=
     NestRel.atArgs_head hd hT₁ (hB _ ⟨Nat.le_trans (hκ.2 Fin.elim0) hn, rfl⟩)
-  let F : Terms 0 [] → TermRel := NestRel.atArgs sig ι n sT κ₁.quality
+  let F : Terms 0 [] → TermRel := NestRel.atArgs sig ι n κ₁.quality
     (B.nest (fun _ => none) (Nesting.liftN ps.length @ν₁)) fun ts =>
       B.subst (Subst.append θ₁' ts.toSubst)
   let f₀ : Term 0 (Scope.extend [] ps.length) := .sort ⟨.type, .zero⟩
   obtain ⟨G, h₀₁, h₀₂⟩ := hds f₀ f₀
-  refine ⟨_, .nested hν₁ (hΘ₁ ▸ hT₁.levelLe hn) F hF₁ hκ.1 hBresp G (fun f => ?_),
-    .nested hν₂ (hΘ₂ ▸ hT₂.levelLe hn) F hF₂ hκ.1 hBresp G (fun f => ?_)⟩
+  refine ⟨_, .nested hν₁ (hΘ₁ ▸ hT₁.levelLe hn) F hF₁ hκ.1 hBresp G (fun f => ?_)
+      fun ts hts => (hq _ _ ((hT ts ts).1 hts)).1,
+    .nested hν₂ (hΘ₂ ▸ hT₂.levelLe hn) F hF₂ hκ.1 hBresp G (fun f => ?_)
+      fun ts hts => (hq _ _ ((hT ts ts).1 hts)).2⟩
   · obtain ⟨S, h₁, h₂⟩ := hds f f₀
     have hSG : S = G := Math.Rel₂.ext_of_iff (NestDesRel.unique hd ih h₂ _ _ h₀₂)
     exact hSG ▸ h₁
@@ -252,13 +253,11 @@ these variables, when the graph reads them at their nestings.
 The equality of its terms is then the same at two substitutions, as the meaning of a nested field of
 a block asks, whatever the relations given at its positions. -/
 
-/-- The reading of the graph of the nestings of the equality at the level `n`, at positions that
-hold types of sorts of the quality `sT`. -/
-def nestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (n : Nat)
-    (sT : Quality) :
+/-- The reading of the graph of the nestings of the equality at the level `n`. -/
+def nestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (n : Nat) :
     Reading sig ι NestLeaf Quality where
-  rd := NestReads sig ι n sT
-  dr := NestDesReads sig ι n sT
+  rd := NestReads sig ι n
+  dr := NestDesReads sig ι n
   ok := NestReadsOk n
   plain := fun ⟨hn, hs⟩ hκ h => by
     subst hs
@@ -290,10 +289,10 @@ def nestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (n :
         exact ⟨_, .codataProp hT hqp hl rfl hκ hn hrec S hS₁',
           .codataProp hT hqp hl rfl hκ hn hrec S hS₂'⟩
 
-theorem NestReads.readsNested (hS : TypingSound sig ι) (hd : sig.Distinct) (n : Nat) (sT : Quality)
+theorem NestReads.readsNested (hS : TypingSound sig ι) (hd : sig.Distinct) (n : Nat)
     {sigT : Signature} (hent : sig.ValidEntries ι sigT) :
-    ReadsNested sig ι (NestReads sig ι n sT) sigT :=
-  ReadsInstances.readsNested hS hent ((nestReading sig ι hd n sT).readsInstances hS sigT hent)
+    ReadsNested sig ι (NestReads sig ι n) sigT :=
+  ReadsInstances.readsNested hS hent ((nestReading sig ι hd n).readsInstances hS sigT hent)
 
 end
 

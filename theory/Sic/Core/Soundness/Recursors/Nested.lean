@@ -62,23 +62,42 @@ variable {sig : Signature} {ι : Interpretation}
 The graph of the nestings relates the terms that compute as terms that it relates, and any terms
 when the quality is that of the propositions, when the relations given at its positions do. -/
 
-/-- The relation `R`, given at a position that holds a type of a sort of the quality `sT`, relates
-the terms that compute as terms that it relates, and any terms when the quality is that of the
-propositions. -/
-def LeafCongr (sig : Signature) (ι : Interpretation) (sT : Quality) (R : TermRel) : Prop :=
-  ∀ a a' b b', (sT = .prop ∨ ((∀ w, Computesι sig ι a w ↔ Computesι sig ι a' w) ∧
-    ∀ w, Computesι sig ι b w ↔ Computesι sig ι b' w)) → (R a b ↔ R a' b')
+/-- The relation given at a position for its type relates the terms that compute as terms that it
+relates, and any terms when the type is of a sort of the quality of the propositions. -/
+def LeafCongr (sig : Signature) (ι : Interpretation) (x : NestLeaf) : Prop :=
+  ∀ s, (∃ k, x.1.IsTypeOfSort sig s k) → ∀ a a' b b',
+    (s = .prop ∨ ((∀ w, Computesι sig ι a w ↔ Computesι sig ι a' w) ∧
+      ∀ w, Computesι sig ι b w ↔ Computesι sig ι b' w)) → (x.2 a b ↔ x.2 a' b')
 
-theorem NestRel.congr_computes {n : Nat} {sT s : Quality} {τ : Nest NestLeaf} {A : Term 0 []}
-    {F : TermRel} (hF : NestRel sig ι n (fun m _ => levelRel sig ι m) sT s τ A F)
-    (hτ : Nest.All (fun x => LeafCongr sig ι sT x.2) τ) {a a' b b' : Term 0 []}
+/-- The relations computed of the instances of the types of a block of the signature, of the quality
+of the types, which relate no term at a name of no type of the block, are given at positions that
+hold these instances. -/
+theorem LeafCongr.computed_block (hd : sig.Distinct) {decl : TypeDeclaration}
+    (hdecl : .typeDeclaration decl ∈ sig) {qs : List Quality} {ls : List (Level 0)}
+    {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
+    (hl : ls.length = decl.levels) (hs : (decl.sort hqp.inst).quality = .type)
+    {as : InstanceArgs 0 [] decl.scope} {X : Name → TermRel}
+    (hX : ∀ D v w, X D v w → D ∈ decl.names) (D : Name) :
+    LeafCongr sig ι (.inst D qs ls ps as, (X D).computed sig ι) := by
+  intro s ⟨k, hk⟩ a a' b b' h
+  rcases h with rfl | ⟨ha, hb⟩
+  · by_cases hD : D ∈ decl.names
+    · exact absurd ((hk.unique hd (.inst hdecl hD hqp hl rfl)).1.trans hs) (by decide)
+    · exact ⟨fun ⟨_, _, _, _, hx⟩ => absurd (hX D _ _ hx) hD,
+        fun ⟨_, _, _, _, hx⟩ => absurd (hX D _ _ hx) hD⟩
+  · exact ⟨fun ⟨v, w, hv, hw, hx⟩ => ⟨v, w, (ha v).1 hv, (hb w).1 hw, hx⟩,
+      fun ⟨v, w, hv, hw, hx⟩ => ⟨v, w, (ha v).2 hv, (hb w).2 hw, hx⟩⟩
+
+theorem NestRel.congr_computes {n : Nat} {s : Quality} {τ : Nest NestLeaf} {A : Term 0 []}
+    {F : TermRel} (hF : NestRel sig ι n (fun m _ => levelRel sig ι m) s τ A F)
+    (hτ : Nest.All (fun x => LeafCongr sig ι x) τ) {a a' b b' : Term 0 []}
     (h : s = .prop ∨ ((∀ w, Computesι sig ι a w ↔ Computesι sig ι a' w) ∧
       ∀ w, Computesι sig ι b w ↔ Computesι sig ι b' w)) : F a b ↔ F a' b' := by
   cases hF with
   | plain _ hF => exact hF.congr_computes h
   | direct hs _ =>
     cases hτ with
-    | direct hR => exact hR a a' b b' (hs ▸ h)
+    | direct hR => exact hR _ hs a a' b b' h
   | codata _ _ _ _ hs =>
     rcases h with h | ⟨ha, hb⟩
     · exact absurd (hs.symm.trans h) (by decide)
@@ -661,10 +680,10 @@ mutual
 
 theorem NestRel.resultSound (hd : sig.Distinct)
     (hord : sig.LiftsInOrder)
-    {ρ₁ ρ₂ : Lifting 0 [] []} {φ₁ φ₂ : Name → Term 0 [.var]} {n : Nat} {sT s : Quality}
+    {ρ₁ ρ₂ : Lifting 0 [] []} {φ₁ φ₂ : Name → Term 0 [.var]} {n : Nat} {s : Quality}
     {τ : Nest NestLeaf} {A₁ : Term 0 []} {F : TermRel} :
-    NestRel sig ι n (fun m _ => levelRel sig ι m) sT s τ A₁ F →
-      Nest.All (fun x => LeafCongr sig ι sT x.2) τ →
+    NestRel sig ι n (fun m _ => levelRel sig ι m) s τ A₁ F →
+      Nest.All (fun x => LeafCongr sig ι x) τ →
       ∀ {ν : Nest Name}, Nest.Rel (ResultLeaf sig ι ρ₁ φ₁ φ₂) ν τ →
       ∀ t₁ t₂, F t₁ t₂ → ResultSoundAt sig ι v ρ₁ ρ₂ φ₁ φ₂ ν A₁ t₁ t₂
   | .plain _ _, _, _, hν, _, _, _ => by
@@ -718,14 +737,14 @@ termination_by structural h _ _ _ _ _ _ => h
 
 theorem NestDesRel.resultSound (hd : sig.Distinct)
     (hord : sig.LiftsInOrder)
-    {ρ₁ ρ₂ : Lifting 0 [] []} {φ₁ φ₂ : Name → Term 0 [.var]} {n : Nat} {sT s : Quality}
+    {ρ₁ ρ₂ : Lifting 0 [] []} {φ₁ φ₂ : Name → Term 0 [.var]} {n : Nat} {s : Quality}
     {d : Name} {p q ς : Grade} {ps : List Parameter} :
     {Γ : Scope} → {nms : List Name} → {ds : Destructors 0 Γ nms} → {Ξ : Scope} →
       {Θ : Telescope 0 Ξ ps} → {B : Term 0 (Ξ.extend ps.length)} →
       {ψ : ResultOwnership Grade ps.length} → (hpos : ds.Pos d p q ς Ξ Θ B ψ) →
       {ν' : Nesting NestLeaf Γ} → {θ : Subst 0 [] Γ} → {S : ObsRel} →
-      NestDesRel sig ι n (fun m _ => levelRel sig ι m) sT s @ν' ds @θ S →
-      Nesting.All (fun x => LeafCongr sig ι sT x.2) @ν' → {ν : Nesting Name Γ} →
+      NestDesRel sig ι n (fun m _ => levelRel sig ι m) s @ν' ds @θ S →
+      Nesting.All (fun x => LeafCongr sig ι x) @ν' → {ν : Nesting Name Γ} →
       Nesting.Rel (ResultLeaf sig ι ρ₁ φ₁ φ₂) @ν @ν' → {o₁ o₂ f₁ f₂ : Observations} →
       S o₁ o₂ → ObsEquiv sig ι s ds f₁ o₁ → ObsEquiv sig ι s ds f₂ o₂ →
       ∀ {σ : (e : Scope.Entry) → Var Ξ e → Term 0 (Scope.extend [] e.params.length)},
@@ -746,13 +765,13 @@ theorem NestDesRel.resultSound (hd : sig.Distinct)
     exact NestRel.resultSound hd hord (hF ts htt) .plain
       ((Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hRel) B).cast hν hν) _ _
       ((NestRel.congr_computes (hF ts htt) .plain (hf₁.at hf₂ hκ _ _)).2 (hSo.1 ts us hts))
-  | _, _, _, _, _, B, _, .here, _, _, _, .nested (SΘ := SΘ) _ hΘ F hF hκ _ _ _, hAll, _, hRel, _, _,
+  | _, _, _, _, _, B, _, .here, _, _, _, .nested (SΘ := SΘ) _ hΘ F hF hκ _ _ _ _, hAll, _, hRel, _, _,
       _, _, hSo, hf₁, hf₂, _, hσ, _, hνB => by
     subst hσ hνB
     have hSp := TelRel.isPer hd (levelRel_isPer_lt hd _) (fun _ => .plain) hΘ
     refine ⟨SΘ, hΘ, fun ts us hts => ?_⟩
     have htt := hSp.left hts
-    have hAllB := Term.nest_all (p := fun x : NestLeaf => LeafCongr sig ι sT x.2)
+    have hAllB := Term.nest_all (p := fun x : NestLeaf => LeafCongr sig ι x)
       (mark := fun _ => none) (fun _ _ h => nomatch h) (Nesting.liftN_rel₃ ps.length hAll) B
     exact NestRel.resultSound hd hord (hF ts htt) hAllB
       (Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hRel) B) _ _
@@ -777,7 +796,7 @@ theorem NestDesRel.resultSound (hd : sig.Distinct)
     exact NestDesRel.resultSound hd hord hp (hG _ (hEp.left hfo))
       (Nesting.lift_rel₃ hAll) (Nesting.lift_rel₃ hRel) ((hresp _ _ hfo o₁ o₂).2 hSo.2) hf₁.tail
       hf₂.tail hσ hνB
-  | _, _, _, _, _, _, _, .there (d' := d') (ps' := ps') hp, _, _, _, .nested _ _ _ _ _ _ _ hG, hAll,
+  | _, _, _, _, _, _, _, .there (d' := d') (ps' := ps') hp, _, _, _, .nested _ _ _ _ _ _ _ hG _, hAll,
       _, hRel, _, _, f₁, _, hSo, hf₁, hf₂, _, hσ, _, hνB =>
     NestDesRel.resultSound hd hord hp (hG (f₁ d' ps')) (Nesting.lift_rel₃ hAll)
       (Nesting.lift_rel₃ hRel) hSo.2 hf₁.tail hf₂.tail hσ hνB

@@ -1100,7 +1100,7 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
       refine ValidFieldsΓ.nested (νs := νs)
         (by simp [Telescope.nestAt, Telescope.nest, hn]) (fun σ₁ σ₂ hσ => ?_) ?_
       · have h := Term.validBlockNest (soundnessIn.typingSound hdis hord) hdis hι hpre fresh I as
-          hA₀ hκ hq hpos η hσ
+          hA₀ hκ hq hmem hκI hpos η hσ
         rw [hn] at h
         exact ⟨h.1, fun _ => h.2.1, h.2.2⟩
       · have hr : (fun i => (Telescope.cons q p (A₀.instantiate (decl.blockArgs I as))

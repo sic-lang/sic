@@ -324,11 +324,9 @@ theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       obtain ⟨j₃, T₃, C₃, hj₃, rfl, hC₃, rfl⟩ := Motives.get_subst_idxOf hT hnd hCs σ hD' hC
       rw [Term.recursorAt_subst₀, Term.recursorAt_subst₀]
       exact hrec j₃ T₃ C₃ hj₃ hC₃ σ hσ a₁ a₂ (hval T₃ (List.mem_of_getElem? hj₃) a₁ a₂ ha₁₂))
-    (fun D' a a' b b' h => by
-      rcases h with h | ⟨ha, hb⟩
-      · cases h
-      · exact ⟨fun ⟨v, w, hv, hw, hx⟩ => ⟨v, w, (ha v).1 hv, (hb w).1 hw, hx⟩,
-          fun ⟨v, w, hv, hw, hx⟩ => ⟨v, w, (ha v).2 hv, (hb w).2 hw, hx⟩⟩)
+    (LeafCongr.computed_block hd hdecl hqp hl hs fun _ _ _ h =>
+      have ⟨_, hT'', hD, _⟩ := DataType.blockRel_inv hmonoM h
+      hD ▸ TypeDeclaration.name_mem_names hT'')
     hRt hρ (hctx i j T' con hi) hθ (hNM _ T' hT' con hcon _ _ hself) hrs hrs
   obtain ⟨gs₀, hgs, hget⟩ := Branches.get_erase sig Mode.oneOne.erased hΓ r us
     (sig.recursiveResults T.name qs ps ⟨κ.quality, r, ς⟩ χ')

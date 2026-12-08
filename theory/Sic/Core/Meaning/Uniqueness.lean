@@ -74,28 +74,28 @@ theorem HasEq.unique {sig : Signature} {ι : Interpretation} {v : Term 0 []} {R 
 /-- The symmetry and the transitivity of the equalities that `ty(s_n)[λ]` gives.
 RFC: `\mathsf{per}_\lambda.\mathsf{symm}`
 RFC: `\mathsf{per}_\lambda.\mathsf{trans}` -/
-theorem levelRel_nest_isPer {sig : Signature} {ι : Interpretation} {n : Nat} {sT s : Quality}
+theorem levelRel_nest_isPer {sig : Signature} {ι : Interpretation} {n : Nat} {s : Quality}
     {τ : Nest NestLeaf} {A : Term 0 []} {F : TermRel} (hd : sig.Distinct)
-    (h : NestRel sig ι n (fun m _ => levelRel sig ι m) sT s τ A F)
+    (h : NestRel sig ι n (fun m _ => levelRel sig ι m) s τ A F)
     (hτ : Nest.All (fun x => IsPer x.2) τ) : IsPer F :=
   NestRel.isPer hd (levelRel_isPer_lt hd _) hτ h
 
 /-- The uniqueness of the equalities that `ty(s_n)[λ]` gives.
 RFC: `\mathsf{unique}_\lambda` -/
 theorem levelRel_nest_unique {sig : Signature} {ι : Interpretation} {n : Nat}
-    {sT sT' s s' : Quality} {τ : Nest NestLeaf} {A : Term 0 []} {F F' : TermRel} (hd : sig.Distinct)
-    (h : NestRel sig ι n (fun m _ => levelRel sig ι m) sT s τ A F)
-    (h' : NestRel sig ι n (fun m _ => levelRel sig ι m) sT' s' τ A F') : ∀ t u, F t u ↔ F' t u :=
+    {s s' : Quality} {τ : Nest NestLeaf} {A : Term 0 []} {F F' : TermRel} (hd : sig.Distinct)
+    (h : NestRel sig ι n (fun m _ => levelRel sig ι m) s τ A F)
+    (h' : NestRel sig ι n (fun m _ => levelRel sig ι m) s' τ A F') : ∀ t u, F t u ↔ F' t u :=
   NestRel.unique hd (levelRel_isPer_lt hd _) h _ _ h'
 
 /-- The agreement of `ty(s_n)[λ]` with the graph of the types.
 RFC: `\mathsf{agree}_\lambda` -/
-theorem levelRel_nest_agree {sig : Signature} {ι : Interpretation} {n : Nat} {sT sT' s s' : Quality}
+theorem levelRel_nest_agree {sig : Signature} {ι : Interpretation} {n : Nat} {s s' : Quality}
     {τ : Nest NestLeaf} {A : Term 0 []} {F F' : TermRel} (hd : sig.Distinct)
-    (h : NestRel sig ι n (fun m _ => levelRel sig ι m) sT s τ A F)
+    (h : NestRel sig ι n (fun m _ => levelRel sig ι m) s τ A F)
     (hτ : Nest.All
-      (fun x => NestRel sig ι n (fun m _ => levelRel sig ι m) .type .type .plain x.1 x.2) τ)
-    (h' : NestRel sig ι n (fun m _ => levelRel sig ι m) sT' s' .plain A F') :
+      (fun x => NestRel sig ι n (fun m _ => levelRel sig ι m) .type .plain x.1 x.2) τ)
+    (h' : NestRel sig ι n (fun m _ => levelRel sig ι m) s' .plain A F') :
     ∀ t u, F t u ↔ F' t u :=
   NestRel.agree hd (levelRel_isPer_lt hd _) h hτ _ _ h'
 
@@ -133,12 +133,12 @@ theorem levelRel_runNest_agree_nest {sig : Signature} {ι : Interpretation} {P :
 to themselves.
 RFC: `\mathsf{agree}_{\circledR\lambda}.\bot` -/
 theorem levelRel_runNest_agree_plain {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
-    {sT s : Quality} {τ : Nest RunNestLeaf} {A : Term 0 []} {R R' : RunRel} {E : TermRel}
+    {s : Quality} {τ : Nest RunNestLeaf} {A : Term 0 []} {R R' : RunRel} {E : TermRel}
     (hd : sig.Distinct)
     (h : RunNestRel sig ι P n (fun m _ => levelRel sig ι m) τ A R)
     (hτ : Nest.All (fun x => RunNestRel sig ι P n (fun m _ => levelRel sig ι m) .plain x.1 x.2) τ)
     (h' : RunNestRel sig ι P n (fun m _ => levelRel sig ι m) .plain A R')
-    (hE : NestRel sig ι n (fun m _ => levelRel sig ι m) sT s .plain A E) :
+    (hE : NestRel sig ι n (fun m _ => levelRel sig ι m) s .plain A E) :
     ∀ H t a, E t t → R H t a → R' H t a :=
   RunNestRel.to_plain hd (levelRel_isPer_lt hd _) (levelRel_run_unique_lt hd _) h hτ _ h' _ _ hE
 

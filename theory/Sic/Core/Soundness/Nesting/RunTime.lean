@@ -164,7 +164,7 @@ theorem RunNestRel.atArgs_head (hd : sig.Distinct) (P : Program) {m n : Nat} {ps
 theorem RunNestDesReads.of_nested_head (hd : sig.Distinct) {n : Nat} :
     Reading.NestedHead sig ι (fun _ => RunNestReads sig ι P n) (fun _ => @RunNestDesReads sig ι P n)
       (RunNestReadsOk n) := by
-  intro _ κ hn Γ d ns ps p q ς Θ B κ₁ ψ ds ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hν₁ hν₂ hΘ hΘ₁ hΘ₂ hκ hB hds
+  intro _ κ hn Γ d ns ps p q ς Θ B κ₁ ψ ds ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hν₁ hν₂ hΘ hΘ₁ hΘ₂ hκ hB hq hds
   intro D hcase
   have ihm := levelRel_isPer_lt (ι := ι) hd n
   have ih : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P) :=
@@ -172,6 +172,7 @@ theorem RunNestDesReads.of_nested_head (hd : sig.Distinct) {n : Nat} :
   obtain ⟨i, hi⟩ := hcase d List.mem_cons_self
   have hcase' := fun d' (hd' : d' ∈ ns) => hcase d' (List.mem_cons_of_mem _ hd')
   obtain ⟨SΘ, hT₁, hT₂⟩ := hΘ.telRel hd
+  have hT := TelRel.eqSubst_iff_plain hd hT₁
   obtain ⟨RΘ, hRT₁, hRT₂⟩ := hΘ.runTelRel hd P rfl
   obtain ⟨hR₁, hR₂⟩ :=
     RunNestRel.atArgs_head hd P hT₁ (hB () (Nat.le_trans (hκ.2 Fin.elim0) hn))
@@ -180,8 +181,10 @@ theorem RunNestDesReads.of_nested_head (hd : sig.Distinct) {n : Nat} :
       B.subst (Subst.append θ₁' ts.toSubst)
   let f₀ : Term 0 (Scope.extend [] ps.length) := .sort ⟨.type, .zero⟩
   obtain ⟨G, h₀₁, h₀₂⟩ := hds f₀ f₀ D hcase'
-  refine ⟨_, .nested hi hν₁ (hΘ₁ ▸ hT₁.levelLe hn) (hΘ₁ ▸ hRT₁.levelLe hn) R hR₁ G (fun f => ?_),
-    .nested hi hν₂ (hΘ₂ ▸ hT₂.levelLe hn) (hΘ₂ ▸ hRT₂.levelLe hn) R hR₂ G (fun f => ?_)⟩
+  refine ⟨_, .nested hi hν₁ (hΘ₁ ▸ hT₁.levelLe hn) (hΘ₁ ▸ hRT₁.levelLe hn) R hR₁ G (fun f => ?_)
+      fun ts hts => (hq _ _ ((hT ts ts).1 hts)).1,
+    .nested hi hν₂ (hΘ₂ ▸ hT₂.levelLe hn) (hΘ₂ ▸ hRT₂.levelLe hn) R hR₂ G (fun f => ?_)
+      fun ts hts => (hq _ _ ((hT ts ts).1 hts)).2⟩
   · obtain ⟨S, h₁, h₂⟩ := hds f f₀ D hcase'
     have hSG : S = G := Math.Rel₃.ext_of_iff (RunNestDesRel.unique hd ihm ih h₂ _ h₀₂)
     exact hSG ▸ h₁

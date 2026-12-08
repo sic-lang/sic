@@ -186,7 +186,7 @@ theorem EvalAll.recAt {n nE : Nat} {sE : Quality} {L : Name → NestLeaf} {ϖ : 
     (∀ D, some D ∈ ns.map Nest.blockName → ∀ t u, V D t u → ∀ ϖ' Ha b Hb R, H₀.Extends Ha →
       Eval P ϖ' Ha E (G (some D)).2 b Hb R → Hb.Extends Hf → Qd D t b) →
     (∀ ms (A t u : Term 0 []) (F : TermRel) b, .inst ms ∈ ns →
-      NestRel sig ι nE (fun m _ => levelRel sig ι m) sE sE ((Nest.inst ms).map L) A F → F t u →
+      NestRel sig ι nE (fun m _ => levelRel sig ι m) sE ((Nest.inst ms).map L) A F → F t u →
       Qn (.inst ms) A t b) →
     ns.length = ps.length → (es : List Grade) → (Θ : Telescope 0 [] ps) → (ts us : Args 0 [] ps) →
     {H₁ : Heap} → {as : List Nat} → {R : List Nat} → H₀.Extends H₁ →

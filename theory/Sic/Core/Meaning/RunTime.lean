@@ -429,7 +429,7 @@ inductive RunNestDesRel (sig : Signature) (ι : Interpretation) (P : Program) (n
       (hRΘ : RunTelRel sig ι P n below (fun _ => .plain) (Θ.subst θ) RΘ)
       (F : Terms 0 [] → TermRel) (R : Terms 0 [] → RunRel)
       (hF : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms →
-        NestRel sig ι n below .type κ.quality .plain (B.subst (Subst.append θ ts.toSubst))
+        NestRel sig ι n below κ.quality .plain (B.subst (Subst.append θ ts.toSubst))
           (F ts.terms))
       (hR : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms →
         RunNestRel sig ι P n below .plain (B.subst (Subst.append θ ts.toSubst)) (R ts.terms))
@@ -443,10 +443,11 @@ inductive RunNestDesRel (sig : Signature) (ι : Interpretation) (P : Program) (n
       RunNestDesRel sig ι P n below D @ν (.cons (d := d) p q ς Θ B κ ψ ds) @θ fun H o a =>
         AbstractionRel SΘ F (o d ps) (o d ps) ∧
           (p ∉ Mode.oneOne.erased → RunAbstractionRel P i ψ ς RΘ R (o d ps) H a) ∧ G (o d ps) H o a
-  /-- `(rt_λ|λ)`: a destructor `d : (Θ ⊢ B ◀ ψ) ▶ p` whose result has a position, whose arguments
-  `Θ[θ]` are a telescope of run time in `U_n` and whose result type `B[θ, t̄]` is, at the arguments
-  `t̄` that the equality gives and at the nesting of `B`, a type of a sort that `U_n` bounds,
-  followed by destructors of run time that do not depend on `d`.
+  /-- `(rt_λ|λ)`: a destructor `d : (Θ ⊢ B : κ_B ◀ ψ) ▶ p` whose result has a position, whose
+  arguments `Θ[θ]` are a telescope of run time in `U_n` and whose result type `B[θ, t̄]` is, at the
+  arguments `t̄` that the equality gives, a type whose sort `κ[B[θ, t̄]]`, read in the signature, is
+  of the quality of `κ_B`, and, at the nesting of `B`, a type of a sort that `U_n` bounds, followed by
+  destructors of run time that do not depend on `d`.
   The observation of a term by `d` is related by `(®_x̄)` when `p` is used at run time.
   RFC: `\mathsf{rt}_{\lambda|\lambda}` -/
   | nested {D : Name} {Γ : Scope} {ν : Nesting RunNestLeaf Γ} {d : Name} {ns : List Name}
@@ -462,7 +463,9 @@ inductive RunNestDesRel (sig : Signature) (ι : Interpretation) (P : Program) (n
         RunNestRel sig ι P n below (B.nest (fun _ => none) (Nesting.liftN ps.length @ν))
           (B.subst (Subst.append θ ts.toSubst)) (R ts.terms))
       (G : RunObsRel)
-      (hG : ∀ f, RunNestDesRel sig ι P n below D (Nesting.lift @ν) ds (Subst.snoc θ f) G) :
+      (hG : ∀ f, RunNestDesRel sig ι P n below D (Nesting.lift @ν) ds (Subst.snoc θ f) G)
+      (hκB : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms →
+        ∃ k, (B.subst (Subst.append θ ts.toSubst)).IsTypeOfSort sig κ.quality k) :
       RunNestDesRel sig ι P n below D @ν (.cons (d := d) p q ς Θ B κ ψ ds) @θ fun H o a =>
         (p ∉ Mode.oneOne.erased → RunAbstractionRel P i ψ ς RΘ R (o d ps) H a) ∧ G H o a
 

@@ -232,7 +232,7 @@ theorem ValidEqTerm₀.recursor_block {sigT : Signature} {Γ : Scope} {ctx : Con
         (Term.recursorAt r ς χ qs ls₁ ps (as₁.subst τ₁) κ (Cs₁.subst τ₁) (us₁.subst τ₁))
         (Term.recursorAt r ς χ qs ls₂ ps (as₂.subst τ₂) κ (Cs₂.subst τ₂) (us₂.subst τ₂)) D'
         (L D')) →
-      (∀ D', LeafCongr sig ι s (L D').2) →
+      (∀ D', LeafCongr sig ι (L D')) →
       Terms.NestedRel sig ι n s L ((con.fields hqp.inst).nest decl.names)
         (con.fieldsAt hqp.inst (ls₁.getFin hl₁) (as₁.subst τ₁)) ts₁.terms ts₂.terms →
       ∃ v₁ v₂, ValidEqTerm₀ sig ι v₁ v₂ ((C'.subst (Subst.lift τ₁)).subst₀
@@ -316,11 +316,9 @@ theorem ValidEqTerm₀.recursor_block {sigT : Signature} {Γ : Scope} {ctx : Con
             ((hCv j'' T'' C'' hj'' hC'').motive_prop hq hσ₁ (h₁₂.trans h₁₂.symm))
       obtain ⟨v₁, v₂, hb, hr₁, hr₂⟩ := branches_equal σ₁ σ₂ hσ T' hT' con hcon C' hC' ts₁ ts₂
         (by rw [Constructor.fieldsAt_subst]; exact hts) _ .type _ hQ
-        (fun D' a a' b b' h => by
-          rcases h with h | ⟨ha, hb⟩
-          · cases h
-          · exact ⟨fun ⟨v, w, hv, hw, hx⟩ => ⟨v, w, (ha v).1 hv, (hb w).1 hw, hx⟩,
-              fun ⟨v, w, hv, hw, hx⟩ => ⟨v, w, (ha v).2 hv, (hb w).2 hw, hx⟩⟩)
+        (LeafCongr.computed_block hd hdecl hqp hl₁ hs fun _ _ _ h =>
+          have ⟨_, hT'', hD, _⟩ := DataType.blockRel_inv hmono h.1
+          hD ▸ TypeDeclaration.name_mem_names hT'')
         (hnest X T' hT' con hcon _ _ hS)
       obtain ⟨i, j, hi, hj⟩ := TypeDeclaration.exists_cases hT' hcon
       have hca : ValidEqTerm₀ sig ι (.ctor T'.name qs ls₁ ps (as₁.subst σ₁) con.name ts₁.terms)
@@ -395,7 +393,7 @@ theorem ValidEqTerm₀.recursor_block {sigT : Signature} {Γ : Scope} {ctx : Con
           ((hCv j'' T'' C'' hj'' hC'').motive_prop rfl hσ₁ ha₁)
       obtain ⟨v₁, v₂, hb, -, -⟩ := branches_equal σ₁ σ₁ hσ₁ T' hT' con hcon C' hC' ts₁ ts₁
         (by rw [Constructor.fieldsAt_subst]; exact hts) _ .prop _ hQ
-        (fun _ _ _ _ _ _ => Iff.rfl) (hnest B T' hT' con hcon _ _ hfs)
+        (fun _ _ _ _ _ _ _ _ => Iff.rfl) (hnest B T' hT' con hcon _ _ hfs)
       obtain ⟨i, j, hi, hj⟩ := TypeDeclaration.exists_cases hT' hcon
       have hCj := hCv j T' C' hj ((hidx j T' hj) ▸ hC')
       have hca : ValidEqTerm₀ sig ι (.ctor T'.name qs ls₁ ps (as₁.subst σ₁) con.name ts₁.terms) a
