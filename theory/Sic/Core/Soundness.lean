@@ -344,7 +344,7 @@ theorem soundnessIn : SoundnessIn := by
       fun hdis hord hι h => H.eqTelescope h hdis hord hι⟩
   apply Derivations.induction
   case wfConstantDefinition_intro =>
-    exact fun κ hA ht hA_ih ht_ih => fun hdis hord hι =>
+    exact fun hA ht hA_ih ht_ih => fun hdis hord hι =>
       ValidConstantDefinition.intro fun inst => ht_ih inst hdis hord hι
   case wfCtx_empty =>
     intro sig k h h_ih ι sigM hdis hord hι
@@ -388,7 +388,7 @@ theorem soundnessIn : SoundnessIn := by
       simp only [Term.atLevels, Term.substLevels_instantiate]
       exact ValidEqTermΓ.secondOrder hts'.1 (hX.substLevels _) hts'
   case hasType_const =>
-    intro sig k Γ ctx f j k' g m p A qs ls ps hctx h hqp hl hctx_ih ι sigM hdis hord hι
+    intro sig k Γ ctx f j k' g m p A κ qs ls ps hctx h hqp hl hctx_ih ι sigM hdis hord hι
     exact fun η => by
       have hl' := Level.length_atLevels (ls := ls) η hl
       have hc := ValidTermΓ.const (hctx_ih hdis hord hι η) hι h hqp hl'
@@ -659,7 +659,7 @@ theorem soundnessIn : SoundnessIn := by
       simp only [Term.atLevels, Signature.instanceType_substLevels]
       exact hc
   case eqTerm_const =>
-    intro sig k Γ ctx f j k' g m p A qs ls₁ ls₂ ps hctx h hqp hl₁ hl₂ hls hctx_ih ι sigM hdis hord
+    intro sig k Γ ctx f j k' g m p A κ qs ls₁ ls₂ ps hctx h hqp hl₁ hl₂ hls hctx_ih ι sigM hdis hord
       hι
     exact fun η => by
       have hl₁' := Level.length_atLevels (ls := ls₁) η hl₁
@@ -1221,13 +1221,24 @@ theorem WfSig.validEntries {ι : Interpretation} {sigM : Signature}
     rcases List.mem_cons.1 he' with rfl | he'
     · refine ⟨hmem, ?_⟩
       cases h with
-      | constantDefinition hdef _ => exact soundnessIn.wfConstantDefinition hd hord hrest hdef
-      | constantDeclaration _ _ => exact hι _ hmem
+      | constantDefinition hdef _ =>
+        have ⟨hA, _⟩ := hdef
+        exact ⟨soundnessIn.wfConstantDefinition hd hord hrest hdef,
+          fun inst ρ => (soundnessIn.hasType hd hord hrest (hA inst) ρ).empty⟩
+      | constantDeclaration hdecl _ =>
+        have ⟨hA⟩ := hdecl
+        exact ⟨hι _ hmem, fun inst ρ => (soundnessIn.hasType hd hord hrest (hA inst) ρ).empty⟩
       | typeDeclaration hdecl _ _ =>
-        exact declarationSoundnessIn.wfTypeDeclaration hd hord hrest hmem hdecl
+        exact ⟨declarationSoundnessIn.wfTypeDeclaration hd hord hrest hmem hdecl, trivial⟩
       | lifting hdecl _ _ =>
-        exact declarationSoundnessIn.wfTypeDeclaration hd hord hrest hmem hdecl
+        exact ⟨declarationSoundnessIn.wfTypeDeclaration hd hord hrest hmem hdecl, trivial⟩
     · exact hrest e' he'
+
+/-- A well-formed signature holds its entries, gives them their meaning and checks the type of each
+constant in the sort that its entry records. -/
+theorem WfSig.validEntries_self {ι : Interpretation} {sig : Signature}
+    (hι : ValidInterpretation ι sig) (h : WfSig sig) : sig.ValidEntries ι sig :=
+  WfSig.validEntries hι h.distinct h.liftsInOrder sig h (List.suffix_refl _)
 
 /-- Every judgment is meaningful, in a signature whose constant declarations the interpretation
 gives terms of their types.
@@ -1345,12 +1356,12 @@ structure Soundness : Prop where
 theorem soundness_wfConstantDefinition {ι : Interpretation} {sig : Signature}
     {d : ConstantDefinition} (hι : ValidInterpretation ι sig) (h : WfSig sig)
     (hmem : .constantDefinition d ∈ sig) : ValidConstantDefinition sig ι d :=
-  (WfSig.validEntries hι h.distinct h.liftsInOrder sig h (List.suffix_refl _) _ hmem).2
+  (h.validEntries_self hι _ hmem).2.1
 
 theorem soundness_wfTypeDeclaration {ι : Interpretation} {sig : Signature}
     {decl : TypeDeclaration} (hι : ValidInterpretation ι sig) (h : WfSig sig)
     (hmem : .typeDeclaration decl ∈ sig) : ValidTypeDeclaration sig ι decl :=
-  (WfSig.validEntries hι h.distinct h.liftsInOrder sig h (List.suffix_refl _) _ hmem).2
+  (h.validEntries_self hι _ hmem).2.1
 
 /-- The signature before the block is well formed, and the signature gives its entries their
 meaning, none of them declaring a name of the block. -/
@@ -1386,52 +1397,40 @@ theorem soundness : Soundness where
   wfConstantDeclaration hι _ hmem := hι _ hmem
   wfCtx hι h :=
     have hw := presuppositions.wfCtx h
-    have hs := soundness_wfSig hι hw
-    soundnessIn.wfCtx hs.1 hw.liftsInOrder hs.validEntries h
+    soundnessIn.wfCtx hw.distinct hw.liftsInOrder (hw.validEntries_self hι) h
   wfType hι h :=
     have hw := presuppositions.wfType h
-    have hs := soundness_wfSig hι hw
-    soundnessIn.wfType hs.1 hw.liftsInOrder hs.validEntries h
+    soundnessIn.wfType hw.distinct hw.liftsInOrder (hw.validEntries_self hι) h
   eqType hι h :=
     have hw := presuppositions.eqType h
-    have hs := soundness_wfSig hι hw
-    soundnessIn.eqType hs.1 hw.liftsInOrder hs.validEntries h
+    soundnessIn.eqType hw.distinct hw.liftsInOrder (hw.validEntries_self hι) h
   hasType hι h :=
     have hw := presuppositions.hasType h
-    have hs := soundness_wfSig hι hw
-    soundnessIn.hasType hs.1 hw.liftsInOrder hs.validEntries h
+    soundnessIn.hasType hw.distinct hw.liftsInOrder (hw.validEntries_self hι) h
   eqTerm hι h :=
     have hw := presuppositions.eqTerm h
-    have hs := soundness_wfSig hι hw
-    soundnessIn.eqTerm hs.1 hw.liftsInOrder hs.validEntries h
+    soundnessIn.eqTerm hw.distinct hw.liftsInOrder (hw.validEntries_self hι) h
   hasArgs hι h :=
     have hw := presuppositions.hasArgs h
-    have hs := soundness_wfSig hι hw
-    soundnessIn.hasArgs hs.1 hw.liftsInOrder hs.validEntries h
+    soundnessIn.hasArgs hw.distinct hw.liftsInOrder (hw.validEntries_self hι) h
   eqArgs hι h :=
     have hw := presuppositions.eqArgs h
-    have hs := soundness_wfSig hι hw
-    soundnessIn.eqArgs hs.1 hw.liftsInOrder hs.validEntries h
+    soundnessIn.eqArgs hw.distinct hw.liftsInOrder (hw.validEntries_self hι) h
   hasInstanceArgs hι h :=
     have hw := presuppositions.hasInstanceArgs h
-    have hs := soundness_wfSig hι hw
-    soundnessIn.hasInstanceArgs hs.1 hw.liftsInOrder hs.validEntries h
+    soundnessIn.hasInstanceArgs hw.distinct hw.liftsInOrder (hw.validEntries_self hι) h
   eqInstanceArgs hι h :=
     have hw := presuppositions.eqInstanceArgs h
-    have hs := soundness_wfSig hι hw
-    soundnessIn.eqInstanceArgs hs.1 hw.liftsInOrder hs.validEntries h
+    soundnessIn.eqInstanceArgs hw.distinct hw.liftsInOrder (hw.validEntries_self hι) h
   wfTelescope hι h :=
     have hw := presuppositions.wfTelescope h
-    have hs := soundness_wfSig hι hw
-    soundnessIn.wfTelescope hs.1 hw.liftsInOrder hs.validEntries h
+    soundnessIn.wfTelescope hw.distinct hw.liftsInOrder (hw.validEntries_self hι) h
   eqTelescope hι h :=
     have hw := presuppositions.eqTelescope h
-    have hs := soundness_wfSig hι hw
-    soundnessIn.eqTelescope hs.1 hw.liftsInOrder hs.validEntries h
+    soundnessIn.eqTelescope hw.distinct hw.liftsInOrder (hw.validEntries_self hι) h
   wfDestructors hι h :=
     have hw := presuppositions.wfDestructors h
-    have hs := soundness_wfSig hι hw
-    declarationSoundnessIn.wfDestructors hs.1 hw.liftsInOrder hs.validEntries h
+    declarationSoundnessIn.wfDestructors hw.distinct hw.liftsInOrder (hw.validEntries_self hι) h
   wfTypeDeclaration := soundness_wfTypeDeclaration
 
 end Sic.Core

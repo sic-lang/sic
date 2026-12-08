@@ -286,25 +286,40 @@ theorem ValidEqArgsΓ.cons {Γ : Scope} {ps : List Parameter} {ctx : Context 0 �
 
 /-! ## Constants
 
-A constant of the signature `Σ_T` of the typing unfolds, in a signature `Σ` that gives the entries
-of `Σ_T` their meaning, once the constants are interpreted, to a body that is a term of its type at
-the values of its levels, and so at levels of these values, which the meaning does not tell apart.
-The constant is then a term of its type, as `(f)` says, which gives `(δ)` by a step of reduction and
-`(f_≡)` at levels of the same values.
+A constant of the signature `Σ_T` of the typing has, in a signature `Σ` that gives the entries of
+`Σ_T` their meaning, once the constants are interpreted, a body that is a term of its type at the
+values of its levels, and so at levels of these values, which the meaning does not tell apart.
+A constant whose entry records a universe as the sort of its type unfolds to this body, and is then
+a term of its type, as `(f)` says, which gives `(δ)` by a step of reduction.
+A constant whose entry records a sort of propositions takes no step, and its type, a type of this
+sort, is a proposition, which the body makes true: the exactness of the meaning for the proofs then
+makes the constant a term of its type, equal to its body.
+Both give `(f_≡)` at levels of the same values.
 -/
+
+/-- A closed type of a sort of propositions at every value of its levels computes to a proposition
+at every closed level of its variables. -/
+theorem ValidTerm₀.computesToProp_substLevels {k : Nat} {A : Term k []} {κ : Universe k}
+    (h : ∀ ρ, ValidTerm₀ sig ι (A.atLevels ρ) (.sort (κ.atLevels ρ))) (hκ : κ.quality = .prop)
+    (ls : Fin k → Level 0) : ComputesToProp sig ι (A.substLevels ls) :=
+  ((h fun i => (ls i).closedValue).levelEquiv (Term.substLevels_levelEquiv_atLevels _ _).symm
+    (Term.substLevels_levelEquiv_atLevels _ _).symm (Term.LevelEquiv.refl _)).computesToProp hκ
 
 /-- The closed case of `(f)`. -/
 theorem ValidTerm₀.const {sigT : Signature} (hd : sig.Distinct) (hent : sig.ValidEntries ι sigT)
     {f : Name} {j k' g : Nat} {m : Mode} {p : Grade}
-    {A : Instance j g → Term k' []} (h : sigT.HasConstant f j k' g m p A) {qs : List Quality}
+    {A : Instance j g → Term k' []} {κ : Instance j g → Universe k'}
+    (h : sigT.HasConstant f j k' g m p A κ) {qs : List Quality}
     {ls : List (Level 0)} {ps : List Grade} (hqp : Instance.AsMany j g qs ps)
     (hl : ls.length = k') :
     ValidTerm₀ sig ι (.const f qs ls ps) ((A hqp.inst).substLevels (ls.getFin hl)) := by
-  obtain ⟨b, hred, hb⟩ := hent.hasConstant h
+  obtain ⟨b, hred, hb, hs⟩ := hent.hasConstant h
   have hb' := (hb hqp.inst fun i => (ls.getFin hl i).closedValue).levelEquiv
     (Term.substLevels_levelEquiv_atLevels _ _).symm (Term.substLevels_levelEquiv_atLevels _ _).symm
     (Term.substLevels_levelEquiv_atLevels _ _).symm
-  have hr := hred qs ls ps hqp hl
+  cases hq : (κ hqp.inst).quality
+  case prop => exact hb'.prop_any hd (ValidTerm₀.computesToProp_substLevels (hs hqp.inst) hq _)
+  have hr := hred qs ls ps hqp hl hq
   rw [Signature.instanceType, Term.weakenClosed_nil] at hr
   exact (ValidEqTerm₀.red_iff hd hr).2 ((ValidEqTerm₀.red_iff hd hr).2 hb').symm
 
@@ -314,7 +329,8 @@ ADE: [`defnᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Introductions
 theorem ValidTermΓ.const {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     (hctx : ValidCtx₀ sig ι ctx) (hent : sig.ValidEntries ι sigT) {f : Name}
     {j k' g : Nat} {m : Mode} {p : Grade} {A : Instance j g → Term k' []}
-    (h : sigT.HasConstant f j k' g m p A) {qs : List Quality} {ls : List (Level 0)}
+    {κ : Instance j g → Universe k'} (h : sigT.HasConstant f j k' g m p A κ) {qs : List Quality}
+    {ls : List (Level 0)}
     {ps : List Grade} (hqp : Instance.AsMany j g qs ps) (hl : ls.length = k') :
     ValidTermΓ sig ι ctx (.const f qs ls ps)
       (Signature.instanceType A hqp.inst (ls.getFin hl)) := by
@@ -325,7 +341,9 @@ theorem ValidTermΓ.const {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
   · simp only [Signature.instanceType, Term.subst_weakenClosed]
     exact hc
 
-/-- `(δ)` keeps the meaning.
+/-- `(δ)` keeps the meaning: a constant whose entry records a universe as the sort of its type steps
+to its body, and a constant whose type is a proposition is a proof of it equal to its body by the
+exactness of the meaning for the proofs.
 
 ADE: [`δ-redᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Definition.agda`. -/
 theorem ValidEqTermΓ.delta {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
@@ -337,19 +355,24 @@ theorem ValidEqTermΓ.delta {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
       (Signature.instanceType d.body hqp.inst (ls.getFin hl))
       (Signature.instanceType d.type hqp.inst (ls.getFin hl)) := by
   have hc := ValidTerm₀.const hctx.distinct hent (.constantDefinition h) hqp hl
-  have hr := (Red.delta (Γ := []) (hent _ h).1 hqp hl).interpret (ι := ι)
-  rw [Signature.instanceType, Term.weakenClosed_nil] at hr
   refine ⟨⟨hctx, fun _ _ _ => ?_⟩, fun _ _ _ => ?_⟩
   · simp only [Signature.instanceType, Term.subst_weakenClosed]
     exact hc.1
-  · simp only [Signature.instanceType, Term.subst_weakenClosed]
-    exact ((ValidEqTerm₀.red_iff hctx.distinct hr).1 hc).symm
+  simp only [Signature.instanceType, Term.subst_weakenClosed]
+  cases hq : (d.sort hqp.inst).quality
+  case prop =>
+    obtain ⟨-, -, -, hs⟩ := hent.hasConstant (.constantDefinition h)
+    exact hc.prop_any hctx.distinct (ValidTerm₀.computesToProp_substLevels (hs hqp.inst) hq _)
+  have hr := (Red.delta (Γ := []) (hent _ h).1 hqp hl hq).interpret (ι := ι)
+  rw [Signature.instanceType, Term.weakenClosed_nil] at hr
+  exact ((ValidEqTerm₀.red_iff hctx.distinct hr).1 hc).symm
 
 /-- `(f_≡)` keeps the meaning. -/
 theorem ValidEqTermΓ.const {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     (hctx : ValidCtx₀ sig ι ctx) (hent : sig.ValidEntries ι sigT) {f : Name}
     {j k' g : Nat} {m : Mode} {p : Grade} {A : Instance j g → Term k' []}
-    (h : sigT.HasConstant f j k' g m p A) {qs : List Quality} {ls₁ ls₂ : List (Level 0)}
+    {κ : Instance j g → Universe k'} (h : sigT.HasConstant f j k' g m p A κ) {qs : List Quality}
+    {ls₁ ls₂ : List (Level 0)}
     {ps : List Grade} (hqp : Instance.AsMany j g qs ps) (hl₁ : ls₁.length = k')
     (hl₂ : ls₂.length = k') (hls : ∀ i, ls₁.getFin hl₁ i ≈ ls₂.getFin hl₂ i) :
     ValidEqTermΓ sig ι ctx (.const f qs ls₁ ps) (.const f qs ls₂ ps)

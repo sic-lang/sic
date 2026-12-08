@@ -54,8 +54,9 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
 
   ADE: [`defn`][ADE], in `Graded/Usage.agda`. -/
   | const {k : Nat} {Γ : Scope} {f : Name} {j k' g : Nat} {m₁ m₂ : Mode} {p : Grade}
-      {A : Instance j g → Term k' []} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
-      (h : sig.HasConstant f j k' g m₂ p A) (hm : m₁ ·ᵐ m₂ = m₁) :
+      {A : Instance j g → Term k' []} {κ : Instance j g → Universe k'} {qs : List Quality}
+      {ls : List (Level k)} {ps : List Grade} (h : sig.HasConstant f j k' g m₂ p A κ)
+      (hm : m₁ ·ᵐ m₂ = m₁) :
       Usage sig 𝟘ᶜ m₁ (.const f qs ls ps : Term k Γ)
   /-- A sort uses no variable.
   RFC: `\kappa_{▶}`

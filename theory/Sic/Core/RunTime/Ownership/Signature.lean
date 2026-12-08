@@ -30,7 +30,7 @@ The binder `Ω` stands for `φ_Σ`.
 RFC: `\mathsf{own}_{\lfloor \Sigma \rfloor}` -/
 theorem OwnershipSig.compile_ownership {sig : Signature} (hd : sig.Distinct)
     (hs : OwnershipSig sig) {Ω : Name → Multiplicity}
-    (hΩ : ∀ f j k' g m p A, sig.HasConstant f j k' g m p A → Ω f = p.run) :
+    (hΩ : ∀ f j k' g m p A κ, sig.HasConstant f j k' g m p A κ → Ω f = p.run) :
     (sig.compile Mode.oneOne.erased).Ownership Ω := by
   intro f qs ps M hM
   obtain ⟨e, he, hc⟩ := List.exists_of_findSome?_eq_some hM
@@ -44,7 +44,7 @@ theorem OwnershipSig.compile_ownership {sig : Signature} (hd : sig.Distinct)
     case isFalse => exact nomatch hc
     rename_i hqp
     cases hc
-    rw [← hn.1, hΩ _ _ _ _ _ _ _ (.constantDefinition he)]
+    rw [← hn.1, hΩ _ _ _ _ _ _ _ _ (.constantDefinition he)]
     exact Ownership.erase_ownership hd hs hΩ Scope.FirstOrder.nil (fun x => nomatch x) hn.2
       (hs.constantDefinition_ownership hd he hqp.inst)
   | _ => simp only [Entry.compile] at hc; exact nomatch hc

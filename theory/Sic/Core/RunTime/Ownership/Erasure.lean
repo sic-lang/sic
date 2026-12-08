@@ -417,7 +417,8 @@ RFC: `\mathsf{erase}_{◀}` -/
 theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
     (hs : OwnershipSig sig)
     {Ω : Name → Multiplicity}
-    (hΩ : ∀ f j k' g m p A, sig.HasConstant f j k' g m p A → Ω f = p.run) {k : Nat} {Γ : Scope}
+    (hΩ : ∀ f j k' g m p A κ, sig.HasConstant f j k' g m p A κ → Ω f = p.run)
+    {k : Nat} {Γ : Scope}
     (hΓ : Γ.FirstOrder) {φ : Var Γ .var → Grade} {φ' : MultiplicityVector Γ.length}
     (hφ : Ownership.RunAgree φ' φ) {m : Mode} {p : Grade} {t : Term k Γ} (hm : m = .oneOne) :
     Ownership sig φ m p t → Target.Ownership Ω φ' p.run (t.erase sig Mode.oneOne.erased hΓ)
@@ -428,7 +429,7 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
   | .secondOrder (X := X) .. => nomatch hΓ _ X.mem
   | .const h => by
     simp only [Term.erase]
-    rw [← hΩ _ _ _ _ _ _ _ h]
+    rw [← hΩ _ _ _ _ _ _ _ _ h]
     exact .const _ _ _
   | .sort => .erased _
   | .inst => .erased _
@@ -716,7 +717,8 @@ the state of a corecursor, with `f` the product by its grade. -/
 theorem OwnershipArgs.erase_ownership_map {sig : Signature} (hd : sig.Distinct)
     (hs : OwnershipSig sig)
     {Ω : Name → Multiplicity}
-    (hΩ : ∀ f j k' g m p A, sig.HasConstant f j k' g m p A → Ω f = p.run) {k : Nat} {Γ : Scope}
+    (hΩ : ∀ f j k' g m p A κ, sig.HasConstant f j k' g m p A κ → Ω f = p.run)
+    {k : Nat} {Γ : Scope}
     (hΓ : Γ.FirstOrder) {φ : Var Γ .var → Grade} {φ' : MultiplicityVector Γ.length}
     (hφ : Ownership.RunAgree φ' φ) {m' : Mode} (f : Grade → Grade)
     (hm' : ∀ u, f u ∉ Mode.oneOne.erased → m' ⊙ u = .oneOne) {ps : List Parameter}

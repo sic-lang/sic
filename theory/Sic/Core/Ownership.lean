@@ -139,8 +139,9 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
   /-- A constant, defined or declared, has the ownership `p` of its entry, in every mode.
   RFC: `f_{◀}` -/
   | const {k : Nat} {Γ : Scope} {φ : Var Γ .var → Grade} {m₁ m₂ : Mode} {f : Name} {j k' g : Nat}
-      {p : Grade} {A : Instance j g → Term k' []} {qs : List Quality} {ls : List (Level k)}
-      {ps : List Grade} (h : sig.HasConstant f j k' g m₂ p A) :
+      {p : Grade} {A : Instance j g → Term k' []} {κ : Instance j g → Universe k'}
+      {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
+      (h : sig.HasConstant f j k' g m₂ p A κ) :
       Ownership sig φ m₁ p (.const f qs ls ps : Term k Γ)
   /-- A sort has the least ownership, `ωωᵖ`, which states nothing.
   RFC: `\kappa_{◀}` -/

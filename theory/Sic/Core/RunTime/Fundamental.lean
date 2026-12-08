@@ -65,8 +65,8 @@ instance, is valid at run time. -/
 the signature `Σ`. -/
 def Program.Realizes (sig : Signature) (ι : Interpretation) (𝒫 : Program) (sigT : Signature) :
     Prop :=
-  ∀ {f : Name} {j k' g : Nat} {p : Grade} {A : Instance j g → Term k' []},
-    sigT.HasConstant f j k' g .oneOne p A →
+  ∀ {f : Name} {j k' g : Nat} {p : Grade} {A : Instance j g → Term k' []}
+    {κ : Instance j g → Universe k'}, sigT.HasConstant f j k' g .oneOne p A κ →
       ∀ (qs : List Quality) (ls : List (Level 0)) (ps : List Grade)
         (hqp : Instance.AsMany j g qs ps)
         (hl : ls.length = k'),
@@ -194,7 +194,7 @@ theorem fundamentalIn : FundamentalIn := by
     intro sig k Γ ps ψ ctx X Θ A ts hX hts hts_ih ι P sigM hΓ γ hw hι hP hU
     exact nomatch hΓ _ X.mem
   case hasType_const =>
-    intro sig k Γ ctx f j k' g m p A qs ls ps hctx h hqp hl hctx_ih ι P sigM hΓ γ hw hι hP hU
+    intro sig k Γ ctx f j k' g m p A κ qs ls ps hctx h hqp hl hctx_ih ι P sigM hΓ γ hw hι hP hU
     exact fun ρ => by
       have hdT := (presuppositions.wfCtx hctx).distinct
       obtain ⟨-, hm⟩ := Usage.inv_const hdT h hU rfl

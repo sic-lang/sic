@@ -50,8 +50,8 @@ A nested result of a branch of a recursor is such a closure, the corecursor that
 `Sic/Core/Erasure/Nested.lean` builds from the branches of the recursor and the shape of the result,
 which captures the scope of the recursor with a cell for the field, so that each of its observations
 runs the recursor on an observation of the field.
-A constant is unfolded at each of its uses, as the rule `(δ_⟶)` of the reduction unfolds it, rather
-than evaluated once: the program has no state of its own.
+A constant is unfolded at each of its uses, as the rule `(δ_⟶)` of the reduction unfolds a constant
+whose type is not a proposition, rather than evaluated once: the program has no state of its own.
 
 The evaluation is big-step: the core is total, so that a run of a closed term of the core never
 diverges, and the guarantees on the uses at run time and on the ownership count the uses of a whole

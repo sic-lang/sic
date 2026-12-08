@@ -200,7 +200,7 @@ theorem stableUnderLevels : StableUnderLevels := by
     rw [Term.substLevels_instantiate]
     exact .secondOrder (hX.substLevels ls') (hts_ih ls')
   case hasType_const =>
-    intro sig k Γ ctx f j k' g m p A qs ls ps hctx h hqp hl hctx_ih _ ls'
+    intro sig k Γ ctx f j k' g m p A κ qs ls ps hctx h hqp hl hctx_ih _ ls'
     rw [Signature.instanceType_substLevels, ← Level.getFin_map_subst ls' ls hl]
     exact .const (hctx_ih ls') h hqp _
   case hasType_univ => exact fun hctx hctx_ih => fun ls' => .univ (hctx_ih ls')
@@ -433,7 +433,7 @@ theorem stableUnderLevels : StableUnderLevels := by
       ← Level.getFin_map_subst ls' ls hl]
     exact .delta (hctx_ih ls') h hqp _
   case eqTerm_const =>
-    intro sig k Γ ctx f j k' g m p A qs ls₁ ls₂ ps hctx h hqp hl₁ hl₂ hls hctx_ih _ ls'
+    intro sig k Γ ctx f j k' g m p A κ qs ls₁ ls₂ ps hctx h hqp hl₁ hl₂ hls hctx_ih _ ls'
     rw [Signature.instanceType_substLevels, ← Level.getFin_map_subst ls' ls₁ hl₁]
     exact .const (hctx_ih ls') h hqp _ _ (Level.getFin_map_subst_equal ls' hls)
   case eqTerm_univ =>
