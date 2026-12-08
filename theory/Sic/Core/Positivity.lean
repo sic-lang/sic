@@ -184,4 +184,35 @@ def Signature.PositiveIn (sig : Signature) (decl : TypeDeclaration) (D : Name) (
       sig.HasCodataType D decl' T ∧ T.positive i ∧
         ∀ I, ∀ r ∈ (T.body I).recursion decl'.names, r = none
 
+/-! ## Monotonicity
+
+The strict positivity holds for all marks that hold where the marks that it reads do, such as those
+of a signature with more entries. -/
+
+mutual
+
+theorem Term.Positive.mono {marks marks' : Name → Nat → Prop}
+    (hm : ∀ D i, marks D i → marks' D i) :
+    {Γ : Scope} → {e : Scope.Entry} → {x : Var Γ e} → {A : Term k Γ} →
+      Term.Positive marks x A → Term.Positive marks' x A
+  | _, _, _, _, .absent h => .absent h
+  | _, _, _, _, .var h => .var h
+  | _, _, _, _, .inst h => .inst (InstanceArgs.Positive.mono hm h)
+
+theorem InstanceArgs.Positive.mono {marks marks' : Name → Nat → Prop}
+    (hm : ∀ D i, marks D i → marks' D i) :
+    {D : Name} → {Γ Δ : Scope} → {e : Scope.Entry} → {x : Var Γ e} → {as : InstanceArgs k Γ Δ} →
+      InstanceArgs.Positive marks D x as → InstanceArgs.Positive marks' D x as
+  | _, _, _, _, _, _, .nil => .nil
+  | _, _, _, _, _, _, .positive hD has hB =>
+    .positive (hm _ _ hD) (InstanceArgs.Positive.mono hm has) (Term.Positive.mono hm hB)
+  | _, _, _, _, _, _, .absent has hB => .absent (InstanceArgs.Positive.mono hm has) hB
+
+end
+
+theorem Signature.PositiveIn.mono {sig sig' : Signature} (hs : sig ⊆ sig')
+    {decl : TypeDeclaration} {D : Name} {i : Nat} (h : sig.PositiveIn decl D i) :
+    sig'.PositiveIn decl D i :=
+  h.imp_right fun ⟨decl', T, hT, hp, hr⟩ => ⟨decl', T, ⟨hs hT.1, hT.2⟩, hp, hr⟩
+
 end Sic.Core
