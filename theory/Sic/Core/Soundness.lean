@@ -1022,7 +1022,8 @@ structure DeclarationSoundnessIn : Prop where
     {ctx : Context decl.levels Γ} {ps : List Parameter} {Θ : Telescope decl.levels Γ ps}
     {κ : Universe decl.levels},
       sigM.Distinct → sigM.LiftsInOrder → sigM.ValidEntries ι sig →
-        (∀ e ∈ sig, ∀ D ∈ decl.names, D ∉ e.names) → WfFields sig decl I as ctx Θ κ →
+        (∀ e ∈ sig, ∀ D ∈ decl.names, D ∉ e.names) → .typeDeclaration decl ∈ sigM →
+          κ = decl.sort I → WfFields sig decl I as ctx Θ κ →
           ValidFields sigM ι ctx decl.names (fun D => decl.blockInstance I D as)
           (Θ.nestAt decl.names) Θ κ
   /-- The destructors of a codata type in a sort. -/
@@ -1034,15 +1035,16 @@ structure DeclarationSoundnessIn : Prop where
         WfDestructors sig decl I @ν as ctx ds κ →
           ValidDestructors sigM ι ctx (fun D => decl.blockInstance I D as)
             (ds.recursionAt decl.names) (ds.nestedAt @ν) ds κ
-  /-- A well-formed type declaration. -/
+  /-- A well-formed type declaration of `Σ`. -/
   wfTypeDeclaration : ∀ {ι : Interpretation} {sigM sig : Signature} {decl : TypeDeclaration},
-    sigM.Distinct → sigM.LiftsInOrder → sigM.ValidEntries ι sig → WfTypeDeclaration sig decl →
-      ValidTypeDeclaration sigM ι decl
+    sigM.Distinct → sigM.LiftsInOrder → sigM.ValidEntries ι sig → .typeDeclaration decl ∈ sigM →
+      WfTypeDeclaration sig decl → ValidTypeDeclaration sigM ι decl
 
 theorem declarationSoundnessIn : DeclarationSoundnessIn := by
   suffices H : Derivations.Conclusion
       (wfFields := fun sig decl I {Γ} as ctx {ps} Θ κ _ => ∀ {ι sigM}, sigM.Distinct →
         sigM.LiftsInOrder → sigM.ValidEntries ι sig → (∀ e ∈ sig, ∀ D ∈ decl.names, D ∉ e.names) →
+        .typeDeclaration decl ∈ sigM → κ = decl.sort I →
         ValidFields sigM ι ctx decl.names (fun D => decl.blockInstance I D as)
           (Θ.nestAt decl.names) Θ κ)
       (wfDestructors := fun sig decl I {Γ ns} ν as ctx ds κ _ => ∀ {ι sigM}, sigM.Distinct →
@@ -1050,27 +1052,29 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
           ValidDestructors sigM ι ctx (fun D => decl.blockInstance I D as)
             (ds.recursionAt decl.names) (ds.nestedAt @ν) ds κ)
       (wfTypeDeclaration := fun sig decl _ => ∀ {ι sigM}, sigM.Distinct → sigM.LiftsInOrder →
-        sigM.ValidEntries ι sig → ValidTypeDeclaration sigM ι decl) from
-    ⟨fun hdis hord hι fresh h => H.wfFields h hdis hord hι fresh,
+        sigM.ValidEntries ι sig → .typeDeclaration decl ∈ sigM → ValidTypeDeclaration sigM ι decl)
+      from
+    ⟨fun hdis hord hι fresh hmem hκ h => H.wfFields h hdis hord hι fresh hmem hκ,
       fun hdis hord hι h => H.wfDestructors h hdis hord hι,
-      fun hdis hord hι h => H.wfTypeDeclaration h hdis hord hι⟩
+      fun hdis hord hι hmem h => H.wfTypeDeclaration h hdis hord hι hmem⟩
   apply Derivations.induction
   case wfFields_nil =>
-    exact fun hctx hctx_ih => fun hdis hord hι fresh => fun η =>
+    exact fun hctx hctx_ih => fun hdis hord hι fresh _ _ => fun η =>
       ValidFieldsΓ.nil (soundnessIn.wfCtx hdis hord hι hctx η)
   case wfFields_cons =>
     intro sig decl I Γ as ctx ps q p A Θ κ₁ κ hn hA hκ hΘ hp hA_ih hΘ_ih ι sigM hdis hord hι fresh
+      hmem hκI
     exact fun η => by
-      have hΘ' := hΘ_ih hdis hord hι fresh η
+      have hΘ' := hΘ_ih hdis hord hι fresh hmem hκI η
       rw [show (fun D => (decl.blockInstance I D (as.rename Ren.weaken)).atLevels η) =
           fun D => ((decl.blockInstance I D as).atLevels η).rename Ren.weaken from
         funext fun D => Term.substLevels_rename _ _ (decl.blockInstance I D as)] at hΘ'
       exact ValidFieldsΓ.cons (soundnessIn.hasType hdis hord hι hA η)
         (Universe.substLevels_bounded _ hκ) hn hΘ'
   case wfFields_recursive =>
-    intro sig decl I Γ as ctx ps q p D Θ κ hD hΘ hp hΘ_ih ι sigM hdis hord hι fresh
+    intro sig decl I Γ as ctx ps q p D Θ κ hD hΘ hp hΘ_ih ι sigM hdis hord hι fresh hmem hκI
     exact fun η => by
-      have hΘ' := hΘ_ih hdis hord hι fresh η
+      have hΘ' := hΘ_ih hdis hord hι fresh hmem hκI η
       show ValidFieldsΓ sigM ι _ _ _ _ (.cons _ _ ((decl.blockInstance I D as).atLevels η)
         ((Θ.rename Ren.weaken).substLevels fun i => .ofNat (η i))) _
       rw [Telescope.substLevels_rename]
@@ -1086,9 +1090,9 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
       exact hΘ'
   case wfFields_nested =>
     intro sig decl I Γ as ctx ps q p A₀ Θ κ₁ κ νs hn hA₀ hκ hq hpos hpre hΘ hp hA₀_ih hΘ_ih ι sigM
-      hdis hord hι fresh
+      hdis hord hι fresh hmem hκI
     exact fun η => by
-      have hΘ' := hΘ_ih hdis hord hι fresh η
+      have hΘ' := hΘ_ih hdis hord hι fresh hmem hκI η
       show ValidFieldsΓ sigM ι _ _ _ _
         (.cons _ _ ((A₀.instantiate (decl.blockArgs I as)).atLevels η)
           ((Θ.rename Ren.weaken).substLevels fun i => .ofNat (η i))) _
@@ -1186,13 +1190,14 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
       rw [hr, hr']
       exact hds'
   case wfTypeDeclaration_data =>
-    refine fun hb hadm hΔ hΘ hp hc fresh hΔ_ih hΘ_ih => fun hdis hord hι => ?_
+    refine fun hb hadm hΔ hΘ hp hc fresh hΔ_ih hΘ_ih => fun hdis hord hι hmem => ?_
     unfold ValidTypeDeclaration
     rw [hb]
     exact fun I hI T hT c hc =>
       hΘ_ih I hI T (by simp only [TypeDeclaration.dataTypes, hb]; exact hT) c hc hdis hord hι fresh
+        hmem rfl
   case wfTypeDeclaration_codata =>
-    refine fun hb hadm hΔ hd hp hc fresh hΔ_ih hd_ih => fun hdis hord hι => ?_
+    refine fun hb hadm hΔ hd hp hc fresh hΔ_ih hd_ih => fun hdis hord hι _ => ?_
     unfold ValidTypeDeclaration
     rw [hb]
     exact fun I hI T hT =>
@@ -1219,8 +1224,9 @@ theorem WfSig.validEntries {ι : Interpretation} {sigM : Signature}
       | constantDefinition hdef _ => exact soundnessIn.wfConstantDefinition hd hord hrest hdef
       | constantDeclaration _ _ => exact hι _ hmem
       | typeDeclaration hdecl _ _ =>
-        exact declarationSoundnessIn.wfTypeDeclaration hd hord hrest hdecl
-      | lifting hdecl _ _ => exact declarationSoundnessIn.wfTypeDeclaration hd hord hrest hdecl
+        exact declarationSoundnessIn.wfTypeDeclaration hd hord hrest hmem hdecl
+      | lifting hdecl _ _ =>
+        exact declarationSoundnessIn.wfTypeDeclaration hd hord hrest hmem hdecl
     · exact hrest e' he'
 
 /-- Every judgment is meaningful, in a signature whose constant declarations the interpretation
@@ -1235,15 +1241,16 @@ structure Soundness : Prop where
   ADE: [`defn-valid`][ADE], in `Definition/LogicalRelation/Fundamental.agda`. -/
   wfSig : ∀ {ι : Interpretation} {sig : Signature}, ValidInterpretation ι sig →
     WfSig sig → ValidSig ι sig
-  /-- A well-formed constant definition is meaningful.
+  /-- A constant definition of a well-formed signature is meaningful in it.
   RFC: `\mathsf{sound}.\mathsf{def}` -/
   wfConstantDefinition : ∀ {ι : Interpretation} {sig : Signature} {d : ConstantDefinition},
-    ValidInterpretation ι sig → WfConstantDefinition sig d → ValidConstantDefinition sig ι d
-  /-- A well-formed constant declaration is meaningful in the signature that it extends.
+    ValidInterpretation ι sig → WfSig sig → .constantDefinition d ∈ sig →
+      ValidConstantDefinition sig ι d
+  /-- A constant declaration of a well-formed signature is meaningful in it.
   RFC: `\mathsf{sound}.\mathsf{decl}` -/
   wfConstantDeclaration : ∀ {ι : Interpretation} {sig : Signature} {c : ConstantDeclaration},
-    ValidInterpretation ι (.constantDeclaration c :: sig) → WfConstantDeclaration sig c →
-      ValidConstantDeclaration (.constantDeclaration c :: sig) ι c
+    ValidInterpretation ι sig → WfSig sig → .constantDeclaration c ∈ sig →
+      ValidConstantDeclaration sig ι c
   /-- A well-formed context is meaningful.
   RFC: `\mathsf{sound}.\Gamma`
 
@@ -1317,27 +1324,38 @@ structure Soundness : Prop where
       ValidInterpretation ι sig → WfDestructors sig decl I @ν as ctx ds κ →
         ValidDestructors sig ι ctx (fun D => decl.blockInstance I D as)
           (ds.recursionAt decl.names) (ds.nestedAt @ν) ds κ
-  /-- A well-formed type declaration is meaningful.
+  /-- A type declaration of a well-formed signature is meaningful in it.
   RFC: `\mathsf{sound}.\mathsf{data}`
   RFC: `\mathsf{sound}.\mathsf{codata}` -/
   wfTypeDeclaration : ∀ {ι : Interpretation} {sig : Signature} {decl : TypeDeclaration},
-    ValidInterpretation ι sig → WfTypeDeclaration sig decl → ValidTypeDeclaration sig ι decl
+    ValidInterpretation ι sig → WfSig sig → .typeDeclaration decl ∈ sig →
+      ValidTypeDeclaration sig ι decl
 
+theorem soundness_wfConstantDefinition {ι : Interpretation} {sig : Signature}
+    {d : ConstantDefinition} (hι : ValidInterpretation ι sig) (h : WfSig sig)
+    (hmem : .constantDefinition d ∈ sig) : ValidConstantDefinition sig ι d :=
+  (WfSig.validEntries hι h.distinct h.liftsInOrder sig h (List.suffix_refl _) _ hmem).2
+
+theorem soundness_wfTypeDeclaration {ι : Interpretation} {sig : Signature}
+    {decl : TypeDeclaration} (hι : ValidInterpretation ι sig) (h : WfSig sig)
+    (hmem : .typeDeclaration decl ∈ sig) : ValidTypeDeclaration sig ι decl :=
+  (WfSig.validEntries hι h.distinct h.liftsInOrder sig h (List.suffix_refl _) _ hmem).2
+
+/-- A well-formed signature is meaningful, since each of its entries is meaningful in it. -/
 theorem soundness_wfSig {ι : Interpretation} {sig : Signature} (hι : ValidInterpretation ι sig)
     (h : WfSig sig) : ValidSig ι sig :=
-  ⟨h.distinct, fun e he =>
-    (WfSig.validEntries hι h.distinct h.liftsInOrder sig h (List.suffix_refl _) e he).2⟩
+  ⟨h.distinct, fun e he => match e, he with
+    | .constantDefinition _, he => soundness_wfConstantDefinition hι h he
+    | .constantDeclaration _, he => hι _ he
+    | .typeDeclaration _, he => soundness_wfTypeDeclaration hι h he⟩
 
 /-- Its counterpart in ADE is for the judgments in a context.
 
 ADE: [`fundamental`][ADE], in `Definition/LogicalRelation/Fundamental.agda`. -/
 theorem soundness : Soundness where
   wfSig := soundness_wfSig
-  wfConstantDefinition hι h :=
-    have hw := presuppositions.wfConstantDefinition h
-    have hs := soundness_wfSig hι hw
-    soundnessIn.wfConstantDefinition hs.1 hw.liftsInOrder hs.validEntries h
-  wfConstantDeclaration hι _ := hι _ List.mem_cons_self
+  wfConstantDefinition := soundness_wfConstantDefinition
+  wfConstantDeclaration hι _ hmem := hι _ hmem
   wfCtx hι h :=
     have hw := presuppositions.wfCtx h
     have hs := soundness_wfSig hι hw
@@ -1386,9 +1404,6 @@ theorem soundness : Soundness where
     have hw := presuppositions.wfDestructors h
     have hs := soundness_wfSig hι hw
     declarationSoundnessIn.wfDestructors hs.1 hw.liftsInOrder hs.validEntries h
-  wfTypeDeclaration hι h :=
-    have hw := presuppositions.wfTypeDeclaration h
-    have hs := soundness_wfSig hι hw
-    declarationSoundnessIn.wfTypeDeclaration hs.1 hw.liftsInOrder hs.validEntries h
+  wfTypeDeclaration := soundness_wfTypeDeclaration
 
 end Sic.Core
