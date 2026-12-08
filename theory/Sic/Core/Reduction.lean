@@ -226,8 +226,8 @@ inductive Red (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Term k Γ
       Red sig (.obs D qs ls ps as t d bs) (.obs D qs ls ps as t' d bs)
   /-- A transport reduces to its term.
   RFC: `\mathsf{transp}_{\longrightarrow}` -/
-  | transp {A t₁ t₂ : Term k Γ} {C : Term k (Γ.extend 1)} {t u : Term k Γ} :
-      Red sig (.transp A t₁ t₂ C t u) u
+  | transp {A t₁ t₂ : Term k Γ} {C : Term k (Γ.extend 1)} {κ : Universe k} {t u : Term k Γ} :
+      Red sig (.transp A t₁ t₂ C κ t u) u
 
 /-- `Σ ⊢ t ⟶* u`: `t` reduces to `u` in some steps.
 

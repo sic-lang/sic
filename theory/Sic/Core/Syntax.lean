@@ -205,11 +205,13 @@ inductive Term (k : Nat) : Scope → Type where
   with itself; the proof carries the type of its term and the quality and the level of the sort of
   this type, so that the term determines its type. -/
   | refl {Γ : Scope} (s : Quality) (l : Level k) (A t : Term k Γ) : Term k Γ
-  /-- `transp(A, t₁, t₂, x. C, t, u)`: the transport of the term `u` of `C[t₁ / x]` along the proof
-  `t` of `t₁ ∼ t₂` at the type `A`, with the motive `x. C` over a new variable; the transport
-  carries the type and the two terms of the equality, so that the term determines its type,
-  `C[t₂ / x]`. -/
-  | transp {Γ : Scope} (A t₁ t₂ : Term k Γ) (C : Term k (Γ.extend 1)) (t u : Term k Γ) : Term k Γ
+  /-- `transp(A, t₁, t₂, x. C : κ, t, u)`: the transport of the term `u` of `C[t₁ / x]` along the
+  proof `t` of `t₁ ∼ t₂` at the type `A`, with the motive `x. C` over a new variable, of the sort
+  `κ`; the transport carries the type and the two terms of the equality, so that the term determines
+  its type, `C[t₂ / x]`, and the sort of its motive, so that the reduction reads whether the motive
+  is a proposition. -/
+  | transp {Γ : Scope} (A t₁ t₂ : Term k Γ) (C : Term k (Γ.extend 1)) (κ : Universe k)
+      (t u : Term k Γ) : Term k Γ
   /-- `propext.{l}(A, B, x. t, y. u)`: the proof of the equality of the propositions `A` and `B` of
   `Ω_l` from the two implications, a proof `t` of `B` from a proof `x` of `A` and a proof `u` of `A`
   from a proof `y` of `B`; the proof carries the level and the two propositions, so that the term

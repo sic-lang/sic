@@ -63,7 +63,7 @@ theorem ValidEqTermΓ.transp {Γ : Scope} {ctx : Context 0 Γ} {s : Quality} {l 
     (ht₂ : ValidEqTermΓ sig ι ctx t₂ t₂' A) (hC : ValidEqTermΓ sig ι (ctx.var A) C C' (.sort κ))
     (ht : ValidEqTermΓ sig ι ctx t t' (.equality s l A t₁ t₂))
     (hu : ValidEqTermΓ sig ι ctx u u' (C.subst₀ (Subst₀.single t₁))) :
-    ValidEqTermΓ sig ι ctx (.transp A t₁ t₂ C t u) (.transp A' t₁' t₂' C' t' u')
+    ValidEqTermΓ sig ι ctx (.transp A t₁ t₂ C κ t u) (.transp A' t₁' t₂' C' κ t' u')
       (C.subst₀ (Subst₀.single t₂)) := by
   have hctx := hA.1.1
   have hd := hctx.distinct
@@ -87,7 +87,7 @@ theorem ValidEqTermΓ.transpSame {Γ : Scope} {ctx : Context 0 Γ} {κ : Univers
     (hu : ValidTermΓ sig ι ctx u (C.subst₀ (Subst₀.single t₁)))
     (hCC : ValidEqTermΓ sig ι ctx (C.subst₀ (Subst₀.single t₁)) (C.subst₀ (Subst₀.single t₂))
       (.sort κ)) :
-    ValidEqTermΓ sig ι ctx (.transp A t₁ t₂ C t u) u (C.subst₀ (Subst₀.single t₂)) := by
+    ValidEqTermΓ sig ι ctx (.transp A t₁ t₂ C κ t u) u (C.subst₀ (Subst₀.single t₂)) := by
   have hCT :
       ValidEqTypeΓ sig ι ctx (C.subst₀ (Subst₀.single t₁)) (C.subst₀ (Subst₀.single t₂)) := by
     obtain ⟨q, l⟩ := κ

@@ -225,7 +225,8 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
       {l : Level k} {A t : Term k Γ} (hA : HasType sig ctx A (.sort ⟨s, l⟩))
       (ht : HasType sig ctx t A) : HasType sig ctx (.refl s l A t) (.equality s l A t t)
   /-- The transport of a term of the motive at the first of two terms of a type of a sort, along a
-  proof of their equality, is a term of the motive at the second.
+  proof of their equality, is a term of the motive at the second, the motive being a type of the
+  sort that the transport carries.
   The motive of its counterpart in ADE also binds the proof.
   RFC: `\mathsf{transp}`
 
@@ -236,7 +237,7 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
       (ht₂ : HasType sig ctx t₂ A) (hC : HasType sig (ctx.var A) C (.sort κ))
       (ht : HasType sig ctx t (.equality s l A t₁ t₂))
       (hu : HasType sig ctx u (C.subst₀ (Subst₀.single t₁))) :
-      HasType sig ctx (.transp A t₁ t₂ C t u) (C.subst₀ (Subst₀.single t₂))
+      HasType sig ctx (.transp A t₁ t₂ C κ t u) (C.subst₀ (Subst₀.single t₂))
   /-- The proof by extensionality of the equality of two propositions that imply each other.
   RFC: `\mathsf{propext}` -/
   | propExt {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {l : Level k}
@@ -608,7 +609,7 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
       (hu : EqTerm sig ctx u₁ u₂ A₁) (hl : l₁ ≈ l₂) :
       EqTerm sig ctx (.equality s l₁ A₁ t₁ u₁) (.equality s l₂ A₂ t₂ u₂) (.sort ⟨.prop, l₁⟩)
   /-- Two transports of equal terms, along equal proofs of the equality of equal terms of equal
-  types, with equal motives of a sort `κ`, are equal.
+  types, with equal motives of the sort `κ` that both carry, are equal.
   The motive of its counterpart in ADE also binds the proof.
   RFC: `\mathsf{transp}_\equiv`
 
@@ -620,10 +621,10 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
       (hC : EqTerm sig (ctx.var A) C C' (.sort κ))
       (ht : EqTerm sig ctx t t' (.equality s l A t₁ t₂))
       (hu : EqTerm sig ctx u u' (C.subst₀ (Subst₀.single t₁))) :
-      EqTerm sig ctx (.transp A t₁ t₂ C t u) (.transp A' t₁' t₂' C' t' u')
+      EqTerm sig ctx (.transp A t₁ t₂ C κ t u) (.transp A' t₁' t₂' C' κ t' u')
         (C.subst₀ (Subst₀.single t₂))
-  /-- A transport between two equal instances of its motive, those at the two terms of the equality,
-  is its term.
+  /-- A transport between two equal instances of its motive, of the sort that it carries, those at
+  the two terms of the equality, is its term.
   RFC: `\mathsf{transp}_\mathsf{same}` -/
   | transpSame {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {s : Quality}
       {l : Level k} {κ : Universe k} {A t₁ t₂ t u : Term k Γ} {C : Term k (.var :: Γ)}
@@ -632,7 +633,7 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
       (ht : HasType sig ctx t (.equality s l A t₁ t₂))
       (hu : HasType sig ctx u (C.subst₀ (Subst₀.single t₁)))
       (hCC : EqTerm sig ctx (C.subst₀ (Subst₀.single t₁)) (C.subst₀ (Subst₀.single t₂)) (.sort κ)) :
-      EqTerm sig ctx (.transp A t₁ t₂ C t u) u (C.subst₀ (Subst₀.single t₂))
+      EqTerm sig ctx (.transp A t₁ t₂ C κ t u) u (C.subst₀ (Subst₀.single t₂))
   /-- Two applications of the same constructor at equal arguments of its fields are equal.
   RFC: `c_\equiv` -/
   | ctor {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {decl : TypeDeclaration}

@@ -159,7 +159,7 @@ theorem Term.subst₀_isVar {Γ Δ : Scope} {σ : Subst₀ k Γ Δ} {α : Ren Γ
       Term.subst₀_isVar h u]
   | .refl s l A t => by
     rw [Term.rename, Term.subst₀, Term.subst₀_isVar h A, Term.subst₀_isVar h t]
-  | .transp A t₁ t₂ C t u => by
+  | .transp A t₁ t₂ C κ t u => by
     rw [Term.rename, Term.subst₀, Term.subst₀_isVar h A, Term.subst₀_isVar h t₁,
       Term.subst₀_isVar h t₂, Term.subst₀_isVar (Subst₀.liftN_isVar _ h) C, Term.subst₀_isVar h t,
       Term.subst₀_isVar h u]

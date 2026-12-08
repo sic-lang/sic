@@ -286,7 +286,7 @@ theorem Red.levelEquiv {sig : Signature} {k : Nat} {Γ : Scope} {t t' u : Term k
       exact ⟨_, .obs hr' hT hqp hB hκ, .obs _ _ _ _ hl has hu hbs⟩
   | transp =>
     cases h with
-    | transp _ _ _ _ _ hu => exact ⟨_, .transp, hu⟩
+    | transp _ _ _ _ _ _ _ hu => exact ⟨_, .transp, hu⟩
 
 theorem RedStar.levelEquiv {sig : Signature} {k : Nat} {Γ : Scope} {t t' u : Term k Γ}
     (hsig : sig.Distinct) (hr : RedStar sig t u) (h : Term.LevelEquiv t t') :

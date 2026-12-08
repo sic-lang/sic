@@ -526,7 +526,7 @@ def Term.erase (sig : Signature) (S : Set Grade) [DecidablePred (· ∈ S)] {k :
           ((Ss.get j).elim [] fun ⟨_, ps, _⟩ => ps.map fun p => ⟨r * p.usage, p.requirement⟩,
             as)))
   | .equality .. | .refl .. | .propExt .. | .coind .. => .erased
-  | .transp _ _ _ _ _ u => u.erase sig S hΓ
+  | .transp _ _ _ _ _ _ u => u.erase sig S hΓ
 
 /-- `⌊t̄⌋_{S, p̄}`: the erasure of the fields of a constructor, of the arguments of an observation
 or of the state of a corecursor, each at its parameter in `ps`.
@@ -732,7 +732,7 @@ theorem Term.erase_lessDefined (sig : Signature) {S₁ S₂ : Set Grade} [Decida
       (DestructorBranches.erase_lessDefined sig h hΓ vs _ _ _ _
         (Resumption.map_ofArity_lessDefined
           (fun h₁ => decide_eq_true (h r (of_decide_eq_true h₁))) _ _))
-  | .transp _ _ _ _ _ u => Term.erase_lessDefined sig h hΓ u
+  | .transp _ _ _ _ _ _ u => Term.erase_lessDefined sig h hΓ u
 
 theorem Terms.erase_lessDefined (sig : Signature) {S₁ S₂ : Set Grade} [DecidablePred (· ∈ S₁)]
     [DecidablePred (· ∈ S₂)] (h : S₁ ⊆ S₂) {k : Nat} {Γ : Scope} (hΓ : Γ.FirstOrder) :

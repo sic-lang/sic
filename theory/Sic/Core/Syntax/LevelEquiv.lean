@@ -104,12 +104,12 @@ inductive Term.LevelEquiv {k : Nat} : {Γ : Scope} → Term k Γ → Term k Γ �
       (hl : l₁ ≈ l₂) (hA : Term.LevelEquiv A₁ A₂) (ht : Term.LevelEquiv t₁ t₂) :
       Term.LevelEquiv (.refl s l₁ A₁ t₁) (.refl s l₂ A₂ t₂)
   /-- A transport, with a type, terms, a motive, a proof and a transported term equal up to their
-  levels. -/
-  | transp {Γ : Scope} {A₁ A₂ t₁ t₂ u₁ u₂ : Term k Γ} {C₁ C₂ : Term k (Γ.extend 1)}
-      {e₁ e₂ v₁ v₂ : Term k Γ} (hA : Term.LevelEquiv A₁ A₂) (ht : Term.LevelEquiv t₁ t₂)
-      (hu : Term.LevelEquiv u₁ u₂) (hC : Term.LevelEquiv C₁ C₂) (he : Term.LevelEquiv e₁ e₂)
-      (hv : Term.LevelEquiv v₁ v₂) :
-      Term.LevelEquiv (.transp A₁ t₁ u₁ C₁ e₁ v₁) (.transp A₂ t₂ u₂ C₂ e₂ v₂)
+  levels, the sorts of their motives having the same quality at equal levels. -/
+  | transp {Γ : Scope} {A₁ A₂ t₁ t₂ u₁ u₂ : Term k Γ} {C₁ C₂ : Term k (Γ.extend 1)} (s : Quality)
+      {l₁ l₂ : Level k} {e₁ e₂ v₁ v₂ : Term k Γ} (hA : Term.LevelEquiv A₁ A₂)
+      (ht : Term.LevelEquiv t₁ t₂) (hu : Term.LevelEquiv u₁ u₂) (hC : Term.LevelEquiv C₁ C₂)
+      (hκ : l₁ ≈ l₂) (he : Term.LevelEquiv e₁ e₂) (hv : Term.LevelEquiv v₁ v₂) :
+      Term.LevelEquiv (.transp A₁ t₁ u₁ C₁ ⟨s, l₁⟩ e₁ v₁) (.transp A₂ t₂ u₂ C₂ ⟨s, l₂⟩ e₂ v₂)
   /-- A proof by extensionality at equal levels, with propositions and implications equal up to
   their levels. -/
   | propExt {Γ : Scope} {l₁ l₂ : Level k} {P₁ P₂ Q₁ Q₂ : Term k Γ}
@@ -266,9 +266,9 @@ theorem Term.LevelEquiv.refl {k : Nat} {Γ : Scope} : (t : Term k Γ) → Term.L
       (Term.LevelEquiv.refl t) (Term.LevelEquiv.refl u)
   | .refl s l A t => .reflProof s (Level.equivalence.refl l) (Term.LevelEquiv.refl A)
       (Term.LevelEquiv.refl t)
-  | .transp A t₁ t₂ C t u => .transp (Term.LevelEquiv.refl A) (Term.LevelEquiv.refl t₁)
-      (Term.LevelEquiv.refl t₂) (Term.LevelEquiv.refl C) (Term.LevelEquiv.refl t)
-      (Term.LevelEquiv.refl u)
+  | .transp A t₁ t₂ C ⟨s, l⟩ t u => .transp s (Term.LevelEquiv.refl A) (Term.LevelEquiv.refl t₁)
+      (Term.LevelEquiv.refl t₂) (Term.LevelEquiv.refl C) (Level.equivalence.refl l)
+      (Term.LevelEquiv.refl t) (Term.LevelEquiv.refl u)
   | .propExt l A B t u => .propExt (Level.equivalence.refl l) (Term.LevelEquiv.refl A)
       (Term.LevelEquiv.refl B) (Term.LevelEquiv.refl t) (Term.LevelEquiv.refl u)
   | .coind D qs ls ps as t₁ t₂ As t gs => .coind D qs ps (Level.ListEquiv.refl ls)
@@ -340,7 +340,8 @@ theorem Term.LevelEquiv.symm {k : Nat} {Γ : Scope} {t₁ t₂ : Term k Γ} :
     .corec r D qs ps hl.symm has.symm hss.symm hSs.symm hvs.symm
   | .equality s hl hA ht hu => .equality s (Level.equivalence.symm hl) hA.symm ht.symm hu.symm
   | .reflProof s hl hA ht => .reflProof s (Level.equivalence.symm hl) hA.symm ht.symm
-  | .transp hA ht hu hC he hv => .transp hA.symm ht.symm hu.symm hC.symm he.symm hv.symm
+  | .transp s hA ht hu hC hκ he hv =>
+    .transp s hA.symm ht.symm hu.symm hC.symm (Level.equivalence.symm hκ) he.symm hv.symm
   | .propExt hl hP hQ hf hg => .propExt (Level.equivalence.symm hl) hP.symm hQ.symm hf.symm hg.symm
   | .coind D qs ps hl has hu hv hAs ht hgs =>
     .coind D qs ps hl.symm has.symm hu.symm hv.symm hAs.symm ht.symm hgs.symm
@@ -421,9 +422,9 @@ theorem Term.LevelEquiv.trans {k : Nat} {Γ : Scope} {t₁ t₂ t₃ : Term k Γ
     .equality s (Level.equivalence.trans hl hl') (hA.trans hA') (ht.trans ht') (hu.trans hu')
   | .reflProof s hl hA ht, .reflProof _ hl' hA' ht' =>
     .reflProof s (Level.equivalence.trans hl hl') (hA.trans hA') (ht.trans ht')
-  | .transp hA ht hu hC he hv, .transp hA' ht' hu' hC' he' hv' =>
-    .transp (hA.trans hA') (ht.trans ht') (hu.trans hu') (hC.trans hC') (he.trans he')
-      (hv.trans hv')
+  | .transp s hA ht hu hC hκ he hv, .transp _ hA' ht' hu' hC' hκ' he' hv' =>
+    .transp s (hA.trans hA') (ht.trans ht') (hu.trans hu') (hC.trans hC')
+      (Level.equivalence.trans hκ hκ') (he.trans he') (hv.trans hv')
   | .propExt hl hP hQ hf hg, .propExt hl' hP' hQ' hf' hg' =>
     .propExt (Level.equivalence.trans hl hl') (hP.trans hP') (hQ.trans hQ') (hf.trans hf')
       (hg.trans hg')

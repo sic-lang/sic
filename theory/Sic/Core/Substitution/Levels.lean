@@ -89,7 +89,7 @@ theorem Term.substLevels_rename {k' : Nat} {Γ Δ : Scope} (ls' : Fin k → Leve
   | .refl s l A t => by
     rw [Term.rename, Term.substLevels, Term.substLevels, Term.rename,
       Term.substLevels_rename ls' α A, Term.substLevels_rename ls' α t]
-  | .transp A t₁ t₂ C t u => by
+  | .transp A t₁ t₂ C κ t u => by
     rw [Term.rename, Term.substLevels, Term.substLevels, Term.rename,
       Term.substLevels_rename ls' α A, Term.substLevels_rename ls' α t₁,
       Term.substLevels_rename ls' α t₂, Term.substLevels_rename ls' (Ren.liftN 1 α) C,
@@ -251,7 +251,7 @@ theorem Term.substLevels_subst₀_of {k' : Nat} {Γ Δ : Scope} {ls' : Fin k →
   | .refl s l A t => by
     rw [Term.subst₀, Term.substLevels, Term.substLevels, Term.subst₀,
       Term.substLevels_subst₀_of h A, Term.substLevels_subst₀_of h t]
-  | .transp A t₁ t₂ C t u => by
+  | .transp A t₁ t₂ C κ t u => by
     rw [Term.subst₀, Term.substLevels, Term.substLevels, Term.subst₀,
       Term.substLevels_subst₀_of h A, Term.substLevels_subst₀_of h t₁,
       Term.substLevels_subst₀_of h t₂,
@@ -431,8 +431,9 @@ theorem Term.substLevels_substLevels {k' k'' : Nat} {Γ : Scope} (ls₁ : Fin k 
   | .refl s l A t => by
     simp only [Term.substLevels, Level.subst_subst, Term.substLevels_substLevels ls₁ ls₂ A,
       Term.substLevels_substLevels ls₁ ls₂ t]
-  | .transp A t₁ t₂ C t u => by
-    simp only [Term.substLevels, Term.substLevels_substLevels ls₁ ls₂ A,
+  | .transp A t₁ t₂ C κ t u => by
+    simp only [Term.substLevels, Universe.substLevels, Level.subst_subst,
+      Term.substLevels_substLevels ls₁ ls₂ A,
       Term.substLevels_substLevels ls₁ ls₂ t₁, Term.substLevels_substLevels ls₁ ls₂ t₂,
       Term.substLevels_substLevels ls₁ ls₂ C, Term.substLevels_substLevels ls₁ ls₂ t,
       Term.substLevels_substLevels ls₁ ls₂ u]
@@ -675,7 +676,7 @@ theorem Term.substLevels_subst_of {k' : Nat} {Γ Δ : Scope} {ls' : Fin k → Le
   | .refl s l A t => by
     rw [Term.subst, Term.substLevels, Term.substLevels, Term.subst, Term.substLevels_subst_of h A,
       Term.substLevels_subst_of h t]
-  | .transp A t₁ t₂ C t u => by
+  | .transp A t₁ t₂ C κ t u => by
     rw [Term.subst, Term.substLevels, Term.substLevels, Term.subst, Term.substLevels_subst_of h A,
       Term.substLevels_subst_of h t₁, Term.substLevels_subst_of h t₂,
       Term.substLevels_subst_of (Subst.liftN_substLevels_of _ h) C, Term.substLevels_subst_of h t,
