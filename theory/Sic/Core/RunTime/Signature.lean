@@ -171,13 +171,13 @@ theorem fundamental : Fundamental where
   hasType hι hP hu h hut ρ :=
     have hw := presuppositions.hasType h
     (fundamentalIn.hasType hw
-      (WfSig.validEntries hι hw.distinct hw.liftsInOrder _ hw (List.suffix_refl _))
+      (hw.validEntries_self hι)
       (WfSig.realizes hι hw hP _ hw hu (List.suffix_refl _)) h hut
       ρ).runValid
   hasArgs hι hP hu h hut ρ :=
     have hw := presuppositions.hasArgs h
     (fundamentalIn.hasArgs hw
-      (WfSig.validEntries hι hw.distinct hw.liftsInOrder _ hw (List.suffix_refl _))
+      (hw.validEntries_self hι)
       (WfSig.realizes hι hw hP _ hw hu (List.suffix_refl _)) h hut
       ρ).runValidArgs
 
