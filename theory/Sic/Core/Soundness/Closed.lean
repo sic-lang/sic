@@ -278,7 +278,7 @@ theorem Red.interpret {sig : Signature} {ι : Interpretation} {k : Nat} {Γ : Sc
     .beta (List.mem_map_of_mem (f := Entry.interpret ι) h) hi hD hqp hl hg hv hB hκ
   | .obs h hT hqp hB hκ =>
     .obs h.interpret hT.interpret hqp hB hκ
-  | .transp => .transp
+  | .transp hκ => .transp hκ
 
 open Sic.Grading in
 theorem Red.iota_plain {sig : Signature} {k : Nat} {Γ : Scope} {decl : TypeDeclaration}

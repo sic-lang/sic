@@ -20,7 +20,8 @@ recursor whose motives are propositions takes no step, the codata types by `(β_
 branch of a destructor in the corecursor that it observes, and `(d_⟶)`, which reduces the term that
 an observation observes, both for a destructor whose result the block records in a universe, so
 that an observation whose result is a proposition takes no step, and the equality by `(transp_⟶)`,
-which reduces a transport to its term, whatever its motive and its proof.
+which reduces a transport to its term, whatever its proof, for a transport whose motive is in a
+universe `U_l`, so that a transport whose motive is a proposition takes no step.
 Every rule but `(transp_⟶)` is a rule of the equality of the terms, so that a step that reduces no
 transport, at the head of a term or below a recursor or an observation, is an equality of the terms;
 the transport is equal to its term only between equal instances of its motive, `(transp_same)`, and
@@ -224,9 +225,11 @@ inductive Red (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Term k Γ
       (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
       (hB : (T.body hqp.inst).resultSort d = some κ_B) (hκ : κ_B.quality = .type) :
       Red sig (.obs D qs ls ps as t d bs) (.obs D qs ls ps as t' d bs)
-  /-- A transport reduces to its term.
+  /-- A transport whose motive is in a universe, by the sort that it carries, reduces to its term,
+  whatever its proof.
   RFC: `\mathsf{transp}_{\longrightarrow}` -/
-  | transp {A t₁ t₂ : Term k Γ} {C : Term k (Γ.extend 1)} {κ : Universe k} {t u : Term k Γ} :
+  | transp {A t₁ t₂ : Term k Γ} {C : Term k (Γ.extend 1)} {κ : Universe k} {t u : Term k Γ}
+      (hκ : κ.quality = .type) :
       Red sig (.transp A t₁ t₂ C κ t u) u
 
 /-- `Σ ⊢ t ⟶* u`: `t` reduces to `u` in some steps.

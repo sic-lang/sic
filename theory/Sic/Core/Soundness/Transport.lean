@@ -13,8 +13,10 @@ import Sic.Core.Soundness.Substitution
 
 This module states that the rules `(transp)`, `(transp_≡)` and `(transp_same)` of annex 15 of RFC 36
 keep the meaning of annex 21, as `Sic/Core/Soundness/Rules.lean` states it of the other rules.
-A transport reduces to its term by `(transp_⟶)`, whatever its motive, so that the meaning sees only
-the term.
+A transport whose motive is in a universe, by the sort that it carries, reduces to its term by
+`(transp_⟶)`, whatever its proof, so that the meaning sees only the term.
+A transport whose motive is a proposition takes no step, and the exactness of the meaning for the
+proofs makes it equal to any proof of its motive, such as its term.
 At two equal closed substitutions, the equality of the two terms of the transport is true, which
 `(ty_∼)` makes their equality as terms of their type.
 The motive then gives equal types at them, and the term, a term of the motive at the first, is one
@@ -52,7 +54,9 @@ theorem ValidTermΓ.equality_eq {Γ : Scope} {ctx : Context 0 Γ} {s : Quality} 
   ⟨(ht₁.2 σ σ hσ).1, ValidEqTerm₀.equality_eq
     ((ValidEqTermΓ.equality hA ht₁ ht₂ (Level.equivalence.refl l)).2 σ σ hσ) (ht.2 σ σ hσ)⟩
 
-/-- `(transp_≡)` keeps the meaning, and `(transp)` with it.
+/-- `(transp_≡)` keeps the meaning, and `(transp)` with it: two transports whose motive is in a
+universe reduce to their terms, and two transports whose motive is a proposition are equal proofs of
+it by the exactness of the meaning for the proofs.
 
 ADE: [`J-congᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Identity.agda`.
 
@@ -78,10 +82,15 @@ theorem ValidEqTermΓ.transp {Γ : Scope} {ctx : Context 0 Γ} {s : Quality} {l 
     (ht.trans ht.symm) hσ₁
   have hu' := hu.2 σ₁ σ₂ hσ
   rw [Term.subst_subst₀_of (Subst₀.Swaps.single _ _)] at hu' ⊢
-  refine (ValidEqTerm₀.red_iff hd .transp).2 ?_
-  exact ((ValidEqTerm₀.red_iff hd .transp).2 (hu'.conv (hCv.motive hσ₁ h₁₂)).symm).symm
+  have hu₂ := hu'.conv (hCv.motive hσ₁ h₁₂)
+  cases hq : κ.quality
+  case prop => exact hu₂.prop_any hd (hCv.motive_prop hq hσ₁ (ht₂v.2 σ₁ σ₁ hσ₁))
+  refine (ValidEqTerm₀.red_iff hd (.transp hq)).2 ?_
+  exact ((ValidEqTerm₀.red_iff hd (.transp hq)).2 hu₂.symm).symm
 
-/-- `(transp_same)` keeps the meaning. -/
+/-- `(transp_same)` keeps the meaning: a transport whose motive is in a universe reduces to its
+term, and a transport whose motive is a proposition is a proof of it equal to its term by the
+exactness of the meaning for the proofs. -/
 theorem ValidEqTermΓ.transpSame {Γ : Scope} {ctx : Context 0 Γ} {κ : Universe 0}
     {A t₁ t₂ t u : Term 0 Γ} {C : Term 0 (.var :: Γ)}
     (hu : ValidTermΓ sig ι ctx u (C.subst₀ (Subst₀.single t₁)))
@@ -95,7 +104,11 @@ theorem ValidEqTermΓ.transpSame {Γ : Scope} {ctx : Context 0 Γ} {κ : Univers
     · exact hCC.univType
     · exact hCC.propType
   have hu₂ := hu.conv hCT
-  exact ⟨hu₂.1, fun σ₁ σ₂ hσ => (ValidEqTerm₀.red_iff hu.1.1.distinct .transp).2 (hu₂.2 σ₁ σ₂ hσ)⟩
+  have hd := hu.1.1.distinct
+  refine ⟨hu₂.1, fun σ₁ σ₂ hσ => ?_⟩
+  cases hq : κ.quality
+  case prop => exact (hu₂.2 σ₁ σ₂ hσ).prop_any hd ((hCC.symm.2 σ₁ σ₂ hσ).computesToProp hq)
+  exact (ValidEqTerm₀.red_iff hd (.transp hq)).2 (hu₂.2 σ₁ σ₂ hσ)
 
 end
 
