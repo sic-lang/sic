@@ -446,8 +446,8 @@ inductive RunNestDesRel (sig : Signature) (ι : Interpretation) (P : Program) (n
   /-- `(rt_λ|λ)`: a destructor `d : (Θ ⊢ B : κ_B ◀ ψ) ▶ p` whose result has a position, whose
   arguments `Θ[θ]` are a telescope of run time in `U_n` and whose result type `B[θ, t̄]` is, at the
   arguments `t̄` that the equality gives, a type whose sort `κ[B[θ, t̄]]`, read in the signature, is
-  of the quality of `κ_B`, and, at the nesting of `B`, a type of a sort that `U_n` bounds, followed by
-  destructors of run time that do not depend on `d`.
+  of the quality of `κ_B`, and, at the nesting of `B`, a type of a sort that `U_n` bounds, followed
+  by destructors of run time that do not depend on `d`.
   The observation of a term by `d` is related by `(®_x̄)` when `p` is used at run time.
   RFC: `\mathsf{rt}_{\lambda|\lambda}` -/
   | nested {D : Name} {Γ : Scope} {ν : Nesting RunNestLeaf Γ} {d : Name} {ns : List Name}

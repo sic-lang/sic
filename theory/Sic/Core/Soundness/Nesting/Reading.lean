@@ -756,8 +756,8 @@ structure Reading (sig : Signature) (ι : Interpretation) (α I : Type) where
 
 A type with a position is a variable with a position or an instance whose arguments have positions,
 so that, at the substitutions that give the variables with a position types of the quality of the
-types to which the first substitution at which the judgments are meaningful computes, it is a type of
-a sort of the quality of the type to which it computes at that substitution. -/
+types to which the first substitution at which the judgments are meaningful computes, it is a type
+of a sort of the quality of the type to which it computes at that substitution. -/
 
 theorem Computes.inst_inv {sig' : Signature} {Δ : Scope} {D : Name} {qs : List Quality}
     {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] Δ} {v : Term 0 []} :

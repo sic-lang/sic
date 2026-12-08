@@ -765,8 +765,8 @@ theorem NestDesRel.resultSound (hd : sig.Distinct)
     exact NestRel.resultSound hd hord (hF ts htt) .plain
       ((Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hRel) B).cast hν hν) _ _
       ((NestRel.congr_computes (hF ts htt) .plain (hf₁.at hf₂ hκ _ _)).2 (hSo.1 ts us hts))
-  | _, _, _, _, _, B, _, .here, _, _, _, .nested (SΘ := SΘ) _ hΘ F hF hκ _ _ _ _, hAll, _, hRel, _, _,
-      _, _, hSo, hf₁, hf₂, _, hσ, _, hνB => by
+  | _, _, _, _, _, B, _, .here, _, _, _, .nested (SΘ := SΘ) _ hΘ F hF hκ _ _ _ _, hAll, _, hRel, _,
+      _, _, _, hSo, hf₁, hf₂, _, hσ, _, hνB => by
     subst hσ hνB
     have hSp := TelRel.isPer hd (levelRel_isPer_lt hd _) (fun _ => .plain) hΘ
     refine ⟨SΘ, hΘ, fun ts us hts => ?_⟩
@@ -796,8 +796,8 @@ theorem NestDesRel.resultSound (hd : sig.Distinct)
     exact NestDesRel.resultSound hd hord hp (hG _ (hEp.left hfo))
       (Nesting.lift_rel₃ hAll) (Nesting.lift_rel₃ hRel) ((hresp _ _ hfo o₁ o₂).2 hSo.2) hf₁.tail
       hf₂.tail hσ hνB
-  | _, _, _, _, _, _, _, .there (d' := d') (ps' := ps') hp, _, _, _, .nested _ _ _ _ _ _ _ hG _, hAll,
-      _, hRel, _, _, f₁, _, hSo, hf₁, hf₂, _, hσ, _, hνB =>
+  | _, _, _, _, _, _, _, .there (d' := d') (ps' := ps') hp, _, _, _, .nested _ _ _ _ _ _ _ hG _,
+      hAll, _, hRel, _, _, f₁, _, hSo, hf₁, hf₂, _, hσ, _, hνB =>
     NestDesRel.resultSound hd hord hp (hG (f₁ d' ps')) (Nesting.lift_rel₃ hAll)
       (Nesting.lift_rel₃ hRel) hSo.2 hf₁.tail hf₂.tail hσ hνB
 termination_by structural _ _ _ _ _ _ _ _ _ _ _ h _ _ _ _ _ _ _ _ _ _ _ _ _ _ => h

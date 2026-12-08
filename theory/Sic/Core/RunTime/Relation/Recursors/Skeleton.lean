@@ -146,8 +146,8 @@ theorem NestDesRel.skeletonRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       ((Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hRel) B).cast hν hν) _ _
       ((NestRel.congr_computes (hF ts hts) .plain
         (hf₁.at (.inr fun _ _ _ _ => .rfl) hκ _ _)).2 (hSo.1 ts ts hts))
-  | _, _, _, _, _, B, _, .here, _, _, _, .nested (SΘ := SΘ) _ hΘ F hF hκ _ _ _ _, hAll, _, hRel, _, _,
-      _, hSo, hf₁, _, hσ, _, hνB => by
+  | _, _, _, _, _, B, _, .here, _, _, _, .nested (SΘ := SΘ) _ hΘ F hF hκ _ _ _ _, hAll, _, hRel, _,
+      _, _, hSo, hf₁, _, hσ, _, hνB => by
     subst hσ hνB
     refine ⟨SΘ, hΘ, fun ts hts => ?_⟩
     have hAllB := Term.nest_all (p := fun x : NestLeaf => LeafCongr sig ι x)

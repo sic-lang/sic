@@ -76,8 +76,8 @@ theorem TypeDeclaration.blockInstance_atLevels_subst_isTypeOfSort {decl : TypeDe
     (decl.blockInstance_atLevels_subst hqp hl as D).symm
 
 /-- An instance of a type of a block of the signature, at values of the levels and at any closed
-substitution of the scope of its arguments, has the quality of the sort of the block at its instance.
--/
+substitution of the scope of its arguments, has the quality of the sort of the block at its
+instance. -/
 theorem TypeDeclaration.blockInstance_isTypeOfSort {decl : TypeDeclaration}
     (hdecl : .typeDeclaration decl ∈ sig) (I : Instance decl.sorts decl.grades) {D : Name}
     (hD : D ∈ decl.names) {Γ : Scope} (as : InstanceArgs decl.levels Γ decl.scope)
@@ -1214,7 +1214,8 @@ theorem ValidEqTerm₀.ofProp (hd : sig.Distinct) {t u v w : Term 0 []} {l : Lev
     fun hP => absurd hP not_computesToProp_sort⟩
 
 theorem ValidTypeDeclaration.fieldsRel (hd : sig.Distinct) {decl : TypeDeclaration}
-    (hdecl : .typeDeclaration decl ∈ sig) (hv : ValidTypeDeclaration sig ι decl) {qs : List Quality} {ls : List (Level 0)}
+    (hdecl : .typeDeclaration decl ∈ sig) (hv : ValidTypeDeclaration sig ι decl)
+    {qs : List Quality} {ls : List (Level 0)}
     {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
     (hl : ls.length = decl.levels)
     (hadm : decl.constraint hqp.inst) {as₁ as₂ : InstanceArgs 0 [] decl.scope}
