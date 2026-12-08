@@ -91,8 +91,8 @@ def Term.rename {Γ Δ : Scope} (α : Ren Γ Δ) : Term k Δ → Term k Γ
     .corec r D qs ls ps (as.rename α) (ss.rename α) (Ss.rename α) (vs.rename α)
   | .equality s l A t u => .equality s l (A.rename α) (t.rename α) (u.rename α)
   | .refl s l A t => .refl s l (A.rename α) (t.rename α)
-  | .transp A t₁ t₂ C t u =>
-    .transp (A.rename α) (t₁.rename α) (t₂.rename α) (C.rename (Ren.liftN 1 α)) (t.rename α)
+  | .transp A t₁ t₂ C κ t u =>
+    .transp (A.rename α) (t₁.rename α) (t₂.rename α) (C.rename (Ren.liftN 1 α)) κ (t.rename α)
       (u.rename α)
   | .propExt l A B t u =>
     .propExt l (A.rename α) (B.rename α) (t.rename (Ren.liftN 1 α)) (u.rename (Ren.liftN 1 α))
@@ -314,9 +314,9 @@ def Term.subst₀ {Γ Δ : Scope} (σ : Subst₀ k Γ Δ) : Term k Δ → Term k
     .corec r D qs ls ps (as.subst₀ σ) (ss.subst₀ σ) (Ss.subst₀ σ) (vs.subst₀ σ)
   | .equality s l A t u => .equality s l (A.subst₀ σ) (t.subst₀ σ) (u.subst₀ σ)
   | .refl s l A t => .refl s l (A.subst₀ σ) (t.subst₀ σ)
-  | .transp A t₁ t₂ C t u =>
-    .transp (A.subst₀ σ) (t₁.subst₀ σ) (t₂.subst₀ σ) (C.subst₀ (Subst₀.liftN 1 σ)) (t.subst₀ σ)
-      (u.subst₀ σ)
+  | .transp A t₁ t₂ C κ t u =>
+    .transp (A.subst₀ σ) (t₁.subst₀ σ) (t₂.subst₀ σ) (C.subst₀ (Subst₀.liftN 1 σ)) κ
+      (t.subst₀ σ) (u.subst₀ σ)
   | .propExt l A B t u =>
     .propExt l (A.subst₀ σ) (B.subst₀ σ) (t.subst₀ (Subst₀.liftN 1 σ)) (u.subst₀ (Subst₀.liftN 1 σ))
   | .coind D qs ls ps as t₁ t₂ As t gs =>
@@ -451,8 +451,8 @@ def Term.subst {Γ Δ : Scope} (θ : Subst k Γ Δ) : Term k Δ → Term k Γ
     .corec r D qs ls ps (as.subst θ) (ss.subst θ) (Ss.subst θ) (vs.subst θ)
   | .equality s l A t u => .equality s l (A.subst θ) (t.subst θ) (u.subst θ)
   | .refl s l A t => .refl s l (A.subst θ) (t.subst θ)
-  | .transp A t₁ t₂ C t u =>
-    .transp (A.subst θ) (t₁.subst θ) (t₂.subst θ) (C.subst (Subst.liftN 1 θ)) (t.subst θ)
+  | .transp A t₁ t₂ C κ t u =>
+    .transp (A.subst θ) (t₁.subst θ) (t₂.subst θ) (C.subst (Subst.liftN 1 θ)) κ (t.subst θ)
       (u.subst θ)
   | .propExt l A B t u =>
     .propExt l (A.subst θ) (B.subst θ) (t.subst (Subst.liftN 1 θ)) (u.subst (Subst.liftN 1 θ))
@@ -604,9 +604,9 @@ def Term.substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Level k') : Term k
   | .equality s l A t u =>
     .equality s (Level.subst ls' l) (A.substLevels ls') (t.substLevels ls') (u.substLevels ls')
   | .refl s l A t => .refl s (Level.subst ls' l) (A.substLevels ls') (t.substLevels ls')
-  | .transp A t₁ t₂ C t u =>
+  | .transp A t₁ t₂ C κ t u =>
     .transp (A.substLevels ls') (t₁.substLevels ls') (t₂.substLevels ls') (C.substLevels ls')
-      (t.substLevels ls') (u.substLevels ls')
+      (κ.substLevels ls') (t.substLevels ls') (u.substLevels ls')
   | .propExt l A B t u =>
     .propExt (Level.subst ls' l) (A.substLevels ls') (B.substLevels ls') (t.substLevels ls')
       (u.substLevels ls')
@@ -817,7 +817,7 @@ theorem Term.rename_id_of {Γ : Scope} {α : Ren Γ Γ} (h : ∀ {a} (x : Var Γ
   | .equality s l A t u => by
     rw [Term.rename, Term.rename_id_of h A, Term.rename_id_of h t, Term.rename_id_of h u]
   | .refl s l A t => by rw [Term.rename, Term.rename_id_of h A, Term.rename_id_of h t]
-  | .transp A t₁ t₂ C t u => by
+  | .transp A t₁ t₂ C κ t u => by
     rw [Term.rename, Term.rename_id_of h A, Term.rename_id_of h t₁, Term.rename_id_of h t₂,
       Term.rename_id_of (Ren.liftN_id_of _ h) C, Term.rename_id_of h t, Term.rename_id_of h u]
   | .propExt l A B t u => by
@@ -929,7 +929,7 @@ theorem Term.subst₀_id_of {Γ : Scope} {σ : Subst₀ k Γ Γ} (h : ∀ {a} (x
   | .equality s l A t u => by
     rw [Term.subst₀, Term.subst₀_id_of h A, Term.subst₀_id_of h t, Term.subst₀_id_of h u]
   | .refl s l A t => by rw [Term.subst₀, Term.subst₀_id_of h A, Term.subst₀_id_of h t]
-  | .transp A t₁ t₂ C t u => by
+  | .transp A t₁ t₂ C κ t u => by
     rw [Term.subst₀, Term.subst₀_id_of h A, Term.subst₀_id_of h t₁, Term.subst₀_id_of h t₂,
       Term.subst₀_id_of (Subst₀.liftN_id_of _ h) C, Term.subst₀_id_of h t, Term.subst₀_id_of h u]
   | .propExt l A B t u => by

@@ -47,8 +47,8 @@ theorem Term.LevelEquiv.rename {k : Nat} {Γ Δ : Scope} (α : Ren Γ Δ) {t₁ 
     .corec r D qs ps hl (has.rename α) (hss.rename α) (hSs.rename α) (hvs.rename α)
   | .equality s hl hA ht hu => .equality s hl (hA.rename α) (ht.rename α) (hu.rename α)
   | .reflProof s hl hA ht => .reflProof s hl (hA.rename α) (ht.rename α)
-  | .transp hA ht hu hC he hv =>
-    .transp (hA.rename α) (ht.rename α) (hu.rename α) (hC.rename (Ren.liftN 1 α))
+  | .transp s hA ht hu hC hκ he hv =>
+    .transp s (hA.rename α) (ht.rename α) (hu.rename α) (hC.rename (Ren.liftN 1 α)) hκ
       (he.rename α) (hv.rename α)
   | .propExt hl hP hQ hf hg =>
     .propExt hl (hP.rename α) (hQ.rename α) (hf.rename (Ren.liftN 1 α))
@@ -153,9 +153,9 @@ theorem Term.substLevels_levelEquiv {k k' : Nat} {Γ : Scope} {ls₁ ls₂ : Fin
   | .refl s l A t =>
     .reflProof s (Level.subst_equiv h l) (Term.substLevels_levelEquiv h A)
       (Term.substLevels_levelEquiv h t)
-  | .transp A t₁ t₂ C t u =>
-    .transp (Term.substLevels_levelEquiv h A) (Term.substLevels_levelEquiv h t₁)
-      (Term.substLevels_levelEquiv h t₂) (Term.substLevels_levelEquiv h C)
+  | .transp A t₁ t₂ C ⟨s, l⟩ t u =>
+    .transp s (Term.substLevels_levelEquiv h A) (Term.substLevels_levelEquiv h t₁)
+      (Term.substLevels_levelEquiv h t₂) (Term.substLevels_levelEquiv h C) (Level.subst_equiv h l)
       (Term.substLevels_levelEquiv h t) (Term.substLevels_levelEquiv h u)
   | .propExt l A B t u =>
     .propExt (Level.subst_equiv h l) (Term.substLevels_levelEquiv h A)
@@ -350,9 +350,9 @@ theorem Term.LevelEquiv.subst₀ {k : Nat} {Γ Δ : Scope} {σ₁ σ₂ : Subst�
     .corec r D qs ps hl (has.subst₀ hσ) (hss.subst₀ hσ) (hSs.subst₀ hσ) (hvs.subst₀ hσ)
   | .equality s hl hA ht hu => .equality s hl (hA.subst₀ hσ) (ht.subst₀ hσ) (hu.subst₀ hσ)
   | .reflProof s hl hA ht => .reflProof s hl (hA.subst₀ hσ) (ht.subst₀ hσ)
-  | .transp hA ht hu hC he hv =>
-    .transp (hA.subst₀ hσ) (ht.subst₀ hσ) (hu.subst₀ hσ) (hC.subst₀ (Subst₀.LevelEquiv.liftN _ hσ))
-      (he.subst₀ hσ) (hv.subst₀ hσ)
+  | .transp s hA ht hu hC hκ he hv =>
+    .transp s (hA.subst₀ hσ) (ht.subst₀ hσ) (hu.subst₀ hσ)
+      (hC.subst₀ (Subst₀.LevelEquiv.liftN _ hσ)) hκ (he.subst₀ hσ) (hv.subst₀ hσ)
   | .propExt hl hP hQ hf hg =>
     .propExt hl (hP.subst₀ hσ) (hQ.subst₀ hσ) (hf.subst₀ (Subst₀.LevelEquiv.liftN _ hσ))
       (hg.subst₀ (Subst₀.LevelEquiv.liftN _ hσ))
@@ -490,8 +490,8 @@ theorem Term.LevelEquiv.subst {k : Nat} {Γ Δ : Scope} {θ₁ θ₂ : Subst k �
     .corec r D qs ps hl (has.subst hθ) (hss.subst hθ) (hSs.subst hθ) (hvs.subst hθ)
   | .equality s hl hA ht hu => .equality s hl (hA.subst hθ) (ht.subst hθ) (hu.subst hθ)
   | .reflProof s hl hA ht => .reflProof s hl (hA.subst hθ) (ht.subst hθ)
-  | .transp hA ht hu hC he hv =>
-    .transp (hA.subst hθ) (ht.subst hθ) (hu.subst hθ) (hC.subst (Subst.LevelEquiv.liftN _ hθ))
+  | .transp s hA ht hu hC hκ he hv =>
+    .transp s (hA.subst hθ) (ht.subst hθ) (hu.subst hθ) (hC.subst (Subst.LevelEquiv.liftN _ hθ)) hκ
       (he.subst hθ) (hv.subst hθ)
   | .propExt hl hP hQ hf hg =>
     .propExt hl (hP.subst hθ) (hQ.subst hθ) (hf.subst (Subst.LevelEquiv.liftN _ hθ))

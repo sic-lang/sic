@@ -84,7 +84,7 @@ theorem Term.rename_rename_of {Γ Δ Ξ : Scope} {α₁ : Ren Γ Δ} {α₂ : Re
       Term.rename_rename_of h u]
   | .refl s l A t => by
     rw [Term.rename, Term.rename, Term.rename, Term.rename_rename_of h A, Term.rename_rename_of h t]
-  | .transp A t₁ t₂ C t u => by
+  | .transp A t₁ t₂ C κ t u => by
     rw [Term.rename, Term.rename, Term.rename,
       Term.rename_rename_of h A, Term.rename_rename_of h t₁,
       Term.rename_rename_of h t₂, Term.rename_rename_of (Ren.liftN_comp_of _ h) C,
@@ -238,7 +238,7 @@ theorem Term.subst₀_rename_of {Γ Δ Ξ : Scope} {σ : Subst₀ k Γ Δ} {α :
       Term.subst₀_rename_of h u]
   | .refl s l A t => by
     rw [Term.rename, Term.subst₀, Term.subst₀, Term.subst₀_rename_of h A, Term.subst₀_rename_of h t]
-  | .transp A t₁ t₂ C t u => by
+  | .transp A t₁ t₂ C κ t u => by
     rw [Term.rename, Term.subst₀, Term.subst₀,
       Term.subst₀_rename_of h A, Term.subst₀_rename_of h t₁,
       Term.subst₀_rename_of h t₂, Term.subst₀_rename_of (Subst₀.liftN_rename_of _ h) C,
@@ -384,7 +384,7 @@ theorem Term.rename_subst₀_of {Γ Δ Ξ : Scope} {σ : Subst₀ k Δ Ξ} {α :
       Term.rename_subst₀_of h u]
   | .refl s l A t => by
     rw [Term.subst₀, Term.rename, Term.subst₀, Term.rename_subst₀_of h A, Term.rename_subst₀_of h t]
-  | .transp A t₁ t₂ C t u => by
+  | .transp A t₁ t₂ C κ t u => by
     rw [Term.subst₀, Term.rename, Term.subst₀,
       Term.rename_subst₀_of h A, Term.rename_subst₀_of h t₁,
       Term.rename_subst₀_of h t₂, Term.rename_subst₀_of (Subst₀.liftN_rename_after_of _ h) C,
@@ -541,7 +541,7 @@ theorem Term.subst₀_subst₀_of {Γ Δ Ξ : Scope} {σ : Subst₀ k Δ Ξ} {τ
       Term.subst₀_subst₀_of h u]
   | .refl s l A t => by
     rw [Term.subst₀, Term.subst₀, Term.subst₀, Term.subst₀_subst₀_of h A, Term.subst₀_subst₀_of h t]
-  | .transp A t₁ t₂ C t u => by
+  | .transp A t₁ t₂ C κ t u => by
     rw [Term.subst₀, Term.subst₀, Term.subst₀,
       Term.subst₀_subst₀_of h A, Term.subst₀_subst₀_of h t₁,
       Term.subst₀_subst₀_of h t₂, Term.subst₀_subst₀_of (Subst₀.liftN_subst₀_of _ h) C,
@@ -869,7 +869,7 @@ theorem Term.subst_rename_of {Γ Δ Ξ : Scope} {θ : Subst k Γ Δ} {α : Ren �
       Term.subst_rename_of h u]
   | .refl s l A t => by
     rw [Term.rename, Term.subst, Term.subst, Term.subst_rename_of h A, Term.subst_rename_of h t]
-  | .transp A t₁ t₂ C t u => by
+  | .transp A t₁ t₂ C κ t u => by
     rw [Term.rename, Term.subst, Term.subst, Term.subst_rename_of h A, Term.subst_rename_of h t₁,
       Term.subst_rename_of h t₂, Term.subst_rename_of (Subst.liftN_rename_of _ h) C,
       Term.subst_rename_of h t, Term.subst_rename_of h u]
@@ -1019,7 +1019,7 @@ theorem Term.rename_subst_of {Γ Δ Ξ : Scope} {θ : Subst k Δ Ξ} {α : Ren �
       Term.rename_subst_of h u]
   | .refl s l A t => by
     rw [Term.subst, Term.rename, Term.subst, Term.rename_subst_of h A, Term.rename_subst_of h t]
-  | .transp A t₁ t₂ C t u => by
+  | .transp A t₁ t₂ C κ t u => by
     rw [Term.subst, Term.rename, Term.subst, Term.rename_subst_of h A, Term.rename_subst_of h t₁,
       Term.rename_subst_of h t₂, Term.rename_subst_of (Subst.liftN_rename_after_of _ h) C,
       Term.rename_subst_of h t, Term.rename_subst_of h u]
@@ -1212,7 +1212,7 @@ theorem Term.subst_subst₀_of {Γ Δ Ξ Ψ : Scope} {σ : Subst₀ k Δ Ξ} {θ
   | .refl s l A t => by
     rw [Term.subst₀, Term.subst, Term.subst, Term.subst₀, Term.subst_subst₀_of h A,
       Term.subst_subst₀_of h t]
-  | .transp A t₁ t₂ C t u => by
+  | .transp A t₁ t₂ C κ t u => by
     rw [Term.subst₀, Term.subst, Term.subst, Term.subst₀, Term.subst_subst₀_of h A,
       Term.subst_subst₀_of h t₁, Term.subst_subst₀_of h t₂,
       Term.subst_subst₀_of (Subst₀.Swaps.liftN _ h) C, Term.subst_subst₀_of h t,
@@ -1466,7 +1466,7 @@ theorem Term.subst_subst_of {Γ Δ Ξ : Scope} {θ₁ : Subst k Δ Ξ} {θ₂ : 
       Term.subst_subst_of h u]
   | .refl s l A t => by
     rw [Term.subst, Term.subst, Term.subst, Term.subst_subst_of h A, Term.subst_subst_of h t]
-  | .transp A t₁ t₂ C t u => by
+  | .transp A t₁ t₂ C κ t u => by
     rw [Term.subst, Term.subst, Term.subst, Term.subst_subst_of h A, Term.subst_subst_of h t₁,
       Term.subst_subst_of h t₂, Term.subst_subst_of (Subst.liftN_subst_of _ h) C,
       Term.subst_subst_of h t, Term.subst_subst_of h u]
@@ -1636,7 +1636,7 @@ theorem Term.subst_id_of {Γ : Scope} {θ : Subst k Γ Γ} (h : ∀ {a} (x : Var
     rw [Term.subst, Term.subst_id_of h A, Term.subst_id_of h t, Term.subst_id_of h u]
   | .refl s l A t => by
     rw [Term.subst, Term.subst_id_of h A, Term.subst_id_of h t]
-  | .transp A t₁ t₂ C t u => by
+  | .transp A t₁ t₂ C κ t u => by
     rw [Term.subst, Term.subst_id_of h A, Term.subst_id_of h t₁, Term.subst_id_of h t₂,
       Term.subst_id_of (Subst.liftN_id_of _ h) C, Term.subst_id_of h t, Term.subst_id_of h u]
   | .propExt l A B t u => by

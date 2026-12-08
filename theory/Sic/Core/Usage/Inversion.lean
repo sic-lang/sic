@@ -250,8 +250,8 @@ theorem Usage.inv_corec {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Sc
 A transport has no usage, since no rule of usage concludes it. -/
 
 theorem Usage.inv_transp {sig : Signature} {k : Nat} {Γ : Scope} {A t₁ t₂ : Term k Γ}
-    {C : Term k (Γ.extend 1)} {t u : Term k Γ} {m : Mode} :
-    ∀ {γ : GradeVector Γ.length} {v : Term k Γ}, Usage sig γ m v → v = .transp A t₁ t₂ C t u →
+    {C : Term k (Γ.extend 1)} {κ : Universe k} {t u : Term k Γ} {m : Mode} :
+    ∀ {γ : GradeVector Γ.length} {v : Term k Γ}, Usage sig γ m v → v = .transp A t₁ t₂ C κ t u →
       False
   | _, _, .sub h _, he => Usage.inv_transp h he
   | _, _, .var .., he | _, _, .const .., he | _, _, .sort, he | _, _, .inst .., he
