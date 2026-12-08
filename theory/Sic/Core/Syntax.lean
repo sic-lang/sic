@@ -460,7 +460,7 @@ structure Instance (j g : Nat) where
   /-- The grade of each grade variable. -/
   grades : Fin g → Grade
 
-/-- `f.{s̄; l̄; p̄} : A ▶ m ◀ p ≔ t`, a constant definition, which defines the constant `f`. -/
+/-- `f.{s̄; l̄; p̄} : A : κ ▶ m ◀ p ≔ t`, a constant definition, which defines the constant `f`. -/
 structure ConstantDefinition where
   /-- The name `f`. -/
   name : Name
@@ -476,11 +476,14 @@ structure ConstantDefinition where
   ownership : Grade
   /-- The type `A`, for each instance. -/
   type : Instance sorts grades → Term levels []
+  /-- The sort `κ` of the type, for each instance, so that the reduction reads whether the type is
+  a proposition. -/
+  sort : Instance sorts grades → Universe levels
   /-- The body `t`, for each instance. -/
   body : Instance sorts grades → Term levels []
 
-/-- `f.{s̄; l̄; p̄} : A ▶ m ◀ p`, a constant declaration, which declares the constant `f`, without
-body. -/
+/-- `f.{s̄; l̄; p̄} : A : κ ▶ m ◀ p`, a constant declaration, which declares the constant `f`,
+without body. -/
 structure ConstantDeclaration where
   /-- The name `f`. -/
   name : Name
@@ -496,6 +499,8 @@ structure ConstantDeclaration where
   ownership : Grade
   /-- The type `A`, for each instance. -/
   type : Instance sorts grades → Term levels []
+  /-- The sort `κ` of the type, for each instance. -/
+  sort : Instance sorts grades → Universe levels
 
 /-- `c : Θ`, a constructor of a data type, over `j` sort variables, `g` grade variables and `k`
 level variables, whose fields `Θ` are a telescope in the scope `Δ` of the parameters of the
@@ -742,19 +747,20 @@ ADE: [`DCon`][ADE], in `Definition/Untyped/NotParametrised.agda`. -/
 abbrev Signature : Type := List Entry
 
 /--
-`f.{s̄; l̄; p̄} : A ▶ m ◀ p ∈ Σ`: the signature has a constant `f`, with `j` sort, `k` level and `g`
-grade variables, the mode `m`, the ownership `p` and the type `A`, which the rules of the defined
-and of the declared constants share.
+`f.{s̄; l̄; p̄} : A : κ ▶ m ◀ p ∈ Σ`: the signature has a constant `f`, with `j` sort, `k` level and
+`g` grade variables, the mode `m`, the ownership `p`, the type `A` and its sort `κ`, which the rules
+of the defined and of the declared constants share.
 RFC: `\in_f`
 -/
 inductive Signature.HasConstant (sig : Signature) :
-    Name → (j k g : Nat) → Mode → Grade → (Instance j g → Term k []) → Prop where
+    Name → (j k g : Nat) → Mode → Grade → (Instance j g → Term k []) →
+      (Instance j g → Universe k) → Prop where
   /-- A constant definition. -/
   | constantDefinition {d : ConstantDefinition} (h : .constantDefinition d ∈ sig) :
-      HasConstant sig d.name d.sorts d.levels d.grades d.mode d.ownership d.type
+      HasConstant sig d.name d.sorts d.levels d.grades d.mode d.ownership d.type d.sort
   /-- A constant declaration. -/
   | constantDeclaration {c : ConstantDeclaration} (h : .constantDeclaration c ∈ sig) :
-      HasConstant sig c.name c.sorts c.levels c.grades c.mode c.ownership c.type
+      HasConstant sig c.name c.sorts c.levels c.grades c.mode c.ownership c.type c.sort
 
 /--
 `D.{s̄; l̄; p̄ | Φ} Δ : κ ▶ ζ ∈ Σ`: the signature has the declared type `D`, a data type or a codata

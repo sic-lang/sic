@@ -30,7 +30,8 @@ abbrev Interpretation : Type :=
 /-- The entry `ℰ` in which a constant becomes the definition whose body is its interpretation. -/
 def Entry.interpret (ι : Interpretation) : Entry → Entry
   | .constantDeclaration c =>
-    .constantDefinition ⟨c.name, c.sorts, c.levels, c.grades, c.mode, c.ownership, c.type, ι c⟩
+    .constantDefinition
+      ⟨c.name, c.sorts, c.levels, c.grades, c.mode, c.ownership, c.type, c.sort, ι c⟩
   | ℰ => ℰ
 
 /-- The signature `Σ` in which each constant becomes the definition whose body is its

@@ -103,7 +103,7 @@ theorem WfSig.realizes {ι : Interpretation} {P : Program} {sigM : Signature}
       · cases h with
         | constantDefinition hdef _ =>
         cases hdef with
-        | intro _ _ ht =>
+        | intro _ ht =>
         cases hu with
         | constantDefinition _ hus =>
         rename_i d
@@ -136,7 +136,8 @@ theorem WfSig.realizes {ι : Interpretation} {P : Program} {sigM : Signature}
               hwM.distinct (Term.substLevels_levelEquiv_atLevels _ _).symm)
       · rename_i d
         have hc'' :
-            Signature.HasConstant sig d.name d.sorts d.levels d.grades .oneOne d.ownership d.type :=
+            Signature.HasConstant sig d.name d.sorts d.levels d.grades .oneOne d.ownership d.type
+              d.sort :=
           hm ▸ .constantDefinition hc'
         exact hrest hc'' qs ls ps hqp hl
 

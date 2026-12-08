@@ -344,7 +344,7 @@ theorem soundnessIn : SoundnessIn := by
       fun hdis hord hι h => H.eqTelescope h hdis hord hι⟩
   apply Derivations.induction
   case wfConstantDefinition_intro =>
-    exact fun κ hA ht hA_ih ht_ih => fun hdis hord hι =>
+    exact fun hA ht hA_ih ht_ih => fun hdis hord hι =>
       ValidConstantDefinition.intro fun inst => ht_ih inst hdis hord hι
   case wfCtx_empty =>
     intro sig k h h_ih ι sigM hdis hord hι
@@ -388,7 +388,7 @@ theorem soundnessIn : SoundnessIn := by
       simp only [Term.atLevels, Term.substLevels_instantiate]
       exact ValidEqTermΓ.secondOrder hts'.1 (hX.substLevels _) hts'
   case hasType_const =>
-    intro sig k Γ ctx f j k' g m p A qs ls ps hctx h hqp hl hctx_ih ι sigM hdis hord hι
+    intro sig k Γ ctx f j k' g m p A κ qs ls ps hctx h hqp hl hctx_ih ι sigM hdis hord hι
     exact fun η => by
       have hl' := Level.length_atLevels (ls := ls) η hl
       have hc := ValidTermΓ.const (hctx_ih hdis hord hι η) hι h hqp hl'
@@ -659,7 +659,7 @@ theorem soundnessIn : SoundnessIn := by
       simp only [Term.atLevels, Signature.instanceType_substLevels]
       exact hc
   case eqTerm_const =>
-    intro sig k Γ ctx f j k' g m p A qs ls₁ ls₂ ps hctx h hqp hl₁ hl₂ hls hctx_ih ι sigM hdis hord
+    intro sig k Γ ctx f j k' g m p A κ qs ls₁ ls₂ ps hctx h hqp hl₁ hl₂ hls hctx_ih ι sigM hdis hord
       hι
     exact fun η => by
       have hl₁' := Level.length_atLevels (ls := ls₁) η hl₁

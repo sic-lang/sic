@@ -72,26 +72,25 @@ inductive WfSig : Signature → Prop where
       WfSig (.typeDeclaration (decl.lifting F S ns body) :: sig)
 
 /--
-`Σ ⊢ f.{s̄; l̄; p̄} : A ▶ m ◀ p ≔ t`: for each instance of the sort and grade variables, the type
-`A` is a type of some sort and the body `t` a term of it, both in the empty context.
+`Σ ⊢ f.{s̄; l̄; p̄} : A : κ ▶ m ◀ p ≔ t`: for each instance of the sort and grade variables, the
+type `A` is a type of the sort `κ` that the entry records and the body `t` a term of it, both in the
+empty context.
 -/
 inductive WfConstantDefinition : Signature → ConstantDefinition → Prop where
-  /-- The rule, with a sort `κ ι` of the type at each instance `ι`.
+  /-- The rule.
   RFC: `\mathsf{def}` -/
   | intro {sig : Signature} {d : ConstantDefinition}
-      (κ : Instance d.sorts d.grades → Universe d.levels)
-      (hA : ∀ ι, HasType sig .empty (d.type ι) (.sort (κ ι)))
+      (hA : ∀ ι, HasType sig .empty (d.type ι) (.sort (d.sort ι)))
       (ht : ∀ ι, HasType sig .empty (d.body ι) (d.type ι)) :
       WfConstantDefinition sig d
 
-/-- `Σ ⊢ f.{s̄; l̄; p̄} : A ▶ m ◀ p`: for each instance of the sort and grade variables, the type
-`A` is a type of some sort in the empty context. -/
+/-- `Σ ⊢ f.{s̄; l̄; p̄} : A : κ ▶ m ◀ p`: for each instance of the sort and grade variables, the
+type `A` is a type of the sort `κ` that the entry records, in the empty context. -/
 inductive WfConstantDeclaration : Signature → ConstantDeclaration → Prop where
-  /-- The rule, with a sort `κ ι` of the type at each instance `ι`.
+  /-- The rule.
   RFC: `\mathsf{decl}` -/
   | intro {sig : Signature} {c : ConstantDeclaration}
-      (κ : Instance c.sorts c.grades → Universe c.levels)
-      (hA : ∀ ι, HasType sig .empty (c.type ι) (.sort (κ ι))) :
+      (hA : ∀ ι, HasType sig .empty (c.type ι) (.sort (c.sort ι))) :
       WfConstantDeclaration sig c
 
 /-- `Σ ⊢ Γ`: the context is well formed.
@@ -181,9 +180,9 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
 
   ADE: [`defn`][ADE], in `Definition/Typed.agda`. -/
   | const {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {f : Name} {j k' g : Nat}
-      {m : Mode} {p : Grade} {A : Instance j g → Term k' []} {qs : List Quality}
-      {ls : List (Level k)}
-      {ps : List Grade} (hctx : WfCtx sig ctx) (h : sig.HasConstant f j k' g m p A)
+      {m : Mode} {p : Grade} {A : Instance j g → Term k' []} {κ : Instance j g → Universe k'}
+      {qs : List Quality} {ls : List (Level k)}
+      {ps : List Grade} (hctx : WfCtx sig ctx) (h : sig.HasConstant f j k' g m p A κ)
       (hqp : Instance.AsMany j g qs ps) (hl : ls.length = k') :
       HasType sig ctx (.const f qs ls ps)
         (Signature.instanceType A hqp.inst (ls.getFin hl))
@@ -566,9 +565,9 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
   /-- Two instances of a constant at equal levels are equal.
   RFC: `f_\equiv` -/
   | const {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {f : Name} {j k' g : Nat}
-      {m : Mode} {p : Grade} {A : Instance j g → Term k' []} {qs : List Quality}
-      {ls₁ ls₂ : List (Level k)} {ps : List Grade} (hctx : WfCtx sig ctx)
-      (h : sig.HasConstant f j k' g m p A)
+      {m : Mode} {p : Grade} {A : Instance j g → Term k' []} {κ : Instance j g → Universe k'}
+      {qs : List Quality} {ls₁ ls₂ : List (Level k)} {ps : List Grade} (hctx : WfCtx sig ctx)
+      (h : sig.HasConstant f j k' g m p A κ)
       (hqp : Instance.AsMany j g qs ps) (hl₁ : ls₁.length = k') (hl₂ : ls₂.length = k')
       (hls : ∀ i, ls₁.getFin hl₁ i ≈ ls₂.getFin hl₂ i) :
       EqTerm sig ctx (.const f qs ls₁ ps) (.const f qs ls₂ ps)

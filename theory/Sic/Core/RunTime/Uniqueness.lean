@@ -40,7 +40,7 @@ theorem extraction_uniqueness {sig : Signature} {k : Nat} {t : Term k []}
     {γ : GradeVector ([] : Scope).length} (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hu : UsageSig sig)
     (hs : OwnershipSig sig) {Ω : Name → Multiplicity}
-    (hΩ : ∀ f j k' g m p A, sig.HasConstant f j k' g m p A → Ω f = p.run)
+    (hΩ : ∀ f j k' g m p A κ, sig.HasConstant f j k' g m p A κ → Ω f = p.run)
     (hut : Usage sig γ .oneOne t) {φ : Var [] .var → Grade} {o : Grade}
     (hot : Ownership sig φ .oneOne o t) (ho : o.run = .one) {a : Nat} {H : Heap} {R : List Nat}
     (h : Eval (sig.compile Mode.oneOne.erased) .one [] []

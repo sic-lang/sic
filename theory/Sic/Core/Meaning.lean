@@ -105,7 +105,8 @@ def EqTermClause (sig : Signature) (ι : Interpretation) (t u A : Term 0 []) : P
     Computesι sig ι u w₂ ∧ HasEq sig ι v R ∧ R w₁ w₂) ∧
   (ComputesToProp sig ι A → ∃ v R, Computesι sig ι A v ∧ HasEq sig ι v R ∧ R t u)
 
-/-- The clause of `Σ ⊨ f.{s̄; l̄; p̄} : A ▶ m ◀ p ≔ t`, which ignores the mode and the ownership. -/
+/-- The clause of `Σ ⊨ f.{s̄; l̄; p̄} : A : κ ▶ m ◀ p ≔ t`, which ignores the sort, the mode and
+the ownership. -/
 def ConstantDefinition.Clause (sig : Signature) (ι : Interpretation) (d : ConstantDefinition) :
     Prop :=
   ∀ inst (ρ : Fin d.levels → Nat),
@@ -113,7 +114,8 @@ def ConstantDefinition.Clause (sig : Signature) (ι : Interpretation) (d : Const
       EqTermClause sig ι ((d.body inst).atLevels ρ) ((d.body inst).atLevels ρ)
         ((d.type inst).atLevels ρ)
 
-/-- The clause of `Σ ⊨ f.{s̄; l̄; p̄} : A ▶ m ◀ p`, which ignores the mode and the ownership. -/
+/-- The clause of `Σ ⊨ f.{s̄; l̄; p̄} : A : κ ▶ m ◀ p`, which ignores the sort, the mode and the
+ownership. -/
 def ConstantDeclaration.Clause (sig : Signature) (ι : Interpretation) (c : ConstantDeclaration) :
     Prop :=
   ∀ inst (ρ : Fin c.levels → Nat),
@@ -121,12 +123,12 @@ def ConstantDeclaration.Clause (sig : Signature) (ι : Interpretation) (c : Cons
       EqTermClause sig ι ((ι c inst).atLevels ρ) ((ι c inst).atLevels ρ)
         ((c.type inst).atLevels ρ)
 
-/-- `(⊨def)`: `Σ ⊨ f.{s̄; l̄; p̄} : A ▶ m ◀ p ≔ t`. -/
+/-- `(⊨def)`: `Σ ⊨ f.{s̄; l̄; p̄} : A : κ ▶ m ◀ p ≔ t`. -/
 def ValidConstantDefinition (sig : Signature) (ι : Interpretation)
     (d : ConstantDefinition) : Prop :=
   sig.Distinct ∧ d.Clause sig ι
 
-/-- `(⊨decl)`: `Σ ⊨ f.{s̄; l̄; p̄} : A ▶ m ◀ p`. -/
+/-- `(⊨decl)`: `Σ ⊨ f.{s̄; l̄; p̄} : A : κ ▶ m ◀ p`. -/
 def ValidConstantDeclaration (sig : Signature) (ι : Interpretation) (c : ConstantDeclaration) :
     Prop :=
   sig.Distinct ∧ c.Clause sig ι

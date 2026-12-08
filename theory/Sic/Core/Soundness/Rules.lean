@@ -296,7 +296,8 @@ The constant is then a term of its type, as `(f)` says, which gives `(δ)` by a 
 /-- The closed case of `(f)`. -/
 theorem ValidTerm₀.const {sigT : Signature} (hd : sig.Distinct) (hent : sig.ValidEntries ι sigT)
     {f : Name} {j k' g : Nat} {m : Mode} {p : Grade}
-    {A : Instance j g → Term k' []} (h : sigT.HasConstant f j k' g m p A) {qs : List Quality}
+    {A : Instance j g → Term k' []} {κ : Instance j g → Universe k'}
+    (h : sigT.HasConstant f j k' g m p A κ) {qs : List Quality}
     {ls : List (Level 0)} {ps : List Grade} (hqp : Instance.AsMany j g qs ps)
     (hl : ls.length = k') :
     ValidTerm₀ sig ι (.const f qs ls ps) ((A hqp.inst).substLevels (ls.getFin hl)) := by
@@ -314,7 +315,8 @@ ADE: [`defnᵛ`][ADE], in `Definition/LogicalRelation/Substitution/Introductions
 theorem ValidTermΓ.const {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     (hctx : ValidCtx₀ sig ι ctx) (hent : sig.ValidEntries ι sigT) {f : Name}
     {j k' g : Nat} {m : Mode} {p : Grade} {A : Instance j g → Term k' []}
-    (h : sigT.HasConstant f j k' g m p A) {qs : List Quality} {ls : List (Level 0)}
+    {κ : Instance j g → Universe k'} (h : sigT.HasConstant f j k' g m p A κ) {qs : List Quality}
+    {ls : List (Level 0)}
     {ps : List Grade} (hqp : Instance.AsMany j g qs ps) (hl : ls.length = k') :
     ValidTermΓ sig ι ctx (.const f qs ls ps)
       (Signature.instanceType A hqp.inst (ls.getFin hl)) := by
@@ -349,7 +351,8 @@ theorem ValidEqTermΓ.delta {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
 theorem ValidEqTermΓ.const {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     (hctx : ValidCtx₀ sig ι ctx) (hent : sig.ValidEntries ι sigT) {f : Name}
     {j k' g : Nat} {m : Mode} {p : Grade} {A : Instance j g → Term k' []}
-    (h : sigT.HasConstant f j k' g m p A) {qs : List Quality} {ls₁ ls₂ : List (Level 0)}
+    {κ : Instance j g → Universe k'} (h : sigT.HasConstant f j k' g m p A κ) {qs : List Quality}
+    {ls₁ ls₂ : List (Level 0)}
     {ps : List Grade} (hqp : Instance.AsMany j g qs ps) (hl₁ : ls₁.length = k')
     (hl₂ : ls₂.length = k') (hls : ∀ i, ls₁.getFin hl₁ i ≈ ls₂.getFin hl₂ i) :
     ValidEqTermΓ sig ι ctx (.const f qs ls₁ ps) (.const f qs ls₂ ps)

@@ -35,8 +35,9 @@ a declared type, and a destructor at a position is recursive only on a type of i
 when one of the destructors is. -/
 
 theorem Signature.HasConstant.mono {sig sig' : Signature} (hs : sig ⊆ sig') {f : Name}
-    {j k g : Nat} {m : Mode} {p : Grade} {A : Instance j g → Term k []} :
-    sig.HasConstant f j k g m p A → sig'.HasConstant f j k g m p A
+    {j k g : Nat} {m : Mode} {p : Grade} {A : Instance j g → Term k []}
+    {κ : Instance j g → Universe k} :
+    sig.HasConstant f j k g m p A κ → sig'.HasConstant f j k g m p A κ
   | .constantDefinition h => .constantDefinition (hs h)
   | .constantDeclaration h => .constantDeclaration (hs h)
 
@@ -157,8 +158,9 @@ theorem Signature.Distinct.nodup : {sig : Signature} → sig.Distinct → {e : E
 
 theorem Signature.Distinct.hasConstant_unique {sig : Signature} (hd : sig.Distinct) {f : Name}
     {j₁ k₁ g₁ j₂ k₂ g₂ : Nat} {m₁ m₂ : Mode} {p₁ p₂ : Grade} {A₁ : Instance j₁ g₁ → Term k₁ []}
-    {A₂ : Instance j₂ g₂ → Term k₂ []} (h₁ : sig.HasConstant f j₁ k₁ g₁ m₁ p₁ A₁)
-    (h₂ : sig.HasConstant f j₂ k₂ g₂ m₂ p₂ A₂) :
+    {A₂ : Instance j₂ g₂ → Term k₂ []} {κ₁ : Instance j₁ g₁ → Universe k₁}
+    {κ₂ : Instance j₂ g₂ → Universe k₂} (h₁ : sig.HasConstant f j₁ k₁ g₁ m₁ p₁ A₁ κ₁)
+    (h₂ : sig.HasConstant f j₂ k₂ g₂ m₂ p₂ A₂ κ₂) :
     j₁ = j₂ ∧ k₁ = k₂ ∧ g₁ = g₂ ∧ m₁ = m₂ ∧ p₁ = p₂ ∧ HEq A₁ A₂ := by
   cases h₁ with
   | constantDefinition hm₁ =>

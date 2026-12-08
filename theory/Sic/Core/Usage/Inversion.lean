@@ -49,8 +49,8 @@ theorem Usage.inv_var {sig : Signature} {k : Nat} {Γ : Scope} {e : Scope.Entry}
 /-- ADE: [`inv-usage-defn`][ADE], in `Graded/Usage/Inversion.agda`. -/
 theorem Usage.inv_const {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope} {f : Name}
     {j k' g : Nat} {m₂ : Mode} {p : Grade} {A : Instance j g → Term k' []}
-    (h : sig.HasConstant f j k' g m₂ p A) {qs : List Quality} {ls : List (Level k)}
-    {ps : List Grade} {m : Mode} :
+    {κ : Instance j g → Universe k'} (h : sig.HasConstant f j k' g m₂ p A κ) {qs : List Quality}
+    {ls : List (Level k)} {ps : List Grade} {m : Mode} :
     ∀ {γ : GradeVector Γ.length} {t : Term k Γ}, Usage sig γ m t → t = .const f qs ls ps →
       γ ≤ᶜ 𝟘ᶜ ∧ m ·ᵐ m₂ = m
   | _, _, .const h' hm, he => by

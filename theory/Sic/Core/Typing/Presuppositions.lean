@@ -216,8 +216,8 @@ theorem jointPresuppositions : Presuppositions ∧ ContextPresuppositions := by
   case wfSig_constantDeclaration => exact fun h fresh h_ih => h_ih
   case wfSig_typeDeclaration => exact fun h hn hL h_ih => h_ih
   case wfSig_lifting => exact fun h hd hl h_ih => h_ih
-  case wfConstantDefinition_intro => exact fun κ hA ht hA_ih ht_ih => (hA_ih (.default _ _)).2
-  case wfConstantDeclaration_intro => exact fun κ hA hA_ih => (hA_ih (.default _ _)).2
+  case wfConstantDefinition_intro => exact fun hA ht hA_ih ht_ih => (hA_ih (.default _ _)).2
+  case wfConstantDeclaration_intro => exact fun hA hA_ih => (hA_ih (.default _ _)).2
   case wfCtx_empty => exact fun h h_ih => h
   case wfCtx_var => exact fun h h_ih => h_ih.2
   case wfCtx_secondOrder => exact fun h h_ih => h_ih.2

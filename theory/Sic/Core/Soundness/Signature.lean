@@ -40,8 +40,8 @@ theorem ValidSig.validEntries {ι : Interpretation} {sig : Signature} (h : Valid
 
 theorem Signature.ValidEntries.hasConstant {ι : Interpretation} {sig sigT : Signature}
     (h : sig.ValidEntries ι sigT) {f : Name} {j k' g : Nat} {m : Mode} {p : Grade}
-    {A : Instance j g → Term k' []} :
-    sigT.HasConstant f j k' g m p A →
+    {A : Instance j g → Term k' []} {κ : Instance j g → Universe k'} :
+    sigT.HasConstant f j k' g m p A κ →
       ∃ b : Instance j g → Term k' [],
         (∀ (qs : List Quality) (ls : List (Level 0)) (ps : List Grade)
             (hqp : Instance.AsMany j g qs ps) (hl : ls.length = k'),
@@ -56,7 +56,7 @@ theorem Signature.ValidEntries.hasConstant {ι : Interpretation} {sig sigT : Sig
   | .constantDeclaration (c := c) hc =>
     have ⟨hmem, hv⟩ := h _ hc
     ⟨ι c, fun _ _ _ hqp hl =>
-      .delta (d := ⟨c.name, c.sorts, c.levels, c.grades, c.mode, c.ownership, c.type, ι c⟩)
+      .delta (d := ⟨c.name, c.sorts, c.levels, c.grades, c.mode, c.ownership, c.type, c.sort, ι c⟩)
         (List.mem_map_of_mem (f := Entry.interpret ι) hmem) hqp hl,
       ValidConstantDeclaration.iff.1 hv⟩
 
