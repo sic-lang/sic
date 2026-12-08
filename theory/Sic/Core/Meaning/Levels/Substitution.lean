@@ -227,9 +227,9 @@ theorem Destructors.substLevels_levelEquiv {k k' : Nat} {ls₁ ls₂ : Fin k →
     (h : ∀ i, ls₁ i ≈ ls₂ i) : {Γ : Scope} → {ns : List Name} → (ds : Destructors k Γ ns) →
       Destructors.LevelEquiv (ds.substLevels ls₁) (ds.substLevels ls₂)
   | _, _, .nil => .nil
-  | _, _, .cons p q ς Θ B ψ ds =>
-    .cons p q ς ψ (Telescope.substLevels_levelEquiv h Θ) (Term.substLevels_levelEquiv h B)
-      (Destructors.substLevels_levelEquiv h ds)
+  | _, _, .cons p q ς Θ B ⟨s, l⟩ ψ ds =>
+    .cons p q ς s ψ (Telescope.substLevels_levelEquiv h Θ) (Term.substLevels_levelEquiv h B)
+      (Level.subst_equiv h l) (Destructors.substLevels_levelEquiv h ds)
 
 theorem Level.ListEquiv.length_eq {k : Nat} {ls₁ ls₂ : List (Level k)} :
     ListEquiv ls₁ ls₂ → ls₁.length = ls₂.length

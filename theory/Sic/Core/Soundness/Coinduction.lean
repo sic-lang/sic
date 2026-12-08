@@ -391,8 +391,10 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
         DesRel.of_obsRel hd Lρ (T'.body I) (hv.destructorsAtClosedLevels hqp hl hadm has' T' hT')
           (fun i hi => by rw [hi]; rfl)
           (fun i D' hi => by rw [hi]; exact ⟨_, rfl⟩)
-            (DesRel.atLevels_of_substLevels hd (hS Y T' hT')) hnonrec
-          (fun d p q ς ps₁ Ξ Θ B ψ hpos ts us hτ D' R hD' hR e => by
+            (DesRel.atLevels_of_substLevels hd (hS Y T' hT'))
+          (fun d p q ς ps₁ Ξ Θ B ψ hpos ts us hτ hr _ =>
+            hnonrec d p q ς ps₁ Ξ Θ B ψ hpos ts us hτ hr)
+          (fun d p q ς ps₁ Ξ Θ B ψ hpos ts us hτ D' R hD' hR e _ => by
             rw [hD'] at hR
             cases hR
             rw [Term.observation_subst_args, Term.observation_subst_args]
@@ -461,9 +463,11 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
               rel_at_second, hv', hw'⟩⟩)
       obtain ⟨o₁, hc₁⟩ := computes_to_corec T' hT' hx hxv
       obtain ⟨o₂, hc₂⟩ := computes_to_corec T' hT' hy hyw
-      exact ⟨o₁, o₂, hc₁, hc₂, DesRel.obsEquiv hd (rec_rels_congr T')
-        (DesRel.atLevels_of_substLevels hd (hS Y T' hT')) obs_related
-        (ObsEquiv.of_computes hd hxv hc₁) (ObsEquiv.of_computes hd hyw hc₂)⟩
+      exact ⟨o₁, o₂, hc₁, hc₂, DesRel.obsEquiv hd (.inr hs)
+        (.inr ⟨hv.destructorsAtClosedLevels hqp hl hadm has' T' hT', fun i hi => by rw [hi]; rfl⟩)
+        (rec_rels_congr T') (DesRel.atLevels_of_substLevels hd (hS Y T' hT')) obs_related
+        (ObsEquiv.of_computes hd ⟨hdecl, hT', rfl⟩ hqp Lρ hxv hc₁)
+        (ObsEquiv.of_computes hd ⟨hdecl, hT', rfl⟩ hqp Lρ hyw hc₂)⟩
     have hT1 := ht₁.2 σ σ hσ
     have hT2 := ht₂.2 σ σ hσ
     obtain ⟨v, hv₁⟩ := inst_term_computes T hT hT1

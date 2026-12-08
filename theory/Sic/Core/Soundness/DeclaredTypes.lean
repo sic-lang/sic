@@ -1,5 +1,6 @@
 module
 
+public import Sic.Core.Meaning.Equality.Properties
 public import Sic.Core.Meaning.RunTime.Properties
 import Sic.Core.Meaning.Exactness
 import Sic.Core.Meaning.Judgments
@@ -60,6 +61,39 @@ theorem TypeDeclaration.blockInstance_atLevels_subst (decl : TypeDeclaration) {q
       simp only [List.getFin, List.get_eq_getElem, List.getElem_map, List.getElem_ofFn,
         Fin.val_cast, Level.subst]
       exact Level.ofNat_closedValue _) (InstanceArgs.LevelEquiv.refl as)
+
+/-- An instance of a type of a block of the signature, at the values of the levels, has the sort of
+the block at its instance, `κ[T]`, which the signature gives it. -/
+theorem TypeDeclaration.blockInstance_atLevels_subst_isTypeOfSort {decl : TypeDeclaration}
+    (hdecl : .typeDeclaration decl ∈ sig) {qs : List Quality} {ls : List (Level 0)}
+    {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
+    (hl : ls.length = decl.levels) (as : InstanceArgs 0 [] decl.scope) {D : Name}
+    (hD : D ∈ decl.names) :
+    ∃ k, (((decl.blockInstance hqp.inst D (.identity decl.scope)).atLevels
+        fun i => (ls.getFin hl i).closedValue).subst as.toSubst).IsTypeOfSort sig
+      (decl.sort hqp.inst).quality k :=
+  (Term.IsTypeOfSort.inst hdecl hD hqp hl rfl).levelEquiv
+    (decl.blockInstance_atLevels_subst hqp hl as D).symm
+
+/-- An instance of a type of a block of the signature, at values of the levels and at any closed
+substitution of the scope of its arguments, has the quality of the sort of the block at its
+instance. -/
+theorem TypeDeclaration.blockInstance_isTypeOfSort {decl : TypeDeclaration}
+    (hdecl : .typeDeclaration decl ∈ sig) (I : Instance decl.sorts decl.grades) {D : Name}
+    (hD : D ∈ decl.names) {Γ : Scope} (as : InstanceArgs decl.levels Γ decl.scope)
+    (ρ : Fin decl.levels → Nat) (σ : Subst 0 [] Γ) :
+    ∃ k, (((decl.blockInstance I D as).atLevels ρ).subst σ).IsTypeOfSort sig (decl.sort I).quality k
+    := by
+  have hqp : Instance.AsMany decl.sorts decl.grades (List.ofFn I.sorts) (List.ofFn I.grades) :=
+    ⟨List.length_ofFn, List.length_ofFn⟩
+  have hl : ((List.ofFn (Level.var (k := decl.levels))).map
+      (Level.subst (k' := 0) fun i => Level.ofNat (ρ i))).length = decl.levels := by simp
+  have h := Term.IsTypeOfSort.inst (sig := sig)
+    (v := ((decl.blockInstance I D as).atLevels ρ).subst σ) hdecl hD hqp hl rfl
+  have h' : ∃ k, (((decl.blockInstance I D as).atLevels ρ).subst σ).IsTypeOfSort sig
+      (decl.sort hqp.inst).quality k := ⟨_, h⟩
+  rw [hqp.inst_ofFn] at h'
+  exact h'
 
 theorem Constructor.fields_atLevels_subst {decl : TypeDeclaration}
     (c : Constructor decl.sorts decl.grades decl.levels decl.scope) {qs : List Quality}
@@ -232,11 +266,11 @@ theorem RunDesRel.substLevels_of_atLevels (hd : sig.Distinct) {P : Program}
     (Subst.LevelEquiv.refl _)
 
 theorem NestDesRel.substLevels_of_atLevels (hd : sig.Distinct)
-    {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {n : Nat} {sT s : Quality}
+    {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {n : Nat} {s : Quality}
     {ν : Nesting NestLeaf decl.scope} {θ : Subst 0 [] decl.scope} {S : ObsRel}
-    (h : NestDesRel sig ι n (fun m _ => levelRel sig ι m) sT s @ν
+    (h : NestDesRel sig ι n (fun m _ => levelRel sig ι m) s @ν
       ((T.body hqp.inst).atLevels fun i => (ls.getFin hl i).closedValue) @θ S) :
-    NestDesRel sig ι n (fun m _ => levelRel sig ι m) sT s @ν
+    NestDesRel sig ι n (fun m _ => levelRel sig ι m) s @ν
       ((T.body hqp.inst).substLevels (ls.getFin hl)) @θ S :=
   NestDesRel.levelEquiv hd (levelRel_levelInvariant_lt hd _) h
     (Destructors.substLevels_levelEquiv (fun _ => Level.ofNat_closedValue _) _)
@@ -401,6 +435,35 @@ theorem ValidEqTerm₀.fieldRel {A₁ A₂ : Term 0 []} {κ₁ : Universe 0} {n 
         fun a₁ a₂ hb₁ => ⟨(ValidEqTerm₀.propType h).left, fun hn => absurd ⟨w₁, hw₁, _, _, h₁⟩ hn,
           fun _ => ⟨w₁, fun _ _ => b₁, hw₁, .prop _ b₁ h₁ fun _ _ => .rfl, hb₁⟩⟩⟩
 
+/-- A type of the sort `κ₁` computes to a type of a sort of the quality of `κ₁`. -/
+theorem ValidEqTerm₀.isTypeOfSort {A₁ A₂ : Term 0 []} {κ₁ : Universe 0}
+    (h : ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁)) :
+    ∃ w, Computesι sig ι A₁ w ∧ ∃ k, w.IsTypeOfSort sig κ₁.quality k := by
+  obtain ⟨s₁, l₁⟩ := κ₁
+  obtain ⟨w₁, w₂, R, hw₁, -, hR, hvw⟩ := h.2.sort_inv
+  refine ⟨w₁, hw₁, ?_⟩
+  cases hR with
+  | prop _ _ hp => exact absurd ⟨_, _, hp⟩ not_isProp_sort
+  | univ k hk =>
+    cases levelRel_univ_iff.1 hk with
+    | data _ _ _ hv => cases hv
+    | codata _ _ _ hv => cases hv
+    | univ hl _ =>
+      subst hl
+      obtain ⟨⟨R', h₁, -⟩, -⟩ := hvw
+      exact ⟨_, (levelRel_univ_iff.1 h₁).isTypeOfSort⟩
+    | prop hl _ =>
+      subst hl
+      obtain ⟨b₁, -, h₁, -⟩ := hvw
+      exact ⟨_, (levelRel_prop_iff.1 h₁).isTypeOfSort⟩
+
+/-- A type of the sort `κ₁` computes only to types of sorts of the quality of `κ₁`. -/
+theorem ValidEqTerm₀.computes_isTypeOfSort {A₁ A₂ : Term 0 []} {κ₁ : Universe 0}
+    (h : ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁)) :
+    ∀ v, Computesι sig ι A₁ v → ∃ k, v.IsTypeOfSort sig κ₁.quality k := fun _ hv =>
+  have ⟨_, hw, hk⟩ := h.isTypeOfSort
+  Computesι.det h.1.1 hw hv ▸ hk
+
 theorem ValidEqTerm₀.runFieldRel (P : Program) {A₁ A₂ : Term 0 []} {κ₁ : Universe 0} {n : Nat}
     (hκn : κ₁.level.closedValue ≤ n) (h : ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁)) :
     ∃ w₁ w₂ R, Computesι sig ι A₁ w₁ ∧ Computesι sig ι A₂ w₂ ∧
@@ -450,18 +513,21 @@ theorem ValidEqTelescope₀.toFields {κ : Universe 0} (names : List Name)
 theorem ValidEqFields₀.telRel (hd : sig.Distinct) {κ : Universe 0} {names : List Name}
     {inst₁ inst₂ : Name → Term 0 []} (Rf : Name → TermRel) :
     {ps : List Parameter} → {rs : Nat → Nest Name} → {Θ₁ Θ₂ : Telescope 0 [] ps} →
+      (∀ i D, rs i = .direct D → (∃ k, (inst₁ D).IsTypeOfSort sig κ.quality k) ∧
+        ∃ k, (inst₂ D).IsTypeOfSort sig κ.quality k) →
       ValidEqFields₀ sig ι κ names inst₁ inst₂ rs Θ₁ Θ₂ →
       ∃ S, TelRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
           (fun i => (rs i).map fun D => (inst₁ D, Rf D)) Θ₁ S ∧
         TelRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
           (fun i => (rs i).map fun D => (inst₂ D, Rf D)) Θ₂ S
-  | [], _, .nil, .nil, _ => ⟨FieldsRel.nil, .nil, .nil⟩
-  | _ :: _, rs, .cons q₁ p A₁ Θ₁, .cons q₂ _ A₂ Θ₂, h => by
+  | [], _, .nil, .nil, _, _ => ⟨FieldsRel.nil, .nil, .nil⟩
+  | _ :: _, rs, .cons q₁ p A₁ Θ₁, .cons q₂ _ A₂ Θ₂, hdir, h => by
     have ih := levelRel_isPer_lt (ι := ι) hd κ.level.closedValue
+    have hdir' : ∀ i D, rs (i + 1) = .direct D → _ := fun i D => hdir (i + 1) D
     have hnested : rs 0 ≠ .plain →
-        (∃ F, NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality κ.quality
+        (∃ F, NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
             ((rs 0).map fun D => (inst₁ D, Rf D)) A₁ F ∧
-          NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality κ.quality
+          NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
             ((rs 0).map fun D => (inst₂ D, Rf D)) A₂ F) →
         (∀ v₁ v₂, ValidEqFields₀ sig ι κ names inst₁ inst₂ (fun i => rs (i + 1))
           (Θ₁.subst₀ (Subst₀.single v₁)) (Θ₂.subst₀ (Subst₀.single v₂))) →
@@ -478,7 +544,7 @@ theorem ValidEqFields₀.telRel (hd : sig.Distinct) {κ : Universe 0} {names : L
           TelRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
             (fun i => (rs (i + 1)).map fun D => (inst₂ D, Rf D))
             (Θ₂.subst₀ (Subst₀.single a₂)) S :=
-        fun a₁ a₂ => ValidEqFields₀.telRel hd Rf (hΘ a₁ a₂)
+        fun a₁ a₂ => ValidEqFields₀.telRel hd Rf hdir' (hΘ a₁ a₂)
       obtain ⟨G, h₀₁, h₀₂⟩ := hcommon a₀ a₀
       refine ⟨FieldsRel.cons F fun _ => G,
         .nested (fun h => hr (Nest.map_eq_plain.1 h)) hF₁ G fun a => ?_,
@@ -501,7 +567,7 @@ theorem ValidEqFields₀.telRel (hd : sig.Distinct) {κ : Universe 0} {names : L
           TelRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
             (fun i => (rs (i + 1)).map fun D => (inst₂ D, Rf D))
             (Θ₂.subst₀ (Subst₀.single a₂)) S :=
-        fun a₁ a₂ ha => ValidEqFields₀.telRel hd Rf (hΘ a₁ a₂ (hFv a₁ a₂ ha))
+        fun a₁ a₂ ha => ValidEqFields₀.telRel hd Rf hdir' (hΘ a₁ a₂ (hFv a₁ a₂ ha))
       let G : Term 0 [] → FieldsRel := Math.Rel₂.ofGraph fun a S =>
         TelRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
           (fun i => (rs (i + 1)).map fun D => (inst₁ D, Rf D))
@@ -529,9 +595,9 @@ theorem ValidEqFields₀.telRel (hd : sig.Distinct) {κ : Universe 0} {names : L
       obtain ⟨hA₁, hA₂, hΘ⟩ := h
       refine hnested (fun h => nomatch hr.symm.trans h) ⟨Rf D, ?_, ?_⟩ hΘ
       · rw [hr, hA₁]
-        exact .direct rfl (Term.LevelEquiv.refl _)
+        exact .direct (hdir 0 D hr).1 (Term.LevelEquiv.refl _)
       · rw [hr, hA₂]
-        exact .direct rfl (Term.LevelEquiv.refl _)
+        exact .direct (hdir 0 D hr).2 (Term.LevelEquiv.refl _)
     · rename_i νs hr
       obtain ⟨hN, -, -, hΘ⟩ := h
       exact hnested (fun h => nomatch hr.symm.trans h) (hr ▸ hN Rf) hΘ
@@ -542,7 +608,8 @@ theorem ValidEqTelescope₀.telRel (hd : sig.Distinct) {κ : Universe 0} {ps : L
         Θ₁ S ∧
       TelRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality (fun _ => .plain)
         Θ₂ S :=
-  ValidEqFields₀.telRel hd (fun _ _ _ => False) (h.toFields [] (fun _ => .sort ⟨.type, .zero⟩)
+  ValidEqFields₀.telRel hd (fun _ _ _ => False) (fun _ _ h => by cases h)
+    (h.toFields [] (fun _ => .sort ⟨.type, .zero⟩)
     (fun _ => .sort ⟨.type, .zero⟩))
 
 theorem ValidEqFields₀.runTelRel (hd : sig.Distinct) (P : Program) {κ : Universe 0}
@@ -744,17 +811,17 @@ theorem FieldRel.validEqTerm (hd : sig.Distinct) {n : Nat} {s : Quality} {A v t 
   | prop hP => exact hprop n _ (levelRel_prop_iff.2 hP) htu
   | propBelow m _ hP => exact hprop m _ hP htu
 
-theorem NestRel.plain_of_leaves (hd : sig.Distinct) {n : Nat} {sT s : Quality}
+theorem NestRel.plain_of_leaves (hd : sig.Distinct) {n : Nat} {s : Quality}
     {τ : Nest NestLeaf} {A : Term 0 []} {F : TermRel}
-    (h : NestRel sig ι n (fun m _ => levelRel sig ι m) sT s τ A F)
+    (h : NestRel sig ι n (fun m _ => levelRel sig ι m) s τ A F)
     (hτ : Nest.All
-      (fun x => NestRel sig ι n (fun m _ => levelRel sig ι m) .type .type .plain x.1 x.2) τ)
+      (fun x => NestRel sig ι n (fun m _ => levelRel sig ι m) .type .plain x.1 x.2) τ)
     (hA : (∃ νs, τ = .inst νs) → ∃ κ₁ : Universe 0, κ₁.quality ≤ s ∧ κ₁.level.closedValue ≤ n ∧
       ValidEqTerm₀ sig ι A A (.sort κ₁)) :
-    ∃ s' F', NestRel sig ι n (fun m _ => levelRel sig ι m) .type s' .plain A F' := by
+    ∃ s' F', NestRel sig ι n (fun m _ => levelRel sig ι m) s' .plain A F' := by
   have hsort : (∃ κ₁ : Universe 0, κ₁.quality ≤ s ∧ κ₁.level.closedValue ≤ n ∧
       ValidEqTerm₀ sig ι A A (.sort κ₁)) →
-      ∃ s' F', NestRel sig ι n (fun m _ => levelRel sig ι m) .type s' .plain A F' :=
+      ∃ s' F', NestRel sig ι n (fun m _ => levelRel sig ι m) s' .plain A F' :=
     fun ⟨_, hs, hn, hv⟩ =>
       have ⟨_, _, F', hc, _, hF, _, _⟩ := hv.fieldRel hs hn
       ⟨s, F', .plain hc hF⟩
@@ -768,10 +835,10 @@ theorem NestRel.plain_of_leaves (hd : sig.Distinct) {n : Nat} {sT s : Quality}
   | codata => exact hsort (hA ⟨_, rfl⟩)
   | codataProp => exact hsort (hA ⟨_, rfl⟩)
 
-theorem NestRel.validEqTerm_iff (hd : sig.Distinct) {n : Nat} {sT s : Quality} {τ : Nest NestLeaf}
-    {A : Term 0 []} {F : TermRel} (h : NestRel sig ι n (fun m _ => levelRel sig ι m) sT s τ A F)
+theorem NestRel.validEqTerm_iff (hd : sig.Distinct) {n : Nat} {s : Quality} {τ : Nest NestLeaf}
+    {A : Term 0 []} {F : TermRel} (h : NestRel sig ι n (fun m _ => levelRel sig ι m) s τ A F)
     (hτ : Nest.All
-      (fun x => NestRel sig ι n (fun m _ => levelRel sig ι m) .type .type .plain x.1 x.2) τ)
+      (fun x => NestRel sig ι n (fun m _ => levelRel sig ι m) .type .plain x.1 x.2) τ)
     (hA : (∃ νs, τ = .inst νs) → ∃ κ₁ : Universe 0, κ₁.quality ≤ s ∧ κ₁.level.closedValue ≤ n ∧
       ValidEqTerm₀ sig ι A A (.sort κ₁)) (t u : Term 0 []) :
     F t u ↔ ValidEqTerm₀ sig ι t u A := by
@@ -786,7 +853,7 @@ theorem TelRel.of_eqSubst {n : Nat} {s : Quality} :
       TelRel sig ι n (fun m _ => levelRel sig ι m) s rs Θ S →
       Θ.NestHeads sig ι n s (fun i => ∃ νs, rs i = .inst νs) →
       (∀ i, Nest.All
-        (fun x => NestRel sig ι n (fun m _ => levelRel sig ι m) .type .type .plain x.1 x.2)
+        (fun x => NestRel sig ι n (fun m _ => levelRel sig ι m) .type .plain x.1 x.2)
         (rs i)) →
       (ts us : Args 0 [] ps) →
       EqSubst sig ι (Context.empty.append Θ) ts.toSubst us.toSubst → S ts.terms us.terms
@@ -812,7 +879,7 @@ theorem TelRel.to_eqSubst (hd : sig.Distinct) {n : Nat} {s : Quality} :
       TelRel sig ι n (fun m _ => levelRel sig ι m) s rs Θ S →
       Θ.NestHeads sig ι n s (fun i => ∃ νs, rs i = .inst νs) →
       (∀ i, Nest.All
-        (fun x => NestRel sig ι n (fun m _ => levelRel sig ι m) .type .type .plain x.1 x.2)
+        (fun x => NestRel sig ι n (fun m _ => levelRel sig ι m) .type .plain x.1 x.2)
         (rs i)) →
       (ts us : Terms 0 []) → S ts us →
         ∃ ts' us' : Args 0 [] ps, ts'.terms = ts ∧ us'.terms = us ∧
@@ -924,7 +991,7 @@ def Terms.NestedRel (sig : Signature) (ι : Interpretation) (n : Nat) (s : Quali
     (L : Name → NestLeaf) :
     List (Nest Name) → {ps : List Parameter} → Telescope 0 [] ps → Terms 0 [] → Terms 0 [] → Prop
   | ν :: ns, _ :: _, .cons _ _ A Θ, .cons t₁ ts₁, .cons t₂ ts₂ =>
-    (ν ≠ .plain → ∃ F, NestRel sig ι n (fun m _ => levelRel sig ι m) s s (ν.map L) A F ∧ F t₁ t₂) ∧
+    (ν ≠ .plain → ∃ F, NestRel sig ι n (fun m _ => levelRel sig ι m) s (ν.map L) A F ∧ F t₁ t₂) ∧
       Terms.NestedRel sig ι n s L ns (Θ.subst₀ (Subst₀.single t₁)) ts₁ ts₂
   | _, _, _, _, _ => True
 
@@ -974,7 +1041,7 @@ theorem TelRel.eqSubst_iff (hd : sig.Distinct) {n : Nat} {s : Quality} {ps : Lis
     (h : TelRel sig ι n (fun m _ => levelRel sig ι m) s rs Θ S)
     (hH : Θ.NestHeads sig ι n s (fun i => ∃ νs, rs i = .inst νs))
     (hτ : ∀ i, Nest.All
-      (fun x => NestRel sig ι n (fun m _ => levelRel sig ι m) .type .type .plain x.1 x.2) (rs i))
+      (fun x => NestRel sig ι n (fun m _ => levelRel sig ι m) .type .plain x.1 x.2) (rs i))
     (ts us : Args 0 [] ps) :
     S ts.terms us.terms ↔ EqSubst sig ι (Context.empty.append Θ) ts.toSubst us.toSubst :=
   ⟨fun hS => by
@@ -989,6 +1056,25 @@ theorem TelRel.eqSubst_iff_plain (hd : sig.Distinct) {n : Nat} {s : Quality} {ps
     (ts us : Args 0 [] ps) :
     S ts.terms us.terms ↔ EqSubst sig ι (Context.empty.append Θ) ts.toSubst us.toSubst :=
   h.eqSubst_iff hd (Telescope.nestHeads_of_not _ fun _ ⟨_, h⟩ => nomatch h) (fun _ => .plain) ts us
+
+/-- The result type of a destructor of the sort `κ₁`, at the two substitutions of its scope and at
+equal arguments, computes only to types of sorts of the quality of `κ₁`. -/
+theorem ValidEqTerm₀.isTypeOfSort_atArgs (hd : sig.Distinct) {m : Nat} {ps : List Parameter}
+    {Θ : Telescope 0 [] ps} {SΘ : FieldsRel}
+    (hT₁ : TelRel sig ι m (fun k _ => levelRel sig ι k) .type (fun _ => .plain) Θ SΘ) {Γ : Scope}
+    {B : Term 0 (Γ.extend ps.length)} {θ₁ θ₂ : Subst 0 [] Γ} {κ₁ : Universe 0}
+    (hB : ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append Θ) τ₁ τ₂ →
+      ValidEqTerm₀ sig ι (B.subst (Subst.append θ₁ τ₁)) (B.subst (Subst.append θ₂ τ₂))
+        (.sort κ₁)) :
+    (∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms → ∀ v,
+      Computesι sig ι (B.subst (Subst.append θ₁ ts.toSubst)) v →
+        ∃ k, v.IsTypeOfSort sig κ₁.quality k) ∧
+    ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms → ∀ v,
+      Computesι sig ι (B.subst (Subst.append θ₂ ts.toSubst)) v →
+        ∃ k, v.IsTypeOfSort sig κ₁.quality k :=
+  ⟨fun ts hts => (hB _ _ ((TelRel.eqSubst_iff_plain hd hT₁ ts ts).1 hts)).computes_isTypeOfSort,
+    fun ts hts =>
+      (hB _ _ ((TelRel.eqSubst_iff_plain hd hT₁ ts ts).1 hts)).symm.computes_isTypeOfSort⟩
 
 theorem FieldRel.atArgs_head (hd : sig.Distinct) {m n : Nat} {s : Quality} {ps : List Parameter}
     {Θ : Telescope 0 [] ps} {SΘ : FieldsRel}
@@ -1128,7 +1214,8 @@ theorem ValidEqTerm₀.ofProp (hd : sig.Distinct) {t u v w : Term 0 []} {l : Lev
     fun hP => absurd hP not_computesToProp_sort⟩
 
 theorem ValidTypeDeclaration.fieldsRel (hd : sig.Distinct) {decl : TypeDeclaration}
-    (hv : ValidTypeDeclaration sig ι decl) {qs : List Quality} {ls : List (Level 0)}
+    (hdecl : .typeDeclaration decl ∈ sig) (hv : ValidTypeDeclaration sig ι decl)
+    {qs : List Quality} {ls : List (Level 0)}
     {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
     (hl : ls.length = decl.levels)
     (hadm : decl.constraint hqp.inst) {as₁ as₂ : InstanceArgs 0 [] decl.scope}
@@ -1148,7 +1235,7 @@ theorem ValidTypeDeclaration.fieldsRel (hd : sig.Distinct) {decl : TypeDeclarati
           (c.fieldsAt hqp.inst (ls.getFin hl) as₂) (S Rf c) ∧
         ((∀ D ∈ decl.names, NestRel sig ι
             (decl.sortAt hqp.inst (ls.getFin hl)).level.closedValue
-            (fun m _ => levelRel sig ι m) .type .type .plain (.inst D qs ls ps as₁) (Rf D)) →
+            (fun m _ => levelRel sig ι m) .type .plain (.inst D qs ls ps as₁) (Rf D)) →
           (∀ D ∈ decl.names, ValidEqTerm₀ sig ι (.inst D qs ls ps as₁) (.inst D qs ls ps as₂)
             (.sort (decl.sortAt hqp.inst (ls.getFin hl)))) →
           (∀ ts us : Args 0 [] (c.params hqp.inst),
@@ -1168,7 +1255,20 @@ theorem ValidTypeDeclaration.fieldsRel (hd : sig.Distinct) {decl : TypeDeclarati
       (c.fieldsAt hqp.inst (ls.getFin hl) as₁) S'
   refine ⟨S, fun Rf T hT c hc => ?_⟩
   have hF := hv.fieldsAtClosedLevels hqp hl hadm has T hT c hc
-  obtain ⟨S', h₁, h₂⟩ := hF.telRel hd Rf
+  have hdir : ∀ i D, (c.fields hqp.inst).nestAt decl.names i = .direct D →
+      (∃ k, (((decl.blockInstance hqp.inst D (.identity decl.scope)).atLevels
+          fun i => (ls.getFin hl i).closedValue).subst as₁.toSubst).IsTypeOfSort sig
+        (decl.sort hqp.inst).quality k) ∧
+      ∃ k, (((decl.blockInstance hqp.inst D (.identity decl.scope)).atLevels
+          fun i => (ls.getFin hl i).closedValue).subst as₂.toSubst).IsTypeOfSort sig
+        (decl.sort hqp.inst).quality k := fun i D hr => by
+    have hD := Telescope.nestAt_all decl.names (c.fields hqp.inst) i
+    rw [hr] at hD
+    cases hD with
+    | direct hD =>
+      exact ⟨TypeDeclaration.blockInstance_atLevels_subst_isTypeOfSort hdecl hqp hl _ hD,
+        TypeDeclaration.blockInstance_atLevels_subst_isTypeOfSort hdecl hqp hl _ hD⟩
+  obtain ⟨S', h₁, h₂⟩ := hF.telRel hd Rf hdir
   have h₁' := TelRel.fieldsAt_of_atLevels hd h₁
   have h₂' := TelRel.fieldsAt_of_atLevels hd h₂
   have hS : S Rf c = S' := Math.Rel₂.ofGraph_eq h₁' fun _ h' =>
@@ -1179,7 +1279,7 @@ theorem ValidTypeDeclaration.fieldsRel (hd : sig.Distinct) {decl : TypeDeclarati
       (fun x : NestLeaf => NestRel sig ι
         (((decl.sort hqp.inst).atLevels
           fun i => (ls.getFin hl i).closedValue).level.closedValue)
-        (fun m _ => levelRel sig ι m) .type .type .plain x.1 x.2)
+        (fun m _ => levelRel sig ι m) .type .plain x.1 x.2)
       (((c.fields hqp.inst).nestAt decl.names i).map fun D =>
         (((decl.blockInstance hqp.inst D (.identity decl.scope)).atLevels
           fun i => (ls.getFin hl i).closedValue).subst as₁.toSubst, Rf D)) := fun i =>
@@ -1298,7 +1398,7 @@ theorem ValidTypeDeclaration.univRel (hd : sig.Distinct) {decl : TypeDeclaration
               ts.toSubst us.toSubst) ∧
         ∀ fs₁ fs₂, S (DataType.blockRel decl.dataTypes S) c fs₁ fs₂ →
           S (DataType.blockRel decl.dataTypes S) c fs₁ fs₁ := by
-  obtain ⟨S₀, hS₀⟩ := ValidTypeDeclaration.fieldsRel hd hv hqp hl hadm has
+  obtain ⟨S₀, hS₀⟩ := ValidTypeDeclaration.fieldsRel hd hdecl hv hqp hl hadm has
   have ih := levelRel_isPer_lt (ι := ι) hd
     (decl.sortAt hqp.inst (ls.getFin hl)).level.closedValue
   let S : (Name → TermRel) → Constructor decl.sorts decl.grades decl.levels decl.scope →
@@ -1332,7 +1432,7 @@ theorem ValidTypeDeclaration.univRel (hd : sig.Distinct) {decl : TypeDeclaration
     fun T hT c hc => ?_⟩
   have hRf : ∀ D ∈ decl.names, NestRel sig ι
       (decl.sortAt hqp.inst (ls.getFin hl)).level.closedValue
-      (fun m _ => levelRel sig ι m) .type .type .plain (.inst D qs ls ps as₁)
+      (fun m _ => levelRel sig ι m) .type .plain (.inst D qs ls ps as₁)
       ((DataType.blockRel decl.dataTypes S D).computed sig ι) := fun D hD => by
     obtain ⟨T', hT', rfl⟩ := TypeDeclaration.mem_names_of_dataTypes hT hD
     exact .plain (hI _) (hF T' hT')
@@ -1398,7 +1498,7 @@ theorem ValidTypeDeclaration.propRel (hd : sig.Distinct) {decl : TypeDeclaration
               ts.toSubst us.toSubst) ∧
         ∀ fs₁ fs₂, S (DataType.blockTruth decl.dataTypes S) c fs₁ fs₂ →
           S (DataType.blockTruth decl.dataTypes S) c fs₁ fs₁ := by
-  obtain ⟨S₀, hS₀⟩ := ValidTypeDeclaration.fieldsRel hd hv hqp hl hadm has
+  obtain ⟨S₀, hS₀⟩ := ValidTypeDeclaration.fieldsRel hd hdecl hv hqp hl hadm has
   have ih := levelRel_isPer_lt (ι := ι) hd
     (decl.sortAt hqp.inst (ls.getFin hl)).level.closedValue
   let S : (Name → Prop) → Constructor decl.sorts decl.grades decl.levels decl.scope →
@@ -1427,7 +1527,7 @@ theorem ValidTypeDeclaration.propRel (hd : sig.Distinct) {decl : TypeDeclaration
     fun T hT c hc => ?_⟩
   have hRf : ∀ D ∈ decl.names, NestRel sig ι
       (decl.sortAt hqp.inst (ls.getFin hl)).level.closedValue
-      (fun m _ => levelRel sig ι m) .type .type .plain (.inst D qs ls ps as₁)
+      (fun m _ => levelRel sig ι m) .type .plain (.inst D qs ls ps as₁)
       (fun _ _ => DataType.blockTruth decl.dataTypes S D) := fun D hD => by
     obtain ⟨T', hT', rfl⟩ := TypeDeclaration.mem_names_of_dataTypes hT hD
     exact .plain (hI _) (.prop (hP T' hT').1)

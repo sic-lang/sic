@@ -126,13 +126,9 @@ theorem ValidTermΓ.motive_prop {Γ : Scope} {ctx : Context 0 Γ} {A : Term 0 Γ
     (hκ : κ.quality = .prop) {σ : Subst 0 [] Γ} {a : Term 0 []} (hσ : EqSubst sig ι ctx σ σ)
     (ha : ValidEqTerm₀ sig ι a a (A.subst σ)) :
     ComputesToProp sig ι ((C.subst (Subst.lift σ)).subst₀ (Subst₀.single a)) := by
-  obtain ⟨s, l⟩ := κ
-  cases hκ
   rw [Term.subst_lift_single]
-  have hC' := hC.2 _ _ ((EqSubst.var_iff ctx A (Subst.append (n := 1) σ (Subst.closedSingle a))
-    (Subst.append (n := 1) σ (Subst.closedSingle a))).2 ⟨hσ, ha⟩)
-  obtain ⟨w₁, w₂, R, hw₁, -, hR, hw⟩ := hC'.2.sort_inv
-  exact ⟨w₁, hw₁, HasEq.prop_isProp hR hw⟩
+  exact (hC.2 _ _ ((EqSubst.var_iff ctx A (Subst.append (n := 1) σ (Subst.closedSingle a))
+    (Subst.append (n := 1) σ (Subst.closedSingle a))).2 ⟨hσ, ha⟩)).computesToProp hκ
 
 theorem Terms.RecRel.mono {Q Q' : Name → TermRel} :
     (rs : List (Option Name)) → {ts₁ ts₂ : Terms 0 []} →
@@ -146,12 +142,6 @@ theorem Terms.RecRel.mono {Q Q' : Name → TermRel} :
     Terms.RecRel.mono rs (fun D hD => h D (List.mem_cons_of_mem _ hD)) hs
   | [], _, _, _, _ | some _ :: _, .nil, _, _, _ | none :: _, .nil, _, _, _
   | some _ :: _, .cons _ _, .nil, _, _ | none :: _, .cons _ _, .nil, _, _ => trivial
-
-theorem ValidEqTerm₀.prop_any (hd : sig.Distinct) {t u t' u' A : Term 0 []}
-    (h : ValidEqTerm₀ sig ι t u A) (hA : ComputesToProp sig ι A) : ValidEqTerm₀ sig ι t' u' A := by
-  obtain ⟨w, R, hw, hR, hrel⟩ := h.2.2 hA
-  exact ⟨h.1, fun hn => absurd hA hn,
-    fun _ => ⟨w, R, hw, hR, hR.prop_any hd (hA.isProp hd hw) hrel⟩⟩
 
 /-- The closed case of `(rec_≡)`. -/
 theorem ValidEqTerm₀.recursor_block {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
@@ -242,7 +232,7 @@ theorem ValidEqTerm₀.recursor_block {sigT : Signature} {Γ : Scope} {ctx : Con
         (Term.recursorAt r ς χ qs ls₁ ps (as₁.subst τ₁) κ (Cs₁.subst τ₁) (us₁.subst τ₁))
         (Term.recursorAt r ς χ qs ls₂ ps (as₂.subst τ₂) κ (Cs₂.subst τ₂) (us₂.subst τ₂)) D'
         (L D')) →
-      (∀ D', LeafCongr sig ι s (L D').2) →
+      (∀ D', LeafCongr sig ι (L D')) →
       Terms.NestedRel sig ι n s L ((con.fields hqp.inst).nest decl.names)
         (con.fieldsAt hqp.inst (ls₁.getFin hl₁) (as₁.subst τ₁)) ts₁.terms ts₂.terms →
       ∃ v₁ v₂, ValidEqTerm₀ sig ι v₁ v₂ ((C'.subst (Subst.lift τ₁)).subst₀
@@ -326,11 +316,9 @@ theorem ValidEqTerm₀.recursor_block {sigT : Signature} {Γ : Scope} {ctx : Con
             ((hCv j'' T'' C'' hj'' hC'').motive_prop hq hσ₁ (h₁₂.trans h₁₂.symm))
       obtain ⟨v₁, v₂, hb, hr₁, hr₂⟩ := branches_equal σ₁ σ₂ hσ T' hT' con hcon C' hC' ts₁ ts₂
         (by rw [Constructor.fieldsAt_subst]; exact hts) _ .type _ hQ
-        (fun D' a a' b b' h => by
-          rcases h with h | ⟨ha, hb⟩
-          · cases h
-          · exact ⟨fun ⟨v, w, hv, hw, hx⟩ => ⟨v, w, (ha v).1 hv, (hb w).1 hw, hx⟩,
-              fun ⟨v, w, hv, hw, hx⟩ => ⟨v, w, (ha v).2 hv, (hb w).2 hw, hx⟩⟩)
+        (LeafCongr.computed_block hd hdecl hqp hl₁ hs fun _ _ _ h =>
+          have ⟨_, hT'', hD, _⟩ := DataType.blockRel_inv hmono h.1
+          hD ▸ TypeDeclaration.name_mem_names hT'')
         (hnest X T' hT' con hcon _ _ hS)
       obtain ⟨i, j, hi, hj⟩ := TypeDeclaration.exists_cases hT' hcon
       have hca : ValidEqTerm₀ sig ι (.ctor T'.name qs ls₁ ps (as₁.subst σ₁) con.name ts₁.terms)
@@ -405,7 +393,7 @@ theorem ValidEqTerm₀.recursor_block {sigT : Signature} {Γ : Scope} {ctx : Con
           ((hCv j'' T'' C'' hj'' hC'').motive_prop rfl hσ₁ ha₁)
       obtain ⟨v₁, v₂, hb, -, -⟩ := branches_equal σ₁ σ₁ hσ₁ T' hT' con hcon C' hC' ts₁ ts₁
         (by rw [Constructor.fieldsAt_subst]; exact hts) _ .prop _ hQ
-        (fun _ _ _ _ _ _ => Iff.rfl) (hnest B T' hT' con hcon _ _ hfs)
+        (fun _ _ _ _ _ _ _ _ => Iff.rfl) (hnest B T' hT' con hcon _ _ hfs)
       obtain ⟨i, j, hi, hj⟩ := TypeDeclaration.exists_cases hT' hcon
       have hCj := hCv j T' C' hj ((hidx j T' hj) ▸ hC')
       have hca : ValidEqTerm₀ sig ι (.ctor T'.name qs ls₁ ps (as₁.subst σ₁) con.name ts₁.terms) a

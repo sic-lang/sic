@@ -258,7 +258,7 @@ theorem RunNestDesRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P 
         ∀ H o o' a, S₁ H o a → (∀ d ps, Term.LevelEquiv (o d ps) (o' d ps)) → S₂ H o' a
   | .nil, _, _, h', _ => by cases h'; exact fun _ _ _ _ _ _ => trivial
   | .cons (d := d) (ps := ps) (B := B) (ψ := ψ) (ς := ς) (SΘ := SΘ) (RΘ := RΘ) (i := i) hi hν hΘ
-      hRΘ F R hF hR _ hG _, _, _, h', hRs => by
+      hRΘ F R hF hR _ hG _ _, _, _, h', hRs => by
     have ihu : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P) :=
       levelRel_run_unique_lt hd _
     have ihm := levelRel_isPer_lt (ι := ι) hd n
@@ -295,7 +295,7 @@ theorem RunNestDesRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P 
               (fun _ _ => Nest.rel₃_refl (fun _ => ⟨Term.LevelEquiv.refl _, rfl⟩) _))
             (Nesting.lift_rel₃ hRs) H o o' a h₃ e⟩
     | nested _ hν' => exact absurd (hB.eq_plain.1.2 hν) hν'
-  | .nested (d := d) (ps := ps) (B := B) (SΘ := SΘ) (RΘ := RΘ) hi hν hΘ hRΘ R hR _ hG, _, _, h',
+  | .nested (d := d) (ps := ps) (B := B) (SΘ := SΘ) (RΘ := RΘ) hi hν hΘ hRΘ R hR _ hG _, _, _, h',
       hRs => by
     have ihu : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P) :=
       levelRel_run_unique_lt hd _
@@ -333,8 +333,7 @@ theorem RunDesRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : Pr
         ∀ H o o' a, S₁ H o a → (∀ d ps, Term.LevelEquiv (o d ps) (o' d ps)) → S₂ H o' a
   | .nil, _, _, h', _ => by cases h'; exact fun _ _ _ _ _ _ => trivial
   | .cons (d := d) (ps := ps) (ψ := ψ) (ς := ς) (SΘ := SΘ) (RΘ := RΘ) (i := i) hi hΘ hRΘ F R hB
-      hF hR _ hG hrs, _, _,
-      h', hRs => by
+      hF hR _ hG hrs _, _, _, h', hRs => by
     have ihu : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P) :=
       levelRel_run_unique_lt hd _
     have ihm := levelRel_isPer_lt (ι := ι) hd n

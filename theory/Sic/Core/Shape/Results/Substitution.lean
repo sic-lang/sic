@@ -182,7 +182,7 @@ theorem Destructors.shape_substLevels {k' : Nat} (sig : Signature) (D : Name)
     {Γ : Scope} → (ν : Nesting Shape.Motive Γ) → {ns : List Name} → (ds : Destructors k Γ ns) →
       (ds.substLevels ls').shape sig v md ax lookup D @ν = ds.shape sig v md ax lookup D @ν
   | _, _, _, .nil => rfl
-  | _, ν, _, .cons _ _ _ _ B _ ds => by
+  | _, ν, _, .cons _ _ _ _ B _ _ ds => by
     rw [Destructors.substLevels, Destructors.shape, Destructors.shape, Term.shape_substLevels ls' B,
       Destructors.shape_substLevels sig D ls' (Nesting.lift @ν) ds]
 

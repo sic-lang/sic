@@ -217,6 +217,33 @@ def CodataType.blockTruth {j g k : Nat} {Δ : Scope} (Ts : List (CodataType j g 
     (G : (Name → Prop) → CodataType j g k Δ → ObsRel) (D : Name) : Prop :=
   ∃ b : Name → Prop, (∀ T ∈ Ts, b T.name → (G b T).truth) ∧ b D
 
+/-! ## Sort of a Canonical Type
+
+The sort `κ[v]` of a closed canonical type `v` is given by its form and by the signature, without
+the relations, so that the clauses of the graph can ask for the quality of the sort of a type. -/
+
+/-- The closed canonical type `v` is a type of the sort of the quality `s` at the level `n`, by its
+form and the declaration of its type in the signature, as the clauses of `ty(U_n)`, `ty(Ω_n)` and
+`rt(U_n)` read it.
+The level and the quality of a type are read from it and from the signature alone, without the
+relations, so that `Term.IsTypeOfSort.unique` gives them once for all these relations. -/
+inductive Term.IsTypeOfSort (sig : Signature) (v : Term 0 []) : Quality → Nat → Prop where
+  /-- The universe `U_k` or `Ω_k`, a type of `U_{k + 1}`. -/
+  | univ {l : Level 0} {k : Nat} (s : Quality) (hl : l.closedValue = k) (hv : v = .sort ⟨s, l⟩) :
+      Term.IsTypeOfSort sig v .type (k + 1)
+  /-- An instance `D.{s̄; l̄; p̄} ā` of a declared type of the signature, of its sort `κ[T]`. -/
+  | inst {decl : TypeDeclaration} {D : Name} {qs : List Quality} {ls : List (Level 0)}
+      {ps : List Grade} {as : InstanceArgs 0 [] decl.scope} (h : .typeDeclaration decl ∈ sig)
+      (hD : D ∈ decl.names) (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
+      (hl : ls.length = decl.levels)
+      (hv : v = .inst D qs ls ps as) :
+      Term.IsTypeOfSort sig v
+        (decl.sortAt hqp.inst (ls.getFin hl)).quality
+        (decl.sortAt hqp.inst (ls.getFin hl)).level.closedValue
+  /-- An equality `t ∼.{s; l}_A u`, a proposition of `Ω_⟦l⟧`. -/
+  | equality (s : Quality) {l : Level 0} {A t u : Term 0 []} (hv : v = .equality s l A t u) :
+      Term.IsTypeOfSort sig v .prop l.closedValue
+
 /-! ## Graph of the Sorts
 
 The graph gives, at the level `n`, the types, the propositions, the telescopes, the destructors and
@@ -375,7 +402,7 @@ inductive TelRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Leve
   RFC: `\mathsf{ty}_{\Theta\lambda}` -/
   | nested {s : Quality} {rs : Nat → Nest NestLeaf} {q : Grade} {p : Parameter}
       {ps : List Parameter} {A : Term 0 []} {Θ : Telescope 0 [.var] ps} {F : TermRel}
-      (hrs : rs 0 ≠ .plain) (hF : NestRel sig ι n below s s (rs 0) A F) (G : FieldsRel)
+      (hrs : rs 0 ≠ .plain) (hF : NestRel sig ι n below s (rs 0) A F) (G : FieldsRel)
       (hG : ∀ a, TelRel sig ι n below s (fun i => rs (i + 1)) (Θ.subst₀ (Subst₀.single a)) G) :
       TelRel sig ι n below s rs (.cons q p A Θ) (FieldsRel.cons F fun _ => G)
 
@@ -398,42 +425,47 @@ inductive DesRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Leve
   RFC: `\mathsf{ty}_{\bar d\varepsilon}` -/
   | nil {s : Quality} {rs : Nat → Option TermRel} {Γ : Scope} {θ : Subst 0 [] Γ} :
       DesRel sig ι n below s rs .nil @θ fun _ _ => True
-  /-- `(ty_d̄|)`: a destructor `d : (Θ ⊢ B ◀ ψ)` that is not recursive, whose arguments `Θ[θ]` are a
-  telescope in `U_n` and whose result type `B[θ, t̄]` computes, at equal arguments `t̄`, to a type
-  of a sort that `s_n` bounds, followed by destructors in the sort for each abstraction for `d`.
+  /-- `(ty_d̄|)`: a destructor `d : (Θ ⊢ B : κ_B ◀ ψ)` that is not recursive, whose arguments `Θ[θ]`
+  are a telescope in `U_n` and whose result type `B[θ, t̄]` computes, at equal arguments `t̄`, to
+  types of sorts of exactly the quality of `κ_B`, which the sort of this quality at the level `n`
+  bounds, a quality that `s` bounds, followed by destructors in the sort for each abstraction for
+  `d`.
   RFC: `\mathsf{ty}_{\bar d|}` -/
   | cons {s : Quality} {rs : Nat → Option TermRel} {Γ : Scope} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q : Grade}
       {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
-      {ς : Grade}
+      {κ : Universe 0} {ς : Grade}
       {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {θ : Subst 0 [] Γ} {SΘ : FieldsRel}
       (hΘ : TelRel sig ι n below .type (fun _ => .plain) (Θ.subst θ) SΘ) (F : Terms 0 [] → TermRel)
       (hB : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms →
         ∃ v, Computesι sig ι (B.subst (Subst.append θ ts.toSubst)) v)
       (hF : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms → ∀ v,
         Computesι sig ι (B.subst (Subst.append θ ts.toSubst)) v →
-        FieldRel sig ι n below s v (F ts.terms))
+        FieldRel sig ι n below κ.quality v (F ts.terms)) (hκ : κ.quality ≤ s)
       (hBresp : ∀ ts us, SΘ ts us → ∀ t u, F ts t u ↔ F us t u)
       (G : Term 0 (Scope.extend [] ps.length) → ObsRel)
       (hG : ∀ f, AbstractionRel SΘ F f f →
         DesRel sig ι n below s (fun i => rs (i + 1)) ds (Subst.snoc θ f) (G f))
       (hresp : ∀ f₁ f₂, AbstractionRel SΘ F f₁ f₂ → ∀ o₁ o₂, G f₁ o₁ o₂ ↔ G f₂ o₁ o₂)
-      (hrs : rs 0 = none) :
-      DesRel sig ι n below s rs (.cons (d := d) p q ς Θ B ψ ds) @θ fun o₁ o₂ =>
+      (hrs : rs 0 = none)
+      (hκB : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms → ∀ v,
+        Computesι sig ι (B.subst (Subst.append θ ts.toSubst)) v →
+          ∃ k, v.IsTypeOfSort sig κ.quality k) :
+      DesRel sig ι n below s rs (.cons (d := d) p q ς Θ B κ ψ ds) @θ fun o₁ o₂ =>
         AbstractionRel SΘ F (o₁ d ps) (o₂ d ps) ∧ G (o₁ d ps) o₁ o₂
-  /-- `(ty_d̄rec)`: a recursive destructor `d : (Θ ⊢ B ◀ ψ)`, whose arguments `Θ[θ]` are a telescope
-  in `U_n` and whose results are equal by the relation that `rs` gives it, followed by destructors
-  in the sort that do not depend on `d`.
+  /-- `(ty_d̄rec)`: a recursive destructor `d : (Θ ⊢ B : κ_B ◀ ψ)`, whose arguments `Θ[θ]` are a
+  telescope in `U_n` and whose results are equal by the relation that `rs` gives it, followed by
+  destructors in the sort that do not depend on `d`.
   RFC: `\mathsf{ty}_{\bar d\mathsf{rec}}` -/
   | recursive {s : Quality} {rs : Nat → Option TermRel} {Γ : Scope} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q : Grade}
       {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
-      {ς : Grade}
+      {κ : Universe 0} {ς : Grade}
       {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {θ : Subst 0 [] Γ} {SΘ : FieldsRel}
       {R : TermRel} (hrs : rs 0 = some R)
       (hΘ : TelRel sig ι n below .type (fun _ => .plain) (Θ.subst θ) SΘ) (G : ObsRel)
       (hG : ∀ f, DesRel sig ι n below s (fun i => rs (i + 1)) ds (Subst.snoc θ f) G) :
-      DesRel sig ι n below s rs (.cons (d := d) p q ς Θ B ψ ds) @θ fun o₁ o₂ =>
+      DesRel sig ι n below s rs (.cons (d := d) p q ς Θ B κ ψ ds) @θ fun o₁ o₂ =>
         AbstractionRel SΘ (fun _ => R) (o₁ d ps) (o₂ d ps) ∧ G o₁ o₂
 
 /--
@@ -466,24 +498,21 @@ inductive FieldRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Le
 quality `s` at the level `n` bounds, whose closed terms are equal by `F`, where the nesting gives,
 at each of its positions, the closed instance of a type of a block and the relation of its terms,
 given rather than computed.
-The types that the positions hold are those of one block, of sorts of one quality `sT`, which the
-Lean carries beside `s`, rather than reading the sort `κ[T]` of each of them in the signature, so
-that the pairs at the positions stay any closed terms and any relations.
 -/
 inductive NestRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : LevelRel.Below n) :
-    Quality → Quality → Nest NestLeaf → Term 0 [] → TermRel → Prop where
+    Quality → Nest NestLeaf → Term 0 [] → TermRel → Prop where
   /-- `(ty_λ⊥)`: a type without position, which computes to a type of a sort that `s_n` bounds.
   RFC: `\mathsf{ty}_{\lambda\bot}` -/
-  | plain {sT s : Quality} {A v : Term 0 []} {F : TermRel} (hA : Computesι sig ι A v)
-      (hF : FieldRel sig ι n below s v F) : NestRel sig ι n below sT s .plain A F
-  /-- `(ty_λT)`: the instance `T` of a type of the block, of a sort of the quality `s`, whose terms
-  are equal by the relation `R` that the nesting gives it.
+  | plain {s : Quality} {A v : Term 0 []} {F : TermRel} (hA : Computesι sig ι A v)
+      (hF : FieldRel sig ι n below s v F) : NestRel sig ι n below s .plain A F
+  /-- `(ty_λT)`: the instance `T` of a type of the block, whose sort `κ[T]`, read in the signature,
+  is of the quality `s`, and whose terms are equal by the relation `R` that the nesting gives it.
   The levels of the RFC are equal when their values are, so that the type is `T` up to the values of
   its levels.
   RFC: `\mathsf{ty}_{\lambda T}` -/
-  | direct {sT s : Quality} {T A : Term 0 []} {R : TermRel} (hs : s = sT)
+  | direct {s : Quality} {T A : Term 0 []} {R : TermRel} (hs : ∃ k, T.IsTypeOfSort sig s k)
       (hA : Term.LevelEquiv T A) :
-      NestRel sig ι n below sT s (.direct (T, R)) A R
+      NestRel sig ι n below s (.direct (T, R)) A R
   /-- `(ty_λD)`: an instance of a codata type of the signature in a universe that `U_n` bounds, none
   of whose destructors is recursive, whose destructors are in `U_n` at its arguments, read at their
   nestings `λ̄`, and whose canonical terms are equal by `(eq_d)`, since no relation of the block
@@ -494,7 +523,7 @@ inductive NestRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
   The clause reads the destructors of the type alone, and not those of the other types of its block,
   which need not be strictly positive in the parameters whose arguments have positions.
   RFC: `\mathsf{ty}_{\lambda D}` -/
-  | codata {sT s : Quality} {decl : TypeDeclaration} {D : Name}
+  | codata {s : Quality} {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}
       {A : Term 0 []} {νs : List (Nest NestLeaf)}
@@ -505,14 +534,14 @@ inductive NestRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
       (hn : (decl.sortAt hqp.inst (ls.getFin hl)).level.closedValue ≤ n)
       (hrec : ∀ r ∈ (T.body hqp.inst).recursion decl.names, r = none)
       (S : ObsRel)
-      (hS : NestDesRel sig ι n below sT .type (Nesting.ofArgs νs)
+      (hS : NestDesRel sig ι n below .type (Nesting.ofArgs νs)
         ((T.body hqp.inst).substLevels (ls.getFin hl)) as.toSubst S) :
-      NestRel sig ι n below sT s (.inst νs) A ((corecRel D S).computed sig ι)
+      NestRel sig ι n below s (.inst νs) A ((corecRel D S).computed sig ι)
   /-- `(ty_λDΩ)`: an instance of a codata type of the signature in a universe of propositions that
   `Ω_n` bounds, none of whose destructors is recursive, whose destructors are in `Ω_n` at its
   arguments, read at their nestings `λ̄`, and whose truth is `(true_d)`.
   RFC: `\mathsf{ty}_{\lambda D\Omega}` -/
-  | codataProp {sT s : Quality} {decl : TypeDeclaration} {D : Name}
+  | codataProp {s : Quality} {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}
       {A : Term 0 []} {νs : List (Nest NestLeaf)}
@@ -523,9 +552,9 @@ inductive NestRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
       (hn : (decl.sortAt hqp.inst (ls.getFin hl)).level.closedValue ≤ n)
       (hrec : ∀ r ∈ (T.body hqp.inst).recursion decl.names, r = none)
       (S : ObsRel)
-      (hS : NestDesRel sig ι n below sT .prop (Nesting.ofArgs νs)
+      (hS : NestDesRel sig ι n below .prop (Nesting.ofArgs νs)
         ((T.body hqp.inst).substLevels (ls.getFin hl)) as.toSubst S) :
-      NestRel sig ι n below sT s (.inst νs) A fun _ _ => S.truth
+      NestRel sig ι n below s (.inst νs) A fun _ _ => S.truth
 
 /--
 `ty(s_n)[Λ]` for the destructors: the destructors `d̄`, none of which is recursive, at the closed
@@ -536,53 +565,61 @@ The destructors after a destructor whose result has a position do not depend on 
 recursive destructor, since the relations given at the positions are any relations: an abstraction
 that the equality of the result relates to another need not be related to itself, and the
 destructors after it would have no equality at it.
-The quality `sT` is that of the sorts of the types that the positions hold, as for the types.
 -/
 inductive NestDesRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : LevelRel.Below n) :
-    Quality → Quality → {Γ : Scope} → Nesting NestLeaf Γ → {ns : List Name} → Destructors 0 Γ ns →
+    Quality → {Γ : Scope} → Nesting NestLeaf Γ → {ns : List Name} → Destructors 0 Γ ns →
       Subst 0 [] Γ → ObsRel → Prop where
   /-- `(ty_λε)`: no destructor.
   RFC: `\mathsf{ty}_{\lambda\varepsilon}` -/
-  | nil {sT s : Quality} {Γ : Scope} {ν : Nesting NestLeaf Γ} {θ : Subst 0 [] Γ} :
-      NestDesRel sig ι n below sT s @ν .nil @θ fun _ _ => True
-  /-- `(ty_λ|)`: a destructor `d : (Θ ⊢ B ◀ ψ)` whose result has no position, whose arguments `Θ[θ]`
-  are a telescope in `U_n` and whose result type `B[θ, t̄]` is, at equal arguments `t̄`, a type of a
-  sort that `s_n` bounds, followed by destructors in the sort for each abstraction for `d`.
+  | nil {s : Quality} {Γ : Scope} {ν : Nesting NestLeaf Γ} {θ : Subst 0 [] Γ} :
+      NestDesRel sig ι n below s @ν .nil @θ fun _ _ => True
+  /-- `(ty_λ|)`: a destructor `d : (Θ ⊢ B : κ_B ◀ ψ)` whose result has no position, whose arguments
+  `Θ[θ]` are a telescope in `U_n` and whose result type `B[θ, t̄]` computes, at equal arguments
+  `t̄`, to types of sorts of exactly the quality of `κ_B`, which the sort of this quality at the
+  level `n` bounds, a quality that `s` bounds, followed by destructors in the sort for each
+  abstraction for `d`.
   RFC: `\mathsf{ty}_{\lambda|}` -/
-  | cons {sT s : Quality} {Γ : Scope} {ν : Nesting NestLeaf Γ} {d : Name} {ns : List Name}
+  | cons {s : Quality} {Γ : Scope} {ν : Nesting NestLeaf Γ} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q : Grade}
       {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
-      {ς : Grade}
+      {κ : Universe 0} {ς : Grade}
       {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {θ : Subst 0 [] Γ} {SΘ : FieldsRel}
       (hν : B.nest (fun _ => none) (Nesting.liftN ps.length @ν) = .plain)
       (hΘ : TelRel sig ι n below .type (fun _ => .plain) (Θ.subst θ) SΘ) (F : Terms 0 [] → TermRel)
       (hF : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms →
-        NestRel sig ι n below sT s .plain (B.subst (Subst.append θ ts.toSubst)) (F ts.terms))
+        NestRel sig ι n below κ.quality .plain (B.subst (Subst.append θ ts.toSubst))
+          (F ts.terms)) (hκ : κ.quality ≤ s)
       (hBresp : ∀ ts us, SΘ ts us → ∀ t u, F ts t u ↔ F us t u)
       (G : Term 0 (Scope.extend [] ps.length) → ObsRel)
       (hG : ∀ f, AbstractionRel SΘ F f f →
-        NestDesRel sig ι n below sT s (Nesting.lift @ν) ds (Subst.snoc θ f) (G f))
-      (hresp : ∀ f₁ f₂, AbstractionRel SΘ F f₁ f₂ → ∀ o₁ o₂, G f₁ o₁ o₂ ↔ G f₂ o₁ o₂) :
-      NestDesRel sig ι n below sT s @ν (.cons (d := d) p q ς Θ B ψ ds) @θ fun o₁ o₂ =>
+        NestDesRel sig ι n below s (Nesting.lift @ν) ds (Subst.snoc θ f) (G f))
+      (hresp : ∀ f₁ f₂, AbstractionRel SΘ F f₁ f₂ → ∀ o₁ o₂, G f₁ o₁ o₂ ↔ G f₂ o₁ o₂)
+      (hκB : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms → ∀ v,
+        Computesι sig ι (B.subst (Subst.append θ ts.toSubst)) v →
+          ∃ k, v.IsTypeOfSort sig κ.quality k) :
+      NestDesRel sig ι n below s @ν (.cons (d := d) p q ς Θ B κ ψ ds) @θ fun o₁ o₂ =>
         AbstractionRel SΘ F (o₁ d ps) (o₂ d ps) ∧ G (o₁ d ps) o₁ o₂
-  /-- `(ty_λ|λ)`: a destructor `d : (Θ ⊢ B ◀ ψ)` whose result has a position, whose arguments `Θ[θ]`
-  are a telescope in `U_n` and whose result type `B[θ, t̄]` is, at equal arguments `t̄` and at the
-  nesting of `B`, a type of a sort that `s_n` bounds, followed by destructors in the sort that do
-  not depend on `d`.
+  /-- `(ty_λ|λ)`: a destructor `d : (Θ ⊢ B : κ_B ◀ ψ)` whose result has a position, whose arguments
+  `Θ[θ]` are a telescope in `U_n` and whose result type `B[θ, t̄]` is, at equal arguments `t̄`, a
+  type whose sort `κ[B[θ, t̄]]`, read in the signature, is of the quality of `κ_B`, and, at the
+  nesting of `B`, a type of a sort that the sort of the quality of `κ_B` at the level `n` bounds, a
+  quality that `s` bounds, followed by destructors in the sort that do not depend on `d`.
   RFC: `\mathsf{ty}_{\lambda|\lambda}` -/
-  | nested {sT s : Quality} {Γ : Scope} {ν : Nesting NestLeaf Γ} {d : Name} {ns : List Name}
+  | nested {s : Quality} {Γ : Scope} {ν : Nesting NestLeaf Γ} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q : Grade}
       {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
-      {ς : Grade}
+      {κ : Universe 0} {ς : Grade}
       {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {θ : Subst 0 [] Γ} {SΘ : FieldsRel}
       (hν : B.nest (fun _ => none) (Nesting.liftN ps.length @ν) ≠ .plain)
       (hΘ : TelRel sig ι n below .type (fun _ => .plain) (Θ.subst θ) SΘ) (F : Terms 0 [] → TermRel)
       (hF : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms →
-        NestRel sig ι n below sT s (B.nest (fun _ => none) (Nesting.liftN ps.length @ν))
-          (B.subst (Subst.append θ ts.toSubst)) (F ts.terms))
+        NestRel sig ι n below κ.quality (B.nest (fun _ => none) (Nesting.liftN ps.length @ν))
+          (B.subst (Subst.append θ ts.toSubst)) (F ts.terms)) (hκ : κ.quality ≤ s)
       (hBresp : ∀ ts us, SΘ ts us → ∀ t u, F ts t u ↔ F us t u) (G : ObsRel)
-      (hG : ∀ f, NestDesRel sig ι n below sT s (Nesting.lift @ν) ds (Subst.snoc θ f) G) :
-      NestDesRel sig ι n below sT s @ν (.cons (d := d) p q ς Θ B ψ ds) @θ fun o₁ o₂ =>
+      (hG : ∀ f, NestDesRel sig ι n below s (Nesting.lift @ν) ds (Subst.snoc θ f) G)
+      (hκB : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms →
+        ∃ k, (B.subst (Subst.append θ ts.toSubst)).IsTypeOfSort sig κ.quality k) :
+      NestDesRel sig ι n below s @ν (.cons (d := d) p q ς Θ B κ ψ ds) @θ fun o₁ o₂ =>
         AbstractionRel SΘ F (o₁ d ps) (o₂ d ps) ∧ G o₁ o₂
 
 end

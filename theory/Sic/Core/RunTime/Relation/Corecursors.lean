@@ -123,6 +123,10 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
       (ψ : ResultOwnership Grade ps₁.length), decl.codataCases[i]? = some (j, T', d) →
       (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ → δ ≤ᶜ p ·ᶜ δs i)
+    (hpropd : ∀ T' ∈ decl.codataTypes, ∀ {d : Name} {p q ς : Grade} {ps₁ : List Parameter}
+      {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁} {B : Term decl.levels (Ξ.extend ps₁.length)}
+      {ψ : ResultOwnership Grade ps₁.length} (hpos : (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ),
+      hpos.sort.quality = .prop → p.mode ≠ .oneOne)
     {σ : Subst 0 [] Γ} {H : Heap} {E V : List Nat} (hσ : EqSubst sig ι ctx σ σ)
     (hEV : H.Binds E V) (hE : RunsAsSubst sig ι P H ctx δ σ V) {j : Nat}
     {T' : CodataType decl.sorts decl.grades decl.levels decl.scope} {ps'' : List Parameter}
@@ -224,21 +228,26 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       refine RunDesRel.of_obs hd Lρ (T₂.body I) (rs := (T₂.body I).recursionAt decl.names)
         (hv.destructorsAtClosedLevels hqp hl hadm hasσ T₂ hT₁) (fun i hi => by rw [hi]; rfl)
         (fun i D' hi => by rw [hi]; exact ⟨_, rfl⟩) hSρ ?_ ?_
-      · intro d p q ς ps' Ξ Θ B ψ hpos ts₂ us₂ hτ hr0
+      · intro d p q ς ps' Ξ Θ B ψ hpos ts₂ us₂ hτ hr0 hcp
         obtain ⟨i, g, hi, hg⟩ := hcase hpos
         have hτ' := (EqSubst.substLevels_iff_atLevels L Θ (Subst.LevelEquiv.refl _)).2 hτ
         have hb := ValidEqTerm₀.corecBranch hpos
           (hgv.2 i j₁ T₂ d ps₁ S₁ p q ς ps' Ξ Θ B ψ g g hi hS₁ hpos hg hg) hσ hts₁ hτ'
-        have hred₁ := Red.beta_corec (ι := ι) hd h₀ hqp hl hi hpos hg σ ts₁ ts₂
-          (D' := T₂.name) (qs' := qs) (ls' := ls) (ps'' := ps) (as' := as.subst σ) (as := as)
-          (Ss := Ss) (r := r)
-        have hred₂ := Red.beta_corec (ι := ι) hd h₀ hqp hl hi hpos hg σ ts₁ us₂
-          (D' := T₂.name) (qs' := qs) (ls' := ls) (ps'' := ps) (as' := as.subst σ) (as := as)
-          (Ss := Ss) (r := r)
         have hbn : B.blockName decl.names = none := by
           rw [← hpos.recursionAt_index]
           exact hr0
         simp only [Term.branchResult, hbn] at hb
+        cases hq : hpos.sort.quality with
+        | prop =>
+          exact (hb.levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _)
+            (Term.closedValues_levelEquiv L B (Subst.LevelEquiv.refl _))).prop_any hd (hcp hq)
+        | type => ?_
+        have hred₁ := Red.beta_corec (ι := ι) hd h₀ hqp hl hi hpos hq hg σ ts₁ ts₂
+          (D' := T₂.name) (qs' := qs) (ls' := ls) (ps'' := ps) (as' := as.subst σ) (as := as)
+          (Ss := Ss) (r := r)
+        have hred₂ := Red.beta_corec (ι := ι) hd h₀ hqp hl hi hpos hq hg σ ts₁ us₂
+          (D' := T₂.name) (qs' := qs) (ls' := ls) (ps'' := ps) (as' := as.subst σ) (as := as)
+          (Ss := Ss) (r := r)
         simp only [Term.observed, hbn] at hred₁ hred₂
         rw [Term.observation_subst_args, Term.observation_subst_args]
         exact (((ValidEqTerm₀.red_iff hd hred₂).2
@@ -362,7 +371,13 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
         have hclo : H₂[b]? =
             some (.corec m E₁ (Ps.rename g₁) (ps₁.map fun p => (r * p.usage).run) ϱs₁ bs₁) :=
           hH₂.getElem? hb
-        have hred := Red.beta_corec (ι := ι) hd h₀ hqp hl hi hpos hg σ ts₁ ts₂
+        have hsd : hpos.sort.quality = .type := by
+          cases hsd : hpos.sort.quality with
+          | type => rfl
+          | prop =>
+            exact absurd ((by decide : ∀ p : Grade, p ∉ Mode.oneOne.erased → p.mode = .oneOne) p
+              hpr) (hpropd T₂ hT₁ hpos hsd)
+        have hred := Red.beta_corec (ι := ι) hd h₀ hqp hl hi hpos hsd hg σ ts₁ ts₂
           (D' := T₂.name) (qs' := qs) (ls' := ls) (ps'' := ps) (as' := as.subst σ) (as := as)
           (Ss := Ss) (r := r)
         have hrn := hpos.resultName decl.names (hd.destructors_nodup h₀)
@@ -473,7 +488,11 @@ theorem RunValidRen.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name
     (hδ : ∀ i j T' d (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
       (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
       (ψ : ResultOwnership Grade ps₁.length), decl.codataCases[i]? = some (j, T', d) →
-      (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ → δ ≤ᶜ p ·ᶜ δs i) :
+      (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ → δ ≤ᶜ p ·ᶜ δs i)
+    (hpropd : ∀ T' ∈ decl.codataTypes, ∀ {d : Name} {p q ς : Grade} {ps₁ : List Parameter}
+      {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁} {B : Term decl.levels (Ξ.extend ps₁.length)}
+      {ψ : ResultOwnership Grade ps₁.length} (hpos : (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ),
+      hpos.sort.quality = .prop → p.mode ≠ .oneOne) :
     RunValidRen sig ι P hΓ ctx ((r ·ᶜ γ) +ᶜ δ) (.corec r D qs ls ps as ss.terms Ss gs)
       (.inst D qs ls ps as) := by
   intro ϖ₀ σ H E V hσ hEV hE _ g E' hg
@@ -528,7 +547,7 @@ theorem RunValidRen.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name
     rw [Term.erase, hst]
     exact hev'
   · rw [Term.corec_subst]
-    exact RunsAs.corec hd h hv hqp hl hadm has hpre hSs hgv hgr hδ hσ
+    exact RunsAs.corec hd h hv hqp hl hadm has hpre hSs hgv hgr hδ hpropd hσ
       ((hEV.mono hH').mono (List.prefix_append _ _))
       ((hEδ.mono hd hH').mono hd (List.prefix_append _ _)) hh hS (hss.2 σ σ hσ)
       (hbs.mono hd (List.prefix_append _ _)) hg (by simp)

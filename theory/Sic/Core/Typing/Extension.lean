@@ -8,8 +8,9 @@ import Sic.Core.Typing.Induction
 /-!
 # Typing Along the Signatures
 
-This module proves that the judgments in a context of annex 15 of RFC 36, and the judgment of the
-destructors of a block, hold in every well-formed signature that has the entries of theirs.
+This module proves that the judgments in a context of annex 15 of RFC 36, and the judgments of the
+fields and of the destructors of a block, hold in every well-formed signature that has the entries
+of theirs.
 The typing reads its signature only by the entries that it has, the constants, the declared types,
 the data types, the codata types and the prelude, so that a signature with more entries gives the
 same premises, and the rule of the empty context is the only one that asks that the signature be
@@ -30,8 +31,8 @@ namespace Sic.Core
 
 open Sic.Grading
 
-/-- The judgments in a context, and the judgment of the destructors of a block, hold in every
-well-formed signature that has the entries of theirs.
+/-- The judgments in a context, and the judgments of the fields and of the destructors of a block,
+hold in every well-formed signature that has the entries of theirs.
 
 ADE: [`defn-wk′`][ADE], in `Definition/Typed/Weakening/Definition.agda`.
 
@@ -101,6 +102,14 @@ structure StableUnderExtension : Prop where
   eqTelescope : ∀ {sig sig' : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter}
     {ctx : Context k Γ} {Θ₁ Θ₂ : Telescope k Γ ps} {κ : Universe k},
     sig ⊆ sig' → WfSig sig' → EqTelescope sig ctx Θ₁ Θ₂ κ → EqTelescope sig' ctx Θ₁ Θ₂ κ
+  /-- The fields of a constructor of a block in a sort are in this sort in a signature with more
+  entries.
+  RFC: `\mathsf{ext}_\vdash.\mathsf{fields}` -/
+  wfFields : ∀ {sig sig' : Signature} {decl : TypeDeclaration}
+    {ι : Instance decl.sorts decl.grades} {Γ : Scope} {as : InstanceArgs decl.levels Γ decl.scope}
+    {ctx : Context decl.levels Γ} {ps : List Parameter} {Θ : Telescope decl.levels Γ ps}
+    {κ : Universe decl.levels},
+    sig ⊆ sig' → WfSig sig' → WfFields sig decl ι as ctx Θ κ → WfFields sig' decl ι as ctx Θ κ
   /-- The destructors of a codata type in a sort are in this sort in a signature with more entries.
   RFC: `\mathsf{ext}_\vdash.\bar d` -/
   wfDestructors : ∀ {sig sig' : Signature} {decl : TypeDeclaration}
@@ -110,8 +119,8 @@ structure StableUnderExtension : Prop where
     sig ⊆ sig' → WfSig sig' → WfDestructors sig decl ι @ν as ctx ds κ →
       WfDestructors sig' decl ι @ν as ctx ds κ
 
-/-- The judgments in a context, and the judgment of the destructors of a block, hold in every
-well-formed signature that has the entries of theirs.
+/-- The judgments in a context, and the judgments of the fields and of the destructors of a block,
+hold in every well-formed signature that has the entries of theirs.
 RFC: `\mathsf{ext}_\vdash.\Gamma`
 RFC: `\mathsf{ext}_\vdash.A`
 RFC: `\mathsf{ext}_\vdash.A_\equiv`
@@ -124,6 +133,7 @@ RFC: `\mathsf{ext}_\vdash.\bar a_\equiv`
 RFC: `\mathsf{ext}_\vdash.\Theta`
 RFC: `\mathsf{ext}_\vdash.\Theta_{\bar\kappa}`
 RFC: `\mathsf{ext}_\vdash.\Theta_\equiv`
+RFC: `\mathsf{ext}_\vdash.\mathsf{fields}`
 RFC: `\mathsf{ext}_\vdash.\bar d`
 
 ADE: [`defn-wk′`][ADE], in `Definition/Typed/Weakening/Definition.agda`.
@@ -158,6 +168,8 @@ theorem stableUnderExtension : StableUnderExtension := by
         WfTelescopeSorts sig' ctx Θ κs l)
       (eqTelescope := fun sig {k Γ ps} ctx Θ₁ Θ₂ κ _ => ∀ {sig'}, sig ⊆ sig' → WfSig sig' →
         EqTelescope sig' ctx Θ₁ Θ₂ κ)
+      (wfFields := fun sig decl ι {Γ} as ctx {ps} Θ κ _ => ∀ {sig'}, sig ⊆ sig' → WfSig sig' →
+        WfFields sig' decl ι as ctx Θ κ)
       (wfDestructors := fun sig decl ι {Γ ns} ν as ctx ds κ _ => ∀ {sig'}, sig ⊆ sig' → WfSig sig' →
         WfDestructors sig' decl ι @ν as ctx ds κ) from
     ⟨fun hs hw h => H.wfCtx h hs hw, fun hs hw h => H.wfType h hs hw,
@@ -166,7 +178,7 @@ theorem stableUnderExtension : StableUnderExtension := by
       fun hs hw h => H.eqArgs h hs hw, fun hs hw h => H.hasInstanceArgs h hs hw,
       fun hs hw h => H.eqInstanceArgs h hs hw, fun hs hw h => H.wfTelescope h hs hw,
       fun hs hw h => H.wfTelescopeSorts h hs hw, fun hs hw h => H.eqTelescope h hs hw,
-      fun hs hw h => H.wfDestructors h hs hw⟩
+      fun hs hw h => H.wfFields h hs hw, fun hs hw h => H.wfDestructors h hs hw⟩
   apply Derivations.induction
   case wfCtx_empty => exact fun h h_ih => fun hs hw => .empty hw
   case wfCtx_var => exact fun h h_ih => fun hs hw => .var (h_ih hs hw)
@@ -369,6 +381,17 @@ theorem stableUnderExtension : StableUnderExtension := by
   case eqTelescope_cons =>
     exact fun hA hκ hΘ hp hA_ih hΘ_ih => fun hs hw =>
       .cons (hA_ih hs hw) hκ (hΘ_ih hs hw) hp
+  case wfFields_nil => exact fun hctx hctx_ih => fun hs hw => .nil (hctx_ih hs hw)
+  case wfFields_cons =>
+    exact fun hn hA hκ hΘ hp hA_ih hΘ_ih => fun hs hw =>
+      .cons hn (hA_ih hs hw) hκ (hΘ_ih hs hw) hp
+  case wfFields_recursive =>
+    exact fun hD hΘ hp hΘ_ih => fun hs hw => .recursive hD (hΘ_ih hs hw) hp
+  case wfFields_nested =>
+    exact fun hn hA₀ hκ hq hpos hpre hΘ hp hA₀_ih hΘ_ih => fun hs hw =>
+      .nested hn (hA₀_ih hs hw) hκ hq
+        (fun z => (hpos z).mono fun _ _ => Signature.PositiveIn.mono hs)
+        (fun e he => hs (hpre e he)) (hΘ_ih hs hw) hp
   case wfDestructors_nil => exact fun hctx hctx_ih => fun hs hw => .nil (hctx_ih hs hw)
   case wfDestructors_cons =>
     exact fun hn hν hΘ hB hκ hp hds hΘ_ih hB_ih hds_ih => fun hs hw =>

@@ -172,7 +172,7 @@ theorem Destructors.rename_rename_of : {Γ Δ Ξ : Scope} → {ns : List Name} �
     {α₂ : Ren Δ Ξ} → {α₃ : Ren Γ Ξ} → (∀ {a} (x : Var Ξ a), α₁ (α₂ x) = α₃ x) →
       (ds : Destructors k Ξ ns) → (ds.rename α₂).rename α₁ = ds.rename α₃
   | _, _, _, _, _, _, _, _, .nil => rfl
-  | _, _, _, _, _, _, _, h, .cons p q ς Θ B ψ ds => by
+  | _, _, _, _, _, _, _, h, .cons p q ς Θ B _ ψ ds => by
     rw [Destructors.rename, Destructors.rename, Destructors.rename, Telescope.rename_rename_of h Θ,
       Term.rename_rename_of (Ren.liftN_comp_of _ h) B,
       Destructors.rename_rename_of (Ren.lift_comp_of h) ds]

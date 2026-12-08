@@ -146,17 +146,17 @@ inductive Destructors.Positive (marks : Name → Nat → Prop) :
   RFC: `\oplus_{\bar d|}` -/
   | cons {Γ : Scope} {e : Scope.Entry} {x : Var Γ e} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q ς : Grade} {Θ : Telescope k Γ ps}
-      {B : Term k (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
+      {B : Term k (Γ.extend ps.length)} {κ : Universe k} {ψ : ResultOwnership Grade ps.length}
       {ds : Destructors k (.secondOrder ps ψ :: Γ) ns} (hΘ : Θ.Avoids x)
       (hB : Term.Positive marks (x.weakenN ps.length) B)
       (hds : Destructors.Positive marks (.succ x) ds) :
-      Destructors.Positive marks x (.cons (d := d) p q ς Θ B ψ ds)
+      Destructors.Positive marks x (.cons (d := d) p q ς Θ B κ ψ ds)
 
 theorem Destructors.Positive.cons_inv {marks : Name → Nat → Prop} {Γ : Scope} {e : Scope.Entry}
     {x : Var Γ e} {d : Name} {ns : List Name} {ps : List Parameter} {p q ς : Grade}
-    {Θ : Telescope k Γ ps} {B : Term k (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
-    {ds : Destructors k (.secondOrder ps ψ :: Γ) ns}
-    (h : Destructors.Positive marks x (.cons (d := d) p q ς Θ B ψ ds)) :
+    {Θ : Telescope k Γ ps} {B : Term k (Γ.extend ps.length)} {κ : Universe k}
+    {ψ : ResultOwnership Grade ps.length} {ds : Destructors k (.secondOrder ps ψ :: Γ) ns}
+    (h : Destructors.Positive marks x (.cons (d := d) p q ς Θ B κ ψ ds)) :
     Θ.Avoids x ∧ Term.Positive marks (x.weakenN ps.length) B ∧
       Destructors.Positive marks (.succ x) ds := by
   cases h with
@@ -183,5 +183,36 @@ def Signature.PositiveIn (sig : Signature) (decl : TypeDeclaration) (D : Name) (
     ∃ (decl' : TypeDeclaration) (T : CodataType decl'.sorts decl'.grades decl'.levels decl'.scope),
       sig.HasCodataType D decl' T ∧ T.positive i ∧
         ∀ I, ∀ r ∈ (T.body I).recursion decl'.names, r = none
+
+/-! ## Monotonicity
+
+The strict positivity holds for all marks that hold where the marks that it reads do, such as those
+of a signature with more entries. -/
+
+mutual
+
+theorem Term.Positive.mono {marks marks' : Name → Nat → Prop}
+    (hm : ∀ D i, marks D i → marks' D i) :
+    {Γ : Scope} → {e : Scope.Entry} → {x : Var Γ e} → {A : Term k Γ} →
+      Term.Positive marks x A → Term.Positive marks' x A
+  | _, _, _, _, .absent h => .absent h
+  | _, _, _, _, .var h => .var h
+  | _, _, _, _, .inst h => .inst (InstanceArgs.Positive.mono hm h)
+
+theorem InstanceArgs.Positive.mono {marks marks' : Name → Nat → Prop}
+    (hm : ∀ D i, marks D i → marks' D i) :
+    {D : Name} → {Γ Δ : Scope} → {e : Scope.Entry} → {x : Var Γ e} → {as : InstanceArgs k Γ Δ} →
+      InstanceArgs.Positive marks D x as → InstanceArgs.Positive marks' D x as
+  | _, _, _, _, _, _, .nil => .nil
+  | _, _, _, _, _, _, .positive hD has hB =>
+    .positive (hm _ _ hD) (InstanceArgs.Positive.mono hm has) (Term.Positive.mono hm hB)
+  | _, _, _, _, _, _, .absent has hB => .absent (InstanceArgs.Positive.mono hm has) hB
+
+end
+
+theorem Signature.PositiveIn.mono {sig sig' : Signature} (hs : sig ⊆ sig')
+    {decl : TypeDeclaration} {D : Name} {i : Nat} (h : sig.PositiveIn decl D i) :
+    sig'.PositiveIn decl D i :=
+  h.imp_right fun ⟨decl', T, hT, hp, hr⟩ => ⟨decl', T, ⟨hs hT.1, hT.2⟩, hp, hr⟩
 
 end Sic.Core

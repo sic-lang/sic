@@ -301,10 +301,22 @@ theorem RunsAs.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
               (fun D' => @fun _ _ hH₀ _ _ hx =>
                 RunRel.computed_mono (fun _ _ h => hXmono D' hH₀ h) hx) _
           have hmR : R.Monotone := levelRel_runNest_mono hd hRn hτm
+          have hτq : Nest.All (fun x => ComputesToType sig ι x.1)
+              ((Nest.inst ms).map fun D' =>
+                (Term.inst D' qs ls ps (as.subst σ), (X D').computed sig ι)) :=
+            Nest.All.map_rel₃ (p := (· ∈ decl.names))
+              (r := fun (x _ _ : RunNestLeaf) => ComputesToType sig ι x.1)
+              (fun D' hD' w hw => by
+                cases Computesι.det hd (Whnf.inst ..).computes hw
+                have hk := Term.IsTypeOfSort.inst (sig := sig) (as := as.subst σ) hdecl hD' hqp hl
+                  rfl
+                rw [show (decl.sortAt hqp.inst (ls.getFin hl)).quality = .type from hs] at hk
+                exact ⟨_, hk⟩)
+              (hn ▸ Telescope.nestAt_all decl.names _ l)
           exact RunsAs.nested hd hord hr
             Signature.blockShapes_of_block hprop hRn
             (Nest.map_rel₃ (r := fun (x _ _ : RunNestLeaf) => RunLeafCongr sig ι x.2)
-              (fun _ => RunRel.computed_leafCongr _) _) hτm
+              (fun _ => RunRel.computed_leafCongr _) _) hτq hτm
             (Nest.rel_map (fun D' => hleaf g₂ E₂ hg₂ D') _) htA hres hL hsh hrun hval
             (hHH'.trans hH'') (fun hπ => ⟨π', b, hcell, hmR (hH'.trans hH'') (hb (hpu hπ))⟩) ϖ''
             H'' (List.prefix_refl _)
@@ -515,12 +527,10 @@ theorem RunsAs.recursor_skeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
           rw [hr0]
           exact RunsAs.nestedSkeleton hd hord
             Signature.blockShapes_of_block hF
-            (Nest.map_rel₃ (r := fun (x _ _ : NestLeaf) => LeafCongr sig ι .type x.2)
-              (fun D' a a' b b' h => by
-                rcases h with h | ⟨ha, hb⟩
-                · cases h
-                · exact ⟨fun ⟨v, w, hv, hw, hx⟩ => ⟨v, w, (ha v).1 hv, (hb w).1 hw, hx⟩,
-                    fun ⟨v, w, hv, hw, hx⟩ => ⟨v, w, (ha v).2 hv, (hb w).2 hw, hx⟩⟩) _)
+            (Nest.map_rel₃ (r := fun (x _ _ : NestLeaf) => LeafCongr sig ι x)
+              (LeafCongr.computed_block hd hdecl hqp hl hs fun _ _ _ h =>
+                have ⟨_, hT'', hD, _⟩ := DataType.blockRel_inv hmonoM h.1
+                hD ▸ TypeDeclaration.name_mem_names hT'') _)
             (Nest.rel_map (fun D' => hleaf g₂ E₂ hg₂ D') _) htu hres hL hsh hrun hval c H'''
             (hHH'.trans hH''') ϖ'' H''' (List.prefix_refl _)
         intro D'' hD'' t u ⟨v₁, w₁, hcv, hcw, hX₁⟩ ϖa Ha b' Hb Rb hHa hevb hHb ϖb H'' hH'' _ g₂ E₂

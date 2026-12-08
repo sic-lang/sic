@@ -95,7 +95,7 @@ theorem Destructors.nested_rename :
       (∀ (e : Scope.Entry) (x : Var Δ e), ν' (ρ x) = ν x) → (ds : Destructors k Δ ns) →
       (ds.rename ρ).nested @ν' = ds.nested @ν
   | _, _, _, _, _, _, _, .nil => rfl
-  | _, _, _, ρ, _, _, h, .cons (ps := ps) _ _ _ _ B _ ds => by
+  | _, _, _, ρ, _, _, h, .cons (ps := ps) _ _ _ _ B _ _ ds => by
     rw [Destructors.rename, Destructors.nested, Destructors.nested,
       Term.nest_rename _ (Ren.liftN ps.length ρ) (Nesting.liftN_rename ps.length h) B,
       Destructors.nested_rename (Ren.lift ρ) (Nesting.lift_rename h) ds]

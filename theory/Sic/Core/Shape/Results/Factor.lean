@@ -190,7 +190,7 @@ theorem Destructors.shape_factor (sig : Signature) (v : Lifting.Variables) (md :
           ((ds.shape sig v md Grade.run lookup D ν).2 = none ↔
             (ds.shape sig v md Grade.run lookup D ν).1 = .nil)
   | _, _, _, [], .nil => by simp [Destructors.shape, Shape.factor]; rfl
-  | _, ν, hν, _ :: _, .cons (ps := ps) p _ _ _ B _ ds => by
+  | _, ν, hν, _ :: _, .cons (ps := ps) p _ _ _ B _ _ ds => by
     have ih := Destructors.shape_factor sig v md D hl (Nesting.lift ν) (Nesting.motives_lift hν) ds
     simp only [Destructors.shape]
     split
@@ -265,7 +265,7 @@ theorem Destructors.shape_fits (sig : Signature) (v : Lifting.Variables) {lookup
       {ns : List Name} → (ds : Destructors k Γ ns) →
         (ds.shape sig v .oneOne Grade.run lookup D ν).1.Fits v.recursion.run
   | _, _, _, [], .nil => trivial
-  | _, ν, hν, _ :: _, .cons (ps := ps) p _ _ _ B _ ds => by
+  | _, ν, hν, _ :: _, .cons (ps := ps) p _ _ _ B _ _ ds => by
     have ih := Destructors.shape_fits sig v D hl (Nesting.lift ν) (Nesting.motives_lift hν) ds
     simp only [Destructors.shape]
     split
@@ -315,7 +315,7 @@ theorem Destructors.shape_uniform (sig : Signature) (v : Lifting.Variables) (md 
       {ns : List Name} → (ds : Destructors k Γ ns) →
         (ds.shape sig v md Grade.run lookup D ν).1.Uniform v.requirement.run χ
   | _, _, _, [], .nil => trivial
-  | _, ν, hν, _ :: _, .cons (ps := ps) p _ _ _ B _ ds => by
+  | _, ν, hν, _ :: _, .cons (ps := ps) p _ _ _ B _ _ ds => by
     have ih := Destructors.shape_uniform sig v md D χ hl (Nesting.lift ν) (Nesting.motives_lift hν)
       ds
     simp only [Destructors.shape]

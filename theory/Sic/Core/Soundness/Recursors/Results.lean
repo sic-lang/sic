@@ -62,7 +62,7 @@ theorem EqSubst.resultTerms (hd : sig.Distinct)
     (hord : sig.LiftsInOrder)
     {ρ₁ ρ₂ : Lifting 0 [] []} {φ₁ φ₂ : Name → Term 0 [.var]} {n : Nat} {s : Quality}
     {L : Name → NestLeaf} (hL : ∀ D, ResultLeaf sig ι ρ₁ φ₁ φ₂ D (L D))
-    (hLc : ∀ D, LeafCongr sig ι s (L D).2) {Δ' Δ : Scope} {ρ : Lifting 0 Δ' Δ}
+    (hLc : ∀ D, LeafCongr sig ι (L D)) {Δ' Δ : Scope} {ρ : Lifting 0 Δ' Δ}
     {ns : List (Nest Name)} {ps : List Parameter} {As xs : Terms 0 Δ} {ps' : List Parameter}
     {R : Telescope 0 Δ' ps'} {πs : List Grade} (h : Terms.ResultTypes sig v ρ ns ps As xs R πs) :
     ∀ {θ : Subst 0 [] Δ} {θ' : Subst 0 [] Δ'}, Lifting.Substitutes θ θ' ρ ρ₁ →
@@ -127,7 +127,7 @@ theorem EqSubst.resultTerms (hd : sig.Distinct)
               obtain ⟨-, hS₂⟩ := hS
               obtain ⟨F, hF, hFt⟩ := hN₁ (fun h => nomatch h)
               have hLD := hL D
-              have hF' : NestRel sig ι n (fun m _ => levelRel sig ι m) s s (.direct (L D)) _ F :=
+              have hF' : NestRel sig ι n (fun m _ => levelRel sig ι m) s (.direct (L D)) _ F :=
                 hF
               generalize L D = leaf at hF' hLD
               obtain ⟨T, Rl⟩ := leaf
@@ -171,7 +171,7 @@ theorem EqSubst.resultTerms (hd : sig.Distinct)
               have hty : ValidType₀ sig ι (A'.subst θ') :=
                 ((validCtx₀_var ctx A').1 (ValidCtx₀.append_left hctx')).2 θ' θ' hθ'
               have he := NestRel.resultSound (v := v) hd hord hF
-                (Nest.map_rel₃ (r := fun a _ _ => LeafCongr sig ι s a.2) (f := L) (g := L)
+                (Nest.map_rel₃ (r := fun a _ _ => LeafCongr sig ι a) (f := L) (g := L)
                   (h := L) hLc (.inst ms))
                 (Nest.rel_map (r := ResultLeaf sig ι ρ₁ φ₁ φ₂) (f := L) hL (.inst ms)) _ _ hFt
                 _ _ _ _ l hS₁ he₁ he₂ hL' hty
@@ -219,7 +219,7 @@ theorem EqSubst.constructorResultTerms (hd : sig.Distinct)
     (hord : sig.LiftsInOrder)
     {ρ₁ ρ₂ : Lifting 0 [] []} {φ₁ φ₂ : Name → Term 0 [.var]} {n : Nat} {s : Quality}
     {L : Name → NestLeaf} (hL : ∀ D, ResultLeaf sig ι ρ₁ φ₁ φ₂ D (L D))
-    (hLc : ∀ D, LeafCongr sig ι s (L D).2) {j g k' : Nat} {Γ Ξ : Scope}
+    (hLc : ∀ D, LeafCongr sig ι (L D)) {j g k' : Nat} {Γ Ξ : Scope}
     {c : Constructor j g k' Ξ} {I : Instance j g} {names : List Name} {ls₁ ls₂ : Fin k' → Level 0}
     {as₁ : InstanceArgs 0 Γ Ξ} {as₂ : InstanceArgs 0 [] Ξ} {ρ : Lifting 0 Γ Γ}
     {ps' : List Parameter} {R : Telescope 0 (Γ.extend (c.params I).length) ps'}

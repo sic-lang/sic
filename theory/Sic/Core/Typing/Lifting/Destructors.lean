@@ -184,7 +184,7 @@ theorem Destructors.Lifts.wfDestructors {decl : TypeDeclaration} {D : Name}
   | _, _, .nil => fun _ _ _ _ _ _ _ _ _ h hρ _ _ _ _ => by
     cases h
     exact .nil hρ.ren.wfCtx
-  | _, _, .cons (d := d) (ps := ps') p q ς Θ B ψ ds =>
+  | _, _, .cons (d := d) (ps := ps') p q ς Θ B _ ψ ds =>
     fun Γ' ρ θ ns' ds' ctx' as' ν' hν h hρ hk hθ hrec link => by
     have hrec' : ∀ r ∈ ds.recursion decl.names, r = none :=
       fun r hr => hrec r (List.mem_cons_of_mem _ hr)
@@ -192,7 +192,7 @@ theorem Destructors.Lifts.wfDestructors {decl : TypeDeclaration} {D : Name}
     | absent _ hds =>
       exact Destructors.Lifts.wfDestructors hT hadm hα ht hκ ds _ _ _ _ _ _ as' @ν' hν hds hρ hk
         (hθ.snoc (.obs ..)) hrec' (fun h' => link (.there h'))
-    | @lifted _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ m _ hB hκ' hds =>
+    | @lifted _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ m _ hB hκ' hds =>
       obtain ⟨hd, hx⟩ := link .here
       have hx : ∀ {a} (x : Var _ a),
           hd.obsSubstOf D qs ls ps ((InstanceArgs.identity decl.scope).rename α) t x = θ x := hx

@@ -245,6 +245,33 @@ theorem Destructors.Lifts.pos {Γ₀ : Scope} {κ : Universe k}
     | here => exact absurd ((Destructors.Lifts.sublist hds).subset hd'.mem) hnd'.1
     | there hd₀ => exact Destructors.Lifts.pos hds hnd'.2 hd₀ hd'
 
+/-- A destructor of a lifting records its result in a sort of the quality of the motives. -/
+theorem Destructors.Lifts.pos_quality {Γ₀ : Scope} {κ : Universe k}
+    {o : Name → (ps : List Parameter) → Term k (Γ₀.extend ps.length)} {d : Name} {p q ς : Grade}
+    {ps : List Parameter} :
+    {Γ' : Scope} → {ρ : Lifting k Γ' Γ₀} → {Ξ₀ : Scope} → {θ : Subst k Γ₀ Ξ₀} → {ns : List Name} →
+      {ds : Destructors k Ξ₀ ns} → {ns' : List Name} → {ds' : Destructors k Γ' ns'} →
+      Destructors.Lifts sig v κ o ρ @θ ds ds' → {Ξ : Scope} → {Θ : Telescope k Ξ ps} →
+      {B : Term k (Ξ.extend ps.length)} → {ψ : ResultOwnership Grade ps.length} →
+      (hpos : Destructors.Pos d p q ς ds' Ξ Θ B ψ) → hpos.sort.quality = v.quality
+  | _, _, _, _, _, _, _, _, .nil, _, _, _, _, hpos => nomatch hpos
+  | _, _, _, _, _, _, _, _, .lifted _ _ hds, _, _, _, _, hpos => by
+    cases hpos with
+    | here => rfl
+    | there hpos => exact hds.pos_quality hpos
+  | _, _, _, _, _, _, _, _, .absent _ hds, _, _, _, _, hpos => hds.pos_quality hpos
+
+/-- A destructor of the lifting of a codata type records its result in a sort of the quality of the
+motives of its instance. -/
+theorem TypeDeclaration.Lifts.pos_quality {decl : TypeDeclaration} {D : Name} {S : List Nat}
+    {ns : List Name} {body : decl.LiftingBody S ns} (h : decl.Lifts sig D S body)
+    (I : Instance (decl.sorts + 1) (decl.liftingGrades S)) {d : Name} {p q ς : Grade}
+    {ps : List Parameter} {Ξ : Scope} {Θ : Telescope (decl.levels + S.length) Ξ ps}
+    {B : Term (decl.levels + S.length) (Ξ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
+    (hpos : (body I).Pos d p q ς Ξ Θ B ψ) : hpos.sort.quality = I.liftingVariables.quality := by
+  obtain ⟨_, _, _, hb⟩ := h
+  exact (hb I).pos_quality hpos
+
 /-! ## Arguments Lifted as an Instantiation
 
 The arguments of an instance, lifted, give an instantiation of the lifting of the parameters: each

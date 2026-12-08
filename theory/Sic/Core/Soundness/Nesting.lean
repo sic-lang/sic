@@ -2,6 +2,7 @@ module
 
 public import Sic.Core.Soundness.Nesting.Equality
 public import Sic.Core.Soundness.Nesting.RunTime
+import Sic.Core.Soundness.DeclaredTypes
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature
@@ -238,7 +239,10 @@ theorem Term.readsBlockNest {α J : Type} {rd : J → Nest α → Nest α → Te
     (hpl : ∀ A₁ A₂, ValidEqTerm₀ sig ι A₁ A₂ (.sort (κ₁.atLevels ρ)) → rd j .plain .plain A₁ A₂)
     (hdir : ∀ D ∈ decl.names, ∀ s, rd s .plain .plain U₁ U₂ → rd s (.direct (f₁ D)) (.direct (f₂ D))
       (((decl.blockInstance I D as).atLevels ρ).subst σ₁)
-      (((decl.blockInstance I D as).atLevels ρ).subst σ₂)) :
+      (((decl.blockInstance I D as).atLevels ρ).subst σ₂))
+    (hdq : ∀ D ∈ decl.names, ∀ q v k, Computesι sig ι U₁ v → v.IsTypeOfSort sig q k →
+      (∃ k, (((decl.blockInstance I D as).atLevels ρ).subst σ₁).IsTypeOfSort sig q k) ∧
+        ∃ k, (((decl.blockInstance I D as).atLevels ρ).subst σ₂).IsTypeOfSort sig q k) :
     rd j (((A₀.instantiate (decl.blockArgs I as)).blockNest decl.names).map f₁)
       (((A₀.instantiate (decl.blockArgs I as)).blockNest decl.names).map f₂)
       (((A₀.instantiate (decl.blockArgs I as)).atLevels ρ).subst σ₁)
@@ -321,6 +325,20 @@ theorem Term.readsBlockNest {α J : Type} {rd : J → Nest α → Nest α → Te
         rcases Var.cases_extend _ X with ⟨y, rfl⟩ | ⟨z, rfl⟩
         · rw [hmp, context_plain] at hp
           exact nomatch hp
+        · exact nomatch Var.extend_var (Γ := []) (fun y => nomatch y) _ z
+      varQuality := fun x hx q v k hv => by
+        rcases Var.cases_extend _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
+        · rw [hmp, context_plain] at hx
+          exact nomatch hx
+        · obtain ⟨D, hDm, -, hτ⟩ := type_var_position z
+          rw [Subst.append_liftN_empty,
+            show τE U₁ z = U₁ from Args.ofNames_const_toSubst U₁ decl.names z] at hv
+          rw [Subst.append_liftN_empty, Subst.append_liftN_empty, hτ, hτ]
+          exact hdq D hDm q v k hv
+      secondOrderQuality := fun X _ _ _ hp => by
+        rcases Var.cases_extend _ X with ⟨y, rfl⟩ | ⟨z, rfl⟩
+        · rw [hmp, context_plain] at hp
+          exact nomatch hp
         · exact nomatch Var.extend_var (Γ := []) (fun y => nomatch y) _ z }
   have hr := hread hA₀ decl fresh ρ (fun x => x)
     (fun e x hx => by
@@ -354,7 +372,8 @@ theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : s
     {A₀ : Term decl.levels
       (Γ.extend (List.replicate decl.names.length (⟨.zero, .zero⟩ : Parameter)).length)}
     (hA₀ : HasType sigT (ctx.append (Telescope.sorts κ decl.names.length)) A₀ (.sort κ₁))
-    (hκ : κ₁ ≼ κ) (hq : κ.quality = .type)
+    (hκ : κ₁ ≼ κ) (hq : κ.quality = .type) (hdecl : .typeDeclaration decl ∈ sig)
+    (hκI : κ = decl.sort I)
     (hpos : ∀ z : Var (Scope.extend []
         (List.replicate decl.names.length (⟨.zero, .zero⟩ : Parameter)).length) .var,
       Term.Positive (sigT.PositiveIn decl) (Ren.liftN _ Ren.empty z) A₀)
@@ -362,12 +381,12 @@ theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : s
     (hσ : EqSubst sig ι (ctx.atLevels ρ) σ₁ σ₂) :
     (∀ R : Name → TermRel, ∃ F,
       NestRel sig ι (κ.atLevels ρ).level.closedValue (fun m _ => levelRel sig ι m)
-        (κ.atLevels ρ).quality (κ.atLevels ρ).quality
+        (κ.atLevels ρ).quality
         (((A₀.instantiate (decl.blockArgs I as)).blockNest decl.names).map fun D =>
           (((decl.blockInstance I D as).atLevels ρ).subst σ₁, R D))
         (((A₀.instantiate (decl.blockArgs I as)).atLevels ρ).subst σ₁) F ∧
       NestRel sig ι (κ.atLevels ρ).level.closedValue (fun m _ => levelRel sig ι m)
-        (κ.atLevels ρ).quality (κ.atLevels ρ).quality
+        (κ.atLevels ρ).quality
         (((A₀.instantiate (decl.blockArgs I as)).blockNest decl.names).map fun D =>
           (((decl.blockInstance I D as).atLevels ρ).subst σ₂, R D))
         (((A₀.instantiate (decl.blockArgs I as)).atLevels ρ).subst σ₂) F) ∧
@@ -395,17 +414,32 @@ theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : s
   have hU : ValidEqTerm₀ sig ι (((Term.inst "Unit" [] [l] [] .nil).atLevels ρ).subst σ₁)
       (((Term.inst "Unit" [] [l] [] .nil).atLevels ρ).subst σ₂)
       (.sort (Universe.atLevels ρ ⟨.type, l⟩)) := (hS.hasType hent hUnit ρ).2 σ₁ σ₂ hσ
+  have hsort : (decl.sort I).quality = .type := by rw [← hκI]
+  have hblock : ∀ D ∈ decl.names, ∀ σ : Subst 0 [] Γ,
+      ∃ k, (((decl.blockInstance I D as).atLevels ρ).subst σ).IsTypeOfSort sig .type k :=
+    fun D hD σ => hsort ▸ decl.blockInstance_isTypeOfSort hdecl I hD as ρ σ
+  have hdq : ∀ D ∈ decl.names, ∀ q v k,
+      Computesι sig ι (((Term.inst "Unit" [] [l] [] .nil).atLevels ρ).subst σ₁) v →
+      v.IsTypeOfSort sig q k →
+      (∃ k, (((decl.blockInstance I D as).atLevels ρ).subst σ₁).IsTypeOfSort sig q k) ∧
+        ∃ k, (((decl.blockInstance I D as).atLevels ρ).subst σ₂).IsTypeOfSort sig q k :=
+    fun D hD q v k hv hk => by
+      obtain ⟨w, hw, k', hk'⟩ := hU.isTypeOfSort
+      cases Computesι.det hd hw hv
+      obtain ⟨rfl, -⟩ := hk.unique hd hk'
+      exact ⟨hblock D hD σ₁, hblock D hD σ₂⟩
   refine ⟨fun R => ?_, fun P Q => ?_, fun hinst => ?_⟩
-  · exact Term.readsBlockNest hS hent (NestReads.readsNested hS hd _ _ hent) fresh I as hA₀ hpos ρ
+  · exact Term.readsBlockNest hS hent (NestReads.readsNested hS hd _ hent) fresh I as hA₀ hpos ρ
       hσ _ _ (Universe.atLevels ρ ⟨.type, l⟩).quality hU
-      (fun _ _ h => (nestReading sig ι hd _ _).plain ⟨Nat.le_refl _, rfl⟩ hκρ h)
-      (fun D _ _ hr =>
-        have hs := hr.quality_of_univ rfl hU
-        ⟨R D, .direct hs (.refl _), .direct hs (.refl _)⟩)
+      (fun _ _ h => (nestReading sig ι hd _).plain ⟨Nat.le_refl _, rfl⟩ hκρ h)
+      (fun D hD _ hr => by
+        obtain rfl := hr.quality_of_univ rfl hU
+        exact ⟨R D, .direct (hblock D hD σ₁) (.refl _), .direct (hblock D hD σ₂) (.refl _)⟩)
+      hdq
   · exact Term.readsBlockNest hS hent (RunNestReads.readsNested hS hd P _ hent) fresh I as hA₀ hpos
       ρ hσ _ _ () hU
       (fun _ _ h => (runNestReading sig ι hd P _).plain (i := ()) (Nat.le_refl _) hκρ h)
-      (fun D _ _ _ => ⟨Q D, .direct (.refl _), .direct (.refl _)⟩)
+      (fun D _ _ _ => ⟨Q D, .direct (.refl _), .direct (.refl _)⟩) hdq
   · have hE : EqSubst sig ι
         ((ctx.append (Telescope.sorts ⟨.type, l⟩ decl.names.length)).atLevels ρ)
         (Subst.append σ₁ (((decl.blockArgs I as).atLevels ρ).subst σ₁).toSubst)

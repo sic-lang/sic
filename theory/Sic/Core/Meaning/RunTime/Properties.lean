@@ -1,6 +1,9 @@
 module
 
-public import Sic.Core.Meaning.Equality.Properties
+public import Sic.Core.Meaning
+public import Sic.Core.Nesting.Relation
+public import Sic.Math.Relation
+import Sic.Core.Meaning.Equality.Properties
 import Sic.Core.Syntax.Signature
 
 /-!
@@ -275,7 +278,7 @@ theorem RunDesRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {n
         ∀ H o a, S₁ H o a ↔ S₂ H o a
   | .nil, _, _, h', _ => by cases h'; exact fun _ _ _ => .rfl
   | .cons (ps := ps) (ψ := ψ) (ς := ς) (SΘ := SΘ) (i := i) hi hΘ hRΘ F R hB hF hR
-      _ hG hrs, _, _, h', hRs => by
+      _ hG hrs _, _, _, h', hRs => by
     cases h' with
     | cons hi' hΘ' hRΘ' F' R' _ hF' hR' _ hG' _ =>
       obtain rfl := Option.some.inj (hi.symm.trans hi')
@@ -408,8 +411,8 @@ theorem RunNestDesRel.congr {sig : Signature} {ι : Interpretation} {P : Program
         Nesting.Rel (fun x y => ∀ H t a, x.2 H t a ↔ y.2 H t a) @ν₁ @ν₂ →
         ∀ H o a, S₁ H o a ↔ S₂ H o a
   | .nil, _, _, h', _ => by cases h'; exact fun _ _ _ => .rfl
-  | .cons (ps := ps) (B := B) (ψ := ψ) (ς := ς) (SΘ := SΘ) (i := i) hi hν hΘ hRΘ F R hF hR _ hG _,
-      _, _, h', hτ => by
+  | .cons (ps := ps) (B := B) (ψ := ψ) (ς := ς) (SΘ := SΘ) (i := i) hi hν hΘ hRΘ F R hF hR _ hG _
+      _, _, _, h', hτ => by
     have hB := Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hτ) B
     cases h' with
     | cons hi' _ hΘ' hRΘ' F' R' hF' hR' _ hG' _ =>
@@ -432,7 +435,7 @@ theorem RunNestDesRel.congr {sig : Signature} {ι : Interpretation} {P : Program
               (RunNestDesRel.congr hd ihm ih (hG _ h₁') _ _ (hG' _ h₁) (Nesting.lift_rel₃ hτ)
                 H o a).2 h₃⟩⟩
     | nested _ hν' => exact absurd (hB.eq_plain.1.2 hν) hν'
-  | .nested (ps := ps) (B := B) (SΘ := SΘ) hi hν hΘ hRΘ R hR _ hG, _, _, h', hτ => by
+  | .nested (ps := ps) (B := B) (SΘ := SΘ) hi hν hΘ hRΘ R hR _ hG _, _, _, h', hτ => by
     have hB := Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hτ) B
     cases h' with
     | cons _ hν' => exact absurd (hB.eq_plain.1.1 hν') hν
