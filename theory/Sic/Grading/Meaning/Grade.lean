@@ -157,6 +157,24 @@ theorem inexact_run :
   simp [affineLinear] at h h'
   omega
 
+/-- The projection on the total multiplicity is sound for the second components of the pairs.
+RFC: `\mathsf{sound}_{\mathsf{total}}` -/
+theorem sound_total (p : Grade) :
+    { n₂ | ∃ n₁, (n₁, n₂) ∈ uses p } ⊆ Multiplicity.uses p.total := by
+  rintro n₂ ⟨n₁, _, h, _⟩
+  exact h
+
+/-- The projection is not exact: `1ωᵖ` allows any number of uses in total except `0`, since its one
+use at run time is among them, which only `ω` allows among the multiplicities, and `ω` allows `0`.
+RFC: `\mathsf{inexact}_{\mathsf{total}}` -/
+theorem inexact_total :
+    0 ∈ Multiplicity.uses linearUnrestricted.total ∧
+      0 ∉ { n₂ | ∃ n₁, (n₁, n₂) ∈ uses linearUnrestricted } := by
+  refine ⟨trivial, ?_⟩
+  rintro ⟨n₁, h, _, h'⟩
+  simp [linearUnrestricted] at h h'
+  omega
+
 end Grade
 
 end Sic.Grading
