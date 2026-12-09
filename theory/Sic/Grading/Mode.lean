@@ -63,7 +63,7 @@ end Mode
 namespace Grade
 
 /-- The mode `⌞p⌟` in which a term used with the grade `p` is checked, `01ᵐ` for the grades of the
-proofs, the specifications and the permissions.
+proofs, the ghost terms and the permissions.
 RFC: `\mathsf{mode}_p`
 
 ADE: [`⌞_⌟`][ADE], in `Graded/Mode.agda`. -/
