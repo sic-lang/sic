@@ -1,7 +1,6 @@
 module
 
 public import Sic.Core.Results
-import Sic.Core.Usage.Substitution.Mode
 
 /-!
 # Substituted Vectors
@@ -48,10 +47,6 @@ def units {n : Nat} : Fin n → GradeVector n := fun i => update 𝟘ᶜ i Grade
 /-! ## Laws of the Vector of a Substitution
 
 The vector substituted commutes with the operations of the vectors and keeps their order. -/
-
-theorem add_extend {n : Nat} (γ δ : GradeVector n) (p q : Grade) :
-    (γ ∙ p) +ᶜ (δ ∙ q) = (γ +ᶜ δ) ∙ (p + q) :=
-  funext fun i => by cases i using Fin.cases <;> rfl
 
 theorem add_add_add_comm {n : Nat} (a b c d : GradeVector n) :
     (a +ᶜ b) +ᶜ (c +ᶜ d) = (a +ᶜ c) +ᶜ (b +ᶜ d) := by
@@ -122,7 +117,9 @@ theorem subst_extend_zero {l : Nat} : {n : Nat} → (γ : GradeVector n) →
   | _ + 1, γ, Ψ => by
     show (γ 0 ·ᶜ (Ψ 0 ∙ Grade.zero)) +ᶜ
       subst (fun i => γ i.succ) (fun i => Ψ i.succ ∙ Grade.zero) = _
-    rw [subst_extend_zero, smul_extend, add_extend, Grade.modality.semiring.mul_zero,
+    rw [subst_extend_zero, (Math.Vector.extend_commutes (zero := Grade.zero)).smul_extend,
+      (Math.Vector.extend_commutes (zero := Grade.zero)).add_extend,
+      Grade.modality.semiring.mul_zero,
       Grade.modality.semiring.zero_add]
     rfl
 
@@ -130,7 +127,9 @@ theorem subst_extend_zero {l : Nat} : {n : Nat} → (γ : GradeVector n) →
 theorem subst_extend {l n : Nat} (γ : GradeVector n) (p : Grade) (Ψ : Fin n → GradeVector l) :
     subst (γ ∙ p) (substLift Ψ) = γ.subst Ψ ∙ p := by
   show (p ·ᶜ (𝟘ᶜ ∙ Grade.one)) +ᶜ subst γ (fun i => Ψ i ∙ Grade.zero) = _
-  rw [subst_extend_zero, smul_extend, add_extend, (module Grade.modality).smul_zero,
+  rw [subst_extend_zero, (Math.Vector.extend_commutes (zero := Grade.zero)).smul_extend,
+      (Math.Vector.extend_commutes (zero := Grade.zero)).add_extend,
+      (module Grade.modality).smul_zero,
     (module Grade.modality).zero_add, Grade.modality.semiring.mul_one,
     Grade.modality.semiring.add_zero]
 

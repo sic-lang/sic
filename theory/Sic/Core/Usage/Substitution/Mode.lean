@@ -25,10 +25,6 @@ open Sic.Core
 A vector extended, multiplied by a grade, is the vector multiplied by the grade, extended by the
 grades multiplied by it. -/
 
-theorem smul_extend {n : Nat} (c : Grade) (γ : GradeVector n) (q : Grade) :
-    c ·ᶜ (γ ∙ q) = (c ·ᶜ γ) ∙ (c * q) :=
-  funext fun i => by cases i using Fin.cases <;> rfl
-
 theorem smul_extendParams {Γ : Scope} (c : Grade) :
     (γ : GradeVector Γ.length) → (r : Grade) → (ps : List Parameter) →
       c ·ᶜ γ.extendParams r ps = GradeVector.extendParams (c ·ᶜ γ) (c * r) ps
@@ -36,7 +32,9 @@ theorem smul_extendParams {Γ : Scope} (c : Grade) :
   | γ, r, p :: ps => by
     show c ·ᶜ extendParams (Γ := .var :: Γ) (γ ∙ (r * p.usage)) r ps =
       extendParams (Γ := .var :: Γ) ((c ·ᶜ γ) ∙ ((c * r) * p.usage)) (c * r) ps
-    rw [smul_extendParams (Γ := .var :: Γ), smul_extend, ← Grade.modality.semiring.mul_assoc]
+    rw [smul_extendParams (Γ := .var :: Γ),
+      (Math.Vector.extend_commutes (zero := Grade.zero)).smul_extend,
+      ← Grade.modality.semiring.mul_assoc]
 
 theorem smul_extendGrades {Γ : Scope} (c : Grade) :
     (γ : GradeVector Γ.length) → (g : Nat → Grade) → (ps : List Parameter) →
@@ -44,7 +42,8 @@ theorem smul_extendGrades {Γ : Scope} (c : Grade) :
   | _, _, [] => rfl
   | γ, g, _ :: ps => by
     show c ·ᶜ extendGrades (Γ := .var :: Γ) (γ ∙ g 0) (fun b => g (b + 1)) ps = _
-    rw [smul_extendGrades (Γ := .var :: Γ), smul_extend]
+    rw [smul_extendGrades (Γ := .var :: Γ),
+      (Math.Vector.extend_commutes (zero := Grade.zero)).smul_extend]
     rfl
 
 theorem smul_extendResults {Γ : Scope} (c : Grade) :
@@ -54,7 +53,8 @@ theorem smul_extendResults {Γ : Scope} (c : Grade) :
         GradeVector.extendResults (c ·ᶜ γ) (fun l => c * e l) ns ps
   | γ, e, .direct _ :: ns, _ :: ps | γ, e, .inst _ :: ns, _ :: ps => by
     show c ·ᶜ extendResults (Γ := .var :: Γ) (γ ∙ e 0) (fun b => e (b + 1)) ns ps = _
-    rw [smul_extendResults (Γ := .var :: Γ), smul_extend]
+    rw [smul_extendResults (Γ := .var :: Γ),
+      (Math.Vector.extend_commutes (zero := Grade.zero)).smul_extend]
     rfl
   | γ, e, .plain :: ns, _ :: ps => smul_extendResults c γ (fun b => e (b + 1)) ns ps
   | _, _, [], _ | _, _, .direct _ :: _, [] | _, _, .inst _ :: _, [] | _, _, .plain :: _, [] => rfl
@@ -263,7 +263,8 @@ where
     | .cons (m := m) (p := p) hA hΘ => by
       rw [(GradeVector.module Grade.modality).smul_add, GradeVector.smul_smul_comm]
       have ih := usageTelescope m' hΘ
-      rw [GradeVector.smul_extend, ← Grade.modality.semiring.mul_assoc,
+      rw [(Math.Vector.extend_commutes (zero := Grade.zero)).smul_extend,
+        ← Grade.modality.semiring.mul_assoc,
         ← Mode.modeStructure.grade_mul] at ih
       exact .cons (Mode.mul_odot m' m p.usage ▸ usage m' hA) ih
     | .sub h hle => .sub (usageTelescope m' h) (Math.Vector.smul_le_smul Grade.modality _ hle)
