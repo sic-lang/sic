@@ -6,7 +6,7 @@ public import Sic.Grading.Multiplicity
 # Grades
 
 This module defines the grades of annex 04 of RFC 36, which count the uses of a variable along two
-axes, its uses at run time and all its uses, as a pair of multiplicities.
+axes, its uses at run time and its uses in total, as a pair of multiplicities.
 ADE have no such modality, and prove the laws of a modality for each of their instances; the grades
 are proved here to satisfy them, for the multiplications that the RFC states.
 Their meaning, the pairs of numbers of uses, is in `Sic/Grading/Meaning/Grade.lean`.
@@ -20,15 +20,17 @@ open Sic.Math
 
 /--
 A grade, a pair of multiplicities whose first counts the uses at run time and whose second counts
-all the uses.
-The uses at run time are among all the uses, so a pair whose second multiplicity is `0` has `0` as
-its first multiplicity too: of the nine pairs, the seven others are the grades.
+the uses in total, those that the code or a proof performs, at run time or not, so that the parts
+that every erasure removes, the instances of the declared types, the motives of the recursors and
+the states of the corecursors, count none.
+The uses at run time are among the uses in total, so a pair whose second multiplicity is `0` has `0`
+as its first multiplicity too: of the nine pairs, the seven others are the grades.
 RFC: `\mathsf{syntax}_p`
 -/
 structure Grade where
   /-- The multiplicity of the uses at run time. -/
   run : Multiplicity
-  /-- The multiplicity of all the uses, erased or not.
+  /-- The multiplicity of the uses in total, at run time or not.
   RFC: `\mathsf{total}_p` -/
   total : Multiplicity
   /-- No use at all means no use at run time. -/

@@ -680,7 +680,7 @@ def TypeDeclaration.recursivePositions (decl : TypeDeclaration)
   decl.cases.map fun x =>
     ((x.2.2.fields I).recursion decl.names).zipIdx.filterMap fun y => y.1.map fun _ => y.2
 
-/-- The requirement of the recursion on one axis, the uses at run time or all the uses, from the
+/-- The requirement of the recursion on one axis, the uses at run time or in total, from the
 requirement and the multiplicity of each recursive field, a field that the recursor does not use
 being eliminated by no recursion. -/
 def Parameter.recursionAxis : List (Multiplicity × Multiplicity) → Multiplicity

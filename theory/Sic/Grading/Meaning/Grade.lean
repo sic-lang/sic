@@ -20,7 +20,7 @@ open Sic.Math
 namespace Grade
 
 /-- The pairs of numbers of uses that the pair of multiplicities `⟨π₁, π₂⟩` allows, the uses at run
-time being among all the uses.
+time being among the uses in total.
 RFC: `\mathsf{uses}_p` -/
 def usesPair (π₁ π₂ : Multiplicity) : Set (Nat × Nat) :=
   { x | x.1 ∈ Multiplicity.uses π₁ ∧ x.2 ∈ Multiplicity.uses π₂ ∧ x.1 ≤ x.2 }
