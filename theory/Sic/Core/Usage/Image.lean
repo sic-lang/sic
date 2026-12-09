@@ -131,7 +131,8 @@ where
     | .nil => GradeVector.image_zero m
     | .var has ha => GradeVector.image_add (usageInstanceArgs has) (usage ha)
     | .secondOrder (ps := ps) has hB =>
-      GradeVector.image_add (usageInstanceArgs has) (GradeVector.image_of_extendParams ps (usage hB))
+      GradeVector.image_add (usageInstanceArgs has)
+        (GradeVector.image_of_extendParams ps (usage hB))
   usageTelescope {sig : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter}
       {γ : GradeVector Γ.length} {m : Mode} {Θ : Telescope k Γ ps} :
       UsageTelescope sig γ m Θ → γ ≤ᶜ m.grade ·ᶜ γ
