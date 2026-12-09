@@ -53,6 +53,10 @@ def rename {Γ : Scope} : {Δ : Scope} → GradeVector Δ.length → Ren Γ Δ �
   | _ :: _, γ, α => GradeVector.update 𝟘ᶜ (α .zero).toFin (γ (Var.toFin .zero)) +ᶜ
       GradeVector.rename (fun x => γ x.succ) (fun x => α (.succ x))
 
+/-- The zero vector updated at a variable with the grade `0` is the zero vector. -/
+theorem update_zero {n : Nat} (i : Fin n) : update 𝟘ᶜ i Grade.zero = 𝟘ᶜ :=
+  funext fun _ => by show (if _ then _ else _) = _; split <;> rfl
+
 /-- The renaming of the vectors commutes with their operations and keeps their order, so that the
 renaming of the usage follows its rules one by one.
 
@@ -229,8 +233,6 @@ where
     split
     · exact absurd (congrArg Fin.val ‹_›) (Nat.succ_ne_zero _)
     · rfl
-  update_zero {n : Nat} (i : Fin n) : update 𝟘ᶜ i Grade.zero = 𝟘ᶜ :=
-    funext fun _ => by show (if _ then _ else _) = _; split <;> rfl
 
 theorem rename_extendParams {Γ : Scope} : {Δ : Scope} → (γ : GradeVector Δ.length) → (r : Grade) →
     (ps : List Parameter) → (α : Ren Γ Δ) →
@@ -264,26 +266,29 @@ theorem rename_extendResults {Γ : Scope} : {Δ : Scope} → (γ : GradeVector �
   | _, _, _, [], _, _ | _, _, _, .direct _ :: _, [], _ | _, _, _, .inst _ :: _, [], _
   | _, _, _, .plain :: _, [], _ => rfl
 
+/-- A vector renamed by the identity is the vector.
+
+ADE: [`wkConₘ-id`][ADE], in `Graded/Context/Weakening.agda`. -/
+theorem rename_id : {Γ : Scope} → (γ : GradeVector Γ.length) → γ.rename (fun x => x) = γ
+  | [], _ => funext fun y => nomatch y
+  | _ :: _, γ => by
+    show update 𝟘ᶜ _ _ +ᶜ rename (fun x => γ x.succ) (fun x => (.succ x : Var _ _)) = _
+    rw [rename_commutes.rename_succ (fun x => γ x.succ) (fun x => x), rename_id]
+    funext y
+    cases y using Fin.cases with
+    | zero =>
+      show (if _ then γ (Var.toFin .zero) else Grade.zero) + Grade.zero = γ 0
+      exact (congrArg (· + Grade.zero) (ite_eq_left rfl)).trans
+        (Grade.modality.semiring.add_zero _)
+    | succ y =>
+      simp only [add, update, zero, extend, Var.toFin, Fin.cases_succ]
+      exact (congrArg (· + _) (rename_commutes.ite_succ_zero _ _)).trans
+        (Grade.modality.semiring.zero_add _)
+
 /-- ADE: [`wkConₘ`][ADE], in `Graded/Context/Weakening.agda`. -/
 theorem rename_weaken {Γ : Scope} {e : Scope.Entry} (γ : GradeVector Γ.length) :
     γ.rename (Ren.weaken (e := e)) = γ ∙ Grade.zero :=
   (rename_commutes.rename_succ γ (fun x => x)).trans (congrArg (· ∙ Grade.zero) (rename_id γ))
-where
-  rename_id : {Γ : Scope} → (γ : GradeVector Γ.length) → γ.rename (fun x => x) = γ
-    | [], _ => funext fun y => nomatch y
-    | _ :: _, γ => by
-      show update 𝟘ᶜ _ _ +ᶜ rename (fun x => γ x.succ) (fun x => (.succ x : Var _ _)) = _
-      rw [rename_commutes.rename_succ (fun x => γ x.succ) (fun x => x), rename_id]
-      funext y
-      cases y using Fin.cases with
-      | zero =>
-        show (if _ then γ (Var.toFin .zero) else Grade.zero) + Grade.zero = γ 0
-        exact (congrArg (· + Grade.zero) (ite_eq_left rfl)).trans
-          (Grade.modality.semiring.add_zero _)
-      | succ y =>
-        simp only [add, update, zero, extend, Var.toFin, Fin.cases_succ]
-        exact (congrArg (· + _) (rename_commutes.ite_succ_zero _ _)).trans
-          (Grade.modality.semiring.zero_add _)
 
 end Sic.Grading.GradeVector
 
