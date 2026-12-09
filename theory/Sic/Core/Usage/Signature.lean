@@ -63,18 +63,18 @@ where
     | .sort => .sort
     | .inst h hqp has => .inst ⟨hs h.1, h.2⟩ hqp (usageInstanceArgs hs has)
     | .ctor h hc hqp hts => .ctor ⟨hs h.1, h.2⟩ hc hqp (usageArgs hs hts)
-    | .recursor h hqp hl hC ht hul hus hR hu hg hχ hr hprop =>
+    | .recursor h hqp hl hC ht hul hus hR hu hg hχ hδm hr hprop =>
       .recursor ⟨hs h.1, h.2⟩ hqp hl (fun j n C hC' => usage hs (hC j n C hC')) (usage hs ht)
         hul hus
         (fun i j T' con hi => (hR i j T' con hi).imp fun _ =>
           Terms.ResultTypes.ofTypeDeclarations (fun _ h => hs h))
-        (fun i j T' con u hi hu' => usage hs (hu i j T' con u hi hu')) hg hχ hr hprop
+        (fun i j T' con u hi hu' => usage hs (hu i j T' con u hi hu')) hg hχ hδm hr hprop
     | .obs h hqp hd ht hbs hm => .obs ⟨hs h.1, h.2⟩ hqp hd (usage hs ht) (usageArgs hs hbs) hm
-    | .corec h hqp hh hS hSu hss hgl hSl hSs hgs hgu hδ hδr =>
+    | .corec h hqp hh hS hSu hss hgl hSl hSs hgs hgu hδ hδr hδm =>
       .corec ⟨hs h.1, h.2⟩ hqp hh hS (fun j ps'' S' hS' => usageTelescope hs (hSu j ps'' S' hS'))
         (usageArgs hs hss) hgl hSl hSs hgs
         (fun i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hS' hd hg =>
-          usage hs (hgu i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hS' hd hg)) hδ hδr
+          usage hs (hgu i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hS' hd hg)) hδ hδr hδm
     | .sub h hle => .sub (usage hs h) hle
   usageArgs {sig sig' : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter}
       {γ : GradeVector Γ.length} {m : Mode} {ts : Args k Γ ps} (hs : sig ⊆ sig') :

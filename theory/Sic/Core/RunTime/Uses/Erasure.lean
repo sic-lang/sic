@@ -382,7 +382,7 @@ theorem Usage.erase_usage {sig : Signature} (hd : sig.Distinct) (hord : sig.Lift
     simp only [Term.erase, hi, hd.fieldParams h hc hqp, Option.getD_some]
     exact .ctor (UsageArgs.erase_usage hd hord hΓ hm hts)
   | .recursor (D := D) (decl := decl) (qs := qs) (ps := ps) (r := r) (ς := ς) (χ' := χ') (κ := κ)
-      (us := us) (δ := χ) (δs := δs) (gs := gs) (πs := πs) h hqp _ _ ht hul hus hR hu hg hχ _ _ =>
+      (us := us) (δ := χ) (δs := δs) (gs := gs) (πs := πs) h hqp _ _ ht hul hus hR hu hg hχ _ _ _ =>
       by
     have hm1 : m.grade = Grade.one := by rw [hm]; rfl
     simp only [hm1, Grade.modality.semiring.one_mul, List.map_id'] at hg hχ
@@ -481,7 +481,7 @@ theorem Usage.erase_usage {sig : Signature} (hd : sig.Distinct) (hord : sig.Lift
     rw [GradeVector.run_commutes.run_add]
     exact .obs (Usage.erase_usage hd hord hΓ hm ht) (UsageArgs.erase_usage hd hord hΓ hm hbs)
   | .corec (D := D) (decl := decl) (qs := qs) (ps := ps) (r := r) (Ss := Ss) (gs := vs)
-      (δ := δ) (δs := δs) h hqp hh hS _ hss hgl _ hSs hgs hgu hδ hδr => by
+      (δ := δ) (δs := δs) h hqp hh hS _ hss hgl _ hSs hgs hgu hδ hδr _ => by
     simp only [Term.erase, hd.position h hh, Option.bind_some, hS, Option.elim]
     rw [GradeVector.run_commutes.run_add]
     refine .corec (UsageArgs.erase_usage_mul hd hord hΓ hm rfl hss)
