@@ -1,7 +1,7 @@
 module
 
 public import Sic.Core.Results
-public import Sic.Core.Usage.Substitution.Mode
+import Sic.Core.Usage.Substitution.Mode
 
 /-!
 # Substituted Vectors

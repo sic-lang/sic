@@ -1,10 +1,10 @@
 module
 
-public import Sic.Core.Usage.Image
 public import Sic.Core.Usage.Renaming
 public import Sic.Core.Usage.Substitution.Vector
 import Sic.Core.Results.Substitution
 import Sic.Core.Substitution.Levels
+import Sic.Core.Usage.Image
 
 /-!
 # Simultaneous Substitution of the Usage

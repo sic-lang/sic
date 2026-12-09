@@ -266,9 +266,9 @@ theorem rename_extendResults {Γ : Scope} : {Δ : Scope} → (γ : GradeVector �
   | _, _, _, [], _, _ | _, _, _, .direct _ :: _, [], _ | _, _, _, .inst _ :: _, [], _
   | _, _, _, .plain :: _, [], _ => rfl
 
-/-- A vector renamed by the identity is the vector.
+/-- A vector renamed by the identity is the vector, which ADE define as a clause of their renaming.
 
-ADE: [`wkConₘ-id`][ADE], in `Graded/Context/Weakening.agda`. -/
+ADE: [`wkConₘ`][ADE], in `Graded/Context/Weakening.agda`. -/
 theorem rename_id : {Γ : Scope} → (γ : GradeVector Γ.length) → γ.rename (fun x => x) = γ
   | [], _ => funext fun y => nomatch y
   | _ :: _, γ => by
