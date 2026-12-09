@@ -11,12 +11,11 @@ Usage is defined on the term and the signature alone, whose binders and entries 
 second-order variable uses its arguments with the grades of the parameters of its telescope, which
 its scope gives.
 
-The usage of an instance of a declared type checks its arguments in the mode `00ᵐ`, and reads no
-grade of its type.
-The grades `ζ` with which a type uses its parameters, which the declaration gives, bound the usage of
-the telescopes of its constructors or of its destructors, defined here.
-The usage of a signature does not check the destructors of a lifting of annex 13, which uses its
-parameters with the least grades.
+The usage of an instance of a declared type checks its arguments in the mode `00ᵐ`.
+The usage of a type declaration checks the telescopes of its constructors or of its destructors, at
+each instance, whatever their uses of the parameters, with judgments defined here.
+The usage of a signature does not check the destructors of a lifting of annex 13, which may not be
+well used.
 
 ADE have no second-order variables, no constants, no sorts of propositions and no declared types.
 -/
@@ -352,7 +351,8 @@ inductive UsageDestructors (sig : Signature) {k : Nat} : {Γ : Scope} → {ns : 
 
 /-- `⊢ Σ ▶`: the entries of the signature use the variables as their grades allow, at each instance
 of their sort and grade variables.
-A type declaration is checked in the signature extended by it, which gives the grades of its types.
+A type declaration is checked in the signature extended by it, which declares the types of the
+block that its constructors or its destructors name.
 -/
 inductive UsageSig : Signature → Prop where
   /-- The empty signature.
@@ -372,8 +372,7 @@ inductive UsageSig : Signature → Prop where
       {Ts : List (DataType decl.sorts decl.grades decl.levels decl.scope)} (h : UsageSig sig)
       (hb : decl.body = .data Ts)
       (hu : ∀ ι, decl.constraint ι → ∀ T ∈ decl.dataTypes, ∃ γ,
-        UsageConstructors (.typeDeclaration decl :: sig) ι γ .oneOne T.constructors ∧
-        T.usage ι ≤ᶜ γ) :
+        UsageConstructors (.typeDeclaration decl :: sig) ι γ .oneOne T.constructors) :
       UsageSig (.typeDeclaration decl :: sig)
   /-- A block of codata types, with the uses `γ` of the destructors of each type at each instance.
   RFC: `\mathsf{sig}_{\mathsf{codata}▶}` -/
@@ -381,10 +380,11 @@ inductive UsageSig : Signature → Prop where
       {Ts : List (CodataType decl.sorts decl.grades decl.levels decl.scope)} (h : UsageSig sig)
       (hb : decl.body = .codata Ts)
       (hu : ∀ ι, decl.constraint ι → ∀ T ∈ decl.codataTypes, ∃ γ,
-        UsageDestructors (.typeDeclaration decl :: sig) γ .oneOne (T.body ι) ∧ T.usage ι ≤ᶜ γ) :
+        UsageDestructors (.typeDeclaration decl :: sig) γ .oneOne (T.body ι)) :
       UsageSig (.typeDeclaration decl :: sig)
   /-- The lifting of a codata type of a block of the signature, whose destructors are not checked,
-  since the lifting uses its parameters with the least grades, which state nothing.
+  since the lifting replaces each destructor on which a later one depends by an observation of its
+  term, so that the destructors lifted of a well-used type may not be well used.
   RFC: `\mathsf{sig}_{\mathsf{lift}▶}` -/
   | lifting {sig : Signature} {decl : TypeDeclaration} {F : Name} {S : List Nat} {ns : List Name}
       {body : decl.LiftingBody S ns}
