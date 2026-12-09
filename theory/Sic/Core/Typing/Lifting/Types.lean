@@ -265,11 +265,11 @@ theorem Term.Lifts.wfType {s : Quality} {v : Lifting.Variables} {Γ'' Γ' Γ : S
     rw [← Var.eta_instantiate X ts]
     exact (hρ.secondOrder hx' hX).1.instantiate hts
   | .block _, hA => by
-    obtain ⟨decl, ζ, hΔ, hqp, hl, hD, hadm, has⟩ := hA.inst_inv
+    obtain ⟨decl, hΔ, hqp, hl, hD, hadm, has⟩ := hA.inst_inv
     subst hΔ
     exact .ofSort (.inst hD hqp hl hadm has)
   | .inst hd hD .., hA => by
-    obtain ⟨ζ, hqp, hl, hD, hadm, has⟩ := hA.inst_inv_of_mem hd hD
+    obtain ⟨hqp, hl, hD, hadm, has⟩ := hA.inst_inv_of_mem hd hD
     exact .ofSort (.inst hD hqp hl hadm has)
 
 /-! ## Arguments That Are Lifted
@@ -449,7 +449,7 @@ where
     | .inst (decl := decl) (D := D) (qs := qs) (ls := ls) (ms := ms) (ps := ps) (as := as)
         (S := S) (as' := as') (ns := ns) (body := body) hd hD _ hqp hl has _ hL _, hρ, hb, hA,
         he => by
-      obtain ⟨ζ, _, _, hDT, hadm, hargs⟩ := hA.inst_inv_of_mem hd hD
+      obtain ⟨_, _, hDT, hadm, hargs⟩ := hA.inst_inv_of_mem hd hD
       have hlen := has.length_eq
       have hqp' := hqp.lifting v hlen
       have hl' : (ls ++ ms.map (·.level)).length = decl.levels + S.length := by
@@ -498,8 +498,7 @@ where
         exact he
       rw [← decl.liftingSort_substLevels S hqp hl ((List.length_map _).trans hlen) hqp' hl']
       exact HasType.inst (decl := decl.lifting D S ns body)
-        (ζ := fun _ _ => .unrestrictedUnrestricted)
-        ⟨hL, .inr ⟨_, List.mem_singleton_self _, rfl, rfl⟩⟩ hqp' hl' hadm' (.var hargs' he')
+        ⟨hL, .inr ⟨_, List.mem_singleton_self _, rfl⟩⟩ hqp' hl' hadm' (.var hargs' he')
   args {Γ' Γ : Scope} {ctx' : Context k Γ'} {ρ : Lifting k Γ' Γ} {ctx : Context k Γ} {Δ : Scope}
       {ns : List (Nest Name)} {as : InstanceArgs k Γ Δ} {S : List Nat}
       {ms : List (Lifting.Result k)} {Δ' : Scope} {as' : InstanceArgs k Γ' Δ'}

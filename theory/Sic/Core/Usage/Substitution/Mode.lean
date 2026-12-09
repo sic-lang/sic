@@ -121,8 +121,8 @@ structure UsageStableUnderModeProduct : Prop where
     UsageArgs sig γ m ts → UsageArgs sig (m'.grade ·ᶜ γ) (m' ·ᵐ m) ts
   /-- Arguments of an instance in the mode `m' ·ᵐ m`. -/
   usageInstanceArgs : ∀ {sig : Signature} {k : Nat} {Γ Δ : Scope} {γ : GradeVector Γ.length}
-    {m : Mode} {ζ : GradeVector Δ.length} {as : InstanceArgs k Γ Δ} (m' : Mode),
-    UsageInstanceArgs sig γ m ζ as → UsageInstanceArgs sig (m'.grade ·ᶜ γ) (m' ·ᵐ m) ζ as
+    {m : Mode} {as : InstanceArgs k Γ Δ} (m' : Mode),
+    UsageInstanceArgs sig γ m as → UsageInstanceArgs sig (m'.grade ·ᶜ γ) (m' ·ᵐ m) as
   /-- A telescope in the mode `m' ·ᵐ m`. -/
   usageTelescope : ∀ {sig : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter}
     {γ : GradeVector Γ.length} {m : Mode} {Θ : Telescope k Γ ps} (m' : Mode),
@@ -154,9 +154,9 @@ where
       rw [(GradeVector.module Grade.modality).smul_zero]
       exact .const h (mul_absorbs _ _ _ hm)
     | .sort => by rw [(GradeVector.module Grade.modality).smul_zero]; exact .sort
-    | .inst h hqp has => by
+    | .inst h has => by
       rw [(GradeVector.module Grade.modality).smul_zero]
-      exact .inst h hqp has
+      exact .inst h has
     | .ctor h hc hqp hts => .ctor h hc hqp (usageArgs m' hts)
     | .recursor (m := m) (r := r) (γ := γ₀) (δ := δ) (δs := δs) (gs := gs) (πs := πs)
         h hqp hl hC ht hul hus hR hu hg hχ hδm hr hprop => by
@@ -242,19 +242,16 @@ where
       rw [(GradeVector.module Grade.modality).smul_add, GradeVector.smul_smul_comm]
       exact .cons (Mode.mul_odot m' m p.usage ▸ usage m' ht) (usageArgs m' hts)
   usageInstanceArgs {sig : Signature} {k : Nat} {Γ : Scope} {γ : GradeVector Γ.length}
-      {m : Mode} (m' : Mode) : {Δ : Scope} → {ζ : GradeVector Δ.length} →
-      {as : InstanceArgs k Γ Δ} →
-      UsageInstanceArgs sig γ m ζ as → UsageInstanceArgs sig (m'.grade ·ᶜ γ) (m' ·ᵐ m) ζ as
-    -- A pattern of a rule elaborates only when the scope of the parameters is given its first
-    -- entry, which the vector `ζ ∙ p` of the conclusion does not give the elaborator.
-    | [], _, _, .nil => by rw [(GradeVector.module Grade.modality).smul_zero]; exact .nil
-    | .var :: _, _, _, .var (p := p) has ha => by
-      rw [(GradeVector.module Grade.modality).smul_add, GradeVector.smul_smul_comm]
-      exact .var (usageInstanceArgs m' has) (Mode.mul_odot m' m p ▸ usage m' ha)
-    | .secondOrder ps _ :: _, _, _, .secondOrder (p := p) has hB => by
-      rw [(GradeVector.module Grade.modality).smul_add, GradeVector.smul_smul_comm]
+      {m : Mode} (m' : Mode) {Δ : Scope} {as : InstanceArgs k Γ Δ} :
+      UsageInstanceArgs sig γ m as → UsageInstanceArgs sig (m'.grade ·ᶜ γ) (m' ·ᵐ m) as
+    | .nil => by rw [(GradeVector.module Grade.modality).smul_zero]; exact .nil
+    | .var has ha => by
+      rw [(GradeVector.module Grade.modality).smul_add]
+      exact .var (usageInstanceArgs m' has) (usage m' ha)
+    | .secondOrder has hB => by
+      rw [(GradeVector.module Grade.modality).smul_add]
       have ih := usage m' hB
-      rw [GradeVector.smul_extendParams, ← Mode.modeStructure.grade_mul, Mode.mul_odot] at ih
+      rw [GradeVector.smul_extendParams, ← Mode.modeStructure.grade_mul] at ih
       exact .secondOrder (usageInstanceArgs m' has) ih
   usageTelescope {sig : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter}
       {γ : GradeVector Γ.length} {m : Mode} {Θ : Telescope k Γ ps} (m' : Mode) :

@@ -11,11 +11,11 @@ Usage is defined on the term and the signature alone, whose binders and entries 
 second-order variable uses its arguments with the grades of the parameters of its telescope, which
 its scope gives.
 
-The usage of an instance of a declared type reads the grades `ζ` with which its type uses its
-parameters, which the declaration gives and its formation checks against the usage of the telescopes
-of its constructors or of its destructors, defined here.
-The usage of a signature does not check the destructors of a lifting of annex 13, which uses its
-parameters with the least grades.
+The usage of an instance of a declared type checks its arguments in the mode `00ᵐ`.
+The usage of a type declaration checks the telescopes of its constructors or of its destructors, at
+each instance, whatever their uses of the parameters, with judgments defined here.
+The usage of a signature does not check the destructors of a lifting of annex 13, which may not be
+well used.
 
 ADE have no second-order variables, no constants, no sorts of propositions and no declared types.
 -/
@@ -64,15 +64,12 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
   ADE: [`Uₘ`][ADE], in `Graded/Usage.agda`. -/
   | sort {k : Nat} {Γ : Scope} {κ : Universe k} {m : Mode} : Usage sig 𝟘ᶜ m (.sort κ : Term k Γ)
   /-- An instance of a declared type, a type, which every erasure removes, uses no variable, in
-  every mode: its arguments, which use the variables as the grades `ζ` of the type at the instance
-  say, are checked in the mode `00ᵐ`, as the motives of a recursor and the states of a corecursor
-  are, so that it counts no use on either axis.
+  every mode: its arguments are checked in the mode `00ᵐ`, as the motives of a recursor and the
+  states of a corecursor are, so that it counts no use on either axis.
   RFC: `D_{▶}` -/
   | inst {k : Nat} {Γ : Scope} {decl : TypeDeclaration} {D : Name}
-      {ζ : Instance decl.sorts decl.grades → GradeVector decl.scope.length} {qs : List Quality}
-      {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ decl.scope} {m : Mode}
-      (h : sig.HasDeclaredType D decl ζ) (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
-      (has : UsageInstanceArgs sig 𝟘ᶜ .zeroZero (ζ hqp.inst) as) :
+      {qs : List Quality} {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ decl.scope}
+      {m : Mode} (h : sig.HasDeclaredType D decl) (has : UsageInstanceArgs sig 𝟘ᶜ .zeroZero as) :
       Usage sig 𝟘ᶜ m (.inst D qs ls ps as)
   /-- A constructor uses the variables of the terms of its fields, each checked in the mode of the
   grade of its field and counted with this grade, as the arguments of its telescope do.
@@ -261,33 +258,27 @@ inductive UsageArgs (sig : Signature) : {k : Nat} → {Γ : Scope} → {ps : Lis
       (hts : UsageArgs sig δ m ts) :
       UsageArgs sig ((p.usage ·ᶜ γ) +ᶜ δ) m (.cons t ts : Args k Γ (p :: ps))
 
-/-- `Σ; γ ⊢ ā ▶ ζ; m`: checked in the mode `m`, the arguments `ā` of an instance whose type uses its
-parameters with the grades `ζ` use the variables of their scope as `γ` allows. -/
+/-- `Σ; γ ⊢ ā ▶ m`: checked in the mode `m`, the arguments `ā` of an instance use the variables of
+their scope as `γ` allows. -/
 inductive UsageInstanceArgs (sig : Signature) : {k : Nat} → {Γ Δ : Scope} → GradeVector Γ.length →
-    Mode → GradeVector Δ.length → InstanceArgs k Γ Δ → Prop where
+    Mode → InstanceArgs k Γ Δ → Prop where
   /-- No argument uses no variable.
   RFC: `\mathsf{arg}_{\varepsilon▶}` -/
-  | nil {k : Nat} {Γ : Scope} {m : Mode} {ζ : GradeVector ([] : Scope).length} :
-      UsageInstanceArgs sig 𝟘ᶜ m ζ (.nil : InstanceArgs k Γ [])
-  /-- The arguments of the parameters before a variable, and its argument, of the grade `p` of the
-  variable, checked in the mode `m ⊙ p`.
+  | nil {k : Nat} {Γ : Scope} {m : Mode} : UsageInstanceArgs sig 𝟘ᶜ m (.nil : InstanceArgs k Γ [])
+  /-- The arguments of the parameters before a variable, and its argument, checked in the mode `m`.
   RFC: `\mathsf{arg}_{x▶}` -/
   | var {k : Nat} {Γ Δ : Scope} {as : InstanceArgs k Γ Δ} {a : Term k Γ} {m : Mode}
-      {ζ : GradeVector Δ.length} {p : Grade} {γ δ : GradeVector Γ.length}
-      (has : UsageInstanceArgs sig γ m ζ as) (ha : Usage sig δ (m ⊙ p) a) :
-      UsageInstanceArgs sig (Δ := Scope.Entry.var :: Δ) (γ +ᶜ (p ·ᶜ δ)) m (ζ ∙ p)
-        (.snoc (e := .var) as a)
-  /-- The arguments of the parameters before a second-order variable, and the abstraction for it, of
-  the grade `p` of the variable, whose term, checked in the mode `m' = m ⊙ p`, uses each variable of
-  the telescope as its grade `pᵢ` allows, as `⌜m'⌝ · pᵢ`.
+      {γ δ : GradeVector Γ.length} (has : UsageInstanceArgs sig γ m as) (ha : Usage sig δ m a) :
+      UsageInstanceArgs sig (γ +ᶜ δ) m (.snoc (e := .var) as a)
+  /-- The arguments of the parameters before a second-order variable, and the abstraction for it,
+  whose term, checked in the mode `m`, uses each variable of the telescope as its grade `pᵢ`
+  allows, as `⌜m⌝ · pᵢ`.
   RFC: `\mathsf{arg}_{X▶}` -/
   | secondOrder {k : Nat} {Γ Δ : Scope} {ps : List Parameter} {ψ : ResultOwnership Grade ps.length}
       {as : InstanceArgs k Γ Δ} {B : Term k (Γ.extend ps.length)} {m : Mode}
-      {ζ : GradeVector Δ.length} {p : Grade} {γ δ : GradeVector Γ.length}
-      (has : UsageInstanceArgs sig γ m ζ as)
-      (hB : Usage sig (δ.extendParams (m ⊙ p).grade ps) (m ⊙ p) B) :
-      UsageInstanceArgs sig (Δ := Scope.Entry.secondOrder ps ψ :: Δ) (γ +ᶜ (p ·ᶜ δ)) m (ζ ∙ p)
-        (.snoc (e := .secondOrder ps ψ) as B)
+      {γ δ : GradeVector Γ.length} (has : UsageInstanceArgs sig γ m as)
+      (hB : Usage sig (δ.extendParams m.grade ps) m B) :
+      UsageInstanceArgs sig (γ +ᶜ δ) m (.snoc (e := .secondOrder ps ψ) as B)
 
 /-- `Σ; γ ⊢ Θ ▶ m`: checked in the mode `m`, the types of the telescope `Θ` use the variables of its
 scope as `γ` allows.
@@ -359,7 +350,8 @@ inductive UsageDestructors (sig : Signature) {k : Nat} : {Γ : Scope} → {ns : 
 
 /-- `⊢ Σ ▶`: the entries of the signature use the variables as their grades allow, at each instance
 of their sort and grade variables.
-A type declaration is checked in the signature extended by it, which gives the grades of its types.
+A type declaration is checked in the signature extended by it, which declares the types of the
+block that its constructors or its destructors name.
 -/
 inductive UsageSig : Signature → Prop where
   /-- The empty signature.
@@ -379,8 +371,7 @@ inductive UsageSig : Signature → Prop where
       {Ts : List (DataType decl.sorts decl.grades decl.levels decl.scope)} (h : UsageSig sig)
       (hb : decl.body = .data Ts)
       (hu : ∀ ι, decl.constraint ι → ∀ T ∈ decl.dataTypes, ∃ γ,
-        UsageConstructors (.typeDeclaration decl :: sig) ι γ .oneOne T.constructors ∧
-        T.usage ι ≤ᶜ γ) :
+        UsageConstructors (.typeDeclaration decl :: sig) ι γ .oneOne T.constructors) :
       UsageSig (.typeDeclaration decl :: sig)
   /-- A block of codata types, with the uses `γ` of the destructors of each type at each instance.
   RFC: `\mathsf{sig}_{\mathsf{codata}▶}` -/
@@ -388,10 +379,11 @@ inductive UsageSig : Signature → Prop where
       {Ts : List (CodataType decl.sorts decl.grades decl.levels decl.scope)} (h : UsageSig sig)
       (hb : decl.body = .codata Ts)
       (hu : ∀ ι, decl.constraint ι → ∀ T ∈ decl.codataTypes, ∃ γ,
-        UsageDestructors (.typeDeclaration decl :: sig) γ .oneOne (T.body ι) ∧ T.usage ι ≤ᶜ γ) :
+        UsageDestructors (.typeDeclaration decl :: sig) γ .oneOne (T.body ι)) :
       UsageSig (.typeDeclaration decl :: sig)
   /-- The lifting of a codata type of a block of the signature, whose destructors are not checked,
-  since the lifting uses its parameters with the least grades, which state nothing.
+  since the lifting replaces each destructor on which a later one depends by an observation of its
+  term, so that the destructors lifted of a well-used type may not be well used.
   RFC: `\mathsf{sig}_{\mathsf{lift}▶}` -/
   | lifting {sig : Signature} {decl : TypeDeclaration} {F : Name} {S : List Nat} {ns : List Name}
       {body : decl.LiftingBody S ns}

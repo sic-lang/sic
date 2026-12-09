@@ -89,8 +89,7 @@ structure UsageInImage : Prop where
   /-- The vector of the arguments of an instance lies in the image of their mode.
   RFC: `\mathsf{image}_{▶}.\bar a` -/
   usageInstanceArgs : ∀ {sig : Signature} {k : Nat} {Γ Δ : Scope} {γ : GradeVector Γ.length}
-    {m : Mode} {ζ : GradeVector Δ.length} {as : InstanceArgs k Γ Δ},
-    UsageInstanceArgs sig γ m ζ as → γ ≤ᶜ m.grade ·ᶜ γ
+    {m : Mode} {as : InstanceArgs k Γ Δ}, UsageInstanceArgs sig γ m as → γ ≤ᶜ m.grade ·ᶜ γ
   /-- The vector of the types of a telescope lies in the image of their mode.
   RFC: `\mathsf{image}_{▶}.\Theta` -/
   usageTelescope : ∀ {sig : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter}
@@ -127,16 +126,13 @@ where
     | .nil (m := m) => GradeVector.image_zero m
     | .cons ht hts => GradeVector.image_add (GradeVector.image_smul_odot (usage ht)) (usageArgs hts)
   usageInstanceArgs {sig : Signature} {k : Nat} {Γ : Scope} {γ : GradeVector Γ.length}
-      {m : Mode} : {Δ : Scope} → {ζ : GradeVector Δ.length} → {as : InstanceArgs k Γ Δ} →
-      UsageInstanceArgs sig γ m ζ as → γ ≤ᶜ m.grade ·ᶜ γ
-    -- A pattern of a rule elaborates only when the scope of the parameters is given its first
-    -- entry, which the vector `ζ ∙ p` of the conclusion does not give the elaborator.
-    | [], _, _, .nil => GradeVector.image_zero m
-    | .var :: _, _, _, .var has ha =>
-      GradeVector.image_add (usageInstanceArgs has) (GradeVector.image_smul_odot (usage ha))
-    | .secondOrder ps _ :: _, _, _, .secondOrder has hB =>
+      {m : Mode} {Δ : Scope} {as : InstanceArgs k Γ Δ} :
+      UsageInstanceArgs sig γ m as → γ ≤ᶜ m.grade ·ᶜ γ
+    | .nil => GradeVector.image_zero m
+    | .var has ha => GradeVector.image_add (usageInstanceArgs has) (usage ha)
+    | .secondOrder (ps := ps) has hB =>
       GradeVector.image_add (usageInstanceArgs has)
-        (GradeVector.image_smul_odot (GradeVector.image_of_extendParams ps (usage hB)))
+        (GradeVector.image_of_extendParams ps (usage hB))
   usageTelescope {sig : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter}
       {γ : GradeVector Γ.length} {m : Mode} {Θ : Telescope k Γ ps} :
       UsageTelescope sig γ m Θ → γ ≤ᶜ m.grade ·ᶜ γ

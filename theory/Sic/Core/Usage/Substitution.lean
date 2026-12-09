@@ -179,10 +179,10 @@ structure UsageStableUnderSubstitution : Prop where
   RFC: `\mathsf{subst}_{▶}.\bar a` -/
   usageInstanceArgs : ∀ {sig : Signature} {k : Nat} {Γ Ξ : Scope} {e : Scope.Entry}
     {γ δ : GradeVector Γ.length} {m : Mode} {p : Grade} {u : Term k (Γ.extend e.params.length)}
-    {ζ : GradeVector Ξ.length} {as : InstanceArgs k (e :: Γ) Ξ},
+    {as : InstanceArgs k (e :: Γ) Ξ},
     Usage sig (δ.extendParams (m ⊙ p).grade e.params) (m ⊙ p) u →
-    UsageInstanceArgs sig (Γ := e :: Γ) (γ ∙ p) m ζ as →
-    UsageInstanceArgs sig (γ +ᶜ (p ·ᶜ δ)) m ζ (as.subst (Subst.snoc (fun y => Var.eta y) u))
+    UsageInstanceArgs sig (Γ := e :: Γ) (γ ∙ p) m as →
+    UsageInstanceArgs sig (γ +ᶜ (p ·ᶜ δ)) m (as.subst (Subst.snoc (fun y => Var.eta y) u))
   /-- A telescope, substituted, uses the other variables as it did, plus the uses of the
   abstraction counted as many times as the grade of the variable says.
   RFC: `\mathsf{subst}_{▶}.\Theta` -/

@@ -9,10 +9,10 @@ import Sic.Core.Usage.Renaming
 # Usage of the Prelude
 
 This module proves the usage of the prelude of annex 12 of RFC 36, which annex 17 states: the
-constructors of its types use their parameters as the grades of the types allow, and the packing of
-arguments, the recursors on the pair, on the unit and on the type of positions, the unpacking of a
-term of a packing and the resumption of a position, which an observation of a recursive destructor
-computes, use the variables as their rules show.
+constructors of its types use the variables of their telescopes as their grades allow, and the
+packing of arguments, the recursors on the pair, on the unit and on the type of positions, the
+unpacking of a term of a packing and the resumption of a position, which an observation of a
+recursive destructor computes, use the variables as their rules show.
 
 ADE have no prelude and no codata types, hence no positions: their pairs and their unit are types of
 the theory, and a program of their theory nests the eliminations of their pairs and of their unit
@@ -29,7 +29,8 @@ variable {sig : Signature} {k : Nat}
 
 /-! ## Formation
 
-The constructors of the types of the prelude use their parameters as the grades of the types allow.
+The constructors of the types of the prelude use the variables of their telescopes as their grades
+allow.
 -/
 
 /-- The usage of the prelude.
@@ -39,34 +40,22 @@ theorem UsageSig.prelude : UsageSig Signature.prelude :=
     (fun ι _ T hT => by
       simp only [TypeDeclaration.dataTypes, Prelude.unit] at hT
       obtain _ | ⟨_, ⟨⟩⟩ := hT
-      exact ⟨_, .cons .nil .nil, fun x => x.elim0⟩))
+      exact ⟨_, .cons .nil .nil⟩))
     rfl
     (fun (ι : Instance 1 2) _ T hT => by
       simp only [TypeDeclaration.dataTypes, Prelude.pair] at hT
       obtain _ | ⟨_, ⟨⟩⟩ := hT
       refine ⟨_, .cons (c := Prelude.pairMk) (.cons (δ := (𝟘ᶜ ∙ Grade.zero) ∙ Grade.one)
         (Usage.var .nil) (.sub (.cons (δ := 𝟘ᶜ) (Usage.var (.cons (Usage.var .nil) .nil))
-          (.sub .nil ?_)) ?_)) .nil, ?_⟩
-      all_goals
-        intro x
-        try simp only [Prelude.pairType]
-        generalize ι.grades 0 = p
-        generalize ι.grades 1 = ρ
-        revert x p ρ
-        decide))
+          (.sub .nil ?_)) ?_)) .nil⟩
+      all_goals decide))
     rfl
     (fun (ι : Instance 1 3) _ T hT => by
       simp only [TypeDeclaration.dataTypes, Prelude.step] at hT
       obtain _ | ⟨_, ⟨⟩⟩ := hT
       refine ⟨_, .cons (c := Prelude.stepNext) (.cons (δ := 𝟘ᶜ) (Usage.var .nil) (.sub .nil ?_))
-        (.cons (c := Prelude.stepDone) (.cons (δ := 𝟘ᶜ) (Usage.var .nil) (.sub .nil ?_)) .nil), ?_⟩
-      all_goals
-        intro x
-        try simp only [Prelude.stepType]
-        generalize ι.grades 0 = r
-        generalize ι.grades 1 = p
-        revert x r p
-        decide)
+        (.cons (c := Prelude.stepDone) (.cons (δ := 𝟘ᶜ) (Usage.var .nil) (.sub .nil ?_)) .nil)⟩
+      all_goals decide)
 
 /-! ## Packing
 

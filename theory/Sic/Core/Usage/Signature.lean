@@ -40,8 +40,8 @@ structure UsageStableUnderExtension : Prop where
   /-- Arguments of an instance use their variables in the same way in a signature with more entries.
   RFC: `\mathsf{ext}_{▶}.\bar a` -/
   usageInstanceArgs : ∀ {sig sig' : Signature} {k : Nat} {Γ Δ : Scope} {γ : GradeVector Γ.length}
-    {m : Mode} {ζ : GradeVector Δ.length} {as : InstanceArgs k Γ Δ},
-    sig ⊆ sig' → UsageInstanceArgs sig γ m ζ as → UsageInstanceArgs sig' γ m ζ as
+    {m : Mode} {as : InstanceArgs k Γ Δ},
+    sig ⊆ sig' → UsageInstanceArgs sig γ m as → UsageInstanceArgs sig' γ m as
   /-- A telescope uses its variables in the same way in a signature with more entries.
   RFC: `\mathsf{ext}_{▶}.\Theta` -/
   usageTelescope : ∀ {sig sig' : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter}
@@ -61,7 +61,7 @@ where
     | .var hts => .var (usageArgs hs hts)
     | .const h hm => .const (h.mono hs) hm
     | .sort => .sort
-    | .inst h hqp has => .inst ⟨hs h.1, h.2⟩ hqp (usageInstanceArgs hs has)
+    | .inst h has => .inst ⟨hs h.1, h.2⟩ (usageInstanceArgs hs has)
     | .ctor h hc hqp hts => .ctor ⟨hs h.1, h.2⟩ hc hqp (usageArgs hs hts)
     | .recursor h hqp hl hC ht hul hus hR hu hg hχ hδm hr hprop =>
       .recursor ⟨hs h.1, h.2⟩ hqp hl (fun j n C hC' => usage hs (hC j n C hC')) (usage hs ht)
@@ -82,14 +82,11 @@ where
     | .nil => .nil
     | .cons ht hts => .cons (usage hs ht) (usageArgs hs hts)
   usageInstanceArgs {sig sig' : Signature} {k : Nat} {Γ : Scope} {γ : GradeVector Γ.length}
-      {m : Mode} (hs : sig ⊆ sig') :
-      {Δ : Scope} → {ζ : GradeVector Δ.length} → {as : InstanceArgs k Γ Δ} →
-      UsageInstanceArgs sig γ m ζ as → UsageInstanceArgs sig' γ m ζ as
-    -- A pattern of a rule elaborates only when the scope of the parameters is given its first
-    -- entry, which the vector `ζ ∙ p` of the conclusion does not give the elaborator.
-    | [], _, _, .nil => .nil
-    | .var :: _, _, _, .var has ha => .var (usageInstanceArgs hs has) (usage hs ha)
-    | .secondOrder _ _ :: _, _, _, .secondOrder has hB =>
+      {m : Mode} (hs : sig ⊆ sig') {Δ : Scope} {as : InstanceArgs k Γ Δ} :
+      UsageInstanceArgs sig γ m as → UsageInstanceArgs sig' γ m as
+    | .nil => .nil
+    | .var has ha => .var (usageInstanceArgs hs has) (usage hs ha)
+    | .secondOrder has hB =>
       .secondOrder (usageInstanceArgs hs has) (usage hs hB)
   usageTelescope {sig sig' : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter}
       {γ : GradeVector Γ.length} {m : Mode} {Θ : Telescope k Γ ps} (hs : sig ⊆ sig') :

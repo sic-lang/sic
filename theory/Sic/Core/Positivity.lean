@@ -10,8 +10,7 @@ variable when the variable occurs in it only as the type itself, or as an argume
 a declared type at a parameter in which this type is declared strictly positive, and never in a
 term.
 Each type of a type declaration declares the parameters in which it is strictly positive, which the
-formation of the declaration checks on its fields or on its destructors, as it checks the grades
-with which the type uses its parameters.
+formation of the declaration checks on its fields or on its destructors.
 
 The judgment reads the syntax alone: the positions that the types of the block declare, and those
 that the codata types of the signature without recursive destructor declare, and no typing, so that
