@@ -167,8 +167,8 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
   /-- A recursor has the ownership of its branches, each checked with the ownership `o` of the term
   times the requirement `r̂` of its recursion, times the requirement of the entry of each field,
   times the grade `⌜m⌝ · r · q` with which the branch uses the field of grade `q`, for the variable
-  of the field, and with the ownership `own_p(λ)` of each recursive result times the grade `e` that
-  the branch gives it, for its variable.
+  of the field, and with the ownership `own_p(λ)` of each recursive result times the grade `⌜m⌝ · e`
+  with which the branch uses it, for its variable.
   A field of a unique value has the ownership that its entry requires, a field of a shared value is
   shared, and a variable used more than once is shared.
   The branches run at each level of the recursion, on a recursive field or on an observation of a
@@ -182,7 +182,7 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
   observes an ownership within `o · r̂`, and the arguments of its observation meet their
   requirements and give its result an ownership, `Shape.Meets`.
   When the block has a nested field, each branch is checked a second time, with the ownership `χ`,
-  the scope at `ς · φ` and the results at `own_χ(λ̄) · ē`: the corecursor of a nested result
+  the scope at `ς · φ` and the results at `own_χ(λ̄) · (⌜m⌝ · ē)`: the corecursor of a nested result
   captures the scope, which its observations see at the requirement `ς` of its destructors, and runs
   the recursor on the observations of the field, whose results have the ownership `χ`.
   Every branch is checked so, since a recursion from a nested result may reach any constructor.
@@ -209,7 +209,8 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
           (o * decl.recursionRequirement sig ⟨κ.quality, r, ς⟩ m χ qs ps hqp.inst)
           (m.grade * r) (con.params hqp.inst))
           (Telescope.resultOwnerships p ((con.fields hqp.inst).nest decl.names))
-          (us.grades i) (con.nestResultParams hqp.inst decl.names).length) m p u)
+          ((us.grades i).map (m.grade * ·))
+          (con.nestResultParams hqp.inst decl.names).length) m p u)
       (hu' : decl.HasNestedField hqp.inst → ∀ i j T' con u,
         decl.cases[i]? = some (j, T', con) →
         us.get i = some ⟨(con.params hqp.inst).length,
@@ -218,7 +219,8 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
           (o * decl.recursionRequirement sig ⟨κ.quality, r, ς⟩ m χ qs ps hqp.inst)
           (m.grade * r) (con.params hqp.inst))
           (Telescope.resultOwnerships χ ((con.fields hqp.inst).nest decl.names))
-          (us.grades i) (con.nestResultParams hqp.inst decl.names).length) m χ u)
+          ((us.grades i).map (m.grade * ·))
+          (con.nestResultParams hqp.inst decl.names).length) m χ u)
       (hmeets : ∀ (i j : Nat) (T' : DataType decl.sorts decl.grades decl.levels decl.scope)
         (con : Constructor decl.sorts decl.grades decl.levels decl.scope),
         decl.cases[i]? = some (j, T', con) →
