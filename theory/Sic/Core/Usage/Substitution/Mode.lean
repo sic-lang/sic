@@ -128,12 +128,9 @@ structure UsageStableUnderModeProduct : Prop where
     {γ : GradeVector Γ.length} {m : Mode} {Θ : Telescope k Γ ps} (m' : Mode),
     UsageTelescope sig γ m Θ → UsageTelescope sig (m'.grade ·ᶜ γ) (m' ·ᵐ m) Θ
 
-/-- The grade of a product of modes is the product of their grades. -/
-theorem Mode.grade_mul : ∀ m₁ m₂ : Mode, (m₁ ·ᵐ m₂).grade = m₁.grade * m₂.grade := by decide
-
 /-- The product of modes is associative, and the mode `m ⊙ p` is a product. -/
-theorem Mode.mul_odot : ∀ (m₁ m₂ : Mode) (p : Grade), m₁ ·ᵐ (m₂ ⊙ p) = (m₁ ·ᵐ m₂) ⊙ p := by
-  decide
+theorem Mode.mul_odot (m₁ m₂ : Mode) (p : Grade) : m₁ ·ᵐ (m₂ ⊙ p) = (m₁ ·ᵐ m₂) ⊙ p :=
+  (Mode.modeStructure.mul_assoc m₁ m₂ p.mode).symm
 
 /-- The judgments of usage in the mode `m` hold in the mode `m' ·ᵐ m`, their vectors multiplied by
 `⌜m'⌝`.
@@ -149,7 +146,7 @@ where
         (Usage.var (x := x) (usageArgs m' hts))
       simp only [GradeVector.add, GradeVector.smul, GradeVector.update, GradeVector.zero]
       split
-      · rw [Mode.grade_mul]
+      · rw [Mode.modeStructure.grade_mul]
         exact (Grade.modality.mul_add.left _ _ _).symm
       · exact (by decide : ∀ (m' : Mode) (a : Grade),
           Grade.zero + (m'.grade * a) = m'.grade * (Grade.zero + a)) m' _
@@ -168,7 +165,7 @@ where
         rw [List.map_map]
         exact List.map_congr_left fun a _ => by
           show (m' ·ᵐ m).grade * a = m'.grade * (m.grade * a)
-          rw [Mode.grade_mul, Grade.modality.semiring.mul_assoc]
+          rw [Mode.modeStructure.grade_mul, Grade.modality.semiring.mul_assoc]
       have hRG : ∀ (ns : List (Nest Name)) (es : List Grade),
           Telescope.resultGrades ns (es.map ((m' ·ᵐ m).grade * ·)) =
             fun l => m'.grade * Telescope.resultGrades ns (es.map (m.grade * ·)) l := fun ns es =>
@@ -194,7 +191,7 @@ where
         have h' := Grade.mul_le_mul_left m'.grade _ _ (hg i j T' con l p hi hp)
         rw [Grade.modality.mul_add.left, ← Grade.modality.semiring.mul_assoc m'.grade _ r,
           ← Grade.modality.semiring.mul_assoc, ← Grade.modality.semiring.mul_assoc,
-          ← Mode.grade_mul] at h'
+          ← Mode.modeStructure.grade_mul] at h'
         exact h'
       · intro i j T' con hi y
         have h' := hχ i j T' con hi y
@@ -204,7 +201,7 @@ where
       · intro y
         have h' := hδm y
         simp only [GradeVector.smul] at h' ⊢
-        rw [Mode.grade_mul]
+        rw [Mode.modeStructure.grade_mul]
         exact (by decide : ∀ (m m' : Mode) (a : Grade), a ≤ m.grade * a →
           m'.grade * a ≤ (m'.grade * m.grade) * (m'.grade * a)) m m' _ h'
       · intro hm
@@ -222,7 +219,7 @@ where
       · intro i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hj hd hg
         have ih := usage m' (hgu i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hj hd hg)
         rw [GradeVector.smul_extendParams, GradeVector.smul_extendParams,
-          ← Grade.modality.semiring.mul_assoc, ← Mode.grade_mul, Mode.mul_odot] at ih
+          ← Grade.modality.semiring.mul_assoc, ← Mode.modeStructure.grade_mul, Mode.mul_odot] at ih
         exact ih
       · intro i j T' d p q ς ps₁ Ξ Θ B ψ hi hd y
         exact (by decide : ∀ (m' : Mode) (p a b : Grade), a ≤ p * b →
@@ -233,7 +230,7 @@ where
           (hδr i j T' d p q ς ps₁ Ξ Θ B ψ D' hi hd hB y)
       · intro y
         show m'.grade * δ y ≤ (m' ·ᵐ m).grade * (m'.grade * δ y)
-        rw [Mode.grade_mul]
+        rw [Mode.modeStructure.grade_mul]
         exact (by decide : ∀ (m m' : Mode) (a : Grade), a ≤ m.grade * a →
           m'.grade * a ≤ (m'.grade * m.grade) * (m'.grade * a)) m m' _ (hδm y)
     | .sub h hle => .sub (usage m' h) (Math.Vector.smul_le_smul Grade.modality _ hle)
@@ -257,7 +254,7 @@ where
     | .secondOrder ps _ :: _, _, _, .secondOrder (p := p) has hB => by
       rw [(GradeVector.module Grade.modality).smul_add, GradeVector.smul_smul_comm]
       have ih := usage m' hB
-      rw [GradeVector.smul_extendParams, ← Mode.grade_mul, Mode.mul_odot] at ih
+      rw [GradeVector.smul_extendParams, ← Mode.modeStructure.grade_mul, Mode.mul_odot] at ih
       exact .secondOrder (usageInstanceArgs m' has) ih
   usageTelescope {sig : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter}
       {γ : GradeVector Γ.length} {m : Mode} {Θ : Telescope k Γ ps} (m' : Mode) :
@@ -266,7 +263,8 @@ where
     | .cons (m := m) (p := p) hA hΘ => by
       rw [(GradeVector.module Grade.modality).smul_add, GradeVector.smul_smul_comm]
       have ih := usageTelescope m' hΘ
-      rw [GradeVector.smul_extend, ← Grade.modality.semiring.mul_assoc, ← Mode.grade_mul] at ih
+      rw [GradeVector.smul_extend, ← Grade.modality.semiring.mul_assoc,
+        ← Mode.modeStructure.grade_mul] at ih
       exact .cons (Mode.mul_odot m' m p.usage ▸ usage m' hA) ih
     | .sub h hle => .sub (usageTelescope m' h) (Math.Vector.smul_le_smul Grade.modality _ hle)
   mul_absorbs : ∀ m₁ m₂ m₃ : Mode, m₂ ·ᵐ m₃ = m₂ → (m₁ ·ᵐ m₂) ·ᵐ m₃ = m₁ ·ᵐ m₂ := by decide

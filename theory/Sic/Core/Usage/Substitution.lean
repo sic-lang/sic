@@ -35,8 +35,6 @@ open Sic.Grading
 A variable that a substitution gives itself, applied to arguments, uses itself as the mode of the
 application allows, plus the uses of the arguments. -/
 
-theorem Mode.mul_comm : ∀ m₁ m₂ : Mode, m₁ ·ᵐ m₂ = m₂ ·ᵐ m₁ := by decide
-
 /-- The vectors of a substitution that gives the variable that extends the scope what uses the
 variables as `δ` allows, and each other variable itself. -/
 def GradeVector.substSnoc {n : Nat} (δ : GradeVector n) : Fin (n + 1) → GradeVector n :=
@@ -79,7 +77,7 @@ theorem Subst.Uses.single {sig : Signature} {k : Nat} {Γ : Scope} {m : Mode} {p
     have hm : (m ⊙ p) ·ᵐ m' = m' := hm
     show Usage sig _ m' (t.rename α)
     have h := usageStableUnderModeProduct.usage m' (usageStableUnderRenaming.usage α ht)
-    rw [Mode.mul_comm, hm] at h
+    rw [Mode.modeStructure.mul_comm, hm] at h
     rw [(GradeVector.module Grade.modality).add_comm, (GradeVector.module Grade.modality).zero_add]
     exact h
   | succ y => exact Usage.eta_instantiate y α hts
@@ -102,7 +100,7 @@ theorem Usage.instantiate {sig : Signature} {k : Nat} {Γ : Scope} {m : Mode} :
         cases i using Fin.cases with
         | zero => exact (by decide : ∀ (m : Mode) (p : Grade),
             (m ⊙ p) ·ᵐ (m ⊙ (m.grade * p)) = m ⊙ (m.grade * p)) m p.usage
-        | succ i => exact (by decide : ∀ m : Mode, Mode.oneOne ·ᵐ m = m) _
+        | succ i => exact Mode.modeStructure.oneOne_mul _
     have hB' := usageStableUnderSimultaneousSubstitution.usage hB
       (hb.extendParams (r := m.grade) ps) (Subst.Uses.liftN ps.length (Subst.Uses.single ht))
     replace hB' := (congrArg (fun v => Usage sig v m _) (GradeVector.subst_extendParams
@@ -138,15 +136,16 @@ theorem Subst.Uses.snoc {sig : Signature} {k : Nat} {Γ : Scope} {e : Scope.Entr
     have h := usageStableUnderRenaming.usage (Ren.liftN _ α) hu
     rw [GradeVector.rename_extendParams] at h
     have h' := usageStableUnderModeProduct.usage m' h
-    rw [GradeVector.smul_extendParams, ← Mode.grade_mul, Mode.mul_comm, hm] at h'
+    rw [GradeVector.smul_extendParams, ← Mode.modeStructure.grade_mul,
+      Mode.modeStructure.mul_comm, hm] at h'
     exact Usage.instantiate h' hts
   | succ y => exact Usage.eta_instantiate y α hts
 
 theorem Mode.Bounds.snoc {n : Nat} (m : Mode) (p : Grade) (γ : GradeVector n) :
     Mode.Bounds (Mode.boundsSnoc (m ⊙ p)) m (γ ∙ p) := fun i => by
   cases i using Fin.cases with
-  | zero => exact (by decide : ∀ (m : Mode) (p : Grade), (m ⊙ p) ·ᵐ (m ⊙ p) = m ⊙ p) m p
-  | succ i => exact (by decide : ∀ m : Mode, Mode.oneOne ·ᵐ m = m) _
+  | zero => exact Mode.modeStructure.mul_idem (m ⊙ p)
+  | succ i => exact Mode.modeStructure.oneOne_mul _
 
 theorem GradeVector.subst_snoc {n : Nat} (γ δ : GradeVector n) (p : Grade) :
     GradeVector.subst (γ ∙ p) (GradeVector.substSnoc δ) = γ +ᶜ (p ·ᶜ δ) :=

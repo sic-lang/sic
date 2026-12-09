@@ -94,7 +94,7 @@ theorem corecBranch {p : Grade} {δ δ' : GradeVector n} (hle : δ ≤ᶜ p ·�
 theorem extend {γ : GradeVector n} (q : Grade) (h : Mode.Bounds μ m γ) :
     Mode.Bounds (Mode.boundsLift μ) m (γ ∙ q) := fun i => by
   cases i using Fin.cases with
-  | zero => exact (by decide : ∀ m : Mode, Mode.oneOne ·ᵐ m = m) _
+  | zero => exact Mode.modeStructure.oneOne_mul _
   | succ i => exact h i
 
 end Mode.Bounds
