@@ -317,8 +317,8 @@ structure UsageStableUnderRenaming : Prop where
   /-- Arguments of an instance, renamed, use the variables as the vector renamed allows.
   RFC: `\mathsf{ren}_{▶}.\bar a` -/
   usageInstanceArgs : ∀ {sig : Signature} {k : Nat} {Γ Δ Ψ : Scope} {γ : GradeVector Δ.length}
-    {m : Mode} {ζ : GradeVector Ψ.length} {as : InstanceArgs k Δ Ψ} (α : Ren Γ Δ),
-    UsageInstanceArgs sig γ m ζ as → UsageInstanceArgs sig (γ.rename α) m ζ (as.rename α)
+    {m : Mode} {as : InstanceArgs k Δ Ψ} (α : Ren Γ Δ),
+    UsageInstanceArgs sig γ m as → UsageInstanceArgs sig (γ.rename α) m (as.rename α)
   /-- A telescope, renamed, uses the variables as the vector renamed allows.
   RFC: `\mathsf{ren}_{▶}.\Theta` -/
   usageTelescope : ∀ {sig : Signature} {k : Nat} {Γ Δ : Scope} {ps : List Parameter}
@@ -348,10 +348,10 @@ where
       exact .var (usageArgs hts hθ)
     | .const h hm, _ => by rw [GradeVector.rename_commutes.rename_zero]; exact .const h hm
     | .sort, _ => by rw [GradeVector.rename_commutes.rename_zero]; exact .sort
-    | .inst h hqp has, hθ => by
+    | .inst h has, hθ => by
       have ih := usageInstanceArgs has hθ
       rw [GradeVector.rename_commutes.rename_zero] at ih ⊢
-      exact .inst h hqp ih
+      exact .inst h ih
     | .ctor h hc hqp hts, hθ => by
       rw [Term.ctor_subst]
       exact .ctor h hc hqp (usageArgs hts hθ)
@@ -441,18 +441,15 @@ where
       rw [GradeVector.rename_commutes.rename_add, GradeVector.rename_commutes.rename_smul]
       exact .cons (usage ht hθ) (usageArgs hts hθ)
   usageInstanceArgs {sig : Signature} {k : Nat} {Γ Δ : Scope} {θ : Subst k Γ Δ} {α : Ren Γ Δ}
-      {γ : GradeVector Δ.length} {m : Mode} :
-      {Ψ : Scope} → {ζ : GradeVector Ψ.length} → {as : InstanceArgs k Δ Ψ} →
-      UsageInstanceArgs sig γ m ζ as → (∀ {a} (x : Var Δ a), θ x = Var.eta (α x)) →
-        UsageInstanceArgs sig (γ.rename α) m ζ (as.subst θ)
-    -- A pattern of a rule elaborates only when the scope of the parameters is given its first
-    -- entry, which the vector `ζ ∙ p` of the conclusion does not give the elaborator.
-    | [], _, _, .nil, _ => by rw [GradeVector.rename_commutes.rename_zero]; exact .nil
-    | .var :: _, _, _, .var has ha, hθ => by
-      rw [GradeVector.rename_commutes.rename_add, GradeVector.rename_commutes.rename_smul]
+      {γ : GradeVector Δ.length} {m : Mode} {Ψ : Scope} {as : InstanceArgs k Δ Ψ} :
+      UsageInstanceArgs sig γ m as → (∀ {a} (x : Var Δ a), θ x = Var.eta (α x)) →
+        UsageInstanceArgs sig (γ.rename α) m (as.subst θ)
+    | .nil, _ => by rw [GradeVector.rename_commutes.rename_zero]; exact .nil
+    | .var has ha, hθ => by
+      rw [GradeVector.rename_commutes.rename_add]
       exact .var (usageInstanceArgs has hθ) (usage ha hθ)
-    | .secondOrder _ _ :: _, _, _, .secondOrder has hB, hθ => by
-      rw [GradeVector.rename_commutes.rename_add, GradeVector.rename_commutes.rename_smul]
+    | .secondOrder has hB, hθ => by
+      rw [GradeVector.rename_commutes.rename_add]
       have ih := usage hB (Subst.liftN_eta_of _ hθ)
       rw [GradeVector.rename_extendParams _ _ _ α] at ih
       exact .secondOrder (usageInstanceArgs has hθ) ih

@@ -206,9 +206,9 @@ structure UsageStableUnderSimultaneousSubstitution : Prop where
   /-- Arguments of an instance, substituted, use the variables as the vector substituted allows. -/
   usageInstanceArgs : ∀ {sig : Signature} {k : Nat} {Γ Δ Ξ : Scope} {θ : Subst k Γ Δ}
     {Ψ : Fin Δ.length → GradeVector Γ.length} {μ : Fin Δ.length → Mode}
-    {γ : GradeVector Δ.length} {m : Mode} {ζ : GradeVector Ξ.length} {as : InstanceArgs k Δ Ξ},
-    UsageInstanceArgs sig γ m ζ as → Mode.Bounds μ m γ → Subst.Uses sig θ Ψ μ →
-    UsageInstanceArgs sig (γ.subst Ψ) m ζ (as.subst θ)
+    {γ : GradeVector Δ.length} {m : Mode} {as : InstanceArgs k Δ Ξ},
+    UsageInstanceArgs sig γ m as → Mode.Bounds μ m γ → Subst.Uses sig θ Ψ μ →
+    UsageInstanceArgs sig (γ.subst Ψ) m (as.subst θ)
   /-- A telescope, substituted, uses the variables as the vector substituted allows. -/
   usageTelescope : ∀ {sig : Signature} {k : Nat} {Γ Δ : Scope} {θ : Subst k Γ Δ}
     {Ψ : Fin Δ.length → GradeVector Γ.length} {μ : Fin Δ.length → Mode} {ps : List Parameter}
@@ -241,10 +241,10 @@ where
       exact ih
     | .const h hm, _, _ => by rw [GradeVector.subst_zero]; exact .const h hm
     | .sort, _, _ => by rw [GradeVector.subst_zero]; exact .sort
-    | .inst h hqp has, _, hθ => by
+    | .inst h has, _, hθ => by
       have ih := usageInstanceArgs has (Mode.Bounds.zero _ _) hθ
       rw [GradeVector.subst_zero] at ih ⊢
-      exact .inst h hqp ih
+      exact .inst h ih
     | .ctor h hc hqp hts, hb, hθ => by
       rw [Term.ctor_subst]
       exact .ctor h hc hqp (usageArgs hts hb hθ)
@@ -341,19 +341,16 @@ where
       exact .cons (usage ht hb.add_left.smul hθ) (usageArgs hts hb.add_right hθ)
   usageInstanceArgs {sig : Signature} {k : Nat} {Γ Δ : Scope} {θ : Subst k Γ Δ}
       {Ψ : Fin Δ.length → GradeVector Γ.length} {μ : Fin Δ.length → Mode}
-      {γ : GradeVector Δ.length} {m : Mode} :
-      {Ξ : Scope} → {ζ : GradeVector Ξ.length} → {as : InstanceArgs k Δ Ξ} →
-      UsageInstanceArgs sig γ m ζ as → Mode.Bounds μ m γ → Subst.Uses sig θ Ψ μ →
-        UsageInstanceArgs sig (γ.subst Ψ) m ζ (as.subst θ)
-    -- A pattern of a rule elaborates only when the scope of the parameters is given its first
-    -- entry, which the vector `ζ ∙ p` of the conclusion does not give the elaborator.
-    | [], _, _, .nil, _, _ => by rw [GradeVector.subst_zero]; exact .nil
-    | .var :: _, _, _, .var has ha, hb, hθ => by
-      rw [GradeVector.subst_add, GradeVector.subst_smul]
-      exact .var (usageInstanceArgs has hb.add_left hθ) (usage ha hb.add_right.smul hθ)
-    | .secondOrder ps _ :: _, _, _, .secondOrder has hB, hb, hθ => by
-      rw [GradeVector.subst_add, GradeVector.subst_smul]
-      have ih := usage hB (hb.add_right.smul.extendParams ps) (Subst.Uses.liftN _ hθ)
+      {γ : GradeVector Δ.length} {m : Mode} {Ξ : Scope} {as : InstanceArgs k Δ Ξ} :
+      UsageInstanceArgs sig γ m as → Mode.Bounds μ m γ → Subst.Uses sig θ Ψ μ →
+        UsageInstanceArgs sig (γ.subst Ψ) m (as.subst θ)
+    | .nil, _, _ => by rw [GradeVector.subst_zero]; exact .nil
+    | .var has ha, hb, hθ => by
+      rw [GradeVector.subst_add]
+      exact .var (usageInstanceArgs has hb.add_left hθ) (usage ha hb.add_right hθ)
+    | .secondOrder (ps := ps) has hB, hb, hθ => by
+      rw [GradeVector.subst_add]
+      have ih := usage hB (hb.add_right.extendParams ps) (Subst.Uses.liftN _ hθ)
       rw [GradeVector.subst_extendParams _ _ _ Ψ] at ih
       exact .secondOrder (usageInstanceArgs has hb.add_left hθ) ih
   usageTelescope {sig : Signature} {k : Nat} {Γ Δ : Scope} {θ : Subst k Γ Δ}
