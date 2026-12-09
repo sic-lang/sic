@@ -51,8 +51,7 @@ theorem image_update {n : Nat} (m : Mode) (i : Fin n) :
 /-- A vector below a vector in the image of a mode is in the image of the mode. -/
 theorem image_of_le {n : Nat} {m : Mode} {γ δ : GradeVector n} (hle : δ ≤ᶜ γ)
     (hγ : γ ≤ᶜ m.grade ·ᶜ γ) : δ ≤ᶜ m.grade ·ᶜ δ :=
-  fun i => (by decide : ∀ (m : Mode) (a b : Grade), a ≤ b → b ≤ m.grade * b → a ≤ m.grade * a)
-    m _ _ (hle i) (hγ i)
+  fun i => Mode.modeStructure.le_grade_mul m _ _ (hle i) (hγ i)
 
 theorem image_of_extend {n : Nat} {c : Grade} {γ : GradeVector n} {q : Grade}
     (h : γ ∙ q ≤ᶜ c ·ᶜ (γ ∙ q)) : γ ≤ᶜ c ·ᶜ γ :=
