@@ -157,18 +157,21 @@ where
       rw [(GradeVector.module Grade.modality).smul_zero]
       exact .const h (mul_absorbs _ _ _ hm)
     | .sort => by rw [(GradeVector.module Grade.modality).smul_zero]; exact .sort
-    | .inst h hqp has => by rw [(GradeVector.module Grade.modality).smul_zero]; exact .inst h hqp has
+    | .inst h hqp has => by
+      rw [(GradeVector.module Grade.modality).smul_zero]
+      exact .inst h hqp has
     | .ctor h hc hqp hts => .ctor h hc hqp (usageArgs m' hts)
-    | .recursor (m := m) (r := r) (γ := γ₀) (δ := δ) (δs := δs) (gs := gs) (πs := πs) (us := us) h hqp hl
-        hC ht hul hus hR hu hg hχ hδm hr hprop => by
+    | .recursor (m := m) (r := r) (γ := γ₀) (δ := δ) (δs := δs) (gs := gs) (πs := πs)
+        h hqp hl hC ht hul hus hR hu hg hχ hδm hr hprop => by
       have hmap : ∀ es : List Grade,
           es.map ((m' ·ᵐ m).grade * ·) = (es.map (m.grade * ·)).map (m'.grade * ·) := fun es => by
         rw [List.map_map]
         exact List.map_congr_left fun a _ => by
           show (m' ·ᵐ m).grade * a = m'.grade * (m.grade * a)
           rw [Mode.grade_mul, Grade.modality.semiring.mul_assoc]
-      have hRG : ∀ (ns : List (Nest Name)) (es : List Grade), Telescope.resultGrades ns (es.map ((m' ·ᵐ m).grade * ·)) =
-          fun l => m'.grade * Telescope.resultGrades ns (es.map (m.grade * ·)) l := fun ns es =>
+      have hRG : ∀ (ns : List (Nest Name)) (es : List Grade),
+          Telescope.resultGrades ns (es.map ((m' ·ᵐ m).grade * ·)) =
+            fun l => m'.grade * Telescope.resultGrades ns (es.map (m.grade * ·)) l := fun ns es =>
         funext fun l => by rw [hmap, Telescope.resultGrades_map_mul]
       have hRGπ : ∀ (ns : List (Nest Name)) (es πs : List Grade),
           Telescope.resultGrades ns (List.zipWith (· * ·) (es.map ((m' ·ᵐ m).grade * ·)) πs) =
