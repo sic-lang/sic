@@ -9,7 +9,9 @@ import Sic.Core.Syntax.Signature
 # Absence of the Erased Variables
 
 This module proves the absence of annex 19 of RFC 36: a variable whose grade is in a set of grades
-`S` does not occur in the erasure by `S` of a term checked in a mode whose uses `S` does not erase.
+`S` does not occur in the erasure by `S` of a term checked in a mode whose uses `S` does not erase,
+and a variable of total multiplicity `0` does not occur in the erasure by `S^{01ᵐ}` of a term
+checked in a mode other than `00ᵐ`.
 The property is one of the usage, stated on the erasure, which reads no judgment: the erasure
 follows the grades of the signature and of the terms alone, so that the property is with the usage,
 and the erasure and the evaluation of its target language import no judgment.
@@ -172,19 +174,27 @@ theorem _root_.Sic.Grading.GradeVector.extendGrades_extendResults_addNat {Γ : S
       (x.val + ps.length) + (Telescope.nestResultParams ns ps).length by omega)
   rw [he, GradeVector.extendResults_addNat, GradeVector.extendGrades_addNat]
 
+/-- A set `M` of modes that count no grade of a set `S` of grades: the grade of each mode of `M` is
+not in `S`, and a term checked in a mode of `M` checks each position whose grade is not in `S` in a
+mode of `M` again.
+The absence holds in the modes of such a set, for the erasure by a set `S` whose laws a mode gives:
+the set `{m}` for a set `S` that erases only what `m` does not count, and the modes other than `00ᵐ`
+for `S^{01ᵐ}`. -/
+structure ModesCountNone (M : Set Mode) (S : Set Grade) : Prop where
+  /-- The grade of each mode of `M` is not in `S`. -/
+  grade : ∀ m, m ∈ M → m.grade ∉ S
+  /-- A position whose grade is not in `S` is checked in a mode of `M`. -/
+  mode : ∀ m, m ∈ M → ∀ p : Grade, p ∉ S → m ⊙ p ∈ M
+
 mutual
 
-/-- The absence of the erased variables of a term.
-The names of the signature are distinct, so that the usage and the erasure of a constructor read the
-grades of its fields in the same declaration.
-Its counterpart in ADE is for `S^{𝟙ᵐ}`.
-RFC: `\mathsf{absent}_S`
-
-ADE: [`erased-hasX`][ADE], in `Graded/Erasure/Extraction/Properties/Usage.agda`.
--/
-theorem Usage.absent {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope}
-    {γ : GradeVector Γ.length} {m : Mode} {t : Term k Γ} {S : Set Grade} [DecidablePred (· ∈ S)]
-    (hS : ErasesUncounted m S) (hΓ : Γ.FirstOrder) {x : Fin Γ.length} :
+/-- The absence of the erased variables of a term checked in a mode of a set `M` of modes that count
+no grade of `S`, the laws of `S` being those of a set that erases only what a mode `m₀` does not
+count. -/
+theorem Usage.absent_in {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope}
+    {γ : GradeVector Γ.length} {m₀ m : Mode} {M : Set Mode} {t : Term k Γ} {S : Set Grade}
+    [DecidablePred (· ∈ S)] (hS : ErasesUncounted m₀ S) (hM : ModesCountNone M S) (hm : m ∈ M)
+    (hΓ : Γ.FirstOrder) {x : Fin Γ.length} :
     Usage sig γ m t → γ x ∈ S → ¬ (t.erase sig S hΓ).Occurs x
   | .var (e := .secondOrder ..) (x := y) _, _, _ => nomatch hΓ _ y.mem
   | .var (e := .var) (x := y) (δ := δ) _, hx, ho => by
@@ -192,14 +202,14 @@ theorem Usage.absent {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope
     cases ho
     have h : m.grade + δ y.toFin ∈ S := by
       simpa [GradeVector.add, GradeVector.update] using hx
-    exact hS.grade (hS.add _ _ h)
+    exact hM.grade m hm (hS.add _ _ h)
   | .const .., _, ho => nomatch ho
   | .sort, _, ho => nomatch ho
   | .ctor h hc hqp hts, hx, ho => by
     simp only [Term.erase, hd.fieldParams h hc hqp, Option.getD_some] at ho
     split at ho
     · cases ho with
-      | ctor ho => exact UsageArgs.absent hd hS hΓ hts hx ho
+      | ctor ho => exact UsageArgs.absent_in hd hS hM hm hΓ hts hx ho
     · exact nomatch ho
   | .recursor (γ := γ₁) (δ := χ) (δs := δs) (r := r) _ _ _ _ ht hul hus _ hu _ hχ _ _, hx,
       ho => by
@@ -212,8 +222,8 @@ theorem Usage.absent {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope
       · simp only [hr, ↓reduceIte] at ho
         exact (sig.skeleton _ _ _).target_isData.not_occurs ho
       · simp only [hr, ↓reduceIte] at ho
-        have hS' : ErasesUncounted (m ⊙ r) S := (hS.mode _ hr).symm ▸ hS
-        exact Usage.absent hd hS' hΓ ht (hS.mul _ _ hr (hS.add _ _ hx')) ho
+        exact Usage.absent_in hd hS hM (hM.mode m hm r hr) hΓ ht (hS.mul _ _ hr (hS.add _ _ hx'))
+          ho
     | branch ho =>
       obtain ⟨i, a, b, u, hget, ho⟩ := Branches.occurs_erase hΓ _ _ _ _ ho
       have hi : i < _ := hul ▸ Branches.lt_length_of_get hget
@@ -225,7 +235,7 @@ theorem Usage.absent {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope
         have h' := hS.le _ _ (hχ i j T' con hc x) hχx
         simp only [GradeVector.add, GradeVector.smul] at h'
         exact hS.add _ _ h'
-      exact Usage.absent hd hS ((hΓ.extend _).extend _) (hu i j T' con u' hc hu')
+      exact Usage.absent_in hd hS hM hm ((hΓ.extend _).extend _) (hu i j T' con u' hc hu')
         (by rw [GradeVector.extendGrades_extendResults_addNat]; exact hδ) ho
   | .obs (γ := γ₁) (δ := δ) h hqp hpos ht hbs _, hx, ho => by
     have hx' : γ₁ x + δ x ∈ S := by
@@ -233,10 +243,10 @@ theorem Usage.absent {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope
     simp only [Term.erase, hd.argumentParams h hqp hpos, Option.getD_some] at ho
     split at ho
     · cases ho with
-      | obs ho => exact Usage.absent hd hS hΓ ht (hS.add _ _ hx') ho
+      | obs ho => exact Usage.absent_in hd hS hM hm hΓ ht (hS.add _ _ hx') ho
       | arg ho =>
         rw [Grade.modality.semiring.add_comm] at hx'
-        exact UsageArgs.absent hd hS hΓ hbs (hS.add _ _ hx') ho
+        exact UsageArgs.absent_in hd hS hM hm hΓ hbs (hS.add _ _ hx') ho
     · exact nomatch ho
   | .corec (decl := decl) (γ := γ₁) (δ := δ) (δs := δs) (r := r) (qs := qs) (ps := ps) h hqp hh
       hS₀ _ hss hgl _
@@ -245,7 +255,7 @@ theorem Usage.absent {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope
       simpa [GradeVector.add, GradeVector.smul] using hx
     simp only [Term.erase, hd.position h hh, Option.bind_some, hS₀, Option.elim] at ho
     cases ho with
-    | corec ho => exact UsageArgs.absent_mul hd hS hΓ rfl hss (hS.add _ _ hx') ho
+    | corec ho => exact UsageArgs.absent_mul_in hd hS hM hm hΓ rfl hss (hS.add _ _ hx') ho
     | cobranch ho =>
       obtain ⟨i, b, c, v, p', hget, hgi, hpS, ho⟩ := DestructorBranches.occurs_erase hΓ _ _ _ _ ho
       obtain ⟨j, T', d, ps'', S', p, q, ς, ps₁, Ξ, Θ, B, ψ, g, hc, hSj, ⟨hpos⟩, hg, hpg, -, -⟩ :=
@@ -254,7 +264,6 @@ theorem Usage.absent {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope
       cases Option.some.inj (hget.symm.trans hg)
       have hδx : δ x ∈ S := hS.add _ _ (Grade.modality.semiring.add_comm _ _ ▸ hx')
       have hpδ : p * δs i x ∈ S := hS.le _ _ (hδ i j T' d p q ς ps₁ Ξ Θ B ψ hc hpos x) hδx
-      have hS' : ErasesUncounted (m ⊙ p) S := (hS.mode _ hpS).symm ▸ hS
       have hidx : ((x.addNat (ps''.length + ps₁.length)).cast
           (Scope.length_extend_extend Γ ps''.length ps₁.length).symm :
             Fin ((Γ.extend ps''.length).extend ps₁.length).length) =
@@ -262,14 +271,16 @@ theorem Usage.absent {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope
             (Scope.length_extend_extend_extend Γ 0 ps''.length ps₁.length).symm :=
         Fin.ext (by simp)
       rw [hidx] at ho
-      exact Usage.absent hd hS' _ (hgu i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hc hSj hpos hg)
+      exact Usage.absent_in hd hS hM (hM.mode m hm p hpS) _
+        (hgu i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hc hSj hpos hg)
         ((GradeVector.extendParams_extendParams_addNat (δs i) _ _ ps'' ps₁ x).symm ▸
           hS.mul _ _ hpS hpδ) ho
-  | .sub h hle, hx, ho => Usage.absent hd hS hΓ h (hS.le _ _ (hle x) hx) ho
+  | .sub h hle, hx, ho => Usage.absent_in hd hS hM hm hΓ h (hS.le _ _ (hle x) hx) ho
 
-theorem UsageArgs.absent {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope}
-    {m : Mode} {S : Set Grade} [DecidablePred (· ∈ S)] (hS : ErasesUncounted m S)
-    (hΓ : Γ.FirstOrder) {x : Fin Γ.length} {ps : List Parameter} {γ : GradeVector Γ.length}
+theorem UsageArgs.absent_in {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope}
+    {m₀ m : Mode} {M : Set Mode} {S : Set Grade} [DecidablePred (· ∈ S)]
+    (hS : ErasesUncounted m₀ S) (hM : ModesCountNone M S) (hm : m ∈ M) (hΓ : Γ.FirstOrder)
+    {x : Fin Γ.length} {ps : List Parameter} {γ : GradeVector Γ.length}
     {ts : Args k Γ ps} :
     UsageArgs sig γ m ts → γ x ∈ S → ¬ (ts.terms.erase sig S hΓ ps).Occurs x
   | .nil, _, ho => nomatch ho
@@ -283,15 +294,16 @@ theorem UsageArgs.absent {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : S
       · simp only [hp, ↓reduceIte] at ho
         exact nomatch ho
       · simp only [hp, ↓reduceIte] at ho
-        have hS' : ErasesUncounted (m ⊙ p.usage) S := (hS.mode _ hp).symm ▸ hS
-        exact Usage.absent hd hS' hΓ ht (hS.mul _ _ hp (hS.add _ _ hx')) ho
+        exact Usage.absent_in hd hS hM (hM.mode m hm _ hp) hΓ ht
+          (hS.mul _ _ hp (hS.add _ _ hx')) ho
     | tail ho =>
       rw [Grade.modality.semiring.add_comm] at hx'
-      exact UsageArgs.absent hd hS hΓ hts (hS.add _ _ hx') ho
+      exact UsageArgs.absent_in hd hS hM hm hΓ hts (hS.add _ _ hx') ho
 
-theorem UsageArgs.absent_mul {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope}
-    {m m' : Mode} {S : Set Grade} [DecidablePred (· ∈ S)] (hS : ErasesUncounted m S)
-    (hΓ : Γ.FirstOrder) {x : Fin Γ.length} {r : Grade} (hm : m ⊙ r = m') {ps : List Parameter}
+theorem UsageArgs.absent_mul_in {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope}
+    {m₀ m m' : Mode} {M : Set Mode} {S : Set Grade} [DecidablePred (· ∈ S)]
+    (hS : ErasesUncounted m₀ S) (hM : ModesCountNone M S) (hmM : m ∈ M) (hΓ : Γ.FirstOrder)
+    {x : Fin Γ.length} {r : Grade} (hm : m ⊙ r = m') {ps : List Parameter}
     {γ : GradeVector Γ.length} {ts : Args k Γ ps} :
     UsageArgs sig γ m' ts → r * γ x ∈ S →
       ¬ (ts.terms.erase sig S hΓ (ps.map fun p => ⟨r * p.usage, p.requirement⟩)).Occurs x
@@ -308,10 +320,8 @@ theorem UsageArgs.absent_mul {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ
       · simp only [hp, ↓reduceIte] at ho
         have hr : r ∉ S := fun hr => hp (hS.factor _ _ (.inl hr))
         have hpu : p.usage ∉ S := fun hpu => hp (hS.factor _ _ (.inr hpu))
-        have hS' : ErasesUncounted (m' ⊙ p.usage) S := by
-          rw [← hm, hS.mode _ hr, hS.mode _ hpu]
-          exact hS
-        exact Usage.absent hd hS' hΓ ht (hS.mul _ _ hpu (hS.add _ _ (hS.mul _ _ hr hx'))) ho
+        exact Usage.absent_in hd hS hM (hm ▸ hM.mode _ (hM.mode m hmM r hr) _ hpu) hΓ ht
+          (hS.mul _ _ hpu (hS.add _ _ (hS.mul _ _ hr hx'))) ho
     | tail ho =>
       have hδ : r * δ x ∈ S := by
         by_cases hr : r ∈ S
@@ -319,8 +329,42 @@ theorem UsageArgs.absent_mul {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ
         · have h₁ := hS.mul _ _ hr hx'
           rw [Grade.modality.semiring.add_comm] at h₁
           exact hS.factor _ _ (.inr (hS.add _ _ h₁))
-      exact UsageArgs.absent_mul hd hS hΓ hm hts hδ ho
+      exact UsageArgs.absent_mul_in hd hS hM hmM hΓ hm hts hδ ho
 
 end
+
+/-- The absence of the erased variables of a term.
+The names of the signature are distinct, so that the usage and the erasure of a constructor read the
+grades of its fields in the same declaration.
+Its counterpart in ADE is for `S^{𝟙ᵐ}`.
+RFC: `\mathsf{absent}_S`
+
+ADE: [`erased-hasX`][ADE], in `Graded/Erasure/Extraction/Properties/Usage.agda`.
+-/
+theorem Usage.absent {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope}
+    {γ : GradeVector Γ.length} {m : Mode} {t : Term k Γ} {S : Set Grade} [DecidablePred (· ∈ S)]
+    (hS : ErasesUncounted m S) (hΓ : Γ.FirstOrder) {x : Fin Γ.length} :
+    Usage sig γ m t → γ x ∈ S → ¬ (t.erase sig S hΓ).Occurs x :=
+  Usage.absent_in hd hS (M := { m' | m' = m })
+    ⟨fun _ h => h ▸ hS.grade, fun _ h p hp => by subst h; exact hS.mode p hp⟩ rfl hΓ
+
+/-- The absence on the total axis: a variable of total multiplicity `0` does not occur in the
+erasure by `S^{01ᵐ}` of a term checked in the mode `01ᵐ` or `11ᵐ`, in a signature whose names are
+distinct.
+In the mode `11ᵐ`, the absence by `S^{01ᵐ}` is not an instance of `Usage.absent`, since `S^{01ᵐ}`
+keeps `01ᵖ`, which this mode checks in the mode `01ᵐ`; the modes other than `00ᵐ` count no grade of
+`S^{01ᵐ}`, which is what the proof reads.
+RFC: `\mathsf{absent}_{\mathsf{total}}` -/
+theorem Usage.absent_total {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope}
+    {γ : GradeVector Γ.length} {m : Mode} {t : Term k Γ} (hm : m ≠ .zeroZero) (hΓ : Γ.FirstOrder)
+    {x : Fin Γ.length} :
+    Usage sig γ m t → (γ x).total = .zero → ¬ (t.erase sig Mode.zeroOne.erased hΓ).Occurs x :=
+  fun h hx => Usage.absent_in hd (Mode.erasesUncounted .zeroOne)
+    (M := { m' | m' ≠ .zeroZero }) ⟨modes_grade, modes_mode⟩ hm hΓ h (total_zero _ hx)
+where
+  modes_grade : ∀ m : Mode, m ≠ .zeroZero → m.grade ∉ Mode.zeroOne.erased := by decide
+  modes_mode : ∀ m : Mode, m ≠ .zeroZero → ∀ p : Grade, p ∉ Mode.zeroOne.erased →
+      m ⊙ p ≠ .zeroZero := by decide
+  total_zero : ∀ p : Grade, p.total = .zero → p ∈ Mode.zeroOne.erased := by decide
 
 end Sic.Core

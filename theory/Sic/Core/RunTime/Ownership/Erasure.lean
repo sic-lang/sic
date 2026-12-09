@@ -490,7 +490,8 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
                 hqp.inst)
               (m.grade * r) (con.params hqp.inst))
               (Telescope.resultOwnerships c ((con.fields hqp.inst).nest decl.names))
-              (us.grades i) (con.nestResultParams hqp.inst decl.names).length) := by
+              ((us.grades i).map (m.grade * ·))
+              (con.nestResultParams hqp.inst decl.names).length) := by
         intro i j T' con gs' φ₀ φ₀' c hc hgs' hφ₀
         rw [Ownership.extendResults_eq, Ownership.extendFields_eq]
         refine Ownership.RunAgree.extendBinders hφ₀ _ _ _ _ (fun l => ?_) (fun l => ?_)
@@ -501,7 +502,8 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
             exact Multiplicity.mul_fieldCoefficient_zero _ _ _ _
           · rw [ho₁ hr]
             exact Multiplicity.mul_fieldCoefficient _ _ _ _
-        · rw [hgs', (Grade.run_op _ _).2.1, List.getD_eq_getElem?_getD (l := gs'.toList),
+        · simp only [hm, Mode.oneOne_grade, Grade.modality.semiring.one_mul, List.map_id']
+          rw [hgs', (Grade.run_op _ _).2.1, List.getD_eq_getElem?_getD (l := gs'.toList),
             List.getElem?_eq_getElem (l := gs'.toList) (i := l)
               (by rw [_root_.Vector.length_toList]; exact l.2),
             Option.getD_some, _root_.Vector.getElem_toList]

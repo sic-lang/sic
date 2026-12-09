@@ -272,8 +272,9 @@ inductive Motives (k : Nat) : Scope → Type where
 
 /-- `ū`: the branches of a recursor, one for each constructor of each type of the block, in the
 order of the declaration; the branch `c(x̄; ȳ ▶ ē) ⇒ u` is a term over a new variable for each field
-and one for each recursive result, with the grade `e` of each recursive result, of which the indices
-only keep the numbers `n` of fields and `m` of recursive results.
+and one for each recursive result, with the grade `e` of each recursive result, times the grade of
+the mode in which the recursor is checked.
+The indices of the branches only keep the numbers `n` of fields and `m` of recursive results.
 RFC: `\mathsf{syntax}_{\bar u}` -/
 inductive Branches (k : Nat) : Scope → Type where
   /-- `()`. -/
@@ -679,7 +680,7 @@ def TypeDeclaration.recursivePositions (decl : TypeDeclaration)
   decl.cases.map fun x =>
     ((x.2.2.fields I).recursion decl.names).zipIdx.filterMap fun y => y.1.map fun _ => y.2
 
-/-- The requirement of the recursion on one axis, the uses at run time or all the uses, from the
+/-- The requirement of the recursion on one axis, the uses at run time or in total, from the
 requirement and the multiplicity of each recursive field, a field that the recursor does not use
 being eliminated by no recursion. -/
 def Parameter.recursionAxis : List (Multiplicity × Multiplicity) → Multiplicity

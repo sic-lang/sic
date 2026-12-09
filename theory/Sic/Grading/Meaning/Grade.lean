@@ -20,7 +20,7 @@ open Sic.Math
 namespace Grade
 
 /-- The pairs of numbers of uses that the pair of multiplicities `⟨π₁, π₂⟩` allows, the uses at run
-time being among all the uses.
+time being among the uses in total.
 RFC: `\mathsf{uses}_p` -/
 def usesPair (π₁ π₂ : Multiplicity) : Set (Nat × Nat) :=
   { x | x.1 ∈ Multiplicity.uses π₁ ∧ x.2 ∈ Multiplicity.uses π₂ ∧ x.1 ≤ x.2 }
@@ -155,6 +155,24 @@ theorem inexact_run :
   refine ⟨trivial, ?_⟩
   rintro ⟨n₂, _, h, h'⟩
   simp [affineLinear] at h h'
+  omega
+
+/-- The projection on the total multiplicity is sound for the second components of the pairs.
+RFC: `\mathsf{sound}_{\mathsf{total}}` -/
+theorem sound_total (p : Grade) :
+    { n₂ | ∃ n₁, (n₁, n₂) ∈ uses p } ⊆ Multiplicity.uses p.total := by
+  rintro n₂ ⟨n₁, _, h, _⟩
+  exact h
+
+/-- The projection is not exact: `1ωᵖ` allows any number of uses in total except `0`, since its one
+use at run time is among them, which only `ω` allows among the multiplicities, and `ω` allows `0`.
+RFC: `\mathsf{inexact}_{\mathsf{total}}` -/
+theorem inexact_total :
+    0 ∈ Multiplicity.uses linearUnrestricted.total ∧
+      0 ∉ { n₂ | ∃ n₁, (n₁, n₂) ∈ uses linearUnrestricted } := by
+  refine ⟨trivial, ?_⟩
+  rintro ⟨n₁, h, _, h'⟩
+  simp [linearUnrestricted] at h h'
   omega
 
 end Grade

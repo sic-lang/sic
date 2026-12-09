@@ -63,18 +63,17 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
 
   ADE: [`Uₘ`][ADE], in `Graded/Usage.agda`. -/
   | sort {k : Nat} {Γ : Scope} {κ : Universe k} {m : Mode} : Usage sig 𝟘ᶜ m (.sort κ : Term k Γ)
-  /-- An instance of a declared type, a type, which the run time erases, is a position of the grade
-  `01ᵖ`: it uses the variables of its arguments as many times as the type uses its parameters, as
-  the grades `ζ` of the type at the instance say, checked in the mode `m ⊙ 01ᵖ` and counted `01ᵖ`
-  times, so that a type uses no variable at run time.
+  /-- An instance of a declared type, a type, which every erasure removes, uses no variable, in
+  every mode: its arguments, which use the variables as the grades `ζ` of the type at the instance
+  say, are checked in the mode `00ᵐ`, as the motives of a recursor and the states of a corecursor
+  are, so that it counts no use on either axis.
   RFC: `D_{▶}` -/
   | inst {k : Nat} {Γ : Scope} {decl : TypeDeclaration} {D : Name}
       {ζ : Instance decl.sorts decl.grades → GradeVector decl.scope.length} {qs : List Quality}
       {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ decl.scope} {m : Mode}
-      {δ : GradeVector Γ.length} (h : sig.HasDeclaredType D decl ζ)
-      (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
-      (has : UsageInstanceArgs sig δ (m ⊙ .noneLinear) (ζ hqp.inst) as) :
-      Usage sig (.noneLinear ·ᶜ δ) m (.inst D qs ls ps as)
+      (h : sig.HasDeclaredType D decl ζ) (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
+      (has : UsageInstanceArgs sig 𝟘ᶜ .zeroZero (ζ hqp.inst) as) :
+      Usage sig 𝟘ᶜ m (.inst D qs ls ps as)
   /-- A constructor uses the variables of the terms of its fields, each checked in the mode of the
   grade of its field and counted with this grade, as the arguments of its telescope do.
   The instance that it carries uses none.
@@ -90,12 +89,15 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
   /-- A recursor uses the variables of its term `r` times, the term checked in the mode `m ⊙ r`, and
   those of its branches.
   Each branch uses the variables of the scope as `δs i`, the variable of the field at the position
-  `b` with the grade `q'_b` and that of its recursive result with the grade `e_b` that the branch
-  gives them.
+  `b` with the grade `q'_b` and that of its recursive result with the grade `⌜m⌝ · e_b`, for the
+  grade `e_b` that the branch gives it.
+  The grade of the mode scales the grades of the recursive results, as it scales every other grade
+  that the syntax fixes, so that a branch counts the uses of its results in the mode in which it is
+  checked.
   A use of the recursive result of a field runs the recursion on it again, as many times as the
   factor of the result, `11ᵖ` for a recursive field and the factor of the lifting of its type for a
   nested one, each of which uses the field `r` times and the variables of the scope as `δ`, so that
-  each result counts its grade times its factor.
+  each result counts its grade in the mode times its factor.
   The uses of a field and of its result must cover `⌜m⌝ · r` times the grade of the field at the
   instance, and `δ` the uses of each branch and of its recursive results.
   Its motives, which are types, use no variable, checked in the mode `00ᵐ`.
@@ -138,18 +140,18 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
           (con.nestResultParams hqp.inst decl.names).length, u⟩ →
         Usage sig (((δs i).extendGrades (gs i) (con.params hqp.inst)).extendResults
           (Telescope.resultGrades ((con.fields hqp.inst).nest decl.names)
-            (us.grades i))
+            ((us.grades i).map (m.grade * ·)))
           ((con.fields hqp.inst).nest decl.names)
           (con.params hqp.inst)) m u)
       (hg : ∀ i j T' con l (p : Parameter), decl.cases[i]? = some (j, T', con) →
         (con.params hqp.inst)[l]? = some p →
         m.grade * r * p.usage ≤ gs i l +
           (Telescope.resultGrades ((con.fields hqp.inst).nest decl.names)
-            (List.zipWith (· * ·) (us.grades i) (πs i)) l) * r)
+            (List.zipWith (· * ·) ((us.grades i).map (m.grade * ·)) (πs i)) l) * r)
       (hχ : ∀ i j T' con, decl.cases[i]? = some (j, T', con) →
         δ ≤ᶜ δs i +ᶜ Telescope.resultSum
           (Telescope.resultGrades ((con.fields hqp.inst).nest decl.names)
-            (List.zipWith (· * ·) (us.grades i) (πs i)))
+            (List.zipWith (· * ·) ((us.grades i).map (m.grade * ·)) (πs i)))
           ((con.fields hqp.inst).nest decl.names) ·ᶜ δ)
       (hr : m = .oneOne → (∃ T' ∈ decl.dataTypes, 2 ≤ T'.constructors.length) → r.mode = .oneOne)
       (hprop : (decl.sort hqp.inst).quality = .prop → decl.cases ≠ [] →

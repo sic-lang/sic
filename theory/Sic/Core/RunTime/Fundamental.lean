@@ -381,6 +381,8 @@ theorem fundamentalIn : FundamentalIn := by
         simp only [Context.atLevels, Context.substLevels_append, Term.atLevels,
           Constructor.fieldsAt_substLevels, Term.substLevels_rename] at hb
         erw [Term.atCtor_substLevels] at hb
+        simp only [show Mode.oneOne.grade = Grade.one from rfl, Grade.modality.semiring.one_mul,
+          List.map_id'] at hb
         simp only [Branches.atLevels, Branches.grades_substLevels]
         rw [List.getFin_map]
         exact hb
@@ -416,10 +418,12 @@ theorem fundamentalIn : FundamentalIn := by
         ⟨usage_factors_of_typing, branch_contexts_valid, hsorts, hrec,
           fun i j T' con l p hi hl => by
             simpa only [Branches.atLevels, Branches.grades_substLevels,
-              show Mode.oneOne.grade = Grade.one from rfl, Grade.modality.semiring.one_mul]
-              using hg i j T' con l p hi hl,
+              show Mode.oneOne.grade = Grade.one from rfl, Grade.modality.semiring.one_mul,
+              List.map_id'] using hg i j T' con l p hi hl,
           fun i j T' con hi => by
-            simpa only [Branches.atLevels, Branches.grades_substLevels] using hχ i j T' con hi⟩
+            simpa only [Branches.atLevels, Branches.grades_substLevels,
+              show Mode.oneOne.grade = Grade.one from rfl, Grade.modality.semiring.one_mul,
+              List.map_id'] using hχ i j T' con hi⟩
         ht' htr husr (hr rfl) (fun hq' => match hc : decl.cases with
           | [] => rfl
           | _ :: _ => absurd rfl (hprop hq' (hc ▸ List.cons_ne_nil _ _)))
