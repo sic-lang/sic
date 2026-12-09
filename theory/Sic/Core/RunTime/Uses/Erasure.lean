@@ -48,14 +48,14 @@ The usage of a recursor makes each nested field used at run time when its recurs
 premise `hused` of the rule of the recursor of the ownership requires. -/
 
 theorem _root_.Sic.Grading.Multiplicity.used_of_recursion_used :
-    ∀ a r q g e π : Multiplicity, a * r * q ≤ g + (e * π) * r → (a * r * e) * π ≠ .zero →
+    ∀ a r q g e π : Multiplicity, a * r * q ≤ g + ((a * e) * π) * r → (a * r * e) * π ≠ .zero →
       a * r * q ≠ .zero := by
   decide
 
 /-- The arithmetic step of the premise `hused` of the rule of the recursor of the ownership, in
 every mode, which `Usage.recursor_used` composes with the factors of the shapes. -/
 theorem _root_.Sic.Grading.Grade.used_of_usage (m : Mode) (r q g e π : Grade)
-    (hg : m.grade * r * q ≤ g + (e * π) * r) :
+    (hg : m.grade * r * q ≤ g + ((m.grade * e) * π) * r) :
     (m.grade * r * e).run * π.run ≠ .zero → (m.grade * r * q).run ≠ .zero := by
   have h := Grade.run_le hg
   simp only [(Grade.run_op _ _).1, (Grade.run_op _ _).2.1] at h ⊢
@@ -77,7 +77,7 @@ theorem Usage.recursor_used {sig : Signature} (hsig : sig.Distinct) (hord : sig.
       (con.params hqp.inst)[l]? = some p →
       m.grade * r * p.usage ≤ gs i l +
         (Telescope.resultGrades ((con.fields hqp.inst).nest decl.names)
-          (List.zipWith (· * ·) (us.grades i) (πs i)) l) * r) :
+          (List.zipWith (· * ·) ((us.grades i).map (m.grade * ·)) (πs i)) l) * r) :
     ∀ (i j : Nat) (T' : DataType decl.sorts decl.grades decl.levels decl.scope)
       (con : Constructor decl.sorts decl.grades decl.levels decl.scope),
       decl.cases[i]? = some (j, T', con) →
@@ -122,7 +122,9 @@ theorem Usage.recursor_used {sig : Signature} (hsig : sig.Distinct) (hord : sig.
       exact (by decide : ∀ (a b : Grade) (c : Multiplicity), (a * b * Grade.zero).run * c = .zero)
         _ _ _) hu
   | some e =>
-    obtain ⟨hre, hrπ⟩ := Telescope.resultGrades_of_index ((Nat.zero_add l) ▸ hi'0) he hπ
+    have hre := (Telescope.resultGrades_of_index ((Nat.zero_add l) ▸ hi'0) he hπ).1
+    have hrπ := (Telescope.resultGrades_of_index ((Nat.zero_add l) ▸ hi'0)
+      (by rw [List.getElem?_map, he]; rfl : ((us.grades i).map (m.grade * ·))[i']? = _) hπ).2
     rw [hre, hf] at hu
     exact Grade.used_of_usage m r p'.usage (gs i l) e π (hrπ ▸ hg i j T' con l p' hc hp') hu
 
@@ -382,6 +384,8 @@ theorem Usage.erase_usage {sig : Signature} (hd : sig.Distinct) (hord : sig.Lift
   | .recursor (D := D) (decl := decl) (qs := qs) (ps := ps) (r := r) (ς := ς) (χ' := χ') (κ := κ)
       (us := us) (δ := χ) (δs := δs) (gs := gs) (πs := πs) h hqp _ _ ht hul hus hR hu hg hχ _ _ =>
       by
+    have hm1 : m.grade = Grade.one := by rw [hm]; rfl
+    simp only [hm1, Grade.modality.semiring.one_mul, List.map_id'] at hg hχ
     have hbr : TargetBranches.Usage r.run χ.run (us.erase sig Mode.oneOne.erased hΓ r
         (sig.recursiveResults D qs ps ⟨κ.quality, r, ς⟩ χ')
         ((sig.caseFieldParams D qs ps).getD [])) := by
@@ -409,14 +413,14 @@ theorem Usage.erase_usage {sig : Signature} (hd : sig.Distinct) (hord : sig.Lift
         fun j l σ hj => ?_⟩
       · have ih := Usage.erase_usage hd hord ((hΓ.extend _).extend _) hm
           (hu i j T' con u' hc hu')
+        simp only [hm1, Grade.modality.semiring.one_mul, List.map_id'] at ih
         rw [hgs', GradeVector.extendResults_resultGrades] at ih
         refine .sub (Target.Usage.cast _ ih) (MultiplicityVector.extendBinders_le_run _ _ _ _ _
           (fun l => ?_) (fun l => ?_))
         · obtain ⟨p', hp'⟩ : ∃ p', (con.params hqp.inst)[(l : Nat)]? = some p' :=
             ⟨_, List.getElem?_eq_getElem l.2⟩
           have hgl := Grade.run_le (hg i j T' con l p' hc hp')
-          rw [hgs', hm] at hgl
-          simp only [Mode.grade, Grade.modality.semiring.one_mul] at hgl
+          rw [hgs'] at hgl
           rw [(Grade.run_op _ _).1] at hgl
           simp only [hp', Option.map_some,
             Grade.fieldMultiplicity_results r p'.usage con _ gs'.toList (πs i) hf]

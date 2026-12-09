@@ -158,18 +158,18 @@ theorem Usage.inv_recursor {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ :
             (con.nestResultParams hqp.inst decl.names).length, u⟩ →
           Usage sig (((δs i).extendGrades (gs i) (con.params hqp.inst)).extendResults
             (Telescope.resultGrades ((con.fields hqp.inst).nest decl.names)
-              (us.grades i))
+              ((us.grades i).map (m.grade * ·)))
             ((con.fields hqp.inst).nest decl.names)
             (con.params hqp.inst)) m u) ∧
         (∀ i j T' con l (p : Parameter), decl.cases[i]? = some (j, T', con) →
           (con.params hqp.inst)[l]? = some p →
           m.grade * r * p.usage ≤ gs i l +
             (Telescope.resultGrades ((con.fields hqp.inst).nest decl.names)
-              (List.zipWith (· * ·) (us.grades i) (πs i)) l) * r) ∧
+              (List.zipWith (· * ·) ((us.grades i).map (m.grade * ·)) (πs i)) l) * r) ∧
         (∀ i j T' con, decl.cases[i]? = some (j, T', con) →
           χ ≤ᶜ δs i +ᶜ Telescope.resultSum
             (Telescope.resultGrades ((con.fields hqp.inst).nest decl.names)
-              (List.zipWith (· * ·) (us.grades i) (πs i)))
+              (List.zipWith (· * ·) ((us.grades i).map (m.grade * ·)) (πs i)))
             ((con.fields hqp.inst).nest decl.names) ·ᶜ χ) ∧
         (m = .oneOne → (∃ T' ∈ decl.dataTypes, 2 ≤ T'.constructors.length) →
           r.mode = .oneOne) ∧
