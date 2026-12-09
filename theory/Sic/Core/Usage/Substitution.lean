@@ -4,7 +4,6 @@ public import Sic.Core.Substitution.Composition
 public import Sic.Core.Usage.Substitution.Simultaneous
 public import Sic.Core.Usage.Substitution.Vector
 import Sic.Core.Usage.Image
-import Sic.Core.Usage.Renaming
 import Sic.Core.Usage.Substitution.Mode
 
 /-!
