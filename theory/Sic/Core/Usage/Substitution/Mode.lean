@@ -91,7 +91,7 @@ theorem Telescope.resultSum_mul (c : Grade) : (e : Nat → Grade) → (ns : List
   | _, [] => (Grade.modality.semiring.mul_zero c).symm
   | e, .plain :: ns => Telescope.resultSum_mul c (fun b => e (b + 1)) ns
   | e, .direct _ :: ns | e, .inst _ :: ns => by
-    show c * e 0 + Telescope.resultSum (fun b => c * e (b + 1)) ns = _
+    show (c * e 0) + Telescope.resultSum (fun b => c * e (b + 1)) ns = _
     rw [Telescope.resultSum_mul c (fun b => e (b + 1)) ns]
     exact (Grade.modality.mul_add.left _ _ _).symm
 
@@ -152,7 +152,7 @@ where
       · rw [Mode.grade_mul]
         exact (Grade.modality.mul_add.left _ _ _).symm
       · exact (by decide : ∀ (m' : Mode) (a : Grade),
-          Grade.zero + m'.grade * a = m'.grade * (Grade.zero + a)) m' _
+          Grade.zero + (m'.grade * a) = m'.grade * (Grade.zero + a)) m' _
     | .const h hm => by
       rw [(GradeVector.module Grade.modality).smul_zero]
       exact .const h (mul_absorbs _ _ _ hm)
@@ -199,14 +199,14 @@ where
       · intro i j T' con hi y
         have h' := hχ i j T' con hi y
         simp only [hRGπ, Telescope.resultSum_mul, GradeVector.add, GradeVector.smul] at h' ⊢
-        exact (by decide : ∀ (m' : Mode) (a b c : Grade), a ≤ b + c * a →
-          m'.grade * a ≤ m'.grade * b + m'.grade * c * (m'.grade * a)) m' _ _ _ h'
+        exact (by decide : ∀ (m' : Mode) (a b c : Grade), a ≤ b + (c * a) →
+          m'.grade * a ≤ (m'.grade * b) + ((m'.grade * c) * (m'.grade * a))) m' _ _ _ h'
       · intro y
         have h' := hδm y
         simp only [GradeVector.smul] at h' ⊢
         rw [Mode.grade_mul]
         exact (by decide : ∀ (m m' : Mode) (a : Grade), a ≤ m.grade * a →
-          m'.grade * a ≤ m'.grade * m.grade * (m'.grade * a)) m m' _ h'
+          m'.grade * a ≤ (m'.grade * m.grade) * (m'.grade * a)) m m' _ h'
       · intro hm
         exact hr (mul_eq_oneOne_right _ _ hm)
       · intro hq hc hm
@@ -228,14 +228,14 @@ where
         exact (by decide : ∀ (m' : Mode) (p a b : Grade), a ≤ p * b →
           m'.grade * a ≤ p * (m'.grade * b)) m' p _ _ (hδ i j T' d p q ς ps₁ Ξ Θ B ψ hi hd y)
       · intro i j T' d p q ς ps₁ Ξ Θ B ψ D' hi hd hB y
-        exact (by decide : ∀ (m' : Mode) (p a b : Grade), a ≤ p * b + p * a →
-          m'.grade * a ≤ p * (m'.grade * b) + p * (m'.grade * a)) m' p _ _
+        exact (by decide : ∀ (m' : Mode) (p a b : Grade), a ≤ (p * b) + (p * a) →
+          m'.grade * a ≤ (p * (m'.grade * b)) + (p * (m'.grade * a))) m' p _ _
           (hδr i j T' d p q ς ps₁ Ξ Θ B ψ D' hi hd hB y)
       · intro y
         show m'.grade * δ y ≤ (m' ·ᵐ m).grade * (m'.grade * δ y)
         rw [Mode.grade_mul]
         exact (by decide : ∀ (m m' : Mode) (a : Grade), a ≤ m.grade * a →
-          m'.grade * a ≤ m'.grade * m.grade * (m'.grade * a)) m m' _ (hδm y)
+          m'.grade * a ≤ (m'.grade * m.grade) * (m'.grade * a)) m m' _ (hδm y)
     | .sub h hle => .sub (usage m' h) (Math.Vector.smul_le_smul Grade.modality _ hle)
   usageArgs {sig : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter}
       {γ : GradeVector Γ.length} {m : Mode} {ts : Args k Γ ps} (m' : Mode) :

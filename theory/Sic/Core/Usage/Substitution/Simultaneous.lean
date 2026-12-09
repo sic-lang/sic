@@ -80,9 +80,9 @@ theorem le {γ δ : GradeVector n} (hle : δ ≤ᶜ γ) (h : Mode.Bounds μ m δ
     μ ·ᵐ (m ⊙ b) = m ⊙ b) (μ i) m _ _ (hle i) (h i)
 
 /-- The uses of a branch of a recursor, which bound those of the recursor. -/
-theorem branch {c : Grade} {δ δ' : GradeVector n} (hle : δ ≤ᶜ δ' +ᶜ c ·ᶜ δ)
+theorem branch {c : Grade} {δ δ' : GradeVector n} (hle : δ ≤ᶜ δ' +ᶜ (c ·ᶜ δ))
     (h : Mode.Bounds μ m δ) : Mode.Bounds μ m δ' :=
-  fun i => (by decide : ∀ (μ m : Mode) (d d' c : Grade), d ≤ d' + c * d →
+  fun i => (by decide : ∀ (μ m : Mode) (d d' c : Grade), d ≤ d' + (c * d) →
     μ ·ᵐ (m ⊙ d) = m ⊙ d → μ ·ᵐ (m ⊙ d') = m ⊙ d') (μ i) m _ _ _ (hle i) (h i)
 
 /-- The uses of a branch of a corecursor, counted `p` times, which bound those of the corecursor. -/

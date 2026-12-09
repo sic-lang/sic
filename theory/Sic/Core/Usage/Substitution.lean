@@ -108,14 +108,14 @@ theorem Usage.instantiate {sig : Signature} {k : Nat} {Γ : Scope} {m : Mode} :
     replace hB' := (congrArg (fun v => Usage sig v m _) (GradeVector.subst_extendParams
       (Δ := .var :: Γ) (η ∙ (m.grade * p.usage)) m.grade ps (GradeVector.substSnoc γ))).mp hB'
     have hη : GradeVector.subst (η ∙ (m.grade * p.usage)) (GradeVector.substSnoc γ) =
-        (m.grade * p.usage) ·ᶜ γ +ᶜ η :=
+        ((m.grade * p.usage) ·ᶜ γ) +ᶜ η :=
       congrArg (_ +ᶜ ·) (GradeVector.subst_units η)
     rw [hη] at hB'
     refine .sub (Usage.instantiate hB' hts) fun i => ?_
     have himage := GradeVector.image_smul_odot (usageInImage.usage ht) i
     simp only [GradeVector.add, GradeVector.smul] at himage ⊢
     rw [Grade.modality.semiring.mul_assoc]
-    exact (by decide : ∀ a b c d : Grade, b ≤ c → a + (b + d) ≤ c + a + d) _ _ _ _ himage
+    exact (by decide : ∀ a b c d : Grade, b ≤ c → a + (b + d) ≤ (c + a) + d) _ _ _ _ himage
 
 /-! ## Stability of the Usage
 
@@ -149,7 +149,7 @@ theorem Mode.Bounds.snoc {n : Nat} (m : Mode) (p : Grade) (γ : GradeVector n) :
   | succ i => exact (by decide : ∀ m : Mode, Mode.oneOne ·ᵐ m = m) _
 
 theorem GradeVector.subst_snoc {n : Nat} (γ δ : GradeVector n) (p : Grade) :
-    GradeVector.subst (γ ∙ p) (GradeVector.substSnoc δ) = γ +ᶜ p ·ᶜ δ :=
+    GradeVector.subst (γ ∙ p) (GradeVector.substSnoc δ) = γ +ᶜ (p ·ᶜ δ) :=
   (congrArg (_ +ᶜ ·) (GradeVector.subst_units γ)).trans
     ((GradeVector.module Grade.modality).add_comm _ _)
 
@@ -165,7 +165,7 @@ structure UsageStableUnderSubstitution : Prop where
     {m : Mode} {p : Grade} {u : Term k (Γ.extend e.params.length)} {t : Term k (e :: Γ)},
     Usage sig (δ.extendParams (m ⊙ p).grade e.params) (m ⊙ p) u →
     Usage sig (Γ := e :: Γ) (γ ∙ p) m t →
-    Usage sig (γ +ᶜ p ·ᶜ δ) m (t.subst (Subst.snoc (fun y => Var.eta y) u))
+    Usage sig (γ +ᶜ (p ·ᶜ δ)) m (t.subst (Subst.snoc (fun y => Var.eta y) u))
   /-- Arguments of a telescope, substituted, use the other variables as they did, plus the uses of
   the abstraction counted as many times as the grade of the variable says.
   RFC: `\mathsf{subst}_{▶}.\bar t` -/
@@ -174,7 +174,7 @@ structure UsageStableUnderSubstitution : Prop where
     {ps : List Parameter} {ts : Args k (e :: Γ) ps},
     Usage sig (δ.extendParams (m ⊙ p).grade e.params) (m ⊙ p) u →
     UsageArgs sig (Γ := e :: Γ) (γ ∙ p) m ts →
-    UsageArgs sig (γ +ᶜ p ·ᶜ δ) m (ts.subst (Subst.snoc (fun y => Var.eta y) u))
+    UsageArgs sig (γ +ᶜ (p ·ᶜ δ)) m (ts.subst (Subst.snoc (fun y => Var.eta y) u))
   /-- Arguments of an instance, substituted, use the other variables as they did, plus the uses of
   the abstraction counted as many times as the grade of the variable says.
   RFC: `\mathsf{subst}_{▶}.\bar a` -/
@@ -183,7 +183,7 @@ structure UsageStableUnderSubstitution : Prop where
     {ζ : GradeVector Ξ.length} {as : InstanceArgs k (e :: Γ) Ξ},
     Usage sig (δ.extendParams (m ⊙ p).grade e.params) (m ⊙ p) u →
     UsageInstanceArgs sig (Γ := e :: Γ) (γ ∙ p) m ζ as →
-    UsageInstanceArgs sig (γ +ᶜ p ·ᶜ δ) m ζ (as.subst (Subst.snoc (fun y => Var.eta y) u))
+    UsageInstanceArgs sig (γ +ᶜ (p ·ᶜ δ)) m ζ (as.subst (Subst.snoc (fun y => Var.eta y) u))
   /-- A telescope, substituted, uses the other variables as it did, plus the uses of the
   abstraction counted as many times as the grade of the variable says.
   RFC: `\mathsf{subst}_{▶}.\Theta` -/
@@ -192,7 +192,7 @@ structure UsageStableUnderSubstitution : Prop where
     {ps : List Parameter} {Θ : Telescope k (e :: Γ) ps},
     Usage sig (δ.extendParams (m ⊙ p).grade e.params) (m ⊙ p) u →
     UsageTelescope sig (Γ := e :: Γ) (γ ∙ p) m Θ →
-    UsageTelescope sig (γ +ᶜ p ·ᶜ δ) m (Θ.subst (Subst.snoc (fun y => Var.eta y) u))
+    UsageTelescope sig (γ +ᶜ (p ·ᶜ δ)) m (Θ.subst (Subst.snoc (fun y => Var.eta y) u))
 
 /-- The judgments of usage are stable under the substitution of an abstraction for the variable
 that extends the scope, which gives each other variable itself.
