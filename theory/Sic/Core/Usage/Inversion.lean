@@ -177,7 +177,7 @@ theorem Usage.inv_recursor {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ :
         (∀ i j T' con, decl.cases[i]? = some (j, T', con) →
           ∃ u, us.get i = some ⟨(con.params hqp.inst).length,
             (con.nestResultParams hqp.inst decl.names).length, u⟩)
-  | _, _, .recursor h' _ _ hC ht _ hus' hR hu hg hχ hr hprop, he => by
+  | _, _, .recursor h' _ _ hC ht _ hus' hR hu hg hχ _ hr hprop, he => by
     injection he with _ hΔ hr' hς hχ' hD hqs hls hps has ht' hκ hCs hus
     subst hr' hς hχ' hD hqs hls hps ht' hκ hCs hus
     obtain ⟨rfl, hT⟩ := hd.hasDataType_unique h' h
@@ -228,7 +228,7 @@ theorem Usage.inv_corec {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Sc
           decl.codataCases[i]? = some (j, T', d) →
           (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ → B.blockName decl.names = some D' →
           δ ≤ᶜ (p ·ᶜ δs i) +ᶜ (p ·ᶜ δ))
-  | _, _, .corec (ss := ss') h₁ _ hh₁ hS₁ hSu hss _ _ _ _ hgu hδ hδr, he => by
+  | _, _, .corec (ss := ss') h₁ _ hh₁ hS₁ hSu hss _ _ _ _ hgu hδ hδr _, he => by
     injection he with _ hΔ hr' hD hqs hls hps has hss' hSs hgs
     subst hr' hD hqs hls hps hSs hgs
     obtain ⟨rfl, hT⟩ := hd.hasCodataType_unique h₁ h

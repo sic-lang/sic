@@ -351,11 +351,11 @@ where
       rw [Term.ctor_subst]
       exact .ctor h hc hqp (usageArgs hts hθ)
     | .recursor (Cs := Cs) (us := us) (δs := δs) (gs := gs) h hqp hl hC ht hul hus hR hu
-        hg hχ hr hprop, hθ => by
+        hg hχ hδm hr hprop, hθ => by
       rw [GradeVector.rename_commutes.rename_add, GradeVector.rename_commutes.rename_smul]
       refine .recursor (δs := fun i => (δs i).rename α) (gs := gs) h hqp hl ?_
         (usage ht hθ) ((Branches.length_subst _ us).trans hul) ?_ ?_ ?_
-        (by simp only [Branches.grades_subst]; exact hg) ?_ hr hprop
+        (by simp only [Branches.grades_subst]; exact hg) ?_ ?_ hr hprop
       · intro j n C hC'
         obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_subst_inv _ hC'
         have ih := usage (hC j n C₀ hC₀) (Subst.liftN_eta_of _ hθ)
@@ -381,16 +381,19 @@ where
         rw [GradeVector.rename_commutes.rename_add, GradeVector.rename_commutes.rename_smul] at this
         rw [Branches.grades_subst]
         exact this
+      · have := GradeVector.rename_commutes.rename_le α hδm
+        rw [GradeVector.rename_commutes.rename_smul] at this
+        exact this
     | .obs h hqp hd ht hbs hm, hθ => by
       rw [Term.obs_subst, GradeVector.rename_commutes.rename_add]
       exact .obs h hqp hd (usage ht hθ) (usageArgs hbs hθ) hm
-    | .corec (Ss := Ss) (gs := gs) (δs := δs) h hqp hh hS hSu hss hgl hSl hSs hgs hgu hδ hδr,
-        hθ => by
+    | .corec (Ss := Ss) (gs := gs) (δs := δs) h hqp hh hS hSu hss hgl hSl hSs hgs hgu hδ hδr
+        hδm, hθ => by
       rw [Term.corec_subst, GradeVector.rename_commutes.rename_add,
         GradeVector.rename_commutes.rename_smul]
       refine .corec (δs := fun i => (δs i).rename α) h hqp hh (States.get_subst _ hS) ?_
         (usageArgs hss hθ) ((DestructorBranches.length_subst _ gs).trans hgl)
-        ((States.length_subst _ Ss).trans hSl) ?_ ?_ ?_ ?_ ?_
+        ((States.length_subst _ Ss).trans hSl) ?_ ?_ ?_ ?_ ?_ ?_
       · intro j ps'' S' hS'
         obtain ⟨S₀, hS₀, rfl⟩ := States.get_subst_inv _ hS'
         have ih := usageTelescope (hSu j ps'' S₀ hS₀) hθ
@@ -419,6 +422,9 @@ where
         have := GradeVector.rename_commutes.rename_le α (hδr i j T' d p q ς ps₁ Ξ Θ B ψ D' hi hd hn)
         rw [GradeVector.rename_commutes.rename_add, GradeVector.rename_commutes.rename_smul,
           GradeVector.rename_commutes.rename_smul] at this
+        exact this
+      · have := GradeVector.rename_commutes.rename_le α hδm
+        rw [GradeVector.rename_commutes.rename_smul] at this
         exact this
     | .sub h hle, hθ => .sub (usage h hθ) (GradeVector.rename_commutes.rename_le α hle)
   usageArgs {sig : Signature} {k : Nat} {Γ Δ : Scope} {θ : Subst k Γ Δ} {α : Ren Γ Δ}

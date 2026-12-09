@@ -100,6 +100,8 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
   each result counts its grade in the mode times its factor.
   The uses of a field and of its result must cover `⌜m⌝ · r` times the grade of the field at the
   instance, and `δ` the uses of each branch and of its recursive results.
+  The bound `δ` lies in the image of the mode, `δ ≤ ⌜m⌝ · δ`, which the premises on the branches do
+  not give on a block without constructor, whose recursor has no branch.
   Its motives, which are types, use no variable, checked in the mode `00ᵐ`.
   In the mode `11ᵐ`, a recursor on a block of which a type has two constructors or more uses its
   term at run time, whose constructor chooses the branch.
@@ -153,6 +155,7 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
           (Telescope.resultGrades ((con.fields hqp.inst).nest decl.names)
             (List.zipWith (· * ·) ((us.grades i).map (m.grade * ·)) (πs i)))
           ((con.fields hqp.inst).nest decl.names) ·ᶜ δ)
+      (hδm : δ ≤ᶜ m.grade ·ᶜ δ)
       (hr : m = .oneOne → (∃ T' ∈ decl.dataTypes, 2 ≤ T'.constructors.length) → r.mode = .oneOne)
       (hprop : (decl.sort hqp.inst).quality = .prop → decl.cases ≠ [] →
         m ≠ .oneOne) :
@@ -190,6 +193,8 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
   lower bound of the uses of the branch plus those of the corecursor, both counted `p` times, as the
   eliminator of the natural numbers of ADE bounds its uses by those of its branch for the successor
   plus its own uses again.
+  The bound `δ` lies in the image of the mode, `δ ≤ ⌜m⌝ · δ`, which the bounds by the branches do
+  not give on a block without destructor, whose corecursor has no branch.
   Each branch uses the variable of an entry of the state as `⌜m'⌝ · r` times the grade of the entry
   allows, and that of an argument as `⌜m'⌝` times the grade of its entry allows.
   Its states, which are types, use no variable, checked in the mode `00ᵐ`, and the instance that it
@@ -232,7 +237,8 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
         (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
         (ψ : ResultOwnership Grade ps₁.length) (D' : Name), decl.codataCases[i]? = some (j, T', d) →
         (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ → B.blockName decl.names = some D' →
-        δ ≤ᶜ (p ·ᶜ δs i) +ᶜ (p ·ᶜ δ)) :
+        δ ≤ᶜ (p ·ᶜ δs i) +ᶜ (p ·ᶜ δ))
+      (hδm : δ ≤ᶜ m.grade ·ᶜ δ) :
       Usage sig ((r ·ᶜ γ) +ᶜ δ) m (.corec r D qs ls ps as ss.terms Ss gs)
   /-- A term may be given grades lower than its uses.
   RFC: `\mathsf{sub}_{▶}`
