@@ -404,7 +404,7 @@ theorem soundnessIn : SoundnessIn := by
     exact fun η =>
       ValidEqTermΓ.sort (q := .prop) (hctx_ih hdis hord hι η) (Level.equivalence.refl _)
   case hasType_inst =>
-    intro sig k Γ ctx decl D ζ qs ls ps as h hqp hl hadm has has_ih ι sigM hdis hord hι
+    intro sig k Γ ctx decl D qs ls ps as h hqp hl hadm has has_ih ι sigM hdis hord hι
     exact fun η => by
       have hl' := Level.length_atLevels (ls := ls) η hl
       have has' := (has_ih hdis hord hι).atLevels hl η
@@ -677,7 +677,7 @@ theorem soundnessIn : SoundnessIn := by
     exact fun hctx hl hctx_ih => fun hdis hord hι => fun η =>
       ValidEqTermΓ.sort (hctx_ih hdis hord hι η) (Level.subst_equal _ hl)
   case eqTerm_inst =>
-    intro sig k Γ ctx decl D ζ qs ls₁ ls₂ ps as₁ as₂ h hqp hl₁ hl₂ hadm has hls has_ih ι sigM hdis
+    intro sig k Γ ctx decl D qs ls₁ ls₂ ps as₁ as₂ h hqp hl₁ hl₂ hadm has hls has_ih ι sigM hdis
       hord hι
     exact fun η => by
       have hl₁' := Level.length_atLevels (ls := ls₁) η hl₁

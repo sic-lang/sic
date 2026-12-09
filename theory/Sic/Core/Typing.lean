@@ -199,9 +199,8 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
   /-- An instance of a declared type is in the sort of its type declaration.
   RFC: `D` -/
   | inst {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {decl : TypeDeclaration}
-      {D : Name} {ζ : Instance decl.sorts decl.grades → GradeVector decl.scope.length}
-      {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
-      {as : InstanceArgs k Γ decl.scope} (h : sig.HasDeclaredType D decl ζ)
+      {D : Name} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
+      {as : InstanceArgs k Γ decl.scope} (h : sig.HasDeclaredType D decl)
       (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls.length = decl.levels)
       (hadm : decl.constraint hqp.inst)
       (has : HasInstanceArgs sig ctx as
@@ -587,9 +586,8 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
   /-- Two instances of a declared type with equal arguments at equal levels are equal.
   RFC: `D_\equiv` -/
   | inst {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {decl : TypeDeclaration}
-      {D : Name} {ζ : Instance decl.sorts decl.grades → GradeVector decl.scope.length}
-      {qs : List Quality} {ls₁ ls₂ : List (Level k)} {ps : List Grade}
-      {as₁ as₂ : InstanceArgs k Γ decl.scope} (h : sig.HasDeclaredType D decl ζ)
+      {D : Name} {qs : List Quality} {ls₁ ls₂ : List (Level k)} {ps : List Grade}
+      {as₁ as₂ : InstanceArgs k Γ decl.scope} (h : sig.HasDeclaredType D decl)
       (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl₁ : ls₁.length = decl.levels)
       (hl₂ : ls₂.length = decl.levels)
       (hadm : decl.constraint hqp.inst)

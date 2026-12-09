@@ -187,7 +187,7 @@ theorem TypeDeclaration.liftedInstance_wfType {decl : TypeDeclaration} {F : Name
   have hI : decl.constraint hqp.inst := by
     rw [Instance.AsMany.inst_ofFn]
     exact hadm
-  exact .ofSort (.inst ⟨hT.1, .inr ⟨T, hT.2.1, hT.2.2, rfl⟩⟩ hqp hl hI has)
+  exact .ofSort (.inst ⟨hT.1, .inr ⟨T, hT.2.1, hT.2.2⟩⟩ hqp hl hI has)
 
 theorem TypeDeclaration.lifting_typed {decl : TypeDeclaration} {F : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} (hsig : WfSig sig)

@@ -514,12 +514,10 @@ structure Constructor (j g k : Nat) (Δ : Scope) where
   /-- The fields `Θ`, for each instance. -/
   fields : (I : Instance j g) → Telescope k Δ (params I)
 
-/-- `D ▶ ζ ⊕ Π ≔ c₁ : Θ₁ | … | cₙ : Θₙ`, a data type of a declaration. -/
+/-- `D ⊕ Π ≔ c₁ : Θ₁ | … | cₙ : Θₙ`, a data type of a declaration. -/
 structure DataType (j g k : Nat) (Δ : Scope) where
   /-- The name `D`. -/
   name : Name
-  /-- The grades `ζ` with which the type uses the parameters, for each instance. -/
-  usage : Instance j g → GradeVector Δ.length
   /-- The parameters `Π` in which the type is strictly positive, by their positions in `Δ`, the
   first parameter at `0`. -/
   positive : Nat → Bool
@@ -584,12 +582,10 @@ def Destructors.recursionAt {k : Nat} {Γ : Scope} {ns : List Name} (names : Lis
     (ds : Destructors k Γ ns) : Nat → Option Name :=
   fun i => ((ds.recursion names)[i]?).join
 
-/-- `D ▶ ζ ⊕ Π ≔ d₁ : … | … | dₙ : …`, a codata type of a declaration. -/
+/-- `D ⊕ Π ≔ d₁ : … | … | dₙ : …`, a codata type of a declaration. -/
 structure CodataType (j g k : Nat) (Δ : Scope) where
   /-- The name `D`. -/
   name : Name
-  /-- The grades `ζ` with which the type uses the parameters, for each instance. -/
-  usage : Instance j g → GradeVector Δ.length
   /-- The parameters `Π` in which the type is strictly positive, by their positions in `Δ`, the
   first parameter at `0`. -/
   positive : Nat → Bool
@@ -764,19 +760,17 @@ inductive Signature.HasConstant (sig : Signature) :
       HasConstant sig c.name c.sorts c.levels c.grades c.mode c.ownership c.type c.sort
 
 /--
-`D.{s̄; l̄; p̄ | Φ} Δ : κ ▶ ζ ∈ Σ`: the signature has the declared type `D`, a data type or a codata
+`D.{s̄; l̄; p̄ | Φ} Δ : κ ∈ Σ`: the signature has the declared type `D`, a data type or a codata
 type of the type declaration `decl`, whose variables, constraint, parameters and sort are those of
-`D`, and whose grades `ζ` are those of `D`, which the rules of the instances share.
+`D`, which the rules of the instances share.
 RFC: `\in_D`
 -/
-def Signature.HasDeclaredType (sig : Signature) (D : Name) (decl : TypeDeclaration)
-    (ζ : Instance decl.sorts decl.grades → GradeVector decl.scope.length) : Prop :=
+def Signature.HasDeclaredType (sig : Signature) (D : Name) (decl : TypeDeclaration) : Prop :=
   .typeDeclaration decl ∈ sig ∧
-    ((∃ T ∈ decl.dataTypes, T.name = D ∧ T.usage = ζ) ∨
-      ∃ T ∈ decl.codataTypes, T.name = D ∧ T.usage = ζ)
+    ((∃ T ∈ decl.dataTypes, T.name = D) ∨ ∃ T ∈ decl.codataTypes, T.name = D)
 
 /--
-`(data.{s̄; l̄; p̄ | Φ} Δ : κ where …; D ▶ ζ ≔ …; …) ∈ Σ`: the signature has the data type `T`,
+`(data.{s̄; l̄; p̄ | Φ} Δ : κ where …; D ⊕ Π ≔ …; …) ∈ Σ`: the signature has the data type `T`,
 named `D`, of the type declaration `decl`, which the rules of the constructors and of the recursors
 share.
 -/
@@ -785,7 +779,7 @@ def Signature.HasDataType (sig : Signature) (D : Name) (decl : TypeDeclaration)
   .typeDeclaration decl ∈ sig ∧ T ∈ decl.dataTypes ∧ T.name = D
 
 /--
-`(codata.{s̄; l̄; p̄ | Φ} Δ : κ where …; D ▶ ζ ≔ …; …) ∈ Σ`: the signature has the codata type `T`,
+`(codata.{s̄; l̄; p̄ | Φ} Δ : κ where …; D ⊕ Π ≔ …; …) ∈ Σ`: the signature has the codata type `T`,
 named `D`, of the type declaration `decl`, which the meaning of its instances reads.
 -/
 def Signature.HasCodataType (sig : Signature) (D : Name) (decl : TypeDeclaration)

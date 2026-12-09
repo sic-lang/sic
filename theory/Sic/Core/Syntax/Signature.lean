@@ -60,13 +60,13 @@ theorem Destructors.recursionAt_mem {k : Nat} {names : List Name} {D : Name} :
 
 theorem Signature.HasDataType.hasDeclaredType {sig : Signature} {D : Name} {decl : TypeDeclaration}
     {T : DataType decl.sorts decl.grades decl.levels decl.scope} (h : sig.HasDataType D decl T) :
-    sig.HasDeclaredType D decl T.usage :=
-  ⟨h.1, .inl ⟨T, h.2.1, h.2.2, rfl⟩⟩
+    sig.HasDeclaredType D decl :=
+  ⟨h.1, .inl ⟨T, h.2.1, h.2.2⟩⟩
 
 theorem Signature.HasCodataType.hasDeclaredType {sig : Signature} {D : Name}
     {decl : TypeDeclaration} {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
-    (h : sig.HasCodataType D decl T) : sig.HasDeclaredType D decl T.usage :=
-  ⟨h.1, .inr ⟨T, h.2.1, h.2.2, rfl⟩⟩
+    (h : sig.HasCodataType D decl T) : sig.HasDeclaredType D decl :=
+  ⟨h.1, .inr ⟨T, h.2.1, h.2.2⟩⟩
 
 /-! ## Names of the Declarations
 

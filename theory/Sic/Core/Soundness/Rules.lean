@@ -975,8 +975,7 @@ theorem ValidEqTerm₀.instCodata (hd : sig.Distinct) {decl : TypeDeclaration} {
 /-- `(D_≡)` keeps the meaning, and `(D)` with it. -/
 theorem ValidEqTermΓ.inst {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     (hent : sig.ValidEntries ι sigT) {decl : TypeDeclaration} {D : Name}
-    {ζ : Instance decl.sorts decl.grades → GradeVector decl.scope.length}
-    (h : sigT.HasDeclaredType D decl ζ) {qs : List Quality} {ls₁ ls₂ : List (Level 0)}
+    (h : sigT.HasDeclaredType D decl) {qs : List Quality} {ls₁ ls₂ : List (Level 0)}
     {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
     (hl₁ : ls₁.length = decl.levels)
     (hl₂ : ls₂.length = decl.levels)
@@ -992,10 +991,10 @@ theorem ValidEqTermΓ.inst {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
       ValidEqTerm₀ sig ι (.inst D qs ls₁ ps (as₁.subst σ₁)) (.inst D qs ls₁ ps (as₂.subst σ₂))
         (.sort ((decl.sort hqp.inst).substLevels (ls₁.getFin hl₁))) :=
     fun σ₁ σ₂ hσ => match h with
-      | ⟨hm, .inl ⟨_, hT, hn, _⟩⟩ =>
+      | ⟨hm, .inl ⟨_, hT, hn⟩⟩ =>
         have ⟨h', hv⟩ := hent.hasDataType ⟨hm, hT, hn⟩
         ValidEqTerm₀.inst hd h' hv hqp hl₁ hadm (has.2 σ₁ σ₂ hσ)
-      | ⟨hm, .inr ⟨_, hT, hn, _⟩⟩ =>
+      | ⟨hm, .inr ⟨_, hT, hn⟩⟩ =>
         have ⟨h', hv⟩ := hent.hasCodataType ⟨hm, hT, hn⟩
         ValidEqTerm₀.instCodata hd h' hv hqp hl₁ hadm (has.2 σ₁ σ₂ hσ)
   refine ⟨⟨has.1, fun σ₁ σ₂ hσ => (hc σ₁ σ₂ hσ).1⟩, fun σ₁ σ₂ hσ => ?_⟩

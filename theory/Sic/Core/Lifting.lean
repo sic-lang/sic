@@ -408,14 +408,12 @@ abbrev TypeDeclaration.LiftingBody (decl : TypeDeclaration) (S : List Nat) (ns :
     Destructors (decl.levels + S.length) (.var :: decl.scope.lifted S) ns
 
 /-- `D^Π ≔ body`: the codata type of the lifting of the type `D` of `decl` at its parameters at the
-positions `S`, of destructors `body`, which uses its parameters with the least grades and is
-strictly positive in none of them. -/
+positions `S`, of destructors `body`, which is strictly positive in none of its parameters. -/
 def TypeDeclaration.liftingType (decl : TypeDeclaration) (D : Name) (S : List Nat)
     {ns : List Name} (body : decl.LiftingBody S ns) :
     CodataType (decl.sorts + 1) (decl.liftingGrades S) (decl.levels + S.length)
       (.var :: decl.scope.lifted S) where
   name := Lifting.name D S
-  usage := fun _ _ => .unrestrictedUnrestricted
   positive := fun _ => false
   destructors := ns
   body := body

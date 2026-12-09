@@ -68,9 +68,8 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
   states of a corecursor are, so that it counts no use on either axis.
   RFC: `D_{▶}` -/
   | inst {k : Nat} {Γ : Scope} {decl : TypeDeclaration} {D : Name}
-      {ζ : Instance decl.sorts decl.grades → GradeVector decl.scope.length} {qs : List Quality}
-      {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ decl.scope} {m : Mode}
-      (h : sig.HasDeclaredType D decl ζ) (has : UsageInstanceArgs sig 𝟘ᶜ .zeroZero as) :
+      {qs : List Quality} {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ decl.scope}
+      {m : Mode} (h : sig.HasDeclaredType D decl) (has : UsageInstanceArgs sig 𝟘ᶜ .zeroZero as) :
       Usage sig 𝟘ᶜ m (.inst D qs ls ps as)
   /-- A constructor uses the variables of the terms of its fields, each checked in the mode of the
   grade of its field and counted with this grade, as the arguments of its telescope do.

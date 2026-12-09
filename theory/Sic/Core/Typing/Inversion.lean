@@ -71,11 +71,9 @@ ADE: [`inversion-ΠΣ-U`][ADE], in `Definition/Typed/Inversion/Primitive.agda`. 
 theorem HasType.inst_inv {Γ Δ : Scope} {ctx : Context k Γ} {D : Name} {qs : List Quality}
     {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ} {B : Term k Γ}
     (h : HasType sig ctx (.inst D qs ls ps as) B) :
-    ∃ (decl : TypeDeclaration) (ζ : Instance decl.sorts decl.grades →
-        GradeVector decl.scope.length) (hΔ : Δ = decl.scope) (hqp : Instance.AsMany decl.sorts
-          decl.grades qs ps)
-        (hl : ls.length = decl.levels),
-      sig.HasDeclaredType D decl ζ ∧ decl.constraint hqp.inst ∧
+    ∃ (decl : TypeDeclaration) (hΔ : Δ = decl.scope)
+        (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls.length = decl.levels),
+      sig.HasDeclaredType D decl ∧ decl.constraint hqp.inst ∧
         HasInstanceArgs sig ctx (hΔ ▸ as)
           ((decl.params hqp.inst).substLevels (ls.getFin hl)) :=
   go h rfl
@@ -83,29 +81,25 @@ where
   go {Γ Δ : Scope} {ctx : Context k Γ} {D : Name} {qs : List Quality} {ls : List (Level k)}
       {ps : List Grade} {as : InstanceArgs k Γ Δ} : {t B : Term k Γ} →
       HasType sig ctx t B → t = .inst D qs ls ps as →
-      ∃ (decl : TypeDeclaration) (ζ : Instance decl.sorts decl.grades →
-          GradeVector decl.scope.length) (hΔ : Δ = decl.scope) (hqp : Instance.AsMany decl.sorts
-            decl.grades qs ps)
-          (hl : ls.length = decl.levels),
-        sig.HasDeclaredType D decl ζ ∧ decl.constraint hqp.inst ∧
+      ∃ (decl : TypeDeclaration) (hΔ : Δ = decl.scope)
+          (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls.length = decl.levels),
+        sig.HasDeclaredType D decl ∧ decl.constraint hqp.inst ∧
           HasInstanceArgs sig ctx (hΔ ▸ as)
             ((decl.params hqp.inst).substLevels (ls.getFin hl)) := by
     suffices H : Derivations.Conclusion
         (hasType := fun sig {k Γ} ctx t _ _ => ∀ {Δ : Scope} {D : Name} {qs : List Quality}
           {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ},
           t = .inst D qs ls ps as →
-          ∃ (decl : TypeDeclaration) (ζ : Instance decl.sorts decl.grades →
-              GradeVector decl.scope.length) (hΔ : Δ = decl.scope) (hqp : Instance.AsMany decl.sorts
-                decl.grades qs ps)
-              (hl : ls.length = decl.levels),
-            sig.HasDeclaredType D decl ζ ∧ decl.constraint hqp.inst ∧
+          ∃ (decl : TypeDeclaration) (hΔ : Δ = decl.scope)
+              (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls.length = decl.levels),
+            sig.HasDeclaredType D decl ∧ decl.constraint hqp.inst ∧
               HasInstanceArgs sig ctx (hΔ ▸ as)
                 ((decl.params hqp.inst).substLevels (ls.getFin hl))) from
       fun {_ _} h e => H.hasType h e
     apply Derivations.induction
     case hasType_inst =>
       refine fun h hqp hl hadm has has_ih => fun e => ?_
-      cases e; exact ⟨_, _, rfl, hqp, hl, h, hadm, has⟩
+      cases e; exact ⟨_, rfl, hqp, hl, h, hadm, has⟩
     case hasType_conv => exact fun ht _ ht_ih _ => fun e => ht_ih e
     case hasType_var | hasType_secondOrder | hasType_const | hasType_univ | hasType_prop |
         hasType_equality | hasType_reflProof | hasType_transp | hasType_propExt | hasType_coind |
@@ -117,20 +111,19 @@ theorem HasType.inst_inv_of_mem {Γ : Scope} {ctx : Context k Γ} {decl : TypeDe
     {qs : List Quality} {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ decl.scope}
     {B : Term k Γ} (h : HasType sig ctx (.inst D qs ls ps as) B)
     (hd : .typeDeclaration decl ∈ sig) (hD : D ∈ decl.names) :
-    ∃ (ζ : Instance decl.sorts decl.grades → GradeVector decl.scope.length)
-        (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls.length = decl.levels),
-      sig.HasDeclaredType D decl ζ ∧ decl.constraint hqp.inst ∧
+    ∃ (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls.length = decl.levels),
+      sig.HasDeclaredType D decl ∧ decl.constraint hqp.inst ∧
         HasInstanceArgs sig ctx as
           ((decl.params hqp.inst).substLevels (ls.getFin hl)) := by
-  obtain ⟨decl', ζ, hΔ, hqp, hl, hD', hadm, has⟩ := h.inst_inv
+  obtain ⟨decl', hΔ, hqp, hl, hD', hadm, has⟩ := h.inst_inv
   have hm : D ∈ decl'.names := by
-    rcases hD'.2 with ⟨T, hT, rfl, -⟩ | ⟨T, hT, rfl, -⟩
+    rcases hD'.2 with ⟨T, hT, rfl⟩ | ⟨T, hT, rfl⟩
     · exact TypeDeclaration.name_mem_names hT
     · exact TypeDeclaration.codata_name_mem_names hT
   have he := (presuppositions.wfCtx (contextPresuppositions.hasType h)).distinct.entry_unique
     hD'.1 hd (n := D) hm hD
   injection he with he
   subst he
-  exact ⟨ζ, hqp, hl, hD', hadm, has⟩
+  exact ⟨hqp, hl, hD', hadm, has⟩
 
 end Sic.Core

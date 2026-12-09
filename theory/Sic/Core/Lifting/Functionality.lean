@@ -46,7 +46,7 @@ theorem TypeDeclaration.lifting_body {decl : TypeDeclaration} {F : Name} {S : Li
   injection h with _ _ _ _ _ _ _ hb
   injection hb with hb
   injection hb with hb
-  injection hb with _ _ _ _ hb
+  injection hb with _ _ _ hb
 
 /-! ## Distinct Motives
 
