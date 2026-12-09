@@ -273,8 +273,8 @@ inductive Motives (k : Nat) : Scope → Type where
 /-- `ū`: the branches of a recursor, one for each constructor of each type of the block, in the
 order of the declaration; the branch `c(x̄; ȳ ▶ ē) ⇒ u` is a term over a new variable for each field
 and one for each recursive result, with the grade `e` of each recursive result, times the grade of
-the mode in which the recursor is checked, of which the indices only keep the numbers `n` of fields
-and `m` of recursive results.
+the mode in which the recursor is checked.
+The indices of the branches only keep the numbers `n` of fields and `m` of recursive results.
 RFC: `\mathsf{syntax}_{\bar u}` -/
 inductive Branches (k : Nat) : Scope → Type where
   /-- `()`. -/
