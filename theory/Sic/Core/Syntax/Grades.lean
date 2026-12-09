@@ -1,6 +1,7 @@
 module
 
 public import Sic.Core.Syntax
+public import Sic.Grading.GradeVector
 
 /-!
 # Grades of the Binders

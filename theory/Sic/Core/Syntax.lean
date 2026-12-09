@@ -1,7 +1,6 @@
 module
 
 public import Sic.Core.Universe
-public import Sic.Grading.GradeVector
 public import Sic.Grading.Mode
 public import Sic.Math.List
 
