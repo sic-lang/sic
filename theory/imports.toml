@@ -43,7 +43,7 @@ modules = ["Sic.Core.Shape"]
 
 [[group]]
 name = "Typing"
-modules = ["Sic.Core.Typing"]
+modules = ["Sic.Core.Coinduction", "Sic.Core.Typing"]
 
 [[group]]
 name = "Usage"
