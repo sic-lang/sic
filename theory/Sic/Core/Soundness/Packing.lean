@@ -175,6 +175,28 @@ theorem EqSubst.of_validEqTelescope {κ : Universe 0} :
 
 /-! ## Packings -/
 
+/-- The level of a packing below a level is the greater of the level of the packing and of the
+latter. -/
+theorem Telescope.packLevel_value {k : Nat} (ρ : Fin k → Nat) :
+    (κs : List (Universe k)) → (m : Level k) →
+      (Telescope.packLevel κs m).value ρ =
+        max ((Telescope.packLevel κs .zero).value ρ) (m.value ρ)
+  | [], m => by
+    show m.value ρ = max 0 (m.value ρ)
+    omega
+  | κ :: κs, m => by
+    show max (κ.level.value ρ) ((Telescope.packLevel κs m).value ρ) =
+      max (max (κ.level.value ρ) ((Telescope.packLevel κs .zero).value ρ)) (m.value ρ)
+    rw [Telescope.packLevel_value ρ κs m]
+    omega
+
+/-- The level of a packing below the level of the packing itself is the latter. -/
+theorem Telescope.packLevel_packLevel {k : Nat} (κs : List (Universe k)) :
+    Telescope.packLevel κs (Telescope.packLevel κs .zero) ≈ Telescope.packLevel κs .zero :=
+  fun ρ => by
+    rw [Telescope.packLevel_value]
+    omega
+
 theorem Term.subst_args_single {p : Parameter} (C : Term 0 [.var]) (v : Term 0 []) :
     C.subst (Args.cons v .nil : Args 0 [] [p]).toSubst = C.subst₀ (Subst₀.single v) :=
   (Term.instantiate_eq_subst C (.cons v .nil)).symm
