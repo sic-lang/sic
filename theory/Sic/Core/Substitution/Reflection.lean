@@ -2,6 +2,7 @@ module
 
 public import Sic.Core.Substitution
 import Sic.Core.Substitution.Composition
+import Sic.Core.Substitution.Levels
 
 /-!
 # Reflection of the Renamings by the Substitutions
@@ -266,6 +267,20 @@ theorem Var.weakenN_inj {Γ : Scope} {e : Scope.Entry} :
   | 0, _, _, h => h
   | n + 1, _, _, h => Var.succ.inj (Var.weakenN_inj (Γ := .var :: Γ) n h)
 
+theorem Ren.lift_inj {Γ Δ : Scope} {b : Scope.Entry} {α : Ren Γ Δ}
+    (h : ∀ {e : Scope.Entry} {x y : Var Δ e}, α x = α y → x = y) :
+    ∀ {e : Scope.Entry} {x y : Var (b :: Δ) e}, Ren.lift α x = Ren.lift α y → x = y
+  | _, .zero, .zero, _ => rfl
+  | _, .succ _, .succ _, e => congrArg Var.succ (h (Var.succ.inj e))
+  | _, .zero, .succ _, e => nomatch e
+  | _, .succ _, .zero, e => nomatch e
+
+theorem Ren.liftN_inj {Γ Δ : Scope} :
+    ∀ (n : Nat) {α : Ren Γ Δ}, (∀ {e : Scope.Entry} {x y : Var Δ e}, α x = α y → x = y) →
+      ∀ {e : Scope.Entry} {x y : Var (Δ.extend n) e}, Ren.liftN n α x = Ren.liftN n α y → x = y
+  | 0, _, h => h
+  | n + 1, _, h => Ren.liftN_inj (Γ := .var :: Γ) (Δ := .var :: Δ) n (Ren.lift_inj h)
+
 theorem Subst.Reflects.eta {Ξ Ψ Ψ' : Scope} {α₁ α₂ : Ren Ψ Ξ} {β₁ β₂ : Ren Ψ' Ξ}
     (h : ∀ {e : Scope.Entry} (x : Var Ξ e), β₁ x = β₂ x → α₁ x = α₂ x) :
     Subst.Reflects (k := k) (fun x => Var.eta x) α₁ α₂ β₁ β₂ := by
@@ -314,16 +329,68 @@ theorem Subst.liftN_ofEmpty {Γ Γ' : Scope} (θ : Subst k Γ' Γ) {e : Scope.En
   (Subst.liftN_rename_of (Ξ := []) M (θ' := fun x => nomatch x) (fun x => nomatch x) x₀).trans
     (Subst.liftN_eta_of (Δ := []) M (fun x => nomatch x) x₀)
 
+/-- `θ` gives each variable an abstraction that, renamed, instantiates injectively. -/
+def Subst.Injective {Ξ Ξ' : Scope} (θ : Subst k Ξ' Ξ) : Prop :=
+  ∀ {e : Scope.Entry} (y : Var Ξ e) {Ψ : Scope} (w : Ren Ψ Ξ') (us₁ us₂ : Args k Ψ e.params),
+    ((θ y).rename (Ren.liftN _ w)).instantiate us₁ =
+        ((θ y).rename (Ren.liftN _ w)).instantiate us₂ → us₁ = us₂
+
+theorem Var.eta_instantiate_inj {Ξ Ψ : Scope} {e : Scope.Entry} (x : Var Ξ e) (w : Ren Ψ Ξ)
+    {us₁ us₂ : Args k Ψ e.params}
+    (h : ((Var.eta (k := k) x).rename (Ren.liftN _ w)).instantiate us₁ =
+      ((Var.eta x).rename (Ren.liftN _ w)).instantiate us₂) : us₁ = us₂ := by
+  rw [Var.eta_rename, Var.eta_instantiate, Var.eta_instantiate] at h
+  simp only [Term.var.injEq, heq_eq_eq, true_and] at h
+  exact h
+
+theorem Subst.Injective.lift {Ξ Ξ' : Scope} {b : Scope.Entry} {θ : Subst k Ξ' Ξ}
+    (h : Subst.Injective θ) : Subst.Injective (Subst.lift (e := b) θ) := by
+  intro e y Ψ w us₁ us₂ eq
+  cases y with
+  | zero => exact Var.eta_instantiate_inj .zero w eq
+  | succ y =>
+    simp only [Subst.lift] at eq
+    rw [Term.rename_rename_of (Ren.liftN_comp_of _ fun _ => rfl)] at eq
+    exact h y _ us₁ us₂ eq
+
+theorem Subst.Injective.liftN {Ξ Ξ' : Scope} :
+    ∀ (m : Nat) {θ : Subst k Ξ' Ξ}, Subst.Injective θ → Subst.Injective (Subst.liftN m θ)
+  | 0, _, h => h
+  | m + 1, _, h => Subst.Injective.liftN (Ξ := .var :: Ξ) (Ξ' := .var :: Ξ') m h.lift
+
+/-- A variable of the scope `Γ`, weakened past `n` new variables, is none of them. -/
+theorem Var.weakenN_ne_liftN_ofEmpty {e : Scope.Entry} :
+    ∀ (n : Nat) {Γ : Scope} (y : Var Γ e) (x₀ : Var (Scope.extend [] n) e),
+      y.weakenN n ≠ Ren.liftN n Ren.ofEmpty x₀
+  | 0, _, _, x₀ => nomatch x₀
+  | n + 1, Γ, y, x₀ => by
+    rcases Var.extend_cases (Γ := [.var]) n x₀ with ⟨z, rfl⟩ | ⟨x₁, rfl⟩
+    · cases z with
+      | zero =>
+        intro h
+        have h' : (Var.succ y : Var (.var :: Γ) _).weakenN n = (Var.zero).weakenN n :=
+          h.trans (Ren.liftN_weakenN n (Ren.lift Ren.ofEmpty) .zero)
+        cases Var.weakenN_inj n h'
+      | succ z => nomatch z
+    · intro h
+      exact Var.weakenN_ne_liftN_ofEmpty n (Γ := .var :: Γ) y.succ x₁
+        (h.trans (Ren.liftN_comp_of (Ξ := []) n (fun x => nomatch x) x₁))
+
+/-- A term renamed by `α₁` and by `α₂` is the same when it is renamed by `β₁` and by `β₂`, which
+agree on a variable only where `α₁` and `α₂` do. -/
+theorem Term.rename_eq_of_rename_eq {Ξ Ψ Ψ' : Scope} {α₁ α₂ : Ren Ψ Ξ} {β₁ β₂ : Ren Ψ' Ξ}
+    (h : ∀ {e : Scope.Entry} (x : Var Ξ e), β₁ x = β₂ x → α₁ x = α₂ x) (t : Term k Ξ)
+    (e : t.rename β₁ = t.rename β₂) : t.rename α₁ = t.rename α₂ :=
+  Term.rename_eq_of_reflects (L := Level.var) (θ := fun x => Var.eta x) (Subst.Reflects.eta h) t
+    (by rw [Term.substLevels_var, Term.subst_id_of (fun _ => rfl)]; exact e)
+
 /-- A substitution lifted under `M` new variables reflects two renamings that agree on the variables
 before them, into two renamings that also agree on them, when the abstractions that it gives the
 variables before them instantiate injectively and when the renamings of its target tell apart the
 new variables only where those of its source do. -/
 theorem Subst.Reflects.liftN_of_inj {Γ Γ' Ψ Ψ' : Scope} {θ : Subst k Γ' Γ} (M : Nat)
     {α₁ α₂ : Ren Ψ (Γ.extend M)} {β₁ β₂ : Ren Ψ' (Γ'.extend M)}
-    (hθ : ∀ {e : Scope.Entry} (y : Var Γ e) {Ψ'' : Scope} (w : Ren Ψ'' Γ')
-      (us₁ us₂ : Args k Ψ'' e.params),
-      ((θ y).rename (Ren.liftN _ w)).instantiate us₁ =
-          ((θ y).rename (Ren.liftN _ w)).instantiate us₂ → us₁ = us₂)
+    (hθ : Subst.Injective θ)
     (hα : ∀ {e : Scope.Entry} (y : Var Γ e), α₁ (y.weakenN M) = α₂ (y.weakenN M))
     (hβ : ∀ {e : Scope.Entry} (y : Var Γ' e), β₁ (y.weakenN M) = β₂ (y.weakenN M))
     (htop : ∀ {e : Scope.Entry} (x₀ : Var (Scope.extend [] M) e),
