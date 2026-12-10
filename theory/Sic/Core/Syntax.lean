@@ -235,8 +235,11 @@ inductive Term (k : Nat) : Scope → Type where
   each type of the block, a proposition over two new variables, the two terms it relates, the proof
   `t` that the relation of `T` relates `t₁` and `t₂`, and a branch `g_ji` for each destructor of
   each type, in the order of the declaration, over the two terms, the hypothesis that they are
-  related and the arguments of the destructor; the proof carries its instance and its two terms, so
-  that the term determines its type. -/
+  related and the arguments of the destructor at the first term, then, when its telescope differs at
+  the two terms, its arguments at the second term and the hypotheses that the two telescopes and the
+  arguments at the two terms are equal, and, when its result differs, the hypothesis that the two
+  results are equal types; the proof carries its instance and its two terms, so that the term
+  determines its type. -/
   | coind {Γ : Scope} {Δ : Scope} (D : Name) (qs : List Quality) (ls : List (Level k))
       (ps : List Grade) (as : InstanceArgs k Γ Δ) (t₁ t₂ : Term k Γ) (As : Terms k (Γ.extend 2))
       (t : Term k Γ) (gs : DestructorBranches k Γ) : Term k Γ
@@ -328,8 +331,12 @@ order of the declaration; for a corecursor, the branch `D.d(x̄; ȳ; z̄) ⇒ g`
 variable for each non-uniform parameter, for each entry of the state and for each argument of the
 destructor; for a proof by coinduction, over no variable of the first group, a variable for each of
 two terms of the type of the destructor and one for the hypothesis that the relation of this type
-relates them, then a variable for each argument of the destructor; the indices only keep the numbers
-`n`, `m` and `a` of variables of the three groups.
+relates them, then a variable for each argument of the destructor at the first term, then, when its
+telescope differs at the observations of the two terms by the destructors before it, a variable for
+each of its arguments at the second term and two variables for the hypotheses that the two
+telescopes and the arguments at the two terms are equal, and, when its result differs at the two
+terms and their arguments, a variable for the hypothesis that the two results are equal types; the
+indices only keep the numbers `n`, `m` and `a` of variables of the three groups.
 RFC: `\mathsf{syntax}_{\bar g}` -/
 inductive DestructorBranches (k : Nat) : Scope → Type where
   /-- `()`. -/
