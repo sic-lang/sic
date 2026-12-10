@@ -1,9 +1,9 @@
 module
 
 public import Sic.Core.Coinduction
+public import Sic.Core.Substitution.Reflection
 import Sic.Core.Substitution.Composition
 import Sic.Core.Substitution.Levels
-public import Sic.Core.Substitution.Reflection
 
 /-!
 # Substitutions of the Notations of the Coinduction
