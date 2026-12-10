@@ -17,6 +17,8 @@ Unlike the vector of the usage, which each premise computes and the conclusion a
 in every premise, as the context of the typing is.
 The declared types give the ownership of their instances, the data types that of their constructors
 and of their recursors, and the codata types that of their observations and of their corecursors.
+An equality has the ownership of a type, each of its proofs that of a new value, and a transport
+that of its term.
 
 A recursor on a block with nested fields reads the shapes of these fields, in its mode and on each
 axis of the grades: the requirement of its recursion reads the paths of the shapes, the destructors
@@ -322,6 +324,38 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
         Ownership sig (Ownership.extendArgs (Ownership.extendFields (fun x => ς * φ x) ς
           ((m ⊙ p).grade * r) ps'') (m ⊙ p).grade ps₁ os') (m ⊙ p) .linearLinear g) :
       Ownership sig φ m .linearLinear (.corec r D qs ls ps as ss.terms Ss gs)
+  /-- An equality, a type, has the least ownership, `ωωᵖ`, which states nothing, as an instance of a
+  declared type does.
+  RFC: `\sim_{◀}` -/
+  | equality {k : Nat} {Γ : Scope} {φ : Var Γ .var → Grade} {m : Mode} {s : Quality}
+      {l : Level k} {A t u : Term k Γ} :
+      Ownership sig φ m .unrestrictedUnrestricted (.equality s l A t u)
+  /-- A proof by reflexivity, which erases to a value that refers to no address, has the ownership
+  `11ᵖ` of a new value, as a constructor does.
+  RFC: `\mathsf{refl}_{\sim◀}` -/
+  | reflProof {k : Nat} {Γ : Scope} {φ : Var Γ .var → Grade} {m : Mode} {s : Quality}
+      {l : Level k} {A t : Term k Γ} :
+      Ownership sig φ m .linearLinear (.refl s l A t)
+  /-- A transport, which erases to the erasure of its term `u`, has the ownership of `u`, checked in
+  the mode of the transport.
+  RFC: `\mathsf{transp}_{◀}` -/
+  | transp {k : Nat} {Γ : Scope} {φ : Var Γ .var → Grade} {m : Mode} {p : Grade}
+      {A t₁ t₂ t u : Term k Γ} {C : Term k (Γ.extend 1)} {κ : Universe k}
+      (hu : Ownership sig φ m p u) :
+      Ownership sig φ m p (.transp A t₁ t₂ C κ t u)
+  /-- A proof of the equality of two propositions, which erases to a value that refers to no
+  address, has the ownership `11ᵖ` of a new value, as a constructor does.
+  RFC: `\mathsf{propext}_{◀}` -/
+  | propExt {k : Nat} {Γ : Scope} {φ : Var Γ .var → Grade} {m : Mode} {l : Level k}
+      {A B : Term k Γ} {t u : Term k (Γ.extend 1)} :
+      Ownership sig φ m .linearLinear (.propExt l A B t u)
+  /-- A proof by coinduction, which erases to a value that refers to no address, has the ownership
+  `11ᵖ` of a new value, as a constructor does.
+  RFC: `\mathsf{coind}_{◀}` -/
+  | coind {k : Nat} {Γ Δ : Scope} {φ : Var Γ .var → Grade} {m : Mode} {D : Name}
+      {qs : List Quality} {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ}
+      {t₁ t₂ t : Term k Γ} {As : Terms k (Γ.extend 2)} {gs : DestructorBranches k Γ} :
+      Ownership sig φ m .linearLinear (.coind D qs ls ps as t₁ t₂ As t gs)
   /-- A term may be given an ownership lower than its own, which states less.
   RFC: `\mathsf{sub}_{◀}` -/
   | sub {k : Nat} {Γ : Scope} {φ : Var Γ .var → Grade} {m : Mode} {p q : Grade} {t : Term k Γ}

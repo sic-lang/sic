@@ -275,6 +275,9 @@ theorem Usage.absent_in {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Sc
         (hgu i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hc hSj hpos hg)
         ((GradeVector.extendParams_extendParams_addNat (δs i) _ _ ps'' ps₁ x).symm ▸
           hS.mul _ _ hpS hpδ) ho
+  | .equality .., _, ho | .reflProof .., _, ho | .propExt .., _, ho | .coind .., _, ho =>
+    nomatch ho
+  | .transp _ _ _ _ _ hu, hx, ho => Usage.absent_in hd hS hM hm hΓ hu hx ho
   | .sub h hle, hx, ho => Usage.absent_in hd hS hM hm hΓ h (hS.le _ _ (hle x) hx) ho
 
 theorem UsageArgs.absent_in {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope}

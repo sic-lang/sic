@@ -12,6 +12,8 @@ second-order variable uses its arguments with the grades of the parameters of it
 its scope gives.
 
 The usage of an instance of a declared type checks its arguments in the mode `00ᵐ`.
+So do the usages of an equality and of its proofs for their parts, since every erasure removes
+them, and that of a transport for all its parts but its term, which it erases to.
 The usage of a type declaration checks the telescopes of its constructors or of its destructors, at
 each instance, whatever their uses of the parameters, with judgments defined here.
 The usage of a signature does not check the destructors of a lifting of annex 13, which may not be
@@ -237,6 +239,63 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
         δ ≤ᶜ (p ·ᶜ δs i) +ᶜ (p ·ᶜ δ))
       (hδm : δ ≤ᶜ m.grade ·ᶜ δ) :
       Usage sig ((r ·ᶜ γ) +ᶜ δ) m (.corec r D qs ls ps as ss.terms Ss gs)
+  /-- An equality, a type, which every erasure removes, uses no variable, in every mode: its type
+  and its two terms are checked in the mode `00ᵐ`, as the arguments of an instance are.
+  Its counterpart in ADE applies only under their option `Id-erased`, which erases every part of
+  the identity types, as Sic always does.
+  RFC: `\sim_{▶}`
+
+  ADE: [`Id₀ₘ`][ADE], in `Graded/Usage.agda`. -/
+  | equality {k : Nat} {Γ : Scope} {s : Quality} {l : Level k} {A t u : Term k Γ} {m : Mode}
+      (hA : Usage sig 𝟘ᶜ .zeroZero A) (ht : Usage sig 𝟘ᶜ .zeroZero t)
+      (hu : Usage sig 𝟘ᶜ .zeroZero u) :
+      Usage sig 𝟘ᶜ m (.equality s l A t u)
+  /-- A proof by reflexivity, absent at run time as every proof, uses no variable, in every mode:
+  its type and its term are checked in the mode `00ᵐ`.
+  Its counterpart in ADE carries neither a type nor a term, so that it has no premise.
+  RFC: `\mathsf{refl}_{\sim▶}`
+
+  ADE: [`rflₘ`][ADE], in `Graded/Usage.agda`. -/
+  | reflProof {k : Nat} {Γ : Scope} {s : Quality} {l : Level k} {A t : Term k Γ} {m : Mode}
+      (hA : Usage sig 𝟘ᶜ .zeroZero A) (ht : Usage sig 𝟘ᶜ .zeroZero t) :
+      Usage sig 𝟘ᶜ m (.refl s l A t)
+  /-- A transport uses the variables as its term `u`, checked in the mode of the transport, which
+  erases to the erasure of `u`.
+  The type and the two terms of the equality, the motive and the proof, which every erasure
+  removes, are checked in the mode `00ᵐ`.
+  Its counterpart in ADE applies only when their option `erased-matches-for-J` is `all`, which
+  erases every part but the transported term, as Sic always does, and its motive also binds the
+  proof.
+  RFC: `\mathsf{transp}_{▶}`
+
+  ADE: [`J₀ₘ₂`][ADE], in `Graded/Usage.agda`. -/
+  | transp {k : Nat} {Γ : Scope} {A t₁ t₂ t u : Term k Γ} {C : Term k (Γ.extend 1)}
+      {κ : Universe k} {m : Mode} {γ : GradeVector Γ.length}
+      (hA : Usage sig 𝟘ᶜ .zeroZero A) (ht₁ : Usage sig 𝟘ᶜ .zeroZero t₁)
+      (ht₂ : Usage sig 𝟘ᶜ .zeroZero t₂) (hC : Usage sig 𝟘ᶜ .zeroZero C)
+      (ht : Usage sig 𝟘ᶜ .zeroZero t) (hu : Usage sig γ m u) :
+      Usage sig γ m (.transp A t₁ t₂ C κ t u)
+  /-- A proof of the equality of two propositions, absent at run time as every proof, uses no
+  variable, in every mode: its propositions and its two implications are checked in the mode `00ᵐ`.
+  RFC: `\mathsf{propext}_{▶}` -/
+  | propExt {k : Nat} {Γ : Scope} {l : Level k} {A B : Term k Γ} {t u : Term k (Γ.extend 1)}
+      {m : Mode} (hA : Usage sig 𝟘ᶜ .zeroZero A) (hB : Usage sig 𝟘ᶜ .zeroZero B)
+      (ht : Usage sig 𝟘ᶜ .zeroZero t) (hu : Usage sig 𝟘ᶜ .zeroZero u) :
+      Usage sig 𝟘ᶜ m (.propExt l A B t u)
+  /-- A proof by coinduction, absent at run time as every proof, uses no variable, in every mode:
+  the arguments of its instance, its two terms, its relations, its proof and its branches are
+  checked in the mode `00ᵐ`.
+  RFC: `\mathsf{coind}_{▶}` -/
+  | coind {k : Nat} {Γ Δ : Scope} {D : Name} {qs : List Quality} {ls : List (Level k)}
+      {ps : List Grade} {as : InstanceArgs k Γ Δ} {t₁ t₂ t : Term k Γ}
+      {As : Terms k (Γ.extend 2)} {gs : DestructorBranches k Γ} {m : Mode}
+      (has : UsageInstanceArgs sig 𝟘ᶜ .zeroZero as) (ht₁ : Usage sig 𝟘ᶜ .zeroZero t₁)
+      (ht₂ : Usage sig 𝟘ᶜ .zeroZero t₂)
+      (hAs : ∀ j A, As.get j = some A → Usage sig 𝟘ᶜ .zeroZero A)
+      (ht : Usage sig 𝟘ᶜ .zeroZero t)
+      (hgs : ∀ i n m' a (g : Term k (((Γ.extend n).extend m').extend a)),
+        gs.get i = some ⟨n, m', a, g⟩ → Usage sig 𝟘ᶜ .zeroZero g) :
+      Usage sig 𝟘ᶜ m (.coind D qs ls ps as t₁ t₂ As t gs)
   /-- A term may be given grades lower than its uses.
   RFC: `\mathsf{sub}_{▶}`
 

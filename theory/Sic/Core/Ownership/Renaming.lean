@@ -159,6 +159,11 @@ where
           (Subst.liftN_eta_of _ (Subst.liftN_eta_of _ hθ))
           (Ownership.extendArgs_liftN
             (Ownership.extendFields_liftN (fun x => congrArg (ς * ·) (hφ x)) _ _ _) _ _ _)
+    | .equality, _, _ => .equality
+    | .reflProof, _, _ => .reflProof
+    | .transp hu, hθ, hφ => .transp (ownership hu hθ hφ)
+    | .propExt, _, _ => .propExt
+    | .coind, _, _ => .coind
     | .sub h hle, hθ, hφ => .sub (ownership h hθ hφ) hle
   ownershipArgs {sig : Signature} {k : Nat} {Γ Δ : Scope} {θ : Subst k Γ Δ} {α : Ren Γ Δ}
       {ps : List Parameter} {φ' : Var Γ .var → Grade} {φ : Var Δ .var → Grade} {m : Mode}

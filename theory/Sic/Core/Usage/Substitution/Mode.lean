@@ -233,6 +233,15 @@ where
         rw [Mode.modeStructure.grade_mul]
         exact (by decide : ∀ (m m' : Mode) (a : Grade), a ≤ m.grade * a →
           m'.grade * a ≤ (m'.grade * m.grade) * (m'.grade * a)) m m' _ (hδm y)
+    | .equality hA ht hu => by
+      rw [(GradeVector.module Grade.modality).smul_zero]; exact .equality hA ht hu
+    | .reflProof hA ht => by
+      rw [(GradeVector.module Grade.modality).smul_zero]; exact .reflProof hA ht
+    | .transp hA ht₁ ht₂ hC ht hu => .transp hA ht₁ ht₂ hC ht (usage m' hu)
+    | .propExt hA hB ht hu => by
+      rw [(GradeVector.module Grade.modality).smul_zero]; exact .propExt hA hB ht hu
+    | .coind has ht₁ ht₂ hAs ht hgs => by
+      rw [(GradeVector.module Grade.modality).smul_zero]; exact .coind has ht₁ ht₂ hAs ht hgs
     | .sub h hle => .sub (usage m' h) (Math.Vector.smul_le_smul Grade.modality _ hle)
   usageArgs {sig : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter}
       {γ : GradeVector Γ.length} {m : Mode} {ts : Args k Γ ps} (m' : Mode) :
