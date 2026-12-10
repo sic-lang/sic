@@ -712,6 +712,8 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
       · exact Target.Ownership.cast _ (Ownership.erase_ownership hd hs hΩ ((hΓ.extend _).extend _)
           (hag _ fun _ => rfl) hm'
           (hgr i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g D' hc hSj hpos hg hbn gs hal))
+  | .equality | .reflProof | .propExt | .coind => .erased _
+  | .transp (u := u) hu => Ownership.erase_ownership (t := u) hd hs hΩ hΓ hφ hm hu
   | .sub h hle => .sub (Ownership.erase_ownership hd hs hΩ hΓ hφ hm h) (Grade.run_le hle)
 
 /-- Holds for the arguments of a constructor or of an observation, with `f` the identity, and for

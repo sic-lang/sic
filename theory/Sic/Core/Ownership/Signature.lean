@@ -120,6 +120,11 @@ where
           ownership hds (hgo i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hS' hd hg hB os' v hA hv))
         (fun i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g D' hi hS' hd hg hB os' hA =>
           ownership hds (hgr i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g D' hi hS' hd hg hB os' hA))
+    | .equality => .equality
+    | .reflProof => .reflProof
+    | .transp hu => .transp (ownership hds hu)
+    | .propExt => .propExt
+    | .coind => .coind
     | .sub h hle => .sub (ownership hds h) hle
   ownershipArgs {sig pre : Signature} {k : Nat} {Γ : Scope} {ps : List Parameter}
       {φ : Var Γ .var → Grade} {m : Mode} {ts : Args k Γ ps} {os : List Grade}
