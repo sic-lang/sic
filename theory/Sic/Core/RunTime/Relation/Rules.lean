@@ -7,7 +7,9 @@ import Sic.Core.Meaning.RunTime.Properties
 import Sic.Core.RunTime.Monotonicity
 import Sic.Core.RunTime.Relation.Computation
 import Sic.Core.RunTime.Subsumption
+import Sic.Core.Soundness.Recursors
 import Sic.Core.Soundness.Substitution
+import Sic.Core.Soundness.Transport
 
 /-!
 # Validity at Run Time of the Rules
@@ -218,5 +220,36 @@ theorem RunValidRen.conv {sig : Signature} {ι : Interpretation} {P : Program} {
   obtain ⟨a, H', R, hev, hH, hrun⟩ := h w σ H E V hσ hEV hE g E' hg
   obtain ⟨hd, hAB'⟩ := hAB.2 σ σ hσ
   exact ⟨a, H', R, hev, hH, hrun.conv hd (ht.2 σ σ hσ).2 hAB'⟩
+
+/-! ## Transports
+
+A transport erases to the erasure of its term, which is valid at run time at the motive at the
+second term of the equality, since a proof of the equality makes the motive at its two terms equal
+types, which have the same relations of run time. -/
+
+/-- The transport of a term valid at run time at the motive at `t₁` is valid at run time at the
+motive at `t₂`, with the grades of its term: its erasure is that of its term, the truth clause of
+the equality makes the motive at `t₁` and at `t₂` equal types, and the transport reduces to its term
+when its motive is in a universe, and is a proof when its motive is a proposition. -/
+theorem RunValidRen.transp {sig : Signature} {ι : Interpretation} {P : Program} {Γ : Scope}
+    {hΓ : Γ.FirstOrder} {ctx : Context 0 Γ} {γ : GradeVector Γ.length} {s : Quality}
+    {l : Level 0} {κ : Universe 0} {A t₁ t₂ t u : Term 0 Γ} {C : Term 0 (.var :: Γ)}
+    (hA : ValidTermΓ sig ι ctx A (.sort ⟨s, l⟩)) (ht₁ : ValidTermΓ sig ι ctx t₁ A)
+    (ht₂ : ValidTermΓ sig ι ctx t₂ A) (hC : ValidTermΓ sig ι (ctx.var A) C (.sort κ))
+    (ht : ValidTermΓ sig ι ctx t (.equality s l A t₁ t₂))
+    (hu : ValidTermΓ sig ι ctx u (C.subst₀ (Subst₀.single t₁)))
+    (h : RunValidRen sig ι P hΓ ctx γ u (C.subst₀ (Subst₀.single t₁))) :
+    RunValidRen sig ι P hΓ ctx γ (.transp A t₁ t₂ C κ t u) (C.subst₀ (Subst₀.single t₂)) := by
+  intro w σ H E V hσ hEV hE _ g E' hg
+  obtain ⟨a, H', R, hev, hH, hrun⟩ := h w σ H E V hσ hEV hE g E' hg
+  have hd := (hu.2 σ σ hσ).1.1
+  have h₁₂ := ValidTermΓ.equality_eq hA ht₁ ht₂ ht hσ
+  have hu' := (hu.2 σ σ hσ).2
+  rw [Term.subst_subst₀_of (Subst₀.Swaps.single _ _)] at hrun hu' ⊢
+  have hrun₂ := hrun.conv hd hu' (hC.motive hσ h₁₂).2
+  refine ⟨a, H', R, hev, hH, ?_⟩
+  cases hq : κ.quality
+  case prop => exact RunsAs.of_computesToProp (hC.motive_prop hq hσ (ht₂.2 σ σ hσ))
+  exact (RunsAs.redStar_iff hd (.step (.transp hq) (.refl _))).2 hrun₂
 
 end Sic.Core
