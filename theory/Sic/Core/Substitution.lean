@@ -73,6 +73,14 @@ def Var.weakenN {Γ : Scope} {e : Scope.Entry} : (n : Nat) → Var Γ e → Var 
 /-- The renaming that skips `n` new variables. -/
 def Ren.weakenN {Γ : Scope} (n : Nat) : Ren (Γ.extend n) Γ := fun x => x.weakenN n
 
+/-- The renaming that keeps each variable of the scope `Γ` extended by `m + n` variables in the
+scope `Γ` extended by `n` variables, then by `m`: both scopes are `Γ` with the same new variables,
+which `Scope.extend` adds one at a time, so that only the representation of the variables needs it.
+-/
+def Ren.extendAdd {Γ : Scope} (m : Nat) : (n : Nat) → Ren ((Γ.extend n).extend m) (Γ.extend (m + n))
+  | 0 => fun x => x
+  | n + 1 => Ren.extendAdd (Γ := .var :: Γ) m n
+
 mutual
 
 /-- The term `t` renamed by `α`.

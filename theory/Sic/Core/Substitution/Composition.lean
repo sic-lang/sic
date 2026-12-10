@@ -635,6 +635,13 @@ theorem Ren.liftN_weakenN {Γ Δ : Scope} {a : Scope.Entry} :
   | 0, _, _ => rfl
   | n + 1, α, x => Ren.liftN_weakenN (Γ := .var :: Γ) (Δ := .var :: Δ) n (Ren.lift α) x.succ
 
+theorem Ren.liftN_extendAdd {Γ Δ : Scope} {a : Scope.Entry} (m : Nat) :
+    ∀ (n : Nat) (α : Ren Γ Δ) (x : Var (Δ.extend (m + n)) a),
+      Ren.liftN m (Ren.liftN n α) (Ren.extendAdd m n x) =
+        Ren.extendAdd m n (Ren.liftN (m + n) α x)
+  | 0, _, _ => rfl
+  | n + 1, α, x => Ren.liftN_extendAdd (Γ := .var :: Γ) (Δ := .var :: Δ) m n (Ren.lift α) x
+
 theorem Subst₀.liftN_weakenN {Γ Δ : Scope} {a : Scope.Entry} :
     ∀ (n : Nat) (σ : Subst₀ k Γ Δ) (x : Var Δ a),
       Subst₀.liftN n σ (x.weakenN n) = (σ x).rename (Ren.weakenN n)
@@ -1360,6 +1367,13 @@ theorem Subst.liftN_weakenN {Γ Δ : Scope} {a : Scope.Entry} :
     show Subst.liftN n (Subst.lift θ) (x.succ.weakenN n) = _
     rw [Subst.liftN_weakenN (Γ := .var :: Γ) (Δ := .var :: Δ) n]
     exact Term.rename_rename_of (Ren.liftN_comp_of _ fun _ => rfl) (θ x)
+
+theorem Subst.liftN_extendAdd {Γ Δ : Scope} {a : Scope.Entry} (m : Nat) :
+    ∀ (n : Nat) (θ : Subst k Γ Δ) (x : Var (Δ.extend (m + n)) a),
+      Subst.liftN m (Subst.liftN n θ) (Ren.extendAdd m n x) =
+        (Subst.liftN (m + n) θ x).rename (Ren.liftN a.params.length (Ren.extendAdd m n))
+  | 0, _, _ => (Term.rename_id_of (Ren.liftN_id_of _ fun _ => rfl) _).symm
+  | n + 1, θ, x => Subst.liftN_extendAdd (Γ := .var :: Γ) (Δ := .var :: Δ) m n (Subst.lift θ) x
 
 theorem Args.bound_subst {Γ Δ : Scope} :
     ∀ (ps : List Parameter) (θ : Subst k Γ Δ),
