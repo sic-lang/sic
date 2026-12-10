@@ -1,6 +1,6 @@
 module
 
-public import Sic.Core.Meaning.Equality
+public import Sic.Core.Syntax
 
 /-!
 # Relations of a Block Indexed by the Arguments That Vary
