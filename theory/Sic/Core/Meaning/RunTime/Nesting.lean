@@ -38,6 +38,7 @@ ADE have no declared types, and no nesting.
 namespace Sic.Core
 
 open Sic.Grading
+open Sic.Math (IsPer)
 
 /-! ## The Graph at a Higher Level
 

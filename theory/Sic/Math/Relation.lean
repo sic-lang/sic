@@ -60,4 +60,23 @@ theorem Rel₃.ofGraph_eq {X α β γ : Type} {P : X → (α → β → γ → P
     Rel₃.ofGraph P x = S :=
   Rel₃.ext_of_iff fun a b c => ⟨fun ⟨_, h', hs⟩ => (hP _ h' a b c).1 hs, fun hs => ⟨S, h, hs⟩⟩
 
+/-! ## Partial Equivalence Relations
+
+A partial equivalence relation is symmetric and transitive, and its elements are those that it
+relates to themselves. -/
+
+/-- `R` is a partial equivalence relation. -/
+structure IsPer {α : Type} (R : α → α → Prop) : Prop where
+  /-- `R` is symmetric. -/
+  symm {t u : α} : R t u → R u t
+  /-- `R` is transitive. -/
+  trans {t u w : α} : R t u → R u w → R t w
+
+theorem IsPer.left {α : Type} {R : α → α → Prop} (h : IsPer R) {t u : α} (htu : R t u) : R t t :=
+  h.trans htu (h.symm htu)
+
+theorem IsPer.right {α : Type} {R : α → α → Prop} (h : IsPer R) {t u : α} (htu : R t u) :
+    R u u :=
+  h.trans (h.symm htu) htu
+
 end Sic.Math

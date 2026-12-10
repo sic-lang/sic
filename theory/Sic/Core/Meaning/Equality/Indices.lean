@@ -1,6 +1,7 @@
 module
 
 public import Sic.Core.Syntax
+public import Sic.Math.Relation
 
 /-!
 # Relations of a Block Indexed by the Arguments That Vary
@@ -28,6 +29,8 @@ that the graph keeps one relation for each type.
 
 namespace Sic.Core
 
+open Sic.Math (IsPer)
+
 /-! ## Families
 
 A family gives a predicate to each type of a block at each closed argument of its parameters that
@@ -45,21 +48,6 @@ abbrev Family (Idx α : Type) : Type := Name → Idx → α → Prop
 def Family.Respects {Idx α : Type} (E : IndexRel Idx) (X : Family Idx α) : Prop :=
   ∀ D b b', E D b b' → ∀ a, X D b a ↔ X D b' a
 
-/-- `E` is a partial equivalence relation for each type of the block. -/
-structure IndexRel.IsPer {Idx : Type} (E : IndexRel Idx) : Prop where
-  /-- `E` is symmetric. -/
-  symm : ∀ {D b b'}, E D b b' → E D b' b
-  /-- `E` is transitive. -/
-  trans : ∀ {D b b' b''}, E D b b' → E D b' b'' → E D b b''
-
-theorem IndexRel.IsPer.left {Idx : Type} {E : IndexRel Idx} (hE : E.IsPer) {D : Name}
-    {b b' : Idx} (h : E D b b') : E D b b :=
-  hE.trans h (hE.symm h)
-
-theorem IndexRel.IsPer.right {Idx : Type} {E : IndexRel Idx} (hE : E.IsPer) {D : Name}
-    {b b' : Idx} (h : E D b b') : E D b' b' :=
-  hE.trans (hE.symm h) h
-
 /-- The equivalence that the relations `E₁` and `E₂` generate. -/
 inductive IndexRel.Join {Idx : Type} (E₁ E₂ : IndexRel Idx) : IndexRel Idx where
   /-- A pair of `E₁`. -/
@@ -76,7 +64,7 @@ inductive IndexRel.Join {Idx : Type} (E₁ E₂ : IndexRel Idx) : IndexRel Idx w
 support of `E₂`, each the same at two arguments that its relation relates and both the same at an
 argument of both supports, together give the same property at two arguments that the join of the
 relations relates. -/
-theorem IndexRel.Join.iff {Idx : Type} {E₁ E₂ : IndexRel Idx} (hE₁ : E₁.IsPer) (hE₂ : E₂.IsPer)
+theorem IndexRel.Join.iff {Idx : Type} {E₁ E₂ : IndexRel Idx} (hE₁ : ∀ D, IsPer (E₁ D)) (hE₂ : ∀ D, IsPer (E₂ D))
     {D : Name} {Q₁ Q₂ : Idx → Prop} (hb₁ : ∀ {b b'}, E₁ D b b' → (Q₁ b ↔ Q₁ b'))
     (hb₂ : ∀ {b b'}, E₂ D b b' → (Q₂ b ↔ Q₂ b'))
     (hag : ∀ {b}, E₁ D b b → E₂ D b b → (Q₁ b ↔ Q₂ b)) {b b' : Idx}
@@ -90,7 +78,7 @@ theorem IndexRel.Join.iff {Idx : Type} {E₁ E₂ : IndexRel Idx} (hE₁ : E₁.
   induction h with
   | left h =>
     intro hD; subst hD
-    have l := hE₁.left h; have r := hE₁.right h
+    have l := (hE₁ _).left h; have r := (hE₁ _).right h
     constructor
     · rintro (⟨_, hq⟩ | ⟨h₂, hq⟩)
       · exact .inl ⟨r, (hb₁ h).1 hq⟩
@@ -100,7 +88,7 @@ theorem IndexRel.Join.iff {Idx : Type} {E₁ E₂ : IndexRel Idx} (hE₁ : E₁.
       · exact .inl ⟨l, (hb₁ h).2 ((hag r h₂).2 hq)⟩
   | right h =>
     intro hD; subst hD
-    have l := hE₂.left h; have r := hE₂.right h
+    have l := (hE₂ _).left h; have r := (hE₂ _).right h
     constructor
     · rintro (⟨h₁, hq⟩ | ⟨_, hq⟩)
       · exact .inr ⟨r, (hb₂ h).1 ((hag h₁ l).1 hq)⟩
@@ -166,7 +154,7 @@ The proof turns a family closed for the second datum into one closed for the fir
 argument, the intersection of the family at the arguments of the support of the second datum that
 the join of the two relations relates to it. -/
 theorem Family.lfp_le {E₁ E₂ : IndexRel Idx} {F₁ F₂ : Family Idx α → Family Idx α}
-    (hE₁ : E₁.IsPer) (hE₂ : E₂.IsPer) (hb₁ : Family.Bisim E₁ F₁) (hb₂ : Family.Bisim E₂ F₂)
+    (hE₁ : ∀ D, IsPer (E₁ D)) (hE₂ : ∀ D, IsPer (E₂ D)) (hb₁ : Family.Bisim E₁ F₁) (hb₂ : Family.Bisim E₂ F₂)
     (hm₂ : Family.Mono E₂ F₂) (hag : Family.Agree E₁ E₂ F₁ F₂) {D : Name} {b₀ : Idx}
     (h₀ : E₂ D b₀ b₀) {a : α} (h : Family.lfp E₁ F₁ D b₀ a) : Family.lfp E₂ F₂ D b₀ a := by
   intro X hX hcl
@@ -186,7 +174,7 @@ theorem Family.lfp_le {E₁ E₂ : IndexRel Idx} {F₁ F₂ : Family Idx α → 
 
 /-- The least fixed point does not depend on the datum, at an argument of both supports. -/
 theorem Family.lfp_iff {E₁ E₂ : IndexRel Idx} {F₁ F₂ : Family Idx α → Family Idx α}
-    (hE₁ : E₁.IsPer) (hE₂ : E₂.IsPer) (hb₁ : Family.Bisim E₁ F₁) (hb₂ : Family.Bisim E₂ F₂)
+    (hE₁ : ∀ D, IsPer (E₁ D)) (hE₂ : ∀ D, IsPer (E₂ D)) (hb₁ : Family.Bisim E₁ F₁) (hb₂ : Family.Bisim E₂ F₂)
     (hm₁ : Family.Mono E₁ F₁) (hm₂ : Family.Mono E₂ F₂) (hag : Family.Agree E₁ E₂ F₁ F₂)
     {D : Name} {b₀ : Idx} (h₁ : E₁ D b₀ b₀) (h₂ : E₂ D b₀ b₀) (a : α) :
     Family.lfp E₁ F₁ D b₀ a ↔ Family.lfp E₂ F₂ D b₀ a :=
@@ -198,7 +186,7 @@ The proof turns a family consistent for the first datum into one consistent for 
 argument, the union of the family at the arguments of the support of the first datum that the join
 of the two relations relates to it. -/
 theorem Family.gfp_le {E₁ E₂ : IndexRel Idx} {F₁ F₂ : Family Idx α → Family Idx α}
-    (hE₁ : E₁.IsPer) (hE₂ : E₂.IsPer) (hb₁ : Family.Bisim E₁ F₁) (hb₂ : Family.Bisim E₂ F₂)
+    (hE₁ : ∀ D, IsPer (E₁ D)) (hE₂ : ∀ D, IsPer (E₂ D)) (hb₁ : Family.Bisim E₁ F₁) (hb₂ : Family.Bisim E₂ F₂)
     (hm₁ : Family.Mono E₁ F₁) (hag : Family.Agree E₁ E₂ F₁ F₂) {D : Name} {b₀ : Idx}
     (h₀ : E₁ D b₀ b₀) {a : α} (h : Family.gfp E₁ F₁ D b₀ a) : Family.gfp E₂ F₂ D b₀ a := by
   obtain ⟨X, hX, hcons, hx⟩ := h
@@ -218,7 +206,7 @@ theorem Family.gfp_le {E₁ E₂ : IndexRel Idx} {F₁ F₂ : Family Idx α → 
 
 /-- The greatest fixed point does not depend on the datum, at an argument of both supports. -/
 theorem Family.gfp_iff {E₁ E₂ : IndexRel Idx} {F₁ F₂ : Family Idx α → Family Idx α}
-    (hE₁ : E₁.IsPer) (hE₂ : E₂.IsPer) (hb₁ : Family.Bisim E₁ F₁) (hb₂ : Family.Bisim E₂ F₂)
+    (hE₁ : ∀ D, IsPer (E₁ D)) (hE₂ : ∀ D, IsPer (E₂ D)) (hb₁ : Family.Bisim E₁ F₁) (hb₂ : Family.Bisim E₂ F₂)
     (hm₁ : Family.Mono E₁ F₁) (hm₂ : Family.Mono E₂ F₂) (hag : Family.Agree E₁ E₂ F₁ F₂)
     {D : Name} {b₀ : Idx} (h₁ : E₁ D b₀ b₀) (h₂ : E₂ D b₀ b₀) (a : α) :
     Family.gfp E₁ F₁ D b₀ a ↔ Family.gfp E₂ F₂ D b₀ a :=

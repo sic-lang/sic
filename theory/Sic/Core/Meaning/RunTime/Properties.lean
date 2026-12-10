@@ -28,6 +28,7 @@ Their target language has no heap.
 namespace Sic.Core
 
 open Sic.Grading
+open Sic.Math (IsPer)
 
 /-! ## Statements
 

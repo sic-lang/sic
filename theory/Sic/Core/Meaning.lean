@@ -1,6 +1,7 @@
 module
 
 public import Sic.Core.Meaning.RunTime
+public import Sic.Math.Relation
 
 /-!
 # Meaning
@@ -40,6 +41,7 @@ It ties the relations of its two levels, [`kit`][Pujet], each given those of the
 namespace Sic.Core
 
 open Sic.Grading
+open Sic.Math (IsPer)
 
 /-! ## Relations of the Levels
 
@@ -519,30 +521,11 @@ RFC: `{\vDash}\mathsf{sig}` -/
 def ValidSig (ι : Interpretation) (sig : Signature) : Prop :=
   sig.Distinct ∧ ∀ e ∈ sig, ValidEntry sig ι e
 
-/-! ## Partial Equivalence Relations
-
-The equalities of the meaning are partial equivalence relations, whose terms are those that they
-relate to themselves. -/
-
-/-- `R` is a partial equivalence relation. -/
-structure IsPer {α : Type} (R : α → α → Prop) : Prop where
-  /-- `R` is symmetric. -/
-  symm {t u : α} : R t u → R u t
-  /-- `R` is transitive. -/
-  trans {t u w : α} : R t u → R u w → R t w
-
-theorem IsPer.left {α : Type} {R : α → α → Prop} (h : IsPer R) {t u : α} (htu : R t u) : R t t :=
-  h.trans htu (h.symm htu)
-
-theorem IsPer.right {α : Type} {R : α → α → Prop} (h : IsPer R) {t u : α} (htu : R t u) :
-    R u u :=
-  h.trans (h.symm htu) htu
-
 /-- The relations of the sorts of a level are unique, and the equalities that they give are partial
 equivalence relations. -/
 structure LevelRel.IsPer (L : LevelRel) : Prop where
   /-- The equality of the terms of a type of `U_n` is a partial equivalence relation. -/
-  univ_isPer {v : Term 0 []} {R : TermRel} : L.univ v R → _root_.Sic.Core.IsPer R
+  univ_isPer {v : Term 0 []} {R : TermRel} : L.univ v R → Sic.Math.IsPer R
   /-- `ty(U_n)` gives a type a unique equality of its terms. -/
   univ_unique {v : Term 0 []} {R R' : TermRel} : L.univ v R → L.univ v R' → ∀ t u, R t u ↔ R' t u
   /-- `ty(Ω_n)` gives a proposition a unique truth. -/

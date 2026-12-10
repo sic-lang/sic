@@ -26,6 +26,7 @@ codata types.
 namespace Sic.Core
 
 open Sic.Grading
+open Sic.Math (IsPer)
 
 /-! ## Unfolding of a Level
 

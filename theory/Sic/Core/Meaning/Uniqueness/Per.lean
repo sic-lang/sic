@@ -19,6 +19,7 @@ do the modules of the soundness and of the run time that import it.
 namespace Sic.Core
 
 open Sic.Grading
+open Sic.Math (IsPer)
 
 theorem levelRel_isPer {sig : Signature} {ι : Interpretation} (hd : sig.Distinct) (n : Nat) :
     (levelRel sig ι n).IsPer :=

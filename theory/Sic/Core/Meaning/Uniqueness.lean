@@ -43,6 +43,7 @@ gives the same type.
 namespace Sic.Core
 
 open Sic.Grading
+open Sic.Math (IsPer)
 
 /-! ## Laws of the Relations
 

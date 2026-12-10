@@ -34,6 +34,7 @@ ADE prove the validity of the rules of their eliminators in
 namespace Sic.Core
 
 open Sic.Grading
+open Sic.Math (IsPer)
 
 section
 
