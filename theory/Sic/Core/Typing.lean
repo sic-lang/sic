@@ -1356,8 +1356,8 @@ recursive fields and destructors, and those that the codata types of the signatu
 destructor declare.
 The parameters that vary are variables, whose binders in the motives, the states and the branches
 are variables too, and the parameters in which a type is strictly positive are uniform, since a
-lifting gives a motive to a parameter at the instance of the type, which a parameter that varies does
-not have.
+lifting gives a motive to a parameter at the instance of the type, which a parameter that varies
+does not have.
 -/
 inductive WfTypeDeclaration : Signature → TypeDeclaration → Prop where
   /-- A block of data types.
