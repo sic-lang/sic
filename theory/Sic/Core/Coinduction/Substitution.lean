@@ -3,7 +3,6 @@ module
 public import Sic.Core.Coinduction
 import Sic.Core.Substitution.Composition
 import Sic.Core.Substitution.Levels
-import Sic.Core.Substitution.Rules
 
 /-!
 # Substitutions of the Notations of the Coinduction
