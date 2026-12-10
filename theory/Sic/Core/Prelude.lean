@@ -272,6 +272,21 @@ theorem Args.pack_rename : {Γ Δ : Scope} → {ps : List Parameter} → (α : R
     rw [h₁, h₂, h₃]
     rfl
 
+theorem Args.pack_subst : {Γ Δ : Scope} → {ps : List Parameter} → (θ : Subst k Γ Δ) →
+    (ts : Args k Δ ps) → (Θ : Telescope k Δ ps) → (κs : List (Universe k)) → (l : Level k) →
+      (ts.pack Θ κs l).subst θ = (ts.subst θ).pack (Θ.subst θ) κs l
+  | _, _, [], _, .nil, .nil, _, _ => rfl
+  | _, _, _ :: _, θ, .cons t ts, .cons _ p A Θ, κs, l => by
+    have h₁ := Args.pack_subst θ ts (Θ.subst₀ (Subst₀.single t)) κs.tail l
+    have h₂ := Telescope.subst_subst₀_of (Subst₀.Swaps.single t θ) Θ
+    have h₃ := Telescope.pack_subst (Subst.lift θ) Θ κs.tail l
+    show Term.ctor _ _ _ _
+      (Prelude.pairArgs (A.subst θ) ((Θ.pack κs.tail l).subst (Subst.lift θ))) _
+      (.cons (t.subst θ)
+        (.cons ((ts.pack (Θ.subst₀ (Subst₀.single t)) κs.tail l).subst θ) .nil)) = _
+    rw [h₁, h₂, h₃]
+    rfl
+
 /-! ## Unpacking
 
 A term of a packing unpacks into the terms of the entries, by a recursor on each pair and then on
