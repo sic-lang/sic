@@ -148,6 +148,40 @@ def Family.gfp (E : IndexRel Idx) (F : Family Idx α → Family Idx α) : Family
   fun D b a => ∃ X : Family Idx α, X.Respects E ∧
     (∀ D b, E D b b → ∀ a, X D b a → F X D b a) ∧ X D b a
 
+theorem Family.lfp_respects {E : IndexRel Idx} {F : Family Idx α → Family Idx α} :
+    (Family.lfp E F).Respects E :=
+  fun D b b' hb a =>
+    ⟨fun h X hX hcl => (hX D b b' hb a).1 (h X hX hcl),
+      fun h X hX hcl => (hX D b b' hb a).2 (h X hX hcl)⟩
+
+theorem Family.lfp_least {E : IndexRel Idx} {F : Family Idx α → Family Idx α}
+    {X : Family Idx α} (hX : X.Respects E) (hcl : ∀ D b, E D b b → ∀ a, F X D b a → X D b a)
+    {D : Name} {b : Idx} {a : α} (h : Family.lfp E F D b a) : X D b a :=
+  h X hX hcl
+
+theorem Family.lfp_closed {E : IndexRel Idx} {F : Family Idx α → Family Idx α}
+    (hm : Family.Mono E F) :
+    ∀ D b, E D b b → ∀ a, F (Family.lfp E F) D b a → Family.lfp E F D b a :=
+  fun D b hb a h X hX hcl =>
+    hcl D b hb a (hm _ X Family.lfp_respects hX (fun _ _ _ _ h' => h' X hX hcl) D b hb a h)
+
+theorem Family.gfp_respects {E : IndexRel Idx} {F : Family Idx α → Family Idx α} :
+    (Family.gfp E F).Respects E :=
+  fun D b b' hb a =>
+    ⟨fun ⟨X, hX, hc, h⟩ => ⟨X, hX, hc, (hX D b b' hb a).1 h⟩,
+      fun ⟨X, hX, hc, h⟩ => ⟨X, hX, hc, (hX D b b' hb a).2 h⟩⟩
+
+theorem Family.gfp_greatest {E : IndexRel Idx} {F : Family Idx α → Family Idx α}
+    {X : Family Idx α} (hX : X.Respects E) (hc : ∀ D b, E D b b → ∀ a, X D b a → F X D b a)
+    {D : Name} {b : Idx} {a : α} (h : X D b a) : Family.gfp E F D b a :=
+  ⟨X, hX, hc, h⟩
+
+theorem Family.gfp_consistent {E : IndexRel Idx} {F : Family Idx α → Family Idx α}
+    (hm : Family.Mono E F) :
+    ∀ D b, E D b b → ∀ a, Family.gfp E F D b a → F (Family.gfp E F) D b a :=
+  fun D b hb a ⟨X, hX, hc, h⟩ =>
+    hm X _ hX Family.gfp_respects (fun _ _ _ _ h' => ⟨X, hX, hc, h'⟩) D b hb a (hc D b hb a h)
+
 /-- The least fixed point given by a datum is contained in the one that a second datum gives, at an
 argument of the support of the second one.
 The proof turns a family closed for the second datum into one closed for the first: at each
