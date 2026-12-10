@@ -529,6 +529,111 @@ theorem DestructorBranches.substLevels_substLevels {k' k'' : Nat} {Γ : Scope}
 
 end
 
+/-- Replacing the level variables by themselves keeps a level. -/
+theorem Level.subst_var : ∀ l : Level k, l.subst Level.var = l
+  | .zero => rfl
+  | .succ l => congrArg Level.succ (Level.subst_var l)
+  | .max l₁ l₂ => by rw [Level.subst, Level.subst_var l₁, Level.subst_var l₂]
+  | .var _ => rfl
+
+theorem Universe.substLevels_var (κ : Universe k) : κ.substLevels Level.var = κ := by
+  simp only [Universe.substLevels, Level.subst_var]
+
+theorem Level.map_subst_var : (ls : List (Level k)) → ls.map (Level.subst Level.var) = ls
+  | [] => rfl
+  | l :: ls => by rw [List.map_cons, Level.subst_var l, Level.map_subst_var ls]
+
+theorem Universe.map_substLevels_var :
+    (κs : List (Universe k)) → κs.map (Universe.substLevels Level.var) = κs
+  | [] => rfl
+  | κ :: κs => by rw [List.map_cons, Universe.substLevels_var κ, Universe.map_substLevels_var κs]
+
+mutual
+
+/-- Replacing the level variables of a term by themselves keeps the term. -/
+theorem Term.substLevels_var {Γ : Scope} : (t : Term k Γ) → t.substLevels Level.var = t
+  | .var x ts => by rw [Term.substLevels, Args.substLevels_var ts]
+  | .sort κ => by rw [Term.substLevels, Universe.substLevels_var]
+  | .const c qs ls ps => by rw [Term.substLevels, Level.map_subst_var]
+  | .inst D qs ls ps as => by
+    rw [Term.substLevels, Level.map_subst_var, InstanceArgs.substLevels_var as]
+  | .ctor D qs ls ps as c ts => by
+    rw [Term.substLevels, Level.map_subst_var, InstanceArgs.substLevels_var as,
+      Terms.substLevels_var ts]
+  | .recursor r ς χ D qs ls ps as t κ Cs us => by
+    rw [Term.substLevels, Level.map_subst_var, InstanceArgs.substLevels_var as,
+      Term.substLevels_var t, Universe.substLevels_var, Motives.substLevels_var Cs,
+      Branches.substLevels_var us]
+  | .obs D qs ls ps as t d bs => by
+    rw [Term.substLevels, Level.map_subst_var, InstanceArgs.substLevels_var as,
+      Term.substLevels_var t, Terms.substLevels_var bs]
+  | .corec r D qs ls ps as ss Ss vs => by
+    rw [Term.substLevels, Level.map_subst_var, InstanceArgs.substLevels_var as,
+      Terms.substLevels_var ss, States.substLevels_var Ss, DestructorBranches.substLevels_var vs]
+  | .equality s l A t u => by
+    rw [Term.substLevels, Level.subst_var, Term.substLevels_var A, Term.substLevels_var t,
+      Term.substLevels_var u]
+  | .refl s l A t => by
+    rw [Term.substLevels, Level.subst_var, Term.substLevels_var A, Term.substLevels_var t]
+  | .transp A t₁ t₂ C κ t u => by
+    rw [Term.substLevels, Term.substLevels_var A, Term.substLevels_var t₁,
+      Term.substLevels_var t₂, Term.substLevels_var C, Universe.substLevels_var,
+      Term.substLevels_var t, Term.substLevels_var u]
+  | .propExt l A B t u => by
+    rw [Term.substLevels, Level.subst_var, Term.substLevels_var A, Term.substLevels_var B,
+      Term.substLevels_var t, Term.substLevels_var u]
+  | .coind D qs ls ps as t₁ t₂ As t gs => by
+    rw [Term.substLevels, Level.map_subst_var, InstanceArgs.substLevels_var as,
+      Term.substLevels_var t₁, Term.substLevels_var t₂, Terms.substLevels_var As,
+      Term.substLevels_var t, DestructorBranches.substLevels_var gs]
+
+theorem Args.substLevels_var {Γ : Scope} {a : List Parameter} :
+    (ts : Args k Γ a) → ts.substLevels Level.var = ts
+  | .nil => rfl
+  | .cons t ts => by rw [Args.substLevels, Term.substLevels_var t, Args.substLevels_var ts]
+
+theorem InstanceArgs.substLevels_var {Γ Δ : Scope} :
+    (as : InstanceArgs k Γ Δ) → as.substLevels Level.var = as
+  | .nil => rfl
+  | .snoc as B => by
+    rw [InstanceArgs.substLevels, InstanceArgs.substLevels_var as, Term.substLevels_var B]
+
+theorem Terms.substLevels_var {Γ : Scope} : (ts : Terms k Γ) → ts.substLevels Level.var = ts
+  | .nil => rfl
+  | .cons t ts => by rw [Terms.substLevels, Term.substLevels_var t, Terms.substLevels_var ts]
+
+theorem Motives.substLevels_var {Γ : Scope} : (Cs : Motives k Γ) → Cs.substLevels Level.var = Cs
+  | .nil => rfl
+  | .cons n C Cs => by
+    rw [Motives.substLevels, Term.substLevels_var C, Motives.substLevels_var Cs]
+
+theorem Branches.substLevels_var {Γ : Scope} : (us : Branches k Γ) → us.substLevels Level.var = us
+  | .nil => rfl
+  | .cons n m es u us => by
+    rw [Branches.substLevels, Term.substLevels_var u, Branches.substLevels_var us]
+
+/-- Replacing the level variables of a telescope by themselves keeps the telescope. -/
+theorem Telescope.substLevels_var {Γ : Scope} {ps : List Parameter} :
+    (Θ : Telescope k Γ ps) → Θ.substLevels Level.var = Θ
+  | .nil => rfl
+  | .cons q p A Θ => by
+    rw [Telescope.substLevels, Term.substLevels_var A, Telescope.substLevels_var Θ]
+
+theorem States.substLevels_var {Γ : Scope} : (Ss : States k Γ) → Ss.substLevels Level.var = Ss
+  | .nil => rfl
+  | .cons n S κs Ss => by
+    rw [States.substLevels, Telescope.substLevels_var S, States.substLevels_var Ss,
+      Universe.map_substLevels_var]
+
+theorem DestructorBranches.substLevels_var {Γ : Scope} :
+    (vs : DestructorBranches k Γ) → vs.substLevels Level.var = vs
+  | .nil => rfl
+  | .cons n m a v vs => by
+    rw [DestructorBranches.substLevels, Term.substLevels_var v,
+      DestructorBranches.substLevels_var vs]
+
+end
+
 /-- Instantiating the level variables of a context by `ls₁` then by `ls₂` is instantiating them by
 their composition.
 RFC: `\mathsf{comp}_l.\Gamma` -/
