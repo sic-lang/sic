@@ -241,8 +241,8 @@ theorem jointPresuppositions : Presuppositions ∧ ContextPresuppositions := by
       hA_ih
   case hasType_propExt => exact fun hA hB ht hu hA_ih hB_ih ht_ih hu_ih => hA_ih
   case hasType_coind =>
-    exact fun h hqp hl hadm has hh hA hAl hAt ht₁ ht₂ ht hgl hgs hΘ hB hBt hgt hgr has_ih hAt_ih
-        ht₁_ih ht₂_ih ht_ih hBt_ih hgt_ih hgr_ih =>
+    exact fun h hqp hl hadm hpre has hh hA hAl hAt ht₁ ht₂ ht hΘt hgl hgs hgsB hBt hBt₂ hgt hgtB
+        hgr has_ih hAt_ih ht₁_ih ht₂_ih ht_ih hΘt_ih hBt_ih hBt₂_ih hgt_ih hgtB_ih hgr_ih =>
       has_ih
   case hasType_ctor => exact fun h hc hqp hl hadm has _ hts has_ih hts_ih => has_ih
   case hasType_recursor =>

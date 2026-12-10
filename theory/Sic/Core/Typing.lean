@@ -1,6 +1,6 @@
 module
 
-public import Sic.Core.Prelude
+public import Sic.Core.Coinduction
 public import Sic.Core.Results
 public import Sic.Core.Substitution.Closed
 public import Sic.Core.Substitution.Levels
@@ -246,8 +246,11 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
       HasType sig ctx (.propExt l A B t u) (.equality .type (.succ l) (.sort ⟨.prop, l⟩) A B)
   /-- The proof by coinduction of the equality of two terms of a codata type, by a relation over two
   terms `x₁` and `x₂` of each type of the block and a branch for each case of the block.
-  The telescope and the result of each destructor are the same at the observations of `x₁` by the
-  destructors before it and at those of `x₂`, so that no destructor depends on an earlier one.
+  The branch of a destructor is typed in the context `Γ_ji` that `CoindBranch.Of` gives, which binds
+  the arguments at the second term and the hypotheses of the equality of the telescopes and of the
+  arguments when the telescope of the destructor differs at the observations of `x₁` and of `x₂` by
+  the destructors before it, and also the hypothesis of the equality of the results when its result
+  differs.
   The positions `h'` of the type of the terms in the block, `j` of a type and `i` of a case give the
   relations and the branches, as the order of the declaration does.
   RFC: `\mathsf{coind}` -/
@@ -255,10 +258,17 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
       {D : Name} {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ decl.scope} {l' : Level k}
       {t₁ t₂ t : Term k Γ} {As : Terms k (Γ.extend 2)} {gs : DestructorBranches k Γ} {h' : Nat}
-      {A : Term k (Γ.extend 2)} {κs : Nat → Universe k}
+      {A : Term k (Γ.extend 2)} {κs : Nat → Universe k} {κΘs : Nat → List (Universe k)}
       (h : sig.HasCodataType D decl T)
       (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls.length = decl.levels)
       (hadm : decl.constraint hqp.inst)
+      (hpre : (∃ (i j : Nat) (T' : CodataType decl.sorts decl.grades decl.levels decl.scope)
+          (d : Name) (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
+          (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
+          (ψ : ResultOwnership Grade ps₁.length) (hd : (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ),
+        decl.codataCases[i]? = some (j, T', d) ∧
+          hd.coindTelescope (ls.getFin hl) T'.name qs ls ps as (.succ .zero) ≠
+            hd.coindTelescope (ls.getFin hl) T'.name qs ls ps as .zero) → sig.HasPrelude)
       (has : HasInstanceArgs sig ctx as
         ((decl.params hqp.inst).substLevels (ls.getFin hl)))
       (hh : decl.codataTypes[h']? = some T) (hA : As.get h' = some A)
@@ -270,98 +280,148 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
       (ht₂ : HasType sig ctx t₂ (.inst D qs ls ps as))
       (ht : HasType sig ctx t ((A.subst₀ (Subst₀.liftN 1 (Subst₀.single t₁))).subst₀
         (Subst₀.single t₂)))
+      (hΘt : ∀ (i j : Nat) (T' : CodataType decl.sorts decl.grades decl.levels decl.scope)
+          (d : Name) (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
+          (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
+          (ψ : ResultOwnership Grade ps₁.length),
+        decl.codataCases[i]? = some (j, T', d) →
+        (hd : (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ) →
+        hd.coindTelescope (ls.getFin hl) T'.name qs ls ps as (.succ .zero) ≠
+          hd.coindTelescope (ls.getFin hl) T'.name qs ls ps as .zero →
+        WfTelescopeSorts sig ((ctx.var (.inst T'.name qs ls ps as)).var
+            ((Term.inst T'.name qs ls ps as).rename Ren.weaken))
+          (hd.coindTelescope (ls.getFin hl) T'.name qs ls ps as (.succ .zero)) (κΘs i)
+          (Telescope.packLevel (κΘs i) .zero))
       (hgl : gs.length = decl.codataCases.length)
       (hgs : ∀ (i j : Nat) (T' : CodataType decl.sorts decl.grades decl.levels decl.scope)
           (d : Name) (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
           (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
-          (ψ : ResultOwnership Grade ps₁.length),
-        decl.codataCases[i]? = some (j, T', d) →
-        (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ →
-        ∃ g, gs.get i = some ⟨0, 3, ps₁.length, g⟩)
-      (hΘ : ∀ (i j : Nat) (T' : CodataType decl.sorts decl.grades decl.levels decl.scope)
+          (ψ : ResultOwnership Grade ps₁.length) (A' : Term k (Γ.extend 2))
+          (cb : CoindBranch k Γ ps₁.length),
+        decl.codataCases[i]? = some (j, T', d) → As.get j = some A' →
+        (hd : (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ) →
+        CoindBranch.Of (((ctx.var (.inst T'.name qs ls ps as)).var
+            ((Term.inst T'.name qs ls ps as).rename Ren.weaken)).var A')
+          (hd.coindTelescope (ls.getFin hl) T'.name qs ls ps as (.succ .zero))
+          (hd.coindTelescope (ls.getFin hl) T'.name qs ls ps as .zero) (κΘs i) cb →
+        (B.blockName decl.names = none →
+          (hd.coindResult (ls.getFin hl) T'.name qs ls ps as (.succ .zero)).rename cb.emb₁ =
+            (hd.coindResult (ls.getFin hl) T'.name qs ls ps as .zero).rename cb.emb₂) →
+        ∃ g, gs.get i = some ⟨0, 3, cb.arity, g⟩)
+      (hgsB : ∀ (i j : Nat) (T' : CodataType decl.sorts decl.grades decl.levels decl.scope)
           (d : Name) (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
           (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
-          (ψ : ResultOwnership Grade ps₁.length),
-        decl.codataCases[i]? = some (j, T', d) →
+          (ψ : ResultOwnership Grade ps₁.length) (A' : Term k (Γ.extend 2))
+          (cb : CoindBranch k Γ ps₁.length),
+        decl.codataCases[i]? = some (j, T', d) → As.get j = some A' →
         (hd : (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ) →
-        (Θ.substLevels (ls.getFin hl)).subst
-            (hd.obsSubstOf T'.name qs ls ps (as.rename (Ren.weakenN 3))
-              (.var₀ (.succ (.succ .zero)))) =
-          (Θ.substLevels (ls.getFin hl)).subst
-            (hd.obsSubstOf T'.name qs ls ps (as.rename (Ren.weakenN 3)) (.var₀ (.succ .zero))))
-      (hB : ∀ (i j : Nat) (T' : CodataType decl.sorts decl.grades decl.levels decl.scope)
-          (d : Name) (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
-          (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
-          (ψ : ResultOwnership Grade ps₁.length),
-        decl.codataCases[i]? = some (j, T', d) →
-        (hd : (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ) →
-        (B.substLevels (ls.getFin hl)).subst (Subst.liftN _
-            (hd.obsSubstOf T'.name qs ls ps (as.rename (Ren.weakenN 3))
-              (.var₀ (.succ (.succ .zero))))) =
-          (B.substLevels (ls.getFin hl)).subst (Subst.liftN _
-            (hd.obsSubstOf T'.name qs ls ps (as.rename (Ren.weakenN 3)) (.var₀ (.succ .zero)))))
+        CoindBranch.Of (((ctx.var (.inst T'.name qs ls ps as)).var
+            ((Term.inst T'.name qs ls ps as).rename Ren.weaken)).var A')
+          (hd.coindTelescope (ls.getFin hl) T'.name qs ls ps as (.succ .zero))
+          (hd.coindTelescope (ls.getFin hl) T'.name qs ls ps as .zero) (κΘs i) cb →
+        B.blockName decl.names = none →
+        (hd.coindResult (ls.getFin hl) T'.name qs ls ps as (.succ .zero)).rename cb.emb₁ ≠
+          (hd.coindResult (ls.getFin hl) T'.name qs ls ps as .zero).rename cb.emb₂ →
+        ∃ g, gs.get i = some ⟨0, 3, 1 + cb.arity, g⟩)
       (hBt : ∀ (i j : Nat) (T' : CodataType decl.sorts decl.grades decl.levels decl.scope)
           (d : Name) (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
           (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
-          (ψ : ResultOwnership Grade ps₁.length) (A' : Term k (Γ.extend 2)),
+          (ψ : ResultOwnership Grade ps₁.length) (A' : Term k (Γ.extend 2))
+          (cb : CoindBranch k Γ ps₁.length),
         decl.codataCases[i]? = some (j, T', d) → As.get j = some A' →
         (hd : (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ) →
+        CoindBranch.Of (((ctx.var (.inst T'.name qs ls ps as)).var
+            ((Term.inst T'.name qs ls ps as).rename Ren.weaken)).var A')
+          (hd.coindTelescope (ls.getFin hl) T'.name qs ls ps as (.succ .zero))
+          (hd.coindTelescope (ls.getFin hl) T'.name qs ls ps as .zero) (κΘs i) cb →
         B.blockName decl.names = none →
-        HasType sig ((((ctx.var (.inst T'.name qs ls ps as)).var
-            ((Term.inst T'.name qs ls ps as).rename Ren.weaken)).var A').append
-            ((Θ.substLevels (ls.getFin hl)).subst
-              (hd.obsSubstOf T'.name qs ls ps (as.rename (Ren.weakenN 3))
-                (.var₀ (.succ (.succ .zero))))))
-          ((B.substLevels (ls.getFin hl)).subst (Subst.liftN _
-            (hd.obsSubstOf T'.name qs ls ps (as.rename (Ren.weakenN 3))
-              (.var₀ (.succ (.succ .zero))))))
+        HasType sig cb.ctx
+          ((hd.coindResult (ls.getFin hl) T'.name qs ls ps as (.succ .zero)).rename cb.emb₁)
+          (.sort (κs i)))
+      (hBt₂ : ∀ (i j : Nat) (T' : CodataType decl.sorts decl.grades decl.levels decl.scope)
+          (d : Name) (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
+          (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
+          (ψ : ResultOwnership Grade ps₁.length) (A' : Term k (Γ.extend 2))
+          (cb : CoindBranch k Γ ps₁.length),
+        decl.codataCases[i]? = some (j, T', d) → As.get j = some A' →
+        (hd : (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ) →
+        CoindBranch.Of (((ctx.var (.inst T'.name qs ls ps as)).var
+            ((Term.inst T'.name qs ls ps as).rename Ren.weaken)).var A')
+          (hd.coindTelescope (ls.getFin hl) T'.name qs ls ps as (.succ .zero))
+          (hd.coindTelescope (ls.getFin hl) T'.name qs ls ps as .zero) (κΘs i) cb →
+        B.blockName decl.names = none →
+        (hd.coindResult (ls.getFin hl) T'.name qs ls ps as (.succ .zero)).rename cb.emb₁ ≠
+          (hd.coindResult (ls.getFin hl) T'.name qs ls ps as .zero).rename cb.emb₂ →
+        HasType sig cb.ctx
+          ((hd.coindResult (ls.getFin hl) T'.name qs ls ps as .zero).rename cb.emb₂)
           (.sort (κs i)))
       (hgt : ∀ (i j : Nat) (T' : CodataType decl.sorts decl.grades decl.levels decl.scope)
           (d : Name) (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
           (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
           (ψ : ResultOwnership Grade ps₁.length) (A' : Term k (Γ.extend 2))
-          (g : Term k ((Γ.extend 3).extend ps₁.length)),
+          (cb : CoindBranch k Γ ps₁.length) (g : Term k ((Γ.extend 3).extend cb.arity)),
         decl.codataCases[i]? = some (j, T', d) → As.get j = some A' →
         (hd : (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ) →
+        CoindBranch.Of (((ctx.var (.inst T'.name qs ls ps as)).var
+            ((Term.inst T'.name qs ls ps as).rename Ren.weaken)).var A')
+          (hd.coindTelescope (ls.getFin hl) T'.name qs ls ps as (.succ .zero))
+          (hd.coindTelescope (ls.getFin hl) T'.name qs ls ps as .zero) (κΘs i) cb →
         B.blockName decl.names = none →
-        gs.get i = some ⟨0, 3, ps₁.length, g⟩ →
-        HasType sig ((((ctx.var (.inst T'.name qs ls ps as)).var
-            ((Term.inst T'.name qs ls ps as).rename Ren.weaken)).var A').append
-            ((Θ.substLevels (ls.getFin hl)).subst
-              (hd.obsSubstOf T'.name qs ls ps (as.rename (Ren.weakenN 3))
-                (.var₀ (.succ (.succ .zero))))))
-          g
-          (.equality (κs i).quality (κs i).level
-            ((B.substLevels (ls.getFin hl)).subst (Subst.liftN _
-              (hd.obsSubstOf T'.name qs ls ps (as.rename (Ren.weakenN 3))
-                (.var₀ (.succ (.succ .zero))))))
-            ((Term.var₀ (.succ (.succ .zero)) : Term k (Γ.extend 3)).observation T'.name qs ls ps
-              (as.rename (Ren.weakenN 3)) d ps₁)
-            ((Term.var₀ (.succ .zero) : Term k (Γ.extend 3)).observation T'.name qs ls ps
-              (as.rename (Ren.weakenN 3)) d ps₁)))
+        (hd.coindResult (ls.getFin hl) T'.name qs ls ps as (.succ .zero)).rename cb.emb₁ =
+          (hd.coindResult (ls.getFin hl) T'.name qs ls ps as .zero).rename cb.emb₂ →
+        gs.get i = some ⟨0, 3, cb.arity, g⟩ →
+        HasType sig cb.ctx (g.rename cb.ren)
+          (cb.obsEq (κs i) (hd.coindResult (ls.getFin hl) T'.name qs ls ps as (.succ .zero))
+            ((Term.var₀ (.succ .zero) : Term k (Γ.extend 2)).observation T'.name qs ls ps
+              (as.rename (Ren.weakenN 2)) d ps₁)
+            ((Term.var₀ .zero : Term k (Γ.extend 2)).observation T'.name qs ls ps
+              (as.rename (Ren.weakenN 2)) d ps₁)))
+      (hgtB : ∀ (i j : Nat) (T' : CodataType decl.sorts decl.grades decl.levels decl.scope)
+          (d : Name) (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
+          (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
+          (ψ : ResultOwnership Grade ps₁.length) (A' : Term k (Γ.extend 2))
+          (cb : CoindBranch k Γ ps₁.length) (g : Term k ((Γ.extend 3).extend (1 + cb.arity))),
+        decl.codataCases[i]? = some (j, T', d) → As.get j = some A' →
+        (hd : (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ) →
+        CoindBranch.Of (((ctx.var (.inst T'.name qs ls ps as)).var
+            ((Term.inst T'.name qs ls ps as).rename Ren.weaken)).var A')
+          (hd.coindTelescope (ls.getFin hl) T'.name qs ls ps as (.succ .zero))
+          (hd.coindTelescope (ls.getFin hl) T'.name qs ls ps as .zero) (κΘs i) cb →
+        B.blockName decl.names = none →
+        (hd.coindResult (ls.getFin hl) T'.name qs ls ps as (.succ .zero)).rename cb.emb₁ ≠
+          (hd.coindResult (ls.getFin hl) T'.name qs ls ps as .zero).rename cb.emb₂ →
+        gs.get i = some ⟨0, 3, 1 + cb.arity, g⟩ →
+        HasType sig (cb.ctx.var (cb.resultEq (κs i)
+            (hd.coindResult (ls.getFin hl) T'.name qs ls ps as (.succ .zero))
+            (hd.coindResult (ls.getFin hl) T'.name qs ls ps as .zero)))
+          (g.rename cb.castRen)
+          (cb.castEq (κs i) (hd.coindResult (ls.getFin hl) T'.name qs ls ps as (.succ .zero))
+            (hd.coindResult (ls.getFin hl) T'.name qs ls ps as .zero)
+            ((Term.var₀ (.succ .zero) : Term k (Γ.extend 2)).observation T'.name qs ls ps
+              (as.rename (Ren.weakenN 2)) d ps₁)
+            ((Term.var₀ .zero : Term k (Γ.extend 2)).observation T'.name qs ls ps
+              (as.rename (Ren.weakenN 2)) d ps₁)))
       (hgr : ∀ (i j : Nat) (T' : CodataType decl.sorts decl.grades decl.levels decl.scope)
           (d : Name) (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
           (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
           (ψ : ResultOwnership Grade ps₁.length) (A' : Term k (Γ.extend 2)) (D' : Name) (j' : Nat)
-          (A'' : Term k (Γ.extend 2)) (g : Term k ((Γ.extend 3).extend ps₁.length)),
+          (A'' : Term k (Γ.extend 2)) (cb : CoindBranch k Γ ps₁.length)
+          (g : Term k ((Γ.extend 3).extend cb.arity)),
         decl.codataCases[i]? = some (j, T', d) → As.get j = some A' →
         (hd : (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ) →
+        CoindBranch.Of (((ctx.var (.inst T'.name qs ls ps as)).var
+            ((Term.inst T'.name qs ls ps as).rename Ren.weaken)).var A')
+          (hd.coindTelescope (ls.getFin hl) T'.name qs ls ps as (.succ .zero))
+          (hd.coindTelescope (ls.getFin hl) T'.name qs ls ps as .zero) (κΘs i) cb →
         B.blockName decl.names = some D' → decl.names.idxOf? D' = some j' →
         As.get j' = some A'' →
-        gs.get i = some ⟨0, 3, ps₁.length, g⟩ →
-        HasType sig ((((ctx.var (.inst T'.name qs ls ps as)).var
-            ((Term.inst T'.name qs ls ps as).rename Ren.weaken)).var A').append
-            ((Θ.substLevels (ls.getFin hl)).subst
-              (hd.obsSubstOf T'.name qs ls ps (as.rename (Ren.weakenN 3))
-                (.var₀ (.succ (.succ .zero))))))
-          g
-          ((((A''.rename (Ren.liftN 2 (Ren.weakenN 3))).rename
-              (Ren.liftN 2 (Ren.weakenN ps₁.length))).subst₀
-            (Subst₀.liftN 1 (Subst₀.single
-              ((Term.var₀ (.succ (.succ .zero)) : Term k (Γ.extend 3)).observation T'.name qs ls
-                ps (as.rename (Ren.weakenN 3)) d ps₁)))).subst₀
-            (Subst₀.single ((Term.var₀ (.succ .zero) : Term k (Γ.extend 3)).observation T'.name
-              qs ls ps (as.rename (Ren.weakenN 3)) d ps₁)))) :
+        gs.get i = some ⟨0, 3, cb.arity, g⟩ →
+        HasType sig cb.ctx (g.rename cb.ren)
+          (cb.relAt A''
+            ((Term.var₀ (.succ .zero) : Term k (Γ.extend 2)).observation T'.name qs ls ps
+              (as.rename (Ren.weakenN 2)) d ps₁)
+            ((Term.var₀ .zero : Term k (Γ.extend 2)).observation T'.name qs ls ps
+              (as.rename (Ren.weakenN 2)) d ps₁))) :
       HasType sig ctx (.coind D qs ls ps as t₁ t₂ As t gs)
         (.equality ((decl.sort hqp.inst).substLevels (ls.getFin hl)).quality
           ((decl.sort hqp.inst).substLevels (ls.getFin hl)).level

@@ -1,6 +1,7 @@
 module
 
 public import Sic.Core.Typing.Renaming
+import Sic.Core.Syntax.Terms
 import Sic.Core.Typing.Extension
 import Sic.Core.Typing.Identity
 import Sic.Core.Typing.Levels
@@ -192,6 +193,21 @@ theorem Subst.Observes.liftable (hT : sig.HasCodataType D decl T)
     obtain ⟨y, hy, hyin⟩ := hO.varIn hx
     rw [Term.var_subst_of hy]
     exact .var hctx hyin
+  injective := fun {_ _ _ _ ctx} ⟨_, _, hO⟩ e y _ w us₁ us₂ eq => by
+    cases e with
+    | var =>
+      cases us₁
+      cases us₂
+      rfl
+    | secondOrder ps' ψ =>
+      obtain ⟨Θ, A, hX⟩ := ctx.exists_secondOrderIn y
+      rcases hO.secondOrderIn hX with ⟨Y, hY, -⟩ | ⟨d, -, -, -, -, -, -, -, hθX, -, -⟩
+      · exact Var.eta_instantiate_inj Y w (hY ▸ eq)
+      · dsimp only at eq
+        rw [hθX, Term.observation_rename, Term.observation_instantiate,
+          Term.observation_instantiate] at eq
+        simp only [Term.obs.injEq, true_and] at eq
+        exact Args.terms_inj eq.2
 
 /-! ## Destructors at the Observations of a Term
 
