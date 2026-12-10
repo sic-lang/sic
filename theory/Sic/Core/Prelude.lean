@@ -54,6 +54,7 @@ def Prelude.unit : TypeDeclaration where
   constraint _ := True
   scope := []
   params _ := .empty
+  varying := 0
   sort _ := ⟨.type, .var 0⟩
   body := .data [Prelude.unitType]
 
@@ -102,6 +103,7 @@ def Prelude.pair : TypeDeclaration where
     (.cons .unrestrictedUnrestricted ⟨.unrestrictedUnrestricted, .unrestrictedUnrestricted⟩
       (.var₀ .zero) .nil)
     (.sort ⟨.type, .var 1⟩) Prelude.pairOwnership
+  varying := 0
   sort _ := ⟨.type, .max (.var 0) (.var 1)⟩
   body := .data [Prelude.pairType]
 
@@ -142,6 +144,7 @@ def Prelude.step : TypeDeclaration where
   constraint ι := ι.sorts 0 = .prop → (ι.grades 1).mode ≠ .oneOne
   scope := Prelude.stepScope
   params ι := (Context.empty.var (.sort ⟨.type, .var 0⟩)).var (.sort ⟨ι.sorts 0, .var 1⟩)
+  varying := 0
   sort _ := ⟨.type, .max (.var 0) (.var 1)⟩
   body := .data [Prelude.stepType]
 

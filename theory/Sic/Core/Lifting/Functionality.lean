@@ -43,7 +43,7 @@ theorem TypeDeclaration.lifting_body {decl : TypeDeclaration} {F : Name} {S : Li
     {body₁ body₂ : decl.LiftingBody S ns}
     (h : decl.lifting F S ns body₁ = decl.lifting F S ns body₂) : body₁ = body₂ := by
   unfold TypeDeclaration.lifting at h
-  injection h with _ _ _ _ _ _ _ hb
+  injection h with _ _ _ _ _ _ _ _ hb
   injection hb with hb
   injection hb with hb
   injection hb with _ _ _ hb

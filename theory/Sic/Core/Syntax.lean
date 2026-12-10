@@ -628,9 +628,11 @@ inductive TypeDeclaration.Body (j g k : Nat) (Δ : Scope) where
   | codata (types : List (CodataType j g k Δ))
 
 /--
-A type declaration, `data.{s̄; l̄; p̄ | Φ} Δ : κ where D₁ ≔ …; …; Dₙ ≔ …` or
-`codata.{s̄; l̄; p̄ | Φ} Δ : κ where D₁ ≔ …; …; Dₙ ≔ …`, a block of data types or of codata types
-declared together.
+A type declaration, `data.{s̄; l̄; p̄ | Φ} Δ_u | Δ_nu : κ where D₁ ≔ …; …; Dₙ ≔ …` or
+`codata.{s̄; l̄; p̄ | Φ} Δ_u | Δ_nu : κ where D₁ ≔ …; …; Dₙ ≔ …`, a block of data types or of
+codata types declared together, whose parameters `Δ` are the uniform parameters `Δ_u`, which every
+recursive occurrence of a type of the block passes unchanged, followed by the parameters `Δ_nu` that
+vary.
 -/
 structure TypeDeclaration where
   /-- The number of sort variables. -/
@@ -646,6 +648,9 @@ structure TypeDeclaration where
   scope : Scope
   /-- The parameters `Δ`, for each instance. -/
   params : Instance sorts grades → Context levels scope
+  /-- The number of the parameters `Δ_nu` that vary, the last ones of `Δ`, the first entries of
+  `scope`. -/
+  varying : Nat
   /-- The sort `κ` of the declared types, for each instance. -/
   sort : Instance sorts grades → Universe levels
   /-- The types `D₁ ≔ …; …; Dₙ ≔ …` of the block. -/

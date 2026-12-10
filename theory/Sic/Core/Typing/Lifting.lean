@@ -59,6 +59,7 @@ theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : T
   refine .codata rfl ?_
     (fun I hI => (TypeDeclaration.lifting_typed hsig hT' S body I hI (hS _ hI)).ren.wfCtx)
     (fun I hI T' hT'' => ?_) (fun _ _ _ hT'' _ _ hx => ?_) (fun T' hT'' => ?_) fresh
+    (Nat.zero_le _) (fun _ h => nomatch h) (fun _ _ _ hi _ => hi)
   · have hqp : Instance.AsMany decl.sorts decl.grades (List.ofFn ι.sorts) (List.ofFn ι.grades) :=
       ⟨List.length_ofFn, List.length_ofFn⟩
     have hqp' : Instance.AsMany (decl.sorts + 1) (decl.liftingGrades S)

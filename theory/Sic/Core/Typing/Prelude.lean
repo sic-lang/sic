@@ -64,7 +64,7 @@ theorem WfTypeDeclaration.unit {sig : Signature} (h : WfSig sig)
       simp only [TypeDeclaration.dataTypes, Prelude.unit] at hT
       obtain _ | ⟨_, ⟨⟩⟩ := hT
       decide)
-    fresh
+    fresh (Nat.zero_le _) (fun _ h => nomatch h) (fun _ _ _ hi _ => hi)
 
 theorem WfCtx.pairParams {sig : Signature} (h : WfSig sig) (ι : Instance 1 2) :
     WfCtx sig (Prelude.pair.params ι) := by
@@ -109,7 +109,7 @@ theorem WfTypeDeclaration.pair {sig : Signature} (h : WfSig sig)
       simp only [TypeDeclaration.dataTypes, Prelude.pair] at hT
       obtain _ | ⟨_, ⟨⟩⟩ := hT
       decide)
-    fresh
+    fresh (Nat.zero_le _) (fun _ h => nomatch h) (fun _ _ _ hi _ => hi)
 
 theorem WfCtx.stepParams {sig : Signature} (h : WfSig sig) (ι : Instance 1 3) :
     WfCtx sig (Prelude.step.params ι) := by
@@ -153,7 +153,7 @@ theorem WfTypeDeclaration.step {sig : Signature} (h : WfSig sig)
       simp only [TypeDeclaration.dataTypes, Prelude.step] at hT
       obtain _ | ⟨_, ⟨⟩⟩ := hT
       decide)
-    fresh
+    fresh (Nat.zero_le _) (fun _ h => nomatch h) (fun _ _ _ hi _ => hi)
 
 /-- The typing of the prelude.
 RFC: `\mathsf{prelude}_{\vdash}` -/

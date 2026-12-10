@@ -321,10 +321,10 @@ theorem jointPresuppositions : Presuppositions ∧ ContextPresuppositions := by
   case wfDestructors_nested => exact fun hn hν hΘ hB hκ hp hds hΘ_ih hB_ih hds_ih => hΘ_ih.2
   case wfDestructors_recursive => exact fun hD hΘ hp hds hΘ_ih hds_ih => hΘ_ih.2
   case wfTypeDeclaration_data =>
-    refine fun hb hadm hΔ hΘ hp hc fresh hΔ_ih hΘ_ih => ?_
+    refine fun hb hadm hΔ hΘ hp hc fresh _ _ _ hΔ_ih hΘ_ih => ?_
     obtain ⟨_, hadm⟩ := hadm; exact hΔ_ih _ hadm
   case wfTypeDeclaration_codata =>
-    refine fun hb hadm hΔ hd hp hc fresh hΔ_ih hd_ih => ?_
+    refine fun hb hadm hΔ hd hp hc fresh _ _ _ hΔ_ih hd_ih => ?_
     obtain ⟨_, hadm⟩ := hadm; exact hΔ_ih _ hadm
 
 /-- The judgments hold in well-formed signatures.
@@ -371,8 +371,8 @@ theorem contextPresuppositions : ContextPresuppositions := jointPresuppositions.
 
 theorem WfTypeDeclaration.fresh {sig : Signature} {decl : TypeDeclaration} :
     WfTypeDeclaration sig decl → ∀ e ∈ sig, ∀ D ∈ decl.names, D ∉ e.names
-  | .data _ _ _ _ _ _ h => h
-  | .codata _ _ _ _ _ _ h => h
+  | .data _ _ _ _ _ _ h _ _ _ => h
+  | .codata _ _ _ _ _ _ h _ _ _ => h
 
 theorem WfSig.typeDeclaration_inv {decl : TypeDeclaration} {sig : Signature} :
     WfSig (.typeDeclaration decl :: sig) → WfTypeDeclaration sig decl ∧ decl.names.Nodup

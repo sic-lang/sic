@@ -1354,6 +1354,10 @@ this name is an instance of the block.
 The strict positivity reads the parameters that the types of the block itself declare, for its
 recursive fields and destructors, and those that the codata types of the signature without recursive
 destructor declare.
+The parameters that vary are variables, whose binders in the motives, the states and the branches
+are variables too, and the parameters in which a type is strictly positive are uniform, since a
+lifting gives a motive to a parameter at the instance of the type, which a parameter that varies does
+not have.
 -/
 inductive WfTypeDeclaration : Signature → TypeDeclaration → Prop where
   /-- A block of data types.
@@ -1367,7 +1371,10 @@ inductive WfTypeDeclaration : Signature → TypeDeclaration → Prop where
         (x : Var decl.scope e), T.positive x.level → ∀ c ∈ T.constructors,
           (c.fields ι).Positive (sig.PositiveIn decl) x)
       (hc : ∀ T ∈ decl.dataTypes, (T.constructors.map (·.name)).Nodup)
-      (fresh : ∀ e ∈ sig, ∀ D ∈ decl.names, D ∉ e.names) :
+      (fresh : ∀ e ∈ sig, ∀ D ∈ decl.names, D ∉ e.names)
+      (hν : decl.varying ≤ decl.scope.length) (hνo : ∀ e ∈ decl.scope.take decl.varying, e = .var)
+      (hu : ∀ T ∈ decl.dataTypes, ∀ i < decl.scope.length, T.positive i →
+        i + decl.varying < decl.scope.length) :
       WfTypeDeclaration sig decl
   /-- A block of codata types.
   RFC: `\mathsf{codata}` -/
@@ -1381,7 +1388,10 @@ inductive WfTypeDeclaration : Signature → TypeDeclaration → Prop where
         (x : Var decl.scope e), T.positive x.level →
           (T.body ι).Positive (sig.PositiveIn decl) x)
       (hc : ∀ T ∈ decl.codataTypes, T.destructors.Nodup)
-      (fresh : ∀ e ∈ sig, ∀ D ∈ decl.names, D ∉ e.names) :
+      (fresh : ∀ e ∈ sig, ∀ D ∈ decl.names, D ∉ e.names)
+      (hν : decl.varying ≤ decl.scope.length) (hνo : ∀ e ∈ decl.scope.take decl.varying, e = .var)
+      (hu : ∀ T ∈ decl.codataTypes, ∀ i < decl.scope.length, T.positive i →
+        i + decl.varying < decl.scope.length) :
       WfTypeDeclaration sig decl
 
 end

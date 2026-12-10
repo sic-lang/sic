@@ -437,6 +437,7 @@ def TypeDeclaration.lifting (decl : TypeDeclaration) (D : Name) (S : List Nat) (
       (decl.liftedInstance D S.length I.lifted
         ((InstanceArgs.identity decl.scope).rename
           (Lifting.base S (decl.liftingMotive S I) decl.scope).ren))
+  varying := 0
   sort := decl.liftingSort S
   body := .codata [decl.liftingType D S body]
 

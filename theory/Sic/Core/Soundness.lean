@@ -1249,14 +1249,14 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
       rw [hr, hr']
       exact hds'
   case wfTypeDeclaration_data =>
-    refine fun hb hadm hΔ hΘ hp hc fresh hΔ_ih hΘ_ih => fun hdis hord hι hmem => ?_
+    refine fun hb hadm hΔ hΘ hp hc fresh _ _ _ hΔ_ih hΘ_ih => fun hdis hord hι hmem => ?_
     unfold ValidTypeDeclaration
     rw [hb]
     exact fun I hI T hT c hc =>
       hΘ_ih I hI T (by simp only [TypeDeclaration.dataTypes, hb]; exact hT) c hc hdis hord hι fresh
         hmem rfl
   case wfTypeDeclaration_codata =>
-    refine fun hb hadm hΔ hd hp hc fresh hΔ_ih hd_ih => fun hdis hord hι _ => ?_
+    refine fun hb hadm hΔ hd hp hc fresh _ _ _ hΔ_ih hd_ih => fun hdis hord hι _ => ?_
     unfold ValidTypeDeclaration
     rw [hb]
     exact fun I hI T hT =>
