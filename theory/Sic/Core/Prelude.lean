@@ -881,6 +881,49 @@ theorem Telescope.pack_substLevels {k' : Nat} (ls' : Fin k → Level k') : {Γ :
     erw [h, Telescope.packLevel_subst]
     rfl
 
+theorem Args.pack_substLevels {k' : Nat} (ls' : Fin k → Level k') : {Γ : Scope} →
+    {ps : List Parameter} → (ts : Args k Γ ps) → (Θ : Telescope k Γ ps) →
+    (κs : List (Universe k)) → (l : Level k) →
+      (ts.pack Θ κs l).substLevels ls' =
+        (ts.substLevels ls').pack (Θ.substLevels ls') (κs.map (Universe.substLevels ls'))
+          (l.subst ls')
+  | _, [], .nil, .nil, _, _ => rfl
+  | _, _ :: _, .cons t ts, .cons _ p A Θ, κs, l => by
+    have h₁ := Args.pack_substLevels ls' ts (Θ.subst₀ (Subst₀.single t)) κs.tail l
+    have h₂ := Telescope.pack_substLevels ls' Θ κs.tail l
+    rw [Telescope.substLevels_subst₀_single] at h₁
+    cases κs with
+    | nil =>
+      simp only [Args.pack, Term.substLevels, InstanceArgs.substLevels, Terms.substLevels,
+        List.map, List.headD, List.tail, Telescope.packLevel, Telescope.substLevels] at h₁ h₂ ⊢
+      erw [h₁, h₂]
+      rfl
+    | cons κ κs =>
+      simp only [Args.pack, Term.substLevels, InstanceArgs.substLevels, Terms.substLevels,
+        List.map, List.headD, List.tail, Universe.substLevels, Telescope.substLevels] at h₁ h₂ ⊢
+      erw [h₁, h₂, Telescope.packLevel_subst]
+      rfl
+
+/-- The packing at the level of its sorts commutes with the instantiation of the levels. -/
+theorem Telescope.pack_packLevel_substLevels {k' : Nat} {Γ : Scope} {ps : List Parameter}
+    (ls' : Fin k → Level k') (Θ : Telescope k Γ ps) (κs : List (Universe k)) :
+    (Θ.pack κs (Telescope.packLevel κs .zero)).substLevels ls' =
+      (Θ.substLevels ls').pack (κs.map (Universe.substLevels ls'))
+        (Telescope.packLevel (κs.map (Universe.substLevels ls')) .zero) := by
+  rw [Telescope.pack_substLevels, Telescope.packLevel_subst]
+  rfl
+
+/-- The packing of the bound variables at the level of the sorts commutes with the instantiation of
+the levels. -/
+theorem Args.bound_pack_packLevel_substLevels {k' : Nat} {Γ : Scope} {ps : List Parameter}
+    (ls' : Fin k → Level k') (Θ : Telescope k (Γ.extend ps.length) ps)
+    (κs : List (Universe k)) :
+    ((Args.bound ps).pack Θ κs (Telescope.packLevel κs .zero)).substLevels ls' =
+      (Args.bound ps).pack (Θ.substLevels ls') (κs.map (Universe.substLevels ls'))
+        (Telescope.packLevel (κs.map (Universe.substLevels ls')) .zero) := by
+  rw [Args.pack_substLevels, Args.bound_substLevels, Telescope.packLevel_subst]
+  rfl
+
 theorem States.stateOf_substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Level k')
     (names : List Name) (Ss : States k Γ) (D : Name) :
     (Ss.substLevels ls').stateOf names D =
