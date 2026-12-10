@@ -239,8 +239,9 @@ theorem fundamentalIn : FundamentalIn := by
       RunValidRen.proof (soundnessIn.hasType hw.distinct hw.liftsInOrder hι
         (.equality (.prop (contextPresuppositions.hasType hA)) hA hB) ρ) rfl
   case hasType_coind =>
-    refine fun h hqp hl hadm has hh hA hAl hAt ht₁ ht₂ ht hgl hgs hΘ hB hBt hgt hgr has_ih hAt_ih
-        ht₁_ih ht₂_ih ht_ih hBt_ih hgt_ih hgr_ih => fun hw hι hP hU => ?_
+    refine fun h hqp hl hadm hpre has hh hA hAl hAt ht₁ ht₂ ht hΘt hgl hgs hgsB hBt hBt₂ hgt hgtB
+        hgr has_ih hAt_ih ht₁_ih ht₂_ih ht_ih hΘt_ih hBt_ih hBt₂_ih hgt_ih hgtB_ih hgr_ih =>
+      fun hw hι hP hU => ?_
     exact fun ρ =>
       RunValidRen.proof (soundnessIn.hasType hw.distinct hw.liftsInOrder hι
         (.equality (.inst h.hasDeclaredType hqp hl hadm has) ht₁ ht₂) ρ) rfl

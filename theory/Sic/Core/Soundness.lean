@@ -331,6 +331,11 @@ theorem soundnessIn : SoundnessIn := by
         sigM.LiftsInOrder → sigM.ValidEntries ι sig → ValidEqInstanceArgs sigM ι ctx as₁ as₂ params)
       (wfTelescope := fun sig {k Γ ps} ctx Θ κ _ => ∀ {ι sigM}, sigM.Distinct → sigM.LiftsInOrder →
         sigM.ValidEntries ι sig → ValidTelescope sigM ι ctx Θ κ)
+      (wfTelescopeSorts := fun sig {k Γ ps} ctx Θ κs _ _ => ∀ {ι sigM}, sigM.Distinct →
+        sigM.LiftsInOrder → sigM.ValidEntries ι sig → ∀ η : Fin k → Nat,
+          ValidEqTelescopeSortsΓ sigM ι (ctx.substLevels fun i => Level.ofNat (η i))
+            (Θ.substLevels fun i => Level.ofNat (η i)) (Θ.substLevels fun i => Level.ofNat (η i))
+            (κs.map (Universe.substLevels fun i => Level.ofNat (η i))))
       (eqTelescope := fun sig {k Γ ps} ctx Θ₁ Θ₂ κ _ => ∀ {ι sigM}, sigM.Distinct →
         sigM.LiftsInOrder → sigM.ValidEntries ι sig → ValidEqTelescope sigM ι ctx Θ₁ Θ₂ κ) from
     ⟨fun hdis hord hι h => H.wfConstantDefinition h hdis hord hι,
@@ -440,23 +445,71 @@ theorem soundnessIn : SoundnessIn := by
       simp only [Term.atLevels, Term.substLevels_rename] at ht' hu'
       exact ValidTermΓ.propExt (hA_ih hdis hord hι η) (hB_ih hdis hord hι η) ht' hu'
   case hasType_coind =>
-    intro sig k Γ ctx decl D T qs ls ps as l' t₁ t₂ t As gs h' A κs h hqp hl hadm has hh hA hAl
-      hAt ht₁ ht₂ ht hgl hgs hΘ hB hBt hgt hgr has_ih hAt_ih ht₁_ih ht₂_ih ht_ih hBt_ih hgt_ih
-      hgr_ih ι sigM hdis hord hι
+    intro sig k Γ ctx decl D T qs ls ps as l' t₁ t₂ t As gs h' A κs κΘs h hqp hl hadm hpre has hh
+      hA hAl hAt ht₁ ht₂ ht hΘt hgl hgs hgsB hBt hBt₂ hgt hgtB hgr has_ih hAt_ih ht₁_ih ht₂_ih
+      ht_ih hΘt_ih hBt_ih hBt₂_ih hgt_ih hgtB_ih hgr_ih ι sigM hdis hord hι
     exact fun η => by
-      let L' : Fin k → Level 0 := fun i => .ofNat (η i)
       have hl' := Level.length_atLevels (ls := ls) η hl
       have has' := (has_ih hdis hord hι).atLevels hl η
       let p₀ : Parameter := ⟨Grade.one, Grade.one⟩
-      have hsort := congrArg Universe.level
-        (Universe.substLevels_substLevels_getFin L' (decl.sort hqp.inst) ls hl)
+      have hsort := congrArg Universe.level (Universe.substLevels_substLevels_getFin
+        (fun i => Level.ofNat (η i) : Fin k → Level 0) (decl.sort hqp.inst) ls hl)
+      -- The telescopes, the results and the observations of a destructor at the levels `L`.
+      have eΘ := fun {ps₁ : List Parameter} {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁}
+          {B : Term decl.levels (Ξ.extend ps₁.length)} {ψ : ResultOwnership Grade ps₁.length}
+          {T' : CodataType decl.sorts decl.grades decl.levels decl.scope} {d : Name}
+          {p q ς : Grade} (hd : (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ) x
+          (L : Fin k → Level 0) =>
+        hd.coindTelescope_substLevels_getFin ls hl T'.name qs ps as x L
+      have eB := fun {ps₁ : List Parameter} {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁}
+          {B : Term decl.levels (Ξ.extend ps₁.length)} {ψ : ResultOwnership Grade ps₁.length}
+          {T' : CodataType decl.sorts decl.grades decl.levels decl.scope} {d : Name}
+          {p q ς : Grade} (hd : (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ) x
+          (L : Fin k → Level 0) =>
+        hd.coindResult_substLevels_getFin ls hl T'.name qs ps as x L
+      have eo : ∀ (L : Fin k → Level 0) (D' d : Name) (ps₁ : List Parameter)
+          (x : Var (Γ.extend 2) .var),
+          ((Term.var₀ x : Term k (Γ.extend 2)).observation D' qs ls ps
+            (as.rename (Ren.weakenN 2)) d ps₁).substLevels L =
+          (Term.var₀ x : Term 0 (Γ.extend 2)).observation D' qs (ls.map (Level.subst L)) ps
+            ((as.substLevels L).rename (Ren.weakenN 2)) d ps₁ := fun L D' d ps₁ x => by
+        rw [Term.observation_substLevels, InstanceArgs.substLevels_rename]
+        rfl
+      have eoη := eo (fun i => Level.ofNat (η i) : Fin k → Level 0)
+      have ectx : ∀ (L : Fin k → Level 0)
+          (T' : CodataType decl.sorts decl.grades decl.levels decl.scope),
+          ((ctx.var (.inst T'.name qs ls ps as)).var
+            ((Term.inst T'.name qs ls ps as).rename Ren.weaken)).substLevels L =
+          ((ctx.substLevels L).var (.inst T'.name qs (ls.map (Level.subst L)) ps
+            (as.substLevels L))).var ((Term.inst T'.name qs (ls.map (Level.subst L)) ps
+              (as.substLevels L)).rename Ren.weaken) := fun L T' => by
+        simp only [Context.substLevels, Term.substLevels_rename]
+        rfl
+      have ectx3 : ∀ (L : Fin k → Level 0)
+          (T' : CodataType decl.sorts decl.grades decl.levels decl.scope)
+          (A₀ : Term k (Γ.extend 2)),
+          (((ctx.var (.inst T'.name qs ls ps as)).var
+            ((Term.inst T'.name qs ls ps as).rename Ren.weaken)).var A₀).substLevels L =
+          (((ctx.substLevels L).var (.inst T'.name qs (ls.map (Level.subst L)) ps
+            (as.substLevels L))).var ((Term.inst T'.name qs (ls.map (Level.subst L)) ps
+              (as.substLevels L)).rename Ren.weaken)).var (A₀.substLevels L) := fun L T' A₀ =>
+        congrArg (fun c => Context.var c (A₀.substLevels L)) (ectx L T')
+      have cast : ∀ {Ψ : Scope} {c c' : Context 0 Ψ} {t t' B B' : Term 0 Ψ},
+          ValidTermΓ sigM ι c t B → c = c' → t = t' → B = B' → ValidTermΓ sigM ι c' t' B' :=
+        fun h e₀ e₁ e₂ => e₀ ▸ e₁ ▸ e₂ ▸ h
       simp only [Term.atLevels]
       rw [Term.substLevels, show ((decl.sort hqp.inst).substLevels
-        (ls.getFin hl)).level.subst L' = _ from hsort]
-      refine ValidTermΓ.coind (l' := l'.atLevels η) (κs := fun i => (κs i).atLevels η) hι h hqp hl'
-        hadm has' hh (Terms.get_substLevels_of _ hA)
-        ((Terms.length_substLevels _ As).trans hAl) ?_ (ht₁_ih hdis hord hι η)
-        (ht₂_ih hdis hord hι η) ?_ ?_ ?_ ?_ ?_ ?_ ?_
+        (ls.getFin hl)).level.subst (fun i => Level.ofNat (η i) : Fin k → Level 0)
+          = _ from hsort]
+      refine ValidTermΓ.coind (l' := l'.atLevels η) (κs := fun i => (κs i).atLevels η)
+        (κΘs := fun i =>
+          (κΘs i).map (Universe.substLevels (fun i => Level.ofNat (η i) : Fin k → Level 0)))
+        hι h hqp hl' hadm ?_ has' hh
+        (Terms.get_substLevels_of _ hA) ((Terms.length_substLevels _ As).trans hAl) ?_
+        (ht₁_ih hdis hord hι η) (ht₂_ih hdis hord hι η) ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_ ?_
+      · rintro ⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hd, hi, hne⟩
+        exact hpre ⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hd, hi, fun e =>
+          hne ((eΘ hd _ _).symm.trans ((congrArg _ e).trans (eΘ hd _ _)))⟩
       · intro j T' A' hj hA'
         obtain ⟨A₀, hA₀, rfl⟩ := Terms.get_substLevels _ hA'
         have ih := hAt_ih j T' A₀ hj hA₀ hdis hord hι η
@@ -469,84 +522,84 @@ theorem soundnessIn : SoundnessIn := by
             A.instantiate (Args.cons (p := p₀) t₁ (Args.cons (p := p₀) t₂ .nil)) from rfl,
           Term.substLevels_instantiate] at ih
         exact ih
-      · intro i j T' d p q ς ps₁ Ξ Θ B ψ hi hpos
-        obtain ⟨g, hg⟩ := hgs i j T' d p q ς ps₁ Ξ Θ B ψ hi hpos
+      · intro i j T' d p q ς ps₁ Ξ Θ B ψ hi hd hne
+        have ih := hΘt_ih i j T' d p q ς ps₁ Ξ Θ B ψ hi hd
+          (fun e => hne ((eΘ hd _ _).symm.trans ((congrArg _ e).trans (eΘ hd _ _)))) hdis hord hι η
+        exact (ectx _ T') ▸ (eΘ hd _ _) ▸ ih
+      · intro i j T' d p q ς ps₁ Ξ Θ B ψ A' cb' hi hA' hd hcb' htest
+        obtain ⟨A₀, hA₀, rfl⟩ := Terms.get_substLevels _ hA'
+        obtain ⟨cb, hcb, rfl⟩ :=
+          hd.coindBranch_of_substLevels ls hl T'.name qs ps as _ (ectx3 _ T' A₀) hcb'
+        obtain ⟨g, hg⟩ := hgs i j T' d p q ς ps₁ Ξ Θ B ψ A₀ cb hi hA₀ hd hcb fun hn =>
+          (hd.coindResult_rename_substLevels_iff ls hl T'.name qs ps as _ cb).1 (htest hn)
         exact ⟨_, DestructorBranches.get_substLevels_of _ hg⟩
-      · intro i j T' d p q ς ps₁ Ξ Θ B ψ hi hpos
-        have e := congrArg (Telescope.substLevels L') (hΘ i j T' d p q ς ps₁ Ξ Θ B ψ hi hpos)
-        rw [Telescope.substLevels_subst_of
-            (hpos.obsSubstOf_substLevels L' T'.name qs ls ps
-              (as.rename (Ren.weakenN 3)) (Term.var₀ (.succ (.succ .zero)) : Term k (Γ.extend 3))),
-          Telescope.substLevels_subst_of
-            (hpos.obsSubstOf_substLevels L' T'.name qs ls ps
-              (as.rename (Ren.weakenN 3)) (Term.var₀ (.succ .zero) : Term k (Γ.extend 3))),
-          Telescope.substLevels_substLevels_getFin, InstanceArgs.substLevels_rename] at e
-        exact e
-      · intro i j T' d p q ς ps₁ Ξ Θ B ψ hi hpos
-        have e := congrArg (Term.substLevels L') (hB i j T' d p q ς ps₁ Ξ Θ B ψ hi hpos)
-        rw [Term.substLevels_subst_of (Subst.liftN_substLevels_of _
-            (hpos.obsSubstOf_substLevels L' T'.name qs ls ps
-              (as.rename (Ren.weakenN 3)) (Term.var₀ (.succ (.succ .zero)) : Term k (Γ.extend 3)))),
-          Term.substLevels_subst_of (Subst.liftN_substLevels_of _
-            (hpos.obsSubstOf_substLevels L' T'.name qs ls ps
-              (as.rename (Ren.weakenN 3)) (Term.var₀ (.succ .zero) : Term k (Γ.extend 3)))),
-          Term.substLevels_substLevels_getFin, InstanceArgs.substLevels_rename] at e
-        exact e
-      · intro i j T' d p q ς ps₁ Ξ Θ B ψ A' hi hA' hpos hn
+      · intro i j T' d p q ς ps₁ Ξ Θ B ψ A' cb' hi hA' hd hcb' hn hne
         obtain ⟨A₀, hA₀, rfl⟩ := Terms.get_substLevels _ hA'
-        have ih := hBt_ih i j T' d p q ς ps₁ Ξ Θ B ψ A₀ hi hA₀ hpos hn hdis hord hι η
-        simp only [Context.atLevels, Term.atLevels] at ih
-        erw [Context.substLevels_append] at ih
-        simp only [Context.substLevels, Term.substLevels_rename, Term.substLevels] at ih
-        erw [Telescope.substLevels_subst_of
-            (hpos.obsSubstOf_substLevels L' T'.name qs ls ps
-              (as.rename (Ren.weakenN 3)) (Term.var₀ (.succ (.succ .zero)) : Term k (Γ.extend 3))),
-          Telescope.substLevels_substLevels_getFin,
-          Term.substLevels_subst_of (Subst.liftN_substLevels_of _
-            (hpos.obsSubstOf_substLevels L' T'.name qs ls ps
-              (as.rename (Ren.weakenN 3)) (Term.var₀ (.succ (.succ .zero)) : Term k (Γ.extend 3)))),
-          Term.substLevels_substLevels_getFin, InstanceArgs.substLevels_rename] at ih
-        exact ih
-      · intro i j T' d p q ς ps₁ Ξ Θ B ψ A' g hi hA' hpos hn hg
+        obtain ⟨cb, hcb, rfl⟩ :=
+          hd.coindBranch_of_substLevels ls hl T'.name qs ps as _ (ectx3 _ T' A₀) hcb'
+        obtain ⟨g, hg⟩ := hgsB i j T' d p q ς ps₁ Ξ Θ B ψ A₀ cb hi hA₀ hd hcb hn fun e =>
+          hne ((hd.coindResult_rename_substLevels_iff ls hl T'.name qs ps as _ cb).2 e)
+        exact ⟨_, DestructorBranches.get_substLevels_of _ hg⟩
+      · intro i j T' d p q ς ps₁ Ξ Θ B ψ A' cb' hi hA' hd hcb' hn
         obtain ⟨A₀, hA₀, rfl⟩ := Terms.get_substLevels _ hA'
+        obtain ⟨cb, hcb, rfl⟩ :=
+          hd.coindBranch_of_substLevels ls hl T'.name qs ps as _ (ectx3 _ T' A₀) hcb'
+        have ih := hBt_ih i j T' d p q ς ps₁ Ξ Θ B ψ A₀ cb hi hA₀ hd hcb hn hdis hord hι η
+        exact cast ih rfl
+          ((Term.substLevels_rename _ _ _).trans (congrArg (Term.rename _) (eB hd _ _)))
+          rfl
+      · intro i j T' d p q ς ps₁ Ξ Θ B ψ A' cb' hi hA' hd hcb' hn hne
+        obtain ⟨A₀, hA₀, rfl⟩ := Terms.get_substLevels _ hA'
+        obtain ⟨cb, hcb, rfl⟩ :=
+          hd.coindBranch_of_substLevels ls hl T'.name qs ps as _ (ectx3 _ T' A₀) hcb'
+        have ih := hBt₂_ih i j T' d p q ς ps₁ Ξ Θ B ψ A₀ cb hi hA₀ hd hcb hn (fun e =>
+          hne ((hd.coindResult_rename_substLevels_iff ls hl T'.name qs ps as _ cb).2 e))
+          hdis hord hι η
+        exact cast ih rfl
+          ((Term.substLevels_rename _ _ _).trans (congrArg (Term.rename _) (eB hd _ _)))
+          rfl
+      · intro i j T' d p q ς ps₁ Ξ Θ B ψ A' cb' g hi hA' hd hcb' hn heq hg
+        obtain ⟨A₀, hA₀, rfl⟩ := Terms.get_substLevels _ hA'
+        obtain ⟨cb, hcb, rfl⟩ :=
+          hd.coindBranch_of_substLevels ls hl T'.name qs ps as _ (ectx3 _ T' A₀) hcb'
         obtain ⟨g₀, hg₀, rfl⟩ := DestructorBranches.get_substLevels _ hg
-        have ih := hgt_ih i j T' d p q ς ps₁ Ξ Θ B ψ A₀ g₀ hi hA₀ hpos hn hg₀ hdis hord hι η
-        simp only [Context.atLevels, Term.atLevels] at ih
-        erw [Context.substLevels_append] at ih
-        simp only [Context.substLevels, Term.substLevels_rename, Term.substLevels] at ih
-        erw [Telescope.substLevels_subst_of
-            (hpos.obsSubstOf_substLevels L' T'.name qs ls ps
-              (as.rename (Ren.weakenN 3)) (Term.var₀ (.succ (.succ .zero)) : Term k (Γ.extend 3))),
-          Telescope.substLevels_substLevels_getFin,
-          Term.substLevels_subst_of (Subst.liftN_substLevels_of _
-            (hpos.obsSubstOf_substLevels L' T'.name qs ls ps
-              (as.rename (Ren.weakenN 3)) (Term.var₀ (.succ (.succ .zero)) : Term k (Γ.extend 3)))),
-          Term.substLevels_substLevels_getFin, Term.observation_substLevels,
-          Term.observation_substLevels, InstanceArgs.substLevels_rename] at ih
-        exact ih
-      · intro i j T' d p q ς ps₁ Ξ Θ B ψ A' D' j' A'' g hi hA' hpos hn hj' hA'' hg
+        have ih := hgt_ih i j T' d p q ς ps₁ Ξ Θ B ψ A₀ cb g₀ hi hA₀ hd hcb hn
+          ((hd.coindResult_rename_substLevels_iff ls hl T'.name qs ps as _ cb).1 heq) hg₀
+          hdis hord hι η
+        exact cast ih rfl (Term.substLevels_rename _ _ _)
+          ((cb.obsEq_substLevels
+            (fun i => Level.ofNat (η i) : Fin k → Level 0) _ _ _ _).trans
+            (congr (congr (congrArg (CoindBranch.obsEq _ _) (eB hd _ _)) (eoη _ _ _ _))
+              (eoη _ _ _ _)))
+      · intro i j T' d p q ς ps₁ Ξ Θ B ψ A' cb' g hi hA' hd hcb' hn hne hg
+        obtain ⟨A₀, hA₀, rfl⟩ := Terms.get_substLevels _ hA'
+        obtain ⟨cb, hcb, rfl⟩ :=
+          hd.coindBranch_of_substLevels ls hl T'.name qs ps as _ (ectx3 _ T' A₀) hcb'
+        obtain ⟨g₀, hg₀, rfl⟩ := DestructorBranches.get_substLevels _ hg
+        have ih := hgtB_ih i j T' d p q ς ps₁ Ξ Θ B ψ A₀ cb g₀ hi hA₀ hd hcb hn (fun e =>
+          hne ((hd.coindResult_rename_substLevels_iff ls hl T'.name qs ps as _ cb).2 e)) hg₀
+          hdis hord hι η
+        exact cast ih (congrArg (Context.var _)
+            ((cb.resultEq_substLevels
+              (fun i => Level.ofNat (η i) : Fin k → Level 0) _ _ _).trans
+              (congr (congrArg (CoindBranch.resultEq _ _) (eB hd _ _)) (eB hd _ _))))
+          (Term.substLevels_rename _ _ _)
+          ((cb.castEq_substLevels
+            (fun i => Level.ofNat (η i) : Fin k → Level 0) _ _ _ _ _).trans
+            (congr (congr (congr (congrArg (CoindBranch.castEq _ _) (eB hd _ _)) (eB hd _ _))
+              (eoη _ _ _ _)) (eoη _ _ _ _)))
+      · intro i j T' d p q ς ps₁ Ξ Θ B ψ A' D' j' A'' cb' g hi hA' hd hcb' hn hj' hA'' hg
         obtain ⟨A₀, hA₀, rfl⟩ := Terms.get_substLevels _ hA'
         obtain ⟨A₀', hA₀', rfl⟩ := Terms.get_substLevels _ hA''
+        obtain ⟨cb, hcb, rfl⟩ :=
+          hd.coindBranch_of_substLevels ls hl T'.name qs ps as _ (ectx3 _ T' A₀) hcb'
         obtain ⟨g₀, hg₀, rfl⟩ := DestructorBranches.get_substLevels _ hg
-        have ih := hgr_ih i j T' d p q ς ps₁ Ξ Θ B ψ A₀ D' j' A₀' g₀ hi hA₀ hpos hn
-          hj' hA₀' hg₀ hdis hord hι η
-        simp only [Context.atLevels, Term.atLevels] at ih
-        replace ih : ValidTermΓ sigM ι _ _ ((((A₀'.rename (Ren.liftN 2 (Ren.weakenN 3))).rename
-            (Ren.liftN 2 (Ren.weakenN ps₁.length))).instantiate
-              (Args.cons (p := p₀)
-                ((Term.var₀ (.succ (.succ .zero)) : Term k (Γ.extend 3)).observation
-                  T'.name qs ls ps (as.rename (Ren.weakenN 3)) d ps₁)
-              (Args.cons (p := p₀) ((Term.var₀ (.succ .zero) : Term k (Γ.extend 3)).observation
-                T'.name qs ls ps (as.rename (Ren.weakenN 3)) d ps₁) .nil))).substLevels L') := ih
-        erw [Term.substLevels_instantiate, Context.substLevels_append,
-          Telescope.substLevels_subst_of
-            (hpos.obsSubstOf_substLevels L' T'.name qs ls ps
-              (as.rename (Ren.weakenN 3)) (Term.var₀ (.succ (.succ .zero)) : Term k (Γ.extend 3))),
-          Telescope.substLevels_substLevels_getFin] at ih
-        simp only [Context.substLevels, Term.substLevels_rename, Args.substLevels] at ih
-        rw [Term.observation_substLevels, Term.observation_substLevels,
-          InstanceArgs.substLevels_rename] at ih
-        exact ih
+        have ih := hgr_ih i j T' d p q ς ps₁ Ξ Θ B ψ A₀ D' j' A₀' cb g₀ hi hA₀ hd hcb hn hj' hA₀'
+          hg₀ hdis hord hι η
+        exact cast ih rfl (Term.substLevels_rename _ _ _)
+          ((cb.relAt_substLevels
+            (fun i => Level.ofNat (η i) : Fin k → Level 0) _ _ _).trans
+            (congr (congrArg (CoindBranch.relAt _ _) (eoη _ _ _ _)) (eoη _ _ _ _)))
   case hasType_ctor =>
     intro sig k Γ ctx decl D T con qs ls ps as h hc hqp hl hadm has ts hts has_ih hts_ih ι sigM
       hdis hord hι
@@ -992,6 +1045,12 @@ theorem soundnessIn : SoundnessIn := by
     exact fun η =>
       ValidEqTelescopeΓ.cons (hA_ih hdis hord hι η) (Universe.substLevels_bounded _ hκ)
         (hΘ_ih hdis hord hι η)
+  case wfTelescopeSorts_nil =>
+    exact fun hctx hctx_ih => fun hdis hord hι η =>
+      ValidEqTelescopeSortsΓ.nil (hctx_ih hdis hord hι η)
+  case wfTelescopeSorts_cons =>
+    exact fun hA hl hΘ hp hA_ih hΘ_ih => fun hdis hord hι η =>
+      ValidEqTelescopeSortsΓ.cons (hA_ih hdis hord hι η) hp (hΘ_ih hdis hord hι η)
   case eqTelescope_nil =>
     exact fun hctx hctx_ih => fun hdis hord hι => fun η =>
       ValidEqTelescopeΓ.nil (hctx_ih hdis hord hι η)
