@@ -64,7 +64,8 @@ inductive IndexRel.Join {Idx : Type} (E₁ E₂ : IndexRel Idx) : IndexRel Idx w
 support of `E₂`, each the same at two arguments that its relation relates and both the same at an
 argument of both supports, together give the same property at two arguments that the join of the
 relations relates. -/
-theorem IndexRel.Join.iff {Idx : Type} {E₁ E₂ : IndexRel Idx} (hE₁ : ∀ D, IsPer (E₁ D)) (hE₂ : ∀ D, IsPer (E₂ D))
+theorem IndexRel.Join.iff {Idx : Type} {E₁ E₂ : IndexRel Idx} (hE₁ : ∀ D, IsPer (E₁ D))
+    (hE₂ : ∀ D, IsPer (E₂ D))
     {D : Name} {Q₁ Q₂ : Idx → Prop} (hb₁ : ∀ {b b'}, E₁ D b b' → (Q₁ b ↔ Q₁ b'))
     (hb₂ : ∀ {b b'}, E₂ D b b' → (Q₂ b ↔ Q₂ b'))
     (hag : ∀ {b}, E₁ D b b → E₂ D b b → (Q₁ b ↔ Q₂ b)) {b b' : Idx}
@@ -188,7 +189,8 @@ The proof turns a family closed for the second datum into one closed for the fir
 argument, the intersection of the family at the arguments of the support of the second datum that
 the join of the two relations relates to it. -/
 theorem Family.lfp_le {E₁ E₂ : IndexRel Idx} {F₁ F₂ : Family Idx α → Family Idx α}
-    (hE₁ : ∀ D, IsPer (E₁ D)) (hE₂ : ∀ D, IsPer (E₂ D)) (hb₁ : Family.Bisim E₁ F₁) (hb₂ : Family.Bisim E₂ F₂)
+    (hE₁ : ∀ D, IsPer (E₁ D)) (hE₂ : ∀ D, IsPer (E₂ D))
+    (hb₁ : Family.Bisim E₁ F₁) (hb₂ : Family.Bisim E₂ F₂)
     (hm₂ : Family.Mono E₂ F₂) (hag : Family.Agree E₁ E₂ F₁ F₂) {D : Name} {b₀ : Idx}
     (h₀ : E₂ D b₀ b₀) {a : α} (h : Family.lfp E₁ F₁ D b₀ a) : Family.lfp E₂ F₂ D b₀ a := by
   intro X hX hcl
@@ -208,7 +210,8 @@ theorem Family.lfp_le {E₁ E₂ : IndexRel Idx} {F₁ F₂ : Family Idx α → 
 
 /-- The least fixed point does not depend on the datum, at an argument of both supports. -/
 theorem Family.lfp_iff {E₁ E₂ : IndexRel Idx} {F₁ F₂ : Family Idx α → Family Idx α}
-    (hE₁ : ∀ D, IsPer (E₁ D)) (hE₂ : ∀ D, IsPer (E₂ D)) (hb₁ : Family.Bisim E₁ F₁) (hb₂ : Family.Bisim E₂ F₂)
+    (hE₁ : ∀ D, IsPer (E₁ D)) (hE₂ : ∀ D, IsPer (E₂ D))
+    (hb₁ : Family.Bisim E₁ F₁) (hb₂ : Family.Bisim E₂ F₂)
     (hm₁ : Family.Mono E₁ F₁) (hm₂ : Family.Mono E₂ F₂) (hag : Family.Agree E₁ E₂ F₁ F₂)
     {D : Name} {b₀ : Idx} (h₁ : E₁ D b₀ b₀) (h₂ : E₂ D b₀ b₀) (a : α) :
     Family.lfp E₁ F₁ D b₀ a ↔ Family.lfp E₂ F₂ D b₀ a :=
@@ -220,7 +223,8 @@ The proof turns a family consistent for the first datum into one consistent for 
 argument, the union of the family at the arguments of the support of the first datum that the join
 of the two relations relates to it. -/
 theorem Family.gfp_le {E₁ E₂ : IndexRel Idx} {F₁ F₂ : Family Idx α → Family Idx α}
-    (hE₁ : ∀ D, IsPer (E₁ D)) (hE₂ : ∀ D, IsPer (E₂ D)) (hb₁ : Family.Bisim E₁ F₁) (hb₂ : Family.Bisim E₂ F₂)
+    (hE₁ : ∀ D, IsPer (E₁ D)) (hE₂ : ∀ D, IsPer (E₂ D))
+    (hb₁ : Family.Bisim E₁ F₁) (hb₂ : Family.Bisim E₂ F₂)
     (hm₁ : Family.Mono E₁ F₁) (hag : Family.Agree E₁ E₂ F₁ F₂) {D : Name} {b₀ : Idx}
     (h₀ : E₁ D b₀ b₀) {a : α} (h : Family.gfp E₁ F₁ D b₀ a) : Family.gfp E₂ F₂ D b₀ a := by
   obtain ⟨X, hX, hcons, hx⟩ := h
@@ -240,7 +244,8 @@ theorem Family.gfp_le {E₁ E₂ : IndexRel Idx} {F₁ F₂ : Family Idx α → 
 
 /-- The greatest fixed point does not depend on the datum, at an argument of both supports. -/
 theorem Family.gfp_iff {E₁ E₂ : IndexRel Idx} {F₁ F₂ : Family Idx α → Family Idx α}
-    (hE₁ : ∀ D, IsPer (E₁ D)) (hE₂ : ∀ D, IsPer (E₂ D)) (hb₁ : Family.Bisim E₁ F₁) (hb₂ : Family.Bisim E₂ F₂)
+    (hE₁ : ∀ D, IsPer (E₁ D)) (hE₂ : ∀ D, IsPer (E₂ D))
+    (hb₁ : Family.Bisim E₁ F₁) (hb₂ : Family.Bisim E₂ F₂)
     (hm₁ : Family.Mono E₁ F₁) (hm₂ : Family.Mono E₂ F₂) (hag : Family.Agree E₁ E₂ F₁ F₂)
     {D : Name} {b₀ : Idx} (h₁ : E₁ D b₀ b₀) (h₂ : E₂ D b₀ b₀) (a : α) :
     Family.gfp E₁ F₁ D b₀ a ↔ Family.gfp E₂ F₂ D b₀ a :=
