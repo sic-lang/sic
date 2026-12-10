@@ -19,6 +19,8 @@ it uses its argument and the requirement on the ownership of this argument, and 
 its result; the usage and the ownership of `X[t̄]` read them in the scope, from the binder of `X`,
 as the usage of the other terms reads its grades from their binders; a term only uses the variables
 of its scope, each applied to an argument for each entry of its telescope.
+The equality of the syntax is decidable, so that a rule may test whether two of its parts are the
+same.
 A variable `x : A` and a second-order variable `X : (ε ⊢ A)` both have an empty telescope, and only
 their entries tell them apart, in the scope as in the context.
 
@@ -67,6 +69,7 @@ structure Parameter where
   usage : Grade
   /-- The requirement `r` on the ownership of the argument. -/
   requirement : Grade
+  deriving DecidableEq
 
 /--
 `ψ = χ₀ ∧ x_{j₁} · χ_{j₁} ∧ … ∧ x_{jₙ} · χ_{jₙ}`: the ownership of the result of a second-order
@@ -82,6 +85,15 @@ structure ResultOwnership (α : Type) (n : Nat) where
   constant : Option α
   /-- The coefficient `χⱼ` of the variable `xⱼ`, if it has a factor. -/
   coefficient : Fin n → Option α
+
+/-- Two ownerships are equal when their constants are and their coefficients are at each variable,
+of which there are finitely many. -/
+instance {α : Type} [DecidableEq α] {n : Nat} : DecidableEq (ResultOwnership α n)
+  | ⟨c₁, f₁⟩, ⟨c₂, f₂⟩ =>
+    if hc : c₁ = c₂ then
+      if hf : ∀ i, f₁ i = f₂ i then isTrue (by rw [hc, funext hf])
+      else isFalse fun h => by cases h; exact hf fun _ => rfl
+    else isFalse fun h => by cases h; exact hc rfl
 
 /-- The ownership `ψ` of a result whose constant and coefficients are mapped by `f`, such as the
 multiplicities at run time of grades. -/
@@ -113,6 +125,7 @@ inductive Scope.Entry where
   /-- A second-order variable `X : (Θ ⊢ A ◀ ψ)`, whose telescope has the parameters `ps`, and the
   ownership `ψ` of its result. -/
   | secondOrder (ps : List Parameter) (ψ : ResultOwnership Grade ps.length)
+  deriving DecidableEq
 
 /-- The parameters of the telescope of an entry. -/
 @[reducible] def Scope.Entry.params : Scope.Entry → List Parameter
@@ -138,6 +151,7 @@ inductive Var : Scope → Scope.Entry → Type where
   | zero {Γ : Scope} {e : Scope.Entry} : Var (e :: Γ) e
   /-- An entry before the last one. -/
   | succ {Γ : Scope} {e e' : Scope.Entry} (x : Var Γ e) : Var (e' :: Γ) e
+  deriving DecidableEq
 
 /-- The position of a variable in its scope, the first entry being `0`, by which a type declares the
 parameters in which it is strictly positive. -/
@@ -327,6 +341,9 @@ inductive DestructorBranches (k : Nat) : Scope → Type where
       DestructorBranches k Γ
 
 end
+
+deriving instance DecidableEq for Term, Args, InstanceArgs, Terms, Motives, Branches, Telescope,
+  States, DestructorBranches
 
 /-- The terms `t̄` of the arguments of a telescope, without the parameters of its entries, which the
 fields of a constructor take from the declaration. -/
