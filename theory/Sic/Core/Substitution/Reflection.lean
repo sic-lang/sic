@@ -274,6 +274,21 @@ theorem Subst.Reflects.eta {Ξ Ψ Ψ' : Scope} {α₁ α₂ : Ren Ψ Ξ} {β₁ 
   simp only [Term.var.injEq, heq_eq_eq, true_and] at eq
   exact ⟨h x (Var.weakenN_inj n eq.1), eq.2⟩
 
+/-- A term renamed by `α₁` and by `α₂` is the same when it is at the levels `L`. -/
+theorem Term.rename_eq_of_substLevels {Ξ Ψ : Scope} {L : Fin k → Level k'} {α₁ α₂ : Ren Ψ Ξ}
+    (t : Term k Ξ) (h : (t.substLevels L).rename α₁ = (t.substLevels L).rename α₂) :
+    t.rename α₁ = t.rename α₂ :=
+  Term.rename_eq_of_reflects (θ := fun x => Var.eta x) (Subst.Reflects.eta fun _ h => h) t
+    (by rw [Term.subst_id_of (fun _ => rfl)]; exact h)
+
+/-- A telescope renamed by `α₁` and by `α₂` is the same when it is at the levels `L`. -/
+theorem Telescope.rename_eq_of_substLevels {Ξ Ψ : Scope} {ps : List Parameter}
+    {L : Fin k → Level k'} {α₁ α₂ : Ren Ψ Ξ} (Θ : Telescope k Ξ ps)
+    (h : (Θ.substLevels L).rename α₁ = (Θ.substLevels L).rename α₂) :
+    Θ.rename α₁ = Θ.rename α₂ :=
+  Telescope.rename_eq_of_reflects (θ := fun x => Var.eta x) (Subst.Reflects.eta fun _ h => h) Θ
+    (by rw [Telescope.subst_id_of (fun _ => rfl)]; exact h)
+
 /-- The renaming of the empty scope. -/
 def Ren.ofEmpty {Γ : Scope} : Ren Γ [] := fun x => nomatch x
 
