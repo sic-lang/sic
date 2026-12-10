@@ -134,6 +134,11 @@ inductive CoindBranch.Of {Γ : Scope} {ps : List Parameter} (ctx : Context k (Γ
   /-- The two telescopes differ. -/
   | differ (h : Θ₁ ≠ Θ₂) : CoindBranch.Of ctx Θ₁ Θ₂ κs (ctx.coindDiffer Θ₁ Θ₂ κs)
 
+/-- The branch `cb` at the levels `ls'`, whose context only changes. -/
+def CoindBranch.substLevels {k' : Nat} {Γ : Scope} {n : Nat} (cb : CoindBranch k Γ n)
+    (ls' : Fin k → Level k') : CoindBranch k' Γ n :=
+  ⟨cb.scope, cb.ctx.substLevels ls', cb.arity, cb.ren, cb.emb₁, cb.emb₂⟩
+
 /-! ## Types of a Branch
 
 In the context `Γ_ji`, the branch of a destructor whose result is the same at the two terms proves
