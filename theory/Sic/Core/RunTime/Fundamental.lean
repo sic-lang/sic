@@ -37,6 +37,9 @@ subterms, at the usages that the inversion gives them, and from the meaning of t
 the soundness gives, then by the subsumption `RunValidRen.sub`.
 A proof, which the erasure erases, ignores its usage and concludes by `RunValidRen.proof`, from the
 meaning of its type, a proposition.
+A transport, which the erasure replaces by its term, concludes by `RunValidRen.transp`, from the
+validity at run time of its term and from the meaning of its proof, which makes the motive at the
+two terms of the equality equal types.
 The induction proves the validity at run time in every environment that binds the scope through a
 renaming, `RunValidRen`, since the erasure of a nested result copies the branches of its recursor,
 renamed, under new binders.
@@ -231,8 +234,19 @@ theorem fundamentalIn : FundamentalIn := by
       RunValidRen.proof
         (soundnessIn.hasType hw.distinct hw.liftsInOrder hι (.equality hA ht ht) ρ) rfl
   case hasType_transp =>
-    exact fun hA ht₁ ht₂ hC ht hu hA_ih ht₁_ih ht₂_ih hC_ih ht_ih hu_ih => fun hw hι hP hU =>
-      (Usage.inv_transp hU rfl).elim
+    intro sig k Γ ctx s l κ A t₁ t₂ t u C hA ht₁ ht₂ hC ht hu hA_ih ht₁_ih ht₂_ih hC_ih ht_ih hu_ih
+      ι P sigM hΓ γ hw hι hP hU
+    exact fun ρ => by
+      obtain ⟨δ, hγ, -, -, -, -, -, huU⟩ := Usage.inv_transp hU rfl
+      have hur := hu_ih (hΓ := hΓ) hw hι hP huU ρ
+      have hA' := soundnessIn.hasType hw.distinct hw.liftsInOrder hι hA ρ
+      have ht₁' := soundnessIn.hasType hw.distinct hw.liftsInOrder hι ht₁ ρ
+      have ht₂' := soundnessIn.hasType hw.distinct hw.liftsInOrder hι ht₂ ρ
+      have hC' := soundnessIn.hasType hw.distinct hw.liftsInOrder hι hC ρ
+      have ht' := soundnessIn.hasType hw.distinct hw.liftsInOrder hι ht ρ
+      have hu' := soundnessIn.hasType hw.distinct hw.liftsInOrder hι hu ρ
+      simp only [Term.atLevels, Term.substLevels_subst₀_single] at hur hA' hC' ht' hu' ⊢
+      exact RunValidRen.sub hγ (RunValidRen.transp hA' ht₁' ht₂' hC' ht' hu' hur)
   case hasType_propExt =>
     refine fun hA hB ht hu hA_ih hB_ih ht_ih hu_ih => fun hw hι hP hU => ?_
     exact fun ρ =>

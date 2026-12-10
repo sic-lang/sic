@@ -329,6 +329,48 @@ where
       · have := GradeVector.subst_le Ψ hδm
         rw [GradeVector.subst_smul] at this
         exact this
+    | .equality hA ht hu, _, hθ => by
+      have ihA := usage hA (Mode.Bounds.zero _ _) hθ
+      have iht := usage ht (Mode.Bounds.zero _ _) hθ
+      have ihu := usage hu (Mode.Bounds.zero _ _) hθ
+      rw [GradeVector.subst_zero] at ihA iht ihu ⊢
+      exact .equality ihA iht ihu
+    | .reflProof hA ht, _, hθ => by
+      have ihA := usage hA (Mode.Bounds.zero _ _) hθ
+      have iht := usage ht (Mode.Bounds.zero _ _) hθ
+      rw [GradeVector.subst_zero] at ihA iht ⊢
+      exact .reflProof ihA iht
+    | .transp hA ht₁ ht₂ hC ht hu, hb, hθ => by
+      have ihA := usage hA (Mode.Bounds.zero _ _) hθ
+      have iht₁ := usage ht₁ (Mode.Bounds.zero _ _) hθ
+      have iht₂ := usage ht₂ (Mode.Bounds.zero _ _) hθ
+      have ihC := usage hC (Mode.Bounds.zero _ _) (Subst.Uses.liftN 1 hθ)
+      have iht := usage ht (Mode.Bounds.zero _ _) hθ
+      rw [GradeVector.subst_zero] at ihA iht₁ iht₂ ihC iht
+      exact .transp ihA iht₁ iht₂ ihC iht (usage hu hb hθ)
+    | .propExt hA hB ht hu, _, hθ => by
+      have ihA := usage hA (Mode.Bounds.zero _ _) hθ
+      have ihB := usage hB (Mode.Bounds.zero _ _) hθ
+      have iht := usage ht (Mode.Bounds.zero _ _) (Subst.Uses.liftN 1 hθ)
+      have ihu := usage hu (Mode.Bounds.zero _ _) (Subst.Uses.liftN 1 hθ)
+      rw [GradeVector.subst_zero] at ihA ihB iht ihu ⊢
+      exact .propExt ihA ihB iht ihu
+    | .coind has ht₁ ht₂ hAs ht hgs, _, hθ => by
+      have ihas := usageInstanceArgs has (Mode.Bounds.zero _ _) hθ
+      have iht₁ := usage ht₁ (Mode.Bounds.zero _ _) hθ
+      have iht₂ := usage ht₂ (Mode.Bounds.zero _ _) hθ
+      have iht := usage ht (Mode.Bounds.zero _ _) hθ
+      rw [GradeVector.subst_zero] at ihas iht₁ iht₂ iht ⊢
+      refine .coind ihas iht₁ iht₂ (fun j A hA' => ?_) iht (fun i n m' a g hg => ?_)
+      · obtain ⟨A₀, hA₀, rfl⟩ := Terms.get_subst_inv _ hA'
+        have ih := usage (hAs j A₀ hA₀) (Mode.Bounds.zero _ _) (Subst.Uses.liftN 2 hθ)
+        rw [GradeVector.subst_zero] at ih
+        exact ih
+      · obtain ⟨g₀, hg₀, rfl⟩ := DestructorBranches.get_subst_inv _ hg
+        have ih := usage (hgs i n m' a g₀ hg₀) (Mode.Bounds.zero _ _)
+          (Subst.Uses.liftN _ (Subst.Uses.liftN _ (Subst.Uses.liftN _ hθ)))
+        rw [GradeVector.subst_zero] at ih
+        exact ih
     | .sub h hle, hb, hθ => .sub (usage h (hb.le hle) hθ) (GradeVector.subst_le Ψ hle)
   usageArgs {sig : Signature} {k : Nat} {Γ Δ : Scope} {θ : Subst k Γ Δ}
       {Ψ : Fin Δ.length → GradeVector Γ.length} {μ : Fin Δ.length → Mode} {ps : List Parameter}

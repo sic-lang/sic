@@ -431,6 +431,48 @@ where
       · have := GradeVector.rename_commutes.rename_le α hδm
         rw [GradeVector.rename_commutes.rename_smul] at this
         exact this
+    | .equality hA ht hu, hθ => by
+      have ihA := usage hA hθ
+      have iht := usage ht hθ
+      have ihu := usage hu hθ
+      simp only [GradeVector.rename_commutes.rename_zero] at ihA iht ihu ⊢
+      exact .equality ihA iht ihu
+    | .reflProof hA ht, hθ => by
+      have ihA := usage hA hθ
+      have iht := usage ht hθ
+      simp only [GradeVector.rename_commutes.rename_zero] at ihA iht ⊢
+      exact .reflProof ihA iht
+    | .transp hA ht₁ ht₂ hC ht hu, hθ => by
+      have ihA := usage hA hθ
+      have iht₁ := usage ht₁ hθ
+      have iht₂ := usage ht₂ hθ
+      have ihC := usage hC (Subst.liftN_eta_of 1 hθ)
+      have iht := usage ht hθ
+      simp only [GradeVector.rename_commutes.rename_zero] at ihA iht₁ iht₂ ihC iht
+      exact .transp ihA iht₁ iht₂ ihC iht (usage hu hθ)
+    | .propExt hA hB ht hu, hθ => by
+      have ihA := usage hA hθ
+      have ihB := usage hB hθ
+      have iht := usage ht (Subst.liftN_eta_of 1 hθ)
+      have ihu := usage hu (Subst.liftN_eta_of 1 hθ)
+      simp only [GradeVector.rename_commutes.rename_zero] at ihA ihB iht ihu ⊢
+      exact .propExt ihA ihB iht ihu
+    | .coind has ht₁ ht₂ hAs ht hgs, hθ => by
+      have ihas := usageInstanceArgs has hθ
+      have iht₁ := usage ht₁ hθ
+      have iht₂ := usage ht₂ hθ
+      have iht := usage ht hθ
+      simp only [GradeVector.rename_commutes.rename_zero] at ihas iht₁ iht₂ iht ⊢
+      refine .coind ihas iht₁ iht₂ (fun j A hA' => ?_) iht (fun i n m' a g hg => ?_)
+      · obtain ⟨A₀, hA₀, rfl⟩ := Terms.get_subst_inv _ hA'
+        have ih := usage (hAs j A₀ hA₀) (Subst.liftN_eta_of 2 hθ)
+        simp only [GradeVector.rename_commutes.rename_zero] at ih
+        exact ih
+      · obtain ⟨g₀, hg₀, rfl⟩ := DestructorBranches.get_subst_inv _ hg
+        have ih := usage (hgs i n m' a g₀ hg₀)
+          (Subst.liftN_eta_of _ (Subst.liftN_eta_of _ (Subst.liftN_eta_of _ hθ)))
+        simp only [GradeVector.rename_commutes.rename_zero] at ih
+        exact ih
     | .sub h hle, hθ => .sub (usage h hθ) (GradeVector.rename_commutes.rename_le α hle)
   usageArgs {sig : Signature} {k : Nat} {Γ Δ : Scope} {θ : Subst k Γ Δ} {α : Ren Γ Δ}
       {ps : List Parameter} {γ : GradeVector Δ.length} {m : Mode} {ts : Args k Δ ps} :

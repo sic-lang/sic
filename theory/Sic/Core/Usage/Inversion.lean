@@ -44,7 +44,9 @@ theorem Usage.inv_var {sig : Signature} {k : Nat} {Γ : Scope} {e : Scope.Entry}
     have ⟨δ, hδ, hts⟩ := Usage.inv_var h he
     ⟨δ, (Sic.Math.Vector.preorder Grade.modality).trans hle hδ, hts⟩
   | _, _, .const .., he | _, _, .sort, he | _, _, .inst .., he | _, _, .ctor .., he
-  | _, _, .recursor .., he | _, _, .obs .., he | _, _, .corec .., he => nomatch he
+  | _, _, .recursor .., he | _, _, .obs .., he | _, _, .corec .., he
+  | _, _, .equality .., he | _, _, .reflProof .., he | _, _, .transp .., he
+  | _, _, .propExt .., he | _, _, .coind .., he => nomatch he
 
 /-- ADE: [`inv-usage-defn`][ADE], in `Graded/Usage/Inversion.agda`. -/
 theorem Usage.inv_const {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope} {f : Name}
@@ -61,7 +63,9 @@ theorem Usage.inv_const {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Sc
     have ⟨hγ, hm⟩ := Usage.inv_const hd h h' he
     ⟨(Sic.Math.Vector.preorder Grade.modality).trans hle hγ, hm⟩
   | _, _, .var .., he | _, _, .sort, he | _, _, .inst .., he | _, _, .ctor .., he
-  | _, _, .recursor .., he | _, _, .obs .., he | _, _, .corec .., he => nomatch he
+  | _, _, .recursor .., he | _, _, .obs .., he | _, _, .corec .., he
+  | _, _, .equality .., he | _, _, .reflProof .., he | _, _, .transp .., he
+  | _, _, .propExt .., he | _, _, .coind .., he => nomatch he
 
 /-! ## Declared Types
 
@@ -92,7 +96,9 @@ theorem Usage.inv_ctor {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Sco
     have ⟨γ', hγ, hts⟩ := Usage.inv_ctor hd h hc hqp h' he
     ⟨γ', (Sic.Math.Vector.preorder Grade.modality).trans hle hγ, hts⟩
   | _, _, .var .., he | _, _, .const .., he | _, _, .sort, he | _, _, .inst .., he
-  | _, _, .recursor .., he | _, _, .obs .., he | _, _, .corec .., he => nomatch he
+  | _, _, .recursor .., he | _, _, .obs .., he | _, _, .corec .., he
+  | _, _, .equality .., he | _, _, .reflProof .., he | _, _, .transp .., he
+  | _, _, .propExt .., he | _, _, .coind .., he => nomatch he
 
 /-- ADE: [`inv-usage-app`][ADE], in `Graded/Usage/Inversion.agda`.
 
@@ -124,7 +130,9 @@ theorem Usage.inv_obs {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scop
     have ⟨γ', δ, hγ, ht, hbs, hm⟩ := Usage.inv_obs hd h hqp hpos h' he
     ⟨γ', δ, (Sic.Math.Vector.preorder Grade.modality).trans hle hγ, ht, hbs, hm⟩
   | _, _, .var .., he | _, _, .const .., he | _, _, .sort, he | _, _, .inst .., he
-  | _, _, .ctor .., he | _, _, .recursor .., he | _, _, .corec .., he => nomatch he
+  | _, _, .ctor .., he | _, _, .recursor .., he | _, _, .corec .., he
+  | _, _, .equality .., he | _, _, .reflProof .., he | _, _, .transp .., he
+  | _, _, .propExt .., he | _, _, .coind .., he => nomatch he
 
 /-- ADE: [`inv-usage-natrec-no-nr`][ADE], in `Graded/Usage/Inversion.agda`.
 
@@ -191,7 +199,9 @@ theorem Usage.inv_recursor {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ :
     ⟨γ', χ, δs, gs, πs, (Sic.Math.Vector.preorder Grade.modality).trans hle hγ, hC, ht, hR, hu, hg,
       hχ, hr, hprop, hus'⟩
   | _, _, .var .., he | _, _, .const .., he | _, _, .sort, he | _, _, .inst .., he
-  | _, _, .ctor .., he | _, _, .obs .., he | _, _, .corec .., he => nomatch he
+  | _, _, .ctor .., he | _, _, .obs .., he | _, _, .corec .., he
+  | _, _, .equality .., he | _, _, .reflProof .., he | _, _, .transp .., he
+  | _, _, .propExt .., he | _, _, .coind .., he => nomatch he
 
 theorem Usage.inv_corec {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope}
     {decl : TypeDeclaration} {D : Name}
@@ -243,19 +253,32 @@ theorem Usage.inv_corec {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Sc
     have ⟨γ', δ, δs, hγ, hSu, hss, hgu, hδ, hδr⟩ := Usage.inv_corec hd h hqp hh hS h₁ he
     ⟨γ', δ, δs, (Sic.Math.Vector.preorder Grade.modality).trans hle hγ, hSu, hss, hgu, hδ, hδr⟩
   | _, _, .var .., he | _, _, .const .., he | _, _, .sort, he | _, _, .inst .., he
-  | _, _, .ctor .., he | _, _, .recursor .., he | _, _, .obs .., he => nomatch he
+  | _, _, .ctor .., he | _, _, .recursor .., he | _, _, .obs .., he
+  | _, _, .equality .., he | _, _, .reflProof .., he | _, _, .transp .., he
+  | _, _, .propExt .., he | _, _, .coind .., he => nomatch he
 
 /-! ## Transports
 
-A transport has no usage, since no rule of usage concludes it. -/
+A transport uses the variables as its term, and checks its other parts in the mode `00ᵐ`, as its
+rule allows. -/
 
+/-- ADE: [`inv-usage-J`][ADE], in `Graded/Usage/Inversion.agda`. -/
 theorem Usage.inv_transp {sig : Signature} {k : Nat} {Γ : Scope} {A t₁ t₂ : Term k Γ}
     {C : Term k (Γ.extend 1)} {κ : Universe k} {t u : Term k Γ} {m : Mode} :
-    ∀ {γ : GradeVector Γ.length} {v : Term k Γ}, Usage sig γ m v → v = .transp A t₁ t₂ C κ t u →
-      False
-  | _, _, .sub h _, he => Usage.inv_transp h he
+    ∀ {γ : GradeVector Γ.length} {v : Term k Γ}, Usage sig γ m v →
+      v = .transp A t₁ t₂ C κ t u →
+      ∃ δ, γ ≤ᶜ δ ∧ Usage sig 𝟘ᶜ .zeroZero A ∧ Usage sig 𝟘ᶜ .zeroZero t₁ ∧
+        Usage sig 𝟘ᶜ .zeroZero t₂ ∧ Usage sig 𝟘ᶜ .zeroZero C ∧ Usage sig 𝟘ᶜ .zeroZero t ∧
+        Usage sig δ m u
+  | _, _, .transp hA ht₁ ht₂ hC ht hu, he => by
+    cases he
+    exact ⟨_, (Sic.Math.Vector.preorder Grade.modality).refl _, hA, ht₁, ht₂, hC, ht, hu⟩
+  | _, _, .sub h hle, he =>
+    have ⟨δ, hδ, hA, ht₁, ht₂, hC, ht, hu⟩ := Usage.inv_transp h he
+    ⟨δ, (Sic.Math.Vector.preorder Grade.modality).trans hle hδ, hA, ht₁, ht₂, hC, ht, hu⟩
   | _, _, .var .., he | _, _, .const .., he | _, _, .sort, he | _, _, .inst .., he
-  | _, _, .ctor .., he | _, _, .recursor .., he | _, _, .obs .., he | _, _, .corec .., he =>
-    nomatch he
+  | _, _, .ctor .., he | _, _, .recursor .., he | _, _, .obs .., he | _, _, .corec .., he
+  | _, _, .equality .., he | _, _, .reflProof .., he | _, _, .propExt .., he
+  | _, _, .coind .., he => nomatch he
 
 end Sic.Core

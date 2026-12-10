@@ -542,6 +542,11 @@ theorem Usage.erase_usage {sig : Signature} (hd : sig.Distinct) (hord : sig.Lift
           exact MultiplicityVector.le_trans h₂ (MultiplicityVector.add_le_add'
             (MultiplicityVector.smul_le_of_not_erased hpS _)
             (MultiplicityVector.smul_le_of_not_erased hpS _))
+  | .equality .. | .reflProof .. | .propExt .. | .coind .. => by
+    simp only [Term.erase]
+    rw [GradeVector.run_commutes.run_zero]
+    exact .erased
+  | .transp (u := u) _ _ _ _ _ hu => Usage.erase_usage (t := u) hd hord hΓ hm hu
   | .sub h hle =>
     .sub (Usage.erase_usage hd hord hΓ hm h) (GradeVector.run_commutes.run_le hle)
 
