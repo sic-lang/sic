@@ -241,14 +241,21 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
       Usage sig ((r ·ᶜ γ) +ᶜ δ) m (.corec r D qs ls ps as ss.terms Ss gs)
   /-- An equality, a type, which every erasure removes, uses no variable, in every mode: its type
   and its two terms are checked in the mode `00ᵐ`, as the arguments of an instance are.
-  RFC: `\sim_{▶}` -/
+  Its counterpart in ADE applies only under their option `Id-erased`, which erases every part of
+  the identity types, as Sic always does.
+  RFC: `\sim_{▶}`
+
+  ADE: [`Id₀ₘ`][ADE], in `Graded/Usage.agda`. -/
   | equality {k : Nat} {Γ : Scope} {s : Quality} {l : Level k} {A t u : Term k Γ} {m : Mode}
       (hA : Usage sig 𝟘ᶜ .zeroZero A) (ht : Usage sig 𝟘ᶜ .zeroZero t)
       (hu : Usage sig 𝟘ᶜ .zeroZero u) :
       Usage sig 𝟘ᶜ m (.equality s l A t u)
   /-- A proof by reflexivity, absent at run time as every proof, uses no variable, in every mode:
   its type and its term are checked in the mode `00ᵐ`.
-  RFC: `\mathsf{refl}_{\sim▶}` -/
+  Its counterpart in ADE carries neither a type nor a term, so that it has no premise.
+  RFC: `\mathsf{refl}_{\sim▶}`
+
+  ADE: [`rflₘ`][ADE], in `Graded/Usage.agda`. -/
   | reflProof {k : Nat} {Γ : Scope} {s : Quality} {l : Level k} {A t : Term k Γ} {m : Mode}
       (hA : Usage sig 𝟘ᶜ .zeroZero A) (ht : Usage sig 𝟘ᶜ .zeroZero t) :
       Usage sig 𝟘ᶜ m (.refl s l A t)
@@ -256,7 +263,12 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
   erases to the erasure of `u`.
   The type and the two terms of the equality, the motive and the proof, which every erasure
   removes, are checked in the mode `00ᵐ`.
-  RFC: `\mathsf{transp}_{▶}` -/
+  Its counterpart in ADE applies only when their option `erased-matches-for-J` is `all`, which
+  erases every part but the transported term, as Sic always does, and its motive also binds the
+  proof.
+  RFC: `\mathsf{transp}_{▶}`
+
+  ADE: [`J₀ₘ₂`][ADE], in `Graded/Usage.agda`. -/
   | transp {k : Nat} {Γ : Scope} {A t₁ t₂ t u : Term k Γ} {C : Term k (Γ.extend 1)}
       {κ : Universe k} {m : Mode} {γ : GradeVector Γ.length}
       (hA : Usage sig 𝟘ᶜ .zeroZero A) (ht₁ : Usage sig 𝟘ᶜ .zeroZero t₁)
