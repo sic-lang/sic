@@ -253,25 +253,6 @@ theorem ValidRecursorPremises.atLevels {sig : Signature} {ι : Interpretation} {
     exact hCv
   branches i j T' con hi := let ⟨_, hu⟩ := hus i j T' con hi; ⟨_, Branches.get_substLevels_of _ hu⟩
 
-theorem Constructor.ResultTypes.substLevels_ofTypeDeclarations {sig sig' : Signature}
-    {v : Lifting.Variables} {j g k' k k'' nv : Nat} {Γ Ξ : Scope}
-    {c : Constructor j g k' (Ξ.extend nv)}
-    {I : Instance j g} {names : List Name} {qs : List Quality} {ls : List (Level k)}
-    {gs : List Grade} {Θ' : Telescope k Γ (List.replicate nv ⟨.zero, .zero⟩)}
-    {as' as₀ : InstanceArgs k Γ (Ξ.extend nv)} {κ : Universe k} {Cs' : Motives k Γ}
-    {ps' : List Parameter} {hl : ls.length = k'} {χ : Grade}
-    {R : Telescope k (Γ.extend (c.params I).length) ps'} {πs : List Grade}
-    (hs : ∀ decl, Entry.typeDeclaration decl ∈ sig → Entry.typeDeclaration decl ∈ sig')
-    (ls' : Fin k → Level k'')
-    (h : Constructor.ResultTypes sig v c I names (ls.getFin hl) as₀
-      (Lifting.ofMotives names qs ls gs Θ' as' κ.level χ Cs') R πs) :
-    Constructor.ResultTypes sig' v c I names
-      ((ls.map (Level.subst ls')).getFin ((List.length_map _).trans hl)) (as₀.substLevels ls')
-      (Lifting.ofMotives names qs (ls.map (Level.subst ls')) gs (Θ'.substLevels ls')
-        (as'.substLevels ls') (κ.substLevels ls').level χ (Cs'.substLevels ls'))
-      (R.substLevels ls') πs :=
-  Terms.ResultTypes.ofTypeDeclarations hs (Constructor.ResultTypes.substLevels_ofMotives _ h)
-
 theorem Constructor.ResultTypes.substLevels_motivesLifting {sig sig' : Signature}
     {v : Lifting.Variables} {decl : TypeDeclaration} {k k'' : Nat} {Γ : Scope}
     {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
@@ -292,11 +273,9 @@ theorem Constructor.ResultTypes.substLevels_motivesLifting {sig sig' : Signature
         ((List.length_map _).trans hl) (as.substLevels ls') (κ.substLevels ls').level χ
         (Cs.substLevels ls'))
       (R.substLevels ls') πs := by
-  have h' := Constructor.ResultTypes.substLevels_ofTypeDeclarations hs ls' h
-  unfold TypeDeclaration.motivesLifting
+  have h' := Terms.ResultTypes.ofTypeDeclarations hs (h.substLevels ls')
+  rw [TypeDeclaration.motivesLifting_substLevels, ← Level.getFin_map_subst ls' ls hl] at h'
   rw [← InstanceArgs.boundVarying_substLevels]
-  rw [TypeDeclaration.varyingTelescope_substLevels, Motives.substLevels_rename,
-    ← Level.getFin_map_subst ls' ls hl] at h'
   exact h'
 
 theorem Constructor.ResultTypes.forall_substLevels_ofTypeDeclarations {sig sig' : Signature}
