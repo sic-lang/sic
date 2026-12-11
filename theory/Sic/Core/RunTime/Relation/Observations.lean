@@ -1,6 +1,7 @@
 module
 
 public import Sic.Core.RunTime.Relation
+import Sic.Core.Erasure.Renaming
 import Sic.Core.Meaning.Judgments
 import Sic.Core.Meaning.Uniqueness
 import Sic.Core.RunTime.Monotonicity

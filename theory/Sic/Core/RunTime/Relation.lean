@@ -1,6 +1,7 @@
 module
 
 public import Sic.Core.Meaning
+import Sic.Core.Erasure.Renaming
 
 /-!
 # Relation of Run Time

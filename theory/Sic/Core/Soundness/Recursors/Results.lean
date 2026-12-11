@@ -4,9 +4,9 @@ public import Sic.Core.Soundness.DeclaredTypes
 public import Sic.Core.Soundness.Recursors.Nested
 import Sic.Core.Meaning.Judgments
 import Sic.Core.Meaning.Uniqueness.Per
-import Sic.Core.Soundness.Nesting.Positions
 import Sic.Core.Results.Substitution
 import Sic.Core.Soundness.Closed
+import Sic.Core.Soundness.Nesting.Positions
 import Sic.Core.Soundness.Substitution
 
 /-!

@@ -1,7 +1,7 @@
 module
 
-public import Sic.Core.Erasure.Renaming
 public import Sic.Core.Erasure.Usage
+import Sic.Core.Erasure.Renaming
 
 /-!
 # Usage of the Renamed Terms of the Target Language

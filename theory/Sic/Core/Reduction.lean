@@ -5,7 +5,6 @@ public import Sic.Core.Results
 public import Sic.Core.Substitution.Levels
 import Sic.Core.Results.Functionality
 import Sic.Core.Syntax.Signature
-import Sic.Core.Syntax.Terms
 
 /-!
 # Reduction

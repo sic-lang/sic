@@ -7,7 +7,6 @@ import Sic.Core.Lifting.Functionality
 import Sic.Core.Lifting.Observations
 import Sic.Core.Results.Substitution
 import Sic.Core.Syntax.Signature
-import Sic.Core.Syntax.Terms
 
 /-!
 # Existence of the Recursive Results

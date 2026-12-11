@@ -4,6 +4,7 @@ public import Sic.Core.RunTime.Relation.Recursors.Constructor
 public import Sic.Core.RunTime.Relation.Recursors.Nested
 public import Sic.Core.RunTime.Relation.Recursors.Skeleton
 import Sic.Core.Erasure.Fields
+import Sic.Core.Erasure.Renaming
 import Sic.Core.Meaning.Judgments
 import Sic.Core.Meaning.Uniqueness
 import Sic.Core.RunTime.Relation.Data
@@ -14,9 +15,7 @@ import Sic.Core.RunTime.Subsumption
 import Sic.Core.Shape.Results.Factor
 import Sic.Core.Shape.Results.Fields
 import Sic.Core.Soundness.Closed
-import Sic.Core.Soundness.DeclaredTypes
 import Sic.Core.Soundness.Recursors
-import Sic.Core.Soundness.Recursors.Results
 
 /-!
 # Run Time of the Recursors

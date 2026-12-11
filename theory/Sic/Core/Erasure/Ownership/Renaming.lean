@@ -1,7 +1,7 @@
 module
 
 public import Sic.Core.Erasure.Ownership
-public import Sic.Core.Erasure.Renaming
+import Sic.Core.Erasure.Renaming
 
 /-!
 # Ownership of the Renamed Terms of the Target Language

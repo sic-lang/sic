@@ -3,7 +3,6 @@ module
 public import Sic.Core.Results
 import Sic.Core.Lifting.Functionality
 import Sic.Core.Syntax.Signature
-import Sic.Core.Syntax.Terms
 
 /-!
 # Functionality of the Recursive Results

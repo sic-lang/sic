@@ -2,7 +2,6 @@ module
 
 public import Sic.Core.Lifting.Substitution
 public import Sic.Core.Results
-public import Sic.Core.Substitution.Composition
 public import Sic.Core.Substitution.Rules
 import Sic.Core.Substitution.Levels
 

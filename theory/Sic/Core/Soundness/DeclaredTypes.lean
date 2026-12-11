@@ -1,8 +1,8 @@
 module
 
 public import Sic.Core.Meaning.Equality.Properties
-public import Sic.Core.Meaning.RunTime.Properties
 public import Sic.Core.Meaning.Levels.Substitution
+public import Sic.Core.Meaning.RunTime.Properties
 import Sic.Core.Meaning.Exactness
 import Sic.Core.Meaning.Judgments
 import Sic.Core.Meaning.Uniqueness

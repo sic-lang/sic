@@ -1,7 +1,6 @@
 module
 
 public import Sic.Core.Nesting
-public import Sic.Core.Substitution.Composition
 public import Sic.Core.Substitution.Rules
 
 /-!

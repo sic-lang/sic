@@ -1,6 +1,5 @@
 module
 
-public import Sic.Core.Syntax
 public import Sic.Core.Syntax.Terms
 public import Sic.Grading.GradeVector
 

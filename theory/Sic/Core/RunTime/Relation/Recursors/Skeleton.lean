@@ -1,7 +1,6 @@
 module
 
 public import Sic.Core.RunTime.Relation.Recursors.Nested
-public import Sic.Core.Soundness.Recursors.Nested
 import Sic.Core.Meaning.Levels
 import Sic.Core.Meaning.Uniqueness.Per
 import Sic.Core.Soundness.DeclaredTypes

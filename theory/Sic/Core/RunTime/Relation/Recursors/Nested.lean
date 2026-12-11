@@ -1,11 +1,10 @@
 module
 
-public import Sic.Core.Lifting.Extension
 public import Sic.Core.RunTime.Monotonicity
 public import Sic.Core.Shape.Results.Substitution
-public import Sic.Core.Soundness.Corecursors
 public import Sic.Core.Soundness.Recursors.Nested
 public import Sic.Core.Syntax.Signature
+import Sic.Core.Erasure.Renaming
 import Sic.Core.Lifting.Functionality
 import Sic.Core.Lifting.Recursion
 import Sic.Core.Meaning.Equality.Nesting

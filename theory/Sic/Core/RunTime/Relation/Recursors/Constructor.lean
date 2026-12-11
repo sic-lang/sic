@@ -4,7 +4,7 @@ public import Sic.Core.Lifting.Extension
 public import Sic.Core.RunTime.Relation.Recursors.Results
 public import Sic.Core.Soundness.Recursors.Premises
 import Sic.Core.Erasure.Fields
-import Sic.Core.Meaning.Uniqueness
+import Sic.Core.Erasure.Renaming
 import Sic.Core.Results.Existence
 import Sic.Core.Results.Substitution
 import Sic.Core.RunTime.Monotonicity
@@ -16,10 +16,8 @@ import Sic.Core.RunTime.Subsumption
 import Sic.Core.Shape.Results.Fields
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Recursors
-import Sic.Core.Soundness.Recursors.Results
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Syntax.Signature
-import Sic.Core.Usage.Absence
 
 /-!
 # Constructors at Run Time

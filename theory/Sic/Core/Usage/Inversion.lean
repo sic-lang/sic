@@ -2,7 +2,6 @@ module
 
 public import Sic.Core.Usage
 import Sic.Core.Syntax.Signature
-import Sic.Core.Syntax.Terms
 
 /-!
 # Inversion of the Usage

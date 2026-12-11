@@ -1,7 +1,6 @@
 module
 
 public import Sic.Core.Meaning.RunTime
-public import Sic.Math.Relation
 
 /-!
 # Meaning
