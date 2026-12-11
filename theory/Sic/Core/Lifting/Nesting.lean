@@ -1,7 +1,6 @@
 module
 
 public import Sic.Core.Lifting.Recursion
-import Sic.Core.Substitution.Composition
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature
 

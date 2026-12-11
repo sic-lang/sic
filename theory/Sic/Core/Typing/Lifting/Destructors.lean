@@ -1,10 +1,10 @@
 module
 
 public import Sic.Core.Lifting.Recursion
-import Sic.Core.Lifting.Nesting
-import Sic.Core.Substitution.Nesting
 public import Sic.Core.Typing.Lifting.Types
+import Sic.Core.Lifting.Nesting
 import Sic.Core.Lifting.Substitution
+import Sic.Core.Substitution.Nesting
 import Sic.Core.Typing.Identity
 import Sic.Core.Typing.Levels
 import Sic.Core.Typing.Lifting.Context

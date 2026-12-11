@@ -1,6 +1,5 @@
 module
 
-public import Sic.Core.Nesting.Relation
 public import Sic.Core.RunTime.Relation
 public import Sic.Core.Soundness.DeclaredTypes
 import Sic.Core.Erasure.Renaming

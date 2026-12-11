@@ -8,7 +8,6 @@ public import Sic.Core.Syntax.Signature
 import Sic.Core.Erasure.Renaming
 import Sic.Core.Lifting.Functionality
 import Sic.Core.Lifting.Nesting
-import Sic.Core.Lifting.Recursion
 import Sic.Core.Meaning.Equality.Nesting
 import Sic.Core.Meaning.Levels
 import Sic.Core.Meaning.Levels.Results

@@ -1,6 +1,5 @@
 module
 
-public import Sic.Core.Nesting
 public import Sic.Core.Positivity
 import Sic.Core.Positivity.Substitution
 import Sic.Core.Substitution.Nesting

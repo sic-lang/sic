@@ -5,8 +5,8 @@ public import Sic.Core.Typing.Lifting.Context
 import Sic.Core.Lifting.Functionality
 import Sic.Core.Lifting.Shape
 import Sic.Core.Lifting.Substitution
-import Sic.Core.Typing.Lifting.Destructors
 import Sic.Core.Typing.Freshness
+import Sic.Core.Typing.Lifting.Destructors
 import Sic.Core.Typing.Lifting.Parameters
 import Sic.Core.Typing.Presuppositions
 import Sic.Core.Typing.Signature
