@@ -83,6 +83,12 @@ theorem WfDestructors.mode_of_grade {sig : Signature} {decl : TypeDeclaration}
     · cases hg
       exact hp hq
     · exact hds.mode_of_grade hg hq
+  | _, d' :: _, _, _, _, _, _, .nestedBlock _ _ _ hκ _ _ _ hp hds, hg, hq => by
+    simp only [Destructors.grade, Destructors.grade_rename] at hg
+    split at hg
+    · cases hg
+      exact hp (hκ.1 hq)
+    · exact hds.mode_of_grade hg hq
 
 /-- A destructor that records its result in a sort of propositions has an erased grade, by the
 premise of the formation of each destructor. -/
@@ -119,6 +125,18 @@ theorem WfDestructors.mode_of_resultSort {sig : Signature} {decl : TypeDeclarati
       simp only [he, ↓reduceIte] at hs
       exact hds.mode_of_resultSort hg hs hq
   | _, d' :: _, _, _, _, _, _, .recursive _ _ _ hp hds, hg, hs, hq => by
+    simp only [Destructors.grade, Destructors.grade_rename] at hg
+    simp only [Destructors.resultSort, Destructors.resultSort_rename] at hs
+    split at hg
+    · next he =>
+      cases hg
+      simp only [he, ↓reduceIte] at hs
+      cases hs
+      exact hp hq
+    · next he =>
+      simp only [he, ↓reduceIte] at hs
+      exact hds.mode_of_resultSort hg hs hq
+  | _, d' :: _, _, _, _, _, _, .nestedBlock _ _ _ _ _ _ _ hp hds, hg, hs, hq => by
     simp only [Destructors.grade, Destructors.grade_rename] at hg
     simp only [Destructors.resultSort, Destructors.resultSort_rename] at hs
     split at hg

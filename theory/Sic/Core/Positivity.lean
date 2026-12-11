@@ -1,5 +1,6 @@
 module
 
+public import Sic.Core.Nesting
 public import Sic.Core.Substitution
 
 /-!
@@ -175,13 +176,19 @@ def TypeDeclaration.Positive (decl : TypeDeclaration) (D : Name) (i : Nat) : Pro
 /-- `D ⊕ X ∈ Σ; 𝒟`: the strict positivity of the block `𝒟` in the signature `Σ` reads that the type
 `D` is strictly positive in its parameter at the position `i`: a type of the block declares it, for
 its recursive fields and destructors, or a codata type of the signature does, none of whose
-destructors is recursive, at any instance, below which the types of a block may be nested.
+destructors is recursive or nested, at any instance, below which the types of a block may be nested.
 RFC: `\in_{\oplus\mathcal{D}}` -/
 def Signature.PositiveIn (sig : Signature) (decl : TypeDeclaration) (D : Name) (i : Nat) : Prop :=
   decl.Positive D i ∨
     ∃ (decl' : TypeDeclaration) (T : CodataType decl'.sorts decl'.grades decl'.levels decl'.scope),
-      sig.HasCodataType D decl' T ∧ T.positive i ∧
-        ∀ I, ∀ r ∈ (T.body I).recursion decl'.names, r = none
+      sig.HasCodataType D decl' T ∧ T.positive i ∧ ∀ I, (T.body I).Plain decl'.names
+
+/-- The declared type `D` of the signature has a map at its parameter at the position `i`, through
+which a destructor may nest the types of its block: a codata type strictly positive in it, none of
+whose destructors is recursive or nested, at any instance. -/
+def Signature.HasMapAt (sig : Signature) (D : Name) (i : Nat) : Prop :=
+  ∃ (decl' : TypeDeclaration) (T : CodataType decl'.sorts decl'.grades decl'.levels decl'.scope),
+    sig.HasCodataType D decl' T ∧ T.positive i ∧ ∀ I, (T.body I).Plain decl'.names
 
 /-! ## Monotonicity
 
@@ -213,5 +220,10 @@ theorem Signature.PositiveIn.mono {sig sig' : Signature} (hs : sig ⊆ sig')
     {decl : TypeDeclaration} {D : Name} {i : Nat} (h : sig.PositiveIn decl D i) :
     sig'.PositiveIn decl D i :=
   h.imp_right fun ⟨decl', T, hT, hp, hr⟩ => ⟨decl', T, ⟨hs hT.1, hT.2⟩, hp, hr⟩
+
+theorem Signature.HasMapAt.mono {sig sig' : Signature} (hs : sig ⊆ sig') {D : Name} {i : Nat}
+    (h : sig.HasMapAt D i) : sig'.HasMapAt D i :=
+  let ⟨decl', T, hT, hp, hr⟩ := h
+  ⟨decl', T, ⟨hs hT.1, hT.2⟩, hp, hr⟩
 
 end Sic.Core

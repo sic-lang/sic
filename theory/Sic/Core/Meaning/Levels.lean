@@ -538,7 +538,7 @@ theorem UnivRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
           ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩,
           DesRel.rel_levelEquiv hd ih (hS _ Family.gfp_respects T hT ls' hl' as' hA) _ _ _
             (hS Y hY T hT ls' hl' as' hA)
-            (fun _ => Option.rel_map (fun D A _ _ _ _ h ht hu A' hA => by
+            (fun _ => Nest.map_rel₃ (fun D A _ _ _ _ h ht hu A' hA => by
               obtain ⟨v₁, w₁, hc₁, hc₂, hX⟩ := h A' hA
               obtain ⟨v₂, hc₁', hv₂⟩ := Computes.levelEquiv hd.interpret hc₁ ht
               obtain ⟨w₂, hc₂', hw₂⟩ := Computes.levelEquiv hd.interpret hc₂ hu
@@ -606,11 +606,11 @@ theorem NestRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
     | direct hr =>
       cases h' with
       | direct _ => exact hr _ _ _ _ _ h ht hu
-  | .codata hD _ _ hA _ hκ _ _ _ hS, _, _, _, h', hR, h, ht, hu => by
+  | .codata hD _ _ hA _ _ hκ _ _ _ hS, _, _, _, h', hR, h, ht, hu => by
     cases hR with
     | inst hνs =>
       cases h' with
-      | codata hD' _ _ hA' _ _ _ _ _ hS' =>
+      | codata hD' _ _ hA' _ _ _ _ _ _ hS' =>
         subst hA
         obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique hD hD' hA'
         obtain ⟨v₁, w₁, hc₁, hc₂, o₁, o₂, ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩,
@@ -629,19 +629,19 @@ theorem NestRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
                 (.corec _ _ _ _ hl₁ has₁ ‹_› ‹_› ‹_›)) (Terms.LevelEquiv.refl _)
             · exact .obs _ _ _ d hl₂ (has₂.rename _) (Term.LevelEquiv.rename _
                 (.corec _ _ _ _ hl₂ has₂ ‹_› ‹_› ‹_›)) (Terms.LevelEquiv.refl _)
-      | codataProp hD' _ _ hA' hκ' =>
+      | codataProp hD' _ _ hA' _ hκ' =>
         subst hA
         obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique hD hD' hA'
         exact nomatch hκ.symm.trans hκ'
-  | .codataProp hD _ _ hA hκ _ _ _ hS, _, _, _, h', hR, h, ht, hu => by
+  | .codataProp hD _ _ hA _ hκ _ _ _ hS, _, _, _, h', hR, h, ht, hu => by
     cases hR with
     | inst hνs =>
       cases h' with
-      | codata hD' _ _ hA' _ hκ' =>
+      | codata hD' _ _ hA' _ _ hκ' =>
         subst hA
         obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique hD hD' hA'
         exact nomatch hκ.symm.trans hκ'
-      | codataProp hD' _ _ hA' _ _ _ _ hS' =>
+      | codataProp hD' _ _ hA' _ _ _ _ _ hS' =>
         subst hA
         obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique hD hD' hA'
         obtain ⟨o, ho⟩ := h
@@ -705,12 +705,12 @@ termination_by structural h _ _ _ _ _ _ _ _ => h
 
 theorem DesRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant) {s₁ : Quality}
-    {rs₁ : Nat → Option NestLeaf} {Γ : Scope} {ns : List Name} {ds : Destructors 0 Γ ns}
+    {rs₁ : Nat → Nest NestLeaf} {Γ : Scope} {ns : List Name} {ds : Destructors 0 Γ ns}
     {θ : Subst 0 [] Γ} {S₁ : ObsRel} {o₁ o₂ o₁' o₂' : Observations} :
     DesRel sig ι n (fun m _ => levelRel sig ι m) s₁ rs₁ ds @θ S₁ →
-      ∀ (s₂ : Quality) (rs₂ : Nat → Option NestLeaf) (S₂ : ObsRel),
+      ∀ (s₂ : Quality) (rs₂ : Nat → Nest NestLeaf) (S₂ : ObsRel),
         DesRel sig ι n (fun m _ => levelRel sig ι m) s₂ rs₂ ds @θ S₂ →
-        (∀ i, Option.Rel (fun R₁ R₂ => ∀ A t u t' u', R₁ A t u → Term.LevelEquiv t t' →
+        (∀ i, Nest.Rel (fun R₁ R₂ => ∀ A t u t' u', R₁ A t u → Term.LevelEquiv t t' →
           Term.LevelEquiv u u' → R₂ A t' u') (rs₁ i) (rs₂ i)) →
         S₁ o₁ o₂ → (∀ d ps, Term.LevelEquiv (o₁ d ps) (o₁' d ps)) →
         (∀ d ps, Term.LevelEquiv (o₂ d ps) (o₂' d ps)) → S₂ o₁' o₂'
@@ -737,14 +737,16 @@ theorem DesRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
           (DesRel.rel_levelEquiv hd ih (hG _ hff) _ _ _ (hG' _ ((hEE _ _).1 hff))
             (fun i => hR (i + 1)) h₂ e₁ e₂)⟩
     | recursive hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
+    | nested hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
   | .recursive (d := d) (ps := ps) hrs hΘ _ hF _ _ hG, _, _, _, h', hR, ⟨h₁, h₂⟩, e₁, e₂ => by
     cases h' with
     | cons _ _ _ _ _ _ _ _ _ hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
+    | nested hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
     | recursive hrs' hΘ' _ hF' _ _ hG' =>
       have h0 := hR 0
       rw [hrs, hrs'] at h0
       cases h0 with
-      | some hr =>
+      | direct hr =>
         have hp := levelRel_isPer_lt (ι := ι) hd n
         have hSp := TelRel.isPer hd hp (fun _ => .plain) hΘ
         have hSS := TelRel.unique hd hp hΘ _ _ hΘ'
@@ -756,6 +758,22 @@ theorem DesRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
               ((e₂ d ps).subst (Subst.LevelEquiv.refl _))),
           DesRel.rel_levelEquiv hd ih (hG (.sort ⟨.type, .zero⟩)) _ _ _
             (hG' (.sort ⟨.type, .zero⟩)) (fun i => hR (i + 1)) h₂ e₁ e₂⟩
+  | .nested (d := d) (ps := ps) hrs hΘ _ hF _ _ hG, _, _, _, h', hR, ⟨h₁, h₂⟩, e₁, e₂ => by
+    cases h' with
+    | cons _ _ _ _ _ _ _ _ _ hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
+    | recursive hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
+    | nested hrs' hΘ' _ hF' _ _ hG' =>
+      have hp := levelRel_isPer_lt (ι := ι) hd n
+      have hSp := TelRel.isPer hd hp (fun _ => .plain) hΘ
+      have hSS := TelRel.unique hd hp hΘ _ _ hΘ'
+      exact ⟨fun ts us hts =>
+          have hts' := (hSS _ _).2 hts
+          have htt := hSp.left hts'
+          NestRel.rel_levelEquiv hd ih (hF ts htt) _ _ _ (hF' ts ((hSS _ _).1 htt)) (hR 0)
+            (h₁ ts us hts') ((e₁ d ps).subst (Subst.LevelEquiv.refl _))
+            ((e₂ d ps).subst (Subst.LevelEquiv.refl _)),
+        DesRel.rel_levelEquiv hd ih (hG (.sort ⟨.type, .zero⟩)) _ _ _
+          (hG' (.sort ⟨.type, .zero⟩)) (fun i => hR (i + 1)) h₂ e₁ e₂⟩
 
 theorem FieldRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant) {s : Quality}
@@ -887,7 +905,7 @@ theorem NestRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
     | direct hr =>
       rw [hr _ _ h]
       exact .direct (hs.elim fun _ h' => h'.levelEquiv h)
-  | .codata hD hqp hl hA hs hκ hn hrec S hS, h, hτ => by
+  | .codata hD hqp hl hA hadm hs hκ hn hrec S hS, h, hτ => by
     subst hA
     cases hτ with
     | inst hνs =>
@@ -895,14 +913,14 @@ theorem NestRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
       | inst _ _ _ hls has =>
         have hl' := hls.length_eq.symm.trans hl
         have hls' := hls.getFin hl hl'
-        exact .codata hD hqp hl' rfl hs hκ
+        exact .codata hD hqp hl' rfl hadm hs hκ
           ((Level.closedValue_subst_equiv hls' _) ▸ hn) hrec S
           (NestDesRel.levelEquiv hd ih hS (by
               rw [funext fun i => Level.equal_closed_iff.1 (hls' i)]
               exact Destructors.LevelEquiv.refl _)
             has.toSubst
             (Nesting.ofArgs_rel₃ hνs))
-  | .codataProp hD hqp hl hA hκ hn hrec S hS, h, hτ => by
+  | .codataProp hD hqp hl hA hadm hκ hn hrec S hS, h, hτ => by
     subst hA
     cases hτ with
     | inst hνs =>
@@ -910,7 +928,7 @@ theorem NestRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
       | inst _ _ _ hls has =>
         have hl' := hls.length_eq.symm.trans hl
         have hls' := hls.getFin hl hl'
-        exact .codataProp hD hqp hl' rfl hκ
+        exact .codataProp hD hqp hl' rfl hadm hκ
           ((Level.closedValue_subst_equiv hls' _) ▸ hn) hrec S
           (NestDesRel.levelEquiv hd ih hS (by
               rw [funext fun i => Level.equal_closed_iff.1 (hls' i)]
@@ -957,17 +975,18 @@ theorem NestDesRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
 theorem DesRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant)
     {s : Quality} {Γ : Scope}
-    {rs rs' : Nat → Option NestLeaf} {ns : List Name} {ds ds' : Destructors 0 Γ ns}
+    {rs rs' : Nat → Nest NestLeaf} {ns : List Name} {ds ds' : Destructors 0 Γ ns}
     {θ θ' : Subst 0 [] Γ} {S : ObsRel} :
     DesRel sig ι n (fun m _ => levelRel sig ι m) s rs ds @θ S → Destructors.LevelEquiv ds ds' →
       Subst.LevelEquiv θ θ' →
-      (∀ i, Option.Rel (fun x y => ∀ B B', Term.LevelEquiv B B' → x B = y B') (rs i) (rs' i)) →
+      (∀ i, Nest.Rel (fun x y => ∀ B B', Term.LevelEquiv B B' → x B = y B') (rs i) (rs' i)) →
       DesRel sig ι n (fun m _ => levelRel sig ι m) s rs' ds' @θ' S
   | .nil, .nil, _, _ => .nil
   | .recursive (Y := Y) hrs hΘ F hF hBresp G hG, .cons _ _ _ _ _ hΘe hBe _ hds, hθ, hR => by
     have h0 := hR 0
     rw [hrs] at h0
-    obtain ⟨Y', hrs', hY⟩ : ∃ Y', rs' 0 = some Y' ∧ ∀ B B', Term.LevelEquiv B B' → Y B = Y' B' := by
+    obtain ⟨Y', hrs', hY⟩ : ∃ Y', rs' 0 = .direct Y' ∧
+        ∀ B B', Term.LevelEquiv B B' → Y B = Y' B' := by
       generalize rs' 0 = o at h0
       cases h0
       exact ⟨_, rfl, ‹_›⟩
@@ -975,6 +994,19 @@ theorem DesRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
       (fun ts hts t u => by
         rw [← hY _ _ (hBe.subst (Subst.LevelEquiv.append hθ (Subst.LevelEquiv.refl _)))]
         exact hF ts hts t u)
+      hBresp G
+      fun f => DesRel.levelEquiv hd ih (hG f) hds (hθ.snoc (Term.LevelEquiv.refl f))
+        fun i => hR (i + 1)
+  | .nested hrs hΘ F hF hBresp G hG, .cons _ _ _ _ _ hΘe hBe _ hds, hθ, hR => by
+    have h0 := hR 0
+    rw [hrs] at h0
+    obtain ⟨νs', hrs'⟩ : ∃ νs', rs' 0 = .inst νs' := by
+      generalize rs' 0 = o at h0
+      cases h0
+      exact ⟨_, rfl⟩
+    exact .nested hrs' (TelRel.levelEquiv hd ih hΘ (hΘe.subst hθ) (fun _ => .plain)) F
+      (fun ts hts => NestRel.levelEquiv hd ih (hF ts hts)
+        (hBe.subst (Subst.LevelEquiv.append hθ (Subst.LevelEquiv.refl _))) (hR 0))
       hBresp G
       fun f => DesRel.levelEquiv hd ih (hG f) hds (hθ.snoc (Term.LevelEquiv.refl f))
         fun i => hR (i + 1)
@@ -1082,7 +1114,7 @@ theorem RunNestRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Progr
     | direct hr =>
       rw [hr _ _ h]
       exact .direct
-  | .codata hD hqp hl hA hκ hn hrec S hS, h, hτ => by
+  | .codata hD hqp hl hA hadm hκ hn hrec S hS, h, hτ => by
     subst hA
     cases hτ with
     | inst hνs =>
@@ -1090,7 +1122,7 @@ theorem RunNestRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Progr
       | inst _ _ _ hls has =>
         have hl' := hls.length_eq.symm.trans hl
         have hls' := hls.getFin hl hl'
-        exact .codata hD hqp hl' rfl hκ
+        exact .codata hD hqp hl' rfl hadm hκ
           ((Level.closedValue_subst_equiv hls' _) ▸ hn) hrec S
           (RunNestDesRel.levelEquiv hd ih hS (by
               rw [funext fun i => Level.equal_closed_iff.1 (hls' i)]
@@ -1149,17 +1181,18 @@ theorem RunNestDesRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Pr
 
 theorem RunDesRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant) {D : Name} {Γ : Scope}
-    {rs rs' : Nat → Option RunNestLeaf} {ns : List Name} {ds ds' : Destructors 0 Γ ns}
+    {rs rs' : Nat → Nest RunNestLeaf} {ns : List Name} {ds ds' : Destructors 0 Γ ns}
     {θ θ' : Subst 0 [] Γ} {S : RunObsRel} :
     RunDesRel sig ι P n (fun m _ => levelRel sig ι m) D rs ds @θ S →
       Destructors.LevelEquiv ds ds' → Subst.LevelEquiv θ θ' →
-      (∀ i, Option.Rel (fun x y => ∀ B B', Term.LevelEquiv B B' → x B = y B') (rs i) (rs' i)) →
+      (∀ i, Nest.Rel (fun x y => ∀ B B', Term.LevelEquiv B B' → x B = y B') (rs i) (rs' i)) →
         RunDesRel sig ι P n (fun m _ => levelRel sig ι m) D rs' ds' @θ' S
   | .nil, .nil, _, _ => .nil
   | .recursive (Y := Y) hi hrs hRΘ R hR G hG, .cons _ _ _ _ _ hΘe hBe _ hds, hθ, hrs₂ => by
     have h0 := hrs₂ 0
     rw [hrs] at h0
-    obtain ⟨Y', hrs', hY⟩ : ∃ Y', rs' 0 = some Y' ∧ ∀ B B', Term.LevelEquiv B B' → Y B = Y' B' := by
+    obtain ⟨Y', hrs', hY⟩ : ∃ Y', rs' 0 = .direct Y' ∧
+        ∀ B B', Term.LevelEquiv B B' → Y B = Y' B' := by
       generalize rs' 0 = o at h0
       cases h0
       exact ⟨_, rfl, ‹_›⟩
@@ -1168,6 +1201,19 @@ theorem RunDesRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Progra
       (fun ts H t a => by
         rw [← hY _ _ (hBe.subst (Subst.LevelEquiv.append hθ (Subst.LevelEquiv.refl _)))]
         exact hR ts H t a)
+      G fun f => RunDesRel.levelEquiv hd ih (hG f) hds (hθ.snoc (Term.LevelEquiv.refl f))
+        fun i => hrs₂ (i + 1)
+  | .nested hi hrs hRΘ R hR G hG, .cons _ _ _ _ _ hΘe hBe _ hds, hθ, hrs₂ => by
+    have h0 := hrs₂ 0
+    rw [hrs] at h0
+    obtain ⟨νs', hrs'⟩ : ∃ νs', rs' 0 = .inst νs' := by
+      generalize rs' 0 = o at h0
+      cases h0
+      exact ⟨_, rfl⟩
+    exact .nested hi hrs'
+      (RunTelRel.levelEquiv hd ih hRΘ (hΘe.subst hθ) (fun _ => .plain)) R
+      (fun ts H bs hts => RunNestRel.levelEquiv hd ih (hR ts H bs hts)
+        (hBe.subst (Subst.LevelEquiv.append hθ (Subst.LevelEquiv.refl _))) (hrs₂ 0))
       G fun f => RunDesRel.levelEquiv hd ih (hG f) hds (hθ.snoc (Term.LevelEquiv.refl f))
         fun i => hrs₂ (i + 1)
   | .cons hi hΘ hRΘ F R hB hF hR G hG hrs hκB, .cons (l₂ := l₂) _ _ _ _ _ hΘe hBe _ hds, hθ,
@@ -1231,28 +1277,29 @@ no recursive result. -/
 theorem DesRel.atClosedValues {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     {s : Quality} {Γ : Scope} {ns : List Name} {k : Nat} {ls : Fin k → Level 0}
     {ds : Destructors k Γ ns} {θ : Subst 0 [] Γ} {S : ObsRel}
-    (h : DesRel sig ι n (fun m _ => levelRel sig ι m) s (fun _ => none) (ds.substLevels ls) @θ S) :
-    DesRel sig ι n (fun m _ => levelRel sig ι m) s (fun _ => none)
+    (h : DesRel sig ι n (fun m _ => levelRel sig ι m) s (fun _ => .plain) (ds.substLevels ls) @θ
+      S) :
+    DesRel sig ι n (fun m _ => levelRel sig ι m) s (fun _ => .plain)
       (ds.atLevels fun i => (ls i).closedValue) @θ S :=
   h.levelEquiv hd (levelRel_levelInvariant_lt hd _)
     (Destructors.substLevels_levelEquiv
       (fun _ => Level.equivalence.symm (Level.ofNat_closedValue _))
       _)
-    (Subst.LevelEquiv.refl _) fun _ => .none
+    (Subst.LevelEquiv.refl _) fun _ => .plain
 
 /-- `DesRel.atClosedValues` at run time. -/
 theorem RunDesRel.atClosedValues {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) {D : Name} {Γ : Scope} {ns : List Name} {k : Nat} {ls : Fin k → Level 0}
     {ds : Destructors k Γ ns} {θ : Subst 0 [] Γ} {S : RunObsRel}
-    (h : RunDesRel sig ι P n (fun m _ => levelRel sig ι m) D (fun _ => none) (ds.substLevels ls)
-      @θ S) :
-    RunDesRel sig ι P n (fun m _ => levelRel sig ι m) D (fun _ => none)
+    (h : RunDesRel sig ι P n (fun m _ => levelRel sig ι m) D (fun _ => .plain)
+      (ds.substLevels ls) @θ S) :
+    RunDesRel sig ι P n (fun m _ => levelRel sig ι m) D (fun _ => .plain)
       (ds.atLevels fun i => (ls i).closedValue) @θ S :=
   h.levelEquiv hd (levelRel_levelInvariant_lt hd _)
     (Destructors.substLevels_levelEquiv
       (fun _ => Level.equivalence.symm (Level.ofNat_closedValue _))
       _)
-    (Subst.LevelEquiv.refl _) fun _ => .none
+    (Subst.LevelEquiv.refl _) fun _ => .plain
 
 theorem HasEq.levelEquiv {sig : Signature} {ι : Interpretation} {v v' : Term 0 []} {R : TermRel}
     (hd : sig.Distinct) (hA : HasEq sig ι v R) (h : Term.LevelEquiv v v') : HasEq sig ι v' R :=

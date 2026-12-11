@@ -125,6 +125,21 @@ theorem ObsEquiv.head {s : Quality} {k : Nat} {Γ : Scope} {d : Name} {ns : List
   | _, .inl h => .inl h
   | .inr h, .inr hq => .inr (h .here hq)
 
+/-- The observations compute alike by the first destructor, unless the quality `s` or that of the
+result of the destructor is that of the propositions. -/
+theorem ObsEquiv.head_or {s : Quality} {k : Nat} {Γ : Scope} {d : Name} {ns : List Name}
+    {ps : List Parameter} {p q ς : Grade} {Θ : Telescope k Γ ps} {B : Term k (Γ.extend ps.length)}
+    {κ : Universe k} {ψ : ResultOwnership Grade ps.length}
+    {ds : Destructors k (.secondOrder ps ψ :: Γ) ns} {f o : Observations}
+    (h : ObsEquiv sig ι s (.cons (d := d) p q ς Θ B κ ψ ds) f o) :
+    s = .prop ∨ κ.quality = .prop ∨
+      ∀ τ w, Computesι sig ι ((f d ps).subst τ) w ↔ Computesι sig ι ((o d ps).subst τ) w := by
+  rcases h with h | h
+  · exact .inl h
+  cases hq : κ.quality with
+  | type => exact .inr (.inr (h .here hq))
+  | prop => exact .inr (.inl rfl)
+
 theorem FieldRel.congr_computes {n : Nat} {s : Quality} {v : Term 0 []} {F : TermRel}
     (hF : FieldRel sig ι n (fun m _ => levelRel sig ι m) s v F) {a a' b b' : Term 0 []}
     (h : s = .prop ∨ ((∀ w, Computesι sig ι a w ↔ Computesι sig ι a' w) ∧
@@ -158,13 +173,133 @@ theorem AbstractionRel.congr_computes {n : Nat} {s : Quality} {ps : List Paramet
   exact ⟨fun h' ts us hts => (key ts us hts).1 (h' ts us hts),
     fun h' ts us hts => (key ts us hts).2 (h' ts us hts)⟩
 
-theorem DesRel.head (hd : sig.Distinct) {n : Nat} {s : Quality} {rs : Nat → Option NestLeaf}
+/-- At a nesting with positions, the relation of a type that computes only to types of sorts of the
+quality `q` relates alike terms that compute alike, unless `s` or `q` is the quality of the
+propositions, whose proofs need not compute. -/
+theorem NestRel.congr_computes_inst (hd : sig.Distinct) {n : Nat} {s q : Quality}
+    {νs : List (Nest NestLeaf)} {A : Term 0 []} {F : TermRel}
+    (hF : NestRel sig ι n (fun m _ => levelRel sig ι m) s (.inst νs) A F)
+    (hA : ∀ v, Computesι sig ι A v → ∃ k, v.IsTypeOfSort sig q k) {a a' b b' : Term 0 []}
+    (h : s = .prop ∨ q = .prop ∨ ((∀ w, Computesι sig ι a w ↔ Computesι sig ι a' w) ∧
+      ∀ w, Computesι sig ι b w ↔ Computesι sig ι b' w)) : F a b ↔ F a' b' := by
+  cases hF with
+  | codata h' hqp hl hA' _ hs hκ =>
+    subst hA'
+    obtain ⟨k, hk⟩ := hA _ (Whnf.inst ..).computes
+    have hq := (Term.IsTypeOfSort.unique hd hk
+      (.inst h'.1 (h'.2.2 ▸ TypeDeclaration.codata_name_mem_names h'.2.1) hqp hl rfl)).1
+    rcases h with h | h | ⟨ha, hb⟩
+    · exact absurd (hs.symm.trans h) (by decide)
+    · exact absurd (h.symm.trans (hq.trans hκ)) (by decide)
+    · simp only [TermRel.computed, ha, hb]
+  | codataProp => exact .rfl
+
+/-- A relation given at the instances of a block whose terms, at the instances that the relation
+`E` relates, are those that `FieldRel` gives the first instance, at the names of the block, and the
+same at both instances at the other names, is at each pair of `E` the equality of the terms of the
+second instance at the names of the block, and itself at the other names. -/
+theorem NestLeaf.agree_of_fieldRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Universe 0}
+    {names : List Name} {E : IndexRel (Term 0 [])} {R : Name → NestLeaf}
+    (hR : ∀ D ∈ names, ∀ B₁ B₂, E D B₁ B₂ → ∃ v, Computesι sig ι B₁ v ∧
+      FieldRel sig ι n (fun m _ => levelRel sig ι m) s v (R D B₁))
+    (hRE : ∀ D B₁ B₂, E D B₁ B₂ → ∀ t u, R D B₁ t u ↔ R D B₂ t u)
+    (hI : ∀ D ∈ names, ∀ B₁ B₂, E D B₁ B₂ → ValidEqTerm₀ sig ι B₁ B₂ (.sort κ))
+    (D : Name) (B₁ B₂ : Term 0 []) (hB : E D B₁ B₂) (t u : Term 0 []) :
+    R D B₁ t u ↔ (D ∈ names → ValidEqTerm₀ sig ι t u B₂) ∧ (D ∉ names → R D B₂ t u) := by
+  by_cases hD : D ∈ names
+  · obtain ⟨v, hcv, hFv⟩ := hR D hD B₁ B₂ hB
+    have hT := (hI D hD B₁ B₂ hB).sortType
+    exact ⟨fun h => ⟨fun _ => (hFv.validEqTerm hd hcv h).conv hT, fun h' => absurd hD h'⟩,
+      fun ⟨h, _⟩ => hFv.of_validEqTerm hcv ((h hD).conv hT.symm)⟩
+  · exact ⟨fun h => ⟨fun h' => absurd h' hD, fun _ => (hRE D B₁ B₂ hB t u).1 h⟩,
+      fun ⟨_, h⟩ => (hRE D B₁ B₂ hB t u).2 (h hD)⟩
+
+/-- At a nesting of the names of a block whose positions are given relations that agree on the
+relation `E` between the instances of the block, the relation of a type is the equality of its terms
+when the relation of the type at relations that agree on `E` is the relation of a type at the other
+side, and the relations of the positions are, at each pair of `E`, the equality of the terms of the
+second instance. -/
+theorem NestRel.validEqTerm_of_agree (hd : sig.Distinct) {n : Nat} {s : Quality}
+    {names : List Name} {E : IndexRel (Term 0 [])} {R : Name → NestLeaf} {νs : List (Nest Name)}
+    (hνs : Nest.All (· ∈ names) (.inst νs)) (hE : ∀ D B₁ B₂, E D B₁ B₂ → E D B₁ B₁)
+    (hR : ∀ D B₁ B₂, E D B₁ B₂ → ∀ t u, R D B₁ t u ↔
+      (D ∈ names → ValidEqTerm₀ sig ι t u B₂) ∧ (D ∉ names → R D B₂ t u))
+    {A₁ A₂ : Term 0 []}
+    (h₁ : ∀ R₁ R₂ : Name → NestLeaf,
+      (∀ D B₁ B₂, E D B₁ B₂ → ∀ t u, R₁ D B₁ t u ↔ R₂ D B₂ t u) →
+      ∃ F, NestRel sig ι n (fun m _ => levelRel sig ι m) s (Nest.map R₁ (.inst νs)) A₁ F ∧
+        NestRel sig ι n (fun m _ => levelRel sig ι m) s (Nest.map R₂ (.inst νs)) A₂ F)
+    (hA : ∃ κ₁ : Universe 0, κ₁.quality ≤ s ∧ κ₁.level.closedValue ≤ n ∧
+      ValidEqTerm₀ sig ι A₁ A₁ (.sort κ₁))
+    {F : TermRel}
+    (hF : NestRel sig ι n (fun m _ => levelRel sig ι m) s (Nest.map R (.inst νs)) A₁ F)
+    (t u : Term 0 []) : F t u ↔ ValidEqTerm₀ sig ι t u A₁ := by
+  have ih := levelRel_isPer_lt (ι := ι) hd n
+  let V : Name → NestLeaf := fun D B t u =>
+    (D ∈ names → ValidEqTerm₀ sig ι t u B) ∧ (D ∉ names → R D B t u)
+  have hVV : ∀ D B₁ B₂, E D B₁ B₂ → ∀ t u, V D B₁ t u ↔ V D B₂ t u := fun D B₁ B₂ hB t u =>
+    (hR D B₁ B₁ (hE D B₁ B₂ hB) t u).symm.trans (hR D B₁ B₂ hB t u)
+  obtain ⟨F₁, h₁₁, h₁₂⟩ := h₁ R V hR
+  obtain ⟨F₂, h₂₁, h₂₂⟩ := h₁ V V hVV
+  have hV : Nest.All (fun Y => ∀ A t u, Y A t u ↔ ValidEqTerm₀ sig ι t u A)
+      (Nest.map V (.inst νs)) :=
+    Nest.All.map_rel₃ (r := fun (Y : NestLeaf) (_ _ : NestLeaf) =>
+        ∀ A t u, Y A t u ↔ ValidEqTerm₀ sig ι t u A) (f := V) (g := V) (h := V)
+      (fun D hD A t u => ⟨fun h => h.1 hD, fun h => ⟨fun _ => h, fun h' => absurd hD h'⟩⟩) hνs
+  exact (NestRel.unique hd ih hF _ _ h₁₁ t u).trans
+    ((NestRel.unique hd ih h₁₂ _ _ h₂₂ t u).trans (h₂₁.validEqTerm_iff hd hV (fun _ => hA) t u))
+
+theorem DesRel.headNested (hd : sig.Distinct) {n : Nat} {s : Quality} {rs : Nat → Nest NestLeaf}
     {Γ : Scope} {d : Name} {ns : List Name} {ps : List Parameter} {p q ς : Grade}
     {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {κ_B : Universe 0}
     {ψ : ResultOwnership Grade ps.length} {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns}
     {θ : Subst 0 [] Γ} {S : ObsRel}
     (h : DesRel sig ι n (fun m _ => levelRel sig ι m) s rs (.cons (d := d) p q ς Θ B κ_B ψ ds) @θ S)
-    (hr : rs 0 = none) {o₁ o₂ f₁ f₂ : Observations} (hS : S o₁ o₂)
+    {νs : List (Nest NestLeaf)} (hr : rs 0 = .inst νs)
+    (hB : ∀ ts : Args 0 [] ps,
+      EqSubst sig ι (Context.empty.append (Θ.subst θ)) ts.toSubst ts.toSubst →
+      ∀ v, Computesι sig ι (B.subst (Subst.append θ ts.toSubst)) v →
+        ∃ k, v.IsTypeOfSort sig κ_B.quality k)
+    {o₁ o₂ f₁ f₂ : Observations} (hS : S o₁ o₂)
+    (hf₁ : ObsEquiv sig ι s (.cons (d := d) p q ς Θ B κ_B ψ ds) f₁ o₁)
+    (hf₂ : ObsEquiv sig ι s (.cons (d := d) p q ς Θ B κ_B ψ ds) f₂ o₂) :
+    (∀ ts us : Args 0 [] ps,
+      EqSubst sig ι (Context.empty.append (Θ.subst θ)) ts.toSubst us.toSubst →
+      ∀ F, NestRel sig ι n (fun m _ => levelRel sig ι m) s (.inst νs)
+        (B.subst (Subst.append θ ts.toSubst)) F →
+      F ((f₁ d ps).subst ts.toSubst) ((f₂ d ps).subst us.toSubst)) ∧
+    ∀ f, ∃ S', DesRel sig ι n (fun m _ => levelRel sig ι m) s (fun i => rs (i + 1)) ds
+      (Subst.snoc (e := .secondOrder ps ψ) θ f) S' ∧ S' o₁ o₂ := by
+  cases h with
+  | cons _ _ _ _ _ _ _ _ _ hrs | recursive hrs => rw [hr] at hrs; cases hrs
+  | @nested _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ νs' hrs hΘ F hF _ G hG =>
+    have hF0 : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms →
+        NestRel sig ι n (fun m _ => levelRel sig ι m) s (.inst νs)
+          (B.subst (Subst.append θ ts.toSubst)) (F ts.terms) := fun ts h => hr ▸ hF ts h
+    obtain ⟨hA, hGo⟩ := hS
+    have ih := levelRel_isPer_lt (ι := ι) hd n
+    have hSp := TelRel.isPer hd ih (fun _ => .plain) hΘ
+    refine ⟨fun ts us hτ F' hF' => ?_, fun f => ⟨G, hG f, hGo⟩⟩
+    have hts := (TelRel.eqSubst_iff_plain hd hΘ ts us).2 hτ
+    have htt := hSp.left hts
+    have hBt := hB ts ((TelRel.eqSubst_iff_plain hd hΘ ts ts).1 htt)
+    refine (NestRel.unique hd ih (hF0 ts htt) _ _ hF' _ _).1
+      ((NestRel.congr_computes_inst hd (hF0 ts htt) hBt ?_).1 (hA ts us hts))
+    rcases hf₁.head_or with h₁ | h₁ | h₁
+    · exact .inl h₁
+    · exact .inr (.inl h₁)
+    rcases hf₂.head_or with h₂ | h₂ | h₂
+    · exact .inl h₂
+    · exact .inr (.inl h₂)
+    exact .inr (.inr ⟨fun w => (h₁ _ w).symm, fun w => (h₂ _ w).symm⟩)
+
+theorem DesRel.head (hd : sig.Distinct) {n : Nat} {s : Quality} {rs : Nat → Nest NestLeaf}
+    {Γ : Scope} {d : Name} {ns : List Name} {ps : List Parameter} {p q ς : Grade}
+    {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {κ_B : Universe 0}
+    {ψ : ResultOwnership Grade ps.length} {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns}
+    {θ : Subst 0 [] Γ} {S : ObsRel}
+    (h : DesRel sig ι n (fun m _ => levelRel sig ι m) s rs (.cons (d := d) p q ς Θ B κ_B ψ ds) @θ S)
+    (hr : rs 0 = .plain) {o₁ o₂ f₁ f₂ : Observations} (hS : S o₁ o₂)
     (hf₁ : ObsEquiv sig ι s (.cons (d := d) p q ς Θ B κ_B ψ ds) f₁ o₁)
     (hf₂ : ObsEquiv sig ι s (.cons (d := d) p q ς Θ B κ_B ψ ds) f₂ o₂) :
     (∀ ts us : Args 0 [] ps,
@@ -174,7 +309,7 @@ theorem DesRel.head (hd : sig.Distinct) {n : Nat} {s : Quality} {rs : Nat → Op
     ∃ S', DesRel sig ι n (fun m _ => levelRel sig ι m) s (fun i => rs (i + 1)) ds
       (Subst.snoc (e := .secondOrder ps ψ) θ (f₁ d ps)) S' ∧ S' o₁ o₂ := by
   cases h with
-  | recursive hrs => rw [hr] at hrs; cases hrs
+  | recursive hrs | nested hrs => rw [hr] at hrs; cases hrs
   | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ hΘ F hB hF hκ hBresp G hG hresp =>
     obtain ⟨hA, hGo⟩ := hS
     have ih := levelRel_isPer_lt (ι := ι) hd n
@@ -211,13 +346,13 @@ theorem DesRel.head (hd : sig.Distinct) {n : Nat} {s : Quality} {rs : Nat → Op
     obtain ⟨v, hv⟩ := hB ts htt
     exact (hF ts htt v hv).validEqTerm hd hv (hA' ts us hts)
 
-theorem DesRel.headRec (hd : sig.Distinct) {n : Nat} {s : Quality} {rs : Nat → Option NestLeaf}
+theorem DesRel.headRec (hd : sig.Distinct) {n : Nat} {s : Quality} {rs : Nat → Nest NestLeaf}
     {Γ : Scope} {d : Name} {ns : List Name} {ps : List Parameter} {p q ς : Grade}
     {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {κ_B : Universe 0}
     {ψ : ResultOwnership Grade ps.length} {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns}
     {θ : Subst 0 [] Γ} {S : ObsRel}
     (h : DesRel sig ι n (fun m _ => levelRel sig ι m) s rs (.cons (d := d) p q ς Θ B κ_B ψ ds) @θ S)
-    {Y : NestLeaf} (hr : rs 0 = some Y)
+    {Y : NestLeaf} (hr : rs 0 = .direct Y)
     (hR : ∀ ts : Args 0 [] ps,
       EqSubst sig ι (Context.empty.append (Θ.subst θ)) ts.toSubst ts.toSubst →
       ∃ v, FieldRel sig ι n (fun m _ => levelRel sig ι m) s v
@@ -232,7 +367,7 @@ theorem DesRel.headRec (hd : sig.Distinct) {n : Nat} {s : Quality} {rs : Nat →
     ∀ f, ∃ S', DesRel sig ι n (fun m _ => levelRel sig ι m) s (fun i => rs (i + 1)) ds
       (Subst.snoc (e := .secondOrder ps ψ) θ f) S' ∧ S' o₁ o₂ := by
   cases h with
-  | cons _ _ _ _ _ _ _ _ _ hrs => rw [hr] at hrs; cases hrs
+  | cons _ _ _ _ _ _ _ _ _ hrs | nested hrs => rw [hr] at hrs; cases hrs
   | @recursive _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ Y' hrs hΘ F hF _ G hG =>
     rw [hr] at hrs
     cases hrs
@@ -255,21 +390,21 @@ theorem DesRel.headRec (hd : sig.Distinct) {n : Nat} {s : Quality} {rs : Nat →
     exact .inr ⟨fun w => (h₁ _ w).symm, fun w => (h₂ _ w).symm⟩
 
 theorem Destructors.Pos.sound (hd : sig.Distinct) {κ : Universe 0} {d : Name} {p q ς : Grade}
-    {ps : List Parameter} :
+    {ps : List Parameter} {names : List Name} {E Pos : IndexRel (Term 0 [])}
+    {R : Name → NestLeaf} (hE : ∀ D B₁ B₂, E D B₁ B₂ → E D B₁ B₁)
+    (hPE : ∀ D B₁ B₂, Pos D B₁ B₂ → E D B₁ B₂)
+    (hR : ∀ D ∈ names, ∀ B₁ B₂, E D B₁ B₂ → ∃ v, Computesι sig ι B₁ v ∧
+      FieldRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality v (R D B₁))
+    (hRE : ∀ D B₁ B₂, E D B₁ B₂ → ∀ t u, R D B₁ t u ↔ R D B₂ t u)
+    (hI : ∀ D ∈ names, ∀ B₁ B₂, E D B₁ B₂ → ValidEqTerm₀ sig ι B₁ B₂ (.sort κ)) :
     {Γ : Scope} → {ns : List Name} → {ds : Destructors 0 Γ ns} → {Ξ : Scope} →
       {Θ : Telescope 0 Ξ ps} → {B : Term 0 (Ξ.extend ps.length)} →
       {ψ : ResultOwnership Grade ps.length} → (hpos : Destructors.Pos d p q ς ds Ξ Θ B ψ) →
-      {Pos : IndexRel (Term 0 [])} → {rs : Nat → Option Name} → {nested : Nat → Bool} →
-      {θ₁ θ₂ : Subst 0 [] Γ} →
-      ValidEqDestructors₀ sig ι κ Pos rs nested ds θ₁ θ₂ → {rsR : Nat → Option NestLeaf} →
-      (∀ i, rs i = none → rsR i = none) →
-      (∀ i D, rs i = some D → ∃ Y, rsR i = some Y ∧ ∀ B₁ B₂, Pos D B₁ B₂ →
-        ∃ v, Computesι sig ι B₁ v ∧
-          FieldRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality v (Y B₁)) →
-      (∀ i D, rs i = some D → ∃ κ₁, κ₁.quality = κ.quality ∧
-        ∀ B₁ B₂, Pos D B₁ B₂ → ValidEqTerm₀ sig ι B₁ B₂ (.sort κ₁)) →
-      {S : ObsRel} →
-      DesRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality rsR ds @θ₁ S →
+      {rs : Nat → Nest Name} → {nested : Nat → Bool} → {θ₁ θ₂ : Subst 0 [] Γ} →
+      ValidEqDestructors₀ sig ι κ names E Pos rs nested ds θ₁ θ₂ →
+      (∀ i, Nest.All (· ∈ names) (rs i)) → {S : ObsRel} →
+      DesRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
+        (fun i => (rs i).map R) ds @θ₁ S →
       {o₁ o₂ f₁ f₂ : Observations} → S o₁ o₂ → ObsEquiv sig ι κ.quality ds f₁ o₁ →
       ObsEquiv sig ι κ.quality ds f₂ o₂ →
       (∃ κ₁, κ₁.quality = hpos.sort.quality ∧ ∀ ts us : Args 0 [] ps,
@@ -282,52 +417,79 @@ theorem Destructors.Pos.sound (hd : sig.Distinct) {κ : Universe 0} {d : Name} {
           us.toSubst →
         ValidEqTerm₀ sig ι ((f₁ d ps).subst ts.toSubst) ((f₂ d ps).subst us.toSubst)
           (B.subst (Subst.append (hpos.obsSubst f₁ θ₁) ts.toSubst))
-  | _, _, _, _, _, B, _, .here, Pos, rs, _, θ₁, θ₂, hv, rsR, hN, hR, hI, _, hS, _, _, _, _, ho,
-      hf₁, hf₂ => by
+  | _, _, _, _, _, B, _, .here, rs, _, θ₁, θ₂, hv, hrs, _, hS, _, _, _, _, ho, hf₁, hf₂ => by
+    have hI' : ∀ D ∈ names, ∀ B₁ B₂, Pos D B₁ B₂ → ValidEqTerm₀ sig ι B₁ B₂ (.sort κ) :=
+      fun D hD B₁ B₂ h => hI D hD B₁ B₂ (hPE D B₁ B₂ h)
     replace hv := hv.cons_inv
     obtain ⟨-, hv⟩ := hv
     split at hv
     · rename_i hr
       obtain ⟨⟨-, hB⟩, -⟩ := hv
-      exact ⟨⟨_, rfl, fun ts us hτ => hB _ _ hτ⟩, (DesRel.head hd hS (hN 0 hr) ho hf₁ hf₂).1⟩
+      exact ⟨⟨_, rfl, fun ts us hτ => hB _ _ hτ⟩,
+        (DesRel.head hd hS (by rw [hr]; rfl) ho hf₁ hf₂).1⟩
     · rename_i D hr
+      have hD : D ∈ names := by
+        have h := hrs 0
+        rw [hr] at h
+        cases h with | direct h => exact h
       obtain ⟨hκ, hBP, -⟩ := hv
-      obtain ⟨R, hR0, hRB⟩ := hR 0 D hr
-      obtain ⟨κ₁, hq₁, hI0⟩ := hI 0 D hr
-      have hhead := (DesRel.headRec hd hS hR0
-        (fun ts hτ => have ⟨v, _, hFv⟩ := hRB _ _ (hBP _ _ hτ); ⟨v, hFv⟩)
+      have hhead := (DesRel.headRec hd hS (Y := R D) (by rw [hr]; rfl)
+        (fun ts hτ => have ⟨v, _, hFv⟩ := hR D hD _ _ (hPE _ _ _ (hBP _ _ hτ)); ⟨v, hFv⟩)
         (by rw [hκ]; cases Universe.quality _ <;> simp) ho hf₁ hf₂).1
-      refine ⟨⟨κ₁, hq₁.trans (congrArg Universe.quality hκ).symm, fun ts us hτ =>
-        hI0 _ _ (hBP _ _ hτ)⟩, fun ts us hτ => ?_⟩
-      obtain ⟨v, hcv, hFv⟩ := hRB _ _ (hBP _ _ hτ)
+      refine ⟨⟨κ, (congrArg Universe.quality hκ).symm, fun ts us hτ =>
+        hI' D hD _ _ (hBP _ _ hτ)⟩, fun ts us hτ => ?_⟩
+      obtain ⟨v, hcv, hFv⟩ := hR D hD _ _ (hPE _ _ _ (hBP _ _ hτ))
       exact hFv.validEqTerm hd hcv (hhead ts us hτ)
-  | _, _, _, _, _, _, _, .there (d' := d') (ps' := ps') (Θ' := Θ') (B' := B') (ψ' := ψ') h, Pos,
-      rs, _, θ₁, θ₂, hv, rsR, hN, hR, hI, _, hS, _, _, f₁, f₂, ho, hf₁, hf₂ => by
+    · rename_i νs hr
+      obtain ⟨hκ₁, hBn, -⟩ := hv
+      have hνs : Nest.All (· ∈ names) (.inst νs) := hr ▸ hrs 0
+      have hBeq := fun τ₁ τ₂ hτ => (hBn τ₁ τ₂ hτ).2.2.2 hI'
+      have hhead := (DesRel.headNested hd hS (νs := Nest.mapList R νs) (by rw [hr]; rfl)
+        (fun ts hτ v hv => (hBeq _ _ hτ).computes_isTypeOfSort v hv) ho hf₁ hf₂).1
+      refine ⟨⟨_, rfl, fun ts us hτ => hBeq _ _ hτ⟩, fun ts us hτ => ?_⟩
+      obtain ⟨F, hF, -⟩ := (hBn _ _ hτ).1 R R hRE
+      have hA := hBeq _ _ hτ
+      exact (NestRel.validEqTerm_of_agree hd hνs hE (NestLeaf.agree_of_fieldRel hd hR hRE hI)
+        (hBn _ _ hτ).1 ⟨_, hκ₁.1, hκ₁.2 Fin.elim0, hA.trans hA.symm⟩ hF _ _).1
+        (hhead ts us hτ F hF)
+  | _, _, _, _, _, _, _, .there (d' := d') (ps' := ps') (Θ' := Θ') (B' := B') (ψ' := ψ') h, rs,
+      _, θ₁, θ₂, hv, hrs, _, hS, _, _, f₁, f₂, ho, hf₁, hf₂ => by
+    have hI' : ∀ D ∈ names, ∀ B₁ B₂, Pos D B₁ B₂ → ValidEqTerm₀ sig ι B₁ B₂ (.sort κ) :=
+      fun D hD B₁ B₂ h => hI D hD B₁ B₂ (hPE D B₁ B₂ h)
     replace hv := hv.cons_inv
     obtain ⟨-, hv⟩ := hv
-    have hN' : ∀ i, rs (i + 1) = none → rsR (i + 1) = none := fun i => hN (i + 1)
+    have hrs' : ∀ i, Nest.All (· ∈ names) (rs (i + 1)) := fun i => hrs (i + 1)
     split at hv
     · rename_i hr
       obtain ⟨-, hds⟩ := hv
-      obtain ⟨hhead, S', hS', ho'⟩ := DesRel.head hd hS (hN 0 hr) ho hf₁ hf₂
+      obtain ⟨hhead, S', hS', ho'⟩ := DesRel.head hd hS (by rw [hr]; rfl) ho hf₁ hf₂
       have hcond : ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ'.subst θ₁)) τ₁ τ₂ →
           ValidEqTerm₀ sig ι ((f₁ d' ps').subst τ₁) ((f₂ d' ps').subst τ₂)
             (B'.subst (Subst.append θ₁ τ₁)) := fun τ₁ τ₂ hτ => by
         obtain ⟨ts, rfl⟩ := Subst.exists_args ps' @τ₁
         obtain ⟨us, rfl⟩ := Subst.exists_args ps' @τ₂
         exact hhead ts us hτ
-      exact h.sound hd (hds _ _ hcond) hN' (fun i => hR (i + 1)) (fun i => hI (i + 1)) hS' ho'
-        hf₁.tail hf₂.tail
+      exact h.sound hd hE hPE hR hRE hI (hds _ _ hcond) hrs' hS' ho' hf₁.tail hf₂.tail
     · rename_i D hr
+      have hD : D ∈ names := by
+        have h := hrs 0
+        rw [hr] at h
+        cases h with | direct h => exact h
       obtain ⟨hκ, hBP, hds⟩ := hv
-      obtain ⟨R, hR0, hRB⟩ := hR 0 D hr
       obtain ⟨-, hrest⟩ :=
-        DesRel.headRec hd hS hR0
-          (fun ts hτ => have ⟨v, _, hFv⟩ := hRB _ _ (hBP _ _ hτ); ⟨v, hFv⟩)
+        DesRel.headRec hd hS (Y := R D) (by rw [hr]; rfl)
+          (fun ts hτ => have ⟨v, _, hFv⟩ := hR D hD _ _ (hPE _ _ _ (hBP _ _ hτ)); ⟨v, hFv⟩)
           (by rw [hκ]; cases Universe.quality _ <;> simp) ho hf₁ hf₂
       obtain ⟨S', hS', ho'⟩ := hrest (f₁ d' ps')
-      exact h.sound hd (hds (f₁ d' ps') (f₂ d' ps')) hN' (fun i => hR (i + 1))
-        (fun i => hI (i + 1)) hS' ho' hf₁.tail hf₂.tail
+      exact h.sound hd hE hPE hR hRE hI (hds (f₁ d' ps') (f₂ d' ps')) hrs' hS' ho' hf₁.tail
+        hf₂.tail
+    · rename_i νs hr
+      obtain ⟨-, hBn, hds⟩ := hv
+      obtain ⟨-, hrest⟩ := DesRel.headNested hd hS (νs := Nest.mapList R νs) (by rw [hr]; rfl)
+        (fun ts hτ v hv => ((hBn _ _ hτ).2.2.2 hI').computes_isTypeOfSort v hv) ho hf₁ hf₂
+      obtain ⟨S', hS', ho'⟩ := hrest (f₁ d' ps')
+      exact h.sound hd hE hPE hR hRE hI (hds (f₁ d' ps') (f₂ d' ps')) hrs' hS' ho' hf₁.tail
+        hf₂.tail
 
 /-- The equality of the terms of an instance of a codata type of the signature is `(eq_ν)` or
 `(true_ν)` at a relation `E` between the instances of its block, whose support holds the instance,
@@ -348,7 +510,7 @@ theorem HasEq.instCodata_inv (hd : sig.Distinct) {decl : TypeDeclaration} {D : N
             E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
             DesRel sig ι (decl.sortAt hqp.inst (ls.getFin hl)).level.closedValue
               (fun m _ => levelRel sig ι m) .type
-              (fun i => ((T'.body hqp.inst).recursionAt decl.names i).map (X.leaf sig ι))
+              (fun i => ((T'.body hqp.inst).nestAt decl.names i).map (X.leaf sig ι))
               ((T'.body hqp.inst).substLevels (ls'.getFin hl')) as'.toSubst
               (S X T' (.inst T'.name qs ls' ps as'))) ∧
           CodataType.BlockRestricts decl.codataTypes E S ∧
@@ -364,7 +526,7 @@ theorem HasEq.instCodata_inv (hd : sig.Distinct) {decl : TypeDeclaration} {D : N
             E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
             DesRel sig ι (decl.sortAt hqp.inst (ls.getFin hl)).level.closedValue
               (fun m _ => levelRel sig ι m) .prop
-              (fun i => ((T'.body hqp.inst).recursionAt decl.names i).map B.leaf)
+              (fun i => ((T'.body hqp.inst).nestAt decl.names i).map B.leaf)
               ((T'.body hqp.inst).substLevels (ls'.getFin hl')) as'.toSubst
               (S B T' (.inst T'.name qs ls' ps as'))) ∧
           CodataType.BlockRestricts decl.codataTypes E S ∧
@@ -428,11 +590,12 @@ theorem ValidEqTerm₀.relatedObs (hd : sig.Distinct) {decl : TypeDeclaration} {
     (has : EqSubst sig ι ((decl.params hqp.inst).substLevels (ls.getFin hl))
       a₁.toSubst a₂.toSubst)
     {t₁ t₂ : Term 0 []} (ht : ValidEqTerm₀ sig ι t₁ t₂ (.inst D qs ls ps a₁)) :
-    ∃ (rsR : Nat → Option NestLeaf) (S : ObsRel) (o₁ o₂ : Observations),
+    ∃ (R : Name → NestLeaf) (S : ObsRel) (o₁ o₂ : Observations),
       DesRel sig ι
         ((decl.sort hqp.inst).atLevels fun i => (ls.getFin hl i).closedValue).level.closedValue
         (fun m _ => levelRel sig ι m)
-        ((decl.sort hqp.inst).atLevels fun i => (ls.getFin hl i).closedValue).quality rsR
+        ((decl.sort hqp.inst).atLevels fun i => (ls.getFin hl i).closedValue).quality
+        (fun i => ((T.body hqp.inst).nestAt decl.names i).map R)
         ((T.body hqp.inst).atLevels fun i => (ls.getFin hl i).closedValue) a₁.toSubst S ∧
       S o₁ o₂ ∧
       ObsEquiv sig ι (decl.sort hqp.inst).quality
@@ -441,16 +604,19 @@ theorem ValidEqTerm₀.relatedObs (hd : sig.Distinct) {decl : TypeDeclaration} {
       ObsEquiv sig ι (decl.sort hqp.inst).quality
         ((T.body hqp.inst).atLevels fun i => (ls.getFin hl i).closedValue)
         (t₂.observation D qs ls ps a₂) o₂ ∧
-      (∀ i, (T.body hqp.inst).recursionAt decl.names i = none → rsR i = none) ∧
-      (∀ i D', (T.body hqp.inst).recursionAt decl.names i = some D' → ∃ Y, rsR i = some Y ∧
-        ∀ B₁ B₂, ((decl.params hqp.inst).atLevels fun i => (ls.getFin hl i).closedValue).instanceRel
+      (∀ D' ∈ decl.names, ∀ B₁ B₂,
+        ((decl.params hqp.inst).atLevels fun i => (ls.getFin hl i).closedValue).instanceRel
           sig ι (fun D => (decl.blockInstance hqp.inst D (.identity decl.scope)).atLevels
             fun i => (ls.getFin hl i).closedValue) D' B₁ B₂ →
           ∃ v, Computesι sig ι B₁ v ∧ FieldRel sig ι
             ((decl.sort hqp.inst).atLevels fun i => (ls.getFin hl i).closedValue).level.closedValue
             (fun m _ => levelRel sig ι m)
             ((decl.sort hqp.inst).atLevels fun i => (ls.getFin hl i).closedValue).quality v
-            (Y B₁)) ∧
+            (R D' B₁)) ∧
+      (∀ D' B₁ B₂,
+        ((decl.params hqp.inst).atLevels fun i => (ls.getFin hl i).closedValue).instanceRel
+          sig ι (fun D => (decl.blockInstance hqp.inst D (.identity decl.scope)).atLevels
+            fun i => (ls.getFin hl i).closedValue) D' B₁ B₂ → ∀ t u, R D' B₁ t u ↔ R D' B₂ t u) ∧
       ((decl.sort hqp.inst).quality = .type → ∃ w₁ w₂, Computesι sig ι t₁ w₁ ∧
         w₁.CorecObservations D o₁ ∧ Computesι sig ι t₂ w₂ ∧ w₂.CorecObservations D o₂) := by
   let L := ls.getFin hl
@@ -465,19 +631,13 @@ theorem ValidEqTerm₀.relatedObs (hd : sig.Distinct) {decl : TypeDeclaration} {
   have hE := decl.instanceRel_indexData (sig := sig) (ι := ι) hqp hl (hv.params I hadm _)
   have hA : ∀ D', decl.instanceRel sig ι I ρ D' (.inst D' qs ls ps a₁) (.inst D' qs ls ps a₁) :=
     fun D' => (hE.isPer D').left (decl.instanceRel_inst hqp hl D' has)
-  have hlev : ∀ {s : Quality} {rs : Nat → Option NestLeaf} {S : ObsRel},
-      (∀ i, Option.Rel (fun x y => ∀ B B', Term.LevelEquiv B B' → x B = y B') (rs i) (rs i)) →
+  have hlev : ∀ {s : Quality} {rs : Nat → Nest NestLeaf} {S : ObsRel},
+      (∀ i, Nest.Rel (fun x y => ∀ B B', Term.LevelEquiv B B' → x B = y B') (rs i) (rs i)) →
       DesRel sig ι (decl.sortAt I L).level.closedValue (fun m _ => levelRel sig ι m) s rs
         ((T.body I).substLevels L) a₁.toSubst S →
       DesRel sig ι ((decl.sort I).atLevels ρ).level.closedValue (fun m _ => levelRel sig ι m) s
         rs ((T.body I).atLevels ρ) a₁.toSubst S := fun hrs hS =>
           decl.sort_atLevels_closedValue hqp hl ▸ DesRel.atLevels_of_substLevels hd hrs hS
-  have hF : ∀ {s : Quality} {R' : TermRel} {B : Term 0 []},
-      FieldRel sig ι (decl.sortAt I L).level.closedValue (fun m _ => levelRel sig ι m) s B R' →
-      FieldRel sig ι ((decl.sort I).atLevels ρ).level.closedValue (fun m _ => levelRel sig ι m)
-        s B R' := fun hF' => by
-    rw [decl.sort_atLevels_closedValue hqp hl]
-    exact hF'
   obtain ⟨hdecl, hT, rfl⟩ := h
   cases hs : (decl.sort I).quality
   · obtain ⟨hS, -, -⟩ := hv.desRelAt_premises hd hqp hl hadm
@@ -494,30 +654,15 @@ theorem ValidEqTerm₀.relatedObs (hd : sig.Distinct) {decl : TypeDeclaration} {
     have hrel' := (HasEq.unique hd hR' (.univ _ (levelRel_univ_iff.2 hU)) w₁ w₂).1 hrel
     obtain ⟨o₁, o₂, hc₁, hc₂, ho⟩ :=
       CodataType.blockRel_unfold (hv.codataBlockMono hd hqp hl hadm) hn hT (hA T.name) hrel'
-    refine ⟨_, _, o₁, o₂, hlev (fun _ => Option.rel_map
+    refine ⟨_, _, o₁, o₂, hlev (fun _ => Nest.map_rel₃
         (fun D' _ _ hB => BlockFamily.leaf_levelEquiv _ D' hB) _)
         (hS _ Family.gfp_respects T hT ls hl a₁ (hA T.name)), ho,
       ObsEquiv.of_computes hd ⟨hdecl, hT, rfl⟩ hqp Lρ hw₁ hc₁,
-      ObsEquiv.of_computes hd ⟨hdecl, hT, rfl⟩ hqp Lρ hw₂ hc₂, fun i hi => by rw [hi]; rfl,
-      fun i D' hi => ?_, fun _ => ⟨w₁, w₂, hw₁, hc₁, hw₂, hc₂⟩⟩
-    obtain ⟨T', hT', rfl⟩ := TypeDeclaration.mem_names_of_codataTypes hT
-      (Destructors.recursionAt_mem hi)
-    rw [hi]
-    refine ⟨_, rfl, fun B₁ B₂ hB => ?_⟩
-    obtain ⟨ls₁, -, b₁, -, rfl, -, hls₁, -, -⟩ :=
-      decl.instanceRel_inv hqp hl (hv.params I hadm _) hB
-    have hA₁ := (hE.isPer T'.name).left hB
-    have hU' := hv.codataUnivRel_at hd hdecl hqp hl hadm hs hT'
-      (hls₁.length_eq.symm.trans hl) hls₁ hA₁
-    refine ⟨_, (Whnf.inst ..).computes, ?_⟩
-    have hY : ∀ t u, BlockFamily.leaf sig ι _ T'.name (.inst T'.name qs ls₁ ps b₁) t u ↔
-        TermRel.computed sig ι (CodataType.blockRel decl.codataTypes (decl.instanceRel sig ι I ρ)
-          (fun X => decl.desRelAt sig ι hqp hl (X.leaf sig ι)) T'.name
-          (.inst T'.name qs ls₁ ps b₁)) t u :=
-      BlockFamily.leaf_iff hE.keepsSupport Family.gfp_respects hA₁
-    rw [show BlockFamily.leaf sig ι _ T'.name (.inst T'.name qs ls₁ ps b₁) = _ from
-      funext fun t => funext fun u => propext (hY t u)]
-    exact hF (.univ hs hU')
+      ObsEquiv.of_computes hd ⟨hdecl, hT, rfl⟩ hqp Lρ hw₂ hc₂,
+      hv.gfpLeaf_fieldRel hd hdecl hT hqp hl hadm hs,
+      fun D' B₁ B₂ hB t u => BlockFamily.leaf_respects hE.keepsSupport hE.isPer
+        Family.gfp_respects hB t u,
+      fun _ => ⟨w₁, w₂, hw₁, hc₁, hw₂, hc₂⟩⟩
   · obtain ⟨hS, -, -⟩ := hv.desRelAt_premises hd hqp hl hadm
       (leaf := fun B : BlockTruths => B.leaf) (fun P _ _ => P ())
       (fun B D _ _ h => BlockTruths.leaf_levelEquiv B D h)
@@ -533,24 +678,12 @@ theorem ValidEqTerm₀.relatedObs (hd : sig.Distinct) {decl : TypeDeclaration} {
       _ _).1 hrel
     obtain ⟨o, ho⟩ := CodataType.blockTruth_unfold (hv.codataBlockTruthMono hd hqp hl hadm) hn
       hT (hA T.name) htrue
-    refine ⟨_, _, o, o, hlev (fun _ => Option.rel_map
+    refine ⟨_, _, o, o, hlev (fun _ => Nest.map_rel₃
         (fun D' _ _ hB => BlockTruths.leaf_levelEquiv _ D' hB) _)
         (hS _ Family.gfp_respects T hT ls hl a₁ (hA T.name)), ho, .inl rfl, .inl rfl,
-      fun i hi => by rw [hi]; rfl, fun i D' hi => ?_, nofun⟩
-    obtain ⟨T', hT', rfl⟩ := TypeDeclaration.mem_names_of_codataTypes hT
-      (Destructors.recursionAt_mem hi)
-    rw [hi]
-    refine ⟨_, rfl, fun B₁ B₂ hB => ?_⟩
-    obtain ⟨ls₁, -, b₁, -, rfl, -, hls₁, -, -⟩ :=
-      decl.instanceRel_inv hqp hl (hv.params I hadm _) hB
-    have hA₁ := (hE.isPer T'.name).left hB
-    have hP' := hv.codataPropRel_at hd hdecl hqp hl hadm hs hT'
-      (hls₁.length_eq.symm.trans hl) hls₁ hA₁
-    refine ⟨_, (Whnf.inst ..).computes, ?_⟩
-    rw [show BlockTruths.leaf _ T'.name (.inst T'.name qs ls₁ ps b₁) = _ from
-      funext fun t => funext fun u =>
-        propext (BlockTruths.leaf_iff hE.keepsSupport Family.gfp_respects hA₁ t u)]
-    exact hF (.prop hP')
+      hv.gfpTruthLeaf_fieldRel hd hdecl hT hqp hl hadm hs,
+      fun D' B₁ B₂ hB t u => BlockTruths.leaf_respects
+        hE.keepsSupport hE.isPer Family.gfp_respects hB t u, nofun⟩
 
 /-- The closed case of `(d_≡)`, with the result type of the destructor, which computes to a
 proposition when the destructor records a sort of propositions. -/
@@ -591,26 +724,16 @@ theorem ValidEqTerm₀.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Nam
   let I : Instance decl.sorts decl.grades := hqp.inst
   let blockInst : InstanceArgs 0 [] decl.scope → Name → Term 0 [] := fun a D' =>
     ((decl.blockInstance I D' (.identity decl.scope)).atLevels ρ).subst a.toSubst
-  have hXeq :
-      ∀ D' ∈ decl.names, ∃ κ₁, κ₁.quality = (decl.sort hqp.inst).quality ∧
-        ∀ B₁ B₂, decl.instanceRel sig ι I ρ D' B₁ B₂ → ValidEqTerm₀ sig ι B₁ B₂ (.sort κ₁) :=
-    fun D' hD' => by
-      obtain ⟨T', hT', rfl⟩ := TypeDeclaration.mem_names_of_codataTypes h.2.1 hD'
-      refine ⟨decl.sortAt hqp.inst (ls.getFin hl), rfl, fun B₁ B₂ hB => ?_⟩
-      obtain ⟨_, _, b₁, b₂, rfl, rfl, h₁, h₂, hb⟩ :=
-        decl.instanceRel_inv hqp hl (hv.params hqp.inst hadm _) hB
-      exact (ValidEqTerm₀.instCodata hd ⟨h.1, hT', rfl⟩ hv hqp hl hadm hb).levelEquiv
-        (.inst _ _ _ h₁ (InstanceArgs.LevelEquiv.refl _))
-        (.inst _ _ _ h₂ (InstanceArgs.LevelEquiv.refl _)) (Term.LevelEquiv.refl _)
+  have hE := decl.instanceRel_indexData (sig := sig) (ι := ι) hqp hl (hv.params I hadm _)
   have hI : Computesι sig ι (.inst D qs ls ps a₁) (.inst D qs ls ps a₁) :=
     (Whnf.inst ..).computes
-  obtain ⟨rsR, S, o₁, o₂, hSρ, ho, hf₁, hf₂, hN, hRr, -⟩ :=
+  obtain ⟨R, S, o₁, o₂, hSρ, ho, hf₁, hf₂, hRr, hRE, -⟩ :=
     ValidEqTerm₀.relatedObs hd h hv hqp hl hadm has ht
   obtain ⟨⟨κ₁, hq₁, hBeq⟩, hres⟩ := (hpos.substLevels Lρ).sound hd
-    (hv.destructorsAtClosedLevels hqp hl hadm has T h.2.1) hN
-    (fun i D' hi => have ⟨Y, hY, hYB⟩ := hRr i D' hi; ⟨Y, hY, fun B₁ B₂ hB => hYB B₁ B₂ hB.1⟩)
-    (fun i D' hi => have ⟨κ₁, hq, hX⟩ := hXeq D' (Destructors.recursionAt_mem hi)
-      ⟨κ₁, hq, fun B₁ B₂ hB => hX B₁ B₂ hB.1⟩) hSρ ho hf₁ hf₂
+    (fun D _ _ hB => (hE.isPer D).left hB) (fun _ _ _ hB => hB.1) hRr hRE
+    (hv.codataInstanceRel_sort hd h.1 h.2.1 hqp hl hadm)
+    (hv.destructorsAtClosedLevels hqp hl hadm has T h.2.1)
+    (Destructors.nestAt_all decl.names _) hSρ ho hf₁ hf₂
   have scope_levelEquiv : ∀ {f : Observations} {a : InstanceArgs 0 [] decl.scope},
       Subst.LevelEquiv ((hpos.substLevels Lρ).obsSubst f a.toSubst) (hpos.obsSubst f a.toSubst) :=
     fun {f a} {_} x => by
@@ -931,21 +1054,27 @@ state, which is the corecursor itself once the state is substituted.
 On a proposition, the observations of the corecursor, related to themselves, make it true. -/
 
 theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Universe 0} {k' : Nat}
+    (hn : n = κ.level.closedValue) (hs : s = κ.quality) {names : List Name}
+    {E Pos : IndexRel (Term 0 [])} {R R₀ : Name → NestLeaf}
+    (hE : ∀ D B₁ B₂, E D B₁ B₂ → E D B₁ B₁) (hPE : ∀ D B₁ B₂, Pos D B₁ B₂ → E D B₁ B₂)
+    (hR₀ : ∀ D ∈ names, ∀ B₁ B₂, E D B₁ B₂ → ∃ v, Computesι sig ι B₁ v ∧
+      FieldRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality v (R₀ D B₁))
+    (hR₀E : ∀ D B₁ B₂, E D B₁ B₂ → ∀ t u, R₀ D B₁ t u ↔ R₀ D B₂ t u)
+    (hRR₀ : ∀ D A t u, R₀ D A t u → R D A t u)
+    (hI : ∀ D ∈ names, ∀ B₁ B₂, E D B₁ B₂ → ValidEqTerm₀ sig ι B₁ B₂ (.sort κ))
     (L : Fin k' → Level 0) :
     {Γ : Scope} → {ns : List Name} → (ds : Destructors k' Γ ns) →
-      {Pos : IndexRel (Term 0 [])} →
-      {rs : Nat → Option Name} → {nested : Nat → Bool} → {θ θ' : Subst 0 [] Γ} →
-      ValidEqDestructors₀ sig ι κ Pos rs nested (ds.substLevels L) θ θ' →
-      {rsR : Nat → Option NestLeaf} → (∀ i, rs i = none → rsR i = none) →
-      (∀ i D, rs i = some D → ∃ Y, rsR i = some Y) →
-      {S : ObsRel} →
-      DesRel sig ι n (fun m _ => levelRel sig ι m) s rsR (ds.substLevels L) @θ S →
+      {rs : Nat → Nest Name} → {nested : Nat → Bool} → {θ θ' : Subst 0 [] Γ} →
+      ValidEqDestructors₀ sig ι κ names E Pos rs nested (ds.substLevels L) θ θ' →
+      (∀ i, Nest.All (· ∈ names) (rs i)) → {S : ObsRel} →
+      DesRel sig ι n (fun m _ => levelRel sig ι m) s (fun i => (rs i).map R) (ds.substLevels L)
+        @θ S →
       {o₁ o₂ : Observations} →
       (∀ (d : Name) (p q ς : Grade) (ps : List Parameter) (Ξ : Scope) (Θ : Telescope k' Ξ ps)
         (B : Term k' (Ξ.extend ps.length)) (ψ : ResultOwnership Grade ps.length)
         (hpos : ds.Pos d p q ς Ξ Θ B ψ) (ts us : Args 0 [] ps),
         EqSubst sig ι (Context.empty.append ((Θ.substLevels L).subst (hpos.obsSubst o₁ θ)))
-          ts.toSubst us.toSubst → rs hpos.index = none →
+          ts.toSubst us.toSubst → (∀ D, rs hpos.index ≠ .direct D) →
         (hpos.sort.quality = .prop → ComputesToProp sig ι
           ((B.substLevels L).subst (Subst.append (hpos.obsSubst o₁ θ) ts.toSubst))) →
         ValidEqTelescope₀ sig ι ⟨.type, κ.level⟩ ((Θ.substLevels L).subst (hpos.obsSubst o₁ θ))
@@ -961,7 +1090,7 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
         (B : Term k' (Ξ.extend ps.length)) (ψ : ResultOwnership Grade ps.length)
         (hpos : ds.Pos d p q ς Ξ Θ B ψ) (ts us : Args 0 [] ps),
         EqSubst sig ι (Context.empty.append ((Θ.substLevels L).subst (hpos.obsSubst o₁ θ)))
-          ts.toSubst us.toSubst → ∀ D R, rs hpos.index = some D → rsR hpos.index = some R →
+          ts.toSubst us.toSubst → ∀ D, rs hpos.index = .direct D →
         hpos.sort.quality = κ.quality →
         ValidEqTelescope₀ sig ι ⟨.type, κ.level⟩ ((Θ.substLevels L).subst (hpos.obsSubst o₁ θ))
           ((Θ.substLevels L).subst (hpos.obsSubst o₂ θ')) →
@@ -969,15 +1098,17 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
             (hpos.obsSubst o₁ θ))) τ₁ τ₂ →
           Pos D ((B.substLevels L).subst (Subst.append (hpos.obsSubst o₁ θ) τ₁))
             ((B.substLevels L).subst (Subst.append (hpos.obsSubst o₂ θ') τ₂))) →
-        R ((B.substLevels L).subst (Subst.append (hpos.obsSubst o₁ θ) ts.toSubst))
+        R D ((B.substLevels L).subst (Subst.append (hpos.obsSubst o₁ θ) ts.toSubst))
           ((o₁ d ps).subst ts.toSubst) ((o₂ d ps).subst us.toSubst)) →
       S o₁ o₂
-  | _, _, .nil, _, _, _, _, _, _, _, _, _, _, h, _, _, _, _ => by
+  | _, _, .nil, _, _, _, _, _, _, _, h, _, _, _, _ => by
     cases h
     trivial
-  | _, _, .cons (d := d) (ps := ps) p q ς Θ B _ ψ ds, Pos, rs, _, θ, θ', hm, rsR, hN, hS, _, h,
+  | _, _, .cons (d := d) (ps := ps) p q ς Θ B _ ψ ds, rs, _, θ, θ', hm, hrsN, _, h,
       o₁, o₂, hv, hr => by
     have ih := levelRel_isPer_lt (ι := ι) hd n
+    have hI' : ∀ D ∈ names, ∀ B₁ B₂, Pos D B₁ B₂ → ValidEqTerm₀ sig ι B₁ B₂ (.sort κ) :=
+      fun D hD B₁ B₂ h => hI D hD B₁ B₂ (hPE D B₁ B₂ h)
     rw [Destructors.substLevels] at hm
     replace hm := hm.cons_inv
     obtain ⟨hΘ0, hm⟩ := hm
@@ -987,7 +1118,7 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
         (ts us : Args 0 [] ps'),
         EqSubst sig ι (Context.empty.append ((Θ'.substLevels L).subst
           (hpos.obsSubst o₁ (Subst.snoc (e := .secondOrder ps ψ) θ (o₁ d ps))))) ts.toSubst
-          us.toSubst → rs (hpos.index + 1) = none →
+          us.toSubst → (∀ D, rs (hpos.index + 1) ≠ .direct D) →
         (hpos.sort.quality = .prop → ComputesToProp sig ι
           ((B'.substLevels L).subst (Subst.append
             (hpos.obsSubst o₁ (Subst.snoc (e := .secondOrder ps ψ) θ (o₁ d ps))) ts.toSubst))) →
@@ -1013,7 +1144,7 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
         (ts us : Args 0 [] ps'),
         EqSubst sig ι (Context.empty.append ((Θ'.substLevels L).subst
           (hpos.obsSubst o₁ (Subst.snoc (e := .secondOrder ps ψ) θ (o₁ d ps))))) ts.toSubst
-          us.toSubst → ∀ D R, rs (hpos.index + 1) = some D → rsR (hpos.index + 1) = some R →
+          us.toSubst → ∀ D, rs (hpos.index + 1) = .direct D →
         hpos.sort.quality = κ.quality →
         ValidEqTelescope₀ sig ι ⟨.type, κ.level⟩ ((Θ'.substLevels L).subst
             (hpos.obsSubst o₁ (Subst.snoc (e := .secondOrder ps ψ) θ (o₁ d ps))))
@@ -1025,16 +1156,17 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
               (hpos.obsSubst o₁ (Subst.snoc (e := .secondOrder ps ψ) θ (o₁ d ps))) τ₁))
             ((B'.substLevels L).subst (Subst.append
               (hpos.obsSubst o₂ (Subst.snoc (e := .secondOrder ps ψ) θ' (o₂ d ps))) τ₂))) →
-        R ((B'.substLevels L).subst (Subst.append
+        R D ((B'.substLevels L).subst (Subst.append
             (hpos.obsSubst o₁ (Subst.snoc (e := .secondOrder ps ψ) θ (o₁ d ps))) ts.toSubst))
           ((o₁ d' ps').subst ts.toSubst) ((o₂ d' ps').subst us.toSubst) :=
       fun d' p' q' ς' ps' Ξ' Θ' B' ψ' hpos ts us hτ =>
         hr d' p' q' ς' ps' Ξ' Θ' B' ψ' (.there hpos) ts us hτ
+    have hrsN' : ∀ i, Nest.All (· ∈ names) (rs (i + 1)) := fun i => hrsN (i + 1)
     split at hm
     · rename_i hr0
       obtain ⟨⟨-, hB0⟩, hds⟩ := hm
       cases h with
-      | recursive hrs => rw [hN 0 hr0] at hrs; cases hrs
+      | recursive hrs | nested hrs => simp [hr0, Nest.map] at hrs
       | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ hΘ F hB hF _ hBresp G hG hresp =>
         have hSp := TelRel.isPer hd ih (fun _ => .plain) hΘ
         have hEp := AbstractionRel.isPer hSp (fun ts hts =>
@@ -1045,7 +1177,8 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
           have htt := hSp.left hts
           obtain ⟨v, hv''⟩ := hB ts htt
           exact (hF ts htt v hv'').of_validEqTerm hv'' (hv d p q ς ps _ Θ B ψ .here ts us
-            ((hT ts us).1 hts) hr0 (fun hq => ⟨v, hv'', (hF ts htt v hv'').isProp hq⟩) hΘ0 hB0)
+            ((hT ts us).1 hts) (fun D h => nomatch hr0.symm.trans h)
+            (fun hq => ⟨v, hv'', (hF ts htt v hv'').isProp hq⟩) hΘ0 hB0)
         have hff := hEp.left hA
         have hcond : ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append ((Θ.substLevels L).subst θ))
             τ₁ τ₂ → ValidEqTerm₀ sig ι ((o₁ d ps).subst τ₁) ((o₂ d ps).subst τ₂)
@@ -1056,52 +1189,78 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
           have htt := hSp.left hts
           obtain ⟨v, hv''⟩ := hB ts htt
           exact (hF ts htt v hv'').validEqTerm hd hv'' (hA ts us hts)
-        exact ⟨hA, DesRel.of_obsRel hd L ds (hds _ _ hcond) (fun i => hN (i + 1))
-          (fun i => hS (i + 1)) (hG _ hff) hv' hr'⟩
+        exact ⟨hA, DesRel.of_obsRel hd hn hs hE hPE hR₀ hR₀E hRR₀ hI L ds (hds _ _ hcond) hrsN'
+          (hG _ hff) hv' hr'⟩
     · rename_i D hr0
       obtain ⟨hκ₁, hBP, hds⟩ := hm
-      obtain ⟨R, hR0⟩ := hS 0 D hr0
       cases h with
-      | cons _ _ _ _ _ _ _ _ _ hrs => rw [hR0] at hrs; cases hrs
+      | cons _ _ _ _ _ _ _ _ _ hrs | nested hrs => simp [hr0, Nest.map] at hrs
       | @recursive _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ R' hrs hΘ F hF _ G hG =>
-        rw [hR0] at hrs
-        cases hrs
+        simp only [hr0, Nest.map, Nest.direct.injEq] at hrs
+        subst hrs
         have hT := TelRel.eqSubst_iff_plain hd hΘ
-        refine ⟨fun ts us hts => ?_, DesRel.of_obsRel hd L ds (hds (o₁ d ps) (o₂ d ps))
-          (fun i => hN (i + 1)) (fun i => hS (i + 1)) (hG _) hv' hr'⟩
+        refine ⟨fun ts us hts => ?_, DesRel.of_obsRel hd hn hs hE hPE hR₀ hR₀E hRR₀ hI L ds
+          (hds (o₁ d ps) (o₂ d ps)) hrsN' (hG _) hv' hr'⟩
         refine (hF ts ((TelRel.isPer hd ih (fun _ => .plain) hΘ).left hts) _ _).2 ?_
-        exact hr d p q ς ps _ Θ B ψ .here ts us ((hT ts us).1 hts) D R hr0 hR0
+        exact hr d p q ς ps _ Θ B ψ .here ts us ((hT ts us).1 hts) D hr0
           (congrArg Universe.quality hκ₁) hΘ0 hBP
+    · rename_i νs hr0
+      obtain ⟨hκ₁, hBn, hds⟩ := hm
+      have hνs : Nest.All (· ∈ names) (.inst νs) := hr0 ▸ hrsN 0
+      cases h with
+      | cons _ _ _ _ _ _ _ _ _ hrs | recursive hrs => simp [hr0, Nest.map] at hrs
+      | @nested _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ νs' hrs hΘ F hF _ G hG =>
+        have hF0 : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms →
+            NestRel sig ι n (fun m _ => levelRel sig ι m) s (Nest.map R (.inst νs))
+              ((B.substLevels L).subst (Subst.append θ ts.toSubst)) (F ts.terms) :=
+          fun ts h => hr0 ▸ hF ts h
+        have hT := TelRel.eqSubst_iff_plain hd hΘ
+        refine ⟨fun ts us hts => ?_, DesRel.of_obsRel hd hn hs hE hPE hR₀ hR₀E hRR₀ hI L ds
+          (hds (o₁ d ps) (o₂ d ps)) hrsN' (hG _) hv' hr'⟩
+        have hτ := (hT ts us).1 hts
+        have hBeq := fun τ₁ τ₂ h => (hBn τ₁ τ₂ h).2.2.2 hI'
+        have hA := hBeq _ _ hτ
+        have he := hv d p q ς ps _ Θ B ψ .here ts us hτ (fun D h => nomatch hr0.symm.trans h)
+          (fun hq => hA.computesToProp hq) hΘ0 hBeq
+        obtain ⟨F₀, hF₀, -⟩ := (hBn _ _ hτ).1 R₀ R₀ hR₀E
+        have hagree := NestRel.validEqTerm_of_agree hd hνs hE
+          (NestLeaf.agree_of_fieldRel hd hR₀ hR₀E hI) (hBn _ _ hτ).1
+          ⟨_, hκ₁.1, hκ₁.2 Fin.elim0, hA.trans hA.symm⟩ hF₀
+        subst hn hs
+        have hSp := TelRel.isPer hd ih (fun _ => .plain) hΘ
+        exact NestRel.mono hd ih hF₀ _ _ _ (hF0 ts (hSp.left hts))
+          (Nest.map_rel₃ (fun D A t u => hRR₀ D A t u) _) _ _ ((hagree _ _).2 he)
 
-theorem DesRel.of_obs (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Universe 0} {k' : Nat}
-    (L : Fin k' → Level 0) :
-    {Γ : Scope} → {ns : List Name} → (ds : Destructors k' Γ ns) →
-      {Pos : IndexRel (Term 0 [])} →
-      {rs : Nat → Option Name} → {nested : Nat → Bool} → {θ θ' : Subst 0 [] Γ} →
-      ValidEqDestructors₀ sig ι κ Pos rs nested (ds.substLevels L) θ θ' →
-      {rsR : Nat → Option NestLeaf} → (∀ i, rs i = none → rsR i = none) →
-      (∀ i D, rs i = some D → ∃ Y, rsR i = some Y ∧ ∀ B₁ B₂, Pos D B₁ B₂ →
-        ∃ v, Computesι sig ι B₁ v ∧ FieldRel sig ι n (fun m _ => levelRel sig ι m) s v (Y B₁)) →
-      {S : ObsRel} →
-      DesRel sig ι n (fun m _ => levelRel sig ι m) s rsR (ds.substLevels L) @θ S →
-      {o₁ o₂ : Observations} →
-      (∀ (d : Name) (p q ς : Grade) (ps : List Parameter) (Ξ : Scope) (Θ : Telescope k' Ξ ps)
-        (B : Term k' (Ξ.extend ps.length)) (ψ : ResultOwnership Grade ps.length)
-        (hpos : ds.Pos d p q ς Ξ Θ B ψ) (ts us : Args 0 [] ps),
-        EqSubst sig ι (Context.empty.append ((Θ.substLevels L).subst (hpos.obsSubst o₁ θ)))
-          ts.toSubst us.toSubst →
-        ValidEqTerm₀ sig ι ((o₁ d ps).subst ts.toSubst) ((o₂ d ps).subst us.toSubst)
-          ((B.substLevels L).subst (Subst.append (hpos.obsSubst o₁ θ) ts.toSubst))) →
-      S o₁ o₂
-  | _, _, ds, _, _, _, _, _, hm, _, hN, hR, _, h, _, _, hv =>
-    DesRel.of_obsRel hd L ds hm hN (fun i D hi => have ⟨R, hR', _⟩ := hR i D hi; ⟨R, hR'⟩) h
-      (fun d p q ς ps Ξ Θ B ψ hpos ts us hτ _ _ _ _ => hv d p q ς ps Ξ Θ B ψ hpos ts us hτ)
-      (fun d p q ς ps Ξ Θ B ψ hpos ts us hτ D R hD hRi _ _ hP => by
-        obtain ⟨R', hR', hRB⟩ := hR _ D hD
-        rw [hRi] at hR'
-        cases hR'
-        obtain ⟨v, hcv, hFv⟩ := hRB _ _ (hP _ _ hτ)
-        exact hFv.of_validEqTerm hcv (hv d p q ς ps Ξ Θ B ψ hpos ts us hτ))
+theorem DesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} {names : List Name}
+    {E Pos : IndexRel (Term 0 [])} {R : Name → NestLeaf}
+    (hE : ∀ D B₁ B₂, E D B₁ B₂ → E D B₁ B₁) (hPE : ∀ D B₁ B₂, Pos D B₁ B₂ → E D B₁ B₂)
+    (hR : ∀ D ∈ names, ∀ B₁ B₂, E D B₁ B₂ → ∃ v, Computesι sig ι B₁ v ∧
+      FieldRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality v (R D B₁))
+    (hRE : ∀ D B₁ B₂, E D B₁ B₂ → ∀ t u, R D B₁ t u ↔ R D B₂ t u)
+    (hI : ∀ D ∈ names, ∀ B₁ B₂, E D B₁ B₂ → ValidEqTerm₀ sig ι B₁ B₂ (.sort κ))
+    (L : Fin k' → Level 0) {Γ : Scope} {ns : List Name} (ds : Destructors k' Γ ns)
+    {rs : Nat → Nest Name} {nested : Nat → Bool} {θ θ' : Subst 0 [] Γ}
+    (hm : ValidEqDestructors₀ sig ι κ names E Pos rs nested (ds.substLevels L) θ θ')
+    (hrsN : ∀ i, Nest.All (· ∈ names) (rs i)) {S : ObsRel}
+    (h : DesRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
+      (fun i => (rs i).map R) (ds.substLevels L) @θ S) {o₁ o₂ : Observations}
+    (hv : ∀ (d : Name) (p q ς : Grade) (ps : List Parameter) (Ξ : Scope)
+      (Θ : Telescope k' Ξ ps) (B : Term k' (Ξ.extend ps.length))
+      (ψ : ResultOwnership Grade ps.length) (hpos : ds.Pos d p q ς Ξ Θ B ψ) (ts us : Args 0 [] ps),
+      EqSubst sig ι (Context.empty.append ((Θ.substLevels L).subst (hpos.obsSubst o₁ θ)))
+        ts.toSubst us.toSubst →
+      ValidEqTerm₀ sig ι ((o₁ d ps).subst ts.toSubst) ((o₂ d ps).subst us.toSubst)
+        ((B.substLevels L).subst (Subst.append (hpos.obsSubst o₁ θ) ts.toSubst))) :
+    S o₁ o₂ :=
+  DesRel.of_obsRel hd rfl rfl hE hPE hR hRE (fun _ _ _ _ h => h) hI L ds hm hrsN h
+    (fun d p q ς ps Ξ Θ B ψ hpos ts us hτ _ _ _ _ => hv d p q ς ps Ξ Θ B ψ hpos ts us hτ)
+    (fun d p q ς ps Ξ Θ B ψ hpos ts us hτ D hD _ _ hP => by
+      have hDn : D ∈ names := by
+        have h := hrsN hpos.index
+        rw [hD] at h
+        cases h with | direct h => exact h
+      obtain ⟨v, hcv, hFv⟩ := hR D hDn _ _ (hPE _ _ _ (hP _ _ hτ))
+      exact hFv.of_validEqTerm hcv (hv d p q ς ps Ξ Θ B ψ hpos ts us hτ))
 
 /-- The closed case of `(corec)`: the pairs `P` of corecursors are equal when their observations
 are, or, at a recursive destructor, when these compute to a pair of `P` in a block of a universe,
@@ -1249,6 +1408,13 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
       T' ∈ decl.codataTypes → ∀ {i D'}, (T'.body I).recursionAt decl.names i = some D' →
         ∃ T'' ∈ decl.codataTypes, T''.name = D' := fun hT' _ _ hD' =>
     TypeDeclaration.mem_names_of_codataTypes hT' (Destructors.recursionAt_mem hD')
+  have hnd : ∀ {T' : CodataType decl.sorts decl.grades decl.levels decl.scope} {d : Name}
+      {p q ς : Grade} {ps' : List Parameter} {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps'}
+      {B : Term decl.levels (Ξ.extend ps'.length)} {ψ : ResultOwnership Grade ps'.length}
+      (hpos : (T'.body I).Pos d p q ς Ξ Θ B ψ) {D' : Name},
+      (T'.body I).nestAt decl.names hpos.index = .direct D' ↔
+        B.blockName decl.names = some D' := fun hpos =>
+    (Destructors.nestAt_eq_direct _ _).trans (by rw [hpos.recursionAt_index])
   cases hs : (decl.sort I).quality
   · rw [TypeDeclaration.sortAt, Universe.substLevels, hs] at hI
     obtain ⟨hS, -, hb⟩ := hv.desRelAt_premises hd hqp hl hadm
@@ -1281,19 +1447,24 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
       have hDs := hv.destructorsAtClosedLevels hqp hl hadm has
       refine ⟨_, _, ⟨r₁, qs, ls, ps, _, a₁, ss₁, Ss₁, gs₁, rfl, rfl⟩,
         ⟨r₂, qs, ls, ps, _, a₂, ss₂, Ss₂, gs₂, rfl, rfl⟩, ?_⟩
-      refine DesRel.of_obsRel hd Lρ (T'.body I) (hDs T' hT')
-        (fun i hi => by rw [hi]; rfl) (fun i D' hi => by rw [hi]; exact ⟨_, rfl⟩)
-          (DesRel.atLevels_of_substLevels hd (fun _ => Option.rel_map
+      refine DesRel.of_obsRel hd (decl.sort_atLevels_closedValue hqp hl).symm rfl
+        (fun D _ _ h => (hE.isPer D).left h) (fun _ _ _ h => h.1)
+        (hv.gfpLeaf_fieldRel hd hdecl hT hqp hl hadm hs)
+        (fun _ _ _ h t u =>
+          BlockFamily.leaf_respects hE.keepsSupport hE.isPer Family.gfp_respects h t u)
+        (fun _ _ _ _ h A' hA' => TermRel.computed_mono (fun _ _ h => .inl h) (h A' hA'))
+        (hv.codataInstanceRel_sort hd hdecl hT hqp hl hadm) Lρ (T'.body I) (hDs T' hT')
+        (Destructors.nestAt_all decl.names _)
+          (DesRel.atLevels_of_substLevels hd (fun _ => Nest.map_rel₃
             (fun D' _ _ hB => BlockFamily.leaf_levelEquiv _ D' hB) _)
             (hS _ hXr T' hT' ls hl a₁ (hA T'.name has)))
         (fun d p q ς ps' Ξ Θ B ψ hpos ts us hτ hr hcp _ _ =>
           (hob d p q ς ps' Ξ Θ B ψ hpos ts us hτ (fun _ => hcp)
-            (fun D' hD' => by rw [← hpos.recursionAt_index, hr] at hD'; cases hD')
-            (fun D' hD' => by rw [← hpos.recursionAt_index, hr] at hD'; cases hD')).resolve_right
-            fun ⟨D', hD', _⟩ => by rw [← hpos.recursionAt_index, hr] at hD'; cases hD')
-        (fun d p q ς ps' Ξ Θ B ψ hpos ts us hτ D' R hD' hR hq _ hBP => ?_)
-      rw [hD'] at hR
-      cases hR
+            (fun D' hD' => absurd ((hnd hpos).2 hD') (hr D'))
+            (fun D' hD' => absurd ((hnd hpos).2 hD') (hr D'))).resolve_right
+            fun ⟨D', hD', _⟩ => hr D' ((hnd hpos).2 hD'))
+        (fun d p q ς ps' Ξ Θ B ψ hpos ts us hτ D' hD₀ hq _ hBP => ?_)
+      have hD' := (Destructors.nestAt_eq_direct _ _).1 hD₀
       intro A' hA'
       rcases hob d p q ς ps' Ξ Θ B ψ hpos ts us hτ
           (fun hn => by rw [← hpos.recursionAt_index, hD'] at hn; cases hn) (fun _ _ => hq)
@@ -1364,19 +1535,24 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
       obtain ⟨a₂, r₁, r₂, ss₁, ss₂, Ss₁, Ss₂, gs₁, gs₂, has, rfl, rfl, hob⟩ :=
         pair_obs T' hT' a₁ v₀ w₀ hab
       have hDs := hv.destructorsAtClosedLevels hqp hl hadm has
-      have hDS := DesRel.atLevels_of_substLevels hd (fun _ => Option.rel_map
+      have hDS := DesRel.atLevels_of_substLevels hd (fun _ => Nest.map_rel₃
         (fun D' _ _ hB => BlockTruths.leaf_levelEquiv _ D' hB) _)
         (hS _ hXr T' hT' ls hl a₁ (hA T'.name has))
-      have hS₁ := DesRel.of_obsRel hd Lρ (T'.body I) (hDs T' hT')
-        (fun i hi => by rw [hi]; rfl) (fun i D' hi => by rw [hi]; exact ⟨_, rfl⟩) hDS
+      have hS₁ := DesRel.of_obsRel hd (decl.sort_atLevels_closedValue hqp hl).symm rfl
+        (fun D _ _ h => (hE.isPer D).left h) (fun _ _ _ h => h.1)
+        (hv.gfpTruthLeaf_fieldRel hd hdecl hT hqp hl hadm hs)
+        (fun _ _ _ h t u =>
+          BlockTruths.leaf_respects hE.keepsSupport hE.isPer Family.gfp_respects h t u)
+        (fun _ _ _ _ h A' hA' => .inl (h A' hA'))
+        (hv.codataInstanceRel_sort hd hdecl hT hqp hl hadm) Lρ (T'.body I) (hDs T' hT')
+        (Destructors.nestAt_all decl.names _) hDS
         (fun d p q ς ps' Ξ Θ B ψ hpos ts us hτ hr hcp _ _ =>
           (hob d p q ς ps' Ξ Θ B ψ hpos ts us hτ (fun _ => hcp)
-            (fun D' hD' => by rw [← hpos.recursionAt_index, hr] at hD'; cases hD')
-            (fun D' hD' => by rw [← hpos.recursionAt_index, hr] at hD'; cases hD')).resolve_right
-            fun ⟨D', hD', _⟩ => by rw [← hpos.recursionAt_index, hr] at hD'; cases hD')
-        (fun d p q ς ps' Ξ Θ B ψ hpos ts us hτ D' R hD' hR hq _ hBP => by
-          rw [hD'] at hR
-          cases hR
+            (fun D' hD' => absurd ((hnd hpos).2 hD') (hr D'))
+            (fun D' hD' => absurd ((hnd hpos).2 hD') (hr D'))).resolve_right
+            fun ⟨D', hD', _⟩ => hr D' ((hnd hpos).2 hD'))
+        (fun d p q ς ps' Ξ Θ B ψ hpos ts us hτ D' hD₀ hq _ hBP => by
+          have hD' := (Destructors.nestAt_eq_direct _ _).1 hD₀
           intro A' hA'
           have hBts := hBP ts.toSubst us.toSubst hτ
           obtain ⟨ls₁, -, b₁, -, e₁, -, hls₁, -, -, -, -⟩ :=
@@ -1410,10 +1586,9 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
               hP'⟩
           · rw [Destructors.Pos.obsSubstOf_def, e₁] at he
             exact .inl (hlift he))
-      have hSp := DesRel.isPer hd (levelRel_isPer_lt hd _) (fun i x hx => by
-        cases hr : (T'.body I).recursionAt decl.names i with
-        | none => rw [hr] at hx; cases hx
-        | some D => rw [hr] at hx; cases hx; exact fun _ => ⟨id, fun h _ => h⟩) hDS
+      have hSp := DesRel.isPer hd (levelRel_isPer_lt hd _) (fun i => Nest.map_rel₃
+        (r := fun (x : NestLeaf) (_ _ : NestLeaf) => ∀ A, IsPer (x A))
+        (fun _ _ => ⟨id, fun h _ => h⟩) _) hDS
       exact ⟨_, hSp.left hS₁⟩
     have htrue := Family.gfp_coind hE.isPer hmono hZ hcons (hA T.name has) (a := ())
       ⟨⟨T, hT, rfl⟩, a, hA T.name has, _, _, hvw⟩
@@ -2056,27 +2231,28 @@ compute alike by each destructor whose result is not a proposition.
 When a destructor is recursive, the equality of the destructors in the sort `κ` gives its sort, that
 of its block, to be a universe when the quality `s` is not that of the propositions. -/
 theorem DesRel.obsEquiv (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Universe 0}
-    (hsκ : s = .prop ∨ κ.quality = .type) :
-    {rs : Nat → Option NestLeaf} → {Γ : Scope} → {ns : List Name} → {ds : Destructors 0 Γ ns} →
-      {θ : Subst 0 [] Γ} → {S : ObsRel} → {Pos : IndexRel (Term 0 [])} →
-      {rs' : Nat → Option Name} → {nested : Nat → Bool} →
-      ((∀ i, rs i = none) ∨ ValidEqDestructors₀ sig ι κ Pos rs' nested ds θ θ ∧
-        ∀ i, rs' i = none → rs i = none) →
-      (∀ i Y, rs i = some Y → ∀ A {a a' b b' : Term 0 []},
+    (hsκ : s = .prop ∨ κ.quality = .type) {names : List Name} {E Pos : IndexRel (Term 0 [])}
+    (hI : ∀ D ∈ names, ∀ B₁ B₂, Pos D B₁ B₂ → ValidEqTerm₀ sig ι B₁ B₂ (.sort κ)) :
+    {rs : Nat → Nest NestLeaf} → {Γ : Scope} → {ns : List Name} → {ds : Destructors 0 Γ ns} →
+      {θ : Subst 0 [] Γ} → {S : ObsRel} → {rs' : Nat → Nest Name} → {nested : Nat → Bool} →
+      ((∀ i, rs i = .plain) ∨ ValidEqDestructors₀ sig ι κ names E Pos rs' nested ds θ θ ∧
+        ∃ R : Name → NestLeaf, ∀ i, rs i = (rs' i).map R) →
+      (∀ i Y, rs i = .direct Y → ∀ A {a a' b b' : Term 0 []},
         (s = .prop ∨ ((∀ w, Computesι sig ι a w ↔ Computesι sig ι a' w) ∧
           ∀ w, Computesι sig ι b w ↔ Computesι sig ι b' w)) → (Y A a b ↔ Y A a' b')) →
       DesRel sig ι n (fun m _ => levelRel sig ι m) s rs ds @θ S →
       {f₁ f₂ o₁ o₂ : Observations} → S f₁ f₂ → ObsEquiv sig ι s ds f₁ o₁ →
       ObsEquiv sig ι s ds f₂ o₂ → S o₁ o₂
-  | _, _, _, .nil, _, _, _, _, _, _, _, h, _, _, _, _, _, _, _ => by
+  | _, _, _, .nil, _, _, _, _, _, _, h, _, _, _, _, _, _, _ => by
     cases h
     trivial
-  | rs, _, _, .cons (d := d) (ps := ps) p q ς Θ B κ_B ψ ds, θ, _, Pos, rs', nested, hm, hRF, h,
+  | rs, _, _, .cons (d := d) (ps := ps) p q ς Θ B κ_B ψ ds, θ, _, rs', nst, hm, hRF, h,
       f₁, f₂, o₁, o₂, hS, hf₁, hf₂ => by
-    have hRF' : ∀ i Y, rs (i + 1) = some Y → ∀ A {a a' b b' : Term 0 []},
+    have hRF' : ∀ i Y, rs (i + 1) = .direct Y → ∀ A {a a' b b' : Term 0 []},
         (s = .prop ∨ ((∀ w, Computesι sig ι a w ↔ Computesι sig ι a' w) ∧
           ∀ w, Computesι sig ι b w ↔ Computesι sig ι b' w)) → (Y A a b ↔ Y A a' b') :=
       fun i => hRF (i + 1)
+    have ih := levelRel_isPer_lt (ι := ι) hd n
     cases h with
     | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ hΘ F hB hF hκ hBresp G hG hresp =>
       obtain ⟨hA, hGf⟩ := hS
@@ -2084,7 +2260,6 @@ theorem DesRel.obsEquiv (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Univer
           κ_B.quality = .prop ∨
             ∀ τ w, Computesι sig ι ((f d ps).subst τ) w ↔ Computesι sig ι ((o d ps).subst τ) w :=
         fun hf => hf.head hκ (by cases κ_B.quality <;> simp)
-      have ih := levelRel_isPer_lt (ι := ι) hd n
       have hSp := TelRel.isPer hd ih (fun _ => .plain) hΘ
       have hFv : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms →
           ∃ v, FieldRel sig ι n (fun m _ => levelRel sig ι m) κ_B.quality v (F ts.terms) :=
@@ -2118,41 +2293,71 @@ theorem DesRel.obsEquiv (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Univer
         obtain ⟨v, hv⟩ := hB ts htt
         exact (hF ts htt v hv).validEqTerm hd hv (hff ts us hts)
       refine ⟨hA', (hresp _ _ hfo o₁ o₂).1
-        (DesRel.obsEquiv hd hsκ (Pos := Pos)
-          (rs' := fun i => rs' (i + 1)) (nested := fun i => nested (i + 1)) ?_ hRF' (hG _ hff) hGf
+        (DesRel.obsEquiv hd hsκ hI (E := E)
+          (rs' := fun i => rs' (i + 1)) (nested := fun i => nst (i + 1)) ?_ hRF' (hG _ hff) hGf
           hf₁.tail hf₂.tail)⟩
-      rcases hm with hm | ⟨hm, hN⟩
+      rcases hm with hm | ⟨hm, R, hR⟩
       · exact .inl fun i => hm (i + 1)
-      refine .inr ⟨?_, fun i => hN (i + 1)⟩
+      refine .inr ⟨?_, R, fun i => hR (i + 1)⟩
       obtain ⟨-, hm⟩ := hm.cons_inv
       split at hm
       · exact hm.2 _ _ hcond
       · exact hm.2.2 _ _
+      · exact hm.2.2 _ _
     | @recursive _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ Y hrs hΘ F hF hBresp G hG =>
       obtain ⟨hA, hGf⟩ := hS
-      rcases hm with hm | ⟨hm, hN⟩
+      rcases hm with hm | ⟨hm, R, hR⟩
       · rw [hm 0] at hrs
         cases hrs
       obtain ⟨-, hm⟩ := hm.cons_inv
       split at hm
       · rename_i hr'
-        rw [hN 0 hr'] at hrs
-        cases hrs
+        simp [hR 0, hr', Nest.map] at hrs
+      rotate_left
+      · rename_i hr'
+        simp [hR 0, hr', Nest.map] at hrs
       obtain ⟨hκ, -, hds⟩ := hm
       have hc : ∀ {f o : Observations}, ObsEquiv sig ι s (.cons (d := d) p q ς Θ B κ_B ψ ds) f o →
           s = .prop ∨
             ∀ τ w, Computesι sig ι ((f d ps).subst τ) w ↔ Computesι sig ι ((o d ps).subst τ) w :=
         fun hf => hf.head id (by rw [hκ]; exact hsκ)
-      have hSp := TelRel.isPer hd (levelRel_isPer_lt (ι := ι) hd n) (fun _ => .plain) hΘ
+      have hSp := TelRel.isPer hd ih (fun _ => .plain) hΘ
       refine ⟨fun ts us hts => (hF ts (hSp.left hts) _ _).2 ((hRF 0 Y hrs _ ?_).1
           ((hF ts (hSp.left hts) _ _).1 (hA ts us hts))),
-        DesRel.obsEquiv hd hsκ (.inr ⟨hds (o₁ d ps) (o₁ d ps), fun i => hN (i + 1)⟩) hRF'
+        DesRel.obsEquiv hd hsκ hI (.inr ⟨hds (o₁ d ps) (o₁ d ps), R, fun i => hR (i + 1)⟩) hRF'
           (hG (o₁ d ps)) hGf hf₁.tail hf₂.tail⟩
       rcases hc hf₁ with h₁ | h₁
       · exact .inl h₁
       rcases hc hf₂ with h₂ | h₂
       · exact .inl h₂
       exact .inr ⟨h₁ _, h₂ _⟩
+    | @nested _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ νs hrs hΘ F hF hBresp G hG =>
+      obtain ⟨hA, hGf⟩ := hS
+      rcases hm with hm | ⟨hm, R, hR⟩
+      · rw [hm 0] at hrs
+        cases hrs
+      obtain ⟨-, hm⟩ := hm.cons_inv
+      split at hm
+      · rename_i hr'
+        simp [hR 0, hr', Nest.map] at hrs
+      · rename_i hr'
+        simp [hR 0, hr', Nest.map] at hrs
+      obtain ⟨-, hBn, hds⟩ := hm
+      have hSp := TelRel.isPer hd ih (fun _ => .plain) hΘ
+      have hT := TelRel.eqSubst_iff_plain hd hΘ
+      refine ⟨fun ts us hts => ?_, DesRel.obsEquiv hd hsκ hI
+        (.inr ⟨hds (o₁ d ps) (o₁ d ps), R, fun i => hR (i + 1)⟩) hRF' (hG (o₁ d ps)) hGf
+        hf₁.tail hf₂.tail⟩
+      have htt := hSp.left hts
+      have hBt := ((hBn _ _ ((hT ts ts).1 htt)).2.2.2 hI).computes_isTypeOfSort
+      refine (NestRel.congr_computes_inst hd (hrs ▸ hF ts htt) hBt ?_).1 (hA ts us hts)
+      rcases hf₁.head_or with h₁ | h₁ | h₁
+      · exact .inl h₁
+      · exact .inr (.inl h₁)
+      rcases hf₂.head_or with h₂ | h₂ | h₂
+      · exact .inl h₂
+      · exact .inr (.inl h₂)
+      exact .inr (.inr ⟨h₁ _, h₂ _⟩)
 
 /-- A leaf of a block family relates alike terms that compute alike. -/
 theorem BlockFamily.leaf_congr_computes {X : BlockFamily} {D : Name} {A a a' b b' : Term 0 []}
@@ -2225,8 +2430,8 @@ theorem ValidEqTerm₀.etaObs (hd : sig.Distinct) {decl : TypeDeclaration} {D : 
   have hE := decl.instanceRel_indexData (sig := sig) (ι := ι) hqp hl (hv.params I hadm _)
   have hA : ∀ D', decl.instanceRel sig ι I ρ D' (.inst D' qs ls ps as) (.inst D' qs ls ps as) :=
     fun D' => (hE.isPer D').left (decl.instanceRel_inst hqp hl D' has)
-  have hlev : ∀ {s : Quality} {rs : Nat → Option NestLeaf} {S : ObsRel},
-      (∀ i, Option.Rel (fun x y => ∀ B B', Term.LevelEquiv B B' → x B = y B') (rs i) (rs i)) →
+  have hlev : ∀ {s : Quality} {rs : Nat → Nest NestLeaf} {S : ObsRel},
+      (∀ i, Nest.Rel (fun x y => ∀ B B', Term.LevelEquiv B B' → x B = y B') (rs i) (rs i)) →
       DesRel sig ι (decl.sortAt I L).level.closedValue (fun m _ => levelRel sig ι m) s rs
         ((T.body I).substLevels L) as.toSubst S →
       DesRel sig ι ((decl.sort I).atLevels ρ).level.closedValue (fun m _ => levelRel sig ι m) s
@@ -2246,34 +2451,25 @@ theorem ValidEqTerm₀.etaObs (hd : sig.Distinct) {decl : TypeDeclaration} {D : 
     have hmono := hv.codataBlockMono hd hqp hl hadm
     obtain ⟨w₁, o₁, hw₁, hc₁⟩ := ValidEqTerm₀.computes_corec hd hmono hn hT (hA T.name) hI hU ht
     obtain ⟨w₂, o₂, hw₂, hc₂⟩ := ValidEqTerm₀.computes_corec hd hmono hn hT (hA T.name) hI hU hu
-    have hDS := hlev (fun _ => Option.rel_map
+    have hDS := hlev (fun _ => Nest.map_rel₃
       (fun D' _ _ hB => BlockFamily.leaf_levelEquiv _ D' hB) _)
       (hS (Family.gfp _ (CodataType.blockStep decl.codataTypes
         fun X => decl.desRelAt sig ι hqp hl (X.leaf sig ι))) Family.gfp_respects T hT ls hl as
         (hA T.name))
-    have hS₁ := DesRel.of_obs hd Lρ (T.body I) (hDs T hT) (fun i hi => by rw [hi]; rfl)
-      (fun i D' hi => by
-        obtain ⟨T', hT', rfl⟩ := TypeDeclaration.mem_names_of_codataTypes hT
-          (Destructors.recursionAt_mem hi)
-        rw [hi]
-        refine ⟨_, rfl, fun B₁ B₂ hB => ?_⟩
-        obtain ⟨ls₁, -, b₁, -, rfl, -, hls₁, -, -⟩ :=
-          decl.instanceRel_inv hqp hl (hv.params I hadm _) hB.1
-        have hA₁ := (hE.isPer T'.name).left hB.1
-        have hU' := hv.codataUnivRel_at hd hdecl hqp hl hadm hs hT'
-          (hls₁.length_eq.symm.trans hl) hls₁ hA₁
-        refine ⟨_, (Whnf.inst ..).computes, ?_⟩
-        rw [show BlockFamily.leaf sig ι _ T'.name (.inst T'.name qs ls₁ ps b₁) = _ from
-          funext fun t => funext fun u => propext
-            (BlockFamily.leaf_iff hE.keepsSupport Family.gfp_respects hA₁ t u),
-          decl.sort_atLevels_closedValue hqp hl]
-        exact .univ hs hU')
-      hDS obs_atLevels
-    have hS₂ := DesRel.obsEquiv hd (.inr hs) (.inr ⟨hDs T hT, fun i hi => by rw [hi]; rfl⟩)
+    have hS₁ := DesRel.of_obs hd (fun D _ _ h => (hE.isPer D).left h) (fun _ _ _ h => h.1)
+      (hv.gfpLeaf_fieldRel hd hdecl hT hqp hl hadm hs)
+      (fun _ _ _ h t u =>
+        BlockFamily.leaf_respects hE.keepsSupport hE.isPer Family.gfp_respects h t u)
+      (hv.codataInstanceRel_sort hd hdecl hT hqp hl hadm) Lρ (T.body I) (hDs T hT)
+      (Destructors.nestAt_all decl.names _) hDS obs_atLevels
+    have hS₂ := DesRel.obsEquiv hd (.inr hs)
+      (fun D hD _ _ hP => hv.codataInstanceRel_sort hd hdecl hT hqp hl hadm D hD _ _ hP.1)
+      (.inr ⟨hDs T hT, _, fun _ => rfl⟩)
       (fun i Y hi A a a' b b' hc => by
-        obtain ⟨D', -, rfl⟩ := Option.map_eq_some_iff.1 hi
         rcases hc with hp | ⟨ha, hb⟩
         · exact absurd (hs.symm.trans hp) nofun
+        cases hn : (T.body hqp.inst).nestAt decl.names i <;> simp [hn, Nest.map] at hi
+        subst hi
         exact BlockFamily.leaf_congr_computes ha hb)
       hDS hS₁ (ObsEquiv.of_computes hd ⟨hdecl, hT, rfl⟩ hqp Lρ hw₁ hc₁)
       (ObsEquiv.of_computes hd ⟨hdecl, hT, rfl⟩ hqp Lρ hw₂ hc₂)
@@ -2286,32 +2482,20 @@ theorem ValidEqTerm₀.etaObs (hd : sig.Distinct) {decl : TypeDeclaration} {D : 
         propext (BlockTruths.leaf_iff hE.keepsSupport hB hC t u))
     have hP := levelRel_prop_iff.2
       (hv.codataPropRel_at hd hdecl hqp hl hadm hs hT hl (Level.ListEquiv.refl _) (hA T.name))
-    have hDS := hlev (fun _ => Option.rel_map
+    have hDS := hlev (fun _ => Nest.map_rel₃
       (fun D' _ _ hB => BlockTruths.leaf_levelEquiv _ D' hB) _)
       (hS (Family.gfp _ (CodataType.blockTruthStep decl.codataTypes
         fun B => decl.desRelAt sig ι hqp hl B.leaf)) Family.gfp_respects T hT ls hl as
         (hA T.name))
-    have hS₁ := DesRel.of_obs hd Lρ (T.body I) (hDs T hT) (fun i hi => by rw [hi]; rfl)
-      (fun i D' hi => by
-        obtain ⟨T', hT', rfl⟩ := TypeDeclaration.mem_names_of_codataTypes hT
-          (Destructors.recursionAt_mem hi)
-        rw [hi]
-        refine ⟨_, rfl, fun B₁ B₂ hB => ?_⟩
-        obtain ⟨ls₁, -, b₁, -, rfl, -, hls₁, -, -⟩ :=
-          decl.instanceRel_inv hqp hl (hv.params I hadm _) hB.1
-        have hA₁ := (hE.isPer T'.name).left hB.1
-        have hP' := hv.codataPropRel_at hd hdecl hqp hl hadm hs hT'
-          (hls₁.length_eq.symm.trans hl) hls₁ hA₁
-        refine ⟨_, (Whnf.inst ..).computes, ?_⟩
-        rw [show BlockTruths.leaf _ T'.name (.inst T'.name qs ls₁ ps b₁) = _ from
-          funext fun t => funext fun u =>
-            propext (BlockTruths.leaf_iff hE.keepsSupport Family.gfp_respects hA₁ t u),
-          decl.sort_atLevels_closedValue hqp hl]
-        exact .prop hP')
-      hDS obs_atLevels
-    have hSp := DesRel.isPer hd (levelRel_isPer_lt hd _) (fun i x hx _ => by
-      obtain ⟨D', -, rfl⟩ := Option.map_eq_some_iff.1 hx
-      exact ⟨id, fun h _ => h⟩) hDS
+    have hS₁ := DesRel.of_obs hd (fun D _ _ h => (hE.isPer D).left h) (fun _ _ _ h => h.1)
+      (hv.gfpTruthLeaf_fieldRel hd hdecl hT hqp hl hadm hs)
+      (fun _ _ _ h t u =>
+        BlockTruths.leaf_respects hE.keepsSupport hE.isPer Family.gfp_respects h t u)
+      (hv.codataInstanceRel_sort hd hdecl hT hqp hl hadm) Lρ (T.body I) (hDs T hT)
+      (Destructors.nestAt_all decl.names _) hDS obs_atLevels
+    have hSp := DesRel.isPer hd (levelRel_isPer_lt hd _) (fun i => Nest.map_rel₃
+        (r := fun (x : NestLeaf) (_ _ : NestLeaf) => ∀ A, IsPer (x A))
+        (fun _ _ => ⟨id, fun h _ => h⟩) _) hDS
     have htrue := CodataType.blockTruth_fold hE.isPer (hv.codataBlockTruthMono hd hqp hl hadm) hb
       hT (hA T.name) ⟨_, hSp.left hS₁⟩
     exact ⟨ht.1, fun hn => absurd ⟨_, hI, _, _, hP⟩ hn,

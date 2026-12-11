@@ -340,4 +340,20 @@ theorem Telescope.nestAt_all {Γ : Scope} (names : List Name) :
   | _ :: _, .cons _ _ A _, 0 => Term.blockNest_all names A
   | _ :: _, .cons _ _ _ Θ, i + 1 => Telescope.nestAt_all names Θ i
 
+theorem Destructors.nest_all (names : List Name) :
+    {Γ : Scope} → {ns : List Name} → (ds : Destructors k Γ ns) →
+      ∀ ν ∈ ds.nest names, Nest.All (· ∈ names) ν
+  | _, _, .nil, _, h => nomatch h
+  | _, _, .cons _ _ _ _ B _ _ ds, ν, h => by
+    rcases List.mem_cons.1 h with rfl | h
+    · exact Term.blockNest_all names B
+    · exact Destructors.nest_all names ds ν h
+
+theorem Destructors.nestAt_all {Γ : Scope} {ns : List Name} (names : List Name)
+    (ds : Destructors k Γ ns) (i : Nat) : Nest.All (· ∈ names) (ds.nestAt names i) := by
+  unfold Destructors.nestAt
+  cases h : (ds.nest names)[i]? with
+  | none => exact .plain
+  | some ν => exact Destructors.nest_all names ds ν (List.mem_of_getElem? h)
+
 end Sic.Core

@@ -121,14 +121,19 @@ A signature declares its liftings in order when the destructors of each are lift
 before it: the proofs that follow the liftings that a lifting reads, as the existence of the
 recursive results, go by induction on the entries of such a signature. -/
 
-/-- The signature declares each of its liftings after the type and the destructors that it lifts.
+/-- The signature declares each of its liftings after the type and the destructors that it lifts,
+and the results of the destructors of this type, when none of them is recursive or nested, do not
+hold the lifting, which is declared after them.
 RFC: `\mathsf{order}_{\uparrow}` -/
 def Signature.LiftsInOrder (sig : Signature) : Prop :=
   ∀ (pre sig₁ : Signature) (decl : TypeDeclaration) (D : Name) (S : List Nat) (ns : List Name)
     (body : decl.LiftingBody S ns),
     sig = pre ++ .typeDeclaration (decl.lifting D S ns body) :: sig₁ →
       .typeDeclaration decl ∈ sig → D ∈ decl.names →
-        .typeDeclaration decl ∈ sig₁ ∧ decl.Lifts sig₁ D S body
+        .typeDeclaration decl ∈ sig₁ ∧ decl.Lifts sig₁ D S body ∧
+          ∀ T ∈ decl.codataTypes, T.name = D → ∀ I : Instance decl.sorts decl.grades,
+            decl.constraint I → (T.body I).Plain decl.names →
+              (T.body I).Plain [Lifting.name D S]
 
 theorem Signature.LiftsInOrder.lifts (h : sig.LiftsInOrder) {decl : TypeDeclaration} {D : Name}
     {S : List Nat} {ns : List Name}
@@ -136,7 +141,17 @@ theorem Signature.LiftsInOrder.lifts (h : sig.LiftsInOrder) {decl : TypeDeclarat
     (hd : .typeDeclaration decl ∈ sig) (hD : D ∈ decl.names)
     (hL : .typeDeclaration (decl.lifting D S ns body) ∈ sig) : decl.Lifts sig D S body := by
   obtain ⟨pre, sig₁, rfl⟩ := List.append_of_mem hL
-  exact (h pre sig₁ decl D S ns body rfl hd hD).2.extend
+  exact (h pre sig₁ decl D S ns body rfl hd hD).2.1.extend
     fun _ he => List.mem_append_right _ (List.mem_cons_of_mem _ he)
+
+theorem Signature.LiftsInOrder.plain (h : sig.LiftsInOrder) {decl : TypeDeclaration} {D : Name}
+    {S : List Nat} {ns : List Name}
+    {body : decl.LiftingBody S ns}
+    (hd : .typeDeclaration decl ∈ sig) (hD : D ∈ decl.names)
+    (hL : .typeDeclaration (decl.lifting D S ns body) ∈ sig) :
+    ∀ T ∈ decl.codataTypes, T.name = D → ∀ I : Instance decl.sorts decl.grades,
+      decl.constraint I → (T.body I).Plain decl.names → (T.body I).Plain [Lifting.name D S] := by
+  obtain ⟨pre, sig₁, rfl⟩ := List.append_of_mem hL
+  exact (h pre sig₁ decl D S ns body rfl hd hD).2.2
 
 end Sic.Core

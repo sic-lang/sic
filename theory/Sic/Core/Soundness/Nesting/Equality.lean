@@ -268,7 +268,7 @@ def nestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (n :
   plain_head := NestDesRel.of_plain_head hd
   nested_head := NestDesRel.of_nested_head hd
   inst := by
-    intro s decl D T qs ls ps as₁ as₂ as₁' as₂' νs₁ νs₂ hT hqp hl hrec _ hr
+    intro s decl D T qs ls ps as₁ as₂ as₁' as₂' νs₁ νs₂ hT hqp hl hrec hadm hr
     obtain ⟨FE, hrE, -⟩ := hr
     cases hrE with
     | plain hc hF =>
@@ -280,12 +280,12 @@ def nestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (n :
       cases hκ : (decl.sort hqp.inst).quality with
       | type =>
         rw [hκ] at hS₁ hS₂
-        exact ⟨_, .codata hT hqp hl rfl (hs hκ) hκ hn hrec S hS₁,
-          .codata hT hqp hl rfl (hs hκ) hκ hn hrec S hS₂⟩
+        exact ⟨_, .codata hT hqp hl rfl hadm (hs hκ) hκ hn hrec S hS₁,
+          .codata hT hqp hl rfl hadm (hs hκ) hκ hn hrec S hS₂⟩
       | prop =>
         rw [hκ] at hS₁ hS₂
-        exact ⟨_, .codataProp hT hqp hl rfl hκ hn hrec S hS₁,
-          .codataProp hT hqp hl rfl hκ hn hrec S hS₂⟩
+        exact ⟨_, .codataProp hT hqp hl rfl hadm hκ hn hrec S hS₁,
+          .codataProp hT hqp hl rfl hadm hκ hn hrec S hS₂⟩
 
 theorem NestReads.readsNested (hS : TypingSound sig ι) (hd : sig.Distinct) (n : Nat)
     {sigT : Signature} (hent : sig.ValidEntries ι sigT) :

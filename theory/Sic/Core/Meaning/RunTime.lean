@@ -265,7 +265,7 @@ inductive RunUnivRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
           (as' : InstanceArgs 0 [] decl.scope),
         E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
         RunDesRel sig ι P n below T'.name
-          (fun i => ((T'.body hqp.inst).recursionAt decl.names i).map (X.leaf sig ι))
+          (fun i => ((T'.body hqp.inst).nestAt decl.names i).map (X.leaf sig ι))
           ((T'.body hqp.inst).substLevels (ls'.getFin hl')) as'.toSubst
           (S X T' (.inst T'.name qs ls' ps as')))
       (hr : ∀ X : RunBlockFamily, X.Respects E → ∀ T' ∈ decl.codataTypes, ∀ A, E T'.name A A →
@@ -316,17 +316,19 @@ inductive RunTelRel (sig : Signature) (ι : Interpretation) (P : Program) (n : N
 `rt(U_n)` for the destructors: the destructors `d̄` of the codata type `D`, at the closed
 substitution `θ` of their scope, are of run time in `U_n`, and the observations of a term and an
 address are related by `J`.
-The destructors at the positions `i` where `rs i` is `Y` are recursive, and their results are
-related by `Y` at the closed instance of their result type, given rather than computed.
+The destructors at the positions `i` where `rs i` is `.direct Y` are recursive, and their results
+are related by `Y` at the closed instance of their result type, given rather than computed.
+The destructors at the positions `i` where `rs i` is an instance are nested, and their results are
+related by the relation of run time that this nesting gives their result type.
 The Lean carries the closed substitution of the scope of the destructors, as the equality does.
 -/
 inductive RunDesRel (sig : Signature) (ι : Interpretation) (P : Program) (n : Nat)
     (below : LevelRel.Below n) :
-    Name → (Nat → Option RunNestLeaf) → {Γ : Scope} → {ns : List Name} → Destructors 0 Γ ns →
+    Name → (Nat → Nest RunNestLeaf) → {Γ : Scope} → {ns : List Name} → Destructors 0 Γ ns →
       Subst 0 [] Γ → RunObsRel → Prop where
   /-- `(rt_d̄ε)`: no destructor.
   RFC: `\mathsf{rt}_{\bar d\varepsilon}` -/
-  | nil {D : Name} {rs : Nat → Option RunNestLeaf} {Γ : Scope} {θ : Subst 0 [] Γ} :
+  | nil {D : Name} {rs : Nat → Nest RunNestLeaf} {Γ : Scope} {θ : Subst 0 [] Γ} :
       RunDesRel sig ι P n below D rs .nil @θ fun _ _ _ => True
   /-- `(rt_d̄|)`: a destructor `d : (Θ ⊢ B : κ_B ◀ ψ) ▶ p` that is not recursive, whose arguments
   `Θ[θ]` are a telescope of run time in `U_n` and whose result type `B[θ, t̄]` computes, at the
@@ -336,7 +338,7 @@ inductive RunDesRel (sig : Signature) (ι : Interpretation) (P : Program) (n : N
   The observation of a term by `d` is one that the equality gives to `d`, related by `(®_x̄)` when
   `p` is used at run time.
   RFC: `\mathsf{rt}_{\bar d|}` -/
-  | cons {D : Name} {rs : Nat → Option RunNestLeaf} {Γ : Scope} {d : Name} {ns : List Name}
+  | cons {D : Name} {rs : Nat → Nest RunNestLeaf} {Γ : Scope} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q ς : Grade} {κ : Universe 0}
       {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
       {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {θ : Subst 0 [] Γ} {SΘ : FieldsRel}
@@ -355,7 +357,7 @@ inductive RunDesRel (sig : Signature) (ι : Interpretation) (P : Program) (n : N
       (G : Term 0 (Scope.extend [] ps.length) → RunObsRel)
       (hG : ∀ f, AbstractionRel SΘ F f f →
         RunDesRel sig ι P n below D (fun i => rs (i + 1)) ds (Subst.snoc θ f) (G f))
-      (hrs : rs 0 = none)
+      (hrs : rs 0 = .plain)
       (hκB : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms → ∀ v,
         Computesι sig ι (B.subst (Subst.append θ ts.toSubst)) v →
           ∃ k, v.IsTypeOfSort sig κ.quality k) :
@@ -368,15 +370,34 @@ inductive RunDesRel (sig : Signature) (ι : Interpretation) (P : Program) (n : N
   destructors of run time that do not depend on `d`.
   The observation of a term by `d` is related by `(®_x̄)` when `p` is used at run time.
   RFC: `\mathsf{rt}_{\bar d\mathsf{rec}}` -/
-  | recursive {D : Name} {rs : Nat → Option RunNestLeaf} {Γ : Scope} {d : Name} {ns : List Name}
+  | recursive {D : Name} {rs : Nat → Nest RunNestLeaf} {Γ : Scope} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q ς : Grade} {κ : Universe 0}
       {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
       {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {θ : Subst 0 [] Γ} {RΘ : RunFieldsRel}
-      {Y : RunNestLeaf} {i : Nat} (hi : sig.destructorCase D d = some i) (hrs : rs 0 = some Y)
+      {Y : RunNestLeaf} {i : Nat} (hi : sig.destructorCase D d = some i) (hrs : rs 0 = .direct Y)
       (hRΘ : RunTelRel sig ι P n below (fun _ => .plain) (Θ.subst θ) RΘ)
       (R : Terms 0 [] → RunRel)
       (hR : ∀ (ts : Args 0 [] ps) H bs, RΘ H ts.terms bs → ∀ H' t a,
         R ts.terms H' t a ↔ Y (B.subst (Subst.append θ ts.toSubst)) H' t a) (G : RunObsRel)
+      (hG : ∀ f, RunDesRel sig ι P n below D (fun i => rs (i + 1)) ds (Subst.snoc θ f) G) :
+      RunDesRel sig ι P n below D rs (.cons (d := d) p q ς Θ B κ ψ ds) @θ fun H o a =>
+        (p ∉ Mode.oneOne.erased → RunAbstractionRel P i ψ ς RΘ R (o d ps) H a) ∧ G H o a
+  /-- A nested destructor `d : (Θ ⊢ B : κ_B ◀ ψ) ▶ p`, whose arguments `Θ[θ]` are a telescope of
+  run time in `U_n` and whose results are related, at the arguments `t̄` that the telescope relates,
+  by the relation of run time of `B[θ, t̄]` at the nesting that `rs` gives it, followed by
+  destructors of run time that do not depend on `d`.
+  The observation of a term by `d` is related by `(®_x̄)` when `p` is used at run time. -/
+  | nested {D : Name} {rs : Nat → Nest RunNestLeaf} {Γ : Scope} {d : Name} {ns : List Name}
+      {ps : List Parameter} {p q ς : Grade} {κ : Universe 0}
+      {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
+      {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {θ : Subst 0 [] Γ} {RΘ : RunFieldsRel}
+      {νs : List (Nest RunNestLeaf)} {i : Nat} (hi : sig.destructorCase D d = some i)
+      (hrs : rs 0 = .inst νs)
+      (hRΘ : RunTelRel sig ι P n below (fun _ => .plain) (Θ.subst θ) RΘ)
+      (R : Terms 0 [] → RunRel)
+      (hR : ∀ (ts : Args 0 [] ps) H bs, RΘ H ts.terms bs →
+        RunNestRel sig ι P n below (rs 0) (B.subst (Subst.append θ ts.toSubst)) (R ts.terms))
+      (G : RunObsRel)
       (hG : ∀ f, RunDesRel sig ι P n below D (fun i => rs (i + 1)) ds (Subst.snoc θ f) G) :
       RunDesRel sig ι P n below D rs (.cons (d := d) p q ς Θ B κ ψ ds) @θ fun H o a =>
         (p ∉ Mode.oneOne.erased → RunAbstractionRel P i ψ ς RΘ R (o d ps) H a) ∧ G H o a
@@ -418,9 +439,10 @@ inductive RunNestRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
   RFC: `\mathsf{rt}_{\lambda T}` -/
   | direct {Y : RunNestLeaf} {A : Term 0 []} :
       RunNestRel sig ι P n below (.direct Y) A (Y A)
-  /-- `(rt_λD)`: an instance of a codata type of the signature in a universe that `U_n` bounds, none
-  of whose destructors is recursive, whose destructors are of run time in `U_n` at its arguments,
-  read at their nestings `λ̄`, and whose canonical terms are related by `(®_d)`.
+  /-- `(rt_λD)`: an instance of a codata type of the signature that the constraint of its block
+  admits, in a universe that `U_n` bounds, none of whose destructors is recursive or nested, whose
+  destructors are of run time in `U_n` at its arguments, read at their nestings `λ̄`, and whose
+  canonical terms are related by `(®_d)`.
   The clause reads the destructors of the type alone, as `(ty_λD)` does.
   RFC: `\mathsf{rt}_{\lambda D}` -/
   | codata {decl : TypeDeclaration} {D : Name}
@@ -429,17 +451,17 @@ inductive RunNestRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
       {A : Term 0 []} {νs : List (Nest RunNestLeaf)}
       (h : sig.HasCodataType D decl T) (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
       (hl : ls.length = decl.levels)
-      (hA : A = .inst D qs ls ps as)
+      (hA : A = .inst D qs ls ps as) (hadm : decl.constraint hqp.inst)
       (hκ : (decl.sortAt hqp.inst (ls.getFin hl)).quality = .type)
       (hn : (decl.sortAt hqp.inst (ls.getFin hl)).level.closedValue ≤ n)
-      (hrec : ∀ r ∈ (T.body hqp.inst).recursion decl.names, r = none)
+      (hrec : (T.body hqp.inst).Plain decl.names)
       (S : RunObsRel)
       (hS : RunNestDesRel sig ι P n below D (Nesting.ofArgs νs)
         ((T.body hqp.inst).atLevels fun x => (ls.getFin hl x).closedValue) as.toSubst S) :
       RunNestRel sig ι P n below (.inst νs) A ((runCorecRel D S).computed sig ι)
   /-- `(rt_λDΩ)`: an instance of a codata type of the signature that the constraint of its block
-  admits, in a universe of propositions that `Ω_n` bounds, none of whose destructors is recursive,
-  and whose terms, proofs, are erased.
+  admits, in a universe of propositions that `Ω_n` bounds, none of whose destructors is recursive
+  or nested, and whose terms, proofs, are erased.
   RFC: `\mathsf{rt}_{\lambda D\Omega}` -/
   | codataProp {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -451,7 +473,7 @@ inductive RunNestRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
       (hadm : decl.constraint hqp.inst)
       (hκ : (decl.sortAt hqp.inst (ls.getFin hl)).quality = .prop)
       (hn : (decl.sortAt hqp.inst (ls.getFin hl)).level.closedValue ≤ n)
-      (hrec : ∀ r ∈ (T.body hqp.inst).recursion decl.names, r = none) :
+      (hrec : (T.body hqp.inst).Plain decl.names) :
       RunNestRel sig ι P n below (.inst νs) A fun _ _ _ => True
 
 /--

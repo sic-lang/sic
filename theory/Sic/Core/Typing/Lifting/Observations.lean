@@ -1,6 +1,7 @@
 module
 
 public import Sic.Core.Typing.Renaming
+import Sic.Core.Substitution.Nesting
 import Sic.Core.Typing.Extension
 import Sic.Core.Typing.Identity
 import Sic.Core.Typing.Levels
@@ -238,7 +239,7 @@ theorem WfDestructors.observations (hT : sig.HasCodataType D decl T)
             ((Θ.substLevels (ls.getFin hl)).subst
               (h.obsSubst (t.observation D qs ls ps as) @θ'))
             ⟨.type, (κ.substLevels (ls.getFin hl)).level⟩ ∧
-          (B.blockName decl.names = none → ∃ κ₁, κ₁ ≼ κ ∧
+          (B.blockNest decl.names = .plain → ∃ κ₁, κ₁ ≼ κ ∧
             HasType sig
               (ctx'.append ((Θ.substLevels (ls.getFin hl)).subst
                 (h.obsSubst (t.observation D qs ls ps as) @θ')))
@@ -338,7 +339,28 @@ theorem WfDestructors.observations (hT : sig.HasCodataType D decl T)
           (stableUnderLevels.wfTelescope (ls.getFin hl) hΘ) (.base ⟨as, t, hO⟩)
         rw [← Telescope.subst_rename_of hβ, ← Telescope.substLevels_rename] at h₁
         exact h₁
-      · simp [TypeDeclaration.blockInstance, Term.rename, Term.blockName, hD] at hn
+      · have h := Term.blockName_eq_none_of_plain hn
+        simp [TypeDeclaration.blockInstance, Term.rename, Term.blockName, hD] at h
+    | there h' =>
+      exact WfDestructors.observations hT hadm hds _ _ (fun x => (β x).succ) rfl
+        (Subst.snoc (e := .secondOrder ps₀ ψ₀) @θ' (t.observation D qs ls ps as d₀ ps₀)) @θ
+        (fun x => hβ x) hO (fun h'' => link (.there h'')) h'
+  | _, _, _, _, ctx, _, κ, .nestedBlock (d := d₀) (ps := ps₀) (Θ := Θ₀) (ψ := ψ₀) (ds := ds₀) hn₀
+      hΘ _ _ _ _ _ _ hds =>
+    fun Ξ₀ ds' β e θ' θ hβ hO link {d p q ς ps' Ξ Θ B ψ} h => by
+    rw [Destructors.rename,
+      Destructors.rename_rename_of (α₁ := Ren.lift β) (α₂ := Ren.weaken)
+        (α₃ := fun x => (β x).succ) (fun _ => rfl)] at e
+    subst e
+    cases h with
+    | here =>
+      refine ⟨?_, fun hn => ?_⟩
+      · have h₁ := (Subst.Observes.liftable hT hadm).stable.wfTelescope
+          (stableUnderLevels.wfTelescope (ls.getFin hl) hΘ) (.base ⟨as, t, hO⟩)
+        rw [← Telescope.subst_rename_of hβ, ← Telescope.substLevels_rename] at h₁
+        exact h₁
+      · rw [Term.blockNest_rename, hn₀] at hn
+        cases hn
     | there h' =>
       exact WfDestructors.observations hT hadm hds _ _ (fun x => (β x).succ) rfl
         (Subst.snoc (e := .secondOrder ps₀ ψ₀) @θ' (t.observation D qs ls ps as d₀ ps₀)) @θ
@@ -358,7 +380,7 @@ theorem Destructors.Pos.hasType_observations (hT : sig.HasCodataType D decl T)
         ((Θ.substLevels (ls.getFin hl)).subst
           (hd.obsSubstOf D qs ls ps ((InstanceArgs.identity decl.scope).rename α) t))
         ⟨.type, ((decl.sort hqp.inst).substLevels (ls.getFin hl)).level⟩ ∧
-      (B.blockName decl.names = none → ∃ κ₁, κ₁ ≼ decl.sort hqp.inst ∧
+      (B.blockNest decl.names = .plain → ∃ κ₁, κ₁ ≼ decl.sort hqp.inst ∧
         HasType sig
           (ctx'.append ((Θ.substLevels (ls.getFin hl)).subst
             (hd.obsSubstOf D qs ls ps ((InstanceArgs.identity decl.scope).rename α) t)))

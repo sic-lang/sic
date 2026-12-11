@@ -77,8 +77,8 @@ theorem RunNestRel.levelLe {sig : Signature} {ι : Interpretation} {P : Program}
       RunNestRel sig ι P n (fun k _ => levelRel sig ι k) τ A R
   | .plain hA hR => .plain hA (hR.levelLe hmn)
   | .direct (Y := Y) => .direct
-  | .codata h hqp hl hA hκ hn hrec S hS =>
-    .codata h hqp hl hA hκ (Nat.le_trans hn hmn) hrec S (RunNestDesRel.levelLe hmn hS)
+  | .codata h hqp hl hA hadm hκ hn hrec S hS =>
+    .codata h hqp hl hA hadm hκ (Nat.le_trans hn hmn) hrec S (RunNestDesRel.levelLe hmn hS)
   | .codataProp h hqp hl hA hadm hκ hn hrec =>
     .codataProp h hqp hl hA hadm hκ (Nat.le_trans hn hmn) hrec
 termination_by structural h => h
@@ -102,7 +102,7 @@ termination_by structural h => h
 end
 
 theorem RunDesRel.levelLe {sig : Signature} {ι : Interpretation} {P : Program} {m n : Nat}
-    (hmn : m ≤ n) {D : Name} {rs : Nat → Option RunNestLeaf} {Γ : Scope} {ns : List Name}
+    (hmn : m ≤ n) {D : Name} {rs : Nat → Nest RunNestLeaf} {Γ : Scope} {ns : List Name}
     {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ} {S : RunObsRel} :
     RunDesRel sig ι P m (fun k _ => levelRel sig ι k) D rs ds @θ S →
       RunDesRel sig ι P n (fun k _ => levelRel sig ι k) D rs ds @θ S
@@ -114,6 +114,9 @@ theorem RunDesRel.levelLe {sig : Signature} {ι : Interpretation} {P : Program} 
       (fun f hf => RunDesRel.levelLe hmn (hG f hf)) hrs hκB
   | .recursive hi hrs hRΘ R hR G hG =>
     .recursive hi hrs (hRΘ.levelLe hmn) R hR G fun f => RunDesRel.levelLe hmn (hG f)
+  | .nested hi hrs hRΘ R hR G hG =>
+    .nested hi hrs (hRΘ.levelLe hmn) R (fun ts H bs hts => (hR ts H bs hts).levelLe hmn) G
+      fun f => RunDesRel.levelLe hmn (hG f)
 
 /-! ## Instances of Codata Types
 
@@ -194,7 +197,7 @@ theorem RunNestRel.of_plain {sig : Signature} {ι : Interpretation} {P : Program
     cases hτ with
     | direct hY => exact fun H t a => (hY _ _ h' H t a).2
   | .codata (decl := decl) (D := D) (T := T) (qs := qs) (ls := ls) (ps := ps) (as := as) h hqp hl
-      hA hκ hn hrec _ hS,
+      hA _ hκ hn hrec _ hS,
       hτ, _, h' => by
     cases hτ with
     | inst hνs =>
@@ -211,7 +214,7 @@ theorem RunNestRel.of_plain {sig : Signature} {ι : Interpretation} {P : Program
           have hv₁ : Er T.name (.inst T.name qs ls ps as) (.inst T.name qs ls ps as) := hTn ▸ hv₀
           have hS'' := hS' (Family.gfp Er (CodataType.runBlockStep decl.codataTypes Sr))
             Family.gfp_respects _ hT _ hl _ hv₁
-          simp only [Destructors.recursionAt_eq_none hrec, Option.map_none] at hS''
+          simp only [hrec.nestAt, Nest.map] at hS''
           rw [hTn] at hS''
           have hx' := fun H v a (hx : CodataType.runBlockRel decl.codataTypes Er Sr D
               (.inst D qs ls ps as) H v a) =>
@@ -234,7 +237,7 @@ theorem RunNestDesRel.of_plain {sig : Signature} {ι : Interpretation} {P : Prog
       Nesting.All (fun Y => ∀ A R', RunNestRel sig ι P n (fun m _ => levelRel sig ι m) .plain A R' →
         ∀ H t a, Y A H t a ↔ R' H t a) @ν →
       ∀ (S' : RunObsRel),
-        RunDesRel sig ι P n (fun m _ => levelRel sig ι m) D (fun _ => none) ds @θ S' →
+        RunDesRel sig ι P n (fun m _ => levelRel sig ι m) D (fun _ => .plain) ds @θ S' →
         ∀ H o a, S' H o a → S H o a
   | .nil, _, _, h' => by cases h'; exact fun _ _ _ _ => trivial
   | .cons (ps := ps) (ψ := ψ) (ς := ς) (SΘ := SΘ) (i := i) hi _ hΘ hRΘ F R hF hR _ hG _ _, hν,
@@ -255,6 +258,7 @@ theorem RunNestDesRel.of_plain {sig : Signature} {ι : Interpretation} {P : Prog
           RunNestDesRel.of_plain hd ihm ih (hG _ h₁') (Nesting.lift_rel₃ hν) _ (hG' _ h₁)
             H o a h₃⟩
     | recursive _ hrs' => cases hrs'
+    | nested _ hrs' => exact nomatch hrs'
   | .nested (ps := ps) (B := B) (SΘ := SΘ) hi _ hΘ hRΘ R hR _ hG _, hν, _, h' => by
     cases h' with
     | cons hi' hΘ' hRΘ' F' R' hB' hF' hR' _ hG' _ =>
@@ -274,6 +278,7 @@ theorem RunNestDesRel.of_plain {sig : Signature} {ι : Interpretation} {P : Prog
           RunNestDesRel.of_plain hd ihm ih (hG _) (Nesting.lift_rel₃ hν) _ (hG' _ h₁)
             H o a h₃⟩
     | recursive _ hrs' => cases hrs'
+    | nested _ hrs' => exact nomatch hrs'
 termination_by structural h _ _ _ => h
 
 end
@@ -302,7 +307,7 @@ theorem RunNestRel.to_plain {sig : Signature} {ι : Interpretation} {P : Program
     cases hτ with
     | direct hY => exact fun H t a _ => (hY _ _ h' H t a).1
   | .codata (decl := decl) (D := D) (T := T) (qs := qs) (ls := ls) (ps := ps) (as := as) h hqp hl
-      hA hκ hn hrec
+      hA _ hκ hn hrec
       S hS, hτ, _, h', _, _, hE => by
     cases hτ with
     | inst hνs =>
@@ -331,11 +336,11 @@ theorem RunNestRel.to_plain {sig : Signature} {ι : Interpretation} {P : Program
                 hTn ▸ hvE
               have hS'' := hS' (Family.gfp Er (CodataType.runBlockStep decl.codataTypes Sr))
                 Family.gfp_respects _ hT _ hl _ hv₁
-              simp only [Destructors.recursionAt_eq_none hrec, Option.map_none] at hS''
+              simp only [hrec.nestAt, Nest.map] at hS''
               rw [hTn] at hS''
               have hSE'' := hSE (Family.gfp Ee (CodataType.blockStep decl.codataTypes Se))
                 Family.gfp_respects _ hT _ hl _ hvE₁
-              simp only [Destructors.recursionAt_eq_none hrec, Option.map_none] at hSE''
+              simp only [hrec.nestAt, Nest.map] at hSE''
               rw [hTn] at hSE''
               have hfold := fun H v a (h : runCorecRel T.name
                   (Sr (Family.gfp Er (CodataType.runBlockStep decl.codataTypes Sr)) T
@@ -373,9 +378,9 @@ theorem RunNestDesRel.to_plain {sig : Signature} {ι : Interpretation} {P : Prog
       Nesting.All (fun Y => ∀ A R', RunNestRel sig ι P n (fun m _ => levelRel sig ι m) .plain A R' →
         ∀ H t a, Y A H t a ↔ R' H t a) @ν →
       ∀ (S' : RunObsRel),
-        RunDesRel sig ι P n (fun m _ => levelRel sig ι m) D (fun _ => none) ds @θ S' →
+        RunDesRel sig ι P n (fun m _ => levelRel sig ι m) D (fun _ => .plain) ds @θ S' →
       ∀ (s : Quality) (SE : ObsRel),
-        DesRel sig ι n (fun m _ => levelRel sig ι m) s (fun _ => none) ds @θ SE →
+        DesRel sig ι n (fun m _ => levelRel sig ι m) s (fun _ => .plain) ds @θ SE →
         ∀ H o a, SE o o → S H o a → S' H o a
   | .nil, _, _, h', _, _, _ => by cases h'; exact fun _ _ _ _ _ => trivial
   | .cons (ps := ps) (ψ := ψ) (ς := ς) (SΘ := SΘ) (i := i) hi _ hΘ hRΘ F R hF hR _ hG _ _, hν,
@@ -400,7 +405,9 @@ theorem RunNestDesRel.to_plain {sig : Signature} {ι : Interpretation} {P : Prog
             RunNestDesRel.to_plain hd ihm ih (hG _ h₁) (Nesting.lift_rel₃ hν) _
               (hG' _ ((hEE _ _).1 h₁)) _ _ (hGE _ ((hEEE _ _).1 h₁)) H o a e₂ h₃⟩
       | recursive hrs' => cases hrs'
+      | nested hrs' => exact nomatch hrs'
     | recursive _ hrs' => cases hrs'
+    | nested _ hrs' => exact nomatch hrs'
   | .nested (ps := ps) (B := B) (SΘ := SΘ) hi _ hΘ hRΘ R hR _ hG _, hν, _, h', _, _, hE => by
     cases h' with
     | cons hi' hΘ' hRΘ' F' R' hB' hF' hR' _ hG' _ =>
@@ -427,7 +434,9 @@ theorem RunNestDesRel.to_plain {sig : Signature} {ι : Interpretation} {P : Prog
             RunNestDesRel.to_plain hd ihm ih (hG _) (Nesting.lift_rel₃ hν) _ (hG' _ e₁') _ _
               (hGE _ e₁) H o a e₂ h₂⟩
       | recursive hrs' => cases hrs'
+      | nested hrs' => exact nomatch hrs'
     | recursive _ hrs' => cases hrs'
+    | nested _ hrs' => exact nomatch hrs'
 termination_by structural h _ _ _ _ _ _ => h
 
 end

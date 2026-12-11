@@ -193,7 +193,7 @@ theorem Derivations.induction :
       (eqTelescope_nil : _) (eqTelescope_cons : _)
       (wfFields_nil : _) (wfFields_cons : _) (wfFields_recursive : _) (wfFields_nested : _)
       (wfDestructors_nil : _) (wfDestructors_cons : _) (wfDestructors_nested : _)
-        (wfDestructors_recursive : _)
+        (wfDestructors_recursive : _) (wfDestructors_nestedBlock : _)
       (wfTypeDeclaration_data : _) (wfTypeDeclaration_codata : _),
       -- The types of the hypotheses are those of the minor premises of the recursors, which Lean
       -- infers from the type of the conclusion, ascribed with the recursor of `WfSig` applied to
@@ -226,7 +226,7 @@ theorem Derivations.induction :
           wfTelescope_cons wfTelescopeSorts_nil wfTelescopeSorts_cons eqTelescope_nil
           eqTelescope_cons wfFields_nil wfFields_cons wfFields_recursive wfFields_nested
           wfDestructors_nil wfDestructors_cons wfDestructors_nested wfDestructors_recursive
-          wfTypeDeclaration_data wfTypeDeclaration_codata :
+          wfDestructors_nestedBlock wfTypeDeclaration_data wfTypeDeclaration_codata :
           ∀ {sig : Signature} (h : WfSig sig), wfSig sig h)) := by
   intros
   constructor

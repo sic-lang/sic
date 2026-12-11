@@ -603,14 +603,15 @@ theorem ValidFieldsΓ.nested {Γ Δ : Scope} {ps : List Parameter} {ctx : Contex
 The rules that form the destructors of a block keep the meaning, which a renaming of their context
 keeps. -/
 
-theorem ValidEqDestructors₀.rename {κ : Universe 0} {P : IndexRel (Term 0 [])} :
+theorem ValidEqDestructors₀.rename {κ : Universe 0} {names : List Name}
+    {E P : IndexRel (Term 0 [])} :
     {Γ Δ : Scope} → {ns : List Name} → (α : Ren Γ Δ) →
-      {rs : Nat → Option Name} → {nested : Nat → Bool} → {ds : Destructors 0 Δ ns} →
+      {rs : Nat → Nest Name} → {nested : Nat → Bool} → {ds : Destructors 0 Δ ns} →
       {θ₁ θ₂ : Subst 0 [] Γ} →
       {θ₁' θ₂' : Subst 0 [] Δ} → (∀ {a} (x : Var Δ a), θ₁ (α x) = θ₁' x) →
       (∀ {a} (x : Var Δ a), θ₂ (α x) = θ₂' x) →
-      ValidEqDestructors₀ sig ι κ P rs nested ds θ₁' θ₂' →
-      ValidEqDestructors₀ sig ι κ P rs nested (ds.rename α) θ₁ θ₂
+      ValidEqDestructors₀ sig ι κ names E P rs nested ds θ₁' θ₂' →
+      ValidEqDestructors₀ sig ι κ names E P rs nested (ds.rename α) θ₁ θ₂
   | _, _, _, _, _, _, .nil, _, _, _, _, _, _, h => h
   | _, _, _, α, rs, nested, .cons (ps := ps) (ψ := ψ) _ _ _ Θ B _ ds, θ₁, θ₂, θ₁', θ₂', h₁,
       h₂, h => by
@@ -651,12 +652,18 @@ theorem ValidEqDestructors₀.rename {κ : Universe 0} {P : IndexRel (Term 0 [])
         exact hBP τ₁ τ₂ hτ
       · exact ValidEqDestructors₀.rename (Ren.lift α) (hsnoc θ₁ θ₁' h₁ f₁) (hsnoc θ₂ θ₂' h₂ f₂)
           (hds f₁ f₂)
+    · obtain ⟨hκ, hBn, hds⟩ := h
+      refine ⟨hκ, fun τ₁ τ₂ hτ => ?_, fun f₁ f₂ => ?_⟩
+      · rw [hB θ₁ θ₁' h₁, hB θ₂ θ₂' h₂]
+        exact hBn τ₁ τ₂ hτ
+      · exact ValidEqDestructors₀.rename (Ren.lift α) (hsnoc θ₁ θ₁' h₁ f₁) (hsnoc θ₂ θ₂' h₂ f₂)
+          (hds f₁ f₂)
 
 /-- `(⊨d̄_κε)` in a context. -/
 theorem ValidDestructorsΓ.nil {Γ Δ : Scope} {ctx : Context 0 Γ} {params : Context 0 Δ}
-    {inst : Name → Term 0 Δ} {as : InstanceArgs 0 Γ Δ} {n : Nat}
-    {rs : Nat → Option Name} {nested : Nat → Bool} {κ : Universe 0} (hctx : ValidCtx₀ sig ι ctx) :
-    ValidDestructorsΓ sig ι ctx params inst as n rs nested .nil κ :=
+    {inst : Name → Term 0 Δ} {names : List Name} {as : InstanceArgs 0 Γ Δ} {n : Nat}
+    {rs : Nat → Nest Name} {nested : Nat → Bool} {κ : Universe 0} (hctx : ValidCtx₀ sig ι ctx) :
+    ValidDestructorsΓ sig ι ctx params inst names as n rs nested .nil κ :=
   ⟨hctx, fun _ _ _ => by rw [ValidEqDestructors₀]; exact hctx.distinct⟩
 
 /-- `(⊨d̄_κ|)` in a context. -/
@@ -665,13 +672,15 @@ theorem ValidDestructorsΓ.cons {Γ Δ : Scope} {d : Name} {ns : List Name} {ps 
     {ψ : ResultOwnership Grade ps.length}
     {ς : Grade} {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns}
     {κ₁ κ : Universe 0} {params : Context 0 Δ} {inst : Name → Term 0 Δ}
-    {as : InstanceArgs 0 Γ Δ} {n : Nat} {rs : Nat → Option Name} {nested : Nat → Bool}
-    (hr : rs 0 = none) (hn : nested 0 = false)
+    {names : List Name} {as : InstanceArgs 0 Γ Δ} {n : Nat} {rs : Nat → Nest Name}
+    {nested : Nat → Bool}
+    (hr : rs 0 = .plain) (hn : nested 0 = false)
     (hΘ : ValidTelescopeΓ sig ι ctx Θ ⟨.type, κ.level⟩)
     (hB : ValidTermΓ sig ι (ctx.append Θ) B (.sort κ₁)) (hκ : κ₁ ≼ κ)
-    (hds : ValidDestructorsΓ sig ι (ctx.secondOrder Θ B ψ) params inst (as.rename Ren.weaken) n
+    (hds : ValidDestructorsΓ sig ι (ctx.secondOrder Θ B ψ) params inst names
+      (as.rename Ren.weaken) n
       (fun i => rs (i + 1)) (fun i => nested (i + 1)) ds κ) :
-    ValidDestructorsΓ sig ι ctx params inst as n rs nested
+    ValidDestructorsΓ sig ι ctx params inst names as n rs nested
       (.cons (d := d) p q ς Θ B κ₁ ψ ds) κ := by
   refine ⟨hΘ.1, fun σ₁ σ₂ h => ?_⟩
   rw [ValidEqDestructors₀, hr, hn]
@@ -694,13 +703,14 @@ theorem ValidDestructorsΓ.nested {Γ Δ : Scope} {d : Name} {ns : List Name} {p
     {ctx : Context 0 Γ} {p q : Grade} {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)}
     {ψ : ResultOwnership Grade ps.length} {ς : Grade} {ds : Destructors 0 Γ ns}
     {κ₁ κ : Universe 0} {params : Context 0 Δ} {inst : Name → Term 0 Δ}
-    {as : InstanceArgs 0 Γ Δ} {n : Nat} {rs : Nat → Option Name} {nested : Nat → Bool}
-    (hr : rs 0 = none) (hn : nested 0 = true)
+    {names : List Name} {as : InstanceArgs 0 Γ Δ} {n : Nat} {rs : Nat → Nest Name}
+    {nested : Nat → Bool}
+    (hr : rs 0 = .plain) (hn : nested 0 = true)
     (hΘ : ValidTelescopeΓ sig ι ctx Θ ⟨.type, κ.level⟩)
     (hB : ValidTermΓ sig ι (ctx.append Θ) B (.sort κ₁)) (hκ : κ₁ ≼ κ)
-    (hds : ValidDestructorsΓ sig ι ctx params inst as n (fun i => rs (i + 1))
+    (hds : ValidDestructorsΓ sig ι ctx params inst names as n (fun i => rs (i + 1))
       (fun i => nested (i + 1)) ds κ) :
-    ValidDestructorsΓ sig ι ctx params inst as n rs nested
+    ValidDestructorsΓ sig ι ctx params inst names as n rs nested
       (.cons (d := d) p q ς Θ B κ₁ ψ (ds.rename Ren.weaken)) κ := by
   refine ⟨hΘ.1, fun σ₁ σ₂ h => ?_⟩
   rw [ValidEqDestructors₀, hr, hn]
@@ -714,19 +724,62 @@ theorem ValidDestructorsΓ.recursive {Γ Δ : Scope} {d : Name} {ns : List Name}
     {ps : List Parameter} {ctx : Context 0 Γ} {p q : Grade} {Θ : Telescope 0 Γ ps}
     {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length} {ς : Grade}
     {ds : Destructors 0 Γ ns} {κ : Universe 0} {params : Context 0 Δ} {inst : Name → Term 0 Δ}
-    {as : InstanceArgs 0 Γ Δ} {n : Nat} {rs : Nat → Option Name} {nested : Nat → Bool}
-    {D : Name} (hr : rs 0 = some D) (hΘ : ValidTelescopeΓ sig ι ctx Θ ⟨.type, κ.level⟩)
+    {names : List Name} {as : InstanceArgs 0 Γ Δ} {n : Nat} {rs : Nat → Nest Name}
+    {nested : Nat → Bool}
+    {D : Name} (hr : rs 0 = .direct D) (hΘ : ValidTelescopeΓ sig ι ctx Θ ⟨.type, κ.level⟩)
     (hB : ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ →
       ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst σ₁)) τ₁ τ₂ →
         params.positionRel sig ι inst n (as.subst σ₁).toSubst (as.subst σ₂).toSubst D
           (B.subst (Subst.append σ₁ τ₁)) (B.subst (Subst.append σ₂ τ₂)))
-    (hds : ValidDestructorsΓ sig ι ctx params inst as n (fun i => rs (i + 1))
+    (hds : ValidDestructorsΓ sig ι ctx params inst names as n (fun i => rs (i + 1))
       (fun i => nested (i + 1)) ds κ) :
-    ValidDestructorsΓ sig ι ctx params inst as n rs nested
+    ValidDestructorsΓ sig ι ctx params inst names as n rs nested
       (.cons (d := d) p q ς Θ B κ ψ (ds.rename Ren.weaken)) κ := by
   refine ⟨hΘ.1, fun σ₁ σ₂ h => ?_⟩
   rw [ValidEqDestructors₀, hr]
   exact ⟨hΘ.2 σ₁ σ₂ h, rfl, hB σ₁ σ₂ h, fun f₁ f₂ =>
+    ValidEqDestructors₀.rename (θ₁' := σ₁) (θ₂' := σ₂) Ren.weaken (fun _ => rfl) (fun _ => rfl)
+      (hds.2 σ₁ σ₂ h)⟩
+
+/-- The rule of a nested destructor in a context, whose results at equal arguments `hB` relates at
+their nesting, as `ValidFieldsΓ.nested` does for a nested field. -/
+theorem ValidDestructorsΓ.nestedBlock {Γ Δ : Scope} {d : Name} {ns : List Name}
+    {ps : List Parameter} {ctx : Context 0 Γ} {p q : Grade} {Θ : Telescope 0 Γ ps}
+    {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length} {ς : Grade}
+    {ds : Destructors 0 Γ ns} {κ₁ κ : Universe 0} {params : Context 0 Δ}
+    {inst : Name → Term 0 Δ} {names : List Name} {as : InstanceArgs 0 Γ Δ} {n : Nat}
+    {rs : Nat → Nest Name} {nested : Nat → Bool} {νs : List (Nest Name)}
+    (hr : rs 0 = .inst νs) (hΘ : ValidTelescopeΓ sig ι ctx Θ ⟨.type, κ.level⟩) (hκ : κ₁ ≼ κ)
+    (hB : ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ →
+      ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst σ₁)) τ₁ τ₂ →
+        (∀ R₁ R₂ : Name → NestLeaf,
+          (∀ D B₁ B₂, params.instanceRel sig ι inst D B₁ B₂ → ∀ t u, R₁ D B₁ t u ↔ R₂ D B₂ t u) →
+          ∃ F, NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
+              (Nest.map R₁ (.inst νs)) (B.subst (Subst.append σ₁ τ₁)) F ∧
+            NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
+              (Nest.map R₂ (.inst νs)) (B.subst (Subst.append σ₂ τ₂)) F) ∧
+        (κ.quality = .type → ∀ (P : Program) (Q₁ Q₂ : Name → RunNestLeaf),
+          (∀ D B₁ B₂, params.instanceRel sig ι inst D B₁ B₂ →
+            ∀ H t a, Q₁ D B₁ H t a ↔ Q₂ D B₂ H t a) → ∃ R,
+          RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
+            (Nest.map Q₁ (.inst νs)) (B.subst (Subst.append σ₁ τ₁)) R ∧
+          RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
+            (Nest.map Q₂ (.inst νs)) (B.subst (Subst.append σ₂ τ₂)) R) ∧
+        NestPos sig ι (params.positionRel sig ι inst n (as.subst σ₁).toSubst
+            (as.subst σ₂).toSubst)
+          (.inst νs) (.inst νs) (B.subst (Subst.append σ₁ τ₁)) (B.subst (Subst.append σ₂ τ₂)) ∧
+        ((∀ D ∈ names, ∀ B₁ B₂,
+            params.positionRel sig ι inst n (as.subst σ₁).toSubst (as.subst σ₂).toSubst D B₁ B₂ →
+            ValidEqTerm₀ sig ι B₁ B₂ (.sort κ)) →
+          ValidEqTerm₀ sig ι (B.subst (Subst.append σ₁ τ₁)) (B.subst (Subst.append σ₂ τ₂))
+            (.sort κ₁)))
+    (hds : ValidDestructorsΓ sig ι ctx params inst names as n (fun i => rs (i + 1))
+      (fun i => nested (i + 1)) ds κ) :
+    ValidDestructorsΓ sig ι ctx params inst names as n rs nested
+      (.cons (d := d) p q ς Θ B κ₁ ψ (ds.rename Ren.weaken)) κ := by
+  refine ⟨hΘ.1, fun σ₁ σ₂ h => ?_⟩
+  rw [ValidEqDestructors₀, hr]
+  exact ⟨hΘ.2 σ₁ σ₂ h, hκ, hB σ₁ σ₂ h, fun f₁ f₂ =>
     ValidEqDestructors₀.rename (θ₁' := σ₁) (θ₂' := σ₂) Ren.weaken (fun _ => rfl) (fun _ => rfl)
       (hds.2 σ₁ σ₂ h)⟩
 
@@ -763,6 +816,29 @@ theorem ValidEqTerm₀.instCodata (hd : sig.Distinct) {decl : TypeDeclaration} {
   · have hP := hv.codataPropRel hd hdecl hqp hl hadm has hs T hT
     exact ValidEqTerm₀.ofProp hd (hw as₁) (hw as₂) (levelRel_prop_iff.2 hP.1)
       (levelRel_prop_iff.2 hP.2)
+
+/-- The instances of the types of a block of codata types that the relation between its instances
+relates are equal types of the sort of the block at the values of its levels. -/
+theorem ValidTypeDeclaration.codataInstanceRel_sort (hd : sig.Distinct) {decl : TypeDeclaration}
+    (hdecl : .typeDeclaration decl ∈ sig) (hv : ValidTypeDeclaration sig ι decl)
+    {T : CodataType decl.sorts decl.grades decl.levels decl.scope} (hT : T ∈ decl.codataTypes)
+    {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
+    (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls.length = decl.levels)
+    (hadm : decl.constraint hqp.inst) :
+    ∀ D' ∈ decl.names, ∀ B₁ B₂,
+      ((decl.params hqp.inst).atLevels fun i => (ls.getFin hl i).closedValue).instanceRel sig ι
+        (fun D => (decl.blockInstance hqp.inst D (.identity decl.scope)).atLevels
+          fun i => (ls.getFin hl i).closedValue) D' B₁ B₂ →
+      ValidEqTerm₀ sig ι B₁ B₂
+        (.sort ((decl.sort hqp.inst).atLevels fun i => (ls.getFin hl i).closedValue)) :=
+  fun D' hD' B₁ B₂ hB => by
+    obtain ⟨T', hT', rfl⟩ := TypeDeclaration.mem_names_of_codataTypes hT hD'
+    obtain ⟨_, _, b₁, b₂, rfl, rfl, h₁, h₂, hb⟩ :=
+      decl.instanceRel_inv hqp hl (hv.params hqp.inst hadm _) hB
+    exact (ValidEqTerm₀.instCodata hd ⟨hdecl, hT', rfl⟩ hv hqp hl hadm hb).levelEquiv
+      (.inst _ _ _ h₁ (InstanceArgs.LevelEquiv.refl _))
+      (.inst _ _ _ h₂ (InstanceArgs.LevelEquiv.refl _))
+      (.sort _ (Level.equal_closed_iff.2 (decl.sort_atLevels_closedValue hqp hl).symm))
 
 /-- `(D_≡)` keeps the meaning, and `(D)` with it. -/
 theorem ValidEqTermΓ.inst {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}

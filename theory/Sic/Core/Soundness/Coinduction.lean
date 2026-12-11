@@ -745,7 +745,7 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
       obtain ⟨o₁, hc₁⟩ := computes_to_corec T' hT' has₁ hx hxv
       obtain ⟨o₂, hc₂⟩ := computes_to_corec T' hT' has₁ hy hyw
       have hDs := hv.destructorsAtClosedLevels hqp hl hadm has₁ T' hT'
-      have hDS := DesRel.atLevels_of_substLevels hd (fun _ => Option.rel_map
+      have hDS := DesRel.atLevels_of_substLevels hd (fun _ => Nest.map_rel₃
         (fun D' _ _ hB => BlockFamily.leaf_levelEquiv _ D' hB) _)
         (hS _ hXr T' hT' ls hl a₁ (hAI T'.name has₁))
       have obs_related : decl.desRelAt sig ι hqp hl (BlockFamily.leaf sig ι fun D b a =>
@@ -892,8 +892,14 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
             obtain ⟨σ₁, σ₂, hσ', he₁, he₂, -, he₂'⟩ :=
               CoindBranch.closed_differ hd hσ3 (eΘ₁ ▸ hτ) (eΘ₂ ▸ hτy) hP hP'
             exact ⟨_, σ₁, σ₂, .differ hΘ12, hσ', he₁, he₂, he₂', hτy⟩
-        exact DesRel.of_obsRel hd Lρ (T'.body I) hDs
-          (fun i hi => by rw [hi]; rfl) (fun i D' hi => by rw [hi]; exact ⟨_, rfl⟩) hDS
+        exact DesRel.of_obsRel hd (decl.sort_atLevels_closedValue hqp hl).symm rfl
+          (fun D _ _ h => (hE.isPer D).left h) (fun _ _ _ h => h.1)
+          (hv.gfpLeaf_fieldRel hd hdecl hT' hqp hl hadm hs)
+          (fun _ _ _ h t u =>
+            BlockFamily.leaf_respects hE.keepsSupport hE.isPer Family.gfp_respects h t u)
+          (fun _ _ _ _ h A' hA' => TermRel.computed_mono (fun _ _ h => .inl h) (h A' hA'))
+          (hv.codataInstanceRel_sort hd hdecl hT' hqp hl hadm) Lρ (T'.body I) hDs
+          (Destructors.nestAt_all decl.names _) hDS
           (fun d p q ς ps₁ Ξ Θ B ψ hpos ts us hτ hr _ hΘe hBe => by
             rw [Term.observation_subst_args, Term.observation_subst_args]
             have hτL := (EqSubst.substLevels_iff_atLevels L Θ (Subst.LevelEquiv.refl _)).2 hτ
@@ -907,8 +913,11 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
             obtain ⟨i, hi⟩ := hcase d p q ς ps₁ Ξ Θ B ψ hpos
             obtain ⟨cb, σ₁, σ₂, hcb, hσ', he₁, he₂, he₂', hτy⟩ :=
               branch i d p q ς ps₁ Ξ Θ B ψ hpos ts us hi hτL hΘeL
-            have hB0 : B.blockName decl.names = none :=
-              (hpos.recursionAt_index decl.names).symm.trans hr
+            have hB0 : B.blockName decl.names = none := by
+              cases hD : B.blockName decl.names with
+              | none => rfl
+              | some D => exact absurd ((Destructors.nestAt_eq_direct _ _).2
+                  ((hpos.recursionAt_index decl.names).trans hD)) (hr D)
             have hox := (ValidEqTerm₀.obs hd h'' hv hqp hl hadm hpos has₁ hx
               (bs₁ := ts) (bs₂ := us) hτL).1
             have hoy := (ValidEqTerm₀.obs hd h'' hv hqp hl hadm hpos has₁ hy
@@ -1013,9 +1022,8 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
                   ⟨htr.1, ValidEqTerm₀.equality_eq hE hgv'⟩
                 exact (hxy.trans hoy).conv hBB.symm.ofSort
               · exact ValidEqTerm₀.prop_any hd hox (ValidEqTerm₀.computesToProp hBxv hq))
-          (fun d p q ς ps₁ Ξ Θ B ψ hpos ts us hτ D' R hD' hR _ hΘe hBP => by
-            rw [hD'] at hR
-            cases hR
+          (fun d p q ς ps₁ Ξ Θ B ψ hpos ts us hτ D' hD₀ _ hΘe hBP => by
+            have hD' := (Destructors.nestAt_eq_direct _ _).1 hD₀
             rw [Term.observation_subst_args, Term.observation_subst_args]
             have hτL := (EqSubst.substLevels_iff_atLevels L Θ (Subst.LevelEquiv.refl _)).2 hτ
             have hΘeL := ValidEqTelescope₀.levelEquiv rfl (Level.equivalence.refl _) hΘe
@@ -1212,16 +1220,15 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
               hE.levelEquiv _ _ _ _ hA₁' (by rw [← ex]; exact hA₀),
               j', T'', A'', _, _, z', hj', rfl, hA'', hu', hx'v, hy'v, hz', hv'', hw''⟩⟩)
       exact ⟨o₁, o₂, hc₁, hc₂,
-        DesRel.obsEquiv hd (.inr hs) (.inr ⟨hDs, fun i hi => by rw [hi]; rfl⟩)
-        (fun i R hi A {_ _ _ _} hab => by
-          cases hr : (T'.body I).recursionAt decl.names i with
-          | none => rw [hr] at hi; cases hi
-          | some D'' =>
-            rw [hr] at hi
-            cases hi
-            rcases hab with hab | ⟨ha, hb'⟩
-            · exact absurd (hs.symm.trans hab) (by decide)
-            · exact BlockFamily.leaf_congr_computes ha hb')
+        DesRel.obsEquiv hd (.inr hs)
+          (fun D hD _ _ hP => hv.codataInstanceRel_sort hd hdecl hT' hqp hl hadm D hD _ _ hP.1)
+          (.inr ⟨hDs, _, fun _ => rfl⟩)
+          (fun i Y hi A a a' b b' hc => by
+            rcases hc with hp | ⟨ha, hb'⟩
+            · exact absurd (hs.symm.trans hp) nofun
+            cases hn : (T'.body hqp.inst).nestAt decl.names i <;> simp [hn, Nest.map] at hi
+            subst hi
+            exact BlockFamily.leaf_congr_computes ha hb')
         hDS obs_related
         (ObsEquiv.of_computes hd ⟨hdecl, hT', rfl⟩ hqp Lρ hxv hc₁)
         (ObsEquiv.of_computes hd ⟨hdecl, hT', rfl⟩ hqp Lρ hyw hc₂)⟩

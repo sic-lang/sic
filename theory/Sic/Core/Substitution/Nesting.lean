@@ -99,6 +99,22 @@ theorem Destructors.nested_rename :
       Term.nest_rename _ (Ren.liftN ps.length ρ) (Nesting.liftN_rename ps.length h) B,
       Destructors.nested_rename (Ren.lift ρ) (Nesting.lift_rename h) ds]
 
+theorem Destructors.nest_rename {Γ Δ : Scope} (names : List Name) :
+    {ns : List Name} → (ρ : Ren Γ Δ) → (ds : Destructors k Δ ns) →
+      (ds.rename ρ).nest names = ds.nest names
+  | _, _, .nil => rfl
+  | _, ρ, .cons _ _ _ _ B _ _ ds => by
+    rw [Destructors.rename, Destructors.nest, Destructors.nest, Term.blockNest_rename,
+      Destructors.nest_rename names (Ren.lift ρ) ds]
+
+theorem Destructors.Plain.rename {Γ Δ : Scope} {names : List Name} {ns : List Name} (ρ : Ren Γ Δ)
+    {ds : Destructors k Δ ns} (h : ds.Plain names) : (ds.rename ρ).Plain names :=
+  fun ν hν => h ν (Destructors.nest_rename names ρ ds ▸ hν)
+
+theorem Destructors.Plain.of_rename {Γ Δ : Scope} {names : List Name} {ns : List Name}
+    (ρ : Ren Γ Δ) {ds : Destructors k Δ ns} (h : (ds.rename ρ).Plain names) : ds.Plain names :=
+  fun ν hν => h ν ((Destructors.nest_rename names ρ ds).symm ▸ hν)
+
 mutual
 
 theorem Term.nest_substLevels {k' : Nat} (mark : Name → Option α) (ls' : Fin k → Level k') :

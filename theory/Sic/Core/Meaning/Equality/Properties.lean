@@ -121,6 +121,15 @@ theorem BlockFamily.leaf_iff {sig : Signature} {ι : Interpretation} {E : IndexR
   ⟨fun h => h A (Term.LevelEquiv.refl A), fun h B hB =>
     (TermRel.computed_congr (fun v w => hX D A B (hr D A B hB hA) (v, w)) t u).1 h⟩
 
+/-- The leaves of a family that respects a partial equivalence relation `E` that keeps its support
+are the same at the instances that `E` relates. -/
+theorem BlockFamily.leaf_respects {sig : Signature} {ι : Interpretation}
+    {E : IndexRel (Term 0 [])} (hr : E.KeepsSupport Term.LevelEquiv) (hp : ∀ D, IsPer (E D))
+    {X : BlockFamily} (hX : X.Respects E) {D : Name} {B₁ B₂ : Term 0 []} (hB : E D B₁ B₂)
+    (t u : Term 0 []) : X.leaf sig ι D B₁ t u ↔ X.leaf sig ι D B₂ t u := by
+  rw [BlockFamily.leaf_iff hr hX ((hp D).left hB), BlockFamily.leaf_iff hr hX ((hp D).right hB)]
+  exact TermRel.computed_congr (fun v w => hX D B₁ B₂ hB (v, w)) t u
+
 theorem BlockTruths.leaf_levelEquiv (B : BlockTruths) (D : Name) {A A' : Term 0 []}
     (h : Term.LevelEquiv A A') : B.leaf D A = B.leaf D A' :=
   funext fun _ => funext fun _ =>
@@ -130,6 +139,15 @@ theorem BlockTruths.leaf_iff {E : IndexRel (Term 0 [])} (hr : E.KeepsSupport Ter
     {B : BlockTruths} (hB : B.Respects E) {D : Name} {A : Term 0 []} (hA : E D A A)
     (t u : Term 0 []) : B.leaf D A t u ↔ B D A () :=
   ⟨fun h => h A (Term.LevelEquiv.refl A), fun h C hC => (hB D A C (hr D A C hC hA) ()).1 h⟩
+
+/-- The leaves of the truths that respect a partial equivalence relation `E` that keeps its support
+are the same at the instances that `E` relates. -/
+theorem BlockTruths.leaf_respects {E : IndexRel (Term 0 [])}
+    (hr : E.KeepsSupport Term.LevelEquiv) (hp : ∀ D, IsPer (E D)) {B : BlockTruths}
+    (hB : B.Respects E) {D : Name} {B₁ B₂ : Term 0 []} (h : E D B₁ B₂) (t u : Term 0 []) :
+    B.leaf D B₁ t u ↔ B.leaf D B₂ t u := by
+  rw [BlockTruths.leaf_iff hr hB ((hp D).left h), BlockTruths.leaf_iff hr hB ((hp D).right h)]
+  exact hB D B₁ B₂ h ()
 
 theorem FieldsRel.nil_isPer : IsPer FieldsRel.nil where
   symm {ts us} h := match ts, us, h with
@@ -646,12 +664,12 @@ def CodataType.BlockSymm (Ts : List (CodataType j g k Δ)) (E : IndexRel (Term 0
 
 /-- The equalities `G X T A` and `G Y T A` of the destructors of the codata types `T` of `Ts`
 compose into `G Z T A` by a family `Z` of the recursive destructors that composes the families `X`
-and `Y` on the support of `E`. -/
+and `Y` on the support of `E`, and also contains `X` there. -/
 def CodataType.BlockTrans (Ts : List (CodataType j g k Δ)) (E : IndexRel (Term 0 []))
     (G : BlockFamily → CodataType j g k Δ → Term 0 [] → ObsRel) : Prop :=
   ∀ X Y Z : BlockFamily, X.Respects E → Y.Respects E → Z.Respects E →
     (∀ D b, E D b b → ∀ u v w, X D b (u, v) → Y D b (v, w) → Z D b (u, w)) →
-    ∀ T ∈ Ts, ∀ A, E T.name A A →
+    (∀ D b, E D b b → ∀ u v, X D b (u, v) → Z D b (u, v)) → ∀ T ∈ Ts, ∀ A, E T.name A A →
       ∀ o₁ o₂ o₃, G X T A o₁ o₂ → G Y T A o₂ o₃ → G Z T A o₁ o₃
 
 /-- The equalities `G X T A` of the destructors read the family `X` on the support of `E` only. -/
@@ -690,13 +708,13 @@ theorem CodataType.BlockTrans.of_restrict (hE : ∀ D, IsPer (E D))
     (hr : CodataType.BlockRestricts Ts E G)
     (h : ∀ X Y Z : BlockFamily, X.Respects E → Y.Respects E → Z.Respects E →
       (∀ D b u v w, X D b (u, v) → Y D b (v, w) → Z D b (u, w)) →
-      ∀ T ∈ Ts, ∀ A, E T.name A A →
+      (∀ D b u v, X D b (u, v) → Z D b (u, v)) → ∀ T ∈ Ts, ∀ A, E T.name A A →
         ∀ o₁ o₂ o₃, G X T A o₁ o₂ → G Y T A o₂ o₃ → G Z T A o₁ o₃) :
     CodataType.BlockTrans Ts E G :=
-  fun X Y Z hX hY hZ hXYZ T hT A hA o₁ o₂ o₃ hs hs' =>
+  fun X Y Z hX hY hZ hXYZ hXZ T hT A hA o₁ o₂ o₃ hs hs' =>
     (hr Z hZ T hT A hA o₁ o₃).2 (h _ _ _ (hX.restrict hE) (hY.restrict hE) (hZ.restrict hE)
       (fun D b u v w h h' => ⟨h.1, hXYZ D b h.1 u v w h.2 h'.2⟩)
-      T hT A hA o₁ o₂ o₃
+      (fun D b u v h => ⟨h.1, hXZ D b h.1 u v h.2⟩) T hT A hA o₁ o₂ o₃
       ((hr X hX T hT A hA o₁ o₂).1 hs) ((hr Y hY T hT A hA o₂ o₃).1 hs'))
 
 theorem CodataType.BlockMono.step (h : CodataType.BlockMono Ts E G) :
@@ -718,10 +736,11 @@ theorem CodataType.BlockSymm.step (h : CodataType.BlockSymm Ts E G) :
     ⟨T, hT, hD, corecRel_symm (h X Y hX hY hXY T hT A (hD ▸ hA)) _ _ hc⟩
 
 theorem CodataType.BlockTrans.step (h : CodataType.BlockTrans Ts E G)
-    (hn : (Ts.map (·.name)).Nodup) : Family.Trans E (CodataType.blockStep Ts G) :=
-  fun X Y Z hX hY hZ hXYZ _ A hA _ _ _ ⟨T, hT, hD, hc⟩ ⟨T', hT', hD', hc'⟩ => by
+    (hn : (Ts.map (·.name)).Nodup) : Family.TransIncl E (CodataType.blockStep Ts G) :=
+  fun X Y Z hX hY hZ hXYZ hXZ _ A hA _ _ _ ⟨T, hT, hD, hc⟩ ⟨T', hT', hD', hc'⟩ => by
     cases List.eq_of_nodup_map hn hT' hT (hD'.trans hD.symm)
-    exact ⟨T, hT, hD, corecRel_trans (h X Y Z hX hY hZ hXYZ T hT A (hD ▸ hA)) _ _ _ hc hc'⟩
+    exact ⟨T, hT, hD,
+      corecRel_trans (h X Y Z hX hY hZ hXYZ hXZ T hT A (hD ▸ hA)) _ _ _ hc hc'⟩
 
 /-- `(eq_ν)` is the same at two instances that `E` relates. -/
 theorem CodataType.blockRel_eq {D : Name} {A A' : Term 0 []} (hA : E D A A') :
@@ -745,10 +764,10 @@ theorem CodataType.blockRel_fold (hE : ∀ D, IsPer (E D))
   Family.gfp_fold hE hm hb.step hA ⟨T, hT, rfl, h⟩
 
 theorem CodataType.blockRel_isPer
-    (hs : CodataType.BlockSymm Ts E G) (ht : CodataType.BlockTrans Ts E G)
-    (hn : (Ts.map (·.name)).Nodup) (D : Name) (A : Term 0 []) :
-    IsPer (CodataType.blockRel Ts E G D A) :=
-  Family.gfp_isPer hs.step (ht.step hn)
+    (hs : CodataType.BlockSymm Ts E G) (hm : Family.Mono E (CodataType.blockStep Ts G))
+    (ht : CodataType.BlockTrans Ts E G) (hn : (Ts.map (·.name)).Nodup) (D : Name)
+    (A : Term 0 []) : IsPer (CodataType.blockRel Ts E G D A) :=
+  Family.gfp_isPer hs.step hm (ht.step hn)
 
 /-- Reads `(eq_ν)` as `(eq_d)` for a type whose equality of the destructors reads no relation of the
 block, such as a type without recursive destructor. -/
@@ -1011,36 +1030,36 @@ theorem UnivRel.isPer {sig : Signature} {ι : Interpretation} {n : Nat} (hd : si
             ts us vs hs hs')
       (TypeDeclaration.dataTypes_nodup (hd.nodup h.1))
       (fun _ hT => hd.constructors_nodup ⟨h.1, hT, rfl⟩) _ _
-  | .codata h _ hl _ _ _ _ hE _ _ hS hr _ _ =>
+  | .codata h _ hl _ _ _ _ hE _ _ hS hr _ hm =>
     CodataType.blockRel_isPer
       (CodataType.BlockSymm.of_restrict hE.isPer hr fun X Y hX hY hXY T hT A hA o₁ o₂ hs => by
         obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hA
         exact DesRel.symm_of hd ih (hS X hX T hT ls' hl' as' hA) _ _ _
           (hS Y hY T hT ls' hl' as' hA)
-          (fun _ => Option.rel_map
+          (fun _ => Nest.map_rel₃
             (fun D A _ _ h A' hA => TermRel.computed_symm (fun v w => hXY D A' v w) (h A' hA))
-            _) o₁ o₂ hs)
+            _) o₁ o₂ hs) hm
       (CodataType.BlockTrans.of_restrict hE.isPer hr
-        fun X Y Z hX hY hZ hXYZ T hT A hA o₁ o₂ o₃ hs hs' => by
+        fun X Y Z hX hY hZ hXYZ hXZ T hT A hA o₁ o₂ o₃ hs hs' => by
           obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hA
           exact DesRel.trans_of hd ih (hS X hX T hT ls' hl' as' hA) _ _ _
             (hS Y hY T hT ls' hl' as' hA) _ _ _ (hS Z hZ T hT ls' hl' as' hA)
-            (fun _ => Option.rel_map₃
-              (r := fun (x y z : NestLeaf) => ∀ A t u w, x A t u → y A u w → z A t w)
-              (f := X.leaf sig ι) (g := Y.leaf sig ι) (h := Z.leaf sig ι)
-              (fun D A _ _ _ h h' A' hA =>
-                TermRel.computed_trans hd (fun u v w => hXYZ D A' u v w) (h A' hA) (h' A' hA)) _)
+            (fun _ => Nest.map_rel₃ (fun D =>
+              ⟨fun A _ _ _ h h' A' hA =>
+                TermRel.computed_trans hd (fun u v w => hXYZ D A' u v w) (h A' hA) (h' A' hA),
+                fun A _ _ h A' hA =>
+                TermRel.computed_mono (fun u v => hXZ D A' u v) (h A' hA)⟩) _)
             o₁ o₂ o₃ hs hs')
       (TypeDeclaration.codataTypes_nodup (hd.nodup h.1)) _ _
 termination_by structural h => h
 
 theorem DesRel.symm_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
-    (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s₁ : Quality} {rs₁ : Nat → Option NestLeaf}
+    (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s₁ : Quality} {rs₁ : Nat → Nest NestLeaf}
     {Γ : Scope} {ns : List Name} {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ} {S₁ : ObsRel} :
     DesRel sig ι n (fun m _ => levelRel sig ι m) s₁ rs₁ ds @θ S₁ →
-      ∀ (s₂ : Quality) (rs₂ : Nat → Option NestLeaf) (S₂ : ObsRel),
+      ∀ (s₂ : Quality) (rs₂ : Nat → Nest NestLeaf) (S₂ : ObsRel),
         DesRel sig ι n (fun m _ => levelRel sig ι m) s₂ rs₂ ds @θ S₂ →
-        (∀ i, Option.Rel (fun x y => ∀ A t u, x A t u → y A u t) (rs₁ i) (rs₂ i)) →
+        (∀ i, Nest.Rel (fun x y => ∀ A t u, x A t u → y A u t) (rs₁ i) (rs₂ i)) →
         ∀ o₁ o₂, S₁ o₁ o₂ → S₂ o₂ o₁
   | .nil, _, _, _, h', _ => by cases h'; exact fun _ _ _ => trivial
   | .cons (ps := ps) (SΘ := SΘ) hΘ F hB hF _ hBresp _ hG _ hrs _, _, _, _, h', hR => by
@@ -1064,6 +1083,7 @@ theorem DesRel.symm_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd : s
           (DesRel.symm_of hd ih (hG _ hf) _ _ _ (hG' _ ((hEE _ _).1 hf)) (fun i => hR (i + 1))
             _ _ h₂)⟩
     | recursive hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
+    | nested hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
   | .recursive (SΘ := SΘ) hrs hΘ _ hF hBresp _ hG, _, _, _, h', hR => by
     have hSΘp : IsPer SΘ :=
       ⟨fun h => TelRel.symm_of hd ih hΘ _ _ _ hΘ (fun _ => .plain) _ _ h,
@@ -1071,11 +1091,12 @@ theorem DesRel.symm_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd : s
           _ _ _ h h'⟩
     cases h' with
     | cons _ _ _ _ _ _ _ _ _ hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
+    | nested hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
     | recursive hrs' hΘ' _ hF' _ _ hG' =>
       have h0 := hR 0
       rw [hrs, hrs'] at h0
       cases h0 with
-      | some hr =>
+      | direct hr =>
         have hSS := TelRel.congr hd ih hΘ _ _ _ hΘ' (fun _ => .plain)
         exact fun o₁ o₂ ⟨h₁, h₂⟩ =>
           ⟨fun ts us hts =>
@@ -1086,19 +1107,38 @@ theorem DesRel.symm_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd : s
               ((hF ts htt _ _).1 ((hBresp _ _ hst _ _).1 (h₁ us ts hst)))),
             DesRel.symm_of hd ih (hG (.sort ⟨.type, .zero⟩)) _ _ _ (hG' (.sort ⟨.type, .zero⟩))
               (fun i => hR (i + 1)) _ _ h₂⟩
+  | .nested (SΘ := SΘ) hrs hΘ _ hF hBresp _ hG, _, _, _, h', hR => by
+    have hSΘp : IsPer SΘ :=
+      ⟨fun h => TelRel.symm_of hd ih hΘ _ _ _ hΘ (fun _ => .plain) _ _ h,
+        fun h h' => TelRel.trans_of hd ih hΘ _ _ _ hΘ _ _ _ hΘ (fun _ => .plain)
+          _ _ _ h h'⟩
+    cases h' with
+    | cons _ _ _ _ _ _ _ _ _ hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
+    | recursive hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
+    | nested hrs' hΘ' _ hF' _ _ hG' =>
+      have hSS := TelRel.congr hd ih hΘ _ _ _ hΘ' (fun _ => .plain)
+      exact fun o₁ o₂ ⟨h₁, h₂⟩ =>
+        ⟨fun ts us hts =>
+          have hts' := (hSS _ _).2 hts
+          have hst := hSΘp.symm hts'
+          have htt := hSΘp.left hts'
+          NestRel.symm_of hd ih (hF ts htt) _ _ _ (hF' ts ((hSS _ _).1 htt)) (hR 0) _ _
+            ((hBresp _ _ hst _ _).1 (h₁ us ts hst)),
+          DesRel.symm_of hd ih (hG (.sort ⟨.type, .zero⟩)) _ _ _ (hG' (.sort ⟨.type, .zero⟩))
+            (fun i => hR (i + 1)) _ _ h₂⟩
 termination_by structural h _ _ _ _ _ => h
 
 theorem DesRel.trans_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
-    (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s₁ : Quality} {rs₁ : Nat → Option NestLeaf}
+    (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s₁ : Quality} {rs₁ : Nat → Nest NestLeaf}
     {Γ : Scope} {ns : List Name} {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ} {S₁ : ObsRel} :
     DesRel sig ι n (fun m _ => levelRel sig ι m) s₁ rs₁ ds @θ S₁ →
-      ∀ (s₂ : Quality) (rs₂ : Nat → Option NestLeaf) (S₂ : ObsRel),
+      ∀ (s₂ : Quality) (rs₂ : Nat → Nest NestLeaf) (S₂ : ObsRel),
         DesRel sig ι n (fun m _ => levelRel sig ι m) s₂ rs₂ ds @θ S₂ →
-      ∀ (s₃ : Quality) (rs₃ : Nat → Option NestLeaf) (S₃ : ObsRel),
+      ∀ (s₃ : Quality) (rs₃ : Nat → Nest NestLeaf) (S₃ : ObsRel),
         DesRel sig ι n (fun m _ => levelRel sig ι m) s₃ rs₃ ds @θ S₃ →
-        (∀ i, (rs₁ i = none ∧ rs₂ i = none ∧ rs₃ i = none) ∨
-          ∃ x y z, rs₁ i = some x ∧ rs₂ i = some y ∧ rs₃ i = some z ∧
-            ∀ A t u w, x A t u → y A u w → z A t w) →
+        (∀ i, Nest.Rel₃
+          (fun x y z => (∀ A t u w, x A t u → y A u w → z A t w) ∧ ∀ A t u, x A t u → z A t u)
+          (rs₁ i) (rs₂ i) (rs₃ i)) →
         ∀ o₁ o₂ o₃, S₁ o₁ o₂ → S₂ o₂ o₃ → S₃ o₁ o₃
   | .nil, _, _, _, h', _, _, _, h'', _ => by
     cases h'; cases h''; exact fun _ _ _ _ _ => trivial
@@ -1133,34 +1173,34 @@ theorem DesRel.trans_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd : 
               (hG'' _ ((hEE'' _ _).1 hf)) (fun i => hR (i + 1)) _ _ _ h₂
               ((hresp' _ _ ((hEE' _ _).1 h₁) _ _).2 h₂')⟩
       | recursive hrs'' =>
-        rcases hR 0 with ⟨-, -, h0⟩ | ⟨_, _, _, h0, -⟩
-        · rw [hrs''] at h0; cases h0
-        · rw [hrs] at h0; cases h0
-    | recursive hrs' =>
-      rcases hR 0 with ⟨-, h0, -⟩ | ⟨_, _, _, h0, -⟩
-      · rw [hrs'] at h0; cases h0
-      · rw [hrs] at h0; cases h0
+        have h0 := (hR 0).outer (r' := fun _ _ => True) fun _ _ _ _ => trivial
+        rw [hrs, hrs''] at h0; cases h0
+      | nested hrs'' =>
+        have h0 := (hR 0).outer (r' := fun _ _ => True) fun _ _ _ _ => trivial
+        rw [hrs, hrs''] at h0; cases h0
+    | recursive hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
+    | nested hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
   | .recursive (SΘ := SΘ) hrs hΘ _ hF _ _ hG, _, _, _, h', _, _, _, h'', hR => by
     have hSΘp : IsPer SΘ :=
       ⟨fun h => TelRel.symm_of hd ih hΘ _ _ _ hΘ (fun _ => .plain) _ _ h,
         fun h h' => TelRel.trans_of hd ih hΘ _ _ _ hΘ _ _ _ hΘ (fun _ => .plain)
           _ _ _ h h'⟩
     cases h' with
-    | cons _ _ _ _ _ _ _ _ _ hrs' =>
-      rcases hR 0 with ⟨h0, -, -⟩ | ⟨_, _, _, -, h0, -⟩
-      · rw [hrs] at h0; cases h0
-      · rw [hrs'] at h0; cases h0
+    | cons _ _ _ _ _ _ _ _ _ hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
+    | nested hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
     | recursive hrs' hΘ' _ hF' hBresp' _ hG' =>
       cases h'' with
       | cons _ _ _ _ _ _ _ _ _ hrs'' =>
-        rcases hR 0 with ⟨h0, -, -⟩ | ⟨_, _, _, -, -, h0, -⟩
-        · rw [hrs] at h0; cases h0
-        · rw [hrs''] at h0; cases h0
+        have h0 := (hR 0).outer (r' := fun _ _ => True) fun _ _ _ _ => trivial
+        rw [hrs, hrs''] at h0; cases h0
+      | nested hrs'' =>
+        have h0 := (hR 0).outer (r' := fun _ _ => True) fun _ _ _ _ => trivial
+        rw [hrs, hrs''] at h0; cases h0
       | recursive hrs'' hΘ'' _ hF'' _ _ hG'' =>
-        rcases hR 0 with ⟨h0, -, -⟩ | ⟨x, y, z, hx, hy, hz, hr⟩
-        · rw [hrs] at h0; cases h0
-        · rw [hrs] at hx; rw [hrs'] at hy; rw [hrs''] at hz
-          cases hx; cases hy; cases hz
+        have h0 := hR 0
+        rw [hrs, hrs', hrs''] at h0
+        cases h0 with
+        | direct hr =>
           have hSS' := TelRel.congr hd ih hΘ _ _ _ hΘ' (fun _ => .plain)
           have hSS'' := TelRel.congr hd ih hΘ _ _ _ hΘ'' (fun _ => .plain)
           exact fun o₁ o₂ o₃ ⟨h₁, h₂⟩ ⟨h₁', h₂'⟩ =>
@@ -1168,21 +1208,50 @@ theorem DesRel.trans_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd : 
               have hts' := (hSS'' _ _).2 hts
               have hus := hSΘp.right hts'
               have htt := hSΘp.left hts'
-              (hF'' ts ((hSS'' _ _).1 htt) _ _).2 (hr _ _ _ _
+              (hF'' ts ((hSS'' _ _).1 htt) _ _).2 (hr.1 _ _ _ _
                 ((hF ts htt _ _).1 (h₁ ts us hts'))
                 ((hF' ts ((hSS' _ _).1 htt) _ _).1
                   ((hBresp' _ _ ((hSS' _ _).1 hts') _ _).2 (h₁' us us ((hSS' _ _).1 hus))))),
               DesRel.trans_of hd ih (hG (.sort ⟨.type, .zero⟩)) _ _ _ (hG' (.sort ⟨.type, .zero⟩))
                 _ _ _ (hG'' (.sort ⟨.type, .zero⟩)) (fun i => hR (i + 1)) _ _ _ h₂ h₂'⟩
+  | .nested (SΘ := SΘ) hrs hΘ _ hF _ _ hG, _, _, _, h', _, _, _, h'', hR => by
+    have hSΘp : IsPer SΘ :=
+      ⟨fun h => TelRel.symm_of hd ih hΘ _ _ _ hΘ (fun _ => .plain) _ _ h,
+        fun h h' => TelRel.trans_of hd ih hΘ _ _ _ hΘ _ _ _ hΘ (fun _ => .plain)
+          _ _ _ h h'⟩
+    cases h' with
+    | cons _ _ _ _ _ _ _ _ _ hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
+    | recursive hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
+    | nested hrs' hΘ' _ hF' hBresp' _ hG' =>
+      cases h'' with
+      | cons _ _ _ _ _ _ _ _ _ hrs'' =>
+        have h0 := (hR 0).outer (r' := fun _ _ => True) fun _ _ _ _ => trivial
+        rw [hrs, hrs''] at h0; cases h0
+      | recursive hrs'' =>
+        have h0 := (hR 0).outer (r' := fun _ _ => True) fun _ _ _ _ => trivial
+        rw [hrs, hrs''] at h0; cases h0
+      | nested hrs'' hΘ'' _ hF'' _ _ hG'' =>
+        have hSS' := TelRel.congr hd ih hΘ _ _ _ hΘ' (fun _ => .plain)
+        have hSS'' := TelRel.congr hd ih hΘ _ _ _ hΘ'' (fun _ => .plain)
+        exact fun o₁ o₂ o₃ ⟨h₁, h₂⟩ ⟨h₁', h₂'⟩ =>
+          ⟨fun ts us hts =>
+            have hts' := (hSS'' _ _).2 hts
+            have hus := hSΘp.right hts'
+            have htt := hSΘp.left hts'
+            NestRel.trans_of hd ih (hF ts htt) _ _ _ (hF' ts ((hSS' _ _).1 htt)) _ _ _
+              (hF'' ts ((hSS'' _ _).1 htt)) (hR 0) _ _ _ (h₁ ts us hts')
+              ((hBresp' _ _ ((hSS' _ _).1 hts') _ _).2 (h₁' us us ((hSS' _ _).1 hus))),
+            DesRel.trans_of hd ih (hG (.sort ⟨.type, .zero⟩)) _ _ _ (hG' (.sort ⟨.type, .zero⟩))
+              _ _ _ (hG'' (.sort ⟨.type, .zero⟩)) (fun i => hR (i + 1)) _ _ _ h₂ h₂'⟩
 termination_by structural h _ _ _ _ _ _ _ _ _ => h
 
 theorem DesRel.congr {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
-    (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s₁ : Quality} {rs₁ : Nat → Option NestLeaf}
+    (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s₁ : Quality} {rs₁ : Nat → Nest NestLeaf}
     {Γ : Scope} {ns : List Name} {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ} {S₁ : ObsRel} :
     DesRel sig ι n (fun m _ => levelRel sig ι m) s₁ rs₁ ds @θ S₁ →
-      ∀ (s₂ : Quality) (rs₂ : Nat → Option NestLeaf) (S₂ : ObsRel),
+      ∀ (s₂ : Quality) (rs₂ : Nat → Nest NestLeaf) (S₂ : ObsRel),
         DesRel sig ι n (fun m _ => levelRel sig ι m) s₂ rs₂ ds @θ S₂ →
-        (∀ i, Option.Rel (fun x y => ∀ A t u, x A t u ↔ y A t u) (rs₁ i) (rs₂ i)) →
+        (∀ i, Nest.Rel (fun x y => ∀ A t u, x A t u ↔ y A t u) (rs₁ i) (rs₂ i)) →
         ∀ o₁ o₂, S₁ o₁ o₂ ↔ S₂ o₁ o₂
   | .nil, _, _, _, h', _ => by cases h'; exact fun _ _ => .rfl
   | .cons (ps := ps) (SΘ := SΘ) hΘ F hB hF _ hBresp _ hG _ hrs _, _, _, _, h', hR => by
@@ -1203,6 +1272,7 @@ theorem DesRel.congr {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig
       exact ObsRel.cons_congr hEp hEE fun f hf =>
         DesRel.congr hd ih (hG f hf) _ _ _ (hG' f ((hEE f f).1 hf)) (fun i => hR (i + 1))
     | recursive hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
+    | nested hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
   | .recursive (SΘ := SΘ) hrs hΘ _ hF _ _ hG, _, _, _, h', hR => by
     have hSΘp : IsPer SΘ :=
       ⟨fun h => TelRel.symm_of hd ih hΘ _ _ _ hΘ (fun _ => .plain) _ _ h,
@@ -1210,11 +1280,12 @@ theorem DesRel.congr {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig
           _ _ _ h h'⟩
     cases h' with
     | cons _ _ _ _ _ _ _ _ _ hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
+    | nested hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
     | recursive hrs' hΘ' _ hF' _ _ hG' =>
       have h0 := hR 0
       rw [hrs, hrs'] at h0
       cases h0 with
-      | some hr =>
+      | direct hr =>
         have hSS := TelRel.congr hd ih hΘ _ _ _ hΘ' (fun _ => .plain)
         have hGG := DesRel.congr hd ih (hG (.sort ⟨.type, .zero⟩)) _ _ _
           (hG' (.sort ⟨.type, .zero⟩)) (fun i => hR (i + 1))
@@ -1222,15 +1293,31 @@ theorem DesRel.congr {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig
           and_congr (AbstractionRel.congr hSΘp hSS (fun ts hts _ _ =>
             (hF ts hts _ _).trans ((hr _ _ _).trans (hF' ts ((hSS _ _).1 hts) _ _).symm)) _ _)
             (hGG o₁ o₂)
+  | .nested (SΘ := SΘ) hrs hΘ _ hF _ _ hG, _, _, _, h', hR => by
+    have hSΘp : IsPer SΘ :=
+      ⟨fun h => TelRel.symm_of hd ih hΘ _ _ _ hΘ (fun _ => .plain) _ _ h,
+        fun h h' => TelRel.trans_of hd ih hΘ _ _ _ hΘ _ _ _ hΘ (fun _ => .plain)
+          _ _ _ h h'⟩
+    cases h' with
+    | cons _ _ _ _ _ _ _ _ _ hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
+    | recursive hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
+    | nested hrs' hΘ' _ hF' _ _ hG' =>
+      have hSS := TelRel.congr hd ih hΘ _ _ _ hΘ' (fun _ => .plain)
+      have hGG := DesRel.congr hd ih (hG (.sort ⟨.type, .zero⟩)) _ _ _
+        (hG' (.sort ⟨.type, .zero⟩)) (fun i => hR (i + 1))
+      exact fun o₁ o₂ =>
+        and_congr (AbstractionRel.congr hSΘp hSS (fun ts hts =>
+          NestRel.congr hd ih (hF ts hts) _ _ _ (hF' ts ((hSS _ _).1 hts)) (hR 0)) _ _)
+          (hGG o₁ o₂)
 termination_by structural h _ _ _ _ _ => h
 
 theorem DesRel.mono {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
-    (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s₁ : Quality} {rs₁ : Nat → Option NestLeaf}
+    (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s₁ : Quality} {rs₁ : Nat → Nest NestLeaf}
     {Γ : Scope} {ns : List Name} {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ} {S₁ : ObsRel} :
     DesRel sig ι n (fun m _ => levelRel sig ι m) s₁ rs₁ ds @θ S₁ →
-      ∀ (s₂ : Quality) (rs₂ : Nat → Option NestLeaf) (S₂ : ObsRel),
+      ∀ (s₂ : Quality) (rs₂ : Nat → Nest NestLeaf) (S₂ : ObsRel),
         DesRel sig ι n (fun m _ => levelRel sig ι m) s₂ rs₂ ds @θ S₂ →
-        (∀ i, Option.Rel (fun x y => ∀ A t u, x A t u → y A t u) (rs₁ i) (rs₂ i)) →
+        (∀ i, Nest.Rel (fun x y => ∀ A t u, x A t u → y A t u) (rs₁ i) (rs₂ i)) →
         ∀ o₁ o₂, S₁ o₁ o₂ → S₂ o₁ o₂
   | .nil, _, _, _, h', _ => by cases h'; exact fun _ _ _ => trivial
   | .cons (ps := ps) (SΘ := SΘ) hΘ F hB hF _ hBresp _ hG _ hrs _, _, _, _, h', hR => by
@@ -1253,6 +1340,7 @@ theorem DesRel.mono {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.
         ⟨(hEE _ _).1 h₁, DesRel.mono hd ih (hG _ hf) _ _ _ (hG' _ ((hEE _ _).1 hf))
           (fun i => hR (i + 1)) _ _ h₂⟩
     | recursive hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
+    | nested hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
   | .recursive (SΘ := SΘ) hrs hΘ _ hF _ _ hG, _, _, _, h', hR => by
     have hSΘp : IsPer SΘ :=
       ⟨fun h => TelRel.symm_of hd ih hΘ _ _ _ hΘ (fun _ => .plain) _ _ h,
@@ -1260,17 +1348,36 @@ theorem DesRel.mono {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.
           _ _ _ h h'⟩
     cases h' with
     | cons _ _ _ _ _ _ _ _ _ hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
+    | nested hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
     | recursive hrs' hΘ' _ hF' _ _ hG' =>
       have h0 := hR 0
       rw [hrs, hrs'] at h0
       cases h0 with
-      | some hr =>
+      | direct hr =>
         have hSS := TelRel.congr hd ih hΘ _ _ _ hΘ' (fun _ => .plain)
         exact fun o₁ o₂ ⟨h₁, h₂⟩ =>
           ⟨fun ts us hts =>
             have hts' := (hSS _ _).2 hts
             have htt := hSΘp.left hts'
             (hF' ts ((hSS _ _).1 htt) _ _).2 (hr _ _ _ ((hF ts htt _ _).1 (h₁ ts us hts'))),
+          DesRel.mono hd ih (hG (.sort ⟨.type, .zero⟩)) _ _ _ (hG' (.sort ⟨.type, .zero⟩))
+            (fun i => hR (i + 1)) _ _ h₂⟩
+  | .nested (SΘ := SΘ) hrs hΘ _ hF _ _ hG, _, _, _, h', hR => by
+    have hSΘp : IsPer SΘ :=
+      ⟨fun h => TelRel.symm_of hd ih hΘ _ _ _ hΘ (fun _ => .plain) _ _ h,
+        fun h h' => TelRel.trans_of hd ih hΘ _ _ _ hΘ _ _ _ hΘ (fun _ => .plain)
+          _ _ _ h h'⟩
+    cases h' with
+    | cons _ _ _ _ _ _ _ _ _ hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
+    | recursive hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
+    | nested hrs' hΘ' _ hF' _ _ hG' =>
+      have hSS := TelRel.congr hd ih hΘ _ _ _ hΘ' (fun _ => .plain)
+      exact fun o₁ o₂ ⟨h₁, h₂⟩ =>
+        ⟨fun ts us hts =>
+          have hts' := (hSS _ _).2 hts
+          have htt := hSΘp.left hts'
+          NestRel.mono hd ih (hF ts htt) _ _ _ (hF' ts ((hSS _ _).1 htt)) (hR 0) _ _
+            (h₁ ts us hts'),
           DesRel.mono hd ih (hG (.sort ⟨.type, .zero⟩)) _ _ _ (hG' (.sort ⟨.type, .zero⟩))
             (fun i => hR (i + 1)) _ _ h₂⟩
 termination_by structural h _ _ _ _ _ => h
@@ -1481,7 +1588,7 @@ theorem UnivRel.unique {sig : Signature} {ι : Interpretation} {n : Nat} (hd : s
         (fun X hX hX' T hT A hA hA' o₁ o₂ => by
           obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hA
           exact DesRel.congr hd ih (hS X hX T hT ls' hl' as' hA) _ _ _
-            (hS' X hX' T hT ls' hl' as' hA') (fun _ => Option.rel_refl (fun _ _ _ _ => .rfl) _)
+            (hS' X hX' T hT ls' hl' as' hA') (fun _ => Nest.rel₃_refl (fun _ _ _ _ => .rfl) _)
             o₁ o₂)
         hv₀ hv₀'
 termination_by structural h _ _ => h
@@ -1514,7 +1621,7 @@ theorem PropRel.unique {sig : Signature} {ι : Interpretation} {n : Nat} (hd : s
         (fun X hX hX' T hT A hA hA' o₁ o₂ => by
           obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hA
           exact DesRel.congr hd ih (hS X hX T hT ls' hl' as' hA) _ _ _
-            (hS' X hX' T hT ls' hl' as' hA') (fun _ => Option.rel_refl (fun _ _ _ _ => .rfl) _)
+            (hS' X hX' T hT ls' hl' as' hA') (fun _ => Nest.rel₃_refl (fun _ _ _ _ => .rfl) _)
             o₁ o₂)
         hv₀ hv₀'
     | equalityUniv | equalityProp => cases hv
@@ -1594,28 +1701,28 @@ theorem NestRel.mono {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig
     | direct hr =>
       cases h' with
       | direct _ => exact hr _
-  | .codata h _ _ hA _ hκ _ _ _ hS, _, _, _, h', hR => by
+  | .codata h _ _ hA _ _ hκ _ _ _ hS, _, _, _, h', hR => by
     cases hR with
     | inst hνs =>
       cases h' with
-      | codata h' _ _ hA' _ _ _ _ _ hS' =>
+      | codata h' _ _ hA' _ _ _ _ _ _ hS' =>
         subst hA
         obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hA'
         exact fun _ _ => TermRel.computed_mono
           (corecRel_mono (NestDesRel.mono hd ih hS _ _ _ hS' (Nesting.ofArgs_rel₃ hνs)))
-      | codataProp h' _ _ hA' hκ' =>
+      | codataProp h' _ _ hA' _ hκ' =>
         subst hA
         obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hA'
         exact nomatch hκ.symm.trans hκ'
-  | .codataProp h _ _ hA hκ _ _ _ hS, _, _, _, h', hR => by
+  | .codataProp h _ _ hA _ hκ _ _ _ hS, _, _, _, h', hR => by
     cases hR with
     | inst hνs =>
       cases h' with
-      | codata h' _ _ hA' _ hκ' =>
+      | codata h' _ _ hA' _ _ hκ' =>
         subst hA
         obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hA'
         exact nomatch hκ.symm.trans hκ'
-      | codataProp h' _ _ hA' _ _ _ _ hS' =>
+      | codataProp h' _ _ hA' _ _ _ _ _ hS' =>
         subst hA
         obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hA'
         exact fun _ _ => ObsRel.truth_mono (NestDesRel.mono hd ih hS _ _ _ hS'
@@ -1643,28 +1750,28 @@ theorem NestRel.symm_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd : 
     | direct hr =>
       cases h' with
       | direct _ => exact hr _
-  | .codata h _ _ hA _ hκ _ _ _ hS, _, _, _, h', hR => by
+  | .codata h _ _ hA _ _ hκ _ _ _ hS, _, _, _, h', hR => by
     cases hR with
     | inst hνs =>
       cases h' with
-      | codata h' _ _ hA' _ _ _ _ _ hS' =>
+      | codata h' _ _ hA' _ _ _ _ _ _ hS' =>
         subst hA
         obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hA'
         exact fun _ _ => TermRel.computed_symm
           (corecRel_symm (NestDesRel.symm_of hd ih hS _ _ _ hS' (Nesting.ofArgs_rel₃ hνs)))
-      | codataProp h' _ _ hA' hκ' =>
+      | codataProp h' _ _ hA' _ hκ' =>
         subst hA
         obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hA'
         exact nomatch hκ.symm.trans hκ'
-  | .codataProp h _ _ hA hκ _ _ _ hS, _, _, _, h', hR => by
+  | .codataProp h _ _ hA _ hκ _ _ _ hS, _, _, _, h', hR => by
     cases hR with
     | inst hνs =>
       cases h' with
-      | codata h' _ _ hA' _ hκ' =>
+      | codata h' _ _ hA' _ _ hκ' =>
         subst hA
         obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hA'
         exact nomatch hκ.symm.trans hκ'
-      | codataProp h' _ _ hA' _ _ _ _ hS' =>
+      | codataProp h' _ _ hA' _ _ _ _ _ hS' =>
         subst hA
         obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hA'
         exact fun _ _ ⟨o, ho⟩ =>
@@ -1692,28 +1799,28 @@ theorem NestRel.congr {sig : Signature} {ι : Interpretation} {n : Nat} (hd : si
     | direct hr =>
       cases h' with
       | direct _ => exact hr _
-  | .codata h _ _ hA _ hκ _ _ _ hS, _, _, _, h', hR => by
+  | .codata h _ _ hA _ _ hκ _ _ _ hS, _, _, _, h', hR => by
     cases hR with
     | inst hνs =>
       cases h' with
-      | codata h' _ _ hA' _ _ _ _ _ hS' =>
+      | codata h' _ _ hA' _ _ _ _ _ _ hS' =>
         subst hA
         obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hA'
         exact TermRel.computed_congr (corecRel_congr
           (NestDesRel.congr hd ih hS _ _ _ hS' (Nesting.ofArgs_rel₃ hνs)))
-      | codataProp h' _ _ hA' hκ' =>
+      | codataProp h' _ _ hA' _ hκ' =>
         subst hA
         obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hA'
         exact nomatch hκ.symm.trans hκ'
-  | .codataProp h _ _ hA hκ _ _ _ hS, _, _, _, h', hR => by
+  | .codataProp h _ _ hA _ hκ _ _ _ hS, _, _, _, h', hR => by
     cases hR with
     | inst hνs =>
       cases h' with
-      | codata h' _ _ hA' _ hκ' =>
+      | codata h' _ _ hA' _ _ hκ' =>
         subst hA
         obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hA'
         exact nomatch hκ.symm.trans hκ'
-      | codataProp h' _ _ hA' _ _ _ _ hS' =>
+      | codataProp h' _ _ hA' _ _ _ _ _ hS' =>
         subst hA
         obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hA'
         have hc := NestDesRel.congr hd ih hS _ _ _ hS' (Nesting.ofArgs_rel₃ hνs)
@@ -1752,41 +1859,41 @@ theorem NestRel.trans_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd :
       | direct _ =>
         cases h'' with
         | direct _ => exact hr.1 _
-  | .codata h _ _ hA _ hκ _ _ _ hS, _, _, _, h', _, _, _, h'', hR => by
+  | .codata h _ _ hA _ _ hκ _ _ _ hS, _, _, _, h', _, _, _, h'', hR => by
     cases hR with
     | inst hνs =>
       cases h' with
-      | codata h' _ _ hA' _ _ _ _ _ hS' =>
+      | codata h' _ _ hA' _ _ _ _ _ _ hS' =>
         subst hA
         obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hA'
         cases h'' with
-        | codata h'' _ _ hA'' _ _ _ _ _ hS'' =>
+        | codata h'' _ _ hA'' _ _ _ _ _ _ hS'' =>
           obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h'' hA''
           exact fun _ _ _ => TermRel.computed_trans hd (corecRel_trans
             (NestDesRel.trans_of hd ih hS _ _ _ hS' _ _ _ hS'' (Nesting.ofArgs_rel₃ hνs)))
-        | codataProp h'' _ _ hA'' hκ'' =>
+        | codataProp h'' _ _ hA'' _ hκ'' =>
           obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h'' hA''
           exact nomatch hκ.symm.trans hκ''
-      | codataProp h' _ _ hA' hκ' =>
+      | codataProp h' _ _ hA' _ hκ' =>
         subst hA
         obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hA'
         exact nomatch hκ.symm.trans hκ'
-  | .codataProp h _ _ hA hκ _ _ _ hS, _, _, _, h', _, _, _, h'', hR => by
+  | .codataProp h _ _ hA _ hκ _ _ _ hS, _, _, _, h', _, _, _, h'', hR => by
     cases hR with
     | inst hνs =>
       cases h' with
-      | codata h' _ _ hA' _ hκ' =>
+      | codata h' _ _ hA' _ _ hκ' =>
         subst hA
         obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hA'
         exact nomatch hκ.symm.trans hκ'
-      | codataProp h' _ _ hA' =>
+      | codataProp h' _ _ hA' _ =>
         subst hA
         obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hA'
         cases h'' with
-        | codata h'' _ _ hA'' _ hκ'' =>
+        | codata h'' _ _ hA'' _ _ hκ'' =>
           obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h'' hA''
           exact nomatch hκ.symm.trans hκ''
-        | codataProp h'' _ _ hA'' _ _ _ _ hS'' =>
+        | codataProp h'' _ _ hA'' _ _ _ _ _ hS'' =>
           obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h'' hA''
           exact fun _ _ _ h₁ _ => ObsRel.truth_mono (NestDesRel.mono hd ih hS _ _ _ hS''
             (Nesting.ofArgs_rel₃ (hνs.outer fun _ _ _ hr => hr.2))) h₁
@@ -2077,26 +2184,22 @@ theorem AbstractionRel.unique_of_fieldRel {sig : Signature} {ι : Interpretation
 
 theorem DesRel.isPer {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s : Quality}
-    {rs : Nat → Option NestLeaf} (hrs : ∀ i x, rs i = some x → ∀ A, IsPer (x A)) {Γ : Scope}
-    {ns : List Name} {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ} {S : ObsRel}
+    {rs : Nat → Nest NestLeaf} (hrs : ∀ i, Nest.All (fun x => ∀ A, IsPer (x A)) (rs i))
+    {Γ : Scope} {ns : List Name} {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ} {S : ObsRel}
     (h : DesRel sig ι n (fun m _ => levelRel sig ι m) s rs ds @θ S) : IsPer S where
-  symm h' := DesRel.symm_of hd ih h _ _ _ h (fun i => by
-    match hi : rs i with
-    | none => exact .none
-    | some x => exact .some fun A _ _ => (hrs i x hi A).symm) _ _ h'
-  trans h₁ h₂ := DesRel.trans_of hd ih h _ _ _ h _ _ _ h (fun i => by
-    match hi : rs i with
-    | none => exact .inl ⟨rfl, rfl, rfl⟩
-    | some x => exact .inr ⟨x, x, x, rfl, rfl, rfl, fun A _ _ _ => (hrs i x hi A).trans⟩)
+  symm h' := DesRel.symm_of hd ih h _ _ _ h
+    (fun i => Nest.All.rel₃ (fun _ hx A _ _ => (hx A).symm) (hrs i)) _ _ h'
+  trans h₁ h₂ := DesRel.trans_of hd ih h _ _ _ h _ _ _ h
+    (fun i => Nest.All.rel₃ (fun _ hx => ⟨fun A _ _ _ => (hx A).trans, fun _ _ _ h => h⟩) (hrs i))
     _ _ _ h₁ h₂
 
 theorem DesRel.unique {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
-    (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s : Quality} {rs : Nat → Option NestLeaf}
+    (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s : Quality} {rs : Nat → Nest NestLeaf}
     {Γ : Scope} {ns : List Name} {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ} {S : ObsRel}
     (h : DesRel sig ι n (fun m _ => levelRel sig ι m) s rs ds @θ S) (s' : Quality) (S' : ObsRel)
     (h' : DesRel sig ι n (fun m _ => levelRel sig ι m) s' rs ds @θ S') :
     ∀ o₁ o₂, S o₁ o₂ ↔ S' o₁ o₂ :=
-  DesRel.congr hd ih h _ _ _ h' fun _ => Option.rel_refl (fun _ _ _ _ => .rfl) _
+  DesRel.congr hd ih h _ _ _ h' fun _ => Nest.rel₃_refl (fun _ _ _ _ => .rfl) _
 
 theorem NestRel.isPer {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s : Quality} {τ : Nest NestLeaf}
@@ -2225,7 +2328,7 @@ theorem CodataType.BlockMono.of_desRel {sig : Signature} {ι : Interpretation} {
         (as' : InstanceArgs 0 [] decl.scope),
       E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
       DesRel sig ι n (fun m _ => levelRel sig ι m) s
-        (fun i => ((T'.body hqp.inst).recursionAt decl.names i).map (leaf X))
+        (fun i => ((T'.body hqp.inst).nestAt decl.names i).map (leaf X))
         ((T'.body hqp.inst).substLevels (ls'.getFin hl')) as'.toSubst
         (S X T' (.inst T'.name qs ls' ps as')))
     (hr : CodataType.BlockRestricts decl.codataTypes E S) :
@@ -2233,7 +2336,7 @@ theorem CodataType.BlockMono.of_desRel {sig : Signature} {ι : Interpretation} {
   CodataType.BlockMono.of_restrict hE.isPer hr fun X Y hX hY hXY T hT A hA o₁ o₂ hs => by
     obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hA
     exact DesRel.mono hd ih (hS X hX T hT ls' hl' as' hA) _ _ _
-      (hS Y hY T hT ls' hl' as' hA) (fun _ => Option.rel_map (hleaf X Y hXY) _) o₁ o₂ hs
+      (hS Y hY T hT ls' hl' as' hA) (fun _ => Nest.map_rel₃ (hleaf X Y hXY) _) o₁ o₂ hs
 
 /-! ### Level of the Types of the Universes
 

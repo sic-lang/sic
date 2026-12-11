@@ -735,15 +735,15 @@ structure Reading (sig : Signature) (ι : Interpretation) (α I : Type) where
   plain_head : Reading.PlainHead sig ι dr ok
   /-- A destructor whose result has a position is read with the destructors after it. -/
   nested_head : Reading.NestedHead sig ι rd dr ok
-  /-- An instance of a codata type none of whose destructors is recursive is read at the nestings of
-  its arguments. -/
+  /-- An instance of a codata type none of whose destructors is recursive or nested is read at the
+  nestings of its arguments. -/
   inst : ∀ {i : I} {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
     {ls : List (Level 0)} {ps : List Grade} {as₁ as₂ as₁' as₂' : InstanceArgs 0 [] decl.scope}
     {νs₁ νs₂ : List (Nest α)} (_ : sig.HasCodataType D decl T)
     (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
     (hl : ls.length = decl.levels),
-    (∀ r ∈ (T.body hqp.inst).recursion decl.names, r = none) →
+    (T.body hqp.inst).Plain decl.names →
     decl.constraint hqp.inst →
     rd i .plain .plain (.inst D qs ls ps as₁) (.inst D qs ls ps as₂) →
     ∃ j, ok j ((decl.sort hqp.inst).atLevels fun x => (ls.getFin hl x).closedValue) ∧
@@ -873,7 +873,7 @@ theorem WfDestructors.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) 
     {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ}
     {ds : Destructors decl.levels Γ ns} {κ : Universe decl.levels} {Γ' : Scope} {β : Ren Γ' Γ}
     {ν₁ ν₂ : Nesting α Γ'} {θ₁ θ₂ θ₁' θ₂' : Subst 0 [] Γ'} :
-    WfDestructors sigT decl J @ν₀ as ctx ds κ → (∀ r ∈ ds.recursion decl.names, r = none) →
+    WfDestructors sigT decl J @ν₀ as ctx ds κ → ds.Plain decl.names →
       R.ok i (κ.atLevels ρ) →
       (∀ (e : Scope.Entry) (x : Var Γ e), (ν₀ x).isPlain = true → (ν₁ (β x)).isPlain = true) →
       (∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false →
@@ -887,7 +887,7 @@ theorem WfDestructors.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) 
         sig.ValidEntries ι sigT → ReadsNested sig ι R.rd sigT →
         (∀ e ∈ sigT, ∀ D ∈ decl.names, D ∉ e.names) → ∀ (ρ : Fin decl.levels → Nat) {Γ' : Scope}
         {β : Ren Γ' Γ} {ν₁ ν₂ : Nesting α Γ'} {θ₁ θ₂ θ₁' θ₂' : Subst 0 [] Γ'},
-        (∀ r ∈ ds.recursion decl.names, r = none) → R.ok i (κ.atLevels ρ) →
+        ds.Plain decl.names → R.ok i (κ.atLevels ρ) →
         (∀ (e : Scope.Entry) (x : Var Γ e), (ν₀ x).isPlain = true → (ν₁ (β x)).isPlain = true) →
         (∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false →
           Destructors.Positive (sigT.PositiveIn decl) x (ds.rename β)) →
@@ -945,7 +945,7 @@ theorem WfDestructors.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) 
           (Subst.snoc (e := .secondOrder ps ψ) (fun x => θ (β x)) f) := fun θ f =>
       Subst.ext fun x => by cases x <;> rfl
     refine hds_ih hent hread fresh ρ (β := Ren.lift @β)
-      (fun r hr => hrec r (List.mem_cons_of_mem _ hr)) hn
+      hrec.cons_inv.2 hn
       (fun e z => match z with
         | .zero => fun _ => rfl
         | .succ x => hν₀ e x)
@@ -994,8 +994,7 @@ theorem WfDestructors.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) 
       rw [hds_eq]
       exact hds_ih hent hread fresh ρ
         (β := fun x => .succ (e' := .secondOrder ps ψ) (β x))
-        (fun r hr => hrec r (List.mem_cons_of_mem _
-          (by rw [Destructors.recursion_rename]; exact hr))) hn hν₀
+        (hrec.cons_inv.2.of_rename _) hn hν₀
         (fun e z hz => match z, hz with
           | .zero, hz => nomatch hz
           | .succ x, hz => hdspos e x hz)
@@ -1081,9 +1080,15 @@ theorem WfDestructors.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) 
   case wfDestructors_recursive =>
     refine fun hD hΘ hbs hp hds hΘ_ih hbs_ih hds_ih =>
       fun hent hread fresh ρ Γ' β ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hrec hn hν₀ hpos hE hNS => ?_
-    have h := hrec _ (List.mem_cons_self ..)
+    have h := Term.blockName_eq_none_of_plain hrec.cons_inv.1
     simp only [TypeDeclaration.blockInstance, Term.blockName, hD, ite_true] at h
     exact nomatch h
+  case wfDestructors_nestedBlock =>
+    refine fun hn hΘ hA₀ hκ hq hpos hpre hp hds hΘ_ih hA₀_ih hds_ih =>
+      fun hent hread fresh ρ Γ' β ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hrec => ?_
+    have h := hrec.cons_inv.1
+    rw [hn] at h
+    cases h
   all_goals intros; trivial
 
 end
@@ -1347,7 +1352,7 @@ theorem Reading.readsInstances (R : Reading sig ι α I) (hS : TypingSound sig �
     have codata_positive : ∀ i, sigT.PositiveIn decl D i →
         ∃ T : CodataType declF.sorts declF.grades declF.levels declF.scope,
           sigT.HasCodataType D declF T ∧ T.positive i = true ∧
-            ∀ J, ∀ r ∈ (T.body J).recursion declF.names, r = none := fun i hi => by
+            ∀ J, (T.body J).Plain declF.names := fun i hi => by
       rcases hi with hi | ⟨decl', T, hT, hTp, hTr⟩
       · have hDd : D ∈ decl.names := by
           rcases hi with ⟨T, hT, rfl, -⟩ | ⟨T, hT, rfl, -⟩

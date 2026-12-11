@@ -418,6 +418,11 @@ theorem stableUnderExtension : StableUnderExtension := by
   case wfDestructors_recursive =>
     exact fun hD hΘ hbs hp hds hΘ_ih hbs_ih hds_ih => fun hs hw =>
       .recursive hD (hΘ_ih hs hw) (hbs_ih hs hw) hp (hds_ih hs hw)
+  case wfDestructors_nestedBlock =>
+    exact fun hn hΘ hA₀ hκ hq hpos hpre hp hds hΘ_ih hA₀_ih hds_ih => fun hs hw =>
+      .nestedBlock hn (hΘ_ih hs hw) (hA₀_ih hs hw) hκ hq
+        (fun z => (hpos z).mono fun _ _ => Signature.HasMapAt.mono hs)
+        (fun e he => hs (hpre e he)) hp (hds_ih hs hw)
   all_goals intros; trivial
 
 end Sic.Core

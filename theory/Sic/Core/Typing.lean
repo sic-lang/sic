@@ -1263,8 +1263,8 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
         (((B₀.substLevels (ls.getFin hl)).subst
           (Subst.liftN _ (hd.obsSubstOf D qs ls ps as
             (Term.corec r D qs ls ps as ss.terms Ss gs)))).instantiate bs)
-  /-- Two terms of a codata type without recursive destructor whose observations by each destructor
-  are equal are equal.
+  /-- Two terms of a codata type without recursive or nested destructor whose observations by each
+  destructor are equal are equal.
   The premise `hr` is not needed by the soundness: comparing two terms by their observations ends
   only when no observation gives a term of the block again.
   RFC: `\eta_d`
@@ -1280,7 +1280,7 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
       (h : sig.HasCodataType D decl T)
       (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls.length = decl.levels)
       (hadm : decl.constraint hqp.inst)
-      (hr : ∀ R ∈ (T.body hqp.inst).recursion decl.names, R = none)
+      (hr : (T.body hqp.inst).Plain decl.names)
       (has : HasInstanceArgs sig ctx as
         ((decl.params hqp.inst).substLevels (ls.getFin hl)))
       (ht : HasType sig ctx t (.inst D qs ls ps as)) (hu : HasType sig ctx u (.inst D qs ls ps as))
@@ -1510,9 +1510,11 @@ parameters extended by the destructors before them that are not recursive and wh
 position, where `ā` are the parameters themselves and `Λ` gives the nestings of the variables, those
 of the parameters `Π` in which the type is strictly positive.
 The result of a destructor has a position when a parameter of `Π` occurs in it, below instances of
-declared types, and a destructor whose result is an instance of a type of the block is recursive.
+declared types, a destructor whose result is an instance of a type of the block is recursive, and
+one whose result holds types of the block below declared types that have a map is nested.
 The arguments and the results are checked in the signature `Σ`, which the block does not extend, so
-that the types of the block occur only as the results of the recursive destructors.
+that the types of the block occur only as the results of the recursive destructors, or in those of
+the nested destructors, at the second-order variables that stand for them.
 The RFC writes the parameters themselves as the variables `x̄_Δ`.
 The Lean carries them as the arguments `ā` of the parameters, renamed under the destructors before
 and under the arguments, as for the fields.
@@ -1526,8 +1528,8 @@ inductive WfDestructors : Signature → (decl : TypeDeclaration) → Instance de
       {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope}
       {ctx : Context decl.levels Γ} {κ : Universe decl.levels} (hctx : WfCtx sig ctx) :
       WfDestructors sig decl ι @ν as ctx .nil κ
-  /-- A first destructor that is not recursive and whose result has no position, of the sort `κ₁`
-  that it records, and the others, in the context extended by it.
+  /-- A first destructor that is neither recursive nor nested and whose result has no position, of
+  the sort `κ₁` that it records, and the others, in the context extended by it.
   RFC: `\bar d_{\kappa|}` -/
   | cons {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope} {d : Name}
@@ -1535,7 +1537,7 @@ inductive WfDestructors : Signature → (decl : TypeDeclaration) → Instance de
       {Θ : Telescope decl.levels Γ ps} {B : Term decl.levels (Γ.extend ps.length)}
       {ψ : ResultOwnership Grade ps.length}
       {ds : Destructors decl.levels (.secondOrder ps ψ :: Γ) ns}
-      {κ₁ κ : Universe decl.levels} (hn : B.blockName decl.names = none)
+      {κ₁ κ : Universe decl.levels} (hn : B.blockNest decl.names = .plain)
       (hν : B.nest (fun _ => none) (Nesting.liftN ps.length @ν) = .plain)
       (hΘ : WfTelescope sig ctx Θ ⟨.type, κ.level⟩)
       (hB : HasType sig (ctx.append Θ) B (.sort κ₁)) (hκ : κ₁ ≼ κ)
@@ -1543,15 +1545,15 @@ inductive WfDestructors : Signature → (decl : TypeDeclaration) → Instance de
       (hds : WfDestructors sig decl ι (Nesting.lift @ν) (as.rename Ren.weaken)
         (ctx.secondOrder Θ B ψ) ds κ) :
       WfDestructors sig decl ι @ν as ctx (.cons (d := d) p q ς Θ B κ₁ ψ ds) κ
-  /-- A first destructor that is not recursive and whose result has a position, of the sort `κ₁`
-  that it records, and the others, which do not depend on it, in the same context.
+  /-- A first destructor that is neither recursive nor nested and whose result has a position, of
+  the sort `κ₁` that it records, and the others, which do not depend on it, in the same context.
   RFC: `\bar d_{\kappa\lambda}` -/
   | nested {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope} {d : Name}
       {ns : List Name} {ps : List Parameter} {ctx : Context decl.levels Γ} {p q ς : Grade}
       {Θ : Telescope decl.levels Γ ps} {B : Term decl.levels (Γ.extend ps.length)}
       {ψ : ResultOwnership Grade ps.length} {ds : Destructors decl.levels Γ ns}
-      {κ₁ κ : Universe decl.levels} (hn : B.blockName decl.names = none)
+      {κ₁ κ : Universe decl.levels} (hn : B.blockNest decl.names = .plain)
       (hν : B.nest (fun _ => none) (Nesting.liftN ps.length @ν) ≠ .plain)
       (hΘ : WfTelescope sig ctx Θ ⟨.type, κ.level⟩)
       (hB : HasType sig (ctx.append Θ) B (.sort κ₁)) (hκ : κ₁ ≼ κ)
@@ -1578,6 +1580,37 @@ inductive WfDestructors : Signature → (decl : TypeDeclaration) → Instance de
         (.cons (d := d) p q ς Θ (decl.blockInstance ι D
           (((as.rename (Ren.weakenN ps.length)).uniform decl.varying).withVarying bs)) κ ψ
           (ds.rename Ren.weaken)) κ
+  /-- A first destructor that is nested, whose result is a type `A₀` at the abstractions
+  `x̄. D(ā_u, x̄)` of the types of the block in place of its type variables `X̄`, one for each type
+  of the block, second-order variables over the parameters that vary at the uniform arguments, after
+  the arguments of the destructor, in each of which `A₀` is strictly positive below declared types
+  that have a map, of the sort `κ₁` that it records, and the others, which do not depend on it, in
+  the same context, as for a nested field. -/
+  | nestedBlock {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
+      {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope} {d : Name}
+      {ns : List Name} {ps : List Parameter} {ctx : Context decl.levels Γ} {p q ς : Grade}
+      {Θ : Telescope decl.levels Γ ps}
+      {A₀ : Term decl.levels
+        ((Γ.extend ps.length).extendBy (.family decl.varyingParams) decl.names.length)}
+      {ψ : ResultOwnership Grade ps.length} {ds : Destructors decl.levels Γ ns}
+      {κ₁ κ : Universe decl.levels} {νs : List (Nest Name)}
+      (hn : (A₀.subst (decl.blockFamilies ι (as.rename (Ren.weakenN ps.length)))).blockNest
+        decl.names = .inst νs)
+      (hΘ : WfTelescope sig ctx Θ ⟨.type, κ.level⟩)
+      (hA₀ : HasType sig
+        ((ctx.append Θ).blockVariables
+          (decl.varyingTelescope ι Level.var (as.rename (Ren.weakenN ps.length))) κ
+          decl.names.length) A₀ (.sort κ₁))
+      (hκ : κ₁ ≼ κ) (hq : κ.quality = .type)
+      (hpos : ∀ {e : Scope.Entry}
+        (z : Var (Scope.extendBy [] (.family decl.varyingParams) decl.names.length) e),
+        Term.Positive sig.HasMapAt (Ren.liftBy _ _ Ren.empty z) A₀)
+      (hpre : sig.HasPrelude) (hp : κ₁.quality = .prop → p.mode ≠ .oneOne)
+      (hds : WfDestructors sig decl ι @ν as ctx ds κ) :
+      WfDestructors sig decl ι @ν as ctx
+        (.cons (d := d) p q ς Θ
+          (A₀.subst (decl.blockFamilies ι (as.rename (Ren.weakenN ps.length)))) κ₁ ψ
+          (ds.rename Ren.weaken)) κ
 
 /--
 `Σ ⊢ 𝒟`: the type declaration is well formed.
@@ -1585,7 +1618,7 @@ No entry of the signature introduces the name of one of its types, so that an in
 this name is an instance of the block.
 The strict positivity reads the parameters that the types of the block itself declare, for its
 recursive fields and destructors, and those that the codata types of the signature without recursive
-destructor declare.
+or nested destructor declare.
 The parameters in which a type is strictly positive are uniform, since a lifting gives a motive to a
 parameter at the instance of the type, which a parameter that varies does not have.
 -/
