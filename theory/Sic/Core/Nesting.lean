@@ -429,6 +429,27 @@ def Destructors.Pos.nesting {α : Type} {k' : Nat} {d : Name} {p q ς : Grading.
   | _, _, _, _, _, _, _, .here, Λ => Λ
   | _, _, _, _, _, _, _, .there h, Λ => h.nesting (Nesting.lift @Λ)
 
+/-- The nesting of the result of each destructor of a block whose types are named `names`, in order,
+whose positions hold the names of these types: a recursive destructor has a position that holds the
+type of its result, and a nested destructor holds types of the block in its result below other
+declared types. -/
+def Destructors.nest (names : List Name) :
+    {Γ : Scope} → {ns : List Name} → Destructors k Γ ns → List (Nest Name)
+  | _, _, .nil => []
+  | _, _, .cons _ _ _ _ B _ _ ds => B.blockNest names :: ds.nest names
+
+/-- The nesting of the result of the destructor at each position of the destructors `d̄`, the first
+one at `0`, and no position after its destructors. -/
+def Destructors.nestAt {Γ : Scope} {ns : List Name} (names : List Name)
+    (ds : Destructors k Γ ns) : Nat → Nest Name :=
+  fun i => ((ds.nest names)[i]?).getD .plain
+
+/-- No result of the destructors `d̄` holds a type of the block whose types are named `names`: none
+of them is recursive or nested. -/
+def Destructors.Plain {Γ : Scope} {ns : List Name} (names : List Name)
+    (ds : Destructors k Γ ns) : Prop :=
+  ∀ ν ∈ ds.nest names, ν = .plain
+
 /-! ## Recursive Fields
 
 The nesting of the type of a field is a type of the block exactly when the field is recursive, and
@@ -450,6 +471,12 @@ theorem Term.blockNest_eq_direct {Γ : Scope} {names : List Name} {D : Name} :
   | .var .. | .sort _ | .const .. | .ctor .. | .recursor .. | .obs .. | .corec .. | .equality ..
   | .refl .. | .transp .. | .propExt .. | .coind .. =>
     ⟨(fun h => nomatch h), fun h => nomatch h⟩
+
+theorem Term.blockName_eq_none_of_plain {Γ : Scope} {names : List Name} {A : Term k Γ}
+    (h : A.blockNest names = .plain) : A.blockName names = none := by
+  cases hA : A.blockName names with
+  | none => rfl
+  | some D => rw [(Term.blockNest_eq_direct A).2 hA] at h; cases h
 
 theorem Telescope.nestAt_eq_direct {Γ : Scope} {names : List Name} {D : Name} :
     {ps : List Parameter} → (Θ : Telescope k Γ ps) → (i : Nat) →
@@ -484,5 +511,52 @@ theorem Telescope.mem_names_of_direct_mem {Γ : Scope} {names : List Name} {D : 
     {ps : List Parameter} {Θ : Telescope k Γ ps} (h : .direct D ∈ Θ.nest names) : D ∈ names :=
   Telescope.mem_recursion
     ((Telescope.recursion_eq_map_nest names Θ) ▸ List.mem_map_of_mem (f := Nest.blockName) h)
+
+theorem Destructors.recursion_eq_map_nest (names : List Name) :
+    {Γ : Scope} → {ns : List Name} → (ds : Destructors k Γ ns) →
+      ds.recursion names = (ds.nest names).map Nest.blockName
+  | _, _, .nil => rfl
+  | _, _, .cons _ _ _ _ B _ _ ds => by
+    show B.blockName names :: ds.recursion names =
+      Nest.blockName (B.blockNest names) :: (ds.nest names).map Nest.blockName
+    rw [Destructors.recursion_eq_map_nest names ds]
+    congr 1
+    cases hN : B.blockNest names with
+    | direct D => exact (Term.blockNest_eq_direct B).1 hN
+    | plain | inst _ =>
+      cases hB : B.blockName names with
+      | none => rfl
+      | some D => rw [(Term.blockNest_eq_direct B).2 hB] at hN; cases hN
+
+theorem Destructors.nestAt_eq_direct {names : List Name} {D : Name} :
+    {Γ : Scope} → {ns : List Name} → (ds : Destructors k Γ ns) → (i : Nat) →
+      (ds.nestAt names i = .direct D ↔ ds.recursionAt names i = some D)
+  | _, _, .nil, _ => ⟨(fun h => nomatch h), fun h => nomatch h⟩
+  | _, _, .cons _ _ _ _ B _ _ _, 0 => Term.blockNest_eq_direct B
+  | _, _, .cons _ _ _ _ _ _ _ ds, i + 1 => Destructors.nestAt_eq_direct ds i
+
+/-- Destructors none of which is recursive or nested have no recursive destructor. -/
+theorem Destructors.Plain.recursion {Γ : Scope} {ns : List Name} {names : List Name}
+    {ds : Destructors k Γ ns} (h : ds.Plain names) : ∀ r ∈ ds.recursion names, r = none := by
+  intro r hr
+  rw [Destructors.recursion_eq_map_nest] at hr
+  obtain ⟨ν, hν, rfl⟩ := List.mem_map.1 hr
+  rw [h ν hν]
+  rfl
+
+theorem Destructors.Plain.nestAt {Γ : Scope} {ns : List Name} {names : List Name}
+    {ds : Destructors k Γ ns} (h : ds.Plain names) (i : Nat) : ds.nestAt names i = .plain := by
+  unfold Destructors.nestAt
+  cases hi : (ds.nest names)[i]? with
+  | none => rfl
+  | some ν => exact h ν (List.mem_of_getElem? hi)
+
+theorem Destructors.Plain.cons_inv {Γ : Scope} {ns : List Name} {names : List Name} {d : Name}
+    {ps : List Parameter} {p q ς : Grading.Grade} {Θ : Telescope k Γ ps}
+    {B : Term k (Γ.extend ps.length)} {κ : Universe k}
+    {ψ : ResultOwnership Grading.Grade ps.length} {ds : Destructors k (.secondOrder ps ψ :: Γ) ns}
+    (h : (Destructors.cons (d := d) p q ς Θ B κ ψ ds).Plain names) :
+    B.blockNest names = .plain ∧ ds.Plain names :=
+  ⟨h _ (List.mem_cons_self ..), fun ν hν => h ν (List.mem_cons_of_mem _ hν)⟩
 
 end Sic.Core
