@@ -1,6 +1,7 @@
 module
 
-public import Sic.Core.RunTime.Monotonicity
+public import Sic.Core.Meaning.RunTime.Monotonicity
+public import Sic.Core.RunTime.Relation
 public import Sic.Core.Shape.Results.Substitution
 public import Sic.Core.Soundness.Recursors.Nested
 public import Sic.Core.Syntax.Signature
@@ -12,6 +13,7 @@ import Sic.Core.Meaning.Levels
 import Sic.Core.Meaning.Levels.Results
 import Sic.Core.Meaning.Uniqueness
 import Sic.Core.Results.Substitution
+import Sic.Core.RunTime.Monotonicity
 import Sic.Core.RunTime.Relation.Computation
 import Sic.Core.RunTime.Relation.DeclaredTypes
 import Sic.Core.RunTime.Relation.Levels

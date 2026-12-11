@@ -5,8 +5,8 @@ public import Sic.Core.Meaning.Levels.Substitution
 public import Sic.Core.Meaning.RunTime.Properties
 import Sic.Core.Meaning.Exactness
 import Sic.Core.Meaning.Judgments
+import Sic.Core.Meaning.RunTime.Monotonicity
 import Sic.Core.Meaning.Uniqueness
-import Sic.Core.RunTime.Monotonicity
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Levels
 import Sic.Core.Soundness.Substitution
