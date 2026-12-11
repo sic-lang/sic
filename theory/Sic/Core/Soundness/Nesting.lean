@@ -366,6 +366,34 @@ theorem Term.readsBlockNest {α J : Type} {rd : J → Nest α → Nest α → Te
     Term.instantiate_atLevels_subst]
   exact hr
 
+/-- The reading of the positions of two nested types by the relation `E` between the instances of
+a block, in any sort. -/
+def posReading (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 0 [])) :
+    Reading sig ι Name Unit where
+  rd := fun _ => NestPos sig ι E
+  dr := fun _ _ _ ν₁ ν₂ ds θ₁ θ₂ => NestDesPos sig ι E @ν₁ @ν₂ ds @θ₁ @θ₂
+  ok := fun _ _ => True
+  plain := fun _ _ _ => .plain
+  nil := .nil
+  plain_head := by
+    intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hν₁ hν₂ _ hΘ₁ _ _ _ hB₁ _ hds
+    exact .cons hν₁ hν₂ fun f₁ f₂ hf => hds f₁ f₂ fun τ₁ τ₂ hτ => by
+      have h := hf τ₁ τ₂ (hΘ₁ ▸ hτ)
+      rwa [hB₁] at h
+  nested_head := by
+    intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hΘ₁ _ _ hrd _ hds
+    exact .nested (fun τ₁ τ₂ hτ => hrd () trivial τ₁ τ₂ (hΘ₁ ▸ hτ)) hds
+  inst := fun hT hqp hl _ _ _ =>
+      ⟨(), trivial, fun h => .codata hT hqp hl (Level.ListEquiv.refl _) h⟩
+
+/-- The graph of the nestings reads each type alone, and this reading tells what it does not, of the
+types of a nested field at two equal substitutions, which the meaning of the field of annex 21 of
+RFC 36 asks: the relation `E` between the instances of a block reads their positions. -/
+theorem NestPos.readsNested (hS : TypingSound sig ι) (E : IndexRel (Term 0 []))
+    {sigT : Signature} (hent : sig.ValidEntries ι sigT) :
+    ReadsNested sig ι (fun (_ : Unit) => NestPos sig ι E) sigT :=
+  ReadsInstances.readsNested hS hent ((posReading sig ι E).readsInstances hS sigT hent)
+
 theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : sig.Distinct)
     (hent : sig.ValidEntries ι sigT) (hpre : sigT.HasPrelude) {decl : TypeDeclaration}
     (fresh : ∀ e ∈ sigT, ∀ D ∈ decl.names, D ∉ e.names) (I : Instance decl.sorts decl.grades)
