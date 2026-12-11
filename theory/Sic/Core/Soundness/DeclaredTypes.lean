@@ -231,16 +231,6 @@ theorem Context.positionRel_levelEquiv {Γ : Scope} {ctx : Context 0 Γ} {inst :
   let ⟨⟨τ₁, τ₂, hτ, hA₁, hA₂⟩, hu₁, hu₂⟩ := h
   ⟨⟨τ₁, τ₂, hτ, hA₁.trans h₁, hA₂.trans h₂⟩, hu₁.levelEquiv h₁, hu₂.levelEquiv h₂⟩
 
-/-- An instance of a type of the block of `decl`, at values of its levels and at a closed
-substitution, has its own uniform arguments. -/
-theorem TypeDeclaration.blockInstance_uniformEquiv (decl : TypeDeclaration)
-    (I : Instance decl.sorts decl.grades) (D : Name) {Γ : Scope}
-    (as : InstanceArgs decl.levels Γ decl.scope) (ρ : Fin decl.levels → Nat)
-    (σ : Subst 0 [] Γ) :
-    Term.UniformEquiv decl.varying (((decl.blockInstance I D as).atLevels ρ).subst σ)
-      (((decl.blockInstance I D as).atLevels ρ).subst σ) :=
-  Term.UniformEquiv.inst_refl _
-
 /-- A type of the block of `decl` at arguments `ā` of its parameters, at values `ρ` of its levels
 and at a closed substitution `σ`, is the type of the block over the parameters at the arguments `ā`
 at `σ`. -/

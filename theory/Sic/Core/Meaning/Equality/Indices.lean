@@ -400,39 +400,6 @@ arguments that `E` relates to it. -/
 def IndexRel.KeepsSupport (E : IndexRel Idx) (r : Idx → Idx → Prop) : Prop :=
   ∀ D b b', r b b' → E D b b → E D b b'
 
-theorem Family.lfp_eq_of_keepsSupport {E : IndexRel Idx} {F : Family Idx α → Family Idx α}
-    (hE : ∀ D, IsPer (E D)) {r : Idx → Idx → Prop} (hr : E.KeepsSupport r)
-    (hrs : ∀ b b', r b b' → r b' b) {D : Name} {b b' : Idx} (h : r b b') :
-    Family.lfp E F D b = Family.lfp E F D b' :=
-  funext fun a => propext
-    ⟨fun h' => (Family.lfp_respects D b b' (hr D b b' h (Family.lfp_support hE h')) a).1 h',
-      fun h' => (Family.lfp_respects D b' b (hr D b' b (hrs b b' h)
-        (Family.lfp_support hE h')) a).1 h'⟩
-
-theorem Family.gfp_of_keepsSupport {E : IndexRel Idx} {F : Family Idx α → Family Idx α}
-    (hE : ∀ D, IsPer (E D)) (hm : Family.Mono E F) {r : Idx → Idx → Prop}
-    (hr : E.KeepsSupport r) (hrs : ∀ b b', r b b' → r b' b) {D : Name} {b b' : Idx}
-    (h : r b b') {a : α} (hg : Family.gfp E F D b a) : Family.gfp E F D b' a := by
-  obtain ⟨X, hX, hc, hx⟩ := hg
-  let Y : Family Idx α := fun D c x => X D c x ∨ ∃ c₀, r c₀ c ∧ X D c₀ x
-  have hYX : ∀ D c, E D c c → ∀ x, Y D c x → X D c x := fun D c hcc x hy =>
-    hy.elim id fun ⟨c₀, hrc, hx⟩ =>
-      (hX D c₀ c ((hE D).symm (hr D c c₀ (hrs c₀ c hrc) hcc)) x).1 hx
-  have hY : Y.Respects E := fun D c c' hcc' x =>
-    ⟨fun hy => .inl ((hX D c c' hcc' x).1 (hYX D c ((hE D).left hcc') x hy)),
-      fun hy => .inl ((hX D c c' hcc' x).2 (hYX D c' ((hE D).right hcc') x hy))⟩
-  exact Family.gfp_greatest hY
-    (fun D c hcc x hy => hm X Y hX hY (fun _ _ _ _ h => .inl h) D c hcc x
-      (hc D c hcc x (hYX D c hcc x hy)))
-    (.inr ⟨b, h, hx⟩)
-
-theorem Family.gfp_eq_of_keepsSupport {E : IndexRel Idx} {F : Family Idx α → Family Idx α}
-    (hE : ∀ D, IsPer (E D)) (hm : Family.Mono E F) {r : Idx → Idx → Prop}
-    (hr : E.KeepsSupport r) (hrs : ∀ b b', r b b' → r b' b) {D : Name} {b b' : Idx}
-    (h : r b b') : Family.gfp E F D b = Family.gfp E F D b' :=
-  funext fun _ => propext ⟨Family.gfp_of_keepsSupport hE hm hr hrs h,
-    Family.gfp_of_keepsSupport hE hm hr hrs (hrs b b' h)⟩
-
 end FixedPoints
 
 end Sic.Core

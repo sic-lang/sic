@@ -214,20 +214,6 @@ theorem CodataType.runBlockRel_iff {j g k : Nat} {Δ : Scope} {Ts : List (Codata
       hag X hX₁ hX₂ T hT _ (hD ▸ hA₁) (hD ▸ hA₂))
     h₁ h₂ (H, v, a)
 
-
-
-/-- `(®_ν)` is the same at two instances whose levels have the same values, when the equivalence of
-the levels keeps the support of `E`. -/
-theorem CodataType.runBlockRel_levelEquiv {j g k : Nat} {Δ : Scope}
-    {Ts : List (CodataType j g k Δ)} {E : IndexRel (Term 0 [])}
-    {J : RunBlockFamily → CodataType j g k Δ → Term 0 [] → RunObsRel}
-    (hE : ∀ D, IsPer (E D)) (hm : Family.Mono E (CodataType.runBlockStep Ts J))
-    (hr : E.KeepsSupport Term.LevelEquiv) {D : Name} {A A' : Term 0 []}
-    (h : Term.LevelEquiv A A') :
-    CodataType.runBlockRel Ts E J D A = CodataType.runBlockRel Ts E J D A' := by
-  unfold CodataType.runBlockRel
-  rw [Family.gfp_eq_of_keepsSupport hE hm hr (fun _ _ h => h.symm) h]
-
 /-- `(®_ν)` is consistent with `(®_d)` on the support of `E`. -/
 theorem CodataType.runBlockRel_unfold {j g k : Nat} {Δ : Scope} {Ts : List (CodataType j g k Δ)}
     {E : IndexRel (Term 0 [])} {J : RunBlockFamily → CodataType j g k Δ → Term 0 [] → RunObsRel}

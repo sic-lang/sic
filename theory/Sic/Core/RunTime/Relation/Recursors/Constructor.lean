@@ -36,17 +36,6 @@ open Sic.Grading
 
 variable {sig : Signature} {ι : Interpretation} {P : Program}
 
-theorem Terms.RecRel.of_diag {Q Q' : Name → TermRel} :
-    (rs : List (Option Name)) → {ts : Terms 0 []} →
-      (∀ D, some D ∈ rs → ∀ t, Q D t t → Q' D t t) → Terms.RecRel Q rs ts ts →
-        Terms.RecRel Q' rs ts ts
-  | some D :: rs, .cons _ _, h, hqs =>
-    ⟨h D (List.mem_cons_self ..) _ hqs.1,
-      Terms.RecRel.of_diag rs (fun D hD => h D (List.mem_cons_of_mem _ hD)) hqs.2⟩
-  | none :: rs, .cons _ _, h, hs =>
-    Terms.RecRel.of_diag (Q := Q) rs (fun D hD => h D (List.mem_cons_of_mem _ hD)) hs
-  | [], _, _, _ | some _ :: _, .nil, _, _ | none :: _, .nil, _, _ => trivial
-
 /-! ## Branches
 
 The branches of a recursor are valid at run time, and the relation of run time of a recursor takes

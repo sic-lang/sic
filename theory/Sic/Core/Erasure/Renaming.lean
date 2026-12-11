@@ -86,15 +86,6 @@ theorem TargetRen.getElem?_drop_bind {n : Nat} {Γ : Scope} {v : Nat} {β : Targ
     exact hy
   · rw [he, List.getElem?_append_right (by omega), hL]
 
-theorem TargetRen.isSome_lift {n m : Nat} (α : TargetRen n m) (k : Nat) (x : Fin (m + k)) :
-    (α.lift k x).isSome = true ↔
-      ∀ h : ¬ (x : Nat) < k, (α ⟨x - k, by omega⟩).isSome = true := by
-  rcases Nat.lt_or_ge (x : Nat) k with h | h
-  · simp only [TargetRen.lift_of_lt α k x h, Option.isSome_some, true_iff]
-    exact fun h' => absurd h h'
-  · simp only [TargetRen.lift_of_ge α k x (Nat.not_lt.2 h), Option.isSome_map]
-    exact ⟨fun h' _ => h', fun h' => h' (Nat.not_lt.2 h)⟩
-
 /-! ## Validation
 
 The renamings act on the terms as the identity and the composition of the functions on the indices
