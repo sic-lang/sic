@@ -363,7 +363,7 @@ where
         (by simp only [Branches.grades_subst]; exact hg) ?_ ?_ hr hprop
       · intro j n C hC'
         obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_subst_inv _ hC'
-        have ih := usage (hC j n C₀ hC₀) (Subst.liftN_eta_of _ hθ)
+        have ih := usage (hC j n C₀ hC₀) (Subst.liftN_eta_of 1 (Subst.liftN_eta_of _ hθ))
         simp only [GradeVector.rename_commutes.rename_zero] at ih
         exact ih
       · intro i j T' con hi
@@ -371,14 +371,17 @@ where
         exact ⟨_, Branches.get_subst _ hu'⟩
       · intro i j T' con hi
         obtain ⟨R, hR'⟩ := hR i j T' con hi
-        exact ⟨_, Constructor.ResultTypes.subst hR'
-          (Lifting.ofMotives_substitutes θ _ _ _ _ _ _ _ _)⟩
+        have h' := Constructor.ResultTypes.subst hR'
+          (TypeDeclaration.motivesLifting_substitutes θ _ _ _ _ _ _ _ _ _ _)
+        rw [InstanceArgs.boundVarying_subst] at h'
+        exact ⟨_, h'⟩
       · intro i j T' con u hi hu'
         obtain ⟨u₀, hu₀, rfl⟩ := Branches.get_subst_inv _ hu'
         have ih := usage (hu i j T' con u₀ hi hu₀)
-          (Subst.liftN_eta_of _ (Subst.liftN_eta_of _ hθ))
-        rw [GradeVector.rename_extendResults _ _ _ _ (Ren.liftN _ α),
-          GradeVector.rename_extendGrades _ _ _ α] at ih
+          (Subst.liftN_eta_of _ (Subst.liftN_eta_of _ (Subst.liftN_eta_of _ hθ)))
+        rw [GradeVector.rename_extendResults _ _ _ _ (Ren.liftN _ (Ren.liftN _ α)),
+          GradeVector.rename_extendGrades _ _ _ (Ren.liftN _ α),
+          GradeVector.rename_extendParams _ _ _ α] at ih
         rw [Branches.grades_subst]
         exact ih
       · intro i j T' con hi
@@ -399,9 +402,9 @@ where
       refine .corec (δs := fun i => (δs i).rename α) h hqp hh (States.get_subst _ hS) ?_
         (usageArgs hss hθ) ((DestructorBranches.length_subst _ gs).trans hgl)
         ((States.length_subst _ Ss).trans hSl) ?_ ?_ ?_ ?_ ?_ ?_
-      · intro j ps'' S' hS'
+      · intro j n ps'' S' hS'
         obtain ⟨S₀, hS₀, rfl⟩ := States.get_subst_inv _ hS'
-        have ih := usageTelescope (hSu j ps'' S₀ hS₀) hθ
+        have ih := usageTelescope (hSu j n ps'' S₀ hS₀) (Subst.liftN_eta_of _ hθ)
         rw [GradeVector.rename_commutes.rename_zero] at ih
         exact ih
       · intro j T' hj
@@ -415,9 +418,10 @@ where
         obtain ⟨S₀, hS₀, rfl⟩ := States.get_subst_inv _ hS'
         obtain ⟨g₀, hg₀, rfl⟩ := DestructorBranches.get_subst_inv _ hg
         have ih := usage (hgu i j T' d ps'' S₀ p q ς ps₁ Ξ Θ B ψ g₀ hi hS₀ hd hg₀)
-          (Subst.liftN_eta_of _ (Subst.liftN_eta_of _ hθ))
-        rw [GradeVector.rename_extendParams _ _ ps₁ (Ren.liftN ps''.length α),
-          GradeVector.rename_extendParams _ _ ps'' α] at ih
+          (Subst.liftN_eta_of _ (Subst.liftN_eta_of _ (Subst.liftN_eta_of _ hθ)))
+        rw [GradeVector.rename_extendParams _ _ ps₁ (Ren.liftN ps''.length (Ren.liftN _ α)),
+          GradeVector.rename_extendParams _ _ ps'' (Ren.liftN _ α),
+          GradeVector.rename_extendParams _ _ _ α] at ih
         exact ih
       · intro i j T' d p q ς ps₁ Ξ Θ B ψ hi hd
         have := GradeVector.rename_commutes.rename_le α (hδ i j T' d p q ς ps₁ Ξ Θ B ψ hi hd)
@@ -465,7 +469,7 @@ where
       simp only [GradeVector.rename_commutes.rename_zero] at ihas iht₁ iht₂ iht ⊢
       refine .coind ihas iht₁ iht₂ (fun j A hA' => ?_) iht (fun i n m' a g hg => ?_)
       · obtain ⟨A₀, hA₀, rfl⟩ := Terms.get_subst_inv _ hA'
-        have ih := usage (hAs j A₀ hA₀) (Subst.liftN_eta_of 2 hθ)
+        have ih := usage (hAs j A₀ hA₀) (Subst.liftN_eta_of 2 (Subst.liftN_eta_of _ hθ))
         simp only [GradeVector.rename_commutes.rename_zero] at ih
         exact ih
       · obtain ⟨g₀, hg₀, rfl⟩ := DestructorBranches.get_subst_inv _ hg

@@ -35,6 +35,7 @@ ADE have no declared types, and no nesting.
 namespace Sic.Core
 
 open Sic.Grading
+open Sic.Math (IsPer)
 
 /-! ## The Graph at a Higher Level
 
@@ -71,7 +72,7 @@ theorem NestRel.levelLe {sig : Signature} {ι : Interpretation} {m n : Nat} (hmn
     NestRel sig ι m (fun k _ => levelRel sig ι k) s τ A F →
       NestRel sig ι n (fun k _ => levelRel sig ι k) s τ A F
   | .plain hA hF => .plain hA (hF.levelLe hmn)
-  | .direct hs hA => .direct hs hA
+  | .direct (Y := Y) hs => .direct hs
   | .codata h hqp hl hA hs hκ hn hrec S hS =>
     .codata h hqp hl hA hs hκ (Nat.le_trans hn hmn) hrec S (NestDesRel.levelLe hmn hS)
   | .codataProp h hqp hl hA hκ hn hrec S hS =>
@@ -95,7 +96,7 @@ termination_by structural h => h
 end
 
 theorem DesRel.levelLe {sig : Signature} {ι : Interpretation} {m n : Nat} (hmn : m ≤ n)
-    {s : Quality} {rs : Nat → Option TermRel} {Γ : Scope} {ns : List Name}
+    {s : Quality} {rs : Nat → Option NestLeaf} {Γ : Scope} {ns : List Name}
     {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ} {S : ObsRel} :
     DesRel sig ι m (fun k _ => levelRel sig ι k) s rs ds @θ S →
       DesRel sig ι n (fun k _ => levelRel sig ι k) s rs ds @θ S
@@ -103,8 +104,8 @@ theorem DesRel.levelLe {sig : Signature} {ι : Interpretation} {m n : Nat} (hmn 
   | .cons hΘ F hB hF hκ hBresp G hG hresp hrs hκB =>
     .cons (hΘ.levelLe hmn) F hB (fun ts hts v hv => (hF ts hts v hv).levelLe hmn) hκ hBresp G
       (fun f hf => DesRel.levelLe hmn (hG f hf)) hresp hrs hκB
-  | .recursive hrs hΘ G hG =>
-    .recursive hrs (hΘ.levelLe hmn) G fun f => DesRel.levelLe hmn (hG f)
+  | .recursive hrs hΘ F hF hBresp G hG =>
+    .recursive hrs (hΘ.levelLe hmn) F hF hBresp G fun f => DesRel.levelLe hmn (hG f)
 
 /-! ## Agreement
 
@@ -170,17 +171,15 @@ theorem NestRel.agree {sig : Signature} {ι : Interpretation} {n : Nat} (hd : si
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer)
     {s : Quality} {τ : Nest NestLeaf} {A : Term 0 []} {F : TermRel} :
     NestRel sig ι n (fun m _ => levelRel sig ι m) s τ A F →
-      Nest.All
-        (fun x => NestRel sig ι n (fun m _ => levelRel sig ι m) .type .plain x.1 x.2) τ →
+      Nest.All (fun Y => ∀ A s' F', NestRel sig ι n (fun m _ => levelRel sig ι m) s' .plain A F' →
+        ∀ t u, Y A t u ↔ F' t u) τ →
       ∀ (s' : Quality) (F' : TermRel),
         NestRel sig ι n (fun m _ => levelRel sig ι m) s' .plain A F' →
         ∀ t u, F t u ↔ F' t u
   | .plain hA hF, _, _, _, h' => NestRel.unique hd ih (.plain hA hF) _ _ h'
-  | .direct _ hA, hτ, _, _, h' => by
+  | .direct (Y := Y) _, hτ, _, _, h' => by
     cases hτ with
-    | direct hT =>
-      exact NestRel.unique hd ih
-        (NestRel.levelEquiv hd (levelRel_levelInvariant_lt hd _) hT hA .plain) _ _ h'
+    | direct hY => exact hY _ _ _ h'
   | .codata (D := D) (qs := qs) (ls := ls) (ps := ps) (as := as) h hqp hl hA _ hκ hn hrec _ hS,
       hτ, _, _, h' => by
     cases hτ with
@@ -192,15 +191,16 @@ theorem NestRel.agree {sig : Signature} {ι : Interpretation} {n : Nat} (hd : si
         obtain ⟨m, hm, _, hu, rfl⟩ := FieldRel.codata_type hd h hqp hκ hF'
         cases hu with
         | data h' _ _ hv' => exact (hd.inst_data_codata h' h hv'.symm).elim
-        | codata h' _ _ hv' _ _ _ hS' =>
+        | codata h' _ _ hv' _ _ E hE hv₀ _ hS' _ hb hm' =>
           obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hv'
           obtain ⟨hdecl, hT, rfl⟩ := h
-          exact TermRel.computed_congr fun v w => ((CodataType.blockRel_iff_corecRel
-            (TypeDeclaration.codataTypes_nodup (hd.nodup hdecl)) hT fun X o₁ o₂ =>
+          exact TermRel.computed_congr fun v w => ((CodataType.blockRel_iff_corecRel hE.isPer hm'
+            (TypeDeclaration.codataTypes_nodup (hd.nodup hdecl)) hT hv₀ fun X hX _ hA' o₁ o₂ =>
+              (hb X hX _ hT _ _ hA' o₁ o₂).symm.trans
               (NestDesRel.agree hd ih hS (Nesting.ofArgs_rel₃ hνs) _ _ (by
-                have hS'' := hS' X _ hT
+                have hS'' := hS' X hX _ hT _ hl _ hv₀
                 simp only [Destructors.recursionAt_eq_none hrec, Option.map_none] at hS''
-                exact hS''.levelLe hm) o₁ o₂).symm) v w).symm
+                exact (hS''.atClosedValues hd).levelLe hm) o₁ o₂).symm) v w).symm
   | .codataProp (D := D) (qs := qs) (ls := ls) (ps := ps) (as := as) h hqp hl hA hκ hn hrec _ hS,
       hτ, _, _, h' => by
     cases hτ with
@@ -212,15 +212,16 @@ theorem NestRel.agree {sig : Signature} {ι : Interpretation} {n : Nat} (hd : si
         obtain ⟨m, hm, _, hu, rfl⟩ := FieldRel.codata_prop hd h hqp hκ hF'
         cases hu with
         | data h' _ _ hv' => exact (hd.inst_data_codata h' h hv'.symm).elim
-        | codata h' _ _ hv' _ _ _ hS' =>
+        | codata h' _ _ hv' _ _ E hE hv₀ _ hS' _ hb hm' =>
           obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hv'
           obtain ⟨hdecl, hT, rfl⟩ := h
-          exact fun _ _ => (CodataType.blockTruth_iff_truth
-            (TypeDeclaration.codataTypes_nodup (hd.nodup hdecl)) hT fun B o₁ o₂ =>
+          exact fun _ _ => (CodataType.blockTruth_iff_truth hE.isPer hm'
+            (TypeDeclaration.codataTypes_nodup (hd.nodup hdecl)) hT hv₀ fun B hB _ hA' o₁ o₂ =>
+              (hb B hB _ hT _ _ hA' o₁ o₂).symm.trans
               (NestDesRel.agree hd ih hS (Nesting.ofArgs_rel₃ hνs) _ _ (by
-                have hS'' := hS' B _ hT
+                have hS'' := hS' B hB _ hT _ hl _ hv₀
                 simp only [Destructors.recursionAt_eq_none hrec, Option.map_none] at hS''
-                exact hS''.levelLe hm) o₁ o₂).symm).symm
+                exact (hS''.atClosedValues hd).levelLe hm) o₁ o₂).symm).symm
 termination_by structural h _ _ _ _ => h
 
 theorem NestDesRel.agree {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
@@ -229,8 +230,9 @@ theorem NestDesRel.agree {sig : Signature} {ι : Interpretation} {n : Nat} (hd :
     {ν : Nesting NestLeaf Γ} {ns : List Name} {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ}
     {S : ObsRel} :
     NestDesRel sig ι n (fun m _ => levelRel sig ι m) s @ν ds @θ S →
-      Nesting.All
-        (fun x => NestRel sig ι n (fun m _ => levelRel sig ι m) .type .plain x.1 x.2) @ν →
+      Nesting.All (fun Y => ∀ A s' F',
+        NestRel sig ι n (fun m _ => levelRel sig ι m) s' .plain A F' →
+        ∀ t u, Y A t u ↔ F' t u) @ν →
       ∀ (s' : Quality) (S' : ObsRel),
         DesRel sig ι n (fun m _ => levelRel sig ι m) s' (fun _ => none) ds @θ S' →
         ∀ o₁ o₂, S o₁ o₂ ↔ S' o₁ o₂

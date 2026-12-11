@@ -37,8 +37,11 @@ theorem WfSig.exists_resultTerms {sig : Signature} (h : WfSig sig) {k : Nat}
     {R : Telescope k (Γ.extend ps.length) ps'} {πs : List Grade}
     (hR : Terms.ResultTypes sig v (ρ.liftN ps.length) ns ps Θ.types
       (Args.bound (Γ := Γ) ps).terms R πs)
-    (φ : Name → Term k (.var :: Γ)) (ts : Args k Γ ps) :
+    {nv : Nat} (hv : ρ.Varying nv)
+    (φ : Name → Term k
+      ((Γ.extend (List.replicate nv (⟨.zero, .zero⟩ : Parameter)).length).extend 1))
+    (ts : Args k Γ ps) :
     ∃ rs : Args k Γ ps', Terms.ResultTerms sig v ρ φ ns ps (Θ.typesAt ts) ts.terms rs :=
-  Telescope.exists_resultTerms h.distinct h.liftsInOrder hρ hid hR φ ts
+  Telescope.exists_resultTerms h.distinct h.liftsInOrder hρ hid hR hv φ ts
 
 end Sic.Core

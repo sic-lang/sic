@@ -120,12 +120,13 @@ inductive Term.LevelEquiv {k : Nat} : {Γ : Scope} → Term k Γ → Term k Γ �
   relations, a proof and branches equal up to their levels. -/
   | coind {Γ Δ : Scope} (D : Name) (qs : List Quality) {ls₁ ls₂ : List (Level k)}
       (ps : List Grade) {as₁ as₂ : InstanceArgs k Γ Δ} {u₁ u₂ v₁ v₂ : Term k Γ}
-      {As₁ As₂ : Terms k (Γ.extend 2)} {t₁ t₂ : Term k Γ} {gs₁ gs₂ : DestructorBranches k Γ}
+      {n : Nat} {As₁ As₂ : Terms k ((Γ.extend n).extend 2)} {t₁ t₂ : Term k Γ}
+      {gs₁ gs₂ : DestructorBranches k Γ}
       (hl : Level.ListEquiv ls₁ ls₂) (has : InstanceArgs.LevelEquiv as₁ as₂)
       (hu : Term.LevelEquiv u₁ u₂) (hv : Term.LevelEquiv v₁ v₂) (hAs : Terms.LevelEquiv As₁ As₂)
       (ht : Term.LevelEquiv t₁ t₂) (hgs : DestructorBranches.LevelEquiv gs₁ gs₂) :
-      Term.LevelEquiv (.coind D qs ls₁ ps as₁ u₁ v₁ As₁ t₁ gs₁)
-        (.coind D qs ls₂ ps as₂ u₂ v₂ As₂ t₂ gs₂)
+      Term.LevelEquiv (.coind D qs ls₁ ps as₁ u₁ v₁ n As₁ t₁ gs₁)
+        (.coind D qs ls₂ ps as₂ u₂ v₂ n As₂ t₂ gs₂)
 
 /-- The arguments of a telescope, equal up to their levels one by one. -/
 inductive Args.LevelEquiv {k : Nat} : {Γ : Scope} → {ps : List Parameter} → Args k Γ ps →
@@ -161,7 +162,7 @@ inductive Motives.LevelEquiv {k : Nat} : {Γ : Scope} → Motives k Γ → Motiv
   /-- No motive. -/
   | nil {Γ : Scope} : Motives.LevelEquiv (Γ := Γ) .nil .nil
   /-- Two motives equal up to their levels, then the others. -/
-  | cons {Γ : Scope} {n : Nat} {C₁ C₂ : Term k (Γ.extend (n + 1))} {Cs₁ Cs₂ : Motives k Γ}
+  | cons {Γ : Scope} {n : Nat} {C₁ C₂ : Term k ((Γ.extend n).extend 1)} {Cs₁ Cs₂ : Motives k Γ}
       (h : Term.LevelEquiv C₁ C₂) (hs : Motives.LevelEquiv Cs₁ Cs₂) :
       Motives.LevelEquiv (.cons n C₁ Cs₁) (.cons n C₂ Cs₂)
 
@@ -170,9 +171,10 @@ inductive Branches.LevelEquiv {k : Nat} : {Γ : Scope} → Branches k Γ → Bra
   /-- No branch. -/
   | nil {Γ : Scope} : Branches.LevelEquiv (Γ := Γ) .nil .nil
   /-- Two branches equal up to their levels, then the others. -/
-  | cons {Γ : Scope} {n m : Nat} {es : Vector Grade m} {u₁ u₂ : Term k ((Γ.extend n).extend m)}
-      {us₁ us₂ : Branches k Γ} (h : Term.LevelEquiv u₁ u₂) (hs : Branches.LevelEquiv us₁ us₂) :
-      Branches.LevelEquiv (.cons n m es u₁ us₁) (.cons n m es u₂ us₂)
+  | cons {Γ : Scope} {v n m : Nat} {es : Vector Grade m}
+      {u₁ u₂ : Term k (((Γ.extend v).extend n).extend m)} {us₁ us₂ : Branches k Γ}
+      (h : Term.LevelEquiv u₁ u₂) (hs : Branches.LevelEquiv us₁ us₂) :
+      Branches.LevelEquiv (.cons v n m es u₁ us₁) (.cons v n m es u₂ us₂)
 
 /-- Two telescopes whose types are equal up to their levels. -/
 inductive Telescope.LevelEquiv {k : Nat} :
@@ -271,7 +273,7 @@ theorem Term.LevelEquiv.refl {k : Nat} {Γ : Scope} : (t : Term k Γ) → Term.L
       (Term.LevelEquiv.refl t) (Term.LevelEquiv.refl u)
   | .propExt l A B t u => .propExt (Level.equivalence.refl l) (Term.LevelEquiv.refl A)
       (Term.LevelEquiv.refl B) (Term.LevelEquiv.refl t) (Term.LevelEquiv.refl u)
-  | .coind D qs ls ps as t₁ t₂ As t gs => .coind D qs ps (Level.ListEquiv.refl ls)
+  | .coind D qs ls ps as t₁ t₂ _ As t gs => .coind D qs ps (Level.ListEquiv.refl ls)
       (InstanceArgs.LevelEquiv.refl as) (Term.LevelEquiv.refl t₁) (Term.LevelEquiv.refl t₂)
       (Terms.LevelEquiv.refl As) (Term.LevelEquiv.refl t) (DestructorBranches.LevelEquiv.refl gs)
 
@@ -297,7 +299,7 @@ theorem Motives.LevelEquiv.refl {k : Nat} {Γ : Scope} :
 theorem Branches.LevelEquiv.refl {k : Nat} {Γ : Scope} :
     (us : Branches k Γ) → Branches.LevelEquiv us us
   | .nil => .nil
-  | .cons _ _ _ u us => .cons (Term.LevelEquiv.refl u) (Branches.LevelEquiv.refl us)
+  | .cons _ _ _ _ u us => .cons (Term.LevelEquiv.refl u) (Branches.LevelEquiv.refl us)
 
 theorem Telescope.LevelEquiv.refl {k : Nat} {Γ : Scope} {ps : List Parameter} :
     (Θ : Telescope k Γ ps) → Telescope.LevelEquiv Θ Θ
@@ -393,6 +395,11 @@ theorem Level.ListEquiv.trans {k : Nat} {ls₁ ls₂ ls₃ : List (Level k)} :
     ListEquiv ls₁ ls₂ → ListEquiv ls₂ ls₃ → ListEquiv ls₁ ls₃
   | .nil, .nil => .nil
   | .cons h hs, .cons h' hs' => .cons (Level.equivalence.trans h h') (hs.trans hs')
+
+theorem Level.ListEquiv.length_eq {k : Nat} {ls₁ ls₂ : List (Level k)} :
+    ListEquiv ls₁ ls₂ → ls₁.length = ls₂.length
+  | .nil => rfl
+  | .cons _ hs => congrArg (· + 1) hs.length_eq
 
 theorem Universe.ListEquiv.trans {k : Nat} {κs₁ κs₂ κs₃ : List (Universe k)} :
     ListEquiv κs₁ κs₂ → ListEquiv κs₂ κs₃ → ListEquiv κs₁ κs₃

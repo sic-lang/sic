@@ -907,26 +907,27 @@ theorem Signature.Distinct.corecCase {sig : Signature} (hd : sig.Distinct) {decl
     {D : Name} {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasCodataType D decl T)
     {qs : List Quality} {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
-    {k : Nat} {Γ : Scope}
+    {k : Nat} {Γ : Scope} {n : Nat}
     {Ss : States k Γ}
     {vs : DestructorBranches k Γ}
-    (hSs : ∀ j T', decl.codataTypes[j]? = some T' → ∃ ps'' S', Ss.get j = some ⟨0, ps'', S'⟩)
+    (hSs : ∀ j T', decl.codataTypes[j]? = some T' → ∃ ps'' S', Ss.get j = some ⟨n, ps'', S'⟩)
     (hgl : vs.length = decl.codataCases.length)
-    (hgs : ∀ i j T' d (ps'' : List Parameter) (S' : Telescope k Γ ps''),
-      decl.codataCases[i]? = some (j, T', d) → Ss.get j = some ⟨0, ps'', S'⟩ →
+    (hgs : ∀ i j T' d (ps'' : List Parameter) (S' : Telescope k (Γ.extend n) ps''),
+      decl.codataCases[i]? = some (j, T', d) → Ss.get j = some ⟨n, ps'', S'⟩ →
       ∀ (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope) (Θ : Telescope decl.levels Ξ ps₁)
         (B : Term decl.levels (Ξ.extend ps₁.length)) (ψ : ResultOwnership Grade ps₁.length),
       (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ →
-      ∃ g, vs.get i = some ⟨0, ps''.length, ps₁.length, g⟩)
+      ∃ g, vs.get i = some ⟨n, ps''.length, ps₁.length, g⟩)
     {i : Nat} (hi : i < vs.length) :
     ∃ (j : Nat) (T' : CodataType decl.sorts decl.grades decl.levels decl.scope) (d : Name)
-      (ps'' : List Parameter) (S' : Telescope k Γ ps'') (p q ς : Grade) (ps₁ : List Parameter)
-      (Ξ : Scope) (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
+      (ps'' : List Parameter) (S' : Telescope k (Γ.extend n) ps'') (p q ς : Grade)
+      (ps₁ : List Parameter) (Ξ : Scope) (Θ : Telescope decl.levels Ξ ps₁)
+        (B : Term decl.levels (Ξ.extend ps₁.length))
       (ψ : ResultOwnership Grade ps₁.length)
-      (g : Term k ((Γ.extend ps''.length).extend ps₁.length)),
-      decl.codataCases[i]? = some (j, T', d) ∧ Ss.get j = some ⟨0, ps'', S'⟩ ∧
+      (g : Term k (((Γ.extend n).extend ps''.length).extend ps₁.length)),
+      decl.codataCases[i]? = some (j, T', d) ∧ Ss.get j = some ⟨n, ps'', S'⟩ ∧
       Nonempty ((T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ) ∧
-      vs.get i = some ⟨0, ps''.length, ps₁.length, g⟩ ∧
+      vs.get i = some ⟨n, ps''.length, ps₁.length, g⟩ ∧
       ((sig.destructorGrades D qs ps).getD [])[i]? = some p ∧
       ((sig.destructorArguments D qs ps).getD [])[i]? = some (j, ⟨ps₁, ψ, ς⟩) ∧
       ((sig.resumedTypes D qs ps).getD [])[i]? =

@@ -104,9 +104,9 @@ def Term.rename {Γ Δ : Scope} (α : Ren Γ Δ) : Term k Δ → Term k Γ
       (u.rename α)
   | .propExt l A B t u =>
     .propExt l (A.rename α) (B.rename α) (t.rename (Ren.liftN 1 α)) (u.rename (Ren.liftN 1 α))
-  | .coind D qs ls ps as t₁ t₂ As t gs =>
-    .coind D qs ls ps (as.rename α) (t₁.rename α) (t₂.rename α) (As.rename (Ren.liftN 2 α))
-      (t.rename α) (gs.rename α)
+  | .coind D qs ls ps as t₁ t₂ n As t gs =>
+    .coind D qs ls ps (as.rename α) (t₁.rename α) (t₂.rename α) n
+      (As.rename (Ren.liftN 2 (Ren.liftN n α))) (t.rename α) (gs.rename α)
 
 /-- The arguments `t̄` renamed by `α`. -/
 def Args.rename {Γ Δ : Scope} {a : List Parameter} (α : Ren Γ Δ) : Args k Δ a → Args k Γ a
@@ -126,12 +126,13 @@ def Terms.rename {Γ Δ : Scope} (α : Ren Γ Δ) : Terms k Δ → Terms k Γ
 /-- The motives `C̄` renamed by `α`, under the variables of each motive. -/
 def Motives.rename {Γ Δ : Scope} (α : Ren Γ Δ) : Motives k Δ → Motives k Γ
   | .nil => .nil
-  | .cons n C Cs => .cons n (C.rename (Ren.liftN _ α)) (Cs.rename α)
+  | .cons n C Cs => .cons n (C.rename (Ren.liftN 1 (Ren.liftN n α))) (Cs.rename α)
 
 /-- The branches `ū` renamed by `α`, under the variables of each branch. -/
 def Branches.rename {Γ Δ : Scope} (α : Ren Γ Δ) : Branches k Δ → Branches k Γ
   | .nil => .nil
-  | .cons n m es u us => .cons n m es (u.rename (Ren.liftN m (Ren.liftN n α))) (us.rename α)
+  | .cons v n m es u us =>
+    .cons v n m es (u.rename (Ren.liftN m (Ren.liftN n (Ren.liftN v α)))) (us.rename α)
 
 /-- The telescope `Θ` renamed by `α`. -/
 def Telescope.rename {Γ Δ : Scope} {ps : List Parameter} (α : Ren Γ Δ) :
@@ -159,6 +160,13 @@ def Args.bound {Γ : Scope} : (ps : List Parameter) → Args k (Γ.extend ps.len
   | [] => .nil
   | _ :: ps => .cons (.var₀ (Var.weakenN ps.length .zero)) (Args.bound (Γ := .var :: Γ) ps)
 
+/-- `(ā_u, x̄)`: the uniform arguments of the arguments `ā` of an instance whose `n` last parameters
+vary, at the new variables `x̄` of the parameters that vary, the instance of the motives, the states
+and the branches over these variables. -/
+def InstanceArgs.boundVarying {Γ Δ : Scope} (n : Nat) (as : InstanceArgs k Γ (Δ.extend n)) :
+    InstanceArgs k (Γ.extend (List.replicate n (⟨.zero, .zero⟩ : Parameter)).length) (Δ.extend n) :=
+  ((as.uniform n).rename (Ren.weakenN _)).withVarying (Args.bound _)
+
 /-- `x̄. x[x̄]`: the variable `x` as an abstraction over a variable for each entry of its telescope,
 which the identity of the second order gives `x`.
 RFC: `\mathsf{identity}_\theta` -/
@@ -178,30 +186,6 @@ def TypeDeclaration.blockInstance {Γ : Scope} (decl : TypeDeclaration)
     (ι : Instance decl.sorts decl.grades) (D : Name) (as : InstanceArgs decl.levels Γ decl.scope) :
     Term decl.levels Γ :=
   .inst D (List.ofFn ι.sorts) (List.ofFn Level.var) (List.ofFn ι.grades) as
-
-/-- `X̄ : κ`: the telescope of `n` type variables of the sort `κ`, which extends a context by one
-variable for each type of a block.
-A context ignores the grades and the parameters of the telescope that extends it, and nothing reads
-those of these entries: the Lean gives them the grade `00ᵖ`. -/
-def Telescope.sorts {Γ : Scope} (κ : Universe k) :
-    (n : Nat) → Telescope k Γ (List.replicate n ⟨.zero, .zero⟩)
-  | 0 => .nil
-  | n + 1 => .cons .zero ⟨.zero, .zero⟩ (.sort κ) (Telescope.sorts κ n)
-
-/-- The arguments that `f` gives for the names `names`, in order, for the telescope of as many type
-variables. -/
-def Args.ofNames {Γ : Scope} (f : Name → Term k Γ) :
-    (names : List Name) → Args k Γ (List.replicate names.length ⟨.zero, .zero⟩)
-  | [] => .nil
-  | D :: names => .cons (f D) (Args.ofNames f names)
-
-/-- `D̄ x̄_Δ`: the types of the block of the type declaration `decl`, in order, each at the instance
-`ι` of its sort and grade variables, at its level variables and at the arguments `ā`: the arguments
-of the telescope of the type variables of the block. -/
-def TypeDeclaration.blockArgs {Γ : Scope} (decl : TypeDeclaration)
-    (ι : Instance decl.sorts decl.grades) (as : InstanceArgs decl.levels Γ decl.scope) :
-    Args decl.levels Γ (List.replicate decl.names.length ⟨.zero, .zero⟩) :=
-  Args.ofNames (fun D => decl.blockInstance ι D as) decl.names
 
 theorem Term.blockName_rename {Γ Δ : Scope} (names : List Name) (α : Ren Γ Δ) :
     (A : Term k Δ) → (A.rename α).blockName names = A.blockName names
@@ -327,9 +311,9 @@ def Term.subst₀ {Γ Δ : Scope} (σ : Subst₀ k Γ Δ) : Term k Δ → Term k
       (t.subst₀ σ) (u.subst₀ σ)
   | .propExt l A B t u =>
     .propExt l (A.subst₀ σ) (B.subst₀ σ) (t.subst₀ (Subst₀.liftN 1 σ)) (u.subst₀ (Subst₀.liftN 1 σ))
-  | .coind D qs ls ps as t₁ t₂ As t gs =>
-    .coind D qs ls ps (as.subst₀ σ) (t₁.subst₀ σ) (t₂.subst₀ σ) (As.subst₀ (Subst₀.liftN 2 σ))
-      (t.subst₀ σ) (gs.subst₀ σ)
+  | .coind D qs ls ps as t₁ t₂ n As t gs =>
+    .coind D qs ls ps (as.subst₀ σ) (t₁.subst₀ σ) (t₂.subst₀ σ) n
+      (As.subst₀ (Subst₀.liftN 2 (Subst₀.liftN n σ))) (t.subst₀ σ) (gs.subst₀ σ)
 
 /-- The arguments `t̄` substituted by `σ`.
 RFC: `\mathsf{subst}_\sigma.\bar t` -/
@@ -354,13 +338,14 @@ def Terms.subst₀ {Γ Δ : Scope} (σ : Subst₀ k Γ Δ) : Terms k Δ → Term
 RFC: `\mathsf{subst}_\sigma.\bar C` -/
 def Motives.subst₀ {Γ Δ : Scope} (σ : Subst₀ k Γ Δ) : Motives k Δ → Motives k Γ
   | .nil => .nil
-  | .cons n C Cs => .cons n (C.subst₀ (Subst₀.liftN _ σ)) (Cs.subst₀ σ)
+  | .cons n C Cs => .cons n (C.subst₀ (Subst₀.liftN 1 (Subst₀.liftN n σ))) (Cs.subst₀ σ)
 
 /-- The branches `ū` substituted by `σ`, under the variables of each branch.
 RFC: `\mathsf{subst}_\sigma.\bar u` -/
 def Branches.subst₀ {Γ Δ : Scope} (σ : Subst₀ k Γ Δ) : Branches k Δ → Branches k Γ
   | .nil => .nil
-  | .cons n m es u us => .cons n m es (u.subst₀ (Subst₀.liftN m (Subst₀.liftN n σ))) (us.subst₀ σ)
+  | .cons v n m es u us =>
+    .cons v n m es (u.subst₀ (Subst₀.liftN m (Subst₀.liftN n (Subst₀.liftN v σ)))) (us.subst₀ σ)
 
 /-- `Θ[σ]`: the telescope `Θ` substituted by `σ`.
 RFC: `\mathsf{subst}_\sigma.\Theta` -/
@@ -413,6 +398,39 @@ def Term.instantiateTerms₂ {Γ : Scope} {m a : Nat} (g : Term k ((Γ.extend m)
     (ts us : Terms k Γ) : Option (Term k Γ) :=
   (g.instantiateTerms (us.rename (Ren.weakenN m))).bind (·.instantiateTerms ts)
 
+/-- `u[b̄ / w̄, t̄ / x̄, ū / ȳ]`, for the branch `u` of a recursor or of a corecursor over the new
+variables `w̄` of the parameters that vary, `x̄` of its fields or of its state and `ȳ` of its
+recursive results or of the arguments of its destructor: the terms `b̄`, `t̄` and `ū` are
+substituted for them, when there are as many terms as variables. -/
+def Term.instantiateTerms₃ {Γ : Scope} {v m a : Nat} (u : Term k (((Γ.extend v).extend m).extend a))
+    (bs ts us : Terms k Γ) : Option (Term k Γ) :=
+  (u.instantiateTerms₂ (ts.rename (Ren.weakenN v)) (us.rename (Ren.weakenN v))).bind
+    (·.instantiateTerms bs)
+
+/-- `Θ[b̄ / x̄]`: the telescope `Θ` over `n` new variables, at the terms `b̄`, when there are as
+many terms as variables, the first term for the first variable. -/
+def Telescope.instantiateTerms {Γ : Scope} {ps : List Parameter} :
+    {n : Nat} → Telescope k (Γ.extend n) ps → Terms k Γ → Option (Telescope k Γ ps)
+  | 0, Θ, .nil => some Θ
+  | n + 1, Θ, .cons t ts =>
+    Telescope.instantiateTerms (Θ.subst₀ (Subst₀.liftN n (Subst₀.single t))) ts
+  | _, _, _ => none
+
+/-- `C[b̄ / x̄, t / z]`: the motive `C`, over the new variables `x̄` of the parameters that vary,
+whose entries have the parameters `ps`, and the term `z` that it eliminates, at the arguments `b̄`
+and the term `t`. -/
+def Term.motiveAt {Γ : Scope} {ps : List Parameter} (C : Term k ((Γ.extend ps.length).extend 1))
+    (bs : Args k Γ ps) (t : Term k Γ) : Term k Γ :=
+  (C.subst₀ (Subst₀.single (t.rename (Ren.weakenN ps.length)))).instantiate bs
+
+/-- `A[b̄ / w̄, t₁ / x₁, t₂ / x₂]`: the relation `A`, over the new variables `w̄` of the parameters
+that vary, whose entries have the parameters `ps`, and the two terms `x₁` and `x₂` that it relates,
+at the arguments `b̄` and the terms `t₁` and `t₂`. -/
+def Term.relationAt {Γ : Scope} {ps : List Parameter} (A : Term k ((Γ.extend ps.length).extend 2))
+    (bs : Args k Γ ps) (t₁ t₂ : Term k Γ) : Term k Γ :=
+  ((A.subst₀ (Subst₀.liftN 1 (Subst₀.single (t₁.rename (Ren.weakenN ps.length))))).subst₀
+    (Subst₀.single (t₂.rename (Ren.weakenN ps.length)))).instantiate bs
+
 /-! ## Substitutions of the Second Order
 
 A substitution of the second order gives each variable an abstraction, which it instantiates at the
@@ -464,8 +482,9 @@ def Term.subst {Γ Δ : Scope} (θ : Subst k Γ Δ) : Term k Δ → Term k Γ
       (u.subst θ)
   | .propExt l A B t u =>
     .propExt l (A.subst θ) (B.subst θ) (t.subst (Subst.liftN 1 θ)) (u.subst (Subst.liftN 1 θ))
-  | .coind D qs ls ps as t₁ t₂ As t gs =>
-    .coind D qs ls ps (as.subst θ) (t₁.subst θ) (t₂.subst θ) (As.subst (Subst.liftN 2 θ))
+  | .coind D qs ls ps as t₁ t₂ n As t gs =>
+    .coind D qs ls ps (as.subst θ) (t₁.subst θ) (t₂.subst θ) n
+      (As.subst (Subst.liftN 2 (Subst.liftN n θ)))
       (t.subst θ) (gs.subst θ)
 
 /-- The arguments `t̄` substituted by `θ`.
@@ -491,13 +510,14 @@ def Terms.subst {Γ Δ : Scope} (θ : Subst k Γ Δ) : Terms k Δ → Terms k Γ
 RFC: `\mathsf{subst}_\theta.\bar C` -/
 def Motives.subst {Γ Δ : Scope} (θ : Subst k Γ Δ) : Motives k Δ → Motives k Γ
   | .nil => .nil
-  | .cons n C Cs => .cons n (C.subst (Subst.liftN _ θ)) (Cs.subst θ)
+  | .cons n C Cs => .cons n (C.subst (Subst.liftN 1 (Subst.liftN n θ))) (Cs.subst θ)
 
 /-- The branches `ū` substituted by `θ`, under the variables of each branch.
 RFC: `\mathsf{subst}_\theta.\bar u` -/
 def Branches.subst {Γ Δ : Scope} (θ : Subst k Γ Δ) : Branches k Δ → Branches k Γ
   | .nil => .nil
-  | .cons n m es u us => .cons n m es (u.subst (Subst.liftN m (Subst.liftN n θ))) (us.subst θ)
+  | .cons v n m es u us =>
+    .cons v n m es (u.subst (Subst.liftN m (Subst.liftN n (Subst.liftN v θ)))) (us.subst θ)
 
 /-- `Θ[θ]`: the telescope `Θ` substituted by `θ`.
 RFC: `\mathsf{subst}_\theta.\Theta` -/
@@ -618,9 +638,9 @@ def Term.substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Level k') : Term k
   | .propExt l A B t u =>
     .propExt (Level.subst ls' l) (A.substLevels ls') (B.substLevels ls') (t.substLevels ls')
       (u.substLevels ls')
-  | .coind D qs ls ps as t₁ t₂ As t gs =>
+  | .coind D qs ls ps as t₁ t₂ n As t gs =>
     .coind D qs (ls.map (Level.subst ls')) ps (as.substLevels ls') (t₁.substLevels ls')
-      (t₂.substLevels ls') (As.substLevels ls') (t.substLevels ls') (gs.substLevels ls')
+      (t₂.substLevels ls') n (As.substLevels ls') (t.substLevels ls') (gs.substLevels ls')
 
 /-- The arguments `t̄` in which the levels `ls'` replace the level variables.
 RFC: `\mathsf{inst}_l.\bar t` -/
@@ -654,7 +674,7 @@ RFC: `\mathsf{inst}_l.\bar u` -/
 def Branches.substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Level k') :
     Branches k Γ → Branches k' Γ
   | .nil => .nil
-  | .cons n m es u us => .cons n m es (u.substLevels ls') (us.substLevels ls')
+  | .cons v n m es u us => .cons v n m es (u.substLevels ls') (us.substLevels ls')
 
 /-- The telescope `Θ` in which the levels `ls'` replace the level variables.
 RFC: `\mathsf{inst}_l.\Theta` -/
@@ -723,6 +743,57 @@ RFC: `\mathsf{inst}_T` -/
 def Constructor.fieldsAt {j g k' : Nat} {Γ Δ : Scope} (c : Constructor j g k' Δ) (I : Instance j g)
     (ls : Fin k' → Level k) (as : InstanceArgs k Γ Δ) : Telescope k Γ (c.params I) :=
   ((c.fields I).substLevels ls).subst as.toSubst
+
+/-- `Δ_nu[ā_u]`: the parameters that vary of the type declaration `decl` at the instance `I` of the
+sort and grade variables, the levels `ls` and the uniform arguments of `ā`, the telescope over which
+the motives, the states and the branches bind the parameters that vary. -/
+def TypeDeclaration.varyingTelescope {Γ : Scope} (decl : TypeDeclaration)
+    (I : Instance decl.sorts decl.grades) (ls : Fin decl.levels → Level k)
+    (as : InstanceArgs k Γ decl.scope) : Telescope k Γ decl.varyingParams :=
+  ((((decl.params I).split decl.varying).2).substLevels ls).subst (as.uniform decl.varying).toSubst
+
+/-! ## Type Variables of a Block
+
+A nested field is a type over a type variable for each type of the block, a second-order variable
+over the parameters that vary, which the abstraction `x̄. D(ā_u, x̄)` of the type `D` replaces. -/
+
+/-- The renaming that skips `n` new entries `e`. -/
+def Ren.weakenBy {Γ : Scope} (e : Scope.Entry) : (n : Nat) → Ren (Γ.extendBy e n) Γ
+  | 0 => fun x => x
+  | n + 1 => fun x => .succ (Ren.weakenBy e n x)
+
+/-- The renaming `α` under `n` new entries `e`. -/
+def Ren.liftBy {Γ Δ : Scope} (e : Scope.Entry) :
+    (n : Nat) → Ren Γ Δ → Ren (Γ.extendBy e n) (Δ.extendBy e n)
+  | 0, α => α
+  | n + 1, α => Ren.lift (Ren.liftBy e n α)
+
+/-- `Γ, X̄ : (Θ ⊢ κ)`: the context `Γ` extended by `n` second-order variables over the telescope
+`Θ`, each of the sort `κ`, whose results own nothing. -/
+def Context.blockVariables {Γ : Scope} {ps : List Parameter} (ctx : Context k Γ)
+    (Θ : Telescope k Γ ps) (κ : Universe k) : (n : Nat) → Context k (Γ.extendBy (.family ps) n)
+  | 0 => ctx
+  | n + 1 =>
+    (ctx.blockVariables Θ κ n).secondOrder (Θ.rename (Ren.weakenBy _ n)) (.sort κ)
+      ⟨none, fun _ => none⟩
+
+/-- `(θ, x̄. f D̄)`: the substitution `θ` followed by the abstraction `f D` for a new entry `e` for
+each name `D` of `names`, the first name for the last entry. -/
+def Subst.snocNames {Γ Δ : Scope} {e : Scope.Entry} (θ : Subst k Γ Δ)
+    (f : Name → Term k (Γ.extend e.params.length)) :
+    (names : List Name) → Subst k Γ (Δ.extendBy e names.length)
+  | [] => θ
+  | D :: names => Subst.snoc (θ.snocNames f names) (f D)
+
+/-- `[x̄. D̄(ā_u, x̄) / X̄]`: the substitution that keeps each variable of the scope `Γ` and gives
+the type variable of each type `D` of the block of the type declaration `decl` the abstraction of
+`D`, at the instance `ι` of its sort and grade variables, at its level variables and at the uniform
+arguments of `ā`, over the parameters that vary. -/
+def TypeDeclaration.blockFamilies {Γ : Scope} (decl : TypeDeclaration)
+    (ι : Instance decl.sorts decl.grades) (as : InstanceArgs decl.levels Γ decl.scope) :
+    Subst decl.levels Γ (Γ.extendBy (.family decl.varyingParams) decl.names.length) :=
+  Subst.snocNames (fun x => Var.eta x)
+    (fun D => decl.blockInstance ι D (as.boundVarying decl.varying)) decl.names
 
 /-- The destructors `d̄` in which the levels `ls'` replace the level variables.
 RFC: `\mathsf{inst}_l.\bar d` -/
@@ -831,9 +902,10 @@ theorem Term.rename_id_of {Γ : Scope} {α : Ren Γ Γ} (h : ∀ {a} (x : Var Γ
   | .propExt l A B t u => by
     rw [Term.rename, Term.rename_id_of h A, Term.rename_id_of h B,
       Term.rename_id_of (Ren.liftN_id_of _ h) t, Term.rename_id_of (Ren.liftN_id_of _ h) u]
-  | .coind D qs ls ps as t₁ t₂ As t gs => by
+  | .coind D qs ls ps as t₁ t₂ n As t gs => by
     rw [Term.rename, InstanceArgs.rename_id_of h as, Term.rename_id_of h t₁,
-      Term.rename_id_of h t₂, Terms.rename_id_of (Ren.liftN_id_of _ h) As, Term.rename_id_of h t,
+      Term.rename_id_of h t₂, Terms.rename_id_of (Ren.liftN_id_of _ (Ren.liftN_id_of _ h)) As,
+        Term.rename_id_of h t,
       DestructorBranches.rename_id_of h gs]
 
 theorem Args.rename_id_of {Γ : Scope} {a : List Parameter} {α : Ren Γ Γ}
@@ -859,14 +931,15 @@ theorem Motives.rename_id_of {Γ : Scope} {α : Ren Γ Γ} (h : ∀ {a} (x : Var
     (Cs : Motives k Γ) → Cs.rename α = Cs
   | .nil => rfl
   | .cons n C Cs => by
-    rw [Motives.rename, Motives.rename_id_of h Cs, Term.rename_id_of (Ren.liftN_id_of _ h) C]
+    rw [Motives.rename, Motives.rename_id_of h Cs,
+      Term.rename_id_of (Ren.liftN_id_of _ (Ren.liftN_id_of _ h)) C]
 
 theorem Branches.rename_id_of {Γ : Scope} {α : Ren Γ Γ} (h : ∀ {a} (x : Var Γ a), α x = x) :
     (us : Branches k Γ) → us.rename α = us
   | .nil => rfl
-  | .cons n m es u us => by
+  | .cons v n m es u us => by
     rw [Branches.rename, Branches.rename_id_of h us,
-      Term.rename_id_of (Ren.liftN_id_of _ (Ren.liftN_id_of _ h)) u]
+      Term.rename_id_of (Ren.liftN_id_of _ (Ren.liftN_id_of _ (Ren.liftN_id_of _ h))) u]
 
 theorem Telescope.rename_id_of {Γ : Scope} {ps : List Parameter}
     {α : Ren Γ Γ} (h : ∀ {a} (x : Var Γ a), α x = x) :
@@ -943,9 +1016,9 @@ theorem Term.subst₀_id_of {Γ : Scope} {σ : Subst₀ k Γ Γ} (h : ∀ {a} (x
   | .propExt l A B t u => by
     rw [Term.subst₀, Term.subst₀_id_of h A, Term.subst₀_id_of h B,
       Term.subst₀_id_of (Subst₀.liftN_id_of _ h) t, Term.subst₀_id_of (Subst₀.liftN_id_of _ h) u]
-  | .coind D qs ls ps as t₁ t₂ As t gs => by
+  | .coind D qs ls ps as t₁ t₂ n As t gs => by
     rw [Term.subst₀, InstanceArgs.subst₀_id_of h as, Term.subst₀_id_of h t₁,
-      Term.subst₀_id_of h t₂, Terms.subst₀_id_of (Subst₀.liftN_id_of _ h) As,
+      Term.subst₀_id_of h t₂, Terms.subst₀_id_of (Subst₀.liftN_id_of _ (Subst₀.liftN_id_of _ h)) As,
       Term.subst₀_id_of h t, DestructorBranches.subst₀_id_of h gs]
 
 theorem Args.subst₀_id_of {Γ : Scope} {a : List Parameter} {σ : Subst₀ k Γ Γ}
@@ -970,14 +1043,15 @@ theorem Motives.subst₀_id_of {Γ : Scope} {σ : Subst₀ k Γ Γ}
     (h : ∀ {a} (x : Var Γ a), σ x = .var x) : (Cs : Motives k Γ) → Cs.subst₀ σ = Cs
   | .nil => rfl
   | .cons n C Cs => by
-    rw [Motives.subst₀, Motives.subst₀_id_of h Cs, Term.subst₀_id_of (Subst₀.liftN_id_of _ h) C]
+    rw [Motives.subst₀, Motives.subst₀_id_of h Cs,
+      Term.subst₀_id_of (Subst₀.liftN_id_of _ (Subst₀.liftN_id_of _ h)) C]
 
 theorem Branches.subst₀_id_of {Γ : Scope} {σ : Subst₀ k Γ Γ}
     (h : ∀ {a} (x : Var Γ a), σ x = .var x) : (us : Branches k Γ) → us.subst₀ σ = us
   | .nil => rfl
-  | .cons n m es u us => by
+  | .cons v n m es u us => by
     rw [Branches.subst₀, Branches.subst₀_id_of h us,
-      Term.subst₀_id_of (Subst₀.liftN_id_of _ (Subst₀.liftN_id_of _ h)) u]
+      Term.subst₀_id_of (Subst₀.liftN_id_of _ (Subst₀.liftN_id_of _ (Subst₀.liftN_id_of _ h))) u]
 
 /-- A substitution of the first order that renames each variable to itself changes no telescope.
 RFC: `\mathsf{id}_\sigma.\Theta` -/
@@ -1021,5 +1095,167 @@ theorem Term.subst₀_var {Γ Δ : Scope} {a : Scope.Entry} (σ : Subst₀ k Γ 
   unfold Term.subst₀
   generalize σ x = v
   cases v <;> rfl
+
+/-! ## Parameters That Vary under the Substitutions
+
+The arguments that vary of an instance are split from its uniform arguments, and rejoined to them,
+alike before and after a renaming, a substitution or an instantiation of the levels. -/
+
+theorem InstanceArgs.split_withVarying {Γ : Scope} : {Δ : Scope} → {n : Nat} →
+    (as : InstanceArgs k Γ Δ) → (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) →
+    (as.withVarying bs).split n = (as, bs)
+  | _, 0, _, .nil => rfl
+  | Δ, n + 1, as, .cons B bs => by
+    have ih := InstanceArgs.split_withVarying (Δ := .var :: Δ) (n := n) (.snoc (e := .var) as B) bs
+    show InstanceArgs.split (n + 1)
+      (InstanceArgs.withVarying (Δ := .var :: Δ) (n := n) (.snoc (e := .var) as B) bs) = _
+    simp only [InstanceArgs.split, ih]
+    rfl
+
+theorem InstanceArgs.uniform_withVarying {Γ Δ : Scope} {n : Nat} (as : InstanceArgs k Γ Δ)
+    (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) : (as.withVarying bs).uniform n = as :=
+  congrArg Prod.fst (InstanceArgs.split_withVarying as bs)
+
+theorem InstanceArgs.varying_withVarying {Γ Δ : Scope} {n : Nat} (as : InstanceArgs k Γ Δ)
+    (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) : (as.withVarying bs).varying n = bs :=
+  congrArg Prod.snd (InstanceArgs.split_withVarying as bs)
+
+theorem InstanceArgs.withVarying_split {Γ : Scope} : {Δ : Scope} → (n : Nat) →
+    (as : InstanceArgs k Γ (Δ.extend n)) → (as.uniform n).withVarying (as.varying n) = as
+  | _, 0, _ => rfl
+  | Δ, n + 1, as => by
+    have ih := InstanceArgs.withVarying_split (Δ := .var :: Δ) n as
+    unfold InstanceArgs.uniform InstanceArgs.varying at ih ⊢
+    rw [InstanceArgs.split]
+    generalize InstanceArgs.split (Δ := .var :: Δ) n as = p at ih ⊢
+    obtain ⟨as₀, bs⟩ := p
+    cases as₀ with
+    | snoc as' B => exact ih
+
+/-- The arguments of an instance at the new variables of its parameters that vary read only its
+uniform arguments. -/
+theorem InstanceArgs.boundVarying_of_uniform {Γ Δ : Scope} {n : Nat}
+    {as as' : InstanceArgs k Γ (Δ.extend n)} (h : as.uniform n = as'.uniform n) :
+    as.boundVarying n = as'.boundVarying n := by
+  unfold InstanceArgs.boundVarying
+  rw [h]
+
+/-- The telescope of the parameters that vary reads only the uniform arguments. -/
+theorem TypeDeclaration.varyingTelescope_of_uniform {Γ : Scope} (decl : TypeDeclaration)
+    (I : Instance decl.sorts decl.grades) (ls : Fin decl.levels → Level k)
+    {as as' : InstanceArgs k Γ decl.scope}
+      (h : as.uniform decl.varying = as'.uniform decl.varying) :
+    decl.varyingTelescope I ls as = decl.varyingTelescope I ls as' := by
+  unfold TypeDeclaration.varyingTelescope
+  rw [h]
+
+theorem InstanceArgs.withVarying_rename {Γ Γ' : Scope} (α : Ren Γ' Γ) :
+    {Δ : Scope} → {n : Nat} → (as : InstanceArgs k Γ Δ) →
+      (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) →
+      (as.withVarying bs).rename α = (as.rename α).withVarying (bs.rename α)
+  | _, 0, _, .nil => rfl
+  | Δ, n + 1, as, .cons B bs =>
+    InstanceArgs.withVarying_rename α (Δ := .var :: Δ) (n := n) (.snoc (e := .var) as B) bs
+
+theorem InstanceArgs.split_rename {Γ Γ' : Scope} (α : Ren Γ' Γ) {Δ : Scope} (n : Nat)
+    (as : InstanceArgs k Γ (Δ.extend n)) :
+    (as.rename α).split n = ((as.uniform n).rename α, (as.varying n).rename α) := by
+  conv => lhs; rw [← InstanceArgs.withVarying_split n as]
+  rw [InstanceArgs.withVarying_rename, InstanceArgs.split_withVarying]
+
+theorem InstanceArgs.withVarying_subst₀ {Γ Γ' : Scope} (σ : Subst₀ k Γ' Γ) :
+    {Δ : Scope} → {n : Nat} → (as : InstanceArgs k Γ Δ) →
+      (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) →
+      (as.withVarying bs).subst₀ σ = (as.subst₀ σ).withVarying (bs.subst₀ σ)
+  | _, 0, _, .nil => rfl
+  | Δ, n + 1, as, .cons B bs =>
+    InstanceArgs.withVarying_subst₀ σ (Δ := .var :: Δ) (n := n) (.snoc (e := .var) as B) bs
+
+theorem InstanceArgs.split_subst₀ {Γ Γ' : Scope} (σ : Subst₀ k Γ' Γ) {Δ : Scope} (n : Nat)
+    (as : InstanceArgs k Γ (Δ.extend n)) :
+    (as.subst₀ σ).split n = ((as.uniform n).subst₀ σ, (as.varying n).subst₀ σ) := by
+  conv => lhs; rw [← InstanceArgs.withVarying_split n as]
+  rw [InstanceArgs.withVarying_subst₀, InstanceArgs.split_withVarying]
+
+theorem InstanceArgs.withVarying_subst {Γ Γ' : Scope} (θ : Subst k Γ' Γ) :
+    {Δ : Scope} → {n : Nat} → (as : InstanceArgs k Γ Δ) →
+      (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) →
+      (as.withVarying bs).subst θ = (as.subst θ).withVarying (bs.subst θ)
+  | _, 0, _, .nil => rfl
+  | Δ, n + 1, as, .cons B bs =>
+    InstanceArgs.withVarying_subst θ (Δ := .var :: Δ) (n := n) (.snoc (e := .var) as B) bs
+
+theorem InstanceArgs.split_subst {Γ Γ' : Scope} (θ : Subst k Γ' Γ) {Δ : Scope} (n : Nat)
+    (as : InstanceArgs k Γ (Δ.extend n)) :
+    (as.subst θ).split n = ((as.uniform n).subst θ, (as.varying n).subst θ) := by
+  conv => lhs; rw [← InstanceArgs.withVarying_split n as]
+  rw [InstanceArgs.withVarying_subst, InstanceArgs.split_withVarying]
+
+theorem InstanceArgs.withVarying_substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Level k') :
+    {Δ : Scope} → {n : Nat} → (as : InstanceArgs k Γ Δ) →
+      (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) →
+      (as.withVarying bs).substLevels ls' = (as.substLevels ls').withVarying (bs.substLevels ls')
+  | _, 0, _, .nil => rfl
+  | Δ, n + 1, as, .cons B bs =>
+    InstanceArgs.withVarying_substLevels ls' (Δ := .var :: Δ) (n := n) (.snoc (e := .var) as B) bs
+
+theorem InstanceArgs.split_substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Level k')
+    {Δ : Scope} (n : Nat)
+    (as : InstanceArgs k Γ (Δ.extend n)) :
+    (as.substLevels ls').split n =
+      ((as.uniform n).substLevels ls', (as.varying n).substLevels ls') := by
+  conv => lhs; rw [← InstanceArgs.withVarying_split n as]
+  rw [InstanceArgs.withVarying_substLevels, InstanceArgs.split_withVarying]
+
+theorem Context.split_substLevels {k' : Nat} (ls' : Fin k → Level k') :
+    {Δ : Scope} → (n : Nat) → (ctx : Context k (Δ.extend n)) →
+      (ctx.substLevels ls').split n =
+        ((ctx.split n).1.substLevels ls', (ctx.split n).2.substLevels ls')
+  | _, 0, _ => rfl
+  | Δ, n + 1, ctx => by
+    have ih := Context.split_substLevels ls' (Δ := .var :: Δ) n ctx
+    show Context.split (n + 1)
+      (Context.substLevels (Γ := Scope.extend (.var :: Δ) n) ls' ctx) = _
+    simp only [Context.split, ih]
+    generalize Context.split (Δ := .var :: Δ) n ctx = p
+    obtain ⟨ctx₀, Θ⟩ := p
+    cases ctx₀ with
+    | var ctx' A => rfl
+
+theorem InstanceArgs.uniform_rename {Γ Γ' : Scope} (α : Ren Γ' Γ) {Δ : Scope} (n : Nat)
+    (as : InstanceArgs k Γ (Δ.extend n)) : (as.rename α).uniform n = (as.uniform n).rename α :=
+  congrArg Prod.fst (InstanceArgs.split_rename α n as)
+
+theorem InstanceArgs.varying_rename {Γ Γ' : Scope} (α : Ren Γ' Γ) {Δ : Scope} (n : Nat)
+    (as : InstanceArgs k Γ (Δ.extend n)) : (as.rename α).varying n = (as.varying n).rename α :=
+  congrArg Prod.snd (InstanceArgs.split_rename α n as)
+
+theorem InstanceArgs.uniform_subst₀ {Γ Γ' : Scope} (σ : Subst₀ k Γ' Γ) {Δ : Scope} (n : Nat)
+    (as : InstanceArgs k Γ (Δ.extend n)) : (as.subst₀ σ).uniform n = (as.uniform n).subst₀ σ :=
+  congrArg Prod.fst (InstanceArgs.split_subst₀ σ n as)
+
+theorem InstanceArgs.varying_subst₀ {Γ Γ' : Scope} (σ : Subst₀ k Γ' Γ) {Δ : Scope} (n : Nat)
+    (as : InstanceArgs k Γ (Δ.extend n)) : (as.subst₀ σ).varying n = (as.varying n).subst₀ σ :=
+  congrArg Prod.snd (InstanceArgs.split_subst₀ σ n as)
+
+theorem InstanceArgs.uniform_subst {Γ Γ' : Scope} (θ : Subst k Γ' Γ) {Δ : Scope} (n : Nat)
+    (as : InstanceArgs k Γ (Δ.extend n)) : (as.subst θ).uniform n = (as.uniform n).subst θ :=
+  congrArg Prod.fst (InstanceArgs.split_subst θ n as)
+
+theorem InstanceArgs.varying_subst {Γ Γ' : Scope} (θ : Subst k Γ' Γ) {Δ : Scope} (n : Nat)
+    (as : InstanceArgs k Γ (Δ.extend n)) : (as.subst θ).varying n = (as.varying n).subst θ :=
+  congrArg Prod.snd (InstanceArgs.split_subst θ n as)
+
+theorem InstanceArgs.uniform_substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Level k')
+    {Δ : Scope} (n : Nat)
+    (as : InstanceArgs k Γ (Δ.extend n)) : (as.substLevels ls').uniform n =
+      (as.uniform n).substLevels ls' :=
+  congrArg Prod.fst (InstanceArgs.split_substLevels ls' n as)
+
+theorem InstanceArgs.varying_substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Level k')
+    {Δ : Scope} (n : Nat)
+    (as : InstanceArgs k Γ (Δ.extend n)) : (as.substLevels ls').varying n =
+      (as.varying n).substLevels ls' :=
+  congrArg Prod.snd (InstanceArgs.split_substLevels ls' n as)
 
 end Sic.Core

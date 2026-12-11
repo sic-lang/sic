@@ -2,7 +2,6 @@ module
 
 public import Sic.Core.Coinduction
 public import Sic.Core.Substitution.Reflection
-import Sic.Core.Substitution.Composition
 import Sic.Core.Substitution.Levels
 
 /-!
@@ -104,6 +103,13 @@ theorem coindResult_substLevels_getFin {k'' : Nat} {Γ : Scope}
       hd.coindResult ((ls.map (Level.subst ls')).getFin ((List.length_map _).trans hl)) D qs
         (ls.map (Level.subst ls')) ps (as.substLevels ls') x := by
   rw [coindResult_substLevels, Level.getFin_map_subst]
+
+/-- The result of a destructor whose result in the declaration is an instance is an instance. -/
+theorem coindResult_isInst {Γ : Scope} (hd : Destructors.Pos d p q ς ds Ξ Θ B ψ) (hB : B.IsInst)
+    (L : Fin k' → Level k) (D : Name) (qs : List Quality) (ls : List (Level k)) (ps : List Grade)
+    (as : InstanceArgs k Γ Δ) (x : Var (Γ.extend 2) .var) :
+    (hd.coindResult L D qs ls ps as x).IsInst :=
+  (hB.substLevels L).subst _
 
 /-! ## The Two Terms -/
 
@@ -296,18 +302,28 @@ theorem castEq_substLevels (κ : Universe k) (B₁ B₂ o₁ o₂ : Term k ((Γ.
     repeat refine (Term.substLevels_rename _ _ _).trans (congrArg (Term.rename _) ?_)
   all_goals rfl
 
-theorem relAt_substLevels (A : Term k (Γ.extend 2)) (o₁ o₂ : Term k ((Γ.extend 2).extend n)) :
-    (cb.relAt A o₁ o₂).substLevels ls' =
-      (cb.substLevels ls').relAt (A.substLevels ls') (o₁.substLevels ls') (o₂.substLevels ls') := by
-  simp only [relAt]
-  refine (Term.substLevels_subst₀_single _).trans ?_
-  refine (congrArg (Term.subst₀ _) (Term.substLevels_subst₀_of
-    (Subst₀.liftN_substLevels_of 1 (σ' := Subst₀.single ((o₁.rename cb.emb₁).substLevels ls'))
-      fun x => by cases x <;> rfl) _)).trans ?_
-  congr
-  all_goals
-    repeat refine (Term.substLevels_rename _ _ _).trans (congrArg (Term.rename _) ?_)
-  all_goals first | rfl | (simp only [Term.substLevels_rename]; rfl)
+theorem relAt_substLevels {Δ : Scope} {ps : List Parameter} (ρ : Ren Γ Δ)
+    (A : Term k ((Δ.extend ps.length).extend 2)) (bs : Args k ((Γ.extend 2).extend n) ps)
+    (o₁ o₂ : Term k ((Γ.extend 2).extend n)) :
+    (cb.relAt ρ A bs o₁ o₂).substLevels ls' =
+      (cb.substLevels ls').relAt ρ (A.substLevels ls') (bs.substLevels ls') (o₁.substLevels ls')
+        (o₂.substLevels ls') := by
+  simp only [relAt, Term.relationAt_substLevels, Term.substLevels_rename,
+    Args.substLevels_rename]
+  rfl
+
+theorem castRel_substLevels {Δ : Scope} {ps : List Parameter} (κ : Universe k) (ρ : Ren Γ Δ)
+    (A : Term k ((Δ.extend ps.length).extend 2)) (bs : Args k ((Γ.extend 2).extend n) ps)
+    (B₁ B₂ o₁ o₂ : Term k ((Γ.extend 2).extend n)) :
+    (cb.castRel κ ρ A bs B₁ B₂ o₁ o₂).substLevels ls' =
+      (cb.substLevels ls').castRel (κ.substLevels ls') ρ (A.substLevels ls') (bs.substLevels ls')
+        (B₁.substLevels ls') (B₂.substLevels ls') (o₁.substLevels ls') (o₂.substLevels ls') := by
+  simp only [castRel]
+  erw [Term.relationAt_substLevels]
+  simp only [Term.substLevels]
+  repeat erw [Term.substLevels_rename]
+  repeat erw [Args.substLevels_rename]
+  rfl
 
 end CoindBranch
 
@@ -561,21 +577,65 @@ theorem castEq_subst (h : SubstOf @θ cb' cb @θcb) (κ : Universe k)
   erw [w, w, w, w, h.emb₁_subst, h.emb₂_subst, h.emb₁_subst, h.emb₂_subst]
   rfl
 
-theorem relAt_subst (h : SubstOf @θ cb' cb @θcb) (A : Term k (Δ.extend 2))
+theorem emb₂_subst_args {ps : List Parameter} (h : SubstOf @θ cb' cb @θcb)
+    (bs : Args k ((Δ.extend 2).extend n) ps) :
+    (bs.rename cb.emb₂).subst θcb =
+      (bs.subst (Subst.liftN n (Subst.liftN 2 θ))).rename cb'.emb₂ := by
+  cases h with
+  | mk _ _ hemb₂ => exact Args.subst_rename_comm_of hemb₂ bs
+
+/-- The embedding of the outer scope, after a renaming `ρ` into it, commutes with the substitution
+at `θ₀`, when `ρ` and a renaming `ρ'` of the outer scope of `cb'` commute with `θ` at `θ₀`. -/
+theorem outer_comp (h : SubstOf @θ cb' cb @θcb) {Γ₀ Δ₀ : Scope} {ρ : Ren Δ Δ₀}
+    {ρ' : Ren Γ Γ₀} {θ₀ : Subst k Γ₀ Δ₀}
+    (hρ : ∀ {a} (x : Var Δ₀ a), θ (ρ x) = (θ₀ x).rename (Ren.liftN _ ρ')) {a : Scope.Entry}
+    (x : Var Δ₀ a) :
+    θcb (cb.outer (ρ x)) = (θ₀ x).rename (Ren.liftN _ fun y => cb'.outer (ρ' y)) := by
+  rw [h.outer_var, hρ]
+  exact Term.rename_rename_of (Ren.liftN_comp_of _ fun _ => rfl) _
+
+theorem relAt_subst (h : SubstOf @θ cb' cb @θcb) {Γ₀ Δ₀ : Scope} {ps : List Parameter}
+    {ρ : Ren Δ Δ₀} {ρ' : Ren Γ Γ₀} {θ₀ : Subst k Γ₀ Δ₀}
+    (hρ : ∀ {a} (x : Var Δ₀ a), θ (ρ x) = (θ₀ x).rename (Ren.liftN _ ρ'))
+    (A : Term k ((Δ₀.extend ps.length).extend 2)) (bs : Args k ((Δ.extend 2).extend n) ps)
     (o₁ o₂ : Term k ((Δ.extend 2).extend n)) :
-    (cb.relAt A o₁ o₂).subst θcb =
-      cb'.relAt (A.subst (Subst.liftN 2 θ)) (o₁.subst (Subst.liftN n (Subst.liftN 2 θ)))
-        (o₂.subst (Subst.liftN n (Subst.liftN 2 θ))) := by
-  let p₀ : Parameter := ⟨Grading.Grade.one, Grading.Grade.one⟩
-  show (Term.instantiate (ps := [p₀, p₀]) (A.rename (Ren.liftN 2 cb.outer))
-      (.cons (o₁.rename cb.emb₁) (.cons (o₂.rename cb.emb₂) .nil))).subst θcb =
-    Term.instantiate (ps := [p₀, p₀]) ((A.subst (Subst.liftN 2 θ)).rename (Ren.liftN 2 cb'.outer))
-      (.cons ((o₁.subst (Subst.liftN n (Subst.liftN 2 θ))).rename cb'.emb₁)
-        (.cons ((o₂.subst (Subst.liftN n (Subst.liftN 2 θ))).rename cb'.emb₂) .nil))
-  rw [Term.instantiate_subst]
-  simp only [Args.subst, h.emb₁_subst, h.emb₂_subst]
+    (cb.relAt ρ A bs o₁ o₂).subst θcb =
+      cb'.relAt ρ' (A.subst (Subst.liftN 2 (Subst.liftN ps.length θ₀)))
+        (bs.subst (Subst.liftN n (Subst.liftN 2 θ)))
+        (o₁.subst (Subst.liftN n (Subst.liftN 2 θ)))
+          (o₂.subst (Subst.liftN n (Subst.liftN 2 θ))) := by
+  simp only [relAt]
+  rw [Term.relationAt_subst, h.emb₁_subst, h.emb₂_subst, h.emb₂_subst_args]
   congr 1
-  exact Term.subst_rename_comm_of (Subst.liftN_rename_comm_of 2 h.outer_var) A
+  exact Term.subst_rename_comm_of
+    (Subst.liftN_rename_comm_of 2 (Subst.liftN_rename_comm_of _ (h.outer_comp hρ))) A
+
+theorem castRel_subst (h : SubstOf @θ cb' cb @θcb) {Γ₀ Δ₀ : Scope} {ps : List Parameter}
+    {ρ : Ren Δ Δ₀} {ρ' : Ren Γ Γ₀} {θ₀ : Subst k Γ₀ Δ₀}
+    (hρ : ∀ {a} (x : Var Δ₀ a), θ (ρ x) = (θ₀ x).rename (Ren.liftN _ ρ')) (κ : Universe k)
+    (A : Term k ((Δ₀.extend ps.length).extend 2)) (bs : Args k ((Δ.extend 2).extend n) ps)
+    (B₁ B₂ o₁ o₂ : Term k ((Δ.extend 2).extend n)) :
+    (cb.castRel κ ρ A bs B₁ B₂ o₁ o₂).subst (Subst.lift θcb) =
+      cb'.castRel κ ρ' (A.subst (Subst.liftN 2 (Subst.liftN ps.length θ₀)))
+        (bs.subst (Subst.liftN n (Subst.liftN 2 θ)))
+        (B₁.subst (Subst.liftN n (Subst.liftN 2 θ))) (B₂.subst (Subst.liftN n (Subst.liftN 2 θ)))
+        (o₁.subst (Subst.liftN n (Subst.liftN 2 θ)))
+          (o₂.subst (Subst.liftN n (Subst.liftN 2 θ))) := by
+  have w : ∀ t : Term k cb.scope, (t.rename Ren.weaken).subst (Subst.lift θcb) =
+      (t.subst θcb).rename (Ren.weaken (e := .var)) := Term.subst_lift_rename_weaken _
+  have wa : ((bs.rename cb.emb₂).rename (Ren.weaken (e := .var))).subst (Subst.lift θcb) =
+      ((bs.rename cb.emb₂).subst θcb).rename Ren.weaken :=
+    Args.subst_rename_comm_of (fun _ => rfl) _
+  simp only [castRel]
+  erw [Term.relationAt_subst, wa, h.emb₂_subst_args]
+  simp only [Term.subst]
+  erw [w, w, w, w, h.emb₁_subst, h.emb₂_subst, h.emb₁_subst, h.emb₂_subst]
+  congr 1
+  refine Term.subst_rename_comm_of
+    (Subst.liftN_rename_comm_of 2 (Subst.liftN_rename_comm_of _ fun x => ?_)) A
+  show (θcb (cb.outer (ρ x))).rename _ = _
+  rw [h.outer_comp hρ]
+  exact Term.rename_rename_of (Ren.liftN_comp_of _ fun _ => rfl) _
 
 /-- The renaming of a branch that also binds `y_B` commutes with the substitution lifted. -/
 theorem castRen_var {scope' scope : Scope} {m : Nat} {ren' : Ren scope' ((Γ.extend 3).extend m)}

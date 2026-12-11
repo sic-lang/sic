@@ -3,7 +3,6 @@ module
 public import Sic.Core.Results
 import Sic.Core.Lifting.Functionality
 import Sic.Core.Syntax.Signature
-import Sic.Core.Syntax.Terms
 
 /-!
 # Functionality of the Recursive Results
@@ -38,10 +37,17 @@ theorem Terms.ResultTypes.unique (hd : sig.Distinct) :
   | _, _, _, _, _, _, _, _, _, _, _, _, _, .plain h₁, h₂ => by
     cases h₂ with
     | plain h₂ => exact Terms.ResultTypes.unique hd h₁ h₂
-  | _, _, _, _, _, _, _, _, _, _, _, _, _, .recursive hD₁ h₁, h₂ => by
+  | _, _, _, _, _, _, _, _, _, _, _, _, _,
+      .recursive (D := D) (qs := qs) (ls := ls) (ps₀ := ps₀) (as := as) (As := As) hD₁ h₁, h₂ => by
+    generalize hA : Terms.cons (Term.inst D qs ls ps₀ as) As = A at h₂
     cases h₂ with
     | recursive hD₂ h₂ =>
       cases hD₁.symm.trans hD₂
+      injection hA with _ hA₁ hA₂
+      injection hA₁ with _ hΔ _ _ _ _ has
+      obtain rfl := Scope.extend_inj _ hΔ
+      cases eq_of_heq has
+      subst hA₂
       obtain ⟨h, rfl⟩ := Terms.ResultTypes.unique hd h₁ h₂
       cases h
       exact ⟨rfl, rfl⟩
@@ -55,13 +61,20 @@ theorem Terms.ResultTypes.unique (hd : sig.Distinct) :
 
 /-- A term has one recursive result at most, at its type and at its nesting.
 RFC: `\mathsf{unique}_{\mathsf{res}}` -/
-theorem Term.NestedResult.unique (hd : sig.Distinct) :
-    {Γ : Scope} → {ρ : Lifting k Γ Γ} → {φ : Name → Term k (.var :: Γ)} → {n : Nest Name} →
+theorem Term.NestedResult.unique (hd : sig.Distinct) {nv : Nat} :
+    {Γ : Scope} → {ρ : Lifting k Γ Γ} →
+      {φ : Name → Term k ((Γ.extend (List.replicate nv (⟨.zero, .zero⟩ : Parameter)).length).extend
+        1)} → {n : Nest Name} →
       {A t e₁ e₂ : Term k Γ} → Term.NestedResult sig v ρ φ n A t e₁ →
         Term.NestedResult sig v ρ φ n A t e₂ → e₁ = e₂
-  | _, _, _, _, _, _, _, _, .block _, h₂ => by
+  | _, _, _, _, _, _, _, _, .block (D := D) (qs := qs) (ls := ls) (ps := ps) (as := as) _, h₂ => by
+    generalize hA : Term.inst D qs ls ps as = A at h₂
     cases h₂ with
-    | block => rfl
+    | block =>
+      injection hA with _ hΔ _ _ _ _ has
+      obtain rfl := Scope.extend_inj _ hΔ
+      cases eq_of_heq has
+      rfl
     | inst _ hn => exact absurd rfl (hn _)
   | _, _, _, _, _, _, _, _,
       .inst (D := D) (qs := qs) (ls := ls) (ps := ps) (as := as) (S := S) h₁ hn₁ hqp₁ hl₁ has₁
@@ -95,8 +108,9 @@ theorem Term.NestedResult.unique (hd : sig.Distinct) :
 
 /-- The terms of fields have one list of recursive results at most.
 RFC: `\mathsf{unique}_{\mathsf{res}\Theta}` -/
-theorem Terms.ResultTerms.unique (hd : sig.Distinct) {Γ : Scope} {ρ : Lifting k Γ Γ}
-    {φ : Name → Term k (.var :: Γ)} :
+theorem Terms.ResultTerms.unique (hd : sig.Distinct) {Γ : Scope} {ρ : Lifting k Γ Γ} {nv : Nat}
+    {φ : Name → Term k ((Γ.extend (List.replicate nv (⟨.zero, .zero⟩ : Parameter)).length).extend
+      1)} :
     {ns : List (Nest Name)} → {ps : List Parameter} → {As ts : Terms k Γ} →
       {ps₁ ps₂ : List Parameter} → {rs₁ : Args k Γ ps₁} → {rs₂ : Args k Γ ps₂} →
       Terms.ResultTerms sig v ρ φ ns ps As ts rs₁ → Terms.ResultTerms sig v ρ φ ns ps As ts rs₂ →
@@ -107,9 +121,16 @@ theorem Terms.ResultTerms.unique (hd : sig.Distinct) {Γ : Scope} {ρ : Lifting 
   | _, _, _, _, _, _, _, _, .plain h₁, h₂ => by
     cases h₂ with
     | plain h₂ => exact Terms.ResultTerms.unique hd h₁ h₂
-  | _, _, _, _, _, _, _, _, .recursive h₁, h₂ => by
+  | _, _, _, _, _, _, _, _, .recursive (D := D) (qs := qs) (ls := ls) (ps₀ := ps₀) (as := as)
+      (As := As) h₁, h₂ => by
+    generalize hA : Terms.cons (Term.inst D qs ls ps₀ as) As = A at h₂
     cases h₂ with
     | recursive h₂ =>
+      injection hA with _ hA₁ hA₂
+      injection hA₁ with _ hΔ _ _ _ _ has
+      obtain rfl := Scope.extend_inj _ hΔ
+      cases eq_of_heq has
+      subst hA₂
       cases Terms.ResultTerms.unique hd h₁ h₂
       rfl
   | _, _, _, _, _, _, _, _, .nested he₁ h₁, h₂ => by

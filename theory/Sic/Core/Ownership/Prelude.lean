@@ -73,7 +73,7 @@ theorem Ownership.pairRecursor (hpre : sig.HasPrelude) {Γ : Scope} {φ : Var Γ
     (hu : Ownership sig
       (Ownership.extendFields φ o (m.grade * r) [⟨p, ρ⟩, ⟨Grade.one, Grade.one⟩]) m p' u) :
     Ownership sig φ m p'
-      (.recursor r ς χ "Pair" [q] ls [p, ρ] as t κ (.cons 0 C .nil) (.cons 2 0 #v[] u .nil)) := by
+      (.recursor r ς χ "Pair" [q] ls [p, ρ] as t κ (.cons 0 C .nil) (.cons 0 2 0 #v[] u .nil)) := by
   refine .recursor (decl := Prelude.pair) (T := Prelude.pairType) hpre.pair ⟨rfl, rfl⟩ ht ?_ rfl ?_
     ?_ ?_ ?_ ?_
   · intro i j T' con hi ax _ l ns hl
@@ -108,7 +108,7 @@ theorem Ownership.unitRecursor (hpre : sig.HasPrelude) {Γ : Scope} {φ : Var Γ
     {C : Term k (.var :: Γ)}
     (ht : Ownership sig φ (m ⊙ r) o t) (hu : Ownership sig φ m p' u) :
     Ownership sig φ m p'
-      (.recursor r ς χ "Unit" [] [l] [] .nil t κ (.cons 0 C .nil) (.cons 0 0 #v[] u .nil)) := by
+      (.recursor r ς χ "Unit" [] [l] [] .nil t κ (.cons 0 C .nil) (.cons 0 0 0 #v[] u .nil)) := by
   refine .recursor (decl := Prelude.unit) (T := Prelude.unitType) hpre.unit ⟨rfl, rfl⟩ ht ?_ rfl ?_
     ?_ ?_ ?_ ?_
   · intro i j T' con hi ax _ l ns hl
@@ -146,7 +146,7 @@ theorem Ownership.stepRecursor (hpre : sig.HasPrelude) {Γ : Scope} {φ : Var Γ
     (hu₁ : Ownership sig (Ownership.extendFields φ o (m.grade * r) [⟨q', ρ⟩]) m p' u₁) :
     Ownership sig φ m p'
       (.recursor r ς χ "Step" [q] ls [p, q', ρ] as t κ (.cons 0 C .nil)
-        (.cons 1 0 #v[] u₀ (.cons 1 0 #v[] u₁ .nil))) := by
+        (.cons 0 1 0 #v[] u₀ (.cons 0 1 0 #v[] u₁ .nil))) := by
   refine .recursor (decl := Prelude.step) (T := Prelude.stepType) hpre.step ⟨rfl, rfl⟩ ht ?_ rfl ?_
     ?_ ?_ ?_ ?_
   · intro i j T' con hi ax _ l ns hl

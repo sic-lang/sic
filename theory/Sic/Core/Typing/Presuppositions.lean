@@ -242,7 +242,8 @@ theorem jointPresuppositions : Presuppositions ∧ ContextPresuppositions := by
   case hasType_propExt => exact fun hA hB ht hu hA_ih hB_ih ht_ih hu_ih => hA_ih
   case hasType_coind =>
     exact fun h hqp hl hadm hpre has hh hA hAl hAt ht₁ ht₂ ht hΘt hgl hgs hgsB hBt hBt₂ hgt hgtB
-        hgr has_ih hAt_ih ht₁_ih ht₂_ih ht_ih hΘt_ih hBt_ih hBt₂_ih hgt_ih hgtB_ih hgr_ih =>
+        hgr hgrB has_ih hAt_ih ht₁_ih ht₂_ih ht_ih hΘt_ih hBt_ih hBt₂_ih hgt_ih hgtB_ih hgr_ih
+        hgrB_ih =>
       has_ih
   case hasType_ctor => exact fun h hc hqp hl hadm has _ hts has_ih hts_ih => has_ih
   case hasType_recursor =>
@@ -314,17 +315,17 @@ theorem jointPresuppositions : Presuppositions ∧ ContextPresuppositions := by
   case eqTelescope_cons => exact fun hA hκ hΘ hp hA_ih hΘ_ih => hA_ih
   case wfFields_nil => exact fun hctx hctx_ih => hctx_ih
   case wfFields_cons => exact fun hn hA hκ hΘ hp hA_ih hΘ_ih => hA_ih.2
-  case wfFields_recursive => exact fun hD hΘ hp hΘ_ih => hΘ_ih
+  case wfFields_recursive => exact fun hD hbs hΘ hp hbs_ih hΘ_ih => hΘ_ih
   case wfFields_nested => exact fun hn hA₀ hκ hq hpos hpre hΘ hp hA₀_ih hΘ_ih => hΘ_ih
   case wfDestructors_nil => exact fun hctx hctx_ih => hctx_ih
   case wfDestructors_cons => exact fun hn hν hΘ hB hκ hp hds hΘ_ih hB_ih hds_ih => hΘ_ih.2
   case wfDestructors_nested => exact fun hn hν hΘ hB hκ hp hds hΘ_ih hB_ih hds_ih => hΘ_ih.2
-  case wfDestructors_recursive => exact fun hD hΘ hp hds hΘ_ih hds_ih => hΘ_ih.2
+  case wfDestructors_recursive => exact fun hD hΘ hbs hp hds hΘ_ih hbs_ih hds_ih => hΘ_ih.2
   case wfTypeDeclaration_data =>
-    refine fun hb hadm hΔ hΘ hp hc fresh hΔ_ih hΘ_ih => ?_
+    refine fun hb hadm hΔ hΘ hp hc fresh _ hΔ_ih hΘ_ih => ?_
     obtain ⟨_, hadm⟩ := hadm; exact hΔ_ih _ hadm
   case wfTypeDeclaration_codata =>
-    refine fun hb hadm hΔ hd hp hc fresh hΔ_ih hd_ih => ?_
+    refine fun hb hadm hΔ hd hp hc fresh _ hΔ_ih hd_ih => ?_
     obtain ⟨_, hadm⟩ := hadm; exact hΔ_ih _ hadm
 
 /-- The judgments hold in well-formed signatures.
@@ -371,8 +372,8 @@ theorem contextPresuppositions : ContextPresuppositions := jointPresuppositions.
 
 theorem WfTypeDeclaration.fresh {sig : Signature} {decl : TypeDeclaration} :
     WfTypeDeclaration sig decl → ∀ e ∈ sig, ∀ D ∈ decl.names, D ∉ e.names
-  | .data _ _ _ _ _ _ h => h
-  | .codata _ _ _ _ _ _ h => h
+  | .data _ _ _ _ _ _ h _ => h
+  | .codata _ _ _ _ _ _ h _ => h
 
 theorem WfSig.typeDeclaration_inv {decl : TypeDeclaration} {sig : Signature} :
     WfSig (.typeDeclaration decl :: sig) → WfTypeDeclaration sig decl ∧ decl.names.Nodup

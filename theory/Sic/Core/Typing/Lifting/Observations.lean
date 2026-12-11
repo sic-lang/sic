@@ -1,7 +1,6 @@
 module
 
 public import Sic.Core.Typing.Renaming
-import Sic.Core.Syntax.Terms
 import Sic.Core.Typing.Extension
 import Sic.Core.Typing.Identity
 import Sic.Core.Typing.Levels
@@ -326,7 +325,7 @@ theorem WfDestructors.observations (hT : sig.HasCodataType D decl T)
         (Subst.snoc (e := .secondOrder ps₀ ψ₀) @θ' (t.observation D qs ls ps as d₀ ps₀)) @θ
         (fun x => hβ x) hO (fun h'' => link (.there h'')) h'
   | _, _, _, _, ctx, _, κ, .recursive (d := d₀) (ps := ps₀) (Θ := Θ₀) (ψ := ψ₀) (ds := ds₀) hD hΘ _
-      hds =>
+      _ hds =>
     fun Ξ₀ ds' β e θ' θ hβ hO link {d p q ς ps' Ξ Θ B ψ} h => by
     rw [Destructors.rename,
       Destructors.rename_rename_of (α₁ := Ren.lift β) (α₂ := Ren.weaken)

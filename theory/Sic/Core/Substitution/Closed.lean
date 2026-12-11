@@ -166,9 +166,10 @@ theorem Term.subst₀_isVar {Γ Δ : Scope} {σ : Subst₀ k Γ Δ} {α : Ren Γ
   | .propExt l A B t u => by
     rw [Term.rename, Term.subst₀, Term.subst₀_isVar h A, Term.subst₀_isVar h B,
       Term.subst₀_isVar (Subst₀.liftN_isVar _ h) t, Term.subst₀_isVar (Subst₀.liftN_isVar _ h) u]
-  | .coind D qs ls ps as t₁ t₂ As t gs => by
+  | .coind D qs ls ps as t₁ t₂ nv As t gs => by
     rw [Term.rename, Term.subst₀, InstanceArgs.subst₀_isVar h as, Term.subst₀_isVar h t₁,
-      Term.subst₀_isVar h t₂, Terms.subst₀_isVar (Subst₀.liftN_isVar _ h) As, Term.subst₀_isVar h t,
+      Term.subst₀_isVar h t₂, Terms.subst₀_isVar (Subst₀.liftN_isVar _ (Subst₀.liftN_isVar _ h)) As,
+        Term.subst₀_isVar h t,
       DestructorBranches.subst₀_isVar h gs]
 
 theorem Args.subst₀_isVar {Γ Δ : Scope} {a : List Parameter} {σ : Subst₀ k Γ Δ} {α : Ren Γ Δ}
@@ -195,14 +196,14 @@ theorem Motives.subst₀_isVar {Γ Δ : Scope} {σ : Subst₀ k Γ Δ} {α : Ren
   | .nil => rfl
   | .cons n C Cs => by
     rw [Motives.rename, Motives.subst₀, Motives.subst₀_isVar h Cs,
-      Term.subst₀_isVar (Subst₀.liftN_isVar _ h) C]
+      Term.subst₀_isVar (Subst₀.liftN_isVar _ (Subst₀.liftN_isVar _ h)) C]
 
 theorem Branches.subst₀_isVar {Γ Δ : Scope} {σ : Subst₀ k Γ Δ} {α : Ren Γ Δ}
     (h : ∀ {a} (x : Var Δ a), (σ x).IsVar (α x)) : (us : Branches k Δ) → us.subst₀ σ = us.rename α
   | .nil => rfl
-  | .cons n m es u us => by
+  | .cons v n m es u us => by
     rw [Branches.rename, Branches.subst₀, Branches.subst₀_isVar h us,
-      Term.subst₀_isVar (Subst₀.liftN_isVar _ (Subst₀.liftN_isVar _ h)) u]
+      Term.subst₀_isVar (Subst₀.liftN_isVar _ (Subst₀.liftN_isVar _ (Subst₀.liftN_isVar _ h))) u]
 
 theorem Telescope.subst₀_isVar {Γ Δ : Scope} {ps : List Parameter} {σ : Subst₀ k Γ Δ}
     {α : Ren Γ Δ} (h : ∀ {a} (x : Var Δ a), (σ x).IsVar (α x)) :

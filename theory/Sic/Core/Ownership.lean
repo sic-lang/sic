@@ -202,12 +202,14 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
       (hns : decl.NestedHaveShapes sig ⟨κ.quality, r, ς⟩ m χ qs ps hqp.inst)
       (hul : us.length = decl.cases.length)
       (hus : ∀ i j T' con, decl.cases[i]? = some (j, T', con) →
-        ∃ u, us.get i = some ⟨(con.params hqp.inst).length,
+        ∃ u, us.get i = some ⟨decl.varyingParams.length, (con.params hqp.inst).length,
           (con.nestResultParams hqp.inst decl.names).length, u⟩)
       (hu : ∀ i j T' con u, decl.cases[i]? = some (j, T', con) →
-        us.get i = some ⟨(con.params hqp.inst).length,
+        us.get i = some ⟨decl.varyingParams.length, (con.params hqp.inst).length,
           (con.nestResultParams hqp.inst decl.names).length, u⟩ →
-        Ownership sig (Ownership.extendResults (Ownership.extendFields φ
+        Ownership sig (Ownership.extendResults (Ownership.extendFields (Ownership.extendFields φ
+          (o * decl.recursionRequirement sig ⟨κ.quality, r, ς⟩ m χ qs ps hqp.inst)
+          (m.grade * r) decl.varyingParams)
           (o * decl.recursionRequirement sig ⟨κ.quality, r, ς⟩ m χ qs ps hqp.inst)
           (m.grade * r) (con.params hqp.inst))
           (Telescope.resultOwnerships p ((con.fields hqp.inst).nest decl.names))
@@ -215,9 +217,12 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
           (con.nestResultParams hqp.inst decl.names).length) m p u)
       (hu' : decl.HasNestedField hqp.inst → ∀ i j T' con u,
         decl.cases[i]? = some (j, T', con) →
-        us.get i = some ⟨(con.params hqp.inst).length,
+        us.get i = some ⟨decl.varyingParams.length, (con.params hqp.inst).length,
           (con.nestResultParams hqp.inst decl.names).length, u⟩ →
-        Ownership sig (Ownership.extendResults (Ownership.extendFields (fun x => ς * φ x)
+        Ownership sig (Ownership.extendResults
+          (Ownership.extendFields (Ownership.extendFields (fun x => ς * φ x)
+          (o * decl.recursionRequirement sig ⟨κ.quality, r, ς⟩ m χ qs ps hqp.inst)
+          (m.grade * r) decl.varyingParams)
           (o * decl.recursionRequirement sig ⟨κ.quality, r, ς⟩ m χ qs ps hqp.inst)
           (m.grade * r) (con.params hqp.inst))
           (Telescope.resultOwnerships χ ((con.fields hqp.inst).nest decl.names))
@@ -289,39 +294,53 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
       {D : Name} {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ decl.scope} {r : Grade}
       {Ss : States k Γ} {gs : DestructorBranches k Γ} {h' : Nat} {ps' : List Parameter}
-      {S : Telescope k Γ ps'} {ss : Args k Γ ps'} {os : List Grade}
+      {S : Telescope k (Γ.extend decl.varyingParams.length) ps'} {ss : Args k Γ ps'}
+        {os : List Grade}
       (h : sig.HasCodataType D decl T) (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
       (hh : decl.codataTypes[h']? = some T)
-      (hS : Ss.get h' = some ⟨0, ps', S⟩) (hss : OwnershipArgs sig φ (m ⊙ r) ss os)
+      (hS : Ss.get h' = some ⟨decl.varyingParams.length, ps', S⟩)
+        (hss : OwnershipArgs sig φ (m ⊙ r) ss os)
       (hSl : Ss.length = decl.codataTypes.length)
       (hSs : ∀ j T', decl.codataTypes[j]? = some T' →
-        ∃ (ps'' : List Parameter) (S' : Telescope k Γ ps''), Ss.get j = some ⟨0, ps'', S'⟩)
+        ∃ (ps'' : List Parameter) (S' : Telescope k (Γ.extend decl.varyingParams.length) ps''),
+          Ss.get j = some ⟨decl.varyingParams.length, ps'', S'⟩)
       (hgl : gs.length = decl.codataCases.length)
-      (hgs : ∀ i j T' d (ps'' : List Parameter) (S' : Telescope k Γ ps''),
-        decl.codataCases[i]? = some (j, T', d) → Ss.get j = some ⟨0, ps'', S'⟩ →
+      (hgs : ∀ i j T' d (ps'' : List Parameter)
+        (S' : Telescope k (Γ.extend decl.varyingParams.length) ps''),
+        decl.codataCases[i]? = some (j, T', d) → Ss.get j =
+          some ⟨decl.varyingParams.length, ps'', S'⟩ →
         ∀ (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope) (Θ : Telescope decl.levels Ξ ps₁)
           (B : Term decl.levels (Ξ.extend ps₁.length)) (ψ : ResultOwnership Grade ps₁.length),
         (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ →
-        ∃ g, gs.get i = some ⟨0, ps''.length, ps₁.length, g⟩)
-      (hgo : ∀ i j T' d (ps'' : List Parameter) (S' : Telescope k Γ ps'') (p q ς : Grade)
+        ∃ g, gs.get i = some ⟨decl.varyingParams.length, ps''.length, ps₁.length, g⟩)
+      (hgo : ∀ i j T' d (ps'' : List Parameter)
+        (S' : Telescope k (Γ.extend decl.varyingParams.length) ps'') (p q ς : Grade)
         (ps₁ : List Parameter) (Ξ : Scope) (Θ : Telescope decl.levels Ξ ps₁)
         (B : Term decl.levels (Ξ.extend ps₁.length)) (ψ : ResultOwnership Grade ps₁.length)
-        (g : Term k ((Γ.extend ps''.length).extend ps₁.length)),
-        decl.codataCases[i]? = some (j, T', d) → Ss.get j = some ⟨0, ps'', S'⟩ →
+        (g : Term k (((Γ.extend decl.varyingParams.length).extend ps''.length).extend ps₁.length)),
+        decl.codataCases[i]? = some (j, T', d) → Ss.get j =
+          some ⟨decl.varyingParams.length, ps'', S'⟩ →
         (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ →
-        gs.get i = some ⟨0, ps''.length, ps₁.length, g⟩ → B.blockName decl.names = none →
+        gs.get i = some ⟨decl.varyingParams.length, ps''.length, ps₁.length, g⟩ →
+          B.blockName decl.names = none →
         ∀ os' v, Parameter.Allow (m ⊙ p) ps₁ os' → ψ.value os' = some v →
-        Ownership sig (Ownership.extendArgs (Ownership.extendFields (fun x => ς * φ x) ς
+        Ownership sig (Ownership.extendArgs (Ownership.extendFields
+          (Ownership.extendFields (fun x => ς * φ x) ς ((m ⊙ p).grade * r) decl.varyingParams) ς
           ((m ⊙ p).grade * r) ps'') (m ⊙ p).grade ps₁ os') (m ⊙ p) v g)
-      (hgr : ∀ i j T' d (ps'' : List Parameter) (S' : Telescope k Γ ps'') (p q ς : Grade)
+      (hgr : ∀ i j T' d (ps'' : List Parameter)
+        (S' : Telescope k (Γ.extend decl.varyingParams.length) ps'') (p q ς : Grade)
         (ps₁ : List Parameter) (Ξ : Scope) (Θ : Telescope decl.levels Ξ ps₁)
         (B : Term decl.levels (Ξ.extend ps₁.length)) (ψ : ResultOwnership Grade ps₁.length)
-        (g : Term k ((Γ.extend ps''.length).extend ps₁.length)) (D' : Name),
-        decl.codataCases[i]? = some (j, T', d) → Ss.get j = some ⟨0, ps'', S'⟩ →
+        (g : Term k (((Γ.extend decl.varyingParams.length).extend ps''.length).extend
+          ps₁.length)) (D' : Name),
+        decl.codataCases[i]? = some (j, T', d) → Ss.get j =
+          some ⟨decl.varyingParams.length, ps'', S'⟩ →
         (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ →
-        gs.get i = some ⟨0, ps''.length, ps₁.length, g⟩ → B.blockName decl.names = some D' →
+        gs.get i = some ⟨decl.varyingParams.length, ps''.length, ps₁.length, g⟩ →
+          B.blockName decl.names = some D' →
         ∀ os', Parameter.Allow (m ⊙ p) ps₁ os' →
-        Ownership sig (Ownership.extendArgs (Ownership.extendFields (fun x => ς * φ x) ς
+        Ownership sig (Ownership.extendArgs (Ownership.extendFields
+          (Ownership.extendFields (fun x => ς * φ x) ς ((m ⊙ p).grade * r) decl.varyingParams) ς
           ((m ⊙ p).grade * r) ps'') (m ⊙ p).grade ps₁ os') (m ⊙ p) .linearLinear g) :
       Ownership sig φ m .linearLinear (.corec r D qs ls ps as ss.terms Ss gs)
   /-- An equality, a type, has the least ownership, `ωωᵖ`, which states nothing, as an instance of a
@@ -354,8 +373,9 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
   RFC: `\mathsf{coind}_{◀}` -/
   | coind {k : Nat} {Γ Δ : Scope} {φ : Var Γ .var → Grade} {m : Mode} {D : Name}
       {qs : List Quality} {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ}
-      {t₁ t₂ t : Term k Γ} {As : Terms k (Γ.extend 2)} {gs : DestructorBranches k Γ} :
-      Ownership sig φ m .linearLinear (.coind D qs ls ps as t₁ t₂ As t gs)
+      {t₁ t₂ t : Term k Γ} {n : Nat}
+      {As : Terms k ((Γ.extend n).extend 2)} {gs : DestructorBranches k Γ} :
+      Ownership sig φ m .linearLinear (.coind D qs ls ps as t₁ t₂ n As t gs)
   /-- A term may be given an ownership lower than its own, which states less.
   RFC: `\mathsf{sub}_{◀}` -/
   | sub {k : Nat} {Γ : Scope} {φ : Var Γ .var → Grade} {m : Mode} {p q : Grade} {t : Term k Γ}

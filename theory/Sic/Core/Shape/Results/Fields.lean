@@ -208,9 +208,10 @@ The shapes that the erasure gives the types of the block are those that the lift
 a recursor asks. -/
 
 theorem Signature.blockShapes_of_block {sig : Signature} {Γ Δ : Scope}
-    {names : List Name} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
-    {as : InstanceArgs k Γ Δ} {l : Level k} {χ : Grade} {Cs : Motives k Γ} :
-    ∀ D b, (Lifting.ofMotives names qs ls ps as l χ Cs).block D = some b →
+    {names : List Name} {qs : List Quality} {ls : List (Level k)} {ps : List Grade} {nv : Nat}
+    {Θ : Telescope k Γ (List.replicate nv ⟨.zero, .zero⟩)} {as : InstanceArgs k Γ (Δ.extend nv)}
+    {l : Level k} {χ : Grade} {Cs : Motives k Γ} :
+    ∀ D b, (Lifting.ofMotives names qs ls ps Θ as l χ Cs).block D = some b →
       ∃ Υ, sig.blockShapes names qs ps χ D = some ⟨Υ, .linearLinear, b.ownership⟩ := by
   intro D b h
   obtain ⟨hD, _, _, rfl⟩ := Lifting.ofMotives_block_inv h
@@ -222,9 +223,10 @@ The factor of the shape of each nested field is the run-time multiplicity of the
 typing gives its recursive result. -/
 
 theorem Lifting.ofMotives_shapes {Γ Δ : Scope} {names : List Name} {qs : List Quality}
-    {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ} {l : Level k} {χ : Grade}
-    {Cs : Motives k Γ} (n : Nat) :
-    ((Lifting.ofMotives names qs ls ps as l χ Cs).liftN n).Shapes Nesting.plain := by
+    {ls : List (Level k)} {ps : List Grade} {nv : Nat}
+    {Θ : Telescope k Γ (List.replicate nv ⟨.zero, .zero⟩)} {as : InstanceArgs k Γ (Δ.extend nv)}
+    {l : Level k} {χ : Grade} {Cs : Motives k Γ} (n : Nat) :
+    ((Lifting.ofMotives names qs ls ps Θ as l χ Cs).liftN n).Shapes Nesting.plain := by
   have h : ∀ (n : Nat) {Γ' Γ : Scope} (ρ : Lifting k Γ' Γ),
       (∀ {a : Scope.Entry} (x : Var Γ a), ρ.motive x = none) →
         ∀ {a : Scope.Entry} (x : Var (Γ.extend n) a), (ρ.liftN n).motive x = none := by
@@ -240,9 +242,10 @@ theorem Lifting.ofMotives_shapes {Γ Δ : Scope} {names : List Name} {qs : List 
   exact Or.inl ⟨h n _ (fun _ => rfl) x, rfl⟩
 
 theorem Signature.blockShapes_of_block_liftN {sig : Signature} {Γ Δ : Scope}
-    {names : List Name} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
-    {as : InstanceArgs k Γ Δ} {l : Level k} {χ : Grade} {Cs : Motives k Γ} (n : Nat) :
-    ∀ D b, ((Lifting.ofMotives names qs ls ps as l χ Cs).liftN n).block D = some b →
+    {names : List Name} {qs : List Quality} {ls : List (Level k)} {ps : List Grade} {nv : Nat}
+    {Θ : Telescope k Γ (List.replicate nv ⟨.zero, .zero⟩)} {as : InstanceArgs k Γ (Δ.extend nv)}
+    {l : Level k} {χ : Grade} {Cs : Motives k Γ} (n : Nat) :
+    ∀ D b, ((Lifting.ofMotives names qs ls ps Θ as l χ Cs).liftN n).block D = some b →
       ∃ Υ, sig.blockShapes names qs ps χ D = some ⟨Υ, .linearLinear, b.ownership⟩ := by
   intro D b h
   obtain ⟨b₀, h₀, he⟩ := Lifting.liftN_block_ownership n h
@@ -359,9 +362,11 @@ theorem Constructor.ResultTypes.factor_nested {sig : Signature} {md : Mode}
     {con : Constructor j g k' Δ} {I : Instance j g} {names : List Name} {ls : Fin k' → Level k}
     {as : InstanceArgs k Γ Δ} {qs : List Quality} {ls' : List (Level k)} {ps : List Grade}
     {lC : Level k} {χ : Grade} {Cs : Motives k Γ} {ps' : List Parameter}
-    {R : Telescope k (Γ.extend (con.params I).length) ps'} {πs : List Grade}
+    {R : Telescope k (Γ.extend (con.params I).length) ps'} {πs : List Grade} {Δ' : Scope}
+    {nv : Nat} {Θ : Telescope k Γ (List.replicate nv ⟨.zero, .zero⟩)}
+    {as' : InstanceArgs k Γ (Δ'.extend nv)}
     (h : Constructor.ResultTypes sig v con I names ls as
-      (Lifting.ofMotives names qs ls' ps as lC χ Cs) R πs) {i l : Nat}
+      (Lifting.ofMotives names qs ls' ps Θ as' lC χ Cs) R πs) {i l : Nat}
     (hl : (Telescope.nestPositions ((con.fields I).nest names) 0)[i]? = some l) {σ : Shape}
     (hσ : (con.nestedShapes sig v md Grade.run names qs ps χ I)[l]? = some (some σ)) :
     ∃ π, πs[i]? = some π ∧ σ.factor = π.run := by
@@ -386,9 +391,11 @@ theorem Constructor.ResultTypes.nestedShapes_isSome {sig : Signature} {md : Mode
     {Δ Γ : Scope} {con : Constructor j g k' Δ} {I : Instance j g} {names : List Name}
     {ls : Fin k' → Level k} {as : InstanceArgs k Γ Δ} {qs : List Quality} {ls' : List (Level k)}
     {ps : List Grade} {lC : Level k} {χ : Grade} {Cs : Motives k Γ} {ps' : List Parameter}
-    {R : Telescope k (Γ.extend (con.params I).length) ps'} {πs : List Grade}
+    {R : Telescope k (Γ.extend (con.params I).length) ps'} {πs : List Grade} {Δ' : Scope}
+    {nv : Nat} {Θ : Telescope k Γ (List.replicate nv ⟨.zero, .zero⟩)}
+    {as' : InstanceArgs k Γ (Δ'.extend nv)}
     (h : Constructor.ResultTypes sig v con I names ls as
-      (Lifting.ofMotives names qs ls' ps as lC χ Cs) R πs) {i l : Nat}
+      (Lifting.ofMotives names qs ls' ps Θ as' lC χ Cs) R πs) {i l : Nat}
     (hl : (Telescope.nestPositions ((con.fields I).nest names) 0)[i]? = some l)
     {ms : List (Nest Name)}
     (hn : ((con.fields I).nest names)[l]? = some (.inst ms)) :

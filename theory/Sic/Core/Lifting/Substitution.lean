@@ -88,23 +88,27 @@ where
     | 0, _, _, _ => rfl
     | n + 1, ρ, _, x => go n ρ.lift x
 
-theorem Lifting.BlockMotive.mk_congr {Γ' Γ : Scope} {T T' : Term k Γ} {C C' : Term k (.var :: Γ')}
-    (l : Level k) (χ : Grade) (hT : T = T') (hC : C = C') :
-    Lifting.BlockMotive.mk (Γ' := Γ') T C l χ = Lifting.BlockMotive.mk T' C' l χ := by
-  rw [hT, hC]
+theorem Lifting.BlockMotive.mk_congr {Γ' Γ : Scope} {v : Nat}
+    {Δ₁ Δ₂ : Telescope k Γ (List.replicate v ⟨.zero, .zero⟩)}
+    {T T' : Term k (Γ.extend (List.replicate v (⟨.zero, .zero⟩ : Parameter)).length)}
+    {C C' : Term k ((Γ'.extend (List.replicate v (⟨.zero, .zero⟩ : Parameter)).length).extend 1)}
+    (l : Level k) (χ : Grade) (hΔ : Δ₁ = Δ₂) (hT : T = T') (hC : C = C') :
+    Lifting.BlockMotive.mk v Δ₁ T C l χ = Lifting.BlockMotive.mk v Δ₂ T' C' l χ := by
+  rw [hΔ, hT, hC]
 
 theorem Lifting.liftN_block : (n : Nat) → {Γ' Γ : Scope} → (ρ : Lifting k Γ' Γ) → (D : Name) →
     (ρ.liftN n).block D = (ρ.block D).map fun b =>
-      ⟨b.type.rename (Ren.weakenN n), b.motive.rename (Ren.lift (Ren.weakenN n)), b.level,
-        b.ownership⟩
+      ⟨b.varying, b.telescope.rename (Ren.weakenN n), b.type.rename (Ren.liftN _ (Ren.weakenN n)),
+        b.motive.rename (Ren.liftN 1 (Ren.liftN _ (Ren.weakenN n))), b.level, b.ownership⟩
   | 0, _, _, ρ, D => by
     show ρ.block D = _
     cases ρ.block D with
     | none => rfl
     | some b =>
       exact congrArg some (Lifting.BlockMotive.mk_congr b.level b.ownership
-        (Term.rename_id_of (fun _ => rfl) b.type).symm
-        (Term.rename_id_of (Ren.lift_id_of fun _ => rfl) b.motive).symm)
+        (Telescope.rename_id_of (fun _ => rfl) b.telescope).symm
+        (Term.rename_id_of (Ren.liftN_id_of _ fun _ => rfl) b.type).symm
+        (Term.rename_id_of (Ren.liftN_id_of 1 (Ren.liftN_id_of _ fun _ => rfl)) b.motive).symm)
   | n + 1, _, _, ρ, D => by
     show (ρ.lift.liftN n).block D = _
     rw [Lifting.liftN_block n ρ.lift D]
@@ -113,10 +117,12 @@ theorem Lifting.liftN_block : (n : Nat) → {Γ' Γ : Scope} → (ρ : Lifting k
     | none => rfl
     | some b =>
       exact congrArg some (Lifting.BlockMotive.mk_congr b.level b.ownership
-        (Term.rename_rename_of (α₁ := Ren.weakenN n) (α₂ := Ren.weaken)
-          (α₃ := Ren.weakenN (n + 1)) (fun _ => rfl) b.type)
-        (Term.rename_rename_of (α₁ := Ren.lift (Ren.weakenN n)) (α₂ := Ren.lift Ren.weaken)
-          (α₃ := Ren.lift (Ren.weakenN (n + 1))) (fun x => by cases x <;> rfl) b.motive))
+        (Telescope.rename_rename_of (α₁ := Ren.weakenN n) (α₂ := Ren.weaken)
+          (α₃ := Ren.weakenN (n + 1)) (fun _ => rfl) b.telescope)
+        (Term.rename_rename_of (Ren.liftN_comp_of _ (α₁ := Ren.weakenN n) (α₂ := Ren.weaken)
+          (α₃ := Ren.weakenN (n + 1)) fun _ => rfl) b.type)
+        (Term.rename_rename_of (Ren.liftN_comp_of 1 (Ren.liftN_comp_of _ (α₁ := Ren.weakenN n)
+          (α₂ := Ren.weaken) (α₃ := Ren.weakenN (n + 1)) fun _ => rfl)) b.motive))
 
 theorem Lifting.cons_ren_congr {k' : Nat} {Δ' Δ : Scope} {e : Scope.Entry} (m : Lifting.Result k)
     (m' : Lifting.Result k') {ρ : Lifting k Δ' Δ} {ρ' : Lifting k' Δ' Δ}
@@ -354,7 +360,8 @@ motives substituted, and its renaming commutes with the substitutions of both sc
 /-- The motive of a type of a block, substituted by `θ` and `θ'`. -/
 def Lifting.BlockMotive.subst {Γ' Γ Δ' Δ : Scope} (θ : Subst k Γ Δ) (θ' : Subst k Γ' Δ')
     (b : Lifting.BlockMotive k Δ' Δ) : Lifting.BlockMotive k Γ' Γ :=
-  ⟨b.type.subst θ, b.motive.subst (Subst.lift θ'), b.level, b.ownership⟩
+  ⟨b.varying, b.telescope.subst θ, b.type.subst (Subst.liftN _ θ),
+    b.motive.subst (Subst.lift (Subst.liftN _ θ')), b.level, b.ownership⟩
 
 /-- The lifting `ρ'` is the lifting `ρ` substituted by `θ` in the scope that it lifts and by `θ'` in
 the scope in which it lifts it. -/
@@ -401,12 +408,11 @@ theorem Lifting.Substitutes.lift {Γ' Γ Δ' Δ : Scope} {e : Scope.Entry} {θ :
     show (ρ'.block D).map _ = ((ρ.block D).map _).map _
     rw [h.block D, Option.map_map, Option.map_map]
     refine congrArg (fun f => Option.map f (ρ.block D)) (funext fun b => ?_)
-    show Lifting.BlockMotive.mk ((b.type.subst θ).rename Ren.weaken)
-        ((b.motive.subst (Subst.lift θ')).rename (Ren.lift Ren.weaken)) b.level b.ownership =
-      Lifting.BlockMotive.mk ((b.type.rename Ren.weaken).subst (Subst.lift θ))
-        ((b.motive.rename (Ren.lift Ren.weaken)).subst (Subst.lift (Subst.lift θ')))
-        b.level b.ownership
-    rw [Term.subst_lift_rename_lift_weaken, Term.subst_lift_rename_weaken]
+    exact Lifting.BlockMotive.mk_congr b.level b.ownership
+      (Telescope.subst_lift_rename_weaken θ b.telescope).symm
+      (Term.subst_rename_comm_of (Subst.liftN_rename_comm_of _ fun _ => rfl) b.type).symm
+      (Term.subst_rename_comm_of (Subst.liftN_rename_comm_of 1
+        (Subst.liftN_rename_comm_of _ fun _ => rfl)) b.motive).symm
 
 theorem Lifting.Substitutes.liftN {Γ' Γ Δ' Δ : Scope} :
     (n : Nat) → {θ : Subst k Γ Δ} → {θ' : Subst k Γ' Δ'} → {ρ : Lifting k Δ' Δ} →
@@ -438,8 +444,9 @@ theorem Lifting.Substitutes.weaken {Γ' Γ Δ' Δ : Scope} {e : Scope.Entry} {θ
     show (ρ'.block D).map _ = ((ρ.block D).map _).map _
     rw [h.block D, Option.map_map, Option.map_map]
     refine congrArg (fun f => Option.map f (ρ.block D)) (funext fun b => ?_)
-    exact congrArg (fun C => Lifting.BlockMotive.mk (b.type.subst θ) C b.level b.ownership)
-      (Term.subst_lift_rename_lift_weaken θ' b.motive)
+    exact Lifting.BlockMotive.mk_congr b.level b.ownership rfl rfl
+      (Term.subst_rename_comm_of (Subst.liftN_rename_comm_of 1
+        (Subst.liftN_rename_comm_of _ fun _ => rfl)) b.motive).symm
 
 theorem Lifting.Substitutes.subst_rename {Γ' Γ Δ' Δ : Scope} {θ : Subst k Γ Δ}
     {θ' : Subst k Γ' Δ'} {ρ : Lifting k Δ' Δ} {ρ' : Lifting k Γ' Γ}
@@ -470,8 +477,10 @@ theorem Lifting.Substitutes.comp {Γ' Γ Δ' Δ Ξ' Ξ : Scope} {θ₁ : Subst k
     rw [h₂.block D, h₁.block D, Option.map_map]
     refine congrArg (fun f => Option.map f (ρ₁.block D)) (funext fun b => ?_)
     exact Lifting.BlockMotive.mk_congr b.level b.ownership
-      (Term.subst_subst_of (fun _ => rfl) b.type)
-      (Term.subst_subst_of (Subst.lift_subst_of fun _ => rfl) b.motive)
+      (Telescope.subst_subst_of (fun _ => rfl) b.telescope)
+      (Term.subst_subst_of (Subst.liftN_subst_of _ fun _ => rfl) b.type)
+      (Term.subst_subst_of (Subst.liftN_subst_of 1 (Subst.liftN_subst_of _ fun _ => rfl))
+        b.motive)
 
 theorem Lifting.Substitutes.refl {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
     (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none) :
@@ -484,8 +493,9 @@ theorem Lifting.Substitutes.refl {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
     | none => rfl
     | some b =>
       exact congrArg some (Lifting.BlockMotive.mk_congr b.level b.ownership
-        (Term.subst_id_of (fun _ => rfl) b.type).symm
-        (Term.subst_id_of (Subst.lift_id_of fun _ => rfl) b.motive).symm)
+        (Telescope.subst_id_of (fun _ => rfl) b.telescope).symm
+        (Term.subst_id_of (Subst.liftN_id_of _ fun _ => rfl) b.type).symm
+        (Term.subst_id_of (Subst.liftN_id_of 1 (Subst.liftN_id_of _ fun _ => rfl)) b.motive).symm)
 
 theorem Lifting.Substitutes.ofSnoc {Γ' Γ Δ' Δ : Scope} {e : Scope.Entry} {θ : Subst k Γ Δ}
     {θ' : Subst k Γ' Δ'} {ρ : Lifting k Δ' Δ} {ρ' : Lifting k Γ' Γ}
@@ -501,8 +511,9 @@ theorem Lifting.Substitutes.ofSnoc {Γ' Γ Δ' Δ : Scope} {e : Scope.Entry} {θ
     show ρ'.block D = ((ρ.block D).map _).map _
     rw [h.block D, Option.map_map]
     refine congrArg (fun f => Option.map f (ρ.block D)) (funext fun b => ?_)
-    exact Lifting.BlockMotive.mk_congr b.level b.ownership rfl
-      (Term.subst_rename_of (fun x => by cases x <;> rfl) b.motive).symm
+    exact Lifting.BlockMotive.mk_congr b.level b.ownership rfl rfl
+      (Term.subst_rename_of (Subst.liftN_rename_of 1 (Subst.liftN_rename_of _
+        (θ := Subst.snoc (e := e) θ' u) (α := Ren.weaken) (θ' := θ') fun _ => rfl)) b.motive).symm
 
 theorem Term.subst_extend_snoc : {Γ Δ : Scope} → (ps : List Parameter) → (p : Parameter) →
     (θ : Subst k Γ Δ) → (B : Term k (.var :: Δ.extend ps.length)) →
@@ -527,8 +538,8 @@ theorem Term.Lifts.subst {sig : Signature} {v : Lifting.Variables} :
           Term.Lifts sig v ρ' n (e.subst θ') (A.subst θ) (A'.subst θ') m
   | _, _, _, _, _, _, _, _, .var hx _, _, _, _, _, _, hs =>
     nomatch (hs.motive _).symm.trans hx
-  | _, _, _, _, e, _, _, _, .block (b := b) hD, _, _, θ, θ', _, hs => by
-    rw [Term.subst, Term.subst_subst₀_of (Subst₀.Swaps.single e θ') b.motive]
+  | _, _, _, _, e, _, _, _, .block (b := b) (as := as) hD, _, _, θ, θ', ρ', hs => by
+    rw [Term.motiveAt_subst, Args.subst_rename_comm_of hs.ren, ← InstanceArgs.varying_subst]
     refine Term.Lifts.block (b := b.subst θ θ') ?_
     rw [hs.block, hD]
     rfl
@@ -569,7 +580,8 @@ the levels of the motives too. -/
 /-- The motive of a type of a block, at instantiated levels. -/
 def Lifting.BlockMotive.substLevels {k' : Nat} {Γ' Γ : Scope} (ls' : Fin k → Level k')
     (b : Lifting.BlockMotive k Γ' Γ) : Lifting.BlockMotive k' Γ' Γ :=
-  ⟨b.type.substLevels ls', b.motive.substLevels ls', b.level.subst ls', b.ownership⟩
+  ⟨b.varying, b.telescope.substLevels ls', b.type.substLevels ls', b.motive.substLevels ls',
+    b.level.subst ls', b.ownership⟩
 
 theorem Lifting.Result.levels_substLevels {k' : Nat} (ls' : Fin k → Level k')
     (ms : List (Lifting.Result k)) :
@@ -623,13 +635,9 @@ theorem Lifting.substLevels_lift {k' : Nat} {Γ' Γ : Scope} {e : Scope.Entry}
       cases ρ.block D with
       | none => rfl
       | some b =>
-        show some (Lifting.BlockMotive.mk ((b.type.rename Ren.weaken).substLevels ls')
-            ((b.motive.rename (Ren.lift Ren.weaken)).substLevels ls') (b.level.subst ls')
-            b.ownership) =
-          some (Lifting.BlockMotive.mk ((b.type.substLevels ls').rename Ren.weaken)
-            ((b.motive.substLevels ls').rename (Ren.lift Ren.weaken)) (b.level.subst ls')
-            b.ownership)
-        rw [Term.substLevels_rename, Term.substLevels_rename])
+        exact congrArg some (Lifting.BlockMotive.mk_congr _ b.ownership
+          (Telescope.substLevels_rename _ _ _) (Term.substLevels_rename _ _ _)
+          (Term.substLevels_rename _ _ _)))
 
 theorem Lifting.substLevels_liftN {k' : Nat} (ls' : Fin k → Level k') {Γ' Γ : Scope} :
     (n : Nat) → (ρ : Lifting k Γ' Γ) → (ρ.liftN n).substLevels ls' = (ρ.substLevels ls').liftN n
@@ -650,13 +658,8 @@ theorem Lifting.substLevels_weaken {k' : Nat} {Γ' Γ : Scope} {e : Scope.Entry}
       cases ρ.block D with
       | none => rfl
       | some b =>
-        show some (Lifting.BlockMotive.mk (b.type.substLevels ls')
-            ((b.motive.rename (Ren.lift Ren.weaken)).substLevels ls') (b.level.subst ls')
-            b.ownership) =
-          some (Lifting.BlockMotive.mk (b.type.substLevels ls')
-            ((b.motive.substLevels ls').rename (Ren.lift Ren.weaken)) (b.level.subst ls')
-            b.ownership)
-        rw [Term.substLevels_rename])
+        exact congrArg some (Lifting.BlockMotive.mk_congr _ b.ownership rfl rfl
+          (Term.substLevels_rename _ _ _)))
 
 theorem Lifting.cons_substLevels {k' : Nat} {Δ' Δ : Scope} {e : Scope.Entry}
     (ls' : Fin k → Level k') (m : Lifting.Result k) :
@@ -721,7 +724,7 @@ theorem Term.Lifts.substLevels {k' : Nat} {sig : Signature} {v : Lifting.Variabl
     rw [hx]
     rfl
   | _, _, ρ, _, e, _, _, _, .block (D := D) (b := b) hD => by
-    rw [Term.substLevels, Term.substLevels_subst₀_single b.motive]
+    rw [Term.motiveAt_substLevels, Args.substLevels_rename, ← InstanceArgs.varying_substLevels]
     refine Term.Lifts.block (b := b.substLevels ls') ?_
     show (ρ.block D).map _ = _
     rw [hD]

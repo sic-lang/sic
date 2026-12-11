@@ -3,6 +3,7 @@ module
 public import Sic.Core.Soundness.Nesting.Equality
 public import Sic.Core.Soundness.Nesting.RunTime
 import Sic.Core.Soundness.DeclaredTypes
+import Sic.Core.Soundness.Nesting.Positions
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature
@@ -14,18 +15,20 @@ import Sic.Core.Typing.Presuppositions
 # Nested Fields of a Block
 
 This module states the meaning of the nested fields of a block, as annex 21 of RFC 36 gives it.
-A nested field of a block, as annex 15 forms it, has the type `A₀[D̄ x̄_Δ / X̄]`, where `A₀` is
-typed in the signature before the block, with a type variable of `X̄` for each type of the block, in
-which it is strictly positive.
-Its meaning has three parts, proved here from the readings of the nested types, at two equal closed
+A nested field of a block, as annex 15 forms it, has the type `A₀[x̄. D̄(ā_u, x̄) / X̄]`, where
+`A₀` is typed in the signature before the block, with a type variable of `X̄` for each type of the
+block, a second-order variable over the parameters that vary, in which it is strictly positive.
+Its meaning has four parts, proved here from the readings of the nested types, at two equal closed
 substitutions of the context.
 The graph of the nestings of the equality reads the two types with one equality, that of run time
-with one relation, and the two types are equal when the instances of the types of the block are.
+with one relation, the relation between the instances of the block reads their positions, and the
+two types are equal when the instances of the types of the block at their positions are.
 
 The types of the block have no meaning yet.
-The readings are taken at the substitutions that give the type variables the unit of the prelude, a
-type of every universe, at which `A₀` has its meaning, and at those that give them the instances of
-the types of the block, whose positions hold the relations given for these types.
+The readings are taken at the substitutions that give the type variables the abstraction of the
+unit of the prelude, a type of every universe, at which `A₀` has its meaning, and at those that give
+them the abstractions of the types of the block, whose instances at equal arguments of the
+parameters that vary are at the positions that hold the relations given for these types.
 The nesting of the field, read on the declaration with the names of the block, is that of `A₀` at
 the nestings of the type variables, since no type of the block occurs in `A₀`, typed before the
 block.
@@ -44,108 +47,123 @@ open Sic.Grading
 
 /-! ## Type Variables of a Block
 
-The type variables of a block take a term for each name of the block, which commutes, as the
-telescope of their sorts does, with the substitutions of levels and of terms. -/
+The type variables of a block are second-order variables after the context, which a substitution
+followed by an abstraction for each name of the block replaces, and whose context commutes with the
+substitution of the levels. -/
 
 section
 
 variable {k : Nat}
 
-theorem Args.ofNames_const_toSubst (U : Term k []) :
-    (names : List Name) →
-      (z : Var (Scope.extend [] (List.replicate names.length (⟨.zero, .zero⟩ : Parameter)).length)
-        .var) →
-      (Args.ofNames (fun _ => U) names).toSubst z = U
+theorem Var.cases_extendBy {Γ : Scope} {e : Scope.Entry} :
+    (n : Nat) → {b : Scope.Entry} → (x : Var (Γ.extendBy e n) b) →
+      (∃ y : Var Γ b, x = Ren.weakenBy e n y) ∨
+        ∃ z : Var (Scope.extendBy [] e n) b, x = Ren.liftBy e n Ren.empty z
+  | 0, _, x => .inl ⟨x, rfl⟩
+  | _ + 1, _, .zero => .inr ⟨.zero, rfl⟩
+  | n + 1, _, .succ x => by
+    rcases Var.cases_extendBy n x with ⟨y, rfl⟩ | ⟨z, rfl⟩
+    · exact .inl ⟨y, rfl⟩
+    · exact .inr ⟨.succ z, rfl⟩
+
+theorem Var.extendBy_entry {e : Scope.Entry} :
+    (n : Nat) → {b : Scope.Entry} → Var (Scope.extendBy [] e n) b → b = e
+  | 0, _, x => nomatch x
+  | _ + 1, _, .zero => rfl
+  | n + 1, _, .succ x => Var.extendBy_entry n x
+
+theorem Subst.snocNames_weakenBy {Γ Δ : Scope} {e : Scope.Entry} (θ : Subst k Γ Δ)
+    (f : Name → Term k (Γ.extend e.params.length)) :
+    (names : List Name) → {b : Scope.Entry} → (y : Var Δ b) →
+      Subst.snocNames θ f names (Ren.weakenBy e names.length y) = θ y
+  | [], _, _ => rfl
+  | _ :: names, _, y => Subst.snocNames_weakenBy θ f names y
+
+theorem Subst.snocNames_liftBy {e : Scope.Entry} :
+    (names : List Name) → (z : Var (Scope.extendBy [] e names.length) e) →
+      ∃ D, D ∈ names ∧ ∀ {k' : Nat} {Γ Δ : Scope} (θ : Subst k' Γ Δ)
+        (f : Name → Term k' (Γ.extend e.params.length)),
+        Subst.snocNames θ f names (Ren.liftBy e names.length Ren.empty z) = f D
   | [], z => nomatch z
-  | _ :: names, z => by
-    rcases Var.cases_extend (Γ := [.var])
-      (List.replicate names.length (⟨.zero, .zero⟩ : Parameter)).length z with ⟨y, rfl⟩ | ⟨z', rfl⟩
-    · cases y with
-      | zero =>
-        show Subst.append (Subst.closedSingle U) (Args.ofNames (fun _ => U) names).toSubst
-          (Var.weakenN _ .zero) = U
-        rw [Subst.append_weakenN]
-        rfl
-      | succ y => exact nomatch y
-    · show Subst.append (Subst.closedSingle U) (Args.ofNames (fun _ => U) names).toSubst
-        (Ren.liftN _ Ren.empty z') = U
-      rw [Subst.append_liftN_empty]
-      exact Args.ofNames_const_toSubst U names z'
+  | D :: _, .zero => ⟨D, List.mem_cons_self, fun _ _ => rfl⟩
+  | _ :: names, .succ z =>
+    let ⟨D, hD, h⟩ := Subst.snocNames_liftBy names z
+    ⟨D, List.mem_cons_of_mem _ hD, h⟩
 
-theorem Args.ofNames_toSubst₀ {Γ : Scope} (f : Name → Term k Γ) :
-    (names : List Name) →
-      (z : Var (Scope.extend [] (List.replicate names.length (⟨.zero, .zero⟩ : Parameter)).length)
-        .var) →
-      ∃ D, D ∈ names ∧ (Args.ofNames f names).toSubst₀ (Ren.liftN _ Ren.empty z) = .term (f D)
-  | [], z => nomatch z
-  | D :: names, z => by
-    rcases Var.cases_extend (Γ := [.var])
-      (List.replicate names.length (⟨.zero, .zero⟩ : Parameter)).length z with ⟨y, rfl⟩ | ⟨z', rfl⟩
-    · cases y with
-      | zero =>
-        refine ⟨D, List.mem_cons_self, ?_⟩
-        show (Subst₀.liftN _ (Subst₀.single (f D))
-          (Ren.liftN _ (Ren.lift Ren.empty) (Var.weakenN _ .zero))).subst₀
-            (Args.ofNames f names).toSubst₀ = _
-        rw [Ren.liftN_weakenN, Subst₀.liftN_weakenN]
-        show Val.term (((f D).rename (Ren.weakenN _)).subst₀ (Args.ofNames f names).toSubst₀) = _
-        rw [Term.subst₀_rename_of (α := Ren.weakenN _) (σ' := Subst₀.id)
-          (Args.toSubst₀_weakenN (Args.ofNames f names)), Term.subst₀_id]
-      | succ y => exact nomatch y
-    · obtain ⟨D', hD', h⟩ := Args.ofNames_toSubst₀ f names z'
-      refine ⟨D', List.mem_cons_of_mem _ hD', ?_⟩
-      show (Subst₀.liftN _ (Subst₀.single (f D))
-        (Ren.liftN _ (Ren.lift Ren.empty) (Ren.liftN _ Ren.empty z'))).subst₀
-          (Args.ofNames f names).toSubst₀ = _
-      rw [Ren.liftN_comp_of _ (α₃ := Ren.empty) (fun y => nomatch y) z',
-        Subst₀.liftN_rename_of _ (α := Ren.empty) (σ' := fun x => nomatch x) (fun x => nomatch x),
-        Subst₀.liftN_empty]
-      exact h
+theorem Telescope.subst_snocNames_weakenBy {Γ Δ : Scope} {e : Scope.Entry} {ps : List Parameter}
+    (θ : Subst k Γ Δ) (f : Name → Term k (Γ.extend e.params.length)) (names : List Name)
+    (Θ : Telescope k Δ ps) :
+    (Θ.rename (Ren.weakenBy e names.length)).subst (Subst.snocNames θ f names) = Θ.subst θ :=
+  Telescope.subst_rename_of (fun y => Subst.snocNames_weakenBy θ f names y) Θ
 
-theorem Telescope.sorts_substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Level k')
-    (κ : Universe k) : (n : Nat) →
-      (Telescope.sorts (Γ := Γ) κ n).substLevels ls' = Telescope.sorts (κ.substLevels ls') n
+theorem Context.blockVariables_substLevels {k' : Nat} {Γ : Scope} {ps : List Parameter}
+    (ls' : Fin k → Level k') (ctx : Context k Γ) (Θ : Telescope k Γ ps) (κ : Universe k) :
+    (n : Nat) → (ctx.blockVariables Θ κ n).substLevels ls' =
+      (ctx.substLevels ls').blockVariables (Θ.substLevels ls') (κ.substLevels ls') n
   | 0 => rfl
   | n + 1 => by
-    rw [Telescope.sorts, Telescope.substLevels, Telescope.sorts_substLevels ls' κ n]
+    show Context.secondOrder ((ctx.blockVariables Θ κ n).substLevels ls')
+      ((Θ.rename (Ren.weakenBy _ n)).substLevels ls') ((Term.sort κ).substLevels ls') _ = _
+    rw [Context.blockVariables_substLevels ls' ctx Θ κ n, Telescope.substLevels_rename]
     rfl
 
-theorem Telescope.sorts_subst {Ξ Γ : Scope} (σ : Subst k Ξ Γ) (κ : Universe k) : (n : Nat) →
-    (Telescope.sorts (Γ := Γ) κ n).subst σ = Telescope.sorts κ n
-  | 0 => rfl
-  | n + 1 => by
-    rw [Telescope.sorts, Telescope.subst, Telescope.sorts_subst (Subst.lift σ) κ n]
-    rfl
+theorem Context.SecondOrderIn.blockVariables {Γ : Scope} {ps : List Parameter}
+    {ctx : Context k Γ} {Θ : Telescope k Γ ps} {κ : Universe k} :
+    (n : Nat) → (z : Var (Scope.extendBy [] (.family ps) n) (.family ps)) →
+      {Θ' : Telescope k (Γ.extendBy (.family ps) n) ps} →
+      {A' : Term k ((Γ.extendBy (.family ps) n).extend ps.length)} →
+      (ctx.blockVariables Θ κ n).SecondOrderIn (Ren.liftBy _ n Ren.empty z) Θ' A' →
+        Θ' = Θ.rename (Ren.weakenBy _ n)
+  | 0, z, _, _, _ => nomatch z
+  | n + 1, .zero, _, _, h => by
+    change ((ctx.blockVariables Θ κ n).secondOrder (Θ.rename (Ren.weakenBy _ n)) (.sort κ)
+      ⟨none, fun _ => none⟩).SecondOrderIn .zero _ _ at h
+    cases h
+    exact Telescope.rename_rename_of (fun _ => rfl) Θ
+  | n + 1, .succ z, _, _, h => by
+    change ((ctx.blockVariables Θ κ n).secondOrder (Θ.rename (Ren.weakenBy _ n)) (.sort κ)
+      ⟨none, fun _ => none⟩).SecondOrderIn (Ren.liftBy _ n Ren.empty z).succ _ _ at h
+    cases h with
+    | succSecondOrder h =>
+      rw [Context.SecondOrderIn.blockVariables n z h]
+      exact Telescope.rename_rename_of (fun _ => rfl) Θ
 
-theorem Telescope.sorts_subst₀ {Ξ Γ : Scope} (σ : Subst₀ k Ξ Γ) (κ : Universe k) : (n : Nat) →
-    (Telescope.sorts (Γ := Γ) κ n).subst₀ σ = Telescope.sorts κ n
-  | 0 => rfl
-  | n + 1 => by
-    rw [Telescope.sorts, Telescope.subst₀, Telescope.sorts_subst₀ (Subst₀.lift σ) κ n]
-    rfl
+theorem WfCtx.of_blockVariables {sig : Signature} {Γ : Scope} {ps : List Parameter}
+    {ctx : Context k Γ} {Θ : Telescope k Γ ps} {κ : Universe k} :
+    (n : Nat) → WfCtx sig (ctx.blockVariables Θ κ n) → WfCtx sig ctx
+  | 0, h => h
+  | n + 1, h =>
+    match h with
+    | .secondOrder hA => WfCtx.of_blockVariables n
+        (WfCtx.of_append (contextPresuppositions.wfType hA))
 
-theorem Args.ofNames_substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Level k')
-    (f : Name → Term k Γ) : (names : List Name) →
-      (Args.ofNames f names).substLevels ls' = Args.ofNames (fun D => (f D).substLevels ls') names
-  | [] => rfl
-  | D :: names => by
-    rw [Args.ofNames, Args.substLevels, Args.ofNames_substLevels ls' f names]
-    rfl
-
-theorem Args.ofNames_subst {Ξ Γ : Scope} (σ : Subst k Ξ Γ) (f : Name → Term k Γ) :
-    (names : List Name) →
-      (Args.ofNames f names).subst σ = Args.ofNames (fun D => (f D).subst σ) names
-  | [] => rfl
-  | D :: names => by
-    rw [Args.ofNames, Args.subst, Args.ofNames_subst σ f names]
-    rfl
-
-theorem Term.instantiate_atLevels_subst {Γ : Scope} {ps : List Parameter} (ρ : Fin k → Nat)
-    (σ : Subst 0 [] Γ) (B : Term k (Γ.extend ps.length)) (ts : Args k Γ ps) :
-    ((B.instantiate ts).atLevels ρ).subst σ =
-      (B.atLevels ρ).subst (Subst.append σ ((ts.atLevels ρ).subst σ).toSubst) := by
-  rw [Term.atLevels, Term.substLevels_instantiate, Term.instantiate_subst,
-    Term.instantiate_eq_subst, Term.subst_append]
+/-- A type over the type variables of a block, at the abstractions of the types of the block, at
+values `ρ` of its levels and at a closed substitution `σ`, is the type at these values at `σ`
+followed by the abstractions at these values at `σ`. -/
+theorem TypeDeclaration.blockFamilies_atLevels_subst (decl : TypeDeclaration)
+    (I : Instance decl.sorts decl.grades) {Γ : Scope} (as : InstanceArgs decl.levels Γ decl.scope)
+    (ρ : Fin decl.levels → Nat) (σ : Subst 0 [] Γ)
+    (A₀ : Term decl.levels (Γ.extendBy (.family decl.varyingParams) decl.names.length)) :
+    ((A₀.subst (decl.blockFamilies I as)).atLevels ρ).subst σ =
+      (A₀.atLevels ρ).subst (Subst.snocNames (e := .family decl.varyingParams) σ
+        (fun D => ((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels ρ).subst
+          (Subst.liftN decl.varyingParams.length σ)) decl.names) := by
+  have h : ∀ {a : Scope.Entry} (x : Var (Γ.extendBy (.family decl.varyingParams)
+      decl.names.length) a),
+      ((decl.blockFamilies I as x).substLevels fun i => .ofNat (ρ i)).subst
+          (Subst.liftN a.params.length σ) =
+        Subst.snocNames (e := .family decl.varyingParams) σ (fun D => ((decl.blockInstance I D
+          (as.boundVarying decl.varying)).atLevels
+          ρ).subst (Subst.liftN decl.varyingParams.length σ)) decl.names x := by
+    intro a x
+    rcases Var.cases_extendBy _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
+    · rw [TypeDeclaration.blockFamilies, Subst.snocNames_weakenBy, Subst.snocNames_weakenBy,
+        Var.eta_substLevels, Var.eta_subst]
+    · obtain rfl := Var.extendBy_entry _ z
+      obtain ⟨D, -, hz⟩ := Subst.snocNames_liftBy decl.names z
+      rw [TypeDeclaration.blockFamilies, hz, hz]
+      rfl
+  rw [Term.atLevels, Term.substLevels_subst_of (fun _ => rfl), Term.subst_subst_of h]
   rfl
 
 /-! ## Nestings Without the Names of a Block
@@ -200,26 +218,30 @@ end
 
 /-! ## Nested Fields
 
-Equal instances of the types of the block are equal substitutions of the type variables, at which a
-nested field has the three parts of its meaning. -/
+The abstractions of the types of the block, whose instances at equal arguments of the parameters
+that vary are equal, are equal substitutions of the type variables, at which a nested field has the
+four parts of its meaning. -/
 
 section
 
 variable {sig : Signature} {ι : Interpretation}
 
-theorem EqSubst.ofNames {κ : Universe 0} (f₁ f₂ : Name → Term 0 []) : (names : List Name) →
-    (∀ D ∈ names, ValidEqTerm₀ sig ι (f₁ D) (f₂ D) (.sort κ)) →
-      EqSubst sig ι (Context.empty.append (Telescope.sorts κ names.length))
-        (Args.ofNames f₁ names).toSubst (Args.ofNames f₂ names).toSubst
-  | [], _ => (EqSubst.empty_iff _ _).2 trivial
+theorem EqSubst.blockVariables {Γ : Scope} {ps : List Parameter} {ctx : Context 0 Γ}
+    {Θ : Telescope 0 Γ ps} {κ : Universe 0} {σ₁ σ₂ : Subst 0 [] Γ}
+    (hσ : EqSubst sig ι ctx σ₁ σ₂) {g₁ g₂ : Name → Term 0 (Scope.extend [] ps.length)} :
+    (names : List Name) → (∀ D ∈ names, ∀ τ₁ τ₂,
+      EqSubst sig ι (Context.empty.append (Θ.subst σ₁)) τ₁ τ₂ →
+        ValidEqTerm₀ sig ι ((g₁ D).subst τ₁) ((g₂ D).subst τ₂) (.sort κ)) →
+      EqSubst sig ι (ctx.blockVariables Θ κ names.length)
+        (Subst.snocNames (e := .family ps) σ₁ g₁ names)
+        (Subst.snocNames (e := .family ps) σ₂ g₂ names)
+  | [], _ => hσ
   | D :: names, h => by
-    show EqSubst sig ι
-      (Context.empty.append (.cons .zero ⟨.zero, .zero⟩ (.sort κ) (Telescope.sorts κ names.length)))
-      (Args.cons (f₁ D) (Args.ofNames f₁ names)).toSubst
-      (Args.cons (f₂ D) (Args.ofNames f₂ names)).toSubst
-    rw [EqSubst.args_cons_iff, Telescope.sorts_subst₀]
-    exact ⟨h D List.mem_cons_self,
-      EqSubst.ofNames f₁ f₂ names fun D' hD' => h D' (List.mem_cons_of_mem _ hD')⟩
+    refine (EqSubst.secondOrder_iff _ _ _ _ _ _).2
+      ⟨EqSubst.blockVariables hσ names fun D' hD' => h D' (List.mem_cons_of_mem _ hD'),
+        fun τ₁ τ₂ hτ => ?_⟩
+    have e := Telescope.subst_snocNames_weakenBy (e := .family ps) σ₁ g₁ names Θ
+    exact h D List.mem_cons_self τ₁ τ₂ (by rw [← e]; exact hτ)
 
 theorem Term.readsBlockNest {α J : Type} {rd : J → Nest α → Nest α → Term 0 [] → Term 0 [] → Prop}
     {sigT : Signature} (hS : TypingSound sig ι) (hent : sig.ValidEntries ι sigT)
@@ -227,127 +249,180 @@ theorem Term.readsBlockNest {α J : Type} {rd : J → Nest α → Nest α → Te
     (fresh : ∀ e ∈ sigT, ∀ D ∈ decl.names, D ∉ e.names) (I : Instance decl.sorts decl.grades)
     {Γ : Scope} (as : InstanceArgs decl.levels Γ decl.scope) {ctx : Context decl.levels Γ}
     {κ κ₁ : Universe decl.levels}
-    {A₀ : Term decl.levels
-      (Γ.extend (List.replicate decl.names.length (⟨.zero, .zero⟩ : Parameter)).length)}
-    (hA₀ : HasType sigT (ctx.append (Telescope.sorts κ decl.names.length)) A₀ (.sort κ₁))
-    (hpos : ∀ z : Var (Scope.extend []
-        (List.replicate decl.names.length (⟨.zero, .zero⟩ : Parameter)).length) .var,
-      Term.Positive (sigT.PositiveIn decl) (Ren.liftN _ Ren.empty z) A₀)
+    {A₀ : Term decl.levels (Γ.extendBy (.family decl.varyingParams) decl.names.length)}
+    (hA₀ : HasType sigT
+      (ctx.blockVariables (decl.varyingTelescope I Level.var as) κ decl.names.length) A₀
+      (.sort κ₁))
+    (hpos : ∀ {e : Scope.Entry}
+      (z : Var (Scope.extendBy [] (.family decl.varyingParams) decl.names.length) e),
+      Term.Positive (sigT.PositiveIn decl) (Ren.liftBy _ _ Ren.empty z) A₀)
     (ρ : Fin decl.levels → Nat) {σ₁ σ₂ : Subst 0 [] Γ}
     (hσ : EqSubst sig ι (ctx.atLevels ρ) σ₁ σ₂) (f₁ f₂ : Name → α) (j : J)
     {U₁ U₂ : Term 0 []} (hU : ValidEqTerm₀ sig ι U₁ U₂ (.sort (κ.atLevels ρ)))
     (hpl : ∀ A₁ A₂, ValidEqTerm₀ sig ι A₁ A₂ (.sort (κ₁.atLevels ρ)) → rd j .plain .plain A₁ A₂)
-    (hdir : ∀ D ∈ decl.names, ∀ s, rd s .plain .plain U₁ U₂ → rd s (.direct (f₁ D)) (.direct (f₂ D))
-      (((decl.blockInstance I D as).atLevels ρ).subst σ₁)
-      (((decl.blockInstance I D as).atLevels ρ).subst σ₂))
-    (hdq : ∀ D ∈ decl.names, ∀ q v k, Computesι sig ι U₁ v → v.IsTypeOfSort sig q k →
-      (∃ k, (((decl.blockInstance I D as).atLevels ρ).subst σ₁).IsTypeOfSort sig q k) ∧
-        ∃ k, (((decl.blockInstance I D as).atLevels ρ).subst σ₂).IsTypeOfSort sig q k) :
-    rd j (((A₀.instantiate (decl.blockArgs I as)).blockNest decl.names).map f₁)
-      (((A₀.instantiate (decl.blockArgs I as)).blockNest decl.names).map f₂)
-      (((A₀.instantiate (decl.blockArgs I as)).atLevels ρ).subst σ₁)
-      (((A₀.instantiate (decl.blockArgs I as)).atLevels ρ).subst σ₂) := by
+    (hdir : ∀ D ∈ decl.names, ∀ s τ₁ τ₂, EqSubst sig ι
+        (Context.empty.append (((decl.varyingTelescope I Level.var as).atLevels ρ).subst σ₁))
+        τ₁ τ₂ →
+      rd s .plain .plain U₁ U₂ → rd s (.direct (f₁ D)) (.direct (f₂ D))
+        (((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels ρ).subst
+          (Subst.append σ₁ τ₁))
+        (((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels ρ).subst
+          (Subst.append σ₂ τ₂)))
+    (hdq : ∀ D ∈ decl.names, ∀ τ₁ τ₂, EqSubst sig ι
+        (Context.empty.append (((decl.varyingTelescope I Level.var as).atLevels ρ).subst σ₁))
+        τ₁ τ₂ → ∀ q v k, Computesι sig ι U₁ v → v.IsTypeOfSort sig q k →
+      (∃ k, (((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels ρ).subst
+          (Subst.append σ₁ τ₁)).IsTypeOfSort sig q k) ∧
+        ∃ k, (((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels ρ).subst
+          (Subst.append σ₂ τ₂)).IsTypeOfSort sig q k) :
+    rd j (((A₀.subst (decl.blockFamilies I as)).blockNest decl.names).map f₁)
+      (((A₀.subst (decl.blockFamilies I as)).blockNest decl.names).map f₂)
+      (((A₀.subst (decl.blockFamilies I as)).atLevels ρ).subst σ₁)
+      (((A₀.subst (decl.blockFamilies I as)).atLevels ρ).subst σ₂) := by
   let mark : Name → Option Name := fun D => if D ∈ decl.names then some D else none
-  let νX : Nesting Name
-      (Γ.extend (List.replicate decl.names.length (⟨.zero, .zero⟩ : Parameter)).length) :=
-    fun x => ((decl.blockArgs I as).toSubst₀ x).nest mark Nesting.plain
-  let τ : Subst 0 [] Γ → Subst 0 [] (Scope.extend []
-      (List.replicate decl.names.length (⟨.zero, .zero⟩ : Parameter)).length) :=
-    fun σ => (((decl.blockArgs I as).atLevels ρ).subst σ).toSubst
-  let τE : Term 0 [] → Subst 0 [] (Scope.extend []
-      (List.replicate decl.names.length (⟨.zero, .zero⟩ : Parameter)).length) :=
-    fun U => (Args.ofNames (fun _ => U) decl.names).toSubst
-  have context_plain : ∀ (e : Scope.Entry) (y : Var Γ e), νX (y.weakenN _) = .plain := fun e y => by
-    show ((decl.blockArgs I as).toSubst₀ (y.weakenN _)).nest mark Nesting.plain = _
-    rw [Args.toSubst₀_weakenN]
+  let νX : Nesting Name (Γ.extendBy (.family decl.varyingParams) decl.names.length) :=
+    fun x => (decl.blockFamilies I as x).nest mark Nesting.plain
+  let θ : Subst 0 [] Γ →
+      Subst 0 [] (Γ.extendBy (.family decl.varyingParams) decl.names.length) :=
+    fun σ => Subst.snocNames (e := .family decl.varyingParams) σ (fun D => ((decl.blockInstance I D
+      (as.boundVarying decl.varying)).atLevels ρ).subst (Subst.liftN decl.varyingParams.length σ))
+      decl.names
+  let θE : Subst 0 [] Γ → Term 0 [] →
+      Subst 0 [] (Γ.extendBy (.family decl.varyingParams) decl.names.length) :=
+    fun σ U => Subst.snocNames (e := .family decl.varyingParams) σ (fun _ => U.weakenClosed)
+      decl.names
+  have context_plain : ∀ {e : Scope.Entry} (y : Var Γ e),
+      νX (Ren.weakenBy _ decl.names.length y) = .plain := fun y => by
+    show (decl.blockFamilies I as _).nest mark Nesting.plain = _
+    rw [TypeDeclaration.blockFamilies, Subst.snocNames_weakenBy]
     rfl
-  have type_var_position : ∀ z : Var (Scope.extend []
-        (List.replicate decl.names.length (⟨.zero, .zero⟩ : Parameter)).length) .var,
-      ∃ D, D ∈ decl.names ∧ νX (Ren.liftN _ Ren.empty z) = .direct D ∧
-        ∀ σ : Subst 0 [] Γ, τ σ z = ((decl.blockInstance I D as).atLevels ρ).subst σ := fun z => by
-    obtain ⟨D, hD, h⟩ := Args.ofNames_toSubst₀ (fun D => decl.blockInstance I D as) decl.names z
-    refine ⟨D, hD, ?_, fun σ => ?_⟩
-    · show ((decl.blockArgs I as).toSubst₀ (Ren.liftN _ Ren.empty z)).nest mark Nesting.plain = _
-      rw [TypeDeclaration.blockArgs, h]
-      show (decl.blockInstance I D as).nest mark Nesting.plain = _
-      rw [TypeDeclaration.blockInstance, Term.nest]
-      have hm : mark D = some D := by
-        show (if D ∈ decl.names then some D else none) = some D
-        simp only [hD, ite_true]
-      rw [hm]
-    · have e := Term.instantiate_atLevels_subst ρ σ (Term.var₀ (Ren.liftN _ Ren.empty z))
-        (decl.blockArgs I as)
-      rw [Term.instantiate_eq_subst₀, Term.subst₀_var, TypeDeclaration.blockArgs, h] at e
-      exact (Subst.append_liftN_empty σ (τ σ) z).symm.trans e.symm
+  have type_var : ∀ (z : Var (Scope.extendBy [] (.family decl.varyingParams) decl.names.length)
+      (.family decl.varyingParams)),
+      ∃ D, D ∈ decl.names ∧ νX (Ren.liftBy _ _ Ren.empty z) = .direct D ∧
+        ∀ {k' : Nat} {Γ' Δ' : Scope} (θ' : Subst k' Γ' Δ')
+          (f : Name → Term k' (Γ'.extend decl.varyingParams.length)),
+          Subst.snocNames (e := .family decl.varyingParams) θ' f decl.names
+            (Ren.liftBy _ _ Ren.empty z) = f D := fun z => by
+    obtain ⟨D, hD, h⟩ := Subst.snocNames_liftBy decl.names z
+    refine ⟨D, hD, ?_, h⟩
+    show (decl.blockFamilies I as _).nest mark Nesting.plain = _
+    rw [TypeDeclaration.blockFamilies, h, TypeDeclaration.blockInstance, Term.nest]
+    have hm : mark D = some D := by
+      show (if D ∈ decl.names then some D else none) = some D
+      simp only [hD, ite_true]
+    rw [hm]
+  have hNM : Subst.NestsMarked mark (decl.blockFamilies I as) νX Nesting.plain := by
+    intro b x
+    rcases Var.cases_extendBy _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
+    · exact .inr ⟨y, Args.bound _, Subst.snocNames_weakenBy (fun x => Var.eta x) _ decl.names y,
+        (context_plain y).symm⟩
+    · obtain rfl := Var.extendBy_entry _ z
+      obtain ⟨D, hD, hν, h⟩ := type_var z
+      refine .inl ⟨_, D, _, _, _, _, D, h (fun x => Var.eta x) _, ?_, hν⟩
+      show (if D ∈ decl.names then some D else none) = some D
+      simp only [hD, ite_true]
   have hmp : ∀ (g : Name → α) (n : Nest Name), (n.map g).isPlain = n.isPlain := fun g n => by
     cases n <;> rfl
-  have type_vars_eqSubst :
-      EqSubst sig ι ((ctx.append (Telescope.sorts κ decl.names.length)).atLevels ρ)
-        (Subst.append σ₁ (τE U₁)) (Subst.append σ₂ (τE U₂)) := by
-    rw [Context.atLevels, Context.substLevels_append, Telescope.sorts_substLevels]
-    refine (EqSubst.append_append_iff _ _ _ _ _ _).2 ⟨hσ, ?_⟩
-    rw [Telescope.sorts_subst]
-    exact EqSubst.ofNames _ _ _ fun _ _ => hU
+  have type_vars_eqSubst : EqSubst sig ι
+      ((ctx.blockVariables (decl.varyingTelescope I Level.var as) κ
+        decl.names.length).atLevels ρ) (θE σ₁ U₁) (θE σ₂ U₂) := by
+    rw [Context.atLevels, Context.blockVariables_substLevels]
+    exact EqSubst.blockVariables hσ decl.names fun _ _ τ₁ τ₂ _ => by
+      rw [Term.subst_weakenClosed, Term.subst_weakenClosed]
+      exact hU
   have hplain := hpl _ _ ((hS.hasType hent hA₀ ρ).2 _ _ type_vars_eqSubst)
-  have hNS : NestSubst sig ι rd ((ctx.append (Telescope.sorts κ decl.names.length)).atLevels ρ)
+  have hτ' : ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append
+      ((((decl.varyingTelescope I Level.var as).atLevels ρ).rename (Ren.weakenBy _ _)).subst
+        (θE σ₁ U₁))) τ₁ τ₂ →
+      EqSubst sig ι
+        (Context.empty.append (((decl.varyingTelescope I Level.var as).atLevels ρ).subst σ₁))
+        τ₁ τ₂ := fun τ₁ τ₂ hτ => by
+    rwa [Telescope.subst_snocNames_weakenBy] at hτ
+  have hNS : NestSubst sig ι rd
+      ((ctx.blockVariables (decl.varyingTelescope I Level.var as) κ
+        decl.names.length).atLevels ρ)
       (fun x => x) (fun x => (νX x).map f₁) (fun x => (νX x).map f₂)
-      (Subst.append σ₁ (τE U₁)) (Subst.append σ₂ (τE U₂))
-      (Subst.append σ₁ (τ σ₁)) (Subst.append σ₂ (τ σ₂)) :=
+      (θE σ₁ U₁) (θE σ₂ U₂) (θ σ₁) (θ σ₂) :=
     { isPlain := fun x => (hmp f₁ _).trans (hmp f₂ _).symm
       left := fun x hx => by
-        rcases Var.cases_extend _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
-        · rw [Subst.append_weakenN, Subst.append_weakenN]
-        · obtain rfl := Var.extend_var (Γ := []) (fun y => nomatch y) _ z
-          obtain ⟨D, -, hD, -⟩ := type_var_position z
+        rcases Var.cases_extendBy _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
+        · exact (Subst.snocNames_weakenBy _ _ _ y).trans (Subst.snocNames_weakenBy _ _ _ y).symm
+        · obtain rfl := Var.extendBy_entry _ z
+          obtain ⟨D, -, hD, -⟩ := type_var z
           rw [hmp, hD] at hx
           exact nomatch hx
       right := fun x hx => by
-        rcases Var.cases_extend _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
-        · rw [Subst.append_weakenN, Subst.append_weakenN]
-        · obtain rfl := Var.extend_var (Γ := []) (fun y => nomatch y) _ z
-          obtain ⟨D, -, hD, -⟩ := type_var_position z
+        rcases Var.cases_extendBy _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
+        · exact (Subst.snocNames_weakenBy _ _ _ y).trans (Subst.snocNames_weakenBy _ _ _ y).symm
+        · obtain rfl := Var.extendBy_entry _ z
+          obtain ⟨D, -, hD, -⟩ := type_var z
           rw [hmp, hD] at hx
           exact nomatch hx
-      var := fun x hx s hr => by
-        rcases Var.cases_extend _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
+      var := fun x hx _ _ => by
+        rcases Var.cases_extendBy _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
         · rw [hmp, context_plain] at hx
           exact nomatch hx
-        · obtain ⟨D, hDm, hD, hτ⟩ := type_var_position z
-          rw [Subst.append_liftN_empty, Subst.append_liftN_empty,
-            show τE U₁ z = U₁ from Args.ofNames_const_toSubst U₁ decl.names z,
-            show τE U₂ z = U₂ from Args.ofNames_const_toSubst U₂ decl.names z] at hr
-          rw [Subst.append_liftN_empty, Subst.append_liftN_empty, hτ, hτ]
-          show rd s ((νX (Ren.liftN _ Ren.empty z)).map f₁) ((νX (Ren.liftN _ Ren.empty z)).map f₂)
-            _ _
-          rw [hD]
-          exact hdir D hDm s hr
-      secondOrder := fun X _ _ _ hp => by
-        rcases Var.cases_extend _ X with ⟨y, rfl⟩ | ⟨z, rfl⟩
+        · exact nomatch Var.extendBy_entry _ z
+      secondOrder := by
+        intro ps ψ X Θ A hX hp s τ₁ τ₂ hτ hr
+        rcases Var.cases_extendBy _ X with ⟨y, rfl⟩ | ⟨z, rfl⟩
         · rw [hmp, context_plain] at hp
           exact nomatch hp
-        · exact nomatch Var.extend_var (Γ := []) (fun y => nomatch y) _ z
-      varQuality := fun x hx q v k hv => by
-        rcases Var.cases_extend _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
+        · cases Var.extendBy_entry _ z
+          obtain ⟨D, hDm, hD, h⟩ := type_var z
+          rw [Context.atLevels, Context.blockVariables_substLevels] at hX
+          obtain rfl := Context.SecondOrderIn.blockVariables _ z hX
+          change rd s .plain .plain ((θE σ₁ U₁ (Ren.liftBy _ _ Ren.empty z)).subst τ₁)
+            ((θE σ₂ U₂ (Ren.liftBy _ _ Ren.empty z)).subst τ₂) at hr
+          have e₁ : θE σ₁ U₁ (Ren.liftBy _ _ Ren.empty z) = U₁.weakenClosed := h _ _
+          have e₂ : θE σ₂ U₂ (Ren.liftBy _ _ Ren.empty z) = U₂.weakenClosed := h _ _
+          rw [e₁, e₂, Term.subst_weakenClosed, Term.subst_weakenClosed] at hr
+          show rd s ((νX (Ren.liftBy _ _ Ren.empty z)).map f₁)
+            ((νX (Ren.liftBy _ _ Ren.empty z)).map f₂)
+            ((θ σ₁ (Ren.liftBy _ _ Ren.empty z)).subst τ₁)
+            ((θ σ₂ (Ren.liftBy _ _ Ren.empty z)).subst τ₂)
+          have f₁' : θ σ₁ (Ren.liftBy _ _ Ren.empty z) = ((decl.blockInstance I D
+              (as.boundVarying decl.varying)).atLevels ρ).subst
+                (Subst.liftN decl.varyingParams.length σ₁) := h _ _
+          have f₂' : θ σ₂ (Ren.liftBy _ _ Ren.empty z) = ((decl.blockInstance I D
+              (as.boundVarying decl.varying)).atLevels ρ).subst
+                (Subst.liftN decl.varyingParams.length σ₂) := h _ _
+          rw [hD, f₁', f₂', Term.subst_append, Term.subst_append]
+          exact hdir D hDm s τ₁ τ₂ (hτ' τ₁ τ₂ hτ) hr
+      varQuality := fun x hx _ _ _ _ => by
+        rcases Var.cases_extendBy _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
         · rw [hmp, context_plain] at hx
           exact nomatch hx
-        · obtain ⟨D, hDm, -, hτ⟩ := type_var_position z
-          rw [Subst.append_liftN_empty,
-            show τE U₁ z = U₁ from Args.ofNames_const_toSubst U₁ decl.names z] at hv
-          rw [Subst.append_liftN_empty, Subst.append_liftN_empty, hτ, hτ]
-          exact hdq D hDm q v k hv
-      secondOrderQuality := fun X _ _ _ hp => by
-        rcases Var.cases_extend _ X with ⟨y, rfl⟩ | ⟨z, rfl⟩
+        · exact nomatch Var.extendBy_entry _ z
+      secondOrderQuality := by
+        intro ps ψ X Θ A hX hp τ₁ τ₂ hτ q v k hv hk
+        rcases Var.cases_extendBy _ X with ⟨y, rfl⟩ | ⟨z, rfl⟩
         · rw [hmp, context_plain] at hp
           exact nomatch hp
-        · exact nomatch Var.extend_var (Γ := []) (fun y => nomatch y) _ z }
+        · cases Var.extendBy_entry _ z
+          obtain ⟨D, hDm, -, h⟩ := type_var z
+          rw [Context.atLevels, Context.blockVariables_substLevels] at hX
+          obtain rfl := Context.SecondOrderIn.blockVariables _ z hX
+          change Computesι sig ι ((θE σ₁ U₁ (Ren.liftBy _ _ Ren.empty z)).subst τ₁) v at hv
+          have e₁ : θE σ₁ U₁ (Ren.liftBy _ _ Ren.empty z) = U₁.weakenClosed := h _ _
+          rw [e₁, Term.subst_weakenClosed] at hv
+          show (∃ k, ((θ σ₁ (Ren.liftBy _ _ Ren.empty z)).subst τ₁).IsTypeOfSort sig q k) ∧
+            ∃ k, ((θ σ₂ (Ren.liftBy _ _ Ren.empty z)).subst τ₂).IsTypeOfSort sig q k
+          have f₁' : θ σ₁ (Ren.liftBy _ _ Ren.empty z) = ((decl.blockInstance I D
+              (as.boundVarying decl.varying)).atLevels ρ).subst
+                (Subst.liftN decl.varyingParams.length σ₁) := h _ _
+          have f₂' : θ σ₂ (Ren.liftBy _ _ Ren.empty z) = ((decl.blockInstance I D
+              (as.boundVarying decl.varying)).atLevels ρ).subst
+                (Subst.liftN decl.varyingParams.length σ₂) := h _ _
+          rw [f₁', f₂', Term.subst_append, Term.subst_append]
+          exact hdq D hDm τ₁ τ₂ (hτ' τ₁ τ₂ hτ) q v k hv hk }
   have hr := hread hA₀ decl fresh ρ (fun x => x)
     (fun e x hx => by
       rw [Term.rename_id]
-      rcases Var.cases_extend _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
+      rcases Var.cases_extendBy _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
       · rw [hmp, context_plain] at hx
         exact nomatch hx
-      · obtain rfl := Var.extend_var (Γ := []) (fun y => nomatch y) _ z
-        exact hpos z)
+      · exact hpos z)
     type_vars_eqSubst hNS j (by rw [Term.rename_id]; exact hplain)
   rw [Term.rename_id] at hr
   have hmark : ∀ (g : Name → α), ∀ e ∈ sigT, ∀ D ∈ e.names, (mark D).map g = none :=
@@ -356,58 +431,100 @@ theorem Term.readsBlockNest {α J : Type} {rd : J → Nest α → Nest α → Te
       show (if D ∈ decl.names then some D else none).map g = none
       simp only [hn, ite_false, Option.map_none]
   have field_nest_eq : ∀ (g : Name → α),
-      ((A₀.instantiate (decl.blockArgs I as)).blockNest decl.names).map g =
+      ((A₀.subst (decl.blockFamilies I as)).blockNest decl.names).map g =
         A₀.nest (fun _ => none) (fun x => (νX x).map g) := fun g => by
-    rw [Term.blockNest, Term.nest_instantiate, Term.nest_map g mark (fun _ _ => rfl) A₀]
+    rw [Term.blockNest, Term.nest_subst_marked hNM, Term.nest_map g mark (fun _ _ => rfl) A₀]
     exact Term.nest_of_fresh _ (hmark g) A₀ hA₀
-  rw [field_nest_eq, field_nest_eq, Term.instantiate_atLevels_subst,
-    Term.instantiate_atLevels_subst]
+  rw [field_nest_eq, field_nest_eq, decl.blockFamilies_atLevels_subst I as ρ σ₁,
+    decl.blockFamilies_atLevels_subst I as ρ σ₂]
   exact hr
+
+/-- The reading of the positions of two nested types by the relation `E` between the instances of
+a block, in any sort. -/
+def posReading (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 0 [])) :
+    Reading sig ι Name Unit where
+  rd := fun _ => NestPos sig ι E
+  dr := fun _ _ _ ν₁ ν₂ ds θ₁ θ₂ => NestDesPos sig ι E @ν₁ @ν₂ ds @θ₁ @θ₂
+  ok := fun _ _ => True
+  plain := fun _ _ _ => .plain
+  nil := .nil
+  plain_head := by
+    intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hν₁ hν₂ _ hΘ₁ _ _ _ hB₁ _ hds
+    exact .cons hν₁ hν₂ fun f₁ f₂ hf => hds f₁ f₂ fun τ₁ τ₂ hτ => by
+      have h := hf τ₁ τ₂ (hΘ₁ ▸ hτ)
+      rwa [hB₁] at h
+  nested_head := by
+    intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hΘ₁ _ _ hrd _ hds
+    exact .nested (fun τ₁ τ₂ hτ => hrd () trivial τ₁ τ₂ (hΘ₁ ▸ hτ)) hds
+  inst := fun hT hqp hl _ _ _ =>
+      ⟨(), trivial, fun h => .codata hT hqp hl (Level.ListEquiv.refl _) h⟩
+
+/-- The graph of the nestings reads each type alone, and this reading tells what it does not, of the
+types of a nested field at two equal substitutions, which the meaning of the field of annex 21 of
+RFC 36 asks: the relation `E` between the instances of a block reads their positions. -/
+theorem NestPos.readsNested (hS : TypingSound sig ι) (E : IndexRel (Term 0 []))
+    {sigT : Signature} (hent : sig.ValidEntries ι sigT) :
+    ReadsNested sig ι (fun (_ : Unit) => NestPos sig ι E) sigT :=
+  ReadsInstances.readsNested hS hent ((posReading sig ι E).readsInstances hS sigT hent)
 
 theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : sig.Distinct)
     (hent : sig.ValidEntries ι sigT) (hpre : sigT.HasPrelude) {decl : TypeDeclaration}
     (fresh : ∀ e ∈ sigT, ∀ D ∈ decl.names, D ∉ e.names) (I : Instance decl.sorts decl.grades)
     {Γ : Scope} (as : InstanceArgs decl.levels Γ decl.scope) {ctx : Context decl.levels Γ}
     {κ κ₁ : Universe decl.levels}
-    {A₀ : Term decl.levels
-      (Γ.extend (List.replicate decl.names.length (⟨.zero, .zero⟩ : Parameter)).length)}
-    (hA₀ : HasType sigT (ctx.append (Telescope.sorts κ decl.names.length)) A₀ (.sort κ₁))
+    {A₀ : Term decl.levels (Γ.extendBy (.family decl.varyingParams) decl.names.length)}
+    (hA₀ : HasType sigT
+      (ctx.blockVariables (decl.varyingTelescope I Level.var as) κ decl.names.length) A₀
+      (.sort κ₁))
     (hκ : κ₁ ≼ κ) (hq : κ.quality = .type) (hdecl : .typeDeclaration decl ∈ sig)
     (hκI : κ = decl.sort I)
-    (hpos : ∀ z : Var (Scope.extend []
-        (List.replicate decl.names.length (⟨.zero, .zero⟩ : Parameter)).length) .var,
-      Term.Positive (sigT.PositiveIn decl) (Ren.liftN _ Ren.empty z) A₀)
+    (hpos : ∀ {e : Scope.Entry}
+      (z : Var (Scope.extendBy [] (.family decl.varyingParams) decl.names.length) e),
+      Term.Positive (sigT.PositiveIn decl) (Ren.liftBy _ _ Ren.empty z) A₀)
     (ρ : Fin decl.levels → Nat) {σ₁ σ₂ : Subst 0 [] Γ}
-    (hσ : EqSubst sig ι (ctx.atLevels ρ) σ₁ σ₂) :
-    (∀ R : Name → TermRel, ∃ F,
-      NestRel sig ι (κ.atLevels ρ).level.closedValue (fun m _ => levelRel sig ι m)
-        (κ.atLevels ρ).quality
-        (((A₀.instantiate (decl.blockArgs I as)).blockNest decl.names).map fun D =>
-          (((decl.blockInstance I D as).atLevels ρ).subst σ₁, R D))
-        (((A₀.instantiate (decl.blockArgs I as)).atLevels ρ).subst σ₁) F ∧
-      NestRel sig ι (κ.atLevels ρ).level.closedValue (fun m _ => levelRel sig ι m)
-        (κ.atLevels ρ).quality
-        (((A₀.instantiate (decl.blockArgs I as)).blockNest decl.names).map fun D =>
-          (((decl.blockInstance I D as).atLevels ρ).subst σ₂, R D))
-        (((A₀.instantiate (decl.blockArgs I as)).atLevels ρ).subst σ₂) F) ∧
-    (∀ (P : Program) (Q : Name → RunRel), ∃ R,
-      RunNestRel sig ι P (κ.atLevels ρ).level.closedValue (fun m _ => levelRel sig ι m)
-        (((A₀.instantiate (decl.blockArgs I as)).blockNest decl.names).map fun D =>
-          (((decl.blockInstance I D as).atLevels ρ).subst σ₁, Q D))
-        (((A₀.instantiate (decl.blockArgs I as)).atLevels ρ).subst σ₁) R ∧
-      RunNestRel sig ι P (κ.atLevels ρ).level.closedValue (fun m _ => levelRel sig ι m)
-        (((A₀.instantiate (decl.blockArgs I as)).blockNest decl.names).map fun D =>
-          (((decl.blockInstance I D as).atLevels ρ).subst σ₂, Q D))
-        (((A₀.instantiate (decl.blockArgs I as)).atLevels ρ).subst σ₂) R) ∧
-    ((∀ D ∈ decl.names, ValidEqTerm₀ sig ι (((decl.blockInstance I D as).atLevels ρ).subst σ₁)
-        (((decl.blockInstance I D as).atLevels ρ).subst σ₂) (.sort (κ.atLevels ρ))) →
+    (hσ : EqSubst sig ι (ctx.atLevels ρ) σ₁ σ₂)
+    (has : EqSubst sig ι ((decl.params I).atLevels ρ) ((as.atLevels ρ).subst σ₁).toSubst
+      ((as.atLevels ρ).subst σ₂).toSubst) :
+    (∀ R₁ R₂ : Name → NestLeaf, (∀ D B₁ B₂, ((decl.params I).atLevels ρ).instanceRel sig ι
+        (fun D => (decl.blockInstance I D (.identity decl.scope)).atLevels ρ) D B₁ B₂ → ∀ t u,
+          R₁ D B₁ t u ↔ R₂ D B₂ t u) →
+      ∃ F, NestRel sig ι (κ.atLevels ρ).level.closedValue (fun m _ => levelRel sig ι m)
+          (κ.atLevels ρ).quality
+          (((A₀.subst (decl.blockFamilies I as)).blockNest decl.names).map R₁)
+          (((A₀.subst (decl.blockFamilies I as)).atLevels ρ).subst σ₁) F ∧
+        NestRel sig ι (κ.atLevels ρ).level.closedValue (fun m _ => levelRel sig ι m)
+          (κ.atLevels ρ).quality
+          (((A₀.subst (decl.blockFamilies I as)).blockNest decl.names).map R₂)
+          (((A₀.subst (decl.blockFamilies I as)).atLevels ρ).subst σ₂) F) ∧
+    (∀ (P : Program) (Q₁ Q₂ : Name → RunNestLeaf), (∀ D B₁ B₂,
+        ((decl.params I).atLevels ρ).instanceRel sig ι
+          (fun D => (decl.blockInstance I D (.identity decl.scope)).atLevels ρ) D B₁ B₂ →
+        ∀ H t a, Q₁ D B₁ H t a ↔ Q₂ D B₂ H t a) →
+      ∃ R, RunNestRel sig ι P (κ.atLevels ρ).level.closedValue (fun m _ => levelRel sig ι m)
+          (((A₀.subst (decl.blockFamilies I as)).blockNest decl.names).map Q₁)
+          (((A₀.subst (decl.blockFamilies I as)).atLevels ρ).subst σ₁) R ∧
+        RunNestRel sig ι P (κ.atLevels ρ).level.closedValue (fun m _ => levelRel sig ι m)
+          (((A₀.subst (decl.blockFamilies I as)).blockNest decl.names).map Q₂)
+          (((A₀.subst (decl.blockFamilies I as)).atLevels ρ).subst σ₂) R) ∧
+    NestPos sig ι (((decl.params I).atLevels ρ).positionRel sig ι
+        (fun D => (decl.blockInstance I D (.identity decl.scope)).atLevels ρ) decl.varying
+        ((as.atLevels ρ).subst σ₁).toSubst ((as.atLevels ρ).subst σ₂).toSubst)
+      ((A₀.subst (decl.blockFamilies I as)).blockNest decl.names)
+      ((A₀.subst (decl.blockFamilies I as)).blockNest decl.names)
+      (((A₀.subst (decl.blockFamilies I as)).atLevels ρ).subst σ₁)
+      (((A₀.subst (decl.blockFamilies I as)).atLevels ρ).subst σ₂) ∧
+    ((∀ D ∈ decl.names, ∀ B₁ B₂, ((decl.params I).atLevels ρ).positionRel sig ι
+        (fun D => (decl.blockInstance I D (.identity decl.scope)).atLevels ρ) decl.varying
+        ((as.atLevels ρ).subst σ₁).toSubst ((as.atLevels ρ).subst σ₂).toSubst D B₁ B₂ →
+        ValidEqTerm₀ sig ι B₁ B₂ (.sort (κ.atLevels ρ))) →
       ∃ κ₁' : Universe 0, κ₁' ≼ κ.atLevels ρ ∧
-        ValidEqTerm₀ sig ι (((A₀.instantiate (decl.blockArgs I as)).atLevels ρ).subst σ₁)
-          (((A₀.instantiate (decl.blockArgs I as)).atLevels ρ).subst σ₂) (.sort κ₁')) := by
+        ValidEqTerm₀ sig ι (((A₀.subst (decl.blockFamilies I as)).atLevels ρ).subst σ₁)
+          (((A₀.subst (decl.blockFamilies I as)).atLevels ρ).subst σ₂) (.sort κ₁')) := by
   obtain ⟨q, l⟩ := κ
   obtain rfl : q = .type := hq
   have hκρ : κ₁.atLevels ρ ≼ Universe.atLevels ρ ⟨.type, l⟩ := Universe.substLevels_bounded _ hκ
-  have hctx : WfCtx sigT ctx := WfCtx.of_append (contextPresuppositions.hasType hA₀)
+  have hctx : WfCtx sigT ctx :=
+    WfCtx.of_blockVariables _ (contextPresuppositions.hasType hA₀)
   have hUnit : HasType sigT ctx (.inst "Unit" [] [l] [] .nil) (.sort ⟨.type, l⟩) :=
     .inst hpre.unit.hasDeclaredType
       ⟨rfl, rfl⟩ rfl trivial (by exact .nil hctx)
@@ -415,42 +532,78 @@ theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : s
       (((Term.inst "Unit" [] [l] [] .nil).atLevels ρ).subst σ₂)
       (.sort (Universe.atLevels ρ ⟨.type, l⟩)) := (hS.hasType hent hUnit ρ).2 σ₁ σ₂ hσ
   have hsort : (decl.sort I).quality = .type := by rw [← hκI]
-  have hblock : ∀ D ∈ decl.names, ∀ σ : Subst 0 [] Γ,
-      ∃ k, (((decl.blockInstance I D as).atLevels ρ).subst σ).IsTypeOfSort sig .type k :=
-    fun D hD σ => hsort ▸ decl.blockInstance_isTypeOfSort hdecl I hD as ρ σ
-  have hdq : ∀ D ∈ decl.names, ∀ q v k,
+  have hblock : ∀ D ∈ decl.names, ∀ σ : Subst 0 [] (Γ.extend decl.varyingParams.length),
+      ∃ k, (((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels ρ).subst
+        σ).IsTypeOfSort sig .type k :=
+    fun D hD σ => hsort ▸ decl.blockInstance_isTypeOfSort hdecl I hD _ ρ σ
+  have hdq : ∀ D ∈ decl.names, ∀ τ₁ τ₂, EqSubst sig ι
+      (Context.empty.append (((decl.varyingTelescope I Level.var as).atLevels ρ).subst σ₁))
+      τ₁ τ₂ → ∀ q v k,
       Computesι sig ι (((Term.inst "Unit" [] [l] [] .nil).atLevels ρ).subst σ₁) v →
       v.IsTypeOfSort sig q k →
-      (∃ k, (((decl.blockInstance I D as).atLevels ρ).subst σ₁).IsTypeOfSort sig q k) ∧
-        ∃ k, (((decl.blockInstance I D as).atLevels ρ).subst σ₂).IsTypeOfSort sig q k :=
-    fun D hD q v k hv hk => by
+      (∃ k, (((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels ρ).subst
+        (Subst.append σ₁ τ₁)).IsTypeOfSort sig q k) ∧
+        ∃ k, (((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels ρ).subst
+          (Subst.append σ₂ τ₂)).IsTypeOfSort sig q k :=
+    fun D hD τ₁ τ₂ _ q v k hv hk => by
       obtain ⟨w, hw, k', hk'⟩ := hU.isTypeOfSort
       cases Computesι.det hd hw hv
       obtain ⟨rfl, -⟩ := hk.unique hd hk'
-      exact ⟨hblock D hD σ₁, hblock D hD σ₂⟩
-  refine ⟨fun R => ?_, fun P Q => ?_, fun hinst => ?_⟩
+      exact ⟨hblock D hD _, hblock D hD _⟩
+  have hrelPos : ∀ D τ₁ τ₂, EqSubst sig ι
+      (Context.empty.append (((decl.varyingTelescope I Level.var as).atLevels ρ).subst σ₁))
+      τ₁ τ₂ → ((decl.params I).atLevels ρ).positionRel sig ι
+        (fun D => (decl.blockInstance I D (.identity decl.scope)).atLevels ρ) decl.varying
+        ((as.atLevels ρ).subst σ₁).toSubst ((as.atLevels ρ).subst σ₂).toSubst D
+        (((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels ρ).subst
+          (Subst.append σ₁ τ₁))
+        (((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels ρ).subst
+          (Subst.append σ₂ τ₂)) :=
+    fun D _ _ hτ => decl.positionRel_boundVarying I D as ρ has hτ
+  refine ⟨fun R₁ R₂ hR => ?_, fun P Q₁ Q₂ hQ => ?_, ?_, fun hinst => ?_⟩
   · exact Term.readsBlockNest hS hent (NestReads.readsNested hS hd _ hent) fresh I as hA₀ hpos ρ
       hσ _ _ (Universe.atLevels ρ ⟨.type, l⟩).quality hU
       (fun _ _ h => (nestReading sig ι hd _).plain ⟨Nat.le_refl _, rfl⟩ hκρ h)
-      (fun D hD _ hr => by
+      (fun D hD _ τ₁ τ₂ hτ hr => by
         obtain rfl := hr.quality_of_univ rfl hU
-        exact ⟨R D, .direct (hblock D hD σ₁) (.refl _), .direct (hblock D hD σ₂) (.refl _)⟩)
+        have heq : R₂ D (((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels
+              ρ).subst (Subst.append σ₂ τ₂)) =
+            R₁ D (((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels ρ).subst
+              (Subst.append σ₁ τ₁)) :=
+          funext fun t => funext fun u =>
+            propext (hR D _ _ (hrelPos D τ₁ τ₂ hτ).1 t u).symm
+        exact ⟨_, .direct (hblock D hD _), heq ▸ .direct (hblock D hD _)⟩)
       hdq
   · exact Term.readsBlockNest hS hent (RunNestReads.readsNested hS hd P _ hent) fresh I as hA₀ hpos
       ρ hσ _ _ () hU
       (fun _ _ h => (runNestReading sig ι hd P _).plain (i := ()) (Nat.le_refl _) hκρ h)
-      (fun D _ _ _ => ⟨Q D, .direct (.refl _), .direct (.refl _)⟩) hdq
+      (fun D _ _ τ₁ τ₂ hτ _ => by
+        have heq : Q₂ D (((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels
+              ρ).subst (Subst.append σ₂ τ₂)) =
+            Q₁ D (((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels ρ).subst
+              (Subst.append σ₁ τ₁)) :=
+          funext fun H => funext fun t => funext fun a =>
+            propext (hQ D _ _ (hrelPos D τ₁ τ₂ hτ).1 H t a).symm
+        exact ⟨_, .direct, heq ▸ .direct⟩) hdq
+  · have h := Term.readsBlockNest hS hent (NestPos.readsNested hS _ hent) fresh I as hA₀ hpos ρ hσ
+      id id () hU (fun _ _ _ => .plain)
+      (fun D _ _ τ₁ τ₂ hτ _ => .direct (hrelPos D τ₁ τ₂ hτ)) hdq
+    rwa [Nest.map_id] at h
   · have hE : EqSubst sig ι
-        ((ctx.append (Telescope.sorts ⟨.type, l⟩ decl.names.length)).atLevels ρ)
-        (Subst.append σ₁ (((decl.blockArgs I as).atLevels ρ).subst σ₁).toSubst)
-        (Subst.append σ₂ (((decl.blockArgs I as).atLevels ρ).subst σ₂).toSubst) := by
-      rw [Context.atLevels, Context.substLevels_append, Telescope.sorts_substLevels]
-      refine (EqSubst.append_append_iff _ _ _ _ _ _).2 ⟨hσ, ?_⟩
-      rw [Telescope.sorts_subst, TypeDeclaration.blockArgs, Args.atLevels,
-        Args.ofNames_substLevels, Args.ofNames_subst, Args.ofNames_subst]
-      exact EqSubst.ofNames _ _ _ hinst
+        ((ctx.blockVariables (decl.varyingTelescope I Level.var as) ⟨.type, l⟩
+          decl.names.length).atLevels ρ)
+        (Subst.snocNames (e := .family decl.varyingParams) σ₁
+          (fun D => ((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels ρ).subst
+            (Subst.liftN decl.varyingParams.length σ₁)) decl.names)
+        (Subst.snocNames (e := .family decl.varyingParams) σ₂
+          (fun D => ((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels ρ).subst
+            (Subst.liftN decl.varyingParams.length σ₂)) decl.names) := by
+      rw [Context.atLevels, Context.blockVariables_substLevels]
+      exact EqSubst.blockVariables hσ decl.names fun D hD τ₁ τ₂ hτ => by
+        rw [Term.subst_append, Term.subst_append]
+        exact hinst D hD _ _ (hrelPos D τ₁ τ₂ hτ)
     have h := (hS.hasType hent hA₀ ρ).2 _ _ hE
-    rw [← Term.instantiate_atLevels_subst, ← Term.instantiate_atLevels_subst] at h
+    rw [← decl.blockFamilies_atLevels_subst, ← decl.blockFamilies_atLevels_subst] at h
     exact ⟨κ₁.atLevels ρ, hκρ, h⟩
 
 end

@@ -126,8 +126,11 @@ theorem RunValidRen.var {sig : Signature} {ι : Interpretation} {P : Program} {�
     RunValidRen sig ι P hΓ ctx γ (.var₀ x) A := by
   intro _ σ H E V _ hEV hV _ g E' hg
   obtain ⟨a, ha, hrun⟩ := hV.varIn hx hγ
-  obtain ⟨c, π, hc, hcell⟩ := hEV.getElem? ha
-  exact ⟨a, H, [c], .var ((hg _).trans hc) hcell, List.prefix_refl H, hrun⟩
+  obtain ⟨c, π, hc, hcell⟩ := hEV _ hγ ha
+  obtain ⟨y, hy, he⟩ := hg _ hγ
+  refine ⟨a, H, [c], ?_, List.prefix_refl H, hrun⟩
+  simp only [Term.erase, Target.rename, hy]
+  exact .var (he.trans hc) hcell
 
 /-! ## Constants
 
@@ -175,12 +178,15 @@ theorem RunValidArgsRen.cons {sig : Signature} {ι : Interpretation} {P : Progra
     RunValidArgsRen sig ι P hΓ ctx ((p.usage ·ᶜ δ) +ᶜ δ') (.cons t ts) (.cons q p A Θ) := by
   intro w σ H E V hσ hEV hE _ g E' hg
   have hS := Mode.erasesUncounted .oneOne
-  have hE' : RunsAsSubst sig ι P H ctx δ' σ V := RunsAsSubst.of_counted ctx (fun x h h' =>
-    h (hS.add _ _ (by rw [Grade.modality.semiring.add_comm]; exact h'))) hE
+  have hc' : ∀ x, δ' x ∉ Mode.oneOne.erased → ((p.usage ·ᶜ δ) +ᶜ δ') x ∉ Mode.oneOne.erased :=
+    fun x h h' => h (hS.add _ _ (by rw [Grade.modality.semiring.add_comm]; exact h'))
+  have hE' : RunsAsSubst sig ι P H ctx δ' σ V := RunsAsSubst.of_counted ctx hc' hE
+  have hg' : ∀ x, δ' x ∉ Mode.oneOne.erased → _ := fun x hx => hg x (hc' x hx)
   have hΘ := Telescope.subst_subst₀_of (Subst₀.Swaps.single t σ) Θ
   by_cases hp : p.usage ∈ Mode.oneOne.erased
   · obtain ⟨bs, H', R, hevs, hH', hruns⟩ := hts w σ (H ++ [.erased]) E V hσ
-      (hEV.mono (List.prefix_append _ _)) (hE'.mono hd (List.prefix_append _ _)) g E' hg
+      ((hEV.of_counted hc').mono (List.prefix_append _ _)) (hE'.mono hd (List.prefix_append _ _))
+      g E' hg'
     refine ⟨H.length :: bs, H', [] ++ R, ?_, (List.prefix_append _ _).trans hH',
       fun h => absurd hp h, ?_⟩
     · show EvalAll P w H E' (.cons _ _
@@ -190,11 +196,13 @@ theorem RunValidArgsRen.cons {sig : Signature} {ι : Interpretation} {P : Progra
       exact .cons .erased hevs
     · rw [← hΘ]
       exact hruns
-  · have hδ : RunsAsSubst sig ι P H ctx δ σ V := RunsAsSubst.of_counted ctx (fun x h h' =>
-      h (hS.mul _ _ hp (hS.add _ _ h'))) hE
-    obtain ⟨a, H₁, R₁, hev, hH₁, hrun⟩ := ht hp _ σ H E V hσ hEV hδ g E' hg
+  · have hcδ : ∀ x, δ x ∉ Mode.oneOne.erased → ((p.usage ·ᶜ δ) +ᶜ δ') x ∉ Mode.oneOne.erased :=
+      fun x h h' => h (hS.mul _ _ hp (hS.add _ _ h'))
+    have hδ : RunsAsSubst sig ι P H ctx δ σ V := RunsAsSubst.of_counted ctx hcδ hE
+    obtain ⟨a, H₁, R₁, hev, hH₁, hrun⟩ :=
+      ht hp _ σ H E V hσ (hEV.of_counted hcδ) hδ g E' fun x hx => hg x (hcδ x hx)
     obtain ⟨bs, H', R₂, hevs, hH', hruns⟩ :=
-      hts w σ H₁ E V hσ (hEV.mono hH₁) (hE'.mono hd hH₁) g E' hg
+      hts w σ H₁ E V hσ ((hEV.of_counted hc').mono hH₁) (hE'.mono hd hH₁) g E' hg'
     refine ⟨a :: bs, H', R₁ ++ R₂, ?_, hH₁.trans hH', fun _ => hrun.mono hd hH', ?_⟩
     · show EvalAll P w H E' (.cons _ _
         ((if p.usage ∈ Mode.oneOne.erased then (.erased : Target Γ.length) else _).rename g) _)

@@ -5,6 +5,7 @@ public import Sic.Core.Soundness.Recursors.Nested
 import Sic.Core.Meaning.Judgments
 import Sic.Core.Results.Substitution
 import Sic.Core.Soundness.Closed
+import Sic.Core.Soundness.Nesting.Positions
 import Sic.Core.Soundness.Substitution
 
 /-!
@@ -29,39 +30,151 @@ open Sic.Grading
 
 variable {sig : Signature} {ι : Interpretation} {v : Lifting.Variables}
 
-/-! ## Shape of the Types of the Fields
+/-! ## Positions of the Fields
 
-The types of the fields of the second side are any types of the same shape as those of the first, as
-the types of the fields of a telescope at two levels and at two substitutions are. -/
+The types of the fields of two constructors hold, at each position, instances that a relation
+relates, as the meaning of the fields tells of two equal arguments of the parameters. -/
 
-theorem Telescope.similar_types {k k' : Nat} (names : List Name) (ls₁ ls₂ : Fin k → Level k') :
-    {Γ Ξ : Scope} → {ps : List Parameter} → (Θ : Telescope k Ξ ps) → (θ₁ θ₂ : Subst k' Γ Ξ) →
-      Terms.Similar (Θ.nest names) ((Θ.substLevels ls₁).subst θ₁).types
-        ((Θ.substLevels ls₂).subst θ₂).types
-  | _, _, _, .nil, _, _ => trivial
-  | _, _, _, .cons _ _ A Θ, θ₁, θ₂ =>
-    ⟨(Term.similar_subst _ ls₁ ls₂ (ν := Nesting.plain) (fun _ => .plain) A).rename _ _,
-      Telescope.similar_types names ls₁ ls₂ Θ (Subst.lift θ₁) (Subst.lift θ₂)⟩
+/-- `pos(E)[λ̄]` for the types `Ā₁` and `Ā₂` of fields one by one, at their nestings `λ̄`: each pair
+holds at its positions instances that `E` relates. -/
+def Terms.Positions (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 0 [])) :
+    List (Nest Name) → Terms 0 [] → Terms 0 [] → Prop
+  | ν :: ns, .cons A₁ As₁, .cons A₂ As₂ => NestPos sig ι E ν ν A₁ A₂ ∧
+    Terms.Positions sig ι E ns As₁ As₂
+  | _, _, _ => True
 
-theorem Telescope.similar_typesAt {k k' : Nat} (names : List Name) (ls₁ ls₂ : Fin k → Level k')
-    {Γ Ξ : Scope} {ps : List Parameter} (Θ : Telescope k Ξ ps) (θ₁ θ₂ : Subst k' Γ Ξ)
-    (ts₁ ts₂ : Args k' Γ ps) :
-    Terms.Similar (Θ.nest names) (((Θ.substLevels ls₁).subst θ₁).typesAt ts₁)
-      (((Θ.substLevels ls₂).subst θ₂).typesAt ts₂) := by
-  rw [← Telescope.types_toSubst₀, ← Telescope.types_toSubst₀]
-  exact (Telescope.similar_types names ls₁ ls₂ Θ θ₁ θ₂).subst₀ _ _
+/-- The positions of fields stay related when their types change up to the values of their levels,
+as the relation does. -/
+theorem Terms.Positions.levelEquiv {E : IndexRel (Term 0 [])}
+    (hE : ∀ D A₁ A₂ A₁' A₂', E D A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
+      E D A₁' A₂') :
+    {ns : List (Nest Name)} → {As₁ As₂ As₁' As₂' : Terms 0 []} →
+      Terms.Positions sig ι E ns As₁ As₂ → Terms.LevelEquiv As₁ As₁' →
+      Terms.LevelEquiv As₂ As₂' → Terms.Positions sig ι E ns As₁' As₂'
+  | [], _, _, _, _, _, _, _ => trivial
+  | _ :: _, _, _, _, _, _, .nil, _ => trivial
+  | _ :: _, _, _, _, _, _, .cons _ _, .nil => trivial
+  | _ :: _, _, _, _, _, hP, .cons h₁ hs₁, .cons h₂ hs₂ =>
+    ⟨hP.1.levelEquiv hE h₁ h₂, Terms.Positions.levelEquiv hE hP.2 hs₁ hs₂⟩
+
+/-- The types of a field hold related instances at its positions. -/
+theorem Terms.Positions.get {E : IndexRel (Term 0 [])} :
+    {ns : List (Nest Name)} → {As₁ As₂ : Terms 0 []} → Terms.Positions sig ι E ns As₁ As₂ →
+      ∀ {i : Nat} {ν : Nest Name} {A₁ A₂ : Term 0 []}, ns[i]? = some ν → As₁.get i = some A₁ →
+        As₂.get i = some A₂ → NestPos sig ι E ν ν A₁ A₂
+  | _ :: _, .cons _ _, .cons _ _, h, 0, _, _, _, hν, h₁, h₂ => by
+    cases hν
+    cases h₁
+    cases h₂
+    exact h.1
+  | _ :: _, .cons _ _, .cons _ _, h, _ + 1, _, _, _, hν, h₁, h₂ => Terms.Positions.get h.2 hν h₁ h₂
+  | [], _, _, _, _, _, _, _, hν, _, _ => nomatch hν
+  | _ :: _, .nil, _, _, _, _, _, _, _, h₁, _ => nomatch h₁
+  | _ :: _, .cons _ _, .nil, _, _, _, _, _, _, _, h₂ => nomatch h₂
+
+/-- The meaning of the fields of two constructors relates the instances at the positions of their
+types at equal terms of the fields. -/
+theorem ValidEqFields₀.positions {κ : Universe 0} {names : List Name}
+    {E P : IndexRel (Term 0 [])} :
+    {ps : List Parameter} → {rs : Nat → Nest Name} → (ns : List (Nest Name)) →
+      {Θ₁ Θ₂ : Telescope 0 [] ps} → {ts₁ ts₂ : Args 0 [] ps} →
+      (∀ i, rs i = (ns[i]?).getD .plain) →
+      ValidEqFields₀ sig ι κ names E P rs Θ₁ Θ₂ →
+      EqSubst sig ι (Context.empty.append Θ₁) ts₁.toSubst ts₂.toSubst →
+      Terms.Positions sig ι P ns (Θ₁.typesAt ts₁) (Θ₂.typesAt ts₂)
+  | [], _, ns, .nil, .nil, .nil, .nil, _, _, _ => by cases ns <;> trivial
+  | _ :: _, _, [], .cons _ _ _ _, .cons _ _ _ _, .cons _ _, .cons _ _, _, _, _ => trivial
+  | _ :: _, rs, ν :: ns, .cons _ _ A₁ Θ₁, .cons _ _ A₂ Θ₂, .cons t₁ ts₁, .cons t₂ ts₂, hrs, h,
+      hts => by
+    obtain ⟨ht, hts⟩ := EqSubst.args_cons_iff.1 hts
+    have hr : rs 0 = ν := hrs 0
+    have hrs' : ∀ i, rs (i + 1) = (ns[i]?).getD .plain := fun i => hrs (i + 1)
+    rw [ValidEqFields₀, hr] at h
+    refine ⟨?_, ?_⟩
+    · cases ν with
+      | plain => exact .plain
+      | direct D => exact .direct h.1
+      | inst νs => exact h.2.2.1
+    · cases ν with
+      | plain => exact ValidEqFields₀.positions ns hrs' (h.2 t₁ t₂ ht) hts
+      | direct D => exact ValidEqFields₀.positions ns hrs' (h.2 t₁ t₂) hts
+      | inst νs => exact ValidEqFields₀.positions ns hrs' (h.2.2.2.2 t₁ t₂) hts
+
+/-- The nested result of a term at a position that holds a type of the block is its result at the
+arguments that vary of its instance. -/
+theorem Term.NestedResult.inv_direct {k : Nat} {Γ : Scope} {ρ : Lifting k Γ Γ} {nv : Nat}
+    {ℱ : Name → Term k
+      ((Γ.extend (List.replicate nv (⟨.zero, .zero⟩ : Parameter)).length).extend 1)}
+    {D : Name} {A t e : Term k Γ} (h : Term.NestedResult sig v ρ ℱ (.direct D) A t e) :
+    ∃ (Δ : Scope) (qs : List Quality) (ls : List (Level k)) (ps : List Grade)
+      (as : InstanceArgs k Γ (Δ.extend nv)),
+      A = .inst D qs ls ps as ∧ e = (ℱ D).motiveAt (as.varying nv) t := by
+  cases h with
+  | block _ => exact ⟨_, _, _, _, _, rfl, rfl⟩
+  | inst _ hn => exact absurd rfl (hn D)
+
+/-- A type lifted at a position that holds a type of the block is the motive of this type at the
+arguments that vary of its instance. -/
+theorem Term.Lifts.inv_direct {k : Nat} {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {D : Name}
+    {u : Term k Γ'} {A : Term k Γ} {A' : Term k Γ'} {m : Lifting.Result k}
+    (h : Term.Lifts sig v ρ (.direct D) u A A' m) :
+    ∃ (b : Lifting.BlockMotive k Γ' Γ) (Δ : Scope) (qs : List Quality) (ls : List (Level k))
+      (ps : List Grade) (as : InstanceArgs k Γ (Δ.extend b.varying)),
+      ρ.block D = some b ∧ A = .inst D qs ls ps as ∧
+        A' = b.motive.motiveAt ((as.varying b.varying).rename ρ.ren) u := by
+  cases h with
+  | block hb => exact ⟨_, _, _, _, _, _, hb, rfl, rfl⟩
+  | inst _ _ hn => exact absurd rfl (hn D)
+
+/-- The recursive results at a position that holds a type of the block of a recursor, whose lifting
+gives the types of the block their motives, are equal when the result of the first term, at the
+arguments that vary of its instance, is equal to the second one in the motive at them. -/
+theorem ResultSoundAt.ofMotives_direct {names : List Name} {qs : List Quality}
+    {ls : List (Level 0)} {ps : List Grade} {nv : Nat}
+    {Θ : Telescope 0 [] (List.replicate nv ⟨.zero, .zero⟩)} {Ξ : Scope}
+    {asR : InstanceArgs 0 [] (Ξ.extend nv)} {l : Level 0} {χ : Grade} {Cs : Motives 0 []}
+    {ρ₂ : Lifting 0 [] []} {φ₁ φ₂ : ResultFamily nv} {D : Name} {A₁ A₂ t₁ t₂ : Term 0 []}
+    (H : ∀ C, Cs.get (names.idxOf D) =
+        some ⟨(List.replicate nv (⟨.zero, .zero⟩ : Parameter)).length, C⟩ →
+      ∀ (Δ : Scope) (qs₁ : List Quality) (ls₁ : List (Level 0)) (ps₁ : List Grade)
+        (as₁ : InstanceArgs 0 [] (Δ.extend nv)), A₁ = .inst D qs₁ ls₁ ps₁ as₁ →
+      ∀ e₂, Term.NestedResult sig v ρ₂ φ₂ (.direct D) A₂ t₂ e₂ →
+      ValidType₀ sig ι (C.motiveAt (as₁.varying nv) t₁) →
+      ValidEqTerm₀ sig ι ((φ₁ D).motiveAt (as₁.varying nv) t₁) e₂
+        (C.motiveAt (as₁.varying nv) t₁)) :
+    ResultSoundAt sig ι v (Lifting.ofMotives names qs ls ps Θ asR l χ Cs) ρ₂ φ₁ φ₂ (.direct D)
+      A₁ A₂ t₁ t₂ := by
+  intro e₁ e₂ A' m he₁ he₂ hL hty
+  obtain ⟨Δ₁, qs₁, ls₁, ps₁, as₁, rfl, rfl⟩ := he₁.inv_direct
+  obtain ⟨b, Δ₂, qs₂, ls₂, ps₂, as₂, hb, hA, rfl⟩ := hL.inv_direct
+  obtain ⟨-, C, hC, rfl⟩ := Lifting.ofMotives_block_inv hb
+  obtain ⟨hΔ, -, -, -, -, has⟩ := Term.inst.inj hA
+  obtain rfl := Scope.extend_inj nv hΔ
+  cases has
+  have hid : (as₁.varying nv).rename (Lifting.ofMotives names qs ls ps Θ asR l χ Cs).ren =
+      as₁.varying nv :=
+    Args.rename_id_of (fun _ => rfl) _
+  dsimp only at hty ⊢
+  rw [hid] at hty ⊢
+  exact H C hC Δ₁ qs₁ ls₁ ps₁ as₁ rfl e₂ he₂ hty
 
 /-! ## Equality of the Recursive Results
 
 The telescope of the recursive results is in the scope of the fields, and each result is in the
 scope of the results before it.
 The statement is at a closed substitution of the scope of the fields, and at closed terms of the
-results before, which the induction extends, result by result. -/
+results before, which the induction extends, result by result.
+A result of a field whose nesting has a position is equal by the meaning of the recursive result of
+a nested type, which `Sic/Core/Soundness/Recursors/Nested.lean` states, a recursive field being
+nested at a position. -/
 
-theorem EqSubst.resultTerms (hd : sig.Distinct)
-    (hord : sig.LiftsInOrder)
-    {ρ₁ ρ₂ : Lifting 0 [] []} {φ₁ φ₂ : Name → Term 0 [.var]} {n : Nat} {s : Quality}
-    {L : Name → NestLeaf} (hL : ∀ D, ResultLeaf sig ι ρ₁ φ₁ φ₂ D (L D))
+theorem EqSubst.resultTerms (hd : sig.Distinct) (hord : sig.LiftsInOrder)
+    {E : IndexRel (Term 0 [])}
+    (hE : ∀ D A₁ A₂ A₁' A₂', E D A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
+      E D A₁' A₂')
+    {ρ₁ ρ₂ : Lifting 0 [] []} {nv : Nat} {φ₁ φ₂ : ResultFamily nv} {n : Nat} {s : Quality}
+    (hblock : ∀ D b, ρ₁.block D = some b → ∃ b', ρ₂.block D = some b')
+    {L : Name → NestLeaf} (hL : ∀ D, ResultLeaf sig ι v ρ₁ ρ₂ φ₁ φ₂ E D (L D))
     (hLc : ∀ D, LeafCongr sig ι (L D)) {Δ' Δ : Scope} {ρ : Lifting 0 Δ' Δ}
     {ns : List (Nest Name)} {ps : List Parameter} {As xs : Terms 0 Δ} {ps' : List Parameter}
     {R : Telescope 0 Δ' ps'} {πs : List Grade} (h : Terms.ResultTypes sig v ρ ns ps As xs R πs) :
@@ -71,11 +184,33 @@ theorem EqSubst.resultTerms (hd : sig.Distinct)
         {rs₁ rs₂ : Args 0 [] ps'},
         As.subst θ = Θ.typesAt ts₁ → xs.subst θ = ts₁.terms →
         Terms.NestedRel sig ι n s L ns Θ ts₁.terms ts₂.terms →
-        Terms.Similar ns (Θ.typesAt ts₁) As₂ →
+        Terms.Positions sig ι E ns (Θ.typesAt ts₁) As₂ →
         Terms.ResultTerms sig v ρ₁ φ₁ ns ps (Θ.typesAt ts₁) ts₁.terms rs₁ →
         Terms.ResultTerms sig v ρ₂ φ₂ ns ps As₂ ts₂.terms rs₂ →
         EqSubst sig ι (Context.empty.append (R.subst θ')) rs₁.toSubst rs₂.toSubst := by
   have hid : ∀ {a} (y : Var [] a), ρ₁.ren y = y := fun y => nomatch y
+  -- The result of a field whose nesting has a position, from the meaning of its recursive result.
+  have step : ∀ {Δ' Δ : Scope} {ρ : Lifting 0 Δ' Δ} {ν : Nest Name} {A x : Term 0 Δ}
+      {A' : Term 0 Δ'} {m : Lifting.Result 0} {θ : Subst 0 [] Δ} {θ' : Subst 0 [] Δ'},
+      Term.Lifts sig v ρ ν (x.rename ρ.ren) A A' m → Lifting.Substitutes θ θ' ρ ρ₁ →
+      ∀ {ctx : Context 0 Δ'}, ValidCtx₀ sig ι (ctx.var A') → EqSubst sig ι ctx θ' θ' →
+      ∀ {A₂ t₂ e₁ e₂ : Term 0 []}, ν ≠ .plain →
+      (∃ F, NestRel sig ι n (fun m _ => levelRel sig ι m) s (ν.map L) (A.subst θ) F ∧
+        F (x.subst θ) t₂) →
+      NestPos sig ι E ν ν (A.subst θ) A₂ →
+      Term.NestedResult sig v ρ₁ φ₁ ν (A.subst θ) (x.subst θ) e₁ →
+      Term.NestedResult sig v ρ₂ φ₂ ν A₂ t₂ e₂ →
+      ValidEqTerm₀ sig ι e₁ e₂ (A'.subst θ') := by
+    intro Δ' Δ ρ ν A x A' m θ θ' hA hs ctx hctx hθ' A₂ t₂ e₁ e₂ hν hN hP he₁ he₂
+    obtain ⟨F, hF, hFt⟩ := hN
+    have hL' := hA.subst hs
+    rw [hs.subst_rename₀ x, Term.rename_id_of hid] at hL'
+    have hty : ValidType₀ sig ι (A'.subst θ') :=
+      ((validCtx₀_var ctx A').1 hctx).2 θ' θ' hθ'
+    exact NestRel.resultSound (v := v) hd hord hE hF
+      (Nest.map_rel₃ (r := fun a _ _ => LeafCongr sig ι a) (f := L) (g := L) (h := L) hLc ν)
+      (Nest.rel_map (r := ResultLeaf sig ι v ρ₁ ρ₂ φ₁ φ₂ E) (f := L) hL ν) hP _ _ hFt _ _
+      (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _) _ _ _ _ he₁ he₂ hL' hty
   induction h with
   | nil =>
     intro θ θ' _ ctx _ _ Θ ts₁ ts₂ As₂ rs₁ rs₂ _ _ _ _ _ _
@@ -104,7 +239,7 @@ theorem EqSubst.resultTerms (hd : sig.Distinct)
             | plain hr₂ =>
               obtain ⟨-, hS₂⟩ := hS
               exact ih hs hctx hθ' hAs hxs hN₂ hS₂ hr₁ hr₂
-  | @recursive _ _ ρ D _ p _ _ _ x _ _ b R _ hD h ih =>
+  | @recursive _ _ ρ D _ p _ _ x _ _ b _ _ _ _ as R _ hD h ih =>
     intro θ θ' hs ctx hctx hθ' Θ ts₁ ts₂ As₂ rs₁ rs₂ hAs hxs hN hS hr₁ hr₂
     cases Θ with
     | cons q _ A₁ Θ =>
@@ -120,29 +255,25 @@ theorem EqSubst.resultTerms (hd : sig.Distinct)
           rw [Telescope.typesAt, Args.terms] at hr₁
           rw [Args.terms] at hr₂
           obtain ⟨hN₁, hN₂⟩ := hN
-          cases hr₁ with
-          | recursive hr₁ =>
-            cases hr₂ with
-            | recursive hr₂ =>
-              obtain ⟨-, hS₂⟩ := hS
-              obtain ⟨F, hF, hFt⟩ := hN₁ (fun h => nomatch h)
-              have hLD := hL D
-              have hF' : NestRel sig ι n (fun m _ => levelRel sig ι m) s (.direct (L D)) _ F :=
-                hF
-              generalize L D = leaf at hF' hLD
-              obtain ⟨T, Rl⟩ := leaf
-              cases hF' with
-              | direct _ _ =>
-                have he : ValidEqTerm₀ sig ι ((φ₁ D).subst₀ (Subst₀.single (x.subst θ)))
-                    ((φ₂ D).subst₀ (Subst₀.single t₂))
-                    ((b.motive.subst₀ (Subst₀.single (x.rename ρ.ren))).subst θ') := by
-                  rw [Term.subst_subst₀_of (Subst₀.Swaps.single _ θ') b.motive,
-                    hs.subst_rename₀ x, Term.rename_id_of hid]
-                  exact hLD (b.subst θ θ') (by rw [hs.block, hD]; rfl) _ _ hFt
-                have hctx' : ValidCtx₀ sig ι ((ctx.var _).append R) := hctx
-                exact (EqSubst.args_cons_subst_iff θ').2 ⟨he,
-                  ih (hs.ofSnoc (e := .var) _) hctx'
-                    ((EqSubst.var_iff ..).2 ⟨hθ', he.trans he.symm⟩) hAs hxs hN₂ hS₂ hr₁ hr₂⟩
+          cases rs₁ with
+          | cons e₁ rs₁ =>
+            cases rs₂ with
+            | cons e₂ rs₂ =>
+              have hb₁ : ρ₁.block D = some (b.subst θ θ') := by rw [hs.block, hD]; rfl
+              obtain ⟨b₂, hb₂⟩ := hblock D _ hb₁
+              cases As₂ with
+              | nil => cases hr₂
+              | cons A₂ As₂ =>
+              obtain ⟨hS₁, hS₂⟩ := hS
+              obtain ⟨he₁, hr₁⟩ := hr₁.inv_direct hb₁
+              obtain ⟨he₂, hr₂⟩ := hr₂.inv_direct hb₂
+              have hctx' : ValidCtx₀ sig ι ((ctx.var _).append R) := hctx
+              have he := step (.block (u := x.rename ρ.ren) (as := as) hD) hs
+                (ValidCtx₀.append_left hctx') hθ' (fun h => nomatch h)
+                (hN₁ (fun h => nomatch h)) hS₁ he₁ he₂
+              exact (EqSubst.args_cons_subst_iff θ').2 ⟨he,
+                ih (hs.ofSnoc (e := .var) _) hctx'
+                  ((EqSubst.var_iff ..).2 ⟨hθ', he.trans he.symm⟩) hAs hxs hN₂ hS₂ hr₁ hr₂⟩
   | @nested _ _ ρ ms _ p _ _ _ x _ _ A' l R _ hA h ih =>
     intro θ θ' hs ctx hctx hθ' Θ ts₁ ts₂ As₂ rs₁ rs₂ hAs hxs hN hS hr₁ hr₂
     cases Θ with
@@ -164,17 +295,9 @@ theorem EqSubst.resultTerms (hd : sig.Distinct)
             cases hr₂ with
             | nested he₂ hr₂ =>
               obtain ⟨hS₁, hS₂⟩ := hS
-              obtain ⟨F, hF, hFt⟩ := hN₁ (fun h => nomatch h)
-              have hL' := hA.subst hs
-              rw [hs.subst_rename₀ x, Term.rename_id_of hid] at hL'
               have hctx' : ValidCtx₀ sig ι ((ctx.var A').append R) := hctx
-              have hty : ValidType₀ sig ι (A'.subst θ') :=
-                ((validCtx₀_var ctx A').1 (ValidCtx₀.append_left hctx')).2 θ' θ' hθ'
-              have he := NestRel.resultSound (v := v) hd hord hF
-                (Nest.map_rel₃ (r := fun a _ _ => LeafCongr sig ι a) (f := L) (g := L)
-                  (h := L) hLc (.inst ms))
-                (Nest.rel_map (r := ResultLeaf sig ι ρ₁ φ₁ φ₂) (f := L) hL (.inst ms)) _ _ hFt
-                _ _ _ _ l hS₁ he₁ he₂ hL' hty
+              have he := step hA hs (ValidCtx₀.append_left hctx') hθ' (fun h => nomatch h)
+                (hN₁ (fun h => nomatch h)) hS₁ he₁ he₂
               exact (EqSubst.args_cons_subst_iff θ').2 ⟨he,
                 ih (hs.ofSnoc (e := .var) _) hctx'
                   ((EqSubst.var_iff ..).2 ⟨hθ', he.trans he.symm⟩) hAs hxs hN₂ hS₂ hr₁ hr₂⟩
@@ -215,10 +338,13 @@ theorem Lifting.Substitutes.appendArgs {Γ : Scope} {ρ : Lifting 0 Γ Γ} {ρ�
     Subst.ext fun x => (Subst.append_eq_liftN τ ts.toSubst x).symm
   e ▸ (h.liftN ps.length).comp (Lifting.Substitutes.closedArgs ρ₁ ts)
 
-theorem EqSubst.constructorResultTerms (hd : sig.Distinct)
-    (hord : sig.LiftsInOrder)
-    {ρ₁ ρ₂ : Lifting 0 [] []} {φ₁ φ₂ : Name → Term 0 [.var]} {n : Nat} {s : Quality}
-    {L : Name → NestLeaf} (hL : ∀ D, ResultLeaf sig ι ρ₁ φ₁ φ₂ D (L D))
+theorem EqSubst.constructorResultTerms (hd : sig.Distinct) (hord : sig.LiftsInOrder)
+    {E : IndexRel (Term 0 [])}
+    (hE : ∀ D A₁ A₂ A₁' A₂', E D A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
+      E D A₁' A₂')
+    {ρ₁ ρ₂ : Lifting 0 [] []} {nv : Nat} {φ₁ φ₂ : ResultFamily nv} {n : Nat} {s : Quality}
+    (hblock : ∀ D b, ρ₁.block D = some b → ∃ b', ρ₂.block D = some b')
+    {L : Name → NestLeaf} (hL : ∀ D, ResultLeaf sig ι v ρ₁ ρ₂ φ₁ φ₂ E D (L D))
     (hLc : ∀ D, LeafCongr sig ι (L D)) {j g k' : Nat} {Γ Ξ : Scope}
     {c : Constructor j g k' Ξ} {I : Instance j g} {names : List Name} {ls₁ ls₂ : Fin k' → Level 0}
     {as₁ : InstanceArgs 0 Γ Ξ} {as₂ : InstanceArgs 0 [] Ξ} {ρ : Lifting 0 Γ Γ}
@@ -232,17 +358,16 @@ theorem EqSubst.constructorResultTerms (hd : sig.Distinct)
       (Subst.append τ ts₁.toSubst))
     (hN : Terms.NestedRel sig ι n s L ((c.fields I).nest names) (c.fieldsAt I ls₁ (as₁.subst τ))
       ts₁.terms ts₂.terms)
+    (hP : Terms.Positions sig ι E ((c.fields I).nest names)
+      ((c.fieldsAt I ls₁ (as₁.subst τ)).typesAt ts₁) ((c.fieldsAt I ls₂ as₂).typesAt ts₂))
     {rs₁ rs₂ : Args 0 [] ps'}
     (hr₁ : Constructor.ResultTerms sig v c I names ls₁ (as₁.subst τ) ρ₁ φ₁ ts₁ rs₁)
     (hr₂ : Constructor.ResultTerms sig v c I names ls₂ as₂ ρ₂ φ₂ ts₂ rs₂) :
     EqSubst sig ι (Context.empty.append (R.subst (Subst.append τ ts₁.toSubst))) rs₁.toSubst
       rs₂.toSubst :=
-  EqSubst.resultTerms hd hord hL hLc h (hs.appendArgs ts₁) hctx hθ
+  EqSubst.resultTerms hd hord hE hblock hL hLc h (hs.appendArgs ts₁) hctx hθ
     ((Telescope.types_subst_append τ _ ts₁).trans
       (congrArg (Telescope.typesAt · ts₁) (Constructor.fieldsAt_subst c I ls₁ as₁ τ)))
-    (Args.bound_terms_subst_append τ ts₁) hN
-    (Telescope.similar_typesAt names ls₁ ls₂ (c.fields I) (as₁.subst τ).toSubst as₂.toSubst ts₁
-      ts₂)
-    hr₁ hr₂
+    (Args.bound_terms_subst_append τ ts₁) hN hP hr₁ hr₂
 
 end Sic.Core

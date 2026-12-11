@@ -28,24 +28,28 @@ namespace MultiplicityVector
 theorem rename_shift {n a b : Nat} (ν : MultiplicityVector n) :
     MultiplicityVector.rename (TargetRen.shift n (a + b)) ν =
       ν.extendBinders (fun _ : Fin a => .zero) (fun _ : Fin b => .zero) :=
-  funext fun i => by
-    have hs : ∀ x : Fin n, (TargetRen.shift n (a + b) x : Nat) = x + (a + b) := fun _ => rfl
-    by_cases hi : (i : Nat) < a + b
-    · have h0 : (fun x : Fin n => if TargetRen.shift n (a + b) x = i then ν x else .zero) =
+  funext fun i => if hi : (i : Nat) < a + b then by
+      have h0 : (fun x : Fin n => if TargetRen.shift n (a + b) x = some i then ν x else .zero) =
           fun _ => .zero := funext fun x => by
-        have : TargetRen.shift n (a + b) x ≠ i :=
-          fun e => by have := congrArg Fin.val e; rw [hs] at this; omega
+        have : TargetRen.shift n (a + b) x ≠ some i := fun e => by
+          have := congrArg Fin.val (Option.some.inj e)
+          simp only [Fin.val_addNat] at this
+          omega
         simp only [this, ↓reduceIte]
       rw [MultiplicityVector.rename, h0, Multiplicity.sum_zero]
       simp only [MultiplicityVector.extendBinders, hi, ↓reduceDIte]
       split <;> rfl
-    · rw [MultiplicityVector.rename, Multiplicity.sum_single _ ⟨(i : Nat) - (a + b), by omega⟩
+    else by
+      rw [MultiplicityVector.rename, Multiplicity.sum_single _ ⟨(i : Nat) - (a + b), by omega⟩
         fun x hx => by
-          have : TargetRen.shift n (a + b) x ≠ i :=
-            fun e => hx (Fin.ext (by have := congrArg Fin.val e; rw [hs] at this; simp only; omega))
+          have : TargetRen.shift n (a + b) x ≠ some i := fun e => hx (Fin.ext (by
+            have := congrArg Fin.val (Option.some.inj e)
+            simp only [Fin.val_addNat] at this
+            simp only
+            omega))
           simp only [this, ↓reduceIte]]
-      have : TargetRen.shift n (a + b) ⟨(i : Nat) - (a + b), by omega⟩ = i :=
-        Fin.ext (by rw [hs]; simp only; omega)
+      have : TargetRen.shift n (a + b) ⟨(i : Nat) - (a + b), by omega⟩ = some i :=
+        congrArg some (Fin.ext (by simp only [Fin.val_addNat]; omega))
       simp only [this, ↓reduceIte, MultiplicityVector.extendBinders,
         show ¬ (i : Nat) < b by omega, hi, ↓reduceDIte]
 
@@ -62,9 +66,9 @@ theorem nested_succ {n : Nat} (f ρ : Multiplicity) (χ : MultiplicityVector n) 
     (f ·ᶜ ((ρ ·ᶜ MultiplicityVector.update 𝟘ᵛ 0 .one) +ᶜ
       MultiplicityVector.rename (TargetRen.shift n 1) χ)) x.succ = f * χ x := by
   show f * (ρ * MultiplicityVector.update 𝟘ᵛ 0 .one x.succ +
-    MultiplicityVector.rename (TargetRen.shift n (0 + 1)) χ (TargetRen.shift n (0 + 1) x)) =
+    MultiplicityVector.rename (TargetRen.shift n (0 + 1)) χ (x.addNat (0 + 1))) =
     f * χ x
-  rw [rename_shift (a := 0) (b := 1), extendBinders_shift]
+  rw [rename_shift (a := 0) (b := 1), extendBinders_addNat]
   simp [MultiplicityVector.update, Sic.Math.Vector.update, Fin.succ_ne_zero]
   cases f <;> cases ρ <;> rfl
 
@@ -72,9 +76,10 @@ end MultiplicityVector
 
 theorem Targets.Usage.ofVars {n : Nat} : {c : Nat} → (πs ϱs : Fin c → Multiplicity) →
     (xs : Fin c → Fin n) →
-      Targets.Usage (MultiplicityVector.rename xs πs) (Targets.ofVars πs ϱs xs)
+      Targets.Usage (MultiplicityVector.rename (fun k => some (xs k)) πs)
+        (Targets.ofVars πs ϱs xs)
   | 0, πs, _, xs => by
-    have h : MultiplicityVector.rename xs πs = 𝟘ᵛ := funext fun _ => rfl
+    have h : MultiplicityVector.rename (fun k => some (xs k)) πs = 𝟘ᵛ := funext fun _ => rfl
     rw [h]
     exact .nil
   | c + 1, πs, ϱs, xs => by
@@ -87,17 +92,17 @@ theorem Targets.Usage.ofVars {n : Nat} : {c : Nat} → (πs ϱs : Fin c → Mult
     have h := Targets.Usage.cons (π := πs 0) (ϱ := ϱs 0) hM
       (fun h0 => by simp only [h0, ↓reduceIte]; exact .erased) hs
     have he : (πs 0 ·ᶜ (if πs 0 = .zero then 𝟘ᵛ else MultiplicityVector.update 𝟘ᵛ (xs 0) .one)) +ᶜ
-        MultiplicityVector.rename (fun k => xs k.succ) (fun k => πs k.succ) =
-          MultiplicityVector.rename xs πs := funext fun y => by
+        MultiplicityVector.rename (fun k => some (xs k.succ)) (fun k => πs k.succ) =
+          MultiplicityVector.rename (fun k => some (xs k)) πs := funext fun y => by
       show πs 0 * (if πs 0 = .zero then 𝟘ᵛ else MultiplicityVector.update 𝟘ᵛ (xs 0) .one) y +
-          Multiplicity.sum (fun k => if xs k.succ = y then πs k.succ else .zero) =
-        (if xs 0 = y then πs 0 else .zero) +
-          Multiplicity.sum (fun k => if xs k.succ = y then πs k.succ else .zero)
+          Multiplicity.sum (fun k => if some (xs k.succ) = some y then πs k.succ else .zero) =
+        (if some (xs 0) = some y then πs 0 else .zero) +
+          Multiplicity.sum (fun k => if some (xs k.succ) = some y then πs k.succ else .zero)
       congr 1
       by_cases h0 : πs 0 = .zero
       · simp only [h0, ↓reduceIte]
         split <;> rfl
-      · simp only [h0, ↓reduceIte, Sic.Math.Vector.update]
+      · simp only [h0, ↓reduceIte, Sic.Math.Vector.update, Option.some.injEq]
         by_cases hy : xs 0 = y
         · simp only [hy, ↓reduceIte]
           cases πs 0 <;> rfl
@@ -108,22 +113,23 @@ theorem Targets.Usage.ofVars {n : Nat} : {c : Nat} → (πs ϱs : Fin c → Mult
 namespace MultiplicityVector
 
 theorem rename_argVar {m c : Nat} (πs : Fin c → Multiplicity) :
-    MultiplicityVector.rename (Shape.argVar m c) πs =
+    MultiplicityVector.rename (fun k => some (Shape.argVar m c k)) πs =
       MultiplicityVector.extendBinders (𝟘ᵛ : MultiplicityVector m) (fun _ : Fin 0 => .zero) πs :=
   funext fun i => by
     have hv : ∀ k : Fin c, (Shape.argVar m c k : Nat) = c - 1 - k := fun _ => rfl
     by_cases hi : (i : Nat) < c
     · rw [MultiplicityVector.rename, Multiplicity.sum_single _ ⟨c - 1 - i, by omega⟩
         fun k hk => by
-          have : Shape.argVar m c k ≠ i :=
-            fun e => hk (Fin.ext (by have := congrArg Fin.val e; rw [hv] at this; simp only; omega))
+          have : some (Shape.argVar m c k) ≠ some i := fun e => hk (Fin.ext (by
+            have := congrArg Fin.val (Option.some.inj e); rw [hv] at this; simp only; omega))
           simp only [this, ↓reduceIte]]
-      have : Shape.argVar m c ⟨c - 1 - i, by omega⟩ = i := Fin.ext (by rw [hv]; simp only; omega)
+      have : some (Shape.argVar m c ⟨c - 1 - i, by omega⟩) = some i :=
+        congrArg some (Fin.ext (by rw [hv]; simp only; omega))
       simp only [this, ↓reduceIte, MultiplicityVector.extendBinders, hi, ↓reduceDIte]
-    · have h0 : (fun k : Fin c => if Shape.argVar m c k = i then πs k else .zero) =
+    · have h0 : (fun k : Fin c => if some (Shape.argVar m c k) = some i then πs k else .zero) =
           fun _ => .zero := funext fun k => by
-        have : Shape.argVar m c k ≠ i :=
-          fun e => by have := congrArg Fin.val e; rw [hv] at this; omega
+        have : some (Shape.argVar m c k) ≠ some i :=
+          fun e => by have := congrArg Fin.val (Option.some.inj e); rw [hv] at this; omega
         simp only [this, ↓reduceIte]
       rw [MultiplicityVector.rename, h0, Multiplicity.sum_zero]
       simp only [MultiplicityVector.extendBinders, hi, ↓reduceDIte]

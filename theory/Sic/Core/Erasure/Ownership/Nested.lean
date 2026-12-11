@@ -114,7 +114,7 @@ theorem TargetCorecBranches.Ownership.branches {Ω : Name → Multiplicity}
     · simp only [hρᵢ, ↓reduceIte]
       have hg := runs_through_result hρᵢ
       have branch_owned : ∀ φb : MultiplicityVector (m + (0 + c)),
-          (∀ x, φb (TargetRen.shift m (0 + c) x) = ς * φ x) →
+          (∀ x, φb (x.addNat (0 + c)) = ς * φ x) →
           (∀ k, φb (Shape.argVar m c k) = os k * πs' k) →
           Target.Ownership Ω φb (next.ownership χ)
             (next.body ρ ϱ
@@ -122,8 +122,10 @@ theorem TargetCorecBranches.Ownership.branches {Ω : Name → Multiplicity}
                 (Targets.ofVars πs ϱs (Shape.argVar m c)))
               (Ns.rename (TargetRen.shift m (0 + c)))) := by
         intro φb hsh harg
-        have hsh' : ∀ x, (next.scale ς ·ᶜ φb) (TargetRen.shift m (0 + c) x) = (ς ·ᶜ φ) x :=
-          fun x => by
+        have hsh' : ∀ x y, TargetRen.shift m (0 + c) x = some y →
+            (next.scale ς ·ᶜ φb) y = (ς ·ᶜ φ) x :=
+          fun x y h => by
+            obtain rfl := Option.some.inj h
             show next.scale ς * φb _ = ς * φ x
             rw [hsh x, (by decide : ∀ a b f : Multiplicity, a * (b * f) = (a * b) * f),
               next.scale_mul ς]
@@ -139,7 +141,7 @@ theorem TargetCorecBranches.Ownership.branches {Ω : Name → Multiplicity}
               rw [harg k]
               simp only [Shape.argOwnerships, hk, ↓reduceIte])
             hϱs) hv₀ hς₀) hov
-      exact branch_owned _ (fun x => MultiplicityVector.extendBinders_shift _ _ _ x)
+      exact branch_owned _ (fun x => MultiplicityVector.extendBinders_addNat _ _ _ x)
         (fun k => MultiplicityVector.extendBinders_argVar _ _ _ k)
 
 theorem Target.Ownership.body {Ω : Name → Multiplicity} {ρ ϱ o ς χ : Multiplicity}
@@ -170,12 +172,13 @@ end
 theorem Target.Ownership.nested {Ω : Name → Multiplicity} {ρ ϱ o o' ς χ : Multiplicity}
     (hϱ : o * ϱ = o) (hz : ρ = .zero → ∃ o₀, o₀ ≤ .one ∧ o₀ * ϱ = o) {n : Nat}
     {φ : MultiplicityVector n}
-    {φ' : MultiplicityVector (n + 1)} (hφ : ∀ x, φ' (TargetRen.shift n 1 x) = φ x)
+    {φ' : MultiplicityVector (n + 1)} (hφ : ∀ x, φ' (x.addNat 1) = φ x)
     {σ : Shape} (hf : ρ * σ.factor ≠ .zero → o ≤ ς * φ' 0) {Ns : TargetBranches n}
     (hNs : TargetBranches.Ownership Ω φ ρ o o' ς χ Ns) (hσ : σ.Uniform ς χ)
     (hreq : ρ * σ.factor ≠ .zero → σ.Requires o ς) :
     Target.Ownership Ω φ' .one (Target.nested ρ ϱ σ Ns) := by
-  have hNs' := hNs.second.rename (TargetRen.shift n 1) (φ' := ς ·ᶜ φ') fun x => by
+  have hNs' := hNs.second.rename (TargetRen.shift n 1) (φ' := ς ·ᶜ φ') fun x y h => by
+    obtain rfl := Option.some.inj h
     show ς * φ' _ = ς * φ x
     rw [hφ x]
   exact .corec (os := []) .nil

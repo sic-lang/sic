@@ -61,6 +61,10 @@ theorem RunValid.sub {sig : Signature} {ι : Interpretation} {P : Program} {Γ :
 theorem RunValidRen.sub {sig : Signature} {ι : Interpretation} {P : Program} {Γ : Scope}
     {hΓ : Γ.FirstOrder} {ctx : Context 0 Γ} {γ δ : GradeVector Γ.length} {t A : Term 0 Γ}
     (hle : δ ≤ᶜ γ) (h : RunValidRen sig ι P hΓ ctx γ t A) : RunValidRen sig ι P hΓ ctx δ t A :=
-  fun ϖ σ H E V hσ hEV hV => h ϖ σ H E V hσ hEV (RunsAsSubst.of_le ctx hle hV)
+  fun ϖ σ H E V hσ hEV hV _ g E' hg =>
+    have hc : ∀ x, γ x ∉ Mode.oneOne.erased → δ x ∉ Mode.oneOne.erased := fun x hx hδ =>
+      hx ((Mode.erasesUncounted .oneOne).le _ _ (hle x) hδ)
+    h ϖ σ H E V hσ (hEV.of_counted hc) (RunsAsSubst.of_le ctx hle hV) g E' fun x
+      hx => hg x (hc x hx)
 
 end Sic.Core

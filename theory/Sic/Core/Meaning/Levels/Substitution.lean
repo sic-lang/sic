@@ -54,7 +54,8 @@ theorem Term.LevelEquiv.rename {k : Nat} {Γ Δ : Scope} (α : Ren Γ Δ) {t₁ 
     .propExt hl (hP.rename α) (hQ.rename α) (hf.rename (Ren.liftN 1 α))
       (hg.rename (Ren.liftN 1 α))
   | .coind D qs ps hl has hu hv hAs ht hgs =>
-    .coind D qs ps hl (has.rename α) (hu.rename α) (hv.rename α) (hAs.rename (Ren.liftN 2 α))
+    .coind D qs ps hl (has.rename α) (hu.rename α) (hv.rename α)
+      (hAs.rename (Ren.liftN 2 (Ren.liftN _ α)))
       (ht.rename α) (hgs.rename α)
 
 theorem Args.LevelEquiv.rename {k : Nat} {Γ Δ : Scope} {ps : List Parameter} (α : Ren Γ Δ)
@@ -77,12 +78,13 @@ theorem Terms.LevelEquiv.rename {k : Nat} {Γ Δ : Scope} (α : Ren Γ Δ) {ts�
 theorem Motives.LevelEquiv.rename {k : Nat} {Γ Δ : Scope} (α : Ren Γ Δ) {Cs₁ Cs₂ : Motives k Δ} :
     Motives.LevelEquiv Cs₁ Cs₂ → Motives.LevelEquiv (Cs₁.rename α) (Cs₂.rename α)
   | .nil => .nil
-  | .cons h hs => .cons (h.rename (Ren.liftN _ α)) (hs.rename α)
+  | .cons h hs => .cons (h.rename (Ren.liftN 1 (Ren.liftN _ α))) (hs.rename α)
 
 theorem Branches.LevelEquiv.rename {k : Nat} {Γ Δ : Scope} (α : Ren Γ Δ) {us₁ us₂ : Branches k Δ} :
     Branches.LevelEquiv us₁ us₂ → Branches.LevelEquiv (us₁.rename α) (us₂.rename α)
   | .nil => .nil
-  | .cons (n := n) (m := m) h hs => .cons (h.rename (Ren.liftN m (Ren.liftN n α))) (hs.rename α)
+  | .cons (v := v) (n := n) (m := m) h hs =>
+    .cons (h.rename (Ren.liftN m (Ren.liftN n (Ren.liftN v α)))) (hs.rename α)
 
 theorem Telescope.LevelEquiv.rename {k : Nat} {Γ Δ : Scope} {ps : List Parameter} (α : Ren Γ Δ)
     {Θ₁ Θ₂ : Telescope k Δ ps} :
@@ -161,7 +163,7 @@ theorem Term.substLevels_levelEquiv {k k' : Nat} {Γ : Scope} {ls₁ ls₂ : Fin
     .propExt (Level.subst_equiv h l) (Term.substLevels_levelEquiv h A)
       (Term.substLevels_levelEquiv h B) (Term.substLevels_levelEquiv h t)
       (Term.substLevels_levelEquiv h u)
-  | .coind D qs ls ps as t₁ t₂ As t gs =>
+  | .coind D qs ls ps as t₁ t₂ _ As t gs =>
     .coind D qs ps (Level.ListEquiv.map_subst h ls) (InstanceArgs.substLevels_levelEquiv h as)
       (Term.substLevels_levelEquiv h t₁) (Term.substLevels_levelEquiv h t₂)
       (Terms.substLevels_levelEquiv h As) (Term.substLevels_levelEquiv h t)
@@ -196,7 +198,7 @@ theorem Branches.substLevels_levelEquiv {k k' : Nat} {Γ : Scope} {ls₁ ls₂ :
     (h : ∀ i, ls₁ i ≈ ls₂ i) : (us : Branches k Γ) →
     Branches.LevelEquiv (us.substLevels ls₁) (us.substLevels ls₂)
   | .nil => .nil
-  | .cons _ _ _ u us =>
+  | .cons _ _ _ _ u us =>
     .cons (Term.substLevels_levelEquiv h u) (Branches.substLevels_levelEquiv h us)
 
 theorem Telescope.substLevels_levelEquiv {k k' : Nat} {ls₁ ls₂ : Fin k → Level k'}
@@ -230,11 +232,6 @@ theorem Destructors.substLevels_levelEquiv {k k' : Nat} {ls₁ ls₂ : Fin k →
   | _, _, .cons p q ς Θ B ⟨s, l⟩ ψ ds =>
     .cons p q ς s ψ (Telescope.substLevels_levelEquiv h Θ) (Term.substLevels_levelEquiv h B)
       (Level.subst_equiv h l) (Destructors.substLevels_levelEquiv h ds)
-
-theorem Level.ListEquiv.length_eq {k : Nat} {ls₁ ls₂ : List (Level k)} :
-    ListEquiv ls₁ ls₂ → ls₁.length = ls₂.length
-  | .nil => rfl
-  | .cons _ hs => congrArg (· + 1) hs.length_eq
 
 theorem Level.ListEquiv.getFin {k : Nat} : {ls₁ ls₂ : List (Level k)} → ListEquiv ls₁ ls₂ →
     {n : Nat} → (h₁ : ls₁.length = n) → (h₂ : ls₂.length = n) → (i : Fin n) →
@@ -358,7 +355,8 @@ theorem Term.LevelEquiv.subst₀ {k : Nat} {Γ Δ : Scope} {σ₁ σ₂ : Subst�
       (hg.subst₀ (Subst₀.LevelEquiv.liftN _ hσ))
   | .coind D qs ps hl has hu hv hAs ht hgs =>
     .coind D qs ps hl (has.subst₀ hσ) (hu.subst₀ hσ) (hv.subst₀ hσ)
-      (hAs.subst₀ (Subst₀.LevelEquiv.liftN _ hσ)) (ht.subst₀ hσ) (hgs.subst₀ hσ)
+      (hAs.subst₀ (Subst₀.LevelEquiv.liftN 2 (Subst₀.LevelEquiv.liftN _ hσ)))
+        (ht.subst₀ hσ) (hgs.subst₀ hσ)
 
 theorem Args.LevelEquiv.subst₀ {k : Nat} {Γ Δ : Scope} {ps : List Parameter}
     {σ₁ σ₂ : Subst₀ k Γ Δ} (hσ : Subst₀.LevelEquiv σ₁ σ₂) {ts₁ ts₂ : Args k Δ ps} :
@@ -382,14 +380,16 @@ theorem Motives.LevelEquiv.subst₀ {k : Nat} {Γ Δ : Scope} {σ₁ σ₂ : Sub
     (hσ : Subst₀.LevelEquiv σ₁ σ₂) {Cs₁ Cs₂ : Motives k Δ} :
     Motives.LevelEquiv Cs₁ Cs₂ → Motives.LevelEquiv (Cs₁.subst₀ σ₁) (Cs₂.subst₀ σ₂)
   | .nil => .nil
-  | .cons h hs => .cons (h.subst₀ (Subst₀.LevelEquiv.liftN _ hσ)) (hs.subst₀ hσ)
+  | .cons h hs =>
+    .cons (h.subst₀ (Subst₀.LevelEquiv.liftN 1 (Subst₀.LevelEquiv.liftN _ hσ))) (hs.subst₀ hσ)
 
 theorem Branches.LevelEquiv.subst₀ {k : Nat} {Γ Δ : Scope} {σ₁ σ₂ : Subst₀ k Γ Δ}
     (hσ : Subst₀.LevelEquiv σ₁ σ₂) {us₁ us₂ : Branches k Δ} :
     Branches.LevelEquiv us₁ us₂ → Branches.LevelEquiv (us₁.subst₀ σ₁) (us₂.subst₀ σ₂)
   | .nil => .nil
   | .cons h hs =>
-    .cons (h.subst₀ (Subst₀.LevelEquiv.liftN _ (Subst₀.LevelEquiv.liftN _ hσ))) (hs.subst₀ hσ)
+    .cons (h.subst₀ (Subst₀.LevelEquiv.liftN _ (Subst₀.LevelEquiv.liftN _
+      (Subst₀.LevelEquiv.liftN _ hσ)))) (hs.subst₀ hσ)
 
 theorem Telescope.LevelEquiv.subst₀ {k : Nat} {Γ Δ : Scope} {ps : List Parameter}
     {σ₁ σ₂ : Subst₀ k Γ Δ} (hσ : Subst₀.LevelEquiv σ₁ σ₂) {Θ₁ Θ₂ : Telescope k Δ ps} :
@@ -498,7 +498,8 @@ theorem Term.LevelEquiv.subst {k : Nat} {Γ Δ : Scope} {θ₁ θ₂ : Subst k �
       (hg.subst (Subst.LevelEquiv.liftN _ hθ))
   | .coind D qs ps hl has hu hv hAs ht hgs =>
     .coind D qs ps hl (has.subst hθ) (hu.subst hθ) (hv.subst hθ)
-      (hAs.subst (Subst.LevelEquiv.liftN _ hθ)) (ht.subst hθ) (hgs.subst hθ)
+      (hAs.subst (Subst.LevelEquiv.liftN 2 (Subst.LevelEquiv.liftN _ hθ)))
+        (ht.subst hθ) (hgs.subst hθ)
 
 theorem Args.LevelEquiv.subst {k : Nat} {Γ Δ : Scope} {ps : List Parameter} {θ₁ θ₂ : Subst k Γ Δ}
     (hθ : Subst.LevelEquiv θ₁ θ₂) {ts₁ ts₂ : Args k Δ ps} :
@@ -522,14 +523,16 @@ theorem Motives.LevelEquiv.subst {k : Nat} {Γ Δ : Scope} {θ₁ θ₂ : Subst 
     (hθ : Subst.LevelEquiv θ₁ θ₂) {Cs₁ Cs₂ : Motives k Δ} :
     Motives.LevelEquiv Cs₁ Cs₂ → Motives.LevelEquiv (Cs₁.subst θ₁) (Cs₂.subst θ₂)
   | .nil => .nil
-  | .cons h hs => .cons (h.subst (Subst.LevelEquiv.liftN _ hθ)) (hs.subst hθ)
+  | .cons h hs =>
+    .cons (h.subst (Subst.LevelEquiv.liftN 1 (Subst.LevelEquiv.liftN _ hθ))) (hs.subst hθ)
 
 theorem Branches.LevelEquiv.subst {k : Nat} {Γ Δ : Scope} {θ₁ θ₂ : Subst k Γ Δ}
     (hθ : Subst.LevelEquiv θ₁ θ₂) {us₁ us₂ : Branches k Δ} :
     Branches.LevelEquiv us₁ us₂ → Branches.LevelEquiv (us₁.subst θ₁) (us₂.subst θ₂)
   | .nil => .nil
   | .cons h hs =>
-    .cons (h.subst (Subst.LevelEquiv.liftN _ (Subst.LevelEquiv.liftN _ hθ))) (hs.subst hθ)
+    .cons (h.subst (Subst.LevelEquiv.liftN _ (Subst.LevelEquiv.liftN _
+      (Subst.LevelEquiv.liftN _ hθ)))) (hs.subst hθ)
 
 theorem Telescope.LevelEquiv.subst {k : Nat} {Γ Δ : Scope} {ps : List Parameter}
     {θ₁ θ₂ : Subst k Γ Δ} (hθ : Subst.LevelEquiv θ₁ θ₂) {Θ₁ Θ₂ : Telescope k Δ ps} :
@@ -573,4 +576,54 @@ theorem Constructor.fieldsAt_levelEquiv {j g k k' : Nat} {Γ Δ : Scope} (c : Co
     (hls : ∀ i, ls₁ i ≈ ls₂ i) (has : InstanceArgs.LevelEquiv as₁ as₂) :
     Telescope.LevelEquiv (c.fieldsAt I ls₁ as₁) (c.fieldsAt I ls₂ as₂) :=
   (Telescope.substLevels_levelEquiv hls _).subst has.toSubst
+
+/-! ## Parameters That Vary
+
+The uniform arguments and the arguments that vary of two instances equal up to their levels are
+equal up to their levels. -/
+
+theorem InstanceArgs.LevelEquiv.split {k : Nat} {Γ : Scope} : {Δ : Scope} → (n : Nat) →
+    {as₁ as₂ : InstanceArgs k Γ (Δ.extend n)} → InstanceArgs.LevelEquiv as₁ as₂ →
+      InstanceArgs.LevelEquiv (as₁.split n).1 (as₂.split n).1 ∧
+        Args.LevelEquiv (as₁.split n).2 (as₂.split n).2
+  | _, 0, _, _, h => ⟨h, .nil⟩
+  | Δ, n + 1, as₁, as₂, h => by
+    have ih := InstanceArgs.LevelEquiv.split (Δ := .var :: Δ) n h
+    rw [InstanceArgs.split, InstanceArgs.split]
+    generalize InstanceArgs.split (Δ := .var :: Δ) n as₁ = p₁ at ih ⊢
+    generalize InstanceArgs.split (Δ := .var :: Δ) n as₂ = p₂ at ih ⊢
+    obtain ⟨as₁', bs₁⟩ := p₁
+    obtain ⟨as₂', bs₂⟩ := p₂
+    obtain ⟨h₁, h₂⟩ := ih
+    cases h₁ with
+    | snoc ha hB => exact ⟨ha, .cons hB h₂⟩
+
+theorem InstanceArgs.LevelEquiv.withVarying {k : Nat} {Γ : Scope} : {Δ : Scope} → {n : Nat} →
+    {as₁ as₂ : InstanceArgs k Γ Δ} → {bs₁ bs₂ : Args k Γ (List.replicate n ⟨.zero, .zero⟩)} →
+      InstanceArgs.LevelEquiv as₁ as₂ → Args.LevelEquiv bs₁ bs₂ →
+        InstanceArgs.LevelEquiv (as₁.withVarying bs₁) (as₂.withVarying bs₂)
+  | _, 0, _, _, .nil, .nil, h, .nil => h
+  | Δ, _ + 1, _, _, .cons _ _, .cons _ _, h, .cons hB hbs =>
+    InstanceArgs.LevelEquiv.withVarying (Δ := .var :: Δ) (.snoc (e := .var) h hB) hbs
+
+theorem InstanceArgs.LevelEquiv.boundVarying {k : Nat} {Γ Δ : Scope} (n : Nat)
+    {as₁ as₂ : InstanceArgs k Γ (Δ.extend n)} (h : InstanceArgs.LevelEquiv as₁ as₂) :
+    InstanceArgs.LevelEquiv (as₁.boundVarying n) (as₂.boundVarying n) :=
+  ((h.split n).1.rename _).withVarying (Args.LevelEquiv.refl _)
+
+theorem InstanceArgs.LevelEquiv.varyingTerms {k : Nat} {Γ : Scope} : {Δ : Scope} → (n : Nat) →
+    {as₁ as₂ : InstanceArgs k Γ Δ} → {ts₁ ts₂ : Terms k Γ} → InstanceArgs.LevelEquiv as₁ as₂ →
+      Terms.LevelEquiv ts₁ ts₂ →
+        Terms.LevelEquiv (as₁.varyingTerms n ts₁) (as₂.varyingTerms n ts₂)
+  | _, 0, _, _, _, _, _, hts => hts
+  | _, _ + 1, _, _, _, _, .nil, hts => hts
+  | _, n + 1, _, _, _, _, .snoc (e := .var) ha hB, hts =>
+    InstanceArgs.LevelEquiv.varyingTerms n ha (.cons hB hts)
+  | _, _ + 1, _, _, _, _, .snoc (e := .secondOrder _ _) _ _, hts => hts
+
+theorem Term.LevelEquiv.motiveAt {k : Nat} {Γ : Scope} {ps : List Parameter}
+    {C₁ C₂ : Term k ((Γ.extend ps.length).extend 1)} {bs₁ bs₂ : Args k Γ ps} {t₁ t₂ : Term k Γ}
+    (hC : Term.LevelEquiv C₁ C₂) (hbs : Args.LevelEquiv bs₁ bs₂) (ht : Term.LevelEquiv t₁ t₂) :
+    Term.LevelEquiv (C₁.motiveAt bs₁ t₁) (C₂.motiveAt bs₂ t₂) :=
+  (hC.subst₀ (Subst₀.LevelEquiv.single (ht.rename _))).instantiate hbs
 end Sic.Core

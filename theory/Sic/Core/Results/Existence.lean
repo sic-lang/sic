@@ -7,7 +7,6 @@ import Sic.Core.Lifting.Functionality
 import Sic.Core.Lifting.Observations
 import Sic.Core.Results.Substitution
 import Sic.Core.Syntax.Signature
-import Sic.Core.Syntax.Terms
 
 /-!
 # Existence of the Recursive Results
@@ -39,7 +38,32 @@ namespace Sic.Core
 
 open Sic.Grading
 
-variable {k : Nat} {sig sig₁ : Signature} {v : Lifting.Variables}
+variable {k : Nat} {sig sig₁ : Signature} {v : Lifting.Variables} {nv : Nat}
+
+/-! ## Liftings Over Parameters That Vary
+
+The results of the terms of a block are over as many parameters that vary as the motives that the
+lifting gives the types of the block, which its lifts and its substitutions keep. -/
+
+theorem Lifting.Varying.liftN {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {n : Nat} (h : ρ.Varying n)
+    (m : Nat) : (ρ.liftN m).Varying n := by
+  intro D b hb
+  rw [Lifting.liftN_block] at hb
+  obtain ⟨b₀, hb₀, rfl⟩ := Option.map_eq_some_iff.1 hb
+  exact h D b₀ hb₀
+
+theorem Lifting.Varying.of_substitutes {Γ' Γ Δ' Δ : Scope} {θ : Subst k Γ Δ} {θ' : Subst k Γ' Δ'}
+    {ρ : Lifting k Δ' Δ} {ρ' : Lifting k Γ' Γ} {n : Nat} (hs : Lifting.Substitutes θ θ' ρ ρ')
+    (h : ρ'.Varying n) : ρ.Varying n :=
+  fun D b hb => h D _ ((hs.block D).trans (by rw [hb]; rfl))
+
+theorem Lifting.ofMotives_varying {Γ Δ : Scope} (names : List Name) (qs : List Quality)
+    (ls : List (Level k)) (ps : List Grade) {n : Nat}
+    (Θ : Telescope k Γ (List.replicate n ⟨.zero, .zero⟩)) (as : InstanceArgs k Γ (Δ.extend n))
+    (l : Level k) (χ : Grade) (Cs : Motives k Γ) :
+    (Lifting.ofMotives names qs ls ps Θ as l χ Cs).Varying n := fun _ _ hb => by
+  obtain ⟨-, -, -, rfl⟩ := Lifting.ofMotives_block_inv hb
+  rfl
 
 /-! ## Types Whose Terms Have Results
 
@@ -52,7 +76,10 @@ The binder `n` stands for `λ`. -/
 def Term.HasResult (sig : Signature) (v : Lifting.Variables) {Γ' Γ : Scope} (ρ : Lifting k Γ' Γ)
     (n : Nest Name) (A : Term k Γ) : Prop :=
   ∀ (Γ₂ : Scope) (θ : Subst k Γ₂ Γ) (θ' : Subst k Γ₂ Γ') (ρ₂ : Lifting k Γ₂ Γ₂),
-    Lifting.Substitutes θ θ' ρ ρ₂ → ∀ (φ : Name → Term k (.var :: Γ₂)) (t : Term k Γ₂),
+    Lifting.Substitutes θ θ' ρ ρ₂ → ∀ {nv : Nat}, ρ₂.Varying nv →
+      ∀ (φ : Name → Term k
+        ((Γ₂.extend (List.replicate nv (⟨.zero, .zero⟩ : Parameter)).length).extend 1))
+          (t : Term k Γ₂),
       ∃ e, Term.NestedResult sig v ρ₂ φ n (A.subst θ) t e
 
 namespace Term.HasResult
@@ -62,15 +89,15 @@ variable {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {n : Nest Name}
 theorem subst {A : Term k Γ} (h : Term.HasResult sig v ρ n A) {Δ' Δ : Scope} {θ : Subst k Δ Γ}
     {θ' : Subst k Δ' Γ'} {ρ' : Lifting k Δ' Δ} (hs : Lifting.Substitutes θ θ' ρ ρ') :
     Term.HasResult sig v ρ' n (A.subst θ) := by
-  intro Γ₂ θ₂ θ₂' ρ₂ hs₂ φ t
-  obtain ⟨e, he⟩ := h _ _ _ _ (hs.comp hs₂) φ t
+  intro Γ₂ θ₂ θ₂' ρ₂ hs₂ _ hv φ t
+  obtain ⟨e, he⟩ := h _ _ _ _ (hs.comp hs₂) hv φ t
   rw [← Term.subst_subst_of (fun _ => rfl) A] at he
   exact ⟨e, he⟩
 
 theorem of_weaken {e : Scope.Entry} {A : Term k Γ}
     (h : Term.HasResult sig v (ρ.weaken (e := e)) n A) : Term.HasResult sig v ρ n A := by
-  intro Γ₂ θ θ' ρ₂ hs φ t
-  exact h _ _ _ _ (hs.ofSnoc (.sort ⟨.prop, .zero⟩)) φ t
+  intro Γ₂ θ θ' ρ₂ hs _ hv φ t
+  exact h _ _ _ _ (hs.ofSnoc (.sort ⟨.prop, .zero⟩)) hv φ t
 
 theorem lift (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none) {e : Scope.Entry} (m : Nat)
     {A : Term k (Γ.extend m)} (h : Term.HasResult sig v (ρ.liftN m) n A) :
@@ -198,7 +225,10 @@ def Signature.LiftingsHaveResults (sig₁ sig : Signature) : Prop :=
       (∀ E, n ≠ .direct E) → Instance.AsMany decl.sorts decl.grades qs ps →
       ls.length = decl.levels → InstanceArgs.Lifts sig v ρ n.args as S ms as' → S ≠ [] →
       Subst.HasResults sig v as.toSubst ρ (Nesting.ofArgs n.args) →
-      ∀ (φ : Name → Term k (.var :: Γ)) (t : Term k Γ),
+      ∀ {nv : Nat}, ρ.Varying nv →
+        ∀ (φ : Name →
+            Term k ((Γ.extend (List.replicate nv (⟨.zero, .zero⟩ : Parameter)).length).extend 1))
+          (t : Term k Γ),
         ∃ e, Term.NestedResult sig v ρ φ n (.inst D qs ls ps as) t e
 
 /-! ## Results of a Type Lifted by a Declaration
@@ -227,12 +257,12 @@ theorem Term.Lifts.hasResult_instantiate
   | _, _, _, _, _, _, _, _, .block _, hn, _, _, _, _, _, _, _, _ => nomatch hn
   | _, _, _, _, _, _, _, _, .inst h hD _ hqp hl has hS hL _, hn, _, _, _, _, _, _, hI, ho => by
     subst hn
-    intro Γ₂ w w' ρ₂ hs φ t
+    intro Γ₂ w w' ρ₂ hs _ hv φ t
     have has' := ((has.ofTypeDeclarations hsub).instantiate rfl hI).ofArgs_args.subst hs
     have ho' := ((has.hasResults_instantiate hsub hM rfl hI ho).ofArgs_args).substArgs hs
     simp only [Term.subst]
     exact hM _ v (hsub _ h) hD hL hs.motive' (fun E => Nest.ofArgs_ne_direct _ E) hqp hl has' hS
-      ho' φ t
+      ho' hv φ t
 
 theorem InstanceArgs.Lifts.hasResults_instantiate
     (hsub : ∀ decl, Entry.typeDeclaration decl ∈ sig₁ → Entry.typeDeclaration decl ∈ sig)
@@ -282,17 +312,18 @@ theorem Term.Lifts.hasResult (hM : Signature.LiftingsHaveResults sig sig) :
   | _, _, _, _, _, _, _, _, .var hx _ => by
     intro Γ₂ θ θ' ρ₂ hs
     exact nomatch (hs.motive _).symm.trans hx
-  | _, _, _, _, _, _, _, _, .block (b := b) hD => by
-    intro Γ₂ θ θ' ρ₂ hs φ t
+  | _, _, _, _, _, _, _, _, .block (D := D) (b := b) hD => by
+    intro Γ₂ θ θ' ρ₂ hs nv hv φ t
+    obtain rfl := hv D _ ((hs.block D).trans (by rw [hD]; rfl))
     rw [Term.subst]
     refine ⟨_, Term.NestedResult.block (b := b.subst θ θ') ?_⟩
     rw [hs.block, hD]
     rfl
   | _, _, _, _, _, _, _, _, .inst h hD hn hqp hl has hS hL _ => by
-    intro Γ₂ θ θ' ρ₂ hs φ t
+    intro Γ₂ θ θ' ρ₂ hs _ hv φ t
     rw [Term.subst]
     exact hM _ v h hD hL hs.motive' hn hqp hl (has.subst hs) hS
-      ((has.hasResults hM).substArgs hs) φ t
+      ((has.hasResults hM).substArgs hs) hv φ t
 
 theorem InstanceArgs.Lifts.hasResults (hM : Signature.LiftingsHaveResults sig sig) :
     {Γ' Γ : Scope} → {ρ : Lifting k Γ' Γ} → {ns : List (Nest Name)} → {Δ : Scope} →
@@ -339,8 +370,10 @@ theorem TypeDeclaration.Lifts.hasResult (hsig : sig.Distinct)
     (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
     (hl : ls.length = decl.levels)
     (has : InstanceArgs.Lifts sig v ρ n.args as S ms as') (hS : S ≠ [])
-    (ho : Subst.HasResults sig v as.toSubst ρ (Nesting.ofArgs n.args))
-    (φ : Name → Term k (.var :: Γ)) (t : Term k Γ) :
+    (ho : Subst.HasResults sig v as.toSubst ρ (Nesting.ofArgs n.args)) (hv : ρ.Varying nv)
+    (φ : Name → Term k
+      ((Γ.extend (List.replicate nv (⟨.zero, .zero⟩ : Parameter)).length).extend 1))
+        (t : Term k Γ) :
     ∃ e, Term.NestedResult sig v ρ φ n (.inst D qs ls ps as) t e := by
   obtain ⟨T, hT, hn', hb⟩ := id hLd
   have hTs : sig.HasCodataType D decl T := ⟨hdecl, hT, hn'⟩
@@ -361,7 +394,7 @@ theorem TypeDeclaration.Lifts.hasResult (hsig : sig.Distinct)
           (g : Term k (Γ.extend ps₁.length)),
           b = ⟨0, 0, ps₁.length, g⟩ ∧
           Term.NestedResult sig v (ρ.liftN ps₁.length)
-            (fun E => (φ E).rename (Ren.lift (Ren.weakenN ps₁.length)))
+            (fun E => (φ E).rename (Ren.liftN 1 (Ren.liftN _ (Ren.weakenN ps₁.length))))
             (B.nest (fun _ => none)
               (Nesting.liftN ps₁.length (hd.nesting (Nesting.ofArgs n.args))))
             ((B.substLevels (ls.getFin hl)).subst
@@ -381,7 +414,8 @@ theorem TypeDeclaration.Lifts.hasResult (hsig : sig.Distinct)
       ((ho.snocTerm t).liftN ps₁.length hρ)
     rw [hnest, hA] at hres
     obtain ⟨g, hg⟩ := hres _ _ _ _ (Lifting.Substitutes.refl (hI.liftN ps₁.length).motive')
-      (fun E => (φ E).rename (Ren.lift (Ren.weakenN ps₁.length)))
+      (hv.liftN ps₁.length)
+        (fun E => (φ E).rename (Ren.liftN 1 (Ren.liftN _ (Ren.weakenN ps₁.length))))
       (t.observation D qs ls ps as ns[i] ps₁)
     rw [Term.subst_id_of (fun _ => rfl)] at hg
     refine ⟨⟨0, 0, ps₁.length, g⟩, fun d hd'' => ?_⟩
@@ -400,7 +434,7 @@ theorem TypeDeclaration.Lifts.hasResult (hsig : sig.Distinct)
       (motive := fun {_ _ _ ps₂ _ _ B₂ _} h => ∀ g' : Term k (Γ.extend ps₂.length),
         gs.get i = some ⟨0, 0, ps₂.length, g'⟩ →
           Term.NestedResult sig v (ρ.liftN ps₂.length)
-            (fun E => (φ E).rename (Ren.lift (Ren.weakenN ps₂.length)))
+            (fun E => (φ E).rename (Ren.liftN 1 (Ren.liftN _ (Ren.weakenN ps₂.length))))
             (B₂.nest (fun _ => none)
               (Nesting.liftN ps₂.length (h.nesting (Nesting.ofArgs n.args))))
             ((B₂.substLevels (ls.getFin hl)).subst
@@ -423,13 +457,13 @@ theorem Signature.LiftsInOrder.liftingsHaveResults (hsig : sig.Distinct)
     have ih := Signature.LiftsInOrder.liftingsHaveResults hsig hord sig₁ (pre ++ [e])
       (by rw [List.append_assoc]; exact he)
     intro k v decl D S ns body hdecl hD hL Γ ρ hρ n qs ls ls' ps as Δ' as' hn hqp hl has hS ho
-      φ t
+      _ hv φ t
     rcases List.mem_cons.1 hL with heq | hL'
     · subst heq
       exact (hord pre sig₁ decl D S ns body he hdecl hD).2.hasResult hsig
         (fun _ h => he ▸ List.mem_append_right pre (List.mem_cons_of_mem _ h)) ih hdecl
-        (he ▸ List.mem_append_right pre List.mem_cons_self) hρ hn hqp hl has hS ho φ t
-    · exact ih _ v hdecl hD hL' hρ hn hqp hl has hS ho φ t
+        (he ▸ List.mem_append_right pre List.mem_cons_self) hρ hn hqp hl has hS ho hv φ t
+    · exact ih _ v hdecl hD hL' hρ hn hqp hl has hS ho hv φ t
 
 /-! ## Existence
 
@@ -439,10 +473,13 @@ when the types of these results do. -/
 theorem Term.Lifts.exists_nestedResult (hsig : sig.Distinct) (hord : sig.LiftsInOrder)
     {Γ : Scope} {ρ : Lifting k Γ Γ} (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none) {n : Nest Name}
     {u A A' : Term k Γ} {m : Lifting.Result k} (h : Term.Lifts sig v ρ n u A A' m)
-    (φ : Name → Term k (.var :: Γ)) (t : Term k Γ) :
+    (hv : ρ.Varying nv)
+      (φ : Name → Term k
+        ((Γ.extend (List.replicate nv (⟨.zero, .zero⟩ : Parameter)).length).extend 1))
+          (t : Term k Γ) :
     ∃ e, Term.NestedResult sig v ρ φ n A t e := by
   obtain ⟨e, he⟩ := h.hasResult (hord.liftingsHaveResults hsig sig [] rfl) _ _ _ _
-    (Lifting.Substitutes.refl hρ) φ t
+    (Lifting.Substitutes.refl hρ) hv φ t
   rw [Term.subst_id_of (fun _ => rfl)] at he
   exact ⟨e, he⟩
 
@@ -451,21 +488,24 @@ theorem Terms.ResultTypes.exists_resultTerms (hM : Signature.LiftingsHaveResults
       {As xs : Terms k Δ} → {ps' : List Parameter} → {R : Telescope k Δ' ps'} → {πs : List Grade} →
       Terms.ResultTypes sig v ρ ns ps As xs R πs →
       ∀ {Γ : Scope} {θ : Subst k Γ Δ} {θ' : Subst k Γ Δ'} {ρ₂ : Lifting k Γ Γ},
-        Lifting.Substitutes θ θ' ρ ρ₂ → ∀ φ : Name → Term k (.var :: Γ),
+        Lifting.Substitutes θ θ' ρ ρ₂ → ρ₂.Varying nv → ∀ φ : Name →
+          Term k ((Γ.extend (List.replicate nv (⟨.zero, .zero⟩ : Parameter)).length).extend 1),
           ∃ (ps'' : List Parameter) (rs : Args k Γ ps''),
             Terms.ResultTerms sig v ρ₂ φ ns ps (As.subst θ) (xs.subst θ) rs
-  | _, _, _, _, _, _, _, _, _, _, .nil, _, _, _, _, _, _ => ⟨[], .nil, .nil⟩
-  | _, _, _, _, _, _, _, _, _, _, .plain h, _, _, _, _, hs, φ => by
-    obtain ⟨_, rs, hr⟩ := h.exists_resultTerms hM hs φ
+  | _, _, _, _, _, _, _, _, _, _, .nil, _, _, _, _, _, _, _ => ⟨[], .nil, .nil⟩
+  | _, _, _, _, _, _, _, _, _, _, .plain h, _, _, _, _, hs, hv, φ => by
+    obtain ⟨_, rs, hr⟩ := h.exists_resultTerms hM hs hv φ
     rw [Terms.subst, Terms.subst]
     exact ⟨_, rs, .plain hr⟩
-  | _, _, _, _, _, _, _, _, _, _, .recursive _ h, _, _, _, _, hs, φ => by
-    obtain ⟨_, rs, hr⟩ := h.exists_resultTerms hM (hs.ofSnoc (.sort ⟨.prop, .zero⟩)) φ
+  | _, _, _, _, _, _, _, _, _, _, .recursive (D := D) (b := b) hD h, _, _, _, _, hs, hv, φ => by
+    obtain ⟨_, rs, hr⟩ := h.exists_resultTerms hM (hs.ofSnoc (.sort ⟨.prop, .zero⟩)) hv φ
+    have hb : b.varying = nv := hv.of_substitutes hs D b hD
+    subst hb
     rw [Terms.subst, Terms.subst]
     exact ⟨_, .cons _ rs, .recursive hr⟩
-  | _, _, _, _, _, _, _, _, _, _, .nested (x := x) hA h, _, θ, _, _, hs, φ => by
-    obtain ⟨_, rs, hr⟩ := h.exists_resultTerms hM (hs.ofSnoc (.sort ⟨.prop, .zero⟩)) φ
-    obtain ⟨e, he⟩ := hA.hasResult hM _ _ _ _ hs φ (x.subst θ)
+  | _, _, _, _, _, _, _, _, _, _, .nested (x := x) hA h, _, θ, _, _, hs, hv, φ => by
+    obtain ⟨_, rs, hr⟩ := h.exists_resultTerms hM (hs.ofSnoc (.sort ⟨.prop, .zero⟩)) hv φ
+    obtain ⟨e, he⟩ := hA.hasResult hM _ _ _ _ hs hv φ (x.subst θ)
     rw [Terms.subst, Terms.subst]
     exact ⟨_, .cons e rs, .nested he hr⟩
 
@@ -490,11 +530,13 @@ theorem Telescope.exists_resultTerms (hsig : sig.Distinct) (hord : sig.LiftsInOr
     (hid : ∀ {a} (x : Var Γ a), ρ.ren x = x) {ns : List (Nest Name)} {ps ps' : List Parameter}
     {Θ : Telescope k Γ ps} {R : Telescope k (Γ.extend ps.length) ps'} {πs : List Grade}
     (h : Terms.ResultTypes sig v (ρ.liftN ps.length) ns ps Θ.types (Args.bound (Γ := Γ) ps).terms
-      R πs)
-    (φ : Name → Term k (.var :: Γ)) (ts : Args k Γ ps) :
+      R πs) (hv : ρ.Varying nv)
+    (φ : Name → Term k
+      ((Γ.extend (List.replicate nv (⟨.zero, .zero⟩ : Parameter)).length).extend 1))
+        (ts : Args k Γ ps) :
     ∃ rs : Args k Γ ps', Terms.ResultTerms sig v ρ φ ns ps (Θ.typesAt ts) ts.terms rs := by
   obtain ⟨ps'', rs, hr⟩ := Terms.ResultTypes.exists_resultTerms
-    (hord.liftingsHaveResults hsig sig [] rfl) h (Lifting.Substitutes.args hρ hid ts) φ
+    (hord.liftingsHaveResults hsig sig [] rfl) h (Lifting.Substitutes.args hρ hid ts) hv φ
   rw [← Terms.subst₀_eq_subst, ← Terms.subst₀_eq_subst, Telescope.types_toSubst₀,
     ← Args.terms_subst₀, Args.bound_toSubst₀] at hr
   obtain rfl : ps'' = ps' := hr.params_eq.trans h.params_eq.symm
@@ -506,9 +548,11 @@ theorem Constructor.ResultTypes.exists_resultTerms (hsig : sig.Distinct)
     {ρ : Lifting k Γ Γ} (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none)
     (hid : ∀ {a} (x : Var Γ a), ρ.ren x = x) {ps' : List Parameter}
     {R : Telescope k (Γ.extend (c.params I).length) ps'} {πs : List Grade}
-    (h : Constructor.ResultTypes sig v c I names ls as ρ R πs) (φ : Name → Term k (.var :: Γ))
+    (h : Constructor.ResultTypes sig v c I names ls as ρ R πs) (hv : ρ.Varying nv)
+    (φ : Name → Term k
+      ((Γ.extend (List.replicate nv (⟨.zero, .zero⟩ : Parameter)).length).extend 1))
     (ts : Args k Γ (c.params I)) :
     ∃ rs : Args k Γ ps', Constructor.ResultTerms sig v c I names ls as ρ φ ts rs :=
-  Telescope.exists_resultTerms hsig hord hρ hid h φ ts
+  Telescope.exists_resultTerms hsig hord hρ hid h hv φ ts
 
 end Sic.Core

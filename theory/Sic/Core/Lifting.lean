@@ -103,10 +103,16 @@ def Lifting.Result.grades (ms : List (Lifting.Result k)) : List Grade :=
 
 /-- The motive of a type of a block, in a lifting of the scope `Γ` in the scope `Γ'`. -/
 structure Lifting.BlockMotive (k : Nat) (Γ' Γ : Scope) where
-  /-- The instance `T` of the type of the block. -/
-  type : Term k Γ
-  /-- The motive `z. C`, over a term of the instance. -/
-  motive : Term k (.var :: Γ')
+  /-- The number of the parameters that vary of the block. -/
+  varying : Nat
+  /-- The parameters that vary `Δ_nu`, at the uniform arguments of the instances of the block. -/
+  telescope : Telescope k Γ (List.replicate varying ⟨.zero, .zero⟩)
+  /-- The instance `T` of the type of the block, at the new variables of the parameters that vary.
+  -/
+  type : Term k (Γ.extend (List.replicate varying (⟨.zero, .zero⟩ : Parameter)).length)
+  /-- The motive `(x̄, z). C`, over the parameters that vary and a term of the instance. -/
+  motive : Term k ((Γ'.extend
+      (List.replicate varying (⟨.zero, .zero⟩ : Parameter)).length).extend 1)
   /-- The level of the sort of the motive. -/
   level : Level k
   /-- The ownership `χ` of the results of the recursor, which the motive is the type of. -/
@@ -115,12 +121,14 @@ structure Lifting.BlockMotive (k : Nat) (Γ' Γ : Scope) where
 /-- The motive `b` of a type of a block in the scope `Γ'` extended by a new entry. -/
 def Lifting.BlockMotive.weaken {Γ' Γ : Scope} {e : Scope.Entry} (b : Lifting.BlockMotive k Γ' Γ) :
     Lifting.BlockMotive k (e :: Γ') Γ :=
-  ⟨b.type, b.motive.rename (Ren.lift Ren.weaken), b.level, b.ownership⟩
+  ⟨b.varying, b.telescope, b.type, b.motive.rename (Ren.liftN 1 (Ren.liftN _ Ren.weaken)), b.level,
+    b.ownership⟩
 
 /-- The motive `b` of a type of a block under a new entry of both scopes. -/
 def Lifting.BlockMotive.lift {Γ' Γ : Scope} {e : Scope.Entry} (b : Lifting.BlockMotive k Γ' Γ) :
     Lifting.BlockMotive k (e :: Γ') (e :: Γ) :=
-  ⟨b.type.rename Ren.weaken, b.motive.rename (Ren.lift Ren.weaken), b.level, b.ownership⟩
+  ⟨b.varying, b.telescope.rename Ren.weaken, b.type.rename (Ren.liftN _ Ren.weaken),
+    b.motive.rename (Ren.liftN 1 (Ren.liftN _ Ren.weaken)), b.level, b.ownership⟩
 
 /-- A lifting of the scope `Γ` in the scope `Γ'`.
 The RFC finds the variables, their motives and the types of a block by their names. -/
@@ -155,6 +163,11 @@ def weaken {Γ' Γ : Scope} {e : Scope.Entry} (ρ : Lifting k Γ' Γ) : Lifting 
   ren := fun x => .succ (ρ.ren x)
   motive := fun x => (ρ.motive x).map (Prod.map .succ id)
   block := fun D => (ρ.block D).map BlockMotive.weaken
+
+/-- The motives that the lifting `ρ` gives the types of the block are over `n` parameters that
+vary. -/
+def Varying {Γ' Γ : Scope} (ρ : Lifting k Γ' Γ) (n : Nat) : Prop :=
+  ∀ D b, ρ.block D = some b → b.varying = n
 
 end Lifting
 
@@ -429,7 +442,7 @@ def TypeDeclaration.lifting (decl : TypeDeclaration) (D : Name) (S : List Nat) (
   levels := decl.levels + S.length
   grades := decl.liftingGrades S
   constraint := fun I => decl.constraint I.lifted
-  scope := .var :: decl.scope.lifted S
+  uniformScope := .var :: decl.scope.lifted S
   params := fun I =>
     .var
       (((decl.params I.lifted).substLevels (Level.lifted S.length)).lifted S
@@ -437,6 +450,7 @@ def TypeDeclaration.lifting (decl : TypeDeclaration) (D : Name) (S : List Nat) (
       (decl.liftedInstance D S.length I.lifted
         ((InstanceArgs.identity decl.scope).rename
           (Lifting.base S (decl.liftingMotive S I) decl.scope).ren))
+  varying := 0
   sort := decl.liftingSort S
   body := .codata [decl.liftingType D S body]
 
@@ -550,14 +564,16 @@ inductive Term.Lifts (sig : Signature) (v : Lifting.Variables) :
       (hx : ρ.motive x = some (y, m)) (hts : ts.AvoidsLifted ρ) :
       Term.Lifts sig v ρ .plain u (.var x ts) (.var y ((ts.rename ρ.ren).snoc u)) m
   /-- An instance of a type of the block lifted, at a position that holds this type: the motive of
-  this type at the term, of the factor `11ᵖ`, since its recursive result runs the recursor once.
-  The position tells that the instance is the one that the motive is over, which a well-formed
-  declaration ensures, so the rule does not compare them.
+  this type at the arguments that vary of the instance and at the term, of the factor `11ᵖ`, since
+  its recursive result runs the recursor once.
+  The position tells that the uniform arguments of the instance are those that the motive is over,
+  which a well-formed declaration ensures, so the rule does not compare them.
   RFC: `\uparrow_T` -/
-  | block {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {u : Term k Γ'} {Δ : Scope} {D : Name}
-      {qs : List Quality} {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ}
-      {b : Lifting.BlockMotive k Γ' Γ} (hD : ρ.block D = some b) :
-      Term.Lifts sig v ρ (.direct D) u (.inst D qs ls ps as) (b.motive.subst₀ (Subst₀.single u))
+  | block {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {u : Term k Γ'} {D : Name} {qs : List Quality}
+      {ls : List (Level k)} {ps : List Grade} {b : Lifting.BlockMotive k Γ' Γ} {Δ : Scope}
+      {as : InstanceArgs k Γ (Δ.extend b.varying)} (hD : ρ.block D = some b) :
+      Term.Lifts sig v ρ (.direct D) u (.inst D qs ls ps as)
+        (b.motive.motiveAt ((as.varying b.varying).rename ρ.ren) u)
         ⟨b.level, .linearLinear, b.ownership⟩
   /-- An instance of a declared type of which an argument at least is lifted: the instance of the
   lifting of this type at the parameters of these arguments, at these arguments lifted and at the

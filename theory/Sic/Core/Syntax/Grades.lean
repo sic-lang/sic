@@ -1,6 +1,6 @@
 module
 
-public import Sic.Core.Syntax
+public import Sic.Core.Syntax.Terms
 public import Sic.Grading.GradeVector
 
 /-!
@@ -64,5 +64,50 @@ def _root_.Sic.Grading.GradeVector.extendGrades {Γ : Scope} (γ : GradeVector �
     (ps : List Parameter) → GradeVector (Γ.extend ps.length).length
   | [] => γ
   | _ :: ps => extendGrades (Γ := .var :: Γ) (γ ∙ q 0) (fun b => q (b + 1)) ps
+
+theorem _root_.Sic.Grading.GradeVector.extendParams_eq_extendGrades {Γ : Scope} :
+    (γ : GradeVector Γ.length) → (r : Grade) → (ps : List Parameter) →
+    γ.extendParams r ps = γ.extendGrades (fun l => r * Parameter.grades ps l) ps
+  | _, _, [] => rfl
+  | γ, r, p :: ps => by
+    rw [GradeVector.extendParams, GradeVector.extendGrades,
+      extendParams_eq_extendGrades (Γ := .var :: Γ)]
+    rfl
+
+theorem _root_.Sic.Grading.GradeVector.extendGrades_addNat {Γ : Scope} (γ : GradeVector Γ.length)
+    (g : Nat → Grade) :
+    (ps : List Parameter) → (x : Fin Γ.length) →
+      γ.extendGrades g ps ((x.addNat ps.length).cast (Scope.length_extend Γ ps.length).symm) =
+        γ x
+  | [], _ => rfl
+  | p :: ps, x => by
+    have h := extendGrades_addNat (Γ := .var :: Γ) (γ ∙ g 0) (fun l => g (l + 1)) ps
+      x.succ
+    have he : ((x.addNat (p :: ps).length).cast (Scope.length_extend Γ (p :: ps).length).symm :
+        Fin (Γ.extend (p :: ps).length).length) =
+        (x.succ.addNat ps.length).cast (Scope.length_extend (.var :: Γ) ps.length).symm :=
+      Fin.ext (by simp only [Fin.val_cast, Fin.val_addNat, Fin.val_succ, List.length_cons]; omega)
+    rw [he]
+    exact h
+
+theorem _root_.Sic.Grading.GradeVector.extendGrades_lt {Γ : Scope} (γ : GradeVector Γ.length)
+    (g : Nat → Grade) : (ps : List Parameter) → (i : Fin (Γ.extend ps.length).length) →
+      (i : Nat) < ps.length → γ.extendGrades g ps i = g (ps.length - 1 - i)
+  | [], _, h => nomatch h
+  | p :: ps, i, h => by
+    rw [GradeVector.extendGrades]
+    by_cases h₁ : (i : Nat) < ps.length
+    · rw [extendGrades_lt (Γ := .var :: Γ) _ _ ps i h₁]
+      congr 1
+      simp only [List.length_cons]
+      omega
+    · have e : i = ((⟨0, Nat.zero_lt_succ _⟩ : Fin (Scope.Entry.var :: Γ).length).addNat
+          ps.length).cast (Scope.length_extend (.var :: Γ) ps.length).symm :=
+        Fin.ext (by simp only [Fin.val_cast, Fin.val_addNat, List.length_cons] at h ⊢; omega)
+      have h₀ : (p :: ps).length - 1 - (i : Nat) = 0 := by
+        simp only [List.length_cons] at h ⊢
+        omega
+      rw [h₀, e, GradeVector.extendGrades_addNat]
+      rfl
 
 end Sic.Core

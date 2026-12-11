@@ -217,8 +217,8 @@ theorem stableUnderExtension : StableUnderExtension := by
       .propExt (hA_ih hs hw) (hB_ih hs hw) (ht_ih hs hw) (hu_ih hs hw)
   case hasType_coind =>
     refine fun h hqp hl hadm hpre has hh hA hAl hAt ht₁ ht₂ ht hΘt hgl hgs hgsB hBt hBt₂ hgt hgtB
-        hgr has_ih hAt_ih ht₁_ih ht₂_ih ht_ih hΘt_ih hBt_ih hBt₂_ih hgt_ih hgtB_ih hgr_ih =>
-      fun hs hw => ?_
+        hgr hgrB has_ih hAt_ih ht₁_ih ht₂_ih ht_ih hΘt_ih hBt_ih hBt₂_ih hgt_ih hgtB_ih hgr_ih
+        hgrB_ih => fun hs hw => ?_
     exact .coind ⟨hs h.1, h.2⟩ hqp hl hadm (fun he e he' => hs (hpre he e he'))
         (has_ih hs hw) hh hA hAl
         (fun j T' A' hj hA' => hAt_ih j T' A' hj hA' hs hw) (ht₁_ih hs hw)
@@ -234,8 +234,14 @@ theorem stableUnderExtension : StableUnderExtension := by
           hgt_ih i j T' d p q ς ps₁ Ξ Θ B ψ A' cb g hi hA' hd hcb hn he hg hs hw)
         (fun i j T' d p q ς ps₁ Ξ Θ B ψ A' cb g hi hA' hd hcb hn hne hg =>
           hgtB_ih i j T' d p q ς ps₁ Ξ Θ B ψ A' cb g hi hA' hd hcb hn hne hg hs hw)
-        (fun i j T' d p q ς ps₁ Ξ Θ B ψ A' D' j' A'' cb g hi hA' hd hcb hn hj' hA'' hg =>
-          hgr_ih i j T' d p q ς ps₁ Ξ Θ B ψ A' D' j' A'' cb g hi hA' hd hcb hn hj' hA'' hg hs hw)
+        (fun i j T' d p q ς ps₁ Ξ Θ B ψ A' D' j' A'' cb qsR lsR psR asR g hi hA' hd hcb hn hj'
+            hA'' hR he hg =>
+          hgr_ih i j T' d p q ς ps₁ Ξ Θ B ψ A' D' j' A'' cb qsR lsR psR asR g hi hA' hd hcb hn hj'
+            hA'' hR he hg hs hw)
+        (fun i j T' d p q ς ps₁ Ξ Θ B ψ A' D' j' A'' cb qsR lsR psR asR g hi hA' hd hcb hn hj'
+            hA'' hR hne hg =>
+          hgrB_ih i j T' d p q ς ps₁ Ξ Θ B ψ A' D' j' A'' cb qsR lsR psR asR g hi hA' hd hcb hn hj'
+            hA'' hR hne hg hs hw)
   case hasType_ctor =>
     exact fun h hc hqp hl hadm has _ hts has_ih hts_ih => fun hs hw =>
       .ctor ⟨hs h.1, h.2⟩ hc hqp hl hadm (has_ih hs hw) (hts_ih hs hw)
@@ -395,7 +401,8 @@ theorem stableUnderExtension : StableUnderExtension := by
     exact fun hn hA hκ hΘ hp hA_ih hΘ_ih => fun hs hw =>
       .cons hn (hA_ih hs hw) hκ (hΘ_ih hs hw) hp
   case wfFields_recursive =>
-    exact fun hD hΘ hp hΘ_ih => fun hs hw => .recursive hD (hΘ_ih hs hw) hp
+    exact fun hD hbs hΘ hp hbs_ih hΘ_ih => fun hs hw =>
+      .recursive hD (hbs_ih hs hw) (hΘ_ih hs hw) hp
   case wfFields_nested =>
     exact fun hn hA₀ hκ hq hpos hpre hΘ hp hA₀_ih hΘ_ih => fun hs hw =>
       .nested hn (hA₀_ih hs hw) hκ hq
@@ -409,8 +416,8 @@ theorem stableUnderExtension : StableUnderExtension := by
     exact fun hn hν hΘ hB hκ hp hds hΘ_ih hB_ih hds_ih => fun hs hw =>
       .nested hn hν (hΘ_ih hs hw) (hB_ih hs hw) hκ hp (hds_ih hs hw)
   case wfDestructors_recursive =>
-    exact fun hD hΘ hp hds hΘ_ih hds_ih => fun hs hw =>
-      .recursive hD (hΘ_ih hs hw) hp (hds_ih hs hw)
+    exact fun hD hΘ hbs hp hds hΘ_ih hbs_ih hds_ih => fun hs hw =>
+      .recursive hD (hΘ_ih hs hw) (hbs_ih hs hw) hp (hds_ih hs hw)
   all_goals intros; trivial
 
 end Sic.Core

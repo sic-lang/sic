@@ -1,6 +1,6 @@
 module
 
-public import Sic.Core.Erasure.Renaming
+public import Sic.Core.Erasure
 
 /-!
 # Corecursors of the Nested Results
