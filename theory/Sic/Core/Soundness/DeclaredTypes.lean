@@ -254,6 +254,56 @@ theorem TypeDeclaration.blockInstance_atLevels_subst_args (decl : TypeDeclaratio
   rw [InstanceArgs.identity_substLevels, InstanceArgs.identity_subst_toSubst]
   rfl
 
+/-- A type of the block of `decl` at the uniform arguments of `a₁` and of `a₂`, two equal closed
+arguments of its parameters, at values `ρ` of its levels, followed at each side by arguments `b₁`
+and `b₂` of the parameters that vary, equal in the parameters that vary at the uniform arguments of
+`a₁`, is at a position of the fields at `a₁` and `a₂`. -/
+theorem TypeDeclaration.positionRel_withVarying_args (decl : TypeDeclaration)
+    (I : Instance decl.sorts decl.grades) (D : Name) (ρ : Fin decl.levels → Nat)
+    {a₁ a₂ : InstanceArgs 0 [] decl.scope}
+    (has : EqSubst sig ι ((decl.params I).atLevels ρ) a₁.toSubst a₂.toSubst)
+    {b₁ b₂ : Args 0 [] decl.varyingParams}
+    (hbs : EqSubst sig ι (Context.empty.append
+      ((((decl.params I).atLevels ρ).split decl.varying).2.subst
+        (a₁.uniform decl.varying).toSubst)) b₁.toSubst b₂.toSubst) :
+    ((decl.params I).atLevels ρ).positionRel sig ι
+      (fun D => (decl.blockInstance I D (.identity decl.scope)).atLevels ρ) decl.varying
+      a₁.toSubst a₂.toSubst D
+      (((decl.blockInstance I D (.identity decl.scope)).atLevels ρ).subst
+        ((a₁.uniform decl.varying).withVarying b₁).toSubst)
+      (((decl.blockInstance I D (.identity decl.scope)).atLevels ρ).subst
+        ((a₂.uniform decl.varying).withVarying b₂).toSubst) := by
+  have hI : ∀ a : InstanceArgs 0 [] decl.scope,
+      ((decl.blockInstance I D (.identity decl.scope)).atLevels ρ).subst a.toSubst =
+        .inst D (List.ofFn I.sorts) ((List.ofFn Level.var).map (Level.subst fun i => .ofNat (ρ i)))
+          (List.ofFn I.grades) a := fun a => by
+    show Term.inst _ _ _ _ (((InstanceArgs.identity decl.scope).substLevels _).subst a.toSubst) = _
+    rw [InstanceArgs.identity_substLevels, InstanceArgs.identity_subst_toSubst]
+  have hu : ∀ a : InstanceArgs 0 [] decl.scope, ∀ b : Args 0 [] decl.varyingParams,
+      Term.UniformEquiv decl.varying
+        (((decl.blockInstance I D (.identity decl.scope)).atLevels ρ).subst a.toSubst)
+        (((decl.blockInstance I D (.identity decl.scope)).atLevels ρ).subst
+          ((a.uniform decl.varying).withVarying b).toSubst) := fun a b => by
+    rw [hI, hI]
+    exact ⟨_, D, _, _, _, _, a, _, rfl, rfl, Level.ListEquiv.refl _, by
+      rw [InstanceArgs.uniform_withVarying]
+      exact InstanceArgs.LevelEquiv.refl _⟩
+  exact ⟨⟨_, _, EqSubst.withVarying decl.varying _ (EqSubst.split_varying decl.varying _ has).1 hbs,
+    Term.LevelEquiv.refl _, Term.LevelEquiv.refl _⟩, hu _ _, hu _ _⟩
+
+/-- The parameters that vary of `decl` at the uniform arguments of `ā`, at values `ρ` of its levels
+and at a closed substitution `σ`, are those of the parameters at these values at the uniform
+arguments of `ā` at `σ`. -/
+theorem TypeDeclaration.varyingTelescope_atLevels_subst (decl : TypeDeclaration)
+    (I : Instance decl.sorts decl.grades) {Γ : Scope}
+    (as : InstanceArgs decl.levels Γ decl.scope) (ρ : Fin decl.levels → Nat) (σ : Subst 0 [] Γ) :
+    ((decl.varyingTelescope I Level.var as).atLevels ρ).subst σ =
+      (((decl.params I).atLevels ρ).split decl.varying).2.subst
+        (((as.atLevels ρ).subst σ).uniform decl.varying).toSubst := by
+  rw [Telescope.atLevels, TypeDeclaration.varyingTelescope_substLevels,
+    TypeDeclaration.varyingTelescope_subst, Context.atLevels, Context.split_substLevels]
+  rfl
+
 /-- A type of the block of `decl` at the parameters themselves `ā`, uniform, and at arguments `b̄`
 of the parameters that vary, at values `ρ` of its levels and at two equal closed substitutions of
 the scope of `ā`, is at a position of the fields when `ā` and `b̄` are equal at these
@@ -273,41 +323,53 @@ theorem TypeDeclaration.positionRel_withVarying (decl : TypeDeclaration)
       (((decl.blockInstance I D ((as.uniform decl.varying).withVarying bs)).atLevels ρ).subst σ₁)
       (((decl.blockInstance I D ((as.uniform decl.varying).withVarying bs)).atLevels ρ).subst
         σ₂) := by
-  have hI : ∀ a : InstanceArgs 0 [] decl.scope,
-      ((decl.blockInstance I D (.identity decl.scope)).atLevels ρ).subst a.toSubst =
-        .inst D (List.ofFn I.sorts) ((List.ofFn Level.var).map (Level.subst fun i => .ofNat (ρ i)))
-          (List.ofFn I.grades) a := fun a => by
-    show Term.inst _ _ _ _ (((InstanceArgs.identity decl.scope).substLevels _).subst a.toSubst) = _
-    rw [InstanceArgs.identity_substLevels, InstanceArgs.identity_subst_toSubst]
   have hB : ∀ σ : Subst 0 [] Γ,
       ((decl.blockInstance I D ((as.uniform decl.varying).withVarying bs)).atLevels ρ).subst σ =
         ((decl.blockInstance I D (.identity decl.scope)).atLevels ρ).subst
           ((((as.atLevels ρ).subst σ).uniform decl.varying).withVarying
             ((bs.atLevels ρ).subst σ)).toSubst := fun σ => by
-    rw [hI]
-    show Term.inst _ _ _ _ ((((as.uniform decl.varying).withVarying bs).substLevels _).subst σ) = _
-    rw [InstanceArgs.withVarying_substLevels, InstanceArgs.withVarying_subst, InstanceArgs.atLevels,
-      InstanceArgs.uniform_subst, InstanceArgs.uniform_substLevels]
-    rfl
-  have ht : ((decl.varyingTelescope I Level.var as).atLevels ρ).subst σ₁ =
-      (((decl.params I).atLevels ρ).split decl.varying).2.subst
-        (((as.atLevels ρ).subst σ₁).uniform decl.varying).toSubst := by
-    rw [Telescope.atLevels, TypeDeclaration.varyingTelescope_substLevels,
-      TypeDeclaration.varyingTelescope_subst, Context.atLevels, Context.split_substLevels]
-    rfl
-  rw [ht] at hbs
-  have hu : ∀ a : InstanceArgs 0 [] decl.scope, ∀ b : Args 0 [] decl.varyingParams,
-      Term.UniformEquiv decl.varying
-        (((decl.blockInstance I D (.identity decl.scope)).atLevels ρ).subst a.toSubst)
-        (((decl.blockInstance I D (.identity decl.scope)).atLevels ρ).subst
-          ((a.uniform decl.varying).withVarying b).toSubst) := fun a b => by
-    rw [hI, hI]
-    exact ⟨_, D, _, _, _, _, a, _, rfl, rfl, Level.ListEquiv.refl _, by
-      rw [InstanceArgs.uniform_withVarying]
-      exact InstanceArgs.LevelEquiv.refl _⟩
+    rw [decl.blockInstance_atLevels_subst_args]
+    simp only [InstanceArgs.atLevels, Args.atLevels, InstanceArgs.withVarying_substLevels,
+      InstanceArgs.withVarying_subst, InstanceArgs.uniform_subst, InstanceArgs.uniform_substLevels]
+  rw [decl.varyingTelescope_atLevels_subst] at hbs
   rw [hB, hB]
-  exact ⟨⟨_, _, EqSubst.withVarying decl.varying _ (EqSubst.split_varying decl.varying _ has).1 hbs,
-    Term.LevelEquiv.refl _, Term.LevelEquiv.refl _⟩, hu _ _, hu _ _⟩
+  exact decl.positionRel_withVarying_args I D ρ has hbs
+
+/-- A type of the block of `decl` at the uniform arguments of `ā` and at the new variables of the
+parameters that vary, the abstraction that `(fields_λ)` gives its type variable, at values `ρ` of
+its levels and at two equal closed substitutions of the scope of `ā` followed by equal arguments of
+the parameters that vary, is at a position of the fields when `ā` is equal at these substitutions.
+-/
+theorem TypeDeclaration.positionRel_boundVarying (decl : TypeDeclaration)
+    (I : Instance decl.sorts decl.grades) (D : Name) {Γ : Scope}
+    (as : InstanceArgs decl.levels Γ decl.scope) (ρ : Fin decl.levels → Nat)
+    {σ₁ σ₂ : Subst 0 [] Γ}
+    (has : EqSubst sig ι ((decl.params I).atLevels ρ) ((as.atLevels ρ).subst σ₁).toSubst
+      ((as.atLevels ρ).subst σ₂).toSubst)
+    {τ₁ τ₂ : Subst 0 [] (Scope.extend [] decl.varyingParams.length)}
+    (hτ : EqSubst sig ι
+      (Context.empty.append (((decl.varyingTelescope I Level.var as).atLevels ρ).subst σ₁)) τ₁ τ₂) :
+    ((decl.params I).atLevels ρ).positionRel sig ι
+      (fun D => (decl.blockInstance I D (.identity decl.scope)).atLevels ρ) decl.varying
+      ((as.atLevels ρ).subst σ₁).toSubst ((as.atLevels ρ).subst σ₂).toSubst D
+      (((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels ρ).subst
+        (Subst.append σ₁ τ₁))
+      (((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels ρ).subst
+        (Subst.append σ₂ τ₂)) := by
+  obtain ⟨b₁, rfl⟩ := Subst.exists_args _ @τ₁
+  obtain ⟨b₂, rfl⟩ := Subst.exists_args _ @τ₂
+  have hB : ∀ (σ : Subst 0 [] Γ) (b : Args 0 [] decl.varyingParams),
+      ((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels ρ).subst
+          (Subst.append σ b.toSubst) =
+        ((decl.blockInstance I D (.identity decl.scope)).atLevels ρ).subst
+          ((((as.atLevels ρ).subst σ).uniform decl.varying).withVarying b).toSubst :=
+    fun σ b => by
+      rw [decl.blockInstance_atLevels_subst_args, InstanceArgs.atLevels,
+        InstanceArgs.boundVarying_substLevels, InstanceArgs.boundVarying_subst_append]
+      rfl
+  rw [decl.varyingTelescope_atLevels_subst] at hτ
+  rw [hB, hB]
+  exact decl.positionRel_withVarying_args I D ρ has hτ
 
 section
 
@@ -350,10 +412,6 @@ theorem ValidTypeDeclaration.fieldsAtClosedLevels (hv : ValidTypeDeclaration sig
         (((decl.params hqp.inst).atLevels fun i => (ls.getFin hl i).closedValue).positionRel sig ι
           (fun D => (decl.blockInstance hqp.inst D (.identity decl.scope)).atLevels
             fun i => (ls.getFin hl i).closedValue) decl.varying a₁.toSubst a₂.toSubst)
-        (fun D => ((decl.blockInstance hqp.inst D (.identity decl.scope)).atLevels
-          fun i => (ls.getFin hl i).closedValue).subst a₁.toSubst)
-        (fun D => ((decl.blockInstance hqp.inst D (.identity decl.scope)).atLevels
-          fun i => (ls.getFin hl i).closedValue).subst a₂.toSubst)
         ((c.fields hqp.inst).nestAt decl.names)
         (((c.fields hqp.inst).atLevels
           fun i => (ls.getFin hl i).closedValue).subst a₁.toSubst)
@@ -746,23 +804,23 @@ theorem ValidEqTerm₀.runFieldRel (P : Program) {A₁ A₂ : Term 0 []} {κ₁ 
       exact ⟨w₁, w₂, _, hw₁, hw₂, hF w₁ b₁ h₁, hF w₂ b₂ h₂⟩
 
 theorem ValidEqTelescope₀.toFields {κ : Universe 0} (names : List Name)
-    (E P : IndexRel (Term 0 [])) (inst₁ inst₂ : Name → Term 0 []) :
+    (E P : IndexRel (Term 0 [])) :
     {ps : List Parameter} → {Θ₁ Θ₂ : Telescope 0 [] ps} → ValidEqTelescope₀ sig ι κ Θ₁ Θ₂ →
-      ValidEqFields₀ sig ι κ names E P inst₁ inst₂ (fun _ => .plain) Θ₁ Θ₂
+      ValidEqFields₀ sig ι κ names E P (fun _ => .plain) Θ₁ Θ₂
   | [], .nil, .nil, h => h
   | _ :: _, .cons _ _ _ _, .cons _ _ _ _, h => by
     rw [ValidEqTelescope₀] at h
     rw [ValidEqFields₀]
-    exact ⟨h.1, fun v₁ v₂ hv => ValidEqTelescope₀.toFields names E P inst₁ inst₂ (h.2 v₁ v₂ hv)⟩
+    exact ⟨h.1, fun v₁ v₂ hv => ValidEqTelescope₀.toFields names E P (h.2 v₁ v₂ hv)⟩
 
 theorem ValidEqFields₀.telRel (hd : sig.Distinct) {κ : Universe 0} {names : List Name}
-    {E P : IndexRel (Term 0 [])} {inst₁ inst₂ : Name → Term 0 []} (R₁ R₂ : Name → NestLeaf)
+    {E P : IndexRel (Term 0 [])} (R₁ R₂ : Name → NestLeaf)
     (hR : ∀ D B₁ B₂, E D B₁ B₂ → ∀ t u, R₁ D B₁ t u ↔ R₂ D B₂ t u)
     (hP : ∀ D B₁ B₂, P D B₁ B₂ → E D B₁ B₂) :
     {ps : List Parameter} → {rs : Nat → Nest Name} → {Θ₁ Θ₂ : Telescope 0 [] ps} →
       (∀ i D, rs i = .direct D → ∀ B₁ B₂, E D B₁ B₂ →
         (∃ k, B₁.IsTypeOfSort sig κ.quality k) ∧ ∃ k, B₂.IsTypeOfSort sig κ.quality k) →
-      ValidEqFields₀ sig ι κ names E P inst₁ inst₂ rs Θ₁ Θ₂ →
+      ValidEqFields₀ sig ι κ names E P rs Θ₁ Θ₂ →
       ∃ S, TelRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
           (fun i => (rs i).map R₁) Θ₁ S ∧
         TelRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
@@ -776,7 +834,7 @@ theorem ValidEqFields₀.telRel (hd : sig.Distinct) {κ : Universe 0} {names : L
             ((rs 0).map R₁) A₁ F ∧
           NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
             ((rs 0).map R₂) A₂ F) →
-        (∀ v₁ v₂, ValidEqFields₀ sig ι κ names E P inst₁ inst₂ (fun i => rs (i + 1))
+        (∀ v₁ v₂, ValidEqFields₀ sig ι κ names E P (fun i => rs (i + 1))
           (Θ₁.subst₀ (Subst₀.single v₁)) (Θ₂.subst₀ (Subst₀.single v₂))) →
         ∃ S, TelRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
             (fun i => (rs i).map R₁) (.cons q₁ p A₁ Θ₁) S ∧
@@ -859,16 +917,15 @@ theorem ValidEqTelescope₀.telRel (hd : sig.Distinct) {κ : Universe 0} {ps : L
         Θ₂ S :=
   ValidEqFields₀.telRel hd (fun _ _ _ _ => False) (fun _ _ _ _ => False)
     (fun _ _ _ _ _ _ => .rfl) (fun _ _ _ h => h) (fun _ _ h => by cases h)
-    (h.toFields [] (fun _ _ _ => False) (fun _ _ _ => False) (fun _ => .sort ⟨.type, .zero⟩)
-    (fun _ => .sort ⟨.type, .zero⟩))
+    (h.toFields [] (fun _ _ _ => False) (fun _ _ _ => False))
 
 theorem ValidEqFields₀.runTelRel (hd : sig.Distinct) (P : Program) {κ : Universe 0}
     (hs : κ.quality = .type) {names : List Name} {E P' : IndexRel (Term 0 [])}
-    {inst₁ inst₂ : Name → Term 0 []} (R₁ R₂ : Name → RunNestLeaf)
+    (R₁ R₂ : Name → RunNestLeaf)
     (hR : ∀ D B₁ B₂, E D B₁ B₂ → ∀ H t a, R₁ D B₁ H t a ↔ R₂ D B₂ H t a)
     (hP : ∀ D B₁ B₂, P' D B₁ B₂ → E D B₁ B₂) :
     {ps : List Parameter} → {rs : Nat → Nest Name} → {Θ₁ Θ₂ : Telescope 0 [] ps} →
-      ValidEqFields₀ sig ι κ names E P' inst₁ inst₂ rs Θ₁ Θ₂ →
+      ValidEqFields₀ sig ι κ names E P' rs Θ₁ Θ₂ →
       ∃ S, RunTelRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
           (fun i => (rs i).map R₁) Θ₁ S ∧
         RunTelRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
@@ -887,7 +944,7 @@ theorem ValidEqFields₀.runTelRel (hd : sig.Distinct) (P : Program) {κ : Unive
             ((rs 0).map R₁) A₁ R ∧
           RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
             ((rs 0).map R₂) A₂ R) →
-        (∀ v₁ v₂, ValidEqFields₀ sig ι κ names E P' inst₁ inst₂ (fun i => rs (i + 1))
+        (∀ v₁ v₂, ValidEqFields₀ sig ι κ names E P' (fun i => rs (i + 1))
           (Θ₁.subst₀ (Subst₀.single v₁)) (Θ₂.subst₀ (Subst₀.single v₂))) →
         ∃ S, RunTelRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
             (fun i => (rs i).map R₁) (.cons q₁ p A₁ Θ₁) S ∧
@@ -970,8 +1027,7 @@ theorem ValidEqTelescope₀.runTelRel (hd : sig.Distinct) (P : Program) {κ : Un
         S :=
   ValidEqFields₀.runTelRel hd P hs (fun _ _ _ _ _ => False) (fun _ _ _ _ _ => False)
     (fun _ _ _ _ _ _ _ => .rfl) (fun _ _ _ h => h)
-    (h.toFields [] (fun _ _ _ => False) (fun _ _ _ => False) (fun _ => .sort ⟨.type, .zero⟩)
-      (fun _ => .sort ⟨.type, .zero⟩))
+    (h.toFields [] (fun _ _ _ => False) (fun _ _ _ => False))
 
 /-- The types of the fields of a closed telescope at the positions that `nested` holds of, those
 whose nesting is that of an instance, are terms of a sort that the sort of the quality `s` at the
@@ -1004,10 +1060,10 @@ theorem Telescope.NestHeads.imp {n : Nat} {s : Quality} :
     exact ⟨fun h₀ => h.1 (hi 0 h₀), fun a ha => (h.2 a ha).imp fun i => hi (i + 1)⟩
 
 theorem ValidEqFields₀.nestHeads {κ : Universe 0} {names : List Name}
-    {E P : IndexRel (Term 0 [])} {inst₁ inst₂ : Name → Term 0 []} :
+    {E P : IndexRel (Term 0 [])} :
     {ps : List Parameter} → {rs : Nat → Nest Name} → {Θ₁ Θ₂ : Telescope 0 [] ps} →
-      ValidEqFields₀ sig ι κ names E P inst₁ inst₂ rs Θ₁ Θ₂ →
-      (∀ D ∈ names, ValidEqTerm₀ sig ι (inst₁ D) (inst₂ D) (.sort κ)) →
+      ValidEqFields₀ sig ι κ names E P rs Θ₁ Θ₂ →
+      (∀ D ∈ names, ∀ B₁ B₂, P D B₁ B₂ → ValidEqTerm₀ sig ι B₁ B₂ (.sort κ)) →
       Θ₁.NestHeads sig ι κ.level.closedValue κ.quality (fun i => ∃ νs, rs i = .inst νs)
   | [], _, .nil, .nil, _, _ => trivial
   | _ :: _, rs, .cons _ _ A₁ Θ₁, .cons _ _ A₂ Θ₂, h, hI => by
@@ -2906,10 +2962,16 @@ theorem ValidTypeDeclaration.nestHeads (hd : sig.Distinct) {decl : TypeDeclarati
       (fun i => ∃ νs, (c.fields hqp.inst).nestAt decl.names i = .inst νs)
       (((c.fields hqp.inst).atLevels
         fun i => (ls.getFin hl i).closedValue).subst as₁.toSubst) := by
-  exact (hv.fieldsAtClosedLevels hqp hl hadm has T hT c hc).nestHeads fun D hD => by
+  exact (hv.fieldsAtClosedLevels hqp hl hadm has T hT c hc).nestHeads fun D hD B₁ B₂ hP => by
     obtain ⟨T', hT', rfl⟩ := TypeDeclaration.mem_names_of_dataTypes hT hD
-    exact (ValidEqTerm₀.inst hd ⟨hdecl, hT', rfl⟩ hv hqp hl hadm has).blockInstance_atLevels_sort
-      hqp hl
+    obtain ⟨ls₁, ls₂, b₁, b₂, rfl, rfl, hls₁, hls₂, hb, -, -⟩ :=
+      decl.positionRel_inv_args hqp hl (hv.params hqp.inst hadm _) hP
+    exact ((ValidEqTerm₀.inst hd ⟨hdecl, hT', rfl⟩ hv hqp hl hadm hb).blockInstance_atLevels_sort
+      hqp hl).levelEquiv
+      ((decl.blockInstance_atLevels_subst hqp hl b₁ _).trans
+        (.inst _ _ _ hls₁ (InstanceArgs.LevelEquiv.refl _)))
+      ((decl.blockInstance_atLevels_subst hqp hl b₂ _).trans
+        (.inst _ _ _ hls₂ (InstanceArgs.LevelEquiv.refl _))) (Term.LevelEquiv.refl _)
 
 /-- The equality of the fields of a constructor at an instance of its type, given at its positions
 by relations that are, at each instance of the support of the relation between the instances, the

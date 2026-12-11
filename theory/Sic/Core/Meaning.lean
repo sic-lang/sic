@@ -420,14 +420,14 @@ inductive NestDesPos (sig : Signature) (ι : Interpretation) (E : IndexRel (Term
 end
 
 /-- `Σ ⊨ Θ₁ ≡ Θ₂ : κ` for the fields of two constructors of a block whose types are named `names`:
-the fields, whose nestings `rs` gives, are equal in the sort `κ` at the instances `inst₁ D` and
-`inst₂ D` of the types of the block.
+the fields, whose nestings `rs` gives, are equal in the sort `κ`.
 A recursive field is, at each side, an instance of a type of the block, which the relation `P`
 between the instances at the positions relates to the other.
 A nested field has the same equality at both sides whatever the relations given at its positions at
 each side, provided that they are the same at two instances that the relation `E` between the
 instances of the block relates, and holds at its positions, at each side, instances that `P` relates
-to those of the other side.
+to those of the other side, and is equal at both sides when the instances of the types of the
+block that `P` relates are equal, since it reads the types of the block at its positions only.
 The relations need not be the same at both sides, so that one of them may be empty off the support
 of `E`.
 The fields after a recursive or a nested field do not depend on it.
@@ -437,7 +437,7 @@ RFC: `{\vDash}\mathsf{fields}_{,}`
 RFC: `{\vDash}\mathsf{fields}_{\mathsf{rec}}`
 RFC: `{\vDash}\mathsf{fields}_\lambda` -/
 def ValidEqFields₀ (sig : Signature) (ι : Interpretation) (κ : Universe 0) (names : List Name)
-    (E P : IndexRel (Term 0 [])) (inst₁ inst₂ : Name → Term 0 []) :
+    (E P : IndexRel (Term 0 [])) :
     {ps : List Parameter} → (Nat → Nest Name) → Telescope 0 [] ps → Telescope 0 [] ps → Prop
   /- `(⊨fields_ε)`. -/
   | [], _, .nil, .nil => sig.Distinct
@@ -446,11 +446,11 @@ def ValidEqFields₀ (sig : Signature) (ι : Interpretation) (κ : Universe 0) (
     /- `(⊨fields_,)`. -/
     | .plain => (∃ κ₁, κ₁ ≼ κ ∧ ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁)) ∧
       ∀ v₁ v₂, ValidEqTerm₀ sig ι v₁ v₂ A₁ →
-        ValidEqFields₀ sig ι κ names E P inst₁ inst₂ (fun i => rs (i + 1))
+        ValidEqFields₀ sig ι κ names E P (fun i => rs (i + 1))
           (Θ₁.subst₀ (Subst₀.single v₁)) (Θ₂.subst₀ (Subst₀.single v₂))
     /- `(⊨fields_rec)`. -/
     | .direct D => P D A₁ A₂ ∧
-      ∀ v₁ v₂, ValidEqFields₀ sig ι κ names E P inst₁ inst₂ (fun i => rs (i + 1))
+      ∀ v₁ v₂, ValidEqFields₀ sig ι κ names E P (fun i => rs (i + 1))
         (Θ₁.subst₀ (Subst₀.single v₁)) (Θ₂.subst₀ (Subst₀.single v₂))
     /- `(⊨fields_λ)`. -/
     | .inst νs =>
@@ -466,9 +466,9 @@ def ValidEqFields₀ (sig : Signature) (ι : Interpretation) (κ : Universe 0) (
         RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
           (Nest.map Q₂ (.inst νs)) A₂ R) ∧
       NestPos sig ι P (.inst νs) (.inst νs) A₁ A₂ ∧
-      ((∀ D ∈ names, ValidEqTerm₀ sig ι (inst₁ D) (inst₂ D) (.sort κ)) →
+      ((∀ D ∈ names, ∀ B₁ B₂, P D B₁ B₂ → ValidEqTerm₀ sig ι B₁ B₂ (.sort κ)) →
         ∃ κ₁, κ₁ ≼ κ ∧ ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁)) ∧
-      ∀ v₁ v₂, ValidEqFields₀ sig ι κ names E P inst₁ inst₂ (fun i => rs (i + 1))
+      ∀ v₁ v₂, ValidEqFields₀ sig ι κ names E P (fun i => rs (i + 1))
         (Θ₁.subst₀ (Subst₀.single v₁)) (Θ₂.subst₀ (Subst₀.single v₂))
 
 /-- The relation between the closed instances of the types of a block that the instances `inst`
@@ -526,9 +526,8 @@ def ValidFieldsΓ (sig : Signature) (ι : Interpretation) {Γ Δ : Scope} {ps : 
   ValidCtx₀ sig ι ctx ∧
     ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ → ValidEqFields₀ sig ι κ names
       (params.instanceRel sig ι inst)
-      (params.positionRel sig ι inst n (as.subst σ₁).toSubst (as.subst σ₂).toSubst)
-      (fun D => (inst D).subst (as.subst σ₁).toSubst)
-      (fun D => (inst D).subst (as.subst σ₂).toSubst) rs (Θ.subst σ₁) (Θ.subst σ₂)
+      (params.positionRel sig ι inst n (as.subst σ₁).toSubst (as.subst σ₂).toSubst) rs
+      (Θ.subst σ₁) (Θ.subst σ₂)
 
 /-! ## Level Variables
 

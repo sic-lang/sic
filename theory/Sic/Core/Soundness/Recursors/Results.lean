@@ -75,11 +75,11 @@ theorem Terms.Positions.get {E : IndexRel (Term 0 [])} :
 /-- The meaning of the fields of two constructors relates the instances at the positions of their
 types at equal terms of the fields. -/
 theorem ValidEqFields₀.positions {κ : Universe 0} {names : List Name}
-    {E P : IndexRel (Term 0 [])} {inst₁ inst₂ : Name → Term 0 []} :
+    {E P : IndexRel (Term 0 [])} :
     {ps : List Parameter} → {rs : Nat → Nest Name} → (ns : List (Nest Name)) →
       {Θ₁ Θ₂ : Telescope 0 [] ps} → {ts₁ ts₂ : Args 0 [] ps} →
       (∀ i, rs i = (ns[i]?).getD .plain) →
-      ValidEqFields₀ sig ι κ names E P inst₁ inst₂ rs Θ₁ Θ₂ →
+      ValidEqFields₀ sig ι κ names E P rs Θ₁ Θ₂ →
       EqSubst sig ι (Context.empty.append Θ₁) ts₁.toSubst ts₂.toSubst →
       Terms.Positions sig ι P ns (Θ₁.typesAt ts₁) (Θ₂.typesAt ts₂)
   | [], _, ns, .nil, .nil, .nil, .nil, _, _, _ => by cases ns <;> trivial

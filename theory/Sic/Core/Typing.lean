@@ -1480,26 +1480,28 @@ inductive WfFields : Signature → (decl : TypeDeclaration) → Instance decl.so
       WfFields sig decl ι as ctx
         (.cons q p (decl.blockInstance ι D ((as.uniform decl.varying).withVarying bs))
           (Θ.rename Ren.weaken)) κ
-  /-- A first field that is nested, a type `A₀` at the types of the block in place of its type
-  variables `X̄`, one for each type of the block, in each of which `A₀` is strictly positive, and
-  the others, which do not depend on it, in the same context.
+  /-- A first field that is nested, a type `A₀` at the abstractions `x̄. D(ā_u, x̄)` of the types
+  of the block in place of its type variables `X̄`, one for each type of the block, second-order
+  variables over the parameters that vary at the uniform arguments, in each of which `A₀` is
+  strictly positive, and the others, which do not depend on it, in the same context.
   RFC: `\mathsf{fields}_\lambda` -/
   | nested {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ}
       {ps : List Parameter} {q : Grade} {p : Parameter}
-      {A₀ : Term decl.levels
-        (Γ.extend (List.replicate decl.names.length (⟨.zero, .zero⟩ : Parameter)).length)}
+      {A₀ : Term decl.levels (Γ.extendBy (.family decl.varyingParams) decl.names.length)}
       {Θ : Telescope decl.levels Γ ps} {κ₁ κ : Universe decl.levels} {νs : List (Nest Name)}
-      (hn : (A₀.instantiate (decl.blockArgs ι as)).blockNest decl.names = .inst νs)
-      (hA₀ : HasType sig (ctx.append (Telescope.sorts κ decl.names.length)) A₀ (.sort κ₁))
+      (hn : (A₀.subst (decl.blockFamilies ι as)).blockNest decl.names = .inst νs)
+      (hA₀ : HasType sig
+        (ctx.blockVariables (decl.varyingTelescope ι Level.var as) κ decl.names.length) A₀
+        (.sort κ₁))
       (hκ : κ₁ ≼ κ) (hq : κ.quality = .type)
-      (hpos : ∀ z : Var (Scope.extend []
-          (List.replicate decl.names.length (⟨.zero, .zero⟩ : Parameter)).length) .var,
-        Term.Positive (sig.PositiveIn decl) (Ren.liftN _ Ren.empty z) A₀)
+      (hpos : ∀ {e : Scope.Entry}
+        (z : Var (Scope.extendBy [] (.family decl.varyingParams) decl.names.length) e),
+        Term.Positive (sig.PositiveIn decl) (Ren.liftBy _ _ Ren.empty z) A₀)
       (hpre : sig.HasPrelude) (hΘ : WfFields sig decl ι as ctx Θ κ)
       (hp : κ₁.quality = .prop → p.usage.mode ≠ .oneOne) :
       WfFields sig decl ι as ctx
-        (.cons q p (A₀.instantiate (decl.blockArgs ι as)) (Θ.rename Ren.weaken)) κ
+        (.cons q p (A₀.subst (decl.blockFamilies ι as)) (Θ.rename Ren.weaken)) κ
 
 /--
 `Σ; Γ ⊢_{𝒟; Π} d̄ : κ`: the destructors `d̄` of a codata type of the block `decl`, at the instance

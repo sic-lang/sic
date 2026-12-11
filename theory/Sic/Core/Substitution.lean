@@ -187,30 +187,6 @@ def TypeDeclaration.blockInstance {Γ : Scope} (decl : TypeDeclaration)
     Term decl.levels Γ :=
   .inst D (List.ofFn ι.sorts) (List.ofFn Level.var) (List.ofFn ι.grades) as
 
-/-- `X̄ : κ`: the telescope of `n` type variables of the sort `κ`, which extends a context by one
-variable for each type of a block.
-A context ignores the grades and the parameters of the telescope that extends it, and nothing reads
-those of these entries: the Lean gives them the grade `00ᵖ`. -/
-def Telescope.sorts {Γ : Scope} (κ : Universe k) :
-    (n : Nat) → Telescope k Γ (List.replicate n ⟨.zero, .zero⟩)
-  | 0 => .nil
-  | n + 1 => .cons .zero ⟨.zero, .zero⟩ (.sort κ) (Telescope.sorts κ n)
-
-/-- The arguments that `f` gives for the names `names`, in order, for the telescope of as many type
-variables. -/
-def Args.ofNames {Γ : Scope} (f : Name → Term k Γ) :
-    (names : List Name) → Args k Γ (List.replicate names.length ⟨.zero, .zero⟩)
-  | [] => .nil
-  | D :: names => .cons (f D) (Args.ofNames f names)
-
-/-- `D̄ x̄_Δ`: the types of the block of the type declaration `decl`, in order, each at the instance
-`ι` of its sort and grade variables, at its level variables and at the arguments `ā`: the arguments
-of the telescope of the type variables of the block. -/
-def TypeDeclaration.blockArgs {Γ : Scope} (decl : TypeDeclaration)
-    (ι : Instance decl.sorts decl.grades) (as : InstanceArgs decl.levels Γ decl.scope) :
-    Args decl.levels Γ (List.replicate decl.names.length ⟨.zero, .zero⟩) :=
-  Args.ofNames (fun D => decl.blockInstance ι D as) decl.names
-
 theorem Term.blockName_rename {Γ Δ : Scope} (names : List Name) (α : Ren Γ Δ) :
     (A : Term k Δ) → (A.rename α).blockName names = A.blockName names
   | .var .. | .sort _ | .const .. | .inst .. | .ctor .. | .recursor .. | .obs .. | .corec ..
@@ -775,6 +751,49 @@ def TypeDeclaration.varyingTelescope {Γ : Scope} (decl : TypeDeclaration)
     (I : Instance decl.sorts decl.grades) (ls : Fin decl.levels → Level k)
     (as : InstanceArgs k Γ decl.scope) : Telescope k Γ decl.varyingParams :=
   ((((decl.params I).split decl.varying).2).substLevels ls).subst (as.uniform decl.varying).toSubst
+
+/-! ## Type Variables of a Block
+
+A nested field is a type over a type variable for each type of the block, a second-order variable
+over the parameters that vary, which the abstraction `x̄. D(ā_u, x̄)` of the type `D` replaces. -/
+
+/-- The renaming that skips `n` new entries `e`. -/
+def Ren.weakenBy {Γ : Scope} (e : Scope.Entry) : (n : Nat) → Ren (Γ.extendBy e n) Γ
+  | 0 => fun x => x
+  | n + 1 => fun x => .succ (Ren.weakenBy e n x)
+
+/-- The renaming `α` under `n` new entries `e`. -/
+def Ren.liftBy {Γ Δ : Scope} (e : Scope.Entry) :
+    (n : Nat) → Ren Γ Δ → Ren (Γ.extendBy e n) (Δ.extendBy e n)
+  | 0, α => α
+  | n + 1, α => Ren.lift (Ren.liftBy e n α)
+
+/-- `Γ, X̄ : (Θ ⊢ κ)`: the context `Γ` extended by `n` second-order variables over the telescope
+`Θ`, each of the sort `κ`, whose results own nothing. -/
+def Context.blockVariables {Γ : Scope} {ps : List Parameter} (ctx : Context k Γ)
+    (Θ : Telescope k Γ ps) (κ : Universe k) : (n : Nat) → Context k (Γ.extendBy (.family ps) n)
+  | 0 => ctx
+  | n + 1 =>
+    (ctx.blockVariables Θ κ n).secondOrder (Θ.rename (Ren.weakenBy _ n)) (.sort κ)
+      ⟨none, fun _ => none⟩
+
+/-- `(θ, x̄. f D̄)`: the substitution `θ` followed by the abstraction `f D` for a new entry `e` for
+each name `D` of `names`, the first name for the last entry. -/
+def Subst.snocNames {Γ Δ : Scope} {e : Scope.Entry} (θ : Subst k Γ Δ)
+    (f : Name → Term k (Γ.extend e.params.length)) :
+    (names : List Name) → Subst k Γ (Δ.extendBy e names.length)
+  | [] => θ
+  | D :: names => Subst.snoc (θ.snocNames f names) (f D)
+
+/-- `[x̄. D̄(ā_u, x̄) / X̄]`: the substitution that keeps each variable of the scope `Γ` and gives
+the type variable of each type `D` of the block of the type declaration `decl` the abstraction of
+`D`, at the instance `ι` of its sort and grade variables, at its level variables and at the uniform
+arguments of `ā`, over the parameters that vary. -/
+def TypeDeclaration.blockFamilies {Γ : Scope} (decl : TypeDeclaration)
+    (ι : Instance decl.sorts decl.grades) (as : InstanceArgs decl.levels Γ decl.scope) :
+    Subst decl.levels Γ (Γ.extendBy (.family decl.varyingParams) decl.names.length) :=
+  Subst.snocNames (fun x => Var.eta x)
+    (fun D => decl.blockInstance ι D (as.boundVarying decl.varying)) decl.names
 
 /-- The destructors `d̄` in which the levels `ls'` replace the level variables.
 RFC: `\mathsf{inst}_l.\bar d` -/

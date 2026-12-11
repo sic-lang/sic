@@ -582,8 +582,9 @@ theorem ValidFieldsΓ.nested {Γ Δ : Scope} {ps : List Parameter} {ctx : Contex
             (Nest.map Q₂ (.inst νs)) (A.subst σ₂) R) ∧
       NestPos sig ι (params.positionRel sig ι inst n (as.subst σ₁).toSubst (as.subst σ₂).toSubst)
         (.inst νs) (.inst νs) (A.subst σ₁) (A.subst σ₂) ∧
-      ((∀ D ∈ names, ValidEqTerm₀ sig ι ((inst D).subst (as.subst σ₁).toSubst)
-          ((inst D).subst (as.subst σ₂).toSubst) (.sort κ)) →
+      ((∀ D ∈ names, ∀ B₁ B₂,
+          params.positionRel sig ι inst n (as.subst σ₁).toSubst (as.subst σ₂).toSubst D B₁ B₂ →
+          ValidEqTerm₀ sig ι B₁ B₂ (.sort κ)) →
         ∃ κ₁, κ₁ ≼ κ ∧ ValidEqTerm₀ sig ι (A.subst σ₁) (A.subst σ₂) (.sort κ₁)))
     (hΘ : ValidFieldsΓ sig ι ctx params names inst as n (fun i => rs (i + 1)) Θ κ) :
     ValidFieldsΓ sig ι ctx params names inst as n rs (.cons q p A (Θ.rename Ren.weaken)) κ := by

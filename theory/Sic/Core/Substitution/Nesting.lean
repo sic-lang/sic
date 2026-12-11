@@ -278,4 +278,83 @@ theorem InstanceArgs.nest_map {β : Type} (f : α → β) (mark : Name → Optio
 
 end
 
+/-! ## Substitutions by Marked Instances
+
+A substitution that gives each variable a variable of its scope with the same nesting, or an
+instance of a marked declared type, whose nesting is its mark, keeps the nesting of a type: the
+substitution of the abstractions of the types of a block for the type variables of a nested field.
+-/
+
+/-- The substitution `θ` gives each variable of its scope, at the nesting `Λ`, a variable of the
+other scope at the same nesting in `Λ'`, at arguments, or an instance of a declared type that `mark`
+marks, the variable having the nesting of the mark. -/
+def Subst.NestsMarked {Γ Δ : Scope} (mark : Name → Option α) (θ : Subst k Γ Δ)
+    (Λ : Nesting α Δ) (Λ' : Nesting α Γ) : Prop :=
+  ∀ {e : Scope.Entry} (x : Var Δ e),
+    (∃ (Ξ : Scope) (D : Name) (qs : List Quality) (ls : List (Level k))
+      (ps : List Sic.Grading.Grade) (as : InstanceArgs k (Γ.extend e.params.length) Ξ) (a : α),
+      θ x = .inst D qs ls ps as ∧ mark D = some a ∧ Λ x = .direct a) ∨
+      ∃ (y : Var Γ e) (us : Args k (Γ.extend e.params.length) e.params),
+        θ x = .var (y.weakenN e.params.length) us ∧ Λ' y = Λ x
+
+theorem Subst.NestsMarked.lift {Γ Δ : Scope} {mark : Name → Option α} {e₀ : Scope.Entry}
+    {θ : Subst k Γ Δ} {ν : Nesting α Δ} {ν' : Nesting α Γ} (h : Subst.NestsMarked mark θ @ν @ν') :
+    Subst.NestsMarked mark (Subst.lift (e := e₀) θ) (Nesting.lift @ν) (Nesting.lift @ν') := by
+  intro e x
+  cases x with
+  | zero => exact .inr ⟨.zero, Args.bound _, rfl, rfl⟩
+  | succ x =>
+    have e' : Subst.lift (e := e₀) θ (.succ x) = (θ x).rename (Ren.liftN _ Ren.weaken) := rfl
+    rcases h x with ⟨Ξ, D, qs, ls, ps, as, a, hθ, hm, hν⟩ | ⟨y, us, hθ, hν⟩
+    · rw [show θ x = _ from hθ, Term.rename] at e'
+      exact .inl ⟨_, _, _, _, _, _, _, e', hm, hν⟩
+    · rw [show θ x = _ from hθ, Term.rename, Ren.liftN_weakenN] at e'
+      exact .inr ⟨.succ y, _, e', hν⟩
+
+theorem Subst.NestsMarked.liftN {mark : Name → Option α} :
+    (n : Nat) → {Γ Δ : Scope} → {θ : Subst k Γ Δ} → {ν : Nesting α Δ} → {ν' : Nesting α Γ} →
+      Subst.NestsMarked mark θ @ν @ν' →
+        Subst.NestsMarked mark (Subst.liftN n θ) (Nesting.liftN n @ν) (Nesting.liftN n @ν')
+  | 0, _, _, _, _, _, h => h
+  | n + 1, Γ, Δ, _, _, _, h => Subst.NestsMarked.liftN n (Γ := .var :: Γ) (Δ := .var :: Δ) h.lift
+
+mutual
+
+theorem Term.nest_subst_marked {mark : Name → Option α} :
+    {Γ Δ : Scope} → {θ : Subst k Γ Δ} → {ν : Nesting α Δ} → {ν' : Nesting α Γ} →
+      Subst.NestsMarked mark θ @ν @ν' → (A : Term k Δ) →
+        (A.subst θ).nest mark @ν' = A.nest mark @ν
+  | _, _, θ, _, _, h, .var x ts => by
+    rw [Term.subst]
+    rcases h x with ⟨Ξ, D, qs, ls, ps, as, a, hθ, hm, hν⟩ | ⟨y, us, hθ, hν⟩
+    · rw [show θ x = _ from hθ, Term.instantiate_eq_subst₀, Term.subst₀]
+      show (match mark D with | some a => Nest.direct a | none => _) = _
+      rw [hm]
+      exact hν.symm
+    · rw [show θ x = _ from hθ, Term.instantiate_eq_subst₀, Term.subst₀_var,
+        Args.toSubst₀_weakenN]
+      exact hν
+  | _, _, _, _, _, h, .inst _ _ _ _ as => by
+    rw [Term.subst, Term.nest, Term.nest, InstanceArgs.nest_subst_marked h as]
+  | _, _, _, _, _, _, .sort _ => by rw [Term.subst]; rfl
+  | _, _, _, _, _, _, .const _ _ _ _ => by rw [Term.subst]; rfl
+  | _, _, _, _, _, _, .ctor _ _ _ _ _ _ _ => by rw [Term.subst]; rfl
+  | _, _, _, _, _, _, .recursor _ _ _ _ _ _ _ _ _ _ _ _ => by rw [Term.subst]; rfl
+  | _, _, _, _, _, _, .obs _ _ _ _ _ _ _ _ => by rw [Term.subst]; rfl
+  | _, _, _, _, _, _, .corec _ _ _ _ _ _ _ _ _ => by rw [Term.subst]; rfl
+  | _, _, _, _, _, _, .equality .. | _, _, _, _, _, _, .refl ..
+  | _, _, _, _, _, _, .transp .. | _, _, _, _, _, _, .propExt .. | _, _, _, _, _, _, .coind .. => by
+    rw [Term.subst]; rfl
+
+theorem InstanceArgs.nest_subst_marked {mark : Name → Option α} :
+    {Γ Δ Ξ : Scope} → {θ : Subst k Γ Δ} → {ν : Nesting α Δ} → {ν' : Nesting α Γ} →
+      Subst.NestsMarked mark θ @ν @ν' → (as : InstanceArgs k Δ Ξ) →
+        (as.subst θ).nest mark @ν' = as.nest mark @ν
+  | _, _, _, _, _, _, _, .nil => rfl
+  | _, _, _, _, _, _, h, .snoc as B => by
+    rw [InstanceArgs.subst, InstanceArgs.nest, InstanceArgs.nest,
+      Term.nest_subst_marked (h.liftN _) B, InstanceArgs.nest_subst_marked h as]
+
+end
+
 end Sic.Core

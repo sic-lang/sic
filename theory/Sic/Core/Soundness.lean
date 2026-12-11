@@ -1291,7 +1291,7 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
     exact fun η => by
       have hΘ' := hΘ_ih hdis hord hι fresh hmem hκI has η
       show ValidFieldsΓ sigM ι _ _ _ _ _ _ _
-        (.cons _ _ ((A₀.instantiate (decl.blockArgs I as)).atLevels η)
+        (.cons _ _ ((A₀.subst (decl.blockFamilies I as)).atLevels η)
           ((Θ.rename Ren.weaken).substLevels fun i => .ofNat (η i))) _
       rw [Telescope.substLevels_rename]
       refine ValidFieldsΓ.nested (νs := νs)
@@ -1299,11 +1299,8 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
       · have h := Term.validBlockNest (soundnessIn.typingSound hdis hord) hdis hι hpre fresh I as
           hA₀ hκ hq hmem hκI hpos η hσ ((has η).2 σ₁ σ₂ hσ)
         rw [hn] at h
-        refine ⟨h.1, fun _ => h.2.1, h.2.2.1, fun hi => h.2.2.2 fun D hD => ?_⟩
-        rw [decl.blockInstance_atLevels_subst_args I D as η σ₁,
-          decl.blockInstance_atLevels_subst_args I D as η σ₂]
-        exact hi D hD
-      · have hr : (fun i => (Telescope.cons q p (A₀.instantiate (decl.blockArgs I as))
+        exact ⟨h.1, fun _ => h.2.1, h.2.2⟩
+      · have hr : (fun i => (Telescope.cons q p (A₀.subst (decl.blockFamilies I as))
             (Θ.rename Ren.weaken)).nestAt decl.names (i + 1)) = Θ.nestAt decl.names := by
           funext i
           simp only [Telescope.nestAt, Telescope.nest, Telescope.nest_rename,

@@ -132,6 +132,11 @@ inductive Scope.Entry where
   | .var => []
   | .secondOrder ps _ => ps
 
+/-- A second-order variable over a telescope with the parameters `ps`, whose result owns nothing:
+a type variable of a block, over the parameters that vary. -/
+abbrev Scope.Entry.family (ps : List Parameter) : Scope.Entry :=
+  .secondOrder ps ⟨none, fun _ => none⟩
+
 /-- A scope, the entries of a context, the last entry first. -/
 abbrev Scope : Type := List Scope.Entry
 
@@ -145,6 +150,11 @@ def Scope.extend (Γ : Scope) : Nat → Scope
 theorem Scope.extend_inj {Γ Δ : Scope} : (n : Nat) → Γ.extend n = Δ.extend n → Γ = Δ
   | 0, h => h
   | n + 1, h => (List.cons.inj (Scope.extend_inj (Γ := .var :: Γ) (Δ := .var :: Δ) n h)).2
+
+/-- The scope `Γ` extended by `n` entries `e`, the last one first. -/
+def Scope.extendBy (Γ : Scope) (e : Scope.Entry) : Nat → Scope
+  | 0 => Γ
+  | n + 1 => e :: Γ.extendBy e n
 
 /-- A variable of the scope `Γ` whose entry is `e`, by its de Bruijn index.
 The RFC names the variables, and an object is the same whatever names its bound variables take; the
