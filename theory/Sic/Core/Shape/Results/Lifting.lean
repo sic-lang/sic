@@ -544,7 +544,7 @@ theorem Signature.LiftsInOrder.liftingsHaveShapes (hsig : sig.Distinct) (hord : 
     · -- The entry is the lifting: its shape is that of the destructors of `D`, lifted before it.
       have hLs : Entry.typeDeclaration (decl.lifting D S ns body) ∈ sig :=
         he ▸ List.mem_append_right pre List.mem_cons_self
-      obtain ⟨hdecl₁, T, hT, hTn, hb⟩ := hord pre sig₁ decl D S ns body he hdecl hD
+      obtain ⟨hdecl₁, ⟨T, hT, hTn, hb⟩, -⟩ := hord pre sig₁ decl D S ns body he hdecl hD
       have hsig₁ : Signature.Distinct sig₁ :=
         Signature.Distinct.suffix (pre ++ [.typeDeclaration (decl.lifting D S ns body)])
           (by rw [List.append_assoc]; exact he ▸ hsig)
@@ -645,7 +645,7 @@ theorem Signature.LiftsInOrder.shapes_get (hsig : sig.Distinct) (hord : sig.Lift
     rw [List.append_assoc]
     exact he
   have ih := hord.liftingsHaveShapes (md := md) (ax := ax) hsig sig₁ _ hpre
-  obtain ⟨hdecl₁, T₀, hT₀, hn₀, hb⟩ := hord pre sig₁ decl D S ns body he hT.1 hD
+  obtain ⟨hdecl₁, ⟨T₀, hT₀, hn₀, hb⟩, -⟩ := hord pre sig₁ decl D S ns body he hT.1 hD
   cases eq_of_heq (hsig.hasCodataType_unique ⟨hT.1, hT₀, hn₀⟩ hT).2
   have hsig₁ : Signature.Distinct sig₁ :=
     Signature.Distinct.suffix (pre ++ [.typeDeclaration (decl.lifting D S ns body)]) (hpre ▸ hsig)

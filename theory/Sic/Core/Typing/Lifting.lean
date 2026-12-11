@@ -6,6 +6,7 @@ import Sic.Core.Lifting.Functionality
 import Sic.Core.Lifting.Shape
 import Sic.Core.Lifting.Substitution
 import Sic.Core.Typing.Lifting.Destructors
+import Sic.Core.Typing.Freshness
 import Sic.Core.Typing.Lifting.Parameters
 import Sic.Core.Typing.Presuppositions
 import Sic.Core.Typing.Signature
@@ -43,11 +44,19 @@ theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : T
     (hd : .typeDeclaration decl ∈ sig) {F : Name} {S : List Nat} {ns : List Name}
     {body : decl.LiftingBody S ns}
     (hl : decl.Lifts sig F S body)
-    (hF : ∀ ι, ∀ T ∈ decl.codataTypes, T.name = F →
-      ∀ r ∈ (T.body ι).recursion decl.names, r = none)
+    (hF : ∀ ι, ∀ T ∈ decl.codataTypes, T.name = F → (T.body ι).Plain decl.names)
     (hS : ∀ ι, decl.constraint ι → (decl.params ι).LiftsTypes sig S)
     (fresh : ∀ e ∈ sig, ∀ D ∈ (decl.lifting F S ns body).names, D ∉ e.names) :
     WfTypeDeclaration sig (decl.lifting F S ns body) := by
+  have hFN : ∀ ι, decl.constraint ι → ∀ T ∈ decl.codataTypes, T.name = F →
+      (T.body ι).Plain [Lifting.name F S] := fun ι hι T hT hn => by
+    obtain ⟨sig', hs, hdecl'⟩ := hsig.wfTypeDeclaration hd
+    cases hdecl' with
+    | data hb' => simp [TypeDeclaration.codataTypes, hb'] at hT
+    | codata _ _ _ hds =>
+      exact (hds ι hι T hT).plain_of_fresh
+        (fun e he => fresh e (hs.subset (List.mem_cons_of_mem _ he)) _ List.mem_cons_self)
+        (hF ι T hT hn)
   obtain ⟨T, hT, hn, hb⟩ := hl
   have hT' : sig.HasCodataType F decl T := ⟨hd, hT, hn⟩
   obtain ⟨_, _, hdecl⟩ := hsig.wfTypeDeclaration hd
@@ -105,7 +114,8 @@ theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : T
         show ((Lifting.base S (decl.liftingMotive S I) decl.scope).block D).map _ = none
         rw [Lifting.base_block]
         rfl)
-      (InstanceArgs.identity_rename_neutral _) (hF _ T hT hn) (fun h => ⟨h, fun _ => rfl⟩)
+      (InstanceArgs.identity_rename_neutral _) (hF _ T hT hn) (hFN _ hI' T hT hn)
+      (fun h => ⟨h, fun _ => rfl⟩)
   · cases List.mem_singleton.1 hT''
     exact nomatch hx
   · cases List.mem_singleton.1 hT''
@@ -165,7 +175,8 @@ theorem WfSig.lifting_inv_before {E : TypeDeclaration} {F : Name} {S : List Nat}
     WfSig.lifting_inv_before pre (Presuppositions.tail presuppositions h) hn
 
 /-- A well-formed signature declares each of its liftings after the type and the destructors that it
-lifts.
+lifts, and the results of the destructors of this type do not hold the lifting when none of them is
+recursive or nested, since they are typed in the signature of their declaration.
 RFC: `\mathsf{order}_\Sigma` -/
 theorem WfSig.liftsInOrder {sig : Signature} (h : WfSig sig) : sig.LiftsInOrder := by
   intro pre sig₁ decl D S ns body he hd hD
@@ -181,6 +192,14 @@ theorem WfSig.liftsInOrder {sig : Signature} (h : WfSig sig) : sig.LiftsInOrder 
     (hn ▸ TypeDeclaration.codata_name_mem_names hT))
   obtain rfl := TypeDeclaration.lifting_destructors he'
   obtain rfl := TypeDeclaration.lifting_body he'
-  exact ⟨hd', T, hT, hn, hb⟩
+  refine ⟨hd', ⟨T, hT, hn, hb⟩, fun T' hT' _ I hI hp => ?_⟩
+  have hL := (WfSig.typeDeclaration_inv (h.of_suffix (List.suffix_append pre _))).1
+  obtain ⟨sig', hs, hdecl⟩ :=
+    (h.of_suffix ((List.suffix_cons _ sig₁).trans (List.suffix_append pre _))).wfTypeDeclaration hd'
+  cases hdecl with
+  | data hb' => simp [TypeDeclaration.codataTypes, hb'] at hT'
+  | codata _ _ _ hds =>
+    exact (hds I hI T' hT').plain_of_fresh
+      (fun e he => hL.fresh e (hs.subset (List.mem_cons_of_mem _ he)) _ List.mem_cons_self) hp
 
 end Sic.Core
