@@ -658,7 +658,7 @@ def Prelude.doneGrade : Quality → Grade
   | .prop => Grade.noneLinear
 
 /-- The state of the type `D` of a block, whose names are `names`, in the states `Ss` of a
-corecursor, with its number of non-uniform parameters and the sorts of its entries. -/
+corecursor, with its number of parameters that vary and the sorts of its entries. -/
 def States.stateOf {Γ : Scope} (names : List Name) (Ss : States k Γ) (D : Name) :
     Option ((n : Nat) × (ps : List Parameter) × Telescope k (Γ.extend n) ps × List (Universe k)) :=
   match names.idxOf? D with

@@ -294,13 +294,13 @@ inductive Terms (k : Nat) : Scope → Type where
   | cons {Γ : Scope} (t : Term k Γ) (ts : Terms k Γ) : Terms k Γ
 
 /-- `C̄`: the motives of a recursor, one for each type of the block, in order; the motive
-`(x̄_nu, z). C` is a term over a new variable for each non-uniform parameter and one for the
-eliminated term, of which the indices only keep the number `n` of non-uniform parameters.
+`(x̄_nu, z). C` is a term over a new variable for each parameter that varies and one for the
+eliminated term, of which the indices only keep the number `n` of the parameters that vary.
 RFC: `\mathsf{syntax}_{\bar C}` -/
 inductive Motives (k : Nat) : Scope → Type where
   /-- `()`. -/
   | nil {Γ : Scope} : Motives k Γ
-  /-- `((x̄_nu, z). C, C̄)`, with `n` non-uniform parameters. -/
+  /-- `((x̄_nu, z). C, C̄)`, with `n` parameters that vary. -/
   | cons {Γ : Scope} (n : Nat) (C : Term k ((Γ.extend n).extend 1)) (Cs : Motives k Γ) : Motives k Γ
 
 /-- `ū`: the branches of a recursor, one for each constructor of each type of the block, in the
@@ -333,22 +333,22 @@ inductive Telescope (k : Nat) : Scope → List Parameter → Type where
       (Θ : Telescope k (.var :: Γ) ps) : Telescope k Γ (p :: ps)
 
 /-- `Θ̄`: the states of a corecursor, one for each type of the block, in order; the state
-`x̄. Θ : κ̄` is a telescope over a new variable for each non-uniform parameter, of which the indices
-only keep the number `n` of non-uniform parameters, with the sorts `κ̄` of its entries, which its
+`x̄. Θ : κ̄` is a telescope over a new variable for each parameter that varies, of which the indices
+only keep the number `n` of the parameters that vary, with the sorts `κ̄` of its entries, which its
 packing reads.
 RFC: `\mathsf{syntax}_{\bar\Theta}` -/
 inductive States (k : Nat) : Scope → Type where
   /-- `()`. -/
   | nil {Γ : Scope} : States k Γ
-  /-- `(x̄. Θ : κ̄, Θ̄)`, with `n` non-uniform parameters, a telescope `Θ` whose entries have the
+  /-- `(x̄. Θ : κ̄, Θ̄)`, with `n` parameters that vary, a telescope `Θ` whose entries have the
   parameters `ps`, and the sorts `κ̄` of its entries. -/
   | cons {Γ : Scope} (n : Nat) {ps : List Parameter} (S : Telescope k (Γ.extend n) ps)
       (κs : List (Universe k)) (Ss : States k Γ) : States k Γ
 
 /-- `ḡ`: the branches of the destructors: one for each destructor of each type of a block, in the
 order of the declaration; for a corecursor, the branch `D.d(x̄; ȳ; z̄) ⇒ g` is a term over a new
-variable for each non-uniform parameter, for each entry of the state and for each argument of the
-destructor; for a proof by coinduction, over a variable for each non-uniform parameter, for each of
+variable for each parameter that varies, for each entry of the state and for each argument of the
+destructor; for a proof by coinduction, over a variable for each parameter that varies, for each of
 two terms of the type of the destructor and one for the hypothesis that the relation of this type
 relates them, then a variable for each argument of the destructor at the first term, then, when its
 telescope differs at the observations of the two terms by the destructors before it, a variable for
@@ -360,7 +360,7 @@ RFC: `\mathsf{syntax}_{\bar g}` -/
 inductive DestructorBranches (k : Nat) : Scope → Type where
   /-- `()`. -/
   | nil {Γ : Scope} : DestructorBranches k Γ
-  /-- `((x̄; ȳ; z̄). g, ḡ)`, with `n` non-uniform parameters, `m` entries of the state and `a`
+  /-- `((x̄; ȳ; z̄). g, ḡ)`, with `n` parameters that vary, `m` entries of the state and `a`
   arguments. -/
   | cons {Γ : Scope} (n m a : Nat) (v : Term k (((Γ.extend n).extend m).extend a))
       (vs : DestructorBranches k Γ) :
@@ -413,7 +413,7 @@ def Motives.length {k : Nat} {Γ : Scope} : Motives k Γ → Nat
   | .cons _ _ Cs => Cs.length + 1
 
 /-- The motive at the position `j` of the motives `C̄`, the first one at `0`, with its number of
-non-uniform parameters. -/
+parameters that vary. -/
 def Motives.get {k : Nat} {Γ : Scope} :
     Motives k Γ → Nat → Option (Σ n, Term k ((Γ.extend n).extend 1))
   | .nil, _ => none
@@ -457,7 +457,7 @@ def DestructorBranches.length {k : Nat} {Γ : Scope} : DestructorBranches k Γ �
   | .cons _ _ _ _ vs => vs.length + 1
 
 /-- The branch at the position `i` of the branches `ḡ` of the destructors, the first one at `0`,
-with its numbers of non-uniform parameters, of entries of the state and of arguments. -/
+with its numbers of parameters that vary, of entries of the state and of arguments. -/
 def DestructorBranches.get {k : Nat} {Γ : Scope} :
     DestructorBranches k Γ → Nat → Option (Σ n m a, Term k (((Γ.extend n).extend m).extend a))
   | .nil, _ => none
@@ -469,7 +469,7 @@ def States.length {k : Nat} {Γ : Scope} : States k Γ → Nat
   | .nil => 0
   | .cons _ _ _ Ss => Ss.length + 1
 
-/-- The state at a position of states, with its number of non-uniform parameters and the parameters
+/-- The state at a position of states, with its number of parameters that vary and the parameters
 of its entries. -/
 def States.get {k : Nat} {Γ : Scope} :
     States k Γ → Nat → Option (Σ n, Σ ps : List Parameter, Telescope k (Γ.extend n) ps)
