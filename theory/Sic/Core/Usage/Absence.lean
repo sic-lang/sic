@@ -28,20 +28,38 @@ theorem Target.occurs_cast {n n' : Nat} (h : n = n') (M : Target n) (y : Fin n')
   subst h
   exact id
 
+/-- A variable that occurs in the erasure of a branch, once the variables of the parameters that
+vary are dropped, occurs in the erasure of its body above these variables. -/
+theorem Target.occurs_drop {Γ : Scope} {v a b : Nat}
+    {M : Target (((Γ.extend v).extend a).extend b).length} {x : Fin Γ.length}
+    (h : ((Scope.length_extend_extend (Γ.extend v) a b ▸ M).rename
+      ((TargetRen.drop Γ v).lift (a + b))).Occurs (x.addNat (a + b))) :
+    M.Occurs ((x.addNat (v + a + b)).cast (Scope.length_extend_extend_extend Γ v a b).symm) := by
+  obtain ⟨x', hx', ho⟩ := Target.occurs_rename _ h
+  obtain ⟨x'', hx'', rfl⟩ := TargetRen.lift_eq_some_addNat hx'
+  have hv := TargetRen.drop_eq_some hx''
+  have ho' := Target.occurs_cast _ _ _ ho
+  have he : ((x''.addNat (a + b)).cast (Scope.length_extend_extend (Γ.extend v) a b).symm :
+      Fin (((Γ.extend v).extend a).extend b).length) =
+      (x.addNat (v + a + b)).cast (Scope.length_extend_extend_extend Γ v a b).symm :=
+    Fin.ext (by simp only [Fin.val_cast, Fin.val_addNat]; omega)
+  rw [he] at ho'
+  exact ho'
+
 theorem Branches.occurs_erase {sig : Signature} {S : Set Grade} [DecidablePred (· ∈ S)] {k : Nat}
     {Γ : Scope} (hΓ : Γ.FirstOrder) {x : Fin Γ.length} (r : Grade) : (us : Branches k Γ) →
       (ws : List (List RecursiveResult)) → (fs : List (List Parameter)) →
         (us.erase sig S hΓ r ws fs).Occurs x →
-          ∃ i a b u, us.get i = some ⟨a, b, u⟩ ∧
-            (u.erase sig S ((hΓ.extend a).extend b)).Occurs
-              ((x.addNat (a + b)).cast (Scope.length_extend_extend Γ a b).symm)
+          ∃ i v a b u, us.get i = some ⟨v, a, b, u⟩ ∧
+            (u.erase sig S (((hΓ.extend v).extend a).extend b)).Occurs
+              ((x.addNat (v + a + b)).cast (Scope.length_extend_extend_extend Γ v a b).symm)
   | .nil, _, _, h => nomatch h
-  | .cons a b _ u us, ws, fs, h => by
+  | .cons v a b _ u us, ws, fs, h => by
     cases h with
-    | head h => exact ⟨0, a, b, u, rfl, Target.occurs_cast _ _ _ h⟩
+    | head h => exact ⟨0, v, a, b, u, rfl, Target.occurs_drop h⟩
     | tail h =>
-      obtain ⟨i, a', b', u', hu, ho⟩ := Branches.occurs_erase hΓ r us ws.tail fs.tail h
-      exact ⟨i + 1, a', b', u', hu, ho⟩
+      obtain ⟨i, v', a', b', u', hu, ho⟩ := Branches.occurs_erase hΓ r us ws.tail fs.tail h
+      exact ⟨i + 1, v', a', b', u', hu, ho⟩
 
 theorem _root_.Sic.Grading.GradeVector.extendParams_addNat {Γ : Scope} (γ : GradeVector Γ.length)
     (r : Grade) :
@@ -64,11 +82,11 @@ theorem DestructorBranches.occurs_erase {sig : Signature} {S : Set Grade} [Decid
       (pss : List (List Parameter ×
         Σ ps : List Parameter, ResultOwnership Grade ps.length × Grade)) →
       (vs.erase sig S hΓ ps ks pss).Occurs x →
-        ∃ i b c v p, vs.get i = some ⟨0, b, c, v⟩ ∧ ps[i]? = some p ∧ p ∉ S ∧
-          (v.erase sig S ((hΓ.extend b).extend c)).Occurs
-            ((x.addNat (b + c)).cast (Scope.length_extend_extend Γ b c).symm)
+        ∃ i nv b c v p, vs.get i = some ⟨nv, b, c, v⟩ ∧ ps[i]? = some p ∧ p ∉ S ∧
+          (v.erase sig S (((hΓ.extend nv).extend b).extend c)).Occurs
+            ((x.addNat (nv + b + c)).cast (Scope.length_extend_extend_extend Γ nv b c).symm)
   | .nil, _, _, _, h => nomatch h
-  | .cons 0 b c v vs, p :: ps, ks, pss, h => by
+  | .cons nv b c v vs, p :: ps, ks, pss, h => by
     simp only [DestructorBranches.erase] at h
     cases h with
     | head h =>
@@ -76,28 +94,19 @@ theorem DestructorBranches.occurs_erase {sig : Signature} {S : Set Grade} [Decid
       · simp only [hp, ↓reduceIte] at h
         exact nomatch h
       · simp only [hp, ↓reduceIte] at h
-        exact ⟨0, b, c, v, p, rfl, rfl, hp, Target.occurs_cast _ _ _ h⟩
+        exact ⟨0, nv, b, c, v, p, rfl, rfl, hp, Target.occurs_drop h⟩
     | tail h =>
-      obtain ⟨i, b', c', v', p', hv, hp, hpS, ho⟩ :=
+      obtain ⟨i, nv', b', c', v', p', hv, hp, hpS, ho⟩ :=
         DestructorBranches.occurs_erase hΓ vs ps ks.tail pss.tail h
-      exact ⟨i + 1, b', c', v', p', hv, hp, hpS, ho⟩
-  | .cons 0 _ _ _ vs, [], ks, pss, h => by
+      exact ⟨i + 1, nv', b', c', v', p', hv, hp, hpS, ho⟩
+  | .cons _ _ _ _ vs, [], ks, pss, h => by
     simp only [DestructorBranches.erase] at h
     cases h with
     | head h => exact nomatch h
     | tail h =>
-      obtain ⟨_, _, _, _, _, _, hp, _⟩ := DestructorBranches.occurs_erase hΓ vs [] ks.tail
+      obtain ⟨_, _, _, _, _, _, _, hp, _⟩ := DestructorBranches.occurs_erase hΓ vs [] ks.tail
           pss.tail h
       simp at hp
-  | .cons (_ + 1) _ _ _ vs, ps, ks, pss, h => by
-    simp only [DestructorBranches.erase] at h
-    cases h with
-    | head h => exact nomatch h
-    | tail h =>
-      obtain ⟨i, b', c', v', p', hv, hp, hpS, ho⟩ :=
-        DestructorBranches.occurs_erase hΓ vs _ ks.tail pss.tail h
-      rw [List.getElem?_tail] at hp
-      exact ⟨i + 1, b', c', v', p', hv, hp, hpS, ho⟩
 
 theorem DestructorBranches.lt_length_of_get {k : Nat} {Γ : Scope} :
     {vs : DestructorBranches k Γ} → {i : Nat} →
@@ -108,19 +117,21 @@ theorem DestructorBranches.lt_length_of_get {k : Nat} {Γ : Scope} :
   | .cons _ _ _ _ vs, _ + 1, _, h =>
     Nat.succ_lt_succ (DestructorBranches.lt_length_of_get (vs := vs) h)
 
-theorem _root_.Sic.Grading.GradeVector.extendParams_extendParams_addNat {Γ : Scope}
-    (γ : GradeVector Γ.length) (r₁ r₂ : Grade) (ps₁ ps₂ : List Parameter) (x : Fin Γ.length) :
-    (γ.extendParams r₁ ps₁).extendParams r₂ ps₂
-        ((x.addNat (0 + ps₁.length + ps₂.length)).cast
-          (Scope.length_extend_extend_extend Γ 0 ps₁.length ps₂.length).symm) = γ x := by
-  have he : ((x.addNat (0 + ps₁.length + ps₂.length)).cast
-      (Scope.length_extend_extend_extend Γ 0 ps₁.length ps₂.length).symm :
-        Fin ((Γ.extend ps₁.length).extend ps₂.length).length) =
-      ((((x.addNat ps₁.length).cast (Scope.length_extend Γ ps₁.length).symm).addNat
-        ps₂.length).cast (Scope.length_extend (Γ.extend ps₁.length) ps₂.length).symm) :=
-    Fin.ext (show x.val + (0 + ps₁.length + ps₂.length) = (x.val + ps₁.length) + ps₂.length by
-      omega)
-  rw [he, GradeVector.extendParams_addNat, GradeVector.extendParams_addNat]
+theorem _root_.Sic.Grading.GradeVector.extendParams_extendParams_extendParams_addNat {Γ : Scope}
+    (γ : GradeVector Γ.length) (r₀ r₁ r₂ : Grade) (ps₀ ps₁ ps₂ : List Parameter)
+    (x : Fin Γ.length) :
+    ((γ.extendParams r₀ ps₀).extendParams r₁ ps₁).extendParams r₂ ps₂
+        ((x.addNat (ps₀.length + ps₁.length + ps₂.length)).cast
+          (Scope.length_extend_extend_extend Γ _ _ _).symm) = γ x := by
+  have he : ((x.addNat (ps₀.length + ps₁.length + ps₂.length)).cast
+      (Scope.length_extend_extend_extend Γ _ _ _).symm :
+        Fin (((Γ.extend ps₀.length).extend ps₁.length).extend ps₂.length).length) =
+      ((((((x.addNat ps₀.length).cast (Scope.length_extend Γ _).symm).addNat
+        ps₁.length).cast (Scope.length_extend _ _).symm).addNat ps₂.length).cast
+          (Scope.length_extend _ _).symm) :=
+    Fin.ext (by simp only [Fin.val_cast, Fin.val_addNat]; omega)
+  rw [he, GradeVector.extendParams_addNat, GradeVector.extendParams_addNat,
+    GradeVector.extendParams_addNat]
 
 theorem _root_.Sic.Grading.GradeVector.extendGrades_addNat {Γ : Scope} (γ : GradeVector Γ.length)
     (g : Nat → Grade) :
@@ -137,6 +148,26 @@ theorem _root_.Sic.Grading.GradeVector.extendGrades_addNat {Γ : Scope} (γ : Gr
       Fin.ext (by simp only [Fin.val_cast, Fin.val_addNat, Fin.val_succ, List.length_cons]; omega)
     rw [he]
     exact h
+
+theorem _root_.Sic.Grading.GradeVector.extendGrades_lt {Γ : Scope} (γ : GradeVector Γ.length)
+    (g : Nat → Grade) : (ps : List Parameter) → (i : Fin (Γ.extend ps.length).length) →
+      (i : Nat) < ps.length → γ.extendGrades g ps i = g (ps.length - 1 - i)
+  | [], _, h => nomatch h
+  | p :: ps, i, h => by
+    rw [GradeVector.extendGrades]
+    by_cases h₁ : (i : Nat) < ps.length
+    · rw [extendGrades_lt (Γ := .var :: Γ) _ _ ps i h₁]
+      congr 1
+      simp only [List.length_cons]
+      omega
+    · have e : i = ((⟨0, Nat.zero_lt_succ _⟩ : Fin (Scope.Entry.var :: Γ).length).addNat
+          ps.length).cast (Scope.length_extend (.var :: Γ) ps.length).symm :=
+        Fin.ext (by simp only [Fin.val_cast, Fin.val_addNat, List.length_cons] at h ⊢; omega)
+      have h₀ : (p :: ps).length - 1 - (i : Nat) = 0 := by
+        simp only [List.length_cons] at h ⊢
+        omega
+      rw [h₀, e, GradeVector.extendGrades_addNat]
+      rfl
 
 theorem _root_.Sic.Grading.GradeVector.extendResults_addNat {Γ : Scope} (γ : GradeVector Γ.length)
     (e : Nat → Grade) : (ns : List (Nest Name)) → (ps : List Parameter) → (x : Fin Γ.length) →
@@ -173,6 +204,22 @@ theorem _root_.Sic.Grading.GradeVector.extendGrades_extendResults_addNat {Γ : S
     Fin.ext (show x.val + (ps.length + (Telescope.nestResultParams ns ps).length) =
       (x.val + ps.length) + (Telescope.nestResultParams ns ps).length by omega)
   rw [he, GradeVector.extendResults_addNat, GradeVector.extendGrades_addNat]
+
+theorem _root_.Sic.Grading.GradeVector.extendParams_extendGrades_extendResults_addNat {Γ : Scope}
+    (γ : GradeVector Γ.length) (r : Grade) (vs : List Parameter) (g e : Nat → Grade)
+    (ns : List (Nest Name)) (ps : List Parameter) (x : Fin Γ.length) :
+    ((γ.extendParams r vs).extendGrades g ps).extendResults e ns ps
+        ((x.addNat (vs.length + ps.length + (Telescope.nestResultParams ns ps).length)).cast
+          (Scope.length_extend_extend_extend Γ _ _ _).symm) = γ x := by
+  have he : ((x.addNat (vs.length + ps.length + (Telescope.nestResultParams ns ps).length)).cast
+      (Scope.length_extend_extend_extend Γ _ _ _).symm :
+        Fin (((Γ.extend vs.length).extend ps.length).extend
+          (Telescope.nestResultParams ns ps).length).length) =
+      ((((x.addNat vs.length).cast (Scope.length_extend Γ _).symm).addNat
+        (ps.length + (Telescope.nestResultParams ns ps).length)).cast
+          (Scope.length_extend_extend _ _ _).symm) :=
+    Fin.ext (by simp only [Fin.val_cast, Fin.val_addNat]; omega)
+  rw [he, GradeVector.extendGrades_extendResults_addNat, GradeVector.extendParams_addNat]
 
 /-- A set `M` of modes that count no grade of a set `S` of grades: the grade of each mode of `M` is
 not in `S`, and a term checked in a mode of `M` checks each position whose grade is not in `S` in a
@@ -225,7 +272,7 @@ theorem Usage.absent_in {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Sc
         exact Usage.absent_in hd hS hM (hM.mode m hm r hr) hΓ ht (hS.mul _ _ hr (hS.add _ _ hx'))
           ho
     | branch ho =>
-      obtain ⟨i, a, b, u, hget, ho⟩ := Branches.occurs_erase hΓ _ _ _ _ ho
+      obtain ⟨i, v, a, b, u, hget, ho⟩ := Branches.occurs_erase hΓ _ _ _ _ ho
       have hi : i < _ := hul ▸ Branches.lt_length_of_get hget
       obtain ⟨⟨j, T', con⟩, hc⟩ : ∃ c, _ = some c := ⟨_, List.getElem?_eq_getElem hi⟩
       obtain ⟨u', hu'⟩ := hus i j T' con hc
@@ -235,8 +282,9 @@ theorem Usage.absent_in {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Sc
         have h' := hS.le _ _ (hχ i j T' con hc x) hχx
         simp only [GradeVector.add, GradeVector.smul] at h'
         exact hS.add _ _ h'
-      exact Usage.absent_in hd hS hM hm ((hΓ.extend _).extend _) (hu i j T' con u' hc hu')
-        (by rw [GradeVector.extendGrades_extendResults_addNat]; exact hδ) ho
+      exact Usage.absent_in hd hS hM hm (((hΓ.extend _).extend _).extend _)
+        (hu i j T' con u' hc hu')
+        (by rw [GradeVector.extendParams_extendGrades_extendResults_addNat]; exact hδ) ho
   | .obs (γ := γ₁) (δ := δ) h hqp hpos ht hbs _, hx, ho => by
     have hx' : γ₁ x + δ x ∈ S := by
       simpa [GradeVector.add] using hx
@@ -257,23 +305,18 @@ theorem Usage.absent_in {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Sc
     cases ho with
     | corec ho => exact UsageArgs.absent_mul_in hd hS hM hm hΓ rfl hss (hS.add _ _ hx') ho
     | cobranch ho =>
-      obtain ⟨i, b, c, v, p', hget, hgi, hpS, ho⟩ := DestructorBranches.occurs_erase hΓ _ _ _ _ ho
+      obtain ⟨i, nv, b, c, v, p', hget, hgi, hpS, ho⟩ :=
+        DestructorBranches.occurs_erase hΓ _ _ _ _ ho
       obtain ⟨j, T', d, ps'', S', p, q, ς, ps₁, Ξ, Θ, B, ψ, g, hc, hSj, ⟨hpos⟩, hg, hpg, -, -⟩ :=
         hd.corecCase h hqp hSs hgl hgs (DestructorBranches.lt_length_of_get hget)
       rw [Option.some.inj (hgi.symm.trans hpg)] at hpS
       cases Option.some.inj (hget.symm.trans hg)
       have hδx : δ x ∈ S := hS.add _ _ (Grade.modality.semiring.add_comm _ _ ▸ hx')
       have hpδ : p * δs i x ∈ S := hS.le _ _ (hδ i j T' d p q ς ps₁ Ξ Θ B ψ hc hpos x) hδx
-      have hidx : ((x.addNat (ps''.length + ps₁.length)).cast
-          (Scope.length_extend_extend Γ ps''.length ps₁.length).symm :
-            Fin ((Γ.extend ps''.length).extend ps₁.length).length) =
-          (x.addNat (0 + ps''.length + ps₁.length)).cast
-            (Scope.length_extend_extend_extend Γ 0 ps''.length ps₁.length).symm :=
-        Fin.ext (by simp)
-      rw [hidx] at ho
       exact Usage.absent_in hd hS hM (hM.mode m hm p hpS) _
         (hgu i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hc hSj hpos hg)
-        ((GradeVector.extendParams_extendParams_addNat (δs i) _ _ ps'' ps₁ x).symm ▸
+        ((GradeVector.extendParams_extendParams_extendParams_addNat (δs i) _ _ _
+          decl.varyingParams ps'' ps₁ x).symm ▸
           hS.mul _ _ hpS hpδ) ho
   | .equality .., _, ho | .reflProof .., _, ho | .propExt .., _, ho | .coind .., _, ho =>
     nomatch ho

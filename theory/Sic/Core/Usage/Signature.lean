@@ -71,7 +71,8 @@ where
         (fun i j T' con u hi hu' => usage hs (hu i j T' con u hi hu')) hg hχ hδm hr hprop
     | .obs h hqp hd ht hbs hm => .obs ⟨hs h.1, h.2⟩ hqp hd (usage hs ht) (usageArgs hs hbs) hm
     | .corec h hqp hh hS hSu hss hgl hSl hSs hgs hgu hδ hδr hδm =>
-      .corec ⟨hs h.1, h.2⟩ hqp hh hS (fun j ps'' S' hS' => usageTelescope hs (hSu j ps'' S' hS'))
+      .corec ⟨hs h.1, h.2⟩ hqp hh hS
+        (fun j n ps'' S' hS' => usageTelescope hs (hSu j n ps'' S' hS'))
         (usageArgs hs hss) hgl hSl hSs hgs
         (fun i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hS' hd hg =>
           usage hs (hgu i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hS' hd hg)) hδ hδr hδm

@@ -277,17 +277,15 @@ def nestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (n :
       refine ⟨(decl.sort hqp.inst).quality,
         ⟨Nat.le_trans (Nat.le_of_eq (decl.sort_atLevels_closedValue hqp hl)) hn, rfl⟩,
         fun ⟨S, hS₁, hS₂⟩ => ?_⟩
-      have hS₁' := NestDesRel.substLevels_of_atLevels hd hS₁
-      have hS₂' := NestDesRel.substLevels_of_atLevels hd hS₂
       cases hκ : (decl.sort hqp.inst).quality with
       | type =>
-        rw [hκ] at hS₁' hS₂'
-        exact ⟨_, .codata hT hqp hl rfl (hs hκ) hκ hn hrec S hS₁',
-          .codata hT hqp hl rfl (hs hκ) hκ hn hrec S hS₂'⟩
+        rw [hκ] at hS₁ hS₂
+        exact ⟨_, .codata hT hqp hl rfl (hs hκ) hκ hn hrec S hS₁,
+          .codata hT hqp hl rfl (hs hκ) hκ hn hrec S hS₂⟩
       | prop =>
-        rw [hκ] at hS₁' hS₂'
-        exact ⟨_, .codataProp hT hqp hl rfl hκ hn hrec S hS₁',
-          .codataProp hT hqp hl rfl hκ hn hrec S hS₂'⟩
+        rw [hκ] at hS₁ hS₂
+        exact ⟨_, .codataProp hT hqp hl rfl hκ hn hrec S hS₁,
+          .codataProp hT hqp hl rfl hκ hn hrec S hS₂⟩
 
 theorem NestReads.readsNested (hS : TypingSound sig ι) (hd : sig.Distinct) (n : Nat)
     {sigT : Signature} (hent : sig.ValidEntries ι sigT) :

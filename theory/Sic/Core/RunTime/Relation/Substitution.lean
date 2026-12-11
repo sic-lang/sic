@@ -82,4 +82,48 @@ theorem RunsAsSubst.append {sig : Signature} {ι : Interpretation} {P : Program}
     rw [Subst.append_cons, List.reverse_cons, List.append_assoc]
     exact ih
 
+/-- The cells `cs` of the variables of a telescope, the last one first, before those of the context,
+bind their addresses `bs` at the grades `g` of the variables, when each variable that the grades
+count at run time has its cell. -/
+theorem Heap.BindsAt.extendGrades {H : Heap} :
+    {Γ : Scope} → {ps : List Parameter} → {γ : GradeVector Γ.length} → {g : Nat → Grade} →
+      {E V cs bs : List Nat} → H.BindsAt γ E V → cs.length = ps.length → bs.length = ps.length →
+      (∀ l c b, cs[l]? = some c → bs[l]? = some b → g l ∉ Mode.oneOne.erased →
+        ∃ π, H[c]? = some (.cell π b)) →
+      H.BindsAt (γ.extendGrades g ps) (cs.reverse ++ E) (bs.reverse ++ V)
+  | _, [], _, _, _, _, [], [], h, _, _, _ => h
+  | _, [], _, _, _, _, _ :: _, _, _, hc, _, _ => nomatch hc
+  | _, [], _, _, _, _, [], _ :: _, _, _, hb, _ => nomatch hb
+  | _, _ :: _, _, _, _, _, [], _, _, hc, _, _ => nomatch hc
+  | _, _ :: _, _, _, _, _, _ :: _, [], _, _, hb, _ => nomatch hb
+  | Γ, _ :: ps, γ, g, E, V, c :: cs, b :: bs, h, hc, hb, hn => by
+    have ih := Heap.BindsAt.extendGrades (Γ := .var :: Γ) (ps := ps) (g := fun l => g (l + 1))
+      (h.cons (hn 0 c b rfl rfl)) (Nat.succ.inj hc) (Nat.succ.inj hb)
+      fun l c' b' => hn (l + 1) c' b'
+    rw [List.reverse_cons, List.reverse_cons, List.append_assoc, List.append_assoc]
+    exact ih
+
+/-- The cells that a binding allocates bind their addresses at every grade. -/
+theorem Heap.Binds.cell {H : Heap} {cs bs : List Nat} (h : H.Binds cs bs) {l c b : Nat}
+    (hc : cs[l]? = some c) (hb : bs[l]? = some b) : ∃ π, H[c]? = some (.cell π b) := by
+  obtain ⟨c', π, hc', hcell⟩ := h.getElem? hb
+  rw [hc] at hc'
+  cases hc'
+  exact ⟨π, hcell⟩
+
+/-! ## Grades of the Parameters
+
+The scope of a branch gives the parameters that vary grades that the erasure does not keep. -/
+
+/-- The variables of the parameters that vary have the grade `0` in the scope of a branch, which
+the erasure does not keep. -/
+theorem Parameter.grades_varyingParams_erased (decl : TypeDeclaration) (r : Grade) (l : Nat) :
+    r * Parameter.grades decl.varyingParams l ∈ Mode.oneOne.erased := by
+  have h : Parameter.grades decl.varyingParams l = Grade.zero := by
+    unfold Parameter.grades
+    rw [List.map_replicate, List.getD_eq_getElem?_getD, List.getElem?_replicate]
+    split <;> rfl
+  rw [h]
+  exact (by decide : ∀ r : Grade, r * Grade.zero ∈ Mode.oneOne.erased) r
+
 end Sic.Core

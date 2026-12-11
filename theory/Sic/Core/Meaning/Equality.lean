@@ -1,6 +1,7 @@
 module
 
 public import Sic.Core.Evaluation
+public import Sic.Core.Meaning.Equality.Indices
 public import Sic.Core.Meaning.Interpretation
 public import Sic.Core.Syntax.LevelEquiv
 
@@ -65,6 +66,7 @@ the graph of Pujet has no counterpart for.
 namespace Sic.Core
 
 open Sic.Grading
+open Sic.Math (IsPer)
 
 /-! ## Relations
 
@@ -83,9 +85,9 @@ abbrev FieldsRel : Type := Terms 0 [] → Terms 0 [] → Prop
 heap. -/
 abbrev RunRel : Type := Heap → Term 0 [] → Nat → Prop
 
-/-- The closed instance of a type of a block and the relation given for its terms, which a nesting
-holds at each of its positions. -/
-abbrev NestLeaf : Type := Term 0 [] × TermRel
+/-- The relation given for the terms of each closed instance of a type of a block, which a nesting
+holds at each of its positions, and reads at the instance that the position holds. -/
+abbrev NestLeaf : Type := Term 0 [] → TermRel
 
 /-- The relations of the sorts of one level, given by their graphs.
 
@@ -148,22 +150,59 @@ def DataType.truth {j g k : Nat} {Δ : Scope} (T : DataType j g k Δ)
     (G : Constructor j g k Δ → FieldsRel) : Prop :=
   ∃ c ∈ T.constructors, ∃ ts, G c ts ts
 
-/-- `(eq_μ)`: the equality of the canonical terms of the instances of the data types `Ts` of a
-block, the least relations closed under `(eq_c)`, where the equality `G R c` of the terms of the
-fields of each constructor `c` relates its recursive fields by the relations `R`.
+/-- The equalities of the canonical terms of the types of a block, a relation for each type and
+each closed instance of it, which gives the arguments of the parameters that vary. -/
+abbrev BlockFamily : Type := Family (Term 0 []) (Term 0 [] × Term 0 [])
+
+/-- The truths of the propositions of a block, one for each type and each closed instance of it. -/
+abbrev BlockTruths : Type := Family (Term 0 []) Unit
+
+/-- The relation that a nesting holds at the positions of the type named `D`: at a closed instance
+`A`, the equality `X D A` of its terms, computed.
+The Lean reads it at every instance equal to `A` up to the values of its levels, which the RFC does
+not tell apart, so that the relation at a position does not depend on how its levels are written,
+whatever the family. -/
+def BlockFamily.leaf (sig : Signature) (ι : Interpretation) (X : BlockFamily) (D : Name) :
+    NestLeaf :=
+  fun A t u => ∀ A', Term.LevelEquiv A A' → TermRel.computed sig ι (fun v w => X D A' (v, w)) t u
+
+/-- The relation that a nesting holds at the positions of the proposition named `D`: at a closed
+instance `A`, its truth `B D A`, read at every instance equal to `A` up to the values of its levels
+as `BlockFamily.leaf` reads it. -/
+def BlockTruths.leaf (B : BlockTruths) (D : Name) : NestLeaf :=
+  fun A _ _ => ∀ A', Term.LevelEquiv A A' → B D A' ()
+
+/-- `(eq_c)` at each type of the data types `Ts` of a block and each closed instance `A`, where the
+equality `G X c A` of the terms of the fields of each constructor `c` relates its recursive fields
+by the family `X`. -/
+def DataType.blockStep {j g k : Nat} {Δ : Scope} (Ts : List (DataType j g k Δ))
+    (G : BlockFamily → Constructor j g k Δ → Term 0 [] → FieldsRel) :
+    BlockFamily → BlockFamily :=
+  fun X D A a => ∃ T ∈ Ts, T.name = D ∧ T.ctorRel D (fun c => G X c A) a.1 a.2
+
+/-- `(eq_μ)`: the equality of the canonical terms of the instance `A` of the data type named `D` of
+the block `Ts`, the least family that respects `E` and is closed under `(eq_c)` on its support.
 RFC: `\mathsf{eq}_\mu` -/
 def DataType.blockRel {j g k : Nat} {Δ : Scope} (Ts : List (DataType j g k Δ))
-    (G : (Name → TermRel) → Constructor j g k Δ → FieldsRel) (D : Name) : TermRel :=
-  fun v w => ∀ R : Name → TermRel,
-    (∀ T ∈ Ts, ∀ v w, T.ctorRel T.name (G R) v w → R T.name v w) → R D v w
+    (E : IndexRel (Term 0 [])) (G : BlockFamily → Constructor j g k Δ → Term 0 [] → FieldsRel)
+    (D : Name) (A : Term 0 []) : TermRel :=
+  fun v w => Family.lfp E (DataType.blockStep Ts G) D A (v, w)
 
-/-- `(true_μ)`: the truth of the propositions declared as the data types `Ts` of a block, the least
-truths closed under `(true_D)`, where the equality `G b c` of the terms of the fields of each
-constructor `c` reads the truths `b` of its recursive fields.
+/-- `(true_D)` at each proposition of the data types `Ts` of a block and each closed instance `A`,
+where the equality `G B c A` of the terms of the fields of each constructor `c` reads the truths `B`
+of its recursive fields. -/
+def DataType.blockTruthStep {j g k : Nat} {Δ : Scope} (Ts : List (DataType j g k Δ))
+    (G : BlockTruths → Constructor j g k Δ → Term 0 [] → FieldsRel) :
+    BlockTruths → BlockTruths :=
+  fun B D A _ => ∃ T ∈ Ts, T.name = D ∧ T.truth fun c => G B c A
+
+/-- `(true_μ)`: the truth of the instance `A` of the proposition named `D` declared in the block of
+data types `Ts`, the least truths that respect `E` and are closed under `(true_D)` on its support.
 RFC: `\mathsf{true}_\mu` -/
 def DataType.blockTruth {j g k : Nat} {Δ : Scope} (Ts : List (DataType j g k Δ))
-    (G : (Name → Prop) → Constructor j g k Δ → FieldsRel) (D : Name) : Prop :=
-  ∀ b : Name → Prop, (∀ T ∈ Ts, T.truth (G b) → b T.name) → b D
+    (E : IndexRel (Term 0 [])) (G : BlockTruths → Constructor j g k Δ → Term 0 [] → FieldsRel)
+    (D : Name) (A : Term 0 []) : Prop :=
+  Family.lfp E (DataType.blockTruthStep Ts G) D A ()
 
 /-- Closed abstractions, one for each destructor, found by its name and the parameters of its
 arguments: the observations of a closed term of a codata type, or what the destructors of the type
@@ -200,22 +239,37 @@ def AbstractionRel {ps : List Parameter} (GΘ : FieldsRel) (F : Terms 0 [] → T
   ∀ ts us : Args 0 [] ps, GΘ ts.terms us.terms →
     F ts.terms (f₁.subst ts.toSubst) (f₂.subst us.toSubst)
 
-/-- `(eq_ν)`: the equality of the canonical terms of the instances of the codata types `Ts` of a
-block, the greatest relations consistent with `(eq_d)`, where the equality `G R T` of the
-destructors of each type `T` relates the results of its recursive destructors by the relations `R`.
+/-- `(eq_d)` at each type of the codata types `Ts` of a block and each closed instance `A`, where
+the equality `G X T A` of the destructors of each type `T` relates the results of its recursive
+destructors by the family `X`. -/
+def CodataType.blockStep {j g k : Nat} {Δ : Scope} (Ts : List (CodataType j g k Δ))
+    (G : BlockFamily → CodataType j g k Δ → Term 0 [] → ObsRel) : BlockFamily → BlockFamily :=
+  fun X D A a => ∃ T ∈ Ts, T.name = D ∧ corecRel D (G X T A) a.1 a.2
+
+/-- `(eq_ν)`: the equality of the canonical terms of the instance `A` of the codata type named `D`
+of the block `Ts`, the greatest family that respects `E` and is consistent with `(eq_d)` on its
+support.
 RFC: `\mathsf{eq}_\nu` -/
 def CodataType.blockRel {j g k : Nat} {Δ : Scope} (Ts : List (CodataType j g k Δ))
-    (G : (Name → TermRel) → CodataType j g k Δ → ObsRel) (D : Name) : TermRel :=
-  fun v w => ∃ R : Name → TermRel,
-    (∀ T ∈ Ts, ∀ v w, R T.name v w → corecRel T.name (G R T) v w) ∧ R D v w
+    (E : IndexRel (Term 0 [])) (G : BlockFamily → CodataType j g k Δ → Term 0 [] → ObsRel)
+    (D : Name) (A : Term 0 []) : TermRel :=
+  fun v w => Family.gfp E (CodataType.blockStep Ts G) D A (v, w)
 
-/-- `(true_ν)`: the truth of the propositions declared as the codata types `Ts` of a block, the
-greatest truths consistent with `(true_d)`, where the equality `G b T` of the destructors of each
-type `T` reads the truths `b` of its recursive destructors.
+/-- `(true_d)` at each proposition of the codata types `Ts` of a block and each closed instance `A`,
+where the equality `G B T A` of the destructors of each type `T` reads the truths `B` of its
+recursive destructors. -/
+def CodataType.blockTruthStep {j g k : Nat} {Δ : Scope} (Ts : List (CodataType j g k Δ))
+    (G : BlockTruths → CodataType j g k Δ → Term 0 [] → ObsRel) : BlockTruths → BlockTruths :=
+  fun B D A _ => ∃ T ∈ Ts, T.name = D ∧ (G B T A).truth
+
+/-- `(true_ν)`: the truth of the instance `A` of the proposition named `D` declared in the block of
+codata types `Ts`, the greatest truths that respect `E` and are consistent with `(true_d)` on its
+support.
 RFC: `\mathsf{true}_\nu` -/
 def CodataType.blockTruth {j g k : Nat} {Δ : Scope} (Ts : List (CodataType j g k Δ))
-    (G : (Name → Prop) → CodataType j g k Δ → ObsRel) (D : Name) : Prop :=
-  ∃ b : Name → Prop, (∀ T ∈ Ts, b T.name → (G b T).truth) ∧ b D
+    (E : IndexRel (Term 0 [])) (G : BlockTruths → CodataType j g k Δ → Term 0 [] → ObsRel)
+    (D : Name) (A : Term 0 []) : Prop :=
+  Family.gfp E (CodataType.blockTruthStep Ts G) D A ()
 
 /-! ## Sort of a Canonical Type
 
@@ -243,6 +297,26 @@ inductive Term.IsTypeOfSort (sig : Signature) (v : Term 0 []) : Quality → Nat 
   /-- An equality `t ∼.{s; l}_A u`, a proposition of `Ω_⟦l⟧`. -/
   | equality (s : Quality) {l : Level 0} {A t u : Term 0 []} (hv : v = .equality s l A t u) :
       Term.IsTypeOfSort sig v .prop l.closedValue
+
+/-! ## Data of a Block
+
+The clauses of a block take, with the equalities of the fields, a relation between the closed
+instances of its types, whose support holds the instances at which the clause gives the equality of
+the terms. -/
+
+/-- `E` is a partial equivalence relation at each type of the block `decl`, whose support holds
+instances of the type at the qualities `qs`, the grades `ps` and levels of the values of `ls`, and
+which reads the levels of the instances by their values. -/
+structure TypeDeclaration.IndexData (decl : TypeDeclaration) (qs : List Quality)
+    (ls : List (Level 0)) (ps : List Grade) (E : IndexRel (Term 0 [])) : Prop where
+  /-- `E` is a partial equivalence relation at each type. -/
+  isPer : ∀ D, IsPer (E D)
+  /-- The support of `E` at a type holds instances of it. -/
+  support : ∀ D A, E D A A → ∃ (ls' : List (Level 0)) (as' : InstanceArgs 0 [] decl.scope),
+    Level.ListEquiv ls' ls ∧ A = .inst D qs ls' ps as'
+  /-- `E` relates an instance to the instances whose levels are those of an instance that it
+  relates, up to their values. -/
+  levelEquiv : ∀ D A B B', E D A B → Term.LevelEquiv B B' → E D A B'
 
 /-! ## Graph of the Sorts
 
@@ -277,8 +351,12 @@ inductive UnivRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
         ∃ b₁ b₂, (below k (hk ▸ Nat.lt_succ_self k)).prop P b₁ ∧
           (below k (hk ▸ Nat.lt_succ_self k)).prop Q b₂ ∧ (b₁ ↔ b₂)
   /-- `(ty_D)`: an instance of a data type of the signature in `U_n`, whose canonical terms are
-  equal by `(eq_μ)`, when the fields of the constructors of its block are telescopes in `U_n`
-  whatever the relations given at their positions.
+  equal by `(eq_μ)`, when the fields of the constructors of its block are telescopes in `U_n` at
+  each instance of the support of a relation `E` between the instances of the block, whatever the
+  family that respects `E` given at their positions, which they read on the support of `E` only,
+  and have the same equalities at two instances that `E` relates.
+  The Lean also asks that `(eq_c)` grow with the family on the support of `E`, which the telescopes
+  in `U_n` imply, so that the uniqueness of the relation needs no induction on a second derivation.
   RFC: `\mathsf{ty}_D` -/
   | data {decl : TypeDeclaration} {D : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -288,16 +366,29 @@ inductive UnivRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
       (hv : v = .inst D qs ls ps as)
       (hs : (decl.sortAt hqp.inst (ls.getFin hl)).quality = .type)
       (hn : (decl.sortAt hqp.inst (ls.getFin hl)).level.closedValue = n)
-      (S : (Name → TermRel) → Constructor decl.sorts decl.grades decl.levels decl.scope → FieldsRel)
-      (hS : ∀ X, ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
+      (E : IndexRel (Term 0 [])) (hE : decl.IndexData qs ls ps E) (hv₀ : E D v v)
+      (S : BlockFamily → Constructor decl.sorts decl.grades decl.levels decl.scope → Term 0 [] →
+        FieldsRel)
+      (hS : ∀ X : BlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
+        ∀ (ls' : List (Level 0)) (hl' : ls'.length = decl.levels)
+          (as' : InstanceArgs 0 [] decl.scope),
+        E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
         TelRel sig ι n below .type
-          (fun i => ((c.fields hqp.inst).nestAt decl.names i).map
-            fun D' => (.inst D' qs ls ps as, (X D').computed sig ι))
-          (c.fieldsAt hqp.inst (ls.getFin hl) as) (S X c)) :
-      UnivRel sig ι n below v (DataType.blockRel decl.dataTypes S D)
+          (fun i => ((c.fields hqp.inst).nestAt decl.names i).map (X.leaf sig ι))
+          (c.fieldsAt hqp.inst (ls'.getFin hl') as') (S X c (.inst T'.name qs ls' ps as')))
+      (hr : ∀ X : BlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
+        ∀ A, E T'.name A A → ∀ ts us, S X c A ts us ↔ S (X.restrict E) c A ts us)
+      (hb : ∀ X : BlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
+        ∀ A A', E T'.name A A' → ∀ ts us, S X c A ts us ↔ S X c A' ts us)
+      (hm : Family.Mono E (DataType.blockStep decl.dataTypes S)) :
+      UnivRel sig ι n below v (DataType.blockRel decl.dataTypes E S D v)
   /-- `(ty_d)`: an instance of a codata type of the signature in `U_n`, whose canonical terms are
-  equal by `(eq_ν)`, when the destructors of its block are in `U_n` whatever the relations given at
-  their recursive destructors.
+  equal by `(eq_ν)`, when the destructors of its block are in `U_n` at each instance of the support
+  of a relation `E` between the instances of the block, whatever the family that respects `E` given
+  at their recursive destructors, which they read on the support of `E` only, and have the same
+  equalities at two instances that `E` relates.
+  The Lean also asks that `(eq_d)` grow with the family on the support of `E`, which the destructors
+  in `U_n` imply, so that the uniqueness of the relation needs no induction on a second derivation.
   RFC: `\mathsf{ty}_d` -/
   | codata {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -307,13 +398,23 @@ inductive UnivRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
       (hv : v = .inst D qs ls ps as)
       (hs : (decl.sortAt hqp.inst (ls.getFin hl)).quality = .type)
       (hn : (decl.sortAt hqp.inst (ls.getFin hl)).level.closedValue = n)
-      (S : (Name → TermRel) → CodataType decl.sorts decl.grades decl.levels decl.scope → ObsRel)
-      (hS : ∀ X, ∀ T' ∈ decl.codataTypes,
+      (E : IndexRel (Term 0 [])) (hE : decl.IndexData qs ls ps E) (hv₀ : E D v v)
+      (S : BlockFamily → CodataType decl.sorts decl.grades decl.levels decl.scope → Term 0 [] →
+        ObsRel)
+      (hS : ∀ X : BlockFamily, X.Respects E → ∀ T' ∈ decl.codataTypes,
+        ∀ (ls' : List (Level 0)) (hl' : ls'.length = decl.levels)
+          (as' : InstanceArgs 0 [] decl.scope),
+        E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
         DesRel sig ι n below .type
-          (fun i => ((T'.body hqp.inst).recursionAt decl.names i).map
-            fun D' => (X D').computed sig ι)
-          ((T'.body hqp.inst).substLevels (ls.getFin hl)) as.toSubst (S X T')) :
-      UnivRel sig ι n below v (CodataType.blockRel decl.codataTypes S D)
+          (fun i => ((T'.body hqp.inst).recursionAt decl.names i).map (X.leaf sig ι))
+          ((T'.body hqp.inst).substLevels (ls'.getFin hl')) as'.toSubst
+          (S X T' (.inst T'.name qs ls' ps as')))
+      (hr : ∀ X : BlockFamily, X.Respects E → ∀ T' ∈ decl.codataTypes, ∀ A, E T'.name A A →
+        ∀ o₁ o₂, S X T' A o₁ o₂ ↔ S (X.restrict E) T' A o₁ o₂)
+      (hb : ∀ X : BlockFamily, X.Respects E → ∀ T' ∈ decl.codataTypes,
+        ∀ A A', E T'.name A A' → ∀ o₁ o₂, S X T' A o₁ o₂ ↔ S X T' A' o₁ o₂)
+      (hm : Family.Mono E (CodataType.blockStep decl.codataTypes S)) :
+      UnivRel sig ι n below v (CodataType.blockRel decl.codataTypes E S D v)
 
 /--
 `ty(Ω_n)`: the propositions of `Ω_n`, with their truths, given the relations `below` of the levels
@@ -322,8 +423,13 @@ below `n`.
 inductive PropRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : LevelRel.Below n) :
     Term 0 [] → Prop → Prop where
   /-- `(ty_DΩ)`: an instance of a data type of the signature in `Ω_n`, whose truth is `(true_μ)`,
-  when the fields of the constructors of its block are telescopes in `Ω_n` whatever the truths given
-  at their positions.
+  when the fields of the constructors of its block are telescopes in `Ω_n` at each instance of the
+  support of a relation `E` between the instances of the block, whatever the truths that respect `E`
+  given at their positions, which they read on the support of `E` only, and have the same
+  equalities at two instances that `E` relates.
+  The Lean also asks that `(true_D)` grow with the truths on the support of `E`, which the
+  telescopes in `Ω_n` imply, so that the uniqueness of the truth needs no induction on a second
+  derivation.
   RFC: `\mathsf{ty}_{D\Omega}` -/
   | data {decl : TypeDeclaration} {D : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -333,16 +439,30 @@ inductive PropRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
       (hv : v = .inst D qs ls ps as)
       (hs : (decl.sortAt hqp.inst (ls.getFin hl)).quality = .prop)
       (hn : (decl.sortAt hqp.inst (ls.getFin hl)).level.closedValue = n)
-      (S : (Name → Prop) → Constructor decl.sorts decl.grades decl.levels decl.scope → FieldsRel)
-      (hS : ∀ B, ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
+      (E : IndexRel (Term 0 [])) (hE : decl.IndexData qs ls ps E) (hv₀ : E D v v)
+      (S : BlockTruths → Constructor decl.sorts decl.grades decl.levels decl.scope → Term 0 [] →
+        FieldsRel)
+      (hS : ∀ B : BlockTruths, B.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
+        ∀ (ls' : List (Level 0)) (hl' : ls'.length = decl.levels)
+          (as' : InstanceArgs 0 [] decl.scope),
+        E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
         TelRel sig ι n below .prop
-          (fun i => ((c.fields hqp.inst).nestAt decl.names i).map
-            fun D' => (.inst D' qs ls ps as, fun _ _ => B D'))
-          (c.fieldsAt hqp.inst (ls.getFin hl) as) (S B c)) :
-      PropRel sig ι n below v (DataType.blockTruth decl.dataTypes S D)
+          (fun i => ((c.fields hqp.inst).nestAt decl.names i).map (B.leaf))
+          (c.fieldsAt hqp.inst (ls'.getFin hl') as') (S B c (.inst T'.name qs ls' ps as')))
+      (hr : ∀ B : BlockTruths, B.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
+        ∀ A, E T'.name A A → ∀ ts us, S B c A ts us ↔ S (B.restrict E) c A ts us)
+      (hb : ∀ B : BlockTruths, B.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
+        ∀ A A', E T'.name A A' → ∀ ts us, S B c A ts us ↔ S B c A' ts us)
+      (hm : Family.Mono E (DataType.blockTruthStep decl.dataTypes S)) :
+      PropRel sig ι n below v (DataType.blockTruth decl.dataTypes E S D v)
   /-- `(ty_dΩ)`: an instance of a codata type of the signature in `Ω_n`, whose truth is `(true_ν)`,
-  when the destructors of its block are in `Ω_n` whatever the truths given at their recursive
-  destructors.
+  when the destructors of its block are in `Ω_n` at each instance of the support of a relation `E`
+  between the instances of the block, whatever the truths that respect `E` given at their recursive
+  destructors, which they read on the support of `E` only, and have the same equalities at two
+  instances that `E` relates.
+  The Lean also asks that `(true_d)` grow with the truths on the support of `E`, which the
+  destructors in `Ω_n` imply, so that the uniqueness of the truth needs no induction on a second
+  derivation.
   RFC: `\mathsf{ty}_{d\Omega}` -/
   | codata {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -352,13 +472,23 @@ inductive PropRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
       (hv : v = .inst D qs ls ps as)
       (hs : (decl.sortAt hqp.inst (ls.getFin hl)).quality = .prop)
       (hn : (decl.sortAt hqp.inst (ls.getFin hl)).level.closedValue = n)
-      (S : (Name → Prop) → CodataType decl.sorts decl.grades decl.levels decl.scope → ObsRel)
-      (hS : ∀ B, ∀ T' ∈ decl.codataTypes,
+      (E : IndexRel (Term 0 [])) (hE : decl.IndexData qs ls ps E) (hv₀ : E D v v)
+      (S : BlockTruths → CodataType decl.sorts decl.grades decl.levels decl.scope → Term 0 [] →
+        ObsRel)
+      (hS : ∀ B : BlockTruths, B.Respects E → ∀ T' ∈ decl.codataTypes,
+        ∀ (ls' : List (Level 0)) (hl' : ls'.length = decl.levels)
+          (as' : InstanceArgs 0 [] decl.scope),
+        E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
         DesRel sig ι n below .prop
-          (fun i => ((T'.body hqp.inst).recursionAt decl.names i).map
-            fun D' => fun _ _ => B D')
-          ((T'.body hqp.inst).substLevels (ls.getFin hl)) as.toSubst (S B T')) :
-      PropRel sig ι n below v (CodataType.blockTruth decl.codataTypes S D)
+          (fun i => ((T'.body hqp.inst).recursionAt decl.names i).map (B.leaf))
+          ((T'.body hqp.inst).substLevels (ls'.getFin hl')) as'.toSubst
+          (S B T' (.inst T'.name qs ls' ps as')))
+      (hr : ∀ B : BlockTruths, B.Respects E → ∀ T' ∈ decl.codataTypes, ∀ A, E T'.name A A →
+        ∀ o₁ o₂, S B T' A o₁ o₂ ↔ S (B.restrict E) T' A o₁ o₂)
+      (hb : ∀ B : BlockTruths, B.Respects E → ∀ T' ∈ decl.codataTypes,
+        ∀ A A', E T'.name A A' → ∀ o₁ o₂, S B T' A o₁ o₂ ↔ S B T' A' o₁ o₂)
+      (hm : Family.Mono E (CodataType.blockTruthStep decl.codataTypes S)) :
+      PropRel sig ι n below v (CodataType.blockTruth decl.codataTypes E S D v)
   /-- `(ty_∼)`, for a type of `U_n`: the equality `t ∼.{U; l}_A u` at the level `n`, true when `t`
   and `u` are equal terms of `A`.
   RFC: `\mathsf{ty}_\sim` -/
@@ -376,7 +506,7 @@ inductive PropRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
 `ty(s_n)` for the telescopes: `Θ` is a closed telescope in the sort of the quality `s` at the level
 `n`, the terms of whose entries are equal by `G`.
 The entry at the position `i` has the nesting `rs i`, which gives, at each of its positions, the
-closed instance of a type of a block and the relation of its terms, given rather than computed.
+relation of the terms of each closed instance of a type of a block, given rather than computed.
 A telescope that is not the fields of a constructor has no position, `rs` being `fun _ => .plain`.
 -/
 inductive TelRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : LevelRel.Below n) :
@@ -409,8 +539,8 @@ inductive TelRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Leve
 /--
 `ty(s_n)` for the destructors: the destructors `d̄`, at the closed substitution `θ` of their scope,
 are in the sort of the quality `s` at the level `n`, and the abstractions for them are equal by `G`.
-The destructors at the positions `i` where `rs i` is `R` are recursive, and their results are equal
-by `R`, given rather than computed.
+The destructors at the positions `i` where `rs i` is `Y` are recursive, and their results are equal
+by `Y` at the closed instance of their result type, given rather than computed.
 The Lean carries the closed substitution of the scope of the destructors, rather than the closed
 destructors `d̄[θ]` of the RFC, as the closed judgments of the contexts do, so that the substitution
 of the destructors and their instance `d̄ⱼ[T]` at the arguments of the parameters need no definition
@@ -419,11 +549,11 @@ RFC: `\mathsf{subst}_\theta.\bar d`
 RFC: `\mathsf{inst}_{\bar d}`
 -/
 inductive DesRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : LevelRel.Below n) :
-    Quality → (Nat → Option TermRel) → {Γ : Scope} → {ns : List Name} → Destructors 0 Γ ns →
+    Quality → (Nat → Option NestLeaf) → {Γ : Scope} → {ns : List Name} → Destructors 0 Γ ns →
       Subst 0 [] Γ → ObsRel → Prop where
   /-- `(ty_d̄ε)`: no destructor.
   RFC: `\mathsf{ty}_{\bar d\varepsilon}` -/
-  | nil {s : Quality} {rs : Nat → Option TermRel} {Γ : Scope} {θ : Subst 0 [] Γ} :
+  | nil {s : Quality} {rs : Nat → Option NestLeaf} {Γ : Scope} {θ : Subst 0 [] Γ} :
       DesRel sig ι n below s rs .nil @θ fun _ _ => True
   /-- `(ty_d̄|)`: a destructor `d : (Θ ⊢ B : κ_B ◀ ψ)` that is not recursive, whose arguments `Θ[θ]`
   are a telescope in `U_n` and whose result type `B[θ, t̄]` computes, at equal arguments `t̄`, to
@@ -431,7 +561,7 @@ inductive DesRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Leve
   bounds, a quality that `s` bounds, followed by destructors in the sort for each abstraction for
   `d`.
   RFC: `\mathsf{ty}_{\bar d|}` -/
-  | cons {s : Quality} {rs : Nat → Option TermRel} {Γ : Scope} {d : Name} {ns : List Name}
+  | cons {s : Quality} {rs : Nat → Option NestLeaf} {Γ : Scope} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q : Grade}
       {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
       {κ : Universe 0} {ς : Grade}
@@ -454,19 +584,23 @@ inductive DesRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Leve
       DesRel sig ι n below s rs (.cons (d := d) p q ς Θ B κ ψ ds) @θ fun o₁ o₂ =>
         AbstractionRel SΘ F (o₁ d ps) (o₂ d ps) ∧ G (o₁ d ps) o₁ o₂
   /-- `(ty_d̄rec)`: a recursive destructor `d : (Θ ⊢ B : κ_B ◀ ψ)`, whose arguments `Θ[θ]` are a
-  telescope in `U_n` and whose results are equal by the relation that `rs` gives it, followed by
-  destructors in the sort that do not depend on `d`.
+  telescope in `U_n` and whose results are equal, at equal arguments `t̄`, by the relation that
+  `rs` gives it at the instance `B[θ, t̄]`, followed by destructors in the sort that do not depend
+  on `d`.
   RFC: `\mathsf{ty}_{\bar d\mathsf{rec}}` -/
-  | recursive {s : Quality} {rs : Nat → Option TermRel} {Γ : Scope} {d : Name} {ns : List Name}
+  | recursive {s : Quality} {rs : Nat → Option NestLeaf} {Γ : Scope} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q : Grade}
       {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
       {κ : Universe 0} {ς : Grade}
       {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {θ : Subst 0 [] Γ} {SΘ : FieldsRel}
-      {R : TermRel} (hrs : rs 0 = some R)
-      (hΘ : TelRel sig ι n below .type (fun _ => .plain) (Θ.subst θ) SΘ) (G : ObsRel)
+      {Y : NestLeaf} (hrs : rs 0 = some Y)
+      (hΘ : TelRel sig ι n below .type (fun _ => .plain) (Θ.subst θ) SΘ) (F : Terms 0 [] → TermRel)
+      (hF : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms →
+        ∀ t u, F ts.terms t u ↔ Y (B.subst (Subst.append θ ts.toSubst)) t u)
+      (hBresp : ∀ ts us, SΘ ts us → ∀ t u, F ts t u ↔ F us t u) (G : ObsRel)
       (hG : ∀ f, DesRel sig ι n below s (fun i => rs (i + 1)) ds (Subst.snoc θ f) G) :
       DesRel sig ι n below s rs (.cons (d := d) p q ς Θ B κ ψ ds) @θ fun o₁ o₂ =>
-        AbstractionRel SΘ (fun _ => R) (o₁ d ps) (o₂ d ps) ∧ G o₁ o₂
+        AbstractionRel SΘ F (o₁ d ps) (o₂ d ps) ∧ G o₁ o₂
 
 /--
 The canonical type `v` of a field is a type of a sort that the sort of the quality `s` at the level
@@ -496,7 +630,7 @@ inductive FieldRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Le
 /--
 `ty(s_n)[λ]`: the closed type `A`, whose nesting is `λ`, is a type of a sort that the sort of the
 quality `s` at the level `n` bounds, whose closed terms are equal by `F`, where the nesting gives,
-at each of its positions, the closed instance of a type of a block and the relation of its terms,
+at each of its positions, the relation of the terms of each closed instance of a type of a block,
 given rather than computed.
 -/
 inductive NestRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : LevelRel.Below n) :
@@ -505,14 +639,12 @@ inductive NestRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
   RFC: `\mathsf{ty}_{\lambda\bot}` -/
   | plain {s : Quality} {A v : Term 0 []} {F : TermRel} (hA : Computesι sig ι A v)
       (hF : FieldRel sig ι n below s v F) : NestRel sig ι n below s .plain A F
-  /-- `(ty_λT)`: the instance `T` of a type of the block, whose sort `κ[T]`, read in the signature,
-  is of the quality `s`, and whose terms are equal by the relation `R` that the nesting gives it.
-  The levels of the RFC are equal when their values are, so that the type is `T` up to the values of
-  its levels.
+  /-- `(ty_λT)`: an instance `A` of a type of the block, whose sort `κ[A]`, read in the signature,
+  is of the quality `s`, and whose terms are equal by the relation that the nesting gives it at
+  `A`.
   RFC: `\mathsf{ty}_{\lambda T}` -/
-  | direct {s : Quality} {T A : Term 0 []} {R : TermRel} (hs : ∃ k, T.IsTypeOfSort sig s k)
-      (hA : Term.LevelEquiv T A) :
-      NestRel sig ι n below s (.direct (T, R)) A R
+  | direct {s : Quality} {Y : NestLeaf} {A : Term 0 []} (hs : ∃ k, A.IsTypeOfSort sig s k) :
+      NestRel sig ι n below s (.direct Y) A (Y A)
   /-- `(ty_λD)`: an instance of a codata type of the signature in a universe that `U_n` bounds, none
   of whose destructors is recursive, whose destructors are in `U_n` at its arguments, read at their
   nestings `λ̄`, and whose canonical terms are equal by `(eq_d)`, since no relation of the block
@@ -535,7 +667,7 @@ inductive NestRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
       (hrec : ∀ r ∈ (T.body hqp.inst).recursion decl.names, r = none)
       (S : ObsRel)
       (hS : NestDesRel sig ι n below .type (Nesting.ofArgs νs)
-        ((T.body hqp.inst).substLevels (ls.getFin hl)) as.toSubst S) :
+        ((T.body hqp.inst).atLevels fun x => (ls.getFin hl x).closedValue) as.toSubst S) :
       NestRel sig ι n below s (.inst νs) A ((corecRel D S).computed sig ι)
   /-- `(ty_λDΩ)`: an instance of a codata type of the signature in a universe of propositions that
   `Ω_n` bounds, none of whose destructors is recursive, whose destructors are in `Ω_n` at its
@@ -553,7 +685,7 @@ inductive NestRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
       (hrec : ∀ r ∈ (T.body hqp.inst).recursion decl.names, r = none)
       (S : ObsRel)
       (hS : NestDesRel sig ι n below .prop (Nesting.ofArgs νs)
-        ((T.body hqp.inst).substLevels (ls.getFin hl)) as.toSubst S) :
+        ((T.body hqp.inst).atLevels fun x => (ls.getFin hl x).closedValue) as.toSubst S) :
       NestRel sig ι n below s (.inst νs) A fun _ _ => S.truth
 
 /--

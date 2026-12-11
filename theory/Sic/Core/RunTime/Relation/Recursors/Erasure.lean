@@ -76,7 +76,8 @@ recursive results are those that the fields of the branch give. -/
 theorem Branches.get_erase (sig : Signature) (S : Math.Set Grade) [DecidablePred (· ∈ S)]
     {k : Nat} {Γ : Scope} (hΓ : Γ.FirstOrder) (r : Grade) : (us : Branches k Γ) →
     (ws : List (List RecursiveResult)) → (fs : List (List Parameter)) →
-    {i n m : Nat} → {u : Term k ((Γ.extend n).extend m)} → us.get i = some ⟨n, m, u⟩ →
+    {i v n m : Nat} → {u : Term k (((Γ.extend v).extend n).extend m)} →
+    us.get i = some ⟨v, n, m, u⟩ →
     ∃ gs : Vector Grade m, us.grades i = gs.toList ∧ (us.erase sig S hΓ r ws fs).get i =
       some ⟨n, m,
         fun l => r.fieldMultiplicity ((((fs.drop i).headD [])[(l : Nat)]?).map (·.usage))
@@ -85,13 +86,15 @@ theorem Branches.get_erase (sig : Signature) (S : Math.Set Grade) [DecidablePred
         fun l => r.fieldCoefficient ((fs.drop i).headD [])[(l : Nat)]?,
         fun j => gs[j].run,
         fun j => if gs[j] ∈ S then .erased else (((ws.drop i).headD [])[(j : Nat)]?).getD .erased,
-        Scope.length_extend_extend Γ n m ▸ u.erase sig S ((hΓ.extend n).extend m)⟩
-  | .nil, _, _, _, _, _, _, h => nomatch h
-  | .cons _ _ gs _ _, _, _, 0, _, _, _, h => by
+        (Scope.length_extend_extend (Γ.extend v) n m ▸
+          u.erase sig S (((hΓ.extend v).extend n).extend m)).rename
+            ((TargetRen.drop Γ v).lift (n + m))⟩
+  | .nil, _, _, _, _, _, _, _, h => nomatch h
+  | .cons _ _ _ gs _ _, _, _, 0, _, _, _, _, h => by
     cases h
     refine ⟨gs, rfl, ?_⟩
     rfl
-  | .cons _ _ _ _ us, ws, fs, i + 1, _, _, _, h => by
+  | .cons _ _ _ _ _ us, ws, fs, i + 1, _, _, _, _, h => by
     obtain ⟨gs, h₁, h₂⟩ := Branches.get_erase sig S hΓ r us ws.tail fs.tail h
     have he : ws.drop (i + 1) = ws.tail.drop i := by
       cases ws

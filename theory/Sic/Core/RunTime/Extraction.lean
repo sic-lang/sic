@@ -69,11 +69,12 @@ theorem extraction_ctor {ι : Interpretation} {P : Program} {sig : Signature} {k
     | codata h' _ _ hv => exact (hd.inst_data_codata hD h' hv).elim
     | data h' _ _ hv _ _ S _ =>
       obtain ⟨-, rfl, -, -, -, -⟩ := Term.inst.inj hv
-      refine hR' (fun D' H v a => ∃ c ts i πs ϱs bs, v.IsCtor D' c ts ∧
-        sig.constructorCase D' c = some i ∧ H[a]? = some (.ctor i πs ϱs bs)) ?_
+      refine Family.lfp_least (X := fun D' _ x => ∃ c ts i πs ϱs bs, x.2.1.IsCtor D' c ts ∧
+          sig.constructorCase D' c = some i ∧ x.1[x.2.2]? = some (.ctor i πs ϱs bs))
+        (fun _ _ _ _ _ => Iff.rfl) ?_ hR'
           |>.elim fun c ⟨ts, i, πs, ϱs, bs, hc, hi, ha⟩ =>
             ⟨a, H, R₀, w, c, ts, i, πs, ϱs, bs, he, hw, hc, hi, ha⟩
-      intro T' _ H v a ⟨c, _, i, ts, bs, hc, hi, ha, _⟩
+      intro _ _ _ _ ⟨_, _, _, c, _, i, ts, bs, hc, hi, ha, _⟩
       exact ⟨c.name, ts, i, _, _, bs, hc, hi, ha⟩
 
 end Sic.Core

@@ -121,12 +121,12 @@ theorem ValidTypeDeclaration.fields {sig : Signature} {ι : Interpretation} {dec
     (hT : T ∈ decl.dataTypes)
     {c : Constructor decl.sorts decl.grades decl.levels decl.scope} (hc : c ∈ T.constructors) :
     ValidFields sig ι (decl.params I) decl.names
-      (fun D => decl.blockInstance I D (.identity decl.scope)) ((c.fields I).nestAt decl.names)
-      (c.fields I) (decl.sort I) := by
+      (fun D => decl.blockInstance I D (.identity decl.scope)) decl.varying
+      ((c.fields I).nestAt decl.names) (c.fields I) (decl.sort I) := by
   unfold ValidTypeDeclaration at h
   unfold TypeDeclaration.dataTypes at hT
   split at h <;> rename_i heq <;> rw [heq] at hT
-  · exact h I hadm T hT c hc
+  · exact (h I hadm).2 T hT c hc
   · exact nomatch hT
 
 theorem ValidTypeDeclaration.destructors {sig : Signature} {ι : Interpretation}
@@ -141,7 +141,15 @@ theorem ValidTypeDeclaration.destructors {sig : Signature} {ι : Interpretation}
   unfold TypeDeclaration.codataTypes at hT
   split at h <;> rename_i heq <;> rw [heq] at hT
   · exact nomatch hT
-  · exact h I hadm T hT
+  · exact (h I hadm).2 T hT
+
+theorem ValidTypeDeclaration.params {sig : Signature} {ι : Interpretation} {decl : TypeDeclaration}
+    (h : ValidTypeDeclaration sig ι decl) (I : Instance decl.sorts decl.grades)
+    (hadm : decl.constraint I) : ValidCtx sig ι (decl.params I) := by
+  unfold ValidTypeDeclaration at h
+  split at h
+  · exact (h I hadm).1
+  · exact (h I hadm).1
 
 /-- The induction hypothesis of the arguments of an instance, at the values `η`. -/
 theorem ValidInstanceArgs.atLevels {sig : Signature} {ι : Interpretation} {k : Nat} {Γ : Scope}

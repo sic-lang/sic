@@ -77,10 +77,11 @@ structure Lifting.Typed (sig : Signature) (s : Quality) {Γ' Γ : Scope} (ctx' :
           (Telescope.snoc (p := Lifting.termParam) .unrestrictedUnrestricted .nil
             (.var₀ (ρ.ren x)))
           (.sort ⟨s, l.level⟩)
-  /-- The motive of a type of the block lifted is a type over a term of the instance of this type,
-  in the sort of its level. -/
+  /-- The motive of a type of the block lifted is a type over the parameters that vary and a term
+  of the instance of this type at them, in the sort of its level. -/
   block : ∀ {D : Name} {b : Lifting.BlockMotive k Γ' Γ}, ρ.block D = some b →
-    HasType sig (ctx'.var (b.type.rename ρ.ren)) b.motive (.sort ⟨s, b.level⟩)
+    HasType sig ((ctx'.append (b.telescope.rename ρ.ren)).var
+      (b.type.rename (Ren.liftN _ ρ.ren))) b.motive (.sort ⟨s, b.level⟩)
   /-- A second-order variable lifted is a type, at the variables of its telescope, and its motive is
   declared over this telescope followed by a term of the variable at them. -/
   secondOrder : ∀ {ps : List Parameter} {ψ : ResultOwnership Grade ps.length}
@@ -103,6 +104,23 @@ theorem Lifting.motiveTelescope_weaken {Γ' Γ : Scope} {e : Scope.Entry} {ps : 
   rw [Telescope.rename_snoc, Telescope.rename_rename_of (α₃ := fun x => Ren.weaken (e := e) (α x))
     (fun _ => rfl), Var.eta_rename (e := .secondOrder ps ψ)]
 
+/-- A motive over the parameters that vary of a block and a term of its instance, renamed by a
+typed renaming, is a motive over them renamed. -/
+theorem Lifting.Typed.block_rename {Γ'' Γ' Γ : Scope} {ctx'' : Context k Γ''}
+    {ctx' : Context k Γ'} {n : Nat} {β : Ren Γ'' Γ'} {α : Ren Γ' Γ} {γ : Ren Γ'' Γ}
+    {Θ : Telescope k Γ (List.replicate n ⟨.zero, .zero⟩)}
+    {T : Term k (Γ.extend (List.replicate n (⟨.zero, .zero⟩ : Parameter)).length)}
+    {M : Term k ((Γ'.extend (List.replicate n (⟨.zero, .zero⟩ : Parameter)).length).extend 1)}
+    {κ : Universe k} (hβ : TypedRen sig ctx'' β ctx') (hγ : ∀ {a} (x : Var Γ a), β (α x) = γ x)
+    (hC : HasType sig ((ctx'.append (Θ.rename α)).var (T.rename (Ren.liftN _ α))) M (.sort κ)) :
+    HasType sig ((ctx''.append (Θ.rename γ)).var (T.rename (Ren.liftN _ γ)))
+      (M.rename (Ren.liftN 1 (Ren.liftN _ β))) (.sort κ) := by
+  have hT := match contextPresuppositions.hasType hC with | .var hT => hT
+  have hβN := hβ.liftN (contextPresuppositions.wfType hT)
+  have := stableUnderRenaming.hasType hC (hβN.lift (stableUnderRenaming.wfType hT hβN))
+  rw [Telescope.rename_rename_of hγ, Term.rename_rename_of (Ren.liftN_comp_of _ hγ)] at this
+  exact this
+
 theorem Lifting.Typed.weaken {s : Quality} {Γ' Γ : Scope} {ctx' : Context k Γ'}
     {ρ : Lifting k Γ' Γ} {ctx : Context k Γ} {B : Term k Γ'} (h : Lifting.Typed sig s ctx' ρ ctx)
     (hB : WfCtx sig (ctx'.var B)) : Lifting.Typed sig s (ctx'.var B) ρ.weaken ctx where
@@ -113,15 +131,7 @@ theorem Lifting.Typed.weaken {s : Quality} {Γ' Γ : Scope} {ctx' : Context k Γ
     exact ⟨(h.var hx₀).1, .succVar (h.var hx₀).2⟩
   block := fun {D b} hD => by
     obtain ⟨b₀, hD₀, rfl⟩ := Option.map_eq_some_iff.1 hD
-    have hC := h.block hD₀
-    have hT := match contextPresuppositions.hasType hC with | .var hT => hT
-    have hα := TypedRen.weaken hB
-    have e : (b₀.type.rename ρ.ren).rename (Ren.weaken (e := .var)) =
-        b₀.type.rename (ρ.weaken (e := .var)).ren :=
-      Term.rename_rename_of (fun _ => rfl) _
-    have := stableUnderRenaming.hasType hC (hα.lift (stableUnderRenaming.wfType hT hα))
-    rw [e] at this
-    exact this
+    exact Lifting.Typed.block_rename (TypedRen.weaken hB) (fun _ => rfl) (h.block hD₀)
   secondOrder := fun {ps ψ X y l Θ A} hx hX => by
     obtain ⟨⟨y₀, l₀⟩, hx₀, he⟩ := Option.map_eq_some_iff.1 hx
     cases he
@@ -142,15 +152,7 @@ theorem Lifting.Typed.weakenSecondOrder {s : Quality} {Γ' Γ : Scope} {ps : Lis
     exact ⟨(h.var hx₀).1, .succSecondOrder (h.var hx₀).2⟩
   block := fun {D b} hD => by
     obtain ⟨b₀, hD₀, rfl⟩ := Option.map_eq_some_iff.1 hD
-    have hC := h.block hD₀
-    have hT := match contextPresuppositions.hasType hC with | .var hT => hT
-    have hα := TypedRen.weakenSecondOrder hB
-    have e : (b₀.type.rename ρ.ren).rename (Ren.weaken (e := .secondOrder ps ψ)) =
-        b₀.type.rename (ρ.weaken (e := .secondOrder ps ψ)).ren :=
-      Term.rename_rename_of (fun _ => rfl) _
-    have := stableUnderRenaming.hasType hC (hα.lift (stableUnderRenaming.wfType hT hα))
-    rw [e] at this
-    exact this
+    exact Lifting.Typed.block_rename (TypedRen.weakenSecondOrder hB) (fun _ => rfl) (h.block hD₀)
   secondOrder := fun {ps' ψ' X y l Θ' A} hx hX => by
     obtain ⟨⟨y₀, l₀⟩, hx₀, he⟩ := Option.map_eq_some_iff.1 hx
     cases he
@@ -159,6 +161,24 @@ theorem Lifting.Typed.weakenSecondOrder {s : Quality} {Γ' Γ : Scope} {ps : Lis
       (h.secondOrder hx₀ hX).2
     rw [Lifting.motiveTelescope_weaken] at hy
     exact hy
+
+/-- The motive of a type of a block under a new entry of both scopes is that of the block in the
+scope extended. -/
+theorem Lifting.Typed.block_lift {s : Quality} {Γ' Γ : Scope} {e : Scope.Entry}
+    {ctx' : Context k (e :: Γ')} {ρ : Lifting k Γ' Γ} {b : Lifting.BlockMotive k Γ' Γ}
+    (hC : HasType sig ((ctx'.append (b.telescope.rename (ρ.weaken (e := e)).ren)).var
+      (b.type.rename (Ren.liftN _ (ρ.weaken (e := e)).ren))) (b.weaken (e := e)).motive
+      (.sort ⟨s, b.level⟩)) :
+    HasType sig ((ctx'.append ((b.lift (e := e)).telescope.rename (ρ.lift (e := e)).ren)).var
+      ((b.lift (e := e)).type.rename (Ren.liftN _ (ρ.lift (e := e)).ren))) (b.lift (e := e)).motive
+      (.sort ⟨s, b.level⟩) := by
+  show HasType sig ((ctx'.append ((b.telescope.rename Ren.weaken).rename (Ren.lift ρ.ren))).var
+    ((b.type.rename (Ren.liftN _ Ren.weaken)).rename (Ren.liftN _ (Ren.lift ρ.ren)))) _ _
+  rw [Telescope.rename_rename_of (α₁ := Ren.lift ρ.ren) (α₂ := Ren.weaken)
+      (α₃ := (ρ.weaken (e := e)).ren) (fun _ => rfl),
+    Term.rename_rename_of (Ren.liftN_comp_of _ (α₁ := Ren.lift ρ.ren) (α₂ := Ren.weaken)
+      (α₃ := (ρ.weaken (e := e)).ren) (fun _ => rfl))]
+  exact hC
 
 theorem Lifting.Typed.lift {s : Quality} {Γ' Γ : Scope} {ctx' : Context k Γ'}
     {ρ : Lifting k Γ' Γ} {ctx : Context k Γ} {A : Term k Γ} (h : Lifting.Typed sig s ctx' ρ ctx)
@@ -174,13 +194,7 @@ theorem Lifting.Typed.lift {s : Quality} {Γ' Γ : Scope} {ctx' : Context k Γ'}
     block := fun {D b} hD => by
       obtain ⟨b₀, hD₀, rfl⟩ := Option.map_eq_some_iff.1 hD
       have hC := hw.block (b := b₀.weaken) (show Option.map _ (ρ.block D) = _ by rw [hD₀]; rfl)
-      have e : (b₀.type.rename (Ren.weaken (e := .var))).rename ρ.lift.ren =
-          b₀.type.rename ρ.weaken.ren :=
-        Term.rename_rename_of (fun _ => rfl) _
-      show HasType sig (Context.var _ ((b₀.type.rename (Ren.weaken (e := .var))).rename ρ.lift.ren))
-        _ _
-      rw [e]
-      exact hC
+      exact Lifting.Typed.block_lift hC
     secondOrder := fun {ps ψ X y l Θ A} hx hX =>
       match X, hX, hx with
       | .succ X, .succVar (Θ := Θ) hX, hx => by
@@ -213,14 +227,7 @@ theorem Lifting.Typed.liftSecondOrder {s : Quality} {Γ' Γ : Scope} {ps : List 
     block := fun {D b} hD => by
       obtain ⟨b₀, hD₀, rfl⟩ := Option.map_eq_some_iff.1 hD
       have hC := hw.block (b := b₀.weaken) (show Option.map _ (ρ.block D) = _ by rw [hD₀]; rfl)
-      have e : (b₀.type.rename (Ren.weaken (e := .secondOrder ps ψ))).rename ρ.lift.ren =
-          b₀.type.rename ρ.weaken.ren :=
-        Term.rename_rename_of (fun _ => rfl) _
-      show HasType sig
-        (Context.var _ ((b₀.type.rename (Ren.weaken (e := .secondOrder ps ψ))).rename ρ.lift.ren))
-        _ _
-      rw [e]
-      exact hC
+      exact Lifting.Typed.block_lift hC
     secondOrder := fun {ps' ψ' X y l Θ' A'} hx hX =>
       match X, hX, hx with
       | .succ X, .succSecondOrder (Θ := Θ₀) hX, hx => by
@@ -249,6 +256,14 @@ theorem Lifting.Typed.liftN {s : Quality} {Γ' Γ : Scope} : {ps : List Paramete
 
 A type that is lifted, and typed, is a type. -/
 
+/-- An instance that is typed is a type. -/
+theorem HasType.wfType_inst {Γ Δ : Scope} {ctx : Context k Γ} {D : Name} {qs : List Quality}
+    {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ} {T : Term k Γ}
+    (hA : HasType sig ctx (.inst D qs ls ps as) T) : WfType sig ctx (.inst D qs ls ps as) := by
+  obtain ⟨decl, hΔ, hqp, hl, hD, hadm, has⟩ := hA.inst_inv
+  subst hΔ
+  exact .ofSort (.inst hD hqp hl hadm has)
+
 /-- The variables lifted are those of a typed lifting, in any context. -/
 theorem Term.Lifts.wfType {s : Quality} {v : Lifting.Variables} {Γ'' Γ' Γ : Scope}
     {ctx' : Context k Γ'} {ρ' : Lifting k Γ' Γ} {ρ : Lifting k Γ'' Γ} {ctx : Context k Γ}
@@ -264,10 +279,7 @@ theorem Term.Lifts.wfType {s : Quality} {v : Lifting.Variables} {Γ'' Γ' Γ : S
     obtain ⟨Θ, A₀, hX, hts⟩ := hA.secondOrder_inv
     rw [← Var.eta_instantiate X ts]
     exact (hρ.secondOrder hx' hX).1.instantiate hts
-  | .block _, hA => by
-    obtain ⟨decl, hΔ, hqp, hl, hD, hadm, has⟩ := hA.inst_inv
-    subst hΔ
-    exact .ofSort (.inst hD hqp hl hadm has)
+  | .block _, hA => HasType.wfType_inst hA
   | .inst hd hD .., hA => by
     obtain ⟨hqp, hl, hD, hadm, has⟩ := hA.inst_inv_of_mem hd hD
     exact .ofSort (.inst hD hqp hl hadm has)

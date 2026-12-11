@@ -85,29 +85,191 @@ theorem DataType.runCtorRel_congr {j g k : Nat} {Δ : Scope} {sig : Signature} {
       fun ⟨c, hc, i, ts, as, hv, hi, ha, hs⟩ =>
         ⟨c, hc, i, ts, as, hv, hi, ha, (h c hc H ts as).2 hs⟩⟩
 
-theorem DataType.runBlockRel_congr {j g k : Nat} {Δ : Scope} {sig : Signature} {I : Instance j g}
-    {Ts : List (DataType j g k Δ)} {S S' : (Name → RunRel) → Constructor j g k Δ → RunFieldsRel}
-    (h : ∀ X, ∀ T ∈ Ts, ∀ c ∈ T.constructors, ∀ H ts as, S X c H ts as ↔ S' X c H ts as)
-    (D : Name) :
-    ∀ H v a, DataType.runBlockRel sig I Ts S D H v a ↔ DataType.runBlockRel sig I Ts S' D H v a :=
-  fun _ _ _ => ⟨fun hr X hX => hr X fun T hT H v a hc =>
-      hX T hT H v a ((DataType.runCtorRel_congr (h X T hT) H v a).1 hc),
-    fun hr X hX => hr X fun T hT H v a hc =>
-      hX T hT H v a ((DataType.runCtorRel_congr (h X T hT) H v a).2 hc)⟩
+/-- `(®_c)` at two families and two instances is the same when the relations of the fields of the
+constructors of the type named `D` are. -/
+theorem DataType.runBlockStep_congr {j g k : Nat} {Δ : Scope} {sig : Signature}
+    {I : Instance j g} {Ts : List (DataType j g k Δ)}
+    {J J' : RunBlockFamily → Constructor j g k Δ → Term 0 [] → RunFieldsRel} {X Y : RunBlockFamily}
+    {D : Name} {A A' : Term 0 []}
+    (h : ∀ T ∈ Ts, T.name = D → ∀ c ∈ T.constructors, ∀ H ts as,
+      J X c A H ts as ↔ J' Y c A' H ts as) (x : Heap × Term 0 [] × Nat) :
+    DataType.runBlockStep sig I Ts J X D A x ↔ DataType.runBlockStep sig I Ts J' Y D A' x :=
+  ⟨fun ⟨T, hT, hD, hc⟩ =>
+      ⟨T, hT, hD, (DataType.runCtorRel_congr (h T hT hD) _ _ _).1 hc⟩,
+    fun ⟨T, hT, hD, hc⟩ =>
+      ⟨T, hT, hD, (DataType.runCtorRel_congr (h T hT hD) _ _ _).2 hc⟩⟩
+
+/-- `(®_μ)` is the same at two instances that `E` relates. -/
+theorem DataType.runBlockRel_eq {j g k : Nat} {Δ : Scope} {sig : Signature} {I : Instance j g}
+    {Ts : List (DataType j g k Δ)} {E : IndexRel (Term 0 [])}
+    {J : RunBlockFamily → Constructor j g k Δ → Term 0 [] → RunFieldsRel} {D : Name}
+    {A A' : Term 0 []} (hA : E D A A') :
+    DataType.runBlockRel sig I Ts E J D A = DataType.runBlockRel sig I Ts E J D A' := by
+  unfold DataType.runBlockRel
+  rw [Family.Respects.eq Family.lfp_respects hA]
+
+/-- `(®_μ)` is the same at an instance of the supports of two relations between the instances,
+when the relations of the fields are the same on both supports. -/
+theorem DataType.runBlockRel_iff {j g k : Nat} {Δ : Scope} {sig : Signature} {I : Instance j g}
+    {Ts : List (DataType j g k Δ)} {E₁ E₂ : IndexRel (Term 0 [])}
+    {J₁ J₂ : RunBlockFamily → Constructor j g k Δ → Term 0 [] → RunFieldsRel}
+    (hE₁ : ∀ D, IsPer (E₁ D)) (hE₂ : ∀ D, IsPer (E₂ D))
+    (hm₁ : Family.Mono E₁ (DataType.runBlockStep sig I Ts J₁))
+    (hm₂ : Family.Mono E₂ (DataType.runBlockStep sig I Ts J₂))
+    (hb₁ : ∀ X : RunBlockFamily, X.Respects E₁ → ∀ T ∈ Ts, ∀ c ∈ T.constructors,
+      ∀ A A', E₁ T.name A A' → ∀ H ts as, J₁ X c A H ts as ↔ J₁ X c A' H ts as)
+    (hb₂ : ∀ X : RunBlockFamily, X.Respects E₂ → ∀ T ∈ Ts, ∀ c ∈ T.constructors,
+      ∀ A A', E₂ T.name A A' → ∀ H ts as, J₂ X c A H ts as ↔ J₂ X c A' H ts as)
+    (hag : ∀ X : RunBlockFamily, X.Respects E₁ → X.Respects E₂ → ∀ T ∈ Ts,
+      ∀ c ∈ T.constructors, ∀ A, E₁ T.name A A → E₂ T.name A A →
+        ∀ H ts as, J₁ X c A H ts as ↔ J₂ X c A H ts as)
+    {D : Name} {A : Term 0 []} (h₁ : E₁ D A A) (h₂ : E₂ D A A) (H : Heap) (v : Term 0 [])
+    (a : Nat) :
+    DataType.runBlockRel sig I Ts E₁ J₁ D A H v a ↔ DataType.runBlockRel sig I Ts E₂ J₂ D A H v a :=
+  Family.lfp_iff (F₁ := DataType.runBlockStep sig I Ts J₁) (F₂ := DataType.runBlockStep sig I Ts J₂)
+    hE₁ hE₂ (fun X hX _ _ _ hA => DataType.runBlockStep_congr fun T hT hD c hc =>
+      hb₁ X hX T hT c hc _ _ (hD ▸ hA))
+    (fun X hX _ _ _ hA => DataType.runBlockStep_congr fun T hT hD c hc =>
+      hb₂ X hX T hT c hc _ _ (hD ▸ hA))
+    hm₁ hm₂
+    (fun X hX₁ hX₂ _ _ hA₁ hA₂ => DataType.runBlockStep_congr fun T hT hD c hc =>
+      hag X hX₁ hX₂ T hT c hc _ (hD ▸ hA₁) (hD ▸ hA₂))
+    h₁ h₂ (H, v, a)
+
+/-- `(®_μ)` is `(®_c)` of itself on the support of `E`. -/
+theorem DataType.runBlockRel_inv {j g k : Nat} {Δ : Scope} {sig : Signature} {I : Instance j g}
+    {Ts : List (DataType j g k Δ)} {E : IndexRel (Term 0 [])}
+    {J : RunBlockFamily → Constructor j g k Δ → Term 0 [] → RunFieldsRel}
+    (hE : ∀ D, IsPer (E D)) (hm : Family.Mono E (DataType.runBlockStep sig I Ts J))
+    (hb : ∀ X : RunBlockFamily, X.Respects E → ∀ T ∈ Ts, ∀ c ∈ T.constructors,
+      ∀ A A', E T.name A A' → ∀ H ts as, J X c A H ts as ↔ J X c A' H ts as)
+    {D : Name} {A : Term 0 []} (hA : E D A A) {H : Heap} {v : Term 0 []} {a : Nat}
+    (h : DataType.runBlockRel sig I Ts E J D A H v a) :
+    ∃ T ∈ Ts, T.name = D ∧ T.runCtorRel sig I D
+      (fun c => J (Family.lfp E (DataType.runBlockStep sig I Ts J)) c A) H v a :=
+  Family.lfp_inv hE hm (fun X hX _ _ _ hA => DataType.runBlockStep_congr fun T hT hD c hc =>
+    hb X hX T hT c hc _ _ (hD ▸ hA)) hA h
+
+/-- `(®_μ)` is closed under `(®_c)` on the support of `E`. -/
+theorem DataType.runBlockRel_fold {j g k : Nat} {Δ : Scope} {sig : Signature} {I : Instance j g}
+    {Ts : List (DataType j g k Δ)} {E : IndexRel (Term 0 [])}
+    {J : RunBlockFamily → Constructor j g k Δ → Term 0 [] → RunFieldsRel}
+    (hm : Family.Mono E (DataType.runBlockStep sig I Ts J)) {T : DataType j g k Δ} (hT : T ∈ Ts)
+    {A : Term 0 []} (hA : E T.name A A) {H : Heap} {v : Term 0 []} {a : Nat}
+    (h : T.runCtorRel sig I T.name
+      (fun c => J (Family.lfp E (DataType.runBlockStep sig I Ts J)) c A) H v a) :
+    DataType.runBlockRel sig I Ts E J T.name A H v a :=
+  Family.lfp_closed hm T.name A hA (H, v, a) ⟨T, hT, rfl, h⟩
 
 theorem runCorecRel_mono {D : Name} {S S' : RunObsRel} {H H' : Heap}
     (h : ∀ o a, S H o a → S' H' o a) {v : Term 0 []} {a : Nat} :
     runCorecRel D S H v a → runCorecRel D S' H' v a :=
   fun ⟨o, hv, hs⟩ => ⟨o, hv, h o a hs⟩
 
-theorem CodataType.runBlockRel_congr {j g k : Nat} {Δ : Scope} {Ts : List (CodataType j g k Δ)}
-    {S S' : (Name → RunRel) → CodataType j g k Δ → RunObsRel}
-    (h : ∀ X, ∀ T ∈ Ts, ∀ H o a, S X T H o a ↔ S' X T H o a) (D : Name) :
-    ∀ H v a, CodataType.runBlockRel Ts S D H v a ↔ CodataType.runBlockRel Ts S' D H v a :=
-  fun _ _ _ => ⟨fun ⟨X, hX, hv⟩ => ⟨X, fun T hT H v a hx =>
-      runCorecRel_mono (fun o a => (h X T hT H o a).1) (hX T hT H v a hx), hv⟩,
-    fun ⟨X, hX, hv⟩ => ⟨X, fun T hT H v a hx =>
-      runCorecRel_mono (fun o a => (h X T hT H o a).2) (hX T hT H v a hx), hv⟩⟩
+/-- `(®_d)` at two families and two instances is the same when the relations of the observations
+of the type named `D` are. -/
+theorem CodataType.runBlockStep_congr {j g k : Nat} {Δ : Scope} {Ts : List (CodataType j g k Δ)}
+    {J J' : RunBlockFamily → CodataType j g k Δ → Term 0 [] → RunObsRel} {X Y : RunBlockFamily}
+    {D : Name} {A A' : Term 0 []}
+    (h : ∀ T ∈ Ts, T.name = D → ∀ H o a, J X T A H o a ↔ J' Y T A' H o a)
+    (x : Heap × Term 0 [] × Nat) :
+    CodataType.runBlockStep Ts J X D A x ↔ CodataType.runBlockStep Ts J' Y D A' x :=
+  ⟨fun ⟨T, hT, hD, hc⟩ =>
+      ⟨T, hT, hD, runCorecRel_mono (fun o a => (h T hT hD _ o a).1) hc⟩,
+    fun ⟨T, hT, hD, hc⟩ =>
+      ⟨T, hT, hD, runCorecRel_mono (fun o a => (h T hT hD _ o a).2) hc⟩⟩
+
+/-- `(®_ν)` is the same at two instances that `E` relates. -/
+theorem CodataType.runBlockRel_eq {j g k : Nat} {Δ : Scope} {Ts : List (CodataType j g k Δ)}
+    {E : IndexRel (Term 0 [])} {J : RunBlockFamily → CodataType j g k Δ → Term 0 [] → RunObsRel}
+    {D : Name} {A A' : Term 0 []} (hA : E D A A') :
+    CodataType.runBlockRel Ts E J D A = CodataType.runBlockRel Ts E J D A' := by
+  unfold CodataType.runBlockRel
+  rw [Family.Respects.eq Family.gfp_respects hA]
+
+/-- `(®_ν)` is the same at an instance of the supports of two relations between the instances,
+when the relations of the destructors are the same on both supports. -/
+theorem CodataType.runBlockRel_iff {j g k : Nat} {Δ : Scope} {Ts : List (CodataType j g k Δ)}
+    {E₁ E₂ : IndexRel (Term 0 [])}
+    {J₁ J₂ : RunBlockFamily → CodataType j g k Δ → Term 0 [] → RunObsRel}
+    (hE₁ : ∀ D, IsPer (E₁ D)) (hE₂ : ∀ D, IsPer (E₂ D))
+    (hm₁ : Family.Mono E₁ (CodataType.runBlockStep Ts J₁))
+    (hm₂ : Family.Mono E₂ (CodataType.runBlockStep Ts J₂))
+    (hb₁ : ∀ X : RunBlockFamily, X.Respects E₁ → ∀ T ∈ Ts,
+      ∀ A A', E₁ T.name A A' → ∀ H o a, J₁ X T A H o a ↔ J₁ X T A' H o a)
+    (hb₂ : ∀ X : RunBlockFamily, X.Respects E₂ → ∀ T ∈ Ts,
+      ∀ A A', E₂ T.name A A' → ∀ H o a, J₂ X T A H o a ↔ J₂ X T A' H o a)
+    (hag : ∀ X : RunBlockFamily, X.Respects E₁ → X.Respects E₂ → ∀ T ∈ Ts, ∀ A,
+      E₁ T.name A A → E₂ T.name A A → ∀ H o a, J₁ X T A H o a ↔ J₂ X T A H o a)
+    {D : Name} {A : Term 0 []} (h₁ : E₁ D A A) (h₂ : E₂ D A A) (H : Heap) (v : Term 0 [])
+    (a : Nat) :
+    CodataType.runBlockRel Ts E₁ J₁ D A H v a ↔ CodataType.runBlockRel Ts E₂ J₂ D A H v a :=
+  Family.gfp_iff (F₁ := CodataType.runBlockStep Ts J₁) (F₂ := CodataType.runBlockStep Ts J₂)
+    hE₁ hE₂ (fun X hX _ _ _ hA => CodataType.runBlockStep_congr fun T hT hD =>
+      hb₁ X hX T hT _ _ (hD ▸ hA))
+    (fun X hX _ _ _ hA => CodataType.runBlockStep_congr fun T hT hD =>
+      hb₂ X hX T hT _ _ (hD ▸ hA))
+    hm₁ hm₂
+    (fun X hX₁ hX₂ _ _ hA₁ hA₂ => CodataType.runBlockStep_congr fun T hT hD =>
+      hag X hX₁ hX₂ T hT _ (hD ▸ hA₁) (hD ▸ hA₂))
+    h₁ h₂ (H, v, a)
+
+
+
+/-- `(®_ν)` is the same at two instances whose levels have the same values, when the equivalence of
+the levels keeps the support of `E`. -/
+theorem CodataType.runBlockRel_levelEquiv {j g k : Nat} {Δ : Scope}
+    {Ts : List (CodataType j g k Δ)} {E : IndexRel (Term 0 [])}
+    {J : RunBlockFamily → CodataType j g k Δ → Term 0 [] → RunObsRel}
+    (hE : ∀ D, IsPer (E D)) (hm : Family.Mono E (CodataType.runBlockStep Ts J))
+    (hr : E.KeepsSupport Term.LevelEquiv) {D : Name} {A A' : Term 0 []}
+    (h : Term.LevelEquiv A A') :
+    CodataType.runBlockRel Ts E J D A = CodataType.runBlockRel Ts E J D A' := by
+  unfold CodataType.runBlockRel
+  rw [Family.gfp_eq_of_keepsSupport hE hm hr (fun _ _ h => h.symm) h]
+
+/-- `(®_ν)` is consistent with `(®_d)` on the support of `E`. -/
+theorem CodataType.runBlockRel_unfold {j g k : Nat} {Δ : Scope} {Ts : List (CodataType j g k Δ)}
+    {E : IndexRel (Term 0 [])} {J : RunBlockFamily → CodataType j g k Δ → Term 0 [] → RunObsRel}
+    (hm : Family.Mono E (CodataType.runBlockStep Ts J)) (hn : (Ts.map (·.name)).Nodup)
+    {T : CodataType j g k Δ} (hT : T ∈ Ts) {A : Term 0 []} (hA : E T.name A A) {H : Heap}
+    {v : Term 0 []} {a : Nat} (h : CodataType.runBlockRel Ts E J T.name A H v a) :
+    runCorecRel T.name (J (Family.gfp E (CodataType.runBlockStep Ts J)) T A) H v a :=
+  have ⟨_, hT', hD, hc⟩ := Family.gfp_consistent hm T.name A hA (H, v, a) h
+  List.eq_of_nodup_map hn hT' hT hD ▸ hc
+
+/-- `(®_ν)` is closed under `(®_d)` on the support of `E`. -/
+theorem CodataType.runBlockRel_fold {j g k : Nat} {Δ : Scope} {Ts : List (CodataType j g k Δ)}
+    {E : IndexRel (Term 0 [])} {J : RunBlockFamily → CodataType j g k Δ → Term 0 [] → RunObsRel}
+    (hE : ∀ D, IsPer (E D)) (hm : Family.Mono E (CodataType.runBlockStep Ts J))
+    (hb : ∀ X : RunBlockFamily, X.Respects E → ∀ T ∈ Ts,
+      ∀ A A', E T.name A A' → ∀ H o a, J X T A H o a ↔ J X T A' H o a)
+    {T : CodataType j g k Δ} (hT : T ∈ Ts) {A : Term 0 []} (hA : E T.name A A) {H : Heap}
+    {v : Term 0 []} {a : Nat}
+    (h : runCorecRel T.name (J (Family.gfp E (CodataType.runBlockStep Ts J)) T A) H v a) :
+    CodataType.runBlockRel Ts E J T.name A H v a :=
+  Family.gfp_fold hE hm (fun X hX _ _ _ hA => CodataType.runBlockStep_congr fun T hT hD =>
+    hb X hX T hT _ _ (hD ▸ hA)) hA ⟨T, hT, rfl, h⟩
+
+/-! ### Positions
+
+The relation of run time at a position does not depend on how the levels of its instance are
+written, and it is the family itself at an instance of the support of a relation that the family
+respects and that holds the instances equal to it up to the values of their levels. -/
+
+theorem RunBlockFamily.leaf_levelEquiv {sig : Signature} {ι : Interpretation}
+    (X : RunBlockFamily) (D : Name) {A A' : Term 0 []} (h : Term.LevelEquiv A A') :
+    X.leaf sig ι D A = X.leaf sig ι D A' :=
+  funext fun _ => funext fun _ => funext fun _ =>
+    propext ⟨fun hX B hB => hX B (h.trans hB), fun hX B hB => hX B (h.symm.trans hB)⟩
+
+theorem RunBlockFamily.leaf_iff {sig : Signature} {ι : Interpretation}
+    {E : IndexRel (Term 0 [])} (hr : E.KeepsSupport Term.LevelEquiv) {X : RunBlockFamily}
+    (hX : X.Respects E) {D : Name} {A : Term 0 []} (hA : E D A A) (H : Heap) (t : Term 0 [])
+    (a : Nat) :
+    X.leaf sig ι D A H t a ↔ RunRel.computed sig ι (fun H v a => X D A (H, v, a)) H t a :=
+  ⟨fun h => h A (Term.LevelEquiv.refl A), fun h B hB =>
+    (RunRel.computed_congr (fun H v a => hX D A B (hr D A B hB hA) (H, v, a)) H t a).1 h⟩
 
 theorem RunAbstractionRel.congr {P : Program} {ps : List Parameter} {i : Nat}
     {ψ : ResultOwnership Grade ps.length} {ς : Grade}
@@ -212,27 +374,36 @@ theorem RunUnivRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {
     | prop => exact fun _ _ _ => .rfl
     | data _ _ _ hv => cases hv
     | codata _ _ _ hv => cases hv
-  | .data h _ _ hv _ _ _ hS, _, h' => by
+  | .data h _ hl hv _ _ _ hE hv₀ _ hS _ hb hm, _, h' => by
     cases h' with
     | univ => cases hv
     | prop => cases hv
-    | data h' _ _ hv' _ _ _ hS' =>
+    | data h' _ _ hv' _ _ _ hE' hv₀' _ hS' _ hb' hm' =>
       subst hv
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hv'
-      exact DataType.runBlockRel_congr (fun X T hT c hc =>
-        RunTelRel.congr hd ihm ih (hS X T hT c hc) _ _ (hS' X T hT c hc)
-          fun _ => Nest.rel₃_refl (fun _ _ _ _ => .rfl) _) _
+      exact DataType.runBlockRel_iff hE.isPer hE'.isPer hm hm' hb hb'
+        (fun X hX hX' T hT c hc A hA hA' H ts as => by
+          obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hA
+          exact RunTelRel.congr hd ihm ih (hS X hX T hT c hc ls' hl' as' hA) _ _
+            (hS' X hX' T hT c hc ls' hl' as' hA')
+            (fun _ => Nest.rel₃_refl (fun _ _ _ _ _ => .rfl) _) H ts as)
+        hv₀ hv₀'
     | codata h' _ _ hv' => subst hv; exact (hd.inst_data_codata h h' hv').elim
-  | .codata h _ _ hv _ _ _ hS, _, h' => by
+  | .codata h _ hl hv _ _ _ hE hv₀ _ hS _ hb hm, _, h' => by
     cases h' with
     | univ => cases hv
     | prop => cases hv
     | data h' _ _ hv' => subst hv; exact (hd.inst_data_codata h' h hv'.symm).elim
-    | codata h' _ _ hv' _ _ _ hS' =>
+    | codata h' _ _ hv' _ _ _ hE' hv₀' _ hS' _ hb' hm' =>
       subst hv
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hv'
-      exact CodataType.runBlockRel_congr (fun X T hT => RunDesRel.congr hd ihm ih (hS X T hT) _ _
-        (hS' X T hT) fun _ => Option.rel_refl (fun _ _ _ _ => .rfl) _) _
+      exact CodataType.runBlockRel_iff hE.isPer hE'.isPer hm hm' hb hb'
+        (fun X hX hX' T hT A hA hA' H o a => by
+          obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hA
+          exact RunDesRel.congr hd ihm ih (hS X hX T hT ls' hl' as' hA) _ _
+            (hS' X hX' T hT ls' hl' as' hA') (fun _ => Option.rel_refl (fun _ _ _ _ _ => .rfl) _)
+            H o a)
+        hv₀ hv₀'
 termination_by structural h _ _ => h
 
 theorem RunTelRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
@@ -243,7 +414,7 @@ theorem RunTelRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {n
     RunTelRel sig ι P n (fun m _ => levelRel sig ι m) rs₁ Θ S₁ →
       ∀ (rs₂ : Nat → Nest RunNestLeaf) (S₂ : RunFieldsRel),
         RunTelRel sig ι P n (fun m _ => levelRel sig ι m) rs₂ Θ S₂ →
-        (∀ i, Nest.Rel (fun x y => ∀ H t a, x.2 H t a ↔ y.2 H t a) (rs₁ i) (rs₂ i)) →
+        (∀ i, Nest.Rel (fun x y => ∀ A H t a, x A H t a ↔ y A H t a) (rs₁ i) (rs₂ i)) →
         ∀ H ts as, S₁ H ts as ↔ S₂ H ts as
   | .nil, _, _, h', _ => by cases h'; exact fun _ _ _ => .rfl
   | .cons hA hF hR _ hG hrs, _, _, h', hRs => by
@@ -269,12 +440,12 @@ termination_by structural h _ _ _ _ => h
 theorem RunDesRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ihm : ∀ m, m < n → (levelRel sig ι m).IsPer)
     (ih : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P)) {D : Name}
-    {rs₁ : Nat → Option RunRel} {Γ : Scope} {ns : List Name} {ds : Destructors 0 Γ ns}
+    {rs₁ : Nat → Option RunNestLeaf} {Γ : Scope} {ns : List Name} {ds : Destructors 0 Γ ns}
     {θ : Subst 0 [] Γ} {S₁ : RunObsRel} :
     RunDesRel sig ι P n (fun m _ => levelRel sig ι m) D rs₁ ds @θ S₁ →
-      ∀ (rs₂ : Nat → Option RunRel) (S₂ : RunObsRel),
+      ∀ (rs₂ : Nat → Option RunNestLeaf) (S₂ : RunObsRel),
         RunDesRel sig ι P n (fun m _ => levelRel sig ι m) D rs₂ ds @θ S₂ →
-        (∀ i, Option.Rel (fun x y => ∀ H t a, x H t a ↔ y H t a) (rs₁ i) (rs₂ i)) →
+        (∀ i, Option.Rel (fun x y => ∀ A H t a, x A H t a ↔ y A H t a) (rs₁ i) (rs₂ i)) →
         ∀ H o a, S₁ H o a ↔ S₂ H o a
   | .nil, _, _, h', _ => by cases h'; exact fun _ _ _ => .rfl
   | .cons (ps := ps) (ψ := ψ) (ς := ς) (SΘ := SΘ) (i := i) hi hΘ hRΘ F R hB hF hR
@@ -301,10 +472,10 @@ theorem RunDesRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {n
               (RunDesRel.congr hd ihm ih (hG _ h₁') _ _ (hG' _ h₁)
                 (fun i => hRs (i + 1)) H o a).2 h₃⟩⟩
     | recursive _ hrs' => have h0 := hRs 0; rw [hrs, hrs'] at h0; cases h0
-  | .recursive hi hrs hRΘ _ hG, _, _, h', hRs => by
+  | .recursive hi hrs hRΘ _ hR _ hG, _, _, h', hRs => by
     cases h' with
     | cons _ _ _ _ _ _ _ _ _ _ hrs' => have h0 := hRs 0; rw [hrs, hrs'] at h0; cases h0
-    | recursive hi' hrs' hRΘ' _ hG' =>
+    | recursive hi' hrs' hRΘ' _ hR' _ hG' =>
       obtain rfl := Option.some.inj (hi.symm.trans hi')
       have h0 := hRs 0
       rw [hrs, hrs'] at h0
@@ -314,7 +485,8 @@ theorem RunDesRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {n
         have hGG := RunDesRel.congr hd ihm ih (hG (.sort ⟨.type, .zero⟩)) _ _
           (hG' (.sort ⟨.type, .zero⟩)) (fun i => hRs (i + 1))
         exact fun H o a => and_congr
-          (imp_congr_right fun _ => RunAbstractionRel.congr hRΘΘ fun _ _ _ _ => hr)
+          (imp_congr_right fun _ => RunAbstractionRel.congr hRΘΘ fun _ ts _ _ H' t w =>
+            (hR ts H' t w).trans ((hr _ H' t w).trans (hR' ts H' t w).symm))
           (hGG H o a)
 termination_by structural h _ _ _ _ => h
 
@@ -362,7 +534,7 @@ theorem RunNestRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {
     RunNestRel sig ι P n (fun m _ => levelRel sig ι m) τ₁ A R₁ →
       ∀ (τ₂ : Nest RunNestLeaf) (R₂ : RunRel),
         RunNestRel sig ι P n (fun m _ => levelRel sig ι m) τ₂ A R₂ →
-        Nest.Rel (fun x y => ∀ H t a, x.2 H t a ↔ y.2 H t a) τ₁ τ₂ →
+        Nest.Rel (fun x y => ∀ A H t a, x A H t a ↔ y A H t a) τ₁ τ₂ →
         ∀ H t a, R₁ H t a ↔ R₂ H t a
   | .plain hA hR, _, _, h', hτ => by
     cases hτ
@@ -370,11 +542,11 @@ theorem RunNestRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {
     | plain hA' hR' =>
       cases Computesι.det hd hA hA'
       exact RunFieldRel.congr hd ihm ih hR _ hR'
-  | .direct _, _, _, h', hτ => by
+  | .direct (Y := Y), _, _, h', hτ => by
     cases hτ with
     | direct hr =>
       cases h' with
-      | direct _ => exact hr
+      | direct => exact hr _
   | .codata h _ _ hA hκ _ _ _ hS, _, _, h', hτ => by
     cases hτ with
     | inst hνs =>
@@ -408,7 +580,7 @@ theorem RunNestDesRel.congr {sig : Signature} {ι : Interpretation} {P : Program
     RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D @ν₁ ds @θ S₁ →
       ∀ (ν₂ : Nesting RunNestLeaf Γ) (S₂ : RunObsRel),
         RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D @ν₂ ds @θ S₂ →
-        Nesting.Rel (fun x y => ∀ H t a, x.2 H t a ↔ y.2 H t a) @ν₁ @ν₂ →
+        Nesting.Rel (fun x y => ∀ A H t a, x A H t a ↔ y A H t a) @ν₁ @ν₂ →
         ∀ H o a, S₁ H o a ↔ S₂ H o a
   | .nil, _, _, h', _ => by cases h'; exact fun _ _ _ => .rfl
   | .cons (ps := ps) (B := B) (ψ := ψ) (ς := ς) (SΘ := SΘ) (i := i) hi hν hΘ hRΘ F R hF hR _ hG _
@@ -462,7 +634,7 @@ theorem RunNestRel.unique {sig : Signature} {ι : Interpretation} {P : Program} 
     (h : RunNestRel sig ι P n (fun m _ => levelRel sig ι m) τ A R) (R' : RunRel)
     (h' : RunNestRel sig ι P n (fun m _ => levelRel sig ι m) τ A R') :
     ∀ H t a, R H t a ↔ R' H t a :=
-  RunNestRel.congr hd ihm ih h _ _ h' (Nest.rel₃_refl (fun _ _ _ _ => .rfl) τ)
+  RunNestRel.congr hd ihm ih h _ _ h' (Nest.rel₃_refl (fun _ _ _ _ _ => .rfl) τ)
 
 /-- The relation of run time of the terms of the types `A t̄` at the arguments `t̄` of a telescope,
 by the graph of run time of a sort, indexed by the terms of the arguments. -/
@@ -564,6 +736,6 @@ theorem RunNestDesRel.unique {sig : Signature} {ι : Interpretation} {P : Progra
     {S : RunObsRel} (h : RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D @ν ds @θ S)
     (S' : RunObsRel) (h' : RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D @ν ds @θ S') :
     ∀ H o a, S H o a ↔ S' H o a :=
-  RunNestDesRel.congr hd ihm ih h _ _ h' fun _ x => Nest.rel₃_refl (fun _ _ _ _ => .rfl) (ν x)
+  RunNestDesRel.congr hd ihm ih h _ _ h' fun _ x => Nest.rel₃_refl (fun _ _ _ _ _ => .rfl) (ν x)
 
 end Sic.Core

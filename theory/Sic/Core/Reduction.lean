@@ -142,7 +142,8 @@ inductive Red (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Term k Γ
       Red sig (.const d.name qs ls ps)
         (Signature.instanceType d.body hqp.inst (ls.getFin hl))
   /-- A recursor on a constructor applied to the terms of its fields, whose motives are in a
-  universe, steps to the branch of the constructor, with the recursive results of these terms.
+  universe, steps to the branch of the constructor, at the arguments that vary of the recursor,
+  the terms of the fields and their recursive results.
   RFC: `\iota_{\longrightarrow}`
 
   ADE: [`natrec-zero`][ADE], in `Definition/Typed.agda`.
@@ -158,16 +159,21 @@ inductive Red (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Term k Γ
       {r ς χ : Grade} {κ : Universe k}
       {D D' : Name} {qs qs' : List Quality} {ls ls' : List (Level k)} {ps ps' : List Grade}
       {as : InstanceArgs k Γ Δ} {as' : InstanceArgs k Γ decl.scope} {c : Name}
-      {Cs : Motives k Γ} {us : Branches k Γ} {n m : Nat} {u : Term k ((Γ.extend n).extend m)}
+      {Cs : Motives k Γ} {us : Branches k Γ} {n m a : Nat}
+      {u : Term k (((Γ.extend n).extend m).extend a)}
       {v : Term k Γ} (h : .typeDeclaration decl ∈ sig) (hi : decl.cases[i]? = some (j, T, con))
       (hD : T.name = D) (hc : con.name = c) (hqp : Instance.AsMany decl.sorts decl.grades qs' ps')
       (hl : ls'.length = decl.levels)
       {ts : Args k Γ (con.params hqp.inst)} {psr : List Parameter}
-      {rs : Args k Γ psr} (hu : us.get i = some ⟨n, m, u⟩)
+      {rs : Args k Γ psr} (hu : us.get i = some ⟨n, m, a, u⟩)
       (hrs : Constructor.ResultTerms sig ⟨κ.quality, r, ς⟩ con hqp.inst
-        decl.names (ls'.getFin hl) as' (Lifting.ofMotives decl.names qs' ls' ps' as' κ.level χ Cs)
+        decl.names (ls'.getFin hl) as'
+        (Lifting.ofMotives decl.names qs' ls' ps'
+          (decl.varyingTelescope hqp.inst (ls'.getFin hl) as')
+          as' κ.level χ Cs)
         (Term.recursorAt r ς χ qs' ls' ps' as' κ Cs us) ts rs)
-      (hv : u.instantiateTerms₂ ts.terms rs.terms = some v) (hκ : κ.quality = .type) :
+      (hv : u.instantiateTerms₃ (as'.varyingTerms n .nil) ts.terms rs.terms = some v)
+      (hκ : κ.quality = .type) :
       Red sig (.recursor r ς χ D' qs' ls' ps' as' (.ctor D qs ls ps as c ts.terms) κ Cs us) v
   /-- A recursor whose motives are in a universe reduces the term it eliminates.
   RFC: `\mathsf{rec}_{\longrightarrow}`
@@ -185,9 +191,10 @@ inductive Red (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Term k Γ
       {us : Branches k Γ} (h : Red sig t t') (hκ : κ.quality = .type) :
       Red sig (.recursor r ς χ D qs ls ps as t κ Cs us) (.recursor r ς χ D qs ls ps as t' κ Cs us)
   /-- An observation of a corecursor, by a destructor whose result the block records in a universe
-  at the instance of the corecursor, steps to the branch of the destructor, at the state and the
-  arguments, resumed if the destructor is recursive, so that a new state that the branch gives
-  becomes the corecursor from it.
+  at the instance of the corecursor, steps to the branch of the destructor, at the arguments that
+  vary of the corecursor, the state and the arguments, resumed if the destructor is recursive, so
+  that a new state that the branch gives becomes the corecursor from it, at the instance `T'` of the
+  result of the destructor.
   RFC: `\beta_{\longrightarrow}`
 
   ADE: [`β-red`][ADE], in `Definition/Typed.agda`.
@@ -196,21 +203,28 @@ inductive Red (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Term k Γ
 
   ADE: [`Σ-β₂`][ADE], in `Definition/Typed.agda`. -/
   | beta {decl : TypeDeclaration} {i j : Nat}
-      {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {Δ Δ' : Scope} {r : Grade}
+      {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {Δ' : Scope} {r : Grade}
       {D D' : Name} {qs qs' : List Quality} {ls ls' : List (Level k)} {ps ps' : List Grade}
-      {as : InstanceArgs k Γ Δ} {as' : InstanceArgs k Γ Δ'} {ss : Terms k Γ} {Ss : States k Γ}
-      {gs : DestructorBranches k Γ} {d : Name} {bs : Terms k Γ} {m a : Nat}
-      {g : Term k (((Γ.extend 0).extend m).extend a)} {v : Term k Γ}
-      {κ_B : Universe decl.levels}
+      {as : InstanceArgs k Γ decl.scope} {as' : InstanceArgs k Γ Δ'} {ss : Terms k Γ}
+      {Ss : States k Γ} {gs : DestructorBranches k Γ} {d : Name} {bs : Terms k Γ} {n m a : Nat}
+      {g : Term k (((Γ.extend n).extend m).extend a)} {v T' : Term k Γ}
+      {κ_B : Universe decl.levels} {p q ς : Grade} {ps₀ : List Parameter} {Ξ : Scope}
+      {Θ : Telescope decl.levels Ξ ps₀} {B : Term decl.levels (Ξ.extend ps₀.length)}
+      {ψ : ResultOwnership Grade ps₀.length}
       (h : .typeDeclaration decl ∈ sig) (hi : decl.codataCases[i]? = some (j, T, d))
       (hD : T.name = D) (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
       (hl : ls.length = decl.levels)
-      (hg : gs.get i = some ⟨0, m, a, g⟩)
-      (hv : g.instantiateTerms₂ ss bs = some v)
+      (hg : gs.get i = some ⟨n, m, a, g⟩)
+      (hv : g.instantiateTerms₃ (as.varyingTerms n .nil) ss bs = some v)
+      (hd : (T.body hqp.inst).Pos d p q ς Ξ Θ B ψ)
+      (hT : ((B.substLevels (ls.getFin hl)).subst
+        (Subst.liftN _ (hd.obsSubstOf D qs ls ps as
+          (.corec r D qs ls ps as ss Ss gs)))).instantiateTerms
+          bs = some T')
       (hB : (T.body hqp.inst).resultSort d = some κ_B) (hκ : κ_B.quality = .type) :
       Red sig (.obs D' qs' ls' ps' as' (.corec r D qs ls ps as ss Ss gs) d bs)
         (Term.observed decl.names ((T.body hqp.inst).resultName decl.names d) r qs ls
-          ps as Ss gs ((decl.sort hqp.inst).substLevels (ls.getFin hl))
+          ps T' Ss gs ((decl.sort hqp.inst).substLevels (ls.getFin hl))
           (((T.body hqp.inst).resultConstant d).getD .unrestrictedUnrestricted) v)
   /-- An observation, by a destructor whose result the block of the observed type records in a
   universe at the instance that the observation carries, reduces the term it observes.
@@ -336,14 +350,18 @@ theorem Red.det {sig : Signature} {k : Nat} {Γ : Scope} {t u₁ u₂ : Term k �
     cases h₂ with
     | iota => exact (Whnf.not_red hsig (.ctor ..) h₁).elim
     | recursor h₂ _ => rw [ih h₂]
-  | beta h₁ hi₁ hD₁ _ _ hg₁ hv₁ =>
+  | beta h₁ hi₁ hD₁ _ _ hg₁ hv₁ hd₁ hR₁ =>
+    generalize hx : Term.obs _ _ _ _ _ _ _ _ = x at h₂
     cases h₂ with
-    | beta h₂ hi₂ hD₂ _ _ hg₂ hv₂ =>
+    | beta h₂ hi₂ hD₂ _ _ hg₂ hv₂ hd₂ hR₂ =>
+      simp only [Term.obs.injEq, Term.corec.injEq] at hx
+      obtain ⟨-, -, -, -, -, -, ⟨-, rfl, rfl, rfl, rfl, rfl, has, rfl, rfl, rfl⟩, rfl, rfl⟩ := hx
       have hT₁ := (TypeDeclaration.mem_casesFrom (List.mem_of_getElem? hi₁)).1
       have hT₂ := (TypeDeclaration.mem_casesFrom (List.mem_of_getElem? hi₂)).1
       have he := hsig.entry_unique h₁ h₂ (TypeDeclaration.codata_name_mem_names hT₁)
         (by rw [hD₁, ← hD₂]; exact TypeDeclaration.codata_name_mem_names hT₂)
       cases he
+      cases eq_of_heq has
       have hi := List.getElem?_inj_of_nodup_map (hsig.codataCases_nodup h₁) hi₁ hi₂
         (by simp only [hD₁, hD₂])
       subst hi
@@ -352,8 +370,20 @@ theorem Red.det {sig : Signature} {k : Nat} {Γ : Scope} {t u₁ u₂ : Term k �
       cases Option.some.inj (hv₁.symm.trans hv₂)
       rw [hi₁] at hi₂
       cases hi₂
-      rfl
-    | obs h => exact (Whnf.not_red hsig (.corec ..) h).elim
+      have hR := Destructors.Pos.forall_of (hsig.destructors_nodup ⟨h₁, hT₁, hD₁⟩)
+        (motive := fun {_ _ _ _ _ _ B₀ _} hd₀ => ∀ T₀,
+          ((B₀.substLevels _).subst (Subst.liftN _ (hd₀.obsSubstOf _ _ _ _ _ _))).instantiateTerms
+            _ = some T₀ → T₀ = _)
+        hd₁ (fun _ h => Option.some.inj (h.symm.trans hR₁)) hd₂ _ hR₂
+      rw [hR]
+    | obs h =>
+      simp only [Term.obs.injEq] at hx
+      obtain ⟨-, -, -, -, -, -, rfl, -⟩ := hx
+      exact (Whnf.not_red hsig (.corec ..) h).elim
+    | delta => cases hx
+    | iota => cases hx
+    | recursor => cases hx
+    | transp => cases hx
   | obs h₁ _ _ _ _ ih =>
     cases h₂ with
     | beta => exact (Whnf.not_red hsig (.corec ..) h₁).elim

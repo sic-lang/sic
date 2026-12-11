@@ -76,7 +76,7 @@ theorem RunNestRel.levelLe {sig : Signature} {ι : Interpretation} {P : Program}
     RunNestRel sig ι P m (fun k _ => levelRel sig ι k) τ A R →
       RunNestRel sig ι P n (fun k _ => levelRel sig ι k) τ A R
   | .plain hA hR => .plain hA (hR.levelLe hmn)
-  | .direct hA => .direct hA
+  | .direct (Y := Y) => .direct
   | .codata h hqp hl hA hκ hn hrec S hS =>
     .codata h hqp hl hA hκ (Nat.le_trans hn hmn) hrec S (RunNestDesRel.levelLe hmn hS)
   | .codataProp h hqp hl hA hadm hκ hn hrec =>
@@ -102,7 +102,7 @@ termination_by structural h => h
 end
 
 theorem RunDesRel.levelLe {sig : Signature} {ι : Interpretation} {P : Program} {m n : Nat}
-    (hmn : m ≤ n) {D : Name} {rs : Nat → Option RunRel} {Γ : Scope} {ns : List Name}
+    (hmn : m ≤ n) {D : Name} {rs : Nat → Option RunNestLeaf} {Γ : Scope} {ns : List Name}
     {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ} {S : RunObsRel} :
     RunDesRel sig ι P m (fun k _ => levelRel sig ι k) D rs ds @θ S →
       RunDesRel sig ι P n (fun k _ => levelRel sig ι k) D rs ds @θ S
@@ -112,8 +112,8 @@ theorem RunDesRel.levelLe {sig : Signature} {ι : Interpretation} {P : Program} 
       (fun ts hts v hv => (hF ts hts v hv).levelLe hmn)
       (fun ts hts v hv => (hR ts hts v hv).levelLe hmn) G
       (fun f hf => RunDesRel.levelLe hmn (hG f hf)) hrs hκB
-  | .recursive hi hrs hRΘ G hG =>
-    .recursive hi hrs (hRΘ.levelLe hmn) G fun f => RunDesRel.levelLe hmn (hG f)
+  | .recursive hi hrs hRΘ R hR G hG =>
+    .recursive hi hrs (hRΘ.levelLe hmn) R hR G fun f => RunDesRel.levelLe hmn (hG f)
 
 /-! ## Instances of Codata Types
 
@@ -184,17 +184,17 @@ theorem RunNestRel.of_plain {sig : Signature} {ι : Interpretation} {P : Program
     (ih : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P))
     {τ : Nest RunNestLeaf} {A : Term 0 []} {R : RunRel} :
     RunNestRel sig ι P n (fun m _ => levelRel sig ι m) τ A R →
-      Nest.All (fun x => RunNestRel sig ι P n (fun m _ => levelRel sig ι m) .plain x.1 x.2) τ →
+      Nest.All (fun Y => ∀ A R', RunNestRel sig ι P n (fun m _ => levelRel sig ι m) .plain A R' →
+        ∀ H t a, Y A H t a ↔ R' H t a) τ →
       ∀ (R' : RunRel), RunNestRel sig ι P n (fun m _ => levelRel sig ι m) .plain A R' →
         ∀ H t a, R' H t a → R H t a
   | .plain hA hR, _, _, h' => fun H t a =>
     (RunNestRel.unique hd ihm ih (.plain hA hR) _ h' H t a).2
-  | .direct hA, hτ, _, h' => by
+  | .direct (Y := Y), hτ, _, h' => by
     cases hτ with
-    | direct hT =>
-      exact fun H t a => (RunNestRel.unique hd ihm ih
-        (RunNestRel.levelEquiv hd (levelRel_levelInvariant_lt hd _) hT hA .plain) _ h' H t a).2
-  | .codata (D := D) (qs := qs) (ls := ls) (ps := ps) (as := as) h hqp hl hA hκ hn hrec _ hS,
+    | direct hY => exact fun H t a => (hY _ _ h' H t a).2
+  | .codata (decl := decl) (D := D) (T := T) (qs := qs) (ls := ls) (ps := ps) (as := as) h hqp hl
+      hA hκ hn hrec _ hS,
       hτ, _, h' => by
     cases hτ with
     | inst hνs =>
@@ -205,15 +205,23 @@ theorem RunNestRel.of_plain {sig : Signature} {ι : Interpretation} {P : Program
         obtain ⟨m, hm, _, hu, rfl⟩ := RunFieldRel.codata_type hd h hqp hκ hR'
         cases hu with
         | data h' _ _ hv' => exact (hd.inst_data_codata h' h hv'.symm).elim
-        | codata h' _ _ hv' _ _ _ hS' =>
+        | codata h' _ _ hv' _ _ Er _ hv₀ Sr hS' _ _ hmr =>
           obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hv'
-          have hTn := h.2.2
-          exact fun H _ a ⟨v, ht, X, hX, hx⟩ => ⟨v, ht, runCorecRel_mono (fun o a =>
-            RunNestDesRel.of_plain hd ihm ih hS (Nesting.ofArgs_rel₃ hνs) _ (by
-              have hS'' := hS' X _ h.2.1
-              simp only [Destructors.recursionAt_eq_none hrec, Option.map_none] at hS''
-              rw [hTn] at hS''
-              exact hS''.levelLe hm) H o a) (hTn ▸ hX _ h.2.1 H v a (hTn ▸ hx))⟩
+          obtain ⟨hdecl, hT, hTn⟩ := h
+          have hv₁ : Er T.name (.inst T.name qs ls ps as) (.inst T.name qs ls ps as) := hTn ▸ hv₀
+          have hS'' := hS' (Family.gfp Er (CodataType.runBlockStep decl.codataTypes Sr))
+            Family.gfp_respects _ hT _ hl _ hv₁
+          simp only [Destructors.recursionAt_eq_none hrec, Option.map_none] at hS''
+          rw [hTn] at hS''
+          have hx' := fun H v a (hx : CodataType.runBlockRel decl.codataTypes Er Sr D
+              (.inst D qs ls ps as) H v a) =>
+            CodataType.runBlockRel_unfold hmr (TypeDeclaration.codataTypes_nodup (hd.nodup hdecl))
+              hT hv₁ (hTn ▸ hx)
+          rw [hTn] at hx'
+          exact fun H _ a ⟨v, ht, hx⟩ => ⟨v, ht, runCorecRel_mono (fun o a =>
+            RunNestDesRel.of_plain hd ihm ih hS (Nesting.ofArgs_rel₃ hνs) _
+              ((hS''.atClosedValues hd).levelLe hm) H o a)
+            (hx' H v a hx)⟩
   | .codataProp _ _ _ _ _ _ _ _, _, _, _ => fun _ _ _ _ => trivial
 termination_by structural h _ _ _ => h
 
@@ -223,8 +231,8 @@ theorem RunNestDesRel.of_plain {sig : Signature} {ι : Interpretation} {P : Prog
     {D : Name} {Γ : Scope} {ν : Nesting RunNestLeaf Γ} {ns : List Name}
     {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ} {S : RunObsRel} :
     RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D @ν ds @θ S →
-      Nesting.All (fun x => RunNestRel sig ι P n (fun m _ => levelRel sig ι m) .plain x.1 x.2)
-        @ν →
+      Nesting.All (fun Y => ∀ A R', RunNestRel sig ι P n (fun m _ => levelRel sig ι m) .plain A R' →
+        ∀ H t a, Y A H t a ↔ R' H t a) @ν →
       ∀ (S' : RunObsRel),
         RunDesRel sig ι P n (fun m _ => levelRel sig ι m) D (fun _ => none) ds @θ S' →
         ∀ H o a, S' H o a → S H o a
@@ -283,18 +291,18 @@ theorem RunNestRel.to_plain {sig : Signature} {ι : Interpretation} {P : Program
     (ih : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P))
     {τ : Nest RunNestLeaf} {A : Term 0 []} {R : RunRel} :
     RunNestRel sig ι P n (fun m _ => levelRel sig ι m) τ A R →
-      Nest.All (fun x => RunNestRel sig ι P n (fun m _ => levelRel sig ι m) .plain x.1 x.2) τ →
+      Nest.All (fun Y => ∀ A R', RunNestRel sig ι P n (fun m _ => levelRel sig ι m) .plain A R' →
+        ∀ H t a, Y A H t a ↔ R' H t a) τ →
       ∀ (R' : RunRel), RunNestRel sig ι P n (fun m _ => levelRel sig ι m) .plain A R' →
       ∀ (s : Quality) (E : TermRel), NestRel sig ι n (fun m _ => levelRel sig ι m) s .plain A E →
         ∀ H t a, E t t → R H t a → R' H t a
   | .plain hA hR, _, _, h', _, _, _ => fun H t a _ =>
     (RunNestRel.unique hd ihm ih (.plain hA hR) _ h' H t a).1
-  | .direct hA, hτ, _, h', _, _, _ => by
+  | .direct (Y := Y), hτ, _, h', _, _, _ => by
     cases hτ with
-    | direct hT =>
-      exact fun H t a _ => (RunNestRel.unique hd ihm ih
-        (RunNestRel.levelEquiv hd (levelRel_levelInvariant_lt hd _) hT hA .plain) _ h' H t a).1
-  | .codata (D := D) (T := T) (qs := qs) (ls := ls) (ps := ps) (as := as) h hqp hl hA hκ hn hrec
+    | direct hY => exact fun H t a _ => (hY _ _ h' H t a).1
+  | .codata (decl := decl) (D := D) (T := T) (qs := qs) (ls := ls) (ps := ps) (as := as) h hqp hl
+      hA hκ hn hrec
       S hS, hτ, _, h', _, _, hE => by
     cases hτ with
     | inst hνs =>
@@ -309,39 +317,44 @@ theorem RunNestRel.to_plain {sig : Signature} {ι : Interpretation} {P : Program
           obtain ⟨m', hm', _, hue, rfl⟩ := FieldRel.codata_type hd h hqp hκ hF
           cases hu with
           | data h' _ _ hv' => exact (hd.inst_data_codata h' h hv'.symm).elim
-          | codata h' _ _ hv' _ _ _ hS' =>
+          | codata h' _ _ hv' _ _ Er hEr hv₀ Sr hS' _ hb hmr =>
             obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hv'
             cases hue with
             | data h'' _ _ hv'' => exact (hd.inst_data_codata h'' h hv''.symm).elim
-            | codata h'' _ _ hv'' _ _ _ hSE =>
+            | codata h'' _ _ hv'' _ _ Ee _ hve Se hSE _ _ hme =>
               obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h'' hv''
-              have hTn := h.2.2
-              have hT := h.2.1
-              have hnd := TypeDeclaration.codataTypes_nodup (hd.nodup h.1)
-              exact fun H t a ⟨v, w, hv, hw, XE, hXE, hxe⟩ ⟨v', hv', hx⟩ => by
+              obtain ⟨hdecl, hT, hTn⟩ := h
+              have hnd := TypeDeclaration.codataTypes_nodup (hd.nodup hdecl)
+              have hv₁ : Er T.name (.inst T.name qs ls ps as) (.inst T.name qs ls ps as) :=
+                hTn ▸ hv₀
+              have hve₁ : Ee T.name (.inst T.name qs ls ps as) (.inst T.name qs ls ps as) :=
+                hTn ▸ hve
+              have hS'' := hS' (Family.gfp Er (CodataType.runBlockStep decl.codataTypes Sr))
+                Family.gfp_respects _ hT _ hl _ hv₁
+              simp only [Destructors.recursionAt_eq_none hrec, Option.map_none] at hS''
+              rw [hTn] at hS''
+              have hSE'' := hSE (Family.gfp Ee (CodataType.blockStep decl.codataTypes Se))
+                Family.gfp_respects _ hT _ hl _ hve₁
+              simp only [Destructors.recursionAt_eq_none hrec, Option.map_none] at hSE''
+              rw [hTn] at hSE''
+              have hfold := fun H v a (h : runCorecRel T.name
+                  (Sr (Family.gfp Er (CodataType.runBlockStep decl.codataTypes Sr)) T
+                    (.inst T.name qs ls ps as)) H v a) =>
+                CodataType.runBlockRel_fold hEr.isPer hmr hb hT hv₁ h
+              have hunf := fun v w (h : CodataType.blockRel decl.codataTypes Ee Se T.name
+                  (.inst T.name qs ls ps as) v w) => CodataType.blockRel_unfold hme hnd hT hve₁ h
+              rw [hTn] at hfold hunf
+              exact fun H t a ⟨v, w, hv, hw, hxe⟩ ⟨v', hv', hx⟩ => by
                 cases Computesι.det hd hv hw
                 cases Computesι.det hd hv hv'
-                exact ⟨v, hv,
-                  fun (N : Name) (H : Heap) (v : Term 0 []) (a : Nat) =>
-                    N = D ∧ runCorecRel D S H v a ∧ XE N v v,
-                  fun T' hT' H v a ⟨hN, hx, hxe⟩ => by
-                    cases List.eq_of_nodup_map hnd hT hT' (hTn.trans hN.symm)
-                    obtain ⟨o, ho, hs⟩ := hx
-                    obtain ⟨o₁, o₂, ho₁, ho₂, hse⟩ := hXE _ hT v v hxe
-                    cases ho.unique ho₁
-                    cases ho.unique ho₂
-                    rw [hTn]
-                    exact ⟨o, ho, RunNestDesRel.to_plain hd ihm ih hS
-                      (Nesting.ofArgs_rel₃ hνs) _ (by
-                        have hS'' := hS' (fun N H v a =>
-                          N = D ∧ runCorecRel D S H v a ∧ XE N v v) _ hT
-                        simp only [Destructors.recursionAt_eq_none hrec, Option.map_none] at hS''
-                        rw [hTn] at hS''
-                        exact hS''.levelLe hm) _ _ (by
-                        have hSE'' := hSE XE _ hT
-                        simp only [Destructors.recursionAt_eq_none hrec, Option.map_none] at hSE''
-                        exact hSE''.levelLe hm') H o a hse hs⟩,
-                  rfl, hx, hxe⟩
+                obtain ⟨o, ho, hs⟩ := hx
+                obtain ⟨o₁, o₂, ho₁, ho₂, hse⟩ := hunf _ _ hxe
+                cases ho.unique ho₁
+                cases ho.unique ho₂
+                exact ⟨v, hv, hfold _ _ _ ⟨o, ho, RunNestDesRel.to_plain hd ihm ih hS
+                  (Nesting.ofArgs_rel₃ hνs) _ ((hS''.atClosedValues hd).levelLe hm) _ _
+                    ((hSE''.atClosedValues hd).levelLe hm') H o a hse
+                  hs⟩⟩
   | .codataProp (D := D) (qs := qs) (ls := ls) (ps := ps) (as := as) h hqp _ hA _ hκ _ _, hτ, _,
       h', _, _, _ => by
     subst hA
@@ -357,8 +370,8 @@ theorem RunNestDesRel.to_plain {sig : Signature} {ι : Interpretation} {P : Prog
     {D : Name} {Γ : Scope} {ν : Nesting RunNestLeaf Γ} {ns : List Name}
     {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ} {S : RunObsRel} :
     RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D @ν ds @θ S →
-      Nesting.All (fun x => RunNestRel sig ι P n (fun m _ => levelRel sig ι m) .plain x.1 x.2)
-        @ν →
+      Nesting.All (fun Y => ∀ A R', RunNestRel sig ι P n (fun m _ => levelRel sig ι m) .plain A R' →
+        ∀ H t a, Y A H t a ↔ R' H t a) @ν →
       ∀ (S' : RunObsRel),
         RunDesRel sig ι P n (fun m _ => levelRel sig ι m) D (fun _ => none) ds @θ S' →
       ∀ (s : Quality) (SE : ObsRel),

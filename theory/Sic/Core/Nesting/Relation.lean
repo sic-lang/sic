@@ -222,6 +222,19 @@ theorem Nest.map_eq_inst {f : α → β} {n : Nest α} {ms : List (Nest β)} (h 
   | direct _ => exact nomatch h
   | inst ns => exact ⟨ns, rfl⟩
 
+mutual
+
+theorem Nest.map_id : (n : Nest α) → n.map id = n
+  | .plain => rfl
+  | .direct _ => rfl
+  | .inst ns => congrArg Nest.inst (Nest.mapList_id ns)
+
+theorem Nest.mapList_id : (ns : List (Nest α)) → Nest.mapList id ns = ns
+  | [] => rfl
+  | n :: ns => by rw [Nest.mapList, Nest.map_id n, Nest.mapList_id ns]
+
+end
+
 theorem Nesting.lift_rel₃ {Γ : Scope} {e₀ : Scope.Entry} {r : α → β → γ → Prop}
     {ν₁ : Nesting α Γ} {ν₂ : Nesting β Γ} {ν₃ : Nesting γ Γ} (h : Nesting.Rel₃ r @ν₁ @ν₂ @ν₃) :
     Nesting.Rel₃ r (Nesting.lift (e := e₀) @ν₁) (Nesting.lift @ν₂) (Nesting.lift @ν₃) :=

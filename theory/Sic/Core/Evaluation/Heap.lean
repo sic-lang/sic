@@ -103,6 +103,14 @@ theorem Heap.Binds.append {H : Heap} :
   | [], [], _, _, _, h => h
   | _ :: _, _ :: _, _, _, ⟨hc, hE⟩, h => ⟨hc, Heap.Binds.append hE h⟩
 
+theorem Heap.Binds.of_append {H : Heap} :
+    {E₁ as₁ E₂ as₂ : List Nat} → E₁.length = as₁.length → H.Binds (E₁ ++ E₂) (as₁ ++ as₂) →
+      H.Binds E₁ as₁ ∧ H.Binds E₂ as₂
+  | [], [], _, _, _, h => ⟨trivial, h⟩
+  | _ :: _, _ :: _, _, _, hl, ⟨hc, h⟩ =>
+    have ih := Heap.Binds.of_append (Nat.succ.inj hl) h
+    ⟨⟨hc, ih.1⟩, ih.2⟩
+
 theorem Heap.Binds.reverse {H : Heap} :
     {E as : List Nat} → H.Binds E as → H.Binds E.reverse as.reverse
   | [], [], _ => trivial

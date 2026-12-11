@@ -217,8 +217,8 @@ theorem stableUnderExtension : StableUnderExtension := by
       .propExt (hA_ih hs hw) (hB_ih hs hw) (ht_ih hs hw) (hu_ih hs hw)
   case hasType_coind =>
     refine fun h hqp hl hadm hpre has hh hA hAl hAt ht₁ ht₂ ht hΘt hgl hgs hgsB hBt hBt₂ hgt hgtB
-        hgr has_ih hAt_ih ht₁_ih ht₂_ih ht_ih hΘt_ih hBt_ih hBt₂_ih hgt_ih hgtB_ih hgr_ih =>
-      fun hs hw => ?_
+        hgr hgrB has_ih hAt_ih ht₁_ih ht₂_ih ht_ih hΘt_ih hBt_ih hBt₂_ih hgt_ih hgtB_ih hgr_ih
+        hgrB_ih => fun hs hw => ?_
     exact .coind ⟨hs h.1, h.2⟩ hqp hl hadm (fun he e he' => hs (hpre he e he'))
         (has_ih hs hw) hh hA hAl
         (fun j T' A' hj hA' => hAt_ih j T' A' hj hA' hs hw) (ht₁_ih hs hw)
@@ -234,8 +234,14 @@ theorem stableUnderExtension : StableUnderExtension := by
           hgt_ih i j T' d p q ς ps₁ Ξ Θ B ψ A' cb g hi hA' hd hcb hn he hg hs hw)
         (fun i j T' d p q ς ps₁ Ξ Θ B ψ A' cb g hi hA' hd hcb hn hne hg =>
           hgtB_ih i j T' d p q ς ps₁ Ξ Θ B ψ A' cb g hi hA' hd hcb hn hne hg hs hw)
-        (fun i j T' d p q ς ps₁ Ξ Θ B ψ A' D' j' A'' cb g hi hA' hd hcb hn hj' hA'' hg =>
-          hgr_ih i j T' d p q ς ps₁ Ξ Θ B ψ A' D' j' A'' cb g hi hA' hd hcb hn hj' hA'' hg hs hw)
+        (fun i j T' d p q ς ps₁ Ξ Θ B ψ A' D' j' A'' cb qsR lsR psR asR g hi hA' hd hcb hn hj'
+            hA'' hR he hg =>
+          hgr_ih i j T' d p q ς ps₁ Ξ Θ B ψ A' D' j' A'' cb qsR lsR psR asR g hi hA' hd hcb hn hj'
+            hA'' hR he hg hs hw)
+        (fun i j T' d p q ς ps₁ Ξ Θ B ψ A' D' j' A'' cb qsR lsR psR asR g hi hA' hd hcb hn hj'
+            hA'' hR hne hg =>
+          hgrB_ih i j T' d p q ς ps₁ Ξ Θ B ψ A' D' j' A'' cb qsR lsR psR asR g hi hA' hd hcb hn hj'
+            hA'' hR hne hg hs hw)
   case hasType_ctor =>
     exact fun h hc hqp hl hadm has _ hts has_ih hts_ih => fun hs hw =>
       .ctor ⟨hs h.1, h.2⟩ hc hqp hl hadm (has_ih hs hw) (hts_ih hs hw)

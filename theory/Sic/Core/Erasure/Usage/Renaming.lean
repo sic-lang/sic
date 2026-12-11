@@ -23,12 +23,12 @@ namespace Sic.Core
 open Sic.Grading
 
 /-- `α_* ν`: the multiplicities of the variables renamed by `α`, each variable reading as the sum of
-the multiplicities of the variables that `α` sends to it.
+the multiplicities of the variables that `α` sends to it, those that it drops counting nowhere.
 
 ADE: [`wkConₘ`][ADE], in `Graded/Context/Weakening.agda`. -/
 def _root_.Sic.Grading.MultiplicityVector.rename {n m : Nat} (α : TargetRen n m)
     (ν : MultiplicityVector m) : MultiplicityVector n :=
-  fun y => Multiplicity.sum fun x => if α x = y then ν x else .zero
+  fun y => Multiplicity.sum fun x => if α x = some y then ν x else .zero
 
 namespace MultiplicityVector
 
@@ -75,91 +75,106 @@ theorem rename_le {n m : Nat} (α : TargetRen n m) {ν₁ ν₂ : MultiplicityVe
 /-- ADE: [`wk-,≔`][ADE], in `Graded/Context/Weakening.agda`. -/
 theorem rename_update {n m : Nat} (α : TargetRen n m) (x : Fin m) :
     MultiplicityVector.rename α (MultiplicityVector.update 𝟘ᵛ x .one) =
-      MultiplicityVector.update 𝟘ᵛ (α x) .one :=
+      ((α x).map fun y => MultiplicityVector.update 𝟘ᵛ y .one).getD 𝟘ᵛ :=
   funext fun y => by
     simp only [MultiplicityVector.rename]
     rw [Multiplicity.sum_single _ x fun j hj => by
       simp only [Sic.Math.Vector.update, Sic.Math.Vector.zero, hj, ↓reduceIte, ite_self]]
-    simp only [Sic.Math.Vector.update, Sic.Math.Vector.zero, ↓reduceIte]
-    by_cases h : α x = y
-    · simp [h]
-    · simp [h, Ne.symm h]
+    cases α x with
+    | none => simp [Sic.Math.Vector.zero]
+    | some y' =>
+      exact if h : y = y' then by simp [h, Sic.Math.Vector.update]
+        else by simp [h, Ne.symm h, Sic.Math.Vector.update, Sic.Math.Vector.zero]
 
-theorem extendBinders_shift {m a b : Nat} (φ : MultiplicityVector m) (πs : Fin a → Multiplicity)
+/-- The renaming that drops the `v` new variables reads each variable of the scope as it read. -/
+theorem rename_drop {Γ : Scope} {v : Nat} (ν : MultiplicityVector (Γ.extend v).length) :
+    MultiplicityVector.rename (TargetRen.drop Γ v) ν =
+      fun y => ν ((y.addNat v).cast (Scope.length_extend Γ v).symm) :=
+  funext fun y => by
+    have hy : TargetRen.drop Γ v ((y.addNat v).cast (Scope.length_extend Γ v).symm) = some y := by
+      have h : ¬ (((y.addNat v).cast (Scope.length_extend Γ v).symm : Fin _) : Nat) < v := by
+        simp only [Fin.val_cast, Fin.val_addNat]
+        omega
+      simp only [TargetRen.drop, h, ↓reduceDIte, Option.some.injEq]
+      exact Fin.ext (by simp only [Fin.val_cast, Fin.val_addNat]; omega)
+    rw [MultiplicityVector.rename, Multiplicity.sum_single _
+        ((y.addNat v).cast (Scope.length_extend Γ v).symm) fun j hj => by
+      have hj' : TargetRen.drop Γ v j ≠ some y := fun e => hj (Fin.ext (by
+        have := TargetRen.drop_eq_some e
+        simp only [Fin.val_cast, Fin.val_addNat]
+        omega))
+      simp only [hj', ↓reduceIte]]
+    simp only [hy, ↓reduceIte]
+
+/-- A variable shifted above `a + b` new variables reads as it did. -/
+theorem extendBinders_addNat {m a b : Nat} (φ : MultiplicityVector m) (πs : Fin a → Multiplicity)
     (πs' : Fin b → Multiplicity) (x : Fin m) :
-    φ.extendBinders πs πs' (TargetRen.shift m (a + b) x) = φ x := by
+    φ.extendBinders πs πs' (x.addNat (a + b)) = φ x := by
   have h₁ : ¬ ((x : Nat) + (a + b) < b) := by omega
   have h₂ : ¬ ((x : Nat) + (a + b) < a + b) := by omega
-  simp only [MultiplicityVector.extendBinders, TargetRen.shift, h₁, h₂, ↓reduceDIte,
+  simp only [MultiplicityVector.extendBinders, Fin.val_addNat, h₁, h₂, ↓reduceDIte,
     Nat.add_sub_cancel, Fin.eta]
 
 theorem rename_extendBinders {n m a b : Nat} (α : TargetRen n m) (δ : MultiplicityVector m)
     (πs : Fin a → Multiplicity) (πs' : Fin b → Multiplicity) :
     MultiplicityVector.rename (α.lift (a + b)) (δ.extendBinders πs πs') =
       (MultiplicityVector.rename α δ).extendBinders πs πs' :=
-  funext fun i => by
-    by_cases hi : (i : Nat) < a + b
-    · -- A new variable is the image of itself only.
+  funext fun i => if hi : (i : Nat) < a + b then by
+      -- A new variable is the image of itself only.
       have hR : (MultiplicityVector.rename α δ).extendBinders πs πs' i =
           δ.extendBinders πs πs' ⟨i, by omega⟩ := by
         simp only [MultiplicityVector.extendBinders, hi]
-        by_cases hb : (i : Nat) < b <;> simp [hb]
+        exact if hb : (i : Nat) < b then by simp [hb] else by simp [hb]
       rw [hR, MultiplicityVector.rename, Multiplicity.sum_single _ ⟨i, by omega⟩ fun j hj => by
-        have : TargetRen.lift α (a + b) j ≠ i := by
+        have : TargetRen.lift α (a + b) j ≠ some i := by
           intro e
           apply hj
-          apply Fin.ext
-          have := congrArg Fin.val e
-          rw [TargetRen.lift_val] at this
-          show (j : Nat) = i
-          split at this <;> omega
+          exact if hj' : (j : Nat) < a + b then by
+            rw [TargetRen.lift_of_lt α _ j hj'] at e
+            exact Fin.ext (by have := congrArg Fin.val (Option.some.inj e); simpa using this)
+          else by
+            rw [TargetRen.lift_of_ge α _ j hj'] at e
+            obtain ⟨y, -, hy⟩ := Option.map_eq_some_iff.mp e
+            have := congrArg Fin.val hy
+            simp only at this
+            omega
         simp only [this, ↓reduceIte]]
-      have hl : TargetRen.lift α (a + b) ⟨i, by omega⟩ = i := by
-        apply Fin.ext
-        rw [TargetRen.lift_val]
-        simp [hi]
+      have hl : TargetRen.lift α (a + b) ⟨i, by omega⟩ = some i :=
+        (TargetRen.lift_of_lt α _ _ hi).trans rfl
       simp only [hl, ↓reduceIte]
-    · -- A variable of the scope is the image of the variables of the scope that `α` sends to it.
+    else by
+      -- A variable of the scope is the image of the variables of the scope that `α` sends to it.
       have hR : (MultiplicityVector.rename α δ).extendBinders πs πs' i =
           MultiplicityVector.rename α δ ⟨i - (a + b), by omega⟩ := by
         simp only [MultiplicityVector.extendBinders, show ¬ (i : Nat) < b by omega, hi,
           ↓reduceDIte]
       rw [hR, MultiplicityVector.rename, MultiplicityVector.rename,
         Multiplicity.sum_addNat (a + b) _ fun j hj => by
-          have : TargetRen.lift α (a + b) j ≠ i := by
+          have : TargetRen.lift α (a + b) j ≠ some i := by
             intro e
-            have := congrArg Fin.val e
-            rw [TargetRen.lift_val] at this
-            simp only [hj, ↓reduceDIte] at this
+            rw [TargetRen.lift_of_lt α _ j hj] at e
+            have := congrArg Fin.val (Option.some.inj e)
+            simp only at this
             omega
           simp only [this, ↓reduceIte]]
       congr 1
       funext x
-      have hx : δ.extendBinders πs πs' (x.addNat (a + b)) = δ x := by
-        simp only [MultiplicityVector.extendBinders, Fin.val_addNat,
-          show ¬ ((x : Nat) + (a + b) < b) by omega, show ¬ ((x : Nat) + (a + b) < a + b) by omega,
-          ↓reduceDIte, Nat.add_sub_cancel]
-      have hl : (TargetRen.lift α (a + b) (x.addNat (a + b)) : Nat) = (α x : Nat) + (a + b) := by
-        rw [TargetRen.lift_val]
-        simp only [Fin.val_addNat, show ¬ ((x : Nat) + (a + b) < a + b) by omega, ↓reduceDIte,
-          Nat.add_sub_cancel]
-      rw [hx]
-      by_cases h : α x = ⟨(i : Nat) - (a + b), by omega⟩
-      · have : TargetRen.lift α (a + b) (x.addNat (a + b)) = i := by
-          apply Fin.ext
-          rw [hl, h]
-          simp only
-          omega
-        simp [h, this]
-      · have : TargetRen.lift α (a + b) (x.addNat (a + b)) ≠ i := by
-          intro e
-          apply h
-          apply Fin.ext
-          have := congrArg Fin.val e
-          rw [hl] at this
-          simp only
-          omega
-        simp [h, this]
+      have hl : TargetRen.lift α (a + b) (x.addNat (a + b)) =
+          (α x).map fun y => y.addNat (a + b) := by
+        rw [TargetRen.lift_of_ge α _ _ (by simp only [Fin.val_addNat]; omega)]
+        congr 1
+        exact congrArg α (Fin.ext (by simp only [Fin.val_addNat]; omega))
+      rw [extendBinders_addNat, hl]
+      cases hx : α x with
+      | none => simp
+      | some y =>
+        have he : (y.addNat (a + b) = i) ↔ (y = ⟨(i : Nat) - (a + b), by omega⟩) :=
+          ⟨fun e => Fin.ext (by
+              have := congrArg Fin.val e
+              simp only [Fin.val_addNat] at this ⊢
+              omega),
+            fun e => Fin.ext (by rw [e]; simp only [Fin.val_addNat]; omega)⟩
+        simp only [Option.map_some, Option.some.injEq, he]
 
 end MultiplicityVector
 
@@ -176,7 +191,10 @@ theorem Target.Usage.rename {n m : Nat} (α : TargetRen n m) :
       Target.Usage (MultiplicityVector.rename α ν) (M.rename α)
   | _, _, .var x => by
     rw [MultiplicityVector.rename_update]
-    exact .var _
+    simp only [Target.rename]
+    cases α x with
+    | none => exact .erased
+    | some y => exact .var y
   | _, _, .const .. => by
     rw [MultiplicityVector.rename_zero]
     exact .const ..

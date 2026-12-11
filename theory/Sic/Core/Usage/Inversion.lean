@@ -153,18 +153,21 @@ theorem Usage.inv_recursor {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ :
       ∃ (γ' χ : GradeVector Γ.length) (δs : Nat → GradeVector Γ.length) (gs : Nat → Nat → Grade)
         (πs : Nat → List Grade),
         γ ≤ᶜ (r ·ᶜ γ') +ᶜ χ ∧
-        (∀ j n (C : Term k (Γ.extend (n + 1))), Cs.get j = some ⟨n, C⟩ →
+        (∀ j n (C : Term k ((Γ.extend n).extend 1)), Cs.get j = some ⟨n, C⟩ →
           Usage sig 𝟘ᶜ .zeroZero C) ∧
         Usage sig γ' (m ⊙ r) t ∧
         (∀ i j T' con, decl.cases[i]? = some (j, T', con) →
-          ∃ R : Telescope k (Γ.extend (con.params hqp.inst).length)
+          ∃ R : Telescope k
+              ((Γ.extend decl.varyingParams.length).extend (con.params hqp.inst).length)
               (con.nestResultParams hqp.inst decl.names),
             Constructor.ResultTypes sig ⟨κ.quality, r, ς⟩ con hqp.inst decl.names
-              (ls.getFin hl) as (Lifting.ofMotives decl.names qs ls ps as κ.level χ' Cs) R (πs i)) ∧
+              (ls.getFin hl) (as.boundVarying decl.varying)
+              (decl.motivesLifting hqp.inst qs ls ps hl as κ.level χ' Cs) R (πs i)) ∧
         (∀ i j T' con u, decl.cases[i]? = some (j, T', con) →
-          us.get i = some ⟨(con.params hqp.inst).length,
+          us.get i = some ⟨decl.varyingParams.length, (con.params hqp.inst).length,
             (con.nestResultParams hqp.inst decl.names).length, u⟩ →
-          Usage sig (((δs i).extendGrades (gs i) (con.params hqp.inst)).extendResults
+          Usage sig ((((δs i).extendParams (m.grade * r) decl.varyingParams).extendGrades (gs i)
+              (con.params hqp.inst)).extendResults
             (Telescope.resultGrades ((con.fields hqp.inst).nest decl.names)
               ((us.grades i).map (m.grade * ·)))
             ((con.fields hqp.inst).nest decl.names)
@@ -183,7 +186,7 @@ theorem Usage.inv_recursor {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ :
           r.mode = .oneOne) ∧
         ((decl.sort hqp.inst).quality = .prop → decl.cases ≠ [] → m ≠ .oneOne) ∧
         (∀ i j T' con, decl.cases[i]? = some (j, T', con) →
-          ∃ u, us.get i = some ⟨(con.params hqp.inst).length,
+          ∃ u, us.get i = some ⟨decl.varyingParams.length, (con.params hqp.inst).length,
             (con.nestResultParams hqp.inst decl.names).length, u⟩)
   | _, _, .recursor h' _ _ hC ht _ hus' hR hu hg hχ _ hr hprop, he => by
     injection he with _ hΔ hr' hς hχ' hD hqs hls hps has ht' hκ hCs hus
@@ -210,23 +213,28 @@ theorem Usage.inv_corec {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Sc
     {as : InstanceArgs k Γ decl.scope} (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
     {r : Grade} {Ss : States k Γ}
     {gs : DestructorBranches k Γ}
-    {h' : Nat} {ps' : List Parameter} {S : Telescope k Γ ps'} {ss : Args k Γ ps'}
-    (hh : decl.codataTypes[h']? = some T) (hS : Ss.get h' = some ⟨0, ps', S⟩) {m : Mode} :
+    {h' : Nat} {ps' : List Parameter} {S : Telescope k (Γ.extend decl.varyingParams.length) ps'}
+    {ss : Args k Γ ps'} (hh : decl.codataTypes[h']? = some T)
+    (hS : Ss.get h' = some ⟨decl.varyingParams.length, ps', S⟩) {m : Mode} :
     ∀ {γ : GradeVector Γ.length} {v : Term k Γ}, Usage sig γ m v →
       v = .corec r D qs ls ps as ss.terms Ss gs →
       ∃ (γ' δ : GradeVector Γ.length) (δs : Nat → GradeVector Γ.length),
         γ ≤ᶜ (r ·ᶜ γ') +ᶜ δ ∧
-        (∀ j (ps'' : List Parameter) (S' : Telescope k Γ ps''),
-          Ss.get j = some ⟨0, ps'', S'⟩ → UsageTelescope sig 𝟘ᶜ .zeroZero S') ∧
+        (∀ j n (ps'' : List Parameter) (S' : Telescope k (Γ.extend n) ps''),
+          Ss.get j = some ⟨n, ps'', S'⟩ → UsageTelescope sig 𝟘ᶜ .zeroZero S') ∧
         UsageArgs sig γ' (m ⊙ r) ss ∧
-        (∀ i j T' d (ps'' : List Parameter) (S' : Telescope k Γ ps'') (p q ς : Grade)
+        (∀ i j T' d (ps'' : List Parameter)
+          (S' : Telescope k (Γ.extend decl.varyingParams.length) ps'') (p q ς : Grade)
           (ps₁ : List Parameter) (Ξ : Scope) (Θ : Telescope decl.levels Ξ ps₁)
           (B : Term decl.levels (Ξ.extend ps₁.length)) (ψ : ResultOwnership Grade ps₁.length)
-          (g : Term k ((Γ.extend ps''.length).extend ps₁.length)),
-          decl.codataCases[i]? = some (j, T', d) → Ss.get j = some ⟨0, ps'', S'⟩ →
+          (g : Term k (((Γ.extend decl.varyingParams.length).extend ps''.length).extend
+            ps₁.length)),
+          decl.codataCases[i]? = some (j, T', d) →
+          Ss.get j = some ⟨decl.varyingParams.length, ps'', S'⟩ →
           (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ →
-          gs.get i = some ⟨0, ps''.length, ps₁.length, g⟩ →
-          Usage sig (((δs i).extendParams ((m ⊙ p).grade * r) ps'').extendParams (m ⊙ p).grade ps₁)
+          gs.get i = some ⟨decl.varyingParams.length, ps''.length, ps₁.length, g⟩ →
+          Usage sig ((((δs i).extendParams ((m ⊙ p).grade * r) decl.varyingParams).extendParams
+            ((m ⊙ p).grade * r) ps'').extendParams (m ⊙ p).grade ps₁)
             (m ⊙ p) g) ∧
         (∀ i j T' d (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
           (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))

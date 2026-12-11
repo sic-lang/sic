@@ -33,8 +33,8 @@ of a second-order variable discharges it by `Γ.FirstOrder`, so that the clauses
 RFC.
 The new variables of a branch extend the scope, whose length the target language counts, so that the
 erasure of a branch casts its number of variables by `Scope.length_extend_extend`.
-The non-uniform parameters of a branch of a corecursor, which the corecursors do not have, have no
-variables in the target language.
+The variables of the parameters that vary of a branch, which only its erased parts use, have no
+variables in the target language: the erasure of a branch drops them by `TargetRen.drop`.
 
 ADE extract the terms of their type theory, in which the definitions are names, and replace each
 erased part by [`↯`][ADE] or by a term that does not terminate, as its strictness requires.
@@ -389,12 +389,84 @@ theorem Scope.FirstOrder.extend {Γ : Scope} (hΓ : Γ.FirstOrder) :
         · rfl
         · exact hΓ e he) a
 
-/-- The number of the entries of the state at the position `j` of the states of a corecursor, when
-it has no non-uniform parameters. -/
+/-! ## Renamings
+
+A renaming of the target language gives each variable of a term a variable, or drops it. -/
+
+/-- A renaming of the `m` variables of a term of the target language into `n` variables, which
+gives a variable none when it drops it, the renamed term having `↯` in its place.
+
+ADE: [`Wk`][ADE], in `Definition/Untyped/NotParametrised.agda`. -/
+abbrev TargetRen (n m : Nat) : Type := Fin m → Option (Fin n)
+
+/-- The renaming `α` under `k` new variables, which keep their indices, below those that `α`
+renames.
+
+ADE: [`lift`][ADE], in `Definition/Untyped/NotParametrised.agda`. -/
+def TargetRen.lift {n m : Nat} (α : TargetRen n m) (k : Nat) : TargetRen (n + k) (m + k) :=
+  fun i =>
+    if h : (i : Nat) < k then some ⟨i, by omega⟩
+    else
+      have hi := i.isLt
+      (α ⟨i - k, by omega⟩).map fun (y : Fin n) => ⟨y + k, by have := y.isLt; omega⟩
+
+/-- The renaming of the `n` variables of a term placed under `k` new variables, which shifts their
+indices above them.
+Its counterpart in ADE, [`step id`][ADE], is for one variable.
+
+ADE: [`step`][ADE], in `Definition/Untyped/NotParametrised.agda`. -/
+def TargetRen.shift (n k : Nat) : TargetRen (n + k) n :=
+  fun x => some (x.addNat k)
+
+/-- The renaming of a term over the scope `Γ` extended by `v` new variables that drops them, the
+variables of `Γ` keeping their indices: the erasure of the branches drops the variables of the
+parameters that vary, which only the erased parts of a branch use. -/
+def TargetRen.drop (Γ : Scope) (v : Nat) : TargetRen Γ.length (Γ.extend v).length :=
+  fun i =>
+    if h : (i : Nat) < v then none
+    else some ⟨i - v, by have := i.isLt; have := Scope.length_extend Γ v; omega⟩
+
+mutual
+
+/-- The term `M` with its variables renamed by `α`.
+
+ADE: [`wk`][ADE], in `Graded/Erasure/Target.agda`. -/
+def Target.rename {n m : Nat} (α : TargetRen n m) : Target m → Target n
+  | .var x =>
+    match α x with
+    | some y => .var y
+    | none => .erased
+  | .const f qs ps => .const f qs ps
+  | .erased => .erased
+  | .ctor i Ms => .ctor i (Ms.rename α)
+  | .recursor ρ ϱ M Ns => .recursor ρ ϱ (M.rename α) (Ns.rename α)
+  | .obs M i ψ ς Ms => .obs (M.rename α) i ψ ς (Ms.rename α)
+  | .corec Ms Ps => .corec (Ms.rename α) (Ps.rename α)
+
+/-- The terms with their variables renamed by `α`. -/
+def Targets.rename {n m : Nat} (α : TargetRen n m) : Targets m → Targets n
+  | .nil => .nil
+  | .cons π ϱ M Ms => .cons π ϱ (M.rename α) (Ms.rename α)
+
+/-- The branches of a recursor with the variables of the scope renamed by `α`, under the new
+variables of each branch. -/
+def TargetBranches.rename {n m : Nat} (α : TargetRen n m) : TargetBranches m → TargetBranches n
+  | .nil => .nil
+  | .cons a b πs κs πs' ks N Ns => .cons a b πs κs πs' ks (N.rename (α.lift (a + b))) (Ns.rename α)
+
+/-- The branches of a corecursor with the variables of the scope renamed by `α`, under the new
+variables of each branch. -/
+def TargetCorecBranches.rename {n m : Nat} (α : TargetRen n m) :
+    TargetCorecBranches m → TargetCorecBranches n
+  | .nil => .nil
+  | .cons o b c πs ϱs πs' ϱs' ψ ς P Ps =>
+    .cons o b c πs ϱs πs' ϱs' ψ ς (P.rename (α.lift (b + c))) (Ps.rename α)
+
+end
+
+/-- The number of the entries of the state at the position `j` of the states of a corecursor. -/
 def States.arity {k : Nat} {Γ : Scope} (Ss : States k Γ) (j : Nat) : Option Nat :=
-  match Ss.get j with
-  | some ⟨0, ps, _⟩ => some ps.length
-  | _ => none
+  (Ss.get j).map fun S => S.2.1.length
 
 /-- The terms `(M₁ ▶ π₁ ◀ ω, …, Mₖ ▶ πₖ ◀ ω)` of a list of terms and of their multiplicities, the
 first one first, each at the requirement `ω`, which states nothing. -/
@@ -551,14 +623,16 @@ def Branches.erase (sig : Signature) (S : Set Grade) [DecidablePred (· ∈ S)] 
     (hΓ : Γ.FirstOrder) (r : Grade) :
     Branches k Γ → List (List RecursiveResult) → List (List Parameter) → TargetBranches Γ.length
   | .nil, _, _ => .nil
-  | .cons a b gs u us, ws, fs =>
+  | .cons v a b gs u us, ws, fs =>
     .cons a b
       (fun l => r.fieldMultiplicity (((fs.headD [])[(l : Nat)]?).map (·.usage))
         (((ws.headD []).zip gs.toList).find? fun x => x.1.fieldPosition == some (l : Nat)))
       (fun l => r.fieldCoefficient (fs.headD [])[(l : Nat)]?)
       (fun j => gs[j].run)
       (fun j => if gs[j] ∈ S then .erased else ((ws.headD [])[(j : Nat)]?).getD .erased)
-      (Scope.length_extend_extend Γ a b ▸ u.erase sig S ((hΓ.extend a).extend b))
+      ((Scope.length_extend_extend (Γ.extend v) a b ▸
+        u.erase sig S (((hΓ.extend v).extend a).extend b)).rename
+          ((TargetRen.drop Γ v).lift (a + b)))
       (us.erase sig S hΓ r ws.tail fs.tail)
 
 /-- `⌊ḡ⌋_{S, p̄, ϰ̄, ō̄}`: the erasure of the branches of a corecursor, under their new variables,
@@ -566,8 +640,10 @@ each at the grade `p` of its destructor in `p̄`, with its resumption in `ϰ̄`.
 The variable of an entry of its state or of an argument of the grade `o` has the multiplicity
 `run(⌜11ᵐ ⊙ p⌝ · o)`, the grade that the usage gives it at run time, which is `0` when `p` has no
 use at run time, since no observation then runs the branch.
-A branch without grade, or with non-uniform parameters, which the corecursors do not have, is
-erased, and states nothing of its variables, of its result and of the value that it observes.
+A branch without grade is erased, and states nothing of its variables, of its result and of the
+value that it observes.
+The variables of the parameters that vary, which only the erased parts of a branch use, are
+dropped.
 RFC: `\mathsf{erase}_{\bar g}` -/
 def DestructorBranches.erase (sig : Signature) (S : Set Grade) [DecidablePred (· ∈ S)] {k : Nat}
     {Γ : Scope} (hΓ : Γ.FirstOrder) :
@@ -575,7 +651,7 @@ def DestructorBranches.erase (sig : Signature) (S : Set Grade) [DecidablePred (�
       List (List Parameter × Σ ps : List Parameter, ResultOwnership Grade ps.length × Grade) →
       TargetCorecBranches Γ.length
   | .nil, _, _, _ => .nil
-  | .cons 0 b c v vs, p :: ps, ks, pss =>
+  | .cons nv b c v vs, p :: ps, ks, pss =>
     .cons (ks.headD .none) b c
       (fun j => (((pss.headD ([], ResultOwnership.noArguments)).1[(j : Nat)]?).map
         fun q => ((Mode.oneOne ⊙ p).grade * q.usage).run).getD .omega)
@@ -587,12 +663,194 @@ def DestructorBranches.erase (sig : Signature) (S : Set Grade) [DecidablePred (�
         (·.requirement.run)).getD .omega)
       (((pss.headD ([], ResultOwnership.noArguments)).2.2.1.toArity c).map Grade.run)
       (pss.headD ([], ResultOwnership.noArguments)).2.2.2.run
-      (if p ∈ S then .erased else Scope.length_extend_extend Γ b c ▸
-        v.erase sig S ((hΓ.extend b).extend c))
+      (if p ∈ S then .erased else (Scope.length_extend_extend (Γ.extend nv) b c ▸
+        v.erase sig S (((hΓ.extend nv).extend b).extend c)).rename
+          ((TargetRen.drop Γ nv).lift (b + c)))
       (vs.erase sig S hΓ ps ks.tail pss.tail)
-  | .cons _ b c _ vs, ps, ks, pss => .cons (ks.headD .none) b c (fun _ => .omega)
+  | .cons _ b c _ vs, [], ks, pss => .cons (ks.headD .none) b c (fun _ => .omega)
       (fun _ => .omega) (fun _ => .omega) (fun _ => .omega) ⟨none, fun _ => none⟩ .omega .erased
-      (vs.erase sig S hΓ ps.tail ks.tail pss.tail)
+      (vs.erase sig S hΓ [] ks.tail pss.tail)
+
+end
+
+/-! ## Data
+
+A renaming keeps data. -/
+
+mutual
+
+theorem Target.IsData.rename {n m : Nat} (α : TargetRen n m) :
+    {M : Target m} → M.IsData → (M.rename α).IsData
+  | _, .erased => .erased
+  | _, .ctor h => .ctor (h.rename α)
+
+theorem Targets.IsData.rename {n m : Nat} (α : TargetRen n m) :
+    {Ms : Targets m} → Ms.IsData → (Ms.rename α).IsData
+  | _, .nil => .nil
+  | _, .cons h hs => .cons (h.rename α) (hs.rename α)
+
+end
+
+/-! ## Definedness
+
+A renaming keeps the order of definedness, a dropped variable becoming `↯` on both sides. -/
+
+mutual
+
+theorem Target.LessDefined.rename {n m : Nat} (α : TargetRen n m) :
+    {M N : Target m} → M ⊑ N → M.rename α ⊑ N.rename α
+  | _, _, .erased => .erased
+  | _, _, .var (x := x) => by
+    simp only [Target.rename]
+    cases α x with
+    | none => exact .erased
+    | some _ => exact .var
+  | _, _, .const => .const
+  | _, _, .ctor h => .ctor (Targets.LessDefined.rename α h)
+  | _, _, .recursor h hs =>
+    .recursor (Target.LessDefined.rename α h) (TargetBranches.LessDefined.rename α hs)
+  | _, _, .data h hs => .data (h.rename α) (TargetBranches.LessDefined.rename α hs)
+  | _, _, .obs h hs => .obs (Target.LessDefined.rename α h) (Targets.LessDefined.rename α hs)
+  | _, _, .corec h hs =>
+    .corec (Targets.LessDefined.rename α h) (TargetCorecBranches.LessDefined.rename α hs)
+
+theorem Targets.LessDefined.rename {n m : Nat} (α : TargetRen n m) :
+    {Ms Ns : Targets m} → Targets.LessDefined Ms Ns →
+      Targets.LessDefined (Ms.rename α) (Ns.rename α)
+  | _, _, .nil => .nil
+  | _, _, .cons h hs => .cons (Target.LessDefined.rename α h) (Targets.LessDefined.rename α hs)
+
+theorem TargetBranches.LessDefined.rename {n m : Nat} (α : TargetRen n m) :
+    {Ms Ns : TargetBranches m} → TargetBranches.LessDefined Ms Ns →
+      TargetBranches.LessDefined (Ms.rename α) (Ns.rename α)
+  | _, _, .nil => .nil
+  | _, _, .cons hk h hs =>
+    .cons hk (Target.LessDefined.rename _ h) (TargetBranches.LessDefined.rename α hs)
+
+theorem TargetCorecBranches.LessDefined.rename {n m : Nat} (α : TargetRen n m) :
+    {Ms Ns : TargetCorecBranches m} → TargetCorecBranches.LessDefined Ms Ns →
+      TargetCorecBranches.LessDefined (Ms.rename α) (Ns.rename α)
+  | _, _, .nil => .nil
+  | _, _, .cons ho h hs =>
+    .cons ho (Target.LessDefined.rename _ h) (TargetCorecBranches.LessDefined.rename α hs)
+
+end
+
+/-! ## Occurrences
+
+A variable occurs in a renamed term only as the image of a variable that occurs in the term. -/
+
+theorem TargetRen.lift_eq_some_addNat {n m : Nat} {α : TargetRen n m} {k : Nat} {x' : Fin (m + k)}
+    {y : Fin n} (h : α.lift k x' = some (y.addNat k)) :
+    ∃ x : Fin m, α x = some y ∧ x' = x.addNat k := by
+  unfold TargetRen.lift at h
+  split at h
+  · have he := congrArg Fin.val (Option.some.inj h)
+    simp only [Fin.val_addNat] at he
+    omega
+  · obtain ⟨y', hy', he⟩ := Option.map_eq_some_iff.mp h
+    have he' := congrArg Fin.val he
+    simp only [Fin.val_addNat] at he'
+    have hy : y' = y := Fin.ext (by omega)
+    subst hy
+    exact ⟨_, hy', Fin.ext (by simp only [Fin.val_addNat]; omega)⟩
+
+theorem TargetRen.drop_eq_some {Γ : Scope} {v : Nat} {x : Fin (Γ.extend v).length}
+    {y : Fin Γ.length} (h : TargetRen.drop Γ v x = some y) : (x : Nat) = y + v := by
+  unfold TargetRen.drop at h
+  split at h
+  · exact nomatch h
+  · have he := congrArg Fin.val (Option.some.inj h)
+    simp only at he
+    omega
+
+mutual
+
+theorem Target.occurs_rename {n m : Nat} (α : TargetRen n m) {y : Fin n} :
+    {M : Target m} → (M.rename α).Occurs y → ∃ x, α x = some y ∧ M.Occurs x
+  | .var x, h => by
+    simp only [Target.rename] at h
+    split at h
+    · rename_i y' hy
+      cases h
+      exact ⟨x, hy, .var⟩
+    · exact nomatch h
+  | .const .., h => nomatch h
+  | .erased, h => nomatch h
+  | .ctor _ _, h => by
+    rw [Target.rename] at h
+    cases h with
+    | ctor h =>
+      obtain ⟨x, hx, ho⟩ := Targets.occurs_rename α h
+      exact ⟨x, hx, .ctor ho⟩
+  | .recursor _ _ _ _, h => by
+    rw [Target.rename] at h
+    cases h with
+    | recursor h =>
+      obtain ⟨x, hx, ho⟩ := Target.occurs_rename α h
+      exact ⟨x, hx, .recursor ho⟩
+    | branch h =>
+      obtain ⟨x, hx, ho⟩ := TargetBranches.occurs_rename α h
+      exact ⟨x, hx, .branch ho⟩
+  | .obs _ _ _ _ _, h => by
+    rw [Target.rename] at h
+    cases h with
+    | obs h =>
+      obtain ⟨x, hx, ho⟩ := Target.occurs_rename α h
+      exact ⟨x, hx, .obs ho⟩
+    | arg h =>
+      obtain ⟨x, hx, ho⟩ := Targets.occurs_rename α h
+      exact ⟨x, hx, .arg ho⟩
+  | .corec _ _, h => by
+    rw [Target.rename] at h
+    cases h with
+    | corec h =>
+      obtain ⟨x, hx, ho⟩ := Targets.occurs_rename α h
+      exact ⟨x, hx, .corec ho⟩
+    | cobranch h =>
+      obtain ⟨x, hx, ho⟩ := TargetCorecBranches.occurs_rename α h
+      exact ⟨x, hx, .cobranch ho⟩
+
+theorem Targets.occurs_rename {n m : Nat} (α : TargetRen n m) {y : Fin n} :
+    {Ms : Targets m} → (Ms.rename α).Occurs y → ∃ x, α x = some y ∧ Ms.Occurs x
+  | .nil, h => nomatch h
+  | .cons _ _ _ _, h => by
+    rw [Targets.rename] at h
+    cases h with
+    | head h =>
+      obtain ⟨x, hx, ho⟩ := Target.occurs_rename α h
+      exact ⟨x, hx, .head ho⟩
+    | tail h =>
+      obtain ⟨x, hx, ho⟩ := Targets.occurs_rename α h
+      exact ⟨x, hx, .tail ho⟩
+
+theorem TargetBranches.occurs_rename {n m : Nat} (α : TargetRen n m) {y : Fin n} :
+    {Ns : TargetBranches m} → (Ns.rename α).Occurs y → ∃ x, α x = some y ∧ Ns.Occurs x
+  | .nil, h => nomatch h
+  | .cons _ _ _ _ _ _ _ _, h => by
+    rw [TargetBranches.rename] at h
+    cases h with
+    | head h =>
+      obtain ⟨x', hx', ho⟩ := Target.occurs_rename _ h
+      obtain ⟨x, hx, rfl⟩ := TargetRen.lift_eq_some_addNat hx'
+      exact ⟨x, hx, .head ho⟩
+    | tail h =>
+      obtain ⟨x, hx, ho⟩ := TargetBranches.occurs_rename α h
+      exact ⟨x, hx, .tail ho⟩
+
+theorem TargetCorecBranches.occurs_rename {n m : Nat} (α : TargetRen n m) {y : Fin n} :
+    {Ps : TargetCorecBranches m} → (Ps.rename α).Occurs y → ∃ x, α x = some y ∧ Ps.Occurs x
+  | .nil, h => nomatch h
+  | .cons _ _ _ _ _ _ _ _ _ _ _, h => by
+    rw [TargetCorecBranches.rename] at h
+    cases h with
+    | head h =>
+      obtain ⟨x', hx', ho⟩ := Target.occurs_rename _ h
+      obtain ⟨x, hx, rfl⟩ := TargetRen.lift_eq_some_addNat hx'
+      exact ⟨x, hx, .head ho⟩
+    | tail h =>
+      obtain ⟨x, hx, ho⟩ := TargetCorecBranches.occurs_rename α h
+      exact ⟨x, hx, .tail ho⟩
 
 end
 
@@ -755,12 +1013,13 @@ theorem Branches.erase_lessDefined (sig : Signature) {S₁ S₂ : Set Grade}
       (fs : List (List Parameter)) →
       TargetBranches.LessDefined (us.erase sig S₂ hΓ r ws fs) (us.erase sig S₁ hΓ r ws fs)
   | .nil, _, _ => .nil
-  | .cons a b gs u us, ws, fs => .cons (fun j => by
+  | .cons v a b gs u us, ws, fs => .cons (fun j => by
       by_cases h₂ : gs[j] ∈ S₂
       · exact .inl (by simp only [h₂, ↓reduceIte])
       · have h₁ : gs[j] ∉ S₁ := fun h₁ => h₂ (h _ h₁)
         exact .inr (by simp only [h₁, h₂, ↓reduceIte]))
-      (Target.LessDefined.cast _ (Term.erase_lessDefined sig h ((hΓ.extend a).extend b) u))
+      (Target.LessDefined.rename _ (Target.LessDefined.cast _
+        (Term.erase_lessDefined sig h (((hΓ.extend v).extend a).extend b) u)))
       (Branches.erase_lessDefined sig h hΓ r us ws.tail fs.tail)
 
 theorem DestructorBranches.erase_lessDefined (sig : Signature) {S₁ S₂ : Set Grade}
@@ -773,7 +1032,7 @@ theorem DestructorBranches.erase_lessDefined (sig : Signature) {S₁ S₂ : Set 
       TargetCorecBranches.LessDefined (vs.erase sig S₂ hΓ ps ks₂ pss)
         (vs.erase sig S₁ hΓ ps ks₁ pss)
   | .nil, _, _, _, _, _ => .nil
-  | .cons 0 b c v vs, p :: ps, pss, ks₁, ks₂, hk => by
+  | .cons nv b c v vs, p :: ps, pss, ks₁, ks₂, hk => by
     simp only [DestructorBranches.erase]
     refine .cons (Resumption.headD_lessDefined hk) ?_
       (DestructorBranches.erase_lessDefined sig h hΓ vs ps pss.tail ks₁.tail ks₂.tail
@@ -782,8 +1041,9 @@ theorem DestructorBranches.erase_lessDefined (sig : Signature) {S₁ S₂ : Set 
     · simp only [h₂, ↓reduceIte]; exact .erased
     · have h₁ : p ∉ S₁ := fun h₁ => h₂ (h p h₁)
       simp only [h₂, h₁, ↓reduceIte]
-      exact Target.LessDefined.cast _ (Term.erase_lessDefined sig h ((hΓ.extend b).extend c) v)
-  | .cons 0 _ _ _ vs, [], pss, ks₁, ks₂, hk | .cons (_ + 1) _ _ _ vs, _, pss, ks₁, ks₂, hk => by
+      exact Target.LessDefined.rename _ (Target.LessDefined.cast _
+        (Term.erase_lessDefined sig h (((hΓ.extend nv).extend b).extend c) v))
+  | .cons _ _ _ _ vs, [], pss, ks₁, ks₂, hk => by
     simp only [DestructorBranches.erase]
     exact .cons (Resumption.headD_lessDefined hk) .erased
       (DestructorBranches.erase_lessDefined sig h hΓ vs _ pss.tail ks₁.tail ks₂.tail

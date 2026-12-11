@@ -35,14 +35,14 @@ at each field whose nesting has a position and whose result is used at run time.
 
 /-- `Qd` holds of the terms `ts` of the fields, at their addresses `bs`, at each recursive field of
 a type `D` of the block whose result, at its grade in `es`, is used at run time, and `Qn` at each
-such nested field, of its nesting and of its type in `As`.
+such nested field, of its nesting, and both of the type of the field in `As`.
 The nestings of the fields are `λ̄`. -/
-def Terms.RecAt (Qd : Name → Term 0 [] → Nat → Prop)
+def Terms.RecAt (Qd : Name → Term 0 [] → Term 0 [] → Nat → Prop)
     (Qn : Nest Name → Term 0 [] → Term 0 [] → Nat → Prop) :
     List (Nest Name) → Terms 0 [] → List Grade → Terms 0 [] → List Nat → Prop
   | .plain :: ns, .cons _ As, es, .cons _ ts, _ :: bs => Terms.RecAt Qd Qn ns As es ts bs
-  | .direct D :: ns, .cons _ As, e :: es, .cons t ts, b :: bs =>
-    (e ∉ Mode.oneOne.erased → Qd D t b) ∧ Terms.RecAt Qd Qn ns As es ts bs
+  | .direct D :: ns, .cons A As, e :: es, .cons t ts, b :: bs =>
+    (e ∉ Mode.oneOne.erased → Qd D A t b) ∧ Terms.RecAt Qd Qn ns As es ts bs
   | .inst ms :: ns, .cons A As, e :: es, .cons t ts, b :: bs =>
     (e ∉ Mode.oneOne.erased → Qn (.inst ms) A t b) ∧ Terms.RecAt Qd Qn ns As es ts bs
   | _, _, _, _, _ => True
@@ -102,14 +102,15 @@ theorem Telescope.subst_lift_single_snoc {Γ : Scope} {ps : List Parameter} (σ 
 The recursive results of a branch evaluate, in order, to addresses related to them at their types,
 from the relations of the terms of the fields. -/
 
-theorem RunTelRel.recAt {n : Nat} {below : LevelRel.Below n} {Qd : Name → Term 0 [] → Nat → Prop}
-    {Qn : Nest Name → Term 0 [] → Term 0 [] → Nat → Prop} {V : Name → Term 0 [] → Prop}
-    {H₀ : Heap} :
+theorem RunTelRel.recAt {n : Nat} {below : LevelRel.Below n}
+    {Qd : Name → Term 0 [] → Term 0 [] → Nat → Prop}
+    {Qn : Nest Name → Term 0 [] → Term 0 [] → Nat → Prop} {H₀ : Heap} :
     {rs' : Nat → Nest RunNestLeaf} → {ps : List Parameter} → {Θ : Telescope 0 [] ps} →
     {S : RunFieldsRel} → RunTelRel sig ι P n below rs' Θ S → (ns : List (Nest Name)) →
     ns.length = ps.length → (es : List Grade) → (ts : Args 0 [] ps) →
     (∀ i D, ns[i]? = some (.direct D) → ∃ x, rs' i = .direct x ∧
-      ∀ t b, x.2 H₀ t b → V D t → Qd D t b) →
+      ∀ A t b, (Θ.typesAt ts).get i = some A → x A H₀ t b → ValidTerm₀ sig ι t A →
+        Qd D A t b) →
     (∀ i ms, ns[i]? = some (.inst ms) → rs' i ≠ .plain ∧
       ∀ (p : Parameter) (A t : Term 0 []) (R : RunRel) (b : Nat), ps[i]? = some p →
         (Θ.typesAt ts).get i = some A →
@@ -120,14 +121,13 @@ theorem RunTelRel.recAt {n : Nat} {below : LevelRel.Below n} {Qd : Name → Term
       Telescope.resultGrades ns es l ∉ Mode.oneOne.erased → p.usage ∉ Mode.oneOne.erased) →
     (bs : List Nat) → S H₀ ts.terms bs →
     EqSubst sig ι (Context.empty.append Θ) ts.toSubst ts.toSubst →
-    Terms.RecRel (fun D t _ => V D t) (ns.map Nest.blockName) ts.terms ts.terms →
     Terms.RecAt Qd Qn ns (Θ.typesAt ts) es ts.terms bs
-  | _, [], .nil, _, .nil, ns, hlen, _, .nil, _, _, _, _, _, _, _ => by
+  | _, [], .nil, _, .nil, ns, hlen, _, .nil, _, _, _, _, _, _ => by
     cases ns with
     | nil => trivial
     | cons => cases hlen
   | _, p :: ps, .cons _ _ A Θ, _, .cons _ _ _ G hG hrs0, ns, hlen, es, .cons t ts, hd', hN, hg,
-      bs, hS, hts, hV => by
+      bs, hS, hts => by
     cases bs with
     | nil => exact (hS : False).elim
     | cons b bs =>
@@ -143,9 +143,9 @@ theorem RunTelRel.recAt {n : Nat} {below : LevelRel.Below n} {Qd : Name → Term
     | inst ms => exact absurd hrs0 (hN 0 ms rfl).1
     | plain =>
     exact RunTelRel.recAt (hG t hFt) ns (Nat.succ.inj hlen) es ts (fun i => hd' (i + 1))
-      (fun i => hN (i + 1)) (fun l => hg (l + 1)) bs hGt hts' hV
+      (fun i => hN (i + 1)) (fun l => hg (l + 1)) bs hGt hts'
   | _, p :: ps, .cons _ _ A Θ, _, .nested hrs0 hRn G hG, ns, hlen, es, .cons t ts, hd', hN, hg,
-      bs, hS, hts, hV => by
+      bs, hS, hts => by
     cases bs with
     | nil => exact (hS : False).elim
     | cons b bs =>
@@ -157,72 +157,76 @@ theorem RunTelRel.recAt {n : Nat} {below : LevelRel.Below n} {Qd : Name → Term
     cases x with
     | plain =>
       exact RunTelRel.recAt (hG t) ns (Nat.succ.inj hlen) es ts (fun i => hd' (i + 1))
-        (fun i => hN (i + 1)) (fun l => hg (l + 1)) bs hGt hts' hV
+        (fun i => hN (i + 1)) (fun l => hg (l + 1)) bs hGt hts'
     | inst ms =>
       cases es with
       | nil => trivial
       | cons e es =>
       exact ⟨fun he => (hN 0 ms rfl).2 p A t _ b rfl rfl htv hRn hb he,
         RunTelRel.recAt (hG t) ns (Nat.succ.inj hlen) es ts (fun i => hd' (i + 1))
-          (fun i => hN (i + 1)) (fun l => hg (l + 1)) bs hGt hts' hV⟩
+          (fun i => hN (i + 1)) (fun l => hg (l + 1)) bs hGt hts'⟩
     | direct D =>
-    obtain ⟨⟨_, _⟩, hτ, hQ⟩ := hd' 0 D rfl
+    obtain ⟨_, hτ, hQ⟩ := hd' 0 D rfl
     rw [hτ] at hRn
     cases hRn with
-    | direct _ =>
+    | direct =>
     cases es with
     | nil => trivial
     | cons e es =>
-    obtain ⟨hVt, hV'⟩ := hV
-    exact ⟨fun he => hQ t b (hb (hg 0 D p rfl rfl he)) hVt,
+    exact ⟨fun he => hQ A t b rfl (hb (hg 0 D p rfl rfl he)) htv,
       RunTelRel.recAt (hG t) ns (Nat.succ.inj hlen) es ts (fun i => hd' (i + 1))
-        (fun i => hN (i + 1)) (fun l => hg (l + 1)) bs hGt hts' hV'⟩
+        (fun i => hN (i + 1)) (fun l => hg (l + 1)) bs hGt hts'⟩
 
 theorem EvalAll.recAt {n nE : Nat} {sE : Quality} {L : Name → NestLeaf} {ϖ : Multiplicity}
     {E : List Nat} {G : Option Name → Multiplicity × Target n}
-    {V : Name → TermRel} {Qd : Name → Term 0 [] → Nat → Prop}
+    {Qd : Name → Term 0 [] → Term 0 [] → Nat → Prop}
     {Qn : Nest Name → Term 0 [] → Term 0 [] → Nat → Prop} {H₀ Hf : Heap} :
-    {ps : List Parameter} → (ns : List (Nest Name)) →
-    (∀ D, some D ∈ ns.map Nest.blockName → ∀ t u, V D t u → ∀ ϖ' Ha b Hb R, H₀.Extends Ha →
-      Eval P ϖ' Ha E (G (some D)).2 b Hb R → Hb.Extends Hf → Qd D t b) →
-    (∀ ms (A t u : Term 0 []) (F : TermRel) b, .inst ms ∈ ns →
+    {ps : List Parameter} → (ns : List (Nest Name)) → (Θ : Telescope 0 [] ps) →
+    (ts us : Args 0 [] ps) →
+    (∀ i D, ns[i]? = some (.direct D) → ∀ A t u, (Θ.typesAt ts).get i = some A → L D A t u →
+      ∀ ϖ' Ha b Hb R, H₀.Extends Ha → Eval P ϖ' Ha E (G (some D)).2 b Hb R → Hb.Extends Hf →
+        Qd D A t b) →
+    (∀ i ms (A t u : Term 0 []) (F : TermRel) b, ns[i]? = some (.inst ms) →
+      (Θ.typesAt ts).get i = some A →
       NestRel sig ι nE (fun m _ => levelRel sig ι m) sE ((Nest.inst ms).map L) A F → F t u →
       Qn (.inst ms) A t b) →
-    ns.length = ps.length → (es : List Grade) → (Θ : Telescope 0 [] ps) → (ts us : Args 0 [] ps) →
+    ns.length = ps.length → (es : List Grade) →
     {H₁ : Heap} → {as : List Nat} → {R : List Nat} → H₀.Extends H₁ →
     EvalAll P ϖ H₁ E (Targets.ofList ((ns.map Nest.blockName).map G)) as Hf R →
-    Terms.RecRel V (ns.map Nest.blockName) ts.terms us.terms →
     Terms.NestedRel sig ι nE sE L ns Θ ts.terms us.terms →
     Terms.RecAt Qd Qn ns (Θ.typesAt ts) es ts.terms as
-  | [], [], _, _, _, _, .nil, .nil, .nil, _, _, _, _, .nil, _, _ => trivial
-  | _ :: _, .direct D :: ns, hG, hN, hl, e :: es, .cons _ _ _ Θ, .cons t ts, .cons u us, _, _, _,
-      hH, .cons h hs, hV, hN' =>
-    ⟨fun _ => hG D (List.mem_cons_self ..) t u hV.1 _ _ _ _ _ hH h hs.extends,
-      EvalAll.recAt ns (fun D hD => hG D (List.mem_cons_of_mem _ hD))
-        (fun ms A t u F b hm => hN ms A t u F b (List.mem_cons_of_mem _ hm)) (Nat.succ.inj hl) es
-        _ ts us (hH.trans h.extends) hs hV.2 hN'.2⟩
-  | _ :: _, .direct _ :: _, _, _, _, [], .cons _ _ _ _, .cons _ _, .cons _ _, _, _, _, _, _, _,
-      _ => trivial
-  | _ :: _, .inst ms :: ns, hG, hN, hl, e :: es, .cons _ _ A Θ, .cons t ts, .cons u us, _, _, _,
-      hH, .cons h hs, hV, hN' => by
+  | [], [], .nil, .nil, .nil, _, _, _, _, _, _, _, _, .nil, _ => trivial
+  | _ :: _, .direct D :: ns, .cons _ _ A Θ, .cons t ts, .cons u us, hG, hN, hl, e :: es, _, _, _,
+      hH, .cons h hs, hN' => by
     obtain ⟨F, hF, hFt⟩ := hN'.1 (fun h => nomatch h)
-    exact ⟨fun _ => hN ms A t u F _ List.mem_cons_self hF hFt,
-      EvalAll.recAt ns (fun D hD => hG D (List.mem_cons_of_mem _ hD))
-        (fun ms A t u F b hm => hN ms A t u F b (List.mem_cons_of_mem _ hm)) (Nat.succ.inj hl) es
-        _ ts us (hH.trans h.extends) hs hV hN'.2⟩
-  | _ :: _, .inst _ :: _, _, _, _, [], .cons _ _ _ _, .cons _ _, .cons _ _, _, _, _, _, _, _,
+    cases hF with
+    | direct _ =>
+    exact ⟨fun _ => hG 0 D rfl A t u rfl hFt _ _ _ _ _ hH h hs.extends,
+      EvalAll.recAt ns _ ts us (fun i => hG (i + 1)) (fun i => hN (i + 1)) (Nat.succ.inj hl) es
+        (hH.trans h.extends) hs hN'.2⟩
+  | _ :: _, .direct _ :: _, .cons _ _ _ _, .cons _ _, .cons _ _, _, _, _, [], _, _, _, _, _,
       _ => trivial
-  | _ :: _, .plain :: ns, hG, hN, hl, es, .cons _ _ _ Θ, .cons t ts, .cons u us, _, _, _, hH,
-      .cons h hs, hV, hN' =>
-    EvalAll.recAt ns (fun D hD => hG D (List.mem_cons_of_mem _ hD))
-      (fun ms A t u F b hm => hN ms A t u F b (List.mem_cons_of_mem _ hm)) (Nat.succ.inj hl) es _
-      ts us (hH.trans h.extends) hs hV hN'.2
-  | [], _ :: _, _, _, hl, _, _, _, _, _, _, _, _, _, _, _ => nomatch hl
-  | _ :: _, [], _, _, hl, _, _, _, _, _, _, _, _, _, _, _ => nomatch hl
+  | _ :: _, .inst ms :: ns, .cons _ _ A Θ, .cons t ts, .cons u us, hG, hN, hl, e :: es, _, _, _,
+      hH, .cons h hs, hN' => by
+    obtain ⟨F, hF, hFt⟩ := hN'.1 (fun h => nomatch h)
+    exact ⟨fun _ => hN 0 ms A t u F _ rfl rfl hF hFt,
+      EvalAll.recAt ns _ ts us (fun i => hG (i + 1)) (fun i => hN (i + 1)) (Nat.succ.inj hl) es
+        (hH.trans h.extends) hs hN'.2⟩
+  | _ :: _, .inst _ :: _, .cons _ _ _ _, .cons _ _, .cons _ _, _, _, _, [], _, _, _, _, _,
+      _ => trivial
+  | _ :: _, .plain :: ns, .cons _ _ _ Θ, .cons t ts, .cons u us, hG, hN, hl, es, _, _, _, hH,
+      .cons h hs, hN' =>
+    EvalAll.recAt ns _ ts us (fun i => hG (i + 1)) (fun i => hN (i + 1)) (Nat.succ.inj hl) es
+      (hH.trans h.extends) hs hN'.2
+  | [], _ :: _, _, _, _, _, _, hl, _, _, _, _, _, _, _ => nomatch hl
+  | _ :: _, [], _, _, _, _, _, hl, _, _, _, _, _, _, _ => nomatch hl
 
 theorem Args.evalResults (hd : sig.Distinct) {v : Lifting.Variables} {ρr ϱ : Multiplicity}
-    {m : Nat} {Ns : TargetBranches m} {E : List Nat} {ρ₁ : Lifting 0 [] []}
-    {φ : Name → Term 0 [.var]} {lookup : Shape.Lookup} {block : Name → Option Shape.Motive}
+    {m : Nat} {Ns : TargetBranches m} {E : List Nat} {u : Fin m → Prop} {ρ₁ : Lifting 0 [] []}
+    {nv : Nat}
+    {φ : Name → Term 0
+      ((Scope.extend [] (List.replicate nv (⟨.zero, .zero⟩ : Parameter)).length).extend 1)}
+    {lookup : Shape.Lookup} {block : Name → Option Shape.Motive}
     {H₀ : Heap} {bsAll : List Nat} {f : Nat → Option Name} {s : Nat → Option Shape}
     {Δ' Δ : Scope} {ρ : Lifting 0 Δ' Δ} {ns : List (Nest Name)} {ps : List Parameter}
     {As xs : Terms 0 Δ} {ps' : List Parameter} {R : Telescope 0 Δ' ps'} {πs : List Grade}
@@ -239,24 +243,24 @@ theorem Args.evalResults (hd : sig.Distinct) {v : Lifting.Variables} {ρr ϱ : M
     EqSubst sig ι (Context.empty.append (R.subst θ')) rs.toSubst rs.toSubst →
     Telescope.ValidSorts₀ sig ι (R.subst θ') →
     Terms.RecAt
-      (fun D t b => ∀ ϖ H', H₀.Extends H' → ∀ {m' : Nat} (g : TargetRen m' m) (E' : List Nat),
-        (∀ x : Fin m, E'[(g x : Nat)]? = E[(x : Nat)]?) →
-        ∃ v H₂ tr, EvalRec P ϖ H' E' ρr ϱ (Ns.rename g) b v H₂ tr ∧ H'.Extends H₂ ∧
-          ∀ b₁, ρ₁.block D = some b₁ →
-            RunsAs sig ι P H₂ ((φ D).subst₀ (Subst₀.single t)) v
-              (b₁.motive.subst₀ (Subst₀.single t)))
+      (fun D A t b => ∀ (e A' : Term 0 []) (mr : Lifting.Result 0),
+        Term.NestedResult sig v ρ₁ φ (.direct D) A t e → Term.Lifts sig v ρ₁ (.direct D) t A A' mr →
+        ∀ ϖ H', H₀.Extends H' → ∀ {m' : Nat} (g : TargetRen m' m) (E' : List Nat),
+        (∀ x : Fin m, u x → ∃ y : Fin m', g x = some y ∧ E'[(y : Nat)]? = E[(x : Nat)]?) →
+        ∃ w H₂ tr, EvalRec P ϖ H' E' ρr ϱ (Ns.rename g) b w H₂ tr ∧ H'.Extends H₂ ∧
+          RunsAs sig ι P H₂ e w A')
       (fun ν A t b => ∀ (σ : Shape) (π χ : Grade) (e A' : Term 0 []) (mr : Lifting.Result 0),
         A.shape v lookup block Nesting.plain ν = some ⟨.lifting σ, π, χ⟩ →
         Term.NestedResult sig v ρ₁ φ ν A t e → Term.Lifts sig v ρ₁ ν t A A' mr →
         (∃ vA R', Computesι sig ι A' vA ∧ HasRun sig ι P vA R') → ValidTerm₀ sig ι e A' →
         ∀ ϖ H' (c : Nat) (π' : Multiplicity), H₀.Extends H' → H'[c]? = some (.cell π' b) →
         ∀ {m' : Nat} (g : TargetRen m' m) (E' : List Nat),
-        (∀ x : Fin m, E'[(g x : Nat)]? = E[(x : Nat)]?) →
+        (∀ x : Fin m, u x → ∃ y : Fin m', g x = some y ∧ E'[(y : Nat)]? = E[(x : Nat)]?) →
         ∃ w H₂ tr, Eval P ϖ H' (c :: E') (Target.nested ρr ϱ σ (Ns.rename g)) w H₂ tr ∧
           H'.Extends H₂ ∧ RunsAs sig ι P H₂ e w A')
       ns (As.subst θ) es (xs.subst θ) bs →
     ∀ ϖ H', H₀.Extends H' → ∀ {m' : Nat} (g : TargetRen m' m) (E' : List Nat),
-      (∀ x : Fin m, E'[(g x : Nat)]? = E[(x : Nat)]?) →
+      (∀ x : Fin m, u x → ∃ y : Fin m', g x = some y ∧ E'[(y : Nat)]? = E[(x : Nat)]?) →
       ∃ vs H₂ tr, EvalResults P ϖ H' E' ρr ϱ (Ns.rename g) bsAll
         (List.zipWith (fun e w => if e ∈ Mode.oneOne.erased then RecursiveResult.erased else w) es
           ((Telescope.nestPositions ns o).map fun l => RecursiveResult.ofField (f l) (s l) l))
@@ -289,7 +293,7 @@ theorem Args.evalResults (hd : sig.Distinct) {v : Lifting.Variables} {ρr ϱ : M
         rw [show o + 1 + i = o + (i + 1) by omega]
         exact hsn (i + 1) ms A hi hA)
       hr hEq hV hQ ϖ H' hH' g E' hg
-  | @recursive _ _ ρ D ns p ps ps' A x As xs b R πs hD h ih =>
+  | @recursive _ _ ρ D ns p ps ps' x As xs b qs ls ps₀ Ξ as R πs hD h ih =>
     intro θ θ' hs o bs hdrop hbl es hes hf hfn hsn rs hr hEq hV hQ ϖ H' hH' _ g E' hg
     cases bs with
     | nil => cases hbl
@@ -305,16 +309,14 @@ theorem Args.evalResults (hd : sig.Distinct) {v : Lifting.Variables} {ρr ϱ : M
       simp only [List.getElem?_drop, Nat.add_zero] at h0
       exact h0
     rw [Terms.subst, Terms.subst] at hr hQ
-    cases hr with
-    | recursive hr =>
-    rename_i rs
-    obtain ⟨hQt, hQ'⟩ := hQ
-    have hty : (b.motive.subst₀ (Subst₀.single (x.rename ρ.ren))).subst θ' =
-        (b.subst θ θ').motive.subst₀ (Subst₀.single (x.subst θ)) := by
-      rw [Term.subst_subst₀_of (Subst₀.Swaps.single _ θ') b.motive, hs.subst_rename₀ x,
-        Term.rename_id_of hid]
-      rfl
     have hb₁ : ρ₁.block D = some (b.subst θ θ') := by rw [hs.block, hD]; rfl
+    cases rs with
+    | cons e₁ rs =>
+    obtain ⟨he₁, hr⟩ := hr.inv_direct hb₁
+    obtain ⟨hQt, hQ'⟩ := hQ
+    have hL := (Term.Lifts.block (sig := sig) (v := v) (u := x.rename ρ.ren) (qs := qs) (ls := ls)
+      (ps := ps₀) (as := as) hD).subst hs
+    rw [hs.subst_rename₀ x, Term.rename_id_of hid] at hL
     obtain ⟨hvr, hEq'⟩ := (EqSubst.args_cons_subst_iff θ').1 hEq
     obtain ⟨-, hV'⟩ := hV
     have hV'' := hV' _ hvr
@@ -350,7 +352,7 @@ theorem Args.evalResults (hd : sig.Distinct) {v : Lifting.Variables} {ρr ϱ : M
         exact .erased hevs
       · rw [Telescope.subst_lift_single_snoc]
         exact hruns
-    · obtain ⟨w, H₂, R₁, hev, hH₂, hrun⟩ := hQt he (ϖ * e.run) H' hH' g E' hg
+    · obtain ⟨w, H₂, R₁, hev, hH₂, hrun⟩ := hQt he _ _ _ he₁ hL (ϖ * e.run) H' hH' g E' hg
       obtain ⟨vs, H₃, R₂, hevs, hH₃, hruns⟩ := ih (hs.ofSnoc _) (o + 1) bs hdrop'
         (Nat.succ.inj hbl) es (Nat.succ.inj hes) hf' hfn' hsn' hr hEq' hV'' hQ' ϖ _
         (hH'.trans hH₂) g E' hg
@@ -358,9 +360,7 @@ theorem Args.evalResults (hd : sig.Distinct) {v : Lifting.Variables} {ρr ϱ : M
         fun _ => ?_, ?_⟩
       · rw [ite_eq_right_of_eq_false _ _ (eq_false he)]
         exact .recursor hao hev hevs
-      · show RunsAs sig ι P H₃ _ w ((b.motive.subst₀ (Subst₀.single (x.rename ρ.ren))).subst θ')
-        rw [hty]
-        exact (hrun _ hb₁).mono hd hH₃
+      · exact hrun.mono hd hH₃
       · rw [Telescope.subst_lift_single_snoc]
         exact hruns
   | @nested _ _ ρ ms ns p ps ps' A x As xs A' mr R πs hA h ih =>

@@ -183,7 +183,9 @@ where
       · rw [(GradeVector.module Grade.modality).smul_add, GradeVector.smul_smul_comm]
       · intro i j T' con u hi hu'
         have ih := usage m' (hu i j T' con u hi hu')
-        rw [GradeVector.smul_extendResults, GradeVector.smul_extendGrades] at ih
+        rw [GradeVector.smul_extendResults, GradeVector.smul_extendGrades,
+          GradeVector.smul_extendParams, ← Grade.modality.semiring.mul_assoc,
+          ← Mode.modeStructure.grade_mul] at ih
         rw [hRG]
         exact ih
       · intro i j T' con l p hi hp
@@ -219,7 +221,8 @@ where
       · intro i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hj hd hg
         have ih := usage m' (hgu i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hj hd hg)
         rw [GradeVector.smul_extendParams, GradeVector.smul_extendParams,
-          ← Grade.modality.semiring.mul_assoc, ← Mode.modeStructure.grade_mul, Mode.mul_odot] at ih
+          GradeVector.smul_extendParams, ← Grade.modality.semiring.mul_assoc,
+          ← Mode.modeStructure.grade_mul, Mode.mul_odot] at ih
         exact ih
       · intro i j T' d p q ς ps₁ Ξ Θ B ψ hi hd y
         exact (by decide : ∀ (m' : Mode) (p a b : Grade), a ≤ p * b →

@@ -1,7 +1,7 @@
 module
 
 public import Sic.Core.Substitution
-import Sic.Core.Substitution.Composition
+public import Sic.Core.Substitution.Composition
 import Sic.Core.Substitution.Levels
 
 /-!
@@ -30,22 +30,24 @@ The motive, the branch, the state or the term at a position of a list commutes w
 substitutions and the instantiation of the levels, which keep the length of the list. -/
 
 theorem Motives.get_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) :
-    {Cs : Motives k Δ} → {j n : Nat} → {C : Term k (Δ.extend (n + 1))} → Cs.get j = some ⟨n, C⟩ →
-      (Cs.subst θ).get j = some ⟨n, C.subst (Subst.liftN (n + 1) θ)⟩
+    {Cs : Motives k Δ} → {j n : Nat} → {C : Term k ((Δ.extend n).extend 1)} →
+      Cs.get j = some ⟨n, C⟩ →
+      (Cs.subst θ).get j = some ⟨n, C.subst (Subst.liftN 1 (Subst.liftN n θ))⟩
   | .nil, _, _, _, h => nomatch h
   | .cons .., 0, _, _, h => by cases h; rfl
   | .cons _ _ Cs, _ + 1, _, _, h => Motives.get_subst θ (Cs := Cs) h
 
 theorem Branches.get_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) :
-    {us : Branches k Δ} → {i n m : Nat} → {u : Term k ((Δ.extend n).extend m)} →
-      us.get i = some ⟨n, m, u⟩ →
-        (us.subst θ).get i = some ⟨n, m, u.subst (Subst.liftN m (Subst.liftN n θ))⟩
-  | .nil, _, _, _, _, h => nomatch h
-  | .cons .., 0, _, _, _, h => by cases h; rfl
-  | .cons _ _ _ _ us, _ + 1, _, _, _, h => Branches.get_subst θ (us := us) h
+    {us : Branches k Δ} → {i v n m : Nat} → {u : Term k (((Δ.extend v).extend n).extend m)} →
+      us.get i = some ⟨v, n, m, u⟩ →
+        (us.subst θ).get i =
+          some ⟨v, n, m, u.subst (Subst.liftN m (Subst.liftN n (Subst.liftN v θ)))⟩
+  | .nil, _, _, _, _, _, h => nomatch h
+  | .cons .., 0, _, _, _, _, h => by cases h; rfl
+  | .cons _ _ _ _ _ us, _ + 1, _, _, _, _, h => Branches.get_subst θ (us := us) h
 
 theorem Motives.get_substLevels {k' : Nat} (ls' : Fin k → Level k') {Γ : Scope} :
-    {Cs : Motives k Γ} → {j n : Nat} → {C : Term k' (Γ.extend (n + 1))} →
+    {Cs : Motives k Γ} → {j n : Nat} → {C : Term k' ((Γ.extend n).extend 1)} →
       (Cs.substLevels ls').get j = some ⟨n, C⟩ →
         ∃ C₀, Cs.get j = some ⟨n, C₀⟩ ∧ C = C₀.substLevels ls'
   | .nil, _, _, _, h => nomatch h
@@ -53,42 +55,45 @@ theorem Motives.get_substLevels {k' : Nat} (ls' : Fin k → Level k') {Γ : Scop
   | .cons _ _ Cs, _ + 1, _, _, h => Motives.get_substLevels ls' (Cs := Cs) h
 
 theorem Motives.get_substLevels_of {k' : Nat} (ls' : Fin k → Level k') {Γ : Scope} :
-    {Cs : Motives k Γ} → {j n : Nat} → {C : Term k (Γ.extend (n + 1))} → Cs.get j = some ⟨n, C⟩ →
+    {Cs : Motives k Γ} → {j n : Nat} → {C : Term k ((Γ.extend n).extend 1)} →
+      Cs.get j = some ⟨n, C⟩ →
       (Cs.substLevels ls').get j = some ⟨n, C.substLevels ls'⟩
   | .nil, _, _, _, h => nomatch h
   | .cons .., 0, _, _, h => by cases h; rfl
   | .cons _ _ Cs, _ + 1, _, _, h => Motives.get_substLevels_of ls' (Cs := Cs) h
 
 theorem Branches.get_substLevels {k' : Nat} (ls' : Fin k → Level k') {Γ : Scope} :
-    {us : Branches k Γ} → {i n m : Nat} → {u : Term k' ((Γ.extend n).extend m)} →
-      (us.substLevels ls').get i = some ⟨n, m, u⟩ →
-        ∃ u₀, us.get i = some ⟨n, m, u₀⟩ ∧ u = u₀.substLevels ls'
-  | .nil, _, _, _, _, h => nomatch h
-  | .cons .., 0, _, _, _, h => by cases h; exact ⟨_, rfl, rfl⟩
-  | .cons _ _ _ _ us, _ + 1, _, _, _, h => Branches.get_substLevels ls' (us := us) h
+    {us : Branches k Γ} → {i v n m : Nat} → {u : Term k' (((Γ.extend v).extend n).extend m)} →
+      (us.substLevels ls').get i = some ⟨v, n, m, u⟩ →
+        ∃ u₀, us.get i = some ⟨v, n, m, u₀⟩ ∧ u = u₀.substLevels ls'
+  | .nil, _, _, _, _, _, h => nomatch h
+  | .cons .., 0, _, _, _, _, h => by cases h; exact ⟨_, rfl, rfl⟩
+  | .cons _ _ _ _ _ us, _ + 1, _, _, _, _, h => Branches.get_substLevels ls' (us := us) h
 
 theorem Branches.get_substLevels_of {k' : Nat} (ls' : Fin k → Level k') {Γ : Scope} :
-    {us : Branches k Γ} → {i n m : Nat} → {u : Term k ((Γ.extend n).extend m)} →
-      us.get i = some ⟨n, m, u⟩ → (us.substLevels ls').get i = some ⟨n, m, u.substLevels ls'⟩
-  | .nil, _, _, _, _, h => nomatch h
-  | .cons .., 0, _, _, _, h => by cases h; rfl
-  | .cons _ _ _ _ us, _ + 1, _, _, _, h => Branches.get_substLevels_of ls' (us := us) h
+    {us : Branches k Γ} → {i v n m : Nat} → {u : Term k (((Γ.extend v).extend n).extend m)} →
+      us.get i = some ⟨v, n, m, u⟩ →
+        (us.substLevels ls').get i = some ⟨v, n, m, u.substLevels ls'⟩
+  | .nil, _, _, _, _, _, h => nomatch h
+  | .cons .., 0, _, _, _, _, h => by cases h; rfl
+  | .cons _ _ _ _ _ us, _ + 1, _, _, _, _, h => Branches.get_substLevels_of ls' (us := us) h
 
 theorem Motives.get_subst_inv {Γ Δ : Scope} (θ : Subst k Γ Δ) :
-    {Cs : Motives k Δ} → {j n : Nat} → {C : Term k (Γ.extend (n + 1))} →
+    {Cs : Motives k Δ} → {j n : Nat} → {C : Term k ((Γ.extend n).extend 1)} →
       (Cs.subst θ).get j = some ⟨n, C⟩ →
-        ∃ C₀, Cs.get j = some ⟨n, C₀⟩ ∧ C = C₀.subst (Subst.liftN (n + 1) θ)
+        ∃ C₀, Cs.get j = some ⟨n, C₀⟩ ∧ C = C₀.subst (Subst.liftN 1 (Subst.liftN n θ))
   | .nil, _, _, _, h => nomatch h
   | .cons .., 0, _, _, h => by cases h; exact ⟨_, rfl, rfl⟩
   | .cons _ _ Cs, _ + 1, _, _, h => Motives.get_subst_inv θ (Cs := Cs) h
 
 theorem Branches.get_subst_inv {Γ Δ : Scope} (θ : Subst k Γ Δ) :
-    {us : Branches k Δ} → {i n m : Nat} → {u : Term k ((Γ.extend n).extend m)} →
-      (us.subst θ).get i = some ⟨n, m, u⟩ →
-        ∃ u₀, us.get i = some ⟨n, m, u₀⟩ ∧ u = u₀.subst (Subst.liftN m (Subst.liftN n θ))
-  | .nil, _, _, _, _, h => nomatch h
-  | .cons .., 0, _, _, _, h => by cases h; exact ⟨_, rfl, rfl⟩
-  | .cons _ _ _ _ us, _ + 1, _, _, _, h => Branches.get_subst_inv θ (us := us) h
+    {us : Branches k Δ} → {i v n m : Nat} → {u : Term k (((Γ.extend v).extend n).extend m)} →
+      (us.subst θ).get i = some ⟨v, n, m, u⟩ →
+        ∃ u₀, us.get i = some ⟨v, n, m, u₀⟩ ∧
+          u = u₀.subst (Subst.liftN m (Subst.liftN n (Subst.liftN v θ)))
+  | .nil, _, _, _, _, _, h => nomatch h
+  | .cons .., 0, _, _, _, _, h => by cases h; exact ⟨_, rfl, rfl⟩
+  | .cons _ _ _ _ _ us, _ + 1, _, _, _, _, h => Branches.get_subst_inv θ (us := us) h
 
 theorem Motives.length_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) :
     (Cs : Motives k Δ) → (Cs.subst θ).length = Cs.length
@@ -103,24 +108,24 @@ theorem Motives.length_substLevels {k' : Nat} (ls' : Fin k → Level k') {Γ : S
 theorem Branches.length_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) :
     (us : Branches k Δ) → (us.subst θ).length = us.length
   | .nil => rfl
-  | .cons _ _ _ _ us => congrArg (· + 1) (Branches.length_subst θ us)
+  | .cons _ _ _ _ _ us => congrArg (· + 1) (Branches.length_subst θ us)
 
 theorem Branches.length_substLevels {k' : Nat} (ls' : Fin k → Level k') {Γ : Scope} :
     (us : Branches k Γ) → (us.substLevels ls').length = us.length
   | .nil => rfl
-  | .cons _ _ _ _ us => congrArg (· + 1) (Branches.length_substLevels ls' us)
+  | .cons _ _ _ _ _ us => congrArg (· + 1) (Branches.length_substLevels ls' us)
 
 theorem Branches.grades_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) :
     (us : Branches k Δ) → (i : Nat) → (us.subst θ).grades i = us.grades i
   | .nil, _ => rfl
   | .cons .., 0 => rfl
-  | .cons _ _ _ _ us, i + 1 => Branches.grades_subst θ us i
+  | .cons _ _ _ _ _ us, i + 1 => Branches.grades_subst θ us i
 
 theorem Branches.grades_substLevels {k' : Nat} (ls' : Fin k → Level k') {Γ : Scope} :
     (us : Branches k Γ) → (i : Nat) → (us.substLevels ls').grades i = us.grades i
   | .nil, _ => rfl
   | .cons .., 0 => rfl
-  | .cons _ _ _ _ us, i + 1 => Branches.grades_substLevels ls' us i
+  | .cons _ _ _ _ _ us, i + 1 => Branches.grades_substLevels ls' us i
 
 theorem States.get_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) :
     {Ss : States k Δ} → {j n : Nat} → {ps : List Parameter} → {S : Telescope k (Δ.extend n) ps} →
@@ -344,50 +349,209 @@ theorem Term.atCtor_rename_weaken {Γ Δ : Scope} (C : Term k Γ) (D : Name) (qs
 
 /-! ## Recursors at a Variable
 
-The recursor on a new variable gives the recursive result of a term of a type of the block. -/
+The recursor on a new variable, over the new variables of the parameters that vary, gives the
+recursive result of a term of a type of the block. -/
 
-/-- `z. rec_{r; ς; χ} T z return C̄ : κ with ū`: the recursor of the instance `T = D.{s̄; l̄; p̄} ā`
-on a new variable `z`, the recursive result `ℱ(D, z)` of a term `z` of the type `D` of the block
-that the computation of a recursor gives. -/
-def Term.recursorAt {Γ Δ : Scope} (r ς χ : Grade) (qs : List Quality) (ls : List (Level k))
-    (ps : List Grade) (as : InstanceArgs k Γ Δ) (κ : Universe k) (Cs : Motives k Γ)
-    (us : Branches k Γ) (D : Name) : Term k (.var :: Γ) :=
-  .recursor r ς χ D qs ls ps (as.rename Ren.weaken) (.var .zero .nil) κ (Cs.rename Ren.weaken)
-    (us.rename Ren.weaken)
+theorem InstanceArgs.boundVarying_subst {Γ Δ Ξ : Scope} (θ : Subst k Γ Δ) (n : Nat)
+    (as : InstanceArgs k Δ (Ξ.extend n)) :
+    (as.boundVarying n).subst (Subst.liftN _ θ) = (as.subst θ).boundVarying n := by
+  rw [InstanceArgs.boundVarying, InstanceArgs.boundVarying, InstanceArgs.withVarying_subst,
+    Args.bound_subst, InstanceArgs.uniform_subst,
+    InstanceArgs.subst_rename_of (α := Ren.weakenN _)
+      (θ' := fun x => (θ x).rename (Ren.liftN _ (Ren.weakenN _)))
+      (fun x => Subst.liftN_weakenN _ θ x),
+    InstanceArgs.rename_subst_of (α := Ren.weakenN _) (θ := θ) (fun _ => rfl)]
 
-theorem Term.recursorAt_subst₀ {Γ Δ : Scope} (r ς χ : Grade) (qs : List Quality)
-    (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Γ Δ) (κ : Universe k)
-    (Cs : Motives k Γ) (us : Branches k Γ) (D : Name) (t : Term k Γ) :
-    (Term.recursorAt r ς χ qs ls ps as κ Cs us D).subst₀ (Subst₀.single t) =
-      .recursor r ς χ D qs ls ps as t κ Cs us := by
-  have h : ∀ {a} (y : Var Γ a), Subst₀.single t (Ren.weaken y) = Subst₀.id y := fun _ => rfl
-  rw [Term.recursorAt, Term.subst₀, InstanceArgs.subst₀_rename_of (σ' := Subst₀.id) h,
+theorem InstanceArgs.boundVarying_substLevels {k' : Nat} {Γ Ξ : Scope} (ls' : Fin k → Level k')
+    (n : Nat) (as : InstanceArgs k Γ (Ξ.extend n)) :
+    (as.boundVarying n).substLevels ls' = (as.substLevels ls').boundVarying n := by
+  rw [InstanceArgs.boundVarying, InstanceArgs.boundVarying, InstanceArgs.withVarying_substLevels,
+    Args.bound_substLevels, InstanceArgs.uniform_substLevels, InstanceArgs.substLevels_rename]
+
+theorem InstanceArgs.boundVarying_toSubst₀ {Γ Ξ : Scope} (n : Nat)
+    (as : InstanceArgs k Γ (Ξ.extend n))
+    (bs : Args k Γ (List.replicate n (⟨.zero, .zero⟩ : Parameter))) :
+    (as.boundVarying n).subst₀ bs.toSubst₀ = (as.uniform n).withVarying bs := by
+  rw [InstanceArgs.boundVarying, InstanceArgs.withVarying_subst₀, Args.bound_toSubst₀,
+    InstanceArgs.subst₀_rename_of (α := Ren.weakenN _) (σ' := Subst₀.id)
+      (fun y => Args.toSubst₀_weakenN bs y),
+    InstanceArgs.subst₀_id_of (σ := Subst₀.id) (fun _ => rfl)]
+
+/-- The parameters that vary of a block at uniform arguments substituted are these parameters
+substituted. -/
+theorem TypeDeclaration.varyingTelescope_subst {Γ Δ : Scope} (θ : Subst k Γ Δ)
+    (decl : TypeDeclaration) (I : Instance decl.sorts decl.grades) (ls : Fin decl.levels → Level k)
+    (as : InstanceArgs k Δ decl.scope) :
+    (decl.varyingTelescope I ls as).subst θ = decl.varyingTelescope I ls (as.subst θ) := by
+  unfold TypeDeclaration.varyingTelescope
+  refine Telescope.subst_subst_of (fun x => ?_) _
+  rw [InstanceArgs.uniform_subst]
+  exact InstanceArgs.toSubst_subst θ _ x
+
+/-- The parameters that vary of a block at uniform arguments, at instantiated levels, are these
+parameters at the levels and at the arguments instantiated. -/
+theorem TypeDeclaration.varyingTelescope_substLevels {k' : Nat} {Γ : Scope}
+    (ls' : Fin k → Level k') (decl : TypeDeclaration) (I : Instance decl.sorts decl.grades)
+    (ls : Fin decl.levels → Level k) (as : InstanceArgs k Γ decl.scope) :
+    (decl.varyingTelescope I ls as).substLevels ls' =
+      decl.varyingTelescope I (fun i => (ls i).subst ls') (as.substLevels ls') := by
+  unfold TypeDeclaration.varyingTelescope
+  rw [Telescope.substLevels_subst_of (fun x => ?_), Telescope.substLevels_substLevels]
+  rw [InstanceArgs.uniform_substLevels]
+  exact InstanceArgs.toSubst_substLevels ls' _ x
+
+/-- The substitution of the first order by arguments commutes with the instantiation of the levels,
+which it gives to the arguments. -/
+private theorem Args.toSubst₀_substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Level k') :
+    {ps : List Parameter} → (ts : Args k Γ ps) → ∀ {a} (x : Var (Γ.extend ps.length) a),
+      (ts.toSubst₀ x).substLevels ls' = (ts.substLevels ls').toSubst₀ x
+  | [], .nil, _, _ => rfl
+  | _ :: ps, .cons t ts, _, x => by
+    show ((Subst₀.liftN ps.length (Subst₀.single t) x).subst₀ ts.toSubst₀).substLevels ls' =
+      (Subst₀.liftN ps.length (Subst₀.single (t.substLevels ls')) x).subst₀
+        (ts.substLevels ls').toSubst₀
+    rw [← Subst₀.liftN_substLevels_of ps.length (σ := Subst₀.single t)
+      (σ' := Subst₀.single (t.substLevels ls')) (fun x => by cases x <;> rfl) x]
+    cases Subst₀.liftN ps.length (Subst₀.single t) x with
+    | var y => exact Args.toSubst₀_substLevels ls' ts y
+    | term u =>
+      exact congrArg Val.term (Term.substLevels_subst₀_of (Args.toSubst₀_substLevels ls' ts) u)
+
+/-- A telescope at arguments, at instantiated levels, is the telescope at these levels at the
+arguments at these levels. -/
+theorem Telescope.substLevels_subst₀_toSubst₀ {k' : Nat} {Γ : Scope} {ps ps' : List Parameter}
+    (ls' : Fin k → Level k') (S : Telescope k (Γ.extend ps.length) ps') (ts : Args k Γ ps) :
+    (S.subst₀ ts.toSubst₀).substLevels ls' =
+      (S.substLevels ls').subst₀ (ts.substLevels ls').toSubst₀ :=
+  Telescope.substLevels_subst₀_of (Args.toSubst₀_substLevels ls' ts) S
+
+/-- A telescope at arguments, substituted, is the telescope substituted under the variables of the
+arguments, at the arguments substituted. -/
+theorem Telescope.subst_subst₀_toSubst₀ {Γ Δ : Scope} {ps' : List Parameter} (θ : Subst k Γ Δ) :
+    {ps : List Parameter} → (ts : Args k Δ ps) → (S : Telescope k (Δ.extend ps.length) ps') →
+      (S.subst₀ ts.toSubst₀).subst θ =
+        (S.subst (Subst.liftN ps.length θ)).subst₀ (ts.subst θ).toSubst₀
+  | [], .nil, S =>
+    (congrArg (Telescope.subst θ) (Telescope.subst₀_id_of (fun _ => rfl) S)).trans
+      (Telescope.subst₀_id_of (fun _ => rfl) _).symm
+  | _ :: ps, .cons t ts, S =>
+    (congrArg (Telescope.subst θ) (Telescope.subst₀_subst₀_of
+      (σ := Subst₀.liftN ps.length (Subst₀.single t)) (τ := ts.toSubst₀)
+        (fun _ => rfl) S).symm).trans
+      ((Telescope.subst_subst₀_toSubst₀ θ ts _).trans
+        ((congrArg (Telescope.subst₀ (ts.subst θ).toSubst₀) (Telescope.subst_subst₀_of
+          (Subst₀.Swaps.liftN ps.length (Subst₀.Swaps.single t θ)) S)).trans
+          (Telescope.subst₀_subst₀_of (fun _ => rfl) _)))
+
+/-- A context extended by the parameters that vary of a block, at instantiated levels, is the
+context at these levels extended by these parameters at the levels and at the arguments
+instantiated. -/
+theorem Context.substLevels_append_varyingTelescope {k' : Nat} {Γ : Scope}
+    (ls' : Fin k → Level k') (ctx : Context k Γ) (decl : TypeDeclaration)
+    (I : Instance decl.sorts decl.grades) {ls : List (Level k)} (hl : ls.length = decl.levels)
+    (as : InstanceArgs k Γ decl.scope) :
+    (ctx.append (decl.varyingTelescope I (ls.getFin hl) as)).substLevels ls' =
+      (ctx.substLevels ls').append (decl.varyingTelescope I
+        ((ls.map (Level.subst ls')).getFin ((List.length_map _).trans hl))
+          (as.substLevels ls')) := by
+  rw [Context.substLevels_append, TypeDeclaration.varyingTelescope_substLevels,
+    Level.getFin_map_subst]
+
+/-- `w̄ z. rec_{r; ς; χ} D.{s̄; l̄; p̄} (ā_u, w̄) z return C̄ : κ with ū`: the recursor of the
+instance `D.{s̄; l̄; p̄} ā` at the new variables `w̄` of its `n` parameters that vary, on a new
+variable `z`, the recursive result `ℱ(D, w̄, z)` of a term `z` of the type `D` of the block that the
+computation of a recursor gives. -/
+def Term.recursorAt {Γ Δ : Scope} {n : Nat} (r ς χ : Grade) (qs : List Quality)
+    (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Γ (Δ.extend n)) (κ : Universe k)
+    (Cs : Motives k Γ) (us : Branches k Γ) (D : Name) :
+    Term k ((Γ.extend (List.replicate n (⟨.zero, .zero⟩ : Parameter)).length).extend 1) :=
+  .recursor r ς χ D qs ls ps ((as.boundVarying n).rename Ren.weaken) (.var .zero .nil) κ
+    ((Cs.rename (Ren.weakenN _)).rename Ren.weaken) ((us.rename (Ren.weakenN _)).rename Ren.weaken)
+
+/-- The recursive result of a recursor reads only the uniform arguments of its instance. -/
+theorem Term.recursorAt_of_uniform {Γ Δ : Scope} {n : Nat} (r ς χ : Grade) (qs : List Quality)
+    (ls : List (Level k)) (ps : List Grade) {as as' : InstanceArgs k Γ (Δ.extend n)}
+    (κ : Universe k) (Cs : Motives k Γ) (us : Branches k Γ) (h : as.uniform n = as'.uniform n) :
+    Term.recursorAt r ς χ qs ls ps as κ Cs us = Term.recursorAt r ς χ qs ls ps as' κ Cs us := by
+  unfold Term.recursorAt
+  rw [InstanceArgs.boundVarying_of_uniform h]
+
+theorem Term.recursorAt_motiveAt {Γ Δ : Scope} {n : Nat} (r ς χ : Grade) (qs : List Quality)
+    (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Γ (Δ.extend n)) (κ : Universe k)
+    (Cs : Motives k Γ) (us : Branches k Γ) (D : Name)
+    (bs : Args k Γ (List.replicate n (⟨.zero, .zero⟩ : Parameter))) (t : Term k Γ) :
+    (Term.recursorAt r ς χ qs ls ps as κ Cs us D).motiveAt bs t =
+      .recursor r ς χ D qs ls ps ((as.uniform n).withVarying bs) t κ Cs us := by
+  have h₁ : ∀ {a} (y : Var (Γ.extend (List.replicate n (⟨.zero, .zero⟩ : Parameter)).length) a),
+      Subst₀.single (t.rename (Ren.weakenN _)) (Ren.weaken y) = Subst₀.id y := fun _ => rfl
+  have h₂ : ∀ {a} (y : Var Γ a), bs.toSubst₀ (Ren.weakenN _ y) = Subst₀.id y :=
+    fun y => Args.toSubst₀_weakenN bs y
+  rw [Term.motiveAt, Term.instantiate_eq_subst₀, Term.recursorAt]
+  simp only [Term.subst₀]
+  erw [InstanceArgs.subst₀_rename_of (σ' := Subst₀.id) h₁,
     InstanceArgs.subst₀_id_of (σ := Subst₀.id) (fun _ => rfl),
-    Motives.subst₀_rename_of (σ' := Subst₀.id) h,
+    Motives.subst₀_rename_of (σ' := Subst₀.id) h₁,
     Motives.subst₀_id_of (σ := Subst₀.id) (fun _ => rfl),
-    Branches.subst₀_rename_of (σ' := Subst₀.id) h,
-    Branches.subst₀_id_of (σ := Subst₀.id) (fun _ => rfl)]
-  rfl
+    Branches.subst₀_rename_of (σ' := Subst₀.id) h₁,
+    Branches.subst₀_id_of (σ := Subst₀.id) (fun _ => rfl),
+    Motives.subst₀_rename_of (σ' := Subst₀.id) h₂,
+    Motives.subst₀_id_of (σ := Subst₀.id) (fun _ => rfl),
+    Branches.subst₀_rename_of (σ' := Subst₀.id) h₂,
+    Branches.subst₀_id_of (σ := Subst₀.id) (fun _ => rfl),
+    InstanceArgs.boundVarying_toSubst₀]
+  congr 1
+  show ((t.rename (Ren.weakenN _)).subst₀ bs.toSubst₀) = t
+  rw [Term.subst₀_rename_of (σ' := Subst₀.id) h₂, Term.subst₀_id]
 
-theorem Term.recursorAt_subst {Γ Δ Ξ : Scope} (θ : Subst k Γ Δ) (r ς χ : Grade)
-    (qs : List Quality) (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Δ Ξ)
-    (κ : Universe k) (Cs : Motives k Δ) (us : Branches k Δ) (D : Name) :
-    (Term.recursorAt r ς χ qs ls ps as κ Cs us D).subst (Subst.lift θ) =
+theorem Term.recursorAt_subst {Γ Δ Ξ : Scope} {n : Nat} (θ : Subst k Γ Δ) (r ς χ : Grade)
+    (qs : List Quality) (ls : List (Level k)) (ps : List Grade)
+    (as : InstanceArgs k Δ (Ξ.extend n)) (κ : Universe k) (Cs : Motives k Δ) (us : Branches k Δ)
+    (D : Name) :
+    (Term.recursorAt r ς χ qs ls ps as κ Cs us D).subst (Subst.lift (Subst.liftN _ θ)) =
       Term.recursorAt r ς χ qs ls ps (as.subst θ) κ (Cs.subst θ) (us.subst θ) D := by
-  rw [Term.recursorAt, Term.subst, InstanceArgs.subst_rename_of (fun _ => rfl),
-    Motives.subst_rename_of (fun _ => rfl), Branches.subst_rename_of (fun _ => rfl),
-    Term.recursorAt, InstanceArgs.rename_subst_of (fun _ => rfl),
-    Motives.rename_subst_of (fun _ => rfl), Branches.rename_subst_of (fun _ => rfl)]
+  let m := (List.replicate n (⟨.zero, .zero⟩ : Parameter)).length
+  let L : Subst k ((Γ.extend m).extend 1) ((Δ.extend m).extend 1) := Subst.lift (Subst.liftN m θ)
+  let θ' : Subst k ((Γ.extend m).extend 1) Δ := fun x =>
+    ((θ x).rename (Ren.liftN _ (Ren.weakenN m))).rename (Ren.liftN _ Ren.weaken)
+  have h : ∀ {a} (x : Var Δ a), L (Ren.weaken (Ren.weakenN m x)) = θ' x :=
+    fun x => by
+      show ((Subst.liftN m θ) (Ren.weakenN m x)).rename (Ren.liftN _ Ren.weaken) = _
+      exact congrArg (Term.rename (Ren.liftN _ Ren.weaken)) (Subst.liftN_weakenN m θ x)
+  have hC : ((Cs.rename (Ren.weakenN m)).rename Ren.weaken).subst L =
+      ((Cs.subst θ).rename (Ren.weakenN m)).rename Ren.weaken := by
+    rw [Motives.rename_rename_of (α₃ := fun x => Ren.weaken (Ren.weakenN m x)) (fun _ => rfl)]
+    refine (Motives.subst_rename_of (α := fun x => Ren.weaken (Ren.weakenN m x)) (θ' := θ') h
+      Cs).trans ?_
+    rw [Motives.rename_subst_of (fun _ => rfl), Motives.rename_subst_of (fun _ => rfl)]
+    rfl
+  have hu : ((us.rename (Ren.weakenN m)).rename Ren.weaken).subst L =
+      ((us.subst θ).rename (Ren.weakenN m)).rename Ren.weaken := by
+    rw [Branches.rename_rename_of (α₃ := fun x => Ren.weaken (Ren.weakenN m x)) (fun _ => rfl)]
+    refine (Branches.subst_rename_of (α := fun x => Ren.weaken (Ren.weakenN m x)) (θ' := θ') h
+      us).trans ?_
+    rw [Branches.rename_subst_of (fun _ => rfl), Branches.rename_subst_of (fun _ => rfl)]
+    rfl
+  have ha : ((as.boundVarying n).rename Ren.weaken).subst L =
+      ((as.subst θ).boundVarying n).rename Ren.weaken := by
+    refine (InstanceArgs.subst_rename_of (α := Ren.weaken) (θ' := fun x => L (Ren.weaken x))
+      (fun _ => rfl) _).trans ?_
+    rw [← InstanceArgs.boundVarying_subst, InstanceArgs.rename_subst_of (fun _ => rfl)]
+    rfl
+  simp only [Term.recursorAt, Term.subst]
+  erw [ha, hC, hu]
   rfl
 
-theorem Term.recursorAt_substLevels {k' : Nat} {Γ Δ : Scope} (ls' : Fin k → Level k')
+theorem Term.recursorAt_substLevels {k' : Nat} {Γ Δ : Scope} {n : Nat} (ls' : Fin k → Level k')
     (r ς χ : Grade) (qs : List Quality) (ls : List (Level k)) (ps : List Grade)
-    (as : InstanceArgs k Γ Δ) (κ : Universe k) (Cs : Motives k Γ) (us : Branches k Γ) (D : Name) :
+    (as : InstanceArgs k Γ (Δ.extend n)) (κ : Universe k) (Cs : Motives k Γ) (us : Branches k Γ)
+    (D : Name) :
     (Term.recursorAt r ς χ qs ls ps as κ Cs us D).substLevels ls' =
       Term.recursorAt r ς χ qs (ls.map (Level.subst ls')) ps (as.substLevels ls')
         (κ.substLevels ls') (Cs.substLevels ls') (us.substLevels ls') D := by
-  simp only [Term.recursorAt, Term.substLevels, InstanceArgs.substLevels_rename,
-    Motives.substLevels_rename, Branches.substLevels_rename, Args.substLevels]
+  simp only [Term.recursorAt, Term.substLevels, Args.substLevels]
+  erw [InstanceArgs.substLevels_rename, InstanceArgs.boundVarying_substLevels,
+    Motives.substLevels_rename, Motives.substLevels_rename, Branches.substLevels_rename,
+    Branches.substLevels_rename]
 
 /-! ## Observations
 

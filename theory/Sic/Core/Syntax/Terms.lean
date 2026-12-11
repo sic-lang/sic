@@ -69,9 +69,9 @@ theorem Telescope.mem_recursion {k : Nat} {Γ : Scope} {names : List Name} {D : 
     · exact Term.blockName_mem h.symm
     · exact Telescope.mem_recursion h
 
-theorem Branches.get_inj {k : Nat} {Γ : Scope} {us : Branches k Γ} {i n m : Nat}
-    {u₁ u₂ : Term k ((Γ.extend n).extend m)} (h₁ : us.get i = some ⟨n, m, u₁⟩)
-    (h₂ : us.get i = some ⟨n, m, u₂⟩) : u₁ = u₂ := by
+theorem Branches.get_inj {k : Nat} {Γ : Scope} {us : Branches k Γ} {i v n m : Nat}
+    {u₁ u₂ : Term k (((Γ.extend v).extend n).extend m)} (h₁ : us.get i = some ⟨v, n, m, u₁⟩)
+    (h₂ : us.get i = some ⟨v, n, m, u₂⟩) : u₁ = u₂ := by
   have h := Option.some.inj (h₁.symm.trans h₂)
   simp only [Sigma.mk.injEq, heq_eq_eq, true_and] at h
   exact h
@@ -136,11 +136,11 @@ A branch or a term at a position is before the end of its list, and the branch a
 many grades as recursive results. -/
 
 theorem Branches.lt_length_of_get {k : Nat} {Γ : Scope} :
-    {us : Branches k Γ} → {i : Nat} → {a : Σ n m, Term k ((Γ.extend n).extend m)} →
+    {us : Branches k Γ} → {i : Nat} → {a : Σ v n m, Term k (((Γ.extend v).extend n).extend m)} →
       us.get i = some a → i < us.length
   | .nil, _, _, h => nomatch h
   | .cons .., 0, _, _ => Nat.zero_lt_succ _
-  | .cons _ _ _ _ us, _ + 1, _, h => Nat.succ_lt_succ (Branches.lt_length_of_get (us := us) h)
+  | .cons _ _ _ _ _ us, _ + 1, _, h => Nat.succ_lt_succ (Branches.lt_length_of_get (us := us) h)
 
 theorem Terms.get_of_lt_length {k : Nat} {Γ : Scope} :
     {ts : Terms k Γ} → {j : Nat} → j < ts.length → ∃ t, ts.get j = some t
@@ -149,12 +149,12 @@ theorem Terms.get_of_lt_length {k : Nat} {Γ : Scope} :
   | .cons _ ts, _ + 1, h => Terms.get_of_lt_length (ts := ts) (Nat.lt_of_succ_lt_succ h)
 
 theorem Branches.length_grades {k : Nat} {Γ : Scope} :
-    {us : Branches k Γ} → {i n m : Nat} → {u : Term k ((Γ.extend n).extend m)} →
-      us.get i = some ⟨n, m, u⟩ → (us.grades i).length = m
-  | .nil, _, _, _, _, h => nomatch h
-  | .cons _ _ es _ _, 0, _, _, _, h => by
+    {us : Branches k Γ} → {i v n m : Nat} → {u : Term k (((Γ.extend v).extend n).extend m)} →
+      us.get i = some ⟨v, n, m, u⟩ → (us.grades i).length = m
+  | .nil, _, _, _, _, _, h => nomatch h
+  | .cons _ _ _ es _ _, 0, _, _, _, _, h => by
     cases h
     exact es.length_toList
-  | .cons _ _ _ _ us, _ + 1, _, _, _, h => Branches.length_grades (us := us) h
+  | .cons _ _ _ _ _ us, _ + 1, _, _, _, _, h => Branches.length_grades (us := us) h
 
 end Sic.Core

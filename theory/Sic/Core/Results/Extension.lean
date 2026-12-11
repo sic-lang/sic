@@ -38,7 +38,10 @@ theorem Terms.ResultTypes.ofTypeDeclarations
 
 theorem Term.NestedResult.ofTypeDeclarations
     (hs : ∀ decl, Entry.typeDeclaration decl ∈ sig → Entry.typeDeclaration decl ∈ sig')
-    {Γ : Scope} {ρ : Lifting k Γ Γ} {φ : Name → Term k (.var :: Γ)} {n : Nest Name}
+    {Γ : Scope} {ρ : Lifting k Γ Γ} {nv : Nat}
+    {φ : Name → Term k
+      ((Γ.extend (List.replicate nv (⟨.zero, .zero⟩ : Parameter)).length).extend 1)}
+    {n : Nest Name}
     {A t e : Term k Γ} (h : Term.NestedResult sig v ρ φ n A t e) :
     Term.NestedResult sig' v ρ φ n A t e := by
   induction h with
@@ -48,7 +51,10 @@ theorem Term.NestedResult.ofTypeDeclarations
 
 theorem Terms.ResultTerms.ofTypeDeclarations
     (hs : ∀ decl, Entry.typeDeclaration decl ∈ sig → Entry.typeDeclaration decl ∈ sig')
-    {Γ : Scope} {ρ : Lifting k Γ Γ} {φ : Name → Term k (.var :: Γ)} {ns : List (Nest Name)}
+    {Γ : Scope} {ρ : Lifting k Γ Γ} {nv : Nat}
+    {φ : Name → Term k
+      ((Γ.extend (List.replicate nv (⟨.zero, .zero⟩ : Parameter)).length).extend 1)}
+    {ns : List (Nest Name)}
     {ps : List Parameter} {As ts : Terms k Γ} {ps' : List Parameter} {rs : Args k Γ ps'}
     (h : Terms.ResultTerms sig v ρ φ ns ps As ts rs) :
     Terms.ResultTerms sig' v ρ φ ns ps As ts rs := by

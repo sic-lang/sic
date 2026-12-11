@@ -5,13 +5,13 @@ public import Sic.Core.Erasure
 /-!
 # Renaming of the Target Language
 
-This module defines the renamings of the variables of the terms of the target language of annex 19
-of RFC 36, which the representation of its variables by de Bruijn indices needs: the RFC names its
-variables, so that a term placed under new binders keeps its variables, while here their indices are
-shifted.
+This module states the laws of the renamings of the variables of the terms of the target language
+of annex 19 of RFC 36, which `Sic.Core.Erasure` defines and which the representation of its
+variables by de Bruijn indices needs: the RFC names its variables, so that a term placed under new
+binders keeps its variables, while here their indices are shifted.
 A renaming `α : TargetRen n m` gives each of the `m` variables of a term a variable of the `n`
-variables of the renamed term, and a binder of `k` new variables lifts it, `α.lift k`, the new
-variables keeping their indices, below those of the scope.
+variables of the renamed term, or drops it, and a binder of `k` new variables lifts it, `α.lift k`,
+the new variables keeping their indices, below those of the scope.
 
 ADE rename the terms of their target language by [`wk`][ADE], in `Graded/Erasure/Target.agda`, along
 the weakenings [`Wk`][ADE], a data type of the identity, of a new variable and of a lift by one
@@ -23,123 +23,128 @@ the number of the new variables of a branch.
 
 namespace Sic.Core
 
-/-- A renaming of the `m` variables of a term of the target language into `n` variables.
+/-! ## Lifts
 
-ADE: [`Wk`][ADE], in `Definition/Untyped/NotParametrised.agda`. -/
-abbrev TargetRen (n m : Nat) : Type := Fin m → Fin n
+A lifted renaming keeps the new variables and renames the others as the renaming does, above
+them. -/
 
-/-- The renaming `α` under `k` new variables, which keep their indices, below those that `α`
-renames.
+theorem TargetRen.lift_of_lt {n m : Nat} (α : TargetRen n m) (k : Nat) (i : Fin (m + k))
+    (h : (i : Nat) < k) : α.lift k i = some ⟨i, by omega⟩ := by
+  simp only [TargetRen.lift, h, ↓reduceDIte]
 
-ADE: [`lift`][ADE], in `Definition/Untyped/NotParametrised.agda`. -/
-def TargetRen.lift {n m : Nat} (α : TargetRen n m) (k : Nat) : TargetRen (n + k) (m + k) :=
-  fun i =>
-    if h : (i : Nat) < k then ⟨i, by omega⟩
-    else
-      have hi := i.isLt
-      let y := α ⟨i - k, by omega⟩
-      ⟨y + k, by have := y.isLt; omega⟩
+theorem TargetRen.lift_of_ge {n m : Nat} (α : TargetRen n m) (k : Nat) (i : Fin (m + k))
+    (h : ¬ (i : Nat) < k) :
+    α.lift k i = (α ⟨i - k, by omega⟩).map fun y => ⟨y + k, by have := y.isLt; omega⟩ := by
+  simp only [TargetRen.lift, h, ↓reduceDIte]
 
-theorem TargetRen.lift_val {n m : Nat} (α : TargetRen n m) (k : Nat) (i : Fin (m + k)) :
-    (α.lift k i : Nat) =
-      if h : (i : Nat) < k then (i : Nat) else (α ⟨i - k, by omega⟩ : Nat) + k := by
-  simp only [TargetRen.lift]
-  split <;> rfl
-
+/-- A renaming that keeps, from the environment `E` to `E'`, the cell of each variable that `u`
+holds, lifted under `k` new variables whose cells `L` both environments put first, keeps the cell of
+each new variable and of each variable that `u'` holds, when `u'` holds, above the new variables,
+only variables that `u` holds. -/
 theorem TargetRen.getElem?_lift {n m : Nat} {α : TargetRen n m} {E E' : List Nat}
-    (hα : ∀ x : Fin m, E'[(α x : Nat)]? = E[(x : Nat)]?) (L : List Nat) {k : Nat}
-    (hL : L.length = k) (x : Fin (m + k)) :
-    (L ++ E')[(α.lift k x : Nat)]? = (L ++ E)[(x : Nat)]? := by
-  rw [TargetRen.lift_val]
-  split
-  · rw [List.getElem?_append_left (by omega), List.getElem?_append_left (by omega)]
-  · rw [List.getElem?_append_right (by omega), List.getElem?_append_right (by omega), hL,
-      Nat.add_sub_cancel]
-    exact hα _
+    {u : Fin m → Prop}
+    (hα : ∀ x, u x → ∃ y : Fin n, α x = some y ∧ E'[(y : Nat)]? = E[(x : Nat)]?)
+    (L : List Nat) {k : Nat} (hL : L.length = k) {u' : Fin (m + k) → Prop}
+    (hu : ∀ x : Fin m, u' (x.addNat k) → u x) (x : Fin (m + k)) (hx : u' x) :
+    ∃ y : Fin (n + k), α.lift k x = some y ∧ (L ++ E')[(y : Nat)]? = (L ++ E)[(x : Nat)]? := by
+  rcases Nat.lt_or_ge (x : Nat) k with h | h
+  · refine ⟨⟨x, by omega⟩, TargetRen.lift_of_lt α k x h, ?_⟩
+    dsimp only
+    rw [List.getElem?_append_left (by omega), List.getElem?_append_left (by omega)]
+  · have e : x = (⟨x - k, by omega⟩ : Fin m).addNat k :=
+      Fin.ext (by simp only [Fin.val_addNat]; omega)
+    obtain ⟨y', hy', he⟩ := hα _ (hu _ (e ▸ hx))
+    refine ⟨⟨y' + k, by have := y'.isLt; omega⟩, ?_, ?_⟩
+    · rw [TargetRen.lift_of_ge α k x (Nat.not_lt.2 h), hy']
+      rfl
+    · dsimp only
+      rw [List.getElem?_append_right (by omega), List.getElem?_append_right (by omega), hL,
+        Nat.add_sub_cancel]
+      exact he
 
-/-- The renaming of the `n` variables of a term placed under `k` new variables, which shifts their
-indices above them.
-Its counterpart in ADE, [`step id`][ADE], is for one variable.
+/-- The variables of the `v` parameters that vary, dropped by `TargetRen.drop`, before a renaming
+`β` that keeps, from the environment `E` to `E'`, the cell of each variable that `u` holds: the
+composite keeps, from `L ++ E`, where `L` holds the cells of the dropped variables, the cell of each
+variable that `u'` holds, when `u'` holds no dropped variable and, above them, only variables that
+`u` holds. -/
+theorem TargetRen.getElem?_drop_bind {n : Nat} {Γ : Scope} {v : Nat} {β : TargetRen n Γ.length}
+    {E E' : List Nat} {u : Fin Γ.length → Prop}
+    (hβ : ∀ x, u x → ∃ y : Fin n, β x = some y ∧ E'[(y : Nat)]? = E[(x : Nat)]?)
+    (L : List Nat) (hL : L.length = v) {u' : Fin (Γ.extend v).length → Prop}
+    (hlt : ∀ x : Fin (Γ.extend v).length, u' x → v ≤ (x : Nat))
+    (hu : ∀ x : Fin Γ.length, u' ((x.addNat v).cast (Scope.length_extend Γ v).symm) → u x)
+    (x : Fin (Γ.extend v).length) (hx : u' x) :
+    ∃ y : Fin n, (TargetRen.drop Γ v x).bind β = some y ∧
+      E'[(y : Nat)]? = (L ++ E)[(x : Nat)]? := by
+  have h := hlt x hx
+  have hlen := Scope.length_extend Γ v
+  have e : x = ((⟨x - v, by have := x.isLt; omega⟩ : Fin Γ.length).addNat v).cast hlen.symm :=
+    Fin.ext (by simp only [Fin.val_cast, Fin.val_addNat]; omega)
+  obtain ⟨y, hy, he⟩ := hβ _ (hu _ (e ▸ hx))
+  refine ⟨y, ?_, ?_⟩
+  · simp only [TargetRen.drop, Nat.not_lt.2 h, ↓reduceDIte, Option.bind_some]
+    exact hy
+  · rw [he, List.getElem?_append_right (by omega), hL]
 
-ADE: [`step`][ADE], in `Definition/Untyped/NotParametrised.agda`. -/
-def TargetRen.shift (n k : Nat) : TargetRen (n + k) n :=
-  fun x => ⟨x + k, by omega⟩
-
-mutual
-
-/-- The term `M` with its variables renamed by `α`.
-
-ADE: [`wk`][ADE], in `Graded/Erasure/Target.agda`. -/
-def Target.rename {n m : Nat} (α : TargetRen n m) : Target m → Target n
-  | .var x => .var (α x)
-  | .const f qs ps => .const f qs ps
-  | .erased => .erased
-  | .ctor i Ms => .ctor i (Ms.rename α)
-  | .recursor ρ ϱ M Ns => .recursor ρ ϱ (M.rename α) (Ns.rename α)
-  | .obs M i ψ ς Ms => .obs (M.rename α) i ψ ς (Ms.rename α)
-  | .corec Ms Ps => .corec (Ms.rename α) (Ps.rename α)
-
-/-- The terms with their variables renamed by `α`. -/
-def Targets.rename {n m : Nat} (α : TargetRen n m) : Targets m → Targets n
-  | .nil => .nil
-  | .cons π ϱ M Ms => .cons π ϱ (M.rename α) (Ms.rename α)
-
-/-- The branches of a recursor with the variables of the scope renamed by `α`, under the new
-variables of each branch. -/
-def TargetBranches.rename {n m : Nat} (α : TargetRen n m) : TargetBranches m → TargetBranches n
-  | .nil => .nil
-  | .cons a b πs κs πs' ks N Ns => .cons a b πs κs πs' ks (N.rename (α.lift (a + b))) (Ns.rename α)
-
-/-- The branches of a corecursor with the variables of the scope renamed by `α`, under the new
-variables of each branch. -/
-def TargetCorecBranches.rename {n m : Nat} (α : TargetRen n m) :
-    TargetCorecBranches m → TargetCorecBranches n
-  | .nil => .nil
-  | .cons o b c πs ϱs πs' ϱs' ψ ς P Ps =>
-    .cons o b c πs ϱs πs' ϱs' ψ ς (P.rename (α.lift (b + c))) (Ps.rename α)
-
-end
+theorem TargetRen.isSome_lift {n m : Nat} (α : TargetRen n m) (k : Nat) (x : Fin (m + k)) :
+    (α.lift k x).isSome = true ↔
+      ∀ h : ¬ (x : Nat) < k, (α ⟨x - k, by omega⟩).isSome = true := by
+  rcases Nat.lt_or_ge (x : Nat) k with h | h
+  · simp only [TargetRen.lift_of_lt α k x h, Option.isSome_some, true_iff]
+    exact fun h' => absurd h h'
+  · simp only [TargetRen.lift_of_ge α k x (Nat.not_lt.2 h), Option.isSome_map]
+    exact ⟨fun h' _ => h', fun h' => h' (Nat.not_lt.2 h)⟩
 
 /-! ## Validation
 
 The renamings act on the terms as the identity and the composition of the functions on the indices
 do. -/
 
-theorem TargetRen.lift_id {n : Nat} (k : Nat) : TargetRen.lift (n := n) (m := n) id k = id := by
+theorem TargetRen.lift_id {n : Nat} (k : Nat) : TargetRen.lift (n := n) (m := n) some k = some := by
   funext i
-  simp only [TargetRen.lift, id]
-  split <;> (apply Fin.ext; simp only)
-  omega
+  simp only [TargetRen.lift]
+  split
+  · rfl
+  · simp only [Option.map_some, Option.some.injEq]
+    apply Fin.ext
+    simp only
+    omega
 
 theorem TargetRen.lift_comp {n m l : Nat} (α : TargetRen n m) (β : TargetRen m l) (k : Nat) :
-    α.lift k ∘ β.lift k = TargetRen.lift (α ∘ β) k := by
+    (fun i => (β.lift k i).bind (α.lift k)) = TargetRen.lift (fun i => (β i).bind α) k := by
   funext i
-  simp only [TargetRen.lift, Function.comp]
   by_cases h : (i : Nat) < k
-  · simp [h]
-  · simp only [h, ↓reduceDIte, Nat.add_sub_cancel,
-      show ¬ ((β ⟨i - k, by omega⟩ : Nat) + k < k) by omega]
+  · simp only [TargetRen.lift_of_lt _ k i h, Option.bind_some]
+    exact TargetRen.lift_of_lt α k ⟨i, by omega⟩ h
+  · rw [TargetRen.lift_of_ge _ k i h, TargetRen.lift_of_ge _ k i h]
+    cases hb : β ⟨i - k, by omega⟩ with
+    | none => rfl
+    | some y =>
+      simp only [Option.map_some, Option.bind_some]
+      rw [TargetRen.lift_of_ge _ k _ (by simp only; omega)]
+      simp only [Nat.add_sub_cancel]
 
 mutual
 
 /-- ADE: [`wk-id`][ADE], in `Graded/Erasure/Target/Properties/Weakening.agda`. -/
-theorem Target.rename_id {n : Nat} : (M : Target n) → M.rename id = M
+theorem Target.rename_id {n : Nat} : (M : Target n) → M.rename some = M
   | .var _ | .const .. | .erased => rfl
   | .ctor _ Ms => by rw [Target.rename, Targets.rename_id Ms]
   | .recursor _ _ M Ns => by rw [Target.rename, Target.rename_id M, TargetBranches.rename_id Ns]
   | .obs M _ _ _ Ms => by rw [Target.rename, Target.rename_id M, Targets.rename_id Ms]
   | .corec Ms Ps => by rw [Target.rename, Targets.rename_id Ms, TargetCorecBranches.rename_id Ps]
 
-theorem Targets.rename_id {n : Nat} : (Ms : Targets n) → Ms.rename id = Ms
+theorem Targets.rename_id {n : Nat} : (Ms : Targets n) → Ms.rename some = Ms
   | .nil => rfl
   | .cons _ _ M Ms => by rw [Targets.rename, Target.rename_id M, Targets.rename_id Ms]
 
-theorem TargetBranches.rename_id {n : Nat} : (Ns : TargetBranches n) → Ns.rename id = Ns
+theorem TargetBranches.rename_id {n : Nat} : (Ns : TargetBranches n) → Ns.rename some = Ns
   | .nil => rfl
   | .cons _ _ _ _ _ _ N Ns => by
     rw [TargetBranches.rename, TargetRen.lift_id, Target.rename_id N, TargetBranches.rename_id Ns]
 
-theorem TargetCorecBranches.rename_id {n : Nat} : (Ps : TargetCorecBranches n) → Ps.rename id = Ps
+theorem TargetCorecBranches.rename_id {n : Nat} :
+    (Ps : TargetCorecBranches n) → Ps.rename some = Ps
   | .nil => rfl
   | .cons _ _ _ _ _ _ _ _ _ P Ps => by
     rw [TargetCorecBranches.rename, TargetRen.lift_id, Target.rename_id P,
@@ -151,8 +156,13 @@ mutual
 
 /-- ADE: [`wk-comp`][ADE], in `Graded/Erasure/Target/Properties/Weakening.agda`. -/
 theorem Target.rename_rename {n m l : Nat} (α : TargetRen n m) (β : TargetRen m l) :
-    (M : Target l) → (M.rename β).rename α = M.rename (α ∘ β)
-  | .var _ | .const .. | .erased => rfl
+    (M : Target l) → (M.rename β).rename α = M.rename fun x => (β x).bind α
+  | .var x => by
+    simp only [Target.rename]
+    cases β x with
+    | none => rfl
+    | some y => rfl
+  | .const .. | .erased => rfl
   | .ctor _ Ms => by rw [Target.rename, Target.rename, Target.rename, Targets.rename_rename α β Ms]
   | .recursor _ _ M Ns => by
     rw [Target.rename, Target.rename, Target.rename, Target.rename_rename α β M,
@@ -165,21 +175,22 @@ theorem Target.rename_rename {n m l : Nat} (α : TargetRen n m) (β : TargetRen 
       TargetCorecBranches.rename_rename α β Ps]
 
 theorem Targets.rename_rename {n m l : Nat} (α : TargetRen n m) (β : TargetRen m l) :
-    (Ms : Targets l) → (Ms.rename β).rename α = Ms.rename (α ∘ β)
+    (Ms : Targets l) → (Ms.rename β).rename α = Ms.rename fun x => (β x).bind α
   | .nil => rfl
   | .cons _ _ M Ms => by
     rw [Targets.rename, Targets.rename, Targets.rename, Target.rename_rename α β M,
       Targets.rename_rename α β Ms]
 
 theorem TargetBranches.rename_rename {n m l : Nat} (α : TargetRen n m) (β : TargetRen m l) :
-    (Ns : TargetBranches l) → (Ns.rename β).rename α = Ns.rename (α ∘ β)
+    (Ns : TargetBranches l) → (Ns.rename β).rename α = Ns.rename fun x => (β x).bind α
   | .nil => rfl
   | .cons _ _ _ _ _ _ N Ns => by
     rw [TargetBranches.rename, TargetBranches.rename, TargetBranches.rename,
       Target.rename_rename, TargetRen.lift_comp, TargetBranches.rename_rename α β Ns]
 
 theorem TargetCorecBranches.rename_rename {n m l : Nat} (α : TargetRen n m) (β : TargetRen m l) :
-    (Ps : TargetCorecBranches l) → (Ps.rename β).rename α = Ps.rename (α ∘ β)
+    (Ps : TargetCorecBranches l) →
+      (Ps.rename β).rename α = Ps.rename fun x => (β x).bind α
   | .nil => rfl
   | .cons _ _ _ _ _ _ _ _ _ P Ps => by
     rw [TargetCorecBranches.rename, TargetCorecBranches.rename, TargetCorecBranches.rename,
@@ -230,24 +241,6 @@ theorem Skeleton.targets_rename {n m : Nat} (α : TargetRen n m) :
   | k :: ks => by
     simp only [Skeleton.targets, Targets.rename, Skeleton.target_rename α k,
       Skeleton.targets_rename α ks]
-
-end
-
-/-! ## Data
-
-A renaming keeps data. -/
-
-mutual
-
-theorem Target.IsData.rename {n m : Nat} (α : TargetRen n m) :
-    {M : Target m} → M.IsData → (M.rename α).IsData
-  | _, .erased => .erased
-  | _, .ctor h => .ctor (h.rename α)
-
-theorem Targets.IsData.rename {n m : Nat} (α : TargetRen n m) :
-    {Ms : Targets m} → Ms.IsData → (Ms.rename α).IsData
-  | _, .nil => .nil
-  | _, .cons h hs => .cons (h.rename α) (hs.rename α)
 
 end
 

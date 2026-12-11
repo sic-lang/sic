@@ -147,7 +147,9 @@ theorem TypeDeclaration.name_mem_lifting_names {decl : TypeDeclaration} {F : Nam
     {ns : List Name}
     {body : decl.LiftingBody S ns} :
     Lifting.name F S ∈ Entry.names (.typeDeclaration (decl.lifting F S ns body)) := by
-  simp [Entry.names, TypeDeclaration.lifting, TypeDeclaration.liftingType, TypeDeclaration.names]
+  simp only [Entry.names, TypeDeclaration.lifting, TypeDeclaration.liftingType,
+    TypeDeclaration.names]
+  exact List.mem_singleton_self _
 
 /-! ## Factors
 
@@ -374,12 +376,20 @@ theorem Term.Lifts.unique (hd : sig.Distinct) :
     | var hx₂ _ =>
       cases hx₁.symm.trans hx₂
       exact ⟨rfl, rfl⟩
-  | _, _, _, _, _, _, _, _, _, _, .block hD₁, h₂ => by
+  | _, _, _, _, _, _, _, _, _, _, .block (D := D) (qs := qs) (ls := ls) (ps := ps) (as := as) hD₁,
+      h₂ => by
+    generalize hA : Term.inst D qs ls ps as = A at h₂
     cases h₂ with
     | block hD₂ =>
       cases hD₁.symm.trans hD₂
+      injection hA with _ hΔ _ _ _ _ has
+      obtain rfl := Scope.extend_inj _ hΔ
+      cases eq_of_heq has
       exact ⟨rfl, rfl⟩
-    | inst _ _ hn => exact absurd rfl (hn _)
+    | inst _ _ hn =>
+      injection hA with _ _ hD
+      subst hD
+      exact absurd rfl (hn _)
   | _, _, _, _, _, _, _, _, _, _,
       .inst (D := D) (qs := qs) (ls := ls) (ps := ps) (as := as) h₁ hD₁ hn₁ hqp₁ hl₁ has₁ _ _ hπ₁,
       h₂ => by

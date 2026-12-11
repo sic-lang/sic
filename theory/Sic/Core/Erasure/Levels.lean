@@ -83,9 +83,9 @@ theorem Branches.erase_substLevels (sig : Signature) (S : Set Grade) [DecidableP
     (us : Branches k Γ) → (ws : List (List RecursiveResult)) → (fs : List (List Parameter)) →
       (us.substLevels ls').erase sig S hΓ r ws fs = us.erase sig S hΓ r ws fs
   | .nil, _, _ => rfl
-  | .cons a b _ u us, ws, fs => by
+  | .cons nv a b _ u us, ws, fs => by
     simp only [Branches.substLevels, Branches.erase,
-      Term.erase_substLevels sig S ls' ((hΓ.extend a).extend b) u,
+      Term.erase_substLevels sig S ls' (((hΓ.extend nv).extend a).extend b) u,
       Branches.erase_substLevels sig S ls' hΓ r us ws.tail fs.tail]
 
 theorem DestructorBranches.erase_substLevels (sig : Signature) (S : Set Grade)
@@ -96,14 +96,11 @@ theorem DestructorBranches.erase_substLevels (sig : Signature) (S : Set Grade)
         Σ ps : List Parameter, ResultOwnership Grade ps.length × Grade)) →
       (vs.substLevels ls').erase sig S hΓ ps ks pss = vs.erase sig S hΓ ps ks pss
   | .nil, _, _, _ => rfl
-  | .cons 0 b c v vs, _ :: ps, ks, pss => by
+  | .cons nv b c v vs, _ :: ps, ks, pss => by
     simp only [DestructorBranches.substLevels, DestructorBranches.erase,
       DestructorBranches.erase_substLevels sig S ls' hΓ vs ps ks.tail pss.tail]
-    erw [Term.erase_substLevels sig S ls' ((hΓ.extend b).extend c) v]
-  | .cons 0 _ _ _ vs, [], ks, pss => by
-    simp only [DestructorBranches.substLevels, DestructorBranches.erase,
-      DestructorBranches.erase_substLevels sig S ls' hΓ vs _ ks.tail pss.tail]
-  | .cons (_ + 1) _ _ _ vs, ps, ks, pss => by
+    erw [Term.erase_substLevels sig S ls' (((hΓ.extend nv).extend b).extend c) v]
+  | .cons _ _ _ _ vs, [], ks, pss => by
     simp only [DestructorBranches.substLevels, DestructorBranches.erase,
       DestructorBranches.erase_substLevels sig S ls' hΓ vs _ ks.tail pss.tail]
 

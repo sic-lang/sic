@@ -56,9 +56,11 @@ theorem DataType.ctorRel_whnf {sig' : Signature} {j g k : Nat} {Δ : Scope} {D :
   exact ⟨.ctor _ _ _ _ _ _ _, .ctor _ _ _ _ _ _ _⟩
 
 theorem DataType.blockRel_whnf {sig' : Signature} {j g k : Nat} {Δ : Scope}
-    {Ts : List (DataType j g k Δ)} {S : (Name → TermRel) → Constructor j g k Δ → FieldsRel}
-    {D : Name} {v w : Term 0 []} (h : DataType.blockRel Ts S D v w) : Whnf sig' v ∧ Whnf sig' w :=
-  h (fun _ v w => Whnf sig' v ∧ Whnf sig' w) fun _ _ _ _ hc => DataType.ctorRel_whnf hc
+    {Ts : List (DataType j g k Δ)} {E : IndexRel (Term 0 [])}
+    {G : BlockFamily → Constructor j g k Δ → Term 0 [] → FieldsRel} {D : Name} {A v w : Term 0 []}
+    (h : DataType.blockRel Ts E G D A v w) : Whnf sig' v ∧ Whnf sig' w :=
+  Family.lfp_least (X := fun _ _ a => Whnf sig' a.1 ∧ Whnf sig' a.2) (fun _ _ _ _ _ => .rfl)
+    (fun _ _ _ _ ⟨_, _, _, hc⟩ => DataType.ctorRel_whnf hc) h
 
 theorem corecRel_whnf {sig' : Signature} {D : Name} {S : ObsRel} {v w : Term 0 []}
     (h : corecRel D S v w) : Whnf sig' v ∧ Whnf sig' w := by
@@ -66,11 +68,12 @@ theorem corecRel_whnf {sig' : Signature} {D : Name} {S : ObsRel} {v w : Term 0 [
   exact ⟨.corec _ _ _ _ _ _ _ _ _, .corec _ _ _ _ _ _ _ _ _⟩
 
 theorem CodataType.blockRel_whnf {sig' : Signature} {j g k : Nat} {Δ : Scope}
-    {Ts : List (CodataType j g k Δ)} {S : (Name → TermRel) → CodataType j g k Δ → ObsRel}
-    {T : CodataType j g k Δ} (hT : T ∈ Ts) {v w : Term 0 []}
-    (h : CodataType.blockRel Ts S T.name v w) : Whnf sig' v ∧ Whnf sig' w :=
-  have ⟨_, hX, hv⟩ := h
-  corecRel_whnf (hX T hT v w hv)
+    {Ts : List (CodataType j g k Δ)} {E : IndexRel (Term 0 [])}
+    {G : BlockFamily → CodataType j g k Δ → Term 0 [] → ObsRel} {D : Name} {A v w : Term 0 []}
+    (hA : E D A A) (h : CodataType.blockRel Ts E G D A v w) : Whnf sig' v ∧ Whnf sig' w :=
+  have ⟨_, _, hc, hx⟩ := h
+  have ⟨_, _, _, hcr⟩ := hc D A hA _ hx
+  corecRel_whnf hcr
 
 theorem HasEq.canonical {sig : Signature} {ι : Interpretation} {v w₁ w₂ : Term 0 []} {R : TermRel}
     (sig' : Signature) : HasEq sig ι v R → ¬ IsProp sig ι v → R w₁ w₂ → Whnf sig' w₁ ∧ Whnf sig' w₂
@@ -83,7 +86,7 @@ theorem HasEq.canonical {sig : Signature} {ι : Interpretation} {v w₁ w₂ : T
       obtain ⟨_, _, h₁, h₂, -⟩ := hvw
       exact ⟨(levelRel_prop_iff.1 h₁).whnf, (levelRel_prop_iff.1 h₂).whnf⟩
     | data => exact DataType.blockRel_whnf hvw
-    | codata hc => exact CodataType.blockRel_whnf hc.2.1 (hc.2.2 ▸ hvw)
+    | codata _ _ _ _ _ _ _ _ hv₀ => exact CodataType.blockRel_whnf hv₀ hvw
   | .prop k b h _, hn, _ => absurd ⟨k, b, h⟩ hn
 
 /-- A closed term that is no head normal form of the empty signature. -/
@@ -275,8 +278,8 @@ theorem Red.interpret {sig : Signature} {ι : Interpretation} {k : Nat} {Γ : Sc
       (Terms.ResultTerms.ofTypeDeclarations
         (fun _ hdecl => List.mem_map_of_mem (f := Entry.interpret ι) hdecl) hrs) hv hκ
   | .recursor h hκ => .recursor h.interpret hκ
-  | .beta h hi hD hqp hl hg hv hB hκ =>
-    .beta (List.mem_map_of_mem (f := Entry.interpret ι) h) hi hD hqp hl hg hv hB hκ
+  | .beta h hi hD hqp hl hg hv hd hT hB hκ =>
+    .beta (List.mem_map_of_mem (f := Entry.interpret ι) h) hi hD hqp hl hg hv hd hT hB hκ
   | .obs h hT hqp hB hκ =>
     .obs h.interpret hT.interpret hqp hB hκ
   | .transp hκ => .transp hκ
@@ -287,13 +290,15 @@ theorem Red.iota_plain {sig : Signature} {k : Nat} {Γ : Scope} {decl : TypeDecl
     {con : Constructor decl.sorts decl.grades decl.levels decl.scope} {Δ : Scope} {r ς χ : Grade}
     {κ : Universe k} {D D' : Name} {qs qs' : List Quality} {ls ls' : List (Level k)}
     {ps ps' : List Grade} {as : InstanceArgs k Γ Δ} {as' : InstanceArgs k Γ decl.scope} {c : Name}
-    {fs : Terms k Γ} {Cs : Motives k Γ} {us : Branches k Γ} {n : Nat}
-    {u : Term k ((Γ.extend n).extend 0)} {v : Term k Γ} (h : .typeDeclaration decl ∈ sig)
+    {fs : Terms k Γ} {Cs : Motives k Γ} {us : Branches k Γ} {nv n : Nat}
+    {u : Term k (((Γ.extend nv).extend n).extend 0)} {v : Term k Γ}
+    (h : .typeDeclaration decl ∈ sig)
     (hi : decl.cases[i]? = some (j, T, con)) (hD : T.name = D) (hc : con.name = c)
     (hqp : Instance.AsMany decl.sorts decl.grades qs' ps') (hl : ls'.length = decl.levels)
     (hpl : ∀ ν ∈ (con.fields hqp.inst).nest decl.names, ν = .plain)
     (ts : Args k Γ (con.params hqp.inst)) (hts : ts.terms = fs)
-    (hu : us.get i = some ⟨n, 0, u⟩) (hv : u.instantiateTerms₂ fs .nil = some v)
+    (hu : us.get i = some ⟨nv, n, 0, u⟩)
+    (hv : u.instantiateTerms₃ (as'.varyingTerms nv .nil) fs .nil = some v)
     (hκ : κ.quality = .type) :
     Red sig (.recursor r ς χ D' qs' ls' ps' as' (.ctor D qs ls ps as c fs) κ Cs us) v := by
   subst hts

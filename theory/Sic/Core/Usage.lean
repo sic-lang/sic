@@ -125,21 +125,23 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
       {πs : Nat → List Grade}
       (h : sig.HasDataType D decl T) (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
       (hl : ls.length = decl.levels)
-      (hC : ∀ j n (C : Term k (Γ.extend (n + 1))), Cs.get j = some ⟨n, C⟩ →
+      (hC : ∀ j n (C : Term k ((Γ.extend n).extend 1)), Cs.get j = some ⟨n, C⟩ →
         Usage sig 𝟘ᶜ .zeroZero C)
       (ht : Usage sig γ (m ⊙ r) t) (hul : us.length = decl.cases.length)
       (hus : ∀ i j T' con, decl.cases[i]? = some (j, T', con) →
-        ∃ u, us.get i = some ⟨(con.params hqp.inst).length,
+        ∃ u, us.get i = some ⟨decl.varyingParams.length, (con.params hqp.inst).length,
           (con.nestResultParams hqp.inst decl.names).length, u⟩)
       (hR : ∀ i j T' con, decl.cases[i]? = some (j, T', con) →
-        ∃ R : Telescope k (Γ.extend (con.params hqp.inst).length)
+        ∃ R : Telescope k ((Γ.extend decl.varyingParams.length).extend (con.params hqp.inst).length)
             (con.nestResultParams hqp.inst decl.names),
           Constructor.ResultTypes sig ⟨κ.quality, r, ς⟩ con hqp.inst decl.names
-            (ls.getFin hl) as (Lifting.ofMotives decl.names qs ls ps as κ.level χ' Cs) R (πs i))
+            (ls.getFin hl) (as.boundVarying decl.varying)
+            (decl.motivesLifting hqp.inst qs ls ps hl as κ.level χ' Cs) R (πs i))
       (hu : ∀ i j T' con u, decl.cases[i]? = some (j, T', con) →
-        us.get i = some ⟨(con.params hqp.inst).length,
+        us.get i = some ⟨decl.varyingParams.length, (con.params hqp.inst).length,
           (con.nestResultParams hqp.inst decl.names).length, u⟩ →
-        Usage sig (((δs i).extendGrades (gs i) (con.params hqp.inst)).extendResults
+        Usage sig ((((δs i).extendParams (m.grade * r) decl.varyingParams).extendGrades (gs i)
+            (con.params hqp.inst)).extendResults
           (Telescope.resultGrades ((con.fields hqp.inst).nest decl.names)
             ((us.grades i).map (m.grade * ·)))
           ((con.fields hqp.inst).nest decl.names)
@@ -203,30 +205,38 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ decl.scope} {r : Grade}
       {Ss : States k Γ} {gs : DestructorBranches k Γ} {h' : Nat} {ps' : List Parameter}
-      {S : Telescope k Γ ps'} {ss : Args k Γ ps'} {m : Mode} {γ δ : GradeVector Γ.length}
+      {S : Telescope k (Γ.extend decl.varyingParams.length) ps'} {ss : Args k Γ ps'} {m : Mode}
+        {γ δ : GradeVector Γ.length}
       {δs : Nat → GradeVector Γ.length} (h : sig.HasCodataType D decl T)
       (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
-      (hh : decl.codataTypes[h']? = some T) (hS : Ss.get h' = some ⟨0, ps', S⟩)
-      (hSu : ∀ j (ps'' : List Parameter) (S' : Telescope k Γ ps''),
-        Ss.get j = some ⟨0, ps'', S'⟩ → UsageTelescope sig 𝟘ᶜ .zeroZero S')
+      (hh : decl.codataTypes[h']? = some T)
+        (hS : Ss.get h' = some ⟨decl.varyingParams.length, ps', S⟩)
+      (hSu : ∀ j n (ps'' : List Parameter) (S' : Telescope k (Γ.extend n) ps''),
+        Ss.get j = some ⟨n, ps'', S'⟩ → UsageTelescope sig 𝟘ᶜ .zeroZero S')
       (hss : UsageArgs sig γ (m ⊙ r) ss) (hgl : gs.length = decl.codataCases.length)
       (hSl : Ss.length = decl.codataTypes.length)
       (hSs : ∀ j T', decl.codataTypes[j]? = some T' →
-        ∃ (ps'' : List Parameter) (S' : Telescope k Γ ps''), Ss.get j = some ⟨0, ps'', S'⟩)
-      (hgs : ∀ i j T' d (ps'' : List Parameter) (S' : Telescope k Γ ps''),
-        decl.codataCases[i]? = some (j, T', d) → Ss.get j = some ⟨0, ps'', S'⟩ →
+        ∃ (ps'' : List Parameter) (S' : Telescope k (Γ.extend decl.varyingParams.length) ps''),
+          Ss.get j = some ⟨decl.varyingParams.length, ps'', S'⟩)
+      (hgs : ∀ i j T' d (ps'' : List Parameter)
+        (S' : Telescope k (Γ.extend decl.varyingParams.length) ps''),
+        decl.codataCases[i]? = some (j, T', d) → Ss.get j =
+          some ⟨decl.varyingParams.length, ps'', S'⟩ →
         ∀ (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope) (Θ : Telescope decl.levels Ξ ps₁)
           (B : Term decl.levels (Ξ.extend ps₁.length)) (ψ : ResultOwnership Grade ps₁.length),
         (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ →
-        ∃ g, gs.get i = some ⟨0, ps''.length, ps₁.length, g⟩)
-      (hgu : ∀ i j T' d (ps'' : List Parameter) (S' : Telescope k Γ ps'') (p q ς : Grade)
+        ∃ g, gs.get i = some ⟨decl.varyingParams.length, ps''.length, ps₁.length, g⟩)
+      (hgu : ∀ i j T' d (ps'' : List Parameter)
+        (S' : Telescope k (Γ.extend decl.varyingParams.length) ps'') (p q ς : Grade)
         (ps₁ : List Parameter) (Ξ : Scope) (Θ : Telescope decl.levels Ξ ps₁)
         (B : Term decl.levels (Ξ.extend ps₁.length)) (ψ : ResultOwnership Grade ps₁.length)
-        (g : Term k ((Γ.extend ps''.length).extend ps₁.length)),
-        decl.codataCases[i]? = some (j, T', d) → Ss.get j = some ⟨0, ps'', S'⟩ →
+        (g : Term k (((Γ.extend decl.varyingParams.length).extend ps''.length).extend ps₁.length)),
+        decl.codataCases[i]? = some (j, T', d) → Ss.get j =
+          some ⟨decl.varyingParams.length, ps'', S'⟩ →
         (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ →
-        gs.get i = some ⟨0, ps''.length, ps₁.length, g⟩ →
-        Usage sig (((δs i).extendParams ((m ⊙ p).grade * r) ps'').extendParams (m ⊙ p).grade ps₁)
+        gs.get i = some ⟨decl.varyingParams.length, ps''.length, ps₁.length, g⟩ →
+        Usage sig ((((δs i).extendParams ((m ⊙ p).grade * r) decl.varyingParams).extendParams
+          ((m ⊙ p).grade * r) ps'').extendParams (m ⊙ p).grade ps₁)
           (m ⊙ p) g)
       (hδ : ∀ i j T' d (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
         (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
@@ -288,14 +298,14 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
   RFC: `\mathsf{coind}_{▶}` -/
   | coind {k : Nat} {Γ Δ : Scope} {D : Name} {qs : List Quality} {ls : List (Level k)}
       {ps : List Grade} {as : InstanceArgs k Γ Δ} {t₁ t₂ t : Term k Γ}
-      {As : Terms k (Γ.extend 2)} {gs : DestructorBranches k Γ} {m : Mode}
+      {n : Nat} {As : Terms k ((Γ.extend n).extend 2)} {gs : DestructorBranches k Γ} {m : Mode}
       (has : UsageInstanceArgs sig 𝟘ᶜ .zeroZero as) (ht₁ : Usage sig 𝟘ᶜ .zeroZero t₁)
       (ht₂ : Usage sig 𝟘ᶜ .zeroZero t₂)
       (hAs : ∀ j A, As.get j = some A → Usage sig 𝟘ᶜ .zeroZero A)
       (ht : Usage sig 𝟘ᶜ .zeroZero t)
-      (hgs : ∀ i n m' a (g : Term k (((Γ.extend n).extend m').extend a)),
-        gs.get i = some ⟨n, m', a, g⟩ → Usage sig 𝟘ᶜ .zeroZero g) :
-      Usage sig 𝟘ᶜ m (.coind D qs ls ps as t₁ t₂ As t gs)
+      (hgs : ∀ i v m' a (g : Term k (((Γ.extend v).extend m').extend a)),
+        gs.get i = some ⟨v, m', a, g⟩ → Usage sig 𝟘ᶜ .zeroZero g) :
+      Usage sig 𝟘ᶜ m (.coind D qs ls ps as t₁ t₂ n As t gs)
   /-- A term may be given grades lower than its uses.
   RFC: `\mathsf{sub}_{▶}`
 

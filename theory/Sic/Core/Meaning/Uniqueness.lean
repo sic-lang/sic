@@ -28,9 +28,8 @@ that its transitivity needs their uniqueness, which the induction gives with the
 relations.
 The uniqueness of the equality of the terms of a type also shows that the truth of an equality is
 the clause of the equality of its two terms in the meaning of the judgments.
-The proofs of the soundness use two consequences: the relations of the destructors of a block of
-codata types grow with the relations of its instances, and a type of a universe does not compute to
-a proposition.
+The proofs of the soundness use a consequence: a type of a universe does not compute to a
+proposition.
 
 ADE prove that their relation of the erasure does not depend on the proof that the type is
 reducible, by [`irrelevanceTerm`][ADE], in `Graded/Erasure/LogicalRelation/Irrelevance.agda`, while
@@ -78,7 +77,7 @@ RFC: `\mathsf{per}_\lambda.\mathsf{trans}` -/
 theorem levelRel_nest_isPer {sig : Signature} {ι : Interpretation} {n : Nat} {s : Quality}
     {τ : Nest NestLeaf} {A : Term 0 []} {F : TermRel} (hd : sig.Distinct)
     (h : NestRel sig ι n (fun m _ => levelRel sig ι m) s τ A F)
-    (hτ : Nest.All (fun x => IsPer x.2) τ) : IsPer F :=
+    (hτ : Nest.All (fun Y => ∀ A, IsPer (Y A)) τ) : IsPer F :=
   NestRel.isPer hd (levelRel_isPer_lt hd _) hτ h
 
 /-- The uniqueness of the equalities that `ty(s_n)[λ]` gives.
@@ -94,8 +93,9 @@ RFC: `\mathsf{agree}_\lambda` -/
 theorem levelRel_nest_agree {sig : Signature} {ι : Interpretation} {n : Nat} {s s' : Quality}
     {τ : Nest NestLeaf} {A : Term 0 []} {F F' : TermRel} (hd : sig.Distinct)
     (h : NestRel sig ι n (fun m _ => levelRel sig ι m) s τ A F)
-    (hτ : Nest.All
-      (fun x => NestRel sig ι n (fun m _ => levelRel sig ι m) .type .plain x.1 x.2) τ)
+    (hτ : Nest.All (fun Y => ∀ A s' F',
+      NestRel sig ι n (fun m _ => levelRel sig ι m) s' .plain A F' →
+      ∀ t u, Y A t u ↔ F' t u) τ)
     (h' : NestRel sig ι n (fun m _ => levelRel sig ι m) s' .plain A F') :
     ∀ t u, F t u ↔ F' t u :=
   NestRel.agree hd (levelRel_isPer_lt hd _) h hτ _ _ h'
@@ -125,7 +125,9 @@ RFC: `\mathsf{agree}_{\circledR\lambda}.\lambda` -/
 theorem levelRel_runNest_agree_nest {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     {τ : Nest RunNestLeaf} {A : Term 0 []} {R R' : RunRel} (hd : sig.Distinct)
     (h : RunNestRel sig ι P n (fun m _ => levelRel sig ι m) τ A R)
-    (hτ : Nest.All (fun x => RunNestRel sig ι P n (fun m _ => levelRel sig ι m) .plain x.1 x.2) τ)
+    (hτ : Nest.All (fun Y => ∀ A R',
+      RunNestRel sig ι P n (fun m _ => levelRel sig ι m) .plain A R' →
+      ∀ H t a, Y A H t a ↔ R' H t a) τ)
     (h' : RunNestRel sig ι P n (fun m _ => levelRel sig ι m) .plain A R') :
     ∀ H t a, R' H t a → R H t a :=
   RunNestRel.of_plain hd (levelRel_isPer_lt hd _) (levelRel_run_unique_lt hd _) h hτ _ h'
@@ -137,7 +139,9 @@ theorem levelRel_runNest_agree_plain {sig : Signature} {ι : Interpretation} {P 
     {s : Quality} {τ : Nest RunNestLeaf} {A : Term 0 []} {R R' : RunRel} {E : TermRel}
     (hd : sig.Distinct)
     (h : RunNestRel sig ι P n (fun m _ => levelRel sig ι m) τ A R)
-    (hτ : Nest.All (fun x => RunNestRel sig ι P n (fun m _ => levelRel sig ι m) .plain x.1 x.2) τ)
+    (hτ : Nest.All (fun Y => ∀ A R',
+      RunNestRel sig ι P n (fun m _ => levelRel sig ι m) .plain A R' →
+      ∀ H t a, Y A H t a ↔ R' H t a) τ)
     (h' : RunNestRel sig ι P n (fun m _ => levelRel sig ι m) .plain A R')
     (hE : NestRel sig ι n (fun m _ => levelRel sig ι m) s .plain A E) :
     ∀ H t a, E t t → R H t a → R' H t a :=
@@ -177,36 +181,7 @@ theorem HasRun.prop_iff {sig : Signature} {ι : Interpretation} {P : Program} {v
 
 /-! ## Consequences for the Proofs
 
-The partial equivalences of the levels make the relations of the destructors of a block of codata
-types grow with the relations of its instances, and the uniqueness of the computations keeps a type
-of a universe apart from the propositions. -/
-
-theorem CodataType.BlockMono.of_desRel {sig : Signature} {ι : Interpretation}
-    (hd : sig.Distinct)
-    {decl : TypeDeclaration} {I : Instance decl.sorts decl.grades} {n : Nat}
-    {L : Fin decl.levels → Level 0} {θ : Subst 0 [] decl.scope}
-    {S : (Name → TermRel) → CodataType decl.sorts decl.grades decl.levels decl.scope → ObsRel}
-    (hS : ∀ X, ∀ T ∈ decl.codataTypes,
-      DesRel sig ι n (fun m _ => levelRel sig ι m) .type
-        (fun i => ((T.body I).recursionAt decl.names i).map fun D' => (X D').computed sig ι)
-        ((T.body I).substLevels L) θ (S X T)) :
-    CodataType.BlockMono decl.codataTypes S :=
-  fun X Y hXY T hT => DesRel.mono hd (levelRel_isPer_lt hd _) (hS X T hT) _ _ _
-    (hS Y T hT)
-    fun _ => Option.rel_map (fun D _ _ => TermRel.computed_mono (hXY D)) _
-
-theorem CodataType.BlockTruthMono.of_desRel {sig : Signature} {ι : Interpretation}
-    (hd : sig.Distinct) {decl : TypeDeclaration} {I : Instance decl.sorts decl.grades} {n : Nat}
-    {L : Fin decl.levels → Level 0} {θ : Subst 0 [] decl.scope}
-    {S : (Name → Prop) → CodataType decl.sorts decl.grades decl.levels decl.scope → ObsRel}
-    (hS : ∀ B, ∀ T ∈ decl.codataTypes,
-      DesRel sig ι n (fun m _ => levelRel sig ι m) .prop
-        (fun i => ((T.body I).recursionAt decl.names i).map fun D' => fun _ _ => B D')
-        ((T.body I).substLevels L) θ (S B T)) :
-    CodataType.BlockTruthMono decl.codataTypes S :=
-  fun B B' hB T hT => DesRel.mono hd (levelRel_isPer_lt hd _) (hS B T hT) _ _ _
-    (hS B' T hT)
-    fun _ => Option.rel_map (fun D _ _ => hB D) _
+The uniqueness of the computations keeps a type of a universe apart from the propositions. -/
 
 theorem Computesι.not_computesToProp {sig : Signature} {ι : Interpretation} (hd : sig.Distinct)
     {A v : Term 0 []} {n : Nat} {R : TermRel} (hA : Computesι sig ι A v)

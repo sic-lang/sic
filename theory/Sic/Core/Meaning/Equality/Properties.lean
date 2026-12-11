@@ -102,6 +102,35 @@ theorem TermRel.computed_congr {sig : Signature} {ι : Interpretation} {R R' : T
   fun _ _ => ⟨fun ⟨v, w, ht, hu, hvw⟩ => ⟨v, w, ht, hu, (h v w).1 hvw⟩,
     fun ⟨v, w, ht, hu, hvw⟩ => ⟨v, w, ht, hu, (h v w).2 hvw⟩⟩
 
+/-! ### Positions
+
+The relation at a position does not depend on how the levels of its instance are written, and it is
+the family itself at an instance of the support of a relation that the family respects and that
+holds the instances equal to it up to the values of their levels. -/
+
+theorem BlockFamily.leaf_levelEquiv {sig : Signature} {ι : Interpretation} (X : BlockFamily)
+    (D : Name) {A A' : Term 0 []} (h : Term.LevelEquiv A A') :
+    X.leaf sig ι D A = X.leaf sig ι D A' :=
+  funext fun _ => funext fun _ =>
+    propext ⟨fun hX B hB => hX B (h.trans hB), fun hX B hB => hX B (h.symm.trans hB)⟩
+
+theorem BlockFamily.leaf_iff {sig : Signature} {ι : Interpretation} {E : IndexRel (Term 0 [])}
+    (hr : E.KeepsSupport Term.LevelEquiv) {X : BlockFamily} (hX : X.Respects E) {D : Name}
+    {A : Term 0 []} (hA : E D A A) (t u : Term 0 []) :
+    X.leaf sig ι D A t u ↔ TermRel.computed sig ι (fun v w => X D A (v, w)) t u :=
+  ⟨fun h => h A (Term.LevelEquiv.refl A), fun h B hB =>
+    (TermRel.computed_congr (fun v w => hX D A B (hr D A B hB hA) (v, w)) t u).1 h⟩
+
+theorem BlockTruths.leaf_levelEquiv (B : BlockTruths) (D : Name) {A A' : Term 0 []}
+    (h : Term.LevelEquiv A A') : B.leaf D A = B.leaf D A' :=
+  funext fun _ => funext fun _ =>
+    propext ⟨fun hB C hC => hB C (h.trans hC), fun hB C hC => hB C (h.symm.trans hC)⟩
+
+theorem BlockTruths.leaf_iff {E : IndexRel (Term 0 [])} (hr : E.KeepsSupport Term.LevelEquiv)
+    {B : BlockTruths} (hB : B.Respects E) {D : Name} {A : Term 0 []} (hA : E D A A)
+    (t u : Term 0 []) : B.leaf D A t u ↔ B D A () :=
+  ⟨fun h => h A (Term.LevelEquiv.refl A), fun h C hC => (hB D A C (hr D A C hC hA) ()).1 h⟩
+
 theorem FieldsRel.nil_isPer : IsPer FieldsRel.nil where
   symm {ts us} h := match ts, us, h with
     | .nil, .nil, _ => trivial
@@ -224,125 +253,275 @@ theorem Option.rel_refl {α : Type} {r : α → α → Prop} (h : ∀ x, r x x) 
   | none => .none
   | some x => .some (h x)
 
+/-- An instance of the support of the data of a block is an instance of a type of the block at
+levels of the right number. -/
+theorem TypeDeclaration.IndexData.inst {decl : TypeDeclaration} {qs : List Quality}
+    {ls : List (Level 0)} {ps : List Grade} {E : IndexRel (Term 0 [])}
+    (hE : decl.IndexData qs ls ps E) (hl : ls.length = decl.levels) {D : Name} {A : Term 0 []}
+    (hA : E D A A) :
+    ∃ (ls' : List (Level 0)) (_ : ls'.length = decl.levels)
+      (as' : InstanceArgs 0 [] decl.scope), A = .inst D qs ls' ps as' :=
+  have ⟨ls', as', hls, hA⟩ := hE.support D A hA
+  ⟨ls', hls.length_eq.trans hl, as', hA⟩
+
+/-- The equivalence of the levels keeps the support of a datum of a block. -/
+theorem TypeDeclaration.IndexData.keepsSupport {decl : TypeDeclaration} {qs : List Quality}
+    {ls : List (Level 0)} {ps : List Grade} {E : IndexRel (Term 0 [])}
+    (hE : decl.IndexData qs ls ps E) : E.KeepsSupport Term.LevelEquiv :=
+  fun D A _ h hA => hE.levelEquiv D A A _ hA h
+
+/-- A datum of a block at the levels `ls` is one at levels of the same values. -/
+theorem TypeDeclaration.IndexData.ofListEquiv {decl : TypeDeclaration} {qs : List Quality}
+    {ls ls' : List (Level 0)} {ps : List Grade} {E : IndexRel (Term 0 [])}
+    (hE : decl.IndexData qs ls ps E) (hls : Level.ListEquiv ls ls') : decl.IndexData qs ls' ps E :=
+  { hE with
+    support := fun D A hA =>
+      have ⟨ls'', as', h, hA⟩ := hE.support D A hA
+      ⟨ls'', as', h.trans hls, hA⟩ }
+
 /-! ### Least Fixed Points
 
-The equality `(eq_μ)` of the terms of the instances of a block is the least relation closed under
-the clauses of its constructors, which every relation closed under them contains.
-It is closed under them itself, and is a partial equivalence relation, when the equality of the
-terms of the fields grows with the relations of the recursive fields, and inverts and composes them,
-by the strict positivity of their occurrences. -/
-
-/-- The equalities `G R c` of the fields of the constructors `c` of the data types `Ts` grow with
-the relations `R` of the recursive fields. -/
-def DataType.BlockMono {j g k : Nat} {Δ : Scope} (Ts : List (DataType j g k Δ))
-    (G : (Name → TermRel) → Constructor j g k Δ → FieldsRel) : Prop :=
-  ∀ R R' : Name → TermRel, (∀ D v w, R D v w → R' D v w) → ∀ T ∈ Ts,
-    ∀ c ∈ T.constructors, ∀ ts us, G R c ts us → G R' c ts us
-
-/-- The equalities `G b c` of the fields of the constructors `c` of the data types `Ts` grow with
-the truths `b` of the recursive fields. -/
-def DataType.BlockTruthMono {j g k : Nat} {Δ : Scope} (Ts : List (DataType j g k Δ))
-    (G : (Name → Prop) → Constructor j g k Δ → FieldsRel) : Prop :=
-  ∀ b b' : Name → Prop, (∀ D, b D → b' D) → ∀ T ∈ Ts,
-    ∀ c ∈ T.constructors, ∀ ts us, G b c ts us → G b' c ts us
-
-/-- The equalities `G R c` of the fields of the constructors `c` of the data types `Ts` are inverted
-by relations `R'` of the recursive fields that invert the relations `R`. -/
-def DataType.BlockSymm {j g k : Nat} {Δ : Scope} (Ts : List (DataType j g k Δ))
-    (G : (Name → TermRel) → Constructor j g k Δ → FieldsRel) : Prop :=
-  ∀ R R' : Name → TermRel, (∀ D v w, R D v w → R' D w v) → ∀ T ∈ Ts,
-    ∀ c ∈ T.constructors, ∀ ts us, G R c ts us → G R' c us ts
-
-/-- The equalities `G R c` and `G R' c` of the fields of the constructors `c` of the data types `Ts`
-compose into `G R'' c` by relations `R''` of the recursive fields that compose the relations `R` and
-`R'` and, unlike those of `CodataType.BlockTrans`, also contain the relations `R`. -/
-def DataType.BlockTrans {j g k : Nat} {Δ : Scope} (Ts : List (DataType j g k Δ))
-    (G : (Name → TermRel) → Constructor j g k Δ → FieldsRel) : Prop :=
-  ∀ R R' R'' : Name → TermRel, (∀ D u v w, R D u v → R' D v w → R'' D u w) →
-    (∀ D u v, R D u v → R'' D u v) → ∀ T ∈ Ts,
-    ∀ c ∈ T.constructors, ∀ ts us vs, G R c ts us → G R' c us vs → G R'' c ts vs
+The equality `(eq_μ)` of the terms of the instances of a block is the least family that respects the
+relation between the instances and is closed under the clauses of its constructors on its support.
+It is closed under them itself, and is a partial equivalence relation at each instance, when the
+equality of the terms of the fields grows with the family of the recursive fields on the support, is
+the same at two instances that the relation relates, and inverts and composes the families, by the
+strict positivity of their occurrences. -/
 
 section LeastFixedPoints
 
-variable {j g k : Nat} {Δ : Scope} {Ts : List (DataType j g k Δ)}
-  {S : (Name → TermRel) → Constructor j g k Δ → FieldsRel}
+variable {j g k : Nat} {Δ : Scope} {Ts : List (DataType j g k Δ)} {E : IndexRel (Term 0 [])}
 
-theorem DataType.blockRel_closed
-    (hmono : DataType.BlockMono Ts S)
-    {T : DataType j g k Δ} (hT : T ∈ Ts) {v w : Term 0 []}
-    (h : T.ctorRel T.name (S (DataType.blockRel Ts S)) v w) :
-    DataType.blockRel Ts S T.name v w :=
-  fun X hX =>
-    have ⟨c, hc, ts, us, hv, hw, hs⟩ := h
-    hX T hT v w ⟨c, hc, ts, us, hv, hw, hmono _ X (fun _ _ _ h => h X hX) T hT c hc ts us hs⟩
 
-theorem DataType.blockRel_inv
-    (hmono : DataType.BlockMono Ts S)
-    {D : Name} {v w : Term 0 []} (h : DataType.blockRel Ts S D v w) :
-    ∃ T ∈ Ts, T.name = D ∧ T.ctorRel T.name (S (DataType.blockRel Ts S)) v w :=
-  h (fun D v w => ∃ T ∈ Ts, T.name = D ∧ T.ctorRel T.name (S (DataType.blockRel Ts S)) v w)
-    fun T hT _ _ ⟨c, hc, ts, us, hv, hw, hs⟩ =>
-      ⟨T, hT, rfl, c, hc, ts, us, hv, hw,
-        hmono _ _ (fun _ _ _ ⟨_, hT', hD, hr⟩ => hD ▸ DataType.blockRel_closed hmono hT' hr)
-          T hT c hc ts us hs⟩
 
-theorem DataType.blockRel_isPer
-    (hmono : DataType.BlockMono Ts S)
-    (hsymm : DataType.BlockSymm Ts S) (htrans : DataType.BlockTrans Ts S)
-    (hn : (Ts.map (·.name)).Nodup) (hc : ∀ T ∈ Ts, (T.constructors.map (·.name)).Nodup)
-    (D : Name) : IsPer (DataType.blockRel Ts S D) where
-  symm h := h (fun D v w => DataType.blockRel Ts S D w v)
-    fun T hT v w ⟨c, hcm, ts, us, hv, hw, hs⟩ =>
-      DataType.blockRel_closed hmono hT
-        ⟨c, hcm, us, ts, hw, hv, hsymm _ _ (fun _ _ _ h => h) T hT c hcm ts us hs⟩
-  trans h₁ h₂ := (h₁ (fun D u v => DataType.blockRel Ts S D u v ∧
-      ∀ w, DataType.blockRel Ts S D v w → DataType.blockRel Ts S D u w)
-    (fun T hT u v ⟨c, hcm, ts, us, hu, hv, hs⟩ =>
-      ⟨DataType.blockRel_closed hmono hT
-        ⟨c, hcm, ts, us, hu, hv, hmono _ _ (fun _ _ _ h => h.1) T hT c hcm ts us hs⟩,
-      fun w hw => by
-        obtain ⟨T', hT', hn', c', hcm', us', vs, hv', hw', hs'⟩ := DataType.blockRel_inv hmono hw
-        cases List.eq_of_nodup_map hn hT' hT hn'
-        obtain ⟨-, hcn, rfl⟩ := hv.inj hv'
-        cases List.eq_of_nodup_map (hc T hT) hcm hcm' hcn
-        exact DataType.blockRel_closed hmono hT
-          ⟨c, hcm, ts, vs, hu, hw', htrans _ _ _ (fun _ _ _ _ h₁ h₂ => h₁.2 _ h₂)
-            (fun _ _ _ h => h.1) T hT c hcm ts us vs hs hs'⟩⟩)).2 _ h₂
+/-- The equalities `G X c A` of the fields of the constructors `c` of the data types `Ts` grow with
+the family `X` of the recursive fields, of relations or of truths, on the support of `E`. -/
+def DataType.BlockMono {α : Type} (Ts : List (DataType j g k Δ)) (E : IndexRel (Term 0 []))
+    (G : Family (Term 0 []) α → Constructor j g k Δ → Term 0 [] → FieldsRel) : Prop :=
+  ∀ X Y : Family (Term 0 []) α, X.Respects E → Y.Respects E →
+    (∀ D b, E D b b → ∀ a, X D b a → Y D b a) → ∀ T ∈ Ts, ∀ c ∈ T.constructors, ∀ A,
+      E T.name A A → ∀ ts us, G X c A ts us → G Y c A ts us
 
-theorem DataType.blockTruth_closed {S' : (Name → Prop) → Constructor j g k Δ → FieldsRel}
-    (hmono : DataType.BlockTruthMono Ts S')
-    {T : DataType j g k Δ} (hT : T ∈ Ts) (h : T.truth (S' (DataType.blockTruth Ts S'))) :
-    DataType.blockTruth Ts S' T.name :=
-  fun B hB =>
-    have ⟨c, hc, ts, hs⟩ := h
-    hB T hT ⟨c, hc, ts, hmono _ B (fun _ h => h B hB) T hT c hc ts ts hs⟩
+/-- The equalities `G X c A` of the fields read the family `X` on the support of `E` only. -/
+def DataType.BlockRestricts {α : Type} (Ts : List (DataType j g k Δ)) (E : IndexRel (Term 0 []))
+    (G : Family (Term 0 []) α → Constructor j g k Δ → Term 0 [] → FieldsRel) : Prop :=
+  ∀ X : Family (Term 0 []) α, X.Respects E → ∀ T ∈ Ts, ∀ c ∈ T.constructors, ∀ A,
+    E T.name A A → ∀ ts us, G X c A ts us ↔ G (X.restrict E) c A ts us
 
-theorem DataType.blockTruth_inv {S' : (Name → Prop) → Constructor j g k Δ → FieldsRel}
-    (hmono : DataType.BlockTruthMono Ts S')
-    {D : Name} (h : DataType.blockTruth Ts S' D) :
-    ∃ T ∈ Ts, T.name = D ∧ T.truth (S' (DataType.blockTruth Ts S')) :=
-  h (fun D => ∃ T ∈ Ts, T.name = D ∧ T.truth (S' (DataType.blockTruth Ts S')))
-    fun T hT ⟨c, hc, ts, hs⟩ =>
-      ⟨T, hT, rfl, c, hc, ts, hmono _ _ (fun _ ⟨_, hT', hD, ht⟩ => hD ▸
-        DataType.blockTruth_closed hmono hT' ht) T hT c hc ts ts hs⟩
+theorem DataType.BlockMono.of_restrict {α : Type}
+    {G : Family (Term 0 []) α → Constructor j g k Δ → Term 0 [] → FieldsRel}
+    (hE : ∀ D, IsPer (E D)) (hr : DataType.BlockRestricts Ts E G)
+    (h : ∀ X Y : Family (Term 0 []) α, X.Respects E → Y.Respects E →
+      (∀ D b a, X D b a → Y D b a) → ∀ T ∈ Ts, ∀ c ∈ T.constructors, ∀ A,
+        E T.name A A → ∀ ts us, G X c A ts us → G Y c A ts us) :
+    DataType.BlockMono Ts E G :=
+  fun X Y hX hY hXY T hT c hc A hA ts us hs =>
+    (hr Y hY T hT c hc A hA ts us).2 (h _ _ (hX.restrict hE) (hY.restrict hE)
+      (fun D b a h => ⟨h.1, hXY D b h.1 a h.2⟩) T hT c hc A hA ts us
+      ((hr X hX T hT c hc A hA ts us).1 hs))
+
+/-- The equalities `G X c A` of the fields of the constructors `c` of the data types `Ts` are the
+same at two instances that `E` relates. -/
+def DataType.BlockBisim {α : Type} (Ts : List (DataType j g k Δ)) (E : IndexRel (Term 0 []))
+    (G : Family (Term 0 []) α → Constructor j g k Δ → Term 0 [] → FieldsRel) : Prop :=
+  ∀ X : Family (Term 0 []) α, X.Respects E → ∀ T ∈ Ts, ∀ c ∈ T.constructors, ∀ A A',
+    E T.name A A' → ∀ ts us, G X c A ts us ↔ G X c A' ts us
+
+/-- The equalities `G X c A` of the fields of the constructors `c` of the data types `Ts` are
+inverted by a family `Y` of the recursive fields that inverts the family `X` on the support of `E`.
+-/
+def DataType.BlockSymm (Ts : List (DataType j g k Δ)) (E : IndexRel (Term 0 []))
+    (G : BlockFamily → Constructor j g k Δ → Term 0 [] → FieldsRel) : Prop :=
+  ∀ X Y : BlockFamily, X.Respects E → Y.Respects E →
+    (∀ D b, E D b b → ∀ v w, X D b (v, w) → Y D b (w, v)) → ∀ T ∈ Ts, ∀ c ∈ T.constructors,
+      ∀ A, E T.name A A → ∀ ts us, G X c A ts us → G Y c A us ts
+
+/-- The equalities `G X c A` and `G Y c A` of the fields of the constructors `c` of the data types
+`Ts` compose into `G Z c A` by a family `Z` of the recursive fields that composes the families `X`
+and `Y` and also contains `X` on the support of `E`. -/
+def DataType.BlockTrans (Ts : List (DataType j g k Δ)) (E : IndexRel (Term 0 []))
+    (G : BlockFamily → Constructor j g k Δ → Term 0 [] → FieldsRel) : Prop :=
+  ∀ X Y Z : BlockFamily, X.Respects E → Y.Respects E → Z.Respects E →
+    (∀ D b, E D b b → ∀ u v w, X D b (u, v) → Y D b (v, w) → Z D b (u, w)) →
+    (∀ D b, E D b b → ∀ u v, X D b (u, v) → Z D b (u, v)) → ∀ T ∈ Ts, ∀ c ∈ T.constructors,
+      ∀ A, E T.name A A → ∀ ts us vs, G X c A ts us → G Y c A us vs → G Z c A ts vs
+
+variable {G : BlockFamily → Constructor j g k Δ → Term 0 [] → FieldsRel}
+
+theorem DataType.BlockSymm.of_restrict (hE : ∀ D, IsPer (E D))
+    (hr : DataType.BlockRestricts Ts E G)
+    (h : ∀ X Y : BlockFamily, X.Respects E → Y.Respects E →
+      (∀ D b v w, X D b (v, w) → Y D b (w, v)) → ∀ T ∈ Ts, ∀ c ∈ T.constructors,
+        ∀ A, E T.name A A → ∀ ts us, G X c A ts us → G Y c A us ts) :
+    DataType.BlockSymm Ts E G :=
+  fun X Y hX hY hXY T hT c hc A hA ts us hs =>
+    (hr Y hY T hT c hc A hA us ts).2 (h _ _ (hX.restrict hE) (hY.restrict hE)
+      (fun D b v w h => ⟨h.1, hXY D b h.1 v w h.2⟩) T hT c hc A hA ts us
+      ((hr X hX T hT c hc A hA ts us).1 hs))
+
+theorem DataType.BlockTrans.of_restrict (hE : ∀ D, IsPer (E D))
+    (hr : DataType.BlockRestricts Ts E G)
+    (h : ∀ X Y Z : BlockFamily, X.Respects E → Y.Respects E → Z.Respects E →
+      (∀ D b u v w, X D b (u, v) → Y D b (v, w) → Z D b (u, w)) →
+      (∀ D b u v, X D b (u, v) → Z D b (u, v)) → ∀ T ∈ Ts, ∀ c ∈ T.constructors,
+        ∀ A, E T.name A A → ∀ ts us vs, G X c A ts us → G Y c A us vs → G Z c A ts vs) :
+    DataType.BlockTrans Ts E G :=
+  fun X Y Z hX hY hZ hXYZ hXZ T hT c hc A hA ts us vs hs hs' =>
+    (hr Z hZ T hT c hc A hA ts vs).2 (h _ _ _ (hX.restrict hE) (hY.restrict hE) (hZ.restrict hE)
+      (fun D b u v w h h' => ⟨h.1, hXYZ D b h.1 u v w h.2 h'.2⟩)
+      (fun D b u v h => ⟨h.1, hXZ D b h.1 u v h.2⟩) T hT c hc A hA ts us vs
+      ((hr X hX T hT c hc A hA ts us).1 hs) ((hr Y hY T hT c hc A hA us vs).1 hs'))
+
+theorem DataType.BlockMono.step (h : DataType.BlockMono Ts E G) :
+    Family.Mono E (DataType.blockStep Ts G) :=
+  fun X Y hX hY hXY _ A _ _ ⟨T, hT, hD, c, hc, ts, us, hv, hw, hs⟩ =>
+    ⟨T, hT, hD, c, hc, ts, us, hv, hw, h X Y hX hY hXY T hT c hc A (hD ▸ ‹_›) ts us hs⟩
+
+theorem DataType.BlockBisim.step (h : DataType.BlockBisim Ts E G) :
+    Family.Bisim E (DataType.blockStep Ts G) :=
+  fun X hX _ A A' hA _ =>
+    ⟨fun ⟨T, hT, hD, c, hc, ts, us, hv, hw, hs⟩ =>
+        ⟨T, hT, hD, c, hc, ts, us, hv, hw, (h X hX T hT c hc A A' (hD ▸ hA) ts us).1 hs⟩,
+      fun ⟨T, hT, hD, c, hc, ts, us, hv, hw, hs⟩ =>
+        ⟨T, hT, hD, c, hc, ts, us, hv, hw, (h X hX T hT c hc A A' (hD ▸ hA) ts us).2 hs⟩⟩
+
+theorem DataType.BlockSymm.step (h : DataType.BlockSymm Ts E G) :
+    Family.Symm E (DataType.blockStep Ts G) :=
+  fun X Y hX hY hXY _ A hA _ _ ⟨T, hT, hD, c, hc, ts, us, hv, hw, hs⟩ =>
+    ⟨T, hT, hD, c, hc, us, ts, hw, hv, h X Y hX hY hXY T hT c hc A (hD ▸ hA) ts us hs⟩
+
+theorem DataType.BlockTrans.step (h : DataType.BlockTrans Ts E G)
+    (hn : (Ts.map (·.name)).Nodup) (hc : ∀ T ∈ Ts, (T.constructors.map (·.name)).Nodup) :
+    Family.TransIncl E (DataType.blockStep Ts G) :=
+  fun X Y Z hX hY hZ hXYZ hXZ _ A hA _ _ _ ⟨T, hT, hD, c, hcm, ts, us, hu, hv, hs⟩
+      ⟨T', hT', hD', c', hcm', us', vs, hv', hw, hs'⟩ => by
+    cases List.eq_of_nodup_map hn hT' hT (hD'.trans hD.symm)
+    obtain ⟨-, hcn, rfl⟩ := hv.inj hv'
+    cases List.eq_of_nodup_map (hc T hT) hcm hcm' hcn
+    exact ⟨T, hT, hD, c, hcm, ts, vs, hu, hw,
+      h X Y Z hX hY hZ hXYZ hXZ T hT c hcm A (hD ▸ hA) ts us vs hs hs'⟩
+
+/-- `(eq_μ)` is the same at two instances that `E` relates. -/
+theorem DataType.blockRel_eq {D : Name} {A A' : Term 0 []} (hA : E D A A') :
+    DataType.blockRel Ts E G D A = DataType.blockRel Ts E G D A' := by
+  unfold DataType.blockRel
+  rw [Family.Respects.eq Family.lfp_respects hA]
+
+theorem DataType.blockRel_closed (hm : Family.Mono E (DataType.blockStep Ts G))
+    {T : DataType j g k Δ}
+    (hT : T ∈ Ts) {A : Term 0 []} (hA : E T.name A A) {v w : Term 0 []}
+    (h : T.ctorRel T.name (fun c => G (Family.lfp E (DataType.blockStep Ts G)) c A) v w) :
+    DataType.blockRel Ts E G T.name A v w :=
+  Family.lfp_closed hm T.name A hA (v, w) ⟨T, hT, rfl, h⟩
+
+theorem DataType.blockRel_inv (hE : ∀ D, IsPer (E D))
+    (hm : Family.Mono E (DataType.blockStep Ts G))
+    (hb : DataType.BlockBisim Ts E G) {D : Name} {A : Term 0 []} (hA : E D A A)
+    {v w : Term 0 []} (h : DataType.blockRel Ts E G D A v w) :
+    ∃ T ∈ Ts, T.name = D ∧
+      T.ctorRel D (fun c => G (Family.lfp E (DataType.blockStep Ts G)) c A) v w :=
+  Family.lfp_inv hE hm hb.step hA h
+
+theorem DataType.blockRel_isPer (hE : ∀ D, IsPer (E D))
+    (hm : Family.Mono E (DataType.blockStep Ts G))
+    (hb : DataType.BlockBisim Ts E G) (hs : DataType.BlockSymm Ts E G)
+    (ht : DataType.BlockTrans Ts E G) (hn : (Ts.map (·.name)).Nodup)
+    (hc : ∀ T ∈ Ts, (T.constructors.map (·.name)).Nodup) (D : Name) (A : Term 0 []) :
+    IsPer (DataType.blockRel Ts E G D A) :=
+  Family.lfp_isPer hE hm hb.step hs.step (ht.step hn hc)
+
+variable {G' : BlockTruths → Constructor j g k Δ → Term 0 [] → FieldsRel}
+
+theorem DataType.BlockMono.truthStep (h : DataType.BlockMono Ts E G') :
+    Family.Mono E (DataType.blockTruthStep Ts G') :=
+  fun X Y hX hY hXY _ A _ _ ⟨T, hT, hD, c, hc, ts, hs⟩ =>
+    ⟨T, hT, hD, c, hc, ts, h X Y hX hY hXY T hT c hc A (hD ▸ ‹_›) ts ts hs⟩
+
+theorem DataType.BlockBisim.truthStep (h : DataType.BlockBisim Ts E G') :
+    Family.Bisim E (DataType.blockTruthStep Ts G') :=
+  fun X hX _ A A' hA _ =>
+    ⟨fun ⟨T, hT, hD, c, hc, ts, hs⟩ =>
+        ⟨T, hT, hD, c, hc, ts, (h X hX T hT c hc A A' (hD ▸ hA) ts ts).1 hs⟩,
+      fun ⟨T, hT, hD, c, hc, ts, hs⟩ =>
+        ⟨T, hT, hD, c, hc, ts, (h X hX T hT c hc A A' (hD ▸ hA) ts ts).2 hs⟩⟩
+
+/-- `(true_μ)` is the same at two instances that `E` relates. -/
+theorem DataType.blockTruth_eq {D : Name} {A A' : Term 0 []} (hA : E D A A') :
+    DataType.blockTruth Ts E G' D A = DataType.blockTruth Ts E G' D A' := by
+  unfold DataType.blockTruth
+  rw [Family.Respects.eq Family.lfp_respects hA]
+
+theorem DataType.blockTruth_closed (hm : Family.Mono E (DataType.blockTruthStep Ts G'))
+    {T : DataType j g k Δ} (hT : T ∈ Ts) {A : Term 0 []} (hA : E T.name A A)
+    (h : T.truth fun c => G' (Family.lfp E (DataType.blockTruthStep Ts G')) c A) :
+    DataType.blockTruth Ts E G' T.name A :=
+  Family.lfp_closed hm T.name A hA () ⟨T, hT, rfl, h⟩
+
+theorem DataType.blockTruth_inv (hE : ∀ D, IsPer (E D))
+    (hm : Family.Mono E (DataType.blockTruthStep Ts G'))
+    (hb : DataType.BlockBisim Ts E G') {D : Name} {A : Term 0 []} (hA : E D A A)
+    (h : DataType.blockTruth Ts E G' D A) :
+    ∃ T ∈ Ts, T.name = D ∧ T.truth fun c => G' (Family.lfp E (DataType.blockTruthStep Ts G')) c A :=
+  Family.lfp_inv hE hm hb.truthStep hA h
+
+/-- The equalities `G₁ X c A` and `G₂ X c A` of the fields of the constructors `c` of the data types
+`Ts` are the same at an instance of the supports of `E₁` and `E₂`. -/
+def DataType.BlockAgree {α : Type} (Ts : List (DataType j g k Δ)) (E₁ E₂ : IndexRel (Term 0 []))
+    (G₁ G₂ : Family (Term 0 []) α → Constructor j g k Δ → Term 0 [] → FieldsRel) : Prop :=
+  ∀ X : Family (Term 0 []) α, X.Respects E₁ → X.Respects E₂ → ∀ T ∈ Ts, ∀ c ∈ T.constructors,
+    ∀ A, E₁ T.name A A → E₂ T.name A A → ∀ ts us, G₁ X c A ts us ↔ G₂ X c A ts us
+
+section Agree
+
+variable {E₁ E₂ : IndexRel (Term 0 [])} (hE₁ : ∀ D, IsPer (E₁ D)) (hE₂ : ∀ D, IsPer (E₂ D))
+
+theorem DataType.BlockAgree.step {G₁ G₂ : BlockFamily → Constructor j g k Δ → Term 0 [] → FieldsRel}
+    (h : DataType.BlockAgree Ts E₁ E₂ G₁ G₂) :
+    Family.Agree E₁ E₂ (DataType.blockStep Ts G₁) (DataType.blockStep Ts G₂) :=
+  fun X hX₁ hX₂ _ A hA₁ hA₂ _ =>
+    ⟨fun ⟨T, hT, hD, hc⟩ => ⟨T, hT, hD, (DataType.ctorRel_congr
+        (fun c hcm => h X hX₁ hX₂ T hT c hcm A (hD ▸ hA₁) (hD ▸ hA₂)) _ _).1 hc⟩,
+      fun ⟨T, hT, hD, hc⟩ => ⟨T, hT, hD, (DataType.ctorRel_congr
+        (fun c hcm => h X hX₁ hX₂ T hT c hcm A (hD ▸ hA₁) (hD ▸ hA₂)) _ _).2 hc⟩⟩
+
+theorem DataType.BlockAgree.truthStep
+    {G₁ G₂ : BlockTruths → Constructor j g k Δ → Term 0 [] → FieldsRel}
+    (h : DataType.BlockAgree Ts E₁ E₂ G₁ G₂) :
+    Family.Agree E₁ E₂ (DataType.blockTruthStep Ts G₁) (DataType.blockTruthStep Ts G₂) :=
+  fun X hX₁ hX₂ _ A hA₁ hA₂ _ =>
+    ⟨fun ⟨T, hT, hD, hc⟩ => ⟨T, hT, hD, (DataType.truth_congr
+        (fun c hcm => h X hX₁ hX₂ T hT c hcm A (hD ▸ hA₁) (hD ▸ hA₂))).1 hc⟩,
+      fun ⟨T, hT, hD, hc⟩ => ⟨T, hT, hD, (DataType.truth_congr
+        (fun c hcm => h X hX₁ hX₂ T hT c hcm A (hD ▸ hA₁) (hD ▸ hA₂))).2 hc⟩⟩
+
+include hE₁ hE₂ in
+/-- `(eq_μ)` is the same at an instance of the supports of two relations between the instances,
+when the equalities of the fields are the same on both supports. -/
+theorem DataType.blockRel_iff {G₁ G₂ : BlockFamily → Constructor j g k Δ → Term 0 [] → FieldsRel}
+    (hm₁ : Family.Mono E₁ (DataType.blockStep Ts G₁))
+    (hm₂ : Family.Mono E₂ (DataType.blockStep Ts G₂))
+    (hb₁ : DataType.BlockBisim Ts E₁ G₁) (hb₂ : DataType.BlockBisim Ts E₂ G₂)
+    (hag : DataType.BlockAgree Ts E₁ E₂ G₁ G₂) {D : Name} {A : Term 0 []} (h₁ : E₁ D A A)
+    (h₂ : E₂ D A A) (v w : Term 0 []) :
+    DataType.blockRel Ts E₁ G₁ D A v w ↔ DataType.blockRel Ts E₂ G₂ D A v w :=
+  Family.lfp_iff hE₁ hE₂ hb₁.step hb₂.step hm₁ hm₂ hag.step h₁ h₂ (v, w)
+
+include hE₁ hE₂ in
+/-- `(true_μ)` is the same at an instance of the supports of two relations between the instances,
+when the equalities of the fields are the same on both supports. -/
+theorem DataType.blockTruth_iff
+    {G₁ G₂ : BlockTruths → Constructor j g k Δ → Term 0 [] → FieldsRel}
+    (hm₁ : Family.Mono E₁ (DataType.blockTruthStep Ts G₁))
+    (hm₂ : Family.Mono E₂ (DataType.blockTruthStep Ts G₂))
+    (hb₁ : DataType.BlockBisim Ts E₁ G₁) (hb₂ : DataType.BlockBisim Ts E₂ G₂)
+    (hag : DataType.BlockAgree Ts E₁ E₂ G₁ G₂) {D : Name} {A : Term 0 []} (h₁ : E₁ D A A)
+    (h₂ : E₂ D A A) :
+    DataType.blockTruth Ts E₁ G₁ D A ↔ DataType.blockTruth Ts E₂ G₂ D A :=
+  Family.lfp_iff hE₁ hE₂ hb₁.truthStep hb₂.truthStep hm₁ hm₂ hag.truthStep h₁ h₂ ()
+
+end Agree
 
 end LeastFixedPoints
-
-theorem DataType.blockRel_congr {j g k : Nat} {Δ : Scope} {Ts : List (DataType j g k Δ)}
-    {S S' : (Name → TermRel) → Constructor j g k Δ → FieldsRel}
-    (h : ∀ X, ∀ T ∈ Ts, ∀ c ∈ T.constructors, ∀ ts us, S X c ts us ↔ S' X c ts us) (D : Name) :
-    ∀ v w, DataType.blockRel Ts S D v w ↔ DataType.blockRel Ts S' D v w :=
-  fun _ _ => ⟨fun hr X hX => hr X fun T hT v w hc =>
-      hX T hT v w ((DataType.ctorRel_congr (h X T hT) v w).1 hc),
-    fun hr X hX => hr X fun T hT v w hc =>
-      hX T hT v w ((DataType.ctorRel_congr (h X T hT) v w).2 hc)⟩
-
-theorem DataType.blockTruth_congr {j g k : Nat} {Δ : Scope} {Ts : List (DataType j g k Δ)}
-    {S S' : (Name → Prop) → Constructor j g k Δ → FieldsRel}
-    (h : ∀ B, ∀ T ∈ Ts, ∀ c ∈ T.constructors, ∀ ts us, S B c ts us ↔ S' B c ts us) (D : Name) :
-    DataType.blockTruth Ts S D ↔ DataType.blockTruth Ts S' D :=
-  ⟨fun hr B hB => hr B fun T hT hc => hB T hT ((DataType.truth_congr (h B T hT)).1 hc),
-    fun hr B hB => hr B fun T hT hc => hB T hT ((DataType.truth_congr (h B T hT)).2 hc)⟩
 
 /-! ### Observations
 
@@ -429,193 +608,284 @@ theorem ObsRel.truth_mono {S S' : ObsRel} (h : ∀ o₁ o₂, S o₁ o₂ → S'
 /-! ### Greatest Fixed Points
 
 The equality `(eq_ν)` of the terms of the instances of a block of codata types is the greatest
-relation consistent with the clauses of its destructors, which contains every relation consistent
-with them.
-It is consistent with them itself, closed under them, and a partial equivalence relation, when the
-equality of the destructors grows with the relations of the recursive destructors, and inverts and
-composes them, by the strict positivity of their occurrences. -/
-
-/-- The equalities `G R T` of the destructors of the codata types `T` of `Ts` grow with the
-relations `R` of the recursive destructors. -/
-def CodataType.BlockMono {j g k : Nat} {Δ : Scope} (Ts : List (CodataType j g k Δ))
-    (G : (Name → TermRel) → CodataType j g k Δ → ObsRel) : Prop :=
-  ∀ R R' : Name → TermRel, (∀ D v w, R D v w → R' D v w) → ∀ T ∈ Ts, ∀ o₁ o₂,
-    G R T o₁ o₂ → G R' T o₁ o₂
-
-/-- The equalities `G b T` of the destructors of the codata types `T` of `Ts` grow with the truths
-`b` of the recursive destructors. -/
-def CodataType.BlockTruthMono {j g k : Nat} {Δ : Scope} (Ts : List (CodataType j g k Δ))
-    (G : (Name → Prop) → CodataType j g k Δ → ObsRel) : Prop :=
-  ∀ b b' : Name → Prop, (∀ D, b D → b' D) → ∀ T ∈ Ts, ∀ o₁ o₂, G b T o₁ o₂ → G b' T o₁ o₂
-
-/-- The equalities `G R T` of the destructors of the codata types `T` of `Ts` are inverted into the
-equalities `G' R' T` by relations `R'` of the recursive destructors that invert the relations `R`.
--/
-def CodataType.BlockSymm {j g k : Nat} {Δ : Scope} (Ts : List (CodataType j g k Δ))
-    (G G' : (Name → TermRel) → CodataType j g k Δ → ObsRel) : Prop :=
-  ∀ R R' : Name → TermRel, (∀ D v w, R D v w → R' D w v) → ∀ T ∈ Ts, ∀ o₁ o₂,
-    G R T o₁ o₂ → G' R' T o₂ o₁
-
-/-- The equalities `G R T` and `G' R' T` of the destructors of the codata types `T` of `Ts` compose
-into the equalities `G'' R'' T` by relations `R''` of the recursive destructors that compose the
-relations `R` and `R'`. -/
-def CodataType.BlockTrans {j g k : Nat} {Δ : Scope} (Ts : List (CodataType j g k Δ))
-    (G G' G'' : (Name → TermRel) → CodataType j g k Δ → ObsRel) : Prop :=
-  ∀ R R' R'' : Name → TermRel, (∀ D u v w, R D u v → R' D v w → R'' D u w) → ∀ T ∈ Ts,
-    ∀ o₁ o₂ o₃, G R T o₁ o₂ → G' R' T o₂ o₃ → G'' R'' T o₁ o₃
+family that respects the relation between the instances and is consistent with the clauses of its
+destructors on its support, which contains every such family.
+It is consistent with them itself, closed under them, and a partial equivalence relation at each
+instance, when the equality of the destructors grows with the family of the recursive destructors on
+the support, is the same at two instances that the relation relates, and inverts and composes the
+families, by the strict positivity of their occurrences. -/
 
 section GreatestFixedPoints
 
-variable {j g k : Nat} {Δ : Scope} {Ts : List (CodataType j g k Δ)}
-  {S : (Name → TermRel) → CodataType j g k Δ → ObsRel}
+variable {j g k : Nat} {Δ : Scope} {Ts : List (CodataType j g k Δ)} {E : IndexRel (Term 0 [])}
 
-theorem CodataType.blockRel_unfold
-    (hmono : CodataType.BlockMono Ts S)
-    {T : CodataType j g k Δ} (hT : T ∈ Ts) {v w : Term 0 []}
-    (h : CodataType.blockRel Ts S T.name v w) :
-    corecRel T.name (S (CodataType.blockRel Ts S) T) v w :=
-  have ⟨X, hX, hv⟩ := h
-  corecRel_mono (hmono X _ (fun _ _ _ h => ⟨X, hX, h⟩) T hT) _ _ (hX T hT v w hv)
 
-/-- The principle of coinduction up to `(eq_ν)`. -/
-theorem CodataType.blockRel_coind
-    (hmono : CodataType.BlockMono Ts S)
-    {P : Name → TermRel}
-    (hP : ∀ T' ∈ Ts, ∀ v w, P T'.name v w →
-      corecRel T'.name (S (fun D a b => CodataType.blockRel Ts S D a b ∨ P D a b) T') v w)
-    {T : CodataType j g k Δ} {v w : Term 0 []} (h : P T.name v w) :
-    CodataType.blockRel Ts S T.name v w :=
-  ⟨fun D a b => CodataType.blockRel Ts S D a b ∨ P D a b,
-    fun T' hT' a b hab => by
-      rcases hab with hab | hab
-      · exact corecRel_mono (hmono _ _ (fun _ _ _ h => .inl h) T' hT') _ _
-          (CodataType.blockRel_unfold hmono hT' hab)
-      · exact hP T' hT' a b hab,
-    .inr h⟩
 
-theorem CodataType.blockRel_fold
-    (hmono : CodataType.BlockMono Ts S)
-    (hn : (Ts.map (·.name)).Nodup) {T : CodataType j g k Δ} (hT : T ∈ Ts) {v w : Term 0 []}
-    (h : corecRel T.name (S (CodataType.blockRel Ts S) T) v w) :
-    CodataType.blockRel Ts S T.name v w :=
-  CodataType.blockRel_coind hmono
-    (P := fun D a b => D = T.name ∧ corecRel T.name (S (CodataType.blockRel Ts S) T) a b)
-    (fun T' hT' a b ⟨hD, hab⟩ => by
-      cases List.eq_of_nodup_map hn hT hT' hD.symm
-      exact corecRel_mono (hmono _ _ (fun _ _ _ h => .inl h) T hT) _ _ hab)
-    ⟨rfl, h⟩
+/-- The equalities `G X T A` of the destructors of the codata types `T` of `Ts` grow with the family
+`X` of the recursive destructors on the support of `E`. -/
+def CodataType.BlockMono {α : Type} (Ts : List (CodataType j g k Δ)) (E : IndexRel (Term 0 []))
+    (G : Family (Term 0 []) α → CodataType j g k Δ → Term 0 [] → ObsRel) : Prop :=
+  ∀ X Y : Family (Term 0 []) α, X.Respects E → Y.Respects E →
+    (∀ D b, E D b b → ∀ a, X D b a → Y D b a) → ∀ T ∈ Ts, ∀ A, E T.name A A →
+      ∀ o₁ o₂, G X T A o₁ o₂ → G Y T A o₁ o₂
 
-theorem CodataType.blockRel_symm {S' : (Name → TermRel) → CodataType j g k Δ → ObsRel}
-    (hsymm : CodataType.BlockSymm Ts S S')
-    (D : Name) {v w : Term 0 []} :
-    CodataType.blockRel Ts S D v w → CodataType.blockRel Ts S' D w v :=
-  fun ⟨X, hX, h⟩ => ⟨fun D v w => X D w v, fun T hT v w hvw =>
-    have ⟨o₁, o₂, hw, hv, hs⟩ := hX T hT w v hvw
-    ⟨o₂, o₁, hv, hw, hsymm X _ (fun _ _ _ h => h) T hT o₁ o₂ hs⟩, h⟩
+/-- The equalities `G X T A` of the destructors of the codata types `T` of `Ts` are the same at two
+instances that `E` relates. -/
+def CodataType.BlockBisim {α : Type} (Ts : List (CodataType j g k Δ)) (E : IndexRel (Term 0 []))
+    (G : Family (Term 0 []) α → CodataType j g k Δ → Term 0 [] → ObsRel) : Prop :=
+  ∀ X : Family (Term 0 []) α, X.Respects E → ∀ T ∈ Ts, ∀ A A', E T.name A A' →
+    ∀ o₁ o₂, G X T A o₁ o₂ ↔ G X T A' o₁ o₂
 
-theorem CodataType.blockRel_trans {S' S'' : (Name → TermRel) → CodataType j g k Δ → ObsRel}
-    (htrans : CodataType.BlockTrans Ts S S' S'')
-    (D : Name) {u v w : Term 0 []} :
-    CodataType.blockRel Ts S D u v → CodataType.blockRel Ts S' D v w →
-      CodataType.blockRel Ts S'' D u w :=
-  fun ⟨X, hX, h⟩ ⟨Y, hY, h'⟩ => ⟨fun D u w => ∃ v, X D u v ∧ Y D v w,
-    fun T hT u w ⟨v, huv, hvw⟩ => by
-      obtain ⟨o₁, o₂, hu, hv, hs⟩ := hX T hT u v huv
-      obtain ⟨o₂', o₃, hv', hw, hs'⟩ := hY T hT v w hvw
-      rw [← hv.unique hv'] at hs'
-      exact ⟨o₁, o₃, hu, hw, htrans X Y _ (fun _ _ _ _ h₁ h₂ => ⟨_, h₁, h₂⟩) T hT o₁ o₂ o₃ hs hs'⟩,
-    _, h, h'⟩
+/-- The equalities `G X T A` of the destructors of the codata types `T` of `Ts` are inverted by a
+family `Y` of the recursive destructors that inverts the family `X` on the support of `E`. -/
+def CodataType.BlockSymm (Ts : List (CodataType j g k Δ)) (E : IndexRel (Term 0 []))
+    (G : BlockFamily → CodataType j g k Δ → Term 0 [] → ObsRel) : Prop :=
+  ∀ X Y : BlockFamily, X.Respects E → Y.Respects E →
+    (∀ D b, E D b b → ∀ v w, X D b (v, w) → Y D b (w, v)) → ∀ T ∈ Ts, ∀ A, E T.name A A →
+      ∀ o₁ o₂, G X T A o₁ o₂ → G Y T A o₂ o₁
+
+/-- The equalities `G X T A` and `G Y T A` of the destructors of the codata types `T` of `Ts`
+compose into `G Z T A` by a family `Z` of the recursive destructors that composes the families `X`
+and `Y` on the support of `E`. -/
+def CodataType.BlockTrans (Ts : List (CodataType j g k Δ)) (E : IndexRel (Term 0 []))
+    (G : BlockFamily → CodataType j g k Δ → Term 0 [] → ObsRel) : Prop :=
+  ∀ X Y Z : BlockFamily, X.Respects E → Y.Respects E → Z.Respects E →
+    (∀ D b, E D b b → ∀ u v w, X D b (u, v) → Y D b (v, w) → Z D b (u, w)) →
+    ∀ T ∈ Ts, ∀ A, E T.name A A →
+      ∀ o₁ o₂ o₃, G X T A o₁ o₂ → G Y T A o₂ o₃ → G Z T A o₁ o₃
+
+/-- The equalities `G X T A` of the destructors read the family `X` on the support of `E` only. -/
+def CodataType.BlockRestricts {α : Type} (Ts : List (CodataType j g k Δ))
+    (E : IndexRel (Term 0 []))
+    (G : Family (Term 0 []) α → CodataType j g k Δ → Term 0 [] → ObsRel) : Prop :=
+  ∀ X : Family (Term 0 []) α, X.Respects E → ∀ T ∈ Ts, ∀ A, E T.name A A →
+    ∀ o₁ o₂, G X T A o₁ o₂ ↔ G (X.restrict E) T A o₁ o₂
+
+theorem CodataType.BlockMono.of_restrict {α : Type}
+    {G : Family (Term 0 []) α → CodataType j g k Δ → Term 0 [] → ObsRel}
+    (hE : ∀ D, IsPer (E D)) (hr : CodataType.BlockRestricts Ts E G)
+    (h : ∀ X Y : Family (Term 0 []) α, X.Respects E → Y.Respects E →
+      (∀ D b a, X D b a → Y D b a) → ∀ T ∈ Ts, ∀ A, E T.name A A →
+        ∀ o₁ o₂, G X T A o₁ o₂ → G Y T A o₁ o₂) :
+    CodataType.BlockMono Ts E G :=
+  fun X Y hX hY hXY T hT A hA o₁ o₂ hs =>
+    (hr Y hY T hT A hA o₁ o₂).2 (h _ _ (hX.restrict hE) (hY.restrict hE)
+      (fun D b a h => ⟨h.1, hXY D b h.1 a h.2⟩) T hT A hA o₁ o₂
+      ((hr X hX T hT A hA o₁ o₂).1 hs))
+
+variable {G : BlockFamily → CodataType j g k Δ → Term 0 [] → ObsRel}
+
+theorem CodataType.BlockSymm.of_restrict (hE : ∀ D, IsPer (E D))
+    (hr : CodataType.BlockRestricts Ts E G)
+    (h : ∀ X Y : BlockFamily, X.Respects E → Y.Respects E →
+      (∀ D b v w, X D b (v, w) → Y D b (w, v)) → ∀ T ∈ Ts, ∀ A, E T.name A A →
+        ∀ o₁ o₂, G X T A o₁ o₂ → G Y T A o₂ o₁) :
+    CodataType.BlockSymm Ts E G :=
+  fun X Y hX hY hXY T hT A hA o₁ o₂ hs =>
+    (hr Y hY T hT A hA o₂ o₁).2 (h _ _ (hX.restrict hE) (hY.restrict hE)
+      (fun D b v w h => ⟨h.1, hXY D b h.1 v w h.2⟩) T hT A hA o₁ o₂
+      ((hr X hX T hT A hA o₁ o₂).1 hs))
+
+theorem CodataType.BlockTrans.of_restrict (hE : ∀ D, IsPer (E D))
+    (hr : CodataType.BlockRestricts Ts E G)
+    (h : ∀ X Y Z : BlockFamily, X.Respects E → Y.Respects E → Z.Respects E →
+      (∀ D b u v w, X D b (u, v) → Y D b (v, w) → Z D b (u, w)) →
+      ∀ T ∈ Ts, ∀ A, E T.name A A →
+        ∀ o₁ o₂ o₃, G X T A o₁ o₂ → G Y T A o₂ o₃ → G Z T A o₁ o₃) :
+    CodataType.BlockTrans Ts E G :=
+  fun X Y Z hX hY hZ hXYZ T hT A hA o₁ o₂ o₃ hs hs' =>
+    (hr Z hZ T hT A hA o₁ o₃).2 (h _ _ _ (hX.restrict hE) (hY.restrict hE) (hZ.restrict hE)
+      (fun D b u v w h h' => ⟨h.1, hXYZ D b h.1 u v w h.2 h'.2⟩)
+      T hT A hA o₁ o₂ o₃
+      ((hr X hX T hT A hA o₁ o₂).1 hs) ((hr Y hY T hT A hA o₂ o₃).1 hs'))
+
+theorem CodataType.BlockMono.step (h : CodataType.BlockMono Ts E G) :
+    Family.Mono E (CodataType.blockStep Ts G) :=
+  fun X Y hX hY hXY _ A hA _ ⟨T, hT, hD, hc⟩ =>
+    ⟨T, hT, hD, corecRel_mono (h X Y hX hY hXY T hT A (hD ▸ hA)) _ _ hc⟩
+
+theorem CodataType.BlockBisim.step (h : CodataType.BlockBisim Ts E G) :
+    Family.Bisim E (CodataType.blockStep Ts G) :=
+  fun X hX _ A A' hA _ =>
+    ⟨fun ⟨T, hT, hD, hc⟩ => ⟨T, hT, hD,
+        corecRel_mono (fun o₁ o₂ => (h X hX T hT A A' (hD ▸ hA) o₁ o₂).1) _ _ hc⟩,
+      fun ⟨T, hT, hD, hc⟩ => ⟨T, hT, hD,
+        corecRel_mono (fun o₁ o₂ => (h X hX T hT A A' (hD ▸ hA) o₁ o₂).2) _ _ hc⟩⟩
+
+theorem CodataType.BlockSymm.step (h : CodataType.BlockSymm Ts E G) :
+    Family.Symm E (CodataType.blockStep Ts G) :=
+  fun X Y hX hY hXY _ A hA _ _ ⟨T, hT, hD, hc⟩ =>
+    ⟨T, hT, hD, corecRel_symm (h X Y hX hY hXY T hT A (hD ▸ hA)) _ _ hc⟩
+
+theorem CodataType.BlockTrans.step (h : CodataType.BlockTrans Ts E G)
+    (hn : (Ts.map (·.name)).Nodup) : Family.Trans E (CodataType.blockStep Ts G) :=
+  fun X Y Z hX hY hZ hXYZ _ A hA _ _ _ ⟨T, hT, hD, hc⟩ ⟨T', hT', hD', hc'⟩ => by
+    cases List.eq_of_nodup_map hn hT' hT (hD'.trans hD.symm)
+    exact ⟨T, hT, hD, corecRel_trans (h X Y Z hX hY hZ hXYZ T hT A (hD ▸ hA)) _ _ _ hc hc'⟩
+
+/-- `(eq_ν)` is the same at two instances that `E` relates. -/
+theorem CodataType.blockRel_eq {D : Name} {A A' : Term 0 []} (hA : E D A A') :
+    CodataType.blockRel Ts E G D A = CodataType.blockRel Ts E G D A' := by
+  unfold CodataType.blockRel
+  rw [Family.Respects.eq Family.gfp_respects hA]
+
+theorem CodataType.blockRel_unfold (hm : Family.Mono E (CodataType.blockStep Ts G))
+    (hn : (Ts.map (·.name)).Nodup) {T : CodataType j g k Δ} (hT : T ∈ Ts) {A : Term 0 []}
+    (hA : E T.name A A) {v w : Term 0 []} (h : CodataType.blockRel Ts E G T.name A v w) :
+    corecRel T.name (G (Family.gfp E (CodataType.blockStep Ts G)) T A) v w :=
+  have ⟨_, hT', hD, hc⟩ := Family.gfp_consistent hm T.name A hA (v, w) h
+  List.eq_of_nodup_map hn hT' hT hD ▸ hc
+
+theorem CodataType.blockRel_fold (hE : ∀ D, IsPer (E D))
+    (hm : Family.Mono E (CodataType.blockStep Ts G))
+    (hb : CodataType.BlockBisim Ts E G) {T : CodataType j g k Δ} (hT : T ∈ Ts) {A : Term 0 []}
+    (hA : E T.name A A) {v w : Term 0 []}
+    (h : corecRel T.name (G (Family.gfp E (CodataType.blockStep Ts G)) T A) v w) :
+    CodataType.blockRel Ts E G T.name A v w :=
+  Family.gfp_fold hE hm hb.step hA ⟨T, hT, rfl, h⟩
 
 theorem CodataType.blockRel_isPer
-    (hsymm : CodataType.BlockSymm Ts S S)
-    (htrans : CodataType.BlockTrans Ts S S S)
-    (D : Name) : IsPer (CodataType.blockRel Ts S D) where
-  symm := CodataType.blockRel_symm hsymm D
-  trans := CodataType.blockRel_trans htrans D
-
-theorem CodataType.blockTruth_unfold {S' : (Name → Prop) → CodataType j g k Δ → ObsRel}
-    (hmono : CodataType.BlockTruthMono Ts S')
-    {T : CodataType j g k Δ} (hT : T ∈ Ts) (h : CodataType.blockTruth Ts S' T.name) :
-    (S' (CodataType.blockTruth Ts S') T).truth :=
-  have ⟨B, hB, hb⟩ := h
-  ObsRel.truth_mono (hmono B _ (fun _ h => ⟨B, hB, h⟩) T hT) (hB T hT hb)
-
-/-- The principle of coinduction up to `(true_ν)`. -/
-theorem CodataType.blockTruth_coind {S' : (Name → Prop) → CodataType j g k Δ → ObsRel}
-    (hmono : CodataType.BlockTruthMono Ts S')
-    {B : Name → Prop}
-    (hB : ∀ T' ∈ Ts, B T'.name → (S' (fun D => CodataType.blockTruth Ts S' D ∨ B D) T').truth)
-    {T : CodataType j g k Δ} (h : B T.name) : CodataType.blockTruth Ts S' T.name :=
-  ⟨fun D => CodataType.blockTruth Ts S' D ∨ B D,
-    fun T' hT' hb => by
-      rcases hb with hb | hb
-      · exact ObsRel.truth_mono (hmono _ _ (fun _ h => .inl h) T' hT')
-          (CodataType.blockTruth_unfold hmono hT' hb)
-      · exact hB T' hT' hb,
-    .inr h⟩
-
-theorem CodataType.blockTruth_fold {S' : (Name → Prop) → CodataType j g k Δ → ObsRel}
-    (hmono : CodataType.BlockTruthMono Ts S')
-    (hn : (Ts.map (·.name)).Nodup) {T : CodataType j g k Δ} (hT : T ∈ Ts)
-    (h : (S' (CodataType.blockTruth Ts S') T).truth) : CodataType.blockTruth Ts S' T.name :=
-  CodataType.blockTruth_coind hmono
-    (B := fun D => D = T.name ∧ (S' (CodataType.blockTruth Ts S') T).truth)
-    (fun T' hT' ⟨hD, hb⟩ => by
-      cases List.eq_of_nodup_map hn hT hT' hD.symm
-      exact ObsRel.truth_mono (hmono _ _ (fun _ h => .inl h) T hT) hb)
-    ⟨rfl, h⟩
-
-end GreatestFixedPoints
-
-theorem CodataType.blockRel_mono {j g k : Nat} {Δ : Scope} {Ts : List (CodataType j g k Δ)}
-    {S S' : (Name → TermRel) → CodataType j g k Δ → ObsRel}
-    (h : ∀ X, ∀ T ∈ Ts, ∀ o₁ o₂, S X T o₁ o₂ → S' X T o₁ o₂) (D : Name) {v w : Term 0 []} :
-    CodataType.blockRel Ts S D v w → CodataType.blockRel Ts S' D v w :=
-  fun ⟨X, hX, hv⟩ => ⟨X, fun T hT v w hx => corecRel_mono (h X T hT) _ _ (hX T hT v w hx), hv⟩
-
-theorem CodataType.blockRel_congr {j g k : Nat} {Δ : Scope} {Ts : List (CodataType j g k Δ)}
-    {S S' : (Name → TermRel) → CodataType j g k Δ → ObsRel}
-    (h : ∀ X, ∀ T ∈ Ts, ∀ o₁ o₂, S X T o₁ o₂ ↔ S' X T o₁ o₂) (D : Name) :
-    ∀ v w, CodataType.blockRel Ts S D v w ↔ CodataType.blockRel Ts S' D v w :=
-  fun _ _ => ⟨CodataType.blockRel_mono (fun X T hT o₁ o₂ => (h X T hT o₁ o₂).1) D,
-    CodataType.blockRel_mono (fun X T hT o₁ o₂ => (h X T hT o₁ o₂).2) D⟩
-
-theorem CodataType.blockTruth_mono {j g k : Nat} {Δ : Scope} {Ts : List (CodataType j g k Δ)}
-    {S S' : (Name → Prop) → CodataType j g k Δ → ObsRel}
-    (h : ∀ B, ∀ T ∈ Ts, (S B T).truth → (S' B T).truth) (D : Name) :
-    CodataType.blockTruth Ts S D → CodataType.blockTruth Ts S' D :=
-  fun ⟨B, hB, hb⟩ => ⟨B, fun T hT h' => h B T hT (hB T hT h'), hb⟩
-
-theorem CodataType.blockTruth_congr {j g k : Nat} {Δ : Scope} {Ts : List (CodataType j g k Δ)}
-    {S S' : (Name → Prop) → CodataType j g k Δ → ObsRel}
-    (h : ∀ B, ∀ T ∈ Ts, ∀ o₁ o₂, S B T o₁ o₂ ↔ S' B T o₁ o₂) (D : Name) :
-    CodataType.blockTruth Ts S D ↔ CodataType.blockTruth Ts S' D :=
-  ⟨CodataType.blockTruth_mono (fun B T hT => ObsRel.truth_mono fun o₁ o₂ => (h B T hT o₁ o₂).1) D,
-    CodataType.blockTruth_mono (fun B T hT => ObsRel.truth_mono fun o₁ o₂ => (h B T hT o₁ o₂).2) D⟩
+    (hs : CodataType.BlockSymm Ts E G) (ht : CodataType.BlockTrans Ts E G)
+    (hn : (Ts.map (·.name)).Nodup) (D : Name) (A : Term 0 []) :
+    IsPer (CodataType.blockRel Ts E G D A) :=
+  Family.gfp_isPer hs.step (ht.step hn)
 
 /-- Reads `(eq_ν)` as `(eq_d)` for a type whose equality of the destructors reads no relation of the
 block, such as a type without recursive destructor. -/
-theorem CodataType.blockRel_iff_corecRel {j g k : Nat} {Δ : Scope} {Ts : List (CodataType j g k Δ)}
-    {S : (Name → TermRel) → CodataType j g k Δ → ObsRel} (hn : (Ts.map (·.name)).Nodup)
-    {T : CodataType j g k Δ} (hT : T ∈ Ts) {S₀ : ObsRel}
-    (h : ∀ X o₁ o₂, S X T o₁ o₂ ↔ S₀ o₁ o₂) :
-    ∀ v w, CodataType.blockRel Ts S T.name v w ↔ corecRel T.name S₀ v w :=
-  fun v w => ⟨fun ⟨X, hX, hv⟩ => corecRel_mono (fun o₁ o₂ => (h X o₁ o₂).1) _ _ (hX T hT v w hv),
-    fun hc => ⟨fun D a b => D = T.name ∧ corecRel T.name S₀ a b, fun T' hT' a b ⟨hD, hab⟩ => by
-      cases List.eq_of_nodup_map hn hT hT' hD.symm
-      exact corecRel_mono (fun o₁ o₂ => (h _ o₁ o₂).2) _ _ hab, rfl, hc⟩⟩
+theorem CodataType.blockRel_iff_corecRel (hE : ∀ D, IsPer (E D))
+    (hm : Family.Mono E (CodataType.blockStep Ts G)) (hn : (Ts.map (·.name)).Nodup)
+    {T : CodataType j g k Δ} (hT : T ∈ Ts) {A : Term 0 []} (hA : E T.name A A) {S₀ : ObsRel}
+    (h : ∀ X : BlockFamily, X.Respects E → ∀ A', E T.name A A' →
+      ∀ o₁ o₂, G X T A' o₁ o₂ ↔ S₀ o₁ o₂) :
+    ∀ v w, CodataType.blockRel Ts E G T.name A v w ↔ corecRel T.name S₀ v w := by
+  let P : BlockFamily := fun D b a => D = T.name ∧ E D A b ∧ corecRel T.name S₀ a.1 a.2
+  have hP : P.Respects E := fun D b b' hb a => and_congr_right fun _ =>
+    and_congr_left' ⟨fun h => (hE D).trans h hb, fun h => (hE D).trans h ((hE D).symm hb)⟩
+  exact fun v w => ⟨fun hv =>
+      corecRel_mono (fun o₁ o₂ => (h _ Family.gfp_respects A hA o₁ o₂).1) _ _
+        (CodataType.blockRel_unfold hm hn hT hA hv),
+    fun hc => Family.gfp_coind hE hm hP
+      (fun D b _ a ⟨hD, hAb, hc⟩ => by
+        subst hD
+        exact ⟨T, hT, rfl, corecRel_mono (fun o₁ o₂ => (h _ (fun D b b' hb a =>
+          or_congr (Family.gfp_respects D b b' hb a) (hP D b b' hb a)) b hAb o₁ o₂).2) _ _ hc⟩)
+      hA ⟨rfl, hA, hc⟩⟩
+
+variable {G' : BlockTruths → CodataType j g k Δ → Term 0 [] → ObsRel}
+
+theorem CodataType.BlockMono.truthStep (h : CodataType.BlockMono Ts E G') :
+    Family.Mono E (CodataType.blockTruthStep Ts G') :=
+  fun X Y hX hY hXY _ A hA _ ⟨T, hT, hD, hc⟩ =>
+    ⟨T, hT, hD, ObsRel.truth_mono (h X Y hX hY hXY T hT A (hD ▸ hA)) hc⟩
+
+theorem CodataType.BlockBisim.truthStep (h : CodataType.BlockBisim Ts E G') :
+    Family.Bisim E (CodataType.blockTruthStep Ts G') :=
+  fun X hX _ A A' hA _ =>
+    ⟨fun ⟨T, hT, hD, hc⟩ => ⟨T, hT, hD,
+        ObsRel.truth_mono (fun o₁ o₂ => (h X hX T hT A A' (hD ▸ hA) o₁ o₂).1) hc⟩,
+      fun ⟨T, hT, hD, hc⟩ => ⟨T, hT, hD,
+        ObsRel.truth_mono (fun o₁ o₂ => (h X hX T hT A A' (hD ▸ hA) o₁ o₂).2) hc⟩⟩
+
+/-- `(true_ν)` is the same at two instances that `E` relates. -/
+theorem CodataType.blockTruth_eq {D : Name} {A A' : Term 0 []} (hA : E D A A') :
+    CodataType.blockTruth Ts E G' D A = CodataType.blockTruth Ts E G' D A' := by
+  unfold CodataType.blockTruth
+  rw [Family.Respects.eq Family.gfp_respects hA]
+
+theorem CodataType.blockTruth_unfold (hm : Family.Mono E (CodataType.blockTruthStep Ts G'))
+    (hn : (Ts.map (·.name)).Nodup) {T : CodataType j g k Δ} (hT : T ∈ Ts) {A : Term 0 []}
+    (hA : E T.name A A) (h : CodataType.blockTruth Ts E G' T.name A) :
+    (G' (Family.gfp E (CodataType.blockTruthStep Ts G')) T A).truth :=
+  have ⟨_, hT', hD, hc⟩ := Family.gfp_consistent hm T.name A hA () h
+  List.eq_of_nodup_map hn hT' hT hD ▸ hc
+
+theorem CodataType.blockTruth_fold (hE : ∀ D, IsPer (E D))
+    (hm : Family.Mono E (CodataType.blockTruthStep Ts G'))
+    (hb : CodataType.BlockBisim Ts E G') {T : CodataType j g k Δ} (hT : T ∈ Ts) {A : Term 0 []}
+    (hA : E T.name A A) (h : (G' (Family.gfp E (CodataType.blockTruthStep Ts G')) T A).truth) :
+    CodataType.blockTruth Ts E G' T.name A :=
+  Family.gfp_fold hE hm hb.truthStep hA ⟨T, hT, rfl, h⟩
 
 /-- Reads `(true_ν)` as `(true_d)` for a type whose equality of the destructors reads no truth of
 the block, such as a type without recursive destructor. -/
-theorem CodataType.blockTruth_iff_truth {j g k : Nat} {Δ : Scope} {Ts : List (CodataType j g k Δ)}
-    {S : (Name → Prop) → CodataType j g k Δ → ObsRel} (hn : (Ts.map (·.name)).Nodup)
-    {T : CodataType j g k Δ} (hT : T ∈ Ts) {S₀ : ObsRel}
-    (h : ∀ B o₁ o₂, S B T o₁ o₂ ↔ S₀ o₁ o₂) :
-    CodataType.blockTruth Ts S T.name ↔ S₀.truth :=
-  ⟨fun ⟨B, hB, hb⟩ => ObsRel.truth_mono (fun o₁ o₂ => (h B o₁ o₂).1) (hB T hT hb),
-    fun hc => ⟨fun D => D = T.name ∧ S₀.truth, fun T' hT' ⟨hD, hb⟩ => by
-      cases List.eq_of_nodup_map hn hT hT' hD.symm
-      exact ObsRel.truth_mono (fun o₁ o₂ => (h _ o₁ o₂).2) hb, rfl, hc⟩⟩
+theorem CodataType.blockTruth_iff_truth (hE : ∀ D, IsPer (E D))
+    (hm : Family.Mono E (CodataType.blockTruthStep Ts G')) (hn : (Ts.map (·.name)).Nodup)
+    {T : CodataType j g k Δ} (hT : T ∈ Ts) {A : Term 0 []} (hA : E T.name A A) {S₀ : ObsRel}
+    (h : ∀ X : BlockTruths, X.Respects E → ∀ A', E T.name A A' →
+      ∀ o₁ o₂, G' X T A' o₁ o₂ ↔ S₀ o₁ o₂) :
+    CodataType.blockTruth Ts E G' T.name A ↔ S₀.truth := by
+  let P : BlockTruths := fun D b _ => D = T.name ∧ E D A b ∧ S₀.truth
+  have hP : P.Respects E := fun D b b' hb a => and_congr_right fun _ =>
+    and_congr_left' ⟨fun h => (hE D).trans h hb, fun h => (hE D).trans h ((hE D).symm hb)⟩
+  exact ⟨fun hv => ObsRel.truth_mono (fun o₁ o₂ => (h _ Family.gfp_respects A hA o₁ o₂).1)
+      (CodataType.blockTruth_unfold hm hn hT hA hv),
+    fun hc => Family.gfp_coind hE hm hP
+      (fun D b _ a ⟨hD, hAb, hc⟩ => by
+        subst hD
+        exact ⟨T, hT, rfl, ObsRel.truth_mono (fun o₁ o₂ => (h _ (fun D b b' hb a =>
+          or_congr (Family.gfp_respects D b b' hb a) (hP D b b' hb a)) b hAb o₁ o₂).2) hc⟩)
+      hA ⟨rfl, hA, hc⟩⟩
+
+/-- The equalities `G₁ X T A` and `G₂ X T A` of the destructors of the codata types `T` of `Ts` are
+the same at an instance of the supports of `E₁` and `E₂`. -/
+def CodataType.BlockAgree {α : Type} (Ts : List (CodataType j g k Δ))
+    (E₁ E₂ : IndexRel (Term 0 []))
+    (G₁ G₂ : Family (Term 0 []) α → CodataType j g k Δ → Term 0 [] → ObsRel) : Prop :=
+  ∀ X : Family (Term 0 []) α, X.Respects E₁ → X.Respects E₂ → ∀ T ∈ Ts, ∀ A, E₁ T.name A A →
+    E₂ T.name A A → ∀ o₁ o₂, G₁ X T A o₁ o₂ ↔ G₂ X T A o₁ o₂
+
+section Agree
+
+variable {E₁ E₂ : IndexRel (Term 0 [])} (hE₁ : ∀ D, IsPer (E₁ D)) (hE₂ : ∀ D, IsPer (E₂ D))
+
+theorem CodataType.BlockAgree.step
+    {G₁ G₂ : BlockFamily → CodataType j g k Δ → Term 0 [] → ObsRel}
+    (h : CodataType.BlockAgree Ts E₁ E₂ G₁ G₂) :
+    Family.Agree E₁ E₂ (CodataType.blockStep Ts G₁) (CodataType.blockStep Ts G₂) :=
+  fun X hX₁ hX₂ _ A hA₁ hA₂ _ =>
+    ⟨fun ⟨T, hT, hD, hc⟩ => ⟨T, hT, hD,
+        (corecRel_congr (h X hX₁ hX₂ T hT A (hD ▸ hA₁) (hD ▸ hA₂)) _ _).1 hc⟩,
+      fun ⟨T, hT, hD, hc⟩ => ⟨T, hT, hD,
+        (corecRel_congr (h X hX₁ hX₂ T hT A (hD ▸ hA₁) (hD ▸ hA₂)) _ _).2 hc⟩⟩
+
+theorem CodataType.BlockAgree.truthStep
+    {G₁ G₂ : BlockTruths → CodataType j g k Δ → Term 0 [] → ObsRel}
+    (h : CodataType.BlockAgree Ts E₁ E₂ G₁ G₂) :
+    Family.Agree E₁ E₂ (CodataType.blockTruthStep Ts G₁) (CodataType.blockTruthStep Ts G₂) :=
+  fun X hX₁ hX₂ _ A hA₁ hA₂ _ =>
+    ⟨fun ⟨T, hT, hD, hc⟩ => ⟨T, hT, hD, ObsRel.truth_mono
+        (fun o₁ o₂ => (h X hX₁ hX₂ T hT A (hD ▸ hA₁) (hD ▸ hA₂) o₁ o₂).1) hc⟩,
+      fun ⟨T, hT, hD, hc⟩ => ⟨T, hT, hD, ObsRel.truth_mono
+        (fun o₁ o₂ => (h X hX₁ hX₂ T hT A (hD ▸ hA₁) (hD ▸ hA₂) o₁ o₂).2) hc⟩⟩
+
+include hE₁ hE₂ in
+/-- `(eq_ν)` is the same at an instance of the supports of two relations between the instances,
+when the equalities of the destructors are the same on both supports. -/
+theorem CodataType.blockRel_iff {G₁ G₂ : BlockFamily → CodataType j g k Δ → Term 0 [] → ObsRel}
+    (hm₁ : Family.Mono E₁ (CodataType.blockStep Ts G₁))
+    (hm₂ : Family.Mono E₂ (CodataType.blockStep Ts G₂))
+    (hb₁ : CodataType.BlockBisim Ts E₁ G₁) (hb₂ : CodataType.BlockBisim Ts E₂ G₂)
+    (hag : CodataType.BlockAgree Ts E₁ E₂ G₁ G₂) {D : Name} {A : Term 0 []} (h₁ : E₁ D A A)
+    (h₂ : E₂ D A A) (v w : Term 0 []) :
+    CodataType.blockRel Ts E₁ G₁ D A v w ↔ CodataType.blockRel Ts E₂ G₂ D A v w :=
+  Family.gfp_iff hE₁ hE₂ hb₁.step hb₂.step hm₁ hm₂ hag.step h₁ h₂ (v, w)
+
+include hE₁ hE₂ in
+/-- `(true_ν)` is the same at an instance of the supports of two relations between the instances,
+when the equalities of the destructors are the same on both supports. -/
+theorem CodataType.blockTruth_iff
+    {G₁ G₂ : BlockTruths → CodataType j g k Δ → Term 0 [] → ObsRel}
+    (hm₁ : Family.Mono E₁ (CodataType.blockTruthStep Ts G₁))
+    (hm₂ : Family.Mono E₂ (CodataType.blockTruthStep Ts G₂))
+    (hb₁ : CodataType.BlockBisim Ts E₁ G₁) (hb₂ : CodataType.BlockBisim Ts E₂ G₂)
+    (hag : CodataType.BlockAgree Ts E₁ E₂ G₁ G₂) {D : Name} {A : Term 0 []} (h₁ : E₁ D A A)
+    (h₂ : E₂ D A A) :
+    CodataType.blockTruth Ts E₁ G₁ D A ↔ CodataType.blockTruth Ts E₂ G₂ D A :=
+  Family.gfp_iff hE₁ hE₂ hb₁.truthStep hb₂.truthStep hm₁ hm₂ hag.truthStep h₁ h₂ ()
+
+end Agree
+
+end GreatestFixedPoints
 
 /-! ### A Type Has One Level and One Sort
 
@@ -719,42 +989,58 @@ theorem UnivRel.isPer {sig : Signature} {ι : Interpretation} {n : Nat} (hd : si
     ⟨fun ⟨b₁, b₂, h₁, h₂, hb⟩ => ⟨b₂, b₁, h₂, h₁, hb.symm⟩,
       fun ⟨b₁, _, h₁, h₂, hb⟩ ⟨_, b₃, h₂', h₃, hb'⟩ =>
         ⟨b₁, b₃, h₁, h₃, hb.trans ((hL.prop_unique h₂ h₂').trans hb')⟩⟩
-  | .data h _ _ _ _ _ _ hS =>
-    DataType.blockRel_isPer
-      (fun X Y hXY T hT c hc ts us hs => TelRel.mono hd ih (hS X T hT c hc) _ _ _ (hS Y T hT c hc)
-        (fun _ => Nest.map_rel₃ (fun D _ _ => TermRel.computed_mono (hXY D)) _) ts us hs)
-      (fun X Y hXY T hT c hc ts us hs => TelRel.symm_of hd ih (hS X T hT c hc) _ _ _
-        (hS Y T hT c hc)
-        (fun _ => Nest.map_rel₃ (fun D _ _ => TermRel.computed_symm (hXY D)) _) ts us hs)
-      (fun X Y Z hXYZ hXZ T hT c hc ts us vs hs hs' => TelRel.trans_of hd ih (hS X T hT c hc) _ _ _
-        (hS Y T hT c hc) _ _ _ (hS Z T hT c hc)
-        (fun _ => Nest.map_rel₃ (fun D =>
-          ⟨fun _ _ _ => TermRel.computed_trans hd (hXYZ D),
-            fun _ _ => TermRel.computed_mono (hXZ D)⟩) _)
-        ts us vs hs hs')
+  | .data h _ hl _ _ _ _ hE _ _ hS hr hb hm =>
+    DataType.blockRel_isPer hE.isPer hm hb
+      (DataType.BlockSymm.of_restrict hE.isPer hr fun X Y hX hY hXY T hT c hc A hA ts us hs => by
+        obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hA
+        exact TelRel.symm_of hd ih (hS X hX T hT c hc ls' hl' as' hA) _ _ _
+          (hS Y hY T hT c hc ls' hl' as' hA)
+          (fun _ => Nest.map_rel₃
+            (fun D A _ _ h A' hA => TermRel.computed_symm (fun v w => hXY D A' v w) (h A' hA))
+            _) ts us hs)
+      (DataType.BlockTrans.of_restrict hE.isPer hr
+        fun X Y Z hX hY hZ hXYZ hXZ T hT c hc A hA ts us vs hs hs' => by
+          obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hA
+          exact TelRel.trans_of hd ih (hS X hX T hT c hc ls' hl' as' hA) _ _ _
+            (hS Y hY T hT c hc ls' hl' as' hA) _ _ _ (hS Z hZ T hT c hc ls' hl' as' hA)
+            (fun _ => Nest.map_rel₃ (fun D =>
+              ⟨fun A _ _ _ h h' A' hA =>
+                TermRel.computed_trans hd (fun u v w => hXYZ D A' u v w) (h A' hA) (h' A' hA),
+                fun A _ _ h A' hA =>
+                TermRel.computed_mono (fun u v => hXZ D A' u v) (h A' hA)⟩) _)
+            ts us vs hs hs')
       (TypeDeclaration.dataTypes_nodup (hd.nodup h.1))
-      (fun _ hT => hd.constructors_nodup ⟨h.1, hT, rfl⟩) _
-  | .codata _ _ _ _ _ _ _ hS =>
+      (fun _ hT => hd.constructors_nodup ⟨h.1, hT, rfl⟩) _ _
+  | .codata h _ hl _ _ _ _ hE _ _ hS hr _ _ =>
     CodataType.blockRel_isPer
-      (fun X Y hXY T hT o₁ o₂ hs => DesRel.symm_of hd ih (hS X T hT) _ _ _ (hS Y T hT)
-        (fun _ => Option.rel_map (fun D _ _ => TermRel.computed_symm (hXY D)) _) o₁ o₂ hs)
-      (fun X Y Z hXYZ T hT o₁ o₂ o₃ hs hs' => DesRel.trans_of hd ih (hS X T hT) _ _ _ (hS Y T hT)
-        _ _ _ (hS Z T hT)
-        (fun _ => Option.rel_map₃
-          (r := fun (x y z : TermRel) => ∀ t u w, x t u → y u w → z t w)
-          (f := fun D => (X D).computed sig ι) (g := fun D => (Y D).computed sig ι)
-          (h := fun D => (Z D).computed sig ι)
-          (fun D _ _ _ => TermRel.computed_trans hd (hXYZ D)) _)
-        o₁ o₂ o₃ hs hs') _
+      (CodataType.BlockSymm.of_restrict hE.isPer hr fun X Y hX hY hXY T hT A hA o₁ o₂ hs => by
+        obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hA
+        exact DesRel.symm_of hd ih (hS X hX T hT ls' hl' as' hA) _ _ _
+          (hS Y hY T hT ls' hl' as' hA)
+          (fun _ => Option.rel_map
+            (fun D A _ _ h A' hA => TermRel.computed_symm (fun v w => hXY D A' v w) (h A' hA))
+            _) o₁ o₂ hs)
+      (CodataType.BlockTrans.of_restrict hE.isPer hr
+        fun X Y Z hX hY hZ hXYZ T hT A hA o₁ o₂ o₃ hs hs' => by
+          obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hA
+          exact DesRel.trans_of hd ih (hS X hX T hT ls' hl' as' hA) _ _ _
+            (hS Y hY T hT ls' hl' as' hA) _ _ _ (hS Z hZ T hT ls' hl' as' hA)
+            (fun _ => Option.rel_map₃
+              (r := fun (x y z : NestLeaf) => ∀ A t u w, x A t u → y A u w → z A t w)
+              (f := X.leaf sig ι) (g := Y.leaf sig ι) (h := Z.leaf sig ι)
+              (fun D A _ _ _ h h' A' hA =>
+                TermRel.computed_trans hd (fun u v w => hXYZ D A' u v w) (h A' hA) (h' A' hA)) _)
+            o₁ o₂ o₃ hs hs')
+      (TypeDeclaration.codataTypes_nodup (hd.nodup h.1)) _ _
 termination_by structural h => h
 
 theorem DesRel.symm_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
-    (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s₁ : Quality} {rs₁ : Nat → Option TermRel}
+    (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s₁ : Quality} {rs₁ : Nat → Option NestLeaf}
     {Γ : Scope} {ns : List Name} {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ} {S₁ : ObsRel} :
     DesRel sig ι n (fun m _ => levelRel sig ι m) s₁ rs₁ ds @θ S₁ →
-      ∀ (s₂ : Quality) (rs₂ : Nat → Option TermRel) (S₂ : ObsRel),
+      ∀ (s₂ : Quality) (rs₂ : Nat → Option NestLeaf) (S₂ : ObsRel),
         DesRel sig ι n (fun m _ => levelRel sig ι m) s₂ rs₂ ds @θ S₂ →
-        (∀ i, Option.Rel (fun x y => ∀ t u, x t u → y u t) (rs₁ i) (rs₂ i)) →
+        (∀ i, Option.Rel (fun x y => ∀ A t u, x A t u → y A u t) (rs₁ i) (rs₂ i)) →
         ∀ o₁ o₂, S₁ o₁ o₂ → S₂ o₂ o₁
   | .nil, _, _, _, h', _ => by cases h'; exact fun _ _ _ => trivial
   | .cons (ps := ps) (SΘ := SΘ) hΘ F hB hF _ hBresp _ hG _ hrs _, _, _, _, h', hR => by
@@ -778,36 +1064,41 @@ theorem DesRel.symm_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd : s
           (DesRel.symm_of hd ih (hG _ hf) _ _ _ (hG' _ ((hEE _ _).1 hf)) (fun i => hR (i + 1))
             _ _ h₂)⟩
     | recursive hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
-  | .recursive (SΘ := SΘ) hrs hΘ _ hG, _, _, _, h', hR => by
+  | .recursive (SΘ := SΘ) hrs hΘ _ hF hBresp _ hG, _, _, _, h', hR => by
     have hSΘp : IsPer SΘ :=
       ⟨fun h => TelRel.symm_of hd ih hΘ _ _ _ hΘ (fun _ => .plain) _ _ h,
         fun h h' => TelRel.trans_of hd ih hΘ _ _ _ hΘ _ _ _ hΘ (fun _ => .plain)
           _ _ _ h h'⟩
     cases h' with
     | cons _ _ _ _ _ _ _ _ _ hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
-    | recursive hrs' hΘ' _ hG' =>
+    | recursive hrs' hΘ' _ hF' _ _ hG' =>
       have h0 := hR 0
       rw [hrs, hrs'] at h0
       cases h0 with
       | some hr =>
         have hSS := TelRel.congr hd ih hΘ _ _ _ hΘ' (fun _ => .plain)
         exact fun o₁ o₂ ⟨h₁, h₂⟩ =>
-          ⟨fun ts us hts => hr _ _ (h₁ us ts (hSΘp.symm ((hSS _ _).2 hts))),
+          ⟨fun ts us hts =>
+            have hts' := (hSS _ _).2 hts
+            have hst := hSΘp.symm hts'
+            have htt := hSΘp.left hts'
+            (hF' ts ((hSS _ _).1 htt) _ _).2 (hr _ _ _
+              ((hF ts htt _ _).1 ((hBresp _ _ hst _ _).1 (h₁ us ts hst)))),
             DesRel.symm_of hd ih (hG (.sort ⟨.type, .zero⟩)) _ _ _ (hG' (.sort ⟨.type, .zero⟩))
               (fun i => hR (i + 1)) _ _ h₂⟩
 termination_by structural h _ _ _ _ _ => h
 
 theorem DesRel.trans_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
-    (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s₁ : Quality} {rs₁ : Nat → Option TermRel}
+    (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s₁ : Quality} {rs₁ : Nat → Option NestLeaf}
     {Γ : Scope} {ns : List Name} {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ} {S₁ : ObsRel} :
     DesRel sig ι n (fun m _ => levelRel sig ι m) s₁ rs₁ ds @θ S₁ →
-      ∀ (s₂ : Quality) (rs₂ : Nat → Option TermRel) (S₂ : ObsRel),
+      ∀ (s₂ : Quality) (rs₂ : Nat → Option NestLeaf) (S₂ : ObsRel),
         DesRel sig ι n (fun m _ => levelRel sig ι m) s₂ rs₂ ds @θ S₂ →
-      ∀ (s₃ : Quality) (rs₃ : Nat → Option TermRel) (S₃ : ObsRel),
+      ∀ (s₃ : Quality) (rs₃ : Nat → Option NestLeaf) (S₃ : ObsRel),
         DesRel sig ι n (fun m _ => levelRel sig ι m) s₃ rs₃ ds @θ S₃ →
         (∀ i, (rs₁ i = none ∧ rs₂ i = none ∧ rs₃ i = none) ∨
           ∃ x y z, rs₁ i = some x ∧ rs₂ i = some y ∧ rs₃ i = some z ∧
-            ∀ t u w, x t u → y u w → z t w) →
+            ∀ A t u w, x A t u → y A u w → z A t w) →
         ∀ o₁ o₂ o₃, S₁ o₁ o₂ → S₂ o₂ o₃ → S₃ o₁ o₃
   | .nil, _, _, _, h', _, _, _, h'', _ => by
     cases h'; cases h''; exact fun _ _ _ _ _ => trivial
@@ -849,7 +1140,7 @@ theorem DesRel.trans_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd : 
       rcases hR 0 with ⟨-, h0, -⟩ | ⟨_, _, _, h0, -⟩
       · rw [hrs'] at h0; cases h0
       · rw [hrs] at h0; cases h0
-  | .recursive (SΘ := SΘ) hrs hΘ _ hG, _, _, _, h', _, _, _, h'', hR => by
+  | .recursive (SΘ := SΘ) hrs hΘ _ hF _ _ hG, _, _, _, h', _, _, _, h'', hR => by
     have hSΘp : IsPer SΘ :=
       ⟨fun h => TelRel.symm_of hd ih hΘ _ _ _ hΘ (fun _ => .plain) _ _ h,
         fun h h' => TelRel.trans_of hd ih hΘ _ _ _ hΘ _ _ _ hΘ (fun _ => .plain)
@@ -859,13 +1150,13 @@ theorem DesRel.trans_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd : 
       rcases hR 0 with ⟨h0, -, -⟩ | ⟨_, _, _, -, h0, -⟩
       · rw [hrs] at h0; cases h0
       · rw [hrs'] at h0; cases h0
-    | recursive hrs' hΘ' _ hG' =>
+    | recursive hrs' hΘ' _ hF' hBresp' _ hG' =>
       cases h'' with
       | cons _ _ _ _ _ _ _ _ _ hrs'' =>
         rcases hR 0 with ⟨h0, -, -⟩ | ⟨_, _, _, -, -, h0, -⟩
         · rw [hrs] at h0; cases h0
         · rw [hrs''] at h0; cases h0
-      | recursive hrs'' hΘ'' _ hG'' =>
+      | recursive hrs'' hΘ'' _ hF'' _ _ hG'' =>
         rcases hR 0 with ⟨h0, -, -⟩ | ⟨x, y, z, hx, hy, hz, hr⟩
         · rw [hrs] at h0; cases h0
         · rw [hrs] at hx; rw [hrs'] at hy; rw [hrs''] at hz
@@ -876,18 +1167,22 @@ theorem DesRel.trans_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd : 
             ⟨fun ts us hts =>
               have hts' := (hSS'' _ _).2 hts
               have hus := hSΘp.right hts'
-              hr _ _ _ (h₁ ts us hts') (h₁' us us ((hSS' _ _).1 hus)),
+              have htt := hSΘp.left hts'
+              (hF'' ts ((hSS'' _ _).1 htt) _ _).2 (hr _ _ _ _
+                ((hF ts htt _ _).1 (h₁ ts us hts'))
+                ((hF' ts ((hSS' _ _).1 htt) _ _).1
+                  ((hBresp' _ _ ((hSS' _ _).1 hts') _ _).2 (h₁' us us ((hSS' _ _).1 hus))))),
               DesRel.trans_of hd ih (hG (.sort ⟨.type, .zero⟩)) _ _ _ (hG' (.sort ⟨.type, .zero⟩))
                 _ _ _ (hG'' (.sort ⟨.type, .zero⟩)) (fun i => hR (i + 1)) _ _ _ h₂ h₂'⟩
 termination_by structural h _ _ _ _ _ _ _ _ _ => h
 
 theorem DesRel.congr {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
-    (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s₁ : Quality} {rs₁ : Nat → Option TermRel}
+    (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s₁ : Quality} {rs₁ : Nat → Option NestLeaf}
     {Γ : Scope} {ns : List Name} {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ} {S₁ : ObsRel} :
     DesRel sig ι n (fun m _ => levelRel sig ι m) s₁ rs₁ ds @θ S₁ →
-      ∀ (s₂ : Quality) (rs₂ : Nat → Option TermRel) (S₂ : ObsRel),
+      ∀ (s₂ : Quality) (rs₂ : Nat → Option NestLeaf) (S₂ : ObsRel),
         DesRel sig ι n (fun m _ => levelRel sig ι m) s₂ rs₂ ds @θ S₂ →
-        (∀ i, Option.Rel (fun x y => ∀ t u, x t u ↔ y t u) (rs₁ i) (rs₂ i)) →
+        (∀ i, Option.Rel (fun x y => ∀ A t u, x A t u ↔ y A t u) (rs₁ i) (rs₂ i)) →
         ∀ o₁ o₂, S₁ o₁ o₂ ↔ S₂ o₁ o₂
   | .nil, _, _, _, h', _ => by cases h'; exact fun _ _ => .rfl
   | .cons (ps := ps) (SΘ := SΘ) hΘ F hB hF _ hBresp _ hG _ hrs _, _, _, _, h', hR => by
@@ -908,14 +1203,14 @@ theorem DesRel.congr {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig
       exact ObsRel.cons_congr hEp hEE fun f hf =>
         DesRel.congr hd ih (hG f hf) _ _ _ (hG' f ((hEE f f).1 hf)) (fun i => hR (i + 1))
     | recursive hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
-  | .recursive (SΘ := SΘ) hrs hΘ _ hG, _, _, _, h', hR => by
+  | .recursive (SΘ := SΘ) hrs hΘ _ hF _ _ hG, _, _, _, h', hR => by
     have hSΘp : IsPer SΘ :=
       ⟨fun h => TelRel.symm_of hd ih hΘ _ _ _ hΘ (fun _ => .plain) _ _ h,
         fun h h' => TelRel.trans_of hd ih hΘ _ _ _ hΘ _ _ _ hΘ (fun _ => .plain)
           _ _ _ h h'⟩
     cases h' with
     | cons _ _ _ _ _ _ _ _ _ hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
-    | recursive hrs' hΘ' _ hG' =>
+    | recursive hrs' hΘ' _ hF' _ _ hG' =>
       have h0 := hR 0
       rw [hrs, hrs'] at h0
       cases h0 with
@@ -924,7 +1219,60 @@ theorem DesRel.congr {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig
         have hGG := DesRel.congr hd ih (hG (.sort ⟨.type, .zero⟩)) _ _ _
           (hG' (.sort ⟨.type, .zero⟩)) (fun i => hR (i + 1))
         exact fun o₁ o₂ =>
-          and_congr (AbstractionRel.congr hSΘp hSS (fun _ _ => hr) _ _) (hGG o₁ o₂)
+          and_congr (AbstractionRel.congr hSΘp hSS (fun ts hts _ _ =>
+            (hF ts hts _ _).trans ((hr _ _ _).trans (hF' ts ((hSS _ _).1 hts) _ _).symm)) _ _)
+            (hGG o₁ o₂)
+termination_by structural h _ _ _ _ _ => h
+
+theorem DesRel.mono {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
+    (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s₁ : Quality} {rs₁ : Nat → Option NestLeaf}
+    {Γ : Scope} {ns : List Name} {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ} {S₁ : ObsRel} :
+    DesRel sig ι n (fun m _ => levelRel sig ι m) s₁ rs₁ ds @θ S₁ →
+      ∀ (s₂ : Quality) (rs₂ : Nat → Option NestLeaf) (S₂ : ObsRel),
+        DesRel sig ι n (fun m _ => levelRel sig ι m) s₂ rs₂ ds @θ S₂ →
+        (∀ i, Option.Rel (fun x y => ∀ A t u, x A t u → y A t u) (rs₁ i) (rs₂ i)) →
+        ∀ o₁ o₂, S₁ o₁ o₂ → S₂ o₁ o₂
+  | .nil, _, _, _, h', _ => by cases h'; exact fun _ _ _ => trivial
+  | .cons (ps := ps) (SΘ := SΘ) hΘ F hB hF _ hBresp _ hG _ hrs _, _, _, _, h', hR => by
+    have hSΘp : IsPer SΘ :=
+      ⟨fun h => TelRel.symm_of hd ih hΘ _ _ _ hΘ (fun _ => .plain) _ _ h,
+        fun h h' => TelRel.trans_of hd ih hΘ _ _ _ hΘ _ _ _ hΘ (fun _ => .plain)
+          _ _ _ h h'⟩
+    have hEp := AbstractionRel.isPer hSΘp
+      (fun ts hts => have ⟨_, hv⟩ := hB ts hts; FieldRel.isPer hd ih (hF ts hts _ hv)) hBresp
+    cases h' with
+    | cons hΘ' F' _ hF' _ _ _ hG' _ _ =>
+      have hSS := TelRel.congr hd ih hΘ _ _ _ hΘ' (fun _ => .plain)
+      have hFF : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms → ∀ t u,
+          F ts.terms t u ↔ F' ts.terms t u := fun ts hts =>
+        have ⟨_, hv⟩ := hB ts hts
+        FieldRel.unique hd ih (hF ts hts _ hv) _ _ (hF' ts ((hSS _ _).1 hts) _ hv)
+      have hEE := AbstractionRel.congr hSΘp hSS hFF
+      exact fun o₁ o₂ ⟨h₁, h₂⟩ =>
+        have hf := hEp.left h₁
+        ⟨(hEE _ _).1 h₁, DesRel.mono hd ih (hG _ hf) _ _ _ (hG' _ ((hEE _ _).1 hf))
+          (fun i => hR (i + 1)) _ _ h₂⟩
+    | recursive hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
+  | .recursive (SΘ := SΘ) hrs hΘ _ hF _ _ hG, _, _, _, h', hR => by
+    have hSΘp : IsPer SΘ :=
+      ⟨fun h => TelRel.symm_of hd ih hΘ _ _ _ hΘ (fun _ => .plain) _ _ h,
+        fun h h' => TelRel.trans_of hd ih hΘ _ _ _ hΘ _ _ _ hΘ (fun _ => .plain)
+          _ _ _ h h'⟩
+    cases h' with
+    | cons _ _ _ _ _ _ _ _ _ hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
+    | recursive hrs' hΘ' _ hF' _ _ hG' =>
+      have h0 := hR 0
+      rw [hrs, hrs'] at h0
+      cases h0 with
+      | some hr =>
+        have hSS := TelRel.congr hd ih hΘ _ _ _ hΘ' (fun _ => .plain)
+        exact fun o₁ o₂ ⟨h₁, h₂⟩ =>
+          ⟨fun ts us hts =>
+            have hts' := (hSS _ _).2 hts
+            have htt := hSΘp.left hts'
+            (hF' ts ((hSS _ _).1 htt) _ _).2 (hr _ _ _ ((hF ts htt _ _).1 (h₁ ts us hts'))),
+          DesRel.mono hd ih (hG (.sort ⟨.type, .zero⟩)) _ _ _ (hG' (.sort ⟨.type, .zero⟩))
+            (fun i => hR (i + 1)) _ _ h₂⟩
 termination_by structural h _ _ _ _ _ => h
 
 /-- A type of a sort that the sort of a quality bounds is one of a sort that the sort of a quality
@@ -960,7 +1308,7 @@ theorem TelRel.mono {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.
     TelRel sig ι n (fun m _ => levelRel sig ι m) s₁ rs₁ Θ S₁ →
       ∀ (s₂ : Quality) (rs₂ : Nat → Nest NestLeaf) (S₂ : FieldsRel),
         TelRel sig ι n (fun m _ => levelRel sig ι m) s₂ rs₂ Θ S₂ →
-        (∀ i, Nest.Rel (fun x y => ∀ t u, x.2 t u → y.2 t u) (rs₁ i) (rs₂ i)) →
+        (∀ i, Nest.Rel (fun x y => ∀ A t u, x A t u → y A t u) (rs₁ i) (rs₂ i)) →
         ∀ ts us, S₁ ts us → S₂ ts us
   | .nil, _, _, _, h', _ => by cases h'; exact fun _ _ h => h
   | .cons hA hF _ hG hresp hrs, _, _, _, h', hR => by
@@ -989,7 +1337,7 @@ theorem TelRel.symm_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd : s
     TelRel sig ι n (fun m _ => levelRel sig ι m) s₁ rs₁ Θ S₁ →
       ∀ (s₂ : Quality) (rs₂ : Nat → Nest NestLeaf) (S₂ : FieldsRel),
         TelRel sig ι n (fun m _ => levelRel sig ι m) s₂ rs₂ Θ S₂ →
-        (∀ i, Nest.Rel (fun x y => ∀ t u, x.2 t u → y.2 u t) (rs₁ i) (rs₂ i)) →
+        (∀ i, Nest.Rel (fun x y => ∀ A t u, x A t u → y A u t) (rs₁ i) (rs₂ i)) →
         ∀ ts us, S₁ ts us → S₂ us ts
   | .nil, _, _, _, h', _ => by cases h'; exact fun _ _ h => FieldsRel.nil_isPer.symm h
   | .cons hA hF _ hG hresp hrs, _, _, _, h', hR => by
@@ -1021,7 +1369,7 @@ theorem TelRel.trans_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd : 
       ∀ (s₃ : Quality) (rs₃ : Nat → Nest NestLeaf) (S₃ : FieldsRel),
         TelRel sig ι n (fun m _ => levelRel sig ι m) s₃ rs₃ Θ S₃ →
         (∀ i, Nest.Rel₃
-          (fun x y z => (∀ t u w, x.2 t u → y.2 u w → z.2 t w) ∧ ∀ t u, x.2 t u → z.2 t u)
+          (fun x y z => (∀ A t u w, x A t u → y A u w → z A t w) ∧ ∀ A t u, x A t u → z A t u)
           (rs₁ i) (rs₂ i) (rs₃ i)) →
         ∀ ts us vs, S₁ ts us → S₂ us vs → S₃ ts vs
   | .nil, _, _, _, h', _, _, _, h'', _ => by
@@ -1065,7 +1413,7 @@ theorem TelRel.congr {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig
     TelRel sig ι n (fun m _ => levelRel sig ι m) s₁ rs₁ Θ S₁ →
       ∀ (s₂ : Quality) (rs₂ : Nat → Nest NestLeaf) (S₂ : FieldsRel),
         TelRel sig ι n (fun m _ => levelRel sig ι m) s₂ rs₂ Θ S₂ →
-        (∀ i, Nest.Rel (fun x y => ∀ t u, x.2 t u ↔ y.2 t u) (rs₁ i) (rs₂ i)) →
+        (∀ i, Nest.Rel (fun x y => ∀ A t u, x A t u ↔ y A t u) (rs₁ i) (rs₂ i)) →
         ∀ ts us, S₁ ts us ↔ S₂ ts us
   | .nil, _, _, _, h', _ => by cases h'; exact fun _ _ => .rfl
   | .cons hA hF _ hG _ hrs, _, _, _, h', hR => by
@@ -1106,49 +1454,69 @@ theorem UnivRel.unique {sig : Signature} {ι : Interpretation} {n : Nat} (hd : s
     | prop hl' _ => subst hl; subst hl'; exact fun _ _ => .rfl
     | data _ _ _ hv => cases hv
     | codata _ _ _ hv => cases hv
-  | .data h _ _ hv _ _ _ hS, _, h' => by
+  | .data h _ hl hv _ _ _ hE hv₀ _ hS _ hb hm, _, h' => by
     cases h' with
     | univ => cases hv
     | prop => cases hv
-    | data h' _ _ hv' _ _ _ hS' =>
+    | data h' _ _ hv' _ _ _ hE' hv₀' _ hS' _ hb' hm' =>
       subst hv
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hv'
-      exact DataType.blockRel_congr (fun X T hT c hc => TelRel.congr hd ih (hS X T hT c hc) _ _ _
-        (hS' X T hT c hc) fun _ => Nest.rel₃_refl (fun _ _ _ => .rfl) _) _
+      exact DataType.blockRel_iff hE.isPer hE'.isPer hm hm' hb hb'
+        (fun X hX hX' T hT c hc A hA hA' ts us => by
+          obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hA
+          exact TelRel.congr hd ih (hS X hX T hT c hc ls' hl' as' hA) _ _ _
+            (hS' X hX' T hT c hc ls' hl' as' hA') (fun _ => Nest.rel₃_refl (fun _ _ _ _ => .rfl) _)
+            ts us)
+        hv₀ hv₀'
     | codata h' _ _ hv' => subst hv; exact (hd.inst_data_codata h h' hv').elim
-  | .codata h _ _ hv _ _ _ hS, _, h' => by
+  | .codata h _ hl hv _ _ _ hE hv₀ _ hS _ hb hm, _, h' => by
     cases h' with
     | univ => cases hv
     | prop => cases hv
     | data h' _ _ hv' => subst hv; exact (hd.inst_data_codata h' h hv'.symm).elim
-    | codata h' _ _ hv' _ _ _ hS' =>
+    | codata h' _ _ hv' _ _ _ hE' hv₀' _ hS' _ hb' hm' =>
       subst hv
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hv'
-      exact CodataType.blockRel_congr (fun X T hT => DesRel.congr hd ih (hS X T hT) _ _ _
-        (hS' X T hT) fun _ => Option.rel_refl (fun _ _ _ => .rfl) _) _
+      exact CodataType.blockRel_iff hE.isPer hE'.isPer hm hm' hb hb'
+        (fun X hX hX' T hT A hA hA' o₁ o₂ => by
+          obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hA
+          exact DesRel.congr hd ih (hS X hX T hT ls' hl' as' hA) _ _ _
+            (hS' X hX' T hT ls' hl' as' hA') (fun _ => Option.rel_refl (fun _ _ _ _ => .rfl) _)
+            o₁ o₂)
+        hv₀ hv₀'
 termination_by structural h _ _ => h
 
 theorem PropRel.unique {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {v : Term 0 []} {b : Prop} :
     PropRel sig ι n (fun m _ => levelRel sig ι m) v b →
       ∀ (b' : Prop), PropRel sig ι n (fun m _ => levelRel sig ι m) v b' → (b ↔ b')
-  | .data h _ _ hv _ _ _ hS, _, h' => by
+  | .data h _ hl hv _ _ _ hE hv₀ _ hS _ hb hm, _, h' => by
     cases h' with
-    | data h' _ _ hv' _ _ _ hS' =>
+    | data h' _ _ hv' _ _ _ hE' hv₀' _ hS' _ hb' hm' =>
       subst hv
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hv'
-      exact DataType.blockTruth_congr (fun B T hT c hc => TelRel.congr hd ih (hS B T hT c hc) _ _ _
-        (hS' B T hT c hc) fun _ => Nest.rel₃_refl (fun _ _ _ => .rfl) _) _
+      exact DataType.blockTruth_iff hE.isPer hE'.isPer hm hm' hb hb'
+        (fun X hX hX' T hT c hc A hA hA' ts us => by
+          obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hA
+          exact TelRel.congr hd ih (hS X hX T hT c hc ls' hl' as' hA) _ _ _
+            (hS' X hX' T hT c hc ls' hl' as' hA') (fun _ => Nest.rel₃_refl (fun _ _ _ _ => .rfl) _)
+            ts us)
+        hv₀ hv₀'
     | codata h' _ _ hv' => subst hv; exact (hd.inst_data_codata h h' hv').elim
     | equalityUniv | equalityProp => cases hv
-  | .codata h _ _ hv _ _ _ hS, _, h' => by
+  | .codata h _ hl hv _ _ _ hE hv₀ _ hS _ hb hm, _, h' => by
     cases h' with
     | data h' _ _ hv' => subst hv; exact (hd.inst_data_codata h' h hv'.symm).elim
-    | codata h' _ _ hv' _ _ _ hS' =>
+    | codata h' _ _ hv' _ _ _ hE' hv₀' _ hS' _ hb' hm' =>
       subst hv
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hv'
-      exact CodataType.blockTruth_congr (fun B T hT => DesRel.congr hd ih (hS B T hT) _ _ _
-        (hS' B T hT) fun _ => Option.rel_refl (fun _ _ _ => .rfl) _) _
+      exact CodataType.blockTruth_iff hE.isPer hE'.isPer hm hm' hb hb'
+        (fun X hX hX' T hT A hA hA' o₁ o₂ => by
+          obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hA
+          exact DesRel.congr hd ih (hS X hX T hT ls' hl' as' hA) _ _ _
+            (hS' X hX' T hT ls' hl' as' hA') (fun _ => Option.rel_refl (fun _ _ _ _ => .rfl) _)
+            o₁ o₂)
+        hv₀ hv₀'
     | equalityUniv | equalityProp => cases hv
   -- The truth `R.computed sig ι t u` of the case is a pattern of its index only once `R` is named:
   -- the application of an unnamed relation is not one.
@@ -1211,7 +1579,7 @@ theorem NestRel.mono {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig
     NestRel sig ι n (fun m _ => levelRel sig ι m) s₁ τ₁ A F₁ →
       ∀ (s₂ : Quality) (τ₂ : Nest NestLeaf) (F₂ : TermRel),
         NestRel sig ι n (fun m _ => levelRel sig ι m) s₂ τ₂ A F₂ →
-        Nest.Rel (fun x y => ∀ t u, x.2 t u → y.2 t u) τ₁ τ₂ →
+        Nest.Rel (fun x y => ∀ A t u, x A t u → y A t u) τ₁ τ₂ →
         ∀ t u, F₁ t u → F₂ t u
   | .plain hA hF, _, _, _, h', hR => by
     cases hR
@@ -1221,11 +1589,11 @@ theorem NestRel.mono {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig
       have hFF := FieldRel.unique hd ih hF _ _ hF'
       have hFp := FieldRel.isPer hd ih hF
       exact fun t u h => (hFF t u).1 h
-  | .direct _ _, _, _, _, h', hR => by
+  | .direct (Y := Y) _, _, _, _, h', hR => by
     cases hR with
     | direct hr =>
       cases h' with
-      | direct _ _ => exact hr
+      | direct _ => exact hr _
   | .codata h _ _ hA _ hκ _ _ _ hS, _, _, _, h', hR => by
     cases hR with
     | inst hνs =>
@@ -1260,7 +1628,7 @@ theorem NestRel.symm_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd : 
     NestRel sig ι n (fun m _ => levelRel sig ι m) s₁ τ₁ A F₁ →
       ∀ (s₂ : Quality) (τ₂ : Nest NestLeaf) (F₂ : TermRel),
         NestRel sig ι n (fun m _ => levelRel sig ι m) s₂ τ₂ A F₂ →
-        Nest.Rel (fun x y => ∀ t u, x.2 t u → y.2 u t) τ₁ τ₂ →
+        Nest.Rel (fun x y => ∀ A t u, x A t u → y A u t) τ₁ τ₂ →
         ∀ t u, F₁ t u → F₂ u t
   | .plain hA hF, _, _, _, h', hR => by
     cases hR
@@ -1270,11 +1638,11 @@ theorem NestRel.symm_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd : 
       have hFF := FieldRel.unique hd ih hF _ _ hF'
       have hFp := FieldRel.isPer hd ih hF
       exact fun t u h => (hFF u t).1 (hFp.symm h)
-  | .direct _ _, _, _, _, h', hR => by
+  | .direct (Y := Y) _, _, _, _, h', hR => by
     cases hR with
     | direct hr =>
       cases h' with
-      | direct _ _ => exact hr
+      | direct _ => exact hr _
   | .codata h _ _ hA _ hκ _ _ _ hS, _, _, _, h', hR => by
     cases hR with
     | inst hνs =>
@@ -1309,7 +1677,7 @@ theorem NestRel.congr {sig : Signature} {ι : Interpretation} {n : Nat} (hd : si
     NestRel sig ι n (fun m _ => levelRel sig ι m) s₁ τ₁ A F₁ →
       ∀ (s₂ : Quality) (τ₂ : Nest NestLeaf) (F₂ : TermRel),
         NestRel sig ι n (fun m _ => levelRel sig ι m) s₂ τ₂ A F₂ →
-        Nest.Rel (fun x y => ∀ t u, x.2 t u ↔ y.2 t u) τ₁ τ₂ →
+        Nest.Rel (fun x y => ∀ A t u, x A t u ↔ y A t u) τ₁ τ₂ →
         ∀ t u, F₁ t u ↔ F₂ t u
   | .plain hA hF, _, _, _, h', hR => by
     cases hR
@@ -1319,11 +1687,11 @@ theorem NestRel.congr {sig : Signature} {ι : Interpretation} {n : Nat} (hd : si
       have hFF := FieldRel.unique hd ih hF _ _ hF'
       have hFp := FieldRel.isPer hd ih hF
       exact hFF
-  | .direct _ _, _, _, _, h', hR => by
+  | .direct (Y := Y) _, _, _, _, h', hR => by
     cases hR with
     | direct hr =>
       cases h' with
-      | direct _ _ => exact hr
+      | direct _ => exact hr _
   | .codata h _ _ hA _ hκ _ _ _ hS, _, _, _, h', hR => by
     cases hR with
     | inst hνs =>
@@ -1361,7 +1729,8 @@ theorem NestRel.trans_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd :
         NestRel sig ι n (fun m _ => levelRel sig ι m) s₂ τ₂ A F₂ →
       ∀ (s₃ : Quality) (τ₃ : Nest NestLeaf) (F₃ : TermRel),
         NestRel sig ι n (fun m _ => levelRel sig ι m) s₃ τ₃ A F₃ →
-        Nest.Rel₃ (fun x y z => (∀ t u w, x.2 t u → y.2 u w → z.2 t w) ∧ ∀ t u, x.2 t u → z.2 t u)
+        Nest.Rel₃
+          (fun x y z => (∀ A t u w, x A t u → y A u w → z A t w) ∧ ∀ A t u, x A t u → z A t u)
           τ₁ τ₂ τ₃ →
         ∀ t u w, F₁ t u → F₂ u w → F₃ t w
   | .plain hA hF, _, _, _, h', _, _, _, h'', hR => by
@@ -1376,13 +1745,13 @@ theorem NestRel.trans_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd :
         have hFF'' := FieldRel.unique hd ih hF _ _ hF''
         have hFp := FieldRel.isPer hd ih hF
         exact fun t u w h₁ h₂ => (hFF'' t w).1 (hFp.trans h₁ ((hFF' u w).2 h₂))
-  | .direct _ _, _, _, _, h', _, _, _, h'', hR => by
+  | .direct (Y := Y) _, _, _, _, h', _, _, _, h'', hR => by
     cases hR with
     | direct hr =>
       cases h' with
-      | direct _ _ =>
+      | direct _ =>
         cases h'' with
-        | direct _ _ => exact hr.1
+        | direct _ => exact hr.1 _
   | .codata h _ _ hA _ hκ _ _ _ hS, _, _, _, h', _, _, _, h'', hR => by
     cases hR with
     | inst hνs =>
@@ -1430,7 +1799,7 @@ theorem NestDesRel.mono {sig : Signature} {ι : Interpretation} {n : Nat} (hd : 
     NestDesRel sig ι n (fun m _ => levelRel sig ι m) s₁ @ν₁ ds @θ S₁ →
       ∀ (s₂ : Quality) (ν₂ : Nesting NestLeaf Γ) (S₂ : ObsRel),
         NestDesRel sig ι n (fun m _ => levelRel sig ι m) s₂ @ν₂ ds @θ S₂ →
-        Nesting.Rel (fun x y => ∀ t u, x.2 t u → y.2 t u) @ν₁ @ν₂ →
+        Nesting.Rel (fun x y => ∀ A t u, x A t u → y A t u) @ν₁ @ν₂ →
         ∀ o₁ o₂, S₁ o₁ o₂ → S₂ o₁ o₂
   | .nil, _, _, _, h', _ => by cases h'; exact fun _ _ _ => trivial
   | .cons (ps := ps) (B := B) (SΘ := SΘ) hν hΘ F hF _ hBresp _ hG _ _, _, _, _, h', hR => by
@@ -1482,7 +1851,7 @@ theorem NestDesRel.symm_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd
     NestDesRel sig ι n (fun m _ => levelRel sig ι m) s₁ @ν₁ ds @θ S₁ →
       ∀ (s₂ : Quality) (ν₂ : Nesting NestLeaf Γ) (S₂ : ObsRel),
         NestDesRel sig ι n (fun m _ => levelRel sig ι m) s₂ @ν₂ ds @θ S₂ →
-        Nesting.Rel (fun x y => ∀ t u, x.2 t u → y.2 u t) @ν₁ @ν₂ →
+        Nesting.Rel (fun x y => ∀ A t u, x A t u → y A u t) @ν₁ @ν₂ →
         ∀ o₁ o₂, S₁ o₁ o₂ → S₂ o₂ o₁
   | .nil, _, _, _, h', _ => by cases h'; exact fun _ _ _ => trivial
   | .cons (ps := ps) (B := B) (SΘ := SΘ) hν hΘ F hF _ hBresp _ hG _ _, _, _, _, h', hR => by
@@ -1538,7 +1907,7 @@ theorem NestDesRel.congr {sig : Signature} {ι : Interpretation} {n : Nat} (hd :
     NestDesRel sig ι n (fun m _ => levelRel sig ι m) s₁ @ν₁ ds @θ S₁ →
       ∀ (s₂ : Quality) (ν₂ : Nesting NestLeaf Γ) (S₂ : ObsRel),
         NestDesRel sig ι n (fun m _ => levelRel sig ι m) s₂ @ν₂ ds @θ S₂ →
-        Nesting.Rel (fun x y => ∀ t u, x.2 t u ↔ y.2 t u) @ν₁ @ν₂ →
+        Nesting.Rel (fun x y => ∀ A t u, x A t u ↔ y A t u) @ν₁ @ν₂ →
         ∀ o₁ o₂, S₁ o₁ o₂ ↔ S₂ o₁ o₂
   | .nil, _, _, _, h', _ => by cases h'; exact fun _ _ => .rfl
   | .cons (ps := ps) (B := B) (SΘ := SΘ) hν hΘ F hF _ hBresp _ hG _ _, _, _, _, h', hR => by
@@ -1590,7 +1959,7 @@ theorem NestDesRel.trans_of {sig : Signature} {ι : Interpretation} {n : Nat} (h
       ∀ (s₃ : Quality) (ν₃ : Nesting NestLeaf Γ) (S₃ : ObsRel),
         NestDesRel sig ι n (fun m _ => levelRel sig ι m) s₃ @ν₃ ds @θ S₃ →
         Nesting.Rel₃
-          (fun x y z => (∀ t u w, x.2 t u → y.2 u w → z.2 t w) ∧ ∀ t u, x.2 t u → z.2 t u)
+          (fun x y z => (∀ A t u w, x A t u → y A u w → z A t w) ∧ ∀ A t u, x A t u → z A t u)
           @ν₁ @ν₂ @ν₃ →
         ∀ o₁ o₂ o₃, S₁ o₁ o₂ → S₂ o₂ o₃ → S₃ o₁ o₃
   | .nil, _, _, _, h', _, _, _, h'', _ => by
@@ -1661,13 +2030,13 @@ end
 
 theorem TelRel.isPer {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s : Quality}
-    {rs : Nat → Nest NestLeaf} (hrs : ∀ i, Nest.All (fun x => IsPer x.2) (rs i))
+    {rs : Nat → Nest NestLeaf} (hrs : ∀ i, Nest.All (fun x => ∀ A, IsPer (x A)) (rs i))
     {ps : List Parameter} {Θ : Telescope 0 [] ps} {S : FieldsRel}
     (h : TelRel sig ι n (fun m _ => levelRel sig ι m) s rs Θ S) : IsPer S where
   symm h' := TelRel.symm_of hd ih h _ _ _ h
-    (fun i => Nest.All.rel₃ (fun _ hx _ _ => hx.symm) (hrs i)) _ _ h'
+    (fun i => Nest.All.rel₃ (fun _ hx A _ _ => (hx A).symm) (hrs i)) _ _ h'
   trans h₁ h₂ := TelRel.trans_of hd ih h _ _ _ h _ _ _ h
-    (fun i => Nest.All.rel₃ (fun _ hx => ⟨fun _ _ _ => hx.trans, fun _ _ h => h⟩) (hrs i))
+    (fun i => Nest.All.rel₃ (fun _ hx => ⟨fun A _ _ _ => (hx A).trans, fun _ _ _ h => h⟩) (hrs i))
     _ _ _ h₁ h₂
 
 theorem TelRel.unique {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
@@ -1676,7 +2045,7 @@ theorem TelRel.unique {sig : Signature} {ι : Interpretation} {n : Nat} (hd : si
     {S : FieldsRel} (h : TelRel sig ι n (fun m _ => levelRel sig ι m) s rs Θ S) (s' : Quality)
     (S' : FieldsRel) (h' : TelRel sig ι n (fun m _ => levelRel sig ι m) s' rs Θ S') :
     ∀ ts us, S ts us ↔ S' ts us :=
-  TelRel.congr hd ih h _ _ _ h' fun _ => Nest.rel₃_refl (fun _ _ _ => .rfl) _
+  TelRel.congr hd ih h _ _ _ h' fun _ => Nest.rel₃_refl (fun _ _ _ _ => .rfl) _
 
 theorem AbstractionRel.unique_of_agree {sig : Signature} {ι : Interpretation} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {ps : List Parameter}
@@ -1708,74 +2077,41 @@ theorem AbstractionRel.unique_of_fieldRel {sig : Signature} {ι : Interpretation
 
 theorem DesRel.isPer {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s : Quality}
-    {rs : Nat → Option TermRel} (hrs : ∀ i x, rs i = some x → IsPer x) {Γ : Scope}
+    {rs : Nat → Option NestLeaf} (hrs : ∀ i x, rs i = some x → ∀ A, IsPer (x A)) {Γ : Scope}
     {ns : List Name} {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ} {S : ObsRel}
     (h : DesRel sig ι n (fun m _ => levelRel sig ι m) s rs ds @θ S) : IsPer S where
   symm h' := DesRel.symm_of hd ih h _ _ _ h (fun i => by
     match hi : rs i with
     | none => exact .none
-    | some x => exact .some fun _ _ => (hrs i x hi).symm) _ _ h'
+    | some x => exact .some fun A _ _ => (hrs i x hi A).symm) _ _ h'
   trans h₁ h₂ := DesRel.trans_of hd ih h _ _ _ h _ _ _ h (fun i => by
     match hi : rs i with
     | none => exact .inl ⟨rfl, rfl, rfl⟩
-    | some x => exact .inr ⟨x, x, x, rfl, rfl, rfl, fun _ _ _ => (hrs i x hi).trans⟩) _ _ _ h₁ h₂
+    | some x => exact .inr ⟨x, x, x, rfl, rfl, rfl, fun A _ _ _ => (hrs i x hi A).trans⟩)
+    _ _ _ h₁ h₂
 
 theorem DesRel.unique {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
-    (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s : Quality} {rs : Nat → Option TermRel}
+    (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s : Quality} {rs : Nat → Option NestLeaf}
     {Γ : Scope} {ns : List Name} {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ} {S : ObsRel}
     (h : DesRel sig ι n (fun m _ => levelRel sig ι m) s rs ds @θ S) (s' : Quality) (S' : ObsRel)
     (h' : DesRel sig ι n (fun m _ => levelRel sig ι m) s' rs ds @θ S') :
     ∀ o₁ o₂, S o₁ o₂ ↔ S' o₁ o₂ :=
-  DesRel.congr hd ih h _ _ _ h' fun _ => Option.rel_refl (fun _ _ _ => .rfl) _
-
-theorem DesRel.mono {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
-    (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s₁ : Quality} {rs₁ : Nat → Option TermRel}
-    {Γ : Scope} {ns : List Name} {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ} {S₁ : ObsRel} :
-    DesRel sig ι n (fun m _ => levelRel sig ι m) s₁ rs₁ ds @θ S₁ →
-      ∀ (s₂ : Quality) (rs₂ : Nat → Option TermRel) (S₂ : ObsRel),
-        DesRel sig ι n (fun m _ => levelRel sig ι m) s₂ rs₂ ds @θ S₂ →
-        (∀ i, Option.Rel (fun x y => ∀ t u, x t u → y t u) (rs₁ i) (rs₂ i)) →
-        ∀ o₁ o₂, S₁ o₁ o₂ → S₂ o₁ o₂
-  | .nil, _, _, _, h', _ => by cases h'; exact fun _ _ _ => trivial
-  | .cons (ps := ps) (SΘ := SΘ) hΘ F hB hF _ hBresp _ hG _ hrs _, _, _, _, h', hR => by
-    have hSΘp := TelRel.isPer hd ih (fun _ => .plain) hΘ
-    have hEp := AbstractionRel.isPer hSΘp
-      (fun ts hts => have ⟨_, hv⟩ := hB ts hts; FieldRel.isPer hd ih (hF ts hts _ hv)) hBresp
-    cases h' with
-    | cons hΘ' F' _ hF' _ _ _ hG' _ _ =>
-      have hEE := AbstractionRel.unique_of_fieldRel hd ih hΘ hB hF hΘ' hF'
-      exact fun o₁ o₂ ⟨h₁, h₂⟩ =>
-        have hf := hEp.left h₁
-        ⟨(hEE _ _).1 h₁, DesRel.mono hd ih (hG _ hf) _ _ _ (hG' _ ((hEE _ _).1 hf))
-          (fun i => hR (i + 1)) _ _ h₂⟩
-    | recursive hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
-  | .recursive hrs hΘ _ hG, _, _, _, h', hR => by
-    cases h' with
-    | cons _ _ _ _ _ _ _ _ _ hrs' => have h0 := hR 0; rw [hrs, hrs'] at h0; cases h0
-    | recursive hrs' hΘ' _ hG' =>
-      have h0 := hR 0
-      rw [hrs, hrs'] at h0
-      cases h0 with
-      | some hr =>
-        have hSS := TelRel.unique hd ih hΘ _ _ hΘ'
-        exact fun o₁ o₂ ⟨h₁, h₂⟩ => ⟨fun ts us hts => hr _ _ (h₁ ts us ((hSS _ _).2 hts)),
-          DesRel.mono hd ih (hG (.sort ⟨.type, .zero⟩)) _ _ _ (hG' (.sort ⟨.type, .zero⟩))
-            (fun i => hR (i + 1)) _ _ h₂⟩
+  DesRel.congr hd ih h _ _ _ h' fun _ => Option.rel_refl (fun _ _ _ _ => .rfl) _
 
 theorem NestRel.isPer {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s : Quality} {τ : Nest NestLeaf}
-    (hτ : Nest.All (fun x => IsPer x.2) τ) {A : Term 0 []} {F : TermRel}
+    (hτ : Nest.All (fun x => ∀ A, IsPer (x A)) τ) {A : Term 0 []} {F : TermRel}
     (h : NestRel sig ι n (fun m _ => levelRel sig ι m) s τ A F) : IsPer F where
-  symm h' := NestRel.symm_of hd ih h _ _ _ h (hτ.rel₃ fun _ hx _ _ => hx.symm) _ _ h'
+  symm h' := NestRel.symm_of hd ih h _ _ _ h (hτ.rel₃ fun _ hx A _ _ => (hx A).symm) _ _ h'
   trans h₁ h₂ := NestRel.trans_of hd ih h _ _ _ h _ _ _ h
-    (hτ.rel₃ fun _ hx => ⟨fun _ _ _ => hx.trans, fun _ _ h => h⟩) _ _ _ h₁ h₂
+    (hτ.rel₃ fun _ hx => ⟨fun A _ _ _ => (hx A).trans, fun _ _ _ h => h⟩) _ _ _ h₁ h₂
 
 theorem NestRel.unique {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s : Quality} {τ : Nest NestLeaf}
     {A : Term 0 []} {F : TermRel}
     (h : NestRel sig ι n (fun m _ => levelRel sig ι m) s τ A F) (s' : Quality) (F' : TermRel)
     (h' : NestRel sig ι n (fun m _ => levelRel sig ι m) s' τ A F') : ∀ t u, F t u ↔ F' t u :=
-  NestRel.congr hd ih h _ _ _ h' (Nest.rel₃_refl (fun _ _ _ => .rfl) τ)
+  NestRel.congr hd ih h _ _ _ h' (Nest.rel₃_refl (fun _ _ _ _ => .rfl) τ)
 
 /-- The equality of the terms of the types `A t̄` at the arguments `t̄` of a telescope, by the graph
 of a sort, indexed by the terms of the arguments. -/
@@ -1828,13 +2164,14 @@ theorem AbstractionRel.unique_of_nestRel {sig : Signature} {ι : Interpretation}
 
 theorem NestDesRel.isPer {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s : Quality} {Γ : Scope}
-    {ν : Nesting NestLeaf Γ} (hν : Nesting.All (fun x => IsPer x.2) @ν) {ns : List Name}
+    {ν : Nesting NestLeaf Γ} (hν : Nesting.All (fun x => ∀ A, IsPer (x A)) @ν) {ns : List Name}
     {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ} {S : ObsRel}
     (h : NestDesRel sig ι n (fun m _ => levelRel sig ι m) s @ν ds @θ S) : IsPer S where
   symm h' := NestDesRel.symm_of hd ih h _ _ _ h
-    (fun e x => Nest.All.rel₃ (fun _ hx _ _ => hx.symm) (hν e x)) _ _ h'
+    (fun e x => Nest.All.rel₃ (fun _ hx A _ _ => (hx A).symm) (hν e x)) _ _ h'
   trans h₁ h₂ := NestDesRel.trans_of hd ih h _ _ _ h _ _ _ h
-    (fun e x => Nest.All.rel₃ (fun _ hx => ⟨fun _ _ _ => hx.trans, fun _ _ h => h⟩) (hν e x))
+    (fun e x =>
+      Nest.All.rel₃ (fun _ hx => ⟨fun A _ _ _ => (hx A).trans, fun _ _ _ h => h⟩) (hν e x))
     _ _ _ h₁ h₂
 
 theorem NestDesRel.unique {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
@@ -1844,34 +2181,59 @@ theorem NestDesRel.unique {sig : Signature} {ι : Interpretation} {n : Nat} (hd 
     (s' : Quality) (S' : ObsRel)
     (h' : NestDesRel sig ι n (fun m _ => levelRel sig ι m) s' @ν ds @θ S') :
     ∀ o₁ o₂, S o₁ o₂ ↔ S' o₁ o₂ :=
-  NestDesRel.congr hd ih h _ _ _ h' fun _ x => Nest.rel₃_refl (fun _ _ _ => .rfl) (ν x)
+  NestDesRel.congr hd ih h _ _ _ h' fun _ x => Nest.rel₃_refl (fun _ _ _ _ => .rfl) (ν x)
 
-/-- The premise of the properties of `(eq_μ)` and `(true_μ)`, for the relations and the truths
-alike. -/
-theorem TelRel.block_mono {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
-    (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {j g k : Nat} {Δ : Scope} {α : Type}
-    {Ts : List (DataType j g k Δ)} {s : Quality}
-    {rec : Constructor j g k Δ → Nat → Nest Name}
-    {Θ : Constructor j g k Δ → (ps : List Parameter) × Telescope 0 [] ps}
-    {F : α → Name → NestLeaf} {S : α → Constructor j g k Δ → FieldsRel}
-    (hS : ∀ X, ∀ T ∈ Ts, ∀ c ∈ T.constructors, TelRel sig ι n (fun m _ => levelRel sig ι m) s
-      (fun i => (rec c i).map (F X)) (Θ c).2 (S X c))
-    (X Y : α) (hXY : ∀ D t u, (F X D).2 t u → (F Y D).2 t u) (T : DataType j g k Δ)
-    (hT : T ∈ Ts) (c : Constructor j g k Δ) (hc : c ∈ T.constructors) (ts us : Terms 0 []) :
-    S X c ts us → S Y c ts us :=
-  TelRel.mono hd ih (hS X T hT c hc) _ _ _ (hS Y T hT c hc)
-    (fun _ => Nest.map_rel₃ (fun D => hXY D) _) ts us
-
+/-- The monotonicity premise of `(ty_D)` and `(ty_DΩ)`, from their telescopes, for the relations and
+the truths alike, whose leaves `leaf X D` grow with the family `X`. -/
 theorem DataType.BlockMono.of_telRel {sig : Signature} {ι : Interpretation} {n : Nat}
-    (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {j g k : Nat} {Δ : Scope}
-    {Ts : List (DataType j g k Δ)} {s : Quality} {rec : Constructor j g k Δ → Nat → Nest Name}
-    {Θ : Constructor j g k Δ → (ps : List Parameter) × Telescope 0 [] ps} {inst : Name → Term 0 []}
-    {S : (Name → TermRel) → Constructor j g k Δ → FieldsRel}
-    (hS : ∀ X, ∀ T ∈ Ts, ∀ c ∈ T.constructors, TelRel sig ι n (fun m _ => levelRel sig ι m) s
-      (fun i => (rec c i).map fun D => (inst D, (X D).computed sig ι)) (Θ c).2 (S X c)) :
-    DataType.BlockMono Ts S := fun X Y hXY =>
-  TelRel.block_mono hd ih (F := fun X D => (inst D, (X D).computed sig ι)) hS X Y
-    fun D _ _ => TermRel.computed_mono (hXY D)
+    (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {decl : TypeDeclaration}
+    {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
+    {hqp : Instance.AsMany decl.sorts decl.grades qs ps} (hl : ls.length = decl.levels)
+    {E : IndexRel (Term 0 [])} (hE : decl.IndexData qs ls ps E) {s : Quality} {α : Type}
+    {leaf : Family (Term 0 []) α → Name → NestLeaf}
+    (hleaf : ∀ X Y : Family (Term 0 []) α, (∀ D b a, X D b a → Y D b a) →
+      ∀ D A t u, leaf X D A t u → leaf Y D A t u)
+    {S : Family (Term 0 []) α → Constructor decl.sorts decl.grades decl.levels decl.scope →
+      Term 0 [] → FieldsRel}
+    (hS : ∀ X : Family (Term 0 []) α, X.Respects E → ∀ T' ∈ decl.dataTypes,
+      ∀ c ∈ T'.constructors, ∀ (ls' : List (Level 0)) (hl' : ls'.length = decl.levels)
+        (as' : InstanceArgs 0 [] decl.scope),
+      E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
+      TelRel sig ι n (fun m _ => levelRel sig ι m) s
+        (fun i => ((c.fields hqp.inst).nestAt decl.names i).map (leaf X))
+        (c.fieldsAt hqp.inst (ls'.getFin hl') as') (S X c (.inst T'.name qs ls' ps as')))
+    (hr : DataType.BlockRestricts decl.dataTypes E S) : DataType.BlockMono decl.dataTypes E S :=
+  DataType.BlockMono.of_restrict hE.isPer hr fun X Y hX hY hXY T hT c hc A hA ts us hs => by
+    obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hA
+    exact TelRel.mono hd ih (hS X hX T hT c hc ls' hl' as' hA) _ _ _
+      (hS Y hY T hT c hc ls' hl' as' hA) (fun _ => Nest.map_rel₃ (hleaf X Y hXY) _) ts us hs
+
+/-- The monotonicity premise of `(ty_d)` and `(ty_dΩ)`, from their destructors, for the relations
+and the truths alike, whose leaves `leaf X D` grow with the family `X`. -/
+theorem CodataType.BlockMono.of_desRel {sig : Signature} {ι : Interpretation} {n : Nat}
+    (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {decl : TypeDeclaration}
+    {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
+    {hqp : Instance.AsMany decl.sorts decl.grades qs ps} (hl : ls.length = decl.levels)
+    {E : IndexRel (Term 0 [])} (hE : decl.IndexData qs ls ps E) {s : Quality} {α : Type}
+    {leaf : Family (Term 0 []) α → Name → NestLeaf}
+    (hleaf : ∀ X Y : Family (Term 0 []) α, (∀ D b a, X D b a → Y D b a) →
+      ∀ D A t u, leaf X D A t u → leaf Y D A t u)
+    {S : Family (Term 0 []) α → CodataType decl.sorts decl.grades decl.levels decl.scope →
+      Term 0 [] → ObsRel}
+    (hS : ∀ X : Family (Term 0 []) α, X.Respects E → ∀ T' ∈ decl.codataTypes,
+      ∀ (ls' : List (Level 0)) (hl' : ls'.length = decl.levels)
+        (as' : InstanceArgs 0 [] decl.scope),
+      E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
+      DesRel sig ι n (fun m _ => levelRel sig ι m) s
+        (fun i => ((T'.body hqp.inst).recursionAt decl.names i).map (leaf X))
+        ((T'.body hqp.inst).substLevels (ls'.getFin hl')) as'.toSubst
+        (S X T' (.inst T'.name qs ls' ps as')))
+    (hr : CodataType.BlockRestricts decl.codataTypes E S) :
+    CodataType.BlockMono decl.codataTypes E S :=
+  CodataType.BlockMono.of_restrict hE.isPer hr fun X Y hX hY hXY T hT A hA o₁ o₂ hs => by
+    obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hA
+    exact DesRel.mono hd ih (hS X hX T hT ls' hl' as' hA) _ _ _
+      (hS Y hY T hT ls' hl' as' hA) (fun _ => Option.rel_map (hleaf X Y hXY) _) o₁ o₂ hs
 
 /-! ### Level of the Types of the Universes
 

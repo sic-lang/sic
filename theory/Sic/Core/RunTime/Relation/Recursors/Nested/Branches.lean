@@ -50,12 +50,14 @@ The variables of the arguments of a built branch, as terms, are renamed, used an
 variables are, and evaluate to the addresses that the environment binds them to. -/
 
 theorem Targets.rename_ofVars {n n' : Nat} (α : TargetRen n' n) :
-    {c : Nat} → (πs ϱs : Fin c → Multiplicity) → (xs : Fin c → Fin n) →
-      (Targets.ofVars πs ϱs xs).rename α = Targets.ofVars πs ϱs (α ∘ xs)
-  | 0, _, _, _ => rfl
-  | _ + 1, πs, ϱs, xs => by
-    simp only [Targets.ofVars, Targets.rename, Targets.rename_ofVars α]
-    split <;> rfl
+    {c : Nat} → (πs ϱs : Fin c → Multiplicity) → (xs : Fin c → Fin n) → (ys : Fin c → Fin n') →
+      (∀ k, α (xs k) = some (ys k)) →
+      (Targets.ofVars πs ϱs xs).rename α = Targets.ofVars πs ϱs ys
+  | 0, _, _, _, _, _ => rfl
+  | _ + 1, πs, ϱs, xs, ys, h => by
+    simp only [Targets.ofVars, Targets.rename,
+      Targets.rename_ofVars α _ _ _ (fun k => ys k.succ) fun k => h k.succ]
+    split <;> simp only [Target.rename, h]
 
 theorem Targets.multiplicities_ofVars {n : Nat} :
     {c : Nat} → (πs ϱs : Fin c → Multiplicity) → (xs : Fin c → Fin n) →

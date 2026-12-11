@@ -57,37 +57,7 @@ theorem DataType.runCtorRel_mono {j g k : Nat} {Δ : Scope} {sig : Signature} {I
   fun ⟨c, hc, i, ts, as, hv, hi, ha, hs⟩ =>
     ⟨c, hc, i, ts, as, hv, hi, hH.getElem? ha, h c hc ts as hs⟩
 
-/-! ## Least Fixed Points of the Data Types
 
-When the relations of the fields of the constructors of a block grow with those of the recursive
-fields, the relation of the block folds and unfolds as a fixed point of its constructors. -/
-
-/-- The relations of run time `J Q c` of the fields of the constructors `c` of the data types `Ts`
-grow with the relations `Q` of the recursive fields. -/
-def DataType.RunBlockMono {j g k : Nat} {Δ : Scope} (Ts : List (DataType j g k Δ))
-    (J : (Name → RunRel) → Constructor j g k Δ → RunFieldsRel) : Prop :=
-  ∀ Q Q' : Name → RunRel, (∀ D H v a, Q D H v a → Q' D H v a) → ∀ T ∈ Ts,
-    ∀ c ∈ T.constructors, ∀ H ts as, J Q c H ts as → J Q' c H ts as
-
-theorem DataType.runBlockRel_fold {j g k : Nat} {Δ : Scope} {sig : Signature} {I : Instance j g}
-    {Ts : List (DataType j g k Δ)} {S : (Name → RunRel) → Constructor j g k Δ → RunFieldsRel}
-    (hmono : DataType.RunBlockMono Ts S)
-    {T : DataType j g k Δ} (hT : T ∈ Ts) {H : Heap} {v : Term 0 []} {a : Nat}
-    (h : T.runCtorRel sig I T.name (S (DataType.runBlockRel sig I Ts S)) H v a) :
-    DataType.runBlockRel sig I Ts S T.name H v a :=
-  fun X hX => hX T hT H v a (DataType.runCtorRel_mono (List.prefix_refl H)
-    (fun c hc ts as => hmono _ X (fun _ _ _ _ h => h X hX) T hT c hc H ts as) h)
-
-theorem DataType.runBlockRel_unfold {j g k : Nat} {Δ : Scope} {sig : Signature} {I : Instance j g}
-    {Ts : List (DataType j g k Δ)} {S : (Name → RunRel) → Constructor j g k Δ → RunFieldsRel}
-    (hmono : DataType.RunBlockMono Ts S)
-    {D : Name} {H : Heap} {v : Term 0 []} {a : Nat} (h : DataType.runBlockRel sig I Ts S D H v a) :
-    ∃ T ∈ Ts, T.name = D ∧ T.runCtorRel sig I T.name (S (DataType.runBlockRel sig I Ts S)) H v a :=
-  h (fun D H v a => ∃ T ∈ Ts, T.name = D ∧
-      T.runCtorRel sig I T.name (S (DataType.runBlockRel sig I Ts S)) H v a)
-    fun T hT H _ _ hc => ⟨T, hT, rfl, DataType.runCtorRel_mono (List.prefix_refl H)
-      (fun c hc' ts as => hmono _ _ (fun _ _ _ _ ⟨_, hT', hD, hr⟩ =>
-        hD ▸ DataType.runBlockRel_fold hmono hT' hr) T hT c hc' H ts as) hc⟩
 
 /-! ## Monotonicity in the Heap
 
@@ -104,12 +74,13 @@ reflexive: the extension itself for the monotonicity, and the equality of the he
 of the relation with those of the positions. -/
 
 theorem RunDesRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
-    (hd : sig.Distinct) {H H' : Heap} (hH : H.Extends H') {D : Name} {rs₁ : Nat → Option RunRel}
+    (hd : sig.Distinct) {H H' : Heap} (hH : H.Extends H') {D : Name}
+    {rs₁ : Nat → Option RunNestLeaf}
     {Γ : Scope} {ns : List Name} {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ} {S₁ : RunObsRel} :
     RunDesRel sig ι P n (fun m _ => levelRel sig ι m) D rs₁ ds @θ S₁ →
-      ∀ (rs₂ : Nat → Option RunRel) (S₂ : RunObsRel),
+      ∀ (rs₂ : Nat → Option RunNestLeaf) (S₂ : RunObsRel),
         RunDesRel sig ι P n (fun m _ => levelRel sig ι m) D rs₂ ds @θ S₂ →
-        (∀ i, Option.Rel (fun x y => ∀ H t a, x H t a → y H t a) (rs₁ i) (rs₂ i)) →
+        (∀ i, Option.Rel (fun x y => ∀ B H t a, x B H t a → y B H t a) (rs₁ i) (rs₂ i)) →
         ∀ o a, S₁ H o a → S₂ H' o a
   | .nil, _, _, h', _ => by cases h'; exact fun _ _ _ => trivial
   | .cons (ps := ps) (ψ := ψ) (ς := ς) (SΘ := SΘ) (i := i) hi hΘ hRΘ F R hB hF hR
@@ -129,12 +100,12 @@ theorem RunDesRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n 
           RunDesRel.mono hd hH (hG _ h₁) _ _ (hG' _ ((hEE _ _).1 h₁)) (fun i => hRs (i + 1)) o a
             h₃⟩
     | recursive _ hrs' => have h0 := hRs 0; rw [hrs, hrs'] at h0; cases h0
-  | .recursive hi hrs hRΘ _ hG, _, _, h', hRs => by
+  | .recursive hi hrs hRΘ _ hR _ hG, _, _, h', hRs => by
     have ih : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P) :=
       levelRel_run_unique_lt hd _
     cases h' with
     | cons _ _ _ _ _ _ _ _ _ _ hrs' => have h0 := hRs 0; rw [hrs, hrs'] at h0; cases h0
-    | recursive hi' hrs' hRΘ' _ hG' =>
+    | recursive hi' hrs' hRΘ' _ hR' _ hG' =>
       obtain rfl := Option.some.inj (hi.symm.trans hi')
       have h0 := hRs 0
       rw [hrs, hrs'] at h0
@@ -145,7 +116,7 @@ theorem RunDesRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n 
         exact fun o a ⟨h₁, h₂⟩ =>
           ⟨fun hp H'' hH'' ts bs hts ϖ =>
             have ⟨w, H''', R, he, hw⟩ := h₁ hp H'' (hH.trans hH'') ts bs ((hRΘΘ _ _ _).2 hts) ϖ
-            ⟨w, H''', R, he, hr _ _ _ hw⟩,
+            ⟨w, H''', R, he, (hR' ts _ _ _).2 (hr _ _ _ _ ((hR ts _ _ _).1 hw))⟩,
             RunDesRel.mono hd hH (hG (.sort ⟨.type, .zero⟩)) _ _ (hG' (.sort ⟨.type, .zero⟩))
               (fun i => hRs (i + 1)) o a h₂⟩
 termination_by structural h _ _ _ _ => h
@@ -158,32 +129,44 @@ theorem RunUnivRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n
     {R : RunRel} : RunUnivRel sig ι P n (fun m _ => levelRel sig ι m) v R → R.Monotone
   | .univ _ _ => fun _ {_ _} _ => trivial
   | .prop _ _ => fun _ {_ _} _ => trivial
-  | .data (decl := decl) _ _ _ _ _ _ S hS => fun hH {_ _} h => by
+  | .data (decl := decl) _ hqp hl _ _ _ E hE _ S hS hr _ hm => fun hH {_ _} h => by
     have hstep : ∀ (K : Heap → Heap → Prop), (∀ {H H' : Heap}, K H H' → H.Extends H') →
-        (∀ H, K H H) → ∀ (X Y : Name → RunRel),
-          (∀ D H H', K H H' → ∀ t a, X D H t a → Y D H' t a) → ∀ T ∈ decl.dataTypes,
-            ∀ c ∈ T.constructors, ∀ H H', K H H' → ∀ ts as, S X c H ts as → S Y c H' ts as :=
-      fun K hK hKr X Y hXY T hT c hc =>
-        RunTelRel.mono hd ih hK hKr (hS X T hT c hc) _ _ (hS Y T hT c hc)
-          (fun _ => Nest.map_rel₃
-            (fun D' H H' hH _ _ => RunRel.computed_mono (hXY D' H H' hH)) _)
-    have hmono : DataType.RunBlockMono decl.dataTypes S :=
-      fun X Y hXY T hT c hc H =>
-        hstep Eq (fun e => e ▸ List.prefix_refl _) (fun _ => rfl) X Y
-          (fun D H _ e t a => e ▸ hXY D H t a) T hT c hc H H rfl
-    exact h (fun (D : Name) (H : Heap) (t : Term 0 []) (a : Nat) =>
-        ∀ H', H.Extends H' → DataType.runBlockRel sig _ decl.dataTypes S D H' t a)
-      (fun T hT H t a hc H' hH' => DataType.runBlockRel_fold hmono hT
-        (DataType.runCtorRel_mono hH' (fun c hc ts as => hstep Heap.Extends id List.prefix_refl
-          _ _ (fun _ _ H₂ hH₂ _ _ h => h H₂ hH₂) T hT c hc H H' hH' ts as) hc)) _ hH
-  | .codata (decl := decl) _ _ _ _ _ _ S hS => fun hH {_ _} ⟨X, hX, hx⟩ =>
-    ⟨fun (D : Name) (H' : Heap) (t : Term 0 []) (a : Nat) => ∃ H : Heap, H.Extends H' ∧ X D H t a,
-      fun T hT H' t a ⟨H, hH, hx⟩ => runCorecRel_mono
-        (RunDesRel.mono hd hH (hS X T hT) _ _ (hS _ T hT)
-          (fun _ => Option.rel_map (fun _ H'' _ _ =>
-            RunRel.computed_mono fun _ _ h => ⟨H'', List.prefix_refl H'', h⟩) _))
-        (hX T hT H t a hx),
-      _, hH, hx⟩
+        (∀ H, K H H) → ∀ (X Y : RunBlockFamily), X.Respects E → Y.Respects E →
+          (∀ D B, E D B B → ∀ H H', K H H' → ∀ t a, X D B (H, t, a) → Y D B (H', t, a)) →
+          ∀ T ∈ decl.dataTypes, ∀ c ∈ T.constructors, ∀ A, E T.name A A →
+            ∀ H H', K H H' → ∀ ts as, S X c A H ts as → S Y c A H' ts as := by
+      intro K hK hKr X Y hX hY hXY T hT c hc A hA H H' hHK ts as hs
+      obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hA
+      have hX' := hX.restrict hE.isPer
+      have hY' := hY.restrict hE.isPer
+      refine (hr Y hY T hT c hc _ hA H' ts as).2 (RunTelRel.mono hd ih hK hKr
+        (hS _ hX' T hT c hc ls' hl' as' hA) _ _ (hS _ hY' T hT c hc ls' hl' as' hA)
+        (fun _ => Nest.map_rel₃ (fun D' _ H₁ H₂ hH₁ _ _ h B hB' => RunRel.computed_mono
+          (fun v a ⟨hB, hx⟩ => ⟨hB, hXY D' B hB H₁ H₂ hH₁ v a hx⟩) (h B hB')) _)
+        H H' hHK ts as ((hr X hX T hT c hc _ hA H ts as).1 hs))
+    let X : RunBlockFamily := fun D B x => ∀ H', x.1.Extends H' →
+      DataType.runBlockRel sig hqp.inst decl.dataTypes E S D B H' x.2.1 x.2.2
+    have hX : X.Respects E := fun D B B' hB x => forall_congr' fun H' => imp_congr_right fun _ =>
+      Family.lfp_respects D B B' hB (H', x.2.1, x.2.2)
+    exact Family.lfp_least hX (fun D B hB x ⟨T, hT, hD, hc⟩ H' hH' =>
+      Family.lfp_closed hm D B hB (H', x.2.1, x.2.2) ⟨T, hT, hD, DataType.runCtorRel_mono hH'
+        (fun c hc ts as => hstep Heap.Extends id List.prefix_refl X _ hX Family.lfp_respects
+          (fun _ _ _ H₁ H₂ hH₁ _ _ h => h H₂ hH₁) T hT c hc B (hD ▸ hB) x.1 H' hH' ts as) hc⟩)
+      h _ hH
+  | .codata (decl := decl) _ _ hl _ _ _ E hE _ S hS _ _ hm => fun hH {_ _} h => by
+    let Y : RunBlockFamily := fun D B x =>
+      ∃ H, H.Extends x.1 ∧ CodataType.runBlockRel decl.codataTypes E S D B H x.2.1 x.2.2
+    have hY : Y.Respects E := fun D B B' hB x => exists_congr fun H => and_congr_right fun _ =>
+      Family.gfp_respects D B B' hB (H, x.2.1, x.2.2)
+    refine Family.gfp_greatest hY (fun D B hB x ⟨H₀, hH₀, hx⟩ => ?_) ⟨_, hH, h⟩
+    obtain ⟨T, hT, hD, hc⟩ := Family.gfp_consistent hm D B hB (H₀, x.2.1, x.2.2) hx
+    subst hD
+    obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hB
+    exact ⟨T, hT, rfl, runCorecRel_mono
+      (RunDesRel.mono hd hH₀ (hS _ Family.gfp_respects T hT ls' hl' as' hB) _ _
+        (hS Y hY T hT ls' hl' as' hB)
+        (fun _ => Option.rel_map (fun _ _ H'' _ _ hg B hB =>
+          RunRel.computed_mono (fun _ _ h => ⟨H'', List.prefix_refl H'', h⟩) (hg B hB)) _)) hc⟩
 termination_by structural h => h
 
 theorem RunTelRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
@@ -194,7 +177,7 @@ theorem RunTelRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n 
     RunTelRel sig ι P n (fun m _ => levelRel sig ι m) rs₁ Θ S₁ →
       ∀ (rs₂ : Nat → Nest RunNestLeaf) (S₂ : RunFieldsRel),
         RunTelRel sig ι P n (fun m _ => levelRel sig ι m) rs₂ Θ S₂ →
-        (∀ i, Nest.Rel (fun x y => ∀ H H', K H H' → ∀ t a, x.2 H t a → y.2 H' t a)
+        (∀ i, Nest.Rel (fun x y => ∀ B H H', K H H' → ∀ t a, x B H t a → y B H' t a)
           (rs₁ i) (rs₂ i)) →
         ∀ H H', K H H' → ∀ ts as, S₁ H ts as → S₂ H' ts as
   | .nil, _, _, h', _ => by
@@ -240,7 +223,7 @@ theorem RunNestRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n
     RunNestRel sig ι P n (fun m _ => levelRel sig ι m) τ₁ A R₁ →
       ∀ (τ₂ : Nest RunNestLeaf) (R₂ : RunRel),
         RunNestRel sig ι P n (fun m _ => levelRel sig ι m) τ₂ A R₂ →
-        Nest.Rel (fun x y => ∀ H H', K H H' → ∀ t a, x.2 H t a → y.2 H' t a) τ₁ τ₂ →
+        Nest.Rel (fun x y => ∀ B H H', K H H' → ∀ t a, x B H t a → y B H' t a) τ₁ τ₂ →
         ∀ H H', K H H' → ∀ t a, R₁ H t a → R₂ H' t a
   | .plain hA hR, _, _, h', hτ => by
     cases hτ
@@ -250,11 +233,11 @@ theorem RunNestRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n
       have hRR := RunFieldRel.congr hd (levelRel_isPer_lt hd _)
         (levelRel_run_unique_lt hd _) hR _ hR'
       exact fun _ H' hH t a h => (hRR H' t a).1 (RunFieldRel.mono hd ih hR (hK hH) h)
-  | .direct _, _, _, h', hτ => by
+  | .direct (Y := Y), _, _, h', hτ => by
     cases hτ with
     | direct hr =>
       cases h' with
-      | direct _ => exact hr
+      | direct => exact hr _
   | .codata h _ _ hA hκ _ _ _ hS, _, _, h', hτ => by
     cases hτ with
     | inst hνs =>
@@ -287,7 +270,7 @@ theorem RunNestDesRel.mono {sig : Signature} {ι : Interpretation} {P : Program}
     RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D @ν₁ ds @θ S₁ →
       ∀ (ν₂ : Nesting RunNestLeaf Γ) (S₂ : RunObsRel),
         RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D @ν₂ ds @θ S₂ →
-        Nesting.Rel (fun x y => ∀ H H', K H H' → ∀ t a, x.2 H t a → y.2 H' t a) @ν₁ @ν₂ →
+        Nesting.Rel (fun x y => ∀ B H H', K H H' → ∀ t a, x B H t a → y B H' t a) @ν₁ @ν₂ →
         ∀ H H', K H H' → ∀ o a, S₁ H o a → S₂ H' o a
   | .nil, _, _, h', _ => by cases h'; exact fun _ _ _ _ _ _ => trivial
   | .cons (ps := ps) (B := B) (ψ := ψ) (ς := ς) (SΘ := SΘ) (i := i) hi hν hΘ hRΘ F R hF hR _ hG _
@@ -333,36 +316,7 @@ termination_by structural h _ _ _ _ => h
 
 end
 
-/-- The premise of `DataType.runBlockRel_fold` and `DataType.runBlockRel_unfold`, the properties of
-`(®_μ)`. -/
-theorem RunTelRel.block_mono {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
-    (hd : sig.Distinct) (ih : ∀ m, m < n → RunLevelRel.Monotone ((levelRel sig ι m).run P))
-    {j g k : Nat} {Δ : Scope} {α : Type} {Ts : List (DataType j g k Δ)}
-    {rec : Constructor j g k Δ → Nat → Nest Name}
-    {Θ : Constructor j g k Δ → (ps : List Parameter) × Telescope 0 [] ps}
-    {F : α → Name → RunNestLeaf} {S : α → Constructor j g k Δ → RunFieldsRel}
-    (hS : ∀ X, ∀ T ∈ Ts, ∀ c ∈ T.constructors, RunTelRel sig ι P n (fun m _ => levelRel sig ι m)
-      (fun i => (rec c i).map (F X)) (Θ c).2 (S X c))
-    (X Y : α) (hXY : ∀ D H t a, (F X D).2 H t a → (F Y D).2 H t a) (T : DataType j g k Δ)
-    (hT : T ∈ Ts) (c : Constructor j g k Δ) (hc : c ∈ T.constructors) (H : Heap)
-    (ts : Terms 0 []) (as : List Nat) :
-    S X c H ts as → S Y c H ts as :=
-  RunTelRel.mono hd ih (K := Eq) (fun e => e ▸ List.prefix_refl _) (fun _ => rfl)
-    (hS X T hT c hc) _ _ (hS Y T hT c hc)
-    (fun _ => Nest.map_rel₃ (fun D H _ e _ _ => e ▸ hXY D H _ _) _) H H rfl ts as
 
-theorem DataType.RunBlockMono.of_runTelRel {sig : Signature} {ι : Interpretation} {P : Program}
-    {n : Nat} (hd : sig.Distinct)
-    (ih : ∀ m, m < n → RunLevelRel.Monotone ((levelRel sig ι m).run P))
-    {j g k : Nat} {Δ : Scope} {Ts : List (DataType j g k Δ)}
-    {rec : Constructor j g k Δ → Nat → Nest Name}
-    {Θ : Constructor j g k Δ → (ps : List Parameter) × Telescope 0 [] ps} {inst : Name → Term 0 []}
-    {S : (Name → RunRel) → Constructor j g k Δ → RunFieldsRel}
-    (hS : ∀ X, ∀ T ∈ Ts, ∀ c ∈ T.constructors, RunTelRel sig ι P n (fun m _ => levelRel sig ι m)
-      (fun i => (rec c i).map fun D => (inst D, (X D).computed sig ι)) (Θ c).2 (S X c)) :
-    DataType.RunBlockMono Ts S := fun X Y hXY =>
-  RunTelRel.block_mono hd ih (F := fun X D => (inst D, (X D).computed sig ι)) hS X Y
-    fun D H _ _ => RunRel.computed_mono (hXY D H)
 
 theorem levelRel_run_mono {sig : Signature} {ι : Interpretation} {P : Program}
     (hd : sig.Distinct) (n : Nat) : RunLevelRel.Monotone ((levelRel sig ι n).run P) :=
@@ -384,17 +338,18 @@ the relations of its positions are, the relation `K` being the extension of the 
 
 theorem RunNestRel.monotone {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → RunLevelRel.Monotone ((levelRel sig ι m).run P))
-    {τ : Nest RunNestLeaf} (hτ : Nest.All (fun x => x.2.Monotone) τ) {A : Term 0 []} {R : RunRel}
+    {τ : Nest RunNestLeaf} (hτ : Nest.All (fun Y => ∀ B, (Y B).Monotone) τ) {A : Term 0 []}
+    {R : RunRel}
     (h : RunNestRel sig ι P n (fun m _ => levelRel sig ι m) τ A R) : R.Monotone :=
   fun {_ _} hH {_ _} hr => RunNestRel.mono hd ih (K := Heap.Extends) id List.prefix_refl h _ _ h
-    (hτ.rel₃ fun _ hx => by intro _ _ hH _ _ h; exact hx hH h) _ _ hH _ _ hr
+    (hτ.rel₃ fun _ hx => by intro B _ _ hH _ _ h; exact hx B hH h) _ _ hH _ _ hr
 
 /-- The monotonicity in the heap of the relations of run time that `rt(U_n)[λ]` gives.
 RFC: `\mathsf{ext}_{\circledR\lambda}` -/
 theorem levelRel_runNest_mono {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     {τ : Nest RunNestLeaf} {A : Term 0 []} {R : RunRel} (hd : sig.Distinct)
     (h : RunNestRel sig ι P n (fun m _ => levelRel sig ι m) τ A R)
-    (hτ : Nest.All (fun x => x.2.Monotone) τ) : R.Monotone :=
+    (hτ : Nest.All (fun Y => ∀ B, (Y B).Monotone) τ) : R.Monotone :=
   RunNestRel.monotone hd (levelRel_run_mono_lt hd _) hτ h
 
 /-! ## Monotonicity of the Relation of Run Time

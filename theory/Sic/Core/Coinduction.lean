@@ -185,13 +185,32 @@ def castRen (cb : CoindBranch k Γ n) :
     Ren (cb.scope.extend 1) ((Γ.extend 3).extend (1 + cb.arity)) :=
   fun x => Ren.lift cb.ren (Ren.extendAdd 1 cb.arity x)
 
-/-- `A_j'[x₁.(T_j.d_ji)(z̄₁) / x₁, x₂.(T_j.d_ji)(z̄₂) / x₂]`: the type of the branch of a recursive
-destructor, the relation `A` of the type of its result at the observations `o₁` and `o₂` of the two
-terms. -/
-def relAt (cb : CoindBranch k Γ n) (A : Term k (Γ.extend 2))
+/-- `A_j'[b̄ / w̄, x₁.(T_j.d_ji)(z̄₁) / x₁, x₂.(T_j.d_ji)(z̄₂) / x₂]`: the type of the branch of a
+recursive destructor, the relation `A` of the type of its result, over the scope `Δ` that `ρ`
+embeds, at the arguments `b̄` that vary of the result and at the observations `o₁` and `o₂` of the
+two terms. -/
+def relAt {Δ : Scope} {ps : List Parameter} (cb : CoindBranch k Γ n) (ρ : Ren Γ Δ)
+    (A : Term k ((Δ.extend ps.length).extend 2)) (bs : Args k ((Γ.extend 2).extend n) ps)
     (o₁ o₂ : Term k ((Γ.extend 2).extend n)) : Term k cb.scope :=
-  ((A.rename (Ren.liftN 2 cb.outer)).subst₀
-    (Subst₀.liftN 1 (Subst₀.single (o₁.rename cb.emb₁)))).subst₀ (Subst₀.single (o₂.rename cb.emb₂))
+  (A.rename (Ren.liftN 2 (Ren.liftN ps.length (fun x => cb.outer (ρ x))))).relationAt
+    (bs.rename cb.emb₂) (o₁.rename cb.emb₁) (o₂.rename cb.emb₂)
+
+/-- `A_j'[b̄ / w̄, transp(s_l, B_1ji, B_2ji, x. x : s_l, y_B, x₁.(T_j.d_ji)(z̄₁)) / x₁,
+x₂.(T_j.d_ji)(z̄₂) / x₂]`: the type of the branch of a recursive destructor whose results `B₁` and
+`B₂` at the two terms, types of the sort `κ = s_l`, differ, in the context extended by `y_B`, the
+relation `A` of the type of its result, over the scope `Δ` that `ρ` embeds, at the arguments `b̄`
+that vary of the result at the second term, at the observation `o₁` of the first term, cast along
+`y_B`, and at the observation `o₂` of the second. -/
+def castRel {Δ : Scope} {ps : List Parameter} (cb : CoindBranch k Γ n) (κ : Universe k)
+    (ρ : Ren Γ Δ) (A : Term k ((Δ.extend ps.length).extend 2))
+    (bs : Args k ((Γ.extend 2).extend n) ps) (B₁ B₂ o₁ o₂ : Term k ((Γ.extend 2).extend n)) :
+    Term k (cb.scope.extend 1) :=
+  (A.rename (Ren.liftN 2 (Ren.liftN ps.length (fun x => Ren.weaken (cb.outer (ρ x)))))).relationAt
+    ((bs.rename cb.emb₂).rename Ren.weaken)
+    (.transp (.sort κ) ((B₁.rename cb.emb₁).rename Ren.weaken)
+      ((B₂.rename cb.emb₂).rename Ren.weaken) (.var₀ .zero) κ (.var₀ .zero)
+      ((o₁.rename cb.emb₁).rename Ren.weaken))
+    ((o₂.rename cb.emb₂).rename Ren.weaken)
 
 end CoindBranch
 

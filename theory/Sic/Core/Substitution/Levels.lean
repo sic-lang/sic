@@ -98,10 +98,11 @@ theorem Term.substLevels_rename {k' : Nat} {Γ Δ : Scope} (ls' : Fin k → Leve
     rw [Term.rename, Term.substLevels, Term.substLevels, Term.rename,
       Term.substLevels_rename ls' α A, Term.substLevels_rename ls' α B,
       Term.substLevels_rename ls' (Ren.liftN 1 α) t, Term.substLevels_rename ls' (Ren.liftN 1 α) u]
-  | .coind D qs ls ps as t₁ t₂ As t gs => by
+  | .coind D qs ls ps as t₁ t₂ nv As t gs => by
     rw [Term.rename, Term.substLevels, Term.substLevels, Term.rename,
       InstanceArgs.substLevels_rename ls' α as, Term.substLevels_rename ls' α t₁,
-      Term.substLevels_rename ls' α t₂, Terms.substLevels_rename ls' (Ren.liftN 2 α) As,
+      Term.substLevels_rename ls' α t₂,
+        Terms.substLevels_rename ls' (Ren.liftN 2 (Ren.liftN nv α)) As,
       Term.substLevels_rename ls' α t, DestructorBranches.substLevels_rename ls' α gs]
 
 theorem Args.substLevels_rename {k' : Nat} {Γ Δ : Scope} {a : List Parameter}
@@ -140,7 +141,7 @@ theorem Branches.substLevels_rename {k' : Nat} {Γ Δ : Scope} (ls' : Fin k → 
     (α : Ren Γ Δ) :
     (us : Branches k Δ) → (us.rename α).substLevels ls' = (us.substLevels ls').rename α
   | .nil => rfl
-  | .cons n m es u us => by
+  | .cons v n m es u us => by
     rw [Branches.rename, Branches.substLevels, Branches.substLevels, Branches.rename,
       Branches.substLevels_rename ls' α us, Term.substLevels_rename]
 
@@ -262,11 +263,12 @@ theorem Term.substLevels_subst₀_of {k' : Nat} {Γ Δ : Scope} {ls' : Fin k →
       Term.substLevels_subst₀_of h A, Term.substLevels_subst₀_of h B,
       Term.substLevels_subst₀_of (Subst₀.liftN_substLevels_of _ h) t,
       Term.substLevels_subst₀_of (Subst₀.liftN_substLevels_of _ h) u]
-  | .coind D qs ls ps as t₁ t₂ As t gs => by
+  | .coind D qs ls ps as t₁ t₂ nv As t gs => by
     rw [Term.subst₀, Term.substLevels, Term.substLevels, Term.subst₀,
       InstanceArgs.substLevels_subst₀_of h as, Term.substLevels_subst₀_of h t₁,
       Term.substLevels_subst₀_of h t₂,
-      Terms.substLevels_subst₀_of (Subst₀.liftN_substLevels_of _ h) As,
+      Terms.substLevels_subst₀_of
+        (Subst₀.liftN_substLevels_of _ (Subst₀.liftN_substLevels_of _ h)) As,
       Term.substLevels_subst₀_of h t, DestructorBranches.substLevels_subst₀_of h gs]
 
 theorem Args.substLevels_subst₀_of {k' : Nat} {Γ Δ : Scope} {a : List Parameter}
@@ -306,18 +308,20 @@ theorem Motives.substLevels_subst₀_of {k' : Nat} {Γ Δ : Scope} {ls' : Fin k 
   | .cons n C Cs => by
     rw [Motives.subst₀, Motives.substLevels, Motives.substLevels,
       Motives.subst₀, Motives.substLevels_subst₀_of h Cs,
-      Term.substLevels_subst₀_of (Subst₀.liftN_substLevels_of _ h) C]
+      Term.substLevels_subst₀_of
+        (Subst₀.liftN_substLevels_of _ (Subst₀.liftN_substLevels_of _ h)) C]
 
 theorem Branches.substLevels_subst₀_of {k' : Nat} {Γ Δ : Scope} {ls' : Fin k → Level k'}
     {σ : Subst₀ k Γ Δ} {σ' : Subst₀ k' Γ Δ}
     (h : ∀ {a} (x : Var Δ a), (σ x).substLevels ls' = σ' x) :
     (us : Branches k Δ) → (us.subst₀ σ).substLevels ls' = (us.substLevels ls').subst₀ σ'
   | .nil => rfl
-  | .cons n m es u us => by
+  | .cons v n m es u us => by
     rw [Branches.subst₀, Branches.substLevels, Branches.substLevels,
       Branches.subst₀, Branches.substLevels_subst₀_of h us,
       Term.substLevels_subst₀_of
-        (Subst₀.liftN_substLevels_of _ (Subst₀.liftN_substLevels_of _ h)) u]
+        (Subst₀.liftN_substLevels_of _
+          (Subst₀.liftN_substLevels_of _ (Subst₀.liftN_substLevels_of _ h))) u]
 
 /-- The instantiation of the level variables of a telescope commutes with the substitutions of the
 first order.
@@ -385,6 +389,82 @@ theorem Term.substLevels_instantiate {k' : Nat} {Γ : Scope} (ls' : Fin k → Le
       (σ := Subst₀.single t) (σ' := Subst₀.single (t.substLevels ls'))
       fun x => by cases x <;> rfl) B
 
+/-- The motive of a recursor, at the arguments that vary and at a term, commutes with a
+substitution of the levels. -/
+theorem Term.motiveAt_substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Level k')
+    {ps : List Parameter} (C : Term k ((Γ.extend ps.length).extend 1)) (bs : Args k Γ ps)
+    (t : Term k Γ) :
+    (C.motiveAt bs t).substLevels ls' =
+      (C.substLevels ls').motiveAt (bs.substLevels ls') (t.substLevels ls') := by
+  let p₀ : Parameter := ⟨Grade.one, Grade.one⟩
+  show (Term.instantiate (Term.instantiate (ps := [p₀]) C
+      (.cons (t.rename (Ren.weakenN ps.length)) .nil)) bs).substLevels ls' =
+    Term.instantiate (Term.instantiate (ps := [p₀]) (C.substLevels ls')
+      (.cons ((t.substLevels ls').rename (Ren.weakenN ps.length)) .nil)) (bs.substLevels ls')
+  rw [Term.substLevels_instantiate, Term.substLevels_instantiate]
+  simp only [Args.substLevels, Term.substLevels_rename]
+
+/-- The relation of a coinduction, at the arguments that vary and at two terms, commutes with a
+substitution of the levels. -/
+theorem Term.relationAt_substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Level k')
+    {ps : List Parameter} (A : Term k ((Γ.extend ps.length).extend 2)) (bs : Args k Γ ps)
+    (t₁ t₂ : Term k Γ) :
+    (A.relationAt bs t₁ t₂).substLevels ls' =
+      (A.substLevels ls').relationAt (bs.substLevels ls') (t₁.substLevels ls')
+        (t₂.substLevels ls') := by
+  let p₀ : Parameter := ⟨Grade.one, Grade.one⟩
+  show (Term.instantiate (Term.instantiate (ps := [p₀, p₀]) A
+      (.cons (t₁.rename (Ren.weakenN ps.length))
+        (.cons (t₂.rename (Ren.weakenN ps.length)) .nil))) bs).substLevels ls' =
+    Term.instantiate (Term.instantiate (ps := [p₀, p₀]) (A.substLevels ls')
+      (.cons ((t₁.substLevels ls').rename (Ren.weakenN ps.length))
+        (.cons ((t₂.substLevels ls').rename (Ren.weakenN ps.length)) .nil))) (bs.substLevels ls')
+  rw [Term.substLevels_instantiate, Term.substLevels_instantiate]
+  simp only [Args.substLevels, Term.substLevels_rename]
+
+/-- `Θ[t̄ / x̄][l̄' / l̄] = Θ[l̄' / l̄][t̄[l̄' / l̄] / x̄]`, for a telescope over `n` new variables
+at as many terms. -/
+theorem Telescope.instantiateTerms_substLevels {k' : Nat} {Γ : Scope} {ps : List Parameter}
+    (ls' : Fin k → Level k') :
+    {n : Nat} → (Θ : Telescope k (Γ.extend n) ps) → (ts : Terms k Γ) →
+      (Θ.substLevels ls').instantiateTerms (ts.substLevels ls') =
+        (Θ.instantiateTerms ts).map (·.substLevels ls')
+  | 0, _, .nil => rfl
+  | 0, _, .cons _ _ => rfl
+  | _ + 1, _, .nil => rfl
+  | n + 1, Θ, .cons t ts => by
+    show Telescope.instantiateTerms ((Θ.substLevels ls').subst₀
+        (Subst₀.liftN n (Subst₀.single (t.substLevels ls')))) (ts.substLevels ls') = _
+    erw [← Telescope.substLevels_subst₀_of (Subst₀.liftN_substLevels_of n (ls' := ls')
+      (σ := Subst₀.single t) (σ' := Subst₀.single (t.substLevels ls'))
+      fun x => by cases x <;> rfl) Θ]
+    exact Telescope.instantiateTerms_substLevels ls' _ ts
+
+/-- The arguments that vary of the arguments of an instance, followed by the terms `t̄`, commute
+with the instantiation of the levels. -/
+theorem InstanceArgs.varyingTerms_substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Level k') :
+    {Ξ : Scope} → (n : Nat) → (as : InstanceArgs k Γ Ξ) → (ts : Terms k Γ) →
+      (as.substLevels ls').varyingTerms n (ts.substLevels ls') =
+        (as.varyingTerms n ts).substLevels ls'
+  | _, 0, .nil, _ => rfl
+  | _, 0, .snoc _ _, _ => rfl
+  | _, _ + 1, .nil, _ => rfl
+  | _, n + 1, .snoc (e := .var) as B, ts =>
+    InstanceArgs.varyingTerms_substLevels ls' n as (.cons B ts)
+  | _, _ + 1, .snoc (e := .secondOrder _ _) _ _, _ => rfl
+
+/-- The arguments that vary of a term commute with the instantiation of the levels, which keeps its
+form. -/
+theorem Term.varyingTerms_substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Level k') (n : Nat) :
+    (T : Term k Γ) → (T.substLevels ls').varyingTerms n = (T.varyingTerms n).substLevels ls'
+  | .inst _ _ _ _ as => InstanceArgs.varyingTerms_substLevels ls' n as .nil
+  | .var .. | .sort .. | .const .. | .ctor .. | .recursor .. | .obs .. | .corec .. | .equality ..
+  | .refl .. | .transp .. | .propExt .. | .coind .. => rfl
+
+theorem Term.IsInst.substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Level k') :
+    {T : Term k Γ} → T.IsInst → (T.substLevels ls').IsInst
+  | .inst .., _ => trivial
+
 theorem Universe.substLevels_substLevels {k' k'' : Nat} (ls₁ : Fin k → Level k')
     (ls₂ : Fin k' → Level k'') (κ : Universe k) :
     (κ.substLevels ls₁).substLevels ls₂ = κ.substLevels fun i => (ls₁ i).subst ls₂ := by
@@ -441,7 +521,7 @@ theorem Term.substLevels_substLevels {k' k'' : Nat} {Γ : Scope} (ls₁ : Fin k 
     simp only [Term.substLevels, Level.subst_subst, Term.substLevels_substLevels ls₁ ls₂ A,
       Term.substLevels_substLevels ls₁ ls₂ B, Term.substLevels_substLevels ls₁ ls₂ t,
       Term.substLevels_substLevels ls₁ ls₂ u]
-  | .coind D qs ls ps as t₁ t₂ As t gs => by
+  | .coind D qs ls ps as t₁ t₂ nv As t gs => by
     simp only [Term.substLevels, List.map_map, Function.comp_def, Level.subst_subst,
       InstanceArgs.substLevels_substLevels ls₁ ls₂ as, Term.substLevels_substLevels ls₁ ls₂ t₁,
       Term.substLevels_substLevels ls₁ ls₂ t₂, Terms.substLevels_substLevels ls₁ ls₂ As,
@@ -489,7 +569,7 @@ theorem Branches.substLevels_substLevels {k' k'' : Nat} {Γ : Scope} (ls₁ : Fi
     (us : Branches k Γ) →
       (us.substLevels ls₁).substLevels ls₂ = us.substLevels fun i => (ls₁ i).subst ls₂
   | .nil => rfl
-  | .cons n m es u us => by
+  | .cons v n m es u us => by
     rw [Branches.substLevels, Branches.substLevels, Branches.substLevels,
       Branches.substLevels_substLevels ls₁ ls₂ us, Term.substLevels_substLevels ls₁ ls₂ u]
 
@@ -582,7 +662,7 @@ theorem Term.substLevels_var {Γ : Scope} : (t : Term k Γ) → t.substLevels Le
   | .propExt l A B t u => by
     rw [Term.substLevels, Level.subst_var, Term.substLevels_var A, Term.substLevels_var B,
       Term.substLevels_var t, Term.substLevels_var u]
-  | .coind D qs ls ps as t₁ t₂ As t gs => by
+  | .coind D qs ls ps as t₁ t₂ nv As t gs => by
     rw [Term.substLevels, Level.map_subst_var, InstanceArgs.substLevels_var as,
       Term.substLevels_var t₁, Term.substLevels_var t₂, Terms.substLevels_var As,
       Term.substLevels_var t, DestructorBranches.substLevels_var gs]
@@ -609,7 +689,7 @@ theorem Motives.substLevels_var {Γ : Scope} : (Cs : Motives k Γ) → Cs.substL
 
 theorem Branches.substLevels_var {Γ : Scope} : (us : Branches k Γ) → us.substLevels Level.var = us
   | .nil => rfl
-  | .cons n m es u us => by
+  | .cons v n m es u us => by
     rw [Branches.substLevels, Term.substLevels_var u, Branches.substLevels_var us]
 
 /-- Replacing the level variables of a telescope by themselves keeps the telescope. -/
@@ -790,11 +870,11 @@ theorem Term.substLevels_subst_of {k' : Nat} {Γ Δ : Scope} {ls' : Fin k → Le
     rw [Term.subst, Term.substLevels, Term.substLevels, Term.subst, Term.substLevels_subst_of h A,
       Term.substLevels_subst_of h B, Term.substLevels_subst_of (Subst.liftN_substLevels_of _ h) t,
       Term.substLevels_subst_of (Subst.liftN_substLevels_of _ h) u]
-  | .coind D qs ls ps as t₁ t₂ As t gs => by
+  | .coind D qs ls ps as t₁ t₂ nv As t gs => by
     rw [Term.subst, Term.substLevels, Term.substLevels, Term.subst,
       InstanceArgs.substLevels_subst_of h as, Term.substLevels_subst_of h t₁,
       Term.substLevels_subst_of h t₂,
-      Terms.substLevels_subst_of (Subst.liftN_substLevels_of _ h) As,
+      Terms.substLevels_subst_of (Subst.liftN_substLevels_of _ (Subst.liftN_substLevels_of _ h)) As,
       Term.substLevels_subst_of h t, DestructorBranches.substLevels_subst_of h gs]
 
 theorem Args.substLevels_subst_of {k' : Nat} {Γ Δ : Scope} {a : List Parameter}
@@ -834,17 +914,19 @@ theorem Motives.substLevels_subst_of {k' : Nat} {Γ Δ : Scope} {ls' : Fin k →
   | .cons n C Cs => by
     rw [Motives.subst, Motives.substLevels, Motives.substLevels,
       Motives.subst, Motives.substLevels_subst_of h Cs,
-      Term.substLevels_subst_of (Subst.liftN_substLevels_of _ h) C]
+      Term.substLevels_subst_of (Subst.liftN_substLevels_of _ (Subst.liftN_substLevels_of _ h)) C]
 
 theorem Branches.substLevels_subst_of {k' : Nat} {Γ Δ : Scope} {ls' : Fin k → Level k'}
     {θ : Subst k Γ Δ} {θ' : Subst k' Γ Δ}
     (h : ∀ {a} (x : Var Δ a), (θ x).substLevels ls' = θ' x) :
     (us : Branches k Δ) → (us.subst θ).substLevels ls' = (us.substLevels ls').subst θ'
   | .nil => rfl
-  | .cons n m es u us => by
+  | .cons v n m es u us => by
     rw [Branches.subst, Branches.substLevels, Branches.substLevels,
       Branches.subst, Branches.substLevels_subst_of h us,
-      Term.substLevels_subst_of (Subst.liftN_substLevels_of _ (Subst.liftN_substLevels_of _ h)) u]
+      Term.substLevels_subst_of
+        (Subst.liftN_substLevels_of _
+          (Subst.liftN_substLevels_of _ (Subst.liftN_substLevels_of _ h))) u]
 
 /-- The instantiation of the level variables of a telescope commutes with the substitutions of the
 second order.
@@ -1032,5 +1114,20 @@ theorem Context.SecondOrderIn.substLevels {k k' : Nat} (ls' : Fin k → Level k'
   | .succSecondOrder h => by
     rw [Telescope.substLevels_rename, Term.substLevels_rename]
     exact .succSecondOrder (h.substLevels ls')
+
+/-- A term whose levels instantiated give an instance is an instance of the same type, at the same
+qualities and grades, whose levels and arguments instantiated give those of the instance. -/
+theorem Term.eq_inst_of_substLevels {k' : Nat} {Γ Δ : Scope} {ls' : Fin k → Level k'}
+    {D : Name} {qs : List Quality} {ls : List (Level k')} {ps : List Grade}
+    {as : InstanceArgs k' Γ Δ} :
+    {t : Term k Γ} → t.substLevels ls' = .inst D qs ls ps as →
+      ∃ (ls₀ : List (Level k)) (as₀ : InstanceArgs k Γ Δ), t = .inst D qs ls₀ ps as₀ ∧
+        ls = ls₀.map (Level.subst ls') ∧ as = as₀.substLevels ls' := by
+  intro t h
+  cases t <;> simp only [Term.substLevels, reduceCtorEq] at h
+  case inst D₀ qs₀ ls₀ ps₀ as₀ =>
+    injection h with _ hΔ hD hq hl hp has
+    subst hΔ hD hq hp hl
+    exact ⟨ls₀, as₀, rfl, rfl, (eq_of_heq has).symm⟩
 
 end Sic.Core

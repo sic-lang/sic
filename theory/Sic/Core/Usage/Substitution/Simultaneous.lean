@@ -248,7 +248,8 @@ where
     | .ctor h hc hqp hts, hb, hθ => by
       rw [Term.ctor_subst]
       exact .ctor h hc hqp (usageArgs hts hb hθ)
-    | .recursor (m := m) (decl := decl) (Cs := Cs) (us := us) (δs := δs) (gs := gs) h hqp hl hC
+    | .recursor (m := m) (r := r) (decl := decl) (Cs := Cs) (us := us) (δs := δs)
+      (gs := gs) h hqp hl hC
         ht hul hus hR hu hg hχ hδm hr hprop, hb, hθ => by
       rw [GradeVector.subst_add, GradeVector.subst_smul]
       refine .recursor (δs := fun i => (δs i).subst Ψ) (gs := gs) h hqp hl ?_
@@ -256,7 +257,8 @@ where
         (by simp only [Branches.grades_subst]; exact hg) ?_ ?_ hr hprop
       · intro j n C hC'
         obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_subst_inv _ hC'
-        have ih := usage (hC j n C₀ hC₀) (Mode.Bounds.zero _ _) (Subst.Uses.liftN _ hθ)
+        have ih := usage (hC j n C₀ hC₀) (Mode.Bounds.zero _ _)
+          (Subst.Uses.liftN 1 (Subst.Uses.liftN n hθ))
         rw [GradeVector.subst_zero] at ih
         exact ih
       · intro i j T' con hi
@@ -264,18 +266,23 @@ where
         exact ⟨_, Branches.get_subst _ hu'⟩
       · intro i j T' con hi
         obtain ⟨R, hR'⟩ := hR i j T' con hi
+        rw [← InstanceArgs.boundVarying_subst]
         exact ⟨_, Constructor.ResultTypes.subst hR'
-          (Lifting.ofMotives_substitutes θ _ _ _ _ _ _ _ _)⟩
+          (TypeDeclaration.motivesLifting_substitutes θ decl _ _ _ _ _ _ _ _ _)⟩
       · intro i j T' con u hi hu'
         obtain ⟨u₀, hu₀, rfl⟩ := Branches.get_subst_inv _ hu'
-        have hb' := (((Mode.Bounds.branch (hχ i j T' con hi) hb.add_right).extendGrades
+        have hb' := ((((Mode.Bounds.branch (hχ i j T' con hi) hb.add_right).extendParams
+          (r := m.grade * r) decl.varyingParams).extendGrades
           (g := gs i) (con.params hqp.inst)).extendResults
           (e := Telescope.resultGrades ((con.fields hqp.inst).nest decl.names)
             ((us.grades i).map (m.grade * ·)))
           ((con.fields hqp.inst).nest decl.names) (con.params hqp.inst))
-        have ih := usage (hu i j T' con u₀ hi hu₀) hb' (Subst.Uses.liftN _ (Subst.Uses.liftN _ hθ))
-        rw [GradeVector.subst_extendResults _ _ _ _ (GradeVector.substLiftN _ Ψ),
-          GradeVector.subst_extendGrades _ _ _ Ψ] at ih
+        have ih := usage (hu i j T' con u₀ hi hu₀) hb'
+          (Subst.Uses.liftN _ (Subst.Uses.liftN _ (Subst.Uses.liftN _ hθ)))
+        rw [GradeVector.subst_extendResults _ _ _ _
+            (GradeVector.substLiftN _ (GradeVector.substLiftN _ Ψ)),
+          GradeVector.subst_extendGrades _ _ _ (GradeVector.substLiftN _ Ψ),
+          GradeVector.subst_extendParams _ _ _ Ψ] at ih
         rw [Branches.grades_subst]
         exact ih
       · intro i j T' con hi
@@ -289,15 +296,17 @@ where
     | .obs h hqp hd ht hbs hm, hb, hθ => by
       rw [Term.obs_subst, GradeVector.subst_add]
       exact .obs h hqp hd (usage ht hb.add_left hθ) (usageArgs hbs hb.add_right hθ) hm
-    | .corec (m := m) (r := r) (Ss := Ss) (gs := gs) (δs := δs) h hqp hh hS hSu hss hgl hSl hSs
+    | .corec (m := m) (r := r) (decl := decl) (Ss := Ss) (gs := gs) (δs := δs) h hqp hh hS
+      hSu hss hgl hSl hSs
         hgs hgu hδ hδr hδm, hb, hθ => by
       rw [Term.corec_subst, GradeVector.subst_add, GradeVector.subst_smul]
       refine .corec (δs := fun i => (δs i).subst Ψ) h hqp hh (States.get_subst _ hS) ?_
         (usageArgs hss hb.add_left.smul hθ) ((DestructorBranches.length_subst _ gs).trans hgl)
         ((States.length_subst _ Ss).trans hSl) ?_ ?_ ?_ ?_ ?_ ?_
-      · intro j ps'' S' hS'
+      · intro j n ps'' S' hS'
         obtain ⟨S₀, hS₀, rfl⟩ := States.get_subst_inv _ hS'
-        have ih := usageTelescope (hSu j ps'' S₀ hS₀) (Mode.Bounds.zero _ _) hθ
+        have ih := usageTelescope (hSu j n ps'' S₀ hS₀) (Mode.Bounds.zero _ _)
+          (Subst.Uses.liftN n hθ)
         rw [GradeVector.subst_zero] at ih
         exact ih
       · intro j T' hj
@@ -310,13 +319,15 @@ where
       · intro i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hS' hd hg
         obtain ⟨S₀, hS₀, rfl⟩ := States.get_subst_inv _ hS'
         obtain ⟨g₀, hg₀, rfl⟩ := DestructorBranches.get_subst_inv _ hg
-        have hb' := ((Mode.Bounds.corecBranch (hδ i j T' d p q ς ps₁ Ξ Θ B ψ hi hd)
-          hb.add_right).extendParams (r := (m ⊙ p).grade * r) ps'').extendParams
-          (r := (m ⊙ p).grade) ps₁
+        have hb' := (((Mode.Bounds.corecBranch (hδ i j T' d p q ς ps₁ Ξ Θ B ψ hi hd)
+          hb.add_right).extendParams (r := (m ⊙ p).grade * r) decl.varyingParams).extendParams
+          (r := (m ⊙ p).grade * r) ps'').extendParams (r := (m ⊙ p).grade) ps₁
         have ih := usage (hgu i j T' d ps'' S₀ p q ς ps₁ Ξ Θ B ψ g₀ hi hS₀ hd hg₀) hb'
-          (Subst.Uses.liftN _ (Subst.Uses.liftN _ hθ))
-        rw [GradeVector.subst_extendParams _ _ ps₁ (GradeVector.substLiftN ps''.length Ψ),
-          GradeVector.subst_extendParams _ _ ps'' Ψ] at ih
+          (Subst.Uses.liftN _ (Subst.Uses.liftN _ (Subst.Uses.liftN _ hθ)))
+        rw [GradeVector.subst_extendParams _ _ ps₁
+            (GradeVector.substLiftN ps''.length (GradeVector.substLiftN _ Ψ)),
+          GradeVector.subst_extendParams _ _ ps'' (GradeVector.substLiftN _ Ψ),
+          GradeVector.subst_extendParams _ _ decl.varyingParams Ψ] at ih
         exact ih
       · intro i j T' d p q ς ps₁ Ξ Θ B ψ hi hd
         have := GradeVector.subst_le Ψ (hδ i j T' d p q ς ps₁ Ξ Θ B ψ hi hd)
@@ -363,7 +374,8 @@ where
       rw [GradeVector.subst_zero] at ihas iht₁ iht₂ iht ⊢
       refine .coind ihas iht₁ iht₂ (fun j A hA' => ?_) iht (fun i n m' a g hg => ?_)
       · obtain ⟨A₀, hA₀, rfl⟩ := Terms.get_subst_inv _ hA'
-        have ih := usage (hAs j A₀ hA₀) (Mode.Bounds.zero _ _) (Subst.Uses.liftN 2 hθ)
+        have ih := usage (hAs j A₀ hA₀) (Mode.Bounds.zero _ _)
+          (Subst.Uses.liftN 2 (Subst.Uses.liftN _ hθ))
         rw [GradeVector.subst_zero] at ih
         exact ih
       · obtain ⟨g₀, hg₀, rfl⟩ := DestructorBranches.get_subst_inv _ hg

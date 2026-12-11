@@ -99,7 +99,7 @@ theorem Usage.pairRecursor (hpre : sig.HasPrelude) {Γ : Scope} {m : Mode} {q : 
     (ht : Usage sig γ (m ⊙ r) t) (hu : Usage (Γ := .var :: .var :: Γ) sig ((δ ∙ g₀) ∙ g₁) m u)
     (hg₀ : m.grade * r * p ≤ g₀) (hg₁ : m.grade * r * Grade.one ≤ g₁) :
     Usage sig ((r ·ᶜ γ) +ᶜ δ) m
-      (.recursor r ς χ "Pair" [q] ls [p, ρ] as t κ (.cons 0 C .nil) (.cons 2 0 #v[] u .nil)) := by
+      (.recursor r ς χ "Pair" [q] ls [p, ρ] as t κ (.cons 0 C .nil) (.cons 0 2 0 #v[] u .nil)) := by
   have hz : ∀ a b c : Grade, a ≤ b → a ≤ b + Grade.zero * c := by decide
   refine .recursor (decl := Prelude.pair) (T := Prelude.pairType) (δs := fun _ => δ)
     (gs := fun _ l => if l = 0 then g₀ else g₁) (πs := fun _ => []) hpre.pair ⟨rfl, rfl⟩ hl
@@ -143,7 +143,7 @@ theorem Usage.unitRecursor (hpre : sig.HasPrelude) {Γ : Scope} {m : Mode} {l : 
     {γ δ : GradeVector Γ.length}
     (hC : Usage sig 𝟘ᶜ .zeroZero C) (ht : Usage sig γ (m ⊙ r) t) (hu : Usage sig δ m u) :
     Usage sig ((r ·ᶜ γ) +ᶜ δ) m
-      (.recursor r ς χ "Unit" [] [l] [] .nil t κ (.cons 0 C .nil) (.cons 0 0 #v[] u .nil)) := by
+      (.recursor r ς χ "Unit" [] [l] [] .nil t κ (.cons 0 C .nil) (.cons 0 0 0 #v[] u .nil)) := by
   refine .recursor (decl := Prelude.unit) (T := Prelude.unitType) (δs := fun _ => δ)
     (gs := fun _ _ => Grade.zero) (πs := fun _ => []) hpre.unit ⟨rfl, rfl⟩ rfl
     ?_ ht rfl ?_ ?_ ?_ ?_ ?_ (usageInImage.usage hu) ?_ ?_
@@ -191,7 +191,7 @@ theorem Usage.stepRecursor (hpre : sig.HasPrelude) {Γ : Scope} {m : Mode} {q : 
     (hr : m = .oneOne → r.mode = .oneOne) :
     Usage sig ((r ·ᶜ γ) +ᶜ χ) m
       (.recursor r ς χ' "Step" [q] ls [p, q', ρ] as t κ (.cons 0 C .nil)
-        (.cons 1 0 #v[] u₀ (.cons 1 0 #v[] u₁ .nil))) := by
+        (.cons 0 1 0 #v[] u₀ (.cons 0 1 0 #v[] u₁ .nil))) := by
   have hz : ∀ a b c : Grade, a ≤ b → a ≤ b + Grade.zero * c := by decide
   have hle : ∀ a b : Grade, a ≤ b → a ≤ b + Grade.zero * a := by decide
   refine .recursor (decl := Prelude.step) (T := Prelude.stepType)

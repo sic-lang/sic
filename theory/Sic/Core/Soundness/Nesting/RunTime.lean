@@ -260,12 +260,10 @@ def runNestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (
         fun hdr => ?_⟩
       obtain ⟨S, hS₁, hS₂⟩ := hdr D fun d hdm =>
         hT.2.2 ▸ Signature.destructorCase_of_mem hT.1 hT.2.1 hdm
-      have hS₁' := RunNestDesRel.substLevels_of_atLevels hd hS₁
-      have hS₂' := RunNestDesRel.substLevels_of_atLevels hd hS₂
       cases hκ : (decl.sort hqp.inst).quality with
       | type =>
-        exact ⟨_, .codata hT hqp hl rfl hκ hn hrec S hS₁',
-          .codata hT hqp hl rfl hκ hn hrec S hS₂'⟩
+        exact ⟨_, .codata hT hqp hl rfl hκ hn hrec S hS₁,
+          .codata hT hqp hl rfl hκ hn hrec S hS₂⟩
       | prop =>
         exact ⟨_, .codataProp hT hqp hl rfl hadm hκ hn hrec,
           .codataProp hT hqp hl rfl hadm hκ hn hrec⟩

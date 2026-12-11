@@ -48,6 +48,19 @@ abbrev Family (Idx α : Type) : Type := Name → Idx → α → Prop
 def Family.Respects {Idx α : Type} (E : IndexRel Idx) (X : Family Idx α) : Prop :=
   ∀ D b b', E D b b' → ∀ a, X D b a ↔ X D b' a
 
+/-- The family `X` on the support of `E`, and empty elsewhere. -/
+def Family.restrict {Idx α : Type} (X : Family Idx α) (E : IndexRel Idx) : Family Idx α :=
+  fun D b a => E D b b ∧ X D b a
+
+theorem Family.Respects.restrict {Idx α : Type} {E : IndexRel Idx} {X : Family Idx α}
+    (hE : ∀ D, IsPer (E D)) (hX : X.Respects E) : (X.restrict E).Respects E :=
+  fun D b b' hb a => ⟨fun h => ⟨(hE D).right hb, (hX D b b' hb a).1 h.2⟩,
+    fun h => ⟨(hE D).left hb, (hX D b b' hb a).2 h.2⟩⟩
+
+theorem Family.Respects.eq {Idx α : Type} {E : IndexRel Idx} {X : Family Idx α}
+    (hX : X.Respects E) {D : Name} {b b' : Idx} (hb : E D b b') : X D b = X D b' :=
+  funext fun a => propext (hX D b b' hb a)
+
 /-- The equivalence that the relations `E₁` and `E₂` generate. -/
 inductive IndexRel.Join {Idx : Type} (E₁ E₂ : IndexRel Idx) : IndexRel Idx where
   /-- A pair of `E₁`. -/
@@ -183,6 +196,125 @@ theorem Family.gfp_consistent {E : IndexRel Idx} {F : Family Idx α → Family I
   fun D b hb a ⟨X, hX, hc, h⟩ =>
     hm X _ hX Family.gfp_respects (fun _ _ _ _ h' => ⟨X, hX, hc, h'⟩) D b hb a (hc D b hb a h)
 
+/-- The least fixed point is the step of itself on the support. -/
+theorem Family.lfp_inv {E : IndexRel Idx} {F : Family Idx α → Family Idx α}
+    (hE : ∀ D, IsPer (E D)) (hm : Family.Mono E F) (hb : Family.Bisim E F) {D : Name} {b : Idx}
+    (h₀ : E D b b) {a : α} (h : Family.lfp E F D b a) : F (Family.lfp E F) D b a :=
+  let X : Family Idx α := fun D b a => E D b b → F (Family.lfp E F) D b a
+  have hX : X.Respects E := fun D b b' hbb a =>
+    ⟨fun h _ => (hb _ Family.lfp_respects D b b' hbb a).1 (h ((hE D).left hbb)),
+      fun h _ => (hb _ Family.lfp_respects D b b' hbb a).2 (h ((hE D).right hbb))⟩
+  h X hX (fun D b hb' a hF _ => hm X _ hX Family.lfp_respects
+    (fun D b hb a h => Family.lfp_closed hm D b hb a (h hb)) D b hb' a hF) h₀
+
+/-- The greatest fixed point contains the step of itself on the support. -/
+theorem Family.gfp_fold {E : IndexRel Idx} {F : Family Idx α → Family Idx α}
+    (hE : ∀ D, IsPer (E D)) (hm : Family.Mono E F) (hb : Family.Bisim E F) {D : Name} {b : Idx}
+    (h₀ : E D b b) {a : α} (h : F (Family.gfp E F) D b a) : Family.gfp E F D b a :=
+  let X : Family Idx α := fun D b a => Family.gfp E F D b a ∨ E D b b ∧ F (Family.gfp E F) D b a
+  have hX : X.Respects E := fun D b b' hbb a =>
+    ⟨fun h => h.elim (fun h => .inl ((Family.gfp_respects D b b' hbb a).1 h))
+        fun h => .inr ⟨(hE D).right hbb, (hb _ Family.gfp_respects D b b' hbb a).1 h.2⟩,
+      fun h => h.elim (fun h => .inl ((Family.gfp_respects D b b' hbb a).2 h))
+        fun h => .inr ⟨(hE D).left hbb, (hb _ Family.gfp_respects D b b' hbb a).2 h.2⟩⟩
+  have hle : ∀ D b, E D b b → ∀ a, Family.gfp E F D b a → X D b a := fun _ _ _ _ h => .inl h
+  Family.gfp_greatest hX (fun D b hb' a h => h.elim
+    (fun h => hm _ X Family.gfp_respects hX hle D b hb' a (Family.gfp_consistent hm D b hb' a h))
+    fun h => hm _ X Family.gfp_respects hX hle D b hb' a h.2) (.inr ⟨h₀, h⟩)
+
+/-- The principle of coinduction up to a fixed point: a family `P` that respects `E` and is
+consistent with the step up to the fixed point on the support of `E` is contained in it there. -/
+theorem Family.gfp_coind {E : IndexRel Idx}
+    {F : Family Idx α → Family Idx α} (hE : ∀ D, IsPer (E D)) (hm : Family.Mono E F)
+    {P : Family Idx α} (hPr : P.Respects E)
+    (hP : ∀ D b, E D b b → ∀ a, P D b a → F (fun D b a => Family.gfp E F D b a ∨ P D b a) D b a)
+    {D : Name} {b : Idx} (hb : E D b b) {a : α} (h : P D b a) : Family.gfp E F D b a := by
+  have hY : Family.Respects E (fun D b a => Family.gfp E F D b a ∨ P D b a : Family Idx α) :=
+    fun D b b' hb a => or_congr (Family.gfp_respects D b b' hb a) (hPr D b b' hb a)
+  let X : Family Idx α := fun D b a => Family.gfp E F D b a ∨ E D b b ∧ P D b a
+  have hX : X.Respects E := fun D b b' hb a =>
+    or_congr (Family.gfp_respects D b b' hb a)
+      ⟨fun h => ⟨(hE D).right hb, (hPr D b b' hb a).1 h.2⟩,
+        fun h => ⟨(hE D).left hb, (hPr D b b' hb a).2 h.2⟩⟩
+  refine Family.gfp_greatest hX (fun D b hb a h => ?_) (.inr ⟨hb, h⟩)
+  rcases h with h | ⟨-, h⟩
+  · exact hm _ X Family.gfp_respects hX (fun _ _ _ _ h => .inl h) D b hb a
+      (Family.gfp_consistent hm D b hb a h)
+  · exact hm _ X hY hX (fun _ _ hb _ h => h.elim .inl fun h => .inr ⟨hb, h⟩) D b hb a
+      (hP D b hb a h)
+
+/-! ### Partial Equivalence Relations
+
+The fixed points of a step on families of relations are partial equivalence relations at each
+argument of the support when the step inverts and composes the families. -/
+
+section Per
+
+variable {β : Type}
+
+/-- The step `F` inverts the families on the support of `E`. -/
+def Family.Symm (E : IndexRel Idx) (F : Family Idx (β × β) → Family Idx (β × β)) : Prop :=
+  ∀ X Y : Family Idx (β × β), X.Respects E → Y.Respects E →
+    (∀ D b, E D b b → ∀ v w, X D b (v, w) → Y D b (w, v)) →
+    ∀ D b, E D b b → ∀ v w, F X D b (v, w) → F Y D b (w, v)
+
+/-- The step `F` composes the families on the support of `E`. -/
+def Family.Trans (E : IndexRel Idx) (F : Family Idx (β × β) → Family Idx (β × β)) : Prop :=
+  ∀ X Y Z : Family Idx (β × β), X.Respects E → Y.Respects E → Z.Respects E →
+    (∀ D b, E D b b → ∀ u v w, X D b (u, v) → Y D b (v, w) → Z D b (u, w)) →
+    ∀ D b, E D b b → ∀ u v w, F X D b (u, v) → F Y D b (v, w) → F Z D b (u, w)
+
+/-- The step `F` composes the families on the support of `E` into a third one that also contains
+the first one. -/
+def Family.TransIncl (E : IndexRel Idx) (F : Family Idx (β × β) → Family Idx (β × β)) : Prop :=
+  ∀ X Y Z : Family Idx (β × β), X.Respects E → Y.Respects E → Z.Respects E →
+    (∀ D b, E D b b → ∀ u v w, X D b (u, v) → Y D b (v, w) → Z D b (u, w)) →
+    (∀ D b, E D b b → ∀ u v, X D b (u, v) → Z D b (u, v)) →
+    ∀ D b, E D b b → ∀ u v w, F X D b (u, v) → F Y D b (v, w) → F Z D b (u, w)
+
+theorem Family.lfp_isPer {E : IndexRel Idx} {F : Family Idx (β × β) → Family Idx (β × β)}
+    (hE : ∀ D, IsPer (E D)) (hm : Family.Mono E F) (hb : Family.Bisim E F)
+    (hs : Family.Symm E F) (ht : Family.TransIncl E F) {D : Name} {b : Idx} :
+    IsPer fun v w => Family.lfp E F D b (v, w) := by
+  have hsymm : ∀ {v w}, Family.lfp E F D b (v, w) → Family.lfp E F D b (w, v) :=
+    fun h => h (fun D b a => Family.lfp E F D b (a.2, a.1))
+      (fun D b b' hbb a => Family.lfp_respects D b b' hbb (a.2, a.1))
+      (fun D b hb' a hF => Family.lfp_closed hm D b hb' (a.2, a.1)
+        (hs _ _ (fun D b b' hbb a => Family.lfp_respects D b b' hbb (a.2, a.1)) Family.lfp_respects
+          (fun _ _ _ _ _ h => h) D b hb' a.1 a.2 hF))
+  refine ⟨hsymm, fun {u v w} h₁ h₂ => ?_⟩
+  let X : Family Idx (β × β) := fun D b a =>
+    Family.lfp E F D b a ∧ ∀ w, Family.lfp E F D b (a.2, w) → Family.lfp E F D b (a.1, w)
+  have hX : X.Respects E := fun D b b' hbb a =>
+    ⟨fun ⟨h, hw⟩ => ⟨(Family.lfp_respects D b b' hbb a).1 h, fun w h' =>
+        (Family.lfp_respects D b b' hbb _).1 (hw w ((Family.lfp_respects D b b' hbb _).2 h'))⟩,
+      fun ⟨h, hw⟩ => ⟨(Family.lfp_respects D b b' hbb a).2 h, fun w h' =>
+        (Family.lfp_respects D b b' hbb _).2 (hw w ((Family.lfp_respects D b b' hbb _).1 h'))⟩⟩
+  have hle : ∀ D b, E D b b → ∀ a, X D b a → Family.lfp E F D b a := fun _ _ _ _ h => h.1
+  refine (h₁ X hX (fun D b hb' a hF => ⟨Family.lfp_closed hm D b hb' a
+    (hm X _ hX Family.lfp_respects hle D b hb' a hF), fun w hw => ?_⟩)).2 w h₂
+  exact Family.lfp_closed hm D b hb' (a.1, w)
+    (ht X _ _ hX Family.lfp_respects Family.lfp_respects (fun _ _ _ _ _ _ h h' => h.2 _ h')
+      (fun D b hb u v => hle D b hb (u, v)) D b hb' a.1 a.2 w hF (Family.lfp_inv hE hm hb hb' hw))
+
+theorem Family.gfp_isPer {E : IndexRel Idx} {F : Family Idx (β × β) → Family Idx (β × β)}
+    (hs : Family.Symm E F) (ht : Family.Trans E F) {D : Name} {b : Idx} :
+    IsPer fun v w => Family.gfp E F D b (v, w) := by
+  refine ⟨fun ⟨X, hX, hc, h⟩ => ?_, fun ⟨X, hX, hc, h⟩ ⟨Y, hY, hc', h'⟩ => ?_⟩
+  · let X' : Family Idx (β × β) := fun D b a => X D b (a.2, a.1)
+    have hX' : X'.Respects E := fun D b b' hbb a => hX D b b' hbb (a.2, a.1)
+    exact ⟨X', hX', fun D b hb' a h => hs X X' hX hX' (fun _ _ _ _ _ h => h) D b hb' a.2 a.1
+      (hc D b hb' (a.2, a.1) h), h⟩
+  · let Z : Family Idx (β × β) := fun D b a => ∃ v, X D b (a.1, v) ∧ Y D b (v, a.2)
+    have hZ : Z.Respects E := fun D b b' hbb a =>
+      ⟨fun ⟨v, h, h'⟩ => ⟨v, (hX D b b' hbb _).1 h, (hY D b b' hbb _).1 h'⟩,
+        fun ⟨v, h, h'⟩ => ⟨v, (hX D b b' hbb _).2 h, (hY D b b' hbb _).2 h'⟩⟩
+    exact ⟨Z, hZ, fun D b hb' a ⟨v, h, h'⟩ => ht X Y Z hX hY hZ
+      (fun _ _ _ _ _ _ h h' => ⟨_, h, h'⟩) D b hb' a.1 v a.2 (hc D b hb' _ h) (hc' D b hb' _ h'),
+      _, h, h'⟩
+
+end Per
+
 /-- The least fixed point given by a datum is contained in the one that a second datum gives, at an
 argument of the support of the second one.
 The proof turns a family closed for the second datum into one closed for the first: at each
@@ -250,6 +382,56 @@ theorem Family.gfp_iff {E₁ E₂ : IndexRel Idx} {F₁ F₂ : Family Idx α →
     {D : Name} {b₀ : Idx} (h₁ : E₁ D b₀ b₀) (h₂ : E₂ D b₀ b₀) (a : α) :
     Family.gfp E₁ F₁ D b₀ a ↔ Family.gfp E₂ F₂ D b₀ a :=
   ⟨Family.gfp_le hE₁ hE₂ hb₁ hb₂ hm₁ hag h₁, Family.gfp_le hE₂ hE₁ hb₂ hb₁ hm₂ hag.symm h₂⟩
+
+/-! ### Arguments Related Outside the Datum
+
+The least fixed point holds only on the support of `E`, so that it is the same at two arguments that
+a symmetric relation relates when the relation keeps the support, and so is the greatest one, which
+keeps what it relates at an argument for the arguments related to it. -/
+
+theorem Family.lfp_support {E : IndexRel Idx} {F : Family Idx α → Family Idx α}
+    (hE : ∀ D, IsPer (E D)) {D : Name} {b : Idx} {a : α} (h : Family.lfp E F D b a) : E D b b :=
+  Family.lfp_least (X := fun D b _ => E D b b)
+    (fun D _ _ hb _ => ⟨fun _ => (hE D).right hb, fun _ => (hE D).left hb⟩)
+    (fun _ _ hb _ _ => hb) h
+
+/-- The relation `r` keeps the support of `E`: it relates an argument of the support only to
+arguments that `E` relates to it. -/
+def IndexRel.KeepsSupport (E : IndexRel Idx) (r : Idx → Idx → Prop) : Prop :=
+  ∀ D b b', r b b' → E D b b → E D b b'
+
+theorem Family.lfp_eq_of_keepsSupport {E : IndexRel Idx} {F : Family Idx α → Family Idx α}
+    (hE : ∀ D, IsPer (E D)) {r : Idx → Idx → Prop} (hr : E.KeepsSupport r)
+    (hrs : ∀ b b', r b b' → r b' b) {D : Name} {b b' : Idx} (h : r b b') :
+    Family.lfp E F D b = Family.lfp E F D b' :=
+  funext fun a => propext
+    ⟨fun h' => (Family.lfp_respects D b b' (hr D b b' h (Family.lfp_support hE h')) a).1 h',
+      fun h' => (Family.lfp_respects D b' b (hr D b' b (hrs b b' h)
+        (Family.lfp_support hE h')) a).1 h'⟩
+
+theorem Family.gfp_of_keepsSupport {E : IndexRel Idx} {F : Family Idx α → Family Idx α}
+    (hE : ∀ D, IsPer (E D)) (hm : Family.Mono E F) {r : Idx → Idx → Prop}
+    (hr : E.KeepsSupport r) (hrs : ∀ b b', r b b' → r b' b) {D : Name} {b b' : Idx}
+    (h : r b b') {a : α} (hg : Family.gfp E F D b a) : Family.gfp E F D b' a := by
+  obtain ⟨X, hX, hc, hx⟩ := hg
+  let Y : Family Idx α := fun D c x => X D c x ∨ ∃ c₀, r c₀ c ∧ X D c₀ x
+  have hYX : ∀ D c, E D c c → ∀ x, Y D c x → X D c x := fun D c hcc x hy =>
+    hy.elim id fun ⟨c₀, hrc, hx⟩ =>
+      (hX D c₀ c ((hE D).symm (hr D c c₀ (hrs c₀ c hrc) hcc)) x).1 hx
+  have hY : Y.Respects E := fun D c c' hcc' x =>
+    ⟨fun hy => .inl ((hX D c c' hcc' x).1 (hYX D c ((hE D).left hcc') x hy)),
+      fun hy => .inl ((hX D c c' hcc' x).2 (hYX D c' ((hE D).right hcc') x hy))⟩
+  exact Family.gfp_greatest hY
+    (fun D c hcc x hy => hm X Y hX hY (fun _ _ _ _ h => .inl h) D c hcc x
+      (hc D c hcc x (hYX D c hcc x hy)))
+    (.inr ⟨b, h, hx⟩)
+
+theorem Family.gfp_eq_of_keepsSupport {E : IndexRel Idx} {F : Family Idx α → Family Idx α}
+    (hE : ∀ D, IsPer (E D)) (hm : Family.Mono E F) {r : Idx → Idx → Prop}
+    (hr : E.KeepsSupport r) (hrs : ∀ b b', r b b' → r b' b) {D : Name} {b b' : Idx}
+    (h : r b b') : Family.gfp E F D b = Family.gfp E F D b' :=
+  funext fun _ => propext ⟨Family.gfp_of_keepsSupport hE hm hr hrs h,
+    Family.gfp_of_keepsSupport hE hm hr hrs (hrs b b' h)⟩
 
 end FixedPoints
 

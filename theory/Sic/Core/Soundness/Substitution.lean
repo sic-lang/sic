@@ -161,8 +161,9 @@ theorem Args.rename_weakenN_subst {ps ps' : List Parameter} (ts : Args k [] ps)
     (Args.subst_id_of (fun _ => rfl) ts)
 
 theorem Motives.get_rename {Γ Δ : Scope} (α : Ren Γ Δ) :
-    {Cs : Motives k Δ} → {j n : Nat} → {C : Term k (Δ.extend (n + 1))} → Cs.get j = some ⟨n, C⟩ →
-      (Cs.rename α).get j = some ⟨n, C.rename (Ren.liftN (n + 1) α)⟩
+    {Cs : Motives k Δ} → {j n : Nat} → {C : Term k ((Δ.extend n).extend 1)} →
+      Cs.get j = some ⟨n, C⟩ →
+        (Cs.rename α).get j = some ⟨n, C.rename (Ren.liftN 1 (Ren.liftN n α))⟩
   | .nil, _, _, _, h => nomatch h
   | .cons .., 0, _, _, h => by cases h; rfl
   | .cons _ _ Cs, _ + 1, _, _, h => Motives.get_rename α (Cs := Cs) h
@@ -186,6 +187,135 @@ theorem Term.instantiateTerms₂_subst_append {Γ : Scope} (σ : Subst k [] Γ)
         ts.terms = some (g.subst (Subst.append (Subst.append σ ss.toSubst) ts.toSubst)) := by
   rw [Term.instantiateTerms₂, ← Args.terms_rename, Term.instantiateTerms_terms, Option.bind_some,
     Term.instantiateTerms_terms, Term.instantiate_instantiate_subst]
+
+/-- A branch over the parameters that vary, substituted under its variables, at closed arguments
+that vary, closed terms of its fields and closed terms of its recursive results, is the branch
+substituted by them. -/
+theorem Term.instantiateTerms₃_subst_append {Γ : Scope} (σ : Subst k [] Γ)
+    {pv ps' ps₁ : List Parameter}
+    (u : Term k (((Γ.extend pv.length).extend ps'.length).extend ps₁.length))
+    (bs : Args k [] pv) (ss : Args k [] ps') (ts : Args k [] ps₁) :
+    (u.subst (Subst.liftN ps₁.length
+      (Subst.liftN ps'.length (Subst.liftN pv.length σ)))).instantiateTerms₃
+        bs.terms ss.terms ts.terms =
+      some (u.subst (Subst.append (Subst.append (Subst.append σ bs.toSubst) ss.toSubst)
+        ts.toSubst)) := by
+  have hA : ((ts.rename (Ren.weakenN pv.length)).rename (Ren.weakenN ps'.length)).subst
+      (Subst.liftN ps'.length bs.toSubst) = ts.rename (Ren.weakenN ps'.length) := by
+    rw [Args.subst_liftN_rename_weakenN, Args.rename_weakenN_subst]
+  rw [Term.instantiateTerms₃, ← Args.terms_rename, ← Args.terms_rename, Term.instantiateTerms₂,
+    ← Args.terms_rename, Term.instantiateTerms_terms, Option.bind_some,
+    Term.instantiateTerms_terms, Option.bind_some, Term.instantiateTerms_terms,
+    Term.instantiate_eq_subst, Term.instantiate_subst, Term.instantiate_subst,
+    Args.rename_weakenN_subst, hA,
+    Term.subst_subst_of (Subst.liftN_subst_of ps₁.length (Subst.liftN_subst_of ps'.length
+      (fun x => (Subst.append_eq_liftN σ bs.toSubst x).symm))),
+    Term.instantiate_instantiate_subst]
+
+/-- A branch over no parameter that varies and no recursive result, at terms of its fields, is the
+branch instantiated by them. -/
+theorem Term.instantiateTerms₃_fields {Γ : Scope} {ps : List Parameter}
+    (u : Term k (((Γ.extend 0).extend ps.length).extend 0)) (fs : Args k Γ ps) :
+    u.instantiateTerms₃ .nil fs.terms .nil = some (u.instantiate fs) := by
+  have h : fs.terms.rename (Ren.weakenN (Γ := Γ) 0) = fs.terms :=
+      Terms.rename_id_of (fun _ => rfl) _
+  unfold Term.instantiateTerms₃ Term.instantiateTerms₂
+  rw [h]
+  exact congrArg (·.bind (·.instantiateTerms .nil)) (Term.instantiateTerms_terms u fs)
+
+/-- The terms of the arguments `ā` followed by the terms `ū`. -/
+private def Args.termsOnto {Γ : Scope} : {ps : List Parameter} → Args k Γ ps → Terms k Γ → Terms k Γ
+  | _, .nil, us => us
+  | _, .cons t ts, us => .cons t (ts.termsOnto us)
+
+private theorem Args.termsOnto_nil {Γ : Scope} :
+    {ps : List Parameter} → (bs : Args k Γ ps) → bs.termsOnto .nil = bs.terms
+  | _, .nil => rfl
+  | _, .cons _ bs => congrArg (Terms.cons _) (Args.termsOnto_nil bs)
+
+private theorem InstanceArgs.varyingTerms_zero {Γ Δ : Scope} (as : InstanceArgs k Γ Δ)
+    (ts : Terms k Γ) : as.varyingTerms 0 ts = ts := by
+  cases as <;> rfl
+
+private theorem InstanceArgs.varyingTerms_withVarying_add {Γ : Scope} :
+    {Δ : Scope} → {n : Nat} → (as : InstanceArgs k Γ Δ) →
+      (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) → (ts : Terms k Γ) → (j : Nat) →
+      (as.withVarying bs).varyingTerms (n + j) ts = as.varyingTerms j (bs.termsOnto ts)
+  | _, 0, _, .nil, _, j => by rw [Nat.zero_add]; rfl
+  | Δ, n + 1, as, .cons B bs, ts, j => by
+    rw [Nat.add_right_comm, Nat.add_assoc]
+    exact InstanceArgs.varyingTerms_withVarying_add (Δ := .var :: Δ) (.snoc (e := .var) as B) bs
+      ts (j + 1)
+
+/-- The arguments that vary of arguments whose last `n` parameters vary are their last `n`
+arguments. -/
+theorem InstanceArgs.varyingTerms_eq {Γ Δ : Scope} (n : Nat) (as : InstanceArgs k Γ (Δ.extend n)) :
+    as.varyingTerms n .nil = (as.varying n).terms := by
+  have h := InstanceArgs.varyingTerms_withVarying_add (as.uniform n) (as.varying n) .nil 0
+  rw [InstanceArgs.withVarying_split, InstanceArgs.varyingTerms_zero, Args.termsOnto_nil] at h
+  exact h
+
+/-- The arguments that vary of the arguments of an instance of a declaration, read for the binders
+of its parameters that vary, are its last arguments. -/
+theorem InstanceArgs.varyingTerms_varyingParams {Γ : Scope} (decl : TypeDeclaration)
+    (as : InstanceArgs k Γ decl.scope) :
+    as.varyingTerms decl.varyingParams.length .nil = (as.varying decl.varying).terms := by
+  rw [List.length_replicate]
+  exact InstanceArgs.varyingTerms_eq _ as
+
+/-- A telescope over new variables, at terms of arguments, is the telescope at the substitution of
+these arguments. -/
+theorem Telescope.instantiateTerms_terms {Γ : Scope} {ps : List Parameter} :
+    {pv : List Parameter} → (S : Telescope k (Γ.extend pv.length) ps) → (bs : Args k Γ pv) →
+      S.instantiateTerms bs.terms = some (S.subst₀ bs.toSubst₀)
+  | [], S, .nil => congrArg some (Telescope.subst₀_id_of (fun _ => rfl) S).symm
+  | _ :: _, S, .cons _ bs =>
+    (Telescope.instantiateTerms_terms _ bs).trans
+      (congrArg some (Telescope.subst₀_subst₀_of (fun _ => rfl) S))
+
+theorem Telescope.subst₀_liftN_single_closed {ps : List Parameter} (n : Nat) (t : Term k [])
+    (Θ : Telescope k (Scope.extend [.var] n) ps) :
+    Θ.subst₀ (Subst₀.liftN n (Subst₀.single t)) = Θ.subst (Subst.liftN n (Subst.closedSingle t)) :=
+  (Telescope.subst_id_of (Subst.liftN_id_of n fun x => by cases x) _).symm.trans
+    ((Telescope.subst_subst₀_of (Subst₀.Swaps.liftN n (Subst₀.Swaps.closedSingle t)) Θ).trans
+      (Telescope.subst₀_id_of (Subst₀.liftN_id_of n fun _ => rfl) _))
+
+/-- A telescope over the new variables of closed arguments, at these arguments, is the telescope
+substituted by them. -/
+theorem Telescope.subst₀_toSubst₀_closed {ps : List Parameter} :
+    {pv : List Parameter} → (Θ : Telescope k (Scope.extend [] pv.length) ps) →
+      (bs : Args k [] pv) → Θ.subst₀ bs.toSubst₀ = Θ.subst bs.toSubst
+  | [], Θ, .nil =>
+    (Telescope.subst₀_id_of (fun _ => rfl) Θ).trans
+      (Telescope.subst_id_of (fun x => by cases x) Θ).symm
+  | _ :: pv, Θ, .cons t ts =>
+    (Telescope.subst₀_subst₀_of (fun _ => rfl) Θ).symm.trans
+      ((Telescope.subst₀_toSubst₀_closed _ ts).trans
+        ((congrArg (Telescope.subst ts.toSubst)
+          (Telescope.subst₀_liftN_single_closed pv.length t Θ)).trans
+          (Telescope.subst_subst_of
+            (fun x => (Subst.append_eq_liftN (Subst.closedSingle t) ts.toSubst x).symm) Θ)))
+
+/-- A telescope over new variables, substituted under them, at closed arguments, is the telescope
+substituted by the substitution followed by the arguments. -/
+theorem Telescope.subst_liftN_subst₀_closed {Γ : Scope} {ps pv : List Parameter}
+    (σ : Subst k [] Γ) (S : Telescope k (Γ.extend pv.length) ps) (bs : Args k [] pv) :
+    (S.subst (Subst.liftN pv.length σ)).subst₀ bs.toSubst₀ = S.subst (Subst.append σ bs.toSubst) :=
+  (Telescope.subst₀_toSubst₀_closed _ bs).trans
+    (Telescope.subst_subst_of (fun x => (Subst.append_eq_liftN σ bs.toSubst x).symm) S)
+
+/-- The arguments of an instance at the new variables of its parameters that vary, substituted by a
+substitution followed by closed arguments, are its uniform arguments substituted, followed by these
+arguments. -/
+theorem InstanceArgs.boundVarying_subst_append {Γ Δ : Scope} {n : Nat} (σ : Subst k [] Γ)
+    (as : InstanceArgs k Γ (Δ.extend n)) (bs : Args k [] (List.replicate n ⟨.zero, .zero⟩)) :
+    (as.boundVarying n).subst (Subst.append σ bs.toSubst) =
+      ((as.subst σ).uniform n).withVarying bs := by
+  rw [InstanceArgs.boundVarying, InstanceArgs.withVarying_subst, ← Args.subst_append,
+    Args.bound_subst, Args.bound_subst_toSubst,
+    InstanceArgs.subst_rename_of (α := Ren.weakenN _) (θ' := σ)
+      (fun y => Subst.append_weakenN σ bs.toSubst y),
+    InstanceArgs.uniform_subst]
 
 theorem Term.instantiate_instantiate_subst_closed {Γ : Scope} (σ : Subst k [] Γ)
     {ps' ps₁ : List Parameter} (g : Term k ((Γ.extend ps'.length).extend ps₁.length))
@@ -211,6 +341,26 @@ A meaningful telescope has the same equal substitutions at equal substitutions o
 section
 
 variable {sig : Signature} {ι : Interpretation}
+
+/-- A branch over the parameters that vary, the fields or the state and the arguments, at
+arguments, substituted by a closed substitution, is the branch substituted by the substitution
+followed by the arguments substituted. -/
+theorem Term.instantiate₃_subst_closed {Γ : Scope} (σ : Subst k [] Γ)
+    {pv ps' ps₁ : List Parameter}
+    (g : Term k (((Γ.extend pv.length).extend ps'.length).extend ps₁.length))
+    (bv : Args k Γ pv) (ss : Args k Γ ps') (bs : Args k Γ ps₁) :
+    (((g.instantiate
+      ((bs.rename (Ren.weakenN pv.length)).rename (Ren.weakenN ps'.length))).instantiate
+        (ss.rename (Ren.weakenN pv.length))).instantiate bv).subst σ =
+      g.subst (Subst.append (Subst.append (Subst.append σ (bv.subst σ).toSubst)
+        (ss.subst σ).toSubst) (bs.subst σ).toSubst) := by
+  have hw : ∀ {ps : List Parameter} (xs : Args k Γ ps),
+      (xs.rename (Ren.weakenN pv.length)).subst (Subst.append σ (bv.subst σ).toSubst) =
+        xs.subst σ := fun xs =>
+    Args.subst_rename_of (α := Ren.weakenN _) (θ' := σ)
+      (fun y => Subst.append_weakenN σ _ y) xs
+  rw [Term.instantiate_subst, Term.instantiate_eq_subst, Term.subst_append,
+    Term.instantiate_instantiate_subst_closed, hw, hw]
 
 /-- The clause `(eq_ε)`. -/
 theorem EqSubst.empty_iff (σ₁ σ₂ : Subst 0 [] []) : EqSubst sig ι .empty σ₁ σ₂ ↔ True := by
@@ -520,6 +670,52 @@ theorem EqSubst.args_cons_subst_iff {Γ : Scope} {ps : List Parameter} {q : Grad
     (Subst.append (Subst.closedSingle u) us.toSubst) ↔ _
   rw [EqSubst.telescope_cons_iff, d₁, d₂, Subst.dropN_append_cons,
     EqSubst.congr (Subst.ext (Subst.topN_append _ _)) (Subst.ext (Subst.topN_append _ _))]
+
+/-- Equal closed arguments of a context whose last `n` variables vary are equal arguments of the
+context before these variables, and their last `n` arguments are equal arguments of the telescope of
+these variables at the first uniform arguments. -/
+theorem EqSubst.split_varying : {Δ : Scope} → (n : Nat) → (ctx : Context 0 (Δ.extend n)) →
+    {a₁ a₂ : InstanceArgs 0 [] (Δ.extend n)} → EqSubst sig ι ctx a₁.toSubst a₂.toSubst →
+    EqSubst sig ι (ctx.split n).1 (a₁.uniform n).toSubst (a₂.uniform n).toSubst ∧
+      EqSubst sig ι (Context.empty.append ((ctx.split n).2.subst (a₁.uniform n).toSubst))
+        (a₁.varying n).toSubst (a₂.varying n).toSubst
+  | _, 0, _, _, _, h => ⟨h, (EqSubst.empty_iff _ _).2 trivial⟩
+  | Δ, n + 1, ctx, a₁, a₂, h => by
+    have ih := EqSubst.split_varying (Δ := .var :: Δ) n ctx h
+    unfold InstanceArgs.uniform InstanceArgs.varying at ih ⊢
+    simp only [Context.split, InstanceArgs.split]
+    revert ih
+    generalize Context.split (Δ := .var :: Δ) n ctx = pc
+    generalize InstanceArgs.split (Δ := .var :: Δ) n a₁ = p₁
+    generalize InstanceArgs.split (Δ := .var :: Δ) n a₂ = p₂
+    obtain ⟨ctx₀, Θ⟩ := pc
+    obtain ⟨a₁', bs₁⟩ := p₁
+    obtain ⟨a₂', bs₂⟩ := p₂
+    cases ctx₀ with
+    | var ctx' A =>
+    cases a₁' with
+    | snoc a₁' B₁ =>
+    cases a₂' with
+    | snoc a₂' B₂ =>
+    rintro ⟨hu, hv⟩
+    obtain ⟨hu', hB⟩ := (EqSubst.var_iff ctx' A _ _).1 hu
+    dsimp only at hv hB ⊢
+    have e : @Eq (Subst 0 [] (.var :: Δ)) (InstanceArgs.snoc (e := .var) a₁' B₁).toSubst
+        (Subst.snoc (e := .var) a₁'.toSubst B₁) :=
+      Subst.ext fun x => by cases x <;> rfl
+    rw [e] at hv
+    exact ⟨hu', (EqSubst.args_cons_subst_iff a₁'.toSubst (t := B₁)).2 ⟨hB, hv⟩⟩
+
+/-- Equal closed arguments of the parameters of a block give equal arguments of its parameters that
+vary. -/
+theorem EqSubst.varyingTelescope {decl : TypeDeclaration} (I : Instance decl.sorts decl.grades)
+    (L : Fin decl.levels → Level 0) {a₁ a₂ : InstanceArgs 0 [] decl.scope}
+    (h : EqSubst sig ι ((decl.params I).substLevels L) a₁.toSubst a₂.toSubst) :
+    EqSubst sig ι (Context.empty.append (decl.varyingTelescope I L a₁))
+      (a₁.varying decl.varying).toSubst (a₂.varying decl.varying).toSubst := by
+  have h' := (EqSubst.split_varying decl.varying _ h).2
+  rw [Context.split_substLevels] at h'
+  exact h'
 
 /-! ## Entries of a Context under Equal Substitutions
 

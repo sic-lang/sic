@@ -140,13 +140,13 @@ theorem Term.rename_eq_of_reflects {Ξ Ξ' Ψ Ψ' : Scope} {L : Fin k → Level 
     obtain ⟨e₁, e₂, e₃, e₄⟩ := e
     simp only [Term.rename, Term.rename_eq_of_reflects h A e₁, Term.rename_eq_of_reflects h B e₂,
       Term.rename_eq_of_reflects (h.liftN 1) t e₃, Term.rename_eq_of_reflects (h.liftN 1) u e₄]
-  | .coind _ _ _ _ as t₁ t₂ As t gs, e => by
+  | .coind _ _ _ _ as t₁ t₂ nv As t gs, e => by
     simp only [Term.substLevels, Term.subst, Term.rename, Term.coind.injEq, true_and,
       heq_eq_eq] at e
     obtain ⟨e₁, e₂, e₃, e₄, e₅, e₆⟩ := e
     simp only [Term.rename, InstanceArgs.rename_eq_of_reflects h as e₁,
       Term.rename_eq_of_reflects h t₁ e₂, Term.rename_eq_of_reflects h t₂ e₃,
-      Terms.rename_eq_of_reflects (h.liftN 2) As e₄, Term.rename_eq_of_reflects h t e₅,
+      Terms.rename_eq_of_reflects ((h.liftN nv).liftN 2) As e₄, Term.rename_eq_of_reflects h t e₅,
       DestructorBranches.rename_eq_of_reflects h gs e₆]
 
 theorem Args.rename_eq_of_reflects {Ξ Ξ' Ψ Ψ' : Scope} {L : Fin k → Level k'}
@@ -191,11 +191,11 @@ theorem Motives.rename_eq_of_reflects {Ξ Ξ' Ψ Ψ' : Scope} {L : Fin k → Lev
     (Cs : Motives k Ξ) → ((Cs.substLevels L).subst θ).rename β₁ =
       ((Cs.substLevels L).subst θ).rename β₂ → Cs.rename α₁ = Cs.rename α₂
   | .nil, _ => rfl
-  | .cons _ C Cs, e => by
+  | .cons n C Cs, e => by
     simp only [Motives.substLevels, Motives.subst, Motives.rename, Motives.cons.injEq, true_and,
       heq_eq_eq] at e
     obtain ⟨e₁, e₂⟩ := e
-    simp only [Motives.rename, Term.rename_eq_of_reflects (h.liftN _) C e₁,
+    simp only [Motives.rename, Term.rename_eq_of_reflects ((h.liftN n).liftN 1) C e₁,
       Motives.rename_eq_of_reflects h Cs e₂]
 
 theorem Branches.rename_eq_of_reflects {Ξ Ξ' Ψ Ψ' : Scope} {L : Fin k → Level k'}
@@ -204,11 +204,11 @@ theorem Branches.rename_eq_of_reflects {Ξ Ξ' Ψ Ψ' : Scope} {L : Fin k → Le
     (us : Branches k Ξ) → ((us.substLevels L).subst θ).rename β₁ =
       ((us.substLevels L).subst θ).rename β₂ → us.rename α₁ = us.rename α₂
   | .nil, _ => rfl
-  | .cons n m _ u us, e => by
+  | .cons v n m _ u us, e => by
     simp only [Branches.substLevels, Branches.subst, Branches.rename, Branches.cons.injEq,
       true_and, heq_eq_eq] at e
     obtain ⟨e₁, e₂⟩ := e
-    simp only [Branches.rename, Term.rename_eq_of_reflects ((h.liftN n).liftN m) u e₁,
+    simp only [Branches.rename, Term.rename_eq_of_reflects (((h.liftN v).liftN n).liftN m) u e₁,
       Branches.rename_eq_of_reflects h us e₂]
 
 theorem Telescope.rename_eq_of_reflects {Ξ Ξ' Ψ Ψ' : Scope} {L : Fin k → Level k'}

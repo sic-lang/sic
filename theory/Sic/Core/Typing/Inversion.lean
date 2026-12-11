@@ -74,7 +74,7 @@ theorem HasType.inst_inv {Γ Δ : Scope} {ctx : Context k Γ} {D : Name} {qs : L
     ∃ (decl : TypeDeclaration) (hΔ : Δ = decl.scope)
         (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls.length = decl.levels),
       sig.HasDeclaredType D decl ∧ decl.constraint hqp.inst ∧
-        HasInstanceArgs sig ctx (hΔ ▸ as)
+        HasInstanceArgs sig ctx (hΔ ▸ as : InstanceArgs k Γ decl.scope)
           ((decl.params hqp.inst).substLevels (ls.getFin hl)) :=
   go h rfl
 where
@@ -84,7 +84,7 @@ where
       ∃ (decl : TypeDeclaration) (hΔ : Δ = decl.scope)
           (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls.length = decl.levels),
         sig.HasDeclaredType D decl ∧ decl.constraint hqp.inst ∧
-          HasInstanceArgs sig ctx (hΔ ▸ as)
+          HasInstanceArgs sig ctx (hΔ ▸ as : InstanceArgs k Γ decl.scope)
             ((decl.params hqp.inst).substLevels (ls.getFin hl)) := by
     suffices H : Derivations.Conclusion
         (hasType := fun sig {k Γ} ctx t _ _ => ∀ {Δ : Scope} {D : Name} {qs : List Quality}
@@ -93,7 +93,7 @@ where
           ∃ (decl : TypeDeclaration) (hΔ : Δ = decl.scope)
               (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls.length = decl.levels),
             sig.HasDeclaredType D decl ∧ decl.constraint hqp.inst ∧
-              HasInstanceArgs sig ctx (hΔ ▸ as)
+              HasInstanceArgs sig ctx (hΔ ▸ as : InstanceArgs k Γ decl.scope)
                 ((decl.params hqp.inst).substLevels (ls.getFin hl))) from
       fun {_ _} h e => H.hasType h e
     apply Derivations.induction

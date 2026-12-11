@@ -225,8 +225,9 @@ theorem DestructorBranches.get_erase (S : Math.Set Grade) [DecidablePred (· ∈
     (gs : DestructorBranches k Γ) → (ps : List Grade) → (ks : List Resumption) →
       (pss : List (List Parameter ×
         Σ ps : List Parameter, ResultOwnership Grade ps.length × Grade)) →
-      {i b c : Nat} →
-      {g : Term k ((Γ.extend b).extend c)} → gs.get i = some ⟨0, b, c, g⟩ → {p : Grade} →
+      {i nv b c : Nat} →
+      {g : Term k (((Γ.extend nv).extend b).extend c)} → gs.get i = some ⟨nv, b, c, g⟩ →
+      {p : Grade} →
       ps[i]? = some p →
       (gs.erase sig S hΓ ps ks pss).get i = some (ks.getD i .none, ⟨b, c,
         fun j => (((pss.drop i).headD ([], ResultOwnership.noArguments)).1[(j : Nat)]?.map
@@ -239,27 +240,21 @@ theorem DestructorBranches.get_erase (S : Math.Set Grade) [DecidablePred (· ∈
           (·.requirement.run)).getD .omega,
         (((pss.drop i).headD ([], ResultOwnership.noArguments)).2.2.1.toArity c).map Grade.run,
         ((pss.drop i).headD ([], ResultOwnership.noArguments)).2.2.2.run,
-        if p ∈ S then .erased else
-          Scope.length_extend_extend Γ b c ▸ g.erase sig S ((hΓ.extend b).extend c)⟩)
-  | .nil, _, _, _, _, _, _, _, h, _, _ => nomatch h
-  | .cons 0 _ _ _ _, _ :: _, ks, pss, 0, _, _, _, h, _, hp => by
+        if p ∈ S then .erased else (Scope.length_extend_extend (Γ.extend nv) b c ▸
+          g.erase sig S (((hΓ.extend nv).extend b).extend c)).rename
+            ((TargetRen.drop Γ nv).lift (b + c))⟩)
+  | .nil, _, _, _, _, _, _, _, _, h, _, _ => nomatch h
+  | .cons _ _ _ _ _, _ :: _, ks, pss, 0, _, _, _, _, h, _, hp => by
     cases h
     cases hp
     cases ks <;> rfl
-  | .cons 0 _ _ _ _, [], _, _, 0, _, _, _, _, _, hp => nomatch hp
-  | .cons (_ + 1) _ _ _ _, _, _, _, 0, _, _, _, h, _, _ => by cases h
-  | .cons 0 _ _ _ vs, _ :: ps, ks, pss, i + 1, _, _, _, h, _, hp => by
+  | .cons _ _ _ _ _, [], _, _, 0, _, _, _, _, _, _, hp => nomatch hp
+  | .cons _ _ _ _ vs, _ :: ps, ks, pss, i + 1, _, _, _, _, h, _, hp => by
     have e : ks.tail.getD i .none = ks.getD (i + 1) .none := by cases ks <;> simp
     have e' : pss.drop (i + 1) = pss.tail.drop i := by cases pss <;> simp
     rw [← e, e']
     exact DestructorBranches.get_erase S hΓ vs ps ks.tail pss.tail h hp
-  | .cons 0 _ _ _ _, [], _, _, _ + 1, _, _, _, _, _, hp => nomatch hp
-  | .cons (_ + 1) _ _ _ vs, ps, ks, pss, i + 1, _, _, _, h, p, hp => by
-    have e : ks.tail.getD i .none = ks.getD (i + 1) .none := by cases ks <;> simp
-    have e' : pss.drop (i + 1) = pss.tail.drop i := by cases pss <;> simp
-    have hp' : ps.tail[i]? = some p := by cases ps <;> simp_all
-    rw [← e, e']
-    exact DestructorBranches.get_erase S hΓ vs ps.tail ks.tail pss.tail h hp'
+  | .cons _ _ _ _ _, [], _, _, _ + 1, _, _, _, _, _, _, hp => nomatch hp
 
 theorem Terms.evalAll_erase_mul_of_not_erased {k : Nat} {Γ : Scope} (hΓ : Γ.FirstOrder) {r : Grade}
     (hr : r ∉ Mode.oneOne.erased) {m : Nat} (g : TargetRen m Γ.length) {ϖ : Multiplicity}

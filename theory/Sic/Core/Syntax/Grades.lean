@@ -65,4 +65,13 @@ def _root_.Sic.Grading.GradeVector.extendGrades {Γ : Scope} (γ : GradeVector �
   | [] => γ
   | _ :: ps => extendGrades (Γ := .var :: Γ) (γ ∙ q 0) (fun b => q (b + 1)) ps
 
+theorem _root_.Sic.Grading.GradeVector.extendParams_eq_extendGrades {Γ : Scope} :
+    (γ : GradeVector Γ.length) → (r : Grade) → (ps : List Parameter) →
+    γ.extendParams r ps = γ.extendGrades (fun l => r * Parameter.grades ps l) ps
+  | _, _, [] => rfl
+  | γ, r, p :: ps => by
+    rw [GradeVector.extendParams, GradeVector.extendGrades,
+      extendParams_eq_extendGrades (Γ := .var :: Γ)]
+    rfl
+
 end Sic.Core

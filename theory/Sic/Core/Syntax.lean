@@ -141,6 +141,11 @@ def Scope.extend (Γ : Scope) : Nat → Scope
   | 0 => Γ
   | n + 1 => Scope.extend (.var :: Γ) n
 
+/-- Two scopes extended by as many new variables are equal only when they are. -/
+theorem Scope.extend_inj {Γ Δ : Scope} : (n : Nat) → Γ.extend n = Δ.extend n → Γ = Δ
+  | 0, h => h
+  | n + 1, h => (List.cons.inj (Scope.extend_inj (Γ := .var :: Γ) (Δ := .var :: Δ) n h)).2
+
 /-- A variable of the scope `Γ` whose entry is `e`, by its de Bruijn index.
 The RFC names the variables, and an object is the same whatever names its bound variables take; the
 indices make this convention needless, and so the condition that the variable that extends a context
@@ -230,19 +235,21 @@ inductive Term (k : Nat) : Scope → Type where
   from a proof `y` of `B`; the proof carries the level and the two propositions, so that the term
   determines its type, and the two implications are terms over a new variable, the hypothesis. -/
   | propExt {Γ : Scope} (l : Level k) (A B : Term k Γ) (t u : Term k (Γ.extend 1)) : Term k Γ
-  /-- `coind(T, t₁, t₂, (x₁, x₂). Ā, t, ḡ)`: the proof by coinduction of the equality of the terms
-  `t₁` and `t₂` of the instance `T = D.{s̄; l̄; p̄} ā` of a codata type, with a relation `A_j` for
-  each type of the block, a proposition over two new variables, the two terms it relates, the proof
-  `t` that the relation of `T` relates `t₁` and `t₂`, and a branch `g_ji` for each destructor of
-  each type, in the order of the declaration, over the two terms, the hypothesis that they are
-  related and the arguments of the destructor at the first term, then, when its telescope differs at
-  the two terms, its arguments at the second term and the hypotheses that the two telescopes and the
-  arguments at the two terms are equal, and, when its result differs, the hypothesis that the two
-  results are equal types; the proof carries its instance and its two terms, so that the term
-  determines its type. -/
+  /-- `coind(T, t₁, t₂, (w̄, x₁, x₂). Ā, t, ḡ)`: the proof by coinduction of the equality of the
+  terms `t₁` and `t₂` of the instance `T = D.{s̄; l̄; p̄} ā` of a codata type, with a relation `A_j`
+  for each type of the block, a proposition over a new variable for each of the `n` parameters that
+  vary and two new variables, the two terms it relates, the proof `t` that the relation of `T` at
+  the arguments that vary of `T` relates `t₁` and `t₂`, and a branch `g_ji` for each destructor of
+  each type, in the order of the declaration, over the parameters that vary, the two terms, the
+  hypothesis that they are related and the arguments of the destructor at the first term, then, when
+  its telescope differs at the two terms, its arguments at the second term and the hypotheses that
+  the two telescopes and the arguments at the two terms are equal, and, when its result differs, the
+  hypothesis that the two results are equal types; the proof carries its instance and its two terms,
+  so that the term determines its type. -/
   | coind {Γ : Scope} {Δ : Scope} (D : Name) (qs : List Quality) (ls : List (Level k))
-      (ps : List Grade) (as : InstanceArgs k Γ Δ) (t₁ t₂ : Term k Γ) (As : Terms k (Γ.extend 2))
-      (t : Term k Γ) (gs : DestructorBranches k Γ) : Term k Γ
+      (ps : List Grade) (as : InstanceArgs k Γ Δ) (t₁ t₂ : Term k Γ) (n : Nat)
+      (As : Terms k ((Γ.extend n).extend 2)) (t : Term k Γ) (gs : DestructorBranches k Γ) :
+      Term k Γ
 
 /-- `t̄ = (t₁, …, tₙ)`: the arguments of a telescope whose entries have the parameters `ps`, the
 first one first.
@@ -284,20 +291,22 @@ inductive Motives (k : Nat) : Scope → Type where
   /-- `()`. -/
   | nil {Γ : Scope} : Motives k Γ
   /-- `((x̄_nu, z). C, C̄)`, with `n` non-uniform parameters. -/
-  | cons {Γ : Scope} (n : Nat) (C : Term k (Γ.extend (n + 1))) (Cs : Motives k Γ) : Motives k Γ
+  | cons {Γ : Scope} (n : Nat) (C : Term k ((Γ.extend n).extend 1)) (Cs : Motives k Γ) : Motives k Γ
 
 /-- `ū`: the branches of a recursor, one for each constructor of each type of the block, in the
-order of the declaration; the branch `c(x̄; ȳ ▶ ē) ⇒ u` is a term over a new variable for each field
-and one for each recursive result, with the grade `e` of each recursive result, times the grade of
-the mode in which the recursor is checked.
-The indices of the branches only keep the numbers `n` of fields and `m` of recursive results.
+order of the declaration; the branch `c(w̄; x̄; ȳ ▶ ē) ⇒ u` is a term over a new variable for each
+parameter that varies, one for each field and one for each recursive result, with the grade `e` of
+each recursive result, times the grade of the mode in which the recursor is checked.
+The indices of the branches only keep the numbers `v` of parameters that vary, `n` of fields and
+`m` of recursive results.
 RFC: `\mathsf{syntax}_{\bar u}` -/
 inductive Branches (k : Nat) : Scope → Type where
   /-- `()`. -/
   | nil {Γ : Scope} : Branches k Γ
-  /-- `(c(x̄; ȳ ▶ ē) ⇒ u, ū)`, with `n` fields and `m` recursive results of grades `es`. -/
-  | cons {Γ : Scope} (n m : Nat) (es : Vector Grade m) (u : Term k ((Γ.extend n).extend m))
-      (us : Branches k Γ) : Branches k Γ
+  /-- `(c(w̄; x̄; ȳ ▶ ē) ⇒ u, ū)`, with `v` parameters that vary, `n` fields and `m` recursive
+  results of grades `es`. -/
+  | cons {Γ : Scope} (v n m : Nat) (es : Vector Grade m)
+      (u : Term k (((Γ.extend v).extend n).extend m)) (us : Branches k Γ) : Branches k Γ
 
 /--
 `Θ = (x₁ : A₁ ▶ p₁; q₁ ◀ r₁, …, xₙ : Aₙ ▶ pₙ; qₙ ◀ rₙ)`: a telescope in the scope `Γ`, whose entries
@@ -329,7 +338,7 @@ inductive States (k : Nat) : Scope → Type where
 /-- `ḡ`: the branches of the destructors: one for each destructor of each type of a block, in the
 order of the declaration; for a corecursor, the branch `D.d(x̄; ȳ; z̄) ⇒ g` is a term over a new
 variable for each non-uniform parameter, for each entry of the state and for each argument of the
-destructor; for a proof by coinduction, over no variable of the first group, a variable for each of
+destructor; for a proof by coinduction, over a variable for each non-uniform parameter, for each of
 two terms of the type of the destructor and one for the hypothesis that the relation of this type
 relates them, then a variable for each argument of the destructor at the first term, then, when its
 telescope differs at the observations of the two terms by the destructors before it, a variable for
@@ -365,6 +374,15 @@ def Term.blockName {k : Nat} {Γ : Scope} (names : List Name) : Term k Γ → Op
   | .inst D _ _ _ _ => if D ∈ names then some D else none
   | _ => none
 
+/-- The term is an instance of a type. -/
+def Term.IsInst {k : Nat} {Γ : Scope} : Term k Γ → Prop
+  | .inst .. => True
+  | _ => False
+
+theorem Term.isInst_of_blockName {k : Nat} {Γ : Scope} {names : List Name} {D : Name} :
+    {B : Term k Γ} → B.blockName names = some D → B.IsInst
+  | .inst .., _ => trivial
+
 /-- The types of the block whose names are `names` that the types of the entries of a telescope are
 instances of, in order: `some D` for a recursive field of the type `D`, `none` for the others.
 RFC: `\mathsf{recursive}_\Theta` -/
@@ -386,7 +404,8 @@ def Motives.length {k : Nat} {Γ : Scope} : Motives k Γ → Nat
 
 /-- The motive at the position `j` of the motives `C̄`, the first one at `0`, with its number of
 non-uniform parameters. -/
-def Motives.get {k : Nat} {Γ : Scope} : Motives k Γ → Nat → Option (Σ n, Term k (Γ.extend (n + 1)))
+def Motives.get {k : Nat} {Γ : Scope} :
+    Motives k Γ → Nat → Option (Σ n, Term k ((Γ.extend n).extend 1))
   | .nil, _ => none
   | .cons n C _, 0 => some ⟨n, C⟩
   | .cons _ _ Cs, j + 1 => Cs.get j
@@ -405,22 +424,22 @@ def Terms.length {k : Nat} {Γ : Scope} : Terms k Γ → Nat
 /-- The number of the branches `ū`. -/
 def Branches.length {k : Nat} {Γ : Scope} : Branches k Γ → Nat
   | .nil => 0
-  | .cons _ _ _ _ us => us.length + 1
+  | .cons _ _ _ _ _ us => us.length + 1
 
 /-- The branch at the position `i` of the branches `ū`, the first one at `0`, with its numbers of
-fields and of recursive results. -/
+parameters that vary, of fields and of recursive results. -/
 def Branches.get {k : Nat} {Γ : Scope} :
-    Branches k Γ → Nat → Option (Σ n m, Term k ((Γ.extend n).extend m))
+    Branches k Γ → Nat → Option (Σ v n m, Term k (((Γ.extend v).extend n).extend m))
   | .nil, _ => none
-  | .cons n m _ u _, 0 => some ⟨n, m, u⟩
-  | .cons _ _ _ _ us, i + 1 => us.get i
+  | .cons v n m _ u _, 0 => some ⟨v, n, m, u⟩
+  | .cons _ _ _ _ _ us, i + 1 => us.get i
 
 /-- The grades `ē` of the recursive results of the branch at the position `i` of the branches `ū`,
 the first one at `0`, in order, and none when there is no branch at `i`. -/
 def Branches.grades {k : Nat} {Γ : Scope} : Branches k Γ → Nat → List Grade
   | .nil, _ => []
-  | .cons _ _ es _ _, 0 => es.toList
-  | .cons _ _ _ _ us, i + 1 => us.grades i
+  | .cons _ _ _ es _ _, 0 => es.toList
+  | .cons _ _ _ _ _ us, i + 1 => us.grades i
 
 /-- The number of the branches `ḡ` of the destructors. -/
 def DestructorBranches.length {k : Nat} {Γ : Scope} : DestructorBranches k Γ → Nat
@@ -471,6 +490,66 @@ inductive Context (k : Nat) : Scope → Type where
   | secondOrder {Γ : Scope} {ps : List Parameter} (ctx : Context k Γ) (Θ : Telescope k Γ ps)
       (A : Term k (Γ.extend ps.length)) (ψ : ResultOwnership Grade ps.length) :
       Context k (.secondOrder ps ψ :: Γ)
+
+/-! ## Parameters That Vary
+
+The parameters that vary of a type declaration are the last ones, variables, so that its scope is
+that of its uniform parameters extended by as many variables, and the binders of the parameters that
+vary in the motives, the states and the branches are variables used with the grade `0`. -/
+
+/-- The arguments `ā` of an instance whose scope ends with `n` variables, split into the arguments
+`ā_u` of the scope before them and the arguments `b̄` of these variables, the first one first. -/
+def InstanceArgs.split {k : Nat} {Γ : Scope} : {Δ : Scope} → (n : Nat) →
+    InstanceArgs k Γ (Δ.extend n) →
+    InstanceArgs k Γ Δ × Args k Γ (List.replicate n ⟨.zero, .zero⟩)
+  | _, 0, as => (as, .nil)
+  | Δ, n + 1, as =>
+    match InstanceArgs.split (Δ := .var :: Δ) n as with
+    | (.snoc as' B, bs) => (as', .cons B bs)
+
+/-- `ā_u`: the arguments of the parameters before the last `n` variables, the uniform arguments of
+an instance whose `n` last parameters vary. -/
+abbrev InstanceArgs.uniform {k : Nat} {Γ Δ : Scope} (n : Nat) (as : InstanceArgs k Γ (Δ.extend n)) :
+    InstanceArgs k Γ Δ :=
+  (as.split n).1
+
+/-- `b̄`: the arguments of the last `n` variables, the arguments that vary of an instance whose `n`
+last parameters vary, the first one first. -/
+abbrev InstanceArgs.varying {k : Nat} {Γ Δ : Scope} (n : Nat) (as : InstanceArgs k Γ (Δ.extend n)) :
+    Args k Γ (List.replicate n ⟨.zero, .zero⟩) :=
+  (as.split n).2
+
+/-- `(ā_u, b̄)`: the uniform arguments `ā_u` followed by the arguments `b̄` of `n` variables, the
+first one first. -/
+def InstanceArgs.withVarying {k : Nat} {Γ : Scope} : {Δ : Scope} → {n : Nat} →
+    InstanceArgs k Γ Δ → Args k Γ (List.replicate n ⟨.zero, .zero⟩) → InstanceArgs k Γ (Δ.extend n)
+  | _, 0, as, .nil => as
+  | Δ, n + 1, as, .cons B bs =>
+    InstanceArgs.withVarying (Δ := .var :: Δ) (n := n) (.snoc (e := .var) as B) bs
+
+/-- `b̄ t̄`: the terms of the last `n` arguments of `ā`, the first one first, followed by the terms
+`t̄`, as far as these arguments are of variables: the arguments that vary of an instance whose `n`
+last parameters vary, read from an instance whose scope is not known to end with `n` variables. -/
+def InstanceArgs.varyingTerms {k : Nat} {Γ : Scope} :
+    {Δ : Scope} → Nat → InstanceArgs k Γ Δ → Terms k Γ → Terms k Γ
+  | _, n + 1, .snoc (e := .var) as B, ts => InstanceArgs.varyingTerms n as (.cons B ts)
+  | _, _, _, ts => ts
+
+/-- The arguments that vary of the term `T`, when it is an instance whose `n` last parameters vary,
+and none otherwise. -/
+def Term.varyingTerms {k : Nat} {Γ : Scope} (n : Nat) : Term k Γ → Terms k Γ
+  | .inst _ _ _ _ as => as.varyingTerms n .nil
+  | _ => .nil
+
+/-- The context of a scope that ends with `n` variables, split into the context `Γ_u` of the scope
+before them and the telescope of these variables, each used with the grade `0` by the types after
+it. -/
+def Context.split {k : Nat} : {Δ : Scope} → (n : Nat) → Context k (Δ.extend n) →
+    Context k Δ × Telescope k Δ (List.replicate n ⟨.zero, .zero⟩)
+  | _, 0, ctx => (ctx, .nil)
+  | Δ, n + 1, ctx =>
+    match Context.split (Δ := .var :: Δ) n ctx with
+    | (.var ctx' A, Θ) => (ctx', .cons .zero ⟨.zero, .zero⟩ A Θ)
 
 /-! ## Signatures
 
@@ -644,17 +723,26 @@ structure TypeDeclaration where
   /-- The constraint `Φ` on the instances of the sort and grade variables, which gives those at
   which the declared types exist. -/
   constraint : Instance sorts grades → Prop
-  /-- The scope of the parameters. -/
-  scope : Scope
-  /-- The parameters `Δ`, for each instance. -/
-  params : Instance sorts grades → Context levels scope
-  /-- The number of the parameters `Δ_nu` that vary, the last ones of `Δ`, the first entries of
-  `scope`. -/
+  /-- The scope of the uniform parameters `Δ_u`. -/
+  uniformScope : Scope
+  /-- The number of the parameters `Δ_nu` that vary, the last ones of `Δ`, which are variables, so
+  that the scope of `Δ` is that of `Δ_u` extended by as many variables. -/
   varying : Nat
+  /-- The parameters `Δ`, for each instance. -/
+  params : Instance sorts grades → Context levels (uniformScope.extend varying)
   /-- The sort `κ` of the declared types, for each instance. -/
   sort : Instance sorts grades → Universe levels
   /-- The types `D₁ ≔ …; …; Dₙ ≔ …` of the block. -/
-  body : TypeDeclaration.Body sorts grades levels scope
+  body : TypeDeclaration.Body sorts grades levels (uniformScope.extend varying)
+
+/-- The scope of the parameters `Δ`, the uniform ones followed by those that vary. -/
+abbrev TypeDeclaration.scope (decl : TypeDeclaration) : Scope :=
+  decl.uniformScope.extend decl.varying
+
+/-- The parameters of the binders of the parameters that vary, in the motives, the states and the
+branches, variables used with the grade `0`. -/
+abbrev TypeDeclaration.varyingParams (decl : TypeDeclaration) : List Parameter :=
+  List.replicate decl.varying ⟨.zero, .zero⟩
 
 /-- The data types of a type declaration. -/
 def TypeDeclaration.dataTypes (decl : TypeDeclaration) :

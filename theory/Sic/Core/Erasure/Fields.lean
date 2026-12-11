@@ -185,9 +185,11 @@ theorem Constructor.ResultTypes.factors_recursiveResults {k : Nat} {sig : Signat
     {Δ Γ : Scope} {con : Constructor j g k' Δ} {I : Instance j g} {names : List Name}
     {ls : Fin k' → Level k} {as : InstanceArgs k Γ Δ} {qs : List Quality} {ls' : List (Level k)}
     {ps : List Grade} {lC : Level k} {χ : Grade} {Cs : Motives k Γ} {ps' : List Parameter}
-    {R : Telescope k (Γ.extend (con.params I).length) ps'} {πs : List Grade}
+    {R : Telescope k (Γ.extend (con.params I).length) ps'} {πs : List Grade} {Δ' : Scope}
+    {nv : Nat} {Θ : Telescope k Γ (List.replicate nv ⟨.zero, .zero⟩)}
+    {as' : InstanceArgs k Γ (Δ'.extend nv)}
     (h : Constructor.ResultTypes sig v con I names ls as
-      (Lifting.ofMotives names qs ls' ps as lC χ Cs) R πs) :
+      (Lifting.ofMotives names qs ls' ps Θ as' lC χ Cs) R πs) :
     ∀ (i : Nat) (w : RecursiveResult), (con.recursiveResults sig v names qs ps χ I)[i]? = some w →
       ∃ π : Grade, πs[i]? = some π ∧ w.factor = π.run := by
   intro i w hw

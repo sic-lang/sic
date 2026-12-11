@@ -977,7 +977,7 @@ theorem EvalResults.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ow
     have nested_owns_field := Target.Ownership.nested (Ω := Ω) (ρ := ρ) (ϱ := ϱ) (o' := o') hθϱ hθz
       (φ' := (φ.extendBinders (fun _ : Fin 0 => .zero) (fun _ : Fin 1 => θ * κ) :
         MultiplicityVector (n + 1)))
-      (fun x => MultiplicityVector.extendBinders_shift (a := 0) (b := 1) _ _ _ x)
+      (fun x => MultiplicityVector.extendBinders_addNat (a := 0) (b := 1) _ _ _ x)
       (fun h => (hreq h).2) hNs huni (fun h => (hreq h).1)
     have hsum : ∀ b, b < H.length →
         σ.factor * ρ * (Demand.unit H.length b + U_l b) + σ.factor * U_χ b =
@@ -1022,7 +1022,7 @@ theorem EvalResults.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ow
               (f + n) + x ≠ .omega) _ _ _ h
         | succ y =>
           have hφy : φ y = .one := by
-            rw [← MultiplicityVector.extendBinders_shift φ (fun _ : Fin 0 => .zero)
+            rw [← MultiplicityVector.extendBinders_addNat φ (fun _ : Fin 0 => .zero)
               (fun _ : Fin 1 => θ * κ) y]
             exact hφx
           have hνy : σ.factor * χ y ≠ .zero := by
