@@ -211,10 +211,11 @@ theorem Red.beta_stateless {decl : TypeDeclaration}
       fun t => Term.instantiateTerms (n := 0) t .nil).bind
         fun t => Term.instantiateTerms (n := 0) t .nil)
           ((congrArg (Terms.rename (Ren.weakenN 0)) e₁).trans e₁)).trans e₂
+  obtain ⟨_, hT'⟩ := hT
   have h := Red.beta (sig := sig.interpret ι) (D' := D') (qs' := qs') (ls' := ls') (ps' := ps'')
     (as' := as') (r := r) (as := as) (Ss := Ss)
     (List.mem_map_of_mem (f := Entry.interpret ι) h₀.1) hi rfl hqp hl hg hv hpos
-    hT.choose_spec hB hκ
+    hT' hB hκ
   rw [hrec] at h
   exact h
 
