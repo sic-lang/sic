@@ -284,7 +284,7 @@ theorem HasRun.codata (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
           (as' : InstanceArgs 0 [] decl.scope),
         E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
         RunDesRel sig ι P n (fun m _ => levelRel sig ι m) T'.name
-          (fun i => ((T'.body hqp.inst).recursionAt decl.names i).map (X.leaf sig ι))
+          (fun i => ((T'.body hqp.inst).nestAt decl.names i).map (X.leaf sig ι))
           ((T'.body hqp.inst).substLevels (ls'.getFin hl')) as'.toSubst
           (S X T' (.inst T'.name qs ls' ps as'))) ∧
       (∀ X : RunBlockFamily, X.Respects E → ∀ T' ∈ decl.codataTypes,

@@ -152,10 +152,10 @@ theorem RunUnivRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : P
       refine ⟨T, hT, rfl, _, ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩,
         RunDesRel.rel_levelEquiv hd ih (hS _ Family.gfp_respects T hT ls' hl' as' hA) _ _
           (hS Y hY T hT ls' hl' as' hA)
-          (fun _ => Option.rel_map (fun _ _ _ _ _ _ h ht B hB => RunRel.computed_levelEquiv hd
+          (fun _ => Nest.map_rel₃ (fun _ _ _ _ _ _ h ht B hB => RunRel.computed_levelEquiv hd
             (fun _ _ _ h hv => ⟨_, hv, h⟩) (h B hB) ht) _)
-          (fun _ => Option.rel_map
-            (r := fun (x y : RunNestLeaf) => ∀ B B', Term.LevelEquiv B B' → x B = y B')
+          (fun _ => Nest.map_rel₃
+            (r := fun (x y _ : RunNestLeaf) => ∀ B B', Term.LevelEquiv B B' → x B = y B')
             (fun D _ _ hB => RunBlockFamily.leaf_levelEquiv _ D hB) _)
           H _ _ a ho fun d _ => ?_⟩
       exact .obs _ _ _ d hl₁ (has.rename _)
@@ -230,13 +230,13 @@ theorem RunNestRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : P
     | direct hr =>
       cases h' with
       | direct => exact hr _
-  | .codata hD _ _ hA hκ _ _ _ hS, _, _, h', hτ, hinv => by
+  | .codata hD _ _ hA _ hκ _ _ _ hS, _, _, h', hτ, hinv => by
     cases hτ with
     | inst hνs =>
       cases hinv
       rename_i hνs₂
       cases h' with
-      | codata hD' _ _ hA' _ _ _ _ hS' =>
+      | codata hD' _ _ hA' _ _ _ _ _ hS' =>
         subst hA
         obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique hD hD' hA'
         refine fun H _ _ _ => RunRel.computed_levelEquiv hd fun v v' a hv hvv => ?_
@@ -257,7 +257,7 @@ theorem RunNestRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : P
     cases hτ with
     | inst hνs =>
       cases h' with
-      | codata hD' _ _ hA' hκ' =>
+      | codata hD' _ _ hA' _ hκ' =>
         subst hA
         obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique hD hD' hA'
         exact nomatch hκ.symm.trans hκ'
@@ -346,14 +346,14 @@ termination_by structural h _ _ _ _ => h
 
 theorem RunDesRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → RunLevelRel.LevelInvariant ((levelRel sig ι m).run P))
-    {D : Name} {rs₁ : Nat → Option RunNestLeaf} {Γ : Scope} {ns : List Name}
+    {D : Name} {rs₁ : Nat → Nest RunNestLeaf} {Γ : Scope} {ns : List Name}
     {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ} {S₁ : RunObsRel} :
     RunDesRel sig ι P n (fun m _ => levelRel sig ι m) D rs₁ ds @θ S₁ →
-      ∀ (rs₂ : Nat → Option RunNestLeaf) (S₂ : RunObsRel),
+      ∀ (rs₂ : Nat → Nest RunNestLeaf) (S₂ : RunObsRel),
         RunDesRel sig ι P n (fun m _ => levelRel sig ι m) D rs₂ ds @θ S₂ →
-        (∀ i, Option.Rel (fun x y => ∀ B H t t' a, x B H t a → Term.LevelEquiv t t' → y B H t' a)
+        (∀ i, Nest.Rel (fun x y => ∀ B H t t' a, x B H t a → Term.LevelEquiv t t' → y B H t' a)
           (rs₁ i) (rs₂ i)) →
-        (∀ i, Option.Rel (fun x y => ∀ B B', Term.LevelEquiv B B' → x B = y B') (rs₂ i) (rs₂ i)) →
+        (∀ i, Nest.Rel (fun x y => ∀ B B', Term.LevelEquiv B B' → x B = y B') (rs₂ i) (rs₂ i)) →
         ∀ H o o' a, S₁ H o a → (∀ d ps, Term.LevelEquiv (o d ps) (o' d ps)) → S₂ H o' a
   | .nil, _, _, h', _, _ => by cases h'; exact fun _ _ _ _ _ _ => trivial
   | .cons (d := d) (ps := ps) (ψ := ψ) (ς := ς) (SΘ := SΘ) (RΘ := RΘ) (i := i) hi hΘ hRΘ F R hB
@@ -395,17 +395,19 @@ theorem RunDesRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : Pr
               (fun i => hinv (i + 1)))
             (fun i => hRs (i + 1)) (fun i => hinv (i + 1)) H o o' a h₃ e⟩
     | recursive _ hrs' => have h0 := hRs 0; rw [hrs, hrs'] at h0; cases h0
+    | nested _ hrs' => have h0 := hRs 0; rw [hrs, hrs'] at h0; cases h0
   | .recursive (d := d) (ps := ps) hi hrs hRΘ _ hR _ hG, _, _, h', hRs, hinv => by
     have ihu : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P) :=
       levelRel_run_unique_lt hd _
     cases h' with
     | cons _ _ _ _ _ _ _ _ _ _ hrs' => have h0 := hRs 0; rw [hrs, hrs'] at h0; cases h0
+    | nested _ hrs' => have h0 := hRs 0; rw [hrs, hrs'] at h0; cases h0
     | recursive hi' hrs' hRΘ' _ hR' _ hG' =>
       obtain rfl := Option.some.inj (hi.symm.trans hi')
       have h0 := hRs 0
       rw [hrs, hrs'] at h0
       cases h0 with
-      | some hr =>
+      | direct hr =>
         have hRΘΘ := RunTelRel.congr hd (levelRel_isPer_lt hd _) ihu hRΘ _ _ hRΘ'
           fun _ => .plain
         exact fun H o o' a ⟨h₁, h₂⟩ e =>
@@ -417,6 +419,25 @@ theorem RunDesRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : Pr
             RunDesRel.rel_levelEquiv hd ih (hG (.sort ⟨.type, .zero⟩)) _ _
               (hG' (.sort ⟨.type, .zero⟩)) (fun i => hRs (i + 1)) (fun i => hinv (i + 1)) H o o'
               a h₂ e⟩
+  | .nested (d := d) (ps := ps) hi hrs hRΘ _ hR _ hG, _, _, h', hRs, hinv => by
+    have ihu : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P) :=
+      levelRel_run_unique_lt hd _
+    cases h' with
+    | cons _ _ _ _ _ _ _ _ _ _ hrs' => have h0 := hRs 0; rw [hrs, hrs'] at h0; cases h0
+    | recursive _ hrs' => have h0 := hRs 0; rw [hrs, hrs'] at h0; cases h0
+    | nested hi' hrs' hRΘ' _ hR' _ hG' =>
+      obtain rfl := Option.some.inj (hi.symm.trans hi')
+      have hRΘΘ := RunTelRel.congr hd (levelRel_isPer_lt hd _) ihu hRΘ _ _ hRΘ'
+        fun _ => .plain
+      exact fun H o o' a ⟨h₁, h₂⟩ e =>
+        ⟨fun hp H₁ hH₁ ts bs hts ϖ =>
+          have hts' := (hRΘΘ _ _ _).2 hts
+          have ⟨w, H₂, R, he, hw⟩ := h₁ hp H₁ hH₁ ts bs hts' ϖ
+          ⟨w, H₂, R, he, RunNestRel.rel_levelEquiv hd ih (hR ts _ _ hts') _ _ (hR' ts _ _ hts)
+            (hRs 0) (hinv 0) _ _ _ _ hw ((e d ps).subst (Subst.LevelEquiv.refl _))⟩,
+          RunDesRel.rel_levelEquiv hd ih (hG (.sort ⟨.type, .zero⟩)) _ _
+            (hG' (.sort ⟨.type, .zero⟩)) (fun i => hRs (i + 1)) (fun i => hinv (i + 1)) H o o'
+            a h₂ e⟩
 termination_by structural h _ _ _ _ => h
 
 theorem RunFieldRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}

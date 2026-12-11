@@ -4,6 +4,7 @@ public import Sic.Core.Lifting.Extension
 public import Sic.Core.Lifting.Substitution
 public import Sic.Core.Soundness.Corecursors
 import Sic.Core.Lifting.Functionality
+import Sic.Core.Lifting.Nesting
 import Sic.Core.Lifting.Observations
 import Sic.Core.Lifting.Recursion
 import Sic.Core.Meaning.Equality.Nesting
@@ -108,7 +109,7 @@ theorem NestRel.congr_computes {n : Nat} {s : Quality} {τ : Nest NestLeaf} {A :
   | direct hs =>
     cases hτ with
     | direct hR => exact hR.1 _ _ hs a a' b b' h
-  | codata _ _ _ _ hs =>
+  | codata _ _ _ _ _ hs =>
     rcases h with h | ⟨ha, hb⟩
     · exact absurd (hs.symm.trans h) (by decide)
     · simp only [TermRel.computed, ha, hb]
@@ -226,8 +227,8 @@ that the equality of its telescope relates. -/
 
 theorem DesRel.of_positions (hd : sig.Distinct) {n : Nat} {s : Quality} {k' : Nat}
     (L : Fin k' → Level 0) :
-    {Γ : Scope} → {ns : List Name} → (ds : Destructors k' Γ ns) → {rs : Nat → Option NestLeaf} →
-      (∀ i, rs i = none) → {θ : Subst 0 [] Γ} → {S : ObsRel} →
+    {Γ : Scope} → {ns : List Name} → (ds : Destructors k' Γ ns) → {rs : Nat → Nest NestLeaf} →
+      (∀ i, rs i = .plain) → {θ : Subst 0 [] Γ} → {S : ObsRel} →
       DesRel sig ι n (fun m _ => levelRel sig ι m) s rs (ds.substLevels L) @θ S →
       {o₁ o₂ : Observations} →
       (∀ (d : Name) (p q ς : Grade) (ps : List Parameter) (Ξ : Scope) (Θ : Telescope k' Ξ ps)
@@ -247,7 +248,7 @@ theorem DesRel.of_positions (hd : sig.Distinct) {n : Nat} {s : Quality} {k' : Na
   | _, _, .cons (d := d) (ps := ps) p q ς Θ B _ ψ ds, rs, hN, θ, _, h, o₁, o₂, hv => by
     have ih := levelRel_isPer_lt (ι := ι) hd n
     cases h with
-    | recursive hrs => rw [hN 0] at hrs; cases hrs
+    | recursive hrs | nested hrs => rw [hN 0] at hrs; cases hrs
     | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ hΘ F hB hF hκ hBresp G hG hresp =>
       have hSp := TelRel.isPer hd ih (fun _ => .plain) hΘ
       have hEp := AbstractionRel.isPer hSp (fun ts hts =>
@@ -263,8 +264,8 @@ theorem DesRel.of_positions (hd : sig.Distinct) {n : Nat} {s : Quality} {k' : Na
 
 theorem DesRel.positions (hd : sig.Distinct) {n : Nat} {s : Quality} {k' : Nat}
     (L : Fin k' → Level 0) :
-    {Γ : Scope} → {ns : List Name} → (ds : Destructors k' Γ ns) → {rs : Nat → Option NestLeaf} →
-      (∀ i, rs i = none) → {θ : Subst 0 [] Γ} → {S : ObsRel} →
+    {Γ : Scope} → {ns : List Name} → (ds : Destructors k' Γ ns) → {rs : Nat → Nest NestLeaf} →
+      (∀ i, rs i = .plain) → {θ : Subst 0 [] Γ} → {S : ObsRel} →
       DesRel sig ι n (fun m _ => levelRel sig ι m) s rs (ds.substLevels L) @θ S →
       {o : Observations} → S o o →
       ∀ (d : Name) (p q ς : Grade) (ps : List Parameter) (Ξ : Scope) (Θ : Telescope k' Ξ ps)
@@ -283,7 +284,7 @@ theorem DesRel.positions (hd : sig.Distinct) {n : Nat} {s : Quality} {k' : Nat}
       ts, us, hts, v, _, hv, hF' => by
     have ihm := levelRel_isPer_lt (ι := ι) hd n
     cases h with
-    | recursive hrs => rw [hN 0] at hrs; cases hrs
+    | recursive hrs | nested hrs => rw [hN 0] at hrs; cases hrs
     | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ hΘ F hB hF _ _ G hG _ =>
       obtain ⟨hA, hGo⟩ := ho
       cases hpos with
@@ -506,7 +507,7 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
     {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
     (hl : ls.length = decl.levels) (hl₂ : ls₂.length = decl.levels)
     {as as₂ : InstanceArgs 0 [] decl.scope}
-    (hrec : ∀ r ∈ (T.body hqp.inst).recursion decl.names, r = none)
+    (hadm : decl.constraint hqp.inst) (hrec : (T.body hqp.inst).Plain decl.names)
     {ns : List (Nest Name)} {t₁ t₂ : Term 0 []}
     (horacle : ∀ (d : Name)
       (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope) (Θ : Telescope decl.levels Ξ ps₁)
@@ -561,17 +562,25 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
   have hTLmem : TL ∈ declL.codataTypes := hTL.2.1
   have hLf := hord.lifts h.1 hDn hLm
   let I' : Instance (decl.sorts + 1) (decl.liftingGrades S) := hqpL.inst
+  have type_plain_at : ∀ (ms : List (Lifting.Result 0))
+      (hpm : Instance.AsMany (decl.sorts + 1) (decl.liftingGrades S) (qs ++ [v.quality])
+        (v.grades ps ms)),
+      ∀ T' ∈ decl.codataTypes, T'.name = D → (T'.body hpm.inst.lifted).Plain decl.names :=
+    fun ms hpm T' hT' hn' => by
+    cases eq_of_heq (hd.hasCodataType_unique ⟨h.1, hT', hn'⟩ h).2
+    rw [hqp.lifted_inst hpm]
+    exact hrec
   have type_nonrec_at : ∀ (ms : List (Lifting.Result 0))
       (hpm : Instance.AsMany (decl.sorts + 1) (decl.liftingGrades S) (qs ++ [v.quality])
         (v.grades ps ms)),
       ∀ T' ∈ decl.codataTypes, T'.name = D →
         ∀ r ∈ (T'.body hpm.inst.lifted).recursion decl.names, r = none :=
-    fun ms hpm T' hT' hn' => by
-    cases eq_of_heq (hd.hasCodataType_unique ⟨h.1, hT', hn'⟩ h).2
-    rw [hqp.lifted_inst hpm]
-    exact hrec
+    fun ms hpm T' hT' hn' => (type_plain_at ms hpm T' hT' hn').recursion
   have hFrec := type_nonrec_at ms₁ hqpL
-  have hrecL : ∀ r ∈ (TL.body I').recursion declL.names, r = none := hLf.recursion I' hFrec
+  have hplainL : (TL.body I').Plain declL.names :=
+    hLf.plain I' (type_plain_at ms₁ hqpL) fun T' hT' hn' =>
+      hord.plain h.1 hDn hLm T' hT' hn' _ (by rw [hqp.lifted_inst hqpL]; exact hadm)
+        (type_plain_at ms₁ hqpL T' hT' hn')
   let L := ls.getFin hl
   let L' := (ls ++ ms₁.map (·.level)).getFin hl'
   let θ' : Subst 0 [] (.var :: decl.scope.lifted S) :=
@@ -586,8 +595,8 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
     (ls ++ ms₁.map (·.level)) (v.grades ps ms₁) (.snoc (e := .var) as' t₁)
   let o₂ : Observations := e₂.observation (Lifting.name D S) (qs ++ [v.quality])
     (ls₂ ++ ms₂.map (·.level)) (v.grades ps ms₂) (.snoc (e := .var) as₂' t₂)
-  have hC : ∀ {nL : Nat} {s' : Quality} {rs : Nat → Option NestLeaf} {S' : ObsRel}
-      {o₂' : Observations}, (∀ i, rs i = none) →
+  have hC : ∀ {nL : Nat} {s' : Quality} {rs : Nat → Nest NestLeaf} {S' : ObsRel}
+      {o₂' : Observations}, (∀ i, rs i = .plain) →
       DesRel sig ι nL (fun m _ => levelRel sig ι m) s' rs ((body I').substLevels L') @θ' S' →
       ObsEquiv sig ι s' ((body I').substLevels L') o₂' o₂ → S' o₁' o₂' := by
     intro nL s' rs S' o₂' hrs hDes hO
@@ -688,8 +697,8 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
     (Whnf.inst ..).computes
   cases Computesι.det hd hIA hcA
   have hrs : ∀ {α : Type} (f : Name → α) (i : Nat),
-      ((TL.body I').recursionAt declL.names i).map f = none := fun f i => by
-    rw [Destructors.recursionAt_eq_none hrecL i]
+      ((TL.body I').nestAt declL.names i).map f = .plain := fun f i => by
+    rw [hplainL.nestAt i]
     rfl
   have hw₁ : Whnf (sig.interpret ι) e₁ := he₁ ▸ .corec ..
   have hw₂ : Whnf (sig.interpret ι) e₂ := he₂ ▸ .corec ..
@@ -879,7 +888,8 @@ theorem NestRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
           refine hr _ _ (hE _ _ _ _ _ hE' h₁ h₂) t₁ t₂ ?_
           rw [← hY.2 _ _ h₁]
           exact ht
-  | .codata (ls := ls) h hqp hl hA _ _ _ hrec _ hS, hτ, _, hν, _, hP, _, _, ht, _, _, h₁, h₂ => by
+  | .codata (ls := ls) h hqp hl hA hadm _ _ _ hrec _ hS, hτ, _, hν, _, hP, _, _, ht, _, _, h₁,
+      h₂ => by
     subst hA
     cases hν with
     | inst hνs =>
@@ -891,7 +901,7 @@ theorem NestRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         obtain ⟨w₁, w₂, hc₁, hc₂, o₁, o₂, hw₁, hw₂, hSo⟩ := ht
         have hl₁' := hls₁.length_eq.trans hl
         have hl₂' := hls₂.length_eq.trans hl₂
-        exact ResultSoundAt.inst hd hord h hqp hl₁' hl₂' hrec
+        exact ResultSoundAt.inst hd hord h hqp hl₁' hl₂' hadm hrec
           fun d p q ς ps₁ Ξ Θ B ψ hpos => ResultSoundAt.atLevels hd hl hl₁' hl₂' hls₁.symm
             (hls.trans hls₂.symm) has₁.symm has₂.symm hpos
             (NestDesRel.resultSound hd hord hE (hpos.substLevels _) hS
@@ -900,7 +910,8 @@ theorem NestRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
               (funext fun _ => funext fun x => (hpos.obsSubst_posSubstLevels _ _ _ x).symm)
               (funext fun _ => funext fun x => (hpos.obsSubst_posSubstLevels _ _ _ x).symm)
               (hpos.nest_substLevels _ _))
-  | .codataProp (ls := ls) h hqp hl hA _ _ hrec _ hS, hτ, _, hν, _, hP, _, _, ht, _, _, h₁, h₂ => by
+  | .codataProp (ls := ls) h hqp hl hA hadm _ _ hrec _ hS, hτ, _, hν, _, hP, _, _, ht, _, _, h₁,
+      h₂ => by
     subst hA
     cases hν with
     | inst hνs =>
@@ -912,7 +923,7 @@ theorem NestRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         obtain ⟨o, hSo⟩ := ht
         have hl₁' := hls₁.length_eq.trans hl
         have hl₂' := hls₂.length_eq.trans hl₂
-        exact ResultSoundAt.inst hd hord h hqp hl₁' hl₂' hrec
+        exact ResultSoundAt.inst hd hord h hqp hl₁' hl₂' hadm hrec
           fun d p q ς ps₁ Ξ Θ B ψ hpos => ResultSoundAt.atLevels hd hl hl₁' hl₂' hls₁.symm
             (hls.trans hls₂.symm) has₁.symm has₂.symm hpos
             (NestDesRel.resultSound hd hord hE (hpos.substLevels _) hS

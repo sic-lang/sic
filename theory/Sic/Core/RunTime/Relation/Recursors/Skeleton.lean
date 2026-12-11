@@ -97,7 +97,7 @@ theorem NestRel.skeletonRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     | direct hx =>
       cases hP with
       | direct hA => exact hx _ hA _ _ ht _
-  | .codata (ls := ls) h hqp hl hA _ _ _ hrec _ hS, hτ, _, hν, hP, t, t', ht, R => by
+  | .codata (ls := ls) h hqp hl hA hadm _ _ _ hrec _ hS, hτ, _, hν, hP, t, t', ht, R => by
     subst hA
     cases hν with
     | inst hνs =>
@@ -105,7 +105,7 @@ theorem NestRel.skeletonRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       cases hτ with
       | inst hτs =>
         obtain ⟨w₁, w₂, hc₁, -, o₁, o₂, hw₁, -, hSo⟩ := ht
-        exact NestedRunsAt.inst (n := n) hd hord (fun h0 => (h0 rfl).elim) hb h hqp hl hrec
+        exact NestedRunsAt.inst (n := n) hd hord (fun h0 => (h0 rfl).elim) hb h hqp hl hadm hrec
           fun d p q ς ps₁ Ξ Θ B ψ hpos _ => by
             obtain ⟨SΘ, hΘ, hN⟩ := NestDesRel.skeletonRuns hd hord hb
               (hpos.substLevels fun i => .ofNat (ls.getFin hl i).closedValue) hS
@@ -117,7 +117,7 @@ theorem NestRel.skeletonRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
               (List.mem_of_getElem? hpos.getElem?_index)
             exact ⟨SΘ, fun _ _ _ _ => False, i, hi, skeleton_telRel hd hl hpos hΘ,
               fun h0 => (h0 rfl).elim, fun ts hts => skeleton_nested hd hl hpos (hN ts hts _)⟩
-  | .codataProp (ls := ls) h hqp hl hA _ _ hrec _ hS, hτ, _, hν, hP, t, _, ht, R => by
+  | .codataProp (ls := ls) h hqp hl hA hadm _ _ hrec _ hS, hτ, _, hν, hP, t, _, ht, R => by
     subst hA
     cases hν with
     | inst hνs =>
@@ -125,7 +125,7 @@ theorem NestRel.skeletonRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       cases hτ with
       | inst hτs =>
         obtain ⟨o, hSo⟩ := ht
-        exact NestedRunsAt.inst (n := n) hd hord (fun h0 => (h0 rfl).elim) hb h hqp hl hrec
+        exact NestedRunsAt.inst (n := n) hd hord (fun h0 => (h0 rfl).elim) hb h hqp hl hadm hrec
           fun d p q ς ps₁ Ξ Θ B ψ hpos _ => by
             obtain ⟨SΘ, hΘ, hN⟩ := NestDesRel.skeletonRuns hd hord hb
               (hpos.substLevels fun i => .ofNat (ls.getFin hl i).closedValue) hS

@@ -431,6 +431,14 @@ theorem ValidEqTerm₀.propType {sig : Signature} {ι : Interpretation} {A B : T
     | codata _ _ _ hv => cases hv
   | prop _ _ hp => exact absurd ⟨_, _, hp⟩ not_isProp_sort
 
+/-- Two equal types of a sort are equal types. -/
+theorem ValidEqTerm₀.sortType {sig : Signature} {ι : Interpretation} {A B : Term 0 []}
+    {κ : Universe 0} (h : ValidEqTerm₀ sig ι A B (.sort κ)) : ValidEqType₀ sig ι A B := by
+  obtain ⟨q, l⟩ := κ
+  cases q with
+  | type => exact h.univType
+  | prop => exact h.propType
+
 /-- The closed case of `(U_≡)` and `(Ω_≡)`.
 
 ADE: [`⊩U≡U∷U`][ADE], in `Definition/LogicalRelation/Substitution/Introductions/Universe.agda`. -/

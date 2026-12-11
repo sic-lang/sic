@@ -517,9 +517,8 @@ theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : s
         (fun D => (decl.blockInstance I D (.identity decl.scope)).atLevels ρ) decl.varying
         ((as.atLevels ρ).subst σ₁).toSubst ((as.atLevels ρ).subst σ₂).toSubst D B₁ B₂ →
         ValidEqTerm₀ sig ι B₁ B₂ (.sort (κ.atLevels ρ))) →
-      ∃ κ₁' : Universe 0, κ₁' ≼ κ.atLevels ρ ∧
-        ValidEqTerm₀ sig ι (((A₀.subst (decl.blockFamilies I as)).atLevels ρ).subst σ₁)
-          (((A₀.subst (decl.blockFamilies I as)).atLevels ρ).subst σ₂) (.sort κ₁')) := by
+      ValidEqTerm₀ sig ι (((A₀.subst (decl.blockFamilies I as)).atLevels ρ).subst σ₁)
+        (((A₀.subst (decl.blockFamilies I as)).atLevels ρ).subst σ₂) (.sort (κ₁.atLevels ρ))) := by
   obtain ⟨q, l⟩ := κ
   obtain rfl : q = .type := hq
   have hκρ : κ₁.atLevels ρ ≼ Universe.atLevels ρ ⟨.type, l⟩ := Universe.substLevels_bounded _ hκ
@@ -604,7 +603,7 @@ theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : s
         exact hinst D hD _ _ (hrelPos D τ₁ τ₂ hτ)
     have h := (hS.hasType hent hA₀ ρ).2 _ _ hE
     rw [← decl.blockFamilies_atLevels_subst, ← decl.blockFamilies_atLevels_subst] at h
-    exact ⟨κ₁.atLevels ρ, hκρ, h⟩
+    exact h
 
 end
 

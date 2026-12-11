@@ -15,6 +15,7 @@ import Sic.Core.RunTime.Relation.Substitution
 import Sic.Core.RunTime.Subsumption
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Levels
+import Sic.Core.Soundness.Rules
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Syntax.Signature
 
@@ -247,12 +248,12 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       ⟨_, ⟨r, qs, ls, ps, _, a₁, ts₁.terms, Ss.subst σ, gs.subst σ, rfl, rfl⟩, ?_⟩⟩
     have hSρ : RunDesRel sig ι P ((decl.sort I).atLevels ρ).level.closedValue
         (fun m _ => levelRel sig ι m) T₁.name
-        (fun i => ((T₁.body I).recursionAt decl.names i).map (X.leaf sig ι))
+        (fun i => ((T₁.body I).nestAt decl.names i).map (X.leaf sig ι))
         ((T₁.body I).substLevels Lρ) a₁.toSubst
         (decl.runDesRelAt sig ι hqp hl P (X.leaf sig ι) T₁ (.inst T₁.name qs ls ps a₁)) := by
       rw [decl.sort_atLevels_closedValue hqp hl]
       exact RunDesRel.atLevels_of_substLevels hd
-        (fun _ => Option.rel_map (fun D' _ _ hB => RunBlockFamily.leaf_levelEquiv _ D' hB) _)
+        (fun _ => Nest.map_rel₃ (fun D' _ _ hB => RunBlockFamily.leaf_levelEquiv _ D' hB) _)
         (hS X hXr T₁ hT₁ ls hl a₁ (hA T₁.name has₁))
     -- The branch of a destructor at the state and arguments equal up to their levels, its type at
     -- the instance `a₁` that the closure observes.
@@ -305,14 +306,17 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       exact ⟨i, g, hi, hg, hτ', hbr.levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _)
         (Term.LevelEquiv.branchResult _ _ _ _ _ _ (Term.LevelEquiv.subst
           (Subst.LevelEquiv.append hθ.symm (Subst.LevelEquiv.refl _)) (Term.LevelEquiv.refl _)))⟩
-    refine RunDesRel.of_obs hd Lρ (T₁.body I) (rs := (T₁.body I).recursionAt decl.names)
-      (hv.destructorsAtClosedLevels hqp hl hadm has₁ T₁ hT₁) (fun i hi => by rw [hi]; rfl)
-      (fun i D' hi => by rw [hi]; exact ⟨_, rfl⟩) hSρ ?_ ?_
+    refine RunDesRel.of_obs hd (fun D _ _ h => (hEd.isPer D).left h) (fun _ _ _ h => h.1)
+      (hv.gfpRunLeaf_agree hd hdecl hT₁ hqp hl hadm hs)
+      (fun _ _ _ _ _ h A' hA' => RunRel.computed_mono (fun _ _ h => .inl h) (h A' hA'))
+      (hv.codataInstanceRel_sort hd hdecl hT₁ hqp hl hadm) hs Lρ (T₁.body I)
+      (hv.destructorsAtClosedLevels hqp hl hadm has₁ T₁ hT₁)
+      (Destructors.nestAt_all decl.names _) hSρ ?_ ?_
     · intro d p q ς ps' Ξ Θ B ψ hpos ts₂ us₂ hτ hr0 hcp
       obtain ⟨i, g, hi, hg, -, hb⟩ := key hpos hτ
-      have hbn : B.blockName decl.names = none := by
-        rw [← hpos.recursionAt_index]
-        exact hr0
+      have hbn : B.blockName decl.names = none :=
+        Option.eq_none_iff_forall_ne_some.2 fun D hD => hr0 D
+          ((Destructors.nestAt_eq_direct _ _).2 ((hpos.recursionAt_index decl.names).trans hD))
       simp only [Term.branchResult, hbn] at hb
       cases hq : hpos.sort.quality with
       | prop =>
@@ -556,10 +560,11 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
           (by rw [TargetCorecBranches.get_rename, hget]; rfl) hlen₁ hlen₂ hπ₁ hπ₂ hϱ₁ hϱ₂ rfl
           (Multiplicity.le_refl' _) hev' .none,
           fun _ => ?_,
-          fun Y hY => ?_⟩
+          fun D' hD' => ?_⟩
         · exact ((RunsAs.redStar_iff hd (.step hred (.refl _))).2 hrun).levelEquiv hd
             (Term.closedValues_levelEquiv L B (Subst.LevelEquiv.refl _))
-        · simp only [hpos.recursionAt_index, hbn] at hY
+        · have hY := (Destructors.nestAt_eq_direct _ _).1 hD'
+          rw [hpos.recursionAt_index, hbn] at hY
           cases hY
       | some D₃ =>
         obtain ⟨T₃, hT₃, rfl⟩ := TypeDeclaration.mem_names_of_codataTypes hT
@@ -585,7 +590,8 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
         rw [hk] at hget
         -- The recursive result is an instance at a position of the arguments `a₁`.
         obtain ⟨lsb, -, b₁, b₂, eTb, -, hlsb, -, hbb, hub, -⟩ :=
-          decl.positionRel_inv_args hqp hl (hv.params I hadm _) (hrec T₃.name hr₃)
+          decl.positionRel_inv_args hqp hl (hv.params I hadm _)
+            (hrec T₃.name ((Destructors.nestAt_eq_direct _ _).2 hr₃))
         have hri : Term.LevelEquiv ((B.substLevels L).subst (Subst.append
             (hpos.obsSubstOf T₁.name qs ls ps a₁
               (.corec r T₁.name qs ls ps a₁ ts₁.terms (Ss.subst σ) (gs.subst σ))) ts₂.toSubst))
@@ -619,11 +625,10 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
             (by rw [TargetCorecBranches.get_rename, hget]; rfl) hlen₁ hlen₂ hπ₁ hπ₂ hϱ₁ hϱ₂ rfl
             (Multiplicity.le_refl' _) hev' hres,
             fun hr0 => ?_,
-            fun Y hY => ?_⟩
-          · rw [hr₃] at hr0
-            cases hr0
-          · rw [hr₃, Option.map_some, Option.some.injEq] at hY
-            subst hY
+            fun D' hD' => ?_⟩
+          · exact absurd ((Destructors.nestAt_eq_direct _ _).2 hr₃) (hr0 _)
+          · obtain rfl : D' = T₃.name :=
+              Option.some.inj (((Destructors.nestAt_eq_direct _ _).1 hD').symm.trans hr₃)
             intro A' hA'
             exact ⟨_, ⟨.step hred hred', .corec _ _ _ _ _ _ _ _ _⟩, .inr ⟨a', hEA A' hA', j₃, T₃,
               ps₃, S₃, ts₃, bs₃, ϱs₃, m, g₁, E₁, hj₃, rfl, hS₃, has',
@@ -633,11 +638,10 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
         · refine ⟨_, _, tr, .beta hclo
             (by rw [TargetCorecBranches.get_rename, hget]; rfl) hlen₁ hlen₂ hπ₁ hπ₂ hϱ₁ hϱ₂ rfl
             (Multiplicity.le_refl' _) hev' hres,
-            fun hr0 => ?_, fun Y hY => ?_⟩
-          · rw [hr₃] at hr0
-            cases hr0
-          · rw [hr₃, Option.map_some, Option.some.injEq] at hY
-            subst hY
+            fun hr0 => ?_, fun D' hD' => ?_⟩
+          · exact absurd ((Destructors.nestAt_eq_direct _ _).2 hr₃) (hr0 _)
+          · obtain rfl : D' = T₃.name :=
+              Option.some.inj (((Destructors.nestAt_eq_direct _ _).1 hD').symm.trans hr₃)
             intro A' hA'
             have h₁ := ((RunsAs.redStar_iff hd (.step hred (.refl _))).2 hdone).levelEquiv hd
               (Term.LevelEquiv.inst _ _ _ (hlsa.trans hlsb.symm) (InstanceArgs.LevelEquiv.refl _))
