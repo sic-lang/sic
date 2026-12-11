@@ -1468,8 +1468,8 @@ inductive WfFields : Signature → (decl : TypeDeclaration) → Instance decl.so
       (hp : κ₁.quality = .prop → p.usage.mode ≠ .oneOne) :
       WfFields sig decl ι as ctx (.cons q p A Θ) κ
   /-- A first field that is recursive, a type `D` of the block at the instance of the block, at the
-  uniform parameters and at arguments `b̄` of the parameters that vary, typed in the context, and the
-  others, which do not depend on it, in the same context.
+  uniform parameters and at arguments `b̄` of the parameters that vary, typed in the context, and
+  the others, which do not depend on it, in the same context.
   RFC: `\mathsf{fields}_{\mathsf{rec}}` -/
   | recursive {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ}

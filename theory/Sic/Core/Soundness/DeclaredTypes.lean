@@ -241,9 +241,9 @@ theorem TypeDeclaration.blockInstance_uniformEquiv (decl : TypeDeclaration)
       (((decl.blockInstance I D as).atLevels ρ).subst σ) :=
   Term.UniformEquiv.inst_refl _
 
-/-- A type of the block of `decl` at arguments `ā` of its parameters, at values `ρ` of its levels and
-at a closed substitution `σ`, is the type of the block over the parameters at the arguments `ā` at
-`σ`. -/
+/-- A type of the block of `decl` at arguments `ā` of its parameters, at values `ρ` of its levels
+and at a closed substitution `σ`, is the type of the block over the parameters at the arguments `ā`
+at `σ`. -/
 theorem TypeDeclaration.blockInstance_atLevels_subst_args (decl : TypeDeclaration)
     (I : Instance decl.sorts decl.grades) (D : Name) {Γ : Scope}
     (as : InstanceArgs decl.levels Γ decl.scope) (ρ : Fin decl.levels → Nat) (σ : Subst 0 [] Γ) :
@@ -254,10 +254,10 @@ theorem TypeDeclaration.blockInstance_atLevels_subst_args (decl : TypeDeclaratio
   rw [InstanceArgs.identity_substLevels, InstanceArgs.identity_subst_toSubst]
   rfl
 
-/-- A type of the block of `decl` at the parameters themselves `ā`, uniform, and at arguments `b̄` of
-the parameters that vary, at values `ρ` of its levels and at two equal closed substitutions of the
-scope of `ā`, is at a position of the fields when `ā` and `b̄` are equal at these substitutions: the
-recursive field that `(fields_rec)` forms. -/
+/-- A type of the block of `decl` at the parameters themselves `ā`, uniform, and at arguments `b̄`
+of the parameters that vary, at values `ρ` of its levels and at two equal closed substitutions of
+the scope of `ā`, is at a position of the fields when `ā` and `b̄` are equal at these
+substitutions: the recursive field that `(fields_rec)` forms. -/
 theorem TypeDeclaration.positionRel_withVarying (decl : TypeDeclaration)
     (I : Instance decl.sorts decl.grades) (D : Name) {Γ : Scope}
     (as : InstanceArgs decl.levels Γ decl.scope) (bs : Args decl.levels Γ decl.varyingParams)

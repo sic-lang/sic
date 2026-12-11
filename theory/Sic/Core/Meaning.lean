@@ -517,8 +517,8 @@ def ValidFieldsΓ (sig : Signature) (ι : Interpretation) {Γ Δ : Scope} {ps : 
     ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ → ValidEqFields₀ sig ι κ names
       (params.instanceRel sig ι inst)
       (params.positionRel sig ι inst n (as.subst σ₁).toSubst (as.subst σ₂).toSubst)
-      (fun D => (inst D).subst (as.subst σ₁).toSubst) (fun D => (inst D).subst (as.subst σ₂).toSubst)
-        rs (Θ.subst σ₁) (Θ.subst σ₂)
+      (fun D => (inst D).subst (as.subst σ₁).toSubst)
+      (fun D => (inst D).subst (as.subst σ₂).toSubst) rs (Θ.subst σ₁) (Θ.subst σ₂)
 
 /-! ## Level Variables
 

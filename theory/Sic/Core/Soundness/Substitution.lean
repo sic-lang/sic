@@ -706,8 +706,8 @@ theorem EqSubst.split_varying : {Δ : Scope} → (n : Nat) → (ctx : Context 0 
     rw [e] at hv
     exact ⟨hu', (EqSubst.args_cons_subst_iff a₁'.toSubst (t := B₁)).2 ⟨hB, hv⟩⟩
 
-/-- Equal closed arguments of a context before its last `n` variables, followed by equal arguments of
-the telescope of these variables at the first ones, are equal arguments of the context. -/
+/-- Equal closed arguments of a context before its last `n` variables, followed by equal arguments
+of the telescope of these variables at the first ones, are equal arguments of the context. -/
 theorem EqSubst.withVarying : {Δ : Scope} → (n : Nat) → (ctx : Context 0 (Δ.extend n)) →
     {a₁ a₂ : InstanceArgs 0 [] Δ} → {bs₁ bs₂ : Args 0 [] (List.replicate n ⟨.zero, .zero⟩)} →
     EqSubst sig ι (ctx.split n).1 a₁.toSubst a₂.toSubst →

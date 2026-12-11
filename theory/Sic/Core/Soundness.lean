@@ -1228,7 +1228,8 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
   suffices H : Derivations.Conclusion
       (wfFields := fun sig decl I {Γ} as ctx {ps} Θ κ _ => ∀ {ι sigM}, sigM.Distinct →
         sigM.LiftsInOrder → sigM.ValidEntries ι sig → (∀ e ∈ sig, ∀ D ∈ decl.names, D ∉ e.names) →
-        .typeDeclaration decl ∈ sigM → κ = decl.sort I → ValidInstanceArgs sigM ι ctx as (decl.params I) →
+        .typeDeclaration decl ∈ sigM → κ = decl.sort I →
+        ValidInstanceArgs sigM ι ctx as (decl.params I) →
         ValidFields sigM ι ctx (decl.params I) decl.names
           (fun D => decl.blockInstance I D (.identity decl.scope)) as decl.varying
           (Θ.nestAt decl.names) Θ κ)
