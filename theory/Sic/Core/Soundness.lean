@@ -1598,14 +1598,17 @@ structure Soundness : Prop where
           ValidFields sig ι ctx (decl.params I) decl.names
             (fun D => decl.blockInstance I D (.identity decl.scope)) as decl.varying
             (Θ.nestAt decl.names) Θ κ
-  /-- The destructors of a codata type in a sort are meaningful.
+  /-- The destructors of a codata type of a block of a well-formed signature, typed in the signature
+  before the block at the sort of the block at its instance and at arguments `ā` of the parameters
+  typed in that signature, are meaningful in the signature.
   RFC: `\mathsf{sound}.\bar d` -/
-  wfDestructors : ∀ {ι : Interpretation} {sig : Signature} {decl : TypeDeclaration}
+  wfDestructors : ∀ {ι : Interpretation} {sig sig₀ : Signature} {decl : TypeDeclaration}
     {I : Instance decl.sorts decl.grades} {Γ : Scope} {ns : List Name} {ν : Nesting Nat Γ}
     {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ}
     {ds : Destructors decl.levels Γ ns} {κ : Universe decl.levels},
-      ValidInterpretation ι sig → HasInstanceArgs sig ctx as (decl.params I) →
-        WfDestructors sig decl I @ν as ctx ds κ →
+      ValidInterpretation ι sig → WfSig sig → (.typeDeclaration decl :: sig₀) <:+ sig →
+        κ = decl.sort I → HasInstanceArgs sig₀ ctx as (decl.params I) →
+          WfDestructors sig₀ decl I @ν as ctx ds κ →
           ValidDestructors sig ι ctx (decl.params I)
             (fun D => decl.blockInstance I D (.identity decl.scope)) decl.names as decl.varying
             (ds.nestAt decl.names) (ds.nestedAt @ν) ds κ
@@ -1643,6 +1646,25 @@ theorem soundness_wfFields {ι : Interpretation} {sig sig₀ : Signature} {decl 
   declarationSoundnessIn.wfFields h.distinct h.liftsInOrder hent
     (WfSig.fresh (e := .typeDeclaration decl) h₀) (hs.subset List.mem_cons_self) hκ
     (soundnessIn.hasInstanceArgs h.distinct h.liftsInOrder hent has) hf
+
+/-- The signature before the block is well formed, and the signature gives its entries their
+meaning, none of them declaring a name of the block. -/
+theorem soundness_wfDestructors {ι : Interpretation} {sig sig₀ : Signature}
+    {decl : TypeDeclaration} {I : Instance decl.sorts decl.grades} {Γ : Scope} {ns : List Name}
+    {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ}
+    {ds : Destructors decl.levels Γ ns} {κ : Universe decl.levels}
+    (hι : ValidInterpretation ι sig) (h : WfSig sig) (hs : (.typeDeclaration decl :: sig₀) <:+ sig)
+    (hκ : κ = decl.sort I) (has : HasInstanceArgs sig₀ ctx as (decl.params I))
+    (hd : WfDestructors sig₀ decl I @ν as ctx ds κ) :
+    ValidDestructors sig ι ctx (decl.params I)
+      (fun D => decl.blockInstance I D (.identity decl.scope)) decl.names as decl.varying
+      (ds.nestAt decl.names) (ds.nestedAt @ν) ds κ :=
+  have h₀ := h.of_suffix hs
+  have hent := WfSig.validEntries hι h.distinct h.liftsInOrder sig₀
+    (Presuppositions.tail presuppositions h₀) ((List.suffix_cons _ _).trans hs)
+  declarationSoundnessIn.wfDestructors h.distinct h.liftsInOrder hent
+    (WfSig.fresh (e := .typeDeclaration decl) h₀) (hs.subset List.mem_cons_self) hκ
+    (soundnessIn.hasInstanceArgs h.distinct h.liftsInOrder hent has) hd
 
 /-- A well-formed signature is meaningful, since each of its entries is meaningful in it. -/
 theorem soundness_wfSig {ι : Interpretation} {sig : Signature} (hι : ValidInterpretation ι sig)
@@ -1693,10 +1715,7 @@ theorem soundness : Soundness where
   eqTelescope hι h :=
     have hw := presuppositions.eqTelescope h
     soundnessIn.eqTelescope hw.distinct hw.liftsInOrder (hw.validEntries_self hι) h
-  wfDestructors hι has h :=
-    have hw := presuppositions.wfDestructors h
-    declarationSoundnessIn.wfDestructors hw.distinct hw.liftsInOrder (hw.validEntries_self hι)
-      (soundnessIn.hasInstanceArgs hw.distinct hw.liftsInOrder (hw.validEntries_self hι) has) h
+  wfDestructors := soundness_wfDestructors
   wfTypeDeclaration := soundness_wfTypeDeclaration
 
 end Sic.Core
