@@ -74,9 +74,9 @@ theorem ValidEqDestructors₀.cons_inv {sig : Signature} {ι : Interpretation} {
     {Γ : Scope} {d : Name} {ns : List Name} {ps : List Parameter} {p q ς : Grade}
     {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {κ₁ : Universe 0}
     {ψ : ResultOwnership Grade ps.length}
-    {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {inst : Name → Term 0 Γ}
+    {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {P : IndexRel (Term 0 [])}
     {rs : Nat → Option Name} {nested : Nat → Bool} {θ₁ θ₂ : Subst 0 [] Γ}
-    (h : ValidEqDestructors₀ sig ι κ inst rs nested (.cons (d := d) p q ς Θ B κ₁ ψ ds) θ₁ θ₂) :
+    (h : ValidEqDestructors₀ sig ι κ P rs nested (.cons (d := d) p q ς Θ B κ₁ ψ ds) θ₁ θ₂) :
     ValidEqTelescope₀ sig ι ⟨.type, κ.level⟩ (Θ.subst θ₁) (Θ.subst θ₂) ∧
     match rs 0 with
     | none =>
@@ -85,12 +85,12 @@ theorem ValidEqDestructors₀.cons_inv {sig : Signature} {ι : Interpretation} {
           (.sort κ₁)) ∧
       ∀ f₁ f₂, (∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
           ValidEqTerm₀ sig ι (f₁.subst τ₁) (f₂.subst τ₂) (B.subst (Subst.append θ₁ τ₁))) →
-        ValidEqDestructors₀ sig ι κ (fun D => (inst D).rename Ren.weaken) (fun i => rs (i + 1))
-          (fun i => nested (i + 1)) ds
+        ValidEqDestructors₀ sig ι κ P (fun i => rs (i + 1)) (fun i => nested (i + 1)) ds
           (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)
-    | some D => B = (inst D).rename (Ren.weakenN ps.length) ∧ κ₁ = κ ∧
-      ∀ f₁ f₂, ValidEqDestructors₀ sig ι κ (fun D => (inst D).rename Ren.weaken)
-        (fun i => rs (i + 1)) (fun i => nested (i + 1)) ds
+    | some D => κ₁ = κ ∧
+      (∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
+        P D (B.subst (Subst.append θ₁ τ₁)) (B.subst (Subst.append θ₂ τ₂))) ∧
+      ∀ f₁ f₂, ValidEqDestructors₀ sig ι κ P (fun i => rs (i + 1)) (fun i => nested (i + 1)) ds
         (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁)
         (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂) := by
   rw [ValidEqDestructors₀] at h
@@ -134,7 +134,8 @@ theorem ValidTypeDeclaration.destructors {sig : Signature} {ι : Interpretation}
     (I : Instance decl.sorts decl.grades)
     (hadm : decl.constraint I) {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (hT : T ∈ decl.codataTypes) :
-    ValidDestructors sig ι (decl.params I) (fun D => decl.blockInstance I D (.identity decl.scope))
+    ValidDestructors sig ι (decl.params I) (decl.params I)
+      (fun D => decl.blockInstance I D (.identity decl.scope)) (.identity decl.scope) decl.varying
       ((T.body I).recursionAt decl.names) ((T.body I).nestedAt (Nesting.ofPositive T.positive))
       (T.body I) (decl.sort I) := by
   unfold ValidTypeDeclaration at h

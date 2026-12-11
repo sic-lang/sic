@@ -1013,7 +1013,7 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
                   ⟨htr.1, ValidEqTerm₀.equality_eq hE hgv'⟩
                 exact (hxy.trans hoy).conv hBB.symm.ofSort
               · exact ValidEqTerm₀.prop_any hd hox (ValidEqTerm₀.computesToProp hBxv hq))
-          (fun d p q ς ps₁ Ξ Θ B ψ hpos ts us hτ D' R hD' hR e _ hΘe hBr => by
+          (fun d p q ς ps₁ Ξ Θ B ψ hpos ts us hτ D' R hD' hR _ hΘe hBP => by
             rw [hD'] at hR
             cases hR
             rw [Term.observation_subst_args, Term.observation_subst_args]
@@ -1037,23 +1037,37 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
             have hidx := TypeDeclaration.idxOf?_codataTypes hnames hj'
             obtain ⟨A'', hA''⟩ := Terms.get_of_lt_length
               (hAl ▸ (List.getElem?_eq_some_iff.1 hj').1)
-            -- The results at the two terms are the instance of the block at the arguments.
+            -- The results at the two terms are instances of the block at a position of the
+            -- arguments, at the arguments `bx` and `by'`.
+            obtain ⟨SΘ, hΘ₁, -⟩ := hΘe.telRel hd
+            have hTΘ := TelRel.eqSubst_iff_plain hd hΘ₁
+            have hτtt := (hTΘ ts ts).1 ((TelRel.isPer hd (levelRel_isPer_lt hd _)
+              (fun _ => .plain) hΘ₁).left ((hTΘ ts us).2 hτ))
+            have hPos := hBP ts.toSubst ts.toSubst hτtt
+            obtain ⟨lsx, lsy, bx, by', ex, ey, hlsx, hlsy, hbxy, -, huy⟩ :=
+              decl.positionRel_inv_args hqp hl hpar hPos
+            have hxy := hPos.1
+            rw [ex, ey] at hxy
+            have hbyy := has_of T''.name ((hE.isPer _).symm (hE.levelEquiv _ _ _ _ hxy
+              (.inst _ _ _ hlsy.symm (InstanceArgs.LevelEquiv.refl _))))
             have hBDx : Term.LevelEquiv ((B.substLevels L).subst (Subst.append
                 (hpos.obsSubstOf T'.name qs ls ps a₁ x) ts.toSubst))
-                (.inst T''.name qs ls ps a₁) := by
+                (.inst T''.name qs ls ps bx) := by
               have hE' := Term.closedValues_levelEquiv L B (Subst.LevelEquiv.refl (Subst.append
                   (hpos.obsSubstOf T'.name qs ls ps a₁ x) ts.toSubst))
-              rw [Term.atLevels, Destructors.Pos.obsSubstOf_def, e] at hE'
-              exact hE'.trans (decl.blockInstance_atLevels_subst hqp hl a₁ _)
-            have hBDy : ∀ τs : Args 0 [] ps₁, Term.LevelEquiv ((B.substLevels L).subst
-                (Subst.append (hpos.obsSubstOf T'.name qs ls ps a₁ y) τs.toSubst))
-                (.inst T''.name qs ls ps a₁) := fun τs => by
+              rw [Term.atLevels, Destructors.Pos.obsSubstOf_def, ex] at hE'
+              exact hE'.trans (.inst _ _ _ hlsx.symm (InstanceArgs.LevelEquiv.refl _))
+            have hBDy : Term.LevelEquiv ((B.substLevels L).subst
+                (Subst.append (hpos.obsSubstOf T'.name qs ls ps a₁ y) ts.toSubst))
+                (.inst T''.name qs ls ps by') := by
               have hE' := Term.closedValues_levelEquiv L B (Subst.LevelEquiv.refl (Subst.append
-                  (hpos.obsSubstOf T'.name qs ls ps a₁ y) τs.toSubst))
-              rw [Term.atLevels, Destructors.Pos.obsSubstOf_def, hBr τs.toSubst] at hE'
-              exact hE'.trans (decl.blockInstance_atLevels_subst hqp hl a₁ _)
+                  (hpos.obsSubstOf T'.name qs ls ps a₁ y) ts.toSubst))
+              rw [Term.atLevels, Destructors.Pos.obsSubstOf_def, ey] at hE'
+              exact hE'.trans (.inst _ _ _ hlsy.symm (InstanceArgs.LevelEquiv.refl _))
+            have hIxy := ValidEqTerm₀.instCodata hd ⟨hdecl, hT'', rfl⟩ hv hqp hl hadm hbxy
+            rw [TypeDeclaration.sortAt] at hIxy
             have hxD := hox.levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _) hBDx
-            have hyD := hoy.levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _) (hBDy ts)
+            have hyD := hoy.levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _) hBDy
             -- The result is an instance of the block, at arguments `asR`.
             have hRform : ∃ (qsR : List Quality) (lsR : List (Level 0)) (psR : List Grade)
                 (asR : InstanceArgs 0 (((Γ.extend decl.varyingParams.length).extend
@@ -1077,9 +1091,9 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
             let τ : Subst 0 []
               (((Γ.extend decl.varyingParams.length).extend 2).extend ps₁.length) :=
               Subst.append (Subst.snoc (e := .var) (Subst.snoc (e := .var) θ x) y) ts.toSubst
-            have hasR : InstanceArgs.LevelEquiv (asR.subst τ) a₁ := by
+            have hasR : InstanceArgs.LevelEquiv (asR.subst τ) by' := by
               have h₀ := (res_closed hpos ts).2
-              have h₁ := (hBDy ts)
+              have h₁ := hBDy
               rw [← h₀, hRe] at h₁
               obtain ⟨ls'', a', e', hls'', ha'⟩ := Term.LevelEquiv.inst_inv_right h₁
               cases e'
@@ -1090,17 +1104,17 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
               InstanceArgs.uniform_withVarying _ _
             have hv' : a₁'.varying decl.varying = (asR.subst τ).varying decl.varying :=
               InstanceArgs.varying_withVarying _ _
-            have hle' : InstanceArgs.LevelEquiv a₁' a₁ := by
-              have h₀ : InstanceArgs.LevelEquiv a₁' ((a₁.uniform decl.varying).withVarying
-                  (a₁.varying decl.varying)) := InstanceArgs.LevelEquiv.withVarying
-                (by rw [hu]; exact InstanceArgs.LevelEquiv.refl _) (hasR.split decl.varying).2
+            have hle' : InstanceArgs.LevelEquiv a₁' by' := by
+              have h₀ : InstanceArgs.LevelEquiv a₁' ((by'.uniform decl.varying).withVarying
+                  (by'.varying decl.varying)) := InstanceArgs.LevelEquiv.withVarying
+                (by rw [← hu]; exact huy.symm) (hasR.split decl.varying).2
               rwa [InstanceArgs.withVarying_split] at h₀
             have hinst : Term.LevelEquiv (.inst T''.name qs ls ps a₁')
-                (.inst T''.name qs ls ps a₁) := .inst _ qs ps (Level.ListEquiv.refl _) hle'
+                (.inst T''.name qs ls ps by') := .inst _ qs ps (Level.ListEquiv.refl _) hle'
             have has₁' := has_of T''.name ((hE.isPer _).symm
-              (hE.levelEquiv _ _ _ _ (hAI T''.name has₁) hinst.symm))
-            have hx'v := hxD.left.levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _)
-              hinst.symm
+              (hE.levelEquiv _ _ _ _ (hAI T''.name hbyy) hinst.symm))
+            have hx'v := (hxD.left.conv hIxy.ofSort).levelEquiv (Term.LevelEquiv.refl _)
+              (Term.LevelEquiv.refl _) hinst.symm
             have hyD' := hyD.levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _)
               hinst.symm
             have hy'v := hyD'.symm.left
@@ -1138,9 +1152,7 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
                 rw [← hv'] at hgv
                 exact ⟨_, hgv.left.conv (ValidEqTerm₀.propType hAtv)⟩
               · obtain ⟨g, hg⟩ := hgsB i j T' d p q ς ps₁ Ξ Θ B ψ A' cb hi hA' hpos hcb hB12
-                have hI := ValidEqTerm₀.instCodata hd ⟨hdecl, hT'', rfl⟩ hv hqp hl hadm has₁
-                rw [TypeDeclaration.sortAt] at hI
-                have hBB := hI.levelEquiv hBDx.symm (hBDy ts).symm (Term.LevelEquiv.refl _)
+                have hBB := hIxy.levelEquiv hBDx.symm hBDy.symm (Term.LevelEquiv.refl _)
                 have hyB := ValidEqTerm₀.of_equality_eq (p := .sort ⟨.type, .zero⟩)
                   (p' := .sort ⟨.type, .zero⟩) (ValidEqTerm₀.equality
                     (ValidEqTerm₀.sort hd (Level.equivalence.refl _)) hBB.left hBB.symm.left
@@ -1193,9 +1205,11 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
                 exact congrArg (Term.transp _ _ _ _ _ _) ((hw _).trans ho₁)
             obtain ⟨z', hz'⟩ := hz hx'v
             intro A₀ hA₀
+            have hA₁' := (hE.isPer _).trans (hE.levelEquiv _ _ _ _ (hAI T''.name has₁')
+              (hinst.trans (.inst _ _ _ hlsy (InstanceArgs.LevelEquiv.refl _))))
+              ((hE.isPer _).symm hxy)
             refine ⟨v', w', hv'', hw'', .inr ⟨⟨T'', hT'', rfl⟩, a₁',
-              hE.levelEquiv _ _ _ _ (hAI T''.name has₁') (hinst.trans
-                ((decl.blockInstance_atLevels_subst hqp hl a₁ T''.name).symm.trans hA₀)),
+              hE.levelEquiv _ _ _ _ hA₁' (by rw [← ex]; exact hA₀),
               j', T'', A'', _, _, z', hj', rfl, hA'', hu', hx'v, hy'v, hz', hv'', hw''⟩⟩)
       exact ⟨o₁, o₂, hc₁, hc₂,
         DesRel.obsEquiv hd (.inr hs) (.inr ⟨hDs, fun i hi => by rw [hi]; rfl⟩)

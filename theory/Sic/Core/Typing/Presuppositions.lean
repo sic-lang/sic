@@ -320,7 +320,7 @@ theorem jointPresuppositions : Presuppositions ∧ ContextPresuppositions := by
   case wfDestructors_nil => exact fun hctx hctx_ih => hctx_ih
   case wfDestructors_cons => exact fun hn hν hΘ hB hκ hp hds hΘ_ih hB_ih hds_ih => hΘ_ih.2
   case wfDestructors_nested => exact fun hn hν hΘ hB hκ hp hds hΘ_ih hB_ih hds_ih => hΘ_ih.2
-  case wfDestructors_recursive => exact fun hD hΘ hp hds hΘ_ih hds_ih => hΘ_ih.2
+  case wfDestructors_recursive => exact fun hD hΘ hbs hp hds hΘ_ih hbs_ih hds_ih => hΘ_ih.2
   case wfTypeDeclaration_data =>
     refine fun hb hadm hΔ hΘ hp hc fresh _ hΔ_ih hΘ_ih => ?_
     obtain ⟨_, hadm⟩ := hadm; exact hΔ_ih _ hadm

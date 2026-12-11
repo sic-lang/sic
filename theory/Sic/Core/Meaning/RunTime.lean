@@ -363,9 +363,9 @@ inductive RunDesRel (sig : Signature) (ι : Interpretation) (P : Program) (n : N
         AbstractionRel SΘ F (o d ps) (o d ps) ∧
           (p ∉ Mode.oneOne.erased → RunAbstractionRel P i ψ ς RΘ R (o d ps) H a) ∧ G (o d ps) H o a
   /-- `(rt_d̄rec)`: a recursive destructor `d : (Θ ⊢ B : κ_B ◀ ψ) ▶ p`, whose arguments `Θ[θ]` are
-  a telescope of run time in `U_n` and whose results are related, at the arguments `t̄`, by the
-  relation that `rs` gives it at the instance `B[θ, t̄]`, followed by destructors of run time that
-  do not depend on `d`.
+  a telescope of run time in `U_n` and whose results are related, at the arguments `t̄` that the
+  telescope relates, by the relation that `rs` gives it at the instance `B[θ, t̄]`, followed by
+  destructors of run time that do not depend on `d`.
   The observation of a term by `d` is related by `(®_x̄)` when `p` is used at run time.
   RFC: `\mathsf{rt}_{\bar d\mathsf{rec}}` -/
   | recursive {D : Name} {rs : Nat → Option RunNestLeaf} {Γ : Scope} {d : Name} {ns : List Name}
@@ -375,8 +375,8 @@ inductive RunDesRel (sig : Signature) (ι : Interpretation) (P : Program) (n : N
       {Y : RunNestLeaf} {i : Nat} (hi : sig.destructorCase D d = some i) (hrs : rs 0 = some Y)
       (hRΘ : RunTelRel sig ι P n below (fun _ => .plain) (Θ.subst θ) RΘ)
       (R : Terms 0 [] → RunRel)
-      (hR : ∀ ts : Args 0 [] ps, ∀ H t a,
-        R ts.terms H t a ↔ Y (B.subst (Subst.append θ ts.toSubst)) H t a) (G : RunObsRel)
+      (hR : ∀ (ts : Args 0 [] ps) H bs, RΘ H ts.terms bs → ∀ H' t a,
+        R ts.terms H' t a ↔ Y (B.subst (Subst.append θ ts.toSubst)) H' t a) (G : RunObsRel)
       (hG : ∀ f, RunDesRel sig ι P n below D (fun i => rs (i + 1)) ds (Subst.snoc θ f) G) :
       RunDesRel sig ι P n below D rs (.cons (d := d) p q ς Θ B κ ψ ds) @θ fun H o a =>
         (p ∉ Mode.oneOne.erased → RunAbstractionRel P i ψ ς RΘ R (o d ps) H a) ∧ G H o a

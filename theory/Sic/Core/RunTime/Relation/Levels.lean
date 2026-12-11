@@ -410,8 +410,9 @@ theorem RunDesRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : Pr
           fun _ => .plain
         exact fun H o o' a ⟨h₁, h₂⟩ e =>
           ⟨fun hp H₁ hH₁ ts bs hts ϖ =>
-            have ⟨w, H₂, R, he, hw⟩ := h₁ hp H₁ hH₁ ts bs ((hRΘΘ _ _ _).2 hts) ϖ
-            ⟨w, H₂, R, he, (hR' ts _ _ _).2 (hr _ _ _ _ _ ((hR ts _ _ _).1 hw)
+            have hts' := (hRΘΘ _ _ _).2 hts
+            have ⟨w, H₂, R, he, hw⟩ := h₁ hp H₁ hH₁ ts bs hts' ϖ
+            ⟨w, H₂, R, he, (hR' ts _ _ hts _ _ _).2 (hr _ _ _ _ _ ((hR ts _ _ hts' _ _ _).1 hw)
               ((e d ps).subst (Subst.LevelEquiv.refl _)))⟩,
             RunDesRel.rel_levelEquiv hd ih (hG (.sort ⟨.type, .zero⟩)) _ _
               (hG' (.sort ⟨.type, .zero⟩)) (fun i => hRs (i + 1)) (fun i => hinv (i + 1)) H o o'

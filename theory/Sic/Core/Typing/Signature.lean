@@ -77,7 +77,7 @@ theorem WfDestructors.mode_of_grade {sig : Signature} {decl : TypeDeclaration}
     · cases hg
       exact hp (hκ.1 hq)
     · exact hds.mode_of_grade hg hq
-  | _, d' :: _, _, _, _, _, _, .recursive _ _ hp hds, hg, hq => by
+  | _, d' :: _, _, _, _, _, _, .recursive _ _ _ hp hds, hg, hq => by
     simp only [Destructors.grade, Destructors.grade_rename] at hg
     split at hg
     · cases hg
@@ -118,7 +118,7 @@ theorem WfDestructors.mode_of_resultSort {sig : Signature} {decl : TypeDeclarati
     · next he =>
       simp only [he, ↓reduceIte] at hs
       exact hds.mode_of_resultSort hg hs hq
-  | _, d' :: _, _, _, _, _, _, .recursive _ _ hp hds, hg, hs, hq => by
+  | _, d' :: _, _, _, _, _, _, .recursive _ _ _ hp hds, hg, hs, hq => by
     simp only [Destructors.grade, Destructors.grade_rename] at hg
     simp only [Destructors.resultSort, Destructors.resultSort_rename] at hs
     split at hg

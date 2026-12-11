@@ -115,8 +115,10 @@ theorem RunDesRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n 
           fun _ => .plain
         exact fun o a ⟨h₁, h₂⟩ =>
           ⟨fun hp H'' hH'' ts bs hts ϖ =>
-            have ⟨w, H''', R, he, hw⟩ := h₁ hp H'' (hH.trans hH'') ts bs ((hRΘΘ _ _ _).2 hts) ϖ
-            ⟨w, H''', R, he, (hR' ts _ _ _).2 (hr _ _ _ _ ((hR ts _ _ _).1 hw))⟩,
+            have hts' := (hRΘΘ _ _ _).2 hts
+            have ⟨w, H''', R, he, hw⟩ := h₁ hp H'' (hH.trans hH'') ts bs hts' ϖ
+            ⟨w, H''', R, he,
+              (hR' ts _ _ hts _ _ _).2 (hr _ _ _ _ ((hR ts _ _ hts' _ _ _).1 hw))⟩,
             RunDesRel.mono hd hH (hG (.sort ⟨.type, .zero⟩)) _ _ (hG' (.sort ⟨.type, .zero⟩))
               (fun i => hRs (i + 1)) o a h₂⟩
 termination_by structural h _ _ _ _ => h

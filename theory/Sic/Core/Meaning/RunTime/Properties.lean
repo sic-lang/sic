@@ -485,8 +485,9 @@ theorem RunDesRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {n
         have hGG := RunDesRel.congr hd ihm ih (hG (.sort ⟨.type, .zero⟩)) _ _
           (hG' (.sort ⟨.type, .zero⟩)) (fun i => hRs (i + 1))
         exact fun H o a => and_congr
-          (imp_congr_right fun _ => RunAbstractionRel.congr hRΘΘ fun _ ts _ _ H' t w =>
-            (hR ts H' t w).trans ((hr _ H' t w).trans (hR' ts H' t w).symm))
+          (imp_congr_right fun _ => RunAbstractionRel.congr hRΘΘ fun H ts bs hts H' t w =>
+            (hR ts H bs hts H' t w).trans ((hr _ H' t w).trans
+              (hR' ts H bs ((hRΘΘ _ _ _).1 hts) H' t w).symm))
           (hGG H o a)
 termination_by structural h _ _ _ _ => h
 

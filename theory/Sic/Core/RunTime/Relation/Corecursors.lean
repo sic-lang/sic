@@ -583,23 +583,28 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
             hS₃]
           rfl
         rw [hk] at hget
-        -- The recursive result is the instance at the arguments `a₁`, up to the levels.
-        have hiobs := (decl.blockInstance_atLevels_subst hqp hl a₁ T₃.name).symm
-        rw [← hrec T₃.name hr₃] at hiobs
+        -- The recursive result is an instance at a position of the arguments `a₁`.
+        obtain ⟨lsb, -, b₁, b₂, eTb, -, hlsb, -, hbb, hub, -⟩ :=
+          decl.positionRel_inv_args hqp hl (hv.params I hadm _) (hrec T₃.name hr₃)
         have hri : Term.LevelEquiv ((B.substLevels L).subst (Subst.append
             (hpos.obsSubstOf T₁.name qs ls ps a₁
               (.corec r T₁.name qs ls ps a₁ ts₁.terms (Ss.subst σ) (gs.subst σ))) ts₂.toSubst))
-            (.inst T₃.name qs ls ps a₁) :=
-          (Term.closedValues_levelEquiv L B (Subst.LevelEquiv.refl _)).trans hiobs.symm
+            (.inst T₃.name qs lsb ps b₁) := by
+          have h := Term.closedValues_levelEquiv L B (Subst.LevelEquiv.refl (Subst.append
+            (hpos.obsSubstOf T₁.name qs ls ps a₁
+              (.corec r T₁.name qs ls ps a₁ ts₁.terms (Ss.subst σ) (gs.subst σ))) ts₂.toSubst))
+          rw [← eTb]
+          exact h
         obtain ⟨lsa, a', eTa, hlsa, haE⟩ := Term.LevelEquiv.inst_inv_right hri
-        have has' := hlev has₁ haE.symm
+        have has' := hlev (EqSubst.levelEquiv hCE.symm
+          ((EqSubst.levelEquiv hCE hbb).left (hv.params I hadm ρ))) haE.symm
         have hEA : ∀ A', Term.LevelEquiv ((B.substLevels Lρ).subst (Subst.append
               (hpos.obsSubstOf T₁.name qs ls ps a₁
                 (.corec r T₁.name qs ls ps a₁ ts₁.terms (Ss.subst σ) (gs.subst σ)))
               ts₂.toSubst)) A' →
             decl.instanceRel sig ι I ρ T₃.name (.inst T₃.name qs ls ps a') A' := fun A' hA' =>
           hEd.levelEquiv _ _ _ _ (hA T₃.name has')
-            (((Term.LevelEquiv.inst _ _ _ (Level.ListEquiv.refl _) haE).trans hiobs).trans hA')
+            ((Term.LevelEquiv.inst _ _ _ hlsb haE).trans (by rw [← eTb]; exact hA'))
         rw [eTa] at hb hrun hred
         simp only [Term.branchResult, hbn, hst, Term.varyingTerms,
           InstanceArgs.varyingTerms_varyingParams, Telescope.instantiateTerms_terms] at hb hrun
@@ -622,7 +627,7 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
             intro A' hA'
             exact ⟨_, ⟨.step hred hred', .corec _ _ _ _ _ _ _ _ _⟩, .inr ⟨a', hEA A' hA', j₃, T₃,
               ps₃, S₃, ts₃, bs₃, ϱs₃, m, g₁, E₁, hj₃, rfl, hS₃, has',
-              (InstanceArgs.LevelEquiv.split decl.varying haE).1.trans hu₁, hτ₃,
+              ((InstanceArgs.LevelEquiv.split decl.varying haE).1.trans hub).trans hu₁, hτ₃,
               hH₁.trans (hH₂.trans (hH₂'.trans (hH₃.trans hH₄))),
               hbs₃.mono hd (List.prefix_append _ _), hg₁, by simp, hϱs₃.1, hϱs₃.2, rfl⟩⟩
         · refine ⟨_, _, tr, .beta hclo
@@ -635,7 +640,7 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
             subst hY
             intro A' hA'
             have h₁ := ((RunsAs.redStar_iff hd (.step hred (.refl _))).2 hdone).levelEquiv hd
-              (Term.LevelEquiv.inst _ _ _ hlsa (InstanceArgs.LevelEquiv.refl _))
+              (Term.LevelEquiv.inst _ _ _ (hlsa.trans hlsb.symm) (InstanceArgs.LevelEquiv.refl _))
             exact RunRel.computed_mono
               (fun v b' h' => .inl ((Family.gfp_respects T₃.name _ _ (hEA A' hA') _).1 h'))
               (RunFieldRel.of_runsAs hd (.univ (hU T₃ hT₃ has')) (hw _ _) h₁)

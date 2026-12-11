@@ -733,7 +733,7 @@ theorem ValidTerm₀.desRel (hd : sig.Distinct) {decl : TypeDeclaration} {D : Na
       (t.observation T.name qs ls ps as) :=
     .inr fun hpos hq τ w => (hf hpos hq τ w).symm
   refine ⟨_, _, hrs, hDes, DesRel.obsEquiv hd (κ := ⟨.type, .zero⟩)
-    (inst := fun _ => .sort ⟨.type, .zero⟩) (rs' := fun _ => none) (nested := fun _ => false)
+    (Pos := fun _ _ _ => True) (rs' := fun _ => none) (nested := fun _ => false)
     (.inr rfl) (.inl hrs)
     (fun i R hi => by rw [hrs i] at hi; cases hi) hDes ho hf' hf'⟩
 

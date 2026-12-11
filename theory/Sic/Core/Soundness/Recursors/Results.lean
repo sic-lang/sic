@@ -101,28 +101,6 @@ theorem ValidEqFields₀.positions {κ : Universe 0} {names : List Name}
       | direct D => exact ValidEqFields₀.positions ns hrs' (h.2 t₁ t₂) hts
       | inst νs => exact ValidEqFields₀.positions ns hrs' (h.2.2.2.2 t₁ t₂) hts
 
-/-- A relation of the terms of fields that a telescope gives relates only lists of as many terms as
-the telescope has entries. -/
-theorem TelRel.exists_args (hd : sig.Distinct) {n : Nat} {s : Quality} :
-    {ps : List Parameter} → {Θ : Telescope 0 [] ps} → {S : FieldsRel} →
-      {rs : Nat → Nest NestLeaf} →
-      TelRel sig ι n (fun m _ => levelRel sig ι m) s rs Θ S → ∀ ts us, S ts us →
-        ∃ ts' us' : Args 0 [] ps, ts'.terms = ts ∧ us'.terms = us
-  | [], .nil, _, _, .nil, .nil, .nil, _ => ⟨.nil, .nil, rfl, rfl⟩
-  | [], .nil, _, _, .nil, .nil, .cons _ _, h => nomatch h
-  | [], .nil, _, _, .nil, .cons _ _, _, h => nomatch h
-  | _ :: _, .cons _ _ _ _, _, _, .cons _ hF G hG _ _, .cons t ts, .cons u us, ⟨htu, h⟩ => by
-    have hFp := FieldRel.isPer hd (levelRel_isPer_lt hd _) hF
-    obtain ⟨ts', us', rfl, rfl⟩ := TelRel.exists_args hd (hG t (hFp.left htu)) ts us h
-    exact ⟨.cons t ts', .cons u us', rfl, rfl⟩
-  | _ :: _, .cons _ _ _ _, _, _, .nested _ _ G hG, .cons t ts, .cons u us, ⟨_, h⟩ => by
-    obtain ⟨ts', us', rfl, rfl⟩ := TelRel.exists_args hd (hG t) ts us h
-    exact ⟨.cons t ts', .cons u us', rfl, rfl⟩
-  | _ :: _, .cons _ _ _ _, _, _, .cons .., .nil, _, h => nomatch h
-  | _ :: _, .cons _ _ _ _, _, _, .cons .., .cons _ _, .nil, h => nomatch h
-  | _ :: _, .cons _ _ _ _, _, _, .nested .., .nil, _, h => nomatch h
-  | _ :: _, .cons _ _ _ _, _, _, .nested .., .cons _ _, .nil, h => nomatch h
-
 /-- The nested result of a term at a position that holds a type of the block is its result at the
 arguments that vary of its instance. -/
 theorem Term.NestedResult.inv_direct {k : Nat} {Γ : Scope} {ρ : Lifting k Γ Γ} {nv : Nat}

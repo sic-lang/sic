@@ -1079,8 +1079,8 @@ theorem WfDestructors.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) 
         exact hNS.append (Θ.atLevels ρ) τ₁ τ₂
       · exact R.plain hj (Universe.preorder.refl _) (hBv τ₁ τ₂ hτ)
   case wfDestructors_recursive =>
-    refine fun hD hΘ hp hds hΘ_ih hds_ih => fun hent hread fresh ρ Γ' β ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hrec hn
-        hν₀ hpos hE hNS => ?_
+    refine fun hD hΘ hbs hp hds hΘ_ih hbs_ih hds_ih =>
+      fun hent hread fresh ρ Γ' β ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hrec hn hν₀ hpos hE hNS => ?_
     have h := hrec _ (List.mem_cons_self ..)
     simp only [TypeDeclaration.blockInstance, Term.blockName, hD, ite_true] at h
     exact nomatch h

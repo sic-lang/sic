@@ -1557,19 +1557,24 @@ inductive WfDestructors : Signature → (decl : TypeDeclaration) → Instance de
       (hds : WfDestructors sig decl ι @ν as ctx ds κ) :
       WfDestructors sig decl ι @ν as ctx (.cons (d := d) p q ς Θ B κ₁ ψ (ds.rename Ren.weaken)) κ
   /-- A first destructor that is recursive, whose result is a type `D` of the block at the instance
-  of the block and at the parameters, of the sort `κ` of the block that it records, and the others,
-  which do not depend on it, in the same context.
+  of the block, at the uniform parameters and at arguments `b̄` of the parameters that vary, typed
+  in the context extended by its telescope, of the sort `κ` of the block that it records, and the
+  others, which do not depend on it, in the same context.
   RFC: `\bar d_{\kappa\mathsf{rec}}` -/
   | recursive {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope} {d : Name}
       {ns : List Name} {ps : List Parameter} {ctx : Context decl.levels Γ} {p q ς : Grade}
       {Θ : Telescope decl.levels Γ ps} {ψ : ResultOwnership Grade ps.length} {D : Name}
-      {ds : Destructors decl.levels Γ ns} {κ : Universe decl.levels} (hD : D ∈ decl.names)
+      {ds : Destructors decl.levels Γ ns} {κ : Universe decl.levels}
+      {bs : Args decl.levels (Γ.extend ps.length) decl.varyingParams} (hD : D ∈ decl.names)
       (hΘ : WfTelescope sig ctx Θ ⟨.type, κ.level⟩)
+      (hbs : HasArgs sig (ctx.append Θ) bs
+        (decl.varyingTelescope ι Level.var (as.rename (Ren.weakenN ps.length))))
       (hp : κ.quality = .prop → p.mode ≠ .oneOne)
       (hds : WfDestructors sig decl ι @ν as ctx ds κ) :
       WfDestructors sig decl ι @ν as ctx
-        (.cons (d := d) p q ς Θ (decl.blockInstance ι D (as.rename (Ren.weakenN ps.length))) κ ψ
+        (.cons (d := d) p q ς Θ (decl.blockInstance ι D
+          (((as.rename (Ren.weakenN ps.length)).uniform decl.varying).withVarying bs)) κ ψ
           (ds.rename Ren.weaken)) κ
 
 /--

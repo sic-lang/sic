@@ -416,8 +416,8 @@ theorem stableUnderExtension : StableUnderExtension := by
     exact fun hn hν hΘ hB hκ hp hds hΘ_ih hB_ih hds_ih => fun hs hw =>
       .nested hn hν (hΘ_ih hs hw) (hB_ih hs hw) hκ hp (hds_ih hs hw)
   case wfDestructors_recursive =>
-    exact fun hD hΘ hp hds hΘ_ih hds_ih => fun hs hw =>
-      .recursive hD (hΘ_ih hs hw) hp (hds_ih hs hw)
+    exact fun hD hΘ hbs hp hds hΘ_ih hbs_ih hds_ih => fun hs hw =>
+      .recursive hD (hΘ_ih hs hw) (hbs_ih hs hw) hp (hds_ih hs hw)
   all_goals intros; trivial
 
 end Sic.Core
