@@ -258,12 +258,6 @@ def Family.Symm (E : IndexRel Idx) (F : Family Idx (β × β) → Family Idx (β
     (∀ D b, E D b b → ∀ v w, X D b (v, w) → Y D b (w, v)) →
     ∀ D b, E D b b → ∀ v w, F X D b (v, w) → F Y D b (w, v)
 
-/-- The step `F` composes the families on the support of `E`. -/
-def Family.Trans (E : IndexRel Idx) (F : Family Idx (β × β) → Family Idx (β × β)) : Prop :=
-  ∀ X Y Z : Family Idx (β × β), X.Respects E → Y.Respects E → Z.Respects E →
-    (∀ D b, E D b b → ∀ u v w, X D b (u, v) → Y D b (v, w) → Z D b (u, w)) →
-    ∀ D b, E D b b → ∀ u v w, F X D b (u, v) → F Y D b (v, w) → F Z D b (u, w)
-
 /-- The step `F` composes the families on the support of `E` into a third one that also contains
 the first one. -/
 def Family.TransIncl (E : IndexRel Idx) (F : Family Idx (β × β) → Family Idx (β × β)) : Prop :=
@@ -298,20 +292,24 @@ theorem Family.lfp_isPer {E : IndexRel Idx} {F : Family Idx (β × β) → Famil
       (fun D b hb u v => hle D b hb (u, v)) D b hb' a.1 a.2 w hF (Family.lfp_inv hE hm hb hb' hw))
 
 theorem Family.gfp_isPer {E : IndexRel Idx} {F : Family Idx (β × β) → Family Idx (β × β)}
-    (hs : Family.Symm E F) (ht : Family.Trans E F) {D : Name} {b : Idx} :
+    (hs : Family.Symm E F) (hm : Family.Mono E F) (ht : Family.TransIncl E F) {D : Name}
+    {b : Idx} :
     IsPer fun v w => Family.gfp E F D b (v, w) := by
   refine ⟨fun ⟨X, hX, hc, h⟩ => ?_, fun ⟨X, hX, hc, h⟩ ⟨Y, hY, hc', h'⟩ => ?_⟩
   · let X' : Family Idx (β × β) := fun D b a => X D b (a.2, a.1)
     have hX' : X'.Respects E := fun D b b' hbb a => hX D b b' hbb (a.2, a.1)
     exact ⟨X', hX', fun D b hb' a h => hs X X' hX hX' (fun _ _ _ _ _ h => h) D b hb' a.2 a.1
       (hc D b hb' (a.2, a.1) h), h⟩
-  · let Z : Family Idx (β × β) := fun D b a => ∃ v, X D b (a.1, v) ∧ Y D b (v, a.2)
+  · -- The composite also contains `X`, so that the step composes the families into it.
+    let Z : Family Idx (β × β) := fun D b a => (∃ v, X D b (a.1, v) ∧ Y D b (v, a.2)) ∨ X D b a
     have hZ : Z.Respects E := fun D b b' hbb a =>
-      ⟨fun ⟨v, h, h'⟩ => ⟨v, (hX D b b' hbb _).1 h, (hY D b b' hbb _).1 h'⟩,
-        fun ⟨v, h, h'⟩ => ⟨v, (hX D b b' hbb _).2 h, (hY D b b' hbb _).2 h'⟩⟩
-    exact ⟨Z, hZ, fun D b hb' a ⟨v, h, h'⟩ => ht X Y Z hX hY hZ
-      (fun _ _ _ _ _ _ h h' => ⟨_, h, h'⟩) D b hb' a.1 v a.2 (hc D b hb' _ h) (hc' D b hb' _ h'),
-      _, h, h'⟩
+      or_congr ⟨fun ⟨v, h, h'⟩ => ⟨v, (hX D b b' hbb _).1 h, (hY D b b' hbb _).1 h'⟩,
+        fun ⟨v, h, h'⟩ => ⟨v, (hX D b b' hbb _).2 h, (hY D b b' hbb _).2 h'⟩⟩ (hX D b b' hbb a)
+    refine ⟨Z, hZ, fun D b hb' a hz => ?_, .inl ⟨_, h, h'⟩⟩
+    rcases hz with ⟨v, h, h'⟩ | h
+    · exact ht X Y Z hX hY hZ (fun _ _ _ _ _ _ h h' => .inl ⟨_, h, h'⟩)
+        (fun _ _ _ _ _ h => .inr h) D b hb' a.1 v a.2 (hc D b hb' _ h) (hc' D b hb' _ h')
+    · exact hm X Z hX hZ (fun _ _ _ _ h => .inr h) D b hb' a (hc D b hb' a h)
 
 end Per
 

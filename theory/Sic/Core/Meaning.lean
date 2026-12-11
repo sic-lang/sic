@@ -293,54 +293,6 @@ def ValidTelescopeΓ (sig : Signature) (ι : Interpretation) {Γ : Scope} {ps : 
     (ctx : Context 0 Γ) (Θ : Telescope 0 Γ ps) (κ : Universe 0) : Prop :=
   ValidEqTelescopeΓ sig ι ctx Θ Θ κ
 
-/-- `Σ ⊨ d̄[θ₁] ≡ d̄[θ₂] : κ` for the destructors `d̄` of a codata type: the destructors at the
-closed substitutions `θ₁` and `θ₂` of their scope are equal in the sort `κ`, given the relation `P`
-between the instances of the types of the block at the results of the recursive destructors, the
-recursive destructors that `rs` gives and the destructors whose results have a position that
-`nested` gives.
-The result of a destructor that is not recursive is a type of the sort that it records, which `κ`
-bounds, and a recursive destructor records `κ`, whose results at equal arguments `P` relates.
-The destructors after a recursive destructor, or after one whose result has a position, do not
-depend on it.
-The Lean carries the closed substitutions of the scope of the destructors, as the equality of the
-abstractions for them does.
-RFC: `{\vDash}\bar d_{\kappa\varepsilon}`
-RFC: `{\vDash}\bar d_{\kappa|}`
-RFC: `{\vDash}\bar d_{\kappa\lambda}`
-RFC: `{\vDash}\bar d_{\kappa\mathsf{rec}}` -/
-def ValidEqDestructors₀ (sig : Signature) (ι : Interpretation) (κ : Universe 0)
-    (P : IndexRel (Term 0 [])) :
-    {Γ : Scope} → {ns : List Name} → (Nat → Option Name) → (Nat → Bool) →
-      Destructors 0 Γ ns → Subst 0 [] Γ → Subst 0 [] Γ → Prop
-  /- `(⊨d̄_κε)`. -/
-  | _, _, _, _, .nil, _, _ => sig.Distinct
-  | _, _ :: _, rs, nested, .cons (ps := ps) _ _ _ Θ B κ₁ ψ ds, θ₁, θ₂ =>
-    ValidEqTelescope₀ sig ι ⟨.type, κ.level⟩ (Θ.subst θ₁) (Θ.subst θ₂) ∧
-    match rs 0, nested 0 with
-    /- `(⊨d̄_κ|)`. -/
-    | none, false =>
-      (κ₁ ≼ κ ∧ ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
-        ValidEqTerm₀ sig ι (B.subst (Subst.append θ₁ τ₁)) (B.subst (Subst.append θ₂ τ₂))
-          (.sort κ₁)) ∧
-      ∀ f₁ f₂, (∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
-          ValidEqTerm₀ sig ι (f₁.subst τ₁) (f₂.subst τ₂) (B.subst (Subst.append θ₁ τ₁))) →
-        ValidEqDestructors₀ sig ι κ P (fun i => rs (i + 1))
-          (fun i => nested (i + 1)) ds
-          (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)
-    /- `(⊨d̄_κλ)`. -/
-    | none, true =>
-      (κ₁ ≼ κ ∧ ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
-        ValidEqTerm₀ sig ι (B.subst (Subst.append θ₁ τ₁)) (B.subst (Subst.append θ₂ τ₂))
-          (.sort κ₁)) ∧
-      ∀ f₁ f₂, ValidEqDestructors₀ sig ι κ P (fun i => rs (i + 1)) (fun i => nested (i + 1)) ds
-        (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)
-    /- `(⊨d̄_κrec)`. -/
-    | some D, _ => κ₁ = κ ∧
-      (∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
-        P D (B.subst (Subst.append θ₁ τ₁)) (B.subst (Subst.append θ₂ τ₂))) ∧
-      ∀ f₁ f₂, ValidEqDestructors₀ sig ι κ P (fun i => rs (i + 1)) (fun i => nested (i + 1)) ds
-        (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)
-
 /-! ## Positions of Two Nested Types
 
 Two types of a nested field, at two equal substitutions, hold at their positions instances of the
@@ -418,6 +370,79 @@ inductive NestDesPos (sig : Signature) (ι : Interpretation) (E : IndexRel (Term
       NestDesPos sig ι E @ν₁ @ν₂ (.cons (d := d) p q ς Θ B κ ψ ds) @θ₁ @θ₂
 
 end
+
+/-- `Σ ⊨ d̄[θ₁] ≡ d̄[θ₂] : κ` for the destructors `d̄` of a codata type of a block whose types are
+named `names`: the destructors at the closed substitutions `θ₁` and `θ₂` of their scope are equal in
+the sort `κ`, given the relation `E` between the instances of the block, the relation `P` between
+the instances at the positions of the results, the nestings of the results that `rs` gives and the
+destructors whose results have a position of the parameters that `nested` gives.
+The result of a destructor that is not recursive is a type of the sort that it records, which `κ`
+bounds, and a recursive destructor records `κ`, whose results at equal arguments `P` relates.
+The result of a nested destructor is, at equal arguments, the type of a nested field, as
+`ValidEqFields₀` gives it, of the sort that it records, which `κ` bounds.
+The destructors after a recursive or a nested destructor, or after one whose result has a position,
+do not depend on it.
+The Lean carries the closed substitutions of the scope of the destructors, as the equality of the
+abstractions for them does.
+RFC: `{\vDash}\bar d_{\kappa\varepsilon}`
+RFC: `{\vDash}\bar d_{\kappa|}`
+RFC: `{\vDash}\bar d_{\kappa\lambda}`
+RFC: `{\vDash}\bar d_{\kappa\mathsf{rec}}` -/
+def ValidEqDestructors₀ (sig : Signature) (ι : Interpretation) (κ : Universe 0)
+    (names : List Name) (E P : IndexRel (Term 0 [])) :
+    {Γ : Scope} → {ns : List Name} → (Nat → Nest Name) → (Nat → Bool) →
+      Destructors 0 Γ ns → Subst 0 [] Γ → Subst 0 [] Γ → Prop
+  /- `(⊨d̄_κε)`. -/
+  | _, _, _, _, .nil, _, _ => sig.Distinct
+  | _, _ :: _, rs, nested, .cons (ps := ps) _ _ _ Θ B κ₁ ψ ds, θ₁, θ₂ =>
+    ValidEqTelescope₀ sig ι ⟨.type, κ.level⟩ (Θ.subst θ₁) (Θ.subst θ₂) ∧
+    match rs 0, nested 0 with
+    /- `(⊨d̄_κ|)`. -/
+    | .plain, false =>
+      (κ₁ ≼ κ ∧ ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
+        ValidEqTerm₀ sig ι (B.subst (Subst.append θ₁ τ₁)) (B.subst (Subst.append θ₂ τ₂))
+          (.sort κ₁)) ∧
+      ∀ f₁ f₂, (∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
+          ValidEqTerm₀ sig ι (f₁.subst τ₁) (f₂.subst τ₂) (B.subst (Subst.append θ₁ τ₁))) →
+        ValidEqDestructors₀ sig ι κ names E P (fun i => rs (i + 1))
+          (fun i => nested (i + 1)) ds
+          (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)
+    /- `(⊨d̄_κλ)`. -/
+    | .plain, true =>
+      (κ₁ ≼ κ ∧ ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
+        ValidEqTerm₀ sig ι (B.subst (Subst.append θ₁ τ₁)) (B.subst (Subst.append θ₂ τ₂))
+          (.sort κ₁)) ∧
+      ∀ f₁ f₂, ValidEqDestructors₀ sig ι κ names E P (fun i => rs (i + 1))
+        (fun i => nested (i + 1)) ds
+        (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)
+    /- `(⊨d̄_κrec)`. -/
+    | .direct D, _ => κ₁ = κ ∧
+      (∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
+        P D (B.subst (Subst.append θ₁ τ₁)) (B.subst (Subst.append θ₂ τ₂))) ∧
+      ∀ f₁ f₂, ValidEqDestructors₀ sig ι κ names E P (fun i => rs (i + 1))
+        (fun i => nested (i + 1)) ds
+        (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)
+    | .inst νs, _ => κ₁ ≼ κ ∧
+      (∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
+        (∀ R₁ R₂ : Name → NestLeaf, (∀ D B₁ B₂, E D B₁ B₂ → ∀ t u, R₁ D B₁ t u ↔ R₂ D B₂ t u) →
+          ∃ F, NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
+              (Nest.map R₁ (.inst νs)) (B.subst (Subst.append θ₁ τ₁)) F ∧
+            NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
+              (Nest.map R₂ (.inst νs)) (B.subst (Subst.append θ₂ τ₂)) F) ∧
+        (κ.quality = .type → ∀ (P : Program) (Q₁ Q₂ : Name → RunNestLeaf),
+          (∀ D B₁ B₂, E D B₁ B₂ → ∀ H t a, Q₁ D B₁ H t a ↔ Q₂ D B₂ H t a) → ∃ R,
+          RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
+            (Nest.map Q₁ (.inst νs)) (B.subst (Subst.append θ₁ τ₁)) R ∧
+          RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
+            (Nest.map Q₂ (.inst νs)) (B.subst (Subst.append θ₂ τ₂)) R) ∧
+        NestPos sig ι P (.inst νs) (.inst νs) (B.subst (Subst.append θ₁ τ₁))
+          (B.subst (Subst.append θ₂ τ₂)) ∧
+        ((∀ D ∈ names, ∀ B₁ B₂, P D B₁ B₂ → ValidEqTerm₀ sig ι B₁ B₂ (.sort κ)) →
+          ValidEqTerm₀ sig ι (B.subst (Subst.append θ₁ τ₁)) (B.subst (Subst.append θ₂ τ₂))
+            (.sort κ₁))) ∧
+      ∀ f₁ f₂, ValidEqDestructors₀ sig ι κ names E P (fun i => rs (i + 1))
+        (fun i => nested (i + 1)) ds
+        (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)
 
 /-- `Σ ⊨ Θ₁ ≡ Θ₂ : κ` for the fields of two constructors of a block whose types are named `names`:
 the fields, whose nestings `rs` gives, are equal in the sort `κ`.
@@ -505,10 +530,11 @@ the destructors, as the typing of the destructors does.
 RFC: `{\vDash}\Gamma_{\bar d}` -/
 def ValidDestructorsΓ (sig : Signature) (ι : Interpretation) {Γ Δ : Scope} {ns : List Name}
     (ctx : Context 0 Γ) (params : Context 0 Δ) (inst : Name → Term 0 Δ)
-    (as : InstanceArgs 0 Γ Δ) (n : Nat) (rs : Nat → Option Name) (nested : Nat → Bool)
-    (ds : Destructors 0 Γ ns) (κ : Universe 0) : Prop :=
+    (names : List Name) (as : InstanceArgs 0 Γ Δ) (n : Nat) (rs : Nat → Nest Name)
+    (nested : Nat → Bool) (ds : Destructors 0 Γ ns) (κ : Universe 0) : Prop :=
   ValidCtx₀ sig ι ctx ∧
-    ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ → ValidEqDestructors₀ sig ι κ
+    ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ → ValidEqDestructors₀ sig ι κ names
+      (params.instanceRel sig ι inst)
       (params.positionRel sig ι inst n (as.subst σ₁).toSubst (as.subst σ₂).toSubst) rs nested ds
       σ₁ σ₂
 
@@ -605,10 +631,10 @@ variables.
 RFC: `\vDash_\eta` -/
 def ValidDestructors (sig : Signature) (ι : Interpretation) {k : Nat} {Γ Δ : Scope}
     {ns : List Name} (ctx : Context k Γ) (params : Context k Δ) (inst : Name → Term k Δ)
-    (as : InstanceArgs k Γ Δ) (n : Nat) (rs : Nat → Option Name) (nested : Nat → Bool)
-    (ds : Destructors k Γ ns) (κ : Universe k) : Prop :=
+    (names : List Name) (as : InstanceArgs k Γ Δ) (n : Nat) (rs : Nat → Nest Name)
+    (nested : Nat → Bool) (ds : Destructors k Γ ns) (κ : Universe k) : Prop :=
   ∀ ρ, ValidDestructorsΓ sig ι (ctx.atLevels ρ) (params.atLevels ρ) (fun D => (inst D).atLevels ρ)
-    (as.atLevels ρ) n rs nested (ds.atLevels ρ) (κ.atLevels ρ)
+    names (as.atLevels ρ) n rs nested (ds.atLevels ρ) (κ.atLevels ρ)
 
 /-- `(⊨_η)`: `Σ; Γ ⊨ Θ : κ` for the fields of a constructor, for every value of the level variables.
 RFC: `\vDash_\eta` -/
@@ -642,8 +668,8 @@ def ValidTypeDeclaration (sig : Signature) (ι : Interpretation) (decl : TypeDec
           decl.varying ((c.fields I).nestAt decl.names) (c.fields I) (decl.sort I)
   | .codata Ts => ∀ I, decl.constraint I → ValidCtx sig ι (decl.params I) ∧ ∀ T ∈ Ts,
       ValidDestructors sig ι (decl.params I) (decl.params I)
-        (fun D => decl.blockInstance I D (.identity decl.scope)) (.identity decl.scope) decl.varying
-        ((T.body I).recursionAt decl.names)
+        (fun D => decl.blockInstance I D (.identity decl.scope)) decl.names (.identity decl.scope)
+        decl.varying ((T.body I).nestAt decl.names)
         ((T.body I).nestedAt (Nesting.ofPositive T.positive)) (T.body I) (decl.sort I)
 
 /-- `Σ ⊨ ℰ`: the entry `ℰ` is meaningful in the signature `Σ`. -/

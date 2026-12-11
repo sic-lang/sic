@@ -68,36 +68,61 @@ theorem validCtx₀_secondOrder {sig : Signature} {ι : Interpretation} {Γ : Sc
 The destructors of a codata type are meaningful by clauses that the proofs may read without the
 nestings. -/
 
-/-- Reads the two clauses of the destructors that are not recursive as one, for the proofs that do
-not read the nestings. -/
+/-- Reads the two clauses of the destructors that are neither recursive nor nested as one, for the
+proofs that do not read the nestings. -/
 theorem ValidEqDestructors₀.cons_inv {sig : Signature} {ι : Interpretation} {κ : Universe 0}
     {Γ : Scope} {d : Name} {ns : List Name} {ps : List Parameter} {p q ς : Grade}
     {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {κ₁ : Universe 0}
     {ψ : ResultOwnership Grade ps.length}
-    {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {P : IndexRel (Term 0 [])}
-    {rs : Nat → Option Name} {nested : Nat → Bool} {θ₁ θ₂ : Subst 0 [] Γ}
-    (h : ValidEqDestructors₀ sig ι κ P rs nested (.cons (d := d) p q ς Θ B κ₁ ψ ds) θ₁ θ₂) :
+    {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {names : List Name}
+    {E P : IndexRel (Term 0 [])}
+    {rs : Nat → Nest Name} {nested : Nat → Bool} {θ₁ θ₂ : Subst 0 [] Γ}
+    (h : ValidEqDestructors₀ sig ι κ names E P rs nested (.cons (d := d) p q ς Θ B κ₁ ψ ds) θ₁
+      θ₂) :
     ValidEqTelescope₀ sig ι ⟨.type, κ.level⟩ (Θ.subst θ₁) (Θ.subst θ₂) ∧
     match rs 0 with
-    | none =>
+    | .plain =>
       (κ₁ ≼ κ ∧ ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
         ValidEqTerm₀ sig ι (B.subst (Subst.append θ₁ τ₁)) (B.subst (Subst.append θ₂ τ₂))
           (.sort κ₁)) ∧
       ∀ f₁ f₂, (∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
           ValidEqTerm₀ sig ι (f₁.subst τ₁) (f₂.subst τ₂) (B.subst (Subst.append θ₁ τ₁))) →
-        ValidEqDestructors₀ sig ι κ P (fun i => rs (i + 1)) (fun i => nested (i + 1)) ds
+        ValidEqDestructors₀ sig ι κ names E P (fun i => rs (i + 1)) (fun i => nested (i + 1)) ds
           (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)
-    | some D => κ₁ = κ ∧
+    | .direct D => κ₁ = κ ∧
       (∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
         P D (B.subst (Subst.append θ₁ τ₁)) (B.subst (Subst.append θ₂ τ₂))) ∧
-      ∀ f₁ f₂, ValidEqDestructors₀ sig ι κ P (fun i => rs (i + 1)) (fun i => nested (i + 1)) ds
+      ∀ f₁ f₂, ValidEqDestructors₀ sig ι κ names E P (fun i => rs (i + 1))
+        (fun i => nested (i + 1)) ds
+        (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁)
+        (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)
+    | .inst νs => κ₁ ≼ κ ∧
+      (∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
+        (∀ R₁ R₂ : Name → NestLeaf, (∀ D B₁ B₂, E D B₁ B₂ → ∀ t u, R₁ D B₁ t u ↔ R₂ D B₂ t u) →
+          ∃ F, NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
+              (Nest.map R₁ (.inst νs)) (B.subst (Subst.append θ₁ τ₁)) F ∧
+            NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
+              (Nest.map R₂ (.inst νs)) (B.subst (Subst.append θ₂ τ₂)) F) ∧
+        (κ.quality = .type → ∀ (P : Program) (Q₁ Q₂ : Name → RunNestLeaf),
+          (∀ D B₁ B₂, E D B₁ B₂ → ∀ H t a, Q₁ D B₁ H t a ↔ Q₂ D B₂ H t a) → ∃ R,
+          RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
+            (Nest.map Q₁ (.inst νs)) (B.subst (Subst.append θ₁ τ₁)) R ∧
+          RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
+            (Nest.map Q₂ (.inst νs)) (B.subst (Subst.append θ₂ τ₂)) R) ∧
+        NestPos sig ι P (.inst νs) (.inst νs) (B.subst (Subst.append θ₁ τ₁))
+          (B.subst (Subst.append θ₂ τ₂)) ∧
+        ((∀ D ∈ names, ∀ B₁ B₂, P D B₁ B₂ → ValidEqTerm₀ sig ι B₁ B₂ (.sort κ)) →
+          ValidEqTerm₀ sig ι (B.subst (Subst.append θ₁ τ₁)) (B.subst (Subst.append θ₂ τ₂))
+            (.sort κ₁))) ∧
+      ∀ f₁ f₂, ValidEqDestructors₀ sig ι κ names E P (fun i => rs (i + 1))
+        (fun i => nested (i + 1)) ds
         (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁)
         (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂) := by
   rw [ValidEqDestructors₀] at h
   obtain ⟨hΘ, h⟩ := h
   refine ⟨hΘ, ?_⟩
   cases hr : rs 0 with
-  | none =>
+  | plain =>
     rw [hr] at h
     cases hn : nested 0 with
     | false =>
@@ -106,7 +131,10 @@ theorem ValidEqDestructors₀.cons_inv {sig : Signature} {ι : Interpretation} {
     | true =>
       rw [hn] at h
       exact ⟨h.1, fun f₁ f₂ _ => h.2 f₁ f₂⟩
-  | some D =>
+  | direct D =>
+    rw [hr] at h
+    exact h
+  | inst νs =>
     rw [hr] at h
     exact h
 
@@ -135,8 +163,9 @@ theorem ValidTypeDeclaration.destructors {sig : Signature} {ι : Interpretation}
     (hadm : decl.constraint I) {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (hT : T ∈ decl.codataTypes) :
     ValidDestructors sig ι (decl.params I) (decl.params I)
-      (fun D => decl.blockInstance I D (.identity decl.scope)) (.identity decl.scope) decl.varying
-      ((T.body I).recursionAt decl.names) ((T.body I).nestedAt (Nesting.ofPositive T.positive))
+      (fun D => decl.blockInstance I D (.identity decl.scope)) decl.names (.identity decl.scope)
+      decl.varying ((T.body I).nestAt decl.names)
+      ((T.body I).nestedAt (Nesting.ofPositive T.positive))
       (T.body I) (decl.sort I) := by
   unfold ValidTypeDeclaration at h
   unfold TypeDeclaration.codataTypes at hT

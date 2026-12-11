@@ -73,56 +73,6 @@ compared at each pair of heaps of a relation `K` between heaps, contained in the
 reflexive: the extension itself for the monotonicity, and the equality of the heaps for the growth
 of the relation with those of the positions. -/
 
-theorem RunDesRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
-    (hd : sig.Distinct) {H H' : Heap} (hH : H.Extends H') {D : Name}
-    {rs₁ : Nat → Option RunNestLeaf}
-    {Γ : Scope} {ns : List Name} {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ} {S₁ : RunObsRel} :
-    RunDesRel sig ι P n (fun m _ => levelRel sig ι m) D rs₁ ds @θ S₁ →
-      ∀ (rs₂ : Nat → Option RunNestLeaf) (S₂ : RunObsRel),
-        RunDesRel sig ι P n (fun m _ => levelRel sig ι m) D rs₂ ds @θ S₂ →
-        (∀ i, Option.Rel (fun x y => ∀ B H t a, x B H t a → y B H t a) (rs₁ i) (rs₂ i)) →
-        ∀ o a, S₁ H o a → S₂ H' o a
-  | .nil, _, _, h', _ => by cases h'; exact fun _ _ _ => trivial
-  | .cons (ps := ps) (ψ := ψ) (ς := ς) (SΘ := SΘ) (i := i) hi hΘ hRΘ F R hB hF hR
-      _ hG hrs _, _, _, h', hRs => by
-    have ih : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P) :=
-      levelRel_run_unique_lt hd _
-    have ihm := levelRel_isPer_lt (ι := ι) hd n
-    cases h' with
-    | cons hi' hΘ' hRΘ' F' R' _ hF' hR' _ hG' _ =>
-      obtain rfl := Option.some.inj (hi.symm.trans hi')
-      have hEE := AbstractionRel.unique_of_fieldRel hd ihm hΘ hB hF hΘ' hF'
-      have hAA := RunAbstractionRel.unique_of_runFieldRel (i := i) (ψ := ψ) (ς := ς) hd ihm ih
-        hΘ hRΘ hB hR hΘ' hRΘ' hR'
-      exact fun o a ⟨h₁, h₂, h₃⟩ =>
-        ⟨(hEE _ _).1 h₁,
-          fun hp => (hAA _ H' a).1 fun H'' hH'' => h₂ hp H'' (hH.trans hH''),
-          RunDesRel.mono hd hH (hG _ h₁) _ _ (hG' _ ((hEE _ _).1 h₁)) (fun i => hRs (i + 1)) o a
-            h₃⟩
-    | recursive _ hrs' => have h0 := hRs 0; rw [hrs, hrs'] at h0; cases h0
-  | .recursive hi hrs hRΘ _ hR _ hG, _, _, h', hRs => by
-    have ih : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P) :=
-      levelRel_run_unique_lt hd _
-    cases h' with
-    | cons _ _ _ _ _ _ _ _ _ _ hrs' => have h0 := hRs 0; rw [hrs, hrs'] at h0; cases h0
-    | recursive hi' hrs' hRΘ' _ hR' _ hG' =>
-      obtain rfl := Option.some.inj (hi.symm.trans hi')
-      have h0 := hRs 0
-      rw [hrs, hrs'] at h0
-      cases h0 with
-      | some hr =>
-        have hRΘΘ := RunTelRel.congr hd (levelRel_isPer_lt hd _) ih hRΘ _ _ hRΘ'
-          fun _ => .plain
-        exact fun o a ⟨h₁, h₂⟩ =>
-          ⟨fun hp H'' hH'' ts bs hts ϖ =>
-            have hts' := (hRΘΘ _ _ _).2 hts
-            have ⟨w, H''', R, he, hw⟩ := h₁ hp H'' (hH.trans hH'') ts bs hts' ϖ
-            ⟨w, H''', R, he,
-              (hR' ts _ _ hts _ _ _).2 (hr _ _ _ _ ((hR ts _ _ hts' _ _ _).1 hw))⟩,
-            RunDesRel.mono hd hH (hG (.sort ⟨.type, .zero⟩)) _ _ (hG' (.sort ⟨.type, .zero⟩))
-              (fun i => hRs (i + 1)) o a h₂⟩
-termination_by structural h _ _ _ _ => h
-
 mutual
 
 theorem RunUnivRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
@@ -165,9 +115,9 @@ theorem RunUnivRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n
     subst hD
     obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hB
     exact ⟨T, hT, rfl, runCorecRel_mono
-      (RunDesRel.mono hd hH₀ (hS _ Family.gfp_respects T hT ls' hl' as' hB) _ _
+      (RunDesRel.mono hd ih hH₀ (hS _ Family.gfp_respects T hT ls' hl' as' hB) _ _
         (hS Y hY T hT ls' hl' as' hB)
-        (fun _ => Option.rel_map (fun _ _ H'' _ _ hg B hB =>
+        (fun _ => Nest.map_rel₃ (fun _ _ H'' _ _ hg B hB =>
           RunRel.computed_mono (fun _ _ h => ⟨H'', List.prefix_refl H'', h⟩) (hg B hB)) _)) hc⟩
 termination_by structural h => h
 
@@ -240,11 +190,11 @@ theorem RunNestRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n
     | direct hr =>
       cases h' with
       | direct => exact hr _
-  | .codata h _ _ hA hκ _ _ _ hS, _, _, h', hτ => by
+  | .codata h _ _ hA _ hκ _ _ _ hS, _, _, h', hτ => by
     cases hτ with
     | inst hνs =>
       cases h' with
-      | codata h' _ _ hA' _ _ _ _ hS' =>
+      | codata h' _ _ hA' _ _ _ _ _ hS' =>
         subst hA
         obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hA'
         exact fun H _ hH _ _ => RunRel.computed_mono fun _ _ => runCorecRel_mono
@@ -257,7 +207,7 @@ theorem RunNestRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n
     cases hτ with
     | inst hνs =>
       cases h' with
-      | codata h' _ _ hA' hκ' =>
+      | codata h' _ _ hA' _ hκ' =>
         subst hA
         obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hA'
         exact nomatch hκ.symm.trans hκ'
@@ -314,6 +264,81 @@ theorem RunNestDesRel.mono {sig : Signature} {ι : Interpretation} {P : Program}
             (hR' ts ((hSS _ _).1 hts')) hB H₂ H₂ (hKr H₂) _ _ hw⟩,
           RunNestDesRel.mono hd ih hK hKr (hG (.sort ⟨.type, .zero⟩)) _ _
             (hG' (.sort ⟨.type, .zero⟩)) (Nesting.lift_rel₃ hτ) H H' hH o a h₂⟩
+termination_by structural h _ _ _ _ => h
+
+theorem RunDesRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
+    (hd : sig.Distinct) (ih : ∀ m, m < n → RunLevelRel.Monotone ((levelRel sig ι m).run P))
+    {H H' : Heap} (hH : H.Extends H') {D : Name} {rs₁ : Nat → Nest RunNestLeaf}
+    {Γ : Scope} {ns : List Name} {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ} {S₁ : RunObsRel} :
+    RunDesRel sig ι P n (fun m _ => levelRel sig ι m) D rs₁ ds @θ S₁ →
+      ∀ (rs₂ : Nat → Nest RunNestLeaf) (S₂ : RunObsRel),
+        RunDesRel sig ι P n (fun m _ => levelRel sig ι m) D rs₂ ds @θ S₂ →
+        (∀ i, Nest.Rel (fun x y => ∀ B H t a, x B H t a → y B H t a) (rs₁ i) (rs₂ i)) →
+        ∀ o a, S₁ H o a → S₂ H' o a
+  | .nil, _, _, h', _ => by cases h'; exact fun _ _ _ => trivial
+  | .cons (ps := ps) (ψ := ψ) (ς := ς) (SΘ := SΘ) (i := i) hi hΘ hRΘ F R hB hF hR
+      _ hG hrs _, _, _, h', hRs => by
+    have ihu : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P) :=
+      levelRel_run_unique_lt hd _
+    have ihm := levelRel_isPer_lt (ι := ι) hd n
+    cases h' with
+    | cons hi' hΘ' hRΘ' F' R' _ hF' hR' _ hG' _ =>
+      obtain rfl := Option.some.inj (hi.symm.trans hi')
+      have hEE := AbstractionRel.unique_of_fieldRel hd ihm hΘ hB hF hΘ' hF'
+      have hAA := RunAbstractionRel.unique_of_runFieldRel (i := i) (ψ := ψ) (ς := ς) hd ihm ihu
+        hΘ hRΘ hB hR hΘ' hRΘ' hR'
+      exact fun o a ⟨h₁, h₂, h₃⟩ =>
+        ⟨(hEE _ _).1 h₁,
+          fun hp => (hAA _ H' a).1 fun H'' hH'' => h₂ hp H'' (hH.trans hH''),
+          RunDesRel.mono hd ih hH (hG _ h₁) _ _ (hG' _ ((hEE _ _).1 h₁)) (fun i => hRs (i + 1)) o a
+            h₃⟩
+    | recursive _ hrs' => have h0 := hRs 0; rw [hrs, hrs'] at h0; cases h0
+    | nested _ hrs' => have h0 := hRs 0; rw [hrs, hrs'] at h0; cases h0
+  | .recursive hi hrs hRΘ _ hR _ hG, _, _, h', hRs => by
+    have ihu : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P) :=
+      levelRel_run_unique_lt hd _
+    cases h' with
+    | cons _ _ _ _ _ _ _ _ _ _ hrs' => have h0 := hRs 0; rw [hrs, hrs'] at h0; cases h0
+    | nested _ hrs' => have h0 := hRs 0; rw [hrs, hrs'] at h0; cases h0
+    | recursive hi' hrs' hRΘ' _ hR' _ hG' =>
+      obtain rfl := Option.some.inj (hi.symm.trans hi')
+      have h0 := hRs 0
+      rw [hrs, hrs'] at h0
+      cases h0 with
+      | direct hr =>
+        have hRΘΘ := RunTelRel.congr hd (levelRel_isPer_lt hd _) ihu hRΘ _ _ hRΘ'
+          fun _ => .plain
+        exact fun o a ⟨h₁, h₂⟩ =>
+          ⟨fun hp H'' hH'' ts bs hts ϖ =>
+            have hts' := (hRΘΘ _ _ _).2 hts
+            have ⟨w, H''', R, he, hw⟩ := h₁ hp H'' (hH.trans hH'') ts bs hts' ϖ
+            ⟨w, H''', R, he,
+              (hR' ts _ _ hts _ _ _).2 (hr _ _ _ _ ((hR ts _ _ hts' _ _ _).1 hw))⟩,
+            RunDesRel.mono hd ih hH (hG (.sort ⟨.type, .zero⟩)) _ _ (hG' (.sort ⟨.type, .zero⟩))
+              (fun i => hRs (i + 1)) o a h₂⟩
+  | .nested hi hrs hRΘ _ hR _ hG, _, _, h', hRs => by
+    have ihu : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P) :=
+      levelRel_run_unique_lt hd _
+    cases h' with
+    | cons _ _ _ _ _ _ _ _ _ _ hrs' => have h0 := hRs 0; rw [hrs, hrs'] at h0; cases h0
+    | recursive _ hrs' => have h0 := hRs 0; rw [hrs, hrs'] at h0; cases h0
+    | nested hi' hrs' hRΘ' _ hR' _ hG' =>
+      obtain rfl := Option.some.inj (hi.symm.trans hi')
+      have hRΘΘ := RunTelRel.congr hd (levelRel_isPer_lt hd _) ihu hRΘ _ _ hRΘ'
+        fun _ => .plain
+      -- The result is read at the heap that the observation gives, the same at both sides.
+      have hRR := (hRs 0).imp (r' := fun x y _ =>
+          ∀ B H₁ H₂, H₁ = H₂ → ∀ t a, x B H₁ t a → y B H₂ t a)
+        fun _ _ _ h B H₁ _ e t a hx => e ▸ h B H₁ t a hx
+      exact fun o a ⟨h₁, h₂⟩ =>
+        ⟨fun hp H'' hH'' ts bs hts ϖ =>
+          have hts' := (hRΘΘ _ _ _).2 hts
+          have ⟨w, H''', R, he, hw⟩ := h₁ hp H'' (hH.trans hH'') ts bs hts' ϖ
+          ⟨w, H''', R, he, RunNestRel.mono hd ih (K := fun H₁ H₂ => H₁ = H₂)
+            (fun e => e ▸ List.prefix_refl _) (fun _ => rfl) (hR ts _ _ hts') _ _
+            (hR' ts _ _ hts) hRR _ _ rfl _ _ hw⟩,
+          RunDesRel.mono hd ih hH (hG (.sort ⟨.type, .zero⟩)) _ _ (hG' (.sort ⟨.type, .zero⟩))
+            (fun i => hRs (i + 1)) o a h₂⟩
 termination_by structural h _ _ _ _ => h
 
 end
