@@ -315,7 +315,7 @@ theorem jointPresuppositions : Presuppositions ∧ ContextPresuppositions := by
   case eqTelescope_cons => exact fun hA hκ hΘ hp hA_ih hΘ_ih => hA_ih
   case wfFields_nil => exact fun hctx hctx_ih => hctx_ih
   case wfFields_cons => exact fun hn hA hκ hΘ hp hA_ih hΘ_ih => hA_ih.2
-  case wfFields_recursive => exact fun hD hΘ hp hΘ_ih => hΘ_ih
+  case wfFields_recursive => exact fun hD hbs hΘ hp hbs_ih hΘ_ih => hΘ_ih
   case wfFields_nested => exact fun hn hA₀ hκ hq hpos hpre hΘ hp hA₀_ih hΘ_ih => hΘ_ih
   case wfDestructors_nil => exact fun hctx hctx_ih => hctx_ih
   case wfDestructors_cons => exact fun hn hν hΘ hB hκ hp hds hΘ_ih hB_ih hds_ih => hΘ_ih.2

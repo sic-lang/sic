@@ -706,6 +706,35 @@ theorem EqSubst.split_varying : {Δ : Scope} → (n : Nat) → (ctx : Context 0 
     rw [e] at hv
     exact ⟨hu', (EqSubst.args_cons_subst_iff a₁'.toSubst (t := B₁)).2 ⟨hB, hv⟩⟩
 
+/-- Equal closed arguments of a context before its last `n` variables, followed by equal arguments of
+the telescope of these variables at the first ones, are equal arguments of the context. -/
+theorem EqSubst.withVarying : {Δ : Scope} → (n : Nat) → (ctx : Context 0 (Δ.extend n)) →
+    {a₁ a₂ : InstanceArgs 0 [] Δ} → {bs₁ bs₂ : Args 0 [] (List.replicate n ⟨.zero, .zero⟩)} →
+    EqSubst sig ι (ctx.split n).1 a₁.toSubst a₂.toSubst →
+    EqSubst sig ι (Context.empty.append ((ctx.split n).2.subst a₁.toSubst)) bs₁.toSubst
+      bs₂.toSubst →
+    EqSubst sig ι ctx (a₁.withVarying bs₁).toSubst (a₂.withVarying bs₂).toSubst
+  | _, 0, _, _, _, .nil, .nil, h, _ => h
+  | Δ, n + 1, ctx, a₁, a₂, .cons B₁ bs₁, .cons B₂ bs₂, hu, hv => by
+    show EqSubst sig ι ctx ((InstanceArgs.snoc (e := .var) a₁ B₁).withVarying bs₁).toSubst
+      ((InstanceArgs.snoc (e := .var) a₂ B₂).withVarying bs₂).toSubst
+    have e : ∀ (a : InstanceArgs 0 [] Δ) (B : Term 0 []),
+        @Eq (Subst 0 [] (.var :: Δ)) (InstanceArgs.snoc (e := .var) a B).toSubst
+          (Subst.snoc (e := .var) a.toSubst B) :=
+      fun _ _ => Subst.ext fun x => by cases x <;> rfl
+    revert hu hv
+    simp only [Context.split]
+    generalize hpc : Context.split (Δ := .var :: Δ) n ctx = pc
+    obtain ⟨ctx₀, Θ⟩ := pc
+    cases ctx₀ with
+    | var ctx' A =>
+    intro hu hv
+    obtain ⟨hB, hv'⟩ := (EqSubst.args_cons_subst_iff a₁.toSubst (t := B₁)).1 hv
+    refine EqSubst.withVarying (Δ := .var :: Δ) n ctx ?_ ?_ <;> rw [hpc]
+    · exact (EqSubst.var_iff ctx' A _ _).2 ⟨by rw [e, e]; exact hu, hB⟩
+    · rw [e]
+      exact hv'
+
 /-- Equal closed arguments of the parameters of a block give equal arguments of its parameters that
 vary. -/
 theorem EqSubst.varyingTelescope {decl : TypeDeclaration} (I : Instance decl.sorts decl.grades)

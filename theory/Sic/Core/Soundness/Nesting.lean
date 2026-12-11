@@ -408,9 +408,11 @@ theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : s
         (List.replicate decl.names.length (⟨.zero, .zero⟩ : Parameter)).length) .var,
       Term.Positive (sigT.PositiveIn decl) (Ren.liftN _ Ren.empty z) A₀)
     (ρ : Fin decl.levels → Nat) {σ₁ σ₂ : Subst 0 [] Γ}
-    (hσ : EqSubst sig ι (ctx.atLevels ρ) σ₁ σ₂) :
-    (∀ R₁ R₂ : Name → NestLeaf, (∀ D B₁ B₂, (ctx.atLevels ρ).instanceRel sig ι
-        (fun D => (decl.blockInstance I D as).atLevels ρ) D B₁ B₂ → ∀ t u,
+    (hσ : EqSubst sig ι (ctx.atLevels ρ) σ₁ σ₂)
+    (has : EqSubst sig ι ((decl.params I).atLevels ρ) ((as.atLevels ρ).subst σ₁).toSubst
+      ((as.atLevels ρ).subst σ₂).toSubst) :
+    (∀ R₁ R₂ : Name → NestLeaf, (∀ D B₁ B₂, ((decl.params I).atLevels ρ).instanceRel sig ι
+        (fun D => (decl.blockInstance I D (.identity decl.scope)).atLevels ρ) D B₁ B₂ → ∀ t u,
           R₁ D B₁ t u ↔ R₂ D B₂ t u) →
       ∃ F, NestRel sig ι (κ.atLevels ρ).level.closedValue (fun m _ => levelRel sig ι m)
           (κ.atLevels ρ).quality
@@ -420,8 +422,9 @@ theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : s
           (κ.atLevels ρ).quality
           (((A₀.instantiate (decl.blockArgs I as)).blockNest decl.names).map R₂)
           (((A₀.instantiate (decl.blockArgs I as)).atLevels ρ).subst σ₂) F) ∧
-    (∀ (P : Program) (Q₁ Q₂ : Name → RunNestLeaf), (∀ D B₁ B₂, (ctx.atLevels ρ).instanceRel sig ι
-        (fun D => (decl.blockInstance I D as).atLevels ρ) D B₁ B₂ →
+    (∀ (P : Program) (Q₁ Q₂ : Name → RunNestLeaf), (∀ D B₁ B₂,
+        ((decl.params I).atLevels ρ).instanceRel sig ι
+          (fun D => (decl.blockInstance I D (.identity decl.scope)).atLevels ρ) D B₁ B₂ →
         ∀ H t a, Q₁ D B₁ H t a ↔ Q₂ D B₂ H t a) →
       ∃ R, RunNestRel sig ι P (κ.atLevels ρ).level.closedValue (fun m _ => levelRel sig ι m)
           (((A₀.instantiate (decl.blockArgs I as)).blockNest decl.names).map Q₁)
@@ -429,8 +432,9 @@ theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : s
         RunNestRel sig ι P (κ.atLevels ρ).level.closedValue (fun m _ => levelRel sig ι m)
           (((A₀.instantiate (decl.blockArgs I as)).blockNest decl.names).map Q₂)
           (((A₀.instantiate (decl.blockArgs I as)).atLevels ρ).subst σ₂) R) ∧
-    NestPos sig ι ((ctx.atLevels ρ).positionRel sig ι
-        (fun D => (decl.blockInstance I D as).atLevels ρ) decl.varying σ₁ σ₂)
+    NestPos sig ι (((decl.params I).atLevels ρ).positionRel sig ι
+        (fun D => (decl.blockInstance I D (.identity decl.scope)).atLevels ρ) decl.varying
+        ((as.atLevels ρ).subst σ₁).toSubst ((as.atLevels ρ).subst σ₂).toSubst)
       ((A₀.instantiate (decl.blockArgs I as)).blockNest decl.names)
       ((A₀.instantiate (decl.blockArgs I as)).blockNest decl.names)
       (((A₀.instantiate (decl.blockArgs I as)).atLevels ρ).subst σ₁)
@@ -464,17 +468,23 @@ theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : s
       cases Computesι.det hd hw hv
       obtain ⟨rfl, -⟩ := hk.unique hd hk'
       exact ⟨hblock D hD σ₁, hblock D hD σ₂⟩
-  have hrel : ∀ D, (ctx.atLevels ρ).instanceRel sig ι
-      (fun D => (decl.blockInstance I D as).atLevels ρ) D
+  have hrel : ∀ D, ((decl.params I).atLevels ρ).instanceRel sig ι
+      (fun D => (decl.blockInstance I D (.identity decl.scope)).atLevels ρ) D
       (((decl.blockInstance I D as).atLevels ρ).subst σ₁)
-      (((decl.blockInstance I D as).atLevels ρ).subst σ₂) :=
-    fun _ => ⟨σ₁, σ₂, hσ, Term.LevelEquiv.refl _, Term.LevelEquiv.refl _⟩
-  have hrelPos : ∀ D, (ctx.atLevels ρ).positionRel sig ι
-      (fun D => (decl.blockInstance I D as).atLevels ρ) decl.varying σ₁ σ₂ D
+      (((decl.blockInstance I D as).atLevels ρ).subst σ₂) := fun D => by
+    rw [decl.blockInstance_atLevels_subst_args I D as ρ σ₁,
+      decl.blockInstance_atLevels_subst_args I D as ρ σ₂]
+    exact ⟨_, _, has, Term.LevelEquiv.refl _, Term.LevelEquiv.refl _⟩
+  have hrelPos : ∀ D, ((decl.params I).atLevels ρ).positionRel sig ι
+      (fun D => (decl.blockInstance I D (.identity decl.scope)).atLevels ρ) decl.varying
+      ((as.atLevels ρ).subst σ₁).toSubst ((as.atLevels ρ).subst σ₂).toSubst D
       (((decl.blockInstance I D as).atLevels ρ).subst σ₁)
-      (((decl.blockInstance I D as).atLevels ρ).subst σ₂) := fun D =>
-    ⟨hrel D, decl.blockInstance_uniformEquiv I D as ρ σ₁,
-      decl.blockInstance_uniformEquiv I D as ρ σ₂⟩
+      (((decl.blockInstance I D as).atLevels ρ).subst σ₂) := fun D => by
+    refine ⟨hrel D, ?_, ?_⟩
+    · rw [decl.blockInstance_atLevels_subst_args I D as ρ σ₁]
+      exact decl.blockInstance_uniformEquiv I D _ ρ _
+    · rw [decl.blockInstance_atLevels_subst_args I D as ρ σ₂]
+      exact decl.blockInstance_uniformEquiv I D _ ρ _
   refine ⟨fun R₁ R₂ hR => ?_, fun P Q₁ Q₂ hQ => ?_, ?_, fun hinst => ?_⟩
   · exact Term.readsBlockNest hS hent (NestReads.readsNested hS hd _ hent) fresh I as hA₀ hpos ρ
       hσ _ _ (Universe.atLevels ρ ⟨.type, l⟩).quality hU

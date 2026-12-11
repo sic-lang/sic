@@ -473,98 +473,67 @@ theorem NestDesPos.mono {E E' : IndexRel (Term 0 [])} (hE : ∀ D B₁ B₂, E' 
 
 end
 
-/-- The meaning of fields holds for a relation between the instances that relates fewer of them. -/
-theorem ValidEqFields₀.mono_rel {κ : Universe 0} {names : List Name}
-    {E E' P P' : IndexRel (Term 0 [])} (hE : ∀ D B₁ B₂, E' D B₁ B₂ → E D B₁ B₂)
-    (hP : ∀ D B₁ B₂, P' D B₁ B₂ → P D B₁ B₂) {inst₁ inst₂ : Name → Term 0 []} :
-    {ps : List Parameter} → {rs : Nat → Nest Name} → {Θ₁ Θ₂ : Telescope 0 [] ps} →
-      ValidEqFields₀ sig ι κ names E' P' inst₁ inst₂ rs Θ₁ Θ₂ →
-      ValidEqFields₀ sig ι κ names E P inst₁ inst₂ rs Θ₁ Θ₂
-  | [], _, .nil, .nil, h => h
-  | _ :: _, rs, .cons _ _ _ _, .cons _ _ _ _, h => by
-    rw [ValidEqFields₀] at h ⊢
-    split
-    · rename_i hr
-      rw [hr] at h
-      exact ⟨h.1, fun v₁ v₂ hv => ValidEqFields₀.mono_rel hE hP (h.2 v₁ v₂ hv)⟩
-    · rename_i hr
-      rw [hr] at h
-      exact ⟨hP _ _ _ h.1, fun v₁ v₂ => ValidEqFields₀.mono_rel hE hP (h.2 v₁ v₂)⟩
-    · rename_i hr
-      rw [hr] at h
-      exact ⟨fun R₁ R₂ hR => h.1 R₁ R₂ fun D B₁ B₂ hB => hR D B₁ B₂ (hE D B₁ B₂ hB),
-        fun hs P Q₁ Q₂ hQ => h.2.1 hs P Q₁ Q₂ fun D B₁ B₂ hB => hQ D B₁ B₂ (hE D B₁ B₂ hB),
-        h.2.2.1.mono hP, h.2.2.2.1, fun v₁ v₂ => ValidEqFields₀.mono_rel hE hP (h.2.2.2.2 v₁ v₂)⟩
-
-/-- Two instances that a context extended by a variable relates are related by the context. -/
-theorem Context.instanceRel_of_var {Γ : Scope} {ctx : Context 0 Γ} {A : Term 0 Γ}
-    {inst : Name → Term 0 Γ} {D : Name} {B₁ B₂ : Term 0 []}
-    (h : (ctx.var A).instanceRel sig ι (fun D => (inst D).rename Ren.weaken) D B₁ B₂) :
-    ctx.instanceRel sig ι inst D B₁ B₂ :=
-  let ⟨σ₁, σ₂, hσ, h₁, h₂⟩ := h
-  ⟨Subst.tail σ₁, Subst.tail σ₂, ((EqSubst.var_iff ctx A σ₁ σ₂).1 hσ).1,
-    Term.subst_rename_of (α := Ren.weaken) (θ' := Subst.tail σ₁) (fun _ => rfl) (inst D) ▸ h₁,
-    Term.subst_rename_of (α := Ren.weaken) (θ' := Subst.tail σ₂) (fun _ => rfl) (inst D) ▸ h₂⟩
-
-/-- Two instances at the positions of the fields at substitutions of a context extended by a
-variable are at the positions of the fields at the substitutions of the context. -/
-theorem Context.positionRel_of_var {Γ : Scope} {ctx : Context 0 Γ} {A : Term 0 Γ}
-    {inst : Name → Term 0 Γ} {n : Nat} {σ₁ σ₂ : Subst 0 [] Γ} {v₁ v₂ : Term 0 []} {D : Name}
-    {B₁ B₂ : Term 0 []}
-    (h : (ctx.var A).positionRel sig ι (fun D => (inst D).rename Ren.weaken) n
-      (Subst.append (n := 1) σ₁ (Subst.closedSingle v₁))
-      (Subst.append (n := 1) σ₂ (Subst.closedSingle v₂)) D B₁ B₂) :
-    ctx.positionRel sig ι inst n σ₁ σ₂ D B₁ B₂ := by
-  obtain ⟨hE, h₁, h₂⟩ := h
-  have heq : ∀ (σ : Subst 0 [] Γ) (v : Term 0 []),
-      ((inst D).rename Ren.weaken).subst (Subst.append (n := 1) σ (Subst.closedSingle v)) =
-        (inst D).subst σ :=
-    fun σ _ => Term.subst_rename_of (fun x => Subst.append_weakenN σ _ x) _
-  exact ⟨Context.instanceRel_of_var hE, heq σ₁ v₁ ▸ h₁, heq σ₂ v₂ ▸ h₂⟩
+/-- Arguments of a context in a context stay so, weakened, in this context extended by a type, the
+type of the field before the fields after it. -/
+theorem ValidInstanceArgsΓ.var {Γ Δ : Scope} {ctx : Context 0 Γ} {A : Term 0 Γ} {κ : Universe 0}
+    {as : InstanceArgs 0 Γ Δ} {params : Context 0 Δ}
+    (h : ValidInstanceArgsΓ sig ι ctx as params) (hA : ValidTermΓ sig ι ctx A (.sort κ)) :
+    ValidInstanceArgsΓ sig ι (ctx.var A) (as.rename Ren.weaken) params := by
+  refine ⟨?_, fun σ₁ σ₂ hσ => ?_⟩
+  · rw [ValidCtx₀]
+    refine ⟨h.1, fun σ₁ σ₂ hσ => ?_⟩
+    obtain ⟨q, l⟩ := κ
+    cases q
+    · exact (hA.2 σ₁ σ₂ hσ).univType
+    · exact (hA.2 σ₁ σ₂ hσ).propType
+  · have e : ∀ σ : Subst 0 [] (.var :: Γ),
+        (as.rename Ren.weaken).subst σ = as.subst (Subst.tail σ) := fun σ =>
+      InstanceArgs.subst_rename_of (fun _ => rfl) as
+    rw [e, e]
+    exact h.2 _ _ ((EqSubst.var_iff ctx A σ₁ σ₂).1 hσ).1
 
 /-- `(fields_ε)` keeps the meaning. -/
-theorem ValidFieldsΓ.nil {Γ : Scope} {ctx : Context 0 Γ} (hctx : ValidCtx₀ sig ι ctx)
-    {names : List Name} {inst : Name → Term 0 Γ} {n : Nat} {rs : Nat → Nest Name}
-    {κ : Universe 0} :
-    ValidFieldsΓ sig ι ctx names inst n rs .nil κ :=
+theorem ValidFieldsΓ.nil {Γ Δ : Scope} {ctx : Context 0 Γ} (hctx : ValidCtx₀ sig ι ctx)
+    {params : Context 0 Δ} {names : List Name} {inst : Name → Term 0 Δ} {as : InstanceArgs 0 Γ Δ}
+    {n : Nat} {rs : Nat → Nest Name} {κ : Universe 0} :
+    ValidFieldsΓ sig ι ctx params names inst as n rs .nil κ :=
   ⟨hctx, fun _ _ _ => hctx.distinct⟩
 
 /-- `(fields_,)` keeps the meaning. -/
-theorem ValidFieldsΓ.cons {Γ : Scope} {ps : List Parameter} {ctx : Context 0 Γ} {q : Grade}
+theorem ValidFieldsΓ.cons {Γ Δ : Scope} {ps : List Parameter} {ctx : Context 0 Γ} {q : Grade}
     {p : Parameter} {A : Term 0 Γ} {Θ : Telescope 0 (.var :: Γ) ps} {κ₁ κ : Universe 0}
-    {names : List Name} {inst : Name → Term 0 Γ} {n : Nat} {rs : Nat → Nest Name}
+    {params : Context 0 Δ} {names : List Name} {inst : Name → Term 0 Δ} {as : InstanceArgs 0 Γ Δ}
+    {n : Nat} {rs : Nat → Nest Name}
     (hA : ValidTermΓ sig ι ctx A (.sort κ₁)) (hκ : κ₁ ≼ κ) (hr : rs 0 = .plain)
-    (hΘ : ValidFieldsΓ sig ι (ctx.var A) names (fun D => (inst D).rename Ren.weaken) n
+    (hΘ : ValidFieldsΓ sig ι (ctx.var A) params names inst (as.rename Ren.weaken) n
       (fun i => rs (i + 1)) Θ κ) :
-    ValidFieldsΓ sig ι ctx names inst n rs (.cons q p A Θ) κ := by
+    ValidFieldsΓ sig ι ctx params names inst as n rs (.cons q p A Θ) κ := by
   refine ⟨hA.1.1, fun σ₁ σ₂ h => ?_⟩
   rw [Telescope.subst, Telescope.subst, ValidEqFields₀, hr]
   refine ⟨⟨κ₁, hκ, hA.2 σ₁ σ₂ h⟩, fun v₁ v₂ hv => ?_⟩
   rw [Telescope.subst_lift_single, Telescope.subst_lift_single]
   have := hΘ.2 _ _ ((EqSubst.var_iff ctx A (Subst.append (n := 1) σ₁ (Subst.closedSingle v₁))
     (Subst.append (n := 1) σ₂ (Subst.closedSingle v₂))).2 ⟨h, hv⟩)
-  have heq : ∀ (σ : Subst 0 [] Γ) (v : Term 0 []) D,
-      ((inst D).rename Ren.weaken).subst (Subst.append (n := 1) σ (Subst.closedSingle v)) =
-        (inst D).subst σ :=
-    fun σ _ D => Term.subst_rename_of (fun x => Subst.append_weakenN σ _ x) _
-  rw [show (fun D => (inst D).subst σ₁) = fun D => ((inst D).rename Ren.weaken).subst
-      (Subst.append (n := 1) σ₁ (Subst.closedSingle v₁)) from funext fun D => (heq σ₁ v₁ D).symm,
-    show (fun D => (inst D).subst σ₂) = fun D => ((inst D).rename Ren.weaken).subst
-      (Subst.append (n := 1) σ₂ (Subst.closedSingle v₂)) from funext fun D => (heq σ₂ v₂ D).symm]
-  exact ValidEqFields₀.mono_rel (fun _ _ _ h => Context.instanceRel_of_var h)
-    (fun _ _ _ h => Context.positionRel_of_var h) this
+  have heq : ∀ (σ : Subst 0 [] Γ) (v : Term 0 []),
+      (as.rename Ren.weaken).subst (Subst.append (n := 1) σ (Subst.closedSingle v)) = as.subst σ :=
+    fun σ _ => InstanceArgs.subst_rename_of (fun x => Subst.append_weakenN σ _ x) _
+  rw [← heq σ₁ v₁, ← heq σ₂ v₂]
+  exact this
 
-/-- `(fields_rec)` keeps the meaning. -/
-theorem ValidFieldsΓ.recursive {Γ : Scope} {ps : List Parameter} {ctx : Context 0 Γ} {q : Grade}
-    {p : Parameter} {Θ : Telescope 0 Γ ps} {κ : Universe 0} {names : List Name}
-    {inst : Name → Term 0 Γ} {n : Nat} {rs : Nat → Nest Name} {D : Name} (hr : rs 0 = .direct D)
-    (hu : ∀ σ, Term.UniformEquiv n ((inst D).subst σ) ((inst D).subst σ))
-    (hΘ : ValidFieldsΓ sig ι ctx names inst n (fun i => rs (i + 1)) Θ κ) :
-    ValidFieldsΓ sig ι ctx names inst n rs (.cons q p (inst D) (Θ.rename Ren.weaken)) κ := by
+/-- `(fields_rec)` keeps the meaning, when the recursive field `B` is, at two equal substitutions of
+the context, at a position of the fields. -/
+theorem ValidFieldsΓ.recursive {Γ Δ : Scope} {ps : List Parameter} {ctx : Context 0 Γ} {q : Grade}
+    {p : Parameter} {B : Term 0 Γ} {Θ : Telescope 0 Γ ps} {κ : Universe 0} {params : Context 0 Δ}
+    {names : List Name} {inst : Name → Term 0 Δ} {as : InstanceArgs 0 Γ Δ} {n : Nat}
+    {rs : Nat → Nest Name} {D : Name} (hr : rs 0 = .direct D)
+    (hB : ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ →
+      params.positionRel sig ι inst n (as.subst σ₁).toSubst (as.subst σ₂).toSubst D (B.subst σ₁)
+        (B.subst σ₂))
+    (hΘ : ValidFieldsΓ sig ι ctx params names inst as n (fun i => rs (i + 1)) Θ κ) :
+    ValidFieldsΓ sig ι ctx params names inst as n rs (.cons q p B (Θ.rename Ren.weaken)) κ := by
   refine ⟨hΘ.1, fun σ₁ σ₂ h => ?_⟩
   rw [Telescope.subst, Telescope.subst, ValidEqFields₀, hr]
-  refine ⟨⟨⟨σ₁, σ₂, h, Term.LevelEquiv.refl _, Term.LevelEquiv.refl _⟩, hu σ₁, hu σ₂⟩,
-    fun v₁ v₂ => ?_⟩
+  refine ⟨hB σ₁ σ₂ h, fun v₁ v₂ => ?_⟩
   have heq : ∀ (σ : Subst 0 [] Γ) (v : Term 0 []),
       (Θ.rename Ren.weaken).subst (Subst.append (n := 1) σ (Subst.closedSingle v)) = Θ.subst σ :=
     fun σ _ => Telescope.subst_rename_of (fun x => Subst.append_weakenN σ _ x) _
@@ -572,29 +541,31 @@ theorem ValidFieldsΓ.recursive {Γ : Scope} {ps : List Parameter} {ctx : Contex
   exact hΘ.2 σ₁ σ₂ h
 
 /-- `(fields_λ)` keeps the meaning. -/
-theorem ValidFieldsΓ.nested {Γ : Scope} {ps : List Parameter} {ctx : Context 0 Γ} {q : Grade}
-    {p : Parameter} {A : Term 0 Γ} {Θ : Telescope 0 Γ ps} {κ : Universe 0} {names : List Name}
-    {inst : Name → Term 0 Γ} {n : Nat} {rs : Nat → Nest Name} {νs : List (Nest Name)}
-    (hr : rs 0 = .inst νs)
+theorem ValidFieldsΓ.nested {Γ Δ : Scope} {ps : List Parameter} {ctx : Context 0 Γ} {q : Grade}
+    {p : Parameter} {A : Term 0 Γ} {Θ : Telescope 0 Γ ps} {κ : Universe 0} {params : Context 0 Δ}
+    {names : List Name} {inst : Name → Term 0 Δ} {as : InstanceArgs 0 Γ Δ} {n : Nat}
+    {rs : Nat → Nest Name} {νs : List (Nest Name)} (hr : rs 0 = .inst νs)
     (hA : ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ →
       (∀ R₁ R₂ : Name → NestLeaf,
-        (∀ D B₁ B₂, ctx.instanceRel sig ι inst D B₁ B₂ → ∀ t u, R₁ D B₁ t u ↔ R₂ D B₂ t u) →
+        (∀ D B₁ B₂, params.instanceRel sig ι inst D B₁ B₂ → ∀ t u, R₁ D B₁ t u ↔ R₂ D B₂ t u) →
         ∃ F, NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
             (Nest.map R₁ (.inst νs)) (A.subst σ₁) F ∧
           NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
             (Nest.map R₂ (.inst νs)) (A.subst σ₂) F) ∧
       (κ.quality = .type → ∀ (P : Program) (Q₁ Q₂ : Name → RunNestLeaf),
-        (∀ D B₁ B₂, ctx.instanceRel sig ι inst D B₁ B₂ → ∀ H t a, Q₁ D B₁ H t a ↔ Q₂ D B₂ H t a) →
+        (∀ D B₁ B₂, params.instanceRel sig ι inst D B₁ B₂ →
+          ∀ H t a, Q₁ D B₁ H t a ↔ Q₂ D B₂ H t a) →
         ∃ R, RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
             (Nest.map Q₁ (.inst νs)) (A.subst σ₁) R ∧
           RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
             (Nest.map Q₂ (.inst νs)) (A.subst σ₂) R) ∧
-      NestPos sig ι (ctx.positionRel sig ι inst n σ₁ σ₂) (.inst νs) (.inst νs) (A.subst σ₁)
-        (A.subst σ₂) ∧
-      ((∀ D ∈ names, ValidEqTerm₀ sig ι ((inst D).subst σ₁) ((inst D).subst σ₂) (.sort κ)) →
+      NestPos sig ι (params.positionRel sig ι inst n (as.subst σ₁).toSubst (as.subst σ₂).toSubst)
+        (.inst νs) (.inst νs) (A.subst σ₁) (A.subst σ₂) ∧
+      ((∀ D ∈ names, ValidEqTerm₀ sig ι ((inst D).subst (as.subst σ₁).toSubst)
+          ((inst D).subst (as.subst σ₂).toSubst) (.sort κ)) →
         ∃ κ₁, κ₁ ≼ κ ∧ ValidEqTerm₀ sig ι (A.subst σ₁) (A.subst σ₂) (.sort κ₁)))
-    (hΘ : ValidFieldsΓ sig ι ctx names inst n (fun i => rs (i + 1)) Θ κ) :
-    ValidFieldsΓ sig ι ctx names inst n rs (.cons q p A (Θ.rename Ren.weaken)) κ := by
+    (hΘ : ValidFieldsΓ sig ι ctx params names inst as n (fun i => rs (i + 1)) Θ κ) :
+    ValidFieldsΓ sig ι ctx params names inst as n rs (.cons q p A (Θ.rename Ren.weaken)) κ := by
   refine ⟨hΘ.1, fun σ₁ σ₂ h => ?_⟩
   rw [Telescope.subst, Telescope.subst, ValidEqFields₀, hr]
   obtain ⟨h₁, h₂, h₃, h₄⟩ := hA σ₁ σ₂ h

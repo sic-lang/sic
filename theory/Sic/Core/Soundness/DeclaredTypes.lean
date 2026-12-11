@@ -241,6 +241,74 @@ theorem TypeDeclaration.blockInstance_uniformEquiv (decl : TypeDeclaration)
       (((decl.blockInstance I D as).atLevels ρ).subst σ) :=
   Term.UniformEquiv.inst_refl _
 
+/-- A type of the block of `decl` at arguments `ā` of its parameters, at values `ρ` of its levels and
+at a closed substitution `σ`, is the type of the block over the parameters at the arguments `ā` at
+`σ`. -/
+theorem TypeDeclaration.blockInstance_atLevels_subst_args (decl : TypeDeclaration)
+    (I : Instance decl.sorts decl.grades) (D : Name) {Γ : Scope}
+    (as : InstanceArgs decl.levels Γ decl.scope) (ρ : Fin decl.levels → Nat) (σ : Subst 0 [] Γ) :
+    ((decl.blockInstance I D as).atLevels ρ).subst σ =
+      ((decl.blockInstance I D (.identity decl.scope)).atLevels ρ).subst
+        ((as.atLevels ρ).subst σ).toSubst := by
+  show _ = Term.inst _ _ _ _ (((InstanceArgs.identity decl.scope).substLevels _).subst _)
+  rw [InstanceArgs.identity_substLevels, InstanceArgs.identity_subst_toSubst]
+  rfl
+
+/-- A type of the block of `decl` at the parameters themselves `ā`, uniform, and at arguments `b̄` of
+the parameters that vary, at values `ρ` of its levels and at two equal closed substitutions of the
+scope of `ā`, is at a position of the fields when `ā` and `b̄` are equal at these substitutions: the
+recursive field that `(fields_rec)` forms. -/
+theorem TypeDeclaration.positionRel_withVarying (decl : TypeDeclaration)
+    (I : Instance decl.sorts decl.grades) (D : Name) {Γ : Scope}
+    (as : InstanceArgs decl.levels Γ decl.scope) (bs : Args decl.levels Γ decl.varyingParams)
+    (ρ : Fin decl.levels → Nat) {σ₁ σ₂ : Subst 0 [] Γ}
+    (has : EqSubst sig ι ((decl.params I).atLevels ρ) ((as.atLevels ρ).subst σ₁).toSubst
+      ((as.atLevels ρ).subst σ₂).toSubst)
+    (hbs : EqSubst sig ι
+      (Context.empty.append (((decl.varyingTelescope I Level.var as).atLevels ρ).subst σ₁))
+      ((bs.atLevels ρ).subst σ₁).toSubst ((bs.atLevels ρ).subst σ₂).toSubst) :
+    ((decl.params I).atLevels ρ).positionRel sig ι
+      (fun D => (decl.blockInstance I D (.identity decl.scope)).atLevels ρ) decl.varying
+      ((as.atLevels ρ).subst σ₁).toSubst ((as.atLevels ρ).subst σ₂).toSubst D
+      (((decl.blockInstance I D ((as.uniform decl.varying).withVarying bs)).atLevels ρ).subst σ₁)
+      (((decl.blockInstance I D ((as.uniform decl.varying).withVarying bs)).atLevels ρ).subst
+        σ₂) := by
+  have hI : ∀ a : InstanceArgs 0 [] decl.scope,
+      ((decl.blockInstance I D (.identity decl.scope)).atLevels ρ).subst a.toSubst =
+        .inst D (List.ofFn I.sorts) ((List.ofFn Level.var).map (Level.subst fun i => .ofNat (ρ i)))
+          (List.ofFn I.grades) a := fun a => by
+    show Term.inst _ _ _ _ (((InstanceArgs.identity decl.scope).substLevels _).subst a.toSubst) = _
+    rw [InstanceArgs.identity_substLevels, InstanceArgs.identity_subst_toSubst]
+  have hB : ∀ σ : Subst 0 [] Γ,
+      ((decl.blockInstance I D ((as.uniform decl.varying).withVarying bs)).atLevels ρ).subst σ =
+        ((decl.blockInstance I D (.identity decl.scope)).atLevels ρ).subst
+          ((((as.atLevels ρ).subst σ).uniform decl.varying).withVarying
+            ((bs.atLevels ρ).subst σ)).toSubst := fun σ => by
+    rw [hI]
+    show Term.inst _ _ _ _ ((((as.uniform decl.varying).withVarying bs).substLevels _).subst σ) = _
+    rw [InstanceArgs.withVarying_substLevels, InstanceArgs.withVarying_subst, InstanceArgs.atLevels,
+      InstanceArgs.uniform_subst, InstanceArgs.uniform_substLevels]
+    rfl
+  have ht : ((decl.varyingTelescope I Level.var as).atLevels ρ).subst σ₁ =
+      (((decl.params I).atLevels ρ).split decl.varying).2.subst
+        (((as.atLevels ρ).subst σ₁).uniform decl.varying).toSubst := by
+    rw [Telescope.atLevels, TypeDeclaration.varyingTelescope_substLevels,
+      TypeDeclaration.varyingTelescope_subst, Context.atLevels, Context.split_substLevels]
+    rfl
+  rw [ht] at hbs
+  have hu : ∀ a : InstanceArgs 0 [] decl.scope, ∀ b : Args 0 [] decl.varyingParams,
+      Term.UniformEquiv decl.varying
+        (((decl.blockInstance I D (.identity decl.scope)).atLevels ρ).subst a.toSubst)
+        (((decl.blockInstance I D (.identity decl.scope)).atLevels ρ).subst
+          ((a.uniform decl.varying).withVarying b).toSubst) := fun a b => by
+    rw [hI, hI]
+    exact ⟨_, D, _, _, _, _, a, _, rfl, rfl, Level.ListEquiv.refl _, by
+      rw [InstanceArgs.uniform_withVarying]
+      exact InstanceArgs.LevelEquiv.refl _⟩
+  rw [hB, hB]
+  exact ⟨⟨_, _, EqSubst.withVarying decl.varying _ (EqSubst.split_varying decl.varying _ has).1 hbs,
+    Term.LevelEquiv.refl _, Term.LevelEquiv.refl _⟩, hu _ _, hu _ _⟩
+
 section
 
 variable {decl : TypeDeclaration} {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
@@ -287,8 +355,10 @@ theorem ValidTypeDeclaration.fieldsAtClosedLevels (hv : ValidTypeDeclaration sig
         (((c.fields hqp.inst).atLevels
           fun i => (ls.getFin hl i).closedValue).subst a₁.toSubst)
         (((c.fields hqp.inst).atLevels
-          fun i => (ls.getFin hl i).closedValue).subst a₂.toSubst) := fun _ hT _ hc =>
-  (hv.fields _ hadm hT hc _).2 _ _ (EqSubst.atLevels_of_substLevels (ls.getFin hl) has)
+          fun i => (ls.getFin hl i).closedValue).subst a₂.toSubst) := fun _ hT _ hc => by
+  have h := (hv.fields _ hadm hT hc _).2 _ _ (EqSubst.atLevels_of_substLevels (ls.getFin hl) has)
+  rwa [InstanceArgs.atLevels, InstanceArgs.identity_substLevels,
+    InstanceArgs.identity_subst_toSubst, InstanceArgs.identity_subst_toSubst] at h
 
 /-! ### The Relation Between the Instances
 

@@ -1467,15 +1467,19 @@ inductive WfFields : Signature → (decl : TypeDeclaration) → Instance decl.so
       (hΘ : WfFields sig decl ι (as.rename Ren.weaken) (ctx.var A) Θ κ)
       (hp : κ₁.quality = .prop → p.usage.mode ≠ .oneOne) :
       WfFields sig decl ι as ctx (.cons q p A Θ) κ
-  /-- A first field that is recursive, a type `D` of the block at the instance of the block and at
-  the parameters, and the others, which do not depend on it, in the same context.
+  /-- A first field that is recursive, a type `D` of the block at the instance of the block, at the
+  uniform parameters and at arguments `b̄` of the parameters that vary, typed in the context, and the
+  others, which do not depend on it, in the same context.
   RFC: `\mathsf{fields}_{\mathsf{rec}}` -/
   | recursive {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ}
       {ps : List Parameter} {q : Grade} {p : Parameter} {D : Name} {Θ : Telescope decl.levels Γ ps}
-      {κ : Universe decl.levels} (hD : D ∈ decl.names) (hΘ : WfFields sig decl ι as ctx Θ κ)
-      (hp : κ.quality = .prop → p.usage.mode ≠ .oneOne) :
-      WfFields sig decl ι as ctx (.cons q p (decl.blockInstance ι D as) (Θ.rename Ren.weaken)) κ
+      {κ : Universe decl.levels} {bs : Args decl.levels Γ decl.varyingParams} (hD : D ∈ decl.names)
+      (hbs : HasArgs sig ctx bs (decl.varyingTelescope ι Level.var as))
+      (hΘ : WfFields sig decl ι as ctx Θ κ) (hp : κ.quality = .prop → p.usage.mode ≠ .oneOne) :
+      WfFields sig decl ι as ctx
+        (.cons q p (decl.blockInstance ι D ((as.uniform decl.varying).withVarying bs))
+          (Θ.rename Ren.weaken)) κ
   /-- A first field that is nested, a type `A₀` at the types of the block in place of its type
   variables `X̄`, one for each type of the block, in each of which `A₀` is strictly positive, and
   the others, which do not depend on it, in the same context.

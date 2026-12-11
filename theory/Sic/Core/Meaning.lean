@@ -502,14 +502,22 @@ def Context.positionRel (sig : Signature) (ι : Interpretation) {Γ : Scope} (ct
   fun D B₁ B₂ => ctx.instanceRel sig ι inst D B₁ B₂ ∧
     Term.UniformEquiv n ((inst D).subst σ₁) B₁ ∧ Term.UniformEquiv n ((inst D).subst σ₂) B₂
 
-/-- `Σ; Γ ⊨ Θ : κ` for the fields of a constructor, at levels without variables.
+/-- `Σ; Γ ⊨ Θ : κ` for the fields of a constructor, at levels without variables, in the context `Γ`
+of the parameters `params` extended by the fields before them, where `ā` are the parameters
+themselves, so that the instances `inst D` of the types of the block, over the parameters, and the
+relations between the instances read the parameters at the substitutions of the context.
+The Lean carries the parameters themselves as the arguments `ā` of the parameters in the scope of
+the fields, as the typing of the fields does.
 RFC: `{\vDash}\Gamma_{\mathsf{fields}}` -/
-def ValidFieldsΓ (sig : Signature) (ι : Interpretation) {Γ : Scope} {ps : List Parameter}
-    (ctx : Context 0 Γ) (names : List Name) (inst : Name → Term 0 Γ) (n : Nat)
-    (rs : Nat → Nest Name) (Θ : Telescope 0 Γ ps) (κ : Universe 0) : Prop :=
+def ValidFieldsΓ (sig : Signature) (ι : Interpretation) {Γ Δ : Scope} {ps : List Parameter}
+    (ctx : Context 0 Γ) (params : Context 0 Δ) (names : List Name) (inst : Name → Term 0 Δ)
+    (as : InstanceArgs 0 Γ Δ) (n : Nat) (rs : Nat → Nest Name) (Θ : Telescope 0 Γ ps)
+    (κ : Universe 0) : Prop :=
   ValidCtx₀ sig ι ctx ∧
-    ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ → ValidEqFields₀ sig ι κ names (ctx.instanceRel sig ι inst)
-      (ctx.positionRel sig ι inst n σ₁ σ₂) (fun D => (inst D).subst σ₁) (fun D => (inst D).subst σ₂)
+    ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ → ValidEqFields₀ sig ι κ names
+      (params.instanceRel sig ι inst)
+      (params.positionRel sig ι inst n (as.subst σ₁).toSubst (as.subst σ₂).toSubst)
+      (fun D => (inst D).subst (as.subst σ₁).toSubst) (fun D => (inst D).subst (as.subst σ₂).toSubst)
         rs (Θ.subst σ₁) (Θ.subst σ₂)
 
 /-! ## Level Variables
@@ -594,11 +602,12 @@ def ValidDestructors (sig : Signature) (ι : Interpretation) {k : Nat} {Γ : Sco
 
 /-- `(⊨_η)`: `Σ; Γ ⊨ Θ : κ` for the fields of a constructor, for every value of the level variables.
 RFC: `\vDash_\eta` -/
-def ValidFields (sig : Signature) (ι : Interpretation) {k : Nat} {Γ : Scope} {ps : List Parameter}
-    (ctx : Context k Γ) (names : List Name) (inst : Name → Term k Γ) (n : Nat)
-    (rs : Nat → Nest Name) (Θ : Telescope k Γ ps) (κ : Universe k) : Prop :=
-  ∀ ρ, ValidFieldsΓ sig ι (ctx.atLevels ρ) names (fun D => (inst D).atLevels ρ) n rs
-    (Θ.atLevels ρ) (κ.atLevels ρ)
+def ValidFields (sig : Signature) (ι : Interpretation) {k : Nat} {Γ Δ : Scope}
+    {ps : List Parameter} (ctx : Context k Γ) (params : Context k Δ) (names : List Name)
+    (inst : Name → Term k Δ) (as : InstanceArgs k Γ Δ) (n : Nat) (rs : Nat → Nest Name)
+    (Θ : Telescope k Γ ps) (κ : Universe k) : Prop :=
+  ∀ ρ, ValidFieldsΓ sig ι (ctx.atLevels ρ) (params.atLevels ρ) names (fun D => (inst D).atLevels ρ)
+    (as.atLevels ρ) n rs (Θ.atLevels ρ) (κ.atLevels ρ)
 
 /-! ## Signatures and Entries
 
@@ -618,9 +627,9 @@ def ValidTypeDeclaration (sig : Signature) (ι : Interpretation) (decl : TypeDec
   match decl.body with
   | .data Ts => ∀ I, decl.constraint I → ValidCtx sig ι (decl.params I) ∧
       ∀ T ∈ Ts, ∀ c ∈ T.constructors,
-        ValidFields sig ι (decl.params I) decl.names
-          (fun D => decl.blockInstance I D (.identity decl.scope)) decl.varying
-          ((c.fields I).nestAt decl.names) (c.fields I) (decl.sort I)
+        ValidFields sig ι (decl.params I) (decl.params I) decl.names
+          (fun D => decl.blockInstance I D (.identity decl.scope)) (.identity decl.scope)
+          decl.varying ((c.fields I).nestAt decl.names) (c.fields I) (decl.sort I)
   | .codata Ts => ∀ I, decl.constraint I → ValidCtx sig ι (decl.params I) ∧ ∀ T ∈ Ts,
       ValidDestructors sig ι (decl.params I)
         (fun D => decl.blockInstance I D (.identity decl.scope))

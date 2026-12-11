@@ -401,7 +401,8 @@ theorem stableUnderExtension : StableUnderExtension := by
     exact fun hn hA hκ hΘ hp hA_ih hΘ_ih => fun hs hw =>
       .cons hn (hA_ih hs hw) hκ (hΘ_ih hs hw) hp
   case wfFields_recursive =>
-    exact fun hD hΘ hp hΘ_ih => fun hs hw => .recursive hD (hΘ_ih hs hw) hp
+    exact fun hD hbs hΘ hp hbs_ih hΘ_ih => fun hs hw =>
+      .recursive hD (hbs_ih hs hw) (hΘ_ih hs hw) hp
   case wfFields_nested =>
     exact fun hn hA₀ hκ hq hpos hpre hΘ hp hA₀_ih hΘ_ih => fun hs hw =>
       .nested hn (hA₀_ih hs hw) hκ hq

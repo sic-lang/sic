@@ -120,8 +120,8 @@ theorem ValidTypeDeclaration.fields {sig : Signature} {ι : Interpretation} {dec
     (hadm : decl.constraint I) {T : DataType decl.sorts decl.grades decl.levels decl.scope}
     (hT : T ∈ decl.dataTypes)
     {c : Constructor decl.sorts decl.grades decl.levels decl.scope} (hc : c ∈ T.constructors) :
-    ValidFields sig ι (decl.params I) decl.names
-      (fun D => decl.blockInstance I D (.identity decl.scope)) decl.varying
+    ValidFields sig ι (decl.params I) (decl.params I) decl.names
+      (fun D => decl.blockInstance I D (.identity decl.scope)) (.identity decl.scope) decl.varying
       ((c.fields I).nestAt decl.names) (c.fields I) (decl.sort I) := by
   unfold ValidTypeDeclaration at h
   unfold TypeDeclaration.dataTypes at hT
