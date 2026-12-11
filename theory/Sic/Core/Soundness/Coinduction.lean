@@ -913,10 +913,11 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
             obtain ⟨i, hi⟩ := hcase d p q ς ps₁ Ξ Θ B ψ hpos
             obtain ⟨cb, σ₁, σ₂, hcb, hσ', he₁, he₂, he₂', hτy⟩ :=
               branch i d p q ς ps₁ Ξ Θ B ψ hpos ts us hi hτL hΘeL
-            have hB0 : B.blockName decl.names = none :=
-              Option.eq_none_iff_forall_ne_some.2 fun D hD => hr D
-                ((Destructors.nestAt_eq_direct _ _).2
-                  ((hpos.recursionAt_index decl.names).trans hD))
+            have hB0 : B.blockName decl.names = none := by
+              cases hD : B.blockName decl.names with
+              | none => rfl
+              | some D => exact absurd ((Destructors.nestAt_eq_direct _ _).2
+                  ((hpos.recursionAt_index decl.names).trans hD)) (hr D)
             have hox := (ValidEqTerm₀.obs hd h'' hv hqp hl hadm hpos has₁ hx
               (bs₁ := ts) (bs₂ := us) hτL).1
             have hoy := (ValidEqTerm₀.obs hd h'' hv hqp hl hadm hpos has₁ hy

@@ -314,9 +314,11 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       (Destructors.nestAt_all decl.names _) hSρ ?_ ?_
     · intro d p q ς ps' Ξ Θ B ψ hpos ts₂ us₂ hτ hr0 hcp
       obtain ⟨i, g, hi, hg, -, hb⟩ := key hpos hτ
-      have hbn : B.blockName decl.names = none :=
-        Option.eq_none_iff_forall_ne_some.2 fun D hD => hr0 D
-          ((Destructors.nestAt_eq_direct _ _).2 ((hpos.recursionAt_index decl.names).trans hD))
+      have hbn : B.blockName decl.names = none := by
+        cases hD : B.blockName decl.names with
+        | none => rfl
+        | some D => exact absurd ((Destructors.nestAt_eq_direct _ _).2
+            ((hpos.recursionAt_index decl.names).trans hD)) (hr0 D)
       simp only [Term.branchResult, hbn] at hb
       cases hq : hpos.sort.quality with
       | prop =>
