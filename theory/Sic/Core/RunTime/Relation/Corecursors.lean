@@ -592,15 +592,15 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
               (.corec r T₁.name qs ls ps a₁ ts₁.terms (Ss.subst σ) (gs.subst σ))) ts₂.toSubst))
             (.inst T₃.name qs ls ps a₁) :=
           (Term.closedValues_levelEquiv L B (Subst.LevelEquiv.refl _)).trans hiobs.symm
-        obtain ⟨lsa, a', eTa, hlsa, haa⟩ := Term.LevelEquiv.inst_inv_right hri
-        have has' := hlev has₁ haa.symm
+        obtain ⟨lsa, a', eTa, hlsa, haE⟩ := Term.LevelEquiv.inst_inv_right hri
+        have has' := hlev has₁ haE.symm
         have hEA : ∀ A', Term.LevelEquiv ((B.substLevels Lρ).subst (Subst.append
               (hpos.obsSubstOf T₁.name qs ls ps a₁
                 (.corec r T₁.name qs ls ps a₁ ts₁.terms (Ss.subst σ) (gs.subst σ)))
               ts₂.toSubst)) A' →
             decl.instanceRel sig ι I ρ T₃.name (.inst T₃.name qs ls ps a') A' := fun A' hA' =>
           hEd.levelEquiv _ _ _ _ (hA T₃.name has')
-            (((Term.LevelEquiv.inst _ _ _ (Level.ListEquiv.refl _) haa).trans hiobs).trans hA')
+            (((Term.LevelEquiv.inst _ _ _ (Level.ListEquiv.refl _) haE).trans hiobs).trans hA')
         rw [eTa] at hb hrun hred
         simp only [Term.branchResult, hbn, hst, Term.varyingTerms,
           InstanceArgs.varyingTerms_varyingParams, Telescope.instantiateTerms_terms] at hb hrun
@@ -623,7 +623,7 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
             intro A' hA'
             exact ⟨_, ⟨.step hred hred', .corec _ _ _ _ _ _ _ _ _⟩, .inr ⟨a', hEA A' hA', j₃, T₃,
               ps₃, S₃, ts₃, bs₃, ϱs₃, m, g₁, E₁, hj₃, rfl, hS₃, has',
-              (InstanceArgs.LevelEquiv.split decl.varying haa).1.trans hu₁, hτ₃,
+              (InstanceArgs.LevelEquiv.split decl.varying haE).1.trans hu₁, hτ₃,
               hH₁.trans (hH₂.trans (hH₂'.trans (hH₃.trans hH₄))),
               hbs₃.mono hd (List.prefix_append _ _), hg₁, by simp, hϱs₃.1, hϱs₃.2, rfl⟩⟩
         · refine ⟨_, _, tr, .beta hclo

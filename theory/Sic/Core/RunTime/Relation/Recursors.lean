@@ -570,9 +570,9 @@ theorem RunsAs.recursor_skeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     decl.instanceRel sig ι hqp.inst (fun i => (ls.getFin hl i).closedValue) D' A
       (.inst D' qs ls ps (((as.subst σ).uniform decl.varying).withVarying bs)) →
     ValidTerm₀ sig ι v (.inst D' qs ls ps (((as.subst σ).uniform decl.varying).withVarying bs)) →
-    ∀ (Anc : List Name) (d : Nat), Anc.Nodup →
-    (∀ X ∈ Anc, X ∈ decl.names) → (∀ X ∈ Anc, Relation.TransGen (decl.Below hqp.inst) D' X) →
-    d + Anc.length = decl.names.length → ∀ {n₁ : Nat} ϖ' (E₁ : List Nat) H₂ a H₃ tr₀,
+    ∀ (Seen : List Name) (d : Nat), Seen.Nodup →
+    (∀ X ∈ Seen, X ∈ decl.names) → (∀ X ∈ Seen, Relation.TransGen (decl.Below hqp.inst) D' X) →
+    d + Seen.length = decl.names.length → ∀ {n₁ : Nat} ϖ' (E₁ : List Nat) H₂ a H₃ tr₀,
     H.Extends H₂ → Eval P ϖ' H₂ E₁ ((decl.skeleton hqp.inst d D').target : Target n₁) a H₃ tr₀ →
     ∀ ϖ'' H', H₃.Extends H' →
     ∀ {m' : Nat} (g' : TargetRen m' Γ.length) (E'' : List Nat),
@@ -690,7 +690,7 @@ theorem RunsAs.recursor_skeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         obtain ⟨_, _, _, _, hX₁⟩ := hx B (Term.LevelEquiv.refl _)
         exact hX₁.2.1
     refine ⟨Family.lfp_closed hm _ _ hA _ hpl, hacc, ?_⟩
-    intro C' bs hC' e hwv Anc d hAnc hAn hAD hdA n₁ _ E₁ H₂ a H₃ _ hH₂ hev ϖ'' H' hH' _ g' E''
+    intro C' bs hC' e hwv Seen d hSeen hAn hAD hdA n₁ _ E₁ H₂ a H₃ _ hH₂ hev ϖ'' H' hH' _ g' E''
       hg'
     have he₁ := (hE₀.isPer _).right e
     have hSXa := (hb X hX T' hT' con hcon _ _ e ts.terms us'.terms).1 hSX
@@ -701,7 +701,7 @@ theorem RunsAs.recursor_skeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       cases e₁
       cases e₂
       exact h
-    have hlt := TypeDeclaration.length_ancestors_lt hacc (TypeDeclaration.name_mem_names hT') hAnc
+    have hlt := TypeDeclaration.length_ancestors_lt hacc (TypeDeclaration.name_mem_names hT') hSeen
       hAn hAD
     obtain ⟨d', rfl⟩ : ∃ d', d = d' + 1 := ⟨d - 1, by omega⟩
     obtain ⟨i, j, hi, hj⟩ := TypeDeclaration.exists_cases hT' hcon
@@ -797,8 +797,8 @@ theorem RunsAs.recursor_skeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
             ⟨hdecl, List.mem_of_getElem? hj₃, rfl⟩ hv hqp hl hadm f₁)
           have hvv := (ValidEqTerm₀.redStar_iff hd hcv.1).1 hvt
           obtain ⟨b'', H₅, tr', hev', hH₅, hrun'⟩ := hX₁.2.2 C₃ _ ((hidx j₃ T₃ hj₃).symm ▸ hC₃)
-            f₁ (hvv.trans hvv.symm) (T'.name :: Anc) d'
-            (List.nodup_cons.2 ⟨fun hm => hacc.not_transGen_self (hAD _ hm), hAnc⟩)
+            f₁ (hvv.trans hvv.symm) (T'.name :: Seen) d'
+            (List.nodup_cons.2 ⟨fun hm => hacc.not_transGen_self (hAD _ hm), hSeen⟩)
             (fun X hX => by
               rcases List.mem_cons.1 hX with rfl | hX
               · exact TypeDeclaration.name_mem_names hT'

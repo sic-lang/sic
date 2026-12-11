@@ -218,7 +218,7 @@ theorem DesRel.headRec (hd : sig.Distinct) {n : Nat} {s : Quality} {rs : Nat →
     {θ : Subst 0 [] Γ} {S : ObsRel}
     (h : DesRel sig ι n (fun m _ => levelRel sig ι m) s rs (.cons (d := d) p q ς Θ B κ_B ψ ds) @θ S)
     {Y : NestLeaf} (hr : rs 0 = some Y) {A : Term 0 []}
-    (hBA : ∀ ts : Args 0 [] ps, B.subst (Subst.append θ ts.toSubst) = A) {v : Term 0 []}
+    (hBconst : ∀ ts : Args 0 [] ps, B.subst (Subst.append θ ts.toSubst) = A) {v : Term 0 []}
     (hR : FieldRel sig ι n (fun m _ => levelRel sig ι m) s v (Y A))
     (hκ : s = .prop ∨ κ_B.quality = .type) {o₁ o₂ f₁ f₂ : Observations} (hS : S o₁ o₂)
     (hf₁ : ObsEquiv sig ι s (.cons (d := d) p q ς Θ B κ_B ψ ds) f₁ o₁)
@@ -242,7 +242,7 @@ theorem DesRel.headRec (hd : sig.Distinct) {n : Nat} {s : Quality} {rs : Nat →
     refine ⟨fun ts us hτ => ?_, fun f => ⟨G, hG f, hGo⟩⟩
     have hts := (TelRel.eqSubst_iff_plain hd hΘ ts us).2 hτ
     have hFY := hF ts (hSp.left hts)
-    rw [hBA] at hFY
+    rw [hBconst] at hFY
     refine (hR.congr_computes ?_).1 ((hFY _ _).1 (hA ts us hts))
     rcases hc hf₁ with h₁ | h₁
     · exact .inl h₁
@@ -1871,7 +1871,7 @@ theorem ValidEqTermΓ.corec {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
           some ⟨decl.varyingParams.length, ps₃, S₃'.subst (Subst.liftN _ σ₂), Ss₂.sorts j₃⟩ := by
         rw [States.stateOf_subst, States.stateOf_of_get hnd hj₃ hS₃']
         rfl
-      obtain ⟨lsa, a', eTa, hlsa, haa⟩ := Term.LevelEquiv.inst_inv_right (hri₁ T₃.name hbn)
+      obtain ⟨lsa, a', eTa, hlsa, haE⟩ := Term.LevelEquiv.inst_inv_right (hri₁ T₃.name hbn)
       obtain ⟨lsb, a'', eTb, -, hab⟩ :=
         Term.LevelEquiv.inst_inv_right (hTba.trans (hri₁ T₃.name hbn))
       obtain ⟨lsw, a'₂, eTw, -, haw⟩ := Term.LevelEquiv.inst_inv_right (hri₂ T₃.name hbn)
@@ -1903,15 +1903,15 @@ theorem ValidEqTermΓ.corec {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
         rw [Telescope.subst_liftN_subst₀_closed] at hus
         have hvar : Subst.LevelEquiv (a''.varying decl.varying).toSubst
             (a'.varying decl.varying).toSubst :=
-          (InstanceArgs.LevelEquiv.split decl.varying (hab.trans haa.symm)).2.toSubst
+          (InstanceArgs.LevelEquiv.split decl.varying (hab.trans haE.symm)).2.toSubst
         refine .inr ⟨T₃.name, rfl, _, _, fun hs =>
           ⟨⟨.step (hred₁ (hq.trans hs)) (RedStar.resume_next hpr hx₁.1 us₁ hp₁ hs),
               .corec _ _ _ _ _ _ _ _ _⟩,
             ⟨.step (hred₂ (hq.trans hs)) (RedStar.resume_next hpr hx₂.1 us₂ hp₂ hs),
               .corec _ _ _ _ _ _ _ _ _⟩⟩,
           .inl ⟨a', hTa, j₃, T₃, ps₃, S₃, a'₂, us₁, us₂, hj₃, rfl, hS₃,
-            hlev ha haa.symm haw.symm,
-            (InstanceArgs.LevelEquiv.split decl.varying haa).1.trans hu,
+            hlev ha haE.symm haw.symm,
+            (InstanceArgs.LevelEquiv.split decl.varying haE).1.trans hu,
             EqSubst.levelEquiv (Context.LevelEquiv.append .empty
               (Telescope.LevelEquiv.subst (Subst.LevelEquiv.append (Subst.LevelEquiv.refl _) hvar)
                 (Telescope.LevelEquiv.refl _))) hus, rfl, rfl⟩⟩

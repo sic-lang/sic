@@ -893,14 +893,14 @@ theorem RunNestDesRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       exact NestedRunsAt.plain _ _ _
   | _, _, _, _, _, B, _, .here, _, _, _,
       .nested (SΘ := SΘ) (RΘ := RΘ) (i := i) (κ := κ) hi hνp hΘ hRΘ R hR _ _ _, hAll, hAllq,
-      hAlll, _, hRel, hP, nE, _, hrs, _, hE, f, hSf, hpu, _, hσ, _, hνB => by
+      hAllL, _, hRel, hP, nE, _, hrs, _, hE, f, hSf, hpu, _, hσ, _, hνB => by
     subst hσ hνB
     have hAllB := Term.nest_all (p := fun Y : RunNestLeaf => ∀ B, RunLeafCongr sig ι (Y B))
       (mark := fun _ => none) (fun _ _ h => nomatch h) (Nesting.liftN_rel₃ ps.length hAll) B
     have hAllqB := Term.nest_all (p := RunLeafOfTypes sig ι)
       (mark := fun _ => none) (fun _ _ h => nomatch h) (Nesting.liftN_rel₃ ps.length hAllq) B
-    have hAlllB := Term.nest_all (p := RunLeafLevelInvariant)
-      (mark := fun _ => none) (fun _ _ h => nomatch h) (Nesting.liftN_rel₃ ps.length hAlll) B
+    have hAllLB := Term.nest_all (p := RunLeafLevelInvariant)
+      (mark := fun _ => none) (fun _ _ h => nomatch h) (Nesting.liftN_rel₃ ps.length hAllL) B
     cases hE with
     | recursive hrs' => rw [hrs 0] at hrs'; cases hrs'
     | cons hΘE _ hBE hFE _ _ _ _ _ _ hκBE =>
@@ -925,13 +925,13 @@ theorem RunNestDesRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         · exact ho .here hq τ w
     · obtain ⟨vB, hvB⟩ := hBE ts (htE ts hts)
       have hRelB := Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hRel) B
-      refine RunNestRel.nestedRuns hd hord hr hb hprop (hR ts hts) hAllB hAllqB hAlllB hRelB ?_ _
+      refine RunNestRel.nestedRuns hd hord hr hb hprop (hR ts hts) hAllB hAllqB hAllLB hRelB ?_ _
         (FieldRel.validEqTerm hd (hFE ts (htE ts hts) vB hvB) hvB (hSf.1 ts ts (htE ts hts)))
       cases hP with
       | cons hν₁ _ _ => exact absurd (hRelB.plain_of_plain hν₁) hνp
       | nested hB _ => exact hB _ _ ((TelRel.eqSubst_iff_plain hd hΘ ts ts).1 hts)
   | _, _, _, _, _, _, _, .there (d' := d') (ps' := ps') hp, _, _, _,
-      .cons (SΘ := SΘ) (κ := κ) _ _ hΘ _ F _ hF _ G hG hresp _, hAll, hAllq, hAlll, _, hRel, hP,
+      .cons (SΘ := SΘ) (κ := κ) _ _ hΘ _ F _ hF _ G hG hresp _, hAll, hAllq, hAllL, _, hRel, hP,
       nE, _, hrs,
       _, hE, f, hSf, hpu, _, hσ, _, hνB => by
     cases hE with
@@ -956,7 +956,7 @@ theorem RunNestDesRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
           (hFB.levelLe (Nat.le_max_left n nE)) _ _).1 (hSf.1 ts us htsE)
       obtain ⟨SΘ₁, RΘ₁, Rb, i, hi, hΘ₁, hRΘ₁, hAbs, hN⟩ := RunNestDesRel.nestedRuns hd hord
         hr hb hprop hp (hG _ hAf) (Nesting.lift_rel₃ hAll) (Nesting.lift_rel₃ hAllq)
-        (Nesting.lift_rel₃ hAlll) (Nesting.lift_rel₃ hRel)
+        (Nesting.lift_rel₃ hAllL) (Nesting.lift_rel₃ hRel)
         (by
           cases hP with
           | cons _ _ hG' => exact hG' _ _ (AbstractionRel.validEqTerm hd hΘ hF hAf)
@@ -970,13 +970,13 @@ theorem RunNestDesRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
             ⟨fun _ _ => .rfl, h⟩)).1 hAf
       exact (hresp _ _ hfo H o a).2 hSo.2.2
   | _, _, _, _, _, _, _, .there (d' := d') (ps' := ps') hp, _, _, _, .nested _ hν _ _ _ _ _ hG _,
-      hAll, hAllq, hAlll, _, hRel, hP, _, _, hrs, _, hE, f, hSf, hpu, _, hσ, _, hνB => by
+      hAll, hAllq, hAllL, _, hRel, hP, _, _, hrs, _, hE, f, hSf, hpu, _, hσ, _, hνB => by
     cases hE with
     | recursive hrs' => rw [hrs 0] at hrs'; cases hrs'
     | cons _ _ _ _ _ _ _ hGE _ _ =>
       obtain ⟨SΘ₁, RΘ₁, Rb, i, hi, hΘ₁, hRΘ₁, hAbs, hN⟩ := RunNestDesRel.nestedRuns hd hord
         hr hb hprop hp (hG (f d' ps')) (Nesting.lift_rel₃ hAll) (Nesting.lift_rel₃ hAllq)
-        (Nesting.lift_rel₃ hAlll) (Nesting.lift_rel₃ hRel)
+        (Nesting.lift_rel₃ hAllL) (Nesting.lift_rel₃ hRel)
         (by
           cases hP with
           | cons hν₁ _ _ =>

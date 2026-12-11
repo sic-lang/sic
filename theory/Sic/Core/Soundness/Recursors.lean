@@ -575,13 +575,13 @@ theorem ValidEqTerm₀.recursor_varying {sigT : Signature} {Γ : Scope} {ctx : C
           a κ (Cs₁.subst σ₁) (us₁.subst σ₁))
         (.recursor r ς χ T'.name qs ls₂ ps b₂ a' κ (Cs₂.subst σ₂) (us₂.subst σ₂))
         ((C'.subst (Subst.lift (Subst.append σ₁ bs.toSubst))).subst₀ (Subst₀.single a)) :=
-      fun {T'} hT' {C'} hC' bs b₂ hb {a a' v w} hav haw haa hP => by
-    have hva := (ValidEqTerm₀.redStar_iff hd hav).1 haa
+      fun {T'} hT' {C'} hC' bs b₂ hb {a a' v w} hvA haw haE hP => by
+    have hva := (ValidEqTerm₀.redStar_iff hd hvA).1 haE
     have hP' := hP.conv (hmot hT' hC' bs hb hva).1
     cases hq : κ.quality
-    · exact (ValidEqTerm₀.redStar_iff hd (RedStar.recursor hav hq)).2
+    · exact (ValidEqTerm₀.redStar_iff hd (RedStar.recursor hvA hq)).2
         ((ValidEqTerm₀.redStar_iff hd (RedStar.recursor haw hq)).2 hP'.symm).symm
-    · exact hP'.prop_any hd ((hmot hT' hC' bs hb haa).2 hq)
+    · exact hP'.prop_any hd ((hmot hT' hC' bs hb haE).2 hq)
   have htσ := ht'.trans ht'.symm
   have hCT : Cs₁.get (decl.names.idxOf T.name) = some ⟨decl.varyingParams.length, C₁⟩ :=
     (hidx h' T hh).symm ▸ hC
@@ -690,7 +690,7 @@ theorem ValidEqTerm₀.recursor_varying {sigT : Signature} {Γ : Scope} {ctx : C
         obtain ⟨ls₁'', ls₂'', b₁, b₂, rfl, rfl, f₁, f₂⟩ :=
           TypeDeclaration.positionRel_inv hqp hl₁ (hv.params hqp.inst hadm _) hB
         rw [InstanceArgs.uniform_withVarying] at f₁ f₂
-        obtain ⟨v, w, hav, haw, hXvw⟩ := hx _ (Term.LevelEquiv.refl _)
+        obtain ⟨v, w, hvA, haw, hXvw⟩ := hx _ (Term.LevelEquiv.refl _)
         have hB₁ := Family.lfp_support hE.isPer hXvw.1
         obtain ⟨T'', hT'', rfl, -⟩ := DataType.blockRel_inv hE.isPer hm hbisim hB₁ hXvw.1
         refine ResultSoundAt.ofMotives_direct (fun C hC Δ q l p as hA₁ e₂ he₂ _ => ?_)
@@ -706,8 +706,8 @@ theorem ValidEqTerm₀.recursor_varying {sigT : Signature} {Γ : Scope} {ctx : C
           InstanceArgs.uniform_withVarying, Term.motiveAt_subst_closed]
         have hÂ'' := (hE.isPer _).right f₁
         have hvw := hval _ _ hÂ'' a a'
-          ⟨v, w, hav, haw, (Family.lfp_respects _ _ _ f₁ _).1 hXvw.1⟩
-        exact hlift hT'' hC'' _ _ hÂ'' hav.1 haw.1 (hvw.trans hvw.symm)
+          ⟨v, w, hvA, haw, (Family.lfp_respects _ _ _ f₁ _).1 hXvw.1⟩
+        exact hlift hT'' hC'' _ _ hÂ'' hvA.1 haw.1 (hvw.trans hvw.symm)
           (hXvw.2 C'' hC'' _ _ f₁ f₂)
       obtain ⟨i, j, hi, hj⟩ := TypeDeclaration.exists_cases hT' hcon
       obtain ⟨hts₁, v₁, v₂, hb, hr₁, hr₂⟩ := ValidEqTerm₀.recursorBranch hd hord hdecl hT' hcon
@@ -876,8 +876,8 @@ theorem ValidEqTerm₀.recursor_varying {sigT : Signature} {Γ : Scope} {ctx : C
         rw [Term.recursorAt_motiveAt, Term.recursorAt_motiveAt, InstanceArgs.uniform_withVarying,
           Term.motiveAt_subst_closed]
         have hÂ'' := (hE.isPer _).right f₁
-        have haa := hvalP _ _ ((Family.lfp_respects _ _ _ f₁ _).1 hYB.1) a₁ a₁
-        exact (hYB.2 C'' hC'' _ f₁ a₁).prop_any hd ((hmot hT'' hC'' _ hÂ'' haa).2 hq)
+        have haE := hvalP _ _ ((Family.lfp_respects _ _ _ f₁ _).1 hYB.1) a₁ a₁
+        exact (hYB.2 C'' hC'' _ f₁ a₁).prop_any hd ((hmot hT'' hC'' _ hÂ'' haE).2 hq)
       obtain ⟨-, _, _, hb, -, -⟩ := ValidEqTerm₀.recursorBranch hd hord hdecl hT' hcon
         hqp hl₁ hl₁ hprem₁.motives hprem₁.branches hprem₁.branches hRs₁ hRs₁ hut₁ hσ₁ ha
         (InstanceArgs.uniform_withVarying _ _) (InstanceArgs.uniform_withVarying _ _) hC' ts ts
@@ -1127,7 +1127,7 @@ theorem EqSubst.recursorResults (hd : sig.Distinct) (hord : sig.LiftsInOrder) {�
     obtain ⟨ls₁'', ls₂'', b₁, b₂, rfl, rfl, f₁, f₂⟩ :=
       TypeDeclaration.positionRel_inv hqp hl (hv.params hqp.inst hadm _) hB
     rw [hu] at f₁ f₂
-    obtain ⟨v, w, hav, haw, hXvw⟩ := hx _ (Term.LevelEquiv.refl _)
+    obtain ⟨v, w, hvA, haw, hXvw⟩ := hx _ (Term.LevelEquiv.refl _)
     have hB₁ := Family.lfp_support hE.isPer hXvw
     obtain ⟨T'', hT'', rfl, -⟩ := DataType.blockRel_inv hE.isPer hm hbisim hB₁ hXvw
     refine ResultSoundAt.ofMotives_direct (fun C hC Δ q l p as₀ hA₁ e₂ he₂ _ => ?_)
@@ -1143,7 +1143,7 @@ theorem EqSubst.recursorResults (hd : sig.Distinct) (hord : sig.LiftsInOrder) {�
     obtain ⟨j'', hj''⟩ := List.mem_iff_getElem?.1 hT''
     rw [TypeDeclaration.idxOf_dataTypes hnd hj''] at hC''
     have hÂ'' := (hE.isPer _).right f₁
-    have hvw := hval _ _ hÂ'' a₁ a₂ ⟨v, w, hav, haw, (Family.lfp_respects _ _ _ f₁ _).1 hXvw⟩
+    have hvw := hval _ _ hÂ'' a₁ a₂ ⟨v, w, hvA, haw, (Family.lfp_respects _ _ _ f₁ _).1 hXvw⟩
     exact hrec j'' T'' C'' hj'' hC'' _ _ ((hE.isPer _).trans ((hE.isPer _).symm f₁) f₂) a₁ a₂ hvw
   exact ⟨ts, rfl, hts, hca, hθ, fun rs hrs => EqSubst.constructorResultTerms hd hord
     (fun _ _ _ _ _ h h₁ h₂ => by exact Context.positionRel_levelEquiv h h₁ h₂)

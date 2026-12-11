@@ -321,20 +321,20 @@ theorem RunNestRel.to_plain {sig : Signature} {ι : Interpretation} {P : Program
             obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hv'
             cases hue with
             | data h'' _ _ hv'' => exact (hd.inst_data_codata h'' h hv''.symm).elim
-            | codata h'' _ _ hv'' _ _ Ee _ hve Se hSE _ _ hme =>
+            | codata h'' _ _ hv'' _ _ Ee _ hvE Se hSE _ _ hme =>
               obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h'' hv''
               obtain ⟨hdecl, hT, hTn⟩ := h
               have hnd := TypeDeclaration.codataTypes_nodup (hd.nodup hdecl)
               have hv₁ : Er T.name (.inst T.name qs ls ps as) (.inst T.name qs ls ps as) :=
                 hTn ▸ hv₀
-              have hve₁ : Ee T.name (.inst T.name qs ls ps as) (.inst T.name qs ls ps as) :=
-                hTn ▸ hve
+              have hvE₁ : Ee T.name (.inst T.name qs ls ps as) (.inst T.name qs ls ps as) :=
+                hTn ▸ hvE
               have hS'' := hS' (Family.gfp Er (CodataType.runBlockStep decl.codataTypes Sr))
                 Family.gfp_respects _ hT _ hl _ hv₁
               simp only [Destructors.recursionAt_eq_none hrec, Option.map_none] at hS''
               rw [hTn] at hS''
               have hSE'' := hSE (Family.gfp Ee (CodataType.blockStep decl.codataTypes Se))
-                Family.gfp_respects _ hT _ hl _ hve₁
+                Family.gfp_respects _ hT _ hl _ hvE₁
               simp only [Destructors.recursionAt_eq_none hrec, Option.map_none] at hSE''
               rw [hTn] at hSE''
               have hfold := fun H v a (h : runCorecRel T.name
@@ -342,7 +342,7 @@ theorem RunNestRel.to_plain {sig : Signature} {ι : Interpretation} {P : Program
                     (.inst T.name qs ls ps as)) H v a) =>
                 CodataType.runBlockRel_fold hEr.isPer hmr hb hT hv₁ h
               have hunf := fun v w (h : CodataType.blockRel decl.codataTypes Ee Se T.name
-                  (.inst T.name qs ls ps as) v w) => CodataType.blockRel_unfold hme hnd hT hve₁ h
+                  (.inst T.name qs ls ps as) v w) => CodataType.blockRel_unfold hme hnd hT hvE₁ h
               rw [hTn] at hfold hunf
               exact fun H t a ⟨v, w, hv, hw, hxe⟩ ⟨v', hv', hx⟩ => by
                 cases Computesι.det hd hv hw
