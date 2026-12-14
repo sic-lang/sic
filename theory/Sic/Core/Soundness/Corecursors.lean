@@ -687,9 +687,11 @@ theorem ValidEqTerm₀.relatedObs (hd : sig.Distinct) {decl : TypeDeclaration} {
       fun D' B₁ B₂ hB t u => BlockTruths.leaf_respects
         hE.keepsSupport hE.isPer Family.gfp_respects hB t u, nofun⟩
 
-/-- The closed case of `(d_≡)`, with the result type of the destructor, which computes to a
-proposition when the destructor records a sort of propositions. -/
-theorem ValidEqTerm₀.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
+/-- The closed case of `(d_≡)`, at the observations of the terms that carry the levels `ls₁'` and
+`ls₂'` and the instance arguments `a₁'` and `a₂'`, which compute as those that carry the instance of
+the terms, with the result type of the destructor, which computes to a proposition when the
+destructor records a sort of propositions. -/
+theorem ValidEqTerm₀.obsAt (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasCodataType D decl T) (hv : ValidTypeDeclaration sig ι decl) {qs : List Quality}
     {ls : List (Level 0)} {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
@@ -702,23 +704,24 @@ theorem ValidEqTerm₀.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Nam
     (has : EqSubst sig ι ((decl.params hqp.inst).substLevels (ls.getFin hl))
       a₁.toSubst a₂.toSubst)
     {t₁ t₂ : Term 0 []} (ht : ValidEqTerm₀ sig ι t₁ t₂ (.inst D qs ls ps a₁))
+    (ls₁' ls₂' : List (Level 0)) (a₁' a₂' : InstanceArgs 0 [] decl.scope)
     {bs₁ bs₂ : Args 0 [] ps'}
     (hbs : EqSubst sig ι (Context.empty.append ((Θ.substLevels (ls.getFin hl)).subst
-      (hpos.obsSubstOf D qs ls ps a₁ t₁))) bs₁.toSubst bs₂.toSubst) :
-    ValidEqTerm₀ sig ι (.obs D qs ls ps a₁ t₁ d bs₁.terms) (.obs D qs ls ps a₂ t₂ d bs₂.terms)
+      (hpos.obsSubst (t₁.observation D qs ls₁' ps a₁') a₁.toSubst))) bs₁.toSubst bs₂.toSubst) :
+    ValidEqTerm₀ sig ι (.obs D qs ls₁' ps a₁' t₁ d bs₁.terms) (.obs D qs ls₂' ps a₂' t₂ d bs₂.terms)
         (((B.substLevels (ls.getFin hl)).subst
-          (Subst.liftN _ (hpos.obsSubstOf D qs ls ps a₁ t₁))).instantiate
+          (Subst.liftN _ (hpos.obsSubst (t₁.observation D qs ls₁' ps a₁') a₁.toSubst))).instantiate
             bs₁) ∧
       ValidEqType₀ sig ι
         (((B.substLevels (ls.getFin hl)).subst
-          (Subst.liftN _ (hpos.obsSubstOf D qs ls ps a₁ t₁))).instantiate
+          (Subst.liftN _ (hpos.obsSubst (t₁.observation D qs ls₁' ps a₁') a₁.toSubst))).instantiate
             bs₁)
         (((B.substLevels (ls.getFin hl)).subst
-          (Subst.liftN _ (hpos.obsSubstOf D qs ls ps a₂ t₂))).instantiate
+          (Subst.liftN _ (hpos.obsSubst (t₂.observation D qs ls₂' ps a₂') a₂.toSubst))).instantiate
             bs₂) ∧
       (hpos.sort.quality = .prop → ComputesToProp sig ι
         (((B.substLevels (ls.getFin hl)).subst
-          (Subst.liftN _ (hpos.obsSubstOf D qs ls ps a₁ t₁))).instantiate
+          (Subst.liftN _ (hpos.obsSubst (t₁.observation D qs ls₁' ps a₁') a₁.toSubst))).instantiate
             bs₁)) := by
   let L := ls.getFin hl
   let ρ : Fin decl.levels → Nat := fun i => (L i).closedValue
@@ -729,8 +732,24 @@ theorem ValidEqTerm₀.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Nam
   have hE := decl.instanceRel_indexData (sig := sig) (ι := ι) hqp hl (hv.params I hadm _)
   have hI : Computesι sig ι (.inst D qs ls ps a₁) (.inst D qs ls ps a₁) :=
     (Whnf.inst ..).computes
-  obtain ⟨R, S, o₁, o₂, hSρ, ho, hf₁, hf₂, hRr, hRE, -⟩ :=
+  obtain ⟨R, S, o₁, o₂, hSρ, ho, -, -, hRr, hRE, hcor⟩ :=
     ValidEqTerm₀.relatedObs hd h hv hqp hl hadm has ht
+  -- The observations that carry any levels and instance arguments compute as those that carry the
+  -- instance of the terms, which compute to corecursors when the sort of the block is a universe.
+  have hf₁ : ObsEquiv sig ι (decl.sort I).quality ((T.body I).atLevels ρ)
+      (t₁.observation D qs ls₁' ps a₁') o₁ := by
+    cases hq : (decl.sort I).quality with
+    | prop => exact .inl rfl
+    | type =>
+      obtain ⟨_, _, hw₁, hc₁, -, -⟩ := hcor hq
+      exact ObsEquiv.of_computes hd h hqp Lρ hw₁ hc₁
+  have hf₂ : ObsEquiv sig ι (decl.sort I).quality ((T.body I).atLevels ρ)
+      (t₂.observation D qs ls₂' ps a₂') o₂ := by
+    cases hq : (decl.sort I).quality with
+    | prop => exact .inl rfl
+    | type =>
+      obtain ⟨_, _, -, -, hw₂, hc₂⟩ := hcor hq
+      exact ObsEquiv.of_computes hd h hqp Lρ hw₂ hc₂
   obtain ⟨⟨κ₁, hq₁, hBeq⟩, hres⟩ := (hpos.substLevels Lρ).sound hd
     (fun D _ _ hB => (hE.isPer D).left hB) (fun _ _ _ hB => hB.1) hRr hRE
     (hv.codataInstanceRel_sort hd h.1 h.2.1 hqp hl hadm)
@@ -764,6 +783,41 @@ theorem ValidEqTerm₀.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Nam
       · exact (ValidEqTerm₀.propType hB).levelEquiv hBE hBE
     · rw [Destructors.Pos.sort_substLevels]
       exact hq
+
+/-- The closed case of `(d_≡)`, with the result type of the destructor, which computes to a
+proposition when the destructor records a sort of propositions. -/
+theorem ValidEqTerm₀.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
+    {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
+    (h : sig.HasCodataType D decl T) (hv : ValidTypeDeclaration sig ι decl) {qs : List Quality}
+    {ls : List (Level 0)} {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
+    (hl : ls.length = decl.levels)
+    (hadm : decl.constraint hqp.inst) {d : Name} {p q ς : Grade}
+    {ps' : List Parameter} {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps'}
+    {B : Term decl.levels (Ξ.extend ps'.length)} {ψ : ResultOwnership Grade ps'.length}
+    (hpos : (T.body hqp.inst).Pos d p q ς Ξ Θ B ψ)
+    {a₁ a₂ : InstanceArgs 0 [] decl.scope}
+    (has : EqSubst sig ι ((decl.params hqp.inst).substLevels (ls.getFin hl))
+      a₁.toSubst a₂.toSubst)
+    {t₁ t₂ : Term 0 []} (ht : ValidEqTerm₀ sig ι t₁ t₂ (.inst D qs ls ps a₁))
+    {bs₁ bs₂ : Args 0 [] ps'}
+    (hbs : EqSubst sig ι (Context.empty.append ((Θ.substLevels (ls.getFin hl)).subst
+      (hpos.obsSubstOf D qs ls ps a₁ t₁))) bs₁.toSubst bs₂.toSubst) :
+    ValidEqTerm₀ sig ι (.obs D qs ls ps a₁ t₁ d bs₁.terms) (.obs D qs ls ps a₂ t₂ d bs₂.terms)
+        (((B.substLevels (ls.getFin hl)).subst
+          (Subst.liftN _ (hpos.obsSubstOf D qs ls ps a₁ t₁))).instantiate
+            bs₁) ∧
+      ValidEqType₀ sig ι
+        (((B.substLevels (ls.getFin hl)).subst
+          (Subst.liftN _ (hpos.obsSubstOf D qs ls ps a₁ t₁))).instantiate
+            bs₁)
+        (((B.substLevels (ls.getFin hl)).subst
+          (Subst.liftN _ (hpos.obsSubstOf D qs ls ps a₂ t₂))).instantiate
+            bs₂) ∧
+      (hpos.sort.quality = .prop → ComputesToProp sig ι
+        (((B.substLevels (ls.getFin hl)).subst
+          (Subst.liftN _ (hpos.obsSubstOf D qs ls ps a₁ t₁))).instantiate
+            bs₁)) :=
+  ValidEqTerm₀.obsAt hd h hv hqp hl hadm hpos has ht ls ls a₁ a₂ hbs
 
 /-- `(d_≡)` keeps the meaning, and `(d)` with it.
 
