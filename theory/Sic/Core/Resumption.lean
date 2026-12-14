@@ -480,6 +480,16 @@ theorem Signature.Distinct.resumedNestAt_append {sig pre : Signature} (hd : (pre
   unfold Signature.resumedNestAt
   rw [Signature.resumedNests_append pre (Signature.Distinct.not_mem_prefix he₀ hD pre hd)]
 
+/-- In a signature of distinct names, a declaration gives the instances of its codata types. -/
+theorem Signature.Distinct.codataInstance_head {sig : Signature} {decl : TypeDeclaration}
+    (hd : Signature.Distinct (.typeDeclaration decl :: sig))
+    {T : CodataType decl.sorts decl.grades decl.levels decl.scope} (hT : T ∈ decl.codataTypes)
+    {qs : List Quality} {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps) :
+    Entry.codataInstance T.name qs ps (.typeDeclaration decl) = some ⟨decl, hqp⟩ := by
+  simp only [Entry.codataInstance,
+    Entry.lookup_typeDeclaration (TypeDeclaration.codata_name_mem_names hT), hqp, ↓reduceDIte,
+    List.find?_of_nodup_map (TypeDeclaration.codataTypes_nodup hd.2.1) hT, Option.map_some]
+
 /-- In a signature of distinct names, the resumed nesting of the result of a case of the block of a
 codata type is that of the type of its result, through the maps of a part of the signature. -/
 theorem Signature.Distinct.resumedNests {D : Name} {decl : TypeDeclaration}
@@ -495,11 +505,7 @@ theorem Signature.Distinct.resumedNests {D : Name} {decl : TypeDeclaration}
     have hDm := TypeDeclaration.codata_name_mem_names hT
     rcases List.mem_cons.1 hm with rfl | hm'
     · refine ⟨Signature.resumedMaps sig, ?_⟩
-      have hi : Entry.codataInstance T.name qs ps (.typeDeclaration decl) = some ⟨decl, hqp⟩ := by
-        simp only [Entry.codataInstance, Entry.lookup_typeDeclaration hDm, hqp, ↓reduceDIte,
-          List.find?_of_nodup_map (TypeDeclaration.codataTypes_nodup hd.2.1) hT,
-          Option.map_some]
-      simp only [Signature.resumedNests, hi]
+      simp only [Signature.resumedNests, Signature.Distinct.codataInstance_head hd hT hqp]
     · have he : Entry.codataInstance T.name qs ps e = none :=
         Entry.lookup_of_not_mem fun hn => hd.2.2.1 _ hm' _ hn hDm
       simp only [Signature.resumedNests, he]
@@ -585,9 +591,7 @@ theorem Signature.Distinct.resumedMaps {sig sig' : Signature} (hd : sig.Distinct
     (Signature.Distinct.not_mem_prefix List.mem_cons_self (e₀ := .typeDeclaration decl) hDm pre hd)]
   have hd' : Signature.Distinct (Entry.typeDeclaration decl :: sig') :=
     Signature.Distinct.suffix pre hd
-  have hi : Entry.codataInstance T.name qs ps (.typeDeclaration decl) = some ⟨decl, hqp⟩ := by
-    simp only [Entry.codataInstance, Entry.lookup_typeDeclaration hDm, hqp, ↓reduceDIte,
-      List.find?_of_nodup_map (TypeDeclaration.codataTypes_nodup hd'.2.1) hT, Option.map_some]
+  have hi := Signature.Distinct.codataInstance_head hd' hT hqp
   simp only [Signature.resumedMaps, hi]
 
 /-- The case `i` of the resumed nestings of the cases `cs` of the block, a destructor `d` of the
