@@ -597,6 +597,15 @@ The substitution of the first argument `t` then of `θ₁` is the substitution o
 `t[θ₁]`, as the rule `(tel_,≡)` needs.
 -/
 
+theorem Telescope.subst_lift_single_snoc {Γ : Scope} {ps : List Parameter} (σ : Subst 0 [] Γ)
+    (v : Term 0 []) (Θ : Telescope 0 (.var :: Γ) ps) :
+    (Θ.subst (Subst.lift σ)).subst₀ (Subst₀.single v) = Θ.subst (Subst.snoc (e := .var) σ v) := by
+  rw [Telescope.subst_lift_single]
+  congr 1
+  apply Subst.ext
+  intro a x
+  cases x <;> rfl
+
 theorem Telescope.subst₀_single_subst {Γ : Scope} {ps : List Parameter}
     (Θ : Telescope 0 (.var :: Γ) ps)
     (t : Term 0 Γ) (σ : Subst 0 [] Γ) (τ : Subst 0 [] (Scope.extend [.var] ps.length))

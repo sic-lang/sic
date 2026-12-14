@@ -814,6 +814,146 @@ theorem ValidEqTelescope₀.toFields {κ : Universe 0} (names : List Name)
     rw [ValidEqFields₀]
     exact ⟨h.1, fun v₁ v₂ hv => ValidEqTelescope₀.toFields names E P (h.2 v₁ v₂ hv)⟩
 
+/-! ## Telescopes Read at Two Nestings
+
+Two telescopes have the same equality, or the same relation of run time, when their first types do
+and their rests do at the terms that they relate, or at any terms after a type with a position. -/
+
+/-- Two telescopes whose first types have no position and compute to types with the same equality,
+and whose rests have the same equality at equal terms of them, have the same equality. -/
+theorem TelRel.plain_both (hd : sig.Distinct) {n : Nat} {s : Quality}
+    {rs₁ rs₂ : Nat → Nest NestLeaf} {q₁ q₂ : Grade} {p : Parameter} {ps : List Parameter}
+    {A₁ A₂ w₁ w₂ : Term 0 []} {Θ₁ Θ₂ : Telescope 0 [.var] ps} {F : TermRel}
+    (hr₁ : rs₁ 0 = .plain) (hr₂ : rs₂ 0 = .plain) (hc₁ : Computesι sig ι A₁ w₁)
+    (hc₂ : Computesι sig ι A₂ w₂) (hF₁ : FieldRel sig ι n (fun m _ => levelRel sig ι m) s w₁ F)
+    (hF₂ : FieldRel sig ι n (fun m _ => levelRel sig ι m) s w₂ F)
+    (hΘ : ∀ a₁ a₂, F a₁ a₂ → ∃ S,
+      TelRel sig ι n (fun m _ => levelRel sig ι m) s (fun i => rs₁ (i + 1))
+        (Θ₁.subst₀ (Subst₀.single a₁)) S ∧
+      TelRel sig ι n (fun m _ => levelRel sig ι m) s (fun i => rs₂ (i + 1))
+        (Θ₂.subst₀ (Subst₀.single a₂)) S) :
+    ∃ S, TelRel sig ι n (fun m _ => levelRel sig ι m) s rs₁ (.cons q₁ p A₁ Θ₁) S ∧
+      TelRel sig ι n (fun m _ => levelRel sig ι m) s rs₂ (.cons q₂ p A₂ Θ₂) S := by
+  have ih := levelRel_isPer_lt (ι := ι) hd n
+  let G : Term 0 [] → FieldsRel := Math.Rel₂.ofGraph fun a S =>
+    TelRel sig ι n (fun m _ => levelRel sig ι m) s (fun i => rs₁ (i + 1))
+      (Θ₁.subst₀ (Subst₀.single a)) S
+  have hG : ∀ a S, TelRel sig ι n (fun m _ => levelRel sig ι m) s (fun i => rs₁ (i + 1))
+      (Θ₁.subst₀ (Subst₀.single a)) S → G a = S :=
+    fun a S hS => Math.Rel₂.ofGraph_eq hS fun _ hS' => TelRel.unique hd ih hS' _ _ hS
+  have hresp : ∀ a₁ a₂, F a₁ a₂ → ∀ ts us, G a₁ ts us ↔ G a₂ ts us := fun a₁ a₂ ha ts us => by
+    have hFp := FieldRel.isPer hd ih hF₁
+    obtain ⟨S, h₁, h₂⟩ := hΘ a₁ a₂ ha
+    obtain ⟨S', h₁', h₂'⟩ := hΘ a₂ a₂ (hFp.right ha)
+    rw [hG a₁ S h₁, hG a₂ S' h₁']
+    exact TelRel.unique hd ih h₂ _ _ h₂' ts us
+  refine ⟨FieldsRel.cons F G, .cons hc₁ hF₁ G (fun a ha => ?_) hresp hr₁,
+    .cons hc₂ hF₂ G (fun a ha => ?_) hresp hr₂⟩
+  · obtain ⟨S, h₁, -⟩ := hΘ a a ha
+    rw [hG a S h₁]
+    exact h₁
+  · obtain ⟨S, h₁, h₂⟩ := hΘ a a ha
+    rw [hG a S h₁]
+    exact h₂
+
+/-- Two telescopes whose first types are read, each at a nesting with a position, with the same
+equality, and whose rests have the same equality at any terms, have the same equality. -/
+theorem TelRel.nested_both (hd : sig.Distinct) {n : Nat} {s : Quality}
+    {rs₁ rs₂ : Nat → Nest NestLeaf} {q₁ q₂ : Grade} {p : Parameter} {ps : List Parameter}
+    {A₁ A₂ : Term 0 []} {Θ₁ Θ₂ : Telescope 0 [.var] ps}
+    (hr₁ : rs₁ 0 ≠ .plain) (hr₂ : rs₂ 0 ≠ .plain)
+    (hA : ∃ F, NestRel sig ι n (fun m _ => levelRel sig ι m) s (rs₁ 0) A₁ F ∧
+      NestRel sig ι n (fun m _ => levelRel sig ι m) s (rs₂ 0) A₂ F)
+    (hΘ : ∀ a₁ a₂, ∃ S,
+      TelRel sig ι n (fun m _ => levelRel sig ι m) s (fun i => rs₁ (i + 1))
+        (Θ₁.subst₀ (Subst₀.single a₁)) S ∧
+      TelRel sig ι n (fun m _ => levelRel sig ι m) s (fun i => rs₂ (i + 1))
+        (Θ₂.subst₀ (Subst₀.single a₂)) S) :
+    ∃ S, TelRel sig ι n (fun m _ => levelRel sig ι m) s rs₁ (.cons q₁ p A₁ Θ₁) S ∧
+      TelRel sig ι n (fun m _ => levelRel sig ι m) s rs₂ (.cons q₂ p A₂ Θ₂) S := by
+  have ih := levelRel_isPer_lt (ι := ι) hd n
+  obtain ⟨F, hF₁, hF₂⟩ := hA
+  let a₀ : Term 0 [] := .sort ⟨.type, .zero⟩
+  obtain ⟨G, h₀₁, h₀₂⟩ := hΘ a₀ a₀
+  refine ⟨FieldsRel.cons F fun _ => G, .nested hr₁ hF₁ G fun a => ?_,
+    .nested hr₂ hF₂ G fun a => ?_⟩
+  · obtain ⟨S, h₁, h₂⟩ := hΘ a a₀
+    have hSG : S = G := Math.Rel₂.ext_of_iff (TelRel.unique hd ih h₂ _ _ h₀₂)
+    exact hSG ▸ h₁
+  · obtain ⟨S, h₁, h₂⟩ := hΘ a₀ a
+    have hSG : S = G := Math.Rel₂.ext_of_iff (TelRel.unique hd ih h₁ _ _ h₀₁)
+    exact hSG ▸ h₂
+
+/-- `TelRel.plain_both` for the relations of run time. -/
+theorem RunTelRel.plain_both (hd : sig.Distinct) (P : Program) {n : Nat}
+    {rs₁ rs₂ : Nat → Nest RunNestLeaf} {q₁ q₂ : Grade} {p : Parameter} {ps : List Parameter}
+    {A₁ A₂ w₁ w₂ : Term 0 []} {Θ₁ Θ₂ : Telescope 0 [.var] ps} {F : TermRel} {R : RunRel}
+    (hr₁ : rs₁ 0 = .plain) (hr₂ : rs₂ 0 = .plain) (hc₁ : Computesι sig ι A₁ w₁)
+    (hc₂ : Computesι sig ι A₂ w₂)
+    (hF₁ : FieldRel sig ι n (fun m _ => levelRel sig ι m) .type w₁ F)
+    (hF₂ : FieldRel sig ι n (fun m _ => levelRel sig ι m) .type w₂ F)
+    (hR₁ : RunFieldRel sig ι P n (fun m _ => levelRel sig ι m) w₁ R)
+    (hR₂ : RunFieldRel sig ι P n (fun m _ => levelRel sig ι m) w₂ R)
+    (hΘ : ∀ a₁ a₂, F a₁ a₂ → ∃ S,
+      RunTelRel sig ι P n (fun m _ => levelRel sig ι m) (fun i => rs₁ (i + 1))
+        (Θ₁.subst₀ (Subst₀.single a₁)) S ∧
+      RunTelRel sig ι P n (fun m _ => levelRel sig ι m) (fun i => rs₂ (i + 1))
+        (Θ₂.subst₀ (Subst₀.single a₂)) S) :
+    ∃ S, RunTelRel sig ι P n (fun m _ => levelRel sig ι m) rs₁ (.cons q₁ p A₁ Θ₁) S ∧
+      RunTelRel sig ι P n (fun m _ => levelRel sig ι m) rs₂ (.cons q₂ p A₂ Θ₂) S := by
+  have ihm := levelRel_isPer_lt (ι := ι) hd n
+  have ih : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P) :=
+    levelRel_run_unique_lt hd _
+  have hrr : ∀ i, Nest.Rel (fun x y : RunNestLeaf => ∀ A H t a, x A H t a ↔ y A H t a)
+      (rs₁ (i + 1)) (rs₁ (i + 1)) :=
+    fun _ => Nest.rel₃_refl (fun _ _ _ _ _ => .rfl) _
+  let G : Term 0 [] → RunFieldsRel := Math.Rel₃.ofGraph fun a S =>
+    RunTelRel sig ι P n (fun m _ => levelRel sig ι m) (fun i => rs₁ (i + 1))
+      (Θ₁.subst₀ (Subst₀.single a)) S
+  have hG : ∀ a S, RunTelRel sig ι P n (fun m _ => levelRel sig ι m) (fun i => rs₁ (i + 1))
+      (Θ₁.subst₀ (Subst₀.single a)) S → G a = S :=
+    fun a S hS => Math.Rel₃.ofGraph_eq hS fun _ hS' => RunTelRel.congr hd ihm ih hS' _ _ hS hrr
+  refine ⟨_, .cons hc₁ hF₁ hR₁ G (fun a ha => ?_) hr₁, .cons hc₂ hF₂ hR₂ G (fun a ha => ?_) hr₂⟩
+  · obtain ⟨S, h₁, -⟩ := hΘ a a ha
+    rw [hG a S h₁]
+    exact h₁
+  · obtain ⟨S, h₁, h₂⟩ := hΘ a a ha
+    rw [hG a S h₁]
+    exact h₂
+
+/-- `TelRel.nested_both` for the relations of run time. -/
+theorem RunTelRel.nested_both (hd : sig.Distinct) (P : Program) {n : Nat}
+    {rs₁ rs₂ : Nat → Nest RunNestLeaf} {q₁ q₂ : Grade} {p : Parameter} {ps : List Parameter}
+    {A₁ A₂ : Term 0 []} {Θ₁ Θ₂ : Telescope 0 [.var] ps}
+    (hr₁ : rs₁ 0 ≠ .plain) (hr₂ : rs₂ 0 ≠ .plain)
+    (hA : ∃ R, RunNestRel sig ι P n (fun m _ => levelRel sig ι m) (rs₁ 0) A₁ R ∧
+      RunNestRel sig ι P n (fun m _ => levelRel sig ι m) (rs₂ 0) A₂ R)
+    (hΘ : ∀ a₁ a₂, ∃ S,
+      RunTelRel sig ι P n (fun m _ => levelRel sig ι m) (fun i => rs₁ (i + 1))
+        (Θ₁.subst₀ (Subst₀.single a₁)) S ∧
+      RunTelRel sig ι P n (fun m _ => levelRel sig ι m) (fun i => rs₂ (i + 1))
+        (Θ₂.subst₀ (Subst₀.single a₂)) S) :
+    ∃ S, RunTelRel sig ι P n (fun m _ => levelRel sig ι m) rs₁ (.cons q₁ p A₁ Θ₁) S ∧
+      RunTelRel sig ι P n (fun m _ => levelRel sig ι m) rs₂ (.cons q₂ p A₂ Θ₂) S := by
+  have ihm := levelRel_isPer_lt (ι := ι) hd n
+  have ih : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P) :=
+    levelRel_run_unique_lt hd _
+  have hrr : ∀ (rs : Nat → Nest RunNestLeaf) i,
+      Nest.Rel (fun x y : RunNestLeaf => ∀ A H t a, x A H t a ↔ y A H t a)
+        (rs (i + 1)) (rs (i + 1)) :=
+    fun _ _ => Nest.rel₃_refl (fun _ _ _ _ _ => .rfl) _
+  obtain ⟨R, hR₁, hR₂⟩ := hA
+  let a₀ : Term 0 [] := .sort ⟨.type, .zero⟩
+  obtain ⟨G, h₀₁, h₀₂⟩ := hΘ a₀ a₀
+  refine ⟨RunFieldsRel.cons (RunRel.atGrade _ R) fun _ => G, .nested hr₁ hR₁ G fun a => ?_,
+    .nested hr₂ hR₂ G fun a => ?_⟩
+  · obtain ⟨S, h₁, h₂⟩ := hΘ a a₀
+    have hSG : S = G := Math.Rel₃.ext_of_iff (RunTelRel.congr hd ihm ih h₂ _ _ h₀₂ (hrr rs₂))
+    exact hSG ▸ h₁
+  · obtain ⟨S, h₁, h₂⟩ := hΘ a₀ a
+    have hSG : S = G := Math.Rel₃.ext_of_iff (RunTelRel.congr hd ihm ih h₁ _ _ h₀₁ (hrr rs₁))
+    exact hSG ▸ h₂
+
 theorem ValidEqFields₀.telRel (hd : sig.Distinct) {κ : Universe 0} {names : List Name}
     {E P : IndexRel (Term 0 [])} (R₁ R₂ : Name → NestLeaf)
     (hR₁ : ∀ D, Term.LevelInvariant (R₁ D)) (hR₂ : ∀ D, Term.LevelInvariant (R₂ D))
@@ -829,7 +969,6 @@ theorem ValidEqFields₀.telRel (hd : sig.Distinct) {κ : Universe 0} {names : L
           (fun i => (rs i).map R₂) Θ₂ S
   | [], _, .nil, .nil, _, _ => ⟨FieldsRel.nil, .nil, .nil⟩
   | _ :: _, rs, .cons q₁ p A₁ Θ₁, .cons q₂ _ A₂ Θ₂, hdir, h => by
-    have ih := levelRel_isPer_lt (ι := ι) hd κ.level.closedValue
     have hdir' : ∀ i D, rs (i + 1) = .direct D → _ := fun i D => hdir (i + 1) D
     have hnested : rs 0 ≠ .plain →
         (∃ F, NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
@@ -841,63 +980,18 @@ theorem ValidEqFields₀.telRel (hd : sig.Distinct) {κ : Universe 0} {names : L
         ∃ S, TelRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
             (fun i => (rs i).map R₁) (.cons q₁ p A₁ Θ₁) S ∧
           TelRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
-            (fun i => (rs i).map R₂) (.cons q₂ p A₂ Θ₂) S := by
-      intro hr ⟨F, hF₁, hF₂⟩ hΘ
-      let a₀ : Term 0 [] := .sort ⟨.type, .zero⟩
-      have hcommon : ∀ a₁ a₂, ∃ S,
-          TelRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
-            (fun i => (rs (i + 1)).map R₁)
-            (Θ₁.subst₀ (Subst₀.single a₁)) S ∧
-          TelRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
-            (fun i => (rs (i + 1)).map R₂)
-            (Θ₂.subst₀ (Subst₀.single a₂)) S :=
+            (fun i => (rs i).map R₂) (.cons q₂ p A₂ Θ₂) S := fun hr hA hΘ =>
+      TelRel.nested_both hd (fun h => hr (Nest.map_eq_plain.1 h))
+        (fun h => hr (Nest.map_eq_plain.1 h)) hA
         fun a₁ a₂ => ValidEqFields₀.telRel hd R₁ R₂ hR₁ hR₂ hR hP hdir' (hΘ a₁ a₂)
-      obtain ⟨G, h₀₁, h₀₂⟩ := hcommon a₀ a₀
-      refine ⟨FieldsRel.cons F fun _ => G,
-        .nested (fun h => hr (Nest.map_eq_plain.1 h)) hF₁ G fun a => ?_,
-        .nested (fun h => hr (Nest.map_eq_plain.1 h)) hF₂ G fun a => ?_⟩
-      · obtain ⟨S, h₁, h₂⟩ := hcommon a a₀
-        have hSG : S = G := Math.Rel₂.ext_of_iff (TelRel.unique hd ih h₂ _ _ h₀₂)
-        exact hSG ▸ h₁
-      · obtain ⟨S, h₁, h₂⟩ := hcommon a₀ a
-        have hSG : S = G := Math.Rel₂.ext_of_iff (TelRel.unique hd ih h₁ _ _ h₀₁)
-        exact hSG ▸ h₂
     rw [ValidEqFields₀] at h
     split at h
     · rename_i hr
       obtain ⟨⟨κ₁, hκ, hA⟩, hΘ⟩ := h
       obtain ⟨w₁, w₂, F, hc₁, hc₂, hF₁, hF₂, hFv⟩ := hA.fieldRel hκ.1 (hκ.2 Fin.elim0)
-      have hcommon : ∀ a₁ a₂, F a₁ a₂ → ∃ S,
-          TelRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
-            (fun i => (rs (i + 1)).map R₁)
-            (Θ₁.subst₀ (Subst₀.single a₁)) S ∧
-          TelRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
-            (fun i => (rs (i + 1)).map R₂)
-            (Θ₂.subst₀ (Subst₀.single a₂)) S :=
-        fun a₁ a₂ ha => ValidEqFields₀.telRel hd R₁ R₂ hR₁ hR₂ hR hP hdir' (hΘ a₁ a₂ (hFv a₁ a₂ ha))
-      let G : Term 0 [] → FieldsRel := Math.Rel₂.ofGraph fun a S =>
-        TelRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
-          (fun i => (rs (i + 1)).map R₁)
-            (Θ₁.subst₀ (Subst₀.single a)) S
-      have hG : ∀ a S, TelRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
-          (fun i => (rs (i + 1)).map R₁)
-            (Θ₁.subst₀ (Subst₀.single a)) S → G a = S :=
-        fun a S hS => Math.Rel₂.ofGraph_eq hS fun _ hS' => TelRel.unique hd ih hS' _ _ hS
-      have hresp : ∀ a₁ a₂, F a₁ a₂ → ∀ ts us, G a₁ ts us ↔ G a₂ ts us := fun a₁ a₂ ha ts us => by
-        have hFp := FieldRel.isPer hd ih hF₁
-        obtain ⟨S, h₁, h₂⟩ := hcommon a₁ a₂ ha
-        obtain ⟨S', h₁', h₂'⟩ := hcommon a₂ a₂ (hFp.right ha)
-        rw [hG a₁ S h₁, hG a₂ S' h₁']
-        exact TelRel.unique hd ih h₂ _ _ h₂' ts us
-      refine ⟨FieldsRel.cons F G,
-        .cons hc₁ hF₁ G (fun a ha => ?_) hresp (by show (rs 0).map _ = _; rw [hr]; rfl),
-        .cons hc₂ hF₂ G (fun a ha => ?_) hresp (by show (rs 0).map _ = _; rw [hr]; rfl)⟩
-      · obtain ⟨S, h₁, -⟩ := hcommon a a ha
-        rw [hG a S h₁]
-        exact h₁
-      · obtain ⟨S, h₁, h₂⟩ := hcommon a a ha
-        rw [hG a S h₁]
-        exact h₂
+      exact TelRel.plain_both hd (by show (rs 0).map _ = _; rw [hr]; rfl)
+        (by show (rs 0).map _ = _; rw [hr]; rfl) hc₁ hc₂ hF₁ hF₂ fun a₁ a₂ ha =>
+          ValidEqFields₀.telRel hd R₁ R₂ hR₁ hR₂ hR hP hdir' (hΘ a₁ a₂ (hFv a₁ a₂ ha))
     · rename_i D hr
       obtain ⟨hE, hΘ⟩ := h
       have hE := hP _ _ _ hE
@@ -936,13 +1030,6 @@ theorem ValidEqFields₀.runTelRel (hd : sig.Distinct) (P : Program) {κ : Unive
           (fun i => (rs i).map R₂) Θ₂ S
   | [], _, .nil, .nil, _ => ⟨RunFieldsRel.nil, .nil, .nil⟩
   | _ :: _, rs, .cons q₁ p A₁ Θ₁, .cons q₂ _ A₂ Θ₂, h => by
-    have ihm := levelRel_isPer_lt (ι := ι) hd κ.level.closedValue
-    have ih : ∀ m, m < κ.level.closedValue → RunLevelRel.Unique ((levelRel sig ι m).run P) :=
-      levelRel_run_unique_lt hd _
-    have hrr : ∀ (Q : Name → RunNestLeaf) i,
-        Nest.Rel (fun x y : RunNestLeaf => ∀ A H t a, x A H t a ↔ y A H t a)
-          ((rs (i + 1)).map Q) ((rs (i + 1)).map Q) :=
-      fun _ _ => Nest.rel₃_refl (fun _ _ _ _ _ => .rfl) _
     have hnested : rs 0 ≠ .plain →
         (∃ R, RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
             ((rs 0).map R₁) A₁ R ∧
@@ -953,29 +1040,10 @@ theorem ValidEqFields₀.runTelRel (hd : sig.Distinct) (P : Program) {κ : Unive
         ∃ S, RunTelRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
             (fun i => (rs i).map R₁) (.cons q₁ p A₁ Θ₁) S ∧
           RunTelRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
-            (fun i => (rs i).map R₂) (.cons q₂ p A₂ Θ₂) S := by
-      intro hr ⟨R, hR₁, hR₂⟩ hΘ
-      let a₀ : Term 0 [] := .sort ⟨.type, .zero⟩
-      have hcommon : ∀ a₁ a₂, ∃ S,
-          RunTelRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
-            (fun i => (rs (i + 1)).map R₁)
-            (Θ₁.subst₀ (Subst₀.single a₁)) S ∧
-          RunTelRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
-            (fun i => (rs (i + 1)).map R₂)
-            (Θ₂.subst₀ (Subst₀.single a₂)) S :=
+            (fun i => (rs i).map R₂) (.cons q₂ p A₂ Θ₂) S := fun hr hA hΘ =>
+      RunTelRel.nested_both hd P (fun h => hr (Nest.map_eq_plain.1 h))
+        (fun h => hr (Nest.map_eq_plain.1 h)) hA
         fun a₁ a₂ => ValidEqFields₀.runTelRel hd P hs R₁ R₂ hI₁ hI₂ hR hP (hΘ a₁ a₂)
-      obtain ⟨G, h₀₁, h₀₂⟩ := hcommon a₀ a₀
-      refine ⟨RunFieldsRel.cons (RunRel.atGrade _ R) fun _ => G,
-        .nested (fun h => hr (Nest.map_eq_plain.1 h)) hR₁ G fun a => ?_,
-        .nested (fun h => hr (Nest.map_eq_plain.1 h)) hR₂ G fun a => ?_⟩
-      · obtain ⟨S, h₁, h₂⟩ := hcommon a a₀
-        have hSG : S = G :=
-          Math.Rel₃.ext_of_iff (RunTelRel.congr hd ihm ih h₂ _ _ h₀₂ (hrr R₂))
-        exact hSG ▸ h₁
-      · obtain ⟨S, h₁, h₂⟩ := hcommon a₀ a
-        have hSG : S = G :=
-          Math.Rel₃.ext_of_iff (RunTelRel.congr hd ihm ih h₁ _ _ h₀₁ (hrr R₁))
-        exact hSG ▸ h₂
     rw [ValidEqFields₀] at h
     split at h
     · rename_i hr
@@ -985,33 +1053,9 @@ theorem ValidEqFields₀.runTelRel (hd : sig.Distinct) (P : Program) {κ : Unive
       cases Computesι.det hd hc₁ hc₁'
       cases Computesι.det hd hc₂ hc₂'
       rw [hs] at hF₁ hF₂
-      have hcommon : ∀ a₁ a₂, F a₁ a₂ → ∃ S,
-          RunTelRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
-            (fun i => (rs (i + 1)).map R₁)
-            (Θ₁.subst₀ (Subst₀.single a₁)) S ∧
-          RunTelRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
-            (fun i => (rs (i + 1)).map R₂)
-            (Θ₂.subst₀ (Subst₀.single a₂)) S :=
-        fun a₁ a₂ ha =>
+      exact RunTelRel.plain_both hd P (by show (rs 0).map _ = _; rw [hr]; rfl)
+        (by show (rs 0).map _ = _; rw [hr]; rfl) hc₁ hc₂ hF₁ hF₂ hR₁ hR₂ fun a₁ a₂ ha =>
           ValidEqFields₀.runTelRel hd P hs R₁ R₂ hI₁ hI₂ hR hP (hΘ a₁ a₂ (hFv a₁ a₂ ha))
-      let G : Term 0 [] → RunFieldsRel := Math.Rel₃.ofGraph fun a S =>
-        RunTelRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
-          (fun i => (rs (i + 1)).map R₁)
-            (Θ₁.subst₀ (Subst₀.single a)) S
-      have hG : ∀ a S, RunTelRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
-          (fun i => (rs (i + 1)).map R₁)
-            (Θ₁.subst₀ (Subst₀.single a)) S → G a = S :=
-        fun a S hS => Math.Rel₃.ofGraph_eq hS fun _ hS' =>
-          RunTelRel.congr hd ihm ih hS' _ _ hS (hrr R₁)
-      refine ⟨_,
-        .cons hc₁ hF₁ hR₁ G (fun a ha => ?_) (by show (rs 0).map _ = _; rw [hr]; rfl),
-        .cons hc₂ hF₂ hR₂ G (fun a ha => ?_) (by show (rs 0).map _ = _; rw [hr]; rfl)⟩
-      · obtain ⟨S, h₁, -⟩ := hcommon a a ha
-        rw [hG a S h₁]
-        exact h₁
-      · obtain ⟨S, h₁, h₂⟩ := hcommon a a ha
-        rw [hG a S h₁]
-        exact h₂
     · rename_i D hr
       obtain ⟨hE, hΘ⟩ := h
       refine hnested (fun h => nomatch hr.symm.trans h) ⟨R₁ D A₁, ?_, ?_⟩ hΘ
