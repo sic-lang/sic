@@ -1683,7 +1683,8 @@ meaning, none of them declaring a name of the block. -/
 theorem soundness_wfFields {ι : Interpretation} {sig sig₀ : Signature} {decl : TypeDeclaration}
     {I : Instance decl.sorts decl.grades} {Γ : Scope} {ν : Nesting Nat Γ}
     {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ}
-    {ps : List Parameter} {Θ : Telescope decl.levels Γ ps} {κ : Universe decl.levels} (hι : ValidInterpretation ι sig) (h : WfSig sig)
+    {ps : List Parameter} {Θ : Telescope decl.levels Γ ps} {κ : Universe decl.levels}
+    (hι : ValidInterpretation ι sig) (h : WfSig sig)
     (hs : (.typeDeclaration decl :: sig₀) <:+ sig) (hκ : κ = decl.sort I)
     (has : HasInstanceArgs sig₀ ctx as (decl.params I)) (hf : WfFields sig₀ decl I @ν as ctx Θ κ) :
     ValidFields sig ι ctx (decl.params I) decl.names
