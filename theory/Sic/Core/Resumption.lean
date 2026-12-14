@@ -426,6 +426,14 @@ theorem Term.resumedNest_plain_isPlain {Γ : Scope} (A : Term k Γ) :
     (A.resumedNest maps names ResumedNesting.plain).isPlain = (A.blockNest names).isPlain :=
   Term.resumedNest_isPlain (fun _ _ => rfl) A
 
+/-- The result of a destructor without position in the block has no resumed nesting. -/
+theorem Term.resumedNest_eq_plain {Γ : Scope} {A : Term k Γ} (h : A.blockNest names = .plain) :
+    A.resumedNest maps names ResumedNesting.plain = .plain := by
+  have hX := Term.resumedNest_plain_isPlain (maps := maps) (names := names) A
+  rw [h] at hX
+  generalize A.resumedNest maps names ResumedNesting.plain = X at hX
+  cases X <;> first | rfl | cases hX
+
 /-- The resumed nesting of an instance of a type of the block is a position that holds it. -/
 theorem Term.resumedNest_of_blockName {Γ : Scope} {Λ : ResumedNesting Γ} {D : Name} :
     {A : Term k Γ} → A.blockName names = some D →
@@ -594,6 +602,24 @@ theorem Signature.Distinct.resumedMaps {sig sig' : Signature} (hd : sig.Distinct
   have hi := Signature.Distinct.codataInstance_head hd' hT hqp
   simp only [Signature.resumedMaps, hi]
 
+/-- In a signature of distinct names, the resumed nestings of the results of a block read the maps
+of the entries before its declaration. -/
+theorem Signature.Distinct.resumedNests_of_suffix {sig sig' : Signature} (hd : sig.Distinct)
+    {decl : TypeDeclaration} (hs : (.typeDeclaration decl :: sig') <:+ sig)
+    {T : CodataType decl.sorts decl.grades decl.levels decl.scope} (hT : T ∈ decl.codataTypes)
+    {qs : List Quality} {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps) :
+    sig.resumedNests T.name qs ps = some (decl.codataCases.map fun x =>
+      (x.2.1.body hqp.inst).resultResumedNest (Signature.resumedMaps sig') decl.names
+        ResumedNesting.plain x.2.2) := by
+  obtain ⟨pre, rfl⟩ := hs
+  have hDm := TypeDeclaration.codata_name_mem_names hT
+  rw [Signature.resumedNests_append pre
+    (Signature.Distinct.not_mem_prefix List.mem_cons_self (e₀ := .typeDeclaration decl) hDm pre hd)]
+  have hd' : Signature.Distinct (Entry.typeDeclaration decl :: sig') :=
+    Signature.Distinct.suffix pre hd
+  have hi := Signature.Distinct.codataInstance_head hd' hT hqp
+  simp only [Signature.resumedNests, hi]
+
 /-- The case `i` of the resumed nestings of the cases `cs` of the block, a destructor `d` of the
 codata type `T` of the instance, has the grade of `d` and the resumed nesting of its result. -/
 theorem TypeDeclaration.resumedNestCases_get
@@ -688,12 +714,13 @@ def ResumedNest.Agreeable (sig : Signature) (names : List Name) (ϰ : ResumedNes
   ∀ θ : Subst 0 [] Γ, ResumedNest.Agrees sig names ϰ ν (T.subst θ)
 
 /-- Each of the arguments `ā` of an instance satisfies `ResumedNest.Agreeable` at its resumed
-nesting in `ϰs` and its nesting in `λ̄`, the last one first. -/
+nesting in `ϰs` and its nesting in `λ̄`, the last one first, one of each per argument. -/
 def InstanceArgs.Agreeable (sig : Signature) (names : List Name) :
     {Γ Δ : Scope} → List ResumedNest → List (Nest Name) → InstanceArgs 0 Γ Δ → Prop
+  | _, _, [], [], .nil => True
   | _, _, ϰ :: ϰs, ν :: νs, .snoc as B =>
     ResumedNest.Agreeable sig names ϰ ν B ∧ InstanceArgs.Agreeable sig names ϰs νs as
-  | _, _, _, _, _ => True
+  | _, _, _, _, _ => False
 
 /-- The branch of each destructor of the block of `decl` has a resumption at the nesting of its
 result, in the signature `sig`, at the instance `I` of `hqp`, at the closed levels `ls`, for a
