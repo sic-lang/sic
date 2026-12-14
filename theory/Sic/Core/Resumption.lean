@@ -722,6 +722,20 @@ def InstanceArgs.Agreeable (sig : Signature) (names : List Name) :
     ResumedNest.Agreeable sig names ϰ ν B ∧ InstanceArgs.Agreeable sig names ϰs νs as
   | _, _, _, _, _ => False
 
+/-- The resumed nesting of the result of each case of the block of the codata type `D`, at the
+instance of `hqp`, which the erasure of its corecursors reads, agrees with the nesting of the result
+of its destructor, at any values of its levels and any substitution of its variables. -/
+def Signature.ResumedNestsAgree (sig : Signature) (D : Name) (decl : TypeDeclaration)
+    {qs : List Quality} {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps) :
+    Prop :=
+  ∀ {i j : Nat} {T' : CodataType decl.sorts decl.grades decl.levels decl.scope} {d : Name}
+    {p q ς : Grade} {ps₁ : List Parameter} {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁}
+    {B : Term decl.levels (Ξ.extend ps₁.length)} {ψ : ResultOwnership Grade ps₁.length},
+    decl.codataCases[i]? = some (j, T', d) → (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ →
+    ∀ (L : Fin decl.levels → Level 0) {Γ' : Scope} (φ : Subst 0 Γ' (Ξ.extend ps₁.length)),
+      ResumedNest.Agreeable sig decl.names (sig.resumedNestAt D qs ps i)
+        (B.blockNest decl.names) ((B.substLevels L).subst φ)
+
 /-- The branch of each destructor of the block of `decl` has a resumption at the nesting of its
 result, in the signature `sig`, at the instance `I` of `hqp`, at the closed levels `ls`, for a
 corecursor of the grade `r`, at every closed substitution of the variables of the result, every

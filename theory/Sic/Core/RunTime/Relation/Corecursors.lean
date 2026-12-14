@@ -2,7 +2,6 @@ module
 
 public import Sic.Core.RunTime.Relation
 public import Sic.Core.Soundness.Corecursors
-public import Sic.Core.Typing.Agreement
 import Sic.Core.Erasure.Renaming
 import Sic.Core.Meaning.Judgments
 import Sic.Core.RunTime.Monotonicity

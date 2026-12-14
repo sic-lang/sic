@@ -417,18 +417,4 @@ theorem Term.resumedNest_rename {k : Nat}
   rw [Term.rename_eq_subst]
   exact Term.resumedNest_subst_marked (fun x => .inr ⟨ρ x, _, rfl, rfl⟩) A
 
-/-- The resumed nesting of the result of each case of the block of the codata type `D`, at the
-instance of `hqp`, which the erasure of its corecursors reads, agrees with the nesting of the result
-of its destructor, at any values of its levels and any substitution of its variables. -/
-def Signature.ResumedNestsAgree (sig : Signature) (D : Name) (decl : TypeDeclaration)
-    {qs : List Quality} {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps) :
-    Prop :=
-  ∀ {i j : Nat} {T' : CodataType decl.sorts decl.grades decl.levels decl.scope} {d : Name}
-    {p q ς : Grade} {ps₁ : List Parameter} {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁}
-    {B : Term decl.levels (Ξ.extend ps₁.length)} {ψ : ResultOwnership Grade ps₁.length},
-    decl.codataCases[i]? = some (j, T', d) → (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ →
-    ∀ (L : Fin decl.levels → Level 0) {Γ' : Scope} (φ : Subst 0 Γ' (Ξ.extend ps₁.length)),
-      ResumedNest.Agreeable sig decl.names (sig.resumedNestAt D qs ps i)
-        (B.blockNest decl.names) ((B.substLevels L).subst φ)
-
 end Sic.Core
