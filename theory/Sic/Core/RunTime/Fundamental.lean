@@ -520,8 +520,7 @@ theorem fundamentalIn : FundamentalIn := by
             hgt_ih i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hSj hpos hg hw hvM hι hP
               ((Mode.erasesUncounted .oneOne).mode _ hpr ▸
                 hgu i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hSj hpos hg)) ρ)
-        hδ (fun T' hT' {_ _ _ _ _ _ _ _ _} hpos =>
-          (presuppositions.hasArgs hss).destructor_sort_mode ⟨h.1, hT', rfl⟩ hadm hpos) hnr
+        hδ (fun h'' _ hI _ _ _ _ _ _ _ _ _ hpos => hw.destructor_sort_mode h'' hI hpos) hnr
       simp only [Term.atLevels, Term.substLevels, ← Args.terms_substLevels]
       exact RunValidRen.sub hγ hc
   case hasType_conv =>

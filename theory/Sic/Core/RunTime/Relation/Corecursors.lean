@@ -127,9 +127,12 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
       (ψ : ResultOwnership Grade ps₁.length), decl.codataCases[i]? = some (j, T', d) →
       (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ → δ ≤ᶜ p ·ᶜ δs i)
-    (hpropd : ∀ T' ∈ decl.codataTypes, ∀ {d : Name} {p q ς : Grade} {ps₁ : List Parameter}
-      {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁} {B : Term decl.levels (Ξ.extend ps₁.length)}
-      {ψ : ResultOwnership Grade ps₁.length} (hpos : (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ),
+    (hpropd : ∀ {E : Name} {decl' : TypeDeclaration}
+      {T'' : CodataType decl'.sorts decl'.grades decl'.levels decl'.scope},
+      sig.HasCodataType E decl' T'' → ∀ {I : Instance decl'.sorts decl'.grades},
+      decl'.constraint I → ∀ {d : Name} {p q ς : Grade} {ps₁ : List Parameter} {Ξ : Scope}
+      {Θ : Telescope decl'.levels Ξ ps₁} {B : Term decl'.levels (Ξ.extend ps₁.length)}
+      {ψ : ResultOwnership Grade ps₁.length} (hpos : (T''.body I).Pos d p q ς Ξ Θ B ψ),
       hpos.sort.quality = .prop → p.mode ≠ .oneOne)
     (hnr : ∀ T' ∈ decl.codataTypes, ∀ {d : Name} {p q ς : Grade} {ps₁ : List Parameter}
       {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁} {B : Term decl.levels (Ξ.extend ps₁.length)}
@@ -539,7 +542,7 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
         | type => rfl
         | prop =>
           exact absurd ((by decide : ∀ p : Grade, p ∉ Mode.oneOne.erased → p.mode = .oneOne) p
-            hpr) (hpropd T₁ hT₁ hpos hsd)
+            hpr) (hpropd h₀ hadm hpos hsd)
       obtain ⟨w, hw⟩ := hres hj₁ hpos (Subst.append (hpos.obsSubstOf T₁.name qs ls ps a₁
           (.corec r T₁.name qs ls ps a₁ ts₁.terms (Ss.subst σ) (gs.subst σ))) ts₂.toSubst)
         (Ss.subst σ) (gs.subst σ) (g.subst (Subst.append (Subst.append (Subst.append σ
@@ -712,9 +715,12 @@ theorem RunValidRen.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name
       (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
       (ψ : ResultOwnership Grade ps₁.length), decl.codataCases[i]? = some (j, T', d) →
       (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ → δ ≤ᶜ p ·ᶜ δs i)
-    (hpropd : ∀ T' ∈ decl.codataTypes, ∀ {d : Name} {p q ς : Grade} {ps₁ : List Parameter}
-      {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁} {B : Term decl.levels (Ξ.extend ps₁.length)}
-      {ψ : ResultOwnership Grade ps₁.length} (hpos : (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ),
+    (hpropd : ∀ {E : Name} {decl' : TypeDeclaration}
+      {T'' : CodataType decl'.sorts decl'.grades decl'.levels decl'.scope},
+      sig.HasCodataType E decl' T'' → ∀ {I : Instance decl'.sorts decl'.grades},
+      decl'.constraint I → ∀ {d : Name} {p q ς : Grade} {ps₁ : List Parameter} {Ξ : Scope}
+      {Θ : Telescope decl'.levels Ξ ps₁} {B : Term decl'.levels (Ξ.extend ps₁.length)}
+      {ψ : ResultOwnership Grade ps₁.length} (hpos : (T''.body I).Pos d p q ς Ξ Θ B ψ),
       hpos.sort.quality = .prop → p.mode ≠ .oneOne)
     (hnr : ∀ T' ∈ decl.codataTypes, ∀ {d : Name} {p q ς : Grade} {ps₁ : List Parameter}
       {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁} {B : Term decl.levels (Ξ.extend ps₁.length)}
