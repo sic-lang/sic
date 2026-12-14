@@ -376,9 +376,6 @@ theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     cases eq_of_heq (hd.hasCodataType_unique ⟨h.1, hT', hn'⟩ h).2
     rw [hqp.lifted_inst hqpL]
     exact hrec
-  have hFrec : ∀ T' ∈ decl.codataTypes, T'.name = D →
-      ∀ r ∈ (T'.body I'.lifted).recursion decl.names, r = none :=
-    fun T' hT' hn' => (type_plain T' hT' hn').recursion
   have hplainL : (TL.body I').Plain declL.names :=
     hLf.plain I' type_plain fun T' hT' hn' =>
       hord.plain h.1 hDn hLm T' hT' hn' _ (by rw [hqp.lifted_inst hqpL]; exact hadm)
@@ -522,13 +519,10 @@ theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         (hA.shape_eq hd hord (md := .oneOne) (ax := Grade.run) hν hbA).imp fun _ h => h.1) hb
     rw [Term.subst_append] at hshape
     obtain ⟨vB, FB, RB, hvB, hFB, hRB⟩ := hfield
-    have hrecN : (TL.body I').resultName declL.names d' = none :=
-      (hpos'.resultName declL.names (hd.destructors_nodup hTL)).trans
-        (hLf.blockName_pos I' hFrec hpos')
     have hred : ∀ w, Computesι sig ι ((o' d' _).subst ts'.toSubst) w ↔
         Computesι sig ι (g₁.subst ts.toSubst) w := fun w => by
       rw [Term.observation_subst_args, ← hts]
-      exact Computesι.red_iff hd (Red.beta_stateless hTL hqpL hl' hiL hpos' hrecN
+      exact Computesι.red_iff hd (Red.beta_stateless hTL hqpL hl' hiL hpos' hplainL
         (hpos'.resultSort (hd.destructors_nodup hTL)) ((hLf.pos_quality I' hpos').trans hs) hg₁ ts
         (by rw [hts]; exact ⟨_, Term.instantiateTerms_terms _ ts'⟩))
     have hvalI := FieldRel.validEqTerm hd hFB hvB ((hFB.congr_computes (.inr ⟨hred, hred⟩)).1

@@ -2,6 +2,7 @@ module
 
 public import Sic.Core.Typing
 import Sic.Core.Results.Extension
+import Sic.Core.Resumption.Extension
 import Sic.Core.Syntax.Signature
 import Sic.Core.Typing.Induction
 
@@ -258,9 +259,9 @@ theorem stableUnderExtension : StableUnderExtension := by
     exact .obs ⟨hs h.1, h.2⟩ hqp hl hadm hd (has_ih hs hw) (ht_ih hs hw)
         (hbs_ih hs hw)
   case hasType_corec =>
-    refine fun h hqp hl hadm hpre has hh hS hss hSl hSs hSt hgl hgs hgt has_ih hss_ih hSt_ih
+    refine fun h hqp hl hadm hpre hlev has hh hS hss hSl hSs hSt hgl hgs hgt has_ih hss_ih hSt_ih
         hgt_ih => fun hs hw => ?_
-    exact .corec ⟨hs h.1, h.2⟩ hqp hl hadm (fun hr e he => hs (hpre hr e he))
+    exact .corec ⟨hs h.1, h.2⟩ hqp hl hadm (fun hr e he => hs (hpre hr e he)) hlev
         (has_ih hs hw) hh hS (hss_ih hs hw) hSl hSs
         (fun j T' ps'' S' hj hS' => hSt_ih j T' ps'' S' hj hS' hs hw) hgl hgs
         (fun i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hS' hd hg =>
@@ -321,9 +322,9 @@ theorem stableUnderExtension : StableUnderExtension := by
     exact .obs ⟨hs h.1, h.2⟩ hqp hl₁ hl₂ hadm hd (has_ih hs hw) hls (ht_ih hs hw)
         (hbs_ih hs hw)
   case eqTerm_corec =>
-    refine fun h hqp hl₁ hl₂ hadm hpre has hls hh hS₁ hS₂ hss hSl₁ hSl₂ hSs hSk hSt hSe hgl₁ hgl₂
-        hgs hgt has_ih hss_ih hSt_ih hSe_ih hgt_ih => fun hs hw => ?_
-    exact .corec ⟨hs h.1, h.2⟩ hqp hl₁ hl₂ hadm (fun hr e he => hs (hpre hr e he))
+    refine fun h hqp hl₁ hl₂ hadm hpre hlev has hls hh hS₁ hS₂ hss hSl₁ hSl₂ hSs hSk hSt hSe hgl₁
+        hgl₂ hgs hgt has_ih hss_ih hSt_ih hSe_ih hgt_ih => fun hs hw => ?_
+    exact .corec ⟨hs h.1, h.2⟩ hqp hl₁ hl₂ hadm (fun hr e he => hs (hpre hr e he)) hlev
         (has_ih hs hw) hls hh hS₁ hS₂ (hss_ih hs hw) hSl₁ hSl₂ hSs hSk
         (fun j T' ps'' S₁' hj hS' => hSt_ih j T' ps'' S₁' hj hS' hs hw)
         (fun j T' ps'' S₁' S₂' hj hS₁' hS₂' =>
@@ -349,14 +350,15 @@ theorem stableUnderExtension : StableUnderExtension := by
           Terms.ResultTypes.ofTypeDeclarations (fun _ h => hs h))
         (fun i j T' con C' u hi hC' hu => hut_ih i j T' con C' u hi hC' hu hs hw) hκ
   case eqTerm_beta =>
-    intro sig k Γ ctx decl D T qs ls ps as r Ss gs h' i ps' S ss d p q ς ps₀ Ξ₀ Θ₀ B₀ ψ₀ g bs h hqp
-      hl hadm hpre has hh hS hss hi hd hg hbs hSl hSs hSt hgl hgs hgt has_ih hss_ih hbs_ih hSt_ih
-      hgt_ih sig' hs hw
-    exact .beta ⟨hs h.1, h.2⟩ hqp hl hadm (fun hr e he => hs (hpre hr e he))
+    intro sig k Γ ctx decl D T qs ls ps as r Ss gs h' i ps' S ss d p q ς ps₀ Ξ₀ Θ₀ B₀ ψ₀ g bs w h
+      hqp hl hadm hpre hlev has hh hS hss hi hd hg hbs hSl hSs hSt hgl hgs hgt hres has_ih hss_ih
+      hbs_ih hSt_ih hgt_ih sig' hs hw
+    exact .beta ⟨hs h.1, h.2⟩ hqp hl hadm (fun hr e he => hs (hpre hr e he)) hlev
         (has_ih hs hw) hh hS (hss_ih hs hw) hi hd hg (hbs_ih hs hw) hSl hSs
         (fun j T' ps'' S' hj hS' => hSt_ih j T' ps'' S' hj hS' hs hw) hgl hgs
         (fun i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hS' hd hg =>
           hgt_ih i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hS' hd hg hs hw)
+        (hres.ofTypeDeclarations fun _ h => hs h)
   case eqTerm_etaObs =>
     refine fun h hqp hl hadm hr has ht hu hobs has_ih ht_ih hu_ih hobs_ih => fun hs hw => ?_
     exact .etaObs ⟨hs h.1, h.2⟩ hqp hl hadm hr (has_ih hs hw) (ht_ih hs hw)

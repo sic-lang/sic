@@ -5,6 +5,7 @@ import Sic.Core.Meaning.Equality.Properties
 import Sic.Core.Meaning.Exactness
 import Sic.Core.Meaning.Uniqueness
 import Sic.Core.Results.Extension
+import Sic.Core.Resumption.Extension
 
 /-!
 # Closed Judgments
@@ -279,8 +280,9 @@ theorem Red.interpret {sig : Signature} {ι : Interpretation} {k : Nat} {Γ : Sc
       (Terms.ResultTerms.ofTypeDeclarations
         (fun _ hdecl => List.mem_map_of_mem (f := Entry.interpret ι) hdecl) hrs) hv hκ
   | .recursor h hκ => .recursor h.interpret hκ
-  | .beta h hi hD hqp hl hg hv hd hT hB hκ =>
+  | .beta h hi hD hqp hl hg hv hd hT hB hκ hw =>
     .beta (List.mem_map_of_mem (f := Entry.interpret ι) h) hi hD hqp hl hg hv hd hT hB hκ
+      (hw.ofTypeDeclarations fun _ hdecl => List.mem_map_of_mem (f := Entry.interpret ι) hdecl)
   | .obs h hT hqp hB hκ =>
     .obs h.interpret hT.interpret hqp hB hκ
   | .transp hκ => .transp hκ

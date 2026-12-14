@@ -1,9 +1,10 @@
 module
 
-public import Sic.Core.Prelude
 public import Sic.Core.Results
+public import Sic.Core.Resumption
 public import Sic.Core.Substitution.Levels
 import Sic.Core.Results.Functionality
+import Sic.Core.Resumption.Functionality
 import Sic.Core.Syntax.Signature
 
 /-!
@@ -191,9 +192,9 @@ inductive Red (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Term k Γ
       Red sig (.recursor r ς χ D qs ls ps as t κ Cs us) (.recursor r ς χ D qs ls ps as t' κ Cs us)
   /-- An observation of a corecursor, by a destructor whose result the block records in a universe
   at the instance of the corecursor, steps to the branch of the destructor, at the arguments that
-  vary of the corecursor, the state and the arguments, resumed if the destructor is recursive, so
-  that a new state that the branch gives becomes the corecursor from it, at the instance `T'` of the
-  result of the destructor.
+  vary of the corecursor, the state and the arguments, resumed at the positions of the result of
+  the destructor, `Term.Resumed`, so that a new state that the branch gives becomes the corecursor
+  from it, at the instance `T'` of the result of the destructor.
   RFC: `\beta_{\longrightarrow}`
 
   ADE: [`β-red`][ADE], in `Definition/Typed.agda`.
@@ -206,7 +207,7 @@ inductive Red (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Term k Γ
       {D D' : Name} {qs qs' : List Quality} {ls ls' : List (Level k)} {ps ps' : List Grade}
       {as : InstanceArgs k Γ decl.scope} {as' : InstanceArgs k Γ Δ'} {ss : Terms k Γ}
       {Ss : States k Γ} {gs : DestructorBranches k Γ} {d : Name} {bs : Terms k Γ} {n m a : Nat}
-      {g : Term k (((Γ.extend n).extend m).extend a)} {v T' : Term k Γ}
+      {g : Term k (((Γ.extend n).extend m).extend a)} {v w T' : Term k Γ}
       {κ_B : Universe decl.levels} {p q ς : Grade} {ps₀ : List Parameter} {Ξ : Scope}
       {Θ : Telescope decl.levels Ξ ps₀} {B : Term decl.levels (Ξ.extend ps₀.length)}
       {ψ : ResultOwnership Grade ps₀.length}
@@ -220,11 +221,12 @@ inductive Red (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Term k Γ
         (Subst.liftN _ (hd.obsSubstOf D qs ls ps as
           (.corec r D qs ls ps as ss Ss gs)))).instantiateTerms
           bs = some T')
-      (hB : (T.body hqp.inst).resultSort d = some κ_B) (hκ : κ_B.quality = .type) :
-      Red sig (.obs D' qs' ls' ps' as' (.corec r D qs ls ps as ss Ss gs) d bs)
-        (Term.observed decl.names ((T.body hqp.inst).resultName decl.names d) r qs ls
-          ps T' Ss gs ((decl.sort hqp.inst).substLevels (ls.getFin hl))
-          (((T.body hqp.inst).resultConstant d).getD .unrestrictedUnrestricted) v)
+      (hB : (T.body hqp.inst).resultSort d = some κ_B) (hκ : κ_B.quality = .type)
+      (hw : Term.Resumed sig decl.names r qs ls ps
+        ((decl.sort hqp.inst).substLevels (ls.getFin hl))
+        (((T.body hqp.inst).resultConstant d).getD .unrestrictedUnrestricted) Ss gs
+        ((T.body hqp.inst).resultNest decl.names d) T' v w) :
+      Red sig (.obs D' qs' ls' ps' as' (.corec r D qs ls ps as ss Ss gs) d bs) w
   /-- An observation, by a destructor whose result the block of the observed type records in a
   universe at the instance that the observation carries, reduces the term it observes.
   RFC: `d_{\longrightarrow}`
@@ -349,10 +351,10 @@ theorem Red.det {sig : Signature} {k : Nat} {Γ : Scope} {t u₁ u₂ : Term k �
     cases h₂ with
     | iota => exact (Whnf.not_red hsig (.ctor ..) h₁).elim
     | recursor h₂ _ => rw [ih h₂]
-  | beta h₁ hi₁ hD₁ _ _ hg₁ hv₁ hd₁ hR₁ =>
+  | beta h₁ hi₁ hD₁ _ _ hg₁ hv₁ hd₁ hR₁ _ _ hw₁ =>
     generalize hx : Term.obs _ _ _ _ _ _ _ _ = x at h₂
     cases h₂ with
-    | beta h₂ hi₂ hD₂ _ _ hg₂ hv₂ hd₂ hR₂ =>
+    | beta h₂ hi₂ hD₂ _ _ hg₂ hv₂ hd₂ hR₂ _ _ hw₂ =>
       simp only [Term.obs.injEq, Term.corec.injEq] at hx
       obtain ⟨-, -, -, -, -, -, ⟨-, rfl, rfl, rfl, rfl, rfl, has, rfl, rfl, rfl⟩, rfl, rfl⟩ := hx
       have hT₁ := (TypeDeclaration.mem_casesFrom (List.mem_of_getElem? hi₁)).1
@@ -374,7 +376,8 @@ theorem Red.det {sig : Signature} {k : Nat} {Γ : Scope} {t u₁ u₂ : Term k �
           ((B₀.substLevels _).subst (Subst.liftN _ (hd₀.obsSubstOf _ _ _ _ _ _))).instantiateTerms
             _ = some T₀ → T₀ = _)
         hd₁ (fun _ h => Option.some.inj (h.symm.trans hR₁)) hd₂ _ hR₂
-      rw [hR]
+      subst hR
+      exact Term.Resumed.unique hsig hw₁ hw₂
     | obs h =>
       simp only [Term.obs.injEq] at hx
       obtain ⟨-, -, -, -, -, -, rfl, -⟩ := hx

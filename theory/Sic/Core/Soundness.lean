@@ -7,8 +7,12 @@ public import Sic.Core.Soundness.Recursors.Premises
 import Sic.Core.Meaning.Judgments
 import Sic.Core.Results.Extension
 import Sic.Core.Results.Substitution
+import Sic.Core.Resumption.Extension
+import Sic.Core.Resumption.Substitution
 import Sic.Core.Soundness.Coinduction
+import Sic.Core.Soundness.Corecursors.Nested
 import Sic.Core.Soundness.Recursors
+import Sic.Core.Soundness.Resumption
 import Sic.Core.Soundness.Rules
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Soundness.Transport
@@ -352,6 +356,22 @@ theorem CorecBranchesValid.atLevels {sig : Signature} {ι : Interpretation} {k :
     (fun i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g₁ g₂ hi hSj hpos hg₁ hg₂ => by
       cases DestructorBranches.get_inj hg₁ hg₂
       exact hgt i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g₁ hi hSj hpos hg₁) η
+
+/-- The result of each destructor of a block of a well-formed signature has a resumption at its
+nesting, in a signature that gives the meaning of its entries, at any closed substitution of its
+variables, as the meaning of the corecursor asks. -/
+theorem Signature.HasCodataType.resumedIn {sig sigT : Signature} {ι : Interpretation}
+    (hsig : WfSig sigT) (hι : sig.ValidEntries ι sigT) {D : Name} {decl : TypeDeclaration}
+    {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
+    (h : sigT.HasCodataType D decl T) {qs : List Quality} {ps : List Grade}
+    (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hadm : decl.constraint hqp.inst)
+    (r : Grade) {ls : List (Level 0)} (hl : ls.length = decl.levels) :
+    decl.Resumes (sig.interpret ι) hqp hl r := fun {_ _} hj {_ _ _ _ _ _ _ _ ψ} hpos φ Ss gs t =>
+  have ⟨w, hw⟩ := (Signature.HasCodataType.resumable (names := decl.names) (r := r) (qs := qs)
+    (ls := ls) (ps := ps) (κ := (decl.sort hqp.inst).substLevels (ls.getFin hl))
+    (χ := ψ.constant.getD .unrestrictedUnrestricted) hsig ⟨h.1, List.mem_of_getElem? hj, rfl⟩
+    hqp hadm hpos (ls.getFin hl) φ).exists Ss gs t
+  ⟨w, hw.ofTypeDeclarations fun _ he => List.mem_map_of_mem (f := Entry.interpret ι) (hι _ he).1⟩
 
 /-- Its counterpart in ADE is for the judgments in a context.
 
@@ -749,8 +769,8 @@ theorem soundnessIn : SoundnessIn := by
         Term.substLevels, ← Args.terms_substLevels]
       exact hc
   case hasType_corec =>
-    intro sig k Γ ctx decl D T qs ls ps as r Ss gs h' ps' S ss h hqp hl hadm hpre has hh hS hss
-      hSl hSs hSt hgl hgs hgt has_ih hss_ih hSt_ih hgt_ih ι sigM hdis hord hι
+    intro sig k Γ ctx decl D T qs ls ps as r Ss gs h' ps' S ss h hqp hl hadm hpre hlev has hh hS
+      hss hSl hSs hSt hgl hgs hgt has_ih hss_ih hSt_ih hgt_ih ι sigM hdis hord hι
     exact fun η => by
       have hl' := Level.length_atLevels (ls := ls) η hl
       have has' := (has_ih hdis hord hι).atLevels hl η
@@ -758,7 +778,9 @@ theorem soundnessIn : SoundnessIn := by
       simp only [Telescope.atLevels] at hss'
       rw [Telescope.substLevels_subst₀_toSubst₀, ← InstanceArgs.varying_substLevels] at hss'
       simp only [Term.atLevels, Term.substLevels, ← Args.terms_substLevels]
-      exact ValidTermΓ.corec hι h hqp hl' hadm hpre has' hh
+      have hsig := presuppositions.hasInstanceArgs has
+      exact ValidTermΓ.corec hι h hqp hl' hadm hpre (h.hasNested_type hsig hqp hadm)
+        (h.resumedIn hsig hι hqp hadm r hl') has' hh
         (States.get_substLevels_of _ hS) hss'
         (fun j T' hj =>
           have ⟨ps'', S', hS'⟩ := hSs j T' hj
@@ -937,7 +959,7 @@ theorem soundnessIn : SoundnessIn := by
   case eqTerm_corec =>
     intro sig k Γ ctx decl D T qs ls₁ ls₂ ps as₁ as₂ r Ss₁ Ss₂ gs₁ gs₂ h' ps' S₁ S₂ ss₁ ss₂ h hqp
       hl₁
-      hl₂ hadm hpre has hls hh hS₁ hS₂ hss hSl₁ hSl₂ hSs hSk hSt hSe hgl₁ hgl₂ hgs hgt has_ih
+      hl₂ hadm hpre hlev has hls hh hS₁ hS₂ hss hSl₁ hSl₂ hSs hSk hSt hSe hgl₁ hgl₂ hgs hgt has_ih
       hss_ih hSt_ih hSe_ih hgt_ih ι sigM hdis hord hι
     exact fun η => by
       have hl₁' := Level.length_atLevels (ls := ls₁) η hl₁
@@ -947,7 +969,9 @@ theorem soundnessIn : SoundnessIn := by
       simp only [Telescope.atLevels] at hss'
       rw [Telescope.substLevels_subst₀_toSubst₀, ← InstanceArgs.varying_substLevels] at hss'
       simp only [Term.atLevels, Term.substLevels, ← Args.terms_substLevels]
-      exact ValidEqTermΓ.corec hι h hqp hl₁' hl₂' hadm hpre has'
+      have hsig := presuppositions.eqInstanceArgs has
+      exact ValidEqTermΓ.corec hι h hqp hl₁' hl₂' hadm hpre (h.hasNested_type hsig hqp hadm)
+        (h.resumedIn hsig hι hqp hadm r hl₁') has'
         (by
           rw [List.getFin_map, List.getFin_map]
           exact fun i => Level.subst_equal _ (hls i))
@@ -1019,9 +1043,9 @@ theorem soundnessIn : SoundnessIn := by
       exact ValidEqTermΓ.etaCtor hι h hc hqp hl' hadm hr has' ht' he'
         hCv hi hu' hκ
   case eqTerm_beta =>
-    intro sig k Γ ctx decl D T qs ls ps as r Ss gs h' i ps' S ss d p q ς ps₀ Ξ₀ Θ₀ B₀ ψ₀ g bs h hqp
-      hl hadm hpre has hh hS hss hi hd hg hbs hSl hSs hSt hgl hgs hgt has_ih hss_ih hbs_ih hSt_ih
-      hgt_ih ι sigM hdis hord hι
+    intro sig k Γ ctx decl D T qs ls ps as r Ss gs h' i ps' S ss d p q ς ps₀ Ξ₀ Θ₀ B₀ ψ₀ g bs w h
+      hqp hl hadm hpre hlev has hh hS hss hi hd hg hbs hSl hSs hSt hgl hgs hgt hw has_ih hss_ih
+      hbs_ih hSt_ih hgt_ih ι sigM hdis hord hι
     exact fun η => by
       have hl' := Level.length_atLevels (ls := ls) η hl
       have has' := (has_ih hdis hord hι).atLevels hl η
@@ -1043,12 +1067,17 @@ theorem soundnessIn : SoundnessIn := by
           (InstanceArgs.toSubst_substLevels _ as) x
       simp only [Telescope.atLevels, Telescope.substLevels_subst_of hcl,
         Telescope.substLevels_substLevels] at hbs'
-      simp only [Term.atLevels, Term.observed_substLevels, Universe.substLevels_substLevels,
-        Term.substLevels_instantiate,
+      have hw' := (hw.substLevels fun i => (.ofNat (η i) : Level 0)).ofTypeDeclarations
+        fun _ he => List.mem_map_of_mem (f := Entry.interpret ι) (hι _ he).1
+      simp only [Universe.substLevels_substLevels, Term.substLevels_instantiate,
         Term.substLevels_subst_of (Subst.liftN_substLevels_of _ hcl), Term.substLevels_substLevels,
-        Args.substLevels_rename]
+        Args.substLevels_rename] at hw'
+      simp only [Term.atLevels, Term.substLevels_instantiate,
+        Term.substLevels_subst_of (Subst.liftN_substLevels_of _ hcl), Term.substLevels_substLevels]
       simp only [Term.substLevels, ← Args.terms_substLevels]
-      have hc := ValidEqTermΓ.beta hι h hqp hl' hadm hpre has'
+      have hsig := presuppositions.hasInstanceArgs has
+      have hc := ValidEqTermΓ.beta hι h hqp hl' hadm hpre (h.hasNested_type hsig hqp hadm)
+        (h.resumedIn hsig hι hqp hadm r hl') has'
         hh (States.get_substLevels_of _ hS) hss' hi hd
             (DestructorBranches.get_substLevels_of _ hg)
         (by rw [List.getFin_map]; exact hbs')
@@ -1058,8 +1087,11 @@ theorem soundnessIn : SoundnessIn := by
         (CorecBranchesValid.atLevels hqp hl hgs
           (fun i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hSj hd hg =>
             hgt_ih i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hSj hd hg hdis hord hι) η)
+        (by
+          rw [List.getFin_map]
+          rw [← InstanceArgs.varying_substLevels] at hw'
+          exact hw')
       rw [List.getFin_map] at hc
-      rw [← InstanceArgs.varying_substLevels]
       exact hc
   case eqTerm_etaObs =>
     intro sig k Γ ctx decl D T qs ls ps as t u h hqp hl hadm hr has ht hu hobs has_ih ht_ih hu_ih

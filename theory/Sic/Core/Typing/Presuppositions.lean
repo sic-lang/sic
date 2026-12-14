@@ -252,7 +252,7 @@ theorem jointPresuppositions : Presuppositions ∧ ContextPresuppositions := by
       has_ih
   case hasType_obs => exact fun h hqp hl hadm hd has ht hbs has_ih ht_ih hbs_ih => has_ih
   case hasType_corec =>
-    exact fun h hqp hl hadm hpre has hh hS hss hSl hSs hSt hgl hgs hgt has_ih hss_ih hSt_ih
+    exact fun h hqp hl hadm hpre hlev has hh hS hss hSl hSs hSt hgl hgs hgt has_ih hss_ih hSt_ih
         hgt_ih =>
       has_ih
   case hasType_conv => exact fun ht h ht_ih h_ih => ht_ih
@@ -279,8 +279,8 @@ theorem jointPresuppositions : Presuppositions ∧ ContextPresuppositions := by
       has_ih
   case eqTerm_obs => exact fun h hqp hl₁ hl₂ hadm hd has hls ht hbs has_ih ht_ih hbs_ih => has_ih
   case eqTerm_corec =>
-    exact fun h hqp hl₁ hl₂ hadm hpre has hls hh hS₁ hS₂ hss hSl₁ hSl₂ hSs hSk hSt hSe hgl₁ hgl₂
-        hgs hgt has_ih hss_ih hSt_ih hSe_ih hgt_ih =>
+    exact fun h hqp hl₁ hl₂ hadm hpre hlev has hls hh hS₁ hS₂ hss hSl₁ hSl₂ hSs hSk hSt hSe hgl₁
+        hgl₂ hgs hgt has_ih hss_ih hSt_ih hSe_ih hgt_ih =>
       has_ih
   case eqTerm_iota =>
     exact fun h hc hqp hl hadm _ has _ hts hi hC hu _ hrs hCl hCs hCt hul hus _ hRs hut hκ has_ih
@@ -291,8 +291,8 @@ theorem jointPresuppositions : Presuppositions ∧ ContextPresuppositions := by
         he_ih hCt_ih hut_ih =>
       has_ih
   case eqTerm_beta =>
-    exact fun h hqp hl hadm hpre has hh hS hss hi hd hg hbs hSl hSs hSt hgl hgs hgt has_ih hss_ih
-        hbs_ih hSt_ih hgt_ih =>
+    exact fun h hqp hl hadm hpre hlev has hh hS hss hi hd hg hbs hSl hSs hSt hgl hgs hgt hres has_ih
+        hss_ih hbs_ih hSt_ih hgt_ih =>
       has_ih
   case eqTerm_etaObs =>
     exact fun h hqp hl hadm hr has ht hu hobs has_ih ht_ih hu_ih hobs_ih =>

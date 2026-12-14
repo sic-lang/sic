@@ -214,10 +214,10 @@ where
       rw [(GradeVector.module Grade.modality).smul_add]
       exact .obs h hqp hd (usage m' ht) (usageArgs m' hbs) (mul_absorbs _ _ _ hm)
     | .corec (m := m) (r := r) (δ := δ) (δs := δs) h hqp hh hS hSu hss hgl hSl hSs hgs hgu hδ hδr
-        hδm => by
+        hδm hnr => by
       rw [(GradeVector.module Grade.modality).smul_add, GradeVector.smul_smul_comm]
       refine .corec (δs := fun i => m'.grade ·ᶜ δs i) h hqp hh hS hSu
-        (Mode.mul_odot m' m r ▸ usageArgs m' hss) hgl hSl hSs hgs ?_ ?_ ?_ ?_
+        (Mode.mul_odot m' m r ▸ usageArgs m' hss) hgl hSl hSs hgs ?_ ?_ ?_ ?_ hnr
       · intro i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hj hd hg
         have ih := usage m' (hgu i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hj hd hg)
         rw [GradeVector.smul_extendParams, GradeVector.smul_extendParams,
