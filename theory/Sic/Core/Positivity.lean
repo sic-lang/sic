@@ -132,6 +132,13 @@ inductive Telescope.Positive (marks : Name → Nat → Prop) :
       (hA : Term.Positive marks x A) (hΘ : Telescope.Positive marks (.succ x) Θ) :
       Telescope.Positive marks x (.cons q p A Θ)
 
+theorem Telescope.Positive.cons_inv {marks : Name → Nat → Prop} {Γ : Scope} {e : Scope.Entry}
+    {x : Var Γ e} {ps : List Parameter} {q : Grade} {p : Parameter} {A : Term k Γ}
+    {Θ : Telescope k (.var :: Γ) ps} (h : Telescope.Positive marks x (.cons q p A Θ)) :
+    Term.Positive marks x A ∧ Telescope.Positive marks (.succ x) Θ := by
+  cases h with
+  | cons hA hΘ => exact ⟨hA, hΘ⟩
+
 /-- `Σ; 𝒟 ⊢ d̄ ⊕ X`: the destructors `d̄` of a codata type are strictly positive in the variable
 `X`.
 The formation of the destructors checks that no destructor depends on a destructor in whose result
@@ -244,6 +251,13 @@ theorem Destructors.Positive.mono {marks marks' : Name → Nat → Prop}
     Destructors.Positive marks x ds → Destructors.Positive marks' x ds
   | .nil => .nil
   | .cons hΘ hB hds => .cons hΘ (hB.mono hm) (Destructors.Positive.mono hm hds)
+
+theorem Telescope.Positive.mono {marks marks' : Name → Nat → Prop}
+    (hm : ∀ D i, marks D i → marks' D i) {Γ : Scope} {e : Scope.Entry} {x : Var Γ e}
+    {ps : List Parameter} {Θ : Telescope k Γ ps} :
+    Telescope.Positive marks x Θ → Telescope.Positive marks' x Θ
+  | .nil => .nil
+  | .cons hA hΘ => .cons (hA.mono hm) (Telescope.Positive.mono hm hΘ)
 
 theorem Signature.PositiveIn.mono {sig sig' : Signature} (hs : sig ⊆ sig')
     {decl : TypeDeclaration} {D : Name} {i : Nat} (h : sig.PositiveIn decl D i) :

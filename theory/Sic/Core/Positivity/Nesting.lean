@@ -136,6 +136,30 @@ theorem Term.Positive.inst_args {marks : Name → Nat → Prop} {Γ Δ : Scope} 
       exact .of_avoids ⟨as', rfl⟩
     | _ => simp [Term.rename] at hA'
 
+/-- A variable in which an instance is strictly positive does not occur in the arguments `b̄` of the
+parameters that vary, when the type is strictly positive in none of them. -/
+theorem InstanceArgs.Positive.withVarying_avoids {marks : Name → Nat → Prop} {D : Name}
+    {Γ : Scope} {e : Scope.Entry} {x : Var Γ e} :
+    {n : Nat} → {Δ : Scope} → (as : InstanceArgs k Γ Δ) →
+      (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) →
+      (∀ i < Δ.length + n, marks D i → i < Δ.length) →
+      InstanceArgs.Positive marks D x (as.withVarying bs) →
+      bs.Avoids x ∧ InstanceArgs.Positive marks D x as
+  | 0, _, _, .nil, _, h => ⟨⟨.nil, rfl⟩, h⟩
+  | n + 1, Δ, as, .cons B bs, hm, h => by
+    obtain ⟨⟨bs', hbs⟩, h'⟩ := InstanceArgs.Positive.withVarying_avoids (n := n) (Δ := .var :: Δ)
+      (.snoc (e := .var) as B) bs
+      (fun i hi hi' => Nat.lt_succ_of_lt (hm i (by rw [List.length_cons, Nat.add_right_comm] at hi; exact hi) hi')) h
+    cases h' with
+    | positive hm' _ _ =>
+      exact absurd (hm _ (Nat.lt_add_of_pos_right (Nat.succ_pos n)) hm') (Nat.lt_irrefl _)
+    | absent has hB =>
+      obtain ⟨B', hB'⟩ := hB
+      exact ⟨⟨.cons B' bs', by
+        show Args.cons B bs = Args.cons (B'.rename x.skip) (bs'.rename x.skip)
+        rw [← hbs]
+        exact congrArg (Args.cons · bs) hB'⟩, has⟩
+
 /-! ## Types With a Position
 
 A type whose nesting has a position, where no declared type holds one, has a variable that occurs in
