@@ -149,7 +149,8 @@ theorem InstanceArgs.Positive.withVarying_avoids {marks : Name → Nat → Prop}
   | n + 1, Δ, as, .cons B bs, hm, h => by
     obtain ⟨⟨bs', hbs⟩, h'⟩ := InstanceArgs.Positive.withVarying_avoids (n := n) (Δ := .var :: Δ)
       (.snoc (e := .var) as B) bs
-      (fun i hi hi' => Nat.lt_succ_of_lt (hm i (by rw [List.length_cons, Nat.add_right_comm] at hi; exact hi) hi')) h
+      (fun i hi hi' => Nat.lt_succ_of_lt
+        (hm i (by rw [List.length_cons, Nat.add_right_comm] at hi; exact hi) hi')) h
     cases h' with
     | positive hm' _ _ =>
       exact absurd (hm _ (Nat.lt_add_of_pos_right (Nat.succ_pos n)) hm') (Nat.lt_irrefl _)
