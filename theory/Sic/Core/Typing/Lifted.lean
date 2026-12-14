@@ -3,6 +3,8 @@ module
 public import Sic.Core.Coinduction.Substitution
 public import Sic.Core.Typing
 import Sic.Core.Results.Substitution
+import Sic.Core.Resumption.Substitution
+import Sic.Core.Substitution.Nesting
 import Sic.Core.Typing.Induction
 
 /-!
@@ -754,16 +756,16 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
     rw [← Telescope.subst_subst_of (hd.obsSubstOf_subst θ D qs ls ps as t)]
     exact hbs_ih hL hθ
   case hasType_corec =>
-    intro sig k Δ ctx decl D T qs ls ps as r Ss gs h' ps' S ss h hqp hl hadm hpre has hh hS hss
-      hSl hSs hSt hgl hgs hgt has_ih hss_ih hSt_ih hgt_ih Base Γ ctx' θ hL hθ
+    intro sig k Δ ctx decl D T qs ls ps as r Ss gs h' ps' S ss h hqp hl hadm hpre hlev has hh hS
+      hss hSl hSs hSt hgl hgs hgt has_ih hss_ih hSt_ih hgt_ih Base Γ ctx' θ hL hθ
     have hθV := hθ.append (decl.varyingTelescope hqp.inst (ls.getFin hl) as)
     have hB := InstanceArgs.boundVarying_subst θ decl.varying as
     have hVt := TypeDeclaration.varyingTelescope_subst θ decl hqp.inst (ls.getFin hl) as
     have hss' := hss_ih hL hθ
     rw [Telescope.subst_subst₀_toSubst₀, ← InstanceArgs.varying_subst] at hss'
     rw [Term.corec_subst]
-    refine .corec h hqp hl hadm hpre (has_ih hL hθ) hh (States.get_subst _ hS)
-      hss' ((States.length_subst _ Ss).trans hSl) ?_ ?_
+    refine .corec h hqp hl hadm hpre (fun hn => (hlev hn).subst θ) (has_ih hL hθ) hh
+      (States.get_subst _ hS) hss' ((States.length_subst _ Ss).trans hSl) ?_ ?_
       ((DestructorBranches.length_subst _ gs).trans hgl) ?_ ?_
     all_goals try rw [← hB]
     all_goals try rw [← hVt]
@@ -792,8 +794,8 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
       rw [Telescope.subst_subst_of ho, Term.subst_subst_of (Subst.liftN_subst_of _ ho),
         States.subst_liftN_rename_weakenN, DestructorBranches.subst_liftN_rename_weakenN] at ih
       exact ih
-      exact fun hn => (Option.ne_none_iff_exists'.mp hn).elim fun _ hD =>
-        ((Term.isInst_of_blockName hD).substLevels _).subst _
+      exact Term.instancesAt_subst _ (Term.instancesAt_substLevels _
+        (Term.instancesAt_blockNest _ _))
   case hasType_conv => exact fun ht h ht_ih h_ih => fun hL hθ => .conv (ht_ih hL hθ) (h_ih hL hθ)
   case eqTerm_refl => exact fun h h_ih => fun hL hθ => .refl (h_ih hL hθ)
   case eqTerm_symm => exact fun h h_ih => fun hL hθ => .symm (h_ih hL hθ)
@@ -911,16 +913,15 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
     exact hbs_ih hL hθ
   case eqTerm_corec =>
     intro sig k Δ ctx decl D T qs ls₁ ls₂ ps as₁ as₂ r Ss₁ Ss₂ gs₁ gs₂ h' ps' S₁ S₂ ss₁ ss₂ h hqp
-      hl₁
-      hl₂ hadm hpre has hls hh hS₁ hS₂ hss hSl₁ hSl₂ hSs hSk hSt hSe hgl₁ hgl₂ hgs hgt has_ih
-      hss_ih hSt_ih hSe_ih hgt_ih Base Γ ctx' θ hL hθ
+      hl₁ hl₂ hadm hpre hlev has hls hh hS₁ hS₂ hss hSl₁ hSl₂ hSs hSk hSt hSe hgl₁ hgl₂ hgs hgt
+      has_ih hss_ih hSt_ih hSe_ih hgt_ih Base Γ ctx' θ hL hθ
     have hθV := hθ.append (decl.varyingTelescope hqp.inst (ls₁.getFin hl₁) as₁)
     have hB := InstanceArgs.boundVarying_subst θ decl.varying as₁
     have hVt := TypeDeclaration.varyingTelescope_subst θ decl hqp.inst (ls₁.getFin hl₁) as₁
     have hss' := hss_ih hL hθ
     rw [Telescope.subst_subst₀_toSubst₀, ← InstanceArgs.varying_subst] at hss'
     rw [Term.corec_subst, Term.corec_subst]
-    refine .corec h hqp hl₁ hl₂ hadm hpre (has_ih hL hθ) hls hh
+    refine .corec h hqp hl₁ hl₂ hadm hpre (fun hn => (hlev hn).subst θ) (has_ih hL hθ) hls hh
       (States.get_subst θ hS₁) (States.get_subst θ hS₂) hss'
       ((States.length_subst θ Ss₁).trans hSl₁) ((States.length_subst θ Ss₂).trans hSl₂) ?_
       (fun j => by rw [States.sorts_subst, States.sorts_subst]; exact hSk j) ?_ ?_
@@ -960,8 +961,8 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
       rw [Telescope.subst_subst_of ho, Term.subst_subst_of (Subst.liftN_subst_of _ ho),
         States.subst_liftN_rename_weakenN, DestructorBranches.subst_liftN_rename_weakenN] at ih
       exact ih
-      exact fun hn => (Option.ne_none_iff_exists'.mp hn).elim fun _ hD =>
-        ((Term.isInst_of_blockName hD).substLevels _).subst _
+      exact Term.instancesAt_subst _ (Term.instancesAt_substLevels _
+        (Term.instancesAt_blockNest _ _))
   case eqTerm_iota =>
     intro sig k Δ ctx decl D T con qs ls ps as r ς χ Cs us κ i j C h hc hqp hl hadm u has ts hts
       hi hC hu rs hrs hCl hCs hCt hul hus Rs hRs hut hκ has_ih hts_ih hCt_ih hut_ih Base Γ ctx' θ
@@ -1050,25 +1051,29 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
       rw [Constructor.fieldsAt_subst, Term.subst_liftN_rename_weakenN, Term.atCtor_subst _ C₀] at ih
       exact ih
   case eqTerm_beta =>
-    intro sig k Δ ctx decl D T qs ls ps as r Ss gs h' i ps' S ss d p q ς ps₀ Ξ₀ Θ₀ B₀ ψ₀ g bs h hqp
-      hl hadm hpre has hh hS hss hi hd hg hbs hSl hSs hSt hgl hgs hgt has_ih hss_ih hbs_ih hSt_ih
-      hgt_ih Base Γ ctx' θ hL hθ
+    intro sig k Δ ctx decl D T qs ls ps as r Ss gs h' i ps' S ss d p q ς ps₀ Ξ₀ Θ₀ B₀ ψ₀ g bs w h
+      hqp hl hadm hpre hlev has hh hS hss hi hd hg hbs hSl hSs hSt hgl hgs hgt hres has_ih hss_ih
+      hbs_ih hSt_ih hgt_ih Base Γ ctx' θ hL hθ
     have hθV := hθ.append (decl.varyingTelescope hqp.inst (ls.getFin hl) as)
     have hB := InstanceArgs.boundVarying_subst θ decl.varying as
     have hVt := TypeDeclaration.varyingTelescope_subst θ decl hqp.inst (ls.getFin hl) as
     have hss' := hss_ih hL hθ
     rw [Telescope.subst_subst₀_toSubst₀, ← InstanceArgs.varying_subst] at hss'
-    rw [Term.obs_subst, Term.corec_subst, Term.observed_subst]
-    repeat rw [Term.instantiate_subst]
-    repeat rw [Args.subst_liftN_rename_weakenN]
+    have hr := hres.subst θ
+    repeat rw [Term.instantiate_subst] at hr
+    repeat rw [Args.subst_liftN_rename_weakenN] at hr
     rw [← InstanceArgs.varying_subst, Term.subst_subst_of
         (Subst.liftN_subst_of _ (hd.obsSubstOf_subst θ D qs ls ps as _)),
+      Term.corec_subst] at hr
+    rw [Term.obs_subst, Term.corec_subst, Term.instantiate_subst, Term.subst_subst_of
+        (Subst.liftN_subst_of _ (hd.obsSubstOf_subst θ D qs ls ps as _)),
       Term.corec_subst]
-    refine .beta h hqp hl hadm hpre (has_ih hL hθ) hh (States.get_subst θ hS)
+    refine .beta h hqp hl hadm hpre (fun hn => (hlev hn).subst θ) (has_ih hL hθ) hh
+      (States.get_subst θ hS)
       hss' hi hd (DestructorBranches.get_subst θ hg) ?_
       ((States.length_subst θ Ss).trans hSl) ?_ ?_
       ((DestructorBranches.length_subst θ gs).trans hgl)
-      ?_ ?_
+      ?_ ?_ hr
     all_goals try rw [← hB]
     all_goals try rw [← hVt]
     · rw [← Term.corec_subst,
@@ -1099,10 +1104,8 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
       rw [Telescope.subst_subst_of ho, Term.subst_subst_of (Subst.liftN_subst_of _ ho),
         States.subst_liftN_rename_weakenN, DestructorBranches.subst_liftN_rename_weakenN] at ih
       exact ih
-      exact fun hn => (Option.ne_none_iff_exists'.mp hn).elim fun _ hD =>
-        ((Term.isInst_of_blockName hD).substLevels _).subst _
-    · exact fun hn => (Option.ne_none_iff_exists'.mp hn).elim fun _ hD =>
-        (((Term.isInst_of_blockName hD).substLevels _).subst _).instantiate _
+      exact Term.instancesAt_subst _ (Term.instancesAt_substLevels _
+        (Term.instancesAt_blockNest _ _))
   case eqTerm_etaObs =>
     intro sig k Δ ctx decl D T qs ls ps as t u h hqp hl hadm hr has ht hu hobs has_ih ht_ih hu_ih
       hobs_ih Base Γ ctx' θ hL hθ

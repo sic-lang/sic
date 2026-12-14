@@ -2,6 +2,7 @@ module
 
 public import Sic.Core.Coinduction
 public import Sic.Core.Results
+public import Sic.Core.Resumption
 public import Sic.Core.Substitution.Closed
 public import Sic.Core.Substitution.Levels
 
@@ -646,6 +647,9 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
   The branch of a destructor is a term of its result over the variables of the state of its type and
   those of its telescope, at the observations by the destructors before it of the corecursor of its
   type from these variables.
+  The type of positions needs the prelude when a destructor is recursive or nested, and the states
+  pack below the level of the block when a destructor is nested, so that the type that it nests
+  through holds their positions.
   The positions `h'` of the type of the corecursor in the block, `j` of a type and `i` of a case
   give the states and the branches, as the order of the declaration does.
   RFC: `\mathsf{corec}` -/
@@ -658,10 +662,9 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
       (h : sig.HasCodataType D decl T)
       (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls.length = decl.levels)
       (hadm : decl.constraint hqp.inst)
-      (hpre : (∃ (j : Nat) (T' : CodataType decl.sorts decl.grades decl.levels decl.scope)
-        (i : Nat) (D' : Name),
-        decl.codataTypes[j]? = some T' ∧
-        (T'.body hqp.inst).recursionAt decl.names i = some D') → sig.HasPrelude)
+      (hpre : decl.HasPositions hqp.inst → sig.HasPrelude)
+      (hlev : decl.HasNested hqp.inst →
+        Ss.LevelsLe ((decl.sort hqp.inst).substLevels (ls.getFin hl)).level)
       (has : HasInstanceArgs sig ctx as
         ((decl.params hqp.inst).substLevels (ls.getFin hl)))
       (hh : decl.codataTypes[h']? = some T)
@@ -974,10 +977,9 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
       (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl₁ : ls₁.length = decl.levels)
       (hl₂ : ls₂.length = decl.levels)
       (hadm : decl.constraint hqp.inst)
-      (hpre : (∃ (j : Nat) (T' : CodataType decl.sorts decl.grades decl.levels decl.scope)
-        (i : Nat) (D' : Name),
-        decl.codataTypes[j]? = some T' ∧
-        (T'.body hqp.inst).recursionAt decl.names i = some D') → sig.HasPrelude)
+      (hpre : decl.HasPositions hqp.inst → sig.HasPrelude)
+      (hlev : decl.HasNested hqp.inst →
+        Ss₁.LevelsLe ((decl.sort hqp.inst).substLevels (ls₁.getFin hl₁)).level)
       (has : EqInstanceArgs sig ctx as₁ as₂
         ((decl.params hqp.inst).substLevels (ls₁.getFin hl₁)))
       (hls : ∀ i, ls₁.getFin hl₁ i ≈ ls₂.getFin hl₂ i)
@@ -1190,13 +1192,12 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
       {B₀ : Term decl.levels (Ξ₀.extend ps₀.length)}
       {ψ₀ : ResultOwnership Grade ps₀.length}
         {g : Term k (((Γ.extend decl.varyingParams.length).extend ps'.length).extend ps₀.length)}
-      {bs : Args k Γ ps₀} (h : sig.HasCodataType D decl T)
+      {bs : Args k Γ ps₀} {w : Term k Γ} (h : sig.HasCodataType D decl T)
       (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls.length = decl.levels)
       (hadm : decl.constraint hqp.inst)
-      (hpre : (∃ (j : Nat) (T' : CodataType decl.sorts decl.grades decl.levels decl.scope)
-        (i : Nat) (D' : Name),
-        decl.codataTypes[j]? = some T' ∧
-        (T'.body hqp.inst).recursionAt decl.names i = some D') → sig.HasPrelude)
+      (hpre : decl.HasPositions hqp.inst → sig.HasPrelude)
+      (hlev : decl.HasNested hqp.inst →
+        Ss.LevelsLe ((decl.sort hqp.inst).substLevels (ls.getFin hl)).level)
       (has : HasInstanceArgs sig ctx as
         ((decl.params hqp.inst).substLevels (ls.getFin hl)))
       (hh : decl.codataTypes[h']? = some T)
@@ -1249,17 +1250,17 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
               (hd.obsSubstOf T'.name qs ls ps
                 ((as.boundVarying decl.varying).rename (Ren.weakenN ps''.length))
                 (Term.corecAt r T'.name qs ls ps (as.boundVarying decl.varying)
-              (Ss.rename (Ren.weakenN _)) (gs.rename (Ren.weakenN _)) ps'')))))) :
-      EqTerm sig ctx (.obs D qs ls ps as (.corec r D qs ls ps as ss.terms Ss gs) d bs.terms)
-        (Term.observed decl.names (B₀.blockName decl.names) r qs ls ps
-          (((B₀.substLevels (ls.getFin hl)).subst
-            (Subst.liftN _ (hd.obsSubstOf D qs ls ps as
-              (Term.corec r D qs ls ps as ss.terms Ss gs)))).instantiate bs) Ss gs
-          ((decl.sort hqp.inst).substLevels (ls.getFin hl))
-          (ψ₀.constant.getD .unrestrictedUnrestricted)
-          (((g.instantiate
-            ((bs.rename (Ren.weakenN _)).rename (Ren.weakenN ps'.length))).instantiate
-            (ss.rename (Ren.weakenN _))).instantiate (as.varying decl.varying)))
+              (Ss.rename (Ren.weakenN _)) (gs.rename (Ren.weakenN _)) ps''))))))
+      (hw : Term.Resumed sig decl.names r qs ls ps
+        ((decl.sort hqp.inst).substLevels (ls.getFin hl))
+        (ψ₀.constant.getD .unrestrictedUnrestricted) Ss gs (B₀.blockNest decl.names)
+        (((B₀.substLevels (ls.getFin hl)).subst
+          (Subst.liftN _ (hd.obsSubstOf D qs ls ps as
+            (Term.corec r D qs ls ps as ss.terms Ss gs)))).instantiate bs)
+        (((g.instantiate
+          ((bs.rename (Ren.weakenN _)).rename (Ren.weakenN ps'.length))).instantiate
+          (ss.rename (Ren.weakenN _))).instantiate (as.varying decl.varying)) w) :
+      EqTerm sig ctx (.obs D qs ls ps as (.corec r D qs ls ps as ss.terms Ss gs) d bs.terms) w
         (((B₀.substLevels (ls.getFin hl)).subst
           (Subst.liftN _ (hd.obsSubstOf D qs ls ps as
             (Term.corec r D qs ls ps as ss.terms Ss gs)))).instantiate bs)

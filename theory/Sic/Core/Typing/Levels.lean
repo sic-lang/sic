@@ -3,6 +3,7 @@ module
 public import Sic.Core.Typing
 import Sic.Core.Coinduction.Substitution
 import Sic.Core.Results.Substitution
+import Sic.Core.Resumption.Substitution
 import Sic.Core.Typing.Induction
 
 /-!
@@ -463,16 +464,16 @@ theorem stableUnderLevels : StableUnderLevels := by
       Term.substLevels_substLevels_getFin, Term.obs_substLevels]
     exact .obs h hqp _ hadm hd has' (ht_ih ls') hbs'
   case hasType_corec =>
-    intro sig k Γ ctx decl D T qs ls ps as r Ss gs h' ps' S ss h hqp hl hadm hpre has hh hS hss
-      hSl hSs hSt hgl hgs hgt has_ih hss_ih hSt_ih hgt_ih k' ls'
+    intro sig k Γ ctx decl D T qs ls ps as r Ss gs h' ps' S ss h hqp hl hadm hpre hlev has hh hS
+      hss hSl hSs hSt hgl hgs hgt has_ih hss_ih hSt_ih hgt_ih k' ls'
     have has' := (has_ih ls').substLevels_getFin hl
     have hB := InstanceArgs.boundVarying_substLevels ls' decl.varying as
     have hV := Context.substLevels_append_varyingTelescope ls' ctx decl hqp.inst hl as
     have hss' := hss_ih ls'
     rw [Telescope.substLevels_subst₀_toSubst₀, ← InstanceArgs.varying_substLevels] at hss'
     rw [Term.corec_substLevels]
-    refine .corec h hqp _ hadm hpre has' hh (States.get_substLevels_of ls' hS)
-      hss' ((States.length_substLevels ls' Ss).trans hSl) ?_ ?_
+    refine .corec h hqp _ hadm hpre (fun hn => (hlev hn).substLevels_getFin ls') has' hh
+      (States.get_substLevels_of ls' hS) hss' ((States.length_substLevels ls' Ss).trans hSl) ?_ ?_
       ((DestructorBranches.length_substLevels ls' gs).trans hgl) ?_ ?_
     all_goals try rw [← hB]
     all_goals try rw [← hV]
@@ -649,16 +650,16 @@ theorem stableUnderLevels : StableUnderLevels := by
       hbs'
   case eqTerm_corec =>
     intro sig k Γ ctx decl D T qs ls₁ ls₂ ps as₁ as₂ r Ss₁ Ss₂ gs₁ gs₂ h' ps' S₁ S₂ ss₁ ss₂ h hqp
-      hl₁
-      hl₂ hadm hpre has hls hh hS₁ hS₂ hss hSl₁ hSl₂ hSs hSk hSt hSe hgl₁ hgl₂ hgs hgt has_ih
-      hss_ih hSt_ih hSe_ih hgt_ih k' ls'
+      hl₁ hl₂ hadm hpre hlev has hls hh hS₁ hS₂ hss hSl₁ hSl₂ hSs hSk hSt hSe hgl₁ hgl₂ hgs hgt
+      has_ih hss_ih hSt_ih hSe_ih hgt_ih k' ls'
     have has' := (has_ih ls').substLevels_getFin hl₁
     have hB := InstanceArgs.boundVarying_substLevels ls' decl.varying as₁
     have hV := Context.substLevels_append_varyingTelescope ls' ctx decl hqp.inst hl₁ as₁
     have hss' := hss_ih ls'
     rw [Telescope.substLevels_subst₀_toSubst₀, ← InstanceArgs.varying_substLevels] at hss'
     rw [Term.corec_substLevels, Term.corec_substLevels]
-    refine .corec h hqp _ _ hadm hpre has' (Level.getFin_map_subst_equal ls' hls) hh
+    refine .corec h hqp _ _ hadm hpre (fun hn => (hlev hn).substLevels_getFin ls') has'
+      (Level.getFin_map_subst_equal ls' hls) hh
       (States.get_substLevels_of ls' hS₁) (States.get_substLevels_of ls' hS₂) hss'
       ((States.length_substLevels ls' Ss₁).trans hSl₁)
       ((States.length_substLevels ls' Ss₂).trans hSl₂) ?_
@@ -810,9 +811,9 @@ theorem stableUnderLevels : StableUnderLevels := by
         Term.atCtor_substLevels ls' C₀, ← Level.getFin_map_subst ls' ls hl] at ih
       exact ih
   case eqTerm_beta =>
-    intro sig k Γ ctx decl D T qs ls ps as r Ss gs h' i ps' S ss d p q ς ps₀ Ξ₀ Θ₀ B₀ ψ₀ g bs h hqp
-      hl hadm hpre has hh hS hss hi hd hg hbs hSl hSs hSt hgl hgs hgt has_ih hss_ih hbs_ih hSt_ih
-      hgt_ih k' ls'
+    intro sig k Γ ctx decl D T qs ls ps as r Ss gs h' i ps' S ss d p q ς ps₀ Ξ₀ Θ₀ B₀ ψ₀ g bs w h
+      hqp hl hadm hpre hlev has hh hS hss hi hd hg hbs hSl hSs hSt hgl hgs hgt hres has_ih hss_ih
+      hbs_ih hSt_ih hgt_ih k' ls'
     have has' := (has_ih ls').substLevels_getFin hl
     have ho₀ {a : Scope.Entry} (x : Var Ξ₀ a) :=
       hd.obsSubstOf_substLevels ls' D qs ls ps as
@@ -824,17 +825,20 @@ theorem stableUnderLevels : StableUnderLevels := by
     have hV := Context.substLevels_append_varyingTelescope ls' ctx decl hqp.inst hl as
     have hss' := hss_ih ls'
     rw [Telescope.substLevels_subst₀_toSubst₀, ← InstanceArgs.varying_substLevels] at hss'
-    rw [Term.obs_substLevels, Term.observed_substLevels]
-    repeat rw [Term.substLevels_instantiate]
-    repeat rw [Args.substLevels_rename]
+    have hr := hres.substLevels ls'
+    repeat rw [Term.substLevels_instantiate] at hr
+    repeat rw [Args.substLevels_rename] at hr
     rw [← InstanceArgs.varying_substLevels,
       Term.substLevels_subst_of (Subst.liftN_substLevels_of _ ho₀),
       Term.substLevels_substLevels_getFin, Universe.substLevels_substLevels_getFin,
-      Term.corec_substLevels]
-    refine .beta h hqp _ hadm hpre has' hh (States.get_substLevels_of ls' hS)
-      hss' hi hd (DestructorBranches.get_substLevels_of ls' hg) hbs'
-      ((States.length_substLevels ls' Ss).trans hSl) ?_ ?_
-      ((DestructorBranches.length_substLevels ls' gs).trans hgl) ?_ ?_
+      Term.corec_substLevels] at hr
+    rw [Term.obs_substLevels, Term.substLevels_instantiate,
+      Term.substLevels_subst_of (Subst.liftN_substLevels_of _ ho₀),
+      Term.substLevels_substLevels_getFin, Term.corec_substLevels]
+    refine .beta h hqp _ hadm hpre (fun hn => (hlev hn).substLevels_getFin ls') has' hh
+      (States.get_substLevels_of ls' hS) hss' hi hd (DestructorBranches.get_substLevels_of ls' hg)
+      hbs' ((States.length_substLevels ls' Ss).trans hSl) ?_ ?_
+      ((DestructorBranches.length_substLevels ls' gs).trans hgl) ?_ ?_ hr
     all_goals try rw [← hB]
     all_goals try rw [← hV]
     · intro j T' hj
