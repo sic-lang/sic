@@ -110,8 +110,7 @@ theorem RunNestRel.of_runsAs (hd : sig.Distinct) {n : Nat} {τ : Nest RunNestLea
   | direct =>
     cases hτ with
     | direct hY => exact (hY _ H t b).2 hr
-  | codata => exact hsort ⟨_, rfl⟩
-  | codataProp => exact hsort ⟨_, rfl⟩
+  | codata | codataProp | data | dataProp => exact hsort ⟨_, rfl⟩
 
 theorem RunTelRel.of_runsAsArgs (hd : sig.Distinct) {n : Nat} {H : Heap} :
     {ps : List Parameter} → {Θ : Telescope 0 [] ps} → {S : RunFieldsRel} →
@@ -172,8 +171,7 @@ theorem RunNestRel.runsAs {n : Nat} {τ : Nest RunNestLeaf} {A t : Term 0 []} {R
   | direct =>
     cases hτ with
     | direct hY => exact (hY _ H t b).1 hr
-  | codata => exact hsort ⟨_, rfl⟩
-  | codataProp => exact hsort ⟨_, rfl⟩
+  | codata | codataProp | data | dataProp => exact hsort ⟨_, rfl⟩
 
 theorem RunsAsArgs.of_runTelRel {n : Nat} {H : Heap} :
     {ps : List Parameter} → {Θ : Telescope 0 [] ps} → {S : RunFieldsRel} →

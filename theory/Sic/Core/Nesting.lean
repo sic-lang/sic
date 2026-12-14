@@ -365,6 +365,25 @@ def Telescope.nestAt {Γ : Scope} {ps : List Parameter} (names : List Name)
     (Θ : Telescope k Γ ps) : Nat → Nest Name :=
   fun i => ((Θ.nest names)[i]?).getD .plain
 
+/-- What the positions of the types named `names` of a block hold: at the type named `D`, the object
+`f D`. -/
+def Nest.marks (names : List Name) (f : Name → α) : Name → Option α :=
+  fun D => if D ∈ names then some (f D) else none
+
+/-- The nesting of the type of each entry of a telescope, in order, where `mark` gives the types of
+the block what their positions hold and `Λ` the nestings of the variables of its scope; the entries
+bind variables without position. -/
+def Telescope.nestIn {Γ : Scope} (mark : Name → Option α) :
+    Nesting α Γ → {ps : List Parameter} → Telescope k Γ ps → List (Nest α)
+  | _, [], .nil => []
+  | Λ, _ :: _, .cons _ _ A Θ => A.nest mark Λ :: Θ.nestIn mark (Nesting.lift Λ)
+
+/-- The nesting of the type of the entry at each position of the telescope `Θ`, where `mark` and `Λ`
+are as for `Telescope.nestIn`, the first entry at `0`, and no position after its entries. -/
+def Telescope.nestInAt {Γ : Scope} {ps : List Parameter} (mark : Name → Option α)
+    (Λ : Nesting α Γ) (Θ : Telescope k Γ ps) : Nat → Nest α :=
+  fun i => ((Θ.nestIn mark Λ)[i]?).getD .plain
+
 theorem Telescope.length_nest {Γ : Scope} (names : List Name) :
     {ps : List Parameter} → (Θ : Telescope k Γ ps) → (Θ.nest names).length = ps.length
   | [], .nil => rfl

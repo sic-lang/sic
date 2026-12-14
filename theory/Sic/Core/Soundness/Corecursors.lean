@@ -194,7 +194,16 @@ theorem NestRel.congr_computes_inst (hd : sig.Distinct) {n : Nat} {s q : Quality
     · exact absurd (hs.symm.trans h) (by decide)
     · exact absurd (h.symm.trans (hq.trans hκ)) (by decide)
     · simp only [TermRel.computed, ha, hb]
-  | codataProp => exact .rfl
+  | codataProp | dataProp => exact .rfl
+  | data h' hqp hl hA' _ hs hκ =>
+    subst hA'
+    obtain ⟨k, hk⟩ := hA _ (Whnf.inst ..).computes
+    have hq := (Term.IsTypeOfSort.unique hd hk
+      (.inst h'.1 (h'.2.2 ▸ TypeDeclaration.name_mem_names h'.2.1) hqp hl rfl)).1
+    rcases h with h | h | ⟨ha, hb⟩
+    · exact absurd (hs.symm.trans h) (by decide)
+    · exact absurd (h.symm.trans (hq.trans hκ)) (by decide)
+    · simp only [TermRel.computed, ha, hb]
 
 /-- A relation given at the instances of a block whose terms, at the instances that the relation
 `E` relates, are those that `FieldRel` gives the first instance, at the names of the block, and the

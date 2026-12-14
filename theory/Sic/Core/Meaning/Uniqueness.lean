@@ -98,7 +98,7 @@ theorem levelRel_nest_agree {sig : Signature} {ι : Interpretation} {n : Nat} {s
       ∀ t u, Y A t u ↔ F' t u) τ)
     (h' : NestRel sig ι n (fun m _ => levelRel sig ι m) s' .plain A F') :
     ∀ t u, F t u ↔ F' t u :=
-  NestRel.agree hd (levelRel_isPer_lt hd _) h hτ _ _ h'
+  NestRel.agree hd (levelRel_isPer_lt hd _) h (.plain hτ) _ _ h'
 
 theorem levelRel_run_unique {sig : Signature} {ι : Interpretation} {P : Program}
     (hd : sig.Distinct) (n : Nat) : RunLevelRel.Unique ((levelRel sig ι n).run P) :=
@@ -130,7 +130,7 @@ theorem levelRel_runNest_agree_nest {sig : Signature} {ι : Interpretation} {P :
       ∀ H t a, Y A H t a ↔ R' H t a) τ)
     (h' : RunNestRel sig ι P n (fun m _ => levelRel sig ι m) .plain A R') :
     ∀ H t a, R' H t a → R H t a :=
-  RunNestRel.of_plain hd (levelRel_isPer_lt hd _) (levelRel_run_unique_lt hd _) h hτ _ h'
+  RunNestRel.of_plain hd (levelRel_isPer_lt hd _) (levelRel_run_unique_lt hd _) h (.plain hτ) _ h'
 
 /-- The agreement of the graph of run time with `rt(U_n)[λ]`, on the terms that the equality relates
 to themselves.
@@ -145,7 +145,8 @@ theorem levelRel_runNest_agree_plain {sig : Signature} {ι : Interpretation} {P 
     (h' : RunNestRel sig ι P n (fun m _ => levelRel sig ι m) .plain A R')
     (hE : NestRel sig ι n (fun m _ => levelRel sig ι m) s .plain A E) :
     ∀ H t a, E t t → R H t a → R' H t a :=
-  RunNestRel.to_plain hd (levelRel_isPer_lt hd _) (levelRel_run_unique_lt hd _) h hτ _ h' _ _ hE
+  RunNestRel.to_plain hd (levelRel_isPer_lt hd _) (levelRel_run_unique_lt hd _) h (.plain hτ) _ h'
+    _ _ hE
 
 /-- The uniqueness of `®(v)`.
 RFC: `\mathsf{unique}_\circledR`

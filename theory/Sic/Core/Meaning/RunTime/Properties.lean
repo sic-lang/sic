@@ -74,6 +74,25 @@ theorem RunFieldsRel.cons_congr {F F' : RunRel} {G G' : Term 0 [] → RunFieldsR
         have h₁' := (hF t a).2 h₁
         ⟨h₁', (hG t a h₁' ts as).2 h₂⟩⟩
 
+theorem RunFieldsRel.cons_mono {F F' : RunRel} {G G' : Term 0 [] → RunFieldsRel} {H H' : Heap}
+    (hF : ∀ t a, F H t a → F' H' t a)
+    (hG : ∀ t a, F H t a → ∀ ts as, G t H ts as → G' t H' ts as) :
+    ∀ ts as, RunFieldsRel.cons F G H ts as → RunFieldsRel.cons F' G' H' ts as
+  | .cons t ts, a :: as, ⟨h₁, h₂⟩ => ⟨hF t a h₁, hG t a h₁ ts as h₂⟩
+
+/-- The relation of run time of the terms of the fields of a telescope is contained in a second one
+on the terms that an equality of the fields relates to themselves, when the relations of the first
+field and of the rest are so contained. -/
+theorem RunFieldsRel.cons_meet {F F' : RunRel} {G G' : Term 0 [] → RunFieldsRel} {FE : TermRel}
+    {GE : Term 0 [] → FieldsRel} {H : Heap}
+    (hF : ∀ t a, FE t t → F H t a → F' H t a)
+    (hG : ∀ t a, FE t t → F H t a → ∀ ts as, GE t ts ts → G t H ts as → G' t H ts as) :
+    ∀ ts as, FieldsRel.cons FE GE ts ts → RunFieldsRel.cons F G H ts as →
+      RunFieldsRel.cons F' G' H ts as
+  | .nil, _ => fun _ => id
+  | .cons _ _, [] => fun _ => id
+  | .cons t ts, a :: as => fun ⟨e₁, e₂⟩ ⟨h₁, h₂⟩ => ⟨hF t a e₁ h₁, hG t a e₁ h₁ ts as e₂ h₂⟩
+
 theorem DataType.runCtorRel_congr {j g k : Nat} {Δ : Scope} {sig : Signature} {I : Instance j g}
     {D : Name}
     {T : DataType j g k Δ} {S S' : Constructor j g k Δ → RunFieldsRel}
@@ -160,6 +179,73 @@ theorem DataType.runBlockRel_fold {j g k : Nat} {Δ : Scope} {sig : Signature} {
       (fun c => J (Family.lfp E (DataType.runBlockStep sig I Ts J)) c A) H v a) :
     DataType.runBlockRel sig I Ts E J T.name A H v a :=
   Family.lfp_closed hm T.name A hA (H, v, a) ⟨T, hT, rfl, h⟩
+
+/-- `(®_μ)` given by a datum is contained in the one that a second datum gives, at an instance of
+the support of the second one, when the relations of the fields are so contained at an instance of
+both supports for families so contained. -/
+theorem DataType.runBlockRel_mono_of {j g k : Nat} {Δ : Scope} {sig : Signature}
+    {I : Instance j g} {Ts : List (DataType j g k Δ)} {E₁ E₂ : IndexRel (Term 0 [])}
+    {J₁ J₂ : RunBlockFamily → Constructor j g k Δ → Term 0 [] → RunFieldsRel}
+    (hE₁ : ∀ D, IsPer (E₁ D)) (hE₂ : ∀ D, IsPer (E₂ D))
+    (hb₁ : ∀ X : RunBlockFamily, X.Respects E₁ → ∀ T ∈ Ts, ∀ c ∈ T.constructors,
+      ∀ A A', E₁ T.name A A' → ∀ H ts as, J₁ X c A H ts as ↔ J₁ X c A' H ts as)
+    (hm₂ : Family.Mono E₂ (DataType.runBlockStep sig I Ts J₂))
+    (hJ : ∀ X Y : RunBlockFamily, X.Respects E₁ → Y.Respects E₂ → (∀ D b x, X D b x → Y D b x) →
+      ∀ T ∈ Ts, ∀ c ∈ T.constructors, ∀ A, E₁ T.name A A → E₂ T.name A A → ∀ H ts as,
+        J₁ X c A H ts as → J₂ Y c A H ts as)
+    {D : Name} {A : Term 0 []} (h₂ : E₂ D A A) {H : Heap} {v : Term 0 []} {a : Nat}
+    (h : DataType.runBlockRel sig I Ts E₁ J₁ D A H v a) :
+    DataType.runBlockRel sig I Ts E₂ J₂ D A H v a :=
+  Family.lfp_rel (F₁ := DataType.runBlockStep sig I Ts J₁)
+    (F₂ := DataType.runBlockStep sig I Ts J₂) (fun x x' => x' = x) hE₁ hE₂
+    (fun X hX _ _ _ hA => DataType.runBlockStep_congr fun T hT hD c hc =>
+      hb₁ X hX T hT c hc _ _ (hD ▸ hA))
+    hm₂
+    (fun X Y hX hY hXY _ A hA₁ hA₂ _ _ ⟨T, hT, hD, c, hc, i, ts, as, hv, hi, ha, hs⟩ hx => by
+      subst hx
+      exact ⟨T, hT, hD, c, hc, i, ts, as, hv, hi, ha, hJ X Y hX hY
+        (fun D b x h => hXY D b x x h rfl) T hT c hc A (hD ▸ hA₁) (hD ▸ hA₂) _ ts as hs⟩)
+    h₂ h rfl
+
+/-- `(®_μ)` given by a datum is contained in the one that a third datum gives, at an instance of the
+support of the third one, on the terms that `(eq_μ)` given by a second datum relates to themselves,
+when the relations of the fields are so contained at an instance of the three supports for families
+so contained. -/
+theorem DataType.runBlockRel_meet_of {j g k : Nat} {Δ : Scope} {sig : Signature}
+    {I : Instance j g} {Ts : List (DataType j g k Δ)} {E₁ E₂ E₃ : IndexRel (Term 0 [])}
+    {J₁ J₃ : RunBlockFamily → Constructor j g k Δ → Term 0 [] → RunFieldsRel}
+    {G : BlockFamily → Constructor j g k Δ → Term 0 [] → FieldsRel}
+    (hE₁ : ∀ D, IsPer (E₁ D)) (hE₂ : ∀ D, IsPer (E₂ D)) (hE₃ : ∀ D, IsPer (E₃ D))
+    (hb₁ : ∀ X : RunBlockFamily, X.Respects E₁ → ∀ T ∈ Ts, ∀ c ∈ T.constructors,
+      ∀ A A', E₁ T.name A A' → ∀ H ts as, J₁ X c A H ts as ↔ J₁ X c A' H ts as)
+    (hm₂ : Family.Mono E₂ (DataType.blockStep Ts G))
+    (hb₂ : Family.Bisim E₂ (DataType.blockStep Ts G))
+    (hm₃ : Family.Mono E₃ (DataType.runBlockStep sig I Ts J₃))
+    (hn : (Ts.map (·.name)).Nodup) (hc : ∀ T ∈ Ts, (T.constructors.map (·.name)).Nodup)
+    (hJ : ∀ (X : RunBlockFamily) (Y : BlockFamily) (Z : RunBlockFamily), X.Respects E₁ →
+      Y.Respects E₂ → Z.Respects E₃ →
+      (∀ D b H v a, X D b (H, v, a) → Y D b (v, v) → Z D b (H, v, a)) →
+      ∀ T ∈ Ts, ∀ c ∈ T.constructors, ∀ A, E₁ T.name A A → E₂ T.name A A → E₃ T.name A A →
+        ∀ H ts as, J₁ X c A H ts as → G Y c A ts ts → J₃ Z c A H ts as)
+    {D : Name} {A : Term 0 []} (h₃ : E₃ D A A) {H : Heap} {v : Term 0 []} {a : Nat}
+    (h : DataType.runBlockRel sig I Ts E₁ J₁ D A H v a) (h' : DataType.blockRel Ts E₂ G D A v v) :
+    DataType.runBlockRel sig I Ts E₃ J₃ D A H v a :=
+  Family.lfp_meet (F₁ := DataType.runBlockStep sig I Ts J₁) (F₂ := DataType.blockStep Ts G)
+    (F₃ := DataType.runBlockStep sig I Ts J₃) (fun x y => y = (x.2.1, x.2.1)) hE₁ hE₂ hE₃
+    (fun X hX _ _ _ hA => DataType.runBlockStep_congr fun T hT hD c hc =>
+      hb₁ X hX T hT c hc _ _ (hD ▸ hA))
+    hm₂ hb₂ hm₃
+    (fun X Y Z hX hY hZ hXYZ _ A hA₁ hA₂ hA₃ x y ⟨T, hT, hD, c, hcm, i, ts, as, hv, hi, ha, hs⟩
+        ⟨T', hT', hD', c', hcm', ts', us', hv', hw', hs'⟩ hxy => by
+      subst hxy
+      cases List.eq_of_nodup_map hn hT' hT (hD'.trans hD.symm)
+      obtain ⟨-, hcn, rfl⟩ := hv.inj hv'
+      obtain ⟨-, -, rfl⟩ := hv.inj hw'
+      cases List.eq_of_nodup_map (hc T hT) hcm hcm' hcn
+      exact ⟨T, hT, hD, c, hcm, i, ts, as, hv, hi, ha, hJ X Y Z hX hY hZ
+        (fun D b H v a hx hy => hXYZ D b (H, v, a) (v, v) hx hy rfl) T hT c hcm A (hD ▸ hA₁)
+        (hD ▸ hA₂) (hD ▸ hA₃) _ ts as hs hs'⟩)
+    h₃ h h' rfl
 
 theorem runCorecRel_mono {D : Name} {S S' : RunObsRel} {H H' : Heap}
     (h : ∀ o a, S H o a → S' H' o a) {v : Term 0 []} {a : Nat} :
@@ -256,6 +342,18 @@ theorem RunBlockFamily.leaf_iff {sig : Signature} {ι : Interpretation}
     X.leaf sig ι D A H t a ↔ RunRel.computed sig ι (fun H v a => X D A (H, v, a)) H t a :=
   ⟨fun h => h A (Term.LevelEquiv.refl A), fun h B hB =>
     (RunRel.computed_congr (fun H v a => hX D A B (hr D A B hB hA) (H, v, a)) H t a).1 h⟩
+
+theorem RunAbstractionRel.mono {P : Program} {ps : List Parameter} {i : Nat}
+    {ψ : ResultOwnership Grade ps.length} {ς : Grade}
+    {SΘ SΘ' : RunFieldsRel} {F F' : Terms 0 [] → RunRel}
+    (hS : ∀ H ts bs, SΘ' H ts bs → SΘ H ts bs)
+    (hF : ∀ H (ts : Args 0 [] ps) bs, SΘ' H ts.terms bs →
+      ∀ H' t w, F ts.terms H' t w → F' ts.terms H' t w)
+    {f : Term 0 (Scope.extend [] ps.length)} {H : Heap} {a : Nat} :
+    RunAbstractionRel P i ψ ς SΘ F f H a → RunAbstractionRel P i ψ ς SΘ' F' f H a :=
+  fun h H' hH ts bs hts ϖ =>
+    have ⟨w, H'', R, he, hr⟩ := h H' hH ts bs (hS H' ts.terms bs hts) ϖ
+    ⟨w, H'', R, he, hF H' ts bs hts H'' _ w hr⟩
 
 theorem RunAbstractionRel.congr {P : Program} {ps : List Parameter} {i : Nat}
     {ψ : ResultOwnership Grade ps.length} {ς : Grade}
@@ -554,6 +652,9 @@ theorem RunNestRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {
     cases hτ with
     | inst hνs =>
       cases h' with
+      | data h' _ _ hA' | dataProp h' _ _ hA' =>
+        subst hA
+        exact (hd.inst_data_codata h' h hA'.symm).elim
       | codata h' _ _ hA' _ _ _ _ _ hS' =>
         subst hA
         obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hA'
@@ -568,11 +669,42 @@ theorem RunNestRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {
     cases hτ with
     | inst hνs =>
       cases h' with
+      | data h' _ _ hA' | dataProp h' _ _ hA' =>
+        subst hA
+        exact (hd.inst_data_codata h' h hA'.symm).elim
       | codata h' _ _ hA' _ hκ' =>
         subst hA
         obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hA'
         exact nomatch hκ.symm.trans hκ'
       | codataProp => exact fun _ _ _ => .rfl
+  | .data h _ hl hA _ hκ _ E hE hA₀ S hS _ hb hm, _, _, h', hτ => by
+    cases hτ with
+    | inst hνs =>
+      subst hA
+      cases h' with
+      | codata h' _ _ hA' | codataProp h' _ _ hA' => exact (hd.inst_data_codata h h' hA').elim
+      | dataProp h' _ _ hA' _ hκ' =>
+        obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.dataInst_unique h h' hA'
+        exact nomatch hκ.symm.trans hκ'
+      | data h' _ _ hA' _ _ _ E' hE' hA₀' S' hS' _ hb' hm' =>
+        obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hA'
+        exact RunRel.computed_congr (DataType.runBlockRel_iff hE.isPer hE'.isPer hm hm' hb hb'
+          (fun X hX hX' T hT c hc A hA₁ hA₂ H ts as => by
+            obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hA₁
+            exact RunTelRel.congr hd ihm ih (hS X hX T hT c hc ls' hl' as' hA₁) _ _
+              (hS' X hX' T hT c hc ls' hl' as' hA₂)
+              (Telescope.nestInAt_rel₃ (Nest.marks_rel₃ _ fun _ _ _ _ _ => .rfl)
+                (Nesting.ofArgs_rel₃ hνs) _) H ts as) hA₀ hA₀')
+  | .dataProp h _ _ hA _ hκ _, _, _, h', hτ => by
+    cases hτ with
+    | inst hνs =>
+      subst hA
+      cases h' with
+      | codata h' _ _ hA' | codataProp h' _ _ hA' => exact (hd.inst_data_codata h h' hA').elim
+      | data h' _ _ hA' _ hκ' =>
+        obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.dataInst_unique h h' hA'
+        exact nomatch hκ.symm.trans hκ'
+      | dataProp => exact fun _ _ _ => .rfl
 termination_by structural h _ _ _ _ => h
 
 theorem RunNestDesRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}

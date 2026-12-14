@@ -21,16 +21,19 @@ import Sic.Core.Syntax.Signature
 /-!
 # Run Time of the Maps
 
-This module states the relation of run time of the value that the erasure of a corecursor allocates
-for a result whose type is an instance of a codata type that has a map: the value wraps the address
-of the term of the branch, and resumes the positions of each observation of the term.
+This module relates at run time the value that the erasure of a corecursor allocates for a result
+whose type is an instance of a codata type that has a map.
+The value wraps the address of the term of the branch, and an observation of the value resumes the
+positions of the observation of this term.
 
 The term of the branch is an instance of a codata type none of whose destructors is recursive or
-nested, whose relation of run time gives its observations at the observations of the term itself,
-which the types of the resumptions read, since the relation of the destructors after a destructor
-is the same at equal abstractions.
+nested.
+Its relation of run time gives its observations at the observations of the term itself, which the
+types of the resumptions read.
+The relation reads them there because it is the same at equal abstractions for the destructors
+after a destructor.
 
-ADE have no codata types.
+ADE have no codata types, so that this module has no counterpart in them.
 -/
 
 @[expose] public section
@@ -530,6 +533,14 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
       obtain ⟨ls₁, as₁, rfl, hls₁, -⟩ := hAA.symm.inst_inv_right
       obtain ⟨dsr, rfl, -⟩ := hag.inst_inv hd h hqp (hls₁.length_eq.trans hl)
       exact ⟨_, _, .nested, List.prefix_append _ _, fun _ _ => trivial⟩
+  | .data h _ _ hA .., _, hν, hP, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _
+  | .dataProp h _ _ hA .., _, hν, hP, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => by
+    cases hν with
+    | inst _ =>
+      rw [hA] at hP
+      generalize hA' : Term.inst _ _ _ _ _ = A at hP
+      cases hP with
+      | codata h' => exact (hd.inst_data_codata h h' hA').elim
 termination_by structural h => h
 
 /-- The relation of run time `S` of the destructors `d̄` at the nestings `ν` of their scope, whose

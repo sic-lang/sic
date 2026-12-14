@@ -137,6 +137,14 @@ theorem NestRel.skeletonRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
               (List.mem_of_getElem? hpos.getElem?_index)
             exact ⟨SΘ, fun _ _ _ _ => False, i, hi, skeleton_telRel hd hl hpos hΘ,
               fun h0 => (h0 rfl).elim, fun ts hts => skeleton_nested hd hl hpos (hN ts hts _)⟩
+  | .data h _ _ hA .., _, _, hν, hP, _, _, _, _
+  | .dataProp h _ _ hA .., _, _, hν, hP, _, _, _, _ => by
+    cases hν with
+    | inst _ =>
+      rw [hA] at hP
+      generalize hA' : Term.inst _ _ _ _ _ = A at hP
+      cases hP with
+      | codata h' => exact (hd.inst_data_codata h h' hA').elim
 termination_by structural h _ _ _ _ _ _ _ _ => h
 
 theorem NestDesRel.skeletonRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)

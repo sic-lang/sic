@@ -398,6 +398,121 @@ arguments that `E` relates to it. -/
 def IndexRel.KeepsSupport (E : IndexRel Idx) (r : Idx → Idx → Prop) : Prop :=
   ∀ D b b', r b b' → E D b b → E D b b'
 
+/-! ### Fixed Points of Two Data Compared
+
+The least fixed points of two or three data are compared one way at an argument of their supports,
+when their steps are at each argument of all the supports, for families compared the same way.
+The steps are compared at different families, each respecting its datum, so that the comparison
+holds when one datum relates arguments that another one does not. -/
+
+/-- The least fixed point given by a datum holds, at an argument of the support of a second datum,
+of what `ρ` relates to what it holds of, in the least fixed point that the second datum gives, when
+the steps do so at an argument of both supports for families that do so.
+The proof is an induction on the first fixed point: at each argument of its support, the second one
+at each argument that the first datum relates to it in the support of the second datum. -/
+theorem Family.lfp_rel {E₁ E₂ : IndexRel Idx} {F₁ F₂ : Family Idx α → Family Idx α}
+    (ρ : α → α → Prop) (hE₁ : ∀ D, IsPer (E₁ D)) (hE₂ : ∀ D, IsPer (E₂ D))
+    (hb₁ : Family.Bisim E₁ F₁) (hm₂ : Family.Mono E₂ F₂)
+    (hF : ∀ X Y : Family Idx α, X.Respects E₁ → Y.Respects E₂ →
+      (∀ D b a a', X D b a → ρ a a' → Y D b a') → ∀ D b, E₁ D b b → E₂ D b b → ∀ a a',
+        F₁ X D b a → ρ a a' → F₂ Y D b a')
+    {D : Name} {b₀ : Idx} (h₀ : E₂ D b₀ b₀) {a a' : α} (h : Family.lfp E₁ F₁ D b₀ a)
+    (ha : ρ a a') : Family.lfp E₂ F₂ D b₀ a' := by
+  let X : Family Idx α := fun D b a =>
+    E₁ D b b ∧ ∀ b', E₁ D b b' → E₂ D b' b' → ∀ a', ρ a a' → Family.lfp E₂ F₂ D b' a'
+  have hX : X.Respects E₁ := fun D b b' hb a =>
+    ⟨fun h => ⟨(hE₁ D).right hb, fun b'' h₁ => h.2 b'' ((hE₁ D).trans hb h₁)⟩,
+      fun h => ⟨(hE₁ D).left hb, fun b'' h₁ => h.2 b'' ((hE₁ D).trans ((hE₁ D).symm hb) h₁)⟩⟩
+  let Y : Family Idx α := fun D b a => E₂ D b b → Family.lfp E₂ F₂ D b a
+  have hY : Y.Respects E₂ := fun D b b' hb a =>
+    ⟨fun h _ => (Family.lfp_respects D b b' hb a).1 (h ((hE₂ D).left hb)),
+      fun h _ => (Family.lfp_respects D b b' hb a).2 (h ((hE₂ D).right hb))⟩
+  have hx := h X hX fun D b hb a hFX => ⟨hb, fun b' hbb' hb' a' ha =>
+    Family.lfp_closed hm₂ D b' hb' a' (hm₂ Y _ hY Family.lfp_respects
+      (fun _ _ hd _ hy => hy hd) D b' hb' a'
+      (hF X Y hX hY (fun _ d _ _ hx ha hd => hx.2 d hx.1 hd _ ha) D b' ((hE₁ D).right hbb') hb'
+        a a' ((hb₁ X hX D b b' hbb' a).1 hFX) ha))⟩
+  exact hx.2 b₀ hx.1 h₀ a' ha
+
+/-- The least fixed points given by two data compose into the one that a third datum gives, at an
+argument of the support of the third one, when the steps compose so at an argument of the three
+supports for families that compose so and the first of which is contained in the third one, and
+when the first fixed point is contained in the third one.
+The proof is an induction on the first fixed point, as for `Family.lfp_isPer`: at each argument of
+its support, its composite with the second one at each argument that the first datum relates to it
+in the support of the third datum, inverting the second one there. -/
+theorem Family.lfp_trans {β : Type} {E₁ E₂ E₃ : IndexRel Idx}
+    {F₁ F₂ F₃ : Family Idx (β × β) → Family Idx (β × β)}
+    (hE₁ : ∀ D, IsPer (E₁ D)) (hE₂ : ∀ D, IsPer (E₂ D)) (hE₃ : ∀ D, IsPer (E₃ D))
+    (hm₁ : Family.Mono E₁ F₁) (hb₁ : Family.Bisim E₁ F₁) (hm₂ : Family.Mono E₂ F₂)
+    (hb₂ : Family.Bisim E₂ F₂) (hm₃ : Family.Mono E₃ F₃)
+    (hincl : ∀ D b, E₃ D b b → ∀ a, Family.lfp E₁ F₁ D b a → Family.lfp E₃ F₃ D b a)
+    (hF : ∀ X Y Z : Family Idx (β × β), X.Respects E₁ → Y.Respects E₂ → Z.Respects E₃ →
+      (∀ D b u v w, X D b (u, v) → Y D b (v, w) → Z D b (u, w)) →
+      (∀ D b u v, X D b (u, v) → Z D b (u, v)) → ∀ D b, E₁ D b b → E₂ D b b → E₃ D b b →
+        ∀ u v w, F₁ X D b (u, v) → F₂ Y D b (v, w) → F₃ Z D b (u, w))
+    {D : Name} {b₀ : Idx} (h₀ : E₃ D b₀ b₀) {u v w : β} (h : Family.lfp E₁ F₁ D b₀ (u, v))
+    (h' : Family.lfp E₂ F₂ D b₀ (v, w)) : Family.lfp E₃ F₃ D b₀ (u, w) := by
+  let X : Family Idx (β × β) := fun D b a => Family.lfp E₁ F₁ D b a ∧ ∀ b', E₁ D b b' →
+    E₃ D b' b' → ∀ w, Family.lfp E₂ F₂ D b' (a.2, w) → Family.lfp E₃ F₃ D b' (a.1, w)
+  have hX : X.Respects E₁ := fun D b b' hb a =>
+    ⟨fun h => ⟨(Family.lfp_respects D b b' hb a).1 h.1,
+        fun b'' h₁ => h.2 b'' ((hE₁ D).trans hb h₁)⟩,
+      fun h => ⟨(Family.lfp_respects D b b' hb a).2 h.1,
+        fun b'' h₁ => h.2 b'' ((hE₁ D).trans ((hE₁ D).symm hb) h₁)⟩⟩
+  let Z : Family Idx (β × β) := fun D b a => E₃ D b b → Family.lfp E₃ F₃ D b a
+  have hZ : Z.Respects E₃ := fun D b b' hb a =>
+    ⟨fun h _ => (Family.lfp_respects D b b' hb a).1 (h ((hE₃ D).left hb)),
+      fun h _ => (Family.lfp_respects D b b' hb a).2 (h ((hE₃ D).right hb))⟩
+  have hx := h X hX fun D b hb a hFX =>
+    ⟨Family.lfp_closed hm₁ D b hb a
+        (hm₁ X _ hX Family.lfp_respects (fun _ _ _ _ h => h.1) D b hb a hFX),
+      fun b' hbb' hb' w hw =>
+        have hw₂ := Family.lfp_support hE₂ hw
+        Family.lfp_closed hm₃ D b' hb' (a.1, w) (hm₃ Z _ hZ Family.lfp_respects
+          (fun _ _ hd _ hz => hz hd) D b' hb' (a.1, w)
+          (hF X _ Z hX Family.lfp_respects hZ
+            (fun _ d _ _ _ hx hy hd => hx.2 d (Family.lfp_support hE₁ hx.1) hd _ hy)
+            (fun _ d _ _ hx hd => hincl _ d hd _ hx.1) D b' ((hE₁ D).right hbb') hw₂ hb'
+            a.1 a.2 w ((hb₁ X hX D b b' hbb' a).1 hFX) (Family.lfp_inv hE₂ hm₂ hb₂ hw₂ hw)))⟩
+  exact hx.2 b₀ (Family.lfp_support hE₁ h) h₀ w h'
+
+/-- The least fixed point given by a first datum holds, at an argument of the support of a third
+datum, of what it holds of when `ρ` relates it to what the least fixed point given by a second datum
+holds of, in the least fixed point that the third datum gives, when the steps do so at an argument
+of the three supports for families that do so.
+The proof is an induction on the first fixed point, as for `Family.lfp_trans`: at each argument of
+its support, the third one at each argument that the first datum relates to it in the support of the
+third datum, inverting the second one there. -/
+theorem Family.lfp_meet {γ : Type} {E₁ E₂ E₃ : IndexRel Idx} {F₁ F₃ : Family Idx α → Family Idx α}
+    {F₂ : Family Idx γ → Family Idx γ} (ρ : α → γ → Prop)
+    (hE₁ : ∀ D, IsPer (E₁ D)) (hE₂ : ∀ D, IsPer (E₂ D)) (hE₃ : ∀ D, IsPer (E₃ D))
+    (hb₁ : Family.Bisim E₁ F₁) (hm₂ : Family.Mono E₂ F₂) (hb₂ : Family.Bisim E₂ F₂)
+    (hm₃ : Family.Mono E₃ F₃)
+    (hF : ∀ (X : Family Idx α) (Y : Family Idx γ) (Z : Family Idx α), X.Respects E₁ →
+      Y.Respects E₂ → Z.Respects E₃ → (∀ D b a c, X D b a → Y D b c → ρ a c → Z D b a) →
+      ∀ D b, E₁ D b b → E₂ D b b → E₃ D b b → ∀ a c, F₁ X D b a → F₂ Y D b c → ρ a c →
+        F₃ Z D b a)
+    {D : Name} {b₀ : Idx} (h₀ : E₃ D b₀ b₀) {a : α} {c : γ} (h : Family.lfp E₁ F₁ D b₀ a)
+    (h' : Family.lfp E₂ F₂ D b₀ c) (hac : ρ a c) : Family.lfp E₃ F₃ D b₀ a := by
+  let X : Family Idx α := fun D b a => E₁ D b b ∧ ∀ b', E₁ D b b' → E₃ D b' b' → ∀ c,
+    Family.lfp E₂ F₂ D b' c → ρ a c → Family.lfp E₃ F₃ D b' a
+  have hX : X.Respects E₁ := fun D b b' hb a =>
+    ⟨fun h => ⟨(hE₁ D).right hb, fun b'' h₁ => h.2 b'' ((hE₁ D).trans hb h₁)⟩,
+      fun h => ⟨(hE₁ D).left hb, fun b'' h₁ => h.2 b'' ((hE₁ D).trans ((hE₁ D).symm hb) h₁)⟩⟩
+  let Z : Family Idx α := fun D b a => E₃ D b b → Family.lfp E₃ F₃ D b a
+  have hZ : Z.Respects E₃ := fun D b b' hb a =>
+    ⟨fun h _ => (Family.lfp_respects D b b' hb a).1 (h ((hE₃ D).left hb)),
+      fun h _ => (Family.lfp_respects D b b' hb a).2 (h ((hE₃ D).right hb))⟩
+  have hx := h X hX fun D b hb a hFX => ⟨hb, fun b' hbb' hb' c hc hac =>
+    have hc₂ := Family.lfp_support hE₂ hc
+    Family.lfp_closed hm₃ D b' hb' a (hm₃ Z _ hZ Family.lfp_respects
+      (fun _ _ hd _ hz => hz hd) D b' hb' a
+      (hF X _ Z hX Family.lfp_respects hZ
+        (fun _ d _ _ hx hy hρ hd => hx.2 d hx.1 hd _ hy hρ) D b' ((hE₁ D).right hbb') hc₂ hb'
+        a c ((hb₁ X hX D b b' hbb' a).1 hFX) (Family.lfp_inv hE₂ hm₂ hb₂ hc₂ hc) hac))⟩
+  exact hx.2 b₀ hx.1 h₀ c h' hac
+
 end FixedPoints
 
 end Sic.Core

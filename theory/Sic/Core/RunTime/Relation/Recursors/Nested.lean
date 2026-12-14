@@ -172,8 +172,8 @@ theorem RunNestRel.congr_computes {n : Nat} {τ : Nest RunNestLeaf} {A : Term 0 
   | direct =>
     cases hτ with
     | direct h => exact h _
-  | codata => exact RunRel.computed_leafCongr _
-  | codataProp => exact fun _ _ _ _ _ => .rfl
+  | codata | data => exact RunRel.computed_leafCongr _
+  | codataProp | dataProp => exact fun _ _ _ _ _ => .rfl
 
 end
 
@@ -669,7 +669,14 @@ theorem RunNestRel.irrelevant_of_prop (hd : sig.Distinct) {n : Nat} {τ : Nest R
       (.inst h.1 (h.2.2 ▸ TypeDeclaration.codata_name_mem_names h.2.1) hqp hl rfl)).1
     rw [hκ] at hq
     exact nomatch hq
-  | codataProp => exact fun _ _ _ _ _ => trivial
+  | data h hqp hl hA _ hκ =>
+    subst hA
+    cases Computesι.det hd (Whnf.inst ..).computes hv
+    have hq := (hk.unique hd
+      (.inst h.1 (h.2.2 ▸ TypeDeclaration.name_mem_names h.2.1) hqp hl rfl)).1
+    rw [hκ] at hq
+    exact nomatch hq
+  | codataProp | dataProp => exact fun _ _ _ _ _ => trivial
 
 end
 
@@ -831,6 +838,14 @@ theorem RunNestRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     | inst _ =>
       exact NestedRunsAt.inst (n := n) hd hord (fun _ => hr) hb h hqp hl hadm hrec
         fun _ _ _ _ _ _ _ _ _ hpos hpu => absurd (hprop h hqp hadm hκ hpos) hpu
+  | .data h _ _ hA .., _, _, _, _, hν, hP, _, _
+  | .dataProp h _ _ hA .., _, _, _, _, hν, hP, _, _ => by
+    cases hν with
+    | inst _ =>
+      rw [hA] at hP
+      generalize hA' : Term.inst _ _ _ _ _ = A at hP
+      cases hP with
+      | codata h' => exact (hd.inst_data_codata h h' hA').elim
 termination_by structural h _ _ _ _ _ _ _ => h
 
 theorem RunNestDesRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
