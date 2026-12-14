@@ -45,7 +45,7 @@ theorem Term.positionsIn_plain {Γ : Scope} (Ss : States k Γ) (T : Term k Γ) :
 
 theorem InstanceArgs.positionsIn_plain {Γ : Scope} (Ss : States k Γ) :
     {Δ : Scope} → (νs : List (Nest Name)) → (as : InstanceArgs k Γ Δ) →
-      νs.all Nest.isPlain = true → InstanceArgs.positionsIn names κ r χ Ss νs as = as
+      νs.all Nest.isPlain = true → InstanceArgs.positionsIn names κ r Ss νs as = as
   | _, [], _, _ => by simp only [InstanceArgs.positionsIn]
   | _, _ :: _, .nil, _ => by simp only [InstanceArgs.positionsIn]
   | _, ν :: νs, .snoc as B, h => by
@@ -129,13 +129,14 @@ mutual
 
 /-- A type strictly positive in the variables whose nestings have a position, substituted by the
 types of the positions, `Subst.PositionsOf`, is the type substituted, with the types of the
-positions at its nesting. -/
+positions at its nesting, all of which the ownership `11ᵖ` requires, as below an instance of a type
+that has a map. -/
 theorem Term.subst_positionsOf {marks : Name → Nat → Prop} {k' : Nat} (L : Fin k' → Level k) :
     {Ψ Γ : Scope} → (B : Term k' Ψ) → {Λ : Nesting Name Ψ} → {Ss : States k Γ} →
-      {σ σ' : Subst k Γ Ψ} → Subst.PositionsOf names κ r χ Ss Λ σ σ' →
+      {σ σ' : Subst k Γ Ψ} → Subst.PositionsOf names κ r Grade.one Ss Λ σ σ' →
       (∀ (e : Scope.Entry) (x : Var Ψ e), Λ x ≠ .plain → Term.Positive marks x B) →
       (B.substLevels L).subst σ' =
-        ((B.substLevels L).subst σ).positionsIn names κ r χ Ss (B.nest (fun _ => none) @Λ)
+        ((B.substLevels L).subst σ).positionsIn names κ r Grade.one Ss (B.nest (fun _ => none) @Λ)
   | _, _, .var x ts, Λ, Ss, σ, σ', h, hpos => by
     have hts : (ts.substLevels L).subst σ' = (ts.substLevels L).subst σ := by
       refine Args.subst_eq_of_avoids fun {e} y => ?_
@@ -149,7 +150,7 @@ theorem Term.subst_positionsOf {marks : Name → Nat → Prop} {k' : Nat} (L : F
     dsimp only at hx
     rw [Term.substLevels, Term.subst, Term.subst, hts, Term.nest, hx.2,
       Term.instantiate_eq_subst₀, Term.instantiate_eq_subst₀, Term.subst₀_eq_subst,
-      Term.subst₀_eq_subst, Term.positionsIn_subst names κ r χ _ _ hx.1,
+      Term.subst₀_eq_subst, Term.positionsIn_subst names κ r Grade.one _ _ hx.1,
       States.subst_rename_of (θ' := fun z => Var.eta z)
         (fun z => by
           show ((Args.toSubst₀ _) (z.weakenN _)).eta = _
@@ -162,7 +163,7 @@ theorem Term.subst_positionsOf {marks : Name → Nat → Prop} {k' : Nat} (L : F
     simp only [Nest.ofArgs]
     split
     · rename_i hall
-      rw [InstanceArgs.positionsIn_plain names κ r χ _ _ _ hall, Term.positionsIn_plain]
+      rw [InstanceArgs.positionsIn_plain names κ r _ _ _ hall, Term.positionsIn_plain]
     · simp only [Term.positionsIn]
   | _, _, .sort _, _, _, _, _, h, hpos | _, _, .const .., _, _, _, _, h, hpos
   | _, _, .ctor .., _, _, _, _, h, hpos | _, _, .recursor .., _, _, _, _, h, hpos
@@ -170,17 +171,18 @@ theorem Term.subst_positionsOf {marks : Name → Nat → Prop} {k' : Nat} (L : F
   | _, _, .equality .., _, _, _, _, h, hpos | _, _, .refl .., _, _, _, _, h, hpos
   | _, _, .transp .., _, _, _, _, h, hpos | _, _, .propExt .., _, _, _, _, h, hpos
   | _, _, .coind .., _, _, _, _, h, hpos =>
-    (Term.subst_positionsOf_plain L h hpos rfl).trans (Term.positionsIn_plain names κ r χ _ _).symm
+    (Term.subst_positionsOf_plain L h hpos rfl).trans
+      (Term.positionsIn_plain names κ r Grade.one _ _).symm
 termination_by structural _ _ B => B
 
 /-- The arguments `ā` of an instance of `D`, as `Term.subst_positionsOf` states of a type. -/
 theorem InstanceArgs.subst_positionsOf {marks : Name → Nat → Prop} {k' : Nat}
     (L : Fin k' → Level k) {D : Name} :
     {Ψ Γ Δ : Scope} → (as : InstanceArgs k' Ψ Δ) → {Λ : Nesting Name Ψ} → {Ss : States k Γ} →
-      {σ σ' : Subst k Γ Ψ} → Subst.PositionsOf names κ r χ Ss Λ σ σ' →
+      {σ σ' : Subst k Γ Ψ} → Subst.PositionsOf names κ r Grade.one Ss Λ σ σ' →
       (∀ (e : Scope.Entry) (x : Var Ψ e), Λ x ≠ .plain → InstanceArgs.Positive marks D x as) →
       (as.substLevels L).subst σ' =
-        InstanceArgs.positionsIn names κ r χ Ss (as.nest (fun _ => none) @Λ)
+        InstanceArgs.positionsIn names κ r Ss (as.nest (fun _ => none) @Λ)
           ((as.substLevels L).subst σ)
   | _, _, _, .nil, _, _, _, _, _, _ => by
     simp only [InstanceArgs.substLevels, InstanceArgs.subst, InstanceArgs.nest,
@@ -227,13 +229,13 @@ types of their positions, `InstanceArgs.positionsIn`, are substitutions that giv
 positions. -/
 theorem InstanceArgs.positionsOf_toSubst {Γ : Scope} (Ss : States k Γ) :
     {Δ : Scope} → (νs : List (Nest Name)) → (as : InstanceArgs k Γ Δ) → as.InstancesAt νs →
-      Subst.PositionsOf names κ r χ Ss (Nesting.ofArgs νs) as.toSubst
-        (InstanceArgs.positionsIn names κ r χ Ss νs as).toSubst
+      Subst.PositionsOf names κ r Grade.one Ss (Nesting.ofArgs νs) as.toSubst
+        (InstanceArgs.positionsIn names κ r Ss νs as).toSubst
   | _, [], as, _ => fun e x => by
     refine ⟨?_, ?_⟩
     · cases x <;> trivial
     · simp only [InstanceArgs.positionsIn]
-      cases x <;> exact (Term.positionsIn_plain names κ r χ _ _).symm
+      cases x <;> exact (Term.positionsIn_plain names κ r Grade.one _ _).symm
   | _, _ :: _, .nil, _ => fun _ x => nomatch x
   | _, ν :: νs, .snoc as B, h => fun e x =>
     match x with
@@ -288,11 +290,11 @@ theorem Destructors.Pos.telescope_positionsIn {k' : Nat} {Γ' Δ : Scope} {d : N
     (L : Fin k' → Level k) (o : Name → (ps'' : List Parameter) → Term k (Γ'.extend ps''.length))
     (Ss : States k Γ') {as : InstanceArgs k Γ' Δ} (has : as.InstancesAt νs) :
     (Θ.substLevels L).subst
-        (hd.obsSubst o (InstanceArgs.positionsIn names κ r χ Ss νs as).toSubst) =
+        (hd.obsSubst o (InstanceArgs.positionsIn names κ r Ss νs as).toSubst) =
       (Θ.substLevels L).subst (hd.obsSubst o as.toSubst) :=
   Telescope.subst_eq_of_avoids fun {e} y => by
     have hp := (hd.positionsOf o
-      (InstanceArgs.positionsOf_toSubst (names := names) (κ := κ) (r := r) (χ := χ) Ss νs as
+      (InstanceArgs.positionsOf_toSubst (names := names) (κ := κ) (r := r) Ss νs as
         has)) e y
     by_cases hy : hd.nesting (Nesting.ofArgs νs) y = .plain
     · refine .inl ?_
@@ -314,9 +316,9 @@ theorem Destructors.Pos.subst_positionsIn {k' : Nat} {Γ' Δ : Scope} {d : Name}
     (L : Fin k' → Level k) (o : Name → (ps'' : List Parameter) → Term k (Γ'.extend ps''.length))
     (Ss : States k Γ') {as : InstanceArgs k Γ' Δ} (has : as.InstancesAt νs) :
     (B.substLevels L).subst (Subst.liftN ps'.length
-        (hd.obsSubst o (InstanceArgs.positionsIn names κ r χ Ss νs as).toSubst)) =
+        (hd.obsSubst o (InstanceArgs.positionsIn names κ r Ss νs as).toSubst)) =
       ((B.substLevels L).subst (Subst.liftN ps'.length (hd.obsSubst o as.toSubst))).positionsIn
-        names κ r χ (Ss.rename (Ren.weakenN ps'.length))
+        names κ r Grade.one (Ss.rename (Ren.weakenN ps'.length))
         (B.nest (fun _ => none) (Nesting.liftN ps'.length (hd.nesting (Nesting.ofArgs νs)))) :=
   Term.subst_positionsOf L B
     ((hd.positionsOf o (InstanceArgs.positionsOf_toSubst Ss νs as has)).liftN _)

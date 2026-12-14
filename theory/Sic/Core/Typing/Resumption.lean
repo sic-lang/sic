@@ -89,6 +89,14 @@ theorem Term.Resumable.exists {Γ : Scope} {ν : Nest Name} {T : Term k Γ}
   have h' := h _ (fun x => Var.eta x) Ss gs t
   rwa [Term.subst_id_of (fun _ => rfl)] at h'
 
+/-- A type resumable at the constant `χ` of the ownership of the result is resumable at every
+other constant. -/
+theorem Term.Resumable.regrade {Γ : Scope} {ν : Nest Name} {T : Term k Γ}
+    (h : Term.Resumable sig names r qs ls ps κ χ ν T) (χ' : Grade) :
+    Term.Resumable sig names r qs ls ps κ χ' ν T := fun Δ θ Ss gs t =>
+  let ⟨_, hw⟩ := h Δ θ Ss gs t
+  hw.regrade χ'
+
 theorem Term.Resumable.instancesAt {Γ : Scope} {ν : Nest Name} {T : Term k Γ}
     (h : Term.Resumable sig names r qs ls ps κ χ ν T) : T.InstancesAt ν :=
   let ⟨_, hw⟩ := h.exists .nil .nil T
@@ -469,17 +477,18 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
     have inner : ∀ {d : Name} {p q ς : Grade} {ps₁ : List Parameter} {Ξ : Scope}
         {Θ : Telescope decl.levels Ξ ps₁} {B : Term decl.levels (Ξ.extend ps₁.length)}
         {ψ : ResultOwnership Grade ps₁.length} (hd₀ : (T.body hqp.inst).Pos d p q ς Ξ Θ B ψ),
-        ∃ g, Term.Resumed sig names r qs ls ps κ χ (Ss.rename (Ren.weakenN ps₁.length))
+        ∃ g, Term.Resumed sig names r qs ls ps κ Grade.one (Ss.rename (Ren.weakenN ps₁.length))
           (gs.rename (Ren.weakenN ps₁.length))
           (B.nest (fun _ => none) (Nesting.liftN ps₁.length (hd₀.nesting (Nesting.ofArgs νs))))
           ((B.substLevels (ls'.getFin hl)).subst
             (Subst.liftN _ (hd₀.obsSubstOf E qs' ls' ps' (as.subst θ) t)))
-          (t.observation E qs' ls' ps' (InstanceArgs.positionsIn names κ r χ Ss νs (as.subst θ))
+          (t.observation E qs' ls' ps' (InstanceArgs.positionsIn names κ r Ss νs (as.subst θ))
             d ps₁) g := fun hd₀ => by
       have hW := hds hqp.inst hadm T hT.2.1
       have hBpl := hd₀.blockNest_plain (hTplain hqp.inst)
-      refine Term.Resumable.exists (Term.resumable_of hIF (ls'.getFin hl) _
-        ((hW.instanced (hTplain _)).pos hd₀) _ _ (fun e z hz => ?_) (fun e z hz => ?_)) _ _ _
+      refine Term.Resumable.exists ((Term.resumable_of hIF (ls'.getFin hl) _
+        ((hW.instanced (hTplain _)).pos hd₀) _ _ (fun e z hz => ?_) (fun e z hz => ?_)).regrade
+          Grade.one) _ _ _
       · exact Term.Positive.hasMapAt (Λ := Nesting.plain) (fun _ _ => rfl)
           (hd₀.positive (fun e x hx => hpF hqp.inst hadm T hT.2.1 x
             (hTmark x (Nest.isPlain_eq_false hx))) e z hz) hBpl
@@ -504,13 +513,13 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
             (B : Term decl.levels (Ξ.extend ps₁.length)) (ψ : ResultOwnership Grade ps₁.length)
             (g : Term k (Γ'.extend ps₁.length)) (hd : (T.body hqp.inst).Pos d p q ς Ξ Θ B ψ),
             b = ⟨0, 0, ps₁.length, g⟩ →
-            Term.Resumed sig names r qs ls ps κ χ (Ss.rename (Ren.weakenN ps₁.length))
+            Term.Resumed sig names r qs ls ps κ Grade.one (Ss.rename (Ren.weakenN ps₁.length))
               (gs.rename (Ren.weakenN ps₁.length))
               (B.nest (fun _ => none) (Nesting.liftN ps₁.length (hd.nesting (Nesting.ofArgs νs))))
               ((B.substLevels (ls'.getFin hl)).subst
                 (Subst.liftN _ (hd.obsSubstOf E qs' ls' ps' (as.subst θ) t)))
               (t.observation E qs' ls' ps'
-                (InstanceArgs.positionsIn names κ r χ Ss νs (as.subst θ)) d ps₁) g)
+                (InstanceArgs.positionsIn names κ r Ss νs (as.subst θ)) d ps₁) g)
       (fun i hi => by
         obtain ⟨⟨j, T', d⟩, hc⟩ : ∃ c, decl.codataCases[i]? = some c :=
           ⟨_, List.getElem?_eq_getElem hi⟩
@@ -533,14 +542,14 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
               (motive := fun {_ _ _ ps₂ _ _ B₂ _} hd => ∀ g' : Term k (Γ'.extend ps₂.length),
                 (⟨0, 0, ps₁.length, g⟩ : Σ n m a, Term k (((Γ'.extend n).extend m).extend a)) =
                   ⟨0, 0, ps₂.length, g'⟩ →
-                Term.Resumed sig names r qs ls ps κ χ (Ss.rename (Ren.weakenN ps₂.length))
+                Term.Resumed sig names r qs ls ps κ Grade.one (Ss.rename (Ren.weakenN ps₂.length))
                   (gs.rename (Ren.weakenN ps₂.length))
                   (B₂.nest (fun _ => none)
                     (Nesting.liftN ps₂.length (hd.nesting (Nesting.ofArgs νs))))
                   ((B₂.substLevels (ls'.getFin hl)).subst
                     (Subst.liftN _ (hd.obsSubstOf E qs' ls' ps' (as.subst θ) t)))
                   (t.observation E qs' ls' ps'
-                    (InstanceArgs.positionsIn names κ r χ Ss νs (as.subst θ)) d ps₂) g')
+                    (InstanceArgs.positionsIn names κ r Ss νs (as.subst θ)) d ps₂) g')
               hd₀ (fun g' h => ?_) hd' g' hb
             cases h
             exact hg

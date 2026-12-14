@@ -319,12 +319,12 @@ theorem Term.Resumed.codata_branch (hd : sig.Distinct) {decl : TypeDeclaration} 
       as'.InstancesAt νs ∧
       (∀ (e : Scope.Entry) (x : Var decl.scope e), Nesting.ofArgs νs x ≠ .plain →
         Destructors.Positive (fun _ _ => True) x (T.body hqp.inst)) ∧
-      Term.Resumed (sig.interpret ι) names r qs ls ps κ χ (Ss.rename (Ren.weakenN ps'.length))
-        (gs.rename (Ren.weakenN ps'.length))
+      Term.Resumed (sig.interpret ι) names r qs ls ps κ Grade.one
+        (Ss.rename (Ren.weakenN ps'.length)) (gs.rename (Ren.weakenN ps'.length))
         (B.nest (fun _ => none) (Nesting.liftN ps'.length (hpos.nesting (Nesting.ofArgs νs))))
         ((B.substLevels (ls'.getFin hl')).subst
           (Subst.liftN _ (hpos.obsSubstOf D qs₀ ls' ps₀ as' t)))
-        (t.observation D qs₀ ls' ps₀ (InstanceArgs.positionsIn names κ r χ Ss νs as') d ps') g := by
+        (t.observation D qs₀ ls' ps₀ (InstanceArgs.positionsIn names κ r Ss νs as') d ps') g := by
   generalize hA : Term.inst D qs₀ ls' ps₀ as' = A at hr
   cases hr with
   | codata h' _ hl' hin hpo _ _ hgs hgt =>
@@ -412,7 +412,7 @@ theorem ResumedObservation.codata (hd : sig.Distinct) {E : IndexRel (Term 0 [])}
     (h₂ : Term.Resumed (sig.interpret ι) names r qs ls ps κ χ Ss₂ gs₂ (.inst νs)
       (.inst D qs₀ ls₂ ps₀ as₂) t₂ w₂)
     (ht : ValidEqTerm₀ sig ι t₁ t₂
-      (.inst D qs₀ ls₀ ps₀ (InstanceArgs.positionsIn names κ r χ Ss₁ νs as)))
+      (.inst D qs₀ ls₀ ps₀ (InstanceArgs.positionsIn names κ r Ss₁ νs as)))
     {d : Name} {p q ς : Grade} {ps' : List Parameter} {Ξ : Scope}
     {Θ : Telescope decl.levels Ξ ps'} {B : Term decl.levels (Ξ.extend ps'.length)}
     {ψ : ResultOwnership Grade ps'.length} (hpos : (T.body hqp.inst).Pos d p q ς Ξ Θ B ψ)
@@ -436,7 +436,7 @@ theorem ResumedObservation.codata (hd : sig.Distinct) {E : IndexRel (Term 0 [])}
           (t₁.observation D qs₀ ls₁ ps₀ as₁) as.toSubst) ts.toSubst))
         ((B.substLevels Lρ).subst (Subst.append ((hpos.substLevels Lρ).obsSubst
           (t₂.observation D qs₀ ls₂ ps₀ as₂) as₂'.toSubst) us.toSubst))) :
-    ResumedObservation sig ι names r qs ls ps κ χ Ss₁ Ss₂ gs₁ gs₂
+    ResumedObservation sig ι names r qs ls ps κ Grade.one Ss₁ Ss₂ gs₁ gs₂
       ((B.substLevels Lρ).nest (fun _ => none)
         (Nesting.liftN ps'.length ((hpos.substLevels Lρ).nesting (Nesting.ofArgs νs))))
       ((B.substLevels Lρ).subst (Subst.append ((hpos.substLevels Lρ).obsSubst
@@ -479,7 +479,7 @@ theorem ResumedObservation.codata (hd : sig.Distinct) {E : IndexRel (Term 0 [])}
     fun f θ => funext fun {_} => funext fun x => hpos.obsSubst_posSubstLevels _ f θ x
   have hts₀ : EqSubst sig ι (Context.empty.append (((Θ.substLevels (ls₀.getFin hl)).subst
       ((hpos.substLevels (ls₀.getFin hl)).obsSubst (t₁.observation T.name qs₀ ls₁ ps₀ as₁)
-        (InstanceArgs.positionsIn names κ r χ Ss₁ νs as).toSubst)))) ts.toSubst us.toSubst := by
+        (InstanceArgs.positionsIn names κ r Ss₁ νs as).toSubst)))) ts.toSubst us.toSubst := by
     rw [eσ₀, hpos.telescope_positionsIn hpo _ _ Ss₁ hin]
     exact EqSubst.levelEquiv (Context.LevelEquiv.append .empty
       (Telescope.LevelEquiv.subst (Subst.LevelEquiv.refl _)
@@ -513,17 +513,17 @@ theorem ResumedObservation.codata (hd : sig.Distinct) {E : IndexRel (Term 0 [])}
       hr₁.instancesAt
   have hpositions : ((B.substLevels Lρ).subst (Subst.append
       (hpos.obsSubst (t₁.observation T.name qs₀ ls₁ ps₀ as₁) as.toSubst) ts.toSubst)).positionsIn
-        names κ r χ Ss₁
+        names κ r Grade.one Ss₁
         (B.nest (fun _ => none) (Nesting.liftN ps'.length (hpos.nesting (Nesting.ofArgs νs)))) =
       (B.substLevels Lρ).subst (Subst.append (hpos.obsSubst (t₁.observation T.name qs₀ ls₁ ps₀ as₁)
-        (InstanceArgs.positionsIn names κ r χ Ss₁ νs as).toSubst) ts.toSubst) := by
+        (InstanceArgs.positionsIn names κ r Ss₁ νs as).toSubst) ts.toSubst) := by
     rw [← Term.subst_append, ← Term.subst_append, hpos.subst_positionsIn hpo _ _ Ss₁ hin,
-      Term.positionsIn_subst names κ r χ _ _ hin', States.subst_rename_weakenN_closed]
+      Term.positionsIn_subst names κ r Grade.one _ _ hin', States.subst_rename_weakenN_closed]
   have hxf : ValidEqTerm₀ sig ι ((t₁.observation T.name qs₀ ls₁ ps₀ as₁ d ps').subst ts.toSubst)
       ((t₂.observation T.name qs₀ ls₂ ps₀ as₂ d ps').subst us.toSubst)
       (((B.substLevels Lρ).subst (Subst.append
         (hpos.obsSubst (t₁.observation T.name qs₀ ls₁ ps₀ as₁) as.toSubst) ts.toSubst)).positionsIn
-          names κ r χ Ss₁
+          names κ r Grade.one Ss₁
           (B.nest (fun _ => none)
             (Nesting.liftN ps'.length (hpos.nesting (Nesting.ofArgs νs))))) := by
     rw [hpositions]
@@ -549,9 +549,9 @@ theorem ResumedObservation.codata (hd : sig.Distinct) {E : IndexRel (Term 0 [])}
       fun _ _ _ _ us _ h h' v =>
         ((h.resolve_left hne) (hpos.substLevels _) hq₀ us.toSubst v).trans
           ((h'.resolve_left hne) (hpos.substLevels _) hq₀ us.toSubst v).symm
-    have hx₁ := hob ls₁ as₁ (InstanceArgs.positionsIn names κ r χ Ss₁ νs as₁) t₁ ts o₁'
+    have hx₁ := hob ls₁ as₁ (InstanceArgs.positionsIn names κ r Ss₁ νs as₁) t₁ ts o₁'
       (hobs ls₁ as₁).1 (hobs ls₁ _).1
-    have hx₂ := hob ls₂ as₂ (InstanceArgs.positionsIn names κ r χ Ss₂ νs as₂) t₂ us o₂'
+    have hx₂ := hob ls₂ as₂ (InstanceArgs.positionsIn names κ r Ss₂ νs as₂) t₂ us o₂'
       (hobs ls₂ as₂).2 (hobs ls₂ _).2
     -- The observations of the maps reduce to their branches.
     have hB := hpos.resultSort (hd.destructors_nodup h)
@@ -585,26 +585,27 @@ resumptions of equal positions at instances that `E` relates, and that `E` relat
 at a proposition, `F` relates any terms. -/
 theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name → NestLeaf}
     (hEq : ∀ D A₁ A₂, E D A₁ A₂ → ∀ v k, Computesι sig ι A₁ v → ¬v.IsTypeOfSort sig .prop k)
-    (hleaf : ∀ D A₁ A₂ A₁' A₂' x₁ x₂ y₁ y₂, E D A₁ A₂ → Term.LevelEquiv A₁ A₁' →
+    (hleaf : ∀ χ' D A₁ A₂ A₁' A₂' x₁ x₂ y₁ y₂, E D A₁ A₂ → Term.LevelEquiv A₁ A₁' →
       Term.LevelEquiv A₂ A₂' →
-      ValidEqTerm₀ sig ι x₁ x₂ (Term.positionAt names κ r χ Ss₁ D A₁) →
+      ValidEqTerm₀ sig ι x₁ x₂ (Term.positionAt names κ r χ' Ss₁ D A₁) →
       (∀ z, Computesι sig ι y₁ z ↔
-        Computesι sig ι (Term.observed names (some D) r qs ls ps A₁' Ss₁ gs₁ κ χ x₁) z) →
+        Computesι sig ι (Term.observed names (some D) r qs ls ps A₁' Ss₁ gs₁ κ χ' x₁) z) →
       (∀ z, Computesι sig ι y₂ z ↔
-        Computesι sig ι (Term.observed names (some D) r qs ls ps A₂' Ss₂ gs₂ κ χ x₂) z) →
+        Computesι sig ι (Term.observed names (some D) r qs ls ps A₂' Ss₂ gs₂ κ χ' x₂) z) →
       R D A₁ y₁ y₂)
     {n : Nat} {s : Quality} {τ : Nest NestLeaf} {A₁ : Term 0 []} {F : TermRel} :
     NestRel sig ι n (fun m _ => levelRel sig ι m) s τ A₁ F →
     ∀ {ν : Nest Name}, Nest.Rel (fun D Y => Y = R D) ν τ →
     ∀ {A₂ : Term 0 []}, NestPos sig ι E ν ν A₁ A₂ →
-    ∀ {A₁' A₂' t₁ t₂ w₁ w₂ : Term 0 []}, Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
+    ∀ {χ : Grade} {A₁' A₂' t₁ t₂ w₁ w₂ : Term 0 []}, Term.LevelEquiv A₁ A₁' →
+      Term.LevelEquiv A₂ A₂' →
       Term.Resumed (sig.interpret ι) names r qs ls ps κ χ Ss₁ gs₁ ν A₁' t₁ w₁ →
       Term.Resumed (sig.interpret ι) names r qs ls ps κ χ Ss₂ gs₂ ν A₂' t₂ w₂ →
       ValidEqTerm₀ sig ι t₁ t₂ (A₁.positionsIn names κ r χ Ss₁ ν) →
       (∀ y₁ y₂, (∀ z, Computesι sig ι y₁ z ↔ Computesι sig ι w₁ z) →
         (∀ z, Computesι sig ι y₂ z ↔ Computesι sig ι w₂ z) → F y₁ y₂) ∧
         (s = .prop → ∀ x y, F x y)
-  | .plain hA hF, _, hν, _, _, _, _, _, _, _, _, _, _, h₁, h₂, ht => by
+  | .plain hA hF, _, hν, _, _, _, _, _, _, _, _, _, _, _, h₁, h₂, ht => by
     cases hν
     cases h₁
     cases h₂
@@ -614,7 +615,7 @@ theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name
     cases hF with
     | univ hs' _ | univBelow hs' _ _ _ => exact absurd (hs.symm.trans hs') (by decide)
     | prop _ | propBelow _ _ _ => exact hF'
-  | .direct (Y := Y) hs, _, hν, _, hP, _, _, _, _, _, _, hA₁, hA₂, h₁, h₂, ht => by
+  | .direct (Y := Y) hs, _, hν, _, hP, _, _, _, _, _, _, _, hA₁, hA₂, h₁, h₂, ht => by
     cases hν with
     | direct hY =>
       subst hY
@@ -623,12 +624,12 @@ theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name
         cases h₁
         cases h₂
         simp only [Term.positionsIn] at ht
-        refine ⟨fun y₁ y₂ hy₁ hy₂ => hleaf _ _ _ _ _ _ _ _ _ hE' hA₁ hA₂ ht hy₁ hy₂,
+        refine ⟨fun y₁ y₂ hy₁ hy₂ => hleaf _ _ _ _ _ _ _ _ _ _ hE' hA₁ hA₂ ht hy₁ hy₂,
           fun hs' => ?_⟩
         obtain ⟨k, hk⟩ := hs
         exact (hEq _ _ _ hE' _ k hk.computes (hs' ▸ hk)).elim
   | .codata (D := D) (T := T) (qs := qs₀) (ls := ls₀) (ps := ps₀) h hqp hl hA _ hs hκ _ hrec _ hS,
-      _, hν, _, hP, _, _, t₁, t₂, _, _, hA₁, hA₂, h₁, h₂, ht => by
+      _, hν, _, hP, _, _, _, t₁, t₂, _, _, hA₁, hA₂, h₁, h₂, ht => by
     subst hA
     cases hν with
     | inst hνs =>
@@ -652,7 +653,7 @@ theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name
         hls₁.symm (hls.trans hls₂.symm) hrec has₁.symm has₂.symm h₁ h₂ ht hpos (fun _ => hκ) ts us
         hts hprop hP'
   | .codataProp (D := D) (T := T) (qs := qs₀) (ls := ls₀) (ps := ps₀) h hqp hl hA _ _ _ hrec _ hS,
-      _, hν, _, hP, _, _, t₁, t₂, w₁, w₂, hA₁, hA₂, h₁, h₂, ht => by
+      _, hν, _, hP, _, _, _, t₁, t₂, w₁, w₂, hA₁, hA₂, h₁, h₂, ht => by
     subst hA
     cases hν with
     | inst hνs =>
@@ -676,7 +677,7 @@ theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name
       have e := congrArg Universe.quality
         (hpos.sort_substLevels fun i => (.ofNat (ls₀.getFin hl i).closedValue : Level 0))
       exact absurd (show hpos.sort.quality ≤ .prop from e ▸ hq) (by rw [hq']; decide)
-termination_by structural h _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => h
+termination_by structural h _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => h
 
 /-- The observations `o₁` and `o₂` are related by the equality `S` of the destructors `d̄` at the
 nestings `ν` of their scope, whose positions hold the relation `R`, when the observation by each
@@ -685,13 +686,13 @@ computes as the resumption of equal observations, as `NestRel.resumed` asks; at 
 relates any observations. -/
 theorem NestDesRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name → NestLeaf}
     (hEq : ∀ D A₁ A₂, E D A₁ A₂ → ∀ v k, Computesι sig ι A₁ v → ¬v.IsTypeOfSort sig .prop k)
-    (hleaf : ∀ D A₁ A₂ A₁' A₂' x₁ x₂ y₁ y₂, E D A₁ A₂ → Term.LevelEquiv A₁ A₁' →
+    (hleaf : ∀ χ' D A₁ A₂ A₁' A₂' x₁ x₂ y₁ y₂, E D A₁ A₂ → Term.LevelEquiv A₁ A₁' →
       Term.LevelEquiv A₂ A₂' →
-      ValidEqTerm₀ sig ι x₁ x₂ (Term.positionAt names κ r χ Ss₁ D A₁) →
+      ValidEqTerm₀ sig ι x₁ x₂ (Term.positionAt names κ r χ' Ss₁ D A₁) →
       (∀ z, Computesι sig ι y₁ z ↔
-        Computesι sig ι (Term.observed names (some D) r qs ls ps A₁' Ss₁ gs₁ κ χ x₁) z) →
+        Computesι sig ι (Term.observed names (some D) r qs ls ps A₁' Ss₁ gs₁ κ χ' x₁) z) →
       (∀ z, Computesι sig ι y₂ z ↔
-        Computesι sig ι (Term.observed names (some D) r qs ls ps A₂' Ss₂ gs₂ κ χ x₂) z) →
+        Computesι sig ι (Term.observed names (some D) r qs ls ps A₂' Ss₂ gs₂ κ χ' x₂) z) →
       R D A₁ y₁ y₂)
     {n : Nat} {s : Quality} :
     {Γ : Scope} → {nms : List Name} → {ds : Destructors 0 Γ nms} →
@@ -714,7 +715,7 @@ theorem NestDesRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : N
             (B.nest (fun _ => none) (Nesting.liftN ps'.length (hpos.nesting @ν)))
             (B.subst (Subst.append (hpos.obsSubst f₁ θ₁) ts.toSubst))
             (B.subst (Subst.append (hpos.obsSubst f₂ θ₂) us.toSubst))) →
-        ResumedObservation sig ι names r qs ls ps κ χ Ss₁ Ss₂ gs₁ gs₂
+        ResumedObservation sig ι names r qs ls ps κ Grade.one Ss₁ Ss₂ gs₁ gs₂
           (B.nest (fun _ => none) (Nesting.liftN ps'.length (hpos.nesting @ν)))
           (B.subst (Subst.append (hpos.obsSubst f₁ θ₁) ts.toSubst))
           (B.subst (Subst.append (hpos.obsSubst f₂ θ₂) us.toSubst))
@@ -1125,8 +1126,8 @@ theorem ValidEqTerm₀.corecStates (hd : sig.Distinct) {decl : TypeDeclaration}
       exact absurd ((hk.unique hd (.inst hdecl (TypeDeclaration.codata_name_mem_names hT₃) hqp
         (hlsa.length_eq.symm.trans hl₁) rfl)).1.trans hq') nofun
     have hres' := NestRel.resumed hd hEq
-      (fun D A₁ A₂ A₁' A₂' x₁ x₂ y₁ y₂ hE h₁ h₂ hx hy₁ hy₂ =>
-        hleaf' D A₁ A₂ y₁ y₂ hE.1 hE.2 (hleaf hpr' _ D A₁ A₂ A₁' A₂' A₁ x₁ x₂ y₁ y₂ hE.1 hE.2 h₁
+      (fun χ' D A₁ A₂ A₁' A₂' x₁ x₂ y₁ y₂ hE h₁ h₂ hx hy₁ hy₂ =>
+        hleaf' D A₁ A₂ y₁ y₂ hE.1 hE.2 (hleaf hpr' χ' D A₁ A₂ A₁' A₂' A₁ x₁ x₂ y₁ y₂ hE.1 hE.2 h₁
           h₂ (Term.LevelEquiv.refl _) hx (fun _ => hy₁) fun _ => hy₂))
       hF (Nest.rel_map (r := fun D Y => Y = R D) (f := R) (fun _ => rfl) _)
       ((hnp νs hbn _ _ hbs).restrict (hbn ▸ Term.blockNest_all decl.names B))

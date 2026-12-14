@@ -42,16 +42,16 @@ of the grade `r` of the block whose names are `names`, at the instance `qs`, `ls
 `κ`, with the branches `gs`, and the constant `χ` of the ownership of the result, in a signature.
 -/
 inductive Term.Resumed (sig : Signature) (names : List Name) (r : Grade) (qs : List Quality)
-    (ls : List (Level k)) (ps : List Grade) (κ : Universe k) (χ : Grade) :
-    {Γ : Scope} → States k Γ → DestructorBranches k Γ → Nest Name → Term k Γ → Term k Γ →
+    (ls : List (Level k)) (ps : List Grade) (κ : Universe k) :
+    Grade → {Γ : Scope} → States k Γ → DestructorBranches k Γ → Nest Name → Term k Γ → Term k Γ →
       Term k Γ → Prop where
   /-- No position: the term itself. -/
-  | plain {Γ : Scope} {Ss : States k Γ} {gs : DestructorBranches k Γ} {T t : Term k Γ} :
+  | plain {χ : Grade} {Γ : Scope} {Ss : States k Γ} {gs : DestructorBranches k Γ} {T t : Term k Γ} :
       Term.Resumed sig names r qs ls ps κ χ Ss gs .plain T t t
   /-- A position, which holds the type `D` of the block: the resumption of the position into the
   corecursor of `D` at the arguments of the instance `T`, `Term.observed`.
   RFC: `\mathsf{resume}` -/
-  | block {Γ : Scope} {Ss : States k Γ} {gs : DestructorBranches k Γ} {T t : Term k Γ}
+  | block {χ : Grade} {Γ : Scope} {Ss : States k Γ} {gs : DestructorBranches k Γ} {T t : Term k Γ}
       {D : Name} (hT : T.IsInst) :
       Term.Resumed sig names r qs ls ps κ χ Ss gs (.direct D) T t
         (Term.observed names (some D) r qs ls ps T Ss gs κ χ t)
@@ -60,8 +60,10 @@ inductive Term.Resumed (sig : Signature) (names : List Name) (r : Grade) (qs : L
   without state of this instance whose branch of each of its destructors resumes the observation of
   the term by this destructor, at the nesting of its result, whose variables are the parameters of
   the type, at the nestings of their arguments, and whose branch of each destructor of the other
-  types of the block is the term. -/
-  | codata {Γ : Scope} {Ss : States k Γ} {gs : DestructorBranches k Γ} {t : Term k Γ}
+  types of the block is the term.
+  The positions below the instance require the ownership `11ᵖ`, as `Term.positionsIn` gives them.
+  -/
+  | codata {χ : Grade} {Γ : Scope} {Ss : States k Γ} {gs : DestructorBranches k Γ} {t : Term k Γ}
       {decl : TypeDeclaration} {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
       {E : Name} {qs' : List Quality} {ls' : List (Level k)} {ps' : List Grade}
       {as : InstanceArgs k Γ decl.scope} {νs : List (Nest Name)}
@@ -84,12 +86,12 @@ inductive Term.Resumed (sig : Signature) (names : List Name) (r : Grade) (qs : L
         (ψ : ResultOwnership Grade ps₁.length) (g : Term k (Γ.extend ps₁.length)),
         decl.codataCases[i]? = some (j, T, d) → (hd : (T.body hqp.inst).Pos d p q ς Ξ Θ B ψ) →
         gs'.get i = some ⟨0, 0, ps₁.length, g⟩ →
-        Term.Resumed sig names r qs ls ps κ χ (Ss.rename (Ren.weakenN ps₁.length))
+        Term.Resumed sig names r qs ls ps κ Grade.one (Ss.rename (Ren.weakenN ps₁.length))
           (gs.rename (Ren.weakenN ps₁.length))
           (B.nest (fun _ => none) (Nesting.liftN ps₁.length (hd.nesting (Nesting.ofArgs νs))))
           ((B.substLevels (ls'.getFin hl)).subst
             (Subst.liftN _ (hd.obsSubstOf E qs' ls' ps' as t)))
-          (t.observation E qs' ls' ps' (InstanceArgs.positionsIn names κ r χ Ss νs as) d ps₁)
+          (t.observation E qs' ls' ps' (InstanceArgs.positionsIn names κ r Ss νs as) d ps₁)
           g) :
       Term.Resumed sig names r qs ls ps κ χ Ss gs (.inst νs) (.inst E qs' ls' ps' as) t
         (.corec Grade.one E qs' ls' ps' as .nil (.cons 0 .nil [] .nil) gs')
@@ -516,6 +518,19 @@ theorem Signature.Distinct.resumedNestAt {sig : Signature} (hd : sig.Distinct) {
   rw [hpos.resultResumedNest hnd]
   exact Term.resumedNest_congr (ResumedNesting.liftN_plain _ (hpos.resumedNesting_plain
     fun _ => rfl)) B
+
+/-- A resumption at the constant `χ` of the ownership of the result gives one at every other
+constant, since only the positions of the block that its nesting holds directly read `χ`. -/
+theorem Term.Resumed.regrade {sig : Signature} {names : List Name} {r : Grade}
+    {qs : List Quality} {ls : List (Level k)} {ps : List Grade} {κ : Universe k} {χ : Grade}
+    {Γ : Scope} {Ss : States k Γ} {gs : DestructorBranches k Γ} {ν : Nest Name}
+    {T t w : Term k Γ} (h : Term.Resumed sig names r qs ls ps κ χ Ss gs ν T t w) (χ' : Grade) :
+    ∃ w', Term.Resumed sig names r qs ls ps κ χ' Ss gs ν T t w' := by
+  cases h with
+  | plain => exact ⟨_, .plain⟩
+  | block hT => exact ⟨_, .block hT⟩
+  | codata h hqp hl has hpos hgl hgo hgs hgt =>
+    exact ⟨_, .codata h hqp hl has hpos hgl hgo hgs hgt⟩
 
 /-- The type of a resumption is an instance at the positions of its nesting. -/
 theorem Term.Resumed.instancesAt {sig : Signature} {names : List Name} {r : Grade}
