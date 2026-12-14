@@ -185,7 +185,7 @@ theorem Red.beta_stateless {decl : TypeDeclaration}
     (hi : decl.codataCases[i]? = some (j, T, d)) {p q ς : Grade} {ps₀ : List Parameter}
     {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₀} {B : Term decl.levels (Ξ.extend ps₀.length)}
     {ψ : ResultOwnership Grade ps₀.length} (hpos : (T.body hqp.inst).Pos d p q ς Ξ Θ B ψ)
-    (hrec : (T.body hqp.inst).resultName decl.names d = none)
+    (hplain : (T.body hqp.inst).Plain decl.names)
     {κ_B : Universe decl.levels} (hB : (T.body hqp.inst).resultSort d = some κ_B)
     (hκ : κ_B.quality = .type) {ps₁ : List Parameter} {g : Term 0 (Scope.extend [] ps₁.length)}
     (hg : gs.get i = some ⟨0, 0, ps₁.length, g⟩) (ts : Args 0 [] ps₁)
@@ -211,12 +211,12 @@ theorem Red.beta_stateless {decl : TypeDeclaration}
         fun t => Term.instantiateTerms (n := 0) t .nil)
           ((congrArg (Terms.rename (Ren.weakenN 0)) e₁).trans e₁)).trans e₂
   obtain ⟨_, hT'⟩ := hT
-  have h := Red.beta (sig := sig.interpret ι) (D' := D') (qs' := qs') (ls' := ls') (ps' := ps'')
+  refine Red.beta (sig := sig.interpret ι) (D' := D') (qs' := qs') (ls' := ls') (ps' := ps'')
     (as' := as') (r := r) (as := as) (Ss := Ss)
     (List.mem_map_of_mem (f := Entry.interpret ι) h₀.1) hi rfl hqp hl hg hv hpos
-    hT' hB hκ
-  rw [hrec] at h
-  exact h
+    hT' hB hκ ?_
+  rw [hplain.resultNest d]
+  exact .plain
 
 /-! ## Equality of the Destructors, Position by Position
 
@@ -569,13 +569,6 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
     cases eq_of_heq (hd.hasCodataType_unique ⟨h.1, hT', hn'⟩ h).2
     rw [hqp.lifted_inst hpm]
     exact hrec
-  have type_nonrec_at : ∀ (ms : List (Lifting.Result 0))
-      (hpm : Instance.AsMany (decl.sorts + 1) (decl.liftingGrades S) (qs ++ [v.quality])
-        (v.grades ps ms)),
-      ∀ T' ∈ decl.codataTypes, T'.name = D →
-        ∀ r ∈ (T'.body hpm.inst.lifted).recursion decl.names, r = none :=
-    fun ms hpm T' hT' hn' => (type_plain_at ms hpm T' hT' hn').recursion
-  have hFrec := type_nonrec_at ms₁ hqpL
   have hplainL : (TL.body I').Plain declL.names :=
     hLf.plain I' (type_plain_at ms₁ hqpL) fun T' hT' hn' =>
       hord.plain h.1 hDn hLm T' hT' hn' _ (by rw [hqp.lifted_inst hqpL]; exact hadm)
@@ -650,9 +643,6 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
       show (List.map (fun c => (0, TL, c)) nms ++ [])[i]? = _
       rw [List.append_nil, List.getElem?_map, hi]
       rfl
-    have hrecN : (TL.body I').resultName declL.names d' = none :=
-      (hpos'.resultName declL.names (hd.destructors_nodup hTL)).trans
-        (hLf.blockName_pos I' hFrec hpos')
     let I₂' : Instance (decl.sorts + 1) (decl.liftingGrades S) := hqpL₂.inst
     obtain ⟨_, _, _, _, _, _, _, _, ⟨hpos₂'⟩⟩ := Destructors.exists_pos (TL.body I₂') hpos'.mem
     obtain ⟨mr₂, hps₂, -, -⟩ := TypeDeclaration.Lifts.observation (v := v) hd h hLf (ρ := ρ₂) hρ₂
@@ -660,9 +650,10 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
     subst hps₂
     obtain ⟨us₂, hus₂⟩ := Args.exists_terms_of_length ps₁
       (ps₁.map (Parameter.scale (v.recursion * mr₂.factor))) (List.length_map ..).symm us
-    have hrecN₂ : (TL.body I₂').resultName declL.names d' = none :=
-      (hpos₂'.resultName declL.names (hd.destructors_nodup hTL)).trans
-        (hLf.blockName_pos I₂' (type_nonrec_at ms₂ hqpL₂) hpos₂')
+    have hplainL₂ : (TL.body I₂').Plain declL.names :=
+      hLf.plain I₂' (type_plain_at ms₂ hqpL₂) fun T' hT' hn' =>
+        hord.plain h.1 hDn hLm T' hT' hn' _ (by rw [hqp.lifted_inst hqpL₂]; exact hadm)
+          (type_plain_at ms₂ hqpL₂ T' hT' hn')
     have hq₁ : hpos'.sort.quality = v.quality := (hLf.pos_quality I' hpos').trans
       (congrArg Lifting.Variables.quality (hqp.liftingVariables_inst v has₁.length_eq))
     have hq₂ : hpos₂'.sort.quality = .type :=
@@ -673,7 +664,7 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
         Computesι sig ι (g₁.subst ts.toSubst) w := fun w => by
       subst he₁
       rw [Term.observation_subst_args, ← hts]
-      exact Computesι.red_iff hd (Red.beta_stateless hTL hqpL hl' hiL hpos' hrecN
+      exact Computesι.red_iff hd (Red.beta_stateless hTL hqpL hl' hiL hpos' hplainL
         (hpos'.resultSort (hd.destructors_nodup hTL)) hq hg₁ ts
         (by rw [hts]; exact ⟨_, Term.instantiateTerms_terms _ ts'⟩))
     have corec₂_steps : s' = .prop ∨ ∀ w, Computesι sig ι ((o₂' d' _).subst us'.toSubst) w ↔
@@ -682,7 +673,7 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
         us'.toSubst w).trans (by
         subst he₂
         rw [Term.observation_subst_args, ← hus]
-        exact Computesι.red_iff hd (Red.beta_stateless hTL hqpL₂ hl₂' hiL hpos₂' hrecN₂
+        exact Computesι.red_iff hd (Red.beta_stateless hTL hqpL₂ hl₂' hiL hpos₂' hplainL₂
           (hpos₂'.resultSort (hd.destructors_nodup hTL)) hq₂ hg₂ us
           (by rw [← hus₂]; exact ⟨_, Term.instantiateTerms_terms _ us₂⟩)))
     exact (hF'.congr_computes (corec₂_steps.elim (fun h => .inl (hle h)) fun h₂ =>

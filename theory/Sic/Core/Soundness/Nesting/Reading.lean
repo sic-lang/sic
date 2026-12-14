@@ -765,17 +765,6 @@ theorem Computes.inst_inv {sig' : Signature} {Δ : Scope} {D : Name} {qs : List 
   | ⟨.refl _, _⟩ => rfl
   | ⟨.step h _, _⟩ => nomatch h
 
-/-- The sort of an instance does not depend on its arguments. -/
-theorem Term.IsTypeOfSort.inst_args {Δ : Scope} {D : Name} {qs : List Quality}
-    {ls : List (Level 0)} {ps : List Grade} {as as' : InstanceArgs 0 [] Δ} {q : Quality} {n : Nat}
-    (h : (Term.inst D qs ls ps as).IsTypeOfSort sig q n) :
-    (Term.inst D qs ls ps as').IsTypeOfSort sig q n := by
-  cases h with
-  | inst h hD hqp hl hv =>
-    cases hv
-    exact .inst h hD hqp hl rfl
-  | univ _ _ hv | equality _ hv => cases hv
-
 theorem Term.nestQuality (hS : TypingSound sig ι) {sigT : Signature}
     (hent : sig.ValidEntries ι sigT) {marks : Name → Nat → Prop} {k : Nat} (ρ : Fin k → Nat)
     {Γ : Scope} {ctx : Context k Γ} {T : Term k Γ} {Γ' : Scope} (β : Ren Γ' Γ)
