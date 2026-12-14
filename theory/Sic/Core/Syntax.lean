@@ -1100,14 +1100,6 @@ def Destructors.grade {k : Nat} : {Γ : Scope} → {ns : List Name} → Destruct
   | _, [], .nil, _ => none
   | _, d' :: _, .cons p _ _ _ _ _ _ ds, d => if d' = d then some p else ds.grade d
 
-/-- The type of the block whose names are `names` that the result of the destructor `d` is an
-instance of, when the destructors have `d` and its result is one. -/
-def Destructors.resultName {k : Nat} (names : List Name) : {Γ : Scope} → {ns : List Name} →
-    Destructors k Γ ns → Name → Option Name
-  | _, [], .nil, _ => none
-  | _, d' :: _, .cons _ _ _ _ B _ _ ds, d =>
-    if d' = d then B.blockName names else ds.resultName names d
-
 /-- The sort `κ_B` that the destructor `d` records for its result, when the destructors have `d`,
 which the reduction of an observation reads. -/
 def Destructors.resultSort {k : Nat} : {Γ : Scope} → {ns : List Name} →
@@ -1179,29 +1171,6 @@ declares them, which the erasure of an observation reads; the cases are counted 
 RFC: `\mathsf{case}_d` -/
 def Signature.destructorCase (sig : Signature) (D d : Name) : Option Nat :=
   sig.findSome? (Entry.destructorCase D d)
-
-/-- The position in the block of the type of the result of each destructor of the block of the
-codata type `D`, at the instance of the qualities `qs` and of the grades `ps`, in the order of the
-declaration, `none` for a destructor that is not recursive, when the entry declares them. -/
-def Entry.resumedTypes (D : Name) (qs : List Quality) (ps : List Grade) :
-    Entry → Option (List (Option Nat)) :=
-  Entry.lookup D fun decl =>
-    if hqp : Instance.AsMany decl.sorts decl.grades qs ps then
-      (decl.codataTypes.find? (·.name == D)).map fun _ =>
-        decl.codataCases.map fun x =>
-          ((x.2.1.body hqp.inst).resultName decl.names x.2.2).bind
-            decl.names.idxOf?
-    else none
-
-/-- The position in the block of the type of the result of each destructor of the block of the
-codata type `D`, at the instance of the qualities `qs` and of the grades `ps`, in the order of the
-declaration, which is that of the branches of a corecursor, `none` for a destructor that is not
-recursive, in the last entry of the signature that declares them, which the erasure of a corecursor
-reads to find the state that a branch resumes.
-RFC: `\mathsf{resumed}_d` -/
-def Signature.resumedTypes (sig : Signature) (D : Name) (qs : List Quality) (ps : List Grade) :
-    Option (List (Option Nat)) :=
-  sig.findSome? (Entry.resumedTypes D qs ps)
 
 /-- The parameters, grade and requirement, of the fields of each constructor of the block of the
 data type `D`, at the instance of the qualities `qs` and of the grades `ps`, in the order of the
