@@ -249,6 +249,24 @@ theorem TypeDeclaration.idxOf?_codataTypes {decl : TypeDeclaration} (h : decl.na
   rw [hn, List.getElem?_map, hj]
   rfl
 
+theorem TypeDeclaration.idxOf_codataTypes {decl : TypeDeclaration} (h : decl.names.Nodup)
+    {j : Nat} {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
+    (hj : decl.codataTypes[j]? = some T) : decl.names.idxOf T.name = j := by
+  have hD : decl.dataTypes = [] := by
+    rcases decl.dataTypes_codataTypes with h' | h'
+    · exact h'
+    · rw [h'] at hj; cases hj
+  obtain ⟨hj', he⟩ := List.getElem?_eq_some_iff.1 hj
+  have hn : decl.names = decl.codataTypes.map (·.name) := by
+    rw [decl.names_eq, hD, List.map_nil, List.nil_append]
+  have hl : j < decl.names.length := by
+    rw [hn, List.length_map]
+    exact hj'
+  have hname : decl.names[j] = T.name := by
+    simp only [hn, List.getElem_map, he]
+  rw [← hname]
+  exact h.idxOf_getElem j hl
+
 /-! ## Uniqueness of the Codata Types
 
 In a signature whose names are distinct, a codata type and its destructors have one declaration and

@@ -305,6 +305,22 @@ theorem ResumedNestCases.erase_get {leaf : Nat → Resumption}
 
 end
 
+/-- The resumption of a resumed nesting resumes no state only without position, when each position
+resumes one. -/
+theorem ResumedNest.erase_eq_none {leaf : Nat → Resumption} (h : ∀ j, leaf j ≠ .none) :
+    {ϰ : ResumedNest} → ϰ.erase leaf = .none → ϰ = .plain
+  | .plain, _ => rfl
+  | .direct j, he => absurd he (h j)
+  | .map _, he => nomatch he
+
+theorem Resumption.ofArity_ne_none (e : Bool) (n : Nat) :
+    Resumption.ofArity e (some n) ≠ .none := by
+  cases e <;> exact nofun
+
+theorem Resumption.ofArity_ne_nested (e : Bool) (n : Nat) (ks : ResumptionCases) :
+    Resumption.ofArity e (some n) ≠ .nested ks := by
+  cases e <;> exact nofun
+
 theorem Resumption.factor_ofArity (e : Bool) (n : Nat) :
     (Resumption.ofArity e (some n)).factor = .one := by
   cases e <;> rfl

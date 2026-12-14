@@ -299,8 +299,8 @@ theorem DestructorBranches.erase_usage {sig : Signature} {S : Set Grade} [Decida
           (if p ∈ S then .erased else Scope.length_extend_extend (Γ.extend nv) b c ▸
             v.erase sig S (((hΓ.extend nv).extend b).extend c)) ∧
         δ ≤ᶜ MultiplicityVector.rename (TargetRen.drop Γ nv) δᵢ ∧
-        ((ks.drop i).headD .none ≠ .none →
-          δ ≤ᶜ MultiplicityVector.rename (TargetRen.drop Γ nv) δᵢ +ᶜ δ)) →
+        δ ≤ᶜ MultiplicityVector.rename (TargetRen.drop Γ nv) δᵢ +ᶜ
+          (((ks.drop i).headD .none).factor ·ᶜ δ) ∧ ((ks.drop i).headD .none).Wf) →
     TargetCorecBranches.Usage δ (vs.erase sig S hΓ ps ks pss)
   | .nil, _, _, _, _ => .nil
   | .cons n b c v vs, ps, ks, pss, h => by
@@ -314,7 +314,7 @@ theorem DestructorBranches.erase_usage {sig : Signature} {S : Set Grade} [Decida
       simp only [List.drop_zero] at hu hr
       have hu' := hu.rename ((TargetRen.drop Γ n).lift (b + c))
       rw [MultiplicityVector.rename_extendBinders, apply_ite (Target.rename _)] at hu'
-      refine .cons hu' hδ hr (DestructorBranches.erase_usage hΓ δ vs ps ks.tail pss.tail
+      refine .cons hu' hδ hr.1 hr.2 (DestructorBranches.erase_usage hΓ δ vs ps ks.tail pss.tail
         fun i hi => ?_)
       obtain ⟨n₁, b₁, c₁, v₁, p₁, hg₁, hp₁, δ₁, hu₁, hδ₁, hr₁⟩ := h (i + 1) (Nat.succ_lt_succ hi)
       have e₁ : ks.drop (i + 1) = ks.tail.drop i := by cases ks <;> simp
@@ -480,11 +480,17 @@ theorem Usage.erase_usage {sig : Signature} (hd : sig.Distinct) (hord : sig.Lift
     rw [GradeVector.run_commutes.run_add]
     refine .corec (UsageArgs.erase_usage_mul hd hord hΓ hm rfl hss)
       (DestructorBranches.erase_usage hΓ δ.run vs _ _ _ fun i hi => ?_)
-    obtain ⟨j, T', d, ps'', S', p, q, ς, ps₁, Ξ, Θ, B, ψ, g, hc, hSj, ⟨hpos⟩, hg, hpg, hargs,
-      hres⟩ := hd.corecCase h hqp hSs hgl hgs hi
+    obtain ⟨j, T', d, ps'', S', p, q, ς, ps₁, Ξ, Θ, B, ψ, g, hc, hSj, ⟨hpos⟩, hg, hpg, hargs⟩ :=
+      hd.corecCase h hqp hSs hgl hgs hi
+    obtain ⟨maps, hrn⟩ := hd.resumedNestCase h hqp hc hpos
+    have hat : sig.resumedNestAt D qs ps i = B.resumedNest maps decl.names ResumedNesting.plain :=
+      by simp only [Signature.resumedNestAt, List.getD_eq_getElem?_getD, hrn, Option.getD_some]
     refine ⟨decl.varyingParams.length, ps''.length, ps₁.length, g, p, hg, hpg, ?_⟩
-    rw [List.headD_drop_map hargs, List.headD_drop_map hres]
+    rw [List.headD_drop_map hargs, List.headD_drop_map hrn, ← hat]
     simp only [hSj]
+    have hwf := ResumedNest.erase_wf (leaf := fun j' => Resumption.ofArity
+      (decide (r ∈ Mode.oneOne.erased)) (some ((Ss.arity j').getD 0)))
+      (fun _ => Resumption.ofArity_ne_nested _ _) (sig.resumedNestAt D qs ps i)
     have hδp := GradeVector.run_commutes.run_le (hδ i j T' d p q ς ps₁ Ξ Θ B ψ hc hpos)
     rw [GradeVector.run_commutes.run_smul] at hδp
     by_cases hpS : p ∈ Mode.oneOne.erased
@@ -492,9 +498,10 @@ theorem Usage.erase_usage {sig : Signature} (hd : sig.Distinct) (hord : sig.Lift
       rw [(Mode.erased_values.1 p).1 hpS,
         (MultiplicityVector.module Multiplicity.modality).zero_smul] at hδp
       refine ⟨𝟘ᵛ, .sub .erased (MultiplicityVector.le_of_eq (funext fun x => ?_)),
-        by rw [MultiplicityVector.rename_zero]; exact hδp, fun _ => by
+        by rw [MultiplicityVector.rename_zero]; exact hδp, by
           rw [MultiplicityVector.rename_zero, MultiplicityVector.zero_add]
-          exact MultiplicityVector.le_refl _⟩
+          exact fun x => (by decide : ∀ f y : Multiplicity, y ≤ .zero → y ≤ f * y) _ _ (hδp x),
+        hwf⟩
       simp only [MultiplicityVector.extendBinders]
       split
       · rename_i hx
@@ -520,7 +527,7 @@ theorem Usage.erase_usage {sig : Signature} (hd : sig.Distinct) (hord : sig.Lift
       refine ⟨_, .sub (Target.Usage.cast _ ih)
         (MultiplicityVector.extendBinders_le_run _ _ _ _ _ (fun l => ?_) (fun l => ?_)),
         hdrop ▸ MultiplicityVector.le_trans hδp (MultiplicityVector.smul_le_of_not_erased hpS _),
-        fun hk => hdrop ▸ ?_⟩
+        hdrop ▸ ?_, hwf⟩
       · rw [Mode.grade_odot_of_not_erased p hpS]
         simp only [List.getElem?_map, List.getElem?_eq_getElem l.2, Option.map_some,
           Option.getD_some, Parameter.grades_of_getElem? (List.getElem?_eq_getElem l.2),
@@ -531,18 +538,14 @@ theorem Usage.erase_usage {sig : Signature} (hd : sig.Distinct) (hord : sig.Lift
           Option.getD_some, Parameter.grades_of_getElem? (List.getElem?_eq_getElem l.2),
           Mode.grade]
         exact (Multiplicity.modality.meet.meet_idem _).symm
-      · cases hbn : B.blockName decl.names with
-        | none => simp [hbn, Resumption.ofArity] at hk
-        | some D' =>
-          have h₂ := GradeVector.run_commutes.run_le (hδr i j T' d p q ς ps₁ Ξ Θ B ψ hc hpos)
-          obtain ⟨maps, hmaps⟩ := hd.resumedNestAt h hqp hc hpos
-          rw [hmaps, Term.resumedNest_of_blockName hbn, ResumedNest.factor,
-            Grade.modality.semiring.mul_one] at h₂
-          rw [GradeVector.run_commutes.run_add, GradeVector.run_commutes.run_smul,
-            GradeVector.run_commutes.run_smul] at h₂
-          exact MultiplicityVector.le_trans h₂ (MultiplicityVector.add_le_add'
-            (MultiplicityVector.smul_le_of_not_erased hpS _)
-            (MultiplicityVector.smul_le_of_not_erased hpS _))
+      · have h₂ := GradeVector.run_commutes.run_le (hδr i j T' d p q ς ps₁ Ξ Θ B ψ hc hpos)
+        rw [GradeVector.run_commutes.run_add, GradeVector.run_commutes.run_smul,
+          GradeVector.run_commutes.run_smul, (Grade.run_op _ _).2.1,
+          ← ResumedNest.factor_erase (fun _ => Resumption.factor_ofArity _ _)] at h₂
+        refine MultiplicityVector.le_trans h₂ (MultiplicityVector.add_le_add'
+          (MultiplicityVector.smul_le_of_not_erased hpS _) fun x => ?_)
+        exact (by decide : ∀ π f y : Multiplicity, π * f ≤ f → π * f * y ≤ f * y) _ _ _
+          (Grade.run_mul_le_of_not_erased p hpS _)
   | .equality .. | .reflProof .. | .propExt .. | .coind .. => by
     simp only [Term.erase]
     rw [GradeVector.run_commutes.run_zero]

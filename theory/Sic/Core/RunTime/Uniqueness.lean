@@ -53,7 +53,8 @@ theorem extraction_uniqueness {sig : Signature} {k : Nat} {t : Term k []}
   have hν := Usage.erase_usage hd hord Scope.FirstOrder.nil rfl hut
   obtain ⟨g, U, -, hg, hU, -, hB⟩ := Eval.reach (hs.compile_ownership hd hΩ)
     (hu.compile_usage hd hord) h hM hν (g := ⟨fun _ _ => 𝟘ᵛ, fun _ _ => 𝟘ᵛ⟩)
-    (fun ℓ _ _ _ _ _ _ hℓ => nomatch hℓ) .nil (F := 𝟘ᵛ) (fun _ _ => rfl)
+    ⟨fun ℓ _ _ _ _ _ _ hℓ => (nomatch hℓ), fun ℓ _ _ _ _ _ hℓ => nomatch hℓ⟩ .nil (F := 𝟘ᵛ)
+    (fun _ _ => rfl)
     (fun b ⟨x, _⟩ => x.elim0)
   exact ⟨g, U, hg, hU, fun b hb => by
     have := hB rfl b hb

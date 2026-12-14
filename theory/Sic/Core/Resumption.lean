@@ -427,6 +427,19 @@ theorem Term.resumedNest_of_blockName {Γ : Scope} {Λ : ResumedNesting Γ} {D :
       simp only [Term.resumedNest, ↓reduceIte, *]
     · cases h
 
+/-- A type whose resumed nesting is a position, when its variables have none, is an instance of a
+type of the block. -/
+theorem Term.blockName_of_resumedNest_direct {Γ : Scope} {j : Nat} {A : Term k Γ}
+    (h : A.resumedNest maps names ResumedNesting.plain = .direct j) : A.blockName names ≠ none := by
+  cases A
+  case inst D qs ls ps as =>
+    simp only [Term.resumedNest] at h
+    simp only [Term.blockName]
+    split at h
+    · simp [*]
+    · split at h <;> cases h
+  all_goals cases h
+
 end
 
 theorem Signature.resumedNests_append {D : Name} {qs : List Quality} {ps : List Grade}

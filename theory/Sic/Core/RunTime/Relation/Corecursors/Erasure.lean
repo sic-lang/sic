@@ -203,14 +203,12 @@ theorem RunsAs.resume (hd : sig.Distinct) (hpre : sig.HasPrelude) {κ : Universe
   · obtain rfl := hd.doneCase hpre hi
     match ts, bs, hruns with
     | .cons t .nil, [b], hruns =>
-      have hne : Resumption.ofArity (decide (r ∈ Mode.oneOne.erased)) (some ps'.length) ≠
-          .none := by
-        cases decide (r ∈ Mode.oneOne.erased) <;> intro h <;> cases h
       have hq : Prelude.doneGrade κ.quality ∉ Mode.oneOne.erased := by
         rw [hκ]
         decide
       have ha' : H[w]? = some (.ctor 1 [(Prelude.doneGrade κ.quality).run] [χ.run] [b]) := ha
-      refine ⟨b, H, .done hne ha' (fun h0 => hq ((Mode.erased_values.1 _).2 h0)) hψ,
+      refine ⟨b, H, .done (Resumption.ofArity_ne_none _ _) (Resumption.ofArity_ne_nested _ _) ha'
+        (fun h0 => hq ((Mode.erased_values.1 _).2 h0)) hψ,
         List.prefix_refl _, .inr ⟨rfl, ?_⟩⟩
       rw [RunsAs.redStar_iff hd (RedStar.resume_done hpre hct.1 hκ)]
       exact hruns.1 hq

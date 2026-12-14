@@ -369,7 +369,7 @@ theorem DestructorBranches.erase_ownership {sig : Signature} {S : Set Grade} [De
             (Scope.length_extend_extend (Γ.extend nv) b c ▸
               v.erase sig S (((hΓ.extend nv).extend b).extend c)).rename
                 ((TargetRen.drop Γ nv).lift (b + c)))) ∧
-      ((ks.drop i).headD .none ≠ .none → ∃ χ,
+      ((ks.drop i).headD .none ≠ .none → (∀ ks', (ks.drop i).headD .none ≠ .nested ks') → ∃ χ,
         ((((pss.drop i).headD ([], ResultOwnership.noArguments)).2.2.1.toArity c).map
           Grade.run) = ⟨some χ, fun _ => none⟩)) →
     TargetCorecBranches.Ownership Ω φ' (vs.erase sig S hΓ ps ks pss)
@@ -663,20 +663,26 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
     obtain ⟨_, hos, -⟩ := OwnershipArgs.erase_ownership_map hd hs hΩ hΓ hφ (r * ·)
       (fun u hu => by rw [hm]; exact Mode.oneOne_odot_mul _ _ hu) hss
     refine .corec hos (DestructorBranches.erase_ownership hΓ φ' vs _ _ _ fun i hi => ?_)
-    obtain ⟨j, T', d, ps'', S', p, q, ς, ps₁, Ξ, Θ, B, ψ, g, hc, hSj, ⟨hpos⟩, hg, hpg, hargs,
-      hres⟩ := hd.corecCase h hqp hSs hgl hgs hi
+    obtain ⟨j, T', d, ps'', S', p, q, ς, ps₁, Ξ, Θ, B, ψ, g, hc, hSj, ⟨hpos⟩, hg, hpg, hargs⟩ :=
+      hd.corecCase h hqp hSs hgl hgs hi
+    obtain ⟨maps, hrn⟩ := hd.resumedNestCase h hqp hc hpos
     have hT' := (TypeDeclaration.mem_casesFrom (List.mem_of_getElem? hc)).1
     refine ⟨decl.varyingParams.length, ps''.length, ps₁.length, g, p, hg, hpg, ?_⟩
-    rw [List.headD_drop_map hargs, List.headD_drop_map hres]
+    rw [List.headD_drop_map hargs, List.headD_drop_map hrn]
     simp only [hSj]
-    refine ⟨?_, fun hk => ?_⟩
+    have hX := Term.resumedNest_plain_isPlain (maps := maps) (names := decl.names) B
+    generalize hXd : B.resumedNest maps decl.names ResumedNesting.plain = X at hX ⊢
+    refine ⟨?_, fun hk hn => ?_⟩
     rotate_left
-    · have hbn : B.blockName decl.names ≠ none := fun hbn => hk (by
-        simp [hbn, Resumption.ofArity])
-      obtain ⟨χ, hχ⟩ := hs.recursiveResult h.1 _ hT' hpos hbn
-      refine ⟨χ.run, ?_⟩
-      rw [ResultOwnership.toArity_self, hχ]
-      rfl
+    · cases X with
+      | plain => exact absurd rfl hk
+      | map _ => exact absurd rfl (hn _)
+      | direct j' =>
+        obtain ⟨χ, hχ⟩ := hs.recursiveResult h.1 _ hT' hpos
+          (Term.blockName_of_resumedNest_direct hXd)
+        refine ⟨χ.run, ?_⟩
+        rw [ResultOwnership.toArity_self, hχ]
+        rfl
     intro os w hreq hk
     rw [ResultOwnership.toArity_self] at hk
     by_cases hpS : p ∈ Mode.oneOne.erased
@@ -729,11 +735,10 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
         simp [List.getElem?_eq_getElem (show (l : Nat) < gs.length by omega)] at e
         rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega), Option.getD_some]
         exact e.symm
-    cases hbn : B.blockName decl.names with
-    | none =>
-      have hk0 : Resumption.ofArity (decide (r ∈ Mode.oneOne.erased))
-          (((B.blockName decl.names).bind decl.names.idxOf?).bind Ss.arity) = .none := by
-        simp [hbn, Resumption.ofArity]
+    by_cases hbp : B.blockNest decl.names = .plain
+    · obtain rfl : X = .plain := by
+        rw [hbp] at hX
+        cases X <;> first | rfl | cases hX
       rcases hk with ⟨-, hw⟩ | ⟨hne, -⟩
       · rw [ResultOwnership.value_map_run ψ gs (List.ofFn os) (by simp [hgl'])
           (fun l _ => by
@@ -742,29 +747,16 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
         obtain ⟨val, hval, rfl⟩ := Option.map_eq_some_iff.1 hw
         exact (Target.Ownership.cast _ (Ownership.erase_ownership hd hs hΩ
           (((hΓ.extend _).extend _).extend _) (hag _ fun _ => rfl) hm'
-          (hgo i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hc hSj hpos hg hbn gs val hal hval))).rename _
+          (hgo i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hc hSj hpos hg hbp gs val hal hval))).rename _
             (MultiplicityVector.extendBinders_lift _ hdv _ _)
-      · exact absurd hk0 hne
-    | some D' =>
-      have hk0 : Resumption.ofArity (decide (r ∈ Mode.oneOne.erased))
-          (((B.blockName decl.names).bind decl.names.idxOf?).bind Ss.arity) ≠ .none := by
-        obtain ⟨T₃, hT₃, rfl⟩ := TypeDeclaration.mem_names_of_codataTypes hT'
-          (Term.blockName_mem hbn)
-        obtain ⟨j₃, hj₃⟩ := List.mem_iff_getElem?.1 hT₃
-        obtain ⟨ps₃, S₃, hS₃⟩ := hSs j₃ T₃ hj₃
-        have harity : ((B.blockName decl.names).bind decl.names.idxOf?).bind Ss.arity =
-            some ps₃.length := by
-          simp only [hbn, Option.bind_some, TypeDeclaration.idxOf?_codataTypes (hd.nodup h.1) hj₃,
-            States.arity, hS₃]
-          rfl
-        rw [harity]
-        simp only [Resumption.ofArity]
-        split <;> simp
-      rcases hk with ⟨h0, -⟩ | ⟨-, rfl⟩
-      · exact absurd h0 hk0
+      · exact absurd rfl hne
+    · rcases hk with ⟨h0, -⟩ | ⟨-, rfl⟩
+      · obtain rfl := ResumedNest.erase_eq_none (fun _ => Resumption.ofArity_ne_none _ _) h0
+        rw [Nest.isPlain_eq_false hbp] at hX
+        cases hX
       · exact (Target.Ownership.cast _ (Ownership.erase_ownership hd hs hΩ
           (((hΓ.extend _).extend _).extend _) (hag _ fun _ => rfl) hm'
-          (hgr i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g D' hc hSj hpos hg hbn gs hal))).rename _
+          (hgr i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hc hSj hpos hg hbp gs hal))).rename _
             (MultiplicityVector.extendBinders_lift _ hdv _ _)
   | .equality | .reflProof | .propExt | .coind => .erased _
   | .transp (u := u) hu => Ownership.erase_ownership (t := u) hd hs hΩ hΓ hφ hm hu
