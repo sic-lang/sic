@@ -1419,7 +1419,7 @@ theorem RunDesRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Progra
       G fun f => RunDesRel.levelEquiv hd ih (hG f) hds (hθ.snoc (Term.LevelEquiv.refl f))
         fun i => hrs₂ (i + 1)
   | .cons hi hΘ hRΘ F R hB hF hR G hG hresp hrs hκB, .cons (l₂ := l₂) _ _ _ _ _ hΘe hBe _ hds,
-      hθ,      hrs₂ =>
+      hθ, hrs₂ =>
     .cons (κ := ⟨_, l₂⟩) hi (TelRel.levelEquiv hd ih hΘ (hΘe.subst hθ) (fun _ => .plain))
       (RunTelRel.levelEquiv hd ih hRΘ (hΘe.subst hθ) (fun _ => .plain))
       F R
