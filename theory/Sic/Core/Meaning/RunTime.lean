@@ -477,6 +477,51 @@ inductive RunNestRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
       (hn : (decl.sortAt hqp.inst (ls.getFin hl)).level.closedValue ≤ n)
       (hrec : (T.body hqp.inst).Plain decl.names) :
       RunNestRel sig ι P n below (.inst νs) A fun _ _ _ => True
+  /-- An instance of a data type of the signature that the constraint of its block admits, in a
+  universe of types that `U_n` bounds, whose canonical terms are related by `(®_μ)`, as `(rt_D)`
+  gives them, with the fields of the constructors of its block read at the nestings `λ̄` of the
+  arguments of its parameters as well as at the positions of the block.
+  RFC: none yet. -/
+  | data {decl : TypeDeclaration} {D : Name}
+      {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
+      {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}
+      {A : Term 0 []} {νs : List (Nest RunNestLeaf)}
+      (h : sig.HasDataType D decl T) (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
+      (hl : ls.length = decl.levels)
+      (hA : A = .inst D qs ls ps as) (hadm : decl.constraint hqp.inst)
+      (hκ : (decl.sortAt hqp.inst (ls.getFin hl)).quality = .type)
+      (hn : (decl.sortAt hqp.inst (ls.getFin hl)).level.closedValue ≤ n)
+      (E : IndexRel (Term 0 [])) (hE : decl.IndexData qs ls ps E) (hA₀ : E D A A)
+      (S : RunBlockFamily → Constructor decl.sorts decl.grades decl.levels decl.scope →
+        Term 0 [] → RunFieldsRel)
+      (hS : ∀ X : RunBlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
+        ∀ (ls' : List (Level 0)) (hl' : ls'.length = decl.levels)
+          (as' : InstanceArgs 0 [] decl.scope),
+        E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
+        RunTelRel sig ι P n below
+          ((c.fields hqp.inst).nestInAt (Nest.marks decl.names (X.leaf sig ι))
+            (Nesting.ofArgs νs))
+          (c.fieldsAt hqp.inst (ls'.getFin hl') as') (S X c (.inst T'.name qs ls' ps as')))
+      (hr : ∀ X : RunBlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
+        ∀ A', E T'.name A' A' → ∀ H ts as, S X c A' H ts as ↔ S (X.restrict E) c A' H ts as)
+      (hb : ∀ X : RunBlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
+        ∀ A₁ A₂, E T'.name A₁ A₂ → ∀ H ts as, S X c A₁ H ts as ↔ S X c A₂ H ts as)
+      (hm : Family.Mono E (DataType.runBlockStep sig hqp.inst decl.dataTypes S)) :
+      RunNestRel sig ι P n below (.inst νs) A
+        ((DataType.runBlockRel sig hqp.inst decl.dataTypes E S D A).computed sig ι)
+  /-- An instance of a data type of the signature that the constraint of its block admits, in a
+  universe of propositions that `Ω_n` bounds, whose terms, proofs, are erased.
+  RFC: none yet. -/
+  | dataProp {decl : TypeDeclaration} {D : Name}
+      {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
+      {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}
+      {A : Term 0 []} {νs : List (Nest RunNestLeaf)}
+      (h : sig.HasDataType D decl T) (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
+      (hl : ls.length = decl.levels)
+      (hA : A = .inst D qs ls ps as) (hadm : decl.constraint hqp.inst)
+      (hκ : (decl.sortAt hqp.inst (ls.getFin hl)).quality = .prop)
+      (hn : (decl.sortAt hqp.inst (ls.getFin hl)).level.closedValue ≤ n) :
+      RunNestRel sig ι P n below (.inst νs) A fun _ _ _ => True
 
 /--
 `rt_D(U_n)[Λ]` for the destructors: the destructors `d̄` of the codata type `D`, none of which is

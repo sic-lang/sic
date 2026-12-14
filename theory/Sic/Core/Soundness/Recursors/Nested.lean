@@ -108,11 +108,11 @@ theorem NestRel.congr_computes {n : Nat} {s : Quality} {τ : Nest NestLeaf} {A :
   | direct hs =>
     cases hτ with
     | direct hR => exact hR.1 _ _ hs a a' b b' h
-  | codata _ _ _ _ _ hs =>
+  | codata _ _ _ _ _ hs | data _ _ _ _ _ hs =>
     rcases h with h | ⟨ha, hb⟩
     · exact absurd (hs.symm.trans h) (by decide)
     · simp only [TermRel.computed, ha, hb]
-  | codataProp => exact .rfl
+  | codataProp | dataProp => exact .rfl
 
 /-! ## Telescopes Used More
 
@@ -921,6 +921,14 @@ theorem NestRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
               (funext fun _ => funext fun x => (hpos.obsSubst_posSubstLevels _ _ _ x).symm)
               (funext fun _ => funext fun x => (hpos.obsSubst_posSubstLevels _ _ _ x).symm)
               (hpos.nest_substLevels _ _))
+  | .data h _ _ hA .., _, _, hν, _, hP, _, _, _, _, _, _, _
+  | .dataProp h _ _ hA .., _, _, hν, _, hP, _, _, _, _, _, _, _ => by
+    cases hν with
+    | inst _ =>
+      rw [hA] at hP
+      generalize hA' : Term.inst _ _ _ _ _ = A at hP
+      cases hP with
+      | codata h' => exact (hd.inst_data_codata h h' hA').elim
 termination_by structural h _ _ _ _ _ _ _ _ _ _ _ _ => h
 
 theorem NestDesRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)

@@ -533,6 +533,14 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
       obtain ⟨ls₁, as₁, rfl, hls₁, -⟩ := hAA.symm.inst_inv_right
       obtain ⟨dsr, rfl, -⟩ := hag.inst_inv hd h hqp (hls₁.length_eq.trans hl)
       exact ⟨_, _, .nested, List.prefix_append _ _, fun _ _ => trivial⟩
+  | .data h _ _ hA .., _, hν, hP, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _
+  | .dataProp h _ _ hA .., _, hν, hP, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => by
+    cases hν with
+    | inst _ =>
+      rw [hA] at hP
+      generalize hA' : Term.inst _ _ _ _ _ = A at hP
+      cases hP with
+      | codata h' => exact (hd.inst_data_codata h h' hA').elim
 termination_by structural h => h
 
 /-- The relation of run time `S` of the destructors `d̄` at the nestings `ν` of their scope, whose

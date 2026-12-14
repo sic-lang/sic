@@ -709,6 +709,68 @@ inductive NestRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
       (hS : NestDesRel sig ι n below .prop (Nesting.ofArgs νs)
         ((T.body hqp.inst).atLevels fun x => (ls.getFin hl x).closedValue) as.toSubst S) :
       NestRel sig ι n below s (.inst νs) A fun _ _ => S.truth
+  /-- An instance of a data type of the signature that the constraint of its block admits, in a
+  universe of types that `U_n` bounds, whose canonical terms are equal by `(eq_μ)`, as `(ty_D)`
+  gives them, with the fields of the constructors of its block read at the nestings `λ̄` of the
+  arguments of its parameters as well as at the positions of the block.
+  RFC: none yet. -/
+  | data {s : Quality} {decl : TypeDeclaration} {D : Name}
+      {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
+      {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}
+      {A : Term 0 []} {νs : List (Nest NestLeaf)}
+      (h : sig.HasDataType D decl T) (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
+      (hl : ls.length = decl.levels)
+      (hA : A = .inst D qs ls ps as) (hadm : decl.constraint hqp.inst) (hs : s = .type)
+      (hκ : (decl.sortAt hqp.inst (ls.getFin hl)).quality = .type)
+      (hn : (decl.sortAt hqp.inst (ls.getFin hl)).level.closedValue ≤ n)
+      (E : IndexRel (Term 0 [])) (hE : decl.IndexData qs ls ps E) (hA₀ : E D A A)
+      (S : BlockFamily → Constructor decl.sorts decl.grades decl.levels decl.scope → Term 0 [] →
+        FieldsRel)
+      (hS : ∀ X : BlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
+        ∀ (ls' : List (Level 0)) (hl' : ls'.length = decl.levels)
+          (as' : InstanceArgs 0 [] decl.scope),
+        E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
+        TelRel sig ι n below .type
+          ((c.fields hqp.inst).nestInAt (Nest.marks decl.names (X.leaf sig ι))
+            (Nesting.ofArgs νs))
+          (c.fieldsAt hqp.inst (ls'.getFin hl') as') (S X c (.inst T'.name qs ls' ps as')))
+      (hr : ∀ X : BlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
+        ∀ A', E T'.name A' A' → ∀ ts us, S X c A' ts us ↔ S (X.restrict E) c A' ts us)
+      (hb : ∀ X : BlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
+        ∀ A₁ A₂, E T'.name A₁ A₂ → ∀ ts us, S X c A₁ ts us ↔ S X c A₂ ts us)
+      (hm : Family.Mono E (DataType.blockStep decl.dataTypes S)) :
+      NestRel sig ι n below s (.inst νs) A
+        ((DataType.blockRel decl.dataTypes E S D A).computed sig ι)
+  /-- An instance of a data type of the signature that the constraint of its block admits, in a
+  universe of propositions that `Ω_n` bounds, whose truth is `(true_μ)`, as `(ty_DΩ)` gives it, with
+  the fields of the constructors of its block read at the nestings `λ̄` of the arguments of its
+  parameters as well as at the positions of the block.
+  RFC: none yet. -/
+  | dataProp {s : Quality} {decl : TypeDeclaration} {D : Name}
+      {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
+      {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}
+      {A : Term 0 []} {νs : List (Nest NestLeaf)}
+      (h : sig.HasDataType D decl T) (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
+      (hl : ls.length = decl.levels)
+      (hA : A = .inst D qs ls ps as) (hadm : decl.constraint hqp.inst)
+      (hκ : (decl.sortAt hqp.inst (ls.getFin hl)).quality = .prop)
+      (hn : (decl.sortAt hqp.inst (ls.getFin hl)).level.closedValue ≤ n)
+      (E : IndexRel (Term 0 [])) (hE : decl.IndexData qs ls ps E) (hA₀ : E D A A)
+      (S : BlockTruths → Constructor decl.sorts decl.grades decl.levels decl.scope → Term 0 [] →
+        FieldsRel)
+      (hS : ∀ B : BlockTruths, B.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
+        ∀ (ls' : List (Level 0)) (hl' : ls'.length = decl.levels)
+          (as' : InstanceArgs 0 [] decl.scope),
+        E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
+        TelRel sig ι n below .prop
+          ((c.fields hqp.inst).nestInAt (Nest.marks decl.names B.leaf) (Nesting.ofArgs νs))
+          (c.fieldsAt hqp.inst (ls'.getFin hl') as') (S B c (.inst T'.name qs ls' ps as')))
+      (hr : ∀ B : BlockTruths, B.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
+        ∀ A', E T'.name A' A' → ∀ ts us, S B c A' ts us ↔ S (B.restrict E) c A' ts us)
+      (hb : ∀ B : BlockTruths, B.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
+        ∀ A₁ A₂, E T'.name A₁ A₂ → ∀ ts us, S B c A₁ ts us ↔ S B c A₂ ts us)
+      (hm : Family.Mono E (DataType.blockTruthStep decl.dataTypes S)) :
+      NestRel sig ι n below s (.inst νs) A fun _ _ => DataType.blockTruth decl.dataTypes E S D A
 
 /--
 `ty(s_n)[Λ]` for the destructors: the destructors `d̄`, none of which is recursive or nested, at

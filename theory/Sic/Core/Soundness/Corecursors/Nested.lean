@@ -677,6 +677,14 @@ theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name
       have e := congrArg Universe.quality
         (hpos.sort_substLevels fun i => (.ofNat (ls₀.getFin hl i).closedValue : Level 0))
       exact absurd (show hpos.sort.quality ≤ .prop from e ▸ hq) (by rw [hq']; decide)
+  | .data h _ _ hA .., _, hν, _, hP, _, _, _, _, _, _, _, _, _, _, _, _
+  | .dataProp h _ _ hA .., _, hν, _, hP, _, _, _, _, _, _, _, _, _, _, _, _ => by
+    cases hν with
+    | inst _ =>
+      rw [hA] at hP
+      generalize hA' : Term.inst _ _ _ _ _ = A at hP
+      cases hP with
+      | codata h' => exact (hd.inst_data_codata h h' hA').elim
 termination_by structural h _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => h
 
 /-- The observations `o₁` and `o₂` are related by the equality `S` of the destructors `d̄` at the
@@ -897,7 +905,14 @@ theorem NestRel.inst_prop (hd : sig.Distinct) {n : Nat} {below : LevelRel.Below 
     exact absurd (((levelRel_prop_iff.1 hb).isTypeOfSort.unique hd
       (.inst h.1 (h.2.2 ▸ TypeDeclaration.codata_name_mem_names h.2.1) hqp hl rfl)).1.trans hκ)
       nofun
-  | codataProp => exact hF
+  | data h hqp hl hA _ _ hκ =>
+    subst hA
+    obtain ⟨v, hv, m, b, hb⟩ := hp
+    cases Computesι.det hd hv (Whnf.inst ..).computes
+    exact absurd (((levelRel_prop_iff.1 hb).isTypeOfSort.unique hd
+      (.inst h.1 (h.2.2 ▸ TypeDeclaration.name_mem_names h.2.1) hqp hl rfl)).1.trans hκ)
+      nofun
+  | codataProp | dataProp => exact hF
 
 /-- The corecursors of the block from related states, at related instances whose arguments that
 do not vary are those of `as₁` at `σ₁`, are equal at their instance: the closed part of `(corec_≡)`,

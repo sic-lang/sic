@@ -1145,8 +1145,7 @@ theorem NestRel.validEqTerm_iff (hd : sig.Distinct) {n : Nat} {s : Quality} {τ 
   | direct _ =>
     cases hτ with
     | direct hY => exact hY A t u
-  | codata => exact hsort ⟨_, rfl⟩
-  | codataProp => exact hsort ⟨_, rfl⟩
+  | codata | codataProp | data | dataProp => exact hsort ⟨_, rfl⟩
 
 theorem TelRel.of_eqSubst {n : Nat} {s : Quality} :
     {ps : List Parameter} → {Θ : Telescope 0 [] ps} → {S : FieldsRel} →

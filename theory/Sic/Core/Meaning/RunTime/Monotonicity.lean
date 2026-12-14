@@ -44,12 +44,6 @@ theorem RunRel.computed_mono {sig : Signature} {ι : Interpretation} {R₁ R₂ 
     R₁.computed sig ι H t a → R₂.computed sig ι H' t a :=
   fun ⟨v, ht, hv⟩ => ⟨v, ht, h v a hv⟩
 
-theorem RunFieldsRel.cons_mono {F F' : RunRel} {G G' : Term 0 [] → RunFieldsRel} {H H' : Heap}
-    (hF : ∀ t a, F H t a → F' H' t a)
-    (hG : ∀ t a, F H t a → ∀ ts as, G t H ts as → G' t H' ts as) :
-    ∀ ts as, RunFieldsRel.cons F G H ts as → RunFieldsRel.cons F' G' H' ts as
-  | .cons t ts, a :: as, ⟨h₁, h₂⟩ => ⟨hF t a h₁, hG t a h₁ ts as h₂⟩
-
 theorem DataType.runCtorRel_mono {j g k : Nat} {Δ : Scope} {sig : Signature} {I : Instance j g}
     {D : Name} {T : DataType j g k Δ} {S S' : Constructor j g k Δ → RunFieldsRel} {H H' : Heap}
     (hH : H.Extends H') (h : ∀ c ∈ T.constructors, ∀ ts as, S c H ts as → S' c H' ts as)
@@ -203,6 +197,9 @@ theorem RunNestRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n
         subst hA
         obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hA'
         exact nomatch hκ.symm.trans hκ'
+      | data h' _ _ hA' | dataProp h' _ _ hA' =>
+        subst hA
+        exact (hd.inst_data_codata h' h hA'.symm).elim
   | .codataProp h _ _ hA _ hκ _ _, _, _, h', hτ => by
     cases hτ with
     | inst hνs =>
@@ -212,6 +209,51 @@ theorem RunNestRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n
         obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hA'
         exact nomatch hκ.symm.trans hκ'
       | codataProp => exact fun _ _ _ _ _ _ => trivial
+      | data h' _ _ hA' | dataProp h' _ _ hA' =>
+        subst hA
+        exact (hd.inst_data_codata h' h hA'.symm).elim
+  | .data h hqp hl hA _ hκ _ E hE _ S hS _ hb _, _, _, h', hτ => by
+    cases hτ with
+    | inst hνs =>
+      subst hA
+      cases h' with
+      | codata h' _ _ hA' | codataProp h' _ _ hA' => exact (hd.inst_data_codata h h' hA').elim
+      | dataProp h' _ _ hA' _ hκ' =>
+        obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.dataInst_unique h h' hA'
+        exact nomatch hκ.symm.trans hκ'
+      | data h' _ _ hA' _ _ _ E' hE' hA₀' S' hS' _ _ hm' =>
+        obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hA'
+        exact fun H H' hH _ _ => RunRel.computed_mono fun _ _ hx =>
+          Family.lfp_rel (F₁ := DataType.runBlockStep sig hqp.inst _ S)
+            (F₂ := DataType.runBlockStep sig hqp.inst _ S') (a := (H, _, _)) (a' := (H', _, _))
+            (fun x x' => K x.1 x'.1 ∧ x'.2 = x.2)
+            hE.isPer hE'.isPer
+            (fun X hX _ _ _ hA => DataType.runBlockStep_congr fun T hT hD c hc =>
+              hb X hX T hT c hc _ _ (hD ▸ hA))
+            hm' (fun X Y hX hY hXY _ A hA₁ hA₂ x x' ⟨T, hT, hD, hc⟩ ⟨hK', hx'⟩ => by
+              obtain ⟨H₁, v₁, a₁⟩ := x
+              obtain ⟨H₂, v₂, a₂⟩ := x'
+              cases hx'
+              subst hD
+              obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hA₁
+              exact ⟨T, hT, rfl, DataType.runCtorRel_mono (hK hK') (fun c hc ts as hs =>
+                RunTelRel.mono hd ih hK hKr (hS X hX T hT c hc ls' hl' as' hA₁) _ _
+                  (hS' Y hY T hT c hc ls' hl' as' hA₂)
+                  (Telescope.nestInAt_rel₃ (Nest.marks_rel₃ _ fun D B H₁ H₂ hH₁ t a hx A' hA' =>
+                    have ⟨v, hv, hx'⟩ := hx A' hA'
+                    ⟨v, hv, hXY D A' (H₁, v, a) (H₂, v, a) hx' ⟨hH₁, rfl⟩⟩)
+                    (Nesting.ofArgs_rel₃ hνs) _) H₁ H₂ hK' ts as hs) hc⟩)
+            hA₀' hx ⟨hH, rfl⟩
+  | .dataProp h _ _ hA _ hκ _, _, _, h', hτ => by
+    cases hτ with
+    | inst hνs =>
+      subst hA
+      cases h' with
+      | codata h' _ _ hA' | codataProp h' _ _ hA' => exact (hd.inst_data_codata h h' hA').elim
+      | data h' _ _ hA' _ hκ' =>
+        obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.dataInst_unique h h' hA'
+        exact nomatch hκ.symm.trans hκ'
+      | dataProp => exact fun _ _ _ _ _ _ => trivial
 termination_by structural h _ _ _ _ => h
 
 theorem RunNestDesRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
