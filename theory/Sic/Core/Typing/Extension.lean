@@ -107,10 +107,11 @@ structure StableUnderExtension : Prop where
   entries.
   RFC: `\mathsf{ext}_\vdash.\mathsf{fields}` -/
   wfFields : ∀ {sig sig' : Signature} {decl : TypeDeclaration}
-    {ι : Instance decl.sorts decl.grades} {Γ : Scope} {as : InstanceArgs decl.levels Γ decl.scope}
-    {ctx : Context decl.levels Γ} {ps : List Parameter} {Θ : Telescope decl.levels Γ ps}
-    {κ : Universe decl.levels},
-    sig ⊆ sig' → WfSig sig' → WfFields sig decl ι as ctx Θ κ → WfFields sig' decl ι as ctx Θ κ
+    {ι : Instance decl.sorts decl.grades} {Γ : Scope} {ν : Nesting Nat Γ}
+    {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ}
+    {ps : List Parameter} {Θ : Telescope decl.levels Γ ps} {κ : Universe decl.levels},
+    sig ⊆ sig' → WfSig sig' → WfFields sig decl ι ν as ctx Θ κ →
+      WfFields sig' decl ι ν as ctx Θ κ
   /-- The destructors of a codata type in a sort are in this sort in a signature with more entries.
   RFC: `\mathsf{ext}_\vdash.\bar d` -/
   wfDestructors : ∀ {sig sig' : Signature} {decl : TypeDeclaration}
@@ -169,8 +170,8 @@ theorem stableUnderExtension : StableUnderExtension := by
         WfTelescopeSorts sig' ctx Θ κs l)
       (eqTelescope := fun sig {k Γ ps} ctx Θ₁ Θ₂ κ _ => ∀ {sig'}, sig ⊆ sig' → WfSig sig' →
         EqTelescope sig' ctx Θ₁ Θ₂ κ)
-      (wfFields := fun sig decl ι {Γ} as ctx {ps} Θ κ _ => ∀ {sig'}, sig ⊆ sig' → WfSig sig' →
-        WfFields sig' decl ι as ctx Θ κ)
+      (wfFields := fun sig decl ι {Γ} ν as ctx {ps} Θ κ _ => ∀ {sig'}, sig ⊆ sig' → WfSig sig' →
+        WfFields sig' decl ι ν as ctx Θ κ)
       (wfDestructors := fun sig decl ι {Γ ns} ν as ctx ds κ _ => ∀ {sig'}, sig ⊆ sig' → WfSig sig' →
         WfDestructors sig' decl ι @ν as ctx ds κ) from
     ⟨fun hs hw h => H.wfCtx h hs hw, fun hs hw h => H.wfType h hs hw,
@@ -400,8 +401,11 @@ theorem stableUnderExtension : StableUnderExtension := by
       .cons (hA_ih hs hw) hκ (hΘ_ih hs hw) hp
   case wfFields_nil => exact fun hctx hctx_ih => fun hs hw => .nil (hctx_ih hs hw)
   case wfFields_cons =>
-    exact fun hn hA hκ hΘ hp hA_ih hΘ_ih => fun hs hw =>
-      .cons hn (hA_ih hs hw) hκ (hΘ_ih hs hw) hp
+    exact fun hn hA hκ hν hΘ hp hA_ih hΘ_ih => fun hs hw =>
+      .cons hn (hA_ih hs hw) hκ hν (hΘ_ih hs hw) hp
+  case wfFields_positioned =>
+    exact fun hn hν hA hκ hΘ hp hA_ih hΘ_ih => fun hs hw =>
+      .positioned hn hν (hA_ih hs hw) hκ (hΘ_ih hs hw) hp
   case wfFields_recursive =>
     exact fun hD hbs hΘ hp hbs_ih hΘ_ih => fun hs hw =>
       .recursive hD (hbs_ih hs hw) (hΘ_ih hs hw) hp

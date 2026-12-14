@@ -106,20 +106,19 @@ theorem WfTypeDeclaration.pair {sig : Signature} (h : WfSig sig)
           (.var (.succ .zero) (.cons (.var₀ .zero) .nil)) (.sort ⟨.type, .var (1 : Fin 2)⟩) :=
         .secondOrder (.succVar .zero) (.cons (.var hx .zero) (.nil hx))
       exact .cons rfl hA
-        ⟨fun h => (by cases h), fun _ => (by simp [Prelude.pair, Level.value]; omega)⟩
-        (.cons rfl hB ⟨fun h => (by cases h), fun _ => (by simp [Prelude.pair, Level.value]; omega)⟩
-          (.nil (.var (WfType.ofSort hB))) nofun)
+        ⟨fun h => (by cases h), fun _ => (by simp [Prelude.pair, Level.value]; omega)⟩ rfl
+        (.positioned (Θ := .nil) rfl nofun hB
+          ⟨fun h => (by cases h), fun _ => (by simp [Prelude.pair, Level.value]; omega)⟩
+          (.nil hx) nofun)
         hι)
-    (fun _ _ T hT _ x _ c hc => by
+    (fun _ _ T hT _ x hx c hc => by
       simp only [TypeDeclaration.dataTypes, Prelude.pair] at hT
       obtain _ | ⟨_, ⟨⟩⟩ := hT
       obtain _ | ⟨_, ⟨⟩⟩ := hc
       match x with
       | .zero =>
         exact .cons (.absent ⟨.var₀ .zero, rfl⟩) (.cons (.var ⟨.cons (.var₀ .zero) .nil, rfl⟩) .nil)
-      | .succ .zero =>
-        exact .cons (.var ⟨.nil, rfl⟩)
-          (.cons (.absent ⟨.var (.succ .zero) (.cons (.var₀ .zero) .nil), rfl⟩) .nil))
+      | .succ .zero => exact nomatch hx)
     (fun T hT => by
       simp only [TypeDeclaration.dataTypes, Prelude.pair] at hT
       obtain _ | ⟨_, ⟨⟩⟩ := hT
@@ -145,15 +144,15 @@ theorem WfTypeDeclaration.step {sig : Signature} (h : WfSig sig)
       · have hS : HasType sig (Prelude.step.params ι) (.var₀ (.succ .zero))
             (.sort ⟨.type, .var (0 : Fin 2)⟩) :=
           .var hctx (.succVar .zero)
-        exact .cons rfl hS
+        exact .positioned (Θ := .nil) rfl nofun hS
           ⟨fun h => (by cases h), fun _ => (by simp [Prelude.step, Level.value]; omega)⟩
-          (.nil (.var (WfType.ofSort hS))) nofun
+          (.nil hctx) nofun
       · have hT : HasType sig (Prelude.step.params ι) (.var₀ .zero)
             (.sort ⟨ι.sorts (0 : Fin 1), .var (1 : Fin 2)⟩) :=
           .var hctx .zero
-        exact .cons rfl hT
+        exact .positioned (Θ := .nil) rfl nofun hT
           ⟨fun h => (by cases h), fun _ => (by simp [Prelude.step, Level.value]; omega)⟩
-          (.nil (.var (WfType.ofSort hT))) hι)
+          (.nil hctx) hι)
     (fun _ _ T hT _ x _ c hc => by
       simp only [TypeDeclaration.dataTypes, Prelude.step] at hT
       obtain _ | ⟨_, ⟨⟩⟩ := hT

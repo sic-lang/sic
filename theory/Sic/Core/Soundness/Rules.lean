@@ -541,6 +541,24 @@ theorem ValidFieldsΓ.cons {Γ Δ : Scope} {ps : List Parameter} {ctx : Context 
   rw [← heq σ₁ v₁, ← heq σ₂ v₂]
   exact this
 
+/-- The rule of a field with a position keeps the meaning, the fields after it, which do not depend
+on it, being meaningful in the same context. -/
+theorem ValidFieldsΓ.positioned {Γ Δ : Scope} {ps : List Parameter} {ctx : Context 0 Γ}
+    {q : Grade} {p : Parameter} {A : Term 0 Γ} {Θ : Telescope 0 Γ ps} {κ₁ κ : Universe 0}
+    {params : Context 0 Δ} {names : List Name} {inst : Name → Term 0 Δ} {as : InstanceArgs 0 Γ Δ}
+    {n : Nat} {rs : Nat → Nest Name}
+    (hA : ValidTermΓ sig ι ctx A (.sort κ₁)) (hκ : κ₁ ≼ κ) (hr : rs 0 = .plain)
+    (hΘ : ValidFieldsΓ sig ι ctx params names inst as n (fun i => rs (i + 1)) Θ κ) :
+    ValidFieldsΓ sig ι ctx params names inst as n rs (.cons q p A (Θ.rename Ren.weaken)) κ := by
+  refine ⟨hA.1.1, fun σ₁ σ₂ h => ?_⟩
+  rw [Telescope.subst, Telescope.subst, ValidEqFields₀, hr]
+  refine ⟨⟨κ₁, hκ, hA.2 σ₁ σ₂ h⟩, fun v₁ v₂ _ => ?_⟩
+  have heq : ∀ (σ : Subst 0 [] Γ) (v : Term 0 []),
+      (Θ.rename Ren.weaken).subst (Subst.append (n := 1) σ (Subst.closedSingle v)) = Θ.subst σ :=
+    fun σ _ => Telescope.subst_rename_of (fun x => Subst.append_weakenN σ _ x) _
+  rw [Telescope.subst_lift_single, Telescope.subst_lift_single, heq, heq]
+  exact hΘ.2 σ₁ σ₂ h
+
 /-- `(fields_rec)` keeps the meaning, when the recursive field `B` is, at two equal substitutions of
 the context, at a position of the fields. -/
 theorem ValidFieldsΓ.recursive {Γ Δ : Scope} {ps : List Parameter} {ctx : Context 0 Γ} {q : Grade}

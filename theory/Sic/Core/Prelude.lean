@@ -78,13 +78,14 @@ def Prelude.pairMk : Constructor 1 2 2 Prelude.pairScope where
     (.cons Grade.zero ⟨Grade.one, Grade.one⟩
       (.var (.succ .zero) (.cons (.var₀ .zero) .nil)) .nil)
 
-/-- `Pair ⊕ {A, X} ≔ mk : …`, the type of the pair, strictly positive in `A` and `X`. -/
+/-- `Pair ⊕ {X} ≔ mk : …`, the type of the pair, strictly positive in `X` alone,
+since the type of its second field depends on its first one, of type `A`. -/
 def Prelude.pairType : DataType 1 2 2 Prelude.pairScope :=
-  { name := "Pair", positive := fun _ => true, constructors := [Prelude.pairMk] }
+  { name := "Pair", positive := (· == 1), constructors := [Prelude.pairMk] }
 
 /-- `data.{s; l₁, l₂; p, r | s = Ω → ⌞p⌟ ≠ 11ᵐ} (A : s_{l₁},
 X : (x : A ▶ ωωᵖ; ωωᵖ ◀ ωωᵖ ⊢ U_{l₂} ◀ ωωᵖ))
-: U_{l₁ ⊔ l₂} where Pair ⊕ {A, X} ≔ mk : (x : A ▶ p; ωωᵖ ◀ r, y : X[x] ▶ 11ᵖ; 00ᵖ ◀ 11ᵖ)`:
+: U_{l₁ ⊔ l₂} where Pair ⊕ {X} ≔ mk : (x : A ▶ p; ωωᵖ ◀ r, y : X[x] ▶ 11ᵖ; 00ᵖ ◀ 11ᵖ)`:
 the pair of a term of `A`, of any sort, used with the grade `p` and of the requirement `r`, and of a
 term of `X[x]`, used once, in a universe; the constraint admits the instances where a proposition
 `A` has a grade without use at run time, which the formation requires.

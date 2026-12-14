@@ -81,9 +81,10 @@ structure Derivations.Conclusion
         fun _ _ _ _ _ _ _ _ _ => True)
     (wfFields :
       ∀ (sig : Signature) (decl : TypeDeclaration) (ι : Instance decl.sorts decl.grades)
-        {Γ : Scope} (as : InstanceArgs decl.levels Γ decl.scope) (ctx : Context decl.levels Γ)
-        {ps : List Parameter} (Θ : Telescope decl.levels Γ ps) (κ : Universe decl.levels),
-        WfFields sig decl ι as ctx Θ κ → Prop := fun _ _ _ _ _ _ _ _ _ _ => True)
+        {Γ : Scope} (ν : Nesting Nat Γ) (as : InstanceArgs decl.levels Γ decl.scope)
+        (ctx : Context decl.levels Γ) {ps : List Parameter} (Θ : Telescope decl.levels Γ ps)
+        (κ : Universe decl.levels),
+        WfFields sig decl ι ν as ctx Θ κ → Prop := fun _ _ _ _ _ _ _ _ _ _ _ => True)
     (wfDestructors :
       ∀ (sig : Signature) (decl : TypeDeclaration) (ι : Instance decl.sorts decl.grades)
         {Γ : Scope} {ns : List Name} (ν : Nesting Nat Γ)
@@ -146,9 +147,10 @@ structure Derivations.Conclusion
       eqTelescope sig ctx Θ₁ Θ₂ κ h
   /-- The motive of `WfFields` holds of its derivations. -/
   wfFields : ∀ {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
-      {Γ : Scope} {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ}
-      {ps : List Parameter} {Θ : Telescope decl.levels Γ ps} {κ : Universe decl.levels}
-      (h : WfFields sig decl ι as ctx Θ κ), wfFields sig decl ι as ctx Θ κ h
+      {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope}
+      {ctx : Context decl.levels Γ} {ps : List Parameter} {Θ : Telescope decl.levels Γ ps}
+      {κ : Universe decl.levels} (h : WfFields sig decl ι ν as ctx Θ κ),
+      wfFields sig decl ι ν as ctx Θ κ h
   /-- The motive of `WfDestructors` holds of its derivations. -/
   wfDestructors : ∀ {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {ns : List Name} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope}
@@ -191,7 +193,8 @@ theorem Derivations.induction :
       (wfTelescope_nil : _) (wfTelescope_cons : _)
       (wfTelescopeSorts_nil : _) (wfTelescopeSorts_cons : _)
       (eqTelescope_nil : _) (eqTelescope_cons : _)
-      (wfFields_nil : _) (wfFields_cons : _) (wfFields_recursive : _) (wfFields_nested : _)
+      (wfFields_nil : _) (wfFields_cons : _) (wfFields_positioned : _)
+        (wfFields_recursive : _) (wfFields_nested : _)
       (wfDestructors_nil : _) (wfDestructors_cons : _) (wfDestructors_nested : _)
         (wfDestructors_recursive : _) (wfDestructors_nestedBlock : _)
       (wfTypeDeclaration_data : _) (wfTypeDeclaration_codata : _),
@@ -224,8 +227,9 @@ theorem Derivations.induction :
           eqArgs_nil eqArgs_cons hasInstanceArgs_nil hasInstanceArgs_var hasInstanceArgs_secondOrder
           eqInstanceArgs_nil eqInstanceArgs_var eqInstanceArgs_secondOrder wfTelescope_nil
           wfTelescope_cons wfTelescopeSorts_nil wfTelescopeSorts_cons eqTelescope_nil
-          eqTelescope_cons wfFields_nil wfFields_cons wfFields_recursive wfFields_nested
-          wfDestructors_nil wfDestructors_cons wfDestructors_nested wfDestructors_recursive
+          eqTelescope_cons wfFields_nil wfFields_cons wfFields_positioned wfFields_recursive
+          wfFields_nested wfDestructors_nil wfDestructors_cons wfDestructors_nested
+          wfDestructors_recursive
           wfDestructors_nestedBlock wfTypeDeclaration_data wfTypeDeclaration_codata :
           ∀ {sig : Signature} (h : WfSig sig), wfSig sig h)) := by
   intros
