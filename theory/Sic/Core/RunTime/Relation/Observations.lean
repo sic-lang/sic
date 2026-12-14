@@ -316,6 +316,82 @@ theorem RunDesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} {names
         simp only [hr0] at hR0
         exact ⟨w, H'', tr, hev, hw νs hr0 _ hR0⟩
 
+/-- The relation of run time of the destructors of a codata type that has a map, at nestings `ν`,
+holds of observations and of an address when the observations of a result without position are
+equal at equal arguments, and when the observation of the value at the address by each destructor
+whose grade is used at run time, at arguments related to addresses, evaluates to an address that
+the relation of its result at its nesting relates to the observation. -/
+theorem RunNestDesRel.of_obs (hd : sig.Distinct) {n : Nat} :
+    {Γ : Scope} → {ns : List Name} → {ds : Destructors 0 Γ ns} → {ν : Nesting RunNestLeaf Γ} →
+      {θ : Subst 0 [] Γ} → {D : Name} → {S : RunObsRel} →
+      RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D @ν ds @θ S →
+      {H : Heap} → {o : Observations} → {a : Nat} →
+      (∀ (d : Name) (p q ς : Grade) (ps : List Parameter) (Ξ : Scope) (Θ : Telescope 0 Ξ ps)
+        (B : Term 0 (Ξ.extend ps.length)) (ψ : ResultOwnership Grade ps.length)
+        (hpos : ds.Pos d p q ς Ξ Θ B ψ) (ts us : Args 0 [] ps),
+        EqSubst sig ι (Context.empty.append (Θ.subst (hpos.obsSubst o θ))) ts.toSubst
+          us.toSubst →
+        B.nest (fun _ => none) (Nesting.liftN ps.length (hpos.nesting @ν)) = .plain →
+        ValidEqTerm₀ sig ι ((o d ps).subst ts.toSubst) ((o d ps).subst us.toSubst)
+          (B.subst (Subst.append (hpos.obsSubst o θ) ts.toSubst))) →
+      (∀ (d : Name) (p q ς : Grade) (ps : List Parameter) (Ξ : Scope) (Θ : Telescope 0 Ξ ps)
+        (B : Term 0 (Ξ.extend ps.length)) (ψ : ResultOwnership Grade ps.length)
+        (hpos : ds.Pos d p q ς Ξ Θ B ψ) (i : Nat), p ∉ Mode.oneOne.erased →
+        sig.destructorCase D d = some i → ∀ H', H.Extends H' → ∀ (ts : Args 0 [] ps)
+        (bs : List Nat),
+        EqSubst sig ι (Context.empty.append (Θ.subst (hpos.obsSubst o θ))) ts.toSubst
+          ts.toSubst →
+        RunsAsArgs sig ι P H' (Parameter.grades ps) ts bs (Θ.subst (hpos.obsSubst o θ)) →
+        ∀ ϖ', ∃ w H'' tr, EvalObs P ϖ' H' a i (ψ.map Grade.run) ς.run (ps.map (·.usage.run))
+          (ps.map (·.requirement.run)) bs w H'' tr ∧
+          ∀ R, RunNestRel sig ι P n (fun m _ => levelRel sig ι m)
+              (B.nest (fun _ => none) (Nesting.liftN ps.length (hpos.nesting @ν)))
+              (B.subst (Subst.append (hpos.obsSubst o θ) ts.toSubst)) R →
+            R H'' ((o d ps).subst ts.toSubst) w) →
+      S H o a
+  | _, _, _, _, _, _, _, .nil, _, _, _, _, _ => trivial
+  | _, _, _, _, _, _, _,
+      .cons (d := d) (ps := ps) (p := p) (q := q) (ς := ς) (Θ := Θ) (B := B) (ψ := ψ)
+        hi hν hΘ hRΘ F R hF hR G hG _ _, H, o, a, hv, hr => by
+    have ihm := levelRel_isPer_lt (ι := ι) hd n
+    have hT := TelRel.eqSubst_iff_plain hd hΘ
+    have hSp := TelRel.isPer hd ihm (fun _ => .plain) hΘ
+    have hgr : ∀ l (p' : Parameter), ps[l]? = some p' →
+        Parameter.grades ps l ∉ Mode.oneOne.erased → p'.usage ∉ Mode.oneOne.erased :=
+      fun _ _ hl h => Parameter.grades_of_getElem? hl ▸ h
+    have hA : AbstractionRel _ F (o d ps) (o d ps) := fun ts us hts => by
+      cases hF ts (hSp.left hts) with
+      | plain hB hF' =>
+        exact hF'.of_validEqTerm hB (hv d p q ς ps _ Θ B ψ .here ts us ((hT ts us).1 hts) hν)
+    refine ⟨hA, fun hp H' hH' ts bs hts ϖ' => ?_, RunNestDesRel.of_obs hd (hG _ hA)
+      (fun d' p' q' ς' ps' Ξ' Θ' B' ψ' hpos => hv d' p' q' ς' ps' Ξ' Θ' B' ψ' (.there hpos))
+      (fun d' p' q' ς' ps' Ξ' Θ' B' ψ' hpos => hr d' p' q' ς' ps' Ξ' Θ' B' ψ' (.there hpos))⟩
+    have htt := RunTelRel.fieldsRel hd ihm hRΘ (fun _ => rfl) _ _ hΘ (fun _ => rfl) H'
+      ts.terms bs hts
+    have hτ := (hT ts ts).1 htt
+    obtain ⟨w, H'', tr, hev, hw⟩ := hr d p q ς ps _ Θ B ψ .here _ hp hi H' hH' ts bs hτ
+      (RunsAsArgs.of_runTelRel_plain hRΘ _ hgr ts hτ bs hts) ϖ'
+    have hR' := hR ts htt
+    rw [← hν] at hR'
+    exact ⟨w, H'', tr, hev, hw _ hR'⟩
+  | _, _, _, _, _, _, _,
+      .nested (d := d) (ps := ps) (p := p) (q := q) (ς := ς) (Θ := Θ) (B := B) (ψ := ψ)
+        hi _ hΘ hRΘ R hR G hG _, H, o, a, hv, hr => by
+    have ihm := levelRel_isPer_lt (ι := ι) hd n
+    have hT := TelRel.eqSubst_iff_plain hd hΘ
+    have hgr : ∀ l (p' : Parameter), ps[l]? = some p' →
+        Parameter.grades ps l ∉ Mode.oneOne.erased → p'.usage ∉ Mode.oneOne.erased :=
+      fun _ _ hl h => Parameter.grades_of_getElem? hl ▸ h
+    refine ⟨fun hp H' hH' ts bs hts ϖ' => ?_, RunNestDesRel.of_obs hd (hG (o d ps))
+      (fun d' p' q' ς' ps' Ξ' Θ' B' ψ' hpos => hv d' p' q' ς' ps' Ξ' Θ' B' ψ' (.there hpos))
+      (fun d' p' q' ς' ps' Ξ' Θ' B' ψ' hpos => hr d' p' q' ς' ps' Ξ' Θ' B' ψ' (.there hpos))⟩
+    have htt := RunTelRel.fieldsRel hd ihm hRΘ (fun _ => rfl) _ _ hΘ (fun _ => rfl) H'
+      ts.terms bs hts
+    have hτ := (hT ts ts).1 htt
+    obtain ⟨w, H'', tr, hev, hw⟩ := hr d p q ς ps _ Θ B ψ .here _ hp hi H' hH' ts bs hτ
+      (RunsAsArgs.of_runTelRel_plain hRΘ _ hgr ts hτ bs hts) ϖ'
+    exact ⟨w, H'', tr, hev, hw _ (hR ts htt)⟩
+
 /-- Reads the telescopes and the results that the clauses of the relation carry, where
 `RunDesRel.of_obs` reads the meaning of the destructors, as `DesRel.of_positions` does for the
 equality. -/
