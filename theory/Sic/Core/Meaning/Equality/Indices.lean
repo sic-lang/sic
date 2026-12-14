@@ -513,6 +513,56 @@ theorem Family.lfp_meet {γ : Type} {E₁ E₂ E₃ : IndexRel Idx} {F₁ F₃ :
         a c ((hb₁ X hX D b b' hbb' a).1 hFX) (Family.lfp_inv hE₂ hm₂ hb₂ hc₂ hc) hac))⟩
   exact hx.2 b₀ hx.1 h₀ c h' hac
 
+/-! ### Fixed Points at Arguments Related Across Two Data
+
+The least fixed points of two data are the same at two arguments that a relation `R` between their
+supports relates, when `R` relates the classes of the first datum to those of the second one, one to
+one, and the steps are the same at the arguments that `R` relates, for families that are the same
+there. -/
+
+/-- `R` relates the classes of `E₁` to those of `E₂`, one to one: two arguments that it relates are
+related to the same arguments as the arguments of their classes. -/
+def IndexRel.Matches (E₁ E₂ R : IndexRel Idx) : Prop :=
+  ∀ D b c, R D b c → ∀ b' c', R D b' c' ↔ E₁ D b b' ∧ E₂ D c c'
+
+theorem IndexRel.Matches.symm {E₁ E₂ R : IndexRel Idx} (h : IndexRel.Matches E₁ E₂ R) :
+    IndexRel.Matches E₂ E₁ fun D c b => R D b c :=
+  fun D c b hR c' b' => (h D b c hR b' c').trans and_comm
+
+/-- The least fixed point of the first datum at an argument is contained in that of the second
+datum at an argument that `R` relates to it. -/
+theorem Family.lfp_le_of_matches {E₁ E₂ R : IndexRel Idx} {F₁ F₂ : Family Idx α → Family Idx α}
+    (hE₁ : ∀ D, IsPer (E₁ D)) (hR : IndexRel.Matches E₁ E₂ R) (hm₂ : Family.Mono E₂ F₂)
+    (hF : ∀ X₁ X₂ : Family Idx α, X₁.Respects E₁ → X₂.Respects E₂ →
+      (∀ D b c, R D b c → ∀ a, X₁ D b a ↔ X₂ D c a) → ∀ D b c, R D b c → ∀ a,
+        F₁ X₁ D b a → F₂ X₂ D c a)
+    {D : Name} {b c : Idx} (hbc : R D b c) {a : α} (h : Family.lfp E₁ F₁ D b a) :
+    Family.lfp E₂ F₂ D c a := by
+  let X : Family Idx α := fun D b a => ∀ c, R D b c → Family.lfp E₂ F₂ D c a
+  have hX : X.Respects E₁ := fun D b b' hb a =>
+    ⟨fun h c hc => h c ((hR D b' c hc b c).2 ⟨(hE₁ D).symm hb, ((hR D b' c hc b' c).1 hc).2⟩),
+      fun h c hc => h c ((hR D b c hc b' c).2 ⟨hb, ((hR D b c hc b c).1 hc).2⟩)⟩
+  have hag : ∀ D b c, R D b c → ∀ a, X D b a ↔ Family.lfp E₂ F₂ D c a :=
+    fun D b c hbc a => ⟨fun h => h c hbc, fun h c' hc' =>
+      (Family.lfp_respects D c c' ((hR D b c hbc b c').1 hc').2 a).1 h⟩
+  refine h X hX (fun D b _ a hF₁ c hc => ?_) c hbc
+  exact Family.lfp_closed hm₂ D c ((hR D b c hc b c).1 hc).2 a
+    (hF X _ hX Family.lfp_respects hag D b c hc a hF₁)
+
+/-- The least fixed points of two data are the same at two arguments that `R` relates. -/
+theorem Family.lfp_iff_of_matches {E₁ E₂ R : IndexRel Idx} {F₁ F₂ : Family Idx α → Family Idx α}
+    (hE₁ : ∀ D, IsPer (E₁ D)) (hE₂ : ∀ D, IsPer (E₂ D)) (hR : IndexRel.Matches E₁ E₂ R)
+    (hm₁ : Family.Mono E₁ F₁) (hm₂ : Family.Mono E₂ F₂)
+    (hF : ∀ X₁ X₂ : Family Idx α, X₁.Respects E₁ → X₂.Respects E₂ →
+      (∀ D b c, R D b c → ∀ a, X₁ D b a ↔ X₂ D c a) → ∀ D b c, R D b c → ∀ a,
+        F₁ X₁ D b a ↔ F₂ X₂ D c a)
+    {D : Name} {b c : Idx} (hbc : R D b c) (a : α) :
+    Family.lfp E₁ F₁ D b a ↔ Family.lfp E₂ F₂ D c a :=
+  ⟨Family.lfp_le_of_matches hE₁ hR hm₂ (fun X₁ X₂ h₁ h₂ hX D b c hbc a =>
+      (hF X₁ X₂ h₁ h₂ hX D b c hbc a).1) hbc,
+    Family.lfp_le_of_matches hE₂ hR.symm hm₁ (fun X₂ X₁ h₂ h₁ hX D c b hbc a =>
+      (hF X₁ X₂ h₁ h₂ (fun D b c hbc a => (hX D c b hbc a).symm) D b c hbc a).2) hbc⟩
+
 end FixedPoints
 
 end Sic.Core
