@@ -279,7 +279,7 @@ theorem Term.readsBlockNest {α J : Type} {rd : J → Nest α → Nest α → Te
       (((A₀.subst (decl.blockFamilies I as)).blockNest decl.names).map f₂)
       (((A₀.subst (decl.blockFamilies I as)).atLevels ρ).subst σ₁)
       (((A₀.subst (decl.blockFamilies I as)).atLevels ρ).subst σ₂) := by
-  let mark : Name → Option Name := fun D => if D ∈ decl.names then some D else none
+  let mark : Name → Option Name := Nest.marks decl.names id
   let νX : Nesting Name (Γ.extendBy (.family decl.varyingParams) decl.names.length) :=
     fun x => (decl.blockFamilies I as x).nest mark Nesting.plain
   let θ : Subst 0 [] Γ →

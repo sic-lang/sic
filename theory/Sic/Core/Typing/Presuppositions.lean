@@ -106,9 +106,9 @@ structure Presuppositions : Prop where
   /-- The fields of a constructor in a sort are in a well-formed signature.
   RFC: `\mathsf{presup}_\Sigma.\mathsf{fields}` -/
   wfFields : ∀ {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
-    {Γ : Scope} {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ}
-    {ps : List Parameter} {Θ : Telescope decl.levels Γ ps} {κ : Universe decl.levels},
-    WfFields sig decl ι as ctx Θ κ → WfSig sig
+    {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope}
+    {ctx : Context decl.levels Γ} {ps : List Parameter} {Θ : Telescope decl.levels Γ ps}
+    {κ : Universe decl.levels}, WfFields sig decl ι ν as ctx Θ κ → WfSig sig
   /-- The destructors of a codata type in a sort are in a well-formed signature.
   RFC: `\mathsf{presup}_\Sigma.\bar d` -/
   wfDestructors : ∀ {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
@@ -198,7 +198,7 @@ theorem jointPresuppositions : Presuppositions ∧ ContextPresuppositions := by
       (wfTelescope := fun sig {k Γ ps} ctx Θ κ _ => WfCtx sig ctx ∧ WfSig sig)
       (wfTelescopeSorts := fun sig {k Γ ps} ctx Θ κs l _ => WfCtx sig ctx ∧ WfSig sig)
       (eqTelescope := fun sig {k Γ ps} ctx Θ₁ Θ₂ κ _ => WfCtx sig ctx ∧ WfSig sig)
-      (wfFields := fun sig decl ι {Γ} as ctx {ps} Θ κ _ => WfSig sig)
+      (wfFields := fun sig decl ι {Γ} ν as ctx {ps} Θ κ _ => WfSig sig)
       (wfDestructors := fun sig decl ι {Γ ns} ν as ctx ds κ _ => WfSig sig)
       (wfTypeDeclaration := fun sig decl _ => WfSig sig) from
     ⟨⟨H.wfConstantDefinition, H.wfConstantDeclaration, H.wfCtx, (H.wfType · |>.2),
@@ -314,7 +314,8 @@ theorem jointPresuppositions : Presuppositions ∧ ContextPresuppositions := by
   case eqTelescope_nil => exact fun hctx hctx_ih => ⟨hctx, hctx_ih⟩
   case eqTelescope_cons => exact fun hA hκ hΘ hp hA_ih hΘ_ih => hA_ih
   case wfFields_nil => exact fun hctx hctx_ih => hctx_ih
-  case wfFields_cons => exact fun hn hA hκ hΘ hp hA_ih hΘ_ih => hA_ih.2
+  case wfFields_cons => exact fun hn hA hκ hν hΘ hp hA_ih hΘ_ih => hA_ih.2
+  case wfFields_positioned => exact fun hn hν hA hκ hΘ hp hA_ih hΘ_ih => hA_ih.2
   case wfFields_recursive => exact fun hD hbs hΘ hp hbs_ih hΘ_ih => hΘ_ih
   case wfFields_nested => exact fun hn hA₀ hκ hq hpos hpre hΘ hp hA₀_ih hΘ_ih => hΘ_ih
   case wfDestructors_nil => exact fun hctx hctx_ih => hctx_ih

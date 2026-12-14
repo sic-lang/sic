@@ -94,7 +94,7 @@ theorem Term.resumable_blockFamilies {sig' : Signature} (hsig : WfSig sig')
     Term.Resumable sig names r qs ls ps κ χ
       ((A₀.subst (decl.blockFamilies ι as)).blockNest decl.names)
       (((A₀.subst (decl.blockFamilies ι as)).substLevels L).subst φ) := by
-  let mark : Name → Option Name := fun D => if D ∈ decl.names then some D else none
+  let mark : Name → Option Name := Nest.marks decl.names id
   let νX : Nesting Name (Γ.extendBy (.family decl.varyingParams) decl.names.length) :=
     fun x => (decl.blockFamilies ι as x).nest mark Nesting.plain
   have context_plain : ∀ {e : Scope.Entry} (y : Var Γ e),
@@ -181,8 +181,8 @@ theorem WfDestructors.resumable {sig' : Signature} {decl : TypeDeclaration}
   case wfDestructors_recursive =>
     refine fun hD _ _ _ _ _ _ hds_ih => fun hsig hs fresh => show _ ∧ _ from
       ⟨fun L _ φ => ?_, (hds_ih hsig hs fresh).rename _⟩
-    simp only [TypeDeclaration.blockInstance, Term.blockNest, Term.nest, hD, ↓reduceIte,
-      Term.substLevels, Term.subst]
+    simp only [TypeDeclaration.blockInstance, Term.blockNest, Term.nest, Nest.marks, id, hD,
+      ↓reduceIte, Term.substLevels, Term.subst]
     exact Term.Resumable.direct_inst _ _ _ _ _ _
   case wfDestructors_nestedBlock =>
     refine fun _ _ hA₀ _ _ hpos _ _ _ _ _ hds_ih => fun hsig hs fresh => show _ ∧ _ from
@@ -216,7 +216,8 @@ theorem WfDestructors.nested_type {sig' : Signature} {decl : TypeDeclaration}
   case wfDestructors_recursive =>
     refine fun hD _ _ _ _ _ _ hds_ih => fun νs hν => ?_
     rcases List.mem_cons.1 hν with e | e
-    · simp only [TypeDeclaration.blockInstance, Term.blockNest, Term.nest, hD, ↓reduceIte] at e
+    · simp only [TypeDeclaration.blockInstance, Term.blockNest, Term.nest, Nest.marks, hD,
+      ↓reduceIte] at e
       cases e
     · exact hds_ih νs (by simpa only [Destructors.nest_rename] using e)
   case wfDestructors_nestedBlock => exact fun _ _ _ _ hq _ _ _ _ _ _ _ => fun _ _ => hq

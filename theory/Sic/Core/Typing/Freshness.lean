@@ -97,7 +97,7 @@ theorem WfDestructors.plain_of_fresh {decl : TypeDeclaration} {ι : Instance dec
       {N : Name}, HasType sig ctx B A → (∀ e ∈ sig, N ∉ e.names) → B.blockNest [N] = .plain :=
     fun hB hN => hB.nest_eq_plain _
       (fun e he D hD => by
-        simp only [List.mem_singleton, ite_eq_right_iff, reduceCtorEq]
+        simp only [Nest.marks, List.mem_singleton, ite_eq_right_iff, reduceCtorEq]
         rintro rfl
         exact hN e he hD)
       fun _ _ => rfl
@@ -113,7 +113,7 @@ theorem WfDestructors.plain_of_fresh {decl : TypeDeclaration} {ι : Instance dec
         ((hds_ih hN (hp.cons_inv.2.of_rename _)).rename _)
   case wfDestructors_recursive =>
     refine fun hD _ _ _ _ _ _ _ => fun {_} _ hp => absurd hp.cons_inv.1 ?_
-    simp [TypeDeclaration.blockInstance, Term.blockNest, Term.nest, hD]
+    simp [TypeDeclaration.blockInstance, Term.blockNest, Term.nest, Nest.marks, hD]
   case wfDestructors_nestedBlock =>
     refine fun hn _ _ _ _ _ _ _ _ _ _ _ => fun {_} _ hp => absurd hp.cons_inv.1 ?_
     rw [hn]

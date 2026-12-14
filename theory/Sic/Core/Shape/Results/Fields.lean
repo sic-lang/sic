@@ -100,7 +100,7 @@ theorem Term.shape_subst_blockNest (names : List Name) {k' : Nat} (ls : Fin k' �
     ((A.substLevels ls).subst θ).shape v lookup block Nesting.plain (A.blockNest names) =
       A.shape v lookup block Nesting.plain (A.blockNest names) := by
   have h := Term.shape_subst_nest (v := v) (lookup := lookup) (block := block)
-    (fun D => if D ∈ names then some D else none) θ (ν := Nesting.plain) (ν' := Nesting.plain)
+    (Nest.marks names id) θ (ν := Nesting.plain) (ν' := Nesting.plain)
     (μ := Nesting.plain) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (A.substLevels ls)
   rw [Term.nest_substLevels, Term.shape_substLevels] at h
   exact h

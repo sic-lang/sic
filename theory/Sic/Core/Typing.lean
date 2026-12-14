@@ -1437,11 +1437,16 @@ inductive EqTelescope : Signature → {k : Nat} → {Γ : Scope} → {ps : List 
       EqTelescope sig ctx (.cons q p A₁ Θ₁) (.cons q p A₂ Θ₂) κ₂
 
 /--
-`Σ; Γ ⊢_𝒟 Θ : κ`: the fields `Θ` of a constructor of the block of data types `decl`, at the instance
-`ι` of its sort and grade variables, live in the sort `κ`, in the context `Γ` of the parameters
-extended by the fields before them that are not recursive, where `ā` are the parameters themselves.
-A field whose type is an instance of a type of the block is recursive, and a field whose nesting is
-that of an instance is nested.
+`Σ; Γ ⊢_{𝒟; Π} Θ : κ`: the fields `Θ` of a constructor of the block of data types `decl`, at the
+instance `ι` of its sort and grade variables, live in the sort `κ`, in the context `Γ` of the
+parameters extended by the fields before them that are neither recursive nor nested and have no
+position, where `ā` are the parameters themselves and `Λ` gives the nestings of the variables,
+those of the parameters `Π` in which the type is strictly positive.
+A field has a position when a parameter of `Π` occurs in it, a field whose type is an instance of a
+type of the block is recursive, and a field whose nesting is that of an instance is nested.
+The fields after a field with a position do not depend on it, as the destructors after a destructor
+whose result has a position, so that a field with a position may change with its parameter while
+the others stay.
 The fields are checked in the signature `Σ`, which the block does not extend, so that the types of
 the block occur only in the recursive and the nested fields.
 The RFC writes the parameters themselves as the variables `x̄_Δ`, the same under every field.
@@ -1449,36 +1454,50 @@ The Lean carries them as the arguments `ā` of the parameters in the scope of th
 identity renamed under the fields before, since de Bruijn indices shift under each field.
 -/
 inductive WfFields : Signature → (decl : TypeDeclaration) → Instance decl.sorts decl.grades →
-    {Γ : Scope} → InstanceArgs decl.levels Γ decl.scope → Context decl.levels Γ →
+    {Γ : Scope} → Nesting Nat Γ → InstanceArgs decl.levels Γ decl.scope → Context decl.levels Γ →
     {ps : List Parameter} →
     Telescope decl.levels Γ ps → Universe decl.levels → Prop where
   /-- No field.
   RFC: `\mathsf{fields}_\varepsilon` -/
   | nil {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
-      {Γ : Scope} {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ}
+      {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope}
+      {ctx : Context decl.levels Γ}
       {κ : Universe decl.levels}
-      (hctx : WfCtx sig ctx) : WfFields sig decl ι as ctx .nil κ
+      (hctx : WfCtx sig ctx) : WfFields sig decl ι @ν as ctx .nil κ
   /-- A first field whose type has no position, and the others, in the context extended by it.
   RFC: `\mathsf{fields}_{,}` -/
   | cons {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
-      {Γ : Scope} {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ}
+      {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope}
+      {ctx : Context decl.levels Γ}
       {ps : List Parameter} {q : Grade} {p : Parameter} {A : Term decl.levels Γ}
       {Θ : Telescope decl.levels (.var :: Γ) ps} {κ₁ κ : Universe decl.levels}
       (hn : A.blockNest decl.names = .plain) (hA : HasType sig ctx A (.sort κ₁)) (hκ : κ₁ ≼ κ)
-      (hΘ : WfFields sig decl ι (as.rename Ren.weaken) (ctx.var A) Θ κ)
+      (hν : A.nest (fun _ => none) @ν = .plain)
+      (hΘ : WfFields sig decl ι (Nesting.lift @ν) (as.rename Ren.weaken) (ctx.var A) Θ κ)
       (hp : κ₁.quality = .prop → p.usage.mode ≠ .oneOne) :
-      WfFields sig decl ι as ctx (.cons q p A Θ) κ
+      WfFields sig decl ι @ν as ctx (.cons q p A Θ) κ
+  /-- A first field whose type has a position, and the others, which do not depend on it, in the
+  same context. -/
+  | positioned {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
+      {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope}
+      {ctx : Context decl.levels Γ} {ps : List Parameter} {q : Grade} {p : Parameter}
+      {A : Term decl.levels Γ} {Θ : Telescope decl.levels Γ ps} {κ₁ κ : Universe decl.levels}
+      (hn : A.blockNest decl.names = .plain) (hν : A.nest (fun _ => none) @ν ≠ .plain)
+      (hA : HasType sig ctx A (.sort κ₁)) (hκ : κ₁ ≼ κ) (hΘ : WfFields sig decl ι @ν as ctx Θ κ)
+      (hp : κ₁.quality = .prop → p.usage.mode ≠ .oneOne) :
+      WfFields sig decl ι @ν as ctx (.cons q p A (Θ.rename Ren.weaken)) κ
   /-- A first field that is recursive, a type `D` of the block at the instance of the block, at the
   uniform parameters and at arguments `b̄` of the parameters that vary, typed in the context, and
   the others, which do not depend on it, in the same context.
   RFC: `\mathsf{fields}_{\mathsf{rec}}` -/
   | recursive {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
-      {Γ : Scope} {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ}
+      {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope}
+      {ctx : Context decl.levels Γ}
       {ps : List Parameter} {q : Grade} {p : Parameter} {D : Name} {Θ : Telescope decl.levels Γ ps}
       {κ : Universe decl.levels} {bs : Args decl.levels Γ decl.varyingParams} (hD : D ∈ decl.names)
       (hbs : HasArgs sig ctx bs (decl.varyingTelescope ι Level.var as))
-      (hΘ : WfFields sig decl ι as ctx Θ κ) (hp : κ.quality = .prop → p.usage.mode ≠ .oneOne) :
-      WfFields sig decl ι as ctx
+      (hΘ : WfFields sig decl ι @ν as ctx Θ κ) (hp : κ.quality = .prop → p.usage.mode ≠ .oneOne) :
+      WfFields sig decl ι @ν as ctx
         (.cons q p (decl.blockInstance ι D ((as.uniform decl.varying).withVarying bs))
           (Θ.rename Ren.weaken)) κ
   /-- A first field that is nested, a type `A₀` at the abstractions `x̄. D(ā_u, x̄)` of the types
@@ -1487,7 +1506,8 @@ inductive WfFields : Signature → (decl : TypeDeclaration) → Instance decl.so
   strictly positive, and the others, which do not depend on it, in the same context.
   RFC: `\mathsf{fields}_\lambda` -/
   | nested {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
-      {Γ : Scope} {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ}
+      {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope}
+      {ctx : Context decl.levels Γ}
       {ps : List Parameter} {q : Grade} {p : Parameter}
       {A₀ : Term decl.levels (Γ.extendBy (.family decl.varyingParams) decl.names.length)}
       {Θ : Telescope decl.levels Γ ps} {κ₁ κ : Universe decl.levels} {νs : List (Nest Name)}
@@ -1499,9 +1519,9 @@ inductive WfFields : Signature → (decl : TypeDeclaration) → Instance decl.so
       (hpos : ∀ {e : Scope.Entry}
         (z : Var (Scope.extendBy [] (.family decl.varyingParams) decl.names.length) e),
         Term.Positive (sig.PositiveIn decl) (Ren.liftBy _ _ Ren.empty z) A₀)
-      (hpre : sig.HasPrelude) (hΘ : WfFields sig decl ι as ctx Θ κ)
+      (hpre : sig.HasPrelude) (hΘ : WfFields sig decl ι @ν as ctx Θ κ)
       (hp : κ₁.quality = .prop → p.usage.mode ≠ .oneOne) :
-      WfFields sig decl ι as ctx
+      WfFields sig decl ι @ν as ctx
         (.cons q p (A₀.subst (decl.blockFamilies ι as)) (Θ.rename Ren.weaken)) κ
 
 /--
@@ -1630,7 +1650,8 @@ inductive WfTypeDeclaration : Signature → TypeDeclaration → Prop where
       decl.levels decl.scope)} (hb : decl.body = .data Ts)
       (hadm : ∃ ι, decl.constraint ι) (hΔ : ∀ ι, decl.constraint ι → WfCtx sig (decl.params ι))
       (hΘ : ∀ ι, decl.constraint ι → ∀ T ∈ decl.dataTypes, ∀ c ∈ T.constructors,
-        WfFields sig decl ι (.identity decl.scope) (decl.params ι) (c.fields ι) (decl.sort ι))
+        WfFields sig decl ι (Nesting.ofPositive T.positive) (.identity decl.scope) (decl.params ι)
+          (c.fields ι) (decl.sort ι))
       (hp : ∀ ι, decl.constraint ι → ∀ T ∈ decl.dataTypes, ∀ {e : Scope.Entry}
         (x : Var decl.scope e), T.positive x.level → ∀ c ∈ T.constructors,
           (c.fields ι).Positive (sig.PositiveIn decl) x)

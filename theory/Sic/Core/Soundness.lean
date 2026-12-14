@@ -1211,13 +1211,13 @@ the entries of `Σ_T` their meaning. -/
 structure DeclarationSoundnessIn : Prop where
   /-- The fields of a constructor in a sort. -/
   wfFields : ∀ {ι : Interpretation} {sigM sig : Signature} {decl : TypeDeclaration}
-    {I : Instance decl.sorts decl.grades} {Γ : Scope} {as : InstanceArgs decl.levels Γ decl.scope}
-    {ctx : Context decl.levels Γ} {ps : List Parameter} {Θ : Telescope decl.levels Γ ps}
-    {κ : Universe decl.levels},
+    {I : Instance decl.sorts decl.grades} {Γ : Scope} {ν : Nesting Nat Γ}
+    {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ}
+    {ps : List Parameter} {Θ : Telescope decl.levels Γ ps} {κ : Universe decl.levels},
       sigM.Distinct → sigM.LiftsInOrder → sigM.ValidEntries ι sig →
         (∀ e ∈ sig, ∀ D ∈ decl.names, D ∉ e.names) → .typeDeclaration decl ∈ sigM →
           κ = decl.sort I → ValidInstanceArgs sigM ι ctx as (decl.params I) →
-          WfFields sig decl I as ctx Θ κ →
+          WfFields sig decl I @ν as ctx Θ κ →
           ValidFields sigM ι ctx (decl.params I) decl.names
             (fun D => decl.blockInstance I D (.identity decl.scope)) as decl.varying
             (Θ.nestAt decl.names) Θ κ
@@ -1240,7 +1240,7 @@ structure DeclarationSoundnessIn : Prop where
 
 theorem declarationSoundnessIn : DeclarationSoundnessIn := by
   suffices H : Derivations.Conclusion
-      (wfFields := fun sig decl I {Γ} as ctx {ps} Θ κ _ => ∀ {ι sigM}, sigM.Distinct →
+      (wfFields := fun sig decl I {Γ} ν as ctx {ps} Θ κ _ => ∀ {ι sigM}, sigM.Distinct →
         sigM.LiftsInOrder → sigM.ValidEntries ι sig → (∀ e ∈ sig, ∀ D ∈ decl.names, D ∉ e.names) →
         .typeDeclaration decl ∈ sigM → κ = decl.sort I →
         ValidInstanceArgs sigM ι ctx as (decl.params I) →
@@ -1265,8 +1265,8 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
     exact fun hctx hctx_ih => fun hdis hord hι fresh _ _ _ => fun η =>
       ValidFieldsΓ.nil (soundnessIn.wfCtx hdis hord hι hctx η)
   case wfFields_cons =>
-    intro sig decl I Γ as ctx ps q p A Θ κ₁ κ hn hA hκ hΘ hp hA_ih hΘ_ih ι sigM hdis hord hι fresh
-      hmem hκI has
+    intro sig decl I Γ ν as ctx ps q p A Θ κ₁ κ hn hA hκ hν hΘ hp hA_ih hΘ_ih ι sigM hdis hord hι
+      fresh hmem hκI has
     have hA' := soundnessIn.hasType hdis hord hι hA
     have has' : ValidInstanceArgs sigM ι (ctx.var A) (as.rename Ren.weaken) (decl.params I) :=
       fun η => by
@@ -1276,8 +1276,25 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
       have hΘ' := hΘ_ih hdis hord hι fresh hmem hκI has' η
       rw [InstanceArgs.atLevels, InstanceArgs.substLevels_rename] at hΘ'
       exact ValidFieldsΓ.cons (hA' η) (Universe.substLevels_bounded _ hκ) hn hΘ'
+  case wfFields_positioned =>
+    intro sig decl I Γ ν as ctx ps q p A Θ κ₁ κ hn hν hA hκ hΘ hp hA_ih hΘ_ih ι sigM hdis hord hι
+      fresh hmem hκI has
+    have hA' := soundnessIn.hasType hdis hord hι hA
+    exact fun η => by
+      have hΘ' := hΘ_ih hdis hord hι fresh hmem hκI has η
+      show ValidFieldsΓ sigM ι _ _ _ _ _ _ _
+        (.cons _ _ (A.atLevels η) ((Θ.rename Ren.weaken).substLevels fun i => .ofNat (η i))) _
+      rw [Telescope.substLevels_rename]
+      refine ValidFieldsΓ.positioned (hA' η) (Universe.substLevels_bounded _ hκ) hn ?_
+      have hr : (fun i => (Telescope.cons q p A (Θ.rename Ren.weaken)).nestAt decl.names (i + 1)) =
+          Θ.nestAt decl.names := by
+        funext i
+        simp only [Telescope.nestAt, Telescope.nest, Telescope.nest_rename,
+          List.getElem?_cons_succ]
+      rw [hr]
+      exact hΘ'
   case wfFields_recursive =>
-    intro sig decl I Γ as ctx ps q p D Θ κ bs hD hbs hΘ hp hbs_ih hΘ_ih ι sigM hdis hord hι fresh
+    intro sig decl I Γ ν as ctx ps q p D Θ κ bs hD hbs hΘ hp hbs_ih hΘ_ih ι sigM hdis hord hι fresh
       hmem hκI has
     have hbs' := soundnessIn.hasArgs hdis hord hι hbs
     exact fun η => by
@@ -1299,7 +1316,7 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
       rw [hr]
       exact hΘ'
   case wfFields_nested =>
-    intro sig decl I Γ as ctx ps q p A₀ Θ κ₁ κ νs hn hA₀ hκ hq hpos hpre hΘ hp hA₀_ih hΘ_ih ι sigM
+    intro sig decl I Γ ν as ctx ps q p A₀ Θ κ₁ κ νs hn hA₀ hκ hq hpos hpre hΘ hp hA₀_ih hΘ_ih ι sigM
       hdis hord hι fresh hmem hκI has
     exact fun η => by
       have hΘ' := hΘ_ih hdis hord hι fresh hmem hκI has η
@@ -1621,12 +1638,12 @@ structure Soundness : Prop where
   typed in that signature, are meaningful in the signature.
   RFC: `\mathsf{sound}.\mathsf{fields}` -/
   wfFields : ∀ {ι : Interpretation} {sig sig₀ : Signature} {decl : TypeDeclaration}
-    {I : Instance decl.sorts decl.grades} {Γ : Scope} {as : InstanceArgs decl.levels Γ decl.scope}
-    {ctx : Context decl.levels Γ} {ps : List Parameter} {Θ : Telescope decl.levels Γ ps}
-    {κ : Universe decl.levels},
+    {I : Instance decl.sorts decl.grades} {Γ : Scope} {ν : Nesting Nat Γ}
+    {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ}
+    {ps : List Parameter} {Θ : Telescope decl.levels Γ ps} {κ : Universe decl.levels},
       ValidInterpretation ι sig → WfSig sig → (.typeDeclaration decl :: sig₀) <:+ sig →
         κ = decl.sort I → HasInstanceArgs sig₀ ctx as (decl.params I) →
-          WfFields sig₀ decl I as ctx Θ κ →
+          WfFields sig₀ decl I @ν as ctx Θ κ →
           ValidFields sig ι ctx (decl.params I) decl.names
             (fun D => decl.blockInstance I D (.identity decl.scope)) as decl.varying
             (Θ.nestAt decl.names) Θ κ
@@ -1664,11 +1681,12 @@ theorem soundness_wfTypeDeclaration {ι : Interpretation} {sig : Signature}
 /-- The signature before the block is well formed, and the signature gives its entries their
 meaning, none of them declaring a name of the block. -/
 theorem soundness_wfFields {ι : Interpretation} {sig sig₀ : Signature} {decl : TypeDeclaration}
-    {I : Instance decl.sorts decl.grades} {Γ : Scope} {as : InstanceArgs decl.levels Γ decl.scope}
-    {ctx : Context decl.levels Γ} {ps : List Parameter} {Θ : Telescope decl.levels Γ ps}
-    {κ : Universe decl.levels} (hι : ValidInterpretation ι sig) (h : WfSig sig)
+    {I : Instance decl.sorts decl.grades} {Γ : Scope} {ν : Nesting Nat Γ}
+    {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ}
+    {ps : List Parameter} {Θ : Telescope decl.levels Γ ps} {κ : Universe decl.levels}
+    (hι : ValidInterpretation ι sig) (h : WfSig sig)
     (hs : (.typeDeclaration decl :: sig₀) <:+ sig) (hκ : κ = decl.sort I)
-    (has : HasInstanceArgs sig₀ ctx as (decl.params I)) (hf : WfFields sig₀ decl I as ctx Θ κ) :
+    (has : HasInstanceArgs sig₀ ctx as (decl.params I)) (hf : WfFields sig₀ decl I @ν as ctx Θ κ) :
     ValidFields sig ι ctx (decl.params I) decl.names
       (fun D => decl.blockInstance I D (.identity decl.scope)) as decl.varying
       (Θ.nestAt decl.names) Θ κ :=

@@ -238,7 +238,7 @@ theorem WfDestructors.instanced {decl : TypeDeclaration} {ι : Instance decl.sor
       ⟨hB_ih, (hds_ih (Destructors.Plain.of_rename _ hp.cons_inv.2)).rename _⟩
   case wfDestructors_recursive =>
     refine fun hD _ _ _ _ _ _ _ => fun hp => absurd hp.cons_inv.1 ?_
-    simp [TypeDeclaration.blockInstance, Term.blockNest, Term.nest, hD]
+    simp [TypeDeclaration.blockInstance, Term.blockNest, Term.nest, Nest.marks, hD]
   case wfDestructors_nestedBlock =>
     refine fun hn _ _ _ _ _ _ _ _ _ _ _ => fun hp => absurd hp.cons_inv.1 ?_
     rw [hn]
@@ -288,16 +288,16 @@ mutual
 theorem Term.Positive.hasMapAt {decl : TypeDeclaration} {Γ : Scope} {e : Scope.Entry}
     {x : Var Γ e} {Λ : Nesting Name Γ} (hΛ : ∀ (e : Scope.Entry) (y : Var Γ e), Λ y = .plain) :
     {A : Term k Γ} → Term.Positive (sig.PositiveIn decl) x A →
-      A.nest (fun D => if D ∈ decl.names then some D else none) @Λ = .plain →
+      A.nest (Nest.marks decl.names id) @Λ = .plain →
         Term.Positive sig.HasMapAt x A
   | _, .absent h, _ => .absent h
   | _, .var h, _ => .var h
   | .inst D _ _ _ _, .inst h, hA => by
     rw [Term.nest] at hA
     by_cases hD : D ∈ decl.names
-    · simp only [hD, ite_true] at hA
+    · simp only [Nest.marks, hD, ite_true] at hA
       exact nomatch hA
-    · simp only [hD, ite_false] at hA
+    · simp only [Nest.marks, hD, ite_false] at hA
       exact .inst (InstanceArgs.Positive.hasMapAt hΛ hD h (Nest.all_isPlain_of_ofArgs hA))
 termination_by structural _ h _ => h
 
@@ -305,7 +305,7 @@ theorem InstanceArgs.Positive.hasMapAt {decl : TypeDeclaration} {Γ : Scope} {e 
     {x : Var Γ e} {Λ : Nesting Name Γ} (hΛ : ∀ (e : Scope.Entry) (y : Var Γ e), Λ y = .plain)
     {D : Name} (hD : D ∉ decl.names) :
     {Δ : Scope} → {as : InstanceArgs k Γ Δ} → InstanceArgs.Positive (sig.PositiveIn decl) D x as →
-      (as.nest (fun D => if D ∈ decl.names then some D else none) @Λ).all Nest.isPlain = true →
+      (as.nest (Nest.marks decl.names id) @Λ).all Nest.isPlain = true →
         InstanceArgs.Positive sig.HasMapAt D x as
   | _, _, .nil, _ => .nil
   | _, _, .positive hm has hB, h => by

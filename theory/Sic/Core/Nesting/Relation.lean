@@ -372,6 +372,7 @@ end
 theorem Term.blockNest_all {Γ : Scope} (names : List Name) (A : Term k Γ) :
     Nest.All (· ∈ names) (A.blockNest names) :=
   Term.nest_all (fun D a h => by
+    unfold Nest.marks at h
     split at h
     · cases h
       assumption
