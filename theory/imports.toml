@@ -58,6 +58,10 @@ name = "Prelude"
 modules = ["Sic.Core.Prelude"]
 
 [[group]]
+name = "Resumption"
+modules = ["Sic.Core.Resumption"]
+
+[[group]]
 name = "Reduction"
 modules = ["Sic.Core.Reduction"]
 
@@ -196,6 +200,24 @@ allowed = [
   "Sic.Core.Level",
   "Sic.Core.Nesting",
   "Sic.Core.Prelude",
+  "Sic.Core.Substitution",
+  "Sic.Core.Syntax",
+  "Sic.Core.Universe",
+  "Sic.Grading",
+  "Sic.Math",
+]
+
+[[rule]]
+reason = """\
+  the resumption is defined on the syntax, the nesting of a type, the strict positivity and the \
+  prelude, and reads no judgment, so that each judgment proves its properties on it"""
+modules = ["Sic.Core.Resumption"]
+allowed = [
+  "Sic.Core.Level",
+  "Sic.Core.Nesting",
+  "Sic.Core.Positivity",
+  "Sic.Core.Prelude",
+  "Sic.Core.Resumption",
   "Sic.Core.Substitution",
   "Sic.Core.Syntax",
   "Sic.Core.Universe",
