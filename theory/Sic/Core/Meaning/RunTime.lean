@@ -480,8 +480,7 @@ inductive RunNestRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
   /-- An instance of a data type of the signature that the constraint of its block admits, in a
   universe of types that `U_n` bounds, whose canonical terms are related by `(®_μ)`, as `(rt_D)`
   gives them, with the fields of the constructors of its block read at the nestings `λ̄` of the
-  arguments of its parameters as well as at the positions of the block.
-  RFC: none yet. -/
+  arguments of its parameters as well as at the positions of the block. -/
   | data {decl : TypeDeclaration} {D : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}
@@ -510,8 +509,7 @@ inductive RunNestRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
       RunNestRel sig ι P n below (.inst νs) A
         ((DataType.runBlockRel sig hqp.inst decl.dataTypes E S D A).computed sig ι)
   /-- An instance of a data type of the signature that the constraint of its block admits, in a
-  universe of propositions that `Ω_n` bounds, whose terms, proofs, are erased.
-  RFC: none yet. -/
+  universe of propositions that `Ω_n` bounds, whose terms, proofs, are erased. -/
   | dataProp {decl : TypeDeclaration} {D : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}

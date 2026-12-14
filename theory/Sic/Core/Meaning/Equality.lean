@@ -712,8 +712,7 @@ inductive NestRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
   /-- An instance of a data type of the signature that the constraint of its block admits, in a
   universe of types that `U_n` bounds, whose canonical terms are equal by `(eq_μ)`, as `(ty_D)`
   gives them, with the fields of the constructors of its block read at the nestings `λ̄` of the
-  arguments of its parameters as well as at the positions of the block.
-  RFC: none yet. -/
+  arguments of its parameters as well as at the positions of the block. -/
   | data {s : Quality} {decl : TypeDeclaration} {D : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}
@@ -744,8 +743,7 @@ inductive NestRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
   /-- An instance of a data type of the signature that the constraint of its block admits, in a
   universe of propositions that `Ω_n` bounds, whose truth is `(true_μ)`, as `(ty_DΩ)` gives it, with
   the fields of the constructors of its block read at the nestings `λ̄` of the arguments of its
-  parameters as well as at the positions of the block.
-  RFC: none yet. -/
+  parameters as well as at the positions of the block. -/
   | dataProp {s : Quality} {decl : TypeDeclaration} {D : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}
