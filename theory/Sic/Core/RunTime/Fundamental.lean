@@ -179,7 +179,7 @@ The fundamental lemma holds of the terms and of the arguments typed in a signatu
 signature that gives their entries their meaning. -/
 
 /-- The fundamental lemma of the run time for the terms typed in a signature `Σ_T`, in a signature
-`Σ` that gives its own entries, and so those of `Σ_T`, their meaning.
+`Σ` that gives its own entries and those of `Σ_T` their meaning.
 A corecursor reads the meaning of the maps of `Σ` that its erasure resumes through.
 
 ADE: [`fundamental`][ADE], in `Graded/Erasure/LogicalRelation/Fundamental.agda`. -/
