@@ -2,6 +2,7 @@ module
 
 public import Sic.Core.Meaning
 public import Sic.Core.Meaning.Levels.Substitution
+public import Sic.Core.Nesting.Relation
 import Sic.Core.Soundness.Levels
 
 /-!
@@ -73,6 +74,35 @@ theorem NestDesPos.levelEquiv {E : IndexRel (Term 0 [])}
         ((Term.LevelEquiv.refl B).subst (Subst.LevelEquiv.append h₂ (Subst.LevelEquiv.refl _))))
       fun f₁ f₂ => NestDesPos.levelEquiv hE (hG f₁ f₂) (h₁.snoc (Term.LevelEquiv.refl f₁))
         (h₂.snoc (Term.LevelEquiv.refl f₂))
+
+end
+
+/-! ## Objects at the Positions
+
+The instances at the positions satisfy what the objects at the positions of the nesting satisfy. -/
+
+mutual
+
+theorem NestPos.restrict {E : IndexRel (Term 0 [])} {p : Name → Prop} :
+    {τ₁ τ₂ : Nest Name} → {A₁ A₂ : Term 0 []} → Nest.All p τ₁ → NestPos sig ι E τ₁ τ₂ A₁ A₂ →
+      NestPos sig ι (fun D B₁ B₂ => p D ∧ E D B₁ B₂) τ₁ τ₂ A₁ A₂
+  | _, _, _, _, _, .plain => .plain
+  | _, _, _, _, .direct hp, .direct h => .direct ⟨hp, h⟩
+  | _, _, _, _, .inst hνs, .codata h hqp hl hls hS =>
+    .codata h hqp hl hls (NestDesPos.restrict (Nesting.ofArgs_rel₃ hνs) hS)
+
+theorem NestDesPos.restrict {E : IndexRel (Term 0 [])} {p : Name → Prop} :
+    {Γ : Scope} → {ν₁ ν₂ : Nesting Name Γ} → {ns : List Name} → {ds : Destructors 0 Γ ns} →
+      {θ₁ θ₂ : Subst 0 [] Γ} → Nesting.All p @ν₁ → NestDesPos sig ι E @ν₁ @ν₂ ds @θ₁ @θ₂ →
+      NestDesPos sig ι (fun D B₁ B₂ => p D ∧ E D B₁ B₂) @ν₁ @ν₂ ds @θ₁ @θ₂
+  | _, _, _, _, _, _, _, _, .nil => .nil
+  | _, _, _, _, _, _, _, h, .cons hν₁ hν₂ hG =>
+    .cons hν₁ hν₂ fun f₁ f₂ hf => NestDesPos.restrict (Nesting.lift_rel₃ h) (hG f₁ f₂ hf)
+  | _, _, _, _, _, _, _, h, .nested (B := B) hB hG =>
+    .nested (fun τ₁ τ₂ hτ => NestPos.restrict
+        (Term.nest_all (p := p) (mark := fun _ => none) (fun _ _ h => nomatch h)
+        (Nesting.liftN_rel₃ _ h) B) (hB τ₁ τ₂ hτ))
+      fun f₁ f₂ => NestDesPos.restrict (Nesting.lift_rel₃ h) (hG f₁ f₂)
 
 end
 

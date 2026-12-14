@@ -892,6 +892,148 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
             obtain ⟨σ₁, σ₂, hσ', he₁, he₂, -, he₂'⟩ :=
               CoindBranch.closed_differ hd hσ3 (eΘ₁ ▸ hτ) (eΘ₂ ▸ hτy) hP hP'
             exact ⟨_, σ₁, σ₂, .differ hΘ12, hσ', he₁, he₂, he₂', hτy⟩
+        have hvB : ∀ (d : Name) (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
+            (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
+            (ψ : ResultOwnership Grade ps₁.length) (hpos : (T'.body I).Pos d p q ς Ξ Θ B ψ)
+            (ts us : Args 0 [] ps₁),
+            EqSubst sig ι (Context.empty.append ((Θ.substLevels Lρ).subst
+              (hpos.obsSubst (x.observation T'.name qs ls ps a₁) a₁.toSubst)))
+              ts.toSubst us.toSubst →
+            B.blockName decl.names = none →
+            ValidEqTelescope₀ sig ι ⟨.type, ((decl.sort I).atLevels ρ).level⟩
+              ((Θ.substLevels Lρ).subst
+                (hpos.obsSubst (x.observation T'.name qs ls ps a₁) a₁.toSubst))
+              ((Θ.substLevels Lρ).subst
+                (hpos.obsSubst (y.observation T'.name qs ls ps a₁) a₁.toSubst)) →
+            (∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append ((Θ.substLevels Lρ).subst
+                (hpos.obsSubst (x.observation T'.name qs ls ps a₁) a₁.toSubst))) τ₁ τ₂ →
+              ValidEqTerm₀ sig ι
+                ((B.substLevels Lρ).subst (Subst.append
+                  (hpos.obsSubst (x.observation T'.name qs ls ps a₁) a₁.toSubst) τ₁))
+                ((B.substLevels Lρ).subst (Subst.append
+                  (hpos.obsSubst (y.observation T'.name qs ls ps a₁) a₁.toSubst) τ₂))
+                (.sort (hpos.sort.substLevels Lρ))) →
+            ValidEqTerm₀ sig ι (((x.observation T'.name qs ls ps a₁) d ps₁).subst ts.toSubst)
+              (((y.observation T'.name qs ls ps a₁) d ps₁).subst us.toSubst)
+              ((B.substLevels Lρ).subst (Subst.append
+                (hpos.obsSubst (x.observation T'.name qs ls ps a₁) a₁.toSubst) ts.toSubst)) := by
+          intro d p q ς ps₁ Ξ Θ B ψ hpos ts us hτ hB0 hΘe hBe
+          rw [Term.observation_subst_args, Term.observation_subst_args]
+          have hτL := (EqSubst.substLevels_iff_atLevels L Θ (Subst.LevelEquiv.refl _)).2 hτ
+          have hΘeL := ValidEqTelescope₀.levelEquiv rfl (Level.equivalence.refl _) hΘe
+            (Telescope.closedValues_levelEquiv L Θ (Subst.LevelEquiv.refl _)).symm
+            (Telescope.closedValues_levelEquiv L Θ (Subst.LevelEquiv.refl _)).symm
+          have hBeL := (hBe ts.toSubst us.toSubst hτ).levelEquiv
+            (Term.closedValues_levelEquiv L B (Subst.LevelEquiv.refl _)).symm
+            (Term.closedValues_levelEquiv L B (Subst.LevelEquiv.refl _)).symm
+            (Term.LevelEquiv.refl _)
+          obtain ⟨i, hi⟩ := hcase d p q ς ps₁ Ξ Θ B ψ hpos
+          obtain ⟨cb, σ₁, σ₂, hcb, hσ', he₁, he₂, he₂', hτy⟩ :=
+            branch i d p q ς ps₁ Ξ Θ B ψ hpos ts us hi hτL hΘeL
+          have hox := (ValidEqTerm₀.obs hd h'' hv hqp hl hadm hpos has₁ hx
+            (bs₁ := ts) (bs₂ := us) hτL).1
+          have hoy := (ValidEqTerm₀.obs hd h'' hv hqp hl hadm hpos has₁ hy
+            (bs₁ := ts) (bs₂ := us) hτy).1
+          rw [Term.instantiate_eq_subst, Term.subst_append] at hox hoy
+          obtain ⟨hrx, hry⟩ := res_closed hpos ts
+          have hryu := (res_closed hpos us).2
+          obtain ⟨hox₁, hoy₁⟩ := obs_closed d ts
+          have hB₁ := (Term.subst_rename_of he₁ _).trans hrx
+          have hB₂ := (Term.subst_rename_of he₂ _).trans hry
+          have ho₁ := (Term.subst_rename_of he₁ _).trans hox₁
+          have ho₂ := (Term.subst_rename_of he₂ _).trans hoy₁
+          have hBv := (hBt i j T' d p q ς ps₁ Ξ Θ B ψ A' cb hi hA' hpos hcb hB0).2 σ₁ σ₂ hσ'
+          have hBxv := hBv.left
+          erw [Term.subst_rename_of he₁, hrx] at hBxv
+          by_cases hB12 : (hpos.coindResult (ls.getFin hl) T'.name qs ls ps
+              (as.boundVarying decl.varying) (.succ .zero)).rename cb.emb₁ =
+              (hpos.coindResult (ls.getFin hl) T'.name qs ls ps
+                (as.boundVarying decl.varying) .zero).rename cb.emb₂
+          · obtain ⟨g, hg⟩ := hgs i j T' d p q ς ps₁ Ξ Θ B ψ A' cb hi hA' hpos hcb hB12
+            have hgv := (hgt i j T' d p q ς ps₁ Ξ Θ B ψ A' cb g hi hA' hpos hcb hB0 hB12 hg).2
+              σ₁ σ₂ hσ'
+            have hBxy := hB₁.symm.trans ((congrArg (fun t => Term.subst σ₁ t) hB12).trans hB₂)
+            have hgv' : ValidEqTerm₀ sig ι ((g.rename cb.ren).subst σ₁)
+                ((g.rename cb.ren).subst σ₂) (.equality (κs i).quality (κs i).level
+                ((B.substLevels L).subst
+                (Subst.append (hpos.obsSubstOf T'.name qs ls ps a₁ x) ts.toSubst))
+                (.obs T'.name qs ls ps a₁ x d ts.terms)
+                  (.obs T'.name qs ls ps a₁ y d ts.terms)) :=
+                    by
+              refine (congrArg (ValidEqTerm₀ sig ι _ _) ?_).mp hgv
+              rw [← hB₁, ← ho₁, ← ho₂]
+              rfl
+            rw [← hBxy] at hoy
+            have hE := ValidEqTerm₀.equality hBxv hox.left hoy.left (Level.equivalence.refl _)
+            have hxy : ValidEqTerm₀ sig ι (.obs T'.name qs ls ps a₁ x d ts.terms)
+                (.obs T'.name qs ls ps a₁ y d ts.terms) _ :=
+              ⟨hox.1, ValidEqTerm₀.equality_eq hE hgv'⟩
+            exact (hxy.trans hoy).levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _)
+              (Term.closedValues_levelEquiv L B (Subst.LevelEquiv.refl _))
+          · obtain ⟨g, hg⟩ := hgsB i j T' d p q ς ps₁ Ξ Θ B ψ A' cb hi hA' hpos hcb hB12
+            have hBv₂ :=
+              (hBt₂ i j T' d p q ς ps₁ Ξ Θ B ψ A' cb hi hA' hpos hcb hB0 hB12).2 σ₁ σ₂ hσ'
+            erw [Term.subst_rename_of he₂, Term.subst_rename_of he₂', hry, hryu] at hBv₂
+            have hBB := (hBeL.sort_transfer hBxv hBv₂.symm.left).trans hBv₂.symm
+            refine ValidEqTerm₀.levelEquiv ?_ (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _)
+              (Term.closedValues_levelEquiv L B (Subst.LevelEquiv.refl _))
+            cases hq : (κs i).quality
+            · have hyB : ValidEqTerm₀ sig ι (.sort ⟨.type, .zero⟩) (.sort ⟨.type, .zero⟩)
+                  (.equality .type (.succ (κs i).level) (.sort (κs i))
+                    ((B.substLevels L).subst
+                      (Subst.append (hpos.obsSubstOf T'.name qs ls ps a₁ x) ts.toSubst))
+                    ((B.substLevels L).subst
+                      (Subst.append (hpos.obsSubstOf T'.name qs ls ps a₁ y) ts.toSubst))) :=
+                ValidEqTerm₀.of_equality_eq (ValidEqTerm₀.equality
+                  (ValidEqTerm₀.sort hd (Level.equivalence.refl _)) hBB.left hBB.symm.left
+                  (Level.equivalence.refl _)) hBB.2
+              have hσ'' : EqSubst sig ι (cb.ctx.var (cb.resultEq (κs i)
+                  (hpos.coindResult (ls.getFin hl) T'.name qs ls ps
+                    (as.boundVarying decl.varying) (.succ .zero))
+                  (hpos.coindResult (ls.getFin hl) T'.name qs ls ps
+                    (as.boundVarying decl.varying) .zero)))
+                  (Subst.snoc (e := .var) σ₁ (.sort ⟨.type, .zero⟩))
+                  (Subst.snoc (e := .var) σ₂ (.sort ⟨.type, .zero⟩)) := by
+                refine (EqSubst.var_iff _ _ _ _).2 ⟨hσ', ?_⟩
+                refine (congrArg (ValidEqTerm₀ sig ι _ _) ?_).mpr hyB
+                rw [← hB₁, ← hB₂]
+                rfl
+              have hgv := (hgtB i j T' d p q ς ps₁ Ξ Θ B ψ A' cb g hi hA' hpos hcb hB0 hB12
+                hg).2 _ _ hσ''
+              have hgv' : ValidEqTerm₀ sig ι
+                  ((g.rename cb.castRen).subst (Subst.snoc (e := .var) σ₁ (.sort ⟨.type, .zero⟩)))
+                  ((g.rename cb.castRen).subst (Subst.snoc (e := .var) σ₂ (.sort ⟨.type, .zero⟩)))
+                  (.equality (κs i).quality (κs i).level
+                  ((B.substLevels L).subst
+                (Subst.append (hpos.obsSubstOf T'.name qs ls ps a₁ y) ts.toSubst))
+                  (.transp (.sort (κs i)) ((B.substLevels L).subst
+                (Subst.append (hpos.obsSubstOf T'.name qs ls ps a₁ x) ts.toSubst))
+                    ((B.substLevels L).subst
+                (Subst.append (hpos.obsSubstOf T'.name qs ls ps a₁ y) ts.toSubst))
+                    (.var₀ .zero) (κs i) (.sort ⟨.type, .zero⟩)
+                    (.obs T'.name qs ls ps a₁ x d ts.terms))
+                  (.obs T'.name qs ls ps a₁ y d ts.terms)) := by
+                have hw : ∀ t : Term 0 cb.scope, (t.rename Ren.weaken).subst
+                    (Subst.snoc (e := .var) σ₁ (.sort ⟨.type, .zero⟩)) = t.subst σ₁ :=
+                  fun t => Term.subst_rename_of (fun _ => rfl) t
+                refine (congrArg (ValidEqTerm₀ sig ι _ _) ?_).mp hgv
+                rw [← hB₁, ← hB₂, ← ho₁, ← ho₂, ← hw, ← hw, ← hw, ← hw]
+                rfl
+              have hred := Red.transp (sig := sig.interpret ι) (A := .sort (κs i))
+                (t₁ := (B.substLevels L).subst
+                  (Subst.append (hpos.obsSubstOf T'.name qs ls ps a₁ x) ts.toSubst))
+                (t₂ := (B.substLevels L).subst
+                  (Subst.append (hpos.obsSubstOf T'.name qs ls ps a₁ y) ts.toSubst))
+                (C := .var₀ .zero) (t := .sort ⟨.type, .zero⟩)
+                (u := .obs T'.name qs ls ps a₁ x d ts.terms) hq
+              have hxB := hox.left.conv hBB.ofSort
+              have htr := (ValidEqTerm₀.red_iff hd hred).2
+                ((ValidEqTerm₀.red_iff hd hred).2 hxB).symm
+              have hE := ValidEqTerm₀.equality hBv₂.left htr hoy.left (Level.equivalence.refl _)
+              have hxy := (ValidEqTerm₀.red_iff hd hred).1
+                ⟨htr.1, ValidEqTerm₀.equality_eq hE hgv'⟩
+              exact (hxy.trans hoy).conv hBB.symm.ofSort
+            · exact ValidEqTerm₀.prop_any hd hox (ValidEqTerm₀.computesToProp hBxv hq)
         exact DesRel.of_obsRel hd (decl.sort_atLevels_closedValue hqp hl).symm rfl
           (fun D _ _ h => (hE.isPer D).left h) (fun _ _ _ h => h.1)
           (hv.gfpLeaf_fieldRel hd hdecl hT' hqp hl hadm hs)
@@ -900,128 +1042,16 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
           (fun _ _ _ _ h A' hA' => TermRel.computed_mono (fun _ _ h => .inl h) (h A' hA'))
           (hv.codataInstanceRel_sort hd hdecl hT' hqp hl hadm) Lρ (T'.body I) hDs
           (Destructors.nestAt_all decl.names _) hDS
-          (fun d p q ς ps₁ Ξ Θ B ψ hpos ts us hτ hr _ hΘe hBe => by
-            rw [Term.observation_subst_args, Term.observation_subst_args]
-            have hτL := (EqSubst.substLevels_iff_atLevels L Θ (Subst.LevelEquiv.refl _)).2 hτ
-            have hΘeL := ValidEqTelescope₀.levelEquiv rfl (Level.equivalence.refl _) hΘe
-              (Telescope.closedValues_levelEquiv L Θ (Subst.LevelEquiv.refl _)).symm
-              (Telescope.closedValues_levelEquiv L Θ (Subst.LevelEquiv.refl _)).symm
-            have hBeL := (hBe ts.toSubst us.toSubst hτ).levelEquiv
-              (Term.closedValues_levelEquiv L B (Subst.LevelEquiv.refl _)).symm
-              (Term.closedValues_levelEquiv L B (Subst.LevelEquiv.refl _)).symm
-              (Term.LevelEquiv.refl _)
-            obtain ⟨i, hi⟩ := hcase d p q ς ps₁ Ξ Θ B ψ hpos
-            obtain ⟨cb, σ₁, σ₂, hcb, hσ', he₁, he₂, he₂', hτy⟩ :=
-              branch i d p q ς ps₁ Ξ Θ B ψ hpos ts us hi hτL hΘeL
-            have hB0 : B.blockName decl.names = none := by
-              cases hD : B.blockName decl.names with
+          (fun d p q ς ps₁ Ξ Θ B ψ hpos ts us hτ hr _ hΘe hBe =>
+            hvB d p q ς ps₁ Ξ Θ B ψ hpos ts us hτ
+              (Term.blockName_eq_none_of_plain ((hpos.nestAt_index _).symm.trans hr)) hΘe hBe)
+          (fun d p q ς ps₁ Ξ Θ B ψ hpos ts us hτ νs hr hΘe hBe _ =>
+            have hN := (hpos.nestAt_index _).symm.trans hr
+            have hbn : B.blockName decl.names = none := by
+              cases hb : B.blockName decl.names with
               | none => rfl
-              | some D => exact absurd ((Destructors.nestAt_eq_direct _ _).2
-                  ((hpos.recursionAt_index decl.names).trans hD)) (hr D)
-            have hox := (ValidEqTerm₀.obs hd h'' hv hqp hl hadm hpos has₁ hx
-              (bs₁ := ts) (bs₂ := us) hτL).1
-            have hoy := (ValidEqTerm₀.obs hd h'' hv hqp hl hadm hpos has₁ hy
-              (bs₁ := ts) (bs₂ := us) hτy).1
-            rw [Term.instantiate_eq_subst, Term.subst_append] at hox hoy
-            obtain ⟨hrx, hry⟩ := res_closed hpos ts
-            have hryu := (res_closed hpos us).2
-            obtain ⟨hox₁, hoy₁⟩ := obs_closed d ts
-            have hB₁ := (Term.subst_rename_of he₁ _).trans hrx
-            have hB₂ := (Term.subst_rename_of he₂ _).trans hry
-            have ho₁ := (Term.subst_rename_of he₁ _).trans hox₁
-            have ho₂ := (Term.subst_rename_of he₂ _).trans hoy₁
-            have hBv := (hBt i j T' d p q ς ps₁ Ξ Θ B ψ A' cb hi hA' hpos hcb hB0).2 σ₁ σ₂ hσ'
-            have hBxv := hBv.left
-            erw [Term.subst_rename_of he₁, hrx] at hBxv
-            by_cases hB12 : (hpos.coindResult (ls.getFin hl) T'.name qs ls ps
-                (as.boundVarying decl.varying) (.succ .zero)).rename cb.emb₁ =
-                (hpos.coindResult (ls.getFin hl) T'.name qs ls ps
-                  (as.boundVarying decl.varying) .zero).rename cb.emb₂
-            · obtain ⟨g, hg⟩ := hgs i j T' d p q ς ps₁ Ξ Θ B ψ A' cb hi hA' hpos hcb hB12
-              have hgv := (hgt i j T' d p q ς ps₁ Ξ Θ B ψ A' cb g hi hA' hpos hcb hB0 hB12 hg).2
-                σ₁ σ₂ hσ'
-              have hBxy := hB₁.symm.trans ((congrArg (fun t => Term.subst σ₁ t) hB12).trans hB₂)
-              have hgv' : ValidEqTerm₀ sig ι ((g.rename cb.ren).subst σ₁)
-                  ((g.rename cb.ren).subst σ₂) (.equality (κs i).quality (κs i).level
-                  ((B.substLevels L).subst
-                  (Subst.append (hpos.obsSubstOf T'.name qs ls ps a₁ x) ts.toSubst))
-                  (.obs T'.name qs ls ps a₁ x d ts.terms)
-                    (.obs T'.name qs ls ps a₁ y d ts.terms)) :=
-                      by
-                refine (congrArg (ValidEqTerm₀ sig ι _ _) ?_).mp hgv
-                rw [← hB₁, ← ho₁, ← ho₂]
-                rfl
-              rw [← hBxy] at hoy
-              have hE := ValidEqTerm₀.equality hBxv hox.left hoy.left (Level.equivalence.refl _)
-              have hxy : ValidEqTerm₀ sig ι (.obs T'.name qs ls ps a₁ x d ts.terms)
-                  (.obs T'.name qs ls ps a₁ y d ts.terms) _ :=
-                ⟨hox.1, ValidEqTerm₀.equality_eq hE hgv'⟩
-              exact (hxy.trans hoy).levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _)
-                (Term.closedValues_levelEquiv L B (Subst.LevelEquiv.refl _))
-            · obtain ⟨g, hg⟩ := hgsB i j T' d p q ς ps₁ Ξ Θ B ψ A' cb hi hA' hpos hcb hB12
-              have hBv₂ :=
-                (hBt₂ i j T' d p q ς ps₁ Ξ Θ B ψ A' cb hi hA' hpos hcb hB0 hB12).2 σ₁ σ₂ hσ'
-              erw [Term.subst_rename_of he₂, Term.subst_rename_of he₂', hry, hryu] at hBv₂
-              have hBB := (hBeL.sort_transfer hBxv hBv₂.symm.left).trans hBv₂.symm
-              refine ValidEqTerm₀.levelEquiv ?_ (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _)
-                (Term.closedValues_levelEquiv L B (Subst.LevelEquiv.refl _))
-              cases hq : (κs i).quality
-              · have hyB : ValidEqTerm₀ sig ι (.sort ⟨.type, .zero⟩) (.sort ⟨.type, .zero⟩)
-                    (.equality .type (.succ (κs i).level) (.sort (κs i))
-                      ((B.substLevels L).subst
-                        (Subst.append (hpos.obsSubstOf T'.name qs ls ps a₁ x) ts.toSubst))
-                      ((B.substLevels L).subst
-                        (Subst.append (hpos.obsSubstOf T'.name qs ls ps a₁ y) ts.toSubst))) :=
-                  ValidEqTerm₀.of_equality_eq (ValidEqTerm₀.equality
-                    (ValidEqTerm₀.sort hd (Level.equivalence.refl _)) hBB.left hBB.symm.left
-                    (Level.equivalence.refl _)) hBB.2
-                have hσ'' : EqSubst sig ι (cb.ctx.var (cb.resultEq (κs i)
-                    (hpos.coindResult (ls.getFin hl) T'.name qs ls ps
-                      (as.boundVarying decl.varying) (.succ .zero))
-                    (hpos.coindResult (ls.getFin hl) T'.name qs ls ps
-                      (as.boundVarying decl.varying) .zero)))
-                    (Subst.snoc (e := .var) σ₁ (.sort ⟨.type, .zero⟩))
-                    (Subst.snoc (e := .var) σ₂ (.sort ⟨.type, .zero⟩)) := by
-                  refine (EqSubst.var_iff _ _ _ _).2 ⟨hσ', ?_⟩
-                  refine (congrArg (ValidEqTerm₀ sig ι _ _) ?_).mpr hyB
-                  rw [← hB₁, ← hB₂]
-                  rfl
-                have hgv := (hgtB i j T' d p q ς ps₁ Ξ Θ B ψ A' cb g hi hA' hpos hcb hB0 hB12
-                  hg).2 _ _ hσ''
-                have hgv' : ValidEqTerm₀ sig ι
-                    ((g.rename cb.castRen).subst (Subst.snoc (e := .var) σ₁ (.sort ⟨.type, .zero⟩)))
-                    ((g.rename cb.castRen).subst (Subst.snoc (e := .var) σ₂ (.sort ⟨.type, .zero⟩)))
-                    (.equality (κs i).quality (κs i).level
-                    ((B.substLevels L).subst
-                  (Subst.append (hpos.obsSubstOf T'.name qs ls ps a₁ y) ts.toSubst))
-                    (.transp (.sort (κs i)) ((B.substLevels L).subst
-                  (Subst.append (hpos.obsSubstOf T'.name qs ls ps a₁ x) ts.toSubst))
-                      ((B.substLevels L).subst
-                  (Subst.append (hpos.obsSubstOf T'.name qs ls ps a₁ y) ts.toSubst))
-                      (.var₀ .zero) (κs i) (.sort ⟨.type, .zero⟩)
-                      (.obs T'.name qs ls ps a₁ x d ts.terms))
-                    (.obs T'.name qs ls ps a₁ y d ts.terms)) := by
-                  have hw : ∀ t : Term 0 cb.scope, (t.rename Ren.weaken).subst
-                      (Subst.snoc (e := .var) σ₁ (.sort ⟨.type, .zero⟩)) = t.subst σ₁ :=
-                    fun t => Term.subst_rename_of (fun _ => rfl) t
-                  refine (congrArg (ValidEqTerm₀ sig ι _ _) ?_).mp hgv
-                  rw [← hB₁, ← hB₂, ← ho₁, ← ho₂, ← hw, ← hw, ← hw, ← hw]
-                  rfl
-                have hred := Red.transp (sig := sig.interpret ι) (A := .sort (κs i))
-                  (t₁ := (B.substLevels L).subst
-                    (Subst.append (hpos.obsSubstOf T'.name qs ls ps a₁ x) ts.toSubst))
-                  (t₂ := (B.substLevels L).subst
-                    (Subst.append (hpos.obsSubstOf T'.name qs ls ps a₁ y) ts.toSubst))
-                  (C := .var₀ .zero) (t := .sort ⟨.type, .zero⟩)
-                  (u := .obs T'.name qs ls ps a₁ x d ts.terms) hq
-                have hxB := hox.left.conv hBB.ofSort
-                have htr := (ValidEqTerm₀.red_iff hd hred).2
-                  ((ValidEqTerm₀.red_iff hd hred).2 hxB).symm
-                have hE := ValidEqTerm₀.equality hBv₂.left htr hoy.left (Level.equivalence.refl _)
-                have hxy := (ValidEqTerm₀.red_iff hd hred).1
-                  ⟨htr.1, ValidEqTerm₀.equality_eq hE hgv'⟩
-                exact (hxy.trans hoy).conv hBB.symm.ofSort
-              · exact ValidEqTerm₀.prop_any hd hox (ValidEqTerm₀.computesToProp hBxv hq))
+              | some _ => exact nomatch hN.symm.trans ((Term.blockNest_eq_direct B).2 hb)
+            .inl (hvB d p q ς ps₁ Ξ Θ B ψ hpos ts us hτ hbn hΘe hBe))
           (fun d p q ς ps₁ Ξ Θ B ψ hpos ts us hτ D' hD₀ _ hΘe hBP => by
             have hD' := (Destructors.nestAt_eq_direct _ _).1 hD₀
             rw [Term.observation_subst_args, Term.observation_subst_args]
