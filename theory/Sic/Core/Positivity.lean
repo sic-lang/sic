@@ -196,9 +196,7 @@ instance, are recursive or hold no type of the block.
 The formation of a type strictly positive in the parameter types the fields after a field in which
 it occurs without this field, which the map may then change alone.
 A nested field has no map, since its recursive result is a term of the lifting of its type, which
-the type of the field does not give back.
-The map of a type of the block is the recursor of the block, which rebuilds each of its
-constructors. -/
+the type of the field does not give back. -/
 def TypeDeclaration.DataMapAt (decl : TypeDeclaration) (i : Nat) : Prop :=
   ∀ T ∈ decl.dataTypes, T.positive i ∧ ∀ (I : Instance decl.sorts decl.grades),
     ∀ c ∈ T.constructors, ∀ ν ∈ (c.fields I).nest decl.names, ∀ νs, ν ≠ .inst νs
@@ -212,8 +210,7 @@ def Signature.HasMapAt (sig : Signature) (D : Name) (i : Nat) : Prop :=
 
 /-- The strict positivity of the types that a block `𝒟` nests reads that the type `D` is strictly
 positive in its parameter at the position `i`: a type of the block declares it, or `D` has a map at
-it, or `D` is a data type of the signature whose block has a map at it.
-The nestings of a block are read through these types. -/
+it, or `D` is a data type of the signature whose block has a map at it. -/
 def Signature.MapsIn (sig : Signature) (decl : TypeDeclaration) (D : Name) (i : Nat) : Prop :=
   decl.Positive D i ∨ sig.HasMapAt D i ∨
     ∃ (decl' : TypeDeclaration) (T : DataType decl'.sorts decl'.grades decl'.levels decl'.scope),
