@@ -183,12 +183,50 @@ def Signature.PositiveIn (sig : Signature) (decl : TypeDeclaration) (D : Name) (
     ∃ (decl' : TypeDeclaration) (T : CodataType decl'.sorts decl'.grades decl'.levels decl'.scope),
       sig.HasCodataType D decl' T ∧ T.positive i ∧ ∀ I, (T.body I).Plain decl'.names
 
+/-- No entry of the telescope `Θ` depends on an entry in whose type the variable `x` occurs, so that
+the entries in which it occurs may change with it while the others stay. -/
+inductive Telescope.Independent :
+    {Γ : Scope} → {e : Scope.Entry} → Var Γ e → {ps : List Parameter} → Telescope k Γ ps → Prop where
+  /-- No entry. -/
+  | nil {Γ : Scope} {e : Scope.Entry} {x : Var Γ e} : Telescope.Independent x .nil
+  /-- An entry in which the variable does not occur, followed by independent entries. -/
+  | avoids {Γ : Scope} {e : Scope.Entry} {x : Var Γ e} {ps : List Parameter} {q : Grade}
+      {p : Parameter} {A : Term k Γ} {Θ : Telescope k (.var :: Γ) ps} (hA : A.Avoids x)
+      (hΘ : Telescope.Independent (.succ x) Θ) : Telescope.Independent x (.cons q p A Θ)
+  /-- An entry on which the entries after it do not depend, followed by independent entries. -/
+  | holds {Γ : Scope} {e : Scope.Entry} {x : Var Γ e} {ps : List Parameter} {q : Grade}
+      {p : Parameter} {A : Term k Γ} {Θ : Telescope k (.var :: Γ) ps}
+      (hΘ₀ : Θ.Avoids (.zero : Var (.var :: Γ) .var)) (hΘ : Telescope.Independent (.succ x) Θ) :
+      Telescope.Independent x (.cons q p A Θ)
+
+/-- The block of data types of the type declaration has a map at its parameter at the position `i`:
+each of its types is strictly positive in it, and the fields of each of its constructors, at any
+instance, are recursive or hold no type of the block, and do not depend on a field in which this
+parameter occurs.
+A nested field has no map, since its recursive result is a term of the lifting of its type, which
+the type of the field does not give back.
+The map of a type of the block is the recursor of the block, which rebuilds each of its
+constructors. -/
+def TypeDeclaration.DataMapAt (decl : TypeDeclaration) (i : Nat) : Prop :=
+  ∀ T ∈ decl.dataTypes, T.positive i ∧ ∀ (I : Instance decl.sorts decl.grades),
+    ∀ c ∈ T.constructors, (∀ ν ∈ (c.fields I).nest decl.names, ∀ νs, ν ≠ .inst νs) ∧
+      ∀ {e : Scope.Entry} (x : Var decl.scope e), x.level = i → (c.fields I).Independent x
+
 /-- The declared type `D` of the signature has a map at its parameter at the position `i`, through
 which a destructor may nest the types of its block: a codata type strictly positive in it, none of
 whose destructors is recursive or nested, at any instance. -/
 def Signature.HasMapAt (sig : Signature) (D : Name) (i : Nat) : Prop :=
   ∃ (decl' : TypeDeclaration) (T : CodataType decl'.sorts decl'.grades decl'.levels decl'.scope),
     sig.HasCodataType D decl' T ∧ T.positive i ∧ ∀ I, (T.body I).Plain decl'.names
+
+/-- The strict positivity of the types that a block `𝒟` nests reads that the type `D` is strictly
+positive in its parameter at the position `i`: a type of the block declares it, or `D` has a map at
+it, or `D` is a data type of the signature whose block has a map at it.
+The nestings of a block are read through these types. -/
+def Signature.MapsIn (sig : Signature) (decl : TypeDeclaration) (D : Name) (i : Nat) : Prop :=
+  decl.Positive D i ∨ sig.HasMapAt D i ∨
+    ∃ (decl' : TypeDeclaration) (T : DataType decl'.sorts decl'.grades decl'.levels decl'.scope),
+      sig.HasDataType D decl' T ∧ decl'.DataMapAt i
 
 /-! ## Monotonicity
 
@@ -232,5 +270,13 @@ theorem Signature.HasMapAt.mono {sig sig' : Signature} (hs : sig ⊆ sig') {D : 
     (h : sig.HasMapAt D i) : sig'.HasMapAt D i :=
   let ⟨decl', T, hT, hp, hr⟩ := h
   ⟨decl', T, ⟨hs hT.1, hT.2⟩, hp, hr⟩
+
+theorem Signature.PositiveIn.mapsIn {sig : Signature} {decl : TypeDeclaration} {D : Name}
+    {i : Nat} (h : sig.PositiveIn decl D i) : sig.MapsIn decl D i :=
+  h.imp_right fun h' => .inl h'
+
+theorem Signature.HasMapAt.mapsIn {sig : Signature} {decl : TypeDeclaration} {D : Name} {i : Nat}
+    (h : sig.HasMapAt D i) : sig.MapsIn decl D i :=
+  .inr (.inl h)
 
 end Sic.Core
