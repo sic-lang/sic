@@ -243,7 +243,7 @@ theorem Telescope.nestInAt_drop₃_nestAt {k : Nat} {α β γ : Type} {p : α �
   | _, _, hν, _ :: _, .cons _ _ A _, 0 => by
     show Nest.Drop₃ p r _ ((A.blockNest names).map g) ((A.blockNest names).map h)
     have hm : ∀ {δ : Type} (e : Name → δ),
-        (fun D => (if D ∈ names then some D else none).map e) = Nest.marks names e :=
+        (fun D => (Nest.marks names id D).map e) = Nest.marks names e :=
       fun e => funext fun D => by
         unfold Nest.marks
         split <;> rfl

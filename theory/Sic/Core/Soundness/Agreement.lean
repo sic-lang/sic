@@ -92,7 +92,7 @@ theorem Term.agreeable_blockFamilies {sig' : Signature} (hsig : WfSig sig')
         ResumedNesting.plain)
       ((A₀.subst (decl.blockFamilies ι as)).blockNest decl.names)
       (((A₀.subst (decl.blockFamilies ι as)).substLevels L).subst φ) := by
-  let mark : Name → Option Name := fun D => if D ∈ decl.names then some D else none
+  let mark : Name → Option Name := Nest.marks decl.names id
   let νX : Nesting Name (Γ.extendBy (.family decl.varyingParams) decl.names.length) :=
     fun x => (decl.blockFamilies ι as x).nest mark Nesting.plain
   let ϰX : ResumedNesting (Γ.extendBy (.family decl.varyingParams) decl.names.length) :=
@@ -199,8 +199,8 @@ theorem WfDestructors.agreeable {sig' : Signature} {decl : TypeDeclaration}
   case wfDestructors_recursive =>
     refine fun hD _ _ _ _ _ _ hds_ih => fun hsig hs fresh => show _ ∧ _ from
       ⟨fun L _ φ => ?_, (hds_ih hsig hs fresh).rename _⟩
-    simp only [TypeDeclaration.blockInstance, Term.blockNest, Term.nest, Term.resumedNest, hD,
-      ↓reduceIte]
+    simp only [TypeDeclaration.blockInstance, Term.blockNest, Term.nest, Term.resumedNest,
+      Nest.marks, id, hD, ↓reduceIte]
     exact fun _ => .direct
   case wfDestructors_nestedBlock =>
     refine fun _ _ hA₀ _ _ hpos _ _ _ _ _ hds_ih => fun hsig hs fresh => show _ ∧ _ from

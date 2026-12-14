@@ -342,11 +342,16 @@ theorem InstanceArgs.exists_ofArgs (mark : Name → Option α) {Γ : Scope} {ν 
 The nestings of the fields of a constructor hold the names of the types of the block, and the fields
 whose nestings have a position have the recursive results. -/
 
+/-- What the positions of the types named `names` of a block hold: at the type named `D`, the object
+`f D`. -/
+def Nest.marks (names : List Name) (f : Name → α) : Name → Option α :=
+  fun D => if D ∈ names then some (f D) else none
+
 /-- `nest_𝒟(A)`: the nesting of the type `A` of a field of a block whose types are named `names`,
 whose positions hold the names of these types, and whose variables have no position.
 RFC: `\mathsf{nest}_{\mathcal{D}}` -/
 def Term.blockNest {Γ : Scope} (names : List Name) (A : Term k Γ) : Nest Name :=
-  A.nest (fun D => if D ∈ names then some D else none) Nesting.plain
+  A.nest (Nest.marks names id) Nesting.plain
 
 theorem Term.instancesAt_blockNest {Γ : Scope} (names : List Name) (A : Term k Γ) :
     A.InstancesAt (A.blockNest names) :=
@@ -364,11 +369,6 @@ def Telescope.nest {Γ : Scope} (names : List Name) :
 def Telescope.nestAt {Γ : Scope} {ps : List Parameter} (names : List Name)
     (Θ : Telescope k Γ ps) : Nat → Nest Name :=
   fun i => ((Θ.nest names)[i]?).getD .plain
-
-/-- What the positions of the types named `names` of a block hold: at the type named `D`, the object
-`f D`. -/
-def Nest.marks (names : List Name) (f : Name → α) : Name → Option α :=
-  fun D => if D ∈ names then some (f D) else none
 
 /-- The nesting of the type of each entry of a telescope, in order, where `mark` gives the types of
 the block what their positions hold and `Λ` the nestings of the variables of its scope; the entries
@@ -594,8 +594,8 @@ theorem Term.blockNest_eq_direct {Γ : Scope} {names : List Name} {D : Name} :
     unfold Term.blockNest Term.blockName
     rw [Term.nest]
     by_cases hD : D' ∈ names
-    · simp only [hD, ite_true, Nest.direct.injEq, Option.some.injEq]
-    · simp only [hD, ite_false, reduceCtorEq, iff_false]
+    · simp only [Nest.marks, id, hD, ite_true, Nest.direct.injEq, Option.some.injEq]
+    · simp only [Nest.marks, hD, ite_false, reduceCtorEq, iff_false]
       exact Nest.ofArgs_ne_direct _ _
   | .var .. | .sort _ | .const .. | .ctor .. | .recursor .. | .obs .. | .corec .. | .equality ..
   | .refl .. | .transp .. | .propExt .. | .coind .. =>

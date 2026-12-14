@@ -128,23 +128,23 @@ theorem Term.Lifts.nest_eq_plain {sig : Signature} {v : Lifting.Variables} {name
     {Γ' Γ : Scope} → {ρ : Lifting k Γ' Γ} → {n : Nest Name} → {e : Term k Γ'} → {A : Term k Γ} →
       {A' : Term k Γ'} → {m : Lifting.Result k} → Term.Lifts sig v ρ n e A A' m → n = .plain →
       {ν : Nesting Name Γ} → (∀ (e : Scope.Entry) (x : Var Γ e), ν x = .plain) →
-      A.nest (fun D => if D ∈ names then some D else none) @ν = .plain →
-      A.nest (fun D => if D ∈ [Lifting.name F S] then some D else none) @ν = .plain →
+      A.nest (Nest.marks names id) @ν = .plain →
+      A.nest (Nest.marks [Lifting.name F S] id) @ν = .plain →
       (∀ {ν' : Nesting Name Γ'}, (∀ (e : Scope.Entry) (x : Var Γ' e), ν' x = .plain) →
-        e.nest (fun D => if D ∈ [Lifting.name F S] then some D else none) @ν' = .plain) →
+        e.nest (Nest.marks [Lifting.name F S] id) @ν' = .plain) →
       ∀ {ν' : Nesting Name Γ'}, (∀ (e : Scope.Entry) (x : Var Γ' e), ν' x = .plain) →
-        A'.nest (fun D => if D ∈ [Lifting.name F S] then some D else none) @ν' = .plain
+        A'.nest (Nest.marks [Lifting.name F S] id) @ν' = .plain
   | _, _, _, _, _, _, _, _, .var (y := y) _ _, _, _, _, _, _, _, _, hν' => hν' _ y
   | _, _, _, _, _, _, _, _, .block _, hn, _, _, _, _, _, _, _ => nomatch hn
   | _, _, _, _, _, _, _, _, .inst (D := D) (S := S') _ _ _ _ _ has _ _ _, hn, _, hν, hA₁, hA₂, he,
       _, hν' => by
     subst hn
-    have hDn : D ∉ names := fun hD => by simp [Term.nest, hD] at hA₁
-    have hDN : D ∉ [Lifting.name F S] := fun hD => by simp [Term.nest, hD] at hA₂
+    have hDn : D ∉ names := fun hD => by simp [Term.nest, Nest.marks, hD] at hA₁
+    have hDN : D ∉ [Lifting.name F S] := fun hD => by simp [Term.nest, Nest.marks, hD] at hA₂
     have hL : Lifting.name D S' ∉ [Lifting.name F S] := fun h =>
       hDn ((Lifting.name_inj (List.mem_singleton.1 h)).1 ▸ hF)
-    simp only [Term.nest, hDn, hDN, ↓reduceIte] at hA₁ hA₂
-    simp only [Term.nest, hL, ↓reduceIte]
+    simp only [Term.nest, Nest.marks, hDn, hDN, ↓reduceIte] at hA₁ hA₂
+    simp only [Term.nest, Nest.marks, hL, ↓reduceIte]
     unfold Nest.ofArgs
     unfold InstanceArgs.nest
     split
@@ -162,11 +162,11 @@ theorem InstanceArgs.Lifts.nest_eq_plain {sig : Signature} {v : Lifting.Variable
       {as : InstanceArgs k Γ Δ} → {S' : List Nat} → {ms : List (Lifting.Result k)} →
       {Δ' : Scope} → {as' : InstanceArgs k Γ' Δ'} → InstanceArgs.Lifts sig v ρ ns as S' ms as' →
       ns = [] → {ν : Nesting Name Γ} → (∀ (e : Scope.Entry) (x : Var Γ e), ν x = .plain) →
-      (as.nest (fun D => if D ∈ names then some D else none) @ν).all Nest.isPlain = true →
-      (as.nest (fun D => if D ∈ [Lifting.name F S] then some D else none) @ν).all
+      (as.nest (Nest.marks names id) @ν).all Nest.isPlain = true →
+      (as.nest (Nest.marks [Lifting.name F S] id) @ν).all
         Nest.isPlain = true →
       ∀ {ν' : Nesting Name Γ'}, (∀ (e : Scope.Entry) (x : Var Γ' e), ν' x = .plain) →
-        (as'.nest (fun D => if D ∈ [Lifting.name F S] then some D else none) @ν').all
+        (as'.nest (Nest.marks [Lifting.name F S] id) @ν').all
           Nest.isPlain = true
   | _, _, _, _, _, _, _, _, _, _, .nil, _, _, _, _, _, _, _ => rfl
   | _, _, _, _, _, _, _, _, _, _, .lifted (B := B) has hB, hns, _, hν, h₁, h₂, _, hν' => by
@@ -219,7 +219,7 @@ theorem Destructors.Lifts.plain {Γ₀ : Scope} {sig : Signature} {v : Lifting.V
     rcases List.mem_cons.1 hν with rfl | hν
     · rw [Term.blockNest_cast]
       have hp : ∀ {N : List Name}, B.blockNest N = .plain →
-          (B.subst (Subst.liftN _ θ)).nest (fun D => if D ∈ N then some D else none)
+          (B.subst (Subst.liftN _ θ)).nest (Nest.marks N id)
             Nesting.plain = .plain := fun hB' =>
         (Term.nest_subst_neutral _ (hθ.liftN _) (fun _ _ => rfl) (fun _ _ => rfl) B).trans hB'
       exact Term.Lifts.nest_eq_plain hF S hB rfl (fun _ _ => rfl) (hp hds.cons_inv.1)

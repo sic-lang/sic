@@ -220,7 +220,7 @@ theorem Destructors.Lifts.wfDestructors {decl : TypeDeclaration} {D : Name}
         hB' hκ' (fun hs => ?_) ?_
       · have hp : ∀ {N : List Name}, B.blockNest N = .plain →
             (((B.substLevels (ls.getFin hl)).subst (Subst.liftN _ θ)).nest
-              (fun D => if D ∈ N then some D else none) Nesting.plain) = .plain := fun h' =>
+              (Nest.marks N id) Nesting.plain) = .plain := fun h' =>
           (Term.nest_subst_neutral _ (hθ.liftN _) (fun _ _ => rfl) (fun _ _ => rfl) _).trans
             ((Term.nest_substLevels _ _ B).trans h')
         exact (Term.blockNest_cast _ _ _).trans

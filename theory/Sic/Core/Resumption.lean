@@ -384,11 +384,11 @@ theorem Term.resumedNest_isPlain :
     {Γ : Scope} → {Λ : ResumedNesting Γ} → {Λ' : Nesting Name Γ} →
       (∀ (e : Scope.Entry) (x : Var Γ e), (Λ x).isPlain = (Λ' x).isPlain) → (A : Term k Γ) →
         (A.resumedNest maps names Λ).isPlain =
-          (A.nest (fun D => if D ∈ names then some D else none) @Λ').isPlain
+          (A.nest (Nest.marks names id) @Λ').isPlain
   | _, _, _, h, .var x _ => h _ x
   | _, _, _, h, .inst D _ _ _ as => by
     have has := InstanceArgs.resumedNests_isPlain h as
-    simp only [Term.resumedNest, Term.nest]
+    simp only [Term.resumedNest, Term.nest, Nest.marks, id]
     split
     · rfl
     · rw [Nest.ofArgs, ← has]
@@ -402,7 +402,7 @@ theorem InstanceArgs.resumedNests_isPlain :
       (∀ (e : Scope.Entry) (x : Var Γ e), (Λ x).isPlain = (Λ' x).isPlain) →
       (as : InstanceArgs k Γ Δ) →
         (as.resumedNests maps names Λ).all ResumedNest.isPlain =
-          (as.nest (fun D => if D ∈ names then some D else none) @Λ').all Nest.isPlain
+          (as.nest (Nest.marks names id) @Λ').all Nest.isPlain
   | _, _, _, _, _, .nil => rfl
   | _, _, _, _, h, .snoc as B => by
     simp only [InstanceArgs.resumedNests, InstanceArgs.nest, List.all_cons]
