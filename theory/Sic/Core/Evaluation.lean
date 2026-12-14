@@ -65,6 +65,11 @@ The evaluation resumes it, as the rule `(β_⟶)` of the reduction does, into a 
 branches from the state that `next` packs, the entries of the state being the first fields of the
 nested pairs of the prelude, each the case `0` of its block, or into the term already built that
 `done` holds.
+The branch of a destructor whose result nests positions below a codata type that has a map gives an
+instance of this type, whose positions the evaluation resumes when they are observed: a new value of
+the heap wraps the value of the branch with the closure, and each observation of it observes the
+value that it wraps by the same destructor, then resumes the result by the resumption of the result
+of this destructor.
 
 [Eriksson, Abel and Danielsson](https://doi.org/10.1145/3828677) run a machine with a heap, an
 environment and a stack, by the call by name, to prove the resource correctness of their usage.
@@ -99,6 +104,11 @@ inductive Value where
   /-- `bind_π(ℓ)`: the cell of a variable bound to the address `ℓ` by a binder of multiplicity `π`.
   -/
   | cell (π : Multiplicity) (a : Nat)
+  /-- The value at the address `ℓ` of an instance of a codata type that has a map, whose positions
+  the closure of the environment `E` and of the branches `P̄` resumes: an observation of it by the
+  destructor of a case observes the value at `ℓ`, then resumes the result by the resumption of
+  the result of this case in `ks`. -/
+  | resumed (n : Nat) (E : List Nat) (Ps : TargetCorecBranches n) (ks : ResumptionCases) (a : Nat)
 
 /-- `H`: the heap, the value at each address, the first one at `0`. -/
 abbrev Heap : Type := List Value
@@ -205,8 +215,13 @@ inductive EvalResume : Heap → (n : Nat) → List Nat → TargetCorecBranches n
   RFC: `\mathsf{resume}_\Downarrow.\mathsf{done}` -/
   | done {H : Heap} {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n} {c : Nat}
       {ψ : ResultOwnership Multiplicity c} {π ϱ : Multiplicity} {o : Resumption} {w ℓ₁ : Nat}
-      (ho : o ≠ .none) (h : H[w]? = some (.ctor 1 [π] [ϱ] [ℓ₁])) (hπ : π ≠ .zero)
-      (hϱ : ψ.constant.getD .omega ≤ ϱ) : EvalResume H n E Ps o ψ w ℓ₁ H
+      (ho : o ≠ .none) (hn : ∀ ks, o ≠ .nested ks) (h : H[w]? = some (.ctor 1 [π] [ϱ] [ℓ₁]))
+      (hπ : π ≠ .zero) (hϱ : ψ.constant.getD .omega ≤ ϱ) : EvalResume H n E Ps o ψ w ℓ₁ H
+  /-- The value at the address `ℓ₁` of an instance of a codata type that has a map, whose positions
+  a new value resumes when it is observed, by wrapping it with the closure. -/
+  | nested {H : Heap} {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n} {c : Nat}
+      {ψ : ResultOwnership Multiplicity c} {ks : ResumptionCases} {ℓ₁ : Nat} :
+      EvalResume H n E Ps (.nested ks) ψ ℓ₁ H.length (H ++ [.resumed n E Ps ks ℓ₁])
 
 /-- `recursions(w̄, π̄', b)`: the multiplicity of the recursions that a branch of a recursor runs on
 its field at the position `b`.
@@ -403,6 +418,17 @@ inductive EvalObs (𝒫 : Program) : Multiplicity → Heap → Nat → Nat → {
       (hw : Eval 𝒫 ϖ (H₁.bind ((List.ofFn πs ++ List.ofFn πs').map (ϖ * ·)) (ss ++ bs))
         ((List.range' H₁.length (ss ++ bs).length).reverse ++ E) N w H₂ R)
       (hr : EvalResume H₂ n E Ps o ψ w v H₃) : EvalObs 𝒫 ϖ H₁ a i ψ₀ ς₀ πs₂ ϱs₂ bs v H₃ R
+  /-- The observation of a value whose positions are resumed: the observation of the value that it
+  wraps by the same destructor, resumed by the resumption of the result of this destructor.
+  A position below a map is owned `11ᵖ`, so that a term already built there must be owned `1`. -/
+  | resumed {ϖ : Multiplicity} {H₁ H₂ H₃ : Heap} {a i c₀ : Nat}
+      {ψ₀ : ResultOwnership Multiplicity c₀} {ς₀ : Multiplicity} {πs₂ ϱs₂ : List Multiplicity}
+      {bs : List Nat} {v w : Nat} {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n}
+      {ks : ResumptionCases} {ρ : Multiplicity} {o : Resumption} {ℓ : Nat} {R : List Nat}
+      (h : H₁[a]? = some (.resumed n E Ps ks ℓ)) (hk : ks.get i = some (ρ, o))
+      (ho : EvalObs 𝒫 ϖ H₁ ℓ i ψ₀ ς₀ πs₂ ϱs₂ bs w H₂ R)
+      (hr : EvalResume H₂ n E Ps o (⟨some .one, fun _ => none⟩ : ResultOwnership Multiplicity 0) w
+        v H₃) : EvalObs 𝒫 ϖ H₁ a i ψ₀ ς₀ πs₂ ϱs₂ bs v H₃ R
 
 end
 
@@ -469,7 +495,9 @@ theorem EvalResume.det {H H₁ H₂ : Heap} {n : Nat} {E : List Nat} {Ps : Targe
     {o : Resumption} {c : Nat} {ψ : ResultOwnership Multiplicity c} {w v₁ v₂ : Nat} :
     EvalResume H n E Ps o ψ w v₁ H₁ → EvalResume H n E Ps o ψ w v₂ H₂ → v₁ = v₂ ∧ H₁ = H₂
   | .none, .none => ⟨rfl, rfl⟩
-  | .none, .done ho _ _ _ | .done ho _ _ _, .none => (ho rfl).elim
+  | .none, .done ho _ _ _ _ | .done ho _ _ _ _, .none => (ho rfl).elim
+  | .nested, .nested => ⟨rfl, rfl⟩
+  | .nested, .done _ hn _ _ _ | .done _ hn _ _ _, .nested => (hn _ rfl).elim
   | .next h hs, .next h' hs' => by
     rw [h] at h'
     cases h'
@@ -479,11 +507,11 @@ theorem EvalResume.det {H H₁ H₂ : Heap} {n : Nat} {E : List Nat} {Ps : Targe
     rw [h] at h'
     cases h'
     exact ⟨rfl, rfl⟩
-  | .next h _, .done _ h' _ _ | .done _ h _ _, .next h' _ | .erased h, .done _ h' _ _
-  | .done _ h _ _, .erased h' => by
+  | .next h _, .done _ _ h' _ _ | .done _ _ h _ _, .next h' _ | .erased h, .done _ _ h' _ _
+  | .done _ _ h _ _, .erased h' => by
     rw [h] at h'
     cases h'
-  | .done _ h _ _, .done _ h' _ _ => by
+  | .done _ _ h _ _, .done _ _ h' _ _ => by
     rw [h] at h'
     cases h'
     exact ⟨rfl, rfl⟩
@@ -589,6 +617,17 @@ theorem EvalObs.det {P : Program} {ϖ : Multiplicity} {H H₁ H₂ : Heap} {a i 
     obtain ⟨rfl, rfl, rfl⟩ := Eval.det hw hw'
     obtain ⟨rfl, rfl⟩ := EvalResume.det hr hr'
     exact ⟨rfl, rfl, rfl⟩
+  | .resumed h hk ho hr, .resumed h' hk' ho' hr' => by
+    rw [h] at h'
+    cases h'
+    rw [hk] at hk'
+    cases hk'
+    obtain ⟨rfl, rfl, rfl⟩ := EvalObs.det ho ho'
+    obtain ⟨rfl, rfl⟩ := EvalResume.det hr hr'
+    exact ⟨rfl, rfl, rfl⟩
+  | .beta h .., .resumed h' .. | .resumed h .., .beta h' .. => by
+    rw [h] at h'
+    cases h'
 termination_by structural h₁
 
 end

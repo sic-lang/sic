@@ -15,6 +15,8 @@ is used once and reads a position once, whatever its multiplicity bounds over al
 position of the multiplicity `0` is never read, and makes no reference.
 A closure also reads the cells of the variables of its scope as the usage `ν` that an annotation `𝒜`
 of the heap gives it allows, each read referring to the cell and to its value.
+A value whose positions are resumed refers to the value that it wraps once, and to the cells of the
+scope of its closure as the factor of its resumption times its usage allows.
 The annotation gives each closure the ownership and the usage of its scope at its creation, which
 the value does not hold, so that the reach of a value is unique, and the claims of the uniqueness at
 run time, which read the same annotation, follow the references that the reach counts.
@@ -83,6 +85,13 @@ inductive Heap.ValueReach (H : Heap) (𝒜 : Heap.Annotation) : Nat → Demand �
       {as : List Nat} {U₁ U₂ : Demand} (h : H[ℓ]? = some (.corec n E Ps πs ϱs as))
       (hE : Heap.EnvReach H 𝒜 E (𝒜.usage ℓ n) U₁) (hs : Heap.PositionsReach H 𝒜 πs as U₂) :
       Heap.ValueReach H 𝒜 ℓ (Demand.unit ℓ +ᶜ (U₁ +ᶜ U₂))
+  /-- A value whose positions are resumed refers to itself, to the cells of the scope of its closure
+  as the factor of its resumption times the usage `ν_ℓ` that the annotation gives it allows, and to
+  the value that it wraps once. -/
+  | resumed {ℓ n a : Nat} {E : List Nat} {Ps : TargetCorecBranches n} {ks : ResumptionCases}
+      {U₁ U₂ : Demand} (h : H[ℓ]? = some (.resumed n E Ps ks a))
+      (hE : Heap.EnvReach H 𝒜 E ((Resumption.nested ks).factor ·ᶜ 𝒜.usage ℓ n) U₁)
+      (hw : Heap.ValueReach H 𝒜 a U₂) : Heap.ValueReach H 𝒜 ℓ (Demand.unit ℓ +ᶜ (U₁ +ᶜ U₂))
 
 /-- `H; 𝒜 ⊢ ℓ̄ ⇝ π̄ ⇝ μ`: the values at the addresses `ℓ̄`, each at the multiplicity at its position
 in `π̄`, refer to the addresses as `μ` counts. -/
@@ -132,6 +141,11 @@ theorem Heap.ValueReach.mono {H H' : Heap} {g g' : Heap.Annotation} (hH : H.Exte
     refine .corec (hH.getElem? h) ?_ (hs.mono hH hg)
     rw [(hg _ hℓ).2]
     exact hE.mono hH hg
+  | .resumed h hE hw => by
+    have hℓ := (List.getElem?_eq_some_iff.1 h).1
+    refine .resumed (hH.getElem? h) ?_ (hw.mono hH hg)
+    rw [(hg _ hℓ).2]
+    exact hE.mono hH hg
 
 theorem Heap.PositionsReach.mono {H H' : Heap} {g g' : Heap.Annotation} (hH : H.Extends H')
     (hg : Heap.Annotation.Extends H g g') {πs : List Multiplicity} {as : List Nat} {U : Demand} :
@@ -173,6 +187,10 @@ theorem Heap.ValueReach.eq_zero {H : Heap} {g : Heap.Annotation} {ℓ : Nat} {U 
     show Demand.unit _ a + (_ + _) = _
     rw [Demand.unit_eq_zero_of_length_le h ha, hE.eq_zero a ha, hs.eq_zero a ha]
     rfl
+  | .resumed h hE hw, a, ha => by
+    show Demand.unit _ a + (_ + _) = _
+    rw [Demand.unit_eq_zero_of_length_le h ha, hE.eq_zero a ha, hw.eq_zero a ha]
+    rfl
 
 theorem Heap.PositionsReach.eq_zero {H : Heap} {g : Heap.Annotation} {πs : List Multiplicity}
     {as : List Nat} {U : Demand} : Heap.PositionsReach H g πs as U → ∀ a, H.length ≤ a → U a = .zero
@@ -213,8 +231,13 @@ theorem Heap.ValueReach.det {H : Heap} {g : Heap.Annotation} {ℓ : Nat} {U U' :
   | .corec h hE hs, .corec h' hE' hs' => by
     cases h.symm.trans h'
     rw [hE.det hE', hs.det hs']
-  | .erased h, .ctor h' _ | .erased h, .corec h' _ _ | .ctor h _, .erased h'
-  | .ctor h _, .corec h' _ _ | .corec h _ _, .erased h' | .corec h _ _, .ctor h' _ => by
+  | .resumed h hE hw, .resumed h' hE' hw' => by
+    cases h.symm.trans h'
+    rw [hE.det hE', hw.det hw']
+  | .erased h, .ctor h' _ | .erased h, .corec h' _ _ | .erased h, .resumed h' _ _
+  | .ctor h _, .erased h' | .ctor h _, .corec h' _ _ | .ctor h _, .resumed h' _ _
+  | .corec h _ _, .erased h' | .corec h _ _, .ctor h' _ | .corec h _ _, .resumed h' _ _
+  | .resumed h _ _, .erased h' | .resumed h _ _, .ctor h' _ | .resumed h _ _, .corec h' _ _ => by
     cases h.symm.trans h'
 
 /-- The reach of positions is unique.

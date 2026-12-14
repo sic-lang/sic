@@ -15,6 +15,8 @@ constructor do none of their own, a constructor passes on those of its fields, e
 the multiplicity of its field, and a closure does those of its branches, which read the variables of
 its scope as some `ν` of the usage allows, each read of a variable reading its cell and using its
 value, and passes on those of its state, each as many times as the multiplicity of its entry.
+A value whose positions are resumed passes on those of the value that it wraps, and does those of
+the closures that its resumption builds, as many as the factor of the resumption.
 The demand of an environment, `H ⊢ E ▶_ν μ`, bounds the reads of a term that reads its variables as
 `ν` allows: `ν(x)` reads of the cell of `x`, each using its value.
 A value may have several demands, one for each `ν` of each closure that it reaches, so that the
@@ -54,6 +56,15 @@ def Demand.uses (𝒯 : List Nat) : Demand := fun c =>
   | 1 => .one
   | _ => .omega
 
+/-- The branches `P̄` of a closure whose positions a value resumes through a map, by the cases `ϰ̄`,
+read the variables of the scope as `ν` allows, the resumption is well-formed, and a resumption of a
+factor other than `0` reads no variable of the scope once exactly, as the usage of the branch that
+builds the value gives. -/
+def TargetCorecBranches.ResumedUsage {n : Nat} (ν : MultiplicityVector n)
+    (Ps : TargetCorecBranches n) (ks : ResumptionCases) : Prop :=
+  TargetCorecBranches.Usage ν Ps ∧ (Resumption.nested ks).Wf ∧
+    ((Resumption.nested ks).factor ≠ .zero → ν ≤ᶜ 𝟘ᵛ)
+
 mutual
 
 /-- `H ⊢ ℓ ▶ μ`: a use of the value at the address `ℓ` of the heap `H` reads the cells as `μ`
@@ -75,6 +86,13 @@ inductive Heap.ValueDemand (H : Heap) : Nat → Demand → Prop where
       (h : H[ℓ]? = some (.corec n E Ps πs ϱs as)) (hPs : TargetCorecBranches.Usage ν Ps)
       (hE : Heap.EnvDemand H E ν D₁) (hs : Heap.PositionsDemand H πs as D₂) :
       Heap.ValueDemand H ℓ (D₁ +ᶜ D₂)
+  /-- A value whose positions are resumed reads the cells as the value that it wraps allows, and
+  as the branches of its closure allow, as many times as the factor of its resumption. -/
+  | resumed {ℓ n a : Nat} {E : List Nat} {Ps : TargetCorecBranches n} {ks : ResumptionCases}
+      {ν : MultiplicityVector n} {D₁ D₂ : Demand}
+      (h : H[ℓ]? = some (.resumed n E Ps ks a)) (hPs : TargetCorecBranches.ResumedUsage ν Ps ks)
+      (hE : Heap.EnvDemand H E ((Resumption.nested ks).factor ·ᶜ ν) D₁)
+      (hw : Heap.ValueDemand H a D₂) : Heap.ValueDemand H ℓ (D₁ +ᶜ D₂)
 
 /-- `H ⊢ ℓ̄ ▶ π̄ ▶ μ`: the values at the addresses `ℓ̄`, each used as many times as its multiplicity
 in `π̄`, read the cells as `μ` allows. -/
@@ -168,6 +186,7 @@ theorem Heap.ValueDemand.mono {H H' : Heap} (hH : H.Extends H') {ℓ : Nat} {D :
   | .erased h => .erased (hH.getElem? h)
   | .ctor h hs => .ctor (hH.getElem? h) (hs.mono hH)
   | .corec h hPs hE hs => .corec (hH.getElem? h) hPs (hE.mono hH) (hs.mono hH)
+  | .resumed h hPs hE hw => .resumed (hH.getElem? h) hPs (hE.mono hH) (hw.mono hH)
 
 theorem Heap.PositionsDemand.mono {H H' : Heap} (hH : H.Extends H') {πs : List Multiplicity}
     {as : List Nat} {D : Demand} : Heap.PositionsDemand H πs as D → Heap.PositionsDemand H' πs as D

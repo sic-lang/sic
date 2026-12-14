@@ -42,6 +42,11 @@ The vectors of multiplicities satisfy the laws of the vectors at the modality of
 theorem zero_add {n : Nat} (ν : MultiplicityVector n) : 𝟘ᵛ +ᶜ ν = ν :=
   (MultiplicityVector.module Multiplicity.modality).zero_add ν
 
+theorem add_zero_smul {n : Nat} (μ ν : MultiplicityVector n) :
+    μ +ᶜ (Multiplicity.zero ·ᶜ ν) = μ := by
+  rw [(MultiplicityVector.module Multiplicity.modality).zero_smul,
+    (MultiplicityVector.module Multiplicity.modality).add_comm, zero_add]
+
 theorem le_refl {n : Nat} (ν : MultiplicityVector n) : ν ≤ᶜ ν :=
   (Sic.Math.Vector.preorder Multiplicity.modality).refl ν
 

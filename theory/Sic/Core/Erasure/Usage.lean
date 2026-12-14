@@ -121,8 +121,9 @@ inductive TargetBranches.Usage :
       TargetBranches.Usage ρ χ (.cons a b πs κs πs' ks N Ns)
 
 /-- `ν ⊢ P̄ ▶`: the branches `P̄` of a corecursor, which its closure captures with the scope, read
-the variables of the scope as `ν` allows: an observation runs one branch, and a branch that resumes
-the corecursor captures the scope again in a new closure. -/
+the variables of the scope as `ν` allows: an observation runs one branch, and the resumption of its
+result captures the scope again in new closures, as many as the factor of the resumption, which is
+well-formed. -/
 inductive TargetCorecBranches.Usage : {n : Nat} → MultiplicityVector n → TargetCorecBranches n →
     Prop where
   /-- No branch.
@@ -135,7 +136,7 @@ inductive TargetCorecBranches.Usage : {n : Nat} → MultiplicityVector n → Tar
       {ψ : ResultOwnership Multiplicity c}
       {ς : Multiplicity} {P : Target (n + (b + c))} {Ps : TargetCorecBranches n}
       (hP : Target.Usage (δᵢ.extendBinders πs πs') P) (hδ : δ ≤ᶜ δᵢ)
-      (hr : o ≠ .none → δ ≤ᶜ δᵢ +ᶜ δ) (hPs : TargetCorecBranches.Usage δ Ps) :
+      (hr : δ ≤ᶜ δᵢ +ᶜ (o.factor ·ᶜ δ)) (ho : o.Wf) (hPs : TargetCorecBranches.Usage δ Ps) :
       TargetCorecBranches.Usage δ (.cons o b c πs ϱs πs' ϱs' ψ ς P Ps)
 
 end

@@ -221,6 +221,6 @@ theorem Heap.EnvDemand.bindBranch {H : Heap} (ϖ : Multiplicity) {n a b : Nat} {
 
 /-- A term already built, of a multiplicity other than `0`, pays the demand of its value. -/
 theorem Multiplicity.done_le : ∀ ϖ π d : Multiplicity, π ≠ .zero →
-    ϖ * (π * d + .zero + .zero) ≤ ϖ * d := by decide
+    ϖ * (π * d + .zero) ≤ ϖ * d := by decide
 
 end Sic.Core

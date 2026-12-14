@@ -929,9 +929,7 @@ theorem Signature.Distinct.corecCase {sig : Signature} (hd : sig.Distinct) {decl
       Nonempty ((T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ) ∧
       vs.get i = some ⟨n, ps''.length, ps₁.length, g⟩ ∧
       ((sig.destructorGrades D qs ps).getD [])[i]? = some p ∧
-      ((sig.destructorArguments D qs ps).getD [])[i]? = some (j, ⟨ps₁, ψ, ς⟩) ∧
-      ((sig.resumedTypes D qs ps).getD [])[i]? =
-        some ((B.blockName decl.names).bind decl.names.idxOf?) := by
+      ((sig.destructorArguments D qs ps).getD [])[i]? = some (j, ⟨ps₁, ψ, ς⟩) := by
   obtain ⟨grs, hgrs, hgri⟩ := hd.destructorGrades h hqp
   obtain ⟨⟨j, T', d⟩, hc⟩ : ∃ c, decl.codataCases[i]? = some c :=
     ⟨_, List.getElem?_eq_getElem (hgl ▸ hi)⟩
@@ -941,12 +939,10 @@ theorem Signature.Distinct.corecCase {sig : Signature} (hd : sig.Distinct) {decl
   obtain ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, ⟨hpos⟩⟩ := Destructors.exists_pos (T'.body _) hdm
   have hnd := hd.destructors_nodup ⟨h.1, hT', rfl⟩
   obtain ⟨g, hg⟩ := hgs i j T' d ps'' S' hc hSj p q ς ps₁ Ξ Θ B ψ hpos
-  refine ⟨j, T', d, ps'', S', p, q, ς, ps₁, Ξ, Θ, B, ψ, g, hc, hSj, ⟨hpos⟩, hg, ?_,
-    ?_, ?_⟩
+  refine ⟨j, T', d, ps'', S', p, q, ς, ps₁, Ξ, Θ, B, ψ, g, hc, hSj, ⟨hpos⟩, hg, ?_, ?_⟩
   · rw [hgrs]
     exact hgri i j T' d hc p (hpos.grade hnd)
   · simp [hd.destructorArguments h hqp, hc, hpos.arguments hnd]
-  · simp [hd.resumedTypes h hqp, hc, hpos.resultName decl.names hnd]
 
 theorem Signature.Distinct.position : {sig : Signature} → sig.Distinct → {D : Name} →
     {decl : TypeDeclaration} → {T : CodataType decl.sorts decl.grades decl.levels decl.scope} →
