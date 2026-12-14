@@ -274,7 +274,7 @@ theorem RunDesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} {names
     · rename_i D' hr0
       obtain ⟨-, hBD, hds⟩ := hm
       cases h with
-      | cons _ _ _ _ _ _ _ _ _ _ hrs | nested _ hrs => simp [hr0, Nest.map] at hrs
+      | cons _ _ _ _ _ _ _ _ _ _ _ hrs | nested _ hrs => simp [hr0, Nest.map] at hrs
       | recursive hi hrs hRΘ R hR G hG =>
         simp only [hr0, Nest.map, Nest.direct.injEq] at hrs
         subst hrs
@@ -296,7 +296,7 @@ theorem RunDesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} {names
     · rename_i νs hr0
       obtain ⟨hκ₁, hBn, hds⟩ := hm
       cases h with
-      | cons _ _ _ _ _ _ _ _ _ _ hrs | recursive _ hrs => simp [hr0, Nest.map] at hrs
+      | cons _ _ _ _ _ _ _ _ _ _ _ hrs | recursive _ hrs => simp [hr0, Nest.map] at hrs
       | nested hi hrs hRΘ R hR G hG =>
         obtain ⟨SΘ, hΘ₁, -⟩ := hΘm.telRel hd
         have hT := TelRel.eqSubst_iff_plain hd hΘ₁
@@ -535,7 +535,7 @@ theorem Destructors.Pos.run (hd : sig.Distinct) {κ : Universe 0} {d : Name} {p 
         cases h with | direct h => exact h
       obtain ⟨rfl, hBP, -⟩ := hv
       cases hS with
-      | cons _ _ _ _ _ _ _ _ _ _ hrs' | nested _ hrs' => simp [hr, Nest.map] at hrs'
+      | cons _ _ _ _ _ _ _ _ _ _ _ hrs' | nested _ hrs' => simp [hr, Nest.map] at hrs'
       | recursive hi hrs' hRΘ _ hR _ _ =>
         simp only [hr, Nest.map, Nest.direct.injEq] at hrs'
         subst hrs'
@@ -552,7 +552,7 @@ theorem Destructors.Pos.run (hd : sig.Distinct) {κ : Universe 0} {d : Name} {p 
       have hνs : Nest.All (· ∈ names) (.inst νs) := hr ▸ hrs 0
       obtain ⟨hκ₁, hBn, -⟩ := hv
       cases hS with
-      | cons _ _ _ _ _ _ _ _ _ _ hrs' | recursive _ hrs' => simp [hr, Nest.map] at hrs'
+      | cons _ _ _ _ _ _ _ _ _ _ _ hrs' | recursive _ hrs' => simp [hr, Nest.map] at hrs'
       | nested hi _ hRΘ _ hR _ _ =>
         obtain ⟨hrun, -⟩ := ho
         obtain ⟨SΘ, hΘ₁, -⟩ := hΘm.telRel hd
@@ -589,14 +589,14 @@ theorem Destructors.Pos.run (hd : sig.Distinct) {κ : Universe 0} {d : Name} {p 
     · rename_i D' hr
       obtain ⟨-, -, hds⟩ := hv
       cases hS with
-      | cons _ _ _ _ _ _ _ _ _ _ hrs'' | nested _ hrs'' => simp [hr, Nest.map] at hrs''
+      | cons _ _ _ _ _ _ _ _ _ _ _ hrs'' | nested _ hrs'' => simp [hr, Nest.map] at hrs''
       | recursive _ _ _ _ _ _ hG =>
         obtain ⟨-, hGo⟩ := ho
         exact h.run hd hE hPE hQ hI hκ (hds _ _) hrs' (hG _) hGo hp hval
     · rename_i νs hr
       obtain ⟨-, -, hds⟩ := hv
       cases hS with
-      | cons _ _ _ _ _ _ _ _ _ _ hrs'' | recursive _ hrs'' => simp [hr, Nest.map] at hrs''
+      | cons _ _ _ _ _ _ _ _ _ _ _ hrs'' | recursive _ hrs'' => simp [hr, Nest.map] at hrs''
       | nested _ _ _ _ _ _ hG =>
         obtain ⟨-, hGo⟩ := ho
         exact h.run hd hE hPE hQ hI hκ (hds _ _) hrs' (hG _) hGo hp hval

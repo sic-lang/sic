@@ -107,11 +107,11 @@ theorem RunDesRel.levelLe {sig : Signature} {ι : Interpretation} {P : Program} 
     RunDesRel sig ι P m (fun k _ => levelRel sig ι k) D rs ds @θ S →
       RunDesRel sig ι P n (fun k _ => levelRel sig ι k) D rs ds @θ S
   | .nil => .nil
-  | .cons hi hΘ hRΘ F R hB hF hR G hG hrs hκB =>
+  | .cons hi hΘ hRΘ F R hB hF hR G hG hresp hrs hκB =>
     .cons hi (hΘ.levelLe hmn) (hRΘ.levelLe hmn) F R hB
       (fun ts hts v hv => (hF ts hts v hv).levelLe hmn)
       (fun ts hts v hv => (hR ts hts v hv).levelLe hmn) G
-      (fun f hf => RunDesRel.levelLe hmn (hG f hf)) hrs hκB
+      (fun f hf => RunDesRel.levelLe hmn (hG f hf)) hresp hrs hκB
   | .recursive hi hrs hRΘ R hR G hG =>
     .recursive hi hrs (hRΘ.levelLe hmn) R hR G fun f => RunDesRel.levelLe hmn (hG f)
   | .nested hi hrs hRΘ R hR G hG =>
