@@ -189,9 +189,7 @@ instance, are recursive or hold no type of the block.
 The formation of a type strictly positive in the parameter types the fields after a field in which
 it occurs without this field, which the map may then change alone.
 A nested field has no map, since its recursive result is a term of the lifting of its type, which
-the type of the field does not give back.
-The map of a type of the block is the recursor of the block, which rebuilds each of its
-constructors. -/
+the type of the field does not give back. -/
 def TypeDeclaration.DataMapAt (decl : TypeDeclaration) (i : Nat) : Prop :=
   ∀ T ∈ decl.dataTypes, T.positive i ∧ ∀ (I : Instance decl.sorts decl.grades),
     ∀ c ∈ T.constructors, ∀ ν ∈ (c.fields I).nest decl.names, ∀ νs, ν ≠ .inst νs
