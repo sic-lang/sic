@@ -14,6 +14,7 @@ import Sic.Core.RunTime.Relation.Rules
 import Sic.Core.RunTime.Subsumption
 import Sic.Core.Soundness
 import Sic.Core.Soundness.Recursors
+import Sic.Core.Soundness.Resumption
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Typing.Induction
 import Sic.Core.Typing.Lifting
@@ -476,11 +477,11 @@ theorem fundamentalIn : FundamentalIn := by
         Term.substLevels, ← Args.terms_substLevels]
       exact RunValidRen.sub hγ hc
   case hasType_corec =>
-    intro sig k Γ ctx decl D T qs ls ps as r Ss gs h' ps' S ss h hqp hl hadm hpre has hh hS hss
-      hSl hSs hSt hgl hgs hgt has_ih hss_ih hSt_ih hgt_ih ι P sigM hΓ γ hw hι hP hU
+    intro sig k Γ ctx decl D T qs ls ps as r Ss gs h' ps' S ss h hqp hl hadm hpre hlev has hh hS
+      hss hSl hSs hSt hgl hgs hgt has_ih hss_ih hSt_ih hgt_ih ι P sigM hΓ γ hw hι hP hU
     exact fun ρ => by
       have hdT := (presuppositions.hasArgs hss).distinct
-      obtain ⟨γ', δ, δs, hγ, -, hssu, hgu, hδ, -⟩ := Usage.inv_corec hdT h hqp hh hS hU rfl
+      obtain ⟨γ', δ, δs, hγ, -, hssu, hgu, hδ, -, hnr⟩ := Usage.inv_corec hdT h hqp hh hS hU rfl
       obtain ⟨hM, hv⟩ := hι.hasCodataType h
       have hl' := Level.length_atLevels (ls := ls) ρ hl
       have has' := ValidInstanceArgs.atLevels hl
@@ -493,8 +494,10 @@ theorem fundamentalIn : FundamentalIn := by
         simp only [Telescope.atLevels] at h₀
         rw [Telescope.substLevels_subst₀_toSubst₀, ← InstanceArgs.varying_substLevels] at h₀
         exact h₀
+      have hsig := presuppositions.hasInstanceArgs has
       have hc := RunValidRen.corec (P := P) (γ := γ') hw.distinct hM hv hqp hl' hadm
-        has' (fun he e he' => (hι e (hpre he e he')).1) hh
+        has' (fun he e he' => (hι e (hpre he e he')).1) (h.hasNested_type hsig hqp hadm)
+        (fun hj _ _ _ _ _ _ _ _ _ hpos => h.resumedIn hsig hι hqp hadm r hl' hj hpos) hh
         (States.get_substLevels_of _ hS) hss' hssr
         (fun j T' hj =>
           have ⟨ps'', S', hS'⟩ := hSs j T' hj
@@ -509,7 +512,7 @@ theorem fundamentalIn : FundamentalIn := by
               ((Mode.erasesUncounted .oneOne).mode _ hpr ▸
                 hgu i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hSj hpos hg)) ρ)
         hδ (fun T' hT' {_ _ _ _ _ _ _ _ _} hpos =>
-          (presuppositions.hasArgs hss).destructor_sort_mode ⟨h.1, hT', rfl⟩ hadm hpos)
+          (presuppositions.hasArgs hss).destructor_sort_mode ⟨h.1, hT', rfl⟩ hadm hpos) hnr
       simp only [Term.atLevels, Term.substLevels, ← Args.terms_substLevels]
       exact RunValidRen.sub hγ hc
   case hasType_conv =>
