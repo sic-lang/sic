@@ -21,16 +21,19 @@ import Sic.Core.Syntax.Signature
 /-!
 # Run Time of the Maps
 
-This module states the relation of run time of the value that the erasure of a corecursor allocates
-for a result whose type is an instance of a codata type that has a map: the value wraps the address
-of the term of the branch, and resumes the positions of each observation of the term.
+This module relates at run time the value that the erasure of a corecursor allocates for a result
+whose type is an instance of a codata type that has a map.
+The value wraps the address of the term of the branch, and an observation of the value resumes the
+positions of the observation of this term.
 
 The term of the branch is an instance of a codata type none of whose destructors is recursive or
-nested, whose relation of run time gives its observations at the observations of the term itself,
-which the types of the resumptions read, since the relation of the destructors after a destructor
-is the same at equal abstractions.
+nested.
+Its relation of run time gives its observations at the observations of the term itself, which the
+types of the resumptions read.
+The relation reads them there because it is the same at equal abstractions for the destructors
+after a destructor.
 
-ADE have no codata types.
+ADE have no codata types, so that this module has no counterpart in them.
 -/
 
 @[expose] public section
