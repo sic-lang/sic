@@ -183,34 +183,18 @@ def Signature.PositiveIn (sig : Signature) (decl : TypeDeclaration) (D : Name) (
     ∃ (decl' : TypeDeclaration) (T : CodataType decl'.sorts decl'.grades decl'.levels decl'.scope),
       sig.HasCodataType D decl' T ∧ T.positive i ∧ ∀ I, (T.body I).Plain decl'.names
 
-/-- No entry of the telescope `Θ` depends on an entry in whose type the variable `x` occurs, so that
-the entries in which it occurs may change with it while the others stay. -/
-inductive Telescope.Independent :
-    {Γ : Scope} → {e : Scope.Entry} → Var Γ e → {ps : List Parameter} → Telescope k Γ ps → Prop where
-  /-- No entry. -/
-  | nil {Γ : Scope} {e : Scope.Entry} {x : Var Γ e} : Telescope.Independent x .nil
-  /-- An entry in which the variable does not occur, followed by independent entries. -/
-  | avoids {Γ : Scope} {e : Scope.Entry} {x : Var Γ e} {ps : List Parameter} {q : Grade}
-      {p : Parameter} {A : Term k Γ} {Θ : Telescope k (.var :: Γ) ps} (hA : A.Avoids x)
-      (hΘ : Telescope.Independent (.succ x) Θ) : Telescope.Independent x (.cons q p A Θ)
-  /-- An entry on which the entries after it do not depend, followed by independent entries. -/
-  | holds {Γ : Scope} {e : Scope.Entry} {x : Var Γ e} {ps : List Parameter} {q : Grade}
-      {p : Parameter} {A : Term k Γ} {Θ : Telescope k (.var :: Γ) ps}
-      (hΘ₀ : Θ.Avoids (.zero : Var (.var :: Γ) .var)) (hΘ : Telescope.Independent (.succ x) Θ) :
-      Telescope.Independent x (.cons q p A Θ)
-
 /-- The block of data types of the type declaration has a map at its parameter at the position `i`:
 each of its types is strictly positive in it, and the fields of each of its constructors, at any
-instance, are recursive or hold no type of the block, and do not depend on a field in which this
-parameter occurs.
+instance, are recursive or hold no type of the block.
+The formation of a type strictly positive in the parameter types the fields after a field in which
+it occurs without this field, which the map may then change alone.
 A nested field has no map, since its recursive result is a term of the lifting of its type, which
 the type of the field does not give back.
 The map of a type of the block is the recursor of the block, which rebuilds each of its
 constructors. -/
 def TypeDeclaration.DataMapAt (decl : TypeDeclaration) (i : Nat) : Prop :=
   ∀ T ∈ decl.dataTypes, T.positive i ∧ ∀ (I : Instance decl.sorts decl.grades),
-    ∀ c ∈ T.constructors, (∀ ν ∈ (c.fields I).nest decl.names, ∀ νs, ν ≠ .inst νs) ∧
-      ∀ {e : Scope.Entry} (x : Var decl.scope e), x.level = i → (c.fields I).Independent x
+    ∀ c ∈ T.constructors, ∀ ν ∈ (c.fields I).nest decl.names, ∀ νs, ν ≠ .inst νs
 
 /-- The declared type `D` of the signature has a map at its parameter at the position `i`, through
 which a destructor may nest the types of its block: a codata type strictly positive in it, none of
