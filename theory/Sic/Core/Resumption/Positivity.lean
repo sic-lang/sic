@@ -4,7 +4,6 @@ public import Sic.Core.Positivity
 public import Sic.Core.Prelude
 import Sic.Core.Positivity.Nesting
 import Sic.Core.Positivity.Substitution
-import Sic.Core.Substitution.Composition
 import Sic.Core.Substitution.Nesting
 
 /-!

@@ -1,8 +1,7 @@
 module
 
-public import Sic.Core.Prelude
-public import Sic.Core.Resumption
 public import Sic.Core.Results
+public import Sic.Core.Resumption
 public import Sic.Core.Substitution.Levels
 import Sic.Core.Results.Functionality
 import Sic.Core.Resumption.Functionality

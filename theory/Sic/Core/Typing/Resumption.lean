@@ -1,14 +1,10 @@
 module
 
-public import Sic.Core.Resumption
 public import Sic.Core.Typing
 import Sic.Core.Positivity.Nesting
 import Sic.Core.Resumption.Positivity
-import Sic.Core.Substitution.Composition
 import Sic.Core.Substitution.Nesting
-import Sic.Core.Syntax.Signature
 import Sic.Core.Typing.Induction
-import Sic.Core.Typing.Inversion
 import Sic.Core.Typing.Presuppositions
 import Sic.Core.Typing.Signature
 

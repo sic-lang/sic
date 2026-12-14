@@ -2,7 +2,6 @@ module
 
 public import Sic.Core.Typing.Resumption
 import Sic.Core.Soundness.Nesting
-import Sic.Core.Substitution.Levels
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Typing.Induction
 import Sic.Core.Typing.Signature

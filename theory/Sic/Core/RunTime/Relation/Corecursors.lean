@@ -13,7 +13,6 @@ import Sic.Core.RunTime.Relation.Observations
 import Sic.Core.RunTime.Relation.Recursors.Erasure
 import Sic.Core.RunTime.Relation.Substitution
 import Sic.Core.RunTime.Subsumption
-import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Corecursors.Nested
 import Sic.Core.Soundness.Levels
 import Sic.Core.Soundness.Rules
