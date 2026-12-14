@@ -908,15 +908,7 @@ theorem ValidEqTerm₀.corecStates (hd : sig.Distinct) {decl : TypeDeclaration}
     (hadm : decl.constraint hqp.inst) (hpre' : decl.HasPositions hqp.inst → sig.HasPrelude)
     (hnq : decl.HasNested hqp.inst → (decl.sort hqp.inst).quality = .type)
     {r : Grade}
-    (hres : ∀ {j : Nat} {T' : CodataType decl.sorts decl.grades decl.levels decl.scope},
-      decl.codataTypes[j]? = some T' → ∀ {d : Name} {p q ς : Grade} {ps₁ : List Parameter}
-      {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁} {B : Term decl.levels (Ξ.extend ps₁.length)}
-      {ψ : ResultOwnership Grade ps₁.length}, (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ →
-      ∀ (φ : Subst 0 [] (Ξ.extend ps₁.length)) (Ss : States 0 []) (gs : DestructorBranches 0 [])
-        (t : Term 0 []), ∃ w, Term.Resumed (sig.interpret ι) decl.names r qs ls₁ ps
-          ((decl.sort hqp.inst).substLevels (ls₁.getFin hl₁))
-          (ψ.constant.getD .unrestrictedUnrestricted) Ss gs (B.blockNest decl.names)
-          ((B.substLevels (ls₁.getFin hl₁)).subst φ) t w)
+    (hres : decl.Resumes (sig.interpret ι) hqp hl₁ r)
     {Γ : Scope} {ctx : Context 0 Γ} {as₁ : InstanceArgs 0 Γ decl.scope}
     {Ss₁ Ss₂ : States 0 Γ} {gs₁ gs₂ : DestructorBranches 0 Γ}
     (hSs : ∀ j T', decl.codataTypes[j]? = some T' →
@@ -1159,15 +1151,7 @@ theorem ValidEqTermΓ.corec {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     (hpre : decl.HasPositions hqp.inst → sigT.HasPrelude)
     (hnq : decl.HasNested hqp.inst → (decl.sort hqp.inst).quality = .type)
     {r : Grade}
-    (hres : ∀ {j : Nat} {T' : CodataType decl.sorts decl.grades decl.levels decl.scope},
-      decl.codataTypes[j]? = some T' → ∀ {d : Name} {p q ς : Grade} {ps₁ : List Parameter}
-      {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁} {B : Term decl.levels (Ξ.extend ps₁.length)}
-      {ψ : ResultOwnership Grade ps₁.length}, (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ →
-      ∀ (φ : Subst 0 [] (Ξ.extend ps₁.length)) (Ss : States 0 []) (gs : DestructorBranches 0 [])
-        (t : Term 0 []), ∃ w, Term.Resumed (sig.interpret ι) decl.names r qs ls₁ ps
-          ((decl.sort hqp.inst).substLevels (ls₁.getFin hl₁))
-          (ψ.constant.getD .unrestrictedUnrestricted) Ss gs (B.blockNest decl.names)
-          ((B.substLevels (ls₁.getFin hl₁)).subst φ) t w)
+    (hres : decl.Resumes (sig.interpret ι) hqp hl₁ r)
     {as₁ as₂ : InstanceArgs 0 Γ decl.scope}
     (has : ValidEqInstanceArgsΓ sig ι ctx as₁ as₂
       ((decl.params hqp.inst).substLevels (ls₁.getFin hl₁)))
@@ -1233,15 +1217,7 @@ theorem ValidTermΓ.corec {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     (hpre : decl.HasPositions hqp.inst → sigT.HasPrelude)
     (hnq : decl.HasNested hqp.inst → (decl.sort hqp.inst).quality = .type)
     {r : Grade}
-    (hres : ∀ {j : Nat} {T' : CodataType decl.sorts decl.grades decl.levels decl.scope},
-      decl.codataTypes[j]? = some T' → ∀ {d : Name} {p q ς : Grade} {ps₁ : List Parameter}
-      {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁} {B : Term decl.levels (Ξ.extend ps₁.length)}
-      {ψ : ResultOwnership Grade ps₁.length}, (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ →
-      ∀ (φ : Subst 0 [] (Ξ.extend ps₁.length)) (Ss : States 0 []) (gs : DestructorBranches 0 [])
-        (t : Term 0 []), ∃ w, Term.Resumed (sig.interpret ι) decl.names r qs ls ps
-          ((decl.sort hqp.inst).substLevels (ls.getFin hl))
-          (ψ.constant.getD .unrestrictedUnrestricted) Ss gs (B.blockNest decl.names)
-          ((B.substLevels (ls.getFin hl)).subst φ) t w)
+    (hres : decl.Resumes (sig.interpret ι) hqp hl r)
     {as : InstanceArgs 0 Γ decl.scope}
     (has : ValidInstanceArgsΓ sig ι ctx as
       ((decl.params hqp.inst).substLevels (ls.getFin hl)))
@@ -1276,15 +1252,7 @@ theorem ValidEqTermΓ.beta {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     (hpre : decl.HasPositions hqp.inst → sigT.HasPrelude)
     (hnq : decl.HasNested hqp.inst → (decl.sort hqp.inst).quality = .type)
     {r : Grade}
-    (hres : ∀ {j : Nat} {T' : CodataType decl.sorts decl.grades decl.levels decl.scope},
-      decl.codataTypes[j]? = some T' → ∀ {d : Name} {p q ς : Grade} {ps₁ : List Parameter}
-      {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁} {B : Term decl.levels (Ξ.extend ps₁.length)}
-      {ψ : ResultOwnership Grade ps₁.length}, (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ →
-      ∀ (φ : Subst 0 [] (Ξ.extend ps₁.length)) (Ss : States 0 []) (gs : DestructorBranches 0 [])
-        (t : Term 0 []), ∃ w, Term.Resumed (sig.interpret ι) decl.names r qs ls ps
-          ((decl.sort hqp.inst).substLevels (ls.getFin hl))
-          (ψ.constant.getD .unrestrictedUnrestricted) Ss gs (B.blockNest decl.names)
-          ((B.substLevels (ls.getFin hl)).subst φ) t w)
+    (hres : decl.Resumes (sig.interpret ι) hqp hl r)
     {as : InstanceArgs 0 Γ decl.scope}
     (has : ValidInstanceArgsΓ sig ι ctx as
       ((decl.params hqp.inst).substLevels (ls.getFin hl)))

@@ -104,4 +104,21 @@ theorem Term.Resumed.instancesAt {sig : Signature} {names : List Name} {r : Grad
   | block hT => exact hT
   | codata _ _ _ has => exact has
 
+/-- The branch of each destructor of the block of `decl` has a resumption at the nesting of its
+result, in the signature `sig`, at the instance `I` of `hqp`, at the closed levels `ls`, for a
+corecursor of the grade `r`, at every closed substitution of the variables of the result, every
+states, branches and term, as the observation of a corecursor of the block asks. -/
+def TypeDeclaration.Resumes (sig : Signature) (decl : TypeDeclaration) {qs : List Quality}
+    {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps) {ls : List (Level 0)}
+    (hl : ls.length = decl.levels) (r : Grade) : Prop :=
+  ∀ {j : Nat} {T' : CodataType decl.sorts decl.grades decl.levels decl.scope},
+    decl.codataTypes[j]? = some T' → ∀ {d : Name} {p q ς : Grade} {ps₁ : List Parameter}
+    {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁} {B : Term decl.levels (Ξ.extend ps₁.length)}
+    {ψ : ResultOwnership Grade ps₁.length}, (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ →
+    ∀ (φ : Subst 0 [] (Ξ.extend ps₁.length)) (Ss : States 0 []) (gs : DestructorBranches 0 [])
+      (t : Term 0 []), ∃ w, Term.Resumed sig decl.names r qs ls ps
+        ((decl.sort hqp.inst).substLevels (ls.getFin hl))
+        (ψ.constant.getD .unrestrictedUnrestricted) Ss gs (B.blockNest decl.names)
+        ((B.substLevels (ls.getFin hl)).subst φ) t w
+
 end Sic.Core
