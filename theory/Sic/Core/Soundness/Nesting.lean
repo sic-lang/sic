@@ -485,7 +485,8 @@ theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : s
     (hσ : EqSubst sig ι (ctx.atLevels ρ) σ₁ σ₂)
     (has : EqSubst sig ι ((decl.params I).atLevels ρ) ((as.atLevels ρ).subst σ₁).toSubst
       ((as.atLevels ρ).subst σ₂).toSubst) :
-    (∀ R₁ R₂ : Name → NestLeaf, (∀ D B₁ B₂, ((decl.params I).atLevels ρ).instanceRel sig ι
+    (∀ R₁ R₂ : Name → NestLeaf, (∀ D, Term.LevelInvariant (R₁ D)) →
+      (∀ D, Term.LevelInvariant (R₂ D)) → (∀ D B₁ B₂, ((decl.params I).atLevels ρ).instanceRel sig ι
         (fun D => (decl.blockInstance I D (.identity decl.scope)).atLevels ρ) D B₁ B₂ → ∀ t u,
           R₁ D B₁ t u ↔ R₂ D B₂ t u) →
       ∃ F, NestRel sig ι (κ.atLevels ρ).level.closedValue (fun m _ => levelRel sig ι m)
@@ -496,7 +497,8 @@ theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : s
           (κ.atLevels ρ).quality
           (((A₀.subst (decl.blockFamilies I as)).blockNest decl.names).map R₂)
           (((A₀.subst (decl.blockFamilies I as)).atLevels ρ).subst σ₂) F) ∧
-    (∀ (P : Program) (Q₁ Q₂ : Name → RunNestLeaf), (∀ D B₁ B₂,
+    (∀ (P : Program) (Q₁ Q₂ : Name → RunNestLeaf), (∀ D, Term.LevelInvariant (Q₁ D)) →
+      (∀ D, Term.LevelInvariant (Q₂ D)) → (∀ D B₁ B₂,
         ((decl.params I).atLevels ρ).instanceRel sig ι
           (fun D => (decl.blockInstance I D (.identity decl.scope)).atLevels ρ) D B₁ B₂ →
         ∀ H t a, Q₁ D B₁ H t a ↔ Q₂ D B₂ H t a) →
@@ -559,7 +561,7 @@ theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : s
         (((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels ρ).subst
           (Subst.append σ₂ τ₂)) :=
     fun D _ _ hτ => decl.positionRel_boundVarying I D as ρ has hτ
-  refine ⟨fun R₁ R₂ hR => ?_, fun P Q₁ Q₂ hQ => ?_, ?_, fun hinst => ?_⟩
+  refine ⟨fun R₁ R₂ _ _ hR => ?_, fun P Q₁ Q₂ _ _ hQ => ?_, ?_, fun hinst => ?_⟩
   · exact Term.readsBlockNest hS hent (NestReads.readsNested hS hd _ hent) fresh I as hA₀ hpos ρ
       hσ _ _ (Universe.atLevels ρ ⟨.type, l⟩).quality hU
       (fun _ _ h => (nestReading sig ι hd _).plain ⟨Nat.le_refl _, rfl⟩ hκρ h)

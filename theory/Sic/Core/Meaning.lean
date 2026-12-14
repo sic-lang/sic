@@ -424,12 +424,15 @@ def ValidEqDestructors₀ (sig : Signature) (ι : Interpretation) (κ : Universe
         (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)
     | .inst νs, _ => κ₁ ≼ κ ∧
       (∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
-        (∀ R₁ R₂ : Name → NestLeaf, (∀ D B₁ B₂, E D B₁ B₂ → ∀ t u, R₁ D B₁ t u ↔ R₂ D B₂ t u) →
+        (∀ R₁ R₂ : Name → NestLeaf, (∀ D, Term.LevelInvariant (R₁ D)) →
+          (∀ D, Term.LevelInvariant (R₂ D)) →
+          (∀ D B₁ B₂, E D B₁ B₂ → ∀ t u, R₁ D B₁ t u ↔ R₂ D B₂ t u) →
           ∃ F, NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
               (Nest.map R₁ (.inst νs)) (B.subst (Subst.append θ₁ τ₁)) F ∧
             NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
               (Nest.map R₂ (.inst νs)) (B.subst (Subst.append θ₂ τ₂)) F) ∧
         (κ.quality = .type → ∀ (P : Program) (Q₁ Q₂ : Name → RunNestLeaf),
+          (∀ D, Term.LevelInvariant (Q₁ D)) → (∀ D, Term.LevelInvariant (Q₂ D)) →
           (∀ D B₁ B₂, E D B₁ B₂ → ∀ H t a, Q₁ D B₁ H t a ↔ Q₂ D B₂ H t a) → ∃ R,
           RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
             (Nest.map Q₁ (.inst νs)) (B.subst (Subst.append θ₁ τ₁)) R ∧
@@ -450,9 +453,10 @@ A recursive field is, at each side, an instance of a type of the block, which th
 between the instances at the positions relates to the other.
 A nested field has the same equality at both sides whatever the relations given at its positions at
 each side, provided that they are the same at two instances that the relation `E` between the
-instances of the block relates, and holds at its positions, at each side, instances that `P` relates
-to those of the other side, and is equal at both sides when the instances of the types of the
-block that `P` relates are equal, since it reads the types of the block at its positions only.
+instances of the block relates and at two instances equal up to the values of their levels, and
+holds at its positions, at each side, instances that `P` relates to those of the other side, and is
+equal at both sides when the instances of the types of the block that `P` relates are equal, since
+it reads the types of the block at its positions only.
 The relations need not be the same at both sides, so that one of them may be empty off the support
 of `E`.
 The fields after a recursive or a nested field do not depend on it.
@@ -479,12 +483,15 @@ def ValidEqFields₀ (sig : Signature) (ι : Interpretation) (κ : Universe 0) (
         (Θ₁.subst₀ (Subst₀.single v₁)) (Θ₂.subst₀ (Subst₀.single v₂))
     /- `(⊨fields_λ)`. -/
     | .inst νs =>
-      (∀ R₁ R₂ : Name → NestLeaf, (∀ D B₁ B₂, E D B₁ B₂ → ∀ t u, R₁ D B₁ t u ↔ R₂ D B₂ t u) →
+      (∀ R₁ R₂ : Name → NestLeaf, (∀ D, Term.LevelInvariant (R₁ D)) →
+        (∀ D, Term.LevelInvariant (R₂ D)) →
+        (∀ D B₁ B₂, E D B₁ B₂ → ∀ t u, R₁ D B₁ t u ↔ R₂ D B₂ t u) →
         ∃ F, NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
             (Nest.map R₁ (.inst νs)) A₁ F ∧
           NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
             (Nest.map R₂ (.inst νs)) A₂ F) ∧
       (κ.quality = .type → ∀ (P : Program) (Q₁ Q₂ : Name → RunNestLeaf),
+        (∀ D, Term.LevelInvariant (Q₁ D)) → (∀ D, Term.LevelInvariant (Q₂ D)) →
         (∀ D B₁ B₂, E D B₁ B₂ → ∀ H t a, Q₁ D B₁ H t a ↔ Q₂ D B₂ H t a) → ∃ R,
         RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
           (Nest.map Q₁ (.inst νs)) A₁ R ∧

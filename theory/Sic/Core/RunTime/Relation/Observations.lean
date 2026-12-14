@@ -46,7 +46,8 @@ relation of its type relates.
 The relation of run time that a nesting of the names of a block gives a type, at relations of its
 positions that agree with `(®)` on the instances that a relation `E` between the instances of the
 block relates, is `(®)` at the type on the terms that the equality relates to themselves, when the
-relation of the type at relations that agree on `E` is the relation of a type at the other side.
+relation of the type at relations that agree on `E` is the relation of a type at the other side,
+all these relations being the same at instances equal up to the values of their levels.
 The relations of run time of the block of a codata type of a universe agree so with `(®)`. -/
 
 theorem RunsAs.iff_of_runUnivRel (hd : sig.Distinct) {n : Nat} {A : Term 0 []} {R : RunRel}
@@ -65,8 +66,9 @@ theorem RunNestRel.runsAs_of_agree (hd : sig.Distinct) {n : Nat} {names : List N
     (hνs : Nest.All (· ∈ names) (.inst νs)) (hE : ∀ D B₁ B₂, E D B₁ B₂ → E D B₁ B₁)
     (hQ : ∀ D B₁ B₂, E D B₁ B₂ → ∀ H t a, Q D B₁ H t a ↔
       (D ∈ names → RunsAs sig ι P H t a B₂) ∧ (D ∉ names → Q D B₂ H t a))
-    {A₁ A₂ : Term 0 []}
-    (h₁ : ∀ Q₁ Q₂ : Name → RunNestLeaf,
+    (hQI : ∀ D, Term.LevelInvariant (Q D)) {A₁ A₂ : Term 0 []}
+    (h₁ : ∀ Q₁ Q₂ : Name → RunNestLeaf, (∀ D, Term.LevelInvariant (Q₁ D)) →
+      (∀ D, Term.LevelInvariant (Q₂ D)) →
       (∀ D B₁ B₂, E D B₁ B₂ → ∀ H t a, Q₁ D B₁ H t a ↔ Q₂ D B₂ H t a) → ∃ R,
         RunNestRel sig ι P n (fun m _ => levelRel sig ι m) (Nest.map Q₁ (.inst νs)) A₁ R ∧
         RunNestRel sig ι P n (fun m _ => levelRel sig ι m) (Nest.map Q₂ (.inst νs)) A₂ R)
@@ -81,8 +83,9 @@ theorem RunNestRel.runsAs_of_agree (hd : sig.Distinct) {n : Nat} {names : List N
     (D ∈ names → RunsAs sig ι P H t a B) ∧ (D ∉ names → Q D B H t a)
   have hVV : ∀ D B₁ B₂, E D B₁ B₂ → ∀ H t a, V D B₁ H t a ↔ V D B₂ H t a :=
     fun D B₁ B₂ hB H t a => (hQ D B₁ B₁ (hE D B₁ B₂ hB) H t a).symm.trans (hQ D B₁ B₂ hB H t a)
-  obtain ⟨R₁, h₁₁, h₁₂⟩ := h₁ Q V hQ
-  obtain ⟨R₂, h₂₁, h₂₂⟩ := h₁ V V hVV
+  have hVI : ∀ D, Term.LevelInvariant (V D) := RunNestLeaf.levelInvariant_runsAsOr hd hQI
+  obtain ⟨R₁, h₁₁, h₁₂⟩ := h₁ Q V hQI hVI hQ
+  obtain ⟨R₂, h₂₁, h₂₂⟩ := h₁ V V hVI hVI hVV
   have hV : Nest.All (fun Y => ∀ A H t a, Y A H t a ↔ RunsAs sig ι P H t a A)
       (Nest.map V (.inst νs)) :=
     Nest.All.map_rel₃ (r := fun (Y : RunNestLeaf) (_ _ : RunNestLeaf) =>
@@ -402,6 +405,7 @@ theorem Destructors.Pos.run (hd : sig.Distinct) {κ : Universe 0} {d : Name} {p 
     (hPE : ∀ D B₁ B₂, Pos D B₁ B₂ → E D B₁ B₂)
     (hQ : ∀ D B₁ B₂, E D B₁ B₂ → ∀ H t a, Q D B₁ H t a ↔
       (D ∈ names → RunsAs sig ι P H t a B₂) ∧ (D ∉ names → Q D B₂ H t a))
+    (hQI : ∀ D, Term.LevelInvariant (Q D))
     (hI : ∀ D ∈ names, ∀ B₁ B₂, E D B₁ B₂ → ValidEqTerm₀ sig ι B₁ B₂ (.sort κ))
     (hκ : κ.quality = .type) :
     {Γ : Scope} → {ns : List Name} → {ds : Destructors 0 Γ ns} → {Ξ : Scope} →
@@ -479,7 +483,7 @@ theorem Destructors.Pos.run (hd : sig.Distinct) {κ : Universe 0} {d : Name} {p 
         have hA := (hBn _ _ hτ).2.2.2 hI'
         have hR0 := hR ts H' bs hts
         simp only [hr] at hR0
-        exact ⟨w, H'', tr, hev, (RunNestRel.runsAs_of_agree hd hνs hE hQ ((hBn _ _ hτ).2.1 hκ P)
+        exact ⟨w, H'', tr, hev, (RunNestRel.runsAs_of_agree hd hνs hE hQ hQI ((hBn _ _ hτ).2.1 hκ P)
           ⟨_, hκ ▸ hκ₁.1, hκ₁.2 Fin.elim0, hA⟩ hR0 H'' _ w).1 (hval ts hτ) hw⟩
   | _, _, _, _, _, _, _, .there (ps' := ps') (ψ' := ψ') h, rs, _, θ, hv, hrs, _, _, hS, _, o, _,
       ho, hp, hval => by
@@ -494,7 +498,7 @@ theorem Destructors.Pos.run (hd : sig.Distinct) {κ : Universe 0} {d : Name} {p 
       | cons _ hΘ _ _ _ hB hF _ _ hG _ =>
         obtain ⟨hA, -, hGo⟩ := ho
         have hSp := TelRel.isPer hd (levelRel_isPer_lt hd _) (fun _ => .plain) hΘ
-        refine h.run hd hE hPE hQ hI hκ (hds _ _ fun τ₁ τ₂ hτ => ?_) hrs' (hG _ hA) hGo hp hval
+        refine h.run hd hE hPE hQ hQI hI hκ (hds _ _ fun τ₁ τ₂ hτ => ?_) hrs' (hG _ hA) hGo hp hval
         obtain ⟨ts, rfl⟩ := Subst.exists_args ps' @τ₁
         obtain ⟨us, rfl⟩ := Subst.exists_args ps' @τ₂
         have hts := (TelRel.eqSubst_iff_plain hd hΘ ts us).2 hτ
@@ -507,14 +511,14 @@ theorem Destructors.Pos.run (hd : sig.Distinct) {κ : Universe 0} {d : Name} {p 
       | cons _ _ _ _ _ _ _ _ _ _ _ hrs'' | nested _ hrs'' => simp [hr, Nest.map] at hrs''
       | recursive _ _ _ _ _ _ hG =>
         obtain ⟨-, hGo⟩ := ho
-        exact h.run hd hE hPE hQ hI hκ (hds _ _) hrs' (hG _) hGo hp hval
+        exact h.run hd hE hPE hQ hQI hI hκ (hds _ _) hrs' (hG _) hGo hp hval
     · rename_i νs hr
       obtain ⟨-, -, hds⟩ := hv
       cases hS with
       | cons _ _ _ _ _ _ _ _ _ _ _ hrs'' | recursive _ hrs'' => simp [hr, Nest.map] at hrs''
       | nested _ _ _ _ _ _ hG =>
         obtain ⟨-, hGo⟩ := ho
-        exact h.run hd hE hPE hQ hI hκ (hds _ _) hrs' (hG _) hGo hp hval
+        exact h.run hd hE hPE hQ hQI hI hκ (hds _ _) hrs' (hG _) hGo hp hval
 
 theorem Destructors.Pos.validEqTelescope {κ : Universe 0} {d : Name} {p q ς : Grade}
     {ps : List Parameter} {names : List Name} {E Pos : IndexRel (Term 0 [])} :
@@ -635,7 +639,7 @@ theorem RunsAs.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     exact RunDesRel.atLevels_of_substLevels hd
       (fun _ => Nest.map_rel₃ (fun D' _ _ hB => RunBlockFamily.leaf_levelEquiv _ D' hB) _)
       (hS Y Family.gfp_respects T hT ls hl as (hA T.name))
-  obtain ⟨R', Se, o₁, o₂, hDes, ho, hf₁, -, hRr, hRE, hcor⟩ :=
+  obtain ⟨R', Se, o₁, o₂, hDes, ho, hf₁, -, hRr, hRE, hRI, hcor⟩ :=
     ValidEqTerm₀.relatedObs hd h hv hqp hl hadm has htv
   obtain ⟨w₁, w₂, hw₁, hc₁, hw₂, hc₂⟩ := hcor hs
   cases Computesι.det hd hv' hw₁
@@ -657,10 +661,11 @@ theorem RunsAs.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       {B' : Term 0 (Ξ'.extend ps''.length)} {ψ' : ResultOwnership Grade ps''.length}
       (hpos' : ((T.body I).atLevels ρ).Pos d' p' q' ς' Ξ' Θ' B' ψ') {f : Observations}
       (hf : ObsEquiv sig ι ((decl.sort I).atLevels ρ).quality ((T.body I).atLevels ρ) f o') =>
-    hpos'.sound hd hEp (fun _ _ _ hB => hB.1) hRr hRE hIs (hDs T hT)
+    hpos'.sound hd hEp (fun _ _ _ hB => hB.1) hRr hRE hRI hIs (hDs T hT)
       (Destructors.nestAt_all decl.names _) hDes ho hf hf₂
   obtain ⟨i, RΘ, hi, hRΘ, hobsR⟩ := (hpos.substLevels Lρ).run hd hEp (fun _ _ _ hB => hB.1)
-    (hv.gfpRunLeaf_agree hd hdecl hT hqp hl hadm hs) hIs hs (hDs T hT)
+    (hv.gfpRunLeaf_agree hd hdecl hT hqp hl hadm hs)
+    (fun D _ _ h => RunBlockFamily.leaf_levelEquiv _ D h) hIs hs (hDs T hT)
     (Destructors.nestAt_all decl.names _) hSρ hSo hpr
     fun ts hτ => (hsound (hpos.substLevels Lρ) hf₂).2 ts ts hτ
   have htel := (hpos.substLevels Lρ).validEqTelescope (hDs T hT)

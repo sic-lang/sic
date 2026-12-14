@@ -432,7 +432,7 @@ theorem RunsAs.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
                 cases Computesι.det hd (Whnf.inst ..).computes hw₀
                 exact ⟨_, hU.isTypeOfSort⟩) _)
             hτm
-            (Nest.map_rel₃ (r := fun (Y _ _ : RunNestLeaf) => RunLeafLevelInvariant Y)
+            (Nest.map_rel₃ (r := fun (Y _ _ : RunNestLeaf) => Term.LevelInvariant Y)
               (fun D' _ _ h => RunBlockFamily.leaf_levelEquiv X D' h) _)
             (Nest.rel_map (fun D' => hleaf _ (InstanceArgs.uniform_withVarying _ _) g₂ E₂ hg₂ D') _)
             (hP.get hms hA hA) htA hres hL hsh hrun hval

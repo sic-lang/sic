@@ -225,6 +225,11 @@ inductive Destructors.LevelEquiv {k : Nat} :
       Destructors.LevelEquiv (.cons (d := d) p q ς Θ₁ B₁ ⟨s, l₁⟩ ψ ds₁)
         (.cons p q ς Θ₂ B₂ ⟨s, l₂⟩ ψ ds₂)
 
+/-- The function `f` gives the same value at two closed terms equal up to the values of their
+levels. -/
+def Term.LevelInvariant {β : Type} (f : Term 0 [] → β) : Prop :=
+  ∀ A A', Term.LevelEquiv A A' → f A = f A'
+
 /-! ## Equivalence
 
 The relation is reflexive, symmetric and transitive on every part of the syntax. -/

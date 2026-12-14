@@ -585,13 +585,15 @@ theorem ValidFieldsΓ.nested {Γ Δ : Scope} {ps : List Parameter} {ctx : Contex
     {names : List Name} {inst : Name → Term 0 Δ} {as : InstanceArgs 0 Γ Δ} {n : Nat}
     {rs : Nat → Nest Name} {νs : List (Nest Name)} (hr : rs 0 = .inst νs)
     (hA : ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ →
-      (∀ R₁ R₂ : Name → NestLeaf,
+      (∀ R₁ R₂ : Name → NestLeaf, (∀ D, Term.LevelInvariant (R₁ D)) →
+        (∀ D, Term.LevelInvariant (R₂ D)) →
         (∀ D B₁ B₂, params.instanceRel sig ι inst D B₁ B₂ → ∀ t u, R₁ D B₁ t u ↔ R₂ D B₂ t u) →
         ∃ F, NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
             (Nest.map R₁ (.inst νs)) (A.subst σ₁) F ∧
           NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
             (Nest.map R₂ (.inst νs)) (A.subst σ₂) F) ∧
       (κ.quality = .type → ∀ (P : Program) (Q₁ Q₂ : Name → RunNestLeaf),
+        (∀ D, Term.LevelInvariant (Q₁ D)) → (∀ D, Term.LevelInvariant (Q₂ D)) →
         (∀ D B₁ B₂, params.instanceRel sig ι inst D B₁ B₂ →
           ∀ H t a, Q₁ D B₁ H t a ↔ Q₂ D B₂ H t a) →
         ∃ R, RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
@@ -770,13 +772,15 @@ theorem ValidDestructorsΓ.nestedBlock {Γ Δ : Scope} {d : Name} {ns : List Nam
     (hr : rs 0 = .inst νs) (hΘ : ValidTelescopeΓ sig ι ctx Θ ⟨.type, κ.level⟩) (hκ : κ₁ ≼ κ)
     (hB : ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ →
       ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst σ₁)) τ₁ τ₂ →
-        (∀ R₁ R₂ : Name → NestLeaf,
+        (∀ R₁ R₂ : Name → NestLeaf, (∀ D, Term.LevelInvariant (R₁ D)) →
+          (∀ D, Term.LevelInvariant (R₂ D)) →
           (∀ D B₁ B₂, params.instanceRel sig ι inst D B₁ B₂ → ∀ t u, R₁ D B₁ t u ↔ R₂ D B₂ t u) →
           ∃ F, NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
               (Nest.map R₁ (.inst νs)) (B.subst (Subst.append σ₁ τ₁)) F ∧
             NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
               (Nest.map R₂ (.inst νs)) (B.subst (Subst.append σ₂ τ₂)) F) ∧
         (κ.quality = .type → ∀ (P : Program) (Q₁ Q₂ : Name → RunNestLeaf),
+          (∀ D, Term.LevelInvariant (Q₁ D)) → (∀ D, Term.LevelInvariant (Q₂ D)) →
           (∀ D B₁ B₂, params.instanceRel sig ι inst D B₁ B₂ →
             ∀ H t a, Q₁ D B₁ H t a ↔ Q₂ D B₂ H t a) → ∃ R,
           RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)

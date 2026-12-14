@@ -229,14 +229,16 @@ theorem NestLeaf.agree_of_fieldRel (hd : sig.Distinct) {n : Nat} {s : Quality} {
 relation `E` between the instances of the block, the relation of a type is the equality of its terms
 when the relation of the type at relations that agree on `E` is the relation of a type at the other
 side, and the relations of the positions are, at each pair of `E`, the equality of the terms of the
-second instance. -/
+second instance; all these relations are the same at instances equal up to the values of their
+levels. -/
 theorem NestRel.validEqTerm_of_agree (hd : sig.Distinct) {n : Nat} {s : Quality}
     {names : List Name} {E : IndexRel (Term 0 [])} {R : Name → NestLeaf} {νs : List (Nest Name)}
     (hνs : Nest.All (· ∈ names) (.inst νs)) (hE : ∀ D B₁ B₂, E D B₁ B₂ → E D B₁ B₁)
     (hR : ∀ D B₁ B₂, E D B₁ B₂ → ∀ t u, R D B₁ t u ↔
       (D ∈ names → ValidEqTerm₀ sig ι t u B₂) ∧ (D ∉ names → R D B₂ t u))
-    {A₁ A₂ : Term 0 []}
-    (h₁ : ∀ R₁ R₂ : Name → NestLeaf,
+    (hRI : ∀ D, Term.LevelInvariant (R D)) {A₁ A₂ : Term 0 []}
+    (h₁ : ∀ R₁ R₂ : Name → NestLeaf, (∀ D, Term.LevelInvariant (R₁ D)) →
+      (∀ D, Term.LevelInvariant (R₂ D)) →
       (∀ D B₁ B₂, E D B₁ B₂ → ∀ t u, R₁ D B₁ t u ↔ R₂ D B₂ t u) →
       ∃ F, NestRel sig ι n (fun m _ => levelRel sig ι m) s (Nest.map R₁ (.inst νs)) A₁ F ∧
         NestRel sig ι n (fun m _ => levelRel sig ι m) s (Nest.map R₂ (.inst νs)) A₂ F)
@@ -250,8 +252,9 @@ theorem NestRel.validEqTerm_of_agree (hd : sig.Distinct) {n : Nat} {s : Quality}
     (D ∈ names → ValidEqTerm₀ sig ι t u B) ∧ (D ∉ names → R D B t u)
   have hVV : ∀ D B₁ B₂, E D B₁ B₂ → ∀ t u, V D B₁ t u ↔ V D B₂ t u := fun D B₁ B₂ hB t u =>
     (hR D B₁ B₁ (hE D B₁ B₂ hB) t u).symm.trans (hR D B₁ B₂ hB t u)
-  obtain ⟨F₁, h₁₁, h₁₂⟩ := h₁ R V hR
-  obtain ⟨F₂, h₂₁, h₂₂⟩ := h₁ V V hVV
+  have hVI : ∀ D, Term.LevelInvariant (V D) := NestLeaf.levelInvariant_validOr hRI
+  obtain ⟨F₁, h₁₁, h₁₂⟩ := h₁ R V hRI hVI hR
+  obtain ⟨F₂, h₂₁, h₂₂⟩ := h₁ V V hVI hVI hVV
   have hV : Nest.All (fun Y => ∀ A t u, Y A t u ↔ ValidEqTerm₀ sig ι t u A)
       (Nest.map V (.inst νs)) :=
     Nest.All.map_rel₃ (r := fun (Y : NestLeaf) (_ _ : NestLeaf) =>
@@ -407,6 +410,7 @@ theorem Destructors.Pos.sound (hd : sig.Distinct) {κ : Universe 0} {d : Name} {
     (hR : ∀ D ∈ names, ∀ B₁ B₂, E D B₁ B₂ → ∃ v, Computesι sig ι B₁ v ∧
       FieldRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality v (R D B₁))
     (hRE : ∀ D B₁ B₂, E D B₁ B₂ → ∀ t u, R D B₁ t u ↔ R D B₂ t u)
+    (hRI : ∀ D, Term.LevelInvariant (R D))
     (hI : ∀ D ∈ names, ∀ B₁ B₂, E D B₁ B₂ → ValidEqTerm₀ sig ι B₁ B₂ (.sort κ)) :
     {Γ : Scope} → {ns : List Name} → {ds : Destructors 0 Γ ns} → {Ξ : Scope} →
       {Θ : Telescope 0 Ξ ps} → {B : Term 0 (Ξ.extend ps.length)} →
@@ -458,10 +462,10 @@ theorem Destructors.Pos.sound (hd : sig.Distinct) {κ : Universe 0} {d : Name} {
       have hhead := (DesRel.headNested hd hS (νs := Nest.mapList R νs) (by rw [hr]; rfl)
         (fun ts hτ v hv => (hBeq _ _ hτ).computes_isTypeOfSort v hv) ho hf₁ hf₂).1
       refine ⟨⟨_, rfl, fun ts us hτ => hBeq _ _ hτ⟩, fun ts us hτ => ?_⟩
-      obtain ⟨F, hF, -⟩ := (hBn _ _ hτ).1 R R hRE
+      obtain ⟨F, hF, -⟩ := (hBn _ _ hτ).1 R R hRI hRI hRE
       have hA := hBeq _ _ hτ
       exact (NestRel.validEqTerm_of_agree hd hνs hE (NestLeaf.agree_of_fieldRel hd hR hRE hI)
-        (hBn _ _ hτ).1 ⟨_, hκ₁.1, hκ₁.2 Fin.elim0, hA.trans hA.symm⟩ hF _ _).1
+        hRI (hBn _ _ hτ).1 ⟨_, hκ₁.1, hκ₁.2 Fin.elim0, hA.trans hA.symm⟩ hF _ _).1
         (hhead ts us hτ F hF)
   | _, _, _, _, _, _, _, .there (d' := d') (ps' := ps') (Θ' := Θ') (B' := B') (ψ' := ψ') h, rs,
       _, θ₁, θ₂, hv, hrs, _, hS, _, _, f₁, f₂, ho, hf₁, hf₂ => by
@@ -480,7 +484,7 @@ theorem Destructors.Pos.sound (hd : sig.Distinct) {κ : Universe 0} {d : Name} {
         obtain ⟨ts, rfl⟩ := Subst.exists_args ps' @τ₁
         obtain ⟨us, rfl⟩ := Subst.exists_args ps' @τ₂
         exact hhead ts us hτ
-      exact h.sound hd hE hPE hR hRE hI (hds _ _ hcond) hrs' hS' ho' hf₁.tail hf₂.tail
+      exact h.sound hd hE hPE hR hRE hRI hI (hds _ _ hcond) hrs' hS' ho' hf₁.tail hf₂.tail
     · rename_i D hr
       have hD : D ∈ names := by
         have h := hrs 0
@@ -492,14 +496,14 @@ theorem Destructors.Pos.sound (hd : sig.Distinct) {κ : Universe 0} {d : Name} {
           (fun ts hτ => have ⟨v, _, hFv⟩ := hR D hD _ _ (hPE _ _ _ (hBP _ _ hτ)); ⟨v, hFv⟩)
           (by rw [hκ]; cases Universe.quality _ <;> simp) ho hf₁ hf₂
       obtain ⟨S', hS', ho'⟩ := hrest (f₁ d' ps')
-      exact h.sound hd hE hPE hR hRE hI (hds (f₁ d' ps') (f₂ d' ps')) hrs' hS' ho' hf₁.tail
+      exact h.sound hd hE hPE hR hRE hRI hI (hds (f₁ d' ps') (f₂ d' ps')) hrs' hS' ho' hf₁.tail
         hf₂.tail
     · rename_i νs hr
       obtain ⟨-, hBn, hds⟩ := hv
       obtain ⟨-, hrest⟩ := DesRel.headNested hd hS (νs := Nest.mapList R νs) (by rw [hr]; rfl)
         (fun ts hτ v hv => ((hBn _ _ hτ).2.2.2 hI').computes_isTypeOfSort v hv) ho hf₁ hf₂
       obtain ⟨S', hS', ho'⟩ := hrest (f₁ d' ps')
-      exact h.sound hd hE hPE hR hRE hI (hds (f₁ d' ps') (f₂ d' ps')) hrs' hS' ho' hf₁.tail
+      exact h.sound hd hE hPE hR hRE hRI hI (hds (f₁ d' ps') (f₂ d' ps')) hrs' hS' ho' hf₁.tail
         hf₂.tail
 
 /-- The equality of the terms of an instance of a codata type of the signature is `(eq_ν)` or
@@ -628,6 +632,7 @@ theorem ValidEqTerm₀.relatedObs (hd : sig.Distinct) {decl : TypeDeclaration} {
         ((decl.params hqp.inst).atLevels fun i => (ls.getFin hl i).closedValue).instanceRel
           sig ι (fun D => (decl.blockInstance hqp.inst D (.identity decl.scope)).atLevels
             fun i => (ls.getFin hl i).closedValue) D' B₁ B₂ → ∀ t u, R D' B₁ t u ↔ R D' B₂ t u) ∧
+      (∀ D', Term.LevelInvariant (R D')) ∧
       ((decl.sort hqp.inst).quality = .type → ∃ w₁ w₂, Computesι sig ι t₁ w₁ ∧
         w₁.CorecObservations D o₁ ∧ Computesι sig ι t₂ w₂ ∧ w₂.CorecObservations D o₂) := by
   let L := ls.getFin hl
@@ -672,7 +677,7 @@ theorem ValidEqTerm₀.relatedObs (hd : sig.Distinct) {decl : TypeDeclaration} {
       ObsEquiv.of_computes hd ⟨hdecl, hT, rfl⟩ hqp Lρ hw₂ hc₂,
       hv.gfpLeaf_fieldRel hd hdecl hT hqp hl hadm hs,
       fun D' B₁ B₂ hB t u => BlockFamily.leaf_respects hE.keepsSupport hE.isPer
-        Family.gfp_respects hB t u,
+        Family.gfp_respects hB t u, fun D' _ _ hB => BlockFamily.leaf_levelEquiv _ D' hB,
       fun _ => ⟨w₁, w₂, hw₁, hc₁, hw₂, hc₂⟩⟩
   · obtain ⟨hS, -, -⟩ := hv.desRelAt_premises hd hqp hl hadm
       (leaf := fun B : BlockTruths => B.leaf) (fun P _ _ => P ())
@@ -694,7 +699,8 @@ theorem ValidEqTerm₀.relatedObs (hd : sig.Distinct) {decl : TypeDeclaration} {
         (hS _ Family.gfp_respects T hT ls hl a₁ (hA T.name)), ho, .inl rfl, .inl rfl,
       hv.gfpTruthLeaf_fieldRel hd hdecl hT hqp hl hadm hs,
       fun D' B₁ B₂ hB t u => BlockTruths.leaf_respects
-        hE.keepsSupport hE.isPer Family.gfp_respects hB t u, nofun⟩
+        hE.keepsSupport hE.isPer Family.gfp_respects hB t u,
+      fun D' _ _ hB => BlockTruths.leaf_levelEquiv _ D' hB, nofun⟩
 
 /-- The closed case of `(d_≡)`, with the result type of the destructor, which computes to a
 proposition when the destructor records a sort of propositions. -/
@@ -738,10 +744,10 @@ theorem ValidEqTerm₀.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Nam
   have hE := decl.instanceRel_indexData (sig := sig) (ι := ι) hqp hl (hv.params I hadm _)
   have hI : Computesι sig ι (.inst D qs ls ps a₁) (.inst D qs ls ps a₁) :=
     (Whnf.inst ..).computes
-  obtain ⟨R, S, o₁, o₂, hSρ, ho, hf₁, hf₂, hRr, hRE, -⟩ :=
+  obtain ⟨R, S, o₁, o₂, hSρ, ho, hf₁, hf₂, hRr, hRE, hRI, -⟩ :=
     ValidEqTerm₀.relatedObs hd h hv hqp hl hadm has ht
   obtain ⟨⟨κ₁, hq₁, hBeq⟩, hres⟩ := (hpos.substLevels Lρ).sound hd
-    (fun D _ _ hB => (hE.isPer D).left hB) (fun _ _ _ hB => hB.1) hRr hRE
+    (fun D _ _ hB => (hE.isPer D).left hB) (fun _ _ _ hB => hB.1) hRr hRE hRI
     (hv.codataInstanceRel_sort hd h.1 h.2.1 hqp hl hadm)
     (hv.destructorsAtClosedLevels hqp hl hadm has T h.2.1)
     (Destructors.nestAt_all decl.names _) hSρ ho hf₁ hf₂
@@ -1071,6 +1077,7 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
     (hR₀ : ∀ D ∈ names, ∀ B₁ B₂, E D B₁ B₂ → ∃ v, Computesι sig ι B₁ v ∧
       FieldRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality v (R₀ D B₁))
     (hR₀E : ∀ D B₁ B₂, E D B₁ B₂ → ∀ t u, R₀ D B₁ t u ↔ R₀ D B₂ t u)
+    (hR₀I : ∀ D, Term.LevelInvariant (R₀ D))
     (hRR₀ : ∀ D A t u, R₀ D A t u → R D A t u)
     (hI : ∀ D ∈ names, ∀ B₁ B₂, E D B₁ B₂ → ValidEqTerm₀ sig ι B₁ B₂ (.sort κ))
     (L : Fin k' → Level 0) :
@@ -1257,7 +1264,7 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
           have htt := hSp.left hts
           obtain ⟨v, hv''⟩ := hB ts htt
           exact (hF ts htt v hv'').validEqTerm hd hv'' (hA ts us hts)
-        exact ⟨hA, DesRel.of_obsRel hd hn hs hE hPE hR₀ hR₀E hRR₀ hI L ds (hds _ _ hcond) hrsN'
+        exact ⟨hA, DesRel.of_obsRel hd hn hs hE hPE hR₀ hR₀E hR₀I hRR₀ hI L ds (hds _ _ hcond) hrsN'
           (hG _ hff) hv' hnv' hr'⟩
     · rename_i D hr0
       obtain ⟨hκ₁, hBP, hds⟩ := hm
@@ -1267,7 +1274,7 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
         simp only [hr0, Nest.map, Nest.direct.injEq] at hrs
         subst hrs
         have hT := TelRel.eqSubst_iff_plain hd hΘ
-        refine ⟨fun ts us hts => ?_, DesRel.of_obsRel hd hn hs hE hPE hR₀ hR₀E hRR₀ hI L ds
+        refine ⟨fun ts us hts => ?_, DesRel.of_obsRel hd hn hs hE hPE hR₀ hR₀E hR₀I hRR₀ hI L ds
           (hds (o₁ d ps) (o₂ d ps)) hrsN' (hG _) hv' hnv' hr'⟩
         refine (hF ts ((TelRel.isPer hd ih (fun _ => .plain) hΘ).left hts) _ _).2 ?_
         exact hr d p q ς ps _ Θ B ψ .here ts us ((hT ts us).1 hts) D hr0
@@ -1283,7 +1290,7 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
               ((B.substLevels L).subst (Subst.append θ ts.toSubst)) (F ts.terms) :=
           fun ts h => hr0 ▸ hF ts h
         have hT := TelRel.eqSubst_iff_plain hd hΘ
-        refine ⟨fun ts us hts => ?_, DesRel.of_obsRel hd hn hs hE hPE hR₀ hR₀E hRR₀ hI L ds
+        refine ⟨fun ts us hts => ?_, DesRel.of_obsRel hd hn hs hE hPE hR₀ hR₀E hR₀I hRR₀ hI L ds
           (hds (o₁ d ps) (o₂ d ps)) hrsN' (hG _) hv' hnv' hr'⟩
         have hτ := (hT ts us).1 hts
         have hBeq := fun τ₁ τ₂ h => (hBn τ₁ τ₂ h).2.2.2 hI'
@@ -1291,9 +1298,9 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
         have hSp := TelRel.isPer hd ih (fun _ => .plain) hΘ
         rcases hnv d p q ς ps _ Θ B ψ .here ts us hτ νs hr0 hΘ0 hBeq
             (fun τ₁ τ₂ h => (hBn τ₁ τ₂ h).2.2.1) with he | hF'
-        · obtain ⟨F₀, hF₀, -⟩ := (hBn _ _ hτ).1 R₀ R₀ hR₀E
+        · obtain ⟨F₀, hF₀, -⟩ := (hBn _ _ hτ).1 R₀ R₀ hR₀I hR₀I hR₀E
           have hagree := NestRel.validEqTerm_of_agree hd hνs hE
-            (NestLeaf.agree_of_fieldRel hd hR₀ hR₀E hI) (hBn _ _ hτ).1
+            (NestLeaf.agree_of_fieldRel hd hR₀ hR₀E hI) hR₀I (hBn _ _ hτ).1
             ⟨_, hκ₁.1, hκ₁.2 Fin.elim0, hA.trans hA.symm⟩ hF₀
           subst hn hs
           exact NestRel.mono hd ih hF₀ _ _ _ (hF0 ts (hSp.left hts))
@@ -1306,6 +1313,7 @@ theorem DesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} {names : 
     (hR : ∀ D ∈ names, ∀ B₁ B₂, E D B₁ B₂ → ∃ v, Computesι sig ι B₁ v ∧
       FieldRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality v (R D B₁))
     (hRE : ∀ D B₁ B₂, E D B₁ B₂ → ∀ t u, R D B₁ t u ↔ R D B₂ t u)
+    (hRI : ∀ D, Term.LevelInvariant (R D))
     (hI : ∀ D ∈ names, ∀ B₁ B₂, E D B₁ B₂ → ValidEqTerm₀ sig ι B₁ B₂ (.sort κ))
     (L : Fin k' → Level 0) {Γ : Scope} {ns : List Name} (ds : Destructors k' Γ ns)
     {rs : Nat → Nest Name} {nested : Nat → Bool} {θ θ' : Subst 0 [] Γ}
@@ -1321,7 +1329,7 @@ theorem DesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} {names : 
       ValidEqTerm₀ sig ι ((o₁ d ps).subst ts.toSubst) ((o₂ d ps).subst us.toSubst)
         ((B.substLevels L).subst (Subst.append (hpos.obsSubst o₁ θ) ts.toSubst))) :
     S o₁ o₂ :=
-  DesRel.of_obsRel hd rfl rfl hE hPE hR hRE (fun _ _ _ _ h => h) hI L ds hm hrsN h
+  DesRel.of_obsRel hd rfl rfl hE hPE hR hRE hRI (fun _ _ _ _ h => h) hI L ds hm hrsN h
     (fun d p q ς ps Ξ Θ B ψ hpos ts us hτ _ _ _ _ => hv d p q ς ps Ξ Θ B ψ hpos ts us hτ)
     (fun d p q ς ps Ξ Θ B ψ hpos ts us hτ _ _ _ _ _ =>
       .inl (hv d p q ς ps Ξ Θ B ψ hpos ts us hτ))
@@ -1592,6 +1600,7 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
         (hv.gfpLeaf_fieldRel hd hdecl hT hqp hl hadm hs)
         (fun _ _ _ h t u =>
           BlockFamily.leaf_respects hE.keepsSupport hE.isPer Family.gfp_respects h t u)
+        (fun D _ _ h => BlockFamily.leaf_levelEquiv _ D h)
         (fun _ _ _ _ h A' hA' => TermRel.computed_mono (fun _ _ h => .inl h) (h A' hA'))
         (hv.codataInstanceRel_sort hd hdecl hT hqp hl hadm) Lρ (T'.body I) (hDs T' hT')
         (Destructors.nestAt_all decl.names _)
@@ -1725,6 +1734,7 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
         (hv.gfpTruthLeaf_fieldRel hd hdecl hT hqp hl hadm hs)
         (fun _ _ _ h t u =>
           BlockTruths.leaf_respects hE.keepsSupport hE.isPer Family.gfp_respects h t u)
+        (fun D _ _ h => BlockTruths.leaf_levelEquiv _ D h)
         (fun _ _ _ _ h A' hA' => .inl (h A' hA'))
         (hv.codataInstanceRel_sort hd hdecl hT hqp hl hadm) Lρ (T'.body I) (hDs T' hT')
         (Destructors.nestAt_all decl.names _) hDS
@@ -2346,6 +2356,7 @@ theorem ValidEqTerm₀.etaObs (hd : sig.Distinct) {decl : TypeDeclaration} {D : 
       (hv.gfpLeaf_fieldRel hd hdecl hT hqp hl hadm hs)
       (fun _ _ _ h t u =>
         BlockFamily.leaf_respects hE.keepsSupport hE.isPer Family.gfp_respects h t u)
+      (fun D _ _ h => BlockFamily.leaf_levelEquiv _ D h)
       (hv.codataInstanceRel_sort hd hdecl hT hqp hl hadm) Lρ (T.body I) (hDs T hT)
       (Destructors.nestAt_all decl.names _) hDS obs_atLevels
     have hS₂ := DesRel.obsEquiv hd (.inr hs)
@@ -2377,6 +2388,7 @@ theorem ValidEqTerm₀.etaObs (hd : sig.Distinct) {decl : TypeDeclaration} {D : 
       (hv.gfpTruthLeaf_fieldRel hd hdecl hT hqp hl hadm hs)
       (fun _ _ _ h t u =>
         BlockTruths.leaf_respects hE.keepsSupport hE.isPer Family.gfp_respects h t u)
+      (fun D _ _ h => BlockTruths.leaf_levelEquiv _ D h)
       (hv.codataInstanceRel_sort hd hdecl hT hqp hl hadm) Lρ (T.body I) (hDs T hT)
       (Destructors.nestAt_all decl.names _) hDS obs_atLevels
     have hSp := DesRel.isPer hd (levelRel_isPer_lt hd _) (fun i => Nest.map_rel₃
