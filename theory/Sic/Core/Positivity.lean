@@ -216,6 +216,13 @@ theorem InstanceArgs.Positive.mono {marks marks' : Name → Nat → Prop}
 
 end
 
+theorem Destructors.Positive.mono {marks marks' : Name → Nat → Prop}
+    (hm : ∀ D i, marks D i → marks' D i) {Γ : Scope} {e : Scope.Entry} {x : Var Γ e}
+    {ns : List Name} {ds : Destructors k Γ ns} :
+    Destructors.Positive marks x ds → Destructors.Positive marks' x ds
+  | .nil => .nil
+  | .cons hΘ hB hds => .cons hΘ (hB.mono hm) (Destructors.Positive.mono hm hds)
+
 theorem Signature.PositiveIn.mono {sig sig' : Signature} (hs : sig ⊆ sig')
     {decl : TypeDeclaration} {D : Name} {i : Nat} (h : sig.PositiveIn decl D i) :
     sig'.PositiveIn decl D i :=

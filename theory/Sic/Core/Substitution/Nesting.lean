@@ -373,4 +373,184 @@ theorem InstanceArgs.nest_subst_marked {mark : Name → Option α} :
 
 end
 
+mutual
+
+theorem Term.instancesAt_rename :
+    {Γ Δ : Scope} → (ρ : Ren Γ Δ) → {ν : Nest α} → {A : Term k Δ} → A.InstancesAt ν →
+      (A.rename ρ).InstancesAt ν
+  | _, _, _, .plain, _, _ => trivial
+  | _, _, _, .direct _, .inst .., _ => trivial
+  | _, _, _, .direct _, .var .., h
+  | _, _, _, .direct _, .sort _, h
+  | _, _, _, .direct _, .const .., h
+  | _, _, _, .direct _, .ctor .., h
+  | _, _, _, .direct _, .recursor .., h
+  | _, _, _, .direct _, .obs .., h
+  | _, _, _, .direct _, .corec .., h
+  | _, _, _, .direct _, .equality .., h
+  | _, _, _, .direct _, .refl .., h
+  | _, _, _, .direct _, .transp .., h
+  | _, _, _, .direct _, .propExt .., h
+  | _, _, _, .direct _, .coind .., h
+  | _, _, _, .inst _, .var .., h
+  | _, _, _, .inst _, .sort _, h
+  | _, _, _, .inst _, .const .., h
+  | _, _, _, .inst _, .ctor .., h
+  | _, _, _, .inst _, .recursor .., h
+  | _, _, _, .inst _, .obs .., h
+  | _, _, _, .inst _, .corec .., h
+  | _, _, _, .inst _, .equality .., h
+  | _, _, _, .inst _, .refl .., h
+  | _, _, _, .inst _, .transp .., h
+  | _, _, _, .inst _, .propExt .., h
+  | _, _, _, .inst _, .coind .., h => h.elim
+  | _, _, ρ, .inst _, .inst _ _ _ _ as, h => InstanceArgs.instancesAt_rename ρ (A := as) h
+
+theorem InstanceArgs.instancesAt_rename :
+    {Γ Δ Ξ : Scope} → (ρ : Ren Γ Δ) → {νs : List (Nest α)} →
+      {A : InstanceArgs k Δ Ξ} → A.InstancesAt νs → (A.rename ρ).InstancesAt νs
+  | _, _, _, _, [], _, _ => trivial
+  | _, _, _, _, _ :: _, .nil, _ => trivial
+  | _, _, _, ρ, _ :: _, .snoc _ _, h =>
+    ⟨Term.instancesAt_rename (Ren.liftN _ ρ) h.1, InstanceArgs.instancesAt_rename ρ h.2⟩
+
+end
+
+mutual
+
+theorem Term.instancesAt_subst :
+    {Γ Δ : Scope} → (θ : Subst k Γ Δ) → {ν : Nest α} → {A : Term k Δ} → A.InstancesAt ν →
+      (A.subst θ).InstancesAt ν
+  | _, _, _, .plain, _, _ => trivial
+  | _, _, _, .direct _, .inst .., _ => trivial
+  | _, _, _, .direct _, .var .., h
+  | _, _, _, .direct _, .sort _, h
+  | _, _, _, .direct _, .const .., h
+  | _, _, _, .direct _, .ctor .., h
+  | _, _, _, .direct _, .recursor .., h
+  | _, _, _, .direct _, .obs .., h
+  | _, _, _, .direct _, .corec .., h
+  | _, _, _, .direct _, .equality .., h
+  | _, _, _, .direct _, .refl .., h
+  | _, _, _, .direct _, .transp .., h
+  | _, _, _, .direct _, .propExt .., h
+  | _, _, _, .direct _, .coind .., h
+  | _, _, _, .inst _, .var .., h
+  | _, _, _, .inst _, .sort _, h
+  | _, _, _, .inst _, .const .., h
+  | _, _, _, .inst _, .ctor .., h
+  | _, _, _, .inst _, .recursor .., h
+  | _, _, _, .inst _, .obs .., h
+  | _, _, _, .inst _, .corec .., h
+  | _, _, _, .inst _, .equality .., h
+  | _, _, _, .inst _, .refl .., h
+  | _, _, _, .inst _, .transp .., h
+  | _, _, _, .inst _, .propExt .., h
+  | _, _, _, .inst _, .coind .., h => h.elim
+  | _, _, θ, .inst _, .inst _ _ _ _ as, h => InstanceArgs.instancesAt_subst θ (A := as) h
+
+theorem InstanceArgs.instancesAt_subst :
+    {Γ Δ Ξ : Scope} → (θ : Subst k Γ Δ) → {νs : List (Nest α)} →
+      {A : InstanceArgs k Δ Ξ} → A.InstancesAt νs → (A.subst θ).InstancesAt νs
+  | _, _, _, _, [], _, _ => trivial
+  | _, _, _, _, _ :: _, .nil, _ => trivial
+  | _, _, _, θ, _ :: _, .snoc _ _, h =>
+    ⟨Term.instancesAt_subst (Subst.liftN _ θ) h.1, InstanceArgs.instancesAt_subst θ h.2⟩
+
+end
+
+mutual
+
+theorem Term.instancesAt_subst₀ :
+    {Γ Δ : Scope} → (σ : Subst₀ k Γ Δ) → {ν : Nest α} → {A : Term k Δ} → A.InstancesAt ν →
+      (A.subst₀ σ).InstancesAt ν
+  | _, _, _, .plain, _, _ => trivial
+  | _, _, _, .direct _, .inst .., _ => trivial
+  | _, _, _, .direct _, .var .., h
+  | _, _, _, .direct _, .sort _, h
+  | _, _, _, .direct _, .const .., h
+  | _, _, _, .direct _, .ctor .., h
+  | _, _, _, .direct _, .recursor .., h
+  | _, _, _, .direct _, .obs .., h
+  | _, _, _, .direct _, .corec .., h
+  | _, _, _, .direct _, .equality .., h
+  | _, _, _, .direct _, .refl .., h
+  | _, _, _, .direct _, .transp .., h
+  | _, _, _, .direct _, .propExt .., h
+  | _, _, _, .direct _, .coind .., h
+  | _, _, _, .inst _, .var .., h
+  | _, _, _, .inst _, .sort _, h
+  | _, _, _, .inst _, .const .., h
+  | _, _, _, .inst _, .ctor .., h
+  | _, _, _, .inst _, .recursor .., h
+  | _, _, _, .inst _, .obs .., h
+  | _, _, _, .inst _, .corec .., h
+  | _, _, _, .inst _, .equality .., h
+  | _, _, _, .inst _, .refl .., h
+  | _, _, _, .inst _, .transp .., h
+  | _, _, _, .inst _, .propExt .., h
+  | _, _, _, .inst _, .coind .., h => h.elim
+  | _, _, σ, .inst _, .inst _ _ _ _ as, h => InstanceArgs.instancesAt_subst₀ σ (A := as) h
+
+theorem InstanceArgs.instancesAt_subst₀ :
+    {Γ Δ Ξ : Scope} → (σ : Subst₀ k Γ Δ) → {νs : List (Nest α)} →
+      {A : InstanceArgs k Δ Ξ} → A.InstancesAt νs → (A.subst₀ σ).InstancesAt νs
+  | _, _, _, _, [], _, _ => trivial
+  | _, _, _, _, _ :: _, .nil, _ => trivial
+  | _, _, _, σ, _ :: _, .snoc _ _, h =>
+    ⟨Term.instancesAt_subst₀ (Subst₀.liftN _ σ) h.1, InstanceArgs.instancesAt_subst₀ σ h.2⟩
+
+end
+
+mutual
+
+theorem Term.instancesAt_substLevels {k' : Nat} (ls' : Fin k → Level k') :
+    {Γ : Scope} → {ν : Nest α} → {A : Term k Γ} → A.InstancesAt ν →
+      (A.substLevels ls').InstancesAt ν
+  | _, .plain, _, _ => trivial
+  | _, .direct _, .inst .., _ => trivial
+  | _, .direct _, .var .., h
+  | _, .direct _, .sort _, h
+  | _, .direct _, .const .., h
+  | _, .direct _, .ctor .., h
+  | _, .direct _, .recursor .., h
+  | _, .direct _, .obs .., h
+  | _, .direct _, .corec .., h
+  | _, .direct _, .equality .., h
+  | _, .direct _, .refl .., h
+  | _, .direct _, .transp .., h
+  | _, .direct _, .propExt .., h
+  | _, .direct _, .coind .., h
+  | _, .inst _, .var .., h
+  | _, .inst _, .sort _, h
+  | _, .inst _, .const .., h
+  | _, .inst _, .ctor .., h
+  | _, .inst _, .recursor .., h
+  | _, .inst _, .obs .., h
+  | _, .inst _, .corec .., h
+  | _, .inst _, .equality .., h
+  | _, .inst _, .refl .., h
+  | _, .inst _, .transp .., h
+  | _, .inst _, .propExt .., h
+  | _, .inst _, .coind .., h => h.elim
+  | _, .inst _, .inst _ _ _ _ as, h => InstanceArgs.instancesAt_substLevels ls' (A := as) h
+
+theorem InstanceArgs.instancesAt_substLevels {k' : Nat} (ls' : Fin k → Level k') :
+    {Γ Δ : Scope} → {νs : List (Nest α)} → {A : InstanceArgs k Γ Δ} → A.InstancesAt νs →
+      (A.substLevels ls').InstancesAt νs
+  | _, _, [], _, _ => trivial
+  | _, _, _ :: _, .nil, _ => trivial
+  | _, _, _ :: _, .snoc _ _, h =>
+    ⟨Term.instancesAt_substLevels ls' h.1, InstanceArgs.instancesAt_substLevels ls' h.2⟩
+
+end
+
+theorem Term.instancesAt_instantiateTerms {Γ : Scope} {ν : Nest α} :
+    {n : Nat} → {A : Term k (Γ.extend n)} → {ts : Terms k Γ} → {A' : Term k Γ} →
+      A.InstancesAt ν → A.instantiateTerms ts = some A' → A'.InstancesAt ν
+  | 0, _, .nil, _, h, he => by cases he; exact h
+  | _ + 1, _, .cons _ _, _, h, he =>
+    Term.instancesAt_instantiateTerms (Term.instancesAt_subst₀ _ h) he
+  | 0, _, .cons _ _, _, _, he | _ + 1, _, .nil, _, _, he => nomatch he
+
 end Sic.Core
