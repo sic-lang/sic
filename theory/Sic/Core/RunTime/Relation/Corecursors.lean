@@ -112,10 +112,12 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     (hnq : decl.HasNested hqp.inst → (decl.sort hqp.inst).quality = .type)
     {r : Grade}
     (hres : decl.Resumes (sig.interpret ι) hqp hl r)
-    (hvs : ∀ {E : Name} {decl' : TypeDeclaration}
+    -- `hnr` excludes the nested case, the only one that reads the maps, so the proof uses neither
+    -- `_hvs` nor `_hagree`.
+    (_hvs : ∀ {E : Name} {decl' : TypeDeclaration}
       {T'' : CodataType decl'.sorts decl'.grades decl'.levels decl'.scope},
       sig.HasCodataType E decl' T'' → ValidTypeDeclaration sig ι decl')
-    (hagree : sig.ResumedNestsAgree D decl hqp)
+    (_hagree : sig.ResumedNestsAgree D decl hqp)
     {Ss : States 0 Γ} {gs : DestructorBranches 0 Γ} {δ : GradeVector Γ.length}
     {δs : Nat → GradeVector Γ.length}
     (hSs : ∀ j T', decl.codataTypes[j]? = some T' →
