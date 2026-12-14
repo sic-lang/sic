@@ -243,13 +243,8 @@ theorem Usage.inv_corec {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Sc
           (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
           (ψ : ResultOwnership Grade ps₁.length),
           decl.codataCases[i]? = some (j, T', d) → (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ →
-          δ ≤ᶜ (p ·ᶜ δs i) +ᶜ ((p * (sig.resumedNestAt D qs ps i).factor) ·ᶜ δ)) ∧
-        (∀ T' ∈ decl.codataTypes, ∀ {d : Name} {p q ς : Grade} {ps₁ : List Parameter}
-          {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁}
-          {B : Term decl.levels (Ξ.extend ps₁.length)} {ψ : ResultOwnership Grade ps₁.length}
-          {νs : List (Nest Name)}, (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ →
-          B.blockNest decl.names = .inst νs → p.mode ≠ .oneOne)
-  | _, _, .corec (ss := ss') h₁ _ hh₁ hS₁ hSu hss _ _ _ _ hgu hδ hδr _ hnr, he => by
+          δ ≤ᶜ (p ·ᶜ δs i) +ᶜ ((p * (sig.resumedNestAt D qs ps i).factor) ·ᶜ δ))
+  | _, _, .corec (ss := ss') h₁ _ hh₁ hS₁ hSu hss _ _ _ _ hgu hδ hδr _, he => by
     injection he with _ hΔ hr' hD hqs hls hps has hss' hSs hgs
     subst hr' hD hqs hls hps hSs hgs
     obtain ⟨rfl, hT⟩ := hd.hasCodataType_unique h₁ h
@@ -259,12 +254,10 @@ theorem Usage.inv_corec {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Sc
     cases Option.some.inj hi
     cases hS₁.symm.trans hS
     cases Args.terms_inj hss'
-    exact ⟨_, _, _, (Sic.Math.Vector.preorder Grade.modality).refl _, hSu, hss, hgu, hδ, hδr,
-      hnr⟩
+    exact ⟨_, _, _, (Sic.Math.Vector.preorder Grade.modality).refl _, hSu, hss, hgu, hδ, hδr⟩
   | _, _, .sub h₁ hle, he =>
-    have ⟨γ', δ, δs, hγ, hSu, hss, hgu, hδ, hδr, hnr⟩ := Usage.inv_corec hd h hqp hh hS h₁ he
-    ⟨γ', δ, δs, (Sic.Math.Vector.preorder Grade.modality).trans hle hγ, hSu, hss, hgu, hδ, hδr,
-      hnr⟩
+    have ⟨γ', δ, δs, hγ, hSu, hss, hgu, hδ, hδr⟩ := Usage.inv_corec hd h hqp hh hS h₁ he
+    ⟨γ', δ, δs, (Sic.Math.Vector.preorder Grade.modality).trans hle hγ, hSu, hss, hgu, hδ, hδr⟩
   | _, _, .var .., he | _, _, .const .., he | _, _, .sort, he | _, _, .inst .., he
   | _, _, .ctor .., he | _, _, .recursor .., he | _, _, .obs .., he
   | _, _, .equality .., he | _, _, .reflProof .., he | _, _, .transp .., he
