@@ -134,21 +134,15 @@ address of a value when the observations are equal at equal arguments, destructo
 when the observation of the value by each destructor whose grade is used at run time, at arguments
 related to addresses, evaluates to an address to which the observation is related at the result of
 the destructor.
-The relations of the positions of the results are given at the instances of the block, above
-relations that agree with `(®)` on the relation `E` between these instances. -/
+A result with a position is related by the relation that its nesting gives it, whose positions
+hold the relation `Q`. -/
 
 theorem RunDesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} {names : List Name}
-    {E Pos : IndexRel (Term 0 [])} {Q Q₀ : Name → RunNestLeaf}
-    (hE : ∀ D B₁ B₂, E D B₁ B₂ → E D B₁ B₁) (hPE : ∀ D B₁ B₂, Pos D B₁ B₂ → E D B₁ B₂)
-    (hQ₀ : ∀ D B₁ B₂, E D B₁ B₂ → ∀ H t a, Q₀ D B₁ H t a ↔
-      (D ∈ names → RunsAs sig ι P H t a B₂) ∧ (D ∉ names → Q₀ D B₂ H t a))
-    (hQQ₀ : ∀ D A H t a, Q₀ D A H t a → Q D A H t a)
-    (hI : ∀ D ∈ names, ∀ B₁ B₂, E D B₁ B₂ → ValidEqTerm₀ sig ι B₁ B₂ (.sort κ))
-    (hκ : κ.quality = .type) (L : Fin k' → Level 0) :
+    {E Pos : IndexRel (Term 0 [])} {Q : Name → RunNestLeaf} (L : Fin k' → Level 0) :
     {Γ : Scope} → {ns : List Name} → (ds : Destructors k' Γ ns) → {rs : Nat → Nest Name} →
       {nested : Nat → Bool} → {θ θ' : Subst 0 [] Γ} →
       ValidEqDestructors₀ sig ι κ names E Pos rs nested (ds.substLevels L) θ θ' →
-      (∀ i, Nest.All (· ∈ names) (rs i)) → {D : Name} → {S : RunObsRel} →
+      {D : Name} → {S : RunObsRel} →
       RunDesRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m) D
         (fun i => (rs i).map Q) (ds.substLevels L) θ S →
       {H : Heap} → {o : Observations} → {a : Nat} →
@@ -173,22 +167,28 @@ theorem RunDesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} {names
         (∀ D', rs hpos.index = .direct D' →
           Pos D' ((B.substLevels L).subst (Subst.append (hpos.obsSubst o θ) ts.toSubst))
             ((B.substLevels L).subst (Subst.append (hpos.obsSubst o θ') ts.toSubst))) →
+        (∀ νs, rs hpos.index = .inst νs → NestPos sig ι Pos (.inst νs) (.inst νs)
+          ((B.substLevels L).subst (Subst.append (hpos.obsSubst o θ) ts.toSubst))
+          ((B.substLevels L).subst (Subst.append (hpos.obsSubst o θ') ts.toSubst))) →
+        ∀ R : RunRel, (∀ νs, rs hpos.index = .inst νs →
+          RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
+            (Nest.map Q (.inst νs))
+            ((B.substLevels L).subst (Subst.append (hpos.obsSubst o θ) ts.toSubst)) R) →
         ∀ ϖ', ∃ w H'' tr, EvalObs P ϖ' H' a i (ψ.map Grade.run) ς.run (ps.map (·.usage.run))
           (ps.map (·.requirement.run)) bs w H'' tr ∧
-          ((∀ D', rs hpos.index ≠ .direct D') → RunsAs sig ι P H'' ((o d ps).subst ts.toSubst) w
+          (rs hpos.index = .plain → RunsAs sig ι P H'' ((o d ps).subst ts.toSubst) w
             ((B.substLevels L).subst (Subst.append (hpos.obsSubst o θ) ts.toSubst))) ∧
+          (∀ νs, rs hpos.index = .inst νs → R H'' ((o d ps).subst ts.toSubst) w) ∧
           ∀ D', rs hpos.index = .direct D' →
             Q D' ((B.substLevels L).subst (Subst.append (hpos.obsSubst o θ) ts.toSubst)) H''
               ((o d ps).subst ts.toSubst) w) →
       S H o a
-  | _, _, .nil, _, _, _, _, _, _, _, _, h, _, _, _, _, _ => by
+  | _, _, .nil, _, _, _, _, _, _, _, h, _, _, _, _, _ => by
     cases h
     trivial
-  | _, _, .cons (d := d) (ps := ps) p q ς Θ B _ ψ ds, rs, _, θ, θ', hm, hrsN, D, S, h,
+  | _, _, .cons (d := d) (ps := ps) p q ς Θ B _ ψ ds, rs, _, θ, θ', hm, D, S, h,
       H, o, a, hv, hr => by
     have ihm := levelRel_isPer_lt (ι := ι) hd κ.level.closedValue
-    have hI' : ∀ D ∈ names, ∀ B₁ B₂, Pos D B₁ B₂ → ValidEqTerm₀ sig ι B₁ B₂ (.sort κ) :=
-      fun D hD B₁ B₂ h => hI D hD B₁ B₂ (hPE D B₁ B₂ h)
     rw [Destructors.substLevels] at hm
     replace hm := hm.cons_inv
     obtain ⟨hΘm, hm⟩ := hm
@@ -209,23 +209,33 @@ theorem RunDesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} {names
               (hpos.obsSubst o (Subst.snoc (e := .secondOrder ps ψ) θ (o d ps))) ts.toSubst))
             ((B'.substLevels L).subst (Subst.append
               (hpos.obsSubst o (Subst.snoc (e := .secondOrder ps ψ) θ' (o d ps))) ts.toSubst))) →
+        (∀ νs, rs (hpos.index + 1) = .inst νs → NestPos sig ι Pos (.inst νs) (.inst νs)
+          ((B'.substLevels L).subst (Subst.append
+            (hpos.obsSubst o (Subst.snoc (e := .secondOrder ps ψ) θ (o d ps))) ts.toSubst))
+          ((B'.substLevels L).subst (Subst.append
+            (hpos.obsSubst o (Subst.snoc (e := .secondOrder ps ψ) θ' (o d ps))) ts.toSubst))) →
+        ∀ R : RunRel, (∀ νs, rs (hpos.index + 1) = .inst νs →
+          RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
+            (Nest.map Q (.inst νs))
+            ((B'.substLevels L).subst (Subst.append
+              (hpos.obsSubst o (Subst.snoc (e := .secondOrder ps ψ) θ (o d ps))) ts.toSubst)) R) →
         ∀ ϖ', ∃ w H'' tr, EvalObs P ϖ' H' a i (ψ'.map Grade.run) ς'.run (ps'.map (·.usage.run))
           (ps'.map (·.requirement.run)) bs w H'' tr ∧
-          ((∀ D', rs (hpos.index + 1) ≠ .direct D') →
+          (rs (hpos.index + 1) = .plain →
             RunsAs sig ι P H'' ((o d' ps').subst ts.toSubst) w
               ((B'.substLevels L).subst (Subst.append
                 (hpos.obsSubst o (Subst.snoc (e := .secondOrder ps ψ) θ (o d ps))) ts.toSubst))) ∧
+          (∀ νs, rs (hpos.index + 1) = .inst νs → R H'' ((o d' ps').subst ts.toSubst) w) ∧
           ∀ D', rs (hpos.index + 1) = .direct D' →
             Q D' ((B'.substLevels L).subst (Subst.append
               (hpos.obsSubst o (Subst.snoc (e := .secondOrder ps ψ) θ (o d ps))) ts.toSubst)) H''
               ((o d' ps').subst ts.toSubst) w :=
-      fun d' p' q' ς' ps' Ξ' Θ' B' ψ' hpos i hp hi H' hH' ts bs hτ hbs he ϖ' => by
-        obtain ⟨w, H'', tr, hev, h₁, h₂⟩ :=
-          hr d' p' q' ς' ps' Ξ' Θ' B' ψ' (.there hpos) i hp hi H' hH' ts bs hτ hbs he ϖ'
-        exact ⟨w, H'', tr, hev, h₁, h₂⟩
+      fun d' p' q' ς' ps' Ξ' Θ' B' ψ' hpos i hp hi H' hH' ts bs hτ hbs he hn R hR ϖ' => by
+        obtain ⟨w, H'', tr, hev, h₁, h₂, h₃⟩ :=
+          hr d' p' q' ς' ps' Ξ' Θ' B' ψ' (.there hpos) i hp hi H' hH' ts bs hτ hbs he hn R hR ϖ'
+        exact ⟨w, H'', tr, hev, h₁, h₂, h₃⟩
     have hgr : ∀ l (p' : Parameter), ps[l]? = some p' → Parameter.grades ps l ∉ Mode.oneOne.erased →
         p'.usage ∉ Mode.oneOne.erased := fun _ _ hl h => Parameter.grades_of_getElem? hl ▸ h
-    have hrsN' : ∀ i, Nest.All (· ∈ names) (rs (i + 1)) := fun i => hrsN (i + 1)
     split at hm
     · rename_i hr0
       obtain ⟨-, hds⟩ := hm
@@ -249,17 +259,19 @@ theorem RunDesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} {names
           have htt := hSp.left hts
           obtain ⟨v, hv''⟩ := hB ts htt
           exact (hF ts htt v hv'').validEqTerm hd hv'' (hA ts us hts)
-        refine ⟨hA, fun hp H' hH' ts bs hts ϖ' => ?_, RunDesRel.of_obs hd hE hPE hQ₀ hQQ₀ hI hκ L
-          ds (hds _ _ hcond) hrsN' (hG _ hA) hv' hrec⟩
+        refine ⟨hA, fun hp H' hH' ts bs hts ϖ' => ?_, RunDesRel.of_obs hd L ds
+          (hds _ _ hcond) (hG _ hA) hv' hrec⟩
         have htt := RunTelRel.fieldsRel hd ihm hRΘ (fun _ => rfl) _ _ hΘ (fun _ => rfl) H'
           ts.terms bs hts
         have hτ := (hT ts ts).1 htt
         have hbs := RunsAsArgs.of_runTelRel_plain hRΘ _ hgr ts hτ bs hts
         obtain ⟨w, H'', tr, hev, hw, -⟩ :=
           hr d p q ς ps _ Θ B ψ .here i hp hi H' hH' ts bs hτ hbs
-            (fun D' hD' => nomatch hr0.symm.trans hD') ϖ'
+            (fun D' hD' => nomatch hr0.symm.trans hD')
+            (fun νs' hνs' => nomatch hr0.symm.trans hνs') (fun _ _ _ => True)
+            (fun νs' hνs' => nomatch hr0.symm.trans hνs') ϖ'
         obtain ⟨v, hv''⟩ := hB ts htt
-        exact ⟨w, H'', tr, hev, RunFieldRel.of_runsAs hd (hR ts htt v hv'') hv'' (hw hnd)⟩
+        exact ⟨w, H'', tr, hev, RunFieldRel.of_runsAs hd (hR ts htt v hv'') hv'' (hw hr0)⟩
     · rename_i D' hr0
       obtain ⟨-, hBD, hds⟩ := hm
       cases h with
@@ -269,45 +281,45 @@ theorem RunDesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} {names
         subst hrs
         obtain ⟨SΘ, hΘ₁, -⟩ := hΘm.telRel hd
         have hT := TelRel.eqSubst_iff_plain hd hΘ₁
-        refine ⟨fun hp H' hH' ts bs hts ϖ' => ?_, RunDesRel.of_obs hd hE hPE hQ₀ hQQ₀ hI hκ L ds
-          (hds (o d ps) (o d ps)) hrsN' (hG _) hv' hrec⟩
+        refine ⟨fun hp H' hH' ts bs hts ϖ' => ?_, RunDesRel.of_obs hd L ds
+          (hds (o d ps) (o d ps)) (hG _) hv' hrec⟩
         have htt := RunTelRel.fieldsRel hd ihm hRΘ (fun _ => rfl) _ _ hΘ₁ (fun _ => rfl) H'
           ts.terms bs hts
         have hτ := (hT ts ts).1 htt
         have hbs := RunsAsArgs.of_runTelRel_plain hRΘ _ hgr ts hτ bs hts
-        obtain ⟨w, H'', tr, hev, -, hw⟩ :=
+        obtain ⟨w, H'', tr, hev, -, -, hw⟩ :=
           hr d p q ς ps _ Θ B ψ .here _ hp hi H' hH' ts bs hτ hbs
             (fun D'' hD'' => by
               cases hr0.symm.trans hD''
-              exact hBD _ _ hτ) ϖ'
+              exact hBD _ _ hτ)
+            (fun νs' hνs' => nomatch hr0.symm.trans hνs') (fun _ _ _ => True)
+            (fun νs' hνs' => nomatch hr0.symm.trans hνs') ϖ'
         exact ⟨w, H'', tr, hev, (hR ts H' bs hts H'' _ w).2 (hw D' hr0)⟩
     · rename_i νs hr0
       obtain ⟨hκ₁, hBn, hds⟩ := hm
-      have hνs : Nest.All (· ∈ names) (.inst νs) := hr0 ▸ hrsN 0
-      have hnd : ∀ D', rs 0 ≠ .direct D' := fun D' h => nomatch hr0.symm.trans h
       cases h with
       | cons _ _ _ _ _ _ _ _ _ _ _ hrs | recursive _ hrs => simp [hr0, Nest.map] at hrs
       | nested hi hrs hRΘ R hR G hG =>
         obtain ⟨SΘ, hΘ₁, -⟩ := hΘm.telRel hd
         have hT := TelRel.eqSubst_iff_plain hd hΘ₁
-        refine ⟨fun hp H' hH' ts bs hts ϖ' => ?_, RunDesRel.of_obs hd hE hPE hQ₀ hQQ₀ hI hκ L ds
-          (hds (o d ps) (o d ps)) hrsN' (hG _) hv' hrec⟩
+        refine ⟨fun hp H' hH' ts bs hts ϖ' => ?_, RunDesRel.of_obs hd L ds
+          (hds (o d ps) (o d ps)) (hG _) hv' hrec⟩
         have htt := RunTelRel.fieldsRel hd ihm hRΘ (fun _ => rfl) _ _ hΘ₁ (fun _ => rfl) H'
           ts.terms bs hts
         have hτ := (hT ts ts).1 htt
         have hbs := RunsAsArgs.of_runTelRel_plain hRΘ _ hgr ts hτ bs hts
-        obtain ⟨w, H'', tr, hev, hw, -⟩ :=
-          hr d p q ς ps _ Θ B ψ .here _ hp hi H' hH' ts bs hτ hbs
-            (fun D'' hD'' => nomatch hr0.symm.trans hD'') ϖ'
-        have hA := ((hBn _ _ hτ).2.2.2 hI')
-        obtain ⟨R₀, hR₀, -⟩ := (hBn _ _ hτ).2.1 hκ P Q₀ _ hQ₀
-        have hw₀ := (RunNestRel.runsAs_of_agree hd hνs hE hQ₀ ((hBn _ _ hτ).2.1 hκ P)
-          ⟨_, hκ ▸ hκ₁.1, hκ₁.2 Fin.elim0, hA.trans hA.symm⟩ hR₀ H'' _ w).2 (hw hnd)
         have hR0 := hR ts H' bs hts
         simp only [hr0] at hR0
-        exact ⟨w, H'', tr, hev, RunNestRel.mono hd (levelRel_run_mono_lt hd _)
-          (K := fun H₁ H₂ => H₁ = H₂) (fun e => e ▸ List.prefix_refl _) (fun _ => rfl) hR₀ _ _
-          hR0 (Nest.map_rel₃ (fun D B _ _ hK t a h => hK ▸ hQQ₀ D B _ t a h) _) _ _ rfl _ _ hw₀⟩
+        obtain ⟨w, H'', tr, hev, -, hw, -⟩ :=
+          hr d p q ς ps _ Θ B ψ .here _ hp hi H' hH' ts bs hτ hbs
+            (fun D'' hD'' => nomatch hr0.symm.trans hD'')
+            (fun νs' hνs' => by
+              cases hr0.symm.trans hνs'
+              exact (hBn _ _ hτ).2.2.1) _
+            (fun νs' hνs' => by
+              cases hr0.symm.trans hνs'
+              exact hR0) ϖ'
+        exact ⟨w, H'', tr, hev, hw νs hr0⟩
 
 /-- Reads the telescopes and the results that the clauses of the relation carry, where
 `RunDesRel.of_obs` reads the meaning of the destructors, as `DesRel.of_positions` does for the

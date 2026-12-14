@@ -305,6 +305,18 @@ theorem ResumedNestCases.erase_get {leaf : Nat → Resumption}
 
 end
 
+/-- The resumption of the case `i` of a map is the erasure of its resumed nesting, none when its
+grade has no use at run time. -/
+theorem ResumedNestCases.get_erase {leaf : Nat → Resumption} :
+    (ds : ResumedNestCases) → (i : Nat) →
+      (ds.erase leaf).get i = (ds.get i).map fun x =>
+        (x.1.run, if x.1.run = .zero then .none else x.2.erase leaf)
+  | .nil, _ => rfl
+  | .other _, 0 => rfl
+  | .other ds, i + 1 => ResumedNestCases.get_erase ds i
+  | .cons _ _ _, 0 => rfl
+  | .cons _ _ ds, i + 1 => ResumedNestCases.get_erase ds i
+
 /-- The resumption of a resumed nesting resumes no state only without position, when each position
 resumes one. -/
 theorem ResumedNest.erase_eq_none {leaf : Nat → Resumption} (h : ∀ j, leaf j ≠ .none) :

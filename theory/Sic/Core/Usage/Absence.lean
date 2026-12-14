@@ -262,7 +262,7 @@ theorem Usage.absent_in {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Sc
     · exact nomatch ho
   | .corec (decl := decl) (γ := γ₁) (δ := δ) (δs := δs) (r := r) (qs := qs) (ps := ps) h hqp hh
       hS₀ _ hss hgl _
-      hSs hgs hgu hδ _ _ _, hx, ho => by
+      hSs hgs hgu hδ _ _, hx, ho => by
     have hx' : r * γ₁ x + δ x ∈ S := by
       simpa [GradeVector.add, GradeVector.smul] using hx
     simp only [Term.erase, hd.position h hh, Option.bind_some, hS₀, Option.elim] at ho

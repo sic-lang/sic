@@ -78,7 +78,7 @@ where
         (fun i j T' con u hi hu' => usage hs (hu i j T' con u hi hu')) hg hχ hδm hr hprop
     | .obs h hqp hd ht hbs hm =>
       .obs ⟨List.mem_append_right pre h.1, h.2⟩ hqp hd (usage hs ht) (usageArgs hs hbs) hm
-    | .corec h hqp hh hS hSu hss hgl hSl hSs hgs hgu hδ hδr hδm hnr =>
+    | .corec h hqp hh hS hSu hss hgl hSl hSs hgs hgu hδ hδr hδm =>
       .corec ⟨List.mem_append_right pre h.1, h.2⟩ hqp hh hS
         (fun j n ps'' S' hS' => usageTelescope hs (hSu j n ps'' S' hS'))
         (usageArgs hs hss) hgl hSl hSs hgs
@@ -86,7 +86,7 @@ where
           usage hs (hgu i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hS' hd hg)) hδ
         (fun i j T' d p q ς ps₁ Ξ Θ B ψ hi hd => by
           rw [hs.resumedNestAt_append h.1 (h.2.2 ▸ TypeDeclaration.codata_name_mem_names h.2.1)]
-          exact hδr i j T' d p q ς ps₁ Ξ Θ B ψ hi hd) hδm hnr
+          exact hδr i j T' d p q ς ps₁ Ξ Θ B ψ hi hd) hδm
     | .equality hA ht hu => .equality (usage hs hA) (usage hs ht) (usage hs hu)
     | .reflProof hA ht => .reflProof (usage hs hA) (usage hs ht)
     | .transp hA ht₁ ht₂ hC ht hu =>
