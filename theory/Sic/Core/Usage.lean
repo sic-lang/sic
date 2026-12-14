@@ -1,6 +1,7 @@
 module
 
 public import Sic.Core.Results
+public import Sic.Core.Resumption
 
 /-!
 # Usage
@@ -189,11 +190,11 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
   destructor, with uses `δs i` counted `p` times.
   One of them runs at each observation, so that the corecursor uses the variables as a lower bound
   `δ` of these uses allows.
-  The observation resumes the position that the branch of a recursive destructor gives into the
-  corecursor, which uses the variables again, or gives the term already built, so that `δ` is also a
-  lower bound of the uses of the branch plus those of the corecursor, both counted `p` times, as the
-  eliminator of the natural numbers of ADE bounds its uses by those of its branch for the successor
-  plus its own uses again.
+  The observation resumes the positions of the result that the branch gives into the corecursor,
+  which uses the variables again at each of them, or gives the term already built, so that `δ` is
+  also a lower bound of the uses of the branch plus those of the corecursor times the factor of the
+  resumed nesting of the result, both counted `p` times, as the eliminator of the natural numbers of
+  ADE bounds its uses by those of its branch for the successor plus its own uses again.
   The bound `δ` lies in the image of the mode, `δ ≤ ⌜m⌝ · δ`, which the bounds by the branches do
   not give on a block without destructor, whose corecursor has no branch.
   Each branch uses the variable of an entry of the state as `⌜m'⌝ · r` times the grade of the entry
@@ -246,9 +247,9 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
         (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ → δ ≤ᶜ p ·ᶜ δs i)
       (hδr : ∀ i j T' d (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
         (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
-        (ψ : ResultOwnership Grade ps₁.length) (D' : Name), decl.codataCases[i]? = some (j, T', d) →
-        (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ → B.blockName decl.names = some D' →
-        δ ≤ᶜ (p ·ᶜ δs i) +ᶜ (p ·ᶜ δ))
+        (ψ : ResultOwnership Grade ps₁.length), decl.codataCases[i]? = some (j, T', d) →
+        (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ →
+        δ ≤ᶜ (p ·ᶜ δs i) +ᶜ ((p * (sig.resumedNestAt D qs ps i).factor) ·ᶜ δ))
       (hδm : δ ≤ᶜ m.grade ·ᶜ δ)
       (hnr : ∀ T' ∈ decl.codataTypes, ∀ {d : Name} {p q ς : Grade} {ps₁ : List Parameter}
         {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁} {B : Term decl.levels (Ξ.extend ps₁.length)}

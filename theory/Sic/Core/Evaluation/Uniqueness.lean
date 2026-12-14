@@ -47,6 +47,228 @@ open Sic.Grading Sic.Math
 The invariant holds of each judgment of the evaluation, with a frame for what the rest of the
 program still uses. -/
 
+/-- `reach_↻`: the resumption of the value of a branch keeps the references of the heap, when the
+frame of the branch holds the reach of the part `π · ν` of the scope `ν` of the closure, `π` bounded
+by the factor of the resumption and the scope read non-linearly unless `π` is `0`.
+A new value claims what the value of the branch claims, and through the scope only what the closure
+owns alone and reads, which a value owned alone never claims. -/
+theorem EvalResume.reach {Ω : Name → Multiplicity} {H H' : Heap} {n : Nat} {E : List Nat}
+    {Ps : TargetCorecBranches n} {o : Resumption} {c : Nat} {ψ : ResultOwnership Multiplicity c}
+    {w v : Nat} (h : EvalResume H n E Ps o ψ w v H') {g : Heap.Annotation} (hg : g.Valid Ω H)
+    {φ ν : MultiplicityVector n} (hφ : TargetCorecBranches.Ownership Ω φ Ps)
+    (hPs : TargetCorecBranches.Usage ν Ps) (ho : o.Wf) {π : Multiplicity} (hπ : π ≤ o.factor)
+    (hν : π ≠ .zero → ν ≤ᶜ 𝟘ᵛ) {Φ : Demand} (hΦ : Heap.EnvReach H g E (π ·ᶜ ν) Φ)
+    {U_w : Demand} (hw : Heap.ValueReach H g w U_w) {F : Demand}
+    (hF : ∀ b, H.length ≤ b → F b = .zero) :
+    ∃ g' U, Heap.Annotation.Extends H g g' ∧ g'.Valid Ω H' ∧ Heap.ValueReach H' g' v U ∧
+      (∀ b, b < H.length → Φ b = .zero → U_w b = .zero → U b = .zero) ∧
+      ((o ≠ .none → (∀ ks, o ≠ .nested ks) → ψ.constant.getD .omega = .one) →
+        (∀ (x : Fin n) (c b : Nat), E[(x : Nat)]? = some c → π * ν x ≠ .zero → φ x = .one →
+          Heap.Claims H g c b → False) →
+        (∀ b, Heap.Claims H g w b → F b + Φ b + U_w b ≠ .omega) →
+        ∀ b, Heap.Claims H' g' v b → F b + U b ≠ .omega) := by
+  have hgr := Heap.Annotation.Extends.refl H g
+  have hΦω : ∀ b, Φ b = .zero ∨ Φ b = .omega := hΦ.zero_or_omega fun x => by
+    by_cases hπ0 : π = .zero
+    · subst hπ0
+      exact (by decide : ∀ y : Multiplicity, .zero * y ≤ .zero) _
+    · exact (by decide : ∀ π y : Multiplicity, y ≤ .zero → π * y ≤ .zero) _ _ (hν hπ0 x)
+  have hleaf : o.factor = .one → π ·ᶜ ν = ν ∧ π ≠ .zero := fun h1 => by
+    have hπ0 : π ≠ .zero := fun h0 => by
+      rw [h0, h1] at hπ
+      exact (by decide : ¬ Multiplicity.zero ≤ .one) hπ
+    exact ⟨funext fun x => (by decide : ∀ π y : Multiplicity, π ≠ .zero → y ≤ .zero → π * y = y)
+      _ _ hπ0 (hν hπ0 x), hπ0⟩
+  cases h with
+  | none =>
+    refine ⟨g, U_w, hgr, hg, hw, fun _ _ _ h => h, fun _ _ hB b hb => ?_⟩
+    exact (by decide : ∀ f p u : Multiplicity, f + p + u ≠ .omega → f + u ≠ .omega) _ _ _
+      (hB b hb)
+  | done ho' hn hlw hπw hϱw =>
+    rename_i π₁ ϱ₁
+    obtain ⟨Xs, hXs, rfl, -⟩ := hw.ctor_inv hlw
+    obtain _ | ⟨hx, hXs⟩ := hXs
+    cases hXs
+    rename_i U_x
+    refine ⟨g, U_x, hgr, hg, hx, fun b _ _ hw0 => ?_, fun hψ1 _ hB b hb => ?_⟩
+    · have hw0 : Demand.unit w b + (π₁.references * U_x b + .zero) = .zero := hw0
+      exact (by decide : ∀ uw π x : Multiplicity, π ≠ .zero →
+        uw + (π.references * x + .zero) = .zero → x = .zero) _ _ _ hπw hw0
+    · rw [hψ1 ho' hn] at hϱw
+      have hϱ1 : ϱ₁ = .one := Multiplicity.eq_one_of_one_le _ hϱw
+      have h : F b + Φ b + (Demand.unit w b + (π₁.references * U_x b + .zero)) ≠ .omega :=
+        hB b (.ctor hlw (k := 0) rfl rfl hπw (by rw [hϱ1]; rfl) hb)
+      exact (by decide : ∀ f d uw π x : Multiplicity, π ≠ .zero →
+        (f + d) + (uw + (π.references * x + .zero)) ≠ .omega → f + x ≠ .omega)
+        _ _ _ _ _ hπw h
+  | next hlw hs =>
+    rename_i π₁ ϱ₁ πsn ϱsn k₀ x ss'
+    obtain ⟨hνν, hπ0⟩ := hleaf rfl
+    rw [hνν] at hΦ
+    obtain ⟨Xs, hXs, rfl, -⟩ := hw.ctor_inv hlw
+    obtain _ | ⟨hx, hXs⟩ := hXs
+    cases hXs
+    obtain ⟨Ss', Z, hSs', rfl⟩ := hs.reach hx
+    have hdec : Demand.unit w +ᶜ Demand.positions ([π₁].map Multiplicity.references)
+          [Demand.positions (πsn.map Multiplicity.references) Ss' +ᶜ Z] =
+        Demand.positions ((πsn.map (π₁ * ·)).map Multiplicity.references) Ss' +ᶜ
+          (Demand.unit w +ᶜ π₁.references ·ᶜ Z) := by
+      simp only [List.map_cons, List.map_nil, Demand.positions, Multiplicity.map_references_mul,
+        Demand.positions_map_mul, Demand.add_zero, Demand.smul_add]
+      ac_rfl
+    rw [hdec]
+    have hH₂₃ : H.Extends (H ++ [.corec n E Ps (πsn.map (π₁ * ·)) (ϱsn.map (ϱ₁ * ·)) ss']) :=
+      List.prefix_append _ _
+    have hgs := Heap.Annotation.set_extends H g n φ ν
+    have hE₃ : Heap.EnvReach (H ++ [.corec n E Ps (πsn.map (π₁ * ·)) (ϱsn.map (ϱ₁ * ·)) ss'])
+        (g.set H.length n φ ν) E ((g.set H.length n φ ν).usage H.length n) Φ := by
+      rw [(Heap.Annotation.set_self g H.length n _ _).2]
+      exact hΦ.mono hH₂₃ hgs
+    refine ⟨_, _, hgs, hg.concat_corec hφ hPs,
+      .corec List.getElem?_concat_length hE₃ (Heap.PositionsReach.of_forall₂
+        (hSs'.imp fun _ _ h => h.mono hH₂₃ hgs) (by simp [hs.length])),
+      fun b hb hΦ0 hw0 => ?_, fun _ hsc hB b hb => ?_⟩
+    · have hw0 : Demand.positions ((πsn.map (π₁ * ·)).map Multiplicity.references) Ss' b +
+          (Demand.unit w b + π₁.references * Z b) = .zero := hw0
+      show Demand.unit H.length b + (Φ b + _) = _
+      rw [hΦ0, Multiplicity.add_eq_zero_left _ _ hw0]
+      have : b ≠ H.length := Nat.ne_of_lt hb
+      simp [Demand.unit, this] <;> decide
+    · show F b + (Demand.unit H.length b + (Φ b +
+        Demand.positions ((πsn.map (π₁ * ·)).map Multiplicity.references) Ss' b)) ≠ _
+      by_cases hbℓ : b = H.length
+      · subst hbℓ
+        rw [hF _ (Nat.le_refl _), hΦ.eq_zero _ (Nat.le_refl _), Demand.positions_eq_zero _ _
+          (Heap.ValueReach.pointwise_eq_zero hSs' (Nat.le_refl _))]
+        simp [Demand.unit] <;> decide
+      · have hu0 : Demand.unit H.length b = .zero := by simp [Demand.unit, hbℓ]
+        rw [hu0]
+        cases hb with
+        | self => exact absurd rfl hbℓ
+        | ctor h' | cell h' | wrapped h' | resumedScope _ h' =>
+          cases (List.getElem?_concat_length (l := H)).symm.trans h'
+        | state h' hsj hπj hπ₀ hϱj hb' =>
+          cases (List.getElem?_concat_length (l := H)).symm.trans h'
+          rw [List.getElem?_map] at hπj hϱj
+          obtain ⟨π₃, hπ₃, rfl⟩ := Option.map_eq_some_iff.1 hπj
+          obtain ⟨ϱ₃, hϱ₃, hϱe⟩ := Option.map_eq_some_iff.1 hϱj
+          obtain ⟨rfl, rfl⟩ := Multiplicity.mul_eq_one _ _ hϱe
+          obtain ⟨S, -, hS⟩ := hSs'.getElem? hsj
+          have hclx := hs.claims hsj hπ₃
+            (Multiplicity.right_ne_zero_of_mul _ _ hπ₀) hϱ₃
+            (hb'.of_extends hH₂₃ hgs (.inl ⟨_, hS⟩))
+          have h : (F b + Φ b) +
+              (Demand.positions ((πsn.map (π₁ * ·)).map Multiplicity.references) Ss' b +
+                (Demand.unit w b + π₁.references * Z b)) ≠ .omega :=
+            hB b (.ctor hlw (k := 0) rfl rfl (Multiplicity.left_ne_zero_of_mul _ _ hπ₀) rfl hclx)
+          exact (by decide : ∀ f d p z : Multiplicity, (f + d) + (p + z) ≠ .omega →
+            f + (.zero + (d + p)) ≠ .omega) _ _ _ _ h
+        | scope x h' hcx hδx hφx hb' =>
+          cases (List.getElem?_concat_length (l := H)).symm.trans h'
+          rw [(Heap.Annotation.set_self g H.length n _ _).2] at hδx
+          rw [(Heap.Annotation.set_self g H.length n _ _).1] at hφx
+          exact (hsc x _ b hcx (Multiplicity.mul_ne_zero _ _ hπ0 hδx) hφx
+            (hb'.of_extends hH₂₃ hgs (.inr (hΦ.get x hcx)))).elim
+  | erased hlw =>
+    rename_i ϱ₁ k₀ x
+    obtain ⟨hνν, hπ0⟩ := hleaf rfl
+    rw [hνν] at hΦ
+    obtain ⟨Xs, hXs, -, -⟩ := hw.ctor_inv hlw
+    obtain _ | ⟨hx, hXs⟩ := hXs
+    have hH₂₃ : H.Extends (H ++ [.corec n E Ps (List.replicate k₀ .zero)
+        (List.replicate k₀ .zero) (List.replicate k₀ x)]) := List.prefix_append _ _
+    have hgs := Heap.Annotation.set_extends H g n φ ν
+    have hE₃ : Heap.EnvReach (H ++ [.corec n E Ps (List.replicate k₀ .zero)
+          (List.replicate k₀ .zero) (List.replicate k₀ x)])
+        (g.set H.length n φ ν) E ((g.set H.length n φ ν).usage H.length n) Φ := by
+      rw [(Heap.Annotation.set_self g H.length n _ _).2]
+      exact hΦ.mono hH₂₃ hgs
+    have hP0 : ∀ (D : Demand) b, Demand.positions ((List.replicate k₀ Multiplicity.zero).map
+        Multiplicity.references) (List.replicate k₀ D) b = .zero := fun D b => by
+      rw [List.map_replicate, show Multiplicity.zero.references = .zero from rfl,
+        Demand.positions_replicate_zero]
+      rfl
+    refine ⟨_, _, hgs, hg.concat_corec hφ hPs,
+      .corec List.getElem?_concat_length hE₃ (Heap.PositionsReach.of_forall₂
+        (List.Pointwise.replicate (hx.mono hH₂₃ hgs) k₀) (by simp)),
+      fun b hb hΦ0 _ => ?_, fun _ hsc _ b hb => ?_⟩
+    · show Demand.unit H.length b + (Φ b + _) = _
+      rw [hΦ0, hP0 _ b]
+      have : b ≠ H.length := Nat.ne_of_lt hb
+      simp [Demand.unit, this] <;> decide
+    · show F b + (Demand.unit H.length b + (Φ b + _)) ≠ _
+      rw [hP0 _ b]
+      by_cases hbℓ : b = H.length
+      · subst hbℓ
+        rw [hF _ (Nat.le_refl _), hΦ.eq_zero _ (Nat.le_refl _)]
+        simp [Demand.unit] <;> decide
+      · cases hb with
+        | self => exact absurd rfl hbℓ
+        | ctor h' | cell h' | wrapped h' | resumedScope _ h' =>
+          cases (List.getElem?_concat_length (l := H)).symm.trans h'
+        | state h' hsj hπj hπ₀ hϱj hb' =>
+          cases (List.getElem?_concat_length (l := H)).symm.trans h'
+          rw [List.getElem?_replicate] at hπj
+          split at hπj
+          · cases hπj
+            exact absurd rfl hπ₀
+          · cases hπj
+        | scope x' h' hcx hδx hφx hb' =>
+          cases (List.getElem?_concat_length (l := H)).symm.trans h'
+          rw [(Heap.Annotation.set_self g H.length n _ _).2] at hδx
+          rw [(Heap.Annotation.set_self g H.length n _ _).1] at hφx
+          exact (hsc x' _ b hcx (Multiplicity.mul_ne_zero _ _ hπ0 hδx) hφx
+            (hb'.of_extends hH₂₃ hgs (.inr (hΦ.get x' hcx)))).elim
+  | nested =>
+    rename_i ks'
+    have hH₂₃ : H.Extends (H ++ [.resumed n E Ps ks' w]) := List.prefix_append _ _
+    have hgs := Heap.Annotation.set_extends H g n φ ν
+    have hfν : (Resumption.nested ks').factor ·ᶜ ν =
+        (Resumption.nested ks').factor ·ᶜ (π ·ᶜ ν) := funext fun x =>
+      (by decide : ∀ π f y : Multiplicity, π ≤ f → (π ≠ .zero → y ≤ .zero) →
+        f * y = f * (π * y)) _ _ _ hπ (fun h0 => hν h0 x)
+    have hE₃ : Heap.EnvReach (H ++ [.resumed n E Ps ks' w]) (g.set H.length n φ ν) E
+        ((Resumption.nested ks').factor ·ᶜ (g.set H.length n φ ν).usage H.length n)
+        ((Resumption.nested ks').factor ·ᶜ Φ) := by
+      rw [(Heap.Annotation.set_self g H.length n _ _).2, hfν]
+      exact (hΦ.toEnvSum.smul _).toEnvReach.mono hH₂₃ hgs
+    have hW : (Resumption.nested ks').factor ≠ .zero → ν ≤ᶜ 𝟘ᵛ := fun hf =>
+      hν fun h0 => hf ((by decide : ∀ f : Multiplicity, .zero ≤ f → f = .zero) _ (h0 ▸ hπ))
+    refine ⟨_, _, hgs, hg.concat_resumed hφ ⟨hPs, ho, hW⟩,
+      .resumed List.getElem?_concat_length hE₃ (hw.mono hH₂₃ hgs),
+      fun b hb hΦ0 hw0 => ?_, fun _ hsc hB b hb => ?_⟩
+    · have : b ≠ H.length := Nat.ne_of_lt hb
+      show Demand.unit H.length b + ((Resumption.nested ks').factor * Φ b + U_w b) = _
+      rw [hΦ0, hw0, show Demand.unit H.length b = .zero by simp [Demand.unit, this]]
+      exact (by decide : ∀ f : Multiplicity, Multiplicity.zero + (f * .zero + .zero) = .zero) _
+    · show F b + (Demand.unit H.length b + ((Resumption.nested ks').factor * Φ b + U_w b)) ≠ _
+      by_cases hbℓ : b = H.length
+      · subst hbℓ
+        rw [hF _ (Nat.le_refl _), hΦ.eq_zero _ (Nat.le_refl _), hw.eq_zero _ (Nat.le_refl _),
+          show Demand.unit H.length H.length = .one by simp [Demand.unit]]
+        exact (by decide : ∀ f : Multiplicity,
+          Multiplicity.zero + (.one + (f * .zero + .zero)) ≠ .omega) _
+      · have hu0 : Demand.unit H.length b = .zero := by simp [Demand.unit, hbℓ]
+        rw [hu0]
+        cases hb with
+        | self => exact absurd rfl hbℓ
+        | ctor h' | state h' | scope _ h' | cell h' =>
+          cases (List.getElem?_concat_length (l := H)).symm.trans h'
+        | wrapped h' hb' =>
+          cases (List.getElem?_concat_length (l := H)).symm.trans h'
+          have h := hB b (hb'.of_extends hH₂₃ hgs (.inl ⟨_, hw⟩))
+          rcases hΦω b with h0 | h0 <;> rw [h0] at h ⊢
+          · exact (by decide : ∀ f p u : Multiplicity, f + .zero + u ≠ .omega →
+              f + (.zero + (p * .zero + u)) ≠ .omega) _ _ _ h
+          · exact absurd h ((by decide : ∀ f u : Multiplicity, ¬ f + .omega + u ≠ .omega) _ _)
+        | resumedScope x h' hcx hδx hφx hb' =>
+          cases (List.getElem?_concat_length (l := H)).symm.trans h'
+          rw [(Heap.Annotation.set_self g H.length n _ _).2] at hδx
+          rw [(Heap.Annotation.set_self g H.length n _ _).1] at hφx
+          exact (hsc x _ b hcx ((by decide : ∀ π f y : Multiplicity, π ≤ f → f * y ≠ .zero →
+            π * y ≠ .zero) _ _ _ hπ hδx) hφx
+            (hb'.of_extends hH₂₃ hgs (.inr (hΦ.get x hcx)))).elim
+
 mutual
 
 /-- `reach_⇓`: a run keeps the references of the heap.
@@ -92,7 +314,8 @@ theorem Eval.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ownership
       (fun b ⟨x, _⟩ => x.elim0)
     exact ⟨g', U, hgg, hg', hU, fun b hb _ => hA b hb rfl, hB⟩
   | .erased => by
-    refine ⟨g, Demand.unit H.length, .refl _ _, hg.concat (fun _ _ _ _ _ _ h => nomatch h),
+    refine ⟨g, Demand.unit H.length, .refl _ _,
+      hg.concat (fun _ _ _ _ _ _ h => nomatch h) (fun _ _ _ _ _ h => nomatch h),
       .erased List.getElem?_concat_length, fun b hb _ => ?_, fun _ b hb => ?_⟩
     · simp [Demand.unit, Nat.ne_of_lt hb]
     · obtain rfl := hb.erased_inv List.getElem?_concat_length
@@ -109,7 +332,7 @@ theorem Eval.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ownership
     have hℓ : ∀ b, H₂.length ≤ b →
         Demand.positions (Ms.multiplicities.map Multiplicity.references) Us b = .zero :=
       fun b hb => Demand.positions_eq_zero _ _ (Heap.ValueReach.pointwise_eq_zero hUs hb)
-    refine ⟨g', _, hgg, hg'.concat (fun _ _ _ _ _ _ h => nomatch h),
+    refine ⟨g', _, hgg, hg'.concat (fun _ _ _ _ _ _ h => nomatch h) (fun _ _ _ _ _ h => nomatch h),
       .ctor List.getElem?_concat_length
         (Heap.PositionsReach.of_forall₂ hUs' hs.length), fun b hb hb0 => ?_, fun _ b hb => ?_⟩
     · show Demand.unit _ b + _ = _
@@ -125,7 +348,7 @@ theorem Eval.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ownership
         rw [hu]
         cases hb with
         | self => exact absurd rfl hbℓ
-        | state h' | scope _ h' | cell h' =>
+        | state h' | scope _ h' | cell h' | wrapped h' | resumedScope _ h' =>
           cases (List.getElem?_concat_length (l := H₂)).symm.trans h'
         | ctor h' ha hπ hπ₀ hϱ hb' =>
           cases (List.getElem?_concat_length (l := H₂)).symm.trans h'
@@ -299,7 +522,7 @@ theorem Eval.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ownership
         rw [hu]
         cases hb with
         | self => exact absurd rfl hbℓ
-        | ctor h' | cell h' =>
+        | ctor h' | cell h' | wrapped h' | resumedScope _ h' =>
           cases (List.getElem?_concat_length (l := H₂)).symm.trans h'
         | state h' ha hπ hπ₀ hϱ hb' =>
           cases (List.getElem?_concat_length (l := H₂)).symm.trans h'
@@ -791,7 +1014,9 @@ theorem EvalResults.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ow
     have hu : ∀ b, b < H.length → Demand.unit H.length b = .zero := fun b hb => by
       simp [Demand.unit, Nat.ne_of_lt hb]
     obtain ⟨g₂, Vs, hg₁₂, hg₂, hVs, hA, hB⟩ := EvalResults.reach hΩ hP hs hNs hχ hθ hθϱ hθz
-      (fun j => hks (j + 1)) (hg.concat (fun _ _ _ _ _ _ h => nomatch h)) (hE.mono hH₁ hgr)
+      (fun j => hks (j + 1))
+      (hg.concat (fun _ _ _ _ _ _ h => nomatch h) (fun _ _ _ _ _ h => nomatch h))
+      (hE.mono hH₁ hgr)
       (has.imp fun _ _ h => h.mono hH₁ hgr) (F := F +ᶜ π ·ᶜ Demand.unit H.length)
       (fun b hb => by
         have hb' : H.length < b := by
@@ -985,7 +1210,8 @@ theorem EvalResults.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Ow
       rw [hu b hb]
       cases U_l b <;> rfl
     obtain ⟨g₂, V, hg₁₂, hg₂, hV, hA₁, hB₁⟩ := Eval.reach hΩ hP hev nested_owns_field
-      (Target.Usage.nested hχ hfits) (hg.concat (fun _ _ _ _ _ _ h => nomatch h)) hEn
+      (Target.Usage.nested hχ hfits)
+      (hg.concat (fun _ _ _ _ _ _ h => nomatch h) (fun _ _ _ _ _ h => nomatch h)) hEn
       (F := F +ᶜ Demand.need ρ Us U_χ ks')
       (fun b hb => by
         show F b + Demand.need ρ Us U_χ ks' b = _
@@ -1156,43 +1382,41 @@ theorem EvalObs.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
       cases hψ
       exact hu
     obtain ⟨U_δc, Ss, hEc, hSs, rfl, hl₁⟩ := ha.corec_inv hlook
-    obtain ⟨hval₁, hval₂⟩ := hg _ _ _ _ _ _ _ hlook
+    obtain ⟨hval₁, hval₂⟩ := hg.1 _ _ _ _ _ _ _ hlook
     obtain ⟨hown, hψc⟩ := hval₁.get _ hPi
-    obtain ⟨δi, hNu, hδ, hres⟩ := hval₂.get _ hPi
+    obtain ⟨δi, hNu, hδ, hres, hwf⟩ := hval₂.get _ hPi
     have hosF := List.ofFn_getFin os (hol.trans hlc)
     have hreq : ∀ l, ϱb' l ≤ os.getFin (hol.trans hlc) l := fun l => by
       obtain ⟨ϱ₂, hϱ₂', hle⟩ := hϱ₂ l
       obtain ⟨o, ho, hle'⟩ := hos l ϱ₂ hϱ₂'
       obtain ⟨hlt, rfl⟩ := List.getElem?_eq_some_iff.1 ho
       exact Multiplicity.le_trans' _ _ _ hle hle'
-    obtain ⟨vN, Φ, hvN, hΦ⟩ : ∃ (vN : Multiplicity) (Φ : Demand),
-        (k = .none ∧ vN = u ∨ k ≠ .none ∧ vN = .one) ∧
-        (k = .none ∧ Φ = 𝟘ᵛ ∨ k ≠ .none ∧ Φ = U_δc) := by
+    obtain ⟨vN, hvN⟩ : ∃ vN : Multiplicity, k = .none ∧ vN = u ∨ k ≠ .none ∧ vN = .one := by
       cases k with
-      | none => exact ⟨u, 𝟘ᵛ, .inl ⟨rfl, rfl⟩, .inl ⟨rfl, rfl⟩⟩
-      | unpack m => exact ⟨.one, U_δc, .inr ⟨nofun, rfl⟩, .inr ⟨nofun, rfl⟩⟩
-      | erased m => exact ⟨.one, U_δc, .inr ⟨nofun, rfl⟩, .inr ⟨nofun, rfl⟩⟩
+      | none => exact ⟨u, .inl ⟨rfl, rfl⟩⟩
+      | _ => exact ⟨.one, .inr ⟨nofun, rfl⟩⟩
     have hN_own := hown (os.getFin (hol.trans hlc)) vN hreq (by
       rcases hvN with ⟨hk, rfl⟩ | ⟨hk, rfl⟩
       · exact .inl ⟨hk, by rw [hosF]; exact hu'⟩
       · exact .inr ⟨hk, rfl⟩)
     obtain ⟨U_δi, hle_i, hEi⟩ := hEc.toEnvSum.le hδ
-    have hle_r : k ≠ .none → ∀ b, U_δc b ≤ U_δi b + U_δc b := fun hk => by
-      obtain ⟨U'', hU'', hE''⟩ := hEc.toEnvSum.le (hres hk)
-      obtain ⟨X₁, X₂, rfl, hX₁, hX₂⟩ := hE''.split
-      rw [hX₁.toEnvReach.det hEi.toEnvReach, hX₂.toEnvReach.det hEc] at hU''
-      exact hU''
+    have hν : k.factor ≠ .zero → g.usage a n ≤ᶜ 𝟘ᵛ := fun hf x =>
+      (by decide : ∀ f d e : Multiplicity, f ≠ .zero → d ≤ e → d ≤ e + f * d → d ≤ .zero) _ _ _
+        hf (hδ x) (hres x)
+    obtain ⟨Φ, hΦE, hΦ⟩ : ∃ Φ, Heap.EnvReach H g Ec (k.factor ·ᶜ g.usage a n) Φ ∧
+        Φ = k.factor ·ᶜ U_δc := ⟨_, (hEc.toEnvSum.smul _).toEnvReach, rfl⟩
     have hΦ0 : ∀ b, U_δc b = .zero → Φ b = .zero := fun b hb => by
-      rcases hΦ with ⟨-, rfl⟩ | ⟨-, rfl⟩
-      · rfl
-      · exact hb
+      rw [hΦ]
+      show k.factor * U_δc b = _
+      rw [hb]
+      exact (by decide : ∀ f : Multiplicity, f * .zero = .zero) _
     have ho₁ : ς' = .one → o₁ = .one := fun h1 => (by decide : ∀ x y z : Multiplicity,
       x = .one → x ≤ y → y ≤ z → z = .one) _ _ _ h1 hς' hς
     have owned_scope_not_resumed : ∀ (x : Fin n) (cx b : Nat), Ec[(x : Nat)]? = some cx →
         g.usage a n x ≠ .zero → g.ownership a n x = .one → Heap.Claims H g cx b → o₁ = .one →
         F b = .zero ∧ U_δc b ≠ .zero ∧ U_δc b ≠ .omega ∧
         Demand.positions (πs₁.map Multiplicity.references) Ss b = .zero ∧
-        Demand.positions (πs.map Multiplicity.references) Us b = .zero ∧ k = .none :=
+        Demand.positions (πs.map Multiplicity.references) Us b = .zero ∧ k.factor = .zero :=
       fun x cx b hcx hδx hφx hclx ho => by
         have h : F b + ((Demand.unit a b + (U_δc b +
             Demand.positions (πs₁.map Multiplicity.references) Ss b)) +
@@ -1203,11 +1427,10 @@ theorem EvalObs.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
         obtain ⟨hf, hdω, hp, hq⟩ := (by decide : ∀ f u d p q : Multiplicity,
           f + ((u + (d + p)) + q) ≠ .omega → d ≠ .zero →
           f = .zero ∧ d ≠ .omega ∧ p = .zero ∧ q = .zero) _ _ _ _ _ h hdc
-        refine ⟨hf, hdc, hdω, hp, hq, ?_⟩
-        rcases hΦ with ⟨hk, -⟩ | ⟨hk, -⟩
-        · exact hk
-        · exact absurd (hle_r hk b) ((by decide : ∀ d di : Multiplicity, d ≠ .zero →
-            d ≠ .omega → d ≤ di → ¬ d ≤ di + d) _ _ hdc hdω (hle_i b))
+        refine ⟨hf, hdc, hdω, hp, hq, (Decidable.em (k.factor = .zero)).elim id fun hk => ?_⟩
+        rcases hEc.zero_or_omega (hν hk) b with h0 | h0
+        · exact absurd h0 hdc
+        · exact absurd h0 hdω
     have hH' : H.Extends (H.bind ((List.ofFn πb ++ List.ofFn πb').map (ϖ * ·)) (ss ++ bs)) :=
       List.prefix_append _ _
     have hgr := Heap.Annotation.Extends.refl H g
@@ -1363,9 +1586,10 @@ theorem EvalObs.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
           obtain ⟨hf, hd0, hdω, hp, hq, hk⟩ :=
             owned_scope_not_resumed x cx b hcx hδcx hφ1 hclx (ho₁ hς1)
           have hΦb : Φ b = .zero := by
-            rcases hΦ with ⟨-, rfl⟩ | ⟨hk', -⟩
-            · rfl
-            · exact absurd hk hk'
+            rw [hΦ]
+            show k.factor * U_δc b = _
+            rw [hk]
+            exact (by decide : ∀ u : Multiplicity, .zero * u = .zero) _
           rw [hf, hΦb, hC0 b (hEc.lt hd0), hS0 b hp, hU0 b hq]
           exact (by decide : ∀ d di : Multiplicity, d ≠ .zero → d ≠ .omega → d ≤ di →
             (.zero + .zero) + (di + .zero + (.zero + .zero)) ≠ .omega) _ _ hd0 hdω (hle_i b))
@@ -1375,178 +1599,73 @@ theorem EvalObs.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
         Demand.positions (πs₁.map Multiplicity.references) Ss b)) +
         Demand.positions (πs.map Multiplicity.references) Us b = .zero → U_w b = .zero :=
       fun b hb h0 => hA_N b (Nat.lt_of_lt_of_le hb hH'.length_le) (branch_uses_zero b hb h0)
-    cases hr with
-    | none =>
-      refine ⟨g₂, U_w, hgH, hg₂, hUw, hwzero, fun ho b hb => ?_⟩
-      rcases hvN with ⟨-, rfl⟩ | ⟨hk, -⟩
-      · rcases hΦ with ⟨-, rfl⟩ | ⟨hk, -⟩
-        · have h : (F b + Multiplicity.zero) + U_w b ≠ .omega := hB_N
-            (Multiplicity.mul_eq_one _ _ ho).2 b hb
-          exact (by decide : ∀ f x : Multiplicity, f + .zero + x ≠ .omega → f + x ≠ .omega)
-            _ _ h
-        · exact absurd rfl hk
-      · exact absurd rfl hk
-    | next hlw hs =>
-      rename_i π ϱ πsn ϱsn k₀ x ss'
-      have hk : Resumption.unpack k₀ ≠ .none := nofun
-      obtain ⟨Xs, hXs, rfl, -⟩ := hUw.ctor_inv hlw
-      obtain _ | ⟨hx, hXs⟩ := hXs
-      cases hXs
-      obtain ⟨Ss', Z, hSs', rfl⟩ := hs.reach hx
-      have hdec : Demand.unit w +ᶜ Demand.positions ([π].map Multiplicity.references)
-            [Demand.positions (πsn.map Multiplicity.references) Ss' +ᶜ Z] =
-          Demand.positions ((πsn.map (π * ·)).map Multiplicity.references) Ss' +ᶜ
-            (Demand.unit w +ᶜ π.references ·ᶜ Z) := by
-        simp only [List.map_cons, List.map_nil, Demand.positions, Multiplicity.map_references_mul,
-          Demand.positions_map_mul, Demand.add_zero, Demand.smul_add]
-        ac_rfl
-      rw [hdec] at hUw hwzero hB_N
-      have hH₂₃ : H₂.Extends (H₂ ++ [.corec n Ec Ps (πsn.map (π * ·)) (ϱsn.map (ϱ * ·)) ss']) :=
-        List.prefix_append _ _
-      have hgs := Heap.Annotation.set_extends H₂ g₂ n (g.ownership a n) (g.usage a n)
-      have hg₃ := hgH.trans hH₁₂ hgs
-      have hEc₃ : Heap.EnvReach (H₂ ++ [.corec n Ec Ps (πsn.map (π * ·)) (ϱsn.map (ϱ * ·)) ss'])
-          (g₂.set H₂.length n (g.ownership a n) (g.usage a n)) Ec
-          ((g₂.set H₂.length n (g.ownership a n) (g.usage a n)).usage H₂.length n) U_δc := by
-        rw [(Heap.Annotation.set_self g₂ H₂.length n _ _).2]
-        exact hEc.mono (hH₁₂.trans hH₂₃) hg₃
+    obtain ⟨g₃, U, hg₂₃, hg₃, hU, hA, hB⟩ := hr.reach hg₂ hval₁ hval₂ hwf
+      (Multiplicity.le_refl' _) hν (hΦE.mono hH₁₂ hgH) hUw (F := F)
+      (fun b hb => hF b (Nat.le_trans hH₁₂.length_le hb))
+    refine ⟨g₃, U, hgH.trans hH₁₂ hg₂₃, hg₃, hU, fun b hb h0 => ?_, fun ho b hb => ?_⟩
+    · have hd := (by decide : ∀ u d p q : Multiplicity, (u + (d + p)) + q = .zero →
+        d = .zero) _ _ _ _ h0
+      exact hA b (Nat.lt_of_lt_of_le hb hH₁₂.length_le) (hΦ0 b hd) (hwzero b hb h0)
+    · have ho1 := (Multiplicity.mul_eq_one _ _ ho).1
       have hvk : vN = .one := by
-        rcases hvN with ⟨hk', -⟩ | ⟨-, rfl⟩
-        · exact absurd hk' hk
+        rcases hvN with ⟨-, rfl⟩ | ⟨-, rfl⟩
+        · exact (Multiplicity.mul_eq_one _ _ ho).2
         · rfl
-      have hΦk : Φ = U_δc := by
-        rcases hΦ with ⟨hk', -⟩ | ⟨-, rfl⟩
-        · exact absurd hk' hk
-        · rfl
-      rw [hΦk] at hB_N
-      refine ⟨_, _, hg₃, hg₂.concat_corec hval₁ hval₂,
-        .corec List.getElem?_concat_length hEc₃ (Heap.PositionsReach.of_forall₂
-          (hSs'.imp fun _ _ h => h.mono hH₂₃ hgs) (by simp [hs.length])),
-        fun b hb h0 => ?_, fun ho b hb => ?_⟩
-      · have hw0 : Demand.positions ((πsn.map (π * ·)).map Multiplicity.references) Ss' b +
-            (Demand.unit w b + π.references * Z b) = .zero := hwzero b hb h0
-        have hd := (by decide : ∀ u d p q : Multiplicity, (u + (d + p)) + q = .zero →
-          d = .zero) _ _ _ _ h0
-        show Demand.unit H₂.length b + (U_δc b + _) = _
-        rw [hd, Multiplicity.add_eq_zero_left _ _ hw0]
-        have : b ≠ H₂.length := Nat.ne_of_lt (Nat.lt_of_lt_of_le hb hH₁₂.length_le)
-        simp [Demand.unit, this] <;> decide
-      · have ho1 := (Multiplicity.mul_eq_one _ _ ho).1
-        show F b + (Demand.unit H₂.length b + (U_δc b +
-          Demand.positions ((πsn.map (π * ·)).map Multiplicity.references) Ss' b)) ≠ _
-        by_cases hbℓ : b = H₂.length
-        · subst hbℓ
-          rw [hF _ hH₁₂.length_le, hEc.eq_zero _ hH₁₂.length_le, Demand.positions_eq_zero _ _
-            (Heap.ValueReach.pointwise_eq_zero hSs' (Nat.le_refl _))]
-          simp [Demand.unit] <;> decide
-        · have hu0 : Demand.unit H₂.length b = .zero := by simp [Demand.unit, hbℓ]
-          rw [hu0]
-          cases hb with
-          | self => exact absurd rfl hbℓ
-          | ctor h' | cell h' => cases (List.getElem?_concat_length (l := H₂)).symm.trans h'
-          | state h' hsj hπj hπ₀ hϱj hb' =>
-            cases (List.getElem?_concat_length (l := H₂)).symm.trans h'
-            rw [List.getElem?_map] at hπj hϱj
-            obtain ⟨π₃, hπ₃, rfl⟩ := Option.map_eq_some_iff.1 hπj
-            obtain ⟨ϱ₃, hϱ₃, hϱe⟩ := Option.map_eq_some_iff.1 hϱj
-            obtain ⟨rfl, rfl⟩ := Multiplicity.mul_eq_one _ _ hϱe
-            obtain ⟨S, -, hS⟩ := hSs'.getElem? hsj
-            have hclx := hs.claims hsj hπ₃
-              (Multiplicity.right_ne_zero_of_mul _ _ hπ₀) hϱ₃
-              (hb'.of_extends hH₂₃ hgs (.inl ⟨_, hS⟩))
-            have h : (F b + U_δc b) +
-                (Demand.positions ((πsn.map (π * ·)).map Multiplicity.references) Ss' b +
-                  (Demand.unit w b + π.references * Z b)) ≠ .omega :=
-              hB_N hvk b (.ctor hlw (k := 0) rfl rfl
-                (Multiplicity.left_ne_zero_of_mul _ _ hπ₀) rfl hclx)
-            exact (by decide : ∀ f d p z : Multiplicity, (f + d) + (p + z) ≠ .omega →
-              f + (.zero + (d + p)) ≠ .omega) _ _ _ _ h
-          | scope x h' hcx hδx hφx hb' =>
-            cases (List.getElem?_concat_length (l := H₂)).symm.trans h'
-            rw [(Heap.Annotation.set_self g₂ H₂.length n _ _).2] at hδx
-            rw [(Heap.Annotation.set_self g₂ H₂.length n _ _).1] at hφx
-            obtain ⟨-, -, -, -, -, hk'⟩ := owned_scope_not_resumed x _ b hcx hδx hφx
-              (hb'.of_extends (hH₁₂.trans hH₂₃) hg₃ (.inr (hEc.get x hcx))) ho1
-            exact absurd hk' hk
-    | erased hlw =>
-      rename_i ϱ k₀ x
-      have hk : Resumption.erased k₀ ≠ .none := nofun
-      obtain ⟨Xs, hXs, -, -⟩ := hUw.ctor_inv hlw
-      obtain _ | ⟨hx, hXs⟩ := hXs
-      have hH₂₃ : H₂.Extends (H₂ ++ [.corec n Ec Ps (List.replicate k₀ .zero)
-          (List.replicate k₀ .zero) (List.replicate k₀ x)]) := List.prefix_append _ _
-      have hgs := Heap.Annotation.set_extends H₂ g₂ n (g.ownership a n) (g.usage a n)
-      have hg₃ := hgH.trans hH₁₂ hgs
-      have hEc₃ : Heap.EnvReach (H₂ ++ [.corec n Ec Ps (List.replicate k₀ .zero)
-            (List.replicate k₀ .zero) (List.replicate k₀ x)])
-          (g₂.set H₂.length n (g.ownership a n) (g.usage a n)) Ec
-          ((g₂.set H₂.length n (g.ownership a n) (g.usage a n)).usage H₂.length n) U_δc := by
-        rw [(Heap.Annotation.set_self g₂ H₂.length n _ _).2]
-        exact hEc.mono (hH₁₂.trans hH₂₃) hg₃
-      have hP0 : ∀ (D : Demand) b, Demand.positions ((List.replicate k₀ Multiplicity.zero).map
-          Multiplicity.references) (List.replicate k₀ D) b = .zero := fun D b => by
-        rw [List.map_replicate, show Multiplicity.zero.references = .zero from rfl,
-          Demand.positions_replicate_zero]
-        rfl
-      refine ⟨_, _, hg₃, hg₂.concat_corec hval₁ hval₂,
-        .corec List.getElem?_concat_length hEc₃ (Heap.PositionsReach.of_forall₂
-          (List.Pointwise.replicate (hx.mono hH₂₃ hgs) k₀) (by simp)),
-        fun b hb h0 => ?_, fun ho b hb => ?_⟩
-      · have hd := (by decide : ∀ u d p q : Multiplicity, (u + (d + p)) + q = .zero →
-          d = .zero) _ _ _ _ h0
-        show Demand.unit H₂.length b + (U_δc b + _) = _
-        rw [hd, hP0 _ b]
-        have : b ≠ H₂.length := Nat.ne_of_lt (Nat.lt_of_lt_of_le hb hH₁₂.length_le)
-        simp [Demand.unit, this] <;> decide
-      · have ho1 := (Multiplicity.mul_eq_one _ _ ho).1
-        show F b + (Demand.unit H₂.length b + (U_δc b + _)) ≠ _
-        rw [hP0 _ b]
-        by_cases hbℓ : b = H₂.length
-        · subst hbℓ
-          rw [hF _ hH₁₂.length_le, hEc.eq_zero _ hH₁₂.length_le]
-          simp [Demand.unit] <;> decide
-        · cases hb with
-          | self => exact absurd rfl hbℓ
-          | ctor h' | cell h' => cases (List.getElem?_concat_length (l := H₂)).symm.trans h'
-          | state h' hsj hπj hπ₀ hϱj hb' =>
-            cases (List.getElem?_concat_length (l := H₂)).symm.trans h'
-            rw [List.getElem?_replicate] at hπj
-            split at hπj
-            · cases hπj
-              exact absurd rfl hπ₀
-            · cases hπj
-          | scope x' h' hcx hδx hφx hb' =>
-            cases (List.getElem?_concat_length (l := H₂)).symm.trans h'
-            rw [(Heap.Annotation.set_self g₂ H₂.length n _ _).2] at hδx
-            rw [(Heap.Annotation.set_self g₂ H₂.length n _ _).1] at hφx
-            obtain ⟨-, -, -, -, -, hk'⟩ := owned_scope_not_resumed x' _ b hcx hδx hφx
-              (hb'.of_extends (hH₁₂.trans hH₂₃) hg₃ (.inr (hEc.get x' hcx))) ho1
-            exact absurd hk' hk
-    | done hk hlw hπw hϱw =>
-      rename_i π ϱ
-      obtain ⟨Xs, hXs, rfl, -⟩ := hUw.ctor_inv hlw
-      obtain _ | ⟨hx, hXs⟩ := hXs
-      cases hXs
-      rename_i U_x
-      refine ⟨g₂, U_x, hgH, hg₂, hx, fun b hb h0 => ?_, fun ho b hb => ?_⟩
-      · have hw0 : Demand.unit w b + (π.references * U_x b + .zero) = .zero := hwzero b hb h0
-        exact (by decide : ∀ uw π x : Multiplicity, π ≠ .zero →
-          uw + (π.references * x + .zero) = .zero → x = .zero) _ _ _ hπw hw0
-      · have hu1 := (Multiplicity.mul_eq_one _ _ ho).2
-        obtain ⟨χ, hψχ⟩ := hψc hk
-        rw [hψχ] at hu' hϱw
-        rw [ResultOwnership.value_const] at hu'
+      refine hB (fun hk hn => ?_) (fun x cx b' hcx hfx hφx hcl => ?_)
+        (fun b' hb' => hB_N hvk b' hb') b hb
+      · obtain ⟨χ, hψχ⟩ := hψc hk hn
+        rw [hψχ, ResultOwnership.value_const] at hu'
         cases hu'
-        have hϱ1 : ϱ = .one := Multiplicity.eq_one_of_one_le _ (hu1 ▸ hϱw)
-        have hvk : vN = .one := by
-          rcases hvN with ⟨hk', -⟩ | ⟨-, rfl⟩
-          · exact absurd hk' hk
-          · rfl
-        have h : (F b + Φ b) + (Demand.unit w b + (π.references * U_x b + .zero)) ≠ .omega :=
-          hB_N hvk b (.ctor hlw (k := 0) rfl rfl hπw (by rw [hϱ1]; rfl) hb)
-        exact (by decide : ∀ f d uw π x : Multiplicity, π ≠ .zero →
-          (f + d) + (uw + (π.references * x + .zero)) ≠ .omega → f + x ≠ .omega)
-          _ _ _ _ _ hπw h
+        rw [hψχ]
+        exact (Multiplicity.mul_eq_one _ _ ho).2
+      · obtain ⟨-, -, -, -, -, hk0⟩ := owned_scope_not_resumed x cx b' hcx
+          (Multiplicity.right_ne_zero_of_mul _ _ hfx) hφx
+          (hcl.of_extends hH₁₂ hgH (.inr (hEc.get x hcx))) ho1
+        exact Multiplicity.left_ne_zero_of_mul _ _ hfx hk0
+  | .resumed (H₂ := H₂) (n := n) (E := Ec) (Ps := Ps) (ks := ks) (o := k) (w := w) hlook hk ho
+      hr => by
+    obtain ⟨U₁, U₂, hE₁, hU₂, rfl⟩ := ha.resumed_inv hlook
+    obtain ⟨hown, hPs, hwf, hν⟩ := hg.2 _ _ _ _ _ _ hlook
+    have hf : (Resumption.nested ks).factor ≤ k.factor ∧ k.Wf := match hwf with
+      | .leaf hn => (hn _ rfl).elim
+      | .nested hf hwf => ⟨hf _ _ _ hk, hwf _ _ _ hk⟩
+    obtain ⟨g₂, U_w, hg₁₂, hg₂, hUw, hA, hB⟩ := EvalObs.reach hΩ hP ho hς hu hos hol hg hU₂ hbs
+      (F := F +ᶜ U₁)
+      (fun b hb => by
+        show F b + U₁ b = _
+        rw [hF b hb, hE₁.eq_zero b hb]
+        rfl)
+      (fun ho1 b hb => by
+        have h := hca ho1 b (.wrapped hlook hb)
+        show (F b + U₁ b) + _ ≠ _
+        exact (by decide : ∀ f u e x q : Multiplicity, f + ((u + (e + x)) + q) ≠ .omega →
+          (f + e) + (x + q) ≠ .omega) _ _ _ _ _ h)
+      (fun b j b' π hb' hoj hπ hπ0 hcl => by
+        have h := hcb b j b' π hb' hoj hπ hπ0 hcl
+        show (F b + U₁ b) + _ ≠ _
+        exact (by decide : ∀ f u e x q : Multiplicity, f + ((u + (e + x)) + q) ≠ .omega →
+          (f + e) + (x + q) ≠ .omega) _ _ _ _ _ h)
+    have hH₁₂ := ho.extends
+    obtain ⟨g₃, U, hg₂₃, hg₃, hU, hA', hB'⟩ := hr.reach hg₂ hown hPs hf.2 hf.1 hν
+      (hE₁.mono hH₁₂ hg₁₂) hUw (F := F) (fun b hb => hF b (Nat.le_trans hH₁₂.length_le hb))
+    refine ⟨g₃, U, hg₁₂.trans hH₁₂ hg₂₃, hg₃, hU, fun b hb h0 => ?_, fun ho' b hb => ?_⟩
+    · obtain ⟨hd, hw0⟩ := (by decide : ∀ u d x p : Multiplicity, (u + (d + x)) + p = .zero →
+        d = .zero ∧ x + p = .zero) _ _ _ _ h0
+      exact hA' b (Nat.lt_of_lt_of_le hb hH₁₂.length_le) hd (hA b hb hw0)
+    · refine hB' (fun _ _ => rfl) (fun x c b' hc hfx hφx hcl => ?_) (fun b' hb' => hB ho' b' hb')
+        b hb
+      have hf0 := Multiplicity.left_ne_zero_of_mul _ _ hfx
+      have hcl₀ := hcl.of_extends hH₁₂ hg₁₂ (.inr (hE₁.get x hc))
+      have h := hca (Multiplicity.mul_eq_one _ _ ho').1 b' (.resumedScope x hlook hc hfx hφx hcl₀)
+      have hd : U₁ b' ≠ .zero := Heap.EnvClaims.reach_ne_zero ⟨x, c, hc, hφx, hfx, hcl₀⟩ hE₁
+      rcases hE₁.zero_or_omega (fun y => (by decide : ∀ f z : Multiplicity, f ≠ .zero →
+          z ≤ .zero → f * z ≤ .zero) _ _ hf0 (hν hf0 y)) b' with h0 | h0
+      · exact hd h0
+      · have h : F b' + ((Demand.unit a b' + (U₁ b' + U₂ b')) +
+            Demand.positions (πs.map Multiplicity.references) Us b') ≠ .omega := h
+        rw [h0] at h
+        exact (by decide : ∀ f u x q : Multiplicity,
+          ¬ f + ((u + (.omega + x)) + q) ≠ .omega) _ _ _ _ h
 termination_by structural h
 
 end

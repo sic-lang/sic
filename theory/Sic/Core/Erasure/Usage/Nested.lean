@@ -157,8 +157,11 @@ theorem TargetCorecBranches.Usage.branches {ρ ϱ : Multiplicity} :
       cases rest
       · exact absurd rfl hn
       · exact Multiplicity.le_trans' _ _ _ hπ ((by decide : ∀ a b : Multiplicity, a ⊓ b ≤ b) _ _)
-    refine .cons (δᵢ := (ρᵢ * next.factor) ·ᶜ ((ρ ·ᶜ ν) +ᶜ χ)) ?_
-      (fun x => Multiplicity.mul_le_mul_right' _ _ _ hfactor) (fun h => absurd rfl h) hrest'
+    have hle : π ·ᶜ ((ρ ·ᶜ ν) +ᶜ χ) ≤ᶜ (ρᵢ * next.factor) ·ᶜ ((ρ ·ᶜ ν) +ᶜ χ) :=
+      fun x => Multiplicity.mul_le_mul_right' _ _ _ hfactor
+    refine .cons (δᵢ := (ρᵢ * next.factor) ·ᶜ ((ρ ·ᶜ ν) +ᶜ χ)) ?_ hle
+      (by rw [show Resumption.factor .none = .zero from rfl, MultiplicityVector.add_zero_smul]
+          exact hle) (.leaf nofun) hrest'
     by_cases hz : ρᵢ = .zero
     · subst hz
       simp only [↓reduceIte]

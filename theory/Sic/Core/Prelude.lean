@@ -701,26 +701,30 @@ mutual
 
 /-- `pos_λ(T)`: the type `T` whose instances of the types of the block at the positions of the
 nesting `λ` are replaced by the types of their positions, `Term.positionAt`, under the variables
-that the abstractions of the arguments bind. -/
+that the abstractions of the arguments bind.
+The positions below an instance of a codata type that has a map require the ownership `11ᵖ` of
+their terms already built, whatever `χ` is: an observation of the instance exposes such a term at
+the ownership of its own destructor, which `χ` does not bound. -/
 def Term.positionsIn (names : List Name) (κ : Universe k) (r χ : Grade) :
     {Γ : Scope} → States k Γ → Nest Name → Term k Γ → Term k Γ
   | _, _, .plain, T => T
   | _, Ss, .direct D, T => Term.positionAt names κ r χ Ss D T
   | _, Ss, .inst νs, T =>
     match T with
-    | .inst E qs ls ps as => .inst E qs ls ps (InstanceArgs.positionsIn names κ r χ Ss νs as)
+    | .inst E qs ls ps as => .inst E qs ls ps (InstanceArgs.positionsIn names κ r Ss νs as)
     | T => T
 termination_by structural _ _ _ T => T
 
 /-- `pos_λ̄(ā)`: the arguments `ā` of an instance, each with the types of its positions in place of
-the instances of the types of the block at the positions of its nesting, the last one first. -/
-def InstanceArgs.positionsIn (names : List Name) (κ : Universe k) (r χ : Grade) :
+the instances of the types of the block at the positions of its nesting, the last one first, whose
+terms already built the ownership `11ᵖ` requires. -/
+def InstanceArgs.positionsIn (names : List Name) (κ : Universe k) (r : Grade) :
     {Γ Δ : Scope} → States k Γ → List (Nest Name) → InstanceArgs k Γ Δ → InstanceArgs k Γ Δ
   | _, _, _, [], as => as
   | _, _, _, _ :: _, .nil => .nil
   | _, _, Ss, ν :: νs, .snoc (e := e) as B =>
-    .snoc (InstanceArgs.positionsIn names κ r χ Ss νs as)
-      (Term.positionsIn names κ r χ (Ss.rename (Ren.weakenN e.params.length)) ν B)
+    .snoc (InstanceArgs.positionsIn names κ r Ss νs as)
+      (Term.positionsIn names κ r Grade.one (Ss.rename (Ren.weakenN e.params.length)) ν B)
 termination_by structural _ _ _ _ as => as
 
 end
@@ -853,7 +857,7 @@ theorem Term.positionsIn_subst (names : List Name) (κ : Universe k) (r χ : Gra
     exact Term.positionAt_subst θ names κ r χ Ss D hT
   | _, _, θ, Ss, .inst νs, .inst E qs ls ps as, hT => by
     simp only [Term.positionsIn, Term.subst]
-    rw [InstanceArgs.positionsIn_subst names κ r χ θ Ss hT]
+    rw [InstanceArgs.positionsIn_subst names κ r θ Ss hT]
   | _, _, _, _, .inst _, .var .., hT
   | _, _, _, _, .inst _, .sort _, hT
   | _, _, _, _, .inst _, .const .., hT
@@ -868,17 +872,17 @@ theorem Term.positionsIn_subst (names : List Name) (κ : Universe k) (r χ : Gra
   | _, _, _, _, .inst _, .coind .., hT => nomatch hT
 termination_by structural _ _ _ _ _ T => T
 
-theorem InstanceArgs.positionsIn_subst (names : List Name) (κ : Universe k) (r χ : Grade) :
+theorem InstanceArgs.positionsIn_subst (names : List Name) (κ : Universe k) (r : Grade) :
     {Γ Δ Ξ : Scope} → (θ : Subst k Γ Δ) → (Ss : States k Δ) → {νs : List (Nest Name)} →
       {as : InstanceArgs k Δ Ξ} → as.InstancesAt νs →
-        (InstanceArgs.positionsIn names κ r χ Ss νs as).subst θ =
-          InstanceArgs.positionsIn names κ r χ (Ss.subst θ) νs (as.subst θ)
+        (InstanceArgs.positionsIn names κ r Ss νs as).subst θ =
+          InstanceArgs.positionsIn names κ r (Ss.subst θ) νs (as.subst θ)
   | _, _, _, _, _, [], _, _ => by simp only [InstanceArgs.positionsIn]
   | _, _, _, _, _, _ :: _, .nil, _ => by simp only [InstanceArgs.positionsIn, InstanceArgs.subst]
   | _, _, _, θ, Ss, ν :: νs, .snoc (e := e) as B, h => by
     simp only [InstanceArgs.positionsIn, InstanceArgs.subst]
-    rw [InstanceArgs.positionsIn_subst names κ r χ θ Ss h.2,
-      Term.positionsIn_subst names κ r χ (Subst.liftN _ θ) _ h.1,
+    rw [InstanceArgs.positionsIn_subst names κ r θ Ss h.2,
+      Term.positionsIn_subst names κ r Grade.one (Subst.liftN _ θ) _ h.1,
       States.subst_liftN_rename_weakenN]
 termination_by structural _ _ _ _ _ _ as => as
 
@@ -1102,7 +1106,7 @@ theorem Term.positionsIn_substLevels {k' : Nat} (ls' : Fin k → Level k') (name
     exact Term.positionAt_substLevels ls' names κ r χ Ss D T
   | _, Ss, .inst νs, .inst E qs ls ps as => by
     simp only [Term.positionsIn, Term.substLevels]
-    rw [InstanceArgs.positionsIn_substLevels ls' names κ r χ Ss νs as]
+    rw [InstanceArgs.positionsIn_substLevels ls' names κ r Ss νs as]
   | _, _, .inst _, .var .. | _, _, .inst _, .sort _ | _, _, .inst _, .const ..
   | _, _, .inst _, .ctor .. | _, _, .inst _, .recursor .. | _, _, .inst _, .obs ..
   | _, _, .inst _, .corec .. | _, _, .inst _, .equality .. | _, _, .inst _, .refl ..
@@ -1110,17 +1114,17 @@ theorem Term.positionsIn_substLevels {k' : Nat} (ls' : Fin k → Level k') (name
     simp only [Term.positionsIn, Term.substLevels]
 
 theorem InstanceArgs.positionsIn_substLevels {k' : Nat} (ls' : Fin k → Level k')
-    (names : List Name) (κ : Universe k) (r χ : Grade) :
+    (names : List Name) (κ : Universe k) (r : Grade) :
     {Γ Δ : Scope} → (Ss : States k Γ) → (νs : List (Nest Name)) → (as : InstanceArgs k Γ Δ) →
-      (InstanceArgs.positionsIn names κ r χ Ss νs as).substLevels ls' =
-        InstanceArgs.positionsIn names (κ.substLevels ls') r χ (Ss.substLevels ls') νs
+      (InstanceArgs.positionsIn names κ r Ss νs as).substLevels ls' =
+        InstanceArgs.positionsIn names (κ.substLevels ls') r (Ss.substLevels ls') νs
           (as.substLevels ls')
   | _, _, _, [], _ => by simp only [InstanceArgs.positionsIn]
   | _, _, _, _ :: _, .nil => by simp only [InstanceArgs.positionsIn, InstanceArgs.substLevels]
   | _, _, Ss, ν :: νs, .snoc (e := e) as B => by
     simp only [InstanceArgs.positionsIn, InstanceArgs.substLevels]
-    rw [InstanceArgs.positionsIn_substLevels ls' names κ r χ Ss νs as,
-      Term.positionsIn_substLevels ls' names κ r χ _ ν B, States.substLevels_rename]
+    rw [InstanceArgs.positionsIn_substLevels ls' names κ r Ss νs as,
+      Term.positionsIn_substLevels ls' names κ r Grade.one _ ν B, States.substLevels_rename]
 
 end
 

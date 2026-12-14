@@ -143,7 +143,7 @@ theorem TargetCorecBranches.Ownership.get {Ω : Name → Multiplicity} {n : Nat}
         (k = .none ∧ ψ.value (List.ofFn os) = some v ∨ k ≠ .none ∧ v = .one) →
         Target.Ownership Ω (MultiplicityVector.extendBinders (ς ·ᶜ φ)
           (fun l => ς * ϱs l * πs l) (fun l => os l * πs' l)) v P) ∧
-      (k ≠ .none → ∃ χ, ψ = ⟨some χ, fun _ => none⟩)
+      (k ≠ .none → (∀ ks, k ≠ .nested ks) → ∃ χ, ψ = ⟨some χ, fun _ => none⟩)
   | _, .nil, _, _, _, _, _, _, _, _, _, _, _, h => nomatch h
   | _, .cons hP hψ _, 0, _, _, _, _, _, _, _, _, _, _, h => by
     cases h

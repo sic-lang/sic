@@ -1,6 +1,7 @@
 module
 
 public import Sic.Core.Erasure.Results
+public import Sic.Core.Resumption
 public import Sic.Core.Shape.Recursion
 public import Sic.Core.Syntax.Terms
 public import Sic.Math.Set
@@ -22,7 +23,8 @@ constructor and of their destructor in its block, which chooses a branch, since 
 distinct in their type.
 A branch of a recursor keeps the field of each of its recursive results, with the shape of the
 corecursor that a nested field gives, or none when the result is erased, and a branch of a
-corecursor the number of the entries of the state it resumes, when its destructor is recursive.
+corecursor the resumption of its result: the number of the entries of the state that each of its
+positions resumes, through the maps of the codata types that hold them.
 
 The translation is defined on the terms in a scope of variables only, which the hypothesis
 `Γ.FirstOrder` states: the programs are closed, and the branches of a recursor or of a corecursor
@@ -55,10 +57,12 @@ theorem Var.mem {Γ : Scope} {e : Scope.Entry} : Var Γ e → e ∈ Γ
   | .zero => List.mem_cons_self
   | .succ x => List.mem_cons_of_mem _ x.mem
 
+mutual
+
 /-- `ϰ`: the resumption of a branch of a corecursor of the target language.
 RFC: `\mathsf{syntax}_\varkappa` -/
 inductive Resumption where
-  /-- `⊥`: the destructor of the branch is not recursive. -/
+  /-- `⊥`: the result of the destructor of the branch has no position. -/
   | none
   /-- `n`: the branch resumes a state of `n` entries, which it unpacks from the new state that its
   position packs. -/
@@ -66,17 +70,139 @@ inductive Resumption where
   /-- `↯ₙ`: the branch resumes a state of `n` entries that the erasure erases, the corecursor having
   a grade in the erased set, so that its new state is not read. -/
   | erased (n : Nat)
+  /-- The result is an instance of a codata type that has a map, whose positions an observation of
+  it resumes by the resumption of the result of its destructor. -/
+  | nested (ks : ResumptionCases)
 
-/-- `ϰ₁ ⊑ ϰ₂`: a resumption is less defined than another, itself or, for an erased state, the
-resumption that unpacks a state of as many entries. -/
-def Resumption.LessDefined (ϰ₁ ϰ₂ : Resumption) : Prop :=
-  ϰ₁ = ϰ₂ ∨ ∃ n, ϰ₁ = .erased n ∧ ϰ₂ = .unpack n
+/-- The resumptions of the results of the cases of the block of a codata type that has a map, in the
+order of the block: each destructor of the type, with its multiplicity at run time, and each
+destructor of the other types of the block. -/
+inductive ResumptionCases where
+  /-- No case. -/
+  | nil
+  /-- A destructor of another type of the block, and the cases after it. -/
+  | other (ks : ResumptionCases)
+  /-- A destructor of the type, of the multiplicity `ρ` at run time, whose result has the resumption
+  `ϰ`, and the cases after it. -/
+  | cons (ρ : Multiplicity) (ϰ : Resumption) (ks : ResumptionCases)
+
+end
+
+/-- The multiplicity at run time and the resumption of the result of the case `i`, when it is a
+destructor of the type. -/
+def ResumptionCases.get : ResumptionCases → Nat → Option (Multiplicity × Resumption)
+  | .nil, _ => none
+  | .other _, 0 => none
+  | .other ks, i + 1 => ks.get i
+  | .cons ρ ϰ _, 0 => some (ρ, ϰ)
+  | .cons _ _ ks, i + 1 => ks.get i
+
+mutual
+
+/-- `factor(ϰ)`: the factor of a resumption, the multiplicity of the closures of the corecursor that
+the resumption of a value builds when the value is used once: `0` without position, `1` at a
+position, and through a map the meet over the destructors of the type of their multiplicities times
+the factors of their results, `0` without destructor. -/
+def Resumption.factor : Resumption → Multiplicity
+  | .none => .zero
+  | .unpack _ | .erased _ => .one
+  | .nested ks => (ResumptionCases.factor ks).getD .zero
+
+/-- The meet over the destructors of the type of their multiplicities times the factors of their
+results, none without destructor. -/
+def ResumptionCases.factor : ResumptionCases → Option Multiplicity
+  | .nil => none
+  | .other ks => ResumptionCases.factor ks
+  | .cons ρ ϰ ks => some (match ResumptionCases.factor ks with
+    | none => ρ * ϰ.factor
+    | some π => (ρ * ϰ.factor) ⊓ π)
+
+end
+
+/-- A resumption through a map has a factor below that of the resumption of each of its cases: a
+case of the multiplicity `0` at run time, which the run never observes, resumes no position. -/
+inductive Resumption.Wf : Resumption → Prop where
+  /-- A resumption that does not go through a map. -/
+  | leaf {ϰ : Resumption} (h : ∀ ks, ϰ ≠ .nested ks) : Resumption.Wf ϰ
+  /-- Through a map, each case of which has a well-formed resumption of a factor above that of the
+  map. -/
+  | nested {ks : ResumptionCases}
+      (hf : ∀ i ρ ϰ, ks.get i = some (ρ, ϰ) → (Resumption.nested ks).factor ≤ ϰ.factor)
+      (h : ∀ i ρ ϰ, ks.get i = some (ρ, ϰ) → Resumption.Wf ϰ) : Resumption.Wf (.nested ks)
+
+/-- The cases of a map that have a destructor have a meet, below each of them. -/
+theorem ResumptionCases.factor_le_get : (ks : ResumptionCases) → {i : Nat} →
+    {ρ : Multiplicity} → {ϰ : Resumption} → ks.get i = some (ρ, ϰ) →
+      ∃ m, ks.factor = some m ∧ m ≤ ρ * ϰ.factor
+  | .nil, _, _, _, h => nomatch h
+  | .other _, 0, _, _, h => nomatch h
+  | .other ks, _ + 1, _, _, h => ks.factor_le_get h
+  | .cons ρ ϰ ks, 0, _, _, h => by
+    cases h
+    simp only [ResumptionCases.factor]
+    cases ks.factor with
+    | none => exact ⟨_, rfl, Multiplicity.le_refl' _⟩
+    | some π => exact ⟨_, rfl, (by decide : ∀ a b : Multiplicity, a ⊓ b ≤ a) _ _⟩
+  | .cons ρ' ϰ' ks, _ + 1, _, _, h => by
+    obtain ⟨m, hm, hle⟩ := ks.factor_le_get h
+    simp only [ResumptionCases.factor, hm]
+    exact ⟨_, rfl, Multiplicity.le_trans' _ _ _
+      ((by decide : ∀ a b : Multiplicity, a ⊓ b ≤ b) _ _) hle⟩
+
+mutual
+
+/-- `ϰ₁ ⊑ ϰ₂`: a resumption is less defined than another, itself, for an erased state the
+resumption that unpacks a state of as many entries, or through a map, at each destructor. -/
+inductive Resumption.LessDefined : Resumption → Resumption → Prop where
+  /-- The resumption itself. -/
+  | refl (ϰ : Resumption) : Resumption.LessDefined ϰ ϰ
+  /-- An erased state of `n` entries, below the state of `n` entries that it erases. -/
+  | erased (n : Nat) : Resumption.LessDefined (.erased n) (.unpack n)
+  /-- Through a map, at each destructor. -/
+  | nested {ks₁ ks₂ : ResumptionCases} (h : ResumptionCases.LessDefined ks₁ ks₂) :
+      Resumption.LessDefined (.nested ks₁) (.nested ks₂)
+
+/-- The resumptions of the cases of a map are less defined, one by one, at the same
+multiplicities. -/
+inductive ResumptionCases.LessDefined : ResumptionCases → ResumptionCases → Prop where
+  /-- No case. -/
+  | nil : ResumptionCases.LessDefined .nil .nil
+  /-- A destructor of another type, and the cases after it. -/
+  | other {ks₁ ks₂ : ResumptionCases} (hs : ResumptionCases.LessDefined ks₁ ks₂) :
+      ResumptionCases.LessDefined (.other ks₁) (.other ks₂)
+  /-- A destructor of the type, and the cases after it. -/
+  | cons {ρ : Multiplicity} {ϰ₁ ϰ₂ : Resumption} {ks₁ ks₂ : ResumptionCases}
+      (h : Resumption.LessDefined ϰ₁ ϰ₂) (hs : ResumptionCases.LessDefined ks₁ ks₂) :
+      ResumptionCases.LessDefined (.cons ρ ϰ₁ ks₁) (.cons ρ ϰ₂ ks₂)
+
+end
 
 /-- The resumption of a branch whose destructor resumes, when it is recursive, a state of `n`
 entries, erased when `e` holds. -/
 def Resumption.ofArity (e : Bool) : Option Nat → Resumption
   | .none => .none
   | .some n => if e then .erased n else .unpack n
+
+mutual
+
+/-- The resumption of a result of the resumed nesting `ϰ`, where `leaf` gives the resumption of a
+position that holds the type of the block at each index.
+A destructor of a map whose multiplicity at run time is `0` resumes no position, since the run
+never observes it. -/
+def ResumedNest.erase (leaf : Nat → Resumption) : ResumedNest → Resumption
+  | .plain => .none
+  | .direct j => leaf j
+  | .map ds => .nested (ResumedNestCases.erase leaf ds)
+
+/-- The resumptions of the results of the cases of a map of the resumed nestings `ds`. -/
+def ResumedNestCases.erase (leaf : Nat → Resumption) : ResumedNestCases → ResumptionCases
+  | .nil => .nil
+  | .other ds => .other (ResumedNestCases.erase leaf ds)
+  | .cons p ϰ ds =>
+    .cons p.run (if p.run = .zero then .none else ResumedNest.erase leaf ϰ)
+      (ResumedNestCases.erase leaf ds)
+
+end
 
 theorem Resumption.headD_lessDefined {ks₁ ks₂ : List Resumption}
     (hk : ∀ i, Resumption.LessDefined (ks₂.getD i .none) (ks₁.getD i .none)) :
@@ -92,21 +218,148 @@ theorem Resumption.tail_lessDefined {ks₁ ks₂ : List Resumption}
 
 theorem Resumption.ofArity_lessDefined {e₁ e₂ : Bool} (h : e₁ = true → e₂ = true) :
     (o : Option Nat) → Resumption.LessDefined (Resumption.ofArity e₂ o) (Resumption.ofArity e₁ o)
-  | .none => .inl rfl
+  | .none => .refl _
   | .some n => by
     cases e₂ <;> cases e₁
-    · exact .inl rfl
+    · exact .refl _
     · exact absurd (h rfl) (by decide)
-    · exact .inr ⟨n, rfl, rfl⟩
-    · exact .inl rfl
+    · exact .erased n
+    · exact .refl _
 
-theorem Resumption.map_ofArity_lessDefined {α : Type} {e₁ e₂ : Bool} (h : e₁ = true → e₂ = true)
-    (f : α → Option Nat) : (os : List α) → ∀ i, Resumption.LessDefined
-      ((os.map fun o => Resumption.ofArity e₂ (f o)).getD i .none)
-      ((os.map fun o => Resumption.ofArity e₁ (f o)).getD i .none)
-  | [], _ => .inl rfl
-  | o :: _, 0 => Resumption.ofArity_lessDefined h (f o)
-  | _ :: os, i + 1 => Resumption.map_ofArity_lessDefined h f os i
+mutual
+
+/-- The resumption of a resumed nesting whose positions have less defined resumptions is less
+defined. -/
+theorem ResumedNest.erase_lessDefined {leaf₁ leaf₂ : Nat → Resumption}
+    (h : ∀ j, Resumption.LessDefined (leaf₂ j) (leaf₁ j)) :
+    (ϰ : ResumedNest) → Resumption.LessDefined (ϰ.erase leaf₂) (ϰ.erase leaf₁)
+  | .plain => .refl _
+  | .direct j => h j
+  | .map ds => .nested (ResumedNestCases.erase_lessDefined h ds)
+
+theorem ResumedNestCases.erase_lessDefined {leaf₁ leaf₂ : Nat → Resumption}
+    (h : ∀ j, Resumption.LessDefined (leaf₂ j) (leaf₁ j)) :
+    (ds : ResumedNestCases) → ResumptionCases.LessDefined (ds.erase leaf₂) (ds.erase leaf₁)
+  | .nil => .nil
+  | .other ds => .other (ResumedNestCases.erase_lessDefined h ds)
+  | .cons p ϰ ds => by
+    simp only [ResumedNestCases.erase]
+    split
+    · exact .cons (.refl _) (ResumedNestCases.erase_lessDefined h ds)
+    · exact .cons (ResumedNest.erase_lessDefined h ϰ) (ResumedNestCases.erase_lessDefined h ds)
+
+end
+
+theorem Resumption.map_erase_lessDefined {leaf₁ leaf₂ : Nat → Resumption}
+    (h : ∀ j, Resumption.LessDefined (leaf₂ j) (leaf₁ j)) : (ϰs : List ResumedNest) → ∀ i,
+      Resumption.LessDefined ((ϰs.map (·.erase leaf₂)).getD i .none)
+        ((ϰs.map (·.erase leaf₁)).getD i .none)
+  | [], _ => .refl _
+  | ϰ :: _, 0 => ϰ.erase_lessDefined h
+  | _ :: ϰs, i + 1 => Resumption.map_erase_lessDefined h ϰs i
+
+theorem Resumption.wf_ofArity (e : Bool) (o : Option Nat) : (Resumption.ofArity e o).Wf := by
+  refine .leaf fun ks h => ?_
+  cases o with
+  | none => cases h
+  | some n => cases e <;> cases h
+
+/-- A map whose cases resume no position when their multiplicity is `0`, and well-formed
+resumptions otherwise, is well-formed. -/
+theorem Resumption.wf_nested {ks : ResumptionCases}
+    (h : ∀ i ρ ϰ, ks.get i = some (ρ, ϰ) → (ρ = .zero → ϰ = .none) ∧ ϰ.Wf) :
+    (Resumption.nested ks).Wf := by
+  refine .nested (fun i ρ ϰ hi => ?_) (fun i ρ ϰ hi => (h i ρ ϰ hi).2)
+  obtain ⟨m, hm, hle⟩ := ks.factor_le_get hi
+  simp only [Resumption.factor, hm, Option.getD_some]
+  by_cases hρ : ρ = .zero
+  · rw [(h i ρ ϰ hi).1 hρ, hρ] at hle
+    rw [(h i ρ ϰ hi).1 hρ]
+    exact hle
+  · exact (by decide : ∀ m ρ x : Multiplicity, ρ ≠ .zero → m ≤ ρ * x → m ≤ x) _ _ _ hρ hle
+
+mutual
+
+/-- The resumption of a resumed nesting is well-formed when the resumption of each position is,
+and does not go through a map. -/
+theorem ResumedNest.erase_wf {leaf : Nat → Resumption}
+    (h : ∀ j, ∀ ks, leaf j ≠ .nested ks) : (ϰ : ResumedNest) → (ϰ.erase leaf).Wf
+  | .plain => .leaf nofun
+  | .direct j => .leaf (h j)
+  | .map ds => Resumption.wf_nested (ResumedNestCases.erase_get h ds)
+
+theorem ResumedNestCases.erase_get {leaf : Nat → Resumption}
+    (h : ∀ j, ∀ ks, leaf j ≠ .nested ks) : (ds : ResumedNestCases) → ∀ i ρ ϰ,
+      (ds.erase leaf).get i = some (ρ, ϰ) → (ρ = .zero → ϰ = .none) ∧ ϰ.Wf
+  | .nil, _, _, _, h' => nomatch h'
+  | .other _, 0, _, _, h' => nomatch h'
+  | .other ds, i + 1, ρ, ϰ, h' => ResumedNestCases.erase_get h ds i ρ ϰ h'
+  | .cons p ϰ' ds, 0, ρ, ϰ, h' => by
+    simp only [ResumedNestCases.erase, ResumptionCases.get, Option.some.injEq,
+      Prod.mk.injEq] at h'
+    obtain ⟨rfl, rfl⟩ := h'
+    split
+    · exact ⟨fun _ => rfl, .leaf nofun⟩
+    · exact ⟨fun h0 => absurd h0 ‹_›, ResumedNest.erase_wf h ϰ'⟩
+  | .cons _ _ ds, i + 1, ρ, ϰ, h' => ResumedNestCases.erase_get h ds i ρ ϰ h'
+
+end
+
+/-- The resumption of a resumed nesting resumes no state only without position, when each position
+resumes one. -/
+theorem ResumedNest.erase_eq_none {leaf : Nat → Resumption} (h : ∀ j, leaf j ≠ .none) :
+    {ϰ : ResumedNest} → ϰ.erase leaf = .none → ϰ = .plain
+  | .plain, _ => rfl
+  | .direct j, he => absurd he (h j)
+  | .map _, he => nomatch he
+
+theorem Resumption.ofArity_ne_none (e : Bool) (n : Nat) :
+    Resumption.ofArity e (some n) ≠ .none := by
+  cases e <;> exact nofun
+
+theorem Resumption.ofArity_ne_nested (e : Bool) (n : Nat) (ks : ResumptionCases) :
+    Resumption.ofArity e (some n) ≠ .nested ks := by
+  cases e <;> exact nofun
+
+theorem Resumption.factor_ofArity (e : Bool) (n : Nat) :
+    (Resumption.ofArity e (some n)).factor = .one := by
+  cases e <;> rfl
+
+mutual
+
+/-- The factor of the resumption of a resumed nesting is the multiplicity at run time of its factor,
+when each position has the factor `1`. -/
+theorem ResumedNest.factor_erase {leaf : Nat → Resumption} (h : ∀ j, (leaf j).factor = .one) :
+    (ϰ : ResumedNest) → (ϰ.erase leaf).factor = ϰ.factor.run
+  | .plain => rfl
+  | .direct j => h j
+  | .map ds => by
+    simp only [ResumedNest.erase, Resumption.factor, ResumedNest.factor,
+      ResumedNestCases.factor_erase h ds]
+    cases ResumedNestCases.factor ds <;> rfl
+
+theorem ResumedNestCases.factor_erase {leaf : Nat → Resumption} (h : ∀ j, (leaf j).factor = .one) :
+    (ds : ResumedNestCases) → (ds.erase leaf).factor = ds.factor.map Grade.run
+  | .nil => rfl
+  | .other ds => ResumedNestCases.factor_erase h ds
+  | .cons p ϰ ds => by
+    have hϰ : p.run * (if p.run = .zero then Resumption.none else ϰ.erase leaf).factor =
+        (p * ϰ.factor).run := by
+      rw [(Grade.run_op _ _).2.1]
+      split
+      · rename_i hp
+        rw [hp]
+        rfl
+      · rw [ResumedNest.factor_erase h ϰ]
+    simp only [ResumedNestCases.erase, ResumptionCases.factor, ResumedNestCases.factor,
+      ResumedNestCases.factor_erase h ds]
+    cases ResumedNestCases.factor ds with
+    | none => exact congrArg some hϰ
+    | some g =>
+      simp only [Option.map_some]
+      rw [hϰ, (Grade.run_op _ _).2.2.1]
+
+end
 
 mutual
 
@@ -592,8 +845,8 @@ def Term.erase (sig : Signature) (S : Set Grade) [DecidablePred (· ∈ S)] {k :
     .corec (ss.erase sig S hΓ (((sig.position D).bind Ss.get).elim []
       fun ⟨_, ps, _⟩ => ps.map fun p => ⟨r * p.usage, p.requirement⟩))
       (vs.erase sig S hΓ ((sig.destructorGrades D qs ps).getD [])
-        (((sig.resumedTypes D qs ps).getD []).map
-          fun h => Resumption.ofArity (decide (r ∈ S)) (h.bind Ss.arity))
+        (((sig.resumedNests D qs ps).getD []).map
+          (·.erase fun j => Resumption.ofArity (decide (r ∈ S)) (some ((Ss.arity j).getD 0))))
         (((sig.destructorArguments D qs ps).getD []).map fun ⟨j, as⟩ =>
           ((Ss.get j).elim [] fun ⟨_, ps, _⟩ => ps.map fun p => ⟨r * p.usage, p.requirement⟩,
             as)))
@@ -988,8 +1241,8 @@ theorem Term.erase_lessDefined (sig : Signature) {S₁ S₂ : Set Grade} [Decida
     | none => exact .erased
   | .corec r _ _ _ _ _ ss _ vs => .corec (Terms.erase_lessDefined sig h hΓ ss _)
       (DestructorBranches.erase_lessDefined sig h hΓ vs _ _ _ _
-        (Resumption.map_ofArity_lessDefined
-          (fun h₁ => decide_eq_true (h r (of_decide_eq_true h₁))) _ _))
+        (Resumption.map_erase_lessDefined (fun _ => Resumption.ofArity_lessDefined
+          (fun h₁ => decide_eq_true (h r (of_decide_eq_true h₁))) _) _))
   | .transp _ _ _ _ _ _ u => Term.erase_lessDefined sig h hΓ u
 
 theorem Terms.erase_lessDefined (sig : Signature) {S₁ S₂ : Set Grade} [DecidablePred (· ∈ S₁)]

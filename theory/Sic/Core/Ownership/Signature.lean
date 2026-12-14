@@ -118,8 +118,8 @@ where
         hgs
         (fun i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hS' hd hg hB os' v hA hv =>
           ownership hds (hgo i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hS' hd hg hB os' v hA hv))
-        (fun i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g D' hi hS' hd hg hB os' hA =>
-          ownership hds (hgr i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g D' hi hS' hd hg hB os' hA))
+        (fun i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hS' hd hg hB os' hA =>
+          ownership hds (hgr i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hS' hd hg hB os' hA))
     | .equality => .equality
     | .reflProof => .reflProof
     | .transp hu => .transp (ownership hds hu)

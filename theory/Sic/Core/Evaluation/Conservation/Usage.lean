@@ -115,12 +115,12 @@ theorem TargetCorecBranches.Usage.get {n : Nat} {δ : MultiplicityVector n} :
       {ς : Multiplicity} → {P : Target (n + (b + c))} →
       Ps.get i = some (o, ⟨b, c, πs, ϱs, πs', ϱs', ψ, ς, P⟩) →
       ∃ δᵢ : MultiplicityVector n, Target.Usage (δᵢ.extendBinders πs πs') P ∧ δ ≤ᶜ δᵢ ∧
-        (o ≠ .none → δ ≤ᶜ δᵢ +ᶜ δ)
+        δ ≤ᶜ δᵢ +ᶜ (o.factor ·ᶜ δ) ∧ o.Wf
   | _, .nil, _, _, _, _, _, _, _, _, _, _, _, h => nomatch h
-  | _, .cons hP hδ hr _, 0, _, _, _, _, _, _, _, _, _, _, h => by
+  | _, .cons hP hδ hr ho _, 0, _, _, _, _, _, _, _, _, _, _, h => by
     cases h
-    exact ⟨_, hP, hδ, hr⟩
-  | _, .cons _ _ _ hPs, i + 1, _, _, _, _, _, _, _, _, _, _, h =>
+    exact ⟨_, hP, hδ, hr, ho⟩
+  | _, .cons _ _ _ _ hPs, i + 1, _, _, _, _, _, _, _, _, _, _, h =>
     TargetCorecBranches.Usage.get hPs i h
 
 end Sic.Core

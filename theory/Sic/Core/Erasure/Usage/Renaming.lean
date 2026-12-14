@@ -239,12 +239,12 @@ theorem TargetCorecBranches.Usage.rename {n m : Nat} (α : TargetRen n m) :
     {δ : MultiplicityVector m} → {Ps : TargetCorecBranches m} → TargetCorecBranches.Usage δ Ps →
       TargetCorecBranches.Usage (MultiplicityVector.rename α δ) (Ps.rename α)
   | _, _, .nil => .nil
-  | _, _, .cons hP hδ hr hPs => by
+  | _, _, .cons hP hδ hr ho hPs => by
     have hP' := hP.rename (α.lift _)
     rw [MultiplicityVector.rename_extendBinders] at hP'
-    refine .cons hP' (MultiplicityVector.rename_le α hδ) (fun ho => ?_) (hPs.rename α)
-    have h := MultiplicityVector.rename_le α (hr ho)
-    rwa [MultiplicityVector.rename_add] at h
+    refine .cons hP' (MultiplicityVector.rename_le α hδ) ?_ ho (hPs.rename α)
+    have h := MultiplicityVector.rename_le α hr
+    rwa [MultiplicityVector.rename_add, MultiplicityVector.rename_smul] at h
 
 end
 

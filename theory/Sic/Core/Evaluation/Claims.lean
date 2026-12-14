@@ -12,6 +12,9 @@ and the entries of the state that it stores at the requirement `1` and at a mult
 `0`, the cells of the variables of its scope that its closure owns alone and reads, as the
 annotation `𝒜` of the heap gives the ownership and the usage of its scope, and what the value bound
 by each cell that it claims claims.
+A value whose positions are resumed claims what the value that it wraps claims, since it is a new
+value that holds it alone, and what the cells of the scope of its closure that its closure owns
+alone and that the resumption reads claim.
 The uniqueness at run time compares the claims of the values owned alone with the references that
 the reaches of `Sic/Core/Evaluation/Paths.lean` count: an address claimed is referred to at most
 once.
@@ -21,7 +24,8 @@ reads too.
 
 The annotation is valid for a heap, `⊢_φ_Σ H ◀ 𝒜`, when the branches of each closure have their
 ownership under the ownership of its scope, and their usage under the usage of its scope, which the
-evaluation gives each closure that it builds, from the corecursor that builds it.
+evaluation gives each closure that it builds, from the corecursor that builds it, and likewise for
+the closure of each value whose positions are resumed, with the usage of its resumption.
 The program has its ownership, `⊢ 𝒫 ◀ φ_Σ`, when each of its bodies has the ownership that `φ_Σ`
 gives its constant.
 
@@ -67,6 +71,17 @@ inductive Heap.Claims (H : Heap) (𝒜 : Heap.Annotation) : Nat → Nat → Prop
   RFC: `\mathsf{claim}.\mathsf{bind}` -/
   | cell {c a b : Nat} {π : Multiplicity} (h : H[c]? = some (.cell π a))
       (hb : Heap.Claims H 𝒜 a b) : Heap.Claims H 𝒜 c b
+  /-- A value whose positions are resumed claims what the value that it wraps claims. -/
+  | wrapped {ℓ n a b : Nat} {E : List Nat} {Ps : TargetCorecBranches n} {ks : ResumptionCases}
+      (h : H[ℓ]? = some (.resumed n E Ps ks a)) (hb : Heap.Claims H 𝒜 a b) :
+      Heap.Claims H 𝒜 ℓ b
+  /-- A value whose positions are resumed claims what the cell of each variable of the scope of its
+  closure that the closure owns alone and that the resumption reads claims. -/
+  | resumedScope {ℓ n a c b : Nat} {E : List Nat} {Ps : TargetCorecBranches n}
+      {ks : ResumptionCases} (x : Fin n) (h : H[ℓ]? = some (.resumed n E Ps ks a))
+      (hc : E[(x : Nat)]? = some c)
+      (hδ : ((Resumption.nested ks).factor ·ᶜ 𝒜.usage ℓ n) x ≠ .zero)
+      (hφ : 𝒜.ownership ℓ n x = .one) (hb : Heap.Claims H 𝒜 c b) : Heap.Claims H 𝒜 ℓ b
 
 /-- `H; 𝒜 ⊢ E ⊳_{φ;ν} ℓ`: a term that owns the variables of the environment `E` as `φ` gives and
 reads them as `ν` allows claims the address `ℓ` through them.
@@ -81,9 +96,12 @@ constant.
 The binder `Ω` stands for `φ_Σ`.
 RFC: `\mathsf{valid}_{\mathcal{A}}` -/
 def Heap.Annotation.Valid (Ω : Name → Multiplicity) (H : Heap) (𝒜 : Heap.Annotation) : Prop :=
-  ∀ ℓ n E Ps πs ϱs as, H[ℓ]? = some (.corec n E Ps πs ϱs as) →
+  (∀ ℓ n E Ps πs ϱs as, H[ℓ]? = some (.corec n E Ps πs ϱs as) →
     TargetCorecBranches.Ownership Ω (𝒜.ownership ℓ n) Ps ∧
-      TargetCorecBranches.Usage (𝒜.usage ℓ n) Ps
+      TargetCorecBranches.Usage (𝒜.usage ℓ n) Ps) ∧
+  ∀ ℓ n E Ps ks a, H[ℓ]? = some (.resumed n E Ps ks a) →
+    TargetCorecBranches.Ownership Ω (𝒜.ownership ℓ n) Ps ∧
+      TargetCorecBranches.ResumedUsage (𝒜.usage ℓ n) Ps ks
 
 /-- `⊢ 𝒫 ◀ φ_Σ`: each body of the program, a closed term, has the ownership that `φ_Σ` gives its
 constant.
@@ -100,7 +118,7 @@ theorem Heap.Claims.cell_inv {H : Heap} {g : Heap.Annotation} {c a b : Nat} {π 
     (hc : H[c]? = some (.cell π a)) (h : Heap.Claims H g c b) : b = c ∨ Heap.Claims H g a b := by
   cases h with
   | self => exact .inl rfl
-  | ctor h' | state h' | scope _ h' => cases hc.symm.trans h'
+  | ctor h' | state h' | scope _ h' | wrapped h' | resumedScope _ h' => cases hc.symm.trans h'
   | cell h' hb =>
     cases hc.symm.trans h'
     exact .inr hb
@@ -109,7 +127,8 @@ theorem Heap.Claims.erased_inv {H : Heap} {g : Heap.Annotation} {ℓ b : Nat}
     (hℓ : H[ℓ]? = some .erased) (h : Heap.Claims H g ℓ b) : b = ℓ := by
   cases h with
   | self => rfl
-  | ctor h' | state h' | scope _ h' | cell h' => cases hℓ.symm.trans h'
+  | ctor h' | state h' | scope _ h' | cell h' | wrapped h' | resumedScope _ h' =>
+    cases hℓ.symm.trans h'
 
 /-! ## Claims in the Reach
 
@@ -130,18 +149,18 @@ theorem Heap.Claims.reach_ne_zero {H : Heap} {g : Heap.Annotation} {ℓ b : Nat}
     refine ⟨fun U hU => ?_, fun π a U _ _ => Multiplicity.add_ne_zero_left _ _ (hunit ℓ)⟩
     cases hU with
     | erased => exact hunit ℓ
-    | ctor | corec => exact Multiplicity.add_ne_zero_left _ _ (hunit ℓ)
+    | ctor | corec | resumed => exact Multiplicity.add_ne_zero_left _ _ (hunit ℓ)
   | ctor h ha hπ hπ₀ hϱ _ ih =>
     refine ⟨fun U hU => ?_, fun π a U hc _ => by cases h.symm.trans hc⟩
     cases hU with
-    | erased h' | corec h' => cases h.symm.trans h'
+    | erased h' | corec h' | resumed h' => cases h.symm.trans h'
     | ctor h' hs =>
       cases h.symm.trans h'
       exact Multiplicity.add_ne_zero_right _ _ (hs.ne_zero ha hπ hπ₀ ih.1)
   | state h ha hπ hπ₀ hϱ _ ih =>
     refine ⟨fun U hU => ?_, fun π a U hc _ => by cases h.symm.trans hc⟩
     cases hU with
-    | erased h' | ctor h' => cases h.symm.trans h'
+    | erased h' | ctor h' | resumed h' => cases h.symm.trans h'
     | corec h' hE hs =>
       cases h.symm.trans h'
       exact Multiplicity.add_ne_zero_right _ _
@@ -149,7 +168,7 @@ theorem Heap.Claims.reach_ne_zero {H : Heap} {g : Heap.Annotation} {ℓ b : Nat}
   | scope x h hc hδ hφ _ ih =>
     refine ⟨fun U hU => ?_, fun π a U hc' _ => by cases h.symm.trans hc'⟩
     cases hU with
-    | erased h' | ctor h' => cases h.symm.trans h'
+    | erased h' | ctor h' | resumed h' => cases h.symm.trans h'
     | corec h' hE hs =>
       cases h.symm.trans h'
       exact Multiplicity.add_ne_zero_right _ _
@@ -157,9 +176,24 @@ theorem Heap.Claims.reach_ne_zero {H : Heap} {g : Heap.Annotation} {ℓ b : Nat}
   | cell h _ ih =>
     refine ⟨fun U hU => ?_, fun π a U hc hU => ?_⟩
     · cases hU with
-      | erased h' | ctor h' | corec h' => cases h.symm.trans h'
+      | erased h' | ctor h' | corec h' | resumed h' => cases h.symm.trans h'
     · cases h.symm.trans hc
       exact Multiplicity.add_ne_zero_right _ _ (ih.1 U hU)
+  | wrapped h _ ih =>
+    refine ⟨fun U hU => ?_, fun π a U hc _ => by cases h.symm.trans hc⟩
+    cases hU with
+    | erased h' | ctor h' | corec h' => cases h.symm.trans h'
+    | resumed h' hE hw =>
+      cases h.symm.trans h'
+      exact Multiplicity.add_ne_zero_right _ _ (Multiplicity.add_ne_zero_right _ _ (ih.1 _ hw))
+  | resumedScope x h hc hδ hφ _ ih =>
+    refine ⟨fun U hU => ?_, fun π a U hc' _ => by cases h.symm.trans hc'⟩
+    cases hU with
+    | erased h' | ctor h' | corec h' => cases h.symm.trans h'
+    | resumed h' hE hw =>
+      cases h.symm.trans h'
+      exact Multiplicity.add_ne_zero_right _ _
+        (Multiplicity.add_ne_zero_left _ _ (hE.ne_zero x hc hδ ih.2))
 
 /-- What a term claims through its environment is in the reach of the environment.
 RFC: `\mathsf{claim}_E.{⇝}` -/
@@ -188,6 +222,11 @@ theorem Heap.Claims.mono {H H' : Heap} {g g' : Heap.Annotation} (hH : H.Extends 
     exact .scope x (hH.getElem? h) hc (by rw [(hg _ hℓ).2]; exact hδ)
       (by rw [(hg _ hℓ).1]; exact hφ) ih
   | cell h _ ih => exact .cell (hH.getElem? h) ih
+  | wrapped h _ ih => exact .wrapped (hH.getElem? h) ih
+  | resumedScope x h hc hδ hφ _ ih =>
+    have hℓ := (List.getElem?_eq_some_iff.1 h).1
+    exact .resumedScope x (hH.getElem? h) hc (by rw [(hg _ hℓ).2]; exact hδ)
+      (by rw [(hg _ hℓ).1]; exact hφ) ih
 
 /-- A value claims in a heap that extends its heap only what it claims in its heap.
 RFC: `\mathsf{claim}.{\sqsupseteq}` -/
@@ -200,7 +239,7 @@ theorem Heap.Claims.of_extends {H H' : Heap} {g g' : Heap.Annotation} (hH : H.Ex
   | ctor h' ha hπ hπ₀ hϱ _ ih =>
     rintro (⟨U, hU⟩ | ⟨π, a, U, hc, -⟩)
     · cases hU with
-      | erased h | corec h => cases (hH.getElem? h).symm.trans h'
+      | erased h | corec h | resumed h => cases (hH.getElem? h).symm.trans h'
       | ctor h hs =>
         cases (hH.getElem? h).symm.trans h'
         exact .ctor h ha hπ hπ₀ hϱ (ih (.inl (hs.get ha)))
@@ -208,7 +247,7 @@ theorem Heap.Claims.of_extends {H H' : Heap} {g g' : Heap.Annotation} (hH : H.Ex
   | state h' ha hπ hπ₀ hϱ _ ih =>
     rintro (⟨U, hU⟩ | ⟨π, a, U, hc, -⟩)
     · cases hU with
-      | erased h | ctor h => cases (hH.getElem? h).symm.trans h'
+      | erased h | ctor h | resumed h => cases (hH.getElem? h).symm.trans h'
       | corec h hE hs =>
         cases (hH.getElem? h).symm.trans h'
         exact .state h ha hπ hπ₀ hϱ (ih (.inl (hs.get ha)))
@@ -216,7 +255,7 @@ theorem Heap.Claims.of_extends {H H' : Heap} {g g' : Heap.Annotation} (hH : H.Ex
   | scope x h' hc hδ hφ _ ih =>
     rintro (⟨U, hU⟩ | ⟨π, a, U, hc', -⟩)
     · cases hU with
-      | erased h | ctor h => cases (hH.getElem? h).symm.trans h'
+      | erased h | ctor h | resumed h => cases (hH.getElem? h).symm.trans h'
       | corec h hE hs =>
         cases (hH.getElem? h).symm.trans h'
         have hℓ := (List.getElem?_eq_some_iff.1 h).1
@@ -226,9 +265,27 @@ theorem Heap.Claims.of_extends {H H' : Heap} {g g' : Heap.Annotation} (hH : H.Ex
   | cell h' _ ih =>
     rintro (⟨U, hU⟩ | ⟨π, a, U, hc, hU⟩)
     · cases hU with
-      | erased h | ctor h | corec h => cases (hH.getElem? h).symm.trans h'
+      | erased h | ctor h | corec h | resumed h => cases (hH.getElem? h).symm.trans h'
     · cases (hH.getElem? hc).symm.trans h'
       exact .cell hc (ih (.inl ⟨U, hU⟩))
+  | wrapped h' _ ih =>
+    rintro (⟨U, hU⟩ | ⟨π, a, U, hc, -⟩)
+    · cases hU with
+      | erased h | ctor h | corec h => cases (hH.getElem? h).symm.trans h'
+      | resumed h hE hw =>
+        cases (hH.getElem? h).symm.trans h'
+        exact .wrapped h (ih (.inl ⟨_, hw⟩))
+    · cases (hH.getElem? hc).symm.trans h'
+  | resumedScope x h' hc hδ hφ _ ih =>
+    rintro (⟨U, hU⟩ | ⟨π, a, U, hc', -⟩)
+    · cases hU with
+      | erased h | ctor h | corec h => cases (hH.getElem? h).symm.trans h'
+      | resumed h hE hw =>
+        cases (hH.getElem? h).symm.trans h'
+        have hℓ := (List.getElem?_eq_some_iff.1 h).1
+        exact .resumedScope x h hc (by rw [← (hg _ hℓ).2]; exact hδ)
+          (by rw [← (hg _ hℓ).1]; exact hφ) (ih (.inr (hE.get x hc)))
+    · cases (hH.getElem? hc').symm.trans h'
 
 /-- A term claims through its environment in a heap that extends its heap only what it claims in its
 heap.

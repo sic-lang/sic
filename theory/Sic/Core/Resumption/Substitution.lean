@@ -36,7 +36,7 @@ theorem Term.Resumed.subst {ls : List (Level k)} {κ : Universe k} {Δ : Scope}
     intro Γ θ
     rw [Term.observed_subst θ names _ r qs ls ps (fun _ => hT)]
     exact .block (hT.subst θ)
-  | @codata Δ Ss gs t decl T E qs' ls' ps' as νs gs' h hqp hl has hpos hgl hgo hgs _ ih =>
+  | @codata _ Δ Ss gs t decl T E qs' ls' ps' as νs gs' h hqp hl has hpos hgl hgo hgs _ ih =>
     intro Γ θ
     simp only [Term.subst, Terms.subst, States.subst, Telescope.subst]
     refine .codata h hqp hl (InstanceArgs.instancesAt_subst θ has) hpos
@@ -50,7 +50,7 @@ theorem Term.Resumed.subst {ls : List (Level k)} {κ : Universe k} {Δ : Scope}
       have ih' := ih i j d p q ς ps₁ Ξ Θ B ψ g₀ hi hd hg₀ (Subst.liftN ps₁.length θ)
       rw [States.subst_liftN_rename_weakenN, DestructorBranches.subst_liftN_rename_weakenN,
         Term.subst_subst_of (Subst.liftN_subst_of _ (hd.obsSubstOf_subst θ E qs' ls' ps' as t)),
-        Term.observation_subst, InstanceArgs.positionsIn_subst names κ r χ θ Ss has] at ih'
+        Term.observation_subst, InstanceArgs.positionsIn_subst names κ r θ Ss has] at ih'
       exact ih'
 
 /-- The resumption commutes with the substitutions of the level variables. -/
@@ -65,7 +65,7 @@ theorem Term.Resumed.substLevels {k' : Nat} (L : Fin k → Level k') {ls : List 
   | block hT =>
     rw [Term.observed_substLevels]
     exact .block (hT.substLevels L)
-  | @codata Γ Ss gs t decl T E qs' ls' ps' as νs gs' h hqp hl has hpos hgl hgo hgs _ ih =>
+  | @codata _ Γ Ss gs t decl T E qs' ls' ps' as νs gs' h hqp hl has hpos hgl hgo hgs _ ih =>
     simp only [Term.substLevels, Terms.substLevels, States.substLevels, Telescope.substLevels]
     refine .codata h hqp ((List.length_map _).trans hl)
       (InstanceArgs.instancesAt_substLevels L has) hpos

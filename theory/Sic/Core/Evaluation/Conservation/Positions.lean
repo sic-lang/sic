@@ -107,7 +107,7 @@ theorem Demand.values_concat (bs : List (Multiplicity × Nat × Demand))
 theorem Heap.ValueDemand.ctor_inv {H : Heap} {ℓ i : Nat} {πs ϱs : List Multiplicity}
     {as : List Nat} {D : Demand} (hℓ : H[ℓ]? = some (.ctor i πs ϱs as)) :
     Heap.ValueDemand H ℓ D → Heap.PositionsDemand H πs as D
-  | .erased h | .corec h _ _ _ => by
+  | .erased h | .corec h _ _ _ | .resumed h _ _ _ => by
     rw [hℓ] at h
     cases h
   | .ctor h hs => by
@@ -120,13 +120,27 @@ theorem Heap.ValueDemand.corec_inv {H : Heap} {ℓ n : Nat} {E : List Nat}
     (hℓ : H[ℓ]? = some (.corec n E Ps πs ϱs as)) :
     Heap.ValueDemand H ℓ D → ∃ δ D₁ D₂, TargetCorecBranches.Usage δ Ps ∧
       Heap.EnvDemand H E δ D₁ ∧ Heap.PositionsDemand H πs as D₂ ∧ D = D₁ +ᶜ D₂
-  | .erased h | .ctor h _ => by
+  | .erased h | .ctor h _ | .resumed h _ _ _ => by
     rw [hℓ] at h
     cases h
   | .corec h hPs hE hs => by
     rw [hℓ] at h
     cases h
     exact ⟨_, _, _, hPs, hE, hs, rfl⟩
+
+theorem Heap.ValueDemand.resumed_inv {H : Heap} {ℓ n a : Nat} {E : List Nat}
+    {Ps : TargetCorecBranches n} {ks : ResumptionCases} {D : Demand}
+    (hℓ : H[ℓ]? = some (.resumed n E Ps ks a)) :
+    Heap.ValueDemand H ℓ D → ∃ ν D₁ D₂, TargetCorecBranches.ResumedUsage ν Ps ks ∧
+      Heap.EnvDemand H E ((Resumption.nested ks).factor ·ᶜ ν) D₁ ∧ Heap.ValueDemand H a D₂ ∧
+        D = D₁ +ᶜ D₂
+  | .erased h | .ctor h _ | .corec h _ _ _ => by
+    rw [hℓ] at h
+    cases h
+  | .resumed h hPs hE hw => by
+    rw [hℓ] at h
+    cases h
+    exact ⟨_, _, _, hPs, hE, hw, rfl⟩
 
 theorem Unpack.demand {H : Heap} : {k x : Nat} → {πs ϱs : List Multiplicity} → {ss : List Nat} →
     Unpack H k x πs ϱs ss → {D : Demand} → Heap.ValueDemand H x D →

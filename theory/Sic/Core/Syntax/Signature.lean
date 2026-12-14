@@ -249,6 +249,24 @@ theorem TypeDeclaration.idxOf?_codataTypes {decl : TypeDeclaration} (h : decl.na
   rw [hn, List.getElem?_map, hj]
   rfl
 
+theorem TypeDeclaration.idxOf_codataTypes {decl : TypeDeclaration} (h : decl.names.Nodup)
+    {j : Nat} {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
+    (hj : decl.codataTypes[j]? = some T) : decl.names.idxOf T.name = j := by
+  have hD : decl.dataTypes = [] := by
+    rcases decl.dataTypes_codataTypes with h' | h'
+    · exact h'
+    · rw [h'] at hj; cases hj
+  obtain ⟨hj', he⟩ := List.getElem?_eq_some_iff.1 hj
+  have hn : decl.names = decl.codataTypes.map (·.name) := by
+    rw [decl.names_eq, hD, List.map_nil, List.nil_append]
+  have hl : j < decl.names.length := by
+    rw [hn, List.length_map]
+    exact hj'
+  have hname : decl.names[j] = T.name := by
+    simp only [hn, List.getElem_map, he]
+  rw [← hname]
+  exact h.idxOf_getElem j hl
+
 /-! ## Uniqueness of the Codata Types
 
 In a signature whose names are distinct, a codata type and its destructors have one declaration and
@@ -764,18 +782,6 @@ theorem Destructors.Pos.forall_of {k : Nat} {d : Name} :
       exact Destructors.Pos.forall_of (List.nodup_cons.1 hn).2
         (motive := fun h => motive (.there h)) h₁ hm h₂
 
-theorem Destructors.Pos.resultName {k : Nat} {d : Name} {p q ς : Grade} {ps : List Parameter}
-    (names : List Name) :
-    {Γ : Scope} → {ns : List Name} → {ds : Destructors k Γ ns} → {Ξ : Scope} →
-      {Θ : Telescope k Ξ ps} → {B : Term k (Ξ.extend ps.length)} →
-      {ψ : ResultOwnership Grade ps.length} → ns.Nodup → Destructors.Pos d p q ς ds Ξ Θ B ψ →
-        ds.resultName names d = B.blockName names
-  | _, _, _, _, _, _, _, _, .here => by simp [Destructors.resultName]
-  | _, d' :: _, _, _, _, _, _, hn, .there h => by
-    have hne : d' ≠ d := fun he => (List.nodup_cons.1 hn).1 (he ▸ h.mem)
-    simp only [Destructors.resultName, hne, ↓reduceIte]
-    exact h.resultName names (List.nodup_cons.1 hn).2
-
 theorem Destructors.Pos.resultConstant {k : Nat} {d : Name} {p q ς : Grade} {ps : List Parameter} :
     {Γ : Scope} → {ns : List Name} → {ds : Destructors k Γ ns} → {Ξ : Scope} →
       {Θ : Telescope k Ξ ps} → {B : Term k (Ξ.extend ps.length)} →
@@ -886,23 +892,6 @@ theorem Signature.Distinct.destructorGrades : {sig : Signature} → sig.Distinct
   exact ⟨gs, (hd.findSome?_lookup hm hDm).trans
     ((Entry.lookup_typeDeclaration hDm).symm.trans hg), hgs⟩
 
-theorem Entry.resumedTypes_of_not_mem {D : Name} {qs : List Quality} {ps : List Grade} :
-    {e : Entry} → D ∉ e.names → Entry.resumedTypes D qs ps e = none :=
-  fun h => Entry.lookup_of_not_mem h
-
-theorem Signature.Distinct.resumedTypes : {sig : Signature} → sig.Distinct → {D : Name} →
-    {decl : TypeDeclaration} → {T : CodataType decl.sorts decl.grades decl.levels decl.scope} →
-    sig.HasCodataType D decl T → {qs : List Quality} → {ps : List Grade} →
-    (hqp : Instance.AsMany decl.sorts decl.grades qs ps) →
-    sig.resumedTypes D qs ps = some (decl.codataCases.map fun x =>
-      ((x.2.1.body hqp.inst).resultName decl.names x.2.2).bind decl.names.idxOf?) := by
-  intro _ hd _ _ _ ⟨hm, hT, hD⟩ _ _ hqp
-  subst hD
-  have hDm := TypeDeclaration.codata_name_mem_names hT
-  refine (hd.findSome?_lookup hm hDm).trans ?_
-  simp only [hqp, ↓reduceDIte,
-    List.find?_of_nodup_map (TypeDeclaration.codataTypes_nodup (hd.nodup hm)) hT, Option.map_some]
-
 theorem Signature.Distinct.corecCase {sig : Signature} (hd : sig.Distinct) {decl : TypeDeclaration}
     {D : Name} {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasCodataType D decl T)
@@ -929,9 +918,7 @@ theorem Signature.Distinct.corecCase {sig : Signature} (hd : sig.Distinct) {decl
       Nonempty ((T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ) ∧
       vs.get i = some ⟨n, ps''.length, ps₁.length, g⟩ ∧
       ((sig.destructorGrades D qs ps).getD [])[i]? = some p ∧
-      ((sig.destructorArguments D qs ps).getD [])[i]? = some (j, ⟨ps₁, ψ, ς⟩) ∧
-      ((sig.resumedTypes D qs ps).getD [])[i]? =
-        some ((B.blockName decl.names).bind decl.names.idxOf?) := by
+      ((sig.destructorArguments D qs ps).getD [])[i]? = some (j, ⟨ps₁, ψ, ς⟩) := by
   obtain ⟨grs, hgrs, hgri⟩ := hd.destructorGrades h hqp
   obtain ⟨⟨j, T', d⟩, hc⟩ : ∃ c, decl.codataCases[i]? = some c :=
     ⟨_, List.getElem?_eq_getElem (hgl ▸ hi)⟩
@@ -941,12 +928,10 @@ theorem Signature.Distinct.corecCase {sig : Signature} (hd : sig.Distinct) {decl
   obtain ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, ⟨hpos⟩⟩ := Destructors.exists_pos (T'.body _) hdm
   have hnd := hd.destructors_nodup ⟨h.1, hT', rfl⟩
   obtain ⟨g, hg⟩ := hgs i j T' d ps'' S' hc hSj p q ς ps₁ Ξ Θ B ψ hpos
-  refine ⟨j, T', d, ps'', S', p, q, ς, ps₁, Ξ, Θ, B, ψ, g, hc, hSj, ⟨hpos⟩, hg, ?_,
-    ?_, ?_⟩
+  refine ⟨j, T', d, ps'', S', p, q, ς, ps₁, Ξ, Θ, B, ψ, g, hc, hSj, ⟨hpos⟩, hg, ?_, ?_⟩
   · rw [hgrs]
     exact hgri i j T' d hc p (hpos.grade hnd)
   · simp [hd.destructorArguments h hqp, hc, hpos.arguments hnd]
-  · simp [hd.resumedTypes h hqp, hc, hpos.resultName decl.names hnd]
 
 theorem Signature.Distinct.position : {sig : Signature} → sig.Distinct → {D : Name} →
     {decl : TypeDeclaration} → {T : CodataType decl.sorts decl.grades decl.levels decl.scope} →

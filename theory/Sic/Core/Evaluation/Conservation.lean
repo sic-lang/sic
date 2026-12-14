@@ -44,6 +44,86 @@ The invariant bounds, for each judgment of the evaluation run at a weight, the d
 environment and the cells that the run allocates by the reads of the run and the demand of its
 value. -/
 
+/-- The demand that the environment of a closure reads below `0`, which no run reads linearly, is
+below `0`. -/
+theorem Heap.EnvDemand.le_zero {H : Heap} {n : Nat} {E : List Nat} {ν : MultiplicityVector n}
+    {D : Demand} (h : H.EnvDemand E ν D) (hν : ν ≤ᶜ 𝟘ᵛ) : D ≤ᶜ 𝟘ᵛ := by
+  obtain ⟨D', hD', hE'⟩ := h.le hν
+  rwa [hE'.eq_zero fun _ => rfl] at hD'
+
+/-- `cons_↻`: the resumption of the value of a branch reads the cells as the value and the part of
+the environment of the closure that it may build allow, the factor `π` of this part bounded by the
+factor of the resumption, and the environment read only non-linearly unless `π` is `0`. -/
+theorem EvalResume.conserve (ϖ : Multiplicity) {H H' : Heap} {n : Nat} {E : List Nat}
+    {Ps : TargetCorecBranches n} {o : Resumption} {c : Nat} {ψ : ResultOwnership Multiplicity c}
+    {w v : Nat} (h : EvalResume H n E Ps o ψ w v H') {ν : MultiplicityVector n}
+    (hPs : TargetCorecBranches.Usage ν Ps) (ho : o.Wf) {π : Multiplicity} (hπ : π ≤ o.factor)
+    (hν : π ≠ .zero → ν ≤ᶜ 𝟘ᵛ) {Dw Dr : Demand} (hw : H.ValueDemand w Dw)
+    (hr : H.EnvDemand E (π ·ᶜ ν) Dr) :
+    ∃ D, H'.ValueDemand v D ∧ ϖ ·ᶜ (Dw +ᶜ Dr) +ᶜ Demand.allocated H H' ≤ᶜ ϖ ·ᶜ D := by
+  have drop : ϖ ·ᶜ (Dw +ᶜ Dr) ≤ᶜ ϖ ·ᶜ Dw := by
+    refine Demand.smul_le_smul ϖ ?_
+    rw [Demand.add_comm]
+    refine Demand.add_le_of_le_zero (hr.le_zero fun x => ?_)
+    by_cases hπ0 : π = .zero
+    · subst hπ0
+      exact Multiplicity.le_refl' _
+    · exact (by decide : ∀ π y : Multiplicity, y ≤ .zero → π * y ≤ .zero) π (ν x) (hν hπ0 x)
+  have hle : ∀ {f : Multiplicity}, π ≤ f → π ·ᶜ ν ≤ᶜ f ·ᶜ ν := fun hf x =>
+    (by decide : ∀ π f y : Multiplicity, π ≤ f → π * y ≤ f * y) _ _ (ν x) hf
+  cases h with
+  | none =>
+    refine ⟨Dw, hw, ?_⟩
+    rw [Demand.allocated_self, Demand.add_zero]
+    exact drop
+  | done _ _ hwv hπd _ =>
+    obtain ⟨Ds, hDs, rfl, -⟩ := (hw.ctor_inv hwv).inv
+    obtain _ | ⟨hx, hDs⟩ := hDs
+    cases hDs
+    refine ⟨_, hx, ?_⟩
+    rw [Demand.allocated_self, Demand.add_zero]
+    exact Demand.le_trans drop fun y => by exact Multiplicity.done_le ϖ _ _ hπd
+  | next hwv hu =>
+    obtain ⟨Dr', hDr, hE'⟩ := hr.le (hle hπ)
+    rw [show Resumption.factor (.unpack _) = .one from rfl,
+      (MultiplicityVector.module Multiplicity.modality).one_smul] at hE'
+    obtain ⟨Ds, hDs, rfl, -⟩ := (hw.ctor_inv hwv).inv
+    obtain _ | ⟨hx, hDs⟩ := hDs
+    cases hDs
+    obtain ⟨Dss', hDss', rfl⟩ := Unpack.demand hu hx
+    refine ⟨_, .corec List.getElem?_concat_length hPs (hE'.mono (List.prefix_append _ _))
+      (Heap.PositionsDemand.of_forall₂ (hDss'.mono (List.prefix_append _ _))
+        (by simp [hu.length])), ?_⟩
+    rw [Demand.allocated_append (fun _ _ h => Value.noConfusion h), Demand.add_zero]
+    refine Demand.le_trans (Demand.smul_le_smul ϖ (Demand.add_le_add_left _ hDr))
+      (Demand.le_of_eq ?_)
+    simp only [Demand.positions, Demand.positions_map_mul, Demand.add_zero]
+    rw [Demand.add_comm]
+  | erased hwv =>
+    obtain ⟨Dr', hDr, hE'⟩ := hr.le (hle hπ)
+    rw [show Resumption.factor (.erased _) = .one from rfl,
+      (MultiplicityVector.module Multiplicity.modality).one_smul] at hE'
+    obtain ⟨Ds, hDs, rfl, -⟩ := (hw.ctor_inv hwv).inv
+    obtain _ | ⟨hx, hDs⟩ := hDs
+    cases hDs
+    refine ⟨_, .corec List.getElem?_concat_length hPs (hE'.mono (List.prefix_append _ _))
+      (Heap.PositionsDemand.of_forall₂
+        (List.Pointwise.replicate (hx.mono (List.prefix_append _ _)) _) (by simp)), ?_⟩
+    rw [Demand.allocated_append (fun _ _ h => Value.noConfusion h), Demand.add_zero]
+    refine Demand.le_trans (Demand.smul_le_smul ϖ (Demand.add_le_add_left _ hDr))
+      (Demand.le_of_eq ?_)
+    simp only [Demand.positions, Demand.positions_replicate_zero, Demand.zero_smul,
+      Demand.add_zero, Demand.zero_add]
+  | nested =>
+    obtain ⟨Dr', hDr, hE'⟩ := hr.le (hle hπ)
+    have hf : Resumption.factor (.nested _) ≠ .zero → ν ≤ᶜ 𝟘ᵛ := fun hf =>
+      hν fun h0 => hf ((by decide : ∀ f : Multiplicity, .zero ≤ f → f = .zero) _ (h0 ▸ hπ))
+    refine ⟨_, .resumed List.getElem?_concat_length ⟨hPs, ho, hf⟩
+      (hE'.mono (List.prefix_append _ _)) (hw.mono (List.prefix_append _ _)), ?_⟩
+    rw [Demand.allocated_append (fun _ _ h => Value.noConfusion h), Demand.add_zero,
+      Demand.add_comm Dr']
+    exact Demand.smul_le_smul ϖ (Demand.add_le_add_left _ hDr)
+
 mutual
 
 /-- `cons_⇓`: a run reads and allocates cells as the demand of its environment allows, once the
@@ -442,6 +522,10 @@ theorem EvalObs.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (hϖ :
       _ hw hr => by
     obtain ⟨δ, Dδ, Dss, hPs, hEδ, hss, rfl⟩ := ha.corec_inv hclo
     obtain ⟨δᵢ, hN, hδ, hres⟩ := hPs.get i hget
+    obtain ⟨hres, ho⟩ := hres
+    have hν : o.factor ≠ .zero → δ ≤ᶜ 𝟘ᵛ := fun hf x =>
+      (by decide : ∀ f d e : Multiplicity, f ≠ .zero → d ≤ e → d ≤ e + f * d → d ≤ .zero) _ _ _ hf
+        (hδ x) (hres x)
     obtain ⟨Dsl, hDsl, rfl, hlss⟩ := hss.inv
     obtain ⟨Dbl, hDbl, rfl, hlbs⟩ := hb.inv
     have hH₁ : H.Extends (H.bind ((List.ofFn πs ++ List.ofFn πs').map (ϖ * ·)) (ss ++ bs)) :=
@@ -476,54 +560,35 @@ theorem EvalObs.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (hϖ :
         _ = U +ᶜ ϖ ·ᶜ (Dw +ᶜ Drest) := by
             rw [Demand.smul_add]
             ac_rfl
-    cases hr with
-    | none =>
-      obtain ⟨Di, hDi, hEi⟩ := hEδ.le hδ
-      obtain ⟨Dw, hvw, hDw⟩ := branch_conserve Di 𝟘ᵛ hEi (by rwa [Demand.add_zero])
-      rw [Demand.add_zero] at hDw
-      exact ⟨Dw, hvw, by rw [Demand.add_assoc] at hDw; rwa [Demand.add_assoc]⟩
-    | done _ hwv hπd _ =>
-      obtain ⟨Di, hDi, hEi⟩ := hEδ.le hδ
-      obtain ⟨Dw, hvw, hDw⟩ := branch_conserve Di 𝟘ᵛ hEi (by rwa [Demand.add_zero])
-      obtain ⟨Ds, hDs, rfl, -⟩ := (hvw.ctor_inv hwv).inv
-      obtain _ | ⟨hx, hDs⟩ := hDs
-      cases hDs
-      refine ⟨_, hx, ?_⟩
-      refine Demand.le_trans hDw (Demand.add_le_add_left _ fun y => ?_)
-      exact Multiplicity.done_le ϖ _ _ hπd
-    | next hwv hu =>
-      obtain ⟨D', hD', hE'⟩ := hEδ.le (hres (by simp))
-      obtain ⟨Di, Drest, rfl, hEi, hEr⟩ := hE'.split
-      obtain ⟨Dw, hvw, hDw⟩ := branch_conserve Di Drest hEi hD'
-      obtain ⟨Ds, hDs, rfl, -⟩ := (hvw.ctor_inv hwv).inv
-      obtain _ | ⟨hx, hDs⟩ := hDs
-      cases hDs
-      obtain ⟨Dss', hDss', rfl⟩ := Unpack.demand hu hx
-      refine ⟨_, .corec List.getElem?_concat_length hPs
-        ((hEr.mono (hH₁.trans hw.extends)).mono (List.prefix_append _ _))
-          (Heap.PositionsDemand.of_forall₂ (hDss'.mono (List.prefix_append _ _))
-            (by simp [hu.length])), ?_⟩
-      rw [Demand.allocated_trans (hH₁.trans hw.extends) (List.prefix_append _ _),
-        Demand.allocated_append (fun _ _ h => Value.noConfusion h), Demand.add_zero]
-      refine Demand.le_trans hDw (Demand.le_of_eq ?_)
-      simp only [Demand.positions, Demand.positions_map_mul, Demand.add_zero]
-      rw [Demand.add_comm Drest]
-    | erased hwv =>
-      obtain ⟨D', hD', hE'⟩ := hEδ.le (hres (by simp))
-      obtain ⟨Di, Drest, rfl, hEi, hEr⟩ := hE'.split
-      obtain ⟨Dw, hvw, hDw⟩ := branch_conserve Di Drest hEi hD'
-      obtain ⟨Ds, hDs, rfl, -⟩ := (hvw.ctor_inv hwv).inv
-      obtain _ | ⟨hx, hDs⟩ := hDs
-      cases hDs
-      refine ⟨_, .corec List.getElem?_concat_length hPs
-        ((hEr.mono (hH₁.trans hw.extends)).mono (List.prefix_append _ _))
-          (Heap.PositionsDemand.of_forall₂
-            (List.Pointwise.replicate (hx.mono (List.prefix_append _ _)) _) (by simp)), ?_⟩
-      rw [Demand.allocated_trans (hH₁.trans hw.extends) (List.prefix_append _ _),
-        Demand.allocated_append (fun _ _ h => Value.noConfusion h), Demand.add_zero]
-      refine Demand.le_trans hDw (Demand.le_of_eq ?_)
-      simp only [Demand.positions, Demand.positions_replicate_zero, Demand.zero_smul,
-        Demand.add_zero, Demand.zero_add]
+    obtain ⟨D', hD', hE'⟩ := hEδ.le hres
+    obtain ⟨Di, Drest, rfl, hEi, hEr⟩ := hE'.split
+    obtain ⟨Dw, hvw, hDw⟩ := branch_conserve Di Drest hEi hD'
+    obtain ⟨D, hv, hD⟩ := hr.conserve ϖ hPs ho (Multiplicity.le_refl' _) hν hvw
+      (hEr.mono (hH₁.trans hw.extends))
+    refine ⟨D, hv, ?_⟩
+    rw [Demand.allocated_trans (hH₁.trans hw.extends) hr.extends, ← Demand.add_assoc]
+    refine Demand.le_trans (Demand.add_le_add_right hDw _) ?_
+    rw [Demand.add_assoc]
+    exact Demand.add_le_add_left _ hD
+  | .resumed (H₂ := H₂) hℓ hk ho hr => by
+    obtain ⟨ν, D₁, D₂, ⟨hPs, hwf, hν⟩, hE, hw, rfl⟩ := ha.resumed_inv hℓ
+    obtain ⟨Dw, hvw, hDw⟩ := EvalObs.conserve hP hϖ ho hw hb
+    have hf : _ ∧ _ := match hwf with
+      | .leaf hn => (hn _ rfl).elim
+      | .nested hf hwf => ⟨hf _ _ _ hk, hwf _ _ _ hk⟩
+    obtain ⟨D, hv, hD⟩ := hr.conserve ϖ hPs hf.2 hf.1 hν hvw (hE.mono ho.extends)
+    refine ⟨D, hv, ?_⟩
+    rw [Demand.allocated_trans ho.extends hr.extends]
+    calc ϖ ·ᶜ (D₁ +ᶜ D₂ +ᶜ Db) +ᶜ (Demand.allocated H H₂ +ᶜ Demand.allocated H₂ H')
+        = ϖ ·ᶜ D₁ +ᶜ (ϖ ·ᶜ (D₂ +ᶜ Db) +ᶜ Demand.allocated H H₂) +ᶜ Demand.allocated H₂ H' := by
+          simp only [Demand.smul_add]
+          ac_rfl
+      _ ≤ᶜ ϖ ·ᶜ D₁ +ᶜ (Demand.uses R +ᶜ ϖ ·ᶜ Dw) +ᶜ Demand.allocated H₂ H' :=
+          Demand.add_le_add_right (Demand.add_le_add_left _ hDw) _
+      _ = Demand.uses R +ᶜ (ϖ ·ᶜ (Dw +ᶜ D₁) +ᶜ Demand.allocated H₂ H') := by
+          simp only [Demand.smul_add]
+          ac_rfl
+      _ ≤ᶜ Demand.uses R +ᶜ ϖ ·ᶜ D := Demand.add_le_add_left _ hD
 termination_by structural h
 
 end
@@ -537,7 +602,8 @@ so that each cell of the multiplicity `1` is then read exactly once. -/
 theorem Heap.IsData.demand {H : Heap} : {ℓ : Nat} → H.IsData ℓ → {D : Demand} →
     H.ValueDemand ℓ D → D = 𝟘ᵛ
   | _, .erased h, _, .erased _ => rfl
-  | _, .erased h, _, .ctor h' _ | _, .erased h, _, .corec h' _ _ _ => by
+  | _, .erased h, _, .ctor h' _ | _, .erased h, _, .corec h' _ _ _
+  | _, .erased h, _, .resumed h' _ _ _ => by
     rw [h] at h'
     cases h'
   | _, .ctor (as := as₀) h hs, _, hD => by

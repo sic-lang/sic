@@ -198,7 +198,7 @@ theorem Heap.ValueReach.ctor_inv {H : Heap} {g : Heap.Annotation} {ℓ i : Nat}
       U = Demand.unit ℓ +ᶜ Demand.positions (πs.map Multiplicity.references) Us ∧
       πs.length = as.length := by
   cases hU with
-  | erased h' | corec h' => cases h.symm.trans h'
+  | erased h' | corec h' | resumed h' => cases h.symm.trans h'
   | ctor h' hs' =>
     cases h.symm.trans h'
     obtain ⟨Us, hUs, rfl, hl⟩ := hs'.inv
@@ -212,10 +212,21 @@ theorem Heap.ValueReach.corec_inv {H : Heap} {g : Heap.Annotation} {ℓ n : Nat}
       U = Demand.unit ℓ +ᶜ (U₁ +ᶜ Demand.positions (πs.map Multiplicity.references) Us) ∧
       πs.length = as.length := by
   cases hU with
-  | erased h' | ctor h' => cases h.symm.trans h'
+  | erased h' | ctor h' | resumed h' => cases h.symm.trans h'
   | corec h' hE hs' =>
     cases h.symm.trans h'
     obtain ⟨Us, hUs, rfl, hl⟩ := hs'.inv
     exact ⟨_, Us, hE, hUs, rfl, hl⟩
+
+theorem Heap.ValueReach.resumed_inv {H : Heap} {g : Heap.Annotation} {ℓ n a : Nat}
+    {E : List Nat} {Ps : TargetCorecBranches n} {ks : ResumptionCases} {U : Demand}
+    (h : H[ℓ]? = some (.resumed n E Ps ks a)) (hU : Heap.ValueReach H g ℓ U) :
+    ∃ U₁ U₂, Heap.EnvReach H g E ((Resumption.nested ks).factor ·ᶜ g.usage ℓ n) U₁ ∧
+      Heap.ValueReach H g a U₂ ∧ U = Demand.unit ℓ +ᶜ (U₁ +ᶜ U₂) := by
+  cases hU with
+  | erased h' | ctor h' | corec h' => cases h.symm.trans h'
+  | resumed h' hE hw =>
+    cases h.symm.trans h'
+    exact ⟨_, _, hE, hw, rfl⟩
 
 end Sic.Core

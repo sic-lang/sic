@@ -427,8 +427,8 @@ where
         have := GradeVector.rename_commutes.rename_le α (hδ i j T' d p q ς ps₁ Ξ Θ B ψ hi hd)
         rw [GradeVector.rename_commutes.rename_smul] at this
         exact this
-      · intro i j T' d p q ς ps₁ Ξ Θ B ψ D' hi hd hn
-        have := GradeVector.rename_commutes.rename_le α (hδr i j T' d p q ς ps₁ Ξ Θ B ψ D' hi hd hn)
+      · intro i j T' d p q ς ps₁ Ξ Θ B ψ hi hd
+        have := GradeVector.rename_commutes.rename_le α (hδr i j T' d p q ς ps₁ Ξ Θ B ψ hi hd)
         rw [GradeVector.rename_commutes.rename_add, GradeVector.rename_commutes.rename_smul,
           GradeVector.rename_commutes.rename_smul] at this
         exact this

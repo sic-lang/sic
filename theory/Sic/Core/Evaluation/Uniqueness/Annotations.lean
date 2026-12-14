@@ -45,43 +45,94 @@ theorem Heap.Annotation.set_extends (H : Heap) (g : Heap.Annotation) (n : Nat)
     constructor <;> funext n' <;> simp [Heap.Annotation.set, hne]
 
 theorem Heap.Annotation.Valid.concat {Ω : Name → Multiplicity} {H : Heap} {g : Heap.Annotation}
-    (hg : g.Valid Ω H) {v : Value} (hv : ∀ n E Ps πs ϱs as, v ≠ .corec n E Ps πs ϱs as) :
-    g.Valid Ω (H ++ [v]) := fun ℓ n E Ps πs ϱs as h => by
-  by_cases hℓ : ℓ < H.length
-  · rw [List.getElem?_append_left hℓ] at h
-    exact hg ℓ n E Ps πs ϱs as h
-  · have hlt := (List.getElem?_eq_some_iff.1 h).1
-    obtain rfl : ℓ = H.length := by simp at hlt; omega
-    rw [List.getElem?_concat_length] at h
-    exact absurd (Option.some.inj h) (hv n E Ps πs ϱs as)
+    (hg : g.Valid Ω H) {v : Value} (hv : ∀ n E Ps πs ϱs as, v ≠ .corec n E Ps πs ϱs as)
+    (hw : ∀ n E Ps ks a, v ≠ .resumed n E Ps ks a) : g.Valid Ω (H ++ [v]) := by
+  have hold : ∀ ℓ w, (H ++ [v])[ℓ]? = some w → (w = v ∧ ℓ = H.length) ∨ H[ℓ]? = some w :=
+    fun ℓ w h => by
+      by_cases hℓ : ℓ < H.length
+      · rw [List.getElem?_append_left hℓ] at h
+        exact .inr h
+      · have hlt := (List.getElem?_eq_some_iff.1 h).1
+        obtain rfl : ℓ = H.length := by simp at hlt; omega
+        rw [List.getElem?_concat_length] at h
+        exact .inl ⟨(Option.some.inj h).symm, rfl⟩
+  refine ⟨fun ℓ n E Ps πs ϱs as h => ?_, fun ℓ n E Ps ks a h => ?_⟩
+  · rcases hold _ _ h with ⟨he, -⟩ | h'
+    · exact absurd he.symm (hv n E Ps πs ϱs as)
+    · exact hg.1 ℓ n E Ps πs ϱs as h'
+  · rcases hold _ _ h with ⟨he, -⟩ | h'
+    · exact absurd he.symm (hw n E Ps ks a)
+    · exact hg.2 ℓ n E Ps ks a h'
+
+/-- A heap extended by a closure or by a value whose positions are resumed, annotated by the
+ownership and the usage of its scope, at the address of the new value. -/
+theorem Heap.Annotation.Valid.concat_set {Ω : Name → Multiplicity} {H : Heap}
+    {g : Heap.Annotation} (hg : g.Valid Ω H) {n : Nat} {v : Value} {φ δ : MultiplicityVector n}
+    (hc : ∀ n' E Ps πs ϱs as, v = .corec n' E Ps πs ϱs as →
+      ∃ h : n' = n, TargetCorecBranches.Ownership Ω φ (h ▸ Ps) ∧
+        TargetCorecBranches.Usage δ (h ▸ Ps))
+    (hr : ∀ n' E Ps ks a, v = .resumed n' E Ps ks a →
+      ∃ h : n' = n, TargetCorecBranches.Ownership Ω φ (h ▸ Ps) ∧
+        TargetCorecBranches.ResumedUsage δ (h ▸ Ps) ks) :
+    (g.set H.length n φ δ).Valid Ω (H ++ [v]) := by
+  have hold : ∀ ℓ w, (H ++ [v])[ℓ]? = some w → (w = v ∧ ℓ = H.length) ∨
+      (ℓ < H.length ∧ H[ℓ]? = some w) := fun ℓ w h => by
+    by_cases hℓ : ℓ < H.length
+    · rw [List.getElem?_append_left hℓ] at h
+      exact .inr ⟨hℓ, h⟩
+    · have hlt := (List.getElem?_eq_some_iff.1 h).1
+      obtain rfl : ℓ = H.length := by simp at hlt; omega
+      rw [List.getElem?_concat_length] at h
+      exact .inl ⟨(Option.some.inj h).symm, rfl⟩
+  have hext := Heap.Annotation.set_extends H g n φ δ
+  refine ⟨fun ℓ n' E Ps πs ϱs as h => ?_, fun ℓ n' E Ps ks a h => ?_⟩
+  · rcases hold _ _ h with ⟨he, rfl⟩ | ⟨hℓ, h'⟩
+    · obtain ⟨rfl, hφ, hδ⟩ := hc _ _ _ _ _ _ he.symm
+      rw [(Heap.Annotation.set_self g H.length _ φ δ).1,
+        (Heap.Annotation.set_self g H.length _ φ δ).2]
+      exact ⟨hφ, hδ⟩
+    · rw [(hext ℓ hℓ).1, (hext ℓ hℓ).2]
+      exact hg.1 ℓ n' E Ps πs ϱs as h'
+  · rcases hold _ _ h with ⟨he, rfl⟩ | ⟨hℓ, h'⟩
+    · obtain ⟨rfl, hφ, hδ⟩ := hr _ _ _ _ _ he.symm
+      rw [(Heap.Annotation.set_self g H.length _ φ δ).1,
+        (Heap.Annotation.set_self g H.length _ φ δ).2]
+      exact ⟨hφ, hδ⟩
+    · rw [(hext ℓ hℓ).1, (hext ℓ hℓ).2]
+      exact hg.2 ℓ n' E Ps ks a h'
 
 theorem Heap.Annotation.Valid.concat_corec {Ω : Name → Multiplicity} {H : Heap}
     {g : Heap.Annotation} (hg : g.Valid Ω H) {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n}
     {πs ϱs : List Multiplicity} {as : List Nat} {φ δ : MultiplicityVector n}
     (hφ : TargetCorecBranches.Ownership Ω φ Ps) (hδ : TargetCorecBranches.Usage δ Ps) :
     (g.set H.length n φ δ).Valid Ω (H ++ [.corec n E Ps πs ϱs as]) :=
-  fun ℓ n' E' Ps' πs' ϱs' as' h => by
-    by_cases hℓ : ℓ < H.length
-    · rw [List.getElem?_append_left hℓ] at h
-      rw [((Heap.Annotation.set_extends H g n φ δ) ℓ hℓ).1,
-        ((Heap.Annotation.set_extends H g n φ δ) ℓ hℓ).2]
-      exact hg ℓ n' E' Ps' πs' ϱs' as' h
-    · have hlt := (List.getElem?_eq_some_iff.1 h).1
-      obtain rfl : ℓ = H.length := by simp at hlt; omega
-      rw [List.getElem?_concat_length] at h
-      cases h
-      rw [(Heap.Annotation.set_self g H.length n φ δ).1,
-        (Heap.Annotation.set_self g H.length n φ δ).2]
-      exact ⟨hφ, hδ⟩
+  hg.concat_set (fun _ _ _ _ _ _ h => by cases h; exact ⟨rfl, hφ, hδ⟩) nofun
+
+theorem Heap.Annotation.Valid.concat_resumed {Ω : Name → Multiplicity} {H : Heap}
+    {g : Heap.Annotation} (hg : g.Valid Ω H) {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n}
+    {ks : ResumptionCases} {a : Nat} {φ δ : MultiplicityVector n}
+    (hφ : TargetCorecBranches.Ownership Ω φ Ps) (hδ : TargetCorecBranches.ResumedUsage δ Ps ks) :
+    (g.set H.length n φ δ).Valid Ω (H ++ [.resumed n E Ps ks a]) :=
+  hg.concat_set nofun (fun _ _ _ _ _ h => by cases h; exact ⟨rfl, hφ, hδ⟩)
 
 theorem Heap.Annotation.Valid.bind {Ω : Name → Multiplicity} {H : Heap} {g : Heap.Annotation}
-    (hg : g.Valid Ω H) (πs : List Multiplicity) (as : List Nat) : g.Valid Ω (H.bind πs as) :=
-  fun ℓ n E Ps πs' ϱs as' h => by
-    by_cases hℓ : ℓ < H.length
-    · rw [Heap.bind, List.getElem?_append_left hℓ] at h
-      exact hg ℓ n E Ps πs' ϱs as' h
-    · rw [Heap.bind, List.getElem?_append_right (Nat.le_of_not_lt hℓ), List.getElem?_zipWith] at h
-      revert h
-      cases πs[ℓ - H.length]? <;> cases as[ℓ - H.length]? <;> simp
+    (hg : g.Valid Ω H) (πs : List Multiplicity) (as : List Nat) : g.Valid Ω (H.bind πs as) := by
+  have hold : ∀ ℓ w, (H.bind πs as)[ℓ]? = some w → (∃ π a, w = Value.cell π a) ∨ H[ℓ]? = some w :=
+    fun ℓ w h => by
+      by_cases hℓ : ℓ < H.length
+      · rw [Heap.bind, List.getElem?_append_left hℓ] at h
+        exact .inr h
+      · rw [Heap.bind, List.getElem?_append_right (Nat.le_of_not_lt hℓ),
+          List.getElem?_zipWith] at h
+        revert h
+        cases πs[ℓ - H.length]? <;> cases as[ℓ - H.length]? <;> simp
+        exact fun h => .inl ⟨_, _, h.symm⟩
+  refine ⟨fun ℓ n E Ps πs' ϱs as' h => ?_, fun ℓ n E Ps ks a h => ?_⟩
+  · rcases hold _ _ h with ⟨_, _, he⟩ | h'
+    · cases he
+    · exact hg.1 ℓ n E Ps πs' ϱs as' h'
+  · rcases hold _ _ h with ⟨_, _, he⟩ | h'
+    · cases he
+    · exact hg.2 ℓ n E Ps ks a h'
 
 end Sic.Core

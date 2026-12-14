@@ -1,13 +1,15 @@
 module
 
 public import Sic.Core.Evaluation.Claims
+import Sic.Core.Evaluation.Conservation.Environments
 
 /-!
 # Environments
 
 This module states what the proof of the invariant of the uniqueness at run time reads of the reach
 and the claims of an environment under another usage: the environment of a term whose usage is above
-the one that its reach reads, and the environment of the term of a position.
+the one that its reach reads, the environment of the term of a position, and an environment that a
+term never reads linearly.
 -/
 
 @[expose] public section
@@ -49,5 +51,17 @@ theorem Target.Usage.atPosition {H : Heap} {g : Heap.Annotation} {n : Nat} {E : 
       u ≠ .zero → π * u + v ≠ .zero) _ _ _ hπ hx)
     exact (by decide : ∀ f π u v : Multiplicity, π ≠ .zero → f + (π * u + v) ≠ .omega →
       f + v + u ≠ .omega) _ _ _ _ hπ h
+
+/-- An environment that a term never reads linearly refers to each address never or more than
+once. -/
+theorem Heap.EnvReach.zero_or_omega {H : Heap} {g : Heap.Annotation} {n : Nat} {E : List Nat}
+    {ν : MultiplicityVector n} {U : Demand} (h : Heap.EnvReach H g E ν U) (hν : ν ≤ᶜ 𝟘ᵛ)
+    (b : Nat) : U b = .zero ∨ U b = .omega := by
+  have hω : Multiplicity.omega ·ᶜ ν = ν := funext fun x =>
+    (by decide : ∀ y : Multiplicity, y ≤ .zero → .omega * y = y) _ (hν x)
+  have h' := (h.toEnvSum.smul .omega).toEnvReach
+  rw [hω] at h'
+  rw [h.det h']
+  exact (by decide : ∀ u : Multiplicity, .omega * u = .zero ∨ .omega * u = .omega) (U b)
 
 end Sic.Core

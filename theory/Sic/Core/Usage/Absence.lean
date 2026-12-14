@@ -271,7 +271,7 @@ theorem Usage.absent_in {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Sc
     | cobranch ho =>
       obtain ⟨i, nv, b, c, v, p', hget, hgi, hpS, ho⟩ :=
         DestructorBranches.occurs_erase hΓ _ _ _ _ ho
-      obtain ⟨j, T', d, ps'', S', p, q, ς, ps₁, Ξ, Θ, B, ψ, g, hc, hSj, ⟨hpos⟩, hg, hpg, -, -⟩ :=
+      obtain ⟨j, T', d, ps'', S', p, q, ς, ps₁, Ξ, Θ, B, ψ, g, hc, hSj, ⟨hpos⟩, hg, hpg, -⟩ :=
         hd.corecCase h hqp hSs hgl hgs (DestructorBranches.lt_length_of_get hget)
       rw [Option.some.inj (hgi.symm.trans hpg)] at hpS
       cases Option.some.inj (hget.symm.trans hg)

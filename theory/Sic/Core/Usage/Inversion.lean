@@ -241,10 +241,9 @@ theorem Usage.inv_corec {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Sc
           (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ → δ ≤ᶜ p ·ᶜ δs i) ∧
         (∀ i j T' d (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
           (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
-          (ψ : ResultOwnership Grade ps₁.length) (D' : Name),
-          decl.codataCases[i]? = some (j, T', d) →
-          (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ → B.blockName decl.names = some D' →
-          δ ≤ᶜ (p ·ᶜ δs i) +ᶜ (p ·ᶜ δ)) ∧
+          (ψ : ResultOwnership Grade ps₁.length),
+          decl.codataCases[i]? = some (j, T', d) → (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ →
+          δ ≤ᶜ (p ·ᶜ δs i) +ᶜ ((p * (sig.resumedNestAt D qs ps i).factor) ·ᶜ δ)) ∧
         (∀ T' ∈ decl.codataTypes, ∀ {d : Name} {p q ς : Grade} {ps₁ : List Parameter}
           {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁}
           {B : Term decl.levels (Ξ.extend ps₁.length)} {ψ : ResultOwnership Grade ps₁.length}

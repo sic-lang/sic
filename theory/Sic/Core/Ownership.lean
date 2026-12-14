@@ -286,9 +286,10 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
   It has the ownership `ψ[ō / x̄]` of the result of the destructor for all the ownerships `ō` of its
   arguments that satisfy the requirements of their entries, since an observation reads `ψ` at the
   ownerships of its arguments.
-  The branch of a recursive destructor has the ownership `11ᵖ` of a new value instead, since its
-  position is resumed by a recursor, which gives the term already built of a position the ownership
-  `χ` that the position requires of it only when the position is owned alone.
+  The branch of a destructor whose result has positions has the ownership `11ᵖ` of a new value
+  instead, since its positions are resumed: a position by a recursor, which gives the term already
+  built of a position the ownership `χ` that the position requires of it only when the position is
+  owned alone, and an instance of a codata type that has a map by a new value that holds it alone.
   RFC: `\mathsf{corec}_{◀}` -/
   | corec {k : Nat} {Γ : Scope} {φ : Var Γ .var → Grade} {m : Mode} {decl : TypeDeclaration}
       {D : Name} {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -322,7 +323,7 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
           some ⟨decl.varyingParams.length, ps'', S'⟩ →
         (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ →
         gs.get i = some ⟨decl.varyingParams.length, ps''.length, ps₁.length, g⟩ →
-          B.blockName decl.names = none →
+          B.blockNest decl.names = .plain →
         ∀ os' v, Parameter.Allow (m ⊙ p) ps₁ os' → ψ.value os' = some v →
         Ownership sig (Ownership.extendArgs (Ownership.extendFields
           (Ownership.extendFields (fun x => ς * φ x) ς ((m ⊙ p).grade * r) decl.varyingParams) ς
@@ -332,12 +333,12 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
         (ps₁ : List Parameter) (Ξ : Scope) (Θ : Telescope decl.levels Ξ ps₁)
         (B : Term decl.levels (Ξ.extend ps₁.length)) (ψ : ResultOwnership Grade ps₁.length)
         (g : Term k (((Γ.extend decl.varyingParams.length).extend ps''.length).extend
-          ps₁.length)) (D' : Name),
+          ps₁.length)),
         decl.codataCases[i]? = some (j, T', d) → Ss.get j =
           some ⟨decl.varyingParams.length, ps'', S'⟩ →
         (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ →
         gs.get i = some ⟨decl.varyingParams.length, ps''.length, ps₁.length, g⟩ →
-          B.blockName decl.names = some D' →
+          B.blockNest decl.names ≠ .plain →
         ∀ os', Parameter.Allow (m ⊙ p) ps₁ os' →
         Ownership sig (Ownership.extendArgs (Ownership.extendFields
           (Ownership.extendFields (fun x => ς * φ x) ς ((m ⊙ p).grade * r) decl.varyingParams) ς

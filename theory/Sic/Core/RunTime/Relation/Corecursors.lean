@@ -149,8 +149,8 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       ∃ y : Fin m, g x = some y ∧ E'[(y : Nat)]? = E[(x : Nat)]?)
     {a : Nat} (ha : H[a]? = some (.corec m E'
       ((gs.erase sig Mode.oneOne.erased hΓ ((sig.destructorGrades D qs ps).getD [])
-        (((sig.resumedTypes D qs ps).getD []).map
-          fun h => Resumption.ofArity (decide (r ∈ Mode.oneOne.erased)) (h.bind Ss.arity))
+        (((sig.resumedNests D qs ps).getD []).map (·.erase fun j =>
+          Resumption.ofArity (decide (r ∈ Mode.oneOne.erased)) (some ((Ss.arity j).getD 0))))
         (((sig.destructorArguments D qs ps).getD []).map fun ⟨j, as⟩ =>
           ((Ss.get j).elim [] fun ⟨_, ps, _⟩ => ps.map fun p => ⟨r * p.usage, p.requirement⟩,
             as))).rename g)
@@ -199,9 +199,8 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     hv.codataRunUnivRel_at hd hdecl hqp hl hadm hs P hT₁ hl (Level.ListEquiv.refl _)
       (hA T₁.name has₁)
   obtain ⟨grs, hgrs, hgrs'⟩ := hd.destructorGrades h hqp
-  have hrt := hd.resumedTypes h hqp
-  let ks : List Resumption := ((sig.resumedTypes D qs ps).getD []).map
-    fun h => Resumption.ofArity (decide (r ∈ Mode.oneOne.erased)) (h.bind Ss.arity)
+  let ks : List Resumption := ((sig.resumedNests D qs ps).getD []).map (·.erase fun j =>
+    Resumption.ofArity (decide (r ∈ Mode.oneOne.erased)) (some ((Ss.arity j).getD 0)))
   let pss :
       List (List Parameter × Σ ps : List Parameter, ResultOwnership Grade ps.length × Grade) :=
     ((sig.destructorArguments D qs ps).getD []).map fun ⟨j, as⟩ =>
@@ -547,16 +546,15 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
           (a₁.varying decl.varying).toSubst) ts₁.toSubst) ts₂.toSubst))
       have hred := Red.beta_corec (ι := ι) hd h₀ hqp hl hi hpos hsd hg σ ts₁ ts₂
         (D' := T₁.name) (qs' := qs) (ls' := ls) (ps'' := ps) (as' := a₁) (hw := hw)
-      have hrn := hpos.resultName decl.names (hd.destructors_nodup h₀)
       rw [Term.observation_subst_args]
+      obtain ⟨maps, hrn⟩ := hd.resumedNestCase h hqp hi hpos
+      have hks : ks.getD i' .none = (B.resumedNest maps decl.names ResumedNesting.plain).erase
+          fun j => Resumption.ofArity (decide (r ∈ Mode.oneOne.erased))
+            (some ((Ss.arity j).getD 0)) := by
+        simp only [ks, List.getD_eq_getElem?_getD, List.getElem?_map, hrn, Option.map_some,
+          Option.getD_some]
       cases hbn : B.blockName decl.names with
       | none =>
-        have hk : ks.getD i' .none = .none := by
-          simp only [ks, hrt, Option.getD_some, List.map_map, List.getD_eq_getElem?_getD,
-            List.getElem?_map, hi, Option.map_some, Function.comp_apply]
-          rw [hrn, hbn]
-          rfl
-        rw [hk] at hget
         -- A destructor whose result nests a position has a grade without use at run time.
         have hpl : B.blockNest decl.names = .plain := by
           cases hN : B.blockNest decl.names with
@@ -564,6 +562,13 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
           | direct D' => exact absurd ((Term.blockNest_eq_direct B).1 hN) (by rw [hbn]; nofun)
           | inst νs => exact absurd ((by decide : ∀ p : Grade, p ∉ Mode.oneOne.erased →
               p.mode = .oneOne) p hpr) (hnr T₁ hT₁ hpos hN)
+        have hk : ks.getD i' .none = .none := by
+          have hX := Term.resumedNest_plain_isPlain (maps := maps) (names := decl.names) B
+          rw [hpl] at hX
+          rw [hks]
+          generalize B.resumedNest maps decl.names ResumedNesting.plain = X at hX
+          cases X <;> first | rfl | cases hX
+        rw [hk] at hget
         rw [hpl] at hw
         cases hw
         simp only [Term.branchResult, hpl, Term.positionsIn] at hrun
@@ -596,10 +601,8 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
           rfl
         have hk : ks.getD i' .none =
             Resumption.ofArity (decide (r ∈ Mode.oneOne.erased)) (some ps₃.length) := by
-          simp only [ks, hrt, Option.getD_some, List.map_map, List.getD_eq_getElem?_getD,
-            List.getElem?_map, hi, Option.map_some, Function.comp_apply]
-          rw [hrn, hbn]
-          simp only [Option.bind_some, TypeDeclaration.idxOf?_codataTypes hnd hj₃, States.arity,
+          rw [hks, Term.resumedNest_of_blockName hbn]
+          simp only [ResumedNest.erase, TypeDeclaration.idxOf_codataTypes hnd hj₃, States.arity,
             hS₃]
           rfl
         rw [hk] at hget
@@ -754,16 +757,18 @@ theorem RunValidRen.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name
         r * u ∉ Mode.oneOne.erased → u ∉ Mode.oneOne.erased) r _ h') hrs⟩
       exact Terms.evalAll_erase_mul_of_not_erased hΓ hr g _ _ hev
   refine ⟨H'.length, H' ++ [.corec _ E' ((gs.erase sig Mode.oneOne.erased hΓ
-    ((sig.destructorGrades T.name qs ps).getD []) (((sig.resumedTypes T.name qs ps).getD []).map
-      fun h => Resumption.ofArity (decide (r ∈ Mode.oneOne.erased)) (h.bind Ss.arity))
+    ((sig.destructorGrades T.name qs ps).getD []) (((sig.resumedNests T.name qs ps).getD []).map
+      (·.erase fun j => Resumption.ofArity (decide (r ∈ Mode.oneOne.erased))
+        (some ((Ss.arity j).getD 0))))
     (((sig.destructorArguments T.name qs ps).getD []).map fun ⟨j, as⟩ =>
       ((Ss.get j).elim [] fun ⟨_, ps, _⟩ => ps.map fun p => ⟨r * p.usage, p.requirement⟩,
         as))).rename g)
     (ps'.map fun p => (r * p.usage).run) (ps'.map (·.requirement.run)) bs], tr, ?_,
     hH'.trans (List.prefix_append _ _), ?_⟩
   · have hev' := Eval.corec (Ps := (gs.erase sig Mode.oneOne.erased hΓ
-      ((sig.destructorGrades T.name qs ps).getD []) (((sig.resumedTypes T.name qs ps).getD []).map
-        fun h => Resumption.ofArity (decide (r ∈ Mode.oneOne.erased)) (h.bind Ss.arity))
+      ((sig.destructorGrades T.name qs ps).getD []) (((sig.resumedNests T.name qs ps).getD []).map
+        (·.erase fun j => Resumption.ofArity (decide (r ∈ Mode.oneOne.erased))
+          (some ((Ss.arity j).getD 0))))
       (((sig.destructorArguments T.name qs ps).getD []).map fun ⟨j, as⟩ =>
         ((Ss.get j).elim [] fun ⟨_, ps, _⟩ => ps.map fun p => ⟨r * p.usage, p.requirement⟩,
           as))).rename g) hev
