@@ -334,7 +334,8 @@ inductive RunDesRel (sig : Signature) (ι : Interpretation) (P : Program) (n : N
   `Θ[θ]` are a telescope of run time in `U_n` and whose result type `B[θ, t̄]` computes, at the
   arguments `t̄` that the equality gives, to types of sorts of exactly the quality of `κ_B`, which
   the sort of this quality at the level `n` bounds, followed by destructors of run time for each
-  abstraction that the equality gives to `d`.
+  abstraction that the equality gives to `d`, with the same relation at two abstractions that it
+  relates.
   The observation of a term by `d` is one that the equality gives to `d`, related by `(®_x̄)` when
   `p` is used at run time.
   RFC: `\mathsf{rt}_{\bar d|}` -/
@@ -357,6 +358,7 @@ inductive RunDesRel (sig : Signature) (ι : Interpretation) (P : Program) (n : N
       (G : Term 0 (Scope.extend [] ps.length) → RunObsRel)
       (hG : ∀ f, AbstractionRel SΘ F f f →
         RunDesRel sig ι P n below D (fun i => rs (i + 1)) ds (Subst.snoc θ f) (G f))
+      (hresp : ∀ f₁ f₂, AbstractionRel SΘ F f₁ f₂ → ∀ H o a, G f₁ H o a ↔ G f₂ H o a)
       (hrs : rs 0 = .plain)
       (hκB : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms → ∀ v,
         Computesι sig ι (B.subst (Subst.append θ ts.toSubst)) v →

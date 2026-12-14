@@ -1418,8 +1418,8 @@ theorem RunDesRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Progra
         (hBe.subst (Subst.LevelEquiv.append hθ (Subst.LevelEquiv.refl _))) (hrs₂ 0))
       G fun f => RunDesRel.levelEquiv hd ih (hG f) hds (hθ.snoc (Term.LevelEquiv.refl f))
         fun i => hrs₂ (i + 1)
-  | .cons hi hΘ hRΘ F R hB hF hR G hG hrs hκB, .cons (l₂ := l₂) _ _ _ _ _ hΘe hBe _ hds, hθ,
-      hrs₂ =>
+  | .cons hi hΘ hRΘ F R hB hF hR G hG hresp hrs hκB, .cons (l₂ := l₂) _ _ _ _ _ hΘe hBe _ hds,
+      hθ, hrs₂ =>
     .cons (κ := ⟨_, l₂⟩) hi (TelRel.levelEquiv hd ih hΘ (hΘe.subst hθ) (fun _ => .plain))
       (RunTelRel.levelEquiv hd ih hRΘ (hΘe.subst hθ) (fun _ => .plain))
       F R
@@ -1440,7 +1440,7 @@ theorem RunDesRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Progra
             (Subst.LevelEquiv.refl _)))
         RunFieldRel.levelEquiv hd ih (hR ts hts v hv) hvv.symm)
       G (fun f hf => RunDesRel.levelEquiv hd ih (hG f hf) hds (hθ.snoc (Term.LevelEquiv.refl f))
-        fun i => hrs₂ (i + 1))
+        fun i => hrs₂ (i + 1)) hresp
       (by have h0 := hrs₂ 0; rw [hrs] at h0; generalize rs' 0 = o at h0; cases h0; rfl)
       fun ts hts => Term.LevelEquiv.computes_isTypeOfSort hd
         (hBe.subst (Subst.LevelEquiv.append hθ (Subst.LevelEquiv.refl _))) (hκB ts hts)
