@@ -136,6 +136,24 @@ theorem Telescope.atLevels_rename_subst {k : Nat} {Γ Γ' : Scope} {ps : List Pa
   rw [Telescope.atLevels, Telescope.substLevels_rename]
   exact Telescope.subst_rename_of (fun _ => rfl) _
 
+theorem Term.atLevels_rename_subst {k : Nat} {Γ Γ' : Scope} (A : Term k Γ) (ρ : Fin k → Nat)
+    (β : Ren Γ' Γ) (θ : Subst 0 [] Γ') :
+    ((A.rename β).atLevels ρ).subst θ = (A.atLevels ρ).subst (fun x => θ (β x)) := by
+  rw [Term.atLevels, Term.substLevels_rename]
+  exact Term.subst_rename_of (fun _ => rfl) _
+
+theorem Args.atLevels_rename_subst {k : Nat} {Γ Γ' : Scope} {ps : List Parameter}
+    (ts : Args k Γ ps) (ρ : Fin k → Nat) (β : Ren Γ' Γ) (θ : Subst 0 [] Γ') :
+    ((ts.rename β).atLevels ρ).subst θ = (ts.atLevels ρ).subst (fun x => θ (β x)) := by
+  rw [Args.atLevels, Args.substLevels_rename]
+  exact Args.subst_rename_of (fun _ => rfl) _
+
+theorem InstanceArgs.atLevels_rename_subst {k : Nat} {Γ Γ' Δ : Scope}
+    (as : InstanceArgs k Γ Δ) (ρ : Fin k → Nat) (β : Ren Γ' Γ) (θ : Subst 0 [] Γ') :
+    ((as.rename β).atLevels ρ).subst θ = (as.atLevels ρ).subst (fun x => θ (β x)) := by
+  rw [InstanceArgs.atLevels, InstanceArgs.substLevels_rename]
+  exact InstanceArgs.subst_rename_of (fun _ => rfl) _
+
 /-- `d̄[η]`: the destructors `d̄` in which each level variable `i` has the value `η i`.
 RFC: `\mathsf{inst}_\eta` -/
 def Destructors.atLevels {k : Nat} {Γ : Scope} {ns : List Name} (η : Fin k → Nat)
