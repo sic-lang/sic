@@ -1,9 +1,9 @@
 module
 
 public import Sic.Core.Typing
-public import Sic.Core.Typing.Agreement
 import Sic.Core.Soundness.Nesting
 import Sic.Core.Substitution.Nesting
+import Sic.Core.Typing.Agreement
 import Sic.Core.Typing.Induction
 import Sic.Core.Typing.Presuppositions
 import Sic.Core.Typing.Signature

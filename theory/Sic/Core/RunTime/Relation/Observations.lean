@@ -11,7 +11,6 @@ import Sic.Core.RunTime.Relation.DeclaredTypes
 import Sic.Core.RunTime.Relation.Levels
 import Sic.Core.RunTime.Subsumption
 import Sic.Core.Soundness.Closed
-import Sic.Core.Soundness.Corecursors
 import Sic.Core.Soundness.Corecursors.Nested
 import Sic.Core.Soundness.Levels
 import Sic.Core.Soundness.Rules
