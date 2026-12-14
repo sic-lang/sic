@@ -12,6 +12,7 @@ import Sic.Core.RunTime.Relation.Levels
 import Sic.Core.RunTime.Subsumption
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Corecursors
+import Sic.Core.Soundness.Corecursors.Nested
 import Sic.Core.Soundness.Levels
 import Sic.Core.Soundness.Rules
 import Sic.Core.Soundness.Substitution
@@ -622,7 +623,10 @@ theorem Destructors.Pos.validEqTelescope {κ : Universe 0} {d : Name} {p q ς : 
     · obtain ⟨-, -, hds⟩ := hv
       exact h.validEqTelescope (hds _ _) hobs'
 
-/-- The rule `(d)` at run time, for closed terms. -/
+/-- The rule `(d)` at run time, for closed terms, at the telescope and the result of the destructor
+read at the observations of the term that carry the levels `ls'` and the instance arguments `a'`,
+which compute as those that carry the instance of the term, and for every levels and instance
+arguments that the observation carries; the observation at equal arguments is equal to it. -/
 theorem RunsAs.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasCodataType D decl T) (hv : ValidTypeDeclaration sig ι decl) {qs : List Quality}
@@ -639,18 +643,26 @@ theorem RunsAs.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     (hpropd : hpos.sort.quality = .prop → p.mode ≠ .oneOne) {H : Heap} {t : Term 0 []} {a : Nat}
     (htv : ValidTerm₀ sig ι t (.inst D qs ls ps as))
     (ht : RunsAs sig ι P H t a (.inst D qs ls ps as)) {H' : Heap} (hH' : H.Extends H')
-    (ϖ₀ : Multiplicity) {ts : Args 0 [] ps'} {bs : List Nat}
+    (ϖ₀ : Multiplicity) {ls' : List (Level 0)} {a' : InstanceArgs 0 [] decl.scope}
+    {ts : Args 0 [] ps'} {bs : List Nat}
     (hts : EqSubst sig ι (Context.empty.append ((Θ.substLevels (ls.getFin hl)).subst
-      (hpos.obsSubstOf D qs ls ps as t))) ts.toSubst ts.toSubst)
+      (hpos.obsSubst (t.observation D qs ls' ps a') as.toSubst))) ts.toSubst ts.toSubst)
     (hbs : RunsAsArgs sig ι P H' (Parameter.grades ps') ts bs
       ((Θ.substLevels (ls.getFin hl)).subst
-        (hpos.obsSubstOf D qs ls ps as t))) :
+        (hpos.obsSubst (t.observation D qs ls' ps a') as.toSubst))) :
     ∃ i w H'' tr, sig.destructorCase D d = some i ∧
       EvalObs P ϖ₀ H' a i (ψ.map Grade.run) ς.run (ps'.map (·.usage.run))
         (ps'.map (·.requirement.run)) bs w H'' tr ∧ H'.Extends H'' ∧
-      RunsAs sig ι P H'' (.obs D qs ls ps as t d ts.terms) w
-        ((B.substLevels (ls.getFin hl)).subst
-          (Subst.append (hpos.obsSubstOf D qs ls ps as t) ts.toSubst)) := by
+      ∀ (ls'' : List (Level 0)) (a'' : InstanceArgs 0 [] decl.scope),
+        RunsAs sig ι P H'' (.obs D qs ls'' ps a'' t d ts.terms) w
+          ((B.substLevels (ls.getFin hl)).subst (Subst.append
+            (hpos.obsSubst (t.observation D qs ls' ps a') as.toSubst) ts.toSubst)) ∧
+        ∀ us : Args 0 [] ps', EqSubst sig ι (Context.empty.append
+            ((Θ.substLevels (ls.getFin hl)).subst
+              (hpos.obsSubst (t.observation D qs ls' ps a') as.toSubst))) ts.toSubst us.toSubst →
+          ValidEqTerm₀ sig ι (.obs D qs ls'' ps a'' t d ts.terms)
+            (.obs D qs ls'' ps a'' t d us.terms) ((B.substLevels (ls.getFin hl)).subst (Subst.append
+              (hpos.obsSubst (t.observation D qs ls' ps a') as.toSubst) ts.toSubst)) := by
   obtain ⟨hdecl, hT, hD⟩ := id h
   let L := ls.getFin hl
   let ρ : Fin decl.levels → Nat := fun i => (L i).closedValue
@@ -706,7 +718,7 @@ theorem RunsAs.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     exact RunDesRel.atLevels_of_substLevels hd
       (fun _ => Nest.map_rel₃ (fun D' _ _ hB => RunBlockFamily.leaf_levelEquiv _ D' hB) _)
       (hS Y Family.gfp_respects T hT ls hl as (hA T.name))
-  obtain ⟨R', Se, o₁, o₂, hDes, ho, hf₁, -, hRr, hRE, hcor⟩ :=
+  obtain ⟨R', Se, o₁, o₂, hDes, ho, -, -, hRr, hRE, hcor⟩ :=
     ValidEqTerm₀.relatedObs hd h hv hqp hl hadm has htv
   obtain ⟨w₁, w₂, hw₁, hc₁, hw₂, hc₂⟩ := hcor hs
   cases Computesι.det hd hv' hw₁
@@ -734,13 +746,20 @@ theorem RunsAs.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     (hv.gfpRunLeaf_agree hd hdecl hT hqp hl hadm hs) hIs hs (hDs T hT)
     (Destructors.nestAt_all decl.names _) hSρ hSo hpr
     fun ts hτ => (hsound (hpos.substLevels Lρ) hf₂).2 ts ts hτ
+  -- The observations of the term compute as those of the corecursor, whatever the levels and the
+  -- instance arguments that they carry.
+  have hof : ∀ (ls₀ : List (Level 0)) (a₀ : InstanceArgs 0 [] decl.scope),
+      ObsEquiv sig ι ((decl.sort I).atLevels ρ).quality ((T.body I).atLevels ρ)
+        (t.observation T.name qs ls₀ ps a₀) o' :=
+    fun _ _ => ObsEquiv.of_computes hd h hqp Lρ hv' hco'
+  let f : Observations := t.observation T.name qs ls' ps a'
   have htel := (hpos.substLevels Lρ).validEqTelescope (hDs T hT)
-    fun _ _ _ _ _ _ _ _ _ hpos' => (hsound hpos' hf₁).2
-  obtain ⟨⟨κ₁, -, hBeq⟩, hres⟩ := hsound (hpos.substLevels Lρ) hf₁
-  have hcE : Subst.LevelEquiv
-      ((hpos.substLevels Lρ).obsSubstOf T.name qs ls ps as t)
-      (hpos.obsSubstOf T.name qs ls ps as t) := by
-    rw [Destructors.Pos.obsSubstOf_def, Destructors.Pos.obsSubstOf_def]
+    fun _ _ _ _ _ _ _ _ _ hpos' => (hsound hpos' (hof ls' a')).2
+  obtain ⟨⟨κ₁, -, hBeq⟩, hres⟩ := hsound (hpos.substLevels Lρ) (hof ls' a')
+  have hff := ((hpos.substLevels Lρ).sound hd hEp (fun _ _ _ hB => hB.1) hRr hRE hIs (hDs T hT)
+    (Destructors.nestAt_all decl.names _) hDes ho (hof ls' a') (hof ls' a')).2
+  have hcE : Subst.LevelEquiv ((hpos.substLevels Lρ).obsSubst f as.toSubst)
+      (hpos.obsSubst f as.toSubst) := by
     intro _ x
     dsimp only
     rw [Destructors.Pos.obsSubst_posSubstLevels]
@@ -754,19 +773,19 @@ theorem RunsAs.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     (levelRel_run_unique_lt hd _) h₂ _ _ hRΘ
     (fun _ => .plain) H' ts.terms bs).1 hS'
   obtain ⟨w, H'', tr, hev, hw⟩ := hobsR H' hH' ts bs hRΘts ϖ₀
-  refine ⟨i, w, H'', tr, hi, hev, hev.extends, ?_⟩
-  have hcomp : ∀ w', Computesι sig ι ((o' d ps').subst ts.toSubst) w' ↔
-      Computesι sig ι (.obs T.name qs ls ps as t d ts.terms) w' := by
-    rcases hf₁ with hp' | hf
+  refine ⟨i, w, H'', tr, hi, hev, hev.extends, fun ls'' a'' => ?_⟩
+  have hcomp : ∀ (ls₀ : List (Level 0)) (a₀ : InstanceArgs 0 [] decl.scope) (us : Args 0 [] ps')
+      w', Computesι sig ι ((o' d ps').subst us.toSubst) w' ↔
+        Computesι sig ι (.obs T.name qs ls₀ ps a₀ t d us.terms) w' := fun ls₀ a₀ us w' => by
+    rcases hof ls₀ a₀ with hp' | hf
     · exact nomatch (hs : ((decl.sort I).atLevels ρ).quality = .type).symm.trans hp'
-    · intro w'
-      rw [← Term.observation_subst_args]
+    · rw [← Term.observation_subst_args]
       exact (hf (hpos.substLevels Lρ)
-        ((congrArg Universe.quality (hpos.sort_substLevels Lρ)).trans hsd) ts.toSubst w').symm
-  have hw₁ := (RunsAs.congr_computes hcomp).1 hw
+        ((congrArg Universe.quality (hpos.sort_substLevels Lρ)).trans hsd) us.toSubst w').symm
+  have hw₁ := (RunsAs.congr_computes (hcomp ls'' a'' ts)).1 hw
   have hBT : ValidEqType₀ sig ι
       ((B.substLevels Lρ).subst (Subst.append
-        ((hpos.substLevels Lρ).obsSubstOf T.name qs ls ps as t) ts.toSubst))
+        ((hpos.substLevels Lρ).obsSubst f as.toSubst) ts.toSubst))
       ((B.substLevels Lρ).subst (Subst.append
         ((hpos.substLevels Lρ).obsSubst o' as.toSubst) ts.toSubst)) := by
     have hB₁ := hBeq ts ts htsρ
@@ -774,11 +793,27 @@ theorem RunsAs.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     cases s₁
     · exact ValidEqTerm₀.univType hB₁
     · exact ValidEqTerm₀.propType hB₁
-  have hres' := hres ts ts htsρ
-  rw [Term.observation_subst_args] at hres'
-  have hw₂ := RunsAs.conv hd (ValidEqTerm₀.conv hres'.left hBT).2 hBT.symm.2 hw₁
-  exact hw₂.levelEquiv hd
-    (B.closedValues_levelEquiv L (Subst.LevelEquiv.append hcE.symm (Subst.LevelEquiv.refl _))).symm
+  -- The observation at equal arguments, whatever the levels and the instance arguments that it
+  -- carries.
+  have hval : ∀ us : Args 0 [] ps', EqSubst sig ι (Context.empty.append ((Θ.substLevels Lρ).subst
+      ((hpos.substLevels Lρ).obsSubst f as.toSubst))) ts.toSubst us.toSubst →
+      ValidEqTerm₀ sig ι (.obs T.name qs ls'' ps a'' t d ts.terms)
+        (.obs T.name qs ls'' ps a'' t d us.terms)
+        ((B.substLevels Lρ).subst (Subst.append
+          ((hpos.substLevels Lρ).obsSubst f as.toSubst) ts.toSubst)) := fun us hτ => by
+    have h₀ := hff ts us hτ
+    rw [Term.observation_subst_args, Term.observation_subst_args] at h₀
+    have he : ∀ (xs : Args 0 [] ps') w',
+        Computesι sig ι (.obs T.name qs ls' ps a' t d xs.terms) w' ↔
+          Computesι sig ι (.obs T.name qs ls'' ps a'' t d xs.terms) w' :=
+      fun xs w' => (hcomp ls' a' xs w').symm.trans (hcomp ls'' a'' xs w')
+    exact (ValidEqTerm₀.congr_computes hd (ValidEqTerm₀.congr_computes hd h₀ (.inr (he ts))).symm
+      (.inr (he us))).symm
+  have hBL := (B.closedValues_levelEquiv L
+    (Subst.LevelEquiv.append hcE.symm (Subst.LevelEquiv.refl ts.toSubst))).symm
+  refine ⟨(RunsAs.conv hd (ValidEqTerm₀.conv (hval ts htsρ) hBT).2 hBT.symm.2 hw₁).levelEquiv hd
+    hBL, fun us hτ => (hval us ((EqSubst.substLevels_iff_atLevels L Θ hcE.symm).1 hτ)).levelEquiv
+      (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _) hBL⟩
 
 /-- The rule `(d)` at run time. -/
 theorem RunValidRen.obs (hd : sig.Distinct) {Γ : Scope} {hΓ : Γ.FirstOrder} {ctx : Context 0 Γ}
@@ -854,6 +889,6 @@ theorem RunValidRen.obs (hd : sig.Distinct) {Γ : Scope} {hΓ : Γ.FirstOrder} {
     hH₁.trans (hH₂.trans hH₃), ?_⟩
   rw [hA]
   simp only [Term.subst, ← Args.terms_subst]
-  exact hrun
+  exact (hrun ls (as.subst σ)).1
 
 end Sic.Core
