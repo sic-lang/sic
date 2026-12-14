@@ -2,7 +2,7 @@ module
 
 public import Sic.Core.Positivity
 public import Sic.Core.Prelude
-public import Sic.Core.Syntax.Signature
+import Sic.Core.Syntax.Signature
 
 /-!
 # Resumption

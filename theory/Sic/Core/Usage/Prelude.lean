@@ -1,6 +1,5 @@
 module
 
-public import Sic.Core.Prelude
 public import Sic.Core.Usage
 import Sic.Core.Usage.Image
 import Sic.Core.Usage.Renaming
