@@ -170,15 +170,15 @@ theorem RunDesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} {names
         (∀ νs, rs hpos.index = .inst νs → NestPos sig ι Pos (.inst νs) (.inst νs)
           ((B.substLevels L).subst (Subst.append (hpos.obsSubst o θ) ts.toSubst))
           ((B.substLevels L).subst (Subst.append (hpos.obsSubst o θ') ts.toSubst))) →
+        ∀ R : RunRel, (∀ νs, rs hpos.index = .inst νs →
+          RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
+            (Nest.map Q (.inst νs))
+            ((B.substLevels L).subst (Subst.append (hpos.obsSubst o θ) ts.toSubst)) R) →
         ∀ ϖ', ∃ w H'' tr, EvalObs P ϖ' H' a i (ψ.map Grade.run) ς.run (ps.map (·.usage.run))
           (ps.map (·.requirement.run)) bs w H'' tr ∧
           (rs hpos.index = .plain → RunsAs sig ι P H'' ((o d ps).subst ts.toSubst) w
             ((B.substLevels L).subst (Subst.append (hpos.obsSubst o θ) ts.toSubst))) ∧
-          (∀ νs, rs hpos.index = .inst νs → ∀ R,
-            RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
-              (Nest.map Q (.inst νs))
-              ((B.substLevels L).subst (Subst.append (hpos.obsSubst o θ) ts.toSubst)) R →
-            R H'' ((o d ps).subst ts.toSubst) w) ∧
+          (∀ νs, rs hpos.index = .inst νs → R H'' ((o d ps).subst ts.toSubst) w) ∧
           ∀ D', rs hpos.index = .direct D' →
             Q D' ((B.substLevels L).subst (Subst.append (hpos.obsSubst o θ) ts.toSubst)) H''
               ((o d ps).subst ts.toSubst) w) →
@@ -214,25 +214,25 @@ theorem RunDesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} {names
             (hpos.obsSubst o (Subst.snoc (e := .secondOrder ps ψ) θ (o d ps))) ts.toSubst))
           ((B'.substLevels L).subst (Subst.append
             (hpos.obsSubst o (Subst.snoc (e := .secondOrder ps ψ) θ' (o d ps))) ts.toSubst))) →
+        ∀ R : RunRel, (∀ νs, rs (hpos.index + 1) = .inst νs →
+          RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
+            (Nest.map Q (.inst νs))
+            ((B'.substLevels L).subst (Subst.append
+              (hpos.obsSubst o (Subst.snoc (e := .secondOrder ps ψ) θ (o d ps))) ts.toSubst)) R) →
         ∀ ϖ', ∃ w H'' tr, EvalObs P ϖ' H' a i (ψ'.map Grade.run) ς'.run (ps'.map (·.usage.run))
           (ps'.map (·.requirement.run)) bs w H'' tr ∧
           (rs (hpos.index + 1) = .plain →
             RunsAs sig ι P H'' ((o d' ps').subst ts.toSubst) w
               ((B'.substLevels L).subst (Subst.append
                 (hpos.obsSubst o (Subst.snoc (e := .secondOrder ps ψ) θ (o d ps))) ts.toSubst))) ∧
-          (∀ νs, rs (hpos.index + 1) = .inst νs → ∀ R,
-            RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
-              (Nest.map Q (.inst νs))
-              ((B'.substLevels L).subst (Subst.append
-                (hpos.obsSubst o (Subst.snoc (e := .secondOrder ps ψ) θ (o d ps))) ts.toSubst)) R →
-            R H'' ((o d' ps').subst ts.toSubst) w) ∧
+          (∀ νs, rs (hpos.index + 1) = .inst νs → R H'' ((o d' ps').subst ts.toSubst) w) ∧
           ∀ D', rs (hpos.index + 1) = .direct D' →
             Q D' ((B'.substLevels L).subst (Subst.append
               (hpos.obsSubst o (Subst.snoc (e := .secondOrder ps ψ) θ (o d ps))) ts.toSubst)) H''
               ((o d' ps').subst ts.toSubst) w :=
-      fun d' p' q' ς' ps' Ξ' Θ' B' ψ' hpos i hp hi H' hH' ts bs hτ hbs he hn ϖ' => by
+      fun d' p' q' ς' ps' Ξ' Θ' B' ψ' hpos i hp hi H' hH' ts bs hτ hbs he hn R hR ϖ' => by
         obtain ⟨w, H'', tr, hev, h₁, h₂, h₃⟩ :=
-          hr d' p' q' ς' ps' Ξ' Θ' B' ψ' (.there hpos) i hp hi H' hH' ts bs hτ hbs he hn ϖ'
+          hr d' p' q' ς' ps' Ξ' Θ' B' ψ' (.there hpos) i hp hi H' hH' ts bs hτ hbs he hn R hR ϖ'
         exact ⟨w, H'', tr, hev, h₁, h₂, h₃⟩
     have hgr : ∀ l (p' : Parameter), ps[l]? = some p' → Parameter.grades ps l ∉ Mode.oneOne.erased →
         p'.usage ∉ Mode.oneOne.erased := fun _ _ hl h => Parameter.grades_of_getElem? hl ▸ h
@@ -268,6 +268,7 @@ theorem RunDesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} {names
         obtain ⟨w, H'', tr, hev, hw, -⟩ :=
           hr d p q ς ps _ Θ B ψ .here i hp hi H' hH' ts bs hτ hbs
             (fun D' hD' => nomatch hr0.symm.trans hD')
+            (fun νs' hνs' => nomatch hr0.symm.trans hνs') (fun _ _ _ => True)
             (fun νs' hνs' => nomatch hr0.symm.trans hνs') ϖ'
         obtain ⟨v, hv''⟩ := hB ts htt
         exact ⟨w, H'', tr, hev, RunFieldRel.of_runsAs hd (hR ts htt v hv'') hv'' (hw hr0)⟩
@@ -291,6 +292,7 @@ theorem RunDesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} {names
             (fun D'' hD'' => by
               cases hr0.symm.trans hD''
               exact hBD _ _ hτ)
+            (fun νs' hνs' => nomatch hr0.symm.trans hνs') (fun _ _ _ => True)
             (fun νs' hνs' => nomatch hr0.symm.trans hνs') ϖ'
         exact ⟨w, H'', tr, hev, (hR ts H' bs hts H'' _ w).2 (hw D' hr0)⟩
     · rename_i νs hr0
@@ -306,15 +308,18 @@ theorem RunDesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} {names
           ts.terms bs hts
         have hτ := (hT ts ts).1 htt
         have hbs := RunsAsArgs.of_runTelRel_plain hRΘ _ hgr ts hτ bs hts
+        have hR0 := hR ts H' bs hts
+        simp only [hr0] at hR0
         obtain ⟨w, H'', tr, hev, -, hw, -⟩ :=
           hr d p q ς ps _ Θ B ψ .here _ hp hi H' hH' ts bs hτ hbs
             (fun D'' hD'' => nomatch hr0.symm.trans hD'')
             (fun νs' hνs' => by
               cases hr0.symm.trans hνs'
-              exact (hBn _ _ hτ).2.2.1) ϖ'
-        have hR0 := hR ts H' bs hts
-        simp only [hr0] at hR0
-        exact ⟨w, H'', tr, hev, hw νs hr0 _ hR0⟩
+              exact (hBn _ _ hτ).2.2.1) _
+            (fun νs' hνs' => by
+              cases hr0.symm.trans hνs'
+              exact hR0) ϖ'
+        exact ⟨w, H'', tr, hev, hw νs hr0⟩
 
 /-- The relation of run time of the destructors of a codata type that has a map, at nestings `ν`,
 holds of observations `o` and of an address when, at the observations `f` by the destructors before
