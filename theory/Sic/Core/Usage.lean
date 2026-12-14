@@ -200,6 +200,8 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
   allows, and that of an argument as `⌜m'⌝` times the grade of its entry allows.
   Its states, which are types, use no variable, checked in the mode `00ᵐ`, and the instance that it
   carries uses none.
+  A destructor whose result nests the types of the block below another declared type has a grade
+  without use at run time, since the erasure gives no resumption through a map.
   RFC: `\mathsf{corec}_{▶}` -/
   | corec {k : Nat} {Γ : Scope} {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -247,7 +249,12 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
         (ψ : ResultOwnership Grade ps₁.length) (D' : Name), decl.codataCases[i]? = some (j, T', d) →
         (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ → B.blockName decl.names = some D' →
         δ ≤ᶜ (p ·ᶜ δs i) +ᶜ (p ·ᶜ δ))
-      (hδm : δ ≤ᶜ m.grade ·ᶜ δ) :
+      (hδm : δ ≤ᶜ m.grade ·ᶜ δ)
+      (hnr : ∀ T' ∈ decl.codataTypes, ∀ {d : Name} {p q ς : Grade} {ps₁ : List Parameter}
+        {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁} {B : Term decl.levels (Ξ.extend ps₁.length)}
+        {ψ : ResultOwnership Grade ps₁.length} {νs : List (Nest Name)},
+        (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ → B.blockNest decl.names = .inst νs →
+        p.mode ≠ .oneOne) :
       Usage sig ((r ·ᶜ γ) +ᶜ δ) m (.corec r D qs ls ps as ss.terms Ss gs)
   /-- An equality, a type, which every erasure removes, uses no variable, in every mode: its type
   and its two terms are checked in the mode `00ᵐ`, as the arguments of an instance are.

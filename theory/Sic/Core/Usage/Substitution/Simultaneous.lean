@@ -298,11 +298,11 @@ where
       exact .obs h hqp hd (usage ht hb.add_left hθ) (usageArgs hbs hb.add_right hθ) hm
     | .corec (m := m) (r := r) (decl := decl) (Ss := Ss) (gs := gs) (δs := δs) h hqp hh hS
       hSu hss hgl hSl hSs
-        hgs hgu hδ hδr hδm, hb, hθ => by
+        hgs hgu hδ hδr hδm hnr, hb, hθ => by
       rw [Term.corec_subst, GradeVector.subst_add, GradeVector.subst_smul]
       refine .corec (δs := fun i => (δs i).subst Ψ) h hqp hh (States.get_subst _ hS) ?_
         (usageArgs hss hb.add_left.smul hθ) ((DestructorBranches.length_subst _ gs).trans hgl)
-        ((States.length_subst _ Ss).trans hSl) ?_ ?_ ?_ ?_ ?_ ?_
+        ((States.length_subst _ Ss).trans hSl) ?_ ?_ ?_ ?_ ?_ ?_ hnr
       · intro j n ps'' S' hS'
         obtain ⟨S₀, hS₀, rfl⟩ := States.get_subst_inv _ hS'
         have ih := usageTelescope (hSu j n ps'' S₀ hS₀) (Mode.Bounds.zero _ _)
