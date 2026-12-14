@@ -188,10 +188,13 @@ allowed = [
 ]
 
 [[rule]]
-reason = "the prelude is defined on the syntax alone, and each judgment proves its properties on it"
+reason = """\
+  the prelude is defined on the syntax alone and on the nesting of a type, which places the \
+  positions of a corecursor, and each judgment proves its properties on it"""
 modules = ["Sic.Core.Prelude"]
 allowed = [
   "Sic.Core.Level",
+  "Sic.Core.Nesting",
   "Sic.Core.Prelude",
   "Sic.Core.Substitution",
   "Sic.Core.Syntax",

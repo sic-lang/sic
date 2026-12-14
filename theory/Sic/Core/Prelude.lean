@@ -1,5 +1,6 @@
 module
 
+public import Sic.Core.Nesting
 public import Sic.Core.Substitution.Rules
 import Sic.Core.Substitution.Levels
 import Sic.Core.Syntax.Signature
@@ -668,6 +669,11 @@ def States.stateOf {Γ : Scope} (names : List Name) (Ss : States k Γ) (D : Name
     | some ⟨n, ps, S⟩ => some ⟨n, ps, S, Ss.sorts j⟩
     | none => none
 
+/-- Each state of the states `Ss` packs at a level below `l`, so that its positions live in a
+universe at the level `l`. -/
+def States.LevelsLe {Γ : Scope} (Ss : States k Γ) (l : Level k) : Prop :=
+  ∀ j, (Telescope.packLevel (Ss.sorts j) (Telescope.packLevel (Ss.sorts j) .zero)).Le l
+
 /-- `Step.{s; level_κ̄(l), l'; r, q_s, χ} (⟨Θ⟩_{κ̄; l}, T)`, with `l = level_κ̄(0)`: the type of the
 positions of a corecursor of the grade `r` whose state `Θ`, whose entries live in the sorts `κ̄`,
 packs into a universe, and of the terms of `T`, of the sort `κ = s_{l'}`, that the ownership `χ`
@@ -678,22 +684,57 @@ def Term.positions {Γ : Scope} {ps : List Parameter} (κ : Universe k) (r χ : 
   Prelude.stepInst κ.quality (Telescope.packLevel κs (Telescope.packLevel κs .zero)) κ.level r
     (Prelude.doneGrade κ.quality) χ (S.pack κs (Telescope.packLevel κs .zero)) T
 
+/-- The type of the positions of the state of the type `D` of the block whose names are `names`, at
+the states `Ss`, at its instance `T`, from the state of `D` at the arguments that vary of `T`, of
+the sort `κ`, with the grade `r` and the constant `χ` of the ownership, or `T` itself when the
+states have no such state. -/
+def Term.positionAt {Γ : Scope} (names : List Name) (κ : Universe k) (r χ : Grade)
+    (Ss : States k Γ) (D : Name) (T : Term k Γ) : Term k Γ :=
+  match Ss.stateOf names D with
+  | none => T
+  | some ⟨n, _, S, κs⟩ =>
+    match S.instantiateTerms (T.varyingTerms n) with
+    | none => T
+    | some S' => Term.positions κ r χ S' κs T
+
+mutual
+
+/-- `pos_λ(T)`: the type `T` whose instances of the types of the block at the positions of the
+nesting `λ` are replaced by the types of their positions, `Term.positionAt`, under the variables
+that the abstractions of the arguments bind. -/
+def Term.positionsIn (names : List Name) (κ : Universe k) (r χ : Grade) :
+    {Γ : Scope} → States k Γ → Nest Name → Term k Γ → Term k Γ
+  | _, _, .plain, T => T
+  | _, Ss, .direct D, T => Term.positionAt names κ r χ Ss D T
+  | _, Ss, .inst νs, T =>
+    match T with
+    | .inst E qs ls ps as => .inst E qs ls ps (InstanceArgs.positionsIn names κ r χ Ss νs as)
+    | T => T
+termination_by structural _ _ _ T => T
+
+/-- `pos_λ̄(ā)`: the arguments `ā` of an instance, each with the types of its positions in place of
+the instances of the types of the block at the positions of its nesting, the last one first. -/
+def InstanceArgs.positionsIn (names : List Name) (κ : Universe k) (r χ : Grade) :
+    {Γ Δ : Scope} → States k Γ → List (Nest Name) → InstanceArgs k Γ Δ → InstanceArgs k Γ Δ
+  | _, _, _, [], as => as
+  | _, _, _, _ :: _, .nil => .nil
+  | _, _, Ss, ν :: νs, .snoc (e := e) as B =>
+    .snoc (InstanceArgs.positionsIn names κ r χ Ss νs as)
+      (Term.positionsIn names κ r χ (Ss.rename (Ren.weakenN e.params.length)) ν B)
+termination_by structural _ _ _ _ as => as
+
+end
+
 /-- `pos_{Θ̄}(B, T)`: the type of the branch of a destructor whose declared result is `B` and whose
 result is `T`, of the sort `κ`, at the states `Ss` of the block whose names are `names`, with the
-constant `χ` of the ownership of the result: for a recursive destructor, the positions of the state
-of the type of `T` at the arguments that vary of `T`.
+constant `χ` of the ownership of the result: the result `T` with the types of the positions of the
+states at the positions of the nesting of `B`, so that a recursive destructor gives the positions of
+the state of the type of `T`, at the arguments that vary of `T`, and a nested destructor the type
+that it nests through at the positions of the states of the types of the block that it holds.
 RFC: `\mathsf{pos}_{\bar\Theta}` -/
 def Term.branchResult {k' : Nat} {Ψ Γ : Scope} (names : List Name) (B : Term k' Ψ)
     (κ : Universe k) (r χ : Grade) (Ss : States k Γ) (T : Term k Γ) : Term k Γ :=
-  match B.blockName names with
-  | none => T
-  | some D =>
-    match Ss.stateOf names D with
-    | none => T
-    | some ⟨n, _, S, κs⟩ =>
-      match S.instantiateTerms (T.varyingTerms n) with
-      | none => T
-      | some S' => Term.positions κ r χ S' κs T
+  T.positionsIn names κ r χ Ss (B.blockNest names)
 
 /-- `resume(t)`: the position `t` of a corecursor of the grade `r` of the instance
 `T = D.{s̄; l̄; p̄} ā` of the sort `κ`, with the states `Ss` and the branches `gs`, the state of `D`
@@ -782,27 +823,73 @@ theorem Term.positions_subst {Γ Δ : Scope} {ps : List Parameter} (θ : Subst k
   rw [← h]
   rfl
 
+theorem Term.positionAt_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) (names : List Name)
+    (κ : Universe k) (r χ : Grade) (Ss : States k Δ) (D : Name) {T : Term k Δ}
+    (hT : T.IsInst) :
+    (Term.positionAt names κ r χ Ss D T).subst θ =
+      Term.positionAt names κ r χ (Ss.subst θ) D (T.subst θ) := by
+  unfold Term.positionAt
+  rw [States.stateOf_subst]
+  cases Ss.stateOf names D with
+  | none => rfl
+  | some x =>
+    obtain ⟨n, ps, S, κs⟩ := x
+    simp only [Option.map]
+    rw [Term.varyingTerms_subst_of_isInst θ n hT, Telescope.instantiateTerms_subst]
+    cases S.instantiateTerms (T.varyingTerms n) with
+    | none => rfl
+    | some S' => exact Term.positions_subst θ κ r χ S' κs T
+
+mutual
+
+theorem Term.positionsIn_subst (names : List Name) (κ : Universe k) (r χ : Grade) :
+    {Γ Δ : Scope} → (θ : Subst k Γ Δ) → (Ss : States k Δ) → {ν : Nest Name} →
+      {T : Term k Δ} → T.InstancesAt ν →
+        (T.positionsIn names κ r χ Ss ν).subst θ =
+          (T.subst θ).positionsIn names κ r χ (Ss.subst θ) ν
+  | _, _, _, _, .plain, _, _ => by simp only [Term.positionsIn]
+  | _, _, θ, Ss, .direct D, _, hT => by
+    simp only [Term.positionsIn]
+    exact Term.positionAt_subst θ names κ r χ Ss D hT
+  | _, _, θ, Ss, .inst νs, .inst E qs ls ps as, hT => by
+    simp only [Term.positionsIn, Term.subst]
+    rw [InstanceArgs.positionsIn_subst names κ r χ θ Ss hT]
+  | _, _, _, _, .inst _, .var .., hT
+  | _, _, _, _, .inst _, .sort _, hT
+  | _, _, _, _, .inst _, .const .., hT
+  | _, _, _, _, .inst _, .ctor .., hT
+  | _, _, _, _, .inst _, .recursor .., hT
+  | _, _, _, _, .inst _, .obs .., hT
+  | _, _, _, _, .inst _, .corec .., hT
+  | _, _, _, _, .inst _, .equality .., hT
+  | _, _, _, _, .inst _, .refl .., hT
+  | _, _, _, _, .inst _, .transp .., hT
+  | _, _, _, _, .inst _, .propExt .., hT
+  | _, _, _, _, .inst _, .coind .., hT => nomatch hT
+termination_by structural _ _ _ _ _ T => T
+
+theorem InstanceArgs.positionsIn_subst (names : List Name) (κ : Universe k) (r χ : Grade) :
+    {Γ Δ Ξ : Scope} → (θ : Subst k Γ Δ) → (Ss : States k Δ) → {νs : List (Nest Name)} →
+      {as : InstanceArgs k Δ Ξ} → as.InstancesAt νs →
+        (InstanceArgs.positionsIn names κ r χ Ss νs as).subst θ =
+          InstanceArgs.positionsIn names κ r χ (Ss.subst θ) νs (as.subst θ)
+  | _, _, _, _, _, [], _, _ => by simp only [InstanceArgs.positionsIn]
+  | _, _, _, _, _, _ :: _, .nil, _ => by simp only [InstanceArgs.positionsIn, InstanceArgs.subst]
+  | _, _, _, θ, Ss, ν :: νs, .snoc (e := e) as B, h => by
+    simp only [InstanceArgs.positionsIn, InstanceArgs.subst]
+    rw [InstanceArgs.positionsIn_subst names κ r χ θ Ss h.2,
+      Term.positionsIn_subst names κ r χ (Subst.liftN _ θ) _ h.1,
+      States.subst_liftN_rename_weakenN]
+termination_by structural _ _ _ _ _ _ as => as
+
+end
+
 theorem Term.branchResult_subst {k' : Nat} {Ψ Γ Δ : Scope} (θ : Subst k Γ Δ) (names : List Name)
     (B : Term k' Ψ) (κ : Universe k) (r χ : Grade) (Ss : States k Δ) {T : Term k Δ}
-    (hT : B.blockName names ≠ none → T.IsInst) :
+    (hT : T.InstancesAt (B.blockNest names)) :
     (Term.branchResult names B κ r χ Ss T).subst θ =
-      Term.branchResult names B κ r χ (Ss.subst θ) (T.subst θ) := by
-  unfold Term.branchResult
-  cases hB : B.blockName names with
-  | none => rfl
-  | some D =>
-    have hTi := hT (hB ▸ Option.some_ne_none D)
-    simp only
-    rw [States.stateOf_subst]
-    cases Ss.stateOf names D with
-    | none => rfl
-    | some x =>
-      obtain ⟨n, ps, S, κs⟩ := x
-      simp only [Option.map]
-      rw [Term.varyingTerms_subst_of_isInst θ n hTi, Telescope.instantiateTerms_subst]
-      cases S.instantiateTerms (T.varyingTerms n) with
-      | none => rfl
-      | some S' => exact Term.positions_subst θ κ r χ S' κs T
+      Term.branchResult names B κ r χ (Ss.subst θ) (T.subst θ) :=
+  Term.positionsIn_subst names κ r χ θ Ss hT
 
 theorem Term.resume_subst {Γ Δ Ξ : Scope} {ps' : List Parameter} (θ : Subst k Γ Δ) (r : Grade)
     (D : Name) (qs : List Quality) (ls : List (Level k)) (ps : List Grade)
@@ -883,6 +970,27 @@ theorem Telescope.packLevel_subst {k' : Nat} (ls' : Fin k → Level k') :
   | [], _ => rfl
   | _ :: κs, l => congrArg (Level.max _) (Telescope.packLevel_subst ls' κs l)
 
+theorem States.LevelsLe.subst {Γ Δ : Scope} (θ : Subst k Γ Δ) {Ss : States k Δ} {l : Level k}
+    (h : Ss.LevelsLe l) : (Ss.subst θ).LevelsLe l := fun j => by
+  rw [States.sorts_subst]
+  exact h j
+
+theorem States.LevelsLe.substLevels {k' : Nat} (ls' : Fin k → Level k') {Γ : Scope}
+    {Ss : States k Γ} {l : Level k} (h : Ss.LevelsLe l) :
+    (Ss.substLevels ls').LevelsLe (l.subst ls') := fun j => by
+  have h' := Level.subst_le ls' (h j)
+  rw [Telescope.packLevel_subst, Telescope.packLevel_subst] at h'
+  rw [States.sorts_substLevels]
+  exact h'
+
+theorem States.LevelsLe.substLevels_getFin {k' n : Nat} (ls' : Fin k → Level k') {Γ : Scope}
+    {Ss : States k Γ} {κ : Universe n} {ls : List (Level k)} {hl : ls.length = n}
+    (h : Ss.LevelsLe (κ.substLevels (ls.getFin hl)).level) :
+    (Ss.substLevels ls').LevelsLe
+      (κ.substLevels ((ls.map (Level.subst ls')).getFin ((List.length_map _).trans hl))).level := by
+  rw [← Universe.substLevels_substLevels_getFin]
+  exact h.substLevels ls'
+
 theorem Telescope.pack_substLevels {k' : Nat} (ls' : Fin k → Level k') : {Γ : Scope} →
     {ps : List Parameter} → (Θ : Telescope k Γ ps) → (κs : List (Universe k)) → (l : Level k) →
       (Θ.pack κs l).substLevels ls' =
@@ -960,31 +1068,69 @@ theorem States.stateOf_substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Leve
     | none => rfl
     | some x => rfl
 
+theorem Term.positionAt_substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Level k')
+    (names : List Name) (κ : Universe k) (r χ : Grade) (Ss : States k Γ) (D : Name)
+    (T : Term k Γ) :
+    (Term.positionAt names κ r χ Ss D T).substLevels ls' =
+      Term.positionAt names (κ.substLevels ls') r χ (Ss.substLevels ls') D (T.substLevels ls') := by
+  unfold Term.positionAt
+  rw [States.stateOf_substLevels]
+  cases Ss.stateOf names D with
+  | none => rfl
+  | some x =>
+    obtain ⟨n, ps, S, κs⟩ := x
+    simp only [Option.map]
+    rw [Term.varyingTerms_substLevels, Telescope.instantiateTerms_substLevels]
+    cases S.instantiateTerms (T.varyingTerms n) with
+    | none => rfl
+    | some S' =>
+      simp only [Option.map, Term.positions, Term.substLevels, InstanceArgs.substLevels,
+        Telescope.packLevel_subst, Universe.substLevels, List.map]
+      erw [Telescope.pack_substLevels, Telescope.packLevel_subst]
+      rfl
+
+mutual
+
+theorem Term.positionsIn_substLevels {k' : Nat} (ls' : Fin k → Level k') (names : List Name)
+    (κ : Universe k) (r χ : Grade) :
+    {Γ : Scope} → (Ss : States k Γ) → (ν : Nest Name) → (T : Term k Γ) →
+      (T.positionsIn names κ r χ Ss ν).substLevels ls' =
+        (T.substLevels ls').positionsIn names (κ.substLevels ls') r χ (Ss.substLevels ls') ν
+  | _, _, .plain, _ => by simp only [Term.positionsIn]
+  | _, Ss, .direct D, T => by
+    simp only [Term.positionsIn]
+    exact Term.positionAt_substLevels ls' names κ r χ Ss D T
+  | _, Ss, .inst νs, .inst E qs ls ps as => by
+    simp only [Term.positionsIn, Term.substLevels]
+    rw [InstanceArgs.positionsIn_substLevels ls' names κ r χ Ss νs as]
+  | _, _, .inst _, .var .. | _, _, .inst _, .sort _ | _, _, .inst _, .const ..
+  | _, _, .inst _, .ctor .. | _, _, .inst _, .recursor .. | _, _, .inst _, .obs ..
+  | _, _, .inst _, .corec .. | _, _, .inst _, .equality .. | _, _, .inst _, .refl ..
+  | _, _, .inst _, .transp .. | _, _, .inst _, .propExt .. | _, _, .inst _, .coind .. => by
+    simp only [Term.positionsIn, Term.substLevels]
+
+theorem InstanceArgs.positionsIn_substLevels {k' : Nat} (ls' : Fin k → Level k')
+    (names : List Name) (κ : Universe k) (r χ : Grade) :
+    {Γ Δ : Scope} → (Ss : States k Γ) → (νs : List (Nest Name)) → (as : InstanceArgs k Γ Δ) →
+      (InstanceArgs.positionsIn names κ r χ Ss νs as).substLevels ls' =
+        InstanceArgs.positionsIn names (κ.substLevels ls') r χ (Ss.substLevels ls') νs
+          (as.substLevels ls')
+  | _, _, _, [], _ => by simp only [InstanceArgs.positionsIn]
+  | _, _, _, _ :: _, .nil => by simp only [InstanceArgs.positionsIn, InstanceArgs.substLevels]
+  | _, _, Ss, ν :: νs, .snoc (e := e) as B => by
+    simp only [InstanceArgs.positionsIn, InstanceArgs.substLevels]
+    rw [InstanceArgs.positionsIn_substLevels ls' names κ r χ Ss νs as,
+      Term.positionsIn_substLevels ls' names κ r χ _ ν B, States.substLevels_rename]
+
+end
+
 theorem Term.branchResult_substLevels {k'' k' : Nat} {Ψ Γ : Scope} (ls' : Fin k → Level k')
     (names : List Name) (B : Term k'' Ψ) (κ : Universe k) (r χ : Grade) (Ss : States k Γ)
     (T : Term k Γ) :
     (Term.branchResult names B κ r χ Ss T).substLevels ls' =
       Term.branchResult names B (κ.substLevels ls') r χ (Ss.substLevels ls')
-        (T.substLevels ls') := by
-  unfold Term.branchResult
-  cases B.blockName names with
-  | none => rfl
-  | some D =>
-    simp only
-    rw [States.stateOf_substLevels]
-    cases Ss.stateOf names D with
-    | none => rfl
-    | some x =>
-      obtain ⟨n, ps, S, κs⟩ := x
-      simp only [Option.map]
-      rw [Term.varyingTerms_substLevels, Telescope.instantiateTerms_substLevels]
-      cases S.instantiateTerms (T.varyingTerms n) with
-      | none => rfl
-      | some S' =>
-        simp only [Option.map, Term.positions, Term.substLevels, InstanceArgs.substLevels,
-          Telescope.packLevel_subst, Universe.substLevels, List.map]
-        erw [Telescope.pack_substLevels, Telescope.packLevel_subst]
-        rfl
+        (T.substLevels ls') :=
+  Term.positionsIn_substLevels ls' names κ r χ Ss _ T
 
 theorem Term.unpack_substLevels {k' : Nat} (ls' : Fin k → Level k') (r : Grade) :
     {Γ : Scope} → {ps : List Parameter} → (u : Term k Γ) → (Θ : Telescope k Γ ps) →
