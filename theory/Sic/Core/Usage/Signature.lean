@@ -71,12 +71,13 @@ where
     | .inst h has => .inst ⟨List.mem_append_right pre h.1, h.2⟩ (usageInstanceArgs hs has)
     | .ctor h hc hqp hts => .ctor ⟨List.mem_append_right pre h.1, h.2⟩ hc hqp (usageArgs hs hts)
     | .recursor h hqp hl hC ht hul hus hR hu hg hχ hδm hr hprop =>
-      .recursor ⟨List.mem_append_right pre h.1, h.2⟩ hqp hl (fun j n C hC' => usage hs (hC j n C hC')) (usage hs ht)
-        hul hus
+      .recursor ⟨List.mem_append_right pre h.1, h.2⟩ hqp hl
+        (fun j n C hC' => usage hs (hC j n C hC')) (usage hs ht) hul hus
         (fun i j T' con hi => (hR i j T' con hi).imp fun _ =>
           Terms.ResultTypes.ofTypeDeclarations (fun _ h => List.mem_append_right pre h))
         (fun i j T' con u hi hu' => usage hs (hu i j T' con u hi hu')) hg hχ hδm hr hprop
-    | .obs h hqp hd ht hbs hm => .obs ⟨List.mem_append_right pre h.1, h.2⟩ hqp hd (usage hs ht) (usageArgs hs hbs) hm
+    | .obs h hqp hd ht hbs hm =>
+      .obs ⟨List.mem_append_right pre h.1, h.2⟩ hqp hd (usage hs ht) (usageArgs hs hbs) hm
     | .corec h hqp hh hS hSu hss hgl hSl hSs hgs hgu hδ hδr hδm hnr =>
       .corec ⟨List.mem_append_right pre h.1, h.2⟩ hqp hh hS
         (fun j n ps'' S' hS' => usageTelescope hs (hSu j n ps'' S' hS'))

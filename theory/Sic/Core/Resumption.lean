@@ -460,7 +460,8 @@ codata type is that of the type of its result, through the maps of a part of the
 theorem Signature.Distinct.resumedNests {D : Name} {decl : TypeDeclaration}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
     {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
-    (hT : T ∈ decl.codataTypes) (hD : T.name = D) : {sig : Signature} → sig.Distinct → .typeDeclaration decl ∈ sig →
+    (hT : T ∈ decl.codataTypes) (hD : T.name = D) :
+    {sig : Signature} → sig.Distinct → .typeDeclaration decl ∈ sig →
     ∃ maps : Name → List Quality → List Grade → List ResumedNest → ResumedNestCases,
       sig.resumedNests D qs ps = some (decl.codataCases.map fun x =>
         (x.2.1.body hqp.inst).resultResumedNest maps decl.names ResumedNesting.plain x.2.2)
