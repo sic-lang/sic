@@ -328,7 +328,7 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       rw [Term.instantiate_eq_subst, Term.subst_append] at ho
       exact ho.levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _)
         (Term.closedValues_levelEquiv L B (Subst.LevelEquiv.refl _))
-    · intro d p q ς ps' Ξ Θ B ψ hpos i' hpr hi' H₂ hH₂ ts₂ bs₂ hτ hbs₂ hrec ϖ₀
+    · intro d p q ς ps' Ξ Θ B ψ hpos i' hpr hi' H₂ hH₂ ts₂ bs₂ hτ hbs₂ hrec hnp ϖ₀
       obtain ⟨i, g, hi, hg, hτ', hb⟩ := key hpos hτ
       obtain rfl : i' = i :=
         Option.some.inj (hi'.symm.trans (hd.destructorCase_of_codataCases hdecl hi))
