@@ -227,10 +227,10 @@ where
       · intro i j T' d p q ς ps₁ Ξ Θ B ψ hi hd y
         exact (by decide : ∀ (m' : Mode) (p a b : Grade), a ≤ p * b →
           m'.grade * a ≤ p * (m'.grade * b)) m' p _ _ (hδ i j T' d p q ς ps₁ Ξ Θ B ψ hi hd y)
-      · intro i j T' d p q ς ps₁ Ξ Θ B ψ D' hi hd hB y
-        exact (by decide : ∀ (m' : Mode) (p a b : Grade), a ≤ (p * b) + (p * a) →
-          m'.grade * a ≤ (p * (m'.grade * b)) + (p * (m'.grade * a))) m' p _ _
-          (hδr i j T' d p q ς ps₁ Ξ Θ B ψ D' hi hd hB y)
+      · intro i j T' d p q ς ps₁ Ξ Θ B ψ hi hd y
+        exact (by decide : ∀ (m' : Mode) (p f a b : Grade), a ≤ (p * b) + (p * f * a) →
+          m'.grade * a ≤ (p * (m'.grade * b)) + (p * f * (m'.grade * a))) m' p _ _ _
+          (hδr i j T' d p q ς ps₁ Ξ Θ B ψ hi hd y)
       · intro y
         show m'.grade * δ y ≤ (m' ·ᵐ m).grade * (m'.grade * δ y)
         rw [Mode.modeStructure.grade_mul]

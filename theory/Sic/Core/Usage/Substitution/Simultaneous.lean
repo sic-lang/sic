@@ -333,8 +333,8 @@ where
         have := GradeVector.subst_le Ψ (hδ i j T' d p q ς ps₁ Ξ Θ B ψ hi hd)
         rw [GradeVector.subst_smul] at this
         exact this
-      · intro i j T' d p q ς ps₁ Ξ Θ B ψ D' hi hd hn
-        have := GradeVector.subst_le Ψ (hδr i j T' d p q ς ps₁ Ξ Θ B ψ D' hi hd hn)
+      · intro i j T' d p q ς ps₁ Ξ Θ B ψ hi hd
+        have := GradeVector.subst_le Ψ (hδr i j T' d p q ς ps₁ Ξ Θ B ψ hi hd)
         rw [GradeVector.subst_add, GradeVector.subst_smul, GradeVector.subst_smul] at this
         exact this
       · have := GradeVector.subst_le Ψ hδm

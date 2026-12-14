@@ -534,8 +534,10 @@ theorem Usage.erase_usage {sig : Signature} (hd : sig.Distinct) (hord : sig.Lift
       · cases hbn : B.blockName decl.names with
         | none => simp [hbn, Resumption.ofArity] at hk
         | some D' =>
-          have h₂ := GradeVector.run_commutes.run_le
-            (hδr i j T' d p q ς ps₁ Ξ Θ B ψ D' hc hpos hbn)
+          have h₂ := GradeVector.run_commutes.run_le (hδr i j T' d p q ς ps₁ Ξ Θ B ψ hc hpos)
+          obtain ⟨maps, hmaps⟩ := hd.resumedNestAt h hqp hc hpos
+          rw [hmaps, Term.resumedNest_of_blockName hbn, ResumedNest.factor,
+            Grade.modality.semiring.mul_one] at h₂
           rw [GradeVector.run_commutes.run_add, GradeVector.run_commutes.run_smul,
             GradeVector.run_commutes.run_smul] at h₂
           exact MultiplicityVector.le_trans h₂ (MultiplicityVector.add_le_add'
