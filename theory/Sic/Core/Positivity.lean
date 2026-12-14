@@ -205,8 +205,7 @@ def Signature.HasMapAt (sig : Signature) (D : Name) (i : Nat) : Prop :=
 
 /-- The strict positivity of the types that a block `𝒟` nests reads that the type `D` is strictly
 positive in its parameter at the position `i`: a type of the block declares it, or `D` has a map at
-it, or `D` is a data type of the signature whose block has a map at it.
-The nestings of a block are read through these types. -/
+it, or `D` is a data type of the signature whose block has a map at it. -/
 def Signature.MapsIn (sig : Signature) (decl : TypeDeclaration) (D : Name) (i : Nat) : Prop :=
   decl.Positive D i ∨ sig.HasMapAt D i ∨
     ∃ (decl' : TypeDeclaration) (T : DataType decl'.sorts decl'.grades decl'.levels decl'.scope),
