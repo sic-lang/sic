@@ -1,9 +1,9 @@
 module
 
 public import Sic.Core.Typing
+public import Sic.Core.Typing.Agreement
 import Sic.Core.Soundness.Nesting
 import Sic.Core.Substitution.Nesting
-import Sic.Core.Typing.Agreement
 import Sic.Core.Typing.Induction
 import Sic.Core.Typing.Presuppositions
 import Sic.Core.Typing.Signature
@@ -214,15 +214,8 @@ any values of its levels and any substitution of its variables. -/
 theorem Signature.HasCodataType.agreeable (hsig : WfSig sig) {D : Name} {decl : TypeDeclaration}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} (h : sig.HasCodataType D decl T)
     {qs' : List Quality} {ps' : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs' ps')
-    (hadm : decl.constraint hqp.inst) {i j : Nat}
-    {T' : CodataType decl.sorts decl.grades decl.levels decl.scope} {d : Name} {p q ς : Grade}
-    {ps₁ : List Parameter} {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁}
-    {B : Term decl.levels (Ξ.extend ps₁.length)} {ψ : ResultOwnership Grade ps₁.length}
-    (hc : decl.codataCases[i]? = some (j, T', d))
-    (hpos : (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ) (L : Fin decl.levels → Level 0)
-    {Γ' : Scope} (φ : Subst 0 Γ' (Ξ.extend ps₁.length)) :
-    ResumedNest.Agreeable sig decl.names (sig.resumedNestAt D qs' ps' i)
-      (B.blockNest decl.names) ((B.substLevels L).subst φ) := by
+    (hadm : decl.constraint hqp.inst) : sig.ResumedNestsAgree D decl hqp := by
+  intro i j T' d p q ς ps₁ Ξ Θ B ψ hc hpos L Γ' φ
   obtain ⟨sig', hsuf, hdecl⟩ := hsig.wfTypeDeclaration h.1
   have hT' := (TypeDeclaration.mem_casesFrom (List.mem_of_getElem? hc)).1
   have hnd := hsig.distinct.destructors_nodup ⟨h.1, hT', rfl⟩

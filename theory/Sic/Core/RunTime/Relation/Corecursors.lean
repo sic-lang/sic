@@ -2,6 +2,7 @@ module
 
 public import Sic.Core.RunTime.Relation
 public import Sic.Core.Soundness.Corecursors
+public import Sic.Core.Typing.Agreement
 import Sic.Core.Erasure.Renaming
 import Sic.Core.Meaning.Judgments
 import Sic.Core.RunTime.Monotonicity
@@ -111,6 +112,10 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     (hnq : decl.HasNested hqp.inst → (decl.sort hqp.inst).quality = .type)
     {r : Grade}
     (hres : decl.Resumes (sig.interpret ι) hqp hl r)
+    (hvs : ∀ {E : Name} {decl' : TypeDeclaration}
+      {T'' : CodataType decl'.sorts decl'.grades decl'.levels decl'.scope},
+      sig.HasCodataType E decl' T'' → ValidTypeDeclaration sig ι decl')
+    (hagree : sig.ResumedNestsAgree D decl hqp)
     {Ss : States 0 Γ} {gs : DestructorBranches 0 Γ} {δ : GradeVector Γ.length}
     {δs : Nat → GradeVector Γ.length}
     (hSs : ∀ j T', decl.codataTypes[j]? = some T' →
@@ -686,6 +691,10 @@ theorem RunValidRen.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name
     (hnq : decl.HasNested hqp.inst → (decl.sort hqp.inst).quality = .type)
     {r : Grade}
     (hres : decl.Resumes (sig.interpret ι) hqp hl r)
+    (hvs : ∀ {E : Name} {decl' : TypeDeclaration}
+      {T'' : CodataType decl'.sorts decl'.grades decl'.levels decl'.scope},
+      sig.HasCodataType E decl' T'' → ValidTypeDeclaration sig ι decl')
+    (hagree : sig.ResumedNestsAgree D decl hqp)
     {Ss : States 0 Γ} {gs : DestructorBranches 0 Γ} {γ δ : GradeVector Γ.length}
     {δs : Nat → GradeVector Γ.length} {h' : Nat} {ps' : List Parameter}
     {S : Telescope 0 (Γ.extend decl.varyingParams.length) ps'} {ss : Args 0 Γ ps'}
@@ -777,7 +786,8 @@ theorem RunValidRen.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name
     exact hev'
   · rw [Term.corec_subst]
     rw [eS] at hbs
-    exact RunsAs.corec hd h hv hqp hl hadm has hpre hnq hres hSs hgv hgr hδ hpropd hnr hσ
+    exact RunsAs.corec hd h hv hqp hl hadm has hpre hnq hres hvs hagree hSs hgv hgr hδ hpropd hnr
+      hσ
       (((hEV.of_counted hδc).mono hH').mono (List.prefix_append _ _))
       ((hEδ.mono hd hH').mono hd (List.prefix_append _ _)) hh hS (eS ▸ hss.2 σ σ hσ)
       (hbs.mono hd (List.prefix_append _ _)) (fun x hx => hg x (hδc x hx)) (by simp)
