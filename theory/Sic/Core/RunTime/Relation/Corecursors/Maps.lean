@@ -1,14 +1,14 @@
 module
 
-public import Sic.Core.RunTime.Relation.DeclaredTypes
+public import Sic.Core.RunTime.Relation
 public import Sic.Core.Soundness.Corecursors
-import Sic.Core.Erasure
-import Sic.Core.Evaluation.Heap
 import Sic.Core.Meaning.Levels.Results
-import Sic.Core.Meaning.Uniqueness
+import Sic.Core.Meaning.Uniqueness.Per
 import Sic.Core.Resumption.Positivity
 import Sic.Core.Resumption.Substitution
 import Sic.Core.RunTime.Monotonicity
+import Sic.Core.RunTime.Relation.Computation
+import Sic.Core.RunTime.Relation.DeclaredTypes
 import Sic.Core.RunTime.Relation.Levels
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Corecursors.Nested
@@ -16,8 +16,6 @@ import Sic.Core.Soundness.Levels
 import Sic.Core.Soundness.Recursors.Nested
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
-import Sic.Core.Substitution.Rules
-import Sic.Core.RunTime.Relation.Computation
 import Sic.Core.Syntax.Signature
 
 /-!
