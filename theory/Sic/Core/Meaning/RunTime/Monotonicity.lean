@@ -277,7 +277,7 @@ theorem RunDesRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n 
         ∀ o a, S₁ H o a → S₂ H' o a
   | .nil, _, _, h', _ => by cases h'; exact fun _ _ _ => trivial
   | .cons (ps := ps) (ψ := ψ) (ς := ς) (SΘ := SΘ) (i := i) hi hΘ hRΘ F R hB hF hR
-      _ hG hrs _, _, _, h', hRs => by
+      _ hG _ hrs _, _, _, h', hRs => by
     have ihu : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P) :=
       levelRel_run_unique_lt hd _
     have ihm := levelRel_isPer_lt (ι := ι) hd n
@@ -298,7 +298,7 @@ theorem RunDesRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n 
     have ihu : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P) :=
       levelRel_run_unique_lt hd _
     cases h' with
-    | cons _ _ _ _ _ _ _ _ _ _ hrs' => have h0 := hRs 0; rw [hrs, hrs'] at h0; cases h0
+    | cons _ _ _ _ _ _ _ _ _ _ _ hrs' => have h0 := hRs 0; rw [hrs, hrs'] at h0; cases h0
     | nested _ hrs' => have h0 := hRs 0; rw [hrs, hrs'] at h0; cases h0
     | recursive hi' hrs' hRΘ' _ hR' _ hG' =>
       obtain rfl := Option.some.inj (hi.symm.trans hi')
@@ -320,7 +320,7 @@ theorem RunDesRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n 
     have ihu : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P) :=
       levelRel_run_unique_lt hd _
     cases h' with
-    | cons _ _ _ _ _ _ _ _ _ _ hrs' => have h0 := hRs 0; rw [hrs, hrs'] at h0; cases h0
+    | cons _ _ _ _ _ _ _ _ _ _ _ hrs' => have h0 := hRs 0; rw [hrs, hrs'] at h0; cases h0
     | recursive _ hrs' => have h0 := hRs 0; rw [hrs, hrs'] at h0; cases h0
     | nested hi' hrs' hRΘ' _ hR' _ hG' =>
       obtain rfl := Option.some.inj (hi.symm.trans hi')

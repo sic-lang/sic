@@ -2328,7 +2328,8 @@ theorem ValidEqDestructors₀.runDesRel (hd : sig.Distinct) (P : Program) {κ : 
     split at h
     · rename_i hr
       obtain ⟨⟨hκ, hB⟩, hds⟩ := h
-      obtain ⟨hF₁, hF₂, -, hcond⟩ := FieldRel.atArgs_head hd hT₁ (fun h => h) (hκ.2 Fin.elim0) hB
+      obtain ⟨hF₁, hF₂, hBresp, hcond⟩ :=
+        FieldRel.atArgs_head hd hT₁ (fun h => h) (hκ.2 Fin.elim0) hB
       obtain ⟨hR₁, hR₂⟩ := RunFieldRel.atArgs_head hd P hT₁ (hκ.2 Fin.elim0) hB
       let F : Terms 0 [] → TermRel := FieldRel.atArgs sig ι κ.level.closedValue κ₁.quality fun ts =>
         B.subst (Subst.append θ₁ ts.toSubst)
@@ -2349,13 +2350,26 @@ theorem ValidEqDestructors₀.runDesRel (hd : sig.Distinct) (P : Program) {κ : 
           (hds f f (hcond f f hf))
         rw [hGeq f S' h₁]
         exact ⟨h₁, h₂⟩
+      have hresp : ∀ f₁ f₂, AbstractionRel SΘ F f₁ f₂ → ∀ H o a, G f₁ H o a ↔ G f₂ H o a :=
+        fun f₁ f₂ hf H o a => by
+          have hEp := AbstractionRel.isPer (TelRel.isPer hd ihm (fun _ => .plain) hT₁)
+            (fun ts hts =>
+              have ⟨⟨w, hw⟩, hF⟩ := hF₁ ts hts
+              FieldRel.isPer hd ihm (hF w hw)) hBresp
+          obtain ⟨S', h₁, h₂⟩ := ValidEqDestructors₀.runDesRel hd P hs D Q₁ Q₂ hQ hP hcase'
+            (hds f₁ f₂ (hcond f₁ f₂ hf))
+          have hf₂ := hEp.right hf
+          obtain ⟨S'', h₁', h₂'⟩ := ValidEqDestructors₀.runDesRel hd P hs D Q₁ Q₂ hQ hP hcase'
+            (hds f₂ f₂ (hcond f₂ f₂ hf₂))
+          rw [hGeq f₁ S' h₁, hGeq f₂ S'' h₁']
+          exact RunDesRel.congr hd ihm ih h₂ _ _ h₂' (hrr Q₂) H o a
       have hr₁ : (rs 0).map Q₁ = .plain := by rw [hr]; rfl
       have hr₂ : (rs 0).map Q₂ = .plain := by rw [hr]; rfl
       have hκB := ValidEqTerm₀.isTypeOfSort_atArgs hd hT₁ hB
       exact ⟨_, .cons hi hT₁ hRT₁ F R (fun ts hts => (hF₁ ts hts).1)
-          (fun ts hts => (hF₁ ts hts).2) hR₁ G (fun f hf => (hG f hf).1) hr₁ hκB.1,
+          (fun ts hts => (hF₁ ts hts).2) hR₁ G (fun f hf => (hG f hf).1) hresp hr₁ hκB.1,
         .cons hi hT₂ hRT₂ F R (fun ts hts => (hF₂ ts hts).1)
-          (fun ts hts => (hF₂ ts hts).2) hR₂ G (fun f hf => (hG f hf).2) hr₂ hκB.2⟩
+          (fun ts hts => (hF₂ ts hts).2) hR₂ G (fun f hf => (hG f hf).2) hresp hr₂ hκB.2⟩
     · rename_i D' hr
       obtain ⟨-, hBP, hds⟩ := h
       let f₀ : Term 0 (Scope.extend [] ps.length) := .sort ⟨.type, .zero⟩

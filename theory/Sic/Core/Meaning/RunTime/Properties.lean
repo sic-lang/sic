@@ -435,7 +435,7 @@ theorem RunDesRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {n
         ∀ H o a, S₁ H o a ↔ S₂ H o a
   | .nil, _, _, h', _ => by cases h'; exact fun _ _ _ => .rfl
   | .cons (ps := ps) (ψ := ψ) (ς := ς) (SΘ := SΘ) (i := i) hi hΘ hRΘ F R hB hF hR
-      _ hG hrs _, _, _, h', hRs => by
+      _ hG _ hrs _, _, _, h', hRs => by
     cases h' with
     | cons hi' hΘ' hRΘ' F' R' _ hF' hR' _ hG' _ =>
       obtain rfl := Option.some.inj (hi.symm.trans hi')
@@ -461,7 +461,7 @@ theorem RunDesRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {n
     | nested _ hrs' => have h0 := hRs 0; rw [hrs, hrs'] at h0; cases h0
   | .recursive hi hrs hRΘ _ hR _ hG, _, _, h', hRs => by
     cases h' with
-    | cons _ _ _ _ _ _ _ _ _ _ hrs' => have h0 := hRs 0; rw [hrs, hrs'] at h0; cases h0
+    | cons _ _ _ _ _ _ _ _ _ _ _ hrs' => have h0 := hRs 0; rw [hrs, hrs'] at h0; cases h0
     | nested _ hrs' => have h0 := hRs 0; rw [hrs, hrs'] at h0; cases h0
     | recursive hi' hrs' hRΘ' _ hR' _ hG' =>
       obtain rfl := Option.some.inj (hi.symm.trans hi')
@@ -479,7 +479,7 @@ theorem RunDesRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {n
           (hGG H o a)
   | .nested hi hrs hRΘ _ hR _ hG, _, _, h', hRs => by
     cases h' with
-    | cons _ _ _ _ _ _ _ _ _ _ hrs' => have h0 := hRs 0; rw [hrs, hrs'] at h0; cases h0
+    | cons _ _ _ _ _ _ _ _ _ _ _ hrs' => have h0 := hRs 0; rw [hrs, hrs'] at h0; cases h0
     | recursive _ hrs' => have h0 := hRs 0; rw [hrs, hrs'] at h0; cases h0
     | nested hi' hrs' hRΘ' _ hR' _ hG' =>
       obtain rfl := Option.some.inj (hi.symm.trans hi')
