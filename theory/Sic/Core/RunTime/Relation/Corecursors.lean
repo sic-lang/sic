@@ -310,12 +310,8 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       exact ⟨i, g, hi, hg, hτ', hbr.levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _)
         (Term.LevelEquiv.branchResult _ _ _ _ _ _ (Term.LevelEquiv.subst
           (Subst.LevelEquiv.append hθ.symm (Subst.LevelEquiv.refl _)) (Term.LevelEquiv.refl _)))⟩
-    refine RunDesRel.of_obs hd (fun D _ _ h => (hEd.isPer D).left h) (fun _ _ _ h => h.1)
-      (hv.gfpRunLeaf_agree hd hdecl hT₁ hqp hl hadm hs)
-      (fun _ _ _ _ _ h A' hA' => RunRel.computed_mono (fun _ _ h => .inl h) (h A' hA'))
-      (hv.codataInstanceRel_sort hd hdecl hT₁ hqp hl hadm) hs Lρ (T₁.body I)
-      (hv.destructorsAtClosedLevels hqp hl hadm has₁ T₁ hT₁)
-      (Destructors.nestAt_all decl.names _) hSρ ?_ ?_
+    refine RunDesRel.of_obs hd Lρ (T₁.body I)
+      (hv.destructorsAtClosedLevels hqp hl hadm has₁ T₁ hT₁) hSρ ?_ ?_
     · -- The corecursor is valid in the meaning, so that its observations are equal.
       intro d p q ς ps' Ξ Θ B ψ hpos ts₂ us₂ hτ _ _
       have hSs₂ : ∀ j T', decl.codataTypes[j]? = some T' →
@@ -576,6 +572,7 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
           (by rw [TargetCorecBranches.get_rename, hget]; rfl) hlen₁ hlen₂ hπ₁ hπ₂ hϱ₁ hϱ₂ rfl
           (Multiplicity.le_refl' _) hev' .none,
           fun _ => ?_,
+          fun νs hνs => (by rw [hpos.nestAt_index, hpl] at hνs; cases hνs),
           fun D' hD' => ?_⟩
         · exact ((RunsAs.redStar_iff hd (.step hred (.refl _))).2 hrun).levelEquiv hd
             (Term.closedValues_levelEquiv L B (Subst.LevelEquiv.refl _))
@@ -644,9 +641,10 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
           refine ⟨_, _, tr, .beta hclo
             (by rw [TargetCorecBranches.get_rename, hget]; rfl) hlen₁ hlen₂ hπ₁ hπ₂ hϱ₁ hϱ₂ rfl
             (Multiplicity.le_refl' _) hev' hres,
-            fun hr0 => ?_,
+            fun hr0 => ?_, fun νs hνs => ?_,
             fun D' hD' => ?_⟩
-          · exact absurd ((Destructors.nestAt_eq_direct _ _).2 hr₃) (hr0 _)
+          · exact nomatch ((Destructors.nestAt_eq_direct _ _).2 hr₃).symm.trans hr0
+          · exact nomatch ((Destructors.nestAt_eq_direct _ _).2 hr₃).symm.trans hνs
           · obtain rfl : D' = T₃.name :=
               Option.some.inj (((Destructors.nestAt_eq_direct _ _).1 hD').symm.trans hr₃)
             intro A' hA'
@@ -658,8 +656,9 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
         · refine ⟨_, _, tr, .beta hclo
             (by rw [TargetCorecBranches.get_rename, hget]; rfl) hlen₁ hlen₂ hπ₁ hπ₂ hϱ₁ hϱ₂ rfl
             (Multiplicity.le_refl' _) hev' hres,
-            fun hr0 => ?_, fun D' hD' => ?_⟩
-          · exact absurd ((Destructors.nestAt_eq_direct _ _).2 hr₃) (hr0 _)
+            fun hr0 => ?_, fun νs hνs => ?_, fun D' hD' => ?_⟩
+          · exact nomatch ((Destructors.nestAt_eq_direct _ _).2 hr₃).symm.trans hr0
+          · exact nomatch ((Destructors.nestAt_eq_direct _ _).2 hr₃).symm.trans hνs
           · obtain rfl : D' = T₃.name :=
               Option.some.inj (((Destructors.nestAt_eq_direct _ _).1 hD').symm.trans hr₃)
             intro A' hA'
