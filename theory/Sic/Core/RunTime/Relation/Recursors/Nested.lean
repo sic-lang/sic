@@ -142,17 +142,13 @@ section
 
 variable {sig : Signature} {ι : Interpretation} {P : Program}
 
-/-- The closed type `A` computes only to types of the universes, not to propositions. -/
-def ComputesToType (sig : Signature) (ι : Interpretation) (A : Term 0 []) : Prop :=
-  ∀ v, Computesι sig ι A v → ∃ k, v.IsTypeOfSort sig .type k
-
 /-- The relation of run time `Q` relates the terms that compute as terms that it relates. -/
 def RunLeafCongr (sig : Signature) (ι : Interpretation) (Q : RunRel) : Prop :=
   ∀ H a a' w, (∀ u, Computesι sig ι a u ↔ Computesι sig ι a' u) → (Q H a w ↔ Q H a' w)
 
 /-- The relations of the leaf `Y` relate terms of types only. -/
 def RunLeafOfTypes (sig : Signature) (ι : Interpretation) (Y : RunNestLeaf) : Prop :=
-  ∀ B H t a, Y B H t a → ComputesToType sig ι B
+  ∀ B H t a, Y B H t a → B.ComputesToType sig ι
 
 theorem RunRel.computed_leafCongr (R : RunRel) : RunLeafCongr sig ι (R.computed sig ι) :=
   fun _ _ _ _ h => ⟨fun ⟨u, hu, hR⟩ => ⟨u, (h u).1 hu, hR⟩, fun ⟨u, hu, hR⟩ => ⟨u, (h u).2 hu, hR⟩⟩
