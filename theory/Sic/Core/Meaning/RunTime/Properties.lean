@@ -429,6 +429,24 @@ theorem RunTelRel.fieldsRel {sig : Signature} {ι : Interpretation} {P : Program
   | .nested hrs _ _ _ _, hn, _, _, _, _, _, _, _, _ => absurd (hn 0) hrs
 termination_by structural h _ _ _ _ _ _ _ _ _ => h
 
+/-- The relation of run time of the fields of a telescope relates only the terms of its fields. -/
+theorem RunTelRel.exists_args {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
+    {below : LevelRel.Below n} :
+    {rs : Nat → Nest RunNestLeaf} → {ps : List Parameter} → {Θ : Telescope 0 [] ps} →
+      {RΘ : RunFieldsRel} → RunTelRel sig ι P n below rs Θ RΘ →
+      ∀ H ts bs, RΘ H ts bs → ∃ ts' : Args 0 [] ps, ts'.terms = ts
+  | _, _, _, _, .nil, _, .nil, _, _ => ⟨.nil, rfl⟩
+  | _, _, _, _, .nil, _, .cons _ _, _, h => by simp [RunFieldsRel.nil] at h
+  | _, _, _, _, .cons _ _ _ _ hG _, H, .cons t ts, _ :: bs, ⟨ht, h⟩ => by
+    obtain ⟨ts', rfl⟩ := RunTelRel.exists_args (hG t ht.1) H ts bs h
+    exact ⟨.cons t ts', rfl⟩
+  | _, _, _, _, .nested _ _ _ hG _, H, .cons t ts, _ :: bs, ⟨_, h⟩ => by
+    obtain ⟨ts', rfl⟩ := RunTelRel.exists_args (hG t) H ts bs h
+    exact ⟨.cons t ts', rfl⟩
+  | _, _, _, _, .cons .., _, .nil, _, h | _, _, _, _, .nested .., _, .nil, _, h
+  | _, _, _, _, .cons .., _, .cons _ _, [], h | _, _, _, _, .nested .., _, .cons _ _, [], h => by
+    simp [RunFieldsRel.cons] at h
+
 /-! ## Uniqueness
 
 A type has one relation of run time, by mutual recursion on the graph: the relations of the fields,
