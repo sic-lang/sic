@@ -297,15 +297,16 @@ def ValidTelescopeΓ (sig : Signature) (ι : Interpretation) {Γ : Scope} {ps : 
 
 Two types of a nested field, at two equal substitutions, hold at their positions instances of the
 types of the block that the relation between these instances relates, and are, along their nesting,
-instances of the same codata types. -/
+instances of the same declared types. -/
 
 mutual
 
 /--
 `pos(E)[λ₁, λ₂]`: the closed types `A₁` and `A₂`, whose nestings are `λ₁` and `λ₂`, hold at each of
 their positions instances of a type of the block that `E` relates, and are, along their nestings,
-instances of the same codata type, at levels of the same values, whose destructors hold such
-instances in their results at equal arguments.
+instances of the same declared type, at levels of the same values, whose destructors hold such
+instances in their results at equal arguments, or whose fields hold them at equal arguments of the
+parameters that vary.
 The graph of the nestings reads each type alone, and this relation tells what it does not: the
 instances of the block at the positions of one type are related to those at the positions of the
 other.
@@ -328,6 +329,31 @@ inductive NestPos (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 0 
       (hS : NestDesPos sig ι E (Nesting.ofArgs νs₁) (Nesting.ofArgs νs₂)
         ((T.body hqp.inst).atLevels fun x => (ls₁.getFin hl x).closedValue) as₁.toSubst
         as₂.toSubst) :
+      NestPos sig ι E (.inst νs₁) (.inst νs₂) (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂)
+  /-- Instances of a data type of the signature at levels of the same values, whose fields hold
+  related instances at their positions, read at the nestings of the arguments, at the arguments of
+  the parameters that vary that are equal beside the uniform arguments `a₁` and `a₂`, among which
+  those of the instances. -/
+  | data {decl : TypeDeclaration} {D : Name}
+      {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
+      {ls₁ ls₂ : List (Level 0)} {ps : List Grade} {as₁ as₂ : InstanceArgs 0 [] decl.scope}
+      {νs₁ νs₂ : List (Nest Name)} (h : sig.HasDataType D decl T)
+      (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls₁.length = decl.levels)
+      (hls : Level.ListEquiv ls₁ ls₂) (a₁ a₂ : InstanceArgs 0 [] decl.scope)
+      (hctx : ValidCtx₀ sig ι
+        ((decl.params hqp.inst).atLevels fun x => (ls₁.getFin hl x).closedValue))
+      (ha : EqSubst sig ι ((decl.params hqp.inst).atLevels fun x => (ls₁.getFin hl x).closedValue)
+        ((a₁.uniform decl.varying).withVarying (as₁.varying decl.varying)).toSubst
+        ((a₂.uniform decl.varying).withVarying (as₂.varying decl.varying)).toSubst)
+      (hS : ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors, ∀ bs₁ bs₂ : Args 0 [] decl.varyingParams,
+        EqSubst sig ι ((decl.params hqp.inst).atLevels fun x => (ls₁.getFin hl x).closedValue)
+          ((a₁.uniform decl.varying).withVarying bs₁).toSubst
+          ((a₂.uniform decl.varying).withVarying bs₂).toSubst →
+        NestTelPos sig ι E (Nest.marks decl.names id) (Nest.marks decl.names id)
+          (Nesting.ofArgs νs₁) (Nesting.ofArgs νs₂)
+          ((c.fields hqp.inst).atLevels fun x => (ls₁.getFin hl x).closedValue)
+          ((as₁.uniform decl.varying).withVarying bs₁).toSubst
+          ((as₂.uniform decl.varying).withVarying bs₂).toSubst) :
       NestPos sig ι E (.inst νs₁) (.inst νs₂) (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂)
 
 /-- `pos(E)[Λ₁, Λ₂]` for the destructors `d̄` at the closed substitutions `θ₁` and `θ₂` of their
@@ -368,6 +394,50 @@ inductive NestDesPos (sig : Signature) (ι : Interpretation) (E : IndexRel (Term
         (Nesting.lift (e := .secondOrder ps ψ) @ν₂) ds
         (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)) :
       NestDesPos sig ι E @ν₁ @ν₂ (.cons (d := d) p q ς Θ B κ ψ ds) @θ₁ @θ₂
+
+/-- `pos(E)[m₁, m₂; Λ₁, Λ₂]` for the fields `Θ` of a constructor at the closed substitutions `θ₁`
+and `θ₂` of their scope, whose variables have the nestings `Λ₁` and `Λ₂` and whose types of the
+block are marked by `m₁` and `m₂`: the type of each field holds related instances at its positions,
+and the fields after it do at equal terms of it, or at any terms after a field with a position or
+a recursive field. -/
+inductive NestTelPos (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 0 [])) :
+    (Name → Option Name) → (Name → Option Name) → {Γ : Scope} → Nesting Name Γ →
+      Nesting Name Γ → {ps : List Parameter} → Telescope 0 Γ ps → Subst 0 [] Γ → Subst 0 [] Γ →
+      Prop where
+  /-- No field. -/
+  | nil {m₁ m₂ : Name → Option Name} {Γ : Scope} {ν₁ ν₂ : Nesting Name Γ}
+      {θ₁ θ₂ : Subst 0 [] Γ} :
+      NestTelPos sig ι E m₁ m₂ @ν₁ @ν₂ .nil @θ₁ @θ₂
+  /-- A field whose type has no position. -/
+  | cons {m₁ m₂ : Name → Option Name} {Γ : Scope} {ν₁ ν₂ : Nesting Name Γ}
+      {ps : List Parameter} {q : Grade} {p : Parameter}
+      {A : Term 0 Γ} {Θ : Telescope 0 (.var :: Γ) ps} {θ₁ θ₂ : Subst 0 [] Γ}
+      (hν₁ : A.nest m₁ @ν₁ = .plain) (hν₂ : A.nest m₂ @ν₂ = .plain)
+      (hΘ : ∀ a₁ a₂, ValidEqTerm₀ sig ι a₁ a₂ (A.subst θ₁) →
+        NestTelPos sig ι E m₁ m₂ (Nesting.lift (e := .var) @ν₁) (Nesting.lift (e := .var) @ν₂) Θ
+          (Subst.snoc (e := .var) θ₁ a₁) (Subst.snoc (e := .var) θ₂ a₂)) :
+      NestTelPos sig ι E m₁ m₂ @ν₁ @ν₂ (.cons q p A Θ) @θ₁ @θ₂
+  /-- A field whose type has a position. -/
+  | nested {m₁ m₂ : Name → Option Name} {Γ : Scope} {ν₁ ν₂ : Nesting Name Γ}
+      {ps : List Parameter} {q : Grade} {p : Parameter}
+      {A : Term 0 Γ} {Θ : Telescope 0 (.var :: Γ) ps} {θ₁ θ₂ : Subst 0 [] Γ}
+      (hA : NestPos sig ι E (A.nest (fun _ => none) @ν₁) (A.nest (fun _ => none) @ν₂)
+        (A.subst θ₁) (A.subst θ₂))
+      (hΘ : ∀ a₁ a₂,
+        NestTelPos sig ι E m₁ m₂ (Nesting.lift (e := .var) @ν₁) (Nesting.lift (e := .var) @ν₂) Θ
+          (Subst.snoc (e := .var) θ₁ a₁) (Subst.snoc (e := .var) θ₂ a₂)) :
+      NestTelPos sig ι E m₁ m₂ @ν₁ @ν₂ (.cons q p A Θ) @θ₁ @θ₂
+  /-- A recursive field, an instance of a marked type of the block, whose positions the clause of
+  the block reads at each of its instances. -/
+  | recursive {m₁ m₂ : Name → Option Name} {Γ : Scope} {ν₁ ν₂ : Nesting Name Γ}
+      {ps : List Parameter} {q : Grade} {p : Parameter} {D : Name} {qs : List Quality}
+      {ls : List (Level 0)} {ps' : List Grade}
+      {Δ : Scope} {as : InstanceArgs 0 Γ Δ} {Θ : Telescope 0 (.var :: Γ) ps}
+      {θ₁ θ₂ : Subst 0 [] Γ} {y₁ y₂ : Name} (hy₁ : m₁ D = some y₁) (hy₂ : m₂ D = some y₂)
+      (hΘ : ∀ a₁ a₂,
+        NestTelPos sig ι E m₁ m₂ (Nesting.lift (e := .var) @ν₁) (Nesting.lift (e := .var) @ν₂) Θ
+          (Subst.snoc (e := .var) θ₁ a₁) (Subst.snoc (e := .var) θ₂ a₂)) :
+      NestTelPos sig ι E m₁ m₂ @ν₁ @ν₂ (.cons q p (.inst D qs ls ps' as) Θ) @θ₁ @θ₂
 
 end
 

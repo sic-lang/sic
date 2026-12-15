@@ -444,6 +444,18 @@ theorem ResultSoundAt.plain {ρ₁ ρ₂ : Lifting 0 [] []} {nv : Nat} {φ₁ φ
     {A₁ A₂ t₁ t₂ : Term 0 []} : ResultSoundAt sig ι v ρ₁ ρ₂ φ₁ φ₂ .plain A₁ A₂ t₁ t₂ :=
   fun _ _ _ _ _ _ hL _ => (hL.not_avoidsLifted rfl fun x _ => nomatch x).elim
 
+/-- An instance of a data type, whose nesting is that of an instance, has no recursive result. -/
+theorem ResultSoundAt.data (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
+    {T : DataType decl.sorts decl.grades decl.levels decl.scope} (h : sig.HasDataType D decl T)
+    {qs : List Quality} {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}
+    {ns : List (Nest Name)} {ρ₁ ρ₂ : Lifting 0 [] []} {nv : Nat} {φ₁ φ₂ : ResultFamily nv}
+    {A₂ t₁ t₂ : Term 0 []} :
+    ResultSoundAt sig ι v ρ₁ ρ₂ φ₁ φ₂ (.inst ns) (.inst D qs ls ps as) A₂ t₁ t₂ := by
+  intro _ _ _ _ h₁
+  generalize hA : Term.inst D qs ls ps as = A at h₁
+  cases h₁ with
+  | inst h' => exact (hd.inst_data_codata h h' hA).elim
+
 /-- Two abstractions for a destructor whose result has no position, which the equality of the
 destructor relates, are equal terms of its result type at two equal substitutions of its
 arguments. -/
@@ -793,6 +805,7 @@ theorem NestPos.inst_inv (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {decl : 
     cases eq_of_heq hT
     cases eq_of_heq has
     exact ⟨_, _, hls.length_eq.symm.trans hl₂, rfl, hls, hS⟩
+  | data h₂ => exact (hd.inst_data_codata h₂ h hA.symm).elim
 
 /-- The recursive results of the observations of two terms of instances of a codata type at levels
 of the same values, which the destructors at the values of the levels of the first give, are those
@@ -921,14 +934,13 @@ theorem NestRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
               (funext fun _ => funext fun x => (hpos.obsSubst_posSubstLevels _ _ _ x).symm)
               (funext fun _ => funext fun x => (hpos.obsSubst_posSubstLevels _ _ _ x).symm)
               (hpos.nest_substLevels _ _))
-  | .data h _ _ hA .., _, _, hν, _, hP, _, _, _, _, _, _, _
-  | .dataProp h _ _ hA .., _, _, hν, _, hP, _, _, _, _, _, _, _ => by
+  | .data h _ _ hA .., _, _, hν, _, _, _, _, _, _, _, h₁, _
+  | .dataProp h _ _ hA .., _, _, hν, _, _, _, _, _, _, _, h₁, _ => by
+    subst hA
     cases hν with
     | inst _ =>
-      rw [hA] at hP
-      generalize hA' : Term.inst _ _ _ _ _ = A at hP
-      cases hP with
-      | codata h' => exact (hd.inst_data_codata h h' hA').elim
+      obtain ⟨_, _, rfl, -, -⟩ := h₁.symm.inst_inv_right
+      exact ResultSoundAt.data hd h
 termination_by structural h _ _ _ _ _ _ _ _ _ _ _ _ => h
 
 theorem NestDesRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)

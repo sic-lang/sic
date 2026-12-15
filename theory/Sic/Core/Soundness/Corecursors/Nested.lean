@@ -388,7 +388,7 @@ theorem ComputesToProp.positionsIn (hd : sig.Distinct) {E : IndexRel (Term 0 [])
     | direct hE => exact (hEq _ _ _ hE v k hv hk).elim
   | inst νs =>
     cases hP nofun with
-    | codata =>
+    | codata | data =>
       cases Computesι.det hd hv (Whnf.inst ..).computes
       rw [Term.positionsIn] at hA ⊢
       exact hA.computesToProp (Whnf.inst ..).computes hk.inst_args
@@ -677,14 +677,17 @@ theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name
       have e := congrArg Universe.quality
         (hpos.sort_substLevels fun i => (.ofNat (ls₀.getFin hl i).closedValue : Level 0))
       exact absurd (show hpos.sort.quality ≤ .prop from e ▸ hq) (by rw [hq']; decide)
-  | .data h _ _ hA .., _, hν, _, hP, _, _, _, _, _, _, _, _, _, _, _, _
-  | .dataProp h _ _ hA .., _, hν, _, hP, _, _, _, _, _, _, _, _, _, _, _, _ => by
+  | .data h _ _ hA .., _, hν, _, _, _, _, _, _, _, _, _, hA₁, _, h₁, _, _
+  | .dataProp h _ _ hA .., _, hν, _, _, _, _, _, _, _, _, _, hA₁, _, h₁, _, _ => by
+    subst hA
     cases hν with
     | inst _ =>
-      rw [hA] at hP
-      generalize hA' : Term.inst _ _ _ _ _ = A at hP
-      cases hP with
-      | codata h' => exact (hd.inst_data_codata h h' hA').elim
+      obtain ⟨_, _, rfl, -, -⟩ := hA₁.symm.inst_inv_right
+      generalize hA' : Term.inst _ _ _ _ _ = A at h₁
+      cases h₁ with
+      | codata h' =>
+        exact (hd.interpret.inst_data_codata
+          ⟨List.mem_map_of_mem (f := Entry.interpret ι) h.1, h.2⟩ h' hA').elim
 termination_by structural h _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => h
 
 /-- The observations `o₁` and `o₂` are related by the equality `S` of the destructors `d̄` at the

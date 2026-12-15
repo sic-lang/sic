@@ -166,54 +166,6 @@ theorem TypeDeclaration.blockFamilies_atLevels_subst (decl : TypeDeclaration)
   rw [Term.atLevels, Term.substLevels_subst_of (fun _ => rfl), Term.subst_subst_of h]
   rfl
 
-/-! ## Nestings Without the Names of a Block
-
-A term typed in a signature none of whose entries declares a name of the block has the same nesting
-whether the names of the block are marked or not. -/
-
-mutual
-
-theorem Term.nest_of_fresh {α : Type} {sigT : Signature} (mark : Name → Option α)
-    (hmark : ∀ e ∈ sigT, ∀ D ∈ e.names, mark D = none) :
-    {Γ : Scope} → {ctx : Context k Γ} → {T : Term k Γ} → {ν : Nesting α Γ} → (A : Term k Γ) →
-      HasType sigT ctx A T → A.nest mark @ν = A.nest (fun _ => none) @ν
-  | _, _, _, _, .var _ _, _ => rfl
-  | _, ctx, _, _, .inst D qs ls ps as, hA => by
-    have h : mark D = none ∧ ∃ params, HasInstanceArgs sigT ctx as params := by
-      obtain ⟨decl, hΔ, hqp, hl, hD, -, has⟩ := hA.inst_inv
-      subst hΔ
-      have hm : D ∈ decl.names := by
-        rcases hD.2 with ⟨T, hT, rfl, -⟩ | ⟨T, hT, rfl, -⟩
-        · exact TypeDeclaration.name_mem_names hT
-        · exact TypeDeclaration.codata_name_mem_names hT
-      exact ⟨hmark _ hD.1 D hm, _, has⟩
-    obtain ⟨hD, params, has⟩ := h
-    rw [Term.nest, Term.nest, hD]
-    exact congrArg Nest.ofArgs (InstanceArgs.nest_of_fresh mark hmark as has)
-  | _, _, _, _, .sort _, _ => rfl
-  | _, _, _, _, .const _ _ _ _, _ => rfl
-  | _, _, _, _, .ctor _ _ _ _ _ _ _, _ => rfl
-  | _, _, _, _, .recursor _ _ _ _ _ _ _ _ _ _ _ _, _ => rfl
-  | _, _, _, _, .obs _ _ _ _ _ _ _ _, _ => rfl
-  | _, _, _, _, .corec _ _ _ _ _ _ _ _ _, _ => rfl
-  | _, _, _, _, .equality .., _ | _, _, _, _, .refl .., _
-  | _, _, _, _, .transp .., _ | _, _, _, _, .propExt .., _ | _, _, _, _, .coind .., _ => rfl
-
-theorem InstanceArgs.nest_of_fresh {α : Type} {sigT : Signature} (mark : Name → Option α)
-    (hmark : ∀ e ∈ sigT, ∀ D ∈ e.names, mark D = none) :
-    {Γ Δ : Scope} → {ctx : Context k Γ} → {ν : Nesting α Γ} → (as : InstanceArgs k Γ Δ) →
-      {params : Context k Δ} → HasInstanceArgs sigT ctx as params →
-      as.nest mark @ν = as.nest (fun _ => none) @ν
-  | _, _, _, _, .nil, _, _ => rfl
-  | _, _, _, _, .snoc (e := .var) as a, _, .var has ha => by
-    rw [InstanceArgs.nest, InstanceArgs.nest, Term.nest_of_fresh mark hmark a ha,
-      InstanceArgs.nest_of_fresh mark hmark as has]
-  | _, _, _, _, .snoc (e := .secondOrder _ _) as B, _, .secondOrder has hB => by
-    rw [InstanceArgs.nest, InstanceArgs.nest, Term.nest_of_fresh mark hmark B hB,
-      InstanceArgs.nest_of_fresh mark hmark as has]
-
-end
-
 end
 
 /-! ## Nested Fields
@@ -422,7 +374,7 @@ theorem Term.readsBlockNest {α J : Type} {rd : J → Nest α → Nest α → Te
       rcases Var.cases_extendBy _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
       · rw [hmp, context_plain] at hx
         exact nomatch hx
-      · exact hpos z)
+      · exact (hpos z).mono fun _ _ h => h.elim .inl (.inr ∘ .inl))
     type_vars_eqSubst hNS j (by rw [Term.rename_id]; exact hplain)
   rw [Term.rename_id] at hr
   have hmark : ∀ (g : Name → α), ∀ e ∈ sigT, ∀ D ∈ e.names, (mark D).map g = none :=
@@ -458,6 +410,17 @@ def posReading (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 0 [])
     exact .nested (fun τ₁ τ₂ hτ => hrd () trivial τ₁ τ₂ (hΘ₁ ▸ hτ)) hds
   inst := fun hT hqp hl _ _ _ =>
       ⟨(), trivial, fun h => .codata hT hqp hl (Level.ListEquiv.refl _) h⟩
+  blk := fun _ _ _ _ _ => True
+  tr _ m₁ m₂ _ _ ν₁ ν₂ Θ θ₁ θ₂ := NestTelPos sig ι E m₁ m₂ @ν₁ @ν₂ Θ @θ₁ @θ₂
+  tr_nil := .nil
+  plain_field := by
+    intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h₁ h₂ _ _ hΘ
+    exact .cons h₁ h₂ hΘ
+  nested_field := fun h₁ h₂ _ _ hA hΘ => .nested (h₁ ▸ h₂ ▸ hA) hΘ
+  recursive_field := fun h₁ h₂ _ hΘ => .recursive h₁ h₂ hΘ
+  instData := fun hT hqp hl _ hctx hargs _ =>
+    ⟨(), trivial, fun h => .data hT hqp hl (Level.ListEquiv.refl _) _ _ hctx hargs
+      fun T' hT' c hc bs₁ bs₂ hbs => h id id (fun _ _ _ _ _ => trivial) T' hT' c hc bs₁ bs₂ hbs⟩
 
 /-- The graph of the nestings reads each type alone, and this reading tells what it does not, of the
 types of a nested field at two equal substitutions, which the meaning of the field of annex 21 of
@@ -561,11 +524,11 @@ theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : s
         (((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels ρ).subst
           (Subst.append σ₂ τ₂)) :=
     fun D _ _ hτ => decl.positionRel_boundVarying I D as ρ has hτ
-  refine ⟨fun R₁ R₂ _ _ hR => ?_, fun P Q₁ Q₂ _ _ hQ => ?_, ?_, fun hinst => ?_⟩
-  · exact Term.readsBlockNest hS hent (NestReads.readsNested hS hd _ hent) fresh I as hA₀ hpos ρ
+  refine ⟨fun R₁ R₂ hR₁ hR₂ hR => ?_, fun P Q₁ Q₂ hQ₁ hQ₂ hQ => ?_, ?_, fun hinst => ?_⟩
+  · refine Term.readsBlockNest hS hent (NestReads.readsNested hS hd _ hent) fresh I as hA₀ hpos ρ
       hσ _ _ (Universe.atLevels ρ ⟨.type, l⟩).quality hU
       (fun _ _ h => (nestReading sig ι hd _).plain ⟨Nat.le_refl _, rfl⟩ hκρ h)
-      (fun D hD _ τ₁ τ₂ hτ hr => by
+      (fun D hD _ τ₁ τ₂ hτ hr _ _ => by
         obtain rfl := hr.quality_of_univ rfl hU
         have heq : R₂ D (((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels
               ρ).subst (Subst.append σ₂ τ₂)) =
@@ -574,18 +537,19 @@ theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : s
           funext fun t => funext fun u =>
             propext (hR D _ _ (hrelPos D τ₁ τ₂ hτ).1 t u).symm
         exact ⟨_, .direct (hblock D hD _), heq ▸ .direct (hblock D hD _)⟩)
-      hdq
-  · exact Term.readsBlockNest hS hent (RunNestReads.readsNested hS hd P _ hent) fresh I as hA₀ hpos
+      hdq (Nest.map_rel₃ (fun D => hR₁ D) _) (Nest.map_rel₃ (fun D => hR₂ D) _)
+  · refine Term.readsBlockNest hS hent (RunNestReads.readsNested hS hd P _ hent) fresh I as hA₀ hpos
       ρ hσ _ _ () hU
       (fun _ _ h => (runNestReading sig ι hd P _).plain (i := ()) (Nat.le_refl _) hκρ h)
-      (fun D _ _ τ₁ τ₂ hτ _ => by
+      (fun D _ _ τ₁ τ₂ hτ _ _ _ => by
         have heq : Q₂ D (((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels
               ρ).subst (Subst.append σ₂ τ₂)) =
             Q₁ D (((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels ρ).subst
               (Subst.append σ₁ τ₁)) :=
           funext fun H => funext fun t => funext fun a =>
             propext (hQ D _ _ (hrelPos D τ₁ τ₂ hτ).1 H t a).symm
-        exact ⟨_, .direct, heq ▸ .direct⟩) hdq
+        exact ⟨_, .direct, heq ▸ .direct⟩) hdq (Nest.map_rel₃ (fun D => hQ₁ D) _)
+      (Nest.map_rel₃ (fun D => hQ₂ D) _)
   · have h := Term.readsBlockNest hS hent (NestPos.readsNested hS _ hent) fresh I as hA₀ hpos ρ hσ
       id id () hU (fun _ _ _ => .plain)
       (fun D _ _ τ₁ τ₂ hτ _ => .direct (hrelPos D τ₁ τ₂ hτ)) hdq

@@ -596,6 +596,17 @@ theorem NestedRunsAt.plain (A t : Term 0 []) (R : RunRel) :
     NestedRunsAt sig ι P v ρ₁ φ block ρ ϱ Ns₀ E₀ Hb .plain A t R :=
   fun _ _ _ _ _ hL => (hL.not_avoidsLifted rfl fun x _ => nomatch x).elim
 
+/-- An instance of a data type, whose nesting is that of an instance, has no recursive result. -/
+theorem NestedRunsAt.data (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
+    {T : DataType decl.sorts decl.grades decl.levels decl.scope} (h : sig.HasDataType D decl T)
+    {qs : List Quality} {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}
+    {ns : List (Nest Name)} (t : Term 0 []) (R : RunRel) :
+    NestedRunsAt sig ι P v ρ₁ φ block ρ ϱ Ns₀ E₀ Hb (.inst ns) (.inst D qs ls ps as) t R := by
+  intro _ _ _ _ he
+  generalize hA : Term.inst D qs ls ps as = A at he
+  cases he with
+  | inst h' => exact (hd.inst_data_codata h h' hA).elim
+
 theorem NestedRunsAt.direct {D : Name} {x : RunNestLeaf}
     {EI : IndexRel (Term 0 [])} (hx : RunResultLeaf sig ι P v ρ₁ φ block ρ ϱ Ns₀ E₀ Hb EI D x)
     {A t : Term 0 []} (hA : EI D A A) (ht : ValidTerm₀ sig ι t A) :
@@ -834,14 +845,11 @@ theorem RunNestRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     | inst _ =>
       exact NestedRunsAt.inst (n := n) hd hord (fun _ => hr) hb h hqp hl hadm hrec
         fun _ _ _ _ _ _ _ _ _ hpos hpu => absurd (hprop h hqp hadm hκ hpos) hpu
-  | .data h _ _ hA .., _, _, _, _, hν, hP, _, _
-  | .dataProp h _ _ hA .., _, _, _, _, hν, hP, _, _ => by
+  | .data h _ _ hA .., _, _, _, _, hν, _, _, _
+  | .dataProp h _ _ hA .., _, _, _, _, hν, _, _, _ => by
+    subst hA
     cases hν with
-    | inst _ =>
-      rw [hA] at hP
-      generalize hA' : Term.inst _ _ _ _ _ = A at hP
-      cases hP with
-      | codata h' => exact (hd.inst_data_codata h h' hA').elim
+    | inst _ => exact NestedRunsAt.data hd h _ _
 termination_by structural h _ _ _ _ _ _ _ => h
 
 theorem RunNestDesRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
