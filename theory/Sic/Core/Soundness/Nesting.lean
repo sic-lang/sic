@@ -7,7 +7,6 @@ import Sic.Core.Soundness.Nesting.Positions
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature
-import Sic.Core.Typing.Inversion
 import Sic.Core.Typing.Lifting.Context
 import Sic.Core.Typing.Presuppositions
 

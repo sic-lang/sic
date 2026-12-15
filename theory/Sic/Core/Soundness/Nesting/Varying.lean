@@ -1,8 +1,7 @@
 module
 
-public import Sic.Core.Meaning.Equality.Indices
+public import Sic.Core.Meaning
 public import Sic.Core.Meaning.Levels.Substitution
-public import Sic.Core.Soundness.Signature
 import Sic.Core.Positivity.Substitution
 import Sic.Core.Soundness.DeclaredTypes
 import Sic.Core.Soundness.Levels
