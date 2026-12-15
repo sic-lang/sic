@@ -8,7 +8,6 @@ import Sic.Core.Positivity.Nesting
 import Sic.Core.Positivity.Substitution
 import Sic.Core.Soundness.DeclaredTypes
 import Sic.Core.Soundness.Levels
-import Sic.Core.Soundness.Nesting.Varying
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Typing.Induction

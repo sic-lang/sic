@@ -3,7 +3,6 @@ module
 public import Sic.Core.Typing.Resumption
 import Sic.Core.Positivity.Nesting
 import Sic.Core.Resumption.Positivity
-import Sic.Core.Substitution.Closed
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Typing.Induction
 import Sic.Core.Typing.Presuppositions

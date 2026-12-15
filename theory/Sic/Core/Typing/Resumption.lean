@@ -4,7 +4,6 @@ public import Sic.Core.Typing
 import Sic.Core.Positivity.Nesting
 import Sic.Core.Positivity.Substitution
 import Sic.Core.Resumption.Positivity
-import Sic.Core.Substitution.Closed
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Typing.Induction
 import Sic.Core.Typing.Presuppositions
