@@ -17,6 +17,8 @@ import Sic.Core.Syntax.Signature
 This module states how the map of a data type, the recursor of its block whose branches rebuild
 each constructor, computes on a constructor: it rebuilds it from the resumptions of its fields with
 a position and from the recursive results of its recursive fields.
+It reads the positions of the fields of the constructor, and those of the recursive fields of the
+instances of the block that `TypeDeclaration.EqualInstances` relates.
 
 ADE have no declared types, and no nesting.
 -/
@@ -31,10 +33,12 @@ section
 
 variable {sig : Signature}
 
-/-! ## Nestings of the Fields
+/-! ## Positions of the Fields
 
-A type that holds no type of the block has the same nesting whatever the marks of the types of the
-block. -/
+The positions of the fields of a constructor after a field that holds no type of the block, or after
+a recursive field, are those of the rest of its fields, and the positions of an instance of a data
+type relate it to an instance of the same type whose fields hold related instances at their
+positions. -/
 
 variable {ι : Interpretation} in
 /-- The positions of the fields after a field that holds no type of the block, which has positions
@@ -124,6 +128,12 @@ theorem NestPos.data_inv (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {decl : 
     cases eq_of_heq has
     exact ⟨_, _, hls.length_eq.symm.trans hl, rfl, hls, a₁, a₂, hctx, ha, hS⟩
   | codata h₂ => exact (hd.inst_data_codata h h₂ hA).elim
+
+/-! ## Resumptions at a Data Type
+
+The resumption of a term at an instance of a data type is the map of its block, whose recursor
+rebuilds a constructor from the resumptions of its fields and from the recursive results of its
+recursive fields, which the fields have when some terms rebuild them. -/
 
 /-- The fields of a telescope at any substitution and at any terms have recursive results when some
 terms rebuild them at one substitution and at some terms, which gives each of its recursive fields
@@ -412,15 +422,10 @@ theorem Term.Resumed.data_red {names : List Name} {r : Grade} {qs : List Quality
     rfl
   exact e ▸ hred
 
+/-! ## Positions of the Equal Instances
 
-/-! ## Equal Terms of a Data Type
-
-Two equal terms of an instance of a data type compute to values that the equality of its block
-relates, and a term of an instance of a proposition declared as a data type makes it true. -/
-
-section
-
-variable {ι : Interpretation}
+A recursive field whose instances at two substitutions `TypeDeclaration.EqualInstances` relates is
+at its positions an instance of the block, when only the uniform parameters have positions. -/
 
 /-- A recursive field of a constructor whose instances at two substitutions are related by
 `TypeDeclaration.EqualInstances`, at the arguments that vary `b̄₁` and `b̄₂`, is at the first one an
@@ -482,8 +487,6 @@ theorem TypeDeclaration.EqualInstances.positions_inv {ι : Interpretation} {decl
   exact ⟨bs₁, bs₂, hEq, .inst D qs ps hlsx (InstanceArgs.LevelEquiv.positionsIn names r κ.quality
     (Level.equivalence.refl _) (States.LevelEquiv.refl _) νs haxs), hB₁, hbs₁.trans hv₁,
     hbs₂.trans hv₂⟩
-
-end
 
 end
 
