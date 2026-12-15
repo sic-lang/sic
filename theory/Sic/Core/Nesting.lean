@@ -33,6 +33,8 @@ ADE have no declared types, and no nesting.
 
 namespace Sic.Core
 
+open Sic.Grading
+
 variable {k : Nat} {α : Type}
 
 /-! ## Nestings
@@ -350,7 +352,8 @@ theorem InstanceArgs.exists_ofArgs (mark : Name → Option α) {Γ : Scope} {ν 
 /-! ## Nesting of the Fields of a Block
 
 The nestings of the fields of a constructor hold the names of the types of the block, and the fields
-whose nestings have a position have the recursive results. -/
+whose nestings have a position have the recursive results.
+A type that holds no type of the block has the same nesting at any marks of the block. -/
 
 /-- What the positions of the types named `names` of a block hold: at the type named `D`, the object
 `f D`. -/
@@ -366,6 +369,41 @@ def Term.blockNest {Γ : Scope} (names : List Name) (A : Term k Γ) : Nest Name 
 theorem Term.instancesAt_blockNest {Γ : Scope} (names : List Name) (A : Term k Γ) :
     A.InstancesAt (A.blockNest names) :=
   Term.instancesAt_nest _ (fun _ _ => rfl) A
+
+mutual
+
+/-- A type that holds no type of the block has the same nesting at any marks of the block. -/
+theorem Term.nest_marks_of_blockNest {α : Type} {k : Nat} (names : List Name) (f : Name → α) :
+    {Γ : Scope} → {Λ₀ : Nesting Name Γ} → (∀ (e : Scope.Entry) (x : Var Γ e), Λ₀ x = .plain) →
+      (Λ : Nesting α Γ) → (A : Term k Γ) → A.nest (Nest.marks names id) @Λ₀ = .plain →
+      A.nest (Nest.marks names f) @Λ = A.nest (fun _ => none) @Λ
+  | _, _, _, _, .var _ _, _ => rfl
+  | _, _, h₀, Λ, .inst D _ _ _ as, hA => by
+    by_cases hD : D ∈ names
+    · simp only [Term.nest, Nest.marks, hD, ite_true] at hA
+      cases hA
+    · simp only [Term.nest, Nest.marks, hD, ite_false] at hA ⊢
+      rw [InstanceArgs.nest_marks_of_blockNest names f h₀ Λ as (Nest.ofArgs_eq_plain hA)]
+  | _, _, _, _, .sort _, _ | _, _, _, _, .const .., _ | _, _, _, _, .ctor .., _
+  | _, _, _, _, .recursor .., _ | _, _, _, _, .obs .., _ | _, _, _, _, .corec .., _
+  | _, _, _, _, .equality .., _ | _, _, _, _, .refl .., _ | _, _, _, _, .transp .., _
+  | _, _, _, _, .propExt .., _ | _, _, _, _, .coind .., _ => rfl
+
+/-- Arguments that hold no type of the block have the same nestings at any marks of the block. -/
+theorem InstanceArgs.nest_marks_of_blockNest {α : Type} {k : Nat} (names : List Name)
+    (f : Name → α) :
+    {Γ Δ : Scope} → {Λ₀ : Nesting Name Γ} → (∀ (e : Scope.Entry) (x : Var Γ e), Λ₀ x = .plain) →
+      (Λ : Nesting α Γ) → (as : InstanceArgs k Γ Δ) →
+      (as.nest (Nest.marks names id) @Λ₀).all Nest.isPlain = true →
+      as.nest (Nest.marks names f) @Λ = as.nest (fun _ => none) @Λ
+  | _, _, _, _, _, .nil, _ => rfl
+  | _, _, _, h₀, Λ, .snoc as B, h => by
+    simp only [InstanceArgs.nest, List.all_cons, Bool.and_eq_true] at h ⊢
+    rw [Term.nest_marks_of_blockNest names f (Nesting.liftN_plain _ h₀) _ B
+        (Nest.isPlain_iff.1 h.1),
+      InstanceArgs.nest_marks_of_blockNest names f h₀ Λ as h.2]
+
+end
 
 /-- `nest_𝒟(Θ)`: the nesting of the type of each entry of a telescope, in order.
 RFC: `\mathsf{nest}_\Theta` -/
@@ -552,11 +590,11 @@ def Destructors.resultNest (names : List Name) : {Γ : Scope} → {ns : List Nam
     if d' = d then B.blockNest names else ds.resultNest names d
 
 /-- The nesting of the result of a destructor of distinct names is that of its result. -/
-theorem Destructors.Pos.resultNest {d : Name} {p q ς : Sic.Grading.Grade} {ps : List Parameter}
+theorem Destructors.Pos.resultNest {d : Name} {p q ς : Grade} {ps : List Parameter}
     (names : List Name) :
     {Γ : Scope} → {ns : List Name} → {ds : Destructors k Γ ns} → {Ξ : Scope} →
       {Θ : Telescope k Ξ ps} → {B : Term k (Ξ.extend ps.length)} →
-      {ψ : ResultOwnership Sic.Grading.Grade ps.length} → ns.Nodup →
+      {ψ : ResultOwnership Grade ps.length} → ns.Nodup →
         Destructors.Pos d p q ς ds Ξ Θ B ψ → ds.resultNest names d = B.blockNest names
   | _, _, _, _, _, _, _, _, .here => by simp [Destructors.resultNest]
   | _, d' :: _, _, _, _, _, _, hn, .there h => by
@@ -565,11 +603,11 @@ theorem Destructors.Pos.resultNest {d : Name} {p q ς : Sic.Grading.Grade} {ps :
     exact h.resultNest names (List.nodup_cons.1 hn).2
 
 /-- The nesting at the position of a destructor is that of its result. -/
-theorem Destructors.Pos.nestAt_index {d : Name} {p q ς : Sic.Grading.Grade} {ps : List Parameter}
+theorem Destructors.Pos.nestAt_index {d : Name} {p q ς : Grade} {ps : List Parameter}
     (names : List Name) :
     {Γ : Scope} → {ns : List Name} → {ds : Destructors k Γ ns} → {Ξ : Scope} →
       {Θ : Telescope k Ξ ps} → {B : Term k (Ξ.extend ps.length)} →
-      {ψ : ResultOwnership Sic.Grading.Grade ps.length} →
+      {ψ : ResultOwnership Grade ps.length} →
       (hpos : Destructors.Pos d p q ς ds Ξ Θ B ψ) → ds.nestAt names hpos.index = B.blockNest names
   | _, _, _, _, _, _, _, .here => rfl
   | _, _, _, _, _, _, _, .there h => h.nestAt_index names
@@ -592,7 +630,9 @@ def TypeDeclaration.HasNested (decl : TypeDeclaration) (I : Instance decl.sorts 
 /-! ## Recursive Fields
 
 The nesting of the type of a field is a type of the block exactly when the field is recursive, and
-this type is the one that the recursion of the fields gives, so that it is a name of the block. -/
+this type is the one that the recursion of the fields gives, so that it is a name of the block.
+Such a type is an instance of this type of the block, and holds its mark at any marks of the block.
+-/
 
 theorem Nest.ofArgs_ne_direct (ns : List (Nest α)) (a : α) : Nest.ofArgs ns ≠ .direct a := by
   unfold Nest.ofArgs
@@ -616,6 +656,37 @@ theorem Term.blockName_eq_none_of_plain {Γ : Scope} {names : List Name} {A : Te
   cases hA : A.blockName names with
   | none => rfl
   | some D => rw [(Term.blockNest_eq_direct A).2 hA] at h; cases h
+
+/-- A type whose nesting in the block is a position is an instance of a type of the block. -/
+theorem Term.blockNest_direct_inv {k : Nat} {Γ : Scope} {names : List Name} {D : Name} :
+    (A : Term k Γ) → A.blockNest names = .direct D →
+      D ∈ names ∧ ∃ (qs : List Quality) (ls : List (Level k)) (ps : List Grade) (Δ : Scope)
+        (as : InstanceArgs k Γ Δ), A = .inst D qs ls ps as
+  | .inst D' qs ls ps as, h => by
+    unfold Term.blockNest at h
+    rw [Term.nest] at h
+    by_cases hD : D' ∈ names
+    · simp only [Nest.marks, id, hD, ite_true, Nest.direct.injEq] at h
+      subst h
+      exact ⟨hD, qs, ls, ps, _, as, rfl⟩
+    · simp only [Nest.marks, hD, ite_false] at h
+      exact absurd h (Nest.ofArgs_ne_direct _ _)
+  | .var _ _, h => nomatch h
+  | .sort _, h | .const .., h | .ctor .., h | .recursor .., h | .obs .., h | .corec .., h
+  | .equality .., h | .refl .., h | .transp .., h | .propExt .., h | .coind .., h => nomatch h
+
+/-- A type whose nesting in the block is a position holds the mark of its type at any marks of the
+block, and no position without them. -/
+theorem Term.nest_marks_of_blockNest_direct {α : Type} {k : Nat} {Γ : Scope} (names : List Name)
+    (f : Name → α) (Λ : Nesting α Γ) {D : Name} {A : Term k Γ}
+    (h : A.blockNest names = .direct D) :
+    A.nest (Nest.marks names f) @Λ = .direct (f D) ∧
+      ∀ y, A.nest (fun _ => none) @Λ ≠ .direct y := by
+  obtain ⟨hD, qs, ls, ps, Δ, as, rfl⟩ := Term.blockNest_direct_inv A h
+  refine ⟨?_, fun y => ?_⟩
+  · simp only [Term.nest, Nest.marks, hD, ite_true]
+  · simp only [Term.nest]
+    exact Nest.ofArgs_ne_direct _ _
 
 theorem Telescope.nestAt_eq_direct {Γ : Scope} {names : List Name} {D : Name} :
     {ps : List Parameter} → (Θ : Telescope k Γ ps) → (i : Nat) →
