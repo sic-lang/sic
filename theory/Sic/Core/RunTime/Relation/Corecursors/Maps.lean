@@ -1,8 +1,8 @@
 module
 
+public import Sic.Core.Resumption.Positivity
 public import Sic.Core.RunTime.Relation
 public import Sic.Core.Soundness.Corecursors
-public import Sic.Core.Resumption.Positivity
 import Sic.Core.Evaluation.Heap
 import Sic.Core.Meaning.Equality.Nesting
 import Sic.Core.Meaning.Levels.Results
