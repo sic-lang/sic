@@ -377,7 +377,21 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
         exact RunRel.computed_mono
           (fun v b' h' => .inl ((Family.gfp_respects T₃.name _ _ (hEA A'' hA'') _).1 h'))
           (RunFieldRel.of_runsAs hd (.univ (hU T₃ hT₃ has')) (hw _ _) h₁)
-    refine RunDesRel.of_obs hd Lρ (T₁.body I)
+    -- The instances at the positions are types of the sort of the block.
+    have hPosV : ∀ D' ∈ decl.names, ∀ B₁ B₂, ((decl.params I).atLevels ρ).positionRel sig ι
+        (fun D => (decl.blockInstance I D (.identity decl.scope)).atLevels ρ) decl.varying
+        a₁.toSubst a₁.toSubst D' B₁ B₂ →
+        ValidEqTerm₀ sig ι B₁ B₂ (.sort ((decl.sort I).atLevels ρ)) := by
+      intro D' hD' B₁ B₂ hPB
+      obtain ⟨T₃, hT₃, rfl⟩ := TypeDeclaration.mem_names_of_codataTypes hT hD'
+      obtain ⟨ls₁', ls₂', b₁, b₂, rfl, rfl, hls₁, hls₂, hbb, -, -⟩ :=
+        decl.positionRel_inv_args hqp hl (hv.params I hadm _) hPB
+      exact (ValidEqTerm₀.codataInst hd ⟨hdecl, hT₃, rfl⟩ hv hqp hl hadm hbb).levelEquiv
+        (.inst _ _ _ hls₁ (InstanceArgs.LevelEquiv.refl _))
+        (.inst _ _ _ hls₂ (InstanceArgs.LevelEquiv.refl _))
+        (.sort _ (Level.subst_equiv
+          (fun i => Level.equivalence.symm (Level.ofNat_closedValue (L i))) _))
+    refine RunDesRel.of_obs hd Lρ hPosV (T₁.body I)
       (hv.destructorsAtClosedLevels hqp hl hadm has₁ T₁ hT₁) hSρ ?_ ?_
     · -- The corecursor is valid in the meaning, so that its observations are equal.
       intro d p q ς ps' Ξ Θ B ψ hpos ts₂ us₂ hτ _ _
@@ -396,7 +410,7 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       rw [Term.instantiate_eq_subst, Term.subst_append] at ho
       exact ho.levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _)
         (Term.closedValues_levelEquiv L B (Subst.LevelEquiv.refl _))
-    · intro d p q ς ps' Ξ Θ B ψ hpos i' hpr hi' H₂ hH₂ ts₂ bs₂ hτ hbs₂ hrec hnp R hR ϖ₀
+    · intro d p q ς ps' Ξ Θ B ψ hpos i' hpr hi' H₂ hH₂ ts₂ bs₂ hτ hbs₂ hrec hnp hcty R hR ϖ₀
       obtain ⟨i, g, hi, hg, hτ', hb⟩ := key hpos hτ
       obtain rfl : i' = i :=
         Option.some.inj (hi'.symm.trans (hd.destructorCase_of_codataCases hdecl hi))
@@ -657,6 +671,7 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
             (Level.equivalence.refl ((decl.sort I).substLevels L).level)
             (States.LevelEquiv.refl (Ss.subst σ)) (.inst νs) hBL
           obtain ⟨v, H₄, hres, -, hR'⟩ := RunNestRel.resumed hd hpropd (hleaf hpre') (hR νs hν)
+            (fun _ => hcty νs hν hsd)
             (Nest.rel_map (r := fun D Y => Y = X.leaf sig ι D) (f := X.leaf sig ι)
               (fun _ => rfl) _)
             ((hnp νs hν).restrict hall) hBL.symm hag hnd hw
