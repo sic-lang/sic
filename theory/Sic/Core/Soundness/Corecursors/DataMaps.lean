@@ -36,22 +36,6 @@ variable {sig : Signature}
 A type that holds no type of the block has the same nesting whatever the marks of the types of the
 block. -/
 
-/-- An instance of a type of the block at values of the levels and at closed arguments is the
-instance at these values and at these arguments. -/
-theorem TypeDeclaration.blockInstance_atLevels_toSubst (decl : TypeDeclaration)
-    {qs : List Quality} {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
-    (ρ : Fin decl.levels → Nat) (D : Name) (as : InstanceArgs 0 [] decl.scope) :
-    ((decl.blockInstance hqp.inst D (.identity decl.scope)).atLevels ρ).subst as.toSubst =
-      .inst D qs (List.ofFn fun i => Level.ofNat (ρ i)) ps as := by
-  show Term.inst D (List.ofFn (qs.getFin hqp.sorts))
-    ((List.ofFn Level.var).map (Level.subst fun i => Level.ofNat (ρ i)))
-    (List.ofFn (ps.getFin hqp.grades))
-    (((InstanceArgs.identity decl.scope).substLevels fun i => Level.ofNat (ρ i)).subst
-      as.toSubst) = _
-  rw [List.ofFn_getFin, List.ofFn_getFin, InstanceArgs.identity_substLevels,
-    InstanceArgs.identity_subst_toSubst, List.map_ofFn]
-  rfl
-
 /-- Two instances equal up to their levels, whose last `n` parameters vary, have arguments that vary
 equal up to their levels. -/
 theorem Term.LevelEquiv.inst_varying {k : Nat} {Γ Δ Δ' : Scope} {n : Nat} {D D' : Name}

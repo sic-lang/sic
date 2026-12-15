@@ -74,6 +74,22 @@ theorem TypeDeclaration.blockInstance_atLevels_subst (decl : TypeDeclaration) {q
   have h := decl.blockInstance_atLevels_subst_identity hqp hl as.toSubst D
   rwa [InstanceArgs.identity_subst_toSubst] at h
 
+/-- An instance of a type of the block at values of the levels and at closed arguments is the
+instance at these values and at these arguments. -/
+theorem TypeDeclaration.blockInstance_atLevels_toSubst (decl : TypeDeclaration)
+    {qs : List Quality} {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
+    (ρ : Fin decl.levels → Nat) (D : Name) (as : InstanceArgs 0 [] decl.scope) :
+    ((decl.blockInstance hqp.inst D (.identity decl.scope)).atLevels ρ).subst as.toSubst =
+      .inst D qs (List.ofFn fun i => Level.ofNat (ρ i)) ps as := by
+  show Term.inst D (List.ofFn (qs.getFin hqp.sorts))
+    ((List.ofFn Level.var).map (Level.subst fun i => Level.ofNat (ρ i)))
+    (List.ofFn (ps.getFin hqp.grades))
+    (((InstanceArgs.identity decl.scope).substLevels fun i => Level.ofNat (ρ i)).subst
+      as.toSubst) = _
+  rw [List.ofFn_getFin, List.ofFn_getFin, InstanceArgs.identity_substLevels,
+    InstanceArgs.identity_subst_toSubst, List.map_ofFn]
+  rfl
+
 /-- An instance of a type of the block, at the values of the levels and at a closed substitution
 of the parameters, is an instance at levels of the same values and at arguments that give the
 substitution up to their levels. -/
