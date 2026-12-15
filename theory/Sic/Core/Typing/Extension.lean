@@ -427,7 +427,7 @@ theorem stableUnderExtension : StableUnderExtension := by
   case wfDestructors_nestedBlock =>
     exact fun hn hΘ hA₀ hκ hq hpos hpre hp hds hΘ_ih hA₀_ih hds_ih => fun hs hw =>
       .nestedBlock hn (hΘ_ih hs hw) (hA₀_ih hs hw) hκ hq
-        (fun z => (hpos z).mono fun _ _ => Signature.HasMapAt.mono hs)
+        (fun z => (hpos z).mono fun _ _ => Signature.MapsIn.mono hs)
         (fun e he => hs (hpre e he)) hp (hds_ih hs hw)
   all_goals intros; trivial
 

@@ -126,6 +126,11 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
       (ψ : ResultOwnership Grade ps₁.length), decl.codataCases[i]? = some (j, T', d) →
       (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ → δ ≤ᶜ p ·ᶜ δs i)
+    (hdata : ∀ i j T' d (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
+      (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
+      (ψ : ResultOwnership Grade ps₁.length), decl.codataCases[i]? = some (j, T', d) →
+      (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ → (sig.resumedNestAt D qs ps i).hasData = true →
+      p.run = .zero)
     (hpropd : ∀ {E : Name} {decl' : TypeDeclaration}
       {T'' : CodataType decl'.sorts decl'.grades decl'.levels decl'.scope},
       sig.HasCodataType E decl' T'' → ∀ {I : Instance decl'.sorts decl'.grades},
@@ -604,7 +609,8 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       have hred := Red.beta_corec (ι := ι) hd h₀ hqp hl hi hpos hsd hg σ ts₁ ts₂
         (D' := T₁.name) (qs' := qs) (ls' := ls) (ps'' := ps) (as' := a₁) (hw := hw)
       rw [Term.observation_subst_args]
-      obtain ⟨maps, hrn⟩ := hd.resumedNestCase h hqp hi hpos
+      obtain ⟨sig', hrn⟩ := hd.resumedNestCase h hqp hi hpos
+      generalize hmaps : Signature.resumedMaps sig' = maps at hrn
       have hks : ks.getD i' .none = (B.resumedNest maps decl.names ResumedNesting.plain).erase
           fun j => Resumption.ofArity (decide (r ∈ Mode.oneOne.erased))
             (some ((Ss.arity j).getD 0)) := by
@@ -631,6 +637,15 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
           rw [Term.subst_id_of (Γ := []) (fun x => nomatch x), hpl] at hag
           simp only [Signature.resumedNestAt, List.getD_eq_getElem?_getD, hrn,
             Option.getD_some] at hag
+          have hnd : (B.resumedNest maps decl.names ResumedNesting.plain).hasData = false := by
+            have hdi := hdata i' j₁ T₁ d p q ς ps' Ξ Θ B ψ hi hpos
+            simp only [Signature.resumedNestAt, List.getD_eq_getElem?_getD, hrn,
+              Option.getD_some] at hdi
+            cases hx : (B.resumedNest maps decl.names ResumedNesting.plain).hasData with
+            | false => rfl
+            | true =>
+              exact ((by decide : ∀ p : Grade, p ∉ Mode.oneOne.erased → p.run ≠ .zero) p hpr
+                (hdi hx)).elim
           have hall : Nest.All (· ∈ decl.names) (Nest.inst νs) :=
             hpl ▸ Term.blockNest_all decl.names B
           have hBL := Term.closedValues_levelEquiv L B (Subst.LevelEquiv.refl (Subst.append
@@ -643,7 +658,7 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
           obtain ⟨v, H₄, hres, -, hR'⟩ := RunNestRel.resumed hd hpropd (hleaf hpre') (hR νs hν)
             (Nest.rel_map (r := fun D Y => Y = X.leaf sig ι D) (f := X.leaf sig ι)
               (fun _ => rfl) _)
-            ((hnp νs hν).restrict hall) hBL.symm hag hw
+            ((hnp νs hν).restrict hall) hBL.symm hag hnd hw
             (hb.levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _) hPB)
             (hH₂.trans (hH₂'.trans hH₃)) (hrun.levelEquiv hd hPB) (ψ.map Grade.run)
             result_ownership_constant
@@ -655,7 +670,8 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
           · exact nomatch hν.symm.trans hD'
         | plain =>
           have hk : ks.getD i' .none = .none := by
-            have hX := Term.resumedNest_plain_isPlain (maps := maps) (names := decl.names) B
+            have hX := Term.resumedNest_plain_isPlain (names := decl.names)
+              (hmaps ▸ Signature.resumedMaps_isPlain sig') B
             rw [hpl] at hX
             rw [hks]
             generalize B.resumedNest maps decl.names ResumedNesting.plain = X at hX
@@ -745,6 +761,11 @@ theorem RunValidRen.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name
       (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
       (ψ : ResultOwnership Grade ps₁.length), decl.codataCases[i]? = some (j, T', d) →
       (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ → δ ≤ᶜ p ·ᶜ δs i)
+    (hdata : ∀ i j T' d (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
+      (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
+      (ψ : ResultOwnership Grade ps₁.length), decl.codataCases[i]? = some (j, T', d) →
+      (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ → (sig.resumedNestAt D qs ps i).hasData = true →
+      p.run = .zero)
     (hpropd : ∀ {E : Name} {decl' : TypeDeclaration}
       {T'' : CodataType decl'.sorts decl'.grades decl'.levels decl'.scope},
       sig.HasCodataType E decl' T'' → ∀ {I : Instance decl'.sorts decl'.grades},
@@ -817,7 +838,8 @@ theorem RunValidRen.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name
     exact hev'
   · rw [Term.corec_subst]
     rw [eS] at hbs
-    exact RunsAs.corec hd h hv hqp hl hadm has hpre hnq hres hagree hSs hgv hgr hδ hpropd hσ
+    exact RunsAs.corec hd h hv hqp hl hadm has hpre hnq hres hagree hSs hgv hgr hδ hdata hpropd
+      hσ
       (((hEV.of_counted hδc).mono hH').mono (List.prefix_append _ _))
       ((hEδ.mono hd hH').mono hd (List.prefix_append _ _)) hh hS (eS ▸ hss.2 σ σ hσ)
       (hbs.mono hd (List.prefix_append _ _)) (fun x hx => hg x (hδc x hx)) (by simp)

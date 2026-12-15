@@ -1333,6 +1333,15 @@ theorem Subst₀.Swaps.single {Γ Δ : Scope} (t : Term k Δ) (θ : Subst k Γ �
     | zero => cases e; rfl
     | succ x => cases e
 
+theorem Telescope.typesAt_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) :
+    {ps : List Parameter} → (Θ : Telescope k Δ ps) → (ts : Args k Δ ps) →
+      (Θ.typesAt ts).subst θ = (Θ.subst θ).typesAt (ts.subst θ)
+  | [], .nil, .nil => rfl
+  | _ :: _, .cons _ _ A Θ, .cons t ts => by
+    rw [Telescope.typesAt, Terms.subst, Telescope.typesAt_subst θ (Θ.subst₀ (Subst₀.single t)) ts,
+      Telescope.subst_subst₀_of (Subst₀.Swaps.single t θ) Θ]
+    rfl
+
 /-- `B[t̄ / x̄][θ] = B[θ⇑][t̄[θ] / x̄]`, for a substitution of the second order.
 RFC: `\mathsf{inst}_\theta`
 
@@ -1907,6 +1916,20 @@ theorem Motives.subst_liftN_rename_weakenN {Γ Δ : Scope} (n : Nat) (θ : Subst
     (θ' := fun x => (θ x).rename (Ren.liftN _ (Ren.weakenN n)))
     (fun x => Subst.liftN_weakenN n θ x), Motives.rename_subst_of (fun _ => rfl)]
 
+theorem Terms.subst_liftN_rename_weakenN {Γ Δ : Scope} (n : Nat) (θ : Subst k Γ Δ)
+    (ts : Terms k Δ) :
+    (ts.rename (Ren.weakenN n)).subst (Subst.liftN n θ) = (ts.subst θ).rename (Ren.weakenN n) := by
+  rw [Terms.subst_rename_of (α := Ren.weakenN n)
+    (θ' := fun x => (θ x).rename (Ren.liftN _ (Ren.weakenN n)))
+    (fun x => Subst.liftN_weakenN n θ x), Terms.rename_subst_of (fun _ => rfl)]
+
+theorem Telescope.subst_liftN_rename_weakenN {Γ Δ : Scope} {ps : List Parameter} (n : Nat)
+    (θ : Subst k Γ Δ) (Θ : Telescope k Δ ps) :
+    (Θ.rename (Ren.weakenN n)).subst (Subst.liftN n θ) = (Θ.subst θ).rename (Ren.weakenN n) := by
+  rw [Telescope.subst_rename_of (α := Ren.weakenN n)
+    (θ' := fun x => (θ x).rename (Ren.liftN _ (Ren.weakenN n)))
+    (fun x => Subst.liftN_weakenN n θ x), Telescope.rename_subst_of (fun _ => rfl)]
+
 theorem Term.subst_lift_rename_weaken {Γ Δ : Scope} {e : Scope.Entry} (θ : Subst k Γ Δ)
     (t : Term k Δ) :
     (t.rename (Ren.weaken (e := e))).subst (Subst.lift θ) = (t.subst θ).rename Ren.weaken :=
@@ -2013,6 +2036,11 @@ theorem Args.rename_eq_subst {Γ Δ : Scope} {ps : List Parameter} (α : Ren Γ 
   (Args.subst_id_of (θ := fun x => Var.eta x) (fun _ => rfl) (ts.rename α)).symm.trans
     (Args.subst_rename_of (fun _ => rfl) ts)
 
+theorem Terms.rename_eq_subst {Γ Δ : Scope} (α : Ren Γ Δ) (ts : Terms k Δ) :
+    ts.rename α = ts.subst (Ren.toSubst α) :=
+  (Terms.subst_id_of (θ := fun x => Var.eta x) (fun _ => rfl) (ts.rename α)).symm.trans
+    (Terms.subst_rename_of (fun _ => rfl) ts)
+
 theorem InstanceArgs.rename_eq_subst {Γ Δ Ξ : Scope} (α : Ren Γ Δ) (as : InstanceArgs k Δ Ξ) :
     as.rename α = as.subst (Ren.toSubst α) :=
   (InstanceArgs.subst_id_of (θ := fun x => Var.eta x) (fun _ => rfl) (as.rename α)).symm.trans
@@ -2022,6 +2050,12 @@ theorem Telescope.rename_eq_subst {Γ Δ : Scope} {ps : List Parameter} (α : Re
     (Θ : Telescope k Δ ps) : Θ.rename α = Θ.subst (Ren.toSubst α) :=
   (Telescope.subst_id_of (θ := fun x => Var.eta x) (fun _ => rfl) (Θ.rename α)).symm.trans
     (Telescope.subst_rename_of (fun _ => rfl) Θ)
+
+theorem Telescope.typesAt_rename {Γ Δ : Scope} (α : Ren Γ Δ) {ps : List Parameter}
+    (Θ : Telescope k Δ ps) (ts : Args k Δ ps) :
+    (Θ.typesAt ts).rename α = (Θ.rename α).typesAt (ts.rename α) := by
+  rw [Terms.rename_eq_subst, Telescope.typesAt_subst, ← Telescope.rename_eq_subst,
+    ← Args.rename_eq_subst]
 
 theorem Term.weakenClosed_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) (t : Term k []) :
     (t.weakenClosed : Term k Δ).subst θ = t.weakenClosed := by

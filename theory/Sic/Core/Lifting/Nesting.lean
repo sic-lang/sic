@@ -111,16 +111,6 @@ theorem Term.nest_rename_plain (mark : Name → Option α) {Γ Δ : Scope} (ρ :
     (A.rename ρ).nest mark @ν' = A.nest mark @ν :=
   Term.nest_rename mark ρ (fun _ x => (hν' _ _).trans (hν _ x).symm) A
 
-theorem Nest.isPlain_iff {n : Nest α} : n.isPlain = true ↔ n = .plain := by
-  cases n <;> simp [Nest.isPlain]
-
-theorem Nest.ofArgs_eq_plain {ns : List (Nest α)} (h : Nest.ofArgs ns = .plain) :
-    ns.all Nest.isPlain = true := by
-  unfold Nest.ofArgs at h
-  split at h
-  · assumption
-  · cases h
-
 mutual
 
 theorem Term.Lifts.nest_eq_plain {sig : Signature} {v : Lifting.Variables} {names : List Name}

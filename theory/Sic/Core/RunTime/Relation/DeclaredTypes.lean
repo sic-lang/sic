@@ -308,6 +308,19 @@ theorem HasRun.codata (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
 A constructor applied to arguments of its fields is related to its address exactly when each
 argument is related to its address at its field. -/
 
+/-- The relation that reads the names of a block as the relation of run time of the instance and
+the other names by relations that are the same at instances equal up to the values of their levels
+is itself the same at such instances. -/
+theorem RunNestLeaf.levelInvariant_runsAsOr (hd : sig.Distinct) {names : List Name}
+    {Q : Name → RunNestLeaf} (hQ : ∀ D, Term.LevelInvariant (Q D)) (D : Name) :
+    Term.LevelInvariant fun B H t a =>
+      (D ∈ names → RunsAs sig ι P H t a B) ∧ (D ∉ names → Q D B H t a) := fun B B' hB => by
+  funext H t a
+  dsimp only
+  rw [hQ D B B' hB]
+  exact propext (and_congr (imp_congr_right fun _ =>
+    ⟨(·.levelEquiv hd hB), (·.levelEquiv hd hB.symm)⟩) .rfl)
+
 /-- The relation of run time of the fields of a constructor at an instance of its type, given at
 its positions by relations that are, at each instance of the support of the relation between the
 instances, the relation of run time of that instance, is that of the arguments of its fields, read
@@ -317,8 +330,7 @@ theorem ValidTypeDeclaration.runFieldsRelAt_runsAs (hd : sig.Distinct) {decl : T
     {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
     (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls.length = decl.levels)
     (hadm : decl.constraint hqp.inst) (hs : (decl.sort hqp.inst).quality = .type)
-    {Q : Name → RunNestLeaf}
-    (hinv : ∀ D B B', Term.LevelEquiv B B' → Q D B = Q D B')
+    {Q : Name → RunNestLeaf} (hinv : ∀ D, Term.LevelInvariant (Q D))
     (hresp : ∀ D B₁ B₂, decl.instanceRel sig ι hqp.inst (fun i => (ls.getFin hl i).closedValue) D
       B₁ B₂ → Q D B₁ = Q D B₂)
     (hval : ∀ D ∈ decl.names, ∀ B,
@@ -363,7 +375,7 @@ theorem ValidTypeDeclaration.runFieldsRelAt_runsAs (hd : sig.Distinct) {decl : T
         if hD : D ∈ decl.names then (hval D hD B₁ h₁ H t a).2 (h hD) else h' hD,
       fun h => ⟨fun hD => (hval D hD B₁ h₁ H t a).1 h, fun _ => h⟩⟩
   obtain ⟨S', h₁, h₂⟩ := (hv.fieldsAtClosedLevels hqp hl hadm has T hT c hc).runTelRel hd P hs
-    V Q hVQ (fun _ _ _ h => by exact h.1)
+    V Q (RunNestLeaf.levelInvariant_runsAsOr hd hinv) hinv hVQ (fun _ _ _ h => by exact h.1)
   refine ⟨S', h₁, (hs ▸ hv.nestHeads hd hdecl hT hc hqp hl hadm has).imp
       fun _ h => h.elim fun _ h => Nest.map_eq_inst h,
     fun i => Nest.All.map_rel₃

@@ -113,7 +113,7 @@ theorem WfSig.realizes {ι : Interpretation} {P : Program} {sigM : Signature}
         have hent := WfSig.validEntries hι hwM.distinct hwM.liftsInOrder sig hw
           ((List.suffix_cons _ sig).trans hs)
         have hf := (fundamentalIn.hasType (hΓ := Scope.FirstOrder.nil) hwM
-          (hwM.validEntries_self hι) hent hrest
+          (hwM.validEntries_self hι) hent ((List.suffix_cons _ sig).trans hs) hrest
           (ht hqp.inst) (hm ▸ hus hqp.inst)
           fun i => (ls.getFin hl i).closedValue).runValid
         intro w σ H E V hσ hEV hE
@@ -181,13 +181,13 @@ theorem fundamental : Fundamental where
   hasType hι hP hu h hut ρ :=
     have hw := presuppositions.hasType h
     (fundamentalIn.hasType hw (hw.validEntries_self hι)
-      (hw.validEntries_self hι)
+      (hw.validEntries_self hι) (List.suffix_refl _)
       (WfSig.realizes hι hw hP _ hw hu (List.suffix_refl _)) h hut
       ρ).runValid
   hasArgs hι hP hu h hut ρ :=
     have hw := presuppositions.hasArgs h
     (fundamentalIn.hasArgs hw (hw.validEntries_self hι)
-      (hw.validEntries_self hι)
+      (hw.validEntries_self hι) (List.suffix_refl _)
       (WfSig.realizes hι hw hP _ hw hu (List.suffix_refl _)) h hut
       ρ).runValidArgs
 

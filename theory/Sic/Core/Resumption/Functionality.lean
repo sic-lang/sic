@@ -22,6 +22,8 @@ open Sic.Grading
 
 variable {k : Nat} {sig : Signature}
 
+mutual
+
 /-- The branch of a destructor has one resumption at most. -/
 theorem Term.Resumed.unique (hd : sig.Distinct) {names : List Name} {r : Grade}
     {qs : List Quality} {ls : List (Level k)} {ps : List Grade} {κ : Universe k} {χ : Grade} :
@@ -35,6 +37,10 @@ theorem Term.Resumed.unique (hd : sig.Distinct) {names : List Name} {r : Grade}
         _ _ _ hgl₁ hgo₁ hgs₁ hgt₁, h₂ => by
     generalize hA : Term.inst E qs' ls' ps' as = A at h₂
     cases h₂ with
+    | data h₂ =>
+      injection hA with _ _ hD
+      subst hD
+      exact (hd.not_hasDataType_hasCodataType h₂ h₁).elim
     | codata h₂ hqp₂ _ _ _ hgl₂ hgo₂ hgs₂ hgt₂ =>
       injection hA with _ _ hD hqs hls hps has
       subst hD hqs hls hps
@@ -58,5 +64,57 @@ theorem Term.Resumed.unique (hd : sig.Distinct) {names : List Name} {r : Grade}
           (hgt₂ i j d p q ς ps₁ Ξ Θ B ψ g₂ hc hd₁ hg₂)
         exact hg₁.trans hg₂.symm
       · exact (hgo₁ i j T' d hc hn).trans (hgo₂ i j T' d hc hn).symm
+  | _, _, _, _, _, _, _, _,
+      .data (decl := decl) (E := E) (qs' := qs') (ls' := ls') (ps' := ps') (as := as)
+        (Cs := Cs₁) (us := us₁) h₁ _ _ _ _ hCl₁ hC₁ hul₁ hus₁ hut₁, h₂ => by
+    generalize hA : Term.inst E qs' ls' ps' as = A at h₂
+    cases h₂ with
+    | codata h₂ =>
+      injection hA with _ _ hD
+      subst hD
+      exact (hd.not_hasDataType_hasCodataType h₁ h₂).elim
+    | @data _ _ _ _ _ _ _ _ _ _ _ _ _ Cs₂ us₂ h₂ _ _ _ _ hCl₂ hC₂ hul₂ hus₂ hut₂ =>
+      injection hA with _ _ hD hqs hls hps has
+      subst hD hqs hls hps
+      obtain ⟨rfl, hT⟩ := hd.hasDataType_unique h₁ h₂
+      cases eq_of_heq hT
+      cases eq_of_heq has
+      have hCs : Cs₁ = Cs₂ := Motives.ext (hCl₁.trans hCl₂.symm) fun j hj => by
+        obtain ⟨T', hT'⟩ : ∃ T', decl.dataTypes[j]? = some T' :=
+          ⟨_, List.getElem?_eq_getElem (hCl₁ ▸ hj)⟩
+        rw [hC₁ j T' hT', hC₂ j T' hT']
+      have hus : us₁ = us₂ := Branches.ext (hul₁.trans hul₂.symm) fun i hi => by
+        obtain ⟨⟨j, T', con⟩, hc⟩ : ∃ x, decl.cases[i]? = some x :=
+          ⟨_, List.getElem?_eq_getElem (hul₁ ▸ hi)⟩
+        obtain ⟨hg₁, ws₁, hw₁⟩ := hus₁ i j T' con hc
+        obtain ⟨hg₂, ws₂, hw₂⟩ := hus₂ i j T' con hc
+        obtain rfl := Terms.Resumed.unique hd (hut₁ i j T' con ws₁ hc hw₁)
+          (hut₂ i j T' con ws₂ hc hw₂)
+        exact ⟨hw₁.trans hw₂.symm, hg₁.trans hg₂.symm⟩
+      subst hCs hus
+      rfl
+
+/-- The terms that rebuild a constructor are unique. -/
+theorem Terms.Resumed.unique (hd : sig.Distinct) {names : List Name} {r : Grade}
+    {qs : List Quality} {ls : List (Level k)} {ps : List Grade} {κ : Universe k} {nv : Nat}
+    {μ : Nest Name} :
+    {Γ : Scope} → {Ss : States k Γ} → {gs : DestructorBranches k Γ} → {ns νs : List (Nest Name)} →
+      {As ts ys ws₁ ws₂ : Terms k Γ} →
+        Terms.Resumed sig names r qs ls ps κ nv μ Ss gs ns νs As ts ys ws₁ →
+        Terms.Resumed sig names r qs ls ps κ nv μ Ss gs ns νs As ts ys ws₂ → ws₁ = ws₂
+  | _, _, _, _, _, _, _, _, _, _, .nil, h₂ => by cases h₂; rfl
+  | _, _, _, _, _, _, _, _, _, _, .plain h₁, h₂ => by
+    cases h₂ with
+    | plain h₂ => rw [Terms.Resumed.unique hd h₁ h₂]
+    | positioned hν => exact absurd rfl hν
+  | _, _, _, _, _, _, _, _, _, _, .positioned hν h₁ hs₁, h₂ => by
+    cases h₂ with
+    | plain => exact absurd rfl hν
+    | positioned _ h₂ hs₂ => rw [Term.Resumed.unique hd h₁ h₂, Terms.Resumed.unique hd hs₁ hs₂]
+  | _, _, _, _, _, _, _, _, _, _, .recursive _ h₁, h₂ => by
+    cases h₂ with
+    | recursive _ h₂ => rw [Terms.Resumed.unique hd h₁ h₂]
+
+end
 
 end Sic.Core

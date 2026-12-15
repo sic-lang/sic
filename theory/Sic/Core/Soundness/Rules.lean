@@ -459,6 +459,9 @@ theorem NestPos.mono {E E' : IndexRel (Term 0 [])} (hE : ∀ D B₁ B₂, E' D B
   | _, _, _, _, .plain => .plain
   | _, _, _, _, .direct h => .direct (hE _ _ _ h)
   | _, _, _, _, .codata h hqp hl hls hS => .codata h hqp hl hls (NestDesPos.mono hE hS)
+  | _, _, _, _, .data h hqp hl hls a₁ a₂ hctx ha hS =>
+    .data h hqp hl hls a₁ a₂ hctx ha fun T' hT' c hc bs₁ bs₂ hbs =>
+      NestTelPos.mono hE (hS T' hT' c hc bs₁ bs₂ hbs)
 
 theorem NestDesPos.mono {E E' : IndexRel (Term 0 [])} (hE : ∀ D B₁ B₂, E' D B₁ B₂ → E D B₁ B₂) :
     {Γ : Scope} → {ν₁ ν₂ : Nesting Name Γ} → {ns : List Name} → {ds : Destructors 0 Γ ns} →
@@ -470,6 +473,19 @@ theorem NestDesPos.mono {E E' : IndexRel (Term 0 [])} (hE : ∀ D B₁ B₂, E' 
   | _, _, _, _, _, _, _, .nested hB hG =>
     .nested (fun τ₁ τ₂ hτ => NestPos.mono hE (hB τ₁ τ₂ hτ)) fun f₁ f₂ =>
       NestDesPos.mono hE (hG f₁ f₂)
+
+theorem NestTelPos.mono {E E' : IndexRel (Term 0 [])} (hE : ∀ D B₁ B₂, E' D B₁ B₂ → E D B₁ B₂) :
+    {P : Name → Term 0 [] → Term 0 [] → Prop} → {m₁ m₂ : Name → Option Name} → {Γ : Scope} →
+      {ν₁ ν₂ : Nesting Name Γ} → {ps : List Parameter} → {Θ : Telescope 0 Γ ps} →
+      {θ₁ θ₂ : Subst 0 [] Γ} → NestTelPos sig ι E' P m₁ m₂ @ν₁ @ν₂ Θ @θ₁ @θ₂ →
+      NestTelPos sig ι E P m₁ m₂ @ν₁ @ν₂ Θ @θ₁ @θ₂
+  | _, _, _, _, _, _, _, _, _, _, .nil => .nil
+  | _, _, _, _, _, _, _, _, _, _, .cons hν₁ hν₂ hΘ =>
+    .cons hν₁ hν₂ fun a₁ a₂ ha => NestTelPos.mono hE (hΘ a₁ a₂ ha)
+  | _, _, _, _, _, _, _, _, _, _, .nested hm hA hΘ =>
+    .nested hm (NestPos.mono hE hA) fun a₁ a₂ => NestTelPos.mono hE (hΘ a₁ a₂)
+  | _, _, _, _, _, _, _, _, _, _, .recursive hy₁ hy₂ hP hΘ =>
+    .recursive hy₁ hy₂ hP fun a₁ a₂ => NestTelPos.mono hE (hΘ a₁ a₂)
 
 end
 
@@ -585,13 +601,15 @@ theorem ValidFieldsΓ.nested {Γ Δ : Scope} {ps : List Parameter} {ctx : Contex
     {names : List Name} {inst : Name → Term 0 Δ} {as : InstanceArgs 0 Γ Δ} {n : Nat}
     {rs : Nat → Nest Name} {νs : List (Nest Name)} (hr : rs 0 = .inst νs)
     (hA : ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ →
-      (∀ R₁ R₂ : Name → NestLeaf,
+      (∀ R₁ R₂ : Name → NestLeaf, (∀ D, Term.LevelInvariant (R₁ D)) →
+        (∀ D, Term.LevelInvariant (R₂ D)) →
         (∀ D B₁ B₂, params.instanceRel sig ι inst D B₁ B₂ → ∀ t u, R₁ D B₁ t u ↔ R₂ D B₂ t u) →
         ∃ F, NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
             (Nest.map R₁ (.inst νs)) (A.subst σ₁) F ∧
           NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
             (Nest.map R₂ (.inst νs)) (A.subst σ₂) F) ∧
       (κ.quality = .type → ∀ (P : Program) (Q₁ Q₂ : Name → RunNestLeaf),
+        (∀ D, Term.LevelInvariant (Q₁ D)) → (∀ D, Term.LevelInvariant (Q₂ D)) →
         (∀ D B₁ B₂, params.instanceRel sig ι inst D B₁ B₂ →
           ∀ H t a, Q₁ D B₁ H t a ↔ Q₂ D B₂ H t a) →
         ∃ R, RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
@@ -770,13 +788,15 @@ theorem ValidDestructorsΓ.nestedBlock {Γ Δ : Scope} {d : Name} {ns : List Nam
     (hr : rs 0 = .inst νs) (hΘ : ValidTelescopeΓ sig ι ctx Θ ⟨.type, κ.level⟩) (hκ : κ₁ ≼ κ)
     (hB : ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ →
       ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst σ₁)) τ₁ τ₂ →
-        (∀ R₁ R₂ : Name → NestLeaf,
+        (∀ R₁ R₂ : Name → NestLeaf, (∀ D, Term.LevelInvariant (R₁ D)) →
+          (∀ D, Term.LevelInvariant (R₂ D)) →
           (∀ D B₁ B₂, params.instanceRel sig ι inst D B₁ B₂ → ∀ t u, R₁ D B₁ t u ↔ R₂ D B₂ t u) →
           ∃ F, NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
               (Nest.map R₁ (.inst νs)) (B.subst (Subst.append σ₁ τ₁)) F ∧
             NestRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality
               (Nest.map R₂ (.inst νs)) (B.subst (Subst.append σ₂ τ₂)) F) ∧
         (κ.quality = .type → ∀ (P : Program) (Q₁ Q₂ : Name → RunNestLeaf),
+          (∀ D, Term.LevelInvariant (Q₁ D)) → (∀ D, Term.LevelInvariant (Q₂ D)) →
           (∀ D B₁ B₂, params.instanceRel sig ι inst D B₁ B₂ →
             ∀ H t a, Q₁ D B₁ H t a ↔ Q₂ D B₂ H t a) → ∃ R,
           RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)

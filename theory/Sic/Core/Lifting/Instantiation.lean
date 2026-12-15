@@ -378,21 +378,10 @@ theorem subst_rename (h : Lifting.Instantiates sig v θ θ' ρ ρ' @ν) (n : Nat
 
 end Lifting.Instantiates
 
-/-! ## Types Without Position
+/-! ## Arguments Without Position
 
-A type in which no variable that has a position occurs has no position, and the arguments of an
-instance whose nestings have no position are lifted as the arguments without nestings are. -/
-
-theorem Term.nest_eq_plain_of_avoids {α : Type} {Γ : Scope} {ν : Nesting α Γ} {A : Term k Γ}
-    (h : ∀ {e : Scope.Entry} (x : Var Γ e), ν x ≠ .plain → A.Avoids x) :
-    A.nest (fun _ => none) @ν = .plain := by
-  cases hp : (A.nest (fun _ => none) @ν).isPlain with
-  | true => exact Nest.eq_plain_of_isPlain hp
-  | false =>
-    obtain ⟨e, x, hx, hfree⟩ := Term.exists_of_nest A fun h' => by
-      rw [h'] at hp
-      exact nomatch hp
-    exact absurd (h x hx) hfree
+The arguments of an instance whose nestings have no position are lifted as the arguments without
+nestings are. -/
 
 theorem InstanceArgs.Lifts.of_all_isPlain :
     {Γ' Γ : Scope} → {ρ : Lifting k Γ' Γ} → {ns : List (Nest Name)} → {Δ : Scope} →

@@ -88,15 +88,6 @@ theorem Telescope.ValidSorts₀.hasRun (P : Program) :
     obtain ⟨ht, hts'⟩ := EqSubst.args_cons_iff.1 hts
     exact Telescope.ValidSorts₀.hasRun P (hΘ _ ht) ts hts' i A h
 
-theorem Telescope.subst_lift_single_snoc {Γ : Scope} {ps : List Parameter} (σ : Subst 0 [] Γ)
-    (v : Term 0 []) (Θ : Telescope 0 (.var :: Γ) ps) :
-    (Θ.subst (Subst.lift σ)).subst₀ (Subst₀.single v) = Θ.subst (Subst.snoc (e := .var) σ v) := by
-  rw [Telescope.subst_lift_single]
-  congr 1
-  apply Subst.ext
-  intro a x
-  cases x <;> rfl
-
 /-! ## Recursive Results
 
 The recursive results of a branch evaluate, in order, to addresses related to them at their types,

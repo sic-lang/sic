@@ -123,15 +123,6 @@ theorem Telescope.types_toSubst₀ : {Γ : Scope} → {ps : List Parameter} → 
       exact (Terms.subst₀_subst₀_of (fun _ => rfl) Θ.types).symm
     exact (congrArg (Terms.cons · _) (e₁.trans (Term.subst₀_id A))).trans (congrArg _ e₂)
 
-theorem Telescope.typesAt_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) :
-    {ps : List Parameter} → (Θ : Telescope k Δ ps) → (ts : Args k Δ ps) →
-      (Θ.typesAt ts).subst θ = (Θ.subst θ).typesAt (ts.subst θ)
-  | [], .nil, .nil => rfl
-  | _ :: _, .cons _ _ A Θ, .cons t ts => by
-    rw [Telescope.typesAt, Terms.subst, Telescope.typesAt_subst θ (Θ.subst₀ (Subst₀.single t)) ts,
-      Telescope.subst_subst₀_of (Subst₀.Swaps.single t θ) Θ]
-    rfl
-
 /-! ## Types of the Recursive Results
 
 The types of the recursive results, substituted, are those of the fields substituted. -/
@@ -317,16 +308,6 @@ theorem Telescope.types_substLevels {k' : Nat} (ls' : Fin k → Level k') :
   | _, _ :: _, .cons _ _ A Θ => by
     show Terms.cons _ (Θ.substLevels ls').types = Terms.cons _ _
     rw [Telescope.types_substLevels ls' Θ, Term.substLevels_rename]
-    rfl
-
-theorem Telescope.typesAt_substLevels {k' : Nat} (ls' : Fin k → Level k') {Γ : Scope} :
-    {ps : List Parameter} → (Θ : Telescope k Γ ps) → (ts : Args k Γ ps) →
-      (Θ.typesAt ts).substLevels ls' = (Θ.substLevels ls').typesAt (ts.substLevels ls')
-  | [], .nil, .nil => rfl
-  | _ :: _, .cons _ _ A Θ, .cons t ts => by
-    rw [Telescope.typesAt, Terms.substLevels,
-      Telescope.typesAt_substLevels ls' (Θ.subst₀ (Subst₀.single t)) ts,
-      Telescope.substLevels_subst₀_single Θ]
     rfl
 
 theorem Terms.ResultTypes.substLevels {k' : Nat} (ls' : Fin k → Level k') :

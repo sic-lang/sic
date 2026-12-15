@@ -76,7 +76,7 @@ theorem EvalResume.conserve (ϖ : Multiplicity) {H H' : Heap} {n : Nat} {E : Lis
     refine ⟨Dw, hw, ?_⟩
     rw [Demand.allocated_self, Demand.add_zero]
     exact drop
-  | done _ _ hwv hπd _ =>
+  | done _ _ _ hwv hπd _ =>
     obtain ⟨Ds, hDs, rfl, -⟩ := (hw.ctor_inv hwv).inv
     obtain _ | ⟨hx, hDs⟩ := hDs
     cases hDs
@@ -574,7 +574,7 @@ theorem EvalObs.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (hϖ :
     obtain ⟨ν, D₁, D₂, ⟨hPs, hwf, hν⟩, hE, hw, rfl⟩ := ha.resumed_inv hℓ
     obtain ⟨Dw, hvw, hDw⟩ := EvalObs.conserve hP hϖ ho hw hb
     have hf : _ ∧ _ := match hwf with
-      | .leaf hn => (hn _ rfl).elim
+      | .leaf hn _ => (hn _ rfl).elim
       | .nested hf hwf => ⟨hf _ _ _ hk, hwf _ _ _ hk⟩
     obtain ⟨D, hv, hD⟩ := hr.conserve ϖ hPs hf.2 hf.1 hν hvw (hE.mono ho.extends)
     refine ⟨D, hv, ?_⟩

@@ -2,6 +2,7 @@ module
 
 public import Sic.Core.Meaning
 import Sic.Core.Meaning.Judgments
+import Sic.Core.Meaning.Levels.Substitution
 import Sic.Core.Soundness.Closed
 
 /-!
@@ -42,9 +43,6 @@ theorem Subst.ext {Ξ Γ : Scope} {σ σ' : Subst k Ξ Γ} (h : ∀ {a} (x : Var
     @Eq (Subst k Ξ Γ) σ σ' := by
   funext a x
   exact h x
-
-theorem Term.subst_empty (σ : Subst k [] []) (t : Term k []) : t.subst σ = t :=
-  Term.subst_liftN_empty (a := 0) σ t
 
 theorem Term.subst_append {Γ : Scope} {n : Nat} (σ : Subst k [] Γ)
     (τ : Subst k [] (Scope.extend [] n)) (t : Term k (Γ.extend n)) :
@@ -141,11 +139,6 @@ theorem Subst.exists_args (ps : List Parameter) (τ : Subst k [] (Scope.extend [
 
 A closed substitution followed by the terms of a state commutes with the corecursor at this state
 and with the instantiations of the branches. -/
-
-theorem Args.terms_rename {Γ Δ : Scope} (α : Ren Γ Δ) :
-    {ps : List Parameter} → (ts : Args k Δ ps) → (ts.rename α).terms = ts.terms.rename α
-  | [], .nil => rfl
-  | _ :: _, .cons _ ts => congrArg _ (Args.terms_rename α ts)
 
 theorem Term.corecAt_subst_append {Γ Δ : Scope} (σ : Subst k [] Γ) (r : Grade) (D : Name)
     (qs : List Quality) (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Γ Δ)
@@ -596,6 +589,23 @@ forms, as `(⊨Γ_tel≡)` says.
 The substitution of the first argument `t` then of `θ₁` is the substitution of `θ₁` followed by
 `t[θ₁]`, as the rule `(tel_,≡)` needs.
 -/
+
+theorem Telescope.subst_lift_single_snoc {Γ : Scope} {ps : List Parameter} (σ : Subst 0 [] Γ)
+    (v : Term 0 []) (Θ : Telescope 0 (.var :: Γ) ps) :
+    (Θ.subst (Subst.lift σ)).subst₀ (Subst₀.single v) = Θ.subst (Subst.snoc (e := .var) σ v) := by
+  rw [Telescope.subst_lift_single]
+  congr 1
+  apply Subst.ext
+  intro a x
+  cases x <;> rfl
+
+/-- The rest of two telescopes equal up to their levels, at a first term. -/
+theorem Telescope.LevelEquiv.rest_snoc {Γ : Scope} {ps : List Parameter} {σ : Subst 0 [] Γ}
+    {Θ : Telescope 0 (.var :: Γ) ps} {Θ' : Telescope 0 [.var] ps}
+    (h : Telescope.LevelEquiv (Θ.subst (Subst.lift σ)) Θ') (t : Term 0 []) :
+    Telescope.LevelEquiv (Θ.subst (Subst.snoc (e := .var) σ t)) (Θ'.subst₀ (Subst₀.single t)) := by
+  rw [← Telescope.subst_lift_single_snoc]
+  exact h.subst₀ (Subst₀.LevelEquiv.single (Term.LevelEquiv.refl t))
 
 theorem Telescope.subst₀_single_subst {Γ : Scope} {ps : List Parameter}
     (Θ : Telescope 0 (.var :: Γ) ps)

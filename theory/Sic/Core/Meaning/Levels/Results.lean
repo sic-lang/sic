@@ -119,6 +119,57 @@ theorem DestructorBranches.LevelEquiv.exists_of_forall {k : Nat} {Γ : Scope} :
       exact hq
     | succ i => exact hqs i b hb
 
+theorem Motives.LevelEquiv.length_eq {k : Nat} {Γ : Scope} :
+    {Cs₁ Cs₂ : Motives k Γ} → Motives.LevelEquiv Cs₁ Cs₂ → Cs₁.length = Cs₂.length
+  | _, _, .nil => rfl
+  | _, _, .cons _ hs => congrArg (· + 1) hs.length_eq
+
+theorem Motives.LevelEquiv.exists_of_forall {k : Nat} {Γ : Scope} :
+    (Cs₁ : Motives k Γ) → (Q : Nat → (Σ n, Term k ((Γ.extend n).extend 1)) → Prop) →
+      (∀ j n (C₁ : Term k ((Γ.extend n).extend 1)),
+        Cs₁.get j = some ⟨n, C₁⟩ → ∃ C₂, Term.LevelEquiv C₁ C₂ ∧ Q j ⟨n, C₂⟩) →
+      ∃ Cs₂, Motives.LevelEquiv Cs₁ Cs₂ ∧ ∀ j b, Cs₂.get j = some b → Q j b
+  | .nil, _, _ => ⟨.nil, .nil, fun _ _ h => nomatch h⟩
+  | .cons n C Cs, Q, h => by
+    obtain ⟨C₂, hC, hq⟩ := h 0 n C rfl
+    obtain ⟨Cs₂, hCs, hqs⟩ := Motives.LevelEquiv.exists_of_forall Cs (fun j => Q (j + 1))
+      (fun j n C₁ hj => h (j + 1) n C₁ hj)
+    refine ⟨.cons n C₂ Cs₂, .cons hC hCs, fun j b hb => ?_⟩
+    cases j with
+    | zero =>
+      cases hb
+      exact hq
+    | succ j => exact hqs j b hb
+
+theorem Branches.LevelEquiv.length_eq {k : Nat} {Γ : Scope} :
+    {us₁ us₂ : Branches k Γ} → Branches.LevelEquiv us₁ us₂ → us₁.length = us₂.length
+  | _, _, .nil => rfl
+  | _, _, .cons _ hs => congrArg (· + 1) hs.length_eq
+
+theorem Branches.LevelEquiv.grades {k : Nat} {Γ : Scope} :
+    {us₁ us₂ : Branches k Γ} → Branches.LevelEquiv us₁ us₂ → ∀ i, us₂.grades i = us₁.grades i
+  | _, _, .nil, _ => rfl
+  | _, _, .cons _ _, 0 => rfl
+  | _, _, .cons _ hs, i + 1 => hs.grades i
+
+theorem Branches.LevelEquiv.exists_of_forall {k : Nat} {Γ : Scope} :
+    (us₁ : Branches k Γ) →
+      (Q : Nat → (Σ v n m, Term k (((Γ.extend v).extend n).extend m)) → Prop) →
+      (∀ i v n m (u₁ : Term k (((Γ.extend v).extend n).extend m)),
+        us₁.get i = some ⟨v, n, m, u₁⟩ → ∃ u₂, Term.LevelEquiv u₁ u₂ ∧ Q i ⟨v, n, m, u₂⟩) →
+      ∃ us₂, Branches.LevelEquiv us₁ us₂ ∧ ∀ i b, us₂.get i = some b → Q i b
+  | .nil, _, _ => ⟨.nil, .nil, fun _ _ h => nomatch h⟩
+  | .cons v n m es u us, Q, h => by
+    obtain ⟨u₂, hu, hq⟩ := h 0 v n m u rfl
+    obtain ⟨us₂, hus, hqs⟩ := Branches.LevelEquiv.exists_of_forall us (fun i => Q (i + 1))
+      (fun i v n m u₁ hi => h (i + 1) v n m u₁ hi)
+    refine ⟨.cons v n m es u₂ us₂, .cons hu hus, fun i b hb => ?_⟩
+    cases i with
+    | zero =>
+      cases hb
+      exact hq
+    | succ i => exact hqs i b hb
+
 theorem Destructors.Pos.obsSubst_levelEquiv {k k' : Nat} {Γ' : Scope} {d : Name} {p q ς : Grade}
     {ps : List Parameter} {o₁ o₂ : Name → (ps' : List Parameter) → Term k (Γ'.extend ps'.length)}
     (ho : ∀ d ps', Term.LevelEquiv (o₁ d ps') (o₂ d ps')) :

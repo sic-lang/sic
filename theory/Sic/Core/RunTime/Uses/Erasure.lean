@@ -475,22 +475,24 @@ theorem Usage.erase_usage {sig : Signature} (hd : sig.Distinct) (hord : sig.Lift
     rw [GradeVector.run_commutes.run_add]
     exact .obs (Usage.erase_usage hd hord hΓ hm ht) (UsageArgs.erase_usage hd hord hΓ hm hbs)
   | .corec (D := D) (decl := decl) (qs := qs) (ps := ps) (r := r) (Ss := Ss) (gs := vs)
-      (δ := δ) (δs := δs) h hqp hh hS _ hss hgl _ hSs hgs hgu hδ hδr _ => by
+      (δ := δ) (δs := δs) h hqp hh hS _ hss hgl _ hSs hgs hgu hδ hδr _ _ => by
     simp only [Term.erase, hd.position h hh, Option.bind_some, hS, Option.elim]
     rw [GradeVector.run_commutes.run_add]
     refine .corec (UsageArgs.erase_usage_mul hd hord hΓ hm rfl hss)
       (DestructorBranches.erase_usage hΓ δ.run vs _ _ _ fun i hi => ?_)
     obtain ⟨j, T', d, ps'', S', p, q, ς, ps₁, Ξ, Θ, B, ψ, g, hc, hSj, ⟨hpos⟩, hg, hpg, hargs⟩ :=
       hd.corecCase h hqp hSs hgl hgs hi
-    obtain ⟨maps, hrn⟩ := hd.resumedNestCase h hqp hc hpos
-    have hat : sig.resumedNestAt D qs ps i = B.resumedNest maps decl.names ResumedNesting.plain :=
-      by simp only [Signature.resumedNestAt, List.getD_eq_getElem?_getD, hrn, Option.getD_some]
+    obtain ⟨sig', hrn⟩ := hd.resumedNestCase h hqp hc hpos
+    have hat : sig.resumedNestAt D qs ps i =
+        B.resumedNest (Signature.resumedMaps sig') decl.names ResumedNesting.plain := by
+      simp only [Signature.resumedNestAt, List.getD_eq_getElem?_getD, hrn, Option.getD_some]
     refine ⟨decl.varyingParams.length, ps''.length, ps₁.length, g, p, hg, hpg, ?_⟩
     rw [List.headD_drop_map hargs, List.headD_drop_map hrn, ← hat]
     simp only [hSj]
     have hwf := ResumedNest.erase_wf (leaf := fun j' => Resumption.ofArity
       (decide (r ∈ Mode.oneOne.erased)) (some ((Ss.arity j').getD 0)))
-      (fun _ => Resumption.ofArity_ne_nested _ _) (sig.resumedNestAt D qs ps i)
+      (fun _ => Resumption.ofArity_ne_nested _ _) (fun _ => Resumption.ofArity_ne_data _ _)
+      (sig.resumedNestAt D qs ps i)
     have hδp := GradeVector.run_commutes.run_le (hδ i j T' d p q ς ps₁ Ξ Θ B ψ hc hpos)
     rw [GradeVector.run_commutes.run_smul] at hδp
     by_cases hpS : p ∈ Mode.oneOne.erased

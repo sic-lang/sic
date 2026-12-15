@@ -161,7 +161,7 @@ theorem TargetCorecBranches.Usage.branches {ρ ϱ : Multiplicity} :
       fun x => Multiplicity.mul_le_mul_right' _ _ _ hfactor
     refine .cons (δᵢ := (ρᵢ * next.factor) ·ᶜ ((ρ ·ᶜ ν) +ᶜ χ)) ?_ hle
       (by rw [show Resumption.factor .none = .zero from rfl, MultiplicityVector.add_zero_smul]
-          exact hle) (.leaf nofun) hrest'
+          exact hle) (.leaf nofun nofun) hrest'
     by_cases hz : ρᵢ = .zero
     · subst hz
       simp only [↓reduceIte]

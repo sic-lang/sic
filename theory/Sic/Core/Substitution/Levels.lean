@@ -372,6 +372,16 @@ theorem Telescope.substLevels_subst₀_single {k' : Nat} {Γ : Scope} {ps : List
       (Θ.substLevels ls').subst₀ (Subst₀.single (t.substLevels ls')) :=
   Telescope.substLevels_subst₀_of (fun x => by cases x <;> rfl) Θ
 
+theorem Telescope.typesAt_substLevels {k' : Nat} (ls' : Fin k → Level k') {Γ : Scope} :
+    {ps : List Parameter} → (Θ : Telescope k Γ ps) → (ts : Args k Γ ps) →
+      (Θ.typesAt ts).substLevels ls' = (Θ.substLevels ls').typesAt (ts.substLevels ls')
+  | [], .nil, .nil => rfl
+  | _ :: _, .cons _ _ A Θ, .cons t ts => by
+    rw [Telescope.typesAt, Terms.substLevels,
+      Telescope.typesAt_substLevels ls' (Θ.subst₀ (Subst₀.single t)) ts,
+      Telescope.substLevels_subst₀_single Θ]
+    rfl
+
 /-- `B[t̄ / Θ][l̄' / l̄] = B[l̄' / l̄][t̄[l̄' / l̄] / Θ]`.
 RFC: `\mathsf{comm}_l.\bar t` -/
 theorem Term.substLevels_instantiate {k' : Nat} {Γ : Scope} (ls' : Fin k → Level k') :
@@ -976,6 +986,11 @@ theorem InstanceArgs.toSubst_substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k �
 A constructor, an observation and a corecursor applied to arguments, and the fields of a constructor
 at an instance, commute with the substitutions of the second order and with the instantiation of the
 levels. -/
+
+theorem Args.terms_rename {Γ Δ : Scope} (α : Ren Γ Δ) :
+    {ps : List Parameter} → (ts : Args k Δ ps) → (ts.rename α).terms = ts.terms.rename α
+  | [], .nil => rfl
+  | _ :: _, .cons _ ts => congrArg _ (Args.terms_rename α ts)
 
 theorem Args.terms_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) :
     {ps : List Parameter} → (ts : Args k Δ ps) → (ts.subst θ).terms = ts.terms.subst θ

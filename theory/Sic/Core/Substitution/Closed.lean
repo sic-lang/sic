@@ -380,6 +380,9 @@ theorem Term.subst_liftN_empty {a : Nat} (θ : Subst k [] []) (t : Term k (Scope
     t.subst (Subst.liftN a θ) = t :=
   Term.subst_id_of (Subst.liftN_id_of a fun x => by cases x) t
 
+theorem Term.subst_empty (σ : Subst k [] []) (t : Term k []) : t.subst σ = t :=
+  Term.subst_liftN_empty (a := 0) σ t
+
 theorem Subst.append_eq_liftN {Γ : Scope} {n : Nat} (θ₁ : Subst k [] Γ)
     (θ₂ : Subst k [] (Scope.extend [] n)) {a : Scope.Entry} (x : Var (Γ.extend n) a) :
     Subst.append θ₁ θ₂ x = (Subst.liftN n θ₁ x).subst (Subst.liftN a.params.length θ₂) := by

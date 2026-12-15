@@ -89,7 +89,7 @@ theorem Term.resumable_blockFamilies {sig' : Signature} (hsig : WfSig sig')
     (hA₀ : HasType sig' ctx A₀ (.sort κ₁))
     (hpos : ∀ {e : Scope.Entry}
       (z : Var (Scope.extendBy [] (.family decl.varyingParams) decl.names.length) e),
-      Term.Positive sig'.HasMapAt (Ren.liftBy _ _ Ren.empty z) A₀)
+      Term.Positive (sig'.MapsIn decl) (Ren.liftBy _ _ Ren.empty z) A₀)
     (L : Fin decl.levels → Level k) {Γ' : Scope} (φ : Subst k Γ' Γ) :
     Term.Resumable sig names r qs ls ps κ χ
       ((A₀.subst (decl.blockFamilies ι as)).blockNest decl.names)
@@ -140,7 +140,9 @@ theorem Term.resumable_blockFamilies {sig' : Signature} (hsig : WfSig sig')
   · rcases Var.cases_extendBy _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
     · exact absurd (context_plain y) hx
     · obtain rfl := Var.extendBy_entry _ z
-      exact hpos z
+      refine Term.Positive.hasMapAt (Λ := Nesting.plain) (fun _ _ => rfl) (hpos z) ?_
+      rw [Term.nest_of_fresh mark hmark A₀ hA₀]
+      exact Term.nest_plain (fun _ _ => rfl) A₀
   · rcases Var.cases_extendBy _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
     · exact absurd (context_plain y) hx
     · obtain rfl := Var.extendBy_entry _ z

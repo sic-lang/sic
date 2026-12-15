@@ -207,7 +207,8 @@ theorem RunsAs.resume (hd : sig.Distinct) (hpre : sig.HasPrelude) {κ : Universe
         rw [hκ]
         decide
       have ha' : H[w]? = some (.ctor 1 [(Prelude.doneGrade κ.quality).run] [χ.run] [b]) := ha
-      refine ⟨b, H, .done (Resumption.ofArity_ne_none _ _) (Resumption.ofArity_ne_nested _ _) ha'
+      refine ⟨b, H, .done (Resumption.ofArity_ne_none _ _) (Resumption.ofArity_ne_nested _ _)
+        (fun ks j => Resumption.ofArity_ne_data _ _ ks j) ha'
         (fun h0 => hq ((Mode.erased_values.1 _).2 h0)) hψ,
         List.prefix_refl _, .inr ⟨rfl, ?_⟩⟩
       rw [RunsAs.redStar_iff hd (RedStar.resume_done hpre hct.1 hκ)]

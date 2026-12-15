@@ -154,10 +154,6 @@ def RunLeafCongr (sig : Signature) (ι : Interpretation) (Q : RunRel) : Prop :=
 def RunLeafOfTypes (sig : Signature) (ι : Interpretation) (Y : RunNestLeaf) : Prop :=
   ∀ B H t a, Y B H t a → ComputesToType sig ι B
 
-/-- The leaf `Y` gives level-equivalent instances the same relation. -/
-def RunLeafLevelInvariant (Y : RunNestLeaf) : Prop :=
-  ∀ B B', Term.LevelEquiv B B' → Y B = Y B'
-
 theorem RunRel.computed_leafCongr (R : RunRel) : RunLeafCongr sig ι (R.computed sig ι) :=
   fun _ _ _ _ h => ⟨fun ⟨u, hu, hR⟩ => ⟨u, (h u).1 hu, hR⟩, fun ⟨u, hu, hR⟩ => ⟨u, (h u).2 hu, hR⟩⟩
 
@@ -600,6 +596,17 @@ theorem NestedRunsAt.plain (A t : Term 0 []) (R : RunRel) :
     NestedRunsAt sig ι P v ρ₁ φ block ρ ϱ Ns₀ E₀ Hb .plain A t R :=
   fun _ _ _ _ _ hL => (hL.not_avoidsLifted rfl fun x _ => nomatch x).elim
 
+/-- An instance of a data type, whose nesting is that of an instance, has no recursive result. -/
+theorem NestedRunsAt.data (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
+    {T : DataType decl.sorts decl.grades decl.levels decl.scope} (h : sig.HasDataType D decl T)
+    {qs : List Quality} {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}
+    {ns : List (Nest Name)} (t : Term 0 []) (R : RunRel) :
+    NestedRunsAt sig ι P v ρ₁ φ block ρ ϱ Ns₀ E₀ Hb (.inst ns) (.inst D qs ls ps as) t R := by
+  intro _ _ _ _ he
+  generalize hA : Term.inst D qs ls ps as = A at he
+  cases he with
+  | inst h' => exact (hd.inst_data_codata h h' hA).elim
+
 theorem NestedRunsAt.direct {D : Name} {x : RunNestLeaf}
     {EI : IndexRel (Term 0 [])} (hx : RunResultLeaf sig ι P v ρ₁ φ block ρ ϱ Ns₀ E₀ Hb EI D x)
     {A t : Term 0 []} (hA : EI D A A) (ht : ValidTerm₀ sig ι t A) :
@@ -786,7 +793,7 @@ theorem RunNestRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     {n : Nat} {τ : Nest RunNestLeaf} {A : Term 0 []} {R : RunRel} :
     RunNestRel sig ι P n (fun m _ => levelRel sig ι m) τ A R →
       Nest.All (fun Y => ∀ B, RunLeafCongr sig ι (Y B)) τ →
-      Nest.All (RunLeafOfTypes sig ι) τ → Nest.All RunLeafLevelInvariant τ →
+      Nest.All (RunLeafOfTypes sig ι) τ → Nest.All Term.LevelInvariant τ →
       ∀ {ν : Nest Name}, Nest.Rel (RunResultLeaf sig ι P v ρ₁ φ block ρ ϱ Ns₀ E₀ Hb EI) ν τ →
       NestPos sig ι EI ν ν A A →
       ∀ t, ValidTerm₀ sig ι t A → NestedRunsAt sig ι P v ρ₁ φ block ρ ϱ Ns₀ E₀ Hb ν A t R
@@ -838,14 +845,11 @@ theorem RunNestRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     | inst _ =>
       exact NestedRunsAt.inst (n := n) hd hord (fun _ => hr) hb h hqp hl hadm hrec
         fun _ _ _ _ _ _ _ _ _ hpos hpu => absurd (hprop h hqp hadm hκ hpos) hpu
-  | .data h _ _ hA .., _, _, _, _, hν, hP, _, _
-  | .dataProp h _ _ hA .., _, _, _, _, hν, hP, _, _ => by
+  | .data h _ _ hA .., _, _, _, _, hν, _, _, _
+  | .dataProp h _ _ hA .., _, _, _, _, hν, _, _, _ => by
+    subst hA
     cases hν with
-    | inst _ =>
-      rw [hA] at hP
-      generalize hA' : Term.inst _ _ _ _ _ = A at hP
-      cases hP with
-      | codata h' => exact (hd.inst_data_codata h h' hA').elim
+    | inst _ => exact NestedRunsAt.data hd h _ _
 termination_by structural h _ _ _ _ _ _ _ => h
 
 theorem RunNestDesRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
@@ -859,7 +863,7 @@ theorem RunNestDesRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       {ν' : Nesting RunNestLeaf Γ} → {θ : Subst 0 [] Γ} → {S : RunObsRel} →
       RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D @ν' ds @θ S →
       Nesting.All (fun Y => ∀ B, RunLeafCongr sig ι (Y B)) @ν' →
-      Nesting.All (RunLeafOfTypes sig ι) @ν' → Nesting.All RunLeafLevelInvariant @ν' →
+      Nesting.All (RunLeafOfTypes sig ι) @ν' → Nesting.All Term.LevelInvariant @ν' →
       {ν : Nesting Name Γ} →
       Nesting.Rel (RunResultLeaf sig ι P v ρ₁ φ block ρ ϱ Ns₀ E₀ Hb EI) @ν @ν' →
       NestDesPos sig ι EI @ν @ν ds @θ @θ → {nE : Nat} → {rs : Nat → Nest NestLeaf} →
@@ -916,7 +920,7 @@ theorem RunNestDesRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       (mark := fun _ => none) (fun _ _ h => nomatch h) (Nesting.liftN_rel₃ ps.length hAll) B
     have hAllqB := Term.nest_all (p := RunLeafOfTypes sig ι)
       (mark := fun _ => none) (fun _ _ h => nomatch h) (Nesting.liftN_rel₃ ps.length hAllq) B
-    have hAllLB := Term.nest_all (p := RunLeafLevelInvariant)
+    have hAllLB := Term.nest_all (p := Term.LevelInvariant)
       (mark := fun _ => none) (fun _ _ h => nomatch h) (Nesting.liftN_rel₃ ps.length hAllL) B
     cases hE with
     | recursive hrs' | nested hrs' => rw [hrs 0] at hrs'; cases hrs'
@@ -1013,7 +1017,7 @@ theorem RunsAs.nested (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hR : RunNestRel sig ι P n (fun m _ => levelRel sig ι m) τ A R)
     (hτ : Nest.All (fun Y => ∀ B, RunLeafCongr sig ι (Y B)) τ)
     (hτq : Nest.All (RunLeafOfTypes sig ι) τ)
-    (hτm : Nest.All (fun Y => ∀ B, (Y B).Monotone) τ) (hτl : Nest.All RunLeafLevelInvariant τ)
+    (hτm : Nest.All (fun Y => ∀ B, (Y B).Monotone) τ) (hτl : Nest.All Term.LevelInvariant τ)
     {ν : Nest Name} (hν : Nest.Rel (RunResultLeaf sig ι P v ρ₁ φ block ρ ϱ Ns₀ E₀ Hb EI) ν τ)
     (hP : NestPos sig ι EI ν ν A A)
     {t e A' : Term 0 []} (ht : ValidTerm₀ sig ι t A) {mr : Lifting.Result 0}

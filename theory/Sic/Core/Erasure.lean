@@ -73,6 +73,12 @@ inductive Resumption where
   /-- The result is an instance of a codata type that has a map, whose positions an observation of
   it resumes by the resumption of the result of its destructor. -/
   | nested (ks : ResumptionCases)
+  /-- The result is an instance of the type at the index `j` of a block of data types that has a
+  map, whose constructors resume the positions of their fields by their resumptions. -/
+  | data (ks : ResumptionCtors) (j : Nat)
+  /-- A recursive field of a data type that has a map, an instance of the type at the index `j` of
+  its block, which the map resumes as the block that holds the field. -/
+  | self (j : Nat)
 
 /-- The resumptions of the results of the cases of the block of a codata type that has a map, in the
 order of the block: each destructor of the type, with its multiplicity at run time, and each
@@ -86,7 +92,37 @@ inductive ResumptionCases where
   `ϰ`, and the cases after it. -/
   | cons (ρ : Multiplicity) (ϰ : Resumption) (ks : ResumptionCases)
 
+/-- The resumptions of the fields of the constructors of a block of data types that has a map, in
+the order of the block: each constructor with the index of its type in the block. -/
+inductive ResumptionCtors where
+  /-- No constructor. -/
+  | nil
+  /-- A constructor of the type at the index `j`, whose fields have the resumptions `fs`, and the
+  constructors after it. -/
+  | cons (j : Nat) (fs : ResumptionFields) (ks : ResumptionCtors)
+
+/-- The resumptions of the fields of a constructor, in order, each with its multiplicity at run
+time. -/
+inductive ResumptionFields where
+  /-- No field. -/
+  | nil
+  /-- A field of the multiplicity `ρ` at run time, whose type has the resumption `ϰ`, and the fields
+  after it. -/
+  | cons (ρ : Multiplicity) (ϰ : Resumption) (fs : ResumptionFields)
+
 end
+
+/-- The index of the type and the resumptions of the fields of the constructor `i`. -/
+def ResumptionCtors.get : ResumptionCtors → Nat → Option (Nat × ResumptionFields)
+  | .nil, _ => none
+  | .cons j fs _, 0 => some (j, fs)
+  | .cons _ _ ks, i + 1 => ks.get i
+
+/-- The multiplicity at run time and the resumption of the field `l`. -/
+def ResumptionFields.get : ResumptionFields → Nat → Option (Multiplicity × Resumption)
+  | .nil, _ => none
+  | .cons ρ ϰ _, 0 => some (ρ, ϰ)
+  | .cons _ _ fs, l + 1 => fs.get l
 
 /-- The multiplicity at run time and the resumption of the result of the case `i`, when it is a
 destructor of the type. -/
@@ -102,11 +138,16 @@ mutual
 /-- `factor(ϰ)`: the factor of a resumption, the multiplicity of the closures of the corecursor that
 the resumption of a value builds when the value is used once: `0` without position, `1` at a
 position, and through a map the meet over the destructors of the type of their multiplicities times
-the factors of their results, `0` without destructor. -/
+the factors of their results, `0` without destructor.
+Through a map of a data type, it is the meet over the constructors of the type of the sums over
+their fields of their multiplicities times their factors, `0` without constructor, and `ω` at a
+recursive field. -/
 def Resumption.factor : Resumption → Multiplicity
   | .none => .zero
   | .unpack _ | .erased _ => .one
   | .nested ks => (ResumptionCases.factor ks).getD .zero
+  | .data ks j => (ResumptionCtors.factor j ks).getD .zero
+  | .self _ => .omega
 
 /-- The meet over the destructors of the type of their multiplicities times the factors of their
 results, none without destructor. -/
@@ -117,18 +158,40 @@ def ResumptionCases.factor : ResumptionCases → Option Multiplicity
     | none => ρ * ϰ.factor
     | some π => (ρ * ϰ.factor) ⊓ π)
 
+/-- The meet over the constructors of the type at the index `j` of the sums over their fields of
+their multiplicities times their factors, none without constructor. -/
+def ResumptionCtors.factor (j : Nat) : ResumptionCtors → Option Multiplicity
+  | .nil => none
+  | .cons j' fs ks =>
+    if j' = j then some (match ResumptionCtors.factor j ks with
+      | none => ResumptionFields.factor fs
+      | some π => ResumptionFields.factor fs ⊓ π)
+    else ResumptionCtors.factor j ks
+
+/-- The sum over the fields of their multiplicities times their factors. -/
+def ResumptionFields.factor : ResumptionFields → Multiplicity
+  | .nil => .zero
+  | .cons ρ ϰ fs => ρ * ϰ.factor + ResumptionFields.factor fs
+
 end
 
 /-- A resumption through a map has a factor below that of the resumption of each of its cases: a
-case of the multiplicity `0` at run time, which the run never observes, resumes no position. -/
+case of the multiplicity `0` at run time, which the run never observes, resumes no position.
+Through a map of a data type, the resumption of each field is well-formed. -/
 inductive Resumption.Wf : Resumption → Prop where
   /-- A resumption that does not go through a map. -/
-  | leaf {ϰ : Resumption} (h : ∀ ks, ϰ ≠ .nested ks) : Resumption.Wf ϰ
+  | leaf {ϰ : Resumption} (h : ∀ ks, ϰ ≠ .nested ks) (hd : ∀ ks j, ϰ ≠ .data ks j) :
+      Resumption.Wf ϰ
   /-- Through a map, each case of which has a well-formed resumption of a factor above that of the
   map. -/
   | nested {ks : ResumptionCases}
       (hf : ∀ i ρ ϰ, ks.get i = some (ρ, ϰ) → (Resumption.nested ks).factor ≤ ϰ.factor)
       (h : ∀ i ρ ϰ, ks.get i = some (ρ, ϰ) → Resumption.Wf ϰ) : Resumption.Wf (.nested ks)
+  /-- Through a map of a data type, each field of which has a well-formed resumption. -/
+  | data {ks : ResumptionCtors} {j : Nat}
+      (h : ∀ i j' fs, ks.get i = some (j', fs) → ∀ l ρ ϰ, fs.get l = some (ρ, ϰ) →
+        Resumption.Wf ϰ) :
+      Resumption.Wf (.data ks j)
 
 /-- The cases of a map that have a destructor have a meet, below each of them. -/
 theorem ResumptionCases.factor_le_get : (ks : ResumptionCases) → {i : Nat} →
@@ -161,6 +224,9 @@ inductive Resumption.LessDefined : Resumption → Resumption → Prop where
   /-- Through a map, at each destructor. -/
   | nested {ks₁ ks₂ : ResumptionCases} (h : ResumptionCases.LessDefined ks₁ ks₂) :
       Resumption.LessDefined (.nested ks₁) (.nested ks₂)
+  /-- Through a map of a data type, at each field. -/
+  | data {ks₁ ks₂ : ResumptionCtors} {j : Nat} (h : ResumptionCtors.LessDefined ks₁ ks₂) :
+      Resumption.LessDefined (.data ks₁ j) (.data ks₂ j)
 
 /-- The resumptions of the cases of a map are less defined, one by one, at the same
 multiplicities. -/
@@ -174,6 +240,26 @@ inductive ResumptionCases.LessDefined : ResumptionCases → ResumptionCases → 
   | cons {ρ : Multiplicity} {ϰ₁ ϰ₂ : Resumption} {ks₁ ks₂ : ResumptionCases}
       (h : Resumption.LessDefined ϰ₁ ϰ₂) (hs : ResumptionCases.LessDefined ks₁ ks₂) :
       ResumptionCases.LessDefined (.cons ρ ϰ₁ ks₁) (.cons ρ ϰ₂ ks₂)
+
+/-- The resumptions of the fields of the constructors of a map of a data type are less defined, one
+by one, at the same multiplicities. -/
+inductive ResumptionCtors.LessDefined : ResumptionCtors → ResumptionCtors → Prop where
+  /-- No constructor. -/
+  | nil : ResumptionCtors.LessDefined .nil .nil
+  /-- A constructor, and the constructors after it. -/
+  | cons {j : Nat} {fs₁ fs₂ : ResumptionFields} {ks₁ ks₂ : ResumptionCtors}
+      (h : ResumptionFields.LessDefined fs₁ fs₂) (hs : ResumptionCtors.LessDefined ks₁ ks₂) :
+      ResumptionCtors.LessDefined (.cons j fs₁ ks₁) (.cons j fs₂ ks₂)
+
+/-- The resumptions of the fields of a constructor are less defined, one by one, at the same
+multiplicities. -/
+inductive ResumptionFields.LessDefined : ResumptionFields → ResumptionFields → Prop where
+  /-- No field. -/
+  | nil : ResumptionFields.LessDefined .nil .nil
+  /-- A field, and the fields after it. -/
+  | cons {ρ : Multiplicity} {ϰ₁ ϰ₂ : Resumption} {fs₁ fs₂ : ResumptionFields}
+      (h : Resumption.LessDefined ϰ₁ ϰ₂) (hs : ResumptionFields.LessDefined fs₁ fs₂) :
+      ResumptionFields.LessDefined (.cons ρ ϰ₁ fs₁) (.cons ρ ϰ₂ fs₂)
 
 end
 
@@ -193,6 +279,8 @@ def ResumedNest.erase (leaf : Nat → Resumption) : ResumedNest → Resumption
   | .plain => .none
   | .direct j => leaf j
   | .map ds => .nested (ResumedNestCases.erase leaf ds)
+  | .data cs j => .data (ResumedNestCtors.erase leaf cs) j
+  | .self j => .self j
 
 /-- The resumptions of the results of the cases of a map of the resumed nestings `ds`. -/
 def ResumedNestCases.erase (leaf : Nat → Resumption) : ResumedNestCases → ResumptionCases
@@ -201,6 +289,20 @@ def ResumedNestCases.erase (leaf : Nat → Resumption) : ResumedNestCases → Re
   | .cons p ϰ ds =>
     .cons p.run (if p.run = .zero then .none else ResumedNest.erase leaf ϰ)
       (ResumedNestCases.erase leaf ds)
+
+/-- The resumptions of the fields of the constructors of a map of a data type of the resumed
+nestings `cs`. -/
+def ResumedNestCtors.erase (leaf : Nat → Resumption) : ResumedNestCtors → ResumptionCtors
+  | .nil => .nil
+  | .cons j fs cs => .cons j (ResumedNestFields.erase leaf fs) (ResumedNestCtors.erase leaf cs)
+
+/-- The resumptions of the fields of the resumed nestings `fs`: a field whose multiplicity at run
+time is `0` resumes no position, since the run never reads it. -/
+def ResumedNestFields.erase (leaf : Nat → Resumption) : ResumedNestFields → ResumptionFields
+  | .nil => .nil
+  | .cons p ϰ fs =>
+    .cons p.run (if p.run = .zero then .none else ResumedNest.erase leaf ϰ)
+      (ResumedNestFields.erase leaf fs)
 
 end
 
@@ -236,6 +338,8 @@ theorem ResumedNest.erase_lessDefined {leaf₁ leaf₂ : Nat → Resumption}
   | .plain => .refl _
   | .direct j => h j
   | .map ds => .nested (ResumedNestCases.erase_lessDefined h ds)
+  | .data cs _ => .data (ResumedNestCtors.erase_lessDefined h cs)
+  | .self _ => .refl _
 
 theorem ResumedNestCases.erase_lessDefined {leaf₁ leaf₂ : Nat → Resumption}
     (h : ∀ j, Resumption.LessDefined (leaf₂ j) (leaf₁ j)) :
@@ -248,6 +352,23 @@ theorem ResumedNestCases.erase_lessDefined {leaf₁ leaf₂ : Nat → Resumption
     · exact .cons (.refl _) (ResumedNestCases.erase_lessDefined h ds)
     · exact .cons (ResumedNest.erase_lessDefined h ϰ) (ResumedNestCases.erase_lessDefined h ds)
 
+theorem ResumedNestCtors.erase_lessDefined {leaf₁ leaf₂ : Nat → Resumption}
+    (h : ∀ j, Resumption.LessDefined (leaf₂ j) (leaf₁ j)) :
+    (cs : ResumedNestCtors) → ResumptionCtors.LessDefined (cs.erase leaf₂) (cs.erase leaf₁)
+  | .nil => .nil
+  | .cons _ fs cs =>
+    .cons (ResumedNestFields.erase_lessDefined h fs) (ResumedNestCtors.erase_lessDefined h cs)
+
+theorem ResumedNestFields.erase_lessDefined {leaf₁ leaf₂ : Nat → Resumption}
+    (h : ∀ j, Resumption.LessDefined (leaf₂ j) (leaf₁ j)) :
+    (fs : ResumedNestFields) → ResumptionFields.LessDefined (fs.erase leaf₂) (fs.erase leaf₁)
+  | .nil => .nil
+  | .cons p ϰ fs => by
+    simp only [ResumedNestFields.erase]
+    split
+    · exact .cons (.refl _) (ResumedNestFields.erase_lessDefined h fs)
+    · exact .cons (ResumedNest.erase_lessDefined h ϰ) (ResumedNestFields.erase_lessDefined h fs)
+
 end
 
 theorem Resumption.map_erase_lessDefined {leaf₁ leaf₂ : Nat → Resumption}
@@ -259,10 +380,9 @@ theorem Resumption.map_erase_lessDefined {leaf₁ leaf₂ : Nat → Resumption}
   | _ :: ϰs, i + 1 => Resumption.map_erase_lessDefined h ϰs i
 
 theorem Resumption.wf_ofArity (e : Bool) (o : Option Nat) : (Resumption.ofArity e o).Wf := by
-  refine .leaf fun ks h => ?_
   cases o with
-  | none => cases h
-  | some n => cases e <;> cases h
+  | none => exact .leaf nofun nofun
+  | some n => cases e <;> exact .leaf nofun nofun
 
 /-- A map whose cases resume no position when their multiplicity is `0`, and well-formed
 resumptions otherwise, is well-formed. -/
@@ -283,25 +403,54 @@ mutual
 /-- The resumption of a resumed nesting is well-formed when the resumption of each position is,
 and does not go through a map. -/
 theorem ResumedNest.erase_wf {leaf : Nat → Resumption}
-    (h : ∀ j, ∀ ks, leaf j ≠ .nested ks) : (ϰ : ResumedNest) → (ϰ.erase leaf).Wf
-  | .plain => .leaf nofun
-  | .direct j => .leaf (h j)
-  | .map ds => Resumption.wf_nested (ResumedNestCases.erase_get h ds)
+    (h : ∀ j, ∀ ks, leaf j ≠ .nested ks) (hd : ∀ j ks j', leaf j ≠ .data ks j') :
+    (ϰ : ResumedNest) → (ϰ.erase leaf).Wf
+  | .plain => .leaf nofun nofun
+  | .direct j => .leaf (h j) (hd j)
+  | .map ds => Resumption.wf_nested (ResumedNestCases.erase_get h hd ds)
+  | .data cs _ => .data (ResumedNestCtors.erase_get h hd cs)
+  | .self _ => .leaf nofun nofun
 
 theorem ResumedNestCases.erase_get {leaf : Nat → Resumption}
-    (h : ∀ j, ∀ ks, leaf j ≠ .nested ks) : (ds : ResumedNestCases) → ∀ i ρ ϰ,
+    (h : ∀ j, ∀ ks, leaf j ≠ .nested ks) (hd : ∀ j ks j', leaf j ≠ .data ks j') :
+    (ds : ResumedNestCases) → ∀ i ρ ϰ,
       (ds.erase leaf).get i = some (ρ, ϰ) → (ρ = .zero → ϰ = .none) ∧ ϰ.Wf
   | .nil, _, _, _, h' => nomatch h'
   | .other _, 0, _, _, h' => nomatch h'
-  | .other ds, i + 1, ρ, ϰ, h' => ResumedNestCases.erase_get h ds i ρ ϰ h'
+  | .other ds, i + 1, ρ, ϰ, h' => ResumedNestCases.erase_get h hd ds i ρ ϰ h'
   | .cons p ϰ' ds, 0, ρ, ϰ, h' => by
     simp only [ResumedNestCases.erase, ResumptionCases.get, Option.some.injEq,
       Prod.mk.injEq] at h'
     obtain ⟨rfl, rfl⟩ := h'
     split
-    · exact ⟨fun _ => rfl, .leaf nofun⟩
-    · exact ⟨fun h0 => absurd h0 ‹_›, ResumedNest.erase_wf h ϰ'⟩
-  | .cons _ _ ds, i + 1, ρ, ϰ, h' => ResumedNestCases.erase_get h ds i ρ ϰ h'
+    · exact ⟨fun _ => rfl, .leaf nofun nofun⟩
+    · exact ⟨fun h0 => absurd h0 ‹_›, ResumedNest.erase_wf h hd ϰ'⟩
+  | .cons _ _ ds, i + 1, ρ, ϰ, h' => ResumedNestCases.erase_get h hd ds i ρ ϰ h'
+
+theorem ResumedNestCtors.erase_get {leaf : Nat → Resumption}
+    (h : ∀ j, ∀ ks, leaf j ≠ .nested ks) (hd : ∀ j ks j', leaf j ≠ .data ks j') :
+    (cs : ResumedNestCtors) → ∀ i j fs, (cs.erase leaf).get i = some (j, fs) →
+      ∀ l ρ ϰ, fs.get l = some (ρ, ϰ) → ϰ.Wf
+  | .nil, _, _, _, h' => nomatch h'
+  | .cons _ fs' _, 0, _, _, h' => by
+    simp only [ResumedNestCtors.erase, ResumptionCtors.get, Option.some.injEq,
+      Prod.mk.injEq] at h'
+    obtain ⟨-, rfl⟩ := h'
+    exact ResumedNestFields.erase_get h hd fs'
+  | .cons _ _ cs, i + 1, j, fs, h' => ResumedNestCtors.erase_get h hd cs i j fs h'
+
+theorem ResumedNestFields.erase_get {leaf : Nat → Resumption}
+    (h : ∀ j, ∀ ks, leaf j ≠ .nested ks) (hd : ∀ j ks j', leaf j ≠ .data ks j') :
+    (fs : ResumedNestFields) → ∀ l ρ ϰ, (fs.erase leaf).get l = some (ρ, ϰ) → ϰ.Wf
+  | .nil, _, _, _, h' => nomatch h'
+  | .cons _ ϰ' _, 0, _, _, h' => by
+    simp only [ResumedNestFields.erase, ResumptionFields.get, Option.some.injEq,
+      Prod.mk.injEq] at h'
+    obtain ⟨-, rfl⟩ := h'
+    split
+    · exact .leaf nofun nofun
+    · exact ResumedNest.erase_wf h hd ϰ'
+  | .cons _ _ fs, l + 1, ρ, ϰ, h' => ResumedNestFields.erase_get h hd fs l ρ ϰ h'
 
 end
 
@@ -323,7 +472,7 @@ theorem ResumedNest.erase_eq_none {leaf : Nat → Resumption} (h : ∀ j, leaf j
     {ϰ : ResumedNest} → ϰ.erase leaf = .none → ϰ = .plain
   | .plain, _ => rfl
   | .direct j, he => absurd he (h j)
-  | .map _, he => nomatch he
+  | .map _, he | .data _ _, he | .self _, he => nomatch he
 
 theorem Resumption.ofArity_ne_none (e : Bool) (n : Nat) :
     Resumption.ofArity e (some n) ≠ .none := by
@@ -331,6 +480,10 @@ theorem Resumption.ofArity_ne_none (e : Bool) (n : Nat) :
 
 theorem Resumption.ofArity_ne_nested (e : Bool) (n : Nat) (ks : ResumptionCases) :
     Resumption.ofArity e (some n) ≠ .nested ks := by
+  cases e <;> exact nofun
+
+theorem Resumption.ofArity_ne_data (e : Bool) (n : Nat) (ks : ResumptionCtors) (j : Nat) :
+    Resumption.ofArity e (some n) ≠ .data ks j := by
   cases e <;> exact nofun
 
 theorem Resumption.factor_ofArity (e : Bool) (n : Nat) :
@@ -349,6 +502,11 @@ theorem ResumedNest.factor_erase {leaf : Nat → Resumption} (h : ∀ j, (leaf j
     simp only [ResumedNest.erase, Resumption.factor, ResumedNest.factor,
       ResumedNestCases.factor_erase h ds]
     cases ResumedNestCases.factor ds <;> rfl
+  | .data cs j => by
+    simp only [ResumedNest.erase, Resumption.factor, ResumedNest.factor,
+      ResumedNestCtors.factor_erase h j cs]
+    cases ResumedNestCtors.factor j cs <;> rfl
+  | .self _ => rfl
 
 theorem ResumedNestCases.factor_erase {leaf : Nat → Resumption} (h : ∀ j, (leaf j).factor = .one) :
     (ds : ResumedNestCases) → (ds.erase leaf).factor = ds.factor.map Grade.run
@@ -370,6 +528,37 @@ theorem ResumedNestCases.factor_erase {leaf : Nat → Resumption} (h : ∀ j, (l
     | some g =>
       simp only [Option.map_some]
       rw [hϰ, (Grade.run_op _ _).2.2.1]
+
+theorem ResumedNestCtors.factor_erase {leaf : Nat → Resumption} (h : ∀ j, (leaf j).factor = .one)
+    (j : Nat) : (cs : ResumedNestCtors) → (cs.erase leaf).factor j = (cs.factor j).map Grade.run
+  | .nil => rfl
+  | .cons j' fs cs => by
+    simp only [ResumedNestCtors.erase, ResumptionCtors.factor, ResumedNestCtors.factor,
+      ResumedNestCtors.factor_erase h j cs, ResumedNestFields.factor_erase h fs]
+    split
+    · cases ResumedNestCtors.factor j cs with
+      | none => rfl
+      | some g =>
+        simp only [Option.map_some]
+        rw [(Grade.run_op _ _).2.2.1]
+    · rfl
+
+theorem ResumedNestFields.factor_erase {leaf : Nat → Resumption}
+    (h : ∀ j, (leaf j).factor = .one) :
+    (fs : ResumedNestFields) → (fs.erase leaf).factor = fs.factor.run
+  | .nil => rfl
+  | .cons p ϰ fs => by
+    have hϰ : p.run * (if p.run = .zero then Resumption.none else ϰ.erase leaf).factor =
+        (p * ϰ.factor).run := by
+      rw [(Grade.run_op _ _).2.1]
+      split
+      · rename_i hp
+        rw [hp]
+        rfl
+      · rw [ResumedNest.factor_erase h ϰ]
+    simp only [ResumedNestFields.erase, ResumptionFields.factor, ResumedNestFields.factor,
+      ResumedNestFields.factor_erase h fs]
+    rw [hϰ, (Grade.run_op _ _).1]
 
 end
 

@@ -143,6 +143,20 @@ theorem InstanceArgs.nest_substLevels {k' : Nat} (mark : Name → Option α)
 
 end
 
+theorem Telescope.nestIn_substLevels {k' : Nat} (mark : Name → Option α)
+    (ls' : Fin k → Level k') :
+    {Γ : Scope} → {ν : Nesting α Γ} → {ps : List Parameter} → (Θ : Telescope k Γ ps) →
+      (Θ.substLevels ls').nestIn mark @ν = Θ.nestIn mark @ν
+  | _, _, [], .nil => rfl
+  | _, _, _ :: _, .cons _ _ A Θ => by
+    rw [Telescope.substLevels, Telescope.nestIn, Telescope.nestIn, Term.nest_substLevels mark ls' A,
+      Telescope.nestIn_substLevels mark ls' Θ]
+
+theorem Telescope.nestInAt_substLevels {k' : Nat} (mark : Name → Option α)
+    (ls' : Fin k → Level k') {Γ : Scope} (ν : Nesting α Γ) {ps : List Parameter}
+    (Θ : Telescope k Γ ps) : (Θ.substLevels ls').nestInAt mark @ν = Θ.nestInAt mark @ν :=
+  funext fun i => by rw [Telescope.nestInAt, Telescope.nestInAt, Telescope.nestIn_substLevels]
+
 theorem Destructors.Pos.nesting_substLevels {k' : Nat} (L : Fin k → Level k') {d : Name}
     {p q ς : Grading.Grade} {ps : List Parameter} :
     {Γ : Scope} → {nms : List Name} → {ds : Destructors k Γ nms} → {Ξ : Scope} →
@@ -552,5 +566,70 @@ theorem Term.instancesAt_instantiateTerms {Γ : Scope} {ν : Nest α} :
   | _ + 1, _, .cons _ _, _, h, he =>
     Term.instancesAt_instantiateTerms (Term.instancesAt_subst₀ _ h) he
   | 0, _, .cons _ _, _, _, he | _ + 1, _, .nil, _, _, he => nomatch he
+
+/-! ## Nestings of the Arguments of an Instance
+
+The arguments of an instance have one nesting per parameter, and have the nestings `λ̄` when each of
+them has the nesting of its parameter in `λ̄`.
+They are instances at the positions of the nestings `λ̄` exactly when each of them is one at the
+nesting of its parameter, and stay so when their arguments that vary are replaced, when only the
+uniform parameters have positions. -/
+
+theorem InstanceArgs.length_nest (mark : Name → Option α) {Γ : Scope} (ν : Nesting α Γ) :
+    {Δ : Scope} → (as : InstanceArgs k Γ Δ) → (as.nest mark @ν).length = Δ.length
+  | _, .nil => rfl
+  | _, .snoc as _ => congrArg (· + 1) (InstanceArgs.length_nest mark ν as)
+
+theorem InstanceArgs.nest_eq_of_toSubst (mark : Name → Option α) {Γ : Scope} {ν : Nesting α Γ} :
+    {Δ : Scope} → (as : InstanceArgs k Γ Δ) → (νs : List (Nest α)) → νs.length = Δ.length →
+      (∀ (e : Scope.Entry) (y : Var Δ e),
+        (as.toSubst y).nest mark (Nesting.liftN e.params.length @ν) = Nesting.ofArgs νs y) →
+      as.nest mark @ν = νs
+  | _, .nil, [], _, _ => rfl
+  | _, .snoc as _, n :: νs, hl, h => by
+    rw [InstanceArgs.nest]
+    exact List.cons_eq_cons.2 ⟨h _ .zero,
+      InstanceArgs.nest_eq_of_toSubst mark as νs (Nat.succ.inj hl) fun e y => h e (.succ y)⟩
+
+/-- Each argument of an instance is an instance at the positions of the nesting of its
+parameter. -/
+theorem InstanceArgs.instancesAt_toSubst {α : Type} {k : Nat} {Γ : Scope} :
+    {Δ : Scope} → (νs : List (Nest α)) → (as : InstanceArgs k Γ Δ) → as.InstancesAt νs →
+      ∀ (e : Scope.Entry) (x : Var Δ e), (as.toSubst x).InstancesAt (Nesting.ofArgs νs x)
+  | _, [], _, _, _, x => by cases x <;> trivial
+  | _, _ :: _, .nil, _, _, x => nomatch x
+  | _, _ :: νs, .snoc as _, h, _, x =>
+    match x with
+    | .zero => h.1
+    | .succ y => InstanceArgs.instancesAt_toSubst νs as h.2 _ y
+
+/-- Arguments whose arguments are instances at the positions of the nestings of their parameters
+are instances at these positions. -/
+theorem InstanceArgs.instancesAt_of_toSubst {α : Type} {k : Nat} {Γ : Scope} :
+    {Δ : Scope} → (νs : List (Nest α)) → (as : InstanceArgs k Γ Δ) →
+      (∀ (e : Scope.Entry) (x : Var Δ e), (as.toSubst x).InstancesAt (Nesting.ofArgs νs x)) →
+      as.InstancesAt νs
+  | _, [], _, _ => trivial
+  | _, _ :: _, .nil, _ => trivial
+  | _, _ :: νs, .snoc as _, h =>
+    ⟨h _ .zero, InstanceArgs.instancesAt_of_toSubst νs as fun e y => h e (.succ y)⟩
+
+/-- Arguments that are instances at the positions of their nestings stay so when their arguments
+that vary are replaced, when only the uniform parameters have positions. -/
+theorem InstanceArgs.instancesAt_withVarying {α : Type} {k : Nat} {Γ Δ : Scope} (n : Nat)
+    (νs : List (Nest α))
+    (h : ∀ (e : Scope.Entry) (x : Var (Δ.extend n) e), Nesting.ofArgs νs x ≠ .plain →
+      x.level < Δ.length)
+    {as : InstanceArgs k Γ (Δ.extend n)} (has : as.InstancesAt νs)
+    (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) :
+    ((as.uniform n).withVarying bs).InstancesAt νs := by
+  refine InstanceArgs.instancesAt_of_toSubst νs _ fun e x => ?_
+  rcases Nat.lt_or_ge x.level Δ.length with hl | hl
+  · rw [InstanceArgs.toSubst_withVarying_of_lt Δ.length (as.uniform n) (as.uniform n) bs
+      (as.varying n) (fun _ _ => rfl) (Nat.le_refl _) x hl, InstanceArgs.withVarying_split]
+    exact InstanceArgs.instancesAt_toSubst νs as has e x
+  · cases hc : Nesting.ofArgs νs x with
+    | plain => trivial
+    | _ => exact absurd (h e x fun e' => nomatch hc.symm.trans e') (Nat.not_lt.2 hl)
 
 end Sic.Core

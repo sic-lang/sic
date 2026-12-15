@@ -62,7 +62,8 @@ theorem EvalResume.reach {Ω : Name → Multiplicity} {H H' : Heap} {n : Nat} {E
     (hF : ∀ b, H.length ≤ b → F b = .zero) :
     ∃ g' U, Heap.Annotation.Extends H g g' ∧ g'.Valid Ω H' ∧ Heap.ValueReach H' g' v U ∧
       (∀ b, b < H.length → Φ b = .zero → U_w b = .zero → U b = .zero) ∧
-      ((o ≠ .none → (∀ ks, o ≠ .nested ks) → ψ.constant.getD .omega = .one) →
+      ((o ≠ .none → (∀ ks, o ≠ .nested ks) → (∀ ks j, o ≠ .data ks j) →
+          ψ.constant.getD .omega = .one) →
         (∀ (x : Fin n) (c b : Nat), E[(x : Nat)]? = some c → π * ν x ≠ .zero → φ x = .one →
           Heap.Claims H g c b → False) →
         (∀ b, Heap.Claims H g w b → F b + Φ b + U_w b ≠ .omega) →
@@ -84,7 +85,7 @@ theorem EvalResume.reach {Ω : Name → Multiplicity} {H H' : Heap} {n : Nat} {E
     refine ⟨g, U_w, hgr, hg, hw, fun _ _ _ h => h, fun _ _ hB b hb => ?_⟩
     exact (by decide : ∀ f p u : Multiplicity, f + p + u ≠ .omega → f + u ≠ .omega) _ _ _
       (hB b hb)
-  | done ho' hn hlw hπw hϱw =>
+  | done ho' hn hdo hlw hπw hϱw =>
     rename_i π₁ ϱ₁
     obtain ⟨Xs, hXs, rfl, -⟩ := hw.ctor_inv hlw
     obtain _ | ⟨hx, hXs⟩ := hXs
@@ -94,7 +95,7 @@ theorem EvalResume.reach {Ω : Name → Multiplicity} {H H' : Heap} {n : Nat} {E
     · have hw0 : Demand.unit w b + (π₁.references * U_x b + .zero) = .zero := hw0
       exact (by decide : ∀ uw π x : Multiplicity, π ≠ .zero →
         uw + (π.references * x + .zero) = .zero → x = .zero) _ _ _ hπw hw0
-    · rw [hψ1 ho' hn] at hϱw
+    · rw [hψ1 ho' hn hdo] at hϱw
       have hϱ1 : ϱ₁ = .one := Multiplicity.eq_one_of_one_le _ hϱw
       have h : F b + Φ b + (Demand.unit w b + (π₁.references * U_x b + .zero)) ≠ .omega :=
         hB b (.ctor hlw (k := 0) rfl rfl hπw (by rw [hϱ1]; rfl) hb)
@@ -1611,9 +1612,9 @@ theorem EvalObs.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
         rcases hvN with ⟨-, rfl⟩ | ⟨-, rfl⟩
         · exact (Multiplicity.mul_eq_one _ _ ho).2
         · rfl
-      refine hB (fun hk hn => ?_) (fun x cx b' hcx hfx hφx hcl => ?_)
+      refine hB (fun hk hn hdk => ?_) (fun x cx b' hcx hfx hφx hcl => ?_)
         (fun b' hb' => hB_N hvk b' hb') b hb
-      · obtain ⟨χ, hψχ⟩ := hψc hk hn
+      · obtain ⟨χ, hψχ⟩ := hψc hk hn hdk
         rw [hψχ, ResultOwnership.value_const] at hu'
         cases hu'
         rw [hψχ]
@@ -1627,7 +1628,7 @@ theorem EvalObs.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
     obtain ⟨U₁, U₂, hE₁, hU₂, rfl⟩ := ha.resumed_inv hlook
     obtain ⟨hown, hPs, hwf, hν⟩ := hg.2 _ _ _ _ _ _ hlook
     have hf : (Resumption.nested ks).factor ≤ k.factor ∧ k.Wf := match hwf with
-      | .leaf hn => (hn _ rfl).elim
+      | .leaf hn _ => (hn _ rfl).elim
       | .nested hf hwf => ⟨hf _ _ _ hk, hwf _ _ _ hk⟩
     obtain ⟨g₂, U_w, hg₁₂, hg₂, hUw, hA, hB⟩ := EvalObs.reach hΩ hP ho hς hu hos hol hg hU₂ hbs
       (F := F +ᶜ U₁)
@@ -1652,7 +1653,7 @@ theorem EvalObs.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
     · obtain ⟨hd, hw0⟩ := (by decide : ∀ u d x p : Multiplicity, (u + (d + x)) + p = .zero →
         d = .zero ∧ x + p = .zero) _ _ _ _ h0
       exact hA' b (Nat.lt_of_lt_of_le hb hH₁₂.length_le) hd (hA b hb hw0)
-    · refine hB' (fun _ _ => rfl) (fun x c b' hc hfx hφx hcl => ?_) (fun b' hb' => hB ho' b' hb')
+    · refine hB' (fun _ _ _ => rfl) (fun x c b' hc hfx hφx hcl => ?_) (fun b' hb' => hB ho' b' hb')
         b hb
       have hf0 := Multiplicity.left_ne_zero_of_mul _ _ hfx
       have hcl₀ := hcl.of_extends hH₁₂ hg₁₂ (.inr (hE₁.get x hc))

@@ -369,7 +369,8 @@ theorem DestructorBranches.erase_ownership {sig : Signature} {S : Set Grade} [De
             (Scope.length_extend_extend (Γ.extend nv) b c ▸
               v.erase sig S (((hΓ.extend nv).extend b).extend c)).rename
                 ((TargetRen.drop Γ nv).lift (b + c)))) ∧
-      ((ks.drop i).headD .none ≠ .none → (∀ ks', (ks.drop i).headD .none ≠ .nested ks') → ∃ χ,
+      ((ks.drop i).headD .none ≠ .none → (∀ ks', (ks.drop i).headD .none ≠ .nested ks') →
+        (∀ ks' j, (ks.drop i).headD .none ≠ .data ks' j) → ∃ χ,
         ((((pss.drop i).headD ([], ResultOwnership.noArguments)).2.2.1.toArity c).map
           Grade.run) = ⟨some χ, fun _ => none⟩)) →
     TargetCorecBranches.Ownership Ω φ' (vs.erase sig S hΓ ps ks pss)
@@ -665,21 +666,26 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
     refine .corec hos (DestructorBranches.erase_ownership hΓ φ' vs _ _ _ fun i hi => ?_)
     obtain ⟨j, T', d, ps'', S', p, q, ς, ps₁, Ξ, Θ, B, ψ, g, hc, hSj, ⟨hpos⟩, hg, hpg, hargs⟩ :=
       hd.corecCase h hqp hSs hgl hgs hi
-    obtain ⟨maps, hrn⟩ := hd.resumedNestCase h hqp hc hpos
+    obtain ⟨sig', hrn⟩ := hd.resumedNestCase h hqp hc hpos
     have hT' := (TypeDeclaration.mem_casesFrom (List.mem_of_getElem? hc)).1
     refine ⟨decl.varyingParams.length, ps''.length, ps₁.length, g, p, hg, hpg, ?_⟩
     rw [List.headD_drop_map hargs, List.headD_drop_map hrn]
     simp only [hSj]
-    have hX := Term.resumedNest_plain_isPlain (maps := maps) (names := decl.names) B
-    generalize hXd : B.resumedNest maps decl.names ResumedNesting.plain = X at hX ⊢
-    refine ⟨?_, fun hk hn => ?_⟩
+    have hX := Term.resumedNest_plain_isPlain (names := decl.names)
+      (Signature.resumedMaps_isPlain sig') B
+    generalize hXd : B.resumedNest (Signature.resumedMaps sig') decl.names
+      ResumedNesting.plain = X at hX ⊢
+    refine ⟨?_, fun hk hn hdk => ?_⟩
     rotate_left
     · cases X with
       | plain => exact absurd rfl hk
       | map _ => exact absurd rfl (hn _)
+      | data _ _ => exact absurd rfl (hdk _ _)
+      | self _ => exact absurd hXd (Term.resumedNest_plain_ne_self
+          (Signature.resumedMaps_ne_self sig') B)
       | direct j' =>
         obtain ⟨χ, hχ⟩ := hs.recursiveResult h.1 _ hT' hpos
-          (Term.blockName_of_resumedNest_direct hXd)
+          (Term.blockName_of_resumedNest_direct (Signature.resumedMaps_ne_direct sig') hXd)
         refine ⟨χ.run, ?_⟩
         rw [ResultOwnership.toArity_self, hχ]
         rfl
