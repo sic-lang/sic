@@ -803,7 +803,8 @@ abbrev Reading.Fields (α I : Type) : Type :=
 
 /-- The clause of a reading for a field whose type has no position, for the property `tr` of the
 fields and the sorts `ok` of the reading: its types are equal types of a sort that a sort of the
-reading bounds, and the fields after it are read at equal terms of them. -/
+reading bounds, which compute only to types of sorts of the quality `type` when run time uses the
+field, and the fields after it are read at equal terms of them. -/
 def Reading.PlainField (sig : Signature) (ι : Interpretation) {α I : Type}
     (tr : Reading.Fields α I) (ok : I → Universe 0 → Prop) : Prop :=
   ∀ {i : I} {κ κ₁ : Universe 0}, ok i κ → ∀ {m₁ m₂ : Name → Option α} {Γ : Scope}
@@ -811,6 +812,8 @@ def Reading.PlainField (sig : Signature) (ι : Interpretation) {α I : Type}
     {Θ : Telescope 0 (.var :: Γ) ps} {ν₁ ν₂ : Nesting α Γ} {θ₁ θ₂ : Subst 0 [] Γ},
     A.nest m₁ @ν₁ = .plain → A.nest m₂ @ν₂ = .plain → κ₁ ≼ κ →
     ValidEqTerm₀ sig ι (A.subst θ₁) (A.subst θ₂) (.sort κ₁) →
+    (p.usage ∉ Mode.oneOne.erased →
+      (A.subst θ₁).ComputesToType sig ι ∧ (A.subst θ₂).ComputesToType sig ι) →
     (∀ a₁ a₂, ValidEqTerm₀ sig ι a₁ a₂ (A.subst θ₁) →
       tr i m₁ m₂ (Nesting.lift (e := .var) @ν₁) (Nesting.lift (e := .var) @ν₂) Θ
         (Subst.snoc (e := .var) θ₁ a₁) (Subst.snoc (e := .var) θ₂ a₂)) →
@@ -1441,7 +1444,9 @@ theorem WfFields.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) (i : 
     rw [Telescope.rename]
     refine R.plain_field hok ((Term.nest_substLevels _ _ _).trans (hplain m₁ ν₁ hν₀))
       ((Term.nest_substLevels _ _ _).trans (hplain m₂ ν₂ hν₂))
-      (Universe.substLevels_bounded _ hκ) (hA₁ ▸ hA₂ ▸ hAv) fun t₁ t₂ ht => ?_
+      (Universe.substLevels_bounded _ hκ) (hA₁ ▸ hA₂ ▸ hAv)
+      (fun hu => (hA₁ ▸ hA₂ ▸ hAv).computesToType (Quality.eq_type_of_not_erased hp hu))
+      fun t₁ t₂ ht => ?_
     change ValidEqTerm₀ sig ι t₁ t₂ (((A.rename β).atLevels ρ).subst θ₁') at ht
     rw [hA₁, A.atLevels_rename_subst ρ @β] at ht
     exact hΘ_ih hent hread fresh hu ρ m₁ m₂ ha hblock (β := Ren.lift @β)
@@ -1502,7 +1507,9 @@ theorem WfFields.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) (i : 
       obtain ⟨hA₁, hA₂⟩ := hNS.term_eq hAav
       exact R.plain_field hok (e₁.trans (Nest.eq_plain_of_isPlain hpl))
         (e₂.trans (Nest.eq_plain_of_isPlain (hpl₂.trans hpl)))
-        (Universe.substLevels_bounded _ hκ) (hA₁ ▸ hA₂ ▸ hAv) fun t₁ t₂ _ => hrest t₁ t₂
+        (Universe.substLevels_bounded _ hκ) (hA₁ ▸ hA₂ ▸ hAv)
+        (fun hu => (hA₁ ▸ hA₂ ▸ hAv).computesToType (Quality.eq_type_of_not_erased hp hu))
+        fun t₁ t₂ _ => hrest t₁ t₂
     | false =>
       refine R.nested_field (e₁.trans (Term.nest_substLevels _ _ _).symm)
         (e₂.trans (Term.nest_substLevels _ _ _).symm)

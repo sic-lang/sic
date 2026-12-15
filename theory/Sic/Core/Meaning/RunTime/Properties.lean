@@ -458,7 +458,7 @@ theorem RunUnivRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {
     | prop => exact fun _ _ _ => .rfl
     | data _ _ _ hv => cases hv
     | codata _ _ _ hv => cases hv
-  | .data h _ hl hv _ _ _ hE hv₀ _ hS _ hb hm, _, h' => by
+  | .data h _ hl hv _ _ _ hE hv₀ _ hS _ hb hm _, _, h' => by
     cases h' with
     | univ => cases hv
     | prop => cases hv
@@ -677,7 +677,7 @@ theorem RunNestRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {
         obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hA'
         exact nomatch hκ.symm.trans hκ'
       | codataProp => exact fun _ _ _ => .rfl
-  | .data h _ hl hA _ hκ _ E hE hA₀ S hS _ hb hm, _, _, h', hτ => by
+  | .data h _ hl hA _ hκ _ E hE hA₀ S hS _ hb hm _, _, _, h', hτ => by
     cases hτ with
     | inst hνs =>
       subst hA

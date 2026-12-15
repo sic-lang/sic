@@ -432,7 +432,7 @@ def posReading (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 0 [])
   tr P m₁ m₂ _ _ ν₁ ν₂ Θ θ₁ θ₂ := NestTelPos sig ι E P m₁ m₂ @ν₁ @ν₂ Θ @θ₁ @θ₂
   tr_nil := .nil
   plain_field := by
-    intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h₁ h₂ _ _ hΘ
+    intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h₁ h₂ _ _ _ hΘ
     exact .cons h₁ h₂ hΘ
   nested_field := fun h₁ h₂ _ _ hA _ hΘ => .nested h₁ (h₁ ▸ h₂ ▸ hA) hΘ
   recursive_field := fun h₁ h₂ hP hΘ => .recursive h₁ h₂ hP hΘ

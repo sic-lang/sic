@@ -75,7 +75,7 @@ theorem RunUnivRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n
     {R : RunRel} : RunUnivRel sig ι P n (fun m _ => levelRel sig ι m) v R → R.Monotone
   | .univ _ _ => fun _ {_ _} _ => trivial
   | .prop _ _ => fun _ {_ _} _ => trivial
-  | .data (decl := decl) _ hqp hl _ _ _ E hE _ S hS hr _ hm => fun hH {_ _} h => by
+  | .data (decl := decl) _ hqp hl _ _ _ E hE _ S hS hr _ hm _ => fun hH {_ _} h => by
     have hstep : ∀ (K : Heap → Heap → Prop), (∀ {H H' : Heap}, K H H' → H.Extends H') →
         (∀ H, K H H) → ∀ (X Y : RunBlockFamily), X.Respects E → Y.Respects E →
           (∀ D B, E D B B → ∀ H H', K H H' → ∀ t a, X D B (H, t, a) → Y D B (H', t, a)) →
@@ -212,7 +212,7 @@ theorem RunNestRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n
       | data h' _ _ hA' | dataProp h' _ _ hA' =>
         subst hA
         exact (hd.inst_data_codata h' h hA'.symm).elim
-  | .data h hqp hl hA _ hκ _ E hE _ S hS _ hb _, _, _, h', hτ => by
+  | .data h hqp hl hA _ hκ _ E hE _ S hS _ hb _ _, _, _, h', hτ => by
     cases hτ with
     | inst hνs =>
       subst hA

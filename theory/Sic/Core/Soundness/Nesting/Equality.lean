@@ -658,7 +658,7 @@ def nestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (n :
   tr := NestTelReads sig ι n
   tr_nil := fun _ _ _ _ => ⟨FieldsRel.nil, .nil, .nil⟩
   plain_field := by
-    intro s κ κ₁ ⟨hn, hs⟩ m₁ m₂ Γ ps q p A Θ ν₁ ν₂ θ₁ θ₂ h₁ h₂ hκ hA hΘ hm₁ hm₂ hι₁ hι₂
+    intro s κ κ₁ ⟨hn, hs⟩ m₁ m₂ Γ ps q p A Θ ν₁ ν₂ θ₁ θ₂ h₁ h₂ hκ hA _ hΘ hm₁ hm₂ hι₁ hι₂
     subst hs
     obtain ⟨w₁, w₂, F, hc₁, hc₂, hF₁, hF₂, hFv⟩ :=
       hA.fieldRel hκ.1 (Nat.le_trans (hκ.2 Fin.elim0) hn)

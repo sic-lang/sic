@@ -110,7 +110,7 @@ theorem RunUnivRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : P
     RunUnivRel sig ι P n (fun m _ => levelRel sig ι m) v R → R.LevelInvariant
   | .univ _ _ => fun _ _ => trivial
   | .prop _ _ => fun _ _ => trivial
-  | .data (decl := decl) _ hqp hl _ _ _ E hE _ S hS _ _ hm => fun h ht => by
+  | .data (decl := decl) _ hqp hl _ _ _ E hE _ S hS _ _ hm _ => fun h ht => by
     let X : RunBlockFamily := fun D A x => ∀ w', Term.LevelEquiv x.2.1 w' →
       DataType.runBlockRel sig hqp.inst decl.dataTypes E S D A x.1 w' x.2.2
     have hX : X.Respects E := fun D A A' hA x => forall_congr' fun w' => imp_congr_right fun _ =>
@@ -268,7 +268,7 @@ theorem RunNestRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : P
       | data hD' _ _ hA' | dataProp hD' _ _ hA' =>
         subst hA
         exact (hd.inst_data_codata hD' hD hA'.symm).elim
-  | .data hD hqp hl hA _ hκ _ E hE _ S hS _ hb _, _, _, h', hτ, hinv => by
+  | .data hD hqp hl hA _ hκ _ E hE _ S hS _ hb _ _, _, _, h', hτ, hinv => by
     cases hτ with
     | inst hνs =>
       cases hinv
