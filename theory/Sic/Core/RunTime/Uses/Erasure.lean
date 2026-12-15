@@ -475,7 +475,7 @@ theorem Usage.erase_usage {sig : Signature} (hd : sig.Distinct) (hord : sig.Lift
     rw [GradeVector.run_commutes.run_add]
     exact .obs (Usage.erase_usage hd hord hΓ hm ht) (UsageArgs.erase_usage hd hord hΓ hm hbs)
   | .corec (D := D) (decl := decl) (qs := qs) (ps := ps) (r := r) (Ss := Ss) (gs := vs)
-      (δ := δ) (δs := δs) h hqp hh hS _ hss hgl _ hSs hgs hgu hδ hδr _ => by
+      (δ := δ) (δs := δs) h hqp hh hS _ hss hgl _ hSs hgs hgu hδ hδr _ _ => by
     simp only [Term.erase, hd.position h hh, Option.bind_some, hS, Option.elim]
     rw [GradeVector.run_commutes.run_add]
     refine .corec (UsageArgs.erase_usage_mul hd hord hΓ hm rfl hss)

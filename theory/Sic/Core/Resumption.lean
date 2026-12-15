@@ -258,6 +258,22 @@ def ResumedNest.isPlain : ResumedNest → Bool
 
 mutual
 
+/-- The resumed nesting goes through a map of a data type. -/
+def ResumedNest.hasData : ResumedNest → Bool
+  | .plain | .direct _ => false
+  | .map ds => ResumedNestCases.hasData ds
+  | .data _ _ | .self _ => true
+
+/-- The resumed nesting of the result of a case goes through a map of a data type. -/
+def ResumedNestCases.hasData : ResumedNestCases → Bool
+  | .nil => false
+  | .other ds => ResumedNestCases.hasData ds
+  | .cons _ ϰ ds => ϰ.hasData || ResumedNestCases.hasData ds
+
+end
+
+mutual
+
 /-- `factor(ϰ)`: the factor of a resumed nesting, the grade by which the resumption of a value of
 its type multiplies the uses of the corecursor that it resumes: `00ᵖ` without position, `11ᵖ` at a
 position, and at a map the meet over the destructors of the type of their grades times the factors
@@ -306,6 +322,22 @@ def ResumedNestCases.get : ResumedNestCases → Nat → Option (Grade × Resumed
   | .other ds, i + 1 => ds.get i
   | .cons p ϰ _, 0 => some (p, ϰ)
   | .cons _ _ ds, i + 1 => ds.get i
+
+/-- The resumed nesting of the result of each case of a map that goes through no map of a data
+type goes through none either. -/
+theorem ResumedNestCases.hasData_get : {ds : ResumedNestCases} → ds.hasData = false →
+    ∀ {i : Nat} {p : Grade} {ϰ : ResumedNest}, ds.get i = some (p, ϰ) → ϰ.hasData = false
+  | .nil, _, _, _, _, h' => nomatch h'
+  | .other _, _, 0, _, _, h' => nomatch h'
+  | .other ds, h, i + 1, _, _, h' => ResumedNestCases.hasData_get (ds := ds) h h'
+  | .cons _ ϰ' _, h, 0, _, _, h' => by
+    simp only [ResumedNestCases.get, Option.some.injEq, Prod.mk.injEq] at h'
+    obtain ⟨-, rfl⟩ := h'
+    simp only [ResumedNestCases.hasData, Bool.or_eq_false_iff] at h
+    exact h.1
+  | .cons _ _ ds, h, i + 1, _, _, h' => by
+    simp only [ResumedNestCases.hasData, Bool.or_eq_false_iff] at h
+    exact ResumedNestCases.hasData_get (ds := ds) h.2 h'
 
 /-- The resumed nestings of the variables of the scope `Γ`. -/
 abbrev ResumedNesting (Γ : Scope) : Type := ∀ {e : Scope.Entry}, Var Γ e → ResumedNest
