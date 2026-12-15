@@ -230,8 +230,8 @@ theorem fundamentalIn : FundamentalIn := by
     intro sig k Γ ps ψ ctx X Θ A ts hX hts hts_ih ι P sigM hΓ γ hw hvM hι hsuf hP hU
     exact nomatch hΓ _ X.mem
   case hasType_const =>
-    intro sig k Γ ctx f j k' g m p A κ qs ls ps hctx h hqp hl hctx_ih ι P sigM hΓ γ hw hvM hι hsuf hP
-      hU
+    intro sig k Γ ctx f j k' g m p A κ qs ls ps hctx h hqp hl hctx_ih ι P sigM hΓ γ hw hvM hι hsuf
+      hP hU
     exact fun ρ => by
       have hdT := (presuppositions.wfCtx hctx).distinct
       obtain ⟨-, hm⟩ := Usage.inv_const hdT h hU rfl
