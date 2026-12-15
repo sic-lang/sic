@@ -36,47 +36,6 @@ variable {sig : Signature}
 A type that holds no type of the block has the same nesting whatever the marks of the types of the
 block. -/
 
-/-- Each argument of an instance is an instance at the positions of the nesting of its
-parameter. -/
-theorem InstanceArgs.instancesAt_toSubst {α : Type} {k : Nat} {Γ : Scope} :
-    {Δ : Scope} → (νs : List (Nest α)) → (as : InstanceArgs k Γ Δ) → as.InstancesAt νs →
-      ∀ (e : Scope.Entry) (x : Var Δ e), (as.toSubst x).InstancesAt (Nesting.ofArgs νs x)
-  | _, [], _, _, _, x => by cases x <;> trivial
-  | _, _ :: _, .nil, _, _, x => nomatch x
-  | _, _ :: νs, .snoc as _, h, _, x =>
-    match x with
-    | .zero => h.1
-    | .succ y => InstanceArgs.instancesAt_toSubst νs as h.2 _ y
-
-/-- Arguments whose arguments are instances at the positions of the nestings of their parameters
-are instances at these positions. -/
-theorem InstanceArgs.instancesAt_of_toSubst {α : Type} {k : Nat} {Γ : Scope} :
-    {Δ : Scope} → (νs : List (Nest α)) → (as : InstanceArgs k Γ Δ) →
-      (∀ (e : Scope.Entry) (x : Var Δ e), (as.toSubst x).InstancesAt (Nesting.ofArgs νs x)) →
-      as.InstancesAt νs
-  | _, [], _, _ => trivial
-  | _, _ :: _, .nil, _ => trivial
-  | _, _ :: νs, .snoc as _, h =>
-    ⟨h _ .zero, InstanceArgs.instancesAt_of_toSubst νs as fun e y => h e (.succ y)⟩
-
-/-- Arguments that are instances at the positions of their nestings stay so when their arguments
-that vary are replaced, when only the uniform parameters have positions. -/
-theorem InstanceArgs.instancesAt_withVarying {α : Type} {k : Nat} {Γ Δ : Scope} (n : Nat)
-    (νs : List (Nest α))
-    (h : ∀ (e : Scope.Entry) (x : Var (Δ.extend n) e), Nesting.ofArgs νs x ≠ .plain →
-      x.level < Δ.length)
-    {as : InstanceArgs k Γ (Δ.extend n)} (has : as.InstancesAt νs)
-    (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) :
-    ((as.uniform n).withVarying bs).InstancesAt νs := by
-  refine InstanceArgs.instancesAt_of_toSubst νs _ fun e x => ?_
-  rcases Nat.lt_or_ge x.level Δ.length with hl | hl
-  · rw [InstanceArgs.toSubst_withVarying_of_lt Δ.length (as.uniform n) (as.uniform n) bs
-      (as.varying n) (fun _ _ => rfl) (Nat.le_refl _) x hl, InstanceArgs.withVarying_split]
-    exact InstanceArgs.instancesAt_toSubst νs as has e x
-  · cases hc : Nesting.ofArgs νs x with
-    | plain => trivial
-    | _ => exact absurd (h e x fun e' => nomatch hc.symm.trans e') (Nat.not_lt.2 hl)
-
 /-- An instance of a type of the block at values of the levels and at closed arguments is the
 instance at these values and at these arguments. -/
 theorem TypeDeclaration.blockInstance_atLevels_toSubst (decl : TypeDeclaration)
