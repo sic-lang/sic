@@ -78,9 +78,9 @@ def RunNestTelReads (sig : Signature) (ι : Interpretation) (𝒫 : Program) (n 
       ∀ H ts bs, S H ts bs →
         (Θ.subst θ₁).UsedTypes sig ι ts ∧ (Θ.subst θ₂).UsedTypes sig ι ts
 
-/-- The graph of the nestings of run time at the level `n` reads two closed instances of the types of
-a block at the positions `Y₁` and `Y₂`, for the program `𝒫`, at which they compute only to types of
-sorts of the quality `type`, as the instances of a block in a universe of types do. -/
+/-- The graph of the nestings of run time at the level `n` reads two closed instances of the types
+of a block at the positions `Y₁` and `Y₂`, for the program `𝒫`, at which they compute only to types
+of sorts of the quality `type`, as the instances of a block in a universe of types do. -/
 def RunNestBlockReads (sig : Signature) (ι : Interpretation) (𝒫 : Program) (n : Nat)
     (Y₁ Y₂ : RunNestLeaf) (B₁ B₂ : Term 0 []) : Prop :=
   RunNestReads sig ι 𝒫 n (.direct Y₁) (.direct Y₂) B₁ B₂ ∧ B₁.ComputesToType sig ι ∧
@@ -904,8 +904,8 @@ def runNestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (
           (fun X₁ X₂ _ _ hX D b c hbc x => DataType.runBlockStep_congr
             (fun T' hT' e c' hc' H ts as => by
               subst e
-              rw [(TypeDeclaration.runNestFieldsRelAt_across hd hT.1 hqp hl hκ hν₁ hν₂ hfin hinv hleaf
-                hX hT' hc' hbc).2.2]) x)
+              rw [(TypeDeclaration.runNestFieldsRelAt_across hd hT.1 hqp hl hκ hν₁ hν₂ hfin hinv
+                hleaf hX hT' hc' hbc).2.2]) x)
           hRA x
         refine ⟨_, .data hT hqp hl rfl hadm hκ hn _ hE₁ hA₁ _ hS₁ hr₁ hb₁ hm₁ hq₁, ?_⟩
         have h₂ := RunNestRel.data (P := 𝒫) (n := n) (below := fun m _ => levelRel sig ι m)
