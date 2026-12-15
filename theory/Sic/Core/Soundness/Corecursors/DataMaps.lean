@@ -90,19 +90,6 @@ theorem InstanceArgs.uniform_positionsIn_withVarying {k : Nat} (names : List Nam
   rw [InstanceArgs.uniform_positionsIn, InstanceArgs.uniform_positionsIn,
     InstanceArgs.uniform_withVarying]
 
-/-- A variable of a scope is a variable of the scope extended by new variables, at the same level,
-whose nesting at the arguments of an instance skips the nestings of the new variables. -/
-theorem Var.exists_extend {α : Type} {e : Scope.Entry} :
-    (n : Nat) → {Γ : Scope} → (x₀ : Var Γ e) → (νs : List (Nest α)) →
-      ∃ x : Var (Γ.extend n) e, x.level = x₀.level ∧
-        Nesting.ofArgs νs x = Nesting.ofArgs (νs.drop n) x₀
-  | 0, _, x₀, _ => ⟨x₀, rfl, rfl⟩
-  | n + 1, _, x₀, νs => by
-    obtain ⟨x, hx, hν⟩ := Var.exists_extend n (Var.succ (e' := .var) x₀) νs
-    refine ⟨x, hx, hν.trans ?_⟩
-    rw [List.drop_add_one_eq_tail_drop]
-    cases νs.drop n <;> cases x₀ <;> rfl
-
 /-- The arguments that vary of the arguments with the types of their positions are the arguments
 that vary, when only the uniform parameters have positions. -/
 theorem InstanceArgs.varying_positionsIn {k : Nat} (names : List Name) (κ : Universe k)
