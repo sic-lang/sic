@@ -326,7 +326,7 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
           (fun D => (decl.blockInstance I D (.identity decl.scope)).atLevels ρ) decl.varying
           a₁.toSubst a₁.toSubst D A₁ A₂)
         (X.leaf sig ι) := by
-      intro hpre' χ D₃ A A' x H₄ b' c ψ' hH₄ ⟨hD₃, hPA⟩ hAA hx hrx hψ'
+      intro hpre' χ D₃ A A₂ A' x H₄ b' c ψ' hH₄ ⟨hD₃, hPA⟩ hAA hx hrx hψ'
       obtain ⟨T₃, hT₃, rfl⟩ := TypeDeclaration.mem_names_of_codataTypes hT hD₃
       obtain ⟨j₃, hj₃⟩ := List.mem_iff_getElem?.1 hT₃
       obtain ⟨ps₃, S₃, hS₃⟩ := hSs j₃ T₃ hj₃
@@ -712,7 +712,7 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
           (ψ.constant.getD .unrestrictedUnrestricted) ((decl.sort I).substLevels L).quality D₃
           (Level.equivalence.refl ((decl.sort I).substLevels L).level)
           (States.LevelEquiv.refl (Ss.subst σ)) hBL
-        obtain ⟨v, H₄, hres, -, hQ⟩ := hleaf hpre' _ D₃ _ _ _ H₃ w₀ (ψ.map Grade.run)
+        obtain ⟨v, H₄, hres, -, hQ⟩ := hleaf hpre' _ D₃ _ _ _ _ H₃ w₀ (ψ.map Grade.run)
           (hH₂.trans (hH₂'.trans hH₃))
           ⟨Term.blockName_mem hbn, hrec D₃ ((Destructors.nestAt_eq_direct _ _).2 hr₃)⟩ hBL.symm
           (hb.levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _) hPB)

@@ -438,12 +438,12 @@ theorem Term.Resumed.runObservation (hd : sig.Distinct)
 
 variable (sig ι P names r qs ls ps κ Ss gs m E₀ Ps leaf) in
 /-- The resumption `leaf` of a position that holds an instance `A` of the type `D` of the block,
-which `Pos` relates to itself, evaluates the value of a term `x` of the type of the position, in a
-heap that extends `H₀`, into a value that `Q D A` relates, in each heap that extends the one of
-the evaluation, to the terms that compute as the resumption of `x`. -/
+which `Pos` relates to an instance, evaluates the value of a term `x` of the type of the position,
+in a heap that extends `H₀`, into a value that `Q D A` relates, in each heap that extends the one
+of the evaluation, to the terms that compute as the resumption of `x`. -/
 def RunResumedLeaf (H₀ : Heap) (Pos : IndexRel (Term 0 [])) (Q : Name → RunNestLeaf) : Prop :=
-  ∀ (χ : Grade) (D : Name) (A A' x : Term 0 []) (H : Heap) (b : Nat) {c : Nat}
-    (ψ : ResultOwnership Multiplicity c), H₀.Extends H → Pos D A A → Term.LevelEquiv A A' →
+  ∀ (χ : Grade) (D : Name) (A A₂ A' x : Term 0 []) (H : Heap) (b : Nat) {c : Nat}
+    (ψ : ResultOwnership Multiplicity c), H₀.Extends H → Pos D A A₂ → Term.LevelEquiv A A' →
     ValidTerm₀ sig ι x (Term.positionAt names κ r χ Ss D A) →
     RunsAs sig ι P H x b (Term.positionAt names κ r χ Ss D A) →
     ψ.constant.getD .omega ≤ χ.run →
@@ -458,7 +458,8 @@ mutual
 `ν`, which the resumed nesting `ϰ` agrees with and holds no map of a data type, evaluates the value
 of `t` into a value that the relation of run time `R` of `A` at `ν` relates, in each heap that
 extends the one of the evaluation, to the terms that compute as `w`, given that each position,
-which `Pos` relates to itself, does by the relation `Q` that `ν` gives it. -/
+which `Pos` relates to an instance, does by the relation `Q` that `ν` gives it.
+The positions of `A` are those that `Pos` relates to the positions of a type `A₂`. -/
 theorem RunNestRel.resumed (hd : sig.Distinct)
     (hpropd : ∀ {E : Name} {decl' : TypeDeclaration}
       {T'' : CodataType decl'.sorts decl'.grades decl'.levels decl'.scope},
@@ -471,7 +472,8 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
     {H₀ : Heap} (hleaf : RunResumedLeaf sig ι P names r qs ls ps κ Ss gs m E₀ Ps leaf H₀ Pos Q)
     {n : Nat} {τ : Nest RunNestLeaf} {A : Term 0 []} {R : RunRel} :
     RunNestRel sig ι P n (fun m _ => levelRel sig ι m) τ A R →
-    ∀ {ν : Nest Name}, Nest.Rel (fun D Y => Y = Q D) ν τ → NestPos sig ι Pos ν ν A A →
+    ∀ {ν : Nest Name}, Nest.Rel (fun D Y => Y = Q D) ν τ → ∀ {A₂ : Term 0 []},
+      NestPos sig ι Pos ν ν A A₂ →
     ∀ {χ : Grade} {ϰ : ResumedNest} {A' t w : Term 0 []}, Term.LevelEquiv A A' →
       ResumedNest.Agrees sig names ϰ ν A' → ϰ.hasData = false →
       Term.Resumed (sig.interpret ι) names r qs ls ps κ χ Ss gs ν A' t w →
@@ -481,14 +483,14 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
       ∃ v H', EvalResume H m E₀ Ps (ϰ.erase leaf) ψ' b v H' ∧ H.Extends H' ∧
         ∀ H'', H'.Extends H'' → ∀ y, (∀ z, Computesι sig ι y z ↔ Computesι sig ι w z) →
           R H'' y v
-  | .plain hA hR, _, hν, _, _, _, _, _, _, _, hag, _, hr, _, H, b, _, hrun, _, _, _ => by
+  | .plain hA hR, _, hν, _, _, _, _, _, _, _, _, hag, _, hr, _, H, b, _, hrun, _, _, _ => by
     cases hν
     cases hag
     cases hr
     simp only [Term.positionsIn] at hrun
     exact ⟨b, H, .none, List.prefix_refl _, fun H'' hH'' y hy =>
       hR.of_runsAs hd hA ((RunsAs.congr_computes hy).2 (hrun.mono hd hH''))⟩
-  | .direct (Y := Y), _, hν, hP, χ, _, A', t, _, hAA, hag, _, hr, ht, H, b, hH, hrun, _, ψ',
+  | .direct (Y := Y), _, hν, _, hP, χ, _, A', t, _, hAA, hag, _, hr, ht, H, b, hH, hrun, _, ψ',
       hψ => by
     cases hν with
     | direct hY =>
@@ -498,15 +500,14 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
         cases hag
         cases hr
         simp only [Term.positionsIn] at ht hrun
-        exact hleaf χ _ _ A' t H b ψ' hH hE hAA ht hrun hψ
+        exact hleaf χ _ _ _ A' t H b ψ' hH hE hAA ht hrun hψ
   | .codata (decl := decl) (D := D) (T := T) (qs := qs₀) (ls := ls₀) (ps := ps₀) (as := as₀) h hqp
-      hl hA hadm hκ _ hrec _ hS, _, hν, hP, _, _, _, t, _, hAA, hag, hnd, hr, ht, H, b, hH,
+      hl hA hadm hκ _ hrec _ hS, _, hν, _, hP, _, _, _, t, _, hAA, hag, hnd, hr, ht, H, b, hH,
       hrun, _, _, _ => by
     subst hA
     cases hν with
     | inst hνs =>
-      obtain ⟨ls₂, as₂, hl₂, he, -, hPd⟩ := hP.inst_inv hd h hqp hl
-      cases he
+      obtain ⟨ls₂, as₂, hl₂, -, -, hPd⟩ := hP.inst_inv hd h hqp hl
       obtain ⟨ls₁, as₁, rfl, hls₁, has₁⟩ := hAA.symm.inst_inv_right
       obtain ⟨dsr, rfl, -⟩ := hag.inst_inv hd h hqp (hls₁.length_eq.trans hl)
       obtain ⟨gs', rfl⟩ := hr.inst_corec hd h
@@ -533,7 +534,7 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
           (fun _ => Level.ofNat_closedValue _) hls₁.symm has₁.symm hag hnd ht hpos).2
           (hH''.getElem? (by simp))
           (hrun.mono hd ((List.prefix_append _ _).trans hH'')) i hp hi H' hH' ts bs hts hbs ϖ
-  | .codataProp h hqp hl hA _ _ _ _, _, hν, _, _, _, _, _, _, hAA, hag, _, _, _, H, b, _, _, _,
+  | .codataProp h hqp hl hA _ _ _ _, _, hν, _, _, _, _, _, _, _, hAA, hag, _, _, _, H, b, _, _, _,
       _, _ => by
     subst hA
     cases hν with
@@ -541,8 +542,9 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
       obtain ⟨ls₁, as₁, rfl, hls₁, -⟩ := hAA.symm.inst_inv_right
       obtain ⟨dsr, rfl, -⟩ := hag.inst_inv hd h hqp (hls₁.length_eq.trans hl)
       exact ⟨_, _, .nested, List.prefix_append _ _, fun _ _ _ _ => trivial⟩
-  | .data h _ _ hA .., _, hν, _, _, _, _, _, _, hAA, hag, hnd, _, _, _, _, _, _, _, _, _
-  | .dataProp h _ _ hA .., _, hν, _, _, _, _, _, _, hAA, hag, hnd, _, _, _, _, _, _, _, _, _ => by
+  | .data h _ _ hA .., _, hν, _, _, _, _, _, _, _, hAA, hag, hnd, _, _, _, _, _, _, _, _, _
+  | .dataProp h _ _ hA .., _, hν, _, _, _, _, _, _, _, hAA, hag, hnd, _, _, _, _, _, _, _, _,
+      _ => by
     subst hA
     cases hν with
     | inst _ =>
@@ -575,8 +577,8 @@ theorem RunNestDesRel.resumed (hd : sig.Distinct)
     {Γ : Scope} → {nms : List Name} → {ds : Destructors 0 Γ nms} →
       {ν' : Nesting RunNestLeaf Γ} → {θ : Subst 0 [] Γ} → {D : Name} → {S : RunObsRel} →
       RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D @ν' ds @θ S →
-      ∀ {ν : Nesting Name Γ}, Nesting.Rel (fun D Y => Y = Q D) @ν @ν' →
-      NestDesPos sig ι Pos @ν @ν ds @θ @θ →
+      ∀ {ν : Nesting Name Γ}, Nesting.Rel (fun D Y => Y = Q D) @ν @ν' → ∀ {θ₂ : Subst 0 [] Γ},
+      NestDesPos sig ι Pos @ν @ν ds @θ @θ₂ →
       ∀ {H : Heap} {a : Nat} {o f : Observations}, H₀.Extends H →
       (∀ (d : Name) (p q ς : Grade) (ps' : List Parameter) (Ξ : Scope) (Θ : Telescope 0 Ξ ps')
         (B : Term 0 (Ξ.extend ps'.length)) (ψ : ResultOwnership Grade ps'.length)
@@ -617,10 +619,11 @@ theorem RunNestDesRel.resumed (hd : sig.Distinct)
             EvalObs P ϖ H' a i (ψ.map Grade.run) ς.run (ps'.map (·.usage.run))
               (ps'.map (·.requirement.run)) bs v H₃ tr) →
       S H o a
-  | _, _, _, _, _, _, _, .nil, _, _, _, _, _, _, _, _, _, _ => trivial
+  | _, _, _, _, _, _, _, .nil, _, _, _, _, _, _, _, _, _, _, _ => trivial
   | _, _, _, _, θ, _, _,
       .cons (d := d) (ps := ps') (p := p) (q := q) (ς := ς) (Θ := Θ) (B := B) (ψ := ψ)
-        (ds := ds) hi hν' hΘ hRΘ F R hF hR G hG hresp _, ν, hν, hP, H, a, o, f, hH, hv, hr =>
+        (ds := ds) hi hν' hΘ hRΘ F R hF hR G hG hresp _, ν, hν, θ₂, hP, H, a, o, f, hH, hv,
+        hr =>
       by
     have ihm := levelRel_isPer_lt (ι := ι) hd n
     have hT := TelRel.eqSubst_iff_plain hd hΘ
@@ -644,7 +647,7 @@ theorem RunNestDesRel.resumed (hd : sig.Distinct)
     have hPtail : NestDesPos sig ι Pos (Nesting.lift (e := .secondOrder ps' ψ) @ν)
         (Nesting.lift (e := .secondOrder ps' ψ) @ν) ds
         (Subst.snoc (e := .secondOrder ps' ψ) θ (f d ps'))
-        (Subst.snoc (e := .secondOrder ps' ψ) θ (f d ps')) := by
+        (Subst.snoc (e := .secondOrder ps' ψ) θ₂ (f d ps')) := by
       cases hP with
       | nested _ hG' => exact hG' _ _
       | cons _ _ hG' =>
@@ -667,13 +670,14 @@ theorem RunNestDesRel.resumed (hd : sig.Distinct)
         (RunsAsArgs.of_runTelRel_plain hRΘ _ hgr ts hτ bs hts) ϖ'
     rw [hν'] at hνB
     obtain ⟨v, H₃, hres, -, hR'⟩ := RunNestRel.resumed hd hpropd hleaf (hR ts htt) hνB
+      (A₂ := B.subst (Subst.append θ ts.toSubst))
       (by rw [show B.nest (fun _ => none) (Nesting.liftN ps'.length ν) = .plain from hplain]
           exact .plain) hA' hag hnd hrs hx (hH.trans (hH'.trans hH₂)) hxr
       (⟨some .one, fun _ => none⟩ : ResultOwnership Multiplicity 0) (Multiplicity.le_refl' _)
     exact ⟨v, H₃, tr, hev v H₃ hres, hR' _ (List.prefix_refl _) _ hy⟩
   | _, _, _, _, θ, _, _,
       .nested (d := d) (ps := ps') (p := p) (q := q) (ς := ς) (Θ := Θ) (B := B) (ψ := ψ)
-        (ds := ds) hi hν' hΘ hRΘ R hR G hG _, ν, hν, hP, H, a, o, f, hH, hv, hr =>
+        (ds := ds) hi hν' hΘ hRΘ R hR G hG _, ν, hν, θ₂, hP, H, a, o, f, hH, hv, hr =>
       by
     have ihm := levelRel_isPer_lt (ι := ι) hd n
     have hT := TelRel.eqSubst_iff_plain hd hΘ
@@ -683,7 +687,7 @@ theorem RunNestDesRel.resumed (hd : sig.Distinct)
     have hPtail : NestDesPos sig ι Pos (Nesting.lift (e := .secondOrder ps' ψ) @ν)
         (Nesting.lift (e := .secondOrder ps' ψ) @ν) ds
         (Subst.snoc (e := .secondOrder ps' ψ) θ (f d ps'))
-        (Subst.snoc (e := .secondOrder ps' ψ) θ (f d ps')) := by
+        (Subst.snoc (e := .secondOrder ps' ψ) θ₂ (f d ps')) := by
       cases hP with
       | cons hν₁ _ _ => exact absurd hν₁ hnp
       | nested _ hG' => exact hG' _ _
@@ -699,7 +703,7 @@ theorem RunNestDesRel.resumed (hd : sig.Distinct)
       fun _ _ hl h => Parameter.grades_of_getElem? hl ▸ h
     have hPos : NestPos sig ι Pos (B.nest (fun _ => none) (Nesting.liftN ps'.length ν))
         (B.nest (fun _ => none) (Nesting.liftN ps'.length ν))
-        (B.subst (Subst.append θ ts.toSubst)) (B.subst (Subst.append θ ts.toSubst)) := by
+        (B.subst (Subst.append θ ts.toSubst)) (B.subst (Subst.append θ₂ ts.toSubst)) := by
       cases hP with
       | cons hν₁ _ _ => exact absurd hν₁ hnp
       | nested hB _ => exact hB _ _ hτ
