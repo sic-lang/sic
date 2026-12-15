@@ -439,8 +439,8 @@ theorem Term.Resumed.runObservation (hd : sig.Distinct)
 variable (sig ι P names r qs ls ps κ Ss gs m E₀ Ps leaf) in
 /-- The resumption `leaf` of a position that holds an instance `A` of the type `D` of the block,
 which `Pos` relates to itself, evaluates the value of a term `x` of the type of the position, in a
-heap that extends `H₀`, into a value that `Q D A` relates to the terms that compute as the
-resumption of `x`. -/
+heap that extends `H₀`, into a value that `Q D A` relates, in each heap that extends the one of
+the evaluation, to the terms that compute as the resumption of `x`. -/
 def RunResumedLeaf (H₀ : Heap) (Pos : IndexRel (Term 0 [])) (Q : Name → RunNestLeaf) : Prop :=
   ∀ (χ : Grade) (D : Name) (A A' x : Term 0 []) (H : Heap) (b : Nat) {c : Nat}
     (ψ : ResultOwnership Multiplicity c), H₀.Extends H → Pos D A A → Term.LevelEquiv A A' →
@@ -448,17 +448,17 @@ def RunResumedLeaf (H₀ : Heap) (Pos : IndexRel (Term 0 [])) (Q : Name → RunN
     RunsAs sig ι P H x b (Term.positionAt names κ r χ Ss D A) →
     ψ.constant.getD .omega ≤ χ.run →
     ∃ v H', EvalResume H m E₀ Ps (leaf (names.idxOf D)) ψ b v H' ∧ H.Extends H' ∧
-      ∀ y, (∀ z, Computesι sig ι y z ↔
+      ∀ H'', H'.Extends H'' → ∀ y, (∀ z, Computesι sig ι y z ↔
         Computesι sig ι (Term.observed names (some D) r qs ls ps A' Ss gs κ χ x) z) →
-        Q D A H' y v
+        Q D A H'' y v
 
 mutual
 
 /-- The resumption `w` of a term `t` of the type `A` at the types of the positions of its nesting
 `ν`, which the resumed nesting `ϰ` agrees with and holds no map of a data type, evaluates the value
-of `t` into a value that the relation of run time `R` of `A` at `ν` relates to the terms that
-compute as `w`, given that each position, which `Pos` relates to itself, does by the relation `Q`
-that `ν` gives it. -/
+of `t` into a value that the relation of run time `R` of `A` at `ν` relates, in each heap that
+extends the one of the evaluation, to the terms that compute as `w`, given that each position,
+which `Pos` relates to itself, does by the relation `Q` that `ν` gives it. -/
 theorem RunNestRel.resumed (hd : sig.Distinct)
     (hpropd : ∀ {E : Name} {decl' : TypeDeclaration}
       {T'' : CodataType decl'.sorts decl'.grades decl'.levels decl'.scope},
@@ -479,14 +479,15 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
       ∀ {H : Heap} {b : Nat}, H₀.Extends H → RunsAs sig ι P H t b (A.positionsIn names κ r χ Ss ν) →
       ∀ {c : Nat} (ψ' : ResultOwnership Multiplicity c), ψ'.constant.getD .omega ≤ χ.run →
       ∃ v H', EvalResume H m E₀ Ps (ϰ.erase leaf) ψ' b v H' ∧ H.Extends H' ∧
-        ∀ y, (∀ z, Computesι sig ι y z ↔ Computesι sig ι w z) → R H' y v
+        ∀ H'', H'.Extends H'' → ∀ y, (∀ z, Computesι sig ι y z ↔ Computesι sig ι w z) →
+          R H'' y v
   | .plain hA hR, _, hν, _, _, _, _, _, _, _, hag, _, hr, _, H, b, _, hrun, _, _, _ => by
     cases hν
     cases hag
     cases hr
     simp only [Term.positionsIn] at hrun
-    exact ⟨b, H, .none, List.prefix_refl _,
-      fun y hy => hR.of_runsAs hd hA ((RunsAs.congr_computes hy).2 hrun)⟩
+    exact ⟨b, H, .none, List.prefix_refl _, fun H'' hH'' y hy =>
+      hR.of_runsAs hd hA ((RunsAs.congr_computes hy).2 (hrun.mono hd hH''))⟩
   | .direct (Y := Y), _, hν, hP, χ, _, A', t, _, hAA, hag, _, hr, ht, H, b, hH, hrun, _, ψ',
       hψ => by
     cases hν with
@@ -510,10 +511,11 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
       obtain ⟨dsr, rfl, -⟩ := hag.inst_inv hd h hqp (hls₁.length_eq.trans hl)
       obtain ⟨gs', rfl⟩ := hr.inst_corec hd h
       simp only [Term.positionsIn] at ht hrun
-      refine ⟨_, _, .nested, List.prefix_append _ _, fun y hy =>
+      refine ⟨_, _, .nested, List.prefix_append _ _, fun H'' hH'' y hy =>
         ⟨_, (hy _).2 (Whnf.corec ..).computes, _, ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩, ?_⟩⟩
       refine RunNestDesRel.resumed hd hpropd hleaf hS (Nesting.ofArgs_rel₃ hνs) hPd
-        (f := t.observation D qs₀ ls₁ ps₀ as₁) (hH.trans (List.prefix_append _ _)) ?_ ?_
+        (f := t.observation D qs₀ ls₁ ps₀ as₁) (hH.trans ((List.prefix_append _ _).trans hH''))
+        ?_ ?_
       · intro d p q ς ps' Ξ Θ B ψ hpos
         refine Destructors.Pos.substLevels_rec
           (fun i => (.ofNat (ls₀.getFin hl i).closedValue : Level 0)) (T.body hqp.inst) ?_
@@ -528,8 +530,9 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
           Ξ Θ B ψ hpos
         intro Ξ Θ B ψ hpos i hp hi H' hH' ts bs hts hbs ϖ
         exact (hr.runObservation hd hpropd h hqp hl hadm hκ hrec
-          (fun _ => Level.ofNat_closedValue _) hls₁.symm has₁.symm hag hnd ht hpos).2 (by simp)
-          (hrun.mono hd (List.prefix_append _ _)) i hp hi H' hH' ts bs hts hbs ϖ
+          (fun _ => Level.ofNat_closedValue _) hls₁.symm has₁.symm hag hnd ht hpos).2
+          (hH''.getElem? (by simp))
+          (hrun.mono hd ((List.prefix_append _ _).trans hH'')) i hp hi H' hH' ts bs hts hbs ϖ
   | .codataProp h hqp hl hA _ _ _ _, _, hν, _, _, _, _, _, _, hAA, hag, _, _, _, H, b, _, _, _,
       _, _ => by
     subst hA
@@ -537,7 +540,7 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
     | inst _ =>
       obtain ⟨ls₁, as₁, rfl, hls₁, -⟩ := hAA.symm.inst_inv_right
       obtain ⟨dsr, rfl, -⟩ := hag.inst_inv hd h hqp (hls₁.length_eq.trans hl)
-      exact ⟨_, _, .nested, List.prefix_append _ _, fun _ _ => trivial⟩
+      exact ⟨_, _, .nested, List.prefix_append _ _, fun _ _ _ _ => trivial⟩
   | .data h _ _ hA .., _, hν, _, _, _, _, _, _, hAA, hag, hnd, _, _, _, _, _, _, _, _, _
   | .dataProp h _ _ hA .., _, hν, _, _, _, _, _, _, hAA, hag, hnd, _, _, _, _, _, _, _, _, _ => by
     subst hA
@@ -667,7 +670,7 @@ theorem RunNestDesRel.resumed (hd : sig.Distinct)
       (by rw [show B.nest (fun _ => none) (Nesting.liftN ps'.length ν) = .plain from hplain]
           exact .plain) hA' hag hnd hrs hx (hH.trans (hH'.trans hH₂)) hxr
       (⟨some .one, fun _ => none⟩ : ResultOwnership Multiplicity 0) (Multiplicity.le_refl' _)
-    exact ⟨v, H₃, tr, hev v H₃ hres, hR' _ hy⟩
+    exact ⟨v, H₃, tr, hev v H₃ hres, hR' _ (List.prefix_refl _) _ hy⟩
   | _, _, _, _, θ, _, _,
       .nested (d := d) (ps := ps') (p := p) (q := q) (ς := ς) (Θ := Θ) (B := B) (ψ := ψ)
         (ds := ds) hi hν' hΘ hRΘ R hR G hG _, ν, hν, hP, H, a, o, f, hH, hv, hr =>
@@ -706,7 +709,7 @@ theorem RunNestDesRel.resumed (hd : sig.Distinct)
     obtain ⟨v, H₃, hres, -, hR'⟩ := RunNestRel.resumed hd hpropd hleaf (hR ts htt) hνB hPos hA'
       hag hnd hrs hx (hH.trans (hH'.trans hH₂)) hxr
       (⟨some .one, fun _ => none⟩ : ResultOwnership Multiplicity 0) (Multiplicity.le_refl' _)
-    exact ⟨v, H₃, tr, hev v H₃ hres, hR' _ hy⟩
+    exact ⟨v, H₃, tr, hev v H₃ hres, hR' _ (List.prefix_refl _) _ hy⟩
 termination_by structural _ _ _ _ _ _ _ h => h
 
 end

@@ -360,18 +360,19 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
         m E₁ (Ps.rename g₁) T₃.name qs ls ps a' (Ss.subst σ) (gs.subst σ) ψ' hψ'
       · obtain ⟨ts₃, bs₃, ϱs₃, hred', hτ₃, hbs₃, rfl, hϱs₃, rfl⟩ := hnext
         rw [Telescope.subst_liftN_subst₀_closed] at hτ₃ hbs₃
-        refine ⟨_, _, hres, hH₅, fun y hy A'' hA'' => ?_⟩
+        refine ⟨_, _, hres, hH₅, fun H'' hH'' y hy A'' hA'' => ?_⟩
         simp only [Term.observed, hst, InstanceArgs.varyingTerms_varyingParams,
           Telescope.instantiateTerms_terms] at hy
         exact ⟨_, (hy _).2 ⟨hred', .corec _ _ _ _ _ _ _ _ _⟩, .inr ⟨a', hEA A'' hA'', j₃, T₃,
           ps₃, S₃, ts₃, bs₃, ϱs₃, m, g₁, E₁, hj₃, rfl, hS₃, has',
           ((InstanceArgs.LevelEquiv.split decl.varying haE).1.trans hub).trans hu₁, hτ₃,
-          hH₁.trans (hH₄.trans hH₅), hbs₃.mono hd (List.prefix_append _ _), hg₁, by simp,
+          hH₁.trans (hH₄.trans (hH₅.trans hH'')),
+          hbs₃.mono hd ((List.prefix_append _ _).trans hH''), hg₁, hH''.getElem? (by simp),
           hϱs₃.1, hϱs₃.2, rfl⟩⟩
-      · refine ⟨_, _, hres, hH₅, fun y hy A'' hA'' => ?_⟩
+      · refine ⟨_, _, hres, hH₅, fun H'' hH'' y hy A'' hA'' => ?_⟩
         simp only [Term.observed, hst, InstanceArgs.varyingTerms_varyingParams,
           Telescope.instantiateTerms_terms] at hy
-        have h₁ := ((RunsAs.congr_computes hy).2 hdone).levelEquiv hd
+        have h₁ := ((RunsAs.congr_computes hy).2 (hdone.mono hd hH'')).levelEquiv hd
           (Term.LevelEquiv.inst _ _ _ (hlsa.trans hlsb.symm) (InstanceArgs.LevelEquiv.refl _))
         exact RunRel.computed_mono
           (fun v b' h' => .inl ((Family.gfp_respects T₃.name _ _ (hEA A'' hA'') _).1 h'))
@@ -665,7 +666,8 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
           refine ⟨v, H₄, tr, .beta hclo
             (by rw [TargetCorecBranches.get_rename, hget]; rfl) hlen₁ hlen₂ hπ₁ hπ₂ hϱ₁ hϱ₂ rfl
             (Multiplicity.le_refl' _) hev' hres, fun h0 => ?_,
-            fun _ _ => hR' _ fun z => Computesι.red_iff hd hred, fun D' hD' => ?_⟩
+            fun _ _ => hR' _ (List.prefix_refl _) _ fun z => Computesι.red_iff hd hred,
+            fun D' hD' => ?_⟩
           · exact nomatch hν.symm.trans h0
           · exact nomatch hν.symm.trans hD'
         | plain =>
@@ -722,7 +724,7 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
         · exact nomatch ((Destructors.nestAt_eq_direct _ _).2 hr₃).symm.trans hνs
         obtain rfl : D' = D₃ :=
           Option.some.inj (((Destructors.nestAt_eq_direct _ _).1 hD').symm.trans hr₃)
-        exact hQ _ fun z => Computesι.red_iff hd hred
+        exact hQ _ (List.prefix_refl _) _ fun z => Computesι.red_iff hd hred
   exact ⟨_, hw _ _, .inr ⟨_, .univ _ (levelRel_run_iff.2 (hU T' hT' hasσ)), _,
     (Whnf.corec ..).computes, Family.gfp_coind hEd.isPer hm hClo hcons (hA T'.name hasσ)
       ⟨as.subst σ, hA T'.name hasσ, j, T', ps'', S', ts, bs, _, m, g, E', hj, rfl, hS', hasσ,
