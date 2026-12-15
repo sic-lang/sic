@@ -29,6 +29,40 @@ variable {sig : Signature} {ι : Interpretation}
 Two types hold related instances at their positions when they change up to the values of their
 levels, as the relation between the instances does. -/
 
+/-- The fields of a constructor hold related instances at their positions for a relation between
+their recursive instances that relates more of them. -/
+theorem NestTelPos.mapInstances {E : IndexRel (Term 0 [])}
+    {P P' : Name → Term 0 [] → Term 0 [] → Prop} (hP : ∀ y B₁ B₂, P y B₁ B₂ → P' y B₁ B₂) :
+    {m₁ m₂ : Name → Option Name} → {Γ : Scope} → {ν₁ ν₂ : Nesting Name Γ} →
+      {ps : List Parameter} → {Θ : Telescope 0 Γ ps} → {θ₁ θ₂ : Subst 0 [] Γ} →
+      NestTelPos sig ι E P m₁ m₂ @ν₁ @ν₂ Θ @θ₁ @θ₂ → NestTelPos sig ι E P' m₁ m₂ @ν₁ @ν₂ Θ @θ₁ @θ₂
+  | _, _, _, _, _, _, _, _, _, .nil => .nil
+  | _, _, _, _, _, _, _, _, _, .cons hν₁ hν₂ hΘ =>
+    .cons hν₁ hν₂ fun a₁ a₂ ha => NestTelPos.mapInstances hP (hΘ a₁ a₂ ha)
+  | _, _, _, _, _, _, _, _, _, .nested hA hΘ =>
+    .nested hA fun a₁ a₂ => NestTelPos.mapInstances hP (hΘ a₁ a₂)
+  | _, _, _, _, _, _, _, _, _, .recursive hy₁ hy₂ hP' hΘ =>
+    .recursive hy₁ hy₂ (hP _ _ _ hP') fun a₁ a₂ => NestTelPos.mapInstances hP (hΘ a₁ a₂)
+
+/-- The recursive instances of a data type at equal arguments stay so up to the values of their
+levels, and at uniform arguments equal to theirs up to the values of their levels. -/
+theorem TypeDeclaration.EqualInstances.levelEquiv {decl : TypeDeclaration} {qs ps}
+    {hqp : Instance.AsMany decl.sorts decl.grades qs ps}
+    {ρ : Fin decl.levels → Nat} {as₁ as₂ as₁' as₂' a₁ a₂ : InstanceArgs 0 [] decl.scope}
+    (has₁ : InstanceArgs.LevelEquiv as₁ as₁') (has₂ : InstanceArgs.LevelEquiv as₂ as₂')
+    {D : Name} {B₁ B₂ B₁' B₂' : Term 0 []}
+    (h : decl.EqualInstances sig ι hqp ρ as₁ as₂ a₁ a₂ D B₁ B₂) (h₁ : Term.LevelEquiv B₁ B₁')
+    (h₂ : Term.LevelEquiv B₂ B₂') : decl.EqualInstances sig ι hqp ρ as₁' as₂' a₁ a₂ D B₁' B₂' :=
+  have hv : ∀ {as as' : InstanceArgs 0 [] decl.scope}, InstanceArgs.LevelEquiv as as' →
+      ∀ bs : Args 0 [] decl.varyingParams,
+        Subst.LevelEquiv ((as.uniform decl.varying).withVarying bs).toSubst
+          ((as'.uniform decl.varying).withVarying bs).toSubst := fun has bs =>
+    (InstanceArgs.LevelEquiv.withVarying (has.split decl.varying).1
+      (Args.LevelEquiv.refl bs)).toSubst
+  let ⟨bs₁, bs₂, hbs, e₁, e₂⟩ := h
+  ⟨bs₁, bs₂, hbs, h₁.symm.trans (e₁.trans ((Term.LevelEquiv.refl _).subst (hv has₁ bs₁))),
+    h₂.symm.trans (e₂.trans ((Term.LevelEquiv.refl _).subst (hv has₂ bs₂)))⟩
+
 mutual
 
 theorem NestPos.levelEquiv {E : IndexRel (Term 0 [])}
@@ -76,7 +110,14 @@ theorem NestPos.levelEquiv {E : IndexRel (Term 0 [])}
             (has.split decl.varying).2).toSubst
         have ha' := EqSubst.levelEquiv_subst hctx (hw a₁ has₁) (hw a₂ has₂) ha
         have hS' := fun T' hT' c hc bs₁ bs₂ hbs =>
-          NestTelPos.levelEquiv hE (hS T' hT' c hc bs₁ bs₂ hbs) (hv has₁ bs₁) (hv has₂ bs₂)
+          NestTelPos.mapInstances
+            (fun _ _ _ h => TypeDeclaration.EqualInstances.levelEquiv has₁ has₂ h
+              (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _))
+            (NestTelPos.levelEquiv hE
+              (P := decl.EqualInstances sig ι hqp (fun x => (ls₁.getFin hl x).closedValue) _ _ a₁ a₂)
+              (fun _ _ _ _ _ h h₁ h₂ => TypeDeclaration.EqualInstances.levelEquiv
+                (InstanceArgs.LevelEquiv.refl _) (InstanceArgs.LevelEquiv.refl _) h h₁ h₂)
+              (hS T' hT' c hc bs₁ bs₂ hbs) (hv has₁ bs₁) (hv has₂ bs₂))
         rw [hρ] at hctx ha' hS'
         exact .data h hqp hl' (hls₁.symm.trans (hls.trans hls₂)) a₁ a₂ hctx ha' hS'
 
@@ -107,24 +148,29 @@ theorem NestDesPos.levelEquiv {E : IndexRel (Term 0 [])}
 theorem NestTelPos.levelEquiv {E : IndexRel (Term 0 [])}
     (hE : ∀ D A₁ A₂ A₁' A₂', E D A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
       E D A₁' A₂') :
-    {m₁ m₂ : Name → Option Name} → {Γ : Scope} → {ν₁ ν₂ : Nesting Name Γ} →
+    {P : Name → Term 0 [] → Term 0 [] → Prop} →
+      (∀ y B₁ B₂ B₁' B₂', P y B₁ B₂ → Term.LevelEquiv B₁ B₁' → Term.LevelEquiv B₂ B₂' →
+        P y B₁' B₂') →
+      {m₁ m₂ : Name → Option Name} → {Γ : Scope} → {ν₁ ν₂ : Nesting Name Γ} →
       {ps : List Parameter} → {Θ : Telescope 0 Γ ps} → {θ₁ θ₂ θ₁' θ₂' : Subst 0 [] Γ} →
-      NestTelPos sig ι E m₁ m₂ @ν₁ @ν₂ Θ @θ₁ @θ₂ → Subst.LevelEquiv θ₁ θ₁' →
-      Subst.LevelEquiv θ₂ θ₂' → NestTelPos sig ι E m₁ m₂ @ν₁ @ν₂ Θ @θ₁' @θ₂'
-  | _, _, _, _, _, _, _, _, _, _, _, .nil, _, _ => .nil
-  | _, _, _, _, _, _, _, _, _, _, _, .cons (A := A) hν₁ hν₂ hΘ, h₁, h₂ =>
-    .cons hν₁ hν₂ fun a₁ a₂ ha => NestTelPos.levelEquiv hE
+      NestTelPos sig ι E P m₁ m₂ @ν₁ @ν₂ Θ @θ₁ @θ₂ → Subst.LevelEquiv θ₁ θ₁' →
+      Subst.LevelEquiv θ₂ θ₂' → NestTelPos sig ι E P m₁ m₂ @ν₁ @ν₂ Θ @θ₁' @θ₂'
+  | _, _, _, _, _, _, _, _, _, _, _, _, _, .nil, _, _ => .nil
+  | _, hP, _, _, _, _, _, _, _, _, _, _, _, .cons (A := A) hν₁ hν₂ hΘ, h₁, h₂ =>
+    .cons hν₁ hν₂ fun a₁ a₂ ha => NestTelPos.levelEquiv hE hP
       (hΘ a₁ a₂ (ha.levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _)
         ((Term.LevelEquiv.refl A).subst h₁).symm))
       (h₁.snoc (Term.LevelEquiv.refl a₁)) (h₂.snoc (Term.LevelEquiv.refl a₂))
-  | _, _, _, _, _, _, _, _, _, _, _, .nested (A := A) hA hΘ, h₁, h₂ =>
+  | _, hP, _, _, _, _, _, _, _, _, _, _, _, .nested (A := A) hA hΘ, h₁, h₂ =>
     .nested (NestPos.levelEquiv hE hA ((Term.LevelEquiv.refl A).subst h₁)
         ((Term.LevelEquiv.refl A).subst h₂))
-      fun a₁ a₂ => NestTelPos.levelEquiv hE (hΘ a₁ a₂) (h₁.snoc (Term.LevelEquiv.refl a₁))
+      fun a₁ a₂ => NestTelPos.levelEquiv hE hP (hΘ a₁ a₂) (h₁.snoc (Term.LevelEquiv.refl a₁))
         (h₂.snoc (Term.LevelEquiv.refl a₂))
-  | _, _, _, _, _, _, _, _, _, _, _, .recursive hy₁ hy₂ hΘ, h₁, h₂ =>
-    .recursive hy₁ hy₂ fun a₁ a₂ => NestTelPos.levelEquiv hE (hΘ a₁ a₂)
-      (h₁.snoc (Term.LevelEquiv.refl a₁)) (h₂.snoc (Term.LevelEquiv.refl a₂))
+  | _, hP, _, _, _, _, _, _, _, _, _, _, _, .recursive (as := as) hy₁ hy₂ hP' hΘ, h₁, h₂ =>
+    .recursive hy₁ hy₂ (hP _ _ _ _ _ hP' ((Term.LevelEquiv.refl _).subst h₁)
+        ((Term.LevelEquiv.refl _).subst h₂))
+      fun a₁ a₂ => NestTelPos.levelEquiv hE hP (hΘ a₁ a₂)
+        (h₁.snoc (Term.LevelEquiv.refl a₁)) (h₂.snoc (Term.LevelEquiv.refl a₂))
 
 end
 
@@ -159,19 +205,19 @@ theorem NestDesPos.restrict {E : IndexRel (Term 0 [])} {p : Name → Prop} :
       fun f₁ f₂ => NestDesPos.restrict (Nesting.lift_rel₃ h) (hG f₁ f₂)
 
 theorem NestTelPos.restrict {E : IndexRel (Term 0 [])} {p : Name → Prop} :
-    {m₁ m₂ : Name → Option Name} → {Γ : Scope} → {ν₁ ν₂ : Nesting Name Γ} →
-      {ps : List Parameter} → {Θ : Telescope 0 Γ ps} → {θ₁ θ₂ : Subst 0 [] Γ} →
-      Nesting.All p @ν₁ → NestTelPos sig ι E m₁ m₂ @ν₁ @ν₂ Θ @θ₁ @θ₂ →
-      NestTelPos sig ι (fun D B₁ B₂ => p D ∧ E D B₁ B₂) m₁ m₂ @ν₁ @ν₂ Θ @θ₁ @θ₂
-  | _, _, _, _, _, _, _, _, _, _, .nil => .nil
-  | _, _, _, _, _, _, _, _, _, h, .cons hν₁ hν₂ hΘ =>
+    {P : Name → Term 0 [] → Term 0 [] → Prop} → {m₁ m₂ : Name → Option Name} → {Γ : Scope} →
+      {ν₁ ν₂ : Nesting Name Γ} → {ps : List Parameter} → {Θ : Telescope 0 Γ ps} →
+      {θ₁ θ₂ : Subst 0 [] Γ} → Nesting.All p @ν₁ → NestTelPos sig ι E P m₁ m₂ @ν₁ @ν₂ Θ @θ₁ @θ₂ →
+      NestTelPos sig ι (fun D B₁ B₂ => p D ∧ E D B₁ B₂) P m₁ m₂ @ν₁ @ν₂ Θ @θ₁ @θ₂
+  | _, _, _, _, _, _, _, _, _, _, _, .nil => .nil
+  | _, _, _, _, _, _, _, _, _, _, h, .cons hν₁ hν₂ hΘ =>
     .cons hν₁ hν₂ fun a₁ a₂ ha => NestTelPos.restrict (Nesting.lift_rel₃ h) (hΘ a₁ a₂ ha)
-  | _, _, _, _, _, _, _, _, _, h, .nested (A := A) hA hΘ =>
+  | _, _, _, _, _, _, _, _, _, _, h, .nested (A := A) hA hΘ =>
     .nested (NestPos.restrict
         (Term.nest_all (p := p) (mark := fun _ => none) (fun _ _ h => nomatch h) h A) hA)
       fun a₁ a₂ => NestTelPos.restrict (Nesting.lift_rel₃ h) (hΘ a₁ a₂)
-  | _, _, _, _, _, _, _, _, _, h, .recursive hy₁ hy₂ hΘ =>
-    .recursive hy₁ hy₂ fun a₁ a₂ => NestTelPos.restrict (Nesting.lift_rel₃ h) (hΘ a₁ a₂)
+  | _, _, _, _, _, _, _, _, _, _, h, .recursive hy₁ hy₂ hP hΘ =>
+    .recursive hy₁ hy₂ hP fun a₁ a₂ => NestTelPos.restrict (Nesting.lift_rel₃ h) (hΘ a₁ a₂)
 
 end
 

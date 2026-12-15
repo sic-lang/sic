@@ -391,9 +391,10 @@ theorem Term.readsBlockNest {α J : Type} {rd : J → Nest α → Nest α → Te
   exact hr
 
 /-- The reading of the positions of two nested types by the relation `E` between the instances of
-a block, in any sort. -/
+a block, in any sort, which reads the fields of a data type at a relation between their recursive
+instances. -/
 def posReading (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 0 [])) :
-    Reading sig ι Name Unit where
+    Reading sig ι Name (Name → Term 0 [] → Term 0 [] → Prop) where
   rd := fun _ => NestPos sig ι E
   dr := fun _ _ _ ν₁ ν₂ ds θ₁ θ₂ => NestDesPos sig ι E @ν₁ @ν₂ ds @θ₁ @θ₂
   ok := fun _ _ => True
@@ -406,27 +407,29 @@ def posReading (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 0 [])
       rwa [hB₁] at h
   nested_head := by
     intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hΘ₁ _ _ hrd _ hds
-    exact .nested (fun τ₁ τ₂ hτ => hrd () trivial τ₁ τ₂ (hΘ₁ ▸ hτ)) hds
+    exact .nested (fun τ₁ τ₂ hτ => hrd (fun _ _ _ => True) trivial τ₁ τ₂ (hΘ₁ ▸ hτ)) hds
   inst := fun hT hqp hl _ _ _ =>
-      ⟨(), trivial, fun h => .codata hT hqp hl (Level.ListEquiv.refl _) h⟩
-  blk := fun _ _ _ _ _ => True
-  tr _ m₁ m₂ _ _ ν₁ ν₂ Θ θ₁ θ₂ := NestTelPos sig ι E m₁ m₂ @ν₁ @ν₂ Θ @θ₁ @θ₂
+      ⟨fun _ _ _ => True, trivial, fun h => .codata hT hqp hl (Level.ListEquiv.refl _) h⟩
+  blk := fun P y _ B₁ B₂ => P y B₁ B₂
+  tr P m₁ m₂ _ _ ν₁ ν₂ Θ θ₁ θ₂ := NestTelPos sig ι E P m₁ m₂ @ν₁ @ν₂ Θ @θ₁ @θ₂
   tr_nil := .nil
   plain_field := by
     intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h₁ h₂ _ _ hΘ
     exact .cons h₁ h₂ hΘ
   nested_field := fun h₁ h₂ _ _ hA hΘ => .nested (h₁ ▸ h₂ ▸ hA) hΘ
-  recursive_field := fun h₁ h₂ _ hΘ => .recursive h₁ h₂ hΘ
+  recursive_field := fun h₁ h₂ hP hΘ => .recursive h₁ h₂ hP hΘ
   instData := fun hT hqp hl _ hctx hargs _ =>
-    ⟨(), trivial, fun h => .data hT hqp hl (Level.ListEquiv.refl _) _ _ hctx hargs
-      fun T' hT' c hc bs₁ bs₂ hbs => h id id (fun _ _ _ _ _ => trivial) T' hT' c hc bs₁ bs₂ hbs⟩
+    ⟨_, trivial, fun h => .data hT hqp hl (Level.ListEquiv.refl _) _ _ hctx hargs
+      fun T' hT' c hc bs₁ bs₂ hbs => h id id
+        (fun _ _ bs₁ bs₂ hbs => ⟨bs₁, bs₂, hbs, Term.LevelEquiv.refl _, Term.LevelEquiv.refl _⟩)
+        T' hT' c hc bs₁ bs₂ hbs⟩
 
 /-- The graph of the nestings reads each type alone, and this reading tells what it does not, of the
 types of a nested field at two equal substitutions, which the meaning of the field of annex 21 of
 RFC 36 asks: the relation `E` between the instances of a block reads their positions. -/
 theorem NestPos.readsNested (hS : TypingSound sig ι) (E : IndexRel (Term 0 []))
     {sigT : Signature} (hent : sig.ValidEntries ι sigT) :
-    ReadsNested sig ι (fun (_ : Unit) => NestPos sig ι E) sigT :=
+    ReadsNested sig ι (fun (_ : Name → Term 0 [] → Term 0 [] → Prop) => NestPos sig ι E) sigT :=
   ReadsInstances.readsNested hS hent ((posReading sig ι E).readsInstances hS sigT hent)
 
 theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : sig.Distinct)
@@ -550,7 +553,7 @@ theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : s
         exact ⟨_, .direct, heq ▸ .direct⟩) hdq (Nest.map_rel₃ (fun D => hQ₁ D) _)
       (Nest.map_rel₃ (fun D => hQ₂ D) _)
   · have h := Term.readsBlockNest hS hent (NestPos.readsNested hS _ hent) fresh I as hA₀ hpos ρ hσ
-      id id () hU (fun _ _ _ => .plain)
+      id id (fun _ _ _ => True) hU (fun _ _ _ => .plain)
       (fun D _ _ τ₁ τ₂ hτ _ => .direct (hrelPos D τ₁ τ₂ hτ)) hdq
     rwa [Nest.map_id] at h
   · have hE : EqSubst sig ι

@@ -475,16 +475,17 @@ theorem NestDesPos.mono {E E' : IndexRel (Term 0 [])} (hE : ∀ D B₁ B₂, E' 
       NestDesPos.mono hE (hG f₁ f₂)
 
 theorem NestTelPos.mono {E E' : IndexRel (Term 0 [])} (hE : ∀ D B₁ B₂, E' D B₁ B₂ → E D B₁ B₂) :
-    {m₁ m₂ : Name → Option Name} → {Γ : Scope} → {ν₁ ν₂ : Nesting Name Γ} →
-      {ps : List Parameter} → {Θ : Telescope 0 Γ ps} → {θ₁ θ₂ : Subst 0 [] Γ} →
-      NestTelPos sig ι E' m₁ m₂ @ν₁ @ν₂ Θ @θ₁ @θ₂ → NestTelPos sig ι E m₁ m₂ @ν₁ @ν₂ Θ @θ₁ @θ₂
-  | _, _, _, _, _, _, _, _, _, .nil => .nil
-  | _, _, _, _, _, _, _, _, _, .cons hν₁ hν₂ hΘ =>
+    {P : Name → Term 0 [] → Term 0 [] → Prop} → {m₁ m₂ : Name → Option Name} → {Γ : Scope} →
+      {ν₁ ν₂ : Nesting Name Γ} → {ps : List Parameter} → {Θ : Telescope 0 Γ ps} →
+      {θ₁ θ₂ : Subst 0 [] Γ} → NestTelPos sig ι E' P m₁ m₂ @ν₁ @ν₂ Θ @θ₁ @θ₂ →
+      NestTelPos sig ι E P m₁ m₂ @ν₁ @ν₂ Θ @θ₁ @θ₂
+  | _, _, _, _, _, _, _, _, _, _, .nil => .nil
+  | _, _, _, _, _, _, _, _, _, _, .cons hν₁ hν₂ hΘ =>
     .cons hν₁ hν₂ fun a₁ a₂ ha => NestTelPos.mono hE (hΘ a₁ a₂ ha)
-  | _, _, _, _, _, _, _, _, _, .nested hA hΘ =>
+  | _, _, _, _, _, _, _, _, _, _, .nested hA hΘ =>
     .nested (NestPos.mono hE hA) fun a₁ a₂ => NestTelPos.mono hE (hΘ a₁ a₂)
-  | _, _, _, _, _, _, _, _, _, .recursive hy₁ hy₂ hΘ =>
-    .recursive hy₁ hy₂ fun a₁ a₂ => NestTelPos.mono hE (hΘ a₁ a₂)
+  | _, _, _, _, _, _, _, _, _, _, .recursive hy₁ hy₂ hP hΘ =>
+    .recursive hy₁ hy₂ hP fun a₁ a₂ => NestTelPos.mono hE (hΘ a₁ a₂)
 
 end
 
