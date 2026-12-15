@@ -440,11 +440,12 @@ inductive NestTelPos (sig : Signature) (ι : Interpretation) (E : IndexRel (Term
         NestTelPos sig ι E P m₁ m₂ (Nesting.lift (e := .var) @ν₁) (Nesting.lift (e := .var) @ν₂) Θ
           (Subst.snoc (e := .var) θ₁ a₁) (Subst.snoc (e := .var) θ₂ a₂)) :
       NestTelPos sig ι E P m₁ m₂ @ν₁ @ν₂ (.cons q p A Θ) @θ₁ @θ₂
-  /-- A field whose type has a position. -/
+  /-- A field whose type has a position, and the same nesting without the marks of the block. -/
   | nested {P : Name → Term 0 [] → Term 0 [] → Prop} {m₁ m₂ : Name → Option Name}
       {Γ : Scope} {ν₁ ν₂ : Nesting Name Γ}
       {ps : List Parameter} {q : Grade} {p : Parameter}
       {A : Term 0 Γ} {Θ : Telescope 0 (.var :: Γ) ps} {θ₁ θ₂ : Subst 0 [] Γ}
+      (hm : A.nest m₁ @ν₁ = A.nest (fun _ => none) @ν₁)
       (hA : NestPos sig ι E (A.nest (fun _ => none) @ν₁) (A.nest (fun _ => none) @ν₂)
         (A.subst θ₁) (A.subst θ₂))
       (hΘ : ∀ a₁ a₂,

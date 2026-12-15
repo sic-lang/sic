@@ -416,7 +416,7 @@ def posReading (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 0 [])
   plain_field := by
     intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h₁ h₂ _ _ hΘ
     exact .cons h₁ h₂ hΘ
-  nested_field := fun h₁ h₂ _ _ hA hΘ => .nested (h₁ ▸ h₂ ▸ hA) hΘ
+  nested_field := fun h₁ h₂ _ _ hA hΘ => .nested h₁ (h₁ ▸ h₂ ▸ hA) hΘ
   recursive_field := fun h₁ h₂ hP hΘ => .recursive h₁ h₂ hP hΘ
   instData := fun hT hqp hl _ hctx hargs _ =>
     ⟨_, trivial, fun h => .data hT hqp hl (Level.ListEquiv.refl _) _ _ hctx hargs

@@ -39,8 +39,8 @@ theorem NestTelPos.mapInstances {E : IndexRel (Term 0 [])}
   | _, _, _, _, _, _, _, _, _, .nil => .nil
   | _, _, _, _, _, _, _, _, _, .cons hν₁ hν₂ hΘ =>
     .cons hν₁ hν₂ fun a₁ a₂ ha => NestTelPos.mapInstances hP (hΘ a₁ a₂ ha)
-  | _, _, _, _, _, _, _, _, _, .nested hA hΘ =>
-    .nested hA fun a₁ a₂ => NestTelPos.mapInstances hP (hΘ a₁ a₂)
+  | _, _, _, _, _, _, _, _, _, .nested hm hA hΘ =>
+    .nested hm hA fun a₁ a₂ => NestTelPos.mapInstances hP (hΘ a₁ a₂)
   | _, _, _, _, _, _, _, _, _, .recursive hy₁ hy₂ hP' hΘ =>
     .recursive hy₁ hy₂ (hP _ _ _ hP') fun a₁ a₂ => NestTelPos.mapInstances hP (hΘ a₁ a₂)
 
@@ -162,8 +162,8 @@ theorem NestTelPos.levelEquiv {E : IndexRel (Term 0 [])}
       (hΘ a₁ a₂ (ha.levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _)
         ((Term.LevelEquiv.refl A).subst h₁).symm))
       (h₁.snoc (Term.LevelEquiv.refl a₁)) (h₂.snoc (Term.LevelEquiv.refl a₂))
-  | _, hP, _, _, _, _, _, _, _, _, _, _, _, .nested (A := A) hA hΘ, h₁, h₂ =>
-    .nested (NestPos.levelEquiv hE hA ((Term.LevelEquiv.refl A).subst h₁)
+  | _, hP, _, _, _, _, _, _, _, _, _, _, _, .nested (A := A) hm hA hΘ, h₁, h₂ =>
+    .nested hm (NestPos.levelEquiv hE hA ((Term.LevelEquiv.refl A).subst h₁)
         ((Term.LevelEquiv.refl A).subst h₂))
       fun a₁ a₂ => NestTelPos.levelEquiv hE hP (hΘ a₁ a₂) (h₁.snoc (Term.LevelEquiv.refl a₁))
         (h₂.snoc (Term.LevelEquiv.refl a₂))
@@ -213,8 +213,8 @@ theorem NestTelPos.restrict {E : IndexRel (Term 0 [])} {p : Name → Prop} :
   | _, _, _, _, _, _, _, _, _, _, _, .nil => .nil
   | _, _, _, _, _, _, _, _, _, _, h, .cons hν₁ hν₂ hΘ =>
     .cons hν₁ hν₂ fun a₁ a₂ ha => NestTelPos.restrict (Nesting.lift_rel₃ h) (hΘ a₁ a₂ ha)
-  | _, _, _, _, _, _, _, _, _, _, h, .nested (A := A) hA hΘ =>
-    .nested (NestPos.restrict
+  | _, _, _, _, _, _, _, _, _, _, h, .nested (A := A) hm hA hΘ =>
+    .nested hm (NestPos.restrict
         (Term.nest_all (p := p) (mark := fun _ => none) (fun _ _ h => nomatch h) h A) hA)
       fun a₁ a₂ => NestTelPos.restrict (Nesting.lift_rel₃ h) (hΘ a₁ a₂)
   | _, _, _, _, _, _, _, _, _, _, h, .recursive hy₁ hy₂ hP hΘ =>

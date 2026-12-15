@@ -482,8 +482,8 @@ theorem NestTelPos.mono {E E' : IndexRel (Term 0 [])} (hE : ∀ D B₁ B₂, E' 
   | _, _, _, _, _, _, _, _, _, _, .nil => .nil
   | _, _, _, _, _, _, _, _, _, _, .cons hν₁ hν₂ hΘ =>
     .cons hν₁ hν₂ fun a₁ a₂ ha => NestTelPos.mono hE (hΘ a₁ a₂ ha)
-  | _, _, _, _, _, _, _, _, _, _, .nested hA hΘ =>
-    .nested (NestPos.mono hE hA) fun a₁ a₂ => NestTelPos.mono hE (hΘ a₁ a₂)
+  | _, _, _, _, _, _, _, _, _, _, .nested hm hA hΘ =>
+    .nested hm (NestPos.mono hE hA) fun a₁ a₂ => NestTelPos.mono hE (hΘ a₁ a₂)
   | _, _, _, _, _, _, _, _, _, _, .recursive hy₁ hy₂ hP hΘ =>
     .recursive hy₁ hy₂ hP fun a₁ a₂ => NestTelPos.mono hE (hΘ a₁ a₂)
 
