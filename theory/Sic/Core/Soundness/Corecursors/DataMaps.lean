@@ -18,7 +18,7 @@ This module states how the map of a data type, the recursor of its block whose b
 each constructor, computes on a constructor: it rebuilds it from the resumptions of its fields with
 a position and from the recursive results of its recursive fields.
 
-ADE have no declared types, and no recursor.
+ADE have no declared types, and no nesting.
 -/
 
 @[expose] public section
