@@ -134,7 +134,7 @@ def ResumptionCases.get : ResumptionCases → Nat → Option (Multiplicity × Re
   | .cons _ _ ks, i + 1 => ks.get i
 
 /-- The resumption of a position that holds a type of the block of the corecursor, which resumes a
-state, the only resumptions that a term already built may end. -/
+state: the only resumptions that may end in a term already built. -/
 inductive Resumption.IsLeaf : Resumption → Prop where
   /-- A state of `n` entries, which the branch unpacks. -/
   | unpack (n : Nat) : Resumption.IsLeaf (.unpack n)
