@@ -70,6 +70,12 @@ instance of this type, whose positions the evaluation resumes when they are obse
 the heap wraps the value of the branch with the closure, and each observation of it observes the
 value that it wraps by the same destructor, then resumes the result by the resumption of the result
 of this destructor.
+The branch of a destructor whose result nests positions below a data type that has a map gives an
+instance of this type, whose positions the evaluation resumes at once, since a constructor computes
+nothing when it is read: it rebuilds the constructor into a new one of the same multiplicities and
+requirements, whose fields it resumes, each by the resumption of its field, a recursive field by
+the map of its block again, at the ownership `1` that a field gives its value.
+The value `↯` of an instance stays as it is, since the run never reads it.
 
 [Eriksson, Abel and Danielsson](https://doi.org/10.1145/3828677) run a machine with a heap, an
 environment and a stack, by the call by name, to prove the resource correctness of their usage.
@@ -184,6 +190,8 @@ inductive Unpack : Heap → Nat → Nat → List Multiplicity → List Multiplic
       (hs : Unpack H k z πs ϱs ss) :
       Unpack H (k + 1) x (π :: πs.map (π' * ·)) (ϱ :: ϱs.map (ϱ' * ·)) (y :: ss)
 
+mutual
+
 /-- `H ⊢ ⟨E; P̄⟩ ↻_ϰ ℓ ◀ ψ ⇓ ℓ'; H'`: the value at the address `ℓ` that the branch of a destructor
 of the ownership at run time `ψ` of its result gives, resumed into the value at the address `ℓ'` of
 the observation. -/
@@ -212,18 +220,51 @@ inductive EvalResume : Heap → (n : Nat) → List Nat → TargetCorecBranches n
           (List.replicate k ℓ₁)])
   /-- `done(ℓ₁)`: the term already built `ℓ₁`, whose field lets the branch use its value and gives
   it the ownership that the observation gives the result.
-  The resumption is neither a map of a codata type nor a map of a data type.
+  The resumption resumes a state.
   RFC: `\mathsf{resume}_\Downarrow.\mathsf{done}` -/
   | done {H : Heap} {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n} {c : Nat}
       {ψ : ResultOwnership Multiplicity c} {π ϱ : Multiplicity} {o : Resumption} {w ℓ₁ : Nat}
-      (ho : o ≠ .none) (hn : ∀ ks, o ≠ .nested ks) (hd : ∀ ks j, o ≠ .data ks j)
-      (h : H[w]? = some (.ctor 1 [π] [ϱ] [ℓ₁]))
+      (ho : o.IsLeaf) (h : H[w]? = some (.ctor 1 [π] [ϱ] [ℓ₁]))
       (hπ : π ≠ .zero) (hϱ : ψ.constant.getD .omega ≤ ϱ) : EvalResume H n E Ps o ψ w ℓ₁ H
   /-- The value at the address `ℓ₁` of an instance of a codata type that has a map, whose positions
   a new value resumes when it is observed, by wrapping it with the closure. -/
   | nested {H : Heap} {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n} {c : Nat}
       {ψ : ResultOwnership Multiplicity c} {ks : ResumptionCases} {ℓ₁ : Nat} :
       EvalResume H n E Ps (.nested ks) ψ ℓ₁ H.length (H ++ [.resumed n E Ps ks ℓ₁])
+  /-- The value at the address `w` of an instance of the type `j` of a block of data types that has
+  a map, a constructor whose fields the evaluation resumes, into a new constructor of the same
+  multiplicities and requirements. -/
+  | data {H H' : Heap} {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n} {c : Nat}
+      {ψ : ResultOwnership Multiplicity c} {ks : ResumptionCtors} {fs : ResumptionFields}
+      {i j w : Nat} {πs ϱs : List Multiplicity} {as as' : List Nat}
+      (h : H[w]? = some (.ctor i πs ϱs as)) (hi : ks.get i = some (j, fs))
+      (hs : EvalResumeFields H n E Ps ks fs as as' H') :
+      EvalResume H n E Ps (.data ks j) ψ w H'.length (H' ++ [.ctor i πs ϱs as'])
+  /-- The value `↯` at the address `w` of an instance of a block of data types that has a map,
+  which the run never reads, so that it stays as it is. -/
+  | dataErased {H : Heap} {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n} {c : Nat}
+      {ψ : ResultOwnership Multiplicity c} {ks : ResumptionCtors} {j w : Nat}
+      (h : H[w]? = some .erased) : EvalResume H n E Ps (.data ks j) ψ w w H
+
+/-- `H ⊢ ⟨E; P̄⟩ ↻_ϰ̄ ℓ̄ ⇓ ℓ̄'; H'`: the values at the addresses `ℓ̄` of the fields of a constructor
+of a block of data types whose map has the resumptions `ks`, resumed into the values at the
+addresses `ℓ̄'`, each at the ownership `1` that a field of a constructor gives its value. -/
+inductive EvalResumeFields : Heap → (n : Nat) → List Nat → TargetCorecBranches n →
+    ResumptionCtors → ResumptionFields → List Nat → List Nat → Heap → Prop where
+  /-- No field. -/
+  | nil {H : Heap} {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n}
+      {ks : ResumptionCtors} : EvalResumeFields H n E Ps ks .nil [] [] H
+  /-- The first field, whose resumption unfolds a recursive field into the map of the block, and
+  the others. -/
+  | cons {H H₁ H₂ : Heap} {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n}
+      {ks : ResumptionCtors} {ρ : Multiplicity} {ϰ : Resumption} {fs : ResumptionFields}
+      {a a' : Nat} {as as' : List Nat}
+      (h : EvalResume H n E Ps (ϰ.unfold ks)
+        (⟨some .one, fun _ => none⟩ : ResultOwnership Multiplicity 0) a a' H₁)
+      (hs : EvalResumeFields H₁ n E Ps ks fs as as' H₂) :
+      EvalResumeFields H n E Ps ks (.cons ρ ϰ fs) (a :: as) (a' :: as') H₂
+
+end
 
 /-- `recursions(w̄, π̄', b)`: the multiplicity of the recursions that a branch of a recursor runs on
 its field at the position `b`.
@@ -493,13 +534,17 @@ theorem Unpack.det {H : Heap} {k x : Nat} {πs₁ πs₂ ϱs₁ ϱs₂ : List Mu
     obtain ⟨rfl, rfl, rfl⟩ := Unpack.det hs hs'
     exact ⟨rfl, rfl, rfl⟩
 
+mutual
+
 theorem EvalResume.det {H H₁ H₂ : Heap} {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n}
     {o : Resumption} {c : Nat} {ψ : ResultOwnership Multiplicity c} {w v₁ v₂ : Nat} :
     EvalResume H n E Ps o ψ w v₁ H₁ → EvalResume H n E Ps o ψ w v₂ H₂ → v₁ = v₂ ∧ H₁ = H₂
   | .none, .none => ⟨rfl, rfl⟩
-  | .none, .done ho _ _ _ _ _ | .done ho _ _ _ _ _, .none => (ho rfl).elim
+  | .none, .done ho _ _ _ | .done ho _ _ _, .none => nomatch ho
   | .nested, .nested => ⟨rfl, rfl⟩
-  | .nested, .done _ hn _ _ _ _ | .done _ hn _ _ _ _, .nested => (hn _ rfl).elim
+  | .nested, .done ho _ _ _ | .done ho _ _ _, .nested => nomatch ho
+  | .data _ _ _, .done ho _ _ _ | .done ho _ _ _, .data _ _ _
+  | .dataErased _, .done ho _ _ _ | .done ho _ _ _, .dataErased _ => nomatch ho
   | .next h hs, .next h' hs' => by
     rw [h] at h'
     cases h'
@@ -509,14 +554,38 @@ theorem EvalResume.det {H H₁ H₂ : Heap} {n : Nat} {E : List Nat} {Ps : Targe
     rw [h] at h'
     cases h'
     exact ⟨rfl, rfl⟩
-  | .next h _, .done _ _ _ h' _ _ | .done _ _ _ h _ _, .next h' _ | .erased h, .done _ _ _ h' _ _
-  | .done _ _ _ h _ _, .erased h' => by
+  | .next h _, .done _ h' _ _ | .done _ h _ _, .next h' _ | .erased h, .done _ h' _ _
+  | .done _ h _ _, .erased h' => by
     rw [h] at h'
     cases h'
-  | .done _ _ _ h _ _, .done _ _ _ h' _ _ => by
+  | .done _ h _ _, .done _ h' _ _ => by
     rw [h] at h'
     cases h'
     exact ⟨rfl, rfl⟩
+  | .data h hi hs, .data h' hi' hs' => by
+    rw [h] at h'
+    cases h'
+    rw [hi] at hi'
+    cases hi'
+    obtain ⟨rfl, rfl⟩ := EvalResumeFields.det hs hs'
+    exact ⟨rfl, rfl⟩
+  | .dataErased _, .dataErased _ => ⟨rfl, rfl⟩
+  | .data h _ _, .dataErased h' | .dataErased h, .data h' _ _ => by
+    rw [h] at h'
+    cases h'
+
+theorem EvalResumeFields.det {H H₁ H₂ : Heap} {n : Nat} {E : List Nat}
+    {Ps : TargetCorecBranches n} {ks : ResumptionCtors} {fs : ResumptionFields}
+    {as as₁ as₂ : List Nat} :
+    EvalResumeFields H n E Ps ks fs as as₁ H₁ → EvalResumeFields H n E Ps ks fs as as₂ H₂ →
+      as₁ = as₂ ∧ H₁ = H₂
+  | .nil, .nil => ⟨rfl, rfl⟩
+  | .cons h hs, .cons h' hs' => by
+    obtain ⟨rfl, rfl⟩ := EvalResume.det h h'
+    obtain ⟨rfl, rfl⟩ := EvalResumeFields.det hs hs'
+    exact ⟨rfl, rfl⟩
+
+end
 
 mutual
 
