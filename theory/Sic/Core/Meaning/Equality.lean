@@ -298,6 +298,11 @@ inductive Term.IsTypeOfSort (sig : Signature) (v : Term 0 []) : Quality → Nat 
   | equality (s : Quality) {l : Level 0} {A t u : Term 0 []} (hv : v = .equality s l A t u) :
       Term.IsTypeOfSort sig v .prop l.closedValue
 
+/-- The closed type `A` computes only to types of sorts of the quality `type`, as the relation of
+run time asks of the type of a field or of a result that run time uses. -/
+def Term.ComputesToType (sig : Signature) (ι : Interpretation) (A : Term 0 []) : Prop :=
+  ∀ v, Computesι sig ι A v → ∃ k, v.IsTypeOfSort sig .type k
+
 /-! ## Data of a Block
 
 The clauses of a block take, with the equalities of the fields, a relation between the closed

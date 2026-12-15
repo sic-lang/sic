@@ -304,11 +304,16 @@ inductive RunTelRel (sig : Signature) (ι : Interpretation) (P : Program) (n : N
   /-- `(rt_Θλ)`: a first type `A ▶ p` whose nesting has a position, which is, at this nesting, a
   type of a sort that `U_n` bounds, whose terms are related by `Q` at run time when `p` is used at
   run time, and a rest that is the same telescope, with the same relation, for every term.
+  When the nesting is that of an instance and `p` is used at run time, `A` computes only to types
+  of sorts of the quality `type`, as `(rt_λ|λ)` asks of the result of a destructor.
+  The nesting of a type of a block needs no such premise, since the relation reads the fields of a
+  block only in a universe of types.
   RFC: `\mathsf{rt}_{\Theta\lambda}` -/
   | nested {rs : Nat → Nest RunNestLeaf} {q : Grade} {p : Parameter} {ps : List Parameter}
       {A : Term 0 []} {Θ : Telescope 0 [.var] ps} {Q : RunRel} (hrs : rs 0 ≠ .plain)
       (hR : RunNestRel sig ι P n below (rs 0) A Q) (G : RunFieldsRel)
-      (hG : ∀ a, RunTelRel sig ι P n below (fun i => rs (i + 1)) (Θ.subst₀ (Subst₀.single a)) G) :
+      (hG : ∀ a, RunTelRel sig ι P n below (fun i => rs (i + 1)) (Θ.subst₀ (Subst₀.single a)) G)
+      (hκ : (∃ νs, rs 0 = .inst νs) → p.usage ∉ Mode.oneOne.erased → A.ComputesToType sig ι) :
       RunTelRel sig ι P n below rs (.cons q p A Θ)
         (RunFieldsRel.cons (RunRel.atGrade p.usage Q) fun _ => G)
 

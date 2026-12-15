@@ -98,7 +98,7 @@ theorem ValidEqFields₀.positions {κ : Universe 0} {names : List Name}
     · cases ν with
       | plain => exact ValidEqFields₀.positions ns hrs' (h.2 t₁ t₂ ht) hts
       | direct D => exact ValidEqFields₀.positions ns hrs' (h.2 t₁ t₂) hts
-      | inst νs => exact ValidEqFields₀.positions ns hrs' (h.2.2.2.2 t₁ t₂) hts
+      | inst νs => exact ValidEqFields₀.positions ns hrs' (h.2.2.2.2.2 t₁ t₂) hts
 
 /-- The nested result of a term at a position that holds a type of the block is its result at the
 arguments that vary of its instance. -/

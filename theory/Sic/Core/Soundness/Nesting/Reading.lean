@@ -818,15 +818,18 @@ def Reading.PlainField (sig : Signature) (ι : Interpretation) {α I : Type}
 
 /-- The clause of a reading for a field whose type has a position, for the property `rd` of the
 types and the property `tr` of the fields: its types, which no mark reaches, are read at their
-nestings, and the fields after it, which do not depend on it, are read at any terms. -/
-def Reading.NestedField {α I : Type} (rd : I → Nest α → Nest α → Term 0 [] → Term 0 [] → Prop)
-    (tr : Reading.Fields α I) : Prop :=
+nestings, compute only to types of sorts of the quality `type` when run time uses the field, and
+the fields after it, which do not depend on it, are read at any terms. -/
+def Reading.NestedField (sig : Signature) (ι : Interpretation) {α I : Type}
+    (rd : I → Nest α → Nest α → Term 0 [] → Term 0 [] → Prop) (tr : Reading.Fields α I) : Prop :=
   ∀ {i : I} {m₁ m₂ : Name → Option α} {Γ : Scope} {ps : List Parameter} {q : Grade}
     {p : Parameter} {A : Term 0 Γ} {Θ : Telescope 0 (.var :: Γ) ps} {ν₁ ν₂ : Nesting α Γ}
     {θ₁ θ₂ : Subst 0 [] Γ},
     A.nest m₁ @ν₁ = A.nest (fun _ => none) @ν₁ → A.nest m₂ @ν₂ = A.nest (fun _ => none) @ν₂ →
     A.nest m₁ @ν₁ ≠ .plain → A.nest m₂ @ν₂ ≠ .plain →
     rd i (A.nest m₁ @ν₁) (A.nest m₂ @ν₂) (A.subst θ₁) (A.subst θ₂) →
+    (p.usage ∉ Mode.oneOne.erased →
+      (A.subst θ₁).ComputesToType sig ι ∧ (A.subst θ₂).ComputesToType sig ι) →
     (∀ a₁ a₂, tr i m₁ m₂ (Nesting.lift (e := .var) @ν₁) (Nesting.lift (e := .var) @ν₂) Θ
       (Subst.snoc (e := .var) θ₁ a₁) (Subst.snoc (e := .var) θ₂ a₂)) →
     tr i m₁ m₂ @ν₁ @ν₂ (.cons q p A Θ) θ₁ θ₂
@@ -897,7 +900,7 @@ structure Reading (sig : Signature) (ι : Interpretation) (α I : Type) where
   /-- A field whose type has no position is read with the fields after it. -/
   plain_field : Reading.PlainField sig ι tr ok
   /-- A field whose type has a position is read with the fields after it. -/
-  nested_field : Reading.NestedField rd tr
+  nested_field : Reading.NestedField sig ι rd tr
   /-- A recursive field is read with the fields after it. -/
   recursive_field : Reading.RecursiveField blk tr
   /-- An instance of a data type none of whose fields is nested is read at the nestings of its
@@ -1507,11 +1510,18 @@ theorem WfFields.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) (i : 
         (fun h => by
           have h' := hpl₂.trans hpl
           rw [e₂.symm.trans h] at h'
-          exact nomatch h') ?_ hrest
-      have h := hread hA decl fresh ρ β (fun e x hx => (hpos e x hx).cons_inv.1) hE hNS i
-        (R.plain hok (Universe.substLevels_bounded _ hκ) hAv)
-      rw [← e₁, ← e₂] at h
-      exact h
+          exact nomatch h') ?_ ?_ hrest
+      · have h := hread hA decl fresh ρ β (fun e x hx => (hpos e x hx).cons_inv.1) hE hNS i
+          (R.plain hok (Universe.substLevels_bounded _ hκ) hAv)
+        rw [← e₁, ← e₂] at h
+        exact h
+      · intro hu
+        have hs : (κ₁.atLevels ρ).quality = .type := Quality.eq_type_of_not_erased hp hu
+        obtain ⟨w, hw, k, hk⟩ := hAv.isTypeOfSort
+        obtain ⟨⟨k₁, h₁⟩, ⟨k₂, h₂⟩⟩ := Term.nestQuality hS hent ρ β A hA
+          (fun e x hx => (hpos e x hx).cons_inv.1) hE hNS hpl _ w k hw hk
+        rw [hs] at h₁ h₂
+        exact ⟨h₁.computesToType hAv.1.1, h₂.computesToType hAv.1.1⟩
   case wfFields_recursive =>
     intro sigT decl J Γ ν₀ as ctx ps q p D Θ κ bs hD hbs hΘ hp hbs_ih hΘ_ih hent hread fresh hu
       ρ m₁ m₂ a₁ a₂ a₁' a₂' ha hblock Γ' β ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hnn hok hν₀ hpos ha₁ ha₁' ha₂' hE hNS

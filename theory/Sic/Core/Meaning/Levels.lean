@@ -1479,11 +1479,12 @@ theorem RunTelRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Progra
         (hΘ.subst₀ (Subst₀.LevelEquiv.single (Term.LevelEquiv.refl a)))
         (fun i => hRs (i + 1)))
       ((hRs 0).eq_plain.1.2 hrs)
-  | .nested hrs hR G hG, .cons _ _ hA hΘ, hRs =>
+  | .nested hrs hR G hG hκ, .cons _ _ hA hΘ, hRs =>
     .nested (fun h => hrs ((hRs 0).eq_plain.1.1 h)) (RunNestRel.levelEquiv hd ih hR hA (hRs 0)) G
-      fun a => RunTelRel.levelEquiv hd ih (hG a)
+      (fun a => RunTelRel.levelEquiv hd ih (hG a)
         (hΘ.subst₀ (Subst₀.LevelEquiv.single (Term.LevelEquiv.refl a)))
-        (fun i => hRs (i + 1))
+        (fun i => hRs (i + 1)))
+      fun hr hp => hA.computes_isTypeOfSort hd (hκ ((hRs 0).eq_inst.1.1 hr) hp)
 
 theorem RunNestRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant)

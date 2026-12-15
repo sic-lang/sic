@@ -666,7 +666,7 @@ def nestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (n :
     rw [Telescope.subst_lift_single_snoc, Telescope.subst_lift_single_snoc]
     exact hΘ a₁ a₂ (hFv a₁ a₂ ha) hm₁ hm₂ (Nesting.lift_rel₃ hι₁) (Nesting.lift_rel₃ hι₂)
   nested_field := by
-    intro s m₁ m₂ Γ ps q p A Θ ν₁ ν₂ θ₁ θ₂ _ _ hn₁ hn₂ hA hΘ hm₁ hm₂ hι₁ hι₂
+    intro s m₁ m₂ Γ ps q p A Θ ν₁ ν₂ θ₁ θ₂ _ _ hn₁ hn₂ hA _ hΘ hm₁ hm₂ hι₁ hι₂
     refine TelRel.nested_both hd hn₁ hn₂
       (hA (Term.nest_all hm₁ hι₁ A) (Term.nest_all hm₂ hι₂ A)) fun a₁ a₂ => ?_
     rw [Telescope.subst_lift_single_snoc, Telescope.subst_lift_single_snoc]

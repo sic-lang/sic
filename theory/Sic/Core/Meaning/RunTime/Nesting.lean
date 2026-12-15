@@ -71,8 +71,8 @@ theorem RunTelRel.levelLe {sig : Signature} {ι : Interpretation} {P : Program} 
   | .nil => .nil
   | .cons hA hF hR G hG hrs =>
     .cons hA (hF.levelLe hmn) (hR.levelLe hmn) G (fun a ha => RunTelRel.levelLe hmn (hG a ha)) hrs
-  | .nested hrs hR G hG =>
-    .nested hrs (RunNestRel.levelLe hmn hR) G fun a => RunTelRel.levelLe hmn (hG a)
+  | .nested hrs hR G hG hκ =>
+    .nested hrs (RunNestRel.levelLe hmn hR) G (fun a => RunTelRel.levelLe hmn (hG a)) hκ
 termination_by structural h => h
 
 theorem RunNestRel.levelLe {sig : Signature} {ι : Interpretation} {P : Program} {m n : Nat}
@@ -379,7 +379,7 @@ theorem RunTelRel.of_plain {sig : Signature} {ι : Interpretation} {P : Program}
         (fun t a ⟨htt, _⟩ ts as => RunTelRel.of_plain hd ihm ih (hG t ((hFF t t).2 htt))
           (fun i => hRs (i + 1)) _ (hG' t htt) H ts as)
     | nested hrs' => exact absurd ((hRs 0).eq_plain hrs).1 hrs'
-  | .nested _ hR _ hG, hRs, _, h' => by
+  | .nested _ hR _ hG _, hRs, _, h' => by
     cases h' with
     | cons hA' _ hR' _ hG' hrs' =>
       exact fun H => RunFieldsRel.cons_mono
@@ -769,7 +769,7 @@ theorem RunTelRel.to_plain {sig : Signature} {ι : Interpretation} {P : Program}
             (fun i => hRs (i + 1)) _ (hG' t ((hFF t t).1 htt)) _ _ (hGE t e) H ts as)
       | nested hrsE => exact absurd ((hRs 0).eq_plain hrs).2 hrsE
     | nested hrs' => exact absurd ((hRs 0).eq_plain hrs).1 hrs'
-  | .nested _ hR _ hG, hRs, _, h', _, _, hE => by
+  | .nested _ hR _ hG _, hRs, _, h', _, _, hE => by
     cases h' with
     | cons hA' hF' hR' _ hG' hrs' =>
       cases hE with

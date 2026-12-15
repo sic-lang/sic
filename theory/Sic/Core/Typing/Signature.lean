@@ -187,8 +187,15 @@ theorem WfSig.destructor_erased {sig : Signature} (h : WfSig sig) {D : Name}
     {Θ : Telescope decl.levels Ξ ps} {B : Term decl.levels (Ξ.extend ps.length)}
     {ψ : ResultOwnership Grade ps.length} (hpos : (T.body I).Pos d p q ς Ξ Θ B ψ)
     (hκ : (decl.sort I).quality = .prop) : p ∈ Mode.oneOne.erased :=
-  (by decide : ∀ p : Grade, p.mode ≠ .oneOne → p ∈ Mode.oneOne.erased) p
-    (h.destructor_mode hT hI hpos hκ)
+  Mode.oneOne_erased_of_mode_ne (h.destructor_mode hT hI hpos hκ)
+
+/-- The quality `s` is `type` at a grade `p` that run time uses, when the quality `prop` asks of `p`
+a mode other than `1₁`, as the rules of the fields and of the destructors do. -/
+theorem Quality.eq_type_of_not_erased {s : Quality} {p : Grade}
+    (hp : s = .prop → p.mode ≠ .oneOne) (hu : p ∉ Mode.oneOne.erased) : s = .type := by
+  cases s with
+  | type => rfl
+  | prop => exact absurd (Mode.oneOne_erased_of_mode_ne (hp rfl)) hu
 
 theorem WfSig.erasesPropDestructors {sig : Signature} (h : WfSig sig) :
     sig.ErasesPropDestructors :=

@@ -142,11 +142,11 @@ theorem RunTelRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n 
           fun hp => (hRR H' t a).1 (RunFieldRel.mono hd ih hR (hK hH) (hr hp))⟩)
         fun t _ ⟨htt, _⟩ => RunTelRel.mono hd ih hK hKr (hG t htt) _ _ (hG' t ((hFF t t).1 htt))
           (fun i => hRs (i + 1)) H H' hH
-    | nested hrs' _ _ _ => exact absurd ((hRs 0).eq_plain.1.2 hrs) hrs'
-  | .nested hrs hR _ hG, _, _, h', hRs => by
+    | nested hrs' _ _ _ _ => exact absurd ((hRs 0).eq_plain.1.2 hrs) hrs'
+  | .nested hrs hR _ hG _, _, _, h', hRs => by
     cases h' with
     | cons _ _ _ _ _ hrs' => exact absurd ((hRs 0).eq_plain.1.1 hrs') hrs
-    | nested hrs' hR' _ hG' =>
+    | nested hrs' hR' _ hG' _ =>
       exact fun H H' hH => RunFieldsRel.cons_mono
         (fun t a h hp => RunNestRel.mono hd ih hK hKr hR _ _ hR' (hRs 0) H H' hH t a (h hp))
         fun t _ _ => RunTelRel.mono hd ih hK hKr (hG t) _ _ (hG' t) (fun i => hRs (i + 1)) H H' hH

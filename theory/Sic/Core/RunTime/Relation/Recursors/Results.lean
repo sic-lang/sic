@@ -135,7 +135,7 @@ theorem RunTelRel.recAt {n : Nat} {below : LevelRel.Below n}
     | plain =>
     exact RunTelRel.recAt (hG t hFt) ns (Nat.succ.inj hlen) es ts (fun i => hd' (i + 1))
       (fun i => hN (i + 1)) (fun l => hg (l + 1)) bs hGt hts'
-  | _, p :: ps, .cons _ _ A Θ, _, .nested hrs0 hRn G hG, ns, hlen, es, .cons t ts, hd', hN, hg,
+  | _, p :: ps, .cons _ _ A Θ, _, .nested hrs0 hRn G hG _, ns, hlen, es, .cons t ts, hd', hN, hg,
       bs, hS, hts => by
     cases bs with
     | nil => exact (hS : False).elim

@@ -948,7 +948,9 @@ theorem RunTelRel.nested_both (hd : sig.Distinct) (P : Program) {n : Nat}
       RunTelRel sig ι P n (fun m _ => levelRel sig ι m) (fun i => rs₁ (i + 1))
         (Θ₁.subst₀ (Subst₀.single a₁)) S ∧
       RunTelRel sig ι P n (fun m _ => levelRel sig ι m) (fun i => rs₂ (i + 1))
-        (Θ₂.subst₀ (Subst₀.single a₂)) S) :
+        (Θ₂.subst₀ (Subst₀.single a₂)) S)
+    (hκ₁ : (∃ νs, rs₁ 0 = .inst νs) → p.usage ∉ Mode.oneOne.erased → A₁.ComputesToType sig ι)
+    (hκ₂ : (∃ νs, rs₂ 0 = .inst νs) → p.usage ∉ Mode.oneOne.erased → A₂.ComputesToType sig ι) :
     ∃ S, RunTelRel sig ι P n (fun m _ => levelRel sig ι m) rs₁ (.cons q₁ p A₁ Θ₁) S ∧
       RunTelRel sig ι P n (fun m _ => levelRel sig ι m) rs₂ (.cons q₂ p A₂ Θ₂) S := by
   have ihm := levelRel_isPer_lt (ι := ι) hd n
@@ -961,8 +963,8 @@ theorem RunTelRel.nested_both (hd : sig.Distinct) (P : Program) {n : Nat}
   obtain ⟨R, hR₁, hR₂⟩ := hA
   let a₀ : Term 0 [] := .sort ⟨.type, .zero⟩
   obtain ⟨G, h₀₁, h₀₂⟩ := hΘ a₀ a₀
-  refine ⟨RunFieldsRel.cons (RunRel.atGrade _ R) fun _ => G, .nested hr₁ hR₁ G fun a => ?_,
-    .nested hr₂ hR₂ G fun a => ?_⟩
+  refine ⟨RunFieldsRel.cons (RunRel.atGrade _ R) fun _ => G,
+    .nested hr₁ hR₁ G (fun a => ?_) hκ₁, .nested hr₂ hR₂ G (fun a => ?_) hκ₂⟩
   · obtain ⟨S, h₁, h₂⟩ := hΘ a a₀
     have hSG : S = G := Math.Rel₃.ext_of_iff (RunTelRel.congr hd ihm ih h₂ _ _ h₀₂ (hrr rs₂))
     exact hSG ▸ h₁
@@ -1018,7 +1020,7 @@ theorem ValidEqFields₀.telRel (hd : sig.Distinct) {κ : Universe 0} {names : L
       · rw [hr, Math.Rel₂.ext_of_iff (hR D _ _ hE)]
         exact .direct hk₂
     · rename_i νs hr
-      obtain ⟨hN, -, -, -, hΘ⟩ := h
+      obtain ⟨hN, -, -, -, -, hΘ⟩ := h
       exact hnested (fun h => nomatch hr.symm.trans h) (hr ▸ hN R₁ R₂ hR₁ hR₂ hR) hΘ
 
 theorem ValidEqTelescope₀.telRel (hd : sig.Distinct) {κ : Universe 0} {ps : List Parameter}
@@ -1051,15 +1053,19 @@ theorem ValidEqFields₀.runTelRel (hd : sig.Distinct) (P : Program) {κ : Unive
             ((rs 0).map R₁) A₁ R ∧
           RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
             ((rs 0).map R₂) A₂ R) →
+        ((∃ νs, rs 0 = .inst νs) → p.usage ∉ Mode.oneOne.erased →
+          A₁.ComputesToType sig ι ∧ A₂.ComputesToType sig ι) →
         (∀ v₁ v₂, ValidEqFields₀ sig ι κ names E P' (fun i => rs (i + 1))
           (Θ₁.subst₀ (Subst₀.single v₁)) (Θ₂.subst₀ (Subst₀.single v₂))) →
         ∃ S, RunTelRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
             (fun i => (rs i).map R₁) (.cons q₁ p A₁ Θ₁) S ∧
           RunTelRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
-            (fun i => (rs i).map R₂) (.cons q₂ p A₂ Θ₂) S := fun hr hA hΘ =>
+            (fun i => (rs i).map R₂) (.cons q₂ p A₂ Θ₂) S := fun hr hA hc hΘ =>
       RunTelRel.nested_both hd P (fun h => hr (Nest.map_eq_plain.1 h))
         (fun h => hr (Nest.map_eq_plain.1 h)) hA
-        fun a₁ a₂ => ValidEqFields₀.runTelRel hd P hs R₁ R₂ hI₁ hI₂ hR hP (hΘ a₁ a₂)
+        (fun a₁ a₂ => ValidEqFields₀.runTelRel hd P hs R₁ R₂ hI₁ hI₂ hR hP (hΘ a₁ a₂))
+        (fun ⟨_, h⟩ hp => (hc (Nest.map_eq_inst h) hp).1)
+        fun ⟨_, h⟩ hp => (hc (Nest.map_eq_inst h) hp).2
     rw [ValidEqFields₀] at h
     split at h
     · rename_i hr
@@ -1074,14 +1080,16 @@ theorem ValidEqFields₀.runTelRel (hd : sig.Distinct) (P : Program) {κ : Unive
           ValidEqFields₀.runTelRel hd P hs R₁ R₂ hI₁ hI₂ hR hP (hΘ a₁ a₂ (hFv a₁ a₂ ha))
     · rename_i D hr
       obtain ⟨hE, hΘ⟩ := h
-      refine hnested (fun h => nomatch hr.symm.trans h) ⟨R₁ D A₁, ?_, ?_⟩ hΘ
+      refine hnested (fun h => nomatch hr.symm.trans h) ⟨R₁ D A₁, ?_, ?_⟩ ?_ hΘ
       · rw [hr]
         exact .direct
       · rw [hr, Math.Rel₃.ext_of_iff (hR D _ _ (hP _ _ _ hE))]
         exact .direct
+      · exact fun ⟨_, h⟩ => nomatch hr.symm.trans h
     · rename_i νs hr
-      obtain ⟨-, hN, -, -, hΘ⟩ := h
-      exact hnested (fun h => nomatch hr.symm.trans h) (hr ▸ hN hs P R₁ R₂ hI₁ hI₂ hR) hΘ
+      obtain ⟨-, hN, -, hc, -, hΘ⟩ := h
+      exact hnested (fun h => nomatch hr.symm.trans h) (hr ▸ hN hs P R₁ R₂ hI₁ hI₂ hR)
+        (fun _ => hc) hΘ
 
 theorem ValidEqTelescope₀.runTelRel (hd : sig.Distinct) (P : Program) {κ : Universe 0}
     (hs : κ.quality = .type) {ps : List Parameter} {Θ₁ Θ₂ : Telescope 0 [] ps}
@@ -1142,7 +1150,7 @@ theorem ValidEqFields₀.nestHeads {κ : Universe 0} {names : List Name}
       exact ⟨fun ⟨_, h'⟩ => (nomatch hr.symm.trans h'), fun a _ =>
         ValidEqFields₀.nestHeads (h.2 a a) hI⟩
     · rename_i νs hr
-      obtain ⟨-, -, -, hS, hΘ⟩ := h
+      obtain ⟨-, -, -, -, hS, hΘ⟩ := h
       refine ⟨fun _ => ?_, fun a _ => ValidEqFields₀.nestHeads (hΘ a a) hI⟩
       obtain ⟨κ₁, hκ, hA⟩ := hS hI
       exact ⟨κ₁, hκ.1, hκ.2 Fin.elim0, hA.trans hA.symm⟩

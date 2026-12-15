@@ -196,11 +196,11 @@ theorem RunTelRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : Pr
             ((Telescope.LevelEquiv.refl _).subst₀ (Subst₀.LevelEquiv.single ht.symm))
             (fun i => hinv (i + 1)))
           (fun i => hRs (i + 1)) (fun i => hinv (i + 1)) H
-    | nested hrs' _ _ _ => exact absurd ((hRs 0).eq_plain.1.2 hrs) hrs'
-  | .nested hrs hR _ hG, _, _, h', hRs, hinv => by
+    | nested hrs' _ _ _ _ => exact absurd ((hRs 0).eq_plain.1.2 hrs) hrs'
+  | .nested hrs hR _ hG _, _, _, h', hRs, hinv => by
     cases h' with
     | cons _ _ _ _ _ hrs' => exact absurd ((hRs 0).eq_plain.1.1 hrs') hrs
-    | nested hrs' hR' _ hG' =>
+    | nested hrs' hR' _ hG' _ =>
       exact fun H => RunFieldsRel.cons_levelEquiv
         (fun t t' a h ht hp =>
           RunNestRel.rel_levelEquiv hd ih hR _ _ hR' (hRs 0) (hinv 0) H t t' a (h hp) ht)

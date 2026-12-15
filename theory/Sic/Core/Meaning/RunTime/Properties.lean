@@ -426,7 +426,7 @@ theorem RunTelRel.fieldsRel {sig : Signature} {ι : Interpretation} {P : Program
         exact ⟨(hFF t t).1 htt, RunTelRel.fieldsRel hd ihm (hG t htt) (fun i => hn (i + 1)) _ _
           (hG' t ((hFF t t).1 htt)) (fun i => hn' (i + 1)) H ts bs hg⟩
     | nested hrs' _ _ _ => exact absurd (hn' 0) hrs'
-  | .nested hrs _ _ _, hn, _, _, _, _, _, _, _, _ => absurd (hn 0) hrs
+  | .nested hrs _ _ _ _, hn, _, _, _, _, _, _, _, _ => absurd (hn 0) hrs
 termination_by structural h _ _ _ _ _ _ _ _ _ => h
 
 /-! ## Uniqueness
@@ -511,11 +511,11 @@ theorem RunTelRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {n
         (fun t a => and_congr (hFF t t) (RunRel.atGrade_congr (hRR H t a)))
         fun t _ ⟨htt, _⟩ => RunTelRel.congr hd ihm ih (hG t htt) _ _ (hG' t ((hFF t t).1 htt))
           (fun i => hRs (i + 1)) H
-    | nested hrs' _ _ _ => exact absurd ((hRs 0).eq_plain.1.2 hrs) hrs'
-  | .nested hrs hR _ hG, _, _, h', hRs => by
+    | nested hrs' _ _ _ _ => exact absurd ((hRs 0).eq_plain.1.2 hrs) hrs'
+  | .nested hrs hR _ hG _, _, _, h', hRs => by
     cases h' with
     | cons _ _ _ _ _ hrs' => exact absurd ((hRs 0).eq_plain.1.1 hrs') hrs
-    | nested hrs' hR' _ hG' =>
+    | nested hrs' hR' _ hG' _ =>
       have hRR := RunNestRel.congr hd ihm ih hR _ _ hR' (hRs 0)
       exact fun H => RunFieldsRel.cons_congr (fun t a => RunRel.atGrade_congr (hRR H t a))
         fun t _ _ => RunTelRel.congr hd ihm ih (hG t) _ _ (hG' t) (fun i => hRs (i + 1)) H
