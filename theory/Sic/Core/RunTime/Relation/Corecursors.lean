@@ -652,15 +652,6 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
           rw [Term.subst_id_of (Γ := []) (fun x => nomatch x), hpl] at hag
           simp only [Signature.resumedNestAt, List.getD_eq_getElem?_getD, hrn,
             Option.getD_some] at hag
-          have hnd : (B.resumedNest maps decl.names ResumedNesting.plain).hasData = false := by
-            have hdi := hdata i' j₁ T₁ d p q ς ps' Ξ Θ B ψ hi hpos
-            simp only [Signature.resumedNestAt, List.getD_eq_getElem?_getD, hrn,
-              Option.getD_some] at hdi
-            cases hx : (B.resumedNest maps decl.names ResumedNesting.plain).hasData with
-            | false => rfl
-            | true =>
-              exact ((by decide : ∀ p : Grade, p ∉ Mode.oneOne.erased → p.run ≠ .zero) p hpr
-                (hdi hx)).elim
           have hall : Nest.All (· ∈ decl.names) (Nest.inst νs) :=
             hpl ▸ Term.blockNest_all decl.names B
           have hBL := Term.closedValues_levelEquiv L B (Subst.LevelEquiv.refl (Subst.append
@@ -670,11 +661,11 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
             (ψ.constant.getD .unrestrictedUnrestricted) ((decl.sort I).substLevels L).quality
             (Level.equivalence.refl ((decl.sort I).substLevels L).level)
             (States.LevelEquiv.refl (Ss.subst σ)) (.inst νs) hBL
-          obtain ⟨v, H₄, hres, -, hR'⟩ := RunNestRel.resumed hd hpropd (hleaf hpre') (hR νs hν)
-            (fun _ => hcty νs hν hsd)
+          obtain ⟨v, H₄, hres, -, hR'⟩ := RunNestRel.resumed hd hpropd (hleaf hpre')
+            (fun _ => Resumption.isLeaf_ofArity _ _) (hR νs hν) (fun _ => hcty νs hν hsd)
             (Nest.rel_map (r := fun D Y => Y = X.leaf sig ι D) (f := X.leaf sig ι)
               (fun _ => rfl) _)
-            ((hnp νs hν).restrict hall) hBL.symm hag hnd hw
+            ((hnp νs hν).restrict hall) hBL.symm hag hw
             (hb.levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _) hPB)
             (hH₂.trans (hH₂'.trans hH₃)) (hrun.levelEquiv hd hPB) (ψ.map Grade.run)
             result_ownership_constant
