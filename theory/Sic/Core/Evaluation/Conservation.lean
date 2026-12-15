@@ -82,7 +82,6 @@ mutual
 /-- `cons_↻`: the resumption of the value of a branch reads the cells as the value and the part of
 the environment of the closure that it may build allow, the factor `π` of this part bounded by the
 factor of the resumption, and the environment read only non-linearly unless `π` is `0`. -/
-
 theorem EvalResume.conserve (ϖ : Multiplicity) {H H' : Heap} {n : Nat} {E : List Nat}
     {Ps : TargetCorecBranches n} {o : Resumption} {c : Nat} {ψ : ResultOwnership Multiplicity c}
     {w v : Nat} (h : EvalResume H n E Ps o ψ w v H') {ν : MultiplicityVector n}
