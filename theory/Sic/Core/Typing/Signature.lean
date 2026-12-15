@@ -187,8 +187,7 @@ theorem WfSig.destructor_erased {sig : Signature} (h : WfSig sig) {D : Name}
     {Θ : Telescope decl.levels Ξ ps} {B : Term decl.levels (Ξ.extend ps.length)}
     {ψ : ResultOwnership Grade ps.length} (hpos : (T.body I).Pos d p q ς Ξ Θ B ψ)
     (hκ : (decl.sort I).quality = .prop) : p ∈ Mode.oneOne.erased :=
-  (by decide : ∀ p : Grade, p.mode ≠ .oneOne → p ∈ Mode.oneOne.erased) p
-    (h.destructor_mode hT hI hpos hκ)
+  Mode.oneOne_erased_of_mode_ne (h.destructor_mode hT hI hpos hκ)
 
 theorem WfSig.erasesPropDestructors {sig : Signature} (h : WfSig sig) :
     sig.ErasesPropDestructors :=

@@ -658,7 +658,7 @@ def nestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (n :
   tr := NestTelReads sig ι n
   tr_nil := fun _ _ _ _ => ⟨FieldsRel.nil, .nil, .nil⟩
   plain_field := by
-    intro s κ κ₁ ⟨hn, hs⟩ m₁ m₂ Γ ps q p A Θ ν₁ ν₂ θ₁ θ₂ h₁ h₂ hκ hA hΘ hm₁ hm₂ hι₁ hι₂
+    intro s κ κ₁ ⟨hn, hs⟩ m₁ m₂ Γ ps q p A Θ ν₁ ν₂ θ₁ θ₂ h₁ h₂ hκ hA _ hΘ hm₁ hm₂ hι₁ hι₂
     subst hs
     obtain ⟨w₁, w₂, F, hc₁, hc₂, hF₁, hF₂, hFv⟩ :=
       hA.fieldRel hκ.1 (Nat.le_trans (hκ.2 Fin.elim0) hn)
@@ -666,7 +666,7 @@ def nestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (n :
     rw [Telescope.subst_lift_single_snoc, Telescope.subst_lift_single_snoc]
     exact hΘ a₁ a₂ (hFv a₁ a₂ ha) hm₁ hm₂ (Nesting.lift_rel₃ hι₁) (Nesting.lift_rel₃ hι₂)
   nested_field := by
-    intro s m₁ m₂ Γ ps q p A Θ ν₁ ν₂ θ₁ θ₂ _ _ hn₁ hn₂ hA hΘ hm₁ hm₂ hι₁ hι₂
+    intro s m₁ m₂ Γ ps q p A Θ ν₁ ν₂ θ₁ θ₂ _ _ hn₁ hn₂ hA _ hΘ hm₁ hm₂ hι₁ hι₂
     refine TelRel.nested_both hd hn₁ hn₂
       (hA (Term.nest_all hm₁ hι₁ A) (Term.nest_all hm₂ hι₂ A)) fun a₁ a₂ => ?_
     rw [Telescope.subst_lift_single_snoc, Telescope.subst_lift_single_snoc]

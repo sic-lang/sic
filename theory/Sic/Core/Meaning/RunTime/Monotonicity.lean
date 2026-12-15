@@ -75,7 +75,7 @@ theorem RunUnivRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n
     {R : RunRel} : RunUnivRel sig ι P n (fun m _ => levelRel sig ι m) v R → R.Monotone
   | .univ _ _ => fun _ {_ _} _ => trivial
   | .prop _ _ => fun _ {_ _} _ => trivial
-  | .data (decl := decl) _ hqp hl _ _ _ E hE _ S hS hr _ hm => fun hH {_ _} h => by
+  | .data (decl := decl) _ hqp hl _ _ _ E hE _ S hS hr _ hm _ => fun hH {_ _} h => by
     have hstep : ∀ (K : Heap → Heap → Prop), (∀ {H H' : Heap}, K H H' → H.Extends H') →
         (∀ H, K H H) → ∀ (X Y : RunBlockFamily), X.Respects E → Y.Respects E →
           (∀ D B, E D B B → ∀ H H', K H H' → ∀ t a, X D B (H, t, a) → Y D B (H', t, a)) →
@@ -142,11 +142,11 @@ theorem RunTelRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n 
           fun hp => (hRR H' t a).1 (RunFieldRel.mono hd ih hR (hK hH) (hr hp))⟩)
         fun t _ ⟨htt, _⟩ => RunTelRel.mono hd ih hK hKr (hG t htt) _ _ (hG' t ((hFF t t).1 htt))
           (fun i => hRs (i + 1)) H H' hH
-    | nested hrs' _ _ _ => exact absurd ((hRs 0).eq_plain.1.2 hrs) hrs'
-  | .nested hrs hR _ hG, _, _, h', hRs => by
+    | nested hrs' _ _ _ _ => exact absurd ((hRs 0).eq_plain.1.2 hrs) hrs'
+  | .nested hrs hR _ hG _, _, _, h', hRs => by
     cases h' with
     | cons _ _ _ _ _ hrs' => exact absurd ((hRs 0).eq_plain.1.1 hrs') hrs
-    | nested hrs' hR' _ hG' =>
+    | nested hrs' hR' _ hG' _ =>
       exact fun H H' hH => RunFieldsRel.cons_mono
         (fun t a h hp => RunNestRel.mono hd ih hK hKr hR _ _ hR' (hRs 0) H H' hH t a (h hp))
         fun t _ _ => RunTelRel.mono hd ih hK hKr (hG t) _ _ (hG' t) (fun i => hRs (i + 1)) H H' hH
@@ -212,7 +212,7 @@ theorem RunNestRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n
       | data h' _ _ hA' | dataProp h' _ _ hA' =>
         subst hA
         exact (hd.inst_data_codata h' h hA'.symm).elim
-  | .data h hqp hl hA _ hκ _ E hE _ S hS _ hb _, _, _, h', hτ => by
+  | .data h hqp hl hA _ hκ _ E hE _ S hS _ hb _ _, _, _, h', hτ => by
     cases hτ with
     | inst hνs =>
       subst hA

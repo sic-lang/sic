@@ -190,8 +190,6 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
   destructor, with uses `δs i` counted `p` times.
   One of them runs at each observation, so that the corecursor uses the variables as a lower bound
   `δ` of these uses allows.
-  A destructor whose result nests the positions through a map of a data type has a grade without
-  use at run time.
   The observation resumes the positions of the result that the branch gives into the corecursor,
   which uses the variables again at each of them, or gives the term already built, so that `δ` is
   also a lower bound of the uses of the branch plus those of the corecursor times the factor of the
@@ -250,12 +248,7 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
         (ψ : ResultOwnership Grade ps₁.length), decl.codataCases[i]? = some (j, T', d) →
         (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ →
         δ ≤ᶜ (p ·ᶜ δs i) +ᶜ ((p * (sig.resumedNestAt D qs ps i).factor) ·ᶜ δ))
-      (hδm : δ ≤ᶜ m.grade ·ᶜ δ)
-      (hdata : ∀ i j T' d (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
-        (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
-        (ψ : ResultOwnership Grade ps₁.length), decl.codataCases[i]? = some (j, T', d) →
-        (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ → (sig.resumedNestAt D qs ps i).hasData = true →
-        p.run = .zero) :
+      (hδm : δ ≤ᶜ m.grade ·ᶜ δ) :
       Usage sig ((r ·ᶜ γ) +ᶜ δ) m (.corec r D qs ls ps as ss.terms Ss gs)
   /-- An equality, a type, which every erasure removes, uses no variable, in every mode: its type
   and its two terms are checked in the mode `00ᵐ`, as the arguments of an instance are.

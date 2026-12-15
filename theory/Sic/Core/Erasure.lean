@@ -572,6 +572,29 @@ theorem ResumedNestCases.get_erase {leaf : Nat → Resumption} :
   | .cons _ _ _, 0 => rfl
   | .cons _ _ ds, i + 1 => ResumedNestCases.get_erase ds i
 
+/-- The resumptions of the fields of the constructor `i` of a map of a data type are the erasures of
+their resumed nestings. -/
+theorem ResumedNestCtors.get_erase {leaf : Nat → Resumption} :
+    (cs : ResumedNestCtors) → (i : Nat) →
+      (cs.erase leaf).get i = (cs.get i).map fun x => (x.1, x.2.erase leaf)
+  | .nil, _ => rfl
+  | .cons _ _ _, 0 => rfl
+  | .cons _ _ cs, i + 1 => ResumedNestCtors.get_erase cs i
+
+/-- A resumption that may end in a term already built unfolds to itself. -/
+theorem Resumption.IsLeaf.unfold {o : Resumption} (h : o.IsLeaf) (ks : ResumptionCtors) :
+    o.unfold ks = o := by
+  cases h <;> rfl
+
+/-- The resumption of a resumed nesting that is no recursive field unfolds to itself, when each
+position resumes a state. -/
+theorem ResumedNest.unfold_erase {leaf : Nat → Resumption} (hleaf : ∀ j, (leaf j).IsLeaf)
+    (ks : ResumptionCtors) : {ϰ : ResumedNest} → (∀ j, ϰ ≠ .self j) →
+      (ϰ.erase leaf).unfold ks = ϰ.erase leaf
+  | .plain, _ | .map _, _ | .data _ _, _ => rfl
+  | .direct j, _ => (hleaf j).unfold ks
+  | .self j, h => absurd rfl (h j)
+
 /-- The resumption of a resumed nesting resumes no state only without position, when each position
 resumes one. -/
 theorem ResumedNest.erase_eq_none {leaf : Nat → Resumption} (h : ∀ j, leaf j ≠ .none) :

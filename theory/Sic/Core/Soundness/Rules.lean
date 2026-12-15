@@ -542,12 +542,15 @@ theorem ValidFieldsΓ.cons {Γ Δ : Scope} {ps : List Parameter} {ctx : Context 
     {params : Context 0 Δ} {names : List Name} {inst : Name → Term 0 Δ} {as : InstanceArgs 0 Γ Δ}
     {n : Nat} {rs : Nat → Nest Name}
     (hA : ValidTermΓ sig ι ctx A (.sort κ₁)) (hκ : κ₁ ≼ κ) (hr : rs 0 = .plain)
+    (hp : κ₁.quality = .prop → p.usage.mode ≠ .oneOne)
     (hΘ : ValidFieldsΓ sig ι (ctx.var A) params names inst (as.rename Ren.weaken) n
       (fun i => rs (i + 1)) Θ κ) :
     ValidFieldsΓ sig ι ctx params names inst as n rs (.cons q p A Θ) κ := by
   refine ⟨hA.1.1, fun σ₁ σ₂ h => ?_⟩
   rw [Telescope.subst, Telescope.subst, ValidEqFields₀, hr]
-  refine ⟨⟨κ₁, hκ, hA.2 σ₁ σ₂ h⟩, fun v₁ v₂ hv => ?_⟩
+  refine ⟨⟨κ₁, hκ, hA.2 σ₁ σ₂ h⟩,
+    fun hu => (hA.2 σ₁ σ₂ h).computesToType (Quality.eq_type_of_not_erased hp hu),
+    fun v₁ v₂ hv => ?_⟩
   rw [Telescope.subst_lift_single, Telescope.subst_lift_single]
   have := hΘ.2 _ _ ((EqSubst.var_iff ctx A (Subst.append (n := 1) σ₁ (Subst.closedSingle v₁))
     (Subst.append (n := 1) σ₂ (Subst.closedSingle v₂))).2 ⟨h, hv⟩)
@@ -564,11 +567,14 @@ theorem ValidFieldsΓ.positioned {Γ Δ : Scope} {ps : List Parameter} {ctx : Co
     {params : Context 0 Δ} {names : List Name} {inst : Name → Term 0 Δ} {as : InstanceArgs 0 Γ Δ}
     {n : Nat} {rs : Nat → Nest Name}
     (hA : ValidTermΓ sig ι ctx A (.sort κ₁)) (hκ : κ₁ ≼ κ) (hr : rs 0 = .plain)
+    (hp : κ₁.quality = .prop → p.usage.mode ≠ .oneOne)
     (hΘ : ValidFieldsΓ sig ι ctx params names inst as n (fun i => rs (i + 1)) Θ κ) :
     ValidFieldsΓ sig ι ctx params names inst as n rs (.cons q p A (Θ.rename Ren.weaken)) κ := by
   refine ⟨hA.1.1, fun σ₁ σ₂ h => ?_⟩
   rw [Telescope.subst, Telescope.subst, ValidEqFields₀, hr]
-  refine ⟨⟨κ₁, hκ, hA.2 σ₁ σ₂ h⟩, fun v₁ v₂ _ => ?_⟩
+  refine ⟨⟨κ₁, hκ, hA.2 σ₁ σ₂ h⟩,
+    fun hu => (hA.2 σ₁ σ₂ h).computesToType (Quality.eq_type_of_not_erased hp hu),
+    fun v₁ v₂ _ => ?_⟩
   have heq : ∀ (σ : Subst 0 [] Γ) (v : Term 0 []),
       (Θ.rename Ren.weaken).subst (Subst.append (n := 1) σ (Subst.closedSingle v)) = Θ.subst σ :=
     fun σ _ => Telescope.subst_rename_of (fun x => Subst.append_weakenN σ _ x) _
@@ -618,6 +624,8 @@ theorem ValidFieldsΓ.nested {Γ Δ : Scope} {ps : List Parameter} {ctx : Contex
             (Nest.map Q₂ (.inst νs)) (A.subst σ₂) R) ∧
       NestPos sig ι (params.positionRel sig ι inst n (as.subst σ₁).toSubst (as.subst σ₂).toSubst)
         (.inst νs) (.inst νs) (A.subst σ₁) (A.subst σ₂) ∧
+      (p.usage ∉ Mode.oneOne.erased →
+        (A.subst σ₁).ComputesToType sig ι ∧ (A.subst σ₂).ComputesToType sig ι) ∧
       ((∀ D ∈ names, ∀ B₁ B₂,
           params.positionRel sig ι inst n (as.subst σ₁).toSubst (as.subst σ₂).toSubst D B₁ B₂ →
           ValidEqTerm₀ sig ι B₁ B₂ (.sort κ)) →
@@ -626,8 +634,8 @@ theorem ValidFieldsΓ.nested {Γ Δ : Scope} {ps : List Parameter} {ctx : Contex
     ValidFieldsΓ sig ι ctx params names inst as n rs (.cons q p A (Θ.rename Ren.weaken)) κ := by
   refine ⟨hΘ.1, fun σ₁ σ₂ h => ?_⟩
   rw [Telescope.subst, Telescope.subst, ValidEqFields₀, hr]
-  obtain ⟨h₁, h₂, h₃, h₄⟩ := hA σ₁ σ₂ h
-  refine ⟨h₁, h₂, h₃, h₄, fun v₁ v₂ => ?_⟩
+  obtain ⟨h₁, h₂, h₃, h₄, h₅⟩ := hA σ₁ σ₂ h
+  refine ⟨h₁, h₂, h₃, h₄, h₅, fun v₁ v₂ => ?_⟩
   have heq : ∀ (σ : Subst 0 [] Γ) (v : Term 0 []),
       (Θ.rename Ren.weaken).subst (Subst.append (n := 1) σ (Subst.closedSingle v)) = Θ.subst σ :=
     fun σ _ => Telescope.subst_rename_of (fun x => Subst.append_weakenN σ _ x) _

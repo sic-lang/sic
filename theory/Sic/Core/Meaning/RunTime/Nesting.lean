@@ -71,8 +71,8 @@ theorem RunTelRel.levelLe {sig : Signature} {ι : Interpretation} {P : Program} 
   | .nil => .nil
   | .cons hA hF hR G hG hrs =>
     .cons hA (hF.levelLe hmn) (hR.levelLe hmn) G (fun a ha => RunTelRel.levelLe hmn (hG a ha)) hrs
-  | .nested hrs hR G hG =>
-    .nested hrs (RunNestRel.levelLe hmn hR) G fun a => RunTelRel.levelLe hmn (hG a)
+  | .nested hrs hR G hG hκ =>
+    .nested hrs (RunNestRel.levelLe hmn hR) G (fun a => RunTelRel.levelLe hmn (hG a)) hκ
 termination_by structural h => h
 
 theorem RunNestRel.levelLe {sig : Signature} {ι : Interpretation} {P : Program} {m n : Nat}
@@ -85,11 +85,11 @@ theorem RunNestRel.levelLe {sig : Signature} {ι : Interpretation} {P : Program}
     .codata h hqp hl hA hadm hκ (Nat.le_trans hn hmn) hrec S (RunNestDesRel.levelLe hmn hS)
   | .codataProp h hqp hl hA hadm hκ hn hrec =>
     .codataProp h hqp hl hA hadm hκ (Nat.le_trans hn hmn) hrec
-  | .data h hqp hl hA hadm hκ hn E hE hA₀ S hS hr hb hm =>
+  | .data h hqp hl hA hadm hκ hn E hE hA₀ S hS hr hb hm hq =>
     .data h hqp hl hA hadm hκ (Nat.le_trans hn hmn) E hE hA₀ S
       (fun X hX T hT c hc ls' hl' as' hA' =>
         RunTelRel.levelLe hmn (hS X hX T hT c hc ls' hl' as' hA'))
-      hr hb hm
+      hr hb hm hq
   | .dataProp h hqp hl hA hadm hκ hn => .dataProp h hqp hl hA hadm hκ (Nat.le_trans hn hmn)
 termination_by structural h => h
 
@@ -312,7 +312,7 @@ theorem RunNestRel.of_plain {sig : Signature} {ι : Interpretation} {P : Program
             (hx' H v a hx)⟩
   | .codataProp _ _ _ _ _ _ _ _, _, _, _ => fun _ _ _ _ => trivial
   | .data (D := D) (qs := qs) (ls := ls) (ps := ps) (as := as) h hqp hl hA _ hκ _ E hE hA₀ S hS
-      _ _ hm, hτ, _, h' => by
+      _ _ hm _, hτ, _, h' => by
     subst hA
     have hleaf : ∀ X Y : RunBlockFamily, (∀ D b x, X D b x → Y D b x) → ∀ D B H t a,
         X.leaf sig ι D B H t a → Y.leaf sig ι D B H t a := fun X Y hXY D B H t a hx A' hA' =>
@@ -379,7 +379,7 @@ theorem RunTelRel.of_plain {sig : Signature} {ι : Interpretation} {P : Program}
         (fun t a ⟨htt, _⟩ ts as => RunTelRel.of_plain hd ihm ih (hG t ((hFF t t).2 htt))
           (fun i => hRs (i + 1)) _ (hG' t htt) H ts as)
     | nested hrs' => exact absurd ((hRs 0).eq_plain hrs).1 hrs'
-  | .nested _ hR _ hG, hRs, _, h' => by
+  | .nested _ hR _ hG _, hRs, _, h' => by
     cases h' with
     | cons hA' _ hR' _ hG' hrs' =>
       exact fun H => RunFieldsRel.cons_mono
@@ -645,7 +645,7 @@ theorem RunNestRel.to_plain {sig : Signature} {ι : Interpretation} {P : Program
         cases Computesι.det hd (Whnf.inst D qs ls ps as).computes hA'
         exact fun H t a _ _ => RunFieldRel.codata_prop hd h hqp hκ hR' H t a
   | .data (D := D) (qs := qs) (ls := ls) (ps := ps) (as := as) h hqp hl hA _ hκ _ E hE _ S hS _ hb
-      _, hτ, _, h', _, _, hEq => by
+      _ _, hτ, _, h', _, _, hEq => by
     subst hA
     have hnd := TypeDeclaration.dataTypes_nodup (hd.nodup h.1)
     have hcn : ∀ T' ∈ _, _ := fun _ hT => hd.constructors_nodup ⟨h.1, hT, rfl⟩
@@ -769,7 +769,7 @@ theorem RunTelRel.to_plain {sig : Signature} {ι : Interpretation} {P : Program}
             (fun i => hRs (i + 1)) _ (hG' t ((hFF t t).1 htt)) _ _ (hGE t e) H ts as)
       | nested hrsE => exact absurd ((hRs 0).eq_plain hrs).2 hrsE
     | nested hrs' => exact absurd ((hRs 0).eq_plain hrs).1 hrs'
-  | .nested _ hR _ hG, hRs, _, h', _, _, hE => by
+  | .nested _ hR _ hG _, hRs, _, h', _, _, hE => by
     cases h' with
     | cons hA' hF' hR' _ hG' hrs' =>
       cases hE with

@@ -1441,7 +1441,7 @@ theorem RunUnivRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Progr
   | .prop hl hk, h => by
     obtain ⟨_, rfl, hl'⟩ := h.sort_value hl
     exact .prop hl' hk
-  | .data hD hqp hl hv hs hn E hE hv₀ S hS hr hb hm, h => by
+  | .data hD hqp hl hv hs hn E hE hv₀ S hS hr hb hm hq, h => by
     subst hv
     have hvv := hE.levelEquiv _ _ _ _ hv₀ h
     cases h with
@@ -1450,7 +1450,7 @@ theorem RunUnivRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Progr
       have hls' := hls.getFin hl hl'
       rw [DataType.runBlockRel_eq hvv]
       exact .data hD hqp hl' rfl hs ((Level.closedValue_subst_equiv hls' _).symm.trans hn) E
-        (hE.ofListEquiv hls) ((hE.isPer _).right hvv) S hS hr hb hm
+        (hE.ofListEquiv hls) ((hE.isPer _).right hvv) S hS hr hb hm hq
   | .codata hD hqp hl hv hs hn E hE hv₀ S hS hr hb hm, h => by
     subst hv
     have hvv := hE.levelEquiv _ _ _ _ hv₀ h
@@ -1461,6 +1461,20 @@ theorem RunUnivRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Progr
       rw [CodataType.runBlockRel_eq hvv]
       exact .codata hD hqp hl' rfl hs ((Level.closedValue_subst_equiv hls' _).symm.trans hn) E
         (hE.ofListEquiv hls) ((hE.isPer _).right hvv) S hS hr hb hm
+
+/-- A telescope whose levels change for equal ones has the same types of the entries that run time
+uses. -/
+theorem Telescope.UsedTypes.levelEquiv {sig : Signature} {ι : Interpretation}
+    (hd : sig.Distinct) :
+    {ps : List Parameter} → {Θ Θ' : Telescope 0 [] ps} → Telescope.LevelEquiv Θ Θ' →
+      (ts : Terms 0 []) → Θ.UsedTypes sig ι ts → Θ'.UsedTypes sig ι ts
+  | _, _, _, .nil, _, _ => trivial
+  | _, _, _, .cons _ _ _ _, .nil, _ => trivial
+  | _, _, _, .cons _ _ hA hΘ, .cons t ts, h => by
+    rw [Telescope.UsedTypes] at h ⊢
+    exact ⟨fun hu => hA.computes_isTypeOfSort hd (h.1 hu),
+      Telescope.UsedTypes.levelEquiv hd
+        (hΘ.subst₀ (Subst₀.LevelEquiv.single (Term.LevelEquiv.refl t))) ts h.2⟩
 
 mutual
 
@@ -1479,11 +1493,12 @@ theorem RunTelRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Progra
         (hΘ.subst₀ (Subst₀.LevelEquiv.single (Term.LevelEquiv.refl a)))
         (fun i => hRs (i + 1)))
       ((hRs 0).eq_plain.1.2 hrs)
-  | .nested hrs hR G hG, .cons _ _ hA hΘ, hRs =>
+  | .nested hrs hR G hG hκ, .cons _ _ hA hΘ, hRs =>
     .nested (fun h => hrs ((hRs 0).eq_plain.1.1 h)) (RunNestRel.levelEquiv hd ih hR hA (hRs 0)) G
-      fun a => RunTelRel.levelEquiv hd ih (hG a)
+      (fun a => RunTelRel.levelEquiv hd ih (hG a)
         (hΘ.subst₀ (Subst₀.LevelEquiv.single (Term.LevelEquiv.refl a)))
-        (fun i => hRs (i + 1))
+        (fun i => hRs (i + 1)))
+      fun hr hp => hA.computes_isTypeOfSort hd (hκ ((hRs 0).eq_inst.1.1 hr) hp)
 
 theorem RunNestRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant)
@@ -1526,7 +1541,7 @@ theorem RunNestRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Progr
         have hls' := hls.getFin hl hl'
         exact .codataProp hD hqp hl' rfl hadm hκ
           ((Level.closedValue_subst_equiv hls' _) ▸ hn) hrec
-  | .data hD hqp hl hA hadm hκ hn E hE hA₀ S hS hr hb hm, h, hτ => by
+  | .data hD hqp hl hA hadm hκ hn E hE hA₀ S hS hr hb hm hq, h, hτ => by
     subst hA
     have hAA := hE.levelEquiv _ _ _ _ hA₀ h
     cases hτ with
@@ -1542,7 +1557,7 @@ theorem RunNestRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Progr
             (hS X hX T hT c hc ls' hl'' as' hA') (Telescope.LevelEquiv.refl _)
             (Telescope.nestInAt_rel₃ (Nest.marks_rel₃ _ fun D _ _ hB =>
               X.leaf_levelEquiv D hB) (Nesting.ofArgs_rel₃ hνs) _))
-          hr hb hm
+          hr hb hm hq
   | .dataProp hD hqp hl hA hadm hκ hn, h, hτ => by
     subst hA
     cases hτ with

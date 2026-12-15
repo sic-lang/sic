@@ -184,6 +184,16 @@ def RunAbstractionRel (P : Program) {ps : List Parameter} (i : Nat)
     ∀ ϖ, ∃ w H'' R, EvalObs P ϖ H' ℓ i (ψ.map Grade.run) ς.run (ps.map (·.usage.run))
       (ps.map (·.requirement.run)) bs w H'' R ∧ Q ts.terms H'' (f.subst ts.toSubst) w
 
+/-- Each type of the closed telescope `Θ` at the terms `t̄` of its entries, whose entry run time
+uses, computes only to types of sorts of the quality `type`, as the rules of the fields of a
+constructor ask of a field that run time uses. -/
+def Telescope.UsedTypes (sig : Signature) (ι : Interpretation) :
+    {ps : List Parameter} → Telescope 0 [] ps → Terms 0 [] → Prop
+  | _, .cons _ p A Θ, .cons t ts =>
+    (p.usage ∉ Mode.oneOne.erased → A.ComputesToType sig ι) ∧
+      Telescope.UsedTypes sig ι (Θ.subst₀ (Subst₀.single t)) ts
+  | _, _, _ => True
+
 /-! ## Graph of the Relations of Run Time
 
 The graph gives, at the level `n`, the types, the telescopes, the destructors and the nestings of
@@ -214,6 +224,9 @@ inductive RunUnivRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
   The Lean also asks that `(®_c)` grow with the family on the support of `E`, which the telescopes
   of run time in `U_n` imply, so that the uniqueness of the relation needs no induction on a second
   derivation.
+  A field that run time uses has, at each instance of the support of `E` and at the terms that its
+  relation relates, a type that computes only to types of sorts of the quality `type`, as the rules
+  of the fields ask, so that the relation gives the value of each such field.
   RFC: `\mathsf{rt}_D` -/
   | data {decl : TypeDeclaration} {D : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -237,7 +250,13 @@ inductive RunUnivRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
         ∀ A, E T'.name A A → ∀ H ts as, S X c A H ts as ↔ S (X.restrict E) c A H ts as)
       (hb : ∀ X : RunBlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
         ∀ A A', E T'.name A A' → ∀ H ts as, S X c A H ts as ↔ S X c A' H ts as)
-      (hm : Family.Mono E (DataType.runBlockStep sig hqp.inst decl.dataTypes S)) :
+      (hm : Family.Mono E (DataType.runBlockStep sig hqp.inst decl.dataTypes S))
+      (hq : ∀ X : RunBlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
+        ∀ (ls' : List (Level 0)) (hl' : ls'.length = decl.levels)
+          (as' : InstanceArgs 0 [] decl.scope),
+        E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
+        ∀ H ts bs, S X c (.inst T'.name qs ls' ps as') H ts bs →
+          (c.fieldsAt hqp.inst (ls'.getFin hl') as').UsedTypes sig ι ts) :
       RunUnivRel sig ι P n below v
         (DataType.runBlockRel sig hqp.inst decl.dataTypes E S D v)
   /-- `(rt_d)`: an instance of a codata type of the signature in `U_n`, whose relation of run time
@@ -304,11 +323,14 @@ inductive RunTelRel (sig : Signature) (ι : Interpretation) (P : Program) (n : N
   /-- `(rt_Θλ)`: a first type `A ▶ p` whose nesting has a position, which is, at this nesting, a
   type of a sort that `U_n` bounds, whose terms are related by `Q` at run time when `p` is used at
   run time, and a rest that is the same telescope, with the same relation, for every term.
+  When the nesting is that of an instance and `p` is used at run time, `A` computes only to types
+  of sorts of the quality `type`, as `(rt_λ|λ)` asks of the result of a destructor.
   RFC: `\mathsf{rt}_{\Theta\lambda}` -/
   | nested {rs : Nat → Nest RunNestLeaf} {q : Grade} {p : Parameter} {ps : List Parameter}
       {A : Term 0 []} {Θ : Telescope 0 [.var] ps} {Q : RunRel} (hrs : rs 0 ≠ .plain)
       (hR : RunNestRel sig ι P n below (rs 0) A Q) (G : RunFieldsRel)
-      (hG : ∀ a, RunTelRel sig ι P n below (fun i => rs (i + 1)) (Θ.subst₀ (Subst₀.single a)) G) :
+      (hG : ∀ a, RunTelRel sig ι P n below (fun i => rs (i + 1)) (Θ.subst₀ (Subst₀.single a)) G)
+      (hκ : (∃ νs, rs 0 = .inst νs) → p.usage ∉ Mode.oneOne.erased → A.ComputesToType sig ι) :
       RunTelRel sig ι P n below rs (.cons q p A Θ)
         (RunFieldsRel.cons (RunRel.atGrade p.usage Q) fun _ => G)
 
@@ -480,7 +502,8 @@ inductive RunNestRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
   /-- An instance of a data type of the signature that the constraint of its block admits, in a
   universe of types that `U_n` bounds, whose canonical terms are related by `(®_μ)`, as `(rt_D)`
   gives them, with the fields of the constructors of its block read at the nestings `λ̄` of the
-  arguments of its parameters as well as at the positions of the block. -/
+  arguments of its parameters as well as at the positions of the block, and a field that run time
+  uses at a type that computes only to types of sorts of the quality `type`, as `(rt_D)` asks. -/
   | data {decl : TypeDeclaration} {D : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}
@@ -505,7 +528,13 @@ inductive RunNestRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
         ∀ A', E T'.name A' A' → ∀ H ts as, S X c A' H ts as ↔ S (X.restrict E) c A' H ts as)
       (hb : ∀ X : RunBlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
         ∀ A₁ A₂, E T'.name A₁ A₂ → ∀ H ts as, S X c A₁ H ts as ↔ S X c A₂ H ts as)
-      (hm : Family.Mono E (DataType.runBlockStep sig hqp.inst decl.dataTypes S)) :
+      (hm : Family.Mono E (DataType.runBlockStep sig hqp.inst decl.dataTypes S))
+      (hq : ∀ X : RunBlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
+        ∀ (ls' : List (Level 0)) (hl' : ls'.length = decl.levels)
+          (as' : InstanceArgs 0 [] decl.scope),
+        E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
+        ∀ H ts bs, S X c (.inst T'.name qs ls' ps as') H ts bs →
+          (c.fieldsAt hqp.inst (ls'.getFin hl') as').UsedTypes sig ι ts) :
       RunNestRel sig ι P n below (.inst νs) A
         ((DataType.runBlockRel sig hqp.inst decl.dataTypes E S D A).computed sig ι)
   /-- An instance of a data type of the signature that the constraint of its block admits, in a

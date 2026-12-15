@@ -261,14 +261,6 @@ theorem Destructors.Pos.substLevels_rec {k k' : Nat} (L : Fin k → Level k') {d
         (motive := fun Ξ Θ B ψ hp => motive Ξ Θ B ψ (.there hp))
         (fun Ξ Θ B ψ hp => h Ξ Θ B ψ (.there hp)) _ _ _ _ hpos
 
-/-- A canonical type computes to itself. -/
-theorem Term.IsTypeOfSort.computes {v : Term 0 []} {s : Quality} {k : Nat}
-    (h : v.IsTypeOfSort sig s k) : Computesι sig ι v v := by
-  cases h with
-  | univ _ _ hv => subst hv; exact (Whnf.sort _).computes
-  | inst _ _ _ _ hv => subst hv; exact (Whnf.inst ..).computes
-  | equality _ hv => subst hv; exact (Whnf.equality ..).computes
-
 /-- A type that computes to a type of a sort of propositions computes to a proposition. -/
 theorem ValidType₀.computesToProp {A v : Term 0 []} {k : Nat} (hA : ValidType₀ sig ι A)
     (hv : Computesι sig ι A v) (hk : v.IsTypeOfSort sig .prop k) : ComputesToProp sig ι A := by

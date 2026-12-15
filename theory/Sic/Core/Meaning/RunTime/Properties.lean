@@ -426,8 +426,26 @@ theorem RunTelRel.fieldsRel {sig : Signature} {ι : Interpretation} {P : Program
         exact ⟨(hFF t t).1 htt, RunTelRel.fieldsRel hd ihm (hG t htt) (fun i => hn (i + 1)) _ _
           (hG' t ((hFF t t).1 htt)) (fun i => hn' (i + 1)) H ts bs hg⟩
     | nested hrs' _ _ _ => exact absurd (hn' 0) hrs'
-  | .nested hrs _ _ _, hn, _, _, _, _, _, _, _, _ => absurd (hn 0) hrs
+  | .nested hrs _ _ _ _, hn, _, _, _, _, _, _, _, _ => absurd (hn 0) hrs
 termination_by structural h _ _ _ _ _ _ _ _ _ => h
+
+/-- The relation of run time of the fields of a telescope relates only the terms of its fields. -/
+theorem RunTelRel.exists_args {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
+    {below : LevelRel.Below n} :
+    {rs : Nat → Nest RunNestLeaf} → {ps : List Parameter} → {Θ : Telescope 0 [] ps} →
+      {RΘ : RunFieldsRel} → RunTelRel sig ι P n below rs Θ RΘ →
+      ∀ H ts bs, RΘ H ts bs → ∃ ts' : Args 0 [] ps, ts'.terms = ts
+  | _, _, _, _, .nil, _, .nil, _, _ => ⟨.nil, rfl⟩
+  | _, _, _, _, .nil, _, .cons _ _, _, h => by simp [RunFieldsRel.nil] at h
+  | _, _, _, _, .cons _ _ _ _ hG _, H, .cons t ts, _ :: bs, ⟨ht, h⟩ => by
+    obtain ⟨ts', rfl⟩ := RunTelRel.exists_args (hG t ht.1) H ts bs h
+    exact ⟨.cons t ts', rfl⟩
+  | _, _, _, _, .nested _ _ _ hG _, H, .cons t ts, _ :: bs, ⟨_, h⟩ => by
+    obtain ⟨ts', rfl⟩ := RunTelRel.exists_args (hG t) H ts bs h
+    exact ⟨.cons t ts', rfl⟩
+  | _, _, _, _, .cons .., _, .nil, _, h | _, _, _, _, .nested .., _, .nil, _, h
+  | _, _, _, _, .cons .., _, .cons _ _, [], h | _, _, _, _, .nested .., _, .cons _ _, [], h => by
+    simp [RunFieldsRel.cons] at h
 
 /-! ## Uniqueness
 
@@ -458,7 +476,7 @@ theorem RunUnivRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {
     | prop => exact fun _ _ _ => .rfl
     | data _ _ _ hv => cases hv
     | codata _ _ _ hv => cases hv
-  | .data h _ hl hv _ _ _ hE hv₀ _ hS _ hb hm, _, h' => by
+  | .data h _ hl hv _ _ _ hE hv₀ _ hS _ hb hm _, _, h' => by
     cases h' with
     | univ => cases hv
     | prop => cases hv
@@ -511,11 +529,11 @@ theorem RunTelRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {n
         (fun t a => and_congr (hFF t t) (RunRel.atGrade_congr (hRR H t a)))
         fun t _ ⟨htt, _⟩ => RunTelRel.congr hd ihm ih (hG t htt) _ _ (hG' t ((hFF t t).1 htt))
           (fun i => hRs (i + 1)) H
-    | nested hrs' _ _ _ => exact absurd ((hRs 0).eq_plain.1.2 hrs) hrs'
-  | .nested hrs hR _ hG, _, _, h', hRs => by
+    | nested hrs' _ _ _ _ => exact absurd ((hRs 0).eq_plain.1.2 hrs) hrs'
+  | .nested hrs hR _ hG _, _, _, h', hRs => by
     cases h' with
     | cons _ _ _ _ _ hrs' => exact absurd ((hRs 0).eq_plain.1.1 hrs') hrs
-    | nested hrs' hR' _ hG' =>
+    | nested hrs' hR' _ hG' _ =>
       have hRR := RunNestRel.congr hd ihm ih hR _ _ hR' (hRs 0)
       exact fun H => RunFieldsRel.cons_congr (fun t a => RunRel.atGrade_congr (hRR H t a))
         fun t _ _ => RunTelRel.congr hd ihm ih (hG t) _ _ (hG' t) (fun i => hRs (i + 1)) H
@@ -677,7 +695,7 @@ theorem RunNestRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {
         obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hA'
         exact nomatch hκ.symm.trans hκ'
       | codataProp => exact fun _ _ _ => .rfl
-  | .data h _ hl hA _ hκ _ E hE hA₀ S hS _ hb hm, _, _, h', hτ => by
+  | .data h _ hl hA _ hκ _ E hE hA₀ S hS _ hb hm _, _, _, h', hτ => by
     cases hτ with
     | inst hνs =>
       subst hA

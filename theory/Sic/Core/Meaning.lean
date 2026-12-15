@@ -558,7 +558,9 @@ it reads the types of the block at its positions only.
 The relations need not be the same at both sides, so that one of them may be empty off the support
 of `E`.
 The fields after a recursive or a nested field do not depend on it.
-The meaning ignores their grades.
+The meaning reads the grade of a field that is not recursive only to ask, when run time uses the
+field, that its type compute only to types of sorts of the quality `type` at both sides, as the
+relations of run time of a nested field and of an instance of a data type ask.
 RFC: `{\vDash}\mathsf{fields}_\varepsilon`
 RFC: `{\vDash}\mathsf{fields}_{,}`
 RFC: `{\vDash}\mathsf{fields}_{\mathsf{rec}}`
@@ -568,10 +570,11 @@ def ValidEqFields₀ (sig : Signature) (ι : Interpretation) (κ : Universe 0) (
     {ps : List Parameter} → (Nat → Nest Name) → Telescope 0 [] ps → Telescope 0 [] ps → Prop
   /- `(⊨fields_ε)`. -/
   | [], _, .nil, .nil => sig.Distinct
-  | _ :: _, rs, .cons _ _ A₁ Θ₁, .cons _ _ A₂ Θ₂ =>
+  | p :: _, rs, .cons _ _ A₁ Θ₁, .cons _ _ A₂ Θ₂ =>
     match rs 0 with
     /- `(⊨fields_,)`. -/
     | .plain => (∃ κ₁, κ₁ ≼ κ ∧ ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁)) ∧
+      (p.usage ∉ Mode.oneOne.erased → A₁.ComputesToType sig ι ∧ A₂.ComputesToType sig ι) ∧
       ∀ v₁ v₂, ValidEqTerm₀ sig ι v₁ v₂ A₁ →
         ValidEqFields₀ sig ι κ names E P (fun i => rs (i + 1))
           (Θ₁.subst₀ (Subst₀.single v₁)) (Θ₂.subst₀ (Subst₀.single v₂))
@@ -596,6 +599,7 @@ def ValidEqFields₀ (sig : Signature) (ι : Interpretation) (κ : Universe 0) (
         RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
           (Nest.map Q₂ (.inst νs)) A₂ R) ∧
       NestPos sig ι P (.inst νs) (.inst νs) A₁ A₂ ∧
+      (p.usage ∉ Mode.oneOne.erased → A₁.ComputesToType sig ι ∧ A₂.ComputesToType sig ι) ∧
       ((∀ D ∈ names, ∀ B₁ B₂, P D B₁ B₂ → ValidEqTerm₀ sig ι B₁ B₂ (.sort κ)) →
         ∃ κ₁, κ₁ ≼ κ ∧ ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁)) ∧
       ∀ v₁ v₂, ValidEqFields₀ sig ι κ names E P (fun i => rs (i + 1))

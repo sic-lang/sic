@@ -470,6 +470,23 @@ theorem Family.lfp_exists_at {W β : Type} {E₁ E₂ : IndexRel Idx} {F₁ : Fa
       (fun _ _ hd _ hy => hy hd) D c hc a' (hF₂ hc))⟩⟩
   exact hx.2 w b₀ hx.1 c₀ hI
 
+/-- An element of the least fixed point satisfies a predicate `C` at each argument of the support
+of `E` related to its own, when the step does so for families whose elements do so: the induction
+on the least fixed point, read at the arguments that `E` relates. -/
+theorem Family.lfp_induct {E : IndexRel Idx} {F : Family Idx α → Family Idx α}
+    (C : Family Idx α) (hE : ∀ D, IsPer (E D)) (hb : Family.Bisim E F)
+    (hF : ∀ X : Family Idx α, X.Respects E → (∀ D b a, X D b a → C D b a) →
+      ∀ D b, E D b b → ∀ a, F X D b a → C D b a)
+    {D : Name} {b b' : Idx} (hbb' : E D b b') {a : α} (h : Family.lfp E F D b a) : C D b' a := by
+  let X : Family Idx α := fun D b a => E D b b ∧ ∀ b', E D b b' → C D b' a
+  have hX : X.Respects E := fun D b b' hb a =>
+    ⟨fun h => ⟨(hE D).right hb, fun b'' h₁ => h.2 b'' ((hE D).trans hb h₁)⟩,
+      fun h => ⟨(hE D).left hb, fun b'' h₁ => h.2 b'' ((hE D).trans ((hE D).symm hb) h₁)⟩⟩
+  have hx := h X hX fun D b hb' a hFX => ⟨hb', fun b' hbb' =>
+    hF X hX (fun _ b _ hx => hx.2 b hx.1) D b' ((hE D).right hbb') a
+      ((hb X hX D b b' hbb' a).1 hFX)⟩
+  exact hx.2 b' hbb'
+
 /-- The least fixed point given by a datum holds, at an argument of the support of a second datum,
 of what `ρ` relates to what it holds of, in the least fixed point that the second datum gives, when
 the steps do so at an argument of both supports for families that do so: `Family.lfp_rel_at` at the

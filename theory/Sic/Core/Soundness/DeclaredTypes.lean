@@ -480,6 +480,21 @@ theorem TypeDeclaration.instanceRel_inv (hqp : Instance.AsMany decl.sorts decl.g
     (Context.substLevels_levelEquiv (fun _ => Level.ofNat_closedValue _) _)
     (EqSubst.levelEquiv_subst hctx hσ₁ hσ₂ hσ)⟩
 
+/-- Two instances that the relation relates at a type of the block are types of sorts of the quality
+of the sort of the block. -/
+theorem TypeDeclaration.instanceRel_isTypeOfSort (hdecl : .typeDeclaration decl ∈ sig)
+    (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls.length = decl.levels)
+    {D : Name} (hD : D ∈ decl.names) {B₁ B₂ : Term 0 []}
+    (h : decl.instanceRel sig ι hqp.inst (fun i => (ls.getFin hl i).closedValue) D B₁ B₂) :
+    (∃ k, B₁.IsTypeOfSort sig (decl.sort hqp.inst).quality k) ∧
+      ∃ k, B₂.IsTypeOfSort sig (decl.sort hqp.inst).quality k := by
+  obtain ⟨σ₁, σ₂, _, h₁, h₂⟩ := h
+  obtain ⟨_, hk₁⟩ := decl.blockInstance_isTypeOfSort hdecl hqp.inst hD (.identity decl.scope)
+    (fun i => (ls.getFin hl i).closedValue) σ₁
+  obtain ⟨_, hk₂⟩ := decl.blockInstance_isTypeOfSort hdecl hqp.inst hD (.identity decl.scope)
+    (fun i => (ls.getFin hl i).closedValue) σ₂
+  exact ⟨hk₁.levelEquiv h₁, hk₂.levelEquiv h₂⟩
+
 /-- The relation is the data of the clauses of the graph. -/
 theorem TypeDeclaration.instanceRel_indexData
     (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls.length = decl.levels)
@@ -784,6 +799,13 @@ theorem ValidEqTerm₀.computes_isTypeOfSort {A₁ A₂ : Term 0 []} {κ₁ : Un
   have ⟨_, hw, hk⟩ := h.isTypeOfSort
   Computesι.det h.1.1 hw hv ▸ hk
 
+/-- Equal types of a sort of the quality `type` compute only to types of sorts of this quality. -/
+theorem ValidEqTerm₀.computesToType {A₁ A₂ : Term 0 []} {κ₁ : Universe 0}
+    (h : ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁)) (hs : κ₁.quality = .type) :
+    A₁.ComputesToType sig ι ∧ A₂.ComputesToType sig ι :=
+  ⟨fun v hv => hs ▸ h.computes_isTypeOfSort v hv,
+    fun v hv => hs ▸ h.symm.computes_isTypeOfSort v hv⟩
+
 theorem ValidEqTerm₀.runFieldRel (P : Program) {A₁ A₂ : Term 0 []} {κ₁ : Universe 0} {n : Nat}
     (hκn : κ₁.level.closedValue ≤ n) (h : ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁)) :
     ∃ w₁ w₂ R, Computesι sig ι A₁ w₁ ∧ Computesι sig ι A₂ w₂ ∧
@@ -819,16 +841,6 @@ theorem ValidEqTerm₀.runFieldRel (P : Program) {A₁ A₂ : Term 0 []} {κ₁ 
         · exact .propBelow _ hlt hw
         · exact .prop (heq ▸ levelRel_prop_iff.1 hw)
       exact ⟨w₁, w₂, _, hw₁, hw₂, hF w₁ b₁ h₁, hF w₂ b₂ h₂⟩
-
-theorem ValidEqTelescope₀.toFields {κ : Universe 0} (names : List Name)
-    (E P : IndexRel (Term 0 [])) :
-    {ps : List Parameter} → {Θ₁ Θ₂ : Telescope 0 [] ps} → ValidEqTelescope₀ sig ι κ Θ₁ Θ₂ →
-      ValidEqFields₀ sig ι κ names E P (fun _ => .plain) Θ₁ Θ₂
-  | [], .nil, .nil, h => h
-  | _ :: _, .cons _ _ _ _, .cons _ _ _ _, h => by
-    rw [ValidEqTelescope₀] at h
-    rw [ValidEqFields₀]
-    exact ⟨h.1, fun v₁ v₂ hv => ValidEqTelescope₀.toFields names E P (h.2 v₁ v₂ hv)⟩
 
 /-! ## Telescopes Read at Two Nestings
 
@@ -948,7 +960,9 @@ theorem RunTelRel.nested_both (hd : sig.Distinct) (P : Program) {n : Nat}
       RunTelRel sig ι P n (fun m _ => levelRel sig ι m) (fun i => rs₁ (i + 1))
         (Θ₁.subst₀ (Subst₀.single a₁)) S ∧
       RunTelRel sig ι P n (fun m _ => levelRel sig ι m) (fun i => rs₂ (i + 1))
-        (Θ₂.subst₀ (Subst₀.single a₂)) S) :
+        (Θ₂.subst₀ (Subst₀.single a₂)) S)
+    (hκ₁ : (∃ νs, rs₁ 0 = .inst νs) → p.usage ∉ Mode.oneOne.erased → A₁.ComputesToType sig ι)
+    (hκ₂ : (∃ νs, rs₂ 0 = .inst νs) → p.usage ∉ Mode.oneOne.erased → A₂.ComputesToType sig ι) :
     ∃ S, RunTelRel sig ι P n (fun m _ => levelRel sig ι m) rs₁ (.cons q₁ p A₁ Θ₁) S ∧
       RunTelRel sig ι P n (fun m _ => levelRel sig ι m) rs₂ (.cons q₂ p A₂ Θ₂) S := by
   have ihm := levelRel_isPer_lt (ι := ι) hd n
@@ -961,8 +975,8 @@ theorem RunTelRel.nested_both (hd : sig.Distinct) (P : Program) {n : Nat}
   obtain ⟨R, hR₁, hR₂⟩ := hA
   let a₀ : Term 0 [] := .sort ⟨.type, .zero⟩
   obtain ⟨G, h₀₁, h₀₂⟩ := hΘ a₀ a₀
-  refine ⟨RunFieldsRel.cons (RunRel.atGrade _ R) fun _ => G, .nested hr₁ hR₁ G fun a => ?_,
-    .nested hr₂ hR₂ G fun a => ?_⟩
+  refine ⟨RunFieldsRel.cons (RunRel.atGrade _ R) fun _ => G,
+    .nested hr₁ hR₁ G (fun a => ?_) hκ₁, .nested hr₂ hR₂ G (fun a => ?_) hκ₂⟩
   · obtain ⟨S, h₁, h₂⟩ := hΘ a a₀
     have hSG : S = G := Math.Rel₃.ext_of_iff (RunTelRel.congr hd ihm ih h₂ _ _ h₀₂ (hrr rs₂))
     exact hSG ▸ h₁
@@ -1003,7 +1017,7 @@ theorem ValidEqFields₀.telRel (hd : sig.Distinct) {κ : Universe 0} {names : L
     rw [ValidEqFields₀] at h
     split at h
     · rename_i hr
-      obtain ⟨⟨κ₁, hκ, hA⟩, hΘ⟩ := h
+      obtain ⟨⟨κ₁, hκ, hA⟩, -, hΘ⟩ := h
       obtain ⟨w₁, w₂, F, hc₁, hc₂, hF₁, hF₂, hFv⟩ := hA.fieldRel hκ.1 (hκ.2 Fin.elim0)
       exact TelRel.plain_both hd (by show (rs 0).map _ = _; rw [hr]; rfl)
         (by show (rs 0).map _ = _; rw [hr]; rfl) hc₁ hc₂ hF₁ hF₂ fun a₁ a₂ ha =>
@@ -1018,19 +1032,22 @@ theorem ValidEqFields₀.telRel (hd : sig.Distinct) {κ : Universe 0} {names : L
       · rw [hr, Math.Rel₂.ext_of_iff (hR D _ _ hE)]
         exact .direct hk₂
     · rename_i νs hr
-      obtain ⟨hN, -, -, -, hΘ⟩ := h
+      obtain ⟨hN, -, -, -, -, hΘ⟩ := h
       exact hnested (fun h => nomatch hr.symm.trans h) (hr ▸ hN R₁ R₂ hR₁ hR₂ hR) hΘ
 
-theorem ValidEqTelescope₀.telRel (hd : sig.Distinct) {κ : Universe 0} {ps : List Parameter}
-    {Θ₁ Θ₂ : Telescope 0 [] ps} (h : ValidEqTelescope₀ sig ι κ Θ₁ Θ₂) :
+theorem ValidEqTelescope₀.telRel (hd : sig.Distinct) {κ : Universe 0} :
+    {ps : List Parameter} → {Θ₁ Θ₂ : Telescope 0 [] ps} → ValidEqTelescope₀ sig ι κ Θ₁ Θ₂ →
     ∃ S, TelRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality (fun _ => .plain)
         Θ₁ S ∧
       TelRel sig ι κ.level.closedValue (fun m _ => levelRel sig ι m) κ.quality (fun _ => .plain)
-        Θ₂ S :=
-  ValidEqFields₀.telRel hd (fun _ _ _ _ => False) (fun _ _ _ _ => False)
-    (fun _ _ _ _ => rfl) (fun _ _ _ _ => rfl) (fun _ _ _ _ _ _ => .rfl) (fun _ _ _ h => h)
-    (fun _ _ h => by cases h)
-    (h.toFields [] (fun _ _ _ => False) (fun _ _ _ => False))
+        Θ₂ S
+  | [], .nil, .nil, _ => ⟨FieldsRel.nil, .nil, .nil⟩
+  | _ :: _, .cons _ _ _ _, .cons _ _ _ _, h => by
+    rw [ValidEqTelescope₀] at h
+    obtain ⟨⟨κ₁, hκ, hA⟩, hΘ⟩ := h
+    obtain ⟨w₁, w₂, F, hc₁, hc₂, hF₁, hF₂, hFv⟩ := hA.fieldRel hκ.1 (hκ.2 Fin.elim0)
+    exact TelRel.plain_both hd rfl rfl hc₁ hc₂ hF₁ hF₂ fun a₁ a₂ ha =>
+      ValidEqTelescope₀.telRel hd (hΘ a₁ a₂ (hFv a₁ a₂ ha))
 
 theorem ValidEqFields₀.runTelRel (hd : sig.Distinct) (P : Program) {κ : Universe 0}
     (hs : κ.quality = .type) {names : List Name} {E P' : IndexRel (Term 0 [])}
@@ -1051,19 +1068,23 @@ theorem ValidEqFields₀.runTelRel (hd : sig.Distinct) (P : Program) {κ : Unive
             ((rs 0).map R₁) A₁ R ∧
           RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
             ((rs 0).map R₂) A₂ R) →
+        ((∃ νs, rs 0 = .inst νs) → p.usage ∉ Mode.oneOne.erased →
+          A₁.ComputesToType sig ι ∧ A₂.ComputesToType sig ι) →
         (∀ v₁ v₂, ValidEqFields₀ sig ι κ names E P' (fun i => rs (i + 1))
           (Θ₁.subst₀ (Subst₀.single v₁)) (Θ₂.subst₀ (Subst₀.single v₂))) →
         ∃ S, RunTelRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
             (fun i => (rs i).map R₁) (.cons q₁ p A₁ Θ₁) S ∧
           RunTelRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
-            (fun i => (rs i).map R₂) (.cons q₂ p A₂ Θ₂) S := fun hr hA hΘ =>
+            (fun i => (rs i).map R₂) (.cons q₂ p A₂ Θ₂) S := fun hr hA hc hΘ =>
       RunTelRel.nested_both hd P (fun h => hr (Nest.map_eq_plain.1 h))
         (fun h => hr (Nest.map_eq_plain.1 h)) hA
-        fun a₁ a₂ => ValidEqFields₀.runTelRel hd P hs R₁ R₂ hI₁ hI₂ hR hP (hΘ a₁ a₂)
+        (fun a₁ a₂ => ValidEqFields₀.runTelRel hd P hs R₁ R₂ hI₁ hI₂ hR hP (hΘ a₁ a₂))
+        (fun ⟨_, h⟩ hp => (hc (Nest.map_eq_inst h) hp).1)
+        fun ⟨_, h⟩ hp => (hc (Nest.map_eq_inst h) hp).2
     rw [ValidEqFields₀] at h
     split at h
     · rename_i hr
-      obtain ⟨⟨κ₁, hκ, hA⟩, hΘ⟩ := h
+      obtain ⟨⟨κ₁, hκ, hA⟩, -, hΘ⟩ := h
       obtain ⟨w₁, w₂, F, hc₁, hc₂, hF₁, hF₂, hFv⟩ := hA.fieldRel hκ.1 (hκ.2 Fin.elim0)
       obtain ⟨w₁', w₂', R, hc₁', hc₂', hR₁, hR₂⟩ := hA.runFieldRel P (hκ.2 Fin.elim0)
       cases Computesι.det hd hc₁ hc₁'
@@ -1074,25 +1095,35 @@ theorem ValidEqFields₀.runTelRel (hd : sig.Distinct) (P : Program) {κ : Unive
           ValidEqFields₀.runTelRel hd P hs R₁ R₂ hI₁ hI₂ hR hP (hΘ a₁ a₂ (hFv a₁ a₂ ha))
     · rename_i D hr
       obtain ⟨hE, hΘ⟩ := h
-      refine hnested (fun h => nomatch hr.symm.trans h) ⟨R₁ D A₁, ?_, ?_⟩ hΘ
+      refine hnested (fun h => nomatch hr.symm.trans h) ⟨R₁ D A₁, ?_, ?_⟩ ?_ hΘ
       · rw [hr]
         exact .direct
       · rw [hr, Math.Rel₃.ext_of_iff (hR D _ _ (hP _ _ _ hE))]
         exact .direct
+      · exact fun ⟨_, h⟩ => nomatch hr.symm.trans h
     · rename_i νs hr
-      obtain ⟨-, hN, -, -, hΘ⟩ := h
-      exact hnested (fun h => nomatch hr.symm.trans h) (hr ▸ hN hs P R₁ R₂ hI₁ hI₂ hR) hΘ
+      obtain ⟨-, hN, -, hc, -, hΘ⟩ := h
+      exact hnested (fun h => nomatch hr.symm.trans h) (hr ▸ hN hs P R₁ R₂ hI₁ hI₂ hR)
+        (fun _ => hc) hΘ
 
 theorem ValidEqTelescope₀.runTelRel (hd : sig.Distinct) (P : Program) {κ : Universe 0}
-    (hs : κ.quality = .type) {ps : List Parameter} {Θ₁ Θ₂ : Telescope 0 [] ps}
-    (h : ValidEqTelescope₀ sig ι κ Θ₁ Θ₂) :
+    (hs : κ.quality = .type) :
+    {ps : List Parameter} → {Θ₁ Θ₂ : Telescope 0 [] ps} → ValidEqTelescope₀ sig ι κ Θ₁ Θ₂ →
     ∃ S, RunTelRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m) (fun _ => .plain) Θ₁
         S ∧
       RunTelRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m) (fun _ => .plain) Θ₂
-        S :=
-  ValidEqFields₀.runTelRel hd P hs (fun _ _ _ _ _ => False) (fun _ _ _ _ _ => False)
-    (fun _ _ _ _ => rfl) (fun _ _ _ _ => rfl) (fun _ _ _ _ _ _ _ => .rfl) (fun _ _ _ h => h)
-    (h.toFields [] (fun _ _ _ => False) (fun _ _ _ => False))
+        S
+  | [], .nil, .nil, _ => ⟨RunFieldsRel.nil, .nil, .nil⟩
+  | _ :: _, .cons _ _ _ _, .cons _ _ _ _, h => by
+    rw [ValidEqTelescope₀] at h
+    obtain ⟨⟨κ₁, hκ, hA⟩, hΘ⟩ := h
+    obtain ⟨w₁, w₂, F, hc₁, hc₂, hF₁, hF₂, hFv⟩ := hA.fieldRel hκ.1 (hκ.2 Fin.elim0)
+    obtain ⟨w₁', w₂', R, hc₁', hc₂', hR₁, hR₂⟩ := hA.runFieldRel P (hκ.2 Fin.elim0)
+    cases Computesι.det hd hc₁ hc₁'
+    cases Computesι.det hd hc₂ hc₂'
+    rw [hs] at hF₁ hF₂
+    exact RunTelRel.plain_both hd P rfl rfl hc₁ hc₂ hF₁ hF₂ hR₁ hR₂ fun a₁ a₂ ha =>
+      ValidEqTelescope₀.runTelRel hd P hs (hΘ a₁ a₂ (hFv a₁ a₂ ha))
 
 /-- The types of the fields of a closed telescope at the positions that `nested` holds of, those
 whose nesting is that of an instance, are terms of a sort that the sort of the quality `s` at the
@@ -1137,12 +1168,12 @@ theorem ValidEqFields₀.nestHeads {κ : Universe 0} {names : List Name}
     split at h
     · rename_i hr
       exact ⟨fun ⟨_, h'⟩ => (nomatch hr.symm.trans h'), fun a ha =>
-        ValidEqFields₀.nestHeads (h.2 a a ha) hI⟩
+        ValidEqFields₀.nestHeads (h.2.2 a a ha) hI⟩
     · rename_i D hr
       exact ⟨fun ⟨_, h'⟩ => (nomatch hr.symm.trans h'), fun a _ =>
         ValidEqFields₀.nestHeads (h.2 a a) hI⟩
     · rename_i νs hr
-      obtain ⟨-, -, -, hS, hΘ⟩ := h
+      obtain ⟨-, -, -, -, hS, hΘ⟩ := h
       refine ⟨fun _ => ?_, fun a _ => ValidEqFields₀.nestHeads (hΘ a a) hI⟩
       obtain ⟨κ₁, hκ, hA⟩ := hS hI
       exact ⟨κ₁, hκ.1, hκ.2 Fin.elim0, hA.trans hA.symm⟩
@@ -1184,6 +1215,61 @@ theorem FieldRel.validEqTerm (hd : sig.Distinct) {n : Nat} {s : Quality} {A v t 
   | univBelow _ m _ hU => exact huniv m _ hU htu
   | prop hP => exact hprop n _ (levelRel_prop_iff.2 hP) htu
   | propBelow m _ hP => exact hprop m _ hP htu
+
+/-- The relation of run time of the fields of a telescope `x : A ▶ p, Θ` relates terms at which the
+types of the entries that run time uses compute only to types of sorts of the quality `type`, when
+`A` does so if run time uses `p` and the relations of the rest do so at each term of `A`, or at each
+term when `A` has a position. -/
+theorem RunTelRel.usedTypes_cons (hd : sig.Distinct) {P : Program} {n : Nat}
+    {rs : Nat → Nest RunNestLeaf} {q : Grade} {p : Parameter} {ps : List Parameter}
+    {A : Term 0 []} {Θ : Telescope 0 [.var] ps} {S : RunFieldsRel}
+    (h : RunTelRel sig ι P n (fun m _ => levelRel sig ι m) rs (.cons q p A Θ) S)
+    (hA : p.usage ∉ Mode.oneOne.erased → A.ComputesToType sig ι)
+    (hΘ : ∀ a, (rs 0 = .plain → ValidEqTerm₀ sig ι a a A) → ∀ G,
+      RunTelRel sig ι P n (fun m _ => levelRel sig ι m) (fun i => rs (i + 1))
+        (Θ.subst₀ (Subst₀.single a)) G →
+      ∀ H ts bs, G H ts bs → (Θ.subst₀ (Subst₀.single a)).UsedTypes sig ι ts) :
+    ∀ H ts bs, S H ts bs → (Telescope.cons q p A Θ).UsedTypes sig ι ts := by
+  intro H ts bs hS
+  cases h with
+  | cons hc hF _ G hG hrs =>
+    match ts, bs, hS with
+    | .cons t ts, _ :: bs, ⟨⟨ht, _⟩, hS⟩ =>
+      rw [Telescope.UsedTypes]
+      exact ⟨hA, hΘ t (fun _ => FieldRel.validEqTerm hd hF hc ht) _ (hG t ht) H ts bs hS⟩
+  | nested hrs _ G hG _ =>
+    match ts, bs, hS with
+    | .cons t ts, _ :: bs, ⟨_, hS⟩ =>
+      rw [Telescope.UsedTypes]
+      exact ⟨hA, hΘ t (fun h => absurd h hrs) _ (hG t) H ts bs hS⟩
+
+/-- A relation of run time of the first of two equal fields relates terms at which the types of the
+entries that run time uses compute only to types of sorts of the quality `type`, when the instances
+that `P'` relates at the recursive fields do so. -/
+theorem ValidEqFields₀.usedTypes (hd : sig.Distinct) {P : Program} {n : Nat} {κ : Universe 0}
+    {names : List Name} {E P' : IndexRel (Term 0 [])} (Q : Name → RunNestLeaf) :
+    {ps : List Parameter} → {rs : Nat → Nest Name} → {Θ₁ Θ₂ : Telescope 0 [] ps} →
+      (∀ i D, rs i = .direct D → ∀ B₁ B₂, P' D B₁ B₂ → B₁.ComputesToType sig ι) →
+      ValidEqFields₀ sig ι κ names E P' rs Θ₁ Θ₂ → ∀ S,
+      RunTelRel sig ι P n (fun m _ => levelRel sig ι m) (fun i => (rs i).map Q) Θ₁ S →
+      ∀ H ts bs, S H ts bs → Θ₁.UsedTypes sig ι ts
+  | [], _, .nil, .nil, _, _, _, _ => fun _ _ _ _ => trivial
+  | _ :: _, rs, .cons _ _ A₁ _, .cons _ _ A₂ _, hdir, h, _, hS => by
+    have hdir' : ∀ i D, rs (i + 1) = .direct D → _ := fun i D => hdir (i + 1) D
+    rw [ValidEqFields₀] at h
+    split at h
+    · rename_i hr
+      obtain ⟨-, hc, hΘ⟩ := h
+      exact RunTelRel.usedTypes_cons hd hS (fun hu => (hc hu).1) fun a ha G hG =>
+        ValidEqFields₀.usedTypes hd Q hdir'
+          (hΘ a a (ha (by show (rs 0).map Q = _; rw [hr]; rfl))) G hG
+    · rename_i D hr
+      obtain ⟨hP, hΘ⟩ := h
+      exact RunTelRel.usedTypes_cons hd hS (fun _ => hdir 0 D hr A₁ A₂ hP) fun a _ G hG =>
+        ValidEqFields₀.usedTypes hd Q hdir' (hΘ a a) G hG
+    · obtain ⟨-, -, -, hc, -, hΘ⟩ := h
+      exact RunTelRel.usedTypes_cons hd hS (fun hu => (hc hu).1) fun a _ G hG =>
+        ValidEqFields₀.usedTypes hd Q hdir' (hΘ a a) G hG
 
 theorem NestRel.plain_validEqTerm_iff (hd : sig.Distinct) {n : Nat} {s : Quality} {A : Term 0 []}
     {F : TermRel} (h : NestRel sig ι n (fun m _ => levelRel sig ι m) s .plain A F)
@@ -1670,16 +1756,11 @@ theorem ValidTypeDeclaration.telRel_atLevels (hd : sig.Distinct)
           ((decl.sort hqp.inst).atLevels fun i => (ls.getFin hl i).closedValue).quality k) ∧
         ∃ k, B₂.IsTypeOfSort sig
           ((decl.sort hqp.inst).atLevels fun i => (ls.getFin hl i).closedValue).quality k :=
-      fun i D hr B₁ B₂ ⟨σ₁, σ₂, _, h₁, h₂⟩ => by
+      fun i D hr _ _ hB => by
     have hD := Telescope.nestAt_all decl.names (c.fields hqp.inst) i
     rw [hr] at hD
     cases hD with
-    | direct hD =>
-      obtain ⟨_, hk₁⟩ := decl.blockInstance_isTypeOfSort hdecl hqp.inst hD (.identity decl.scope)
-        (fun i => (ls.getFin hl i).closedValue) σ₁
-      obtain ⟨_, hk₂⟩ := decl.blockInstance_isTypeOfSort hdecl hqp.inst hD (.identity decl.scope)
-        (fun i => (ls.getFin hl i).closedValue) σ₂
-      exact ⟨hk₁.levelEquiv h₁, hk₂.levelEquiv h₂⟩
+    | direct hD => exact decl.instanceRel_isTypeOfSort hdecl hqp hl hD hB
   exact hF.telRel hd R₁ R₂ hR₁ hR₂ hR (fun _ _ _ h => by exact h.1) hdir
 
 /-- Two relations given at the positions that are the same at two instances that the relation
@@ -2063,6 +2144,50 @@ theorem ValidTypeDeclaration.runFieldsRelAt_premises (hd : sig.Distinct)
     exact h
 
 /-- The relation of run time of the fields of a constructor at an instance of the support of the
+relation between the instances relates terms at which the types of the fields that run time uses
+compute only to types of sorts of the quality `type`. -/
+theorem ValidTypeDeclaration.runFieldsRelAt_usedTypes (hd : sig.Distinct)
+    (hdecl : .typeDeclaration decl ∈ sig) (hv : ValidTypeDeclaration sig ι decl)
+    (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls.length = decl.levels)
+    (hadm : decl.constraint hqp.inst) (hs : (decl.sort hqp.inst).quality = .type) (P : Program)
+    (X : RunBlockFamily)
+    (hX : X.Respects (decl.instanceRel sig ι hqp.inst fun i => (ls.getFin hl i).closedValue))
+    {T' : DataType decl.sorts decl.grades decl.levels decl.scope} (hT' : T' ∈ decl.dataTypes)
+    {c : Constructor decl.sorts decl.grades decl.levels decl.scope} (hc : c ∈ T'.constructors)
+    {ls' : List (Level 0)} (hl' : ls'.length = decl.levels) {as' : InstanceArgs 0 [] decl.scope}
+    (hA : decl.instanceRel sig ι hqp.inst (fun i => (ls.getFin hl i).closedValue) T'.name
+      (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as'))
+    {H : Heap} {ts : Terms 0 []} {bs : List Nat}
+    (h : decl.runFieldsRelAt sig ι hqp hl P (X.leaf sig ι) c (.inst T'.name qs ls' ps as') H ts
+      bs) :
+    (c.fieldsAt hqp.inst (ls'.getFin hl') as').UsedTypes sig ι ts := by
+  have hE := decl.instanceRel_indexData (sig := sig) (ι := ι) hqp hl (hv.params hqp.inst hadm _)
+  obtain ⟨ls₁, ls₂, as₁, as₂, e, -, hls₁, -, has⟩ := decl.instanceRel_inv hqp hl
+    (hv.params hqp.inst hadm _) hA
+  obtain ⟨-, -, -, rfl, -, rfl⟩ := Term.inst.inj e
+  have hF := hv.fieldsAtClosedLevels hqp hl hadm has T' hT' c hc
+  have hQ : ∀ D, Term.LevelInvariant (X.leaf sig ι D) :=
+    fun D _ _ h => RunBlockFamily.leaf_levelEquiv X D h
+  obtain ⟨S', h₁, -⟩ := hF.runTelRel hd P hs _ _ hQ hQ
+    (fun D B₁ B₂ hB H t a => by
+      rw [RunBlockFamily.leaf_iff hE.keepsSupport hX ((hE.isPer D).left hB),
+        RunBlockFamily.leaf_iff hE.keepsSupport hX ((hE.isPer D).right hB), hX.eq hB])
+    (fun _ _ _ h => h.1)
+  rw [TypeDeclaration.runFieldsRelAt_eq hd hl'
+    (RunTelRel.fieldsAt_of_atLevels_equiv hd hQ hl' hls₁ h₁)] at h
+  have hu := hF.usedTypes hd (P := P) (X.leaf sig ι) (fun i D hr _ _ hB => by
+      have hD := Telescope.nestAt_all decl.names (c.fields hqp.inst) i
+      rw [hr] at hD
+      cases hD with
+      | direct hD =>
+        obtain ⟨⟨_, hk⟩, -⟩ := decl.instanceRel_isTypeOfSort hdecl hqp hl hD hB.1
+        rw [hs] at hk
+        exact hk.computesToType hd)
+    S' h₁ H ts bs h
+  rw [hls₁.closedValues hl hl'] at hu
+  exact Telescope.UsedTypes.levelEquiv hd (c.fields_atLevels_subst hqp hl' as') ts hu
+
+/-- The relation of run time of the fields of a constructor at an instance of the support of the
 relation between the instances grows with the family on the support. -/
 theorem ValidTypeDeclaration.runFieldsRelAt_mono (hd : sig.Distinct)
     (hv : ValidTypeDeclaration sig ι decl)
@@ -2124,6 +2249,8 @@ theorem ValidTypeDeclaration.runUnivRel_at (hd : sig.Distinct)
   obtain ⟨hS, hr, hb⟩ := hv.runFieldsRelAt_premises hd hqp hl hadm hs P
   exact .data ⟨hdecl, hT, rfl⟩ hqp hl' rfl hs (decl.sortAt_closedValue_listEquiv hqp hl hl' hls) _
     (hE.listEquiv hls) hA _ hS hr hb (hv.runBlockMono hd hqp hl hadm hs P)
+    fun X hX _ hT' _ hc _ hl'' _ hA' _ _ _ h =>
+      hv.runFieldsRelAt_usedTypes hd hdecl hqp hl hadm hs P X hX hT' hc hl'' hA' h
 
 /-- The types of the block at two equal arguments of its parameters are in `U_n`, with the
 equality of the block at the first of them. -/
@@ -3158,6 +3285,33 @@ theorem ValidEqTerm₀.inst (hd : sig.Distinct) {decl : TypeDeclaration} {D : Na
         have ⟨_, hQ₁, hQ₂⟩ := hv.runUnivRel hd hdecl hqp hl hadm has hs P T hT
         ⟨_, levelRel_run_iff.2 hQ₁, levelRel_run_iff.2 hQ₂⟩
   · have hP := hv.propRel hd hdecl hqp hl hadm has hs T hT
+    exact ValidEqTerm₀.ofProp hd (hw as₁) (hw as₂) (levelRel_prop_iff.2 hP.1)
+      (levelRel_prop_iff.2 hP.2)
+
+/-- Two instances of a codata type at equal arguments are equal types of its sort. -/
+theorem ValidEqTerm₀.codataInst (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
+    {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
+    (h : sig.HasCodataType D decl T) (hv : ValidTypeDeclaration sig ι decl) {qs : List Quality}
+    {ls : List (Level 0)} {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
+    (hl : ls.length = decl.levels) (hadm : decl.constraint hqp.inst)
+    {as₁ as₂ : InstanceArgs 0 [] decl.scope}
+    (has : EqSubst sig ι ((decl.params hqp.inst).substLevels (ls.getFin hl))
+      as₁.toSubst as₂.toSubst) :
+    ValidEqTerm₀ sig ι (.inst D qs ls ps as₁) (.inst D qs ls ps as₂)
+      (.sort (decl.sortAt hqp.inst (ls.getFin hl))) := by
+  obtain ⟨hdecl, hT, rfl⟩ := h
+  have hw : ∀ as : InstanceArgs 0 [] decl.scope,
+      Computesι sig ι (.inst T.name qs ls ps as) (.inst T.name qs ls ps as) :=
+    fun as => (Whnf.inst _ _ _ _ as).computes
+  show ValidEqTerm₀ sig ι _ _ (.sort ⟨(decl.sort hqp.inst).quality,
+    (decl.sortAt hqp.inst (ls.getFin hl)).level⟩)
+  cases hs : (decl.sort hqp.inst).quality
+  · have hU := hv.codataUnivRel hd hdecl hqp hl hadm has hs T hT
+    exact ValidEqTerm₀.ofUniv hd (hw as₁) (hw as₂) (levelRel_univ_iff.2 hU.1)
+      (levelRel_univ_iff.2 hU.2) fun P =>
+        have ⟨_, hQ₁, hQ₂⟩ := hv.codataRunUnivRel hd hdecl hqp hl hadm has hs P T hT
+        ⟨_, levelRel_run_iff.2 hQ₁, levelRel_run_iff.2 hQ₂⟩
+  · have hP := hv.codataPropRel hd hdecl hqp hl hadm has hs T hT
     exact ValidEqTerm₀.ofProp hd (hw as₁) (hw as₂) (levelRel_prop_iff.2 hP.1)
       (levelRel_prop_iff.2 hP.2)
 
