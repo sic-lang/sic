@@ -503,7 +503,7 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
       cases he
       obtain ⟨ls₁, as₁, rfl, hls₁, has₁⟩ := hAA.symm.inst_inv_right
       obtain ⟨dsr, rfl, -⟩ := hag.inst_inv hd h hqp (hls₁.length_eq.trans hl)
-      obtain ⟨gs', rfl⟩ := hr.inst_corec
+      obtain ⟨gs', rfl⟩ := hr.inst_corec hd h
       simp only [Term.positionsIn] at ht hrun
       refine ⟨_, _, .nested, List.prefix_append _ _, fun y hy =>
         ⟨_, (hy _).2 (Whnf.corec ..).computes, _, ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩, ?_⟩⟩
@@ -533,17 +533,15 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
       obtain ⟨ls₁, as₁, rfl, hls₁, -⟩ := hAA.symm.inst_inv_right
       obtain ⟨dsr, rfl, -⟩ := hag.inst_inv hd h hqp (hls₁.length_eq.trans hl)
       exact ⟨_, _, .nested, List.prefix_append _ _, fun _ _ => trivial⟩
-  | .data h _ _ hA .., _, hν, _, _, _, _, _, _, hAA, _, hr, _, _, _, _, _, _, _, _
-  | .dataProp h _ _ hA .., _, hν, _, _, _, _, _, _, hAA, _, hr, _, _, _, _, _, _, _, _ => by
+  | .data h _ _ hA .., _, hν, _, _, _, _, _, _, hAA, hag, _, _, _, _, _, _, _, _, _
+  | .dataProp h _ _ hA .., _, hν, _, _, _, _, _, _, hAA, hag, _, _, _, _, _, _, _, _, _ => by
     subst hA
     cases hν with
     | inst _ =>
       obtain ⟨_, _, rfl, -, -⟩ := hAA.symm.inst_inv_right
-      generalize hA' : Term.inst _ _ _ _ _ = A at hr
-      cases hr with
-      | codata h' =>
-        exact (hd.interpret.inst_data_codata
-          ⟨List.mem_map_of_mem (f := Entry.interpret ι) h.1, h.2⟩ h' hA').elim
+      generalize hA' : Term.inst _ _ _ _ _ = A at hag
+      cases hag with
+      | map h' => exact (hd.inst_data_codata h h' hA').elim
 termination_by structural h => h
 
 /-- The relation of run time `S` of the destructors `d̄` at the nestings `ν` of their scope, whose

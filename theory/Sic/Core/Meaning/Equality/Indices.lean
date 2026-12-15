@@ -436,6 +436,40 @@ theorem Family.lfp_rel_at {E₁ E₂ : IndexRel Idx} {F₁ F₂ : Family Idx α 
         ((hE₁ D).right hbb') hc a a' ((hb₁ X hX D b b' hbb' a).1 hFX) ha))⟩
   exact hx.2 b₀ hx.1 c₀ h₀ a' ha
 
+/-- An element of the least fixed point given by a first datum, at an argument `b` that `I w` pairs
+with an argument `c`, has an element that `ρ w` pairs with it, which the least fixed point given by
+a second datum holds at `c` when `c` is in its support, when the steps do so for families that do
+so, the witness `w` telling how the arguments and the elements are paired.
+The families of the second datum that the steps receive hold everything outside its support. -/
+theorem Family.lfp_exists_at {W β : Type} {E₁ E₂ : IndexRel Idx} {F₁ : Family Idx α → Family Idx α}
+    {F₂ : Family Idx β → Family Idx β} (I : W → Name → Idx → Idx → Prop)
+    (ρ : W → Name → α → β → Prop) (hE₁ : ∀ D, IsPer (E₁ D)) (hE₂ : ∀ D, IsPer (E₂ D))
+    (hb₁ : Family.Bisim E₁ F₁) (hm₂ : Family.Mono E₂ F₂)
+    (hF : ∀ (X : Family Idx α) (Y : Family Idx β), X.Respects E₁ → Y.Respects E₂ →
+      (∀ D c a, (E₂ D c c → Y D c a) → Y D c a) →
+      (∀ w D b c a, X D b a → I w D b c → ∃ a', ρ w D a a' ∧ Y D c a') →
+      ∀ w D b c, E₁ D b b → I w D b c → ∀ a, F₁ X D b a →
+        ∃ a', ρ w D a a' ∧ (E₂ D c c → F₂ Y D c a'))
+    {w : W} {D : Name} {b₀ c₀ : Idx} (hI : I w D b₀ c₀) {a : α} (h : Family.lfp E₁ F₁ D b₀ a) :
+    ∃ a', ρ w D a a' ∧ (E₂ D c₀ c₀ → Family.lfp E₂ F₂ D c₀ a') := by
+  let X : Family Idx α := fun D b a =>
+    E₁ D b b ∧ ∀ w b', E₁ D b b' → ∀ c, I w D b' c →
+      ∃ a', ρ w D a a' ∧ (E₂ D c c → Family.lfp E₂ F₂ D c a')
+  have hX : X.Respects E₁ := fun D b b' hb a =>
+    ⟨fun h => ⟨(hE₁ D).right hb, fun w b'' h₁ => h.2 w b'' ((hE₁ D).trans hb h₁)⟩,
+      fun h => ⟨(hE₁ D).left hb, fun w b'' h₁ => h.2 w b'' ((hE₁ D).trans ((hE₁ D).symm hb) h₁)⟩⟩
+  let Y : Family Idx β := fun D c a => E₂ D c c → Family.lfp E₂ F₂ D c a
+  have hY : Y.Respects E₂ := fun D b b' hb a =>
+    ⟨fun h _ => (Family.lfp_respects D b b' hb a).1 (h ((hE₂ D).left hb)),
+      fun h _ => (Family.lfp_respects D b b' hb a).2 (h ((hE₂ D).right hb))⟩
+  have hx := h X hX fun D b hb a hFX => ⟨hb, fun w b' hbb' c hI' => by
+    obtain ⟨a', ha', hF₂⟩ := hF X Y hX hY (fun _ _ _ h hc => h hc hc)
+      (fun w D b c a hx hI => hx.2 w b hx.1 c hI) w D b' c ((hE₁ D).right hbb') hI' a
+      ((hb₁ X hX D b b' hbb' a).1 hFX)
+    exact ⟨a', ha', fun hc => Family.lfp_closed hm₂ D c hc a' (hm₂ Y _ hY Family.lfp_respects
+      (fun _ _ hd _ hy => hy hd) D c hc a' (hF₂ hc))⟩⟩
+  exact hx.2 w b₀ hx.1 c₀ hI
+
 /-- The least fixed point given by a datum holds, at an argument of the support of a second datum,
 of what `ρ` relates to what it holds of, in the least fixed point that the second datum gives, when
 the steps do so at an argument of both supports for families that do so: `Family.lfp_rel_at` at the

@@ -175,6 +175,36 @@ theorem NestTelPos.levelEquiv {E : IndexRel (Term 0 [])}
 
 end
 
+/-- The positions of fields equal up to their levels. -/
+theorem NestTelPos.telescopeLevelEquiv {E : IndexRel (Term 0 [])}
+    (hE : ∀ D A₁ A₂ A₁' A₂', E D A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
+      E D A₁' A₂') :
+    {P : Name → Term 0 [] → Term 0 [] → Prop} →
+      (∀ y B₁ B₂ B₁' B₂', P y B₁ B₂ → Term.LevelEquiv B₁ B₁' → Term.LevelEquiv B₂ B₂' →
+        P y B₁' B₂') →
+      {m₁ m₂ : Name → Option Name} → {Γ : Scope} → {ν₁ ν₂ : Nesting Name Γ} →
+      {ps : List Parameter} → {Θ Θ' : Telescope 0 Γ ps} → {θ₁ θ₂ : Subst 0 [] Γ} →
+      NestTelPos sig ι E P m₁ m₂ @ν₁ @ν₂ Θ @θ₁ @θ₂ → Telescope.LevelEquiv Θ Θ' →
+      NestTelPos sig ι E P m₁ m₂ @ν₁ @ν₂ Θ' @θ₁ @θ₂
+  | _, _, _, _, _, _, _, _, _, _, _, _, .nil, .nil => .nil
+  | _, hP, _, _, _, _, _, _, _, _, _, _, .cons hν₁ hν₂ hΘ, .cons _ _ h hΘ' =>
+    .cons ((h.nest _).symm.trans hν₁) ((h.nest _).symm.trans hν₂) fun a₁ a₂ ha =>
+      NestTelPos.telescopeLevelEquiv hE hP
+        (hΘ a₁ a₂ (ha.levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _)
+          (h.subst (Subst.LevelEquiv.refl _)).symm)) hΘ'
+  | _, hP, _, _, _, _, _, _, _, _, _, _, .nested hm hA hΘ, .cons _ _ h hΘ' =>
+    .nested ((h.nest _).symm.trans (hm.trans (h.nest _)))
+      ((h.nest _) ▸ (h.nest _) ▸ NestPos.levelEquiv hE hA (h.subst (Subst.LevelEquiv.refl _))
+        (h.subst (Subst.LevelEquiv.refl _)))
+      fun a₁ a₂ => NestTelPos.telescopeLevelEquiv hE hP (hΘ a₁ a₂) hΘ'
+  | _, hP, _, _, _, _, _, _, _, _, _, _, .recursive hy₁ hy₂ hP' hΘ, .cons _ _ h hΘ' => by
+    cases h with
+    | inst _ _ _ hl has =>
+      exact .recursive hy₁ hy₂ (hP _ _ _ _ _ hP' ((Term.LevelEquiv.inst _ _ _ hl has).subst
+          (Subst.LevelEquiv.refl _)) ((Term.LevelEquiv.inst _ _ _ hl has).subst
+          (Subst.LevelEquiv.refl _)))
+        fun a₁ a₂ => NestTelPos.telescopeLevelEquiv hE hP (hΘ a₁ a₂) hΘ'
+
 /-! ## Objects at the Positions
 
 The instances at the positions satisfy what the objects at the positions of the nesting satisfy. -/

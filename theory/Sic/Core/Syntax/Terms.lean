@@ -142,6 +142,13 @@ theorem Branches.lt_length_of_get {k : Nat} {Γ : Scope} :
   | .cons .., 0, _, _ => Nat.zero_lt_succ _
   | .cons _ _ _ _ _ us, _ + 1, _, h => Nat.succ_lt_succ (Branches.lt_length_of_get (us := us) h)
 
+theorem Motives.lt_length_of_get {k : Nat} {Γ : Scope} :
+    {Cs : Motives k Γ} → {j : Nat} → {a : Σ n, Term k ((Γ.extend n).extend 1)} →
+      Cs.get j = some a → j < Cs.length
+  | .nil, _, _, h => nomatch h
+  | .cons .., 0, _, _ => Nat.zero_lt_succ _
+  | .cons _ _ Cs, _ + 1, _, h => Nat.succ_lt_succ (Motives.lt_length_of_get (Cs := Cs) h)
+
 theorem Terms.get_of_lt_length {k : Nat} {Γ : Scope} :
     {ts : Terms k Γ} → {j : Nat} → j < ts.length → ∃ t, ts.get j = some t
   | .nil, _, h => absurd h (Nat.not_lt_zero _)
@@ -156,5 +163,29 @@ theorem Branches.length_grades {k : Nat} {Γ : Scope} :
     cases h
     exact es.length_toList
   | .cons _ _ _ _ _ us, _ + 1, _, _, _, _, h => Branches.length_grades (us := us) h
+
+theorem Motives.ext {k : Nat} {Γ : Scope} :
+    {Cs₁ Cs₂ : Motives k Γ} → Cs₁.length = Cs₂.length →
+      (∀ j, j < Cs₁.length → Cs₁.get j = Cs₂.get j) → Cs₁ = Cs₂
+  | .nil, .nil, _, _ => rfl
+  | .nil, .cons .., h, _ => nomatch h
+  | .cons .., .nil, h, _ => nomatch h
+  | .cons _ _ Cs₁, .cons _ _ Cs₂, hl, h => by
+    cases Option.some.inj (h 0 (Nat.zero_lt_succ _))
+    rw [Motives.ext (Cs₁ := Cs₁) (Cs₂ := Cs₂) (Nat.succ.inj hl) fun j hj =>
+      h (j + 1) (Nat.succ_lt_succ hj)]
+
+theorem Branches.ext {k : Nat} {Γ : Scope} :
+    {us₁ us₂ : Branches k Γ} → us₁.length = us₂.length →
+      (∀ i, i < us₁.length → us₁.get i = us₂.get i ∧ us₁.grades i = us₂.grades i) → us₁ = us₂
+  | .nil, .nil, _, _ => rfl
+  | .nil, .cons .., h, _ => nomatch h
+  | .cons .., .nil, h, _ => nomatch h
+  | .cons _ _ _ es₁ _ us₁, .cons _ _ _ es₂ _ us₂, hl, h => by
+    obtain ⟨hu, hg⟩ := h 0 (Nat.zero_lt_succ _)
+    cases Option.some.inj hu
+    cases Vector.toList_inj.1 hg
+    rw [Branches.ext (us₁ := us₁) (us₂ := us₂) (Nat.succ.inj hl) fun i hi =>
+      h (i + 1) (Nat.succ_lt_succ hi)]
 
 end Sic.Core

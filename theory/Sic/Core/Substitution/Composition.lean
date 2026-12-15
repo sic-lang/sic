@@ -1907,6 +1907,20 @@ theorem Motives.subst_liftN_rename_weakenN {Γ Δ : Scope} (n : Nat) (θ : Subst
     (θ' := fun x => (θ x).rename (Ren.liftN _ (Ren.weakenN n)))
     (fun x => Subst.liftN_weakenN n θ x), Motives.rename_subst_of (fun _ => rfl)]
 
+theorem Terms.subst_liftN_rename_weakenN {Γ Δ : Scope} (n : Nat) (θ : Subst k Γ Δ)
+    (ts : Terms k Δ) :
+    (ts.rename (Ren.weakenN n)).subst (Subst.liftN n θ) = (ts.subst θ).rename (Ren.weakenN n) := by
+  rw [Terms.subst_rename_of (α := Ren.weakenN n)
+    (θ' := fun x => (θ x).rename (Ren.liftN _ (Ren.weakenN n)))
+    (fun x => Subst.liftN_weakenN n θ x), Terms.rename_subst_of (fun _ => rfl)]
+
+theorem Telescope.subst_liftN_rename_weakenN {Γ Δ : Scope} {ps : List Parameter} (n : Nat)
+    (θ : Subst k Γ Δ) (Θ : Telescope k Δ ps) :
+    (Θ.rename (Ren.weakenN n)).subst (Subst.liftN n θ) = (Θ.subst θ).rename (Ren.weakenN n) := by
+  rw [Telescope.subst_rename_of (α := Ren.weakenN n)
+    (θ' := fun x => (θ x).rename (Ren.liftN _ (Ren.weakenN n)))
+    (fun x => Subst.liftN_weakenN n θ x), Telescope.rename_subst_of (fun _ => rfl)]
+
 theorem Term.subst_lift_rename_weaken {Γ Δ : Scope} {e : Scope.Entry} (θ : Subst k Γ Δ)
     (t : Term k Δ) :
     (t.rename (Ren.weaken (e := e))).subst (Subst.lift θ) = (t.subst θ).rename Ren.weaken :=

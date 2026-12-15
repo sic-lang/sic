@@ -272,6 +272,11 @@ theorem Signature.HasCodataType.interpret {sig : Signature} {ι : Interpretation
     (h : sig.HasCodataType D decl T) : (sig.interpret ι).HasCodataType D decl T :=
   ⟨List.mem_map_of_mem (f := Entry.interpret ι) h.1, h.2⟩
 
+theorem Signature.HasDataType.interpret {sig : Signature} {ι : Interpretation} {D : Name}
+    {decl : TypeDeclaration} {T : DataType decl.sorts decl.grades decl.levels decl.scope}
+    (h : sig.HasDataType D decl T) : (sig.interpret ι).HasDataType D decl T :=
+  ⟨List.mem_map_of_mem (f := Entry.interpret ι) h.1, h.2⟩
+
 theorem Red.interpret {sig : Signature} {ι : Interpretation} {k : Nat} {Γ : Scope}
     {t u : Term k Γ} : Red sig t u → Red (sig.interpret ι) t u
   | .delta h hqp hl hκ => .delta (List.mem_map_of_mem (f := Entry.interpret ι) h) hqp hl hκ
