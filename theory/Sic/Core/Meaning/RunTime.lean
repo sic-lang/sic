@@ -325,8 +325,6 @@ inductive RunTelRel (sig : Signature) (ι : Interpretation) (P : Program) (n : N
   run time, and a rest that is the same telescope, with the same relation, for every term.
   When the nesting is that of an instance and `p` is used at run time, `A` computes only to types
   of sorts of the quality `type`, as `(rt_λ|λ)` asks of the result of a destructor.
-  The nesting of a type of a block needs no such premise, since the relation reads the fields of a
-  block only in a universe of types.
   RFC: `\mathsf{rt}_{\Theta\lambda}` -/
   | nested {rs : Nat → Nest RunNestLeaf} {q : Grade} {p : Parameter} {ps : List Parameter}
       {A : Term 0 []} {Θ : Telescope 0 [.var] ps} {Q : RunRel} (hrs : rs 0 ≠ .plain)
