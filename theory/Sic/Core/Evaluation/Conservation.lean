@@ -51,9 +51,38 @@ theorem Heap.EnvDemand.le_zero {H : Heap} {n : Nat} {E : List Nat} {ν : Multipl
   obtain ⟨D', hD', hE'⟩ := h.le hν
   rwa [hE'.eq_zero fun _ => rfl] at hD'
 
+/-- The demand that the environment of a closure reads below `π` times `ν`, which reads no variable
+linearly unless `π` is `0`, is below `0`. -/
+theorem Heap.EnvDemand.le_zero_smul {H : Heap} {n : Nat} {E : List Nat} {π : Multiplicity}
+    {ν : MultiplicityVector n} {D : Demand} (h : H.EnvDemand E (π ·ᶜ ν) D)
+    (hν : π ≠ .zero → ν ≤ᶜ 𝟘ᵛ) : D ≤ᶜ 𝟘ᵛ := by
+  refine h.le_zero fun x => ?_
+  by_cases hπ0 : π = .zero
+  · subst hπ0
+    exact Multiplicity.le_refl' _
+  · exact (by decide : ∀ π y : Multiplicity, y ≤ .zero → π * y ≤ .zero) π (ν x) (hν hπ0 x)
+
+/-- The resumption of a field of a constructor, at the weight `ϖ` times the multiplicity `π` of the
+field, and of the fields after it, at the weight `ϖ`, pay the demand of the constructor, the
+demand `r` of the environment, below `0`, being read by each of them. -/
+theorem Multiplicity.resumeFields_le {ϖ π d s r a₁ a₂ d' s' : Multiplicity} (hr : r ≤ .zero)
+    (h₁ : ϖ * π * (d + r) + a₁ ≤ ϖ * π * d') (h₂ : ϖ * (s + r) + a₂ ≤ ϖ * s') :
+    ϖ * (π * d + s + r) + (a₁ + a₂) ≤ ϖ * (π * d' + s') := by
+  have split := (by decide : ∀ ϖ π d s r : Multiplicity, r ≤ .zero →
+    ϖ * (π * d + s + r) ≤ ϖ * π * (d + r) + ϖ * (s + r)) ϖ π d s r hr
+  have shuffle : ∀ u x y a₁ a₂ : Multiplicity,
+      u ≤ x + y → u + (a₁ + a₂) ≤ (x + a₁) + (y + a₂) := by
+    decide
+  have add : ∀ x y x' y' : Multiplicity, x ≤ x' → y ≤ y' → x + y ≤ x' + y' := by decide
+  rw [(by decide : ∀ ϖ π d s : Multiplicity, ϖ * (π * d + s) = ϖ * π * d + ϖ * s) ϖ π d' s']
+  exact Multiplicity.le_trans' _ _ _ (shuffle _ _ _ _ _ split) (add _ _ _ _ h₁ h₂)
+
+mutual
+
 /-- `cons_↻`: the resumption of the value of a branch reads the cells as the value and the part of
 the environment of the closure that it may build allow, the factor `π` of this part bounded by the
 factor of the resumption, and the environment read only non-linearly unless `π` is `0`. -/
+
 theorem EvalResume.conserve (ϖ : Multiplicity) {H H' : Heap} {n : Nat} {E : List Nat}
     {Ps : TargetCorecBranches n} {o : Resumption} {c : Nat} {ψ : ResultOwnership Multiplicity c}
     {w v : Nat} (h : EvalResume H n E Ps o ψ w v H') {ν : MultiplicityVector n}
@@ -64,26 +93,22 @@ theorem EvalResume.conserve (ϖ : Multiplicity) {H H' : Heap} {n : Nat} {E : Lis
   have drop : ϖ ·ᶜ (Dw +ᶜ Dr) ≤ᶜ ϖ ·ᶜ Dw := by
     refine Demand.smul_le_smul ϖ ?_
     rw [Demand.add_comm]
-    refine Demand.add_le_of_le_zero (hr.le_zero fun x => ?_)
-    by_cases hπ0 : π = .zero
-    · subst hπ0
-      exact Multiplicity.le_refl' _
-    · exact (by decide : ∀ π y : Multiplicity, y ≤ .zero → π * y ≤ .zero) π (ν x) (hν hπ0 x)
+    exact Demand.add_le_of_le_zero (hr.le_zero_smul hν)
   have hle : ∀ {f : Multiplicity}, π ≤ f → π ·ᶜ ν ≤ᶜ f ·ᶜ ν := fun hf x =>
     (by decide : ∀ π f y : Multiplicity, π ≤ f → π * y ≤ f * y) _ _ (ν x) hf
-  cases h with
-  | none =>
+  match h with
+  | .none | .dataErased _ =>
     refine ⟨Dw, hw, ?_⟩
     rw [Demand.allocated_self, Demand.add_zero]
     exact drop
-  | done _ hwv hπd _ =>
+  | .done _ hwv hπd _ =>
     obtain ⟨Ds, hDs, rfl, -⟩ := (hw.ctor_inv hwv).inv
     obtain _ | ⟨hx, hDs⟩ := hDs
     cases hDs
     refine ⟨_, hx, ?_⟩
     rw [Demand.allocated_self, Demand.add_zero]
     exact Demand.le_trans drop fun y => by exact Multiplicity.done_le ϖ _ _ hπd
-  | next hwv hu =>
+  | .next hwv hu =>
     obtain ⟨Dr', hDr, hE'⟩ := hr.le (hle hπ)
     rw [show Resumption.factor (.unpack _) = .one from rfl,
       (MultiplicityVector.module Multiplicity.modality).one_smul] at hE'
@@ -99,7 +124,7 @@ theorem EvalResume.conserve (ϖ : Multiplicity) {H H' : Heap} {n : Nat} {E : Lis
       (Demand.le_of_eq ?_)
     simp only [Demand.positions, Demand.positions_map_mul, Demand.add_zero]
     rw [Demand.add_comm]
-  | erased hwv =>
+  | .erased hwv =>
     obtain ⟨Dr', hDr, hE'⟩ := hr.le (hle hπ)
     rw [show Resumption.factor (.erased _) = .one from rfl,
       (MultiplicityVector.module Multiplicity.modality).one_smul] at hE'
@@ -114,7 +139,7 @@ theorem EvalResume.conserve (ϖ : Multiplicity) {H H' : Heap} {n : Nat} {E : Lis
       (Demand.le_of_eq ?_)
     simp only [Demand.positions, Demand.positions_replicate_zero, Demand.zero_smul,
       Demand.add_zero, Demand.zero_add]
-  | nested =>
+  | .nested =>
     obtain ⟨Dr', hDr, hE'⟩ := hr.le (hle hπ)
     have hf : Resumption.factor (.nested _) ≠ .zero → ν ≤ᶜ 𝟘ᵛ := fun hf =>
       hν fun h0 => hf ((by decide : ∀ f : Multiplicity, .zero ≤ f → f = .zero) _ (h0 ▸ hπ))
@@ -123,6 +148,45 @@ theorem EvalResume.conserve (ϖ : Multiplicity) {H H' : Heap} {n : Nat} {E : Lis
     rw [Demand.allocated_append (fun _ _ h => Value.noConfusion h), Demand.add_zero,
       Demand.add_comm Dr']
     exact Demand.smul_le_smul ϖ (Demand.add_le_add_left _ hDr)
+  | .data hwv hi hs =>
+    obtain ⟨Ds', hDs', hD⟩ := EvalResumeFields.conserve ϖ hs hPs (Resumption.data_fields ho hπ hi)
+      (fun h => hν fun h0 => h (by rw [h0]; rfl)) (hw.ctor_inv hwv)
+      ((MultiplicityVector.mul_omega_smul hν).symm ▸ hr)
+    refine ⟨Ds', .ctor List.getElem?_concat_length (hDs'.mono (List.prefix_append _ _)), ?_⟩
+    rw [Demand.allocated_trans hs.extends (List.prefix_append _ _),
+      Demand.allocated_append (fun _ _ h => Value.noConfusion h), Demand.add_zero]
+    exact hD
+
+/-- The resumption of the fields of a constructor, each by the resumption of its field unfolded,
+whose factors are above `π`, reads the cells as the fields and the part of the environment of the
+closure that they may build allow. -/
+theorem EvalResumeFields.conserve (ϖ : Multiplicity) {H H' : Heap} {n : Nat} {E : List Nat}
+    {Ps : TargetCorecBranches n} {ks : ResumptionCtors} {fs : ResumptionFields}
+    {as as' : List Nat} (h : EvalResumeFields H n E Ps ks fs as as' H')
+    {ν : MultiplicityVector n} (hPs : TargetCorecBranches.Usage ν Ps) {π : Multiplicity}
+    (hfs : ∀ l ρ ϰ, fs.get l = some (ρ, ϰ) → (ϰ.unfold ks).Wf ∧ π ≤ (ϰ.unfold ks).factor)
+    (hν : π ≠ .zero → ν ≤ᶜ 𝟘ᵛ) {πs : List Multiplicity} {Ds Dr : Demand}
+    (hs : H.PositionsDemand πs as Ds) (hr : H.EnvDemand E (π ·ᶜ ν) Dr) :
+    ∃ Ds', H'.PositionsDemand πs as' Ds' ∧
+      ϖ ·ᶜ (Ds +ᶜ Dr) +ᶜ Demand.allocated H H' ≤ᶜ ϖ ·ᶜ Ds' := by
+  match h with
+  | .nil =>
+    cases hs
+    refine ⟨𝟘ᵛ, .nil, ?_⟩
+    rw [Demand.allocated_self, Demand.add_zero, Demand.zero_add]
+    exact Demand.smul_le_smul ϖ (hr.le_zero_smul hν)
+  | .cons hf hfs' =>
+    match hs with
+    | .cons (π := π₀) hD₀ hDs =>
+      obtain ⟨D₀', hD₀', h₁⟩ := EvalResume.conserve (ϖ * π₀) hf hPs (hfs 0 _ _ rfl).1
+        (hfs 0 _ _ rfl).2 hν hD₀ hr
+      obtain ⟨Ds', hDs', h₂⟩ := EvalResumeFields.conserve ϖ hfs' hPs (fun l => hfs (l + 1)) hν
+        (hDs.mono hf.extends) (hr.mono hf.extends)
+      refine ⟨_, .cons (hD₀'.mono hfs'.extends) hDs', ?_⟩
+      rw [Demand.allocated_trans hf.extends hfs'.extends]
+      exact fun y => Multiplicity.resumeFields_le (hr.le_zero_smul hν y) (h₁ y) (h₂ y)
+
+end
 
 mutual
 

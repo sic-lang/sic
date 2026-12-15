@@ -64,4 +64,15 @@ theorem Heap.EnvReach.zero_or_omega {H : Heap} {g : Heap.Annotation} {n : Nat} {
   rw [h.det h']
   exact (by decide : ∀ u : Multiplicity, .omega * u = .zero ∨ .omega * u = .omega) (U b)
 
+/-- The part `π · ν` of an environment, read non-linearly unless `π` is `0`, refers to each address
+never or more than once. -/
+theorem Heap.EnvReach.zero_or_omega_smul {H : Heap} {g : Heap.Annotation} {n : Nat}
+    {E : List Nat} {π : Multiplicity} {ν : MultiplicityVector n} {U : Demand}
+    (h : Heap.EnvReach H g E (π ·ᶜ ν) U) (hν : π ≠ .zero → ν ≤ᶜ 𝟘ᵛ) (b : Nat) :
+    U b = .zero ∨ U b = .omega := h.zero_or_omega (fun x => by
+    by_cases hπ0 : π = .zero
+    · subst hπ0
+      exact (by decide : ∀ y : Multiplicity, .zero * y ≤ .zero) _
+    · exact (by decide : ∀ π y : Multiplicity, y ≤ .zero → π * y ≤ .zero) _ _ (hν hπ0 x)) b
+
 end Sic.Core

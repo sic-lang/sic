@@ -9,6 +9,7 @@ This module states what the proof of the invariant of the conservation of the bi
 order and the operations of the demands: the order is a preorder that the operations preserve, the
 sums are rearranged up to associativity and commutativity, the cells that successive runs allocate
 add up, and the uses of a trace count its reads.
+A part of a scope that a closure reads only non-linearly is the same part at the factor `ω`.
 -/
 
 @[expose] public section
@@ -16,6 +17,13 @@ add up, and the uses of a trace count its reads.
 namespace Sic.Core
 
 open Sic.Grading Sic.Math
+
+/-- The part `π · ν` of a scope read non-linearly unless `π` is `0` is the part `(π · ω) · ν`. -/
+theorem MultiplicityVector.mul_omega_smul {n : Nat} {π : Multiplicity}
+    {ν : MultiplicityVector n} (hν : π ≠ .zero → ν ≤ᶜ 𝟘ᵛ) : (π * .omega) ·ᶜ ν = π ·ᶜ ν :=
+  funext fun x =>
+    (by decide : ∀ π y : Multiplicity, (π ≠ .zero → y ≤ .zero) → π * .omega * y = π * y)
+      π (ν x) fun h => hν h x
 
 namespace Demand
 

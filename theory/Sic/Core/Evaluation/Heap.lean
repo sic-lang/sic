@@ -32,11 +32,22 @@ theorem Heap.Extends.getElem? {H H' : Heap} {a : Nat} {v : Value} (h : H.Extends
   obtain ⟨_, rfl⟩ := h
   rw [List.getElem?_append_left (List.getElem?_eq_some_iff.1 ha).1, ha]
 
+mutual
+
 theorem EvalResume.extends {H H' : Heap} {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n}
     {o : Resumption} {c : Nat} {ψ : ResultOwnership Multiplicity c} {w v : Nat} :
     EvalResume H n E Ps o ψ w v H' → H.Extends H'
-  | .none | .done _ _ _ _ => List.prefix_refl _
+  | .none | .done _ _ _ _ | .dataErased _ => List.prefix_refl _
   | .next _ _ | .erased _ | .nested => List.prefix_append _ _
+  | .data _ _ hs => hs.extends.trans (List.prefix_append _ _)
+
+theorem EvalResumeFields.extends {H H' : Heap} {n : Nat} {E : List Nat}
+    {Ps : TargetCorecBranches n} {ks : ResumptionCtors} {fs : ResumptionFields}
+    {as as' : List Nat} : EvalResumeFields H n E Ps ks fs as as' H' → H.Extends H'
+  | .nil => List.prefix_refl _
+  | .cons h hs => h.extends.trans hs.extends
+
+end
 
 mutual
 
