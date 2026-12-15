@@ -16,7 +16,6 @@ import Sic.Core.Soundness.Recursors.Nested
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature
-import Sic.Core.Typing.Signature
 
 /-!
 # Run Time of the Maps

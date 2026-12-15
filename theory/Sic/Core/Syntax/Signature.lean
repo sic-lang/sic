@@ -967,4 +967,12 @@ def Signature.ErasesPropDestructors (sig : Signature) : Prop :=
         {ψ : ResultOwnership Grade ps₁.length},
         (T.body hqp.inst).Pos d p q ς Ξ Θ B ψ → p ∈ Mode.oneOne.erased
 
+/-- The quality `s` is `type` at a grade `p` that run time uses, when the quality `prop` asks of `p`
+a mode other than `1₁`, as the rules of the fields and of the destructors do. -/
+theorem Quality.eq_type_of_not_erased {s : Quality} {p : Grade}
+    (hp : s = .prop → p.mode ≠ .oneOne) (hu : p ∉ Mode.oneOne.erased) : s = .type := by
+  cases s with
+  | type => rfl
+  | prop => exact absurd (Mode.oneOne_erased_of_mode_ne (hp rfl)) hu
+
 end Sic.Core

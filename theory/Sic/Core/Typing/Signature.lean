@@ -189,14 +189,6 @@ theorem WfSig.destructor_erased {sig : Signature} (h : WfSig sig) {D : Name}
     (hκ : (decl.sort I).quality = .prop) : p ∈ Mode.oneOne.erased :=
   Mode.oneOne_erased_of_mode_ne (h.destructor_mode hT hI hpos hκ)
 
-/-- The quality `s` is `type` at a grade `p` that run time uses, when the quality `prop` asks of `p`
-a mode other than `1₁`, as the rules of the fields and of the destructors do. -/
-theorem Quality.eq_type_of_not_erased {s : Quality} {p : Grade}
-    (hp : s = .prop → p.mode ≠ .oneOne) (hu : p ∉ Mode.oneOne.erased) : s = .type := by
-  cases s with
-  | type => rfl
-  | prop => exact absurd (Mode.oneOne_erased_of_mode_ne (hp rfl)) hu
-
 theorem WfSig.erasesPropDestructors {sig : Signature} (h : WfSig sig) :
     sig.ErasesPropDestructors :=
   fun {_ _ _} hT {_ _} _ hI hκ {_ _ _ _ _ _ _ _ _} hpos => h.destructor_erased hT hI hpos hκ
