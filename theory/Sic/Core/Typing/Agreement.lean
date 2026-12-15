@@ -2,6 +2,7 @@ module
 
 public import Sic.Core.Typing.Resumption
 import Sic.Core.Positivity.Nesting
+import Sic.Core.Positivity.Substitution
 import Sic.Core.Resumption.Positivity
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Typing.Induction
@@ -84,6 +85,30 @@ theorem InstanceArgs.Agreeable.toSubst {Γ : Scope} :
   | _, [], [], .nil, _, _, x => nomatch x
   | _, _ :: _, _ :: _, .snoc _ _, h, _, .zero => h.1
   | _, _ :: _, _ :: _, .snoc _ _, h, _, .succ x => InstanceArgs.Agreeable.toSubst h.2 x
+
+/-- Arguments whose positions are all uniform agree with the nestings of the arguments at any
+arguments of the parameters that vary, since these have no position. -/
+theorem InstanceArgs.Agreeable.toSubst_withVarying {Γ Δ : Scope} {n : Nat}
+    {ϰs : List ResumedNest} {νs : List (Nest Name)} {as : InstanceArgs 0 Γ (Δ.extend n)}
+    (h : InstanceArgs.Agreeable sig names ϰs νs as)
+    (hu : ∀ {e : Scope.Entry} (x : Var (Δ.extend n) e), (Nesting.ofArgs νs x).isPlain = false →
+      x.level < Δ.length)
+    (bs : Args 0 Γ (List.replicate n ⟨.zero, .zero⟩)) {e : Scope.Entry} (x : Var (Δ.extend n) e) :
+    ResumedNest.Agreeable sig names (ResumedNesting.ofArgs ϰs x) (Nesting.ofArgs νs x)
+      (((as.uniform n).withVarying bs).toSubst x) := by
+  cases hx : (Nesting.ofArgs νs x).isPlain with
+  | false =>
+    rw [InstanceArgs.toSubst_withVarying_of_lt Δ.length (as.uniform n) (as.uniform n) bs
+      (as.varying n) (fun _ _ => rfl) (Nat.le_refl _) x (hu x hx),
+      InstanceArgs.withVarying_split]
+    exact h.toSubst x
+  | true =>
+    have hϰ := (h.toSubst x).isPlain
+    rw [hx] at hϰ
+    rw [Nest.eq_plain_of_isPlain hx]
+    cases hk : ResumedNesting.ofArgs ϰs x with
+    | plain => exact ResumedNest.Agreeable.plain _
+    | _ => rw [hk] at hϰ; exact nomatch hϰ
 
 theorem InstanceArgs.Agreeable.subst {Γ Γ' : Scope} (θ : Subst 0 Γ' Γ) :
     {Δ : Scope} → {ϰs : List ResumedNest} → {νs : List (Nest Name)} →
@@ -546,28 +571,35 @@ theorem Signature.instancesAgree (sig' : Signature) (hsig : WfSig sig')
       (fun decl' h => hs decl' (Signature.subset_of_cons_suffix hsuf h))
     cases hdecl with
     | codata hb _ _ _ _ _ _ _ => exact absurd hT.2.1 (by simp [TypeDeclaration.dataTypes, hb])
-    | data hb _ _ hΘF hpF _ _ _ =>
+    | data hb _ _ hΘF hpF _ _ huF =>
     obtain ⟨hTd, hTm', rfl⟩ := hT
     rw [hd.resumedMaps_data hsuf hTm' hqp ϰs]
     intro θ
     rw [Term.subst]
     refine .data ⟨hs _ hTd, hTm', rfl⟩ hqp hl
       (fun i j T' con hi => ⟨_, TypeDeclaration.resumedNestCtors_get hqp ϰs _ hi⟩)
-      (fun i j T' con fs hi hget ts => ?_)
+      (fun i j T' con fs hi hget bs ts => ?_)
     rw [TypeDeclaration.resumedNestCtors_get hqp ϰs _ hi] at hget
     obtain ⟨-, rfl⟩ := Prod.mk.inj (Option.some.inj hget)
     have hmem := List.mem_of_getElem? hi
     have hT'm : T' ∈ decl.dataTypes :=
       List.mem_of_getElem? (TypeDeclaration.dataTypes_getElem?_of_cases hmem)
     have hcon : con ∈ T'.constructors := (TypeDeclaration.mem_casesFrom hmem).2
+    -- The positions of the arguments are uniform, as the block is positive only in such parameters.
+    have hU : ∀ {e : Scope.Entry} (y : Var decl.scope e), (Nesting.ofArgs νs y).isPlain = false →
+        y.level < decl.uniformScope.length := fun y hy => by
+      have h := huF T' hT'm y.level (Var.level_lt y) ((hTm y hy) T' hT'm).1
+      rw [Scope.length_extend] at h
+      exact Nat.lt_of_add_lt_add_right h
     have hW := WfFields.agreeable (hΘF hqp.inst hadm T' hT'm con hcon) hIF (ls'.getFin hl)
-      (fun x => x) (ResumedNesting.ofArgs ϰs) (Nesting.ofArgs νs) (as.subst θ).toSubst ts
+      (fun x => x) (ResumedNesting.ofArgs ϰs) (Nesting.ofArgs νs)
+      (((as.subst θ).uniform decl.varying).withVarying bs).toSubst ts
       (fun ν hν μs => ((hTm y₀ hy₀) T' hT'm).2 hqp.inst con hcon ν hν μs)
       (fun e x hx => by
         rw [Telescope.rename_id_of (fun _ => rfl)]
         exact hpF hqp.inst hadm T' hT'm x ((hTm x (Nest.isPlain_eq_false hx)) T' hT'm).1 con
           hcon)
-      (InstanceArgs.Agreeable.toSubst (has.subst θ))
+      ((has.subst θ).toSubst_withVarying hU bs)
     rw [Telescope.rename_id_of (fun _ => rfl)] at hW
     exact hW
   have he := hd.entry_unique hT.1 hD.1 (n := E)

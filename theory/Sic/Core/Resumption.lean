@@ -990,7 +990,9 @@ the types of the block, in the signature.
 At an instance of a codata type that has a map, the resumed nesting of the result of each destructor
 of the type agrees with its nesting at each observed term and each substitution of its arguments.
 At an instance of a data type whose block has a map, the resumed nestings of the fields of each
-constructor of the block agree with their nestings at each term of these fields. -/
+constructor of the block agree with their nestings at each term of these fields, at the uniform
+arguments of the instance and any arguments of the parameters that vary, since the recursive fields
+read the block at other such arguments. -/
 inductive ResumedNest.Agrees (sig : Signature) (names : List Name) :
     ResumedNest → Nest Name → Term 0 [] → Prop where
   /-- No position. -/
@@ -1031,11 +1033,12 @@ inductive ResumedNest.Agrees (sig : Signature) (names : List Name) :
       (hagree : ∀ i j (T' : DataType decl.sorts decl.grades decl.levels decl.scope)
         (con : Constructor decl.sorts decl.grades decl.levels decl.scope) (fs : ResumedNestFields),
         decl.cases[i]? = some (j, T', con) → cs.get i = some (j, fs) →
-          ∀ ts : Args 0 [] (con.params hqp.inst),
+          ∀ (bs : Args 0 [] decl.varyingParams) (ts : Args 0 [] (con.params hqp.inst)),
             ResumedNestFields.Agrees sig names decl.names fs (con.params hqp.inst)
               ((con.fields hqp.inst).nest decl.names)
               ((con.fields hqp.inst).nestIn (fun _ => none) (Nesting.ofArgs νs))
-              ((con.fieldsAt hqp.inst (ls.getFin hl) as).typesAt ts)) :
+              ((con.fieldsAt hqp.inst (ls.getFin hl)
+                ((as.uniform decl.varying).withVarying bs)).typesAt ts)) :
       ResumedNest.Agrees sig names (.data cs (decl.names.idxOf E)) (.inst νs)
         (.inst E qs ls ps as)
 
