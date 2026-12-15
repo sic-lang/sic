@@ -5,9 +5,9 @@ public import Sic.Core.Soundness.Corecursors
 import Sic.Core.Lifting.Nesting
 import Sic.Core.Meaning.Levels
 import Sic.Core.Meaning.Uniqueness
-import Sic.Core.Resumption.Substitution
 import Sic.Core.Results.Extension
 import Sic.Core.Results.Substitution
+import Sic.Core.Resumption.Substitution
 import Sic.Core.Soundness.DeclaredTypes
 import Sic.Core.Soundness.Nesting.Varying
 import Sic.Core.Soundness.Substitution

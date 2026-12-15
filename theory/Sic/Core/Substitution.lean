@@ -381,6 +381,14 @@ def Term.instantiate {Γ : Scope} :
   | _ :: ps, B, .cons t ts =>
     Term.instantiate (B.subst₀ (Subst₀.liftN ps.length (Subst₀.single t))) ts
 
+/-- The types of the entries of the telescope `Θ` at the arguments `t̄`, in order: the type of each
+entry, at the arguments of the entries before it. -/
+def Telescope.typesAt {Γ : Scope} :
+    {ps : List Parameter} → Telescope k Γ ps → Args k Γ ps → Terms k Γ
+  | [], .nil, .nil => .nil
+  | _ :: _, .cons _ _ A Θ, .cons t ts =>
+    .cons A (Telescope.typesAt (Θ.subst₀ (Subst₀.single t)) ts)
+
 /-- `B[t̄ / x̄]`, for the terms `t̄` of the fields of a constructor, which do not carry the
 parameters of their entries, when there are as many terms as new variables. -/
 def Term.instantiateTerms {Γ : Scope} :

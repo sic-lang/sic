@@ -377,14 +377,6 @@ inductive Term.NestedResult (sig : Signature) (v : Lifting.Variables) {n : Nat} 
           (v.grades ps ms) (.snoc (e := .var) as' t) .nil
           (.cons 0 .nil [] .nil) gs)
 
-/-- The types of the entries of the telescope `Θ` at the arguments `t̄`, in order: the type of each
-entry, at the arguments of the entries before it. -/
-def Telescope.typesAt {Γ : Scope} :
-    {ps : List Parameter} → Telescope k Γ ps → Args k Γ ps → Terms k Γ
-  | [], .nil, .nil => .nil
-  | _ :: _, .cons _ _ A Θ, .cons t ts =>
-    .cons A (Telescope.typesAt (Θ.subst₀ (Subst₀.single t)) ts)
-
 theorem Telescope.get_typesAt_isSome {Γ : Scope} : {ps : List Parameter} →
     (Θ : Telescope k Γ ps) → (ts : Args k Γ ps) → (l : Nat) →
       ((Θ.typesAt ts).get l).isSome ↔ l < ps.length

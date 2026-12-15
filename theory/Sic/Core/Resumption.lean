@@ -2,7 +2,6 @@ module
 
 public import Sic.Core.Positivity
 public import Sic.Core.Prelude
-public import Sic.Core.Results
 import Sic.Core.Syntax.Signature
 
 /-!
