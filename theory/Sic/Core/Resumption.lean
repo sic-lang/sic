@@ -675,21 +675,6 @@ theorem Term.resumedNest_of_blockName {Γ : Scope} {Λ : ResumedNesting Γ} {D :
       simp only [Term.resumedNest, ↓reduceIte, *]
     · cases h
 
-/-- The resumed nesting of a type whose variables have no position is not a recursive field of a
-data type, when no map gives one. -/
-theorem Term.resumedNest_plain_ne_self (hm : ∀ D qs ps ϰs j, maps D qs ps ϰs ≠ .self j)
-    {Γ : Scope} (A : Term k Γ) {j : Nat} :
-    A.resumedNest maps names ResumedNesting.plain ≠ .self j := by
-  cases A
-  case inst D qs ls ps as =>
-    simp only [Term.resumedNest]
-    split
-    · nofun
-    · split
-      · nofun
-      · exact hm _ _ _ _ _
-  all_goals nofun
-
 /-- A type whose resumed nesting is a position, when its variables have none, is an instance of a
 type of the block. -/
 theorem Term.blockName_of_resumedNest_direct
@@ -834,17 +819,6 @@ theorem Signature.resumedMaps_isPlain :
     · simp only [TypeDeclaration.resumedMap]
       split <;> rfl
     · exact Signature.resumedMaps_isPlain sig D qs ps ϰs
-
-/-- The resumed nesting of an instance through the maps of a signature is not a recursive field. -/
-theorem Signature.resumedMaps_ne_self :
-    (sig : Signature) → ∀ D qs ps ϰs j, sig.resumedMaps D qs ps ϰs ≠ .self j
-  | [], _, _, _, _, _ => nofun
-  | e :: sig, D, qs, ps, ϰs, j => by
-    simp only [Signature.resumedMaps]
-    split
-    · simp only [TypeDeclaration.resumedMap]
-      split <;> nofun
-    · exact Signature.resumedMaps_ne_self sig D qs ps ϰs j
 
 /-- The resumed nesting of an instance through the maps of a signature is not a position. -/
 theorem Signature.resumedMaps_ne_direct :

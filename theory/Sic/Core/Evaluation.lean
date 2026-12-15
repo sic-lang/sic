@@ -212,12 +212,11 @@ inductive EvalResume : Heap → (n : Nat) → List Nat → TargetCorecBranches n
           (List.replicate k ℓ₁)])
   /-- `done(ℓ₁)`: the term already built `ℓ₁`, whose field lets the branch use its value and gives
   it the ownership that the observation gives the result.
-  The resumption is neither a map of a codata type nor a map of a data type.
+  The resumption resumes a state.
   RFC: `\mathsf{resume}_\Downarrow.\mathsf{done}` -/
   | done {H : Heap} {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n} {c : Nat}
       {ψ : ResultOwnership Multiplicity c} {π ϱ : Multiplicity} {o : Resumption} {w ℓ₁ : Nat}
-      (ho : o ≠ .none) (hn : ∀ ks, o ≠ .nested ks) (hd : ∀ ks j, o ≠ .data ks j)
-      (h : H[w]? = some (.ctor 1 [π] [ϱ] [ℓ₁]))
+      (ho : o.IsLeaf) (h : H[w]? = some (.ctor 1 [π] [ϱ] [ℓ₁]))
       (hπ : π ≠ .zero) (hϱ : ψ.constant.getD .omega ≤ ϱ) : EvalResume H n E Ps o ψ w ℓ₁ H
   /-- The value at the address `ℓ₁` of an instance of a codata type that has a map, whose positions
   a new value resumes when it is observed, by wrapping it with the closure. -/
@@ -497,9 +496,9 @@ theorem EvalResume.det {H H₁ H₂ : Heap} {n : Nat} {E : List Nat} {Ps : Targe
     {o : Resumption} {c : Nat} {ψ : ResultOwnership Multiplicity c} {w v₁ v₂ : Nat} :
     EvalResume H n E Ps o ψ w v₁ H₁ → EvalResume H n E Ps o ψ w v₂ H₂ → v₁ = v₂ ∧ H₁ = H₂
   | .none, .none => ⟨rfl, rfl⟩
-  | .none, .done ho _ _ _ _ _ | .done ho _ _ _ _ _, .none => (ho rfl).elim
+  | .none, .done ho _ _ _ | .done ho _ _ _, .none => nomatch ho
   | .nested, .nested => ⟨rfl, rfl⟩
-  | .nested, .done _ hn _ _ _ _ | .done _ hn _ _ _ _, .nested => (hn _ rfl).elim
+  | .nested, .done ho _ _ _ | .done ho _ _ _, .nested => nomatch ho
   | .next h hs, .next h' hs' => by
     rw [h] at h'
     cases h'
@@ -509,11 +508,11 @@ theorem EvalResume.det {H H₁ H₂ : Heap} {n : Nat} {E : List Nat} {Ps : Targe
     rw [h] at h'
     cases h'
     exact ⟨rfl, rfl⟩
-  | .next h _, .done _ _ _ h' _ _ | .done _ _ _ h _ _, .next h' _ | .erased h, .done _ _ _ h' _ _
-  | .done _ _ _ h _ _, .erased h' => by
+  | .next h _, .done _ h' _ _ | .done _ h _ _, .next h' _ | .erased h, .done _ h' _ _
+  | .done _ h _ _, .erased h' => by
     rw [h] at h'
     cases h'
-  | .done _ _ _ h _ _, .done _ _ _ h' _ _ => by
+  | .done _ h _ _, .done _ h' _ _ => by
     rw [h] at h'
     cases h'
     exact ⟨rfl, rfl⟩

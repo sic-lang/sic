@@ -369,8 +369,7 @@ theorem DestructorBranches.erase_ownership {sig : Signature} {S : Set Grade} [De
             (Scope.length_extend_extend (Γ.extend nv) b c ▸
               v.erase sig S (((hΓ.extend nv).extend b).extend c)).rename
                 ((TargetRen.drop Γ nv).lift (b + c)))) ∧
-      ((ks.drop i).headD .none ≠ .none → (∀ ks', (ks.drop i).headD .none ≠ .nested ks') →
-        (∀ ks' j, (ks.drop i).headD .none ≠ .data ks' j) → ∃ χ,
+      (((ks.drop i).headD .none).IsLeaf → ∃ χ,
         ((((pss.drop i).headD ([], ResultOwnership.noArguments)).2.2.1.toArity c).map
           Grade.run) = ⟨some χ, fun _ => none⟩)) →
     TargetCorecBranches.Ownership Ω φ' (vs.erase sig S hΓ ps ks pss)
@@ -675,14 +674,10 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
       (Signature.resumedMaps_isPlain sig') B
     generalize hXd : B.resumedNest (Signature.resumedMaps sig') decl.names
       ResumedNesting.plain = X at hX ⊢
-    refine ⟨?_, fun hk hn hdk => ?_⟩
+    refine ⟨?_, fun hk => ?_⟩
     rotate_left
     · cases X with
-      | plain => exact absurd rfl hk
-      | map _ => exact absurd rfl (hn _)
-      | data _ _ => exact absurd rfl (hdk _ _)
-      | self _ => exact absurd hXd (Term.resumedNest_plain_ne_self
-          (Signature.resumedMaps_ne_self sig') B)
+      | plain | map _ | data _ _ | self _ => nomatch hk
       | direct j' =>
         obtain ⟨χ, hχ⟩ := hs.recursiveResult h.1 _ hT' hpos
           (Term.blockName_of_resumedNest_direct (Signature.resumedMaps_ne_direct sig') hXd)

@@ -35,7 +35,7 @@ theorem Heap.Extends.getElem? {H H' : Heap} {a : Nat} {v : Value} (h : H.Extends
 theorem EvalResume.extends {H H' : Heap} {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n}
     {o : Resumption} {c : Nat} {ψ : ResultOwnership Multiplicity c} {w v : Nat} :
     EvalResume H n E Ps o ψ w v H' → H.Extends H'
-  | .none | .done _ _ _ _ _ _ => List.prefix_refl _
+  | .none | .done _ _ _ _ => List.prefix_refl _
   | .next _ _ | .erased _ | .nested => List.prefix_append _ _
 
 mutual

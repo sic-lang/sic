@@ -98,7 +98,7 @@ theorem TargetCorecBranches.Ownership.branches {Ω : Name → Multiplicity}
       fun hρᵢ hn => hg₁ fun h0 => hn (Multiplicity.mul_mul_eq_zero _ _ _ hρᵢ h0)
     obtain ⟨hς', rfl, hnext, hrest⟩ := hσ
     subst ς'
-    refine .cons (fun os v hos hv => ?_) (fun h => absurd rfl h)
+    refine .cons (fun os v hos hv => ?_) nofun
       (TargetCorecBranches.Ownership.branches hϱ hz rest (fun hn => hM (hg₂ hn)) hNs hrest
         fun hn => ⟨(hR (hg₂ hn)).1.2, (hR (hg₂ hn)).2.2⟩)
     have hv' : v = next.ownership χ := by
