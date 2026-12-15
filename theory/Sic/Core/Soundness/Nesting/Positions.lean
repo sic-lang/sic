@@ -114,7 +114,8 @@ theorem NestPos.levelEquiv {E : IndexRel (Term 0 [])}
             (fun _ _ _ h => TypeDeclaration.EqualInstances.levelEquiv has₁ has₂ h
               (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _))
             (NestTelPos.levelEquiv hE
-              (P := decl.EqualInstances sig ι hqp (fun x => (ls₁.getFin hl x).closedValue) _ _ a₁ a₂)
+              (P := decl.EqualInstances sig ι hqp (fun x => (ls₁.getFin hl x).closedValue) _ _
+                a₁ a₂)
               (fun _ _ _ _ _ h h₁ h₂ => TypeDeclaration.EqualInstances.levelEquiv
                 (InstanceArgs.LevelEquiv.refl _) (InstanceArgs.LevelEquiv.refl _) h h₁ h₂)
               (hS T' hT' c hc bs₁ bs₂ hbs) (hv has₁ bs₁) (hv has₂ bs₂))
