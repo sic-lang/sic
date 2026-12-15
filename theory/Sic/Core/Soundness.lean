@@ -1275,7 +1275,7 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
     exact fun η => by
       have hΘ' := hΘ_ih hdis hord hι fresh hmem hκI has' η
       rw [InstanceArgs.atLevels, InstanceArgs.substLevels_rename] at hΘ'
-      exact ValidFieldsΓ.cons (hA' η) (Universe.substLevels_bounded _ hκ) hn hΘ'
+      exact ValidFieldsΓ.cons (hA' η) (Universe.substLevels_bounded _ hκ) hn hp hΘ'
   case wfFields_positioned =>
     intro sig decl I Γ ν as ctx ps q p A Θ κ₁ κ hn hν hA hκ hΘ hp hA_ih hΘ_ih ι sigM hdis hord hι
       fresh hmem hκI has
@@ -1285,7 +1285,7 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
       show ValidFieldsΓ sigM ι _ _ _ _ _ _ _
         (.cons _ _ (A.atLevels η) ((Θ.rename Ren.weaken).substLevels fun i => .ofNat (η i))) _
       rw [Telescope.substLevels_rename]
-      refine ValidFieldsΓ.positioned (hA' η) (Universe.substLevels_bounded _ hκ) hn ?_
+      refine ValidFieldsΓ.positioned (hA' η) (Universe.substLevels_bounded _ hκ) hn hp ?_
       have hr : (fun i => (Telescope.cons q p A (Θ.rename Ren.weaken)).nestAt decl.names (i + 1)) =
           Θ.nestAt decl.names := by
         funext i

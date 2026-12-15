@@ -96,7 +96,7 @@ theorem ValidEqFields₀.positions {κ : Universe 0} {names : List Name}
       | direct D => exact .direct h.1
       | inst νs => exact h.2.2.1
     · cases ν with
-      | plain => exact ValidEqFields₀.positions ns hrs' (h.2 t₁ t₂ ht) hts
+      | plain => exact ValidEqFields₀.positions ns hrs' (h.2.2 t₁ t₂ ht) hts
       | direct D => exact ValidEqFields₀.positions ns hrs' (h.2 t₁ t₂) hts
       | inst νs => exact ValidEqFields₀.positions ns hrs' (h.2.2.2.2.2 t₁ t₂) hts
 
