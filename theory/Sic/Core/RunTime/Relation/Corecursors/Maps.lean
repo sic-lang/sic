@@ -4,7 +4,6 @@ public import Sic.Core.RunTime.Relation
 public import Sic.Core.Soundness.Corecursors
 import Sic.Core.Meaning.Levels.Results
 import Sic.Core.Meaning.Uniqueness.Per
-import Sic.Core.Resumption.Positivity
 import Sic.Core.Resumption.Substitution
 import Sic.Core.RunTime.Monotonicity
 import Sic.Core.RunTime.Relation.Computation

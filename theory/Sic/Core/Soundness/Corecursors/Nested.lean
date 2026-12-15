@@ -860,7 +860,7 @@ theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name
         hΘr₁ hΘr₂ hW₁ hW₂ hR₁ rfl hR₂ rfl).1
       -- The recursive fields: their recursive results are the maps at their instances.
       intro Ψ Λ σ σ' θ₂ θ₂' hσ' hθ' B D'' _ hBμ hBpos t₁' t₂' hX' hPB _ _ _ _ _ _ _ _ a₁r a₂r
-        hBa₁ hBa₂ A' hA'
+        hBr₁ hBr₂ A' hA'
       obtain ⟨bs₁', bs₂', hEqb', hB₁, hB₂⟩ := hPB
       rw [TypeDeclaration.blockInstance_atLevels_toSubst] at hB₁ hB₂
       have e₁ := Term.subst_positionsOf L B hσ' hBpos
@@ -870,10 +870,10 @@ theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name
       obtain ⟨lsy, ay, hBy, -, hays⟩ := hB₂.inst_inv_right
       rw [hBx, Term.positionsIn_ofArgs_inst] at e₁
       rw [hBy, Term.positionsIn_ofArgs_inst] at e₂
-      rw [e₁] at hBa₁ hX'
-      rw [e₂] at hBa₂
-      have hv₁ := Term.LevelEquiv.inst_varying (Δ := decl.uniformScope) (n := decl.varying) hBa₁
-      have hv₂ := Term.LevelEquiv.inst_varying (Δ := decl.uniformScope) (n := decl.varying) hBa₂
+      rw [e₁] at hBr₁ hX'
+      rw [e₂] at hBr₂
+      have hv₁ := Term.LevelEquiv.inst_varying (Δ := decl.uniformScope) (n := decl.varying) hBr₁
+      have hv₂ := Term.LevelEquiv.inst_varying (Δ := decl.uniformScope) (n := decl.varying) hBr₂
       rw [InstanceArgs.varying_positionsIn _ _ _ _ _ _ _ hu₁] at hv₁
       rw [InstanceArgs.varying_positionsIn _ _ _ _ _ _ _ hu₂] at hv₂
       have hbs₁' : Args.LevelEquiv bs₁' (ax.varying decl.varying) :=
@@ -1045,9 +1045,9 @@ theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name
         hΘr₁ hΘr₂ hW₁ hW₂ hR₁ rfl hR₂ rfl).2 rfl
       -- The recursive fields: the truths of their instances.
       intro Ψ Λ σ σ' θ₂ θ₂' hσ' hθ' B D'' _ hBμ hBpos t₁' t₂' hX' hPB _ _ _ _ _ _ _ _ a₁r a₂r
-        hBa₁ hBa₂ A' hA'
+        hBr₁ hBr₂ A' hA'
       obtain ⟨bs₁', bs₂', hEqb', hb', hc', hv₁, hv₂⟩ :=
-        TypeDeclaration.EqualInstances.positions_inv hu₁ hσ' hθ' L hBμ hBpos hPB hBa₁ hBa₂
+        TypeDeclaration.EqualInstances.positions_inv hu₁ hσ' hθ' L hBμ hBpos hPB hBr₁ hBr₂
       obtain ⟨_, -, hYz⟩ := IH (a₁r.varying decl.varying, a₂r.varying decl.varying) D'' _ A' ()
         (hX' _ (Term.LevelEquiv.refl _)) ⟨bs₁', bs₂', hEqb', hb', hA'.symm.trans hc', hv₁, hv₂⟩
       exact hYz

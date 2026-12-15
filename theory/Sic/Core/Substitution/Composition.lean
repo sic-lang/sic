@@ -1333,6 +1333,15 @@ theorem Subst₀.Swaps.single {Γ Δ : Scope} (t : Term k Δ) (θ : Subst k Γ �
     | zero => cases e; rfl
     | succ x => cases e
 
+theorem Telescope.typesAt_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) :
+    {ps : List Parameter} → (Θ : Telescope k Δ ps) → (ts : Args k Δ ps) →
+      (Θ.typesAt ts).subst θ = (Θ.subst θ).typesAt (ts.subst θ)
+  | [], .nil, .nil => rfl
+  | _ :: _, .cons _ _ A Θ, .cons t ts => by
+    rw [Telescope.typesAt, Terms.subst, Telescope.typesAt_subst θ (Θ.subst₀ (Subst₀.single t)) ts,
+      Telescope.subst_subst₀_of (Subst₀.Swaps.single t θ) Θ]
+    rfl
+
 /-- `B[t̄ / x̄][θ] = B[θ⇑][t̄[θ] / x̄]`, for a substitution of the second order.
 RFC: `\mathsf{inst}_\theta`
 

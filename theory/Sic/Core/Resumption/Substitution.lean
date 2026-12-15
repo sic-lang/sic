@@ -1,9 +1,10 @@
 module
 
 public import Sic.Core.Resumption
-import Sic.Core.Results.Substitution
+import Sic.Core.Substitution.Composition
 import Sic.Core.Substitution.Levels
 import Sic.Core.Substitution.Nesting
+import Sic.Core.Syntax.Terms
 
 /-!
 # Resumption Under the Substitutions
