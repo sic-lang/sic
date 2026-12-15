@@ -468,8 +468,7 @@ mutual
 /-- The resumption of a term `t` of the type `A` at the types of the positions of its nesting `ν`,
 which the resumed nesting `ϰ` agrees with, evaluates the value of `t`, given that each position,
 which `Pos` relates to an instance, does by `hleaf`, and that each position resumes a state.
-The evaluation reads only the terms of the source, their equality and their relation of run time,
-not the relation of run time of `A` at `ν`.
+The evaluation reads only the terms of the source, their equality and their relation of run time.
 The positions of `A` are those that `Pos` relates to the positions of a type `A₂`.
 An instance `A` computes, at the types of its positions, only to types of sorts of the quality
 `type`. -/
