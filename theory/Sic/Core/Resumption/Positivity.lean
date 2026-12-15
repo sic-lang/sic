@@ -15,6 +15,9 @@ substituted, with the types of the positions at its nesting.
 The positions of the arguments of an instance of a codata type that has a map are thus those of the
 results of its destructors, and of no other part of their types, which the meaning of a resumption
 reads.
+The uniform arguments of the arguments with the types of their positions are the uniform arguments
+with the types of theirs, and their arguments that vary are the arguments that vary when only the
+uniform parameters have positions.
 
 ADE have no declared types, and no corecursor.
 -/
@@ -53,6 +56,124 @@ theorem InstanceArgs.positionsIn_plain {Γ : Scope} (Ss : States k Γ) :
     simp only [InstanceArgs.positionsIn]
     rw [Nest.eq_plain_of_isPlain h.1, Term.positionsIn_plain,
       InstanceArgs.positionsIn_plain Ss νs as h.2]
+
+/-- An instance read at the nesting of its arguments has the types of their positions. -/
+theorem Term.positionsIn_ofArgs_inst {k : Nat} (names : List Name) (κ : Universe k) (r χ : Grade)
+    {Γ Δ : Scope} (Ss : States k Γ) (E : Name) (qs : List Quality) (ls : List (Level k))
+    (ps : List Grade) (νs : List (Nest Name)) (as : InstanceArgs k Γ Δ) :
+    (Term.inst E qs ls ps as).positionsIn names κ r χ Ss (Nest.ofArgs νs) =
+      .inst E qs ls ps (InstanceArgs.positionsIn names κ r Ss νs as) := by
+  unfold Nest.ofArgs
+  split
+  · rename_i h
+    rw [Term.positionsIn, InstanceArgs.positionsIn_plain (names := names) (κ := κ) (r := r) Ss νs as
+      h]
+  · rfl
+
+/-- The uniform arguments of the arguments with the types of their positions are the uniform
+arguments with the types of theirs. -/
+theorem InstanceArgs.uniform_positionsIn {k : Nat} (names : List Name) (κ : Universe k) (r : Grade)
+    {Γ : Scope} (Ss : States k Γ) :
+    {Δ : Scope} → (n : Nat) → (νs : List (Nest Name)) → (as : InstanceArgs k Γ (Δ.extend n)) →
+      (InstanceArgs.positionsIn names κ r Ss νs as).uniform n =
+        InstanceArgs.positionsIn names κ r Ss (νs.drop n) (as.uniform n)
+  | _, 0, _, _ => rfl
+  | Δ, n + 1, νs, as => by
+    have ih : (InstanceArgs.split (Δ := .var :: Δ) n
+        (InstanceArgs.positionsIn (Δ := Δ.extend (n + 1)) names κ r Ss νs as)).1 =
+        InstanceArgs.positionsIn names κ r Ss (νs.drop n)
+          (InstanceArgs.split (Δ := .var :: Δ) n as).1 :=
+      InstanceArgs.uniform_positionsIn names κ r Ss (Δ := .var :: Δ) n νs as
+    unfold InstanceArgs.uniform
+    rw [InstanceArgs.split, InstanceArgs.split]
+    generalize InstanceArgs.split (Δ := .var :: Δ) n as = p at ih ⊢
+    generalize InstanceArgs.split (Δ := .var :: Δ) n
+      (InstanceArgs.positionsIn (Δ := Δ.extend (n + 1)) names κ r Ss νs as) = q at ih ⊢
+    obtain ⟨as', bs⟩ := p
+    obtain ⟨a, bs'⟩ := q
+    dsimp only at ih
+    subst ih
+    cases as' with
+    | snoc as' B =>
+      rw [← List.tail_drop]
+      cases νs.drop n with
+      | nil => simp only [InstanceArgs.positionsIn, List.tail_nil]
+      | cons ν νs' => simp only [InstanceArgs.positionsIn, List.tail_cons]
+
+/-- The uniform arguments of the arguments with the types of their positions depend only on the
+uniform arguments. -/
+theorem InstanceArgs.uniform_positionsIn_withVarying {k : Nat} (names : List Name)
+    (κ : Universe k) (r : Grade) {Γ Δ : Scope} (Ss : States k Γ) (n : Nat)
+    (νs : List (Nest Name)) (as : InstanceArgs k Γ (Δ.extend n))
+    (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) :
+    (InstanceArgs.positionsIn names κ r Ss νs ((as.uniform n).withVarying bs)).uniform n =
+      (InstanceArgs.positionsIn names κ r Ss νs as).uniform n := by
+  rw [InstanceArgs.uniform_positionsIn, InstanceArgs.uniform_positionsIn,
+    InstanceArgs.uniform_withVarying]
+
+/-- The arguments that vary of the arguments with the types of their positions are the arguments
+that vary, when only the uniform parameters have positions. -/
+theorem InstanceArgs.varying_positionsIn {k : Nat} (names : List Name) (κ : Universe k)
+    (r : Grade) {Γ : Scope} (Ss : States k Γ) :
+    {Δ : Scope} → (n : Nat) → (νs : List (Nest Name)) → (as : InstanceArgs k Γ (Δ.extend n)) →
+      (∀ (e : Scope.Entry) (x : Var (Δ.extend n) e), Nesting.ofArgs νs x ≠ .plain →
+        x.level < Δ.length) →
+      (InstanceArgs.positionsIn names κ r Ss νs as).varying n = as.varying n
+  | _, 0, _, _, _ => rfl
+  | Δ, n + 1, νs, as, h => by
+    have ih : (InstanceArgs.split (Δ := .var :: Δ) n
+        (InstanceArgs.positionsIn (Δ := Δ.extend (n + 1)) names κ r Ss νs as)).2 =
+        (InstanceArgs.split (Δ := .var :: Δ) n as).2 :=
+      InstanceArgs.varying_positionsIn names κ r Ss (Δ := .var :: Δ) n νs as
+        fun e x hx => Nat.lt_succ_of_lt (h e x hx)
+    have hu : (InstanceArgs.split (Δ := .var :: Δ) n
+        (InstanceArgs.positionsIn (Δ := Δ.extend (n + 1)) names κ r Ss νs as)).1 =
+        InstanceArgs.positionsIn names κ r Ss (νs.drop n)
+          (InstanceArgs.split (Δ := .var :: Δ) n as).1 :=
+      InstanceArgs.uniform_positionsIn names κ r Ss (Δ := .var :: Δ) n νs as
+    obtain ⟨x, hx, hν⟩ := Var.exists_extend n (Γ := .var :: Δ) .zero νs
+    have hp : (νs.drop n).headD .plain = .plain := by
+      rw [show (νs.drop n).headD .plain = Nesting.ofArgs νs x from
+        (hν.trans (by cases νs.drop n <;> rfl)).symm]
+      cases hc : Nesting.ofArgs νs x with
+      | plain => rfl
+      | _ =>
+        exact absurd (hx.symm ▸ (h _ x fun e => nomatch hc.symm.trans e))
+          (Nat.lt_irrefl _)
+    unfold InstanceArgs.varying
+    rw [InstanceArgs.split, InstanceArgs.split]
+    generalize InstanceArgs.split (Δ := .var :: Δ) n as = p at ih hu ⊢
+    generalize InstanceArgs.split (Δ := .var :: Δ) n
+      (InstanceArgs.positionsIn (Δ := Δ.extend (n + 1)) names κ r Ss νs as) = q at ih hu ⊢
+    obtain ⟨as', bs⟩ := p
+    obtain ⟨a, bs'⟩ := q
+    dsimp only at ih hu
+    subst ih hu
+    cases as' with
+    | snoc as' B =>
+      revert hp
+      cases νs.drop n with
+      | nil => intro; simp only [InstanceArgs.positionsIn]
+      | cons ν νs' =>
+        intro hp
+        simp only [List.headD_cons] at hp
+        subst hp
+        simp only [InstanceArgs.positionsIn, Term.positionsIn_plain]
+
+/-- The arguments with the types of their positions of arguments whose arguments that vary are
+replaced are the arguments with the types of their positions whose arguments that vary are replaced,
+when only the uniform parameters have positions. -/
+theorem InstanceArgs.positionsIn_withVarying {k : Nat} (names : List Name) (κ : Universe k)
+    (r : Grade) {Γ Δ : Scope} (Ss : States k Γ) (n : Nat) (νs : List (Nest Name))
+    (h : ∀ (e : Scope.Entry) (x : Var (Δ.extend n) e), Nesting.ofArgs νs x ≠ .plain →
+      x.level < Δ.length)
+    (as : InstanceArgs k Γ (Δ.extend n)) (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) :
+    InstanceArgs.positionsIn names κ r Ss νs ((as.uniform n).withVarying bs) =
+      ((InstanceArgs.positionsIn names κ r Ss νs as).uniform n).withVarying bs := by
+  rw [← InstanceArgs.withVarying_split n
+      (InstanceArgs.positionsIn names κ r Ss νs ((as.uniform n).withVarying bs)),
+    InstanceArgs.uniform_positionsIn_withVarying, InstanceArgs.varying_positionsIn _ _ _ _ _ _ _ h,
+    InstanceArgs.varying_withVarying]
 
 theorem InstanceArgs.Positive.snoc_inv {marks : Name → Nat → Prop} {D : Name} {Γ Δ : Scope}
     {e e' : Scope.Entry} {x : Var Γ e} {as : InstanceArgs k Γ Δ}
