@@ -210,6 +210,7 @@ theorem ResumedNest.Agrees.inst_inv (hd : sig.Distinct) {decl : TypeDeclaration}
     refine ⟨_, rfl, fun i j d hi p q ς ps₁ Ξ Θ B ψ hpos => ?_⟩
     obtain ⟨⟨p', ϰd⟩, hg, rfl⟩ := Option.map_eq_some_iff.1 (hds i j d hi hpos)
     exact ⟨ϰd, hg, hagree i j d hi hpos ϰd hg⟩
+  | data h' => exact (hd.inst_data_codata h' h hA.symm).elim
 
 /-- At an instance of a codata type that has a map, the resumption `w` of a term `t` of the type of
 its positions, at the observations of `t` by the destructors before each destructor of the type:
@@ -537,8 +538,8 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
       obtain ⟨ls₁, as₁, rfl, hls₁, -⟩ := hAA.symm.inst_inv_right
       obtain ⟨dsr, rfl, -⟩ := hag.inst_inv hd h hqp (hls₁.length_eq.trans hl)
       exact ⟨_, _, .nested, List.prefix_append _ _, fun _ _ => trivial⟩
-  | .data h _ _ hA .., _, hν, _, _, _, _, _, _, hAA, hag, _, _, _, _, _, _, _, _, _, _
-  | .dataProp h _ _ hA .., _, hν, _, _, _, _, _, _, hAA, hag, _, _, _, _, _, _, _, _, _, _ => by
+  | .data h _ _ hA .., _, hν, _, _, _, _, _, _, hAA, hag, hnd, _, _, _, _, _, _, _, _, _
+  | .dataProp h _ _ hA .., _, hν, _, _, _, _, _, _, hAA, hag, hnd, _, _, _, _, _, _, _, _, _ => by
     subst hA
     cases hν with
     | inst _ =>
@@ -546,6 +547,8 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
       generalize hA' : Term.inst _ _ _ _ _ = A at hag
       cases hag with
       | map h' => exact (hd.inst_data_codata h h' hA').elim
+      -- A resumed nesting through the map of a data type is excluded by the hypothesis.
+      | data => exact nomatch hnd
 termination_by structural h => h
 
 /-- The relation of run time `S` of the destructors `d̄` at the nestings `ν` of their scope, whose

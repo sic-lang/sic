@@ -76,7 +76,7 @@ theorem EvalResume.conserve (ϖ : Multiplicity) {H H' : Heap} {n : Nat} {E : Lis
     refine ⟨Dw, hw, ?_⟩
     rw [Demand.allocated_self, Demand.add_zero]
     exact drop
-  | done _ _ hwv hπd _ =>
+  | done _ _ _ hwv hπd _ =>
     obtain ⟨Ds, hDs, rfl, -⟩ := (hw.ctor_inv hwv).inv
     obtain _ | ⟨hx, hDs⟩ := hDs
     cases hDs

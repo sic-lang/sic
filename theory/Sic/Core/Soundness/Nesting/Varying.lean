@@ -29,41 +29,8 @@ open Sic.Grading
 
 /-! ## Arguments of the Parameters That Vary
 
-The uniform arguments followed by arguments of the parameters that vary give a variable of the
-uniform parameters its uniform argument, and the others the argument that varies. -/
-
-/-- Two uniform arguments followed by arguments of the parameters that vary give the same
-abstraction to a variable below a level under which the uniform arguments agree. -/
-theorem InstanceArgs.toSubst_withVarying_of_lt {k : Nat} {Γ : Scope} (m : Nat) :
-    {Δ : Scope} → {n : Nat} → (as as' : InstanceArgs k Γ Δ) →
-      (bs bs' : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) →
-      (∀ {e : Scope.Entry} (y : Var Δ e), y.level < m → as.toSubst y = as'.toSubst y) →
-      m ≤ Δ.length → ∀ {e : Scope.Entry} (x : Var (Δ.extend n) e), x.level < m →
-        (as.withVarying bs).toSubst x = (as'.withVarying bs').toSubst x
-  | _, 0, _, _, .nil, .nil, h, _, _, x, hx => h x hx
-  | Δ, n + 1, as, as', .cons B bs, .cons B' bs', h, hm, _, x, hx =>
-    InstanceArgs.toSubst_withVarying_of_lt m (Δ := .var :: Δ) (.snoc (e := .var) as B)
-      (.snoc (e := .var) as' B') bs bs'
-      (fun y hy => match y, hy with
-        | .zero, hy => absurd hy (Nat.not_lt.2 hm)
-        | .succ y, hy => h y hy)
-      (Nat.le_succ_of_le hm) x hx
-
-/-- Two uniform arguments followed by the same arguments of the parameters that vary give the same
-abstraction to a variable from a level from which the uniform arguments agree. -/
-theorem InstanceArgs.toSubst_withVarying_of_le {k : Nat} {Γ : Scope} (m : Nat) :
-    {Δ : Scope} → {n : Nat} → (as as' : InstanceArgs k Γ Δ) →
-      (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) →
-      (∀ {e : Scope.Entry} (y : Var Δ e), m ≤ y.level → as.toSubst y = as'.toSubst y) →
-      ∀ {e : Scope.Entry} (x : Var (Δ.extend n) e), m ≤ x.level →
-        (as.withVarying bs).toSubst x = (as'.withVarying bs).toSubst x
-  | _, 0, _, _, .nil, h, _, x, hx => h x hx
-  | Δ, n + 1, as, as', .cons B bs, h, _, x, hx =>
-    InstanceArgs.toSubst_withVarying_of_le m (Δ := .var :: Δ) (.snoc (e := .var) as B)
-      (.snoc (e := .var) as' B) bs
-      (fun y hy => match y, hy with
-        | .zero, _ => rfl
-        | .succ y, hy => h y hy) x hx
+Arguments of the parameters that vary equal up to their levels stay so after other uniform
+arguments. -/
 
 /-- Arguments of the parameters that vary equal up to their levels after some uniform arguments are
 so after any uniform arguments. -/

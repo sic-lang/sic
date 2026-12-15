@@ -493,7 +493,7 @@ theorem Term.Resumed.inst_data (hd : sig.Distinct) {names : List Name} {r : Grad
       (∀ (e : Scope.Entry) (x : Var decl.scope e), Nesting.ofArgs νs x ≠ .plain →
         x.level < decl.uniformScope.length ∧ decl.DataMapAt x.level ∧
         ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors, (c.fields hqp.inst).Positive
-          (fun D i => D ∈ decl.names → i < decl.uniformScope.length) x) ∧
+          (fun _ _ => True) x) ∧
       (∀ i j (T' : DataType decl.sorts decl.grades decl.levels decl.scope)
         (con : Constructor decl.sorts decl.grades decl.levels decl.scope),
         decl.cases[i]? = some (j, T', con) →

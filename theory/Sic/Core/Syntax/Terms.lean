@@ -22,7 +22,8 @@ open Sic.Grading
 
 The terms of the arguments determine them, the recursive fields of a telescope are instances of
 types of the block, the branches at a position are unique, and the branches of the destructors are
-determined by their branches at each position, and built from them. -/
+determined by their branches at each position, and built from them, as the motives and the branches
+of a recursor are built from their entries at each position. -/
 
 theorem Args.terms_inj {k : Nat} {Γ : Scope} :
     {ps : List Parameter} → {ts us : Args k Γ ps} → ts.terms = us.terms → ts = us
@@ -109,6 +110,37 @@ theorem DestructorBranches.exists_of_forall {k : Nat} {Γ : Scope} :
     cases i with
     | zero => exact ⟨_, rfl, hb⟩
     | succ i => exact hvs i (Nat.lt_of_succ_lt_succ hi)
+
+theorem Motives.exists_of_forall {k : Nat} {Γ : Scope} :
+    (n : Nat) → (P : Nat → (Σ m, Term k ((Γ.extend m).extend 1)) → Prop) →
+      (∀ j, j < n → ∃ b, P j b) →
+        ∃ Cs : Motives k Γ, Cs.length = n ∧ ∀ j, j < n → ∃ b, Cs.get j = some b ∧ P j b
+  | 0, _, _ => ⟨.nil, rfl, fun _ hj => nomatch hj⟩
+  | n + 1, P, h => by
+    obtain ⟨⟨m, C⟩, hb⟩ := h 0 (Nat.zero_lt_succ n)
+    obtain ⟨Cs, hl, hCs⟩ := Motives.exists_of_forall n (fun j => P (j + 1))
+      fun j hj => h (j + 1) (Nat.succ_lt_succ hj)
+    refine ⟨.cons m C Cs, congrArg Nat.succ hl, fun j hj => ?_⟩
+    cases j with
+    | zero => exact ⟨_, rfl, hb⟩
+    | succ j => exact hCs j (Nat.lt_of_succ_lt_succ hj)
+
+theorem Branches.exists_of_forall {k : Nat} {Γ : Scope} :
+    (n : Nat) →
+      (P : Nat → (Σ v n m, Term k (((Γ.extend v).extend n).extend m)) → List Grade → Prop) →
+      (∀ i, i < n → ∃ (b : Σ v n m, Term k (((Γ.extend v).extend n).extend m))
+        (es : Vector Grade b.2.2.1), P i b es.toList) →
+        ∃ us : Branches k Γ, us.length = n ∧
+          ∀ i, i < n → ∃ b, us.get i = some b ∧ P i b (us.grades i)
+  | 0, _, _ => ⟨.nil, rfl, fun _ hi => nomatch hi⟩
+  | n + 1, P, h => by
+    obtain ⟨⟨v, n₀, m, u⟩, es, hb⟩ := h 0 (Nat.zero_lt_succ n)
+    obtain ⟨us, hl, hus⟩ := Branches.exists_of_forall n (fun i => P (i + 1))
+      fun i hi => h (i + 1) (Nat.succ_lt_succ hi)
+    refine ⟨.cons v n₀ m es u us, congrArg Nat.succ hl, fun i hi => ?_⟩
+    cases i with
+    | zero => exact ⟨_, rfl, hb⟩
+    | succ i => exact hus i (Nat.lt_of_succ_lt_succ hi)
 
 /-! ## Scopes
 

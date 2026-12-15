@@ -3,6 +3,9 @@ module
 public import Sic.Core.Typing.Resumption
 import Sic.Core.Positivity.Nesting
 import Sic.Core.Resumption.Positivity
+import Sic.Core.Substitution.Closed
+import Sic.Core.Substitution.Nesting
+import Sic.Core.Typing.Induction
 import Sic.Core.Typing.Presuppositions
 import Sic.Core.Typing.Signature
 
@@ -13,8 +16,9 @@ This module proves that the resumed nesting of the result of each destructor of 
 well-formed signature, which the erasure of a corecursor reads, agrees with the nesting at which
 the observation of the corecursor resumes its branch, `ResumedNest.Agrees`.
 
-The resumed nesting reads the cases of a codata type that has a map through the entries of the
-signature before its declaration, and a well-formed signature checks a declaration in these entries,
+The resumed nesting reads the cases of a codata type that has a map, or the fields of the
+constructors of a data type whose block has one, through the entries of the signature before its
+declaration, and a well-formed signature checks a declaration in these entries,
 so that each instance that the nesting of a type reads is an instance of a type that they declare.
 The proof follows the existence of the resumption, `Term.resumable_of`: by recursion on the
 signature, as its well-formedness is, and on the type, as its nesting is.
@@ -125,7 +129,7 @@ resumed nesting of a type, as `Term.nest_subst_marked` keeps its nesting. -/
 
 section
 
-variable {k : Nat} {maps : Name → List Quality → List Grade → List ResumedNest → ResumedNestCases}
+variable {k : Nat} {maps : ResumedMaps}
 
 /-- The substitution `θ` gives each variable of its scope, at the resumed nesting `Λ`, a variable of
 the other scope at the same resumed nesting in `Λ'`, at arguments, or an instance of a type of the
@@ -247,15 +251,14 @@ end
 A type whose variables have resumed nestings that agree with their nestings at their images, and
 which is strictly positive in the variables with a position below declared types that have a map,
 has a resumed nesting that agrees with its nesting, when the instances with a position do: these
-are the instances of the codata types that have a map, whose agreement a well-formed signature
+are the instances of the declared types that have a map, whose agreement a well-formed signature
 gives by recursion on the signature. -/
 
 /-- Every instance of a declared type of the signature `Σ'`, at an admissible instance, that has a
 map at the parameters whose arguments have a position, one of which has a position, has the
-resumed nesting that `maps` gives its cases, which agrees with its nesting, when its arguments do.
--/
+resumed nesting that `maps` gives it, which agrees with its nesting, when its arguments do. -/
 def Signature.InstancesAgree (sig : Signature) (names : List Name) (sig' : Signature)
-    (maps : Name → List Quality → List Grade → List ResumedNest → ResumedNestCases) : Prop :=
+    (maps : ResumedMaps) : Prop :=
   ∀ {Γ Δ : Scope} {E : Name} {qs' : List Quality} {ls' : List (Level 0)} {ps' : List Grade}
     {as : InstanceArgs 0 Γ Δ} {ϰs : List ResumedNest} {νs : List (Nest Name)},
     (∃ (decl : TypeDeclaration) (_ : Δ = decl.scope)
@@ -265,7 +268,7 @@ def Signature.InstancesAgree (sig : Signature) (names : List Name) (sig' : Signa
       sig'.HasMapAt E y.level) →
     (∃ (e : Scope.Entry) (y : Var Δ e), (Nesting.ofArgs νs y).isPlain = false) →
     InstanceArgs.Agreeable sig names ϰs νs as →
-    ResumedNest.Agreeable sig names (.map (maps E qs' ps' ϰs)) (.inst νs) (.inst E qs' ls' ps' as)
+    ResumedNest.Agreeable sig names (maps E qs' ps' ϰs) (.inst νs) (.inst E qs' ls' ps' as)
 
 mutual
 
@@ -274,8 +277,7 @@ a map in the variables whose nestings in `Λ` have a position, has a resumed nes
 its nesting once its levels are instantiated by `L` and its variables substituted by `φ`, when the
 resumed nestings of its variables agree with their nestings at their images, and those of the
 instances with a position do. -/
-theorem Term.agreeable_of {sig' : Signature}
-    {maps : Name → List Quality → List Grade → List ResumedNest → ResumedNestCases}
+theorem Term.agreeable_of {sig' : Signature} {maps : ResumedMaps}
     (hI : Signature.InstancesAgree sig names sig' maps) {k' : Nat} (L : Fin k' → Level 0) :
     {Ψ Γ : Scope} → (A : Term k' Ψ) → A.Instanced sig' → (Λr : ResumedNesting Ψ) →
       (Λ : Nesting Name Ψ) → (φ : Subst 0 Γ Ψ) →
@@ -319,8 +321,7 @@ theorem Term.agreeable_of {sig' : Signature}
 termination_by structural _ _ A => A
 
 /-- The arguments `ā` of an instance of `E` agree, as `Term.agreeable_of` states of a type. -/
-theorem InstanceArgs.agreeable_of {sig' : Signature}
-    {maps : Name → List Quality → List Grade → List ResumedNest → ResumedNestCases}
+theorem InstanceArgs.agreeable_of {sig' : Signature} {maps : ResumedMaps}
     (hI : Signature.InstancesAgree sig names sig' maps) {k' : Nat} (L : Fin k' → Level 0)
     {E : Name} :
     {Ψ Γ Δ : Scope} → (as : InstanceArgs k' Ψ Δ) → as.Instanced sig' →
@@ -347,10 +348,175 @@ termination_by structural _ _ _ as => as
 
 end
 
-/-- The instances of the codata types of a well-formed signature that have a map agree, at the
-resumed nestings of the signature: the resumed nesting of each of its cases is that of the result
-of its destructor in the signature before the type, which agrees with its nesting by recursion on
-this signature. -/
+/-! ## Fields of a Data Type
+
+The fields of a constructor of a block of data types none of whose fields is nested have resumed
+nestings that agree with their nestings at any of their terms: a recursive field resumes its type of
+the block, and another field has a type whose resumed nesting agrees with its nesting, as
+`Term.agreeable_of` gives it. -/
+
+/-- Variables whose resumed nestings agree with their nestings at their images keep it under a new
+variable, which has no position, at the image `t`. -/
+theorem ResumedNest.Agreeable.lift_single {Γ' : Scope} {Λr : ResumedNesting Γ'}
+    {Λ : Nesting Name Γ'} {φ : Subst 0 [] Γ'} (t : Term 0 [])
+    (hφ : ∀ {e : Scope.Entry} (x : Var Γ' e),
+      ResumedNest.Agreeable sig names (Λr x) (Λ x) (φ x)) :
+    ∀ {e : Scope.Entry} (x : Var (.var :: Γ') e),
+      ResumedNest.Agreeable sig names (ResumedNesting.lift Λr x) (Nesting.lift @Λ x)
+        ((Subst.lift φ x).subst (Subst.liftN _ (Subst₀.toSubst (Subst₀.single t))))
+  | _, .zero => ResumedNest.Agreeable.plain _
+  | _, .succ x => ((hφ x).rename _).subst _
+
+/-- A closed field without position in its block, which satisfies `Term.Instanced`, strictly
+positive below the declared types that the block reads in the variables with a position, has a
+resumed nesting that agrees with its nesting, as `Term.agreeable_of` gives it. -/
+theorem Term.agrees_field {sig' : Signature} {maps : ResumedMaps}
+    (hI : Signature.InstancesAgree sig names sig' maps) {decl : TypeDeclaration}
+    (L : Fin decl.levels → Level 0) {Γ' : Scope} {A : Term decl.levels Γ'}
+    {Λr : ResumedNesting Γ'} {Λ : Nesting Name Γ'} {φ : Subst 0 [] Γ'} (hA : A.Instanced sig')
+    (hn : A.blockNest decl.names = .plain)
+    (hpos : ∀ (e : Scope.Entry) (x : Var Γ' e), Λ x ≠ .plain →
+      Term.Positive (sig'.PositiveIn decl) x A)
+    (hφ : ∀ {e : Scope.Entry} (x : Var Γ' e),
+      ResumedNest.Agreeable sig names (Λr x) (Λ x) (φ x)) :
+    ResumedNest.Agrees sig names (A.resumedNest maps [] Λr) (A.nest (fun _ => none) @Λ)
+      ((A.substLevels L).subst φ) := by
+  have h := Term.agreeable_of hI L _ hA Λr Λ φ
+    (fun e x hx => Term.Positive.hasMapAt (Λ := Nesting.plain) (fun _ _ => rfl)
+      ((hpos e x hx).mono fun _ _ => Signature.PositiveIn.mapsIn) hn) hφ (fun x => nomatch x)
+  rwa [Term.subst_empty] at h
+
+/-- The fields `Θ` of a constructor of a block of data types, none of which is nested, renamed by
+`β`, at the levels `L` and the substitution `φ`, have resumed nestings that agree with their
+nestings at any terms `t̄`, where `Λr` and `Λ` give the resumed nestings and the nestings of the
+variables, when those of the variables agree at their images, and the fields are strictly positive
+in the variables with a position. -/
+theorem WfFields.agreeable {sigF : Signature} {decl : TypeDeclaration}
+    {ι : Instance decl.sorts decl.grades} {Ψ : Scope} {ν₀ : Nesting Nat Ψ}
+    {as₀ : InstanceArgs decl.levels Ψ decl.scope} {ctx : Context decl.levels Ψ}
+    {pts : List Parameter} {Θ : Telescope decl.levels Ψ pts} {κ₀ : Universe decl.levels}
+    (h : WfFields sigF decl ι @ν₀ as₀ ctx Θ κ₀) {maps : ResumedMaps}
+    (hI : Signature.InstancesAgree sig names sigF maps) (L : Fin decl.levels → Level 0)
+    {Γ' : Scope} (β : Ren Γ' Ψ) (Λr : ResumedNesting Γ') (Λ : Nesting Name Γ')
+    (φ : Subst 0 [] Γ') (ts : Args 0 [] pts) :
+    (∀ ν ∈ Θ.nest decl.names, ∀ μs, ν ≠ .inst μs) →
+    (∀ (e : Scope.Entry) (x : Var Γ' e), Λ x ≠ .plain →
+      Telescope.Positive (sigF.PositiveIn decl) x (Θ.rename β)) →
+    (∀ {e : Scope.Entry} (x : Var Γ' e), ResumedNest.Agreeable sig names (Λr x) (Λ x) (φ x)) →
+    ResumedNestFields.Agrees sig names decl.names
+      ((Θ.rename β).resumedNestFields maps decl.names Λr) pts (Θ.nest decl.names)
+      ((Θ.rename β).nestIn (fun _ => none) @Λ) ((((Θ.rename β).substLevels L).subst φ).typesAt ts)
+    := by
+  suffices H : Derivations.Conclusion
+      (wfFields := fun sigF decl _ {Ψ} _ _ _ {pts} Θ _ _ =>
+        Signature.InstancesAgree sig names sigF maps →
+        ∀ (L : Fin decl.levels → Level 0) {Γ' : Scope} (β : Ren Γ' Ψ) (Λr : ResumedNesting Γ')
+          (Λ : Nesting Name Γ') (φ : Subst 0 [] Γ') (ts : Args 0 [] pts),
+        (∀ ν ∈ Θ.nest decl.names, ∀ μs, ν ≠ .inst μs) →
+        (∀ (e : Scope.Entry) (x : Var Γ' e), Λ x ≠ .plain →
+          Telescope.Positive (sigF.PositiveIn decl) x (Θ.rename β)) →
+        (∀ {e : Scope.Entry} (x : Var Γ' e),
+          ResumedNest.Agreeable sig names (Λr x) (Λ x) (φ x)) →
+        ResumedNestFields.Agrees sig names decl.names
+          ((Θ.rename β).resumedNestFields maps decl.names Λr) pts (Θ.nest decl.names)
+          ((Θ.rename β).nestIn (fun _ => none) @Λ)
+          ((((Θ.rename β).substLevels L).subst φ).typesAt ts)) from
+    H.wfFields h hI L β Λr Λ φ ts
+  apply Derivations.induction
+  case wfFields_nil =>
+    intro sigF decl ι Ψ ν₀ as₀ ctx κ₀ hctx _ hI L Γ' β Λr Λ φ ts
+    intros
+    cases ts
+    exact .nil
+  case wfFields_cons =>
+    intro sigF decl ι Ψ ν₀ as₀ ctx pts q p A Θ κ₁ κ₀ hn hA hκ hν hΘ hp hA_ih hΘ_ih hI L Γ' β Λr
+      Λ φ ts hnn hpos hφ
+    cases ts with
+    | cons t ts =>
+    have hT : (((Θ.rename (Ren.lift β)).substLevels L).subst (Subst.lift φ)).subst₀
+        (Subst₀.single t) = ((Θ.rename (Ren.lift β)).substLevels L).subst
+          (fun x => (Subst.lift φ x).subst
+            (Subst.liftN _ (Subst₀.toSubst (Subst₀.single t)))) := by
+      rw [Telescope.subst₀_eq_subst]
+      exact Telescope.subst_subst_of (fun _ => rfl) _
+    have hrest := hΘ_ih hI L (Ren.lift β) (ResumedNesting.lift Λr) (Nesting.lift @Λ)
+      (fun x => (Subst.lift φ x).subst (Subst.liftN _ (Subst₀.toSubst (Subst₀.single t)))) ts
+      (fun ν hν' => hnn ν (List.mem_cons_of_mem _ hν'))
+      (fun e x hx => match x, hx with
+        | .zero, hx => absurd rfl hx
+        | .succ x, hx => (hpos e x hx).cons_inv.2)
+      (ResumedNest.Agreeable.lift_single t hφ)
+    simp only [Telescope.rename, Telescope.resumedNestFields, Telescope.nestIn,
+      Telescope.substLevels, Telescope.subst, Telescope.typesAt, Telescope.nest]
+    rw [Term.blockNest_rename, hn, hT]
+    exact .field (Term.agrees_field hI L ((HasType.instanced hA).rename β)
+      ((Term.blockNest_rename decl.names β A).trans hn) (fun e x hx => (hpos e x hx).cons_inv.1)
+      hφ) hrest
+  case wfFields_positioned =>
+    intro sigF decl ι Ψ ν₀ as₀ ctx pts q p A Θ κ₁ κ₀ hn hν hA hκ hΘ hp hA_ih hΘ_ih hI L Γ' β Λr
+      Λ φ ts hnn hpos hφ
+    cases ts with
+    | cons t ts =>
+    have hR : (Θ.rename Ren.weaken).rename (Ren.lift (e := .var) β) =
+        Θ.rename (fun x => .succ (β x)) := Telescope.rename_rename_of (fun _ => rfl) Θ
+    have hT : ((((Θ.rename Ren.weaken).rename (Ren.lift β)).substLevels L).subst
+        (Subst.lift φ)).subst₀ (Subst₀.single t) =
+        ((Θ.rename (fun x => .succ (β x))).substLevels L).subst
+          (fun x => (Subst.lift φ x).subst
+            (Subst.liftN _ (Subst₀.toSubst (Subst₀.single t)))) := by
+      rw [hR, Telescope.subst₀_eq_subst]
+      exact Telescope.subst_subst_of (fun _ => rfl) _
+    have hrest := hΘ_ih hI L (fun x => .succ (β x)) (ResumedNesting.lift Λr) (Nesting.lift @Λ)
+      (fun x => (Subst.lift φ x).subst (Subst.liftN _ (Subst₀.toSubst (Subst₀.single t)))) ts
+      (fun ν hν' => hnn ν (List.mem_cons_of_mem _ (by rw [Telescope.nest_rename]; exact hν')))
+      (fun e x hx => match x, hx with
+        | .zero, hx => absurd rfl hx
+        | .succ x, hx => hR ▸ (hpos e x hx).cons_inv.2)
+      (ResumedNest.Agreeable.lift_single t hφ)
+    simp only [Telescope.rename, Telescope.resumedNestFields, Telescope.nestIn,
+      Telescope.substLevels, Telescope.subst, Telescope.typesAt, Telescope.nest]
+    rw [Term.blockNest_rename, hn, hT, hR, Telescope.nest_rename]
+    exact .field (Term.agrees_field hI L ((HasType.instanced hA).rename β)
+      ((Term.blockNest_rename decl.names β A).trans hn) (fun e x hx => (hpos e x hx).cons_inv.1)
+      hφ) hrest
+  case wfFields_recursive =>
+    intro sigF decl ι Ψ ν₀ as₀ ctx pts q p D Θ κ₀ bs hD hbs hΘ hp hbs_ih hΘ_ih hI L Γ' β Λr Λ φ
+      ts hnn hpos hφ
+    cases ts with
+    | cons t ts =>
+    have hR : (Θ.rename Ren.weaken).rename (Ren.lift (e := .var) β) =
+        Θ.rename (fun x => .succ (β x)) := Telescope.rename_rename_of (fun _ => rfl) Θ
+    have hT : ((((Θ.rename Ren.weaken).rename (Ren.lift β)).substLevels L).subst
+        (Subst.lift φ)).subst₀ (Subst₀.single t) =
+        ((Θ.rename (fun x => .succ (β x))).substLevels L).subst
+          (fun x => (Subst.lift φ x).subst
+            (Subst.liftN _ (Subst₀.toSubst (Subst₀.single t)))) := by
+      rw [hR, Telescope.subst₀_eq_subst]
+      exact Telescope.subst_subst_of (fun _ => rfl) _
+    have hb : (decl.blockInstance ι D ((as₀.uniform decl.varying).withVarying bs)).blockNest
+        decl.names = .direct D := by
+      simp [TypeDeclaration.blockInstance, Term.blockNest, Term.nest, Nest.marks, hD]
+    have hrest := hΘ_ih hI L (fun x => .succ (β x)) (ResumedNesting.lift Λr) (Nesting.lift @Λ)
+      (fun x => (Subst.lift φ x).subst (Subst.liftN _ (Subst₀.toSubst (Subst₀.single t)))) ts
+      (fun ν hν' => hnn ν (List.mem_cons_of_mem _ (by rw [Telescope.nest_rename]; exact hν')))
+      (fun e x hx => match x, hx with
+        | .zero, hx => absurd rfl hx
+        | .succ x, hx => hR ▸ (hpos e x hx).cons_inv.2)
+      (ResumedNest.Agreeable.lift_single t hφ)
+    simp only [Telescope.rename, Telescope.resumedNestFields, Telescope.nestIn,
+      Telescope.substLevels, Telescope.subst, Telescope.typesAt, Telescope.nest]
+    rw [Term.blockNest_rename, hb, hT, hR, Telescope.nest_rename]
+    exact .recursive hrest
+  case wfFields_nested =>
+    intro sigF decl ι Ψ ν₀ as₀ ctx pts q p A₀ Θ κ₁ κ₀ μs hn hA₀ hκ hq hpos hpre hΘ hp hA₀_ih
+      hΘ_ih hI L Γ' β Λr Λ φ ts hnn
+    exact absurd hn (hnn _ List.mem_cons_self μs)
+  all_goals intros; trivial
+
+/-- The instances of the declared types of a well-formed signature that have a map agree, at the
+resumed nestings of the signature: the resumed nesting of each case of a codata type is that of the
+result of its destructor, and that of each field of a constructor of a data type that of its type,
+in the signature before the type, which agrees with its nesting by recursion on this signature. -/
 theorem Signature.instancesAgree (sig' : Signature) (hsig : WfSig sig')
     (hs : ∀ decl, Entry.typeDeclaration decl ∈ sig' → Entry.typeDeclaration decl ∈ sig) :
     Signature.InstancesAgree sig names sig' (Signature.resumedMaps sig') := by
@@ -359,21 +525,63 @@ theorem Signature.instancesAgree (sig' : Signature) (hsig : WfSig sig')
   subst hΔ
   have hd := hsig.distinct
   obtain ⟨e₀, y₀, hy₀⟩ := hne
-  obtain ⟨decl, T, hT, -, hTplain⟩ := hmark e₀ y₀ hy₀
   have hDn : E ∈ declF.names := by
     rcases hD.2 with ⟨T', hT', rfl⟩ | ⟨T', hT', rfl⟩
     · exact TypeDeclaration.name_mem_names hT'
     · exact TypeDeclaration.codata_name_mem_names hT'
+  obtain ⟨decl, T, hT, -, hTplain⟩ | ⟨decl, T, hT, -⟩ := hmark e₀ y₀ hy₀
+  case inr =>
+    have he := hd.entry_unique hT.1 hD.1 (n := E)
+      (hT.2.2 ▸ TypeDeclaration.name_mem_names hT.2.1) hDn
+    injection he with he
+    subst he
+    have hTm : ∀ {e : Scope.Entry} (y : Var decl.scope e), (Nesting.ofArgs νs y).isPlain = false →
+        decl.DataMapAt y.level := fun y hy => by
+      rcases hmark _ y hy with ⟨decl', T', hT', -, -⟩ | ⟨decl', T', hT', hm⟩
+      · exact (hd.not_hasDataType_hasCodataType hT hT').elim
+      · obtain ⟨rfl, -⟩ := hd.hasDataType_unique hT hT'
+        exact hm
+    obtain ⟨sigF, hsuf, hdecl⟩ := hsig.wfTypeDeclaration hT.1
+    have hIF : Signature.InstancesAgree sig names sigF (Signature.resumedMaps sigF) :=
+      Signature.instancesAgree sigF (hsig.of_suffix ((List.suffix_cons _ _).trans hsuf))
+      (fun decl' h => hs decl' (Signature.subset_of_cons_suffix hsuf h))
+    cases hdecl with
+    | codata hb _ _ _ _ _ _ _ => exact absurd hT.2.1 (by simp [TypeDeclaration.dataTypes, hb])
+    | data hb _ _ hΘF hpF _ _ _ =>
+    obtain ⟨hTd, hTm', rfl⟩ := hT
+    rw [hd.resumedMaps_data hsuf hTm' hqp ϰs]
+    intro θ
+    rw [Term.subst]
+    refine .data ⟨hs _ hTd, hTm', rfl⟩ hqp hl
+      (fun i j T' con hi => ⟨_, TypeDeclaration.resumedNestCtors_get hqp ϰs _ hi⟩)
+      (fun i j T' con fs hi hget ts => ?_)
+    rw [TypeDeclaration.resumedNestCtors_get hqp ϰs _ hi] at hget
+    obtain ⟨-, rfl⟩ := Prod.mk.inj (Option.some.inj hget)
+    have hmem := List.mem_of_getElem? hi
+    have hT'm : T' ∈ decl.dataTypes :=
+      List.mem_of_getElem? (TypeDeclaration.dataTypes_getElem?_of_cases hmem)
+    have hcon : con ∈ T'.constructors := (TypeDeclaration.mem_casesFrom hmem).2
+    have hW := WfFields.agreeable (hΘF hqp.inst hadm T' hT'm con hcon) hIF (ls'.getFin hl)
+      (fun x => x) (ResumedNesting.ofArgs ϰs) (Nesting.ofArgs νs) (as.subst θ).toSubst ts
+      (fun ν hν μs => ((hTm y₀ hy₀) T' hT'm).2 hqp.inst con hcon ν hν μs)
+      (fun e x hx => by
+        rw [Telescope.rename_id_of (fun _ => rfl)]
+        exact hpF hqp.inst hadm T' hT'm x ((hTm x (Nest.isPlain_eq_false hx)) T' hT'm).1 con
+          hcon)
+      (InstanceArgs.Agreeable.toSubst (has.subst θ))
+    rw [Telescope.rename_id_of (fun _ => rfl)] at hW
+    exact hW
   have he := hd.entry_unique hT.1 hD.1 (n := E)
     (hT.2.2 ▸ TypeDeclaration.codata_name_mem_names hT.2.1) hDn
   injection he with he
   subst he
   have hTmark : ∀ {e : Scope.Entry} (y : Var decl.scope e), (Nesting.ofArgs νs y).isPlain = false →
       T.positive y.level = true := fun y hy => by
-    obtain ⟨decl', T', hT', hp', -⟩ := hmark _ y hy
-    obtain ⟨rfl, hTT⟩ := hd.hasCodataType_unique hT hT'
-    cases hTT
-    exact hp'
+    rcases hmark _ y hy with ⟨decl', T', hT', hp', -⟩ | ⟨decl', T', hT', -⟩
+    · obtain ⟨rfl, hTT⟩ := hd.hasCodataType_unique hT hT'
+      cases hTT
+      exact hp'
+    · exact (hd.not_hasDataType_hasCodataType hT' hT).elim
   obtain ⟨sigF, hsuf, hdecl⟩ := hsig.wfTypeDeclaration hT.1
   have hIF : Signature.InstancesAgree sig names sigF (Signature.resumedMaps sigF) :=
     Signature.instancesAgree sigF (hsig.of_suffix ((List.suffix_cons _ _).trans hsuf))
@@ -400,18 +608,18 @@ theorem Signature.instancesAgree (sig' : Signature) (hsig : WfSig sig')
         (((hds hqp.inst hadm T hTm).instanced (hTplain _)).pos hpos) _ _ _
         (fun e z hz => ?_) (ResumedNest.Agreeable.liftN _ ?_) θ'
       · exact Term.Positive.hasMapAt (Λ := Nesting.plain) (fun _ _ => rfl)
-          (hpos.positive (fun e x hx => hpF hqp.inst hadm T hTm x
-            (hTmark x (Nest.isPlain_eq_false hx))) e z hz) hBpl
+          ((hpos.positive (fun e x hx => hpF hqp.inst hadm T hTm x
+            (hTmark x (Nest.isPlain_eq_false hx))) e z hz).mono
+            fun _ _ => Signature.PositiveIn.mapsIn) hBpl
       · exact hpos.agreeable_obsSubst _ (InstanceArgs.Agreeable.toSubst (has.subst θ))
 termination_by sig'.length
 decreasing_by
   -- The order of `Nat` by `≤` gives the decrease; `omega` would bring `Classical.choice`.
-  exact List.IsSuffix.length_le hsuf
+  all_goals exact List.IsSuffix.length_le hsuf
 
 /-- The resumed nesting of a type at plain nestings does not change under a renaming. -/
-theorem Term.resumedNest_rename {k : Nat}
-    {maps : Name → List Quality → List Grade → List ResumedNest → ResumedNestCases}
-    {Γ Δ : Scope} (ρ : Ren Γ Δ) (A : Term k Δ) :
+theorem Term.resumedNest_rename {k : Nat} {maps : ResumedMaps} {Γ Δ : Scope} (ρ : Ren Γ Δ)
+    (A : Term k Δ) :
     (A.rename ρ).resumedNest maps names ResumedNesting.plain =
       A.resumedNest maps names ResumedNesting.plain := by
   rw [Term.rename_eq_subst]

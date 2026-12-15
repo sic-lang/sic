@@ -205,18 +205,19 @@ def TypeDeclaration.DataMapAt (decl : TypeDeclaration) (i : Nat) : Prop :=
 
 /-- The declared type `D` of the signature has a map at its parameter at the position `i`, through
 which a destructor may nest the types of its block: a codata type strictly positive in it, none of
-whose destructors is recursive or nested, at any instance. -/
+whose destructors is recursive or nested, at any instance, or a data type whose block has a map at
+it. -/
 def Signature.HasMapAt (sig : Signature) (D : Name) (i : Nat) : Prop :=
-  ∃ (decl' : TypeDeclaration) (T : CodataType decl'.sorts decl'.grades decl'.levels decl'.scope),
-    sig.HasCodataType D decl' T ∧ T.positive i ∧ ∀ I, (T.body I).Plain decl'.names
+  (∃ (decl' : TypeDeclaration) (T : CodataType decl'.sorts decl'.grades decl'.levels decl'.scope),
+    sig.HasCodataType D decl' T ∧ T.positive i ∧ ∀ I, (T.body I).Plain decl'.names) ∨
+  ∃ (decl' : TypeDeclaration) (T : DataType decl'.sorts decl'.grades decl'.levels decl'.scope),
+    sig.HasDataType D decl' T ∧ decl'.DataMapAt i
 
 /-- The strict positivity of the types that a block `𝒟` nests reads that the type `D` is strictly
 positive in its parameter at the position `i`: a type of the block declares it, or `D` has a map at
-it, or `D` is a data type of the signature whose block has a map at it. -/
+it. -/
 def Signature.MapsIn (sig : Signature) (decl : TypeDeclaration) (D : Name) (i : Nat) : Prop :=
-  decl.Positive D i ∨ sig.HasMapAt D i ∨
-    ∃ (decl' : TypeDeclaration) (T : DataType decl'.sorts decl'.grades decl'.levels decl'.scope),
-      sig.HasDataType D decl' T ∧ decl'.DataMapAt i
+  decl.Positive D i ∨ sig.HasMapAt D i
 
 /-! ## Monotonicity
 
@@ -265,8 +266,12 @@ theorem Signature.PositiveIn.mono {sig sig' : Signature} (hs : sig ⊆ sig')
 
 theorem Signature.HasMapAt.mono {sig sig' : Signature} (hs : sig ⊆ sig') {D : Name} {i : Nat}
     (h : sig.HasMapAt D i) : sig'.HasMapAt D i :=
-  let ⟨decl', T, hT, hp, hr⟩ := h
-  ⟨decl', T, ⟨hs hT.1, hT.2⟩, hp, hr⟩
+  h.imp (fun ⟨decl', T, hT, hp, hr⟩ => ⟨decl', T, ⟨hs hT.1, hT.2⟩, hp, hr⟩)
+    fun ⟨decl', T, hT, hm⟩ => ⟨decl', T, ⟨hs hT.1, hT.2⟩, hm⟩
+
+theorem Signature.MapsIn.mono {sig sig' : Signature} (hs : sig ⊆ sig') {decl : TypeDeclaration}
+    {D : Name} {i : Nat} (h : sig.MapsIn decl D i) : sig'.MapsIn decl D i :=
+  h.imp_right (Signature.HasMapAt.mono hs)
 
 theorem Signature.PositiveIn.mapsIn {sig : Signature} {decl : TypeDeclaration} {D : Name}
     {i : Nat} (h : sig.PositiveIn decl D i) : sig.MapsIn decl D i :=
@@ -274,6 +279,6 @@ theorem Signature.PositiveIn.mapsIn {sig : Signature} {decl : TypeDeclaration} {
 
 theorem Signature.HasMapAt.mapsIn {sig : Signature} {decl : TypeDeclaration} {D : Name} {i : Nat}
     (h : sig.HasMapAt D i) : sig.MapsIn decl D i :=
-  .inr (.inl h)
+  .inr h
 
 end Sic.Core

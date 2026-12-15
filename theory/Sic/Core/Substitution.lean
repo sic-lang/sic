@@ -1107,7 +1107,9 @@ theorem Term.subst₀_var {Γ Δ : Scope} {a : Scope.Entry} (σ : Subst₀ k Γ 
 /-! ## Parameters That Vary under the Substitutions
 
 The arguments that vary of an instance are split from its uniform arguments, and rejoined to them,
-alike before and after a renaming, a substitution or an instantiation of the levels. -/
+alike before and after a renaming, a substitution or an instantiation of the levels.
+The uniform arguments followed by arguments of the parameters that vary give a variable of the
+uniform parameters its uniform argument, and the others the argument that varies. -/
 
 theorem InstanceArgs.split_withVarying {Γ : Scope} : {Δ : Scope} → {n : Nat} →
     (as : InstanceArgs k Γ Δ) → (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) →
@@ -1139,6 +1141,39 @@ theorem InstanceArgs.withVarying_split {Γ : Scope} : {Δ : Scope} → (n : Nat)
     obtain ⟨as₀, bs⟩ := p
     cases as₀ with
     | snoc as' B => exact ih
+
+/-- Two uniform arguments followed by arguments of the parameters that vary give the same
+abstraction to a variable below a level under which the uniform arguments agree. -/
+theorem InstanceArgs.toSubst_withVarying_of_lt {Γ : Scope} (m : Nat) :
+    {Δ : Scope} → {n : Nat} → (as as' : InstanceArgs k Γ Δ) →
+      (bs bs' : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) →
+      (∀ {e : Scope.Entry} (y : Var Δ e), y.level < m → as.toSubst y = as'.toSubst y) →
+      m ≤ Δ.length → ∀ {e : Scope.Entry} (x : Var (Δ.extend n) e), x.level < m →
+        (as.withVarying bs).toSubst x = (as'.withVarying bs').toSubst x
+  | _, 0, _, _, .nil, .nil, h, _, _, x, hx => h x hx
+  | Δ, n + 1, as, as', .cons B bs, .cons B' bs', h, hm, _, x, hx =>
+    InstanceArgs.toSubst_withVarying_of_lt m (Δ := .var :: Δ) (.snoc (e := .var) as B)
+      (.snoc (e := .var) as' B') bs bs'
+      (fun y hy => match y, hy with
+        | .zero, hy => absurd hy (Nat.not_lt.2 hm)
+        | .succ y, hy => h y hy)
+      (Nat.le_succ_of_le hm) x hx
+
+/-- Two uniform arguments followed by the same arguments of the parameters that vary give the same
+abstraction to a variable from a level from which the uniform arguments agree. -/
+theorem InstanceArgs.toSubst_withVarying_of_le {Γ : Scope} (m : Nat) :
+    {Δ : Scope} → {n : Nat} → (as as' : InstanceArgs k Γ Δ) →
+      (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) →
+      (∀ {e : Scope.Entry} (y : Var Δ e), m ≤ y.level → as.toSubst y = as'.toSubst y) →
+      ∀ {e : Scope.Entry} (x : Var (Δ.extend n) e), m ≤ x.level →
+        (as.withVarying bs).toSubst x = (as'.withVarying bs).toSubst x
+  | _, 0, _, _, .nil, h, _, x, hx => h x hx
+  | Δ, n + 1, as, as', .cons B bs, h, _, x, hx =>
+    InstanceArgs.toSubst_withVarying_of_le m (Δ := .var :: Δ) (.snoc (e := .var) as B)
+      (.snoc (e := .var) as' B) bs
+      (fun y hy => match y, hy with
+        | .zero, _ => rfl
+        | .succ y, hy => h y hy) x hx
 
 /-- The arguments of an instance at the new variables of its parameters that vary read only its
 uniform arguments. -/

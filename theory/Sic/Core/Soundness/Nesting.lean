@@ -206,7 +206,7 @@ theorem Term.readsBlockNest {α J : Type} {rd : J → Nest α → Nest α → Te
       (.sort κ₁))
     (hpos : ∀ {e : Scope.Entry}
       (z : Var (Scope.extendBy [] (.family decl.varyingParams) decl.names.length) e),
-      Term.Positive (sigT.PositiveIn decl) (Ren.liftBy _ _ Ren.empty z) A₀)
+      Term.Positive (sigT.MapsIn decl) (Ren.liftBy _ _ Ren.empty z) A₀)
     (ρ : Fin decl.levels → Nat) {σ₁ σ₂ : Subst 0 [] Γ}
     (hσ : EqSubst sig ι (ctx.atLevels ρ) σ₁ σ₂) (f₁ f₂ : Name → α) (j : J)
     {U₁ U₂ : Term 0 []} (hU : ValidEqTerm₀ sig ι U₁ U₂ (.sort (κ.atLevels ρ)))
@@ -373,7 +373,7 @@ theorem Term.readsBlockNest {α J : Type} {rd : J → Nest α → Nest α → Te
       rcases Var.cases_extendBy _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
       · rw [hmp, context_plain] at hx
         exact nomatch hx
-      · exact (hpos z).mono fun _ _ h => h.elim .inl (.inr ∘ .inl))
+      · exact hpos z)
     type_vars_eqSubst hNS j (by rw [Term.rename_id]; exact hplain)
   rw [Term.rename_id] at hr
   have hmark : ∀ (g : Name → α), ∀ e ∈ sigT, ∀ D ∈ e.names, (mark D).map g = none :=
@@ -445,7 +445,7 @@ theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : s
     (hκI : κ = decl.sort I)
     (hpos : ∀ {e : Scope.Entry}
       (z : Var (Scope.extendBy [] (.family decl.varyingParams) decl.names.length) e),
-      Term.Positive (sigT.PositiveIn decl) (Ren.liftBy _ _ Ren.empty z) A₀)
+      Term.Positive (sigT.MapsIn decl) (Ren.liftBy _ _ Ren.empty z) A₀)
     (ρ : Fin decl.levels → Nat) {σ₁ σ₂ : Subst 0 [] Γ}
     (hσ : EqSubst sig ι (ctx.atLevels ρ) σ₁ σ₂)
     (has : EqSubst sig ι ((decl.params I).atLevels ρ) ((as.atLevels ρ).subst σ₁).toSubst

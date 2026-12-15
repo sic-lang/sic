@@ -609,7 +609,8 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       have hred := Red.beta_corec (ι := ι) hd h₀ hqp hl hi hpos hsd hg σ ts₁ ts₂
         (D' := T₁.name) (qs' := qs) (ls' := ls) (ps'' := ps) (as' := a₁) (hw := hw)
       rw [Term.observation_subst_args]
-      obtain ⟨maps, hrn⟩ := hd.resumedNestCase h hqp hi hpos
+      obtain ⟨sig', hrn⟩ := hd.resumedNestCase h hqp hi hpos
+      generalize hmaps : Signature.resumedMaps sig' = maps at hrn
       have hks : ks.getD i' .none = (B.resumedNest maps decl.names ResumedNesting.plain).erase
           fun j => Resumption.ofArity (decide (r ∈ Mode.oneOne.erased))
             (some ((Ss.arity j).getD 0)) := by
@@ -669,7 +670,8 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
           · exact nomatch hν.symm.trans hD'
         | plain =>
           have hk : ks.getD i' .none = .none := by
-            have hX := Term.resumedNest_plain_isPlain (maps := maps) (names := decl.names) B
+            have hX := Term.resumedNest_plain_isPlain (names := decl.names)
+              (hmaps ▸ Signature.resumedMaps_isPlain sig') B
             rw [hpl] at hX
             rw [hks]
             generalize B.resumedNest maps decl.names ResumedNesting.plain = X at hX

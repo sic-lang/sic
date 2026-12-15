@@ -482,9 +482,10 @@ theorem Usage.erase_usage {sig : Signature} (hd : sig.Distinct) (hord : sig.Lift
       (DestructorBranches.erase_usage hΓ δ.run vs _ _ _ fun i hi => ?_)
     obtain ⟨j, T', d, ps'', S', p, q, ς, ps₁, Ξ, Θ, B, ψ, g, hc, hSj, ⟨hpos⟩, hg, hpg, hargs⟩ :=
       hd.corecCase h hqp hSs hgl hgs hi
-    obtain ⟨maps, hrn⟩ := hd.resumedNestCase h hqp hc hpos
-    have hat : sig.resumedNestAt D qs ps i = B.resumedNest maps decl.names ResumedNesting.plain :=
-      by simp only [Signature.resumedNestAt, List.getD_eq_getElem?_getD, hrn, Option.getD_some]
+    obtain ⟨sig', hrn⟩ := hd.resumedNestCase h hqp hc hpos
+    have hat : sig.resumedNestAt D qs ps i =
+        B.resumedNest (Signature.resumedMaps sig') decl.names ResumedNesting.plain := by
+      simp only [Signature.resumedNestAt, List.getD_eq_getElem?_getD, hrn, Option.getD_some]
     refine ⟨decl.varyingParams.length, ps''.length, ps₁.length, g, p, hg, hpg, ?_⟩
     rw [List.headD_drop_map hargs, List.headD_drop_map hrn, ← hat]
     simp only [hSj]

@@ -987,6 +987,11 @@ A constructor, an observation and a corecursor applied to arguments, and the fie
 at an instance, commute with the substitutions of the second order and with the instantiation of the
 levels. -/
 
+theorem Args.terms_rename {Γ Δ : Scope} (α : Ren Γ Δ) :
+    {ps : List Parameter} → (ts : Args k Δ ps) → (ts.rename α).terms = ts.terms.rename α
+  | [], .nil => rfl
+  | _ :: _, .cons _ ts => congrArg _ (Args.terms_rename α ts)
+
 theorem Args.terms_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) :
     {ps : List Parameter} → (ts : Args k Δ ps) → (ts.subst θ).terms = ts.terms.subst θ
   | [], .nil => rfl

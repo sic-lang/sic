@@ -1625,7 +1625,7 @@ inductive WfDestructors : Signature → (decl : TypeDeclaration) → Instance de
       (hκ : κ₁ ≼ κ) (hq : κ.quality = .type)
       (hpos : ∀ {e : Scope.Entry}
         (z : Var (Scope.extendBy [] (.family decl.varyingParams) decl.names.length) e),
-        Term.Positive sig.HasMapAt (Ren.liftBy _ _ Ren.empty z) A₀)
+        Term.Positive (sig.MapsIn decl) (Ren.liftBy _ _ Ren.empty z) A₀)
       (hpre : sig.HasPrelude) (hp : κ₁.quality = .prop → p.mode ≠ .oneOne)
       (hds : WfDestructors sig decl ι @ν as ctx ds κ) :
       WfDestructors sig decl ι @ν as ctx

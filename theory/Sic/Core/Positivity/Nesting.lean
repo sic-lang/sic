@@ -241,6 +241,48 @@ theorem InstanceArgs.exists_of_nest :
 
 end
 
+/-- A type in which no variable whose nesting has a position occurs has no position. -/
+theorem Term.nest_eq_plain_of_avoids {Γ : Scope} {ν : Nesting α Γ} {A : Term k Γ}
+    (h : ∀ {e : Scope.Entry} (x : Var Γ e), ν x ≠ .plain → A.Avoids x) :
+    A.nest (fun _ => none) @ν = .plain := by
+  cases hp : (A.nest (fun _ => none) @ν).isPlain with
+  | true => exact Nest.eq_plain_of_isPlain hp
+  | false =>
+    obtain ⟨e, x, hx, hfree⟩ := Term.exists_of_nest A fun h' => by
+      rw [h'] at hp
+      exact nomatch hp
+    exact absurd (h x hx) hfree
+
+theorem Args.Avoids.cons_inv {Γ : Scope} {e : Scope.Entry} {x : Var Γ e} {p : Parameter}
+    {ps : List Parameter} {t : Term k Γ} {ts : Args k Γ ps}
+    (h : (Args.cons (p := p) t ts).Avoids x) : t.Avoids x ∧ ts.Avoids x := by
+  obtain ⟨ts', hts'⟩ := h
+  cases ts' with
+  | cons t' ts'' =>
+    rw [Args.rename] at hts'
+    injection hts' with _ _ _ ht hts
+    exact ⟨⟨t', ht⟩, ⟨ts'', hts⟩⟩
+
+/-- The arguments of the parameters that vary, in which no variable whose nesting has a position
+occurs, give the parameters from a level on no position, when the uniform arguments give the
+parameters from that level on none. -/
+theorem InstanceArgs.nest_toSubst_withVarying {Γ : Scope} {ν : Nesting α Γ} (m : Nat) :
+    {Δ : Scope} → {n : Nat} → (as : InstanceArgs k Γ Δ) →
+      (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) →
+      (∀ (e : Scope.Entry) (y : Var Δ e), m ≤ y.level →
+        (as.toSubst y).nest (fun _ => none) (Nesting.liftN e.params.length @ν) = .plain) →
+      (∀ (e : Scope.Entry) (x : Var Γ e), ν x ≠ .plain → bs.Avoids x) →
+      ∀ (e : Scope.Entry) (y : Var (Δ.extend n) e), m ≤ y.level →
+        ((as.withVarying bs).toSubst y).nest (fun _ => none)
+          (Nesting.liftN e.params.length @ν) = .plain
+  | _, 0, _, .nil, h, _, e, y, hy => h e y hy
+  | Δ, n + 1, as, .cons B bs, h, hbs, e, y, hy =>
+    InstanceArgs.nest_toSubst_withVarying m (Δ := .var :: Δ) (.snoc (e := .var) as B) bs
+      (fun e' y' hy' => match y', hy' with
+        | .zero, _ => Term.nest_eq_plain_of_avoids fun x hx => (hbs _ x hx).cons_inv.1
+        | .succ y', hy' => h e' y' hy')
+      (fun e x hx => (hbs e x hx).cons_inv.2) e y hy
+
 theorem InstanceArgs.marks_of_nest {marks : Name → Nat → Prop} {D : Name} {Γ : Scope}
     {ν : Nesting α Γ} :
     {Δ : Scope} → {as : InstanceArgs k Γ Δ} →

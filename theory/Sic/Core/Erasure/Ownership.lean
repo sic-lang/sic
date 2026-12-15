@@ -139,8 +139,8 @@ inductive TargetBranches.Ownership (Ω : Name → Multiplicity) :
 satisfy their requirements, the ownership of the result of its destructor, or the ownership `1` of a
 new value when it resumes the corecursor.
 The ownership of the result of a destructor whose result is a position is a constant, which the term
-already built of its position requires; below a map, the term already built requires the ownership
-`1` instead.
+already built of its position requires; below a map of a codata type, the term already built
+requires the ownership `1` instead, and below a map of a data type the rule asks no constant.
 The binder `Ω` stands for `φ_Σ`. -/
 inductive TargetCorecBranches.Ownership (Ω : Name → Multiplicity) :
     {n : Nat} → MultiplicityVector n → TargetCorecBranches n → Prop where
@@ -158,7 +158,8 @@ inductive TargetCorecBranches.Ownership (Ω : Name → Multiplicity) :
         Target.Ownership Ω
           (MultiplicityVector.extendBinders (ς ·ᶜ φ) (fun l => ς * ϱs l * πs l)
             (fun l => os l * πs' l)) v P)
-      (hψ : k ≠ .none → (∀ ks, k ≠ .nested ks) → ∃ χ, ψ = ⟨some χ, fun _ => none⟩)
+      (hψ : k ≠ .none → (∀ ks, k ≠ .nested ks) → (∀ ks j, k ≠ .data ks j) →
+        ∃ χ, ψ = ⟨some χ, fun _ => none⟩)
       (hPs : TargetCorecBranches.Ownership Ω φ Ps) :
       TargetCorecBranches.Ownership Ω φ (.cons k b c πs ϱs πs' ϱs' ψ ς P Ps)
 

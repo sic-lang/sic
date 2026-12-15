@@ -1858,10 +1858,7 @@ theorem Reading.readsInstances (R : Reading sig ι α I) (hS : TypingSound sig �
       rcases hD.2 with ⟨T, hT, rfl, -⟩ | ⟨T, hT, rfl, -⟩
       · exact TypeDeclaration.name_mem_names hT
       · exact TypeDeclaration.codata_name_mem_names hT
-    have hmaps : ∀ i, sigT.MapsIn decl D i → sigT.HasMapAt D i ∨
-        ∃ (decl' : TypeDeclaration)
-          (T : DataType decl'.sorts decl'.grades decl'.levels decl'.scope),
-          sigT.HasDataType D decl' T ∧ decl'.DataMapAt i := fun i hi => by
+    have hmaps : ∀ i, sigT.MapsIn decl D i → sigT.HasMapAt D i := fun i hi => by
       rcases hi with hi | hi
       · have hDd : D ∈ decl.names := by
           rcases hi with ⟨T, hT, rfl, -⟩ | ⟨T, hT, rfl, -⟩

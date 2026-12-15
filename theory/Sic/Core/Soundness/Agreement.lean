@@ -34,9 +34,8 @@ open Sic.Grading
 /-- The resumed nesting of the result of each destructor of `d̄` through the maps `maps` agrees
 with its nesting in the block whose names are `names`, at any values of its levels and any
 substitution of its variables. -/
-def Destructors.Agreeable (sig : Signature)
-    (maps : Name → List Quality → List Grade → List ResumedNest → ResumedNestCases)
-    (names : List Name) {k' : Nat} : {Γ : Scope} → {ns : List Name} → Destructors k' Γ ns → Prop
+def Destructors.Agreeable (sig : Signature) (maps : ResumedMaps) (names : List Name) {k' : Nat} :
+    {Γ : Scope} → {ns : List Name} → Destructors k' Γ ns → Prop
   | _, _, .nil => True
   | Γ, _, .cons (ps := ps₁) _ _ _ _ B _ _ ds =>
     (∀ (L : Fin k' → Level 0) {Γ' : Scope} (φ : Subst 0 Γ' (Γ.extend ps₁.length)),
@@ -44,8 +43,7 @@ def Destructors.Agreeable (sig : Signature)
         (B.blockNest names) ((B.substLevels L).subst φ)) ∧
       Destructors.Agreeable sig maps names ds
 
-variable {sig : Signature} {names : List Name}
-  {maps : Name → List Quality → List Grade → List ResumedNest → ResumedNestCases}
+variable {sig : Signature} {names : List Name} {maps : ResumedMaps}
 
 theorem Destructors.Agreeable.rename {k' : Nat} {Γ Γ' : Scope} (α : Ren Γ' Γ) :
     {ns : List Name} → {ds : Destructors k' Γ ns} → ds.Agreeable sig maps names →
@@ -85,7 +83,7 @@ theorem Term.agreeable_blockFamilies {sig' : Signature} (hsig : WfSig sig')
     (hA₀ : HasType sig' ctx A₀ (.sort κ₁))
     (hpos : ∀ {e : Scope.Entry}
       (z : Var (Scope.extendBy [] (.family decl.varyingParams) decl.names.length) e),
-      Term.Positive sig'.HasMapAt (Ren.liftBy _ _ Ren.empty z) A₀)
+      Term.Positive (sig'.MapsIn decl) (Ren.liftBy _ _ Ren.empty z) A₀)
     (L : Fin decl.levels → Level 0) {Γ' : Scope} (φ : Subst 0 Γ' Γ) :
     ResumedNest.Agreeable sig decl.names
       ((A₀.subst (decl.blockFamilies ι as)).resumedNest (Signature.resumedMaps sig') decl.names
@@ -158,7 +156,9 @@ theorem Term.agreeable_blockFamilies {sig' : Signature} (hsig : WfSig sig')
   · rcases Var.cases_extendBy _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
     · exact absurd (context_plain y).1 hx
     · obtain rfl := Var.extendBy_entry _ z
-      exact hpos z
+      refine Term.Positive.hasMapAt (Λ := Nesting.plain) (fun _ _ => rfl) (hpos z) ?_
+      rw [Term.nest_of_fresh mark hmark A₀ hA₀]
+      exact Term.nest_plain (fun _ _ => rfl) A₀
   · rcases Var.cases_extendBy _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
     · rw [(context_plain y).1, (context_plain y).2]
       exact ResumedNest.Agreeable.plain _
@@ -189,12 +189,12 @@ theorem WfDestructors.agreeable {sig' : Signature} {decl : TypeDeclaration}
   case wfDestructors_cons =>
     refine fun hn _ _ _ _ _ _ _ _ hds_ih => fun hsig hs fresh => show _ ∧ _ from
       ⟨fun L _ φ => ?_, hds_ih hsig hs fresh⟩
-    rw [Term.resumedNest_eq_plain hn, hn]
+    rw [Term.resumedNest_eq_plain (Signature.resumedMaps_isPlain _) hn, hn]
     exact ResumedNest.Agreeable.plain _
   case wfDestructors_nested =>
     refine fun hn _ _ _ _ _ _ _ _ hds_ih => fun hsig hs fresh => show _ ∧ _ from
       ⟨fun L _ φ => ?_, (hds_ih hsig hs fresh).rename _⟩
-    rw [Term.resumedNest_eq_plain hn, hn]
+    rw [Term.resumedNest_eq_plain (Signature.resumedMaps_isPlain _) hn, hn]
     exact ResumedNest.Agreeable.plain _
   case wfDestructors_recursive =>
     refine fun hD _ _ _ _ _ _ hds_ih => fun hsig hs fresh => show _ ∧ _ from

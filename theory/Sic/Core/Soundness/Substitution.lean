@@ -43,9 +43,6 @@ theorem Subst.ext {Ξ Γ : Scope} {σ σ' : Subst k Ξ Γ} (h : ∀ {a} (x : Var
   funext a x
   exact h x
 
-theorem Term.subst_empty (σ : Subst k [] []) (t : Term k []) : t.subst σ = t :=
-  Term.subst_liftN_empty (a := 0) σ t
-
 theorem Term.subst_append {Γ : Scope} {n : Nat} (σ : Subst k [] Γ)
     (τ : Subst k [] (Scope.extend [] n)) (t : Term k (Γ.extend n)) :
     (t.subst (Subst.liftN n σ)).subst τ = t.subst (Subst.append σ τ) :=
@@ -141,11 +138,6 @@ theorem Subst.exists_args (ps : List Parameter) (τ : Subst k [] (Scope.extend [
 
 A closed substitution followed by the terms of a state commutes with the corecursor at this state
 and with the instantiations of the branches. -/
-
-theorem Args.terms_rename {Γ Δ : Scope} (α : Ren Γ Δ) :
-    {ps : List Parameter} → (ts : Args k Δ ps) → (ts.rename α).terms = ts.terms.rename α
-  | [], .nil => rfl
-  | _ :: _, .cons _ ts => congrArg _ (Args.terms_rename α ts)
 
 theorem Term.corecAt_subst_append {Γ Δ : Scope} (σ : Subst k [] Γ) (r : Grade) (D : Name)
     (qs : List Quality) (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Γ Δ)

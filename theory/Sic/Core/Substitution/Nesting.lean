@@ -567,4 +567,25 @@ theorem Term.instancesAt_instantiateTerms {Γ : Scope} {ν : Nest α} :
     Term.instancesAt_instantiateTerms (Term.instancesAt_subst₀ _ h) he
   | 0, _, .cons _ _, _, _, he | _ + 1, _, .nil, _, _, he => nomatch he
 
+/-! ## Nestings of the Arguments of an Instance
+
+The arguments of an instance have one nesting per parameter, and have the nestings `λ̄` when each of
+them has the nesting of its parameter in `λ̄`. -/
+
+theorem InstanceArgs.length_nest (mark : Name → Option α) {Γ : Scope} (ν : Nesting α Γ) :
+    {Δ : Scope} → (as : InstanceArgs k Γ Δ) → (as.nest mark @ν).length = Δ.length
+  | _, .nil => rfl
+  | _, .snoc as _ => congrArg (· + 1) (InstanceArgs.length_nest mark ν as)
+
+theorem InstanceArgs.nest_eq_of_toSubst (mark : Name → Option α) {Γ : Scope} {ν : Nesting α Γ} :
+    {Δ : Scope} → (as : InstanceArgs k Γ Δ) → (νs : List (Nest α)) → νs.length = Δ.length →
+      (∀ (e : Scope.Entry) (y : Var Δ e),
+        (as.toSubst y).nest mark (Nesting.liftN e.params.length @ν) = Nesting.ofArgs νs y) →
+      as.nest mark @ν = νs
+  | _, .nil, [], _, _ => rfl
+  | _, .snoc as _, n :: νs, hl, h => by
+    rw [InstanceArgs.nest]
+    exact List.cons_eq_cons.2 ⟨h _ .zero,
+      InstanceArgs.nest_eq_of_toSubst mark as νs (Nat.succ.inj hl) fun e y => h e (.succ y)⟩
+
 end Sic.Core

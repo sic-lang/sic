@@ -2036,6 +2036,11 @@ theorem Args.rename_eq_subst {Γ Δ : Scope} {ps : List Parameter} (α : Ren Γ 
   (Args.subst_id_of (θ := fun x => Var.eta x) (fun _ => rfl) (ts.rename α)).symm.trans
     (Args.subst_rename_of (fun _ => rfl) ts)
 
+theorem Terms.rename_eq_subst {Γ Δ : Scope} (α : Ren Γ Δ) (ts : Terms k Δ) :
+    ts.rename α = ts.subst (Ren.toSubst α) :=
+  (Terms.subst_id_of (θ := fun x => Var.eta x) (fun _ => rfl) (ts.rename α)).symm.trans
+    (Terms.subst_rename_of (fun _ => rfl) ts)
+
 theorem InstanceArgs.rename_eq_subst {Γ Δ Ξ : Scope} (α : Ren Γ Δ) (as : InstanceArgs k Δ Ξ) :
     as.rename α = as.subst (Ren.toSubst α) :=
   (InstanceArgs.subst_id_of (θ := fun x => Var.eta x) (fun _ => rfl) (as.rename α)).symm.trans
@@ -2045,6 +2050,12 @@ theorem Telescope.rename_eq_subst {Γ Δ : Scope} {ps : List Parameter} (α : Re
     (Θ : Telescope k Δ ps) : Θ.rename α = Θ.subst (Ren.toSubst α) :=
   (Telescope.subst_id_of (θ := fun x => Var.eta x) (fun _ => rfl) (Θ.rename α)).symm.trans
     (Telescope.subst_rename_of (fun _ => rfl) Θ)
+
+theorem Telescope.typesAt_rename {Γ Δ : Scope} (α : Ren Γ Δ) {ps : List Parameter}
+    (Θ : Telescope k Δ ps) (ts : Args k Δ ps) :
+    (Θ.typesAt ts).rename α = (Θ.rename α).typesAt (ts.rename α) := by
+  rw [Terms.rename_eq_subst, Telescope.typesAt_subst, ← Telescope.rename_eq_subst,
+    ← Args.rename_eq_subst]
 
 theorem Term.weakenClosed_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) (t : Term k []) :
     (t.weakenClosed : Term k Δ).subst θ = t.weakenClosed := by
