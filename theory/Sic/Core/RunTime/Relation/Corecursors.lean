@@ -126,11 +126,6 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
       (ψ : ResultOwnership Grade ps₁.length), decl.codataCases[i]? = some (j, T', d) →
       (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ → δ ≤ᶜ p ·ᶜ δs i)
-    (hdata : ∀ i j T' d (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
-      (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
-      (ψ : ResultOwnership Grade ps₁.length), decl.codataCases[i]? = some (j, T', d) →
-      (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ → (sig.resumedNestAt D qs ps i).hasData = true →
-      p.run = .zero)
     (hpropd : ∀ {E : Name} {decl' : TypeDeclaration}
       {T'' : CodataType decl'.sorts decl'.grades decl'.levels decl'.scope},
       sig.HasCodataType E decl' T'' → ∀ {I : Instance decl'.sorts decl'.grades},
@@ -769,11 +764,6 @@ theorem RunValidRen.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name
       (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
       (ψ : ResultOwnership Grade ps₁.length), decl.codataCases[i]? = some (j, T', d) →
       (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ → δ ≤ᶜ p ·ᶜ δs i)
-    (hdata : ∀ i j T' d (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
-      (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
-      (ψ : ResultOwnership Grade ps₁.length), decl.codataCases[i]? = some (j, T', d) →
-      (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ → (sig.resumedNestAt D qs ps i).hasData = true →
-      p.run = .zero)
     (hpropd : ∀ {E : Name} {decl' : TypeDeclaration}
       {T'' : CodataType decl'.sorts decl'.grades decl'.levels decl'.scope},
       sig.HasCodataType E decl' T'' → ∀ {I : Instance decl'.sorts decl'.grades},
@@ -846,7 +836,7 @@ theorem RunValidRen.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name
     exact hev'
   · rw [Term.corec_subst]
     rw [eS] at hbs
-    exact RunsAs.corec hd h hv hqp hl hadm has hpre hnq hres hagree hSs hgv hgr hδ hdata hpropd
+    exact RunsAs.corec hd h hv hqp hl hadm has hpre hnq hres hagree hSs hgv hgr hδ hpropd
       hσ
       (((hEV.of_counted hδc).mono hH').mono (List.prefix_append _ _))
       ((hEδ.mono hd hH').mono hd (List.prefix_append _ _)) hh hS (eS ▸ hss.2 σ σ hσ)

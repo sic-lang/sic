@@ -396,12 +396,12 @@ where
       rw [Term.obs_subst, GradeVector.rename_commutes.rename_add]
       exact .obs h hqp hd (usage ht hθ) (usageArgs hbs hθ) hm
     | .corec (Ss := Ss) (gs := gs) (δs := δs) h hqp hh hS hSu hss hgl hSl hSs hgs hgu hδ hδr
-        hδm hdata, hθ => by
+        hδm, hθ => by
       rw [Term.corec_subst, GradeVector.rename_commutes.rename_add,
         GradeVector.rename_commutes.rename_smul]
       refine .corec (δs := fun i => (δs i).rename α) h hqp hh (States.get_subst _ hS) ?_
         (usageArgs hss hθ) ((DestructorBranches.length_subst _ gs).trans hgl)
-        ((States.length_subst _ Ss).trans hSl) ?_ ?_ ?_ ?_ ?_ ?_ hdata
+        ((States.length_subst _ Ss).trans hSl) ?_ ?_ ?_ ?_ ?_ ?_
       · intro j n ps'' S' hS'
         obtain ⟨S₀, hS₀, rfl⟩ := States.get_subst_inv _ hS'
         have ih := usageTelescope (hSu j n ps'' S₀ hS₀) (Subst.liftN_eta_of _ hθ)
