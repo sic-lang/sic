@@ -1842,6 +1842,19 @@ theorem Term.LevelEquiv.inst_inv_right {k : Nat} {Γ Δ : Scope} {t : Term k Γ}
   cases h
   exact ⟨_, _, rfl, ‹_›, ‹_›⟩
 
+/-- Two instances equal up to their levels, whose last `n` parameters vary, have arguments that vary
+equal up to their levels. -/
+theorem Term.LevelEquiv.inst_varying {k : Nat} {Γ Δ Δ' : Scope} {n : Nat} {D D' : Name}
+    {qs qs' : List Quality} {ls ls' : List (Level k)} {ps ps' : List Grade}
+    {a : InstanceArgs k Γ (Δ.extend n)} {a' : InstanceArgs k Γ (Δ'.extend n)}
+    (h : Term.LevelEquiv (.inst D qs ls ps a) (.inst D' qs' ls' ps' a')) :
+    Args.LevelEquiv (a.varying n) (a'.varying n) := by
+  obtain ⟨_, a'', e, -, ha⟩ := h.symm.inst_inv_right
+  injection e with _ hΔ _ _ _ _ has
+  cases Scope.extend_inj n hΔ
+  cases eq_of_heq has
+  exact (ha.symm.split n).2
+
 /-- Closed arguments equal up to their levels give substitutions equal up to their levels. -/
 theorem Args.LevelEquiv.toSubst {k : Nat} :
     {ps : List Parameter} → {ts₁ ts₂ : Args k [] ps} →

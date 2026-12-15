@@ -36,19 +36,6 @@ variable {sig : Signature}
 A type that holds no type of the block has the same nesting whatever the marks of the types of the
 block. -/
 
-/-- Two instances equal up to their levels, whose last `n` parameters vary, have arguments that vary
-equal up to their levels. -/
-theorem Term.LevelEquiv.inst_varying {k : Nat} {Γ Δ Δ' : Scope} {n : Nat} {D D' : Name}
-    {qs qs' : List Quality} {ls ls' : List (Level k)} {ps ps' : List Grade}
-    {a : InstanceArgs k Γ (Δ.extend n)} {a' : InstanceArgs k Γ (Δ'.extend n)}
-    (h : Term.LevelEquiv (.inst D qs ls ps a) (.inst D' qs' ls' ps' a')) :
-    Args.LevelEquiv (a.varying n) (a'.varying n) := by
-  obtain ⟨_, a'', e, -, ha⟩ := h.symm.inst_inv_right
-  injection e with _ hΔ _ _ _ _ has
-  cases Scope.extend_inj n hΔ
-  cases eq_of_heq has
-  exact (ha.symm.split n).2
-
 /-- The rest of two telescopes equal up to their levels, at a first term. -/
 theorem Telescope.LevelEquiv.rest_snoc {Γ : Scope} {ps : List Parameter} {σ : Subst 0 [] Γ}
     {Θ : Telescope 0 (.var :: Γ) ps} {Θ' : Telescope 0 [.var] ps}
