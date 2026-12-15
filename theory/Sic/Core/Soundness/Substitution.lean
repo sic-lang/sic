@@ -2,6 +2,7 @@ module
 
 public import Sic.Core.Meaning
 import Sic.Core.Meaning.Judgments
+import Sic.Core.Meaning.Levels.Substitution
 import Sic.Core.Soundness.Closed
 
 /-!
@@ -597,6 +598,14 @@ theorem Telescope.subst_lift_single_snoc {Γ : Scope} {ps : List Parameter} (σ 
   apply Subst.ext
   intro a x
   cases x <;> rfl
+
+/-- The rest of two telescopes equal up to their levels, at a first term. -/
+theorem Telescope.LevelEquiv.rest_snoc {Γ : Scope} {ps : List Parameter} {σ : Subst 0 [] Γ}
+    {Θ : Telescope 0 (.var :: Γ) ps} {Θ' : Telescope 0 [.var] ps}
+    (h : Telescope.LevelEquiv (Θ.subst (Subst.lift σ)) Θ') (t : Term 0 []) :
+    Telescope.LevelEquiv (Θ.subst (Subst.snoc (e := .var) σ t)) (Θ'.subst₀ (Subst₀.single t)) := by
+  rw [← Telescope.subst_lift_single_snoc]
+  exact h.subst₀ (Subst₀.LevelEquiv.single (Term.LevelEquiv.refl t))
 
 theorem Telescope.subst₀_single_subst {Γ : Scope} {ps : List Parameter}
     (Θ : Telescope 0 (.var :: Γ) ps)

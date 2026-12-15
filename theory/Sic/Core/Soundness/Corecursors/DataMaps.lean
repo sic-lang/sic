@@ -36,14 +36,6 @@ variable {sig : Signature}
 A type that holds no type of the block has the same nesting whatever the marks of the types of the
 block. -/
 
-/-- The rest of two telescopes equal up to their levels, at a first term. -/
-theorem Telescope.LevelEquiv.rest_snoc {Γ : Scope} {ps : List Parameter} {σ : Subst 0 [] Γ}
-    {Θ : Telescope 0 (.var :: Γ) ps} {Θ' : Telescope 0 [.var] ps}
-    (h : Telescope.LevelEquiv (Θ.subst (Subst.lift σ)) Θ') (t : Term 0 []) :
-    Telescope.LevelEquiv (Θ.subst (Subst.snoc (e := .var) σ t)) (Θ'.subst₀ (Subst₀.single t)) := by
-  rw [← Telescope.subst_lift_single_snoc]
-  exact h.subst₀ (Subst₀.LevelEquiv.single (Term.LevelEquiv.refl t))
-
 variable {ι : Interpretation} in
 /-- The positions of the fields after a field that holds no type of the block, which has positions
 when its nesting has one. -/
