@@ -36,6 +36,14 @@ types of the resumptions read.
 The relation reads them there because it is the same at equal abstractions for the destructors
 after a destructor.
 
+The result of a destructor, or a field of a constructor, whose nesting goes through the map of a
+data type is resumed by rebuilding each constructor of its value from the resumptions of its fields.
+The evaluation of this resumption follows from the terms of the source alone, by induction on their
+relation of run time, since a recursive field at an instance outside the support of the relation of
+the target still has one.
+Its relation of run time then follows by the same induction, on the support of the target, where
+the evaluation of each field with a position is the one that the relation of its type gives.
+
 ADE have no codata types, so that this module has no counterpart in them.
 -/
 
@@ -176,8 +184,9 @@ theorem RunsAs.obs_plain (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
 /-! ## Resumption of the Maps
 
 The value that wraps the address of a term of an instance of a codata type that has a map resumes
-the positions of each observation of the term: its relation of run time at its nesting holds when
-the resumption of each position does. -/
+the positions of each observation of the term, and the constructor of a term of an instance of a
+data type that has a map is rebuilt from the resumptions of its fields: the relation of run time of
+the term at its nesting holds of the result when the resumption of each position does. -/
 
 section Resumed
 
@@ -221,9 +230,7 @@ its positions, at the observations of `t` by the destructors before each destruc
 when the result of the destructor has no position, the observations of `t` by it are equal at equal
 arguments and compute as those of `w`; when its grade is used at run time, the observation by it of
 the value at the address `a` that wraps the address `b` of `t` evaluates through the observation of
-the value of `t`, which the resumption of the result of the destructor resumes.
-The resumed nesting of the result holds no map of a data type when that of the instance holds none.
--/
+the value of `t`, which the resumption of the result of the destructor resumes. -/
 theorem Term.Resumed.runObservation (hd : sig.Distinct)
     (hpropd : ∀ {E : Name} {decl' : TypeDeclaration}
       {T'' : CodataType decl'.sorts decl'.grades decl'.levels decl'.scope},
@@ -877,10 +884,10 @@ set_option maxRecDepth 2000 in
 mutual
 
 /-- The resumption `w` of a term `t` of the type `A` at the types of the positions of its nesting
-`ν`, which the resumed nesting `ϰ` agrees with and holds no map of a data type, evaluates the value
-of `t` into a value that the relation of run time `R` of `A` at `ν` relates, in each heap that
-extends the one of the evaluation, to the terms that compute as `w`, given that each position,
-which `Pos` relates to an instance, does by the relation `Q` that `ν` gives it.
+`ν`, which the resumed nesting `ϰ` agrees with, evaluates the value of `t` into a value that the
+relation of run time `R` of `A` at `ν` relates, in each heap that extends the one of the evaluation,
+to the terms that compute as `w`, given that each position, which `Pos` relates to an instance,
+does by the relation `Q` that `ν` gives it, and that each position resumes a state.
 The positions of `A` are those that `Pos` relates to the positions of a type `A₂`.
 An instance `A` computes only to types of sorts of the quality `type`, as the result of a destructor
 or a field that run time uses does, since the value of a proof is none that the map can rebuild. -/
