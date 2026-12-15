@@ -1627,7 +1627,7 @@ theorem EvalObs.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
     obtain ⟨U₁, U₂, hE₁, hU₂, rfl⟩ := ha.resumed_inv hlook
     obtain ⟨hown, hPs, hwf, hν⟩ := hg.2 _ _ _ _ _ _ hlook
     have hf : (Resumption.nested ks).factor ≤ k.factor ∧ k.Wf := match hwf with
-      | .leaf hn => (hn _ rfl).elim
+      | .leaf hn _ => (hn _ rfl).elim
       | .nested hf hwf => ⟨hf _ _ _ hk, hwf _ _ _ hk⟩
     obtain ⟨g₂, U_w, hg₁₂, hg₂, hUw, hA, hB⟩ := EvalObs.reach hΩ hP ho hς hu hos hol hg hU₂ hbs
       (F := F +ᶜ U₁)

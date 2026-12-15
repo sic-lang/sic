@@ -203,8 +203,9 @@ own, so that the computation is finite. -/
 mutual
 
 /-- `ϰ`: the resumed nesting of a type, no position, a position that holds the type of the block at
-the index `j`, or an instance of a codata type that has a map, with the resumed nesting of the
-result of each case of its block. -/
+the index `j`, an instance of a codata type that has a map, with the resumed nesting of the result
+of each case of its block, or an instance of a data type that has a map, with the resumed nestings
+of the fields of the constructors of its block. -/
 inductive ResumedNest where
   /-- No position. -/
   | plain
@@ -213,6 +214,12 @@ inductive ResumedNest where
   /-- An instance of a codata type that has a map, with the resumed nestings of the results of the
   cases of its block. -/
   | map (ds : ResumedNestCases)
+  /-- An instance of the type at the index `j` of a block of data types that has a map, with the
+  resumed nestings of the fields of the constructors of the block. -/
+  | data (cs : ResumedNestCtors) (j : Nat)
+  /-- A recursive field of a data type that has a map, an instance of the type at the index `j` of
+  its block, which the map resumes as the block that holds the field. -/
+  | self (j : Nat)
 
 /-- The resumed nestings of the results of the cases of the block of a codata type that has a map,
 in the order of the block: each destructor of the type, with its grade, and each destructor of the
@@ -226,6 +233,22 @@ inductive ResumedNestCases where
   cases after it. -/
   | cons (p : Grade) (ϰ : ResumedNest) (ds : ResumedNestCases)
 
+/-- The resumed nestings of the fields of the constructors of a block of data types that has a map,
+in the order of the block: each constructor with the index of its type in the block. -/
+inductive ResumedNestCtors where
+  /-- No constructor. -/
+  | nil
+  /-- A constructor of the type at the index `j`, whose fields have the resumed nestings `fs`, and
+  the constructors after it. -/
+  | cons (j : Nat) (fs : ResumedNestFields) (cs : ResumedNestCtors)
+
+/-- The resumed nestings of the fields of a constructor, in order, each with its grade. -/
+inductive ResumedNestFields where
+  /-- No field. -/
+  | nil
+  /-- A field of the grade `p`, whose type has the resumed nesting `ϰ`, and the fields after it. -/
+  | cons (p : Grade) (ϰ : ResumedNest) (fs : ResumedNestFields)
+
 end
 
 /-- The resumed nesting has no position. -/
@@ -238,11 +261,16 @@ mutual
 /-- `factor(ϰ)`: the factor of a resumed nesting, the grade by which the resumption of a value of
 its type multiplies the uses of the corecursor that it resumes: `00ᵖ` without position, `11ᵖ` at a
 position, and at a map the meet over the destructors of the type of their grades times the factors
-of their results, since an observation runs one of them. -/
+of their results, since an observation runs one of them.
+At a data type that has a map, it is the meet over the constructors of the type of the sums over
+their fields of their grades times their factors, since a value is one of them, and a recursive
+field has the factor `ωωᵖ`, since a value may hold any number of them. -/
 def ResumedNest.factor : ResumedNest → Grade
   | .plain => .zero
   | .direct _ => .one
   | .map ds => (ResumedNestCases.factor ds).getD .zero
+  | .data cs j => (ResumedNestCtors.factor j cs).getD .zero
+  | .self _ => .unrestrictedUnrestricted
 
 /-- The meet over the destructors of the type of their grades times the factors of their results,
 none without destructor. -/
@@ -252,6 +280,21 @@ def ResumedNestCases.factor : ResumedNestCases → Option Grade
   | .cons p ϰ ds => some (match ResumedNestCases.factor ds with
     | none => p * ϰ.factor
     | some g => (p * ϰ.factor) ⊓ g)
+
+/-- The meet over the constructors of the type at the index `j` of the sums over their fields of
+their grades times their factors, none without constructor. -/
+def ResumedNestCtors.factor (j : Nat) : ResumedNestCtors → Option Grade
+  | .nil => none
+  | .cons j' fs cs =>
+    if j' = j then some (match ResumedNestCtors.factor j cs with
+      | none => ResumedNestFields.factor fs
+      | some g => ResumedNestFields.factor fs ⊓ g)
+    else ResumedNestCtors.factor j cs
+
+/-- The sum over the fields of their grades times their factors. -/
+def ResumedNestFields.factor : ResumedNestFields → Grade
+  | .nil => .zero
+  | .cons p ϰ fs => p * ϰ.factor + ResumedNestFields.factor fs
 
 end
 
@@ -529,6 +572,19 @@ theorem Term.resumedNest_eq_plain {Γ : Scope} {A : Term k Γ} (h : A.blockNest 
   rw [h] at hX
   generalize A.resumedNest maps names ResumedNesting.plain = X at hX
   cases X <;> first | rfl | cases hX
+
+/-- The resumed nesting of the result of a destructor is not that of a data type, since its maps are
+those of codata types. -/
+theorem Term.resumedNest_plain_ne_data {Γ : Scope} (A : Term k Γ) {cs : ResumedNestCtors}
+    {j : Nat} : A.resumedNest maps names ResumedNesting.plain ≠ .data cs j := by
+  cases A <;> simp only [Term.resumedNest, ResumedNesting.plain] <;> (try split) <;>
+    (try split) <;> nofun
+
+/-- The resumed nesting of the result of a destructor is not a recursive field of a data type. -/
+theorem Term.resumedNest_plain_ne_self {Γ : Scope} (A : Term k Γ) {j : Nat} :
+    A.resumedNest maps names ResumedNesting.plain ≠ .self j := by
+  cases A <;> simp only [Term.resumedNest, ResumedNesting.plain] <;> (try split) <;>
+    (try split) <;> nofun
 
 /-- The resumed nesting of an instance of a type of the block is a position that holds it. -/
 theorem Term.resumedNest_of_blockName {Γ : Scope} {Λ : ResumedNesting Γ} {D : Name} :

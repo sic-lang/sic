@@ -677,6 +677,8 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
     · cases X with
       | plain => exact absurd rfl hk
       | map _ => exact absurd rfl (hn _)
+      | data _ _ => exact absurd hXd (Term.resumedNest_plain_ne_data B)
+      | self _ => exact absurd hXd (Term.resumedNest_plain_ne_self B)
       | direct j' =>
         obtain ⟨χ, hχ⟩ := hs.recursiveResult h.1 _ hT' hpos
           (Term.blockName_of_resumedNest_direct hXd)
