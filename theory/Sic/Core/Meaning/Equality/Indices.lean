@@ -532,6 +532,31 @@ theorem IndexRel.Matches.symm {E₁ E₂ R : IndexRel Idx} (h : IndexRel.Matches
   fun D c b hR c' b' =>
     ⟨(h D b c hR b' c').2.1, (h D b c hR b' c').1, fun h₂ h₁ => (h D b c hR b' c').2.2 h₁ h₂⟩
 
+/-- The family that gives an argument what the family `X` gives the arguments that `R` relates to
+it. -/
+def Family.across (X : Family Idx α) (R : IndexRel Idx) : Family Idx α :=
+  fun D c a => ∃ b, R D b c ∧ X D b a
+
+theorem Family.Respects.across {E₁ E₂ R : IndexRel Idx} (hE₂ : ∀ D, IsPer (E₂ D))
+    (hR : IndexRel.Matches E₁ E₂ R) {X : Family Idx α} : (X.across R).Respects E₂ := by
+  have h : ∀ D c c', E₂ D c c' → ∀ a, X.across R D c a → X.across R D c' a :=
+    fun D c c' hc a ⟨b, hb, hx⟩ =>
+      ⟨b, (hR D b c hb b c').2.2 ((hR D b c hb b c).1 hb) hc, hx⟩
+  exact fun D c c' hc a => ⟨h D c c' hc a, h D c' c ((hE₂ D).symm hc) a⟩
+
+/-- A family that respects `E₁` gives an argument what its family across `R` gives an argument that
+`R` relates to it. -/
+theorem Family.Respects.across_iff {E₁ E₂ R : IndexRel Idx} (hR : IndexRel.Matches E₁ E₂ R)
+    {X : Family Idx α} (hX : X.Respects E₁) {D : Name} {b c : Idx} (hbc : R D b c) (a : α) :
+    X D b a ↔ X.across R D c a :=
+  ⟨fun h => ⟨b, hbc, h⟩, fun ⟨b', hb', h⟩ => (hX D b b' ((hR D b c hbc b' c).1 hb') a).2 h⟩
+
+/-- A family across `R` reads the first family on the support of `E₁` only. -/
+theorem Family.across_restrict {E₁ E₂ R : IndexRel Idx} (hR : IndexRel.Matches E₁ E₂ R)
+    (X : Family Idx α) : (X.restrict E₁).across R = X.across R :=
+  funext fun D => funext fun c => funext fun _ => propext
+    ⟨fun ⟨b, hb, h⟩ => ⟨b, hb, h.2⟩, fun ⟨b, hb, h⟩ => ⟨b, hb, (hR D b c hb b c).1 hb, h⟩⟩
+
 /-- The least fixed point of the first datum at an argument is contained in that of the second
 datum at an argument that `R` relates to it. -/
 theorem Family.lfp_le_of_matches {E₁ E₂ R : IndexRel Idx} {F₁ F₂ : Family Idx α → Family Idx α}
