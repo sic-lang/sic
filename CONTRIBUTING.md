@@ -63,6 +63,16 @@ A proof may take any form the kernel accepts, but explain in the file how it wor
 Prove a property through a named lemma that holds for the whole system that the RFCs state, never through a fact of the fragment formalized so far, which a later increment of the system breaks.
 In the definitions and the statements, write the parentheses wherever the associativity or the precedence of an operator decides the meaning, as in the associativity `(p + q) + r = p + (q + r)` and the distributivity `p * (q + r) = (p * q) + (p * r)`.
 
+## Bootstrap Compiler
+
+The Lake package of [`bootstrap/`](bootstrap) is the bootstrap compiler, which requires the package of `theory/` by its path, and has two parts:
+
+- [`Main.lean`](bootstrap/Main.lean), the root module of the executable `sic-bootstrap`, which reads the file named on its command line, runs the front on its bytes and reports the outcome: it holds the only code of the program that no theorem covers, so keep it to that;
+- [`SicFront/`](bootstrap/SicFront), the library of the front, which other tools reuse: it does no input or output, and each of its decisions is in the module of its concept, with the theorem that states what it accepts.
+
+The rules of the section [Formalization](#formalization) on the module system of Lean, the imports and the proofs hold for these modules too, and their declarations are in the namespace `SicFront`.
+`nix run '.#sic-bootstrap' -- <file>` builds the compiler and runs it on a file, and the check `bootstrap` runs it on the cases that its theorems do not cover: the command line, and the reading of the file into the bytes that the front receives.
+
 ## Pull Requests
 
 Pull requests follow these rules:
