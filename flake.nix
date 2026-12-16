@@ -227,6 +227,24 @@
               cp -r theory/docbuild/.lake/build/doc book/theory
             '';
           };
+          # The bootstrap compiler, built from bootstrap/ and the files of theory/ that Lake reads
+          # for the dependency of bootstrap/ on it.
+          sicBootstrap = pkgs.buildLakePackage (finalAttrs: {
+            pname = "sic-bootstrap";
+            version = "0";
+            src = lib.fileset.toSource {
+              root = ./.;
+              fileset = lib.fileset.unions [
+                ./bootstrap
+                ./theory/lakefile.toml
+                ./theory/lake-manifest.json
+              ];
+            };
+            sourceRoot = "${finalAttrs.src.name}/bootstrap";
+            buildTargets = [ "sic-bootstrap" ];
+            isLibrary = false;
+            meta.mainProgram = "sic-bootstrap";
+          });
         in
         {
           devkit.commandEnv = args: lib.optionalAttrs (lib.elem pkgs.lean4 args.packages) leanEnv;
@@ -416,6 +434,8 @@
 
           # The flake check builds, and so lints, every command, even those that no check runs.
           checks = lib.mapAttrs (_: command: command.command.run) config.devkit.commands;
+
+          packages.sic-bootstrap = sicBootstrap;
         };
     };
 }
