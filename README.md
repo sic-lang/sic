@@ -15,7 +15,6 @@ The doc string of each declaration that has a counterpart in these formalization
 ## Bootstrap Compiler
 
 The bootstrap compiler, in `bootstrap/`, is written in Lean, so that the theorems about its front are about the definitions that run.
-It accepts a source file exactly when the file is empty, as the theorem [`SicFront.accepts_iff`](https://sic-lang.github.io/sic/theory/SicFront/Acceptance.html#SicFront.accepts_iff) states, and refuses every other file.
 `nix run github:sic-lang/sic#sic-bootstrap -- <file>` runs it on a file.
 
 ## License
