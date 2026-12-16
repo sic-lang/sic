@@ -204,10 +204,11 @@
               cd theory
               install -D -m 644 ${references} docbuild/docs/references.bib
               {
-                find Sic SicExample -name "*.lean" | LC_ALL=C sort |
+                find Sic SicExample ../bootstrap/SicFront -name "*.lean" |
+                  sed 's|^\.\./bootstrap/||' | LC_ALL=C sort |
                   sed 's|\.lean$||; s|/|.|g; s|^|import |'
                 echo
-                echo "/-! The modules of the metatheory," \
+                echo "/-! The modules of the metatheory and of the front," \
                   "imported so that doc-gen4 documents them all. -/"
               } >docbuild/SicDocs.lean
               lake --dir docbuild build SicDocs:docs
@@ -278,7 +279,7 @@
             };
             docs = {
               command = docs;
-              description = "Generate the documentation of the metatheory";
+              description = "Generate the documentation of the metatheory and of the front";
             };
           };
 

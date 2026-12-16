@@ -96,7 +96,7 @@ The site has three parts, in this order:
 
 - the book of the correspondence between the RFCs and the formalization, whose pages [`theory/Correspondence.lean`](theory/Correspondence.lean) writes, with each formula of the RFCs and the source of the declarations that formalize it, after a page of how many of the names of each page are formalized;
 - the graph of the imports of the modules of `Sic/` with the rules of their imports, which [`theory/Imports.lean`](theory/Imports.lean) writes;
-- the documentation of the metatheory, which `nix run '.#docs'` generates with [doc-gen4](https://github.com/leanprover/doc-gen4), in `book/theory/`.
+- the documentation of the metatheory and of the front of the bootstrap compiler, which `nix run '.#docs'` generates with [doc-gen4](https://github.com/leanprover/doc-gen4), in `book/theory/`.
 
 The flake pins the commit of the RFCs whose names the pages list: `nix flake update rfcs` follows their changes.
 
