@@ -11,9 +11,11 @@
 /.vscode/
 
 # The builds of Lake.
+/bootstrap/.lake/
 /theory/.lake/
 
 # Written by the development shell from its Lean, for the Lean extension of VS Code.
+/bootstrap/lean-toolchain
 /theory/lean-toolchain
 
 # Written by nix run .#docs, with the builds of its Lake package, and by Lake from the version of

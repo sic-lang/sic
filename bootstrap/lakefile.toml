@@ -1,0 +1,25 @@
+name = "sic-bootstrap"
+defaultTargets = ["SicFront", "sic-bootstrap"]
+
+# The metatheory, whose library Scripts the checks run on the front from `lake --dir bootstrap env`.
+[[require]]
+name = "sic"
+path = "../theory"
+
+# The front, which does no input or output, so that other tools reuse it.
+[[lean_lib]]
+name = "SicFront"
+# Every module of SicFront/, so that none of them depends on a root module that imports them all.
+globs = ["SicFront.+"]
+# Every public definition, type, constructor and field has a doc string: for modules, Lean checks
+# that `@[inherit_doc]` finds one only in the language server, never in a build.
+# Every variable is bound explicitly: an unbound name is an error, rather than a new implicit
+# argument, placed first, that a statement would then quantify over without saying so.
+leanOptions = { linter.missingDocs = true, autoImplicit = false }
+
+# The command line, which runs the front on a file.
+[[lean_exe]]
+name = "sic-bootstrap"
+root = "Main"
+# The options of SicFront, for the same reasons.
+leanOptions = { linter.missingDocs = true, autoImplicit = false }

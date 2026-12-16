@@ -403,11 +403,14 @@
             # Lake run in the shell, and the language server of Lean that the editors start from
             # it, trace the same Lean as the commands.
             env = leanEnv;
-            # The Lean extension of VS Code requires the version of Lean in lean-toolchain, which
-            # Git ignores: written from the Lean of the shell, it always matches flake.lock.
+            # The Lean extension of VS Code requires the version of Lean in the lean-toolchain of each
+            # Lake package, which Git ignores: written from the Lean of the shell, it always matches
+            # flake.lock.
             shellHook = ''
-              echo "leanprover/lean4:v${pkgs.lean4.version}" \
-                >"$(${lib.getExe pkgs.git} rev-parse --show-toplevel)/theory/lean-toolchain"
+              root=$(${lib.getExe pkgs.git} rev-parse --show-toplevel)
+              for package in bootstrap theory; do
+                echo "leanprover/lean4:v${pkgs.lean4.version}" >"$root/$package/lean-toolchain"
+              done
             '';
           };
 
