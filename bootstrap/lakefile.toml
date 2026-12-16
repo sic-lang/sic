@@ -6,7 +6,7 @@ defaultTargets = ["SicFront", "sic-bootstrap"]
 name = "sic"
 path = "../theory"
 
-# The front, which does no input or output, so that other tools reuse it.
+# The front, pure functions on the bytes of a source file, so that other tools reuse it.
 [[lean_lib]]
 name = "SicFront"
 # Every module of SicFront/, so that none of them depends on a root module that imports them all.

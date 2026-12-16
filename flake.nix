@@ -284,9 +284,9 @@
           };
 
           devkit.checks = {
-            # The cases that the theorem SicFront.accepts_iff does not cover: the command line, and
-            # the reading of the file into the bytes that the decision receives, which a reading
-            # that drops or converts bytes would make accept a file that is not empty.
+            # The cases of the command line and of the reading of the file into the bytes that the
+            # decision receives, beside the theorem SicFront.accepts_iff on the decision: a reading
+            # that drops or converts bytes would make it accept a file that is not empty.
             # The check writes the inputs, since the EditorConfig of the repository asks every
             # committed file for a final newline and valid UTF-8.
             bootstrap.command = ''
