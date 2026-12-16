@@ -261,6 +261,74 @@
           };
 
           devkit.checks = {
+            # The cases that the theorem SicFront.accepts_iff does not cover: the command line, and
+            # the reading of the file into the bytes that the decision receives, which a reading
+            # that drops or converts bytes would make accept a file that is not empty.
+            # The check writes the inputs, since the EditorConfig of the repository asks every
+            # committed file for a final newline and valid UTF-8.
+            bootstrap.command = ''
+              program=${lib.getExe sicBootstrap}
+              inputs=$(mktemp -d)
+              outputs=$(mktemp -d)
+              trap 'rm -rf "$inputs" "$outputs"' EXIT
+              cd "$inputs"
+              : >empty
+              : >other-empty
+              : >-
+              : >-x
+              printf a >letter
+              printf '\0' >nul
+              printf '\377' >invalid-utf-8
+              printf '\357\273\277' >byte-order-mark
+              printf '\n' >newline
+              failed=0
+              # Runs the program on the arguments after the fourth, and records the failure of the
+              # case $1 unless the program exits with the status $2, writes nothing to its standard
+              # output, and writes to its standard error the line $4 when $3 is exactly, or text
+              # that starts with $4 when $3 is starting.
+              check() {
+                local name=$1 status=$2 match=$3 expected=$4 got=0 stdout stderr compared
+                shift 4
+                "$program" "$@" >"$outputs/stdout" 2>"$outputs/stderr" || got=$?
+                # The streams keep their final newlines, which a command substitution removes.
+                stdout=$(cat "$outputs/stdout" && echo .)
+                stdout=''${stdout%.}
+                stderr=$(cat "$outputs/stderr" && echo .)
+                stderr=''${stderr%.}
+                case $match in
+                exactly)
+                  compared=$stderr
+                  if [[ -n $expected ]]; then
+                    expected+=$'\n'
+                  fi
+                  ;;
+                starting)
+                  compared=''${stderr:0:''${#expected}}
+                  ;;
+                esac
+                if [[ $got != "$status" || -n $stdout || $compared != "$expected" ]]; then
+                  printf '%s: status %s, standard output %q, standard error %q\n' \
+                    "$name" "$got" "$stdout" "$stderr" >&2
+                  failed=1
+                fi
+              }
+              # Checks that the program refuses the file $2, in the case $1.
+              refused() {
+                check "$1" 1 exactly "$2:1:1: error: expected the end of the file" "$2"
+              }
+              check empty 0 exactly "" empty
+              refused letter letter
+              check missing 2 starting "sic-bootstrap: missing: " missing
+              check "no argument" 2 exactly "usage: sic-bootstrap <file>"
+              check "two arguments" 2 exactly "usage: sic-bootstrap <file>" empty other-empty
+              check dash 0 exactly "" -
+              check "leading dash" 0 exactly "" -x
+              refused NUL nul
+              refused "invalid UTF-8" invalid-utf-8
+              refused "byte order mark" byte-order-mark
+              refused newline newline
+              exit "$failed"
+            '';
             flake.command = "nix flake check --quiet";
             lean = {
               command = ''
