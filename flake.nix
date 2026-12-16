@@ -70,16 +70,38 @@
           # Its path in the Nix store changes with its version, and with every other change of its
           # build by nixpkgs.
           leanEnv.LEAN_GITHASH = "${pkgs.lean4}";
-          # Lists the sources of the libraries of theory/, each followed by a NUL character: those
-          # that Git does not ignore, tracked or not, so that the checks read a new module before
-          # Git tracks it.
-          librarySources = "git ls-files -z --cached --others --exclude-standard ${
-            lib.escapeShellArgs [
-              "theory/Sic/*.lean"
-              "theory/SicExample/*.lean"
-              "theory/Scripts/*.lean"
-            ]
-          }";
+          # The command that lists the sources of the libraries and the executables of each Lake
+          # package, by its directory, each followed by a NUL character: those that Git does not
+          # ignore, tracked or not, so that the checks read a new module before Git tracks it.
+          leanSources =
+            lib.mapAttrs
+              (
+                package: patterns:
+                "git ls-files -z --cached --others --exclude-standard ${
+                  lib.escapeShellArgs (map (pattern: "${package}/${pattern}") patterns)
+                }"
+              )
+              {
+                bootstrap = [
+                  "SicFront/*.lean"
+                  "Main.lean"
+                ];
+                theory = [
+                  "Sic/*.lean"
+                  "SicExample/*.lean"
+                  "Scripts/*.lean"
+                ];
+              };
+          # The command that runs the import minimizer of Lake on the modules of the Lake package of
+          # the directory `package`, with the arguments of the check that runs it, after building
+          # the package, since it refuses a package whose builds are out of date.
+          # It reads every module, since the libraries have no root module that imports them all.
+          shakePackage = package: ''
+            lake --dir ${package} build --wfail
+            ${leanSources.${package}} |
+              sed -z 's#^${package}/##; s#\.lean$##; s#/#.#g' |
+              xargs -0 lake --dir ${package} shake "$@"
+          '';
           # The files of the RFCs at the pinned commit, to which the pages of the correspondence
           # link.
           rfcsUrl = "https://github.com/sic-lang/rfcs/blob/${rfcs.rev}";
@@ -182,10 +204,11 @@
               cd theory
               install -D -m 644 ${references} docbuild/docs/references.bib
               {
-                find Sic SicExample -name "*.lean" | LC_ALL=C sort |
+                find Sic SicExample ../bootstrap/SicFront -name "*.lean" |
+                  sed 's|^\.\./bootstrap/||' | LC_ALL=C sort |
                   sed 's|\.lean$||; s|/|.|g; s|^|import |'
                 echo
-                echo "/-! The modules of the metatheory," \
+                echo "/-! The modules of the metatheory and of the front," \
                   "imported so that doc-gen4 documents them all. -/"
               } >docbuild/SicDocs.lean
               lake --dir docbuild build SicDocs:docs
@@ -227,6 +250,24 @@
               cp -r theory/docbuild/.lake/build/doc book/theory
             '';
           };
+          # The bootstrap compiler, built from bootstrap/ and the files of theory/ that Lake reads
+          # for the dependency of bootstrap/ on it.
+          sicBootstrap = pkgs.buildLakePackage (finalAttrs: {
+            pname = "sic-bootstrap";
+            version = "0";
+            src = lib.fileset.toSource {
+              root = ./.;
+              fileset = lib.fileset.unions [
+                ./bootstrap
+                ./theory/lakefile.toml
+                ./theory/lake-manifest.json
+              ];
+            };
+            sourceRoot = "${finalAttrs.src.name}/bootstrap";
+            buildTargets = [ "sic-bootstrap" ];
+            isLibrary = false;
+            meta.mainProgram = "sic-bootstrap";
+          });
         in
         {
           devkit.commandEnv = args: lib.optionalAttrs (lib.elem pkgs.lean4 args.packages) leanEnv;
@@ -238,11 +279,79 @@
             };
             docs = {
               command = docs;
-              description = "Generate the documentation of the metatheory";
+              description = "Generate the documentation of the metatheory and of the front";
             };
           };
 
           devkit.checks = {
+            # The cases of the command line and of the reading of the file into the bytes that the
+            # decision receives, beside the theorem SicFront.accepts_iff on the decision: a reading
+            # that drops or converts bytes would make it accept a file that is not empty.
+            # The check writes the inputs, since the EditorConfig of the repository asks every
+            # committed file for a final newline and valid UTF-8.
+            bootstrap.command = ''
+              program=${lib.getExe sicBootstrap}
+              inputs=$(mktemp -d)
+              outputs=$(mktemp -d)
+              trap 'rm -rf "$inputs" "$outputs"' EXIT
+              cd "$inputs"
+              : >empty
+              : >other-empty
+              : >-
+              : >-x
+              printf a >letter
+              printf '\0' >nul
+              printf '\377' >invalid-utf-8
+              printf '\357\273\277' >byte-order-mark
+              printf '\n' >newline
+              failed=0
+              # Runs the program on the arguments after the fourth, and records the failure of the
+              # case $1 unless the program exits with the status $2, writes nothing to its standard
+              # output, and writes to its standard error the line $4 when $3 is exactly, or text
+              # that starts with $4 when $3 is starting.
+              check() {
+                local name=$1 status=$2 match=$3 expected=$4 got=0 stdout stderr compared
+                shift 4
+                "$program" "$@" >"$outputs/stdout" 2>"$outputs/stderr" || got=$?
+                # The streams keep their final newlines, which a command substitution removes.
+                stdout=$(cat "$outputs/stdout" && echo .)
+                stdout=''${stdout%.}
+                stderr=$(cat "$outputs/stderr" && echo .)
+                stderr=''${stderr%.}
+                case $match in
+                exactly)
+                  compared=$stderr
+                  if [[ -n $expected ]]; then
+                    expected+=$'\n'
+                  fi
+                  ;;
+                starting)
+                  compared=''${stderr:0:''${#expected}}
+                  ;;
+                esac
+                if [[ $got != "$status" || -n $stdout || $compared != "$expected" ]]; then
+                  printf '%s: status %s, standard output %q, standard error %q\n' \
+                    "$name" "$got" "$stdout" "$stderr" >&2
+                  failed=1
+                fi
+              }
+              # Checks that the program refuses the file $2, in the case $1.
+              refused() {
+                check "$1" 1 exactly "$2:1:1: error: expected the end of the file" "$2"
+              }
+              check empty 0 exactly "" empty
+              refused letter letter
+              check missing 2 starting "sic-bootstrap: missing: " missing
+              check "no argument" 2 exactly "usage: sic-bootstrap <file>"
+              check "two arguments" 2 exactly "usage: sic-bootstrap <file>" empty other-empty
+              check dash 0 exactly "" -
+              check "leading dash" 0 exactly "" -x
+              refused NUL nul
+              refused "invalid UTF-8" invalid-utf-8
+              refused "byte order mark" byte-order-mark
+              refused newline newline
+              exit "$failed"
+            '';
             flake.command = "nix flake check --quiet";
             lean = {
               command = ''
@@ -250,8 +359,16 @@
                 lake --dir theory env lean --run theory/Replay.lean theory/Sic theory/SicExample
                 lake --dir theory env lean --run theory/CheckAxioms.lean \
                   theory/Sic theory/SicExample
+                lake --dir bootstrap build --wfail
+                lake --dir bootstrap env lean --run theory/Replay.lean bootstrap/SicFront
+                lake --dir bootstrap env lean --run theory/CheckAxioms.lean bootstrap/SicFront
               '';
-              packages = [ pkgs.lean4 ];
+              # The executable of bootstrap/ is compiled to C, and the Lean of nixpkgs has no C
+              # compiler of its own.
+              packages = [
+                pkgs.lean4
+                pkgs.stdenv.cc
+              ];
             };
             correspondence = {
               command = ''
@@ -281,7 +398,7 @@
             # added it.
             import-order = {
               command = ''
-                ${librarySources} |
+                { ${leanSources.theory} && ${leanSources.bootstrap}; } |
                   xargs -0 awk -f ${pkgs.writeText "import-order.awk" ''
                     function fail() {
                       if (!(FILENAME in failed)) {
@@ -319,18 +436,18 @@
             };
             # The import minimizer of Lake takes the arguments of the check, so that
             # `nix run '.#check-shake' -- --fix` applies its fixes.
-            # It reads every module, since the libraries have no root module that imports them all.
             shake = {
-              command = ''
-                lake --dir theory build --wfail
-                ${librarySources} |
-                  sed -z 's#^theory/##; s#\.lean$##; s#/#.#g' |
-                  xargs -0 lake --dir theory shake "$@"
-              '';
+              command = lib.concatMapStrings shakePackage [
+                "theory"
+                "bootstrap"
+              ];
+              # The executable of bootstrap/ is compiled to C, and the Lean of nixpkgs has no C
+              # compiler of its own.
               packages = [
                 pkgs.findutils
                 pkgs.gnused
                 pkgs.lean4
+                pkgs.stdenv.cc
               ];
             };
             # The files Git does not ignore, since Taplo reads no .gitignore, while Lake fetches
@@ -403,16 +520,21 @@
             # Lake run in the shell, and the language server of Lean that the editors start from
             # it, trace the same Lean as the commands.
             env = leanEnv;
-            # The Lean extension of VS Code requires the version of Lean in lean-toolchain, which
-            # Git ignores: written from the Lean of the shell, it always matches flake.lock.
+            # The Lean extension of VS Code requires the version of Lean in the lean-toolchain of
+            # each Lake package, which Git ignores: written from the Lean of the shell, it always
+            # matches flake.lock.
             shellHook = ''
-              echo "leanprover/lean4:v${pkgs.lean4.version}" \
-                >"$(${lib.getExe pkgs.git} rev-parse --show-toplevel)/theory/lean-toolchain"
+              root=$(${lib.getExe pkgs.git} rev-parse --show-toplevel)
+              for package in bootstrap theory; do
+                echo "leanprover/lean4:v${pkgs.lean4.version}" >"$root/$package/lean-toolchain"
+              done
             '';
           };
 
           # The flake check builds, and so lints, every command, even those that no check runs.
           checks = lib.mapAttrs (_: command: command.command.run) config.devkit.commands;
+
+          packages.sic-bootstrap = sicBootstrap;
         };
     };
 }

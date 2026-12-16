@@ -3,18 +3,19 @@ import Lean.Util.Path
 import Scripts.Library
 
 /-!
-Fails if a declaration of the formalization depends on an axiom other than those of the type theory
-of Lean that the proofs need, so that what is proved holds without hidden hypotheses: no `sorry`, no
-trust in the compiler, as `native_decide` asks, and no `Classical.choice`, so that the proofs stay
-constructive, as the metatheory of a type system, whose proofs compute, should be.
+Fails if a declaration of the formalization or of the front depends on an axiom other than those of
+the type theory of Lean that the proofs need, so that what is proved holds without hidden
+hypotheses: no `sorry`, no trust in the compiler, as `native_decide` asks, and no
+`Classical.choice`, so that the proofs stay constructive, as the metatheory of a type system and the
+decisions of a front, whose proofs compute, should be.
 
-Run with the directories of the libraries, `Sic/` and `SicExample/`, whose modules it imports, as
-Lake builds them.
+Run with the directories of the libraries, `Sic/` and `SicExample/` of `theory/` and `SicFront/` of
+`bootstrap/`, whose modules it imports, as Lake builds them.
 -/
 
 open Lean Scripts
 
-/-- The axioms that the formalization may use. -/
+/-- The axioms that the formalization and the front may use. -/
 def allowedAxioms : List Name := [``propext, ``Quot.sound]
 
 /-- The declarations among `names` through which they reach an axiom outside `allowedAxioms`, by
