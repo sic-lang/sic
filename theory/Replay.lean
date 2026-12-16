@@ -8,8 +8,8 @@ imports, and fails if the kernel rejects one, so that no declaration that a meta
 environment without the kernel checking it passes for checked.
 It replays only the modules that have a source, among the builds that Lake keeps.
 
-Run with the directories of the libraries, `Sic/` and `SicExample/`, whose modules it reads as Lake
-builds them.
+Run with the directories of the libraries, `Sic/` and `SicExample/` of `theory/` and `SicFront/` of
+`bootstrap/`, whose modules it reads as Lake builds them.
 -/
 
 open Lean Scripts

@@ -70,16 +70,38 @@
           # Its path in the Nix store changes with its version, and with every other change of its
           # build by nixpkgs.
           leanEnv.LEAN_GITHASH = "${pkgs.lean4}";
-          # Lists the sources of the libraries of theory/, each followed by a NUL character: those
-          # that Git does not ignore, tracked or not, so that the checks read a new module before
-          # Git tracks it.
-          librarySources = "git ls-files -z --cached --others --exclude-standard ${
-            lib.escapeShellArgs [
-              "theory/Sic/*.lean"
-              "theory/SicExample/*.lean"
-              "theory/Scripts/*.lean"
-            ]
-          }";
+          # The command that lists the sources of the libraries and the executables of each Lake
+          # package, by its directory, each followed by a NUL character: those that Git does not
+          # ignore, tracked or not, so that the checks read a new module before Git tracks it.
+          leanSources =
+            lib.mapAttrs
+              (
+                package: patterns:
+                "git ls-files -z --cached --others --exclude-standard ${
+                  lib.escapeShellArgs (map (pattern: "${package}/${pattern}") patterns)
+                }"
+              )
+              {
+                bootstrap = [
+                  "SicFront/*.lean"
+                  "Main.lean"
+                ];
+                theory = [
+                  "Sic/*.lean"
+                  "SicExample/*.lean"
+                  "Scripts/*.lean"
+                ];
+              };
+          # The command that runs the import minimizer of Lake on the modules of the Lake package of
+          # the directory `package`, with the arguments of the check that runs it, after building
+          # the package, since it refuses a package whose builds are out of date.
+          # It reads every module, since the libraries have no root module that imports them all.
+          shakePackage = package: ''
+            lake --dir ${package} build --wfail
+            ${leanSources.${package}} |
+              sed -z 's#^${package}/##; s#\.lean$##; s#/#.#g' |
+              xargs -0 lake --dir ${package} shake "$@"
+          '';
           # The files of the RFCs at the pinned commit, to which the pages of the correspondence
           # link.
           rfcsUrl = "https://github.com/sic-lang/rfcs/blob/${rfcs.rev}";
@@ -336,8 +358,16 @@
                 lake --dir theory env lean --run theory/Replay.lean theory/Sic theory/SicExample
                 lake --dir theory env lean --run theory/CheckAxioms.lean \
                   theory/Sic theory/SicExample
+                lake --dir bootstrap build --wfail
+                lake --dir bootstrap env lean --run theory/Replay.lean bootstrap/SicFront
+                lake --dir bootstrap env lean --run theory/CheckAxioms.lean bootstrap/SicFront
               '';
-              packages = [ pkgs.lean4 ];
+              # The executable of bootstrap/ is compiled to C, and the Lean of nixpkgs has no C
+              # compiler of its own.
+              packages = [
+                pkgs.lean4
+                pkgs.stdenv.cc
+              ];
             };
             correspondence = {
               command = ''
@@ -367,7 +397,7 @@
             # added it.
             import-order = {
               command = ''
-                ${librarySources} |
+                { ${leanSources.theory} && ${leanSources.bootstrap}; } |
                   xargs -0 awk -f ${pkgs.writeText "import-order.awk" ''
                     function fail() {
                       if (!(FILENAME in failed)) {
@@ -405,18 +435,18 @@
             };
             # The import minimizer of Lake takes the arguments of the check, so that
             # `nix run '.#check-shake' -- --fix` applies its fixes.
-            # It reads every module, since the libraries have no root module that imports them all.
             shake = {
-              command = ''
-                lake --dir theory build --wfail
-                ${librarySources} |
-                  sed -z 's#^theory/##; s#\.lean$##; s#/#.#g' |
-                  xargs -0 lake --dir theory shake "$@"
-              '';
+              command = lib.concatMapStrings shakePackage [
+                "theory"
+                "bootstrap"
+              ];
+              # The executable of bootstrap/ is compiled to C, and the Lean of nixpkgs has no C
+              # compiler of its own.
               packages = [
                 pkgs.findutils
                 pkgs.gnused
                 pkgs.lean4
+                pkgs.stdenv.cc
               ];
             };
             # The files Git does not ignore, since Taplo reads no .gitignore, while Lake fetches

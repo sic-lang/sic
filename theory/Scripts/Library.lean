@@ -4,8 +4,8 @@ public import Lean.Environment
 import Lean.DocString
 
 /-!
-The libraries of the package, which the scripts of `theory/` take as the directories of their
-sources.
+The libraries of the Lake packages of the repository, which the scripts of `theory/` take as the
+directories of their sources.
 -/
 
 public section
