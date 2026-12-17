@@ -262,11 +262,11 @@ theorem TypeDeclaration.liftingMotive_inst {decl : TypeDeclaration} {S : List Na
     (hS : S.Nodup) {v : Lifting.Variables} {qs : List Quality} {ls : List (Level k)}
     {ms : List (Lifting.Result k)} {ps : List Grade}
     (hI : decl.AsMany qs ls ps) (hm : ms.length = S.length)
-    (hl' : (ls ++ ms.map (·.level)).length = decl.levels + S.length)
     (j : Nat) (h₁ : j < S.length) (h₂ : j < ms.length) :
     (decl.liftingMotive S (hI.lifting v hm).inst S[j]).substLevels
-        ((ls ++ ms.map (·.level)).getFin hl') = ms[j] := by
-  have hlv := Lifting.motiveLevel_subst hS hI.levels (by rw [List.length_map, hm]) hl' j h₁
+        ((ls ++ ms.map (·.level)).getFin (hI.length_lifted hm)) = ms[j] := by
+  have hlv := Lifting.motiveLevel_subst hS hI.levels (by rw [List.length_map, hm])
+    (hI.length_lifted hm) j h₁
     (by rw [List.length_map]; exact h₂)
   have hf := Lifting.motiveGrade_inst hS hI.toAsMany v hm 0 j h₁
   have ho := Lifting.motiveGrade_inst hS hI.toAsMany v hm 1 j h₁

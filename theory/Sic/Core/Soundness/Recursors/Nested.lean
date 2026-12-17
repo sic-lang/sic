@@ -384,13 +384,11 @@ theorem Term.Lifts.inst_lifted (hd : sig.Distinct) {decl : TypeDeclaration} {D :
   obtain ⟨rfl, rfl, hsg⟩ := InstanceArgs.Lifts.unique hd has has'
   cases hsg
   have hqpL := hI.toAsMany.lifting v has.length_eq
-  have hl' : (ls ++ ms.map (·.level)).length = decl.levels + S.length := by
-    rw [List.length_append, hI.levels, List.length_map, has.length_eq]
   obtain ⟨hΔ, -⟩ := has.instantiates hρ S
-    (fun i => (decl.liftingMotive S hqpL.inst i).substLevels ((ls ++ ms.map (·.level)).getFin hl'))
+    (fun i => (decl.liftingMotive S hqpL.inst i).substLevels
+      ((ls ++ ms.map (·.level)).getFin (hI.length_lifted has.length_eq)))
     (fun _ _ => Iff.rfl)
-    (fun j h₁ h₂ =>
-      TypeDeclaration.liftingMotive_inst has.nodup hI has.length_eq hl' j h₁ h₂)
+    (fun j h₁ h₂ => TypeDeclaration.liftingMotive_inst has.nodup hI has.length_eq j h₁ h₂)
   exact ⟨hΔ, rfl⟩
 
 theorem FieldRel.validType {n : Nat} {s : Quality} {A v : Term 0 []} {F : TermRel}
@@ -553,18 +551,16 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
   obtain rfl := TypeDeclaration.lifting_body he
   have hDn : D ∈ decl.names := h.2.2 ▸ TypeDeclaration.codata_name_mem_names h.2.1
   obtain ⟨rfl, rfl⟩ := hL.inst_lifted hd h hρ₁ hI has₁
+  have hI₂ : decl.AsMany qs ls₂ ps := ⟨hI.toAsMany, hl₂⟩
   have hqpL := hI.toAsMany.lifting v has₁.length_eq
   have hqpL₂ := hI.toAsMany.lifting v has₂.length_eq
-  have hl' : (ls ++ ms₁.map (·.level)).length = decl.levels + S.length := by
-    rw [List.length_append, hI.levels, List.length_map, has₁.length_eq]
-  have hl₂' : (ls₂ ++ ms₂.map (·.level)).length = decl.levels + S.length := by
-    rw [List.length_append, hl₂, List.length_map, has₂.length_eq]
+  have hIL := hI.lifted D nms body v has₁.length_eq
+  have hIL₂ := hI₂.lifted D nms body v has₂.length_eq
   obtain ⟨hΔ₂, -⟩ := has₂.instantiates hρ₂ S
     (fun i => (decl.liftingMotive S hqpL₂.inst i).substLevels
-      ((ls₂ ++ ms₂.map (·.level)).getFin hl₂'))
+      ((ls₂ ++ ms₂.map (·.level)).getFin (hI₂.length_lifted has₂.length_eq)))
     (fun _ _ => Iff.rfl)
-    (fun j h₁ h₂ => TypeDeclaration.liftingMotive_inst has₂.nodup ⟨hI.toAsMany, hl₂⟩
-      has₂.length_eq hl₂' j h₁ h₂)
+    (fun j h₁ h₂ => TypeDeclaration.liftingMotive_inst has₂.nodup hI₂ has₂.length_eq j h₁ h₂)
   subst hΔ₂
   let declL := decl.lifting D S nms body
   let TL : CodataType declL.sorts declL.grades declL.levels declL.scope := decl.liftingType D S body
@@ -585,7 +581,7 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
       hord.plain h.1 hDn hLm T' hT' hn' _ (by rw [hI.toAsMany.lifted_inst hqpL]; exact hadm)
         (type_plain_at ms₁ hqpL T' hT' hn')
   let L := hI.levelSubst
-  let L' := (ls ++ ms₁.map (·.level)).getFin hl'
+  let L' := (ls ++ ms₁.map (·.level)).getFin (hI.length_lifted has₁.length_eq)
   let θ' : Subst 0 [] (.var :: decl.scope.lifted S) :=
     (InstanceArgs.snoc (e := .var) as' t₁).toSubst
   generalize he₁ : Term.corec v.recursion (Lifting.name D S) (qs ++ [v.quality])
@@ -611,7 +607,7 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
     obtain ⟨_, _, _, ps₂, _, _, _, _, hpos₂, g₂, hg₂⟩ := hgs₂ i d' hi
     obtain ⟨-, rfl⟩ := hpos.params_unique (hd.destructors_nodup h) hpos₂
     obtain ⟨mr, hps, hΘeq, hBL⟩ := TypeDeclaration.Lifts.observation (v := v) hd h hLf
-      (ρ := ρ₁) hρ₁ hI hl' has₁ t₁ hpos hpos' o₁'
+      (ρ := ρ₁) hρ₁ hI has₁ t₁ hpos hpos' o₁'
     subst hps
     have ht₁ : t₁.rename ρ₁.ren = t₁ := Term.rename_id_of hid₁ t₁
     rw (transparency := .default) [ht₁] at hΘeq hBL
@@ -657,13 +653,14 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
     let I₂' : Instance (decl.sorts + 1) (decl.liftingGrades S) := hqpL₂.inst
     obtain ⟨_, _, _, _, _, _, _, _, ⟨hpos₂'⟩⟩ := Destructors.exists_pos (TL.body I₂') hpos'.mem
     obtain ⟨mr₂, hps₂, -, -⟩ := TypeDeclaration.Lifts.observation (v := v) hd h hLf (ρ := ρ₂) hρ₂
-      ⟨hI.toAsMany, hl₂⟩ hl₂' has₂ t₂ hpos hpos₂' o₂
+      hI₂ has₂ t₂ hpos hpos₂' o₂
     subst hps₂
     obtain ⟨us₂, hus₂⟩ := Args.exists_terms_of_length ps₁
       (ps₁.map (Parameter.scale (v.recursion * mr₂.factor))) (List.length_map ..).symm us
     have hplainL₂ : (TL.body I₂').Plain declL.names :=
       hLf.plain I₂' (type_plain_at ms₂ hqpL₂) fun T' hT' hn' =>
-        hord.plain h.1 hDn hLm T' hT' hn' _ (by rw [hI.toAsMany.lifted_inst hqpL₂]; exact hadm)
+        hord.plain h.1 hDn hLm T' hT' hn' _
+          (by rw [hI.toAsMany.lifted_inst hqpL₂]; exact hadm)
           (type_plain_at ms₂ hqpL₂ T' hT' hn')
     have hq₁ : hpos'.sort.quality = v.quality := (hLf.pos_quality I' hpos').trans
       (congrArg Lifting.Variables.quality (hI.toAsMany.liftingVariables_inst v has₁.length_eq))
@@ -676,7 +673,7 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
         Computesι sig ι (g₁.subst ts.toSubst) w := fun w => by
       subst he₁
       rw [Term.observation_subst_args, ← hts]
-      exact Computesι.red_iff hd (Red.beta_stateless hTL ⟨hqpL, hl'⟩ hiL hpos' hplainL
+      exact Computesι.red_iff hd (Red.beta_stateless hTL hIL hiL hpos' hplainL
         (hpos'.resultSort (hd.destructors_nodup hTL)) hq hg₁ ts
         (by rw [hts]; exact ⟨_, Term.instantiateTerms_terms _ ts'⟩))
     have corec₂_steps : s' = .prop ∨ ∀ w, Computesι sig ι ((o₂' d' _).subst us'.toSubst) w ↔
@@ -685,7 +682,7 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
         us'.toSubst w).trans (by
         subst he₂
         rw [Term.observation_subst_args, ← hus]
-        exact Computesι.red_iff hd (Red.beta_stateless hTL ⟨hqpL₂, hl₂'⟩ hiL hpos₂' hplainL₂
+        exact Computesι.red_iff hd (Red.beta_stateless hTL hIL₂ hiL hpos₂' hplainL₂
           (hpos₂'.resultSort (hd.destructors_nodup hTL)) hq₂ hg₂ us
           (by rw [← hus₂]; exact ⟨_, Term.instantiateTerms_terms _ us₂⟩)))
     exact (hF'.congr_computes (corec₂_steps.elim (fun h => .inl (hle h)) fun h₂ =>
@@ -709,7 +706,7 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
   have hc₂ : e₂.CorecObservations (Lifting.name D S) o₂ :=
     ⟨_, _, _, _, _, _, _, _, _, he₂.symm, by subst he₂; rfl⟩
   refine HasEq.validEqTerm_whnf hd hIA hR hw₁ hw₂ ?_
-  obtain ⟨E, hEd, hEA, hcases⟩ := HasEq.instCodata_inv hd hTL ⟨hqpL, hl'⟩ hR
+  obtain ⟨E, hEd, hEA, hcases⟩ := HasEq.instCodata_inv hd hTL hIL hR
   have hEp := hEd.isPer
   have hP {α : Type} (a₀ : α) : Family.Respects E (fun N b a =>
       N = TL.name ∧ E N (.inst (Lifting.name D S) (qs ++ [v.quality]) (ls ++ ms₁.map (·.level))
@@ -724,13 +721,15 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
       ⟨hTL.2.2.symm, hEA, rfl⟩
     subst hN ha
     refine ⟨TL, hTLmem, rfl, o₁', o₂, hc₁, hc₂, (hb _ ?_ TL hTLmem _ b hAb o₁' o₂).1
-      (hC (hrs _) (hS' _ ?_ TL hTLmem _ hl' _ (hTL.2.2 ▸ hEA)) (.inr fun _ _ _ _ => .rfl))⟩ <;>
+      (hC (hrs _) (hS' _ ?_ TL hTLmem _ (hI.length_lifted has₁.length_eq) _ (hTL.2.2 ▸ hEA))
+        (.inr fun _ _ _ _ => .rfl))⟩ <;>
     exact hY Family.gfp_respects (hP (e₁, e₂))
   · refine (hRb _ _).2 (Family.gfp_coind hEp hm (hP ()) (fun N b _ a ⟨hN, hAb, ha⟩ => ?_) hEA
       ⟨hTL.2.2.symm, hEA, rfl⟩)
     subst hN ha
     refine ⟨TL, hTLmem, rfl, o₁', (hb _ ?_ TL hTLmem _ b hAb o₁' o₁').1
-      (hC (hrs _) (hS' _ ?_ TL hTLmem _ hl' _ (hTL.2.2 ▸ hEA)) (.inl rfl))⟩ <;>
+      (hC (hrs _) (hS' _ ?_ TL hTLmem _ (hI.length_lifted has₁.length_eq) _ (hTL.2.2 ▸ hEA))
+        (.inl rfl))⟩ <;>
     exact hY Family.gfp_respects (hP ())
 
 theorem Destructors.Pos.nest_substLevels {α : Type} {k k' : Nat} (L : Fin k → Level k') {d : Name}

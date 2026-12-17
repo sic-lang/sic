@@ -355,13 +355,11 @@ theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
   have hDn : D ∈ decl.names := h.2.2 ▸ TypeDeclaration.codata_name_mem_names h.2.1
   obtain ⟨rfl, rfl⟩ := hL.inst_lifted hd h hρ₁ hI has₁
   have hqpL := hI.toAsMany.lifting v has₁.length_eq
-  have hl' : (ls ++ ms₁.map (·.level)).length = decl.levels + S.length := by
-    rw [List.length_append, hI.levels, List.length_map, has₁.length_eq]
   let declL := decl.lifting D S nms body
   let TL : CodataType declL.sorts declL.grades declL.levels declL.scope := decl.liftingType D S body
   have hTL : sig.HasCodataType (Lifting.name D S) declL TL := Signature.hasCodataType_lifting hLm
   have hIL : declL.AsMany (qs ++ [v.quality]) (ls ++ ms₁.map (·.level)) (v.grades ps ms₁) :=
-    ⟨hqpL, hl'⟩
+    hI.lifted D nms body v has₁.length_eq
   have hTLmem : TL ∈ declL.codataTypes := hTL.2.1
   have hLf := hord.lifts h.1 hDn hLm
   let I' : Instance (decl.sorts + 1) (decl.liftingGrades S) := hqpL.inst
@@ -372,7 +370,8 @@ theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     exact hrec
   have hplainL : (TL.body I').Plain declL.names :=
     hLf.plain I' type_plain fun T' hT' hn' =>
-      hord.plain h.1 hDn hLm T' hT' hn' _ (by rw [hI.toAsMany.lifted_inst hqpL]; exact hadm)
+      hord.plain h.1 hDn hLm T' hT' hn' _
+        (by rw [hI.toAsMany.lifted_inst hqpL]; exact hadm)
         (type_plain T' hT' hn')
   have hrs : ∀ {α : Type} (f : Name → α) (i : Nat),
       ((TL.body I').nestAt declL.names i).map f = .plain := fun f i => by
@@ -390,7 +389,7 @@ theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
   let H₂ : Heap := H₁ ++ [.corec m E Ps [] [] []]
   have hwH : H₂[H₁.length]? = some (.corec m E Ps [] [] []) := by simp [H₂]
   refine ⟨H₁.length, H₂, [], .corec .nil, List.prefix_append _ _, ?_⟩
-  let L' := (ls ++ ms₁.map (·.level)).getFin hl'
+  let L' := (ls ++ ms₁.map (·.level)).getFin (hI.length_lifted has₁.length_eq)
   let θ' : Subst 0 [] (.var :: decl.scope.lifted S) := (InstanceArgs.snoc (e := .var) as' t).toSubst
   generalize he : Term.corec v.recursion (Lifting.name D S) (qs ++ [v.quality])
     (ls ++ ms₁.map (·.level)) (v.grades ps ms₁) (.snoc (e := .var) as' t) .nil
@@ -442,7 +441,8 @@ theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     cases he₁
     cases he₂
     have hPos := DesRel.positions hd L' (TL.body I') (hrs _)
-      (hSE _ Family.gfp_respects TL hTLmem _ hl' _ (hTL.2.2 ▸ hEE)) hSo
+      (hSE _ Family.gfp_respects TL hTLmem _ (hI.length_lifted has₁.length_eq) _
+        (hTL.2.2 ▸ hEE)) hSo
     let A₀ : Term 0 [] := .inst (Lifting.name D S) (qs ++ [v.quality]) (ls ++ ms₁.map (·.level))
       (v.grades ps ms₁) (.snoc (e := .var) as' t)
     let X : RunBlockFamily := fun N A' x =>
@@ -458,13 +458,13 @@ theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     subst hx₁ hx₂
     refine ⟨TL, hTLmem, hTL.2.2, o', he₀ ▸ hc', (hrespr X hXr TL hTLmem _ _ hAA' _ _ _).1
       (RunDesRel.of_positions hd L' (TL.body I') (hrs _)
-        (hSr X hXr TL hTLmem _ hl' _ (hTL.2.2 ▸ hEA)) hPos ?_)⟩
+        (hSr X hXr TL hTLmem _ (hI.length_lifted has₁.length_eq) _ (hTL.2.2 ▸ hEA)) hPos ?_)⟩
     intro d' p' q' ς' ps₁' Ξ' Θ' B' ψ' hpos' i' SΘ' RΘ' hp'u hi' hΘ' hRΘ' H' hH' ts' bs hts'
       hfield ϖ'
     have hidx := hpos'.getElem?_index
     obtain ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, hpos, g₁, hg₁⟩ := hgs₁ _ d' hidx
     obtain ⟨mr, hps, hΘeq, hBL⟩ := TypeDeclaration.Lifts.observation (v := v) hd h hLf
-      (ρ := ρ₁) hρ₁ hI hl' has₁ t hpos hpos' o'
+      (ρ := ρ₁) hρ₁ hI has₁ t hpos hpos' o'
     subst hps
     have ht₁ : t.rename ρ₁.ren = t := Term.rename_id_of hid₁ t
     rw (transparency := .default) [ht₁] at hΘeq hBL
@@ -508,7 +508,7 @@ theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     have hL'' := hBL.subst (Lifting.Substitutes.closedArgs ρ₁ ts)
     rw [Term.rename_id_of (Ren.liftN_id_of _ hid₁), Term.subst_append,
       Term.subst_toSubst_cast _ _ ts ts' hts, Term.subst_append] at hL''
-    have hshape := TypeDeclaration.Lifts.shape_result hd h hLf (ρ := ρ₁) hI hl' has₁
+    have hshape := TypeDeclaration.Lifts.shape_result hd h hLf (ρ := ρ₁) hI has₁
       t hms' hpos hpos' ts (fun hA _ hν hbA =>
         (hA.shape_eq hd hord (md := .oneOne) (ax := Grade.run) hν hbA).imp fun _ h => h.1) hb
     rw [Term.subst_append] at hshape

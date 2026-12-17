@@ -621,7 +621,7 @@ theorem TypeDeclaration.Lifts.shape_result {decl : TypeDeclaration} {D : Name}
     {ρ : Lifting 0 [] []} {qs : List Quality} {ls : List (Level 0)}
     {ms : List (Lifting.Result 0)} {ps : List Grade}
     (hI : decl.AsMany qs ls ps)
-    (hl' : (ls ++ ms.map (·.level)).length = decl.levels + S.length) {nsA : List (Nest Name)}
+    {nsA : List (Nest Name)}
     {as : InstanceArgs 0 [] decl.scope} {as' : InstanceArgs 0 [] (decl.scope.lifted S)}
     (has : InstanceArgs.Lifts sig v ρ nsA as S ms as') (t : Term 0 []) {ms' : List Shape.Motive}
     (hms : as.shapes v lookup block Nesting.plain nsA = some (S.zip ms')) {d : Name}
@@ -652,9 +652,9 @@ theorem TypeDeclaration.Lifts.shape_result {decl : TypeDeclaration} {D : Name}
       u.shape v lookup block (Nesting.liftN n Nesting.plain) .plain = none := fun u =>
     Term.shape_eq_none_of_avoids fun x hx => (hx (Nesting.liftN_plain _ h₀ _ x)).elim
   obtain ⟨_, _, ρ₁, _, A₀, _, hL₁, hIs, -, hnest, ⟨β, hA₀, hN⟩, -, hA, -⟩ :=
-    hL.result hsig hT hρ hI hl' has t hd hd' (fun _ _ => .sort ⟨.prop, .zero⟩)
+    hL.result hsig hT hρ hI has t hd hd' (fun _ _ => .sort ⟨.prop, .zero⟩)
   obtain ⟨_, _, _, hLo⟩ :=
-    hL.observation hsig hT hρ hI hl' has t hd hd' (fun _ _ => .sort ⟨.prop, .zero⟩)
+    hL.observation hsig hT hρ hI has t hd hd' (fun _ _ => .sort ⟨.prop, .zero⟩)
   have hid : ∀ {a} (x : Var [] a), ρ.ren x = x := fun x => nomatch x
   rw [Term.rename_id_of (Ren.liftN_id_of _ hid)] at hLo
   rw [hLo.shape_subst (Lifting.liftN_motive_eq_none hρ _) ts.toSubst

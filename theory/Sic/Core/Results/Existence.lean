@@ -377,13 +377,11 @@ theorem TypeDeclaration.Lifts.hasResult (hsig : sig.Distinct)
   obtain ⟨T, hT, hn', hb⟩ := id hLd
   have hTs : sig.HasCodataType D decl T := ⟨hdecl, hT, hn'⟩
   have hqp' := hI.lifting v has.length_eq
-  have hl' : (ls ++ ms.map (·.level)).length = decl.levels + S.length := by
-    rw [List.length_append, hI.levels, List.length_map, has.length_eq]
   obtain ⟨hΔ, -⟩ := has.instantiates hρ S
-    (fun i => (decl.liftingMotive S hqp'.inst
-      i).substLevels ((ls ++ ms.map (·.level)).getFin hl'))
+    (fun i => (decl.liftingMotive S hqp'.inst i).substLevels
+      ((ls ++ ms.map (·.level)).getFin (hI.length_lifted has.length_eq)))
     (fun _ _ => Iff.rfl)
-    (fun j h₁ h₂ => TypeDeclaration.liftingMotive_inst has.nodup hI has.length_eq hl' j h₁ h₂)
+    (fun j h₁ h₂ => TypeDeclaration.liftingMotive_inst has.nodup hI has.length_eq j h₁ h₂)
   subst hΔ
   have destructor_branches : ∀ i, i < ns.length →
       ∃ b : (Σ n m a, Term k (((Γ.extend n).extend m).extend a)), ∀ d, ns[i]? = some d →
@@ -407,7 +405,7 @@ theorem TypeDeclaration.Lifts.hasResult (hsig : sig.Distinct)
       (T.body hI.inst)
       ((Destructors.Lifts.sublist (hb hqp'.inst)).subset hmem)
     obtain ⟨_, -, ρ₁, e₀, A₀, A₀', hL₁, hIs, -, hnest, -, -, hA, -⟩ :=
-      hLd.result hsig hTs hρ hI hl' has t hpos hd'
+      hLd.result hsig hTs hρ hI has t hpos hd'
         (fun _ _ => .sort ⟨.prop, .zero⟩)
     have hres := hL₁.hasResult_instantiate hsub hM rfl (hIs.liftN ps₁.length)
       ((ho.snocTerm t).liftN ps₁.length hρ)
