@@ -503,16 +503,17 @@ namespace TypeDeclaration.AsMany
 variable {decl : TypeDeclaration} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
   {Γ : Scope}
 
-/-- `Γ, z : T_j`: the context `ctx` extended by the parameters that vary of the declaration at the
-instance and by the term `z` of the type `D` of the block, the context of its motive. -/
+/-- `Γ, Θ_{Δ'_nu}, z : T_j`: the context `ctx` extended by the parameters `Θ_{Δ'_nu}` that vary of
+the declaration at the instance and by the term `z` of the type `D` of the block, the context of its
+motive. -/
 abbrev motiveContext (hI : decl.AsMany qs ls ps) (ctx : Context k Γ)
     (as : InstanceArgs k Γ decl.scope) (D : Name) :
     Context k ((Γ.extend decl.varyingParams.length).extend 1) :=
   (ctx.append (hI.varyingTelescope as)).var (hI.typeAt D as)
 
-/-- `Γ, Θ'_ji, Θ^↑_ji`: the context `ctx` extended by the parameters that vary of the declaration
-at the instance, by the fields of the constructor `con` at the instance and by its recursive results
-`R`, the context of its branch. -/
+/-- `Γ, Θ_{Δ'_nu}, Θ'_ji, Θ^↑_ji`: the context `ctx` extended by the parameters `Θ_{Δ'_nu}` that
+vary of the declaration at the instance, by the fields `Θ'_ji` of the constructor `con` at the
+instance and by its recursive results `R`, the context of its branch. -/
 abbrev branchContext (hI : decl.AsMany qs ls ps) (ctx : Context k Γ)
     (as : InstanceArgs k Γ decl.scope)
     (con : Constructor decl.sorts decl.grades decl.levels decl.scope)
@@ -523,7 +524,7 @@ abbrev branchContext (hI : decl.AsMany qs ls ps) (ctx : Context k Γ)
   ((ctx.append (hI.varyingTelescope as)).append
     (con.fieldsAt hI.inst hI.levelSubst (as.boundVarying decl.varying))).append R
 
-/-- `C_j[T_j.c_ji(x̄_ji) / z]`: the motive `C` at the constructor of the case `c` applied to the
+/-- `C_j[T_j.c_ji(ȳ_ji) / z]`: the motive `C` at the constructor of the case `c` applied to the
 variables of its fields, the type of its branch. -/
 abbrev branchType (hI : decl.AsMany qs ls ps)
     (C : Term k ((Γ.extend decl.varyingParams.length).extend 1))
