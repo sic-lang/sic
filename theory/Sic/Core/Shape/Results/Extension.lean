@@ -121,7 +121,7 @@ theorem InstanceArgs.shapes_of_extends {lookup₁ lookup₂ : Shape.Lookup}
       simp only at h
       split at h
       · next hp =>
-        rw [Nest.eq_plain_of_isPlain hp, Term.shape_eq_none_of_avoids
+        rw [Nest.isPlain_iff.1 hp, Term.shape_eq_none_of_avoids
           fun x hx => absurd (hν' _ x) hx]
         simp [Nest.isPlain]
       · exact nomatch h

@@ -143,8 +143,8 @@ theorem Term.Lifts.nest_eq_plain {sig : Signature} {v : Lifting.Variables} {name
       refine absurd ?_ hne
       rw [List.all_cons, Bool.and_eq_true]
       exact ⟨congrArg Nest.isPlain (he (Nesting.liftN_plain 0 hν')),
-        InstanceArgs.Lifts.nest_eq_plain hF S has rfl hν (Nest.ofArgs_eq_plain hA₁)
-          (Nest.ofArgs_eq_plain hA₂) hν'⟩
+        InstanceArgs.Lifts.nest_eq_plain hF S has rfl hν (Nest.all_isPlain_of_ofArgs hA₁)
+          (Nest.all_isPlain_of_ofArgs hA₂) hν'⟩
 
 theorem InstanceArgs.Lifts.nest_eq_plain {sig : Signature} {v : Lifting.Variables}
     {names : List Name} {F : Name} (hF : F ∈ names) (S : List Nat) :

@@ -54,7 +54,7 @@ theorem InstanceArgs.positionsIn_plain {Γ : Scope} (Ss : States k Γ) :
   | _, ν :: νs, .snoc as B, h => by
     rw [List.all_cons, Bool.and_eq_true] at h
     simp only [InstanceArgs.positionsIn]
-    rw [Nest.eq_plain_of_isPlain h.1, Term.positionsIn_plain,
+    rw [Nest.isPlain_iff.1 h.1, Term.positionsIn_plain,
       InstanceArgs.positionsIn_plain Ss νs as h.2]
 
 /-- An instance read at the nesting of its arguments has the types of their positions. -/

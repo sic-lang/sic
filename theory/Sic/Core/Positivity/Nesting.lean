@@ -61,16 +61,6 @@ whose nesting has no position, since the variable itself has its nesting, and an
 declared type the nesting of its arguments, whatever the parameters in which the type is declared
 strictly positive. -/
 
-theorem Nest.eq_plain_of_isPlain {n : Nest α} (h : n.isPlain = true) : n = .plain := by
-  cases n <;> first | rfl | exact nomatch h
-
-theorem Nest.all_isPlain_of_ofArgs {ns : List (Nest α)} (h : Nest.ofArgs ns = .plain) :
-    ns.all Nest.isPlain = true := by
-  unfold Nest.ofArgs at h
-  split at h
-  · assumption
-  · exact nomatch h
-
 mutual
 
 theorem Term.Positive.avoids {marks : Name → Nat → Prop} {mark : Name → Option α} {Γ : Scope}
@@ -97,7 +87,7 @@ theorem InstanceArgs.Positive.avoids {marks : Name → Nat → Prop} {mark : Nam
     rw [InstanceArgs.nest, List.all_cons, Bool.and_eq_true] at h
     exact (InstanceArgs.Positive.avoids hν has h.2).snoc
       (Term.Positive.avoids (ν := Nesting.liftN _ @ν) (by rwa [Nesting.liftN_weakenN]) hB
-        (Nest.eq_plain_of_isPlain h.1))
+        (Nest.isPlain_iff.1 h.1))
   | .absent has hB, h => by
     rw [InstanceArgs.nest, List.all_cons, Bool.and_eq_true] at h
     exact (InstanceArgs.Positive.avoids hν has h.2).snoc hB
@@ -190,7 +180,7 @@ theorem Term.exists_of_nest :
       cases hall : (as.nest (fun _ => none) @ν).all Nest.isPlain with
       | false => rfl
       | true =>
-        refine absurd (Nest.eq_plain_of_isPlain ?_) h
+        refine absurd (Nest.isPlain_iff.1 ?_) h
         rw [Term.nest, Nest.isPlain_ofArgs]
         exact hall
     obtain ⟨e, x, hx, hfree⟩ := InstanceArgs.exists_of_nest as h'
@@ -246,7 +236,7 @@ theorem Term.nest_eq_plain_of_avoids {Γ : Scope} {ν : Nesting α Γ} {A : Term
     (h : ∀ {e : Scope.Entry} (x : Var Γ e), ν x ≠ .plain → A.Avoids x) :
     A.nest (fun _ => none) @ν = .plain := by
   cases hp : (A.nest (fun _ => none) @ν).isPlain with
-  | true => exact Nest.eq_plain_of_isPlain hp
+  | true => exact Nest.isPlain_iff.1 hp
   | false =>
     obtain ⟨e, x, hx, hfree⟩ := Term.exists_of_nest A fun h' => by
       rw [h'] at hp
