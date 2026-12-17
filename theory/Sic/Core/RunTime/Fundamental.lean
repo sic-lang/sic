@@ -304,7 +304,7 @@ theorem fundamentalIn : FundamentalIn := by
       obtain ⟨γ', hγ, hus⟩ := Usage.inv_ctor hdT h hc hqp hU rfl
       obtain ⟨hM, hv⟩ := hι.hasDataType h
       have hl' := Level.length_atLevels (ls := ls) ρ hl
-      have has' := ValidInstanceArgs.atLevels hl
+      have has' := ValidInstanceArgs.atLevels hI
         (soundnessIn.hasInstanceArgs hw.distinct hw.liftsInOrder hι has) ρ
       have hts' := soundnessIn.hasArgs hw.distinct hw.liftsInOrder hι hts ρ
       simp only [Telescope.atLevels, Constructor.fieldsAt_substLevels] at hts'
@@ -327,7 +327,7 @@ theorem fundamentalIn : FundamentalIn := by
         Usage.inv_recursor hdT h hI hU rfl
       obtain ⟨hM, hv⟩ := hι.hasDataType h
       have hl' := Level.length_atLevels (ls := ls) ρ hl
-      have has' := ValidInstanceArgs.atLevels hl
+      have has' := ValidInstanceArgs.atLevels hI
         (soundnessIn.hasInstanceArgs hw.distinct hw.liftsInOrder hι has) ρ
       have ht' := soundnessIn.hasType hw.distinct hw.liftsInOrder hι ht ρ
       rw [Term.atLevels_inst] at ht'
@@ -473,7 +473,7 @@ theorem fundamentalIn : FundamentalIn := by
         Mode.oneOne ·ᵐ p.mode = .oneOne → p ∉ Mode.oneOne.erased) _ hm
       obtain ⟨hM, hv⟩ := hι.hasCodataType h
       have hl' := Level.length_atLevels (ls := ls) ρ hl
-      have has' := ValidInstanceArgs.atLevels hl
+      have has' := ValidInstanceArgs.atLevels hI
         (soundnessIn.hasInstanceArgs hw.distinct hw.liftsInOrder hι has) ρ
       have ht' := soundnessIn.hasType hw.distinct hw.liftsInOrder hι ht ρ
       rw [Term.atLevels_inst] at ht'
@@ -505,7 +505,7 @@ theorem fundamentalIn : FundamentalIn := by
       obtain ⟨γ', δ, δs, hγ, -, hssu, hgu, hδ, -⟩ := Usage.inv_corec hdT h hqp hh hS hU rfl
       obtain ⟨hM, hv⟩ := hι.hasCodataType h
       have hl' := Level.length_atLevels (ls := ls) ρ hl
-      have has' := ValidInstanceArgs.atLevels hl
+      have has' := ValidInstanceArgs.atLevels hI
         (soundnessIn.hasInstanceArgs hw.distinct hw.liftsInOrder hι has) ρ
       have hss' := soundnessIn.hasArgs hw.distinct hw.liftsInOrder hι hss ρ
       simp only [Telescope.atLevels] at hss'

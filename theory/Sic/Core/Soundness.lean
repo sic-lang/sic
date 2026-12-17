@@ -484,7 +484,7 @@ theorem soundnessIn : SoundnessIn := by
     intro sig k Γ ctx decl D qs ls ps as h hI hadm has has_ih ι sigM hdis hord hι
     exact fun η => by
       have hI' := hI.atLevels η
-      have has' := (has_ih hdis hord hι).atLevels hI.levels η
+      have has' := (has_ih hdis hord hι).atLevels hI η
       have hc := ValidEqTermΓ.inst hι h hI' hI' hadm has'
         fun _ => Level.equivalence.refl _
       simp only [TypeDeclaration.AsMany.sort, TypeDeclaration.sortAt, hI.levelSubst_atLevels] at hc
@@ -524,7 +524,7 @@ theorem soundnessIn : SoundnessIn := by
     exact fun η => by
       let L : Fin k → Level 0 := fun i => .ofNat (η i)
       have hI' := hI.atLevels η
-      have has' := (has_ih hdis hord hι).atLevels hI.levels η
+      have has' := (has_ih hdis hord hι).atLevels hI η
       have hsort := congrArg Universe.level
         (Universe.substLevels_substLevels_getFin L (decl.sort hI.inst) ls hI.levels)
       -- The arguments over the parameters that vary and the context extended by these parameters,
@@ -711,7 +711,7 @@ theorem soundnessIn : SoundnessIn := by
       hdis hord hι
     exact fun η => by
       have hI' := hI.atLevels η
-      have has' := (has_ih hdis hord hι).atLevels hI.levels η
+      have has' := (has_ih hdis hord hι).atLevels hI η
       have hts' := hts_ih hdis hord hι η
       simp only [Telescope.atLevels, Constructor.fieldsAt_substLevels] at hts'
       have hc' := ValidEqTermΓ.ctor hι h hc hI' hI' hadm has'
@@ -724,7 +724,7 @@ theorem soundnessIn : SoundnessIn := by
     exact fun η => by
       let L : Fin k → Level 0 := fun i => .ofNat (η i)
       have hI' := hI.atLevels η
-      have has' := (has_ih hdis hord hι).atLevels hI.levels η
+      have has' := (has_ih hdis hord hι).atLevels hI η
       have ht' := ht_ih hdis hord hι η
       rw [Term.atLevels_inst] at ht'
       simp only [Term.atLevels]
@@ -761,7 +761,7 @@ theorem soundnessIn : SoundnessIn := by
       has_ih ht_ih hbs_ih ι sigM hdis hord hι
     exact fun η => by
       have hI' := hI.atLevels η
-      have has' := (has_ih hdis hord hι).atLevels hI.levels η
+      have has' := (has_ih hdis hord hι).atLevels hI η
       have ht' := ht_ih hdis hord hι η
       rw [Term.atLevels_inst] at ht'
       have hbs' := hbs_ih hdis hord hι η
@@ -781,7 +781,7 @@ theorem soundnessIn : SoundnessIn := by
       hss hSl hSs hSt hgl hgs hgt has_ih hss_ih hSt_ih hgt_ih ι sigM hdis hord hι
     exact fun η => by
       have hI' := hI.atLevels η
-      have has' := (has_ih hdis hord hι).atLevels hI.levels η
+      have has' := (has_ih hdis hord hι).atLevels hI η
       have hss' := hss_ih hdis hord hι η
       simp only [Telescope.atLevels] at hss'
       rw [Telescope.substLevels_subst₀_toSubst₀, ← InstanceArgs.varying_substLevels] at hss'
@@ -849,7 +849,7 @@ theorem soundnessIn : SoundnessIn := by
     exact fun η => by
       have hI₁' := hI₁.atLevels η
       have hI₂' := hI₂.atLevels η
-      have has' := (has_ih hdis hord hι).atLevels hI₁.levels η
+      have has' := (has_ih hdis hord hι).atLevels hI₁ η
       have hc := ValidEqTermΓ.inst hι h hI₁' hI₂' hadm has' (by
           rw [hI₁.levelSubst_atLevels, hI₂.levelSubst_atLevels]
           exact fun i => Level.subst_equal _ (hls i))
@@ -888,7 +888,7 @@ theorem soundnessIn : SoundnessIn := by
     exact fun η => by
       have hI₁' := hI₁.atLevels η
       have hI₂' := hI₂.atLevels η
-      have has' := (has_ih hdis hord hι).atLevels hI₁.levels η
+      have has' := (has_ih hdis hord hι).atLevels hI₁ η
       have hts' := hts_ih hdis hord hι η
       simp only [Telescope.atLevels, Constructor.fieldsAt_substLevels] at hts'
       have hc' := ValidEqTermΓ.ctor hι h hc hI₁' hI₂' hadm has'
@@ -906,7 +906,7 @@ theorem soundnessIn : SoundnessIn := by
       let L : Fin k → Level 0 := fun i => .ofNat (η i)
       have hI₁' := hI₁.atLevels η
       have hI₂' := hI₂.atLevels η
-      have has' := (has_ih hdis hord hι).atLevels hI₁.levels η
+      have has' := (has_ih hdis hord hι).atLevels hI₁ η
       have ht' := ht_ih hdis hord hι η
       rw [Term.atLevels_inst] at ht'
       simp only [Term.atLevels]
@@ -948,7 +948,7 @@ theorem soundnessIn : SoundnessIn := by
     exact fun η => by
       have hI₁' := hI₁.atLevels η
       have hI₂' := hI₂.atLevels η
-      have has' := (has_ih hdis hord hι).atLevels hI₁.levels η
+      have has' := (has_ih hdis hord hι).atLevels hI₁ η
       have ht' := ht_ih hdis hord hι η
       rw [Term.atLevels_inst] at ht'
       have hbs' := hbs_ih hdis hord hι η
@@ -973,7 +973,7 @@ theorem soundnessIn : SoundnessIn := by
     exact fun η => by
       have hI₁' := hI₁.atLevels η
       have hI₂' := hI₂.atLevels η
-      have has' := (has_ih hdis hord hι).atLevels hI₁.levels η
+      have has' := (has_ih hdis hord hι).atLevels hI₁ η
       have hss' := hss_ih hdis hord hι η
       simp only [Telescope.atLevels] at hss'
       rw [Telescope.substLevels_subst₀_toSubst₀, ← InstanceArgs.varying_substLevels] at hss'
@@ -998,7 +998,7 @@ theorem soundnessIn : SoundnessIn := by
     exact fun η => by
       let L : Fin k → Level 0 := fun i => .ofNat (η i)
       have hI' := hI.atLevels η
-      have has' := (has_ih hdis hord hι).atLevels hI.levels η
+      have has' := (has_ih hdis hord hι).atLevels hI η
       have hts' := hts_ih hdis hord hι η
       simp only [Telescope.atLevels, Constructor.fieldsAt_substLevels] at hts'
       have hrs' := Constructor.ResultTerms.substLevels_recursorAt L hrs
@@ -1035,7 +1035,7 @@ theorem soundnessIn : SoundnessIn := by
     exact fun η => by
       let L : Fin k → Level 0 := fun i => .ofNat (η i)
       have hI' := hI.atLevels η
-      have has' := (has_ih hdis hord hι).atLevels hI.levels η
+      have has' := (has_ih hdis hord hι).atLevels hI η
       have hj := TypeDeclaration.dataTypes_getElem?_of_cases (List.mem_of_getElem? hi)
       have ht' := ht_ih hdis hord hι η
       have he' := he_ih hdis hord hι η
@@ -1060,7 +1060,7 @@ theorem soundnessIn : SoundnessIn := by
       hbs_ih hSt_ih hgt_ih ι sigM hdis hord hι
     exact fun η => by
       have hI' := hI.atLevels η
-      have has' := (has_ih hdis hord hι).atLevels hI.levels η
+      have has' := (has_ih hdis hord hι).atLevels hI η
       have hss' := hss_ih hdis hord hι η
       simp only [Telescope.atLevels] at hss'
       rw [Telescope.substLevels_subst₀_toSubst₀, ← InstanceArgs.varying_substLevels] at hss'
@@ -1111,7 +1111,7 @@ theorem soundnessIn : SoundnessIn := by
       hobs_ih ι sigM hdis hord hι
     exact fun η => by
       have hI' := hI.atLevels η
-      have has' := (has_ih hdis hord hι).atLevels hI.levels η
+      have has' := (has_ih hdis hord hι).atLevels hI η
       have ht' := ht_ih hdis hord hι η
       have hu' := hu_ih hdis hord hι η
       simp only [Term.atLevels, Term.substLevels] at ht' hu'
