@@ -2077,42 +2077,21 @@ def CorecBranchesEqValid (sig : Signature) (ι : Interpretation) {Γ : Scope} (c
     (hI : decl.AsMany qs ls ps)
     (as : InstanceArgs 0 Γ decl.scope) (r : Grade) (Ss : States 0 Γ)
     (gs₁ gs₂ : DestructorBranches 0 Γ) : Prop :=
-  (∀ i j T' d (ps'' : List Parameter)
+  (∀ (c : decl.CodataCase hI.inst) (ps'' : List Parameter)
     (S' : Telescope 0 (Γ.extend decl.varyingParams.length) ps''),
-    decl.codataCases[i]? = some (j, T', d) →
-    Ss.get j = some ⟨decl.varyingParams.length, ps'', S'⟩ →
-    ∀ (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope) (Θ : Telescope decl.levels Ξ ps₁)
-      (B : Term decl.levels (Ξ.extend ps₁.length)) (ψ : ResultOwnership Grade ps₁.length),
-    (T'.body hI.inst).Pos d p q ς Ξ Θ B ψ →
-    ∃ g₁ g₂, gs₁.get i = some ⟨decl.varyingParams.length, ps''.length, ps₁.length, g₁⟩ ∧
-      gs₂.get i = some ⟨decl.varyingParams.length, ps''.length, ps₁.length, g₂⟩) ∧
-  ∀ i j T' d (ps'' : List Parameter) (S' : Telescope 0 (Γ.extend decl.varyingParams.length) ps'')
-    (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope) (Θ : Telescope decl.levels Ξ ps₁)
-    (B : Term decl.levels (Ξ.extend ps₁.length)) (ψ : ResultOwnership Grade ps₁.length)
+    Ss.get c.j = some ⟨decl.varyingParams.length, ps'', S'⟩ →
+    ∃ g₁ g₂, gs₁.get c.i = some ⟨decl.varyingParams.length, ps''.length, c.ps₁.length, g₁⟩ ∧
+      gs₂.get c.i = some ⟨decl.varyingParams.length, ps''.length, c.ps₁.length, g₂⟩) ∧
+  ∀ (c : decl.CodataCase hI.inst) (ps'' : List Parameter)
+    (S' : Telescope 0 (Γ.extend decl.varyingParams.length) ps'')
     (g₁ g₂ : Term 0 (((Γ.extend decl.varyingParams.length).extend ps''.length).extend
-      ps₁.length)),
-    decl.codataCases[i]? = some (j, T', d) →
-    Ss.get j = some ⟨decl.varyingParams.length, ps'', S'⟩ →
-    (hd : (T'.body hI.inst).Pos d p q ς Ξ Θ B ψ) →
-    gs₁.get i = some ⟨decl.varyingParams.length, ps''.length, ps₁.length, g₁⟩ →
-    gs₂.get i = some ⟨decl.varyingParams.length, ps''.length, ps₁.length, g₂⟩ →
-    ValidEqTermΓ sig ι (((ctx.append (hI.varyingTelescope as)).append
-        S').append ((Θ.substLevels hI.levelSubst).subst
-      (hd.obsSubstOf T'.name qs ls ps
-        ((as.boundVarying decl.varying).rename (Ren.weakenN ps''.length))
-        (Term.corecAt r T'.name qs ls ps (as.boundVarying decl.varying)
-          (Ss.rename (Ren.weakenN _)) (gs₁.rename (Ren.weakenN _)) ps''))))
+      c.ps₁.length)),
+    Ss.get c.j = some ⟨decl.varyingParams.length, ps'', S'⟩ →
+    gs₁.get c.i = some ⟨decl.varyingParams.length, ps''.length, c.ps₁.length, g₁⟩ →
+    gs₂.get c.i = some ⟨decl.varyingParams.length, ps''.length, c.ps₁.length, g₂⟩ →
+    ValidEqTermΓ sig ι (hI.corecContext ctx c r as Ss gs₁ S')
       g₁ g₂
-      (Term.branchResult decl.names B
-        hI.sort r
-        (ψ.constant.getD .unrestrictedUnrestricted)
-        (((Ss.rename (Ren.weakenN _)).rename (Ren.weakenN ps''.length)).rename
-          (Ren.weakenN ps₁.length))
-        ((B.substLevels hI.levelSubst).subst (Subst.liftN _
-          (hd.obsSubstOf T'.name qs ls ps
-            ((as.boundVarying decl.varying).rename (Ren.weakenN ps''.length))
-            (Term.corecAt r T'.name qs ls ps (as.boundVarying decl.varying)
-              (Ss.rename (Ren.weakenN _)) (gs₁.rename (Ren.weakenN _)) ps'')))))
+      (hI.corecType c r as Ss gs₁ ps'')
 
 /-- The premise of `(corec)` and of `(β)` on the branches of a corecursor, in the meaning at levels
 without variables. -/

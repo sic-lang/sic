@@ -1216,4 +1216,54 @@ theorem Term.observed_substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Level
         | some S' => exact Term.resume_substLevels ls' r D qs ls ps as Ss gs κ χ S' κs v
     | _ => rfl
 
+/-! ## Contexts and Types of the Branches of a Corecursor
+
+The premises of the rules of the corecursors type the branch of each case of the block over the
+state of its type and the telescope of its destructor, at the observations by the destructors
+before it of the corecursor of its type from the variables of the state. -/
+
+namespace TypeDeclaration.AsMany
+
+variable {decl : TypeDeclaration} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
+  {Γ : Scope}
+
+/-- `[(ā_u, x̄) / Δ, c_j.T_j / d̄_ji,1]`: the uniform arguments `as` of the instance, with the
+variables `x̄` of the parameters that vary, and the observations of the corecursor `c_j` of the type
+of the case `c` from the variables of a state whose entries have the parameters `ps''`, by the
+destructors before the destructor of the case. -/
+abbrev corecObservations (hI : decl.AsMany qs ls ps) (c : decl.CodataCase hI.inst) (r : Grade)
+    (as : InstanceArgs k Γ decl.scope) (Ss : States k Γ) (gs : DestructorBranches k Γ)
+    (ps'' : List Parameter) :
+    Subst k ((Γ.extend decl.varyingParams.length).extend ps''.length) c.Ξ :=
+  c.hd.obsSubstOf c.T'.name qs ls ps
+    ((as.boundVarying decl.varying).rename (Ren.weakenN ps''.length))
+    (Term.corecAt r c.T'.name qs ls ps (as.boundVarying decl.varying)
+      (Ss.rename (Ren.weakenN _)) (gs.rename (Ren.weakenN _)) ps'')
+
+/-- `Γ, Θ_{Δ'_nu}, Θ_j, Θ_ji[(ā_u, x̄) / Δ, c_j.T_j / d̄_ji,1]`: the context `ctx` extended by the
+parameters `Θ_{Δ'_nu}` that vary of the declaration at the instance, by the state `S'` of the type
+of the case `c` and by the telescope of its destructor at the observations of the corecursor of its
+type, the context of its branch. -/
+abbrev corecContext (hI : decl.AsMany qs ls ps) (ctx : Context k Γ) (c : decl.CodataCase hI.inst)
+    (r : Grade) (as : InstanceArgs k Γ decl.scope) (Ss : States k Γ) (gs : DestructorBranches k Γ)
+    {ps'' : List Parameter} (S' : Telescope k (Γ.extend decl.varyingParams.length) ps'') :
+    Context k (((Γ.extend decl.varyingParams.length).extend ps''.length).extend c.ps₁.length) :=
+  ((ctx.append (hI.varyingTelescope as)).append S').append
+    ((c.Θ.substLevels hI.levelSubst).subst (hI.corecObservations c r as Ss gs ps''))
+
+/-- `pos_{Θ̄; r; χ_ji}(B_ji, B_ji[(ā_u, x̄) / Δ, c_j.T_j / d̄_ji,1] : κ')`: the result of the
+destructor of the case `c` at the observations of the corecursor of its type from the variables of a
+state whose entries have the parameters `ps''`, with the positions of the states, the type of its
+branch. -/
+abbrev corecType (hI : decl.AsMany qs ls ps) (c : decl.CodataCase hI.inst) (r : Grade)
+    (as : InstanceArgs k Γ decl.scope) (Ss : States k Γ) (gs : DestructorBranches k Γ)
+    (ps'' : List Parameter) :
+    Term k (((Γ.extend decl.varyingParams.length).extend ps''.length).extend c.ps₁.length) :=
+  Term.branchResult decl.names c.B hI.sort r (c.ψ.constant.getD .unrestrictedUnrestricted)
+    (((Ss.rename (Ren.weakenN _)).rename (Ren.weakenN ps''.length)).rename
+      (Ren.weakenN c.ps₁.length))
+    ((c.B.substLevels hI.levelSubst).subst (Subst.liftN _ (hI.corecObservations c r as Ss gs ps'')))
+
+end TypeDeclaration.AsMany
+
 end Sic.Core

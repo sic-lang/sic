@@ -474,29 +474,10 @@ theorem Telescope.resultTerms_of_plain {sig : Signature} {v : Lifting.Variables}
     exact .plain (Telescope.resultTerms_of_plain names Θ' _ ts
       fun ν hν => h ν (List.mem_cons_of_mem _ hν))
 
-/-! ## Cases and Branches of a Recursor
+/-! ## Contexts and Types of the Branches of a Recursor
 
-A premise of the rules of the recursors quantifies over the cases of the block, each constructor of
-each type of the block, and types the motives and the branches in the contexts that the
-declaration gives them at the instance. -/
-
-/-- `∀ j, i. c_ji`: the case `i` of the block, the constructor `con` of the type `T'` at the
-position `j` of the block.
-RFC: `\mathsf{rec}`
-RFC: `\mathsf{rec}_\equiv`
-RFC: `\iota`
-RFC: `\eta_c` -/
-structure TypeDeclaration.DataCase (decl : TypeDeclaration) where
-  /-- The position `i` of the case among the cases of the block. -/
-  i : Nat
-  /-- The position `j` of the type of the case in the block. -/
-  j : Nat
-  /-- The type `T_j` of the case. -/
-  T' : DataType decl.sorts decl.grades decl.levels decl.scope
-  /-- The constructor `c_ji` of the case. -/
-  con : Constructor decl.sorts decl.grades decl.levels decl.scope
-  /-- The case is the constructor `con` of the type at the position `j`. -/
-  hi : decl.cases[i]? = some (j, T', con)
+The premises of the rules of the recursors type the motives and the branches in the contexts that
+the declaration gives them at the instance. -/
 
 namespace TypeDeclaration.AsMany
 

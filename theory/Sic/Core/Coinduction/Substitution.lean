@@ -289,7 +289,7 @@ variable {decl : TypeDeclaration} {qs : List Quality} {ls : List (Level k)} {ps 
   {Γ Δ : Scope}
 
 theorem coindTelescope_subst (hI : decl.AsMany qs ls ps) (θ : Subst k Γ Δ)
-    (c : decl.CoindCase hI.inst) (as : InstanceArgs k Δ decl.scope)
+    (c : decl.CodataCase hI.inst) (as : InstanceArgs k Δ decl.scope)
     (x : Var ((Δ.extend decl.varyingParams.length).extend 2) .var)
     (x' : Var ((Γ.extend decl.varyingParams.length).extend 2) .var)
     (hx : (Term.var₀ x).subst (Subst.liftN 2 (Subst.liftN decl.varyingParams.length θ)) =
@@ -300,7 +300,7 @@ theorem coindTelescope_subst (hI : decl.AsMany qs ls ps) (θ : Subst k Γ Δ)
   exact c.hd.coindTelescope_subst _ _ qs ls ps _ x _ x' hx
 
 theorem coindResult_subst (hI : decl.AsMany qs ls ps) (θ : Subst k Γ Δ)
-    (c : decl.CoindCase hI.inst) (as : InstanceArgs k Δ decl.scope)
+    (c : decl.CodataCase hI.inst) (as : InstanceArgs k Δ decl.scope)
     (x : Var ((Δ.extend decl.varyingParams.length).extend 2) .var)
     (x' : Var ((Γ.extend decl.varyingParams.length).extend 2) .var)
     (hx : (Term.var₀ x).subst (Subst.liftN 2 (Subst.liftN decl.varyingParams.length θ)) =
@@ -312,7 +312,7 @@ theorem coindResult_subst (hI : decl.AsMany qs ls ps) (θ : Subst k Γ Δ)
   exact c.hd.coindResult_subst _ _ qs ls ps _ x _ x' hx
 
 theorem coindObservation_subst (hI : decl.AsMany qs ls ps) (θ : Subst k Γ Δ)
-    (c : decl.CoindCase hI.inst) (as : InstanceArgs k Δ decl.scope)
+    (c : decl.CodataCase hI.inst) (as : InstanceArgs k Δ decl.scope)
     (x : Var ((Δ.extend decl.varyingParams.length).extend 2) .var)
     (x' : Var ((Γ.extend decl.varyingParams.length).extend 2) .var)
     (hx : (Term.var₀ x).subst (Subst.liftN 2 (Subst.liftN decl.varyingParams.length θ)) =
@@ -346,7 +346,7 @@ theorem coindContext_substLevels (hI : decl.AsMany qs ls ps) (ls' : Fin k → Le
   rfl
 
 theorem coindTelescope_substLevels (hI : decl.AsMany qs ls ps) (ls' : Fin k → Level k'')
-    (c : decl.CoindCase hI.inst) (as : InstanceArgs k Γ decl.scope)
+    (c : decl.CodataCase hI.inst) (as : InstanceArgs k Γ decl.scope)
     (x : Var ((Γ.extend decl.varyingParams.length).extend 2) .var) :
     (hI.coindTelescope c as x).substLevels ls' =
       (hI.substLevels ls').coindTelescope c (as.substLevels ls') x := by
@@ -354,7 +354,7 @@ theorem coindTelescope_substLevels (hI : decl.AsMany qs ls ps) (ls' : Fin k → 
   exact c.hd.coindTelescope_substLevels_getFin ls hI.levels c.T'.name qs ps _ x ls'
 
 theorem coindResult_substLevels (hI : decl.AsMany qs ls ps) (ls' : Fin k → Level k'')
-    (c : decl.CoindCase hI.inst) (as : InstanceArgs k Γ decl.scope)
+    (c : decl.CodataCase hI.inst) (as : InstanceArgs k Γ decl.scope)
     (x : Var ((Γ.extend decl.varyingParams.length).extend 2) .var) :
     (hI.coindResult c as x).substLevels ls' =
       (hI.substLevels ls').coindResult c (as.substLevels ls') x := by
@@ -362,7 +362,7 @@ theorem coindResult_substLevels (hI : decl.AsMany qs ls ps) (ls' : Fin k → Lev
   exact c.hd.coindResult_substLevels_getFin ls hI.levels c.T'.name qs ps _ x ls'
 
 theorem coindObservation_substLevels (hI : decl.AsMany qs ls ps) (ls' : Fin k → Level k'')
-    (c : decl.CoindCase hI.inst) (as : InstanceArgs k Γ decl.scope)
+    (c : decl.CodataCase hI.inst) (as : InstanceArgs k Γ decl.scope)
     (x : Var ((Γ.extend decl.varyingParams.length).extend 2) .var) :
     (hI.coindObservation c as x).substLevels ls' =
       (hI.substLevels ls').coindObservation c (as.substLevels ls') x := by
@@ -373,7 +373,7 @@ theorem coindObservation_substLevels (hI : decl.AsMany qs ls ps) (ls' : Fin k �
 /-- The results of a case at the two terms, renamed by the embeddings of a branch at the levels
 `ls'`, are the same exactly when they are at the levels of the rule. -/
 theorem coindResult_rename_substLevels_iff (hI : decl.AsMany qs ls ps) (ls' : Fin k → Level k'')
-    (c : decl.CoindCase hI.inst) (as : InstanceArgs k Γ decl.scope)
+    (c : decl.CodataCase hI.inst) (as : InstanceArgs k Γ decl.scope)
     (cb : CoindBranch k (Γ.extend decl.varyingParams.length) c.ps₁.length) :
     ((hI.substLevels ls').coindResult c (as.substLevels ls') (.succ .zero)).rename
         (cb.substLevels ls').emb₁ =
