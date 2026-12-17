@@ -118,7 +118,7 @@ inductive Term.Resumed (sig : Signature) (names : List Name) (r : Grade) (qs : L
       (hCl : Cs.length = decl.dataTypes.length)
       (hC : ∀ j (T' : DataType decl.sorts decl.grades decl.levels decl.scope),
         decl.dataTypes[j]? = some T' → Cs.get j = some ⟨decl.varyingParams.length,
-          (Term.inst T'.name qs' ls' ps' (as.boundVarying decl.varying)).rename Ren.weaken⟩)
+          (hI.typeAt T'.name as).rename Ren.weaken⟩)
       (hul : us.length = decl.cases.length)
       (hus : ∀ i j (T' : DataType decl.sorts decl.grades decl.levels decl.scope)
         (con : Constructor decl.sorts decl.grades decl.levels decl.scope),
@@ -149,8 +149,7 @@ inductive Term.Resumed (sig : Signature) (names : List Name) (r : Grade) (qs : L
             (Args.bound (con.nestResultParams hI.inst decl.names)).terms ws) :
       Term.Resumed sig names r qs ls ps κ χ Ss gs (.inst νs) (.inst E qs' ls' ps' as) t
         (.recursor Grade.one Grade.one Grade.one E qs' ls' ps'
-          (InstanceArgs.positionsIn names κ r Ss νs as) t
-          ((decl.sort hI.inst).substLevels hI.levelSubst) Cs us)
+          (InstanceArgs.positionsIn names κ r Ss νs as) t hI.sort Cs us)
 
 /-- The terms `w̄` that rebuild a constructor from the terms `t̄` of its fields, whose types are
 `Ā`, whose nestings in the block are `λ̄` and whose nestings at the positions of the arguments are
@@ -1074,8 +1073,7 @@ def TypeDeclaration.Resumes (sig : Signature) (decl : TypeDeclaration) {qs : Lis
     {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁} {B : Term decl.levels (Ξ.extend ps₁.length)}
     {ψ : ResultOwnership Grade ps₁.length}, (T'.body hI.inst).Pos d p q ς Ξ Θ B ψ →
     ∀ (φ : Subst 0 [] (Ξ.extend ps₁.length)) (Ss : States 0 []) (gs : DestructorBranches 0 [])
-      (t : Term 0 []), ∃ w, Term.Resumed sig decl.names r qs ls ps
-        ((decl.sort hI.inst).substLevels hI.levelSubst)
+      (t : Term 0 []), ∃ w, Term.Resumed sig decl.names r qs ls ps hI.sort
         (ψ.constant.getD .unrestrictedUnrestricted) Ss gs (B.blockNest decl.names)
         ((B.substLevels hI.levelSubst).subst φ) t w
 

@@ -142,7 +142,7 @@ theorem Term.Resumed.substLevels {k' : Nat} (L : Fin k → Level k') {ls : List 
   | .data (decl := decl) (E := E) (qs' := qs') (ls' := ls') (ps' := ps') (as := as) (Cs := Cs)
       (us := us) h hI has hpos hCl hC hul hus hut => by
     simp only [Term.substLevels]
-    rw [InstanceArgs.positionsIn_substLevels, Universe.substLevels_substLevels_getFin]
+    rw [InstanceArgs.positionsIn_substLevels, hI.sort_substLevels]
     refine .data h (hI.substLevels L) (InstanceArgs.instancesAt_substLevels L has)
       hpos ((Motives.length_substLevels L Cs).trans hCl) (fun j T' hj => ?_)
       ((Branches.length_substLevels L us).trans hul) (fun i j T' con hi => ?_)
