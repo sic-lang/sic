@@ -417,15 +417,13 @@ theorem RunTelRel.fieldsRel {sig : Signature} {ι : Interpretation} {P : Program
     match ts, bs, hr with
     | .nil, [], _ => trivial
   | .cons hA hF _ _ hG _, hn, _, _, h', hn', H, ts, bs, hr => by
-    cases h' with
-    | cons hA' hF' _ hG' _ _ =>
-      cases Computesι.det hd hA hA'
-      have hFF := FieldRel.unique hd ihm hF _ _ hF'
-      match ts, bs, hr with
-      | .cons t ts, _ :: bs, ⟨⟨htt, _⟩, hg⟩ =>
-        exact ⟨(hFF t t).1 htt, RunTelRel.fieldsRel hd ihm (hG t htt) (fun i => hn (i + 1)) _ _
-          (hG' t ((hFF t t).1 htt)) (fun i => hn' (i + 1)) H ts bs hg⟩
-    | nested hrs' _ _ _ => exact absurd (hn' 0) hrs'
+    refine TelRel.cons_inv h' (hn' 0) fun _ _ hA' hF' _ hG' _ => ?_
+    cases Computesι.det hd hA hA'
+    have hFF := FieldRel.unique hd ihm hF _ _ hF'
+    match ts, bs, hr with
+    | .cons t ts, _ :: bs, ⟨⟨htt, _⟩, hg⟩ =>
+      exact ⟨(hFF t t).1 htt, RunTelRel.fieldsRel hd ihm (hG t htt) (fun i => hn (i + 1)) _ _
+        (hG' t ((hFF t t).1 htt)) (fun i => hn' (i + 1)) H ts bs hg⟩
   | .nested hrs _ _ _ _, hn, _, _, _, _, _, _, _, _ => absurd (hn 0) hrs
 termination_by structural h _ _ _ _ _ _ _ _ _ => h
 
