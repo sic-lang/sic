@@ -280,6 +280,65 @@ theorem Subst.Lifted.coindBranch {Γ Δ : Scope} {ps' : List Parameter}
     exact hvar (hvar (happ (congrArg ctx'.append (hw Θ₁)) (hT Θ₂)) (heq rfl (hP Θ₁) (hP Θ₂)))
       (heq (hwk (hP Θ₂)) (htr (hwk (hP Θ₁)) (hwk (hP Θ₂)) (hwk (hB₁ Θ₁))) (hwk (hB₂ Θ₂)))
 
+/-- The context of the branches of a type of a block at an instance, at the arguments substituted,
+is the context of the substitution, lifted under the parameters that vary and the two terms. -/
+theorem Subst.Lifted.coindContext {Γ Δ : Scope} {ctx' : Context k Γ} {θ : Subst k Γ Δ}
+    {ctx : Context k Δ} (hθ : Lifted @Base ctx' @θ ctx) {decl : TypeDeclaration}
+    {qs : List Quality} {ls : List (Level k)} {ps : List Grading.Grade}
+    (hI : decl.AsMany qs ls ps) (as : InstanceArgs k Δ decl.scope) (D : Name) :
+    Lifted @Base (hI.coindContext ctx' (as.subst θ) D)
+      (Subst.liftN 2 (Subst.liftN decl.varyingParams.length θ)) (hI.coindContext ctx as D) := by
+  have h := ((hθ.append (hI.varyingTelescope as)).var (hI.typeAt D as)).var
+    ((hI.typeAt D as).rename Ren.weaken)
+  rw [Term.subst_lift_rename_weaken, hI.typeAt_subst, hI.varyingTelescope_subst] at h
+  exact h
+
+/-- A branch of the rule at the arguments substituted is the substitution of a branch at the
+arguments, whose results at the two terms are the same exactly when they are substituted. -/
+theorem CoindBranchAt.subst_cases {Γ Δ : Scope} {ctx' : Context k Γ} {θ : Subst k Γ Δ}
+    {ctx : Context k Δ} (hθ : Subst.Lifted @Base ctx' @θ ctx) {decl : TypeDeclaration}
+    {qs : List Quality} {ls : List (Level k)} {ps : List Grading.Grade}
+    {hI : decl.AsMany qs ls ps} {as : InstanceArgs k Δ decl.scope}
+    {As : Terms k ((Δ.extend decl.varyingParams.length).extend 2)}
+    {κΘs : Nat → List (Universe k)}
+    (hinj : Subst.Injective (Subst.liftN decl.varyingParams.length θ))
+    {motive : CoindBranchAt ctx' hI (as.subst θ)
+      (As.subst (Subst.liftN 2 (Subst.liftN decl.varyingParams.length θ))) κΘs → Prop}
+    (h : ∀ (c : decl.CoindCase hI.inst)
+      (A₀ : Term k ((Δ.extend decl.varyingParams.length).extend 2)), As.get c.j = some A₀ →
+      ∀ (cb : CoindBranch k (Δ.extend decl.varyingParams.length) c.ps₁.length),
+      CoindBranch.Of ((hI.coindContext ctx as c.T'.name).var A₀)
+        (hI.coindTelescope c as (.succ .zero)) (hI.coindTelescope c as .zero) (κΘs c.i) cb →
+      ∀ (cb' : CoindBranch k (Γ.extend decl.varyingParams.length) c.ps₁.length)
+      (θcb : Subst k cb'.scope cb.scope) hA hcb',
+      CoindBranch.SubstOf (Subst.liftN decl.varyingParams.length θ) cb' cb θcb →
+      Subst.Lifted @Base cb'.ctx θcb cb.ctx →
+      ((hI.coindResult c (as.subst θ) (.succ .zero)).rename cb'.emb₁ =
+          (hI.coindResult c (as.subst θ) .zero).rename cb'.emb₂ ↔
+        (hI.coindResult c as (.succ .zero)).rename cb.emb₁ =
+          (hI.coindResult c as .zero).rename cb.emb₂) →
+      motive ⟨c, A₀.subst (Subst.liftN 2 (Subst.liftN decl.varyingParams.length θ)), hA, cb',
+        hcb'⟩)
+    (b' : CoindBranchAt ctx' hI (as.subst θ)
+      (As.subst (Subst.liftN 2 (Subst.liftN decl.varyingParams.length θ))) κΘs) :
+    motive b' := by
+  obtain ⟨c, A', hA', cb', hcb'⟩ := b'
+  obtain ⟨A₀, hA₀, rfl⟩ := Terms.get_subst_inv _ hA'
+  have hcb₀ := hcb'
+  erw [← hI.coindTelescope_subst θ c as (.succ .zero) (.succ .zero) rfl,
+    ← hI.coindTelescope_subst θ c as .zero .zero rfl] at hcb₀
+  obtain ⟨cb, θcb, hcb, hS, hLcb, hr⟩ := Subst.Lifted.coindBranch
+    ((hθ.coindContext hI as c.T'.name).var A₀) hinj
+    (c.hd.coindTelescope_eq_of_subst _ c.T'.name qs ls ps _ hinj) hcb₀
+  refine h c A₀ hA₀ cb hcb cb' θcb hA' hcb' hS hLcb ⟨fun e => ?_, fun e => ?_⟩
+  · simp only [TypeDeclaration.AsMany.coindResult, ← InstanceArgs.boundVarying_subst] at e ⊢
+    exact c.hd.coindResult_rename_eq_of_subst _ c.T'.name qs ls ps _ hr e
+  · exact (congrArg (Term.rename _)
+      (hI.coindResult_subst θ c as (.succ .zero) (.succ .zero) rfl)).symm.trans
+      ((hS.emb₁_subst _).symm.trans ((congrArg (Term.subst θcb) e).trans
+        ((hS.emb₂_subst _).trans (congrArg (Term.rename _)
+          (hI.coindResult_subst θ c as .zero .zero rfl)))))
+
 /-- The judgments in a context are stable under the lifted substitutions of a family.
 
 ADE: [`wk`][ADE], in `Definition/Typed/Weakening.agda`.
@@ -469,232 +528,108 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
     intro sig k Δ ctx decl D T qs ls ps as l' t₁ t₂ t As gs h' A κs κΘs h hI hadm hpre has hh
       hA hAl hAt ht₁ ht₂ ht hΘt hgl hgs hgsB hBt hBt₂ hgt hgtB hgr hgrB has_ih hAt_ih ht₁_ih
       ht₂_ih ht_ih hΘt_ih hBt_ih hBt₂_ih hgt_ih hgtB_ih hgr_ih hgrB_ih Base Γ ctx' θ hL hθ
-    -- The substitution lifted under the parameters that vary, in the contexts extended by them.
-    have hθV := hθ.append (hI.varyingTelescope as)
     have hinj : Subst.Injective (Subst.liftN decl.varyingParams.length θ) :=
       Subst.Injective.liftN _ (Subst.Lifted.injective (fun h => hL.injective h) hθ)
     have hρ : ∀ {a} (x : Var Δ a), Subst.liftN decl.varyingParams.length θ
         (Ren.weakenN decl.varyingParams.length x) =
           (θ x).rename (Ren.liftN _ (Ren.weakenN decl.varyingParams.length)) :=
       fun x => Subst.liftN_weakenN _ θ x
-    have hB := InstanceArgs.boundVarying_subst θ decl.varying as
-    have hVt := hI.varyingTelescope_subst θ as
     have ht' := ht_ih hL hθ
     rw [Term.relationAt_subst, ← InstanceArgs.varying_subst] at ht'
     rw [Term.subst]
-    generalize hgV : ctx'.append ((hI.varyingTelescope as).subst θ) =
-      ctxV' at *
-    -- The telescopes, the results and the observations of a destructor, substituted.
-    have eΘ := fun {ps₁ : List Parameter} {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁}
-        {B : Term decl.levels (Ξ.extend ps₁.length)}
-        {ψ : ResultOwnership Grading.Grade ps₁.length}
-        {T' : CodataType decl.sorts decl.grades decl.levels decl.scope} {d : Name}
-        {p q ς : Grading.Grade} (hd : (T'.body hI.inst).Pos d p q ς Ξ Θ B ψ)
-        (x : Var ((Δ.extend decl.varyingParams.length).extend 2) .var)
-        (x' : Var ((Γ.extend decl.varyingParams.length).extend 2) .var)
-        (hx : (Term.var₀ x).subst (Subst.liftN 2 (Subst.liftN decl.varyingParams.length θ)) =
-          Term.var₀ x') =>
-      hd.coindTelescope_subst hI.levelSubst T'.name qs ls ps (as.boundVarying decl.varying) x
-        (Subst.liftN decl.varyingParams.length θ) x' hx
-    have eB := fun {ps₁ : List Parameter} {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁}
-        {B : Term decl.levels (Ξ.extend ps₁.length)}
-        {ψ : ResultOwnership Grading.Grade ps₁.length}
-        {T' : CodataType decl.sorts decl.grades decl.levels decl.scope} {d : Name}
-        {p q ς : Grading.Grade} (hd : (T'.body hI.inst).Pos d p q ς Ξ Θ B ψ)
-        (x : Var ((Δ.extend decl.varyingParams.length).extend 2) .var)
-        (x' : Var ((Γ.extend decl.varyingParams.length).extend 2) .var)
-        (hx : (Term.var₀ x).subst (Subst.liftN 2 (Subst.liftN decl.varyingParams.length θ)) =
-          Term.var₀ x') =>
-      hd.coindResult_subst hI.levelSubst T'.name qs ls ps (as.boundVarying decl.varying) x
-        (Subst.liftN decl.varyingParams.length θ) x' hx
-    have eo : ∀ (D' d : Name) (ps₁ : List Parameter)
-        (x : Var ((Δ.extend decl.varyingParams.length).extend 2) .var)
-        (x' : Var ((Γ.extend decl.varyingParams.length).extend 2) .var),
-        (Term.var₀ x).subst (Subst.liftN 2 (Subst.liftN decl.varyingParams.length θ))
-          = Term.var₀ x' →
-        ((Term.var₀ x : Term k ((Δ.extend decl.varyingParams.length).extend 2)).observation D' qs
-          ls ps ((as.boundVarying decl.varying).rename (Ren.weakenN 2)) d ps₁).subst
-            (Subst.liftN ps₁.length (Subst.liftN 2 (Subst.liftN decl.varyingParams.length θ))) =
-        (Term.var₀ x' : Term k ((Γ.extend decl.varyingParams.length).extend 2)).observation D'
-          qs ls ps (((as.boundVarying decl.varying).subst
-            (Subst.liftN decl.varyingParams.length θ)).rename (Ren.weakenN 2)) d ps₁ :=
-              fun D' d ps₁ x x' hx => by
-      rw [Term.observation_subst, InstanceArgs.subst_liftN_rename_weakenN, hx]
-    have hL2 : ∀ (T' : CodataType decl.sorts decl.grades decl.levels decl.scope),
-        Subst.Lifted @Base
-          ((ctxV'.var (hI.typeAt T'.name (as.subst θ))).var
-            ((hI.typeAt T'.name (as.subst θ)).rename Ren.weaken))
-          (Subst.liftN 2 (Subst.liftN decl.varyingParams.length θ))
-          (((ctx.append (hI.varyingTelescope as)).var (hI.typeAt T'.name as)).var
-            ((hI.typeAt T'.name as).rename Ren.weaken)) := fun T' => by
-      have h₂ := (hθV.var (hI.typeAt T'.name as)).var ((hI.typeAt T'.name as).rename Ren.weaken)
-      rw [Term.subst_lift_rename_weaken, hI.typeAt_subst] at h₂
-      exact h₂
-    have hL3 : ∀ (T' : CodataType decl.sorts decl.grades decl.levels decl.scope)
-        (A₀ : Term k ((Δ.extend decl.varyingParams.length).extend 2)),
-        Subst.Lifted @Base
-          (((ctxV'.var (hI.typeAt T'.name (as.subst θ))).var
-            ((hI.typeAt T'.name (as.subst θ)).rename Ren.weaken)).var
-            (A₀.subst (Subst.liftN 2 (Subst.liftN decl.varyingParams.length θ))))
-          (Subst.liftN 3 (Subst.liftN decl.varyingParams.length θ))
-          ((((ctx.append (hI.varyingTelescope as)).var (hI.typeAt T'.name as)).var
-            ((hI.typeAt T'.name as).rename Ren.weaken)).var A₀) :=
-      fun T' A₀ => (hL2 T').var A₀
+    -- The telescopes, the results and the observations of a case, substituted.
+    have eΘ := fun c => hI.coindTelescope_subst θ c as
+    have eB := fun c => hI.coindResult_subst θ c as
+    have eo := fun c => hI.coindObservation_subst θ c as
     have cast : ∀ {Ψ : Scope} {c c' : Context k Ψ} {t t' B B' : Term k Ψ},
         HasType sig c t B → c = c' → t = t' → B = B' → HasType sig c' t' B' :=
       fun h e₀ e₁ e₂ => e₀ ▸ e₁ ▸ e₂ ▸ h
-    -- The branch of a destructor at the telescopes substituted.
-    have hbranch := fun {i : Nat} {T' : CodataType decl.sorts decl.grades decl.levels decl.scope}
-        {d : Name} {p q ς : Grading.Grade} {ps₁ : List Parameter} {Ξ : Scope}
-        {Θ : Telescope decl.levels Ξ ps₁} {B : Term decl.levels (Ξ.extend ps₁.length)}
-        {ψ : ResultOwnership Grading.Grade ps₁.length}
-        (A₀ : Term k ((Δ.extend decl.varyingParams.length).extend 2))
-        (hd : (T'.body hI.inst).Pos d p q ς Ξ Θ B ψ)
-        {cb' : CoindBranch k (Γ.extend decl.varyingParams.length) ps₁.length}
-        (hcb' : CoindBranch.Of
-          (((ctxV'.var (hI.typeAt T'.name (as.subst θ))).var
-            ((hI.typeAt T'.name (as.subst θ)).rename Ren.weaken)).var
-              (A₀.subst (Subst.liftN 2 (Subst.liftN decl.varyingParams.length θ))))
-          (hd.coindTelescope hI.levelSubst T'.name qs ls ps
-            ((as.boundVarying decl.varying).subst
-              (Subst.liftN decl.varyingParams.length θ)) (.succ .zero))
-          (hd.coindTelescope hI.levelSubst T'.name qs ls ps
-            ((as.boundVarying decl.varying).subst
-              (Subst.liftN decl.varyingParams.length θ)) .zero) (κΘs i)
-          cb') =>
-      Subst.Lifted.coindBranch (hL3 T' A₀) hinj
-        (hd.coindTelescope_eq_of_subst hI.levelSubst T'.name qs ls ps
-          (as.boundVarying decl.varying) hinj)
-        ((eΘ hd (.succ .zero) (.succ .zero) rfl) ▸ (eΘ hd .zero .zero rfl) ▸ hcb')
-    -- The tests of the results at the branch substituted and at the branch.
-    have htest := fun {T' : CodataType decl.sorts decl.grades decl.levels decl.scope}
-        {d : Name} {p q ς : Grading.Grade} {ps₁ : List Parameter} {Ξ : Scope}
-        {Θ : Telescope decl.levels Ξ ps₁} {B : Term decl.levels (Ξ.extend ps₁.length)}
-        {ψ : ResultOwnership Grading.Grade ps₁.length}
-        (hd : (T'.body hI.inst).Pos d p q ς Ξ Θ B ψ)
-        {cb' : CoindBranch k (Γ.extend decl.varyingParams.length) ps₁.length}
-        {cb : CoindBranch k (Δ.extend decl.varyingParams.length) ps₁.length}
-        {θcb : Subst k cb'.scope cb.scope}
-        (hS : CoindBranch.SubstOf (@Subst.liftN k _ _ decl.varyingParams.length @θ) cb' cb @θcb)
-        (e : (hd.coindResult hI.levelSubst T'.name qs ls ps (as.boundVarying decl.varying)
-          (.succ .zero)).rename cb.emb₁ =
-          (hd.coindResult hI.levelSubst T'.name qs ls ps (as.boundVarying decl.varying)
-            .zero).rename cb.emb₂) =>
-      (congrArg (Term.rename _) (eB hd (.succ .zero) (.succ .zero) rfl)).symm.trans
-        ((hS.emb₁_subst _).symm.trans ((congrArg (Term.subst θcb) e).trans
-          ((hS.emb₂_subst _).trans (congrArg (Term.rename _) (eB hd .zero .zero rfl)))))
     refine .coind (l' := l') (κs := κs) (κΘs := κΘs) h hI hadm ?_ (has_ih hL hθ) hh
       (Terms.get_subst _ hA) ((Terms.length_subst _ As).trans hAl) ?_ (ht₁_ih hL hθ)
       (ht₂_ih hL hθ) ht' ?_ ((DestructorBranches.length_subst _ gs).trans hgl) ?_ ?_ ?_ ?_ ?_ ?_
       ?_ ?_
-    all_goals try rw [← hB]
-    all_goals try rw [← hVt, hgV]
-    · rintro ⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hd, hi, hne⟩
-      exact hpre ⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hd, hi, fun e =>
-        hne ((eΘ hd _ _ rfl).symm.trans ((congrArg _ e).trans (eΘ hd _ _ rfl)))⟩
+    · rintro ⟨c, hne⟩
+      exact hpre ⟨c, fun e => hne ((eΘ c _ _ rfl).symm.trans ((congrArg _ e).trans (eΘ c _ _ rfl)))⟩
     · intro j T' A' hj hA'
       obtain ⟨A₀, hA₀, rfl⟩ := Terms.get_subst_inv _ hA'
-      exact hAt_ih j T' A₀ hj hA₀ hL (hL2 T')
-    · intro i j T' d p q ς ps₁ Ξ Θ B ψ hi hd hne
-      have ih := hΘt_ih i j T' d p q ς ps₁ Ξ Θ B ψ hi hd (fun e =>
-        hne ((eΘ hd _ _ rfl).symm.trans ((congrArg _ e).trans (eΘ hd _ _ rfl)))) hL (hL2 T')
-      exact (eΘ hd (.succ .zero) (.succ .zero) rfl) ▸ ih
-    · intro i j T' d p q ς ps₁ Ξ Θ B ψ A' cb' hi hA' hd hcb' he
-      obtain ⟨A₀, hA₀, rfl⟩ := Terms.get_subst_inv _ hA'
-      obtain ⟨cb, θcb, hcb, hS, -, hr⟩ := hbranch A₀ hd hcb'
-      obtain ⟨g, hg⟩ := hgs i j T' d p q ς ps₁ Ξ Θ B ψ A₀ cb hi hA₀ hd hcb
-        (hd.coindResult_rename_eq_of_subst _ T'.name qs ls ps (as.boundVarying decl.varying) hr he)
+      exact hAt_ih j T' A₀ hj hA₀ hL (hθ.coindContext hI as T'.name)
+    · intro c hne
+      have ih := hΘt_ih c
+        (fun e => hne ((eΘ c _ _ rfl).symm.trans ((congrArg _ e).trans (eΘ c _ _ rfl)))) hL
+        (hθ.coindContext hI as c.T'.name)
+      exact (eΘ c (.succ .zero) (.succ .zero) rfl) ▸ ih
+    all_goals
+      intro b'
+      induction b' using CoindBranchAt.subst_cases hθ hinj with
+      | h c A₀ hA₀ cb hcb cb' θcb _ _ hS hLcb hiff => ?_
+    · intro he
+      obtain ⟨g, hg⟩ := hgs ⟨c, A₀, hA₀, cb, hcb⟩ (hiff.1 he)
       cases hS
       exact ⟨_, DestructorBranches.get_subst _ hg⟩
-    · intro i j T' d p q ς ps₁ Ξ Θ B ψ A' cb' hi hA' hd hcb' hne
-      obtain ⟨A₀, hA₀, rfl⟩ := Terms.get_subst_inv _ hA'
-      obtain ⟨cb, θcb, hcb, hS, -, -⟩ := hbranch A₀ hd hcb'
-      obtain ⟨g, hg⟩ := hgsB i j T' d p q ς ps₁ Ξ Θ B ψ A₀ cb hi hA₀ hd hcb fun e =>
-        hne (htest hd hS e)
+    · intro hne
+      obtain ⟨g, hg⟩ := hgsB ⟨c, A₀, hA₀, cb, hcb⟩ fun e => hne (hiff.2 e)
       cases hS
       exact ⟨_, DestructorBranches.get_subst _ hg⟩
-    · intro i j T' d p q ς ps₁ Ξ Θ B ψ A' cb' hi hA' hd hcb' hn
-      obtain ⟨A₀, hA₀, rfl⟩ := Terms.get_subst_inv _ hA'
-      obtain ⟨cb, θcb, hcb, hS, hLcb, -⟩ := hbranch A₀ hd hcb'
-      have ih := hBt_ih i j T' d p q ς ps₁ Ξ Θ B ψ A₀ cb hi hA₀ hd hcb hn hL hLcb
-      exact cast ih rfl ((hS.emb₁_subst _).trans (congrArg (Term.rename _)
-        (eB hd (.succ .zero) (.succ .zero) rfl))) rfl
-    · intro i j T' d p q ς ps₁ Ξ Θ B ψ A' cb' hi hA' hd hcb' hn hne
-      obtain ⟨A₀, hA₀, rfl⟩ := Terms.get_subst_inv _ hA'
-      obtain ⟨cb, θcb, hcb, hS, hLcb, -⟩ := hbranch A₀ hd hcb'
-      have ih := hBt₂_ih i j T' d p q ς ps₁ Ξ Θ B ψ A₀ cb hi hA₀ hd hcb hn
-        (fun e => hne (htest hd hS e)) hL hLcb
-      exact cast ih rfl ((hS.emb₂_subst _).trans (congrArg (Term.rename _)
-        (eB hd .zero .zero rfl))) rfl
-    · intro i j T' d p q ς ps₁ Ξ Θ B ψ A' cb' g hi hA' hd hcb' hn heq hg
-      obtain ⟨A₀, hA₀, rfl⟩ := Terms.get_subst_inv _ hA'
-      obtain ⟨cb, θcb, hcb, hS, hLcb, hr⟩ := hbranch A₀ hd hcb'
+    · intro hn
+      exact cast (hBt_ih ⟨c, A₀, hA₀, cb, hcb⟩ hn hL hLcb) rfl
+        ((hS.emb₁_subst _).trans
+          (congrArg (Term.rename _) (eB c (.succ .zero) (.succ .zero) rfl))) rfl
+    · intro hn hne
+      exact cast (hBt₂_ih ⟨c, A₀, hA₀, cb, hcb⟩ hn (fun e => hne (hiff.2 e)) hL hLcb) rfl
+        ((hS.emb₂_subst _).trans (congrArg (Term.rename _) (eB c .zero .zero rfl))) rfl
+    · intro g hn heq hg
       have hS₀ := hS
       cases hS with
       | mk hren _ _ =>
         obtain ⟨g₀, hg₀, rfl⟩ := DestructorBranches.get_subst_inv _ hg
-        have ih := hgt_ih i j T' d p q ς ps₁ Ξ Θ B ψ A₀ _ _ hi hA₀ hd hcb hn
-          (hd.coindResult_rename_eq_of_subst _ T'.name qs ls ps (as.boundVarying decl.varying) hr
-            heq) hg₀ hL hLcb
-        exact cast ih rfl (Term.subst_rename_comm_of hren g₀)
+        exact cast (hgt_ih ⟨c, A₀, hA₀, _, hcb⟩ g₀ hn (hiff.1 heq) hg₀ hL hLcb) rfl
+          (Term.subst_rename_comm_of hren g₀)
           ((hS₀.obsEq_subst _ _ _ _).trans (congr (congr (congrArg
-            (CoindBranch.obsEq _ _) (eB hd _ _ rfl)) (eo _ _ _ _ _ rfl)) (eo _ _ _ _ _ rfl)))
-    · intro i j T' d p q ς ps₁ Ξ Θ B ψ A' cb' g hi hA' hd hcb' hn hne hg
-      obtain ⟨A₀, hA₀, rfl⟩ := Terms.get_subst_inv _ hA'
-      obtain ⟨cb, θcb, hcb, hS, hLcb, -⟩ := hbranch A₀ hd hcb'
+            (CoindBranch.obsEq _ _) (eB c _ _ rfl)) (eo c _ _ rfl)) (eo c _ _ rfl)))
+    · intro g hn hne hg
       have hS₀ := hS
       cases hS with
       | mk hren _ _ =>
         obtain ⟨g₀, hg₀, rfl⟩ := DestructorBranches.get_subst_inv _ hg
-        have ih := hgtB_ih i j T' d p q ς ps₁ Ξ Θ B ψ A₀ _ _ hi hA₀ hd hcb hn
-          (fun e => hne (htest hd hS₀ e)) hg₀ hL (hLcb.var _)
-        exact cast ih (congrArg (Context.var _) ((hS₀.resultEq_subst _ _ _).trans
-            (congr (congrArg (CoindBranch.resultEq _ _) (eB hd _ _ rfl)) (eB hd _ _ rfl))))
+        exact cast
+          (hgtB_ih ⟨c, A₀, hA₀, _, hcb⟩ g₀ hn (fun e => hne (hiff.2 e)) hg₀ hL (hLcb.var _))
+          (congrArg (Context.var _) ((hS₀.resultEq_subst _ _ _).trans
+            (congr (congrArg (CoindBranch.resultEq _ _) (eB c _ _ rfl)) (eB c _ _ rfl))))
           (Term.subst_rename_comm_of (CoindBranch.SubstOf.castRen_var hren) g₀)
           ((hS₀.castEq_subst _ _ _ _ _).trans (congr (congr (congr (congrArg
-            (CoindBranch.castEq _ _) (eB hd _ _ rfl)) (eB hd _ _ rfl)) (eo _ _ _ _ _ rfl))
-            (eo _ _ _ _ _ rfl)))
-    · intro i j T' d p q ς ps₁ Ξ Θ B ψ A' D' j' A'' cb' qsR lsR psR asR g hi hA' hd hcb' hn hj'
-        hA'' hR he hg
-      obtain ⟨A₀, hA₀, rfl⟩ := Terms.get_subst_inv _ hA'
+            (CoindBranch.castEq _ _) (eB c _ _ rfl)) (eB c _ _ rfl)) (eo c _ _ rfl))
+            (eo c _ _ rfl)))
+    · intro D' j' A'' qsR lsR psR asR g hn hj' hA'' hR he hg
       obtain ⟨A₀', hA₀', rfl⟩ := Terms.get_subst_inv _ hA''
-      obtain ⟨cb, θcb, hcb, hS, hLcb, hr⟩ := hbranch A₀ hd hcb'
       obtain ⟨asR₀, hR₀, rfl⟩ := Term.eq_inst_of_subst
-        (hd.coindResult_isInst (Term.isInst_of_blockName hn) _ _ _ _ _ _ _)
-        ((eB hd .zero .zero rfl).trans hR)
+        (c.hd.coindResult_isInst (Term.isInst_of_blockName hn) _ _ _ _ _ _ _)
+        ((eB c .zero .zero rfl).trans hR)
       have hS₀ := hS
       cases hS with
       | mk hren _ _ =>
         obtain ⟨g₀, hg₀, rfl⟩ := DestructorBranches.get_subst_inv _ hg
-        have ih := hgr_ih i j T' d p q ς ps₁ Ξ Θ B ψ A₀ D' j' A₀' _ qsR lsR psR asR₀ _ hi hA₀
-          hd hcb hn hj' hA₀' hR₀
-            (hd.coindResult_rename_eq_of_subst _ T'.name qs ls ps
-              (as.boundVarying decl.varying) hr he)
-          hg₀ hL hLcb
-        exact cast ih rfl (Term.subst_rename_comm_of hren g₀)
+        exact cast (hgr_ih ⟨c, A₀, hA₀, _, hcb⟩ D' j' A₀' qsR lsR psR asR₀ g₀ hn hj' hA₀' hR₀
+            (hiff.1 he) hg₀ hL hLcb) rfl (Term.subst_rename_comm_of hren g₀)
           ((hS₀.relAt_subst hρ _ _ _ _).trans (by
-            erw [InstanceArgs.varying_subst, eo _ _ _ _ _ rfl, eo _ _ _ _ _ rfl]
+            erw [InstanceArgs.varying_subst, eo c _ _ rfl, eo c _ _ rfl]
             rfl))
-    · intro i j T' d p q ς ps₁ Ξ Θ B ψ A' D' j' A'' cb' qsR lsR psR asR g hi hA' hd hcb' hn hj'
-        hA'' hR hne hg
-      obtain ⟨A₀, hA₀, rfl⟩ := Terms.get_subst_inv _ hA'
+    · intro D' j' A'' qsR lsR psR asR g hn hj' hA'' hR hne hg
       obtain ⟨A₀', hA₀', rfl⟩ := Terms.get_subst_inv _ hA''
-      obtain ⟨cb, θcb, hcb, hS, hLcb, -⟩ := hbranch A₀ hd hcb'
       obtain ⟨asR₀, hR₀, rfl⟩ := Term.eq_inst_of_subst
-        (hd.coindResult_isInst (Term.isInst_of_blockName hn) _ _ _ _ _ _ _)
-        ((eB hd .zero .zero rfl).trans hR)
+        (c.hd.coindResult_isInst (Term.isInst_of_blockName hn) _ _ _ _ _ _ _)
+        ((eB c .zero .zero rfl).trans hR)
       have hS₀ := hS
       cases hS with
       | mk hren _ _ =>
         obtain ⟨g₀, hg₀, rfl⟩ := DestructorBranches.get_subst_inv _ hg
-        have ih := hgrB_ih i j T' d p q ς ps₁ Ξ Θ B ψ A₀ D' j' A₀' _ qsR lsR psR asR₀ _ hi hA₀
-          hd hcb hn hj' hA₀' hR₀ (fun e => hne (htest hd hS₀ e)) hg₀ hL (hLcb.var _)
-        exact cast ih (congrArg (Context.var _) ((hS₀.resultEq_subst _ _ _).trans
-            (congr (congrArg (CoindBranch.resultEq _ _) (eB hd _ _ rfl)) (eB hd _ _ rfl))))
+        exact cast (hgrB_ih ⟨c, A₀, hA₀, _, hcb⟩ D' j' A₀' qsR lsR psR asR₀ g₀ hn hj' hA₀' hR₀
+            (fun e => hne (hiff.2 e)) hg₀ hL (hLcb.var _))
+          (congrArg (Context.var _) ((hS₀.resultEq_subst _ _ _).trans
+            (congr (congrArg (CoindBranch.resultEq _ _) (eB c _ _ rfl)) (eB c _ _ rfl))))
           (Term.subst_rename_comm_of (CoindBranch.SubstOf.castRen_var hren) g₀)
           ((hS₀.castRel_subst hρ _ _ _ _ _ _ _).trans (by
-            erw [InstanceArgs.varying_subst, eB hd (.succ .zero) (.succ .zero) rfl,
-              eB hd .zero .zero rfl, eo _ _ _ _ _ rfl, eo _ _ _ _ _ rfl]
+            erw [InstanceArgs.varying_subst, eB c (.succ .zero) (.succ .zero) rfl,
+              eB c .zero .zero rfl, eo c _ _ rfl, eo c _ _ rfl]
             rfl))
   case hasType_ctor =>
     refine fun h hc hI hadm has _ hts has_ih hts_ih => fun hL hθ => ?_

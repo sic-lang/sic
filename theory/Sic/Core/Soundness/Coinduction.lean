@@ -332,279 +332,88 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
       (hent : sig.ValidEntries ι sigT) (h : sigT.HasCodataType D decl T)
       (hI : decl.AsMany qs ls ps)
       (hadm : decl.constraint hI.inst)
-      (hpre : (∃ (i j : Nat) (T' : CodataType decl.sorts decl.grades decl.levels decl.scope)
-          (d : Name) (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
-          (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
-          (ψ : ResultOwnership Grade ps₁.length) (hd : (T'.body hI.inst).Pos d p q ς Ξ Θ B ψ),
-        decl.codataCases[i]? = some (j, T', d) ∧
-          hd.coindTelescope hI.levelSubst T'.name qs ls ps
-            (as.boundVarying decl.varying) (.succ .zero) ≠
-            hd.coindTelescope hI.levelSubst T'.name qs ls ps (as.boundVarying decl.varying) .zero)
-              → sigT.HasPrelude)
-      (has : ValidInstanceArgsΓ sig ι ctx as
-        hI.params)
+      (hpre : (∃ c : decl.CoindCase hI.inst,
+          hI.coindTelescope c as (.succ .zero) ≠ hI.coindTelescope c as .zero) → sigT.HasPrelude)
+      (has : ValidInstanceArgsΓ sig ι ctx as hI.params)
       (hh : decl.codataTypes[h']? = some T) (hA : As.get h' = some A)
       (hAl : As.length = decl.codataTypes.length)
       (hAt : ∀ j T' A', decl.codataTypes[j]? = some T' → As.get j = some A' →
-        ValidTermΓ sig ι (((ctx.append (hI.varyingTelescope as)).var
-            (.inst T'.name qs ls ps (as.boundVarying decl.varying))).var
-          ((Term.inst T'.name qs ls ps (as.boundVarying decl.varying)).rename Ren.weaken)) A'
-            (.sort ⟨.prop, l'⟩))
+        ValidTermΓ sig ι (hI.coindContext ctx as T'.name) A' (.sort ⟨.prop, l'⟩))
       (ht₁ : ValidTermΓ sig ι ctx t₁ (.inst D qs ls ps as))
       (ht₂ : ValidTermΓ sig ι ctx t₂ (.inst D qs ls ps as))
       (ht : ValidTermΓ sig ι ctx t (A.relationAt (as.varying decl.varying) t₁ t₂))
-      (hΘt : ∀ (i j : Nat) (T' : CodataType decl.sorts decl.grades decl.levels decl.scope)
-          (d : Name) (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
-          (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
-          (ψ : ResultOwnership Grade ps₁.length),
-        decl.codataCases[i]? = some (j, T', d) →
-        (hd : (T'.body hI.inst).Pos d p q ς Ξ Θ B ψ) →
-        hd.coindTelescope hI.levelSubst T'.name qs ls ps
-          (as.boundVarying decl.varying) (.succ .zero) ≠
-          hd.coindTelescope hI.levelSubst T'.name qs ls ps (as.boundVarying decl.varying) .zero →
-        ValidEqTelescopeSortsΓ sig ι
-          (((ctx.append (hI.varyingTelescope as)).var
-            (.inst T'.name qs ls ps (as.boundVarying decl.varying))).var
-            ((Term.inst T'.name qs ls ps (as.boundVarying decl.varying)).rename Ren.weaken))
-          (hd.coindTelescope hI.levelSubst T'.name qs ls ps (as.boundVarying decl.varying)
-            (.succ .zero))
-          (hd.coindTelescope hI.levelSubst T'.name qs ls ps (as.boundVarying decl.varying)
-            (.succ .zero)) (κΘs i))
-      (hgs : ∀ (i j : Nat) (T' : CodataType decl.sorts decl.grades decl.levels decl.scope)
-          (d : Name) (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
-          (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
-          (ψ : ResultOwnership Grade ps₁.length)
-            (A' : Term 0 ((Γ.extend decl.varyingParams.length).extend 2))
-          (cb : CoindBranch 0 (Γ.extend decl.varyingParams.length) ps₁.length),
-        decl.codataCases[i]? = some (j, T', d) → As.get j = some A' →
-        (hd : (T'.body hI.inst).Pos d p q ς Ξ Θ B ψ) →
-        CoindBranch.Of ((((ctx.append (hI.varyingTelescope as)).var
-            (.inst T'.name qs ls ps (as.boundVarying decl.varying))).var
-            ((Term.inst T'.name qs ls ps (as.boundVarying decl.varying)).rename Ren.weaken)).var A')
-          (hd.coindTelescope hI.levelSubst T'.name qs ls ps
-            (as.boundVarying decl.varying) (.succ .zero))
-          (hd.coindTelescope hI.levelSubst T'.name qs ls ps (as.boundVarying decl.varying)
-            .zero) (κΘs i) cb →
-        (hd.coindResult hI.levelSubst T'.name qs ls ps (as.boundVarying decl.varying)
-          (.succ .zero)).rename cb.emb₁ =
-          (hd.coindResult hI.levelSubst T'.name qs ls ps (as.boundVarying decl.varying)
-            .zero).rename cb.emb₂ →
-        ∃ g, gs.get i = some ⟨decl.varyingParams.length, 3, cb.arity, g⟩)
-      (hgsB : ∀ (i j : Nat) (T' : CodataType decl.sorts decl.grades decl.levels decl.scope)
-          (d : Name) (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
-          (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
-          (ψ : ResultOwnership Grade ps₁.length)
-            (A' : Term 0 ((Γ.extend decl.varyingParams.length).extend 2))
-          (cb : CoindBranch 0 (Γ.extend decl.varyingParams.length) ps₁.length),
-        decl.codataCases[i]? = some (j, T', d) → As.get j = some A' →
-        (hd : (T'.body hI.inst).Pos d p q ς Ξ Θ B ψ) →
-        CoindBranch.Of ((((ctx.append (hI.varyingTelescope as)).var
-            (.inst T'.name qs ls ps (as.boundVarying decl.varying))).var
-            ((Term.inst T'.name qs ls ps (as.boundVarying decl.varying)).rename Ren.weaken)).var A')
-          (hd.coindTelescope hI.levelSubst T'.name qs ls ps
-            (as.boundVarying decl.varying) (.succ .zero))
-          (hd.coindTelescope hI.levelSubst T'.name qs ls ps (as.boundVarying decl.varying)
-            .zero) (κΘs i) cb →
-        (hd.coindResult hI.levelSubst T'.name qs ls ps (as.boundVarying decl.varying)
-          (.succ .zero)).rename cb.emb₁ ≠
-          (hd.coindResult hI.levelSubst T'.name qs ls ps (as.boundVarying decl.varying)
-            .zero).rename cb.emb₂ →
-        ∃ g, gs.get i = some ⟨decl.varyingParams.length, 3, 1 + cb.arity, g⟩)
-      (hBt : ∀ (i j : Nat) (T' : CodataType decl.sorts decl.grades decl.levels decl.scope)
-          (d : Name) (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
-          (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
-          (ψ : ResultOwnership Grade ps₁.length)
-            (A' : Term 0 ((Γ.extend decl.varyingParams.length).extend 2))
-          (cb : CoindBranch 0 (Γ.extend decl.varyingParams.length) ps₁.length),
-        decl.codataCases[i]? = some (j, T', d) → As.get j = some A' →
-        (hd : (T'.body hI.inst).Pos d p q ς Ξ Θ B ψ) →
-        CoindBranch.Of ((((ctx.append (hI.varyingTelescope as)).var
-            (.inst T'.name qs ls ps (as.boundVarying decl.varying))).var
-            ((Term.inst T'.name qs ls ps (as.boundVarying decl.varying)).rename Ren.weaken)).var A')
-          (hd.coindTelescope hI.levelSubst T'.name qs ls ps
-            (as.boundVarying decl.varying) (.succ .zero))
-          (hd.coindTelescope hI.levelSubst T'.name qs ls ps (as.boundVarying decl.varying)
-            .zero) (κΘs i) cb →
-        B.blockName decl.names = none →
-        ValidTermΓ sig ι cb.ctx
-          ((hd.coindResult hI.levelSubst T'.name qs ls ps (as.boundVarying decl.varying)
-            (.succ .zero)).rename cb.emb₁)
-          (.sort (κs i)))
-      (hBt₂ : ∀ (i j : Nat) (T' : CodataType decl.sorts decl.grades decl.levels decl.scope)
-          (d : Name) (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
-          (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
-          (ψ : ResultOwnership Grade ps₁.length)
-            (A' : Term 0 ((Γ.extend decl.varyingParams.length).extend 2))
-          (cb : CoindBranch 0 (Γ.extend decl.varyingParams.length) ps₁.length),
-        decl.codataCases[i]? = some (j, T', d) → As.get j = some A' →
-        (hd : (T'.body hI.inst).Pos d p q ς Ξ Θ B ψ) →
-        CoindBranch.Of ((((ctx.append (hI.varyingTelescope as)).var
-            (.inst T'.name qs ls ps (as.boundVarying decl.varying))).var
-            ((Term.inst T'.name qs ls ps (as.boundVarying decl.varying)).rename Ren.weaken)).var A')
-          (hd.coindTelescope hI.levelSubst T'.name qs ls ps
-            (as.boundVarying decl.varying) (.succ .zero))
-          (hd.coindTelescope hI.levelSubst T'.name qs ls ps (as.boundVarying decl.varying)
-            .zero) (κΘs i) cb →
-        B.blockName decl.names = none →
-        (hd.coindResult hI.levelSubst T'.name qs ls ps (as.boundVarying decl.varying)
-          (.succ .zero)).rename cb.emb₁ ≠
-          (hd.coindResult hI.levelSubst T'.name qs ls ps (as.boundVarying decl.varying)
-            .zero).rename cb.emb₂ →
-        ValidTermΓ sig ι cb.ctx
-          ((hd.coindResult hI.levelSubst T'.name qs ls ps (as.boundVarying decl.varying)
-            .zero).rename cb.emb₂)
-          (.sort (κs i)))
-      (hgt : ∀ (i j : Nat) (T' : CodataType decl.sorts decl.grades decl.levels decl.scope)
-          (d : Name) (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
-          (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
-          (ψ : ResultOwnership Grade ps₁.length)
-            (A' : Term 0 ((Γ.extend decl.varyingParams.length).extend 2))
-          (cb : CoindBranch 0 (Γ.extend decl.varyingParams.length) ps₁.length)
-            (g : Term 0 (((Γ.extend decl.varyingParams.length).extend 3).extend cb.arity)),
-        decl.codataCases[i]? = some (j, T', d) → As.get j = some A' →
-        (hd : (T'.body hI.inst).Pos d p q ς Ξ Θ B ψ) →
-        CoindBranch.Of ((((ctx.append (hI.varyingTelescope as)).var
-            (.inst T'.name qs ls ps (as.boundVarying decl.varying))).var
-            ((Term.inst T'.name qs ls ps (as.boundVarying decl.varying)).rename Ren.weaken)).var A')
-          (hd.coindTelescope hI.levelSubst T'.name qs ls ps
-            (as.boundVarying decl.varying) (.succ .zero))
-          (hd.coindTelescope hI.levelSubst T'.name qs ls ps (as.boundVarying decl.varying)
-            .zero) (κΘs i) cb →
-        B.blockName decl.names = none →
-        (hd.coindResult hI.levelSubst T'.name qs ls ps (as.boundVarying decl.varying)
-          (.succ .zero)).rename cb.emb₁ =
-          (hd.coindResult hI.levelSubst T'.name qs ls ps (as.boundVarying decl.varying)
-            .zero).rename cb.emb₂ →
-        gs.get i = some ⟨decl.varyingParams.length, 3, cb.arity, g⟩ →
-        ValidTermΓ sig ι cb.ctx (g.rename cb.ren)
-          (cb.obsEq (κs i)
-            (hd.coindResult hI.levelSubst T'.name qs ls ps
-              (as.boundVarying decl.varying) (.succ .zero))
-            ((Term.var₀ (.succ .zero) : Term 0
-              ((Γ.extend decl.varyingParams.length).extend 2)).observation T'.name qs ls ps
-              ((as.boundVarying decl.varying).rename (Ren.weakenN 2)) d ps₁)
-            ((Term.var₀ .zero : Term 0 ((Γ.extend decl.varyingParams.length).extend 2)).observation
-              T'.name qs ls ps
-              ((as.boundVarying decl.varying).rename (Ren.weakenN 2)) d ps₁)))
-      (hgtB : ∀ (i j : Nat) (T' : CodataType decl.sorts decl.grades decl.levels decl.scope)
-          (d : Name) (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
-          (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
-          (ψ : ResultOwnership Grade ps₁.length)
-            (A' : Term 0 ((Γ.extend decl.varyingParams.length).extend 2))
-          (cb : CoindBranch 0 (Γ.extend decl.varyingParams.length) ps₁.length)
-            (g : Term 0 (((Γ.extend decl.varyingParams.length).extend 3).extend (1 + cb.arity))),
-        decl.codataCases[i]? = some (j, T', d) → As.get j = some A' →
-        (hd : (T'.body hI.inst).Pos d p q ς Ξ Θ B ψ) →
-        CoindBranch.Of ((((ctx.append (hI.varyingTelescope as)).var
-            (.inst T'.name qs ls ps (as.boundVarying decl.varying))).var
-            ((Term.inst T'.name qs ls ps (as.boundVarying decl.varying)).rename Ren.weaken)).var A')
-          (hd.coindTelescope hI.levelSubst T'.name qs ls ps
-            (as.boundVarying decl.varying) (.succ .zero))
-          (hd.coindTelescope hI.levelSubst T'.name qs ls ps (as.boundVarying decl.varying)
-            .zero) (κΘs i) cb →
-        B.blockName decl.names = none →
-        (hd.coindResult hI.levelSubst T'.name qs ls ps (as.boundVarying decl.varying)
-          (.succ .zero)).rename cb.emb₁ ≠
-          (hd.coindResult hI.levelSubst T'.name qs ls ps (as.boundVarying decl.varying)
-            .zero).rename cb.emb₂ →
-        gs.get i = some ⟨decl.varyingParams.length, 3, 1 + cb.arity, g⟩ →
-        ValidTermΓ sig ι (cb.ctx.var (cb.resultEq (κs i)
-            (hd.coindResult hI.levelSubst T'.name qs ls ps
-              (as.boundVarying decl.varying) (.succ .zero))
-            (hd.coindResult hI.levelSubst T'.name qs ls ps (as.boundVarying decl.varying) .zero)))
-          (g.rename cb.castRen)
-          (cb.castEq (κs i)
-            (hd.coindResult hI.levelSubst T'.name qs ls ps
-              (as.boundVarying decl.varying) (.succ .zero))
-            (hd.coindResult hI.levelSubst T'.name qs ls ps (as.boundVarying decl.varying) .zero)
-            ((Term.var₀ (.succ .zero) : Term 0
-              ((Γ.extend decl.varyingParams.length).extend 2)).observation T'.name qs ls ps
-              ((as.boundVarying decl.varying).rename (Ren.weakenN 2)) d ps₁)
-            ((Term.var₀ .zero : Term 0 ((Γ.extend decl.varyingParams.length).extend 2)).observation
-              T'.name qs ls ps
-              ((as.boundVarying decl.varying).rename (Ren.weakenN 2)) d ps₁)))
-      (hgr : ∀ (i j : Nat) (T' : CodataType decl.sorts decl.grades decl.levels decl.scope)
-          (d : Name) (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
-          (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
-          (ψ : ResultOwnership Grade ps₁.length)
-            (A' : Term 0 ((Γ.extend decl.varyingParams.length).extend 2)) (D' : Name) (j' : Nat)
+      (hΘt : ∀ c : decl.CoindCase hI.inst,
+        hI.coindTelescope c as (.succ .zero) ≠ hI.coindTelescope c as .zero →
+        ValidEqTelescopeSortsΓ sig ι (hI.coindContext ctx as c.T'.name)
+          (hI.coindTelescope c as (.succ .zero)) (hI.coindTelescope c as (.succ .zero)) (κΘs c.i))
+      (hgs : ∀ b : CoindBranchAt ctx hI as As κΘs,
+        (hI.coindResult b.c as (.succ .zero)).rename b.cb.emb₁ =
+          (hI.coindResult b.c as .zero).rename b.cb.emb₂ →
+        ∃ g, gs.get b.c.i = some ⟨decl.varyingParams.length, 3, b.cb.arity, g⟩)
+      (hgsB : ∀ b : CoindBranchAt ctx hI as As κΘs,
+        (hI.coindResult b.c as (.succ .zero)).rename b.cb.emb₁ ≠
+          (hI.coindResult b.c as .zero).rename b.cb.emb₂ →
+        ∃ g, gs.get b.c.i = some ⟨decl.varyingParams.length, 3, 1 + b.cb.arity, g⟩)
+      (hBt : ∀ b : CoindBranchAt ctx hI as As κΘs, b.c.B.blockName decl.names = none →
+        ValidTermΓ sig ι b.cb.ctx ((hI.coindResult b.c as (.succ .zero)).rename b.cb.emb₁)
+          (.sort (κs b.c.i)))
+      (hBt₂ : ∀ b : CoindBranchAt ctx hI as As κΘs, b.c.B.blockName decl.names = none →
+        (hI.coindResult b.c as (.succ .zero)).rename b.cb.emb₁ ≠
+          (hI.coindResult b.c as .zero).rename b.cb.emb₂ →
+        ValidTermΓ sig ι b.cb.ctx ((hI.coindResult b.c as .zero).rename b.cb.emb₂)
+          (.sort (κs b.c.i)))
+      (hgt : ∀ (b : CoindBranchAt ctx hI as As κΘs)
+          (g : Term 0 (((Γ.extend decl.varyingParams.length).extend 3).extend b.cb.arity)),
+        b.c.B.blockName decl.names = none →
+        (hI.coindResult b.c as (.succ .zero)).rename b.cb.emb₁ =
+          (hI.coindResult b.c as .zero).rename b.cb.emb₂ →
+        gs.get b.c.i = some ⟨decl.varyingParams.length, 3, b.cb.arity, g⟩ →
+        ValidTermΓ sig ι b.cb.ctx (g.rename b.cb.ren)
+          (b.cb.obsEq (κs b.c.i) (hI.coindResult b.c as (.succ .zero))
+            (hI.coindObservation b.c as (.succ .zero)) (hI.coindObservation b.c as .zero)))
+      (hgtB : ∀ (b : CoindBranchAt ctx hI as As κΘs)
+          (g : Term 0 (((Γ.extend decl.varyingParams.length).extend 3).extend (1 + b.cb.arity))),
+        b.c.B.blockName decl.names = none →
+        (hI.coindResult b.c as (.succ .zero)).rename b.cb.emb₁ ≠
+          (hI.coindResult b.c as .zero).rename b.cb.emb₂ →
+        gs.get b.c.i = some ⟨decl.varyingParams.length, 3, 1 + b.cb.arity, g⟩ →
+        ValidTermΓ sig ι (b.cb.ctx.var (b.cb.resultEq (κs b.c.i)
+            (hI.coindResult b.c as (.succ .zero)) (hI.coindResult b.c as .zero)))
+          (g.rename b.cb.castRen)
+          (b.cb.castEq (κs b.c.i) (hI.coindResult b.c as (.succ .zero))
+            (hI.coindResult b.c as .zero) (hI.coindObservation b.c as (.succ .zero))
+            (hI.coindObservation b.c as .zero)))
+      (hgr : ∀ (b : CoindBranchAt ctx hI as As κΘs) (D' : Name) (j' : Nat)
           (A'' : Term 0 ((Γ.extend decl.varyingParams.length).extend 2))
-            (cb : CoindBranch 0 (Γ.extend decl.varyingParams.length) ps₁.length)
           (qsR : List Quality) (lsR : List (Level 0)) (psR : List Grade)
-          (asR : InstanceArgs 0 (((Γ.extend decl.varyingParams.length).extend 2).extend ps₁.length)
-            decl.scope) (g : Term 0
-              (((Γ.extend decl.varyingParams.length).extend 3).extend cb.arity)),
-        decl.codataCases[i]? = some (j, T', d) → As.get j = some A' →
-        (hd : (T'.body hI.inst).Pos d p q ς Ξ Θ B ψ) →
-        CoindBranch.Of ((((ctx.append (hI.varyingTelescope as)).var
-            (.inst T'.name qs ls ps (as.boundVarying decl.varying))).var
-            ((Term.inst T'.name qs ls ps (as.boundVarying decl.varying)).rename Ren.weaken)).var A')
-          (hd.coindTelescope hI.levelSubst T'.name qs ls ps
-            (as.boundVarying decl.varying) (.succ .zero))
-          (hd.coindTelescope hI.levelSubst T'.name qs ls ps (as.boundVarying decl.varying)
-            .zero) (κΘs i) cb →
-        B.blockName decl.names = some D' → decl.names.idxOf? D' = some j' →
-        As.get j' = some A'' →
-          hd.coindResult hI.levelSubst T'.name qs ls ps (as.boundVarying decl.varying) .zero =
-          .inst D' qsR lsR psR asR →
-        (hd.coindResult hI.levelSubst T'.name qs ls ps (as.boundVarying decl.varying)
-          (.succ .zero)).rename cb.emb₁ =
-          (hd.coindResult hI.levelSubst T'.name qs ls ps (as.boundVarying decl.varying)
-            .zero).rename cb.emb₂ →
-        gs.get i = some ⟨decl.varyingParams.length, 3, cb.arity, g⟩ →
-        ValidTermΓ sig ι cb.ctx (g.rename cb.ren)
-          (cb.relAt (Ren.weakenN _) A'' (asR.varying decl.varying)
-            ((Term.var₀ (.succ .zero) : Term 0
-              ((Γ.extend decl.varyingParams.length).extend 2)).observation T'.name qs ls ps
-              ((as.boundVarying decl.varying).rename (Ren.weakenN 2)) d ps₁)
-            ((Term.var₀ .zero : Term 0 ((Γ.extend decl.varyingParams.length).extend 2)).observation
-              T'.name qs ls ps
-              ((as.boundVarying decl.varying).rename (Ren.weakenN 2)) d ps₁)))
-      (hgrB : ∀ (i j : Nat) (T' : CodataType decl.sorts decl.grades decl.levels decl.scope)
-          (d : Name) (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
-          (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
-          (ψ : ResultOwnership Grade ps₁.length)
-            (A' : Term 0 ((Γ.extend decl.varyingParams.length).extend 2)) (D' : Name) (j' : Nat)
+          (asR : InstanceArgs 0
+            (((Γ.extend decl.varyingParams.length).extend 2).extend b.c.ps₁.length) decl.scope)
+          (g : Term 0 (((Γ.extend decl.varyingParams.length).extend 3).extend b.cb.arity)),
+        b.c.B.blockName decl.names = some D' → decl.names.idxOf? D' = some j' →
+        As.get j' = some A'' → hI.coindResult b.c as .zero = .inst D' qsR lsR psR asR →
+        (hI.coindResult b.c as (.succ .zero)).rename b.cb.emb₁ =
+          (hI.coindResult b.c as .zero).rename b.cb.emb₂ →
+        gs.get b.c.i = some ⟨decl.varyingParams.length, 3, b.cb.arity, g⟩ →
+        ValidTermΓ sig ι b.cb.ctx (g.rename b.cb.ren)
+          (b.cb.relAt (Ren.weakenN _) A'' (asR.varying decl.varying)
+            (hI.coindObservation b.c as (.succ .zero)) (hI.coindObservation b.c as .zero)))
+      (hgrB : ∀ (b : CoindBranchAt ctx hI as As κΘs) (D' : Name) (j' : Nat)
           (A'' : Term 0 ((Γ.extend decl.varyingParams.length).extend 2))
-            (cb : CoindBranch 0 (Γ.extend decl.varyingParams.length) ps₁.length)
           (qsR : List Quality) (lsR : List (Level 0)) (psR : List Grade)
-          (asR : InstanceArgs 0 (((Γ.extend decl.varyingParams.length).extend 2).extend ps₁.length)
-            decl.scope) (g : Term 0
-              (((Γ.extend decl.varyingParams.length).extend 3).extend (1 + cb.arity))),
-        decl.codataCases[i]? = some (j, T', d) → As.get j = some A' →
-        (hd : (T'.body hI.inst).Pos d p q ς Ξ Θ B ψ) →
-        CoindBranch.Of ((((ctx.append (hI.varyingTelescope as)).var
-            (.inst T'.name qs ls ps (as.boundVarying decl.varying))).var
-            ((Term.inst T'.name qs ls ps (as.boundVarying decl.varying)).rename Ren.weaken)).var A')
-          (hd.coindTelescope hI.levelSubst T'.name qs ls ps
-            (as.boundVarying decl.varying) (.succ .zero))
-          (hd.coindTelescope hI.levelSubst T'.name qs ls ps (as.boundVarying decl.varying)
-            .zero) (κΘs i) cb →
-        B.blockName decl.names = some D' → decl.names.idxOf? D' = some j' →
-        As.get j' = some A'' →
-          hd.coindResult hI.levelSubst T'.name qs ls ps (as.boundVarying decl.varying) .zero =
-          .inst D' qsR lsR psR asR →
-        (hd.coindResult hI.levelSubst T'.name qs ls ps (as.boundVarying decl.varying)
-          (.succ .zero)).rename cb.emb₁ ≠
-          (hd.coindResult hI.levelSubst T'.name qs ls ps (as.boundVarying decl.varying)
-            .zero).rename cb.emb₂ →
-        gs.get i = some ⟨decl.varyingParams.length, 3, 1 + cb.arity, g⟩ →
-        ValidTermΓ sig ι (cb.ctx.var (cb.resultEq hI.sort
-            (hd.coindResult hI.levelSubst T'.name qs ls ps
-              (as.boundVarying decl.varying) (.succ .zero))
-            (hd.coindResult hI.levelSubst T'.name qs ls ps (as.boundVarying decl.varying) .zero)))
-          (g.rename cb.castRen)
-          (cb.castRel hI.sort (Ren.weakenN _) A''
-            (asR.varying decl.varying)
-            (hd.coindResult hI.levelSubst T'.name qs ls ps
-              (as.boundVarying decl.varying) (.succ .zero))
-            (hd.coindResult hI.levelSubst T'.name qs ls ps (as.boundVarying decl.varying) .zero)
-            ((Term.var₀ (.succ .zero) : Term 0
-              ((Γ.extend decl.varyingParams.length).extend 2)).observation T'.name qs ls ps
-              ((as.boundVarying decl.varying).rename (Ren.weakenN 2)) d ps₁)
-            ((Term.var₀ .zero : Term 0 ((Γ.extend decl.varyingParams.length).extend 2)).observation
-              T'.name qs ls ps
-              ((as.boundVarying decl.varying).rename (Ren.weakenN 2)) d ps₁))) :
+          (asR : InstanceArgs 0
+            (((Γ.extend decl.varyingParams.length).extend 2).extend b.c.ps₁.length) decl.scope)
+          (g : Term 0 (((Γ.extend decl.varyingParams.length).extend 3).extend (1 + b.cb.arity))),
+        b.c.B.blockName decl.names = some D' → decl.names.idxOf? D' = some j' →
+        As.get j' = some A'' → hI.coindResult b.c as .zero = .inst D' qsR lsR psR asR →
+        (hI.coindResult b.c as (.succ .zero)).rename b.cb.emb₁ ≠
+          (hI.coindResult b.c as .zero).rename b.cb.emb₂ →
+        gs.get b.c.i = some ⟨decl.varyingParams.length, 3, 1 + b.cb.arity, g⟩ →
+        ValidTermΓ sig ι (b.cb.ctx.var (b.cb.resultEq hI.sort
+            (hI.coindResult b.c as (.succ .zero)) (hI.coindResult b.c as .zero)))
+          (g.rename b.cb.castRen)
+          (b.cb.castRel hI.sort (Ren.weakenN _) A'' (asR.varying decl.varying)
+            (hI.coindResult b.c as (.succ .zero)) (hI.coindResult b.c as .zero)
+            (hI.coindObservation b.c as (.succ .zero)) (hI.coindObservation b.c as .zero))) :
       ValidTermΓ sig ι ctx (.coind D qs ls ps as t₁ t₂ decl.varyingParams.length As t gs)
         (.equality hI.sort.quality
           hI.sort.level
@@ -693,8 +502,8 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
         ValidEqTerm₀ sig ι x x' (.inst T'.name qs ls ps a₁) →
         ValidEqTerm₀ sig ι y y' (.inst T'.name qs ls ps a₁) →
         EqSubst sig ι (((ctx.append (hI.varyingTelescope as)).var
-            (.inst T'.name qs ls ps (as.boundVarying decl.varying))).var
-            ((Term.inst T'.name qs ls ps (as.boundVarying decl.varying)).rename Ren.weaken))
+            (hI.typeAt T'.name as)).var
+            ((hI.typeAt T'.name as).rename Ren.weaken))
           (Subst.snoc (e := .var) (Subst.snoc (e := .var)
             (Subst.append σ (a₁.varying decl.varying).toSubst) x) y)
           (Subst.snoc (e := .var) (Subst.snoc (e := .var)
@@ -759,8 +568,8 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
           Subst.append σ (a₁.varying decl.varying).toSubst
         have hσ3 : EqSubst sig ι
           ((((ctx.append (hI.varyingTelescope as)).var
-            (.inst T'.name qs ls ps (as.boundVarying decl.varying))).var
-            ((Term.inst T'.name qs ls ps (as.boundVarying decl.varying)).rename Ren.weaken)).var A')
+            (hI.typeAt T'.name as)).var
+            ((hI.typeAt T'.name as).rename Ren.weaken)).var A')
             (Subst.snoc (e := .var) (Subst.snoc (e := .var) (Subst.snoc (e := .var) θ x) y) z)
             (Subst.snoc (e := .var) (Subst.snoc (e := .var) (Subst.snoc (e := .var) θ x) y) z) :=
           (EqSubst.var_iff _ _ _ _).2 ⟨rel_ctx_eqSubst T' a₁ x x y y hu has₁ hx hy, hz⟩
@@ -825,7 +634,7 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
             sig.HasPrelude ∧ ValidTypeDeclaration sig ι Prelude.pair ∧
               ValidTypeDeclaration sig ι Prelude.unit :=
           fun ⟨i, d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hpos, hi, hne⟩ => by
-            have hpT := hpre ⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hpos, hi, hne⟩
+            have hpT := hpre ⟨⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hi, hpos⟩, hne⟩
             exact ⟨fun e he => (hent e (hpT e he)).1, (hent.hasDataType hpT.pair).2,
               (hent.hasDataType hpT.unit).2⟩
         have branch : ∀ (i : Nat) (d : Name) (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
@@ -842,8 +651,8 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
             ∃ (cb : CoindBranch 0 (Γ.extend decl.varyingParams.length) ps₁.length)
               (σ₁ σ₂ : Subst 0 [] cb.scope),
               CoindBranch.Of ((((ctx.append (hI.varyingTelescope as)).var
-                  (.inst T'.name qs ls ps (as.boundVarying decl.varying))).var
-                  ((Term.inst T'.name qs ls ps (as.boundVarying decl.varying)).rename
+                  (hI.typeAt T'.name as)).var
+                  ((hI.typeAt T'.name as).rename
                     Ren.weaken)).var A')
                 (hpos.coindTelescope L T'.name qs ls ps (as.boundVarying decl.varying)
                   (.succ .zero))
@@ -874,11 +683,11 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
           · obtain ⟨hσ', he₁, he₂⟩ := CoindBranch.closed_same hσ3 (eΘ₁ ▸ hτ)
             exact ⟨_, _, _, .same hΘ12, hσ', he₁, he₁, he₂, hτy⟩
           · obtain ⟨hpS, hvp, hvu⟩ := hpre' ⟨i, d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hpos, hi, hΘ12⟩
-            have hS' := hΘt i j T' d p q ς ps₁ Ξ Θ B ψ hi hpos hΘ12
+            have hS' := hΘt ⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hi, hpos⟩ hΘ12
             have hSx := hS'.2 _ _ (rel_ctx_eqSubst T' a₁ x x y y hu has₁ hx hy)
             have hSy := hS'.2 _ _ (rel_ctx_eqSubst T' a₁ y y x x hu has₁ hy hx)
-            rw [eΘ₁] at hSx
-            rw [(tel_closed hpos y x).1] at hSy
+            erw [eΘ₁] at hSx
+            erw [(tel_closed hpos y x).1] at hSy
             have hSxy := ValidEqTelescopeSorts₀.of_validEqTelescope hSx hSy hΘe
             have hP := (ValidEqTerm₀.pack hpS hvp hvu (Telescope.packLevel (κΘs i) .zero)
               hSxy).levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _)
@@ -942,15 +751,19 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
           have hB₂ := (Term.subst_rename_of he₂ _).trans hry
           have ho₁ := (Term.subst_rename_of he₁ _).trans hox₁
           have ho₂ := (Term.subst_rename_of he₂ _).trans hoy₁
-          have hBv := (hBt i j T' d p q ς ps₁ Ξ Θ B ψ A' cb hi hA' hpos hcb hB0).2 σ₁ σ₂ hσ'
+          have hBv := (hBt
+              ⟨⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hi, hpos⟩, A', hA', cb, hcb⟩ hB0).2 σ₁ σ₂ hσ'
           have hBxv := hBv.left
           erw [Term.subst_rename_of he₁, hrx] at hBxv
           by_cases hB12 : (hpos.coindResult hI.levelSubst T'.name qs ls ps
               (as.boundVarying decl.varying) (.succ .zero)).rename cb.emb₁ =
               (hpos.coindResult hI.levelSubst T'.name qs ls ps
                 (as.boundVarying decl.varying) .zero).rename cb.emb₂
-          · obtain ⟨g, hg⟩ := hgs i j T' d p q ς ps₁ Ξ Θ B ψ A' cb hi hA' hpos hcb hB12
-            have hgv := (hgt i j T' d p q ς ps₁ Ξ Θ B ψ A' cb g hi hA' hpos hcb hB0 hB12 hg).2
+          · obtain ⟨g, hg⟩ := hgs
+                ⟨⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hi, hpos⟩, A', hA', cb, hcb⟩ hB12
+            have hgv := (hgt
+                ⟨⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hi, hpos⟩, A', hA', cb, hcb⟩
+                g hB0 hB12 hg).2
               σ₁ σ₂ hσ'
             have hBxy := hB₁.symm.trans ((congrArg (fun t => Term.subst σ₁ t) hB12).trans hB₂)
             have hgv' : ValidEqTerm₀ sig ι ((g.rename cb.ren).subst σ₁)
@@ -970,9 +783,12 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
               ⟨hox.1, ValidEqTerm₀.equality_eq hE hgv'⟩
             exact (hxy.trans hoy).levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _)
               (Term.closedValues_levelEquiv L B (Subst.LevelEquiv.refl _))
-          · obtain ⟨g, hg⟩ := hgsB i j T' d p q ς ps₁ Ξ Θ B ψ A' cb hi hA' hpos hcb hB12
+          · obtain ⟨g, hg⟩ := hgsB
+                ⟨⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hi, hpos⟩, A', hA', cb, hcb⟩ hB12
             have hBv₂ :=
-              (hBt₂ i j T' d p q ς ps₁ Ξ Θ B ψ A' cb hi hA' hpos hcb hB0 hB12).2 σ₁ σ₂ hσ'
+              (hBt₂
+                  ⟨⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hi, hpos⟩, A', hA', cb, hcb⟩
+                  hB0 hB12).2 σ₁ σ₂ hσ'
             erw [Term.subst_rename_of he₂, Term.subst_rename_of he₂', hry, hryu] at hBv₂
             have hBB := (hBeL.sort_transfer hBxv hBv₂.symm.left).trans hBv₂.symm
             refine ValidEqTerm₀.levelEquiv ?_ (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _)
@@ -998,7 +814,8 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
                 refine (congrArg (ValidEqTerm₀ sig ι _ _) ?_).mpr hyB
                 rw [← hB₁, ← hB₂]
                 rfl
-              have hgv := (hgtB i j T' d p q ς ps₁ Ξ Θ B ψ A' cb g hi hA' hpos hcb hB0 hB12
+              have hgv := (hgtB
+                  ⟨⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hi, hpos⟩, A', hA', cb, hcb⟩ g hB0 hB12
                 hg).2 _ _ hσ''
               have hgv' : ValidEqTerm₀ sig ι
                   ((g.rename cb.castRen).subst (Subst.snoc (e := .var) σ₁ (.sort ⟨.type, .zero⟩)))
@@ -1182,15 +999,19 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
                   (as.boundVarying decl.varying) (.succ .zero)).rename cb.emb₁ =
                   (hpos.coindResult hI.levelSubst T'.name qs ls ps
                     (as.boundVarying decl.varying) .zero).rename cb.emb₂
-              · obtain ⟨g, hg⟩ := hgs i j T' d p q ς ps₁ Ξ Θ B ψ A' cb hi hA' hpos hcb hB12
-                have hgv := (hgr i j T' d p q ς ps₁ Ξ Θ B ψ A' T''.name j' A'' cb qsR lsR psR asR g
-                  hi hA' hpos hcb hBD hidx hA'' hRe hB12 hg).2 σ₁ σ₂ hσ'
+              · obtain ⟨g, hg⟩ := hgs
+                    ⟨⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hi, hpos⟩, A', hA', cb, hcb⟩ hB12
+                have hgv := (hgr
+                    ⟨⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hi, hpos⟩, A', hA', cb, hcb⟩
+                    T''.name j' A''
+                  qsR lsR psR asR g hBD hidx hA'' hRe hB12 hg).2 σ₁ σ₂ hσ'
                 unfold CoindBranch.relAt at hgv
                 rw [Term.relationAt_rename_subst_closed _ _ _ _ _ σ₁ hout, hbs] at hgv
                 erw [ho₁, ho₂] at hgv
                 rw [← hv'] at hgv
                 exact ⟨_, hgv.left.conv (ValidEqTerm₀.propType hAtv)⟩
-              · obtain ⟨g, hg⟩ := hgsB i j T' d p q ς ps₁ Ξ Θ B ψ A' cb hi hA' hpos hcb hB12
+              · obtain ⟨g, hg⟩ := hgsB
+                    ⟨⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hi, hpos⟩, A', hA', cb, hcb⟩ hB12
                 have hBB := hIxy.levelEquiv hBDx.symm hBDy.symm (Term.LevelEquiv.refl _)
                 have hyB := ValidEqTerm₀.of_equality_eq (p := .sort ⟨.type, .zero⟩)
                   (p' := .sort ⟨.type, .zero⟩) (ValidEqTerm₀.equality
@@ -1210,8 +1031,10 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
                   refine (congrArg (ValidEqTerm₀ sig ι _ _) ?_).mpr hyB
                   rw [← hB₁, ← hB₂]
                   rfl
-                have hgv := (hgrB i j T' d p q ς ps₁ Ξ Θ B ψ A' T''.name j' A'' cb qsR lsR psR asR g
-                  hi hA' hpos hcb hBD hidx hA'' hRe hB12 hg).2 _ _ hσ''
+                have hgv := (hgrB
+                    ⟨⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hi, hpos⟩, A', hA', cb, hcb⟩
+                    T''.name j' A''
+                  qsR lsR psR asR g hBD hidx hA'' hRe hB12 hg).2 _ _ hσ''
                 unfold CoindBranch.castRel at hgv
                 erw [Term.relationAt_rename_subst_closed
                   (fun x' => Ren.weaken

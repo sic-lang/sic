@@ -225,25 +225,14 @@ theorem stableUnderExtension : StableUnderExtension := by
         (has_ih hs hw) hh hA hAl
         (fun j T' A' hj hA' => hAt_ih j T' A' hj hA' hs hw) (ht₁_ih hs hw)
         (ht₂_ih hs hw) (ht_ih hs hw)
-        (fun i j T' d p q ς ps₁ Ξ Θ B ψ hi hd hne => hΘt_ih i j T' d p q ς ps₁ Ξ Θ B ψ hi hd hne hs
-            hw)
-        hgl hgs hgsB
-        (fun i j T' d p q ς ps₁ Ξ Θ B ψ A' cb hi hA' hd hcb hn =>
-          hBt_ih i j T' d p q ς ps₁ Ξ Θ B ψ A' cb hi hA' hd hcb hn hs hw)
-        (fun i j T' d p q ς ps₁ Ξ Θ B ψ A' cb hi hA' hd hcb hn hne =>
-          hBt₂_ih i j T' d p q ς ps₁ Ξ Θ B ψ A' cb hi hA' hd hcb hn hne hs hw)
-        (fun i j T' d p q ς ps₁ Ξ Θ B ψ A' cb g hi hA' hd hcb hn he hg =>
-          hgt_ih i j T' d p q ς ps₁ Ξ Θ B ψ A' cb g hi hA' hd hcb hn he hg hs hw)
-        (fun i j T' d p q ς ps₁ Ξ Θ B ψ A' cb g hi hA' hd hcb hn hne hg =>
-          hgtB_ih i j T' d p q ς ps₁ Ξ Θ B ψ A' cb g hi hA' hd hcb hn hne hg hs hw)
-        (fun i j T' d p q ς ps₁ Ξ Θ B ψ A' D' j' A'' cb qsR lsR psR asR g hi hA' hd hcb hn hj'
-            hA'' hR he hg =>
-          hgr_ih i j T' d p q ς ps₁ Ξ Θ B ψ A' D' j' A'' cb qsR lsR psR asR g hi hA' hd hcb hn hj'
-            hA'' hR he hg hs hw)
-        (fun i j T' d p q ς ps₁ Ξ Θ B ψ A' D' j' A'' cb qsR lsR psR asR g hi hA' hd hcb hn hj'
-            hA'' hR hne hg =>
-          hgrB_ih i j T' d p q ς ps₁ Ξ Θ B ψ A' D' j' A'' cb qsR lsR psR asR g hi hA' hd hcb hn hj'
-            hA'' hR hne hg hs hw)
+        (fun c hne => hΘt_ih c hne hs hw) hgl hgs hgsB
+        (fun b hn => hBt_ih b hn hs hw) (fun b hn hne => hBt₂_ih b hn hne hs hw)
+        (fun b g hn he hg => hgt_ih b g hn he hg hs hw)
+        (fun b g hn hne hg => hgtB_ih b g hn hne hg hs hw)
+        (fun b D' j' A'' qsR lsR psR asR g hn hj' hA'' hR he hg =>
+          hgr_ih b D' j' A'' qsR lsR psR asR g hn hj' hA'' hR he hg hs hw)
+        (fun b D' j' A'' qsR lsR psR asR g hn hj' hA'' hR hne hg =>
+          hgrB_ih b D' j' A'' qsR lsR psR asR g hn hj' hA'' hR hne hg hs hw)
   case hasType_ctor =>
     exact fun h hc hI hadm has _ hts has_ih hts_ih => fun hs hw =>
       .ctor ⟨hs h.1, h.2⟩ hc hI hadm (has_ih hs hw) (hts_ih hs hw)

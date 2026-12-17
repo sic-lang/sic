@@ -221,57 +221,6 @@ theorem CoindBranch.Of.of_substLevels {ctx : Context k (Γ.extend 3)}
     exact ⟨_, .differ fun h' => e (congrArg _ h'),
       (Context.coindDiffer_substLevels ctx Θ₁ Θ₂ κs ls').symm⟩
 
-/-- A branch of a destructor at the levels `ls'` is a branch at the levels of the rule, at the
-levels `ls'`. -/
-theorem Destructors.Pos.coindBranch_of_substLevels {k' : Nat} {Δ : Scope} {d : Name}
-    {p q ς : Grade} {ns : List Name} {ds : Destructors k' Δ ns} {Ξ : Scope}
-    {Θ : Telescope k' Ξ ps'} {B : Term k' (Ξ.extend ps'.length)}
-    {ψ : ResultOwnership Grade ps'.length} (hd : Destructors.Pos d p q ς ds Ξ Θ B ψ)
-    (ls : List (Level k)) (hl : ls.length = k') (D : Name) (qs : List Quality) (ps : List Grade)
-    (as : InstanceArgs k Γ Δ) (ls' : Fin k → Level k'') {κs : List (Universe k)}
-    {ctx : Context k (Γ.extend 3)} {ctx' : Context k'' (Γ.extend 3)}
-    {cb' : CoindBranch k'' Γ ps'.length} (hctx : ctx.substLevels ls' = ctx')
-    (h : CoindBranch.Of ctx'
-      (hd.coindTelescope ((ls.map (Level.subst ls')).getFin ((List.length_map _).trans hl)) D qs
-        (ls.map (Level.subst ls')) ps (as.substLevels ls') (.succ .zero))
-      (hd.coindTelescope ((ls.map (Level.subst ls')).getFin ((List.length_map _).trans hl)) D qs
-        (ls.map (Level.subst ls')) ps (as.substLevels ls') .zero)
-      (κs.map (Universe.substLevels ls')) cb') :
-    ∃ cb, CoindBranch.Of ctx (hd.coindTelescope (ls.getFin hl) D qs ls ps as (.succ .zero))
-      (hd.coindTelescope (ls.getFin hl) D qs ls ps as .zero) κs cb ∧
-      cb' = cb.substLevels ls' := by
-  subst hctx
-  refine CoindBranch.Of.of_substLevels (hd.coindTelescope_eq_of_substLevels _ D qs ls ps as ls') ?_
-  erw [coindTelescope_substLevels_getFin, coindTelescope_substLevels_getFin]
-  exact h
-
-/-- The results of a destructor at the two terms, renamed by the embeddings of a branch at the
-levels `ls'`, are the same exactly when they are at the levels of the rule. -/
-theorem Destructors.Pos.coindResult_rename_substLevels_iff {k' : Nat} {Δ : Scope} {d : Name}
-    {p q ς : Grade} {ns : List Name} {ds : Destructors k' Δ ns} {Ξ : Scope}
-    {Θ : Telescope k' Ξ ps'} {B : Term k' (Ξ.extend ps'.length)}
-    {ψ : ResultOwnership Grade ps'.length} (hd : Destructors.Pos d p q ς ds Ξ Θ B ψ)
-    (ls : List (Level k)) (hl : ls.length = k') (D : Name) (qs : List Quality) (ps : List Grade)
-    (as : InstanceArgs k Γ Δ) (ls' : Fin k → Level k'') (cb : CoindBranch k Γ ps'.length) :
-    (hd.coindResult ((ls.map (Level.subst ls')).getFin ((List.length_map _).trans hl)) D qs
-        (ls.map (Level.subst ls')) ps (as.substLevels ls') (.succ .zero)).rename
-        (cb.substLevels ls').emb₁ =
-      (hd.coindResult ((ls.map (Level.subst ls')).getFin ((List.length_map _).trans hl)) D qs
-        (ls.map (Level.subst ls')) ps (as.substLevels ls') .zero).rename
-        (cb.substLevels ls').emb₂ ↔
-    (hd.coindResult (ls.getFin hl) D qs ls ps as (.succ .zero)).rename cb.emb₁ =
-      (hd.coindResult (ls.getFin hl) D qs ls ps as .zero).rename cb.emb₂ := by
-  have e₁ := coindResult_substLevels_getFin hd ls hl D qs ps as (.succ .zero) ls'
-  have e₂ := coindResult_substLevels_getFin hd ls hl D qs ps as .zero ls'
-  constructor
-  · intro h
-    apply hd.coindResult_rename_eq_of_substLevels _ D qs ls ps as ls'
-    exact (congrArg (Term.rename _) e₁).trans (h.trans (congrArg (Term.rename _) e₂).symm)
-  · intro h
-    exact (congrArg (Term.rename _) e₁).symm.trans ((Term.substLevels_rename _ _ _).symm.trans
-      ((congrArg (Term.substLevels ls') h).trans
-        ((Term.substLevels_rename _ _ _).trans (congrArg (Term.rename _) e₂))))
-
 /-! ## The Types of a Branch at Levels -/
 
 namespace CoindBranch
@@ -328,6 +277,141 @@ theorem castRel_substLevels {Δ : Scope} {ps : List Parameter} (κ : Universe k)
 end CoindBranch
 
 end
+
+/-! ## The Cases of a Block, Substituted
+
+The notations of the rule at a case, substituted under the parameters that vary and the two terms,
+are those at the arguments substituted. -/
+
+namespace TypeDeclaration.AsMany
+
+variable {decl : TypeDeclaration} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
+  {Γ Δ : Scope}
+
+theorem coindTelescope_subst (hI : decl.AsMany qs ls ps) (θ : Subst k Γ Δ)
+    (c : decl.CoindCase hI.inst) (as : InstanceArgs k Δ decl.scope)
+    (x : Var ((Δ.extend decl.varyingParams.length).extend 2) .var)
+    (x' : Var ((Γ.extend decl.varyingParams.length).extend 2) .var)
+    (hx : (Term.var₀ x).subst (Subst.liftN 2 (Subst.liftN decl.varyingParams.length θ)) =
+      Term.var₀ x') :
+    (hI.coindTelescope c as x).subst (Subst.liftN 2 (Subst.liftN decl.varyingParams.length θ)) =
+      hI.coindTelescope c (as.subst θ) x' := by
+  simp only [coindTelescope, ← InstanceArgs.boundVarying_subst]
+  exact c.hd.coindTelescope_subst _ _ qs ls ps _ x _ x' hx
+
+theorem coindResult_subst (hI : decl.AsMany qs ls ps) (θ : Subst k Γ Δ)
+    (c : decl.CoindCase hI.inst) (as : InstanceArgs k Δ decl.scope)
+    (x : Var ((Δ.extend decl.varyingParams.length).extend 2) .var)
+    (x' : Var ((Γ.extend decl.varyingParams.length).extend 2) .var)
+    (hx : (Term.var₀ x).subst (Subst.liftN 2 (Subst.liftN decl.varyingParams.length θ)) =
+      Term.var₀ x') :
+    (hI.coindResult c as x).subst
+        (Subst.liftN _ (Subst.liftN 2 (Subst.liftN decl.varyingParams.length θ))) =
+      hI.coindResult c (as.subst θ) x' := by
+  simp only [coindResult, ← InstanceArgs.boundVarying_subst]
+  exact c.hd.coindResult_subst _ _ qs ls ps _ x _ x' hx
+
+theorem coindObservation_subst (hI : decl.AsMany qs ls ps) (θ : Subst k Γ Δ)
+    (c : decl.CoindCase hI.inst) (as : InstanceArgs k Δ decl.scope)
+    (x : Var ((Δ.extend decl.varyingParams.length).extend 2) .var)
+    (x' : Var ((Γ.extend decl.varyingParams.length).extend 2) .var)
+    (hx : (Term.var₀ x).subst (Subst.liftN 2 (Subst.liftN decl.varyingParams.length θ)) =
+      Term.var₀ x') :
+    (hI.coindObservation c as x).subst
+        (Subst.liftN _ (Subst.liftN 2 (Subst.liftN decl.varyingParams.length θ))) =
+      hI.coindObservation c (as.subst θ) x' := by
+  simp only [coindObservation]
+  rw [Term.observation_subst, InstanceArgs.subst_liftN_rename_weakenN, hx,
+    InstanceArgs.boundVarying_subst]
+
+end TypeDeclaration.AsMany
+
+/-! ## The Cases and the Branches of a Block at Levels
+
+A case of the block at the instance is a case at the levels `ls'`, since its instance has the same
+sorts and grades: the notations of the rule at these levels are those of the case, at these levels,
+and so is each branch. -/
+
+namespace TypeDeclaration.AsMany
+
+variable {k'' : Nat} {decl : TypeDeclaration} {qs : List Quality} {ls : List (Level k)}
+  {ps : List Grade} {Γ : Scope}
+
+theorem coindContext_substLevels (hI : decl.AsMany qs ls ps) (ls' : Fin k → Level k'')
+    (ctx : Context k Γ) (as : InstanceArgs k Γ decl.scope) (D : Name) :
+    (hI.coindContext ctx as D).substLevels ls' =
+      (hI.substLevels ls').coindContext (ctx.substLevels ls') (as.substLevels ls') D := by
+  simp only [coindContext, Context.substLevels, Term.substLevels_rename, hI.typeAt_substLevels,
+    Context.substLevels_append_varyingTelescope]
+  rfl
+
+theorem coindTelescope_substLevels (hI : decl.AsMany qs ls ps) (ls' : Fin k → Level k'')
+    (c : decl.CoindCase hI.inst) (as : InstanceArgs k Γ decl.scope)
+    (x : Var ((Γ.extend decl.varyingParams.length).extend 2) .var) :
+    (hI.coindTelescope c as x).substLevels ls' =
+      (hI.substLevels ls').coindTelescope c (as.substLevels ls') x := by
+  simp only [coindTelescope, ← InstanceArgs.boundVarying_substLevels]
+  exact c.hd.coindTelescope_substLevels_getFin ls hI.levels c.T'.name qs ps _ x ls'
+
+theorem coindResult_substLevels (hI : decl.AsMany qs ls ps) (ls' : Fin k → Level k'')
+    (c : decl.CoindCase hI.inst) (as : InstanceArgs k Γ decl.scope)
+    (x : Var ((Γ.extend decl.varyingParams.length).extend 2) .var) :
+    (hI.coindResult c as x).substLevels ls' =
+      (hI.substLevels ls').coindResult c (as.substLevels ls') x := by
+  simp only [coindResult, ← InstanceArgs.boundVarying_substLevels]
+  exact c.hd.coindResult_substLevels_getFin ls hI.levels c.T'.name qs ps _ x ls'
+
+theorem coindObservation_substLevels (hI : decl.AsMany qs ls ps) (ls' : Fin k → Level k'')
+    (c : decl.CoindCase hI.inst) (as : InstanceArgs k Γ decl.scope)
+    (x : Var ((Γ.extend decl.varyingParams.length).extend 2) .var) :
+    (hI.coindObservation c as x).substLevels ls' =
+      (hI.substLevels ls').coindObservation c (as.substLevels ls') x := by
+  simp only [coindObservation, Term.observation_substLevels, InstanceArgs.substLevels_rename,
+    InstanceArgs.boundVarying_substLevels]
+  rfl
+
+/-- The results of a case at the two terms, renamed by the embeddings of a branch at the levels
+`ls'`, are the same exactly when they are at the levels of the rule. -/
+theorem coindResult_rename_substLevels_iff (hI : decl.AsMany qs ls ps) (ls' : Fin k → Level k'')
+    (c : decl.CoindCase hI.inst) (as : InstanceArgs k Γ decl.scope)
+    (cb : CoindBranch k (Γ.extend decl.varyingParams.length) c.ps₁.length) :
+    ((hI.substLevels ls').coindResult c (as.substLevels ls') (.succ .zero)).rename
+        (cb.substLevels ls').emb₁ =
+      ((hI.substLevels ls').coindResult c (as.substLevels ls') .zero).rename
+        (cb.substLevels ls').emb₂ ↔
+    (hI.coindResult c as (.succ .zero)).rename cb.emb₁ =
+      (hI.coindResult c as .zero).rename cb.emb₂ := by
+  erw [← coindResult_substLevels, ← coindResult_substLevels]
+  constructor
+  · exact c.hd.coindResult_rename_eq_of_substLevels _ c.T'.name qs ls ps _ ls' _ _
+  · intro h
+    exact (Term.substLevels_rename _ _ _).symm.trans ((congrArg (Term.substLevels ls') h).trans
+      (Term.substLevels_rename _ _ _))
+
+end TypeDeclaration.AsMany
+
+/-- A branch of the rule at the levels `ls'` is a branch at the levels of the rule, at the levels
+`ls'`. -/
+theorem CoindBranchAt.substLevels_cases {k'' : Nat} {Γ : Scope} {ctx : Context k Γ}
+    {decl : TypeDeclaration} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
+    {hI : decl.AsMany qs ls ps} {as : InstanceArgs k Γ decl.scope}
+    {As : Terms k ((Γ.extend decl.varyingParams.length).extend 2)}
+    {κΘs : Nat → List (Universe k)} {ls' : Fin k → Level k''}
+    {motive : CoindBranchAt (ctx.substLevels ls') (hI.substLevels ls') (as.substLevels ls')
+      (As.substLevels ls') (fun i => (κΘs i).map (Universe.substLevels ls')) → Prop}
+    (h : ∀ (b : CoindBranchAt ctx hI as As κΘs) hA hcb,
+      motive ⟨b.c, b.A'.substLevels ls', hA, b.cb.substLevels ls', hcb⟩)
+    (b' : CoindBranchAt (ctx.substLevels ls') (hI.substLevels ls') (as.substLevels ls')
+      (As.substLevels ls') (fun i => (κΘs i).map (Universe.substLevels ls'))) :
+    motive b' := by
+  obtain ⟨c, A', hA', cb', hcb'⟩ := b'
+  obtain ⟨A₀, hA₀, rfl⟩ := Terms.get_substLevels ls' hA'
+  have hcb₀ := hcb'
+  erw [← hI.coindContext_substLevels, ← hI.coindTelescope_substLevels,
+    ← hI.coindTelescope_substLevels] at hcb₀
+  obtain ⟨cb, hcb, rfl⟩ := CoindBranch.Of.of_substLevels (ctx := (hI.coindContext ctx as
+    c.T'.name).var A₀) (c.hd.coindTelescope_eq_of_substLevels _ c.T'.name qs ls ps _ ls') hcb₀
+  exact h ⟨c, A₀, hA₀, cb, hcb⟩ hA' hcb'
 
 /-! ## Reflection of the Tests
 

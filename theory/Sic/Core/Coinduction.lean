@@ -8,7 +8,8 @@ public import Sic.Core.Prelude
 This module defines the notations of the rule `(coind)` of annex 15 of RFC 36: the telescope and the
 result of a destructor at the observations of each of the two terms by the destructors before it,
 the context `Γ_ji` of the premise of its branch, which binds the variables that annex 08 gives the
-branch, and the types of the branch.
+branch, the types of the branch, and the cases of the block and their branches, over which the
+premises of the rule quantify.
 
 The two terms `x₁` and `x₂` are the variables of the scope `Γ, x₁, x₂`, in which the telescopes
 `Θ_1ji` and `Θ_2ji` and the results `B_1ji` and `B_2ji` live; the context `Γ_ji` weakens them past
@@ -213,5 +214,110 @@ def castRel {Δ : Scope} {ps : List Parameter} (cb : CoindBranch k Γ n) (κ : U
     ((o₂.rename cb.emb₂).rename Ren.weaken)
 
 end CoindBranch
+
+/-! ## Cases and Branches of the Block
+
+A premise of the rule quantifies over the cases of the block, each destructor of each type of the
+block, and over the branch of each case: the relation of the type of the case and the context
+`Γ_ji` of its branch. -/
+
+/-- `d̄_j[s̄' / s̄, l̄' / l̄, p̄' / p̄] = (d̄_ji,1 | d_ji : (Θ_ji ⊢ B_ji …) | d̄_ji,2)`: the case
+`i` of the block at the instance `I`, the destructor `d` of the type `T'` at the position `j` of the
+block, with its decomposition among the destructors of its type.
+The case depends on the instance alone, so that it is the same case at other levels and under a
+substitution of the terms.
+RFC: `\mathsf{coind}` -/
+structure TypeDeclaration.CoindCase (decl : TypeDeclaration) (I : Instance decl.sorts decl.grades)
+    where
+  /-- The position `i` of the case among the cases of the block. -/
+  i : Nat
+  /-- The position `j` of the type of the case in the block. -/
+  j : Nat
+  /-- The type `T_j` of the case. -/
+  T' : CodataType decl.sorts decl.grades decl.levels decl.scope
+  /-- The destructor `d_ji` of the case. -/
+  d : Name
+  /-- The grade of the destructor. -/
+  p : Grade
+  /-- The grade of the observed term. -/
+  q : Grade
+  /-- The grade of the state. -/
+  ς : Grade
+  /-- The parameters of the telescope of the destructor. -/
+  ps₁ : List Parameter
+  /-- The scope of the destructor, after the destructors before it. -/
+  Ξ : Scope
+  /-- The telescope `Θ_ji` of the destructor. -/
+  Θ : Telescope decl.levels Ξ ps₁
+  /-- The result `B_ji` of the destructor. -/
+  B : Term decl.levels (Ξ.extend ps₁.length)
+  /-- The ownership of the result. -/
+  ψ : ResultOwnership Grade ps₁.length
+  /-- The case is the destructor `d` of the type at the position `j`. -/
+  hi : decl.codataCases[i]? = some (j, T', d)
+  /-- The decomposition of the destructors of the type at the destructor. -/
+  hd : (T'.body I).Pos d p q ς Ξ Θ B ψ
+
+namespace TypeDeclaration.AsMany
+
+variable {decl : TypeDeclaration} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
+  {Γ : Scope}
+
+/-- `Γ, x₁ : T_j, x₂ : T_j`: the context `ctx` extended by the parameters that vary of the
+declaration at the instance and by the two terms `x₁` and `x₂` of the type `D` of the block. -/
+abbrev coindContext (hI : decl.AsMany qs ls ps) (ctx : Context k Γ)
+    (as : InstanceArgs k Γ decl.scope) (D : Name) :
+    Context k ((Γ.extend decl.varyingParams.length).extend 2) :=
+  ((ctx.append (hI.varyingTelescope as)).var (hI.typeAt D as)).var
+    ((hI.typeAt D as).rename Ren.weaken)
+
+/-- `Θ_bji`: the telescope of the destructor of the case `c` at the observations of the term `x_b`
+by the destructors before it. -/
+abbrev coindTelescope (hI : decl.AsMany qs ls ps) (c : decl.CoindCase hI.inst)
+    (as : InstanceArgs k Γ decl.scope)
+    (x : Var ((Γ.extend decl.varyingParams.length).extend 2) .var) :
+    Telescope k ((Γ.extend decl.varyingParams.length).extend 2) c.ps₁ :=
+  c.hd.coindTelescope hI.levelSubst c.T'.name qs ls ps (as.boundVarying decl.varying) x
+
+/-- `B_bji`: the result of the destructor of the case `c` at the observations of the term `x_b` by
+the destructors before it. -/
+abbrev coindResult (hI : decl.AsMany qs ls ps) (c : decl.CoindCase hI.inst)
+    (as : InstanceArgs k Γ decl.scope)
+    (x : Var ((Γ.extend decl.varyingParams.length).extend 2) .var) :
+    Term k (((Γ.extend decl.varyingParams.length).extend 2).extend c.ps₁.length) :=
+  c.hd.coindResult hI.levelSubst c.T'.name qs ls ps (as.boundVarying decl.varying) x
+
+/-- `x_b.(T_j.d_ji)(z̄)`: the observation of the term `x_b` by the destructor of the case `c`, at
+the variables `z̄` of its telescope. -/
+abbrev coindObservation (hI : decl.AsMany qs ls ps) (c : decl.CoindCase hI.inst)
+    (as : InstanceArgs k Γ decl.scope)
+    (x : Var ((Γ.extend decl.varyingParams.length).extend 2) .var) :
+    Term k (((Γ.extend decl.varyingParams.length).extend 2).extend c.ps₁.length) :=
+  (Term.var₀ x : Term k ((Γ.extend decl.varyingParams.length).extend 2)).observation c.T'.name qs
+    ls ps ((as.boundVarying decl.varying).rename (Ren.weakenN 2)) c.d c.ps₁
+
+end TypeDeclaration.AsMany
+
+/-- `∀ j, i. Γ_ji = …`: a case `c` of the block at the instance `hI` and the arguments `as`, the
+relation `A'` of its type among the relations `As`, and the context `cb` of its branch, whose
+entries live in the sorts `κΘs i` when the telescopes of the case at the two terms differ.
+RFC: `\mathsf{coind}` -/
+structure CoindBranchAt {Γ : Scope} (ctx : Context k Γ) {decl : TypeDeclaration}
+    {qs : List Quality} {ls : List (Level k)} {ps : List Grade} (hI : decl.AsMany qs ls ps)
+    (as : InstanceArgs k Γ decl.scope)
+    (As : Terms k ((Γ.extend decl.varyingParams.length).extend 2))
+    (κΘs : Nat → List (Universe k)) where
+  /-- The case. -/
+  c : decl.CoindCase hI.inst
+  /-- The relation `A_j` of the type of the case. -/
+  A' : Term k ((Γ.extend decl.varyingParams.length).extend 2)
+  /-- The relation is the one of the type of the case. -/
+  hA' : As.get c.j = some A'
+  /-- The context `Γ_ji` of the branch. -/
+  cb : CoindBranch k (Γ.extend decl.varyingParams.length) c.ps₁.length
+  /-- The context extends `Γ, Θ_{Δ'_nu}, x₁ : T_j, x₂ : T_j, y : A_j` as the telescopes of the case
+  at the two terms require. -/
+  hcb : CoindBranch.Of ((hI.coindContext ctx as c.T'.name).var A')
+    (hI.coindTelescope c as (.succ .zero)) (hI.coindTelescope c as .zero) (κΘs c.i) cb
 
 end Sic.Core
