@@ -5,7 +5,6 @@ public import Sic.Core.RunTime.Relation
 import Sic.Core.Meaning.Equality.Properties
 import Sic.Core.Meaning.Levels
 import Sic.Core.Meaning.Uniqueness
-import Sic.Core.Syntax.Signature
 
 /-!
 # Levels of the Relation of Run Time
