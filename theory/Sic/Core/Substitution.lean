@@ -774,10 +774,9 @@ variable {decl : TypeDeclaration} {qs : List Quality} {ls : List (Level k)} {ps 
 abbrev params (hI : decl.AsMany qs ls ps) : Context k decl.scope :=
   (decl.params hI.inst).substLevels hI.levelSubst
 
-/-- `κ[s̄' / s̄, l̄' / l̄, p̄' / p̄]`: the sort of the declaration at the instance, which
-`TypeDeclaration.sortAt` names `κ[T]`. -/
+/-- `κ[T]`: the sort of the declaration at the instance. -/
 abbrev sort (hI : decl.AsMany qs ls ps) : Universe k :=
-  (decl.sort hI.inst).substLevels hI.levelSubst
+  decl.sortAt hI.inst hI.levelSubst
 
 /-- `Δ'_nu`: the parameters that vary of the declaration at the instance and at the uniform
 arguments of `ā`. -/
