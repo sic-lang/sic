@@ -213,7 +213,7 @@ theorem Red.beta_stateless {decl : TypeDeclaration}
   obtain ⟨_, hT'⟩ := hT
   refine Red.beta (sig := sig.interpret ι) (D' := D') (qs' := qs') (ls' := ls') (ps' := ps'')
     (as' := as') (r := r) (as := as) (Ss := Ss)
-    (List.mem_map_of_mem (f := Entry.interpret ι) h₀.1) hi rfl hqp hl hg hv hpos
+    (List.mem_map_of_mem (f := Entry.interpret ι) h₀.1) hi rfl ⟨hqp, hl⟩ hg hv hpos
     hT' hB hκ ?_
   rw [hplain.resultNest d]
   exact .plain

@@ -355,10 +355,10 @@ where
     | .ctor h hc hqp hts, hθ => by
       rw [Term.ctor_subst]
       exact .ctor h hc hqp (usageArgs hts hθ)
-    | .recursor (Cs := Cs) (us := us) (δs := δs) (gs := gs) h hqp hl hC ht hul hus hR hu
+    | .recursor (Cs := Cs) (us := us) (δs := δs) (gs := gs) h hI hC ht hul hus hR hu
         hg hχ hδm hr hprop, hθ => by
       rw [GradeVector.rename_commutes.rename_add, GradeVector.rename_commutes.rename_smul]
-      refine .recursor (δs := fun i => (δs i).rename α) (gs := gs) h hqp hl ?_
+      refine .recursor (δs := fun i => (δs i).rename α) (gs := gs) h hI ?_
         (usage ht hθ) ((Branches.length_subst _ us).trans hul) ?_ ?_ ?_
         (by simp only [Branches.grades_subst]; exact hg) ?_ ?_ hr hprop
       · intro j n C hC'

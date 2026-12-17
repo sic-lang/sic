@@ -1295,7 +1295,7 @@ theorem Term.nest_of_fresh {α : Type} {sigT : Signature} (mark : Name → Optio
   | _, _, _, _, .var _ _, _ => rfl
   | _, ctx, _, _, .inst D qs ls ps as, hA => by
     have h : mark D = none ∧ ∃ params, HasInstanceArgs sigT ctx as params := by
-      obtain ⟨decl, hΔ, hqp, hl, hD, -, has⟩ := hA.inst_inv
+      obtain ⟨decl, hΔ, ⟨hqp, hl⟩, hD, -, has⟩ := hA.inst_inv
       subst hΔ
       have hm : D ∈ decl.names := by
         rcases hD.2 with ⟨T, hT, rfl, -⟩ | ⟨T, hT, rfl, -⟩
@@ -1844,7 +1844,7 @@ theorem Reading.readsInstances (R : Reading sig ι α I) (hS : TypingSound sig �
     (sigT : Signature) → sig.ValidEntries ι sigT → ReadsInstances sig ι R.rd sigT
   | sigT, hent => fun hA decl fresh ρ _ β _ _ _ _ _ _ hposA hE hiso ih hpl s hr => by
     rename_i k Γ Δ ctx D qs ls ps as _ Γ' ν₁ ν₂ σ₁ σ₂ σ₁' σ₂'
-    obtain ⟨declF, hΔ, hqp, hl, hD, hadm, has⟩ := hA.inst_inv
+    obtain ⟨declF, hΔ, ⟨hqp, hl⟩, hD, hadm, has⟩ := hA.inst_inv
     subst hΔ
     have hsigT : WfSig sigT := presuppositions.wfCtx (contextPresuppositions.hasType hA)
     have hdT := hsigT.distinct

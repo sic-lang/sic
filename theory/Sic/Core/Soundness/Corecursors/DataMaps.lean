@@ -406,7 +406,7 @@ theorem Term.Resumed.data_red {names : List Name} {r : Grade} {qs : List Quality
   rw [hu0] at hv
   have hred : Red sig (.recursor r' ς χ D' qs' ls' ps' a
       (.ctor T'.name qs'' ls'' ps'' as'' con.name ts.terms) κ' Cs us) _ :=
-    Red.iota (sig := sig) h.1 hi rfl rfl hqp hl hu hrs
+    Red.iota (sig := sig) h.1 hi rfl rfl ⟨hqp, hl⟩ hu hrs
     (by rw [InstanceArgs.varyingTerms_varyingParams]; exact hv) hκ
   refine ⟨rs, _, hrs, ?_, hR' rs⟩
   have e : (Term.ctor T'.name qs' ls' ps'

@@ -159,7 +159,7 @@ where
       exact .inst h has
     | .ctor h hc hqp hts => .ctor h hc hqp (usageArgs m' hts)
     | .recursor (m := m) (r := r) (γ := γ₀) (δ := δ) (δs := δs) (gs := gs) (πs := πs)
-        h hqp hl hC ht hul hus hR hu hg hχ hδm hr hprop => by
+        h hI hC ht hul hus hR hu hg hχ hδm hr hprop => by
       have hmap : ∀ es : List Grade,
           es.map ((m' ·ᵐ m).grade * ·) = (es.map (m.grade * ·)).map (m'.grade * ·) := fun es => by
         rw [List.map_map]
@@ -178,7 +178,7 @@ where
           rw [hmap, List.zipWith_map_mul, Telescope.resultGrades_map_mul]
       refine (congrArg (fun v => Usage sig v (m' ·ᵐ m) _) ?_).mp
         (Usage.recursor (δs := fun i => m'.grade ·ᶜ δs i) (gs := fun i l => m'.grade * gs i l)
-          (πs := πs) (δ := m'.grade ·ᶜ δ) h hqp hl hC (Mode.mul_odot m' m r ▸ usage m' ht) hul
+          (πs := πs) (δ := m'.grade ·ᶜ δ) h hI hC (Mode.mul_odot m' m r ▸ usage m' ht) hul
           hus hR ?_ ?_ ?_ ?_ ?_ ?_)
       · rw [(GradeVector.module Grade.modality).smul_add, GradeVector.smul_smul_comm]
       · intro i j T' con u hi hu'

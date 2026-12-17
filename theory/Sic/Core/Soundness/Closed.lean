@@ -280,13 +280,13 @@ theorem Signature.HasDataType.interpret {sig : Signature} {ι : Interpretation} 
 theorem Red.interpret {sig : Signature} {ι : Interpretation} {k : Nat} {Γ : Scope}
     {t u : Term k Γ} : Red sig t u → Red (sig.interpret ι) t u
   | .delta h hqp hl hκ => .delta (List.mem_map_of_mem (f := Entry.interpret ι) h) hqp hl hκ
-  | .iota h hi hD hc hqp hl hu hrs hv hκ =>
-    .iota (List.mem_map_of_mem (f := Entry.interpret ι) h) hi hD hc hqp hl hu
+  | .iota h hi hD hc hI hu hrs hv hκ =>
+    .iota (List.mem_map_of_mem (f := Entry.interpret ι) h) hi hD hc hI hu
       (Terms.ResultTerms.ofTypeDeclarations
         (fun _ hdecl => List.mem_map_of_mem (f := Entry.interpret ι) hdecl) hrs) hv hκ
   | .recursor h hκ => .recursor h.interpret hκ
-  | .beta h hi hD hqp hl hg hv hd hT hB hκ hw =>
-    .beta (List.mem_map_of_mem (f := Entry.interpret ι) h) hi hD hqp hl hg hv hd hT hB hκ
+  | .beta h hi hD hI hg hv hd hT hB hκ hw =>
+    .beta (List.mem_map_of_mem (f := Entry.interpret ι) h) hi hD hI hg hv hd hT hB hκ
       (hw.ofTypeDeclarations fun _ hdecl => List.mem_map_of_mem (f := Entry.interpret ι) hdecl)
   | .obs h hT hqp hB hκ =>
     .obs h.interpret hT.interpret hqp hB hκ
@@ -310,7 +310,7 @@ theorem Red.iota_plain {sig : Signature} {k : Nat} {Γ : Scope} {decl : TypeDecl
     (hκ : κ.quality = .type) :
     Red sig (.recursor r ς χ D' qs' ls' ps' as' (.ctor D qs ls ps as c fs) κ Cs us) v := by
   subst hts
-  exact .iota h hi hD hc hqp hl hu (Telescope.resultTerms_of_plain _ _ _ ts hpl) hv hκ
+  exact .iota h hi hD hc ⟨hqp, hl⟩ hu (Telescope.resultTerms_of_plain _ _ _ ts hpl) hv hκ
 
 open Sic.Grading in
 theorem RedStar.recursor {sig' : Signature} {k : Nat} {Γ Δ : Scope} {r ς χ : Grade}

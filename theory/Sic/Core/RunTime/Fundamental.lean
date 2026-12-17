@@ -253,10 +253,10 @@ theorem fundamentalIn : FundamentalIn := by
     exact fun ρ =>
       RunValidRen.erased (soundnessIn.hasType hw.distinct hw.liftsInOrder hι (.prop hctx) ρ) rfl
   case hasType_inst =>
-    refine fun h hqp hl hadm has has_ih => fun hw hvM hι hP hU => ?_
+    refine fun h hI hadm has has_ih => fun hw hvM hι hP hU => ?_
     exact fun ρ =>
       RunValidRen.erased
-        (soundnessIn.hasType hw.distinct hw.liftsInOrder hι (.inst h hqp hl hadm has) ρ) rfl
+        (soundnessIn.hasType hw.distinct hw.liftsInOrder hι (.inst h hI hadm has) ρ) rfl
   case hasType_equality =>
     refine fun hA ht hu hA_ih ht_ih hu_ih => fun hw hvM hι hP hU => ?_
     exact fun ρ =>
@@ -287,16 +287,18 @@ theorem fundamentalIn : FundamentalIn := by
       RunValidRen.proof (soundnessIn.hasType hw.distinct hw.liftsInOrder hι
         (.equality (.prop (contextPresuppositions.hasType hA)) hA hB) ρ) rfl
   case hasType_coind =>
-    refine fun h hqp hl hadm hpre has hh hA hAl hAt ht₁ ht₂ ht hΘt hgl hgs hgsB hBt hBt₂ hgt hgtB
+    refine fun h hI hadm hpre has hh hA hAl hAt ht₁ ht₂ ht hΘt hgl hgs hgsB hBt hBt₂ hgt hgtB
         hgr hgrB has_ih hAt_ih ht₁_ih ht₂_ih ht_ih hΘt_ih hBt_ih hBt₂_ih hgt_ih hgtB_ih hgr_ih
         hgrB_ih =>
       fun hw hvM hι hP hU => ?_
     exact fun ρ =>
       RunValidRen.proof (soundnessIn.hasType hw.distinct hw.liftsInOrder hι
-        (.equality (.inst h.hasDeclaredType hqp hl hadm has) ht₁ ht₂) ρ) rfl
+        (.equality (.inst h.hasDeclaredType hI hadm has) ht₁ ht₂) ρ) rfl
   case hasType_ctor =>
-    intro sig k Γ ctx decl D T con qs ls ps as h hc hqp hl hadm has ts hts has_ih hts_ih ι P sigM
+    intro sig k Γ ctx decl D T con qs ls ps as h hc hI hadm has ts hts has_ih hts_ih ι P sigM
       hΓ γ hw hvM hι hP hU
+    have hqp := hI.toAsMany
+    have hl := hI.levels
     exact fun ρ => by
       have hdT := (presuppositions.hasArgs hts).distinct
       obtain ⟨γ', hγ, hus⟩ := Usage.inv_ctor hdT h hc hqp hU rfl
@@ -314,13 +316,15 @@ theorem fundamentalIn : FundamentalIn := by
       simp only [Term.atLevels, Term.substLevels, ← Args.terms_substLevels]
       exact RunValidRen.sub hγ hc'
   case hasType_recursor =>
-    intro sig k Γ ctx decl D T qs ls ps as r ς χ t Cs us κ h' C h hqp hl hadm has ht hh hC hCl hCs
+    intro sig k Γ ctx decl D T qs ls ps as r ς χ t Cs us κ h' C h hI hadm has ht hh hC hCl hCs
       hCt hul hus Rs hRs hut hκ has_ih ht_ih hCt_ih hut_ih ι P sigM hΓ γ hw hvM hι hP hU
+    have hqp := hI.toAsMany
+    have hl := hI.levels
     exact fun ρ => by
       let L : Fin k → Level 0 := fun i => .ofNat (ρ i)
       have hdT := (presuppositions.hasType ht).distinct
       obtain ⟨γ', _, δs, gs, πs, hγ, -, htu, hRU, hbu, hg, hχ, hr, hprop, -⟩ :=
-        Usage.inv_recursor hdT h hqp hl hU rfl
+        Usage.inv_recursor hdT h hI hU rfl
       obtain ⟨hM, hv⟩ := hι.hasDataType h
       have hl' := Level.length_atLevels (ls := ls) ρ hl
       have has' := ValidInstanceArgs.atLevels hl
@@ -458,8 +462,10 @@ theorem fundamentalIn : FundamentalIn := by
       simp only [Term.substLevels]
       exact RunValidRen.sub hγ hc
   case hasType_obs =>
-    intro sig k Γ ctx decl D T qs ls ps as t d p q ς ps' Ξ Θ B ψ bs h hqp hl hadm hd has ht hbs
+    intro sig k Γ ctx decl D T qs ls ps as t d p q ς ps' Ξ Θ B ψ bs h hI hadm hd has ht hbs
       has_ih ht_ih hbs_ih ι P sigM hΓ γ hw hvM hι hP hU
+    have hqp := hI.toAsMany
+    have hl := hI.levels
     exact fun ρ => by
       have hWf := presuppositions.hasType ht
       obtain ⟨γ', δ, hγ, hut, hbus, hm⟩ := Usage.inv_obs hWf.distinct h hqp hd hU rfl
@@ -490,8 +496,10 @@ theorem fundamentalIn : FundamentalIn := by
         Term.substLevels, ← Args.terms_substLevels]
       exact RunValidRen.sub hγ hc
   case hasType_corec =>
-    intro sig k Γ ctx decl D T qs ls ps as r Ss gs h' ps' S ss h hqp hl hadm hpre hlev has hh hS
+    intro sig k Γ ctx decl D T qs ls ps as r Ss gs h' ps' S ss h hI hadm hpre hlev has hh hS
       hss hSl hSs hSt hgl hgs hgt has_ih hss_ih hSt_ih hgt_ih ι P sigM hΓ γ hw hvM hι hP hU
+    have hqp := hI.toAsMany
+    have hl := hI.levels
     exact fun ρ => by
       have hdT := (presuppositions.hasArgs hss).distinct
       obtain ⟨γ', δ, δs, hγ, -, hssu, hgu, hδ, -⟩ := Usage.inv_corec hdT h hqp hh hS hU rfl

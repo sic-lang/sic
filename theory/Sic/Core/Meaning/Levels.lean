@@ -601,7 +601,8 @@ theorem Red.levelEquiv {sig : Signature} {k : Nat} {Γ : Scope} {t t' u : Term k
       have hl' := hls.length_eq.symm.trans hl
       exact ⟨_, .delta hd hqp hl' hκ,
         (Term.substLevels_levelEquiv (hls.getFin hl hl') _).rename _⟩
-  | iota hdecl hi hD hc hqp hl hu hrs hv hq =>
+  | iota hdecl hi hD hc hI hu hrs hv hq =>
+    have hl := hI.levels
     cases h with
     | recursor _ _ _ _ _ _ s hls has ht hκ hCs hus =>
       cases ht with
@@ -620,13 +621,14 @@ theorem Red.levelEquiv {sig : Signature} {k : Nat} {Γ : Scope} {t t' u : Term k
           htse.terms
         obtain ⟨v', hv', hvv⟩ :=
           huu.instantiateTerms₃ (has.varyingTerms _ .nil) htse.terms hrse.terms hv
-        exact ⟨v', .iota hdecl hi hD hc hqp hl₂ hu' hrs₂ hv' hq, hvv⟩
+        exact ⟨v', .iota hdecl hi hD hc ⟨hI.toAsMany, hl₂⟩ hu' hrs₂ hv' hq, hvv⟩
   | recursor _ hq ih =>
     cases h with
     | recursor _ _ _ _ _ _ _ hl has ht hκ hCs hus =>
       obtain ⟨u', hr', hu⟩ := ih ht
       exact ⟨_, .recursor hr' hq, .recursor _ _ _ _ _ _ _ hl has hu hκ hCs hus⟩
-  | beta hdecl hi hD hqp hl hg hv hd hT hB hκ hw =>
+  | beta hdecl hi hD hI hg hv hd hT hB hκ hw =>
+    have hl := hI.levels
     cases h with
     | obs _ _ _ _ _ _ ht hbs =>
       have hc := ht
@@ -641,7 +643,7 @@ theorem Red.levelEquiv {sig : Signature} {k : Nat} {Γ : Scope} {t t' u : Term k
             has.toSubst))).instantiateTerms hbs hT
         obtain ⟨w₂, hw₂, hww⟩ := hw.levelEquiv hsig hls (Level.subst_equiv (hls.getFin hl hl') _)
           hSs hgs hTT hvv
-        exact ⟨_, .beta hdecl hi hD hqp hl' hg' hv' hd hT₂ hB hκ hw₂, hww⟩
+        exact ⟨_, .beta hdecl hi hD ⟨hI.toAsMany, hl'⟩ hg' hv' hd hT₂ hB hκ hw₂, hww⟩
   | obs _ hT hqp hB hκ ih =>
     cases h with
     | obs _ _ _ _ hl has ht hbs =>

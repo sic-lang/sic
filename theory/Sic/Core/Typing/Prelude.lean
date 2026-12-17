@@ -208,7 +208,7 @@ theorem HasType.pairInst {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelud
     (hA : HasType sig ctx A (.sort κA)) (hB : HasType sig (ctx.var A) B (.sort ⟨.type, l₂⟩)) :
     HasType sig ctx (Prelude.pairInst κA l₂ p ρ A B) (.sort ⟨.type, .max κA.level l₂⟩) :=
   .inst hpre.pair.hasDeclaredType
-    ⟨rfl, rfl⟩ rfl hadm (HasInstanceArgs.pair p ρ hA hB)
+    ⟨⟨rfl, rfl⟩, rfl⟩ hadm (HasInstanceArgs.pair p ρ hA hB)
 
 /-- The typing of the packing of a telescope.
 RFC: `\mathsf{pack}_{\Theta:}` -/
@@ -218,7 +218,7 @@ theorem HasType.packLevel {sig : Signature} (hpre : sig.HasPrelude) {Γ : Scope}
       HasType sig ctx (Θ.pack κs l) (.sort ⟨.type, Telescope.packLevel κs l⟩)
   | _, _, _, _, _, .nil hctx => by
     refine .inst hpre.unit.hasDeclaredType
-      ⟨rfl, rfl⟩ rfl trivial ?_
+      ⟨⟨rfl, rfl⟩, rfl⟩ trivial ?_
     exact .nil hctx
   | _, _, _, _, _, .cons hA _ hΘ hp => HasType.pairInst hpre hp hA (HasType.packLevel hpre hΘ)
 
@@ -233,8 +233,8 @@ theorem HasType.packArgs (hpre : sig.HasPrelude) : {Γ : Scope} → {ps : List P
     {κs : List (Universe k)} → {l : Level k} → WfTelescopeSorts sig ctx Θ κs l →
       HasArgs sig ctx ts Θ → HasType sig ctx (ts.pack Θ κs l) (Θ.pack κs l)
   | _, [], _, .nil, .nil, _, _, .nil hctx, _ =>
-    .ctor (con := Prelude.unitMk) (ts := .nil) hpre.unit (List.mem_singleton_self _) ⟨rfl, rfl⟩ rfl
-      trivial (.nil hctx) (.nil hctx)
+    .ctor (con := Prelude.unitMk) (ts := .nil) hpre.unit (List.mem_singleton_self _)
+      ⟨⟨rfl, rfl⟩, rfl⟩ trivial (.nil hctx) (.nil hctx)
   | _, p :: _, _, .cons t ts, .cons _ _ A Θ, κ :: κs, l, .cons hA hl hΘ hp, .cons ht hts => by
     have hr := HasType.packArgs hpre
       (stableUnderSubstitution.wfTelescopeSorts hΘ (TypedSubst.single ht)) hts
@@ -244,7 +244,7 @@ theorem HasType.packArgs (hpre : sig.HasPrelude) : {Γ : Scope} → {ps : List P
       (ts := .cons t (.cons (ts.pack (Θ.subst₀ (Subst₀.single t)) κs l) .nil))
       (qs := [κ.quality]) (ls := [κ.level, Telescope.packLevel κs l])
       (ps := [p.usage, p.requirement])
-      hpre.pair (List.mem_singleton_self _) ⟨rfl, rfl⟩ rfl hp
+      hpre.pair (List.mem_singleton_self _) ⟨⟨rfl, rfl⟩, rfl⟩ hp
       (HasInstanceArgs.pair p.usage p.requirement hA (HasType.packLevel hpre hΘ)) ?_
     show HasArgs sig _ _ (.cons .unrestrictedUnrestricted ⟨p.usage, p.requirement⟩ A
       (.cons Grade.zero ⟨Grade.one, Grade.one⟩
@@ -287,15 +287,15 @@ theorem HasType.pairRecursor {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPr
     InstanceArgs.boundVarying_zero _
   rw [← Term.motiveAt_nil C ((Prelude.pairArgs A B).varying Prelude.pair.varying) t]
   refine .recursor (Rs := fun _ => Telescope.propositions _)
-    (decl := Prelude.pair) (T := Prelude.pairType) (h' := 0) (κ := κ) hpre.pair ⟨rfl, rfl⟩ rfl hadm
-    (HasInstanceArgs.pair p ρ hA hB) ht rfl rfl rfl ?_ ?_ rfl ?_ ?_ ?_
+    (decl := Prelude.pair) (T := Prelude.pairType) (h' := 0) (κ := κ) hpre.pair ⟨⟨rfl, rfl⟩, rfl⟩
+    hadm (HasInstanceArgs.pair p ρ hA hB) ht rfl rfl rfl ?_ ?_ rfl ?_ ?_ ?_
     (fun h => nomatch h)
   · intro j T' hj
     match j, hj with
     | 0, _ => exact ⟨C, rfl⟩
   · intro j T' C' hj hC'
     match j, hj, hC' with
-    | 0, rfl, rfl => erw [hbv]; exact hC
+    | 0, rfl, rfl => erw [TypeDeclaration.AsMany.typeAt, hbv]; exact hC
   · intro i j T' con hi
     match i, hi with
     | 0, rfl => exact ⟨u, rfl⟩
@@ -326,8 +326,8 @@ theorem HasType.unitRecursor {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPr
       (C.subst₀ (Subst₀.single t)) := by
   rw [← Term.motiveAt_nil C ((InstanceArgs.nil (k := k) (Γ := Γ)).varying Prelude.unit.varying) t]
   refine .recursor (Rs := fun _ => Telescope.propositions _)
-    (decl := Prelude.unit) (T := Prelude.unitType) (h' := 0) (κ := κ) hpre.unit ⟨rfl, rfl⟩
-    rfl trivial (.nil (contextPresuppositions.hasType ht)) ht rfl rfl rfl ?_ ?_ rfl ?_ ?_ ?_
+    (decl := Prelude.unit) (T := Prelude.unitType) (h' := 0) (κ := κ) hpre.unit ⟨⟨rfl, rfl⟩, rfl⟩
+    trivial (.nil (contextPresuppositions.hasType ht)) ht rfl rfl rfl ?_ ?_ rfl ?_ ?_ ?_
     (fun h => nomatch h)
   · intro j T' hj
     match j, hj with
@@ -374,8 +374,9 @@ theorem EqTerm.pairIota {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelude
     (decl := Prelude.pair) (T := Prelude.pairType) (con := Prelude.pairMk) (i := 0)
     (j := 0) (κ := κ) (qs := [κA.quality]) (ls := [κA.level, l₂]) (ps := [p, ρ])
     (Cs := .cons 0 C .nil) (us := .cons 0 2 0 #v[] u .nil) (C := C) (u := u)
-    (ts := .cons t (.cons P .nil)) (rs := .nil) hpre.pair (List.mem_singleton_self _) ⟨rfl, rfl⟩
-    rfl hadm (HasInstanceArgs.pair p ρ hA hB) ?_ rfl rfl rfl (.plain (.plain .nil)) rfl ?_ ?_ rfl
+    (ts := .cons t (.cons P .nil)) (rs := .nil) hpre.pair (List.mem_singleton_self _)
+    ⟨⟨rfl, rfl⟩, rfl⟩ hadm (HasInstanceArgs.pair p ρ hA hB) ?_ rfl rfl rfl (.plain (.plain .nil))
+    rfl ?_ ?_ rfl
     ?_ ?_ ?_
     (fun h => nomatch h)
   · show HasArgs sig _ _ (.cons .unrestrictedUnrestricted ⟨p, ρ⟩ A
@@ -389,7 +390,7 @@ theorem EqTerm.pairIota {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelude
     | 0, _ => exact ⟨C, rfl⟩
   · intro j T' C' hj hC'
     match j, hj, hC' with
-    | 0, rfl, rfl => erw [hbv]; exact hC
+    | 0, rfl, rfl => erw [TypeDeclaration.AsMany.typeAt, hbv]; exact hC
   · intro i j T' con hi
     match i, hi with
     | 0, rfl => exact ⟨u, rfl⟩
@@ -421,8 +422,8 @@ theorem EqTerm.unitIota {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelude
     (decl := Prelude.unit) (T := Prelude.unitType) (con := Prelude.unitMk) (i := 0)
     (j := 0) (κ := κ) (qs := []) (ls := [l]) (ps := []) (Cs := .cons 0 C .nil)
     (us := .cons 0 0 0 #v[] u .nil) (C := C) (u := u) (ts := .nil) (rs := .nil) hpre.unit
-    (List.mem_singleton_self _) ⟨rfl, rfl⟩ rfl trivial (.nil hctx) (.nil hctx) rfl rfl rfl .nil rfl
-    ?_ ?_ rfl ?_ ?_ ?_
+    (List.mem_singleton_self _) ⟨⟨rfl, rfl⟩, rfl⟩ trivial (.nil hctx) (.nil hctx) rfl rfl rfl .nil
+    rfl ?_ ?_ rfl ?_ ?_ ?_
     (fun h => nomatch h)
   · intro j T' hj
     match j, hj with
@@ -481,7 +482,7 @@ theorem HasType.pairAtCtor {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrel
     refine .ctor (con := Prelude.pairMk)
       (ts := Args.bound (Γ := Γ) [⟨p, ρ⟩, ⟨Grade.one, Grade.one⟩])
       (qs := [κA.quality])
-      (ls := [κA.level, l₂]) (ps := [p, ρ]) hpre.pair (List.mem_singleton_self _) ⟨rfl, rfl⟩ rfl
+      (ls := [κA.level, l₂]) (ps := [p, ρ]) hpre.pair (List.mem_singleton_self _) ⟨⟨rfl, rfl⟩, rfl⟩
       hadm
       (HasInstanceArgs.pair p ρ hA₂ hB₂) ?_
     show HasArgs sig _ _ (.cons .unrestrictedUnrestricted ⟨p, ρ⟩ (A.rename (Ren.weakenN 2))
@@ -518,7 +519,7 @@ theorem EqTerm.pairEta {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelude)
   refine .etaCtor (Rs := fun _ => Telescope.propositions _)
     (decl := Prelude.pair) (T := Prelude.pairType) (con := Prelude.pairMk) (i := 0)
     (j := 0) (κ := κ) (qs := [κA.quality]) (ls := [κA.level, l₂]) (ps := [p, ρ])
-    (Cs := .cons 0 Cm .nil) (C := Cm) (e := e) hpre.pair rfl ⟨rfl, rfl⟩ rfl hadm ?_
+    (Cs := .cons 0 Cm .nil) (C := Cm) (e := e) hpre.pair rfl ⟨⟨rfl, rfl⟩, rfl⟩ hadm ?_
     (HasInstanceArgs.pair p ρ hA hB) ht ?_ rfl rfl ?_ rfl ?_ ?_ rfl ?_ ?_ ?_
     (fun h => nomatch h)
   · intro R hR
@@ -528,14 +529,14 @@ theorem EqTerm.pairEta {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelude)
     | tail _ h => cases h with
       | head => rfl
       | tail _ h => cases h
-  · erw [hbv]; exact he
+  · erw [TypeDeclaration.AsMany.typeAt, hbv]; exact he
   · erw [hbv]; rfl
   · intro j T' hj
     match j, hj with
     | 0, _ => exact ⟨Cm, rfl⟩
   · intro j T' C' hj hC'
     match j, hj, hC' with
-    | 0, rfl, rfl => erw [hbv]; exact hC
+    | 0, rfl, rfl => erw [TypeDeclaration.AsMany.typeAt, hbv]; exact hC
   · intro i j T' con hi
     match i, hi with
     | 0, rfl => exact ⟨_, rfl⟩
@@ -569,8 +570,8 @@ theorem EqTerm.unitEta {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelude)
   have hctx := contextPresuppositions.hasType ht
   have hmk :
       HasType sig ctx (.ctor "Unit" [] [l] [] .nil "mk" .nil) (.inst "Unit" [] [l] [] .nil) :=
-    .ctor (con := Prelude.unitMk) (ts := .nil) hpre.unit (List.mem_singleton_self _) ⟨rfl, rfl⟩ rfl
-      trivial (.nil hctx) (.nil hctx)
+    .ctor (con := Prelude.unitMk) (ts := .nil) hpre.unit (List.mem_singleton_self _)
+      ⟨⟨rfl, rfl⟩, rfl⟩ trivial (.nil hctx) (.nil hctx)
   have hu : HasType sig ctx (e.atCtor "Unit" [] [l] [] .nil "mk" [])
       (Cm.atCtor "Unit" [] [l] [] .nil "mk" []) := by
     have h := stableUnderSubstitution.hasType he (TypedSubst.single hmk)
@@ -584,8 +585,8 @@ theorem EqTerm.unitEta {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelude)
   refine .etaCtor (Rs := fun _ => Telescope.propositions _)
     (decl := Prelude.unit) (T := Prelude.unitType) (con := Prelude.unitMk) (i := 0)
     (j := 0) (κ := κ) (qs := []) (ls := [l]) (ps := []) (Cs := .cons 0 Cm .nil) (C := Cm) (e := e)
-    hpre.unit rfl ⟨rfl, rfl⟩ rfl trivial (fun R hR => nomatch hR) (.nil hctx) ht he rfl rfl rfl rfl
-      ?_ ?_
+    hpre.unit rfl ⟨⟨rfl, rfl⟩, rfl⟩ trivial (fun R hR => nomatch hR) (.nil hctx) ht he rfl rfl rfl
+      rfl ?_ ?_
     rfl ?_ ?_ ?_ (fun h => nomatch h)
   · intro j T' hj
     match j, hj with
@@ -629,7 +630,8 @@ theorem EqTerm.pairRecursorBranch {Γ : Scope} {ctx : Context k Γ} (hpre : sig.
   refine .recursor (Rs₁ := fun _ => Telescope.propositions _)
     (Rs₂ := fun _ => Telescope.propositions _)
     (decl := Prelude.pair) (T := Prelude.pairType) (h' := 0) (κ := κ) (C₁ := C)
-    hpre.pair ⟨rfl, rfl⟩ rfl rfl hadm (EqInstanceArgs.refl (HasInstanceArgs.pair p ρ hA hB))
+    hpre.pair ⟨⟨rfl, rfl⟩, rfl⟩ ⟨⟨rfl, rfl⟩, rfl⟩ hadm
+    (EqInstanceArgs.refl (HasInstanceArgs.pair p ρ hA hB))
     (fun _ _ => rfl) (.refl ht) rfl rfl rfl rfl ?_ ?_ ?_ rfl rfl ?_ ?_
     (funext fun i => by cases i <;> rfl) ?_ ?_ ?_ (fun h => nomatch h)
   · intro j T' hj
@@ -640,7 +642,7 @@ theorem EqTerm.pairRecursorBranch {Γ : Scope} {ctx : Context k Γ} (hpre : sig.
     | 0, _ => exact ⟨C, rfl⟩
   · intro j T' C₁' C₂' hj h₁ h₂
     match j, hj, h₁, h₂ with
-    | 0, rfl, rfl, rfl => erw [hbv]; exact .refl hC
+    | 0, rfl, rfl, rfl => erw [TypeDeclaration.AsMany.typeAt, hbv]; exact .refl hC
   · intro i j T' con hi
     match i, hi with
     | 0, rfl => exact ⟨u₁, rfl⟩

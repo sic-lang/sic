@@ -48,7 +48,7 @@ theorem HasType.nest_eq_plain {Γ : Scope} {ctx : Context k Γ} {t A : Term k Γ
     rename_i hΛ
     exact hΛ _ _
   case hasType_inst =>
-    refine fun h _ _ _ _ has_ih => fun {_} mark hm {_} hΛ => ?_
+    refine fun h _ _ _ has_ih => fun {_} mark hm {_} hΛ => ?_
     obtain ⟨hmem, ⟨T, hT, rfl⟩ | ⟨T, hT, rfl⟩⟩ := h
     · rw [Term.nest, hm _ hmem _ (TypeDeclaration.name_mem_names hT)]
       show Nest.ofArgs _ = _
