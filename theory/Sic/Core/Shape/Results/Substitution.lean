@@ -264,7 +264,7 @@ theorem InstanceArgs.shapes_eq_nil_of_nest :
     rw [InstanceArgs.nest, List.all_cons, Bool.and_eq_true] at h
     rw [InstanceArgs.shapes, List.tail_nil, List.headD_nil,
       InstanceArgs.shapes_eq_nil_of_nest as h.2,
-      Term.shape_eq_none_of_nest B (Nest.eq_plain_of_isPlain h.1)]
+      Term.shape_eq_none_of_nest B (Nest.isPlain_iff.1 h.1)]
     rfl
 
 end
@@ -297,7 +297,7 @@ theorem InstanceArgs.shapes_of_all_isPlain {Γ : Scope} {ν : Nesting Shape.Moti
   | _, .snoc as B, n :: ns, h => by
     rw [List.all_cons, Bool.and_eq_true] at h
     rw [InstanceArgs.shapes, InstanceArgs.shapes, List.tail_cons, List.headD_cons, List.tail_nil,
-      List.headD_nil, Nest.eq_plain_of_isPlain h.1, InstanceArgs.shapes_of_all_isPlain as h.2]
+      List.headD_nil, Nest.isPlain_iff.1 h.1, InstanceArgs.shapes_of_all_isPlain as h.2]
 
 theorem InstanceArgs.shapes_ofArgs_args {Γ Δ : Scope} {ν : Nesting Shape.Motive Γ}
     (as : InstanceArgs k Γ Δ) (ns : List (Nest Name)) :

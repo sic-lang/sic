@@ -284,15 +284,9 @@ theorem NestRel.agree {sig : Signature} {ι : Interpretation} {n : Nat} (hd : si
     subst hA
     cases hτ with
     | inst hνs =>
-      cases h' with
-      | data h' _ _ hA' | dataProp h' _ _ hA' => exact (hd.inst_data_codata h' h hA'.symm).elim
-      | codataProp h' _ _ hA' _ hκ' =>
-        obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hA'
-        exact nomatch hκ.symm.trans hκ'
-      | codata h' _ _ hA' _ _ _ _ _ _ hS' =>
-        obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hA'
-        exact TermRel.computed_congr (corecRel_congr
-          (NestDesRel.agree_drop hd ih hS (Nesting.ofArgs_drop₃ hνs) _ _ hS'))
+      refine NestRel.codata_inv hd h hqp hl hκ h' fun _ _ _ _ _ hS' => ?_
+      exact TermRel.computed_congr (corecRel_congr
+        (NestDesRel.agree_drop hd ih hS (Nesting.ofArgs_drop₃ hνs) _ _ hS'))
     | plain hτ =>
       cases hτ with
       | inst hνs =>
@@ -317,16 +311,10 @@ theorem NestRel.agree {sig : Signature} {ι : Interpretation} {n : Nat} (hd : si
     subst hA
     cases hτ with
     | inst hνs =>
-      cases h' with
-      | data h' _ _ hA' | dataProp h' _ _ hA' => exact (hd.inst_data_codata h' h hA'.symm).elim
-      | codata h' _ _ hA' _ _ hκ' =>
-        obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hA'
-        exact nomatch hκ.symm.trans hκ'
-      | codataProp h' _ _ hA' _ _ _ _ _ hS' =>
-        obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hA'
-        have hc := NestDesRel.agree_drop hd ih hS (Nesting.ofArgs_drop₃ hνs) _ _ hS'
-        exact fun _ _ => ⟨ObsRel.truth_mono fun o₁ o₂ => (hc o₁ o₂).1,
-          ObsRel.truth_mono fun o₁ o₂ => (hc o₁ o₂).2⟩
+      refine NestRel.codataProp_inv hd h hqp hl hκ h' fun _ _ _ _ hS' => ?_
+      have hc := NestDesRel.agree_drop hd ih hS (Nesting.ofArgs_drop₃ hνs) _ _ hS'
+      exact fun _ _ => ⟨ObsRel.truth_mono fun o₁ o₂ => (hc o₁ o₂).1,
+        ObsRel.truth_mono fun o₁ o₂ => (hc o₁ o₂).2⟩
     | plain hτ =>
       cases hτ with
       | inst hνs =>
@@ -351,20 +339,14 @@ theorem NestRel.agree {sig : Signature} {ι : Interpretation} {n : Nat} (hd : si
     subst hA
     cases hτ with
     | inst hνs =>
-      cases h' with
-      | codata h' _ _ hA' | codataProp h' _ _ hA' => exact (hd.inst_data_codata h h' hA').elim
-      | dataProp h' _ _ hA' _ hκ' =>
-        obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.dataInst_unique h h' hA'
-        exact nomatch hκ.symm.trans hκ'
-      | data h' _ _ hA' _ _ _ _ E' hE' hA₀' S' hS' _ hb' hm' =>
-        obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hA'
-        exact TermRel.computed_congr (DataType.blockRel_iff hE.isPer hE'.isPer hm hm' hb hb'
-          (fun X hX hX' T hT c hc A hA₁ hA₂ ts us => by
-            obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hA₁
-            exact TelRel.agree hd ih (hS X hX T hT c hc ls' hl' as' hA₁)
-              (Telescope.nestInAt_drop₃ (Nest.marks_rel₃ _ fun _ _ _ _ => .rfl)
-                (Nesting.ofArgs_drop₃ hνs) _) _ _
-              (hS' X hX' T hT c hc ls' hl' as' hA₂) ts us) hA₀ hA₀')
+      refine NestRel.data_inv hd h hqp hl hκ h' fun _ _ _ E' hE' hA₀' S' hS' _ hb' hm' => ?_
+      exact TermRel.computed_congr (DataType.blockRel_iff hE.isPer hE'.isPer hm hm' hb hb'
+        (fun X hX hX' T hT c hc A hA₁ hA₂ ts us => by
+          obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hA₁
+          exact TelRel.agree hd ih (hS X hX T hT c hc ls' hl' as' hA₁)
+            (Telescope.nestInAt_drop₃ (Nest.marks_rel₃ _ fun _ _ _ _ => .rfl)
+              (Nesting.ofArgs_drop₃ hνs) _) _ _
+            (hS' X hX' T hT c hc ls' hl' as' hA₂) ts us) hA₀ hA₀')
     | plain hτ =>
       cases hτ with
       | inst hνs =>
@@ -388,20 +370,14 @@ theorem NestRel.agree {sig : Signature} {ι : Interpretation} {n : Nat} (hd : si
     subst hA
     cases hτ with
     | inst hνs =>
-      cases h' with
-      | codata h' _ _ hA' | codataProp h' _ _ hA' => exact (hd.inst_data_codata h h' hA').elim
-      | data h' _ _ hA' _ _ hκ' =>
-        obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.dataInst_unique h h' hA'
-        exact nomatch hκ.symm.trans hκ'
-      | dataProp h' _ _ hA' _ _ _ E' hE' hA₀' S' hS' _ hb' hm' =>
-        obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hA'
-        exact fun _ _ => DataType.blockTruth_iff hE.isPer hE'.isPer hm hm' hb hb'
-          (fun B hB hB' T hT c hc A hA₁ hA₂ ts us => by
-            obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hA₁
-            exact TelRel.agree hd ih (hS B hB T hT c hc ls' hl' as' hA₁)
-              (Telescope.nestInAt_drop₃ (Nest.marks_rel₃ _ fun _ _ _ _ => .rfl)
-                (Nesting.ofArgs_drop₃ hνs) _) _ _
-              (hS' B hB' T hT c hc ls' hl' as' hA₂) ts us) hA₀ hA₀'
+      refine NestRel.dataProp_inv hd h hqp hl hκ h' fun _ _ E' hE' hA₀' S' hS' _ hb' hm' => ?_
+      exact fun _ _ => DataType.blockTruth_iff hE.isPer hE'.isPer hm hm' hb hb'
+        (fun B hB hB' T hT c hc A hA₁ hA₂ ts us => by
+          obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hA₁
+          exact TelRel.agree hd ih (hS B hB T hT c hc ls' hl' as' hA₁)
+            (Telescope.nestInAt_drop₃ (Nest.marks_rel₃ _ fun _ _ _ _ => .rfl)
+              (Nesting.ofArgs_drop₃ hνs) _) _ _
+            (hS' B hB' T hT c hc ls' hl' as' hA₂) ts us) hA₀ hA₀'
     | plain hτ =>
       cases hτ with
       | inst hνs =>
@@ -435,13 +411,11 @@ theorem TelRel.agree {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig
   | .nil, _, _, _, h' => by cases h'; exact fun _ _ => .rfl
   | .cons hA hF _ hG _ hrs, hR, _, _, h' => by
     have hFp := FieldRel.isPer hd ih hF
-    cases h' with
-    | cons hA' hF' _ hG' _ _ =>
-      cases Computesι.det hd hA hA'
-      have hFF := FieldRel.unique hd ih hF _ _ hF'
-      exact FieldsRel.cons_congr hFp hFF fun a ha =>
-        TelRel.agree hd ih (hG a ha) (fun i => hR (i + 1)) _ _ (hG' a ((hFF a a).1 ha))
-    | nested hrs' _ _ _ => exact absurd ((hR 0).eq_plain hrs).1 hrs'
+    refine TelRel.cons_inv h' ((hR 0).eq_plain hrs).1 fun _ _ hA' hF' _ hG' _ => ?_
+    cases Computesι.det hd hA hA'
+    have hFF := FieldRel.unique hd ih hF _ _ hF'
+    exact FieldsRel.cons_congr hFp hFF fun a ha =>
+      TelRel.agree hd ih (hG a ha) (fun i => hR (i + 1)) _ _ (hG' a ((hFF a a).1 ha))
   | .nested hrs hF _ hG, hR, _, _, h' => by
     cases h' with
     | cons hA' hF' _ hG' _ hrs' =>
@@ -477,14 +451,12 @@ theorem NestDesRel.agree_drop {sig : Signature} {ι : Interpretation} {n : Nat}
     have hEp := AbstractionRel.isPer hSΘp (fun ts hts => NestRel.isPer hd ih .plain (hF ts hts))
       hBresp
     have hB := Term.nest_drop₃ (fun _ => .inl ⟨rfl, rfl, rfl⟩) (Nesting.liftN_drop₃ ps.length hR) B
-    cases h' with
-    | cons _ hΘ' F' hF' _ _ _ hG' _ _ =>
-      have hSS := TelRel.congr hd ih hΘ _ _ _ hΘ' (fun _ => .plain)
-      have hEE := AbstractionRel.congr hSΘp hSS fun ts hts =>
-        NestRel.agree hd ih (hF ts hts) (.plain .plain) _ _ (hF' ts ((hSS _ _).1 hts))
-      exact ObsRel.cons_congr hEp hEE fun f hf =>
-        NestDesRel.agree_drop hd ih (hG f hf) (Nesting.lift_drop₃ hR) _ _ (hG' f ((hEE f f).1 hf))
-    | nested hν' => exact absurd (hB.eq_plain hν).1 hν'
+    refine NestDesRel.cons_inv h' (hB.eq_plain hν).1 fun _ hΘ' F' hF' _ _ _ hG' _ _ => ?_
+    have hSS := TelRel.congr hd ih hΘ _ _ _ hΘ' (fun _ => .plain)
+    have hEE := AbstractionRel.congr hSΘp hSS fun ts hts =>
+      NestRel.agree hd ih (hF ts hts) (.plain .plain) _ _ (hF' ts ((hSS _ _).1 hts))
+    exact ObsRel.cons_congr hEp hEE fun f hf =>
+      NestDesRel.agree_drop hd ih (hG f hf) (Nesting.lift_drop₃ hR) _ _ (hG' f ((hEE f f).1 hf))
   | .nested (ps := ps) (B := B) hν hΘ F hF _ _ _ hG _, hR, _, _, h' => by
     have hSΘp := TelRel.isPer hd ih (fun _ => .plain) hΘ
     have hB := Term.nest_drop₃ (fun _ => .inl ⟨rfl, rfl, rfl⟩) (Nesting.liftN_drop₃ ps.length hR) B
@@ -530,36 +502,30 @@ theorem NestDesRel.agree {sig : Signature} {ι : Interpretation} {n : Nat} (hd :
     have hSΘp := TelRel.isPer hd ih (fun _ => .plain) hΘ
     have hEp := AbstractionRel.isPer hSΘp (fun ts hts => NestRel.isPer hd ih .plain (hF ts hts))
       hBresp
-    cases h' with
-    | cons hΘ' F' hB' hF' _ _ _ hG' _ _ =>
-      have hEE := AbstractionRel.unique_of_agree hd ih hΘ hΘ' fun ts hts hts' =>
-        have ⟨_, hv⟩ := hB' ts hts'
-        NestRel.agree hd ih (hF ts hts) (.plain .plain) _ _ (.plain hv (hF' ts hts' _ hv))
-      exact ObsRel.cons_congr hEp hEE fun f hf =>
-        NestDesRel.agree hd ih (hG f hf) (Nesting.lift_rel₃ hν) _ _ (hG' f ((hEE f f).1 hf))
-    | recursive hrs' => cases hrs'
-    | nested hrs' => exact nomatch hrs'
+    refine DesRel.cons_inv h' rfl fun _ hΘ' F' hB' hF' _ _ _ hG' _ _ => ?_
+    have hEE := AbstractionRel.unique_of_agree hd ih hΘ hΘ' fun ts hts hts' =>
+      have ⟨_, hv⟩ := hB' ts hts'
+      NestRel.agree hd ih (hF ts hts) (.plain .plain) _ _ (.plain hv (hF' ts hts' _ hv))
+    exact ObsRel.cons_congr hEp hEE fun f hf =>
+      NestDesRel.agree hd ih (hG f hf) (Nesting.lift_rel₃ hν) _ _ (hG' f ((hEE f f).1 hf))
   | .nested (ps := ps) (B := B) (SΘ := SΘ) _ hΘ F hF _ _ _ hG _, hν, _, _, h' => by
-    cases h' with
-    | cons hΘ' F' hB' hF' _ hBresp' _ hG' _ _ =>
-      have hSΘp' := TelRel.isPer hd ih (fun _ => .plain) hΘ'
-      have hEE := AbstractionRel.unique_of_agree hd ih hΘ hΘ' fun ts hts hts' =>
-        have ⟨_, hv⟩ := hB' ts hts'
-        NestRel.agree hd ih (hF ts hts)
-          (.plain (Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hν) B)) _ _
-          (.plain hv (hF' ts hts' _ hv))
-      have hEp' := AbstractionRel.isPer hSΘp'
-        (fun ts hts => have ⟨_, hv⟩ := hB' ts hts; FieldRel.isPer hd ih (hF' ts hts _ hv)) hBresp'
-      have hGG : ∀ f, AbstractionRel _ F' f f → ∀ o₁ o₂, _ ↔ _ := fun f hf =>
-        NestDesRel.agree hd ih (hG f) (Nesting.lift_rel₃ hν) _ _ (hG' f hf)
-      exact fun o₁ o₂ =>
-        ⟨fun ⟨h₁, h₂⟩ =>
-          have h₁' := (hEE _ _).1 h₁
-          ⟨h₁', (hGG _ (hEp'.left h₁') o₁ o₂).1 h₂⟩,
-        fun ⟨h₁', h₂'⟩ =>
-          ⟨(hEE _ _).2 h₁', (hGG _ (hEp'.left h₁') o₁ o₂).2 h₂'⟩⟩
-    | recursive hrs' => cases hrs'
-    | nested hrs' => exact nomatch hrs'
+    refine DesRel.cons_inv h' rfl fun _ hΘ' F' hB' hF' _ hBresp' _ hG' _ _ => ?_
+    have hSΘp' := TelRel.isPer hd ih (fun _ => .plain) hΘ'
+    have hEE := AbstractionRel.unique_of_agree hd ih hΘ hΘ' fun ts hts hts' =>
+      have ⟨_, hv⟩ := hB' ts hts'
+      NestRel.agree hd ih (hF ts hts)
+        (.plain (Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hν) B)) _ _
+        (.plain hv (hF' ts hts' _ hv))
+    have hEp' := AbstractionRel.isPer hSΘp'
+      (fun ts hts => have ⟨_, hv⟩ := hB' ts hts; FieldRel.isPer hd ih (hF' ts hts _ hv)) hBresp'
+    have hGG : ∀ f, AbstractionRel _ F' f f → ∀ o₁ o₂, _ ↔ _ := fun f hf =>
+      NestDesRel.agree hd ih (hG f) (Nesting.lift_rel₃ hν) _ _ (hG' f hf)
+    exact fun o₁ o₂ =>
+      ⟨fun ⟨h₁, h₂⟩ =>
+        have h₁' := (hEE _ _).1 h₁
+        ⟨h₁', (hGG _ (hEp'.left h₁') o₁ o₂).1 h₂⟩,
+      fun ⟨h₁', h₂'⟩ =>
+        ⟨(hEE _ _).2 h₁', (hGG _ (hEp'.left h₁') o₁ o₂).2 h₂'⟩⟩
 termination_by structural h _ _ _ _ => h
 
 end
