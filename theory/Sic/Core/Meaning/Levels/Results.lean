@@ -420,7 +420,8 @@ theorem Term.Lifts.levelEquiv {sig : Signature} {k : Nat} {v : Lifting.Variables
       rw [hg]
       exact ⟨_, _, .inst h hD hn hI₂ has₂ hS hL (hπ.inst_congr _ _ _),
         .inst _ _ _ (hls.append hms.levels) (.snoc has' he),
-        ⟨Level.joins_equiv hms.levels (Level.subst_equiv (hls.getFin hI.levels hI₂.levels) _), rfl, rfl⟩⟩
+        ⟨Level.joins_equiv hms.levels (Level.subst_equiv (hls.getFin hI.levels hI₂.levels) _),
+          rfl, rfl⟩⟩
 
 theorem InstanceArgs.Lifts.levelEquiv {sig : Signature} {k : Nat} {v : Lifting.Variables} :
     {Γ' Γ : Scope} → {ρ₁ ρ₂ : Lifting k Γ' Γ} → {ns : List (Nest Name)} → {Δ : Scope} →
