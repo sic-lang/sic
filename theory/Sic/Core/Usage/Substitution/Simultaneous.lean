@@ -268,7 +268,7 @@ where
         obtain ⟨R, hR'⟩ := hR i j T' con hi
         rw [← InstanceArgs.boundVarying_subst]
         exact ⟨_, Constructor.ResultTypes.subst hR'
-          (TypeDeclaration.motivesLifting_substitutes θ decl _ _ _ _ _ _ _ _ _)⟩
+          (TypeDeclaration.motivesLifting_substitutes θ decl _ _ _ _ _)⟩
       · intro i j T' con u hi hu'
         obtain ⟨u₀, hu₀, rfl⟩ := Branches.get_subst_inv _ hu'
         have hb' := ((((Mode.Bounds.branch (hχ i j T' con hi) hb.add_right).extendParams

@@ -71,14 +71,14 @@ theorem Lifting.ofMotives_substitutes {Γ Δ Ξ : Scope} (θ : Subst k Γ Δ) (n
 /-- The lifting of the scope of the branches of a recursor substituted is the lifting of the
 recursor substituted, under the parameters that vary. -/
 theorem TypeDeclaration.motivesLifting_substitutes {Γ Δ : Scope} (θ : Subst k Γ Δ)
-    (decl : TypeDeclaration) (I : Instance decl.sorts decl.grades) (qs : List Quality)
-    (ls : List (Level k)) (ps : List Grade) (hl : ls.length = decl.levels)
-    (as : InstanceArgs k Δ decl.scope) (l : Level k) (χ : Grade) (Cs : Motives k Δ) :
+    (decl : TypeDeclaration) {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
+    (hI : decl.AsMany qs ls ps) (as : InstanceArgs k Δ decl.scope) (l : Level k) (χ : Grade)
+    (Cs : Motives k Δ) :
     Lifting.Substitutes (Subst.liftN _ θ) (Subst.liftN _ θ)
-      (decl.motivesLifting I qs ls ps hl as l χ Cs)
-      (decl.motivesLifting I qs ls ps hl (as.subst θ) l χ (Cs.subst θ)) := by
+      (decl.motivesLifting hI as l χ Cs)
+      (decl.motivesLifting hI (as.subst θ) l χ (Cs.subst θ)) := by
   have h := Lifting.ofMotives_substitutes (Subst.liftN decl.varyingParams.length θ) decl.names qs
-    ls ps (decl.varyingTelescope I (ls.getFin hl) (as.boundVarying decl.varying))
+    ls ps (hI.varyingTelescope (as.boundVarying decl.varying))
     (as.boundVarying decl.varying) l χ (Cs.rename (Ren.weakenN _))
   rw [TypeDeclaration.varyingTelescope_subst, InstanceArgs.boundVarying_subst,
     Motives.subst_liftN_rename_weakenN] at h
@@ -175,12 +175,12 @@ theorem Term.NestedResult.subst {nv : Nat} :
     rw [hs.block, hD]
     rfl
   | _, _, φ, _, _, _, _,
-      .inst (t := t) (D := D) (qs := qs) (ls := ls) (ps := ps) (as := as) (gs := gs) h hn hqp hl
-        has hS hL hgl hgs hgt,
+      .inst (t := t) (D := D) (qs := qs) (ls := ls) (ps := ps) (as := as) (gs := gs) h hn hI has
+        hS hL hgl hgs hgt,
       _, θ, _, hs => by
     rw [Term.subst, Term.subst]
     simp only [InstanceArgs.subst, States.subst, Telescope.subst]
-    refine Term.NestedResult.inst h hn hqp hl (has.subst hs) hS hL
+    refine Term.NestedResult.inst h hn hI (has.subst hs) hS hL
       ((DestructorBranches.length_subst θ gs).trans hgl) ?_ ?_
     · intro i d hi
       obtain ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, hd, g, hg⟩ := hgs i d hi
@@ -291,15 +291,16 @@ theorem Lifting.ofMotives_substLevels {k' : Nat} {Γ Δ : Scope} (ls' : Fin k �
 /-- The lifting of the scope of the branches of a recursor at instantiated levels is the lifting of
 the recursor at these levels. -/
 theorem TypeDeclaration.motivesLifting_substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Level k')
-    (decl : TypeDeclaration) (I : Instance decl.sorts decl.grades) (qs : List Quality)
-    (ls : List (Level k)) (ps : List Grade) (hl : ls.length = decl.levels)
-    (as : InstanceArgs k Γ decl.scope) (l : Level k) (χ : Grade) (Cs : Motives k Γ) :
-    (decl.motivesLifting I qs ls ps hl as l χ Cs).substLevels ls' =
-      decl.motivesLifting I qs (ls.map (Level.subst ls')) ps ((List.length_map _).trans hl)
-        (as.substLevels ls') (l.subst ls') χ (Cs.substLevels ls') := by
+    (decl : TypeDeclaration) {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
+    (hI : decl.AsMany qs ls ps) (as : InstanceArgs k Γ decl.scope) (l : Level k) (χ : Grade)
+    (Cs : Motives k Γ) :
+    (decl.motivesLifting hI as l χ Cs).substLevels ls' =
+      decl.motivesLifting (hI.substLevels ls') (as.substLevels ls') (l.subst ls') χ
+        (Cs.substLevels ls') := by
   unfold TypeDeclaration.motivesLifting
   rw [Lifting.ofMotives_substLevels, TypeDeclaration.varyingTelescope_substLevels,
-    InstanceArgs.boundVarying_substLevels, Motives.substLevels_rename, Level.getFin_map_subst]
+    InstanceArgs.boundVarying_substLevels, Motives.substLevels_rename,
+    ← Level.getFin_map_subst ls' ls hI.levels]
 
 theorem Telescope.types_substLevels {k' : Nat} (ls' : Fin k → Level k') :
     {Γ : Scope} → {ps : List Parameter} → (Θ : Telescope k Γ ps) →
@@ -352,12 +353,12 @@ theorem Term.NestedResult.substLevels {k' : Nat} (ls' : Fin k → Level k') {nv 
     rfl
   | _, _, φ, _, _, _, _,
       .inst (t := t) (D := D) (qs := qs) (ls := ls) (ms := ms) (ps := ps) (as := as) (gs := gs) h hn
-        hqp hl has hS hL hgl hgs hgt => by
+        hI has hS hL hgl hgs hgt => by
     simp only [Term.substLevels, InstanceArgs.substLevels, States.substLevels,
       Telescope.substLevels, List.map_append, List.map_nil]
     rw [← Lifting.Result.levels_substLevels ls' ms,
       ← Lifting.Variables.grades_substLevels v ps ls' ms]
-    refine Term.NestedResult.inst h hn hqp ((List.length_map _).trans hl) (has.substLevels ls')
+    refine Term.NestedResult.inst h hn (hI.substLevels ls') (has.substLevels ls')
       hS hL ((DestructorBranches.length_substLevels ls' gs).trans hgl) ?_ ?_
     · intro i d hi
       obtain ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, hd, g, hg⟩ := hgs i d hi

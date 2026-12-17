@@ -740,7 +740,7 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
       exact ⟨_, Branches.get_subst _ hu⟩
     · intro i j T' con hi
       exact (hRs i j T' con hi).imp fun _ h => Constructor.ResultTypes.subst h
-        (TypeDeclaration.motivesLifting_substitutes θ decl _ _ _ _ _ _ _ _ _)
+        (TypeDeclaration.motivesLifting_substitutes θ decl _ _ _ _ _)
     · intro i j T' con C' u hi hC' hu
       obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_subst_inv _ hC'
       obtain ⟨u₀, hu₀, rfl⟩ := Branches.get_subst_inv _ hu
@@ -891,10 +891,10 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
       exact ⟨_, Branches.get_subst θ hu⟩
     · intro i j T' con hi
       exact (hRs₁ i j T' con hi).imp fun _ h => Constructor.ResultTypes.subst h
-        (TypeDeclaration.motivesLifting_substitutes θ decl _ _ _ _ _ _ _ _ _)
+        (TypeDeclaration.motivesLifting_substitutes θ decl _ _ _ _ _)
     · intro i j T' con hi
       exact (hRs₂ i j T' con hi).imp fun _ h => Constructor.ResultTypes.subst h
-        (TypeDeclaration.motivesLifting_substitutes θ decl _ _ _ _ _ _ _ _ _)
+        (TypeDeclaration.motivesLifting_substitutes θ decl _ _ _ _ _)
     · intro i j T' con C' u₁ u₂ hi hC' hu₁ hu₂
       obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_subst_inv θ hC'
       obtain ⟨u₁₀, hu₁₀, rfl⟩ := Branches.get_subst_inv θ hu₁
@@ -998,7 +998,7 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
       exact ⟨_, Branches.get_subst θ hu⟩
     · intro i j T' con hi
       exact (hRs i j T' con hi).imp fun _ h => Constructor.ResultTypes.subst h
-        (TypeDeclaration.motivesLifting_substitutes θ decl _ _ _ _ _ _ _ _ _)
+        (TypeDeclaration.motivesLifting_substitutes θ decl _ _ _ _ _)
     · intro i j T' con C' u hi hC' hu
       obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_subst_inv θ hC'
       obtain ⟨u₀, hu₀, rfl⟩ := Branches.get_subst_inv θ hu
@@ -1043,7 +1043,7 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
       exact ⟨_, Branches.get_subst θ hu⟩
     · intro i j T' con hi
       exact (hRs i j T' con hi).imp fun _ h => Constructor.ResultTypes.subst h
-        (TypeDeclaration.motivesLifting_substitutes θ decl _ _ _ _ _ _ _ _ _)
+        (TypeDeclaration.motivesLifting_substitutes θ decl _ _ _ _ _)
     · intro i j T' con C' u hi hC' hu
       obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_subst_inv θ hC'
       obtain ⟨u₀, hu₀, rfl⟩ := Branches.get_subst_inv θ hu

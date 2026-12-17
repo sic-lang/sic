@@ -372,7 +372,7 @@ where
       · intro i j T' con hi
         obtain ⟨R, hR'⟩ := hR i j T' con hi
         have h' := Constructor.ResultTypes.subst hR'
-          (TypeDeclaration.motivesLifting_substitutes θ _ _ _ _ _ _ _ _ _ _)
+          (TypeDeclaration.motivesLifting_substitutes θ _ _ _ _ _ _)
         rw [InstanceArgs.boundVarying_subst] at h'
         exact ⟨_, h'⟩
       · intro i j T' con u hi hu'

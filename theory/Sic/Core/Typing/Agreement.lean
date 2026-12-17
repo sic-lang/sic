@@ -576,7 +576,7 @@ theorem Signature.instancesAgree (sig' : Signature) (hsig : WfSig sig')
     rw [hd.resumedMaps_data hsuf hTm' hqp ϰs]
     intro θ
     rw [Term.subst]
-    refine .data ⟨hs _ hTd, hTm', rfl⟩ hqp hl
+    refine .data ⟨hs _ hTd, hTm', rfl⟩ ⟨hqp, hl⟩
       (fun i j T' con hi => ⟨_, TypeDeclaration.resumedNestCtors_get hqp ϰs _ hi⟩)
       (fun i j T' con fs hi hget bs ts => ?_)
     rw [TypeDeclaration.resumedNestCtors_get hqp ϰs _ hi] at hget
@@ -627,7 +627,7 @@ theorem Signature.instancesAgree (sig' : Signature) (hsig : WfSig sig')
     rw [Signature.Distinct.resumedMaps hd hsuf hTm hqp ϰs]
     intro θ
     rw [Term.subst]
-    refine .map ⟨hs _ hTd, hTm, rfl⟩ hqp hl (fun i j d hc p q ς ps₁ Ξ Θ B ψ hpos => ?_)
+    refine .map ⟨hs _ hTd, hTm, rfl⟩ ⟨hqp, hl⟩ (fun i j d hc p q ς ps₁ Ξ Θ B ψ hpos => ?_)
       (fun i j d hc p q ς ps₁ Ξ Θ B ψ hpos ϰ hget t θ' => ?_)
     · rw [TypeDeclaration.resumedNestCases_get hqp ϰs _ hc, hpos.grade hnd]
       rfl

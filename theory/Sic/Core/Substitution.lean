@@ -760,6 +760,43 @@ def TypeDeclaration.varyingTelescope {Γ : Scope} (decl : TypeDeclaration)
     (as : InstanceArgs k Γ decl.scope) : Telescope k Γ decl.varyingParams :=
   ((((decl.params I).split decl.varying).2).substLevels ls).subst (as.uniform decl.varying).toSubst
 
+/-! ## Instances of a Type Declaration
+
+A rule reads a type declaration at the qualities, the levels and the grades of an instance, as many
+as its variables, which give its parameters, its sort, the parameters that vary and the types of its
+block at the parameters that vary. -/
+
+namespace TypeDeclaration.AsMany
+
+variable {decl : TypeDeclaration} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
+
+/-- `Δ[s̄' / s̄, l̄' / l̄, p̄' / p̄]`: the parameters of the declaration at the instance. -/
+abbrev params (hI : decl.AsMany qs ls ps) : Context k decl.scope :=
+  (decl.params hI.inst).substLevels hI.levelSubst
+
+/-- `κ[T]`: the sort of the declaration at the instance. -/
+abbrev sort (hI : decl.AsMany qs ls ps) : Universe k :=
+  decl.sortAt hI.inst hI.levelSubst
+
+/-- `Δ'_nu`: the parameters that vary of the declaration at the instance and at the uniform
+arguments of `ā`. -/
+abbrev varyingTelescope {Γ : Scope} (hI : decl.AsMany qs ls ps) (as : InstanceArgs k Γ decl.scope) :
+    Telescope k Γ decl.varyingParams :=
+  decl.varyingTelescope hI.inst hI.levelSubst as
+
+/-- `T_j = D_j.{s̄'; l̄'; p̄'} (ā_u, x̄)`: the type `D` of the block at the instance, at the uniform
+arguments of `ā` and at the variables `x̄` of the parameters that vary. -/
+abbrev typeAt {Γ : Scope} (_ : decl.AsMany qs ls ps) (D : Name) (as : InstanceArgs k Γ decl.scope) :
+    Term k (Γ.extend decl.varyingParams.length) :=
+  .inst D qs ls ps (as.boundVarying decl.varying)
+
+/-- The levels of an instance, instantiated, are as many as the level variables. -/
+theorem substLevels {k' : Nat} (hI : decl.AsMany qs ls ps) (ls' : Fin k → Level k') :
+    decl.AsMany qs (ls.map (Level.subst ls')) ps :=
+  ⟨hI.toAsMany, (List.length_map _).trans hI.levels⟩
+
+end TypeDeclaration.AsMany
+
 /-! ## Type Variables of a Block
 
 A nested field is a type over a type variable for each type of the block, a second-order variable

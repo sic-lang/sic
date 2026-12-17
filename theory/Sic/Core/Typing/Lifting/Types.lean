@@ -459,7 +459,7 @@ where
         (HasArgs.snoc (stableUnderRenaming.hasArgs hts hρ.ren) he')
     | .block (D := D) hD, _, hb, _, _ => nomatch (hb D).symm.trans hD
     | .inst (decl := decl) (D := D) (qs := qs) (ls := ls) (ms := ms) (ps := ps) (as := as)
-        (S := S) (as' := as') (ns := ns) (body := body) hd hD _ hqp hl has _ hL _, hρ, hb, hA,
+        (S := S) (as' := as') (ns := ns) (body := body) hd hD _ ⟨hqp, hl⟩ has _ hL _, hρ, hb, hA,
         he => by
       obtain ⟨_, _, hDT, hadm, hargs⟩ := hA.inst_inv_of_mem hd hD
       have hlen := has.length_eq
@@ -472,7 +472,7 @@ where
         (fun i => (decl.liftingMotive S I' i).substLevels ((ls ++ ms.map (·.level)).getFin hl'))
         (fun _ _ => Iff.rfl)
         (fun j h₁ h₂ =>
-          TypeDeclaration.liftingMotive_inst has.nodup hqp hl hlen hl' j h₁ h₂)
+          TypeDeclaration.liftingMotive_inst has.nodup ⟨hqp, hl⟩ hlen hl' j h₁ h₂)
       subst hΔ
       have hI := hqp.lifted_inst hqp'
       have hadm' : decl.constraint I'.lifted := hI ▸ hadm
@@ -503,12 +503,12 @@ where
               (decl.liftedInstance D S.length I'.lifted
                 ((InstanceArgs.identity decl.scope).rename
                   (Lifting.base S (decl.liftingMotive S I') decl.scope).ren)))) := by
-        rw [hI, decl.liftedInstance_substLevels D hqp hl hl', InstanceArgs.substLevels_rename,
+        rw [hI, decl.liftedInstance_substLevels D ⟨hqp, hl⟩ hl', InstanceArgs.substLevels_rename,
           InstanceArgs.identity_substLevels]
         show HasType sig ctx' e (.inst D qs ls ps _)
         rw [e₀]
         exact he
-      rw [← decl.liftingSort_substLevels S hqp hl ((List.length_map _).trans hlen) hqp' hl']
+      rw [← decl.liftingSort_substLevels S ⟨hqp, hl⟩ ((List.length_map _).trans hlen) hqp' hl']
       exact HasType.inst (decl := decl.lifting D S ns body)
         ⟨hL, .inr ⟨_, List.mem_singleton_self _, rfl⟩⟩ hqp' hl' hadm' (.var hargs' he')
   args {Γ' Γ : Scope} {ctx' : Context k Γ'} {ρ : Lifting k Γ' Γ} {ctx : Context k Γ} {Δ : Scope}

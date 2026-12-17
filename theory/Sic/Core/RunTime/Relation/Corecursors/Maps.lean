@@ -214,7 +214,7 @@ theorem ResumedNest.Agrees.inst_inv (hd : sig.Distinct) {decl : TypeDeclaration}
                 (Subst.liftN _ (hpos.obsSubstOf D qs₀ ls₀ ps₀ as t))).subst θ) := by
   generalize hA : Term.inst D qs₀ ls₀ ps₀ as = A at ha
   cases ha with
-  | map h' _ _ hds hagree =>
+  | map h' _ hds hagree =>
     injection hA with _ _ hD hqs hls hps has
     subst hD hqs hls hps
     obtain ⟨rfl, hT⟩ := hd.hasCodataType_unique h h'
@@ -493,7 +493,7 @@ theorem ResumedNest.Agrees.evalResume (hd : sig.Distinct) {Pos : IndexRel (Term 
       exact ⟨v, H', hev⟩
   | .map .., _, _, _, _, _, _, _, _, _, _, H, _, _, _, _, _, _ => ⟨_, _, .nested⟩
   | .data (decl := decl) (T := T) (E := D) (qs := qs₀) (ls := ls₁) (ps := ps₀) (as := as₁)
-      (νs := νs') (cs := cs) h hqp hl hcs hagree, _, _, hAA, hP, χ, t, _, hr, hty, ht, H, b, hH,
+      (νs := νs') (cs := cs) h ⟨hqp, hl⟩ hcs hagree, _, _, hAA, hP, χ, t, _, hr, hty, ht, H, b, hH,
       hrun, _, ψ, _ => by
     obtain ⟨hdecl, hT, rfl⟩ := id h
     obtain ⟨ls₀, as₀, rfl, hls₀, has₀⟩ := hAA.inst_inv_right
@@ -1013,12 +1013,13 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
     generalize hA'e : Term.inst _ _ _ _ _ = A'' at hag
     cases hag with
     | map h' => exact (hd.inst_data_codata h h' hA'e).elim
-    | @data _ _ _ _ _ _ _ _ cs h' _ hl' hcs hagree => ?_
+    | @data _ _ _ _ _ _ _ _ cs h' hI' hcs hagree => ?_
     injection hA'e with _ _ hD hqs hls hps has
     subst hD hqs hls hps
     obtain ⟨rfl, hT'⟩ := hd.hasDataType_unique h h'
     cases eq_of_heq hT'
     cases eq_of_heq has
+    have hl' := hI'.levels
     obtain ⟨ls₂, as₂, -, rfl, -, a₁, a₂, -, ha, hNTP⟩ := NestPos.data_inv hd h hqp hl hP
     obtain ⟨Cs, us, rfl, hia₁, hpos₁, hus, hut⟩ := hr.inst_data hd.interpret h.interpret hqp hl'
     simp only [Term.positionsIn] at ht hrun

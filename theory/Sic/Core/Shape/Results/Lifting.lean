@@ -102,14 +102,14 @@ theorem Term.Lifts.shape
   | _, _, _, _, _, _, _, _, .block (D := D) hD, _, _, hb => by
     obtain ⟨Υ, hΥ⟩ := hb D _ hD
     exact ⟨_, hΥ, rfl, rfl⟩
-  | _, _, _, n, _, _, _, _, .inst (S := S) h hD hn hqp hl has hS hL hπ, ν, hν, hb => by
+  | _, _, _, n, _, _, _, _, .inst (S := S) h hD hn hI has hS hL hπ, ν, hν, hb => by
     obtain ⟨ms', hms', hms⟩ := has.shapes hsub hM hν hb
     have hl' : S.zip ms' ≠ [] := by
       intro he
       have := congrArg List.length he
       rw [List.length_zip, hms.length_eq, has.length_eq, Nat.min_self] at this
       exact hS (List.eq_nil_of_length_eq_zero this)
-    obtain ⟨σ, hσ⟩ := hM _ v (hsub _ h) hD hL hqp has.nodup
+    obtain ⟨σ, hσ⟩ := hM _ v (hsub _ h) hD hL hI.toAsMany has.nodup
       has.length_eq hms (hπ.ofTypeDeclarations hsub)
     refine ⟨⟨.lifting σ, _, .linearLinear⟩, ?_, rfl, rfl⟩
     rw [Term.shape_inst hn hms' hl', hσ]
@@ -184,7 +184,7 @@ theorem Term.Lifts.shape_append {sig₀ pre : Signature} (hsig : (pre ++ sig₁)
             A.shape v (Signature.shapes v md ax (pre ++ sig₁)) block @ν n
   | _, _, _, _, _, _, _, _, .var _ _, _, _, _ => rfl
   | _, _, _, _, _, _, _, _, .block _, _, _, _ => rfl
-  | _, _, _, _, _, _, _, _, .inst (S := S) _ _ hn _ _ has hS hL _, _, hν, hb => by
+  | _, _, _, _, _, _, _, _, .inst (S := S) _ _ hn _ has hS hL _, _, hν, hb => by
     obtain ⟨ms', hms', hms⟩ := has.shapes hsub hM hν hb
     have hl' : S.zip ms' ≠ [] := by
       intro he

@@ -446,15 +446,14 @@ theorem Telescope.subst_subst₀_toSubst₀ {Γ Δ : Scope} {ps' : List Paramete
 context at these levels extended by these parameters at the levels and at the arguments
 instantiated. -/
 theorem Context.substLevels_append_varyingTelescope {k' : Nat} {Γ : Scope}
-    (ls' : Fin k → Level k') (ctx : Context k Γ) (decl : TypeDeclaration)
-    (I : Instance decl.sorts decl.grades) {ls : List (Level k)} (hl : ls.length = decl.levels)
+    (ls' : Fin k → Level k') (ctx : Context k Γ) {decl : TypeDeclaration} {qs : List Quality}
+    {ls : List (Level k)} {ps : List Grade} (hI : decl.AsMany qs ls ps)
     (as : InstanceArgs k Γ decl.scope) :
-    (ctx.append (decl.varyingTelescope I (ls.getFin hl) as)).substLevels ls' =
-      (ctx.substLevels ls').append (decl.varyingTelescope I
-        ((ls.map (Level.subst ls')).getFin ((List.length_map _).trans hl))
-          (as.substLevels ls')) := by
+    (ctx.append (hI.varyingTelescope as)).substLevels ls' =
+      (ctx.substLevels ls').append
+        ((hI.substLevels ls').varyingTelescope (as.substLevels ls')) := by
   rw [Context.substLevels_append, TypeDeclaration.varyingTelescope_substLevels,
-    Level.getFin_map_subst]
+    ← Level.getFin_map_subst ls' ls hI.levels]
 
 /-- `w̄ z. rec_{r; ς; χ} D.{s̄; l̄; p̄} (ā_u, w̄) z return C̄ : κ with ū`: the recursor of the
 instance `D.{s̄; l̄; p̄} ā` at the new variables `w̄` of its `n` parameters that vary, on a new

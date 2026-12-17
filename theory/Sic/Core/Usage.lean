@@ -137,7 +137,7 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
             (con.nestResultParams hqp.inst decl.names),
           Constructor.ResultTypes sig ⟨κ.quality, r, ς⟩ con hqp.inst decl.names
             (ls.getFin hl) (as.boundVarying decl.varying)
-            (decl.motivesLifting hqp.inst qs ls ps hl as κ.level χ' Cs) R (πs i))
+            (decl.motivesLifting ⟨hqp, hl⟩ as κ.level χ' Cs) R (πs i))
       (hu : ∀ i j T' con u, decl.cases[i]? = some (j, T', con) →
         us.get i = some ⟨decl.varyingParams.length, (con.params hqp.inst).length,
           (con.nestResultParams hqp.inst decl.names).length, u⟩ →

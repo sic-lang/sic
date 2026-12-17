@@ -95,7 +95,7 @@ structure RunRecursorPremises (sig : Signature) (ι : Interpretation) (ctx : Con
   results : ∀ i j T' con, decl.cases[i]? = some (j, T', con) →
     Constructor.ResultTypes sig ⟨κ.quality, r, ς⟩ con hqp.inst decl.names
       (ls.getFin hl) (as.boundVarying decl.varying)
-      (decl.motivesLifting hqp.inst qs ls ps hl as κ.level χ' Cs) (Rs con) (πs i)
+      (decl.motivesLifting ⟨hqp, hl⟩ as κ.level χ' Cs) (Rs con) (πs i)
   /-- `hctx`: the context of each branch, extended by the parameters that vary, the fields and the
   recursive results, is meaningful. -/
   contexts : ∀ (i : Nat) j T' con, decl.cases[i]? = some (j, T', con) →
@@ -328,7 +328,7 @@ theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (fun j T' C' hj hC => hrec j T' C' hj hC σ hσ) hT' hcon hu hA hwv hRt (hctx i j T' con hi)
   obtain ⟨hfa, hQ⟩ := hfr ts rfl hts
   obtain ⟨u, hu'⟩ := hprem.branches i j T' con hi
-  have hρ := TypeDeclaration.motivesLifting_substitutes_append σ decl hqp.inst qs ls ps hl as
+  have hρ := TypeDeclaration.motivesLifting_substitutes_append σ decl ⟨hqp, hl⟩ as
     κ.level χ' Cs hu
   have hba := InstanceArgs.boundVarying_subst_append_of σ as hu
   obtain ⟨rs, hrs⟩ := Constructor.ResultTypes.exists_resultTerms hd hord (fun _ => rfl)

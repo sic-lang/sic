@@ -113,7 +113,7 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     (hpre : decl.HasPositions hqp.inst → sig.HasPrelude)
     (hnq : decl.HasNested hqp.inst → (decl.sort hqp.inst).quality = .type)
     {r : Grade}
-    (hres : decl.Resumes (sig.interpret ι) hqp hl r)
+    (hres : decl.Resumes (sig.interpret ι) ⟨hqp, hl⟩ r)
     (hagree : sig.ResumedNestsAgree D decl hqp)
     {Ss : States 0 Γ} {gs : DestructorBranches 0 Γ} {δ : GradeVector Γ.length}
     {δs : Nat → GradeVector Γ.length}
@@ -745,7 +745,7 @@ theorem RunValidRen.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name
     (hpre : decl.HasPositions hqp.inst → sig.HasPrelude)
     (hnq : decl.HasNested hqp.inst → (decl.sort hqp.inst).quality = .type)
     {r : Grade}
-    (hres : decl.Resumes (sig.interpret ι) hqp hl r)
+    (hres : decl.Resumes (sig.interpret ι) ⟨hqp, hl⟩ r)
     (hagree : sig.ResumedNestsAgree D decl hqp)
     {Ss : States 0 Γ} {gs : DestructorBranches 0 Γ} {γ δ : GradeVector Γ.length}
     {δs : Nat → GradeVector Γ.length} {h' : Nat} {ps' : List Parameter}

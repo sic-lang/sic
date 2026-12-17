@@ -65,18 +65,16 @@ def Lifting.ofMotives {Γ Δ : Scope} (names : List Name) (qs : List Quality) (l
       | none => none
     else none
 
-/-- The lifting of the scope of the branches of a recursor on the block `decl`, at the instance `I`
-of its sort and grade variables, the levels `ls` and the arguments `ā`: the scope of the recursor
+/-- The lifting of the scope of the branches of a recursor on the block `decl`, at the instance
+`s̄', l̄', p̄'` of its variables that `hI` gives and the arguments `ā`: the scope of the recursor
 extended by the parameters that vary, in which the types of the block have their motives in `C̄`, at
 the uniform arguments of `ā` and at the new variables of these parameters. -/
-def TypeDeclaration.motivesLifting {Γ : Scope} (decl : TypeDeclaration)
-    (I : Instance decl.sorts decl.grades) (qs : List Quality) (ls : List (Level k))
-    (ps : List Grade) (hl : ls.length = decl.levels)
-      (as : InstanceArgs k Γ decl.scope) (l : Level k)
-    (χ : Grade) (Cs : Motives k Γ) :
+def TypeDeclaration.motivesLifting {Γ : Scope} (decl : TypeDeclaration) {qs : List Quality}
+    {ls : List (Level k)} {ps : List Grade} (hI : decl.AsMany qs ls ps)
+    (as : InstanceArgs k Γ decl.scope) (l : Level k) (χ : Grade) (Cs : Motives k Γ) :
     Lifting k (Γ.extend decl.varyingParams.length) (Γ.extend decl.varyingParams.length) :=
   Lifting.ofMotives decl.names qs ls ps
-    (decl.varyingTelescope I (ls.getFin hl) (as.boundVarying decl.varying))
+    (hI.varyingTelescope (as.boundVarying decl.varying))
     (as.boundVarying decl.varying) l χ (Cs.rename (Ren.weakenN _))
 
 theorem Lifting.ofMotives_block_inv {Γ Δ : Scope} {names : List Name} {qs : List Quality}
@@ -352,24 +350,24 @@ inductive Term.NestedResult (sig : Signature) (v : Lifting.Variables) {n : Nat} 
       {body : decl.LiftingBody S ns}
       {gs : DestructorBranches k Γ}
       (h : sig.HasCodataType D decl T) (hn : ∀ E, ν ≠ .direct E)
-      (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls.length = decl.levels)
-      (has : InstanceArgs.Lifts sig v ρ ν.args as S ms as') (hS : S ≠ [])
+      (hI : decl.AsMany qs ls ps) (has : InstanceArgs.Lifts sig v ρ ν.args as S ms as')
+      (hS : S ≠ [])
       (hL : .typeDeclaration (decl.lifting D S ns body) ∈ sig)
       (hgl : gs.length = ns.length)
       (hgs : ∀ i d, ns[i]? = some d →
         ∃ (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope) (Θ : Telescope decl.levels Ξ ps₁)
           (B : Term decl.levels (Ξ.extend ps₁.length)) (ψ : ResultOwnership Grade ps₁.length)
-          (_ : (T.body hqp.inst).Pos d p q ς Ξ Θ B ψ) (g : _),
+          (_ : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ) (g : _),
         gs.get i = some ⟨0, 0, ps₁.length, g⟩)
       (hgt : ∀ i d (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
         (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
         (ψ : ResultOwnership Grade ps₁.length) (g : Term k (Γ.extend ps₁.length)),
-        ns[i]? = some d → (hd : (T.body hqp.inst).Pos d p q ς Ξ Θ B ψ) →
+        ns[i]? = some d → (hd : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ) →
         gs.get i = some ⟨0, 0, ps₁.length, g⟩ →
         Term.NestedResult sig v (ρ.liftN ps₁.length)
           (fun E => (ℱ E).rename (Ren.liftN 1 (Ren.liftN _ (Ren.weakenN ps₁.length))))
           (B.nest (fun _ => none) (Nesting.liftN ps₁.length (hd.nesting (Nesting.ofArgs ν.args))))
-          ((B.substLevels (ls.getFin hl)).subst
+          ((B.substLevels hI.levelSubst).subst
             (Subst.liftN _ (hd.obsSubstOf D qs ls ps as t)))
           (t.observation D qs ls ps as d ps₁) g) :
       Term.NestedResult sig v ρ ℱ ν (.inst D qs ls ps as) t

@@ -126,7 +126,7 @@ theorem Term.Lifts.nest_eq_plain {sig : Signature} {v : Lifting.Variables} {name
         A'.nest (Nest.marks [Lifting.name F S] id) @ν' = .plain
   | _, _, _, _, _, _, _, _, .var (y := y) _ _, _, _, _, _, _, _, _, hν' => hν' _ y
   | _, _, _, _, _, _, _, _, .block _, hn, _, _, _, _, _, _, _ => nomatch hn
-  | _, _, _, _, _, _, _, _, .inst (D := D) (S := S') _ _ _ _ _ has _ _ _, hn, _, hν, hA₁, hA₂, he,
+  | _, _, _, _, _, _, _, _, .inst (D := D) (S := S') _ _ _ _ has _ _ _, hn, _, hν, hA₁, hA₂, he,
       _, hν' => by
     subst hn
     have hDn : D ∉ names := fun hD => by simp [Term.nest, Nest.marks, hD] at hA₁

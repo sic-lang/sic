@@ -31,12 +31,12 @@ theorem Term.Resumed.ofTypeDeclarations
       Term.Resumed sig' names r qs ls ps κ χ Ss gs ν T t w
   | .plain => .plain
   | .block hT => .block hT
-  | .codata h hqp hl has hpos hgl hgo hgs hgt =>
-    .codata ⟨hs _ h.1, h.2⟩ hqp hl has hpos hgl hgo hgs
+  | .codata h hI has hpos hgl hgo hgs hgt =>
+    .codata ⟨hs _ h.1, h.2⟩ hI has hpos hgl hgo hgs
       fun i j d p q ς ps₁ Ξ Θ B ψ g hi hd hg =>
         Term.Resumed.ofTypeDeclarations hs (hgt i j d p q ς ps₁ Ξ Θ B ψ g hi hd hg)
-  | .data h hqp hl has hpos hCl hC hul hus hut =>
-    .data ⟨hs _ h.1, h.2⟩ hqp hl has hpos hCl hC hul hus
+  | .data h hI has hpos hCl hC hul hus hut =>
+    .data ⟨hs _ h.1, h.2⟩ hI has hpos hCl hC hul hus
       fun i j T' con ws hi hu => Terms.Resumed.ofTypeDeclarations hs (hut i j T' con ws hi hu)
 
 /-- The terms that rebuild a constructor hold in every signature that has the type declarations of

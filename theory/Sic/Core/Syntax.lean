@@ -979,6 +979,28 @@ instance Instance.AsMany.decidable (j g : Nat) (qs : List Quality) (ps : List Gr
     if hp : ps.length = g then .isTrue ⟨hq, hp⟩ else .isFalse fun hqp => hp hqp.grades
   else .isFalse fun hqp => hq hqp.sorts
 
+/-- `s̄', l̄', p̄'` as many as `s̄, l̄, p̄`: the qualities `qs`, the levels `ls` and the grades `ps`
+are as many as the sort, level and grade variables of the type declaration `decl`, the instance of
+its variables at which a rule reads it. -/
+structure TypeDeclaration.AsMany (decl : TypeDeclaration) {k : Nat} (qs : List Quality)
+    (ls : List (Level k)) (ps : List Grade) : Prop extends
+    Instance.AsMany decl.sorts decl.grades qs ps where
+  /-- As many levels as level variables. -/
+  levels : ls.length = decl.levels
+
+/-- `[s̄' / s̄, p̄' / p̄]`: the instance that gives the sort variables of the declaration the
+qualities `qs` and its grade variables the grades `ps`. -/
+abbrev TypeDeclaration.AsMany.inst {decl : TypeDeclaration} {k : Nat} {qs : List Quality}
+    {ls : List (Level k)} {ps : List Grade} (hI : decl.AsMany qs ls ps) :
+    Instance decl.sorts decl.grades :=
+  hI.toAsMany.inst
+
+/-- `[l̄' / l̄]`: the levels `ls` of the level variables of the declaration. -/
+abbrev TypeDeclaration.AsMany.levelSubst {decl : TypeDeclaration} {k : Nat} {qs : List Quality}
+    {ls : List (Level k)} {ps : List Grade} (hI : decl.AsMany qs ls ps) :
+    Fin decl.levels → Level k :=
+  ls.getFin hI.levels
+
 /-- The value `f decl` that the type declaration `decl` of an entry gives, when the entry is a type
 declaration that introduces the name `D`: what the lookups of the declared type `D` read of the
 entry that declares it. -/

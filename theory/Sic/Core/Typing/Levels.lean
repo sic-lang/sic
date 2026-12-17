@@ -242,7 +242,7 @@ theorem stableUnderLevels : StableUnderLevels := by
     -- The arguments over the parameters that vary and the context extended by these parameters, at
     -- the levels `ls'`.
     have hB := InstanceArgs.boundVarying_substLevels ls' decl.varying as
-    have hV := Context.substLevels_append_varyingTelescope ls' ctx decl hqp.inst hl as
+    have hV := Context.substLevels_append_varyingTelescope ls' ctx ⟨hqp, hl⟩ as
     -- The telescopes, the results and the observations of a destructor at the levels `ls'`.
     have eΘ := fun {ps₁ : List Parameter} {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁}
         {B : Term decl.levels (Ξ.extend ps₁.length)} {ψ : ResultOwnership Grade ps₁.length}
@@ -418,7 +418,7 @@ theorem stableUnderLevels : StableUnderLevels := by
       hCt hul hus Rs hRs hut hκ has_ih ht_ih hCt_ih hut_ih k' ls'
     have has' := (has_ih ls').substLevels_getFin hl
     have hB := InstanceArgs.boundVarying_substLevels ls' decl.varying as
-    have hV := Context.substLevels_append_varyingTelescope ls' ctx decl hqp.inst hl as
+    have hV := Context.substLevels_append_varyingTelescope ls' ctx ⟨hqp, hl⟩ as
     rw [Term.motiveAt_substLevels, ← InstanceArgs.varying_substLevels]
     refine .recursor (κ := κ.substLevels ls') (Rs := fun con => (Rs con).substLevels ls') h hqp _
       hadm has' (ht_ih ls') hh (Motives.get_substLevels_of ls' hC)
@@ -468,7 +468,7 @@ theorem stableUnderLevels : StableUnderLevels := by
       hss hSl hSs hSt hgl hgs hgt has_ih hss_ih hSt_ih hgt_ih k' ls'
     have has' := (has_ih ls').substLevels_getFin hl
     have hB := InstanceArgs.boundVarying_substLevels ls' decl.varying as
-    have hV := Context.substLevels_append_varyingTelescope ls' ctx decl hqp.inst hl as
+    have hV := Context.substLevels_append_varyingTelescope ls' ctx ⟨hqp, hl⟩ as
     have hss' := hss_ih ls'
     rw [Telescope.substLevels_subst₀_toSubst₀, ← InstanceArgs.varying_substLevels] at hss'
     rw [Term.corec_substLevels]
@@ -581,7 +581,7 @@ theorem stableUnderLevels : StableUnderLevels := by
     have has' := (has_ih ls').substLevels_getFin hl₁
     have hB₁ := InstanceArgs.boundVarying_substLevels ls' decl.varying as₁
     have hB₂ := InstanceArgs.boundVarying_substLevels ls' decl.varying as₂
-    have hV := Context.substLevels_append_varyingTelescope ls' ctx decl hqp.inst hl₁ as₁
+    have hV := Context.substLevels_append_varyingTelescope ls' ctx ⟨hqp, hl₁⟩ as₁
     rw [Term.motiveAt_substLevels, ← InstanceArgs.varying_substLevels]
     refine .recursor (κ := κ.substLevels ls') (Rs₁ := fun con => (Rs₁ con).substLevels ls')
       (Rs₂ := fun con => (Rs₂ con).substLevels ls') h hqp _ _ hadm has'
@@ -654,7 +654,7 @@ theorem stableUnderLevels : StableUnderLevels := by
       has_ih hss_ih hSt_ih hSe_ih hgt_ih k' ls'
     have has' := (has_ih ls').substLevels_getFin hl₁
     have hB := InstanceArgs.boundVarying_substLevels ls' decl.varying as₁
-    have hV := Context.substLevels_append_varyingTelescope ls' ctx decl hqp.inst hl₁ as₁
+    have hV := Context.substLevels_append_varyingTelescope ls' ctx ⟨hqp, hl₁⟩ as₁
     have hss' := hss_ih ls'
     rw [Telescope.substLevels_subst₀_toSubst₀, ← InstanceArgs.varying_substLevels] at hss'
     rw [Term.corec_substLevels, Term.corec_substLevels]
@@ -720,7 +720,7 @@ theorem stableUnderLevels : StableUnderLevels := by
     have has' := (has_ih ls').substLevels_getFin hl
     have hts' := hts_ih ls'
     have hB := InstanceArgs.boundVarying_substLevels ls' decl.varying as
-    have hV := Context.substLevels_append_varyingTelescope ls' ctx decl hqp.inst hl as
+    have hV := Context.substLevels_append_varyingTelescope ls' ctx ⟨hqp, hl⟩ as
     have hrs' := hrs.substLevels_recursorAt ls'
     rw [TypeDeclaration.varyingTelescope_substLevels, ← Level.getFin_map_subst ls' ls hl] at hrs'
     rw [Constructor.fieldsAt_substLevels, ← Level.getFin_map_subst ls' ls hl] at hts'
@@ -767,7 +767,7 @@ theorem stableUnderLevels : StableUnderLevels := by
       he hi hC hu hCl hCs hCt hul hus Rs hRs hut hκ has_ih ht_ih he_ih hCt_ih hut_ih k' ls'
     have has' := (has_ih ls').substLevels_getFin hl
     have hB := InstanceArgs.boundVarying_substLevels ls' decl.varying as
-    have hV := Context.substLevels_append_varyingTelescope ls' ctx decl hqp.inst hl as
+    have hV := Context.substLevels_append_varyingTelescope ls' ctx ⟨hqp, hl⟩ as
     have hu' := Branches.get_substLevels_of ls' hu
     erw [show Term.substLevels ls'
           (e.atCtor T.name qs ls ps (as.boundVarying decl.varying) con.name
@@ -822,7 +822,7 @@ theorem stableUnderLevels : StableUnderLevels := by
     rw [Telescope.substLevels_subst_of ho₀, Telescope.substLevels_substLevels_getFin,
       Term.corec_substLevels] at hbs'
     have hB := InstanceArgs.boundVarying_substLevels ls' decl.varying as
-    have hV := Context.substLevels_append_varyingTelescope ls' ctx decl hqp.inst hl as
+    have hV := Context.substLevels_append_varyingTelescope ls' ctx ⟨hqp, hl⟩ as
     have hss' := hss_ih ls'
     rw [Telescope.substLevels_subst₀_toSubst₀, ← InstanceArgs.varying_substLevels] at hss'
     have hr := hres.substLevels ls'

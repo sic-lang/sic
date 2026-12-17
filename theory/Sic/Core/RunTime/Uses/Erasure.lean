@@ -71,7 +71,7 @@ theorem Usage.recursor_used {sig : Signature} (hsig : sig.Distinct) (hord : sig.
           (con.nestResultParams hqp.inst decl.names),
         Constructor.ResultTypes sig ⟨κ.quality, r, ς⟩ con hqp.inst decl.names
           (ls.getFin hl) (as.boundVarying decl.varying)
-          (decl.motivesLifting hqp.inst qs ls ps hl as κ.level χ Cs) R (πs i))
+          (decl.motivesLifting ⟨hqp, hl⟩ as κ.level χ Cs) R (πs i))
     (hg : ∀ i j T' con l (p : Parameter), decl.cases[i]? = some (j, T', con) →
       (con.params hqp.inst)[l]? = some p →
       m.grade * r * p.usage ≤ gs i l +

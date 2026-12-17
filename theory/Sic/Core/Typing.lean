@@ -600,7 +600,7 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
       (hRs : ∀ (i : Nat) j T' con, decl.cases[i]? = some (j, T', con) →
         ∃ πs, Constructor.ResultTypes sig ⟨κ.quality, r, ς⟩ con hqp.inst decl.names
           (ls.getFin hl) (as.boundVarying decl.varying)
-          (decl.motivesLifting hqp.inst qs ls ps hl as κ.level χ Cs) (Rs con) πs)
+          (decl.motivesLifting ⟨hqp, hl⟩ as κ.level χ Cs) (Rs con) πs)
       (hut : ∀ i j T' con C' u, decl.cases[i]? = some (j, T', con) → Cs.get j =
         some ⟨decl.varyingParams.length, C'⟩ →
         us.get i = some
@@ -904,12 +904,12 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
       (hRs₁ : ∀ (i : Nat) j T' con, decl.cases[i]? = some (j, T', con) →
         ∃ πs, Constructor.ResultTypes sig ⟨κ.quality, r, ς⟩ con hqp.inst decl.names
           (ls₁.getFin hl₁) (as₁.boundVarying decl.varying)
-          (decl.motivesLifting hqp.inst qs ls₁ ps hl₁ as₁ κ.level χ Cs₁)
+          (decl.motivesLifting ⟨hqp, hl₁⟩ as₁ κ.level χ Cs₁)
           (Rs₁ con) πs)
       (hRs₂ : ∀ (i : Nat) j T' con, decl.cases[i]? = some (j, T', con) →
         ∃ πs, Constructor.ResultTypes sig ⟨κ.quality, r, ς⟩ con hqp.inst decl.names
           (ls₂.getFin hl₂) (as₂.boundVarying decl.varying)
-          (decl.motivesLifting hqp.inst qs ls₂ ps hl₂ as₂ κ.level χ Cs₂)
+          (decl.motivesLifting ⟨hqp, hl₂⟩ as₂ κ.level χ Cs₂)
           (Rs₂ con) πs)
       (hut : ∀ i j T' con C' u₁ u₂, decl.cases[i]? = some (j, T', con) → Cs₁.get j =
         some ⟨decl.varyingParams.length, C'⟩ →
@@ -1097,7 +1097,7 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
       (hRs : ∀ (i : Nat) j T' con, decl.cases[i]? = some (j, T', con) →
         ∃ πs, Constructor.ResultTypes sig ⟨κ.quality, r, ς⟩ con hqp.inst decl.names
           (ls.getFin hl) (as.boundVarying decl.varying)
-          (decl.motivesLifting hqp.inst qs ls ps hl as κ.level χ Cs) (Rs con) πs)
+          (decl.motivesLifting ⟨hqp, hl⟩ as κ.level χ Cs) (Rs con) πs)
       (hut : ∀ i j T' con C' u, decl.cases[i]? = some (j, T', con) → Cs.get j =
         some ⟨decl.varyingParams.length, C'⟩ →
         us.get i = some
@@ -1157,7 +1157,7 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
       (hRs : ∀ (i : Nat) j T' con, decl.cases[i]? = some (j, T', con) →
         ∃ πs, Constructor.ResultTypes sig ⟨κ.quality, r, ς⟩ con hqp.inst decl.names
           (ls.getFin hl) (as.boundVarying decl.varying)
-          (decl.motivesLifting hqp.inst qs ls ps hl as κ.level χ Cs) (Rs con) πs)
+          (decl.motivesLifting ⟨hqp, hl⟩ as κ.level χ Cs) (Rs con) πs)
       (hut : ∀ i j T' con C' u, decl.cases[i]? = some (j, T', con) → Cs.get j =
         some ⟨decl.varyingParams.length, C'⟩ →
         us.get i = some
