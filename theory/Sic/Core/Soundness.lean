@@ -555,11 +555,9 @@ theorem soundnessIn : SoundnessIn := by
             ((hI.typeAt T'.name as).rename
               Ren.weaken)).substLevels L =
           (((ctx.append (hI.varyingTelescope as)).substLevels L).var
-            (.inst T'.name qs (ls.map (Level.subst L)) ps
-              ((as.boundVarying decl.varying).substLevels L))).var
-            ((Term.inst T'.name qs (ls.map (Level.subst L)) ps
-              ((as.boundVarying decl.varying).substLevels L)).rename Ren.weaken) := fun T' => by
-        simp only [Context.substLevels, Term.substLevels_rename]
+            (hI'.typeAt T'.name (as.substLevels L))).var
+            ((hI'.typeAt T'.name (as.substLevels L)).rename Ren.weaken) := fun T' => by
+        simp only [Context.substLevels, Term.substLevels_rename, hI.typeAt_substLevels]
         rfl
       have ectx3 : ∀ (T' : CodataType decl.sorts decl.grades decl.levels decl.scope)
           (A₀ : Term k ((Γ.extend decl.varyingParams.length).extend 2)),
@@ -568,10 +566,8 @@ theorem soundnessIn : SoundnessIn := by
             ((hI.typeAt T'.name as).rename
               Ren.weaken)).var A₀).substLevels L =
           ((((ctx.append (hI.varyingTelescope as)).substLevels L).var
-            (.inst T'.name qs (ls.map (Level.subst L)) ps
-              ((as.boundVarying decl.varying).substLevels L))).var
-            ((Term.inst T'.name qs (ls.map (Level.subst L)) ps
-              ((as.boundVarying decl.varying).substLevels L)).rename Ren.weaken)).var
+            (hI'.typeAt T'.name (as.substLevels L))).var
+            ((hI'.typeAt T'.name (as.substLevels L)).rename Ren.weaken)).var
             (A₀.substLevels L) := fun T' A₀ =>
         congrArg (fun c => Context.var c (A₀.substLevels L)) (ectx T')
       have cast : ∀ {Ψ : Scope} {c c' : Context 0 Ψ} {t t' B B' : Term 0 Ψ},
@@ -593,7 +589,7 @@ theorem soundnessIn : SoundnessIn := by
         obtain ⟨A₀, hA₀, rfl⟩ := Terms.get_substLevels L hA'
         have ih := hAt_ih j T' A₀ hj hA₀ hdis hord hι η
         simp only [Context.atLevels, Term.atLevels, Context.substLevels,
-          Term.substLevels_rename] at ih
+          Term.substLevels_rename, hI.typeAt_substLevels] at ih
         exact ih
       · have ih := ht_ih hdis hord hι η
         simp only [Term.atLevels] at ih
