@@ -482,7 +482,10 @@ declaration gives them at the instance. -/
 
 /-- `∀ j, i. c_ji`: the case `i` of the block, the constructor `con` of the type `T'` at the
 position `j` of the block.
-RFC: `\mathsf{rec}` -/
+RFC: `\mathsf{rec}`
+RFC: `\mathsf{rec}_\equiv`
+RFC: `\iota`
+RFC: `\eta_c` -/
 structure TypeDeclaration.DataCase (decl : TypeDeclaration) where
   /-- The position `i` of the case among the cases of the block. -/
   i : Nat
