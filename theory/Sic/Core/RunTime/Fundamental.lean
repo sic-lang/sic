@@ -6,6 +6,7 @@ public import Sic.Core.RunTime.Relation.Recursors.Results
 public import Sic.Core.Typing
 public import Sic.Core.Usage
 import Sic.Core.Meaning.Judgments
+import Sic.Core.Prelude.Substitution
 import Sic.Core.Results.Functionality
 import Sic.Core.Results.Substitution
 import Sic.Core.RunTime.Relation.DeclaredTypes
@@ -89,69 +90,29 @@ theorem RunValidCorecBranches.atLevels {sig : Signature} {ι : Interpretation} {
     {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
     (hI : decl.AsMany qs ls ps) {as : InstanceArgs k Γ decl.scope}
     {r : Grade} {Ss : States k Γ} {gs : DestructorBranches k Γ} {δs : Nat → GradeVector Γ.length}
-    (hgt : ∀ i j T' d (ps'' : List Parameter)
-      (S' : Telescope k (Γ.extend decl.varyingParams.length) ps'') (p q ς : Grade)
-      (ps₁ : List Parameter) (Ξ : Scope) (Θ : Telescope decl.levels Ξ ps₁)
-      (B : Term decl.levels (Ξ.extend ps₁.length)) (ψ : ResultOwnership Grade ps₁.length)
+    (hgt : ∀ (c : decl.CodataCase hI.inst) (ps'' : List Parameter)
+      (S' : Telescope k (Γ.extend decl.varyingParams.length) ps'')
       (g : Term k (((Γ.extend decl.varyingParams.length).extend ps''.length).extend
-        ps₁.length)),
-      decl.codataCases[i]? = some (j, T', d) →
-      Ss.get j = some ⟨decl.varyingParams.length, ps'', S'⟩ →
-      (hd : (T'.body hI.inst).Pos d p q ς Ξ Θ B ψ) →
-      gs.get i = some ⟨decl.varyingParams.length, ps''.length, ps₁.length, g⟩ →
-      p ∉ Mode.oneOne.erased → ∀ ρ,
+        c.ps₁.length)),
+      Ss.get c.j = some ⟨decl.varyingParams.length, ps'', S'⟩ →
+      gs.get c.i = some ⟨decl.varyingParams.length, ps''.length, c.ps₁.length, g⟩ →
+      c.p ∉ Mode.oneOne.erased → ∀ ρ,
       RunValidRen sig ι P (((hΓ.extend _).extend _).extend _)
-        ((((ctx.append (hI.varyingTelescope as)).append S').append
-          ((Θ.substLevels hI.levelSubst).subst
-            (hd.obsSubstOf T'.name qs ls ps
-              ((as.boundVarying decl.varying).rename (Ren.weakenN ps''.length))
-              (Term.corecAt r T'.name qs ls ps (as.boundVarying decl.varying)
-                (Ss.rename (Ren.weakenN _)) (gs.rename (Ren.weakenN _)) ps'')))).atLevels ρ)
-        ((((δs i).extendParams (Mode.oneOne.grade * r) decl.varyingParams).extendParams
-          (Mode.oneOne.grade * r) ps'').extendParams Mode.oneOne.grade ps₁)
-        (g.atLevels ρ)
-        ((Term.branchResult decl.names B
-          hI.sort r
-          (ψ.constant.getD .unrestrictedUnrestricted)
-          (((Ss.rename (Ren.weakenN _)).rename (Ren.weakenN ps''.length)).rename
-            (Ren.weakenN ps₁.length))
-          ((B.substLevels hI.levelSubst).subst (Subst.liftN _
-            (hd.obsSubstOf T'.name qs ls ps
-              ((as.boundVarying decl.varying).rename (Ren.weakenN ps''.length))
-              (Term.corecAt r T'.name qs ls ps (as.boundVarying decl.varying)
-                (Ss.rename (Ren.weakenN _)) (gs.rename (Ren.weakenN _)) ps''))))).atLevels ρ))
+        ((hI.corecContext ctx c r as Ss gs S').atLevels ρ)
+        ((((δs c.i).extendParams (Mode.oneOne.grade * r) decl.varyingParams).extendParams
+          (Mode.oneOne.grade * r) ps'').extendParams Mode.oneOne.grade c.ps₁)
+        (g.atLevels ρ) ((hI.corecType c r as Ss gs ps'').atLevels ρ))
     (ρ : Fin k → Nat) :
     RunValidCorecBranches sig ι P hΓ (ctx.atLevels ρ) decl qs
       (ls.map (Level.atLevels ρ)) ps (hI.atLevels ρ)
       (as.atLevels ρ) r (Ss.substLevels fun i => .ofNat (ρ i))
       (gs.substLevels fun i => .ofNat (ρ i)) δs := by
-  intro i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hSj hpos hg hpr
+  intro c ps'' S' g hSj hg hpr
   obtain ⟨S₀, hS₀, rfl⟩ := States.get_substLevels _ hSj
   obtain ⟨g₀, hg₀, rfl⟩ := DestructorBranches.get_substLevels _ hg
-  let L : Fin k → Level 0 := fun i => .ofNat (ρ i)
-  have hb := hgt i j T' d ps'' S₀ p q ς ps₁ Ξ Θ B ψ g₀ hi hS₀ hpos hg₀ hpr ρ
-  have ho {a : Scope.Entry} (x : Var Ξ a) :
-      (hpos.obsSubstOf T'.name qs ls ps
-        ((as.boundVarying decl.varying).rename (Ren.weakenN ps''.length))
-        (Term.corecAt r T'.name qs ls ps (as.boundVarying decl.varying)
-          (Ss.rename (Ren.weakenN _)) (gs.rename (Ren.weakenN _)) ps'') x).substLevels L =
-      hpos.obsSubstOf T'.name qs (ls.map (Level.subst L)) ps
-        (((as.boundVarying decl.varying).substLevels L).rename (Ren.weakenN ps''.length))
-        (Term.corecAt r T'.name qs (ls.map (Level.subst L)) ps
-          ((as.boundVarying decl.varying).substLevels L)
-          ((Ss.substLevels L).rename (Ren.weakenN _))
-          ((gs.substLevels L).rename (Ren.weakenN _)) ps'') x := by
-    rw [hpos.obsSubstOf_substLevels, Term.corecAt_substLevels, InstanceArgs.substLevels_rename,
-      States.substLevels_rename, DestructorBranches.substLevels_rename]
+  have hb := hgt c ps'' S₀ g₀ hS₀ hg₀ hpr ρ
   simp only [Context.atLevels, Term.atLevels] at hb
-  rw [Context.substLevels_append, Context.substLevels_append L _ S₀,
-    Context.substLevels_append_varyingTelescope (hI := hI),
-    Telescope.substLevels_subst_of ho,
-    Telescope.substLevels_substLevels_getFin, Term.branchResult_substLevels,
-    hI.sort_substLevels,
-    Term.substLevels_subst_of (Subst.liftN_substLevels_of _ ho),
-    Term.substLevels_substLevels_getFin, InstanceArgs.boundVarying_substLevels] at hb
-  simp only [States.substLevels_rename] at hb
+  rw [hI.corecContext_substLevels, hI.corecType_substLevels] at hb
   exact hb
 
 theorem WfCtx.validSorts {ι : Interpretation} {sigM sig : Signature} (hd : sigM.Distinct)
@@ -500,11 +461,13 @@ theorem fundamentalIn : FundamentalIn := by
           (fun c ps'' S' g hSj hg =>
             soundnessIn.hasType hw.distinct hw.liftsInOrder hι (hgt c ps'' S' g hSj hg)) ρ)
         (RunValidCorecBranches.atLevels hI
-          (fun i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hSj hpos hg hpr =>
-            hgt_ih ⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hi, hpos⟩ ps'' S' g hSj hg hw hvM hι hP
+          (fun c ps'' S' g hSj hg hpr =>
+            hgt_ih c ps'' S' g hSj hg hw hvM hι hP
               ((Mode.erasesUncounted .oneOne).mode _ hpr ▸
-                hgu i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hSj hpos hg)) ρ)
-        hδ (fun h'' _ hI _ _ _ _ _ _ _ _ _ hpos => hw.destructor_sort_mode h'' hI hpos)
+                hgu c.i c.j c.T' c.d ps'' S' c.p c.q c.ς c.ps₁ c.Ξ c.Θ c.B c.ψ g c.hi hSj c.hd hg))
+            ρ)
+        (fun c => hδ c.i c.j c.T' c.d c.p c.q c.ς c.ps₁ c.Ξ c.Θ c.B c.ψ c.hi c.hd)
+        (fun h'' _ hI _ _ _ _ _ _ _ _ _ hpos => hw.destructor_sort_mode h'' hI hpos)
       simp only [Term.atLevels, Term.substLevels, ← Args.terms_substLevels]
       exact RunValidRen.sub hγ hc
   case hasType_conv =>
