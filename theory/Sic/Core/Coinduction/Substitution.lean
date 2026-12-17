@@ -222,57 +222,6 @@ theorem CoindBranch.Of.of_substLevels {ctx : Context k (Γ.extend 3)}
     exact ⟨_, .differ fun h' => e (congrArg _ h'),
       (Context.coindDiffer_substLevels ctx Θ₁ Θ₂ κs ls').symm⟩
 
-/-- A branch of a destructor at the levels `ls'` is a branch at the levels of the rule, at the
-levels `ls'`. -/
-theorem Destructors.Pos.coindBranch_of_substLevels {k' : Nat} {Δ : Scope} {d : Name}
-    {p q ς : Grade} {ns : List Name} {ds : Destructors k' Δ ns} {Ξ : Scope}
-    {Θ : Telescope k' Ξ ps'} {B : Term k' (Ξ.extend ps'.length)}
-    {ψ : ResultOwnership Grade ps'.length} (hd : Destructors.Pos d p q ς ds Ξ Θ B ψ)
-    (ls : List (Level k)) (hl : ls.length = k') (D : Name) (qs : List Quality) (ps : List Grade)
-    (as : InstanceArgs k Γ Δ) (ls' : Fin k → Level k'') {κs : List (Universe k)}
-    {ctx : Context k (Γ.extend 3)} {ctx' : Context k'' (Γ.extend 3)}
-    {cb' : CoindBranch k'' Γ ps'.length} (hctx : ctx.substLevels ls' = ctx')
-    (h : CoindBranch.Of ctx'
-      (hd.coindTelescope ((ls.map (Level.subst ls')).getFin ((List.length_map _).trans hl)) D qs
-        (ls.map (Level.subst ls')) ps (as.substLevels ls') (.succ .zero))
-      (hd.coindTelescope ((ls.map (Level.subst ls')).getFin ((List.length_map _).trans hl)) D qs
-        (ls.map (Level.subst ls')) ps (as.substLevels ls') .zero)
-      (κs.map (Universe.substLevels ls')) cb') :
-    ∃ cb, CoindBranch.Of ctx (hd.coindTelescope (ls.getFin hl) D qs ls ps as (.succ .zero))
-      (hd.coindTelescope (ls.getFin hl) D qs ls ps as .zero) κs cb ∧
-      cb' = cb.substLevels ls' := by
-  subst hctx
-  refine CoindBranch.Of.of_substLevels (hd.coindTelescope_eq_of_substLevels _ D qs ls ps as ls') ?_
-  erw [coindTelescope_substLevels_getFin, coindTelescope_substLevels_getFin]
-  exact h
-
-/-- The results of a destructor at the two terms, renamed by the embeddings of a branch at the
-levels `ls'`, are the same exactly when they are at the levels of the rule. -/
-theorem Destructors.Pos.coindResult_rename_substLevels_iff {k' : Nat} {Δ : Scope} {d : Name}
-    {p q ς : Grade} {ns : List Name} {ds : Destructors k' Δ ns} {Ξ : Scope}
-    {Θ : Telescope k' Ξ ps'} {B : Term k' (Ξ.extend ps'.length)}
-    {ψ : ResultOwnership Grade ps'.length} (hd : Destructors.Pos d p q ς ds Ξ Θ B ψ)
-    (ls : List (Level k)) (hl : ls.length = k') (D : Name) (qs : List Quality) (ps : List Grade)
-    (as : InstanceArgs k Γ Δ) (ls' : Fin k → Level k'') (cb : CoindBranch k Γ ps'.length) :
-    (hd.coindResult ((ls.map (Level.subst ls')).getFin ((List.length_map _).trans hl)) D qs
-        (ls.map (Level.subst ls')) ps (as.substLevels ls') (.succ .zero)).rename
-        (cb.substLevels ls').emb₁ =
-      (hd.coindResult ((ls.map (Level.subst ls')).getFin ((List.length_map _).trans hl)) D qs
-        (ls.map (Level.subst ls')) ps (as.substLevels ls') .zero).rename
-        (cb.substLevels ls').emb₂ ↔
-    (hd.coindResult (ls.getFin hl) D qs ls ps as (.succ .zero)).rename cb.emb₁ =
-      (hd.coindResult (ls.getFin hl) D qs ls ps as .zero).rename cb.emb₂ := by
-  have e₁ := coindResult_substLevels_getFin hd ls hl D qs ps as (.succ .zero) ls'
-  have e₂ := coindResult_substLevels_getFin hd ls hl D qs ps as .zero ls'
-  constructor
-  · intro h
-    apply hd.coindResult_rename_eq_of_substLevels _ D qs ls ps as ls'
-    exact (congrArg (Term.rename _) e₁).trans (h.trans (congrArg (Term.rename _) e₂).symm)
-  · intro h
-    exact (congrArg (Term.rename _) e₁).symm.trans ((Term.substLevels_rename _ _ _).symm.trans
-      ((congrArg (Term.substLevels ls') h).trans
-        ((Term.substLevels_rename _ _ _).trans (congrArg (Term.rename _) e₂))))
-
 /-! ## The Types of a Branch at Levels -/
 
 namespace CoindBranch
