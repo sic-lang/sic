@@ -456,7 +456,6 @@ theorem TypeDeclaration.Lifts.result {decl : TypeDeclaration} {D : Name}
     {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none)
     {qs : List Quality} {ls : List (Level k)} {ms : List (Lifting.Result k)} {ps : List Grade}
     (hI : decl.AsMany qs ls ps)
-    (hl' : (ls ++ ms.map (·.level)).length = decl.levels + S.length)
     {nsA : List (Nest Name)} {as : InstanceArgs k Γ decl.scope}
     {as' : InstanceArgs k Γ' (decl.scope.lifted S)}
     (has : InstanceArgs.Lifts sig v ρ nsA as S ms as') (t : Term k Γ) {d : Name}
@@ -478,7 +477,8 @@ theorem TypeDeclaration.Lifts.result {decl : TypeDeclaration} {D : Name}
       Lifting.Instantiates sig v (InstanceArgs.snoc (e := .var) as t).toSubst
         (hd'.obsSubst o' (InstanceArgs.snoc (e := .var) as' (t.rename ρ.ren)).toSubst) ρ₁ ρ
         (Nesting.lift (Nesting.ofArgs nsA)) ∧
-      (hps ▸ (Θ'.substLevels ((ls ++ ms.map (·.level)).getFin hl')).subst
+      (hps ▸ (Θ'.substLevels
+            ((ls ++ ms.map (·.level)).getFin (hI.length_lifted has.length_eq))).subst
           (hd'.obsSubst o' (InstanceArgs.snoc (e := .var) as' (t.rename ρ.ren)).toSubst) :
         Telescope k Γ' (ps₁.map (Parameter.scale (v.recursion * m.factor)))) =
         (((Θ.substLevels hI.levelSubst).subst
@@ -488,7 +488,7 @@ theorem TypeDeclaration.Lifts.result {decl : TypeDeclaration} {D : Name}
         B.nest (fun _ => none) (Nesting.liftN ps₁.length (hd.nesting (Nesting.ofArgs nsA))) ∧
       (∃ β : Subst (decl.levels + S.length) (.var :: decl.scope) Ξ,
         A₀ = ((B.substLevels (Level.lifted S.length)).subst (Subst.liftN ps₁.length β)).substLevels
-          ((ls ++ ms.map (·.level)).getFin hl') ∧
+          ((ls ++ ms.map (·.level)).getFin (hI.length_lifted has.length_eq)) ∧
         ∀ {α : Type} (ν : Nesting α decl.scope), Subst.Nests β (hd.nesting ν) (Nesting.lift ν)) ∧
       e₀.subst (Subst.liftN ps₁.length
           (hd'.obsSubst o' (InstanceArgs.snoc (e := .var) as' (t.rename ρ.ren)).toSubst)) =
@@ -499,7 +499,7 @@ theorem TypeDeclaration.Lifts.result {decl : TypeDeclaration} {D : Name}
       A₀'.subst (Subst.liftN ps₁.length
           (hd'.obsSubst o' (InstanceArgs.snoc (e := .var) as' (t.rename ρ.ren)).toSubst)) =
         (((congrArg List.length hps).trans (List.length_map _)) ▸
-          (B'.substLevels ((ls ++ ms.map (·.level)).getFin hl')).subst
+          (B'.substLevels ((ls ++ ms.map (·.level)).getFin (hI.length_lifted has.length_eq))).subst
             (Subst.liftN ps₁'.length
               (hd'.obsSubst o' (InstanceArgs.snoc (e := .var) as' (t.rename ρ.ren)).toSubst))) := by
   obtain ⟨T₀, hT₀, hn₀, hb⟩ := hL
@@ -513,12 +513,12 @@ theorem TypeDeclaration.Lifts.result {decl : TypeDeclaration} {D : Name}
   cases (hΘ : Θ' = _)
   obtain ⟨_, hI₀⟩ := has.instantiates hρ S
     (fun i => (decl.liftingMotive S (hI.lifting v has.length_eq).inst i).substLevels
-      ((ls ++ ms.map (·.level)).getFin hl'))
+      ((ls ++ ms.map (·.level)).getFin (hI.length_lifted has.length_eq)))
     (fun _ _ => Iff.rfl)
-    (fun j h₁ h₂ => TypeDeclaration.liftingMotive_inst has.nodup hI has.length_eq hl' j h₁ h₂)
+    (fun j h₁ h₂ => TypeDeclaration.liftingMotive_inst has.nodup hI has.length_eq j h₁ h₂)
   have hIs : Lifting.Instantiates sig v (InstanceArgs.snoc (e := .var) as t).toSubst
       (hd'.obsSubst o' (InstanceArgs.snoc (e := .var) as' (t.rename ρ.ren)).toSubst)
-      (ρ₁.substLevels ((ls ++ ms.map (·.level)).getFin hl')) ρ
+      (ρ₁.substLevels ((ls ++ ms.map (·.level)).getFin (hI.length_lifted has.length_eq))) ρ
       (Nesting.lift (Nesting.ofArgs nsA)) := by
     have h₁ := Lifting.Instantiates.snocTerm hI₀ t
     rw [← Lifting.base_substLevels, ← Lifting.substLevels_lift] at h₁
@@ -529,22 +529,23 @@ theorem TypeDeclaration.Lifts.result {decl : TypeDeclaration} {D : Name}
       cases (Lifting.base S _ decl.scope).lift.motive x <;> rfl)
   have parameters_at_instance :
       (((InstanceArgs.identity (k := decl.levels + S.length) decl.scope).rename
-        Ren.weaken).substLevels ((ls ++ ms.map (·.level)).getFin hl')).subst
+        Ren.weaken).substLevels
+          ((ls ++ ms.map (·.level)).getFin (hI.length_lifted has.length_eq))).subst
       (InstanceArgs.snoc (e := .var) as t).toSubst = as := by
     rw [InstanceArgs.substLevels_rename, InstanceArgs.identity_substLevels]
     exact (InstanceArgs.subst_rename_of (α := Ren.weaken) (θ' := as.toSubst) (fun _ => rfl)
       _).trans (InstanceArgs.identity_subst_toSubst as)
   have hobs : ∀ d' ps',
       ((decl.liftedObservation D S.length hI.inst d' ps').substLevels
-          ((ls ++ ms.map (·.level)).getFin hl')).subst
+          ((ls ++ ms.map (·.level)).getFin (hI.length_lifted has.length_eq))).subst
         (Subst.liftN ps'.length (InstanceArgs.snoc (e := .var) as t).toSubst) =
       t.observation D qs ls ps as d' ps' := fun d' ps' => by
     have e_l : (List.ofFn (Level.lifted (k := decl.levels) S.length)).map
-        (Level.subst ((ls ++ ms.map (·.level)).getFin hl')) = ls :=
+        (Level.subst ((ls ++ ms.map (·.level)).getFin (hI.length_lifted has.length_eq))) = ls :=
       (List.map_ofFn ..).trans
         ((congrArg List.ofFn
             (Level.lifted_subst ls (ms.map fun m : Lifting.Result k => m.level) hI.levels
-              hl')).trans
+              (hI.length_lifted has.length_eq))).trans
           (List.ofFn_getFin ls hI.levels))
     show ((Term.observation D (List.ofFn (qs.getFin hI.sorts)) (List.ofFn (Level.lifted S.length))
       (List.ofFn (ps.getFin hI.grades)) ((InstanceArgs.identity decl.scope).rename Ren.weaken)
@@ -554,31 +555,33 @@ theorem TypeDeclaration.Lifts.result {decl : TypeDeclaration} {D : Name}
     rfl
   have hθ₀ : ∀ {a} (y : Var decl.scope a),
       ((((InstanceArgs.identity (k := decl.levels + S.length) decl.scope).rename
-          Ren.weaken).toSubst y).substLevels ((ls ++ ms.map (·.level)).getFin hl')).subst
+          Ren.weaken).toSubst y).substLevels
+            ((ls ++ ms.map (·.level)).getFin (hI.length_lifted has.length_eq))).subst
         (Subst.liftN a.params.length (InstanceArgs.snoc (e := .var) as t).toSubst) =
       as.toSubst y := fun y => by
     rw [InstanceArgs.toSubst_substLevels, InstanceArgs.toSubst_subst, parameters_at_instance]
   have hσ : ∀ {a} (x : Var Ξ a),
       ((hd.obsSubst (decl.liftedObservation D S.length hI.inst)
           ((InstanceArgs.identity decl.scope).rename Ren.weaken).toSubst x).substLevels
-          ((ls ++ ms.map (·.level)).getFin hl')).subst
+          ((ls ++ ms.map (·.level)).getFin (hI.length_lifted has.length_eq))).subst
         (Subst.liftN a.params.length (InstanceArgs.snoc (e := .var) as t).toSubst) =
       hd.obsSubstOf D qs ls ps as t x := fun x => by
-    have e₁ := hd.obsSubst_substLevels ((ls ++ ms.map (·.level)).getFin hl')
+    have e₁ := hd.obsSubst_substLevels
+      ((ls ++ ms.map (·.level)).getFin (hI.length_lifted has.length_eq))
       (o := decl.liftedObservation D S.length hI.inst)
       (o' := fun d' ps' => (decl.liftedObservation D S.length hI.inst d'
-        ps').substLevels ((ls ++ ms.map (·.level)).getFin hl'))
+        ps').substLevels ((ls ++ ms.map (·.level)).getFin (hI.length_lifted has.length_eq)))
       (fun _ _ => rfl)
       (θ := ((InstanceArgs.identity decl.scope).rename Ren.weaken).toSubst)
       (θ' := fun y => (((InstanceArgs.identity decl.scope).rename Ren.weaken).toSubst
-        y).substLevels ((ls ++ ms.map (·.level)).getFin hl'))
+        y).substLevels ((ls ++ ms.map (·.level)).getFin (hI.length_lifted has.length_eq)))
       (fun _ => rfl) x
     rw [e₁]
     exact hd.obsSubst_subst (InstanceArgs.snoc (e := .var) as t).toSubst hobs (fun y => hθ₀ y) x
   have result_lifted_at_instance := (hL₀.congr rfl rfl
     (Term.subst_congr (Subst.liftN_congr ps₁.length fun x =>
       hd.obsSubst_posSubstLevels (Level.lifted S.length) _ _ x) _) rfl).substLevels
-    ((ls ++ ms.map (·.level)).getFin hl')
+    ((ls ++ ms.map (·.level)).getFin (hI.length_lifted has.length_eq))
   rw [Lifting.substLevels_liftN] at result_lifted_at_instance
   have hN : ∀ {α : Type} (ν : Nesting α decl.scope), Subst.Nests
       (hd.obsSubst (decl.liftedObservation D S.length hI.inst)
@@ -589,8 +592,8 @@ theorem TypeDeclaration.Lifts.result {decl : TypeDeclaration} {D : Name}
       (θ := ((InstanceArgs.identity decl.scope).rename Ren.weaken).toSubst)
       (ν := ν) fun x =>
         .inr ⟨.succ x, Args.bound _, InstanceArgs.identity_rename_toSubst Ren.weaken x, rfl⟩
-  refine ⟨m.substLevels ((ls ++ ms.map (·.level)).getFin hl'), rfl, _, _, _, _,
-    result_lifted_at_instance, hIs, ?_, ?_, ⟨_, rfl, hN⟩, ?_, ?_, ?_⟩
+  refine ⟨m.substLevels ((ls ++ ms.map (·.level)).getFin (hI.length_lifted has.length_eq)),
+    rfl, _, _, _, _, result_lifted_at_instance, hIs, ?_, ?_, ⟨_, rfl, hN⟩, ?_, ?_, ?_⟩
   · refine (?_ : ∀ θ' : Subst k Γ' Ξ',
       (∀ {a} (x : Var (.var :: decl.scope) a), θ' (ρ₁.ren x) =
         ((InstanceArgs.snoc (e := .var) as t).toSubst x).rename
@@ -601,28 +604,32 @@ theorem TypeDeclaration.Lifts.result {decl : TypeDeclaration} {D : Name}
       Telescope.scale_substLevels, Telescope.scale_subst, Telescope.substLevels_rename,
       (Telescope.subst_rename_of (fun _ => rfl) _).trans
         (Telescope.rename_subst_of (fun x => (hθ' x).symm) _).symm,
-      Telescope.substLevels_subst_of (ls' := (ls ++ ms.map (·.level)).getFin hl')
+      Telescope.substLevels_subst_of
+        (ls' := (ls ++ ms.map (·.level)).getFin (hI.length_lifted has.length_eq))
         (θ' := fun x =>
           (hd.obsSubst (decl.liftedObservation D S.length hI.inst)
             ((InstanceArgs.identity decl.scope).rename Ren.weaken).toSubst x).substLevels
-            ((ls ++ ms.map (·.level)).getFin hl'))
+            ((ls ++ ms.map (·.level)).getFin (hI.length_lifted has.length_eq)))
         (fun _ => rfl),
       Telescope.subst_subst_of hσ, Telescope.substLevels_substLevels,
-      Level.lifted_subst ls (ms.map fun m : Lifting.Result k => m.level) hI.levels hl']
+      Level.lifted_subst ls (ms.map fun m : Lifting.Result k => m.level) hI.levels
+        (hI.length_lifted has.length_eq)]
     rfl
   · rw [Term.nest_substLevels,
       Term.nest_subst_of (Subst.Nests.liftN ps₁.length (@hN _ (Nesting.ofArgs nsA))),
       Term.nest_substLevels]
   · rw [Term.substLevels_rename]
     exact (hIs.subst_rename ps₁.length _).trans (congrArg (Term.rename _) (hobs d ps₁))
-  · rw [Term.substLevels_subst_of (ls' := (ls ++ ms.map (·.level)).getFin hl')
+  · rw [Term.substLevels_subst_of
+        (ls' := (ls ++ ms.map (·.level)).getFin (hI.length_lifted has.length_eq))
         (θ' := Subst.liftN ps₁.length fun x =>
           (hd.obsSubst (decl.liftedObservation D S.length hI.inst)
             ((InstanceArgs.identity decl.scope).rename Ren.weaken).toSubst x).substLevels
-            ((ls ++ ms.map (·.level)).getFin hl'))
+            ((ls ++ ms.map (·.level)).getFin (hI.length_lifted has.length_eq)))
         (Subst.liftN_substLevels_of ps₁.length fun _ => rfl),
       Term.subst_subst_of (Subst.liftN_subst_of ps₁.length hσ), Term.substLevels_substLevels,
-      Level.lifted_subst ls (ms.map fun m : Lifting.Result k => m.level) hI.levels hl']
+      Level.lifted_subst ls (ms.map fun m : Lifting.Result k => m.level) hI.levels
+        (hI.length_lifted has.length_eq)]
   · exact Term.substLevels_subst_cast _ _ _ B'
 
 /-- The result of a destructor of a lifting at an instance.
@@ -635,7 +642,6 @@ theorem TypeDeclaration.Lifts.observation {decl : TypeDeclaration} {D : Name}
     {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none)
     {qs : List Quality} {ls : List (Level k)} {ms : List (Lifting.Result k)} {ps : List Grade}
     (hI : decl.AsMany qs ls ps)
-    (hl' : (ls ++ ms.map (·.level)).length = decl.levels + S.length)
     {nsA : List (Nest Name)} {as : InstanceArgs k Γ decl.scope}
     {as' : InstanceArgs k Γ' (decl.scope.lifted S)}
     (has : InstanceArgs.Lifts sig v ρ nsA as S ms as') (t : Term k Γ) {d : Name}
@@ -649,7 +655,8 @@ theorem TypeDeclaration.Lifts.observation {decl : TypeDeclaration} {D : Name}
       (body (hI.lifting v has.length_eq).inst) Ξ' Θ' B' ψ')
     (o' : Name → (ps' : List Parameter) → Term k (Γ'.extend ps'.length)) :
     ∃ (m : Lifting.Result k) (hps : ps₁' = ps₁.map (Parameter.scale (v.recursion * m.factor))),
-      (hps ▸ (Θ'.substLevels ((ls ++ ms.map (·.level)).getFin hl')).subst
+      (hps ▸ (Θ'.substLevels
+            ((ls ++ ms.map (·.level)).getFin (hI.length_lifted has.length_eq))).subst
           (hd'.obsSubst o' (InstanceArgs.snoc (e := .var) as' (t.rename ρ.ren)).toSubst) :
         Telescope k Γ' (ps₁.map (Parameter.scale (v.recursion * m.factor)))) =
         (((Θ.substLevels hI.levelSubst).subst
@@ -661,12 +668,12 @@ theorem TypeDeclaration.Lifts.observation {decl : TypeDeclaration} {D : Name}
         ((B.substLevels hI.levelSubst).subst
           (Subst.liftN ps₁.length (hd.obsSubstOf D qs ls ps as t)))
         (((congrArg List.length hps).trans (List.length_map _)) ▸
-          (B'.substLevels ((ls ++ ms.map (·.level)).getFin hl')).subst
+          (B'.substLevels ((ls ++ ms.map (·.level)).getFin (hI.length_lifted has.length_eq))).subst
             (Subst.liftN ps₁'.length
               (hd'.obsSubst o' (InstanceArgs.snoc (e := .var) as' (t.rename ρ.ren)).toSubst)))
         m := by
   obtain ⟨m, hps, _, _, _, _, hL₁, hIs, hΘ, h₁, -, h₂, h₃, h₄⟩ :=
-    hL.result hsig hT hρ hI hl' has t hd hd' o'
+    hL.result hsig hT hρ hI has t hd hd' o'
   exact ⟨m, hps, hΘ, (hL₁.instantiate rfl (hIs.liftN ps₁.length)).congr h₁ h₂ h₃ h₄⟩
 
 end Sic.Core

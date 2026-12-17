@@ -118,13 +118,13 @@ theorem RunUnivRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : P
     intro D A hA ⟨H, w, a⟩ hF w' hw'
     obtain ⟨T, hT, rfl, c, hc, i, ts, as, hw, hi, ha, hs⟩ := hF
     obtain ⟨_, _, _, _, _, rfl⟩ := hw
-    obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA
+    obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA
     cases hw' with
     | ctor _ _ _ _ _ _ hts =>
       exact Family.lfp_closed hm T.name _ hA _ ⟨T, hT, rfl, c, hc, i, _, as,
         ⟨_, _, _, _, _, rfl⟩, hi, ha,
-        RunTelRel.rel_levelEquiv hd ih (hS X hX T hT c hc ls' hl' as' hA) _ _
-          (hS _ Family.lfp_respects T hT c hc ls' hl' as' hA)
+        RunTelRel.rel_levelEquiv hd ih (hS X hX T hT c hc ls' hI' as' hA) _ _
+          (hS _ Family.lfp_respects T hT c hc ls' hI' as' hA)
           (fun _ => Nest.map_rel₃
             (r := fun (x y _ : RunNestLeaf) => ∀ B H t t' a, x B H t a → Term.LevelEquiv t t' →
               y B H t' a) (f := X.leaf sig ι)
@@ -144,13 +144,13 @@ theorem RunUnivRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : P
     refine Family.gfp_greatest hY ?_ ⟨_, ht, h⟩
     intro D A hA ⟨H, w', a⟩ ⟨w, hww, hw⟩
     obtain ⟨T, hT, rfl, hc⟩ := Family.gfp_consistent hm D A hA (H, w, a) hw
-    obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA
+    obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA
     obtain ⟨o, ⟨r, qs, ls, ps, Δ, as, ss, Ss, gs, rfl, rfl⟩, ho⟩ := hc
     cases hww with
     | corec _ _ _ _ hl₁ has hss hSs hgs =>
       refine ⟨T, hT, rfl, _, ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩,
-        RunDesRel.rel_levelEquiv hd ih (hS _ Family.gfp_respects T hT ls' hl' as' hA) _ _
-          (hS Y hY T hT ls' hl' as' hA)
+        RunDesRel.rel_levelEquiv hd ih (hS _ Family.gfp_respects T hT ls' hI' as' hA) _ _
+          (hS Y hY T hT ls' hI' as' hA)
           (fun _ => Nest.map_rel₃ (fun _ _ _ _ _ _ h ht B hB => RunRel.computed_levelEquiv hd
             (fun _ _ _ h hv => ⟨_, hv, h⟩) (h B hB) ht) _)
           (fun _ => Nest.map_rel₃
@@ -270,12 +270,12 @@ theorem RunNestRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : P
             obtain ⟨rfl, rfl⟩ : H₂ = H₁ ∧ a₂ = a₁ := ⟨hH, ha'⟩
             subst hD
             obtain ⟨_, _, _, _, _, rfl⟩ := hw
-            obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA₁
+            obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₁
             cases hww with
             | ctor _ _ _ _ _ _ hts =>
               exact ⟨T, hT, rfl, c, hc, i, _, as, ⟨_, _, _, _, _, rfl⟩, hi, ha,
-                RunTelRel.rel_levelEquiv hd ih (hS X hX T hT c hc ls' hl' as' hA₁) _ _
-                  (hS' Y hY T hT c hc ls' hl' as' hA₂)
+                RunTelRel.rel_levelEquiv hd ih (hS X hX T hT c hc ls' hI' as' hA₁) _ _
+                  (hS' Y hY T hT c hc ls' hI' as' hA₂)
                   (Telescope.nestInAt_rel₃ (Nest.marks_rel₃ _ fun D B H t t' a hx ht A' hA' =>
                     RunRel.computed_levelEquiv hd (fun v v' a hv hvv =>
                       hXY D A' (H, v, a) (H, v', a) hv ⟨rfl, hvv, rfl⟩) (hx A' hA') ht)

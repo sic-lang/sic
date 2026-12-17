@@ -698,9 +698,9 @@ theorem RunUnivRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hv'
       exact DataType.runBlockRel_iff hE.isPer hE'.isPer hm hm' hb hb'
         (fun X hX hX' T hT c hc A hA hA' H ts as => by
-          obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA
-          exact RunTelRel.congr hd ihm ih (hS X hX T hT c hc ls' hl' as' hA) _ _
-            (hS' X hX' T hT c hc ls' hl' as' hA')
+          obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA
+          exact RunTelRel.congr hd ihm ih (hS X hX T hT c hc ls' hI' as' hA) _ _
+            (hS' X hX' T hT c hc ls' hI' as' hA')
             (fun _ => Nest.rel₃_refl (fun _ _ _ _ _ => .rfl) _) H ts as)
         hv₀ hv₀'
     | codata h' _ hv' => subst hv; exact (hd.inst_data_codata h h' hv').elim
@@ -714,9 +714,9 @@ theorem RunUnivRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hv'
       exact CodataType.runBlockRel_iff hE.isPer hE'.isPer hm hm' hb hb'
         (fun X hX hX' T hT A hA hA' H o a => by
-          obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA
-          exact RunDesRel.congr hd ihm ih (hS X hX T hT ls' hl' as' hA) _ _
-            (hS' X hX' T hT ls' hl' as' hA') (fun _ => Nest.rel₃_refl (fun _ _ _ _ _ => .rfl) _)
+          obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA
+          exact RunDesRel.congr hd ihm ih (hS X hX T hT ls' hI' as' hA) _ _
+            (hS' X hX' T hT ls' hI' as' hA') (fun _ => Nest.rel₃_refl (fun _ _ _ _ _ => .rfl) _)
             H o a)
         hv₀ hv₀'
 termination_by structural h _ _ => h
@@ -890,9 +890,9 @@ theorem RunNestRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {
       refine RunNestRel.data_inv hd h hI hκ h' fun _ _ E' hE' hA₀' S' hS' _ hb' hm' _ => ?_
       exact RunRel.computed_congr (DataType.runBlockRel_iff hE.isPer hE'.isPer hm hm' hb hb'
         (fun X hX hX' T hT c hc A hA₁ hA₂ H ts as => by
-          obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA₁
-          exact RunTelRel.congr hd ihm ih (hS X hX T hT c hc ls' hl' as' hA₁) _ _
-            (hS' X hX' T hT c hc ls' hl' as' hA₂)
+          obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₁
+          exact RunTelRel.congr hd ihm ih (hS X hX T hT c hc ls' hI' as' hA₁) _ _
+            (hS' X hX' T hT c hc ls' hI' as' hA₂)
             (Telescope.nestInAt_rel₃ (Nest.marks_rel₃ _ fun _ _ _ _ _ => .rfl)
               (Nesting.ofArgs_rel₃ hνs) _) H ts as) hA₀ hA₀')
   | .dataProp h hI hA _ hκ _, _, _, h', hτ => by

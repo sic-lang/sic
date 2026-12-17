@@ -87,8 +87,8 @@ theorem RunNestRel.levelLe {sig : Signature} {ι : Interpretation} {P : Program}
     .codataProp h hI hA hadm hκ (Nat.le_trans hn hmn) hrec
   | .data h hI hA hadm hκ hn E hE hA₀ S hS hr hb hm hq =>
     .data h hI hA hadm hκ (Nat.le_trans hn hmn) E hE hA₀ S
-      (fun X hX T hT c hc ls' hl' as' hA' =>
-        RunTelRel.levelLe hmn (hS X hX T hT c hc ls' hl' as' hA'))
+      (fun X hX T hT c hc ls' hI' as' hA' =>
+        RunTelRel.levelLe hmn (hS X hX T hT c hc ls' hI' as' hA'))
       hr hb hm hq
   | .dataProp h hI hA hadm hκ hn => .dataProp h hI hA hadm hκ (Nat.le_trans hn hmn)
 termination_by structural h => h
@@ -292,7 +292,7 @@ theorem RunNestRel.of_plain {sig : Signature} {ι : Interpretation} {P : Program
           obtain ⟨hdecl, hT, hTn⟩ := h
           have hv₁ : Er T.name (.inst T.name qs ls ps as) (.inst T.name qs ls ps as) := hTn ▸ hv₀
           have hS'' := hS' (Family.gfp Er (CodataType.runBlockStep decl.codataTypes Sr))
-            Family.gfp_respects _ hT _ hI.levels _ hv₁
+            Family.gfp_respects _ hT _ hI _ hv₁
           simp only [hrec.nestAt, Nest.map] at hS''
           rw [hTn] at hS''
           have hx' := fun H v a (hx : CodataType.runBlockRel decl.codataTypes Er Sr D
@@ -317,11 +317,11 @@ theorem RunNestRel.of_plain {sig : Signature} {ι : Interpretation} {P : Program
       refine RunNestRel.data_inv hd h hI hκ h' fun _ _ E' hE' _ S' hS' _ hb' _ _ => ?_
       exact fun H _ a ⟨v, ht, hx⟩ => ⟨v, ht, DataType.runBlockRel_mono_of hE'.isPer hE.isPer hb'
         hm (fun X Y hX hY hXY T hT c hc A hA₁ hA₂ H ts as => by
-          obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA₂
-          exact RunTelRel.of_plain hd ihm ih (hS Y hY T hT c hc ls' hl' as' hA₂)
+          obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₂
+          exact RunTelRel.of_plain hd ihm ih (hS Y hY T hT c hc ls' hI' as' hA₂)
             (Telescope.nestInAt_drop₃ (Nest.marks_rel₃ _ (hleaf X Y hXY))
               (Nesting.ofArgs_drop₃ hνs) _) _
-            (hS' X hX T hT c hc ls' hl' as' hA₁) H ts as) hA₀ hx⟩
+            (hS' X hX T hT c hc ls' hI' as' hA₁) H ts as) hA₀ hx⟩
     | plain hτ =>
       cases hτ with
       | inst hνs =>
@@ -335,11 +335,11 @@ theorem RunNestRel.of_plain {sig : Signature} {ι : Interpretation} {P : Program
           obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hv'
           exact fun H _ a ⟨v, ht, hx⟩ => ⟨v, ht, DataType.runBlockRel_mono_of hE'.isPer hE.isPer
             hb' hm (fun X Y hX hY hXY T hT c hc A hA₁ hA₂ H ts as => by
-              obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA₂
-              exact RunTelRel.of_plain hd ihm ih (hS Y hY T hT c hc ls' hl' as' hA₂)
+              obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₂
+              exact RunTelRel.of_plain hd ihm ih (hS Y hY T hT c hc ls' hI' as' hA₂)
                 (Telescope.nestInAt_drop₃_nestAt _ (hleaf X Y hXY)
                   (fun _ x => .plain (Nesting.ofArgs_rel₃ hνs _ x)) _) _
-                ((hS' X hX T hT c hc ls' hl' as' hA₁).levelLe hm') H ts as) hA₀ hx⟩
+                ((hS' X hX T hT c hc ls' hI' as' hA₁).levelLe hm') H ts as) hA₀ hx⟩
   | .dataProp _ _ _ _ _ _, _, _, _ => fun _ _ _ _ => trivial
 termination_by structural h _ _ _ => h
 
@@ -569,11 +569,11 @@ theorem RunNestRel.to_plain {sig : Signature} {ι : Interpretation} {P : Program
               have hvE₁ : Ee T.name (.inst T.name qs ls ps as) (.inst T.name qs ls ps as) :=
                 hTn ▸ hvE
               have hS'' := hS' (Family.gfp Er (CodataType.runBlockStep decl.codataTypes Sr))
-                Family.gfp_respects _ hT _ hI.levels _ hv₁
+                Family.gfp_respects _ hT _ hI _ hv₁
               simp only [hrec.nestAt, Nest.map] at hS''
               rw [hTn] at hS''
               have hSE'' := hSE (Family.gfp Ee (CodataType.blockStep decl.codataTypes Se))
-                Family.gfp_respects _ hT _ hI.levels _ hvE₁
+                Family.gfp_respects _ hT _ hI _ hvE₁
               simp only [hrec.nestAt, Nest.map] at hSE''
               rw [hTn] at hSE''
               have hfold := fun H v a (h : runCorecRel T.name
@@ -630,11 +630,11 @@ theorem RunNestRel.to_plain {sig : Signature} {ι : Interpretation} {P : Program
         exact ⟨v, hv, DataType.runBlockRel_meet_of hE.isPer hEe.isPer hE'.isPer hb hme
           (DataType.BlockBisim.step hbe) hm' hnd hcn
           (fun X Y Z hX hY hZ hXYZ T hT c hc A hA₁ hA₂ hA₃ H ts as hs he => by
-            obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA₁
-            exact RunTelRel.to_plain hd ihm ih (hS X hX T hT c hc ls' hl' as' hA₁)
+            obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₁
+            exact RunTelRel.to_plain hd ihm ih (hS X hX T hT c hc ls' hI' as' hA₁)
               (Telescope.nestInAt_drop₃ (Nest.marks_rel₃ _ (hleaf X Y Z hXYZ))
                 (Nesting.ofArgs_drop₃ hνs) _) _
-              (hS' Z hZ T hT c hc ls' hl' as' hA₃) _ _ (hSe Y hY T hT c hc ls' hl' as' hA₂)
+              (hS' Z hZ T hT c hc ls' hI' as' hA₃) _ _ (hSe Y hY T hT c hc ls' hI' as' hA₂)
               H ts as he hs) hA₀' hx hxe⟩
     | plain hτ =>
       cases hτ with
@@ -661,12 +661,12 @@ theorem RunNestRel.to_plain {sig : Signature} {ι : Interpretation} {P : Program
                 exact ⟨v, hv, DataType.runBlockRel_meet_of hE.isPer hEe.isPer hE'.isPer hb hme
                   (DataType.BlockBisim.step hbe) hmr hnd hcn
                   (fun X Y Z hX hY hZ hXYZ T hT c hc A hA₁ hA₂ hA₃ H ts as hs he => by
-                    obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA₁
-                    exact RunTelRel.to_plain hd ihm ih (hS X hX T hT c hc ls' hl' as' hA₁)
+                    obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₁
+                    exact RunTelRel.to_plain hd ihm ih (hS X hX T hT c hc ls' hI' as' hA₁)
                       (Telescope.nestInAt_drop₃_nestAt _ (hleaf X Y Z hXYZ)
                         (fun _ x => .plain (Nesting.ofArgs_rel₃ hνs _ x)) _) _
-                      ((hS' Z hZ T hT c hc ls' hl' as' hA₃).levelLe hm) _ _
-                      ((hSe Y hY T hT c hc ls' hl' as' hA₂).levelLe hm') H ts as he hs)
+                      ((hS' Z hZ T hT c hc ls' hI' as' hA₃).levelLe hm) _ _
+                      ((hSe Y hY T hT c hc ls' hI' as' hA₂).levelLe hm') H ts as he hs)
                   hv₀ hx hxe⟩
   | .dataProp (D := D) (qs := qs) (ls := ls) (ps := ps) (as := as) h hI hA _ hκ _, hτ, _, h', _,
       _, _ => by

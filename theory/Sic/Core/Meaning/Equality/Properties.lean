@@ -271,16 +271,16 @@ theorem Option.rel_refl {α : Type} {r : α → α → Prop} (h : ∀ x, r x x) 
   | none => .none
   | some x => .some (h x)
 
-/-- An instance of the support of the data of a block is an instance of a type of the block at
-levels of the right number. -/
+/-- An instance of the support of the data of a block is an instance of a type of the block at an
+instance of its declaration with the qualities and the grades of the block. -/
 theorem TypeDeclaration.IndexData.inst {decl : TypeDeclaration} {qs : List Quality}
     {ls : List (Level 0)} {ps : List Grade} {E : IndexRel (Term 0 [])}
-    (hE : decl.IndexData qs ls ps E) (hl : ls.length = decl.levels) {D : Name} {A : Term 0 []}
+    (hE : decl.IndexData qs ls ps E) (hI : decl.AsMany qs ls ps) {D : Name} {A : Term 0 []}
     (hA : E D A A) :
-    ∃ (ls' : List (Level 0)) (_ : ls'.length = decl.levels)
+    ∃ (ls' : List (Level 0)) (_ : decl.AsMany qs ls' ps)
       (as' : InstanceArgs 0 [] decl.scope), A = .inst D qs ls' ps as' :=
   have ⟨ls', as', hls, hA⟩ := hE.support D A hA
-  ⟨ls', hls.length_eq.trans hl, as', hA⟩
+  ⟨ls', hI.levelEquiv hls.symm, as', hA⟩
 
 /-- The equivalence of the levels keeps the support of a datum of a block. -/
 theorem TypeDeclaration.IndexData.keepsSupport {decl : TypeDeclaration} {qs : List Quality}
@@ -1395,17 +1395,17 @@ theorem UnivRel.isPer {sig : Signature} {ι : Interpretation} {n : Nat} (hd : si
   | .data h hI _ _ _ _ hE _ _ hS hr hb hm =>
     DataType.blockRel_isPer hE.isPer hm hb
       (DataType.BlockSymm.of_restrict hE.isPer hr fun X Y hX hY hXY T hT c hc A hA ts us hs => by
-        obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA
-        exact TelRel.symm_of hd ih (hS X hX T hT c hc ls' hl' as' hA) _ _ _
-          (hS Y hY T hT c hc ls' hl' as' hA)
+        obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA
+        exact TelRel.symm_of hd ih (hS X hX T hT c hc ls' hI' as' hA) _ _ _
+          (hS Y hY T hT c hc ls' hI' as' hA)
           (fun _ => Nest.map_rel₃
             (fun D A _ _ h A' hA => TermRel.computed_symm (fun v w => hXY D A' v w) (h A' hA))
             _) ts us hs)
       (DataType.BlockTrans.of_restrict hE.isPer hr
         fun X Y Z hX hY hZ hXYZ hXZ T hT c hc A hA ts us vs hs hs' => by
-          obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA
-          exact TelRel.trans_of hd ih (hS X hX T hT c hc ls' hl' as' hA) _ _ _
-            (hS Y hY T hT c hc ls' hl' as' hA) _ _ _ (hS Z hZ T hT c hc ls' hl' as' hA)
+          obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA
+          exact TelRel.trans_of hd ih (hS X hX T hT c hc ls' hI' as' hA) _ _ _
+            (hS Y hY T hT c hc ls' hI' as' hA) _ _ _ (hS Z hZ T hT c hc ls' hI' as' hA)
             (fun _ => Nest.map_rel₃ (fun D =>
               ⟨fun A _ _ _ h h' A' hA =>
                 TermRel.computed_trans hd (fun u v w => hXYZ D A' u v w) (h A' hA) (h' A' hA),
@@ -1417,17 +1417,17 @@ theorem UnivRel.isPer {sig : Signature} {ι : Interpretation} {n : Nat} (hd : si
   | .codata h hI _ _ _ _ hE _ _ hS hr _ hm =>
     CodataType.blockRel_isPer
       (CodataType.BlockSymm.of_restrict hE.isPer hr fun X Y hX hY hXY T hT A hA o₁ o₂ hs => by
-        obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA
-        exact DesRel.symm_of hd ih (hS X hX T hT ls' hl' as' hA) _ _ _
-          (hS Y hY T hT ls' hl' as' hA)
+        obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA
+        exact DesRel.symm_of hd ih (hS X hX T hT ls' hI' as' hA) _ _ _
+          (hS Y hY T hT ls' hI' as' hA)
           (fun _ => Nest.map_rel₃
             (fun D A _ _ h A' hA => TermRel.computed_symm (fun v w => hXY D A' v w) (h A' hA))
             _) o₁ o₂ hs) hm
       (CodataType.BlockTrans.of_restrict hE.isPer hr
         fun X Y Z hX hY hZ hXYZ hXZ T hT A hA o₁ o₂ o₃ hs hs' => by
-          obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA
-          exact DesRel.trans_of hd ih (hS X hX T hT ls' hl' as' hA) _ _ _
-            (hS Y hY T hT ls' hl' as' hA) _ _ _ (hS Z hZ T hT ls' hl' as' hA)
+          obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA
+          exact DesRel.trans_of hd ih (hS X hX T hT ls' hI' as' hA) _ _ _
+            (hS Y hY T hT ls' hI' as' hA) _ _ _ (hS Z hZ T hT ls' hI' as' hA)
             (fun _ => Nest.map_rel₃ (fun D =>
               ⟨fun A _ _ _ h h' A' hA =>
                 TermRel.computed_trans hd (fun u v w => hXYZ D A' u v w) (h A' hA) (h' A' hA),
@@ -1848,9 +1848,9 @@ theorem UnivRel.unique {sig : Signature} {ι : Interpretation} {n : Nat} (hd : s
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hv'
       exact DataType.blockRel_iff hE.isPer hE'.isPer hm hm' hb hb'
         (fun X hX hX' T hT c hc A hA hA' ts us => by
-          obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA
-          exact TelRel.congr hd ih (hS X hX T hT c hc ls' hl' as' hA) _ _ _
-            (hS' X hX' T hT c hc ls' hl' as' hA') (fun _ => Nest.rel₃_refl (fun _ _ _ _ => .rfl) _)
+          obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA
+          exact TelRel.congr hd ih (hS X hX T hT c hc ls' hI' as' hA) _ _ _
+            (hS' X hX' T hT c hc ls' hI' as' hA') (fun _ => Nest.rel₃_refl (fun _ _ _ _ => .rfl) _)
             ts us)
         hv₀ hv₀'
     | codata h' _ hv' => subst hv; exact (hd.inst_data_codata h h' hv').elim
@@ -1864,9 +1864,9 @@ theorem UnivRel.unique {sig : Signature} {ι : Interpretation} {n : Nat} (hd : s
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hv'
       exact CodataType.blockRel_iff hE.isPer hE'.isPer hm hm' hb hb'
         (fun X hX hX' T hT A hA hA' o₁ o₂ => by
-          obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA
-          exact DesRel.congr hd ih (hS X hX T hT ls' hl' as' hA) _ _ _
-            (hS' X hX' T hT ls' hl' as' hA') (fun _ => Nest.rel₃_refl (fun _ _ _ _ => .rfl) _)
+          obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA
+          exact DesRel.congr hd ih (hS X hX T hT ls' hI' as' hA) _ _ _
+            (hS' X hX' T hT ls' hI' as' hA') (fun _ => Nest.rel₃_refl (fun _ _ _ _ => .rfl) _)
             o₁ o₂)
         hv₀ hv₀'
 termination_by structural h _ _ => h
@@ -1882,9 +1882,9 @@ theorem PropRel.unique {sig : Signature} {ι : Interpretation} {n : Nat} (hd : s
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hv'
       exact DataType.blockTruth_iff hE.isPer hE'.isPer hm hm' hb hb'
         (fun X hX hX' T hT c hc A hA hA' ts us => by
-          obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA
-          exact TelRel.congr hd ih (hS X hX T hT c hc ls' hl' as' hA) _ _ _
-            (hS' X hX' T hT c hc ls' hl' as' hA') (fun _ => Nest.rel₃_refl (fun _ _ _ _ => .rfl) _)
+          obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA
+          exact TelRel.congr hd ih (hS X hX T hT c hc ls' hI' as' hA) _ _ _
+            (hS' X hX' T hT c hc ls' hI' as' hA') (fun _ => Nest.rel₃_refl (fun _ _ _ _ => .rfl) _)
             ts us)
         hv₀ hv₀'
     | codata h' _ hv' => subst hv; exact (hd.inst_data_codata h h' hv').elim
@@ -1897,9 +1897,9 @@ theorem PropRel.unique {sig : Signature} {ι : Interpretation} {n : Nat} (hd : s
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hv'
       exact CodataType.blockTruth_iff hE.isPer hE'.isPer hm hm' hb hb'
         (fun X hX hX' T hT A hA hA' o₁ o₂ => by
-          obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA
-          exact DesRel.congr hd ih (hS X hX T hT ls' hl' as' hA) _ _ _
-            (hS' X hX' T hT ls' hl' as' hA') (fun _ => Nest.rel₃_refl (fun _ _ _ _ => .rfl) _)
+          obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA
+          exact DesRel.congr hd ih (hS X hX T hT ls' hI' as' hA) _ _ _
+            (hS' X hX' T hT ls' hI' as' hA') (fun _ => Nest.rel₃_refl (fun _ _ _ _ => .rfl) _)
             o₁ o₂)
         hv₀ hv₀'
     | equalityUniv | equalityProp => cases hv
@@ -2001,9 +2001,9 @@ theorem NestRel.mono {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig
       exact fun _ _ => TermRel.computed_mono fun _ _ =>
         DataType.blockRel_mono_of hE.isPer hE'.isPer hb hm'
           (fun X Y hX hY hXY T hT c hc A hA₁ hA₂ ts us => by
-            obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA₁
-            exact TelRel.mono hd ih (hS X hX T hT c hc ls' hl' as' hA₁) _ _ _
-              (hS' Y hY T hT c hc ls' hl' as' hA₂)
+            obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₁
+            exact TelRel.mono hd ih (hS X hX T hT c hc ls' hI' as' hA₁) _ _ _
+              (hS' Y hY T hT c hc ls' hI' as' hA₂)
               (Telescope.nestInAt_rel₃ (Nest.marks_rel₃ _ fun D _ _ _ h A' hA' =>
                 TermRel.computed_mono (fun v w => hXY D A' (v, w)) (h A' hA'))
                 (Nesting.ofArgs_rel₃ hνs) _) ts us) hA₀'
@@ -2014,9 +2014,9 @@ theorem NestRel.mono {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig
       refine NestRel.dataProp_inv hd h hI hκ h' fun _ _ E' hE' hA₀' S' hS' _ _ hm' => ?_
       exact fun _ _ => DataType.blockTruth_mono_of hE.isPer hE'.isPer hb hm'
         (fun X Y hX hY hXY T hT c hc A hA₁ hA₂ ts => by
-          obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA₁
-          exact TelRel.mono hd ih (hS X hX T hT c hc ls' hl' as' hA₁) _ _ _
-            (hS' Y hY T hT c hc ls' hl' as' hA₂)
+          obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₁
+          exact TelRel.mono hd ih (hS X hX T hT c hc ls' hI' as' hA₁) _ _ _
+            (hS' Y hY T hT c hc ls' hI' as' hA₂)
             (Telescope.nestInAt_rel₃ (Nest.marks_rel₃ _ fun D _ _ _ h A' hA' =>
               hXY D A' () (h A' hA')) (Nesting.ofArgs_rel₃ hνs) _) ts ts) hA₀'
 termination_by structural h _ _ _ _ _ => h
@@ -2064,9 +2064,9 @@ theorem NestRel.symm_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd : 
       exact fun _ _ => TermRel.computed_symm fun _ _ =>
         DataType.blockRel_symm_of hE.isPer hE'.isPer hb hm'
           (fun X Y hX hY hXY T hT c hc A hA₁ hA₂ ts us => by
-            obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA₁
-            exact TelRel.symm_of hd ih (hS X hX T hT c hc ls' hl' as' hA₁) _ _ _
-              (hS' Y hY T hT c hc ls' hl' as' hA₂)
+            obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₁
+            exact TelRel.symm_of hd ih (hS X hX T hT c hc ls' hI' as' hA₁) _ _ _
+              (hS' Y hY T hT c hc ls' hI' as' hA₂)
               (Telescope.nestInAt_rel₃ (Nest.marks_rel₃ _ fun D _ _ _ h A' hA' =>
                 TermRel.computed_symm (fun v w => hXY D A' v w) (h A' hA'))
                 (Nesting.ofArgs_rel₃ hνs) _) ts us) hA₀'
@@ -2077,9 +2077,9 @@ theorem NestRel.symm_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd : 
       refine NestRel.dataProp_inv hd h hI hκ h' fun _ _ E' hE' hA₀' S' hS' _ _ hm' => ?_
       exact fun _ _ => DataType.blockTruth_mono_of hE.isPer hE'.isPer hb hm'
         (fun X Y hX hY hXY T hT c hc A hA₁ hA₂ ts => by
-          obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA₁
-          exact TelRel.symm_of hd ih (hS X hX T hT c hc ls' hl' as' hA₁) _ _ _
-            (hS' Y hY T hT c hc ls' hl' as' hA₂)
+          obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₁
+          exact TelRel.symm_of hd ih (hS X hX T hT c hc ls' hI' as' hA₁) _ _ _
+            (hS' Y hY T hT c hc ls' hI' as' hA₂)
             (Telescope.nestInAt_rel₃ (Nest.marks_rel₃ _ fun D _ _ _ h A' hA' =>
               hXY D A' () (h A' hA')) (Nesting.ofArgs_rel₃ hνs) _) ts ts) hA₀'
 termination_by structural h _ _ _ _ _ => h
@@ -2127,9 +2127,9 @@ theorem NestRel.congr {sig : Signature} {ι : Interpretation} {n : Nat} (hd : si
       refine NestRel.data_inv hd h hI hκ h' fun _ _ _ E' hE' hA₀' S' hS' _ hb' hm' => ?_
       exact TermRel.computed_congr (DataType.blockRel_iff hE.isPer hE'.isPer hm hm' hb hb'
         (fun X hX hX' T hT c hc A hA₁ hA₂ ts us => by
-          obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA₁
-          exact TelRel.congr hd ih (hS X hX T hT c hc ls' hl' as' hA₁) _ _ _
-            (hS' X hX' T hT c hc ls' hl' as' hA₂)
+          obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₁
+          exact TelRel.congr hd ih (hS X hX T hT c hc ls' hI' as' hA₁) _ _ _
+            (hS' X hX' T hT c hc ls' hI' as' hA₂)
             (Telescope.nestInAt_rel₃ (Nest.marks_rel₃ _ fun _ _ _ _ => .rfl)
               (Nesting.ofArgs_rel₃ hνs) _) ts us) hA₀ hA₀')
   | .dataProp h hI hA _ hκ _ E hE hA₀ S hS _ hb hm, _, _, _, h', hR => by
@@ -2139,9 +2139,9 @@ theorem NestRel.congr {sig : Signature} {ι : Interpretation} {n : Nat} (hd : si
       refine NestRel.dataProp_inv hd h hI hκ h' fun _ _ E' hE' hA₀' S' hS' _ hb' hm' => ?_
       exact fun _ _ => DataType.blockTruth_iff hE.isPer hE'.isPer hm hm' hb hb'
         (fun X hX hX' T hT c hc A hA₁ hA₂ ts us => by
-          obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA₁
-          exact TelRel.congr hd ih (hS X hX T hT c hc ls' hl' as' hA₁) _ _ _
-            (hS' X hX' T hT c hc ls' hl' as' hA₂)
+          obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₁
+          exact TelRel.congr hd ih (hS X hX T hT c hc ls' hI' as' hA₁) _ _ _
+            (hS' X hX' T hT c hc ls' hI' as' hA₂)
             (Telescope.nestInAt_rel₃ (Nest.marks_rel₃ _ fun _ _ _ _ => .rfl)
               (Nesting.ofArgs_rel₃ hνs) _) ts us) hA₀ hA₀'
 termination_by structural h _ _ _ _ _ => h
@@ -2204,17 +2204,17 @@ theorem NestRel.trans_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd :
           (TypeDeclaration.dataTypes_nodup (hd.nodup h.1))
           (fun _ hT => hd.constructors_nodup ⟨h.1, hT, rfl⟩)
           (fun X Z hX hZ hXZ T hT c hc A hA₁ hA₃ ts us => by
-            obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA₁
-            exact TelRel.mono hd ih (hS X hX T hT c hc ls' hl' as' hA₁) _ _ _
-              (hS'' Z hZ T hT c hc ls' hl' as' hA₃)
+            obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₁
+            exact TelRel.mono hd ih (hS X hX T hT c hc ls' hI' as' hA₁) _ _ _
+              (hS'' Z hZ T hT c hc ls' hI' as' hA₃)
               (Telescope.nestInAt_rel₃ (Nest.marks_rel₃ _ fun D _ _ _ hx A' hA' =>
                 TermRel.computed_mono (fun v w => hXZ D A' (v, w)) (hx A' hA'))
                 (Nesting.ofArgs_rel₃ (hνs.outer fun _ _ _ hr => hr.2)) _) ts us)
           (fun X Y Z hX hY hZ hXYZ hXZ T hT c hc A hA₁ hA₂ hA₃ ts us vs => by
-            obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA₁
-            exact TelRel.trans_of hd ih (hS X hX T hT c hc ls' hl' as' hA₁) _ _ _
-              (hS' Y hY T hT c hc ls' hl' as' hA₂) _ _ _
-              (hS'' Z hZ T hT c hc ls' hl' as' hA₃)
+            obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₁
+            exact TelRel.trans_of hd ih (hS X hX T hT c hc ls' hI' as' hA₁) _ _ _
+              (hS' Y hY T hT c hc ls' hI' as' hA₂) _ _ _
+              (hS'' Z hZ T hT c hc ls' hI' as' hA₃)
               (Telescope.nestInAt_rel₃ (Nest.marks_rel₃ _ fun D =>
                 ⟨fun _ _ _ _ hx hy A' hA' => TermRel.computed_trans hd
                     (fun v w x => hXYZ D A' v w x) (hx A' hA') (hy A' hA'),
@@ -2229,9 +2229,9 @@ theorem NestRel.trans_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd :
       refine NestRel.dataProp_inv hd h hI hκ h'' fun _ _ E'' hE'' hA₀'' S'' hS'' _ _ hm'' => ?_
       exact fun _ _ _ h₁ _ => DataType.blockTruth_mono_of hE.isPer hE''.isPer hb hm''
         (fun X Z hX hZ hXZ T hT c hc A hA₁ hA₃ ts => by
-          obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA₁
-          exact TelRel.mono hd ih (hS X hX T hT c hc ls' hl' as' hA₁) _ _ _
-            (hS'' Z hZ T hT c hc ls' hl' as' hA₃)
+          obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₁
+          exact TelRel.mono hd ih (hS X hX T hT c hc ls' hI' as' hA₁) _ _ _
+            (hS'' Z hZ T hT c hc ls' hI' as' hA₃)
             (Telescope.nestInAt_rel₃ (Nest.marks_rel₃ _ fun D _ _ _ hx A' hA' =>
               hXZ D A' () (hx A' hA'))
               (Nesting.ofArgs_rel₃ (hνs.outer fun _ _ _ hr => hr.2)) _) ts ts) hA₀'' h₁
@@ -2589,17 +2589,17 @@ theorem DataType.BlockMono.of_telRel {sig : Signature} {ι : Interpretation} {n 
     {S : Family (Term 0 []) α → Constructor decl.sorts decl.grades decl.levels decl.scope →
       Term 0 [] → FieldsRel}
     (hS : ∀ X : Family (Term 0 []) α, X.Respects E → ∀ T' ∈ decl.dataTypes,
-      ∀ c ∈ T'.constructors, ∀ (ls' : List (Level 0)) (hl' : ls'.length = decl.levels)
+      ∀ c ∈ T'.constructors, ∀ (ls' : List (Level 0)) (hI' : decl.AsMany qs ls' ps)
         (as' : InstanceArgs 0 [] decl.scope),
       E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
       TelRel sig ι n (fun m _ => levelRel sig ι m) s
         (fun i => ((c.fields hI.inst).nestAt decl.names i).map (leaf X))
-        (c.fieldsAt hI.inst (ls'.getFin hl') as') (S X c (.inst T'.name qs ls' ps as')))
+        (c.fieldsAt hI.inst hI'.levelSubst as') (S X c (.inst T'.name qs ls' ps as')))
     (hr : DataType.BlockRestricts decl.dataTypes E S) : DataType.BlockMono decl.dataTypes E S :=
   DataType.BlockMono.of_restrict hE.isPer hr fun X Y hX hY hXY T hT c hc A hA ts us hs => by
-    obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA
-    exact TelRel.mono hd ih (hS X hX T hT c hc ls' hl' as' hA) _ _ _
-      (hS Y hY T hT c hc ls' hl' as' hA) (fun _ => Nest.map_rel₃ (hleaf X Y hXY) _) ts us hs
+    obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA
+    exact TelRel.mono hd ih (hS X hX T hT c hc ls' hI' as' hA) _ _ _
+      (hS Y hY T hT c hc ls' hI' as' hA) (fun _ => Nest.map_rel₃ (hleaf X Y hXY) _) ts us hs
 
 /-- The monotonicity premise of `(ty_d)` and `(ty_dΩ)`, from their destructors, for the relations
 and the truths alike, whose leaves `leaf X D` grow with the family `X`. -/
@@ -2614,19 +2614,19 @@ theorem CodataType.BlockMono.of_desRel {sig : Signature} {ι : Interpretation} {
     {S : Family (Term 0 []) α → CodataType decl.sorts decl.grades decl.levels decl.scope →
       Term 0 [] → ObsRel}
     (hS : ∀ X : Family (Term 0 []) α, X.Respects E → ∀ T' ∈ decl.codataTypes,
-      ∀ (ls' : List (Level 0)) (hl' : ls'.length = decl.levels)
+      ∀ (ls' : List (Level 0)) (hI' : decl.AsMany qs ls' ps)
         (as' : InstanceArgs 0 [] decl.scope),
       E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
       DesRel sig ι n (fun m _ => levelRel sig ι m) s
         (fun i => ((T'.body hI.inst).nestAt decl.names i).map (leaf X))
-        ((T'.body hI.inst).substLevels (ls'.getFin hl')) as'.toSubst
+        ((T'.body hI.inst).substLevels hI'.levelSubst) as'.toSubst
         (S X T' (.inst T'.name qs ls' ps as')))
     (hr : CodataType.BlockRestricts decl.codataTypes E S) :
     CodataType.BlockMono decl.codataTypes E S :=
   CodataType.BlockMono.of_restrict hE.isPer hr fun X Y hX hY hXY T hT A hA o₁ o₂ hs => by
-    obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA
-    exact DesRel.mono hd ih (hS X hX T hT ls' hl' as' hA) _ _ _
-      (hS Y hY T hT ls' hl' as' hA) (fun _ => Nest.map_rel₃ (hleaf X Y hXY) _) o₁ o₂ hs
+    obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA
+    exact DesRel.mono hd ih (hS X hX T hT ls' hI' as' hA) _ _ _
+      (hS Y hY T hT ls' hI' as' hA) (fun _ => Nest.map_rel₃ (hleaf X Y hXY) _) o₁ o₂ hs
 
 /-! ### Level of the Types of the Universes
 

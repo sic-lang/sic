@@ -239,23 +239,23 @@ inductive RunUnivRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
       (S : RunBlockFamily → Constructor decl.sorts decl.grades decl.levels decl.scope →
         Term 0 [] → RunFieldsRel)
       (hS : ∀ X : RunBlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
-        ∀ (ls' : List (Level 0)) (hl' : ls'.length = decl.levels)
+        ∀ (ls' : List (Level 0)) (hI' : decl.AsMany qs ls' ps)
           (as' : InstanceArgs 0 [] decl.scope),
         E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
         RunTelRel sig ι P n below
           (fun i => ((c.fields hI.inst).nestAt decl.names i).map (X.leaf sig ι))
-          (c.fieldsAt hI.inst (ls'.getFin hl') as') (S X c (.inst T'.name qs ls' ps as')))
+          (c.fieldsAt hI.inst hI'.levelSubst as') (S X c (.inst T'.name qs ls' ps as')))
       (hr : ∀ X : RunBlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
         ∀ A, E T'.name A A → ∀ H ts as, S X c A H ts as ↔ S (X.restrict E) c A H ts as)
       (hb : ∀ X : RunBlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
         ∀ A A', E T'.name A A' → ∀ H ts as, S X c A H ts as ↔ S X c A' H ts as)
       (hm : Family.Mono E (DataType.runBlockStep sig hI.inst decl.dataTypes S))
       (hq : ∀ X : RunBlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
-        ∀ (ls' : List (Level 0)) (hl' : ls'.length = decl.levels)
+        ∀ (ls' : List (Level 0)) (hI' : decl.AsMany qs ls' ps)
           (as' : InstanceArgs 0 [] decl.scope),
         E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
         ∀ H ts bs, S X c (.inst T'.name qs ls' ps as') H ts bs →
-          (c.fieldsAt hI.inst (ls'.getFin hl') as').UsedTypes sig ι ts) :
+          (c.fieldsAt hI.inst hI'.levelSubst as').UsedTypes sig ι ts) :
       RunUnivRel sig ι P n below v
         (DataType.runBlockRel sig hI.inst decl.dataTypes E S D v)
   /-- `(rt_d)`: an instance of a codata type of the signature in `U_n`, whose relation of run time
@@ -278,12 +278,12 @@ inductive RunUnivRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
       (S : RunBlockFamily → CodataType decl.sorts decl.grades decl.levels decl.scope →
         Term 0 [] → RunObsRel)
       (hS : ∀ X : RunBlockFamily, X.Respects E → ∀ T' ∈ decl.codataTypes,
-        ∀ (ls' : List (Level 0)) (hl' : ls'.length = decl.levels)
+        ∀ (ls' : List (Level 0)) (hI' : decl.AsMany qs ls' ps)
           (as' : InstanceArgs 0 [] decl.scope),
         E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
         RunDesRel sig ι P n below T'.name
           (fun i => ((T'.body hI.inst).nestAt decl.names i).map (X.leaf sig ι))
-          ((T'.body hI.inst).substLevels (ls'.getFin hl')) as'.toSubst
+          ((T'.body hI.inst).substLevels hI'.levelSubst) as'.toSubst
           (S X T' (.inst T'.name qs ls' ps as')))
       (hr : ∀ X : RunBlockFamily, X.Respects E → ∀ T' ∈ decl.codataTypes, ∀ A, E T'.name A A →
         ∀ H o a, S X T' A H o a ↔ S (X.restrict E) T' A H o a)
@@ -512,24 +512,24 @@ inductive RunNestRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
       (S : RunBlockFamily → Constructor decl.sorts decl.grades decl.levels decl.scope →
         Term 0 [] → RunFieldsRel)
       (hS : ∀ X : RunBlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
-        ∀ (ls' : List (Level 0)) (hl' : ls'.length = decl.levels)
+        ∀ (ls' : List (Level 0)) (hI' : decl.AsMany qs ls' ps)
           (as' : InstanceArgs 0 [] decl.scope),
         E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
         RunTelRel sig ι P n below
           ((c.fields hI.inst).nestInAt (Nest.marks decl.names (X.leaf sig ι))
             (Nesting.ofArgs νs))
-          (c.fieldsAt hI.inst (ls'.getFin hl') as') (S X c (.inst T'.name qs ls' ps as')))
+          (c.fieldsAt hI.inst hI'.levelSubst as') (S X c (.inst T'.name qs ls' ps as')))
       (hr : ∀ X : RunBlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
         ∀ A', E T'.name A' A' → ∀ H ts as, S X c A' H ts as ↔ S (X.restrict E) c A' H ts as)
       (hb : ∀ X : RunBlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
         ∀ A₁ A₂, E T'.name A₁ A₂ → ∀ H ts as, S X c A₁ H ts as ↔ S X c A₂ H ts as)
       (hm : Family.Mono E (DataType.runBlockStep sig hI.inst decl.dataTypes S))
       (hq : ∀ X : RunBlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
-        ∀ (ls' : List (Level 0)) (hl' : ls'.length = decl.levels)
+        ∀ (ls' : List (Level 0)) (hI' : decl.AsMany qs ls' ps)
           (as' : InstanceArgs 0 [] decl.scope),
         E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
         ∀ H ts bs, S X c (.inst T'.name qs ls' ps as') H ts bs →
-          (c.fieldsAt hI.inst (ls'.getFin hl') as').UsedTypes sig ι ts) :
+          (c.fieldsAt hI.inst hI'.levelSubst as').UsedTypes sig ι ts) :
       RunNestRel sig ι P n below (.inst νs) A
         ((DataType.runBlockRel sig hI.inst decl.dataTypes E S D A).computed sig ι)
   /-- An instance of a data type of the signature that the constraint of its block admits, in a

@@ -658,8 +658,8 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
           (CodataType.blockRel decl.codataTypes (decl.instanceRel sig ι I ρ)
             (fun X => decl.desRelAt sig ι hI (X.leaf sig ι)) T'.name
             (.inst T'.name qs ls ps a₁)) := fun T' hT' _ has₁ =>
-      levelRel_univ_iff.2 (hv.codataUnivRel_at hd hdecl hI hadm hs hT' hI.levels
-        (Level.ListEquiv.refl _) (hAI _ has₁))
+      levelRel_univ_iff.2 (hv.codataUnivRel_at hd hdecl hI hadm hs hT' (Level.ListEquiv.refl _)
+        (hAI _ has₁))
     have block_not_prop : ∀ T' ∈ decl.codataTypes, ∀ {a₁ : InstanceArgs 0 [] decl.scope},
         EqSubst sig ι ((decl.params I).substLevels L) a₁.toSubst a₁.toSubst →
         ¬ ComputesToProp sig ι (.inst T'.name qs ls ps a₁) :=
@@ -747,7 +747,7 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
       have hDs := hv.destructorsAtClosedLevels hI hadm has₁ T' hT'
       have hDS := DesRel.atLevels_of_substLevels hd (fun _ => Nest.map_rel₃
         (fun D' _ _ hB => BlockFamily.leaf_levelEquiv _ D' hB) _)
-        (hS _ hXr T' hT' ls hI.levels a₁ (hAI T'.name has₁))
+        (hS _ hXr T' hT' ls hI a₁ (hAI T'.name has₁))
       have obs_related : decl.desRelAt sig ι hI (BlockFamily.leaf sig ι fun D b a =>
           Family.gfp (decl.instanceRel sig ι I ρ) (CodataType.blockStep decl.codataTypes
             fun X => decl.desRelAt sig ι hI (X.leaf sig ι)) D b a ∨ Z D b a) T'
