@@ -275,15 +275,9 @@ theorem RunNestRel.of_plain {sig : Signature} {ι : Interpretation} {P : Program
     subst hA
     cases hτ with
     | inst hνs =>
-      cases h' with
-      | data h' _ _ hA' | dataProp h' _ _ hA' => exact (hd.inst_data_codata h' h hA'.symm).elim
-      | codataProp h' _ _ hA' _ hκ' =>
-        obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hA'
-        exact nomatch hκ.symm.trans hκ'
-      | codata h' _ _ hA' _ _ _ _ _ hS' =>
-        obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hA'
-        exact fun H _ a ⟨v, ht, hx⟩ => ⟨v, ht, runCorecRel_mono (fun o a =>
-          RunNestDesRel.of_plain_drop hd ihm ih hS (Nesting.ofArgs_drop₃ hνs) _ hS' H o a) hx⟩
+      refine RunNestRel.codata_inv hd h hqp hl hκ h' fun _ _ _ _ hS' => ?_
+      exact fun H _ a ⟨v, ht, hx⟩ => ⟨v, ht, runCorecRel_mono (fun o a =>
+        RunNestDesRel.of_plain_drop hd ihm ih hS (Nesting.ofArgs_drop₃ hνs) _ hS' H o a) hx⟩
     | plain hτ =>
       cases hτ with
       | inst hνs =>
@@ -320,20 +314,14 @@ theorem RunNestRel.of_plain {sig : Signature} {ι : Interpretation} {P : Program
       ⟨v, hv, hXY D A' _ hx'⟩
     cases hτ with
     | inst hνs =>
-      cases h' with
-      | codata h' _ _ hA' | codataProp h' _ _ hA' => exact (hd.inst_data_codata h h' hA').elim
-      | dataProp h' _ _ hA' _ hκ' =>
-        obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.dataInst_unique h h' hA'
-        exact nomatch hκ.symm.trans hκ'
-      | data h' _ _ hA' _ _ _ E' hE' _ S' hS' _ hb' _ =>
-        obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hA'
-        exact fun H _ a ⟨v, ht, hx⟩ => ⟨v, ht, DataType.runBlockRel_mono_of hE'.isPer hE.isPer hb'
-          hm (fun X Y hX hY hXY T hT c hc A hA₁ hA₂ H ts as => by
-            obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hA₂
-            exact RunTelRel.of_plain hd ihm ih (hS Y hY T hT c hc ls' hl' as' hA₂)
-              (Telescope.nestInAt_drop₃ (Nest.marks_rel₃ _ (hleaf X Y hXY))
-                (Nesting.ofArgs_drop₃ hνs) _) _
-              (hS' X hX T hT c hc ls' hl' as' hA₁) H ts as) hA₀ hx⟩
+      refine RunNestRel.data_inv hd h hqp hl hκ h' fun _ _ E' hE' _ S' hS' _ hb' _ _ => ?_
+      exact fun H _ a ⟨v, ht, hx⟩ => ⟨v, ht, DataType.runBlockRel_mono_of hE'.isPer hE.isPer hb'
+        hm (fun X Y hX hY hXY T hT c hc A hA₁ hA₂ H ts as => by
+          obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hA₂
+          exact RunTelRel.of_plain hd ihm ih (hS Y hY T hT c hc ls' hl' as' hA₂)
+            (Telescope.nestInAt_drop₃ (Nest.marks_rel₃ _ (hleaf X Y hXY))
+              (Nesting.ofArgs_drop₃ hνs) _) _
+            (hS' X hX T hT c hc ls' hl' as' hA₁) H ts as) hA₀ hx⟩
     | plain hτ =>
       cases hτ with
       | inst hνs =>
@@ -369,16 +357,14 @@ theorem RunTelRel.of_plain {sig : Signature} {ι : Interpretation} {P : Program}
         ∀ H ts as, S' H ts as → S H ts as
   | .nil, _, _, h' => by cases h'; exact fun _ _ _ h => h
   | .cons hA hF hR _ hG hrs, hRs, _, h' => by
-    cases h' with
-    | cons hA' hF' hR' _ hG' _ =>
-      cases Computesι.det hd hA hA'
-      have hFF := FieldRel.unique hd ihm hF _ _ hF'
-      have hRR := RunFieldRel.congr hd ihm ih hR _ hR'
-      exact fun H => RunFieldsRel.cons_mono
-        (fun t a ⟨htt, hr⟩ => ⟨(hFF t t).2 htt, fun hp => (hRR H t a).2 (hr hp)⟩)
-        (fun t a ⟨htt, _⟩ ts as => RunTelRel.of_plain hd ihm ih (hG t ((hFF t t).2 htt))
-          (fun i => hRs (i + 1)) _ (hG' t htt) H ts as)
-    | nested hrs' => exact absurd ((hRs 0).eq_plain hrs).1 hrs'
+    refine RunTelRel.cons_inv h' ((hRs 0).eq_plain hrs).1 fun _ _ _ hA' hF' hR' _ hG' => ?_
+    cases Computesι.det hd hA hA'
+    have hFF := FieldRel.unique hd ihm hF _ _ hF'
+    have hRR := RunFieldRel.congr hd ihm ih hR _ hR'
+    exact fun H => RunFieldsRel.cons_mono
+      (fun t a ⟨htt, hr⟩ => ⟨(hFF t t).2 htt, fun hp => (hRR H t a).2 (hr hp)⟩)
+      (fun t a ⟨htt, _⟩ ts as => RunTelRel.of_plain hd ihm ih (hG t ((hFF t t).2 htt))
+        (fun i => hRs (i + 1)) _ (hG' t htt) H ts as)
   | .nested _ hR _ hG _, hRs, _, h' => by
     cases h' with
     | cons hA' _ hR' _ hG' hrs' =>
@@ -409,23 +395,22 @@ theorem RunNestDesRel.of_plain_drop {sig : Signature} {ι : Interpretation} {P :
   | .cons (ps := ps) (B := B) (ψ := ψ) (ς := ς) (SΘ := SΘ) (i := i) hi hν hΘ hRΘ F R hF hR _ hG _
       _, hτ, _, h' => by
     have hB := Term.nest_drop₃ (fun _ => .inl ⟨rfl, rfl, rfl⟩) (Nesting.liftN_drop₃ ps.length hτ) B
-    cases h' with
-    | cons hi' _ hΘ' hRΘ' F' R' hF' hR' _ hG' _ =>
-      obtain rfl := Option.some.inj (hi.symm.trans hi')
-      have hSS := TelRel.unique hd ihm hΘ _ _ hΘ'
-      have hEE := AbstractionRel.unique_of_nestRel hd ihm hΘ hF hΘ' hF'
-      have hRΘΘ := RunTelRel.congr hd ihm ih hRΘ _ _ hRΘ' fun _ => .plain
-      have hAA := fun f H a => RunAbstractionRel.congr (P := P) (ps := ps) (i := i) (ψ := ψ)
-        (ς := ς) (f := f) (H := H) (a := a) (F := R) (F' := R') hRΘΘ fun H ts bs hts =>
-          have hts' :=
-            RunTelRel.fieldsRel hd ihm hRΘ (fun _ => rfl) _ _ hΘ (fun _ => rfl) H _ bs hts
-          RunNestRel.congr hd ihm ih (hR ts hts') _ _ (hR' ts ((hSS _ _).1 hts')) .plain
-      exact fun H o a ⟨h₁, h₂, h₃⟩ =>
-        have h₁' := (hEE _ _).2 h₁
-        ⟨h₁', fun hp => (hAA _ H a).2 (h₂ hp),
-          RunNestDesRel.of_plain_drop hd ihm ih (hG _ h₁') (Nesting.lift_drop₃ hτ) _ (hG' _ h₁)
-            H o a h₃⟩
-    | nested _ hν' => exact absurd (hB.eq_plain hν).1 hν'
+    refine RunNestDesRel.cons_inv h' (hB.eq_plain hν).1
+      fun _ hi' _ hΘ' _ hRΘ' F' R' hF' hR' _ hG' _ _ => ?_
+    obtain rfl := Option.some.inj (hi.symm.trans hi')
+    have hSS := TelRel.unique hd ihm hΘ _ _ hΘ'
+    have hEE := AbstractionRel.unique_of_nestRel hd ihm hΘ hF hΘ' hF'
+    have hRΘΘ := RunTelRel.congr hd ihm ih hRΘ _ _ hRΘ' fun _ => .plain
+    have hAA := fun f H a => RunAbstractionRel.congr (P := P) (ps := ps) (i := i) (ψ := ψ)
+      (ς := ς) (f := f) (H := H) (a := a) (F := R) (F' := R') hRΘΘ fun H ts bs hts =>
+        have hts' :=
+          RunTelRel.fieldsRel hd ihm hRΘ (fun _ => rfl) _ _ hΘ (fun _ => rfl) H _ bs hts
+        RunNestRel.congr hd ihm ih (hR ts hts') _ _ (hR' ts ((hSS _ _).1 hts')) .plain
+    exact fun H o a ⟨h₁, h₂, h₃⟩ =>
+      have h₁' := (hEE _ _).2 h₁
+      ⟨h₁', fun hp => (hAA _ H a).2 (h₂ hp),
+        RunNestDesRel.of_plain_drop hd ihm ih (hG _ h₁') (Nesting.lift_drop₃ hτ) _ (hG' _ h₁)
+          H o a h₃⟩
   | .nested (ps := ps) (B := B) hi _ hΘ hRΘ R hR _ hG _, hτ, _, h' => by
     have hB := Term.nest_drop₃ (fun _ => .inl ⟨rfl, rfl, rfl⟩) (Nesting.liftN_drop₃ ps.length hτ) B
     cases h' with
@@ -471,43 +456,37 @@ theorem RunNestDesRel.of_plain {sig : Signature} {ι : Interpretation} {P : Prog
   | .nil, _, _, h' => by cases h'; exact fun _ _ _ _ => trivial
   | .cons (ps := ps) (ψ := ψ) (ς := ς) (SΘ := SΘ) (i := i) hi _ hΘ hRΘ F R hF hR _ hG _ _, hν,
       _, h' => by
-    cases h' with
-    | cons hi' hΘ' hRΘ' F' R' hB' hF' hR' _ hG' _ =>
-      obtain rfl := Option.some.inj (hi.symm.trans hi')
-      have hEE := AbstractionRel.unique_of_nestRel hd ihm hΘ hF hΘ' fun ts hts =>
+    refine RunDesRel.cons_inv h' rfl fun _ hi' _ hΘ' _ hRΘ' F' R' hB' hF' hR' _ hG' _ _ => ?_
+    obtain rfl := Option.some.inj (hi.symm.trans hi')
+    have hEE := AbstractionRel.unique_of_nestRel hd ihm hΘ hF hΘ' fun ts hts =>
+      have ⟨_, hv⟩ := hB' ts hts
+      .plain hv (hF' ts hts _ hv)
+    have hAA := RunAbstractionRel.unique_of_runNestRel (i := i) (ψ := ψ) (ς := ς) hd ihm ih
+      hΘ hRΘ hR hΘ' hRΘ' fun ts hts =>
         have ⟨_, hv⟩ := hB' ts hts
-        .plain hv (hF' ts hts _ hv)
-      have hAA := RunAbstractionRel.unique_of_runNestRel (i := i) (ψ := ψ) (ς := ς) hd ihm ih
-        hΘ hRΘ hR hΘ' hRΘ' fun ts hts =>
-          have ⟨_, hv⟩ := hB' ts hts
-          .plain hv (hR' ts hts _ hv)
-      exact fun H o a ⟨h₁, h₂, h₃⟩ =>
-        have h₁' := (hEE _ _).2 h₁
-        ⟨h₁', fun hp => (hAA _ H a).2 (h₂ hp),
-          RunNestDesRel.of_plain hd ihm ih (hG _ h₁') (Nesting.lift_rel₃ hν) _ (hG' _ h₁)
-            H o a h₃⟩
-    | recursive _ hrs' => cases hrs'
-    | nested _ hrs' => exact nomatch hrs'
+        .plain hv (hR' ts hts _ hv)
+    exact fun H o a ⟨h₁, h₂, h₃⟩ =>
+      have h₁' := (hEE _ _).2 h₁
+      ⟨h₁', fun hp => (hAA _ H a).2 (h₂ hp),
+        RunNestDesRel.of_plain hd ihm ih (hG _ h₁') (Nesting.lift_rel₃ hν) _ (hG' _ h₁)
+          H o a h₃⟩
   | .nested (ps := ps) (B := B) (SΘ := SΘ) hi _ hΘ hRΘ R hR _ hG _, hν, _, h' => by
-    cases h' with
-    | cons hi' hΘ' hRΘ' F' R' hB' hF' hR' _ hG' _ =>
-      obtain rfl := Option.some.inj (hi.symm.trans hi')
-      have hSS := TelRel.unique hd ihm hΘ _ _ hΘ'
-      have hRΘΘ := RunTelRel.congr hd ihm ih hRΘ _ _ hRΘ' fun _ => .plain
-      exact fun H o a ⟨h₁, h₂, h₃⟩ =>
-        ⟨fun hp H₁ hH₁ ts bs hts ϖ =>
-          have hts' := RunTelRel.fieldsRel hd ihm hRΘ (fun _ => rfl) _ _ hΘ (fun _ => rfl) H₁ _ bs
-            hts
-          have hts'' := (hSS _ _).1 hts'
-          have ⟨_, hv⟩ := hB' ts hts''
-          have ⟨w, H₂, Rc, he, hw⟩ := h₂ hp H₁ hH₁ ts bs ((hRΘΘ _ _ _).1 hts) ϖ
-          ⟨w, H₂, Rc, he, RunNestRel.of_plain hd ihm ih (hR ts hts')
-            (.plain (Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hν) B)) _
-            (.plain hv (hR' ts hts'' _ hv)) H₂ _ w hw⟩,
-          RunNestDesRel.of_plain hd ihm ih (hG _) (Nesting.lift_rel₃ hν) _ (hG' _ h₁)
-            H o a h₃⟩
-    | recursive _ hrs' => cases hrs'
-    | nested _ hrs' => exact nomatch hrs'
+    refine RunDesRel.cons_inv h' rfl fun _ hi' _ hΘ' _ hRΘ' F' R' hB' hF' hR' _ hG' _ _ => ?_
+    obtain rfl := Option.some.inj (hi.symm.trans hi')
+    have hSS := TelRel.unique hd ihm hΘ _ _ hΘ'
+    have hRΘΘ := RunTelRel.congr hd ihm ih hRΘ _ _ hRΘ' fun _ => .plain
+    exact fun H o a ⟨h₁, h₂, h₃⟩ =>
+      ⟨fun hp H₁ hH₁ ts bs hts ϖ =>
+        have hts' := RunTelRel.fieldsRel hd ihm hRΘ (fun _ => rfl) _ _ hΘ (fun _ => rfl) H₁ _ bs
+          hts
+        have hts'' := (hSS _ _).1 hts'
+        have ⟨_, hv⟩ := hB' ts hts''
+        have ⟨w, H₂, Rc, he, hw⟩ := h₂ hp H₁ hH₁ ts bs ((hRΘΘ _ _ _).1 hts) ϖ
+        ⟨w, H₂, Rc, he, RunNestRel.of_plain hd ihm ih (hR ts hts')
+          (.plain (Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hν) B)) _
+          (.plain hv (hR' ts hts'' _ hv)) H₂ _ w hw⟩,
+        RunNestDesRel.of_plain hd ihm ih (hG _) (Nesting.lift_rel₃ hν) _ (hG' _ h₁)
+          H o a h₃⟩
 termination_by structural h _ _ _ => h
 
 end
@@ -553,30 +532,17 @@ theorem RunNestRel.to_plain {sig : Signature} {ι : Interpretation} {P : Program
     subst hA
     cases hτ with
     | inst hνs =>
-      cases h' with
-      | data h' _ _ hA' | dataProp h' _ _ hA' => exact (hd.inst_data_codata h' h hA'.symm).elim
-      | codataProp h' _ _ hA' _ hκ' =>
-        obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hA'
-        exact nomatch hκ.symm.trans hκ'
-      | codata h' _ _ hA' _ _ _ _ _ hS' =>
-        obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hA'
-        cases hE with
-        | data h'' _ _ hA'' | dataProp h'' _ _ hA'' =>
-          exact (hd.inst_data_codata h'' h hA''.symm).elim
-        | codataProp h'' _ _ hA'' _ hκ'' =>
-          obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h'' hA''
-          exact nomatch hκ.symm.trans hκ''
-        | codata h'' _ _ hA'' _ _ _ _ _ _ hSE =>
-          obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h'' hA''
-          exact fun H t a ⟨v, w, hv, hw, hxe⟩ ⟨v', hv', hx⟩ => by
-            cases Computesι.det hd hv hw
-            cases Computesι.det hd hv hv'
-            obtain ⟨o, ho, hs⟩ := hx
-            obtain ⟨o₁, o₂, ho₁, ho₂, hse⟩ := hxe
-            cases ho.unique ho₁
-            cases ho.unique ho₂
-            exact ⟨v, hv, o, ho, RunNestDesRel.to_plain_drop hd ihm ih hS
-              (Nesting.ofArgs_drop₃ hνs) _ hS' _ _ hSE H o a hse hs⟩
+      refine RunNestRel.codata_inv hd h hqp hl hκ h' fun _ _ _ _ hS' => ?_
+      refine NestRel.codata_inv hd h hqp hl hκ hE fun _ _ _ _ _ hSE => ?_
+      exact fun H t a ⟨v, w, hv, hw, hxe⟩ ⟨v', hv', hx⟩ => by
+        cases Computesι.det hd hv hw
+        cases Computesι.det hd hv hv'
+        obtain ⟨o, ho, hs⟩ := hx
+        obtain ⟨o₁, o₂, ho₁, ho₂, hse⟩ := hxe
+        cases ho.unique ho₁
+        cases ho.unique ho₂
+        exact ⟨v, hv, o, ho, RunNestDesRel.to_plain_drop hd ihm ih hS
+          (Nesting.ofArgs_drop₃ hνs) _ hS' _ _ hSE H o a hse hs⟩
     | plain hτ =>
       cases hτ with
       | inst hνs =>
@@ -628,17 +594,13 @@ theorem RunNestRel.to_plain {sig : Signature} {ι : Interpretation} {P : Program
                   (Nesting.ofArgs_rel₃ hνs) _ ((hS''.atClosedValues hd).levelLe hm) _ _
                     ((hSE''.atClosedValues hd).levelLe hm') H o a hse
                   hs⟩⟩
-  | .codataProp (D := D) (qs := qs) (ls := ls) (ps := ps) (as := as) h hqp _ hA _ hκ _ _, hτ, _,
+  | .codataProp (D := D) (qs := qs) (ls := ls) (ps := ps) (as := as) h hqp hl hA _ hκ _ _, hτ, _,
       h', _, _, _ => by
     subst hA
     cases hτ with
     | inst hνs =>
-      cases h' with
-      | data h' _ _ hA' | dataProp h' _ _ hA' => exact (hd.inst_data_codata h' h hA'.symm).elim
-      | codata h' _ _ hA' _ hκ' =>
-        obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hA'
-        exact nomatch hκ.symm.trans hκ'
-      | codataProp => exact fun _ _ _ _ _ => trivial
+      refine RunNestRel.codataProp_inv hd h hqp hl hκ h' fun _ _ _ => ?_
+      exact fun _ _ _ _ _ => trivial
     | plain hτ =>
       cases h' with
       | plain hA' hR' =>
@@ -660,33 +622,20 @@ theorem RunNestRel.to_plain {sig : Signature} {ι : Interpretation} {P : Program
         exact ⟨v, hv, hXYZ D A' H v a hx' hy⟩
     cases hτ with
     | inst hνs =>
-      cases h' with
-      | codata h' _ _ hA' | codataProp h' _ _ hA' => exact (hd.inst_data_codata h h' hA').elim
-      | dataProp h' _ _ hA' _ hκ' =>
-        obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.dataInst_unique h h' hA'
-        exact nomatch hκ.symm.trans hκ'
-      | data h' _ _ hA' _ _ _ E' hE' hA₀' S' hS' _ _ hm' =>
-        obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hA'
-        cases hEq with
-        | codata h'' _ _ hA'' | codataProp h'' _ _ hA'' =>
-          exact (hd.inst_data_codata h h'' hA'').elim
-        | dataProp h'' _ _ hA'' _ hκ'' =>
-          obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.dataInst_unique h h'' hA''
-          exact nomatch hκ.symm.trans hκ''
-        | data h'' _ _ hA'' _ _ _ _ Ee hEe _ Se hSe _ hbe hme =>
-          obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h'' hA''
-          exact fun H t a ⟨v, w, hv, hw, hxe⟩ ⟨v', hv', hx⟩ => by
-            cases Computesι.det hd hv hw
-            cases Computesι.det hd hv hv'
-            exact ⟨v, hv, DataType.runBlockRel_meet_of hE.isPer hEe.isPer hE'.isPer hb hme
-              (DataType.BlockBisim.step hbe) hm' hnd hcn
-              (fun X Y Z hX hY hZ hXYZ T hT c hc A hA₁ hA₂ hA₃ H ts as hs he => by
-                obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hA₁
-                exact RunTelRel.to_plain hd ihm ih (hS X hX T hT c hc ls' hl' as' hA₁)
-                  (Telescope.nestInAt_drop₃ (Nest.marks_rel₃ _ (hleaf X Y Z hXYZ))
-                    (Nesting.ofArgs_drop₃ hνs) _) _
-                  (hS' Z hZ T hT c hc ls' hl' as' hA₃) _ _ (hSe Y hY T hT c hc ls' hl' as' hA₂)
-                  H ts as he hs) hA₀' hx hxe⟩
+      refine RunNestRel.data_inv hd h hqp hl hκ h' fun _ _ E' hE' hA₀' S' hS' _ _ hm' _ => ?_
+      refine NestRel.data_inv hd h hqp hl hκ hEq fun _ _ _ Ee hEe _ Se hSe _ hbe hme => ?_
+      exact fun H t a ⟨v, w, hv, hw, hxe⟩ ⟨v', hv', hx⟩ => by
+        cases Computesι.det hd hv hw
+        cases Computesι.det hd hv hv'
+        exact ⟨v, hv, DataType.runBlockRel_meet_of hE.isPer hEe.isPer hE'.isPer hb hme
+          (DataType.BlockBisim.step hbe) hm' hnd hcn
+          (fun X Y Z hX hY hZ hXYZ T hT c hc A hA₁ hA₂ hA₃ H ts as hs he => by
+            obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hA₁
+            exact RunTelRel.to_plain hd ihm ih (hS X hX T hT c hc ls' hl' as' hA₁)
+              (Telescope.nestInAt_drop₃ (Nest.marks_rel₃ _ (hleaf X Y Z hXYZ))
+                (Nesting.ofArgs_drop₃ hνs) _) _
+              (hS' Z hZ T hT c hc ls' hl' as' hA₃) _ _ (hSe Y hY T hT c hc ls' hl' as' hA₂)
+              H ts as he hs) hA₀' hx hxe⟩
     | plain hτ =>
       cases hτ with
       | inst hνs =>
@@ -719,17 +668,13 @@ theorem RunNestRel.to_plain {sig : Signature} {ι : Interpretation} {P : Program
                       ((hS' Z hZ T hT c hc ls' hl' as' hA₃).levelLe hm) _ _
                       ((hSe Y hY T hT c hc ls' hl' as' hA₂).levelLe hm') H ts as he hs)
                   hv₀ hx hxe⟩
-  | .dataProp (D := D) (qs := qs) (ls := ls) (ps := ps) (as := as) h hqp _ hA _ hκ _, hτ, _, h', _,
+  | .dataProp (D := D) (qs := qs) (ls := ls) (ps := ps) (as := as) h hqp hl hA _ hκ _, hτ, _, h', _,
       _, _ => by
     subst hA
     cases hτ with
     | inst hνs =>
-      cases h' with
-      | codata h' _ _ hA' | codataProp h' _ _ hA' => exact (hd.inst_data_codata h h' hA').elim
-      | data h' _ _ hA' _ hκ' =>
-        obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.dataInst_unique h h' hA'
-        exact nomatch hκ.symm.trans hκ'
-      | dataProp => exact fun _ _ _ _ _ => trivial
+      refine RunNestRel.dataProp_inv hd h hqp hl hκ h' fun _ _ => ?_
+      exact fun _ _ _ _ _ => trivial
     | plain hτ =>
       cases h' with
       | plain hA' hR' =>
@@ -755,43 +700,35 @@ theorem RunTelRel.to_plain {sig : Signature} {ι : Interpretation} {P : Program}
     cases hE
     exact fun _ _ _ _ h => h
   | .cons hA hF hR _ hG hrs, hRs, _, h', _, _, hE => by
-    cases h' with
-    | cons hA' hF' hR' _ hG' _ =>
-      cases hE with
-      | cons hAE _ _ hGE _ _ =>
-        cases Computesι.det hd hA hA'
-        cases Computesι.det hd hA hAE
-        have hFF := FieldRel.unique hd ihm hF _ _ hF'
-        have hRR := RunFieldRel.congr hd ihm ih hR _ hR'
-        exact fun H => RunFieldsRel.cons_meet
-          (fun t a _ ⟨htt, hr⟩ => ⟨(hFF t t).1 htt, fun hp => (hRR H t a).1 (hr hp)⟩)
-          (fun t a e ⟨htt, _⟩ ts as => RunTelRel.to_plain hd ihm ih (hG t htt)
-            (fun i => hRs (i + 1)) _ (hG' t ((hFF t t).1 htt)) _ _ (hGE t e) H ts as)
-      | nested hrsE => exact absurd ((hRs 0).eq_plain hrs).2 hrsE
-    | nested hrs' => exact absurd ((hRs 0).eq_plain hrs).1 hrs'
+    refine RunTelRel.cons_inv h' ((hRs 0).eq_plain hrs).1 fun _ _ _ hA' hF' hR' _ hG' => ?_
+    refine TelRel.cons_inv hE ((hRs 0).eq_plain hrs).2 fun _ _ hAE _ _ hGE _ => ?_
+    cases Computesι.det hd hA hA'
+    cases Computesι.det hd hA hAE
+    have hFF := FieldRel.unique hd ihm hF _ _ hF'
+    have hRR := RunFieldRel.congr hd ihm ih hR _ hR'
+    exact fun H => RunFieldsRel.cons_meet
+      (fun t a _ ⟨htt, hr⟩ => ⟨(hFF t t).1 htt, fun hp => (hRR H t a).1 (hr hp)⟩)
+      (fun t a e ⟨htt, _⟩ ts as => RunTelRel.to_plain hd ihm ih (hG t htt)
+        (fun i => hRs (i + 1)) _ (hG' t ((hFF t t).1 htt)) _ _ (hGE t e) H ts as)
   | .nested _ hR _ hG _, hRs, _, h', _, _, hE => by
     cases h' with
     | cons hA' hF' hR' _ hG' hrs' =>
-      cases hE with
-      | cons hAE hFE _ hGE _ _ =>
-        cases Computesι.det hd hA' hAE
-        have hFF := FieldRel.unique hd ihm hFE _ _ hF'
-        exact fun H => RunFieldsRel.cons_meet
-          (fun t a e hq => ⟨(hFF t t).1 e, fun hp => RunNestRel.to_plain hd ihm ih hR
-            ((hRs 0).plain_of_plain hrs') _ (.plain hA' hR') _ _ (.plain hA' hFE) H t a e
-            (hq hp)⟩)
-          (fun t _ e _ ts as => RunTelRel.to_plain hd ihm ih (hG t) (fun i => hRs (i + 1)) _
-            (hG' t ((hFF t t).1 e)) _ _ (hGE t e) H ts as)
-      | nested hrsE => exact absurd ((hRs 0).plain_iff.1 hrs') hrsE
+      refine TelRel.cons_inv hE ((hRs 0).plain_iff.1 hrs') fun _ _ hAE hFE _ hGE _ => ?_
+      cases Computesι.det hd hA' hAE
+      have hFF := FieldRel.unique hd ihm hFE _ _ hF'
+      exact fun H => RunFieldsRel.cons_meet
+        (fun t a e hq => ⟨(hFF t t).1 e, fun hp => RunNestRel.to_plain hd ihm ih hR
+          ((hRs 0).plain_of_plain hrs') _ (.plain hA' hR') _ _ (.plain hA' hFE) H t a e
+          (hq hp)⟩)
+        (fun t _ e _ ts as => RunTelRel.to_plain hd ihm ih (hG t) (fun i => hRs (i + 1)) _
+          (hG' t ((hFF t t).1 e)) _ _ (hGE t e) H ts as)
     | nested hrs' hR' _ hG' =>
-      cases hE with
-      | cons _ _ _ _ _ hrsE => exact absurd ((hRs 0).plain_iff.2 hrsE) hrs'
-      | nested _ hFE _ hGE =>
-        exact fun H => RunFieldsRel.cons_meet
-          (fun t a e hq hp => RunNestRel.to_plain hd ihm ih hR (hRs 0) _ hR' _ _ hFE H t a e
-            (hq hp))
-          (fun t _ _ _ ts as => RunTelRel.to_plain hd ihm ih (hG t) (fun i => hRs (i + 1)) _
-            (hG' t) _ _ (hGE t) H ts as)
+      refine TelRel.nested_inv hE (mt (hRs 0).plain_iff.2 hrs') fun _ hFE _ hGE => ?_
+      exact fun H => RunFieldsRel.cons_meet
+        (fun t a e hq hp => RunNestRel.to_plain hd ihm ih hR (hRs 0) _ hR' _ _ hFE H t a e
+          (hq hp))
+        (fun t _ _ _ ts as => RunTelRel.to_plain hd ihm ih (hG t) (fun i => hRs (i + 1)) _
+          (hG' t) _ _ (hGE t) H ts as)
 termination_by structural h _ _ _ _ _ _ => h
 
 theorem RunNestDesRel.to_plain_drop {sig : Signature} {ι : Interpretation} {P : Program}
@@ -812,70 +749,64 @@ theorem RunNestDesRel.to_plain_drop {sig : Signature} {ι : Interpretation} {P :
   | .cons (ps := ps) (B := B) (ψ := ψ) (ς := ς) (SΘ := SΘ) (i := i) hi hν hΘ hRΘ F R hF hR _ hG _
       _, hτ, _, h', _, _, hE => by
     have hB := Term.nest_drop₃ (fun _ => .inl ⟨rfl, rfl, rfl⟩) (Nesting.liftN_drop₃ ps.length hτ) B
-    cases h' with
-    | cons hi' _ hΘ' hRΘ' F' R' hF' hR' _ hG' _ =>
-      cases hE with
-      | cons _ hΘE _ hFE _ _ _ hGE _ _ =>
-        obtain rfl := Option.some.inj (hi.symm.trans hi')
-        have hSS := TelRel.unique hd ihm hΘ _ _ hΘ'
-        have hEE := AbstractionRel.unique_of_nestRel hd ihm hΘ hF hΘ' hF'
-        have hEEE := AbstractionRel.unique_of_nestRel hd ihm hΘ hF hΘE hFE
-        have hRΘΘ := RunTelRel.congr hd ihm ih hRΘ _ _ hRΘ' fun _ => .plain
-        have hAA := fun f H a => RunAbstractionRel.congr (P := P) (ps := ps) (i := i) (ψ := ψ)
-          (ς := ς) (f := f) (H := H) (a := a) (F := R) (F' := R') hRΘΘ fun H ts bs hts =>
-            have hts' :=
-              RunTelRel.fieldsRel hd ihm hRΘ (fun _ => rfl) _ _ hΘ (fun _ => rfl) H _ bs hts
-            RunNestRel.congr hd ihm ih (hR ts hts') _ _ (hR' ts ((hSS _ _).1 hts')) .plain
-        exact fun H o a ⟨_, e₂⟩ ⟨h₁, h₂, h₃⟩ =>
-          ⟨(hEE _ _).1 h₁, fun hp => (hAA _ H a).1 (h₂ hp),
-            RunNestDesRel.to_plain_drop hd ihm ih (hG _ h₁) (Nesting.lift_drop₃ hτ) _
-              (hG' _ ((hEE _ _).1 h₁)) _ _ (hGE _ ((hEEE _ _).1 h₁)) H o a e₂ h₃⟩
-      | nested hνE => exact absurd (hB.eq_plain hν).2 hνE
-    | nested _ hν' => exact absurd (hB.eq_plain hν).1 hν'
+    refine RunNestDesRel.cons_inv h' (hB.eq_plain hν).1
+      fun _ hi' _ hΘ' _ hRΘ' F' R' hF' hR' _ hG' _ _ => ?_
+    refine NestDesRel.cons_inv hE (hB.eq_plain hν).2 fun _ hΘE _ hFE _ _ _ hGE _ _ => ?_
+    obtain rfl := Option.some.inj (hi.symm.trans hi')
+    have hSS := TelRel.unique hd ihm hΘ _ _ hΘ'
+    have hEE := AbstractionRel.unique_of_nestRel hd ihm hΘ hF hΘ' hF'
+    have hEEE := AbstractionRel.unique_of_nestRel hd ihm hΘ hF hΘE hFE
+    have hRΘΘ := RunTelRel.congr hd ihm ih hRΘ _ _ hRΘ' fun _ => .plain
+    have hAA := fun f H a => RunAbstractionRel.congr (P := P) (ps := ps) (i := i) (ψ := ψ)
+      (ς := ς) (f := f) (H := H) (a := a) (F := R) (F' := R') hRΘΘ fun H ts bs hts =>
+        have hts' :=
+          RunTelRel.fieldsRel hd ihm hRΘ (fun _ => rfl) _ _ hΘ (fun _ => rfl) H _ bs hts
+        RunNestRel.congr hd ihm ih (hR ts hts') _ _ (hR' ts ((hSS _ _).1 hts')) .plain
+    exact fun H o a ⟨_, e₂⟩ ⟨h₁, h₂, h₃⟩ =>
+      ⟨(hEE _ _).1 h₁, fun hp => (hAA _ H a).1 (h₂ hp),
+        RunNestDesRel.to_plain_drop hd ihm ih (hG _ h₁) (Nesting.lift_drop₃ hτ) _
+          (hG' _ ((hEE _ _).1 h₁)) _ _ (hGE _ ((hEEE _ _).1 h₁)) H o a e₂ h₃⟩
   | .nested (ps := ps) (B := B) hi _ hΘ hRΘ R hR _ hG _, hτ, _, h', _, _, hE => by
     have hB := Term.nest_drop₃ (fun _ => .inl ⟨rfl, rfl, rfl⟩) (Nesting.liftN_drop₃ ps.length hτ) B
     cases h' with
     | cons hi' hν' hΘ' hRΘ' F' R' hF' hR' _ hG' _ =>
-      cases hE with
-      | cons _ hΘE _ hFE _ _ _ hGE _ _ =>
-        obtain rfl := Option.some.inj (hi.symm.trans hi')
-        have hSS := TelRel.unique hd ihm hΘ _ _ hΘ'
-        have hSE := TelRel.unique hd ihm hΘ _ _ hΘE
-        have hEE := AbstractionRel.unique_of_nestRel hd ihm hΘE hFE hΘ' hF'
-        have hRΘΘ := RunTelRel.congr hd ihm ih hRΘ _ _ hRΘ' fun _ => .plain
-        exact fun H o a ⟨e₁, e₂⟩ ⟨h₂, h₃⟩ =>
-          have e₁' := (hEE _ _).1 e₁
-          ⟨e₁', fun hp H₁ hH₁ ts bs hts ϖ =>
-            have hts₁ := (hRΘΘ _ _ _).2 hts
-            have hts' := RunTelRel.fieldsRel hd ihm hRΘ (fun _ => rfl) _ _ hΘ (fun _ => rfl) H₁ _
-              bs hts₁
-            have htsE := (hSE _ _).1 hts'
-            have ⟨w, H₂, Rc, he, hw⟩ := h₂ hp H₁ hH₁ ts bs hts₁ ϖ
-            ⟨w, H₂, Rc, he, RunNestRel.to_plain hd ihm ih (hR ts hts') (hB.plain_of_plain hν') _
-              (hR' ts ((hSS _ _).1 hts')) _ _ (hFE ts htsE) H₂ _ w (e₁ ts ts htsE) hw⟩,
-            RunNestDesRel.to_plain_drop hd ihm ih (hG _) (Nesting.lift_drop₃ hτ) _ (hG' _ e₁') _ _
-              (hGE _ e₁) H o a e₂ h₃⟩
-      | nested hνE => exact absurd (hB.plain_iff.1 hν') hνE
+      refine NestDesRel.cons_inv hE (hB.plain_iff.1 hν') fun _ hΘE _ hFE _ _ _ hGE _ _ => ?_
+      obtain rfl := Option.some.inj (hi.symm.trans hi')
+      have hSS := TelRel.unique hd ihm hΘ _ _ hΘ'
+      have hSE := TelRel.unique hd ihm hΘ _ _ hΘE
+      have hEE := AbstractionRel.unique_of_nestRel hd ihm hΘE hFE hΘ' hF'
+      have hRΘΘ := RunTelRel.congr hd ihm ih hRΘ _ _ hRΘ' fun _ => .plain
+      exact fun H o a ⟨e₁, e₂⟩ ⟨h₂, h₃⟩ =>
+        have e₁' := (hEE _ _).1 e₁
+        ⟨e₁', fun hp H₁ hH₁ ts bs hts ϖ =>
+          have hts₁ := (hRΘΘ _ _ _).2 hts
+          have hts' := RunTelRel.fieldsRel hd ihm hRΘ (fun _ => rfl) _ _ hΘ (fun _ => rfl) H₁ _
+            bs hts₁
+          have htsE := (hSE _ _).1 hts'
+          have ⟨w, H₂, Rc, he, hw⟩ := h₂ hp H₁ hH₁ ts bs hts₁ ϖ
+          ⟨w, H₂, Rc, he, RunNestRel.to_plain hd ihm ih (hR ts hts') (hB.plain_of_plain hν') _
+            (hR' ts ((hSS _ _).1 hts')) _ _ (hFE ts htsE) H₂ _ w (e₁ ts ts htsE) hw⟩,
+          RunNestDesRel.to_plain_drop hd ihm ih (hG _) (Nesting.lift_drop₃ hτ) _ (hG' _ e₁') _ _
+            (hGE _ e₁) H o a e₂ h₃⟩
     | nested hi' hν' hΘ' hRΘ' R' hR' _ hG' =>
-      cases hE with
-      | cons hνE => exact absurd (hB.plain_iff.2 hνE) hν'
-      | nested _ hΘE _ hFE _ _ _ hGE =>
-        obtain rfl := Option.some.inj (hi.symm.trans hi')
-        have hSS := TelRel.unique hd ihm hΘ _ _ hΘ'
-        have hSE := TelRel.unique hd ihm hΘ _ _ hΘE
-        have hRΘΘ := RunTelRel.congr hd ihm ih hRΘ _ _ hRΘ' fun _ => .plain
-        exact fun H o a ⟨e₁, e₂⟩ ⟨h₂, h₃⟩ =>
-          ⟨fun hp H₁ hH₁ ts bs hts ϖ =>
-            have hts₁ := (hRΘΘ _ _ _).2 hts
-            have hts' := RunTelRel.fieldsRel hd ihm hRΘ (fun _ => rfl) _ _ hΘ (fun _ => rfl) H₁ _
-              bs hts₁
-            have htsE := (hSE _ _).1 hts'
-            have ⟨w, H₂, Rc, he, hw⟩ := h₂ hp H₁ hH₁ ts bs hts₁ ϖ
-            ⟨w, H₂, Rc, he, RunNestRel.to_plain hd ihm ih (hR ts hts') hB _
-              (hR' ts ((hSS _ _).1 hts')) _ _ (hFE ts htsE) H₂ _ w (e₁ ts ts htsE) hw⟩,
-            RunNestDesRel.to_plain_drop hd ihm ih (hG (.sort ⟨.type, .zero⟩))
-              (Nesting.lift_drop₃ hτ) _ (hG' (.sort ⟨.type, .zero⟩)) _ _
-              (hGE (.sort ⟨.type, .zero⟩)) H o a e₂ h₃⟩
+      refine NestDesRel.nested_inv hE (mt hB.plain_iff.2 hν')
+        fun _ hΘE _ hFE _ _ _ hGE _ => ?_
+      obtain rfl := Option.some.inj (hi.symm.trans hi')
+      have hSS := TelRel.unique hd ihm hΘ _ _ hΘ'
+      have hSE := TelRel.unique hd ihm hΘ _ _ hΘE
+      have hRΘΘ := RunTelRel.congr hd ihm ih hRΘ _ _ hRΘ' fun _ => .plain
+      exact fun H o a ⟨e₁, e₂⟩ ⟨h₂, h₃⟩ =>
+        ⟨fun hp H₁ hH₁ ts bs hts ϖ =>
+          have hts₁ := (hRΘΘ _ _ _).2 hts
+          have hts' := RunTelRel.fieldsRel hd ihm hRΘ (fun _ => rfl) _ _ hΘ (fun _ => rfl) H₁ _
+            bs hts₁
+          have htsE := (hSE _ _).1 hts'
+          have ⟨w, H₂, Rc, he, hw⟩ := h₂ hp H₁ hH₁ ts bs hts₁ ϖ
+          ⟨w, H₂, Rc, he, RunNestRel.to_plain hd ihm ih (hR ts hts') hB _
+            (hR' ts ((hSS _ _).1 hts')) _ _ (hFE ts htsE) H₂ _ w (e₁ ts ts htsE) hw⟩,
+          RunNestDesRel.to_plain_drop hd ihm ih (hG (.sort ⟨.type, .zero⟩))
+            (Nesting.lift_drop₃ hτ) _ (hG' (.sort ⟨.type, .zero⟩)) _ _
+            (hGE (.sort ⟨.type, .zero⟩)) H o a e₂ h₃⟩
 termination_by structural h _ _ _ _ _ _ => h
 
 theorem RunNestDesRel.to_plain {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
@@ -894,58 +825,46 @@ theorem RunNestDesRel.to_plain {sig : Signature} {ι : Interpretation} {P : Prog
   | .nil, _, _, h', _, _, _ => by cases h'; exact fun _ _ _ _ _ => trivial
   | .cons (ps := ps) (ψ := ψ) (ς := ς) (SΘ := SΘ) (i := i) hi _ hΘ hRΘ F R hF hR _ hG _ _, hν,
       _, h', _, _, hE => by
-    cases h' with
-    | cons hi' hΘ' hRΘ' F' R' hB' hF' hR' _ hG' _ =>
-      cases hE with
-      | cons hΘE FE hBE hFE _ _ _ hGE _ _ =>
-        obtain rfl := Option.some.inj (hi.symm.trans hi')
-        have hEE := AbstractionRel.unique_of_nestRel hd ihm hΘ hF hΘ' fun ts hts =>
-          have ⟨_, hv⟩ := hB' ts hts
-          .plain hv (hF' ts hts _ hv)
-        have hEEE := AbstractionRel.unique_of_nestRel hd ihm hΘ hF hΘE fun ts hts =>
-          have ⟨_, hv⟩ := hBE ts hts
-          .plain hv (hFE ts hts _ hv)
-        have hAA := RunAbstractionRel.unique_of_runNestRel (i := i) (ψ := ψ) (ς := ς) hd ihm ih
-          hΘ hRΘ hR hΘ' hRΘ' fun ts hts =>
-            have ⟨_, hv⟩ := hB' ts hts
-            .plain hv (hR' ts hts _ hv)
-        exact fun H o a ⟨e₁, e₂⟩ ⟨h₁, h₂, h₃⟩ =>
-          ⟨(hEE _ _).1 h₁, fun hp => (hAA _ H a).1 (h₂ hp),
-            RunNestDesRel.to_plain hd ihm ih (hG _ h₁) (Nesting.lift_rel₃ hν) _
-              (hG' _ ((hEE _ _).1 h₁)) _ _ (hGE _ ((hEEE _ _).1 h₁)) H o a e₂ h₃⟩
-      | recursive hrs' => cases hrs'
-      | nested hrs' => exact nomatch hrs'
-    | recursive _ hrs' => cases hrs'
-    | nested _ hrs' => exact nomatch hrs'
+    refine RunDesRel.cons_inv h' rfl fun _ hi' _ hΘ' _ hRΘ' F' R' hB' hF' hR' _ hG' _ _ => ?_
+    refine DesRel.cons_inv hE rfl fun _ hΘE FE hBE hFE _ _ _ hGE _ _ => ?_
+    obtain rfl := Option.some.inj (hi.symm.trans hi')
+    have hEE := AbstractionRel.unique_of_nestRel hd ihm hΘ hF hΘ' fun ts hts =>
+      have ⟨_, hv⟩ := hB' ts hts
+      .plain hv (hF' ts hts _ hv)
+    have hEEE := AbstractionRel.unique_of_nestRel hd ihm hΘ hF hΘE fun ts hts =>
+      have ⟨_, hv⟩ := hBE ts hts
+      .plain hv (hFE ts hts _ hv)
+    have hAA := RunAbstractionRel.unique_of_runNestRel (i := i) (ψ := ψ) (ς := ς) hd ihm ih
+      hΘ hRΘ hR hΘ' hRΘ' fun ts hts =>
+        have ⟨_, hv⟩ := hB' ts hts
+        .plain hv (hR' ts hts _ hv)
+    exact fun H o a ⟨e₁, e₂⟩ ⟨h₁, h₂, h₃⟩ =>
+      ⟨(hEE _ _).1 h₁, fun hp => (hAA _ H a).1 (h₂ hp),
+        RunNestDesRel.to_plain hd ihm ih (hG _ h₁) (Nesting.lift_rel₃ hν) _
+          (hG' _ ((hEE _ _).1 h₁)) _ _ (hGE _ ((hEEE _ _).1 h₁)) H o a e₂ h₃⟩
   | .nested (ps := ps) (B := B) (SΘ := SΘ) hi _ hΘ hRΘ R hR _ hG _, hν, _, h', _, _, hE => by
-    cases h' with
-    | cons hi' hΘ' hRΘ' F' R' hB' hF' hR' _ hG' _ =>
-      cases hE with
-      | cons hΘE FE hBE hFE _ _ _ hGE _ _ =>
-        obtain rfl := Option.some.inj (hi.symm.trans hi')
-        have hSS := TelRel.unique hd ihm hΘ _ _ hΘ'
-        have hEE := AbstractionRel.unique_of_fieldRel hd ihm hΘE hBE hFE hΘ' hF'
-        have hRΘΘ := RunTelRel.congr hd ihm ih hRΘ _ _ hRΘ' fun _ => .plain
-        exact fun H o a ⟨e₁, e₂⟩ ⟨h₁, h₂⟩ =>
-          have e₁' := (hEE _ _).1 e₁
-          ⟨e₁', fun hp H₁ hH₁ ts bs hts ϖ =>
-            have hts₁ := (hRΘΘ _ _ _).2 hts
-            have hts' := RunTelRel.fieldsRel hd ihm hRΘ (fun _ => rfl) _ _ hΘ (fun _ => rfl) H₁ _ bs
-              hts₁
-            have hts'' := (hSS _ _).1 hts'
-            have ⟨_, hv⟩ := hB' ts hts''
-            have ⟨w, H₂, Rc, he, hw⟩ := h₁ hp H₁ hH₁ ts bs hts₁ ϖ
-            ⟨w, H₂, Rc, he, RunNestRel.to_plain hd ihm ih (hR ts hts')
-              (.plain (Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hν) B)) _
-              (.plain hv (hR' ts hts'' _ hv)) _ _
-              (.plain hv (hF' ts hts'' _ hv)) H₂ _ w
-              (e₁' ts ts hts'') hw⟩,
-            RunNestDesRel.to_plain hd ihm ih (hG _) (Nesting.lift_rel₃ hν) _ (hG' _ e₁') _ _
-              (hGE _ e₁) H o a e₂ h₂⟩
-      | recursive hrs' => cases hrs'
-      | nested hrs' => exact nomatch hrs'
-    | recursive _ hrs' => cases hrs'
-    | nested _ hrs' => exact nomatch hrs'
+    refine RunDesRel.cons_inv h' rfl fun _ hi' _ hΘ' _ hRΘ' F' R' hB' hF' hR' _ hG' _ _ => ?_
+    refine DesRel.cons_inv hE rfl fun _ hΘE FE hBE hFE _ _ _ hGE _ _ => ?_
+    obtain rfl := Option.some.inj (hi.symm.trans hi')
+    have hSS := TelRel.unique hd ihm hΘ _ _ hΘ'
+    have hEE := AbstractionRel.unique_of_fieldRel hd ihm hΘE hBE hFE hΘ' hF'
+    have hRΘΘ := RunTelRel.congr hd ihm ih hRΘ _ _ hRΘ' fun _ => .plain
+    exact fun H o a ⟨e₁, e₂⟩ ⟨h₁, h₂⟩ =>
+      have e₁' := (hEE _ _).1 e₁
+      ⟨e₁', fun hp H₁ hH₁ ts bs hts ϖ =>
+        have hts₁ := (hRΘΘ _ _ _).2 hts
+        have hts' := RunTelRel.fieldsRel hd ihm hRΘ (fun _ => rfl) _ _ hΘ (fun _ => rfl) H₁ _ bs
+          hts₁
+        have hts'' := (hSS _ _).1 hts'
+        have ⟨_, hv⟩ := hB' ts hts''
+        have ⟨w, H₂, Rc, he, hw⟩ := h₁ hp H₁ hH₁ ts bs hts₁ ϖ
+        ⟨w, H₂, Rc, he, RunNestRel.to_plain hd ihm ih (hR ts hts')
+          (.plain (Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hν) B)) _
+          (.plain hv (hR' ts hts'' _ hv)) _ _
+          (.plain hv (hF' ts hts'' _ hv)) H₂ _ w
+          (e₁' ts ts hts'') hw⟩,
+        RunNestDesRel.to_plain hd ihm ih (hG _) (Nesting.lift_rel₃ hν) _ (hG' _ e₁') _ _
+          (hGE _ e₁) H o a e₂ h₂⟩
 termination_by structural h _ _ _ _ _ _ => h
 
 end
