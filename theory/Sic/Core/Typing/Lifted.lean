@@ -1008,7 +1008,7 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
         (e.subst (Subst.lift (Subst.liftN _ θ))).atCtor T.name qs ls ps
           ((as.boundVarying decl.varying).subst (Subst.liftN _ θ)) con.name
           (con.params hI.inst) from Term.atCtor_subst _ e _ _ _ _ _ _ _] at hu'
-    have he' := he_ih hL (hθV.var (.inst D qs ls ps (as.boundVarying decl.varying)))
+    have he' := he_ih hL (hθV.var (hI.typeAt D as))
     rw [Term.motiveAt_subst, Term.motiveAt_subst, ← InstanceArgs.varying_subst]
     refine .etaCtor (Rs := fun con => (Rs con).subst (Subst.liftN _ (Subst.liftN _ θ))) h hc hI hadm
       hr (has_ih hL hθ) (ht_ih hL hθ) ?_ hi (Motives.get_subst θ hC) ?_
