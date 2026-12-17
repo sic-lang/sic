@@ -782,6 +782,13 @@ theorem Universe.substLevels_substLevels_getFin {k' n : Nat} (ls' : Fin k → Le
       κ.substLevels ((ls.map (Level.subst ls')).getFin ((List.length_map _).trans hl)) := by
   rw [Universe.substLevels_substLevels, Level.getFin_map_subst]
 
+/-- The sort of a declaration at an instance, at instantiated levels, is its sort at the instance
+whose levels are instantiated. -/
+theorem TypeDeclaration.AsMany.sort_substLevels {k' : Nat} {decl : TypeDeclaration}
+    {qs : List Quality} {ls : List (Level k)} {ps : List Grade} (hI : decl.AsMany qs ls ps)
+    (ls' : Fin k → Level k') : hI.sort.substLevels ls' = (hI.substLevels ls').sort :=
+  Universe.substLevels_substLevels_getFin ls' _ ls hI.levels
+
 theorem Term.substLevels_substLevels_getFin {k' n : Nat} {Γ : Scope} (ls' : Fin k → Level k')
     (t : Term n Γ) (ls : List (Level k)) (hl : ls.length = n) :
     (t.substLevels (ls.getFin hl)).substLevels ls' =

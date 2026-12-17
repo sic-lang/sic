@@ -46,8 +46,8 @@ theorem Term.NestedResult.ofTypeDeclarations
     Term.NestedResult sig' v ρ φ n A t e := by
   induction h with
   | block hD => exact .block hD
-  | inst h hn hqp hl has hS hL hgl hgs _ ih =>
-    exact .inst ⟨hs _ h.1, h.2⟩ hn hqp hl (has.ofTypeDeclarations hs) hS (hs _ hL) hgl hgs ih
+  | inst h hn hI has hS hL hgl hgs _ ih =>
+    exact .inst ⟨hs _ h.1, h.2⟩ hn hI (has.ofTypeDeclarations hs) hS (hs _ hL) hgl hgs ih
 
 theorem Terms.ResultTerms.ofTypeDeclarations
     (hs : ∀ decl, Entry.typeDeclaration decl ∈ sig → Entry.typeDeclaration decl ∈ sig')

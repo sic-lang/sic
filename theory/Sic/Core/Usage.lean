@@ -124,42 +124,41 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
       {κ : Universe k} {t : Term k Γ} {Cs : Motives k Γ} {us : Branches k Γ} {m : Mode}
       {γ δ : GradeVector Γ.length} {δs : Nat → GradeVector Γ.length} {gs : Nat → Nat → Grade}
       {πs : Nat → List Grade}
-      (h : sig.HasDataType D decl T) (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
-      (hl : ls.length = decl.levels)
+      (h : sig.HasDataType D decl T) (hI : decl.AsMany qs ls ps)
       (hC : ∀ j n (C : Term k ((Γ.extend n).extend 1)), Cs.get j = some ⟨n, C⟩ →
         Usage sig 𝟘ᶜ .zeroZero C)
       (ht : Usage sig γ (m ⊙ r) t) (hul : us.length = decl.cases.length)
       (hus : ∀ i j T' con, decl.cases[i]? = some (j, T', con) →
-        ∃ u, us.get i = some ⟨decl.varyingParams.length, (con.params hqp.inst).length,
-          (con.nestResultParams hqp.inst decl.names).length, u⟩)
+        ∃ u, us.get i = some ⟨decl.varyingParams.length, (con.params hI.inst).length,
+          (con.nestResultParams hI.inst decl.names).length, u⟩)
       (hR : ∀ i j T' con, decl.cases[i]? = some (j, T', con) →
-        ∃ R : Telescope k ((Γ.extend decl.varyingParams.length).extend (con.params hqp.inst).length)
-            (con.nestResultParams hqp.inst decl.names),
-          Constructor.ResultTypes sig ⟨κ.quality, r, ς⟩ con hqp.inst decl.names
-            (ls.getFin hl) (as.boundVarying decl.varying)
-            (decl.motivesLifting hqp.inst qs ls ps hl as κ.level χ' Cs) R (πs i))
+        ∃ R : Telescope k ((Γ.extend decl.varyingParams.length).extend (con.params hI.inst).length)
+            (con.nestResultParams hI.inst decl.names),
+          Constructor.ResultTypes sig ⟨κ.quality, r, ς⟩ con hI.inst decl.names
+            hI.levelSubst (as.boundVarying decl.varying)
+            (decl.motivesLifting hI as κ.level χ' Cs) R (πs i))
       (hu : ∀ i j T' con u, decl.cases[i]? = some (j, T', con) →
-        us.get i = some ⟨decl.varyingParams.length, (con.params hqp.inst).length,
-          (con.nestResultParams hqp.inst decl.names).length, u⟩ →
+        us.get i = some ⟨decl.varyingParams.length, (con.params hI.inst).length,
+          (con.nestResultParams hI.inst decl.names).length, u⟩ →
         Usage sig ((((δs i).extendParams (m.grade * r) decl.varyingParams).extendGrades (gs i)
-            (con.params hqp.inst)).extendResults
-          (Telescope.resultGrades ((con.fields hqp.inst).nest decl.names)
+            (con.params hI.inst)).extendResults
+          (Telescope.resultGrades ((con.fields hI.inst).nest decl.names)
             ((us.grades i).map (m.grade * ·)))
-          ((con.fields hqp.inst).nest decl.names)
-          (con.params hqp.inst)) m u)
+          ((con.fields hI.inst).nest decl.names)
+          (con.params hI.inst)) m u)
       (hg : ∀ i j T' con l (p : Parameter), decl.cases[i]? = some (j, T', con) →
-        (con.params hqp.inst)[l]? = some p →
+        (con.params hI.inst)[l]? = some p →
         m.grade * r * p.usage ≤ gs i l +
-          (Telescope.resultGrades ((con.fields hqp.inst).nest decl.names)
+          (Telescope.resultGrades ((con.fields hI.inst).nest decl.names)
             (List.zipWith (· * ·) ((us.grades i).map (m.grade * ·)) (πs i)) l) * r)
       (hχ : ∀ i j T' con, decl.cases[i]? = some (j, T', con) →
         δ ≤ᶜ δs i +ᶜ Telescope.resultSum
-          (Telescope.resultGrades ((con.fields hqp.inst).nest decl.names)
+          (Telescope.resultGrades ((con.fields hI.inst).nest decl.names)
             (List.zipWith (· * ·) ((us.grades i).map (m.grade * ·)) (πs i)))
-          ((con.fields hqp.inst).nest decl.names) ·ᶜ δ)
+          ((con.fields hI.inst).nest decl.names) ·ᶜ δ)
       (hδm : δ ≤ᶜ m.grade ·ᶜ δ)
       (hr : m = .oneOne → (∃ T' ∈ decl.dataTypes, 2 ≤ T'.constructors.length) → r.mode = .oneOne)
-      (hprop : (decl.sort hqp.inst).quality = .prop → decl.cases ≠ [] →
+      (hprop : (decl.sort hI.inst).quality = .prop → decl.cases ≠ [] →
         m ≠ .oneOne) :
       Usage sig ((r ·ᶜ γ) +ᶜ δ) m (.recursor r ς χ' D qs ls ps as t κ Cs us)
   /-- An observation uses the variables of its term once, the term checked in the mode `m`, and

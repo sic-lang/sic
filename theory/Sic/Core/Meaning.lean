@@ -342,10 +342,10 @@ inductive NestPos (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 0 
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls₁ ls₂ : List (Level 0)} {ps : List Grade} {as₁ as₂ : InstanceArgs 0 [] decl.scope}
       {νs₁ νs₂ : List (Nest Name)} (h : sig.HasCodataType D decl T)
-      (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls₁.length = decl.levels)
+      (hI : decl.AsMany qs ls₁ ps)
       (hls : Level.ListEquiv ls₁ ls₂)
       (hS : NestDesPos sig ι E (Nesting.ofArgs νs₁) (Nesting.ofArgs νs₂)
-        ((T.body hqp.inst).atLevels fun x => (ls₁.getFin hl x).closedValue) as₁.toSubst
+        ((T.body hI.inst).atLevels fun x => (hI.levelSubst x).closedValue) as₁.toSubst
         as₂.toSubst) :
       NestPos sig ι E (.inst νs₁) (.inst νs₂) (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂)
   /-- Instances of a data type of the signature at levels of the same values, whose fields hold
@@ -356,22 +356,23 @@ inductive NestPos (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 0 
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls₁ ls₂ : List (Level 0)} {ps : List Grade} {as₁ as₂ : InstanceArgs 0 [] decl.scope}
       {νs₁ νs₂ : List (Nest Name)} (h : sig.HasDataType D decl T)
-      (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls₁.length = decl.levels)
+      (hI : decl.AsMany qs ls₁ ps)
       (hls : Level.ListEquiv ls₁ ls₂) (a₁ a₂ : InstanceArgs 0 [] decl.scope)
       (hctx : ValidCtx₀ sig ι
-        ((decl.params hqp.inst).atLevels fun x => (ls₁.getFin hl x).closedValue))
-      (ha : EqSubst sig ι ((decl.params hqp.inst).atLevels fun x => (ls₁.getFin hl x).closedValue)
+        ((decl.params hI.inst).atLevels fun x => (hI.levelSubst x).closedValue))
+      (ha : EqSubst sig ι ((decl.params hI.inst).atLevels fun x => (hI.levelSubst x).closedValue)
         ((a₁.uniform decl.varying).withVarying (as₁.varying decl.varying)).toSubst
         ((a₂.uniform decl.varying).withVarying (as₂.varying decl.varying)).toSubst)
       (hS : ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors, ∀ bs₁ bs₂ : Args 0 [] decl.varyingParams,
-        EqSubst sig ι ((decl.params hqp.inst).atLevels fun x => (ls₁.getFin hl x).closedValue)
+        EqSubst sig ι ((decl.params hI.inst).atLevels fun x => (hI.levelSubst x).closedValue)
           ((a₁.uniform decl.varying).withVarying bs₁).toSubst
           ((a₂.uniform decl.varying).withVarying bs₂).toSubst →
         NestTelPos sig ι E
-          (decl.EqualInstances sig ι hqp (fun x => (ls₁.getFin hl x).closedValue) as₁ as₂ a₁ a₂)
+          (decl.EqualInstances sig ι hI.toAsMany (fun x => (hI.levelSubst x).closedValue)
+            as₁ as₂ a₁ a₂)
           (Nest.marks decl.names id) (Nest.marks decl.names id)
           (Nesting.ofArgs νs₁) (Nesting.ofArgs νs₂)
-          ((c.fields hqp.inst).atLevels fun x => (ls₁.getFin hl x).closedValue)
+          ((c.fields hI.inst).atLevels fun x => (hI.levelSubst x).closedValue)
           ((as₁.uniform decl.varying).withVarying bs₁).toSubst
           ((as₂.uniform decl.varying).withVarying bs₂).toSubst) :
       NestPos sig ι E (.inst νs₁) (.inst νs₂) (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂)

@@ -126,7 +126,7 @@ theorem Term.Lifts.nest_eq_plain {sig : Signature} {v : Lifting.Variables} {name
         A'.nest (Nest.marks [Lifting.name F S] id) @ν' = .plain
   | _, _, _, _, _, _, _, _, .var (y := y) _ _, _, _, _, _, _, _, _, hν' => hν' _ y
   | _, _, _, _, _, _, _, _, .block _, hn, _, _, _, _, _, _, _ => nomatch hn
-  | _, _, _, _, _, _, _, _, .inst (D := D) (S := S') _ _ _ _ _ has _ _ _, hn, _, hν, hA₁, hA₂, he,
+  | _, _, _, _, _, _, _, _, .inst (D := D) (S := S') _ _ _ _ has _ _ _, hn, _, hν, hA₁, hA₂, he,
       _, hν' => by
     subst hn
     have hDn : D ∉ names := fun hD => by simp [Term.nest, Nest.marks, hD] at hA₁
@@ -143,8 +143,8 @@ theorem Term.Lifts.nest_eq_plain {sig : Signature} {v : Lifting.Variables} {name
       refine absurd ?_ hne
       rw [List.all_cons, Bool.and_eq_true]
       exact ⟨congrArg Nest.isPlain (he (Nesting.liftN_plain 0 hν')),
-        InstanceArgs.Lifts.nest_eq_plain hF S has rfl hν (Nest.ofArgs_eq_plain hA₁)
-          (Nest.ofArgs_eq_plain hA₂) hν'⟩
+        InstanceArgs.Lifts.nest_eq_plain hF S has rfl hν (Nest.all_isPlain_of_ofArgs hA₁)
+          (Nest.all_isPlain_of_ofArgs hA₂) hν'⟩
 
 theorem InstanceArgs.Lifts.nest_eq_plain {sig : Signature} {v : Lifting.Variables}
     {names : List Name} {F : Name} (hF : F ∈ names) (S : List Nat) :

@@ -367,6 +367,14 @@ theorem InstanceArgs.boundVarying_substLevels {k' : Nat} {Γ Ξ : Scope} (ls' : 
   rw [InstanceArgs.boundVarying, InstanceArgs.boundVarying, InstanceArgs.withVarying_substLevels,
     Args.bound_substLevels, InstanceArgs.uniform_substLevels, InstanceArgs.substLevels_rename]
 
+/-- A type of a block at an instance, at instantiated levels, is the type at the instance whose
+levels are instantiated and at the instantiated arguments. -/
+theorem TypeDeclaration.AsMany.typeAt_substLevels {k' : Nat} {Γ : Scope} {decl : TypeDeclaration}
+    {qs : List Quality} {ls : List (Level k)} {ps : List Grade} (hI : decl.AsMany qs ls ps)
+    (ls' : Fin k → Level k') (D : Name) (as : InstanceArgs k Γ decl.scope) :
+    (hI.typeAt D as).substLevels ls' = (hI.substLevels ls').typeAt D (as.substLevels ls') := by
+  rw [TypeDeclaration.AsMany.typeAt, Term.substLevels, InstanceArgs.boundVarying_substLevels]
+
 theorem InstanceArgs.boundVarying_toSubst₀ {Γ Ξ : Scope} (n : Nat)
     (as : InstanceArgs k Γ (Ξ.extend n))
     (bs : Args k Γ (List.replicate n (⟨.zero, .zero⟩ : Parameter))) :
@@ -386,6 +394,24 @@ theorem TypeDeclaration.varyingTelescope_subst {Γ Δ : Scope} (θ : Subst k Γ 
   refine Telescope.subst_subst_of (fun x => ?_) _
   rw [InstanceArgs.uniform_subst]
   exact InstanceArgs.toSubst_subst θ _ x
+
+/-- The parameters that vary of a block at an instance, at uniform arguments substituted, are these
+parameters substituted. -/
+theorem TypeDeclaration.AsMany.varyingTelescope_subst {Γ Δ : Scope} {decl : TypeDeclaration}
+    {qs : List Quality} {ls : List (Level k)} {ps : List Grade} (hI : decl.AsMany qs ls ps)
+    (θ : Subst k Γ Δ) (as : InstanceArgs k Δ decl.scope) :
+    (hI.varyingTelescope as).subst θ = hI.varyingTelescope (as.subst θ) :=
+  TypeDeclaration.varyingTelescope_subst θ decl hI.inst hI.levelSubst as
+
+/-- A type of a block at an instance, at uniform arguments substituted, is this type substituted
+under the parameters that vary. -/
+theorem TypeDeclaration.AsMany.typeAt_subst {Γ Δ : Scope} {decl : TypeDeclaration}
+    {qs : List Quality} {ls : List (Level k)} {ps : List Grade} (hI : decl.AsMany qs ls ps)
+    (θ : Subst k Γ Δ) (D : Name) (as : InstanceArgs k Δ decl.scope) :
+    (hI.typeAt D as).subst (Subst.liftN decl.varyingParams.length θ) =
+      hI.typeAt D (as.subst θ) := by
+  rw [TypeDeclaration.AsMany.typeAt, TypeDeclaration.AsMany.typeAt, Term.subst,
+    InstanceArgs.boundVarying_subst]
 
 /-- The parameters that vary of a block at uniform arguments, at instantiated levels, are these
 parameters at the levels and at the arguments instantiated. -/
@@ -446,15 +472,14 @@ theorem Telescope.subst_subst₀_toSubst₀ {Γ Δ : Scope} {ps' : List Paramete
 context at these levels extended by these parameters at the levels and at the arguments
 instantiated. -/
 theorem Context.substLevels_append_varyingTelescope {k' : Nat} {Γ : Scope}
-    (ls' : Fin k → Level k') (ctx : Context k Γ) (decl : TypeDeclaration)
-    (I : Instance decl.sorts decl.grades) {ls : List (Level k)} (hl : ls.length = decl.levels)
+    (ls' : Fin k → Level k') (ctx : Context k Γ) {decl : TypeDeclaration} {qs : List Quality}
+    {ls : List (Level k)} {ps : List Grade} (hI : decl.AsMany qs ls ps)
     (as : InstanceArgs k Γ decl.scope) :
-    (ctx.append (decl.varyingTelescope I (ls.getFin hl) as)).substLevels ls' =
-      (ctx.substLevels ls').append (decl.varyingTelescope I
-        ((ls.map (Level.subst ls')).getFin ((List.length_map _).trans hl))
-          (as.substLevels ls')) := by
+    (ctx.append (hI.varyingTelescope as)).substLevels ls' =
+      (ctx.substLevels ls').append
+        ((hI.substLevels ls').varyingTelescope (as.substLevels ls')) := by
   rw [Context.substLevels_append, TypeDeclaration.varyingTelescope_substLevels,
-    Level.getFin_map_subst]
+    ← Level.getFin_map_subst ls' ls hI.levels]
 
 /-- `w̄ z. rec_{r; ς; χ} D.{s̄; l̄; p̄} (ā_u, w̄) z return C̄ : κ with ū`: the recursor of the
 instance `D.{s̄; l̄; p̄} ā` at the new variables `w̄` of its `n` parameters that vary, on a new

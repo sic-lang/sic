@@ -68,14 +68,14 @@ theorem ValidEqTerm₀.sort_transfer {A₁ A₂ : Term 0 []} {κ₁ κ : Univers
   | prop _ _ hp => exact absurd ⟨_, _, hp⟩ not_isProp_sort
   | univ k₂ hk₂ =>
   cases levelRel_univ_iff.1 hk with
-  | data _ _ _ hv => cases hv
-  | codata _ _ _ hv => cases hv
+  | data _ _ hv => cases hv
+  | codata _ _ hv => cases hv
   | univ hl hk' =>
     subst hl
     obtain ⟨⟨R', a₁, a₂⟩, hr⟩ := hvw
     cases levelRel_univ_iff.1 hk₁ with
-    | data _ _ _ hv => cases hv
-    | codata _ _ _ hv => cases hv
+    | data _ _ hv => cases hv
+    | codata _ _ hv => cases hv
     | prop hl' _ =>
       subst hl'
       obtain ⟨b, -, p, -⟩ := hvw₁
@@ -92,8 +92,8 @@ theorem ValidEqTerm₀.sort_transfer {A₁ A₂ : Term 0 []} {κ₁ κ : Univers
     subst hl
     obtain ⟨b₁, b₂, a₁, a₂, hb⟩ := hvw
     cases levelRel_univ_iff.1 hk₁ with
-    | data _ _ _ hv => cases hv
-    | codata _ _ _ hv => cases hv
+    | data _ _ hv => cases hv
+    | codata _ _ hv => cases hv
     | univ hl' _ =>
       subst hl'
       obtain ⟨⟨R'', c₁, -⟩, -⟩ := hvw₁
@@ -236,12 +236,12 @@ theorem ValidEqTerm₀.pack (hpre : sig.HasPrelude) (hvp : ValidTypeDeclaration 
       ValidEqTelescopeSorts₀ sig ι Θ₁ Θ₂ κs →
       ValidEqTerm₀ sig ι (Θ₁.pack κs l) (Θ₂.pack κs l) (.sort ⟨.type, Telescope.packLevel κs l⟩)
   | [], .nil, .nil, [], h =>
-    ValidEqTerm₀.inst h hpre.unit hvu (qs := []) (ls := [l]) (ps := []) ⟨rfl, rfl⟩ rfl trivial
+    ValidEqTerm₀.inst h hpre.unit hvu (qs := []) (ls := [l]) (ps := []) ⟨⟨rfl, rfl⟩, rfl⟩ trivial
       ((EqSubst.empty_iff _ _).2 trivial)
   | _ :: _, .cons _ p A₁ Θ₁, .cons _ _ A₂ Θ₂, κ :: κs, h => by
     obtain ⟨hp, hA, hΘ⟩ := h
     refine ValidEqTerm₀.inst hA.1.1 hpre.pair hvp (qs := [κ.quality])
-      (ls := [κ.level, Telescope.packLevel κs l]) (ps := [p.usage, p.requirement]) ⟨rfl, rfl⟩ rfl
+      (ls := [κ.level, Telescope.packLevel κs l]) (ps := [p.usage, p.requirement]) ⟨⟨rfl, rfl⟩, rfl⟩
       hp ?_
     exact EqSubst.pairArgs hA fun v₁ v₂ hv => by
       rw [Telescope.pack_subst₀, Telescope.pack_subst₀]
@@ -259,7 +259,7 @@ theorem ValidEqTerm₀.packArgs (hpre : sig.HasPrelude)
       ValidEqTerm₀ sig ι (ts.pack Θ₁ κs l) (us.pack Θ₂ κs l) (Θ₁.pack κs l)
   | [], .nil, .nil, [], h, .nil, .nil, _ => by
     refine ValidEqTerm₀.ctor h hpre.unit hvu (con := Prelude.unitMk) (List.mem_singleton_self _)
-      (qs := []) (ls := [l]) (ps := []) (as₁ := .nil) (as₂ := .nil) ⟨rfl, rfl⟩ rfl trivial ?_
+      (qs := []) (ls := [l]) (ps := []) (as₁ := .nil) (as₂ := .nil) ⟨⟨rfl, rfl⟩, rfl⟩ trivial ?_
       (ts := .nil) (us := .nil) ?_
     · exact (EqSubst.empty_iff _ _).2 trivial
     · exact (EqSubst.empty_iff _ _).2 trivial
@@ -272,7 +272,7 @@ theorem ValidEqTerm₀.packArgs (hpre : sig.HasPrelude)
       (List.mem_singleton_self _) (qs := [κ.quality])
       (ls := [κ.level, Telescope.packLevel κs l]) (ps := [p.usage, p.requirement])
       (as₁ := Prelude.pairArgs A₁ (Θ₁.pack κs l)) (as₂ := Prelude.pairArgs A₂ (Θ₂.pack κs l))
-      ⟨rfl, rfl⟩ rfl hp (EqSubst.pairArgs hA fun v₁ v₂ hv => by
+      ⟨⟨rfl, rfl⟩, rfl⟩ hp (EqSubst.pairArgs hA fun v₁ v₂ hv => by
         rw [Telescope.pack_subst₀, Telescope.pack_subst₀]
         exact ValidEqTerm₀.pack hpre hvp hvu l (hΘ v₁ v₂ hv))
       (ts := .cons t (.cons (ts.pack (Θ₁.subst₀ (Subst₀.single t)) κs l) .nil))

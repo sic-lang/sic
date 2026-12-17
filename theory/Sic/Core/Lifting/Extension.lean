@@ -70,8 +70,8 @@ theorem Term.Lifts.ofTypeDeclarations
         Term.Lifts sig' v ρ n e A A' m
   | _, _, _, _, _, _, _, _, .var hx hts => .var hx hts
   | _, _, _, _, _, _, _, _, .block hD => .block hD
-  | _, _, _, _, _, _, _, _, .inst h hD hn hqp hl has hS hL hπ =>
-    .inst (hs _ h) hD hn hqp hl (has.ofTypeDeclarations hs) hS (hs _ hL)
+  | _, _, _, _, _, _, _, _, .inst h hD hn hI has hS hL hπ =>
+    .inst (hs _ h) hD hn hI (has.ofTypeDeclarations hs) hS (hs _ hL)
       (hπ.ofTypeDeclarations hs)
 
 theorem InstanceArgs.Lifts.ofTypeDeclarations

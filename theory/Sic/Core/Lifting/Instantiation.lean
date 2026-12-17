@@ -394,7 +394,7 @@ theorem InstanceArgs.Lifts.of_all_isPlain :
     | nil => exact .lifted has hB
     | cons n ns =>
       rw [List.all_cons, Bool.and_eq_true] at hns
-      have hn : n = .plain := Nest.eq_plain_of_isPlain hns.1
+      have hn : n = .plain := Nest.isPlain_iff.1 hns.1
       subst hn
       exact .lifted (has.of_all_isPlain hns.2) hB
   | _, _, _, ns, _, _, _, _, _, _, .absent has hB hn, hns => by
@@ -436,10 +436,10 @@ theorem Term.Lifts.instantiate :
     rw [Term.subst, Term.subst, Args.subst_snoc, e₁, hB']
     exact hL.instantiateAbstraction hI.motive' (e.subst θ') (ts.subst θ)
   | _, _, _, _, _, _, _, _, .block _, hn, _, _, _, _, _, _, _ => nomatch hn
-  | _, _, _, _, _, _, _, _, .inst h hD _ hqp hl has hS hL hπ, hn, _, _, _, _, _, _, hI => by
+  | _, _, _, _, _, _, _, _, .inst h hD _ hInst has hS hL hπ, hn, _, _, _, _, _, _, hI => by
     subst hn
     simp only [Term.subst, InstanceArgs.subst]
-    exact Term.Lifts.inst h hD (fun E => Nest.ofArgs_ne_direct _ E) hqp hl
+    exact Term.Lifts.inst h hD (fun E => Nest.ofArgs_ne_direct _ E) hInst
       (has.instantiate rfl hI).ofArgs_args hS hL (hπ.inst_congr _ _ _)
 
 theorem InstanceArgs.Lifts.instantiate :

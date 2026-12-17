@@ -160,6 +160,11 @@ theorem Nest.Rel₃.eq_inst {r : α → β → γ → Prop} {n : Nest α} {m : N
     ((∃ ms, m = .inst ms) ↔ ∃ ns, n = .inst ns) ∧ ((∃ os, o = .inst os) ↔ ∃ ns, n = .inst ns) := by
   cases h <;> simp
 
+theorem Nest.Rel₃.eq_direct {r : α → β → γ → Prop} {n : Nest α} {m : Nest β} {o : Nest γ}
+    (h : Nest.Rel₃ r n m o) :
+    ((∃ b, m = .direct b) ↔ ∃ a, n = .direct a) ∧ ((∃ c, o = .direct c) ↔ ∃ a, n = .direct a) := by
+  cases h <;> simp
+
 theorem Nest.ListRel₃.all_isPlain {r : α → β → γ → Prop} {ns : List (Nest α)}
     {ms : List (Nest β)} {os : List (Nest γ)} :
     Nest.ListRel₃ r ns ms os →

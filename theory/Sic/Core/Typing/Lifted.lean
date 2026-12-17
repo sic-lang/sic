@@ -443,8 +443,8 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
   case hasType_univ => exact fun hctx hctx_ih => fun hL hθ => .univ (hctx_ih hL hθ)
   case hasType_prop => exact fun hctx hctx_ih => fun hL hθ => .prop (hctx_ih hL hθ)
   case hasType_inst =>
-    exact fun h hqp hl hadm has has_ih => fun hL hθ =>
-      .inst h hqp hl hadm (has_ih hL hθ)
+    exact fun h hI hadm has has_ih => fun hL hθ =>
+      .inst h hI hadm (has_ih hL hθ)
   case hasType_equality =>
     exact fun hA ht hu hA_ih ht_ih hu_ih => fun hL hθ =>
       .equality (hA_ih hL hθ) (ht_ih hL hθ) (hu_ih hL hθ)
@@ -466,11 +466,11 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
     rw [Term.subst_lift_rename_weaken] at ht' hu'
     exact .propExt (hA_ih hL hθ) (hB_ih hL hθ) ht' hu'
   case hasType_coind =>
-    intro sig k Δ ctx decl D T qs ls ps as l' t₁ t₂ t As gs h' A κs κΘs h hqp hl hadm hpre has hh
+    intro sig k Δ ctx decl D T qs ls ps as l' t₁ t₂ t As gs h' A κs κΘs h hI hadm hpre has hh
       hA hAl hAt ht₁ ht₂ ht hΘt hgl hgs hgsB hBt hBt₂ hgt hgtB hgr hgrB has_ih hAt_ih ht₁_ih
       ht₂_ih ht_ih hΘt_ih hBt_ih hBt₂_ih hgt_ih hgtB_ih hgr_ih hgrB_ih Base Γ ctx' θ hL hθ
     -- The substitution lifted under the parameters that vary, in the contexts extended by them.
-    have hθV := hθ.append (decl.varyingTelescope hqp.inst (ls.getFin hl) as)
+    have hθV := hθ.append (hI.varyingTelescope as)
     have hinj : Subst.Injective (Subst.liftN decl.varyingParams.length θ) :=
       Subst.Injective.liftN _ (Subst.Lifted.injective (fun h => hL.injective h) hθ)
     have hρ : ∀ {a} (x : Var Δ a), Subst.liftN decl.varyingParams.length θ
@@ -478,34 +478,34 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
           (θ x).rename (Ren.liftN _ (Ren.weakenN decl.varyingParams.length)) :=
       fun x => Subst.liftN_weakenN _ θ x
     have hB := InstanceArgs.boundVarying_subst θ decl.varying as
-    have hVt := TypeDeclaration.varyingTelescope_subst θ decl hqp.inst (ls.getFin hl) as
+    have hVt := hI.varyingTelescope_subst θ as
     have ht' := ht_ih hL hθ
     rw [Term.relationAt_subst, ← InstanceArgs.varying_subst] at ht'
     rw [Term.subst]
-    generalize hgV : ctx'.append ((decl.varyingTelescope hqp.inst (ls.getFin hl) as).subst θ) =
+    generalize hgV : ctx'.append ((hI.varyingTelescope as).subst θ) =
       ctxV' at *
     -- The telescopes, the results and the observations of a destructor, substituted.
     have eΘ := fun {ps₁ : List Parameter} {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁}
         {B : Term decl.levels (Ξ.extend ps₁.length)}
         {ψ : ResultOwnership Grading.Grade ps₁.length}
         {T' : CodataType decl.sorts decl.grades decl.levels decl.scope} {d : Name}
-        {p q ς : Grading.Grade} (hd : (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ)
+        {p q ς : Grading.Grade} (hd : (T'.body hI.inst).Pos d p q ς Ξ Θ B ψ)
         (x : Var ((Δ.extend decl.varyingParams.length).extend 2) .var)
         (x' : Var ((Γ.extend decl.varyingParams.length).extend 2) .var)
         (hx : (Term.var₀ x).subst (Subst.liftN 2 (Subst.liftN decl.varyingParams.length θ)) =
           Term.var₀ x') =>
-      hd.coindTelescope_subst (ls.getFin hl) T'.name qs ls ps (as.boundVarying decl.varying) x
+      hd.coindTelescope_subst hI.levelSubst T'.name qs ls ps (as.boundVarying decl.varying) x
         (Subst.liftN decl.varyingParams.length θ) x' hx
     have eB := fun {ps₁ : List Parameter} {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁}
         {B : Term decl.levels (Ξ.extend ps₁.length)}
         {ψ : ResultOwnership Grading.Grade ps₁.length}
         {T' : CodataType decl.sorts decl.grades decl.levels decl.scope} {d : Name}
-        {p q ς : Grading.Grade} (hd : (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ)
+        {p q ς : Grading.Grade} (hd : (T'.body hI.inst).Pos d p q ς Ξ Θ B ψ)
         (x : Var ((Δ.extend decl.varyingParams.length).extend 2) .var)
         (x' : Var ((Γ.extend decl.varyingParams.length).extend 2) .var)
         (hx : (Term.var₀ x).subst (Subst.liftN 2 (Subst.liftN decl.varyingParams.length θ)) =
           Term.var₀ x') =>
-      hd.coindResult_subst (ls.getFin hl) T'.name qs ls ps (as.boundVarying decl.varying) x
+      hd.coindResult_subst hI.levelSubst T'.name qs ls ps (as.boundVarying decl.varying) x
         (Subst.liftN decl.varyingParams.length θ) x' hx
     have eo : ∀ (D' d : Name) (ps₁ : List Parameter)
         (x : Var ((Δ.extend decl.varyingParams.length).extend 2) .var)
@@ -522,33 +522,23 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
       rw [Term.observation_subst, InstanceArgs.subst_liftN_rename_weakenN, hx]
     have hL2 : ∀ (T' : CodataType decl.sorts decl.grades decl.levels decl.scope),
         Subst.Lifted @Base
-          ((ctxV'.var (.inst T'.name qs ls ps
-            ((as.boundVarying decl.varying).subst (Subst.liftN decl.varyingParams.length θ)))).var
-          ((Term.inst T'.name qs ls ps
-            ((as.boundVarying decl.varying).subst (Subst.liftN decl.varyingParams.length θ))).rename
-              Ren.weaken)) (Subst.liftN 2 (Subst.liftN decl.varyingParams.length θ))
-          (((ctx.append (decl.varyingTelescope hqp.inst (ls.getFin hl) as)).var
-            (.inst T'.name qs ls ps (as.boundVarying decl.varying))).var
-            ((Term.inst T'.name qs ls ps (as.boundVarying decl.varying)).rename
-              Ren.weaken)) := fun T' => by
-      have h₂ := (hθV.var (.inst T'.name qs ls ps (as.boundVarying decl.varying))).var
-        ((Term.inst T'.name qs ls ps (as.boundVarying decl.varying)).rename Ren.weaken)
-      rw [Term.subst_lift_rename_weaken] at h₂
+          ((ctxV'.var (hI.typeAt T'.name (as.subst θ))).var
+            ((hI.typeAt T'.name (as.subst θ)).rename Ren.weaken))
+          (Subst.liftN 2 (Subst.liftN decl.varyingParams.length θ))
+          (((ctx.append (hI.varyingTelescope as)).var (hI.typeAt T'.name as)).var
+            ((hI.typeAt T'.name as).rename Ren.weaken)) := fun T' => by
+      have h₂ := (hθV.var (hI.typeAt T'.name as)).var ((hI.typeAt T'.name as).rename Ren.weaken)
+      rw [Term.subst_lift_rename_weaken, hI.typeAt_subst] at h₂
       exact h₂
     have hL3 : ∀ (T' : CodataType decl.sorts decl.grades decl.levels decl.scope)
         (A₀ : Term k ((Δ.extend decl.varyingParams.length).extend 2)),
         Subst.Lifted @Base
-          (((ctxV'.var (.inst T'.name qs ls ps
-            ((as.boundVarying decl.varying).subst (Subst.liftN decl.varyingParams.length θ)))).var
-          ((Term.inst T'.name qs ls ps
-            ((as.boundVarying decl.varying).subst (Subst.liftN decl.varyingParams.length θ))).rename
-              Ren.weaken)).var
+          (((ctxV'.var (hI.typeAt T'.name (as.subst θ))).var
+            ((hI.typeAt T'.name (as.subst θ)).rename Ren.weaken)).var
             (A₀.subst (Subst.liftN 2 (Subst.liftN decl.varyingParams.length θ))))
-              (Subst.liftN 3 (Subst.liftN decl.varyingParams.length θ))
-          ((((ctx.append (decl.varyingTelescope hqp.inst (ls.getFin hl) as)).var
-            (.inst T'.name qs ls ps (as.boundVarying decl.varying))).var
-            ((Term.inst T'.name qs ls ps (as.boundVarying decl.varying)).rename
-              Ren.weaken)).var A₀) :=
+          (Subst.liftN 3 (Subst.liftN decl.varyingParams.length θ))
+          ((((ctx.append (hI.varyingTelescope as)).var (hI.typeAt T'.name as)).var
+            ((hI.typeAt T'.name as).rename Ren.weaken)).var A₀) :=
       fun T' A₀ => (hL2 T').var A₀
     have cast : ∀ {Ψ : Scope} {c c' : Context k Ψ} {t t' B B' : Term k Ψ},
         HasType sig c t B → c = c' → t = t' → B = B' → HasType sig c' t' B' :=
@@ -559,24 +549,21 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
         {Θ : Telescope decl.levels Ξ ps₁} {B : Term decl.levels (Ξ.extend ps₁.length)}
         {ψ : ResultOwnership Grading.Grade ps₁.length}
         (A₀ : Term k ((Δ.extend decl.varyingParams.length).extend 2))
-        (hd : (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ)
+        (hd : (T'.body hI.inst).Pos d p q ς Ξ Θ B ψ)
         {cb' : CoindBranch k (Γ.extend decl.varyingParams.length) ps₁.length}
         (hcb' : CoindBranch.Of
-          (((ctxV'.var (.inst T'.name qs ls ps
-            ((as.boundVarying decl.varying).subst (Subst.liftN decl.varyingParams.length θ)))).var
-            ((Term.inst T'.name qs ls ps
-              ((as.boundVarying decl.varying).subst
-                (Subst.liftN decl.varyingParams.length θ))).rename Ren.weaken)).var
+          (((ctxV'.var (hI.typeAt T'.name (as.subst θ))).var
+            ((hI.typeAt T'.name (as.subst θ)).rename Ren.weaken)).var
               (A₀.subst (Subst.liftN 2 (Subst.liftN decl.varyingParams.length θ))))
-          (hd.coindTelescope (ls.getFin hl) T'.name qs ls ps
+          (hd.coindTelescope hI.levelSubst T'.name qs ls ps
             ((as.boundVarying decl.varying).subst
               (Subst.liftN decl.varyingParams.length θ)) (.succ .zero))
-          (hd.coindTelescope (ls.getFin hl) T'.name qs ls ps
+          (hd.coindTelescope hI.levelSubst T'.name qs ls ps
             ((as.boundVarying decl.varying).subst
               (Subst.liftN decl.varyingParams.length θ)) .zero) (κΘs i)
           cb') =>
       Subst.Lifted.coindBranch (hL3 T' A₀) hinj
-        (hd.coindTelescope_eq_of_subst (ls.getFin hl) T'.name qs ls ps
+        (hd.coindTelescope_eq_of_subst hI.levelSubst T'.name qs ls ps
           (as.boundVarying decl.varying) hinj)
         ((eΘ hd (.succ .zero) (.succ .zero) rfl) ▸ (eΘ hd .zero .zero rfl) ▸ hcb')
     -- The tests of the results at the branch substituted and at the branch.
@@ -584,19 +571,19 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
         {d : Name} {p q ς : Grading.Grade} {ps₁ : List Parameter} {Ξ : Scope}
         {Θ : Telescope decl.levels Ξ ps₁} {B : Term decl.levels (Ξ.extend ps₁.length)}
         {ψ : ResultOwnership Grading.Grade ps₁.length}
-        (hd : (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ)
+        (hd : (T'.body hI.inst).Pos d p q ς Ξ Θ B ψ)
         {cb' : CoindBranch k (Γ.extend decl.varyingParams.length) ps₁.length}
         {cb : CoindBranch k (Δ.extend decl.varyingParams.length) ps₁.length}
         {θcb : Subst k cb'.scope cb.scope}
         (hS : CoindBranch.SubstOf (@Subst.liftN k _ _ decl.varyingParams.length @θ) cb' cb @θcb)
-        (e : (hd.coindResult (ls.getFin hl) T'.name qs ls ps (as.boundVarying decl.varying)
+        (e : (hd.coindResult hI.levelSubst T'.name qs ls ps (as.boundVarying decl.varying)
           (.succ .zero)).rename cb.emb₁ =
-          (hd.coindResult (ls.getFin hl) T'.name qs ls ps (as.boundVarying decl.varying)
+          (hd.coindResult hI.levelSubst T'.name qs ls ps (as.boundVarying decl.varying)
             .zero).rename cb.emb₂) =>
       (congrArg (Term.rename _) (eB hd (.succ .zero) (.succ .zero) rfl)).symm.trans
         ((hS.emb₁_subst _).symm.trans ((congrArg (Term.subst θcb) e).trans
           ((hS.emb₂_subst _).trans (congrArg (Term.rename _) (eB hd .zero .zero rfl)))))
-    refine .coind (l' := l') (κs := κs) (κΘs := κΘs) h hqp hl hadm ?_ (has_ih hL hθ) hh
+    refine .coind (l' := l') (κs := κs) (κΘs := κΘs) h hI hadm ?_ (has_ih hL hθ) hh
       (Terms.get_subst _ hA) ((Terms.length_subst _ As).trans hAl) ?_ (ht₁_ih hL hθ)
       (ht₂_ih hL hθ) ht' ?_ ((DestructorBranches.length_subst _ gs).trans hgl) ?_ ?_ ?_ ?_ ?_ ?_
       ?_ ?_
@@ -710,20 +697,20 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
               eB hd .zero .zero rfl, eo _ _ _ _ _ rfl, eo _ _ _ _ _ rfl]
             rfl))
   case hasType_ctor =>
-    refine fun h hc hqp hl hadm has _ hts has_ih hts_ih => fun hL hθ => ?_
+    refine fun h hc hI hadm has _ hts has_ih hts_ih => fun hL hθ => ?_
     rw [Term.ctor_subst]
-    refine .ctor h hc hqp hl hadm (has_ih hL hθ) ?_
+    refine .ctor h hc hI hadm (has_ih hL hθ) ?_
     rw [← Constructor.fieldsAt_subst]
     exact hts_ih hL hθ
   case hasType_recursor =>
-    intro sig k Δ ctx decl D T qs ls ps as r ς χ t Cs us κ h' C h hqp hl hadm has ht hh hC hCl hCs
+    intro sig k Δ ctx decl D T qs ls ps as r ς χ t Cs us κ h' C h hI hadm has ht hh hC hCl hCs
       hCt hul hus Rs hRs hut hκ has_ih ht_ih hCt_ih hut_ih Base Γ ctx' θ hL hθ
-    have hθV := hθ.append (decl.varyingTelescope hqp.inst (ls.getFin hl) as)
+    have hθV := hθ.append (hI.varyingTelescope as)
     have hB := InstanceArgs.boundVarying_subst θ decl.varying as
-    have hVt := TypeDeclaration.varyingTelescope_subst θ decl hqp.inst (ls.getFin hl) as
+    have hVt := hI.varyingTelescope_subst θ as
     rw [Term.motiveAt_subst, ← InstanceArgs.varying_subst]
-    refine .recursor (Rs := fun con => (Rs con).subst (Subst.liftN _ (Subst.liftN _ θ))) h hqp
-      hl hadm (has_ih hL hθ) (ht_ih hL hθ) hh
+    refine .recursor (Rs := fun con => (Rs con).subst (Subst.liftN _ (Subst.liftN _ θ))) h hI hadm
+      (has_ih hL hθ) (ht_ih hL hθ) hh
       (Motives.get_subst _ hC) ((Motives.length_subst _ Cs).trans hCl) ?_ ?_
       ((Branches.length_subst _ us).trans hul) ?_ ?_ ?_ hκ
     all_goals try rw [← hB]
@@ -734,13 +721,13 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
     · intro j T' C' hj hC'
       obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_subst_inv _ hC'
       have ih := hCt_ih j T' C₀ hj hC₀ hL (hθV.var _)
-      exact ih
+      exact (hI.typeAt_subst θ T'.name as) ▸ ih
     · intro i j T' con hi
       obtain ⟨u, hu⟩ := hus i j T' con hi
       exact ⟨_, Branches.get_subst _ hu⟩
     · intro i j T' con hi
       exact (hRs i j T' con hi).imp fun _ h => Constructor.ResultTypes.subst h
-        (TypeDeclaration.motivesLifting_substitutes θ decl _ _ _ _ _ _ _ _ _)
+        (TypeDeclaration.motivesLifting_substitutes θ decl _ _ _ _ _)
     · intro i j T' con C' u hi hC' hu
       obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_subst_inv _ hC'
       obtain ⟨u₀, hu₀, rfl⟩ := Branches.get_subst_inv _ hu
@@ -748,23 +735,23 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
       rw [Constructor.fieldsAt_subst, Term.subst_liftN_rename_weakenN, Term.atCtor_subst _ C₀] at ih
       exact ih
   case hasType_obs =>
-    intro sig k Δ ctx decl D T qs ls ps as t d p q ς ps' Ξ Θ B ψ bs h hqp hl hadm hd has ht hbs
+    intro sig k Δ ctx decl D T qs ls ps as t d p q ς ps' Ξ Θ B ψ bs h hI hadm hd has ht hbs
       has_ih ht_ih hbs_ih Base Γ ctx' θ hL hθ
     rw [Term.instantiate_subst, Term.subst_subst_of (Subst.liftN_subst_of _
       (hd.obsSubstOf_subst θ D qs ls ps as t)), Term.obs_subst]
-    refine .obs h hqp hl hadm hd (has_ih hL hθ) (ht_ih hL hθ) ?_
+    refine .obs h hI hadm hd (has_ih hL hθ) (ht_ih hL hθ) ?_
     rw [← Telescope.subst_subst_of (hd.obsSubstOf_subst θ D qs ls ps as t)]
     exact hbs_ih hL hθ
   case hasType_corec =>
-    intro sig k Δ ctx decl D T qs ls ps as r Ss gs h' ps' S ss h hqp hl hadm hpre hlev has hh hS
+    intro sig k Δ ctx decl D T qs ls ps as r Ss gs h' ps' S ss h hI hadm hpre hlev has hh hS
       hss hSl hSs hSt hgl hgs hgt has_ih hss_ih hSt_ih hgt_ih Base Γ ctx' θ hL hθ
-    have hθV := hθ.append (decl.varyingTelescope hqp.inst (ls.getFin hl) as)
+    have hθV := hθ.append (hI.varyingTelescope as)
     have hB := InstanceArgs.boundVarying_subst θ decl.varying as
-    have hVt := TypeDeclaration.varyingTelescope_subst θ decl hqp.inst (ls.getFin hl) as
+    have hVt := hI.varyingTelescope_subst θ as
     have hss' := hss_ih hL hθ
     rw [Telescope.subst_subst₀_toSubst₀, ← InstanceArgs.varying_subst] at hss'
     rw [Term.corec_subst]
-    refine .corec h hqp hl hadm hpre (fun hn => (hlev hn).subst θ) (has_ih hL hθ) hh
+    refine .corec h hI hadm hpre (fun hn => (hlev hn).subst θ) (has_ih hL hθ) hh
       (States.get_subst _ hS) hss' ((States.length_subst _ Ss).trans hSl) ?_ ?_
       ((DestructorBranches.length_subst _ gs).trans hgl) ?_ ?_
     all_goals try rw [← hB]
@@ -822,8 +809,8 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
   case eqTerm_univ => exact fun hctx hl hctx_ih => fun hL hθ => .univ (hctx_ih hL hθ) hl
   case eqTerm_prop => exact fun hctx hl hctx_ih => fun hL hθ => .prop (hctx_ih hL hθ) hl
   case eqTerm_inst =>
-    exact fun h hqp hl₁ hl₂ hadm has hls has_ih => fun hL hθ =>
-      .inst h hqp hl₁ hl₂ hadm (has_ih hL hθ) hls
+    exact fun h hI₁ hI₂ hadm has hls has_ih => fun hL hθ =>
+      .inst h hI₁ hI₂ hadm (has_ih hL hθ) hls
   case eqTerm_equality =>
     exact fun hA ht hu hl hA_ih ht_ih hu_ih => fun hL hθ =>
       .equality (hA_ih hL hθ) (ht_ih hL hθ) (hu_ih hL hθ) hl
@@ -845,23 +832,23 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
     exact .transpSame (hA_ih hL hθ) (ht₁_ih hL hθ) (ht₂_ih hL hθ) (hC_ih hL (hθ.var _))
       (ht_ih hL hθ) hu' hCC'
   case eqTerm_ctor =>
-    refine fun h hc hqp hl₁ hl₂ hadm has hls _ _ hts has_ih hts_ih => fun hL hθ => ?_
+    refine fun h hc hI₁ hI₂ hadm has hls _ _ hts has_ih hts_ih => fun hL hθ => ?_
     rw [Term.ctor_subst, Term.ctor_subst]
-    refine .ctor h hc hqp hl₁ hl₂ hadm (has_ih hL hθ) hls ?_
+    refine .ctor h hc hI₁ hI₂ hadm (has_ih hL hθ) hls ?_
     rw [← Constructor.fieldsAt_subst]
     exact hts_ih hL hθ
   case eqTerm_recursor =>
-    intro sig k Δ ctx decl D T qs ls₁ ls₂ ps as₁ as₂ r ς χ t₁ t₂ Cs₁ Cs₂ us₁ us₂ κ h' C₁ h hqp hl₁
-      hl₂ hadm has hls ht hh hC hCl₁ hCl₂ hCs₁ hCs₂ hCt hul₁ hul₂ hus₁ hus₂ hes Rs₁ Rs₂ hRs₁ hRs₂
+    intro sig k Δ ctx decl D T qs ls₁ ls₂ ps as₁ as₂ r ς χ t₁ t₂ Cs₁ Cs₂ us₁ us₂ κ h' C₁ h hI₁
+      hI₂ hadm has hls ht hh hC hCl₁ hCl₂ hCs₁ hCs₂ hCt hul₁ hul₂ hus₁ hus₂ hes Rs₁ Rs₂ hRs₁ hRs₂
       hut hκ has_ih ht_ih hCt_ih hut_ih Base Γ ctx' θ hL hθ
-    have hθV := hθ.append (decl.varyingTelescope hqp.inst (ls₁.getFin hl₁) as₁)
+    have hθV := hθ.append (hI₁.varyingTelescope as₁)
     have hB₁ := InstanceArgs.boundVarying_subst θ decl.varying as₁
     have hB₂ := InstanceArgs.boundVarying_subst θ decl.varying as₂
-    have hVt₁ := TypeDeclaration.varyingTelescope_subst θ decl hqp.inst (ls₁.getFin hl₁) as₁
-    have hVt₂ := TypeDeclaration.varyingTelescope_subst θ decl hqp.inst (ls₂.getFin hl₂) as₂
+    have hVt₁ := hI₁.varyingTelescope_subst θ as₁
+    have hVt₂ := hI₂.varyingTelescope_subst θ as₂
     rw [Term.motiveAt_subst, ← InstanceArgs.varying_subst]
     refine .recursor (Rs₁ := fun con => (Rs₁ con).subst (Subst.liftN _ (Subst.liftN _ θ)))
-      (Rs₂ := fun con => (Rs₂ con).subst (Subst.liftN _ (Subst.liftN _ θ))) h hqp hl₁ hl₂ hadm
+      (Rs₂ := fun con => (Rs₂ con).subst (Subst.liftN _ (Subst.liftN _ θ))) h hI₁ hI₂ hadm
       (has_ih hL hθ) hls
       (ht_ih hL hθ) hh
       (Motives.get_subst θ hC) ((Motives.length_subst θ Cs₁).trans hCl₁)
@@ -882,7 +869,7 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
       obtain ⟨C₁₀, hC₁₀, rfl⟩ := Motives.get_subst_inv θ h₁
       obtain ⟨C₂₀, hC₂₀, rfl⟩ := Motives.get_subst_inv θ h₂
       have ih := hCt_ih j T' C₁₀ C₂₀ hj hC₁₀ hC₂₀ hL (hθV.var _)
-      exact ih
+      exact (hI₁.typeAt_subst θ T'.name as₁) ▸ ih
     · intro i j T' con hi
       obtain ⟨u, hu⟩ := hus₁ i j T' con hi
       exact ⟨_, Branches.get_subst θ hu⟩
@@ -891,10 +878,10 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
       exact ⟨_, Branches.get_subst θ hu⟩
     · intro i j T' con hi
       exact (hRs₁ i j T' con hi).imp fun _ h => Constructor.ResultTypes.subst h
-        (TypeDeclaration.motivesLifting_substitutes θ decl _ _ _ _ _ _ _ _ _)
+        (TypeDeclaration.motivesLifting_substitutes θ decl _ _ _ _ _)
     · intro i j T' con hi
       exact (hRs₂ i j T' con hi).imp fun _ h => Constructor.ResultTypes.subst h
-        (TypeDeclaration.motivesLifting_substitutes θ decl _ _ _ _ _ _ _ _ _)
+        (TypeDeclaration.motivesLifting_substitutes θ decl _ _ _ _ _)
     · intro i j T' con C' u₁ u₂ hi hC' hu₁ hu₂
       obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_subst_inv θ hC'
       obtain ⟨u₁₀, hu₁₀, rfl⟩ := Branches.get_subst_inv θ hu₁
@@ -904,24 +891,24 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
       rw [Constructor.fieldsAt_subst, Term.subst_liftN_rename_weakenN, Term.atCtor_subst _ C₀] at ih
       exact ih
   case eqTerm_obs =>
-    intro sig k Δ ctx decl D T qs ls₁ ls₂ ps as₁ as₂ t₁ t₂ d p q ς ps' Ξ Θ B ψ bs₁ bs₂ h hqp hl₁ hl₂
+    intro sig k Δ ctx decl D T qs ls₁ ls₂ ps as₁ as₂ t₁ t₂ d p q ς ps' Ξ Θ B ψ bs₁ bs₂ h hI₁ hI₂
       hadm hd has hls ht hbs has_ih ht_ih hbs_ih Base Γ ctx' θ hL hθ
     rw [Term.instantiate_subst, Term.subst_subst_of (Subst.liftN_subst_of _
       (hd.obsSubstOf_subst θ D qs ls₁ ps as₁ t₁)), Term.obs_subst, Term.obs_subst]
-    refine .obs h hqp hl₁ hl₂ hadm hd (has_ih hL hθ) hls (ht_ih hL hθ) ?_
+    refine .obs h hI₁ hI₂ hadm hd (has_ih hL hθ) hls (ht_ih hL hθ) ?_
     rw [← Telescope.subst_subst_of (hd.obsSubstOf_subst θ D qs ls₁ ps as₁ t₁)]
     exact hbs_ih hL hθ
   case eqTerm_corec =>
-    intro sig k Δ ctx decl D T qs ls₁ ls₂ ps as₁ as₂ r Ss₁ Ss₂ gs₁ gs₂ h' ps' S₁ S₂ ss₁ ss₂ h hqp
-      hl₁ hl₂ hadm hpre hlev has hls hh hS₁ hS₂ hss hSl₁ hSl₂ hSs hSk hSt hSe hgl₁ hgl₂ hgs hgt
+    intro sig k Δ ctx decl D T qs ls₁ ls₂ ps as₁ as₂ r Ss₁ Ss₂ gs₁ gs₂ h' ps' S₁ S₂ ss₁ ss₂ h hI₁
+      hI₂ hadm hpre hlev has hls hh hS₁ hS₂ hss hSl₁ hSl₂ hSs hSk hSt hSe hgl₁ hgl₂ hgs hgt
       has_ih hss_ih hSt_ih hSe_ih hgt_ih Base Γ ctx' θ hL hθ
-    have hθV := hθ.append (decl.varyingTelescope hqp.inst (ls₁.getFin hl₁) as₁)
+    have hθV := hθ.append (hI₁.varyingTelescope as₁)
     have hB := InstanceArgs.boundVarying_subst θ decl.varying as₁
-    have hVt := TypeDeclaration.varyingTelescope_subst θ decl hqp.inst (ls₁.getFin hl₁) as₁
+    have hVt := hI₁.varyingTelescope_subst θ as₁
     have hss' := hss_ih hL hθ
     rw [Telescope.subst_subst₀_toSubst₀, ← InstanceArgs.varying_subst] at hss'
     rw [Term.corec_subst, Term.corec_subst]
-    refine .corec h hqp hl₁ hl₂ hadm hpre (fun hn => (hlev hn).subst θ) (has_ih hL hθ) hls hh
+    refine .corec h hI₁ hI₂ hadm hpre (fun hn => (hlev hn).subst θ) (has_ih hL hθ) hls hh
       (States.get_subst θ hS₁) (States.get_subst θ hS₂) hss'
       ((States.length_subst θ Ss₁).trans hSl₁) ((States.length_subst θ Ss₂).trans hSl₂) ?_
       (fun j => by rw [States.sorts_subst, States.sorts_subst]; exact hSk j) ?_ ?_
@@ -964,12 +951,12 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
       exact Term.instancesAt_subst _ (Term.instancesAt_substLevels _
         (Term.instancesAt_blockNest _ _))
   case eqTerm_iota =>
-    intro sig k Δ ctx decl D T con qs ls ps as r ς χ Cs us κ i j C h hc hqp hl hadm u has ts hts
+    intro sig k Δ ctx decl D T con qs ls ps as r ς χ Cs us κ i j C h hc hI hadm u has ts hts
       hi hC hu rs hrs hCl hCs hCt hul hus Rs hRs hut hκ has_ih hts_ih hCt_ih hut_ih Base Γ ctx' θ
       hL hθ
-    have hθV := hθ.append (decl.varyingTelescope hqp.inst (ls.getFin hl) as)
+    have hθV := hθ.append (hI.varyingTelescope as)
     have hB := InstanceArgs.boundVarying_subst θ decl.varying as
-    have hVt := TypeDeclaration.varyingTelescope_subst θ decl hqp.inst (ls.getFin hl) as
+    have hVt := hI.varyingTelescope_subst θ as
     have hrs' := Constructor.ResultTerms.subst_recursorAt θ hrs
     rw [hVt] at hrs'
     rw [Term.motiveAt_subst]
@@ -978,7 +965,7 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
     rw [← InstanceArgs.varying_subst]
     show EqTerm sig ctx' (.recursor _ _ _ _ _ _ _ _ (Term.subst θ (.ctor _ _ _ _ _ _ _)) _ _ _) _ _
     rw [Term.ctor_subst]
-    refine .iota (Rs := fun con => (Rs con).subst (Subst.liftN _ (Subst.liftN _ θ))) h hc hqp hl
+    refine .iota (Rs := fun con => (Rs con).subst (Subst.liftN _ (Subst.liftN _ θ))) h hc hI
       hadm (has_ih hL hθ) ?_ hi (Motives.get_subst θ hC) (Branches.get_subst θ hu)
       hrs' ((Motives.length_subst θ Cs).trans hCl)
       ?_ ?_ ((Branches.length_subst θ us).trans hul) ?_ ?_ ?_ hκ
@@ -992,13 +979,13 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
     · intro j T' C' hj hC'
       obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_subst_inv θ hC'
       have ih := hCt_ih j T' C₀ hj hC₀ hL (hθV.var _)
-      exact ih
+      exact (hI.typeAt_subst θ T'.name as) ▸ ih
     · intro i j T' con hi
       obtain ⟨u, hu⟩ := hus i j T' con hi
       exact ⟨_, Branches.get_subst θ hu⟩
     · intro i j T' con hi
       exact (hRs i j T' con hi).imp fun _ h => Constructor.ResultTypes.subst h
-        (TypeDeclaration.motivesLifting_substitutes θ decl _ _ _ _ _ _ _ _ _)
+        (TypeDeclaration.motivesLifting_substitutes θ decl _ _ _ _ _)
     · intro i j T' con C' u hi hC' hu
       obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_subst_inv θ hC'
       obtain ⟨u₀, hu₀, rfl⟩ := Branches.get_subst_inv θ hu
@@ -1006,30 +993,30 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
       rw [Constructor.fieldsAt_subst, Term.subst_liftN_rename_weakenN, Term.atCtor_subst _ C₀] at ih
       exact ih
   case eqTerm_etaCtor =>
-    intro sig k Δ ctx decl D T con qs ls ps as r ς χ t Cs us κ i j C e h hc hqp hl hadm hr has ht
+    intro sig k Δ ctx decl D T con qs ls ps as r ς χ t Cs us κ i j C e h hc hI hadm hr has ht
       he hi hC hu hCl hCs hCt hul hus Rs hRs hut hκ has_ih ht_ih he_ih hCt_ih hut_ih Base Γ ctx' θ
       hL hθ
-    have hθV := hθ.append (decl.varyingTelescope hqp.inst (ls.getFin hl) as)
+    have hθV := hθ.append (hI.varyingTelescope as)
     have hB := InstanceArgs.boundVarying_subst θ decl.varying as
-    have hVt := TypeDeclaration.varyingTelescope_subst θ decl hqp.inst (ls.getFin hl) as
+    have hVt := hI.varyingTelescope_subst θ as
     have hu' := Branches.get_subst θ hu
     erw [show ((e.atCtor T.name qs ls ps (as.boundVarying decl.varying) con.name
-          (con.params hqp.inst)).subst
+          (con.params hI.inst)).subst
           (Subst.liftN 0 (Subst.liftN _ (Subst.liftN decl.varyingParams.length θ))) :
             Term k (((Γ.extend decl.varyingParams.length).extend
-              (con.params hqp.inst).length).extend 0)) =
+              (con.params hI.inst).length).extend 0)) =
         (e.subst (Subst.lift (Subst.liftN _ θ))).atCtor T.name qs ls ps
           ((as.boundVarying decl.varying).subst (Subst.liftN _ θ)) con.name
-          (con.params hqp.inst) from Term.atCtor_subst _ e _ _ _ _ _ _ _] at hu'
-    have he' := he_ih hL (hθV.var (.inst D qs ls ps (as.boundVarying decl.varying)))
+          (con.params hI.inst) from Term.atCtor_subst _ e _ _ _ _ _ _ _] at hu'
+    have he' := he_ih hL (hθV.var (hI.typeAt D as))
     rw [Term.motiveAt_subst, Term.motiveAt_subst, ← InstanceArgs.varying_subst]
-    refine .etaCtor (Rs := fun con => (Rs con).subst (Subst.liftN _ (Subst.liftN _ θ))) h hc hqp
-      hl hadm hr (has_ih hL hθ) (ht_ih hL hθ) ?_ hi (Motives.get_subst θ hC) ?_
+    refine .etaCtor (Rs := fun con => (Rs con).subst (Subst.liftN _ (Subst.liftN _ θ))) h hc hI hadm
+      hr (has_ih hL hθ) (ht_ih hL hθ) ?_ hi (Motives.get_subst θ hC) ?_
       ((Motives.length_subst θ Cs).trans hCl) ?_ ?_ ((Branches.length_subst θ us).trans hul) ?_
       ?_ ?_ hκ
     all_goals try rw [← hB]
     all_goals try rw [← hVt]
-    · exact he'
+    · exact (hI.typeAt_subst θ D as) ▸ he'
     · exact hu'
     · intro j T' hj
       obtain ⟨C', hC'⟩ := hCs j T' hj
@@ -1037,13 +1024,13 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
     · intro j T' C' hj hC'
       obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_subst_inv θ hC'
       have ih := hCt_ih j T' C₀ hj hC₀ hL (hθV.var _)
-      exact ih
+      exact (hI.typeAt_subst θ T'.name as) ▸ ih
     · intro i j T' con hi
       obtain ⟨u, hu⟩ := hus i j T' con hi
       exact ⟨_, Branches.get_subst θ hu⟩
     · intro i j T' con hi
       exact (hRs i j T' con hi).imp fun _ h => Constructor.ResultTypes.subst h
-        (TypeDeclaration.motivesLifting_substitutes θ decl _ _ _ _ _ _ _ _ _)
+        (TypeDeclaration.motivesLifting_substitutes θ decl _ _ _ _ _)
     · intro i j T' con C' u hi hC' hu
       obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_subst_inv θ hC'
       obtain ⟨u₀, hu₀, rfl⟩ := Branches.get_subst_inv θ hu
@@ -1052,11 +1039,11 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
       exact ih
   case eqTerm_beta =>
     intro sig k Δ ctx decl D T qs ls ps as r Ss gs h' i ps' S ss d p q ς ps₀ Ξ₀ Θ₀ B₀ ψ₀ g bs w h
-      hqp hl hadm hpre hlev has hh hS hss hi hd hg hbs hSl hSs hSt hgl hgs hgt hres has_ih hss_ih
+      hI hadm hpre hlev has hh hS hss hi hd hg hbs hSl hSs hSt hgl hgs hgt hres has_ih hss_ih
       hbs_ih hSt_ih hgt_ih Base Γ ctx' θ hL hθ
-    have hθV := hθ.append (decl.varyingTelescope hqp.inst (ls.getFin hl) as)
+    have hθV := hθ.append (hI.varyingTelescope as)
     have hB := InstanceArgs.boundVarying_subst θ decl.varying as
-    have hVt := TypeDeclaration.varyingTelescope_subst θ decl hqp.inst (ls.getFin hl) as
+    have hVt := hI.varyingTelescope_subst θ as
     have hss' := hss_ih hL hθ
     rw [Telescope.subst_subst₀_toSubst₀, ← InstanceArgs.varying_subst] at hss'
     have hr := hres.subst θ
@@ -1068,7 +1055,7 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
     rw [Term.obs_subst, Term.corec_subst, Term.instantiate_subst, Term.subst_subst_of
         (Subst.liftN_subst_of _ (hd.obsSubstOf_subst θ D qs ls ps as _)),
       Term.corec_subst]
-    refine .beta h hqp hl hadm hpre (fun hn => (hlev hn).subst θ) (has_ih hL hθ) hh
+    refine .beta h hI hadm hpre (fun hn => (hlev hn).subst θ) (has_ih hL hθ) hh
       (States.get_subst θ hS)
       hss' hi hd (DestructorBranches.get_subst θ hg) ?_
       ((States.length_subst θ Ss).trans hSl) ?_ ?_
@@ -1107,9 +1094,9 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
       exact Term.instancesAt_subst _ (Term.instancesAt_substLevels _
         (Term.instancesAt_blockNest _ _))
   case eqTerm_etaObs =>
-    intro sig k Δ ctx decl D T qs ls ps as t u h hqp hl hadm hr has ht hu hobs has_ih ht_ih hu_ih
+    intro sig k Δ ctx decl D T qs ls ps as t u h hI hadm hr has ht hu hobs has_ih ht_ih hu_ih
       hobs_ih Base Γ ctx' θ hL hθ
-    refine .etaObs h hqp hl hadm hr (has_ih hL hθ) (ht_ih hL hθ) (hu_ih hL hθ) ?_
+    refine .etaObs h hI hadm hr (has_ih hL hθ) (ht_ih hL hθ) (hu_ih hL hθ) ?_
     intro d p q ς ps' Ξ Θ B ψ hd
     have ih := hobs_ih d p q ς ps' Ξ Θ B ψ hd hL (hθ.append _)
     rw [Telescope.subst_subst_of (hd.obsSubstOf_subst θ D qs ls ps as t),

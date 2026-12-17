@@ -222,7 +222,7 @@ theorem Usage.absent_in {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Sc
     · cases ho with
       | ctor ho => exact UsageArgs.absent_in hd hS hM hm hΓ hts hx ho
     · exact nomatch ho
-  | .recursor (γ := γ₁) (δ := χ) (δs := δs) (r := r) _ _ _ _ ht hul hus _ hu _ hχ _ _ _, hx,
+  | .recursor (γ := γ₁) (δ := χ) (δs := δs) (r := r) _ _ _ ht hul hus _ hu _ hχ _ _ _, hx,
       ho => by
     have hx' : r * γ₁ x + χ x ∈ S := by
       simpa [GradeVector.add, GradeVector.smul] using hx

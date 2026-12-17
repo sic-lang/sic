@@ -4,7 +4,6 @@ public import Sic.Core.Meaning
 public import Sic.Core.Nesting.Relation
 import Sic.Core.Meaning.Equality.Properties
 import Sic.Core.Meaning.Uniqueness
-import Sic.Core.Syntax.Signature
 import Sic.Math.Nat
 
 /-!
@@ -75,23 +74,23 @@ theorem RunUnivRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n
     {R : RunRel} : RunUnivRel sig ι P n (fun m _ => levelRel sig ι m) v R → R.Monotone
   | .univ _ _ => fun _ {_ _} _ => trivial
   | .prop _ _ => fun _ {_ _} _ => trivial
-  | .data (decl := decl) _ hqp hl _ _ _ E hE _ S hS hr _ hm _ => fun hH {_ _} h => by
+  | .data (decl := decl) _ hI _ _ _ E hE _ S hS hr _ hm _ => fun hH {_ _} h => by
     have hstep : ∀ (K : Heap → Heap → Prop), (∀ {H H' : Heap}, K H H' → H.Extends H') →
         (∀ H, K H H) → ∀ (X Y : RunBlockFamily), X.Respects E → Y.Respects E →
           (∀ D B, E D B B → ∀ H H', K H H' → ∀ t a, X D B (H, t, a) → Y D B (H', t, a)) →
           ∀ T ∈ decl.dataTypes, ∀ c ∈ T.constructors, ∀ A, E T.name A A →
             ∀ H H', K H H' → ∀ ts as, S X c A H ts as → S Y c A H' ts as := by
       intro K hK hKr X Y hX hY hXY T hT c hc A hA H H' hHK ts as hs
-      obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hA
+      obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA
       have hX' := hX.restrict hE.isPer
       have hY' := hY.restrict hE.isPer
       refine (hr Y hY T hT c hc _ hA H' ts as).2 (RunTelRel.mono hd ih hK hKr
-        (hS _ hX' T hT c hc ls' hl' as' hA) _ _ (hS _ hY' T hT c hc ls' hl' as' hA)
+        (hS _ hX' T hT c hc ls' hI' as' hA) _ _ (hS _ hY' T hT c hc ls' hI' as' hA)
         (fun _ => Nest.map_rel₃ (fun D' _ H₁ H₂ hH₁ _ _ h B hB' => RunRel.computed_mono
           (fun v a ⟨hB, hx⟩ => ⟨hB, hXY D' B hB H₁ H₂ hH₁ v a hx⟩) (h B hB')) _)
         H H' hHK ts as ((hr X hX T hT c hc _ hA H ts as).1 hs))
     let X : RunBlockFamily := fun D B x => ∀ H', x.1.Extends H' →
-      DataType.runBlockRel sig hqp.inst decl.dataTypes E S D B H' x.2.1 x.2.2
+      DataType.runBlockRel sig hI.inst decl.dataTypes E S D B H' x.2.1 x.2.2
     have hX : X.Respects E := fun D B B' hB x => forall_congr' fun H' => imp_congr_right fun _ =>
       Family.lfp_respects D B B' hB (H', x.2.1, x.2.2)
     exact Family.lfp_least hX (fun D B hB x ⟨T, hT, hD, hc⟩ H' hH' =>
@@ -99,7 +98,7 @@ theorem RunUnivRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n
         (fun c hc ts as => hstep Heap.Extends id List.prefix_refl X _ hX Family.lfp_respects
           (fun _ _ _ H₁ H₂ hH₁ _ _ h => h H₂ hH₁) T hT c hc B (hD ▸ hB) x.1 H' hH' ts as) hc⟩)
       h _ hH
-  | .codata (decl := decl) _ _ hl _ _ _ E hE _ S hS _ _ hm => fun hH {_ _} h => by
+  | .codata (decl := decl) _ hI _ _ _ E hE _ S hS _ _ hm => fun hH {_ _} h => by
     let Y : RunBlockFamily := fun D B x =>
       ∃ H, H.Extends x.1 ∧ CodataType.runBlockRel decl.codataTypes E S D B H x.2.1 x.2.2
     have hY : Y.Respects E := fun D B B' hB x => exists_congr fun H => and_congr_right fun _ =>
@@ -107,10 +106,10 @@ theorem RunUnivRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n
     refine Family.gfp_greatest hY (fun D B hB x ⟨H₀, hH₀, hx⟩ => ?_) ⟨_, hH, h⟩
     obtain ⟨T, hT, hD, hc⟩ := Family.gfp_consistent hm D B hB (H₀, x.2.1, x.2.2) hx
     subst hD
-    obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hB
+    obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hB
     exact ⟨T, hT, rfl, runCorecRel_mono
-      (RunDesRel.mono hd ih hH₀ (hS _ Family.gfp_respects T hT ls' hl' as' hB) _ _
-        (hS Y hY T hT ls' hl' as' hB)
+      (RunDesRel.mono hd ih hH₀ (hS _ Family.gfp_respects T hT ls' hI' as' hB) _ _
+        (hS Y hY T hT ls' hI' as' hB)
         (fun _ => Nest.map_rel₃ (fun _ _ H'' _ _ hg B hB =>
           RunRel.computed_mono (fun _ _ h => ⟨H'', List.prefix_refl H'', h⟩) (hg B hB)) _)) hc⟩
 termination_by structural h => h
@@ -131,25 +130,21 @@ theorem RunTelRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n 
     exact fun _ _ _ ts as h => match ts, as, h with
       | .nil, [], _ => trivial
   | .cons hA hF hR _ hG hrs, _, _, h', hRs => by
-    cases h' with
-    | cons hA' hF' hR' _ hG' _ =>
-      cases Computesι.det hd hA hA'
-      have hFF := FieldRel.unique hd (levelRel_isPer_lt hd _) hF _ _ hF'
-      have hRR := RunFieldRel.congr hd (levelRel_isPer_lt hd _)
-        (levelRel_run_unique_lt hd _) hR _ hR'
-      exact fun H H' hH => RunFieldsRel.cons_mono
-        (fun t a ⟨htt, hr⟩ => ⟨(hFF t t).1 htt,
-          fun hp => (hRR H' t a).1 (RunFieldRel.mono hd ih hR (hK hH) (hr hp))⟩)
-        fun t _ ⟨htt, _⟩ => RunTelRel.mono hd ih hK hKr (hG t htt) _ _ (hG' t ((hFF t t).1 htt))
-          (fun i => hRs (i + 1)) H H' hH
-    | nested hrs' _ _ _ _ => exact absurd ((hRs 0).eq_plain.1.2 hrs) hrs'
+    refine RunTelRel.cons_inv h' ((hRs 0).eq_plain.1.2 hrs) fun _ _ _ hA' hF' hR' _ hG' => ?_
+    cases Computesι.det hd hA hA'
+    have hFF := FieldRel.unique hd (levelRel_isPer_lt hd _) hF _ _ hF'
+    have hRR := RunFieldRel.congr hd (levelRel_isPer_lt hd _)
+      (levelRel_run_unique_lt hd _) hR _ hR'
+    exact fun H H' hH => RunFieldsRel.cons_mono
+      (fun t a ⟨htt, hr⟩ => ⟨(hFF t t).1 htt,
+        fun hp => (hRR H' t a).1 (RunFieldRel.mono hd ih hR (hK hH) (hr hp))⟩)
+      fun t _ ⟨htt, _⟩ => RunTelRel.mono hd ih hK hKr (hG t htt) _ _ (hG' t ((hFF t t).1 htt))
+        (fun i => hRs (i + 1)) H H' hH
   | .nested hrs hR _ hG _, _, _, h', hRs => by
-    cases h' with
-    | cons _ _ _ _ _ hrs' => exact absurd ((hRs 0).eq_plain.1.1 hrs') hrs
-    | nested hrs' hR' _ hG' _ =>
-      exact fun H H' hH => RunFieldsRel.cons_mono
-        (fun t a h hp => RunNestRel.mono hd ih hK hKr hR _ _ hR' (hRs 0) H H' hH t a (h hp))
-        fun t _ _ => RunTelRel.mono hd ih hK hKr (hG t) _ _ (hG' t) (fun i => hRs (i + 1)) H H' hH
+    refine RunTelRel.nested_inv h' (mt (hRs 0).eq_plain.1.1 hrs) fun _ hR' _ hG' _ => ?_
+    exact fun H H' hH => RunFieldsRel.cons_mono
+      (fun t a h hp => RunNestRel.mono hd ih hK hKr hR _ _ hR' (hRs 0) H H' hH t a (h hp))
+      fun t _ _ => RunTelRel.mono hd ih hK hKr (hG t) _ _ (hG' t) (fun i => hRs (i + 1)) H H' hH
 termination_by structural h _ _ _ _ => h
 
 theorem RunFieldRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
@@ -184,76 +179,51 @@ theorem RunNestRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n
     | direct hr =>
       cases h' with
       | direct => exact hr _
-  | .codata h _ _ hA _ hκ _ _ _ hS, _, _, h', hτ => by
-    cases hτ with
-    | inst hνs =>
-      cases h' with
-      | codata h' _ _ hA' _ _ _ _ _ hS' =>
-        subst hA
-        obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hA'
-        exact fun H _ hH _ _ => RunRel.computed_mono fun _ _ => runCorecRel_mono
-          (RunNestDesRel.mono hd ih hK hKr hS _ _ hS' (Nesting.ofArgs_rel₃ hνs) H _ hH)
-      | codataProp h' _ _ hA' _ hκ' =>
-        subst hA
-        obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hA'
-        exact nomatch hκ.symm.trans hκ'
-      | data h' _ _ hA' | dataProp h' _ _ hA' =>
-        subst hA
-        exact (hd.inst_data_codata h' h hA'.symm).elim
-  | .codataProp h _ _ hA _ hκ _ _, _, _, h', hτ => by
-    cases hτ with
-    | inst hνs =>
-      cases h' with
-      | codata h' _ _ hA' _ hκ' =>
-        subst hA
-        obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hA'
-        exact nomatch hκ.symm.trans hκ'
-      | codataProp => exact fun _ _ _ _ _ _ => trivial
-      | data h' _ _ hA' | dataProp h' _ _ hA' =>
-        subst hA
-        exact (hd.inst_data_codata h' h hA'.symm).elim
-  | .data h hqp hl hA _ hκ _ E hE _ S hS _ hb _ _, _, _, h', hτ => by
+  | .codata h hI hA _ hκ _ _ _ hS, _, _, h', hτ => by
     cases hτ with
     | inst hνs =>
       subst hA
-      cases h' with
-      | codata h' _ _ hA' | codataProp h' _ _ hA' => exact (hd.inst_data_codata h h' hA').elim
-      | dataProp h' _ _ hA' _ hκ' =>
-        obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.dataInst_unique h h' hA'
-        exact nomatch hκ.symm.trans hκ'
-      | data h' _ _ hA' _ _ _ E' hE' hA₀' S' hS' _ _ hm' =>
-        obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hA'
-        exact fun H H' hH _ _ => RunRel.computed_mono fun _ _ hx =>
-          Family.lfp_rel (F₁ := DataType.runBlockStep sig hqp.inst _ S)
-            (F₂ := DataType.runBlockStep sig hqp.inst _ S') (a := (H, _, _)) (a' := (H', _, _))
-            (fun x x' => K x.1 x'.1 ∧ x'.2 = x.2)
-            hE.isPer hE'.isPer
-            (fun X hX _ _ _ hA => DataType.runBlockStep_congr fun T hT hD c hc =>
-              hb X hX T hT c hc _ _ (hD ▸ hA))
-            hm' (fun X Y hX hY hXY _ A hA₁ hA₂ x x' ⟨T, hT, hD, hc⟩ ⟨hK', hx'⟩ => by
-              obtain ⟨H₁, v₁, a₁⟩ := x
-              obtain ⟨H₂, v₂, a₂⟩ := x'
-              cases hx'
-              subst hD
-              obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hA₁
-              exact ⟨T, hT, rfl, DataType.runCtorRel_mono (hK hK') (fun c hc ts as hs =>
-                RunTelRel.mono hd ih hK hKr (hS X hX T hT c hc ls' hl' as' hA₁) _ _
-                  (hS' Y hY T hT c hc ls' hl' as' hA₂)
-                  (Telescope.nestInAt_rel₃ (Nest.marks_rel₃ _ fun D B H₁ H₂ hH₁ t a hx A' hA' =>
-                    have ⟨v, hv, hx'⟩ := hx A' hA'
-                    ⟨v, hv, hXY D A' (H₁, v, a) (H₂, v, a) hx' ⟨hH₁, rfl⟩⟩)
-                    (Nesting.ofArgs_rel₃ hνs) _) H₁ H₂ hK' ts as hs) hc⟩)
-            hA₀' hx ⟨hH, rfl⟩
-  | .dataProp h _ _ hA _ hκ _, _, _, h', hτ => by
+      refine RunNestRel.codata_inv hd h hI hκ h' fun _ _ _ _ hS' => ?_
+      exact fun H _ hH _ _ => RunRel.computed_mono fun _ _ => runCorecRel_mono
+        (RunNestDesRel.mono hd ih hK hKr hS _ _ hS' (Nesting.ofArgs_rel₃ hνs) H _ hH)
+  | .codataProp h hI hA _ hκ _ _, _, _, h', hτ => by
     cases hτ with
     | inst hνs =>
       subst hA
-      cases h' with
-      | codata h' _ _ hA' | codataProp h' _ _ hA' => exact (hd.inst_data_codata h h' hA').elim
-      | data h' _ _ hA' _ hκ' =>
-        obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.dataInst_unique h h' hA'
-        exact nomatch hκ.symm.trans hκ'
-      | dataProp => exact fun _ _ _ _ _ _ => trivial
+      refine RunNestRel.codataProp_inv hd h hI hκ h' fun _ _ _ => ?_
+      exact fun _ _ _ _ _ _ => trivial
+  | .data h hI hA _ hκ _ E hE _ S hS _ hb _ _, _, _, h', hτ => by
+    cases hτ with
+    | inst hνs =>
+      subst hA
+      refine RunNestRel.data_inv hd h hI hκ h' fun _ _ E' hE' hA₀' S' hS' _ _ hm' _ => ?_
+      exact fun H H' hH _ _ => RunRel.computed_mono fun _ _ hx =>
+        Family.lfp_rel (F₁ := DataType.runBlockStep sig hI.inst _ S)
+          (F₂ := DataType.runBlockStep sig hI.inst _ S') (a := (H, _, _)) (a' := (H', _, _))
+          (fun x x' => K x.1 x'.1 ∧ x'.2 = x.2)
+          hE.isPer hE'.isPer
+          (fun X hX _ _ _ hA => DataType.runBlockStep_congr fun T hT hD c hc =>
+            hb X hX T hT c hc _ _ (hD ▸ hA))
+          hm' (fun X Y hX hY hXY _ A hA₁ hA₂ x x' ⟨T, hT, hD, hc⟩ ⟨hK', hx'⟩ => by
+            obtain ⟨H₁, v₁, a₁⟩ := x
+            obtain ⟨H₂, v₂, a₂⟩ := x'
+            cases hx'
+            subst hD
+            obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₁
+            exact ⟨T, hT, rfl, DataType.runCtorRel_mono (hK hK') (fun c hc ts as hs =>
+              RunTelRel.mono hd ih hK hKr (hS X hX T hT c hc ls' hI' as' hA₁) _ _
+                (hS' Y hY T hT c hc ls' hI' as' hA₂)
+                (Telescope.nestInAt_rel₃ (Nest.marks_rel₃ _ fun D B H₁ H₂ hH₁ t a hx A' hA' =>
+                  have ⟨v, hv, hx'⟩ := hx A' hA'
+                  ⟨v, hv, hXY D A' (H₁, v, a) (H₂, v, a) hx' ⟨hH₁, rfl⟩⟩)
+                  (Nesting.ofArgs_rel₃ hνs) _) H₁ H₂ hK' ts as hs) hc⟩)
+          hA₀' hx ⟨hH, rfl⟩
+  | .dataProp h hI hA _ hκ _, _, _, h', hτ => by
+    cases hτ with
+    | inst hνs =>
+      subst hA
+      refine RunNestRel.dataProp_inv hd h hI hκ h' fun _ _ => ?_
+      exact fun _ _ _ _ _ _ => trivial
 termination_by structural h _ _ _ _ => h
 
 theorem RunNestDesRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
@@ -273,39 +243,37 @@ theorem RunNestDesRel.mono {sig : Signature} {ι : Interpretation} {P : Program}
       levelRel_run_unique_lt hd _
     have ihm := levelRel_isPer_lt (ι := ι) hd n
     have hB := Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hτ) B
-    cases h' with
-    | cons hi' _ hΘ' hRΘ' F' R' hF' hR' _ hG' _ =>
-      obtain rfl := Option.some.inj (hi.symm.trans hi')
-      have hEE := AbstractionRel.unique_of_nestRel hd ihm hΘ hF hΘ' hF'
-      have hAA := RunAbstractionRel.unique_of_runNestRel (i := i) (ψ := ψ) (ς := ς) hd ihm ihu
-        hΘ hRΘ hR hΘ' hRΘ' hR'
-      exact fun H H' hH o a ⟨h₁, h₂, h₃⟩ =>
-        ⟨(hEE _ _).1 h₁,
-          fun hp => (hAA _ H' a).1 fun H₁ hH₁ => h₂ hp H₁ ((hK hH).trans hH₁),
-          RunNestDesRel.mono hd ih hK hKr (hG _ h₁) _ _ (hG' _ ((hEE _ _).1 h₁))
-            (Nesting.lift_rel₃ hτ) H H' hH o a h₃⟩
-    | nested _ hν' => exact absurd (hB.eq_plain.1.2 hν) hν'
+    refine RunNestDesRel.cons_inv h' (hB.eq_plain.1.2 hν)
+      fun _ hi' _ hΘ' _ hRΘ' F' R' hF' hR' _ hG' _ _ => ?_
+    obtain rfl := Option.some.inj (hi.symm.trans hi')
+    have hEE := AbstractionRel.unique_of_nestRel hd ihm hΘ hF hΘ' hF'
+    have hAA := RunAbstractionRel.unique_of_runNestRel (i := i) (ψ := ψ) (ς := ς) hd ihm ihu
+      hΘ hRΘ hR hΘ' hRΘ' hR'
+    exact fun H H' hH o a ⟨h₁, h₂, h₃⟩ =>
+      ⟨(hEE _ _).1 h₁,
+        fun hp => (hAA _ H' a).1 fun H₁ hH₁ => h₂ hp H₁ ((hK hH).trans hH₁),
+        RunNestDesRel.mono hd ih hK hKr (hG _ h₁) _ _ (hG' _ ((hEE _ _).1 h₁))
+          (Nesting.lift_rel₃ hτ) H H' hH o a h₃⟩
   | .nested (ps := ps) (B := B) (SΘ := SΘ) hi hν hΘ hRΘ R hR _ hG _, _, _, h', hτ => by
     have ihu : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P) :=
       levelRel_run_unique_lt hd _
     have ihm := levelRel_isPer_lt (ι := ι) hd n
     have hB := Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hτ) B
-    cases h' with
-    | cons _ hν' => exact absurd (hB.eq_plain.1.1 hν') hν
-    | nested hi' _ hΘ' hRΘ' R' hR' _ hG' =>
-      obtain rfl := Option.some.inj (hi.symm.trans hi')
-      have hSS := TelRel.unique hd ihm hΘ _ _ hΘ'
-      have hRΘΘ := RunTelRel.congr hd ihm ihu hRΘ _ _ hRΘ' fun _ => .plain
-      exact fun H H' hH o a ⟨h₁, h₂⟩ =>
-        ⟨fun hp H₁ hH₁ ts bs hts ϖ =>
-          have hts₁ := (hRΘΘ _ _ _).2 hts
-          have hts' := RunTelRel.fieldsRel hd ihm hRΘ (fun _ => rfl) _ _ hΘ (fun _ => rfl) H₁ _ bs
-            hts₁
-          have ⟨w, H₂, Rc, he, hw⟩ := h₁ hp H₁ ((hK hH).trans hH₁) ts bs hts₁ ϖ
-          ⟨w, H₂, Rc, he, RunNestRel.mono hd ih hK hKr (hR ts hts') _ _
-            (hR' ts ((hSS _ _).1 hts')) hB H₂ H₂ (hKr H₂) _ _ hw⟩,
-          RunNestDesRel.mono hd ih hK hKr (hG (.sort ⟨.type, .zero⟩)) _ _
-            (hG' (.sort ⟨.type, .zero⟩)) (Nesting.lift_rel₃ hτ) H H' hH o a h₂⟩
+    refine RunNestDesRel.nested_inv h' (mt hB.eq_plain.1.1 hν)
+      fun _ hi' _ hΘ' _ hRΘ' R' hR' _ hG' _ => ?_
+    obtain rfl := Option.some.inj (hi.symm.trans hi')
+    have hSS := TelRel.unique hd ihm hΘ _ _ hΘ'
+    have hRΘΘ := RunTelRel.congr hd ihm ihu hRΘ _ _ hRΘ' fun _ => .plain
+    exact fun H H' hH o a ⟨h₁, h₂⟩ =>
+      ⟨fun hp H₁ hH₁ ts bs hts ϖ =>
+        have hts₁ := (hRΘΘ _ _ _).2 hts
+        have hts' := RunTelRel.fieldsRel hd ihm hRΘ (fun _ => rfl) _ _ hΘ (fun _ => rfl) H₁ _ bs
+          hts₁
+        have ⟨w, H₂, Rc, he, hw⟩ := h₁ hp H₁ ((hK hH).trans hH₁) ts bs hts₁ ϖ
+        ⟨w, H₂, Rc, he, RunNestRel.mono hd ih hK hKr (hR ts hts') _ _
+          (hR' ts ((hSS _ _).1 hts')) hB H₂ H₂ (hKr H₂) _ _ hw⟩,
+        RunNestDesRel.mono hd ih hK hKr (hG (.sort ⟨.type, .zero⟩)) _ _
+          (hG' (.sort ⟨.type, .zero⟩)) (Nesting.lift_rel₃ hτ) H H' hH o a h₂⟩
 termination_by structural h _ _ _ _ => h
 
 theorem RunDesRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
@@ -323,64 +291,58 @@ theorem RunDesRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n 
     have ihu : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P) :=
       levelRel_run_unique_lt hd _
     have ihm := levelRel_isPer_lt (ι := ι) hd n
-    cases h' with
-    | cons hi' hΘ' hRΘ' F' R' _ hF' hR' _ hG' _ =>
-      obtain rfl := Option.some.inj (hi.symm.trans hi')
-      have hEE := AbstractionRel.unique_of_fieldRel hd ihm hΘ hB hF hΘ' hF'
-      have hAA := RunAbstractionRel.unique_of_runFieldRel (i := i) (ψ := ψ) (ς := ς) hd ihm ihu
-        hΘ hRΘ hB hR hΘ' hRΘ' hR'
-      exact fun o a ⟨h₁, h₂, h₃⟩ =>
-        ⟨(hEE _ _).1 h₁,
-          fun hp => (hAA _ H' a).1 fun H'' hH'' => h₂ hp H'' (hH.trans hH''),
-          RunDesRel.mono hd ih hH (hG _ h₁) _ _ (hG' _ ((hEE _ _).1 h₁)) (fun i => hRs (i + 1)) o a
-            h₃⟩
-    | recursive _ hrs' => have h0 := hRs 0; rw [hrs, hrs'] at h0; cases h0
-    | nested _ hrs' => have h0 := hRs 0; rw [hrs, hrs'] at h0; cases h0
+    refine RunDesRel.cons_inv h' ((hRs 0).eq_plain.1.2 hrs)
+      fun _ hi' _ hΘ' _ hRΘ' F' R' _ hF' hR' _ hG' _ _ => ?_
+    obtain rfl := Option.some.inj (hi.symm.trans hi')
+    have hEE := AbstractionRel.unique_of_fieldRel hd ihm hΘ hB hF hΘ' hF'
+    have hAA := RunAbstractionRel.unique_of_runFieldRel (i := i) (ψ := ψ) (ς := ς) hd ihm ihu
+      hΘ hRΘ hB hR hΘ' hRΘ' hR'
+    exact fun o a ⟨h₁, h₂, h₃⟩ =>
+      ⟨(hEE _ _).1 h₁,
+        fun hp => (hAA _ H' a).1 fun H'' hH'' => h₂ hp H'' (hH.trans hH''),
+        RunDesRel.mono hd ih hH (hG _ h₁) _ _ (hG' _ ((hEE _ _).1 h₁)) (fun i => hRs (i + 1)) o a
+          h₃⟩
   | .recursive hi hrs hRΘ _ hR _ hG, _, _, h', hRs => by
     have ihu : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P) :=
       levelRel_run_unique_lt hd _
-    cases h' with
-    | cons _ _ _ _ _ _ _ _ _ _ _ hrs' => have h0 := hRs 0; rw [hrs, hrs'] at h0; cases h0
-    | nested _ hrs' => have h0 := hRs 0; rw [hrs, hrs'] at h0; cases h0
-    | recursive hi' hrs' hRΘ' _ hR' _ hG' =>
-      obtain rfl := Option.some.inj (hi.symm.trans hi')
-      have h0 := hRs 0
-      rw [hrs, hrs'] at h0
-      cases h0 with
-      | direct hr =>
-        have hRΘΘ := RunTelRel.congr hd (levelRel_isPer_lt hd _) ihu hRΘ _ _ hRΘ'
-          fun _ => .plain
-        exact fun o a ⟨h₁, h₂⟩ =>
-          ⟨fun hp H'' hH'' ts bs hts ϖ =>
-            have hts' := (hRΘΘ _ _ _).2 hts
-            have ⟨w, H''', R, he, hw⟩ := h₁ hp H'' (hH.trans hH'') ts bs hts' ϖ
-            ⟨w, H''', R, he,
-              (hR' ts _ _ hts _ _ _).2 (hr _ _ _ _ ((hR ts _ _ hts' _ _ _).1 hw))⟩,
-            RunDesRel.mono hd ih hH (hG (.sort ⟨.type, .zero⟩)) _ _ (hG' (.sort ⟨.type, .zero⟩))
-              (fun i => hRs (i + 1)) o a h₂⟩
-  | .nested hi hrs hRΘ _ hR _ hG, _, _, h', hRs => by
-    have ihu : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P) :=
-      levelRel_run_unique_lt hd _
-    cases h' with
-    | cons _ _ _ _ _ _ _ _ _ _ _ hrs' => have h0 := hRs 0; rw [hrs, hrs'] at h0; cases h0
-    | recursive _ hrs' => have h0 := hRs 0; rw [hrs, hrs'] at h0; cases h0
-    | nested hi' hrs' hRΘ' _ hR' _ hG' =>
-      obtain rfl := Option.some.inj (hi.symm.trans hi')
+    refine RunDesRel.recursive_inv h' ((hRs 0).eq_direct.1.2 ⟨_, hrs⟩)
+      fun _ hi' _ hrs' _ hRΘ' _ hR' _ hG' => ?_
+    obtain rfl := Option.some.inj (hi.symm.trans hi')
+    have h0 := hRs 0
+    rw [hrs, hrs'] at h0
+    cases h0 with
+    | direct hr =>
       have hRΘΘ := RunTelRel.congr hd (levelRel_isPer_lt hd _) ihu hRΘ _ _ hRΘ'
         fun _ => .plain
-      -- The result is read at the heap that the observation gives, the same at both sides.
-      have hRR := (hRs 0).imp (r' := fun x y _ =>
-          ∀ B H₁ H₂, H₁ = H₂ → ∀ t a, x B H₁ t a → y B H₂ t a)
-        fun _ _ _ h B H₁ _ e t a hx => e ▸ h B H₁ t a hx
       exact fun o a ⟨h₁, h₂⟩ =>
         ⟨fun hp H'' hH'' ts bs hts ϖ =>
           have hts' := (hRΘΘ _ _ _).2 hts
           have ⟨w, H''', R, he, hw⟩ := h₁ hp H'' (hH.trans hH'') ts bs hts' ϖ
-          ⟨w, H''', R, he, RunNestRel.mono hd ih (K := fun H₁ H₂ => H₁ = H₂)
-            (fun e => e ▸ List.prefix_refl _) (fun _ => rfl) (hR ts _ _ hts') _ _
-            (hR' ts _ _ hts) hRR _ _ rfl _ _ hw⟩,
+          ⟨w, H''', R, he,
+            (hR' ts _ _ hts _ _ _).2 (hr _ _ _ _ ((hR ts _ _ hts' _ _ _).1 hw))⟩,
           RunDesRel.mono hd ih hH (hG (.sort ⟨.type, .zero⟩)) _ _ (hG' (.sort ⟨.type, .zero⟩))
             (fun i => hRs (i + 1)) o a h₂⟩
+  | .nested hi hrs hRΘ _ hR _ hG, _, _, h', hRs => by
+    have ihu : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P) :=
+      levelRel_run_unique_lt hd _
+    refine RunDesRel.nested_inv h' ((hRs 0).eq_inst.1.2 ⟨_, hrs⟩)
+      fun _ hi' _ hrs' _ hRΘ' _ hR' _ hG' => ?_
+    obtain rfl := Option.some.inj (hi.symm.trans hi')
+    have hRΘΘ := RunTelRel.congr hd (levelRel_isPer_lt hd _) ihu hRΘ _ _ hRΘ'
+      fun _ => .plain
+    -- The result is read at the heap that the observation gives, the same at both sides.
+    have hRR := (hRs 0).imp (r' := fun x y _ =>
+        ∀ B H₁ H₂, H₁ = H₂ → ∀ t a, x B H₁ t a → y B H₂ t a)
+      fun _ _ _ h B H₁ _ e t a hx => e ▸ h B H₁ t a hx
+    exact fun o a ⟨h₁, h₂⟩ =>
+      ⟨fun hp H'' hH'' ts bs hts ϖ =>
+        have hts' := (hRΘΘ _ _ _).2 hts
+        have ⟨w, H''', R, he, hw⟩ := h₁ hp H'' (hH.trans hH'') ts bs hts' ϖ
+        ⟨w, H''', R, he, RunNestRel.mono hd ih (K := fun H₁ H₂ => H₁ = H₂)
+          (fun e => e ▸ List.prefix_refl _) (fun _ => rfl) (hR ts _ _ hts') _ _
+          (hR' ts _ _ hts) hRR _ _ rfl _ _ hw⟩,
+        RunDesRel.mono hd ih hH (hG (.sort ⟨.type, .zero⟩)) _ _ (hG' (.sort ⟨.type, .zero⟩))
+          (fun i => hRs (i + 1)) o a h₂⟩
 termination_by structural h _ _ _ _ => h
 
 end

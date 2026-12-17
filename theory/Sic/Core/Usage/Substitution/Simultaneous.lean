@@ -249,10 +249,10 @@ where
       rw [Term.ctor_subst]
       exact .ctor h hc hqp (usageArgs hts hb hθ)
     | .recursor (m := m) (r := r) (decl := decl) (Cs := Cs) (us := us) (δs := δs)
-      (gs := gs) h hqp hl hC
+      (gs := gs) h hI hC
         ht hul hus hR hu hg hχ hδm hr hprop, hb, hθ => by
       rw [GradeVector.subst_add, GradeVector.subst_smul]
-      refine .recursor (δs := fun i => (δs i).subst Ψ) (gs := gs) h hqp hl ?_
+      refine .recursor (δs := fun i => (δs i).subst Ψ) (gs := gs) h hI ?_
         (usage ht hb.add_left.smul hθ) ((Branches.length_subst _ us).trans hul) ?_ ?_ ?_
         (by simp only [Branches.grades_subst]; exact hg) ?_ ?_ hr hprop
       · intro j n C hC'
@@ -268,15 +268,15 @@ where
         obtain ⟨R, hR'⟩ := hR i j T' con hi
         rw [← InstanceArgs.boundVarying_subst]
         exact ⟨_, Constructor.ResultTypes.subst hR'
-          (TypeDeclaration.motivesLifting_substitutes θ decl _ _ _ _ _ _ _ _ _)⟩
+          (TypeDeclaration.motivesLifting_substitutes θ decl _ _ _ _ _)⟩
       · intro i j T' con u hi hu'
         obtain ⟨u₀, hu₀, rfl⟩ := Branches.get_subst_inv _ hu'
         have hb' := ((((Mode.Bounds.branch (hχ i j T' con hi) hb.add_right).extendParams
           (r := m.grade * r) decl.varyingParams).extendGrades
-          (g := gs i) (con.params hqp.inst)).extendResults
-          (e := Telescope.resultGrades ((con.fields hqp.inst).nest decl.names)
+          (g := gs i) (con.params hI.inst)).extendResults
+          (e := Telescope.resultGrades ((con.fields hI.inst).nest decl.names)
             ((us.grades i).map (m.grade * ·)))
-          ((con.fields hqp.inst).nest decl.names) (con.params hqp.inst))
+          ((con.fields hI.inst).nest decl.names) (con.params hI.inst))
         have ih := usage (hu i j T' con u₀ hi hu₀) hb'
           (Subst.Uses.liftN _ (Subst.Uses.liftN _ (Subst.Uses.liftN _ hθ)))
         rw [GradeVector.subst_extendResults _ _ _ _

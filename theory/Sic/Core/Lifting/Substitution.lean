@@ -261,15 +261,15 @@ def Lifting.Result.substLevels {k' : Nat} (ls' : Fin k → Level k') (m : Liftin
 theorem TypeDeclaration.liftingMotive_inst {decl : TypeDeclaration} {S : List Nat}
     (hS : S.Nodup) {v : Lifting.Variables} {qs : List Quality} {ls : List (Level k)}
     {ms : List (Lifting.Result k)} {ps : List Grade}
-    (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls.length = decl.levels)
-    (hm : ms.length = S.length) (hl' : (ls ++ ms.map (·.level)).length = decl.levels + S.length)
+    (hI : decl.AsMany qs ls ps) (hm : ms.length = S.length)
     (j : Nat) (h₁ : j < S.length) (h₂ : j < ms.length) :
-    (decl.liftingMotive S (hqp.lifting v hm).inst S[j]).substLevels
-        ((ls ++ ms.map (·.level)).getFin hl') = ms[j] := by
-  have hlv := Lifting.motiveLevel_subst hS hl (by rw [List.length_map, hm]) hl' j h₁
+    (decl.liftingMotive S (hI.lifting v hm).inst S[j]).substLevels
+        ((ls ++ ms.map (·.level)).getFin (hI.length_lifted hm)) = ms[j] := by
+  have hlv := Lifting.motiveLevel_subst hS hI.levels (by rw [List.length_map, hm])
+    (hI.length_lifted hm) j h₁
     (by rw [List.length_map]; exact h₂)
-  have hf := Lifting.motiveGrade_inst hS hqp v hm 0 j h₁
-  have ho := Lifting.motiveGrade_inst hS hqp v hm 1 j h₁
+  have hf := Lifting.motiveGrade_inst hS hI.toAsMany v hm 0 j h₁
+  have ho := Lifting.motiveGrade_inst hS hI.toAsMany v hm 1 j h₁
   simp only [TypeDeclaration.liftingMotive, Lifting.Result.substLevels, hlv, hf, ho,
     List.getElem_map]
   rfl
@@ -282,33 +282,33 @@ theorem Level.lifted_subst {k' n : Nat} (ls ls' : List (Level k')) (hl : ls.leng
 theorem TypeDeclaration.liftingSort_substLevels (decl : TypeDeclaration) (S : List Nat)
     {qs : List Quality} {ps : List Grade} {s : Quality} {gs : List Grade}
     {ls ls' : List (Level k)}
-    (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls.length = decl.levels)
-    (hl' : ls'.length = S.length)
+    (hI : decl.AsMany qs ls ps) (hl' : ls'.length = S.length)
     (hqp' : Instance.AsMany (decl.sorts + 1) (decl.liftingGrades S) (qs ++ [s]) (ps ++ gs))
     (h : (ls ++ ls').length = decl.levels + S.length) :
     (decl.liftingSort S hqp'.inst).substLevels
         ((ls ++ ls').getFin h) =
-      ⟨s, ((decl.sort hqp.inst).level.subst (ls.getFin hl)).joins ls'⟩ := by
+      ⟨s, ((decl.sort hI.inst).level.subst hI.levelSubst).joins ls'⟩ := by
   have e : (List.ofFn fun i : Fin S.length => Level.var (Fin.natAdd decl.levels i)).map
       (Level.subst ((ls ++ ls').getFin h)) = ls' := by
     rw [List.map_ofFn]
-    exact (congrArg List.ofFn (funext fun i => List.getFin_append_natAdd ls ls' hl hl' h i)).trans
+    exact (congrArg List.ofFn
+      (funext fun i => List.getFin_append_natAdd ls ls' hI.levels hl' h i)).trans
       (List.ofFn_getFin ls' hl')
   unfold TypeDeclaration.liftingSort Universe.substLevels
-  rw [hqp.lifted_inst hqp', Instance.AsMany.sorts_last_inst hqp',
-    Level.subst_joins, Level.subst_subst, Level.lifted_subst ls ls' hl h, e]
+  rw [hI.lifted_inst hqp', Instance.AsMany.sorts_last_inst hqp',
+    Level.subst_joins, Level.subst_subst, Level.lifted_subst ls ls' hI.levels h, e]
 
 theorem TypeDeclaration.liftedInstance_substLevels {Γ : Scope} (decl : TypeDeclaration) (F : Name)
     {n : Nat} {qs : List Quality} {ps : List Grade} {ls ls' : List (Level k)}
-    (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls.length = decl.levels)
-    (h : (ls ++ ls').length = decl.levels + n)
+    (hI : decl.AsMany qs ls ps) (h : (ls ++ ls').length = decl.levels + n)
     (as : InstanceArgs (decl.levels + n) Γ decl.scope) :
-    (decl.liftedInstance F n hqp.inst as).substLevels ((ls ++ ls').getFin h) =
+    (decl.liftedInstance F n hI.inst as).substLevels ((ls ++ ls').getFin h) =
       .inst F qs ls ps (as.substLevels ((ls ++ ls').getFin h)) := by
   unfold TypeDeclaration.liftedInstance
-  rw [Term.substLevels, hqp.ofFn_inst_sorts, hqp.ofFn_inst_grades, List.map_ofFn]
+  rw [Term.substLevels, hI.ofFn_inst_sorts, hI.ofFn_inst_grades, List.map_ofFn]
   exact congrArg (fun ls₀ => Term.inst F qs ls₀ ps _)
-    ((congrArg List.ofFn (Level.lifted_subst ls ls' hl h)).trans (List.ofFn_getFin ls hl))
+    ((congrArg List.ofFn (Level.lifted_subst ls ls' hI.levels h)).trans
+      (List.ofFn_getFin ls hI.levels))
 
 /-! ## Parameters of a Lifting
 
@@ -543,9 +543,9 @@ theorem Term.Lifts.subst {sig : Signature} {v : Lifting.Variables} :
     refine Term.Lifts.block (b := b.subst θ θ') ?_
     rw [hs.block, hD]
     rfl
-  | _, _, _, _, _, _, _, _, .inst h hD hn hqp hl has hS hL hπ, _, _, _, _, _, hs => by
+  | _, _, _, _, _, _, _, _, .inst h hD hn hI has hS hL hπ, _, _, _, _, _, hs => by
     simp only [Term.subst, InstanceArgs.subst]
-    exact Term.Lifts.inst h hD hn hqp hl (has.subst hs) hS hL (hπ.inst_congr _ _ _)
+    exact Term.Lifts.inst h hD hn hI (has.subst hs) hS hL (hπ.inst_congr _ _ _)
 
 theorem InstanceArgs.Lifts.subst {sig : Signature} {v : Lifting.Variables} :
     {Δ' Δ : Scope} → {ρ : Lifting k Δ' Δ} → {ns : List (Nest Name)} → {Ξ : Scope} →
@@ -729,13 +729,13 @@ theorem Term.Lifts.substLevels {k' : Nat} {sig : Signature} {v : Lifting.Variabl
     show (ρ.block D).map _ = _
     rw [hD]
     rfl
-  | _, _, _, _, _, _, _, _, .inst (ls := ls) (ms := ms) h hD hn hqp hl has hS hL hπ => by
+  | _, _, _, _, _, _, _, _, .inst (ls := ls) (ms := ms) h hD hn hI has hS hL hπ => by
     simp only [Term.substLevels, InstanceArgs.substLevels, List.map_append,
       Lifting.Result.substLevels]
-    rw [Level.subst_joins, Level.subst_subst, ← Level.getFin_map_subst ls' ls hl,
+    rw [Level.subst_joins, Level.subst_subst, ← Level.getFin_map_subst ls' ls hI.levels,
       ← Lifting.Result.levels_substLevels ls' ms]
     rw [← Lifting.Variables.grades_substLevels v _ ls' ms] at hπ ⊢
-    exact Term.Lifts.inst h hD hn hqp ((List.length_map _).trans hl) (has.substLevels ls') hS hL
+    exact Term.Lifts.inst h hD hn (hI.substLevels ls') (has.substLevels ls') hS hL
       (hπ.inst_congr _ _ _)
 
 theorem InstanceArgs.Lifts.substLevels {k' : Nat} {sig : Signature} {v : Lifting.Variables}

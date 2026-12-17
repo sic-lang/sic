@@ -149,9 +149,8 @@ signature, at the number of levels of its declaration and at an admissible insta
 grade variables. -/
 def Term.Instanced (sig : Signature) : {Γ : Scope} → Term k Γ → Prop
   | _, .inst (Δ := Δ) D qs ls ps as =>
-    (∃ (decl : TypeDeclaration) (_ : Δ = decl.scope)
-        (hqp : Instance.AsMany decl.sorts decl.grades qs ps),
-      ls.length = decl.levels ∧ sig.HasDeclaredType D decl ∧ decl.constraint hqp.inst) ∧
+    (∃ (decl : TypeDeclaration) (_ : Δ = decl.scope) (hI : decl.AsMany qs ls ps),
+      sig.HasDeclaredType D decl ∧ decl.constraint hI.inst) ∧
       InstanceArgs.Instanced sig as
   | _, _ => True
 
@@ -215,7 +214,7 @@ theorem HasType.instanced {Γ : Scope} {ctx : Context k Γ} {A T : Term k Γ}
     H.hasType h
   apply Derivations.induction
   case hasType_inst =>
-    exact fun h hqp hl hadm _ has_ih => ⟨⟨_, rfl, hqp, hl, h, hadm⟩, has_ih⟩
+    exact fun h hI hadm _ has_ih => ⟨⟨_, rfl, hI, h, hadm⟩, has_ih⟩
   case hasType_conv => exact fun _ _ ht_ih _ => ht_ih
   case hasInstanceArgs_var => exact fun _ _ has_ih ha_ih => ⟨ha_ih, has_ih⟩
   case hasInstanceArgs_secondOrder => exact fun _ _ has_ih hB_ih => ⟨hB_ih, has_ih⟩
@@ -235,7 +234,7 @@ theorem WfDestructors.instanced {decl : TypeDeclaration} {ι : Instance decl.sor
     H.wfDestructors h hp
   apply Derivations.induction
   case hasType_inst =>
-    exact fun h hqp hl hadm _ has_ih => ⟨⟨_, rfl, hqp, hl, h, hadm⟩, has_ih⟩
+    exact fun h hI hadm _ has_ih => ⟨⟨_, rfl, hI, h, hadm⟩, has_ih⟩
   case hasType_conv => exact fun _ _ ht_ih _ => ht_ih
   case hasInstanceArgs_var => exact fun _ _ has_ih ha_ih => ⟨ha_ih, has_ih⟩
   case hasInstanceArgs_secondOrder => exact fun _ _ has_ih hB_ih => ⟨hB_ih, has_ih⟩
@@ -320,7 +319,7 @@ theorem InstanceArgs.Positive.hasMapAt {decl : TypeDeclaration} {Γ : Scope} {e 
     rw [InstanceArgs.nest, List.all_cons, Bool.and_eq_true] at h
     refine .positive (hm.resolve_left fun hm => hD hm.mem_names)
       (InstanceArgs.Positive.hasMapAt hΛ hD has h.2)
-      (Term.Positive.hasMapAt (Nesting.liftN_plain _ hΛ) hB (Nest.eq_plain_of_isPlain h.1))
+      (Term.Positive.hasMapAt (Nesting.liftN_plain _ hΛ) hB (Nest.isPlain_iff.1 h.1))
   | _, _, .absent has hB, h => by
     rw [InstanceArgs.nest, List.all_cons, Bool.and_eq_true] at h
     exact .absent (InstanceArgs.Positive.hasMapAt hΛ hD has h.2) hB
@@ -346,9 +345,8 @@ the nestings of its arguments, one per parameter, when they are. -/
 def Signature.InstancesResumable (sig' : Signature) : Prop :=
   ∀ {Γ Δ : Scope} {E : Name} {qs' : List Quality} {ls' : List (Level k)} {ps' : List Grade}
     {as : InstanceArgs k Γ Δ} {νs : List (Nest Name)},
-    (∃ (decl : TypeDeclaration) (_ : Δ = decl.scope)
-        (hqp : Instance.AsMany decl.sorts decl.grades qs' ps'),
-      ls'.length = decl.levels ∧ sig'.HasDeclaredType E decl ∧ decl.constraint hqp.inst) →
+    (∃ (decl : TypeDeclaration) (_ : Δ = decl.scope) (hI : decl.AsMany qs' ls' ps'),
+      sig'.HasDeclaredType E decl ∧ decl.constraint hI.inst) →
     νs.length = Δ.length →
     (∀ (e : Scope.Entry) (y : Var Δ e), (Nesting.ofArgs νs y).isPlain = false →
       sig'.HasMapAt E y.level) →
@@ -399,11 +397,11 @@ theorem Term.resumable_of {sig' : Signature}
       exact Term.Resumable.plain _
     | false =>
       simp only [Nest.ofArgs, hall, Bool.false_eq_true, ↓reduceIte]
-      obtain ⟨decl, hΔ, hqp, hl, hD, hadm⟩ := hA.1
+      obtain ⟨decl, hΔ, hJ, hD, hadm⟩ := hA.1
       have hpos' : ∀ (e : Scope.Entry) (x : Var _ e), Λ x ≠ .plain →
           InstanceArgs.Positive sig'.HasMapAt E x as := fun e x hx => (hpos e x hx).inst_args
       rw [Term.substLevels, Term.subst]
-      refine hI ⟨decl, hΔ, hqp, (List.length_map _).trans hl, hD, hadm⟩
+      refine hI ⟨decl, hΔ, hJ.substLevels L, hD, hadm⟩
         (InstanceArgs.length_nest _ _ as)
         (fun e y hy => InstanceArgs.marks_of_nest hpos' y fun h => by
           rw [h] at hy
@@ -530,7 +528,7 @@ theorem WfFields.exists_resumed {sigF : Signature} {decl : TypeDeclaration}
     | cons t ts =>
     have hAp : (A.rename β).nest (fun _ => none) @Λ = .plain := by
       rw [Term.nest_rename _ β (ν := fun x => Λ (β x)) (fun _ _ => rfl)]
-      exact Nest.eq_plain_of_isPlain (Term.nest_isPlain_mono hν₀ A (by rw [hν]; rfl))
+      exact Nest.isPlain_iff.1 (Term.nest_isPlain_mono hν₀ A (by rw [hν]; rfl))
     have hT : (((Θ.rename (Ren.lift β)).substLevels L).subst (Subst.lift φ)).subst₀
         (Subst₀.single t) = ((Θ.rename (Ren.lift β)).substLevels L).subst
           (fun x => (Subst.lift φ x).subst
@@ -621,7 +619,7 @@ theorem WfFields.exists_resumed {sigF : Signature} {decl : TypeDeclaration}
     rw [hT, hR]
     cases hpl : ((A.rename β).nest (fun _ => none) @Λ).isPlain with
     | true =>
-      rw [Nest.eq_plain_of_isPlain hpl]
+      rw [Nest.isPlain_iff.1 hpl]
       exact ⟨_, .plain hws⟩
     | false =>
       have hne : (A.rename β).nest (fun _ => none) @Λ ≠ .plain := fun h => by
@@ -714,7 +712,7 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
     (hs : ∀ decl, Entry.typeDeclaration decl ∈ sig' → Entry.typeDeclaration decl ∈ sig) :
     Signature.InstancesResumable sig names r qs ls ps κ χ sig' := by
   intro Γ Δ E qs' ls' ps' as νs hhead hlen hmark hne has
-  obtain ⟨declF, hΔ, hqp, hl, hD, hadm⟩ := hhead
+  obtain ⟨declF, hΔ, hI, hD, hadm⟩ := hhead
   subst hΔ
   have hd := hsig.distinct
   obtain ⟨e₀, y₀, hy₀⟩ := hne
@@ -761,7 +759,7 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
     have hvar : ∀ (e : Scope.Entry) (y : Var decl.scope e), decl.uniformScope.length ≤ y.level →
         Nesting.ofArgs νs y = .plain := fun e y hy => by
       cases h : (Nesting.ofArgs νs y).isPlain with
-      | true => exact Nest.eq_plain_of_isPlain h
+      | true => exact Nest.isPlain_iff.1 h
       | false => exact absurd (hU y h) (Nat.not_lt.2 hy)
     intro Γ' θ Ss gs t
     rw [Term.subst]
@@ -781,26 +779,26 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
           Terms.Resumed sig names r qs ls ps κ decl.varying (Nest.ofArgs νs)
             (((Ss.rename (Ren.weakenN _)).rename (Ren.weakenN _)).rename (Ren.weakenN _))
             (((gs.rename (Ren.weakenN _)).rename (Ren.weakenN _)).rename (Ren.weakenN _))
-            ((con.fields hqp.inst).nest decl.names)
-            ((con.fields hqp.inst).nestIn (fun _ => none) (Nesting.ofArgs νs))
-            ((((con.fieldsAt hqp.inst (ls'.getFin hl)
+            ((con.fields hI.inst).nest decl.names)
+            ((con.fields hI.inst).nestIn (fun _ => none) (Nesting.ofArgs νs))
+            ((((con.fieldsAt hI.inst hI.levelSubst
               ((as.subst θ).boundVarying decl.varying)).rename
-              (Ren.weakenN (con.params hqp.inst).length)).typesAt (Args.bound _)).rename
-              (Ren.weakenN (con.nestResultParams hqp.inst decl.names).length))
-            ((Args.bound (con.params hqp.inst)).terms.rename (Ren.weakenN _))
-            (Args.bound (con.nestResultParams hqp.inst decl.names)).terms ws :=
+              (Ren.weakenN (con.params hI.inst).length)).typesAt (Args.bound _)).rename
+              (Ren.weakenN (con.nestResultParams hI.inst decl.names).length))
+            ((Args.bound (con.params hI.inst)).terms.rename (Ren.weakenN _))
+            (Args.bound (con.nestResultParams hI.inst decl.names)).terms ws :=
       fun i j T' con hi => by
         have hmem := List.mem_of_getElem? hi
         have hT'm : T' ∈ decl.dataTypes :=
           List.mem_of_getElem? (TypeDeclaration.dataTypes_getElem?_of_cases hmem)
         have hcon : con ∈ T'.constructors := (TypeDeclaration.mem_casesFrom hmem).2
-        obtain ⟨ws, hws⟩ := WfFields.exists_resumed (hΘF hqp.inst hadm T' hT'm con hcon) hIF hu νs
-          hlen hvar (ls'.getFin hl) (fun x => x) (Nesting.ofArgs νs)
+        obtain ⟨ws, hws⟩ := WfFields.exists_resumed (hΘF hI.inst hadm T' hT'm con hcon) hIF hu νs
+          hlen hvar hI.levelSubst (fun x => x) (Nesting.ofArgs νs)
           (fun x => ((((as.subst θ).boundVarying decl.varying).toSubst x).rename
-            (Ren.liftN _ (Ren.weakenN (con.params hqp.inst).length))).rename
-              (Ren.liftN _ (Ren.weakenN (con.nestResultParams hqp.inst decl.names).length)))
-          ((Args.bound (con.params hqp.inst)).rename (Ren.weakenN _)) (Args.bound _) _ _
-          (fun ν hν μs => ((hTm y₀ hy₀) T' hT'm).2 hqp.inst con hcon ν hν μs)
+            (Ren.liftN _ (Ren.weakenN (con.params hI.inst).length))).rename
+              (Ren.liftN _ (Ren.weakenN (con.nestResultParams hI.inst decl.names).length)))
+          ((Args.bound (con.params hI.inst)).rename (Ren.weakenN _)) (Args.bound _) _ _
+          (fun ν hν μs => ((hTm y₀ hy₀) T' hT'm).2 hI.inst con hcon ν hν μs)
           (fun e x hx => by
             cases h : (Nesting.ofArgs νs x).isPlain with
             | true => rfl
@@ -810,7 +808,7 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
               exact nomatch hx)
           (fun e x hx => by
             rw [Telescope.rename_id_of (fun _ => rfl)]
-            exact hpF hqp.inst hadm T' hT'm x ((hTm x (Nest.isPlain_eq_false hx)) T' hT'm).1 con
+            exact hpF hI.inst hadm T' hT'm x ((hTm x (Nest.isPlain_eq_false hx)) T' hT'm).1 con
               hcon)
           (fun e x hx => by
             rw [Term.rename_eq_subst, Term.rename_eq_subst]
@@ -834,15 +832,15 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
       (fun i b G => ∀ j (T' : DataType decl.sorts decl.grades decl.levels decl.scope)
         (con : Constructor decl.sorts decl.grades decl.levels decl.scope),
         decl.cases[i]? = some (j, T', con) →
-          G = (con.nestResultParams hqp.inst decl.names).map Parameter.usage ∧ (∃ ws,
-          b = ⟨decl.varyingParams.length, (con.params hqp.inst).length,
-            (con.nestResultParams hqp.inst decl.names).length,
+          G = (con.nestResultParams hI.inst decl.names).map Parameter.usage ∧ (∃ ws,
+          b = ⟨decl.varyingParams.length, (con.params hI.inst).length,
+            (con.nestResultParams hI.inst decl.names).length,
             .ctor T'.name qs' ls' ps'
               ((((as.subst θ).boundVarying decl.varying).rename (Ren.weakenN _)).rename
                 (Ren.weakenN _))
               con.name ws⟩) ∧ ∀ ws,
-          b = ⟨decl.varyingParams.length, (con.params hqp.inst).length,
-            (con.nestResultParams hqp.inst decl.names).length,
+          b = ⟨decl.varyingParams.length, (con.params hI.inst).length,
+            (con.nestResultParams hI.inst decl.names).length,
             .ctor T'.name qs' ls' ps'
               ((((as.subst θ).boundVarying decl.varying).rename (Ren.weakenN _)).rename
                 (Ren.weakenN _))
@@ -850,25 +848,25 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
           Terms.Resumed sig names r qs ls ps κ decl.varying (Nest.ofArgs νs)
             (((Ss.rename (Ren.weakenN _)).rename (Ren.weakenN _)).rename (Ren.weakenN _))
             (((gs.rename (Ren.weakenN _)).rename (Ren.weakenN _)).rename (Ren.weakenN _))
-            ((con.fields hqp.inst).nest decl.names)
-            ((con.fields hqp.inst).nestIn (fun _ => none) (Nesting.ofArgs νs))
-            ((((con.fieldsAt hqp.inst (ls'.getFin hl)
+            ((con.fields hI.inst).nest decl.names)
+            ((con.fields hI.inst).nestIn (fun _ => none) (Nesting.ofArgs νs))
+            ((((con.fieldsAt hI.inst hI.levelSubst
               ((as.subst θ).boundVarying decl.varying)).rename
-              (Ren.weakenN (con.params hqp.inst).length)).typesAt (Args.bound _)).rename
-              (Ren.weakenN (con.nestResultParams hqp.inst decl.names).length))
-            ((Args.bound (con.params hqp.inst)).terms.rename (Ren.weakenN _))
-            (Args.bound (con.nestResultParams hqp.inst decl.names)).terms ws)
+              (Ren.weakenN (con.params hI.inst).length)).typesAt (Args.bound _)).rename
+              (Ren.weakenN (con.nestResultParams hI.inst decl.names).length))
+            ((Args.bound (con.params hI.inst)).terms.rename (Ren.weakenN _))
+            (Args.bound (con.nestResultParams hI.inst decl.names)).terms ws)
       (fun i hi => by
         obtain ⟨⟨j, T', con⟩, hc⟩ : ∃ c, decl.cases[i]? = some c :=
           ⟨_, List.getElem?_eq_getElem hi⟩
         obtain ⟨ws, hws⟩ := hcase i j T' con hc
-        refine ⟨⟨decl.varyingParams.length, (con.params hqp.inst).length,
-          (con.nestResultParams hqp.inst decl.names).length,
+        refine ⟨⟨decl.varyingParams.length, (con.params hI.inst).length,
+          (con.nestResultParams hI.inst decl.names).length,
           .ctor T'.name qs' ls' ps'
             ((((as.subst θ).boundVarying decl.varying).rename (Ren.weakenN _)).rename
               (Ren.weakenN _))
             con.name ws⟩,
-          ⟨((con.nestResultParams hqp.inst decl.names).map Parameter.usage).toArray, by simp⟩,
+          ⟨((con.nestResultParams hI.inst decl.names).map Parameter.usage).toArray, by simp⟩,
           fun j' T'' con' hc' => ?_⟩
         rw [hc] at hc'
         cases hc'
@@ -880,9 +878,9 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
         Constructor decl.sorts decl.grades decl.levels decl.scope},
         decl.cases[i]? = some c → i < decl.cases.length :=
       fun h => (List.getElem?_eq_some_iff.1 h).1
-    refine ⟨_, .data ⟨hs _ hT.1, hT.2⟩ hqp hl (InstanceArgs.Resumable.instancesAt has')
+    refine ⟨_, .data ⟨hs _ hT.1, hT.2⟩ hI (InstanceArgs.Resumable.instancesAt has')
       (fun e x hx => ⟨hU x (Nest.isPlain_eq_false hx), hTm x (Nest.isPlain_eq_false hx),
-        fun T' hT' c hc => (hpF hqp.inst hadm T' hT' x
+        fun T' hT' c hc => (hpF hI.inst hadm T' hT' x
           ((hTm x (Nest.isPlain_eq_false hx)) T' hT').1 c hc).mono fun _ _ _ => trivial⟩)
       hCl (fun j T' h => ?_) hul (fun i j T' con hc => ?_) (fun i j T' con ws hc hu => ?_)⟩
     · obtain ⟨b, hb, hP⟩ := hCs j (List.getElem?_eq_some_iff.1 h).1
@@ -919,21 +917,21 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
     have has' := InstanceArgs.Resumable.subst θ has
     have inner : ∀ {d : Name} {p q ς : Grade} {ps₁ : List Parameter} {Ξ : Scope}
         {Θ : Telescope decl.levels Ξ ps₁} {B : Term decl.levels (Ξ.extend ps₁.length)}
-        {ψ : ResultOwnership Grade ps₁.length} (hd₀ : (T.body hqp.inst).Pos d p q ς Ξ Θ B ψ),
+        {ψ : ResultOwnership Grade ps₁.length} (hd₀ : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ),
         ∃ g, Term.Resumed sig names r qs ls ps κ Grade.one (Ss.rename (Ren.weakenN ps₁.length))
           (gs.rename (Ren.weakenN ps₁.length))
           (B.nest (fun _ => none) (Nesting.liftN ps₁.length (hd₀.nesting (Nesting.ofArgs νs))))
-          ((B.substLevels (ls'.getFin hl)).subst
+          ((B.substLevels hI.levelSubst).subst
             (Subst.liftN _ (hd₀.obsSubstOf E qs' ls' ps' (as.subst θ) t)))
           (t.observation E qs' ls' ps' (InstanceArgs.positionsIn names κ r Ss νs (as.subst θ))
             d ps₁) g := fun hd₀ => by
-      have hW := hds hqp.inst hadm T hT.2.1
-      have hBpl := hd₀.blockNest_plain (hTplain hqp.inst)
-      refine Term.Resumable.exists ((Term.resumable_of hIF (ls'.getFin hl) _
+      have hW := hds hI.inst hadm T hT.2.1
+      have hBpl := hd₀.blockNest_plain (hTplain hI.inst)
+      refine Term.Resumable.exists ((Term.resumable_of hIF hI.levelSubst _
         ((hW.instanced (hTplain _)).pos hd₀) _ _ (fun e z hz => ?_) (fun e z hz => ?_)).regrade
           Grade.one) _ _ _
       · exact Term.Positive.hasMapAt (Λ := Nesting.plain) (fun _ _ => rfl)
-          ((hd₀.positive (fun e x hx => hpF hqp.inst hadm T hT.2.1 x
+          ((hd₀.positive (fun e x hx => hpF hI.inst hadm T hT.2.1 x
             (hTmark x (Nest.isPlain_eq_false hx))) e z hz).mono
             fun _ _ => Signature.PositiveIn.mapsIn) hBpl
       · obtain ⟨x', rfl, hx'⟩ := Nesting.exists_of_liftN _ z hz
@@ -952,15 +950,15 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
           (∃ (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
             (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
             (ψ : ResultOwnership Grade ps₁.length)
-            (_ : (T.body hqp.inst).Pos d p q ς Ξ Θ B ψ) (g : _), b = ⟨0, 0, ps₁.length, g⟩) ∧
+            (_ : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ) (g : _), b = ⟨0, 0, ps₁.length, g⟩) ∧
           ∀ (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope) (Θ : Telescope decl.levels Ξ ps₁)
             (B : Term decl.levels (Ξ.extend ps₁.length)) (ψ : ResultOwnership Grade ps₁.length)
-            (g : Term k (Γ'.extend ps₁.length)) (hd : (T.body hqp.inst).Pos d p q ς Ξ Θ B ψ),
+            (g : Term k (Γ'.extend ps₁.length)) (hd : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ),
             b = ⟨0, 0, ps₁.length, g⟩ →
             Term.Resumed sig names r qs ls ps κ Grade.one (Ss.rename (Ren.weakenN ps₁.length))
               (gs.rename (Ren.weakenN ps₁.length))
               (B.nest (fun _ => none) (Nesting.liftN ps₁.length (hd.nesting (Nesting.ofArgs νs))))
-              ((B.substLevels (ls'.getFin hl)).subst
+              ((B.substLevels hI.levelSubst).subst
                 (Subst.liftN _ (hd.obsSubstOf E qs' ls' ps' (as.subst θ) t)))
               (t.observation E qs' ls' ps'
                 (InstanceArgs.positionsIn names κ r Ss νs (as.subst θ)) d ps₁) g)
@@ -990,7 +988,7 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
                   (gs.rename (Ren.weakenN ps₂.length))
                   (B₂.nest (fun _ => none)
                     (Nesting.liftN ps₂.length (hd.nesting (Nesting.ofArgs νs))))
-                  ((B₂.substLevels (ls'.getFin hl)).subst
+                  ((B₂.substLevels hI.levelSubst).subst
                     (Subst.liftN _ (hd.obsSubstOf E qs' ls' ps' (as.subst θ) t)))
                   (t.observation E qs' ls' ps'
                     (InstanceArgs.positionsIn names κ r Ss νs (as.subst θ)) d ps₂) g')
@@ -1001,8 +999,8 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
           rw [hc] at hc'
           cases hc'
           exact absurd hT.2.2 hn)
-    refine ⟨_, .codata ⟨hs _ hT.1, hT.2⟩ hqp hl (InstanceArgs.Resumable.instancesAt has')
-      (fun e x hx => (hpF hqp.inst hadm T hT.2.1 x (hTmark x (Nest.isPlain_eq_false hx))).mono
+    refine ⟨_, .codata ⟨hs _ hT.1, hT.2⟩ hI (InstanceArgs.Resumable.instancesAt has')
+      (fun e x hx => (hpF hI.inst hadm T hT.2.1 x (hTmark x (Nest.isPlain_eq_false hx))).mono
         fun _ _ _ => trivial) hgl
       (fun i j T' d hc hn => ?_) (fun i j d hc => ?_)
       (fun i j d p q ς ps₁ Ξ Θ B ψ g hc hd hg => ?_)⟩

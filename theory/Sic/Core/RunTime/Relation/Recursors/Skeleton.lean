@@ -97,48 +97,50 @@ theorem NestRel.skeletonRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     | direct hx =>
       cases hP with
       | direct hA => exact hx _ hA _ _ ht _
-  | .codata (ls := ls) h hqp hl hA hadm _ _ _ hrec _ hS, hτ, _, hν, hP, t, t', ht, R => by
+  | .codata (ls := ls) h hI hA hadm _ _ _ hrec _ hS, hτ, _, hν, hP, t, t', ht, R => by
     subst hA
     cases hν with
     | inst hνs =>
-      obtain ⟨_, _, _, ⟨⟩, -, hSP⟩ := hP.inst_inv hd h hqp hl
+      obtain ⟨_, _, _, ⟨⟩, -, hSP⟩ := hP.inst_inv hd h hI
       cases hτ with
       | inst hτs =>
         obtain ⟨w₁, w₂, hc₁, -, o₁, o₂, hw₁, -, hSo⟩ := ht
-        exact NestedRunsAt.inst (n := n) hd hord (fun h0 => (h0 rfl).elim) hb h hqp hl hadm hrec
+        exact NestedRunsAt.inst (n := n) hd hord (fun h0 => (h0 rfl).elim) hb h hI hadm hrec
           fun d p q ς ps₁ Ξ Θ B ψ hpos _ => by
             obtain ⟨SΘ, hΘ, hN⟩ := NestDesRel.skeletonRuns hd hord hb
-              (hpos.substLevels fun i => .ofNat (ls.getFin hl i).closedValue) hS
+              (hpos.substLevels fun i => .ofNat (hI.levelSubst i).closedValue) hS
               (Nesting.ofArgs_rel₃ hτs)
-              (Nesting.ofArgs_rel₃ hνs) hSP hSo (ObsEquiv.of_computes hd h hqp _ hc₁ hw₁)
+              (Nesting.ofArgs_rel₃ hνs) hSP hSo (ObsEquiv.of_computes hd h hI.toAsMany _ hc₁ hw₁)
               (funext fun _ => funext fun x => (hpos.obsSubst_posSubstLevels _ _ _ x).symm)
               (hpos.nest_substLevels _ _)
             obtain ⟨i, hi⟩ := h.2.2 ▸ Signature.destructorCase_of_mem h.1 h.2.1
               (List.mem_of_getElem? hpos.getElem?_index)
-            exact ⟨SΘ, fun _ _ _ _ => False, i, hi, skeleton_telRel hd hl hpos hΘ,
-              fun h0 => (h0 rfl).elim, fun ts hts => skeleton_nested hd hl hpos (hN ts hts _)⟩
-  | .codataProp (ls := ls) h hqp hl hA hadm _ _ hrec _ hS, hτ, _, hν, hP, t, _, ht, R => by
+            exact ⟨SΘ, fun _ _ _ _ => False, i, hi, skeleton_telRel hd hI.levels hpos hΘ,
+              fun h0 => (h0 rfl).elim, fun ts hts => skeleton_nested hd hI.levels hpos
+                (hN ts hts _)⟩
+  | .codataProp (ls := ls) h hI hA hadm _ _ hrec _ hS, hτ, _, hν, hP, t, _, ht, R => by
     subst hA
     cases hν with
     | inst hνs =>
-      obtain ⟨_, _, _, ⟨⟩, -, hSP⟩ := hP.inst_inv hd h hqp hl
+      obtain ⟨_, _, _, ⟨⟩, -, hSP⟩ := hP.inst_inv hd h hI
       cases hτ with
       | inst hτs =>
         obtain ⟨o, hSo⟩ := ht
-        exact NestedRunsAt.inst (n := n) hd hord (fun h0 => (h0 rfl).elim) hb h hqp hl hadm hrec
+        exact NestedRunsAt.inst (n := n) hd hord (fun h0 => (h0 rfl).elim) hb h hI hadm hrec
           fun d p q ς ps₁ Ξ Θ B ψ hpos _ => by
             obtain ⟨SΘ, hΘ, hN⟩ := NestDesRel.skeletonRuns hd hord hb
-              (hpos.substLevels fun i => .ofNat (ls.getFin hl i).closedValue) hS
+              (hpos.substLevels fun i => .ofNat (hI.levelSubst i).closedValue) hS
               (Nesting.ofArgs_rel₃ hτs)
               (Nesting.ofArgs_rel₃ hνs) hSP hSo (f₁ := t.observation _ _ _ _ _) (.inl rfl)
               (funext fun _ => funext fun x => (hpos.obsSubst_posSubstLevels _ _ _ x).symm)
               (hpos.nest_substLevels _ _)
             obtain ⟨i, hi⟩ := h.2.2 ▸ Signature.destructorCase_of_mem h.1 h.2.1
               (List.mem_of_getElem? hpos.getElem?_index)
-            exact ⟨SΘ, fun _ _ _ _ => False, i, hi, skeleton_telRel hd hl hpos hΘ,
-              fun h0 => (h0 rfl).elim, fun ts hts => skeleton_nested hd hl hpos (hN ts hts _)⟩
-  | .data h _ _ hA .., _, _, hν, _, _, _, _, _
-  | .dataProp h _ _ hA .., _, _, hν, _, _, _, _, _ => by
+            exact ⟨SΘ, fun _ _ _ _ => False, i, hi, skeleton_telRel hd hI.levels hpos hΘ,
+              fun h0 => (h0 rfl).elim, fun ts hts => skeleton_nested hd hI.levels hpos
+                (hN ts hts _)⟩
+  | .data h _ hA .., _, _, hν, _, _, _, _, _
+  | .dataProp h _ hA .., _, _, hν, _, _, _, _, _ => by
     subst hA
     cases hν with
     | inst _ => exact NestedRunsAt.data hd h _ _

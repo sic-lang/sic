@@ -222,8 +222,8 @@ def Signature.LiftingsHaveResults (sig₁ sig : Signature) : Prop :=
     ∀ {Γ : Scope} {ρ : Lifting k Γ Γ}, (∀ {a} (x : Var Γ a), ρ.motive x = none) →
     ∀ {n : Nest Name} {qs : List Quality} {ls : List (Level k)} {ms : List (Lifting.Result k)}
       {ps : List Grade} {as : InstanceArgs k Γ decl.scope} {Δ' : Scope} {as' : InstanceArgs k Γ Δ'},
-      (∀ E, n ≠ .direct E) → Instance.AsMany decl.sorts decl.grades qs ps →
-      ls.length = decl.levels → InstanceArgs.Lifts sig v ρ n.args as S ms as' → S ≠ [] →
+      (∀ E, n ≠ .direct E) → decl.AsMany qs ls ps →
+      InstanceArgs.Lifts sig v ρ n.args as S ms as' → S ≠ [] →
       Subst.HasResults sig v as.toSubst ρ (Nesting.ofArgs n.args) →
       ∀ {nv : Nat}, ρ.Varying nv →
         ∀ (φ : Name →
@@ -255,13 +255,13 @@ theorem Term.Lifts.hasResult_instantiate
     rw [Term.subst]
     exact (ho _ x hν).instantiate hI.motive' (ts.subst θ)
   | _, _, _, _, _, _, _, _, .block _, hn, _, _, _, _, _, _, _, _ => nomatch hn
-  | _, _, _, _, _, _, _, _, .inst h hD _ hqp hl has hS hL _, hn, _, _, _, _, _, _, hI, ho => by
+  | _, _, _, _, _, _, _, _, .inst h hD _ hInst has hS hL _, hn, _, _, _, _, _, _, hI, ho => by
     subst hn
     intro Γ₂ w w' ρ₂ hs _ hv φ t
     have has' := ((has.ofTypeDeclarations hsub).instantiate rfl hI).ofArgs_args.subst hs
     have ho' := ((has.hasResults_instantiate hsub hM rfl hI ho).ofArgs_args).substArgs hs
     simp only [Term.subst]
-    exact hM _ v (hsub _ h) hD hL hs.motive' (fun E => Nest.ofArgs_ne_direct _ E) hqp hl has' hS
+    exact hM _ v (hsub _ h) hD hL hs.motive' (fun E => Nest.ofArgs_ne_direct _ E) hInst has' hS
       ho' hv φ t
 
 theorem InstanceArgs.Lifts.hasResults_instantiate
@@ -319,10 +319,10 @@ theorem Term.Lifts.hasResult (hM : Signature.LiftingsHaveResults sig sig) :
     refine ⟨_, Term.NestedResult.block (b := b.subst θ θ') ?_⟩
     rw [hs.block, hD]
     rfl
-  | _, _, _, _, _, _, _, _, .inst h hD hn hqp hl has hS hL _ => by
+  | _, _, _, _, _, _, _, _, .inst h hD hn hI has hS hL _ => by
     intro Γ₂ θ θ' ρ₂ hs _ hv φ t
     rw [Term.subst]
-    exact hM _ v h hD hL hs.motive' hn hqp hl (has.subst hs) hS
+    exact hM _ v h hD hL hs.motive' hn hI (has.subst hs) hS
       ((has.hasResults hM).substArgs hs) hv φ t
 
 theorem InstanceArgs.Lifts.hasResults (hM : Signature.LiftingsHaveResults sig sig) :
@@ -367,9 +367,8 @@ theorem TypeDeclaration.Lifts.hasResult (hsig : sig.Distinct)
     {ls : List (Level k)} {ms : List (Lifting.Result k)} {ps : List Grade}
     {as : InstanceArgs k Γ decl.scope} {Δ' : Scope}
     {as' : InstanceArgs k Γ Δ'} (hn : ∀ E, n ≠ .direct E)
-    (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
-    (hl : ls.length = decl.levels)
-    (has : InstanceArgs.Lifts sig v ρ n.args as S ms as') (hS : S ≠ [])
+    (hI : decl.AsMany qs ls ps) (has : InstanceArgs.Lifts sig v ρ n.args as S ms as')
+    (hS : S ≠ [])
     (ho : Subst.HasResults sig v as.toSubst ρ (Nesting.ofArgs n.args)) (hv : ρ.Varying nv)
     (φ : Name → Term k
       ((Γ.extend (List.replicate nv (⟨.zero, .zero⟩ : Parameter)).length).extend 1))
@@ -377,27 +376,25 @@ theorem TypeDeclaration.Lifts.hasResult (hsig : sig.Distinct)
     ∃ e, Term.NestedResult sig v ρ φ n (.inst D qs ls ps as) t e := by
   obtain ⟨T, hT, hn', hb⟩ := id hLd
   have hTs : sig.HasCodataType D decl T := ⟨hdecl, hT, hn'⟩
-  have hqp' := hqp.lifting v has.length_eq
-  have hl' : (ls ++ ms.map (·.level)).length = decl.levels + S.length := by
-    rw [List.length_append, hl, List.length_map, has.length_eq]
+  have hqp' := hI.lifting v has.length_eq
   obtain ⟨hΔ, -⟩ := has.instantiates hρ S
-    (fun i => (decl.liftingMotive S hqp'.inst
-      i).substLevels ((ls ++ ms.map (·.level)).getFin hl'))
+    (fun i => (decl.liftingMotive S hqp'.inst i).substLevels
+      ((ls ++ ms.map (·.level)).getFin (hI.length_lifted has.length_eq)))
     (fun _ _ => Iff.rfl)
-    (fun j h₁ h₂ => TypeDeclaration.liftingMotive_inst has.nodup hqp hl has.length_eq hl' j h₁ h₂)
+    (fun j h₁ h₂ => TypeDeclaration.liftingMotive_inst has.nodup hI has.length_eq j h₁ h₂)
   subst hΔ
   have destructor_branches : ∀ i, i < ns.length →
       ∃ b : (Σ n m a, Term k (((Γ.extend n).extend m).extend a)), ∀ d, ns[i]? = some d →
         ∃ (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope) (Θ : Telescope decl.levels Ξ ps₁)
           (B : Term decl.levels (Ξ.extend ps₁.length)) (ψ : ResultOwnership Grade ps₁.length)
-          (hd : (T.body hqp.inst).Pos d p q ς Ξ Θ B ψ)
+          (hd : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ)
           (g : Term k (Γ.extend ps₁.length)),
           b = ⟨0, 0, ps₁.length, g⟩ ∧
           Term.NestedResult sig v (ρ.liftN ps₁.length)
             (fun E => (φ E).rename (Ren.liftN 1 (Ren.liftN _ (Ren.weakenN ps₁.length))))
             (B.nest (fun _ => none)
               (Nesting.liftN ps₁.length (hd.nesting (Nesting.ofArgs n.args))))
-            ((B.substLevels (ls.getFin hl)).subst
+            ((B.substLevels hI.levelSubst).subst
               (Subst.liftN _ (hd.obsSubstOf D qs ls ps as t)))
             (t.observation D qs ls ps as d ps₁) g := by
     intro i hi
@@ -405,15 +402,15 @@ theorem TypeDeclaration.Lifts.hasResult (hsig : sig.Distinct)
     obtain ⟨p', q', ς', ps₁', Ξ', Θ', B', ψ', ⟨hd'⟩⟩ := Destructors.exists_pos
       (body hqp'.inst) hmem
     obtain ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, ⟨hpos⟩⟩ := Destructors.exists_pos
-      (T.body hqp.inst)
+      (T.body hI.inst)
       ((Destructors.Lifts.sublist (hb hqp'.inst)).subset hmem)
-    obtain ⟨_, -, ρ₁, e₀, A₀, A₀', hL₁, hI, -, hnest, -, -, hA, -⟩ :=
-      hLd.result hsig hTs hρ hqp hl hl' has t hpos hd'
+    obtain ⟨_, -, ρ₁, e₀, A₀, A₀', hL₁, hIs, -, hnest, -, -, hA, -⟩ :=
+      hLd.result hsig hTs hρ hI has t hpos hd'
         (fun _ _ => .sort ⟨.prop, .zero⟩)
-    have hres := hL₁.hasResult_instantiate hsub hM rfl (hI.liftN ps₁.length)
+    have hres := hL₁.hasResult_instantiate hsub hM rfl (hIs.liftN ps₁.length)
       ((ho.snocTerm t).liftN ps₁.length hρ)
     rw [hnest, hA] at hres
-    obtain ⟨g, hg⟩ := hres _ _ _ _ (Lifting.Substitutes.refl (hI.liftN ps₁.length).motive')
+    obtain ⟨g, hg⟩ := hres _ _ _ _ (Lifting.Substitutes.refl (hIs.liftN ps₁.length).motive')
       (hv.liftN ps₁.length)
         (fun E => (φ E).rename (Ren.liftN 1 (Ren.liftN _ (Ren.weakenN ps₁.length))))
       (t.observation D qs ls ps as ns[i] ps₁)
@@ -422,7 +419,7 @@ theorem TypeDeclaration.Lifts.hasResult (hsig : sig.Distinct)
     cases (List.getElem?_eq_getElem hi).symm.trans hd''
     exact ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, hpos, g, rfl, hg⟩
   obtain ⟨gs, hgl, hgs⟩ := DestructorBranches.exists_of_forall ns.length _ destructor_branches
-  refine ⟨_, .inst hTs hn hqp hl has hS hL hgl ?_ ?_⟩
+  refine ⟨_, .inst hTs hn hI has hS hL hgl ?_ ?_⟩
   · intro i d hi
     obtain ⟨b, hb', hP⟩ := hgs i (List.getElem?_eq_some_iff.1 hi).1
     obtain ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, hpos, g, rfl, -⟩ := hP d hi
@@ -437,7 +434,7 @@ theorem TypeDeclaration.Lifts.hasResult (hsig : sig.Distinct)
             (fun E => (φ E).rename (Ren.liftN 1 (Ren.liftN _ (Ren.weakenN ps₂.length))))
             (B₂.nest (fun _ => none)
               (Nesting.liftN ps₂.length (h.nesting (Nesting.ofArgs n.args))))
-            ((B₂.substLevels (ls.getFin hl)).subst
+            ((B₂.substLevels hI.levelSubst).subst
               (Subst.liftN _ (h.obsSubstOf D qs ls ps as t)))
             (t.observation D qs ls ps as d ps₂) g')
       hpos₀ (fun g' hg' => DestructorBranches.get_inj hb' hg' ▸ hN) hpos g hg
@@ -456,14 +453,14 @@ theorem Signature.LiftsInOrder.liftingsHaveResults (hsig : sig.Distinct)
   | e :: sig₁, pre, he => by
     have ih := Signature.LiftsInOrder.liftingsHaveResults hsig hord sig₁ (pre ++ [e])
       (by rw [List.append_assoc]; exact he)
-    intro k v decl D S ns body hdecl hD hL Γ ρ hρ n qs ls ls' ps as Δ' as' hn hqp hl has hS ho
-      _ hv φ t
+    intro k v decl D S ns body hdecl hD hL Γ ρ hρ n qs ls ls' ps as Δ' as' hn hI has hS ho _ hv
+      φ t
     rcases List.mem_cons.1 hL with heq | hL'
     · subst heq
       exact (hord pre sig₁ decl D S ns body he hdecl hD).2.1.hasResult hsig
         (fun _ h => he ▸ List.mem_append_right pre (List.mem_cons_of_mem _ h)) ih hdecl
-        (he ▸ List.mem_append_right pre List.mem_cons_self) hρ hn hqp hl has hS ho hv φ t
-    · exact ih _ v hdecl hD hL' hρ hn hqp hl has hS ho hv φ t
+        (he ▸ List.mem_append_right pre List.mem_cons_self) hρ hn hI has hS ho hv φ t
+    · exact ih _ v hdecl hD hL' hρ hn hI has hS ho hv φ t
 
 /-! ## Existence
 

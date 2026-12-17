@@ -459,6 +459,24 @@ theorem Signature.hasCodataType_lifting {sig : Signature} {decl : TypeDeclaratio
     sig.HasCodataType (Lifting.name F S) (decl.lifting F S ns body) (decl.liftingType F S body) :=
   ⟨h, List.mem_cons_self, rfl⟩
 
+/-- An instance of a declaration and the levels of the results of a lifting of `S` are as many as
+the level variables of the lifting. -/
+theorem TypeDeclaration.AsMany.length_lifted {decl : TypeDeclaration} {qs : List Quality}
+    {ls : List (Level k)} {ps : List Grade} (hI : decl.AsMany qs ls ps) {S : List Nat}
+    {ms : List (Lifting.Result k)} (hm : ms.length = S.length) :
+    (ls ++ ms.map (·.level)).length = decl.levels + S.length := by
+  rw [List.length_append, hI.levels, List.length_map, hm]
+
+/-- The instance of a lifting at an instance of its declaration, the variables `v` and the results
+`ms` of its motives. -/
+theorem TypeDeclaration.AsMany.lifted {decl : TypeDeclaration} {qs : List Quality}
+    {ls : List (Level k)} {ps : List Grade} (hI : decl.AsMany qs ls ps) (F : Name) {S : List Nat}
+    (ns : List Name) (body : decl.LiftingBody S ns) (v : Lifting.Variables)
+    {ms : List (Lifting.Result k)} (hm : ms.length = S.length) :
+    (decl.lifting F S ns body).AsMany (qs ++ [v.quality]) (ls ++ ms.map (·.level))
+      (v.grades ps ms) :=
+  ⟨hI.toAsMany.lifting v hm, hI.length_lifted hm⟩
+
 /-! ## Factors
 
 The factor of the result of a destructor of a lifting is the grade that multiplies the uses of the
@@ -586,8 +604,7 @@ inductive Term.Lifts (sig : Signature) (v : Lifting.Variables) :
       {ns : List Name}
       {body : decl.LiftingBody S ns}
       (h : .typeDeclaration decl ∈ sig) (hD : D ∈ decl.names) (hn : ∀ E, n ≠ .direct E)
-      (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls.length = decl.levels)
-      {π : Grade}
+      (hI : decl.AsMany qs ls ps) {π : Grade}
       (has : InstanceArgs.Lifts sig v ρ n.args as S ms as') (hS : S ≠ [])
       (hL : .typeDeclaration (decl.lifting D S ns body) ∈ sig)
       (hπ : Term.Factor sig ρ
@@ -596,7 +613,7 @@ inductive Term.Lifts (sig : Signature) (v : Lifting.Variables) :
       Term.Lifts sig v ρ n u (.inst D qs ls ps as)
         (.inst (Lifting.name D S) (qs ++ [v.quality]) (ls ++ ms.map (·.level)) (v.grades ps ms)
           (.snoc (e := .var) as' u))
-        ⟨((decl.sort hqp.inst).level.subst (ls.getFin hl)).joins (ms.map (·.level)),
+        ⟨((decl.sort hI.inst).level.subst hI.levelSubst).joins (ms.map (·.level)),
           π, .linearLinear⟩
 
 /-- `Σ ⊢ ā ↑_λ̄ = (Π'; l̄; π̄, χ̄; ā')`: the arguments `ā'` are the arguments `ā` of an instance

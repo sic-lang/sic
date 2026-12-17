@@ -40,15 +40,15 @@ theorem UnivRel.whnf {sig sig' : Signature} {ι : Interpretation} {n : Nat}
   cases h with
   | univ => exact .sort _
   | prop => exact .sort _
-  | data _ _ _ hv => subst hv; exact .inst _ _ _ _ _
-  | codata _ _ _ hv => subst hv; exact .inst _ _ _ _ _
+  | data _ _ hv => subst hv; exact .inst _ _ _ _ _
+  | codata _ _ hv => subst hv; exact .inst _ _ _ _ _
 
 theorem PropRel.whnf {sig sig' : Signature} {ι : Interpretation} {n : Nat}
     {below : LevelRel.Below n} {v : Term 0 []} {b : Prop} (h : PropRel sig ι n below v b) :
     Whnf sig' v := by
   cases h with
-  | data _ _ _ hv => subst hv; exact .inst _ _ _ _ _
-  | codata _ _ _ hv => subst hv; exact .inst _ _ _ _ _
+  | data _ _ hv => subst hv; exact .inst _ _ _ _ _
+  | codata _ _ hv => subst hv; exact .inst _ _ _ _ _
   | equalityUniv | equalityProp => exact .equality _ _ _ _ _
 
 theorem DataType.ctorRel_whnf {sig' : Signature} {j g k : Nat} {Δ : Scope} {D : Name}
@@ -88,7 +88,7 @@ theorem HasEq.canonical {sig : Signature} {ι : Interpretation} {v w₁ w₂ : T
       obtain ⟨_, _, h₁, h₂, -⟩ := hvw
       exact ⟨(levelRel_prop_iff.1 h₁).whnf, (levelRel_prop_iff.1 h₂).whnf⟩
     | data => exact DataType.blockRel_whnf hvw
-    | codata _ _ _ _ _ _ _ _ hv₀ => exact CodataType.blockRel_whnf hv₀ hvw
+    | codata _ _ _ _ _ _ _ hv₀ => exact CodataType.blockRel_whnf hv₀ hvw
   | .prop k b h _, hn, _ => absurd ⟨k, b, h⟩ hn
 
 /-- A closed term that is no head normal form of the empty signature. -/
@@ -280,13 +280,13 @@ theorem Signature.HasDataType.interpret {sig : Signature} {ι : Interpretation} 
 theorem Red.interpret {sig : Signature} {ι : Interpretation} {k : Nat} {Γ : Scope}
     {t u : Term k Γ} : Red sig t u → Red (sig.interpret ι) t u
   | .delta h hqp hl hκ => .delta (List.mem_map_of_mem (f := Entry.interpret ι) h) hqp hl hκ
-  | .iota h hi hD hc hqp hl hu hrs hv hκ =>
-    .iota (List.mem_map_of_mem (f := Entry.interpret ι) h) hi hD hc hqp hl hu
+  | .iota h hi hD hc hI hu hrs hv hκ =>
+    .iota (List.mem_map_of_mem (f := Entry.interpret ι) h) hi hD hc hI hu
       (Terms.ResultTerms.ofTypeDeclarations
         (fun _ hdecl => List.mem_map_of_mem (f := Entry.interpret ι) hdecl) hrs) hv hκ
   | .recursor h hκ => .recursor h.interpret hκ
-  | .beta h hi hD hqp hl hg hv hd hT hB hκ hw =>
-    .beta (List.mem_map_of_mem (f := Entry.interpret ι) h) hi hD hqp hl hg hv hd hT hB hκ
+  | .beta h hi hD hI hg hv hd hT hB hκ hw =>
+    .beta (List.mem_map_of_mem (f := Entry.interpret ι) h) hi hD hI hg hv hd hT hB hκ
       (hw.ofTypeDeclarations fun _ hdecl => List.mem_map_of_mem (f := Entry.interpret ι) hdecl)
   | .obs h hT hqp hB hκ =>
     .obs h.interpret hT.interpret hqp hB hκ
@@ -302,15 +302,15 @@ theorem Red.iota_plain {sig : Signature} {k : Nat} {Γ : Scope} {decl : TypeDecl
     {u : Term k (((Γ.extend nv).extend n).extend 0)} {v : Term k Γ}
     (h : .typeDeclaration decl ∈ sig)
     (hi : decl.cases[i]? = some (j, T, con)) (hD : T.name = D) (hc : con.name = c)
-    (hqp : Instance.AsMany decl.sorts decl.grades qs' ps') (hl : ls'.length = decl.levels)
-    (hpl : ∀ ν ∈ (con.fields hqp.inst).nest decl.names, ν = .plain)
-    (ts : Args k Γ (con.params hqp.inst)) (hts : ts.terms = fs)
+    (hI : decl.AsMany qs' ls' ps')
+    (hpl : ∀ ν ∈ (con.fields hI.inst).nest decl.names, ν = .plain)
+    (ts : Args k Γ (con.params hI.inst)) (hts : ts.terms = fs)
     (hu : us.get i = some ⟨nv, n, 0, u⟩)
     (hv : u.instantiateTerms₃ (as'.varyingTerms nv .nil) fs .nil = some v)
     (hκ : κ.quality = .type) :
     Red sig (.recursor r ς χ D' qs' ls' ps' as' (.ctor D qs ls ps as c fs) κ Cs us) v := by
   subst hts
-  exact .iota h hi hD hc hqp hl hu (Telescope.resultTerms_of_plain _ _ _ ts hpl) hv hκ
+  exact .iota h hi hD hc hI hu (Telescope.resultTerms_of_plain _ _ _ ts hpl) hv hκ
 
 open Sic.Grading in
 theorem RedStar.recursor {sig' : Signature} {k : Nat} {Γ Δ : Scope} {r ς χ : Grade}
@@ -417,8 +417,8 @@ theorem ValidEqTerm₀.univType {sig : Signature} {ι : Interpretation} {A B : T
       exact ⟨hd, v, w, R', hv, hw, .univ _ h₁, .univ _ h₂, fun P =>
         have ⟨_, h₁, h₂⟩ := hr P
         HasRun.iff_of_common hd (.univ _ h₁) (.univ _ h₂)⟩
-    | data _ _ _ hv => cases hv
-    | codata _ _ _ hv => cases hv
+    | data _ _ hv => cases hv
+    | codata _ _ hv => cases hv
   | prop _ _ hp => exact absurd ⟨_, _, hp⟩ not_isProp_sort
 
 /-- The closed case of `(Ω_type≡)`. -/
@@ -434,8 +434,8 @@ theorem ValidEqTerm₀.propType {sig : Signature} {ι : Interpretation} {A B : T
       exact ⟨hd, v, w, fun _ _ => b₁, hv, hw, .prop _ b₁ h₁ fun _ _ => .rfl,
         .prop _ b₂ h₂ fun _ _ => hb, fun _ Q =>
           (HasRun.prop_iff hd h₁ Q).trans (HasRun.prop_iff hd h₂ Q).symm⟩
-    | data _ _ _ hv => cases hv
-    | codata _ _ _ hv => cases hv
+    | data _ _ hv => cases hv
+    | codata _ _ hv => cases hv
   | prop _ _ hp => exact absurd ⟨_, _, hp⟩ not_isProp_sort
 
 /-- Two equal types of a sort are equal types. -/

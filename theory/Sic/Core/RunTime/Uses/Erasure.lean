@@ -64,55 +64,54 @@ theorem Usage.recursor_used {sig : Signature} (hsig : sig.Distinct) (hord : sig.
     {k : Nat} {Γ : Scope} {decl : TypeDeclaration} {qs : List Quality} {ls : List (Level k)}
     {ps : List Grade} {as : InstanceArgs k Γ decl.scope} {r ς χ : Grade} {κ : Universe k}
     {Cs : Motives k Γ} {us : Branches k Γ} {m : Mode} {gs : Nat → Nat → Grade}
-    {πs : Nat → List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
-    (hl : ls.length = decl.levels)
+    {πs : Nat → List Grade} (hI : decl.AsMany qs ls ps)
     (hR : ∀ i j T' con, decl.cases[i]? = some (j, T', con) →
-      ∃ R : Telescope k ((Γ.extend decl.varyingParams.length).extend (con.params hqp.inst).length)
-          (con.nestResultParams hqp.inst decl.names),
-        Constructor.ResultTypes sig ⟨κ.quality, r, ς⟩ con hqp.inst decl.names
-          (ls.getFin hl) (as.boundVarying decl.varying)
-          (decl.motivesLifting hqp.inst qs ls ps hl as κ.level χ Cs) R (πs i))
+      ∃ R : Telescope k ((Γ.extend decl.varyingParams.length).extend (con.params hI.inst).length)
+          (con.nestResultParams hI.inst decl.names),
+        Constructor.ResultTypes sig ⟨κ.quality, r, ς⟩ con hI.inst decl.names
+          hI.levelSubst (as.boundVarying decl.varying)
+          (decl.motivesLifting hI as κ.level χ Cs) R (πs i))
     (hg : ∀ i j T' con l (p : Parameter), decl.cases[i]? = some (j, T', con) →
-      (con.params hqp.inst)[l]? = some p →
+      (con.params hI.inst)[l]? = some p →
       m.grade * r * p.usage ≤ gs i l +
-        (Telescope.resultGrades ((con.fields hqp.inst).nest decl.names)
+        (Telescope.resultGrades ((con.fields hI.inst).nest decl.names)
           (List.zipWith (· * ·) ((us.grades i).map (m.grade * ·)) (πs i)) l) * r) :
     ∀ (i j : Nat) (T' : DataType decl.sorts decl.grades decl.levels decl.scope)
       (con : Constructor decl.sorts decl.grades decl.levels decl.scope),
       decl.cases[i]? = some (j, T', con) →
       ∀ (l : Nat) (σ : Shape) (p' : Parameter),
         (con.nestedShapes sig ⟨κ.quality, r, ς⟩ m Grade.run decl.names qs ps χ
-          hqp.inst)[l]? = some (some σ) →
-        (con.params hqp.inst)[l]? = some p' →
+          hI.inst)[l]? = some (some σ) →
+        (con.params hI.inst)[l]? = some p' →
         (m.grade * r * Telescope.resultGrades
-          ((con.fields hqp.inst).nest decl.names) (us.grades i) l).run *
+          ((con.fields hI.inst).nest decl.names) (us.grades i) l).run *
             σ.factor ≠ .zero →
         (m.grade * r * p'.usage).run ≠ .zero := by
   intro i j T' con hc l σ p' hσ hp' hu
   obtain ⟨R, hR'⟩ := hR i j T' con hc
-  have hlen : l < ((con.fields hqp.inst).nest decl.names).length := by
+  have hlen : l < ((con.fields hI.inst).nest decl.names).length := by
     rw [Telescope.length_nest]
     exact (List.getElem?_eq_some_iff.1 hp').1
-  obtain ⟨n, hn⟩ : ∃ n, ((con.fields hqp.inst).nest decl.names)[l]? = some n :=
+  obtain ⟨n, hn⟩ : ∃ n, ((con.fields hI.inst).nest decl.names)[l]? = some n :=
     ⟨_, List.getElem?_eq_getElem hlen⟩
   have hnp : n.isPlain = false := by
     cases n with
     | plain =>
       obtain ⟨A, hA⟩ := Option.isSome_iff_exists.1
         ((Telescope.get_types_isSome
-          (con.fieldsAt hqp.inst (ls.getFin hl) (as.boundVarying decl.varying)) l).2
+          (con.fieldsAt hI.inst hI.levelSubst (as.boundVarying decl.varying)) l).2
           (by rw [← Telescope.length_nest decl.names]; exact hlen))
       have h0 := Term.shape_eq_none_of_nest (v := ⟨κ.quality, r, ς⟩)
         (lookup := Signature.shapes ⟨κ.quality, r, ς⟩ m Grade.run sig)
         (block := sig.blockShapes decl.names qs ps χ) (ν := Nesting.plain) A
         (Term.nest_plain (fun _ _ => rfl) A)
-      rw [Constructor.nestedShapes, Telescope.nestedShapes_types decl.names (ls.getFin hl)
-        (con.fields hqp.inst) (as.boundVarying decl.varying).toSubst l hA hn, Option.some.injEq,
+      rw [Constructor.nestedShapes, Telescope.nestedShapes_types decl.names hI.levelSubst
+        (con.fields hI.inst) (as.boundVarying decl.varying).toSubst l hA hn, Option.some.injEq,
         h0] at hσ
       cases hσ
     | direct _ | inst _ => rfl
   obtain ⟨i', hi'0⟩ := List.mem_iff_getElem?.1 (Telescope.mem_nestPositions.2 ⟨n, hn, hnp⟩ :
-    0 + l ∈ Telescope.nestPositions ((con.fields hqp.inst).nest decl.names) 0)
+    0 + l ∈ Telescope.nestPositions ((con.fields hI.inst).nest decl.names) 0)
   obtain ⟨π, hπ, hf⟩ := hR'.factor_nested hsig hord ((Nat.zero_add l) ▸ hi'0) hσ
   cases he : (us.grades i)[i']? with
   | none =>
@@ -375,7 +374,8 @@ theorem Usage.erase_usage {sig : Signature} (hd : sig.Distinct) (hord : sig.Lift
     simp only [Term.erase, hi, hd.fieldParams h hc hqp, Option.getD_some]
     exact .ctor (UsageArgs.erase_usage hd hord hΓ hm hts)
   | .recursor (D := D) (decl := decl) (qs := qs) (ps := ps) (r := r) (ς := ς) (χ' := χ') (κ := κ)
-      (us := us) (δ := χ) (δs := δs) (gs := gs) (πs := πs) h hqp _ _ ht hul hus hR hu hg hχ _ _ _ =>
+      (us := us) (δ := χ) (δs := δs) (gs := gs) (πs := πs) h ⟨hqp, _⟩ _ ht hul hus hR hu hg hχ
+      _ _ _ =>
       by
     have hm1 : m.grade = Grade.one := by rw [hm]; rfl
     simp only [hm1, Grade.modality.semiring.one_mul, List.map_id'] at hg hχ

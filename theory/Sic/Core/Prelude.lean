@@ -988,12 +988,11 @@ theorem States.LevelsLe.substLevels {k' : Nat} (ls' : Fin k → Level k') {Γ : 
   rw [States.sorts_substLevels]
   exact h'
 
-theorem States.LevelsLe.substLevels_getFin {k' n : Nat} (ls' : Fin k → Level k') {Γ : Scope}
-    {Ss : States k Γ} {κ : Universe n} {ls : List (Level k)} {hl : ls.length = n}
-    (h : Ss.LevelsLe (κ.substLevels (ls.getFin hl)).level) :
-    (Ss.substLevels ls').LevelsLe
-      (κ.substLevels ((ls.map (Level.subst ls')).getFin ((List.length_map _).trans hl))).level := by
-  rw [← Universe.substLevels_substLevels_getFin]
+theorem States.LevelsLe.sort_substLevels {k' : Nat} {Γ : Scope} {Ss : States k Γ}
+    {decl : TypeDeclaration} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
+    (hI : decl.AsMany qs ls ps) (ls' : Fin k → Level k') (h : Ss.LevelsLe hI.sort.level) :
+    (Ss.substLevels ls').LevelsLe (hI.substLevels ls').sort.level := by
+  rw [← hI.sort_substLevels]
   exact h.substLevels ls'
 
 theorem Telescope.pack_substLevels {k' : Nat} (ls' : Fin k → Level k') : {Γ : Scope} →
