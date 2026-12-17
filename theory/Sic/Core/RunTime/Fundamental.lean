@@ -145,7 +145,8 @@ theorem RunValidCorecBranches.atLevels {sig : Signature} {ι : Interpretation} {
       States.substLevels_rename, DestructorBranches.substLevels_rename]
   simp only [Context.atLevels, Term.atLevels] at hb
   rw [Context.substLevels_append, Context.substLevels_append L _ S₀,
-    Context.substLevels_append_varyingTelescope, Telescope.substLevels_subst_of ho,
+    Context.substLevels_append_varyingTelescope (hI := ⟨hqp, hl⟩),
+    Telescope.substLevels_subst_of ho,
     Telescope.substLevels_substLevels_getFin, Term.branchResult_substLevels,
     Universe.substLevels_substLevels_getFin,
     Term.substLevels_subst_of (Subst.liftN_substLevels_of _ ho),
@@ -371,7 +372,8 @@ theorem fundamentalIn : FundamentalIn := by
             soundnessIn.hasType hw.distinct hw.liftsInOrder hι (hut i j T' con C₀ u₀ hi hC₀ hu₀) ρ
           simp only [Context.atLevels, Term.atLevels] at hb
           rw [Context.substLevels_append, Context.substLevels_append,
-            Context.substLevels_append_varyingTelescope, Constructor.fieldsAt_substLevels,
+            Context.substLevels_append_varyingTelescope (hI := ⟨hqp, hl⟩),
+            Constructor.fieldsAt_substLevels,
             Term.substLevels_rename, Term.atCtor_substLevels L C₀,
             InstanceArgs.boundVarying_substLevels, ← Level.getFin_map_subst L ls hl] at hb
           exact hb
@@ -391,7 +393,8 @@ theorem fundamentalIn : FundamentalIn := by
             hw hvM hι hP (hbu i j T' con u₀ hi hu₀) ρ
           simp only [Context.atLevels, Term.atLevels] at hb
           rw [Context.substLevels_append, Context.substLevels_append,
-            Context.substLevels_append_varyingTelescope, Constructor.fieldsAt_substLevels,
+            Context.substLevels_append_varyingTelescope (hI := ⟨hqp, hl⟩),
+            Constructor.fieldsAt_substLevels,
             Term.substLevels_rename, Term.atCtor_substLevels L C₀,
             InstanceArgs.boundVarying_substLevels, ← Level.getFin_map_subst L ls hl] at hb
           simp only [show Mode.oneOne.grade = Grade.one from rfl, Grade.modality.semiring.one_mul,
@@ -426,7 +429,8 @@ theorem fundamentalIn : FundamentalIn := by
           have hwf := contextPresuppositions.hasType (hut i j T' con C₀ u₀ hi hC₀ hu₀)
           exact WfCtx.validSorts hw.distinct hw.liftsInOrder hι _ _ hwf ρ θ (by
             simp only [Context.atLevels]
-            rw [Context.substLevels_append, Context.substLevels_append_varyingTelescope,
+            rw [Context.substLevels_append,
+              Context.substLevels_append_varyingTelescope (hI := ⟨hqp, hl⟩),
               Constructor.fieldsAt_substLevels, InstanceArgs.boundVarying_substLevels,
               ← Level.getFin_map_subst L ls hl]
             exact hθ)

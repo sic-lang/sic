@@ -222,7 +222,8 @@ theorem CorecBranchesEqValid.atLevels {sig : Signature} {ι : Interpretation} {k
         States.substLevels_rename, DestructorBranches.substLevels_rename]
     simp only [Context.atLevels, Term.atLevels] at hb
     rw [Context.substLevels_append, Context.substLevels_append L _ S₀,
-      Context.substLevels_append_varyingTelescope, Telescope.substLevels_subst_of ho,
+      Context.substLevels_append_varyingTelescope (hI := ⟨hqp, hl⟩),
+      Telescope.substLevels_subst_of ho,
       Telescope.substLevels_substLevels_getFin, Term.branchResult_substLevels,
       Universe.substLevels_substLevels_getFin,
       Term.substLevels_subst_of (Subst.liftN_substLevels_of _ ho),
@@ -253,7 +254,8 @@ theorem ValidRecursorPremises.atLevels {sig : Signature} {ι : Interpretation} {
     obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_substLevels _ hC'
     have hCv := hCt j T' C₀ hj hC₀
     simp only [Context.atLevels, Context.substLevels, Term.atLevels, Term.substLevels] at hCv
-    rw [Context.substLevels_append_varyingTelescope, InstanceArgs.boundVarying_substLevels] at hCv
+    rw [Context.substLevels_append_varyingTelescope (hI := ⟨hqp, hl⟩),
+        InstanceArgs.boundVarying_substLevels] at hCv
     exact hCv
   branches i j T' con hi := let ⟨_, hu⟩ := hus i j T' con hi; ⟨_, Branches.get_substLevels_of _ hu⟩
 
@@ -525,7 +527,7 @@ theorem soundnessIn : SoundnessIn := by
       -- The arguments over the parameters that vary and the context extended by these parameters,
       -- at the levels `L`.
       have hB := InstanceArgs.boundVarying_substLevels L decl.varying as
-      have hV := Context.substLevels_append_varyingTelescope L ctx decl hqp.inst hl as
+      have hV := Context.substLevels_append_varyingTelescope L ctx ⟨hqp, hl⟩ as
       -- The telescopes, the results and the observations of a destructor at the levels `L`.
       have eΘ := fun {ps₁ : List Parameter} {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁}
           {B : Term decl.levels (Ξ.extend ps₁.length)} {ψ : ResultOwnership Grade ps₁.length}
@@ -742,7 +744,8 @@ theorem soundnessIn : SoundnessIn := by
           have hb := hut_ih i j T' con C₀ u₀ hi hC₀ hu₀ hdis hord hι η
           simp only [Context.atLevels, Term.atLevels] at hb
           rw [Context.substLevels_append, Context.substLevels_append,
-            Context.substLevels_append_varyingTelescope, Constructor.fieldsAt_substLevels,
+            Context.substLevels_append_varyingTelescope (hI := ⟨hqp, hl⟩),
+            Constructor.fieldsAt_substLevels,
             Term.substLevels_rename, Term.atCtor_substLevels L C₀,
             InstanceArgs.boundVarying_substLevels, ← Level.getFin_map_subst L ls hl] at hb
           exact hb)
@@ -926,7 +929,8 @@ theorem soundnessIn : SoundnessIn := by
           have hb := hut_ih i j T' con C₀ u₀ u₀' hi hC₀ hu₀ hu₀' hdis hord hι η
           simp only [Context.atLevels, Term.atLevels] at hb
           rw [Context.substLevels_append, Context.substLevels_append,
-            Context.substLevels_append_varyingTelescope, Constructor.fieldsAt_substLevels,
+            Context.substLevels_append_varyingTelescope (hI := ⟨hqp, hl₁⟩),
+            Constructor.fieldsAt_substLevels,
             Term.substLevels_rename, Term.atCtor_substLevels L C₀,
             InstanceArgs.boundVarying_substLevels, ← Level.getFin_map_subst L ls₁ hl₁] at hb
           exact hb)
@@ -1010,7 +1014,8 @@ theorem soundnessIn : SoundnessIn := by
           have hb := hut_ih i j T' con C₀ u₀ hi hC₀ hu₀ hdis hord hι η
           simp only [Context.atLevels, Term.atLevels] at hb
           rw [Context.substLevels_append, Context.substLevels_append,
-            Context.substLevels_append_varyingTelescope, Constructor.fieldsAt_substLevels,
+            Context.substLevels_append_varyingTelescope (hI := ⟨hqp, hl⟩),
+            Constructor.fieldsAt_substLevels,
             Term.substLevels_rename, Term.atCtor_substLevels L C₀,
             InstanceArgs.boundVarying_substLevels, ← Level.getFin_map_subst L ls hl] at hb
           exact hb)
@@ -1030,7 +1035,8 @@ theorem soundnessIn : SoundnessIn := by
       have hCv := hCt_ih _ T C hj hC hdis hord hι η
       simp only [Context.atLevels, Context.substLevels, Term.atLevels,
         Term.substLevels] at ht' he' hCv
-      rw [Context.substLevels_append_varyingTelescope, InstanceArgs.boundVarying_substLevels]
+      rw [Context.substLevels_append_varyingTelescope (hI := ⟨hqp, hl⟩),
+          InstanceArgs.boundVarying_substLevels]
         at he' hCv
       rw [h.2.2] at hCv
       have hu' := Branches.get_substLevels_of L hu
