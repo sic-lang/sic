@@ -662,7 +662,7 @@ theorem ValidEqTerm₀.relatedObs (hd : sig.Distinct) {decl : TypeDeclaration} {
       (fun X D _ _ h => BlockFamily.leaf_levelEquiv X D h)
       (fun X hX D B hB => funext fun t => funext fun u =>
         propext (BlockFamily.leaf_iff hE.keepsSupport hX hB t u))
-    have hU := hv.codataUnivRel_at hd hdecl hI hadm hs hT hI.levels (Level.ListEquiv.refl _)
+    have hU := hv.codataUnivRel_at hd hdecl hI hadm hs hT (Level.ListEquiv.refl _)
       (hA T.name)
     have hnp := Computesι.not_computesToProp hd hinst (levelRel_univ_iff.2 hU)
     obtain ⟨v', w₁, w₂, R', hv', hw₁, hw₂, hR', hrel⟩ := ht.2.1 hnp
@@ -684,7 +684,7 @@ theorem ValidEqTerm₀.relatedObs (hd : sig.Distinct) {decl : TypeDeclaration} {
       (fun B D _ _ h => BlockTruths.leaf_levelEquiv B D h)
       (fun B hB D C hC => funext fun t => funext fun u =>
         propext (BlockTruths.leaf_iff hE.keepsSupport hB hC t u))
-    have hP := hv.codataPropRel_at hd hdecl hI hadm hs hT hI.levels (Level.ListEquiv.refl _)
+    have hP := hv.codataPropRel_at hd hdecl hI hadm hs hT (Level.ListEquiv.refl _)
       (hA T.name)
     have hprop : ComputesToProp sig ι (.inst T.name qs ls ps a₁) :=
       ⟨_, hinst, _, _, levelRel_prop_iff.2 hP⟩
@@ -1647,7 +1647,7 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
                         (fun v w h => .inl ((Family.gfp_respects T''.name _ _
                           (hE.levelEquiv _ _ _ _ hA₁ hA') (v, w)).1 h))
                         ((FieldRel.univ rfl (hv.codataUnivRel_at hd hdecl hI hadm hs hT''
-                          (hI.levelEquiv hls₁).levels hls₁ hA₁)).of_validEqTerm
+                          hls₁ hA₁)).of_validEqTerm
                           (Whnf.inst ..).computes he))
         (fun d p q ς ps' Ξ Θ B ψ hpos ts us hτ D' hD₀ hq _ hBP => ?_)
       have hD' := (Destructors.nestAt_eq_direct _ _).1 hD₀
@@ -1671,7 +1671,7 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
           (fun v w h => .inl ((Family.gfp_respects T''.name _ _
             (hE.levelEquiv _ _ _ _ hA₁ hA') (v, w)).1 h))
           ((FieldRel.univ rfl (hv.codataUnivRel_at hd hdecl hI hadm hs hT''
-            (hI.levelEquiv hls₁).levels hls₁ hA₁)).of_validEqTerm
+            hls₁ hA₁)).of_validEqTerm
               (Whnf.inst ..).computes he)
       · rw [← hpos.recursionAt_index, hD'] at hD''
         cases hD''
@@ -1687,7 +1687,7 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
     have hrel := Family.gfp_coind hE.isPer hmono hZ hcons (hA T.name has) (a := (_, _))
       ⟨⟨T, hT, rfl⟩, a, hA T.name has, hvw⟩
     have hU' := levelRel_univ_iff.2
-      (hv.codataUnivRel_at hd hdecl hI hadm hs hT hI.levels (Level.ListEquiv.refl _)
+      (hv.codataUnivRel_at hd hdecl hI hadm hs hT (Level.ListEquiv.refl _)
         (hA T.name has))
     have hct : ∀ (r : Grade) (a : InstanceArgs 0 [] decl.scope) (ss : Terms 0 [])
         (Ss : States 0 []) (gs : DestructorBranches 0 []),
@@ -1777,7 +1777,7 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
                       exact .inl ((Family.gfp_respects T''.name _ _
                         (hE.levelEquiv _ _ _ _ hA₁ hA') ()).1
                         ((FieldRel.prop (s := .prop) (hv.codataPropRel_at hd hdecl hI hadm hs
-                          hT'' (hI.levelEquiv hls₁).levels hls₁ hA₁)).of_validEqTerm
+                          hT'' hls₁ hA₁)).of_validEqTerm
                           (Whnf.inst ..).computes he)))
         (fun d p q ς ps' Ξ Θ B ψ hpos ts us hτ D' hD₀ hq _ hBP => by
           have hD' := (Destructors.nestAt_eq_direct _ _).1 hD₀
@@ -1794,7 +1794,7 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
             exact fun he => (Family.gfp_respects T''.name _ _
               (hE.levelEquiv _ _ _ _ hA₁ hA') ()).1
               ((FieldRel.prop (s := .prop) (hv.codataPropRel_at hd hdecl hI hadm hs hT''
-                (hI.levelEquiv hls₁).levels hls₁ hA₁)).of_validEqTerm
+                hls₁ hA₁)).of_validEqTerm
                 (Whnf.inst ..).computes he)
           rcases hob d p q ς ps' Ξ Θ B ψ hpos ts us hτ
               (fun hn => by rw [← hpos.recursionAt_index, hD'] at hn; cases hn)
@@ -1824,7 +1824,7 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
     have htrue := Family.gfp_coind hE.isPer hmono hZ hcons (hA T.name has) (a := ())
       ⟨⟨T, hT, rfl⟩, a, hA T.name has, _, _, hvw⟩
     have hP' := levelRel_prop_iff.2
-      (hv.codataPropRel_at hd hdecl hI hadm hs hT hI.levels (Level.ListEquiv.refl _)
+      (hv.codataPropRel_at hd hdecl hI hadm hs hT (Level.ListEquiv.refl _)
         (hA T.name has))
     refine ⟨(ValidEqTerm₀.propType hinst).left, fun hn => absurd ⟨_, hw a, _, _, hP'⟩ hn,
       fun _ => ⟨_, fun _ _ => CodataType.blockTruth decl.codataTypes (decl.instanceRel sig ι I ρ)
@@ -2350,7 +2350,7 @@ theorem ValidEqTerm₀.etaObs (hd : sig.Distinct) {decl : TypeDeclaration} {D : 
       (fun X hX D B hB => funext fun t => funext fun u =>
         propext (BlockFamily.leaf_iff hE.keepsSupport hX hB t u))
     have hU := levelRel_univ_iff.2
-      (hv.codataUnivRel_at hd hdecl hI hadm hs hT hI.levels (Level.ListEquiv.refl _) (hA T.name))
+      (hv.codataUnivRel_at hd hdecl hI hadm hs hT (Level.ListEquiv.refl _) (hA T.name))
     have hnp := Computesι.not_computesToProp hd hinst hU
     have hmono := hv.codataBlockMono hd hI hadm
     obtain ⟨w₁, o₁, hw₁, hc₁⟩ := ValidEqTerm₀.computes_corec hd hmono hn hT (hA T.name) hinst hU ht
@@ -2387,7 +2387,7 @@ theorem ValidEqTerm₀.etaObs (hd : sig.Distinct) {decl : TypeDeclaration} {D : 
       (fun B hB D C hC => funext fun t => funext fun u =>
         propext (BlockTruths.leaf_iff hE.keepsSupport hB hC t u))
     have hP := levelRel_prop_iff.2
-      (hv.codataPropRel_at hd hdecl hI hadm hs hT hI.levels (Level.ListEquiv.refl _) (hA T.name))
+      (hv.codataPropRel_at hd hdecl hI hadm hs hT (Level.ListEquiv.refl _) (hA T.name))
     have hDS := hlev (fun _ => Nest.map_rel₃
       (fun D' _ _ hB => BlockTruths.leaf_levelEquiv _ D' hB) _)
       (hS (Family.gfp _ (CodataType.blockTruthStep decl.codataTypes

@@ -382,7 +382,7 @@ theorem ValidTypeDeclaration.runFieldsRelAt_runsAs (hd : sig.Distinct) {decl : T
       (fun D hD A H t a => ⟨fun h => h.1 hD, fun h => ⟨fun _ => h, fun h' => absurd hD h'⟩⟩)
       (Telescope.nestAt_all decl.names _ i), ?_⟩
   exact TypeDeclaration.runFieldsRelAt_eq hd hI.levels
-    (RunTelRel.fieldsAt_of_atLevels_equiv hd hinv hI.levels (Level.ListEquiv.refl _) h₂)
+    (RunTelRel.fieldsAt_of_atLevels_equiv hd hinv (Level.ListEquiv.refl _) h₂)
 
 /-- The relation of run time of the block at an instance of a data type, read at an instance of
 the support of the relation between the instances. -/
@@ -401,7 +401,7 @@ theorem ValidTypeDeclaration.runBlockRel_runsAs (hd : sig.Distinct) {decl : Type
       RunsAs sig ι P H t a B := by
   have hE := decl.instanceRel_indexData (sig := sig) (ι := ι) hI (hv.params hI.inst hadm _)
   obtain ⟨ls', as', hls', rfl⟩ := hE.support _ _ hB
-  have hU := hv.runUnivRel_at hd hdecl hI hadm hs P hT (hI.levelEquiv hls'.symm).levels hls'.symm hB
+  have hU := hv.runUnivRel_at hd hdecl hI hadm hs P hT hls'.symm hB
   have hc : Computesι sig ι (.inst T.name qs ls' ps as') (.inst T.name qs ls' ps as') :=
     (Whnf.inst ..).computes
   have hR := RunFieldRel.univ hU
@@ -492,7 +492,7 @@ theorem RunsAs.ctor (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       (hv.params hI.inst hadm _)
     have hA := decl.instanceRel_inst (sig := sig) (ι := ι) hI T.name has
     have hA₀ := (hE.isPer T.name).left hA
-    have hU := hv.runUnivRel_at hd hdecl hI hadm hs P hT hI.levels (Level.ListEquiv.refl _) hA₀
+    have hU := hv.runUnivRel_at hd hdecl hI hadm hs P hT (Level.ListEquiv.refl _) hA₀
     have hlfp := Family.lfp_respects
       (E := decl.instanceRel sig ι hI.inst fun i => (hI.levelSubst i).closedValue)
       (F := DataType.runBlockStep sig hI.inst decl.dataTypes

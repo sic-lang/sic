@@ -188,7 +188,7 @@ theorem RunsAs.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       hE₀.isPer hm hb hA hx.1
     obtain ⟨ls', a', hls', rfl⟩ := hE₀.support _ _ hA
     exact ⟨T', hT', rfl, ls', a', hls', rfl,
-      hv.runUnivRel_at hd hdecl hI hadm hs P hT' (hI.levelEquiv hls'.symm).levels hls'.symm hA⟩
+      hv.runUnivRel_at hd hdecl hI hadm hs P hT' hls'.symm hA⟩
   have hXmono : ∀ D' A, RunRel.Monotone (fun H v a => X D' A (H, v, a)) := by
     intro D' A H₀ H₀' hH₀ w c hx
     obtain ⟨_, _, _, _, _, _, _, hU⟩ := hXinst D' A _ hx
@@ -454,7 +454,7 @@ theorem RunsAs.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     have hrun' := hrun C' hC'
     rw [InstanceArgs.varying_withVarying] at hrun'
     exact ⟨v, H₃, tr, hev, hH₃, hrun'⟩
-  have hU₀ := hv.runUnivRel_at hd hdecl hI hadm hs P hT hI.levels (Level.ListEquiv.refl _) hA₀
+  have hU₀ := hv.runUnivRel_at hd hdecl hI hadm hs P hT (Level.ListEquiv.refl _) hA₀
   have hinst : Computesι sig ι (.inst T.name qs ls ps (as.subst σ))
       (.inst T.name qs ls ps (as.subst σ)) := (Whnf.inst ..).computes
   obtain ⟨v, hv₀, hp₀ | ⟨R, hR, w, htw, hRw⟩⟩ := ht
@@ -543,7 +543,7 @@ theorem RunsAs.recursor_skeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
           (fun X => decl.fieldsRelAt sig ι hI (X.leaf sig ι)) T'.name B) :=
       fun {T'} hT' {B} hB => by
     obtain ⟨ls', as', hls', rfl⟩ := hE₀.support _ _ hB
-    exact hv.univRel_at hd hdecl hI hadm hs hT' (hI.levelEquiv hls'.symm).levels hls'.symm hB
+    exact hv.univRel_at hd hdecl hI hadm hs hT' hls'.symm hB
   have hval : ∀ D' B, decl.instanceRel sig ι hI.inst (fun i => (hI.levelSubst i).closedValue)
       D' B B → ∀ t u, TermRel.computed sig ι (fun v w => Family.lfp
         (decl.instanceRel sig ι hI.inst fun i => (hI.levelSubst i).closedValue)
@@ -904,7 +904,7 @@ theorem RunValidRen.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     have hA₀ := (hE₀.isPer _).left
       (decl.instanceRel_inst (sig := sig) (ι := ι) hI T.name (has.2 σ σ hσ))
     have hP' := levelRel_prop_iff.2
-      (hv.propRel_at hd hdecl hI hadm hs hT hI.levels (Level.ListEquiv.refl _) hA₀)
+      (hv.propRel_at hd hdecl hI hadm hs hT (Level.ListEquiv.refl _) hA₀)
     have hinst : Computesι sig ι (.inst T.name qs ls ps (as.subst σ))
         (.inst T.name qs ls ps (as.subst σ)) := (Whnf.inst ..).computes
     obtain ⟨v', R', hv', hR', hrel⟩ := htσ.2.2 ⟨_, hinst, _, _, hP'⟩

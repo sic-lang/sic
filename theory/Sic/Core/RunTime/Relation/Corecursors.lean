@@ -175,7 +175,7 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
   cases hs : (decl.sort I).quality with
   | prop =>
     exact ⟨_, hw _ _, .inl ⟨_, _, levelRel_prop_iff.2
-      (hv.codataPropRel_at hd hdecl hI hadm hs hT' hI.levels (Level.ListEquiv.refl _)
+      (hv.codataPropRel_at hd hdecl hI hadm hs hT' (Level.ListEquiv.refl _)
         (hA T'.name hasσ))⟩⟩
   | type => ?_
   have hCE : Context.LevelEquiv ((decl.params I).substLevels L) ((decl.params I).atLevels ρ) :=
@@ -195,7 +195,7 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
         (CodataType.runBlockRel decl.codataTypes (decl.instanceRel sig ι I ρ)
           (fun X => decl.runDesRelAt sig ι hI P (X.leaf sig ι)) T₁.name
           (.inst T₁.name qs ls ps a₁)) := fun T₁ hT₁ _ has₁ =>
-    hv.codataRunUnivRel_at hd hdecl hI hadm hs P hT₁ hI.levels (Level.ListEquiv.refl _)
+    hv.codataRunUnivRel_at hd hdecl hI hadm hs P hT₁ (Level.ListEquiv.refl _)
       (hA T₁.name has₁)
   obtain ⟨grs, hgrs, hgrs'⟩ := hd.destructorGrades h hI.toAsMany
   let ks : List Resumption := ((sig.resumedNests D qs ps).getD []).map (·.erase fun j =>

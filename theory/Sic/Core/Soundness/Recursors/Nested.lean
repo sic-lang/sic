@@ -814,7 +814,6 @@ theorem ResultSoundAt.atLevels (hd : sig.Distinct) {ρ₁ ρ₂ : Lifting 0 [] [
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
     {ls ls₁ ls₂ : List (Level 0)} {ps : List Grade}
     (hI : decl.AsMany qs ls ps)
-    (hl₁ : ls₁.length = decl.levels) (hl₂ : ls₂.length = decl.levels)
     (hls₁ : Level.ListEquiv ls ls₁) (hls₂ : Level.ListEquiv ls ls₂)
     {as as₁ as₂' as₂ : InstanceArgs 0 [] decl.scope} (has₁ : InstanceArgs.LevelEquiv as as₁)
     (has₂ : InstanceArgs.LevelEquiv as₂' as₂) {νB : Nest Name} {t₁ t₂ : Term 0 []} {d : Name}
@@ -835,20 +834,23 @@ theorem ResultSoundAt.atLevels (hd : sig.Distinct) {ρ₁ ρ₂ : Lifting 0 [] [
           ((t₁.observation D qs ls₁ ps as₁ d ps₁).subst ts.toSubst)
           ((t₂.observation D qs ls₂ ps as₂ d ps₁).subst us.toSubst)) :
     ∃ SΘ, TelRel sig ι n (fun m _ => levelRel sig ι m) .type (fun _ => .plain)
-        ((Θ.substLevels (ls₁.getFin hl₁)).subst (hpos.obsSubstOf D qs ls₁ ps as₁ t₁)) SΘ ∧
+        ((Θ.substLevels (hI.levelEquiv hls₁).levelSubst).subst
+          (hpos.obsSubstOf D qs ls₁ ps as₁ t₁)) SΘ ∧
       ∀ ts us : Args 0 [] ps₁, SΘ ts.terms us.terms →
         ResultSoundAt sig ι v ρ₁ ρ₂ φ₁ φ₂ νB
-          ((B.substLevels (ls₁.getFin hl₁)).subst
+          ((B.substLevels (hI.levelEquiv hls₁).levelSubst).subst
             (Subst.append (hpos.obsSubstOf D qs ls₁ ps as₁ t₁) ts.toSubst))
-          ((B.substLevels (ls₂.getFin hl₂)).subst
+          ((B.substLevels (hI.levelEquiv hls₂).levelSubst).subst
             (Subst.append (hpos.obsSubstOf D qs ls₂ ps as₂ t₂) us.toSubst))
           ((t₁.observation D qs ls₁ ps as₁ d ps₁).subst ts.toSubst)
           ((t₂.observation D qs ls₂ ps as₂ d ps₁).subst us.toSubst) := by
   obtain ⟨SΘ, hΘ, hs⟩ := H
-  have h₁ : ∀ i, Level.ofNat (hI.levelSubst i).closedValue ≈ ls₁.getFin hl₁ i :=
-    fun i => Level.equivalence.trans (Level.ofNat_closedValue _) (hls₁.getFin hI.levels hl₁ i)
-  have h₂ : ∀ i, Level.ofNat (hI.levelSubst i).closedValue ≈ ls₂.getFin hl₂ i :=
-    fun i => Level.equivalence.trans (Level.ofNat_closedValue _) (hls₂.getFin hI.levels hl₂ i)
+  have h₁ : ∀ i, Level.ofNat (hI.levelSubst i).closedValue ≈ (hI.levelEquiv hls₁).levelSubst i :=
+    fun i => Level.equivalence.trans (Level.ofNat_closedValue _)
+      (hls₁.getFin hI.levels (hI.levelEquiv hls₁).levels i)
+  have h₂ : ∀ i, Level.ofNat (hI.levelSubst i).closedValue ≈ (hI.levelEquiv hls₂).levelSubst i :=
+    fun i => Level.equivalence.trans (Level.ofNat_closedValue _)
+      (hls₂.getFin hI.levels (hI.levelEquiv hls₂).levels i)
   have hσ₁ : Subst.LevelEquiv (hpos.obsSubst (t₁.observation D qs ls₁ ps as₁) as.toSubst)
       (hpos.obsSubstOf D qs ls₁ ps as₁ t₁) :=
     Destructors.Pos.obsSubst_levelEquiv (fun _ _ => Term.LevelEquiv.refl _) hpos has₁.toSubst
@@ -904,7 +906,7 @@ theorem NestRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         have hI' := hI.levelEquiv hls₁.symm
         have hl₂' := hls₂.length_eq.trans hl₂
         exact ResultSoundAt.inst hd hord h hI' hl₂' hadm hrec
-          fun d p q ς ps₁ Ξ Θ B ψ hpos => ResultSoundAt.atLevels hd hI hI'.levels hl₂' hls₁.symm
+          fun d p q ς ps₁ Ξ Θ B ψ hpos => ResultSoundAt.atLevels hd hI hls₁.symm
             (hls.trans hls₂.symm) has₁.symm has₂.symm hpos
             (NestDesRel.resultSound hd hord hE (hpos.substLevels _) hS
               (Nesting.ofArgs_rel₃ hτs) (Nesting.ofArgs_rel₃ hνs) hSP hSo
@@ -927,7 +929,7 @@ theorem NestRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         have hI' := hI.levelEquiv hls₁.symm
         have hl₂' := hls₂.length_eq.trans hl₂
         exact ResultSoundAt.inst hd hord h hI' hl₂' hadm hrec
-          fun d p q ς ps₁ Ξ Θ B ψ hpos => ResultSoundAt.atLevels hd hI hI'.levels hl₂' hls₁.symm
+          fun d p q ς ps₁ Ξ Θ B ψ hpos => ResultSoundAt.atLevels hd hI hls₁.symm
             (hls.trans hls₂.symm) has₁.symm has₂.symm hpos
             (NestDesRel.resultSound hd hord hE (hpos.substLevels _) hS
               (Nesting.ofArgs_rel₃ hτs) (Nesting.ofArgs_rel₃ hνs) hSP hSo (.inl rfl) (.inl rfl)

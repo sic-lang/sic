@@ -658,8 +658,8 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
           (CodataType.blockRel decl.codataTypes (decl.instanceRel sig ι I ρ)
             (fun X => decl.desRelAt sig ι hI (X.leaf sig ι)) T'.name
             (.inst T'.name qs ls ps a₁)) := fun T' hT' _ has₁ =>
-      levelRel_univ_iff.2 (hv.codataUnivRel_at hd hdecl hI hadm hs hT' hI.levels
-        (Level.ListEquiv.refl _) (hAI _ has₁))
+      levelRel_univ_iff.2 (hv.codataUnivRel_at hd hdecl hI hadm hs hT' (Level.ListEquiv.refl _)
+        (hAI _ has₁))
     have block_not_prop : ∀ T' ∈ decl.codataTypes, ∀ {a₁ : InstanceArgs 0 [] decl.scope},
         EqSubst sig ι ((decl.params I).substLevels L) a₁.toSubst a₁.toSubst →
         ¬ ComputesToProp sig ι (.inst T'.name qs ls ps a₁) :=

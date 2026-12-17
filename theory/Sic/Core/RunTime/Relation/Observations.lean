@@ -125,7 +125,7 @@ theorem ValidTypeDeclaration.gfpRunLeaf_agree (hd : sig.Distinct) {decl : TypeDe
     obtain ⟨-, ls₂, -, b₂, -, rfl, -, hls₂, -⟩ :=
       decl.instanceRel_inv hI (hv.params hI.inst hadm _) hB
     rw [RunsAs.iff_of_runUnivRel hd (Whnf.inst ..).computes
-      (hv.codataRunUnivRel_at hd hdecl hI hadm hs P hT' (hI.levelEquiv hls₂).levels hls₂
+      (hv.codataRunUnivRel_at hd hdecl hI hadm hs P hT' hls₂
         ((hE.isPer _).right hB))]
     exact hc.trans ⟨fun h => ⟨fun _ => h, fun h' => absurd hD h'⟩, fun h => h.1 hD⟩
   · exact hc.trans ⟨fun h => ⟨fun h' => absurd h' hD, fun _ => h⟩, fun h => h.2 hD⟩
@@ -639,7 +639,7 @@ theorem RunsAs.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       (CodataType.runBlockRel decl.codataTypes (decl.instanceRel sig ι I ρ)
         (fun X => decl.runDesRelAt sig ι hI P (X.leaf sig ι)) T'.name
         (.inst T'.name qs ls ps as)) := fun T' hT' =>
-    hv.codataRunUnivRel_at hd hdecl hI hadm hs P hT' hI.levels (Level.ListEquiv.refl _) (hA T'.name)
+    hv.codataRunUnivRel_at hd hdecl hI hadm hs P hT' (Level.ListEquiv.refl _) (hA T'.name)
   subst hD
   obtain ⟨v', hv', hYD⟩ := htR
   have hYD' := (HasRun.unique hd hR (.univ _ (levelRel_run_iff.2 (hU T hT))) H v' a).1 hYD
