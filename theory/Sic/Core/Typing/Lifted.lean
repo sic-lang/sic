@@ -280,6 +280,65 @@ theorem Subst.Lifted.coindBranch {Γ Δ : Scope} {ps' : List Parameter}
     exact hvar (hvar (happ (congrArg ctx'.append (hw Θ₁)) (hT Θ₂)) (heq rfl (hP Θ₁) (hP Θ₂)))
       (heq (hwk (hP Θ₂)) (htr (hwk (hP Θ₁)) (hwk (hP Θ₂)) (hwk (hB₁ Θ₁))) (hwk (hB₂ Θ₂)))
 
+/-- The context of the branches of a type of a block at an instance, at the arguments substituted,
+is the context of the substitution, lifted under the parameters that vary and the two terms. -/
+theorem Subst.Lifted.coindContext {Γ Δ : Scope} {ctx' : Context k Γ} {θ : Subst k Γ Δ}
+    {ctx : Context k Δ} (hθ : Lifted @Base ctx' @θ ctx) {decl : TypeDeclaration}
+    {qs : List Quality} {ls : List (Level k)} {ps : List Grading.Grade}
+    (hI : decl.AsMany qs ls ps) (as : InstanceArgs k Δ decl.scope) (D : Name) :
+    Lifted @Base (hI.coindContext ctx' (as.subst θ) D)
+      (Subst.liftN 2 (Subst.liftN decl.varyingParams.length θ)) (hI.coindContext ctx as D) := by
+  have h := ((hθ.append (hI.varyingTelescope as)).var (hI.typeAt D as)).var
+    ((hI.typeAt D as).rename Ren.weaken)
+  rw [Term.subst_lift_rename_weaken, hI.typeAt_subst, hI.varyingTelescope_subst] at h
+  exact h
+
+/-- A branch of the rule at the arguments substituted is the substitution of a branch at the
+arguments, whose results at the two terms are the same exactly when they are substituted. -/
+theorem CoindBranchAt.subst_cases {Γ Δ : Scope} {ctx' : Context k Γ} {θ : Subst k Γ Δ}
+    {ctx : Context k Δ} (hθ : Subst.Lifted @Base ctx' @θ ctx) {decl : TypeDeclaration}
+    {qs : List Quality} {ls : List (Level k)} {ps : List Grading.Grade}
+    {hI : decl.AsMany qs ls ps} {as : InstanceArgs k Δ decl.scope}
+    {As : Terms k ((Δ.extend decl.varyingParams.length).extend 2)}
+    {κΘs : Nat → List (Universe k)}
+    (hinj : Subst.Injective (Subst.liftN decl.varyingParams.length θ))
+    {motive : CoindBranchAt ctx' hI (as.subst θ)
+      (As.subst (Subst.liftN 2 (Subst.liftN decl.varyingParams.length θ))) κΘs → Prop}
+    (h : ∀ (c : decl.CoindCase hI.inst)
+      (A₀ : Term k ((Δ.extend decl.varyingParams.length).extend 2)), As.get c.j = some A₀ →
+      ∀ (cb : CoindBranch k (Δ.extend decl.varyingParams.length) c.ps₁.length),
+      CoindBranch.Of ((hI.coindContext ctx as c.T'.name).var A₀)
+        (hI.coindTelescope c as (.succ .zero)) (hI.coindTelescope c as .zero) (κΘs c.i) cb →
+      ∀ (cb' : CoindBranch k (Γ.extend decl.varyingParams.length) c.ps₁.length)
+      (θcb : Subst k cb'.scope cb.scope) hA hcb',
+      CoindBranch.SubstOf (Subst.liftN decl.varyingParams.length θ) cb' cb θcb →
+      Subst.Lifted @Base cb'.ctx θcb cb.ctx →
+      ((hI.coindResult c (as.subst θ) (.succ .zero)).rename cb'.emb₁ =
+          (hI.coindResult c (as.subst θ) .zero).rename cb'.emb₂ ↔
+        (hI.coindResult c as (.succ .zero)).rename cb.emb₁ =
+          (hI.coindResult c as .zero).rename cb.emb₂) →
+      motive ⟨c, A₀.subst (Subst.liftN 2 (Subst.liftN decl.varyingParams.length θ)), hA, cb',
+        hcb'⟩)
+    (b' : CoindBranchAt ctx' hI (as.subst θ)
+      (As.subst (Subst.liftN 2 (Subst.liftN decl.varyingParams.length θ))) κΘs) :
+    motive b' := by
+  obtain ⟨c, A', hA', cb', hcb'⟩ := b'
+  obtain ⟨A₀, hA₀, rfl⟩ := Terms.get_subst_inv _ hA'
+  have hcb₀ := hcb'
+  erw [← hI.coindTelescope_subst θ c as (.succ .zero) (.succ .zero) rfl,
+    ← hI.coindTelescope_subst θ c as .zero .zero rfl] at hcb₀
+  obtain ⟨cb, θcb, hcb, hS, hLcb, hr⟩ := Subst.Lifted.coindBranch
+    ((hθ.coindContext hI as c.T'.name).var A₀) hinj
+    (c.hd.coindTelescope_eq_of_subst _ c.T'.name qs ls ps _ hinj) hcb₀
+  refine h c A₀ hA₀ cb hcb cb' θcb hA' hcb' hS hLcb ⟨fun e => ?_, fun e => ?_⟩
+  · simp only [TypeDeclaration.AsMany.coindResult, ← InstanceArgs.boundVarying_subst] at e ⊢
+    exact c.hd.coindResult_rename_eq_of_subst _ c.T'.name qs ls ps _ hr e
+  · exact (congrArg (Term.rename _)
+      (hI.coindResult_subst θ c as (.succ .zero) (.succ .zero) rfl)).symm.trans
+      ((hS.emb₁_subst _).symm.trans ((congrArg (Term.subst θcb) e).trans
+        ((hS.emb₂_subst _).trans (congrArg (Term.rename _)
+          (hI.coindResult_subst θ c as .zero .zero rfl)))))
+
 /-- The judgments in a context are stable under the lifted substitutions of a family.
 
 ADE: [`wk`][ADE], in `Definition/Typed/Weakening.agda`.
