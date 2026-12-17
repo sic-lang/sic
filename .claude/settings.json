@@ -5,7 +5,7 @@
   "extraKnownMarketplaces": {
     "sic-lang": {
       "source": {
-        "ref": "cf43e96dd7978eb40b14e6727e94ae941454396d",
+        "ref": "c56dd191ee46453957cf1fee72583020d9cf3e09",
         "repo": "sic-lang/devkit",
         "source": "github"
       }
