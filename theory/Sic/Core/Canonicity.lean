@@ -53,7 +53,7 @@ theorem Term.not_isTypeOfSort_ctor {sig : Signature} {Δ : Scope} {D : Name} {qs
     {ts : Terms 0 []} {s : Quality} {n : Nat} :
     ¬ (Term.ctor D qs ls ps as c ts).IsTypeOfSort sig s n := fun h => by
   cases h with
-  | univ _ _ hv | inst _ _ _ _ hv | equality _ hv => cases hv
+  | univ _ _ hv | inst _ _ _ hv | equality _ hv => cases hv
 
 /-- `(canon_D)`: a closed term of a type that computes to an instance of a data type in a universe
 computes to a constructor.
@@ -68,15 +68,13 @@ theorem HasType.computes_ctor {ι : Interpretation} {sig : Signature} {k : Nat} 
     {as : InstanceArgs 0 [] decl.scope} (hι : ValidInterpretation ι sig)
     (ht : HasType sig .empty t A) (hD : sig.HasDataType D decl T)
     (hA : Computesι sig ι (A.atLevels η) (.inst D qs ls ps as))
-    (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls.length = decl.levels)
-    (hs : (decl.sortAt hqp.inst (ls.getFin hl)).quality = .type) :
+    (hI : decl.AsMany qs ls ps) (hs : hI.sort.quality = .type) :
     ∃ (D' : Name) (qs' : List Quality) (ls' : List (Level 0)) (ps' : List Grade) (Δ : Scope)
       (as' : InstanceArgs 0 [] Δ) (c : Name) (ts : Terms 0 []),
       Computesι sig ι (t.atLevels η) (.ctor D' qs' ls' ps' as' c ts) := by
   have hd := (presuppositions.hasType ht).distinct
-  have hv : (Term.inst D qs ls ps as).IsTypeOfSort sig .type
-      (decl.sortAt hqp.inst (ls.getFin hl)).level.closedValue :=
-    hs ▸ .inst hD.1 (hD.2.2 ▸ TypeDeclaration.name_mem_names hD.2.1) hqp hl rfl
+  have hv : (Term.inst D qs ls ps as).IsTypeOfSort sig .type hI.sort.level.closedValue :=
+    hs ▸ .inst hD.1 (hD.2.2 ▸ TypeDeclaration.name_mem_names hD.2.1) hI rfl
   obtain ⟨_, w, _, R, hA', hw, -, hR, hww⟩ :=
     (ht.validTerm₀ hι η).2.1 (not_computesToProp_of_isTypeOfSort hd hA hv)
   cases Computesι.det hd hA hA'
@@ -86,7 +84,7 @@ theorem HasType.computes_ctor {ι : Interpretation} {sig : Signature} {k : Nat} 
   | univ n hR =>
     revert hww
     cases levelRel_univ_iff.1 hR with
-    | codata h' _ _ hv' => exact (hd.inst_data_codata hD h' hv').elim
+    | codata h' _ hv' => exact (hd.inst_data_codata hD h' hv').elim
     | data =>
       intro hww
       obtain ⟨D', c, ts, qs', ls', ps', Δ, as', rfl⟩ :=
@@ -121,6 +119,6 @@ theorem HasType.not_computes_ctor {ι : Interpretation} {sig : Signature} {k : N
     | prop =>
       rintro ⟨_, _, hw', -, -⟩
       exact Term.not_isTypeOfSort_ctor (levelRel_prop_iff.1 hw').isTypeOfSort
-    | data _ _ _ hv | codata _ _ _ hv => nomatch hv
+    | data _ _ hv | codata _ _ hv => nomatch hv
 
 end Sic.Core
