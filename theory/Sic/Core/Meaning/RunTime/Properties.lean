@@ -382,10 +382,10 @@ theorem RunUnivRel.isTypeOfSort {sig : Signature} {ι : Interpretation} {P : Pro
   cases h with
   | univ hl hk => subst hk; exact .univ _ hl rfl
   | prop hl hk => subst hk; exact .univ _ hl rfl
-  | data h hqp hl hv hs hn =>
-    exact hs ▸ hn ▸ .inst h.1 (h.2.2 ▸ TypeDeclaration.name_mem_names h.2.1) hqp hl hv
-  | codata h hqp hl hv hs hn =>
-    exact hs ▸ hn ▸ .inst h.1 (h.2.2 ▸ TypeDeclaration.codata_name_mem_names h.2.1) hqp hl hv
+  | data h hI hv hs hn =>
+    exact hs ▸ hn ▸ .inst h.1 (h.2.2 ▸ TypeDeclaration.name_mem_names h.2.1) hI hv
+  | codata h hI hv hs hn =>
+    exact hs ▸ hn ▸ .inst h.1 (h.2.2 ▸ TypeDeclaration.codata_name_mem_names h.2.1) hI hv
 
 theorem RunUnivRel.level {sig : Signature} {ι : Interpretation} {P : Program} {n m : Nat}
     {below₁ : LevelRel.Below n} {below₂ : LevelRel.Below m} {v : Term 0 []} {R R' : RunRel}
@@ -580,18 +580,18 @@ variable {decl : TypeDeclaration} {D : Name} {qs : List Quality} {ls : List (Lev
 @[elab_as_elim]
 theorem RunNestRel.codata_inv {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (hd : sig.Distinct) (h : sig.HasCodataType D decl T)
-    (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls.length = decl.levels)
-    (hκ : (decl.sortAt hqp.inst (ls.getFin hl)).quality = .type)
+    (hI : decl.AsMany qs ls ps)
+    (hκ : hI.sort.quality = .type)
     {motive : (R : RunRel) → RunNestRel sig ι P n below (.inst νs) (.inst D qs ls ps as) R → Prop}
     (hR : RunNestRel sig ι P n below (.inst νs) (.inst D qs ls ps as) R)
-    (codata : ∀ hadm hn hrec S hS, motive _ (.codata h hqp hl rfl hadm hκ hn hrec S hS)) :
+    (codata : ∀ hadm hn hrec S hS, motive _ (.codata h hI rfl hadm hκ hn hrec S hS)) :
     motive R hR := by
   cases hR with
-  | data h' _ _ hA' | dataProp h' _ _ hA' => exact (hd.inst_data_codata h' h hA'.symm).elim
-  | codata h' _ _ hA' hadm _ hn hrec S hS =>
+  | data h' _ hA' | dataProp h' _ hA' => exact (hd.inst_data_codata h' h hA'.symm).elim
+  | codata h' _ hA' hadm _ hn hrec S hS =>
     obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hA'
     exact codata hadm hn hrec S hS
-  | codataProp h' _ _ hA' _ hκ' =>
+  | codataProp h' _ hA' _ hκ' =>
     obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hA'
     exact nomatch hκ.symm.trans hκ'
 
@@ -600,18 +600,18 @@ theorem RunNestRel.codata_inv {T : CodataType decl.sorts decl.grades decl.levels
 @[elab_as_elim]
 theorem RunNestRel.codataProp_inv {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (hd : sig.Distinct) (h : sig.HasCodataType D decl T)
-    (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls.length = decl.levels)
-    (hκ : (decl.sortAt hqp.inst (ls.getFin hl)).quality = .prop)
+    (hI : decl.AsMany qs ls ps)
+    (hκ : hI.sort.quality = .prop)
     {motive : (R : RunRel) → RunNestRel sig ι P n below (.inst νs) (.inst D qs ls ps as) R → Prop}
     (hR : RunNestRel sig ι P n below (.inst νs) (.inst D qs ls ps as) R)
-    (codataProp : ∀ hadm hn hrec, motive _ (.codataProp h hqp hl rfl hadm hκ hn hrec)) :
+    (codataProp : ∀ hadm hn hrec, motive _ (.codataProp h hI rfl hadm hκ hn hrec)) :
     motive R hR := by
   cases hR with
-  | data h' _ _ hA' | dataProp h' _ _ hA' => exact (hd.inst_data_codata h' h hA'.symm).elim
-  | codata h' _ _ hA' _ hκ' =>
+  | data h' _ hA' | dataProp h' _ hA' => exact (hd.inst_data_codata h' h hA'.symm).elim
+  | codata h' _ hA' _ hκ' =>
     obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hA'
     exact nomatch hκ.symm.trans hκ'
-  | codataProp h' _ _ hA' hadm _ hn hrec =>
+  | codataProp h' _ hA' hadm _ hn hrec =>
     obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hA'
     exact codataProp hadm hn hrec
 
@@ -620,19 +620,19 @@ of the data types. -/
 @[elab_as_elim]
 theorem RunNestRel.data_inv {T : DataType decl.sorts decl.grades decl.levels decl.scope}
     (hd : sig.Distinct) (h : sig.HasDataType D decl T)
-    (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls.length = decl.levels)
-    (hκ : (decl.sortAt hqp.inst (ls.getFin hl)).quality = .type)
+    (hI : decl.AsMany qs ls ps)
+    (hκ : hI.sort.quality = .type)
     {motive : (R : RunRel) → RunNestRel sig ι P n below (.inst νs) (.inst D qs ls ps as) R → Prop}
     (hR : RunNestRel sig ι P n below (.inst νs) (.inst D qs ls ps as) R)
     (data : ∀ hadm hn E hE hA₀ S hS hr hb hm hq,
-      motive _ (.data h hqp hl rfl hadm hκ hn E hE hA₀ S hS hr hb hm hq)) :
+      motive _ (.data h hI rfl hadm hκ hn E hE hA₀ S hS hr hb hm hq)) :
     motive R hR := by
   cases hR with
-  | codata h' _ _ hA' | codataProp h' _ _ hA' => exact (hd.inst_data_codata h h' hA').elim
-  | data h' _ _ hA' hadm _ hn E hE hA₀ S hS hr hb hm hq =>
+  | codata h' _ hA' | codataProp h' _ hA' => exact (hd.inst_data_codata h h' hA').elim
+  | data h' _ hA' hadm _ hn E hE hA₀ S hS hr hb hm hq =>
     obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hA'
     exact data hadm hn E hE hA₀ S hS hr hb hm hq
-  | dataProp h' _ _ hA' _ hκ' =>
+  | dataProp h' _ hA' _ hκ' =>
     obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.dataInst_unique h h' hA'
     exact nomatch hκ.symm.trans hκ'
 
@@ -641,18 +641,18 @@ clause of the data types of propositions. -/
 @[elab_as_elim]
 theorem RunNestRel.dataProp_inv {T : DataType decl.sorts decl.grades decl.levels decl.scope}
     (hd : sig.Distinct) (h : sig.HasDataType D decl T)
-    (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls.length = decl.levels)
-    (hκ : (decl.sortAt hqp.inst (ls.getFin hl)).quality = .prop)
+    (hI : decl.AsMany qs ls ps)
+    (hκ : hI.sort.quality = .prop)
     {motive : (R : RunRel) → RunNestRel sig ι P n below (.inst νs) (.inst D qs ls ps as) R → Prop}
     (hR : RunNestRel sig ι P n below (.inst νs) (.inst D qs ls ps as) R)
-    (dataProp : ∀ hadm hn, motive _ (.dataProp h hqp hl rfl hadm hκ hn)) :
+    (dataProp : ∀ hadm hn, motive _ (.dataProp h hI rfl hadm hκ hn)) :
     motive R hR := by
   cases hR with
-  | codata h' _ _ hA' | codataProp h' _ _ hA' => exact (hd.inst_data_codata h h' hA').elim
-  | data h' _ _ hA' _ hκ' =>
+  | codata h' _ hA' | codataProp h' _ hA' => exact (hd.inst_data_codata h h' hA').elim
+  | data h' _ hA' _ hκ' =>
     obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.dataInst_unique h h' hA'
     exact nomatch hκ.symm.trans hκ'
-  | dataProp h' _ _ hA' hadm _ hn =>
+  | dataProp h' _ hA' hadm _ hn =>
     obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.dataInst_unique h h' hA'
     exact dataProp hadm hn
 
@@ -682,39 +682,39 @@ theorem RunUnivRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {
   | .univ hl _, _, h' => by
     cases h' with
     | univ => exact fun _ _ _ => .rfl
-    | data _ _ _ hv => cases hv
-    | codata _ _ _ hv => cases hv
+    | data _ _ hv => cases hv
+    | codata _ _ hv => cases hv
   | .prop hl _, _, h' => by
     cases h' with
     | prop => exact fun _ _ _ => .rfl
-    | data _ _ _ hv => cases hv
-    | codata _ _ _ hv => cases hv
-  | .data h _ hl hv _ _ _ hE hv₀ _ hS _ hb hm _, _, h' => by
+    | data _ _ hv => cases hv
+    | codata _ _ hv => cases hv
+  | .data h hI hv _ _ _ hE hv₀ _ hS _ hb hm _, _, h' => by
     cases h' with
     | univ => cases hv
     | prop => cases hv
-    | data h' _ _ hv' _ _ _ hE' hv₀' _ hS' _ hb' hm' =>
+    | data h' _ hv' _ _ _ hE' hv₀' _ hS' _ hb' hm' =>
       subst hv
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hv'
       exact DataType.runBlockRel_iff hE.isPer hE'.isPer hm hm' hb hb'
         (fun X hX hX' T hT c hc A hA hA' H ts as => by
-          obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hA
+          obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA
           exact RunTelRel.congr hd ihm ih (hS X hX T hT c hc ls' hl' as' hA) _ _
             (hS' X hX' T hT c hc ls' hl' as' hA')
             (fun _ => Nest.rel₃_refl (fun _ _ _ _ _ => .rfl) _) H ts as)
         hv₀ hv₀'
-    | codata h' _ _ hv' => subst hv; exact (hd.inst_data_codata h h' hv').elim
-  | .codata h _ hl hv _ _ _ hE hv₀ _ hS _ hb hm, _, h' => by
+    | codata h' _ hv' => subst hv; exact (hd.inst_data_codata h h' hv').elim
+  | .codata h hI hv _ _ _ hE hv₀ _ hS _ hb hm, _, h' => by
     cases h' with
     | univ => cases hv
     | prop => cases hv
-    | data h' _ _ hv' => subst hv; exact (hd.inst_data_codata h' h hv'.symm).elim
-    | codata h' _ _ hv' _ _ _ hE' hv₀' _ hS' _ hb' hm' =>
+    | data h' _ hv' => subst hv; exact (hd.inst_data_codata h' h hv'.symm).elim
+    | codata h' _ hv' _ _ _ hE' hv₀' _ hS' _ hb' hm' =>
       subst hv
       obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hv'
       exact CodataType.runBlockRel_iff hE.isPer hE'.isPer hm hm' hb hb'
         (fun X hX hX' T hT A hA hA' H o a => by
-          obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hA
+          obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA
           exact RunDesRel.congr hd ihm ih (hS X hX T hT ls' hl' as' hA) _ _
             (hS' X hX' T hT ls' hl' as' hA') (fun _ => Nest.rel₃_refl (fun _ _ _ _ _ => .rfl) _)
             H o a)
@@ -869,37 +869,37 @@ theorem RunNestRel.congr {sig : Signature} {ι : Interpretation} {P : Program} {
     | direct hr =>
       cases h' with
       | direct => exact hr _
-  | .codata h hqp hl hA _ hκ _ _ _ hS, _, _, h', hτ => by
+  | .codata h hI hA _ hκ _ _ _ hS, _, _, h', hτ => by
     cases hτ with
     | inst hνs =>
       subst hA
-      refine RunNestRel.codata_inv hd h hqp hl hκ h' fun _ _ _ _ hS' => ?_
+      refine RunNestRel.codata_inv hd h hI hκ h' fun _ _ _ _ hS' => ?_
       have hc := RunNestDesRel.congr hd ihm ih hS _ _ hS' (Nesting.ofArgs_rel₃ hνs)
       exact RunRel.computed_congr fun H _ _ =>
         ⟨runCorecRel_mono fun o a => (hc H o a).1, runCorecRel_mono fun o a => (hc H o a).2⟩
-  | .codataProp h hqp hl hA _ hκ _ _, _, _, h', hτ => by
+  | .codataProp h hI hA _ hκ _ _, _, _, h', hτ => by
     cases hτ with
     | inst hνs =>
       subst hA
-      refine RunNestRel.codataProp_inv hd h hqp hl hκ h' fun _ _ _ => ?_
+      refine RunNestRel.codataProp_inv hd h hI hκ h' fun _ _ _ => ?_
       exact fun _ _ _ => .rfl
-  | .data h hqp hl hA _ hκ _ E hE hA₀ S hS _ hb hm _, _, _, h', hτ => by
+  | .data h hI hA _ hκ _ E hE hA₀ S hS _ hb hm _, _, _, h', hτ => by
     cases hτ with
     | inst hνs =>
       subst hA
-      refine RunNestRel.data_inv hd h hqp hl hκ h' fun _ _ E' hE' hA₀' S' hS' _ hb' hm' _ => ?_
+      refine RunNestRel.data_inv hd h hI hκ h' fun _ _ E' hE' hA₀' S' hS' _ hb' hm' _ => ?_
       exact RunRel.computed_congr (DataType.runBlockRel_iff hE.isPer hE'.isPer hm hm' hb hb'
         (fun X hX hX' T hT c hc A hA₁ hA₂ H ts as => by
-          obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hA₁
+          obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA₁
           exact RunTelRel.congr hd ihm ih (hS X hX T hT c hc ls' hl' as' hA₁) _ _
             (hS' X hX' T hT c hc ls' hl' as' hA₂)
             (Telescope.nestInAt_rel₃ (Nest.marks_rel₃ _ fun _ _ _ _ _ => .rfl)
               (Nesting.ofArgs_rel₃ hνs) _) H ts as) hA₀ hA₀')
-  | .dataProp h hqp hl hA _ hκ _, _, _, h', hτ => by
+  | .dataProp h hI hA _ hκ _, _, _, h', hτ => by
     cases hτ with
     | inst hνs =>
       subst hA
-      refine RunNestRel.dataProp_inv hd h hqp hl hκ h' fun _ _ => ?_
+      refine RunNestRel.dataProp_inv hd h hI hκ h' fun _ _ => ?_
       exact fun _ _ _ => .rfl
 termination_by structural h _ _ _ _ => h
 

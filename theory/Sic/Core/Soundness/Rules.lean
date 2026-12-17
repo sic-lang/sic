@@ -458,9 +458,9 @@ theorem NestPos.mono {E E' : IndexRel (Term 0 [])} (hE : ∀ D B₁ B₂, E' D B
       NestPos sig ι E τ₁ τ₂ A₁ A₂
   | _, _, _, _, .plain => .plain
   | _, _, _, _, .direct h => .direct (hE _ _ _ h)
-  | _, _, _, _, .codata h hqp hl hls hS => .codata h hqp hl hls (NestDesPos.mono hE hS)
-  | _, _, _, _, .data h hqp hl hls a₁ a₂ hctx ha hS =>
-    .data h hqp hl hls a₁ a₂ hctx ha fun T' hT' c hc bs₁ bs₂ hbs =>
+  | _, _, _, _, .codata h hI hls hS => .codata h hI hls (NestDesPos.mono hE hS)
+  | _, _, _, _, .data h hI hls a₁ a₂ hctx ha hS =>
+    .data h hI hls a₁ a₂ hctx ha fun T' hT' c hc bs₁ bs₂ hbs =>
       NestTelPos.mono hE (hS T' hT' c hc bs₁ bs₂ hbs)
 
 theorem NestDesPos.mono {E E' : IndexRel (Term 0 [])} (hE : ∀ D B₁ B₂, E' D B₁ B₂ → E D B₁ B₂) :
@@ -839,27 +839,26 @@ of the declared types keep the meaning. -/
 theorem ValidEqTerm₀.instCodata (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasCodataType D decl T) (hv : ValidTypeDeclaration sig ι decl) {qs : List Quality}
-    {ls : List (Level 0)} {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
-    (hl : ls.length = decl.levels)
-    (hadm : decl.constraint hqp.inst)
+    {ls : List (Level 0)} {ps : List Grade} (hI : decl.AsMany qs ls ps)
+    (hadm : decl.constraint hI.inst)
     {as₁ as₂ : InstanceArgs 0 [] decl.scope}
-    (has : EqSubst sig ι ((decl.params hqp.inst).substLevels (ls.getFin hl))
+    (has : EqSubst sig ι hI.params
       as₁.toSubst as₂.toSubst) :
     ValidEqTerm₀ sig ι (.inst D qs ls ps as₁) (.inst D qs ls ps as₂)
-      (.sort (decl.sortAt hqp.inst (ls.getFin hl))) := by
+      (.sort hI.sort) := by
   obtain ⟨hdecl, hT, rfl⟩ := h
   have hw : ∀ as : InstanceArgs 0 [] decl.scope,
       Computesι sig ι (.inst T.name qs ls ps as) (.inst T.name qs ls ps as) :=
     fun as => (Whnf.inst _ _ _ _ as).computes
-  show ValidEqTerm₀ sig ι _ _ (.sort ⟨(decl.sort hqp.inst).quality,
-    (decl.sortAt hqp.inst (ls.getFin hl)).level⟩)
-  cases hs : (decl.sort hqp.inst).quality
-  · have hU := hv.codataUnivRel hd hdecl hqp hl hadm has hs T hT
+  show ValidEqTerm₀ sig ι _ _ (.sort ⟨(decl.sort hI.inst).quality,
+    hI.sort.level⟩)
+  cases hs : (decl.sort hI.inst).quality
+  · have hU := hv.codataUnivRel hd hdecl hI hadm has hs T hT
     exact ValidEqTerm₀.ofUniv hd (hw as₁) (hw as₂) (levelRel_univ_iff.2 hU.1)
       (levelRel_univ_iff.2 hU.2) fun P =>
-        have ⟨_, hQ₁, hQ₂⟩ := hv.codataRunUnivRel hd hdecl hqp hl hadm has hs P T hT
+        have ⟨_, hQ₁, hQ₂⟩ := hv.codataRunUnivRel hd hdecl hI hadm has hs P T hT
         ⟨_, levelRel_run_iff.2 hQ₁, levelRel_run_iff.2 hQ₂⟩
-  · have hP := hv.codataPropRel hd hdecl hqp hl hadm has hs T hT
+  · have hP := hv.codataPropRel hd hdecl hI hadm has hs T hT
     exact ValidEqTerm₀.ofProp hd (hw as₁) (hw as₂) (levelRel_prop_iff.2 hP.1)
       (levelRel_prop_iff.2 hP.2)
 
@@ -869,51 +868,51 @@ theorem ValidTypeDeclaration.codataInstanceRel_sort (hd : sig.Distinct) {decl : 
     (hdecl : .typeDeclaration decl ∈ sig) (hv : ValidTypeDeclaration sig ι decl)
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} (hT : T ∈ decl.codataTypes)
     {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
-    (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls.length = decl.levels)
-    (hadm : decl.constraint hqp.inst) :
+    (hI : decl.AsMany qs ls ps)
+    (hadm : decl.constraint hI.inst) :
     ∀ D' ∈ decl.names, ∀ B₁ B₂,
-      ((decl.params hqp.inst).atLevels fun i => (ls.getFin hl i).closedValue).instanceRel sig ι
-        (fun D => (decl.blockInstance hqp.inst D (.identity decl.scope)).atLevels
-          fun i => (ls.getFin hl i).closedValue) D' B₁ B₂ →
+      ((decl.params hI.inst).atLevels fun i => (hI.levelSubst i).closedValue).instanceRel sig ι
+        (fun D => (decl.blockInstance hI.inst D (.identity decl.scope)).atLevels
+          fun i => (hI.levelSubst i).closedValue) D' B₁ B₂ →
       ValidEqTerm₀ sig ι B₁ B₂
-        (.sort ((decl.sort hqp.inst).atLevels fun i => (ls.getFin hl i).closedValue)) :=
+        (.sort ((decl.sort hI.inst).atLevels fun i => (hI.levelSubst i).closedValue)) :=
   fun D' hD' B₁ B₂ hB => by
     obtain ⟨T', hT', rfl⟩ := TypeDeclaration.mem_names_of_codataTypes hT hD'
     obtain ⟨_, _, b₁, b₂, rfl, rfl, h₁, h₂, hb⟩ :=
-      decl.instanceRel_inv hqp hl (hv.params hqp.inst hadm _) hB
-    exact (ValidEqTerm₀.instCodata hd ⟨hdecl, hT', rfl⟩ hv hqp hl hadm hb).levelEquiv
+      decl.instanceRel_inv hI (hv.params hI.inst hadm _) hB
+    exact (ValidEqTerm₀.instCodata hd ⟨hdecl, hT', rfl⟩ hv hI hadm hb).levelEquiv
       (.inst _ _ _ h₁ (InstanceArgs.LevelEquiv.refl _))
       (.inst _ _ _ h₂ (InstanceArgs.LevelEquiv.refl _))
-      (.sort _ (Level.equal_closed_iff.2 (decl.sort_atLevels_closedValue hqp hl).symm))
+      (.sort _ (Level.equal_closed_iff.2 (decl.sort_atLevels_closedValue hI).symm))
 
 /-- `(D_≡)` keeps the meaning, and `(D)` with it. -/
 theorem ValidEqTermΓ.inst {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     (hent : sig.ValidEntries ι sigT) {decl : TypeDeclaration} {D : Name}
     (h : sigT.HasDeclaredType D decl) {qs : List Quality} {ls₁ ls₂ : List (Level 0)}
-    {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
-    (hl₁ : ls₁.length = decl.levels)
-    (hl₂ : ls₂.length = decl.levels)
-    (hadm : decl.constraint hqp.inst)
+    {ps : List Grade} (hI₁ : decl.AsMany qs ls₁ ps)
+    (hI₂ : decl.AsMany qs ls₂ ps)
+    (hadm : decl.constraint hI₁.inst)
     {as₁ as₂ : InstanceArgs 0 Γ decl.scope}
     (has : ValidEqInstanceArgsΓ sig ι ctx as₁ as₂
-      ((decl.params hqp.inst).substLevels (ls₁.getFin hl₁)))
-    (hls : ∀ i, ls₁.getFin hl₁ i ≈ ls₂.getFin hl₂ i) :
+      hI₁.params)
+    (hls : ∀ i, hI₁.levelSubst i ≈ hI₂.levelSubst i) :
     ValidEqTermΓ sig ι ctx (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂)
-      (.sort ((decl.sort hqp.inst).substLevels (ls₁.getFin hl₁))) := by
+      (.sort hI₁.sort) := by
   have hd := has.1.distinct
   have hc : ∀ σ₁ σ₂, EqSubst sig ι ctx σ₁ σ₂ →
       ValidEqTerm₀ sig ι (.inst D qs ls₁ ps (as₁.subst σ₁)) (.inst D qs ls₁ ps (as₂.subst σ₂))
-        (.sort ((decl.sort hqp.inst).substLevels (ls₁.getFin hl₁))) :=
+        (.sort hI₁.sort) :=
     fun σ₁ σ₂ hσ => match h with
       | ⟨hm, .inl ⟨_, hT, hn⟩⟩ =>
         have ⟨h', hv⟩ := hent.hasDataType ⟨hm, hT, hn⟩
-        ValidEqTerm₀.inst hd h' hv hqp hl₁ hadm (has.2 σ₁ σ₂ hσ)
+        ValidEqTerm₀.inst hd h' hv hI₁ hadm (has.2 σ₁ σ₂ hσ)
       | ⟨hm, .inr ⟨_, hT, hn⟩⟩ =>
         have ⟨h', hv⟩ := hent.hasCodataType ⟨hm, hT, hn⟩
-        ValidEqTerm₀.instCodata hd h' hv hqp hl₁ hadm (has.2 σ₁ σ₂ hσ)
+        ValidEqTerm₀.instCodata hd h' hv hI₁ hadm (has.2 σ₁ σ₂ hσ)
   refine ⟨⟨has.1, fun σ₁ σ₂ hσ => (hc σ₁ σ₂ hσ).1⟩, fun σ₁ σ₂ hσ => ?_⟩
   exact (hc σ₁ σ₂ hσ).levelEquiv (Term.LevelEquiv.refl _)
-    (.inst D qs ps (Level.ListEquiv.of_getFin hl₁ hl₂ hls) (InstanceArgs.LevelEquiv.refl _))
+    (.inst D qs ps (Level.ListEquiv.of_getFin hI₁.levels hI₂.levels hls)
+      (InstanceArgs.LevelEquiv.refl _))
     (Term.LevelEquiv.refl _)
 
 /-- `(c_≡)` keeps the meaning, and `(c)` with it. -/
@@ -923,33 +922,34 @@ theorem ValidEqTermΓ.ctor {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     {con : Constructor decl.sorts decl.grades decl.levels decl.scope}
     (h : sigT.HasDataType D decl T) (hc : con ∈ T.constructors) {qs : List Quality}
     {ls₁ ls₂ : List (Level 0)} {ps : List Grade}
-    (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
-    (hl₁ : ls₁.length = decl.levels) (hl₂ : ls₂.length = decl.levels)
-    (hadm : decl.constraint hqp.inst) {as₁ as₂ : InstanceArgs 0 Γ decl.scope}
+    (hI₁ : decl.AsMany qs ls₁ ps)
+    (hI₂ : decl.AsMany qs ls₂ ps)
+    (hadm : decl.constraint hI₁.inst) {as₁ as₂ : InstanceArgs 0 Γ decl.scope}
     (has : ValidEqInstanceArgsΓ sig ι ctx as₁ as₂
-      ((decl.params hqp.inst).substLevels (ls₁.getFin hl₁)))
-    (hls : ∀ i, ls₁.getFin hl₁ i ≈ ls₂.getFin hl₂ i)
-    {ts us : Args 0 Γ (con.params hqp.inst)}
-    (hts : ValidEqArgsΓ sig ι ctx ts us (con.fieldsAt hqp.inst (ls₁.getFin hl₁) as₁)) :
+      hI₁.params)
+    (hls : ∀ i, hI₁.levelSubst i ≈ hI₂.levelSubst i)
+    {ts us : Args 0 Γ (con.params hI₁.inst)}
+    (hts : ValidEqArgsΓ sig ι ctx ts us (con.fieldsAt hI₁.inst hI₁.levelSubst as₁)) :
     ValidEqTermΓ sig ι ctx (.ctor D qs ls₁ ps as₁ con.name ts.terms)
       (.ctor D qs ls₂ ps as₂ con.name us.terms) (.inst D qs ls₁ ps as₁) := by
   obtain ⟨h', hv⟩ := hent.hasDataType h
   have hd := has.1.distinct
   have hI : ValidEqTermΓ sig ι ctx (.inst D qs ls₁ ps as₁) (.inst D qs ls₁ ps as₂)
-      (.sort (decl.sortAt hqp.inst (ls₁.getFin hl₁))) :=
-    ValidEqTermΓ.inst hent h.hasDeclaredType hqp hl₁ hl₁ hadm has fun _ => Level.equivalence.refl _
+      (.sort hI₁.sort) :=
+    ValidEqTermΓ.inst hent h.hasDeclaredType hI₁ hI₁ hadm has fun _ => Level.equivalence.refl _
   have hA : ValidTypeΓ sig ι ctx (.inst D qs ls₁ ps as₁) := by
-    cases hs : (decl.sort hqp.inst).quality <;>
-      rw [TypeDeclaration.sortAt, Universe.substLevels, hs] at hI
+    cases hs : (decl.sort hI₁.inst).quality <;>
+      rw [TypeDeclaration.AsMany.sort, TypeDeclaration.sortAt, Universe.substLevels, hs] at hI
     · exact hI.univType.left
     · exact hI.propType.left
   refine ⟨hA, fun σ₁ σ₂ hσ => ?_⟩
-  have hc' := ValidEqTerm₀.ctor hd h' hv hc hqp hl₁ hadm (has.2 σ₁ σ₂ hσ)
+  have hc' := ValidEqTerm₀.ctor hd h' hv hc hI₁ hadm (has.2 σ₁ σ₂ hσ)
     (ts := ts.subst σ₁) (us := us.subst σ₂)
     (by rw [← Constructor.fieldsAt_subst]; exact hts.2 σ₁ σ₂ hσ)
   rw [Args.terms_subst, Args.terms_subst] at hc'
   exact hc'.levelEquiv (Term.LevelEquiv.refl _)
-    (.ctor D qs ps con.name (Level.ListEquiv.of_getFin hl₁ hl₂ hls) (InstanceArgs.LevelEquiv.refl _)
+    (.ctor D qs ps con.name (Level.ListEquiv.of_getFin hI₁.levels hI₂.levels hls)
+      (InstanceArgs.LevelEquiv.refl _)
       (Terms.LevelEquiv.refl _))
     (Term.LevelEquiv.refl _)
 
@@ -993,8 +993,8 @@ theorem ValidEqTerm₀.equality {s : Quality} {l₁ l₂ : Level 0} {A₁ A₂ t
         obtain ⟨b₁, b₂, h₁, h₂, -⟩ := hvw
         exact ⟨_, _, levelRel_prop_iff.2 (.equalityProp rfl hv (levelRel_prop_iff.1 h₁)),
           levelRel_prop_iff.2 (.equalityProp hl₂ hw (levelRel_prop_iff.1 h₂))⟩
-      | data _ _ _ hv => cases hv
-      | codata _ _ _ hv => cases hv
+      | data _ _ hv => cases hv
+      | codata _ _ hv => cases hv
     | prop _ _ hp => exact absurd ⟨_, _, hp⟩ not_isProp_sort
   obtain ⟨b₁, b₂, hb₁, hb₂⟩ := equalities_props
   have hU := HasEq.univ (sig := sig) (ι := ι) (l₁.closedValue + 1)

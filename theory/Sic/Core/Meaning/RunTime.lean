@@ -231,11 +231,10 @@ inductive RunUnivRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
   | data {decl : TypeDeclaration} {D : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope} {v : Term 0 []}
-      (h : sig.HasDataType D decl T) (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
-      (hl : ls.length = decl.levels)
+      (h : sig.HasDataType D decl T) (hI : decl.AsMany qs ls ps)
       (hv : v = .inst D qs ls ps as)
-      (hs : (decl.sortAt hqp.inst (ls.getFin hl)).quality = .type)
-      (hn : (decl.sortAt hqp.inst (ls.getFin hl)).level.closedValue = n)
+      (hs : hI.sort.quality = .type)
+      (hn : hI.sort.level.closedValue = n)
       (E : IndexRel (Term 0 [])) (hE : decl.IndexData qs ls ps E) (hv₀ : E D v v)
       (S : RunBlockFamily → Constructor decl.sorts decl.grades decl.levels decl.scope →
         Term 0 [] → RunFieldsRel)
@@ -244,21 +243,21 @@ inductive RunUnivRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
           (as' : InstanceArgs 0 [] decl.scope),
         E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
         RunTelRel sig ι P n below
-          (fun i => ((c.fields hqp.inst).nestAt decl.names i).map (X.leaf sig ι))
-          (c.fieldsAt hqp.inst (ls'.getFin hl') as') (S X c (.inst T'.name qs ls' ps as')))
+          (fun i => ((c.fields hI.inst).nestAt decl.names i).map (X.leaf sig ι))
+          (c.fieldsAt hI.inst (ls'.getFin hl') as') (S X c (.inst T'.name qs ls' ps as')))
       (hr : ∀ X : RunBlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
         ∀ A, E T'.name A A → ∀ H ts as, S X c A H ts as ↔ S (X.restrict E) c A H ts as)
       (hb : ∀ X : RunBlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
         ∀ A A', E T'.name A A' → ∀ H ts as, S X c A H ts as ↔ S X c A' H ts as)
-      (hm : Family.Mono E (DataType.runBlockStep sig hqp.inst decl.dataTypes S))
+      (hm : Family.Mono E (DataType.runBlockStep sig hI.inst decl.dataTypes S))
       (hq : ∀ X : RunBlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
         ∀ (ls' : List (Level 0)) (hl' : ls'.length = decl.levels)
           (as' : InstanceArgs 0 [] decl.scope),
         E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
         ∀ H ts bs, S X c (.inst T'.name qs ls' ps as') H ts bs →
-          (c.fieldsAt hqp.inst (ls'.getFin hl') as').UsedTypes sig ι ts) :
+          (c.fieldsAt hI.inst (ls'.getFin hl') as').UsedTypes sig ι ts) :
       RunUnivRel sig ι P n below v
-        (DataType.runBlockRel sig hqp.inst decl.dataTypes E S D v)
+        (DataType.runBlockRel sig hI.inst decl.dataTypes E S D v)
   /-- `(rt_d)`: an instance of a codata type of the signature in `U_n`, whose relation of run time
   is `(®_ν)`, when the destructors of its block are of run time in `U_n` at each instance of the
   support of a relation `E` between the instances of the block, whatever the family that respects
@@ -271,11 +270,10 @@ inductive RunUnivRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
   | codata {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope} {v : Term 0 []}
-      (h : sig.HasCodataType D decl T) (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
-      (hl : ls.length = decl.levels)
+      (h : sig.HasCodataType D decl T) (hI : decl.AsMany qs ls ps)
       (hv : v = .inst D qs ls ps as)
-      (hs : (decl.sortAt hqp.inst (ls.getFin hl)).quality = .type)
-      (hn : (decl.sortAt hqp.inst (ls.getFin hl)).level.closedValue = n)
+      (hs : hI.sort.quality = .type)
+      (hn : hI.sort.level.closedValue = n)
       (E : IndexRel (Term 0 [])) (hE : decl.IndexData qs ls ps E) (hv₀ : E D v v)
       (S : RunBlockFamily → CodataType decl.sorts decl.grades decl.levels decl.scope →
         Term 0 [] → RunObsRel)
@@ -284,8 +282,8 @@ inductive RunUnivRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
           (as' : InstanceArgs 0 [] decl.scope),
         E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
         RunDesRel sig ι P n below T'.name
-          (fun i => ((T'.body hqp.inst).nestAt decl.names i).map (X.leaf sig ι))
-          ((T'.body hqp.inst).substLevels (ls'.getFin hl')) as'.toSubst
+          (fun i => ((T'.body hI.inst).nestAt decl.names i).map (X.leaf sig ι))
+          ((T'.body hI.inst).substLevels (ls'.getFin hl')) as'.toSubst
           (S X T' (.inst T'.name qs ls' ps as')))
       (hr : ∀ X : RunBlockFamily, X.Respects E → ∀ T' ∈ decl.codataTypes, ∀ A, E T'.name A A →
         ∀ H o a, S X T' A H o a ↔ S (X.restrict E) T' A H o a)
@@ -473,15 +471,14 @@ inductive RunNestRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}
       {A : Term 0 []} {νs : List (Nest RunNestLeaf)}
-      (h : sig.HasCodataType D decl T) (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
-      (hl : ls.length = decl.levels)
-      (hA : A = .inst D qs ls ps as) (hadm : decl.constraint hqp.inst)
-      (hκ : (decl.sortAt hqp.inst (ls.getFin hl)).quality = .type)
-      (hn : (decl.sortAt hqp.inst (ls.getFin hl)).level.closedValue ≤ n)
-      (hrec : (T.body hqp.inst).Plain decl.names)
+      (h : sig.HasCodataType D decl T) (hI : decl.AsMany qs ls ps)
+      (hA : A = .inst D qs ls ps as) (hadm : decl.constraint hI.inst)
+      (hκ : hI.sort.quality = .type)
+      (hn : hI.sort.level.closedValue ≤ n)
+      (hrec : (T.body hI.inst).Plain decl.names)
       (S : RunObsRel)
       (hS : RunNestDesRel sig ι P n below D (Nesting.ofArgs νs)
-        ((T.body hqp.inst).atLevels fun x => (ls.getFin hl x).closedValue) as.toSubst S) :
+        ((T.body hI.inst).atLevels fun x => (hI.levelSubst x).closedValue) as.toSubst S) :
       RunNestRel sig ι P n below (.inst νs) A ((runCorecRel D S).computed sig ι)
   /-- `(rt_λDΩ)`: an instance of a codata type of the signature that the constraint of its block
   admits, in a universe of propositions that `Ω_n` bounds, none of whose destructors is recursive
@@ -491,13 +488,12 @@ inductive RunNestRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}
       {A : Term 0 []} {νs : List (Nest RunNestLeaf)}
-      (h : sig.HasCodataType D decl T) (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
-      (hl : ls.length = decl.levels)
+      (h : sig.HasCodataType D decl T) (hI : decl.AsMany qs ls ps)
       (hA : A = .inst D qs ls ps as)
-      (hadm : decl.constraint hqp.inst)
-      (hκ : (decl.sortAt hqp.inst (ls.getFin hl)).quality = .prop)
-      (hn : (decl.sortAt hqp.inst (ls.getFin hl)).level.closedValue ≤ n)
-      (hrec : (T.body hqp.inst).Plain decl.names) :
+      (hadm : decl.constraint hI.inst)
+      (hκ : hI.sort.quality = .prop)
+      (hn : hI.sort.level.closedValue ≤ n)
+      (hrec : (T.body hI.inst).Plain decl.names) :
       RunNestRel sig ι P n below (.inst νs) A fun _ _ _ => True
   /-- An instance of a data type of the signature that the constraint of its block admits, in a
   universe of types that `U_n` bounds, whose canonical terms are related by `(®_μ)`, as `(rt_D)`
@@ -508,11 +504,10 @@ inductive RunNestRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}
       {A : Term 0 []} {νs : List (Nest RunNestLeaf)}
-      (h : sig.HasDataType D decl T) (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
-      (hl : ls.length = decl.levels)
-      (hA : A = .inst D qs ls ps as) (hadm : decl.constraint hqp.inst)
-      (hκ : (decl.sortAt hqp.inst (ls.getFin hl)).quality = .type)
-      (hn : (decl.sortAt hqp.inst (ls.getFin hl)).level.closedValue ≤ n)
+      (h : sig.HasDataType D decl T) (hI : decl.AsMany qs ls ps)
+      (hA : A = .inst D qs ls ps as) (hadm : decl.constraint hI.inst)
+      (hκ : hI.sort.quality = .type)
+      (hn : hI.sort.level.closedValue ≤ n)
       (E : IndexRel (Term 0 [])) (hE : decl.IndexData qs ls ps E) (hA₀ : E D A A)
       (S : RunBlockFamily → Constructor decl.sorts decl.grades decl.levels decl.scope →
         Term 0 [] → RunFieldsRel)
@@ -521,33 +516,32 @@ inductive RunNestRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
           (as' : InstanceArgs 0 [] decl.scope),
         E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
         RunTelRel sig ι P n below
-          ((c.fields hqp.inst).nestInAt (Nest.marks decl.names (X.leaf sig ι))
+          ((c.fields hI.inst).nestInAt (Nest.marks decl.names (X.leaf sig ι))
             (Nesting.ofArgs νs))
-          (c.fieldsAt hqp.inst (ls'.getFin hl') as') (S X c (.inst T'.name qs ls' ps as')))
+          (c.fieldsAt hI.inst (ls'.getFin hl') as') (S X c (.inst T'.name qs ls' ps as')))
       (hr : ∀ X : RunBlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
         ∀ A', E T'.name A' A' → ∀ H ts as, S X c A' H ts as ↔ S (X.restrict E) c A' H ts as)
       (hb : ∀ X : RunBlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
         ∀ A₁ A₂, E T'.name A₁ A₂ → ∀ H ts as, S X c A₁ H ts as ↔ S X c A₂ H ts as)
-      (hm : Family.Mono E (DataType.runBlockStep sig hqp.inst decl.dataTypes S))
+      (hm : Family.Mono E (DataType.runBlockStep sig hI.inst decl.dataTypes S))
       (hq : ∀ X : RunBlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
         ∀ (ls' : List (Level 0)) (hl' : ls'.length = decl.levels)
           (as' : InstanceArgs 0 [] decl.scope),
         E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
         ∀ H ts bs, S X c (.inst T'.name qs ls' ps as') H ts bs →
-          (c.fieldsAt hqp.inst (ls'.getFin hl') as').UsedTypes sig ι ts) :
+          (c.fieldsAt hI.inst (ls'.getFin hl') as').UsedTypes sig ι ts) :
       RunNestRel sig ι P n below (.inst νs) A
-        ((DataType.runBlockRel sig hqp.inst decl.dataTypes E S D A).computed sig ι)
+        ((DataType.runBlockRel sig hI.inst decl.dataTypes E S D A).computed sig ι)
   /-- An instance of a data type of the signature that the constraint of its block admits, in a
   universe of propositions that `Ω_n` bounds, whose terms, proofs, are erased. -/
   | dataProp {decl : TypeDeclaration} {D : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}
       {A : Term 0 []} {νs : List (Nest RunNestLeaf)}
-      (h : sig.HasDataType D decl T) (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
-      (hl : ls.length = decl.levels)
-      (hA : A = .inst D qs ls ps as) (hadm : decl.constraint hqp.inst)
-      (hκ : (decl.sortAt hqp.inst (ls.getFin hl)).quality = .prop)
-      (hn : (decl.sortAt hqp.inst (ls.getFin hl)).level.closedValue ≤ n) :
+      (h : sig.HasDataType D decl T) (hI : decl.AsMany qs ls ps)
+      (hA : A = .inst D qs ls ps as) (hadm : decl.constraint hI.inst)
+      (hκ : hI.sort.quality = .prop)
+      (hn : hI.sort.level.closedValue ≤ n) :
       RunNestRel sig ι P n below (.inst νs) A fun _ _ _ => True
 
 /--

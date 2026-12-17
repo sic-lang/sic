@@ -73,6 +73,19 @@ theorem Level.length_atLevels {k n : Nat} (ρ : Fin k → Nat) {ls : List (Level
     (hl : ls.length = n) : (ls.map (Level.atLevels ρ)).length = n :=
   (List.length_map _).trans hl
 
+/-- The levels of an instance at values of their level variables are still as many as the level
+variables of the declaration. -/
+theorem TypeDeclaration.AsMany.atLevels {decl : TypeDeclaration} {k : Nat} {qs : List Quality}
+    {ls : List (Level k)} {ps : List Grade} (hI : decl.AsMany qs ls ps) (ρ : Fin k → Nat) :
+    decl.AsMany qs (ls.map (Level.atLevels ρ)) ps :=
+  ⟨hI.toAsMany, Level.length_atLevels ρ hI.levels⟩
+
+/-- The levels of an instance at values of their level variables are the levels at these values. -/
+theorem TypeDeclaration.AsMany.levelSubst_atLevels {decl : TypeDeclaration} {k : Nat}
+    {qs : List Quality} {ls : List (Level k)} {ps : List Grade} (hI : decl.AsMany qs ls ps)
+    (ρ : Fin k → Nat) : (hI.atLevels ρ).levelSubst = fun i => (hI.levelSubst i).atLevels ρ :=
+  List.getFin_map _ _ _
+
 /-- `t[η]`: the term `t` in which each level variable `i` has the value `η i`.
 RFC: `\mathsf{inst}_\eta` -/
 def Term.atLevels {k : Nat} {Γ : Scope} (η : Fin k → Nat) (t : Term k Γ) : Term 0 Γ :=

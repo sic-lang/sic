@@ -95,36 +95,37 @@ of the same values, whose fields hold related instances at their positions. -/
 theorem NestPos.data_inv (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {decl : TypeDeclaration}
     {D : Name} {T : DataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasDataType D decl T) {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
-    (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls.length = decl.levels)
+    (hI : decl.AsMany qs ls ps)
     {as : InstanceArgs 0 [] decl.scope} {νs : List (Nest Name)} {A₂ : Term 0 []}
     (hP : NestPos sig ι E (.inst νs) (.inst νs) (.inst D qs ls ps as) A₂) :
     ∃ (ls₂ : List (Level 0)) (as₂ : InstanceArgs 0 [] decl.scope)
       (_ : ls₂.length = decl.levels), A₂ = .inst D qs ls₂ ps as₂ ∧ Level.ListEquiv ls ls₂ ∧
       ∃ a₁ a₂ : InstanceArgs 0 [] decl.scope,
-        ValidCtx₀ sig ι ((decl.params hqp.inst).atLevels fun x => (ls.getFin hl x).closedValue) ∧
-        EqSubst sig ι ((decl.params hqp.inst).atLevels fun x => (ls.getFin hl x).closedValue)
+        ValidCtx₀ sig ι ((decl.params hI.inst).atLevels fun x => (hI.levelSubst x).closedValue) ∧
+        EqSubst sig ι ((decl.params hI.inst).atLevels fun x => (hI.levelSubst x).closedValue)
           ((a₁.uniform decl.varying).withVarying (as.varying decl.varying)).toSubst
           ((a₂.uniform decl.varying).withVarying (as₂.varying decl.varying)).toSubst ∧
         ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors, ∀ bs₁ bs₂ : Args 0 [] decl.varyingParams,
-          EqSubst sig ι ((decl.params hqp.inst).atLevels fun x => (ls.getFin hl x).closedValue)
+          EqSubst sig ι ((decl.params hI.inst).atLevels fun x => (hI.levelSubst x).closedValue)
             ((a₁.uniform decl.varying).withVarying bs₁).toSubst
             ((a₂.uniform decl.varying).withVarying bs₂).toSubst →
           NestTelPos sig ι E
-            (decl.EqualInstances sig ι hqp (fun x => (ls.getFin hl x).closedValue) as as₂ a₁ a₂)
+            (decl.EqualInstances sig ι hI.toAsMany (fun x => (hI.levelSubst x).closedValue) as as₂
+              a₁ a₂)
             (Nest.marks decl.names id) (Nest.marks decl.names id)
             (Nesting.ofArgs νs) (Nesting.ofArgs νs)
-            ((c.fields hqp.inst).atLevels fun x => (ls.getFin hl x).closedValue)
+            ((c.fields hI.inst).atLevels fun x => (hI.levelSubst x).closedValue)
             ((as.uniform decl.varying).withVarying bs₁).toSubst
             ((as₂.uniform decl.varying).withVarying bs₂).toSubst := by
   generalize hA : Term.inst D qs ls ps as = A at hP
   cases hP with
-  | data h₂ _ hl₂ hls a₁ a₂ hctx ha hS =>
+  | data h₂ _ hls a₁ a₂ hctx ha hS =>
     injection hA with _ _ hD hqs hls' hps has
     subst hD hqs hls' hps
     obtain ⟨rfl, hT⟩ := hd.hasDataType_unique h h₂
     cases eq_of_heq hT
     cases eq_of_heq has
-    exact ⟨_, _, hls.length_eq.symm.trans hl, rfl, hls, a₁, a₂, hctx, ha, hS⟩
+    exact ⟨_, _, (hI.levelEquiv hls).levels, rfl, hls, a₁, a₂, hctx, ha, hS⟩
   | codata h₂ => exact (hd.inst_data_codata h h₂ hA).elim
 
 /-! ## Resumptions at a Data Type
@@ -213,46 +214,45 @@ theorem Term.Resumed.inst_data (hd : sig.Distinct) {names : List Name} {r : Grad
     {decl : TypeDeclaration} {D : Name}
     {T : DataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasDataType D decl T) {qs₀ : List Quality} {ps₀ : List Grade}
-    (hqp : Instance.AsMany decl.sorts decl.grades qs₀ ps₀) {ls' : List (Level 0)}
-    (hl : ls'.length = decl.levels) {as' : InstanceArgs 0 [] decl.scope}
+    {ls' : List (Level 0)} (hI : decl.AsMany qs₀ ls' ps₀) {as' : InstanceArgs 0 [] decl.scope}
     {νs : List (Nest Name)} {Ss : States 0 []} {gs : DestructorBranches 0 []} {t w : Term 0 []}
     (hr : Term.Resumed sig names r qs ls ps κ χ Ss gs (.inst νs) (.inst D qs₀ ls' ps₀ as') t w) :
     ∃ (Cs : Motives 0 []) (us : Branches 0 []),
       w = .recursor Grade.one Grade.one Grade.one D qs₀ ls' ps₀
         (InstanceArgs.positionsIn names κ r Ss νs as') t
-        ((decl.sort hqp.inst).substLevels (ls'.getFin hl)) Cs us ∧
+        hI.sort Cs us ∧
       as'.InstancesAt νs ∧
       (∀ (e : Scope.Entry) (x : Var decl.scope e), Nesting.ofArgs νs x ≠ .plain →
         x.level < decl.uniformScope.length ∧ decl.DataMapAt x.level ∧
-        ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors, (c.fields hqp.inst).Positive
+        ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors, (c.fields hI.inst).Positive
           (fun _ _ => True) x) ∧
       (∀ i j (T' : DataType decl.sorts decl.grades decl.levels decl.scope)
         (con : Constructor decl.sorts decl.grades decl.levels decl.scope),
         decl.cases[i]? = some (j, T', con) →
-          us.grades i = (con.nestResultParams hqp.inst decl.names).map Parameter.usage ∧ ∃ ws,
-          us.get i = some ⟨decl.varyingParams.length, (con.params hqp.inst).length,
-            (con.nestResultParams hqp.inst decl.names).length,
+          us.grades i = (con.nestResultParams hI.inst decl.names).map Parameter.usage ∧ ∃ ws,
+          us.get i = some ⟨decl.varyingParams.length, (con.params hI.inst).length,
+            (con.nestResultParams hI.inst decl.names).length,
             .ctor T'.name qs₀ ls' ps₀
               (((as'.boundVarying decl.varying).rename (Ren.weakenN _)).rename (Ren.weakenN _))
               con.name ws⟩) ∧
       (∀ i j (T' : DataType decl.sorts decl.grades decl.levels decl.scope)
         (con : Constructor decl.sorts decl.grades decl.levels decl.scope) ws,
         decl.cases[i]? = some (j, T', con) →
-          us.get i = some ⟨decl.varyingParams.length, (con.params hqp.inst).length,
-            (con.nestResultParams hqp.inst decl.names).length,
+          us.get i = some ⟨decl.varyingParams.length, (con.params hI.inst).length,
+            (con.nestResultParams hI.inst decl.names).length,
             .ctor T'.name qs₀ ls' ps₀
               (((as'.boundVarying decl.varying).rename (Ren.weakenN _)).rename (Ren.weakenN _))
               con.name ws⟩ →
           Terms.Resumed sig names r qs ls ps κ decl.varying (Nest.ofArgs νs)
             (((Ss.rename (Ren.weakenN _)).rename (Ren.weakenN _)).rename (Ren.weakenN _))
             (((gs.rename (Ren.weakenN _)).rename (Ren.weakenN _)).rename (Ren.weakenN _))
-            ((con.fields hqp.inst).nest decl.names)
-            ((con.fields hqp.inst).nestIn (fun _ => none) (Nesting.ofArgs νs))
-            ((((con.fieldsAt hqp.inst (ls'.getFin hl) (as'.boundVarying decl.varying)).rename
-              (Ren.weakenN (con.params hqp.inst).length)).typesAt (Args.bound _)).rename
-              (Ren.weakenN (con.nestResultParams hqp.inst decl.names).length))
-            ((Args.bound (con.params hqp.inst)).terms.rename (Ren.weakenN _))
-            (Args.bound (con.nestResultParams hqp.inst decl.names)).terms ws) := by
+            ((con.fields hI.inst).nest decl.names)
+            ((con.fields hI.inst).nestIn (fun _ => none) (Nesting.ofArgs νs))
+            ((((con.fieldsAt hI.inst hI.levelSubst (as'.boundVarying decl.varying)).rename
+              (Ren.weakenN (con.params hI.inst).length)).typesAt (Args.bound _)).rename
+              (Ren.weakenN (con.nestResultParams hI.inst decl.names).length))
+            ((Args.bound (con.params hI.inst)).terms.rename (Ren.weakenN _))
+            (Args.bound (con.nestResultParams hI.inst decl.names)).terms ws) := by
   generalize hA : Term.inst D qs₀ ls' ps₀ as' = A at hr
   cases hr with
   | data h' _ has hpos _ _ _ hus hut =>
@@ -276,45 +276,44 @@ theorem Term.Resumed.data_red {names : List Name} {r : Grade} {qs : List Quality
     {T : DataType decl.sorts decl.grades decl.levels decl.scope} {E : Name} {qs' : List Quality}
     {ls' : List (Level 0)} {ps' : List Grade} {as : InstanceArgs 0 [] decl.scope}
     {νs : List (Nest Name)} {Cs : Motives 0 []} {us : Branches 0 []}
-    (h : sig.HasDataType E decl T) (hqp : Instance.AsMany decl.sorts decl.grades qs' ps')
-    (hl : ls'.length = decl.levels)
+    (h : sig.HasDataType E decl T) (hI : decl.AsMany qs' ls' ps')
     (hus : ∀ i j (T' : DataType decl.sorts decl.grades decl.levels decl.scope)
       (con : Constructor decl.sorts decl.grades decl.levels decl.scope),
       decl.cases[i]? = some (j, T', con) →
-        us.grades i = (con.nestResultParams hqp.inst decl.names).map Parameter.usage ∧ ∃ ws,
-        us.get i = some ⟨decl.varyingParams.length, (con.params hqp.inst).length,
-          (con.nestResultParams hqp.inst decl.names).length,
+        us.grades i = (con.nestResultParams hI.inst decl.names).map Parameter.usage ∧ ∃ ws,
+        us.get i = some ⟨decl.varyingParams.length, (con.params hI.inst).length,
+          (con.nestResultParams hI.inst decl.names).length,
           .ctor T'.name qs' ls' ps'
             (((as.boundVarying decl.varying).rename (Ren.weakenN _)).rename (Ren.weakenN _))
             con.name ws⟩)
     (hut : ∀ i j (T' : DataType decl.sorts decl.grades decl.levels decl.scope)
       (con : Constructor decl.sorts decl.grades decl.levels decl.scope) ws,
       decl.cases[i]? = some (j, T', con) →
-        us.get i = some ⟨decl.varyingParams.length, (con.params hqp.inst).length,
-          (con.nestResultParams hqp.inst decl.names).length,
+        us.get i = some ⟨decl.varyingParams.length, (con.params hI.inst).length,
+          (con.nestResultParams hI.inst decl.names).length,
           .ctor T'.name qs' ls' ps'
             (((as.boundVarying decl.varying).rename (Ren.weakenN _)).rename (Ren.weakenN _))
             con.name ws⟩ →
         Terms.Resumed sig names r qs ls ps κ decl.varying (Nest.ofArgs νs)
           (((Ss.rename (Ren.weakenN _)).rename (Ren.weakenN _)).rename (Ren.weakenN _))
           (((gs.rename (Ren.weakenN _)).rename (Ren.weakenN _)).rename (Ren.weakenN _))
-          ((con.fields hqp.inst).nest decl.names)
-          ((con.fields hqp.inst).nestIn (fun _ => none) (Nesting.ofArgs νs))
-          ((((con.fieldsAt hqp.inst (ls'.getFin hl) (as.boundVarying decl.varying)).rename
-            (Ren.weakenN (con.params hqp.inst).length)).typesAt (Args.bound _)).rename
-            (Ren.weakenN (con.nestResultParams hqp.inst decl.names).length))
-          ((Args.bound (con.params hqp.inst)).terms.rename (Ren.weakenN _))
-          (Args.bound (con.nestResultParams hqp.inst decl.names)).terms ws)
+          ((con.fields hI.inst).nest decl.names)
+          ((con.fields hI.inst).nestIn (fun _ => none) (Nesting.ofArgs νs))
+          ((((con.fieldsAt hI.inst hI.levelSubst (as.boundVarying decl.varying)).rename
+            (Ren.weakenN (con.params hI.inst).length)).typesAt (Args.bound _)).rename
+            (Ren.weakenN (con.nestResultParams hI.inst decl.names).length))
+          ((Args.bound (con.params hI.inst)).terms.rename (Ren.weakenN _))
+          (Args.bound (con.nestResultParams hI.inst decl.names)).terms ws)
     {i j : Nat} {T' : DataType decl.sorts decl.grades decl.levels decl.scope}
     {con : Constructor decl.sorts decl.grades decl.levels decl.scope}
     (hi : decl.cases[i]? = some (j, T', con)) (a : InstanceArgs 0 [] decl.scope)
-    (ts : Args 0 [] (con.params hqp.inst)) {r' ς χ : Grade} {κ' : Universe 0}
+    (ts : Args 0 [] (con.params hI.inst)) {r' ς χ : Grade} {κ' : Universe 0}
     (hκ : κ'.quality = .type) {D' : Name} {qs'' : List Quality} {ls'' : List (Level 0)}
     {ps'' : List Grade} {Δ : Scope} {as'' : InstanceArgs 0 [] Δ} :
-    ∃ (rs : Args 0 [] (con.nestResultParams hqp.inst decl.names)) (ws : Terms 0 []),
-      Constructor.ResultTerms sig ⟨κ'.quality, r', ς⟩ con hqp.inst decl.names (ls'.getFin hl) a
+    ∃ (rs : Args 0 [] (con.nestResultParams hI.inst decl.names)) (ws : Terms 0 []),
+      Constructor.ResultTerms sig ⟨κ'.quality, r', ς⟩ con hI.inst decl.names hI.levelSubst a
         (Lifting.ofMotives decl.names qs' ls' ps'
-          (decl.varyingTelescope hqp.inst (ls'.getFin hl) a) a κ'.level χ Cs)
+          (hI.varyingTelescope a) a κ'.level χ Cs)
         (Term.recursorAt r' ς χ qs' ls' ps' a κ' Cs us) ts rs ∧
       Red sig
         (.recursor r' ς χ D' qs' ls' ps' a (.ctor T'.name qs'' ls'' ps'' as'' con.name ts.terms) κ'
@@ -322,16 +321,16 @@ theorem Term.Resumed.data_red {names : List Name} {r : Grade} {qs : List Quality
         (.ctor T'.name qs' ls' ps' ((as.uniform decl.varying).withVarying (a.varying decl.varying))
           con.name ws) ∧
       Terms.Resumed sig names r qs ls ps κ decl.varying (Nest.ofArgs νs) Ss gs
-        ((con.fields hqp.inst).nest decl.names)
-        ((con.fields hqp.inst).nestIn (fun _ => none) (Nesting.ofArgs νs))
-        ((con.fieldsAt hqp.inst (ls'.getFin hl)
+        ((con.fields hI.inst).nest decl.names)
+        ((con.fields hI.inst).nestIn (fun _ => none) (Nesting.ofArgs νs))
+        ((con.fieldsAt hI.inst hI.levelSubst
           ((as.uniform decl.varying).withVarying (a.varying decl.varying))).typesAt ts)
         ts.terms rs.terms ws := by
   obtain ⟨-, ws, hu⟩ := hus i j T' con hi
   have hR := hut i j T' con ws hi hu
   let σ : Subst 0 [] [] := fun x => by cases x
   have hσ : ∀ {e} (x : Var [] e), σ x = Var.eta x := fun x => by cases x
-  have hargs : ∀ rs : Args 0 [] (con.nestResultParams hqp.inst decl.names),
+  have hargs : ∀ rs : Args 0 [] (con.nestResultParams hI.inst decl.names),
       (((as.boundVarying decl.varying).rename (Ren.weakenN _)).rename (Ren.weakenN _)).subst
         (Subst.append (Subst.append (Subst.append σ (a.varying decl.varying).toSubst)
           ts.toSubst) rs.toSubst) =
@@ -357,11 +356,11 @@ theorem Term.Resumed.data_red {names : List Name} {r : Grade} {qs : List Quality
   have hb : ∀ {Γ : Scope} (θ : Subst 0 [] Γ) {ps : List Parameter} (xs : Args 0 [] ps),
       (Args.bound (Γ := Γ) ps).subst (Subst.append θ xs.toSubst) = xs := fun θ _ xs => by
     rw [← Args.subst_append, Args.bound_subst, Args.bound_subst_toSubst]
-  have hR' : ∀ rs : Args 0 [] (con.nestResultParams hqp.inst decl.names),
+  have hR' : ∀ rs : Args 0 [] (con.nestResultParams hI.inst decl.names),
       Terms.Resumed sig names r qs ls ps κ decl.varying (Nest.ofArgs νs) Ss gs
-        ((con.fields hqp.inst).nest decl.names)
-        ((con.fields hqp.inst).nestIn (fun _ => none) (Nesting.ofArgs νs))
-        ((con.fieldsAt hqp.inst (ls'.getFin hl)
+        ((con.fields hI.inst).nest decl.names)
+        ((con.fields hI.inst).nestIn (fun _ => none) (Nesting.ofArgs νs))
+        ((con.fieldsAt hI.inst hI.levelSubst
           ((as.uniform decl.varying).withVarying (a.varying decl.varying))).typesAt ts)
         ts.terms rs.terms
         (ws.subst (Subst.append (Subst.append (Subst.append σ (a.varying decl.varying).toSubst)
@@ -383,18 +382,18 @@ theorem Term.Resumed.data_red {names : List Name} {r : Grade} {qs : List Quality
     | cons _ _ ih =>
       obtain ⟨xs⟩ := ih
       exact ⟨.cons (.sort κ) xs⟩
-  obtain ⟨rs₀⟩ := hne (con.nestResultParams hqp.inst decl.names)
+  obtain ⟨rs₀⟩ := hne (con.nestResultParams hI.inst decl.names)
   obtain ⟨rs, hrs⟩ := Telescope.exists_resultTerms_of_resumed
     (v := ⟨κ'.quality, r', ς⟩)
     (ρ := Lifting.ofMotives decl.names qs' ls' ps'
-      (decl.varyingTelescope hqp.inst (ls'.getFin hl) a) a κ'.level χ Cs)
-    (Term.recursorAt r' ς χ qs' ls' ps' a κ' Cs us) decl.names (ls'.getFin hl)
-    (con.fields hqp.inst) _ a.toSubst ts ts (hR' rs₀)
+      (hI.varyingTelescope a) a κ'.level χ Cs)
+    (Term.recursorAt r' ς χ qs' ls' ps' a κ' Cs us) decl.names hI.levelSubst
+    (con.fields hI.inst) _ a.toSubst ts ts (hR' rs₀)
   have hu0 : (Term.ctor T'.name qs' ls' ps'
       (((as.boundVarying decl.varying).rename (Ren.weakenN _)).rename (Ren.weakenN _))
       con.name ws : Term 0 (((Scope.extend [] decl.varyingParams.length).extend
-        (con.params hqp.inst).length).extend
-          (con.nestResultParams hqp.inst decl.names).length)).subst
+        (con.params hI.inst).length).extend
+          (con.nestResultParams hI.inst decl.names).length)).subst
         (Subst.liftN _ (Subst.liftN _ (Subst.liftN _ σ))) =
       .ctor T'.name qs' ls' ps'
         (((as.boundVarying decl.varying).rename (Ren.weakenN _)).rename (Ren.weakenN _))
@@ -406,7 +405,7 @@ theorem Term.Resumed.data_red {names : List Name} {r : Grade} {qs : List Quality
   rw [hu0] at hv
   have hred : Red sig (.recursor r' ς χ D' qs' ls' ps' a
       (.ctor T'.name qs'' ls'' ps'' as'' con.name ts.terms) κ' Cs us) _ :=
-    Red.iota (sig := sig) h.1 hi rfl rfl ⟨hqp, hl⟩ hu hrs
+    Red.iota (sig := sig) h.1 hi rfl rfl hI hu hrs
     (by rw [InstanceArgs.varyingTerms_varyingParams]; exact hv) hκ
   refine ⟨rs, _, hrs, ?_, hR' rs⟩
   have e : (Term.ctor T'.name qs' ls' ps'

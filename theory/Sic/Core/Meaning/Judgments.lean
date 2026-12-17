@@ -186,26 +186,21 @@ theorem ValidTypeDeclaration.params {sig : Signature} {ι : Interpretation} {dec
 
 /-- The induction hypothesis of the arguments of an instance, at the values `η`. -/
 theorem ValidInstanceArgs.atLevels {sig : Signature} {ι : Interpretation} {k : Nat} {Γ : Scope}
-    {ctx : Context k Γ} {decl : TypeDeclaration} {I : Instance decl.sorts decl.grades}
-    {ls : List (Level k)} (hl : ls.length = decl.levels) {as : InstanceArgs k Γ decl.scope}
-    (h : ValidInstanceArgs sig ι ctx as ((decl.params I).substLevels (ls.getFin hl)))
-    (η : Fin k → Nat) :
-    ValidInstanceArgsΓ sig ι (ctx.atLevels η) (as.atLevels η)
-      ((decl.params I).substLevels
-        ((ls.map (Level.atLevels η)).getFin (Level.length_atLevels η hl))) := by
+    {ctx : Context k Γ} {decl : TypeDeclaration} {qs : List Quality} {ls : List (Level k)}
+    {ps : List Grade} (hI : decl.AsMany qs ls ps) {as : InstanceArgs k Γ decl.scope}
+    (h : ValidInstanceArgs sig ι ctx as hI.params) (η : Fin k → Nat) :
+    ValidInstanceArgsΓ sig ι (ctx.atLevels η) (as.atLevels η) (hI.atLevels η).params := by
   have h' := h η
   simp only [Context.atLevels, Context.substLevels_substLevels_getFin] at h'
   exact h'
 
 /-- The induction hypothesis of the arguments of two equal instances, at the values `η`. -/
 theorem ValidEqInstanceArgs.atLevels {sig : Signature} {ι : Interpretation} {k : Nat} {Γ : Scope}
-    {ctx : Context k Γ} {decl : TypeDeclaration} {I : Instance decl.sorts decl.grades}
-    {ls : List (Level k)} (hl : ls.length = decl.levels) {as₁ as₂ : InstanceArgs k Γ decl.scope}
-    (h : ValidEqInstanceArgs sig ι ctx as₁ as₂ ((decl.params I).substLevels (ls.getFin hl)))
-    (η : Fin k → Nat) :
+    {ctx : Context k Γ} {decl : TypeDeclaration} {qs : List Quality} {ls : List (Level k)}
+    {ps : List Grade} (hI : decl.AsMany qs ls ps) {as₁ as₂ : InstanceArgs k Γ decl.scope}
+    (h : ValidEqInstanceArgs sig ι ctx as₁ as₂ hI.params) (η : Fin k → Nat) :
     ValidEqInstanceArgsΓ sig ι (ctx.atLevels η) (as₁.atLevels η) (as₂.atLevels η)
-      ((decl.params I).substLevels
-        ((ls.map (Level.atLevels η)).getFin (Level.length_atLevels η hl))) := by
+      (hI.atLevels η).params := by
   have h' := h η
   simp only [Context.atLevels, Context.substLevels_substLevels_getFin] at h'
   exact h'
