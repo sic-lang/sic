@@ -471,6 +471,22 @@
           # Written by Lake, with its own indentation.
           devkit.editorconfig.settings.sections."lake-manifest.json".indent_size = "unset";
 
+          # The builds of the Lake packages, which the Lean checks would otherwise redo from scratch
+          # on every run.
+          # They depend on the dependencies of each package, locked by its manifest, and on the Lean
+          # of nixpkgs, locked by flake.lock, since the lean-toolchain files are not tracked.
+          devkit.github-actions.cache = {
+            directories = [
+              "bootstrap/.lake"
+              "theory/.lake"
+            ];
+            keyFiles = [
+              "bootstrap/lake-manifest.json"
+              "flake.lock"
+              "theory/lake-manifest.json"
+            ];
+          };
+
           devkit.setups.vscode = {
             description = "Write the recommended VS Code configuration to .vscode/";
             command = mkSetup {
