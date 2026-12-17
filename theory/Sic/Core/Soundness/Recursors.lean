@@ -74,7 +74,7 @@ theorem Red.iota_subst {decl : TypeDeclaration} {D : Name}
         (us.subst σ))
       (u.subst (Subst.append (Subst.append (Subst.append σ (a.varying decl.varying).toSubst)
         ts.toSubst) rs.toSubst)) :=
-  .iota (List.mem_map_of_mem (f := Entry.interpret ι) h.1) hi h.2.2 rfl hqp hl
+  .iota (List.mem_map_of_mem (f := Entry.interpret ι) h.1) hi h.2.2 rfl ⟨hqp, hl⟩
     (Branches.get_subst σ hu)
     (Terms.ResultTerms.ofTypeDeclarations
       (fun _ hdecl => List.mem_map_of_mem (f := Entry.interpret ι) hdecl) hrs)

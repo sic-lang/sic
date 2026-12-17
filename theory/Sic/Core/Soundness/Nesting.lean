@@ -516,7 +516,7 @@ theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : s
     WfCtx.of_blockVariables _ (contextPresuppositions.hasType hA₀)
   have hUnit : HasType sigT ctx (.inst "Unit" [] [l] [] .nil) (.sort ⟨.type, l⟩) :=
     .inst hpre.unit.hasDeclaredType
-      ⟨rfl, rfl⟩ rfl trivial (by exact .nil hctx)
+      ⟨⟨rfl, rfl⟩, rfl⟩ trivial (by exact .nil hctx)
   have hU : ValidEqTerm₀ sig ι (((Term.inst "Unit" [] [l] [] .nil).atLevels ρ).subst σ₁)
       (((Term.inst "Unit" [] [l] [] .nil).atLevels ρ).subst σ₂)
       (.sort (Universe.atLevels ρ ⟨.type, l⟩)) := (hS.hasType hent hUnit ρ).2 σ₁ σ₂ hσ

@@ -184,10 +184,10 @@ theorem TypeDeclaration.liftedInstance_wfType {decl : TypeDeclaration} {F : Name
       ((decl.params hqp.inst).substLevels ((List.ofFn (Level.lifted n)).getFin hl)) := by
     rw [List.getFin_ofFn, Instance.AsMany.inst_ofFn]
     exact HasInstanceArgs.identity hP
-  have hI : decl.constraint hqp.inst := by
+  have hadm' : decl.constraint hqp.inst := by
     rw [Instance.AsMany.inst_ofFn]
     exact hadm
-  exact .ofSort (.inst ⟨hT.1, .inr ⟨T, hT.2.1, hT.2.2⟩⟩ hqp hl hI has)
+  exact .ofSort (.inst ⟨hT.1, .inr ⟨T, hT.2.1, hT.2.2⟩⟩ ⟨hqp, hl⟩ hadm' has)
 
 theorem TypeDeclaration.lifting_typed {decl : TypeDeclaration} {F : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} (hsig : WfSig sig)

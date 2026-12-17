@@ -162,15 +162,12 @@ inductive Red (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Term k Γ
       {Cs : Motives k Γ} {us : Branches k Γ} {n m a : Nat}
       {u : Term k (((Γ.extend n).extend m).extend a)}
       {v : Term k Γ} (h : .typeDeclaration decl ∈ sig) (hi : decl.cases[i]? = some (j, T, con))
-      (hD : T.name = D) (hc : con.name = c) (hqp : Instance.AsMany decl.sorts decl.grades qs' ps')
-      (hl : ls'.length = decl.levels)
-      {ts : Args k Γ (con.params hqp.inst)} {psr : List Parameter}
+      (hD : T.name = D) (hc : con.name = c) (hI : decl.AsMany qs' ls' ps')
+      {ts : Args k Γ (con.params hI.inst)} {psr : List Parameter}
       {rs : Args k Γ psr} (hu : us.get i = some ⟨n, m, a, u⟩)
-      (hrs : Constructor.ResultTerms sig ⟨κ.quality, r, ς⟩ con hqp.inst
-        decl.names (ls'.getFin hl) as'
-        (Lifting.ofMotives decl.names qs' ls' ps'
-          (decl.varyingTelescope hqp.inst (ls'.getFin hl) as')
-          as' κ.level χ Cs)
+      (hrs : Constructor.ResultTerms sig ⟨κ.quality, r, ς⟩ con hI.inst
+        decl.names hI.levelSubst as'
+        (Lifting.ofMotives decl.names qs' ls' ps' (hI.varyingTelescope as') as' κ.level χ Cs)
         (Term.recursorAt r ς χ qs' ls' ps' as' κ Cs us) ts rs)
       (hv : u.instantiateTerms₃ (as'.varyingTerms n .nil) ts.terms rs.terms = some v)
       (hκ : κ.quality = .type) :
@@ -212,20 +209,18 @@ inductive Red (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Term k Γ
       {Θ : Telescope decl.levels Ξ ps₀} {B : Term decl.levels (Ξ.extend ps₀.length)}
       {ψ : ResultOwnership Grade ps₀.length}
       (h : .typeDeclaration decl ∈ sig) (hi : decl.codataCases[i]? = some (j, T, d))
-      (hD : T.name = D) (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
-      (hl : ls.length = decl.levels)
+      (hD : T.name = D) (hI : decl.AsMany qs ls ps)
       (hg : gs.get i = some ⟨n, m, a, g⟩)
       (hv : g.instantiateTerms₃ (as.varyingTerms n .nil) ss bs = some v)
-      (hd : (T.body hqp.inst).Pos d p q ς Ξ Θ B ψ)
-      (hT : ((B.substLevels (ls.getFin hl)).subst
+      (hd : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ)
+      (hT : ((B.substLevels hI.levelSubst).subst
         (Subst.liftN _ (hd.obsSubstOf D qs ls ps as
           (.corec r D qs ls ps as ss Ss gs)))).instantiateTerms
           bs = some T')
-      (hB : (T.body hqp.inst).resultSort d = some κ_B) (hκ : κ_B.quality = .type)
-      (hw : Term.Resumed sig decl.names r qs ls ps
-        ((decl.sort hqp.inst).substLevels (ls.getFin hl))
-        (((T.body hqp.inst).resultConstant d).getD .unrestrictedUnrestricted) Ss gs
-        ((T.body hqp.inst).resultNest decl.names d) T' v w) :
+      (hB : (T.body hI.inst).resultSort d = some κ_B) (hκ : κ_B.quality = .type)
+      (hw : Term.Resumed sig decl.names r qs ls ps hI.sort
+        (((T.body hI.inst).resultConstant d).getD .unrestrictedUnrestricted) Ss gs
+        ((T.body hI.inst).resultNest decl.names d) T' v w) :
       Red sig (.obs D' qs' ls' ps' as' (.corec r D qs ls ps as ss Ss gs) d bs) w
   /-- An observation, by a destructor whose result the block of the observed type records in a
   universe at the instance that the observation carries, reduces the term it observes.
@@ -318,10 +313,10 @@ theorem Red.det {sig : Signature} {k : Nat} {Γ : Scope} {t u₁ u₂ : Term k �
         (by simp [Entry.names, hx])
       cases he
       rfl
-  | iota h₁ hi₁ hD₁ hc₁ _ _ hu₁ hrs₁ hv₁ _ =>
+  | iota h₁ hi₁ hD₁ hc₁ _ hu₁ hrs₁ hv₁ _ =>
     generalize hx : Term.recursor _ _ _ _ _ _ _ _ _ _ _ _ = x at h₂
     cases h₂ with
-    | iota h₂ hi₂ hD₂ hc₂ _ _ hu₂ hrs₂ hv₂ _ =>
+    | iota h₂ hi₂ hD₂ hc₂ _ hu₂ hrs₂ hv₂ _ =>
       simp only [Term.recursor.injEq, Term.ctor.injEq] at hx
       obtain ⟨-, rfl, rfl, rfl, rfl, rfl, rfl, rfl, has, ⟨rfl, rfl, rfl, rfl, rfl, -, rfl, hts⟩,
         rfl, rfl, rfl⟩ := hx
@@ -351,10 +346,10 @@ theorem Red.det {sig : Signature} {k : Nat} {Γ : Scope} {t u₁ u₂ : Term k �
     cases h₂ with
     | iota => exact (Whnf.not_red hsig (.ctor ..) h₁).elim
     | recursor h₂ _ => rw [ih h₂]
-  | beta h₁ hi₁ hD₁ _ _ hg₁ hv₁ hd₁ hR₁ _ _ hw₁ =>
+  | beta h₁ hi₁ hD₁ _ hg₁ hv₁ hd₁ hR₁ _ _ hw₁ =>
     generalize hx : Term.obs _ _ _ _ _ _ _ _ = x at h₂
     cases h₂ with
-    | beta h₂ hi₂ hD₂ _ _ hg₂ hv₂ hd₂ hR₂ _ _ hw₂ =>
+    | beta h₂ hi₂ hD₂ _ hg₂ hv₂ hd₂ hR₂ _ _ hw₂ =>
       simp only [Term.obs.injEq, Term.corec.injEq] at hx
       obtain ⟨-, -, -, -, -, -, ⟨-, rfl, rfl, rfl, rfl, rfl, has, rfl, rfl, rfl⟩, rfl, rfl⟩ := hx
       have hT₁ := (TypeDeclaration.mem_casesFrom (List.mem_of_getElem? hi₁)).1

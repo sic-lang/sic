@@ -89,8 +89,8 @@ theorem Computesι.obs_corec_iff {Δ₁ Δ₂ Δ : Scope} {D₁ D₂ D : Name} {
   | refl => cases hv with | ne hn => cases hn with | obs hn => cases hn
   | step h hs =>
     cases h with
-    | beta h hi hD hqp hl hg hv' hd hT hB hκ hw =>
-      exact ⟨.step (.beta h hi hD hqp hl hg hv' hd hT hB hκ hw) hs, hv⟩
+    | beta h hi hD hI hg hv' hd hT hB hκ hw =>
+      exact ⟨.step (.beta h hi hD hI hg hv' hd hT hB hκ hw) hs, hv⟩
     | obs h => exact nomatch h
 
 /-- The observations `f` compute as the observations `o` by each destructor of `d̄` whose result
@@ -1930,7 +1930,7 @@ theorem Red.beta_corec (hd : sig.Distinct) {Γ : Scope} {decl : TypeDeclaration}
         (gs.subst σ)) d ts.terms) w := by
   rw [← hpos.resultNest decl.names (hd.destructors_nodup h₀),
     ← hpos.resultConstant (hd.destructors_nodup h₀)] at hw
-  refine .beta (List.mem_map_of_mem (f := Entry.interpret ι) h₀.1) hi rfl hqp hl
+  refine .beta (List.mem_map_of_mem (f := Entry.interpret ι) h₀.1) hi rfl ⟨hqp, hl⟩
     (DestructorBranches.get_subst σ hg) ?_ hpos ?_
     (hpos.resultSort (hd.destructors_nodup h₀)) hκ hw
   · rw [InstanceArgs.varyingTerms_varyingParams]

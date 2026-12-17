@@ -260,9 +260,9 @@ A type that is lifted, and typed, is a type. -/
 theorem HasType.wfType_inst {Γ Δ : Scope} {ctx : Context k Γ} {D : Name} {qs : List Quality}
     {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ} {T : Term k Γ}
     (hA : HasType sig ctx (.inst D qs ls ps as) T) : WfType sig ctx (.inst D qs ls ps as) := by
-  obtain ⟨decl, hΔ, hqp, hl, hD, hadm, has⟩ := hA.inst_inv
+  obtain ⟨decl, hΔ, hI, hD, hadm, has⟩ := hA.inst_inv
   subst hΔ
-  exact .ofSort (.inst hD hqp hl hadm has)
+  exact .ofSort (.inst hD hI hadm has)
 
 /-- The variables lifted are those of a typed lifting, in any context. -/
 theorem Term.Lifts.wfType {s : Quality} {v : Lifting.Variables} {Γ'' Γ' Γ : Scope}
@@ -281,8 +281,8 @@ theorem Term.Lifts.wfType {s : Quality} {v : Lifting.Variables} {Γ'' Γ' Γ : S
     exact (hρ.secondOrder hx' hX).1.instantiate hts
   | .block _, hA => HasType.wfType_inst hA
   | .inst hd hD .., hA => by
-    obtain ⟨hqp, hl, hD, hadm, has⟩ := hA.inst_inv_of_mem hd hD
-    exact .ofSort (.inst hD hqp hl hadm has)
+    obtain ⟨hI, hD, hadm, has⟩ := hA.inst_inv_of_mem hd hD
+    exact .ofSort (.inst hD hI hadm has)
 
 /-! ## Arguments That Are Lifted
 
@@ -461,7 +461,7 @@ where
     | .inst (decl := decl) (D := D) (qs := qs) (ls := ls) (ms := ms) (ps := ps) (as := as)
         (S := S) (as' := as') (ns := ns) (body := body) hd hD _ ⟨hqp, hl⟩ has _ hL _, hρ, hb, hA,
         he => by
-      obtain ⟨_, _, hDT, hadm, hargs⟩ := hA.inst_inv_of_mem hd hD
+      obtain ⟨_, hDT, hadm, hargs⟩ := hA.inst_inv_of_mem hd hD
       have hlen := has.length_eq
       have hqp' := hqp.lifting v hlen
       have hl' : (ls ++ ms.map (·.level)).length = decl.levels + S.length := by
@@ -510,7 +510,7 @@ where
         exact he
       rw [← decl.liftingSort_substLevels S ⟨hqp, hl⟩ ((List.length_map _).trans hlen) hqp' hl']
       exact HasType.inst (decl := decl.lifting D S ns body)
-        ⟨hL, .inr ⟨_, List.mem_singleton_self _, rfl⟩⟩ hqp' hl' hadm' (.var hargs' he')
+        ⟨hL, .inr ⟨_, List.mem_singleton_self _, rfl⟩⟩ ⟨hqp', hl'⟩ hadm' (.var hargs' he')
   args {Γ' Γ : Scope} {ctx' : Context k Γ'} {ρ : Lifting k Γ' Γ} {ctx : Context k Γ} {Δ : Scope}
       {ns : List (Nest Name)} {as : InstanceArgs k Γ Δ} {S : List Nat}
       {ms : List (Lifting.Result k)} {Δ' : Scope} {as' : InstanceArgs k Γ' Δ'}

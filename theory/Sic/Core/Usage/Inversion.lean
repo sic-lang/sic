@@ -143,8 +143,7 @@ ADE: [`inv-usage-emptyrec`][ADE], in `Graded/Usage/Inversion.agda`. -/
 theorem Usage.inv_recursor {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Scope}
     {decl : TypeDeclaration} {D : Name} {T : DataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasDataType D decl T) {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
-    {as : InstanceArgs k Γ decl.scope} (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
-    (hl : ls.length = decl.levels)
+    {as : InstanceArgs k Γ decl.scope} (hI : decl.AsMany qs ls ps)
     {r ς χ' : Grade} {t : Term k Γ} {κ : Universe k}
     {Cs : Motives k Γ} {us : Branches k Γ} {m : Mode} :
     ∀ {γ : GradeVector Γ.length} {v : Term k Γ}, Usage sig γ m v →
@@ -157,37 +156,37 @@ theorem Usage.inv_recursor {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ :
         Usage sig γ' (m ⊙ r) t ∧
         (∀ i j T' con, decl.cases[i]? = some (j, T', con) →
           ∃ R : Telescope k
-              ((Γ.extend decl.varyingParams.length).extend (con.params hqp.inst).length)
-              (con.nestResultParams hqp.inst decl.names),
-            Constructor.ResultTypes sig ⟨κ.quality, r, ς⟩ con hqp.inst decl.names
-              (ls.getFin hl) (as.boundVarying decl.varying)
-              (decl.motivesLifting ⟨hqp, hl⟩ as κ.level χ' Cs) R (πs i)) ∧
+              ((Γ.extend decl.varyingParams.length).extend (con.params hI.inst).length)
+              (con.nestResultParams hI.inst decl.names),
+            Constructor.ResultTypes sig ⟨κ.quality, r, ς⟩ con hI.inst decl.names
+              hI.levelSubst (as.boundVarying decl.varying)
+              (decl.motivesLifting hI as κ.level χ' Cs) R (πs i)) ∧
         (∀ i j T' con u, decl.cases[i]? = some (j, T', con) →
-          us.get i = some ⟨decl.varyingParams.length, (con.params hqp.inst).length,
-            (con.nestResultParams hqp.inst decl.names).length, u⟩ →
+          us.get i = some ⟨decl.varyingParams.length, (con.params hI.inst).length,
+            (con.nestResultParams hI.inst decl.names).length, u⟩ →
           Usage sig ((((δs i).extendParams (m.grade * r) decl.varyingParams).extendGrades (gs i)
-              (con.params hqp.inst)).extendResults
-            (Telescope.resultGrades ((con.fields hqp.inst).nest decl.names)
+              (con.params hI.inst)).extendResults
+            (Telescope.resultGrades ((con.fields hI.inst).nest decl.names)
               ((us.grades i).map (m.grade * ·)))
-            ((con.fields hqp.inst).nest decl.names)
-            (con.params hqp.inst)) m u) ∧
+            ((con.fields hI.inst).nest decl.names)
+            (con.params hI.inst)) m u) ∧
         (∀ i j T' con l (p : Parameter), decl.cases[i]? = some (j, T', con) →
-          (con.params hqp.inst)[l]? = some p →
+          (con.params hI.inst)[l]? = some p →
           m.grade * r * p.usage ≤ gs i l +
-            (Telescope.resultGrades ((con.fields hqp.inst).nest decl.names)
+            (Telescope.resultGrades ((con.fields hI.inst).nest decl.names)
               (List.zipWith (· * ·) ((us.grades i).map (m.grade * ·)) (πs i)) l) * r) ∧
         (∀ i j T' con, decl.cases[i]? = some (j, T', con) →
           χ ≤ᶜ δs i +ᶜ Telescope.resultSum
-            (Telescope.resultGrades ((con.fields hqp.inst).nest decl.names)
+            (Telescope.resultGrades ((con.fields hI.inst).nest decl.names)
               (List.zipWith (· * ·) ((us.grades i).map (m.grade * ·)) (πs i)))
-            ((con.fields hqp.inst).nest decl.names) ·ᶜ χ) ∧
+            ((con.fields hI.inst).nest decl.names) ·ᶜ χ) ∧
         (m = .oneOne → (∃ T' ∈ decl.dataTypes, 2 ≤ T'.constructors.length) →
           r.mode = .oneOne) ∧
-        ((decl.sort hqp.inst).quality = .prop → decl.cases ≠ [] → m ≠ .oneOne) ∧
+        ((decl.sort hI.inst).quality = .prop → decl.cases ≠ [] → m ≠ .oneOne) ∧
         (∀ i j T' con, decl.cases[i]? = some (j, T', con) →
-          ∃ u, us.get i = some ⟨decl.varyingParams.length, (con.params hqp.inst).length,
-            (con.nestResultParams hqp.inst decl.names).length, u⟩)
-  | _, _, .recursor h' _ _ hC ht _ hus' hR hu hg hχ _ hr hprop, he => by
+          ∃ u, us.get i = some ⟨decl.varyingParams.length, (con.params hI.inst).length,
+            (con.nestResultParams hI.inst decl.names).length, u⟩)
+  | _, _, .recursor h' _ hC ht _ hus' hR hu hg hχ _ hr hprop, he => by
     injection he with _ hΔ hr' hς hχ' hD hqs hls hps has ht' hκ hCs hus
     subst hr' hς hχ' hD hqs hls hps ht' hκ hCs hus
     obtain ⟨rfl, hT⟩ := hd.hasDataType_unique h' h
@@ -197,7 +196,7 @@ theorem Usage.inv_recursor {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ :
       hr, hprop, hus'⟩
   | _, _, .sub h' hle, he =>
     have ⟨γ', χ, δs, gs, πs, hγ, hC, ht, hR, hu, hg, hχ, hr, hprop, hus'⟩ :=
-      Usage.inv_recursor hd h hqp hl h' he
+      Usage.inv_recursor hd h hI h' he
     ⟨γ', χ, δs, gs, πs, (Sic.Math.Vector.preorder Grade.modality).trans hle hγ, hC, ht, hR, hu, hg,
       hχ, hr, hprop, hus'⟩
   | _, _, .var .., he | _, _, .const .., he | _, _, .sort, he | _, _, .inst .., he

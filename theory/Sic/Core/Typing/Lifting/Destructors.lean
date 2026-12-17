@@ -94,31 +94,29 @@ a term of its result. -/
 
 variable {decl : TypeDeclaration} {D : Name}
   {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
-  {ls : List (Level k)} {ps : List Grade} {hqp : Instance.AsMany decl.sorts decl.grades qs ps}
-  {hl : ls.length = decl.levels}
+  {ls : List (Level k)} {ps : List Grade} {hI : decl.AsMany qs ls ps}
 
 theorem HasType.observation (hT : sig.HasCodataType D decl T)
-    (hadm : decl.constraint hqp.inst) {Γ : Scope} {ctx : Context k Γ}
+    (hadm : decl.constraint hI.inst) {Γ : Scope} {ctx : Context k Γ}
     {as : InstanceArgs k Γ decl.scope} {t : Term k Γ}
-    (has : HasInstanceArgs sig ctx as
-      ((decl.params hqp.inst).substLevels (ls.getFin hl)))
+    (has : HasInstanceArgs sig ctx as hI.params)
     (ht : HasType sig ctx t (.inst D qs ls ps as)) {d : Name} {p q ς : Grade}
     {ps' : List Parameter} {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps'}
     {B : Term decl.levels (Ξ.extend ps'.length)} {ψ : ResultOwnership Grade ps'.length}
-    (hd : (T.body hqp.inst).Pos d p q ς Ξ Θ B ψ)
-    (hΘ : WfCtx sig (ctx.append ((Θ.substLevels (ls.getFin hl)).subst
+    (hd : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ)
+    (hΘ : WfCtx sig (ctx.append ((Θ.substLevels hI.levelSubst).subst
       (hd.obsSubstOf D qs ls ps as t)))) :
     HasType sig
-      (ctx.append ((Θ.substLevels (ls.getFin hl)).subst
+      (ctx.append ((Θ.substLevels hI.levelSubst).subst
         (hd.obsSubstOf D qs ls ps as t)))
       (t.observation D qs ls ps as d ps')
-      ((B.substLevels (ls.getFin hl)).subst
+      ((B.substLevels hI.levelSubst).subst
         (Subst.liftN _ (hd.obsSubstOf D qs ls ps as t))) := by
   have hw := TypedRen.weakenN hΘ
   have hbs := HasArgs.bound hΘ
   rw [Telescope.rename_subst_of
     (fun x => hd.obsSubstOf_rename (Ren.weakenN ps'.length) D qs ls ps as t x)] at hbs
-  have h := HasType.obs hT hqp hl hadm hd (stableUnderRenaming.hasInstanceArgs has hw)
+  have h := HasType.obs hT hI hadm hd (stableUnderRenaming.hasInstanceArgs has hw)
     (stableUnderRenaming.hasType ht hw) hbs
   rw [← Term.rename_subst_of (Subst.liftN_rename_after_of ps'.length
       (fun x => hd.obsSubstOf_rename (Ren.weakenN ps'.length) D qs ls ps as t x)),
@@ -153,16 +151,14 @@ theorem Destructors.Lifts.wfDestructors {decl : TypeDeclaration} {D : Name}
     {body : decl.LiftingBody S ns₀}
     {I : Instance (decl.sorts + 1) (decl.liftingGrades S)} {qs : List Quality}
     {ls : List (Level (decl.levels + S.length))} {ps : List Grade}
-    {hqp : Instance.AsMany decl.sorts decl.grades qs ps}
-    {hl : ls.length = decl.levels}
-    (hT : sig.HasCodataType D decl T) (hadm : decl.constraint hqp.inst)
+    {hI : decl.AsMany qs ls ps}
+    (hT : sig.HasCodataType D decl T) (hadm : decl.constraint hI.inst)
     {Γ₀ : Scope} {ctx₀ : Context (decl.levels + S.length) Γ₀} {α : Ren Γ₀ decl.scope}
-    (hα : TypedRen sig ctx₀ α
-      ((decl.params hqp.inst).substLevels (ls.getFin hl)))
+    (hα : TypedRen sig ctx₀ α hI.params)
     {t : Term (decl.levels + S.length) Γ₀}
     (ht : HasType sig ctx₀ t (.inst D qs ls ps ((InstanceArgs.identity decl.scope).rename α)))
     {v : Lifting.Variables} {κ : Universe (decl.levels + S.length)}
-    (hκ : ((decl.sort hqp.inst).substLevels (ls.getFin hl)).level ≤ κ.level) :
+    (hκ : hI.sort.level ≤ κ.level) :
     {Ξ : Scope} → {ns : List Name} → (ds : Destructors decl.levels Ξ ns) →
       ∀ (Γ' : Scope) (ρ : Lifting (decl.levels + S.length) Γ' Γ₀)
         (θ : Subst (decl.levels + S.length) Γ₀ Ξ) (ns' : List Name)
@@ -172,13 +168,13 @@ theorem Destructors.Lifts.wfDestructors {decl : TypeDeclaration} {D : Name}
         (ν' : Nesting Nat Γ'), (∀ (e : Scope.Entry) (x : Var Γ' e), ν' x = .plain) →
         Destructors.Lifts sig v κ
           (t.observation D qs ls ps ((InstanceArgs.identity decl.scope).rename α)) ρ @θ
-          (ds.substLevels (ls.getFin hl)) ds' →
+          (ds.substLevels hI.levelSubst) ds' →
         Lifting.Typed sig v.quality ctx' ρ ctx₀ → (∀ D, ρ.block D = none) → Subst.Neutral @θ →
         ds.Plain decl.names → ds.Plain [Lifting.name D S] →
         (∀ {d : Name} {p q ς : Grade} {ps' : List Parameter} {Ξ' : Scope}
           {Θ : Telescope decl.levels Ξ' ps'} {B : Term decl.levels (Ξ'.extend ps'.length)}
           {ψ : ResultOwnership Grade ps'.length} (h : Destructors.Pos d p q ς ds Ξ' Θ B ψ),
-          ∃ hd : (T.body hqp.inst).Pos d p q ς Ξ' Θ B ψ, ∀ {a} (x : Var Ξ' a),
+          ∃ hd : (T.body hI.inst).Pos d p q ς Ξ' Θ B ψ, ∀ {a} (x : Var Ξ' a),
             hd.obsSubstOf D qs ls ps ((InstanceArgs.identity decl.scope).rename α) t x =
               h.obsSubst
                 (t.observation D qs ls ps ((InstanceArgs.identity decl.scope).rename α)) @θ x) →
@@ -198,7 +194,7 @@ theorem Destructors.Lifts.wfDestructors {decl : TypeDeclaration} {D : Name}
       obtain ⟨hd, hx⟩ := link .here
       have hx : ∀ {a} (x : Var _ a),
           hd.obsSubstOf D qs ls ps ((InstanceArgs.identity decl.scope).rename α) t x = θ x := hx
-      have hP := stableUnderLevels.wfCtx (ls.getFin hl)
+      have hP := stableUnderLevels.wfCtx hI.levelSubst
         ((presuppositions.wfCtx hα.wfCtx).wfCtx_params hT.1 hadm)
       have hn : B.blockNest decl.names = .plain := hrec.cons_inv.1
       obtain ⟨hΘ₀, hB₀⟩ := hd.hasType_observations hT hadm hα ht
@@ -213,13 +209,13 @@ theorem Destructors.Lifts.wfDestructors {decl : TypeDeclaration} {D : Name}
         (Term.Lifts.hasType (hρ.liftN hΘctx)
           (fun D => by rw [Lifting.liftN_block, hk D]; rfl) hB hBσ
           (by rw [Lifting.liftN_ren]; exact he))
-      have hκ₀ : (⟨.type, ((decl.sort hqp.inst).substLevels (ls.getFin hl)).level⟩ :
+      have hκ₀ : (⟨.type, hI.sort.level⟩ :
           Universe (decl.levels + S.length)) ≼ ⟨.type, κ.level⟩ := ⟨fun h => h, hκ⟩
       refine .cons ?_ (Term.nest_plain (Nesting.liftN_plain _ hν) _)
         (((stableUnderRenaming.wfTelescope hΘ₀ hρ.ren).mono hκ₀).scale (v.recursion * m.factor))
         hB' hκ' (fun hs => ?_) ?_
       · have hp : ∀ {N : List Name}, B.blockNest N = .plain →
-            (((B.substLevels (ls.getFin hl)).subst (Subst.liftN _ θ)).nest
+            (((B.substLevels hI.levelSubst).subst (Subst.liftN _ θ)).nest
               (Nest.marks N id) Nesting.plain) = .plain := fun h' =>
           (Term.nest_subst_neutral _ (hθ.liftN _) (fun _ _ => rfl) (fun _ _ => rfl) _).trans
             ((Term.nest_substLevels _ _ B).trans h')

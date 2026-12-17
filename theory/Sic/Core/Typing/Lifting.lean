@@ -108,8 +108,9 @@ theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : T
         ((List.ofFn (Level.lifted S.length)).getFin hl)).level ≤ (decl.liftingSort S I).level := by
       rw [List.getFin_ofFn, Instance.AsMany.inst_ofFn]
       exact Level.le_joins _ _ (Level.preorder.refl _)
-    exact Destructors.Lifts.wfDestructors hT' hI' hα (.var (.var hA) .zero) hκ _ _ _ _ _ _ _ _ _
-      (fun _ _ => rfl) hds (TypeDeclaration.lifting_typed hsig hT' S body I hI (hS _ hI))
+    exact Destructors.Lifts.wfDestructors (hI := ⟨hqp, hl⟩) hT' hI' hα (.var (.var hA) .zero) hκ
+      _ _ _ _ _ _ _ _ _ (fun _ _ => rfl) hds
+      (TypeDeclaration.lifting_typed hsig hT' S body I hI (hS _ hI))
       (fun D => by
         show ((Lifting.base S (decl.liftingMotive S I) decl.scope).block D).map _ = none
         rw [Lifting.base_block]
