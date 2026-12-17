@@ -226,8 +226,9 @@ namespace TypeDeclaration.AsMany
 variable {decl : TypeDeclaration} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
   {Γ : Scope}
 
-/-- `Γ, x₁ : T_j, x₂ : T_j`: the context `ctx` extended by the parameters that vary of the
-declaration at the instance and by the two terms `x₁` and `x₂` of the type `D` of the block. -/
+/-- `Γ, Θ_{Δ'_nu}, x₁ : T_j, x₂ : T_j`: the context `ctx` extended by the parameters `Θ_{Δ'_nu}`
+that vary of the declaration at the instance and by the two terms `x₁` and `x₂` of the type `D` of
+the block. -/
 abbrev coindContext (hI : decl.AsMany qs ls ps) (ctx : Context k Γ)
     (as : InstanceArgs k Γ decl.scope) (D : Name) :
     Context k ((Γ.extend decl.varyingParams.length).extend 2) :=
