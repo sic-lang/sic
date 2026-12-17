@@ -517,7 +517,7 @@ theorem fundamentalIn : FundamentalIn := by
       have hsig := presuppositions.hasInstanceArgs has
       have hc := RunValidRen.corec (P := P) (γ := γ') hw.distinct hM hv hqp hl' hadm
         has' (fun he e he' => (hι e (hpre he e he')).1) (h.hasNested_type hsig hqp hadm)
-        (h.resumedIn hsig hι hqp hadm r hl') (hM.agreeable hw hqp hadm) hh
+        (h.resumedIn hsig hι (hI.atLevels ρ) hadm r) (hM.agreeable hw hqp hadm) hh
         (States.get_substLevels_of _ hS) hss' hssr
         (fun j T' hj =>
           have ⟨ps'', S', hS'⟩ := hSs j T' hj
