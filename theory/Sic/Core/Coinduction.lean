@@ -264,8 +264,7 @@ variable {decl : TypeDeclaration} {qs : List Quality} {ls : List (Level k)} {ps 
   {Γ : Scope}
 
 /-- `Γ, x₁ : T_j, x₂ : T_j`: the context `ctx` extended by the parameters that vary of the
-declaration at the instance and by the two terms `x₁` and `x₂` of the type `D` of the block.
-RFC: `\mathsf{coind}` -/
+declaration at the instance and by the two terms `x₁` and `x₂` of the type `D` of the block. -/
 abbrev coindContext (hI : decl.AsMany qs ls ps) (ctx : Context k Γ)
     (as : InstanceArgs k Γ decl.scope) (D : Name) :
     Context k ((Γ.extend decl.varyingParams.length).extend 2) :=
@@ -273,8 +272,7 @@ abbrev coindContext (hI : decl.AsMany qs ls ps) (ctx : Context k Γ)
     ((hI.typeAt D as).rename Ren.weaken)
 
 /-- `Θ_bji`: the telescope of the destructor of the case `c` at the observations of the term `x_b`
-by the destructors before it.
-RFC: `\mathsf{coind}` -/
+by the destructors before it. -/
 abbrev coindTelescope (hI : decl.AsMany qs ls ps) (c : decl.CoindCase hI.inst)
     (as : InstanceArgs k Γ decl.scope)
     (x : Var ((Γ.extend decl.varyingParams.length).extend 2) .var) :
@@ -282,8 +280,7 @@ abbrev coindTelescope (hI : decl.AsMany qs ls ps) (c : decl.CoindCase hI.inst)
   c.hd.coindTelescope hI.levelSubst c.T'.name qs ls ps (as.boundVarying decl.varying) x
 
 /-- `B_bji`: the result of the destructor of the case `c` at the observations of the term `x_b` by
-the destructors before it.
-RFC: `\mathsf{coind}` -/
+the destructors before it. -/
 abbrev coindResult (hI : decl.AsMany qs ls ps) (c : decl.CoindCase hI.inst)
     (as : InstanceArgs k Γ decl.scope)
     (x : Var ((Γ.extend decl.varyingParams.length).extend 2) .var) :
@@ -291,8 +288,7 @@ abbrev coindResult (hI : decl.AsMany qs ls ps) (c : decl.CoindCase hI.inst)
   c.hd.coindResult hI.levelSubst c.T'.name qs ls ps (as.boundVarying decl.varying) x
 
 /-- `x_b.(T_j.d_ji)(z̄)`: the observation of the term `x_b` by the destructor of the case `c`, at
-the variables `z̄` of its telescope.
-RFC: `\mathsf{coind}` -/
+the variables `z̄` of its telescope. -/
 abbrev coindObservation (hI : decl.AsMany qs ls ps) (c : decl.CoindCase hI.inst)
     (as : InstanceArgs k Γ decl.scope)
     (x : Var ((Γ.extend decl.varyingParams.length).extend 2) .var) :
