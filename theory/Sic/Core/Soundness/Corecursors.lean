@@ -1647,7 +1647,7 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
                         (fun v w h => .inl ((Family.gfp_respects T''.name _ _
                           (hE.levelEquiv _ _ _ _ hA₁ hA') (v, w)).1 h))
                         ((FieldRel.univ rfl (hv.codataUnivRel_at hd hdecl hI hadm hs hT''
-                          (hls₁.length_eq.symm.trans hI.levels) hls₁ hA₁)).of_validEqTerm
+                          (hI.levelEquiv hls₁).levels hls₁ hA₁)).of_validEqTerm
                           (Whnf.inst ..).computes he))
         (fun d p q ς ps' Ξ Θ B ψ hpos ts us hτ D' hD₀ hq _ hBP => ?_)
       have hD' := (Destructors.nestAt_eq_direct _ _).1 hD₀
@@ -1671,7 +1671,7 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
           (fun v w h => .inl ((Family.gfp_respects T''.name _ _
             (hE.levelEquiv _ _ _ _ hA₁ hA') (v, w)).1 h))
           ((FieldRel.univ rfl (hv.codataUnivRel_at hd hdecl hI hadm hs hT''
-            (hls₁.length_eq.symm.trans hI.levels) hls₁ hA₁)).of_validEqTerm
+            (hI.levelEquiv hls₁).levels hls₁ hA₁)).of_validEqTerm
               (Whnf.inst ..).computes he)
       · rw [← hpos.recursionAt_index, hD'] at hD''
         cases hD''
@@ -1777,7 +1777,7 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
                       exact .inl ((Family.gfp_respects T''.name _ _
                         (hE.levelEquiv _ _ _ _ hA₁ hA') ()).1
                         ((FieldRel.prop (s := .prop) (hv.codataPropRel_at hd hdecl hI hadm hs
-                          hT'' (hls₁.length_eq.symm.trans hI.levels) hls₁ hA₁)).of_validEqTerm
+                          hT'' (hI.levelEquiv hls₁).levels hls₁ hA₁)).of_validEqTerm
                           (Whnf.inst ..).computes he)))
         (fun d p q ς ps' Ξ Θ B ψ hpos ts us hτ D' hD₀ hq _ hBP => by
           have hD' := (Destructors.nestAt_eq_direct _ _).1 hD₀
@@ -1794,7 +1794,7 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
             exact fun he => (Family.gfp_respects T''.name _ _
               (hE.levelEquiv _ _ _ _ hA₁ hA') ()).1
               ((FieldRel.prop (s := .prop) (hv.codataPropRel_at hd hdecl hI hadm hs hT''
-                (hls₁.length_eq.symm.trans hI.levels) hls₁ hA₁)).of_validEqTerm
+                (hI.levelEquiv hls₁).levels hls₁ hA₁)).of_validEqTerm
                 (Whnf.inst ..).computes he)
           rcases hob d p q ς ps' Ξ Θ B ψ hpos ts us hτ
               (fun hn => by rw [← hpos.recursionAt_index, hD'] at hn; cases hn)

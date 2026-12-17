@@ -406,6 +406,12 @@ theorem Level.ListEquiv.length_eq {k : Nat} {ls₁ ls₂ : List (Level k)} :
   | .nil => rfl
   | .cons _ hs => congrArg (· + 1) hs.length_eq
 
+/-- An instance of a declaration at levels equivalent to its own is still an instance of it. -/
+theorem TypeDeclaration.AsMany.levelEquiv {decl : TypeDeclaration} {k : Nat} {qs : List Quality}
+    {ls ls' : List (Level k)} {ps : List Grade} (hI : decl.AsMany qs ls ps)
+    (hls : Level.ListEquiv ls ls') : decl.AsMany qs ls' ps :=
+  ⟨hI.toAsMany, hls.length_eq.symm.trans hI.levels⟩
+
 theorem Universe.ListEquiv.trans {k : Nat} {κs₁ κs₂ κs₃ : List (Universe k)} :
     ListEquiv κs₁ κs₂ → ListEquiv κs₂ κs₃ → ListEquiv κs₁ κs₃
   | .nil, .nil => .nil

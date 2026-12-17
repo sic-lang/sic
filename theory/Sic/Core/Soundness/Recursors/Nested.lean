@@ -804,7 +804,7 @@ theorem NestPos.inst_inv (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {decl : 
     obtain ⟨rfl, hT⟩ := hd.hasCodataType_unique h h₂
     cases eq_of_heq hT
     cases eq_of_heq has
-    exact ⟨_, _, hls.length_eq.symm.trans hI₂.levels, rfl, hls, hS⟩
+    exact ⟨_, _, (hI₂.levelEquiv hls).levels, rfl, hls, hS⟩
   | data h₂ => exact (hd.inst_data_codata h₂ h hA.symm).elim
 
 /-- The recursive results of the observations of two terms of instances of a codata type at levels
@@ -902,10 +902,10 @@ theorem NestRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         obtain ⟨ls₁', as₁', rfl, hls₁, has₁⟩ := h₁.symm.inst_inv_right
         obtain ⟨ls₂', as₂', rfl, hls₂, has₂⟩ := h₂.symm.inst_inv_right
         obtain ⟨w₁, w₂, hc₁, hc₂, o₁, o₂, hw₁, hw₂, hSo⟩ := ht
-        have hl₁' := hls₁.length_eq.trans hI.levels
+        have hI' := hI.levelEquiv hls₁.symm
         have hl₂' := hls₂.length_eq.trans hl₂
-        exact ResultSoundAt.inst hd hord h ⟨hI.toAsMany, hl₁'⟩ hl₂' hadm hrec
-          fun d p q ς ps₁ Ξ Θ B ψ hpos => ResultSoundAt.atLevels hd hI hl₁' hl₂' hls₁.symm
+        exact ResultSoundAt.inst hd hord h hI' hl₂' hadm hrec
+          fun d p q ς ps₁ Ξ Θ B ψ hpos => ResultSoundAt.atLevels hd hI hI'.levels hl₂' hls₁.symm
             (hls.trans hls₂.symm) has₁.symm has₂.symm hpos
             (NestDesRel.resultSound hd hord hE (hpos.substLevels _) hS
               (Nesting.ofArgs_rel₃ hτs) (Nesting.ofArgs_rel₃ hνs) hSP hSo
@@ -925,10 +925,10 @@ theorem NestRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         obtain ⟨ls₁', as₁', rfl, hls₁, has₁⟩ := h₁.symm.inst_inv_right
         obtain ⟨ls₂', as₂', rfl, hls₂, has₂⟩ := h₂.symm.inst_inv_right
         obtain ⟨o, hSo⟩ := ht
-        have hl₁' := hls₁.length_eq.trans hI.levels
+        have hI' := hI.levelEquiv hls₁.symm
         have hl₂' := hls₂.length_eq.trans hl₂
-        exact ResultSoundAt.inst hd hord h ⟨hI.toAsMany, hl₁'⟩ hl₂' hadm hrec
-          fun d p q ς ps₁ Ξ Θ B ψ hpos => ResultSoundAt.atLevels hd hI hl₁' hl₂' hls₁.symm
+        exact ResultSoundAt.inst hd hord h hI' hl₂' hadm hrec
+          fun d p q ς ps₁ Ξ Θ B ψ hpos => ResultSoundAt.atLevels hd hI hI'.levels hl₂' hls₁.symm
             (hls.trans hls₂.symm) has₁.symm has₂.symm hpos
             (NestDesRel.resultSound hd hord hE (hpos.substLevels _) hS
               (Nesting.ofArgs_rel₃ hτs) (Nesting.ofArgs_rel₃ hνs) hSP hSo (.inl rfl) (.inl rfl)

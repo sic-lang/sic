@@ -596,7 +596,7 @@ theorem ValidEqTerm₀.recursor_varying {sigT : Signature} {Γ : Scope} {ctx : C
             (fun X => decl.fieldsRelAt sig ι hI₁ (X.leaf sig ι)) T'.name B :=
         fun {T'} hT' {B} hB => by
       obtain ⟨ls', as', hls', rfl⟩ := hE.support _ _ hB
-      exact ⟨_, hv.univRel_at hd hdecl hI₁ hadm hs hT' (hls'.length_eq.trans hI₁.levels)
+      exact ⟨_, hv.univRel_at hd hdecl hI₁ hadm hs hT' (hI₁.levelEquiv hls'.symm).levels
         hls'.symm hB, rfl⟩
     have hval : ∀ D' B, decl.instanceRel sig ι hI₁.inst (fun i => (hI₁.levelSubst i).closedValue)
         D' B B → ∀ t u, TermRel.computed sig ι (fun v w => Family.lfp
@@ -747,7 +747,7 @@ theorem ValidEqTerm₀.recursor_varying {sigT : Signature} {Γ : Scope} {ctx : C
             (fun B => decl.fieldsRelAt sig ι hI₁ B.leaf) T'.name B) :=
         fun {T'} hT' {B} hB => by
       obtain ⟨ls', as', hls', rfl⟩ := hE.support _ _ hB
-      exact hv.propRel_at hd hdecl hI₁ hadm hs hT' (hls'.length_eq.trans hI₁.levels) hls'.symm hB
+      exact hv.propRel_at hd hdecl hI₁ hadm hs hT' (hI₁.levelEquiv hls'.symm).levels hls'.symm hB
     have hprop : ∀ {T'}, T' ∈ decl.dataTypes → ∀ {B}, decl.instanceRel sig ι hI₁.inst
         (fun i => (hI₁.levelSubst i).closedValue) T'.name B B → ComputesToProp sig ι B :=
         fun {T'} hT' {B} hB => by
@@ -1037,7 +1037,7 @@ theorem EqSubst.recursorResults (hd : sig.Distinct) (hord : sig.LiftsInOrder) {�
           (fun X => decl.fieldsRelAt sig ι hI (X.leaf sig ι)) T'.name B) :=
       fun {T'} hT' {B} hB => by
     obtain ⟨ls', as', hls', rfl⟩ := hE.support _ _ hB
-    exact hv.univRel_at hd hdecl hI hadm hs hT' (hls'.length_eq.trans hI.levels) hls'.symm hB
+    exact hv.univRel_at hd hdecl hI hadm hs hT' (hI.levelEquiv hls'.symm).levels hls'.symm hB
   have hval : ∀ D' B, decl.instanceRel sig ι hI.inst (fun i => (hI.levelSubst i).closedValue)
       D' B B → ∀ t u, TermRel.computed sig ι (fun v w => Family.lfp
         (decl.instanceRel sig ι hI.inst fun i => (hI.levelSubst i).closedValue)

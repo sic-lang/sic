@@ -78,11 +78,11 @@ theorem NestPos.levelEquiv {E : IndexRel (Term 0 [])}
       cases h₂ with
       | inst _ _ _ hls₂ has₂ =>
         rename_i ls₁' _ _ _
-        have hl' : ls₁'.length = _ := hls₁.length_eq.symm.trans hI.levels
+        have hI' := hI.levelEquiv hls₁
         have hds : ((T.body hI.inst).atLevels fun x => (hI.levelSubst x).closedValue) =
-            (T.body hI.inst).atLevels fun x => (ls₁'.getFin hl' x).closedValue := by
-          rw [funext fun i => Level.equal_closed_iff.1 (hls₁.getFin hI.levels hl' i)]
-        exact .codata h ⟨hI.toAsMany, hl'⟩ (hls₁.symm.trans (hls.trans hls₂))
+            (T.body hI.inst).atLevels fun x => (hI'.levelSubst x).closedValue := by
+          rw [funext fun i => Level.equal_closed_iff.1 (hls₁.getFin hI.levels hI'.levels i)]
+        exact .codata h hI' (hls₁.symm.trans (hls.trans hls₂))
           (hds ▸ NestDesPos.levelEquiv hE hS has₁.toSubst has₂.toSubst)
   | _, _, _, _, _, _, .data (decl := decl) (ls₁ := ls₁) h hI hls a₁ a₂ hctx ha hS, h₁, h₂ => by
     cases h₁ with
@@ -90,10 +90,10 @@ theorem NestPos.levelEquiv {E : IndexRel (Term 0 [])}
       cases h₂ with
       | inst _ _ _ hls₂ has₂ =>
         rename_i ls₁' _ _ _
-        have hl' : ls₁'.length = _ := hls₁.length_eq.symm.trans hI.levels
+        have hI' := hI.levelEquiv hls₁
         have hρ : (fun x => (hI.levelSubst x).closedValue) =
-            fun x => (ls₁'.getFin hl' x).closedValue :=
-          funext fun i => Level.equal_closed_iff.1 (hls₁.getFin hI.levels hl' i)
+            fun x => (hI'.levelSubst x).closedValue :=
+          funext fun i => Level.equal_closed_iff.1 (hls₁.getFin hI.levels hI'.levels i)
         have hv : ∀ {as as' : InstanceArgs 0 [] decl.scope}, InstanceArgs.LevelEquiv as as' →
             ∀ bs : Args 0 [] decl.varyingParams,
               Subst.LevelEquiv ((as.uniform decl.varying).withVarying bs).toSubst
@@ -120,7 +120,7 @@ theorem NestPos.levelEquiv {E : IndexRel (Term 0 [])}
                 (InstanceArgs.LevelEquiv.refl _) (InstanceArgs.LevelEquiv.refl _) h h₁ h₂)
               (hS T' hT' c hc bs₁ bs₂ hbs) (hv has₁ bs₁) (hv has₂ bs₂))
         rw [hρ] at hctx ha' hS'
-        exact .data h ⟨hI.toAsMany, hl'⟩ (hls₁.symm.trans (hls.trans hls₂)) a₁ a₂ hctx ha' hS'
+        exact .data h hI' (hls₁.symm.trans (hls.trans hls₂)) a₁ a₂ hctx ha' hS'
 
 theorem NestDesPos.levelEquiv {E : IndexRel (Term 0 [])}
     (hE : ∀ D A₁ A₂ A₁' A₂', E D A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →

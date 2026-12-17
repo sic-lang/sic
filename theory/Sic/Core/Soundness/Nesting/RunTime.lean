@@ -493,8 +493,9 @@ theorem TypeDeclaration.runNestFieldsRelAt_across (hd : sig.Distinct) {decl : Ty
         B = S := by
     intro a' bs νs hνs X B hb hS
     obtain ⟨ls', as', rfl, hls, -⟩ := decl.blockInstance_atLevels_subst_inv hI hb
-    have hl' : ls'.length = decl.levels := hls.length_eq.symm.trans hI.levels
-    exact TypeDeclaration.runNestFieldsRelAt_eq hd hl' (side hνs X hb hS ls' hl' as' rfl)
+    have hI' := hI.levelEquiv hls
+    exact TypeDeclaration.runNestFieldsRelAt_eq hd hI'.levels
+      (side hνs X hb hS ls' hI'.levels as' rfl)
   refine ⟨fun ls' hl' as' e => ?_, fun ls' hl' as' e => ?_, ?_⟩
   · rw [hF h₁ X₁ hb₁ hS₁]
     exact ⟨side h₁ X₁ hb₁ hS₁ ls' hl' as' e,

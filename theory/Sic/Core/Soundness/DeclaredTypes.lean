@@ -1706,8 +1706,8 @@ theorem TelRel.fieldsAt_of_atLevels_equiv (hd : sig.Distinct)
   have hρ := hls.closedValues hI.levels hl'
   rw [← decl.sort_atLevels_closedValue hI, hρ]
   rw [hρ] at h
-  have h' := TelRel.fieldsAt_of_atLevels (hI := ⟨hI.toAsMany, hl'⟩) hd hR h
-  rwa [← decl.sort_atLevels_closedValue ⟨hI.toAsMany, hl'⟩] at h'
+  have h' := TelRel.fieldsAt_of_atLevels (hI := hI.levelEquiv hls) hd hR h
+  rwa [← decl.sort_atLevels_closedValue (hI.levelEquiv hls)] at h'
 
 /-- The graph of the sort of the block gives the fields of a constructor at two equal arguments of
 the parameters, at the values of the levels, the same equality, for two relations given at the
@@ -1784,13 +1784,14 @@ theorem ValidTypeDeclaration.fieldsRelAt_iff (hd : sig.Distinct)
         decl.fieldsRelAt sig ι hI R₂ c A₂ ts us := by
   obtain ⟨ls₁, ls₂, as₁, as₂, rfl, rfl, hls₁, hls₂, has⟩ :=
     decl.instanceRel_inv hI (hv.params hI.inst hadm _) hA
-  have hl₁ : ls₁.length = decl.levels := hls₁.length_eq.symm.trans hI.levels
-  have hl₂ : ls₂.length = decl.levels := hls₂.length_eq.symm.trans hI.levels
+  have hI₁ := hI.levelEquiv hls₁
+  have hI₂ := hI.levelEquiv hls₂
   obtain ⟨S', h₁, h₂⟩ := hv.telRel_atLevels hd hdecl hI hadm hR₁ hR₂ hR hT hc has
-  have h₁' := TelRel.fieldsAt_of_atLevels_equiv hd hR₁ hl₁ hls₁ h₁
-  have h₂' := TelRel.fieldsAt_of_atLevels_equiv hd hR₂ hl₂ hls₂ h₂
-  rw [TypeDeclaration.fieldsRelAt_eq hd hl₁ h₁', TypeDeclaration.fieldsRelAt_eq hd hl₂ h₂']
-  exact ⟨ls₁, ls₂, hl₁, hl₂, as₁, as₂, rfl, rfl, h₁', h₂', fun _ _ => .rfl⟩
+  have h₁' := TelRel.fieldsAt_of_atLevels_equiv hd hR₁ hI₁.levels hls₁ h₁
+  have h₂' := TelRel.fieldsAt_of_atLevels_equiv hd hR₂ hI₂.levels hls₂ h₂
+  rw [TypeDeclaration.fieldsRelAt_eq hd hI₁.levels h₁',
+    TypeDeclaration.fieldsRelAt_eq hd hI₂.levels h₂']
+  exact ⟨ls₁, ls₂, hI₁.levels, hI₂.levels, as₁, as₂, rfl, rfl, h₁', h₂', fun _ _ => .rfl⟩
 
 /-- The premises of the clauses of the data types of the block, for the relations that a family
 gives at the positions by `leaf`, which do not depend on how the levels of an instance are written
@@ -1919,8 +1920,8 @@ theorem RunTelRel.fieldsAt_of_atLevels_equiv (hd : sig.Distinct) {P : Program}
   have hρ := hls.closedValues hI.levels hl'
   rw [← decl.sort_atLevels_closedValue hI, hρ]
   rw [hρ] at h
-  have h' := RunTelRel.fieldsAt_of_atLevels (hI := ⟨hI.toAsMany, hl'⟩) hd hQ h
-  rwa [← decl.sort_atLevels_closedValue ⟨hI.toAsMany, hl'⟩] at h'
+  have h' := RunTelRel.fieldsAt_of_atLevels (hI := hI.levelEquiv hls) hd hQ h
+  rwa [← decl.sort_atLevels_closedValue (hI.levelEquiv hls)] at h'
 
 /-- `runFieldsRelAt_iff`: the counterpart of `fieldsRelAt_iff` for the relations of run time. -/
 theorem ValidTypeDeclaration.runFieldsRelAt_iff (hd : sig.Distinct)
@@ -1946,14 +1947,15 @@ theorem ValidTypeDeclaration.runFieldsRelAt_iff (hd : sig.Distinct)
         decl.runFieldsRelAt sig ι hI P Q₂ c A₂ H ts as := by
   obtain ⟨ls₁, ls₂, as₁, as₂, rfl, rfl, hls₁, hls₂, has⟩ :=
     decl.instanceRel_inv hI (hv.params hI.inst hadm _) hA
-  have hl₁ : ls₁.length = decl.levels := hls₁.length_eq.symm.trans hI.levels
-  have hl₂ : ls₂.length = decl.levels := hls₂.length_eq.symm.trans hI.levels
+  have hI₁ := hI.levelEquiv hls₁
+  have hI₂ := hI.levelEquiv hls₂
   obtain ⟨S', h₁, h₂⟩ := (hv.fieldsAtClosedLevels hI hadm has T hT c hc).runTelRel hd P hs
     Q₁ Q₂ hQ₁ hQ₂ hQ (fun _ _ _ h => by exact h.1)
-  have h₁' := RunTelRel.fieldsAt_of_atLevels_equiv hd hQ₁ hl₁ hls₁ h₁
-  have h₂' := RunTelRel.fieldsAt_of_atLevels_equiv hd hQ₂ hl₂ hls₂ h₂
-  rw [TypeDeclaration.runFieldsRelAt_eq hd hl₁ h₁', TypeDeclaration.runFieldsRelAt_eq hd hl₂ h₂']
-  exact ⟨ls₁, ls₂, hl₁, as₁, as₂, rfl, rfl, h₁', fun _ _ _ => .rfl⟩
+  have h₁' := RunTelRel.fieldsAt_of_atLevels_equiv hd hQ₁ hI₁.levels hls₁ h₁
+  have h₂' := RunTelRel.fieldsAt_of_atLevels_equiv hd hQ₂ hI₂.levels hls₂ h₂
+  rw [TypeDeclaration.runFieldsRelAt_eq hd hI₁.levels h₁',
+    TypeDeclaration.runFieldsRelAt_eq hd hI₂.levels h₂']
+  exact ⟨ls₁, ls₂, hI₁.levels, as₁, as₂, rfl, rfl, h₁', fun _ _ _ => .rfl⟩
 
 /-! ### The Clauses
 
@@ -2040,7 +2042,7 @@ theorem ValidTypeDeclaration.univRel_at (hd : sig.Distinct)
     (fun X D _ _ h => BlockFamily.leaf_levelEquiv X D h)
     (fun X hX D B hB => funext fun t => funext fun u =>
       propext (BlockFamily.leaf_iff hE.keepsSupport hX hB t u))
-  exact .data ⟨hdecl, hT, rfl⟩ ⟨hI.toAsMany, hl'⟩ rfl hs
+  exact .data ⟨hdecl, hT, rfl⟩ (hI.levelEquiv hls) rfl hs
     (decl.sortAt_closedValue_listEquiv hI hl' hls) _
     (hE.listEquiv hls) hA _ (fun X hX => hs ▸ hS X hX) hr hb (hv.blockMono hd hdecl hI hadm)
 
@@ -2064,7 +2066,7 @@ theorem ValidTypeDeclaration.propRel_at (hd : sig.Distinct)
     (fun B D _ _ h => BlockTruths.leaf_levelEquiv B D h)
     (fun B hB D C hC => funext fun t => funext fun u =>
       propext (BlockTruths.leaf_iff hE.keepsSupport hB hC t u))
-  exact .data ⟨hdecl, hT, rfl⟩ ⟨hI.toAsMany, hl'⟩ rfl hs
+  exact .data ⟨hdecl, hT, rfl⟩ (hI.levelEquiv hls) rfl hs
     (decl.sortAt_closedValue_listEquiv hI hl' hls) _
     (hE.listEquiv hls) hA _ (fun B hB => hs ▸ hS B hB) hr hb
     (hv.blockTruthMono hd hdecl hI hadm)
@@ -2238,7 +2240,7 @@ theorem ValidTypeDeclaration.runUnivRel_at (hd : sig.Distinct)
         (.inst T.name qs ls' ps as)) := by
   have hE := decl.instanceRel_indexData (sig := sig) (ι := ι) hI (hv.params hI.inst hadm _)
   obtain ⟨hS, hr, hb⟩ := hv.runFieldsRelAt_premises hd hI hadm hs P
-  exact .data ⟨hdecl, hT, rfl⟩ ⟨hI.toAsMany, hl'⟩ rfl hs
+  exact .data ⟨hdecl, hT, rfl⟩ (hI.levelEquiv hls) rfl hs
     (decl.sortAt_closedValue_listEquiv hI hl' hls) _
     (hE.listEquiv hls) hA _ hS hr hb (hv.runBlockMono hd hI hadm hs P)
     fun X hX _ hT' _ hc _ hl'' _ hA' _ _ _ h =>
@@ -2719,7 +2721,7 @@ theorem DesRel.substLevels_of_atLevels_equiv (hd : sig.Distinct)
       ((T.body hI.inst).substLevels (ls'.getFin hl')) θ S := by
   rw [← decl.sortAt_closedValue_listEquiv hI hl' hls]
   rw [hls.closedValues hI.levels hl'] at h
-  exact DesRel.substLevels_of_atLevels (hI := ⟨hI.toAsMany, hl'⟩) hd hrs h
+  exact DesRel.substLevels_of_atLevels (hI := hI.levelEquiv hls) hd hrs h
 
 theorem RunDesRel.substLevels_of_atLevels_equiv (hd : sig.Distinct) {P : Program}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {D : Name}
@@ -2735,7 +2737,7 @@ theorem RunDesRel.substLevels_of_atLevels_equiv (hd : sig.Distinct) {P : Program
       ((T.body hI.inst).substLevels (ls'.getFin hl')) θ S := by
   rw [← decl.sortAt_closedValue_listEquiv hI hl' hls]
   rw [hls.closedValues hI.levels hl'] at h
-  exact RunDesRel.substLevels_of_atLevels (hI := ⟨hI.toAsMany, hl'⟩) hd hrs h
+  exact RunDesRel.substLevels_of_atLevels (hI := hI.levelEquiv hls) hd hrs h
 
 /-- Two relations given to the recursive destructors that are the same at two instances that the
 relation between the instances relates and at two instances equal up to the values of their levels
@@ -2769,16 +2771,16 @@ theorem ValidTypeDeclaration.desRelAt_iff (hd : sig.Distinct)
         decl.desRelAt sig ι hI R₂ T A₂ o₁ o₂ := by
   obtain ⟨ls₁, ls₂, as₁, as₂, rfl, rfl, hls₁, hls₂, has⟩ :=
     decl.instanceRel_inv hI (hv.params hI.inst hadm _) hA
-  have hl₁ : ls₁.length = decl.levels := hls₁.length_eq.symm.trans hI.levels
-  have hl₂ : ls₂.length = decl.levels := hls₂.length_eq.symm.trans hI.levels
+  have hI₁ := hI.levelEquiv hls₁
+  have hI₂ := hI.levelEquiv hls₂
   obtain ⟨S', h₁, h₂⟩ := (hv.destructorsAtClosedLevels hI hadm has T hT).desRel hd R₁ R₂ hR₁
     hR₂ hR fun _ _ _ hB => hB.1
   have h₁' := DesRel.substLevels_of_atLevels_equiv hd
-    (fun _ => Nest.map_rel₃ (fun D => hR₁ D) _) hl₁ hls₁ h₁
+    (fun _ => Nest.map_rel₃ (fun D => hR₁ D) _) hI₁.levels hls₁ h₁
   have h₂' := DesRel.substLevels_of_atLevels_equiv hd
-    (fun _ => Nest.map_rel₃ (fun D => hR₂ D) _) hl₂ hls₂ h₂
-  rw [TypeDeclaration.desRelAt_eq hd hl₁ h₁', TypeDeclaration.desRelAt_eq hd hl₂ h₂']
-  exact ⟨ls₁, ls₂, hl₁, hl₂, as₁, as₂, rfl, rfl, h₁', h₂', fun _ _ => .rfl⟩
+    (fun _ => Nest.map_rel₃ (fun D => hR₂ D) _) hI₂.levels hls₂ h₂
+  rw [TypeDeclaration.desRelAt_eq hd hI₁.levels h₁', TypeDeclaration.desRelAt_eq hd hI₂.levels h₂']
+  exact ⟨ls₁, ls₂, hI₁.levels, hI₂.levels, as₁, as₂, rfl, rfl, h₁', h₂', fun _ _ => .rfl⟩
 
 /-- Two relations of run time given to the recursive destructors that are the same at two instances
 that the relation between the instances relates and at two instances equal up to the values of their
@@ -2808,17 +2810,18 @@ theorem ValidTypeDeclaration.runDesRelAt_iff (hd : sig.Distinct)
         decl.runDesRelAt sig ι hI P Q₂ T A₂ H o a := by
   obtain ⟨ls₁, ls₂, as₁, as₂, rfl, rfl, hls₁, hls₂, has⟩ :=
     decl.instanceRel_inv hI (hv.params hI.inst hadm _) hA
-  have hl₁ : ls₁.length = decl.levels := hls₁.length_eq.symm.trans hI.levels
-  have hl₂ : ls₂.length = decl.levels := hls₂.length_eq.symm.trans hI.levels
+  have hI₁ := hI.levelEquiv hls₁
+  have hI₂ := hI.levelEquiv hls₂
   obtain ⟨S', h₁, h₂⟩ := (hv.destructorsAtClosedLevels hI hadm has T hT).runDesRel hd P hs
     T.name Q₁ Q₂ hQ₁ hQ₂ hQ (fun _ _ _ hB => hB.1)
     fun _ hdm => Signature.destructorCase_of_mem hdecl hT hdm
   have h₁' := RunDesRel.substLevels_of_atLevels_equiv hd
-    (fun _ => Nest.map_rel₃ (fun D => hQ₁ D) _) hl₁ hls₁ h₁
+    (fun _ => Nest.map_rel₃ (fun D => hQ₁ D) _) hI₁.levels hls₁ h₁
   have h₂' := RunDesRel.substLevels_of_atLevels_equiv hd
-    (fun _ => Nest.map_rel₃ (fun D => hQ₂ D) _) hl₂ hls₂ h₂
-  rw [TypeDeclaration.runDesRelAt_eq hd hl₁ h₁', TypeDeclaration.runDesRelAt_eq hd hl₂ h₂']
-  exact ⟨ls₁, hl₁, as₁, rfl, h₁', fun _ _ _ => .rfl⟩
+    (fun _ => Nest.map_rel₃ (fun D => hQ₂ D) _) hI₂.levels hls₂ h₂
+  rw [TypeDeclaration.runDesRelAt_eq hd hI₁.levels h₁',
+    TypeDeclaration.runDesRelAt_eq hd hI₂.levels h₂']
+  exact ⟨ls₁, hI₁.levels, as₁, rfl, h₁', fun _ _ _ => .rfl⟩
 
 /-- The premises of the clauses of the codata types of the block, for the relations that a family
 gives to the recursive destructors by `leaf`, which do not depend on how the levels of an instance
@@ -2948,7 +2951,7 @@ theorem ValidTypeDeclaration.codataUnivRel_at (hd : sig.Distinct)
     (fun X D _ _ h => BlockFamily.leaf_levelEquiv X D h)
     (fun X hX D B hB => funext fun t => funext fun u =>
       propext (BlockFamily.leaf_iff hE.keepsSupport hX hB t u))
-  exact .codata ⟨hdecl, hT, rfl⟩ ⟨hI.toAsMany, hl'⟩ rfl hs
+  exact .codata ⟨hdecl, hT, rfl⟩ (hI.levelEquiv hls) rfl hs
     (decl.sortAt_closedValue_listEquiv hI hl' hls) _ (hE.listEquiv hls) hA _
     (fun X hX => hs ▸ hS X hX) hr hb (hv.codataBlockMono hd hI hadm)
 
@@ -2972,7 +2975,7 @@ theorem ValidTypeDeclaration.codataPropRel_at (hd : sig.Distinct)
     (fun B D _ _ h => BlockTruths.leaf_levelEquiv B D h)
     (fun B hB D C hC => funext fun t => funext fun u =>
       propext (BlockTruths.leaf_iff hE.keepsSupport hB hC t u))
-  exact .codata ⟨hdecl, hT, rfl⟩ ⟨hI.toAsMany, hl'⟩ rfl hs
+  exact .codata ⟨hdecl, hT, rfl⟩ (hI.levelEquiv hls) rfl hs
     (decl.sortAt_closedValue_listEquiv hI hl' hls) _ (hE.listEquiv hls) hA _
     (fun B hB => hs ▸ hS B hB) hr hb (hv.codataBlockTruthMono hd hI hadm)
 
@@ -3001,7 +3004,7 @@ theorem ValidTypeDeclaration.gfpLeaf_fieldRel (hd : sig.Distinct)
     decl.instanceRel_inv hI (hv.params hI.inst hadm _) hB
   have hA₁ := (hE.isPer T'.name).left hB
   have hU' := hv.codataUnivRel_at hd hdecl hI hadm hs hT'
-    (hls₁.length_eq.symm.trans hI.levels) hls₁ hA₁
+    (hI.levelEquiv hls₁).levels hls₁ hA₁
   refine ⟨_, (Whnf.inst ..).computes, ?_⟩
   rw [show BlockFamily.leaf sig ι _ T'.name (.inst T'.name qs ls₁ ps b₁) = _ from
     funext fun t => funext fun u =>
@@ -3034,7 +3037,7 @@ theorem ValidTypeDeclaration.gfpTruthLeaf_fieldRel (hd : sig.Distinct)
     decl.instanceRel_inv hI (hv.params hI.inst hadm _) hB
   have hA₁ := (hE.isPer T'.name).left hB
   have hP' := hv.codataPropRel_at hd hdecl hI hadm hs hT'
-    (hls₁.length_eq.symm.trans hI.levels) hls₁ hA₁
+    (hI.levelEquiv hls₁).levels hls₁ hA₁
   refine ⟨_, (Whnf.inst ..).computes, ?_⟩
   rw [show BlockTruths.leaf _ T'.name (.inst T'.name qs ls₁ ps b₁) = _ from
     funext fun t => funext fun u =>
@@ -3168,7 +3171,7 @@ theorem ValidTypeDeclaration.codataRunUnivRel_at (hd : sig.Distinct)
         (.inst T.name qs ls' ps as)) := by
   have hE := decl.instanceRel_indexData (sig := sig) (ι := ι) hI (hv.params hI.inst hadm _)
   obtain ⟨hS, hr, hb, hm⟩ := hv.codataRunPremises hd hdecl hI hadm hs P
-  exact .codata ⟨hdecl, hT, rfl⟩ ⟨hI.toAsMany, hl'⟩ rfl hs
+  exact .codata ⟨hdecl, hT, rfl⟩ (hI.levelEquiv hls) rfl hs
     (decl.sortAt_closedValue_listEquiv hI hl' hls) _ (hE.listEquiv hls) hA _ hS hr hb hm
 
 /-- The codata types of the block at two equal arguments of its parameters are in `U_n`, with the
@@ -3448,7 +3451,7 @@ theorem ValidTypeDeclaration.fieldsRelAt_eqSubst_univ (hd : sig.Distinct) {decl 
   obtain ⟨ls', as', hls', rfl⟩ := hE.support _ _ hB
   rw [BlockFamily.leaf_iff hE.keepsSupport Family.lfp_respects hB]
   exact (NestRel.plain (Whnf.inst ..).computes (.univ rfl (hv.univRel_at hd hdecl hI hadm hs
-    hT' (hls'.length_eq.trans hI.levels) hls'.symm hB))).plain_validEqTerm_iff hd t u
+    hT' (hI.levelEquiv hls'.symm).levels hls'.symm hB))).plain_validEqTerm_iff hd t u
 
 /-- `fieldsRelAt_eqSubst` at the truth of the block. -/
 theorem ValidTypeDeclaration.fieldsRelAt_eqSubst_prop (hd : sig.Distinct) {decl : TypeDeclaration}
@@ -3483,7 +3486,7 @@ theorem ValidTypeDeclaration.fieldsRelAt_eqSubst_prop (hd : sig.Distinct) {decl 
   rw [BlockTruths.leaf_iff hE.keepsSupport Family.lfp_respects hB]
   exact (NestRel.plain (s := .prop) (Whnf.inst ..).computes (.prop (hv.propRel_at hd hdecl hI
     hadm hs
-    hT' (hls'.length_eq.trans hI.levels) hls'.symm hB))).plain_validEqTerm_iff hd t u
+    hT' (hI.levelEquiv hls'.symm).levels hls'.symm hB))).plain_validEqTerm_iff hd t u
 
 /-! ## Constructors
 

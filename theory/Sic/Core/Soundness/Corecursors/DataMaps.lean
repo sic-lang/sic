@@ -125,7 +125,7 @@ theorem NestPos.data_inv (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {decl : 
     obtain ⟨rfl, hT⟩ := hd.hasDataType_unique h h₂
     cases eq_of_heq hT
     cases eq_of_heq has
-    exact ⟨_, _, hls.length_eq.symm.trans hI.levels, rfl, hls, a₁, a₂, hctx, ha, hS⟩
+    exact ⟨_, _, (hI.levelEquiv hls).levels, rfl, hls, a₁, a₂, hctx, ha, hS⟩
   | codata h₂ => exact (hd.inst_data_codata h h₂ hA).elim
 
 /-! ## Resumptions at a Data Type
