@@ -82,6 +82,10 @@ name = "Soundness"
 modules = ["Sic.Core.Soundness"]
 
 [[group]]
+name = "Canonicity"
+modules = ["Sic.Core.Canonicity"]
+
+[[group]]
 name = "Run Time"
 modules = ["Sic.Core.RunTime"]
 
@@ -309,6 +313,13 @@ forbidden = ["Sic.Core.Evaluation"]
 reason = "the soundness of the typing reads the typing and the meaning only"
 modules = ["Sic.Core.Soundness"]
 forbidden = ["Sic.Core.Ownership", "Sic.Core.Usage"]
+
+[[rule]]
+reason = """\
+  the canonicity follows from the soundness of the typing, and reads neither the usage, the \
+  ownership nor the relation of run time"""
+modules = ["Sic.Core.Canonicity"]
+forbidden = ["Sic.Core.Ownership", "Sic.Core.RunTime", "Sic.Core.Usage"]
 
 [[rule]]
 reason = """\
