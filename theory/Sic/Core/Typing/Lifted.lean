@@ -2,6 +2,7 @@ module
 
 public import Sic.Core.Coinduction.Substitution
 public import Sic.Core.Typing
+import Sic.Core.Prelude.Substitution
 import Sic.Core.Results.Substitution
 import Sic.Core.Resumption.Substitution
 import Sic.Core.Substitution.Nesting
@@ -322,6 +323,26 @@ theorem Subst.Lifted.branchContext {Γ Δ : Scope} {ctx' : Context k Γ} {θ : S
   have h := ((hθ.append (hI.varyingTelescope as)).append
     (con.fieldsAt hI.inst hI.levelSubst (as.boundVarying decl.varying))).append R
   rw [Constructor.fieldsAt_subst, InstanceArgs.boundVarying_subst,
+    hI.varyingTelescope_subst] at h
+  exact h
+
+/-- The context of the branch of a case of a corecursor, at the arguments, the states and the
+branches substituted, is the context of the substitution, lifted under the parameters that vary, the
+state and the telescope of the destructor. -/
+theorem Subst.Lifted.corecContext {Γ Δ : Scope} {ctx' : Context k Γ} {θ : Subst k Γ Δ}
+    {ctx : Context k Δ} (hθ : Lifted @Base ctx' @θ ctx) {decl : TypeDeclaration}
+    {qs : List Quality} {ls : List (Level k)} {ps : List Grading.Grade}
+    (hI : decl.AsMany qs ls ps) (c : decl.CodataCase hI.inst) (r : Grading.Grade)
+    (as : InstanceArgs k Δ decl.scope) (Ss : States k Δ) (gs : DestructorBranches k Δ)
+    {ps'' : List Parameter} (S' : Telescope k (Δ.extend decl.varyingParams.length) ps'') :
+    Lifted @Base
+      (hI.corecContext ctx' c r (as.subst θ) (Ss.subst θ) (gs.subst θ)
+        (S'.subst (Subst.liftN _ θ)))
+      (Subst.liftN _ (Subst.liftN ps''.length (Subst.liftN decl.varyingParams.length θ)))
+      (hI.corecContext ctx c r as Ss gs S') := by
+  have h := ((hθ.append (hI.varyingTelescope as)).append S').append
+    ((c.Θ.substLevels hI.levelSubst).subst (hI.corecObservations c r as Ss gs ps''))
+  rw [Telescope.subst_subst_of (hI.corecObservations_subst θ c r as Ss gs ps''),
     hI.varyingTelescope_subst] at h
   exact h
 
@@ -728,26 +749,17 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
       obtain ⟨S₀, hS₀, rfl⟩ := States.get_subst_inv _ hS'
       rw [States.sorts_subst]
       exact hSt_ih j T' ps'' S₀ hj hS₀ hL hθV
-    · intro i j T' d ps'' S' hi hS' p q ς ps₁ Ξ Θ B ψ hd
+    · intro c ps'' S' hS'
       obtain ⟨S₀, hS₀, rfl⟩ := States.get_subst_inv _ hS'
-      obtain ⟨g, hg⟩ := hgs i j T' d ps'' S₀ hi hS₀ p q ς ps₁ Ξ Θ B ψ hd
+      obtain ⟨g, hg⟩ := hgs c ps'' S₀ hS₀
       exact ⟨_, DestructorBranches.get_subst _ hg⟩
-    · intro i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hS' hd hg
+    · intro c ps'' S' g hS' hg
       obtain ⟨S₀, hS₀, rfl⟩ := States.get_subst_inv _ hS'
       obtain ⟨g₀, hg₀, rfl⟩ := DestructorBranches.get_subst_inv _ hg
-      have ih := hgt_ih i j T' d ps'' S₀ p q ς ps₁ Ξ Θ B ψ g₀ hi hS₀ hd hg₀ hL
-        ((hθV.append S₀).append _)
-      have ho {a : Scope.Entry} (x : Var Ξ a) :=
-        hd.obsSubstOf_corecAt_subst (Subst.liftN _ θ) r T'.name qs ls ps
-          (as.boundVarying decl.varying) (Ss.rename (Ren.weakenN _)) (gs.rename (Ren.weakenN _))
-          ps'' x
-      rw [Term.branchResult_subst, States.subst_liftN_rename_weakenN,
-        States.subst_liftN_rename_weakenN, States.subst_liftN_rename_weakenN] at ih
-      rw [Telescope.subst_subst_of ho, Term.subst_subst_of (Subst.liftN_subst_of _ ho),
-        States.subst_liftN_rename_weakenN, DestructorBranches.subst_liftN_rename_weakenN] at ih
+      have ih := hgt_ih c ps'' S₀ g₀ hS₀ hg₀ hL
+        (hθ.corecContext hI c r as Ss gs S₀)
+      rw [hI.corecType_subst] at ih
       exact ih
-      exact Term.instancesAt_subst _ (Term.instancesAt_substLevels _
-        (Term.instancesAt_blockNest _ _))
   case hasType_conv => exact fun ht h ht_ih h_ih => fun hL hθ => .conv (ht_ih hL hθ) (h_ih hL hθ)
   case eqTerm_refl => exact fun h h_ih => fun hL hθ => .refl (h_ih hL hθ)
   case eqTerm_symm => exact fun h h_ih => fun hL hθ => .symm (h_ih hL hθ)
@@ -892,27 +904,18 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
       obtain ⟨S₂₀, hS₂₀, rfl⟩ := States.get_subst_inv θ h₂
       rw [States.sorts_subst]
       exact hSe_ih j T' ps'' S₁₀ S₂₀ hj hS₁₀ hS₂₀ hL hθV
-    · intro i j T' d ps'' S' hi hS' p q ς ps₁ Ξ Θ B ψ hd
+    · intro c ps'' S' hS'
       obtain ⟨S₀, hS₀, rfl⟩ := States.get_subst_inv θ hS'
-      obtain ⟨g₁, g₂, hg₁, hg₂⟩ := hgs i j T' d ps'' S₀ hi hS₀ p q ς ps₁ Ξ Θ B ψ hd
+      obtain ⟨g₁, g₂, hg₁, hg₂⟩ := hgs c ps'' S₀ hS₀
       exact ⟨_, _, DestructorBranches.get_subst θ hg₁, DestructorBranches.get_subst θ hg₂⟩
-    · intro i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g₁ g₂ hi hS' hd hg₁ hg₂
+    · intro c ps'' S' g₁ g₂ hS' hg₁ hg₂
       obtain ⟨S₀, hS₀, rfl⟩ := States.get_subst_inv θ hS'
       obtain ⟨g₁₀, hg₁₀, rfl⟩ := DestructorBranches.get_subst_inv θ hg₁
       obtain ⟨g₂₀, hg₂₀, rfl⟩ := DestructorBranches.get_subst_inv θ hg₂
-      have ih := hgt_ih i j T' d ps'' S₀ p q ς ps₁ Ξ Θ B ψ g₁₀ g₂₀ hi hS₀ hd hg₁₀ hg₂₀ hL
-        ((hθV.append S₀).append _)
-      have ho {a : Scope.Entry} (x : Var Ξ a) :=
-        hd.obsSubstOf_corecAt_subst (Subst.liftN _ θ) r T'.name qs ls₁ ps
-          (as₁.boundVarying decl.varying) (Ss₁.rename (Ren.weakenN _))
-          (gs₁.rename (Ren.weakenN _)) ps'' x
-      rw [Term.branchResult_subst, States.subst_liftN_rename_weakenN,
-        States.subst_liftN_rename_weakenN, States.subst_liftN_rename_weakenN] at ih
-      rw [Telescope.subst_subst_of ho, Term.subst_subst_of (Subst.liftN_subst_of _ ho),
-        States.subst_liftN_rename_weakenN, DestructorBranches.subst_liftN_rename_weakenN] at ih
+      have ih := hgt_ih c ps'' S₀ g₁₀ g₂₀ hS₀ hg₁₀ hg₂₀ hL
+        (hθ.corecContext hI₁ c r as₁ Ss₁ gs₁ S₀)
+      rw [hI₁.corecType_subst] at ih
       exact ih
-      exact Term.instancesAt_subst _ (Term.instancesAt_substLevels _
-        (Term.instancesAt_blockNest _ _))
   case eqTerm_iota =>
     intro sig k Δ ctx decl D T con qs ls ps as r ς χ Cs us κ i j C h hc hI hadm u has ts hts
       hi hC hu rs hrs hCl hCs hCt hul hus Rs hRs hut hκ has_ih hts_ih hCt_ih hut_ih Base Γ ctx' θ
@@ -1032,26 +1035,17 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
       obtain ⟨S₀, hS₀, rfl⟩ := States.get_subst_inv θ hS'
       rw [States.sorts_subst]
       exact hSt_ih j T' ps'' S₀ hj hS₀ hL hθV
-    · intro i j T' d ps'' S' hi hS' p q ς ps₁ Ξ Θ B ψ hd
+    · intro c ps'' S' hS'
       obtain ⟨S₀, hS₀, rfl⟩ := States.get_subst_inv θ hS'
-      obtain ⟨g, hg⟩ := hgs i j T' d ps'' S₀ hi hS₀ p q ς ps₁ Ξ Θ B ψ hd
+      obtain ⟨g, hg⟩ := hgs c ps'' S₀ hS₀
       exact ⟨_, DestructorBranches.get_subst θ hg⟩
-    · intro i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hS' hd hg
+    · intro c ps'' S' g hS' hg
       obtain ⟨S₀, hS₀, rfl⟩ := States.get_subst_inv θ hS'
       obtain ⟨g₀, hg₀, rfl⟩ := DestructorBranches.get_subst_inv θ hg
-      have ih := hgt_ih i j T' d ps'' S₀ p q ς ps₁ Ξ Θ B ψ g₀ hi hS₀ hd hg₀ hL
-        ((hθV.append S₀).append _)
-      have ho {a : Scope.Entry} (x : Var Ξ a) :=
-        hd.obsSubstOf_corecAt_subst (Subst.liftN _ θ) r T'.name qs ls ps
-          (as.boundVarying decl.varying) (Ss.rename (Ren.weakenN _)) (gs.rename (Ren.weakenN _))
-          ps'' x
-      rw [Term.branchResult_subst, States.subst_liftN_rename_weakenN,
-        States.subst_liftN_rename_weakenN, States.subst_liftN_rename_weakenN] at ih
-      rw [Telescope.subst_subst_of ho, Term.subst_subst_of (Subst.liftN_subst_of _ ho),
-        States.subst_liftN_rename_weakenN, DestructorBranches.subst_liftN_rename_weakenN] at ih
+      have ih := hgt_ih c ps'' S₀ g₀ hS₀ hg₀ hL
+        (hθ.corecContext hI c r as Ss gs S₀)
+      rw [hI.corecType_subst] at ih
       exact ih
-      exact Term.instancesAt_subst _ (Term.instancesAt_substLevels _
-        (Term.instancesAt_blockNest _ _))
   case eqTerm_etaObs =>
     intro sig k Δ ctx decl D T qs ls ps as t u h hI hadm hr has ht hu hobs has_ih ht_ih hu_ih
       hobs_ih Base Γ ctx' θ hL hθ

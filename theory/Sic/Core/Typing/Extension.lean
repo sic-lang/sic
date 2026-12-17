@@ -254,8 +254,8 @@ theorem stableUnderExtension : StableUnderExtension := by
     exact .corec ⟨hs h.1, h.2⟩ hI hadm (fun hr e he => hs (hpre hr e he)) hlev
         (has_ih hs hw) hh hS (hss_ih hs hw) hSl hSs
         (fun j T' ps'' S' hj hS' => hSt_ih j T' ps'' S' hj hS' hs hw) hgl hgs
-        (fun i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hS' hd hg =>
-          hgt_ih i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hS' hd hg hs hw)
+        (fun c ps'' S' g hS' hg =>
+          hgt_ih c ps'' S' g hS' hg hs hw)
   case hasType_conv => exact fun ht h ht_ih h_ih => fun hs hw => .conv (ht_ih hs hw) (h_ih hs hw)
   case eqTerm_refl => exact fun h h_ih => fun hs hw => .refl (h_ih hs hw)
   case eqTerm_symm => exact fun h h_ih => fun hs hw => .symm (h_ih hs hw)
@@ -318,8 +318,8 @@ theorem stableUnderExtension : StableUnderExtension := by
         (fun j T' ps'' S₁' hj hS' => hSt_ih j T' ps'' S₁' hj hS' hs hw)
         (fun j T' ps'' S₁' S₂' hj hS₁' hS₂' =>
           hSe_ih j T' ps'' S₁' S₂' hj hS₁' hS₂' hs hw) hgl₁ hgl₂ hgs
-        (fun i j T' d ps'' S₁' p q ς ps₁ Ξ Θ B ψ g₁ g₂ hi hS' hd hg₁ hg₂ =>
-          hgt_ih i j T' d ps'' S₁' p q ς ps₁ Ξ Θ B ψ g₁ g₂ hi hS' hd hg₁ hg₂ hs hw)
+        (fun c ps'' S₁' g₁ g₂ hS' hg₁ hg₂ =>
+          hgt_ih c ps'' S₁' g₁ g₂ hS' hg₁ hg₂ hs hw)
   case eqTerm_iota =>
     intro sig k Γ ctx decl D T con qs ls ps as r ς χ Cs us κ i j C h hc hI hadm u has ts hts
       hi hC hu rs hrs hCl hCs hCt hul hus Rs hRs hut hκ has_ih hts_ih hCt_ih hut_ih sig' hs hw
@@ -345,8 +345,8 @@ theorem stableUnderExtension : StableUnderExtension := by
     exact .beta ⟨hs h.1, h.2⟩ hI hadm (fun hr e he => hs (hpre hr e he)) hlev
         (has_ih hs hw) hh hS (hss_ih hs hw) hi hd hg (hbs_ih hs hw) hSl hSs
         (fun j T' ps'' S' hj hS' => hSt_ih j T' ps'' S' hj hS' hs hw) hgl hgs
-        (fun i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hS' hd hg =>
-          hgt_ih i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hS' hd hg hs hw)
+        (fun c ps'' S' g hS' hg =>
+          hgt_ih c ps'' S' g hS' hg hs hw)
         (hres.ofTypeDeclarations fun _ h => hs h)
   case eqTerm_etaObs =>
     refine fun h hI hadm hr has ht hu hobs has_ih ht_ih hu_ih hobs_ih => fun hs hw => ?_

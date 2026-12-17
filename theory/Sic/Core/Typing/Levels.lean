@@ -2,6 +2,7 @@ module
 
 public import Sic.Core.Typing
 import Sic.Core.Coinduction.Substitution
+import Sic.Core.Prelude.Substitution
 import Sic.Core.Results.Substitution
 import Sic.Core.Resumption.Substitution
 import Sic.Core.Typing.Induction
@@ -392,33 +393,15 @@ theorem stableUnderLevels : StableUnderLevels := by
       have ih := hSt_ih j T' ps'' S₀ hj hS₀ ls'
       rw [Telescope.packLevel_subst, ← States.sorts_substLevels] at ih
       exact ih
-    · intro i j T' d ps'' S' hi hS' p q ς ps₁ Ξ Θ B ψ hd
+    · intro c ps'' S' hS'
       obtain ⟨S₀, hS₀, rfl⟩ := States.get_substLevels ls' hS'
-      obtain ⟨g, hg⟩ := hgs i j T' d ps'' S₀ hi hS₀ p q ς ps₁ Ξ Θ B ψ hd
+      obtain ⟨g, hg⟩ := hgs c ps'' S₀ hS₀
       exact ⟨_, DestructorBranches.get_substLevels_of ls' hg⟩
-    · intro i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hS' hd hg
+    · intro c ps'' S' g hS' hg
       obtain ⟨S₀, hS₀, rfl⟩ := States.get_substLevels ls' hS'
       obtain ⟨g₀, hg₀, rfl⟩ := DestructorBranches.get_substLevels ls' hg
-      have ho {a : Scope.Entry} (x : Var Ξ a) :
-          (hd.obsSubstOf T'.name qs ls ps
-            ((as.boundVarying decl.varying).rename (Ren.weakenN ps''.length))
-            (Term.corecAt r T'.name qs ls ps (as.boundVarying decl.varying)
-              (Ss.rename (Ren.weakenN _)) (gs.rename (Ren.weakenN _)) ps'') x).substLevels ls' =
-          hd.obsSubstOf T'.name qs (ls.map (Level.subst ls')) ps
-            (((as.boundVarying decl.varying).substLevels ls').rename (Ren.weakenN ps''.length))
-            (Term.corecAt r T'.name qs (ls.map (Level.subst ls')) ps
-              ((as.boundVarying decl.varying).substLevels ls')
-              ((Ss.substLevels ls').rename (Ren.weakenN _))
-              ((gs.substLevels ls').rename (Ren.weakenN _)) ps'') x := by
-        rw [hd.obsSubstOf_substLevels, Term.corecAt_substLevels, InstanceArgs.substLevels_rename,
-          States.substLevels_rename, DestructorBranches.substLevels_rename]
-      have ih := hgt_ih i j T' d ps'' S₀ p q ς ps₁ Ξ Θ B ψ g₀ hi hS₀ hd hg₀ ls'
-      rw [Context.substLevels_append, Context.substLevels_append ls' _ S₀,
-        Telescope.substLevels_subst_of ho, Telescope.substLevels_substLevels_getFin,
-        Term.branchResult_substLevels, hI.sort_substLevels,
-        Term.substLevels_subst_of (Subst.liftN_substLevels_of _ ho),
-        Term.substLevels_substLevels_getFin] at ih
-      simp only [States.substLevels_rename] at ih
+      have ih := hgt_ih c ps'' S₀ g₀ hS₀ hg₀ ls'
+      rw [hI.corecContext_substLevels, hI.corecType_substLevels] at ih
       exact ih
   case hasType_conv => exact fun ht h ht_ih h_ih => fun ls' => .conv (ht_ih ls') (h_ih ls')
   case eqTerm_refl => exact fun h h_ih => fun ls' => .refl (h_ih ls')
@@ -591,35 +574,17 @@ theorem stableUnderLevels : StableUnderLevels := by
         hSe_ih j T' ps'' S₁₀ S₂₀ hj hS₁₀ hS₂₀ ls'
       rw [Telescope.packLevel_subst, ← States.sorts_substLevels] at ih
       exact ih
-    · intro i j T' d ps'' S' hi hS' p q ς ps₁ Ξ Θ B ψ hd
+    · intro c ps'' S' hS'
       obtain ⟨S₀, hS₀, rfl⟩ := States.get_substLevels ls' hS'
-      obtain ⟨g₁, g₂, hg₁, hg₂⟩ := hgs i j T' d ps'' S₀ hi hS₀ p q ς ps₁ Ξ Θ B ψ hd
+      obtain ⟨g₁, g₂, hg₁, hg₂⟩ := hgs c ps'' S₀ hS₀
       exact ⟨_, _, DestructorBranches.get_substLevels_of ls' hg₁,
         DestructorBranches.get_substLevels_of ls' hg₂⟩
-    · intro i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g₁ g₂ hi hS' hd hg₁ hg₂
+    · intro c ps'' S' g₁ g₂ hS' hg₁ hg₂
       obtain ⟨S₀, hS₀, rfl⟩ := States.get_substLevels ls' hS'
       obtain ⟨g₁₀, hg₁₀, rfl⟩ := DestructorBranches.get_substLevels ls' hg₁
       obtain ⟨g₂₀, hg₂₀, rfl⟩ := DestructorBranches.get_substLevels ls' hg₂
-      have ho {a : Scope.Entry} (x : Var Ξ a) :
-          (hd.obsSubstOf T'.name qs ls₁ ps
-            ((as₁.boundVarying decl.varying).rename (Ren.weakenN ps''.length))
-            (Term.corecAt r T'.name qs ls₁ ps (as₁.boundVarying decl.varying)
-              (Ss₁.rename (Ren.weakenN _)) (gs₁.rename (Ren.weakenN _)) ps'') x).substLevels ls' =
-          hd.obsSubstOf T'.name qs (ls₁.map (Level.subst ls')) ps
-            (((as₁.boundVarying decl.varying).substLevels ls').rename (Ren.weakenN ps''.length))
-            (Term.corecAt r T'.name qs (ls₁.map (Level.subst ls')) ps
-              ((as₁.boundVarying decl.varying).substLevels ls')
-              ((Ss₁.substLevels ls').rename (Ren.weakenN _))
-              ((gs₁.substLevels ls').rename (Ren.weakenN _)) ps'') x := by
-        rw [hd.obsSubstOf_substLevels, Term.corecAt_substLevels, InstanceArgs.substLevels_rename,
-          States.substLevels_rename, DestructorBranches.substLevels_rename]
-      have ih := hgt_ih i j T' d ps'' S₀ p q ς ps₁ Ξ Θ B ψ g₁₀ g₂₀ hi hS₀ hd hg₁₀ hg₂₀ ls'
-      rw [Context.substLevels_append, Context.substLevels_append ls' _ S₀,
-        Telescope.substLevels_subst_of ho, Telescope.substLevels_substLevels_getFin,
-        Term.branchResult_substLevels, hI₁.sort_substLevels,
-        Term.substLevels_subst_of (Subst.liftN_substLevels_of _ ho),
-        Term.substLevels_substLevels_getFin] at ih
-      simp only [States.substLevels_rename] at ih
+      have ih := hgt_ih c ps'' S₀ g₁₀ g₂₀ hS₀ hg₁₀ hg₂₀ ls'
+      rw [hI₁.corecContext_substLevels, hI₁.corecType_substLevels] at ih
       exact ih
   case eqTerm_iota =>
     intro sig k Γ ctx decl D T con qs ls ps as r ς χ Cs us κ i j C h hc hI hadm u has ts hts
@@ -753,33 +718,15 @@ theorem stableUnderLevels : StableUnderLevels := by
       have ih := hSt_ih j T' ps'' S₀ hj hS₀ ls'
       rw [Telescope.packLevel_subst, ← States.sorts_substLevels] at ih
       exact ih
-    · intro i j T' d ps'' S' hi hS' p q ς ps₁ Ξ Θ B ψ hd
+    · intro c ps'' S' hS'
       obtain ⟨S₀, hS₀, rfl⟩ := States.get_substLevels ls' hS'
-      obtain ⟨g, hg⟩ := hgs i j T' d ps'' S₀ hi hS₀ p q ς ps₁ Ξ Θ B ψ hd
+      obtain ⟨g, hg⟩ := hgs c ps'' S₀ hS₀
       exact ⟨_, DestructorBranches.get_substLevels_of ls' hg⟩
-    · intro i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hS' hd hg
+    · intro c ps'' S' g hS' hg
       obtain ⟨S₀, hS₀, rfl⟩ := States.get_substLevels ls' hS'
       obtain ⟨g₀, hg₀, rfl⟩ := DestructorBranches.get_substLevels ls' hg
-      have ho {a : Scope.Entry} (x : Var Ξ a) :
-          (hd.obsSubstOf T'.name qs ls ps
-            ((as.boundVarying decl.varying).rename (Ren.weakenN ps''.length))
-            (Term.corecAt r T'.name qs ls ps (as.boundVarying decl.varying)
-              (Ss.rename (Ren.weakenN _)) (gs.rename (Ren.weakenN _)) ps'') x).substLevels ls' =
-          hd.obsSubstOf T'.name qs (ls.map (Level.subst ls')) ps
-            (((as.boundVarying decl.varying).substLevels ls').rename (Ren.weakenN ps''.length))
-            (Term.corecAt r T'.name qs (ls.map (Level.subst ls')) ps
-              ((as.boundVarying decl.varying).substLevels ls')
-              ((Ss.substLevels ls').rename (Ren.weakenN _))
-              ((gs.substLevels ls').rename (Ren.weakenN _)) ps'') x := by
-        rw [hd.obsSubstOf_substLevels, Term.corecAt_substLevels, InstanceArgs.substLevels_rename,
-          States.substLevels_rename, DestructorBranches.substLevels_rename]
-      have ih := hgt_ih i j T' d ps'' S₀ p q ς ps₁ Ξ Θ B ψ g₀ hi hS₀ hd hg₀ ls'
-      rw [Context.substLevels_append, Context.substLevels_append ls' _ S₀,
-        Telescope.substLevels_subst_of ho, Telescope.substLevels_substLevels_getFin,
-        Term.branchResult_substLevels, hI.sort_substLevels,
-        Term.substLevels_subst_of (Subst.liftN_substLevels_of _ ho),
-        Term.substLevels_substLevels_getFin] at ih
-      simp only [States.substLevels_rename] at ih
+      have ih := hgt_ih c ps'' S₀ g₀ hS₀ hg₀ ls'
+      rw [hI.corecContext_substLevels, hI.corecType_substLevels] at ih
       exact ih
   case eqTerm_etaObs =>
     intro sig k Γ ctx decl D T qs ls ps as t u h hI hadm hr has ht hu hobs has_ih ht_ih hu_ih

@@ -1696,7 +1696,8 @@ theorem ValidEqTerm₀.corecStates (hd : sig.Distinct) {decl : TypeDeclaration}
   have h₀' : sig.HasCodataType T'.name decl T' := ⟨hdecl, List.mem_of_getElem? hj, rfl⟩
   have hmem := TypeDeclaration.mem_codataCases_of hj hpos.mem
   obtain ⟨i, hi⟩ := List.mem_iff_getElem?.1 hmem
-  obtain ⟨g₁, g₂, hg₁, hg₂⟩ := hg.1 i j T' d ps'' S' hi hSj p q ς ps₁ Ξ Θ B ψ hpos
+  let c : decl.CodataCase hI.inst := ⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hi, hpos⟩
+  obtain ⟨g₁, g₂, hg₁, hg₂⟩ := hg.1 c ps'' S' hSj
   have hθ : Subst.LevelEquiv _ _ :=
     hpos.obsSubstOf_corec_withVarying (ls := ls₁) r hu ts₁.terms (Ss₁.subst σ₁) (gs₁.subst σ₁)
   have hbs' := EqSubst.levelEquiv (Context.LevelEquiv.append .empty
@@ -1705,7 +1706,7 @@ theorem ValidEqTerm₀.corecStates (hd : sig.Distinct) {decl : TypeDeclaration}
     ← States.subst_rename_weakenN_append σ₁ (a.varying decl.varying),
     ← DestructorBranches.subst_rename_weakenN_append σ₁ (a.varying decl.varying)] at hbs'
   have hb := ValidEqTerm₀.corecBranch hpos
-    (hg.2 i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g₁ g₂ hi hSj hpos hg₁ hg₂)
+    (hg.2 c ps'' S' g₁ g₂ hSj hg₁ hg₂)
     (EqSubst.append_varyingTelescope hI.inst L as₁ hσ ha hu) hts hbs'
   rw [InstanceArgs.boundVarying_subst_append, States.subst_rename_weakenN_append,
     DestructorBranches.subst_rename_weakenN_append] at hb

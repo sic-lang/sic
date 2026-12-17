@@ -818,7 +818,10 @@ def TypeDeclaration.codataCases (decl : TypeDeclaration) :
 block, with its decomposition among the destructors of its type.
 The case depends on the instance alone, so that it is the same case at other levels and under a
 substitution of the terms.
-RFC: `\mathsf{coind}` -/
+RFC: `\mathsf{coind}`
+RFC: `\mathsf{corec}`
+RFC: `\mathsf{corec}_\equiv`
+RFC: `\beta` -/
 structure TypeDeclaration.CodataCase (decl : TypeDeclaration) (I : Instance decl.sorts decl.grades)
     where
   /-- The position `i` of the case among the cases of the block. -/
