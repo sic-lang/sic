@@ -1028,7 +1028,7 @@ theorem Term.IsTypeOfSort.unique {sig : Signature} (hd : sig.Distinct) {v : Term
     s = s' ∧ n = n' := by
   cases h with
   | univ s hl hv => cases h' with
-    | univ _ hI' hv' => subst hv; cases hv'; exact ⟨rfl, by omega⟩
+    | univ _ hl' hv' => subst hv; cases hv'; exact ⟨rfl, by omega⟩
     | inst _ _ _ hv' | equality _ hv' => subst hv; cases hv'
   | equality _ hv => cases h' with
     | equality _ hv' => subst hv; cases hv'; exact ⟨rfl, rfl⟩
@@ -1831,12 +1831,12 @@ theorem UnivRel.unique {sig : Signature} {ι : Interpretation} {n : Nat} (hd : s
         ∀ t u, R t u ↔ R' t u
   | .univ hl _, _, h' => by
     cases h' with
-    | univ hI' _ => subst hl; subst hI'; exact fun _ _ => .rfl
+    | univ hl' _ => subst hl; subst hl'; exact fun _ _ => .rfl
     | data _ _ hv => cases hv
     | codata _ _ hv => cases hv
   | .prop hl _, _, h' => by
     cases h' with
-    | prop hI' _ => subst hl; subst hI'; exact fun _ _ => .rfl
+    | prop hl' _ => subst hl; subst hl'; exact fun _ _ => .rfl
     | data _ _ hv => cases hv
     | codata _ _ hv => cases hv
   | .data h hI hv _ _ _ hE hv₀ _ hS _ hb hm, _, h' => by
