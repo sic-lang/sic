@@ -271,8 +271,8 @@ theorem Option.rel_refl {α : Type} {r : α → α → Prop} (h : ∀ x, r x x) 
   | none => .none
   | some x => .some (h x)
 
-/-- An instance of the support of the data of a block is an instance of a type of the block at
-levels of the right number. -/
+/-- An instance of the support of the data of a block is an instance of a type of the block at an
+instance of its declaration with the qualities and the grades of the block. -/
 theorem TypeDeclaration.IndexData.inst {decl : TypeDeclaration} {qs : List Quality}
     {ls : List (Level 0)} {ps : List Grade} {E : IndexRel (Term 0 [])}
     (hE : decl.IndexData qs ls ps E) (hI : decl.AsMany qs ls ps) {D : Name} {A : Term 0 []}
