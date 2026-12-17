@@ -337,11 +337,9 @@ theorem fundamentalIn : FundamentalIn := by
         (fun _ he => (hι _ he).1) L hRs
       have usage_factors_of_typing : ∀ (i : Nat) j T' con, decl.cases[i]? = some (j, T', con) →
           Constructor.ResultTypes sigM ⟨κ.quality, r, ς⟩ con hqp.inst decl.names
-            ((ls.map (Level.subst L)).getFin ((List.length_map _).trans hl))
-            ((as.substLevels L).boundVarying decl.varying)
-            (decl.motivesLifting (ls := ls.map (Level.subst L))
-              ⟨hqp, (List.length_map _).trans hl⟩ (as.substLevels L)
-              (κ.substLevels L).level χ (Cs.substLevels L))
+            (hI.substLevels L).levelSubst ((as.substLevels L).boundVarying decl.varying)
+            (decl.motivesLifting (hI.substLevels L) (as.substLevels L) (κ.substLevels L).level χ
+              (Cs.substLevels L))
             ((Rs con).substLevels L) (πs i) :=
         fun i j T' con hi => by
           obtain ⟨πs', h₁⟩ := hRs i j T' con hi

@@ -273,11 +273,9 @@ theorem Constructor.ResultTypes.substLevels_motivesLifting {sig sig' : Signature
       (as.boundVarying decl.varying)
       (decl.motivesLifting hI as κ.level χ Cs) R πs) :
     Constructor.ResultTypes sig' v con hI.inst decl.names
-      ((ls.map (Level.subst ls')).getFin ((List.length_map _).trans hI.levels))
-      ((as.substLevels ls').boundVarying decl.varying)
-      (decl.motivesLifting (ls := ls.map (Level.subst ls'))
-        ⟨hI.toAsMany, (List.length_map _).trans hI.levels⟩
-        (as.substLevels ls') (κ.substLevels ls').level χ (Cs.substLevels ls'))
+      (hI.substLevels ls').levelSubst ((as.substLevels ls').boundVarying decl.varying)
+      (decl.motivesLifting (hI.substLevels ls') (as.substLevels ls') (κ.substLevels ls').level χ
+        (Cs.substLevels ls'))
       (R.substLevels ls') πs := by
   have h' := Terms.ResultTypes.ofTypeDeclarations hs (h.substLevels ls')
   rw [TypeDeclaration.motivesLifting_substLevels, ← Level.getFin_map_subst ls' ls hI.levels] at h'
@@ -300,11 +298,9 @@ theorem Constructor.ResultTypes.forall_substLevels_ofTypeDeclarations {sig sig' 
         (decl.motivesLifting hI as κ.level χ Cs) (Rs con) πs) :
     ∀ (i : Nat) j T' con, decl.cases[i]? = some (j, T', con) →
       ∃ πs, Constructor.ResultTypes sig' v con hI.inst decl.names
-        ((ls.map (Level.subst ls')).getFin ((List.length_map _).trans hI.levels))
-        ((as.substLevels ls').boundVarying decl.varying)
-        (decl.motivesLifting (ls := ls.map (Level.subst ls'))
-          ⟨hI.toAsMany, (List.length_map _).trans hI.levels⟩
-          (as.substLevels ls') (κ.substLevels ls').level χ (Cs.substLevels ls'))
+        (hI.substLevels ls').levelSubst ((as.substLevels ls').boundVarying decl.varying)
+        (decl.motivesLifting (hI.substLevels ls') (as.substLevels ls') (κ.substLevels ls').level χ
+          (Cs.substLevels ls'))
         ((Rs con).substLevels ls') πs :=
   fun i j T' con hi => (h i j T' con hi).imp fun _ h => h.substLevels_motivesLifting hs ls'
 
