@@ -175,19 +175,18 @@ theorem TypeDeclaration.liftedInstance_wfType {decl : TypeDeclaration} {F : Name
     WfType sig ((decl.params ι).substLevels (Level.lifted n))
       (decl.liftedInstance F n ι (.identity decl.scope)) := by
   have hP := stableUnderLevels.wfCtx (Level.lifted n) (hsig.wfCtx_params hT.1 hadm)
-  have hqp : Instance.AsMany decl.sorts decl.grades (List.ofFn ι.sorts) (List.ofFn ι.grades) :=
-    ⟨List.length_ofFn, List.length_ofFn⟩
-  have hl : (List.ofFn (Level.lifted (k := decl.levels) n)).length = decl.levels :=
-    List.length_ofFn
+  have hI : decl.AsMany (List.ofFn ι.sorts) (List.ofFn (Level.lifted (k := decl.levels) n))
+      (List.ofFn ι.grades) :=
+    ⟨⟨List.length_ofFn, List.length_ofFn⟩, List.length_ofFn⟩
   have has : HasInstanceArgs sig ((decl.params ι).substLevels (Level.lifted n))
-      (.identity decl.scope)
-      ((decl.params hqp.inst).substLevels ((List.ofFn (Level.lifted n)).getFin hl)) := by
-    rw [List.getFin_ofFn, Instance.AsMany.inst_ofFn]
+      (.identity decl.scope) hI.params := by
+    simp only [TypeDeclaration.AsMany.params, TypeDeclaration.AsMany.inst,
+      TypeDeclaration.AsMany.levelSubst, List.getFin_ofFn, Instance.AsMany.inst_ofFn]
     exact HasInstanceArgs.identity hP
-  have hadm' : decl.constraint hqp.inst := by
-    rw [Instance.AsMany.inst_ofFn]
+  have hadm' : decl.constraint hI.inst := by
+    rw [TypeDeclaration.AsMany.inst, Instance.AsMany.inst_ofFn]
     exact hadm
-  exact .ofSort (.inst ⟨hT.1, .inr ⟨T, hT.2.1, hT.2.2⟩⟩ ⟨hqp, hl⟩ hadm' has)
+  exact .ofSort (.inst ⟨hT.1, .inr ⟨T, hT.2.1, hT.2.2⟩⟩ hI hadm' has)
 
 theorem TypeDeclaration.lifting_typed {decl : TypeDeclaration} {F : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} (hsig : WfSig sig)
