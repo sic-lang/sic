@@ -788,6 +788,21 @@ def TypeDeclaration.cases (decl : TypeDeclaration) :
       Constructor decl.sorts decl.grades decl.levels decl.scope) :=
   TypeDeclaration.casesFrom DataType.constructors 0 decl.dataTypes
 
+/-- `∀ j, i. c_ji`: the case `i` of the block, the constructor `con` of the type `T'` at the
+position `j` of the block.
+RFC: `\mathsf{rec}` -/
+structure TypeDeclaration.DataCase (decl : TypeDeclaration) where
+  /-- The position `i` of the case among the cases of the block. -/
+  i : Nat
+  /-- The position `j` of the type of the case in the block. -/
+  j : Nat
+  /-- The type `T_j` of the case. -/
+  T' : DataType decl.sorts decl.grades decl.levels decl.scope
+  /-- The constructor `c_ji` of the case. -/
+  con : Constructor decl.sorts decl.grades decl.levels decl.scope
+  /-- The case is the constructor `con` of the type at the position `j`. -/
+  hi : decl.cases[i]? = some (j, T', con)
+
 /-- The cases of a corecursor on a block: the names of the destructors of its types, each with the
 position of its type and its type, in the order of the declaration, which is that of the branches.
 -/
