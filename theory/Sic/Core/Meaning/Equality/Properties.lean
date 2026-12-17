@@ -1105,11 +1105,12 @@ theorem PropRel.level {sig : Signature} {ι : Interpretation} {n m : Nat} {below
     (h : PropRel sig ι n below₁ v b) (h' : PropRel sig ι m below₂ v b') : n = m :=
   (h.isTypeOfSort.unique hd h'.isTypeOfSort).2
 
-/-! ### Telescopes Without Position
+/-! ### Relations Without Position
 
-The relation of a telescope none of whose entries has a position is a partial equivalence relation
-when the relations of the telescopes of the same entries that it relates to itself invert it and
-compose with it, which the proofs on the derivations of destructors give by recursion. -/
+The relation of a telescope none of whose entries has a position, or of a type at no position, is a
+partial equivalence relation when the relations of the same telescope or type that it relates to
+itself invert it and compose with it, which the proofs on the derivations of destructors give by
+recursion. -/
 
 /-- The relation of a telescope without position is a partial equivalence relation when its
 symmetry and its transitivity with the relations of the same telescope hold. -/
@@ -1131,6 +1132,26 @@ theorem TelRel.isPer_of_chains {sig : Signature} {ι : Interpretation} {n : Nat}
     IsPer S :=
   ⟨fun h => symm _ _ _ hΘ (fun _ => .plain) _ _ h,
     fun h h' => trans _ _ _ hΘ _ _ _ hΘ (fun _ => .plain) _ _ _ h h'⟩
+
+/-- The relation of a type at no position is a partial equivalence relation when its symmetry and
+its transitivity with the relations of the same type hold. -/
+theorem NestRel.isPer_of_chains {sig : Signature} {ι : Interpretation} {n : Nat}
+    {below : LevelRel.Below n} {s : Quality} {A : Term 0 []} {F : TermRel}
+    (hF : NestRel sig ι n below s .plain A F)
+    (symm : ∀ (s₂ : Quality) (τ₂ : Nest NestLeaf) (F₂ : TermRel),
+      NestRel sig ι n below s₂ τ₂ A F₂ →
+      Nest.Rel (fun x y => ∀ A t u, x A t u → y A u t) (.plain : Nest NestLeaf) τ₂ →
+      ∀ t u, F t u → F₂ u t)
+    (trans : ∀ (s₂ : Quality) (τ₂ : Nest NestLeaf) (F₂ : TermRel),
+      NestRel sig ι n below s₂ τ₂ A F₂ →
+      ∀ (s₃ : Quality) (τ₃ : Nest NestLeaf) (F₃ : TermRel),
+      NestRel sig ι n below s₃ τ₃ A F₃ →
+      Nest.Rel₃
+        (fun x y z => (∀ A t u w, x A t u → y A u w → z A t w) ∧ ∀ A t u, x A t u → z A t u)
+        (.plain : Nest NestLeaf) τ₂ τ₃ →
+      ∀ t u w, F t u → F₂ u w → F₃ t w) :
+    IsPer F :=
+  ⟨fun h => symm _ _ _ hF .plain _ _ h, fun h h' => trans _ _ _ hF _ _ _ hF .plain _ _ _ h h'⟩
 
 /-! ### Inversion of a Derivation
 
@@ -2229,9 +2250,8 @@ theorem NestDesRel.mono {sig : Signature} {ι : Interpretation} {n : Nat} (hd : 
   | .cons (ps := ps) (B := B) (SΘ := SΘ) hν hΘ F hF _ hBresp _ hG _ _, _, _, _, h', hR => by
     have hSΘp := TelRel.isPer_of_chains hΘ (TelRel.symm_of hd ih hΘ) (TelRel.trans_of hd ih hΘ)
     have hFp : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms → IsPer (F ts.terms) := fun ts hts =>
-      ⟨fun h => NestRel.symm_of hd ih (hF ts hts) _ _ _ (hF ts hts) .plain _ _ h,
-        fun h h' => NestRel.trans_of hd ih (hF ts hts) _ _ _ (hF ts hts) _ _ _ (hF ts hts) .plain
-          _ _ _ h h'⟩
+      NestRel.isPer_of_chains (hF ts hts) (NestRel.symm_of hd ih (hF ts hts))
+        (NestRel.trans_of hd ih (hF ts hts))
     have hEp := AbstractionRel.isPer hSΘp hFp hBresp
     have hB := Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hR) B
     refine NestDesRel.cons_inv h' (hB.eq_plain.1.2 hν) fun _ hΘ' F' hF' _ _ _ hG' hresp' _ => ?_
@@ -2271,9 +2291,8 @@ theorem NestDesRel.symm_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd
   | .cons (ps := ps) (B := B) (SΘ := SΘ) hν hΘ F hF _ hBresp _ hG _ _, _, _, _, h', hR => by
     have hSΘp := TelRel.isPer_of_chains hΘ (TelRel.symm_of hd ih hΘ) (TelRel.trans_of hd ih hΘ)
     have hFp : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms → IsPer (F ts.terms) := fun ts hts =>
-      ⟨fun h => NestRel.symm_of hd ih (hF ts hts) _ _ _ (hF ts hts) .plain _ _ h,
-        fun h h' => NestRel.trans_of hd ih (hF ts hts) _ _ _ (hF ts hts) _ _ _ (hF ts hts) .plain
-          _ _ _ h h'⟩
+      NestRel.isPer_of_chains (hF ts hts) (NestRel.symm_of hd ih (hF ts hts))
+        (NestRel.trans_of hd ih (hF ts hts))
     have hEp := AbstractionRel.isPer hSΘp hFp hBresp
     have hB := Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hR) B
     refine NestDesRel.cons_inv h' (hB.eq_plain.1.2 hν) fun _ hΘ' F' hF' _ _ _ hG' hresp' _ => ?_
@@ -2317,9 +2336,8 @@ theorem NestDesRel.congr {sig : Signature} {ι : Interpretation} {n : Nat} (hd :
   | .cons (ps := ps) (B := B) (SΘ := SΘ) hν hΘ F hF _ hBresp _ hG _ _, _, _, _, h', hR => by
     have hSΘp := TelRel.isPer_of_chains hΘ (TelRel.symm_of hd ih hΘ) (TelRel.trans_of hd ih hΘ)
     have hFp : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms → IsPer (F ts.terms) := fun ts hts =>
-      ⟨fun h => NestRel.symm_of hd ih (hF ts hts) _ _ _ (hF ts hts) .plain _ _ h,
-        fun h h' => NestRel.trans_of hd ih (hF ts hts) _ _ _ (hF ts hts) _ _ _ (hF ts hts) .plain
-          _ _ _ h h'⟩
+      NestRel.isPer_of_chains (hF ts hts) (NestRel.symm_of hd ih (hF ts hts))
+        (NestRel.trans_of hd ih (hF ts hts))
     have hEp := AbstractionRel.isPer hSΘp hFp hBresp
     have hB := Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hR) B
     refine NestDesRel.cons_inv h' (hB.eq_plain.1.2 hν) fun _ hΘ' F' hF' _ _ _ hG' hresp' _ => ?_
@@ -2362,9 +2380,8 @@ theorem NestDesRel.trans_of {sig : Signature} {ι : Interpretation} {n : Nat} (h
       hR => by
     have hSΘp := TelRel.isPer_of_chains hΘ (TelRel.symm_of hd ih hΘ) (TelRel.trans_of hd ih hΘ)
     have hFp : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms → IsPer (F ts.terms) := fun ts hts =>
-      ⟨fun h => NestRel.symm_of hd ih (hF ts hts) _ _ _ (hF ts hts) .plain _ _ h,
-        fun h h' => NestRel.trans_of hd ih (hF ts hts) _ _ _ (hF ts hts) _ _ _ (hF ts hts) .plain
-          _ _ _ h h'⟩
+      NestRel.isPer_of_chains (hF ts hts) (NestRel.symm_of hd ih (hF ts hts))
+        (NestRel.trans_of hd ih (hF ts hts))
     have hEp := AbstractionRel.isPer hSΘp hFp hBresp
     have hB := Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hR) B
     refine NestDesRel.cons_inv h' (hB.eq_plain.1.2 hν) fun _ hΘ' F' hF' _ _ _ hG' hresp' _ => ?_
