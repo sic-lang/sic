@@ -690,20 +690,20 @@ theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name
     subst hA
     cases hν with
     | @inst νs' _ _ hνs =>
-      obtain ⟨ls₂, as₂, hl₂, rfl, hls, a₁, a₂, -, ha, hNTP⟩ := NestPos.data_inv hd h hI hP
+      obtain ⟨ls₂, as₂, -, rfl, hls, a₁, a₂, -, ha, hNTP⟩ := NestPos.data_inv hd h hI hP
       obtain ⟨ls₁, as₁, rfl, hls₁, has₁⟩ := hA₁.symm.inst_inv_right
       obtain ⟨ls₂', as₂', rfl, hls₂, has₂⟩ := hA₂.symm.inst_inv_right
       have hI' := hI.levelEquiv hls₁.symm
-      have hl₂' : ls₂'.length = decl.levels := hls₂.length_eq.trans hl₂
+      have hI₂ := hI.levelEquiv (hls.trans hls₂.symm)
       obtain ⟨Cs₁, us₁, rfl, hia₁, hpos₁, hus₁, hut₁⟩ :=
-        h₁.inst_data hd.interpret h.interpret hI.toAsMany hI'.levels
+        h₁.inst_data hd.interpret h.interpret hI'
       obtain ⟨Cs₂, us₂, rfl, hia₂, hpos₂, hus₂, hut₂⟩ :=
-        h₂.inst_data hd.interpret h.interpret hI.toAsMany hl₂'
+        h₂.inst_data hd.interpret h.interpret hI₂
       simp only [Term.positionsIn] at ht
       obtain ⟨ns, Es, Ss, hEs, hEs₀, hSs, hbs, -, v₁, v₂, hv₁, hv₂, hrel⟩ :=
         ValidEqTerm₀.data_blockRel h hI.toAsMany hκ ht
       have hκ₁ : (hI'.sort).quality = .type := hκ
-      have hκ₂ : ((decl.sort hI.inst).substLevels (ls₂'.getFin hl₂')).quality = .type := hκ
+      have hκ₂ : hI₂.sort.quality = .type := hκ
       have hu₁ : ∀ (e : Scope.Entry) (x : Var decl.scope e), Nesting.ofArgs νs' x ≠ .plain →
           x.level < decl.uniformScope.length := fun e x hx => (hpos₁ e x hx).1
       have hu₂ : ∀ (e : Scope.Entry) (x : Var decl.scope e), Nesting.ofArgs νs' x ≠ .plain →
@@ -722,14 +722,14 @@ theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name
         rw [hgL]
         exact Level.equivalence.trans (Level.ofNat_closedValue _)
           (hls₁.symm.getFin hI.levels hI'.levels i)
-      have hL₂ : ∀ i, L i ≈ ls₂'.getFin hl₂' i := fun i => by
+      have hL₂ : ∀ i, L i ≈ hI₂.levelSubst i := fun i => by
         rw [hgL]
         exact Level.equivalence.trans (Level.ofNat_closedValue _)
-          ((hls.trans hls₂.symm).getFin hI.levels hl₂' i)
+          ((hls.trans hls₂.symm).getFin hI.levels hI₂.levels i)
       let P₁ := InstanceArgs.positionsIn names κ r Ss₁ νs' as₁
       let P₂ := InstanceArgs.positionsIn names κ r Ss₂ νs' as₂'
       let κ₁ := hI'.sort
-      let κ₂ := (decl.sort hI.inst).substLevels (ls₂'.getFin hl₂')
+      let κ₂ := hI₂.sort
       let cC : Name → Args 0 [] decl.varyingParams → Term 0 [] := fun D' bs =>
         .inst D' qs₀ lsL ps₀ ((as₀.uniform decl.varying).withVarying bs)
       let cB : Name → Args 0 [] decl.varyingParams → Term 0 [] := fun D' bs =>
@@ -793,7 +793,7 @@ theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name
         hus₁ hut₁ hi
         ((P₁.uniform decl.varying).withVarying w.1) ts₁ (r' := Grade.one) (ς := Grade.one)
         (χ := Grade.one) hκ₁ (D' := T'.name)
-      obtain ⟨rs₂, ws₂, hR₂, hred₂, hW₂⟩ := Term.Resumed.data_red h.interpret ⟨hI.toAsMany, hl₂'⟩
+      obtain ⟨rs₂, ws₂, hR₂, hred₂, hW₂⟩ := Term.Resumed.data_red h.interpret hI₂
         hus₂ hut₂ hi
         ((P₂.uniform decl.varying).withVarying w.2) ts₂ (r' := Grade.one) (ς := Grade.one)
         (χ := Grade.one) hκ₂ (D' := T'.name)
@@ -817,7 +817,7 @@ theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name
           (Telescope.substLevels_levelEquiv hL₁ _)
       have hΘ₂ : Telescope.LevelEquiv (((con.fields hI.inst).substLevels L).subst
           ((as₂.uniform decl.varying).withVarying bs₂).toSubst)
-          (con.fieldsAt hI.inst (ls₂'.getFin hl₂') ((as₂'.uniform decl.varying).withVarying
+          (con.fieldsAt hI.inst hI₂.levelSubst ((as₂'.uniform decl.varying).withVarying
             (((P₂.uniform decl.varying).withVarying w.2).varying decl.varying))) := by
         rw [InstanceArgs.varying_withVarying]
         exact Telescope.LevelEquiv.subst (InstanceArgs.LevelEquiv.toSubst
@@ -836,7 +836,7 @@ theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name
       have hΘr₂ : Telescope.LevelEquiv (((con.fields hI.inst).substLevels L).subst
           (InstanceArgs.positionsIn names κ r Ss₂ νs'
             ((as₂.uniform decl.varying).withVarying bs₂)).toSubst)
-          (con.fieldsAt hI.inst (ls₂'.getFin hl₂')
+          (con.fieldsAt hI.inst hI₂.levelSubst
             ((P₂.uniform decl.varying).withVarying w.2)) := by
         rw [InstanceArgs.positionsIn_withVarying names κ r Ss₂ decl.varying νs' hu₂]
         exact Telescope.LevelEquiv.subst (InstanceArgs.LevelEquiv.toSubst
@@ -895,15 +895,15 @@ theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name
     subst hA
     cases hν with
     | @inst νs' _ _ hνs =>
-      obtain ⟨ls₂, as₂, hl₂, rfl, hls, a₁, a₂, -, ha, hNTP⟩ := NestPos.data_inv hd h hI hP
+      obtain ⟨ls₂, as₂, -, rfl, hls, a₁, a₂, -, ha, hNTP⟩ := NestPos.data_inv hd h hI hP
       obtain ⟨ls₁, as₁, rfl, hls₁, has₁⟩ := hA₁.symm.inst_inv_right
       obtain ⟨ls₂', as₂', rfl, hls₂, has₂⟩ := hA₂.symm.inst_inv_right
       have hI' := hI.levelEquiv hls₁.symm
-      have hl₂' : ls₂'.length = decl.levels := hls₂.length_eq.trans hl₂
+      have hI₂ := hI.levelEquiv (hls.trans hls₂.symm)
       obtain ⟨Cs₁, us₁, rfl, hia₁, hpos₁, hus₁, hut₁⟩ :=
-        h₁.inst_data hd.interpret h.interpret hI.toAsMany hI'.levels
+        h₁.inst_data hd.interpret h.interpret hI'
       obtain ⟨Cs₂, us₂, rfl, hia₂, hpos₂, hus₂, hut₂⟩ :=
-        h₂.inst_data hd.interpret h.interpret hI.toAsMany hl₂'
+        h₂.inst_data hd.interpret h.interpret hI₂
       simp only [Term.positionsIn] at ht
       obtain ⟨ns, Es, Ss, hEs, hEs₀, hSs, hbs, -, htrue⟩ := ValidEqTerm₀.dataProp_truth h
         hI.toAsMany hκ ht
@@ -925,10 +925,10 @@ theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name
         rw [hgL]
         exact Level.equivalence.trans (Level.ofNat_closedValue _)
           (hls₁.symm.getFin hI.levels hI'.levels i)
-      have hL₂ : ∀ i, L i ≈ ls₂'.getFin hl₂' i := fun i => by
+      have hL₂ : ∀ i, L i ≈ hI₂.levelSubst i := fun i => by
         rw [hgL]
         exact Level.equivalence.trans (Level.ofNat_closedValue _)
-          ((hls.trans hls₂.symm).getFin hI.levels hl₂' i)
+          ((hls.trans hls₂.symm).getFin hI.levels hI₂.levels i)
       let P₁ := InstanceArgs.positionsIn names κ r Ss₁ νs' as₁
       let P₂ := InstanceArgs.positionsIn names κ r Ss₂ νs' as₂'
       let cC : Name → Args 0 [] decl.varyingParams → Term 0 [] := fun D' bs =>
@@ -983,7 +983,7 @@ theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name
         ((P₁.uniform decl.varying).withVarying w.1) ts (r' := Grade.one) (ς := Grade.one)
         (χ := Grade.one) (κ' := κT) rfl (D' := T'.name) (qs'' := qs₀) (ls'' := ls₀) (ps'' := ps₀)
         (as'' := as₀) (Cs := Cs₁)
-      obtain ⟨rs₂, ws₂, hR₂, -, hW₂⟩ := Term.Resumed.data_red h.interpret ⟨hI.toAsMany, hl₂'⟩ hus₂
+      obtain ⟨rs₂, ws₂, hR₂, -, hW₂⟩ := Term.Resumed.data_red h.interpret hI₂ hus₂
         hut₂ hi
         ((P₂.uniform decl.varying).withVarying w.2) ts (r' := Grade.one) (ς := Grade.one)
         (χ := Grade.one) (κ' := κT) rfl (D' := T'.name) (qs'' := qs₀) (ls'' := ls₀) (ps'' := ps₀)
@@ -1007,7 +1007,7 @@ theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name
           (Telescope.substLevels_levelEquiv hL₁ _)
       have hΘ₂ : Telescope.LevelEquiv (((con.fields hI.inst).substLevels L).subst
           ((as₂.uniform decl.varying).withVarying bs₂).toSubst)
-          (con.fieldsAt hI.inst (ls₂'.getFin hl₂') ((as₂'.uniform decl.varying).withVarying
+          (con.fieldsAt hI.inst hI₂.levelSubst ((as₂'.uniform decl.varying).withVarying
             (((P₂.uniform decl.varying).withVarying w.2).varying decl.varying))) := by
         rw [InstanceArgs.varying_withVarying]
         exact Telescope.LevelEquiv.subst (InstanceArgs.LevelEquiv.toSubst
@@ -1026,7 +1026,7 @@ theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name
       have hΘr₂ : Telescope.LevelEquiv (((con.fields hI.inst).substLevels L).subst
           (InstanceArgs.positionsIn names κ r Ss₂ νs'
             ((as₂.uniform decl.varying).withVarying bs₂)).toSubst)
-          (con.fieldsAt hI.inst (ls₂'.getFin hl₂')
+          (con.fieldsAt hI.inst hI₂.levelSubst
             ((P₂.uniform decl.varying).withVarying w.2)) := by
         rw [InstanceArgs.positionsIn_withVarying names κ r Ss₂ decl.varying νs' hu₂]
         exact Telescope.LevelEquiv.subst (InstanceArgs.LevelEquiv.toSubst

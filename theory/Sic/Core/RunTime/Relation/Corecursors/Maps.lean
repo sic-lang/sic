@@ -499,7 +499,7 @@ theorem ResumedNest.Agrees.evalResume (hd : sig.Distinct) {Pos : IndexRel (Term 
     obtain ⟨ls₀, as₀, rfl, hls₀, has₀⟩ := hAA.inst_inv_right
     have hl₀ : ls₀.length = decl.levels := hls₀.length_eq.trans hl
     obtain ⟨ls₂, as₂, -, rfl, -, a₁, a₂, -, ha, hNTP⟩ := NestPos.data_inv hd h ⟨hqp, hl₀⟩ hP
-    obtain ⟨Cs, us, rfl, hia₁, hpos₁, hus, hut⟩ := hr.inst_data hd.interpret h.interpret hqp hl
+    obtain ⟨Cs, us, rfl, hia₁, hpos₁, hus, hut⟩ := hr.inst_data hd.interpret h.interpret ⟨hqp, hl⟩
     simp only [Term.positionsIn] at ht hrun hty
     -- The source is an instance of a sort of types.
     obtain ⟨k, hk⟩ := hty ⟨_, rfl⟩ _ (Whnf.inst ..).computes
@@ -1025,7 +1025,7 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
     cases eq_of_heq has
     have hl' := hI'.levels
     obtain ⟨ls₂, as₂, -, rfl, -, a₁, a₂, -, ha, hNTP⟩ := NestPos.data_inv hd h hI hP
-    obtain ⟨Cs, us, rfl, hia₁, hpos₁, hus, hut⟩ := hr.inst_data hd.interpret h.interpret hqp hl'
+    obtain ⟨Cs, us, rfl, hia₁, hpos₁, hus, hut⟩ := hr.inst_data hd.interpret h.interpret ⟨hqp, hl'⟩
     simp only [Term.positionsIn] at ht hrun
     have hκ' : (decl.sort hqp.inst).quality = .type := hκ
     have hκ₁ : ((decl.sort hqp.inst).substLevels (ls₁.getFin hl')).quality = .type := hκ
