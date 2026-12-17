@@ -36,7 +36,7 @@ structure ValidRecursorPremises (sig : Signature) (ι : Interpretation) {Γ : Sc
   motives_valid : ∀ j T' C', decl.dataTypes[j]? = some T' →
     Cs.get j = some ⟨decl.varyingParams.length, C'⟩ →
     ValidTermΓ sig ι ((ctx.append (hI.varyingTelescope as)).var
-      (.inst T'.name qs ls ps (as.boundVarying decl.varying))) C' (.sort κ)
+      (hI.typeAt T'.name as)) C' (.sort κ)
   /-- `hus`: a branch for each case of the block, over the parameters that vary, the fields and the
   recursive results of its constructor. -/
   branches : ∀ i j T' con, decl.cases[i]? = some (j, T', con) →

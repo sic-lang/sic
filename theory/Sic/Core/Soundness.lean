@@ -241,7 +241,7 @@ theorem ValidRecursorPremises.atLevels {sig : Signature} {ι : Interpretation} {
     (hCt : ∀ j T' C', decl.dataTypes[j]? = some T' →
       Cs.get j = some ⟨decl.varyingParams.length, C'⟩ →
       ValidTermΓ sig ι (((ctx.append (hI.varyingTelescope as)).var
-        (.inst T'.name qs ls ps (as.boundVarying decl.varying))).atLevels η) (C'.atLevels η)
+        (hI.typeAt T'.name as)).atLevels η) (C'.atLevels η)
         ((Term.sort κ).atLevels η))
     (hus : ∀ i j T' con, decl.cases[i]? = some (j, T', con) →
       ∃ u, us.get i = some ⟨decl.varyingParams.length, (con.params hI.inst).length,
@@ -552,8 +552,8 @@ theorem soundnessIn : SoundnessIn := by
           rfl
       have ectx : ∀ (T' : CodataType decl.sorts decl.grades decl.levels decl.scope),
           (((ctx.append (hI.varyingTelescope as)).var
-            (.inst T'.name qs ls ps (as.boundVarying decl.varying))).var
-            ((Term.inst T'.name qs ls ps (as.boundVarying decl.varying)).rename
+            (hI.typeAt T'.name as)).var
+            ((hI.typeAt T'.name as).rename
               Ren.weaken)).substLevels L =
           (((ctx.append (hI.varyingTelescope as)).substLevels L).var
             (.inst T'.name qs (ls.map (Level.subst L)) ps
@@ -565,8 +565,8 @@ theorem soundnessIn : SoundnessIn := by
       have ectx3 : ∀ (T' : CodataType decl.sorts decl.grades decl.levels decl.scope)
           (A₀ : Term k ((Γ.extend decl.varyingParams.length).extend 2)),
           ((((ctx.append (hI.varyingTelescope as)).var
-            (.inst T'.name qs ls ps (as.boundVarying decl.varying))).var
-            ((Term.inst T'.name qs ls ps (as.boundVarying decl.varying)).rename
+            (hI.typeAt T'.name as)).var
+            ((hI.typeAt T'.name as).rename
               Ren.weaken)).var A₀).substLevels L =
           ((((ctx.append (hI.varyingTelescope as)).substLevels L).var
             (.inst T'.name qs (ls.map (Level.subst L)) ps

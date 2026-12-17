@@ -1222,7 +1222,7 @@ theorem ValidEqTermΓ.recursor {sigT : Signature} {Γ : Scope} {ctx : Context 0 
       (InstanceArgs.LevelEquiv.refl _)
     have hi := InstanceArgs.boundVarying_subst_append_of σ₁ as₁ (a := as₁.subst σ₁) rfl
     have htt : ValidEqTerm₀ sig ι (t₁.subst σ₁) (t₁.subst σ₂)
-        ((Term.inst T.name qs ls₁ ps (as₁.boundVarying decl.varying)).subst
+        ((hI₁.typeAt T.name as₁).subst
           (Subst.append σ₁ ((as₁.subst σ₁).varying decl.varying).toSubst)) := by
       rw [Term.subst, hi]
       exact ht₁.2 σ₁ σ₂ hσ
@@ -1319,7 +1319,7 @@ theorem ValidEqTermΓ.iota {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     have hi' := InstanceArgs.boundVarying_subst_append_of σ₁ as (a := as.subst σ₁) rfl
     have hct' : ValidEqTerm₀ sig ι ((Term.ctor T.name qs ls ps as con.name ts.terms).subst σ₁)
         ((Term.ctor T.name qs ls ps as con.name ts.terms).subst σ₁)
-        ((Term.inst T.name qs ls ps (as.boundVarying decl.varying)).subst
+        ((hI.typeAt T.name as).subst
           (Subst.append σ₁ ((as.subst σ₁).varying decl.varying).toSubst)) := by
       rw [Term.subst, hi']
       exact hct.2 σ₁ σ₁ hσ₁
@@ -1345,9 +1345,9 @@ theorem ValidEqTermΓ.etaCtor {sigT : Signature} {Γ : Scope} {ctx : Context 0 �
       hI.params)
     (ht : ValidTermΓ sig ι ctx t (.inst D qs ls ps as))
     (he : ValidTermΓ sig ι ((ctx.append (hI.varyingTelescope as)).var
-      (.inst D qs ls ps (as.boundVarying decl.varying))) e C)
+      (hI.typeAt D as)) e C)
     (hCv : ValidTermΓ sig ι ((ctx.append (hI.varyingTelescope as)).var
-      (.inst D qs ls ps (as.boundVarying decl.varying))) C (.sort κ))
+      (hI.typeAt D as)) C (.sort κ))
     (hi : decl.cases[i]? = some (j, T, con))
     (hu : us.get i = some ⟨decl.varyingParams.length, (con.params hI.inst).length, 0,
       e.atCtor T.name qs ls ps (as.boundVarying decl.varying) con.name (con.params hI.inst)⟩)
@@ -1369,7 +1369,7 @@ theorem ValidEqTermΓ.etaCtor {sigT : Signature} {Γ : Scope} {ctx : Context 0 �
     EqSubst.append_varyingTelescope hI.inst hI.levelSubst as hσ (has.2 _ _ hσ)
       (InstanceArgs.LevelEquiv.refl _)
   have hinst : ∀ σ : Subst 0 [] Γ,
-      (Term.inst T.name qs ls ps (as.boundVarying decl.varying)).subst
+      (hI.typeAt T.name as).subst
         (Subst.append σ ((as.subst σ).varying decl.varying).toSubst) =
       .inst T.name qs ls ps (as.subst σ) := fun σ => by
     rw [Term.subst, InstanceArgs.boundVarying_subst_append_of σ as (a := as.subst σ) rfl]
@@ -1439,7 +1439,7 @@ theorem ValidEqTermΓ.etaCtor {sigT : Signature} {Γ : Scope} {ctx : Context 0 �
         hbr.symm)).symm
   · have ht₁ := ht.2 σ₁ σ₁ hσ₁
     have ht₁' : ValidEqTerm₀ sig ι (t.subst σ₁) (t.subst σ₁)
-        ((Term.inst T.name qs ls ps (as.boundVarying decl.varying)).subst
+        ((hI.typeAt T.name as).subst
           (Subst.append σ₁ ((as.subst σ₁).varying decl.varying).toSubst)) := by
       rw [hinst]
       exact ht₁
