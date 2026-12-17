@@ -303,7 +303,7 @@ theorem RunsAs.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     obtain rfl : i = i' := List.getElem?_inj_of_nodup_map (hd.cases_nodup hdecl) hij hi' rfl
     rw [hidx j T' hj] at hC'
     have hfac := Constructor.ResultTypes.factors_recursiveResults hd hord
-      (hrp.results i j T' con hi')
+      (hrp.results ⟨i, j, T', con, hi'⟩)
     obtain ⟨u₁, hu₁⟩ := hprem.branches ⟨i, j, T', con, hi'⟩
     have hlg := Branches.length_grades hu₁
     have hused : ∀ l (p : Parameter) (j' : Nat) (w' : RecursiveResult),
@@ -320,7 +320,7 @@ theorem RunsAs.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         exact (List.getElem?_eq_some_iff.1 hj').1
       obtain ⟨e₀, he₀⟩ : ∃ e₀, (us.grades i)[j']? = some e₀ := ⟨_, List.getElem?_eq_getElem hlt⟩
       obtain ⟨hre, hrz⟩ := Telescope.resultGrades_of_index hj' he₀ hπT
-      have hgl := hrp.grades i j T' con l p hi' hl'
+      have hgl := hrp.grades ⟨i, j, T', con, hi'⟩ l p hl'
       rw [hrz] at hgl
       rw [hre] at he
       exact Grade.used_of_result r p.usage (gs i l) e₀ πT hr hgl he (hfπ ▸ hfw)
@@ -350,7 +350,7 @@ theorem RunsAs.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         refine ⟨(RunsAsArgs.of_runFieldsRelAt hd hdecl hv hT' hcon hI hadm ha hs hts (gs i)
           (fun l p hl' hgl => (by decide : ∀ r p g x : Grade, r ∉ Mode.oneOne.erased →
             r * p ≤ g + x * r → g ∉ Mode.oneOne.erased → p ∉ Mode.oneOne.erased) r p.usage
-            (gs i l) _ hr (hrp.grades i j T' con l p hi' hl') hgl) hSL).mono hd hH', ?_⟩
+            (gs i l) _ hr (hrp.grades ⟨i, j, T', con, hi'⟩ l p hl') hgl) hSL).mono hd hH', ?_⟩
         have hP := hv.positions hI hadm hI rfl hT' hcon ha ts ts hts
         refine RunTelRel.recAt (hS X hX T' hT' con hcon ls hI _ he₁) _
           (Telescope.length_nest _ _) _ ts (fun l D hD => ?_)
@@ -761,7 +761,7 @@ theorem RunsAs.recursor_skeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         obtain rfl := Args.terms_inj hfs
         refine ⟨RunsAsArgs.of_erased ts' bs' _ (fun l p hl' => (by decide : ∀ r p g x : Grade,
           r ∈ Mode.oneOne.erased → r * p ≤ g + x * r → g ∈ Mode.oneOne.erased) r p.usage
-          (gs i l) _ hr (hrp.grades i j T' con l p hi hl')) hbl, ?_⟩
+          (gs i l) _ hr (hrp.grades ⟨i, j, T', con, hi⟩ l p hl')) hbl, ?_⟩
         have hP := hv.positions hI hadm hI rfl hT' hcon ha ts' ts' hts
         have hN := TelRel.nestedRel hd (hS X hX T' hT' con hcon ls hI _ he₁)
           ((con.fields hI.inst).nest decl.names) (fun _ => rfl) _ _ hSXa
