@@ -573,15 +573,15 @@ theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       (if gs₀[j'] ∈ Mode.oneOne.erased then RecursiveResult.erased
         else (ws[(j' : Nat)]?).getD .erased) = .field l →
         ∃ π₀ ϱ₀, πv[l]? = some π₀ ∧ ϱv[l]? = some ϱ₀ ∧ ϱ ≤ ϱ₀ * (r.run * π₀) := by
-    intro j' l hI.levels
-    have hl₀ := hI.levels
-    split at hI.levels
-    · cases hI.levels
+    intro j' l hl
+    have hl₀ := hl
+    split at hl
+    · cases hl
     · rename_i hg'
       obtain ⟨w', hw', rfl⟩ : ∃ w', ws[(j' : Nat)]? = some w' ∧ w' = .field l := by
         cases hw : ws[(j' : Nat)]? with
-        | none => rw [hw] at hI.levels; cases hI.levels
-        | some w' => rw [hw] at hI.levels; exact ⟨w', rfl, hI.levels⟩
+        | none => rw [hw] at hl; cases hl
+        | some w' => rw [hw] at hl; exact ⟨w', rfl, hl⟩
       rw [Constructor.getElem?_recursiveResults] at hw'
       obtain ⟨l', hl', he'⟩ := Option.map_eq_some_iff.1 hw'
       obtain ⟨rfl, hrec'⟩ := RecursiveResult.ofField_eq_field.1 he'
