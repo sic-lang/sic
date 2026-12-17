@@ -1,6 +1,7 @@
 module
 
 public import Sic.Core.Lifting
+public import Sic.Core.Substitution.Rules
 public import Sic.Core.Syntax.Grades
 
 /-!
@@ -472,5 +473,63 @@ theorem Telescope.resultTerms_of_plain {sig : Signature} {v : Lifting.Variables}
     rw [h (A.blockNest names) List.mem_cons_self]
     exact .plain (Telescope.resultTerms_of_plain names Θ' _ ts
       fun ν hν => h ν (List.mem_cons_of_mem _ hν))
+
+/-! ## Cases and Branches of a Recursor
+
+A premise of the rules of the recursors quantifies over the cases of the block, each constructor of
+each type of the block, and types the motives and the branches in the contexts that the
+declaration gives them at the instance. -/
+
+/-- `∀ j, i. c_ji`: the case `i` of the block, the constructor `con` of the type `T'` at the
+position `j` of the block.
+RFC: `\mathsf{rec}` -/
+structure TypeDeclaration.DataCase (decl : TypeDeclaration) where
+  /-- The position `i` of the case among the cases of the block. -/
+  i : Nat
+  /-- The position `j` of the type of the case in the block. -/
+  j : Nat
+  /-- The type `T_j` of the case. -/
+  T' : DataType decl.sorts decl.grades decl.levels decl.scope
+  /-- The constructor `c_ji` of the case. -/
+  con : Constructor decl.sorts decl.grades decl.levels decl.scope
+  /-- The case is the constructor `con` of the type at the position `j`. -/
+  hi : decl.cases[i]? = some (j, T', con)
+
+namespace TypeDeclaration.AsMany
+
+variable {decl : TypeDeclaration} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
+  {Γ : Scope}
+
+/-- `Γ, z : T_j`: the context `ctx` extended by the parameters that vary of the declaration at the
+instance and by the term `z` of the type `D` of the block, the context of its motive. -/
+abbrev motiveContext (hI : decl.AsMany qs ls ps) (ctx : Context k Γ)
+    (as : InstanceArgs k Γ decl.scope) (D : Name) :
+    Context k ((Γ.extend decl.varyingParams.length).extend 1) :=
+  (ctx.append (hI.varyingTelescope as)).var (hI.typeAt D as)
+
+/-- `Γ, Θ'_ji, Θ^↑_ji`: the context `ctx` extended by the parameters that vary of the declaration
+at the instance, by the fields of the constructor `con` at the instance and by its recursive results
+`R`, the context of its branch. -/
+abbrev branchContext (hI : decl.AsMany qs ls ps) (ctx : Context k Γ)
+    (as : InstanceArgs k Γ decl.scope)
+    (con : Constructor decl.sorts decl.grades decl.levels decl.scope)
+    (R : Telescope k ((Γ.extend decl.varyingParams.length).extend (con.params hI.inst).length)
+      (con.nestResultParams hI.inst decl.names)) :
+    Context k (((Γ.extend decl.varyingParams.length).extend (con.params hI.inst).length).extend
+      (con.nestResultParams hI.inst decl.names).length) :=
+  ((ctx.append (hI.varyingTelescope as)).append
+    (con.fieldsAt hI.inst hI.levelSubst (as.boundVarying decl.varying))).append R
+
+/-- `C_j[T_j.c_ji(x̄_ji) / z]`: the motive `C` at the constructor of the case `c` applied to the
+variables of its fields, the type of its branch. -/
+abbrev branchType (hI : decl.AsMany qs ls ps)
+    (C : Term k ((Γ.extend decl.varyingParams.length).extend 1))
+    (as : InstanceArgs k Γ decl.scope) (c : decl.DataCase) :
+    Term k (((Γ.extend decl.varyingParams.length).extend (c.con.params hI.inst).length).extend
+      (c.con.nestResultParams hI.inst decl.names).length) :=
+  (C.atCtor c.T'.name qs ls ps (as.boundVarying decl.varying) c.con.name
+    (c.con.params hI.inst)).rename (Ren.weakenN _)
+
+end TypeDeclaration.AsMany
 
 end Sic.Core
