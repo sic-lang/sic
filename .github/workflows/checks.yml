@@ -1,6 +1,14 @@
 jobs:
   flake:
-    uses: sic-lang/devkit/.github/workflows/flake-checks.yml@f5ec7508bc8ef25879afbcfe20a09c31bbbb9a92
+    uses: sic-lang/devkit/.github/workflows/flake-checks.yml@c56dd191ee46453957cf1fee72583020d9cf3e09
+    with:
+      cache-directories: |-
+        bootstrap/.lake
+        theory/.lake
+      cache-key-files: |-
+        bootstrap/lake-manifest.json
+        flake.lock
+        theory/lake-manifest.json
 name: Checks
 on:
   merge_group: {}

@@ -263,7 +263,7 @@ theorem Nest.isPlain_ofArgs (ns : List (Nest α)) :
 theorem Nest.isPlain_iff {n : Nest α} : n.isPlain = true ↔ n = .plain := by
   cases n <;> simp [Nest.isPlain]
 
-theorem Nest.ofArgs_eq_plain {ns : List (Nest α)} (h : Nest.ofArgs ns = .plain) :
+theorem Nest.all_isPlain_of_ofArgs {ns : List (Nest α)} (h : Nest.ofArgs ns = .plain) :
     ns.all Nest.isPlain = true := by
   unfold Nest.ofArgs at h
   split at h
@@ -396,7 +396,7 @@ theorem Term.nest_marks_of_blockNest {α : Type} {k : Nat} (names : List Name) (
     · simp only [Term.nest, Nest.marks, hD, ite_true] at hA
       cases hA
     · simp only [Term.nest, Nest.marks, hD, ite_false] at hA ⊢
-      rw [InstanceArgs.nest_marks_of_blockNest names f h₀ Λ as (Nest.ofArgs_eq_plain hA)]
+      rw [InstanceArgs.nest_marks_of_blockNest names f h₀ Λ as (Nest.all_isPlain_of_ofArgs hA)]
   | _, _, _, _, .sort _, _ | _, _, _, _, .const .., _ | _, _, _, _, .ctor .., _
   | _, _, _, _, .recursor .., _ | _, _, _, _, .obs .., _ | _, _, _, _, .corec .., _
   | _, _, _, _, .equality .., _ | _, _, _, _, .refl .., _ | _, _, _, _, .transp .., _

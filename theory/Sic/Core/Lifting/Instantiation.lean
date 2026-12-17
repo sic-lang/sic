@@ -394,7 +394,7 @@ theorem InstanceArgs.Lifts.of_all_isPlain :
     | nil => exact .lifted has hB
     | cons n ns =>
       rw [List.all_cons, Bool.and_eq_true] at hns
-      have hn : n = .plain := Nest.eq_plain_of_isPlain hns.1
+      have hn : n = .plain := Nest.isPlain_iff.1 hns.1
       subst hn
       exact .lifted (has.of_all_isPlain hns.2) hB
   | _, _, _, ns, _, _, _, _, _, _, .absent has hB hn, hns => by

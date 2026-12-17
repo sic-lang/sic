@@ -105,7 +105,7 @@ theorem InstanceArgs.Agreeable.toSubst_withVarying {Γ Δ : Scope} {n : Nat}
   | true =>
     have hϰ := (h.toSubst x).isPlain
     rw [hx] at hϰ
-    rw [Nest.eq_plain_of_isPlain hx]
+    rw [Nest.isPlain_iff.1 hx]
     cases hk : ResumedNesting.ofArgs ϰs x with
     | plain => exact ResumedNest.Agreeable.plain _
     | _ => rw [hk] at hϰ; exact nomatch hϰ

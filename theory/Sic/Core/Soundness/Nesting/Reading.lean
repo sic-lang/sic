@@ -474,7 +474,7 @@ theorem NestSubst.plain_eq (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁
       (A.atLevels ρ).subst σ₂' = (A.atLevels ρ).subst σ₂ :=
   h.term_eq fun e x hx => (Term.Positive.avoids (ν := @ν₁)
     (fun hp => by rw [hp] at hx; exact nomatch hx) (hpos e x hx)
-    (Nest.eq_plain_of_isPlain hpl)).substLevels _
+    (Nest.isPlain_iff.1 hpl)).substLevels _
 
 theorem NestSubst.plain_eq_liftN (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ @σ₂ @σ₁' @σ₂')
     {k : Nat} {marks : Name → Nat → Prop} (m : Nat) {A : Term k (Γ'.extend m)} (ρ : Fin k → Nat)
@@ -491,7 +491,7 @@ theorem NestSubst.plain_eq_liftN (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ 
         intro hp
         rw [hp] at hx
         exact nomatch hx)
-      (hpos e x hx) (Nest.eq_plain_of_isPlain hpl)).substLevels _
+      (hpos e x hx) (Nest.isPlain_iff.1 hpl)).substLevels _
   exact ⟨Term.subst_eq_of_avoids fun z =>
       (Subst.liftN_eq_or (P := fun x => (ν₁ x).isPlain = false) m
         (fun x => by
@@ -517,7 +517,7 @@ theorem NestSubst.reads_of_plain (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ 
   obtain ⟨e₁, e₂⟩ := h.plain_eq ρ hpos hpl
   have hpl₂ : (A.nest (fun _ => none) @ν₂).isPlain = true :=
     (Term.nest_isPlain_congr (fun _ x => h.isPlain x) A).symm.trans hpl
-  rw [Nest.eq_plain_of_isPlain hpl, Nest.eq_plain_of_isPlain hpl₂, e₁, e₂]
+  rw [Nest.isPlain_iff.1 hpl, Nest.isPlain_iff.1 hpl₂, e₁, e₂]
   exact hr
 
 end
@@ -1102,11 +1102,11 @@ theorem WfDestructors.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) 
         (Nesting.liftN ps.length @ν₁) = .plain := by
       rw [Term.nest_rename _ (Ren.liftN ps.length @β)
         (Nesting.liftN_rename ps.length (ν := fun x => ν₁ (β x)) fun _ _ => rfl) B]
-      exact Nest.eq_plain_of_isPlain
+      exact Nest.isPlain_iff.1
         (Term.nest_isPlain_mono (Nesting.liftN_isPlain_mono _ hν₀) B (by rw [hν]; rfl))
     have hpl₂ : (B.rename (Ren.liftN ps.length @β)).nest (fun _ => none)
         (Nesting.liftN ps.length @ν₂) = .plain :=
-      Nest.eq_plain_of_isPlain ((Term.nest_isPlain_congr
+      Nest.isPlain_iff.1 ((Term.nest_isPlain_congr
         (Nesting.liftN_isPlain_congr ps.length fun _ x => hNS.isPlain x) _).symm.trans
         (by rw [hpl₁]; rfl))
     have result_avoids : ∀ (e : Scope.Entry) (z : Var (Γ'.extend ps.length) e),
@@ -1187,10 +1187,10 @@ theorem WfDestructors.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) 
     cases hpl : ((B.rename (Ren.liftN ps.length @β)).nest (fun _ => none)
         (Nesting.liftN ps.length @ν₁)).isPlain with
     | true =>
-      have hpl₁ := Nest.eq_plain_of_isPlain hpl
+      have hpl₁ := Nest.isPlain_iff.1 hpl
       have hpl₂ : (B.rename (Ren.liftN ps.length @β)).nest (fun _ => none)
           (Nesting.liftN ps.length @ν₂) = .plain :=
-        Nest.eq_plain_of_isPlain ((Term.nest_isPlain_congr
+        Nest.isPlain_iff.1 ((Term.nest_isPlain_congr
           (Nesting.liftN_isPlain_congr ps.length fun _ x => hNS.isPlain x) _).symm.trans hpl)
       have result_avoids : ∀ (e : Scope.Entry) (z : Var (Γ'.extend ps.length) e),
           (Nesting.liftN ps.length @ν₁ z).isPlain = false →
@@ -1428,7 +1428,7 @@ theorem WfFields.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) (i : 
         (A.rename β).nest (Nest.marks decl.names m) @ν = .plain := fun m ν h => by
       rw [Term.nest_marks_rename fresh m hA, Term.nest_rename _ β (ν := fun x => ν (β x))
         (fun _ _ => rfl)]
-      exact Nest.eq_plain_of_isPlain (Term.nest_isPlain_mono h A (by rw [hν]; rfl))
+      exact Nest.isPlain_iff.1 (Term.nest_isPlain_mono h A (by rw [hν]; rfl))
     have hν₂ : ∀ (e : Scope.Entry) (x : Var Γ e), (ν₀ x).isPlain = true →
         (ν₂ (β x)).isPlain = true := fun e x h => (hNS.isPlain (β x)) ▸ hν₀ e x h
     have hAav : ∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false →
@@ -1503,10 +1503,10 @@ theorem WfFields.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) (i : 
           ((A.rename β).atLevels ρ).Avoids x := fun e x hx =>
         (Term.Positive.avoids (mark := fun _ => none)
           (fun h => by rw [h] at hx; exact nomatch hx) (hpos e x hx).cons_inv.1
-          (Nest.eq_plain_of_isPlain hpl)).substLevels _
+          (Nest.isPlain_iff.1 hpl)).substLevels _
       obtain ⟨hA₁, hA₂⟩ := hNS.term_eq hAav
-      exact R.plain_field hok (e₁.trans (Nest.eq_plain_of_isPlain hpl))
-        (e₂.trans (Nest.eq_plain_of_isPlain (hpl₂.trans hpl)))
+      exact R.plain_field hok (e₁.trans (Nest.isPlain_iff.1 hpl))
+        (e₂.trans (Nest.isPlain_iff.1 (hpl₂.trans hpl)))
         (Universe.substLevels_bounded _ hκ) (hA₁ ▸ hA₂ ▸ hAv)
         (fun hu => (hA₁ ▸ hA₂ ▸ hAv).computesToType (Quality.eq_type_of_not_erased hp hu))
         fun t₁ t₂ _ => hrest t₁ t₂

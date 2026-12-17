@@ -319,7 +319,7 @@ theorem InstanceArgs.Positive.hasMapAt {decl : TypeDeclaration} {Γ : Scope} {e 
     rw [InstanceArgs.nest, List.all_cons, Bool.and_eq_true] at h
     refine .positive (hm.resolve_left fun hm => hD hm.mem_names)
       (InstanceArgs.Positive.hasMapAt hΛ hD has h.2)
-      (Term.Positive.hasMapAt (Nesting.liftN_plain _ hΛ) hB (Nest.eq_plain_of_isPlain h.1))
+      (Term.Positive.hasMapAt (Nesting.liftN_plain _ hΛ) hB (Nest.isPlain_iff.1 h.1))
   | _, _, .absent has hB, h => by
     rw [InstanceArgs.nest, List.all_cons, Bool.and_eq_true] at h
     exact .absent (InstanceArgs.Positive.hasMapAt hΛ hD has h.2) hB
@@ -528,7 +528,7 @@ theorem WfFields.exists_resumed {sigF : Signature} {decl : TypeDeclaration}
     | cons t ts =>
     have hAp : (A.rename β).nest (fun _ => none) @Λ = .plain := by
       rw [Term.nest_rename _ β (ν := fun x => Λ (β x)) (fun _ _ => rfl)]
-      exact Nest.eq_plain_of_isPlain (Term.nest_isPlain_mono hν₀ A (by rw [hν]; rfl))
+      exact Nest.isPlain_iff.1 (Term.nest_isPlain_mono hν₀ A (by rw [hν]; rfl))
     have hT : (((Θ.rename (Ren.lift β)).substLevels L).subst (Subst.lift φ)).subst₀
         (Subst₀.single t) = ((Θ.rename (Ren.lift β)).substLevels L).subst
           (fun x => (Subst.lift φ x).subst
@@ -619,7 +619,7 @@ theorem WfFields.exists_resumed {sigF : Signature} {decl : TypeDeclaration}
     rw [hT, hR]
     cases hpl : ((A.rename β).nest (fun _ => none) @Λ).isPlain with
     | true =>
-      rw [Nest.eq_plain_of_isPlain hpl]
+      rw [Nest.isPlain_iff.1 hpl]
       exact ⟨_, .plain hws⟩
     | false =>
       have hne : (A.rename β).nest (fun _ => none) @Λ ≠ .plain := fun h => by
@@ -759,7 +759,7 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
     have hvar : ∀ (e : Scope.Entry) (y : Var decl.scope e), decl.uniformScope.length ≤ y.level →
         Nesting.ofArgs νs y = .plain := fun e y hy => by
       cases h : (Nesting.ofArgs νs y).isPlain with
-      | true => exact Nest.eq_plain_of_isPlain h
+      | true => exact Nest.isPlain_iff.1 h
       | false => exact absurd (hU y h) (Nat.not_lt.2 hy)
     intro Γ' θ Ss gs t
     rw [Term.subst]
