@@ -77,7 +77,7 @@ theorem Term.NestedResult.unique (hd : sig.Distinct) {nv : Nat} :
       rfl
     | inst _ hn => exact absurd rfl (hn _)
   | _, _, _, _, _, _, _, _,
-      .inst (D := D) (qs := qs) (ls := ls) (ps := ps) (as := as) (S := S) h₁ hn₁ hqp₁ hl₁ has₁
+      .inst (D := D) (qs := qs) (ls := ls) (ps := ps) (as := as) (S := S) h₁ hn₁ _ has₁
         _ hL₁ hgl₁ hgs₁ hgt₁,
       h₂ => by
     generalize hA : Term.inst D qs ls ps as = A at h₂
@@ -86,7 +86,7 @@ theorem Term.NestedResult.unique (hd : sig.Distinct) {nv : Nat} :
       injection hA with _ _ hD
       subst hD
       exact absurd rfl (hn₁ _)
-    | inst h₂ _ hqp₂ hl₂ has₂ _ hL₂ hgl₂ hgs₂ hgt₂ =>
+    | inst h₂ _ _ has₂ _ hL₂ hgl₂ hgs₂ hgt₂ =>
       injection hA with _ _ hD hqs hls hps has
       subst hD hqs hls hps
       obtain ⟨rfl, hT⟩ := hd.hasCodataType_unique h₁ h₂

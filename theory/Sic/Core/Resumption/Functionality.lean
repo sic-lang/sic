@@ -33,15 +33,15 @@ theorem Term.Resumed.unique (hd : sig.Distinct) {names : List Name} {r : Grade}
   | _, _, _, _, _, _, _, _, .plain, h₂ => by cases h₂; rfl
   | _, _, _, _, _, _, _, _, .block _, h₂ => by cases h₂; rfl
   | _, _, _, _, _, _, _, _,
-      .codata (decl := decl) (E := E) (qs' := qs') (ls' := ls') (ps' := ps') (as := as) h₁ hqp₁
-        _ _ _ hgl₁ hgo₁ hgs₁ hgt₁, h₂ => by
+      .codata (decl := decl) (E := E) (qs' := qs') (ls' := ls') (ps' := ps') (as := as) h₁ _
+        _ _ hgl₁ hgo₁ hgs₁ hgt₁, h₂ => by
     generalize hA : Term.inst E qs' ls' ps' as = A at h₂
     cases h₂ with
     | data h₂ =>
       injection hA with _ _ hD
       subst hD
       exact (hd.not_hasDataType_hasCodataType h₂ h₁).elim
-    | codata h₂ hqp₂ _ _ _ hgl₂ hgo₂ hgs₂ hgt₂ =>
+    | codata h₂ _ _ _ hgl₂ hgo₂ hgs₂ hgt₂ =>
       injection hA with _ _ hD hqs hls hps has
       subst hD hqs hls hps
       obtain ⟨rfl, hT⟩ := hd.hasCodataType_unique h₁ h₂
@@ -66,14 +66,14 @@ theorem Term.Resumed.unique (hd : sig.Distinct) {names : List Name} {r : Grade}
       · exact (hgo₁ i j T' d hc hn).trans (hgo₂ i j T' d hc hn).symm
   | _, _, _, _, _, _, _, _,
       .data (decl := decl) (E := E) (qs' := qs') (ls' := ls') (ps' := ps') (as := as)
-        (Cs := Cs₁) (us := us₁) h₁ _ _ _ _ hCl₁ hC₁ hul₁ hus₁ hut₁, h₂ => by
+        (Cs := Cs₁) (us := us₁) h₁ _ _ _ hCl₁ hC₁ hul₁ hus₁ hut₁, h₂ => by
     generalize hA : Term.inst E qs' ls' ps' as = A at h₂
     cases h₂ with
     | codata h₂ =>
       injection hA with _ _ hD
       subst hD
       exact (hd.not_hasDataType_hasCodataType h₁ h₂).elim
-    | @data _ _ _ _ _ _ _ _ _ _ _ _ _ Cs₂ us₂ h₂ _ _ _ _ hCl₂ hC₂ hul₂ hus₂ hut₂ =>
+    | @data _ _ _ _ _ _ _ _ _ _ _ _ _ Cs₂ us₂ h₂ _ _ _ hCl₂ hC₂ hul₂ hus₂ hut₂ =>
       injection hA with _ _ hD hqs hls hps has
       subst hD hqs hls hps
       obtain ⟨rfl, hT⟩ := hd.hasDataType_unique h₁ h₂

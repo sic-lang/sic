@@ -38,9 +38,9 @@ theorem Term.Resumed.subst {ls : List (Level k)} {κ : Universe k} {Δ : Scope} 
     rw [Term.observed_subst θ names _ r qs ls ps (fun _ => hT)]
     exact .block (hT.subst θ)
   | .codata (t := t) (E := E) (qs' := qs') (ls' := ls') (ps' := ps') (as := as) (gs' := gs') h
-      hqp hl has hpos hgl hgo hgs hgt, Γ, θ => by
+      hI has hpos hgl hgo hgs hgt, Γ, θ => by
     simp only [Term.subst, Terms.subst, States.subst, Telescope.subst]
-    refine .codata h hqp hl (InstanceArgs.instancesAt_subst θ has) hpos
+    refine .codata h hI (InstanceArgs.instancesAt_subst θ has) hpos
       ((DestructorBranches.length_subst θ gs').trans hgl)
       (fun i j T' d hi hn => DestructorBranches.get_subst θ (hgo i j T' d hi hn)) ?_ ?_
     · intro i j d hi
@@ -55,10 +55,10 @@ theorem Term.Resumed.subst {ls : List (Level k)} {κ : Universe k} {Δ : Scope} 
         Term.observation_subst, InstanceArgs.positionsIn_subst names κ r θ Ss has] at ih'
       exact ih'
   | .data (decl := decl) (E := E) (qs' := qs') (ls' := ls') (ps' := ps') (as := as) (Cs := Cs)
-      (us := us) h hqp hl has hpos hCl hC hul hus hut, Γ, θ => by
+      (us := us) h hI has hpos hCl hC hul hus hut, Γ, θ => by
     simp only [Term.subst]
     rw [InstanceArgs.positionsIn_subst names κ r θ Ss has]
-    refine .data h hqp hl (InstanceArgs.instancesAt_subst θ has) hpos
+    refine .data h hI (InstanceArgs.instancesAt_subst θ has) hpos
       ((Motives.length_subst θ Cs).trans hCl) (fun j T' hj => ?_)
       ((Branches.length_subst θ us).trans hul) (fun i j T' con hi => ?_)
       (fun i j T' con ws hi hw => ?_)
@@ -122,10 +122,9 @@ theorem Term.Resumed.substLevels {k' : Nat} (L : Fin k → Level k') {ls : List 
     rw [Term.observed_substLevels]
     exact .block (hT.substLevels L)
   | .codata (t := t) (E := E) (qs' := qs') (ls' := ls') (ps' := ps') (as := as) (gs' := gs') h
-      hqp hl has hpos hgl hgo hgs hgt => by
+      hI has hpos hgl hgo hgs hgt => by
     simp only [Term.substLevels, Terms.substLevels, States.substLevels, Telescope.substLevels]
-    refine .codata h hqp ((List.length_map _).trans hl)
-      (InstanceArgs.instancesAt_substLevels L has) hpos
+    refine .codata h (hI.substLevels L) (InstanceArgs.instancesAt_substLevels L has) hpos
       ((DestructorBranches.length_substLevels L gs').trans hgl)
       (fun i j T' d hi hn => DestructorBranches.get_substLevels_of L (hgo i j T' d hi hn)) ?_ ?_
     · intro i j d hi
@@ -141,10 +140,10 @@ theorem Term.Resumed.substLevels {k' : Nat} (L : Fin k → Level k') {ls : List 
         InstanceArgs.positionsIn_substLevels] at ih'
       exact ih'
   | .data (decl := decl) (E := E) (qs' := qs') (ls' := ls') (ps' := ps') (as := as) (Cs := Cs)
-      (us := us) h hqp hl has hpos hCl hC hul hus hut => by
+      (us := us) h hI has hpos hCl hC hul hus hut => by
     simp only [Term.substLevels]
     rw [InstanceArgs.positionsIn_substLevels, Universe.substLevels_substLevels_getFin]
-    refine .data h hqp ((List.length_map _).trans hl) (InstanceArgs.instancesAt_substLevels L has)
+    refine .data h (hI.substLevels L) (InstanceArgs.instancesAt_substLevels L has)
       hpos ((Motives.length_substLevels L Cs).trans hCl) (fun j T' hj => ?_)
       ((Branches.length_substLevels L us).trans hul) (fun i j T' con hi => ?_)
       (fun i j T' con ws hi hw => ?_)

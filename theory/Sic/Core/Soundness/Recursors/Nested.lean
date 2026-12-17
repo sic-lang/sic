@@ -343,13 +343,13 @@ theorem Term.NestedResult.inst_inv {k : Nat} (hd : sig.Distinct) {Γ : Scope} {�
           (t.observation D qs ls ps as d ps₁) g) := by
   generalize hA : Term.inst D qs ls ps as = A at hres
   cases hres with
-  | inst h₂ _ hqp₂ hl₂ has₂ _ hL₂ _ hgs₂ hgt₂ =>
+  | inst h₂ _ hI₂ has₂ _ hL₂ _ hgs₂ hgt₂ =>
     injection hA with _ _ hD hqs hls hps has
     subst hD hqs hls hps
     obtain ⟨rfl, hT⟩ := hd.hasCodataType_unique h h₂
     cases eq_of_heq hT
     cases eq_of_heq has
-    exact ⟨hqp₂, hl₂, _, _, _, _, _, _, _, rfl, has₂, hL₂, hgs₂, hgt₂⟩
+    exact ⟨hI₂.toAsMany, hI₂.levels, _, _, _, _, _, _, _, rfl, has₂, hL₂, hgs₂, hgt₂⟩
 
 theorem Term.Lifts.inst_inv {k : Nat} (hd : sig.Distinct) {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
     {ns : List (Nest Name)} {decl : TypeDeclaration} {D : Name}
@@ -362,7 +362,7 @@ theorem Term.Lifts.inst_inv {k : Nat} (hd : sig.Distinct) {Γ' Γ : Scope} {ρ :
       InstanceArgs.Lifts sig v ρ ns as S ms as' := by
   generalize hA : Term.inst D qs ls ps as = A at hL
   cases hL with
-  | inst h₂ hD₂ _ _ _ has₂ _ _ _ =>
+  | inst h₂ hD₂ _ _ has₂ _ _ _ =>
     injection hA with _ _ hD' hqs hls hps has
     subst hD' hqs hls hps
     cases Entry.typeDeclaration.inj (hd.entry_unique hdecl h₂ (n := D) hD hD₂)
@@ -390,7 +390,8 @@ theorem Term.Lifts.inst_lifted (hd : sig.Distinct) {decl : TypeDeclaration} {D :
   obtain ⟨hΔ, -⟩ := has.instantiates hρ S
     (fun i => (decl.liftingMotive S hqpL.inst i).substLevels ((ls ++ ms.map (·.level)).getFin hl'))
     (fun _ _ => Iff.rfl)
-    (fun j h₁ h₂ => TypeDeclaration.liftingMotive_inst has.nodup hqp hl has.length_eq hl' j h₁ h₂)
+    (fun j h₁ h₂ =>
+      TypeDeclaration.liftingMotive_inst has.nodup ⟨hqp, hl⟩ has.length_eq hl' j h₁ h₂)
   exact ⟨hΔ, rfl⟩
 
 theorem FieldRel.validType {n : Nat} {s : Quality} {A v : Term 0 []} {F : TermRel}
@@ -564,7 +565,7 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
     (fun i => (decl.liftingMotive S hqpL₂.inst i).substLevels
       ((ls₂ ++ ms₂.map (·.level)).getFin hl₂'))
     (fun _ _ => Iff.rfl)
-    (fun j h₁ h₂ => TypeDeclaration.liftingMotive_inst has₂.nodup hqp hl₂
+    (fun j h₁ h₂ => TypeDeclaration.liftingMotive_inst has₂.nodup ⟨hqp, hl₂⟩
       has₂.length_eq hl₂' j h₁ h₂)
   subst hΔ₂
   let declL := decl.lifting D S nms body
@@ -612,7 +613,7 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
     obtain ⟨_, _, _, ps₂, _, _, _, _, hpos₂, g₂, hg₂⟩ := hgs₂ i d' hi
     obtain ⟨-, rfl⟩ := hpos.params_unique (hd.destructors_nodup h) hpos₂
     obtain ⟨mr, hps, hΘeq, hBL⟩ := TypeDeclaration.Lifts.observation (v := v) hd h hLf
-      (ρ := ρ₁) hρ₁ hqp hl hl' has₁ t₁ hpos hpos' o₁'
+      (ρ := ρ₁) hρ₁ ⟨hqp, hl⟩ hl' has₁ t₁ hpos hpos' o₁'
     subst hps
     have ht₁ : t₁.rename ρ₁.ren = t₁ := Term.rename_id_of hid₁ t₁
     rw (transparency := .default) [ht₁] at hΘeq hBL
@@ -658,7 +659,7 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
     let I₂' : Instance (decl.sorts + 1) (decl.liftingGrades S) := hqpL₂.inst
     obtain ⟨_, _, _, _, _, _, _, _, ⟨hpos₂'⟩⟩ := Destructors.exists_pos (TL.body I₂') hpos'.mem
     obtain ⟨mr₂, hps₂, -, -⟩ := TypeDeclaration.Lifts.observation (v := v) hd h hLf (ρ := ρ₂) hρ₂
-      hqp hl₂ hl₂' has₂ t₂ hpos hpos₂' o₂
+      ⟨hqp, hl₂⟩ hl₂' has₂ t₂ hpos hpos₂' o₂
     subst hps₂
     obtain ⟨us₂, hus₂⟩ := Args.exists_terms_of_length ps₁
       (ps₁.map (Parameter.scale (v.recursion * mr₂.factor))) (List.length_map ..).symm us

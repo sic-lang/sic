@@ -586,8 +586,7 @@ inductive Term.Lifts (sig : Signature) (v : Lifting.Variables) :
       {ns : List Name}
       {body : decl.LiftingBody S ns}
       (h : .typeDeclaration decl ∈ sig) (hD : D ∈ decl.names) (hn : ∀ E, n ≠ .direct E)
-      (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls.length = decl.levels)
-      {π : Grade}
+      (hI : decl.AsMany qs ls ps) {π : Grade}
       (has : InstanceArgs.Lifts sig v ρ n.args as S ms as') (hS : S ≠ [])
       (hL : .typeDeclaration (decl.lifting D S ns body) ∈ sig)
       (hπ : Term.Factor sig ρ
@@ -596,7 +595,7 @@ inductive Term.Lifts (sig : Signature) (v : Lifting.Variables) :
       Term.Lifts sig v ρ n u (.inst D qs ls ps as)
         (.inst (Lifting.name D S) (qs ++ [v.quality]) (ls ++ ms.map (·.level)) (v.grades ps ms)
           (.snoc (e := .var) as' u))
-        ⟨((decl.sort hqp.inst).level.subst (ls.getFin hl)).joins (ms.map (·.level)),
+        ⟨((decl.sort hI.inst).level.subst hI.levelSubst).joins (ms.map (·.level)),
           π, .linearLinear⟩
 
 /-- `Σ ⊢ ā ↑_λ̄ = (Π'; l̄; π̄, χ̄; ā')`: the arguments `ā'` are the arguments `ā` of an instance

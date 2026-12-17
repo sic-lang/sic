@@ -327,7 +327,7 @@ theorem Term.Resumed.codata_branch (hd : sig.Distinct) {decl : TypeDeclaration} 
         (t.observation D qs₀ ls' ps₀ (InstanceArgs.positionsIn names κ r Ss νs as') d ps') g := by
   generalize hA : Term.inst D qs₀ ls' ps₀ as' = A at hr
   cases hr with
-  | codata h' _ hl' hin hpo _ _ hgs hgt =>
+  | codata h' hI' hin hpo _ _ hgs hgt =>
     injection hA with _ _ hD hqs hls hps has
     subst hD hqs hls hps
     obtain ⟨rfl, hT⟩ := hd.interpret.hasCodataType_unique h.interpret h'
@@ -338,7 +338,7 @@ theorem Term.Resumed.codata_branch (hd : sig.Distinct) {decl : TypeDeclaration} 
       (TypeDeclaration.mem_codataCases_of hj hpos.mem)
     obtain ⟨_, _, _, ps₁, _, _, _, _, hpos₁, g, hg⟩ := hgs i j d hi
     obtain ⟨-, rfl⟩ := hpos₁.params_unique (hd.destructors_nodup h) hpos
-    exact ⟨hl', _, g, rfl, ⟨i, j, hi, hg⟩, hin, hpo, hgt i j d p q ς _ Ξ Θ B ψ g hi hpos hg⟩
+    exact ⟨hI'.levels, _, g, rfl, ⟨i, j, hi, hg⟩, hin, hpo, hgt i j d p q ς _ Ξ Θ B ψ g hi hpos hg⟩
   | data h' =>
     injection hA with _ _ hD
     subst hD
@@ -1557,7 +1557,7 @@ theorem ValidEqTerm₀.corecStates (hd : sig.Distinct) {decl : TypeDeclaration}
     (hadm : decl.constraint hqp.inst) (hpre' : decl.HasPositions hqp.inst → sig.HasPrelude)
     (hnq : decl.HasNested hqp.inst → (decl.sort hqp.inst).quality = .type)
     {r : Grade}
-    (hres : decl.Resumes (sig.interpret ι) hqp hl₁ r)
+    (hres : decl.Resumes (sig.interpret ι) ⟨hqp, hl₁⟩ r)
     {Γ : Scope} {ctx : Context 0 Γ} {as₁ : InstanceArgs 0 Γ decl.scope}
     {Ss₁ Ss₂ : States 0 Γ} {gs₁ gs₂ : DestructorBranches 0 Γ}
     (hSs : ∀ j T', decl.codataTypes[j]? = some T' →
@@ -1800,7 +1800,7 @@ theorem ValidEqTermΓ.corec {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     (hpre : decl.HasPositions hqp.inst → sigT.HasPrelude)
     (hnq : decl.HasNested hqp.inst → (decl.sort hqp.inst).quality = .type)
     {r : Grade}
-    (hres : decl.Resumes (sig.interpret ι) hqp hl₁ r)
+    (hres : decl.Resumes (sig.interpret ι) ⟨hqp, hl₁⟩ r)
     {as₁ as₂ : InstanceArgs 0 Γ decl.scope}
     (has : ValidEqInstanceArgsΓ sig ι ctx as₁ as₂
       ((decl.params hqp.inst).substLevels (ls₁.getFin hl₁)))
@@ -1866,7 +1866,7 @@ theorem ValidTermΓ.corec {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     (hpre : decl.HasPositions hqp.inst → sigT.HasPrelude)
     (hnq : decl.HasNested hqp.inst → (decl.sort hqp.inst).quality = .type)
     {r : Grade}
-    (hres : decl.Resumes (sig.interpret ι) hqp hl r)
+    (hres : decl.Resumes (sig.interpret ι) ⟨hqp, hl⟩ r)
     {as : InstanceArgs 0 Γ decl.scope}
     (has : ValidInstanceArgsΓ sig ι ctx as
       ((decl.params hqp.inst).substLevels (ls.getFin hl)))
@@ -1901,7 +1901,7 @@ theorem ValidEqTermΓ.beta {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     (hpre : decl.HasPositions hqp.inst → sigT.HasPrelude)
     (hnq : decl.HasNested hqp.inst → (decl.sort hqp.inst).quality = .type)
     {r : Grade}
-    (hres : decl.Resumes (sig.interpret ι) hqp hl r)
+    (hres : decl.Resumes (sig.interpret ι) ⟨hqp, hl⟩ r)
     {as : InstanceArgs 0 Γ decl.scope}
     (has : ValidInstanceArgsΓ sig ι ctx as
       ((decl.params hqp.inst).substLevels (ls.getFin hl)))

@@ -395,7 +395,7 @@ theorem Term.Resumed.levelEquiv {sig : Signature} {k : Nat} (hsig : sig.Distinct
       Term.LevelEquiv.observed names (some D) r qs ps s χ hl hTT hSs hgs hκ ht⟩
   | _, Γ, _, Ss₂, _, gs₂, _, _, _, t₁, t₂, _,
       .codata (decl := decl) (T := T) (E := E) (qs' := qs') (ls' := ls'₁) (ps' := ps')
-        (as := as₁) (νs := νs) (gs' := gs'₁) h hqp hl' has hpo hgl hgo hgs hgt,
+        (as := as₁) (νs := νs) (gs' := gs'₁) h ⟨hqp, hl'⟩ has hpo hgl hgo hgs hgt,
       hSs, hgse₀, hTT, ht => by
     cases hTT with
     | @inst _ _ _ _ _ ls'₂ _ _ as₂ hls hase =>
@@ -476,7 +476,7 @@ theorem Term.Resumed.levelEquiv {sig : Signature} {k : Nat} (hsig : sig.Distinct
             refine ⟨t₂, ht, fun j' T'' d' h' _ => rfl, fun j' d' h' => ?_⟩
             exact absurd ((hname hnd' (by
               rw [hnd'] at h'; cases h'; exact h.2.2) h') ▸ h.2.2) hn)
-      refine ⟨_, .codata h hqp hl₂ (hase.instancesAt has) hpo
+      refine ⟨_, .codata h ⟨hqp, hl₂⟩ (hase.instancesAt has) hpo
           (hgse.length_eq.symm.trans hgl)
           (fun i j T' d hnd hn => ?_) (fun i j d hnd => ?_)
           (fun i j d p q ς ps₁ Ξ Θ B ψ g hnd hd hg =>
@@ -489,7 +489,7 @@ theorem Term.Resumed.levelEquiv {sig : Signature} {k : Nat} (hsig : sig.Distinct
         exact ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, hd, g₂, hg₂⟩
   | _, Γ, _, Ss₂, _, gs₂, _, _, _, _, t₂, _,
       .data (decl := decl) (E := E) (qs' := qs') (ls' := ls'₁) (ps' := ps') (as := as₁) (νs := νs)
-        (Cs := Cs₁) (us := us₁) h hqp hl' has hpo hCl hC hul hus hut,
+        (Cs := Cs₁) (us := us₁) h ⟨hqp, hl'⟩ has hpo hCl hC hul hus hut,
       hSs, hgse₀, hTT, ht => by
     cases hTT with
     | @inst _ _ _ _ _ ls'₂ _ _ as₂ hls hase =>
@@ -536,7 +536,8 @@ theorem Term.Resumed.levelEquiv {sig : Signature} {k : Nat} (hsig : sig.Distinct
             (Terms.LevelEquiv.refl _) (Terms.LevelEquiv.refl _)
           exact ⟨_, .ctor _ _ _ _ hls ((hbv.rename _).rename _) hwe,
             fun j' T'' con' hc' => by rw [hc] at hc'; cases hc'; exact ⟨ws₂, rfl, hr⟩⟩)
-      refine ⟨_, .data h hqp hl₂ (hase.instancesAt has) hpo (hCse.length_eq.symm.trans hCl)
+      refine ⟨_, .data h ⟨hqp, hl₂⟩ (hase.instancesAt has) hpo
+          (hCse.length_eq.symm.trans hCl)
           (fun j T' hj => ?_) (huse.length_eq.symm.trans hul) (fun i j T' con hc => ?_)
           (fun i j T' con ws hc hw => ?_),
         .recursor _ _ _ _ _ _ _ hls

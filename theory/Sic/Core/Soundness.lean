@@ -269,13 +269,12 @@ theorem Constructor.ResultTypes.substLevels_motivesLifting {sig sig' : Signature
     (ls' : Fin k → Level k'')
     (h : Constructor.ResultTypes sig v con hqp.inst decl.names (ls.getFin hl)
       (as.boundVarying decl.varying)
-      (decl.motivesLifting hqp.inst qs ls ps hl as κ.level χ Cs) R πs) :
+      (decl.motivesLifting ⟨hqp, hl⟩ as κ.level χ Cs) R πs) :
     Constructor.ResultTypes sig' v con hqp.inst decl.names
       ((ls.map (Level.subst ls')).getFin ((List.length_map _).trans hl))
       ((as.substLevels ls').boundVarying decl.varying)
-      (decl.motivesLifting hqp.inst qs (ls.map (Level.subst ls')) ps
-        ((List.length_map _).trans hl) (as.substLevels ls') (κ.substLevels ls').level χ
-        (Cs.substLevels ls'))
+      (decl.motivesLifting (ls := ls.map (Level.subst ls')) ⟨hqp, (List.length_map _).trans hl⟩
+        (as.substLevels ls') (κ.substLevels ls').level χ (Cs.substLevels ls'))
       (R.substLevels ls') πs := by
   have h' := Terms.ResultTypes.ofTypeDeclarations hs (h.substLevels ls')
   rw [TypeDeclaration.motivesLifting_substLevels, ← Level.getFin_map_subst ls' ls hl] at h'
@@ -295,14 +294,13 @@ theorem Constructor.ResultTypes.forall_substLevels_ofTypeDeclarations {sig sig' 
     (h : ∀ (i : Nat) j T' con, decl.cases[i]? = some (j, T', con) →
       ∃ πs, Constructor.ResultTypes sig v con hqp.inst decl.names (ls.getFin hl)
         (as.boundVarying decl.varying)
-        (decl.motivesLifting hqp.inst qs ls ps hl as κ.level χ Cs) (Rs con) πs) :
+        (decl.motivesLifting ⟨hqp, hl⟩ as κ.level χ Cs) (Rs con) πs) :
     ∀ (i : Nat) j T' con, decl.cases[i]? = some (j, T', con) →
       ∃ πs, Constructor.ResultTypes sig' v con hqp.inst decl.names
         ((ls.map (Level.subst ls')).getFin ((List.length_map _).trans hl))
         ((as.substLevels ls').boundVarying decl.varying)
-        (decl.motivesLifting hqp.inst qs (ls.map (Level.subst ls')) ps
-          ((List.length_map _).trans hl) (as.substLevels ls') (κ.substLevels ls').level χ
-          (Cs.substLevels ls'))
+        (decl.motivesLifting (ls := ls.map (Level.subst ls')) ⟨hqp, (List.length_map _).trans hl⟩
+          (as.substLevels ls') (κ.substLevels ls').level χ (Cs.substLevels ls'))
         ((Rs con).substLevels ls') πs :=
   fun i j T' con hi => (h i j T' con hi).imp fun _ h => h.substLevels_motivesLifting hs ls'
 
@@ -366,7 +364,8 @@ theorem Signature.HasCodataType.resumedIn {sig sigT : Signature} {ι : Interpret
     (h : sigT.HasCodataType D decl T) {qs : List Quality} {ps : List Grade}
     (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hadm : decl.constraint hqp.inst)
     (r : Grade) {ls : List (Level 0)} (hl : ls.length = decl.levels) :
-    decl.Resumes (sig.interpret ι) hqp hl r := fun {_ _} hj {_ _ _ _ _ _ _ _ ψ} hpos φ Ss gs t =>
+    decl.Resumes (sig.interpret ι) ⟨hqp, hl⟩ r :=
+  fun {_ _} hj {_ _ _ _ _ _ _ _ ψ} hpos φ Ss gs t =>
   have ⟨w, hw⟩ := (Signature.HasCodataType.resumable (names := decl.names) (r := r) (qs := qs)
     (ls := ls) (ps := ps) (κ := (decl.sort hqp.inst).substLevels (ls.getFin hl))
     (χ := ψ.constant.getD .unrestrictedUnrestricted) hsig ⟨h.1, List.mem_of_getElem? hj, rfl⟩

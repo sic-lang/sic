@@ -255,7 +255,7 @@ theorem Term.Resumed.inst_data (hd : sig.Distinct) {names : List Name} {r : Grad
             (Args.bound (con.nestResultParams hqp.inst decl.names)).terms ws) := by
   generalize hA : Term.inst D qs₀ ls' ps₀ as' = A at hr
   cases hr with
-  | data h' _ _ has hpos _ _ _ hus hut =>
+  | data h' _ has hpos _ _ _ hus hut =>
     injection hA with _ hΔ hD hqs hls hps has'
     subst hD hqs hls hps
     obtain ⟨rfl, hT⟩ := hd.hasDataType_unique h h'

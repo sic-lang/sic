@@ -880,7 +880,7 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
         Constructor decl.sorts decl.grades decl.levels decl.scope},
         decl.cases[i]? = some c → i < decl.cases.length :=
       fun h => (List.getElem?_eq_some_iff.1 h).1
-    refine ⟨_, .data ⟨hs _ hT.1, hT.2⟩ hqp hl (InstanceArgs.Resumable.instancesAt has')
+    refine ⟨_, .data ⟨hs _ hT.1, hT.2⟩ ⟨hqp, hl⟩ (InstanceArgs.Resumable.instancesAt has')
       (fun e x hx => ⟨hU x (Nest.isPlain_eq_false hx), hTm x (Nest.isPlain_eq_false hx),
         fun T' hT' c hc => (hpF hqp.inst hadm T' hT' x
           ((hTm x (Nest.isPlain_eq_false hx)) T' hT').1 c hc).mono fun _ _ _ => trivial⟩)
@@ -1001,7 +1001,7 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
           rw [hc] at hc'
           cases hc'
           exact absurd hT.2.2 hn)
-    refine ⟨_, .codata ⟨hs _ hT.1, hT.2⟩ hqp hl (InstanceArgs.Resumable.instancesAt has')
+    refine ⟨_, .codata ⟨hs _ hT.1, hT.2⟩ ⟨hqp, hl⟩ (InstanceArgs.Resumable.instancesAt has')
       (fun e x hx => (hpF hqp.inst hadm T hT.2.1 x (hTmark x (Nest.isPlain_eq_false hx))).mono
         fun _ _ _ => trivial) hgl
       (fun i j T' d hc hn => ?_) (fun i j d hc => ?_)

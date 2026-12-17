@@ -407,8 +407,8 @@ theorem Term.Lifts.levelEquiv {sig : Signature} {k : Nat} {v : Lifting.Variables
         | @mk n _ Θ₂ _ T₂ _ C₂ _ l₂ χ _ _ hC hl =>
           exact ⟨_, _, .block (b := ⟨n, Θ₂, T₂, C₂, l₂, χ⟩) h₂,
             hC.motiveAt (hρ.args_rename (hase.split _).2) he, ⟨hl, rfl, rfl⟩⟩
-  | _, _, _, _, _, _, _, _, _, _, _, .inst (ps := ps) (ms := ms₁) h hD hn hqp hl has hS hL hπ, hρ,
-      hρ₁, he,
+  | _, _, _, _, _, _, _, _, _, _, _, .inst (ps := ps) (ms := ms₁) h hD hn ⟨hqp, hl⟩ has hS hL hπ,
+      hρ, hρ₁, he,
       hA => by
     cases hA with
     | inst _ _ _ hls hase =>
@@ -418,7 +418,7 @@ theorem Term.Lifts.levelEquiv {sig : Signature} {k : Nat} {v : Lifting.Variables
         rw [Lifting.Variables.grades, Lifting.Variables.grades, hms.grades]
       rw [hg] at hπ
       rw [hg]
-      exact ⟨_, _, .inst h hD hn hqp hl₂ has₂ hS hL (hπ.inst_congr _ _ _),
+      exact ⟨_, _, .inst h hD hn ⟨hqp, hl₂⟩ has₂ hS hL (hπ.inst_congr _ _ _),
         .inst _ _ _ (hls.append hms.levels) (.snoc has' he),
         ⟨Level.joins_equiv hms.levels (Level.subst_equiv (hls.getFin hl hl₂) _), rfl, rfl⟩⟩
 
@@ -471,7 +471,7 @@ theorem Term.NestedResult.levelEquiv {sig : Signature} {k : Nat} {v : Lifting.Va
       · exact ⟨_, .block h₂, (hφ D).motiveAt (hase.split _).2 ht⟩
   | Γ, _, ρ₂, _, φ₂, n, _, _, t₁, t₂, _,
       .inst (decl := decl) (T := T) (D := D) (qs := qs) (ls := ls₁) (ms := ms₁) (ps := ps)
-        (as := as₁) (ns := ns) (gs := gs₁) h hn hqp hl has hS hL hgl hgs hgt,
+        (as := as₁) (ns := ns) (gs := gs₁) h hn ⟨hqp, hl⟩ has hS hL hgl hgs hgt,
       hρ, hρ₁, hφ, hA, ht => by
     cases hA with
     | @inst _ _ _ _ _ ls₂ _ _ as₂ hls hase =>
@@ -526,7 +526,7 @@ theorem Term.NestedResult.levelEquiv {sig : Signature} {k : Nat} {v : Lifting.Va
                         (hd.obsSubstOf D qs ls₂ ps as₂ t₂)))
                     (t₂.observation D qs ls₂ ps as₂ d ps₁') g)
               hd (fun g hg' => by cases hg'; exact hres) hd₂)
-      refine ⟨_, .inst h hn hqp hl₂ has₂ hS hL (hgse.length_eq.symm.trans hgl)
+      refine ⟨_, .inst h hn ⟨hqp, hl₂⟩ has₂ hS hL (hgse.length_eq.symm.trans hgl)
           (fun i d hnd => ?_)
           (fun i d p q ς ps₁ Ξ Θ B ψ g hnd hd hg => hQ i _ hg d hnd p q ς ps₁ Ξ Θ B ψ hd g rfl),
         .corec _ _ _ _ (hls.append hms.levels) (.snoc has' ht) .nil (States.LevelEquiv.refl _) hgse⟩

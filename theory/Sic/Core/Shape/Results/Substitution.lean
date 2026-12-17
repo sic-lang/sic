@@ -326,7 +326,7 @@ theorem Term.Lifts.shape_subst :
     exact nomatch hx
   | _, _, _, _, _, _, _, _, .block _, _, _, _, _, _, _, _ => by
     simp only [Term.subst, Term.shape]
-  | _, _, _, n, _, _, _, _, .inst _ _ hn _ _ has _ _ _, hρ, _, θ, _, _, h₁, h₂ => by
+  | _, _, _, n, _, _, _, _, .inst _ _ hn _ has _ _ _, hρ, _, θ, _, _, h₁, h₂ => by
     cases n with
     | direct E => exact absurd rfl (hn E)
     | plain => simp only [Term.subst, Term.shape, InstanceArgs.Lifts.shapes_subst has hρ θ h₁ h₂]
@@ -439,7 +439,7 @@ theorem Term.Lifts.shape_instantiate {block₀ : Name → Option Shape.Motive}
     rw [hL.shape_instantiate_abstraction hI.motive' hνs']
     exact hθ x (by rw [hx]; rfl)
   | _, _, _, _, _, _, _, _, .block _, hn, _, _, _, _, _, _, _, _, _, _, _, _, _ => nomatch hn
-  | _, _, _, _, _, _, _, _, .inst (as := as) _ _ _ _ _ has _ _ _, hn, _, _, θ, _, _, ν, hI, νs,
+  | _, _, _, _, _, _, _, _, .inst (as := as) _ _ _ _ has _ _ _, hn, _, _, θ, _, _, ν, hI, νs,
       νs', hνs, hνs', hθ, hb => by
     subst hn
     have h := InstanceArgs.Lifts.shapes_instantiate (block₀ := block₀) hex has rfl hI hνs hνs' hθ
@@ -620,19 +620,18 @@ theorem TypeDeclaration.Lifts.shape_result {decl : TypeDeclaration} {D : Name}
     (hsig : sig.Distinct) (hT : sig.HasCodataType D decl T) (hL : decl.Lifts sig D S body)
     {ρ : Lifting 0 [] []} {qs : List Quality} {ls : List (Level 0)}
     {ms : List (Lifting.Result 0)} {ps : List Grade}
-    (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
-    (hl : ls.length = decl.levels)
+    (hI : decl.AsMany qs ls ps)
     (hl' : (ls ++ ms.map (·.level)).length = decl.levels + S.length) {nsA : List (Nest Name)}
     {as : InstanceArgs 0 [] decl.scope} {as' : InstanceArgs 0 [] (decl.scope.lifted S)}
     (has : InstanceArgs.Lifts sig v ρ nsA as S ms as') (t : Term 0 []) {ms' : List Shape.Motive}
     (hms : as.shapes v lookup block Nesting.plain nsA = some (S.zip ms')) {d : Name}
     {p q ς : Grade} {ps₁ : List Parameter} {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁}
     {B : Term decl.levels (Ξ.extend ps₁.length)} {ψ : ResultOwnership Grade ps₁.length}
-    (hd : (T.body hqp.inst).Pos d p q ς Ξ Θ B ψ) {p' q' ς' : Grade}
+    (hd : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ) {p' q' ς' : Grade}
     {ps₁' : List Parameter} {Ξ' : Scope} {Θ' : Telescope (decl.levels + S.length) Ξ' ps₁'}
     {B' : Term (decl.levels + S.length) (Ξ'.extend ps₁'.length)}
     {ψ' : ResultOwnership Grade ps₁'.length}
-    (hd' : (body (hqp.lifting v has.length_eq).inst).Pos d p' q' ς' Ξ' Θ' B' ψ')
+    (hd' : (body (hI.toAsMany.lifting v has.length_eq).inst).Pos d p' q' ς' Ξ' Θ' B' ψ')
     (ts : Args 0 [] ps₁)
     (hex : ∀ {Ξ' Ξ : Scope} {ρ₀ : Lifting 0 Ξ' Ξ} {n₀ : Nest Name} {e₀ : Term 0 Ξ'}
       {B₀ : Term 0 Ξ} {B₀' : Term 0 Ξ'} {m₀ : Lifting.Result 0},
@@ -640,7 +639,7 @@ theorem TypeDeclaration.Lifts.shape_result {decl : TypeDeclaration} {D : Name}
         ρ₀.BlockShapes block →
           ∃ m₁, B₀.shape v lookup block @ν₀ n₀ = some m₁)
     (hb : ρ.BlockShapes block) :
-    (((B.substLevels (ls.getFin hl)).subst
+    (((B.substLevels hI.levelSubst).subst
           (Subst.liftN ps₁.length (hd.obsSubstOf D qs ls ps as t))).subst
         ts.toSubst).shape v lookup block Nesting.plain
         (B.nest (fun _ => none) (Nesting.liftN ps₁.length (hd.nesting (Nesting.ofArgs nsA)))) =
@@ -652,10 +651,10 @@ theorem TypeDeclaration.Lifts.shape_result {decl : TypeDeclaration} {D : Name}
   have shape_none_without_position : ∀ {n : Nat} (u : Term 0 (Scope.extend [] n)),
       u.shape v lookup block (Nesting.liftN n Nesting.plain) .plain = none := fun u =>
     Term.shape_eq_none_of_avoids fun x hx => (hx (Nesting.liftN_plain _ h₀ _ x)).elim
-  obtain ⟨_, _, ρ₁, _, A₀, _, hL₁, hI, -, hnest, ⟨β, hA₀, hN⟩, -, hA, -⟩ :=
-    hL.result hsig hT hρ hqp hl hl' has t hd hd' (fun _ _ => .sort ⟨.prop, .zero⟩)
+  obtain ⟨_, _, ρ₁, _, A₀, _, hL₁, hIs, -, hnest, ⟨β, hA₀, hN⟩, -, hA, -⟩ :=
+    hL.result hsig hT hρ hI hl' has t hd hd' (fun _ _ => .sort ⟨.prop, .zero⟩)
   obtain ⟨_, _, _, hLo⟩ :=
-    hL.observation hsig hT hρ hqp hl hl' has t hd hd' (fun _ _ => .sort ⟨.prop, .zero⟩)
+    hL.observation hsig hT hρ hI hl' has t hd hd' (fun _ _ => .sort ⟨.prop, .zero⟩)
   have hid : ∀ {a} (x : Var [] a), ρ.ren x = x := fun x => nomatch x
   rw [Term.rename_id_of (Ren.liftN_id_of _ hid)] at hLo
   rw [hLo.shape_subst (Lifting.liftN_motive_eq_none hρ _) ts.toSubst
@@ -679,7 +678,7 @@ theorem TypeDeclaration.Lifts.shape_result {decl : TypeDeclaration} {D : Name}
     obtain ⟨b₀, hb₀, he⟩ := Lifting.liftN_block_ownership ps₁.length hD
     obtain ⟨Υ, hΥ⟩ := hb D b₀ hb₀
     exact ⟨Υ, he ▸ hΥ⟩
-  refine (hL₁.shape_instantiate (block₀ := fun _ => none) hex rfl (hI.liftN ps₁.length)
+  refine (hL₁.shape_instantiate (block₀ := fun _ => none) hex rfl (hIs.liftN ps₁.length)
     (νs := Nesting.liftN ps₁.length (Nesting.lift (Shape.motives (S.zip ms')))) ?_
     (Nesting.liftN_plain _ h₀) ?_ hbN).trans ?_
   · intro a x hx
@@ -691,7 +690,7 @@ theorem TypeDeclaration.Lifts.shape_result {decl : TypeDeclaration} {D : Name}
       cases hm : ρ₁.motive (.succ z) with
       | some _ => rfl
       | none =>
-        have hz : Nesting.ofArgs nsA z = .plain := hI.plain (.succ z) hm
+        have hz : Nesting.ofArgs nsA z = .plain := hIs.plain (.succ z) hm
         have hs : (S.zip ms').lookup z.level ≠ none := fun h => hy (by
           show Shape.motives (S.zip ms') z = .plain
           unfold Shape.motives
