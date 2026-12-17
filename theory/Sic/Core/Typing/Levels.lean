@@ -340,26 +340,23 @@ theorem stableUnderLevels : StableUnderLevels := by
       exact ⟨_, Motives.get_substLevels_of ls' hC'⟩
     · intro j T' C' hj hC'
       obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_substLevels ls' hC'
-      exact (hI.typeAt_substLevels ls' T'.name as) ▸ hCt_ih j T' C₀ hj hC₀ ls'
-    · intro i j T' con hi
-      obtain ⟨u, hu⟩ := hus i j T' con hi
+      exact (hI.motiveContext_substLevels ls' ctx as T'.name) ▸ hCt_ih j T' C₀ hj hC₀ ls'
+    · intro c
+      obtain ⟨u, hu⟩ := hus c
       exact ⟨_, Branches.get_substLevels_of ls' hu⟩
-    · intro i j T' con hi
-      refine (hRs i j T' con hi).imp fun _ h => ?_
+    · intro c
+      refine (hRs c).imp fun _ h => ?_
       have h' := Constructor.ResultTypes.substLevels_ofMotives ls' h
       unfold TypeDeclaration.motivesLifting
       rw [← hB]
       rw [TypeDeclaration.varyingTelescope_substLevels, Motives.substLevels_rename,
         ← Level.getFin_map_subst ls' ls hI.levels] at h'
       exact h'
-    · intro i j T' con C' u hi hC' hu
+    · intro c C' u hC' hu
       obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_substLevels ls' hC'
       obtain ⟨u₀, hu₀, rfl⟩ := Branches.get_substLevels ls' hu
-      have ih := hut_ih i j T' con C₀ u₀ hi hC₀ hu₀ ls'
-      rw [Context.substLevels_append, Context.substLevels_append,
-        Constructor.fieldsAt_substLevels, Term.substLevels_rename,
-        Term.atCtor_substLevels ls' C₀,
-        ← Level.getFin_map_subst ls' ls hI.levels] at ih
+      have ih := hut_ih c C₀ u₀ hC₀ hu₀ ls'
+      rw [hI.branchContext_substLevels, hI.branchType_substLevels] at ih
       exact ih
   case hasType_obs =>
     intro sig k Γ ctx decl D T qs ls ps as t d p q ς ps' Ξ Θ B ψ bs h hI hadm hd has ht hbs
@@ -515,37 +512,36 @@ theorem stableUnderLevels : StableUnderLevels := by
     · intro j T' C₁' C₂' hj h₁ h₂
       obtain ⟨C₁₀, hC₁₀, rfl⟩ := Motives.get_substLevels ls' h₁
       obtain ⟨C₂₀, hC₂₀, rfl⟩ := Motives.get_substLevels ls' h₂
-      exact (hI₁.typeAt_substLevels ls' T'.name as₁) ▸ hCt_ih j T' C₁₀ C₂₀ hj hC₁₀ hC₂₀ ls'
-    · intro i j T' con hi
-      obtain ⟨u, hu⟩ := hus₁ i j T' con hi
+      exact (hI₁.motiveContext_substLevels ls' ctx as₁ T'.name) ▸
+        hCt_ih j T' C₁₀ C₂₀ hj hC₁₀ hC₂₀ ls'
+    · intro c
+      obtain ⟨u, hu⟩ := hus₁ c
       exact ⟨_, Branches.get_substLevels_of ls' hu⟩
-    · intro i j T' con hi
-      obtain ⟨u, hu⟩ := hus₂ i j T' con hi
+    · intro c
+      obtain ⟨u, hu⟩ := hus₂ c
       exact ⟨_, Branches.get_substLevels_of ls' hu⟩
-    · intro i j T' con hi
-      refine (hRs₁ i j T' con hi).imp fun _ h => ?_
+    · intro c
+      refine (hRs₁ c).imp fun _ h => ?_
       have h' := Constructor.ResultTypes.substLevels_ofMotives ls' h
       unfold TypeDeclaration.motivesLifting
       rw [← hB₁]
       rw [TypeDeclaration.varyingTelescope_substLevels, Motives.substLevels_rename,
         ← Level.getFin_map_subst ls' ls₁ hI₁.levels] at h'
       exact h'
-    · intro i j T' con hi
-      refine (hRs₂ i j T' con hi).imp fun _ h => ?_
+    · intro c
+      refine (hRs₂ c).imp fun _ h => ?_
       have h' := Constructor.ResultTypes.substLevels_ofMotives ls' h
       unfold TypeDeclaration.motivesLifting
       rw [← hB₂]
       rw [TypeDeclaration.varyingTelescope_substLevels, Motives.substLevels_rename,
         ← Level.getFin_map_subst ls' ls₂ hI₂.levels] at h'
       exact h'
-    · intro i j T' con C' u₁ u₂ hi hC' hu₁ hu₂
+    · intro c C' u₁ u₂ hC' hu₁ hu₂
       obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_substLevels ls' hC'
       obtain ⟨u₁₀, hu₁₀, rfl⟩ := Branches.get_substLevels ls' hu₁
       obtain ⟨u₂₀, hu₂₀, rfl⟩ := Branches.get_substLevels ls' hu₂
-      have ih := hut_ih i j T' con C₀ u₁₀ u₂₀ hi hC₀ hu₁₀ hu₂₀ ls'
-      rw [Context.substLevels_append, Context.substLevels_append,
-        Constructor.fieldsAt_substLevels, Term.substLevels_rename,
-        Term.atCtor_substLevels ls' C₀, ← Level.getFin_map_subst ls' ls₁ hI₁.levels] at ih
+      have ih := hut_ih c C₀ u₁₀ u₂₀ hC₀ hu₁₀ hu₂₀ ls'
+      rw [hI₁.branchContext_substLevels, hI₁.branchType_substLevels] at ih
       exact ih
   case eqTerm_obs =>
     intro sig k Γ ctx decl D T qs ls₁ ls₂ ps as₁ as₂ t₁ t₂ d p q ς ps' Ξ Θ B ψ bs₁ bs₂ h hI₁ hI₂
@@ -654,25 +650,23 @@ theorem stableUnderLevels : StableUnderLevels := by
       exact ⟨_, Motives.get_substLevels_of ls' hC'⟩
     · intro j T' C' hj hC'
       obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_substLevels ls' hC'
-      exact (hI.typeAt_substLevels ls' T'.name as) ▸ hCt_ih j T' C₀ hj hC₀ ls'
-    · intro i j T' con hi
-      obtain ⟨u, hu⟩ := hus i j T' con hi
+      exact (hI.motiveContext_substLevels ls' ctx as T'.name) ▸ hCt_ih j T' C₀ hj hC₀ ls'
+    · intro c
+      obtain ⟨u, hu⟩ := hus c
       exact ⟨_, Branches.get_substLevels_of ls' hu⟩
-    · intro i j T' con hi
-      refine (hRs i j T' con hi).imp fun _ h => ?_
+    · intro c
+      refine (hRs c).imp fun _ h => ?_
       have h' := Constructor.ResultTypes.substLevels_ofMotives ls' h
       unfold TypeDeclaration.motivesLifting
       rw [← hB]
       rw [TypeDeclaration.varyingTelescope_substLevels, Motives.substLevels_rename,
         ← Level.getFin_map_subst ls' ls hI.levels] at h'
       exact h'
-    · intro i j T' con C' u hi hC' hu
+    · intro c C' u hC' hu
       obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_substLevels ls' hC'
       obtain ⟨u₀, hu₀, rfl⟩ := Branches.get_substLevels ls' hu
-      have ih := hut_ih i j T' con C₀ u₀ hi hC₀ hu₀ ls'
-      rw [Context.substLevels_append, Context.substLevels_append,
-        Constructor.fieldsAt_substLevels, Term.substLevels_rename,
-        Term.atCtor_substLevels ls' C₀, ← Level.getFin_map_subst ls' ls hI.levels] at ih
+      have ih := hut_ih c C₀ u₀ hC₀ hu₀ ls'
+      rw [hI.branchContext_substLevels, hI.branchType_substLevels] at ih
       exact ih
   case eqTerm_etaCtor =>
     intro sig k Γ ctx decl D T con qs ls ps as r ς χ t Cs us κ i j C e h hc hI hadm hr has ht
@@ -695,32 +689,30 @@ theorem stableUnderLevels : StableUnderLevels := by
       ((Branches.length_substLevels ls' us).trans hul) ?_ ?_ ?_ hκ
     all_goals try rw [← hB]
     all_goals try rw [← hV]
-    · exact (hI.typeAt_substLevels ls' D as) ▸ he_ih ls'
+    · exact (hI.motiveContext_substLevels ls' ctx as D) ▸ he_ih ls'
     · exact hu'
     · intro j T' hj
       obtain ⟨C', hC'⟩ := hCs j T' hj
       exact ⟨_, Motives.get_substLevels_of ls' hC'⟩
     · intro j T' C' hj hC'
       obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_substLevels ls' hC'
-      exact (hI.typeAt_substLevels ls' T'.name as) ▸ hCt_ih j T' C₀ hj hC₀ ls'
-    · intro i j T' con hi
-      obtain ⟨u, hu⟩ := hus i j T' con hi
+      exact (hI.motiveContext_substLevels ls' ctx as T'.name) ▸ hCt_ih j T' C₀ hj hC₀ ls'
+    · intro c
+      obtain ⟨u, hu⟩ := hus c
       exact ⟨_, Branches.get_substLevels_of ls' hu⟩
-    · intro i j T' con hi
-      refine (hRs i j T' con hi).imp fun _ h => ?_
+    · intro c
+      refine (hRs c).imp fun _ h => ?_
       have h' := Constructor.ResultTypes.substLevels_ofMotives ls' h
       unfold TypeDeclaration.motivesLifting
       rw [← hB]
       rw [TypeDeclaration.varyingTelescope_substLevels, Motives.substLevels_rename,
         ← Level.getFin_map_subst ls' ls hI.levels] at h'
       exact h'
-    · intro i j T' con C' u hi hC' hu
+    · intro c C' u hC' hu
       obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_substLevels ls' hC'
       obtain ⟨u₀, hu₀, rfl⟩ := Branches.get_substLevels ls' hu
-      have ih := hut_ih i j T' con C₀ u₀ hi hC₀ hu₀ ls'
-      rw [Context.substLevels_append, Context.substLevels_append,
-        Constructor.fieldsAt_substLevels, Term.substLevels_rename,
-        Term.atCtor_substLevels ls' C₀, ← Level.getFin_map_subst ls' ls hI.levels] at ih
+      have ih := hut_ih c C₀ u₀ hC₀ hu₀ ls'
+      rw [hI.branchContext_substLevels, hI.branchType_substLevels] at ih
       exact ih
   case eqTerm_beta =>
     intro sig k Γ ctx decl D T qs ls ps as r Ss gs h' i ps' S ss d p q ς ps₀ Ξ₀ Θ₀ B₀ ψ₀ g bs w h

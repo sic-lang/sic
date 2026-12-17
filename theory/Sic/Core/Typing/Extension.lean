@@ -241,9 +241,9 @@ theorem stableUnderExtension : StableUnderExtension := by
         hut_ih => fun hs hw => ?_
     exact .recursor ⟨hs h.1, h.2⟩ hI hadm (has_ih hs hw) (ht_ih hs hw) hh hC
         hCl hCs (fun j T' C' hj hC' => hCt_ih j T' C' hj hC' hs hw) hul hus
-        (fun i j T' con hi => (hRs i j T' con hi).imp fun _ =>
+        (fun c => (hRs c).imp fun _ =>
           Terms.ResultTypes.ofTypeDeclarations (fun _ h => hs h))
-        (fun i j T' con C' u hi hC' hu => hut_ih i j T' con C' u hi hC' hu hs hw) hκ
+        (fun c C' u hC' hu => hut_ih c C' u hC' hu hs hw) hκ
   case hasType_obs =>
     refine fun h hI hadm hd has ht hbs has_ih ht_ih hbs_ih => fun hs hw => ?_
     exact .obs ⟨hs h.1, h.2⟩ hI hadm hd (has_ih hs hw) (ht_ih hs hw)
@@ -301,12 +301,11 @@ theorem stableUnderExtension : StableUnderExtension := by
         (ht_ih hs hw) hh hC hCl₁ hCl₂ hCs₁ hCs₂
         (fun j T' C₁' C₂' hj hC₁ hC₂ => hCt_ih j T' C₁' C₂' hj hC₁ hC₂ hs hw) hul₁ hul₂
         hus₁ hus₂ hes
-        (fun i j T' con hi =>
-          (hRs₁ i j T' con hi).imp fun _ => Terms.ResultTypes.ofTypeDeclarations (fun _ h => hs h))
-        (fun i j T' con hi =>
-          (hRs₂ i j T' con hi).imp fun _ => Terms.ResultTypes.ofTypeDeclarations (fun _ h => hs h))
-        (fun i j T' con C' u₁ u₂ hi hC' hu₁ hu₂ =>
-          hut_ih i j T' con C' u₁ u₂ hi hC' hu₁ hu₂ hs hw) hκ
+        (fun c =>
+          (hRs₁ c).imp fun _ => Terms.ResultTypes.ofTypeDeclarations (fun _ h => hs h))
+        (fun c =>
+          (hRs₂ c).imp fun _ => Terms.ResultTypes.ofTypeDeclarations (fun _ h => hs h))
+        (fun c C' u₁ u₂ hC' hu₁ hu₂ => hut_ih c C' u₁ u₂ hC' hu₁ hu₂ hs hw) hκ
   case eqTerm_obs =>
     refine fun h hI₁ hI₂ hadm hd has hls ht hbs has_ih ht_ih hbs_ih => fun hs hw => ?_
     exact .obs ⟨hs h.1, h.2⟩ hI₁ hI₂ hadm hd (has_ih hs hw) hls (ht_ih hs hw)
@@ -327,18 +326,18 @@ theorem stableUnderExtension : StableUnderExtension := by
     exact .iota ⟨hs h.1, h.2⟩ hc hI hadm (has_ih hs hw) (hts_ih hs hw) hi hC
         hu (Terms.ResultTerms.ofTypeDeclarations (fun _ h => hs h) hrs) hCl hCs
         (fun j T' C' hj hC' => hCt_ih j T' C' hj hC' hs hw) hul hus
-        (fun i j T' con hi => (hRs i j T' con hi).imp fun _ =>
+        (fun c => (hRs c).imp fun _ =>
           Terms.ResultTypes.ofTypeDeclarations (fun _ h => hs h))
-        (fun i j T' con C' u hi hC' hu => hut_ih i j T' con C' u hi hC' hu hs hw) hκ
+        (fun c C' u hC' hu => hut_ih c C' u hC' hu hs hw) hκ
   case eqTerm_etaCtor =>
     intro sig k Γ ctx decl D T con qs ls ps as r ς χ t Cs us κ i j C e h hc hI hadm hr has ht
       he hi hC hu hCl hCs hCt hul hus Rs hRs hut hκ has_ih ht_ih he_ih hCt_ih hut_ih sig' hs hw
     exact .etaCtor ⟨hs h.1, h.2⟩ hc hI hadm hr (has_ih hs hw) (ht_ih hs hw)
         (he_ih hs hw) hi hC hu hCl hCs
         (fun j T' C' hj hC' => hCt_ih j T' C' hj hC' hs hw) hul hus
-        (fun i j T' con hi => (hRs i j T' con hi).imp fun _ =>
+        (fun c => (hRs c).imp fun _ =>
           Terms.ResultTypes.ofTypeDeclarations (fun _ h => hs h))
-        (fun i j T' con C' u hi hC' hu => hut_ih i j T' con C' u hi hC' hu hs hw) hκ
+        (fun c C' u hC' hu => hut_ih c C' u hC' hu hs hw) hκ
   case eqTerm_beta =>
     intro sig k Γ ctx decl D T qs ls ps as r Ss gs h' i ps' S ss d p q ς ps₀ Ξ₀ Θ₀ B₀ ψ₀ g bs w h
       hI hadm hpre hlev has hh hS hss hi hd hg hbs hSl hSs hSt hgl hgs hgt hres has_ih hss_ih

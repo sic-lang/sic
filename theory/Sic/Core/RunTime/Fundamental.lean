@@ -7,6 +7,7 @@ public import Sic.Core.Typing
 public import Sic.Core.Usage
 import Sic.Core.Meaning.Judgments
 import Sic.Core.Results.Functionality
+import Sic.Core.Results.Substitution
 import Sic.Core.RunTime.Relation.DeclaredTypes
 import Sic.Core.RunTime.Relation.Observations
 import Sic.Core.RunTime.Relation.Recursors
@@ -337,42 +338,29 @@ theorem fundamentalIn : FundamentalIn := by
               (Cs.substLevels L))
             ((Rs con).substLevels L) (πs i) :=
         fun i j T' con hi => by
-          obtain ⟨πs', h₁⟩ := hRs i j T' con hi
+          obtain ⟨πs', h₁⟩ := hRs ⟨i, j, T', con, hi⟩
           obtain ⟨R, h₂⟩ := hRU i j T' con hi
           obtain ⟨-, hπ⟩ := Terms.ResultTypes.unique hdT h₁ h₂
           subst hπ
           exact Constructor.ResultTypes.substLevels_motivesLifting (fun _ he => (hι _ he).1) L h₁
-      have hut' : ∀ i j T' con C' u₁ u₂, decl.cases[i]? = some (j, T', con) →
-          (Cs.substLevels L).get j = some ⟨decl.varyingParams.length, C'⟩ →
-          (us.substLevels L).get i = some ⟨decl.varyingParams.length,
-            (con.params hI.inst).length, (con.nestResultParams hI.inst decl.names).length, u₁⟩ →
-          (us.substLevels L).get i = some ⟨decl.varyingParams.length,
-            (con.params hI.inst).length, (con.nestResultParams hI.inst decl.names).length, u₂⟩ →
+      have hut' : ∀ (c : decl.DataCase) C' u₁ u₂,
+          (Cs.substLevels L).get c.j = some ⟨decl.varyingParams.length, C'⟩ →
+          (us.substLevels L).get c.i = some ⟨decl.varyingParams.length,
+            (c.con.params hI.inst).length, (c.con.nestResultParams hI.inst decl.names).length, u₁⟩ →
+          (us.substLevels L).get c.i = some ⟨decl.varyingParams.length,
+            (c.con.params hI.inst).length, (c.con.nestResultParams hI.inst decl.names).length, u₂⟩ →
           ValidEqTermΓ sigM ι
-            ((((ctx.atLevels ρ).append (decl.varyingTelescope hI.inst
-              ((ls.map (Level.subst L)).getFin ((List.length_map _).trans hI.levels))
-              (as.substLevels L))).append
-              (con.fieldsAt hI.inst
-                ((ls.map (Level.subst L)).getFin ((List.length_map _).trans hI.levels))
-                ((as.substLevels L).boundVarying decl.varying))).append
-              ((Rs con).substLevels L))
-            u₁ u₂
-            ((C'.atCtor T'.name qs (ls.map (Level.subst L)) ps
-              ((as.substLevels L).boundVarying decl.varying) con.name
-              (con.params hI.inst)).rename (Ren.weakenN _)) :=
-        fun i j T' con C' u₁ u₂ hi hC' hu₁ hu₂ => by
+            (hI'.branchContext (ctx.atLevels ρ) (as.substLevels L) c.con ((Rs c.con).substLevels L))
+            u₁ u₂ (hI'.branchType C' (as.substLevels L) c) :=
+        fun c C' u₁ u₂ hC' hu₁ hu₂ => by
           obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_substLevels _ hC'
           obtain ⟨u₀, hu₀, rfl⟩ := Branches.get_substLevels _ hu₁
           obtain ⟨u₀', hu₀', rfl⟩ := Branches.get_substLevels _ hu₂
           cases Branches.get_inj hu₀ hu₀'
           have hb :=
-            soundnessIn.hasType hw.distinct hw.liftsInOrder hι (hut i j T' con C₀ u₀ hi hC₀ hu₀) ρ
+            soundnessIn.hasType hw.distinct hw.liftsInOrder hι (hut c C₀ u₀ hC₀ hu₀) ρ
           simp only [Context.atLevels, Term.atLevels] at hb
-          rw [Context.substLevels_append, Context.substLevels_append,
-            Context.substLevels_append_varyingTelescope (hI := hI),
-            Constructor.fieldsAt_substLevels,
-            Term.substLevels_rename, Term.atCtor_substLevels L C₀,
-            InstanceArgs.boundVarying_substLevels, ← Level.getFin_map_subst L ls hI.levels] at hb
+          rw [hI.branchContext_substLevels, hI.branchType_substLevels] at hb
           exact hb
       have htr : r ∉ Mode.oneOne.erased → RunValidRen sigM ι P hΓ (ctx.atLevels ρ) γ'
           (t.atLevels ρ) _ := fun hr' => by
@@ -386,9 +374,10 @@ theorem fundamentalIn : FundamentalIn := by
         fun i j T' con C' u hi hC' hu₁ => by
           obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_substLevels _ hC'
           obtain ⟨u₀, hu₀, rfl⟩ := Branches.get_substLevels _ hu₁
-          have hb := hut_ih i j T' con C₀ u₀ hi hC₀ hu₀ (hΓ := ((hΓ.extend _).extend _).extend _)
-            hw hvM hι hP (hbu i j T' con u₀ hi hu₀) ρ
-          simp only [Context.atLevels, Term.atLevels] at hb
+          have hb := hut_ih ⟨i, j, T', con, hi⟩ C₀ u₀ hC₀ hu₀
+            (hΓ := ((hΓ.extend _).extend _).extend _) hw hvM hι hP (hbu i j T' con u₀ hi hu₀) ρ
+          simp only [TypeDeclaration.AsMany.branchContext, TypeDeclaration.AsMany.branchType,
+            Context.atLevels, Term.atLevels] at hb
           rw [Context.substLevels_append, Context.substLevels_append,
             Context.substLevels_append_varyingTelescope (hI := hI),
             Constructor.fieldsAt_substLevels,
@@ -409,8 +398,8 @@ theorem fundamentalIn : FundamentalIn := by
         fun i j T' con hi => by
           have hjT := TypeDeclaration.dataTypes_getElem?_of_cases (List.mem_of_getElem? hi)
           obtain ⟨C', hC'⟩ := hprem.motives j T' hjT
-          obtain ⟨u, hu₁⟩ := hprem.branches i j T' con hi
-          exact (hut' i j T' con C' u u hi hC' hu₁ hu₁).1.1
+          obtain ⟨u, hu₁⟩ := hprem.branches ⟨i, j, T', con, hi⟩
+          exact (hut' ⟨i, j, T', con, hi⟩ C' u u hC' hu₁ hu₁).1.1
       have hsorts : ∀ (i : Nat) j T' con, decl.cases[i]? = some (j, T', con) → ∀ θ,
           EqSubst sigM ι (((ctx.atLevels ρ).append (decl.varyingTelescope hI.inst
               ((ls.map (Level.subst L)).getFin ((List.length_map _).trans hI.levels))
@@ -422,8 +411,9 @@ theorem fundamentalIn : FundamentalIn := by
         fun i j T' con hi θ hθ => by
           have hjT := TypeDeclaration.dataTypes_getElem?_of_cases (List.mem_of_getElem? hi)
           obtain ⟨C₀, hC₀⟩ := hCs j T' hjT
-          obtain ⟨u₀, hu₀⟩ := hus i j T' con hi
-          have hwf := contextPresuppositions.hasType (hut i j T' con C₀ u₀ hi hC₀ hu₀)
+          obtain ⟨u₀, hu₀⟩ := hus ⟨i, j, T', con, hi⟩
+          have hwf := contextPresuppositions.hasType (hut ⟨i, j, T', con, hi⟩ C₀ u₀ hC₀ hu₀)
+          dsimp only [TypeDeclaration.AsMany.branchContext] at hwf
           exact WfCtx.validSorts hw.distinct hw.liftsInOrder hι _ _ hwf ρ θ (by
             simp only [Context.atLevels]
             rw [Context.substLevels_append,
@@ -435,7 +425,8 @@ theorem fundamentalIn : FundamentalIn := by
         has' hh (Motives.get_substLevels_of _ hC) hprem
         ⟨usage_factors_of_typing, branch_contexts_valid, hsorts,
           fun j T' C' hj hC' σ hσ bs₁ bs₂ hA t₁ t₂ ht₀ =>
-            ValidEqTerm₀.recursor_varying hι hw.liftsInOrder h hI' hI'
+            ValidEqTerm₀.recursor_varying (Rs₁ := fun con => (Rs con).substLevels L)
+              (Rs₂ := fun con => (Rs con).substLevels L) hι hw.liftsInOrder h hI' hI'
               (Level.ListEquiv.refl _) hadm ht'.1.1 has' hprem hprem.motives hprem.branches hRs'
               hRs' hut' hκ hσ hj hC' hA ht₀,
           fun i j T' con l p hi hl => by

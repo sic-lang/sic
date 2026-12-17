@@ -240,12 +240,11 @@ theorem ValidRecursorPremises.atLevels {sig : Signature} {ι : Interpretation} {
       ∃ C', Cs.get j = some ⟨decl.varyingParams.length, C'⟩)
     (hCt : ∀ j T' C', decl.dataTypes[j]? = some T' →
       Cs.get j = some ⟨decl.varyingParams.length, C'⟩ →
-      ValidTermΓ sig ι (((ctx.append (hI.varyingTelescope as)).var
-        (hI.typeAt T'.name as)).atLevels η) (C'.atLevels η)
+      ValidTermΓ sig ι ((hI.motiveContext ctx as T'.name).atLevels η) (C'.atLevels η)
         ((Term.sort κ).atLevels η))
-    (hus : ∀ i j T' con, decl.cases[i]? = some (j, T', con) →
-      ∃ u, us.get i = some ⟨decl.varyingParams.length, (con.params hI.inst).length,
-        (con.nestResultParams hI.inst decl.names).length, u⟩) :
+    (hus : ∀ c : decl.DataCase,
+      ∃ u, us.get c.i = some ⟨decl.varyingParams.length, (c.con.params hI.inst).length,
+        (c.con.nestResultParams hI.inst decl.names).length, u⟩) :
     ValidRecursorPremises sig ι (ctx.atLevels η) decl qs (ls.map (Level.atLevels η)) ps
       (hI.atLevels η) (as.atLevels η) (Cs.atLevels η) (us.atLevels η)
       (κ.atLevels η) where
@@ -253,11 +252,10 @@ theorem ValidRecursorPremises.atLevels {sig : Signature} {ι : Interpretation} {
   motives_valid j T' C' hj hC' := by
     obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_substLevels _ hC'
     have hCv := hCt j T' C₀ hj hC₀
-    simp only [Context.atLevels, Context.substLevels, Term.atLevels, Term.substLevels] at hCv
-    rw [Context.substLevels_append_varyingTelescope (hI := hI),
-        InstanceArgs.boundVarying_substLevels] at hCv
+    simp only [Context.atLevels, Term.atLevels, Term.substLevels] at hCv
+    rw [hI.motiveContext_substLevels] at hCv
     exact hCv
-  branches i j T' con hi := let ⟨_, hu⟩ := hus i j T' con hi; ⟨_, Branches.get_substLevels_of _ hu⟩
+  branches c := let ⟨_, hu⟩ := hus c; ⟨_, Branches.get_substLevels_of _ hu⟩
 
 theorem Constructor.ResultTypes.substLevels_motivesLifting {sig sig' : Signature}
     {v : Lifting.Variables} {decl : TypeDeclaration} {k k'' : Nat} {Γ : Scope}
@@ -292,17 +290,17 @@ theorem Constructor.ResultTypes.forall_substLevels_ofTypeDeclarations {sig sig' 
         (con.nestResultParams hI.inst decl.names)}
     (hs : ∀ decl, Entry.typeDeclaration decl ∈ sig → Entry.typeDeclaration decl ∈ sig')
     (ls' : Fin k → Level k'')
-    (h : ∀ (i : Nat) j T' con, decl.cases[i]? = some (j, T', con) →
-      ∃ πs, Constructor.ResultTypes sig v con hI.inst decl.names hI.levelSubst
+    (h : ∀ c : decl.DataCase,
+      ∃ πs, Constructor.ResultTypes sig v c.con hI.inst decl.names hI.levelSubst
         (as.boundVarying decl.varying)
-        (decl.motivesLifting hI as κ.level χ Cs) (Rs con) πs) :
-    ∀ (i : Nat) j T' con, decl.cases[i]? = some (j, T', con) →
-      ∃ πs, Constructor.ResultTypes sig' v con hI.inst decl.names
+        (decl.motivesLifting hI as κ.level χ Cs) (Rs c.con) πs) :
+    ∀ c : decl.DataCase,
+      ∃ πs, Constructor.ResultTypes sig' v c.con hI.inst decl.names
         (hI.substLevels ls').levelSubst ((as.substLevels ls').boundVarying decl.varying)
         (decl.motivesLifting (hI.substLevels ls') (as.substLevels ls') (κ.substLevels ls').level χ
           (Cs.substLevels ls'))
-        ((Rs con).substLevels ls') πs :=
-  fun i j T' con hi => (h i j T' con hi).imp fun _ h => h.substLevels_motivesLifting hs ls'
+        ((Rs c.con).substLevels ls') πs :=
+  fun c => (h c).imp fun _ h => h.substLevels_motivesLifting hs ls'
 
 theorem CorecBranchesValid.atLevels {sig : Signature} {ι : Interpretation} {k : Nat}
     {Γ : Scope} {ctx : Context k Γ} {decl : TypeDeclaration} {qs : List Quality}
@@ -635,30 +633,27 @@ theorem soundnessIn : SoundnessIn := by
       simp only [Term.atLevels]
       rw [Term.motiveAt_substLevels, ← InstanceArgs.varying_substLevels]
       simp only [Term.substLevels]
-      exact ValidEqTermΓ.recursor hι hord h hI' hI' (Level.ListEquiv.refl _) hadm has'
-        ht' hh
+      exact ValidEqTermΓ.recursor (Rs₁ := fun con => (Rs con).substLevels L)
+        (Rs₂ := fun con => (Rs con).substLevels L) hι hord h hI' hI' (Level.ListEquiv.refl _) hadm
+        has' ht' hh
         (Motives.get_substLevels_of _ hC)
         (ValidRecursorPremises.atLevels η hCs
           (fun j T' C' hj hC' => hCt_ih j T' C' hj hC' hdis hord hι η) hus)
         (fun j T' hj => let ⟨_, hC'⟩ := hCs j T' hj; ⟨_, Motives.get_substLevels_of _ hC'⟩)
-        (fun i j T' con hi =>
-          let ⟨_, hu⟩ := hus i j T' con hi; ⟨_, Branches.get_substLevels_of _ hu⟩)
+        (fun c =>
+          let ⟨_, hu⟩ := hus c; ⟨_, Branches.get_substLevels_of _ hu⟩)
         (Constructor.ResultTypes.forall_substLevels_ofTypeDeclarations
           (fun _ he => (hι _ he).1) _ hRs)
         (Constructor.ResultTypes.forall_substLevels_ofTypeDeclarations
           (fun _ he => (hι _ he).1) _ hRs)
-        (fun i j T' con C' u₁ u₂ hi hC' hu₁ hu₂ => by
+        (fun c C' u₁ u₂ hC' hu₁ hu₂ => by
           obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_substLevels _ hC'
           obtain ⟨u₀, hu₀, rfl⟩ := Branches.get_substLevels _ hu₁
           obtain ⟨u₀', hu₀', rfl⟩ := Branches.get_substLevels _ hu₂
           cases Branches.get_inj hu₀ hu₀'
-          have hb := hut_ih i j T' con C₀ u₀ hi hC₀ hu₀ hdis hord hι η
+          have hb := hut_ih c C₀ u₀ hC₀ hu₀ hdis hord hι η
           simp only [Context.atLevels, Term.atLevels] at hb
-          rw [Context.substLevels_append, Context.substLevels_append,
-            Context.substLevels_append_varyingTelescope (hI := hI),
-            Constructor.fieldsAt_substLevels,
-            Term.substLevels_rename, Term.atCtor_substLevels L C₀,
-            InstanceArgs.boundVarying_substLevels, ← Level.getFin_map_subst L ls hI.levels] at hb
+          rw [hI.branchContext_substLevels, hI.branchType_substLevels] at hb
           exact hb)
         hκ
   case hasType_obs =>
@@ -817,7 +812,8 @@ theorem soundnessIn : SoundnessIn := by
       simp only [Term.atLevels]
       rw [Term.motiveAt_substLevels, ← InstanceArgs.varying_substLevels]
       simp only [Term.substLevels]
-      exact ValidEqTermΓ.recursor hι hord h hI₁' hI₂'
+      exact ValidEqTermΓ.recursor (Rs₁ := fun con => (Rs₁ con).substLevels L)
+        (Rs₂ := fun con => (Rs₂ con).substLevels L) hι hord h hI₁' hI₂'
         (Level.ListEquiv.of_getFin hI₁'.levels hI₂'.levels (by
           rw [List.getFin_map, List.getFin_map]
           exact fun i => Level.subst_equal _ (hls i)))
@@ -828,23 +824,19 @@ theorem soundnessIn : SoundnessIn := by
           have hCv := hCt_ih j T' C' _ hj hC' hC₂ hdis hord hι η
           hCv.trans hCv.symm) hus₁)
         (fun j T' hj => let ⟨_, hC'⟩ := hCs₂ j T' hj; ⟨_, Motives.get_substLevels_of _ hC'⟩)
-        (fun i j T' con hi =>
-          let ⟨_, hu⟩ := hus₂ i j T' con hi; ⟨_, Branches.get_substLevels_of _ hu⟩)
+        (fun c =>
+          let ⟨_, hu⟩ := hus₂ c; ⟨_, Branches.get_substLevels_of _ hu⟩)
         (Constructor.ResultTypes.forall_substLevels_ofTypeDeclarations (hI := hI₁)
           (fun _ he => (hι _ he).1) _ hRs₁)
         (Constructor.ResultTypes.forall_substLevels_ofTypeDeclarations (hI := hI₂)
           (fun _ he => (hι _ he).1) _ hRs₂)
-        (fun i j T' con C' u₁ u₂ hi hC' hu₁ hu₂ => by
+        (fun c C' u₁ u₂ hC' hu₁ hu₂ => by
           obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_substLevels _ hC'
           obtain ⟨u₀, hu₀, rfl⟩ := Branches.get_substLevels _ hu₁
           obtain ⟨u₀', hu₀', rfl⟩ := Branches.get_substLevels _ hu₂
-          have hb := hut_ih i j T' con C₀ u₀ u₀' hi hC₀ hu₀ hu₀' hdis hord hι η
+          have hb := hut_ih c C₀ u₀ u₀' hC₀ hu₀ hu₀' hdis hord hι η
           simp only [Context.atLevels, Term.atLevels] at hb
-          rw [Context.substLevels_append, Context.substLevels_append,
-            Context.substLevels_append_varyingTelescope (hI := hI₁),
-            Constructor.fieldsAt_substLevels,
-            Term.substLevels_rename, Term.atCtor_substLevels L C₀,
-            InstanceArgs.boundVarying_substLevels, ← Level.getFin_map_subst L ls₁ hI₁.levels] at hb
+          rw [hI₁.branchContext_substLevels, hI₁.branchType_substLevels] at hb
           exact hb)
         hκ
   case eqTerm_obs =>
@@ -914,22 +906,18 @@ theorem soundnessIn : SoundnessIn := by
         Term.substLevels_instantiate, Args.substLevels_rename, Args.substLevels_rename,
         Args.substLevels_rename, ← InstanceArgs.varying_substLevels]
       simp only [Term.substLevels, ← Args.terms_substLevels]
-      exact ValidEqTermΓ.iota hι hord h hc hI' hadm has'
+      exact ValidEqTermΓ.iota (Rs := fun con => (Rs con).substLevels L) hι hord h hc hI' hadm has'
         (by rw [hI.levelSubst_atLevels]; exact hts') hi (Motives.get_substLevels_of _ hC)
         (ValidRecursorPremises.atLevels η hCs
           (fun j T' C' hj hC' => hCt_ih j T' C' hj hC' hdis hord hι η) hus)
         (Constructor.ResultTypes.forall_substLevels_ofTypeDeclarations
           (fun _ he => (hι _ he).1) _ hRs)
-        (fun i j T' con C' u hi hC' hu => by
+        (fun c C' u hC' hu => by
           obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_substLevels _ hC'
           obtain ⟨u₀, hu₀, rfl⟩ := Branches.get_substLevels _ hu
-          have hb := hut_ih i j T' con C₀ u₀ hi hC₀ hu₀ hdis hord hι η
+          have hb := hut_ih c C₀ u₀ hC₀ hu₀ hdis hord hι η
           simp only [Context.atLevels, Term.atLevels] at hb
-          rw [Context.substLevels_append, Context.substLevels_append,
-            Context.substLevels_append_varyingTelescope (hI := hI),
-            Constructor.fieldsAt_substLevels,
-            Term.substLevels_rename, Term.atCtor_substLevels L C₀,
-            InstanceArgs.boundVarying_substLevels, ← Level.getFin_map_subst L ls hI.levels] at hb
+          rw [hI.branchContext_substLevels, hI.branchType_substLevels] at hb
           exact hb)
         hκ (Branches.get_substLevels_of _ hu)
         (Terms.ResultTerms.ofTypeDeclarations (fun _ he => (hι _ he).1) hrs')
