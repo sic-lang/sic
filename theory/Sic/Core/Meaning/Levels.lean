@@ -395,11 +395,11 @@ theorem Term.Resumed.levelEquiv {sig : Signature} {k : Nat} (hsig : sig.Distinct
       Term.LevelEquiv.observed names (some D) r qs ps s χ hl hTT hSs hgs hκ ht⟩
   | _, Γ, _, Ss₂, _, gs₂, _, _, _, t₁, t₂, _,
       .codata (decl := decl) (T := T) (E := E) (qs' := qs') (ls' := ls'₁) (ps' := ps')
-        (as := as₁) (νs := νs) (gs' := gs'₁) h ⟨hqp, hl'⟩ has hpo hgl hgo hgs hgt,
+        (as := as₁) (νs := νs) (gs' := gs'₁) h hI has hpo hgl hgo hgs hgt,
       hSs, hgse₀, hTT, ht => by
     cases hTT with
     | @inst _ _ _ _ _ ls'₂ _ _ as₂ hls hase =>
-      have hl₂ := hls.length_eq.symm.trans hl'
+      have hI₂ := hI.levelEquiv hls
       have ho : ∀ d ps₁, Term.LevelEquiv (t₁.observation E qs' ls'₁ ps' as₁ d ps₁)
           (t₂.observation E qs' ls'₂ ps' as₂ d ps₁) := fun d ps₁ =>
         .obs _ _ _ _ hls (hase.rename _) (ht.rename _) (Terms.LevelEquiv.refl _)
@@ -424,14 +424,14 @@ theorem Term.Resumed.levelEquiv {sig : Signature} {k : Nat} (hsig : sig.Distinct
           ∀ j d, decl.codataCases[i]? = some (j, T, d) → ∀ (p q ς : Grade)
             (ps₁ : List Parameter) (Ξ : Scope) (Θ : Telescope decl.levels Ξ ps₁)
             (B : Term decl.levels (Ξ.extend ps₁.length)) (ψ : ResultOwnership Grade ps₁.length)
-            (hd : (T.body hqp.inst).Pos d p q ς Ξ Θ B ψ)
+            (hd : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ)
             (g : Term k (Γ.extend ps₁.length)), b = ⟨0, 0, ps₁.length, g⟩ →
             Term.Resumed sig names r qs ls₂ ps ⟨s, l₂⟩ Grade.one
               (Ss₂.rename (Ren.weakenN ps₁.length))
               (gs₂.rename (Ren.weakenN ps₁.length))
               (B.nest (fun _ => none)
                 (Nesting.liftN ps₁.length (hd.nesting (Nesting.ofArgs νs))))
-              ((B.substLevels (ls'₂.getFin hl₂)).subst
+              ((B.substLevels hI₂.levelSubst).subst
                 (Subst.liftN _ (hd.obsSubstOf E qs' ls'₂ ps' as₂ t₂)))
               (t₂.observation E qs' ls'₂ ps'
                 (InstanceArgs.positionsIn names ⟨s, l₂⟩ r Ss₂ νs as₂) d ps₁) g)
@@ -447,7 +447,7 @@ theorem Term.Resumed.levelEquiv {sig : Signature} {k : Nat} (hsig : sig.Distinct
             cases Option.some.inj (hi.symm.trans hg)
             obtain ⟨g₂, hres, hgg⟩ := Term.Resumed.levelEquiv hsig hl hκ
               (hgt i j d p q ς ps₁ Ξ Θ B ψ g hnd' hd hg) (hSs.rename _) (hgse₀.rename _)
-              ((Term.substLevels_levelEquiv (hls.getFin hl' hl₂) B).subst
+              ((Term.substLevels_levelEquiv (hls.getFin hI.levels hI₂.levels) B).subst
                 (Subst.LevelEquiv.liftN _ (hd.obsSubst_levelEquiv ho hase.toSubst)))
               (hop d ps₁)
             refine ⟨g₂, hgg,
@@ -467,7 +467,7 @@ theorem Term.Resumed.levelEquiv {sig : Signature} {k : Nat} (hsig : sig.Distinct
                     (gs₂.rename (Ren.weakenN ps₁'.length))
                     (B.nest (fun _ => none)
                       (Nesting.liftN ps₁'.length (hd.nesting (Nesting.ofArgs νs))))
-                    ((B.substLevels (ls'₂.getFin hl₂)).subst
+                    ((B.substLevels hI₂.levelSubst).subst
                       (Subst.liftN _ (hd.obsSubstOf E qs' ls'₂ ps' as₂ t₂)))
                     (t₂.observation E qs' ls'₂ ps'
                       (InstanceArgs.positionsIn names ⟨s, l₂⟩ r Ss₂ νs as₂) d ps₁') g)
@@ -476,7 +476,7 @@ theorem Term.Resumed.levelEquiv {sig : Signature} {k : Nat} (hsig : sig.Distinct
             refine ⟨t₂, ht, fun j' T'' d' h' _ => rfl, fun j' d' h' => ?_⟩
             exact absurd ((hname hnd' (by
               rw [hnd'] at h'; cases h'; exact h.2.2) h') ▸ h.2.2) hn)
-      refine ⟨_, .codata h ⟨hqp, hl₂⟩ (hase.instancesAt has) hpo
+      refine ⟨_, .codata h hI₂ (hase.instancesAt has) hpo
           (hgse.length_eq.symm.trans hgl)
           (fun i j T' d hnd hn => ?_) (fun i j d hnd => ?_)
           (fun i j d p q ς ps₁ Ξ Θ B ψ g hnd hd hg =>
@@ -489,12 +489,12 @@ theorem Term.Resumed.levelEquiv {sig : Signature} {k : Nat} (hsig : sig.Distinct
         exact ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, hd, g₂, hg₂⟩
   | _, Γ, _, Ss₂, _, gs₂, _, _, _, _, t₂, _,
       .data (decl := decl) (E := E) (qs' := qs') (ls' := ls'₁) (ps' := ps') (as := as₁) (νs := νs)
-        (Cs := Cs₁) (us := us₁) h ⟨hqp, hl'⟩ has hpo hCl hC hul hus hut,
+        (Cs := Cs₁) (us := us₁) h hI has hpo hCl hC hul hus hut,
       hSs, hgse₀, hTT, ht => by
     cases hTT with
     | @inst _ _ _ _ _ ls'₂ _ _ as₂ hls hase =>
-      have hl₂ := hls.length_eq.symm.trans hl'
-      have hL := hls.getFin hl' hl₂
+      have hI₂ := hI.levelEquiv hls
+      have hL := hls.getFin hI.levels hI₂.levels
       have hbv := hase.boundVarying decl.varying
       obtain ⟨Cs₂, hCse, hCQ⟩ := Motives.LevelEquiv.exists_of_forall Cs₁
         (fun j b => ∀ T', decl.dataTypes[j]? = some T' → b = ⟨decl.varyingParams.length,
@@ -508,21 +508,21 @@ theorem Term.Resumed.levelEquiv {sig : Signature} {k : Nat} (hsig : sig.Distinct
             fun T'' hT'' => by rw [hT'] at hT''; cases hT''; rfl⟩)
       obtain ⟨us₂, huse, huQ⟩ := Branches.LevelEquiv.exists_of_forall us₁
         (fun i b => ∀ j T' con, decl.cases[i]? = some (j, T', con) → ∃ ws,
-          b = ⟨decl.varyingParams.length, (con.params hqp.inst).length,
-            (con.nestResultParams hqp.inst decl.names).length,
+          b = ⟨decl.varyingParams.length, (con.params hI.inst).length,
+            (con.nestResultParams hI.inst decl.names).length,
             .ctor T'.name qs' ls'₂ ps'
               (((as₂.boundVarying decl.varying).rename (Ren.weakenN _)).rename (Ren.weakenN _))
               con.name ws⟩ ∧
           Terms.Resumed sig names r qs ls₂ ps ⟨s, l₂⟩ decl.varying (Nest.ofArgs νs)
             (((Ss₂.rename (Ren.weakenN _)).rename (Ren.weakenN _)).rename (Ren.weakenN _))
             (((gs₂.rename (Ren.weakenN _)).rename (Ren.weakenN _)).rename (Ren.weakenN _))
-            ((con.fields hqp.inst).nest decl.names)
-            ((con.fields hqp.inst).nestIn (fun _ => none) (Nesting.ofArgs νs))
-            ((((con.fieldsAt hqp.inst (ls'₂.getFin hl₂) (as₂.boundVarying decl.varying)).rename
-              (Ren.weakenN (con.params hqp.inst).length)).typesAt (Args.bound _)).rename
-              (Ren.weakenN (con.nestResultParams hqp.inst decl.names).length))
-            ((Args.bound (con.params hqp.inst)).terms.rename (Ren.weakenN _))
-            (Args.bound (con.nestResultParams hqp.inst decl.names)).terms ws)
+            ((con.fields hI.inst).nest decl.names)
+            ((con.fields hI.inst).nestIn (fun _ => none) (Nesting.ofArgs νs))
+            ((((con.fieldsAt hI.inst hI₂.levelSubst (as₂.boundVarying decl.varying)).rename
+              (Ren.weakenN (con.params hI.inst).length)).typesAt (Args.bound _)).rename
+              (Ren.weakenN (con.nestResultParams hI.inst decl.names).length))
+            ((Args.bound (con.params hI.inst)).terms.rename (Ren.weakenN _))
+            (Args.bound (con.nestResultParams hI.inst decl.names)).terms ws)
         (fun i v n m u₁ hi => by
           obtain ⟨⟨j, T', con⟩, hc⟩ : ∃ x, decl.cases[i]? = some x :=
             ⟨_, List.getElem?_eq_getElem (hul ▸ Branches.lt_length_of_get hi)⟩
@@ -531,12 +531,12 @@ theorem Term.Resumed.levelEquiv {sig : Signature} {k : Nat} (hsig : sig.Distinct
           cases hi
           obtain ⟨ws₂, hr, hwe⟩ := Terms.Resumed.levelEquiv hsig hl hκ (hut i j T' con ws₁ hc hw₁)
             ((hSs.rename _).rename _ |>.rename _) ((hgse₀.rename _).rename _ |>.rename _)
-            (((Constructor.fieldsAt_levelEquiv con hqp.inst hL hbv).rename _).typesAt
+            (((Constructor.fieldsAt_levelEquiv con hI.inst hL hbv).rename _).typesAt
               (Args.LevelEquiv.refl _) |>.rename _)
             (Terms.LevelEquiv.refl _) (Terms.LevelEquiv.refl _)
           exact ⟨_, .ctor _ _ _ _ hls ((hbv.rename _).rename _) hwe,
             fun j' T'' con' hc' => by rw [hc] at hc'; cases hc'; exact ⟨ws₂, rfl, hr⟩⟩)
-      refine ⟨_, .data h ⟨hqp, hl₂⟩ (hase.instancesAt has) hpo
+      refine ⟨_, .data h hI₂ (hase.instancesAt has) hpo
           (hCse.length_eq.symm.trans hCl)
           (fun j T' hj => ?_) (huse.length_eq.symm.trans hul) (fun i j T' con hc => ?_)
           (fun i j T' con ws hc hw => ?_),
