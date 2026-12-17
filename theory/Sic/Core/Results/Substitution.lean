@@ -2,6 +2,7 @@ module
 
 public import Sic.Core.Lifting.Substitution
 public import Sic.Core.Results
+import Sic.Core.Results.Extension
 import Sic.Core.Substitution.Levels
 
 /-!
@@ -482,6 +483,51 @@ theorem Constructor.ResultTerms.substLevels_recursorAt (ls' : Fin k → Level k'
   exact h'
 
 end
+
+theorem Constructor.ResultTypes.substLevels_motivesLifting {sig sig' : Signature}
+    {v : Lifting.Variables} {decl : TypeDeclaration} {k k'' : Nat} {Γ : Scope}
+    {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
+    {hI : decl.AsMany qs ls ps}
+    {as : InstanceArgs k Γ decl.scope} {κ : Universe k} {χ : Grade} {Cs : Motives k Γ}
+    {con : Constructor decl.sorts decl.grades decl.levels decl.scope}
+    {R : Telescope k ((Γ.extend decl.varyingParams.length).extend (con.params hI.inst).length)
+      (con.nestResultParams hI.inst decl.names)} {πs : List Grade}
+    (hs : ∀ decl, Entry.typeDeclaration decl ∈ sig → Entry.typeDeclaration decl ∈ sig')
+    (ls' : Fin k → Level k'')
+    (h : Constructor.ResultTypes sig v con hI.inst decl.names hI.levelSubst
+      (as.boundVarying decl.varying)
+      (decl.motivesLifting hI as κ.level χ Cs) R πs) :
+    Constructor.ResultTypes sig' v con hI.inst decl.names
+      (hI.substLevels ls').levelSubst ((as.substLevels ls').boundVarying decl.varying)
+      (decl.motivesLifting (hI.substLevels ls') (as.substLevels ls') (κ.substLevels ls').level χ
+        (Cs.substLevels ls'))
+      (R.substLevels ls') πs := by
+  have h' := Terms.ResultTypes.ofTypeDeclarations hs (h.substLevels ls')
+  rw [TypeDeclaration.motivesLifting_substLevels, ← Level.getFin_map_subst ls' ls hI.levels] at h'
+  rw [← InstanceArgs.boundVarying_substLevels]
+  exact h'
+
+theorem Constructor.ResultTypes.forall_substLevels_ofTypeDeclarations {sig sig' : Signature}
+    {v : Lifting.Variables} {decl : TypeDeclaration} {k k'' : Nat} {Γ : Scope}
+    {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
+    {hI : decl.AsMany qs ls ps}
+    {as : InstanceArgs k Γ decl.scope} {κ : Universe k} {χ : Grade} {Cs : Motives k Γ}
+    {Rs : (con : Constructor decl.sorts decl.grades decl.levels decl.scope) →
+      Telescope k ((Γ.extend decl.varyingParams.length).extend (con.params hI.inst).length)
+        (con.nestResultParams hI.inst decl.names)}
+    (hs : ∀ decl, Entry.typeDeclaration decl ∈ sig → Entry.typeDeclaration decl ∈ sig')
+    (ls' : Fin k → Level k'')
+    (h : ∀ c : decl.DataCase,
+      ∃ πs, Constructor.ResultTypes sig v c.con hI.inst decl.names hI.levelSubst
+        (as.boundVarying decl.varying)
+        (decl.motivesLifting hI as κ.level χ Cs) (Rs c.con) πs) :
+    ∀ c : decl.DataCase,
+      ∃ πs, Constructor.ResultTypes sig' v c.con hI.inst decl.names
+        (hI.substLevels ls').levelSubst ((as.substLevels ls').boundVarying decl.varying)
+        (decl.motivesLifting (hI.substLevels ls') (as.substLevels ls') (κ.substLevels ls').level χ
+          (Cs.substLevels ls'))
+        ((Rs c.con).substLevels ls') πs :=
+  fun c => (h c).imp fun _ h => h.substLevels_motivesLifting hs ls'
 
 /-! ## Contexts and Types of the Branches
 

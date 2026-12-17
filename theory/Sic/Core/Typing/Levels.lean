@@ -333,7 +333,8 @@ theorem stableUnderLevels : StableUnderLevels := by
     refine .recursor (κ := κ.substLevels ls') (Rs := fun con => (Rs con).substLevels ls') h
       (hI.substLevels ls') hadm has' (ht_ih ls') hh (Motives.get_substLevels_of ls' hC)
       ((Motives.length_substLevels ls' Cs).trans hCl) ?_ ?_
-      ((Branches.length_substLevels ls' us).trans hul) ?_ ?_ ?_ hκ
+      ((Branches.length_substLevels ls' us).trans hul) ?_
+      (Constructor.ResultTypes.forall_substLevels_ofTypeDeclarations (fun _ h => h) ls' hRs) ?_ hκ
     all_goals try rw [← hB]
     all_goals try rw [← hV]
     · intro j T' hj
@@ -345,14 +346,6 @@ theorem stableUnderLevels : StableUnderLevels := by
     · intro c
       obtain ⟨u, hu⟩ := hus c
       exact ⟨_, Branches.get_substLevels_of ls' hu⟩
-    · intro c
-      refine (hRs c).imp fun _ h => ?_
-      have h' := Constructor.ResultTypes.substLevels_ofMotives ls' h
-      unfold TypeDeclaration.motivesLifting
-      rw [← hB]
-      rw [TypeDeclaration.varyingTelescope_substLevels, Motives.substLevels_rename,
-        ← Level.getFin_map_subst ls' ls hI.levels] at h'
-      exact h'
     · intro c C' u hC' hu
       obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_substLevels ls' hC'
       obtain ⟨u₀, hu₀, rfl⟩ := Branches.get_substLevels ls' hu
@@ -481,8 +474,9 @@ theorem stableUnderLevels : StableUnderLevels := by
       ((Motives.length_substLevels ls' Cs₂).trans hCl₂) ?_ ?_ ?_
       ((Branches.length_substLevels ls' us₁).trans hul₁)
       ((Branches.length_substLevels ls' us₂).trans hul₂) ?_ ?_
-      (by funext i; rw [Branches.grades_substLevels, Branches.grades_substLevels, hes]) ?_ ?_ ?_
-      hκ
+      (by funext i; rw [Branches.grades_substLevels, Branches.grades_substLevels, hes])
+      (Constructor.ResultTypes.forall_substLevels_ofTypeDeclarations (fun _ h => h) ls' hRs₁)
+      (Constructor.ResultTypes.forall_substLevels_ofTypeDeclarations (fun _ h => h) ls' hRs₂) ?_ hκ
     all_goals try rw [← hB₁]
     all_goals try rw [← hB₂]
     all_goals try rw [← hV]
@@ -503,22 +497,6 @@ theorem stableUnderLevels : StableUnderLevels := by
     · intro c
       obtain ⟨u, hu⟩ := hus₂ c
       exact ⟨_, Branches.get_substLevels_of ls' hu⟩
-    · intro c
-      refine (hRs₁ c).imp fun _ h => ?_
-      have h' := Constructor.ResultTypes.substLevels_ofMotives ls' h
-      unfold TypeDeclaration.motivesLifting
-      rw [← hB₁]
-      rw [TypeDeclaration.varyingTelescope_substLevels, Motives.substLevels_rename,
-        ← Level.getFin_map_subst ls' ls₁ hI₁.levels] at h'
-      exact h'
-    · intro c
-      refine (hRs₂ c).imp fun _ h => ?_
-      have h' := Constructor.ResultTypes.substLevels_ofMotives ls' h
-      unfold TypeDeclaration.motivesLifting
-      rw [← hB₂]
-      rw [TypeDeclaration.varyingTelescope_substLevels, Motives.substLevels_rename,
-        ← Level.getFin_map_subst ls' ls₂ hI₂.levels] at h'
-      exact h'
     · intro c C' u₁ u₂ hC' hu₁ hu₂
       obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_substLevels ls' hC'
       obtain ⟨u₁₀, hu₁₀, rfl⟩ := Branches.get_substLevels ls' hu₁
@@ -607,7 +585,8 @@ theorem stableUnderLevels : StableUnderLevels := by
       (hI.substLevels ls') hadm has' hts' hi (Motives.get_substLevels_of ls' hC)
       (Branches.get_substLevels_of ls' hu) hrs'
       ((Motives.length_substLevels ls' Cs).trans hCl) ?_ ?_
-      ((Branches.length_substLevels ls' us).trans hul) ?_ ?_ ?_ hκ
+      ((Branches.length_substLevels ls' us).trans hul) ?_
+      (Constructor.ResultTypes.forall_substLevels_ofTypeDeclarations (fun _ h => h) ls' hRs) ?_ hκ
     all_goals try rw [← hB]
     all_goals try rw [← hV]
     · intro j T' hj
@@ -619,14 +598,6 @@ theorem stableUnderLevels : StableUnderLevels := by
     · intro c
       obtain ⟨u, hu⟩ := hus c
       exact ⟨_, Branches.get_substLevels_of ls' hu⟩
-    · intro c
-      refine (hRs c).imp fun _ h => ?_
-      have h' := Constructor.ResultTypes.substLevels_ofMotives ls' h
-      unfold TypeDeclaration.motivesLifting
-      rw [← hB]
-      rw [TypeDeclaration.varyingTelescope_substLevels, Motives.substLevels_rename,
-        ← Level.getFin_map_subst ls' ls hI.levels] at h'
-      exact h'
     · intro c C' u hC' hu
       obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_substLevels ls' hC'
       obtain ⟨u₀, hu₀, rfl⟩ := Branches.get_substLevels ls' hu
@@ -651,7 +622,8 @@ theorem stableUnderLevels : StableUnderLevels := by
     refine .etaCtor (κ := κ.substLevels ls') (Rs := fun con => (Rs con).substLevels ls') h hc
       (hI.substLevels ls') hadm hr has' (ht_ih ls') ?_ hi (Motives.get_substLevels_of ls' hC)
       ?_ ((Motives.length_substLevels ls' Cs).trans hCl) ?_ ?_
-      ((Branches.length_substLevels ls' us).trans hul) ?_ ?_ ?_ hκ
+      ((Branches.length_substLevels ls' us).trans hul) ?_
+      (Constructor.ResultTypes.forall_substLevels_ofTypeDeclarations (fun _ h => h) ls' hRs) ?_ hκ
     all_goals try rw [← hB]
     all_goals try rw [← hV]
     · exact (hI.motiveContext_substLevels ls' ctx as D) ▸ he_ih ls'
@@ -665,14 +637,6 @@ theorem stableUnderLevels : StableUnderLevels := by
     · intro c
       obtain ⟨u, hu⟩ := hus c
       exact ⟨_, Branches.get_substLevels_of ls' hu⟩
-    · intro c
-      refine (hRs c).imp fun _ h => ?_
-      have h' := Constructor.ResultTypes.substLevels_ofMotives ls' h
-      unfold TypeDeclaration.motivesLifting
-      rw [← hB]
-      rw [TypeDeclaration.varyingTelescope_substLevels, Motives.substLevels_rename,
-        ← Level.getFin_map_subst ls' ls hI.levels] at h'
-      exact h'
     · intro c C' u hC' hu
       obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_substLevels ls' hC'
       obtain ⟨u₀, hu₀, rfl⟩ := Branches.get_substLevels ls' hu
