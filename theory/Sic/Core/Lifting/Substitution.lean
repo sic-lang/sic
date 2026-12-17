@@ -264,7 +264,7 @@ theorem TypeDeclaration.liftingMotive_inst {decl : TypeDeclaration} {S : List Na
     (hI : decl.AsMany qs ls ps) (hm : ms.length = S.length)
     (hl' : (ls ++ ms.map (·.level)).length = decl.levels + S.length)
     (j : Nat) (h₁ : j < S.length) (h₂ : j < ms.length) :
-    (decl.liftingMotive S (hI.toAsMany.lifting v hm).inst S[j]).substLevels
+    (decl.liftingMotive S (hI.lifting v hm).inst S[j]).substLevels
         ((ls ++ ms.map (·.level)).getFin hl') = ms[j] := by
   have hlv := Lifting.motiveLevel_subst hS hI.levels (by rw [List.length_map, hm]) hl' j h₁
     (by rw [List.length_map]; exact h₂)
@@ -295,7 +295,7 @@ theorem TypeDeclaration.liftingSort_substLevels (decl : TypeDeclaration) (S : Li
       (funext fun i => List.getFin_append_natAdd ls ls' hI.levels hl' h i)).trans
       (List.ofFn_getFin ls' hl')
   unfold TypeDeclaration.liftingSort Universe.substLevels
-  rw [hI.toAsMany.lifted_inst hqp', Instance.AsMany.sorts_last_inst hqp',
+  rw [hI.lifted_inst hqp', Instance.AsMany.sorts_last_inst hqp',
     Level.subst_joins, Level.subst_subst, Level.lifted_subst ls ls' hI.levels h, e]
 
 theorem TypeDeclaration.liftedInstance_substLevels {Γ : Scope} (decl : TypeDeclaration) (F : Name)
@@ -305,7 +305,7 @@ theorem TypeDeclaration.liftedInstance_substLevels {Γ : Scope} (decl : TypeDecl
     (decl.liftedInstance F n hI.inst as).substLevels ((ls ++ ls').getFin h) =
       .inst F qs ls ps (as.substLevels ((ls ++ ls').getFin h)) := by
   unfold TypeDeclaration.liftedInstance
-  rw [Term.substLevels, hI.toAsMany.ofFn_inst_sorts, hI.toAsMany.ofFn_inst_grades, List.map_ofFn]
+  rw [Term.substLevels, hI.ofFn_inst_sorts, hI.ofFn_inst_grades, List.map_ofFn]
   exact congrArg (fun ls₀ => Term.inst F qs ls₀ ps _)
     ((congrArg List.ofFn (Level.lifted_subst ls ls' hI.levels h)).trans
       (List.ofFn_getFin ls hI.levels))

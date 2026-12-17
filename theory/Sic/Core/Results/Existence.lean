@@ -376,7 +376,7 @@ theorem TypeDeclaration.Lifts.hasResult (hsig : sig.Distinct)
     ∃ e, Term.NestedResult sig v ρ φ n (.inst D qs ls ps as) t e := by
   obtain ⟨T, hT, hn', hb⟩ := id hLd
   have hTs : sig.HasCodataType D decl T := ⟨hdecl, hT, hn'⟩
-  have hqp' := hI.toAsMany.lifting v has.length_eq
+  have hqp' := hI.lifting v has.length_eq
   have hl' : (ls ++ ms.map (·.level)).length = decl.levels + S.length := by
     rw [List.length_append, hI.levels, List.length_map, has.length_eq]
   obtain ⟨hΔ, -⟩ := has.instantiates hρ S

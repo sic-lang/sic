@@ -631,7 +631,7 @@ theorem TypeDeclaration.Lifts.shape_result {decl : TypeDeclaration} {D : Name}
     {ps₁' : List Parameter} {Ξ' : Scope} {Θ' : Telescope (decl.levels + S.length) Ξ' ps₁'}
     {B' : Term (decl.levels + S.length) (Ξ'.extend ps₁'.length)}
     {ψ' : ResultOwnership Grade ps₁'.length}
-    (hd' : (body (hI.toAsMany.lifting v has.length_eq).inst).Pos d p' q' ς' Ξ' Θ' B' ψ')
+    (hd' : (body (hI.lifting v has.length_eq).inst).Pos d p' q' ς' Ξ' Θ' B' ψ')
     (ts : Args 0 [] ps₁)
     (hex : ∀ {Ξ' Ξ : Scope} {ρ₀ : Lifting 0 Ξ' Ξ} {n₀ : Nest Name} {e₀ : Term 0 Ξ'}
       {B₀ : Term 0 Ξ} {B₀' : Term 0 Ξ'} {m₀ : Lifting.Result 0},

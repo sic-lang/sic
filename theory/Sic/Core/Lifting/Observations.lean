@@ -467,7 +467,7 @@ theorem TypeDeclaration.Lifts.result {decl : TypeDeclaration} {D : Name}
     {B' : Term (decl.levels + S.length) (Ξ'.extend ps₁'.length)}
     {ψ' : ResultOwnership Grade ps₁'.length}
     (hd' : Destructors.Pos d p' q' ς'
-      (body (hI.toAsMany.lifting v has.length_eq).inst) Ξ' Θ' B' ψ')
+      (body (hI.lifting v has.length_eq).inst) Ξ' Θ' B' ψ')
     (o' : Name → (ps' : List Parameter) → Term k (Γ'.extend ps'.length)) :
     ∃ (m : Lifting.Result k) (hps : ps₁' = ps₁.map (Parameter.scale (v.recursion * m.factor)))
       (ρ₁ : Lifting k Ξ' (.var :: decl.scope))
@@ -504,15 +504,15 @@ theorem TypeDeclaration.Lifts.result {decl : TypeDeclaration} {D : Name}
               (hd'.obsSubst o' (InstanceArgs.snoc (e := .var) as' (t.rename ρ.ren)).toSubst))) := by
   obtain ⟨T₀, hT₀, hn₀, hb⟩ := hL
   cases eq_of_heq (hsig.hasCodataType_unique ⟨hT.1, hT₀, hn₀⟩ hT).2
-  have hb' := hb (hI.toAsMany.lifting v has.length_eq).inst
-  rw [hI.toAsMany.liftingVariables_inst v has.length_eq,
-    hI.toAsMany.lifted_inst (hI.toAsMany.lifting v has.length_eq)] at hb'
+  have hb' := hb (hI.lifting v has.length_eq).inst
+  rw [hI.liftingVariables_inst v has.length_eq,
+    hI.lifted_inst (hI.lifting v has.length_eq)] at hb'
   obtain ⟨m, hps, ρ₁, β, hr, hm, ho, hΘ, hL₀⟩ :=
     hb'.pos (hsig.destructors_nodup hT) (hd.substLevels (Level.lifted S.length)) hd'
   subst hps
   cases (hΘ : Θ' = _)
   obtain ⟨_, hI₀⟩ := has.instantiates hρ S
-    (fun i => (decl.liftingMotive S (hI.toAsMany.lifting v has.length_eq).inst i).substLevels
+    (fun i => (decl.liftingMotive S (hI.lifting v has.length_eq).inst i).substLevels
       ((ls ++ ms.map (·.level)).getFin hl'))
     (fun _ _ => Iff.rfl)
     (fun j h₁ h₂ => TypeDeclaration.liftingMotive_inst has.nodup hI has.length_eq hl' j h₁ h₂)
@@ -646,7 +646,7 @@ theorem TypeDeclaration.Lifts.observation {decl : TypeDeclaration} {D : Name}
     {B' : Term (decl.levels + S.length) (Ξ'.extend ps₁'.length)}
     {ψ' : ResultOwnership Grade ps₁'.length}
     (hd' : Destructors.Pos d p' q' ς'
-      (body (hI.toAsMany.lifting v has.length_eq).inst) Ξ' Θ' B' ψ')
+      (body (hI.lifting v has.length_eq).inst) Ξ' Θ' B' ψ')
     (o' : Name → (ps' : List Parameter) → Term k (Γ'.extend ps'.length)) :
     ∃ (m : Lifting.Result k) (hps : ps₁' = ps₁.map (Parameter.scale (v.recursion * m.factor))),
       (hps ▸ (Θ'.substLevels ((ls ++ ms.map (·.level)).getFin hl')).subst
