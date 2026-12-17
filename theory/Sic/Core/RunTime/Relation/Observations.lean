@@ -655,7 +655,7 @@ theorem RunsAs.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     rw [decl.sort_atLevels_closedValue hI]
     exact RunDesRel.atLevels_of_substLevels hd
       (fun _ => Nest.map_rel₃ (fun D' _ _ hB => RunBlockFamily.leaf_levelEquiv _ D' hB) _)
-      (hS Y Family.gfp_respects T hT ls hI.levels as (hA T.name))
+      (hS Y Family.gfp_respects T hT ls hI as (hA T.name))
   obtain ⟨R', Se, o₁, o₂, hDes, ho, hf₁, -, hRr, hRE, hRI, hcor⟩ :=
     ValidEqTerm₀.relatedObs hd h hv hI hadm has htv
   obtain ⟨w₁, w₂, hw₁, hc₁, hw₂, hc₂⟩ := hcor hs

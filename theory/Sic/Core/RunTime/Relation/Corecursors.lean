@@ -257,7 +257,7 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       rw [decl.sort_atLevels_closedValue hI]
       exact RunDesRel.atLevels_of_substLevels hd
         (fun _ => Nest.map_rel₃ (fun D' _ _ hB => RunBlockFamily.leaf_levelEquiv _ D' hB) _)
-        (hS X hXr T₁ hT₁ ls hI.levels a₁ (hA T₁.name has₁))
+        (hS X hXr T₁ hT₁ ls hI a₁ (hA T₁.name has₁))
     -- The branch of a destructor at the state and arguments equal up to their levels, its type at
     -- the instance `a₁` that the closure observes.
     have key : ∀ {d p q ς ps' Ξ} {Θ : Telescope decl.levels Ξ ps'}

@@ -441,8 +441,7 @@ theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     cases he₁
     cases he₂
     have hPos := DesRel.positions hd L' (TL.body I') (hrs _)
-      (hSE _ Family.gfp_respects TL hTLmem _ (hI.length_lifted has₁.length_eq) _
-        (hTL.2.2 ▸ hEE)) hSo
+      (hSE _ Family.gfp_respects TL hTLmem _ hIL _ (hTL.2.2 ▸ hEE)) hSo
     let A₀ : Term 0 [] := .inst (Lifting.name D S) (qs ++ [v.quality]) (ls ++ ms₁.map (·.level))
       (v.grades ps ms₁) (.snoc (e := .var) as' t)
     let X : RunBlockFamily := fun N A' x =>
@@ -458,7 +457,7 @@ theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     subst hx₁ hx₂
     refine ⟨TL, hTLmem, hTL.2.2, o', he₀ ▸ hc', (hrespr X hXr TL hTLmem _ _ hAA' _ _ _).1
       (RunDesRel.of_positions hd L' (TL.body I') (hrs _)
-        (hSr X hXr TL hTLmem _ (hI.length_lifted has₁.length_eq) _ (hTL.2.2 ▸ hEA)) hPos ?_)⟩
+        (hSr X hXr TL hTLmem _ hIL _ (hTL.2.2 ▸ hEA)) hPos ?_)⟩
     intro d' p' q' ς' ps₁' Ξ' Θ' B' ψ' hpos' i' SΘ' RΘ' hp'u hi' hΘ' hRΘ' H' hH' ts' bs hts'
       hfield ϖ'
     have hidx := hpos'.getElem?_index
@@ -737,7 +736,7 @@ theorem ValidTerm₀.desRel (hd : sig.Distinct) {decl : TypeDeclaration} {D : Na
     rw [hrec.nestAt i]
     rfl
   have hDes := hSe _ (Family.gfp_respects (F := CodataType.blockStep decl.codataTypes Se)) T hT
-    ls hI.levels as hEA
+    ls hI as hEA
   rcases ObsEquiv.of_computes (s := .type) hd h hI.toAsMany hI.levelSubst (ls := ls) (as := as) hw₁
     ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩ with hf | hf
   · exact nomatch hf

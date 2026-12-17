@@ -804,15 +804,15 @@ theorem UnivRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
     obtain ⟨T, hT, rfl, c, hcm, ts, us, hv, hw, hcS⟩ := hF
     obtain ⟨_, _, _, _, _, rfl⟩ := hv
     obtain ⟨_, _, _, _, _, rfl⟩ := hw
-    obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA
+    obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA
     cases hv' with
     | ctor _ _ _ _ _ _ hts =>
       cases hw' with
       | ctor _ _ _ _ _ _ hus =>
         exact Family.lfp_closed hm T.name _ hA _ ⟨T, hT, rfl, c, hcm, _, _,
           ⟨_, _, _, _, _, rfl⟩, ⟨_, _, _, _, _, rfl⟩,
-          TelRel.rel_levelEquiv hd ih (hS X hX T hT c hcm ls' hl' as' hA) _ _ _
-            (hS _ Family.lfp_respects T hT c hcm ls' hl' as' hA)
+          TelRel.rel_levelEquiv hd ih (hS X hX T hT c hcm ls' hI' as' hA) _ _ _
+            (hS _ Family.lfp_respects T hT c hcm ls' hI' as' hA)
             (fun _ => Nest.map_rel₃
               (r := fun (x y _ : NestLeaf) => ∀ A t u t' u', x A t u → Term.LevelEquiv t t' →
                 Term.LevelEquiv u u' → y A t' u')
@@ -832,7 +832,7 @@ theorem UnivRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
     refine Family.gfp_greatest hY ?_ ⟨_, _, hR, ht, hu⟩
     intro D A hA ⟨v, w⟩ ⟨a₁, a₂, hg, ha₁, ha₂⟩
     obtain ⟨T, hT, rfl, hc⟩ := Family.gfp_consistent hm D A hA (a₁, a₂) hg
-    obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA
+    obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA
     obtain ⟨o₁, o₂, ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩, ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩,
       hS'⟩ := hc
     cases ha₁ with
@@ -841,8 +841,8 @@ theorem UnivRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
       | corec _ _ _ _ hl₂ has₂ _ _ _ =>
         refine ⟨T, hT, rfl, _, _, ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩,
           ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩,
-          DesRel.rel_levelEquiv hd ih (hS _ Family.gfp_respects T hT ls' hl' as' hA) _ _ _
-            (hS Y hY T hT ls' hl' as' hA)
+          DesRel.rel_levelEquiv hd ih (hS _ Family.gfp_respects T hT ls' hI' as' hA) _ _ _
+            (hS Y hY T hT ls' hI' as' hA)
             (fun _ => Nest.map_rel₃ (fun D A _ _ _ _ h ht hu A' hA => by
               obtain ⟨v₁, w₁, hc₁, hc₂, hX⟩ := h A' hA
               obtain ⟨v₂, hc₁', hv₂⟩ := Computes.levelEquiv hd.interpret hc₁ ht
@@ -946,9 +946,9 @@ theorem NestRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
       obtain ⟨w₂, hc₂', hw₂⟩ := Computes.levelEquiv hd.interpret hc₂ hu
       exact ⟨v₂, w₂, hc₁', hc₂', DataType.blockRel_levelEquiv_of hE.isPer hE'.isPer hb hm'
         (fun X Y hX hY hXY T hT c hc A hA₁ hA₂ ts us ts' us' hs hts hus => by
-          obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA₁
-          exact TelRel.rel_levelEquiv hd ih (hS X hX T hT c hc ls' hl' as' hA₁) _ _ _
-            (hS' Y hY T hT c hc ls' hl' as' hA₂)
+          obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₁
+          exact TelRel.rel_levelEquiv hd ih (hS X hX T hT c hc ls' hI' as' hA₁) _ _ _
+            (hS' Y hY T hT c hc ls' hI' as' hA₂)
             (Telescope.nestInAt_rel₃ (Nest.marks_rel₃ _ fun D _ _ _ _ _ hx ht hu A' hA' => by
               obtain ⟨v₁, w₁, hc₁, hc₂, hX⟩ := hx A' hA'
               obtain ⟨v₂, hc₁', hv₂⟩ := Computes.levelEquiv hd.interpret hc₁ ht
@@ -962,9 +962,9 @@ theorem NestRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
       refine NestRel.dataProp_inv hd hD hI hκ h' fun _ _ E' hE' hA₀' S' hS' _ _ hm' => ?_
       exact DataType.blockTruth_mono_of hE.isPer hE'.isPer hb hm'
         (fun X Y hX hY hXY T hT c hc A hA₁ hA₂ ts hs => by
-          obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA₁
-          exact TelRel.rel_levelEquiv hd ih (hS X hX T hT c hc ls' hl' as' hA₁) _ _ _
-            (hS' Y hY T hT c hc ls' hl' as' hA₂)
+          obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₁
+          exact TelRel.rel_levelEquiv hd ih (hS X hX T hT c hc ls' hI' as' hA₁) _ _ _
+            (hS' Y hY T hT c hc ls' hI' as' hA₂)
             (Telescope.nestInAt_rel₃ (Nest.marks_rel₃ _ fun D _ _ _ _ _ hx _ _ A' hA' =>
               hXY D A' () (hx A' hA')) (Nesting.ofArgs_rel₃ hνs) _)
             hs (Terms.LevelEquiv.refl _) (Terms.LevelEquiv.refl _)) hA₀' h
@@ -1261,8 +1261,8 @@ theorem NestRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
         exact .data hD hI' rfl hadm hs hκ
           ((Level.closedValue_subst_equiv hls' _) ▸ hn) E
           (hE.ofListEquiv hls) ((hE.isPer _).right hAA) S
-          (fun X hX T hT c hc ls' hl'' as' hA' => TelRel.levelEquiv hd ih
-            (hS X hX T hT c hc ls' hl'' as' hA') (Telescope.LevelEquiv.refl _)
+          (fun X hX T hT c hc ls' hI'' as' hA' => TelRel.levelEquiv hd ih
+            (hS X hX T hT c hc ls' hI'' as' hA') (Telescope.LevelEquiv.refl _)
             (Telescope.nestInAt_rel₃ (Nest.marks_rel₃ _ fun D _ _ hB =>
               X.leaf_levelEquiv D hB) (Nesting.ofArgs_rel₃ hνs) _))
           hr hb hm
@@ -1279,8 +1279,8 @@ theorem NestRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
         exact .dataProp hD hI' rfl hadm hκ
           ((Level.closedValue_subst_equiv hls' _) ▸ hn) E
           (hE.ofListEquiv hls) ((hE.isPer _).right hAA) S
-          (fun X hX T hT c hc ls' hl'' as' hA' => TelRel.levelEquiv hd ih
-            (hS X hX T hT c hc ls' hl'' as' hA') (Telescope.LevelEquiv.refl _)
+          (fun X hX T hT c hc ls' hI'' as' hA' => TelRel.levelEquiv hd ih
+            (hS X hX T hT c hc ls' hI'' as' hA') (Telescope.LevelEquiv.refl _)
             (Telescope.nestInAt_rel₃ (Nest.marks_rel₃ _ fun D _ _ hB =>
               X.leaf_levelEquiv D hB) (Nesting.ofArgs_rel₃ hνs) _))
           hr hb hm
@@ -1518,8 +1518,8 @@ theorem RunNestRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Progr
         exact .data hD hI' rfl hadm hκ
           ((Level.closedValue_subst_equiv hls' _) ▸ hn) E
           (hE.ofListEquiv hls) ((hE.isPer _).right hAA) S
-          (fun X hX T hT c hc ls' hl'' as' hA' => RunTelRel.levelEquiv hd ih
-            (hS X hX T hT c hc ls' hl'' as' hA') (Telescope.LevelEquiv.refl _)
+          (fun X hX T hT c hc ls' hI'' as' hA' => RunTelRel.levelEquiv hd ih
+            (hS X hX T hT c hc ls' hI'' as' hA') (Telescope.LevelEquiv.refl _)
             (Telescope.nestInAt_rel₃ (Nest.marks_rel₃ _ fun D _ _ hB =>
               X.leaf_levelEquiv D hB) (Nesting.ofArgs_rel₃ hνs) _))
           hr hb hm hq

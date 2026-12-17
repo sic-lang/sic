@@ -373,12 +373,12 @@ inductive UnivRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
       (S : BlockFamily → Constructor decl.sorts decl.grades decl.levels decl.scope → Term 0 [] →
         FieldsRel)
       (hS : ∀ X : BlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
-        ∀ (ls' : List (Level 0)) (hl' : ls'.length = decl.levels)
+        ∀ (ls' : List (Level 0)) (hI' : decl.AsMany qs ls' ps)
           (as' : InstanceArgs 0 [] decl.scope),
         E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
         TelRel sig ι n below .type
           (fun i => ((c.fields hI.inst).nestAt decl.names i).map (X.leaf sig ι))
-          (c.fieldsAt hI.inst (ls'.getFin hl') as') (S X c (.inst T'.name qs ls' ps as')))
+          (c.fieldsAt hI.inst hI'.levelSubst as') (S X c (.inst T'.name qs ls' ps as')))
       (hr : ∀ X : BlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
         ∀ A, E T'.name A A → ∀ ts us, S X c A ts us ↔ S (X.restrict E) c A ts us)
       (hb : ∀ X : BlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
@@ -404,12 +404,12 @@ inductive UnivRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
       (S : BlockFamily → CodataType decl.sorts decl.grades decl.levels decl.scope → Term 0 [] →
         ObsRel)
       (hS : ∀ X : BlockFamily, X.Respects E → ∀ T' ∈ decl.codataTypes,
-        ∀ (ls' : List (Level 0)) (hl' : ls'.length = decl.levels)
+        ∀ (ls' : List (Level 0)) (hI' : decl.AsMany qs ls' ps)
           (as' : InstanceArgs 0 [] decl.scope),
         E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
         DesRel sig ι n below .type
           (fun i => ((T'.body hI.inst).nestAt decl.names i).map (X.leaf sig ι))
-          ((T'.body hI.inst).substLevels (ls'.getFin hl')) as'.toSubst
+          ((T'.body hI.inst).substLevels hI'.levelSubst) as'.toSubst
           (S X T' (.inst T'.name qs ls' ps as')))
       (hr : ∀ X : BlockFamily, X.Respects E → ∀ T' ∈ decl.codataTypes, ∀ A, E T'.name A A →
         ∀ o₁ o₂, S X T' A o₁ o₂ ↔ S (X.restrict E) T' A o₁ o₂)
@@ -444,12 +444,12 @@ inductive PropRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
       (S : BlockTruths → Constructor decl.sorts decl.grades decl.levels decl.scope → Term 0 [] →
         FieldsRel)
       (hS : ∀ B : BlockTruths, B.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
-        ∀ (ls' : List (Level 0)) (hl' : ls'.length = decl.levels)
+        ∀ (ls' : List (Level 0)) (hI' : decl.AsMany qs ls' ps)
           (as' : InstanceArgs 0 [] decl.scope),
         E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
         TelRel sig ι n below .prop
           (fun i => ((c.fields hI.inst).nestAt decl.names i).map (B.leaf))
-          (c.fieldsAt hI.inst (ls'.getFin hl') as') (S B c (.inst T'.name qs ls' ps as')))
+          (c.fieldsAt hI.inst hI'.levelSubst as') (S B c (.inst T'.name qs ls' ps as')))
       (hr : ∀ B : BlockTruths, B.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
         ∀ A, E T'.name A A → ∀ ts us, S B c A ts us ↔ S (B.restrict E) c A ts us)
       (hb : ∀ B : BlockTruths, B.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
@@ -476,12 +476,12 @@ inductive PropRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
       (S : BlockTruths → CodataType decl.sorts decl.grades decl.levels decl.scope → Term 0 [] →
         ObsRel)
       (hS : ∀ B : BlockTruths, B.Respects E → ∀ T' ∈ decl.codataTypes,
-        ∀ (ls' : List (Level 0)) (hl' : ls'.length = decl.levels)
+        ∀ (ls' : List (Level 0)) (hI' : decl.AsMany qs ls' ps)
           (as' : InstanceArgs 0 [] decl.scope),
         E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
         DesRel sig ι n below .prop
           (fun i => ((T'.body hI.inst).nestAt decl.names i).map (B.leaf))
-          ((T'.body hI.inst).substLevels (ls'.getFin hl')) as'.toSubst
+          ((T'.body hI.inst).substLevels hI'.levelSubst) as'.toSubst
           (S B T' (.inst T'.name qs ls' ps as')))
       (hr : ∀ B : BlockTruths, B.Respects E → ∀ T' ∈ decl.codataTypes, ∀ A, E T'.name A A →
         ∀ o₁ o₂, S B T' A o₁ o₂ ↔ S (B.restrict E) T' A o₁ o₂)
@@ -723,13 +723,13 @@ inductive NestRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
       (S : BlockFamily → Constructor decl.sorts decl.grades decl.levels decl.scope → Term 0 [] →
         FieldsRel)
       (hS : ∀ X : BlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
-        ∀ (ls' : List (Level 0)) (hl' : ls'.length = decl.levels)
+        ∀ (ls' : List (Level 0)) (hI' : decl.AsMany qs ls' ps)
           (as' : InstanceArgs 0 [] decl.scope),
         E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
         TelRel sig ι n below .type
           ((c.fields hI.inst).nestInAt (Nest.marks decl.names (X.leaf sig ι))
             (Nesting.ofArgs νs))
-          (c.fieldsAt hI.inst (ls'.getFin hl') as') (S X c (.inst T'.name qs ls' ps as')))
+          (c.fieldsAt hI.inst hI'.levelSubst as') (S X c (.inst T'.name qs ls' ps as')))
       (hr : ∀ X : BlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
         ∀ A', E T'.name A' A' → ∀ ts us, S X c A' ts us ↔ S (X.restrict E) c A' ts us)
       (hb : ∀ X : BlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
@@ -753,12 +753,12 @@ inductive NestRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
       (S : BlockTruths → Constructor decl.sorts decl.grades decl.levels decl.scope → Term 0 [] →
         FieldsRel)
       (hS : ∀ B : BlockTruths, B.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
-        ∀ (ls' : List (Level 0)) (hl' : ls'.length = decl.levels)
+        ∀ (ls' : List (Level 0)) (hI' : decl.AsMany qs ls' ps)
           (as' : InstanceArgs 0 [] decl.scope),
         E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
         TelRel sig ι n below .prop
           ((c.fields hI.inst).nestInAt (Nest.marks decl.names B.leaf) (Nesting.ofArgs νs))
-          (c.fieldsAt hI.inst (ls'.getFin hl') as') (S B c (.inst T'.name qs ls' ps as')))
+          (c.fieldsAt hI.inst hI'.levelSubst as') (S B c (.inst T'.name qs ls' ps as')))
       (hr : ∀ B : BlockTruths, B.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
         ∀ A', E T'.name A' A' → ∀ ts us, S B c A' ts us ↔ S (B.restrict E) c A' ts us)
       (hb : ∀ B : BlockTruths, B.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,

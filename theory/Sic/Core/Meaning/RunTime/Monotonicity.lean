@@ -81,11 +81,11 @@ theorem RunUnivRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n
           ∀ T ∈ decl.dataTypes, ∀ c ∈ T.constructors, ∀ A, E T.name A A →
             ∀ H H', K H H' → ∀ ts as, S X c A H ts as → S Y c A H' ts as := by
       intro K hK hKr X Y hX hY hXY T hT c hc A hA H H' hHK ts as hs
-      obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA
+      obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA
       have hX' := hX.restrict hE.isPer
       have hY' := hY.restrict hE.isPer
       refine (hr Y hY T hT c hc _ hA H' ts as).2 (RunTelRel.mono hd ih hK hKr
-        (hS _ hX' T hT c hc ls' hl' as' hA) _ _ (hS _ hY' T hT c hc ls' hl' as' hA)
+        (hS _ hX' T hT c hc ls' hI' as' hA) _ _ (hS _ hY' T hT c hc ls' hI' as' hA)
         (fun _ => Nest.map_rel₃ (fun D' _ H₁ H₂ hH₁ _ _ h B hB' => RunRel.computed_mono
           (fun v a ⟨hB, hx⟩ => ⟨hB, hXY D' B hB H₁ H₂ hH₁ v a hx⟩) (h B hB')) _)
         H H' hHK ts as ((hr X hX T hT c hc _ hA H ts as).1 hs))
@@ -106,10 +106,10 @@ theorem RunUnivRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n
     refine Family.gfp_greatest hY (fun D B hB x ⟨H₀, hH₀, hx⟩ => ?_) ⟨_, hH, h⟩
     obtain ⟨T, hT, hD, hc⟩ := Family.gfp_consistent hm D B hB (H₀, x.2.1, x.2.2) hx
     subst hD
-    obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hB
+    obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hB
     exact ⟨T, hT, rfl, runCorecRel_mono
-      (RunDesRel.mono hd ih hH₀ (hS _ Family.gfp_respects T hT ls' hl' as' hB) _ _
-        (hS Y hY T hT ls' hl' as' hB)
+      (RunDesRel.mono hd ih hH₀ (hS _ Family.gfp_respects T hT ls' hI' as' hB) _ _
+        (hS Y hY T hT ls' hI' as' hB)
         (fun _ => Nest.map_rel₃ (fun _ _ H'' _ _ hg B hB =>
           RunRel.computed_mono (fun _ _ h => ⟨H'', List.prefix_refl H'', h⟩) (hg B hB)) _)) hc⟩
 termination_by structural h => h
@@ -209,10 +209,10 @@ theorem RunNestRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n
             obtain ⟨H₂, v₂, a₂⟩ := x'
             cases hx'
             subst hD
-            obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA₁
+            obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₁
             exact ⟨T, hT, rfl, DataType.runCtorRel_mono (hK hK') (fun c hc ts as hs =>
-              RunTelRel.mono hd ih hK hKr (hS X hX T hT c hc ls' hl' as' hA₁) _ _
-                (hS' Y hY T hT c hc ls' hl' as' hA₂)
+              RunTelRel.mono hd ih hK hKr (hS X hX T hT c hc ls' hI' as' hA₁) _ _
+                (hS' Y hY T hT c hc ls' hI' as' hA₂)
                 (Telescope.nestInAt_rel₃ (Nest.marks_rel₃ _ fun D B H₁ H₂ hH₁ t a hx A' hA' =>
                   have ⟨v, hv, hx'⟩ := hx A' hA'
                   ⟨v, hv, hXY D A' (H₁, v, a) (H₂, v, a) hx' ⟨hH₁, rfl⟩⟩)

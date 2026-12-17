@@ -240,12 +240,12 @@ theorem HasRun.data (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
         Term 0 [] → RunFieldsRel),
       decl.IndexData qs ls ps E ∧ E D (.inst D qs ls ps as) (.inst D qs ls ps as) ∧
       (∀ X : RunBlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
-        ∀ (ls' : List (Level 0)) (hl' : ls'.length = decl.levels)
+        ∀ (ls' : List (Level 0)) (hI' : decl.AsMany qs ls' ps)
           (as' : InstanceArgs 0 [] decl.scope),
         E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
         RunTelRel sig ι P n (fun m _ => levelRel sig ι m)
           (fun i => ((c.fields hqp.inst).nestAt decl.names i).map (X.leaf sig ι))
-          (c.fieldsAt hqp.inst (ls'.getFin hl') as') (S X c (.inst T'.name qs ls' ps as'))) ∧
+          (c.fieldsAt hqp.inst hI'.levelSubst as') (S X c (.inst T'.name qs ls' ps as'))) ∧
       (∀ X : RunBlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
         ∀ A A', E T'.name A A' → ∀ H ts as, S X c A H ts as ↔ S X c A' H ts as) ∧
       Family.Mono E (DataType.runBlockStep sig hqp.inst decl.dataTypes S) ∧
@@ -277,12 +277,12 @@ theorem HasRun.codata (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       hI.sort.level.closedValue = n ∧
       decl.IndexData qs ls ps E ∧ E D (.inst D qs ls ps as) (.inst D qs ls ps as) ∧
       (∀ X : RunBlockFamily, X.Respects E → ∀ T' ∈ decl.codataTypes,
-        ∀ (ls' : List (Level 0)) (hl' : ls'.length = decl.levels)
+        ∀ (ls' : List (Level 0)) (hI' : decl.AsMany qs ls' ps)
           (as' : InstanceArgs 0 [] decl.scope),
         E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
         RunDesRel sig ι P n (fun m _ => levelRel sig ι m) T'.name
           (fun i => ((T'.body hI.inst).nestAt decl.names i).map (X.leaf sig ι))
-          ((T'.body hI.inst).substLevels (ls'.getFin hl')) as'.toSubst
+          ((T'.body hI.inst).substLevels hI'.levelSubst) as'.toSubst
           (S X T' (.inst T'.name qs ls' ps as'))) ∧
       (∀ X : RunBlockFamily, X.Respects E → ∀ T' ∈ decl.codataTypes,
         ∀ A A', E T'.name A A' → ∀ H o a, S X T' A H o a ↔ S X T' A' H o a) ∧
@@ -381,7 +381,7 @@ theorem ValidTypeDeclaration.runFieldsRelAt_runsAs (hd : sig.Distinct) {decl : T
       (r := fun (Y : RunNestLeaf) _ _ => ∀ A H t a, Y A H t a ↔ RunsAs sig ι P H t a A)
       (fun D hD A H t a => ⟨fun h => h.1 hD, fun h => ⟨fun _ => h, fun h' => absurd hD h'⟩⟩)
       (Telescope.nestAt_all decl.names _ i), ?_⟩
-  exact TypeDeclaration.runFieldsRelAt_eq hd hI.levels
+  exact TypeDeclaration.runFieldsRelAt_eq hd hI
     (RunTelRel.fieldsAt_of_atLevels_equiv hd hinv (Level.ListEquiv.refl _) h₂)
 
 /-- The relation of run time of the block at an instance of a data type, read at an instance of
@@ -458,12 +458,12 @@ theorem RunsAs.ctor_inv (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
   subst e₂
   subst hn
   exact ⟨T'', hT', rfl, c, hc, ts, i, bs, ⟨_, _, _, _, _, hct⟩, hi, ha, hts,
-    RunsAsArgs.of_runTelRel (hS _ Family.lfp_respects T'' hT' c hc ls hI.levels as hv₀)
+    RunsAsArgs.of_runTelRel (hS _ Family.lfp_respects T'' hT' c hc ls hI as hv₀)
       (Telescope.nestHeads_of_not _ fun j ⟨_, h⟩ => by
         rw [hnr T'' hT' c hc j] at h
         exact nomatch h)
       (fun j => by rw [hnr T'' hT' c hc j]; exact .plain) _
-      (fun _ _ hl' hgl => (Parameter.grades_of_getElem? hl') ▸ hgl) ts hts bs hSc⟩
+      (fun _ _ hI' hgl => (Parameter.grades_of_getElem? hI') ▸ hgl) ts hts bs hSc⟩
 
 /-- The rule `(c)` at run time, for closed terms. -/
 theorem RunsAs.ctor (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}

@@ -351,8 +351,8 @@ theorem RunsAs.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
           (fun l p hl' hgl => (by decide : ∀ r p g x : Grade, r ∉ Mode.oneOne.erased →
             r * p ≤ g + x * r → g ∉ Mode.oneOne.erased → p ∉ Mode.oneOne.erased) r p.usage
             (gs i l) _ hr (hrp.grades i j T' con l p hi' hl') hgl) hSL).mono hd hH', ?_⟩
-        have hP := hv.positions hI hadm hI.levels rfl hT' hcon ha ts ts hts
-        refine RunTelRel.recAt (hS X hX T' hT' con hcon ls hI.levels _ he₁) _
+        have hP := hv.positions hI hadm hI rfl hT' hcon ha ts ts hts
+        refine RunTelRel.recAt (hS X hX T' hT' con hcon ls hI _ he₁) _
           (Telescope.length_nest _ _) _ ts (fun l D hD => ?_)
           (fun l ms hms => ⟨fun h0 => ?_, fun p A t R b hl' hA htA hRn hb' he => ?_⟩)
           (fun l D p hD hl' he => ?_) cs hSXa hts
@@ -674,7 +674,7 @@ theorem RunsAs.recursor_skeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     have hcons : T'.constructors = [con] :=
       List.eq_singleton_of_mem_of_length_le_one hcon (h1 T' hT')
     obtain ⟨ls', as', hls', rfl⟩ := hE₀.support _ _ hA
-    have hTel := hS X hX T' hT' con hcon ls' (hI.levelEquiv hls'.symm).levels as' hA
+    have hTel := hS X hX T' hT' con hcon ls' (hI.levelEquiv hls'.symm) as' hA
     obtain ⟨ts, us', rfl, rfl⟩ := TelRel.exists_args hd hTel _ _ hSX
     have hacc : Acc (decl.Below hI.inst) T'.name :=
       Acc.intro _ fun D'' ⟨T₀, hT₀, hn₀, c₀, hc₀, hmem⟩ => by
@@ -762,8 +762,8 @@ theorem RunsAs.recursor_skeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         refine ⟨RunsAsArgs.of_erased ts' bs' _ (fun l p hl' => (by decide : ∀ r p g x : Grade,
           r ∈ Mode.oneOne.erased → r * p ≤ g + x * r → g ∈ Mode.oneOne.erased) r p.usage
           (gs i l) _ hr (hrp.grades i j T' con l p hi hl')) hbl, ?_⟩
-        have hP := hv.positions hI hadm hI.levels rfl hT' hcon ha ts' ts' hts
-        have hN := TelRel.nestedRel hd (hS X hX T' hT' con hcon ls hI.levels _ he₁)
+        have hP := hv.positions hI hadm hI rfl hT' hcon ha ts' ts' hts
+        have hN := TelRel.nestedRel hd (hS X hX T' hT' con hcon ls hI _ he₁)
           ((con.fields hI.inst).nest decl.names) (fun _ => rfl) _ _ hSXa
         rw [Telescope.recursion_eq_map_nest] at hall
         refine EvalAll.recAt _ _ ts' us' (fun l D'' hD'' B t u hB hx ϖa Ha b' Hb Rb hHa hevb hHb =>

@@ -513,7 +513,7 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
     {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasCodataType D decl T) {qs : List Quality} {ls ls₂ : List (Level 0)}
-    {ps : List Grade} (hI : decl.AsMany qs ls ps) (hl₂ : ls₂.length = decl.levels)
+    {ps : List Grade} (hI : decl.AsMany qs ls ps) (hI₂ : decl.AsMany qs ls₂ ps)
     {as as₂ : InstanceArgs 0 [] decl.scope}
     (hadm : decl.constraint hI.inst) (hrec : (T.body hI.inst).Plain decl.names)
     {ns : List (Nest Name)} {t₁ t₂ : Term 0 []}
@@ -530,7 +530,7 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
               (Nesting.liftN ps₁.length (hpos.nesting (Nesting.ofArgs ns))))
             ((B.substLevels hI.levelSubst).subst
               (Subst.append (hpos.obsSubstOf D qs ls ps as t₁) ts.toSubst))
-            ((B.substLevels (ls₂.getFin hl₂)).subst
+            ((B.substLevels hI₂.levelSubst).subst
               (Subst.append (hpos.obsSubstOf D qs ls₂ ps as₂ t₂) us.toSubst))
             ((t₁.observation D qs ls ps as d ps₁).subst ts.toSubst)
             ((t₂.observation D qs ls₂ ps as₂ d ps₁).subst us.toSubst)) :
@@ -551,7 +551,6 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
   obtain rfl := TypeDeclaration.lifting_body he
   have hDn : D ∈ decl.names := h.2.2 ▸ TypeDeclaration.codata_name_mem_names h.2.1
   obtain ⟨rfl, rfl⟩ := hL.inst_lifted hd h hρ₁ hI has₁
-  have hI₂ : decl.AsMany qs ls₂ ps := ⟨hI.toAsMany, hl₂⟩
   have hqpL := hI.toAsMany.lifting v has₁.length_eq
   have hqpL₂ := hI.toAsMany.lifting v has₂.length_eq
   have hIL := hI.lifted D nms body v has₁.length_eq
@@ -721,14 +720,14 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
       ⟨hTL.2.2.symm, hEA, rfl⟩
     subst hN ha
     refine ⟨TL, hTLmem, rfl, o₁', o₂, hc₁, hc₂, (hb _ ?_ TL hTLmem _ b hAb o₁' o₂).1
-      (hC (hrs _) (hS' _ ?_ TL hTLmem _ (hI.length_lifted has₁.length_eq) _ (hTL.2.2 ▸ hEA))
+      (hC (hrs _) (hS' _ ?_ TL hTLmem _ hIL _ (hTL.2.2 ▸ hEA))
         (.inr fun _ _ _ _ => .rfl))⟩ <;>
     exact hY Family.gfp_respects (hP (e₁, e₂))
   · refine (hRb _ _).2 (Family.gfp_coind hEp hm (hP ()) (fun N b _ a ⟨hN, hAb, ha⟩ => ?_) hEA
       ⟨hTL.2.2.symm, hEA, rfl⟩)
     subst hN ha
     refine ⟨TL, hTLmem, rfl, o₁', (hb _ ?_ TL hTLmem _ b hAb o₁' o₁').1
-      (hC (hrs _) (hS' _ ?_ TL hTLmem _ (hI.length_lifted has₁.length_eq) _ (hTL.2.2 ▸ hEA))
+      (hC (hrs _) (hS' _ ?_ TL hTLmem _ hIL _ (hTL.2.2 ▸ hEA))
         (.inl rfl))⟩ <;>
     exact hY Family.gfp_respects (hP ())
 
@@ -790,7 +789,7 @@ theorem NestPos.inst_inv (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {decl : 
     {as : InstanceArgs 0 [] decl.scope} {νs : List (Nest Name)} {A₂ : Term 0 []}
     (hP : NestPos sig ι E (.inst νs) (.inst νs) (.inst D qs ls ps as) A₂) :
     ∃ (ls₂ : List (Level 0)) (as₂ : InstanceArgs 0 [] decl.scope)
-      (_ : ls₂.length = decl.levels),
+      (_ : decl.AsMany qs ls₂ ps),
       A₂ = .inst D qs ls₂ ps as₂ ∧ Level.ListEquiv ls ls₂ ∧
         NestDesPos sig ι E (Nesting.ofArgs νs) (Nesting.ofArgs νs)
           ((T.body hI.inst).atLevels fun x => (hI.levelSubst x).closedValue) as.toSubst
@@ -803,7 +802,7 @@ theorem NestPos.inst_inv (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {decl : 
     obtain ⟨rfl, hT⟩ := hd.hasCodataType_unique h h₂
     cases eq_of_heq hT
     cases eq_of_heq has
-    exact ⟨_, _, (hI₂.levelEquiv hls).levels, rfl, hls, hS⟩
+    exact ⟨_, _, hI₂.levelEquiv hls, rfl, hls, hS⟩
   | data h₂ => exact (hd.inst_data_codata h₂ h hA.symm).elim
 
 /-- The recursive results of the observations of two terms of instances of a codata type at levels
@@ -899,13 +898,12 @@ theorem NestRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     | inst hνs =>
       cases hτ with
       | inst hτs =>
-        obtain ⟨ls₂, as₂, hl₂, rfl, hls, hSP⟩ := hP.inst_inv hd h hI
+        obtain ⟨ls₂, as₂, hI₂, rfl, hls, hSP⟩ := hP.inst_inv hd h hI
         obtain ⟨ls₁', as₁', rfl, hls₁, has₁⟩ := h₁.symm.inst_inv_right
         obtain ⟨ls₂', as₂', rfl, hls₂, has₂⟩ := h₂.symm.inst_inv_right
         obtain ⟨w₁, w₂, hc₁, hc₂, o₁, o₂, hw₁, hw₂, hSo⟩ := ht
         have hI' := hI.levelEquiv hls₁.symm
-        have hl₂' := hls₂.length_eq.trans hl₂
-        exact ResultSoundAt.inst hd hord h hI' hl₂' hadm hrec
+        exact ResultSoundAt.inst hd hord h hI' (hI₂.levelEquiv hls₂.symm) hadm hrec
           fun d p q ς ps₁ Ξ Θ B ψ hpos => ResultSoundAt.atLevels hd hI hls₁.symm
             (hls.trans hls₂.symm) has₁.symm has₂.symm hpos
             (NestDesRel.resultSound hd hord hE (hpos.substLevels _) hS
@@ -922,13 +920,12 @@ theorem NestRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     | inst hνs =>
       cases hτ with
       | inst hτs =>
-        obtain ⟨ls₂, as₂, hl₂, rfl, hls, hSP⟩ := hP.inst_inv hd h hI
+        obtain ⟨ls₂, as₂, hI₂, rfl, hls, hSP⟩ := hP.inst_inv hd h hI
         obtain ⟨ls₁', as₁', rfl, hls₁, has₁⟩ := h₁.symm.inst_inv_right
         obtain ⟨ls₂', as₂', rfl, hls₂, has₂⟩ := h₂.symm.inst_inv_right
         obtain ⟨o, hSo⟩ := ht
         have hI' := hI.levelEquiv hls₁.symm
-        have hl₂' := hls₂.length_eq.trans hl₂
-        exact ResultSoundAt.inst hd hord h hI' hl₂' hadm hrec
+        exact ResultSoundAt.inst hd hord h hI' (hI₂.levelEquiv hls₂.symm) hadm hrec
           fun d p q ς ps₁ Ξ Θ B ψ hpos => ResultSoundAt.atLevels hd hI hls₁.symm
             (hls.trans hls₂.symm) has₁.symm has₂.symm hpos
             (NestDesRel.resultSound hd hord hE (hpos.substLevels _) hS

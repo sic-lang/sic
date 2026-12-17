@@ -747,7 +747,7 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
       have hDs := hv.destructorsAtClosedLevels hI hadm has₁ T' hT'
       have hDS := DesRel.atLevels_of_substLevels hd (fun _ => Nest.map_rel₃
         (fun D' _ _ hB => BlockFamily.leaf_levelEquiv _ D' hB) _)
-        (hS _ hXr T' hT' ls hI.levels a₁ (hAI T'.name has₁))
+        (hS _ hXr T' hT' ls hI a₁ (hAI T'.name has₁))
       have obs_related : decl.desRelAt sig ι hI (BlockFamily.leaf sig ι fun D b a =>
           Family.gfp (decl.instanceRel sig ι I ρ) (CodataType.blockStep decl.codataTypes
             fun X => decl.desRelAt sig ι hI (X.leaf sig ι)) D b a ∨ Z D b a) T'

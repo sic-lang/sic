@@ -331,21 +331,21 @@ def TypeDeclaration.nestFieldsRelAt (sig : Signature) (ι : Interpretation) (dec
     (n : Nat) (s : Quality) (mark : Name → Option NestLeaf) (ν : Nesting NestLeaf decl.scope)
     (c : Constructor decl.sorts decl.grades decl.levels decl.scope) : Term 0 [] → FieldsRel :=
   Math.Rel₂.ofGraph fun A S => ∃ (D : Name) (ls' : List (Level 0))
-    (hl' : ls'.length = decl.levels) (as' : InstanceArgs 0 [] decl.scope),
+    (hI' : decl.AsMany qs ls' ps) (as' : InstanceArgs 0 [] decl.scope),
     A = .inst D qs ls' ps as' ∧
     TelRel sig ι n (fun m _ => levelRel sig ι m) s ((c.fields hqp.inst).nestInAt mark @ν)
-      (c.fieldsAt hqp.inst (ls'.getFin hl') as') S
+      (c.fieldsAt hqp.inst hI'.levelSubst as') S
 
 theorem TypeDeclaration.nestFieldsRelAt_eq (hd : sig.Distinct) {decl : TypeDeclaration}
     {qs : List Quality} {ps : List Grade} {hqp : Instance.AsMany decl.sorts decl.grades qs ps}
     {n : Nat} {s : Quality} {mark : Name → Option NestLeaf} {ν : Nesting NestLeaf decl.scope}
     {c : Constructor decl.sorts decl.grades decl.levels decl.scope} {D : Name}
-    {ls' : List (Level 0)} (hl' : ls'.length = decl.levels) {as' : InstanceArgs 0 [] decl.scope}
+    {ls' : List (Level 0)} (hI' : decl.AsMany qs ls' ps) {as' : InstanceArgs 0 [] decl.scope}
     {S : FieldsRel}
     (h : TelRel sig ι n (fun m _ => levelRel sig ι m) s ((c.fields hqp.inst).nestInAt mark @ν)
-      (c.fieldsAt hqp.inst (ls'.getFin hl') as') S) :
+      (c.fieldsAt hqp.inst hI'.levelSubst as') S) :
     decl.nestFieldsRelAt sig ι hqp n s mark @ν c (.inst D qs ls' ps as') = S :=
-  Math.Rel₂.ofGraph_eq ⟨D, ls', hl', as', rfl, h⟩ fun _ ⟨_, _, _, _, hA, h'⟩ => by
+  Math.Rel₂.ofGraph_eq ⟨D, ls', hI', as', rfl, h⟩ fun _ ⟨_, _, _, _, hA, h'⟩ => by
     cases hA
     exact TelRel.unique hd (levelRel_isPer_lt hd _) h' _ _ h
 
@@ -392,18 +392,18 @@ theorem TypeDeclaration.nestFieldsRelAt_across (hd : sig.Distinct) {decl : TypeD
     {T' : DataType decl.sorts decl.grades decl.levels decl.scope} (hT' : T' ∈ decl.dataTypes)
     {c : Constructor decl.sorts decl.grades decl.levels decl.scope} (hc : c ∈ T'.constructors)
     {B₁ B₂ : Term 0 []} (hB : decl.varyingRel sig ι hI as₁ as₁' as₂ as₂' T'.name B₁ B₂) :
-    (∀ (ls' : List (Level 0)) (hl' : ls'.length = decl.levels) (as' : InstanceArgs 0 [] decl.scope),
+    (∀ (ls' : List (Level 0)) (hI' : decl.AsMany qs ls' ps) (as' : InstanceArgs 0 [] decl.scope),
       B₁ = .inst T'.name qs ls' ps as' →
       TelRel sig ι n (fun m _ => levelRel sig ι m) s
         ((c.fields hI.inst).nestInAt (Nest.marks decl.names (leaf X₁)) (Nesting.ofArgs νs₁))
-        (c.fieldsAt hI.inst (ls'.getFin hl') as')
+        (c.fieldsAt hI.inst hI'.levelSubst as')
         (decl.nestFieldsRelAt sig ι hI.toAsMany n s (Nest.marks decl.names (leaf X₁))
           (Nesting.ofArgs νs₁) c B₁)) ∧
-    (∀ (ls' : List (Level 0)) (hl' : ls'.length = decl.levels) (as' : InstanceArgs 0 [] decl.scope),
+    (∀ (ls' : List (Level 0)) (hI' : decl.AsMany qs ls' ps) (as' : InstanceArgs 0 [] decl.scope),
       B₂ = .inst T'.name qs ls' ps as' →
       TelRel sig ι n (fun m _ => levelRel sig ι m) s
         ((c.fields hI.inst).nestInAt (Nest.marks decl.names (leaf X₂)) (Nesting.ofArgs νs₂))
-        (c.fieldsAt hI.inst (ls'.getFin hl') as')
+        (c.fieldsAt hI.inst hI'.levelSubst as')
         (decl.nestFieldsRelAt sig ι hI.toAsMany n s (Nest.marks decl.names (leaf X₂))
           (Nesting.ofArgs νs₂) c B₂)) ∧
     decl.nestFieldsRelAt sig ι hI.toAsMany n s (Nest.marks decl.names (leaf X₁))
@@ -442,19 +442,19 @@ theorem TypeDeclaration.nestFieldsRelAt_across (hd : sig.Distinct) {decl : TypeD
         ((c.fields hI.inst).nestInAt (Nest.marks decl.names (leaf X)) (Nesting.ofArgs νs))
         (((c.fields hI.inst).atLevels fun x => (hI.levelSubst x).closedValue).subst
           ((a'.uniform decl.varying).withVarying bs).toSubst) S →
-      ∀ (ls' : List (Level 0)) (hl' : ls'.length = decl.levels)
+      ∀ (ls' : List (Level 0)) (hI' : decl.AsMany qs ls' ps)
         (as' : InstanceArgs 0 [] decl.scope), B = .inst T'.name qs ls' ps as' →
       TelRel sig ι n (fun m _ => levelRel sig ι m) s
         ((c.fields hI.inst).nestInAt (Nest.marks decl.names (leaf X)) (Nesting.ofArgs νs))
-        (c.fieldsAt hI.inst (ls'.getFin hl') as') S := by
-    intro a' bs νs hνs X B hb hS ls' hl' as' e
+        (c.fieldsAt hI.inst hI'.levelSubst as') S := by
+    intro a' bs νs hνs X B hb hS ls' hI' as' e
     subst e
     obtain ⟨_, _, he, hls, hσ⟩ := decl.blockInstance_atLevels_subst_inv hI hb
     obtain ⟨-, -, -, e₁, -, he⟩ := Term.inst.inj he
     subst e₁
     cases he
-    have hΘ := ((c.fields hI.inst).closedValues_levelEquiv (ls'.getFin hl') hσ.symm).symm
-    rw [← hls.closedValues hI.levels hl'] at hΘ
+    have hΘ := ((c.fields hI.inst).closedValues_levelEquiv hI'.levelSubst hσ.symm).symm
+    rw [← hls.closedValues hI.levels hI'.levels] at hΘ
     exact TelRel.levelEquiv hd (levelRel_levelInvariant_lt hd n) hS hΘ
       (Telescope.nestInAt_rel₃
         (r := fun (x y _ : NestLeaf) => ∀ B B', Term.LevelEquiv B B' → x B = y B')
@@ -476,12 +476,12 @@ theorem TypeDeclaration.nestFieldsRelAt_across (hd : sig.Distinct) {decl : TypeD
     intro a' bs νs hνs X B hb hS
     obtain ⟨ls', as', rfl, hls, -⟩ := decl.blockInstance_atLevels_subst_inv hI hb
     have hI' := hI.levelEquiv hls
-    exact TypeDeclaration.nestFieldsRelAt_eq hd hI'.levels (side hνs X hb hS ls' hI'.levels as' rfl)
-  refine ⟨fun ls' hl' as' e => ?_, fun ls' hl' as' e => ?_, ?_⟩
+    exact TypeDeclaration.nestFieldsRelAt_eq hd hI' (side hνs X hb hS ls' hI' as' rfl)
+  refine ⟨fun ls' hI' as' e => ?_, fun ls' hI' as' e => ?_, ?_⟩
   · rw [hF h₁ X₁ hb₁ hS₁]
-    exact side h₁ X₁ hb₁ hS₁ ls' hl' as' e
+    exact side h₁ X₁ hb₁ hS₁ ls' hI' as' e
   · rw [hF h₂ X₂ hb₂ hS₂]
-    exact side h₂ X₂ hb₂ hS₂ ls' hl' as' e
+    exact side h₂ X₂ hb₂ hS₂ ls' hI' as' e
   · rw [hF h₁ X₁ hb₁ hS₁, hF h₂ X₂ hb₂ hS₂]
 
 /-- The premises of the clauses of a data type at a nesting on each side of a reading, for the
@@ -528,12 +528,12 @@ theorem TypeDeclaration.nestFieldsRelAt_sides (hd : sig.Distinct) {decl : TypeDe
     (∀ X : Family (Term 0 []) α,
       X.Respects (decl.varyingRel sig ι hI as₁ as₁' as₁ as₁') →
       ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors, ∀ (ls' : List (Level 0))
-        (hl' : ls'.length = decl.levels) (as' : InstanceArgs 0 [] decl.scope),
+        (hI' : decl.AsMany qs ls' ps) (as' : InstanceArgs 0 [] decl.scope),
       decl.varyingRel sig ι hI as₁ as₁' as₁ as₁' T'.name (.inst T'.name qs ls' ps as')
         (.inst T'.name qs ls' ps as') →
       TelRel sig ι n (fun m _ => levelRel sig ι m) s
         ((c.fields hI.inst).nestInAt (Nest.marks decl.names (leaf X)) (Nesting.ofArgs νs₁))
-        (c.fieldsAt hI.inst (ls'.getFin hl') as')
+        (c.fieldsAt hI.inst hI'.levelSubst as')
         (decl.nestFieldsRelAt sig ι hI.toAsMany n s (Nest.marks decl.names (leaf X))
           (Nesting.ofArgs νs₁)
           c (.inst T'.name qs ls' ps as'))) ∧
@@ -546,12 +546,12 @@ theorem TypeDeclaration.nestFieldsRelAt_sides (hd : sig.Distinct) {decl : TypeDe
     (∀ X : Family (Term 0 []) α,
       X.Respects (decl.varyingRel sig ι hI as₂ as₂' as₂ as₂') →
       ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors, ∀ (ls' : List (Level 0))
-        (hl' : ls'.length = decl.levels) (as' : InstanceArgs 0 [] decl.scope),
+        (hI' : decl.AsMany qs ls' ps) (as' : InstanceArgs 0 [] decl.scope),
       decl.varyingRel sig ι hI as₂ as₂' as₂ as₂' T'.name (.inst T'.name qs ls' ps as')
         (.inst T'.name qs ls' ps as') →
       TelRel sig ι n (fun m _ => levelRel sig ι m) s
         ((c.fields hI.inst).nestInAt (Nest.marks decl.names (leaf X)) (Nesting.ofArgs νs₂))
-        (c.fieldsAt hI.inst (ls'.getFin hl') as')
+        (c.fieldsAt hI.inst hI'.levelSubst as')
         (decl.nestFieldsRelAt sig ι hI.toAsMany n s (Nest.marks decl.names (leaf X))
           (Nesting.ofArgs νs₂)
           c (.inst T'.name qs ls' ps as'))) ∧
@@ -588,11 +588,11 @@ theorem TypeDeclaration.nestFieldsRelAt_sides (hd : sig.Distinct) {decl : TypeDe
   have ex₂ : ∀ {D C}, decl.varyingRel sig ι hI as₂ as₂' as₂ as₂' D C C →
       ∃ B, decl.varyingRel sig ι hI as₁ as₁' as₂ as₂' D B C :=
     fun h => let ⟨B, hB⟩ := decl.varyingRel_exists hctx hu₂ h; ⟨B, hB.swap hctx⟩
-  refine ⟨fun X hX T' hT' c hc ls' hl' as' hA => ?_, fun X hX T' hT' c hc A hA ts us => ?_,
-    fun X hX T' hT' c hc A A' hA ts us => ?_, fun X hX T' hT' c hc ls' hl' as' hA => ?_,
+  refine ⟨fun X hX T' hT' c hc ls' hI' as' hA => ?_, fun X hX T' hT' c hc A hA ts us => ?_,
+    fun X hX T' hT' c hc A A' hA ts us => ?_, fun X hX T' hT' c hc ls' hI' as' hA => ?_,
     fun X hX T' hT' c hc A hA ts us => ?_, fun X hX T' hT' c hc A A' hA ts us => ?_⟩
   · obtain ⟨C, hC⟩ := ex₁ hA
-    exact (pair (to₂ X hX) hT' hc hC).1 ls' hl' as' rfl
+    exact (pair (to₂ X hX) hT' hc hC).1 ls' hI' as' rfl
   · obtain ⟨C, hC⟩ := ex₁ hA
     simp only []
     rw [(pair (to₂ X hX) hT' hc hC).2.2, (pair (to₂ _ (hX.restrict hP₁)) hT' hc hC).2.2,
@@ -602,7 +602,7 @@ theorem TypeDeclaration.nestFieldsRelAt_sides (hd : sig.Distinct) {decl : TypeDe
     simp only []
     rw [(pair (to₂ X hX) hT' hc hC).2.2, (pair (to₂ X hX) hT' hc hC').2.2]
   · obtain ⟨B, hB⟩ := ex₂ hA
-    exact (pair (to₁ X hX) hT' hc hB).2.1 ls' hl' as' rfl
+    exact (pair (to₁ X hX) hT' hc hB).2.1 ls' hI' as' rfl
   · obtain ⟨B, hB⟩ := ex₂ hA
     simp only []
     rw [← (pair (to₁ X hX) hT' hc hB).2.2, ← (pair (to₁ _ (hX.restrict hP₂)) hT' hc hB).2.2,
@@ -716,12 +716,12 @@ def nestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (n :
           (∀ X : Family (Term 0 []) α,
             X.Respects (decl.varyingRel sig ι hI as₀ as₀' as₀ as₀') →
             ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors, ∀ (ls' : List (Level 0))
-              (hl' : ls'.length = decl.levels) (as' : InstanceArgs 0 [] decl.scope),
+              (hI' : decl.AsMany qs ls' ps) (as' : InstanceArgs 0 [] decl.scope),
             decl.varyingRel sig ι hI as₀ as₀' as₀ as₀' T'.name (.inst T'.name qs ls' ps as')
               (.inst T'.name qs ls' ps as') →
             TelRel sig ι n (fun m _ => levelRel sig ι m) q
               ((c.fields hI.inst).nestInAt (Nest.marks decl.names (leaf X)) (Nesting.ofArgs νs))
-              (c.fieldsAt hI.inst (ls'.getFin hl') as')
+              (c.fieldsAt hI.inst hI'.levelSubst as')
               (decl.nestFieldsRelAt sig ι hI.toAsMany n q (Nest.marks decl.names (leaf X))
                 (Nesting.ofArgs νs) c (.inst T'.name qs ls' ps as'))) →
           DataType.BlockRestricts decl.dataTypes (decl.varyingRel sig ι hI as₀ as₀' as₀ as₀')
@@ -732,9 +732,9 @@ def nestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (n :
               (Nesting.ofArgs νs)) := fun hleaf hS hr =>
         DataType.BlockMono.of_restrict (decl.varyingRel_indexData hctx _ _).isPer hr
           fun X Y hX hY hXY T' hT' c hc A hA ts us h => by
-            obtain ⟨ls', hl', as', rfl⟩ := (decl.varyingRel_indexData hctx _ _).inst hI.levels hA
-            exact TelRel.mono hd (levelRel_isPer_lt hd n) (hS X hX T' hT' c hc ls' hl' as' hA) _ _
-              _ (hS Y hY T' hT' c hc ls' hl' as' hA)
+            obtain ⟨ls', hI', as', rfl⟩ := (decl.varyingRel_indexData hctx _ _).inst hI hA
+            exact TelRel.mono hd (levelRel_isPer_lt hd n) (hS X hX T' hT' c hc ls' hI' as' hA) _ _
+              _ (hS Y hY T' hT' c hc ls' hI' as' hA)
               (Telescope.nestInAt_rel₃ (r := fun (x y _ : NestLeaf) => ∀ A t u, x A t u → y A t u)
                 (Nest.marks_rel₃ _ fun D => hleaf X Y hXY D)
                 (Nesting.ofArgs_rel₃ (Nest.listRel₃_refl (fun _ _ _ _ h => h) _)) (c.fields _))

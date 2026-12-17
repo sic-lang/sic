@@ -80,11 +80,11 @@ theorem NestRel.levelLe {sig : Signature} {ι : Interpretation} {m n : Nat} (hmn
     .codataProp h hI hA hadm hκ (Nat.le_trans hn hmn) hrec S (NestDesRel.levelLe hmn hS)
   | .data h hI hA hadm hs hκ hn E hE hA₀ S hS hr hb hm =>
     .data h hI hA hadm hs hκ (Nat.le_trans hn hmn) E hE hA₀ S
-      (fun X hX T hT c hc ls' hl' as' hA' => TelRel.levelLe hmn (hS X hX T hT c hc ls' hl' as' hA'))
+      (fun X hX T hT c hc ls' hI' as' hA' => TelRel.levelLe hmn (hS X hX T hT c hc ls' hI' as' hA'))
       hr hb hm
   | .dataProp h hI hA hadm hκ hn E hE hA₀ S hS hr hb hm =>
     .dataProp h hI hA hadm hκ (Nat.le_trans hn hmn) E hE hA₀ S
-      (fun B hB T hT c hc ls' hl' as' hA' => TelRel.levelLe hmn (hS B hB T hT c hc ls' hl' as' hA'))
+      (fun B hB T hT c hc ls' hI' as' hA' => TelRel.levelLe hmn (hS B hB T hT c hc ls' hI' as' hA'))
       hr hb hm
 termination_by structural h => h
 
@@ -303,7 +303,7 @@ theorem NestRel.agree {sig : Signature} {ι : Interpretation} {n : Nat} (hd : si
             (TypeDeclaration.codataTypes_nodup (hd.nodup hdecl)) hT hv₀ fun X hX _ hA' o₁ o₂ =>
               (hb X hX _ hT _ _ hA' o₁ o₂).symm.trans
               (NestDesRel.agree hd ih hS (Nesting.ofArgs_rel₃ hνs) _ _ (by
-                have hS'' := hS' X hX _ hT _ hI.levels _ hv₀
+                have hS'' := hS' X hX _ hT _ hI _ hv₀
                 simp only [hrec.nestAt, Nest.map] at hS''
                 exact (hS''.atClosedValues hd).levelLe hm) o₁ o₂).symm) v w).symm
   | .codataProp (D := D) (qs := qs) (ls := ls) (ps := ps) (as := as) h hI hA _ hκ hn hrec _ hS,
@@ -331,7 +331,7 @@ theorem NestRel.agree {sig : Signature} {ι : Interpretation} {n : Nat} (hd : si
             (TypeDeclaration.codataTypes_nodup (hd.nodup hdecl)) hT hv₀ fun B hB _ hA' o₁ o₂ =>
               (hb B hB _ hT _ _ hA' o₁ o₂).symm.trans
               (NestDesRel.agree hd ih hS (Nesting.ofArgs_rel₃ hνs) _ _ (by
-                have hS'' := hS' B hB _ hT _ hI.levels _ hv₀
+                have hS'' := hS' B hB _ hT _ hI _ hv₀
                 simp only [hrec.nestAt, Nest.map] at hS''
                 exact (hS''.atClosedValues hd).levelLe hm) o₁ o₂).symm).symm
   | .data (D := D) (qs := qs) (ls := ls) (ps := ps) (as := as) h hI hA _ _ hκ _ E hE hA₀ S hS
@@ -342,11 +342,11 @@ theorem NestRel.agree {sig : Signature} {ι : Interpretation} {n : Nat} (hd : si
       refine NestRel.data_inv hd h hI hκ h' fun _ _ _ E' hE' hA₀' S' hS' _ hb' hm' => ?_
       exact TermRel.computed_congr (DataType.blockRel_iff hE.isPer hE'.isPer hm hm' hb hb'
         (fun X hX hX' T hT c hc A hA₁ hA₂ ts us => by
-          obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA₁
-          exact TelRel.agree hd ih (hS X hX T hT c hc ls' hl' as' hA₁)
+          obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₁
+          exact TelRel.agree hd ih (hS X hX T hT c hc ls' hI' as' hA₁)
             (Telescope.nestInAt_drop₃ (Nest.marks_rel₃ _ fun _ _ _ _ => .rfl)
               (Nesting.ofArgs_drop₃ hνs) _) _ _
-            (hS' X hX' T hT c hc ls' hl' as' hA₂) ts us) hA₀ hA₀')
+            (hS' X hX' T hT c hc ls' hI' as' hA₂) ts us) hA₀ hA₀')
     | plain hτ =>
       cases hτ with
       | inst hνs =>
@@ -360,11 +360,11 @@ theorem NestRel.agree {sig : Signature} {ι : Interpretation} {n : Nat} (hd : si
           obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hv'
           exact TermRel.computed_congr (DataType.blockRel_iff hE.isPer hE'.isPer hm hmr hb hb'
             (fun X hX hX' T hT c hc A hA₁ hA₂ ts us => by
-              obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA₁
-              exact TelRel.agree hd ih (hS X hX T hT c hc ls' hl' as' hA₁)
+              obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₁
+              exact TelRel.agree hd ih (hS X hX T hT c hc ls' hI' as' hA₁)
                 (Telescope.nestInAt_drop₃_nestAt _ (fun _ _ _ _ => .rfl)
                   (fun _ x => .plain (Nesting.ofArgs_rel₃ hνs _ x)) _) _ _
-                ((hS' X hX' T hT c hc ls' hl' as' hA₂).levelLe hm') ts us) hA₀ hv₀')
+                ((hS' X hX' T hT c hc ls' hI' as' hA₂).levelLe hm') ts us) hA₀ hv₀')
   | .dataProp (D := D) (qs := qs) (ls := ls) (ps := ps) (as := as) h hI hA _ hκ _ E hE hA₀ S
       hS _ hb hm, hτ, _, _, h' => by
     subst hA
@@ -373,11 +373,11 @@ theorem NestRel.agree {sig : Signature} {ι : Interpretation} {n : Nat} (hd : si
       refine NestRel.dataProp_inv hd h hI hκ h' fun _ _ E' hE' hA₀' S' hS' _ hb' hm' => ?_
       exact fun _ _ => DataType.blockTruth_iff hE.isPer hE'.isPer hm hm' hb hb'
         (fun B hB hB' T hT c hc A hA₁ hA₂ ts us => by
-          obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA₁
-          exact TelRel.agree hd ih (hS B hB T hT c hc ls' hl' as' hA₁)
+          obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₁
+          exact TelRel.agree hd ih (hS B hB T hT c hc ls' hI' as' hA₁)
             (Telescope.nestInAt_drop₃ (Nest.marks_rel₃ _ fun _ _ _ _ => .rfl)
               (Nesting.ofArgs_drop₃ hνs) _) _ _
-            (hS' B hB' T hT c hc ls' hl' as' hA₂) ts us) hA₀ hA₀'
+            (hS' B hB' T hT c hc ls' hI' as' hA₂) ts us) hA₀ hA₀'
     | plain hτ =>
       cases hτ with
       | inst hνs =>
@@ -391,11 +391,11 @@ theorem NestRel.agree {sig : Signature} {ι : Interpretation} {n : Nat} (hd : si
           obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hv'
           exact fun _ _ => DataType.blockTruth_iff hE.isPer hE'.isPer hm hmr hb hb'
             (fun B hB hB' T hT c hc A hA₁ hA₂ ts us => by
-              obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA₁
-              exact TelRel.agree hd ih (hS B hB T hT c hc ls' hl' as' hA₁)
+              obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₁
+              exact TelRel.agree hd ih (hS B hB T hT c hc ls' hI' as' hA₁)
                 (Telescope.nestInAt_drop₃_nestAt _ (fun _ _ _ _ => .rfl)
                   (fun _ x => .plain (Nesting.ofArgs_rel₃ hνs _ x)) _) _ _
-                ((hS' B hB' T hT c hc ls' hl' as' hA₂).levelLe hm') ts us) hA₀ hv₀'
+                ((hS' B hB' T hT c hc ls' hI' as' hA₂).levelLe hm') ts us) hA₀ hv₀'
 termination_by structural h _ _ _ _ => h
 
 theorem TelRel.agree {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)

@@ -173,7 +173,7 @@ theorem RunsAs.obs_plain (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
         hv' hco
       obtain ⟨i, w, H'', tr, hi, hev, hw⟩ :=
         RunDesRel.obs_at hd hpos (fun i => by simp only [hrec.nestAt i]; rfl)
-          (hS _ Family.gfp_respects T hT ls hI.levels as hv₀) hSo hf hp H' hH' ts bs hts hbs ϖ
+          (hS _ Family.gfp_respects T hT ls hI as hv₀) hSo hf hp H' hH' ts bs hts hbs ϖ
       have hf' := ObsEquiv.of_computes (s := .type) hd h hI.toAsMany hI.levelSubst (ls := ls'')
         (as := as'') hv' hco
       refine ⟨i, w, H'', tr, hi, hev, (RunsAs.congr_computes fun w' => ?_).2 hw⟩
@@ -315,7 +315,7 @@ theorem Term.Resumed.runObservation (hd : sig.Distinct)
   have hI' := hI.levelEquiv hls₁
   have hL₁ : ∀ i, Lρ i ≈ hI'.levelSubst i :=
     fun i => Level.equivalence.trans (hL i) (hls₁.getFin hI.levels hI'.levels i)
-  obtain ⟨hl₁', gs', g, rfl, ⟨i₁, j₁, hi₁, hg₁⟩, hin₁, hpo, hr₁⟩ :=
+  obtain ⟨_, gs', g, rfl, ⟨i₁, j₁, hi₁, hg₁⟩, hin₁, hpo, hr₁⟩ :=
     hr.codata_branch hd h hI.toAsMany hpos
   have hin : as₀.InstancesAt νs := has₁.symm.instancesAt hin₁
   obtain ⟨S', o₁, o₂, hDes, hSo, hobs⟩ := ValidEqTerm₀.relatedObs_plain hd h hI hrec ht
@@ -388,7 +388,7 @@ theorem Term.Resumed.runObservation (hd : sig.Distinct)
         (.corec Grade.one T.name qs₀ ls₁ ps₀ as₁ .nil (.cons 0 .nil [] .nil) gs') d ps').subst
           ts.toSubst) z ↔ Computesι sig ι (g.subst ts.toSubst) z := fun hq ts z => by
     rw [Term.observation_subst_args]
-    exact Computesι.red_iff hd (Red.beta_stateless h ⟨hI.toAsMany, hl₁'⟩ hi₁ hpos hrec hB hq hg₁ ts
+    exact Computesι.red_iff hd (Red.beta_stateless h hI' hi₁ hpos hrec hB hq hg₁ ts
       ⟨_, Term.instantiateTerms_terms _ _⟩)
   refine ⟨fun hpl => ⟨fun ts us hts => ?_, ?_⟩, ?_⟩
   · have hx := hxf ts us hts
@@ -545,6 +545,7 @@ theorem ResumedNest.Agrees.evalResume (hd : sig.Distinct) {Pos : IndexRel (Term 
       show _ ≈ L i
       rw [hgL]
       exact Level.equivalence.symm (Level.ofNat_closedValue _)
+    have hIL := hI₀.levelEquiv hL₀
     have hL₁ : ∀ i, L i ≈ hI.levelSubst i := fun i => by
       rw [hgL]
       exact Level.equivalence.trans (Level.ofNat_closedValue _) (hls₀.getFin hI₀.levels hI.levels i)
@@ -583,12 +584,12 @@ theorem ResumedNest.Agrees.evalResume (hd : sig.Distinct) {Pos : IndexRel (Term 
     cases List.eq_of_nodup_map (hd.constructors_nodup ⟨hdecl, hT', rfl⟩) hcon hcon' hcn
     -- The fields of the source at the instance of the block at the values of the levels.
     have hEsb : Es T'.name b (cB T'.name bs₁) := hEs.levelEquiv _ _ _ _ hb hbB
-    have hTs := hSr X hX T' hT' con hcon lsL hlL _ ((hEs.isPer _).right hEsb)
+    have hTs := hSr X hX T' hT' con hcon lsL hIL _ ((hEs.isPer _).right hEsb)
     have hSX' := (hbr X hX T' hT' con hcon _ _ hEsb H' ts as).1 hSX
-    have hU := hqr X hX T' hT' con hcon lsL hlL _ ((hEs.isPer _).right hEsb) H' ts as hSX'
+    have hU := hqr X hX T' hT' con hcon lsL hIL _ ((hEs.isPer _).right hEsb) H' ts as hSX'
     have hEeb : Ee T'.name b (cB T'.name bs₁) := hEe.levelEquiv _ _ _ _ hEb hbB
     have hTe := hSe (Family.lfp Ee (DataType.blockStep decl.dataTypes Se)) Family.lfp_respects T'
-      hT' con hcon lsL hlL _ ((hEe.isPer _).right hEeb)
+      hT' con hcon lsL hIL _ ((hEe.isPer _).right hEeb)
     have hSe'' := (hbe (Family.lfp Ee (DataType.blockStep decl.dataTypes Se)) Family.lfp_respects T'
       hT' con hcon _ _ hEeb ts ts).1 hSe'
     obtain ⟨ts, rfl⟩ := RunTelRel.exists_args hTs H' _ as hSX'
@@ -939,7 +940,7 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
     subst hA
     cases hν with
     | inst hνs =>
-      obtain ⟨ls₂, as₂, hl₂, -, -, hPd⟩ := hP.inst_inv hd h hI
+      obtain ⟨ls₂, as₂, -, -, -, hPd⟩ := hP.inst_inv hd h hI
       obtain ⟨ls₁, as₁, rfl, hls₁, has₁⟩ := hAA.symm.inst_inv_right
       obtain ⟨dsr, rfl, -⟩ := hag.inst_inv hd h (hI.levelEquiv hls₁.symm)
       obtain ⟨gs', rfl⟩ := hr.inst_corec hd h
@@ -992,8 +993,8 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
   | .data (decl := decl) (D := D) (T := T) (qs := qs₀) (ls := ls₀) (ps := ps₀) (as := as₀)
       (νs := νs) h hI hA _ hκ _ Et hEt hA₀ St hSt _ hbt hmt _,
       hτ, _, hν, _, hP, χ, _, A', t, w, hAA, hag, hr, ht, H, b, hH, hrun, _, ψ', hψ =>
-    have ihS := fun Y hY T' hT' con hcon ls' hl' as' hE' =>
-      RunTelRel.resumed hd hpropd hleaf hleafs (hSt Y hY T' hT' con hcon ls' hl' as' hE')
+    have ihS := fun Y hY T' hT' con hcon ls' hI' as' hE' =>
+      RunTelRel.resumed hd hpropd hleaf hleafs (hSt Y hY T' hT' con hcon ls' hI' as' hE')
     by
     subst hA
     cases hν with
@@ -1063,6 +1064,7 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
       show _ ≈ L i
       rw [hgL]
       exact Level.equivalence.symm (Level.ofNat_closedValue _)
+    have hIL := hI.levelEquiv hL₀
     have hL₁ : ∀ i, L i ≈ hI'.levelSubst i := fun i => by
       rw [hgL]
       exact Level.equivalence.trans (Level.ofNat_closedValue _)
@@ -1132,11 +1134,11 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
     cases List.eq_of_nodup_map (hd.constructors_nodup ⟨hdecl, hT', rfl⟩) hcon hcon' hcn
     -- The fields of the source at the instance of the block at the values of the levels.
     have hEsb : Es T'.name b (cB T'.name bs₁) := hEs.levelEquiv _ _ _ _ hb hbB
-    have hTs := hSr X hX T' hT' con hcon lsL hlL _ ((hEs.isPer _).right hEsb)
+    have hTs := hSr X hX T' hT' con hcon lsL hIL _ ((hEs.isPer _).right hEsb)
     have hSX' := (hbr X hX T' hT' con hcon _ _ hEsb Hx ts as).1 hSX
     have hEeb : Ee T'.name b (cB T'.name bs₁) := hEe.levelEquiv _ _ _ _ hEb hbB
     have hTe := hSe (Family.lfp Ee (DataType.blockStep decl.dataTypes Se)) Family.lfp_respects T'
-      hT' con hcon lsL hlL _ ((hEe.isPer _).right hEeb)
+      hT' con hcon lsL hIL _ ((hEe.isPer _).right hEeb)
     have hSe'' := (hbe (Family.lfp Ee (DataType.blockStep decl.dataTypes Se)) Family.lfp_respects T'
       hT' con hcon _ _ hEeb ts ts).1 hSe'
     obtain ⟨ts, rfl⟩ := RunTelRel.exists_args hTs Hx _ as hSX'
@@ -1235,7 +1237,7 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
       exact (Computesι.redStar_iff hd (RedStar.recursor hu₂.1 hκ₁)).2 hz
     refine ⟨T', hT', rfl, con, hcon, i, ws, _, ⟨_, _, _, _, _, rfl⟩, hci,
       hH''.getElem? List.getElem?_concat_length, ?_⟩
-    exact ihS Y hY T' hT' con hcon lsL hlL _ hEcc L hrec decl.scope (con.fields hI.inst)
+    exact ihS Y hY T' hT' con hcon lsL hIL _ hEcc L hrec decl.scope (con.fields hI.inst)
       (Nesting.ofArgs νs') (Nesting.ofArgs νs) _ _
       (((as₂.uniform decl.varying).withVarying bs₂).toSubst) rfl (fun _ => rfl)
       (Nesting.ofArgs_rel₃ hνs) hσ (fun e x hx => (hpos₁ e x hx).2.2 T' hT' con hcon)

@@ -415,8 +415,8 @@ theorem ValidTypeDeclaration.positions {decl : TypeDeclaration}
     (hv : ValidTypeDeclaration sig ι decl)
     {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
     (hI : decl.AsMany qs ls ps)
-    (hadm : decl.constraint hI.inst) {ls' : List (Level 0)} (hl' : ls'.length = decl.levels)
-    (hρ' : (fun i => (hI.levelSubst i).closedValue) = (fun i => (ls'.getFin hl' i).closedValue))
+    (hadm : decl.constraint hI.inst) {ls' : List (Level 0)} (hI' : decl.AsMany qs ls' ps)
+    (hρ' : (fun i => (hI.levelSubst i).closedValue) = (fun i => (hI'.levelSubst i).closedValue))
     {T' : DataType decl.sorts decl.grades decl.levels decl.scope} (hT' : T' ∈ decl.dataTypes)
     {con : Constructor decl.sorts decl.grades decl.levels decl.scope} (hcon : con ∈ T'.constructors)
     {a₁ a₂ : InstanceArgs 0 [] decl.scope}
@@ -430,11 +430,11 @@ theorem ValidTypeDeclaration.positions {decl : TypeDeclaration}
           fun i => (hI.levelSubst i).closedValue) decl.varying a₁.toSubst a₂.toSubst)
       ((con.fields hI.inst).nest decl.names)
       ((con.fieldsAt hI.inst hI.levelSubst a₁).typesAt ts₁)
-      ((con.fieldsAt hI.inst (ls'.getFin hl') a₂).typesAt ts₂) := by
+      ((con.fieldsAt hI.inst hI'.levelSubst a₂).typesAt ts₂) := by
   have hF := hv.fieldsAtClosedLevels hI hadm ha T' hT' con hcon
   have hts' := EqSubst.levelEquiv (Context.LevelEquiv.append .empty
     (Constructor.fields_atLevels_subst con hI a₁).symm) hts
-  have h₂ := Constructor.fields_atLevels_subst con ⟨hI.toAsMany, hl'⟩ a₂
+  have h₂ := Constructor.fields_atLevels_subst con hI' a₂
   rw [← hρ'] at h₂
   have hP₀ := ValidEqFields₀.positions _ (fun _ => rfl) hF hts'
   exact hP₀.levelEquiv
@@ -652,7 +652,7 @@ theorem ValidEqTerm₀.recursor_varying {sigT : Signature} {Γ : Scope} {ctx : C
       obtain ⟨T', hT', rfl, con, hcon, fs₁, fs₂, ⟨qs₁', ls₁', ps₁', Δ₁', as₁'', rfl⟩,
         ⟨qs₂', ls₂', ps₂', Δ₂', as₂'', rfl⟩, hfs⟩ :=
           (DataType.BlockBisim.step hbisim X hX D' A _ e₁ _).1 hp
-      have hTel := hS X hX T' hT' con hcon ls₁ hI₁.levels _ hÂ₁
+      have hTel := hS X hX T' hT' con hcon ls₁ hI₁ _ hÂ₁
       obtain ⟨ts₁, ts₂, rfl, rfl⟩ := TelRel.exists_args hd hTel _ _ hfs
       have hN := TelRel.nestedRel hd hTel ((con.fields hI₁.inst).nest decl.names) (fun _ => rfl)
         _ _ hfs
@@ -660,7 +660,7 @@ theorem ValidEqTerm₀.recursor_varying {sigT : Signature} {Γ : Scope} {ctx : C
         (hv.fieldsMono hd hdecl hI₁ hadm X _ hX Family.lfp_respects (fun _ _ _ _ h => h.1)
           T' hT' con hcon _ hÂ₁ _ _ hfs)
       have ha := hEinv hÂ
-      have hP := hv.positions hI₁ hadm hI₂.levels hρ hT' hcon ha ts₁ ts₂ hts
+      have hP := hv.positions hI₁ hadm hI₂ hρ hT' hcon ha ts₁ ts₂ hts
       have hL : ∀ D'', ResultLeaf sig ι ⟨κ.quality, r, ς⟩
           (Lifting.ofMotives decl.names qs ls₁ ps (decl.varyingTelescope hI₁.inst hI₁.levelSubst
             (((as₁.subst σ₁).uniform decl.varying).withVarying bs₁))
@@ -826,7 +826,7 @@ theorem ValidEqTerm₀.recursor_varying {sigT : Signature} {Γ : Scope} {ctx : C
       have hÂ := (hE.isPer D').right e
       obtain ⟨T', hT', rfl, con, hcon, fs, hfs⟩ :=
         (DataType.BlockBisim.truthStep hbisim Y hY D' A _ e p).1 hp
-      have hTel := hS Y hY T' hT' con hcon ls₁ hI₁.levels _ hÂ
+      have hTel := hS Y hY T' hT' con hcon ls₁ hI₁ _ hÂ
       obtain ⟨ts, -, rfl, -⟩ := TelRel.exists_args hd hTel _ _ hfs
       have hN := TelRel.nestedRel hd hTel ((con.fields hI₁.inst).nest decl.names) (fun _ => rfl)
         _ _ hfs
@@ -834,7 +834,7 @@ theorem ValidEqTerm₀.recursor_varying {sigT : Signature} {Γ : Scope} {ctx : C
         (hv.truthFieldsMono hd hdecl hI₁ hadm Y _ hY Family.lfp_respects
           (fun _ _ _ _ h => h.1) T' hT' con hcon _ hÂ _ _ hfs)
       have ha := hEinv hÂ
-      have hP := hv.positions hI₁ hadm hI₁.levels rfl hT' hcon ha ts ts hts
+      have hP := hv.positions hI₁ hadm hI₁ rfl hT' hcon ha ts ts hts
       have hL : ∀ D'', ResultLeaf sig ι ⟨κ.quality, r, ς⟩
           (Lifting.ofMotives decl.names qs ls₁ ps (decl.varyingTelescope hI₁.inst hI₁.levelSubst
             (((as₁.subst σ₁).uniform decl.varying).withVarying bs))
@@ -1043,12 +1043,12 @@ theorem EqSubst.recursorResults (hd : sig.Distinct) (hord : sig.LiftsInOrder) {�
         (DataType.blockStep decl.dataTypes
           fun X => decl.fieldsRelAt sig ι hI (BlockFamily.leaf sig ι X)) D' B (v, w)) t u →
       ValidEqTerm₀ sig ι t u B := fun D' B hB t u htu => by
-    obtain ⟨v, w, hv', hw', hl'⟩ := htu
-    obtain ⟨T', hT', rfl, -⟩ := DataType.blockRel_inv hE.isPer hm hbisim hB hl'
+    obtain ⟨v, w, hv', hw', hI'⟩ := htu
+    obtain ⟨T', hT', rfl, -⟩ := DataType.blockRel_inv hE.isPer hm hbisim hB hI'
     have hR := hU hT' hB
     obtain ⟨ls', as', -, rfl⟩ := hE.support _ _ hB
     exact FieldRel.validEqTerm hd (FieldRel.univ rfl hR) (Whnf.inst ..).computes
-      ⟨v, w, hv', hw', hl'⟩
+      ⟨v, w, hv', hw', hI'⟩
   have hXtype : ∀ D' A v w, Family.lfp
       (decl.instanceRel sig ι hI.inst fun i => (hI.levelSubst i).closedValue)
       (DataType.blockStep decl.dataTypes
@@ -1074,7 +1074,7 @@ theorem EqSubst.recursorResults (hd : sig.Distinct) (hord : sig.LiftsInOrder) {�
   obtain ⟨-, -, rfl⟩ := hv₂.inj ⟨_, _, _, _, _, rfl⟩
   cases List.eq_of_nodup_map (hd.constructors_nodup ⟨hdecl, hT, rfl⟩) hcon'' hcon hcn
   have hTel := hS _ (Family.lfp_respects (F := DataType.blockStep decl.dataTypes
-    fun X => decl.fieldsRelAt sig ι hI (BlockFamily.leaf sig ι X))) T hT con hcon ls hI.levels a hA
+    fun X => decl.fieldsRelAt sig ι hI (BlockFamily.leaf sig ι X))) T hT con hcon ls hI a hA
   obtain ⟨ts, ts₂, rfl, hts₂⟩ := TelRel.exists_args hd hTel _ _ hfs
   obtain rfl := (Args.terms_inj hts₂).symm
   have hN := TelRel.nestedRel hd hTel ((con.fields hI.inst).nest decl.names) (fun _ => rfl)
@@ -1089,7 +1089,7 @@ theorem EqSubst.recursorResults (hd : sig.Distinct) (hord : sig.LiftsInOrder) {�
     decl.instanceRel_inv hI (hv.params hI.inst hadm _) hA
   cases e₁
   cases e₂
-  have hP := hv.positions hI hadm hI.levels rfl hT hcon ha ts ts hts
+  have hP := hv.positions hI hadm hI rfl hT hcon ha ts ts hts
   -- The substitution of the scope of the branches.
   have hρ := TypeDeclaration.motivesLifting_substitutes_append σ decl hI as
     κ.level χ Cs hu
@@ -1407,7 +1407,7 @@ theorem ValidEqTermΓ.etaCtor {sigT : Signature} {Γ : Scope} {ctx : Context 0 �
     rw [hc, List.mem_singleton] at hcon'
     subst hcon'
     obtain ⟨ts₁, ts₂, rfl, rfl⟩ := TelRel.exists_args hd
-      (hS _ Family.lfp_respects T hT con' hcon ls hI.levels _ hA₀) _ _ hS₁₂
+      (hS _ Family.lfp_respects T hT con' hcon ls hI _ hA₀) _ _ hS₁₂
     have hct : ValidEqTerm₀ sig ι (t.subst σ₁)
         (.ctor T.name qs ls ps (as.subst σ₂) con'.name ts₂.terms)
         (.inst T.name qs ls ps (as.subst σ₁)) :=

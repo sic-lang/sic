@@ -572,7 +572,7 @@ theorem TypeDeclaration.positionRel_inv (hI : decl.AsMany qs ls ps)
         fun i => (hI.levelSubst i).closedValue).subst a.toSubst) (.inst D qs l ps b) →
       Term.LevelEquiv (.inst D qs l ps b)
         (.inst D qs ls ps ((a.uniform decl.varying).withVarying (b.varying decl.varying))) :=
-      fun {a b} {_} hl' hu => by
+      fun {a b} {_} hI' hu => by
     obtain ⟨Δ, _, _, _, _, _, x₁, x₂, e₁, e₂, -, hx⟩ :=
       hu.levelEquiv_left (decl.blockInstance_atLevels_subst hI a D)
     obtain ⟨hΔ, -, -, -, -, h₁⟩ := Term.inst.inj e₁
@@ -582,7 +582,7 @@ theorem TypeDeclaration.positionRel_inv (hI : decl.AsMany qs ls ps)
     cases h₂
     have hb := hx.symm.withVarying (Args.LevelEquiv.refl (b.varying decl.varying))
     rw [InstanceArgs.withVarying_split] at hb
-    exact .inst D qs ps hl' hb
+    exact .inst D qs ps hI' hb
   exact ⟨ls₁, ls₂, b₁, b₂, rfl, rfl, hE.levelEquiv D _ _ _ hE₁₁ (key hls₁ hu₁),
     hE.levelEquiv D _ _ _ hE₁₂ (key hls₂ hu₂)⟩
 
@@ -1670,23 +1670,23 @@ def TypeDeclaration.fieldsRelAt (sig : Signature) (ι : Interpretation) (decl : 
     (hI : decl.AsMany qs ls ps)
     (R : Name → NestLeaf) (c : Constructor decl.sorts decl.grades decl.levels decl.scope) :
     Term 0 [] → FieldsRel :=
-  Math.Rel₂.ofGraph fun A S => ∃ (D : Name) (ls' : List (Level 0)) (hl' : ls'.length = decl.levels)
+  Math.Rel₂.ofGraph fun A S => ∃ (D : Name) (ls' : List (Level 0)) (hI' : decl.AsMany qs ls' ps)
     (as' : InstanceArgs 0 [] decl.scope), A = .inst D qs ls' ps as' ∧
     TelRel sig ι hI.sort.level.closedValue
       (fun m _ => levelRel sig ι m) (decl.sort hI.inst).quality
       (fun i => ((c.fields hI.inst).nestAt decl.names i).map R)
-      (c.fieldsAt hI.inst (ls'.getFin hl') as') S
+      (c.fieldsAt hI.inst hI'.levelSubst as') S
 
 theorem TypeDeclaration.fieldsRelAt_eq (hd : sig.Distinct) {R : Name → NestLeaf}
     {c : Constructor decl.sorts decl.grades decl.levels decl.scope} {D : Name}
-    {ls' : List (Level 0)} (hl' : ls'.length = decl.levels) {as' : InstanceArgs 0 [] decl.scope}
+    {ls' : List (Level 0)} (hI' : decl.AsMany qs ls' ps) {as' : InstanceArgs 0 [] decl.scope}
     {S : FieldsRel}
     (h : TelRel sig ι (hI.sort).level.closedValue
       (fun m _ => levelRel sig ι m) (decl.sort hI.inst).quality
       (fun i => ((c.fields hI.inst).nestAt decl.names i).map R)
-      (c.fieldsAt hI.inst (ls'.getFin hl') as') S) :
+      (c.fieldsAt hI.inst hI'.levelSubst as') S) :
     decl.fieldsRelAt sig ι hI R c (.inst D qs ls' ps as') = S :=
-  Math.Rel₂.ofGraph_eq ⟨D, ls', hl', as', rfl, h⟩ fun _ ⟨_, _, _, _, hA, h'⟩ => by
+  Math.Rel₂.ofGraph_eq ⟨D, ls', hI', as', rfl, h⟩ fun _ ⟨_, _, _, _, hA, h'⟩ => by
     cases hA
     exact TelRel.unique hd (levelRel_isPer_lt hd _) h' _ _ h
 
@@ -1769,17 +1769,17 @@ theorem ValidTypeDeclaration.fieldsRelAt_iff (hd : sig.Distinct)
     {c : Constructor decl.sorts decl.grades decl.levels decl.scope} (hc : c ∈ T.constructors)
     {A₁ A₂ : Term 0 []}
     (hA : decl.instanceRel sig ι hI.inst (fun i => (hI.levelSubst i).closedValue) T.name A₁ A₂) :
-    ∃ (ls₁ ls₂ : List (Level 0)) (hl₁ : ls₁.length = decl.levels)
-      (hl₂ : ls₂.length = decl.levels) (as₁ as₂ : InstanceArgs 0 [] decl.scope),
+    ∃ (ls₁ ls₂ : List (Level 0)) (hI₁ : decl.AsMany qs ls₁ ps)
+      (hI₂ : decl.AsMany qs ls₂ ps) (as₁ as₂ : InstanceArgs 0 [] decl.scope),
       A₁ = .inst T.name qs ls₁ ps as₁ ∧ A₂ = .inst T.name qs ls₂ ps as₂ ∧
       TelRel sig ι hI.sort.level.closedValue
         (fun m _ => levelRel sig ι m) (decl.sort hI.inst).quality
         (fun i => ((c.fields hI.inst).nestAt decl.names i).map R₁)
-        (c.fieldsAt hI.inst (ls₁.getFin hl₁) as₁) (decl.fieldsRelAt sig ι hI R₁ c A₁) ∧
+        (c.fieldsAt hI.inst hI₁.levelSubst as₁) (decl.fieldsRelAt sig ι hI R₁ c A₁) ∧
       TelRel sig ι hI.sort.level.closedValue
         (fun m _ => levelRel sig ι m) (decl.sort hI.inst).quality
         (fun i => ((c.fields hI.inst).nestAt decl.names i).map R₂)
-        (c.fieldsAt hI.inst (ls₂.getFin hl₂) as₂) (decl.fieldsRelAt sig ι hI R₂ c A₂) ∧
+        (c.fieldsAt hI.inst hI₂.levelSubst as₂) (decl.fieldsRelAt sig ι hI R₂ c A₂) ∧
       ∀ ts us, decl.fieldsRelAt sig ι hI R₁ c A₁ ts us ↔
         decl.fieldsRelAt sig ι hI R₂ c A₂ ts us := by
   obtain ⟨ls₁, ls₂, as₁, as₂, rfl, rfl, hls₁, hls₂, has⟩ :=
@@ -1789,9 +1789,9 @@ theorem ValidTypeDeclaration.fieldsRelAt_iff (hd : sig.Distinct)
   obtain ⟨S', h₁, h₂⟩ := hv.telRel_atLevels hd hdecl hI hadm hR₁ hR₂ hR hT hc has
   have h₁' := TelRel.fieldsAt_of_atLevels_equiv hd hR₁ hls₁ h₁
   have h₂' := TelRel.fieldsAt_of_atLevels_equiv hd hR₂ hls₂ h₂
-  rw [TypeDeclaration.fieldsRelAt_eq hd hI₁.levels h₁',
-    TypeDeclaration.fieldsRelAt_eq hd hI₂.levels h₂']
-  exact ⟨ls₁, ls₂, hI₁.levels, hI₂.levels, as₁, as₂, rfl, rfl, h₁', h₂', fun _ _ => .rfl⟩
+  rw [TypeDeclaration.fieldsRelAt_eq hd hI₁ h₁',
+    TypeDeclaration.fieldsRelAt_eq hd hI₂ h₂']
+  exact ⟨ls₁, ls₂, hI₁, hI₂, as₁, as₂, rfl, rfl, h₁', h₂', fun _ _ => .rfl⟩
 
 /-- The premises of the clauses of the data types of the block, for the relations that a family
 gives at the positions by `leaf`, which do not depend on how the levels of an instance are written
@@ -1810,13 +1810,13 @@ theorem ValidTypeDeclaration.fieldsRelAt_premises (hd : sig.Distinct)
     (∀ X : Family (Term 0 []) α,
       X.Respects (decl.instanceRel sig ι hI.inst fun i => (hI.levelSubst i).closedValue) →
       ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors, ∀ (ls' : List (Level 0))
-        (hl' : ls'.length = decl.levels) (as' : InstanceArgs 0 [] decl.scope),
+        (hI' : decl.AsMany qs ls' ps) (as' : InstanceArgs 0 [] decl.scope),
       decl.instanceRel sig ι hI.inst (fun i => (hI.levelSubst i).closedValue) T'.name
         (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
       TelRel sig ι hI.sort.level.closedValue
         (fun m _ => levelRel sig ι m) (decl.sort hI.inst).quality
         (fun i => ((c.fields hI.inst).nestAt decl.names i).map (leaf X))
-        (c.fieldsAt hI.inst (ls'.getFin hl') as')
+        (c.fieldsAt hI.inst hI'.levelSubst as')
         (decl.fieldsRelAt sig ι hI (leaf X) c (.inst T'.name qs ls' ps as'))) ∧
     (∀ X : Family (Term 0 []) α,
       X.Respects (decl.instanceRel sig ι hI.inst fun i => (hI.levelSubst i).closedValue) →
@@ -1840,7 +1840,7 @@ theorem ValidTypeDeclaration.fieldsRelAt_premises (hd : sig.Distinct)
         ∀ t u, leaf X D B₁ t u ↔ leaf X D B₂ t u := fun X hX D B₁ B₂ hB t u => by
     rw [hleaf X hX D B₁ ((hE.isPer D).left hB), hleaf X hX D B₂ ((hE.isPer D).right hB),
       hX.eq hB]
-  refine ⟨fun X hX T' hT' c hc ls' hl' as' hA => ?_, fun X hX T' hT' c hc A hA => ?_,
+  refine ⟨fun X hX T' hT' c hc ls' hI' as' hA => ?_, fun X hX T' hT' c hc A hA => ?_,
     fun X hX T' hT' c hc A A' hA => ?_⟩
   · obtain ⟨_, _, _, _, _, _, h₁, -, ht, -, -⟩ := hv.fieldsRelAt_iff hd hdecl hI hadm
       (hinv X) (hinv X) (hresp X hX) hT' hc hA
@@ -1885,21 +1885,21 @@ def TypeDeclaration.runFieldsRelAt (sig : Signature) (ι : Interpretation) (decl
     (P : Program) (Q : Name → RunNestLeaf)
     (c : Constructor decl.sorts decl.grades decl.levels decl.scope) : Term 0 [] → RunFieldsRel :=
   Math.Rel₃.ofGraph fun A S => ∃ (D : Name) (ls' : List (Level 0))
-    (hl' : ls'.length = decl.levels) (as' : InstanceArgs 0 [] decl.scope),
+    (hI' : decl.AsMany qs ls' ps) (as' : InstanceArgs 0 [] decl.scope),
     A = .inst D qs ls' ps as' ∧
     RunTelRel sig ι P hI.sort.level.closedValue
       (fun m _ => levelRel sig ι m) (fun i => ((c.fields hI.inst).nestAt decl.names i).map Q)
-      (c.fieldsAt hI.inst (ls'.getFin hl') as') S
+      (c.fieldsAt hI.inst hI'.levelSubst as') S
 
 theorem TypeDeclaration.runFieldsRelAt_eq (hd : sig.Distinct) {P : Program}
     {Q : Name → RunNestLeaf} {c : Constructor decl.sorts decl.grades decl.levels decl.scope}
-    {D : Name} {ls' : List (Level 0)} (hl' : ls'.length = decl.levels)
+    {D : Name} {ls' : List (Level 0)} (hI' : decl.AsMany qs ls' ps)
     {as' : InstanceArgs 0 [] decl.scope} {S : RunFieldsRel}
     (h : RunTelRel sig ι P (hI.sort).level.closedValue
       (fun m _ => levelRel sig ι m) (fun i => ((c.fields hI.inst).nestAt decl.names i).map Q)
-      (c.fieldsAt hI.inst (ls'.getFin hl') as') S) :
+      (c.fieldsAt hI.inst hI'.levelSubst as') S) :
     decl.runFieldsRelAt sig ι hI P Q c (.inst D qs ls' ps as') = S :=
-  Math.Rel₃.ofGraph_eq ⟨D, ls', hl', as', rfl, h⟩ fun _ ⟨_, _, _, _, hA, h'⟩ => by
+  Math.Rel₃.ofGraph_eq ⟨D, ls', hI', as', rfl, h⟩ fun _ ⟨_, _, _, _, hA, h'⟩ => by
     cases hA
     exact RunTelRel.congr hd (levelRel_isPer_lt hd _) (levelRel_run_unique_lt hd _) h' _ _ h
       (fun _ => Nest.rel₃_refl (fun _ _ _ _ _ => .rfl) _)
@@ -1937,12 +1937,12 @@ theorem ValidTypeDeclaration.runFieldsRelAt_iff (hd : sig.Distinct)
     {c : Constructor decl.sorts decl.grades decl.levels decl.scope} (hc : c ∈ T.constructors)
     {A₁ A₂ : Term 0 []}
     (hA : decl.instanceRel sig ι hI.inst (fun i => (hI.levelSubst i).closedValue) T.name A₁ A₂) :
-    ∃ (ls₁ ls₂ : List (Level 0)) (hl₁ : ls₁.length = decl.levels)
+    ∃ (ls₁ ls₂ : List (Level 0)) (hI₁ : decl.AsMany qs ls₁ ps)
       (as₁ as₂ : InstanceArgs 0 [] decl.scope),
       A₁ = .inst T.name qs ls₁ ps as₁ ∧ A₂ = .inst T.name qs ls₂ ps as₂ ∧
       RunTelRel sig ι P hI.sort.level.closedValue
         (fun m _ => levelRel sig ι m) (fun i => ((c.fields hI.inst).nestAt decl.names i).map Q₁)
-        (c.fieldsAt hI.inst (ls₁.getFin hl₁) as₁) (decl.runFieldsRelAt sig ι hI P Q₁ c A₁) ∧
+        (c.fieldsAt hI.inst hI₁.levelSubst as₁) (decl.runFieldsRelAt sig ι hI P Q₁ c A₁) ∧
       ∀ H ts as, decl.runFieldsRelAt sig ι hI P Q₁ c A₁ H ts as ↔
         decl.runFieldsRelAt sig ι hI P Q₂ c A₂ H ts as := by
   obtain ⟨ls₁, ls₂, as₁, as₂, rfl, rfl, hls₁, hls₂, has⟩ :=
@@ -1953,9 +1953,9 @@ theorem ValidTypeDeclaration.runFieldsRelAt_iff (hd : sig.Distinct)
     Q₁ Q₂ hQ₁ hQ₂ hQ (fun _ _ _ h => by exact h.1)
   have h₁' := RunTelRel.fieldsAt_of_atLevels_equiv hd hQ₁ hls₁ h₁
   have h₂' := RunTelRel.fieldsAt_of_atLevels_equiv hd hQ₂ hls₂ h₂
-  rw [TypeDeclaration.runFieldsRelAt_eq hd hI₁.levels h₁',
-    TypeDeclaration.runFieldsRelAt_eq hd hI₂.levels h₂']
-  exact ⟨ls₁, ls₂, hI₁.levels, as₁, as₂, rfl, rfl, h₁', fun _ _ _ => .rfl⟩
+  rw [TypeDeclaration.runFieldsRelAt_eq hd hI₁ h₁',
+    TypeDeclaration.runFieldsRelAt_eq hd hI₂ h₂']
+  exact ⟨ls₁, ls₂, hI₁, as₁, as₂, rfl, rfl, h₁', fun _ _ _ => .rfl⟩
 
 /-! ### The Clauses
 
@@ -2080,13 +2080,13 @@ theorem ValidTypeDeclaration.runFieldsRelAt_premises (hd : sig.Distinct)
     (∀ X : RunBlockFamily,
       X.Respects (decl.instanceRel sig ι hI.inst fun i => (hI.levelSubst i).closedValue) →
       ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors, ∀ (ls'' : List (Level 0))
-        (hl'' : ls''.length = decl.levels) (as'' : InstanceArgs 0 [] decl.scope),
+        (hI'' : decl.AsMany qs ls'' ps) (as'' : InstanceArgs 0 [] decl.scope),
       decl.instanceRel sig ι hI.inst (fun i => (hI.levelSubst i).closedValue) T'.name
         (.inst T'.name qs ls'' ps as'') (.inst T'.name qs ls'' ps as'') →
       RunTelRel sig ι P hI.sort.level.closedValue
         (fun m _ => levelRel sig ι m)
         (fun i => ((c.fields hI.inst).nestAt decl.names i).map (X.leaf sig ι))
-        (c.fieldsAt hI.inst (ls''.getFin hl'') as'')
+        (c.fieldsAt hI.inst hI''.levelSubst as'')
         (decl.runFieldsRelAt sig ι hI P (X.leaf sig ι) c (.inst T'.name qs ls'' ps as''))) ∧
     (∀ X : RunBlockFamily,
       X.Respects (decl.instanceRel sig ι hI.inst fun i => (hI.levelSubst i).closedValue) →
@@ -2147,13 +2147,13 @@ theorem ValidTypeDeclaration.runFieldsRelAt_usedTypes (hd : sig.Distinct)
     (hX : X.Respects (decl.instanceRel sig ι hI.inst fun i => (hI.levelSubst i).closedValue))
     {T' : DataType decl.sorts decl.grades decl.levels decl.scope} (hT' : T' ∈ decl.dataTypes)
     {c : Constructor decl.sorts decl.grades decl.levels decl.scope} (hc : c ∈ T'.constructors)
-    {ls' : List (Level 0)} (hl' : ls'.length = decl.levels) {as' : InstanceArgs 0 [] decl.scope}
+    {ls' : List (Level 0)} (hI' : decl.AsMany qs ls' ps) {as' : InstanceArgs 0 [] decl.scope}
     (hA : decl.instanceRel sig ι hI.inst (fun i => (hI.levelSubst i).closedValue) T'.name
       (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as'))
     {H : Heap} {ts : Terms 0 []} {bs : List Nat}
     (h : decl.runFieldsRelAt sig ι hI P (X.leaf sig ι) c (.inst T'.name qs ls' ps as') H ts
       bs) :
-    (c.fieldsAt hI.inst (ls'.getFin hl') as').UsedTypes sig ι ts := by
+    (c.fieldsAt hI.inst hI'.levelSubst as').UsedTypes sig ι ts := by
   have hE := decl.instanceRel_indexData (sig := sig) (ι := ι) hI (hv.params hI.inst hadm _)
   obtain ⟨ls₁, ls₂, as₁, as₂, e, -, hls₁, -, has⟩ := decl.instanceRel_inv hI
     (hv.params hI.inst hadm _) hA
@@ -2166,7 +2166,7 @@ theorem ValidTypeDeclaration.runFieldsRelAt_usedTypes (hd : sig.Distinct)
       rw [RunBlockFamily.leaf_iff hE.keepsSupport hX ((hE.isPer D).left hB),
         RunBlockFamily.leaf_iff hE.keepsSupport hX ((hE.isPer D).right hB), hX.eq hB])
     (fun _ _ _ h => h.1)
-  rw [TypeDeclaration.runFieldsRelAt_eq hd hl'
+  rw [TypeDeclaration.runFieldsRelAt_eq hd hI'
     (RunTelRel.fieldsAt_of_atLevels_equiv hd hQ hls₁ h₁)] at h
   have hu := hF.usedTypes hd (P := P) (X.leaf sig ι) (fun i D hr _ _ hB => by
       have hD := Telescope.nestAt_all decl.names (c.fields hI.inst) i
@@ -2177,8 +2177,8 @@ theorem ValidTypeDeclaration.runFieldsRelAt_usedTypes (hd : sig.Distinct)
         rw [hs] at hk
         exact hk.computesToType hd)
     S' h₁ H ts bs h
-  rw [hls₁.closedValues hI.levels hl'] at hu
-  exact Telescope.UsedTypes.levelEquiv hd (c.fields_atLevels_subst ⟨hI.toAsMany, hl'⟩ as') ts hu
+  rw [hls₁.closedValues hI.levels hI'.levels] at hu
+  exact Telescope.UsedTypes.levelEquiv hd (c.fields_atLevels_subst hI' as') ts hu
 
 /-- The relation of run time of the fields of a constructor at an instance of the support of the
 relation between the instances grows with the family on the support. -/
@@ -2200,11 +2200,11 @@ theorem ValidTypeDeclaration.runFieldsRelAt_mono (hd : sig.Distinct)
     decl.runFieldsRelAt sig ι hI P (Y.leaf sig ι) c A H ts as := by
   have hE := decl.instanceRel_indexData (sig := sig) (ι := ι) hI (hv.params hI.inst hadm _)
   obtain ⟨hS, hr, -⟩ := hv.runFieldsRelAt_premises hd hI hadm hs P
-  obtain ⟨ls'', hl'', as'', rfl⟩ := hE.inst hI.levels hA
+  obtain ⟨ls'', hI'', as'', rfl⟩ := hE.inst hI hA
   exact (hr Y hY T' hT' c hc _ hA H ts as).2 (RunTelRel.mono hd (levelRel_run_mono_lt hd _)
     (K := Eq) (fun h => h ▸ List.prefix_refl _) (fun _ => rfl)
-    (hS _ (hX.restrict hE.isPer) T' hT' c hc ls'' hl'' as'' hA) _ _
-    (hS _ (hY.restrict hE.isPer) T' hT' c hc ls'' hl'' as'' hA)
+    (hS _ (hX.restrict hE.isPer) T' hT' c hc ls'' hI'' as'' hA) _ _
+    (hS _ (hY.restrict hE.isPer) T' hT' c hc ls'' hI'' as'' hA)
     (fun _ => Nest.map_rel₃ (fun D' _ _ _ hH _ _ h => by
       subst hH
       exact fun C hC => RunRel.computed_mono (fun _ _ ⟨hCC, hx⟩ => ⟨hCC, hXY D' C hCC _ hx⟩)
@@ -2243,8 +2243,8 @@ theorem ValidTypeDeclaration.runUnivRel_at (hd : sig.Distinct)
   exact .data ⟨hdecl, hT, rfl⟩ (hI.levelEquiv hls) rfl hs
     (decl.sortAt_closedValue_listEquiv hI hls) _
     (hE.listEquiv hls) hA _ hS hr hb (hv.runBlockMono hd hI hadm hs P)
-    fun X hX _ hT' _ hc _ hl'' _ hA' _ _ _ h =>
-      hv.runFieldsRelAt_usedTypes hd hdecl hI hadm hs P X hX hT' hc hl'' hA' h
+    fun X hX _ hT' _ hc _ hI'' _ hA' _ _ _ h =>
+      hv.runFieldsRelAt_usedTypes hd hdecl hI hadm hs P X hX hT' hc hI'' hA' h
 
 /-- The types of the block at two equal arguments of its parameters are in `U_n`, with the
 equality of the block at the first of them. -/
@@ -2657,23 +2657,23 @@ def TypeDeclaration.desRelAt (sig : Signature) (ι : Interpretation) (decl : Typ
     (hI : decl.AsMany qs ls ps)
     (R : Name → NestLeaf) (T : CodataType decl.sorts decl.grades decl.levels decl.scope) :
     Term 0 [] → ObsRel :=
-  Math.Rel₂.ofGraph fun A S => ∃ (D : Name) (ls' : List (Level 0)) (hl' : ls'.length = decl.levels)
+  Math.Rel₂.ofGraph fun A S => ∃ (D : Name) (ls' : List (Level 0)) (hI' : decl.AsMany qs ls' ps)
     (as' : InstanceArgs 0 [] decl.scope), A = .inst D qs ls' ps as' ∧
     DesRel sig ι hI.sort.level.closedValue
       (fun m _ => levelRel sig ι m) (decl.sort hI.inst).quality
       (fun i => ((T.body hI.inst).nestAt decl.names i).map R)
-      ((T.body hI.inst).substLevels (ls'.getFin hl')) as'.toSubst S
+      ((T.body hI.inst).substLevels hI'.levelSubst) as'.toSubst S
 
 theorem TypeDeclaration.desRelAt_eq (hd : sig.Distinct) {R : Name → NestLeaf}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {D : Name}
-    {ls' : List (Level 0)} (hl' : ls'.length = decl.levels) {as' : InstanceArgs 0 [] decl.scope}
+    {ls' : List (Level 0)} (hI' : decl.AsMany qs ls' ps) {as' : InstanceArgs 0 [] decl.scope}
     {S : ObsRel}
     (h : DesRel sig ι (hI.sort).level.closedValue
       (fun m _ => levelRel sig ι m) (decl.sort hI.inst).quality
       (fun i => ((T.body hI.inst).nestAt decl.names i).map R)
-      ((T.body hI.inst).substLevels (ls'.getFin hl')) as'.toSubst S) :
+      ((T.body hI.inst).substLevels hI'.levelSubst) as'.toSubst S) :
     decl.desRelAt sig ι hI R T (.inst D qs ls' ps as') = S :=
-  Math.Rel₂.ofGraph_eq ⟨D, ls', hl', as', rfl, h⟩ fun _ ⟨_, _, _, _, hA, h'⟩ => by
+  Math.Rel₂.ofGraph_eq ⟨D, ls', hI', as', rfl, h⟩ fun _ ⟨_, _, _, _, hA, h'⟩ => by
     cases hA
     exact DesRel.unique hd (levelRel_isPer_lt hd _) h' _ _ h
 
@@ -2686,23 +2686,23 @@ def TypeDeclaration.runDesRelAt (sig : Signature) (ι : Interpretation) (decl : 
     (P : Program) (Q : Name → RunNestLeaf)
     (T : CodataType decl.sorts decl.grades decl.levels decl.scope) : Term 0 [] → RunObsRel :=
   Math.Rel₃.ofGraph fun A S => ∃ (D : Name) (ls' : List (Level 0))
-    (hl' : ls'.length = decl.levels) (as' : InstanceArgs 0 [] decl.scope),
+    (hI' : decl.AsMany qs ls' ps) (as' : InstanceArgs 0 [] decl.scope),
     A = .inst D qs ls' ps as' ∧
     RunDesRel sig ι P hI.sort.level.closedValue
       (fun m _ => levelRel sig ι m) T.name
       (fun i => ((T.body hI.inst).nestAt decl.names i).map Q)
-      ((T.body hI.inst).substLevels (ls'.getFin hl')) as'.toSubst S
+      ((T.body hI.inst).substLevels hI'.levelSubst) as'.toSubst S
 
 theorem TypeDeclaration.runDesRelAt_eq (hd : sig.Distinct) {P : Program} {Q : Name → RunNestLeaf}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {D : Name}
-    {ls' : List (Level 0)} (hl' : ls'.length = decl.levels) {as' : InstanceArgs 0 [] decl.scope}
+    {ls' : List (Level 0)} (hI' : decl.AsMany qs ls' ps) {as' : InstanceArgs 0 [] decl.scope}
     {S : RunObsRel}
     (h : RunDesRel sig ι P (hI.sort).level.closedValue
       (fun m _ => levelRel sig ι m) T.name
       (fun i => ((T.body hI.inst).nestAt decl.names i).map Q)
-      ((T.body hI.inst).substLevels (ls'.getFin hl')) as'.toSubst S) :
+      ((T.body hI.inst).substLevels hI'.levelSubst) as'.toSubst S) :
     decl.runDesRelAt sig ι hI P Q T (.inst D qs ls' ps as') = S :=
-  Math.Rel₃.ofGraph_eq ⟨D, ls', hl', as', rfl, h⟩ fun _ ⟨_, _, _, _, hA, h'⟩ => by
+  Math.Rel₃.ofGraph_eq ⟨D, ls', hI', as', rfl, h⟩ fun _ ⟨_, _, _, _, hA, h'⟩ => by
     cases hA
     exact RunDesRel.congr hd (levelRel_isPer_lt hd _) (levelRel_run_unique_lt hd _) h' _ _ h
       fun _ => Nest.rel₃_refl (fun _ _ _ _ _ => .rfl) _
@@ -2754,18 +2754,18 @@ theorem ValidTypeDeclaration.desRelAt_iff (hd : sig.Distinct)
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} (hT : T ∈ decl.codataTypes)
     {A₁ A₂ : Term 0 []}
     (hA : decl.instanceRel sig ι hI.inst (fun i => (hI.levelSubst i).closedValue) T.name A₁ A₂) :
-    ∃ (ls₁ ls₂ : List (Level 0)) (hl₁ : ls₁.length = decl.levels)
-      (hl₂ : ls₂.length = decl.levels) (as₁ as₂ : InstanceArgs 0 [] decl.scope),
+    ∃ (ls₁ ls₂ : List (Level 0)) (hI₁ : decl.AsMany qs ls₁ ps)
+      (hI₂ : decl.AsMany qs ls₂ ps) (as₁ as₂ : InstanceArgs 0 [] decl.scope),
       A₁ = .inst T.name qs ls₁ ps as₁ ∧ A₂ = .inst T.name qs ls₂ ps as₂ ∧
       DesRel sig ι hI.sort.level.closedValue
         (fun m _ => levelRel sig ι m) (decl.sort hI.inst).quality
         (fun i => ((T.body hI.inst).nestAt decl.names i).map R₁)
-        ((T.body hI.inst).substLevels (ls₁.getFin hl₁)) as₁.toSubst
+        ((T.body hI.inst).substLevels hI₁.levelSubst) as₁.toSubst
         (decl.desRelAt sig ι hI R₁ T A₁) ∧
       DesRel sig ι hI.sort.level.closedValue
         (fun m _ => levelRel sig ι m) (decl.sort hI.inst).quality
         (fun i => ((T.body hI.inst).nestAt decl.names i).map R₂)
-        ((T.body hI.inst).substLevels (ls₂.getFin hl₂)) as₂.toSubst
+        ((T.body hI.inst).substLevels hI₂.levelSubst) as₂.toSubst
         (decl.desRelAt sig ι hI R₂ T A₂) ∧
       ∀ o₁ o₂, decl.desRelAt sig ι hI R₁ T A₁ o₁ o₂ ↔
         decl.desRelAt sig ι hI R₂ T A₂ o₁ o₂ := by
@@ -2779,8 +2779,8 @@ theorem ValidTypeDeclaration.desRelAt_iff (hd : sig.Distinct)
     (fun _ => Nest.map_rel₃ (fun D => hR₁ D) _) hls₁ h₁
   have h₂' := DesRel.substLevels_of_atLevels_equiv hd
     (fun _ => Nest.map_rel₃ (fun D => hR₂ D) _) hls₂ h₂
-  rw [TypeDeclaration.desRelAt_eq hd hI₁.levels h₁', TypeDeclaration.desRelAt_eq hd hI₂.levels h₂']
-  exact ⟨ls₁, ls₂, hI₁.levels, hI₂.levels, as₁, as₂, rfl, rfl, h₁', h₂', fun _ _ => .rfl⟩
+  rw [TypeDeclaration.desRelAt_eq hd hI₁ h₁', TypeDeclaration.desRelAt_eq hd hI₂ h₂']
+  exact ⟨ls₁, ls₂, hI₁, hI₂, as₁, as₂, rfl, rfl, h₁', h₂', fun _ _ => .rfl⟩
 
 /-- Two relations of run time given to the recursive destructors that are the same at two instances
 that the relation between the instances relates and at two instances equal up to the values of their
@@ -2798,13 +2798,13 @@ theorem ValidTypeDeclaration.runDesRelAt_iff (hd : sig.Distinct)
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} (hT : T ∈ decl.codataTypes)
     {A₁ A₂ : Term 0 []}
     (hA : decl.instanceRel sig ι hI.inst (fun i => (hI.levelSubst i).closedValue) T.name A₁ A₂) :
-    ∃ (ls₁ : List (Level 0)) (hl₁ : ls₁.length = decl.levels)
+    ∃ (ls₁ : List (Level 0)) (hI₁ : decl.AsMany qs ls₁ ps)
       (as₁ : InstanceArgs 0 [] decl.scope),
       A₁ = .inst T.name qs ls₁ ps as₁ ∧
       RunDesRel sig ι P hI.sort.level.closedValue
         (fun m _ => levelRel sig ι m) T.name
         (fun i => ((T.body hI.inst).nestAt decl.names i).map Q₁)
-        ((T.body hI.inst).substLevels (ls₁.getFin hl₁)) as₁.toSubst
+        ((T.body hI.inst).substLevels hI₁.levelSubst) as₁.toSubst
         (decl.runDesRelAt sig ι hI P Q₁ T A₁) ∧
       ∀ H o a, decl.runDesRelAt sig ι hI P Q₁ T A₁ H o a ↔
         decl.runDesRelAt sig ι hI P Q₂ T A₂ H o a := by
@@ -2819,9 +2819,9 @@ theorem ValidTypeDeclaration.runDesRelAt_iff (hd : sig.Distinct)
     (fun _ => Nest.map_rel₃ (fun D => hQ₁ D) _) hls₁ h₁
   have h₂' := RunDesRel.substLevels_of_atLevels_equiv hd
     (fun _ => Nest.map_rel₃ (fun D => hQ₂ D) _) hls₂ h₂
-  rw [TypeDeclaration.runDesRelAt_eq hd hI₁.levels h₁',
-    TypeDeclaration.runDesRelAt_eq hd hI₂.levels h₂']
-  exact ⟨ls₁, hI₁.levels, as₁, rfl, h₁', fun _ _ _ => .rfl⟩
+  rw [TypeDeclaration.runDesRelAt_eq hd hI₁ h₁',
+    TypeDeclaration.runDesRelAt_eq hd hI₂ h₂']
+  exact ⟨ls₁, hI₁, as₁, rfl, h₁', fun _ _ _ => .rfl⟩
 
 /-- The premises of the clauses of the codata types of the block, for the relations that a family
 gives to the recursive destructors by `leaf`, which do not depend on how the levels of an instance
@@ -2840,13 +2840,13 @@ theorem ValidTypeDeclaration.desRelAt_premises (hd : sig.Distinct)
     (∀ X : Family (Term 0 []) α,
       X.Respects (decl.instanceRel sig ι hI.inst fun i => (hI.levelSubst i).closedValue) →
       ∀ T' ∈ decl.codataTypes, ∀ (ls' : List (Level 0))
-        (hl' : ls'.length = decl.levels) (as' : InstanceArgs 0 [] decl.scope),
+        (hI' : decl.AsMany qs ls' ps) (as' : InstanceArgs 0 [] decl.scope),
       decl.instanceRel sig ι hI.inst (fun i => (hI.levelSubst i).closedValue) T'.name
         (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
       DesRel sig ι hI.sort.level.closedValue
         (fun m _ => levelRel sig ι m) (decl.sort hI.inst).quality
         (fun i => ((T'.body hI.inst).nestAt decl.names i).map (leaf X))
-        ((T'.body hI.inst).substLevels (ls'.getFin hl')) as'.toSubst
+        ((T'.body hI.inst).substLevels hI'.levelSubst) as'.toSubst
         (decl.desRelAt sig ι hI (leaf X) T' (.inst T'.name qs ls' ps as'))) ∧
     (∀ X : Family (Term 0 []) α,
       X.Respects (decl.instanceRel sig ι hI.inst fun i => (hI.levelSubst i).closedValue) →
@@ -2870,7 +2870,7 @@ theorem ValidTypeDeclaration.desRelAt_premises (hd : sig.Distinct)
         ∀ t u, leaf X D B₁ t u ↔ leaf X D B₂ t u := fun X hX D B₁ B₂ hB t u => by
     rw [hleaf X hX D B₁ ((hE.isPer D).left hB), hleaf X hX D B₂ ((hE.isPer D).right hB),
       hX.eq hB]
-  refine ⟨fun X hX T' hT' ls' hl' as' hA => ?_, fun X hX T' hT' A hA => ?_,
+  refine ⟨fun X hX T' hT' ls' hI' as' hA => ?_, fun X hX T' hT' A hA => ?_,
     fun X hX T' hT' A A' hA => ?_⟩
   · obtain ⟨_, _, _, _, _, _, h₁, -, ht, -, -⟩ := hv.desRelAt_iff hd hI hadm
       (hinv X) (hinv X) (hresp X hX) hT' hA
@@ -3055,13 +3055,13 @@ theorem ValidTypeDeclaration.codataRunPremises (hd : sig.Distinct)
     (∀ X : RunBlockFamily,
       X.Respects (decl.instanceRel sig ι hI.inst fun i => (hI.levelSubst i).closedValue) →
       ∀ T' ∈ decl.codataTypes, ∀ (ls'' : List (Level 0))
-        (hl'' : ls''.length = decl.levels) (as'' : InstanceArgs 0 [] decl.scope),
+        (hI'' : decl.AsMany qs ls'' ps) (as'' : InstanceArgs 0 [] decl.scope),
       decl.instanceRel sig ι hI.inst (fun i => (hI.levelSubst i).closedValue) T'.name
         (.inst T'.name qs ls'' ps as'') (.inst T'.name qs ls'' ps as'') →
       RunDesRel sig ι P hI.sort.level.closedValue
         (fun m _ => levelRel sig ι m) T'.name
         (fun i => ((T'.body hI.inst).nestAt decl.names i).map (X.leaf sig ι))
-        ((T'.body hI.inst).substLevels (ls''.getFin hl'')) as''.toSubst
+        ((T'.body hI.inst).substLevels hI''.levelSubst) as''.toSubst
         (decl.runDesRelAt sig ι hI P (X.leaf sig ι) T' (.inst T'.name qs ls'' ps as''))) ∧
     (∀ X : RunBlockFamily,
       X.Respects (decl.instanceRel sig ι hI.inst fun i => (hI.levelSubst i).closedValue) →
@@ -3092,13 +3092,13 @@ theorem ValidTypeDeclaration.codataRunPremises (hd : sig.Distinct)
   have hS : ∀ X : RunBlockFamily,
       X.Respects (decl.instanceRel sig ι hI.inst fun i => (hI.levelSubst i).closedValue) →
       ∀ T' ∈ decl.codataTypes, ∀ (ls'' : List (Level 0))
-        (hl'' : ls''.length = decl.levels) (as'' : InstanceArgs 0 [] decl.scope),
+        (hI'' : decl.AsMany qs ls'' ps) (as'' : InstanceArgs 0 [] decl.scope),
       decl.instanceRel sig ι hI.inst (fun i => (hI.levelSubst i).closedValue) T'.name
         (.inst T'.name qs ls'' ps as'') (.inst T'.name qs ls'' ps as'') →
       RunDesRel sig ι P hI.sort.level.closedValue
         (fun m _ => levelRel sig ι m) T'.name
         (fun i => ((T'.body hI.inst).nestAt decl.names i).map (X.leaf sig ι))
-        ((T'.body hI.inst).substLevels (ls''.getFin hl'')) as''.toSubst
+        ((T'.body hI.inst).substLevels hI''.levelSubst) as''.toSubst
         (decl.runDesRelAt sig ι hI P (X.leaf sig ι) T' (.inst T'.name qs ls'' ps as'')) :=
     fun X hX T' hT' _ _ _ hA' => by
       obtain ⟨_, _, _, h₁, ht, -⟩ := hv.runDesRelAt_iff hd hdecl hI hadm P hs
@@ -3144,11 +3144,11 @@ theorem ValidTypeDeclaration.codataRunPremises (hd : sig.Distinct)
         fun X => decl.runDesRelAt sig ι hI P (X.leaf sig ι)) :=
     fun X Y hX hY hXY D A hA x ⟨T', hT', hD, o, ho, h⟩ => by
       subst hD
-      obtain ⟨ls'', hl'', as'', rfl⟩ := hE.inst hI.levels hA
+      obtain ⟨ls'', hI'', as'', rfl⟩ := hE.inst hI hA
       exact ⟨T', hT', rfl, o, ho, (hr Y hY T' hT' _ hA x.1 o x.2.2).2
         (RunDesRel.mono hd (levelRel_run_mono_lt hd _) (List.prefix_refl _)
-          (hS _ (hX.restrict hE.isPer) T' hT' ls'' hl'' as'' hA) _ _
-          (hS _ (hY.restrict hE.isPer) T' hT' ls'' hl'' as'' hA)
+          (hS _ (hX.restrict hE.isPer) T' hT' ls'' hI'' as'' hA) _ _
+          (hS _ (hY.restrict hE.isPer) T' hT' ls'' hI'' as'' hA)
           (fun _ => Nest.map_rel₃ (fun D' _ _ _ _ h C hC =>
             RunRel.computed_mono (fun _ _ ⟨hCC, hx⟩ => ⟨hCC, hXY D' C hCC _ hx⟩) (h C hC)) _)
           o x.2.2 ((hr X hX T' hT' _ hA x.1 o x.2.2).1 h))⟩
@@ -3411,7 +3411,7 @@ theorem ValidTypeDeclaration.fieldsRelAt_eqSubst (hd : sig.Distinct) {decl : Typ
       fun ⟨h, h'⟩ => if hD : D ∈ decl.names then (hval D hD B₂ h₂ t u).2 (h hD) else h' hD⟩
   obtain ⟨S', h₁, h₂⟩ := hv.telRel_atLevels hd hdecl hI hadm hinv
     (NestLeaf.levelInvariant_validOr hinv) hR hT hc has
-  rw [TypeDeclaration.fieldsRelAt_eq hd hI.levels
+  rw [TypeDeclaration.fieldsRelAt_eq hd hI
     (TelRel.fieldsAt_of_atLevels_equiv hd hinv (Level.ListEquiv.refl _) h₁)]
   exact (TelRel.eqSubst_iff hd h₂ ((hv.nestHeads hd hdecl hT hc hI hadm has).imp
       fun _ h => h.elim fun _ h => Nest.map_eq_inst h)
@@ -3551,7 +3551,7 @@ theorem ValidEqTerm₀.ctor (hd : sig.Distinct) {decl : TypeDeclaration} {D : Na
         con (.inst T.name qs ls ps as₁)) := TelRel.isPer hd (levelRel_isPer_lt hd _)
       (fun _ => Nest.map_rel₃ (r := fun (x : NestLeaf) _ _ => ∀ A, IsPer (x A))
         (fun _ _ => ⟨fun h => h, fun h _ => h⟩) _)
-      (hS _ Family.lfp_respects T hT con hc ls hI.levels as₁ hA)
+      (hS _ Family.lfp_respects T hT con hc ls hI as₁ hA)
     have htrue := DataType.blockTruth_closed (hv.blockTruthMono hd hdecl hI hadm) hT hA
       ⟨con, hc, ts.terms, hper.left
         ((hv.fieldsRelAt_eqSubst_prop hd hdecl hI hadm hs hT hc hA ts us).2 hts)⟩
@@ -3569,12 +3569,12 @@ theorem HasEq.dataInst (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
         FieldsRel),
       decl.IndexData qs ls ps E ∧ E D (.inst D qs ls ps as) (.inst D qs ls ps as) ∧
       (∀ X : BlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
-        ∀ (ls' : List (Level 0)) (hl' : ls'.length = decl.levels)
+        ∀ (ls' : List (Level 0)) (hI' : decl.AsMany qs ls' ps)
           (as' : InstanceArgs 0 [] decl.scope),
         E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
         TelRel sig ι n (fun m _ => levelRel sig ι m) .type
           (fun i => ((c.fields hqp.inst).nestAt decl.names i).map (X.leaf sig ι))
-          (c.fieldsAt hqp.inst (ls'.getFin hl') as') (S X c (.inst T'.name qs ls' ps as'))) ∧
+          (c.fieldsAt hqp.inst hI'.levelSubst as') (S X c (.inst T'.name qs ls' ps as'))) ∧
       DataType.BlockBisim decl.dataTypes E S ∧ Family.Mono E (DataType.blockStep decl.dataTypes S) ∧
       ∀ t u, R t u ↔ DataType.blockRel decl.dataTypes E S D (.inst D qs ls ps as) t u := by
   cases hR with
@@ -3641,7 +3641,7 @@ theorem ValidEqTerm₀.ctor_inv {decl : TypeDeclaration} {D : Name}
     ⟨qs₂, ls₂, ps₂, Δ₂, as₂, rfl⟩, hfs⟩ := DataType.blockRel_inv hE.isPer hm hb hv₀ hrel'
   subst hn
   obtain ⟨ts₁, ts₂, rfl, rfl, hts⟩ :=
-    (hS _ Family.lfp_respects T' hT' c hc ls hI.levels as hv₀).to_eqSubst hd
+    (hS _ Family.lfp_respects T' hT' c hc ls hI as hv₀).to_eqSubst hd
     (Telescope.nestHeads_of_not _ fun i ⟨_, h⟩ => by rw [hnr T' hT' c hc i] at h; exact nomatch h)
     (fun i => by rw [hnr T' hT' c hc i]; exact .plain) _ _ hfs
   exact ⟨T', hT', rfl, c, hc, ts₁, ts₂, ⟨_, _, _, _, _, hw₁⟩, ⟨_, _, _, _, _, hw₂⟩, hts⟩
@@ -3668,12 +3668,12 @@ theorem ValidEqTerm₀.data_blockRel {decl : TypeDeclaration} {D : Name}
         FieldsRel),
       decl.IndexData qs ls ps E ∧ E D (.inst D qs ls ps as) (.inst D qs ls ps as) ∧
       (∀ X : BlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
-        ∀ (ls' : List (Level 0)) (hl' : ls'.length = decl.levels)
+        ∀ (ls' : List (Level 0)) (hI' : decl.AsMany qs ls' ps)
           (as' : InstanceArgs 0 [] decl.scope),
         E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
         TelRel sig ι n (fun m _ => levelRel sig ι m) .type
           (fun i => ((c.fields hqp.inst).nestAt decl.names i).map (X.leaf sig ι))
-          (c.fieldsAt hqp.inst (ls'.getFin hl') as') (S X c (.inst T'.name qs ls' ps as'))) ∧
+          (c.fieldsAt hqp.inst hI'.levelSubst as') (S X c (.inst T'.name qs ls' ps as'))) ∧
       DataType.BlockBisim decl.dataTypes E S ∧ Family.Mono E (DataType.blockStep decl.dataTypes S) ∧
       ∃ v₁ v₂, Computesι sig ι t₁ v₁ ∧ Computesι sig ι t₂ v₂ ∧
         DataType.blockRel decl.dataTypes E S D (.inst D qs ls ps as) v₁ v₂ := by
@@ -3702,12 +3702,12 @@ theorem ValidEqTerm₀.dataProp_truth {decl : TypeDeclaration} {D : Name}
         FieldsRel),
       decl.IndexData qs ls ps E ∧ E D (.inst D qs ls ps as) (.inst D qs ls ps as) ∧
       (∀ B : BlockTruths, B.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
-        ∀ (ls' : List (Level 0)) (hl' : ls'.length = decl.levels)
+        ∀ (ls' : List (Level 0)) (hI' : decl.AsMany qs ls' ps)
           (as' : InstanceArgs 0 [] decl.scope),
         E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
         TelRel sig ι n (fun m _ => levelRel sig ι m) .prop
           (fun i => ((c.fields hqp.inst).nestAt decl.names i).map B.leaf)
-          (c.fieldsAt hqp.inst (ls'.getFin hl') as') (S B c (.inst T'.name qs ls' ps as'))) ∧
+          (c.fieldsAt hqp.inst hI'.levelSubst as') (S B c (.inst T'.name qs ls' ps as'))) ∧
       DataType.BlockBisim decl.dataTypes E S ∧
       Family.Mono E (DataType.blockTruthStep decl.dataTypes S) ∧
       DataType.blockTruth decl.dataTypes E S D (.inst D qs ls ps as) := by

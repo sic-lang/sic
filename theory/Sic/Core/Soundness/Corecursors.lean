@@ -520,13 +520,13 @@ theorem HasEq.instCodata_inv (hd : sig.Distinct) {decl : TypeDeclaration} {D : N
         ∃ S : BlockFamily → CodataType decl.sorts decl.grades decl.levels decl.scope →
             Term 0 [] → ObsRel,
           (∀ X : BlockFamily, X.Respects E → ∀ T' ∈ decl.codataTypes,
-            ∀ (ls' : List (Level 0)) (hl' : ls'.length = decl.levels)
+            ∀ (ls' : List (Level 0)) (hI' : decl.AsMany qs ls' ps)
               (as' : InstanceArgs 0 [] decl.scope),
             E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
             DesRel sig ι hI.sort.level.closedValue
               (fun m _ => levelRel sig ι m) .type
               (fun i => ((T'.body hI.inst).nestAt decl.names i).map (X.leaf sig ι))
-              ((T'.body hI.inst).substLevels (ls'.getFin hl')) as'.toSubst
+              ((T'.body hI.inst).substLevels hI'.levelSubst) as'.toSubst
               (S X T' (.inst T'.name qs ls' ps as'))) ∧
           CodataType.BlockRestricts decl.codataTypes E S ∧
           CodataType.BlockBisim decl.codataTypes E S ∧
@@ -536,13 +536,13 @@ theorem HasEq.instCodata_inv (hd : sig.Distinct) {decl : TypeDeclaration} {D : N
         ∃ S : BlockTruths → CodataType decl.sorts decl.grades decl.levels decl.scope →
             Term 0 [] → ObsRel,
           (∀ B : BlockTruths, B.Respects E → ∀ T' ∈ decl.codataTypes,
-            ∀ (ls' : List (Level 0)) (hl' : ls'.length = decl.levels)
+            ∀ (ls' : List (Level 0)) (hI' : decl.AsMany qs ls' ps)
               (as' : InstanceArgs 0 [] decl.scope),
             E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
             DesRel sig ι hI.sort.level.closedValue
               (fun m _ => levelRel sig ι m) .prop
               (fun i => ((T'.body hI.inst).nestAt decl.names i).map B.leaf)
-              ((T'.body hI.inst).substLevels (ls'.getFin hl')) as'.toSubst
+              ((T'.body hI.inst).substLevels hI'.levelSubst) as'.toSubst
               (S B T' (.inst T'.name qs ls' ps as'))) ∧
           CodataType.BlockRestricts decl.codataTypes E S ∧
           CodataType.BlockBisim decl.codataTypes E S ∧
@@ -672,7 +672,7 @@ theorem ValidEqTerm₀.relatedObs (hd : sig.Distinct) {decl : TypeDeclaration} {
       CodataType.blockRel_unfold (hv.codataBlockMono hd hI hadm) hn hT (hA T.name) hrel'
     refine ⟨_, _, o₁, o₂, hlev (fun _ => Nest.map_rel₃
         (fun D' _ _ hB => BlockFamily.leaf_levelEquiv _ D' hB) _)
-        (hS _ Family.gfp_respects T hT ls hI.levels a₁ (hA T.name)), ho,
+        (hS _ Family.gfp_respects T hT ls hI a₁ (hA T.name)), ho,
       ObsEquiv.of_computes hd ⟨hdecl, hT, rfl⟩ hI.toAsMany Lρ hw₁ hc₁,
       ObsEquiv.of_computes hd ⟨hdecl, hT, rfl⟩ hI.toAsMany Lρ hw₂ hc₂,
       hv.gfpLeaf_fieldRel hd hdecl hT hI hadm hs,
@@ -696,7 +696,7 @@ theorem ValidEqTerm₀.relatedObs (hd : sig.Distinct) {decl : TypeDeclaration} {
       hT (hA T.name) htrue
     refine ⟨_, _, o, o, hlev (fun _ => Nest.map_rel₃
         (fun D' _ _ hB => BlockTruths.leaf_levelEquiv _ D' hB) _)
-        (hS _ Family.gfp_respects T hT ls hI.levels a₁ (hA T.name)), ho, .inl rfl, .inl rfl,
+        (hS _ Family.gfp_respects T hT ls hI a₁ (hA T.name)), ho, .inl rfl, .inl rfl,
       hv.gfpTruthLeaf_fieldRel hd hdecl hT hI hadm hs,
       fun D' B₁ B₂ hB t u => BlockTruths.leaf_respects
         hE.keepsSupport hE.isPer Family.gfp_respects hB t u,
@@ -1604,7 +1604,7 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
         (Destructors.nestAt_all decl.names _)
           (DesRel.atLevels_of_substLevels hd (fun _ => Nest.map_rel₃
             (fun D' _ _ hB => BlockFamily.leaf_levelEquiv _ D' hB) _)
-            (hS _ hXr T' hT' ls hI.levels a₁ (hA T'.name has)))
+            (hS _ hXr T' hT' ls hI a₁ (hA T'.name has)))
         (fun d p q ς ps' Ξ Θ B ψ hpos ts us hτ hr hcp _ _ =>
           have hN := (hpos.nestAt_index _).symm.trans hr
           have hbn := Term.blockName_eq_none_of_plain hN
@@ -1727,7 +1727,7 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
       have hDs := hv.destructorsAtClosedLevels hI hadm has
       have hDS := DesRel.atLevels_of_substLevels hd (fun _ => Nest.map_rel₃
         (fun D' _ _ hB => BlockTruths.leaf_levelEquiv _ D' hB) _)
-        (hS _ hXr T' hT' ls hI.levels a₁ (hA T'.name has))
+        (hS _ hXr T' hT' ls hI a₁ (hA T'.name has))
       have hS₁ := DesRel.of_obsRel hd (decl.sort_atLevels_closedValue hI).symm rfl
         (fun D _ _ h => (hE.isPer D).left h) (fun _ _ _ h => h.1)
         (hv.gfpTruthLeaf_fieldRel hd hdecl hT hI hadm hs)
@@ -2358,7 +2358,7 @@ theorem ValidEqTerm₀.etaObs (hd : sig.Distinct) {decl : TypeDeclaration} {D : 
     have hDS := hlev (fun _ => Nest.map_rel₃
       (fun D' _ _ hB => BlockFamily.leaf_levelEquiv _ D' hB) _)
       (hS (Family.gfp _ (CodataType.blockStep decl.codataTypes
-        fun X => decl.desRelAt sig ι hI (X.leaf sig ι))) Family.gfp_respects T hT ls hI.levels as
+        fun X => decl.desRelAt sig ι hI (X.leaf sig ι))) Family.gfp_respects T hT ls hI as
         (hA T.name))
     have hS₁ := DesRel.of_obs hd (fun D _ _ h => (hE.isPer D).left h) (fun _ _ _ h => h.1)
       (hv.gfpLeaf_fieldRel hd hdecl hT hI hadm hs)
@@ -2391,7 +2391,7 @@ theorem ValidEqTerm₀.etaObs (hd : sig.Distinct) {decl : TypeDeclaration} {D : 
     have hDS := hlev (fun _ => Nest.map_rel₃
       (fun D' _ _ hB => BlockTruths.leaf_levelEquiv _ D' hB) _)
       (hS (Family.gfp _ (CodataType.blockTruthStep decl.codataTypes
-        fun B => decl.desRelAt sig ι hI B.leaf)) Family.gfp_respects T hT ls hI.levels as
+        fun B => decl.desRelAt sig ι hI B.leaf)) Family.gfp_respects T hT ls hI as
         (hA T.name))
     have hS₁ := DesRel.of_obs hd (fun D _ _ h => (hE.isPer D).left h) (fun _ _ _ h => h.1)
       (hv.gfpTruthLeaf_fieldRel hd hdecl hT hI hadm hs)
