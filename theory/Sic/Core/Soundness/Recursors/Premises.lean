@@ -35,12 +35,11 @@ structure ValidRecursorPremises (sig : Signature) (ι : Interpretation) {Γ : Sc
   vary and a term of the instance of this type at them. -/
   motives_valid : ∀ j T' C', decl.dataTypes[j]? = some T' →
     Cs.get j = some ⟨decl.varyingParams.length, C'⟩ →
-    ValidTermΓ sig ι ((ctx.append (hI.varyingTelescope as)).var
-      (hI.typeAt T'.name as)) C' (.sort κ)
+    ValidTermΓ sig ι (hI.motiveContext ctx as T'.name) C' (.sort κ)
   /-- `hus`: a branch for each case of the block, over the parameters that vary, the fields and the
   recursive results of its constructor. -/
-  branches : ∀ i j T' con, decl.cases[i]? = some (j, T', con) →
-    ∃ u, us.get i = some ⟨decl.varyingParams.length, (con.params hI.inst).length,
-      (con.nestResultParams hI.inst decl.names).length, u⟩
+  branches : ∀ c : decl.DataCase,
+    ∃ u, us.get c.i = some ⟨decl.varyingParams.length, (c.con.params hI.inst).length,
+      (c.con.nestResultParams hI.inst decl.names).length, u⟩
 
 end Sic.Core

@@ -293,6 +293,38 @@ theorem Subst.Lifted.coindContext {Γ Δ : Scope} {ctx' : Context k Γ} {θ : Su
   rw [Term.subst_lift_rename_weaken, hI.typeAt_subst, hI.varyingTelescope_subst] at h
   exact h
 
+/-- The context of the motive of a type of a block at an instance, at the arguments substituted,
+is the context of the substitution, lifted under the parameters that vary and the term. -/
+theorem Subst.Lifted.motiveContext {Γ Δ : Scope} {ctx' : Context k Γ} {θ : Subst k Γ Δ}
+    {ctx : Context k Δ} (hθ : Lifted @Base ctx' @θ ctx) {decl : TypeDeclaration}
+    {qs : List Quality} {ls : List (Level k)} {ps : List Grading.Grade}
+    (hI : decl.AsMany qs ls ps) (as : InstanceArgs k Δ decl.scope) (D : Name) :
+    Lifted @Base (hI.motiveContext ctx' (as.subst θ) D)
+      (Subst.lift (Subst.liftN decl.varyingParams.length θ)) (hI.motiveContext ctx as D) := by
+  have h := (hθ.append (hI.varyingTelescope as)).var (hI.typeAt D as)
+  rw [hI.typeAt_subst, hI.varyingTelescope_subst] at h
+  exact h
+
+/-- The context of a branch of a constructor at an instance, at the arguments and the results
+substituted, is the context of the substitution, lifted under the parameters that vary, the fields
+and the results. -/
+theorem Subst.Lifted.branchContext {Γ Δ : Scope} {ctx' : Context k Γ} {θ : Subst k Γ Δ}
+    {ctx : Context k Δ} (hθ : Lifted @Base ctx' @θ ctx) {decl : TypeDeclaration}
+    {qs : List Quality} {ls : List (Level k)} {ps : List Grading.Grade}
+    (hI : decl.AsMany qs ls ps) (as : InstanceArgs k Δ decl.scope)
+    (con : Constructor decl.sorts decl.grades decl.levels decl.scope)
+    (R : Telescope k ((Δ.extend decl.varyingParams.length).extend (con.params hI.inst).length)
+      (con.nestResultParams hI.inst decl.names)) :
+    Lifted @Base
+      (hI.branchContext ctx' (as.subst θ) con (R.subst (Subst.liftN _ (Subst.liftN _ θ))))
+      (Subst.liftN _ (Subst.liftN _ (Subst.liftN decl.varyingParams.length θ)))
+      (hI.branchContext ctx as con R) := by
+  have h := ((hθ.append (hI.varyingTelescope as)).append
+    (con.fieldsAt hI.inst hI.levelSubst (as.boundVarying decl.varying))).append R
+  rw [Constructor.fieldsAt_subst, InstanceArgs.boundVarying_subst,
+    hI.varyingTelescope_subst] at h
+  exact h
+
 /-- A branch of the rule at the arguments substituted is the substitution of a branch at the
 arguments, whose results at the two terms are the same exactly when they are substituted. -/
 theorem CoindBranchAt.subst_cases {Γ Δ : Scope} {ctx' : Context k Γ} {θ : Subst k Γ Δ}
@@ -640,7 +672,6 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
   case hasType_recursor =>
     intro sig k Δ ctx decl D T qs ls ps as r ς χ t Cs us κ h' C h hI hadm has ht hh hC hCl hCs
       hCt hul hus Rs hRs hut hκ has_ih ht_ih hCt_ih hut_ih Base Γ ctx' θ hL hθ
-    have hθV := hθ.append (hI.varyingTelescope as)
     have hB := InstanceArgs.boundVarying_subst θ decl.varying as
     have hVt := hI.varyingTelescope_subst θ as
     rw [Term.motiveAt_subst, ← InstanceArgs.varying_subst]
@@ -655,19 +686,18 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
       exact ⟨_, Motives.get_subst _ hC'⟩
     · intro j T' C' hj hC'
       obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_subst_inv _ hC'
-      have ih := hCt_ih j T' C₀ hj hC₀ hL (hθV.var _)
-      exact (hI.typeAt_subst θ T'.name as) ▸ ih
-    · intro i j T' con hi
-      obtain ⟨u, hu⟩ := hus i j T' con hi
+      exact hCt_ih j T' C₀ hj hC₀ hL (hθ.motiveContext hI as T'.name)
+    · intro c
+      obtain ⟨u, hu⟩ := hus c
       exact ⟨_, Branches.get_subst _ hu⟩
-    · intro i j T' con hi
-      exact (hRs i j T' con hi).imp fun _ h => Constructor.ResultTypes.subst h
+    · intro c
+      exact (hRs c).imp fun _ h => Constructor.ResultTypes.subst h
         (TypeDeclaration.motivesLifting_substitutes θ decl _ _ _ _ _)
-    · intro i j T' con C' u hi hC' hu
+    · intro c C' u hC' hu
       obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_subst_inv _ hC'
       obtain ⟨u₀, hu₀, rfl⟩ := Branches.get_subst_inv _ hu
-      have ih := hut_ih i j T' con C₀ u₀ hi hC₀ hu₀ hL ((hθV.append _).append _)
-      rw [Constructor.fieldsAt_subst, Term.subst_liftN_rename_weakenN, Term.atCtor_subst _ C₀] at ih
+      have ih := hut_ih c C₀ u₀ hC₀ hu₀ hL (hθ.branchContext hI as c.con (Rs c.con))
+      rw [hI.branchType_subst] at ih
       exact ih
   case hasType_obs =>
     intro sig k Δ ctx decl D T qs ls ps as t d p q ς ps' Ξ Θ B ψ bs h hI hadm hd has ht hbs
@@ -776,7 +806,6 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
     intro sig k Δ ctx decl D T qs ls₁ ls₂ ps as₁ as₂ r ς χ t₁ t₂ Cs₁ Cs₂ us₁ us₂ κ h' C₁ h hI₁
       hI₂ hadm has hls ht hh hC hCl₁ hCl₂ hCs₁ hCs₂ hCt hul₁ hul₂ hus₁ hus₂ hes Rs₁ Rs₂ hRs₁ hRs₂
       hut hκ has_ih ht_ih hCt_ih hut_ih Base Γ ctx' θ hL hθ
-    have hθV := hθ.append (hI₁.varyingTelescope as₁)
     have hB₁ := InstanceArgs.boundVarying_subst θ decl.varying as₁
     have hB₂ := InstanceArgs.boundVarying_subst θ decl.varying as₂
     have hVt₁ := hI₁.varyingTelescope_subst θ as₁
@@ -803,27 +832,26 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
     · intro j T' C₁' C₂' hj h₁ h₂
       obtain ⟨C₁₀, hC₁₀, rfl⟩ := Motives.get_subst_inv θ h₁
       obtain ⟨C₂₀, hC₂₀, rfl⟩ := Motives.get_subst_inv θ h₂
-      have ih := hCt_ih j T' C₁₀ C₂₀ hj hC₁₀ hC₂₀ hL (hθV.var _)
-      exact (hI₁.typeAt_subst θ T'.name as₁) ▸ ih
-    · intro i j T' con hi
-      obtain ⟨u, hu⟩ := hus₁ i j T' con hi
+      exact hCt_ih j T' C₁₀ C₂₀ hj hC₁₀ hC₂₀ hL (hθ.motiveContext hI₁ as₁ T'.name)
+    · intro c
+      obtain ⟨u, hu⟩ := hus₁ c
       exact ⟨_, Branches.get_subst θ hu⟩
-    · intro i j T' con hi
-      obtain ⟨u, hu⟩ := hus₂ i j T' con hi
+    · intro c
+      obtain ⟨u, hu⟩ := hus₂ c
       exact ⟨_, Branches.get_subst θ hu⟩
-    · intro i j T' con hi
-      exact (hRs₁ i j T' con hi).imp fun _ h => Constructor.ResultTypes.subst h
+    · intro c
+      exact (hRs₁ c).imp fun _ h => Constructor.ResultTypes.subst h
         (TypeDeclaration.motivesLifting_substitutes θ decl _ _ _ _ _)
-    · intro i j T' con hi
-      exact (hRs₂ i j T' con hi).imp fun _ h => Constructor.ResultTypes.subst h
+    · intro c
+      exact (hRs₂ c).imp fun _ h => Constructor.ResultTypes.subst h
         (TypeDeclaration.motivesLifting_substitutes θ decl _ _ _ _ _)
-    · intro i j T' con C' u₁ u₂ hi hC' hu₁ hu₂
+    · intro c C' u₁ u₂ hC' hu₁ hu₂
       obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_subst_inv θ hC'
       obtain ⟨u₁₀, hu₁₀, rfl⟩ := Branches.get_subst_inv θ hu₁
       obtain ⟨u₂₀, hu₂₀, rfl⟩ := Branches.get_subst_inv θ hu₂
-      have ih := hut_ih i j T' con C₀ u₁₀ u₂₀ hi hC₀ hu₁₀ hu₂₀ hL
-        ((hθV.append _).append _)
-      rw [Constructor.fieldsAt_subst, Term.subst_liftN_rename_weakenN, Term.atCtor_subst _ C₀] at ih
+      have ih := hut_ih c C₀ u₁₀ u₂₀ hC₀ hu₁₀ hu₂₀ hL
+        (hθ.branchContext hI₁ as₁ c.con (Rs₁ c.con))
+      rw [hI₁.branchType_subst] at ih
       exact ih
   case eqTerm_obs =>
     intro sig k Δ ctx decl D T qs ls₁ ls₂ ps as₁ as₂ t₁ t₂ d p q ς ps' Ξ Θ B ψ bs₁ bs₂ h hI₁ hI₂
@@ -889,7 +917,6 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
     intro sig k Δ ctx decl D T con qs ls ps as r ς χ Cs us κ i j C h hc hI hadm u has ts hts
       hi hC hu rs hrs hCl hCs hCt hul hus Rs hRs hut hκ has_ih hts_ih hCt_ih hut_ih Base Γ ctx' θ
       hL hθ
-    have hθV := hθ.append (hI.varyingTelescope as)
     have hB := InstanceArgs.boundVarying_subst θ decl.varying as
     have hVt := hI.varyingTelescope_subst θ as
     have hrs' := Constructor.ResultTerms.subst_recursorAt θ hrs
@@ -913,25 +940,23 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
       exact ⟨_, Motives.get_subst θ hC'⟩
     · intro j T' C' hj hC'
       obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_subst_inv θ hC'
-      have ih := hCt_ih j T' C₀ hj hC₀ hL (hθV.var _)
-      exact (hI.typeAt_subst θ T'.name as) ▸ ih
-    · intro i j T' con hi
-      obtain ⟨u, hu⟩ := hus i j T' con hi
+      exact hCt_ih j T' C₀ hj hC₀ hL (hθ.motiveContext hI as T'.name)
+    · intro c
+      obtain ⟨u, hu⟩ := hus c
       exact ⟨_, Branches.get_subst θ hu⟩
-    · intro i j T' con hi
-      exact (hRs i j T' con hi).imp fun _ h => Constructor.ResultTypes.subst h
+    · intro c
+      exact (hRs c).imp fun _ h => Constructor.ResultTypes.subst h
         (TypeDeclaration.motivesLifting_substitutes θ decl _ _ _ _ _)
-    · intro i j T' con C' u hi hC' hu
+    · intro c C' u hC' hu
       obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_subst_inv θ hC'
       obtain ⟨u₀, hu₀, rfl⟩ := Branches.get_subst_inv θ hu
-      have ih := hut_ih i j T' con C₀ u₀ hi hC₀ hu₀ hL ((hθV.append _).append _)
-      rw [Constructor.fieldsAt_subst, Term.subst_liftN_rename_weakenN, Term.atCtor_subst _ C₀] at ih
+      have ih := hut_ih c C₀ u₀ hC₀ hu₀ hL (hθ.branchContext hI as c.con (Rs c.con))
+      rw [hI.branchType_subst] at ih
       exact ih
   case eqTerm_etaCtor =>
     intro sig k Δ ctx decl D T con qs ls ps as r ς χ t Cs us κ i j C e h hc hI hadm hr has ht
       he hi hC hu hCl hCs hCt hul hus Rs hRs hut hκ has_ih ht_ih he_ih hCt_ih hut_ih Base Γ ctx' θ
       hL hθ
-    have hθV := hθ.append (hI.varyingTelescope as)
     have hB := InstanceArgs.boundVarying_subst θ decl.varying as
     have hVt := hI.varyingTelescope_subst θ as
     have hu' := Branches.get_subst θ hu
@@ -943,7 +968,7 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
         (e.subst (Subst.lift (Subst.liftN _ θ))).atCtor T.name qs ls ps
           ((as.boundVarying decl.varying).subst (Subst.liftN _ θ)) con.name
           (con.params hI.inst) from Term.atCtor_subst _ e _ _ _ _ _ _ _] at hu'
-    have he' := he_ih hL (hθV.var (hI.typeAt D as))
+    have he' := he_ih hL (hθ.motiveContext hI as D)
     rw [Term.motiveAt_subst, Term.motiveAt_subst, ← InstanceArgs.varying_subst]
     refine .etaCtor (Rs := fun con => (Rs con).subst (Subst.liftN _ (Subst.liftN _ θ))) h hc hI hadm
       hr (has_ih hL hθ) (ht_ih hL hθ) ?_ hi (Motives.get_subst θ hC) ?_
@@ -951,26 +976,25 @@ theorem Subst.Liftable.stable (hB : Subst.Liftable sig @Base) : Subst.Stable sig
       ?_ ?_ hκ
     all_goals try rw [← hB]
     all_goals try rw [← hVt]
-    · exact (hI.typeAt_subst θ D as) ▸ he'
+    · exact he'
     · exact hu'
     · intro j T' hj
       obtain ⟨C', hC'⟩ := hCs j T' hj
       exact ⟨_, Motives.get_subst θ hC'⟩
     · intro j T' C' hj hC'
       obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_subst_inv θ hC'
-      have ih := hCt_ih j T' C₀ hj hC₀ hL (hθV.var _)
-      exact (hI.typeAt_subst θ T'.name as) ▸ ih
-    · intro i j T' con hi
-      obtain ⟨u, hu⟩ := hus i j T' con hi
+      exact hCt_ih j T' C₀ hj hC₀ hL (hθ.motiveContext hI as T'.name)
+    · intro c
+      obtain ⟨u, hu⟩ := hus c
       exact ⟨_, Branches.get_subst θ hu⟩
-    · intro i j T' con hi
-      exact (hRs i j T' con hi).imp fun _ h => Constructor.ResultTypes.subst h
+    · intro c
+      exact (hRs c).imp fun _ h => Constructor.ResultTypes.subst h
         (TypeDeclaration.motivesLifting_substitutes θ decl _ _ _ _ _)
-    · intro i j T' con C' u hi hC' hu
+    · intro c C' u hC' hu
       obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_subst_inv θ hC'
       obtain ⟨u₀, hu₀, rfl⟩ := Branches.get_subst_inv θ hu
-      have ih := hut_ih i j T' con C₀ u₀ hi hC₀ hu₀ hL ((hθV.append _).append _)
-      rw [Constructor.fieldsAt_subst, Term.subst_liftN_rename_weakenN, Term.atCtor_subst _ C₀] at ih
+      have ih := hut_ih c C₀ u₀ hC₀ hu₀ hL (hθ.branchContext hI as c.con (Rs c.con))
+      rw [hI.branchType_subst] at ih
       exact ih
   case eqTerm_beta =>
     intro sig k Δ ctx decl D T qs ls ps as r Ss gs h' i ps' S ss d p q ς ps₀ Ξ₀ Θ₀ B₀ ψ₀ g bs w h

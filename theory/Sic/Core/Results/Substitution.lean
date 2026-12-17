@@ -2,7 +2,6 @@ module
 
 public import Sic.Core.Lifting.Substitution
 public import Sic.Core.Results
-public import Sic.Core.Substitution.Rules
 import Sic.Core.Substitution.Levels
 
 /-!
@@ -483,5 +482,58 @@ theorem Constructor.ResultTerms.substLevels_recursorAt (ls' : Fin k → Level k'
   exact h'
 
 end
+
+/-! ## Contexts and Types of the Branches
+
+The contexts of the motives and of the branches of a recursor, and the types of its branches,
+substituted or at instantiated levels, are those at the arguments substituted or at the levels
+instantiated. -/
+
+namespace TypeDeclaration.AsMany
+
+variable {k'' : Nat} {decl : TypeDeclaration} {qs : List Quality} {ls : List (Level k)}
+  {ps : List Grade}
+
+theorem motiveContext_substLevels {Γ : Scope} (hI : decl.AsMany qs ls ps)
+    (ls' : Fin k → Level k'') (ctx : Context k Γ) (as : InstanceArgs k Γ decl.scope) (D : Name) :
+    (hI.motiveContext ctx as D).substLevels ls' =
+      (hI.substLevels ls').motiveContext (ctx.substLevels ls') (as.substLevels ls') D := by
+  simp only [motiveContext, Context.substLevels, hI.typeAt_substLevels,
+    Context.substLevels_append_varyingTelescope]
+  rfl
+
+theorem branchContext_substLevels {Γ : Scope} (hI : decl.AsMany qs ls ps)
+    (ls' : Fin k → Level k'') (ctx : Context k Γ) (as : InstanceArgs k Γ decl.scope)
+    (con : Constructor decl.sorts decl.grades decl.levels decl.scope)
+    (R : Telescope k ((Γ.extend decl.varyingParams.length).extend (con.params hI.inst).length)
+      (con.nestResultParams hI.inst decl.names)) :
+    (hI.branchContext ctx as con R).substLevels ls' =
+      (hI.substLevels ls').branchContext (ctx.substLevels ls') (as.substLevels ls') con
+        (R.substLevels ls') := by
+  rw [branchContext, branchContext, Context.substLevels_append, Context.substLevels_append,
+    Context.substLevels_append_varyingTelescope, Constructor.fieldsAt_substLevels,
+    InstanceArgs.boundVarying_substLevels, ← Level.getFin_map_subst ls' ls hI.levels]
+
+theorem branchType_substLevels {Γ : Scope} (hI : decl.AsMany qs ls ps)
+    (ls' : Fin k → Level k'') (C : Term k ((Γ.extend decl.varyingParams.length).extend 1))
+    (as : InstanceArgs k Γ decl.scope) (c : decl.DataCase) :
+    (hI.branchType C as c).substLevels ls' =
+      (hI.substLevels ls').branchType (C.substLevels ls') (as.substLevels ls') c := by
+  erw [branchType, branchType, Term.substLevels_rename, Term.atCtor_substLevels,
+    InstanceArgs.boundVarying_substLevels]
+  rfl
+
+theorem branchType_subst {Γ Δ : Scope} (hI : decl.AsMany qs ls ps) (θ : Subst k Γ Δ)
+    (C : Term k ((Δ.extend decl.varyingParams.length).extend 1))
+    (as : InstanceArgs k Δ decl.scope) (c : decl.DataCase) :
+    (hI.branchType C as c).subst
+        (Subst.liftN _ (Subst.liftN _ (Subst.liftN decl.varyingParams.length θ))) =
+      hI.branchType (C.subst (Subst.lift (Subst.liftN decl.varyingParams.length θ))) (as.subst θ)
+        c := by
+  erw [branchType, branchType, Term.subst_liftN_rename_weakenN, Term.atCtor_subst,
+    InstanceArgs.boundVarying_subst]
+  rfl
+
+end TypeDeclaration.AsMany
 
 end Sic.Core

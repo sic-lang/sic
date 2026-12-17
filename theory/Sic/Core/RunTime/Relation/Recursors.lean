@@ -304,7 +304,7 @@ theorem RunsAs.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     rw [hidx j T' hj] at hC'
     have hfac := Constructor.ResultTypes.factors_recursiveResults hd hord
       (hrp.results i j T' con hi')
-    obtain ⟨u₁, hu₁⟩ := hprem.branches i j T' con hi'
+    obtain ⟨u₁, hu₁⟩ := hprem.branches ⟨i, j, T', con, hi'⟩
     have hlg := Branches.length_grades hu₁
     have hused : ∀ l (p : Parameter) (j' : Nat) (w' : RecursiveResult),
         (con.params hI.inst)[l]? = some p →

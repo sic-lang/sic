@@ -241,36 +241,33 @@ theorem ValidEqTerm₀.recursorBranch (hd : sig.Distinct) (hord : sig.LiftsInOrd
     {Cs₁ Cs₂ : Motives 0 Γ} {us₁ us₂ : Branches 0 Γ} {κ : Universe 0}
     (hCs₂ : ∀ j T', decl.dataTypes[j]? = some T' →
       ∃ C', Cs₂.get j = some ⟨decl.varyingParams.length, C'⟩)
-    (hus₁ : ∀ i j T' con, decl.cases[i]? = some (j, T', con) →
-      ∃ u, us₁.get i = some ⟨decl.varyingParams.length, (con.params hI₁.inst).length,
-        (con.nestResultParams hI₁.inst decl.names).length, u⟩)
-    (hus₂ : ∀ i j T' con, decl.cases[i]? = some (j, T', con) →
-      ∃ u, us₂.get i = some ⟨decl.varyingParams.length, (con.params hI₁.inst).length,
-        (con.nestResultParams hI₁.inst decl.names).length, u⟩)
+    (hus₁ : ∀ c : decl.DataCase,
+      ∃ u, us₁.get c.i = some ⟨decl.varyingParams.length, (c.con.params hI₁.inst).length,
+        (c.con.nestResultParams hI₁.inst decl.names).length, u⟩)
+    (hus₂ : ∀ c : decl.DataCase,
+      ∃ u, us₂.get c.i = some ⟨decl.varyingParams.length, (c.con.params hI₁.inst).length,
+        (c.con.nestResultParams hI₁.inst decl.names).length, u⟩)
     {Rs₁ Rs₂ : (con : Constructor decl.sorts decl.grades decl.levels decl.scope) →
       Telescope 0 ((Γ.extend decl.varyingParams.length).extend (con.params hI₁.inst).length)
         (con.nestResultParams hI₁.inst decl.names)}
-    (hRs₁ : ∀ (i : Nat) j T' con, decl.cases[i]? = some (j, T', con) →
-      ∃ πs, Constructor.ResultTypes sig ⟨κ.quality, r, ς⟩ con hI₁.inst decl.names
+    (hRs₁ : ∀ c : decl.DataCase,
+      ∃ πs, Constructor.ResultTypes sig ⟨κ.quality, r, ς⟩ c.con hI₁.inst decl.names
         hI₁.levelSubst (as₁.boundVarying decl.varying)
-        (decl.motivesLifting hI₁ as₁ κ.level χ Cs₁) (Rs₁ con) πs)
-    (hRs₂ : ∀ (i : Nat) j T' con, decl.cases[i]? = some (j, T', con) →
-      ∃ πs, Constructor.ResultTypes sig ⟨κ.quality, r, ς⟩ con hI₁.inst decl.names
+        (decl.motivesLifting hI₁ as₁ κ.level χ Cs₁) (Rs₁ c.con) πs)
+    (hRs₂ : ∀ c : decl.DataCase,
+      ∃ πs, Constructor.ResultTypes sig ⟨κ.quality, r, ς⟩ c.con hI₁.inst decl.names
         hI₂.levelSubst (as₂.boundVarying decl.varying)
-        (decl.motivesLifting hI₂ as₂ κ.level χ Cs₂) (Rs₂ con) πs)
-    (hut : ∀ i j T' con C' u₁ u₂, decl.cases[i]? = some (j, T', con) →
-      Cs₁.get j = some ⟨decl.varyingParams.length, C'⟩ →
-      us₁.get i = some ⟨decl.varyingParams.length, (con.params hI₁.inst).length,
-        (con.nestResultParams hI₁.inst decl.names).length, u₁⟩ →
-      us₂.get i = some ⟨decl.varyingParams.length, (con.params hI₁.inst).length,
-        (con.nestResultParams hI₁.inst decl.names).length, u₂⟩ →
+        (decl.motivesLifting hI₂ as₂ κ.level χ Cs₂) (Rs₂ c.con) πs)
+    (hut : ∀ (c : decl.DataCase) C' u₁ u₂,
+      Cs₁.get c.j = some ⟨decl.varyingParams.length, C'⟩ →
+      us₁.get c.i = some ⟨decl.varyingParams.length, (c.con.params hI₁.inst).length,
+        (c.con.nestResultParams hI₁.inst decl.names).length, u₁⟩ →
+      us₂.get c.i = some ⟨decl.varyingParams.length, (c.con.params hI₁.inst).length,
+        (c.con.nestResultParams hI₁.inst decl.names).length, u₂⟩ →
       ValidEqTermΓ sig ι
-        (((ctx.append (hI₁.varyingTelescope as₁)).append
-          (con.fieldsAt hI₁.inst hI₁.levelSubst (as₁.boundVarying decl.varying))).append
-          (Rs₁ con))
+        (hI₁.branchContext ctx as₁ c.con (Rs₁ c.con))
         u₁ u₂
-        ((C'.atCtor T'.name qs ls₁ ps (as₁.boundVarying decl.varying) con.name
-          (con.params hI₁.inst)).rename (Ren.weakenN _)))
+        (hI₁.branchType C' as₁ c))
     {σ₁ σ₂ : Subst 0 [] Γ} (hσ : EqSubst sig ι ctx σ₁ σ₂) {a₁ a₂ : InstanceArgs 0 [] decl.scope}
     (ha : EqSubst sig ι hI₁.params a₁.toSubst
       a₂.toSubst)
@@ -316,19 +313,19 @@ theorem ValidEqTerm₀.recursorBranch (hd : sig.Distinct) (hord : sig.LiftsInOrd
   have hnd : decl.names.Nodup := hd.nodup hdecl
   obtain ⟨i, j, hi, hj⟩ := TypeDeclaration.exists_cases hT hcon
   rw [TypeDeclaration.idxOf_dataTypes hnd hj] at hC'
-  obtain ⟨u₁, hu₁'⟩ := hus₁ i j T con hi
-  obtain ⟨u₂, hu₂'⟩ := hus₂ i j T con hi
+  obtain ⟨u₁, hu₁'⟩ := hus₁ ⟨i, j, T, con, hi⟩
+  obtain ⟨u₂, hu₂'⟩ := hus₂ ⟨i, j, T, con, hi⟩
   have hρ₁ := TypeDeclaration.motivesLifting_substitutes_append σ₁ decl hI₁ as₁
     κ.level χ Cs₁ hu₁
   have hρ₂ := TypeDeclaration.motivesLifting_substitutes_append σ₂ decl hI₂ as₂
     κ.level χ Cs₂ hu₂
   have hba₁ := InstanceArgs.boundVarying_subst_append_of σ₁ as₁ hu₁
   have hba₂ := InstanceArgs.boundVarying_subst_append_of σ₂ as₂ hu₂
-  obtain ⟨πs₁, hR₁⟩ := hRs₁ i j T con hi
+  obtain ⟨πs₁, hR₁⟩ := hRs₁ ⟨i, j, T, con, hi⟩
   obtain ⟨rs₁, hrs₁⟩ := Constructor.ResultTypes.exists_resultTerms hd hord (fun _ => rfl)
     (fun _ => rfl) (hR₁.subst hρ₁) (Lifting.ofMotives_varying _ _ _ _ _ _ _ _ _)
     (Term.recursorAt r ς χ qs ls₁ ps a₁ κ (Cs₁.subst σ₁) (us₁.subst σ₁)) ts₁
-  obtain ⟨πs₂, hR₂⟩ := hRs₂ i j T con hi
+  obtain ⟨πs₂, hR₂⟩ := hRs₂ ⟨i, j, T, con, hi⟩
   obtain ⟨rs₂, hrs₂⟩ := Constructor.ResultTypes.exists_resultTerms hd hord (fun _ => rfl)
     (fun _ => rfl) (hR₂.subst hρ₂) (Lifting.ofMotives_varying _ _ _ _ _ _ _ _ _)
     (Term.recursorAt r ς χ qs ls₂ ps a₂ κ (Cs₂.subst σ₂) (us₂.subst σ₂)) ts₂
@@ -336,7 +333,8 @@ theorem ValidEqTerm₀.recursorBranch (hd : sig.Distinct) (hord : sig.LiftsInOrd
   rw [hba₁] at hrs₁'
   have hrs₂' := hrs₂
   rw [hba₂] at hrs₂'
-  have hb := hut i j T con C' u₁ u₂ hi hC' hu₁' hu₂'
+  have hb := hut ⟨i, j, T, con, hi⟩ C' u₁ u₂ hC' hu₁' hu₂'
+  dsimp only [TypeDeclaration.AsMany.branchContext, TypeDeclaration.AsMany.branchType] at hb
   have hvar := EqSubst.append_varyingTelescope hI₁.inst hI₁.levelSubst as₁ hσ ha
     (hu₁ ▸ InstanceArgs.LevelEquiv.refl _)
   have hfs := (EqSubst.append_append_iff _ _ _ _ _ _).2 ⟨hvar, by
@@ -459,33 +457,30 @@ theorem ValidEqTerm₀.recursor_varying {sigT : Signature} {Γ : Scope} {ctx : C
     (hprem₁ : ValidRecursorPremises sig ι ctx decl qs ls₁ ps hI₁ as₁ Cs₁ us₁ κ)
     (hCs₂ : ∀ j T', decl.dataTypes[j]? = some T' →
       ∃ C', Cs₂.get j = some ⟨decl.varyingParams.length, C'⟩)
-    (hus₂ : ∀ i j T' con, decl.cases[i]? = some (j, T', con) →
-      ∃ u, us₂.get i = some ⟨decl.varyingParams.length, (con.params hI₁.inst).length,
-        (con.nestResultParams hI₁.inst decl.names).length, u⟩)
+    (hus₂ : ∀ c : decl.DataCase,
+      ∃ u, us₂.get c.i = some ⟨decl.varyingParams.length, (c.con.params hI₁.inst).length,
+        (c.con.nestResultParams hI₁.inst decl.names).length, u⟩)
     {Rs₁ Rs₂ : (con : Constructor decl.sorts decl.grades decl.levels decl.scope) →
       Telescope 0 ((Γ.extend decl.varyingParams.length).extend (con.params hI₁.inst).length)
         (con.nestResultParams hI₁.inst decl.names)}
-    (hRs₁ : ∀ (i : Nat) j T' con, decl.cases[i]? = some (j, T', con) →
-      ∃ πs, Constructor.ResultTypes sig ⟨κ.quality, r, ς⟩ con hI₁.inst decl.names
+    (hRs₁ : ∀ c : decl.DataCase,
+      ∃ πs, Constructor.ResultTypes sig ⟨κ.quality, r, ς⟩ c.con hI₁.inst decl.names
         hI₁.levelSubst (as₁.boundVarying decl.varying)
-        (decl.motivesLifting hI₁ as₁ κ.level χ Cs₁) (Rs₁ con) πs)
-    (hRs₂ : ∀ (i : Nat) j T' con, decl.cases[i]? = some (j, T', con) →
-      ∃ πs, Constructor.ResultTypes sig ⟨κ.quality, r, ς⟩ con hI₁.inst decl.names
+        (decl.motivesLifting hI₁ as₁ κ.level χ Cs₁) (Rs₁ c.con) πs)
+    (hRs₂ : ∀ c : decl.DataCase,
+      ∃ πs, Constructor.ResultTypes sig ⟨κ.quality, r, ς⟩ c.con hI₁.inst decl.names
         hI₂.levelSubst (as₂.boundVarying decl.varying)
-        (decl.motivesLifting hI₂ as₂ κ.level χ Cs₂) (Rs₂ con) πs)
-    (hut : ∀ i j T' con C' u₁ u₂, decl.cases[i]? = some (j, T', con) →
-      Cs₁.get j = some ⟨decl.varyingParams.length, C'⟩ →
-      us₁.get i = some ⟨decl.varyingParams.length, (con.params hI₁.inst).length,
-        (con.nestResultParams hI₁.inst decl.names).length, u₁⟩ →
-      us₂.get i = some ⟨decl.varyingParams.length, (con.params hI₁.inst).length,
-        (con.nestResultParams hI₁.inst decl.names).length, u₂⟩ →
+        (decl.motivesLifting hI₂ as₂ κ.level χ Cs₂) (Rs₂ c.con) πs)
+    (hut : ∀ (c : decl.DataCase) C' u₁ u₂,
+      Cs₁.get c.j = some ⟨decl.varyingParams.length, C'⟩ →
+      us₁.get c.i = some ⟨decl.varyingParams.length, (c.con.params hI₁.inst).length,
+        (c.con.nestResultParams hI₁.inst decl.names).length, u₁⟩ →
+      us₂.get c.i = some ⟨decl.varyingParams.length, (c.con.params hI₁.inst).length,
+        (c.con.nestResultParams hI₁.inst decl.names).length, u₂⟩ →
       ValidEqTermΓ sig ι
-        (((ctx.append (hI₁.varyingTelescope as₁)).append
-          (con.fieldsAt hI₁.inst hI₁.levelSubst (as₁.boundVarying decl.varying))).append
-          (Rs₁ con))
+        (hI₁.branchContext ctx as₁ c.con (Rs₁ c.con))
         u₁ u₂
-        ((C'.atCtor T'.name qs ls₁ ps (as₁.boundVarying decl.varying) con.name
-          (con.params hI₁.inst)).rename (Ren.weakenN _)))
+        (hI₁.branchType C' as₁ c))
     (hκ : (decl.sort hI₁.inst).quality = .prop → decl.cases ≠ [] →
       κ.quality = .prop)
     {σ₁ σ₂ : Subst 0 [] Γ} (hσ : EqSubst sig ι ctx σ₁ σ₂) {h' : Nat}
@@ -796,24 +791,21 @@ theorem ValidEqTerm₀.recursor_varying {sigT : Signature} {Γ : Scope} {ctx : C
       DataType.blockTruth_inv hE.isPer hm hbisim ((hE.isPer _).left hA₀) hrel
     obtain ⟨i₁, j₁, hi₁, -⟩ := TypeDeclaration.exists_cases hT₁ hcon₁
     have hq : κ.quality = .prop := hκ hs (List.ne_nil_of_mem (List.mem_of_getElem? hi₁))
-    have hut₁ : ∀ i j T' con C' u₁ u₁', decl.cases[i]? = some (j, T', con) →
-        Cs₁.get j = some ⟨decl.varyingParams.length, C'⟩ →
-        us₁.get i = some ⟨decl.varyingParams.length, (con.params hI₁.inst).length,
-          (con.nestResultParams hI₁.inst decl.names).length, u₁⟩ →
-        us₁.get i = some ⟨decl.varyingParams.length, (con.params hI₁.inst).length,
-          (con.nestResultParams hI₁.inst decl.names).length, u₁'⟩ →
+    have hut₁ : ∀ (c : decl.DataCase) C' u₁ u₁',
+        Cs₁.get c.j = some ⟨decl.varyingParams.length, C'⟩ →
+        us₁.get c.i = some ⟨decl.varyingParams.length, (c.con.params hI₁.inst).length,
+          (c.con.nestResultParams hI₁.inst decl.names).length, u₁⟩ →
+        us₁.get c.i = some ⟨decl.varyingParams.length, (c.con.params hI₁.inst).length,
+          (c.con.nestResultParams hI₁.inst decl.names).length, u₁'⟩ →
         ValidEqTermΓ sig ι
-          (((ctx.append (hI₁.varyingTelescope as₁)).append
-            (con.fieldsAt hI₁.inst hI₁.levelSubst (as₁.boundVarying decl.varying))).append
-            (Rs₁ con))
+          (hI₁.branchContext ctx as₁ c.con (Rs₁ c.con))
           u₁ u₁'
-          ((C'.atCtor T'.name qs ls₁ ps (as₁.boundVarying decl.varying) con.name
-            (con.params hI₁.inst)).rename (Ren.weakenN _)) :=
-        fun i j T' con C' u₁ u₁' hi hC' hu hu' => by
+          (hI₁.branchType C' as₁ c) :=
+        fun c C' u₁ u₁' hC' hu hu' => by
       rw [hu] at hu'
       cases hu'
-      obtain ⟨u₂, hu₂⟩ := hus₂ i j T' con hi
-      have h := hut i j T' con C' u₁ u₂ hi hC' hu hu₂
+      obtain ⟨u₂, hu₂⟩ := hus₂ c
+      have h := hut c C' u₁ u₂ hC' hu hu₂
       exact h.trans h.symm
     have hclosed : ∀ D' A, decl.instanceRel sig ι hI₁.inst
         (fun i => (hI₁.levelSubst i).closedValue) D' A A → ∀ p,
@@ -905,33 +897,30 @@ theorem ValidEqTerm₀.recursor_block {sigT : Signature} {Γ : Scope} {ctx : Con
     (hprem₁ : ValidRecursorPremises sig ι ctx decl qs ls₁ ps hI₁ as₁ Cs₁ us₁ κ)
     (hCs₂ : ∀ j T', decl.dataTypes[j]? = some T' →
       ∃ C', Cs₂.get j = some ⟨decl.varyingParams.length, C'⟩)
-    (hus₂ : ∀ i j T' con, decl.cases[i]? = some (j, T', con) →
-      ∃ u, us₂.get i = some ⟨decl.varyingParams.length, (con.params hI₁.inst).length,
-        (con.nestResultParams hI₁.inst decl.names).length, u⟩)
+    (hus₂ : ∀ c : decl.DataCase,
+      ∃ u, us₂.get c.i = some ⟨decl.varyingParams.length, (c.con.params hI₁.inst).length,
+        (c.con.nestResultParams hI₁.inst decl.names).length, u⟩)
     {Rs₁ Rs₂ : (con : Constructor decl.sorts decl.grades decl.levels decl.scope) →
       Telescope 0 ((Γ.extend decl.varyingParams.length).extend (con.params hI₁.inst).length)
         (con.nestResultParams hI₁.inst decl.names)}
-    (hRs₁ : ∀ (i : Nat) j T' con, decl.cases[i]? = some (j, T', con) →
-      ∃ πs, Constructor.ResultTypes sig ⟨κ.quality, r, ς⟩ con hI₁.inst decl.names
+    (hRs₁ : ∀ c : decl.DataCase,
+      ∃ πs, Constructor.ResultTypes sig ⟨κ.quality, r, ς⟩ c.con hI₁.inst decl.names
         hI₁.levelSubst (as₁.boundVarying decl.varying)
-        (decl.motivesLifting hI₁ as₁ κ.level χ Cs₁) (Rs₁ con) πs)
-    (hRs₂ : ∀ (i : Nat) j T' con, decl.cases[i]? = some (j, T', con) →
-      ∃ πs, Constructor.ResultTypes sig ⟨κ.quality, r, ς⟩ con hI₁.inst decl.names
+        (decl.motivesLifting hI₁ as₁ κ.level χ Cs₁) (Rs₁ c.con) πs)
+    (hRs₂ : ∀ c : decl.DataCase,
+      ∃ πs, Constructor.ResultTypes sig ⟨κ.quality, r, ς⟩ c.con hI₁.inst decl.names
         hI₂.levelSubst (as₂.boundVarying decl.varying)
-        (decl.motivesLifting hI₂ as₂ κ.level χ Cs₂) (Rs₂ con) πs)
-    (hut : ∀ i j T' con C' u₁ u₂, decl.cases[i]? = some (j, T', con) →
-      Cs₁.get j = some ⟨decl.varyingParams.length, C'⟩ →
-      us₁.get i = some ⟨decl.varyingParams.length, (con.params hI₁.inst).length,
-        (con.nestResultParams hI₁.inst decl.names).length, u₁⟩ →
-      us₂.get i = some ⟨decl.varyingParams.length, (con.params hI₁.inst).length,
-        (con.nestResultParams hI₁.inst decl.names).length, u₂⟩ →
+        (decl.motivesLifting hI₂ as₂ κ.level χ Cs₂) (Rs₂ c.con) πs)
+    (hut : ∀ (c : decl.DataCase) C' u₁ u₂,
+      Cs₁.get c.j = some ⟨decl.varyingParams.length, C'⟩ →
+      us₁.get c.i = some ⟨decl.varyingParams.length, (c.con.params hI₁.inst).length,
+        (c.con.nestResultParams hI₁.inst decl.names).length, u₁⟩ →
+      us₂.get c.i = some ⟨decl.varyingParams.length, (c.con.params hI₁.inst).length,
+        (c.con.nestResultParams hI₁.inst decl.names).length, u₂⟩ →
       ValidEqTermΓ sig ι
-        (((ctx.append (hI₁.varyingTelescope as₁)).append
-          (con.fieldsAt hI₁.inst hI₁.levelSubst (as₁.boundVarying decl.varying))).append
-          (Rs₁ con))
+        (hI₁.branchContext ctx as₁ c.con (Rs₁ c.con))
         u₁ u₂
-        ((C'.atCtor T'.name qs ls₁ ps (as₁.boundVarying decl.varying) con.name
-          (con.params hI₁.inst)).rename (Ren.weakenN _)))
+        (hI₁.branchType C' as₁ c))
     (hκ : (decl.sort hI₁.inst).quality = .prop → decl.cases ≠ [] →
       κ.quality = .prop)
     {σ₁ σ₂ : Subst 0 [] Γ} (hσ : EqSubst sig ι ctx σ₁ σ₂) {h' : Nat}
@@ -1169,33 +1158,30 @@ theorem ValidEqTermΓ.recursor {sigT : Signature} {Γ : Scope} {ctx : Context 0 
     (hprem₁ : ValidRecursorPremises sig ι ctx decl qs ls₁ ps hI₁ as₁ Cs₁ us₁ κ)
     (hCs₂ : ∀ j T', decl.dataTypes[j]? = some T' →
       ∃ C', Cs₂.get j = some ⟨decl.varyingParams.length, C'⟩)
-    (hus₂ : ∀ i j T' con, decl.cases[i]? = some (j, T', con) →
-      ∃ u, us₂.get i = some ⟨decl.varyingParams.length, (con.params hI₁.inst).length,
-        (con.nestResultParams hI₁.inst decl.names).length, u⟩)
+    (hus₂ : ∀ c : decl.DataCase,
+      ∃ u, us₂.get c.i = some ⟨decl.varyingParams.length, (c.con.params hI₁.inst).length,
+        (c.con.nestResultParams hI₁.inst decl.names).length, u⟩)
     {Rs₁ Rs₂ : (con : Constructor decl.sorts decl.grades decl.levels decl.scope) →
       Telescope 0 ((Γ.extend decl.varyingParams.length).extend (con.params hI₁.inst).length)
         (con.nestResultParams hI₁.inst decl.names)}
-    (hRs₁ : ∀ (i : Nat) j T' con, decl.cases[i]? = some (j, T', con) →
-      ∃ πs, Constructor.ResultTypes sig ⟨κ.quality, r, ς⟩ con hI₁.inst decl.names
+    (hRs₁ : ∀ c : decl.DataCase,
+      ∃ πs, Constructor.ResultTypes sig ⟨κ.quality, r, ς⟩ c.con hI₁.inst decl.names
         hI₁.levelSubst (as₁.boundVarying decl.varying)
-        (decl.motivesLifting hI₁ as₁ κ.level χ Cs₁) (Rs₁ con) πs)
-    (hRs₂ : ∀ (i : Nat) j T' con, decl.cases[i]? = some (j, T', con) →
-      ∃ πs, Constructor.ResultTypes sig ⟨κ.quality, r, ς⟩ con hI₁.inst decl.names
+        (decl.motivesLifting hI₁ as₁ κ.level χ Cs₁) (Rs₁ c.con) πs)
+    (hRs₂ : ∀ c : decl.DataCase,
+      ∃ πs, Constructor.ResultTypes sig ⟨κ.quality, r, ς⟩ c.con hI₁.inst decl.names
         hI₂.levelSubst (as₂.boundVarying decl.varying)
-        (decl.motivesLifting hI₂ as₂ κ.level χ Cs₂) (Rs₂ con) πs)
-    (hut : ∀ i j T' con C' u₁ u₂, decl.cases[i]? = some (j, T', con) →
-      Cs₁.get j = some ⟨decl.varyingParams.length, C'⟩ →
-      us₁.get i = some ⟨decl.varyingParams.length, (con.params hI₁.inst).length,
-        (con.nestResultParams hI₁.inst decl.names).length, u₁⟩ →
-      us₂.get i = some ⟨decl.varyingParams.length, (con.params hI₁.inst).length,
-        (con.nestResultParams hI₁.inst decl.names).length, u₂⟩ →
+        (decl.motivesLifting hI₂ as₂ κ.level χ Cs₂) (Rs₂ c.con) πs)
+    (hut : ∀ (c : decl.DataCase) C' u₁ u₂,
+      Cs₁.get c.j = some ⟨decl.varyingParams.length, C'⟩ →
+      us₁.get c.i = some ⟨decl.varyingParams.length, (c.con.params hI₁.inst).length,
+        (c.con.nestResultParams hI₁.inst decl.names).length, u₁⟩ →
+      us₂.get c.i = some ⟨decl.varyingParams.length, (c.con.params hI₁.inst).length,
+        (c.con.nestResultParams hI₁.inst decl.names).length, u₂⟩ →
       ValidEqTermΓ sig ι
-        (((ctx.append (hI₁.varyingTelescope as₁)).append
-          (con.fieldsAt hI₁.inst hI₁.levelSubst (as₁.boundVarying decl.varying))).append
-          (Rs₁ con))
+        (hI₁.branchContext ctx as₁ c.con (Rs₁ c.con))
         u₁ u₂
-        ((C'.atCtor T'.name qs ls₁ ps (as₁.boundVarying decl.varying) con.name
-          (con.params hI₁.inst)).rename (Ren.weakenN _)))
+        (hI₁.branchType C' as₁ c))
     (hκ : (decl.sort hI₁.inst).quality = .prop → decl.cases ≠ [] →
       κ.quality = .prop) :
     ValidEqTermΓ sig ι ctx (.recursor r ς χ D qs ls₁ ps as₁ t₁ κ Cs₁ us₁)
@@ -1261,20 +1247,18 @@ theorem ValidEqTermΓ.iota {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     {Rs : (con : Constructor decl.sorts decl.grades decl.levels decl.scope) →
       Telescope 0 ((Γ.extend decl.varyingParams.length).extend (con.params hI.inst).length)
         (con.nestResultParams hI.inst decl.names)}
-    (hRs : ∀ (i : Nat) j T' con, decl.cases[i]? = some (j, T', con) →
-      ∃ πs, Constructor.ResultTypes sig ⟨κ.quality, r, ς⟩ con hI.inst decl.names
+    (hRs : ∀ c : decl.DataCase,
+      ∃ πs, Constructor.ResultTypes sig ⟨κ.quality, r, ς⟩ c.con hI.inst decl.names
         hI.levelSubst (as.boundVarying decl.varying)
-        (decl.motivesLifting hI as κ.level χ Cs) (Rs con) πs)
-    (hut : ∀ i j T' con C' u, decl.cases[i]? = some (j, T', con) →
-      Cs.get j = some ⟨decl.varyingParams.length, C'⟩ →
-      us.get i = some ⟨decl.varyingParams.length, (con.params hI.inst).length,
-        (con.nestResultParams hI.inst decl.names).length, u⟩ →
+        (decl.motivesLifting hI as κ.level χ Cs) (Rs c.con) πs)
+    (hut : ∀ (c : decl.DataCase) C' u,
+      Cs.get c.j = some ⟨decl.varyingParams.length, C'⟩ →
+      us.get c.i = some ⟨decl.varyingParams.length, (c.con.params hI.inst).length,
+        (c.con.nestResultParams hI.inst decl.names).length, u⟩ →
       ValidTermΓ sig ι
-        (((ctx.append (hI.varyingTelescope as)).append
-          (con.fieldsAt hI.inst hI.levelSubst (as.boundVarying decl.varying))).append (Rs con))
+        (hI.branchContext ctx as c.con (Rs c.con))
         u
-        ((C'.atCtor T'.name qs ls ps (as.boundVarying decl.varying) con.name
-          (con.params hI.inst)).rename (Ren.weakenN _)))
+        (hI.branchType C' as c))
     (hκ : (decl.sort hI.inst).quality = .prop → decl.cases ≠ [] →
       κ.quality = .prop)
     {u : Term 0 (((Γ.extend decl.varyingParams.length).extend (con.params hI.inst).length).extend
@@ -1299,9 +1283,9 @@ theorem ValidEqTermΓ.iota {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
   have hj := TypeDeclaration.dataTypes_getElem?_of_cases (List.mem_of_getElem? hi)
   have hrec := ValidEqTermΓ.recursor hent hord h hI hI (Level.ListEquiv.refl _) hadm has hct
     hj hC hprem hprem.motives hprem.branches hRs hRs
-    (fun i j T' con C' u₁ u₂ hi hC hu₁ hu₂ => by
+    (fun c C' u₁ u₂ hC hu₁ hu₂ => by
       cases Branches.get_inj hu₁ hu₂
-      exact hut i j T' con C' u₁ hi hC hu₁) hκ
+      exact hut c C' u₁ hC hu₁) hκ
   refine ⟨hrec.1, fun σ₁ σ₂ hσ => ?_⟩
   have hr := hrec.2 σ₁ σ₂ hσ
   rw [Term.instantiate₃_subst_closed]
@@ -1343,10 +1327,8 @@ theorem ValidEqTermΓ.etaCtor {sigT : Signature} {Γ : Scope} {ctx : Context 0 �
     (has : ValidInstanceArgsΓ sig ι ctx as
       hI.params)
     (ht : ValidTermΓ sig ι ctx t (.inst D qs ls ps as))
-    (he : ValidTermΓ sig ι ((ctx.append (hI.varyingTelescope as)).var
-      (hI.typeAt D as)) e C)
-    (hCv : ValidTermΓ sig ι ((ctx.append (hI.varyingTelescope as)).var
-      (hI.typeAt D as)) C (.sort κ))
+    (he : ValidTermΓ sig ι (hI.motiveContext ctx as D) e C)
+    (hCv : ValidTermΓ sig ι (hI.motiveContext ctx as D) C (.sort κ))
     (hi : decl.cases[i]? = some (j, T, con))
     (hu : us.get i = some ⟨decl.varyingParams.length, (con.params hI.inst).length, 0,
       e.atCtor T.name qs ls ps (as.boundVarying decl.varying) con.name (con.params hI.inst)⟩)

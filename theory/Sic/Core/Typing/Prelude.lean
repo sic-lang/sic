@@ -295,16 +295,19 @@ theorem HasType.pairRecursor {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPr
     | 0, _ => exact ⟨C, rfl⟩
   · intro j T' C' hj hC'
     match j, hj, hC' with
-    | 0, rfl, rfl => erw [TypeDeclaration.AsMany.typeAt, hbv]; exact hC
-  · intro i j T' con hi
+    | 0, rfl, rfl =>
+      erw [TypeDeclaration.AsMany.motiveContext, TypeDeclaration.AsMany.typeAt, hbv]
+      exact hC
+  · intro ⟨i, j, T', con, hi⟩
     match i, hi with
     | 0, rfl => exact ⟨u, rfl⟩
-  · intro i j T' con hi
+  · intro ⟨i, j, T', con, hi⟩
     match i, hi with
     | 0, rfl => exact ⟨_, .plain (.plain .nil)⟩
-  · intro i j T' con C' u' hi hC' hu'
-    match i, hi, hC', hu' with
-    | 0, rfl, rfl, rfl =>
+  · intro c C' u' hC' hu'
+    match c, C', u', hC', hu' with
+    | ⟨0, _, _, _, rfl⟩, _, _, rfl, rfl =>
+      dsimp only [TypeDeclaration.AsMany.branchContext, TypeDeclaration.AsMany.branchType]
       erw [hbv]
       show HasType sig ((ctx.var A).var ((B.rename (Ren.liftN 1 Ren.weaken)).instantiate
         (ps := [⟨.unrestrictedUnrestricted, .unrestrictedUnrestricted⟩])
@@ -335,15 +338,15 @@ theorem HasType.unitRecursor {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPr
   · intro j T' C' hj hC'
     match j, hj, hC' with
     | 0, rfl, rfl => exact hC
-  · intro i j T' con hi
+  · intro ⟨i, j, T', con, hi⟩
     match i, hi with
     | 0, rfl => exact ⟨u, rfl⟩
-  · intro i j T' con hi
+  · intro ⟨i, j, T', con, hi⟩
     match i, hi with
     | 0, rfl => exact ⟨_, .nil⟩
-  · intro i j T' con C' u' hi hC' hu'
-    match i, hi, hC', hu' with
-    | 0, rfl, rfl, rfl =>
+  · intro c C' u' hC' hu'
+    match c, C', u', hC', hu' with
+    | ⟨0, _, _, _, rfl⟩, _, _, rfl, rfl =>
       exact (congrArg (HasType sig ctx u)
         (Term.rename_id_of (Γ := Γ) (α := Ren.weakenN 0) (fun _ => rfl) _)).mpr hu
 
@@ -390,16 +393,19 @@ theorem EqTerm.pairIota {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelude
     | 0, _ => exact ⟨C, rfl⟩
   · intro j T' C' hj hC'
     match j, hj, hC' with
-    | 0, rfl, rfl => erw [TypeDeclaration.AsMany.typeAt, hbv]; exact hC
-  · intro i j T' con hi
+    | 0, rfl, rfl =>
+      erw [TypeDeclaration.AsMany.motiveContext, TypeDeclaration.AsMany.typeAt, hbv]
+      exact hC
+  · intro ⟨i, j, T', con, hi⟩
     match i, hi with
     | 0, rfl => exact ⟨u, rfl⟩
-  · intro i j T' con hi
+  · intro ⟨i, j, T', con, hi⟩
     match i, hi with
     | 0, rfl => exact ⟨_, .plain (.plain .nil)⟩
-  · intro i j T' con C' u' hi hC' hu'
-    match i, hi, hC', hu' with
-    | 0, rfl, rfl, rfl =>
+  · intro c C' u' hC' hu'
+    match c, C', u', hC', hu' with
+    | ⟨0, _, _, _, rfl⟩, _, _, rfl, rfl =>
+      dsimp only [TypeDeclaration.AsMany.branchContext, TypeDeclaration.AsMany.branchType]
       erw [hbv]
       show HasType sig ((ctx.var A).var ((B.rename (Ren.liftN 1 Ren.weaken)).instantiate
         (ps := [⟨.unrestrictedUnrestricted, .unrestrictedUnrestricted⟩])
@@ -431,15 +437,15 @@ theorem EqTerm.unitIota {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelude
   · intro j T' C' hj hC'
     match j, hj, hC' with
     | 0, rfl, rfl => exact hC
-  · intro i j T' con hi
+  · intro ⟨i, j, T', con, hi⟩
     match i, hi with
     | 0, rfl => exact ⟨u, rfl⟩
-  · intro i j T' con hi
+  · intro ⟨i, j, T', con, hi⟩
     match i, hi with
     | 0, rfl => exact ⟨_, .nil⟩
-  · intro i j T' con C' u' hi hC' hu'
-    match i, hi, hC', hu' with
-    | 0, rfl, rfl, rfl =>
+  · intro c C' u' hC' hu'
+    match c, C', u', hC', hu' with
+    | ⟨0, _, _, _, rfl⟩, _, _, rfl, rfl =>
       exact (congrArg (HasType sig ctx u)
         (Term.rename_id_of (Γ := Γ) (α := Ren.weakenN 0) (fun _ => rfl) _)).mpr hu
 
@@ -529,23 +535,26 @@ theorem EqTerm.pairEta {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelude)
     | tail _ h => cases h with
       | head => rfl
       | tail _ h => cases h
-  · erw [TypeDeclaration.AsMany.typeAt, hbv]; exact he
+  · erw [TypeDeclaration.AsMany.motiveContext, TypeDeclaration.AsMany.typeAt, hbv]; exact he
   · erw [hbv]; rfl
   · intro j T' hj
     match j, hj with
     | 0, _ => exact ⟨Cm, rfl⟩
   · intro j T' C' hj hC'
     match j, hj, hC' with
-    | 0, rfl, rfl => erw [TypeDeclaration.AsMany.typeAt, hbv]; exact hC
-  · intro i j T' con hi
+    | 0, rfl, rfl =>
+      erw [TypeDeclaration.AsMany.motiveContext, TypeDeclaration.AsMany.typeAt, hbv]
+      exact hC
+  · intro ⟨i, j, T', con, hi⟩
     match i, hi with
     | 0, rfl => exact ⟨_, rfl⟩
-  · intro i j T' con hi
+  · intro ⟨i, j, T', con, hi⟩
     match i, hi with
     | 0, rfl => exact ⟨_, .plain (.plain .nil)⟩
-  · intro i j T' con C' u' hi hC' hu'
-    match i, hi, hC', hu' with
-    | 0, rfl, rfl, rfl =>
+  · intro c C' u' hC' hu'
+    match c, C', u', hC', hu' with
+    | ⟨0, _, _, _, rfl⟩, _, _, rfl, rfl =>
+      dsimp only [TypeDeclaration.AsMany.branchContext, TypeDeclaration.AsMany.branchType]
       erw [hbv]
       show HasType sig ((ctx.var A).var ((B.rename (Ren.liftN 1 Ren.weaken)).instantiate
         (ps := [⟨.unrestrictedUnrestricted, .unrestrictedUnrestricted⟩])
@@ -594,15 +603,15 @@ theorem EqTerm.unitEta {Γ : Scope} {ctx : Context k Γ} (hpre : sig.HasPrelude)
   · intro j T' C' hj hC'
     match j, hj, hC' with
     | 0, rfl, rfl => exact hC
-  · intro i j T' con hi
+  · intro ⟨i, j, T', con, hi⟩
     match i, hi with
     | 0, rfl => exact ⟨_, rfl⟩
-  · intro i j T' con hi
+  · intro ⟨i, j, T', con, hi⟩
     match i, hi with
     | 0, rfl => exact ⟨_, .nil⟩
-  · intro i j T' con C' u' hi hC' hu'
-    match i, hi, hC', hu' with
-    | 0, rfl, rfl, rfl =>
+  · intro c C' u' hC' hu'
+    match c, C', u', hC', hu' with
+    | ⟨0, _, _, _, rfl⟩, _, _, rfl, rfl =>
       exact (congrArg (HasType sig ctx _)
         (Term.rename_id_of (Γ := Γ) (α := Ren.weakenN 0) (fun _ => rfl) _)).mpr hu
 
@@ -642,22 +651,25 @@ theorem EqTerm.pairRecursorBranch {Γ : Scope} {ctx : Context k Γ} (hpre : sig.
     | 0, _ => exact ⟨C, rfl⟩
   · intro j T' C₁' C₂' hj h₁ h₂
     match j, hj, h₁, h₂ with
-    | 0, rfl, rfl, rfl => erw [TypeDeclaration.AsMany.typeAt, hbv]; exact .refl hC
-  · intro i j T' con hi
+    | 0, rfl, rfl, rfl =>
+      erw [TypeDeclaration.AsMany.motiveContext, TypeDeclaration.AsMany.typeAt, hbv]
+      exact .refl hC
+  · intro ⟨i, j, T', con, hi⟩
     match i, hi with
     | 0, rfl => exact ⟨u₁, rfl⟩
-  · intro i j T' con hi
+  · intro ⟨i, j, T', con, hi⟩
     match i, hi with
     | 0, rfl => exact ⟨u₂, rfl⟩
-  · intro i j T' con hi
+  · intro ⟨i, j, T', con, hi⟩
     match i, hi with
     | 0, rfl => exact ⟨_, .plain (.plain .nil)⟩
-  · intro i j T' con hi
+  · intro ⟨i, j, T', con, hi⟩
     match i, hi with
     | 0, rfl => exact ⟨_, .plain (.plain .nil)⟩
-  · intro i j T' con C' v₁ v₂ hi hC' hv₁ hv₂
-    match i, hi, hC', hv₁, hv₂ with
-    | 0, rfl, rfl, rfl, rfl =>
+  · intro c C' v₁ v₂ hC' hv₁ hv₂
+    match c, C', v₁, v₂, hC', hv₁, hv₂ with
+    | ⟨0, _, _, _, rfl⟩, _, _, _, rfl, rfl, rfl =>
+      dsimp only [TypeDeclaration.AsMany.branchContext, TypeDeclaration.AsMany.branchType]
       erw [hbv]
       show EqTerm sig ((ctx.var A).var ((B.rename (Ren.liftN 1 Ren.weaken)).instantiate
         (ps := [⟨.unrestrictedUnrestricted, .unrestrictedUnrestricted⟩])

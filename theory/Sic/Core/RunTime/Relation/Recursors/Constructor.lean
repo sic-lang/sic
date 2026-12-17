@@ -326,7 +326,7 @@ theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (fun j T' C' hj hC => hrec j T' C' hj hC σ hσ) hT' hcon hu hA hwv hRt (hctx i j T' con hi)
   obtain ⟨hfa, hQ⟩ := hfr ts rfl hts
   obtain ⟨u, hu'⟩ : ∃ u, us.get i = some ⟨decl.varyingParams.length, (con.params hI.inst).length,
-      (con.nestResultParams hI.inst decl.names).length, u⟩ := hprem.branches i j T' con hi
+      (con.nestResultParams hI.inst decl.names).length, u⟩ := hprem.branches ⟨i, j, T', con, hi⟩
   have hρ := TypeDeclaration.motivesLifting_substitutes_append σ decl hI as
     κ.level χ' Cs hu
   have hba := InstanceArgs.boundVarying_subst_append_of σ as hu
