@@ -262,7 +262,7 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
         {κΘs : Nat → List (Universe k)}
       (h : sig.HasCodataType D decl T)
       (hI : decl.AsMany qs ls ps) (hadm : decl.constraint hI.inst)
-      (hpre : (∃ c : decl.CoindCase hI.inst,
+      (hpre : (∃ c : decl.CodataCase hI.inst,
           hI.coindTelescope c as (.succ .zero) ≠ hI.coindTelescope c as .zero) → sig.HasPrelude)
       (has : HasInstanceArgs sig ctx as hI.params)
       (hh : decl.codataTypes[h']? = some T) (hA : As.get h' = some A)
@@ -272,7 +272,7 @@ inductive HasType : Signature → {k : Nat} → {Γ : Scope} → Context k Γ �
       (ht₁ : HasType sig ctx t₁ (.inst D qs ls ps as))
       (ht₂ : HasType sig ctx t₂ (.inst D qs ls ps as))
       (ht : HasType sig ctx t (A.relationAt (as.varying decl.varying) t₁ t₂))
-      (hΘt : ∀ c : decl.CoindCase hI.inst,
+      (hΘt : ∀ c : decl.CodataCase hI.inst,
         hI.coindTelescope c as (.succ .zero) ≠ hI.coindTelescope c as .zero →
         WfTelescopeSorts sig (hI.coindContext ctx as c.T'.name)
           (hI.coindTelescope c as (.succ .zero)) (κΘs c.i)

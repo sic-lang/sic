@@ -332,7 +332,7 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
       (hent : sig.ValidEntries ι sigT) (h : sigT.HasCodataType D decl T)
       (hI : decl.AsMany qs ls ps)
       (hadm : decl.constraint hI.inst)
-      (hpre : (∃ c : decl.CoindCase hI.inst,
+      (hpre : (∃ c : decl.CodataCase hI.inst,
           hI.coindTelescope c as (.succ .zero) ≠ hI.coindTelescope c as .zero) → sigT.HasPrelude)
       (has : ValidInstanceArgsΓ sig ι ctx as hI.params)
       (hh : decl.codataTypes[h']? = some T) (hA : As.get h' = some A)
@@ -342,7 +342,7 @@ theorem ValidTermΓ.coind {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ} {
       (ht₁ : ValidTermΓ sig ι ctx t₁ (.inst D qs ls ps as))
       (ht₂ : ValidTermΓ sig ι ctx t₂ (.inst D qs ls ps as))
       (ht : ValidTermΓ sig ι ctx t (A.relationAt (as.varying decl.varying) t₁ t₂))
-      (hΘt : ∀ c : decl.CoindCase hI.inst,
+      (hΘt : ∀ c : decl.CodataCase hI.inst,
         hI.coindTelescope c as (.succ .zero) ≠ hI.coindTelescope c as .zero →
         ValidEqTelescopeSortsΓ sig ι (hI.coindContext ctx as c.T'.name)
           (hI.coindTelescope c as (.succ .zero)) (hI.coindTelescope c as (.succ .zero)) (κΘs c.i))

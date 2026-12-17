@@ -336,7 +336,7 @@ theorem CoindBranchAt.subst_cases {Γ Δ : Scope} {ctx' : Context k Γ} {θ : Su
     (hinj : Subst.Injective (Subst.liftN decl.varyingParams.length θ))
     {motive : CoindBranchAt ctx' hI (as.subst θ)
       (As.subst (Subst.liftN 2 (Subst.liftN decl.varyingParams.length θ))) κΘs → Prop}
-    (h : ∀ (c : decl.CoindCase hI.inst)
+    (h : ∀ (c : decl.CodataCase hI.inst)
       (A₀ : Term k ((Δ.extend decl.varyingParams.length).extend 2)), As.get c.j = some A₀ →
       ∀ (cb : CoindBranch k (Δ.extend decl.varyingParams.length) c.ps₁.length),
       CoindBranch.Of ((hI.coindContext ctx as c.T'.name).var A₀)

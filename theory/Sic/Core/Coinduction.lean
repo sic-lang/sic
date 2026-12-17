@@ -215,48 +215,11 @@ def castRel {Δ : Scope} {ps : List Parameter} (cb : CoindBranch k Γ n) (κ : U
 
 end CoindBranch
 
-/-! ## Cases and Branches of the Block
+/-! ## Branches of the Block
 
-A premise of the rule quantifies over the cases of the block, each destructor of each type of the
-block, and over the branch of each case: the relation of the type of the case and the context
-`Γ_ji` of its branch. -/
-
-/-- `d̄_j[s̄' / s̄, l̄' / l̄, p̄' / p̄] = (d̄_ji,1 | d_ji : (Θ_ji ⊢ B_ji …) | d̄_ji,2)`: the case
-`i` of the block at the instance `I`, the destructor `d` of the type `T'` at the position `j` of the
-block, with its decomposition among the destructors of its type.
-The case depends on the instance alone, so that it is the same case at other levels and under a
-substitution of the terms.
-RFC: `\mathsf{coind}` -/
-structure TypeDeclaration.CoindCase (decl : TypeDeclaration) (I : Instance decl.sorts decl.grades)
-    where
-  /-- The position `i` of the case among the cases of the block. -/
-  i : Nat
-  /-- The position `j` of the type of the case in the block. -/
-  j : Nat
-  /-- The type `T_j` of the case. -/
-  T' : CodataType decl.sorts decl.grades decl.levels decl.scope
-  /-- The destructor `d_ji` of the case. -/
-  d : Name
-  /-- The grade of the destructor. -/
-  p : Grade
-  /-- The grade of the observed term. -/
-  q : Grade
-  /-- The grade of the state. -/
-  ς : Grade
-  /-- The parameters of the telescope of the destructor. -/
-  ps₁ : List Parameter
-  /-- The scope of the destructor, after the destructors before it. -/
-  Ξ : Scope
-  /-- The telescope `Θ_ji` of the destructor. -/
-  Θ : Telescope decl.levels Ξ ps₁
-  /-- The result `B_ji` of the destructor. -/
-  B : Term decl.levels (Ξ.extend ps₁.length)
-  /-- The ownership of the result. -/
-  ψ : ResultOwnership Grade ps₁.length
-  /-- The case is the destructor `d` of the type at the position `j`. -/
-  hi : decl.codataCases[i]? = some (j, T', d)
-  /-- The decomposition of the destructors of the type at the destructor. -/
-  hd : (T'.body I).Pos d p q ς Ξ Θ B ψ
+A premise of the rule quantifies over the cases of the block, `TypeDeclaration.CodataCase`, and over
+the branch of each case: the relation of the type of the case and the context `Γ_ji` of its branch.
+-/
 
 namespace TypeDeclaration.AsMany
 
@@ -273,7 +236,7 @@ abbrev coindContext (hI : decl.AsMany qs ls ps) (ctx : Context k Γ)
 
 /-- `Θ_bji`: the telescope of the destructor of the case `c` at the observations of the term `x_b`
 by the destructors before it. -/
-abbrev coindTelescope (hI : decl.AsMany qs ls ps) (c : decl.CoindCase hI.inst)
+abbrev coindTelescope (hI : decl.AsMany qs ls ps) (c : decl.CodataCase hI.inst)
     (as : InstanceArgs k Γ decl.scope)
     (x : Var ((Γ.extend decl.varyingParams.length).extend 2) .var) :
     Telescope k ((Γ.extend decl.varyingParams.length).extend 2) c.ps₁ :=
@@ -281,7 +244,7 @@ abbrev coindTelescope (hI : decl.AsMany qs ls ps) (c : decl.CoindCase hI.inst)
 
 /-- `B_bji`: the result of the destructor of the case `c` at the observations of the term `x_b` by
 the destructors before it. -/
-abbrev coindResult (hI : decl.AsMany qs ls ps) (c : decl.CoindCase hI.inst)
+abbrev coindResult (hI : decl.AsMany qs ls ps) (c : decl.CodataCase hI.inst)
     (as : InstanceArgs k Γ decl.scope)
     (x : Var ((Γ.extend decl.varyingParams.length).extend 2) .var) :
     Term k (((Γ.extend decl.varyingParams.length).extend 2).extend c.ps₁.length) :=
@@ -289,7 +252,7 @@ abbrev coindResult (hI : decl.AsMany qs ls ps) (c : decl.CoindCase hI.inst)
 
 /-- `x_b.(T_j.d_ji)(z̄)`: the observation of the term `x_b` by the destructor of the case `c`, at
 the variables `z̄` of its telescope. -/
-abbrev coindObservation (hI : decl.AsMany qs ls ps) (c : decl.CoindCase hI.inst)
+abbrev coindObservation (hI : decl.AsMany qs ls ps) (c : decl.CodataCase hI.inst)
     (as : InstanceArgs k Γ decl.scope)
     (x : Var ((Γ.extend decl.varyingParams.length).extend 2) .var) :
     Term k (((Γ.extend decl.varyingParams.length).extend 2).extend c.ps₁.length) :=
@@ -308,7 +271,7 @@ structure CoindBranchAt {Γ : Scope} (ctx : Context k Γ) {decl : TypeDeclaratio
     (As : Terms k ((Γ.extend decl.varyingParams.length).extend 2))
     (κΘs : Nat → List (Universe k)) where
   /-- The case. -/
-  c : decl.CoindCase hI.inst
+  c : decl.CodataCase hI.inst
   /-- The relation `A_j` of the type of the case. -/
   A' : Term k ((Γ.extend decl.varyingParams.length).extend 2)
   /-- The relation is the one of the type of the case. -/

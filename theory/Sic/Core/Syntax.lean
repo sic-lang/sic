@@ -810,6 +810,43 @@ def TypeDeclaration.codataCases (decl : TypeDeclaration) :
     List (Nat × CodataType decl.sorts decl.grades decl.levels decl.scope × Name) :=
   TypeDeclaration.casesFrom CodataType.destructors 0 decl.codataTypes
 
+/-- `d̄_j[s̄' / s̄, l̄' / l̄, p̄' / p̄] = (d̄_ji,1 | d_ji : (Θ_ji ⊢ B_ji …) | d̄_ji,2)`: the case
+`i` of the block at the instance `I`, the destructor `d` of the type `T'` at the position `j` of the
+block, with its decomposition among the destructors of its type.
+The case depends on the instance alone, so that it is the same case at other levels and under a
+substitution of the terms.
+RFC: `\mathsf{coind}` -/
+structure TypeDeclaration.CodataCase (decl : TypeDeclaration) (I : Instance decl.sorts decl.grades)
+    where
+  /-- The position `i` of the case among the cases of the block. -/
+  i : Nat
+  /-- The position `j` of the type of the case in the block. -/
+  j : Nat
+  /-- The type `T_j` of the case. -/
+  T' : CodataType decl.sorts decl.grades decl.levels decl.scope
+  /-- The destructor `d_ji` of the case. -/
+  d : Name
+  /-- The grade of the destructor. -/
+  p : Grade
+  /-- The grade of the observed term. -/
+  q : Grade
+  /-- The grade of the state. -/
+  ς : Grade
+  /-- The parameters of the telescope of the destructor. -/
+  ps₁ : List Parameter
+  /-- The scope of the destructor, after the destructors before it. -/
+  Ξ : Scope
+  /-- The telescope `Θ_ji` of the destructor. -/
+  Θ : Telescope decl.levels Ξ ps₁
+  /-- The result `B_ji` of the destructor. -/
+  B : Term decl.levels (Ξ.extend ps₁.length)
+  /-- The ownership of the result. -/
+  ψ : ResultOwnership Grade ps₁.length
+  /-- The case is the destructor `d` of the type at the position `j`. -/
+  hi : decl.codataCases[i]? = some (j, T', d)
+  /-- The decomposition of the destructors of the type at the destructor. -/
+  hd : (T'.body I).Pos d p q ς Ξ Θ B ψ
+
 /-- The positions of the recursive fields of each constructor of the block, the first field at `0`,
 at the instance `I`, in the order of the cases. -/
 def TypeDeclaration.recursivePositions (decl : TypeDeclaration)
