@@ -5,7 +5,6 @@ public import Sic.Core.Typing
 import Sic.Core.Prelude.Substitution
 import Sic.Core.Results.Substitution
 import Sic.Core.Resumption.Substitution
-import Sic.Core.Substitution.Nesting
 import Sic.Core.Typing.Induction
 
 /-!

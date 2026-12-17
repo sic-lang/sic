@@ -5,8 +5,8 @@ public import Sic.Core.Soundness.Corecursors
 public import Sic.Core.Soundness.Nesting
 public import Sic.Core.Soundness.Recursors.Premises
 import Sic.Core.Meaning.Judgments
-import Sic.Core.Results.Extension
 import Sic.Core.Prelude.Substitution
+import Sic.Core.Results.Extension
 import Sic.Core.Results.Substitution
 import Sic.Core.Resumption.Extension
 import Sic.Core.Resumption.Substitution
