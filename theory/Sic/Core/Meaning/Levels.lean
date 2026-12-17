@@ -602,22 +602,21 @@ theorem Red.levelEquiv {sig : Signature} {k : Nat} {Γ : Scope} {t t' u : Term k
       exact ⟨_, .delta hd hqp hl' hκ,
         (Term.substLevels_levelEquiv (hls.getFin hl hl') _).rename _⟩
   | iota hdecl hi hD hc hI hu hrs hv hq =>
-    have hl := hI.levels
     cases h with
     | recursor _ _ _ _ _ _ s hls has ht hκ hCs hus =>
       cases ht with
       | ctor _ _ _ _ _ _ hts =>
         obtain ⟨ts₂, rfl, htse⟩ := Args.exists_of_terms_levelEquiv _ hts
-        have hl₂ := hls.length_eq.symm.trans hl
+        have hl₂ := hls.length_eq.symm.trans hI.levels
         obtain ⟨u', hu', huu⟩ := hus.get hu
         obtain ⟨rs₂, hrs₂, hrse⟩ := Terms.ResultTerms.levelEquiv hsig
           (Lifting.LevelEquiv.ofMotives _ _ _ _ hls
             (by exact Telescope.LevelEquiv.subst (has.split _).1.toSubst
-                  (Telescope.substLevels_levelEquiv (hls.getFin hl hl₂) _))
+                  (Telescope.substLevels_levelEquiv (hls.getFin hI.levels hl₂) _))
             has hκ hCs) (fun _ => rfl)
           (fun D => .recursor _ _ _ D _ _ s hls ((has.boundVarying _).rename _)
             (Term.LevelEquiv.refl _) hκ ((hCs.rename _).rename _) ((hus.rename _).rename _))
-          hrs ((Constructor.fieldsAt_levelEquiv _ _ (hls.getFin hl hl₂) has).typesAt htse)
+          hrs ((Constructor.fieldsAt_levelEquiv _ _ (hls.getFin hI.levels hl₂) has).typesAt htse)
           htse.terms
         obtain ⟨v', hv', hvv⟩ :=
           huu.instantiateTerms₃ (has.varyingTerms _ .nil) htse.terms hrse.terms hv
@@ -628,7 +627,6 @@ theorem Red.levelEquiv {sig : Signature} {k : Nat} {Γ : Scope} {t t' u : Term k
       obtain ⟨u', hr', hu⟩ := ih ht
       exact ⟨_, .recursor hr' hq, .recursor _ _ _ _ _ _ _ hl has hu hκ hCs hus⟩
   | beta hdecl hi hD hI hg hv hd hT hB hκ hw =>
-    have hl := hI.levels
     cases h with
     | obs _ _ _ _ _ _ ht hbs =>
       have hc := ht
@@ -636,12 +634,13 @@ theorem Red.levelEquiv {sig : Signature} {k : Nat} {Γ : Scope} {t t' u : Term k
       | corec _ _ _ _ hls has hss hSs hgs =>
         obtain ⟨g', hg', hgg⟩ := hgs.get hg
         obtain ⟨v', hv', hvv⟩ := hgg.instantiateTerms₃ (has.varyingTerms _ .nil) hss hbs hv
-        have hl' := hls.length_eq.symm.trans hl
-        obtain ⟨T₂, hT₂, hTT⟩ := ((Term.substLevels_levelEquiv (hls.getFin hl hl') _).subst
+        have hl' := hls.length_eq.symm.trans hI.levels
+        obtain ⟨T₂, hT₂, hTT⟩ := ((Term.substLevels_levelEquiv (hls.getFin hI.levels hl') _).subst
           (Subst.LevelEquiv.liftN _ (hd.obsSubst_levelEquiv
             (fun _ _ => .obs _ _ _ _ hls (has.rename _) (hc.rename _) (Terms.LevelEquiv.refl _))
             has.toSubst))).instantiateTerms hbs hT
-        obtain ⟨w₂, hw₂, hww⟩ := hw.levelEquiv hsig hls (Level.subst_equiv (hls.getFin hl hl') _)
+        obtain ⟨w₂, hw₂, hww⟩ := hw.levelEquiv hsig hls
+          (Level.subst_equiv (hls.getFin hI.levels hl') _)
           hSs hgs hTT hvv
         exact ⟨_, .beta hdecl hi hD ⟨hI.toAsMany, hl'⟩ hg' hv' hd hT₂ hB hκ hw₂, hww⟩
   | obs _ hT hqp hB hκ ih =>
@@ -742,11 +741,11 @@ theorem Term.IsTypeOfSort.levelEquiv {sig : Signature} {v v' : Term 0 []} {s : Q
     subst hv
     cases he with
     | sort _ _ => exact ⟨_, .univ s' rfl rfl⟩
-  | inst h hD hqp hl hv =>
+  | inst h hD hI hv =>
     subst hv
     cases he with
     | inst _ _ _ hls _ =>
-      exact ⟨_, .inst h hD hqp ((Level.ListEquiv.length_eq hls).symm.trans hl) rfl⟩
+      exact ⟨_, .inst h hD ⟨hI.toAsMany, (Level.ListEquiv.length_eq hls).symm.trans hI.levels⟩ rfl⟩
   | equality s' hv =>
     subst hv
     cases he with
@@ -758,9 +757,9 @@ theorem Term.IsTypeOfSort.inst_args {sig : Signature} {Δ : Scope} {D : Name} {q
     (h : (Term.inst D qs ls ps as).IsTypeOfSort sig q n) :
     (Term.inst D qs ls ps as').IsTypeOfSort sig q n := by
   cases h with
-  | inst h hD hqp hl hv =>
+  | inst h hD hI hv =>
     cases hv
-    exact .inst h hD hqp hl rfl
+    exact .inst h hD hI rfl
   | univ _ _ hv | equality _ hv => cases hv
 
 /-- A type whose levels change for equal ones computes to types of sorts of the same quality. -/
@@ -792,7 +791,7 @@ theorem UnivRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
   | .prop (k := k) _ hk, ⟨b₁, b₂, h₁, h₂, hb⟩, ht, hu =>
     have hL := ih k (hk ▸ Nat.lt_succ_self k)
     ⟨b₁, b₂, hL.prop h₁ ht, hL.prop h₂ hu, hb⟩
-  | .data (decl := decl) h _ hl _ _ _ E hE _ S hS _ _ hm, hR, ht, hu => by
+  | .data (decl := decl) h hI _ _ _ E hE _ S hS _ _ hm, hR, ht, hu => by
     let X : BlockFamily := fun D A a => ∀ v' w', Term.LevelEquiv a.1 v' →
       Term.LevelEquiv a.2 w' → DataType.blockRel decl.dataTypes E S D A v' w'
     have hX : X.Respects E := fun D A A' hA a =>
@@ -803,7 +802,7 @@ theorem UnivRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
     obtain ⟨T, hT, rfl, c, hcm, ts, us, hv, hw, hcS⟩ := hF
     obtain ⟨_, _, _, _, _, rfl⟩ := hv
     obtain ⟨_, _, _, _, _, rfl⟩ := hw
-    obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hA
+    obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA
     cases hv' with
     | ctor _ _ _ _ _ _ hts =>
       cases hw' with
@@ -821,7 +820,7 @@ theorem UnivRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
                 obtain ⟨w₂, hc₂', hw₂⟩ := Computes.levelEquiv hd.interpret hc₂ hu
                 exact ⟨v₂, w₂, hc₁', hc₂', hX _ _ hv₂ hw₂⟩) _)
             hcS hts hus⟩
-  | .codata (decl := decl) h _ hl _ _ _ E hE _ S hS _ _ hm, hR, ht, hu => by
+  | .codata (decl := decl) h hI _ _ _ E hE _ S hS _ _ hm, hR, ht, hu => by
     let Y : BlockFamily := fun D A a => ∃ a₁ a₂,
       CodataType.blockRel decl.codataTypes E S D A a₁ a₂ ∧
       Term.LevelEquiv a₁ a.1 ∧ Term.LevelEquiv a₂ a.2
@@ -831,7 +830,7 @@ theorem UnivRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
     refine Family.gfp_greatest hY ?_ ⟨_, _, hR, ht, hu⟩
     intro D A hA ⟨v, w⟩ ⟨a₁, a₂, hg, ha₁, ha₂⟩
     obtain ⟨T, hT, rfl, hc⟩ := Family.gfp_consistent hm D A hA (a₁, a₂) hg
-    obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hA
+    obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA
     obtain ⟨o₁, o₂, ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩, ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩,
       hS'⟩ := hc
     cases ha₁ with
@@ -906,11 +905,11 @@ theorem NestRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
     | direct hr =>
       cases h' with
       | direct _ => exact hr _ _ _ _ _ h ht hu
-  | .codata hD hqp hl hA _ _ hκ _ _ _ hS, _, _, _, h', hR, h, ht, hu => by
+  | .codata hD hI hA _ _ hκ _ _ _ hS, _, _, _, h', hR, h, ht, hu => by
     cases hR with
     | inst hνs =>
       subst hA
-      refine NestRel.codata_inv hd hD hqp hl hκ h' fun _ _ _ _ _ hS' => ?_
+      refine NestRel.codata_inv hd hD hI hκ h' fun _ _ _ _ _ hS' => ?_
       obtain ⟨v₁, w₁, hc₁, hc₂, o₁, o₂, ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩,
         ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩, hoo⟩ := h
       obtain ⟨v₂, hc₁', hv₂⟩ := Computes.levelEquiv hd.interpret hc₁ ht
@@ -927,25 +926,25 @@ theorem NestRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
               (.corec _ _ _ _ hl₁ has₁ ‹_› ‹_› ‹_›)) (Terms.LevelEquiv.refl _)
           · exact .obs _ _ _ d hl₂ (has₂.rename _) (Term.LevelEquiv.rename _
               (.corec _ _ _ _ hl₂ has₂ ‹_› ‹_› ‹_›)) (Terms.LevelEquiv.refl _)
-  | .codataProp hD hqp hl hA _ hκ _ _ _ hS, _, _, _, h', hR, h, ht, hu => by
+  | .codataProp hD hI hA _ hκ _ _ _ hS, _, _, _, h', hR, h, ht, hu => by
     cases hR with
     | inst hνs =>
       subst hA
-      refine NestRel.codataProp_inv hd hD hqp hl hκ h' fun _ _ _ _ hS' => ?_
+      refine NestRel.codataProp_inv hd hD hI hκ h' fun _ _ _ _ hS' => ?_
       obtain ⟨o, ho⟩ := h
       exact ⟨o, NestDesRel.rel_levelEquiv hd ih hS _ _ _ hS' (Nesting.ofArgs_rel₃ hνs) ho
         (fun _ _ => Term.LevelEquiv.refl _) (fun _ _ => Term.LevelEquiv.refl _)⟩
-  | .data hD hqp hl hA _ _ hκ _ E hE _ S hS _ hb _, _, _, _, h', hR, h, ht, hu => by
+  | .data hD hI hA _ _ hκ _ E hE _ S hS _ hb _, _, _, _, h', hR, h, ht, hu => by
     cases hR with
     | inst hνs =>
       subst hA
-      refine NestRel.data_inv hd hD hqp hl hκ h' fun _ _ _ E' hE' hA₀' S' hS' _ _ hm' => ?_
+      refine NestRel.data_inv hd hD hI hκ h' fun _ _ _ E' hE' hA₀' S' hS' _ _ hm' => ?_
       obtain ⟨v₁, w₁, hc₁, hc₂, hr⟩ := h
       obtain ⟨v₂, hc₁', hv₂⟩ := Computes.levelEquiv hd.interpret hc₁ ht
       obtain ⟨w₂, hc₂', hw₂⟩ := Computes.levelEquiv hd.interpret hc₂ hu
       exact ⟨v₂, w₂, hc₁', hc₂', DataType.blockRel_levelEquiv_of hE.isPer hE'.isPer hb hm'
         (fun X Y hX hY hXY T hT c hc A hA₁ hA₂ ts us ts' us' hs hts hus => by
-          obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hA₁
+          obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA₁
           exact TelRel.rel_levelEquiv hd ih (hS X hX T hT c hc ls' hl' as' hA₁) _ _ _
             (hS' Y hY T hT c hc ls' hl' as' hA₂)
             (Telescope.nestInAt_rel₃ (Nest.marks_rel₃ _ fun D _ _ _ _ _ hx ht hu A' hA' => by
@@ -954,14 +953,14 @@ theorem NestRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
               obtain ⟨w₂, hc₂', hw₂⟩ := Computes.levelEquiv hd.interpret hc₂ hu
               exact ⟨v₂, w₂, hc₁', hc₂', hXY D A' v₁ w₁ v₂ w₂ hX hv₂ hw₂⟩)
               (Nesting.ofArgs_rel₃ hνs) _) hs hts hus) hA₀' hr hv₂ hw₂⟩
-  | .dataProp hD hqp hl hA _ hκ _ E hE _ S hS _ hb _, _, _, _, h', hR, h, _, _ => by
+  | .dataProp hD hI hA _ hκ _ E hE _ S hS _ hb _, _, _, _, h', hR, h, _, _ => by
     cases hR with
     | inst hνs =>
       subst hA
-      refine NestRel.dataProp_inv hd hD hqp hl hκ h' fun _ _ E' hE' hA₀' S' hS' _ _ hm' => ?_
+      refine NestRel.dataProp_inv hd hD hI hκ h' fun _ _ E' hE' hA₀' S' hS' _ _ hm' => ?_
       exact DataType.blockTruth_mono_of hE.isPer hE'.isPer hb hm'
         (fun X Y hX hY hXY T hT c hc A hA₁ hA₂ ts hs => by
-          obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hA₁
+          obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA₁
           exact TelRel.rel_levelEquiv hd ih (hS X hX T hT c hc ls' hl' as' hA₁) _ _ _
             (hS' Y hY T hT c hc ls' hl' as' hA₂)
             (Telescope.nestInAt_rel₃ (Nest.marks_rel₃ _ fun D _ _ _ _ _ hx _ _ A' hA' =>
@@ -1111,25 +1110,27 @@ theorem UnivRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
   | .prop hl hk, h => by
     obtain ⟨_, rfl, hl'⟩ := h.sort_value hl
     exact .prop hl' hk
-  | .data hD hqp hl hv hs hn E hE hv₀ S hS hr hb hm, h => by
+  | .data hD hI hv hs hn E hE hv₀ S hS hr hb hm, h => by
     subst hv
     have hvv := hE.levelEquiv _ _ _ _ hv₀ h
     cases h with
     | inst _ _ _ hls has =>
-      have hl' := hls.length_eq.symm.trans hl
-      have hls' := hls.getFin hl hl'
+      have hl' := hls.length_eq.symm.trans hI.levels
+      have hls' := hls.getFin hI.levels hl'
       rw [DataType.blockRel_eq hvv]
-      exact .data hD hqp hl' rfl hs ((Level.closedValue_subst_equiv hls' _).symm.trans hn) E
+      exact .data hD ⟨hI.toAsMany, hl'⟩ rfl hs
+        ((Level.closedValue_subst_equiv hls' _).symm.trans hn) E
         (hE.ofListEquiv hls) ((hE.isPer _).right hvv) S hS hr hb hm
-  | .codata hD hqp hl hv hs hn E hE hv₀ S hS hr hb hm, h => by
+  | .codata hD hI hv hs hn E hE hv₀ S hS hr hb hm, h => by
     subst hv
     have hvv := hE.levelEquiv _ _ _ _ hv₀ h
     cases h with
     | inst _ _ _ hls has =>
-      have hl' := hls.length_eq.symm.trans hl
-      have hls' := hls.getFin hl hl'
+      have hl' := hls.length_eq.symm.trans hI.levels
+      have hls' := hls.getFin hI.levels hl'
       rw [CodataType.blockRel_eq hvv]
-      exact .codata hD hqp hl' rfl hs ((Level.closedValue_subst_equiv hls' _).symm.trans hn) E
+      exact .codata hD ⟨hI.toAsMany, hl'⟩ rfl hs
+        ((Level.closedValue_subst_equiv hls' _).symm.trans hn) E
         (hE.ofListEquiv hls) ((hE.isPer _).right hvv) S hS hr hb hm
 
 mutual
@@ -1139,25 +1140,27 @@ theorem PropRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
     {v v' : Term 0 []} {b : Prop} :
     PropRel sig ι n (fun m _ => levelRel sig ι m) v b → Term.LevelEquiv v v' →
       PropRel sig ι n (fun m _ => levelRel sig ι m) v' b
-  | .data hD hqp hl hv hs hn E hE hv₀ S hS hr hb hm, h => by
+  | .data hD hI hv hs hn E hE hv₀ S hS hr hb hm, h => by
     subst hv
     have hvv := hE.levelEquiv _ _ _ _ hv₀ h
     cases h with
     | inst _ _ _ hls has =>
-      have hl' := hls.length_eq.symm.trans hl
-      have hls' := hls.getFin hl hl'
+      have hl' := hls.length_eq.symm.trans hI.levels
+      have hls' := hls.getFin hI.levels hl'
       rw [DataType.blockTruth_eq hvv]
-      exact .data hD hqp hl' rfl hs ((Level.closedValue_subst_equiv hls' _).symm.trans hn) E
+      exact .data hD ⟨hI.toAsMany, hl'⟩ rfl hs
+        ((Level.closedValue_subst_equiv hls' _).symm.trans hn) E
         (hE.ofListEquiv hls) ((hE.isPer _).right hvv) S hS hr hb hm
-  | .codata hD hqp hl hv hs hn E hE hv₀ S hS hr hb hm, h => by
+  | .codata hD hI hv hs hn E hE hv₀ S hS hr hb hm, h => by
     subst hv
     have hvv := hE.levelEquiv _ _ _ _ hv₀ h
     cases h with
     | inst _ _ _ hls has =>
-      have hl' := hls.length_eq.symm.trans hl
-      have hls' := hls.getFin hl hl'
+      have hl' := hls.length_eq.symm.trans hI.levels
+      have hls' := hls.getFin hI.levels hl'
       rw [CodataType.blockTruth_eq hvv]
-      exact .codata hD hqp hl' rfl hs ((Level.closedValue_subst_equiv hls' _).symm.trans hn) E
+      exact .codata hD ⟨hI.toAsMany, hl'⟩ rfl hs
+        ((Level.closedValue_subst_equiv hls' _).symm.trans hn) E
         (hE.ofListEquiv hls) ((hE.isPer _).right hvv) S hS hr hb hm
   -- The truth `R.computed sig ι t u` of the case is a pattern of its index only once `R` is named:
   -- the application of an unnamed relation is not one.
@@ -1213,64 +1216,66 @@ theorem NestRel.levelEquiv {sig : Signature} {ι : Interpretation} {n : Nat}
     | direct hr =>
       rw [hr _ _ h]
       exact .direct (hs.elim fun _ h' => h'.levelEquiv h)
-  | .codata hD hqp hl hA hadm hs hκ hn hrec S hS, h, hτ => by
+  | .codata hD hI hA hadm hs hκ hn hrec S hS, h, hτ => by
     subst hA
     cases hτ with
     | inst hνs =>
       cases h with
       | inst _ _ _ hls has =>
-        have hl' := hls.length_eq.symm.trans hl
-        have hls' := hls.getFin hl hl'
-        exact .codata hD hqp hl' rfl hadm hs hκ
+        have hl' := hls.length_eq.symm.trans hI.levels
+        have hls' := hls.getFin hI.levels hl'
+        exact .codata hD ⟨hI.toAsMany, hl'⟩ rfl hadm hs hκ
           ((Level.closedValue_subst_equiv hls' _) ▸ hn) hrec S
           (NestDesRel.levelEquiv hd ih hS (by
               rw [funext fun i => Level.equal_closed_iff.1 (hls' i)]
               exact Destructors.LevelEquiv.refl _)
             has.toSubst
             (Nesting.ofArgs_rel₃ hνs))
-  | .codataProp hD hqp hl hA hadm hκ hn hrec S hS, h, hτ => by
+  | .codataProp hD hI hA hadm hκ hn hrec S hS, h, hτ => by
     subst hA
     cases hτ with
     | inst hνs =>
       cases h with
       | inst _ _ _ hls has =>
-        have hl' := hls.length_eq.symm.trans hl
-        have hls' := hls.getFin hl hl'
-        exact .codataProp hD hqp hl' rfl hadm hκ
+        have hl' := hls.length_eq.symm.trans hI.levels
+        have hls' := hls.getFin hI.levels hl'
+        exact .codataProp hD ⟨hI.toAsMany, hl'⟩ rfl hadm hκ
           ((Level.closedValue_subst_equiv hls' _) ▸ hn) hrec S
           (NestDesRel.levelEquiv hd ih hS (by
               rw [funext fun i => Level.equal_closed_iff.1 (hls' i)]
               exact Destructors.LevelEquiv.refl _)
             has.toSubst
             (Nesting.ofArgs_rel₃ hνs))
-  | .data hD hqp hl hA hadm hs hκ hn E hE hA₀ S hS hr hb hm, h, hτ => by
+  | .data hD hI hA hadm hs hκ hn E hE hA₀ S hS hr hb hm, h, hτ => by
     subst hA
     have hAA := hE.levelEquiv _ _ _ _ hA₀ h
     cases hτ with
     | inst hνs =>
       cases h with
       | inst _ _ _ hls has =>
-        have hl' := hls.length_eq.symm.trans hl
-        have hls' := hls.getFin hl hl'
+        have hl' := hls.length_eq.symm.trans hI.levels
+        have hls' := hls.getFin hI.levels hl'
         rw [DataType.blockRel_eq hAA]
-        exact .data hD hqp hl' rfl hadm hs hκ ((Level.closedValue_subst_equiv hls' _) ▸ hn) E
+        exact .data hD ⟨hI.toAsMany, hl'⟩ rfl hadm hs hκ
+          ((Level.closedValue_subst_equiv hls' _) ▸ hn) E
           (hE.ofListEquiv hls) ((hE.isPer _).right hAA) S
           (fun X hX T hT c hc ls' hl'' as' hA' => TelRel.levelEquiv hd ih
             (hS X hX T hT c hc ls' hl'' as' hA') (Telescope.LevelEquiv.refl _)
             (Telescope.nestInAt_rel₃ (Nest.marks_rel₃ _ fun D _ _ hB =>
               X.leaf_levelEquiv D hB) (Nesting.ofArgs_rel₃ hνs) _))
           hr hb hm
-  | .dataProp hD hqp hl hA hadm hκ hn E hE hA₀ S hS hr hb hm, h, hτ => by
+  | .dataProp hD hI hA hadm hκ hn E hE hA₀ S hS hr hb hm, h, hτ => by
     subst hA
     have hAA := hE.levelEquiv _ _ _ _ hA₀ h
     cases hτ with
     | inst hνs =>
       cases h with
       | inst _ _ _ hls has =>
-        have hl' := hls.length_eq.symm.trans hl
-        have hls' := hls.getFin hl hl'
+        have hl' := hls.length_eq.symm.trans hI.levels
+        have hls' := hls.getFin hI.levels hl'
         rw [DataType.blockTruth_eq hAA]
-        exact .dataProp hD hqp hl' rfl hadm hκ ((Level.closedValue_subst_equiv hls' _) ▸ hn) E
+        exact .dataProp hD ⟨hI.toAsMany, hl'⟩ rfl hadm hκ
+          ((Level.closedValue_subst_equiv hls' _) ▸ hn) E
           (hE.ofListEquiv hls) ((hE.isPer _).right hAA) S
           (fun X hX T hT c hc ls' hl'' as' hA' => TelRel.levelEquiv hd ih
             (hS X hX T hT c hc ls' hl'' as' hA') (Telescope.LevelEquiv.refl _)
@@ -1396,25 +1401,27 @@ theorem RunUnivRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Progr
   | .prop hl hk, h => by
     obtain ⟨_, rfl, hl'⟩ := h.sort_value hl
     exact .prop hl' hk
-  | .data hD hqp hl hv hs hn E hE hv₀ S hS hr hb hm hq, h => by
+  | .data hD hI hv hs hn E hE hv₀ S hS hr hb hm hq, h => by
     subst hv
     have hvv := hE.levelEquiv _ _ _ _ hv₀ h
     cases h with
     | inst _ _ _ hls has =>
-      have hl' := hls.length_eq.symm.trans hl
-      have hls' := hls.getFin hl hl'
+      have hl' := hls.length_eq.symm.trans hI.levels
+      have hls' := hls.getFin hI.levels hl'
       rw [DataType.runBlockRel_eq hvv]
-      exact .data hD hqp hl' rfl hs ((Level.closedValue_subst_equiv hls' _).symm.trans hn) E
+      exact .data hD ⟨hI.toAsMany, hl'⟩ rfl hs
+        ((Level.closedValue_subst_equiv hls' _).symm.trans hn) E
         (hE.ofListEquiv hls) ((hE.isPer _).right hvv) S hS hr hb hm hq
-  | .codata hD hqp hl hv hs hn E hE hv₀ S hS hr hb hm, h => by
+  | .codata hD hI hv hs hn E hE hv₀ S hS hr hb hm, h => by
     subst hv
     have hvv := hE.levelEquiv _ _ _ _ hv₀ h
     cases h with
     | inst _ _ _ hls has =>
-      have hl' := hls.length_eq.symm.trans hl
-      have hls' := hls.getFin hl hl'
+      have hl' := hls.length_eq.symm.trans hI.levels
+      have hls' := hls.getFin hI.levels hl'
       rw [CodataType.runBlockRel_eq hvv]
-      exact .codata hD hqp hl' rfl hs ((Level.closedValue_subst_equiv hls' _).symm.trans hn) E
+      exact .codata hD ⟨hI.toAsMany, hl'⟩ rfl hs
+        ((Level.closedValue_subst_equiv hls' _).symm.trans hn) E
         (hE.ofListEquiv hls) ((hE.isPer _).right hvv) S hS hr hb hm
 
 /-- A telescope whose levels change for equal ones has the same types of the entries that run time
@@ -1471,57 +1478,59 @@ theorem RunNestRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Progr
     | direct hr =>
       rw [hr _ _ h]
       exact .direct
-  | .codata hD hqp hl hA hadm hκ hn hrec S hS, h, hτ => by
+  | .codata hD hI hA hadm hκ hn hrec S hS, h, hτ => by
     subst hA
     cases hτ with
     | inst hνs =>
       cases h with
       | inst _ _ _ hls has =>
-        have hl' := hls.length_eq.symm.trans hl
-        have hls' := hls.getFin hl hl'
-        exact .codata hD hqp hl' rfl hadm hκ
+        have hl' := hls.length_eq.symm.trans hI.levels
+        have hls' := hls.getFin hI.levels hl'
+        exact .codata hD ⟨hI.toAsMany, hl'⟩ rfl hadm hκ
           ((Level.closedValue_subst_equiv hls' _) ▸ hn) hrec S
           (RunNestDesRel.levelEquiv hd ih hS (by
               rw [funext fun i => Level.equal_closed_iff.1 (hls' i)]
               exact Destructors.LevelEquiv.refl _)
             has.toSubst
             (Nesting.ofArgs_rel₃ hνs))
-  | .codataProp hD hqp hl hA hadm hκ hn hrec, h, hτ => by
+  | .codataProp hD hI hA hadm hκ hn hrec, h, hτ => by
     subst hA
     cases hτ with
     | inst hνs =>
       cases h with
       | inst _ _ _ hls has =>
-        have hl' := hls.length_eq.symm.trans hl
-        have hls' := hls.getFin hl hl'
-        exact .codataProp hD hqp hl' rfl hadm hκ
+        have hl' := hls.length_eq.symm.trans hI.levels
+        have hls' := hls.getFin hI.levels hl'
+        exact .codataProp hD ⟨hI.toAsMany, hl'⟩ rfl hadm hκ
           ((Level.closedValue_subst_equiv hls' _) ▸ hn) hrec
-  | .data hD hqp hl hA hadm hκ hn E hE hA₀ S hS hr hb hm hq, h, hτ => by
+  | .data hD hI hA hadm hκ hn E hE hA₀ S hS hr hb hm hq, h, hτ => by
     subst hA
     have hAA := hE.levelEquiv _ _ _ _ hA₀ h
     cases hτ with
     | inst hνs =>
       cases h with
       | inst _ _ _ hls has =>
-        have hl' := hls.length_eq.symm.trans hl
-        have hls' := hls.getFin hl hl'
+        have hl' := hls.length_eq.symm.trans hI.levels
+        have hls' := hls.getFin hI.levels hl'
         rw [DataType.runBlockRel_eq hAA]
-        exact .data hD hqp hl' rfl hadm hκ ((Level.closedValue_subst_equiv hls' _) ▸ hn) E
+        exact .data hD ⟨hI.toAsMany, hl'⟩ rfl hadm hκ
+          ((Level.closedValue_subst_equiv hls' _) ▸ hn) E
           (hE.ofListEquiv hls) ((hE.isPer _).right hAA) S
           (fun X hX T hT c hc ls' hl'' as' hA' => RunTelRel.levelEquiv hd ih
             (hS X hX T hT c hc ls' hl'' as' hA') (Telescope.LevelEquiv.refl _)
             (Telescope.nestInAt_rel₃ (Nest.marks_rel₃ _ fun D _ _ hB =>
               X.leaf_levelEquiv D hB) (Nesting.ofArgs_rel₃ hνs) _))
           hr hb hm hq
-  | .dataProp hD hqp hl hA hadm hκ hn, h, hτ => by
+  | .dataProp hD hI hA hadm hκ hn, h, hτ => by
     subst hA
     cases hτ with
     | inst hνs =>
       cases h with
       | inst _ _ _ hls has =>
-        have hl' := hls.length_eq.symm.trans hl
-        have hls' := hls.getFin hl hl'
-        exact .dataProp hD hqp hl' rfl hadm hκ ((Level.closedValue_subst_equiv hls' _) ▸ hn)
+        have hl' := hls.length_eq.symm.trans hI.levels
+        have hls' := hls.getFin hI.levels hl'
+        exact .dataProp hD ⟨hI.toAsMany, hl'⟩ rfl hadm hκ
+          ((Level.closedValue_subst_equiv hls' _) ▸ hn)
 
 theorem RunNestDesRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).LevelInvariant) {D : Name} {Γ : Scope}

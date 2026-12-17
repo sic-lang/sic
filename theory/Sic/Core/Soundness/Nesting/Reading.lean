@@ -881,14 +881,13 @@ structure Reading (sig : Signature) (ι : Interpretation) (α I : Type) where
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
     {ls : List (Level 0)} {ps : List Grade} {as₁ as₂ as₁' as₂' : InstanceArgs 0 [] decl.scope}
     {νs₁ νs₂ : List (Nest α)} (_ : sig.HasCodataType D decl T)
-    (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
-    (hl : ls.length = decl.levels),
-    (T.body hqp.inst).Plain decl.names →
-    decl.constraint hqp.inst →
+    (hI : decl.AsMany qs ls ps),
+    (T.body hI.inst).Plain decl.names →
+    decl.constraint hI.inst →
     rd i .plain .plain (.inst D qs ls ps as₁) (.inst D qs ls ps as₂) →
-    ∃ j, ok j ((decl.sort hqp.inst).atLevels fun x => (ls.getFin hl x).closedValue) ∧
+    ∃ j, ok j ((decl.sort hI.inst).atLevels fun x => (hI.levelSubst x).closedValue) ∧
       (dr j (Nesting.ofArgs νs₁) (Nesting.ofArgs νs₂)
-          ((T.body hqp.inst).atLevels fun x => (ls.getFin hl x).closedValue)
+          ((T.body hI.inst).atLevels fun x => (hI.levelSubst x).closedValue)
           as₁'.toSubst as₂'.toSubst →
         rd i (.inst νs₁) (.inst νs₂) (.inst D qs ls ps as₁') (.inst D qs ls ps as₂'))
   /-- Two closed instances of the types of a block are read at the positions that two marks give
@@ -915,34 +914,33 @@ structure Reading (sig : Signature) (ι : Interpretation) (α I : Type) where
     {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
     {ls : List (Level 0)} {ps : List Grade} {as₁ as₂ as₁' as₂' : InstanceArgs 0 [] decl.scope}
     {νs₁ νs₂ : List (Nest α)} (_ : sig.HasDataType D decl T)
-    (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
-    (hl : ls.length = decl.levels),
-    decl.constraint hqp.inst →
-    ValidCtx₀ sig ι ((decl.params hqp.inst).atLevels fun x => (ls.getFin hl x).closedValue) →
-    EqSubst sig ι ((decl.params hqp.inst).atLevels fun x => (ls.getFin hl x).closedValue)
+    (hI : decl.AsMany qs ls ps),
+    decl.constraint hI.inst →
+    ValidCtx₀ sig ι ((decl.params hI.inst).atLevels fun x => (hI.levelSubst x).closedValue) →
+    EqSubst sig ι ((decl.params hI.inst).atLevels fun x => (hI.levelSubst x).closedValue)
       ((as₁.uniform decl.varying).withVarying (as₁'.varying decl.varying)).toSubst
       ((as₂.uniform decl.varying).withVarying (as₂'.varying decl.varying)).toSubst →
     rd i .plain .plain (.inst D qs ls ps as₁) (.inst D qs ls ps as₂) →
-    ∃ j, ok j ((decl.sort hqp.inst).atLevels fun x => (ls.getFin hl x).closedValue) ∧
+    ∃ j, ok j ((decl.sort hI.inst).atLevels fun x => (hI.levelSubst x).closedValue) ∧
       ((∀ m₁ m₂ : Name → α,
           (∀ D' ∈ decl.names, ∀ bs₁ bs₂ : Args 0 [] decl.varyingParams,
-            EqSubst sig ι ((decl.params hqp.inst).atLevels fun x => (ls.getFin hl x).closedValue)
+            EqSubst sig ι ((decl.params hI.inst).atLevels fun x => (hI.levelSubst x).closedValue)
               ((as₁.uniform decl.varying).withVarying bs₁).toSubst
               ((as₂.uniform decl.varying).withVarying bs₂).toSubst →
             blk j (m₁ D') (m₂ D')
-              (((decl.blockInstance hqp.inst D' (.identity decl.scope)).atLevels
-                fun x => (ls.getFin hl x).closedValue).subst
+              (((decl.blockInstance hI.inst D' (.identity decl.scope)).atLevels
+                fun x => (hI.levelSubst x).closedValue).subst
                 ((as₁'.uniform decl.varying).withVarying bs₁).toSubst)
-              (((decl.blockInstance hqp.inst D' (.identity decl.scope)).atLevels
-                fun x => (ls.getFin hl x).closedValue).subst
+              (((decl.blockInstance hI.inst D' (.identity decl.scope)).atLevels
+                fun x => (hI.levelSubst x).closedValue).subst
                 ((as₂'.uniform decl.varying).withVarying bs₂).toSubst)) →
           ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors, ∀ bs₁ bs₂ : Args 0 [] decl.varyingParams,
-            EqSubst sig ι ((decl.params hqp.inst).atLevels fun x => (ls.getFin hl x).closedValue)
+            EqSubst sig ι ((decl.params hI.inst).atLevels fun x => (hI.levelSubst x).closedValue)
               ((as₁.uniform decl.varying).withVarying bs₁).toSubst
               ((as₂.uniform decl.varying).withVarying bs₂).toSubst →
             tr j (Nest.marks decl.names m₁) (Nest.marks decl.names m₂) (Nesting.ofArgs νs₁)
               (Nesting.ofArgs νs₂)
-              ((c.fields hqp.inst).atLevels fun x => (ls.getFin hl x).closedValue)
+              ((c.fields hI.inst).atLevels fun x => (hI.levelSubst x).closedValue)
               ((as₁'.uniform decl.varying).withVarying bs₁).toSubst
               ((as₂'.uniform decl.varying).withVarying bs₂).toSubst) →
         rd i (.inst νs₁) (.inst νs₂) (.inst D qs ls ps as₁') (.inst D qs ls ps as₂'))
@@ -1295,7 +1293,7 @@ theorem Term.nest_of_fresh {α : Type} {sigT : Signature} (mark : Name → Optio
   | _, _, _, _, .var _ _, _ => rfl
   | _, ctx, _, _, .inst D qs ls ps as, hA => by
     have h : mark D = none ∧ ∃ params, HasInstanceArgs sigT ctx as params := by
-      obtain ⟨decl, hΔ, ⟨hqp, hl⟩, hD, -, has⟩ := hA.inst_inv
+      obtain ⟨decl, hΔ, _, hD, -, has⟩ := hA.inst_inv
       subst hΔ
       have hm : D ∈ decl.names := by
         rcases hD.2 with ⟨T, hT, rfl, -⟩ | ⟨T, hT, rfl, -⟩
@@ -1844,7 +1842,7 @@ theorem Reading.readsInstances (R : Reading sig ι α I) (hS : TypingSound sig �
     (sigT : Signature) → sig.ValidEntries ι sigT → ReadsInstances sig ι R.rd sigT
   | sigT, hent => fun hA decl fresh ρ _ β _ _ _ _ _ _ hposA hE hiso ih hpl s hr => by
     rename_i k Γ Δ ctx D qs ls ps as _ Γ' ν₁ ν₂ σ₁ σ₂ σ₁' σ₂'
-    obtain ⟨declF, hΔ, ⟨hqp, hl⟩, hD, hadm, has⟩ := hA.inst_inv
+    obtain ⟨declF, hΔ, hI, hD, hadm, has⟩ := hA.inst_inv
     subst hΔ
     have hsigT : WfSig sigT := presuppositions.wfCtx (contextPresuppositions.hasType hA)
     have hdT := hsigT.distinct
@@ -1888,7 +1886,7 @@ theorem Reading.readsInstances (R : Reading sig ι α I) (hS : TypingSound sig �
     have freshF : ∀ e ∈ sigF, ∀ D' ∈ declF.names, D' ∉ e.names := hdecl.fresh
     have hread : ReadsNested sig ι R.rd sigF :=
       ReadsInstances.readsNested hS hentF (Reading.readsInstances R hS sigF hentF)
-    have hl' : (ls.map (Level.atLevels ρ)).length = declF.levels := Level.length_atLevels ρ hl
+    have hI' := hI.atLevels ρ
     have hinst : ∀ σ : Subst 0 [] Γ',
         (((Term.inst D qs ls ps as).rename β).atLevels ρ).subst σ =
           .inst D qs (ls.map (Level.atLevels ρ)) ps
@@ -1898,17 +1896,17 @@ theorem Reading.readsInstances (R : Reading sig ι α I) (hS : TypingSound sig �
     rw [hinst, hinst] at hr
     rw [hinst, hinst, hnest₁, hnest₂]
     let ρF : Fin declF.levels → Nat := fun i =>
-      ((ls.map (Level.atLevels ρ)).getFin hl' i).closedValue
+      (hI'.levelSubst i).closedValue
     have hget : ∀ i,
-        (ls.map (Level.atLevels ρ)).getFin hl' i =
-          (ls.getFin hl i).atLevels ρ :=
-      fun i => congrFun (Level.getFin_map_subst _ ls hl) i
+        hI'.levelSubst i =
+          (hI.levelSubst i).atLevels ρ :=
+      fun i => congrFun (Level.getFin_map_subst _ ls hI.levels) i
     have hctxEq : Context.LevelEquiv
-        (((declF.params hqp.inst).substLevels (ls.getFin hl)).atLevels ρ)
-        ((declF.params hqp.inst).atLevels ρF) := by
+        ((hI.params).atLevels ρ)
+        ((declF.params hI.inst).atLevels ρF) := by
       rw [Context.atLevels, Context.substLevels_substLevels]
       refine Context.substLevels_levelEquiv (fun i => ?_) _
-      show (ls.getFin hl i).atLevels ρ ≈ _
+      show (hI.levelSubst i).atLevels ρ ≈ _
       rw [← hget i]
       exact Level.equivalence.symm (Level.ofNat_closedValue _)
     have hNS₀ := (ih has).levelEquiv hctxEq
@@ -1916,7 +1914,7 @@ theorem Reading.readsInstances (R : Reading sig ι α I) (hS : TypingSound sig �
         (as.atLevels ρ).subst (fun x => σ (β x)) := fun σ => by
       rw [InstanceArgs.atLevels, InstanceArgs.substLevels_rename]
       exact InstanceArgs.subst_rename_of (fun _ => rfl) _
-    have args_eqSubst : EqSubst sig ι ((declF.params hqp.inst).atLevels ρF)
+    have args_eqSubst : EqSubst sig ι ((declF.params hI.inst).atLevels ρF)
         (fun x => (((as.rename β).atLevels ρ).subst σ₁).toSubst x)
         (fun x => (((as.rename β).atLevels ρ).subst σ₂).toSubst x) := by
       rw [eas, eas]
@@ -1985,7 +1983,7 @@ theorem Reading.readsInstances (R : Reading sig ι α I) (hS : TypingSound sig �
             cases hp : (Nesting.ofArgs ((as.rename β).nest (fun _ => none) @ν₁) y).isPlain with
             | true => rfl
             | false => exact absurd (hU y hp) (Nat.not_lt.2 hy)
-        have hargs : EqSubst sig ι ((declF.params hqp.inst).atLevels ρF)
+        have hargs : EqSubst sig ι ((declF.params hI.inst).atLevels ρF)
             (((((as.rename β).atLevels ρ).subst σ₁).uniform declF.varying).withVarying
               ((((as.rename β).atLevels ρ).subst σ₁').varying declF.varying)).toSubst
             (((((as.rename β).atLevels ρ).subst σ₂).uniform declF.varying).withVarying
@@ -1997,8 +1995,8 @@ theorem Reading.readsInstances (R : Reading sig ι α I) (hS : TypingSound sig �
           (νs₁ := (as.rename β).nest (fun _ => none) @ν₁)
           (νs₂ := (as.rename β).nest (fun _ => none) @ν₂)
           (as₁' := ((as.rename β).atLevels ρ).subst σ₁')
-          (as₂' := ((as.rename β).atLevels ρ).subst σ₂') hTm hqp hl' hadm
-          (ValidTypeDeclaration.params (hent.hasDataType hT).2 hqp.inst hadm ρF) hargs hr
+          (as₂' := ((as.rename β).atLevels ρ).subst σ₂') hTm hI' hadm
+          (ValidTypeDeclaration.params (hent.hasDataType hT).2 hI.inst hadm ρF) hargs hr
         refine hfin fun m₁ m₂ hblock T' hT' c hc bs₁ bs₂ hVR => ?_
         have hid : ∀ a : InstanceArgs 0 [] declF.scope,
             ((InstanceArgs.identity declF.scope).atLevels ρF).subst (fun x => a.toSubst x) = a :=
@@ -2035,13 +2033,13 @@ theorem Reading.readsInstances (R : Reading sig ι α I) (hS : TypingSound sig �
                 (fun z hz => absurd (Var.level_lt z) (Nat.not_lt.2 hz)) y hl⟩)
           (fun {_} {_} X {_} {_} hX hp =>
             hX.subst_eq fun y hy => hunif _ _ y (Nat.lt_trans hy (hU X hp)))
-        have h := WfFields.reads R hS j (hΘF hqp.inst hadm T' hT' c hc) hentF hread freshF huF'
+        have h := WfFields.reads R hS j (hΘF hI.inst hadm T' hT' c hc) hentF hread freshF huF'
           ρF m₁ m₂ hVR
           (fun D' hD' c₁ c₂ hc' => by
             simp only [InstanceArgs.uniform_withVarying] at hc' ⊢
             exact hblock D' hD' c₁ c₂ hc')
           (β := fun x => x)
-          (fun ν hν => (data_maps y₀ hy₀ T' hT').2 hqp.inst c hc ν hν) hok
+          (fun ν hν => (data_maps y₀ hy₀ T' hT').2 hI.inst c hc ν hν) hok
           (fun e y h => by
             cases hy : (Nesting.ofArgs ((as.rename β).nest (fun _ => none) @ν₁) y).isPlain with
             | true => rfl
@@ -2075,7 +2073,7 @@ theorem Reading.readsInstances (R : Reading sig ι α I) (hS : TypingSound sig �
         (νs₁ := (as.rename β).nest (fun _ => none) @ν₁)
         (νs₂ := (as.rename β).nest (fun _ => none) @ν₂)
         (as₁' := ((as.rename β).atLevels ρ).subst σ₁')
-        (as₂' := ((as.rename β).atLevels ρ).subst σ₂') hTm hqp hl' (hTrec _) hadm hr
+        (as₂' := ((as.rename β).atLevels ρ).subst σ₂') hTm hI' (hTrec _) hadm hr
       refine hfin ?_
       have destructors_read := WfDestructors.reads R hS hentF hread freshF ρF j (β := fun x => x)
         (hds _ hadm T hT.2.1) (hTrec _) hok

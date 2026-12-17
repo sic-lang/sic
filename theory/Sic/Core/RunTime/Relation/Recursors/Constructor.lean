@@ -177,7 +177,7 @@ that vary of the instance of the constructor, at its fields and at its recursive
 arguments of the recursor, runs as the recursor on the value of its term does. -/
 theorem RunsAs.recursor_of_redStar (hd : sig.Distinct) (hv : ValidTypeDeclaration sig ι decl)
     (hadm : decl.constraint hqp.inst)
-    (hprem : ValidRecursorPremises sig ι ctx decl qs ls ps hqp hl as Cs us κ)
+    (hprem : ValidRecursorPremises sig ι ctx decl qs ls ps ⟨hqp, hl⟩ as Cs us κ)
     (hrec : ∀ j T' C', decl.dataTypes[j]? = some T' →
       Cs.get j = some ⟨decl.varyingParams.length, C'⟩ → ∀ σ, EqSubst sig ι ctx σ σ →
       ∀ bs₁ bs₂ : Args 0 [] decl.varyingParams,
@@ -225,7 +225,7 @@ are related to their addresses and the recursive results evaluate to addresses r
 theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (h : sig.HasDataType D decl T)
     (hv : ValidTypeDeclaration sig ι decl) (hadm : decl.constraint hqp.inst)
-    (hprem : ValidRecursorPremises sig ι ctx decl qs ls ps hqp hl as Cs us κ)
+    (hprem : ValidRecursorPremises sig ι ctx decl qs ls ps ⟨hqp, hl⟩ as Cs us κ)
     {Rs : (con : Constructor decl.sorts decl.grades decl.levels decl.scope) →
       Telescope 0 ((Γ.extend decl.varyingParams.length).extend (con.params hqp.inst).length)
         (con.nestResultParams hqp.inst decl.names)} {πs : Nat → List Grade}
@@ -327,7 +327,8 @@ theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
   obtain ⟨ts, rfl, hts, hca, hθ, hEqR⟩ := EqSubst.recursorResults hd hord hdecl hv hadm hs hσ
     (fun j T' C' hj hC => hrec j T' C' hj hC σ hσ) hT' hcon hu hA hwv hRt (hctx i j T' con hi)
   obtain ⟨hfa, hQ⟩ := hfr ts rfl hts
-  obtain ⟨u, hu'⟩ := hprem.branches i j T' con hi
+  obtain ⟨u, hu'⟩ : ∃ u, us.get i = some ⟨decl.varyingParams.length, (con.params hqp.inst).length,
+      (con.nestResultParams hqp.inst decl.names).length, u⟩ := hprem.branches i j T' con hi
   have hρ := TypeDeclaration.motivesLifting_substitutes_append σ decl ⟨hqp, hl⟩ as
     κ.level χ' Cs hu
   have hba := InstanceArgs.boundVarying_subst_append_of σ as hu
@@ -639,7 +640,7 @@ theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
   rw [hba] at hrun
   have hrun₁ := (RunsAs.redStar_iff hd
     (.step (Red.iota_subst (D' := T'.name) (qs'' := qs') (ls'' := ls') (ps'' := ps') (as := as')
-      ⟨hdecl, hT', rfl⟩ hi σ hqp hl a ts hu' hrsa hq) (.refl _))).2 hrun
+      ⟨hdecl, hT', rfl⟩ hi σ ⟨hqp, hl⟩ a ts hu' hrsa hq) (.refl _))).2 hrun
   have hrw := hrec j T' C' hj hC' σ hσ _ _ hb _ _ (by rw [hsplit]; exact hwv)
   rw [hsplit] at hrw
   exact hrun₁.conv hd (hrw.conv hmot.1.symm).2 hmot.1.2

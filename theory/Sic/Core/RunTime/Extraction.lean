@@ -66,8 +66,8 @@ theorem extraction_ctor {ι : Interpretation} {P : Program} {sig : Signature} {k
   | univ n hR =>
     rw [levelRel_run_iff] at hR
     cases hR with
-    | codata h' _ _ hv => exact (hd.inst_data_codata hD h' hv).elim
-    | data h' _ _ hv _ _ S _ =>
+    | codata h' _ hv => exact (hd.inst_data_codata hD h' hv).elim
+    | data h' _ hv _ _ S _ =>
       obtain ⟨-, rfl, -, -, -, -⟩ := Term.inst.inj hv
       refine Family.lfp_least (X := fun D' _ x => ∃ c ts i πs ϱs bs, x.2.1.IsCtor D' c ts ∧
           sig.constructorCase D' c = some i ∧ x.1[x.2.2]? = some (.ctor i πs ϱs bs))

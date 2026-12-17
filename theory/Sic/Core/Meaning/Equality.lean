@@ -288,12 +288,11 @@ inductive Term.IsTypeOfSort (sig : Signature) (v : Term 0 []) : Quality → Nat 
   /-- An instance `D.{s̄; l̄; p̄} ā` of a declared type of the signature, of its sort `κ[T]`. -/
   | inst {decl : TypeDeclaration} {D : Name} {qs : List Quality} {ls : List (Level 0)}
       {ps : List Grade} {as : InstanceArgs 0 [] decl.scope} (h : .typeDeclaration decl ∈ sig)
-      (hD : D ∈ decl.names) (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
-      (hl : ls.length = decl.levels)
+      (hD : D ∈ decl.names) (hI : decl.AsMany qs ls ps)
       (hv : v = .inst D qs ls ps as) :
       Term.IsTypeOfSort sig v
-        (decl.sortAt hqp.inst (ls.getFin hl)).quality
-        (decl.sortAt hqp.inst (ls.getFin hl)).level.closedValue
+        hI.sort.quality
+        hI.sort.level.closedValue
   /-- An equality `t ∼.{s; l}_A u`, a proposition of `Ω_⟦l⟧`. -/
   | equality (s : Quality) {l : Level 0} {A t u : Term 0 []} (hv : v = .equality s l A t u) :
       Term.IsTypeOfSort sig v .prop l.closedValue
@@ -366,11 +365,10 @@ inductive UnivRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
   | data {decl : TypeDeclaration} {D : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope} {v : Term 0 []}
-      (h : sig.HasDataType D decl T) (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
-      (hl : ls.length = decl.levels)
+      (h : sig.HasDataType D decl T) (hI : decl.AsMany qs ls ps)
       (hv : v = .inst D qs ls ps as)
-      (hs : (decl.sortAt hqp.inst (ls.getFin hl)).quality = .type)
-      (hn : (decl.sortAt hqp.inst (ls.getFin hl)).level.closedValue = n)
+      (hs : hI.sort.quality = .type)
+      (hn : hI.sort.level.closedValue = n)
       (E : IndexRel (Term 0 [])) (hE : decl.IndexData qs ls ps E) (hv₀ : E D v v)
       (S : BlockFamily → Constructor decl.sorts decl.grades decl.levels decl.scope → Term 0 [] →
         FieldsRel)
@@ -379,8 +377,8 @@ inductive UnivRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
           (as' : InstanceArgs 0 [] decl.scope),
         E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
         TelRel sig ι n below .type
-          (fun i => ((c.fields hqp.inst).nestAt decl.names i).map (X.leaf sig ι))
-          (c.fieldsAt hqp.inst (ls'.getFin hl') as') (S X c (.inst T'.name qs ls' ps as')))
+          (fun i => ((c.fields hI.inst).nestAt decl.names i).map (X.leaf sig ι))
+          (c.fieldsAt hI.inst (ls'.getFin hl') as') (S X c (.inst T'.name qs ls' ps as')))
       (hr : ∀ X : BlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
         ∀ A, E T'.name A A → ∀ ts us, S X c A ts us ↔ S (X.restrict E) c A ts us)
       (hb : ∀ X : BlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
@@ -398,11 +396,10 @@ inductive UnivRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
   | codata {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope} {v : Term 0 []}
-      (h : sig.HasCodataType D decl T) (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
-      (hl : ls.length = decl.levels)
+      (h : sig.HasCodataType D decl T) (hI : decl.AsMany qs ls ps)
       (hv : v = .inst D qs ls ps as)
-      (hs : (decl.sortAt hqp.inst (ls.getFin hl)).quality = .type)
-      (hn : (decl.sortAt hqp.inst (ls.getFin hl)).level.closedValue = n)
+      (hs : hI.sort.quality = .type)
+      (hn : hI.sort.level.closedValue = n)
       (E : IndexRel (Term 0 [])) (hE : decl.IndexData qs ls ps E) (hv₀ : E D v v)
       (S : BlockFamily → CodataType decl.sorts decl.grades decl.levels decl.scope → Term 0 [] →
         ObsRel)
@@ -411,8 +408,8 @@ inductive UnivRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
           (as' : InstanceArgs 0 [] decl.scope),
         E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
         DesRel sig ι n below .type
-          (fun i => ((T'.body hqp.inst).nestAt decl.names i).map (X.leaf sig ι))
-          ((T'.body hqp.inst).substLevels (ls'.getFin hl')) as'.toSubst
+          (fun i => ((T'.body hI.inst).nestAt decl.names i).map (X.leaf sig ι))
+          ((T'.body hI.inst).substLevels (ls'.getFin hl')) as'.toSubst
           (S X T' (.inst T'.name qs ls' ps as')))
       (hr : ∀ X : BlockFamily, X.Respects E → ∀ T' ∈ decl.codataTypes, ∀ A, E T'.name A A →
         ∀ o₁ o₂, S X T' A o₁ o₂ ↔ S (X.restrict E) T' A o₁ o₂)
@@ -439,11 +436,10 @@ inductive PropRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
   | data {decl : TypeDeclaration} {D : Name}
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope} {v : Term 0 []}
-      (h : sig.HasDataType D decl T) (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
-      (hl : ls.length = decl.levels)
+      (h : sig.HasDataType D decl T) (hI : decl.AsMany qs ls ps)
       (hv : v = .inst D qs ls ps as)
-      (hs : (decl.sortAt hqp.inst (ls.getFin hl)).quality = .prop)
-      (hn : (decl.sortAt hqp.inst (ls.getFin hl)).level.closedValue = n)
+      (hs : hI.sort.quality = .prop)
+      (hn : hI.sort.level.closedValue = n)
       (E : IndexRel (Term 0 [])) (hE : decl.IndexData qs ls ps E) (hv₀ : E D v v)
       (S : BlockTruths → Constructor decl.sorts decl.grades decl.levels decl.scope → Term 0 [] →
         FieldsRel)
@@ -452,8 +448,8 @@ inductive PropRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
           (as' : InstanceArgs 0 [] decl.scope),
         E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
         TelRel sig ι n below .prop
-          (fun i => ((c.fields hqp.inst).nestAt decl.names i).map (B.leaf))
-          (c.fieldsAt hqp.inst (ls'.getFin hl') as') (S B c (.inst T'.name qs ls' ps as')))
+          (fun i => ((c.fields hI.inst).nestAt decl.names i).map (B.leaf))
+          (c.fieldsAt hI.inst (ls'.getFin hl') as') (S B c (.inst T'.name qs ls' ps as')))
       (hr : ∀ B : BlockTruths, B.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
         ∀ A, E T'.name A A → ∀ ts us, S B c A ts us ↔ S (B.restrict E) c A ts us)
       (hb : ∀ B : BlockTruths, B.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
@@ -472,11 +468,10 @@ inductive PropRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
   | codata {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope} {v : Term 0 []}
-      (h : sig.HasCodataType D decl T) (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
-      (hl : ls.length = decl.levels)
+      (h : sig.HasCodataType D decl T) (hI : decl.AsMany qs ls ps)
       (hv : v = .inst D qs ls ps as)
-      (hs : (decl.sortAt hqp.inst (ls.getFin hl)).quality = .prop)
-      (hn : (decl.sortAt hqp.inst (ls.getFin hl)).level.closedValue = n)
+      (hs : hI.sort.quality = .prop)
+      (hn : hI.sort.level.closedValue = n)
       (E : IndexRel (Term 0 [])) (hE : decl.IndexData qs ls ps E) (hv₀ : E D v v)
       (S : BlockTruths → CodataType decl.sorts decl.grades decl.levels decl.scope → Term 0 [] →
         ObsRel)
@@ -485,8 +480,8 @@ inductive PropRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
           (as' : InstanceArgs 0 [] decl.scope),
         E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
         DesRel sig ι n below .prop
-          (fun i => ((T'.body hqp.inst).nestAt decl.names i).map (B.leaf))
-          ((T'.body hqp.inst).substLevels (ls'.getFin hl')) as'.toSubst
+          (fun i => ((T'.body hI.inst).nestAt decl.names i).map (B.leaf))
+          ((T'.body hI.inst).substLevels (ls'.getFin hl')) as'.toSubst
           (S B T' (.inst T'.name qs ls' ps as')))
       (hr : ∀ B : BlockTruths, B.Respects E → ∀ T' ∈ decl.codataTypes, ∀ A, E T'.name A A →
         ∀ o₁ o₂, S B T' A o₁ o₂ ↔ S (B.restrict E) T' A o₁ o₂)
@@ -685,15 +680,14 @@ inductive NestRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}
       {A : Term 0 []} {νs : List (Nest NestLeaf)}
-      (h : sig.HasCodataType D decl T) (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
-      (hl : ls.length = decl.levels)
-      (hA : A = .inst D qs ls ps as) (hadm : decl.constraint hqp.inst) (hs : s = .type)
-      (hκ : (decl.sortAt hqp.inst (ls.getFin hl)).quality = .type)
-      (hn : (decl.sortAt hqp.inst (ls.getFin hl)).level.closedValue ≤ n)
-      (hrec : (T.body hqp.inst).Plain decl.names)
+      (h : sig.HasCodataType D decl T) (hI : decl.AsMany qs ls ps)
+      (hA : A = .inst D qs ls ps as) (hadm : decl.constraint hI.inst) (hs : s = .type)
+      (hκ : hI.sort.quality = .type)
+      (hn : hI.sort.level.closedValue ≤ n)
+      (hrec : (T.body hI.inst).Plain decl.names)
       (S : ObsRel)
       (hS : NestDesRel sig ι n below .type (Nesting.ofArgs νs)
-        ((T.body hqp.inst).atLevels fun x => (ls.getFin hl x).closedValue) as.toSubst S) :
+        ((T.body hI.inst).atLevels fun x => (hI.levelSubst x).closedValue) as.toSubst S) :
       NestRel sig ι n below s (.inst νs) A ((corecRel D S).computed sig ι)
   /-- `(ty_λDΩ)`: an instance of a codata type of the signature that the constraint of its block
   admits, in a universe of propositions that `Ω_n` bounds, none of whose destructors is recursive or
@@ -704,15 +698,14 @@ inductive NestRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}
       {A : Term 0 []} {νs : List (Nest NestLeaf)}
-      (h : sig.HasCodataType D decl T) (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
-      (hl : ls.length = decl.levels)
-      (hA : A = .inst D qs ls ps as) (hadm : decl.constraint hqp.inst)
-      (hκ : (decl.sortAt hqp.inst (ls.getFin hl)).quality = .prop)
-      (hn : (decl.sortAt hqp.inst (ls.getFin hl)).level.closedValue ≤ n)
-      (hrec : (T.body hqp.inst).Plain decl.names)
+      (h : sig.HasCodataType D decl T) (hI : decl.AsMany qs ls ps)
+      (hA : A = .inst D qs ls ps as) (hadm : decl.constraint hI.inst)
+      (hκ : hI.sort.quality = .prop)
+      (hn : hI.sort.level.closedValue ≤ n)
+      (hrec : (T.body hI.inst).Plain decl.names)
       (S : ObsRel)
       (hS : NestDesRel sig ι n below .prop (Nesting.ofArgs νs)
-        ((T.body hqp.inst).atLevels fun x => (ls.getFin hl x).closedValue) as.toSubst S) :
+        ((T.body hI.inst).atLevels fun x => (hI.levelSubst x).closedValue) as.toSubst S) :
       NestRel sig ι n below s (.inst νs) A fun _ _ => S.truth
   /-- An instance of a data type of the signature that the constraint of its block admits, in a
   universe of types that `U_n` bounds, whose canonical terms are equal by `(eq_μ)`, as `(ty_D)`
@@ -722,11 +715,10 @@ inductive NestRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}
       {A : Term 0 []} {νs : List (Nest NestLeaf)}
-      (h : sig.HasDataType D decl T) (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
-      (hl : ls.length = decl.levels)
-      (hA : A = .inst D qs ls ps as) (hadm : decl.constraint hqp.inst) (hs : s = .type)
-      (hκ : (decl.sortAt hqp.inst (ls.getFin hl)).quality = .type)
-      (hn : (decl.sortAt hqp.inst (ls.getFin hl)).level.closedValue ≤ n)
+      (h : sig.HasDataType D decl T) (hI : decl.AsMany qs ls ps)
+      (hA : A = .inst D qs ls ps as) (hadm : decl.constraint hI.inst) (hs : s = .type)
+      (hκ : hI.sort.quality = .type)
+      (hn : hI.sort.level.closedValue ≤ n)
       (E : IndexRel (Term 0 [])) (hE : decl.IndexData qs ls ps E) (hA₀ : E D A A)
       (S : BlockFamily → Constructor decl.sorts decl.grades decl.levels decl.scope → Term 0 [] →
         FieldsRel)
@@ -735,9 +727,9 @@ inductive NestRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
           (as' : InstanceArgs 0 [] decl.scope),
         E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
         TelRel sig ι n below .type
-          ((c.fields hqp.inst).nestInAt (Nest.marks decl.names (X.leaf sig ι))
+          ((c.fields hI.inst).nestInAt (Nest.marks decl.names (X.leaf sig ι))
             (Nesting.ofArgs νs))
-          (c.fieldsAt hqp.inst (ls'.getFin hl') as') (S X c (.inst T'.name qs ls' ps as')))
+          (c.fieldsAt hI.inst (ls'.getFin hl') as') (S X c (.inst T'.name qs ls' ps as')))
       (hr : ∀ X : BlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
         ∀ A', E T'.name A' A' → ∀ ts us, S X c A' ts us ↔ S (X.restrict E) c A' ts us)
       (hb : ∀ X : BlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
@@ -753,11 +745,10 @@ inductive NestRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
       {T : DataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}
       {A : Term 0 []} {νs : List (Nest NestLeaf)}
-      (h : sig.HasDataType D decl T) (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
-      (hl : ls.length = decl.levels)
-      (hA : A = .inst D qs ls ps as) (hadm : decl.constraint hqp.inst)
-      (hκ : (decl.sortAt hqp.inst (ls.getFin hl)).quality = .prop)
-      (hn : (decl.sortAt hqp.inst (ls.getFin hl)).level.closedValue ≤ n)
+      (h : sig.HasDataType D decl T) (hI : decl.AsMany qs ls ps)
+      (hA : A = .inst D qs ls ps as) (hadm : decl.constraint hI.inst)
+      (hκ : hI.sort.quality = .prop)
+      (hn : hI.sort.level.closedValue ≤ n)
       (E : IndexRel (Term 0 [])) (hE : decl.IndexData qs ls ps E) (hA₀ : E D A A)
       (S : BlockTruths → Constructor decl.sorts decl.grades decl.levels decl.scope → Term 0 [] →
         FieldsRel)
@@ -766,8 +757,8 @@ inductive NestRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
           (as' : InstanceArgs 0 [] decl.scope),
         E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
         TelRel sig ι n below .prop
-          ((c.fields hqp.inst).nestInAt (Nest.marks decl.names B.leaf) (Nesting.ofArgs νs))
-          (c.fieldsAt hqp.inst (ls'.getFin hl') as') (S B c (.inst T'.name qs ls' ps as')))
+          ((c.fields hI.inst).nestInAt (Nest.marks decl.names B.leaf) (Nesting.ofArgs νs))
+          (c.fieldsAt hI.inst (ls'.getFin hl') as') (S B c (.inst T'.name qs ls' ps as')))
       (hr : ∀ B : BlockTruths, B.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
         ∀ A', E T'.name A' A' → ∀ ts us, S B c A' ts us ↔ S (B.restrict E) c A' ts us)
       (hb : ∀ B : BlockTruths, B.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,

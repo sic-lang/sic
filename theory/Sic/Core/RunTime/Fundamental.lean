@@ -442,7 +442,7 @@ theorem fundamentalIn : FundamentalIn := by
         has' hh (Motives.get_substLevels_of _ hC) hprem
         ⟨usage_factors_of_typing, branch_contexts_valid, hsorts,
           fun j T' C' hj hC' σ hσ bs₁ bs₂ hA t₁ t₂ ht₀ =>
-            ValidEqTerm₀.recursor_varying hι hw.liftsInOrder h hqp hl' hl'
+            ValidEqTerm₀.recursor_varying hι hw.liftsInOrder h ⟨hqp, hl'⟩ ⟨hqp, hl'⟩
               (Level.ListEquiv.refl _) hadm ht'.1.1 has' hprem hprem.motives hprem.branches hRs'
               hRs' hut' hκ hσ hj hC' hA ht₀,
           fun i j T' con l p hi hl => by
@@ -524,7 +524,7 @@ theorem fundamentalIn : FundamentalIn := by
         (fun j T' hj =>
           have ⟨ps'', S', hS'⟩ := hSs j T' hj
           ⟨ps'', _, States.get_substLevels_of _ hS'⟩)
-        (CorecBranchesValid.atLevels hqp hl hgs
+        (CorecBranchesValid.atLevels ⟨hqp, hl⟩ hgs
           (fun i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hSj hpos hg =>
             soundnessIn.hasType hw.distinct hw.liftsInOrder hι
               (hgt i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hSj hpos hg)) ρ)

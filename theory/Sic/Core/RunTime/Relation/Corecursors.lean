@@ -120,7 +120,7 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     (hSs : ∀ j T', decl.codataTypes[j]? = some T' →
       ∃ (ps'' : List Parameter) (S' : Telescope 0 (Γ.extend decl.varyingParams.length) ps''),
         Ss.get j = some ⟨decl.varyingParams.length, ps'', S'⟩)
-    (hgv : CorecBranchesValid sig ι ctx decl qs ls ps hqp hl as r Ss gs)
+    (hgv : CorecBranchesValid sig ι ctx decl qs ls ps ⟨hqp, hl⟩ as r Ss gs)
     (hgr : RunValidCorecBranches sig ι P hΓ ctx decl qs ls ps hqp hl as r Ss gs δs)
     (hδ : ∀ i j T' d (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
       (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
@@ -169,15 +169,15 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
   let I : Instance decl.sorts decl.grades := hqp.inst
   have hw : ∀ D' (a₁ : InstanceArgs 0 [] decl.scope), Computesι sig ι (.inst D' qs ls ps a₁)
       (.inst D' qs ls ps a₁) := fun _ _ => (Whnf.inst ..).computes
-  have hEd := decl.instanceRel_indexData (sig := sig) (ι := ι) hqp hl (hv.params I hadm _)
+  have hEd := decl.instanceRel_indexData (sig := sig) (ι := ι) ⟨hqp, hl⟩ (hv.params I hadm _)
   have hA : ∀ D' {a₁ : InstanceArgs 0 [] decl.scope},
       EqSubst sig ι ((decl.params I).substLevels L) a₁.toSubst a₁.toSubst →
       decl.instanceRel sig ι I ρ D' (.inst D' qs ls ps a₁) (.inst D' qs ls ps a₁) :=
-    fun D' _ has₁ => (hEd.isPer D').left (decl.instanceRel_inst hqp hl D' has₁)
+    fun D' _ has₁ => (hEd.isPer D').left (decl.instanceRel_inst ⟨hqp, hl⟩ D' has₁)
   cases hs : (decl.sort I).quality with
   | prop =>
     exact ⟨_, hw _ _, .inl ⟨_, _, levelRel_prop_iff.2
-      (hv.codataPropRel_at hd hdecl hqp hl hadm hs hT' hl (Level.ListEquiv.refl _)
+      (hv.codataPropRel_at hd hdecl ⟨hqp, hl⟩ hadm hs hT' hl (Level.ListEquiv.refl _)
         (hA T'.name hasσ))⟩⟩
   | type => ?_
   have hCE : Context.LevelEquiv ((decl.params I).substLevels L) ((decl.params I).atLevels ρ) :=
@@ -189,15 +189,15 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       EqSubst sig ι ((decl.params I).substLevels L) a₂.toSubst a₂.toSubst :=
     fun h h₁ => EqSubst.levelEquiv hCE.symm (EqSubst.levelEquiv_subst
       (hv.params I hadm ρ) h₁.toSubst h₁.toSubst (EqSubst.levelEquiv hCE h))
-  obtain ⟨hS, -, hb, hm⟩ := hv.codataRunPremises hd hdecl hqp hl hadm hs P
+  obtain ⟨hS, -, hb, hm⟩ := hv.codataRunPremises hd hdecl ⟨hqp, hl⟩ hadm hs P
   have hU : ∀ T₁ ∈ decl.codataTypes, ∀ {a₁ : InstanceArgs 0 [] decl.scope},
       EqSubst sig ι ((decl.params I).substLevels L) a₁.toSubst a₁.toSubst →
       RunUnivRel sig ι P (decl.sortAt I L).level.closedValue (fun m _ => levelRel sig ι m)
         (.inst T₁.name qs ls ps a₁)
         (CodataType.runBlockRel decl.codataTypes (decl.instanceRel sig ι I ρ)
-          (fun X => decl.runDesRelAt sig ι hqp hl P (X.leaf sig ι)) T₁.name
+          (fun X => decl.runDesRelAt sig ι ⟨hqp, hl⟩ P (X.leaf sig ι)) T₁.name
           (.inst T₁.name qs ls ps a₁)) := fun T₁ hT₁ _ has₁ =>
-    hv.codataRunUnivRel_at hd hdecl hqp hl hadm hs P hT₁ hl (Level.ListEquiv.refl _)
+    hv.codataRunUnivRel_at hd hdecl ⟨hqp, hl⟩ hadm hs P hT₁ hl (Level.ListEquiv.refl _)
       (hA T₁.name has₁)
   obtain ⟨grs, hgrs, hgrs'⟩ := hd.destructorGrades h hqp
   let ks : List Resumption := ((sig.resumedNests D qs ps).getD []).map (·.erase fun j =>
@@ -239,12 +239,12 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
         fun h => (hEd.isPer D').trans h ((hEd.isPer D').symm hbb)⟩
   let X : RunBlockFamily := fun D' A x =>
     Family.gfp (decl.instanceRel sig ι I ρ) (CodataType.runBlockStep decl.codataTypes
-      fun X => decl.runDesRelAt sig ι hqp hl P (X.leaf sig ι)) D' A x ∨ Clo D' A x
+      fun X => decl.runDesRelAt sig ι ⟨hqp, hl⟩ P (X.leaf sig ι)) D' A x ∨ Clo D' A x
   have hXr : X.Respects (decl.instanceRel sig ι I ρ) := fun D' b b' hbb x =>
     or_congr (Family.gfp_respects D' b b' hbb x) (hClo D' b b' hbb x)
   have hcons : ∀ D' A, decl.instanceRel sig ι I ρ D' A A → ∀ x, Clo D' A x →
       CodataType.runBlockStep decl.codataTypes
-        (fun X => decl.runDesRelAt sig ι hqp hl P (X.leaf sig ι)) X D' A x := by
+        (fun X => decl.runDesRelAt sig ι ⟨hqp, hl⟩ P (X.leaf sig ι)) X D' A x := by
     rintro D' A - ⟨H₁, v, b⟩ ⟨a₁, hAb, j₁, T₁, ps₁, S₁, ts₁, bs₁, ϱs₁, m, g₁, E₁, hj₁, rfl, hS₁,
       has₁, hu₁, hts₁, hH₁, hbs₁, hg₁, hb₁, hϱl, hϱs₁, rfl⟩
     have hT₁ : T₁ ∈ decl.codataTypes := List.mem_of_getElem? hj₁
@@ -255,8 +255,8 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
         (fun m _ => levelRel sig ι m) T₁.name
         (fun i => ((T₁.body I).nestAt decl.names i).map (X.leaf sig ι))
         ((T₁.body I).substLevels Lρ) a₁.toSubst
-        (decl.runDesRelAt sig ι hqp hl P (X.leaf sig ι) T₁ (.inst T₁.name qs ls ps a₁)) := by
-      rw [decl.sort_atLevels_closedValue hqp hl]
+        (decl.runDesRelAt sig ι ⟨hqp, hl⟩ P (X.leaf sig ι) T₁ (.inst T₁.name qs ls ps a₁)) := by
+      rw [decl.sort_atLevels_closedValue ⟨hqp, hl⟩]
       exact RunDesRel.atLevels_of_substLevels hd
         (fun _ => Nest.map_rel₃ (fun D' _ _ hB => RunBlockFamily.leaf_levelEquiv _ D' hB) _)
         (hS X hXr T₁ hT₁ ls hl a₁ (hA T₁.name has₁))
@@ -331,7 +331,7 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
         rfl
       -- The instance is at a position of the arguments `a₁`.
       obtain ⟨lsb, -, b₁, b₂, rfl, -, hlsb, -, hbb, hub, -⟩ :=
-        decl.positionRel_inv_args hqp hl (hv.params I hadm _) hPA
+        decl.positionRel_inv_args ⟨hqp, hl⟩ (hv.params I hadm _) hPA
       obtain ⟨lsa, a', rfl, hlsa, haE⟩ := hAA.symm.inst_inv_right
       have has' := hlev (EqSubst.levelEquiv hCE.symm
         ((EqSubst.levelEquiv hCE hbb).left (hv.params I hadm ρ))) haE.symm
@@ -380,14 +380,14 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       intro D' hD' B₁ B₂ hPB
       obtain ⟨T₃, hT₃, rfl⟩ := TypeDeclaration.mem_names_of_codataTypes hT hD'
       obtain ⟨ls₁', ls₂', b₁, b₂, rfl, rfl, hls₁, hls₂, hbb, -, -⟩ :=
-        decl.positionRel_inv_args hqp hl (hv.params I hadm _) hPB
-      exact (ValidEqTerm₀.codataInst hd ⟨hdecl, hT₃, rfl⟩ hv hqp hl hadm hbb).levelEquiv
+        decl.positionRel_inv_args ⟨hqp, hl⟩ (hv.params I hadm _) hPB
+      exact (ValidEqTerm₀.codataInst hd ⟨hdecl, hT₃, rfl⟩ hv ⟨hqp, hl⟩ hadm hbb).levelEquiv
         (.inst _ _ _ hls₁ (InstanceArgs.LevelEquiv.refl _))
         (.inst _ _ _ hls₂ (InstanceArgs.LevelEquiv.refl _))
         (.sort _ (Level.subst_equiv
           (fun i => Level.equivalence.symm (Level.ofNat_closedValue (L i))) _))
     refine RunDesRel.of_obs hd Lρ hPosV (T₁.body I)
-      (hv.destructorsAtClosedLevels hqp hl hadm has₁ T₁ hT₁) hSρ ?_ ?_
+      (hv.destructorsAtClosedLevels ⟨hqp, hl⟩ hadm has₁ T₁ hT₁) hSρ ?_ ?_
     · -- The corecursor is valid in the meaning, so that its observations are equal.
       intro d p q ς ps' Ξ Θ B ψ hpos ts₂ us₂ hτ _ _
       have hSs₂ : ∀ j T', decl.codataTypes[j]? = some T' →
@@ -397,9 +397,9 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
             Ss.get j = some ⟨decl.varyingParams.length, ps'', S₂'⟩ := fun j T' hj => by
         obtain ⟨ps'', S', hS'⟩ := hSs j T' hj
         exact ⟨ps'', S', S', hS', hS'⟩
-      have hc := ValidEqTerm₀.corecStates hd hdecl hv hqp hl hadm hpre hnq hres hSs₂ hgv hσ
+      have hc := ValidEqTerm₀.corecStates hd hdecl hv ⟨hqp, hl⟩ hadm hpre hnq hres hSs₂ hgv hσ
         hj₁ hS₁ has₁ hu₁ hts₁
-      have ho := (ValidEqTerm₀.obs hd h₀ hv hqp hl hadm hpos has₁ hc
+      have ho := (ValidEqTerm₀.obs hd h₀ hv ⟨hqp, hl⟩ hadm hpos has₁ hc
         ((EqSubst.substLevels_iff_atLevels L Θ (Subst.LevelEquiv.refl _)).2 hτ)).1
       rw [Term.observation_subst_args, Term.observation_subst_args]
       rw [Term.instantiate_eq_subst, Term.subst_append] at ho
@@ -600,7 +600,7 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
             (.corec r T₁.name qs ls ps a₁ ts₁.terms (Ss.subst σ) (gs.subst σ))) ts₂.toSubst)) :=
         Term.LevelEquiv.subst (Subst.LevelEquiv.append hθ.symm (Subst.LevelEquiv.refl _))
           (Term.LevelEquiv.refl _)
-      rw [Term.branchResult_corecAt, InstanceArgs.boundVarying_subst_append,
+      rw [Term.branchResult_corecAt (hI := ⟨hqp, hl⟩), InstanceArgs.boundVarying_subst_append,
         States.subst_rename_weakenN_append, DestructorBranches.subst_rename_weakenN_append] at hrun
       replace hrun := hrun.levelEquiv hd (Term.LevelEquiv.branchResult _ _ _ _ _ _ hTba)
       have hclo : H₂[b]? =
@@ -616,7 +616,7 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
           (.corec r T₁.name qs ls ps a₁ ts₁.terms (Ss.subst σ) (gs.subst σ))) ts₂.toSubst)
         (Ss.subst σ) (gs.subst σ) (g.subst (Subst.append (Subst.append (Subst.append σ
           (a₁.varying decl.varying).toSubst) ts₁.toSubst) ts₂.toSubst))
-      have hred := Red.beta_corec (ι := ι) hd h₀ hqp hl hi hpos hsd hg σ ts₁ ts₂
+      have hred := Red.beta_corec (ι := ι) hd h₀ ⟨hqp, hl⟩ hi hpos hsd hg σ ts₁ ts₂
         (D' := T₁.name) (qs' := qs) (ls' := ls) (ps'' := ps) (as' := a₁) (hw := hw)
       rw [Term.observation_subst_args]
       obtain ⟨sig', hrn⟩ := hd.resumedNestCase h hqp hi hpos
@@ -758,7 +758,7 @@ theorem RunValidRen.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name
     (hSs : ∀ j T', decl.codataTypes[j]? = some T' →
       ∃ (ps'' : List Parameter) (S' : Telescope 0 (Γ.extend decl.varyingParams.length) ps''),
         Ss.get j = some ⟨decl.varyingParams.length, ps'', S'⟩)
-    (hgv : CorecBranchesValid sig ι ctx decl qs ls ps hqp hl as r Ss gs)
+    (hgv : CorecBranchesValid sig ι ctx decl qs ls ps ⟨hqp, hl⟩ as r Ss gs)
     (hgr : RunValidCorecBranches sig ι P hΓ ctx decl qs ls ps hqp hl as r Ss gs δs)
     (hδ : ∀ i j T' d (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
       (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))

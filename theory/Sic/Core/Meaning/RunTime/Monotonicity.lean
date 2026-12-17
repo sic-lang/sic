@@ -74,14 +74,14 @@ theorem RunUnivRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n
     {R : RunRel} : RunUnivRel sig ι P n (fun m _ => levelRel sig ι m) v R → R.Monotone
   | .univ _ _ => fun _ {_ _} _ => trivial
   | .prop _ _ => fun _ {_ _} _ => trivial
-  | .data (decl := decl) _ hqp hl _ _ _ E hE _ S hS hr _ hm _ => fun hH {_ _} h => by
+  | .data (decl := decl) _ hI _ _ _ E hE _ S hS hr _ hm _ => fun hH {_ _} h => by
     have hstep : ∀ (K : Heap → Heap → Prop), (∀ {H H' : Heap}, K H H' → H.Extends H') →
         (∀ H, K H H) → ∀ (X Y : RunBlockFamily), X.Respects E → Y.Respects E →
           (∀ D B, E D B B → ∀ H H', K H H' → ∀ t a, X D B (H, t, a) → Y D B (H', t, a)) →
           ∀ T ∈ decl.dataTypes, ∀ c ∈ T.constructors, ∀ A, E T.name A A →
             ∀ H H', K H H' → ∀ ts as, S X c A H ts as → S Y c A H' ts as := by
       intro K hK hKr X Y hX hY hXY T hT c hc A hA H H' hHK ts as hs
-      obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hA
+      obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA
       have hX' := hX.restrict hE.isPer
       have hY' := hY.restrict hE.isPer
       refine (hr Y hY T hT c hc _ hA H' ts as).2 (RunTelRel.mono hd ih hK hKr
@@ -90,7 +90,7 @@ theorem RunUnivRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n
           (fun v a ⟨hB, hx⟩ => ⟨hB, hXY D' B hB H₁ H₂ hH₁ v a hx⟩) (h B hB')) _)
         H H' hHK ts as ((hr X hX T hT c hc _ hA H ts as).1 hs))
     let X : RunBlockFamily := fun D B x => ∀ H', x.1.Extends H' →
-      DataType.runBlockRel sig hqp.inst decl.dataTypes E S D B H' x.2.1 x.2.2
+      DataType.runBlockRel sig hI.inst decl.dataTypes E S D B H' x.2.1 x.2.2
     have hX : X.Respects E := fun D B B' hB x => forall_congr' fun H' => imp_congr_right fun _ =>
       Family.lfp_respects D B B' hB (H', x.2.1, x.2.2)
     exact Family.lfp_least hX (fun D B hB x ⟨T, hT, hD, hc⟩ H' hH' =>
@@ -98,7 +98,7 @@ theorem RunUnivRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n
         (fun c hc ts as => hstep Heap.Extends id List.prefix_refl X _ hX Family.lfp_respects
           (fun _ _ _ H₁ H₂ hH₁ _ _ h => h H₂ hH₁) T hT c hc B (hD ▸ hB) x.1 H' hH' ts as) hc⟩)
       h _ hH
-  | .codata (decl := decl) _ _ hl _ _ _ E hE _ S hS _ _ hm => fun hH {_ _} h => by
+  | .codata (decl := decl) _ hI _ _ _ E hE _ S hS _ _ hm => fun hH {_ _} h => by
     let Y : RunBlockFamily := fun D B x =>
       ∃ H, H.Extends x.1 ∧ CodataType.runBlockRel decl.codataTypes E S D B H x.2.1 x.2.2
     have hY : Y.Respects E := fun D B B' hB x => exists_congr fun H => and_congr_right fun _ =>
@@ -106,7 +106,7 @@ theorem RunUnivRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n
     refine Family.gfp_greatest hY (fun D B hB x ⟨H₀, hH₀, hx⟩ => ?_) ⟨_, hH, h⟩
     obtain ⟨T, hT, hD, hc⟩ := Family.gfp_consistent hm D B hB (H₀, x.2.1, x.2.2) hx
     subst hD
-    obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hB
+    obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hB
     exact ⟨T, hT, rfl, runCorecRel_mono
       (RunDesRel.mono hd ih hH₀ (hS _ Family.gfp_respects T hT ls' hl' as' hB) _ _
         (hS Y hY T hT ls' hl' as' hB)
@@ -179,27 +179,27 @@ theorem RunNestRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n
     | direct hr =>
       cases h' with
       | direct => exact hr _
-  | .codata h hqp hl hA _ hκ _ _ _ hS, _, _, h', hτ => by
+  | .codata h hI hA _ hκ _ _ _ hS, _, _, h', hτ => by
     cases hτ with
     | inst hνs =>
       subst hA
-      refine RunNestRel.codata_inv hd h hqp hl hκ h' fun _ _ _ _ hS' => ?_
+      refine RunNestRel.codata_inv hd h hI hκ h' fun _ _ _ _ hS' => ?_
       exact fun H _ hH _ _ => RunRel.computed_mono fun _ _ => runCorecRel_mono
         (RunNestDesRel.mono hd ih hK hKr hS _ _ hS' (Nesting.ofArgs_rel₃ hνs) H _ hH)
-  | .codataProp h hqp hl hA _ hκ _ _, _, _, h', hτ => by
+  | .codataProp h hI hA _ hκ _ _, _, _, h', hτ => by
     cases hτ with
     | inst hνs =>
       subst hA
-      refine RunNestRel.codataProp_inv hd h hqp hl hκ h' fun _ _ _ => ?_
+      refine RunNestRel.codataProp_inv hd h hI hκ h' fun _ _ _ => ?_
       exact fun _ _ _ _ _ _ => trivial
-  | .data h hqp hl hA _ hκ _ E hE _ S hS _ hb _ _, _, _, h', hτ => by
+  | .data h hI hA _ hκ _ E hE _ S hS _ hb _ _, _, _, h', hτ => by
     cases hτ with
     | inst hνs =>
       subst hA
-      refine RunNestRel.data_inv hd h hqp hl hκ h' fun _ _ E' hE' hA₀' S' hS' _ _ hm' _ => ?_
+      refine RunNestRel.data_inv hd h hI hκ h' fun _ _ E' hE' hA₀' S' hS' _ _ hm' _ => ?_
       exact fun H H' hH _ _ => RunRel.computed_mono fun _ _ hx =>
-        Family.lfp_rel (F₁ := DataType.runBlockStep sig hqp.inst _ S)
-          (F₂ := DataType.runBlockStep sig hqp.inst _ S') (a := (H, _, _)) (a' := (H', _, _))
+        Family.lfp_rel (F₁ := DataType.runBlockStep sig hI.inst _ S)
+          (F₂ := DataType.runBlockStep sig hI.inst _ S') (a := (H, _, _)) (a' := (H', _, _))
           (fun x x' => K x.1 x'.1 ∧ x'.2 = x.2)
           hE.isPer hE'.isPer
           (fun X hX _ _ _ hA => DataType.runBlockStep_congr fun T hT hD c hc =>
@@ -209,7 +209,7 @@ theorem RunNestRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n
             obtain ⟨H₂, v₂, a₂⟩ := x'
             cases hx'
             subst hD
-            obtain ⟨ls', hl', as', rfl⟩ := hE.inst hl hA₁
+            obtain ⟨ls', hl', as', rfl⟩ := hE.inst hI.levels hA₁
             exact ⟨T, hT, rfl, DataType.runCtorRel_mono (hK hK') (fun c hc ts as hs =>
               RunTelRel.mono hd ih hK hKr (hS X hX T hT c hc ls' hl' as' hA₁) _ _
                 (hS' Y hY T hT c hc ls' hl' as' hA₂)
@@ -218,11 +218,11 @@ theorem RunNestRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n
                   ⟨v, hv, hXY D A' (H₁, v, a) (H₂, v, a) hx' ⟨hH₁, rfl⟩⟩)
                   (Nesting.ofArgs_rel₃ hνs) _) H₁ H₂ hK' ts as hs) hc⟩)
           hA₀' hx ⟨hH, rfl⟩
-  | .dataProp h hqp hl hA _ hκ _, _, _, h', hτ => by
+  | .dataProp h hI hA _ hκ _, _, _, h', hτ => by
     cases hτ with
     | inst hνs =>
       subst hA
-      refine RunNestRel.dataProp_inv hd h hqp hl hκ h' fun _ _ => ?_
+      refine RunNestRel.dataProp_inv hd h hI hκ h' fun _ _ => ?_
       exact fun _ _ _ _ _ _ => trivial
 termination_by structural h _ _ _ _ => h
 

@@ -64,56 +64,56 @@ variable {sig : Signature} {ι : Interpretation} {decl : TypeDeclaration} {qs : 
 arguments are those of `a₁'` and of `a₂'`, at arguments of the parameters that vary equal beside the
 uniform arguments of `a₁` and of `a₂`, at the values of the levels `ls`, up to these values. -/
 def TypeDeclaration.varyingRel (sig : Signature) (ι : Interpretation) (decl : TypeDeclaration)
-    (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (hl : ls.length = decl.levels)
+    (hI : decl.AsMany qs ls ps)
     (a₁ a₁' a₂ a₂' : InstanceArgs 0 [] decl.scope) : IndexRel (Term 0 []) :=
   fun D B₁ B₂ => ∃ bs₁ bs₂ : Args 0 [] decl.varyingParams,
-    EqSubst sig ι ((decl.params hqp.inst).atLevels fun i => (ls.getFin hl i).closedValue)
+    EqSubst sig ι ((decl.params hI.inst).atLevels fun i => (hI.levelSubst i).closedValue)
       ((a₁.uniform decl.varying).withVarying bs₁).toSubst
       ((a₂.uniform decl.varying).withVarying bs₂).toSubst ∧
-    Term.LevelEquiv (((decl.blockInstance hqp.inst D (.identity decl.scope)).atLevels
-      fun i => (ls.getFin hl i).closedValue).subst
+    Term.LevelEquiv (((decl.blockInstance hI.inst D (.identity decl.scope)).atLevels
+      fun i => (hI.levelSubst i).closedValue).subst
         ((a₁'.uniform decl.varying).withVarying bs₁).toSubst) B₁ ∧
-    Term.LevelEquiv (((decl.blockInstance hqp.inst D (.identity decl.scope)).atLevels
-      fun i => (ls.getFin hl i).closedValue).subst
+    Term.LevelEquiv (((decl.blockInstance hI.inst D (.identity decl.scope)).atLevels
+      fun i => (hI.levelSubst i).closedValue).subst
         ((a₂'.uniform decl.varying).withVarying bs₂).toSubst) B₂
 
-variable {hqp : Instance.AsMany decl.sorts decl.grades qs ps} {hl : ls.length = decl.levels}
+variable {hI : decl.AsMany qs ls ps}
 
 /-- Two instances of the block at the same uniform arguments that are the same instance up to the
 values of its levels are at arguments of the parameters that vary equal up to their levels, after
 any uniform arguments. -/
 theorem TypeDeclaration.varying_levelEquiv {a c : InstanceArgs 0 [] decl.scope} {D : Name}
     {B : Term 0 []} {bs bs' : Args 0 [] decl.varyingParams}
-    (h : Term.LevelEquiv (((decl.blockInstance hqp.inst D (.identity decl.scope)).atLevels
-      fun i => (ls.getFin hl i).closedValue).subst
+    (h : Term.LevelEquiv (((decl.blockInstance hI.inst D (.identity decl.scope)).atLevels
+      fun i => (hI.levelSubst i).closedValue).subst
         ((a.uniform decl.varying).withVarying bs).toSubst) B)
-    (h' : Term.LevelEquiv (((decl.blockInstance hqp.inst D (.identity decl.scope)).atLevels
-      fun i => (ls.getFin hl i).closedValue).subst
+    (h' : Term.LevelEquiv (((decl.blockInstance hI.inst D (.identity decl.scope)).atLevels
+      fun i => (hI.levelSubst i).closedValue).subst
         ((a.uniform decl.varying).withVarying bs').toSubst) B) :
     Subst.LevelEquiv ((c.uniform decl.varying).withVarying bs).toSubst
       ((c.uniform decl.varying).withVarying bs').toSubst := by
-  obtain ⟨_, _, rfl, -, hσ⟩ := decl.blockInstance_atLevels_subst_inv hqp hl h
-  obtain ⟨_, _, he, -, hσ'⟩ := decl.blockInstance_atLevels_subst_inv hqp hl h'
+  obtain ⟨_, _, rfl, -, hσ⟩ := decl.blockInstance_atLevels_subst_inv hI h
+  obtain ⟨_, _, he, -, hσ'⟩ := decl.blockInstance_atLevels_subst_inv hI h'
   obtain ⟨-, -, -, -, -, he⟩ := Term.inst.inj he
   cases he
   exact Subst.LevelEquiv.withVarying fun x => (hσ x).trans (hσ' x).symm
 
 /-- The relation, read from the second side to the first one. -/
 theorem TypeDeclaration.varyingRel.swap
-    (hctx : ValidCtx₀ sig ι ((decl.params hqp.inst).atLevels fun i => (ls.getFin hl i).closedValue))
+    (hctx : ValidCtx₀ sig ι ((decl.params hI.inst).atLevels fun i => (hI.levelSubst i).closedValue))
     {a₁ a₁' a₂ a₂' : InstanceArgs 0 [] decl.scope} {D : Name} {B₁ B₂ : Term 0 []}
-    (h : decl.varyingRel sig ι hqp hl a₁ a₁' a₂ a₂' D B₁ B₂) :
-    decl.varyingRel sig ι hqp hl a₂ a₂' a₁ a₁' D B₂ B₁ :=
+    (h : decl.varyingRel sig ι hI a₁ a₁' a₂ a₂' D B₁ B₂) :
+    decl.varyingRel sig ι hI a₂ a₂' a₁ a₁' D B₂ B₁ :=
   let ⟨bs₁, bs₂, hE, h₁, h₂⟩ := h
   ⟨bs₂, bs₁, hE.symm hctx, h₂, h₁⟩
 
 /-- Two pairs of instances that the relation relates, which share an instance, compose. -/
 theorem TypeDeclaration.varyingRel.trans
-    (hctx : ValidCtx₀ sig ι ((decl.params hqp.inst).atLevels fun i => (ls.getFin hl i).closedValue))
+    (hctx : ValidCtx₀ sig ι ((decl.params hI.inst).atLevels fun i => (hI.levelSubst i).closedValue))
     {a₁ a₁' a₂ a₂' a₃ a₃' : InstanceArgs 0 [] decl.scope} {D : Name} {B₁ B₂ B₃ : Term 0 []}
-    (h : decl.varyingRel sig ι hqp hl a₁ a₁' a₂ a₂' D B₁ B₂)
-    (h' : decl.varyingRel sig ι hqp hl a₂ a₂' a₃ a₃' D B₂ B₃) :
-    decl.varyingRel sig ι hqp hl a₁ a₁' a₃ a₃' D B₁ B₃ :=
+    (h : decl.varyingRel sig ι hI a₁ a₁' a₂ a₂' D B₁ B₂)
+    (h' : decl.varyingRel sig ι hI a₂ a₂' a₃ a₃' D B₂ B₃) :
+    decl.varyingRel sig ι hI a₁ a₁' a₃ a₃' D B₁ B₃ :=
   let ⟨bs₁, _, hE, h₁, h₂⟩ := h
   let ⟨_, bs₃, hE', h₂', h₃⟩ := h'
   ⟨bs₁, bs₃, (hE.levelEquiv_right (varying_levelEquiv h₂ h₂')).trans hctx hE', h₁, h₃⟩
@@ -122,30 +122,30 @@ theorem TypeDeclaration.varyingRel.trans
 relates. -/
 theorem TypeDeclaration.varyingRel.levelEquiv {a₁ a₁' a₂ a₂' : InstanceArgs 0 [] decl.scope}
     {D : Name} {B₁ B₂ B₁' B₂' : Term 0 []}
-    (h : decl.varyingRel sig ι hqp hl a₁ a₁' a₂ a₂' D B₁ B₂) (h₁ : Term.LevelEquiv B₁ B₁')
-    (h₂ : Term.LevelEquiv B₂ B₂') : decl.varyingRel sig ι hqp hl a₁ a₁' a₂ a₂' D B₁' B₂' :=
+    (h : decl.varyingRel sig ι hI a₁ a₁' a₂ a₂' D B₁ B₂) (h₁ : Term.LevelEquiv B₁ B₁')
+    (h₂ : Term.LevelEquiv B₂ B₂') : decl.varyingRel sig ι hI a₁ a₁' a₂ a₂' D B₁' B₂' :=
   let ⟨bs₁, bs₂, hE, e₁, e₂⟩ := h
   ⟨bs₁, bs₂, hE, e₁.trans h₁, e₂.trans h₂⟩
 
 /-- The relation at the same uniform arguments on both sides is the datum of the clauses of a
 block. -/
 theorem TypeDeclaration.varyingRel_indexData
-    (hctx : ValidCtx₀ sig ι ((decl.params hqp.inst).atLevels fun i => (ls.getFin hl i).closedValue))
+    (hctx : ValidCtx₀ sig ι ((decl.params hI.inst).atLevels fun i => (hI.levelSubst i).closedValue))
     (a a' : InstanceArgs 0 [] decl.scope) :
-    decl.IndexData qs ls ps (decl.varyingRel sig ι hqp hl a a' a a') where
+    decl.IndexData qs ls ps (decl.varyingRel sig ι hI a a' a a') where
   isPer _ := ⟨fun h => h.swap hctx, fun h h' => h.trans hctx h'⟩
   support _ _ := fun ⟨_, _, _, h₁, _⟩ => by
-    obtain ⟨ls', as', rfl, hls, -⟩ := decl.blockInstance_atLevels_subst_inv hqp hl h₁
+    obtain ⟨ls', as', rfl, hls, -⟩ := decl.blockInstance_atLevels_subst_inv hI h₁
     exact ⟨ls', as', hls.symm, rfl⟩
   levelEquiv _ _ _ _ h hB := h.levelEquiv (Term.LevelEquiv.refl _) hB
 
 /-- The relation across the two sides relates the classes of the relation of the first side to
 those of the second one, one to one. -/
 theorem TypeDeclaration.varyingRel_matches
-    (hctx : ValidCtx₀ sig ι ((decl.params hqp.inst).atLevels fun i => (ls.getFin hl i).closedValue))
+    (hctx : ValidCtx₀ sig ι ((decl.params hI.inst).atLevels fun i => (hI.levelSubst i).closedValue))
     (a₁ a₁' a₂ a₂' : InstanceArgs 0 [] decl.scope) :
-    IndexRel.Matches (decl.varyingRel sig ι hqp hl a₁ a₁' a₁ a₁')
-      (decl.varyingRel sig ι hqp hl a₂ a₂' a₂ a₂') (decl.varyingRel sig ι hqp hl a₁ a₁' a₂ a₂') :=
+    IndexRel.Matches (decl.varyingRel sig ι hI a₁ a₁' a₁ a₁')
+      (decl.varyingRel sig ι hI a₂ a₂' a₂ a₂') (decl.varyingRel sig ι hI a₁ a₁' a₂ a₂') :=
   fun _ _ _ h _ _ =>
     ⟨fun h' => h.trans hctx (h'.swap hctx), fun h' => (h.swap hctx).trans hctx h',
       fun h₁ h₂ => ((h₁.swap hctx).trans hctx h).trans hctx h₂⟩
@@ -153,13 +153,13 @@ theorem TypeDeclaration.varyingRel_matches
 /-- An instance of the support of the relation of the first side is related to an instance of the
 second side, when the uniform arguments of the two sides are equal. -/
 theorem TypeDeclaration.varyingRel_exists
-    (hctx : ValidCtx₀ sig ι ((decl.params hqp.inst).atLevels fun i => (ls.getFin hl i).closedValue))
+    (hctx : ValidCtx₀ sig ι ((decl.params hI.inst).atLevels fun i => (hI.levelSubst i).closedValue))
     {a₁ a₁' a₂ a₂' : InstanceArgs 0 [] decl.scope}
     (hu : EqSubst sig ι
-      (((decl.params hqp.inst).atLevels fun i => (ls.getFin hl i).closedValue).split
+      (((decl.params hI.inst).atLevels fun i => (hI.levelSubst i).closedValue).split
         decl.varying).1 (a₁.uniform decl.varying).toSubst (a₂.uniform decl.varying).toSubst)
-    {D : Name} {B : Term 0 []} (h : decl.varyingRel sig ι hqp hl a₁ a₁' a₁ a₁' D B B) :
-    ∃ C, decl.varyingRel sig ι hqp hl a₁ a₁' a₂ a₂' D B C := by
+    {D : Name} {B : Term 0 []} (h : decl.varyingRel sig ι hI a₁ a₁' a₁ a₁' D B B) :
+    ∃ C, decl.varyingRel sig ι hI a₁ a₁' a₂ a₂' D B C := by
   obtain ⟨bs, _, hE, h₁, -⟩ := h
   have hv := (EqSubst.split_varying decl.varying _ (hE.left hctx)).2
   rw [InstanceArgs.uniform_withVarying, InstanceArgs.varying_withVarying] at hv

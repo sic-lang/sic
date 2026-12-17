@@ -108,24 +108,24 @@ theorem ValidTypeDeclaration.gfpRunLeaf_agree (hd : sig.Distinct) {decl : TypeDe
     RunBlockFamily.leaf sig ι
         (Family.gfp (decl.instanceRel sig ι hqp.inst fun i => (ls.getFin hl i).closedValue)
           (CodataType.runBlockStep decl.codataTypes
-            fun X => decl.runDesRelAt sig ι hqp hl P (X.leaf sig ι))) D B₁ H t a ↔
+            fun X => decl.runDesRelAt sig ι ⟨hqp, hl⟩ P (X.leaf sig ι))) D B₁ H t a ↔
       (D ∈ decl.names → RunsAs sig ι P H t a B₂) ∧
       (D ∉ decl.names → RunBlockFamily.leaf sig ι
         (Family.gfp (decl.instanceRel sig ι hqp.inst fun i => (ls.getFin hl i).closedValue)
           (CodataType.runBlockStep decl.codataTypes
-            fun X => decl.runDesRelAt sig ι hqp hl P (X.leaf sig ι))) D B₂ H t a) := by
-  have hE := decl.instanceRel_indexData (sig := sig) (ι := ι) hqp hl (hv.params hqp.inst hadm _)
+            fun X => decl.runDesRelAt sig ι ⟨hqp, hl⟩ P (X.leaf sig ι))) D B₂ H t a) := by
+  have hE := decl.instanceRel_indexData (sig := sig) (ι := ι) ⟨hqp, hl⟩ (hv.params hqp.inst hadm _)
   rw [RunBlockFamily.leaf_iff hE.keepsSupport Family.gfp_respects ((hE.isPer D).left hB),
     RunBlockFamily.leaf_iff hE.keepsSupport Family.gfp_respects ((hE.isPer D).right hB)]
   have hc := RunRel.computed_congr (sig := sig) (ι := ι)
     (fun H v a => Family.gfp_respects (F := CodataType.runBlockStep decl.codataTypes
-      fun X => decl.runDesRelAt sig ι hqp hl P (X.leaf sig ι)) D B₁ B₂ hB (H, v, a)) H t a
+      fun X => decl.runDesRelAt sig ι ⟨hqp, hl⟩ P (X.leaf sig ι)) D B₁ B₂ hB (H, v, a)) H t a
   by_cases hD : D ∈ decl.names
   · obtain ⟨T', hT', rfl⟩ := TypeDeclaration.mem_names_of_codataTypes hT hD
     obtain ⟨-, ls₂, -, b₂, -, rfl, -, hls₂, -⟩ :=
-      decl.instanceRel_inv hqp hl (hv.params hqp.inst hadm _) hB
+      decl.instanceRel_inv ⟨hqp, hl⟩ (hv.params hqp.inst hadm _) hB
     rw [RunsAs.iff_of_runUnivRel hd (Whnf.inst ..).computes
-      (hv.codataRunUnivRel_at hd hdecl hqp hl hadm hs P hT' (hls₂.length_eq.symm.trans hl) hls₂
+      (hv.codataRunUnivRel_at hd hdecl ⟨hqp, hl⟩ hadm hs P hT' (hls₂.length_eq.symm.trans hl) hls₂
         ((hE.isPer _).right hB))]
     exact hc.trans ⟨fun h => ⟨fun _ => h, fun h' => absurd hD h'⟩, fun h => h.1 hD⟩
   · exact hc.trans ⟨fun h => ⟨fun h' => absurd h' hD, fun _ => h⟩, fun h => h.2 hD⟩
@@ -607,7 +607,7 @@ theorem RunsAs.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
   let ρ : Fin decl.levels → Nat := fun i => (L i).closedValue
   let Lρ : Fin decl.levels → Level 0 := fun i => .ofNat (ρ i)
   let I : Instance decl.sorts decl.grades := hqp.inst
-  have hDs := hv.destructorsAtClosedLevels hqp hl hadm has
+  have hDs := hv.destructorsAtClosedLevels ⟨hqp, hl⟩ hadm has
   have hI : Computesι sig ι (.inst D qs ls ps as) (.inst D qs ls ps as) :=
     (Whnf.inst ..).computes
   have hs : (decl.sort I).quality = .type := by
@@ -626,39 +626,39 @@ theorem RunsAs.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
   cases Computesι.det hd hI hcv
   rcases hrun with ⟨k, b, hk⟩ | ⟨R, hR, htR⟩
   · cases levelRel_prop_iff.1 hk with
-    | data hc _ _ hv' => exact (hd.inst_data_codata hc h hv'.symm).elim
-    | codata h' _ _ hv' hs' =>
+    | data hc _ hv' => exact (hd.inst_data_codata hc h hv'.symm).elim
+    | codata h' _ hv' hs' =>
       obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hv'
       exact nomatch hs.symm.trans hs'
   have hn := TypeDeclaration.codataTypes_nodup (hd.nodup hdecl)
-  have hE := decl.instanceRel_indexData (sig := sig) (ι := ι) hqp hl (hv.params I hadm _)
+  have hE := decl.instanceRel_indexData (sig := sig) (ι := ι) ⟨hqp, hl⟩ (hv.params I hadm _)
   have hA : ∀ D', decl.instanceRel sig ι I ρ D' (.inst D' qs ls ps as) (.inst D' qs ls ps as) :=
-    fun D' => (hE.isPer D').left (decl.instanceRel_inst hqp hl D' has)
-  obtain ⟨hS, -, -, hm⟩ := hv.codataRunPremises hd hdecl hqp hl hadm hs P
+    fun D' => (hE.isPer D').left (decl.instanceRel_inst ⟨hqp, hl⟩ D' has)
+  obtain ⟨hS, -, -, hm⟩ := hv.codataRunPremises hd hdecl ⟨hqp, hl⟩ hadm hs P
   have hU : ∀ T' ∈ decl.codataTypes, RunUnivRel sig ι P (decl.sortAt I L).level.closedValue
       (fun m _ => levelRel sig ι m) (.inst T'.name qs ls ps as)
       (CodataType.runBlockRel decl.codataTypes (decl.instanceRel sig ι I ρ)
-        (fun X => decl.runDesRelAt sig ι hqp hl P (X.leaf sig ι)) T'.name
+        (fun X => decl.runDesRelAt sig ι ⟨hqp, hl⟩ P (X.leaf sig ι)) T'.name
         (.inst T'.name qs ls ps as)) := fun T' hT' =>
-    hv.codataRunUnivRel_at hd hdecl hqp hl hadm hs P hT' hl (Level.ListEquiv.refl _) (hA T'.name)
+    hv.codataRunUnivRel_at hd hdecl ⟨hqp, hl⟩ hadm hs P hT' hl (Level.ListEquiv.refl _) (hA T'.name)
   subst hD
   obtain ⟨v', hv', hYD⟩ := htR
   have hYD' := (HasRun.unique hd hR (.univ _ (levelRel_run_iff.2 (hU T hT))) H v' a).1 hYD
   obtain ⟨o', hco', hSo⟩ := CodataType.runBlockRel_unfold hm hn hT (hA T.name) hYD'
   let Y : RunBlockFamily := Family.gfp (decl.instanceRel sig ι I ρ)
-    (CodataType.runBlockStep decl.codataTypes fun X => decl.runDesRelAt sig ι hqp hl
+    (CodataType.runBlockStep decl.codataTypes fun X => decl.runDesRelAt sig ι ⟨hqp, hl⟩
       P (X.leaf sig ι))
   have hSρ : RunDesRel sig ι P ((decl.sort I).atLevels ρ).level.closedValue
       (fun m _ => levelRel sig ι m) T.name
       (fun i => ((T.body I).nestAt decl.names i).map (Y.leaf sig ι))
       ((T.body I).atLevels ρ) as.toSubst
-      (decl.runDesRelAt sig ι hqp hl P (Y.leaf sig ι) T (.inst T.name qs ls ps as)) := by
-    rw [decl.sort_atLevels_closedValue hqp hl]
+      (decl.runDesRelAt sig ι ⟨hqp, hl⟩ P (Y.leaf sig ι) T (.inst T.name qs ls ps as)) := by
+    rw [decl.sort_atLevels_closedValue ⟨hqp, hl⟩]
     exact RunDesRel.atLevels_of_substLevels hd
       (fun _ => Nest.map_rel₃ (fun D' _ _ hB => RunBlockFamily.leaf_levelEquiv _ D' hB) _)
       (hS Y Family.gfp_respects T hT ls hl as (hA T.name))
   obtain ⟨R', Se, o₁, o₂, hDes, ho, hf₁, -, hRr, hRE, hRI, hcor⟩ :=
-    ValidEqTerm₀.relatedObs hd h hv hqp hl hadm has htv
+    ValidEqTerm₀.relatedObs hd h hv ⟨hqp, hl⟩ hadm has htv
   obtain ⟨w₁, w₂, hw₁, hc₁, hw₂, hc₂⟩ := hcor hs
   cases Computesι.det hd hv' hw₁
   cases Computesι.det hd hv' hw₂
@@ -674,7 +674,7 @@ theorem RunsAs.obs (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     .inr fun _ _ _ _ => .rfl
   have hEp : ∀ D' B₁ B₂, decl.instanceRel sig ι I ρ D' B₁ B₂ →
       decl.instanceRel sig ι I ρ D' B₁ B₁ := fun D' _ _ hB => (hE.isPer D').left hB
-  have hIs := hv.codataInstanceRel_sort hd hdecl hT hqp hl hadm
+  have hIs := hv.codataInstanceRel_sort hd hdecl hT ⟨hqp, hl⟩ hadm
   have hsound := fun {d' p' q' ς' ps'' Ξ'} {Θ' : Telescope 0 Ξ' ps''}
       {B' : Term 0 (Ξ'.extend ps''.length)} {ψ' : ResultOwnership Grade ps''.length}
       (hpos' : ((T.body I).atLevels ρ).Pos d' p' q' ς' Ξ' Θ' B' ψ') {f : Observations}

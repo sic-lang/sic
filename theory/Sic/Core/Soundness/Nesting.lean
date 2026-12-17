@@ -426,8 +426,8 @@ def posReading (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 0 [])
   nested_head := by
     intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hΘ₁ _ _ hrd _ hds
     exact .nested (fun τ₁ τ₂ hτ => hrd (fun _ _ _ => True) trivial τ₁ τ₂ (hΘ₁ ▸ hτ)) hds
-  inst := fun hT hqp hl _ _ _ =>
-      ⟨fun _ _ _ => True, trivial, fun h => .codata hT hqp hl (Level.ListEquiv.refl _) h⟩
+  inst := fun hT hI _ _ _ =>
+      ⟨fun _ _ _ => True, trivial, fun h => .codata hT hI (Level.ListEquiv.refl _) h⟩
   blk := fun P y _ B₁ B₂ => P y B₁ B₂
   tr P m₁ m₂ _ _ ν₁ ν₂ Θ θ₁ θ₂ := NestTelPos sig ι E P m₁ m₂ @ν₁ @ν₂ Θ @θ₁ @θ₂
   tr_nil := .nil
@@ -436,8 +436,8 @@ def posReading (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 0 [])
     exact .cons h₁ h₂ hΘ
   nested_field := fun h₁ h₂ _ _ hA _ hΘ => .nested h₁ (h₁ ▸ h₂ ▸ hA) hΘ
   recursive_field := fun h₁ h₂ hP hΘ => .recursive h₁ h₂ hP hΘ
-  instData := fun hT hqp hl _ hctx hargs _ =>
-    ⟨_, trivial, fun h => .data hT hqp hl (Level.ListEquiv.refl _) _ _ hctx hargs
+  instData := fun hT hI _ hctx hargs _ =>
+    ⟨_, trivial, fun h => .data hT hI (Level.ListEquiv.refl _) _ _ hctx hargs
       fun T' hT' c hc bs₁ bs₂ hbs => h id id
         (fun _ _ bs₁ bs₂ hbs => ⟨bs₁, bs₂, hbs, Term.LevelEquiv.refl _, Term.LevelEquiv.refl _⟩)
         T' hT' c hc bs₁ bs₂ hbs⟩
