@@ -147,11 +147,16 @@ the last first, after the prelude. -/
 def File.signature (file : File) (os : List Grade) : Signature :=
   (file.zip os).foldl (fun sig (d, p) => d.entry p :: sig) Prelude.signature
 
+/-- The definition defines a name that neither the prelude nor a definition above, whose names
+are `above`, defines, and names in its type and its body only names of the prelude or of the
+definitions above. -/
+def Definition.WellScoped (above : List (List UInt8)) (d : Definition) : Prop :=
+  d.name.bytes ∉ Prelude.names ++ above ∧ d.type.bytes ∈ Prelude.names ++ above ∧
+    d.body.bytes ∈ Prelude.names ++ above
+
 /-- Each definition defines a name that neither the prelude nor a definition above it defines, and
 names in its type and its body only names of the prelude or of the definitions above it. -/
 def File.WellScoped (file : File) : Prop :=
-  ∀ i (h : i < file.length), let d := file[i]; let above := (file.take i).map (·.name.bytes)
-    d.name.bytes ∉ Prelude.names ++ above ∧ d.type.bytes ∈ Prelude.names ++ above ∧
-      d.body.bytes ∈ Prelude.names ++ above
+  ∀ i (h : i < file.length), file[i].WellScoped ((file.take i).map (·.name.bytes))
 
 end SicFront
