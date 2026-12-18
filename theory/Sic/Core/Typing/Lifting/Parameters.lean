@@ -17,7 +17,8 @@ lifting, of annex 13 of RFC 36, is typed, `Lifting.Typed`, when the parameters a
 each parameter lifted is a type: the motive of each parameter lifted is declared over the telescope
 of the parameter, followed by a term of it, in the sort of its level.
 The parameters of the lifting, the uniform parameters lifted followed by the parameters that vary
-and the term `y` of the type at the parameters, are then well formed, at each instance that the constraint of the type declaration admits.
+and the term `y` of the type at the parameters, are then well formed, at each instance that the
+constraint of the type declaration admits.
 
 The proof is by structural recursion on the parameters, as for their renaming: a parameter that is
 not lifted lifts the typed lifting of the parameters before it, and a parameter lifted declares its

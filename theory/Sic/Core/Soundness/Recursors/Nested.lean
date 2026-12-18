@@ -180,8 +180,9 @@ When the branches of a corecursor bind the variables of its state, its arguments
 observation of it steps to the branch of its destructor at these arguments.
 A corecursor without state is the case where the branches bind no variable. -/
 
-/-- An observation of a corecursor whose branch binds the variables of its state steps to this
-branch, at the arguments `b̄` that vary of the corecursor and at the arguments of the observation. -/
+/-- An observation of a corecursor whose branch binds the variables of its state steps to
+this branch, at the arguments `b̄` that vary of the corecursor and at the arguments of the
+observation. -/
 theorem Red.beta_state {decl : TypeDeclaration}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (h₀ : sig.HasCodataType T.name decl T) {qs : List Quality} {ls : List (Level 0)}
