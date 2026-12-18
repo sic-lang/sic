@@ -14,8 +14,8 @@ and its body only names defined before it.
 
 A constant definition of the core has a mode and an ownership, which the surface does not write:
 the translation gives each definition the mode `11ᵐ` of the terms that run, and takes the ownership
-as a parameter, so that the acceptance of a file states that some ownership of each definition makes
-its signature well owned, whatever ownership the checker infers.
+as a parameter, so that a statement on a file can quantify over the ownerships of its definitions
+rather than depend on a particular choice of them.
 The translation is total: a name that is not in scope stands for a constant that the signature does
 not hold.
 -/
@@ -39,47 +39,10 @@ def Name.toCore (n : Name) : Sic.Core.Name :=
 the constant of its name. -/
 def Name.resolve (n : Name) : Term 0 [] :=
   match n.toString with
-  | "Bool" => .inst "Bool" [] [] [] .nil
+  | "Bool" => Prelude.boolInst
   | "true" => .ctor "Bool" [] [] [] .nil "true" .nil
   | "false" => .ctor "Bool" [] [] [] .nil "false" .nil
   | _ => .const n.toCore [] [] []
-
-/-- A byte that continues a name is an ASCII character. -/
-theorem IsNameRest.toNat_lt {b : UInt8} (h : IsNameRest b) : b.toNat < 128 := by
-  simp only [IsNameRest, IsNameStart, UInt8.le_iff_toNat_le] at h
-  have : ('Z'.toUInt8).toNat = 90 := by decide
-  have : ('z'.toUInt8).toNat = 122 := by decide
-  have : ('9'.toUInt8).toNat = 57 := by decide
-  have : ('_'.toUInt8).toNat = 95 := by decide
-  rcases h with (⟨_, h⟩ | ⟨_, h⟩) | ⟨_, h⟩ | rfl <;> omega
-
-/-- The character of an ASCII byte is encoded in UTF-8 by this byte. -/
-theorem utf8EncodeChar_ofNat {b : UInt8} (h : b.toNat < 128) :
-    String.utf8EncodeChar (Char.ofNat b.toNat) = [b] := by
-  have hv : b.toNat.isValidChar := Or.inl (by omega)
-  have hn : (Char.ofNat b.toNat).val.toNat = b.toNat := by simp [Char.ofNat, hv, Char.ofNatAux]
-  simp [String.utf8EncodeChar, hn, show b.toNat ≤ 127 by omega]
-
-/-- The string of a name is encoded in UTF-8 by the bytes of the name. -/
-theorem Name.toByteArray_toString (n : Name) : n.toString.toByteArray.data.toList = n.bytes := by
-  obtain ⟨_, b, bs, rfl, hb, hbs⟩ := n
-  have hlt : ∀ b' ∈ b :: bs, b'.toNat < 128 := fun b' h =>
-    (List.mem_cons.1 h).elim (· ▸ IsNameRest.toNat_lt (Or.inl hb))
-      fun h => IsNameRest.toNat_lt (hbs b' h)
-  simp only [Name.toString, String.toByteArray_ofList, List.utf8Encode, List.data_toByteArray,
-    List.toList_toArray, List.flatMap_map]
-  generalize b :: bs = l at hlt ⊢
-  induction l with
-  | nil => rfl
-  | cons b' bs' ih =>
-    rw [List.flatMap_cons, utf8EncodeChar_ofNat (hlt b' List.mem_cons_self),
-      ih fun b'' h => hlt b'' (List.mem_cons_of_mem _ h)]
-    rfl
-
-/-- A name whose string is `s` has the bytes of `s` in UTF-8. -/
-theorem Name.bytes_of_toString_eq {n : Name} {s : String} (h : n.toString = s) :
-    n.bytes = s.toByteArray.data.toList :=
-  h ▸ (Name.toByteArray_toString n).symm
 
 /-- Distinct names stand for distinct names of the core. -/
 theorem Name.toCore_injective : Function.Injective Name.toCore := by

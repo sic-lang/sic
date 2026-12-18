@@ -203,16 +203,14 @@ theorem ResumedNest.Agrees.inst_inv (hd : sig.Distinct) {decl : TypeDeclaration}
     {ps₀ : List Grade} (hI : decl.AsMany qs₀ ls₀ ps₀) {as : InstanceArgs 0 [] decl.scope}
     {νs : List (Nest Name)}
     {ϰ : ResumedNest} (ha : ResumedNest.Agrees sig names ϰ (.inst νs) (.inst D qs₀ ls₀ ps₀ as)) :
-    ∃ dsr : ResumedNestCases, ϰ = .map dsr ∧ ∀ i j d, decl.codataCases[i]? = some (j, T, d) →
-      ∀ {p q ς : Grade} {ps₁ : List Parameter} {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁}
-        {B : Term decl.levels (Ξ.extend ps₁.length)} {ψ : ResultOwnership Grade ps₁.length}
-        (hpos : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ), ∃ ϰd, dsr.get i = some (p, ϰd) ∧
-          ∀ (t : Term 0 []) (θ : Subst 0 [] (Scope.extend [] ps₁.length)),
-            ResumedNest.Agrees sig names ϰd
-              (B.nest (fun _ => none)
-                (Nesting.liftN ps₁.length (hpos.nesting (Nesting.ofArgs νs))))
-              (((B.substLevels hI.levelSubst).subst
-                (Subst.liftN _ (hpos.obsSubstOf D qs₀ ls₀ ps₀ as t))).subst θ) := by
+    ∃ dsr : ResumedNestCases, ϰ = .map dsr ∧ ∀ c : decl.CodataCase hI.inst, c.T' = T →
+      ∃ ϰd, dsr.get c.i = some (c.p, ϰd) ∧
+        ∀ (t : Term 0 []) (θ : Subst 0 [] (Scope.extend [] c.ps₁.length)),
+          ResumedNest.Agrees sig names ϰd
+            (c.B.nest (fun _ => none)
+              (Nesting.liftN c.ps₁.length (c.hd.nesting (Nesting.ofArgs νs))))
+            (((c.B.substLevels hI.levelSubst).subst
+              (Subst.liftN _ (c.hd.obsSubstOf D qs₀ ls₀ ps₀ as t))).subst θ) := by
   generalize hA : Term.inst D qs₀ ls₀ ps₀ as = A at ha
   cases ha with
   | map h' _ hds hagree =>
@@ -221,9 +219,9 @@ theorem ResumedNest.Agrees.inst_inv (hd : sig.Distinct) {decl : TypeDeclaration}
     obtain ⟨rfl, hT⟩ := hd.hasCodataType_unique h h'
     cases eq_of_heq hT
     cases eq_of_heq has
-    refine ⟨_, rfl, fun i j d hi p q ς ps₁ Ξ Θ B ψ hpos => ?_⟩
-    obtain ⟨⟨p', ϰd⟩, hg, rfl⟩ := Option.map_eq_some_iff.1 (hds i j d hi hpos)
-    exact ⟨ϰd, hg, hagree i j d hi hpos ϰd hg⟩
+    refine ⟨_, rfl, fun c hT => ?_⟩
+    obtain ⟨⟨p', ϰd⟩, hg, rfl⟩ := Option.map_eq_some_iff.1 (hds c hT)
+    exact ⟨ϰd, hg, hagree c ϰd hT hg⟩
   | data h' => exact (hd.inst_data_codata h' h hA.symm).elim
 
 /-- At an instance of a codata type that has a map, the resumption `w` of a term `t` of the type of
@@ -426,7 +424,7 @@ theorem Term.Resumed.runObservation (hd : sig.Distinct)
     Option.some.inj ((hd.destructorCase_of_codataCases hdecl hi₁).symm.trans hi)
   obtain ⟨dsr', he, hdsr⟩ := hag.inst_inv hd h hI'
   cases he
-  obtain ⟨ϰd, hgd, hagd⟩ := hdsr i₁ j₁ d hi₁ hpos
+  obtain ⟨ϰd, hgd, hagd⟩ := hdsr ⟨i₁, j₁, _, d, _, _, _, _, _, _, _, _, hi₁, hpos⟩ rfl
   have hk : (dsr.erase leaf).get i₁ = some (p.run, ϰd.erase leaf) := by
     rw [ResumedNestCases.get_erase, hgd]
     simp [(by decide : ∀ p : Grade, p ∉ Mode.oneOne.erased → p.run ≠ .zero) p hp]
@@ -596,7 +594,7 @@ theorem ResumedNest.Agrees.evalResume (hd : sig.Distinct) {Pos : IndexRel (Term 
     obtain ⟨j, hcase⟩ := hd.cases_of_constructorCase ⟨hdecl, hT', rfl⟩ hcon hci
     have hj : decl.names.idxOf T'.name = j := TypeDeclaration.idxOf_dataTypes (hd.nodup hdecl)
       (TypeDeclaration.dataTypes_getElem?_of_cases (List.mem_of_getElem? hcase))
-    obtain ⟨fs, hfs⟩ := hcs i j T' con hcase
+    obtain ⟨fs, hfs⟩ := hcs ⟨i, j, T', con, hcase⟩
     -- The resumptions of the fields.
     obtain ⟨_, ws, -, -, hW⟩ := Term.Resumed.data_red h.interpret hI hus hut hcase
       ((InstanceArgs.positionsIn names κ r Ss νs' as₁).uniform decl.varying |>.withVarying bs₁) ts
@@ -644,7 +642,7 @@ theorem ResumedNest.Agrees.evalResume (hd : sig.Distinct) {Pos : IndexRel (Term 
         (Level.equivalence.refl _) (States.LevelEquiv.refl _) νs' haxs)
     obtain ⟨as', H'', hfs'⟩ := ResumedNestFields.Agrees.evalResume hd hleaf hleafs L
       (Pr := decl.EqualInstances sig ι hI.toAsMany ρ as₀ as₂ a₁ a₂) hrec
-      (hagree i j T' con fs hcase hfs bs₁ ts) decl.scope (con.fields hI.inst)
+      (hagree ⟨i, j, T', con, hcase⟩ fs hfs bs₁ ts) decl.scope (con.fields hI.inst)
       (Nesting.ofArgs νs') _ _ (((as₂.uniform decl.varying).withVarying bs₂).toSubst) _ ts rfl rfl
       rfl hΘ₁ hσ (fun e x hx => (hpos₁ e x hx).2.2 T' hT' con hcon)
       (hgL ▸ hNTP T' hT' con hcon bs₁ bs₂ hEqb) hW _ hTe hSe'' _ hTs hSX' hH' hU H₁ hH₁
@@ -1145,7 +1143,7 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
     obtain ⟨j, hcase⟩ := hd.cases_of_constructorCase ⟨hdecl, hT', rfl⟩ hcon hci
     have hj : decl.names.idxOf T'.name = j := TypeDeclaration.idxOf_dataTypes (hd.nodup hdecl)
       (TypeDeclaration.dataTypes_getElem?_of_cases (List.mem_of_getElem? hcase))
-    obtain ⟨fs, hfs⟩ := hcs i j T' con hcase
+    obtain ⟨fs, hfs⟩ := hcs ⟨i, j, T', con, hcase⟩
     -- The evaluation rebuilds the constructor from the evaluations of its fields.
     cases hev with
     | done ho => exact nomatch ho
@@ -1242,7 +1240,7 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
       (((as₂.uniform decl.varying).withVarying bs₂).toSubst) rfl (fun _ => rfl)
       (Nesting.ofArgs_rel₃ hνs) hσ (fun e x hx => (hpos₁ e x hx).2.2 T' hT' con hcon)
       (hgL ▸ hNTP T' hT' con hcon bs₁ bs₂ hEqb) _ hTe _ hTs ts hSe'' hSX' hHx _ _ hΘ₁ hΘr₁ hW hR₁
-      rfl (hagree i j T' con fs hcase hfs wv ts) rfl rfl
+      rfl (hagree ⟨i, j, T', con, hcase⟩ fs hfs wv ts) rfl rfl
       (by rw [InstanceArgs.varying_withVarying]) H₁ hH₁ _ _ hs H''
       ((List.prefix_append _ _).trans hH'')
 termination_by structural h => h

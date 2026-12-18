@@ -19,9 +19,6 @@ namespace SicFront
 
 open Sic.Core Sic.Grading
 
-/-- The instance `Bool` of the prelude, the term of the core of the name `Bool`. -/
-abbrev Prelude.boolInst : Term 0 [] := .inst "Bool" [] [] [] .nil
-
 /-- The prelude declares the data type `Bool` in each signature that holds its declaration. -/
 theorem Prelude.hasDataType_bool {sig : Signature} (h : .typeDeclaration Prelude.bool ∈ sig) :
     sig.HasDataType "Bool" Prelude.bool Prelude.boolType :=
@@ -123,7 +120,7 @@ theorem Name.hasType_resolve {n : Name} {pre : File} {os : List Grade}
     simp only [Definition.constantDefinition, ht] at this
     exact this
 
-/-- A name in scope uses no variable, in the mode `11ᵐ`. -/
+/-- A name in scope other than `Bool` uses no variable, in the mode `11ᵐ`. -/
 theorem Name.usage_resolve {n : Name} {pre : File} {os : List Grade}
     (hos : os.length = pre.length) (hn : n.bytes ∈ Prelude.names ++ pre.map (·.name.bytes))
     (hb : n.toString ≠ "Bool") : Usage (pre.signature os) 𝟘ᶜ .oneOne n.resolve := by
@@ -143,7 +140,7 @@ theorem Name.usage_resolve {n : Name} {pre : File} {os : List Grade}
     exact .const (.constantDefinition (File.entry_mem_signature hj hos))
       (show Mode.oneOne ·ᵐ .oneOne = .oneOne by decide)
 
-/-- A name in scope has the least ownership, `ωωᵖ`, which states nothing. -/
+/-- A name in scope other than `Bool` has the least ownership, `ωωᵖ`, which states nothing. -/
 theorem Name.ownership_resolve {n : Name} {pre : File} {os : List Grade}
     (hos : os.length = pre.length) (hn : n.bytes ∈ Prelude.names ++ pre.map (·.name.bytes))
     (hb : n.toString ≠ "Bool") :

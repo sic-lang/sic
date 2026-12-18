@@ -901,24 +901,16 @@ theorem Signature.Distinct.corecCase {sig : Signature} (hd : sig.Distinct) {decl
     {vs : DestructorBranches k Γ}
     (hSs : ∀ j T', decl.codataTypes[j]? = some T' → ∃ ps'' S', Ss.get j = some ⟨n, ps'', S'⟩)
     (hgl : vs.length = decl.codataCases.length)
-    (hgs : ∀ i j T' d (ps'' : List Parameter) (S' : Telescope k (Γ.extend n) ps''),
-      decl.codataCases[i]? = some (j, T', d) → Ss.get j = some ⟨n, ps'', S'⟩ →
-      ∀ (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope) (Θ : Telescope decl.levels Ξ ps₁)
-        (B : Term decl.levels (Ξ.extend ps₁.length)) (ψ : ResultOwnership Grade ps₁.length),
-      (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ →
-      ∃ g, vs.get i = some ⟨n, ps''.length, ps₁.length, g⟩)
+    (hgs : ∀ (c : decl.CodataCase hqp.inst) (ps'' : List Parameter)
+      (S' : Telescope k (Γ.extend n) ps''), Ss.get c.j = some ⟨n, ps'', S'⟩ →
+      ∃ g, vs.get c.i = some ⟨n, ps''.length, c.ps₁.length, g⟩)
     {i : Nat} (hi : i < vs.length) :
-    ∃ (j : Nat) (T' : CodataType decl.sorts decl.grades decl.levels decl.scope) (d : Name)
-      (ps'' : List Parameter) (S' : Telescope k (Γ.extend n) ps'') (p q ς : Grade)
-      (ps₁ : List Parameter) (Ξ : Scope) (Θ : Telescope decl.levels Ξ ps₁)
-        (B : Term decl.levels (Ξ.extend ps₁.length))
-      (ψ : ResultOwnership Grade ps₁.length)
-      (g : Term k (((Γ.extend n).extend ps''.length).extend ps₁.length)),
-      decl.codataCases[i]? = some (j, T', d) ∧ Ss.get j = some ⟨n, ps'', S'⟩ ∧
-      Nonempty ((T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ) ∧
-      vs.get i = some ⟨n, ps''.length, ps₁.length, g⟩ ∧
-      ((sig.destructorGrades D qs ps).getD [])[i]? = some p ∧
-      ((sig.destructorArguments D qs ps).getD [])[i]? = some (j, ⟨ps₁, ψ, ς⟩) := by
+    ∃ (c : decl.CodataCase hqp.inst) (ps'' : List Parameter) (S' : Telescope k (Γ.extend n) ps'')
+      (g : Term k (((Γ.extend n).extend ps''.length).extend c.ps₁.length)),
+      c.i = i ∧ Ss.get c.j = some ⟨n, ps'', S'⟩ ∧
+      vs.get c.i = some ⟨n, ps''.length, c.ps₁.length, g⟩ ∧
+      ((sig.destructorGrades D qs ps).getD [])[c.i]? = some c.p ∧
+      ((sig.destructorArguments D qs ps).getD [])[c.i]? = some (c.j, ⟨c.ps₁, c.ψ, c.ς⟩) := by
   obtain ⟨grs, hgrs, hgri⟩ := hd.destructorGrades h hqp
   obtain ⟨⟨j, T', d⟩, hc⟩ : ∃ c, decl.codataCases[i]? = some c :=
     ⟨_, List.getElem?_eq_getElem (hgl ▸ hi)⟩
@@ -927,8 +919,8 @@ theorem Signature.Distinct.corecCase {sig : Signature} (hd : sig.Distinct) {decl
   obtain ⟨ps'', S', hSj⟩ := hSs j T' (TypeDeclaration.codataTypes_getElem?_of_codataCases hcm)
   obtain ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, ⟨hpos⟩⟩ := Destructors.exists_pos (T'.body _) hdm
   have hnd := hd.destructors_nodup ⟨h.1, hT', rfl⟩
-  obtain ⟨g, hg⟩ := hgs i j T' d ps'' S' hc hSj p q ς ps₁ Ξ Θ B ψ hpos
-  refine ⟨j, T', d, ps'', S', p, q, ς, ps₁, Ξ, Θ, B, ψ, g, hc, hSj, ⟨hpos⟩, hg, ?_, ?_⟩
+  obtain ⟨g, hg⟩ := hgs ⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hc, hpos⟩ ps'' S' hSj
+  refine ⟨⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hc, hpos⟩, ps'', S', g, rfl, hSj, hg, ?_, ?_⟩
   · rw [hgrs]
     exact hgri i j T' d hc p (hpos.grade hnd)
   · simp [hd.destructorArguments h hqp, hc, hpos.arguments hnd]

@@ -76,9 +76,7 @@ def Telescope.resultOwnerships (p : Grade) (ns : List (Nest Name)) : List Grade 
 field, a field whose type is at the nesting of an instance. -/
 def TypeDeclaration.HasNestedField (decl : TypeDeclaration) (I : Instance decl.sorts decl.grades) :
     Prop :=
-  ∃ (i j : Nat) (T : DataType decl.sorts decl.grades decl.levels decl.scope)
-    (con : Constructor decl.sorts decl.grades decl.levels decl.scope),
-    decl.cases[i]? = some (j, T, con) ∧ ∃ ms, Nest.inst ms ∈ (con.fields I).nest decl.names
+  ∃ c : decl.DataCase, ∃ ms, Nest.inst ms ∈ (c.con.fields I).nest decl.names
 
 /-- A counterpart of `Classical.em` for `TypeDeclaration.HasNestedField` that does not depend on
 `Classical.choice`. -/
@@ -92,10 +90,10 @@ theorem TypeDeclaration.hasNestedField_or_not (decl : TypeDeclaration)
     obtain ⟨i, hi⟩ := List.mem_iff_getElem?.1 hx
     obtain ⟨n, hn, hm⟩ := List.any_eq_true.1 hn
     cases n with
-    | inst ms => exact .inl ⟨i, j, T, con, hi, ms, hn⟩
+    | inst ms => exact .inl ⟨⟨i, j, T, con, hi⟩, ms, hn⟩
     | plain | direct _ => cases hm
   | false =>
-    refine .inr fun ⟨i, j, T, con, hi, ms, hm⟩ => ?_
+    refine .inr fun ⟨⟨i, j, T, con, hi⟩, ms, hm⟩ => ?_
     have := List.any_eq_false.1 h _ (List.mem_of_getElem? hi)
     exact this (List.any_eq_true.2 ⟨_, hm, rfl⟩)
 
@@ -201,50 +199,44 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
       (ht : Ownership sig φ (m ⊙ r) o t)
       (hns : decl.NestedHaveShapes sig ⟨κ.quality, r, ς⟩ m χ qs ps hqp.inst)
       (hul : us.length = decl.cases.length)
-      (hus : ∀ i j T' con, decl.cases[i]? = some (j, T', con) →
-        ∃ u, us.get i = some ⟨decl.varyingParams.length, (con.params hqp.inst).length,
-          (con.nestResultParams hqp.inst decl.names).length, u⟩)
-      (hu : ∀ i j T' con u, decl.cases[i]? = some (j, T', con) →
-        us.get i = some ⟨decl.varyingParams.length, (con.params hqp.inst).length,
-          (con.nestResultParams hqp.inst decl.names).length, u⟩ →
+      (hus : ∀ c : decl.DataCase,
+        ∃ u, us.get c.i = some ⟨decl.varyingParams.length, (c.con.params hqp.inst).length,
+          (c.con.nestResultParams hqp.inst decl.names).length, u⟩)
+      (hu : ∀ (c : decl.DataCase) u,
+        us.get c.i = some ⟨decl.varyingParams.length, (c.con.params hqp.inst).length,
+          (c.con.nestResultParams hqp.inst decl.names).length, u⟩ →
         Ownership sig (Ownership.extendResults (Ownership.extendFields (Ownership.extendFields φ
           (o * decl.recursionRequirement sig ⟨κ.quality, r, ς⟩ m χ qs ps hqp.inst)
           (m.grade * r) decl.varyingParams)
           (o * decl.recursionRequirement sig ⟨κ.quality, r, ς⟩ m χ qs ps hqp.inst)
-          (m.grade * r) (con.params hqp.inst))
-          (Telescope.resultOwnerships p ((con.fields hqp.inst).nest decl.names))
-          ((us.grades i).map (m.grade * ·))
-          (con.nestResultParams hqp.inst decl.names).length) m p u)
-      (hu' : decl.HasNestedField hqp.inst → ∀ i j T' con u,
-        decl.cases[i]? = some (j, T', con) →
-        us.get i = some ⟨decl.varyingParams.length, (con.params hqp.inst).length,
-          (con.nestResultParams hqp.inst decl.names).length, u⟩ →
+          (m.grade * r) (c.con.params hqp.inst))
+          (Telescope.resultOwnerships p ((c.con.fields hqp.inst).nest decl.names))
+          ((us.grades c.i).map (m.grade * ·))
+          (c.con.nestResultParams hqp.inst decl.names).length) m p u)
+      (hu' : decl.HasNestedField hqp.inst → ∀ (c : decl.DataCase) u,
+        us.get c.i = some ⟨decl.varyingParams.length, (c.con.params hqp.inst).length,
+          (c.con.nestResultParams hqp.inst decl.names).length, u⟩ →
         Ownership sig (Ownership.extendResults
           (Ownership.extendFields (Ownership.extendFields (fun x => ς * φ x)
           (o * decl.recursionRequirement sig ⟨κ.quality, r, ς⟩ m χ qs ps hqp.inst)
           (m.grade * r) decl.varyingParams)
           (o * decl.recursionRequirement sig ⟨κ.quality, r, ς⟩ m χ qs ps hqp.inst)
-          (m.grade * r) (con.params hqp.inst))
-          (Telescope.resultOwnerships χ ((con.fields hqp.inst).nest decl.names))
-          ((us.grades i).map (m.grade * ·))
-          (con.nestResultParams hqp.inst decl.names).length) m χ u)
-      (hmeets : ∀ (i j : Nat) (T' : DataType decl.sorts decl.grades decl.levels decl.scope)
-        (con : Constructor decl.sorts decl.grades decl.levels decl.scope),
-        decl.cases[i]? = some (j, T', con) →
+          (m.grade * r) (c.con.params hqp.inst))
+          (Telescope.resultOwnerships χ ((c.con.fields hqp.inst).nest decl.names))
+          ((us.grades c.i).map (m.grade * ·))
+          (c.con.nestResultParams hqp.inst decl.names).length) m χ u)
+      (hmeets : ∀ c : decl.DataCase,
         ∀ ax ∈ [Grade.run, Grade.total], ∀ (l : Nat) (σ : Shape),
-          (con.nestedShapes sig ⟨κ.quality, r, ς⟩ m ax decl.names qs ps χ
+          (c.con.nestedShapes sig ⟨κ.quality, r, ς⟩ m ax decl.names qs ps χ
             hqp.inst)[l]? = some (some σ) →
           σ.Meets (ax (o * decl.recursionRequirement sig ⟨κ.quality, r, ς⟩ m χ qs ps
             hqp.inst)) (ax ς))
-      (hused : ∀ (i j : Nat) (T' : DataType decl.sorts decl.grades decl.levels decl.scope)
-        (con : Constructor decl.sorts decl.grades decl.levels decl.scope),
-        decl.cases[i]? = some (j, T', con) →
-        ∀ (l : Nat) (σ : Shape) (p' : Parameter),
-          (con.nestedShapes sig ⟨κ.quality, r, ς⟩ m Grade.run decl.names qs ps χ
+      (hused : ∀ (c : decl.DataCase) (l : Nat) (σ : Shape) (p' : Parameter),
+          (c.con.nestedShapes sig ⟨κ.quality, r, ς⟩ m Grade.run decl.names qs ps χ
             hqp.inst)[l]? = some (some σ) →
-          (con.params hqp.inst)[l]? = some p' →
+          (c.con.params hqp.inst)[l]? = some p' →
           (m.grade * r * Telescope.resultGrades
-            ((con.fields hqp.inst).nest decl.names) (us.grades i) l).run *
+            ((c.con.fields hqp.inst).nest decl.names) (us.grades c.i) l).run *
               σ.factor ≠ .zero →
           (m.grade * r * p'.usage).run ≠ .zero) :
       Ownership sig φ m p (.recursor r ς χ D qs ls ps as t κ Cs us)
@@ -306,43 +298,34 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
         ∃ (ps'' : List Parameter) (S' : Telescope k (Γ.extend decl.varyingParams.length) ps''),
           Ss.get j = some ⟨decl.varyingParams.length, ps'', S'⟩)
       (hgl : gs.length = decl.codataCases.length)
-      (hgs : ∀ i j T' d (ps'' : List Parameter)
+      (hgs : ∀ (c : decl.CodataCase hqp.inst) (ps'' : List Parameter)
         (S' : Telescope k (Γ.extend decl.varyingParams.length) ps''),
-        decl.codataCases[i]? = some (j, T', d) → Ss.get j =
-          some ⟨decl.varyingParams.length, ps'', S'⟩ →
-        ∀ (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope) (Θ : Telescope decl.levels Ξ ps₁)
-          (B : Term decl.levels (Ξ.extend ps₁.length)) (ψ : ResultOwnership Grade ps₁.length),
-        (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ →
-        ∃ g, gs.get i = some ⟨decl.varyingParams.length, ps''.length, ps₁.length, g⟩)
-      (hgo : ∀ i j T' d (ps'' : List Parameter)
-        (S' : Telescope k (Γ.extend decl.varyingParams.length) ps'') (p q ς : Grade)
-        (ps₁ : List Parameter) (Ξ : Scope) (Θ : Telescope decl.levels Ξ ps₁)
-        (B : Term decl.levels (Ξ.extend ps₁.length)) (ψ : ResultOwnership Grade ps₁.length)
-        (g : Term k (((Γ.extend decl.varyingParams.length).extend ps''.length).extend ps₁.length)),
-        decl.codataCases[i]? = some (j, T', d) → Ss.get j =
-          some ⟨decl.varyingParams.length, ps'', S'⟩ →
-        (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ →
-        gs.get i = some ⟨decl.varyingParams.length, ps''.length, ps₁.length, g⟩ →
-          B.blockNest decl.names = .plain →
-        ∀ os' v, Parameter.Allow (m ⊙ p) ps₁ os' → ψ.value os' = some v →
-        Ownership sig (Ownership.extendArgs (Ownership.extendFields
-          (Ownership.extendFields (fun x => ς * φ x) ς ((m ⊙ p).grade * r) decl.varyingParams) ς
-          ((m ⊙ p).grade * r) ps'') (m ⊙ p).grade ps₁ os') (m ⊙ p) v g)
-      (hgr : ∀ i j T' d (ps'' : List Parameter)
-        (S' : Telescope k (Γ.extend decl.varyingParams.length) ps'') (p q ς : Grade)
-        (ps₁ : List Parameter) (Ξ : Scope) (Θ : Telescope decl.levels Ξ ps₁)
-        (B : Term decl.levels (Ξ.extend ps₁.length)) (ψ : ResultOwnership Grade ps₁.length)
+        Ss.get c.j = some ⟨decl.varyingParams.length, ps'', S'⟩ →
+        ∃ g, gs.get c.i = some ⟨decl.varyingParams.length, ps''.length, c.ps₁.length, g⟩)
+      (hgo : ∀ (c : decl.CodataCase hqp.inst) (ps'' : List Parameter)
+        (S' : Telescope k (Γ.extend decl.varyingParams.length) ps'')
         (g : Term k (((Γ.extend decl.varyingParams.length).extend ps''.length).extend
-          ps₁.length)),
-        decl.codataCases[i]? = some (j, T', d) → Ss.get j =
-          some ⟨decl.varyingParams.length, ps'', S'⟩ →
-        (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ →
-        gs.get i = some ⟨decl.varyingParams.length, ps''.length, ps₁.length, g⟩ →
-          B.blockNest decl.names ≠ .plain →
-        ∀ os', Parameter.Allow (m ⊙ p) ps₁ os' →
+          c.ps₁.length)),
+        Ss.get c.j = some ⟨decl.varyingParams.length, ps'', S'⟩ →
+        gs.get c.i = some ⟨decl.varyingParams.length, ps''.length, c.ps₁.length, g⟩ →
+          c.B.blockNest decl.names = .plain →
+        ∀ os' v, Parameter.Allow (m ⊙ c.p) c.ps₁ os' → c.ψ.value os' = some v →
         Ownership sig (Ownership.extendArgs (Ownership.extendFields
-          (Ownership.extendFields (fun x => ς * φ x) ς ((m ⊙ p).grade * r) decl.varyingParams) ς
-          ((m ⊙ p).grade * r) ps'') (m ⊙ p).grade ps₁ os') (m ⊙ p) .linearLinear g) :
+          (Ownership.extendFields (fun x => c.ς * φ x) c.ς ((m ⊙ c.p).grade * r)
+            decl.varyingParams) c.ς
+          ((m ⊙ c.p).grade * r) ps'') (m ⊙ c.p).grade c.ps₁ os') (m ⊙ c.p) v g)
+      (hgr : ∀ (c : decl.CodataCase hqp.inst) (ps'' : List Parameter)
+        (S' : Telescope k (Γ.extend decl.varyingParams.length) ps'')
+        (g : Term k (((Γ.extend decl.varyingParams.length).extend ps''.length).extend
+          c.ps₁.length)),
+        Ss.get c.j = some ⟨decl.varyingParams.length, ps'', S'⟩ →
+        gs.get c.i = some ⟨decl.varyingParams.length, ps''.length, c.ps₁.length, g⟩ →
+          c.B.blockNest decl.names ≠ .plain →
+        ∀ os', Parameter.Allow (m ⊙ c.p) c.ps₁ os' →
+        Ownership sig (Ownership.extendArgs (Ownership.extendFields
+          (Ownership.extendFields (fun x => c.ς * φ x) c.ς ((m ⊙ c.p).grade * r)
+            decl.varyingParams) c.ς
+          ((m ⊙ c.p).grade * r) ps'') (m ⊙ c.p).grade c.ps₁ os') (m ⊙ c.p) .linearLinear g) :
       Ownership sig φ m .linearLinear (.corec r D qs ls ps as ss.terms Ss gs)
   /-- An equality, a type, has the least ownership, `ωωᵖ`, which states nothing, as an instance of a
   declared type does.

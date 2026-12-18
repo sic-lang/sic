@@ -47,10 +47,8 @@ signature that has more entries before theirs, all of distinct names. -/
 def TypeDeclaration.NestedHaveShapes (decl : TypeDeclaration) (sig : Signature)
     (v : Lifting.Variables) (m : Mode) (χ : Grade) (qs : List Quality) (ps : List Grade)
     (I : Instance decl.sorts decl.grades) : Prop :=
-  ∀ (i j : Nat) (T : DataType decl.sorts decl.grades decl.levels decl.scope)
-    (con : Constructor decl.sorts decl.grades decl.levels decl.scope),
-    decl.cases[i]? = some (j, T, con) → ∀ ax ∈ [Grade.run, Grade.total],
-      con.NestedHaveShapes sig v m ax decl.names qs ps χ I
+  ∀ c : decl.DataCase, ∀ ax ∈ [Grade.run, Grade.total],
+    c.con.NestedHaveShapes sig v m ax decl.names qs ps χ I
 
 /-- `recursion_Σ;m(𝒟.{s̄'; p̄'}; s_C, r, ς, χ)`: the requirement `r̂` of the recursion of a recursor
 checked in the mode `m`, of the variables `v`, the quality `s_C` of the sorts of its motives, its

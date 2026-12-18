@@ -793,7 +793,9 @@ position `j` of the block.
 RFC: `\mathsf{rec}`
 RFC: `\mathsf{rec}_\equiv`
 RFC: `\iota`
-RFC: `\eta_c` -/
+RFC: `\eta_c`
+RFC: `\mathsf{rec}_{▶}`
+RFC: `\mathsf{rec}_{◀}` -/
 structure TypeDeclaration.DataCase (decl : TypeDeclaration) where
   /-- The position `i` of the case among the cases of the block. -/
   i : Nat
@@ -821,7 +823,9 @@ substitution of the terms.
 RFC: `\mathsf{coind}`
 RFC: `\mathsf{corec}`
 RFC: `\mathsf{corec}_\equiv`
-RFC: `\beta` -/
+RFC: `\beta`
+RFC: `\mathsf{corec}_{▶}`
+RFC: `\mathsf{corec}_{◀}` -/
 structure TypeDeclaration.CodataCase (decl : TypeDeclaration) (I : Instance decl.sorts decl.grades)
     where
   /-- The position `i` of the case among the cases of the block. -/

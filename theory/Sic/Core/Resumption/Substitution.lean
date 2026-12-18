@@ -44,14 +44,13 @@ theorem Term.Resumed.subst {ls : List (Level k)} {κ : Universe k} {Δ : Scope} 
       ((DestructorBranches.length_subst θ gs').trans hgl)
       (fun i j T' d hi hn => DestructorBranches.get_subst θ (hgo i j T' d hi hn)) ?_ ?_
     · intro i j d hi
-      obtain ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, hd, g, hg⟩ := hgs i j d hi
-      exact ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, hd, _, DestructorBranches.get_subst θ hg⟩
-    · intro i j d p q ς ps₁ Ξ Θ B ψ g hi hd hg
+      obtain ⟨c, hci, g, hg⟩ := hgs i j d hi
+      exact ⟨c, hci, _, DestructorBranches.get_subst θ hg⟩
+    · intro c g hT hg
       obtain ⟨g₀, hg₀, rfl⟩ := DestructorBranches.get_subst_inv θ hg
-      have ih' := Term.Resumed.subst (hgt i j d p q ς ps₁ Ξ Θ B ψ g₀ hi hd hg₀)
-        (Subst.liftN ps₁.length θ)
+      have ih' := Term.Resumed.subst (hgt c g₀ hT hg₀) (Subst.liftN c.ps₁.length θ)
       rw [States.subst_liftN_rename_weakenN, DestructorBranches.subst_liftN_rename_weakenN,
-        Term.subst_subst_of (Subst.liftN_subst_of _ (hd.obsSubstOf_subst θ E qs' ls' ps' as t)),
+        Term.subst_subst_of (Subst.liftN_subst_of _ (c.hd.obsSubstOf_subst θ E qs' ls' ps' as t)),
         Term.observation_subst, InstanceArgs.positionsIn_subst names κ r θ Ss has] at ih'
       exact ih'
   | .data (decl := decl) (E := E) (qs' := qs') (ls' := ls') (ps' := ps') (as := as) (Cs := Cs)
@@ -60,25 +59,25 @@ theorem Term.Resumed.subst {ls : List (Level k)} {κ : Universe k} {Δ : Scope} 
     rw [InstanceArgs.positionsIn_subst names κ r θ Ss has]
     refine .data h hI (InstanceArgs.instancesAt_subst θ has) hpos
       ((Motives.length_subst θ Cs).trans hCl) (fun j T' hj => ?_)
-      ((Branches.length_subst θ us).trans hul) (fun i j T' con hi => ?_)
-      (fun i j T' con ws hi hw => ?_)
+      ((Branches.length_subst θ us).trans hul) (fun c => ?_)
+      (fun c ws hw => ?_)
     · rw [Motives.get_subst θ (hC j T' hj)]
       exact congrArg (fun C => (some ⟨decl.varyingParams.length, C⟩ :
           Option (Σ n, Term k ((Γ.extend n).extend 1))))
         ((Term.subst_lift_rename_weaken (Subst.liftN _ θ) _).trans
           (by rw [Term.subst, InstanceArgs.boundVarying_subst]; rfl))
-    · obtain ⟨hg, ws, hw⟩ := hus i j T' con hi
-      refine ⟨(Branches.grades_subst θ us i).trans hg,
+    · obtain ⟨hg, ws, hw⟩ := hus c
+      refine ⟨(Branches.grades_subst θ us c.i).trans hg,
         ws.subst (Subst.liftN _ (Subst.liftN _ (Subst.liftN _ θ))),
         (Branches.get_subst θ hw).trans ?_⟩
       simp only [Term.subst, InstanceArgs.subst_liftN_rename_weakenN,
         InstanceArgs.boundVarying_subst]
-    · obtain ⟨-, ws₀, hw₀⟩ := hus i j T' con hi
+    · obtain ⟨-, ws₀, hw₀⟩ := hus c
       obtain ⟨u₀, hu₀, hu⟩ := Branches.get_subst_inv θ hw
       cases Branches.get_inj hw₀ hu₀
       simp only [Term.subst, Term.ctor.injEq, true_and] at hu
       obtain ⟨-, rfl⟩ := hu
-      have ih' := Terms.Resumed.subst (hut i j T' con ws₀ hi hw₀)
+      have ih' := Terms.Resumed.subst (hut c ws₀ hw₀)
         (Subst.liftN _ (Subst.liftN _ (Subst.liftN decl.varyingParams.length θ)))
       rw [States.subst_liftN_rename_weakenN, States.subst_liftN_rename_weakenN,
         States.subst_liftN_rename_weakenN, DestructorBranches.subst_liftN_rename_weakenN,
@@ -128,14 +127,14 @@ theorem Term.Resumed.substLevels {k' : Nat} (L : Fin k → Level k') {ls : List 
       ((DestructorBranches.length_substLevels L gs').trans hgl)
       (fun i j T' d hi hn => DestructorBranches.get_substLevels_of L (hgo i j T' d hi hn)) ?_ ?_
     · intro i j d hi
-      obtain ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, hd, g, hg⟩ := hgs i j d hi
-      exact ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, hd, _, DestructorBranches.get_substLevels_of L hg⟩
-    · intro i j d p q ς ps₁ Ξ Θ B ψ g hi hd hg
+      obtain ⟨c, hci, g, hg⟩ := hgs i j d hi
+      exact ⟨c, hci, _, DestructorBranches.get_substLevels_of L hg⟩
+    · intro c g hT hg
       obtain ⟨g₀, hg₀, rfl⟩ := DestructorBranches.get_substLevels L hg
-      have ih' := Term.Resumed.substLevels L (hgt i j d p q ς ps₁ Ξ Θ B ψ g₀ hi hd hg₀)
+      have ih' := Term.Resumed.substLevels L (hgt c g₀ hT hg₀)
       rw [States.substLevels_rename, DestructorBranches.substLevels_rename,
         Term.substLevels_subst_of (Subst.liftN_substLevels_of _
-          (hd.obsSubstOf_substLevels L E qs' ls' ps' as t)),
+          (c.hd.obsSubstOf_substLevels L E qs' ls' ps' as t)),
         Term.substLevels_substLevels_getFin, Term.observation_substLevels,
         InstanceArgs.positionsIn_substLevels] at ih'
       exact ih'
@@ -145,24 +144,24 @@ theorem Term.Resumed.substLevels {k' : Nat} (L : Fin k → Level k') {ls : List 
     rw [InstanceArgs.positionsIn_substLevels, hI.sort_substLevels]
     refine .data h (hI.substLevels L) (InstanceArgs.instancesAt_substLevels L has)
       hpos ((Motives.length_substLevels L Cs).trans hCl) (fun j T' hj => ?_)
-      ((Branches.length_substLevels L us).trans hul) (fun i j T' con hi => ?_)
-      (fun i j T' con ws hi hw => ?_)
+      ((Branches.length_substLevels L us).trans hul) (fun c => ?_)
+      (fun c ws hw => ?_)
     · rw [Motives.get_substLevels_of L (hC j T' hj)]
       exact congrArg (fun C => (some ⟨decl.varyingParams.length, C⟩ :
           Option (Σ n, Term k' ((Γ.extend n).extend 1))))
         ((Term.substLevels_rename L Ren.weaken _).trans
           (by rw [Term.substLevels, InstanceArgs.boundVarying_substLevels]; rfl))
-    · obtain ⟨hg, ws, hw⟩ := hus i j T' con hi
-      refine ⟨(Branches.grades_substLevels L us i).trans hg, ws.substLevels L,
+    · obtain ⟨hg, ws, hw⟩ := hus c
+      refine ⟨(Branches.grades_substLevels L us c.i).trans hg, ws.substLevels L,
         (Branches.get_substLevels_of L hw).trans ?_⟩
       simp only [Term.substLevels, InstanceArgs.substLevels_rename,
         InstanceArgs.boundVarying_substLevels]
-    · obtain ⟨-, ws₀, hw₀⟩ := hus i j T' con hi
+    · obtain ⟨-, ws₀, hw₀⟩ := hus c
       obtain ⟨u₀, hu₀, hu⟩ := Branches.get_substLevels L hw
       cases Branches.get_inj hw₀ hu₀
       simp only [Term.substLevels, Term.ctor.injEq, true_and] at hu
       obtain ⟨-, rfl⟩ := hu
-      have ih' := Terms.Resumed.substLevels L (hut i j T' con ws₀ hi hw₀)
+      have ih' := Terms.Resumed.substLevels L (hut c ws₀ hw₀)
       rw [States.substLevels_rename, States.substLevels_rename, States.substLevels_rename,
         DestructorBranches.substLevels_rename, DestructorBranches.substLevels_rename,
         DestructorBranches.substLevels_rename, Terms.substLevels_rename,
