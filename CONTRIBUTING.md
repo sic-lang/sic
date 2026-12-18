@@ -71,7 +71,7 @@ The Lake package of [`bootstrap/`](bootstrap) is the bootstrap compiler, which r
 - [`SicFront/`](bootstrap/SicFront), the library of the front, which other tools reuse: it does no input or output, and each of its decisions is in the module of its concept, with the theorem that states what it accepts.
 
 The rules of the section [Formalization](#formalization) on the module system of Lean, the imports and the proofs hold for these modules too, and their declarations are in the namespace `SicFront`.
-`nix run '.#sic-bootstrap' -- <file>` builds the compiler and runs it on a file, and the check `bootstrap` runs it on the cases that its theorems do not cover: the command line, and the reading of the file into the bytes that the front receives.
+`nix run '.#sic-bootstrap' -- <file>` builds the compiler and runs it on a file, and the check `bootstrap` runs it on the cases that its theorems do not cover: the command line, the reading of the file into the bytes that the front receives, and the message and the position of each kind of refusal.
 
 ## Pull Requests
 
