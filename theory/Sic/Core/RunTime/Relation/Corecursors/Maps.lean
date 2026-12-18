@@ -222,8 +222,9 @@ theorem ResumedNest.Agrees.inst_inv (hd : sig.Distinct) {decl : TypeDeclaration}
     cases eq_of_heq hT
     cases eq_of_heq has
     refine ⟨_, rfl, fun i j d hi p q ς ps₁ Ξ Θ B ψ hpos => ?_⟩
-    obtain ⟨⟨p', ϰd⟩, hg, rfl⟩ := Option.map_eq_some_iff.1 (hds i j d hi hpos)
-    exact ⟨ϰd, hg, hagree i j d hi hpos ϰd hg⟩
+    obtain ⟨⟨p', ϰd⟩, hg, rfl⟩ :=
+      Option.map_eq_some_iff.1 (hds ⟨i, j, _, d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hi, hpos⟩ rfl)
+    exact ⟨ϰd, hg, hagree ⟨i, j, _, d, _, q, ς, ps₁, Ξ, Θ, B, ψ, hi, hpos⟩ ϰd rfl hg⟩
   | data h' => exact (hd.inst_data_codata h' h hA.symm).elim
 
 /-- At an instance of a codata type that has a map, the resumption `w` of a term `t` of the type of

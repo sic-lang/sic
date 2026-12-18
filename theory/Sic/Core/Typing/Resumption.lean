@@ -943,22 +943,18 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
       (fun i b =>
         (∀ j (T' : CodataType decl.sorts decl.grades decl.levels decl.scope) d,
           decl.codataCases[i]? = some (j, T', d) → T'.name ≠ E → b = ⟨0, 0, 0, t⟩) ∧
-        ∀ j d, decl.codataCases[i]? = some (j, T, d) →
-          (∃ (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
-            (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
-            (ψ : ResultOwnership Grade ps₁.length)
-            (_ : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ) (g : _), b = ⟨0, 0, ps₁.length, g⟩) ∧
-          ∀ (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope) (Θ : Telescope decl.levels Ξ ps₁)
-            (B : Term decl.levels (Ξ.extend ps₁.length)) (ψ : ResultOwnership Grade ps₁.length)
-            (g : Term k (Γ'.extend ps₁.length)) (hd : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ),
-            b = ⟨0, 0, ps₁.length, g⟩ →
-            Term.Resumed sig names r qs ls ps κ Grade.one (Ss.rename (Ren.weakenN ps₁.length))
-              (gs.rename (Ren.weakenN ps₁.length))
-              (B.nest (fun _ => none) (Nesting.liftN ps₁.length (hd.nesting (Nesting.ofArgs νs))))
-              ((B.substLevels hI.levelSubst).subst
-                (Subst.liftN _ (hd.obsSubstOf E qs' ls' ps' (as.subst θ) t)))
-              (t.observation E qs' ls' ps'
-                (InstanceArgs.positionsIn names κ r Ss νs (as.subst θ)) d ps₁) g)
+        (∀ j d, decl.codataCases[i]? = some (j, T, d) →
+          ∃ c : decl.CodataCase hI.inst, c.i = i ∧ ∃ g, b = ⟨0, 0, c.ps₁.length, g⟩) ∧
+        ∀ c : decl.CodataCase hI.inst, c.i = i → c.T' = T →
+          ∀ g : Term k (Γ'.extend c.ps₁.length), b = ⟨0, 0, c.ps₁.length, g⟩ →
+          Term.Resumed sig names r qs ls ps κ Grade.one (Ss.rename (Ren.weakenN c.ps₁.length))
+            (gs.rename (Ren.weakenN c.ps₁.length))
+            (c.B.nest (fun _ => none)
+              (Nesting.liftN c.ps₁.length (c.hd.nesting (Nesting.ofArgs νs))))
+            ((c.B.substLevels hI.levelSubst).subst
+              (Subst.liftN _ (c.hd.obsSubstOf E qs' ls' ps' (as.subst θ) t)))
+            (t.observation E qs' ls' ps'
+              (InstanceArgs.positionsIn names κ r Ss νs (as.subst θ)) c.d c.ps₁) g)
       (fun i hi => by
         obtain ⟨⟨j, T', d⟩, hc⟩ : ∃ c, decl.codataCases[i]? = some c :=
           ⟨_, List.getElem?_eq_getElem hi⟩
@@ -969,14 +965,16 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
           have hdm := (TypeDeclaration.mem_casesFrom (List.mem_of_getElem? hc)).2
           obtain ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, ⟨hd₀⟩⟩ := Destructors.exists_pos _ hdm
           obtain ⟨g, hg⟩ := inner hd₀
-          refine ⟨⟨0, 0, ps₁.length, g⟩, fun j' T'' d' hc' hn' => ?_, fun j' d' hc' => ?_⟩
+          refine ⟨⟨0, 0, ps₁.length, g⟩, fun j' T'' d' hc' hn' => ?_,
+            fun _ _ _ => ⟨⟨i, j, _, d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hc, hd₀⟩, rfl, g, rfl⟩,
+            fun ⟨_, j', T'', d', p', q', ς', ps₂, Ξ', Θ', B', ψ', hc', hd'⟩ hci hT' g' hb => ?_⟩
           · rw [hc] at hc'
             cases hc'
             exact absurd hn hn'
-          · rw [hc] at hc'
+          · simp only at hci hT'
+            subst hci hT'
+            rw [hc] at hc'
             cases hc'
-            refine ⟨⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, hd₀, g, rfl⟩,
-              fun p' q' ς' ps₂ Ξ' Θ' B' ψ' g' hd' hb => ?_⟩
             refine Destructors.Pos.forall_of hnd
               (motive := fun {_ _ _ ps₂ _ _ B₂ _} hd => ∀ g' : Term k (Γ'.extend ps₂.length),
                 (⟨0, 0, ps₁.length, g⟩ : Σ n m a, Term k (((Γ'.extend n).extend m).extend a)) =
@@ -992,22 +990,26 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
               hd₀ (fun g' h => ?_) hd' g' hb
             cases h
             exact hg
-        · refine ⟨⟨0, 0, 0, t⟩, fun _ _ _ _ _ => rfl, fun j' d' hc' => ?_⟩
-          rw [hc] at hc'
-          cases hc'
-          exact absurd hT.2.2 hn)
+        · refine ⟨⟨0, 0, 0, t⟩, fun _ _ _ _ _ => rfl, fun j' d' hc' => ?_, fun c hci hT' => ?_⟩
+          · rw [hc] at hc'
+            cases hc'
+            exact absurd hT.2.2 hn
+          · have hc' := c.hi
+            rw [hci, hT', hc] at hc'
+            cases hc'
+            exact absurd hT.2.2 hn)
     refine ⟨_, .codata ⟨hs _ hT.1, hT.2⟩ hI (InstanceArgs.Resumable.instancesAt has')
       (fun e x hx => (hpF hI.inst hadm T hT.2.1 x (hTmark x (Nest.isPlain_eq_false hx))).mono
         fun _ _ _ => trivial) hgl
       (fun i j T' d hc hn => ?_) (fun i j d hc => ?_)
-      (fun i j d p q ς ps₁ Ξ Θ B ψ g hc hd hg => ?_)⟩
+      (fun c g hT' hg => ?_)⟩
     · obtain ⟨b, hb, hP⟩ := hgs' i (hlt hc)
       exact hb.trans (congrArg some (hP.1 j T' d hc hn))
     · obtain ⟨b, hb, hP⟩ := hgs' i (hlt hc)
-      obtain ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, hd, g, hbe⟩ := (hP.2 j d hc).1
-      exact ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, hd, g, hb.trans (congrArg some hbe)⟩
-    · obtain ⟨b, hb, hP⟩ := hgs' i (hlt hc)
-      exact (hP.2 j d hc).2 p q ς ps₁ Ξ Θ B ψ g hd (Option.some.inj (hb.symm.trans hg))
+      obtain ⟨c, hci, g, hbe⟩ := hP.2.1 j d hc
+      exact ⟨c, hci, g, hb.trans (congrArg some hbe)⟩
+    · obtain ⟨b, hb, hP⟩ := hgs' c.i (hlt c.hi)
+      exact hP.2.2 c rfl hT' g (Option.some.inj (hb.symm.trans hg))
 termination_by sig'.length
 decreasing_by
   -- The order of `Nat` by `≤` gives the decrease; `omega` would bring `Classical.choice`.

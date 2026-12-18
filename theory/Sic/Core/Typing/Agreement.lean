@@ -626,11 +626,14 @@ theorem Signature.instancesAgree (sig' : Signature) (hsig : WfSig sig')
     rw [Signature.Distinct.resumedMaps hd hsuf hTm hI.toAsMany ϰs]
     intro θ
     rw [Term.subst]
-    refine .map ⟨hs _ hTd, hTm, rfl⟩ hI (fun i j d hc p q ς ps₁ Ξ Θ B ψ hpos => ?_)
-      (fun i j d hc p q ς ps₁ Ξ Θ B ψ hpos ϰ hget t θ' => ?_)
-    · rw [TypeDeclaration.resumedNestCases_get hI.toAsMany ϰs _ hc, hpos.grade hnd]
+    refine .map ⟨hs _ hTd, hTm, rfl⟩ hI
+      (fun ⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hc, hpos⟩ hT' => ?_)
+      (fun ⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hc, hpos⟩ ϰ hT' hget t θ' => ?_)
+    · obtain rfl : T = T' := hT'.symm
+      rw [TypeDeclaration.resumedNestCases_get hI.toAsMany ϰs _ hc, hpos.grade hnd]
       rfl
-    · rw [TypeDeclaration.resumedNestCases_get hI.toAsMany ϰs _ hc, hpos.grade hnd] at hget
+    · obtain rfl : T = T' := hT'.symm
+      rw [TypeDeclaration.resumedNestCases_get hI.toAsMany ϰs _ hc, hpos.grade hnd] at hget
       obtain ⟨-, rfl⟩ := Prod.mk.inj (Option.some.inj hget)
       rw [hpos.resultResumedNest hnd]
       have hBpl := hpos.blockNest_plain (hTplain hI.inst)

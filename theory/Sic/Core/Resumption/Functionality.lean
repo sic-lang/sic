@@ -56,12 +56,16 @@ theorem Term.Resumed.unique (hd : sig.Distinct) {names : List Name} {r : Grade}
       · have hT' := TypeDeclaration.codataTypes_getElem?_of_codataCases (List.mem_of_getElem? hc)
         cases List.eq_of_nodup_map (TypeDeclaration.codataTypes_nodup (hd.nodup h₁.1))
           (List.mem_of_getElem? hT') h₁.2.1 (hn.trans h₁.2.2.symm)
-        obtain ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, hd₁, g₁, hg₁⟩ := hgs₁ i j d hc
-        obtain ⟨_, _, _, ps₂, _, _, _, _, hd₂, g₂, hg₂⟩ := hgs₂ i j d hc
+        obtain ⟨⟨_, _, _, _, p, q, ς, ps₁, Ξ, Θ, B, ψ, hi₁, hd₁⟩, rfl, g₁, hg₁⟩ := hgs₁ i j d hc
+        obtain ⟨⟨_, _, _, _, _, _, _, ps₂, _, _, _, _, hi₂, hd₂⟩, hi₂', g₂, hg₂⟩ := hgs₂ _ j d hc
+        subst hi₂'
+        rw [hc] at hi₁ hi₂
+        cases hi₁
+        cases hi₂
         obtain ⟨-, rfl⟩ := hd₁.params_unique (hd.destructors_nodup h₁) hd₂
         obtain rfl := Term.Resumed.unique hd
-          (hgt₁ i j d p q ς ps₁ Ξ Θ B ψ g₁ hc hd₁ hg₁)
-          (hgt₂ i j d p q ς ps₁ Ξ Θ B ψ g₂ hc hd₁ hg₂)
+          (hgt₁ ⟨_, _, _, _, p, q, ς, ps₁, Ξ, Θ, B, ψ, hc, hd₁⟩ g₁ rfl hg₁)
+          (hgt₂ ⟨_, _, _, _, p, q, ς, ps₁, Ξ, Θ, B, ψ, hc, hd₁⟩ g₂ rfl hg₂)
         exact hg₁.trans hg₂.symm
       · exact (hgo₁ i j T' d hc hn).trans (hgo₂ i j T' d hc hn).symm
   | _, _, _, _, _, _, _, _,

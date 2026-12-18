@@ -336,9 +336,12 @@ theorem Term.Resumed.codata_branch (hd : sig.Distinct) {decl : TypeDeclaration} 
     obtain ⟨j, hj⟩ := List.mem_iff_getElem?.1 h.2.1
     obtain ⟨i, hi⟩ := List.mem_iff_getElem?.1
       (TypeDeclaration.mem_codataCases_of hj hpos.mem)
-    obtain ⟨_, _, _, ps₁, _, _, _, _, hpos₁, g, hg⟩ := hgs i j d hi
+    obtain ⟨⟨_, _, _, _, _, _, _, ps₁, _, _, _, _, hi₁, hpos₁⟩, rfl, g, hg⟩ := hgs i j d hi
+    rw [hi] at hi₁
+    cases hi₁
     obtain ⟨-, rfl⟩ := hpos₁.params_unique (hd.destructors_nodup h) hpos
-    exact ⟨hI', _, g, rfl, ⟨i, j, hi, hg⟩, hin, hpo, hgt i j d p q ς _ Ξ Θ B ψ g hi hpos hg⟩
+    exact ⟨hI', _, g, rfl, ⟨_, j, hi, hg⟩, hin, hpo,
+      hgt ⟨_, _, _, _, p, q, ς, _, Ξ, Θ, B, ψ, hi, hpos⟩ g rfl hg⟩
   | data h' =>
     injection hA with _ _ hD
     subst hD
