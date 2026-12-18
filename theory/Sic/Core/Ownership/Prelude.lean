@@ -76,28 +76,28 @@ theorem Ownership.pairRecursor (hpre : sig.HasPrelude) {Γ : Scope} {φ : Var Γ
       (.recursor r ς χ "Pair" [q] ls [p, ρ] as t κ (.cons 0 C .nil) (.cons 0 2 0 #v[] u .nil)) := by
   refine .recursor (decl := Prelude.pair) (T := Prelude.pairType) hpre.pair ⟨rfl, rfl⟩ ht ?_ rfl ?_
     ?_ ?_ ?_ ?_
-  · intro i j T' con hi ax _ l ns hl
+  · intro ⟨i, j, T', con, hi⟩ ax _ l ns hl
     match i, hi with
     | 0, rfl =>
       exact nomatch (show Nest.inst ns ∈ [Nest.plain, Nest.plain] from List.mem_of_getElem? hl)
-  · intro i j T' con hi
+  · intro ⟨i, j, T', con, hi⟩
     match i, hi with
     | 0, rfl => exact ⟨u, rfl⟩
-  · intro i j T' con u' hi hu'
-    match i, hi, hu' with
-    | 0, rfl, rfl =>
+  · intro c u' hu'
+    match c, u', hu' with
+    | ⟨0, _, _, _, rfl⟩, _, rfl =>
       rw [show Prelude.pair.recursionRequirement _ _ _ _ _ _ _ = Grade.one from rfl,
         Grade.modality.semiring.mul_one]
       exact hu
-  · rintro ⟨i, j, T', con, hi, ms, hm⟩
+  · rintro ⟨⟨i, j, T', con, hi⟩, ms, hm⟩
     match i, hi with
     | 0, rfl => exact nomatch (show Nest.inst ms ∈ [Nest.plain, Nest.plain] from hm)
-  · intro i j T' con hi ax _ l σ hσ
+  · intro ⟨i, j, T', con, hi⟩ ax _ l σ hσ
     obtain ⟨ms, hms⟩ := Constructor.nest_of_nestedShapes hσ
     match i, hi with
     | 0, rfl =>
       exact nomatch (show Nest.inst ms ∈ [Nest.plain, Nest.plain] from List.mem_of_getElem? hms)
-  · intro i j T' con hi l σ _ hσ _ _
+  · intro ⟨i, j, T', con, hi⟩ l σ _ hσ _ _
     obtain ⟨ms, hms⟩ := Constructor.nest_of_nestedShapes hσ
     match i, hi with
     | 0, rfl =>
@@ -111,28 +111,28 @@ theorem Ownership.unitRecursor (hpre : sig.HasPrelude) {Γ : Scope} {φ : Var Γ
       (.recursor r ς χ "Unit" [] [l] [] .nil t κ (.cons 0 C .nil) (.cons 0 0 0 #v[] u .nil)) := by
   refine .recursor (decl := Prelude.unit) (T := Prelude.unitType) hpre.unit ⟨rfl, rfl⟩ ht ?_ rfl ?_
     ?_ ?_ ?_ ?_
-  · intro i j T' con hi ax _ l ns hl
+  · intro ⟨i, j, T', con, hi⟩ ax _ l ns hl
     match i, hi with
     | 0, rfl =>
       exact nomatch (show Nest.inst ns ∈ ([] : List (Nest Name)) from List.mem_of_getElem? hl)
-  · intro i j T' con hi
+  · intro ⟨i, j, T', con, hi⟩
     match i, hi with
     | 0, rfl => exact ⟨u, rfl⟩
-  · intro i j T' con u' hi hu'
-    match i, hi, hu' with
-    | 0, rfl, rfl =>
+  · intro c u' hu'
+    match c, u', hu' with
+    | ⟨0, _, _, _, rfl⟩, _, rfl =>
       rw [show Prelude.unit.recursionRequirement _ _ _ _ _ _ _ = Grade.one from rfl,
         Grade.modality.semiring.mul_one]
       exact hu
-  · rintro ⟨i, j, T', con, hi, ms, hm⟩
+  · rintro ⟨⟨i, j, T', con, hi⟩, ms, hm⟩
     match i, hi with
     | 0, rfl => exact nomatch (show Nest.inst ms ∈ ([] : List (Nest Name)) from hm)
-  · intro i j T' con hi ax _ l σ hσ
+  · intro ⟨i, j, T', con, hi⟩ ax _ l σ hσ
     obtain ⟨ms, hms⟩ := Constructor.nest_of_nestedShapes hσ
     match i, hi with
     | 0, rfl =>
       exact nomatch (show Nest.inst ms ∈ ([] : List (Nest Name)) from List.mem_of_getElem? hms)
-  · intro i j T' con hi l σ _ hσ _ _
+  · intro ⟨i, j, T', con, hi⟩ l σ _ hσ _ _
     obtain ⟨ms, hms⟩ := Constructor.nest_of_nestedShapes hσ
     match i, hi with
     | 0, rfl =>
@@ -149,34 +149,34 @@ theorem Ownership.stepRecursor (hpre : sig.HasPrelude) {Γ : Scope} {φ : Var Γ
         (.cons 0 1 0 #v[] u₀ (.cons 0 1 0 #v[] u₁ .nil))) := by
   refine .recursor (decl := Prelude.step) (T := Prelude.stepType) hpre.step ⟨rfl, rfl⟩ ht ?_ rfl ?_
     ?_ ?_ ?_ ?_
-  · intro i j T' con hi ax _ l ns hl
+  · intro ⟨i, j, T', con, hi⟩ ax _ l ns hl
     match i, hi with
     | 0, rfl => exact nomatch (show Nest.inst ns ∈ [Nest.plain] from List.mem_of_getElem? hl)
     | 1, rfl => exact nomatch (show Nest.inst ns ∈ [Nest.plain] from List.mem_of_getElem? hl)
-  · intro i j T' con hi
+  · intro ⟨i, j, T', con, hi⟩
     match i, hi with
     | 0, rfl => exact ⟨u₀, rfl⟩
     | 1, rfl => exact ⟨u₁, rfl⟩
-  · intro i j T' con u' hi hu'
-    match i, hi, hu' with
-    | 0, rfl, rfl =>
+  · intro c u' hu'
+    match c, u', hu' with
+    | ⟨0, _, _, _, rfl⟩, _, rfl =>
       rw [show Prelude.step.recursionRequirement _ _ _ _ _ _ _ = Grade.one from rfl,
         Grade.modality.semiring.mul_one]
       exact hu₀
-    | 1, rfl, rfl =>
+    | ⟨1, _, _, _, rfl⟩, _, rfl =>
       rw [show Prelude.step.recursionRequirement _ _ _ _ _ _ _ = Grade.one from rfl,
         Grade.modality.semiring.mul_one]
       exact hu₁
-  · rintro ⟨i, j, T', con, hi, ms, hm⟩
+  · rintro ⟨⟨i, j, T', con, hi⟩, ms, hm⟩
     match i, hi with
     | 0, rfl => exact nomatch (show Nest.inst ms ∈ [Nest.plain] from hm)
     | 1, rfl => exact nomatch (show Nest.inst ms ∈ [Nest.plain] from hm)
-  · intro i j T' con hi ax _ l σ hσ
+  · intro ⟨i, j, T', con, hi⟩ ax _ l σ hσ
     obtain ⟨ms, hms⟩ := Constructor.nest_of_nestedShapes hσ
     match i, hi with
     | 0, rfl => exact nomatch (show Nest.inst ms ∈ [Nest.plain] from List.mem_of_getElem? hms)
     | 1, rfl => exact nomatch (show Nest.inst ms ∈ [Nest.plain] from List.mem_of_getElem? hms)
-  · intro i j T' con hi l σ _ hσ _ _
+  · intro ⟨i, j, T', con, hi⟩ l σ _ hσ _ _
     obtain ⟨ms, hms⟩ := Constructor.nest_of_nestedShapes hσ
     match i, hi with
     | 0, rfl => exact nomatch (show Nest.inst ms ∈ [Nest.plain] from List.mem_of_getElem? hms)
