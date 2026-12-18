@@ -290,9 +290,11 @@
           };
 
           devkit.checks = {
-            # The cases of the command line and of the reading of the file into the bytes that the
-            # decision receives, beside the theorem SicFront.accepts_iff on the decision: a reading
-            # that drops or converts bytes would make it accept a file that is not empty.
+            # The cases that the theorem SicFront.accepts_iff on the decision does not cover: the
+            # command line; the reading of the file into the bytes that the decision receives, which
+            # would accept a refused file if it dropped, converted or added bytes; the outcome of an
+            # accepted file of definitions; and the message, the line and the column of each kind of
+            # refusal.
             # The check writes the inputs, since the EditorConfig of the repository asks every
             # committed file for a final newline and valid UTF-8.
             bootstrap.command = ''
@@ -305,11 +307,28 @@
               : >other-empty
               : >-
               : >-x
+              printf 'b : Bool := true\nc : Bool := b\n' >definitions
               printf a >letter
               printf '\0' >nul
               printf '\377' >invalid-utf-8
               printf '\357\273\277' >byte-order-mark
               printf '\n' >newline
+              printf 'b : Bool := true\r\n' >carriage-return
+              printf 'b : Bool := true' >no-final-line-feed
+              printf 'b\t: Bool := true\n' >tab
+              printf 'b  : Bool := true\n' >two-spaces
+              printf 'b : Bool = true\n' >equal-sign
+              printf 'b : Bool := true\nc: Bool := b\n' >second-line
+              printf 'b : Bool := c\n' >not-defined
+              printf 'b : Bool := c\nc : Bool := true\n' >defined-below
+              printf 'b : Bool := b\n' >itself
+              printf 'b : Bool := true\nb : Bool := false\n' >redefinition
+              printf 'true : Bool := false\n' >prelude-name
+              printf 'b : true := true\n' >constructor-as-type
+              printf 'b : Bool := true\nc : b := true\n' >constant-as-type
+              printf 'b : Bool := Bool\n' >type-as-body
+              printf 'true : c := Bool\n' >three-faults
+              printf 'b : true := c\n' >two-faults
               failed=0
               # Runs the program on the arguments after the fourth, and records the failure of the
               # case $1 unless the program exits with the status $2, writes nothing to its standard
@@ -341,21 +360,40 @@
                   failed=1
                 fi
               }
-              # Checks that the program refuses the file $2, in the case $1.
+              # Checks that the program refuses the file $2, in the case $1, at the line and the
+              # column $3 with the message $4.
               refused() {
-                check "$1" 1 exactly "$2:1:1: error: expected the end of the file" "$2"
+                check "$1" 1 exactly "$2:$3: error: $4" "$2"
               }
               check empty 0 exactly "" empty
-              refused letter letter
+              check definitions 0 exactly "" definitions
+              refused letter letter 1:2 "expected a space"
+              start="expected a name or the end of the file"
+              refused NUL nul 1:1 "$start"
+              refused "invalid UTF-8" invalid-utf-8 1:1 "$start"
+              refused "byte order mark" byte-order-mark 1:1 "$start"
+              refused newline newline 1:1 "$start"
+              refused "carriage return" carriage-return 1:17 "expected a line feed"
+              refused "no final line feed" no-final-line-feed 1:17 "expected a line feed"
+              refused tab tab 1:2 "expected a space"
+              refused "two spaces" two-spaces 1:3 "expected \`:\`"
+              refused "equal sign" equal-sign 1:10 "expected \`:=\`"
+              refused "second line" second-line 2:2 "expected a space"
+              refused "not defined" not-defined 1:13 "\`c\` is not defined above"
+              refused "defined below" defined-below 1:13 "\`c\` is not defined above"
+              refused itself itself 1:13 "\`b\` is not defined above"
+              refused redefinition redefinition 2:1 "\`b\` is already defined"
+              refused "prelude name" prelude-name 1:1 "\`true\` is already defined by the prelude"
+              refused "constructor as type" constructor-as-type 1:5 "\`true\` is not a type"
+              refused "constant as type" constant-as-type 2:5 "\`b\` is not a type"
+              refused "type as body" type-as-body 1:13 "\`Bool\` is not a term of the type \`Bool\`"
+              refused "three faults" three-faults 1:1 "\`true\` is already defined by the prelude"
+              refused "two faults" two-faults 1:5 "\`true\` is not a type"
               check missing 2 starting "sic-bootstrap: missing: " missing
               check "no argument" 2 exactly "usage: sic-bootstrap <file>"
               check "two arguments" 2 exactly "usage: sic-bootstrap <file>" empty other-empty
               check dash 0 exactly "" -
               check "leading dash" 0 exactly "" -x
-              refused NUL nul
-              refused "invalid UTF-8" invalid-utf-8
-              refused "byte order mark" byte-order-mark
-              refused newline newline
               exit "$failed"
             '';
             flake.command = "nix flake check --quiet";
