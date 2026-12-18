@@ -107,22 +107,22 @@ theorem Usage.pairRecursor (hpre : sig.HasPrelude) {Γ : Scope} {m : Mode} {q : 
   · intro j n C' hj
     match j, hj with
     | 0, hj => cases hj; exact hC
-  · intro i j T' con hi
+  · intro ⟨i, j, T', con, hi⟩
     match i, hi with
     | 0, rfl => exact ⟨u, rfl⟩
-  · intro i j T' con hi
+  · intro ⟨i, j, T', con, hi⟩
     match i, hi with
     | 0, rfl => exact ⟨_, .plain (.plain .nil)⟩
-  · intro i j T' con u' hi hu'
-    match i, hi, hu' with
-    | 0, rfl, rfl => exact hu
-  · intro i j T' con l p' hi hl
+  · intro c u' hu'
+    match c, u', hu' with
+    | ⟨0, _, _, _, rfl⟩, _, rfl => exact hu
+  · intro ⟨i, j, T', con, hi⟩ l p' hl
     match i, hi with
     | 0, rfl =>
       match l, hl with
       | 0, rfl => exact hz _ _ _ hg₀
       | 1, rfl => exact hz _ _ _ hg₁
-  · intro i j T' con hi
+  · intro ⟨i, j, T', con, hi⟩
     match i, hi with
     | 0, rfl =>
       intro x
@@ -149,19 +149,19 @@ theorem Usage.unitRecursor (hpre : sig.HasPrelude) {Γ : Scope} {m : Mode} {l : 
   · intro j n C' hj
     match j, hj with
     | 0, hj => cases hj; exact hC
-  · intro i j T' con hi
+  · intro ⟨i, j, T', con, hi⟩
     match i, hi with
     | 0, rfl => exact ⟨u, rfl⟩
-  · intro i j T' con hi
+  · intro ⟨i, j, T', con, hi⟩
     match i, hi with
     | 0, rfl => exact ⟨_, .nil⟩
-  · intro i j T' con u' hi hu'
-    match i, hi, hu' with
-    | 0, rfl, rfl => exact hu
-  · intro i j T' con l p' hi hl
+  · intro c u' hu'
+    match c, u', hu' with
+    | ⟨0, _, _, _, rfl⟩, _, rfl => exact hu
+  · intro ⟨i, j, T', con, hi⟩ l p' hl
     match i, hi with
     | 0, rfl => exact nomatch hl
-  · intro i j T' con hi
+  · intro ⟨i, j, T', con, hi⟩
     match i, hi with
     | 0, rfl =>
       intro x
@@ -200,19 +200,19 @@ theorem Usage.stepRecursor (hpre : sig.HasPrelude) {Γ : Scope} {m : Mode} {q : 
   · intro j n C' hj
     match j, hj with
     | 0, hj => cases hj; exact hC
-  · intro i j T' con hi
+  · intro ⟨i, j, T', con, hi⟩
     match i, hi with
     | 0, rfl => exact ⟨u₀, rfl⟩
     | 1, rfl => exact ⟨u₁, rfl⟩
-  · intro i j T' con hi
+  · intro ⟨i, j, T', con, hi⟩
     match i, hi with
     | 0, rfl => exact ⟨_, .plain .nil⟩
     | 1, rfl => exact ⟨_, .plain .nil⟩
-  · intro i j T' con u' hi hu'
-    match i, hi, hu' with
-    | 0, rfl, rfl => exact hu₀
-    | 1, rfl, rfl => exact hu₁
-  · intro i j T' con l p' hi hl'
+  · intro c u' hu'
+    match c, u', hu' with
+    | ⟨0, _, _, _, rfl⟩, _, rfl => exact hu₀
+    | ⟨1, _, _, _, rfl⟩, _, rfl => exact hu₁
+  · intro ⟨i, j, T', con, hi⟩ l p' hl'
     match i, hi with
     | 0, rfl =>
       match l, hl' with
@@ -220,7 +220,7 @@ theorem Usage.stepRecursor (hpre : sig.HasPrelude) {Γ : Scope} {m : Mode} {q : 
     | 1, rfl =>
       match l, hl' with
       | 0, rfl => exact hz _ _ _ hg₁
-  · intro i j T' con hi
+  · intro ⟨i, j, T', con, hi⟩
     match i, hi with
     | 0, rfl => exact fun x => hle _ _ (hχ₀ x)
     | 1, rfl => exact fun x => hle _ _ (hχ₁ x)

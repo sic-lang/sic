@@ -239,15 +239,15 @@ theorem Usage.absent_in {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Sc
       obtain ⟨i, v, a, b, u, hget, ho⟩ := Branches.occurs_erase hΓ _ _ _ _ ho
       have hi : i < _ := hul ▸ Branches.lt_length_of_get hget
       obtain ⟨⟨j, T', con⟩, hc⟩ : ∃ c, _ = some c := ⟨_, List.getElem?_eq_getElem hi⟩
-      obtain ⟨u', hu'⟩ := hus i j T' con hc
+      obtain ⟨u', hu'⟩ := hus ⟨i, j, T', con, hc⟩
       cases Option.some.inj (hget.symm.trans hu')
       have hχx : χ x ∈ S := hS.add _ _ (Grade.modality.semiring.add_comm _ _ ▸ hx')
       have hδ : δs i x ∈ S := by
-        have h' := hS.le _ _ (hχ i j T' con hc x) hχx
+        have h' := hS.le _ _ (hχ ⟨i, j, T', con, hc⟩ x) hχx
         simp only [GradeVector.add, GradeVector.smul] at h'
         exact hS.add _ _ h'
       exact Usage.absent_in hd hS hM hm (((hΓ.extend _).extend _).extend _)
-        (hu i j T' con u' hc hu')
+        (hu ⟨i, j, T', con, hc⟩ u' hu')
         (by rw [GradeVector.extendParams_extendGrades_extendResults_addNat]; exact hδ) ho
   | .obs (γ := γ₁) (δ := δ) h hqp hpos ht hbs _, hx, ho => by
     have hx' : γ₁ x + δ x ∈ S := by
@@ -271,16 +271,16 @@ theorem Usage.absent_in {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Sc
     | cobranch ho =>
       obtain ⟨i, nv, b, c, v, p', hget, hgi, hpS, ho⟩ :=
         DestructorBranches.occurs_erase hΓ _ _ _ _ ho
-      obtain ⟨j, T', d, ps'', S', p, q, ς, ps₁, Ξ, Θ, B, ψ, g, hc, hSj, ⟨hpos⟩, hg, hpg, -⟩ :=
+      obtain ⟨c, ps'', S', g, rfl, hSj, hg, hpg, -⟩ :=
         hd.corecCase h hqp hSs hgl hgs (DestructorBranches.lt_length_of_get hget)
       rw [Option.some.inj (hgi.symm.trans hpg)] at hpS
       cases Option.some.inj (hget.symm.trans hg)
       have hδx : δ x ∈ S := hS.add _ _ (Grade.modality.semiring.add_comm _ _ ▸ hx')
-      have hpδ : p * δs i x ∈ S := hS.le _ _ (hδ i j T' d p q ς ps₁ Ξ Θ B ψ hc hpos x) hδx
-      exact Usage.absent_in hd hS hM (hM.mode m hm p hpS) _
-        (hgu i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hc hSj hpos hg)
-        ((GradeVector.extendParams_extendParams_extendParams_addNat (δs i) _ _ _
-          decl.varyingParams ps'' ps₁ x).symm ▸
+      have hpδ : c.p * δs c.i x ∈ S := hS.le _ _ (hδ c x) hδx
+      exact Usage.absent_in hd hS hM (hM.mode m hm c.p hpS) _
+        (hgu c ps'' S' g hSj hg)
+        ((GradeVector.extendParams_extendParams_extendParams_addNat (δs c.i) _ _ _
+          decl.varyingParams ps'' c.ps₁ x).symm ▸
           hS.mul _ _ hpS hpδ) ho
   | .equality .., _, ho | .reflProof .., _, ho | .propExt .., _, ho | .coind .., _, ho =>
     nomatch ho
