@@ -1046,13 +1046,10 @@ of its destructor, at any values of its levels and any substitution of its varia
 def Signature.ResumedNestsAgree (sig : Signature) (D : Name) (decl : TypeDeclaration)
     {qs : List Quality} {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps) :
     Prop :=
-  ∀ {i j : Nat} {T' : CodataType decl.sorts decl.grades decl.levels decl.scope} {d : Name}
-    {p q ς : Grade} {ps₁ : List Parameter} {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁}
-    {B : Term decl.levels (Ξ.extend ps₁.length)} {ψ : ResultOwnership Grade ps₁.length},
-    decl.codataCases[i]? = some (j, T', d) → (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ →
-    ∀ (L : Fin decl.levels → Level 0) {Γ' : Scope} (φ : Subst 0 Γ' (Ξ.extend ps₁.length)),
-      ResumedNest.Agreeable sig decl.names (sig.resumedNestAt D qs ps i)
-        (B.blockNest decl.names) ((B.substLevels L).subst φ)
+  ∀ (c : decl.CodataCase hqp.inst) (L : Fin decl.levels → Level 0) {Γ' : Scope}
+    (φ : Subst 0 Γ' (c.Ξ.extend c.ps₁.length)),
+    ResumedNest.Agreeable sig decl.names (sig.resumedNestAt D qs ps c.i)
+      (c.B.blockNest decl.names) ((c.B.substLevels L).subst φ)
 
 /-- The branch of each destructor of the block of `decl` has a resumption at the nesting of its
 result, in the signature `sig`, at the instance of `hI`, at the closed levels `ls`, for a

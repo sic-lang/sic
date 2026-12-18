@@ -215,7 +215,7 @@ theorem Signature.HasCodataType.agreeable (hsig : WfSig sig) {D : Name} {decl : 
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} (h : sig.HasCodataType D decl T)
     {qs' : List Quality} {ps' : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs' ps')
     (hadm : decl.constraint hqp.inst) : sig.ResumedNestsAgree D decl hqp := by
-  intro i j T' d p q ς ps₁ Ξ Θ B ψ hc hpos L Γ' φ
+  intro ⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hc, hpos⟩ L Γ' φ
   obtain ⟨sig', hsuf, hdecl⟩ := hsig.wfTypeDeclaration h.1
   have hT' := (TypeDeclaration.mem_casesFrom (List.mem_of_getElem? hc)).1
   have hnd := hsig.distinct.destructors_nodup ⟨h.1, hT', rfl⟩
