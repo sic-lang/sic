@@ -33,11 +33,10 @@ theorem Term.Resumed.ofTypeDeclarations
   | .block hT => .block hT
   | .codata h hI has hpos hgl hgo hgs hgt =>
     .codata ⟨hs _ h.1, h.2⟩ hI has hpos hgl hgo hgs
-      fun i j d p q ς ps₁ Ξ Θ B ψ g hi hd hg =>
-        Term.Resumed.ofTypeDeclarations hs (hgt i j d p q ς ps₁ Ξ Θ B ψ g hi hd hg)
+      fun c g hT hg => Term.Resumed.ofTypeDeclarations hs (hgt c g hT hg)
   | .data h hI has hpos hCl hC hul hus hut =>
     .data ⟨hs _ h.1, h.2⟩ hI has hpos hCl hC hul hus
-      fun i j T' con ws hi hu => Terms.Resumed.ofTypeDeclarations hs (hut i j T' con ws hi hu)
+      fun c ws hu => Terms.Resumed.ofTypeDeclarations hs (hut c ws hu)
 
 /-- The terms that rebuild a constructor hold in every signature that has the type declarations of
 the first. -/

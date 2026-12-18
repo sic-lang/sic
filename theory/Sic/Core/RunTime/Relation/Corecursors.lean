@@ -619,8 +619,8 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
           rw [hpl] at hw
           simp only [Term.branchResult, hpl] at hb hrun
           -- The resumed nesting of the destructor agrees with the nesting of its result.
-          have hag := hagree hi hpos hI.levelSubst (Subst.append
-            (hpos.obsSubstOf T₁.name qs ls ps a₁
+          have hag := hagree ⟨_, _, _, _, _, _, _, _, _, _, _, _, hi, hpos⟩ hI.levelSubst
+            (Subst.append (hpos.obsSubstOf T₁.name qs ls ps a₁
               (.corec r T₁.name qs ls ps a₁ ts₁.terms (Ss.subst σ) (gs.subst σ))) ts₂.toSubst)
             (fun x => nomatch x)
           rw [Term.subst_id_of (Γ := []) (fun x => nomatch x), hpl] at hag
