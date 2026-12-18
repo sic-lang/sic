@@ -77,8 +77,8 @@ theorem Term.NestedResult.unique (hd : sig.Distinct) {nv : Nat} :
       rfl
     | inst _ hn => exact absurd rfl (hn _)
   | _, _, _, _, _, _, _, _,
-      .inst (D := D) (qs := qs) (ls := ls) (ps := ps) (as := as) (S := S) h₁ hn₁ _ has₁
-        _ hL₁ hgl₁ hgs₁ hgt₁,
+      .inst (D := D) (qs := qs) (ls := ls) (ps := ps) (as := as) (S := S) h₁ hn₁ _ hνs₁ hasu₁
+        has₁ _ _ hL₁ hgl₁ hgs₁ hgt₁,
       h₂ => by
     generalize hA : Term.inst D qs ls ps as = A at h₂
     cases h₂ with
@@ -86,12 +86,15 @@ theorem Term.NestedResult.unique (hd : sig.Distinct) {nv : Nat} :
       injection hA with _ _ hD
       subst hD
       exact absurd rfl (hn₁ _)
-    | inst h₂ _ _ has₂ _ hL₂ hgl₂ hgs₂ hgt₂ =>
+    | inst h₂ _ _ hνs₂ hasu₂ has₂ _ _ hL₂ hgl₂ hgs₂ hgt₂ =>
       injection hA with _ _ hD hqs hls hps has
       subst hD hqs hls hps
       obtain ⟨rfl, hT⟩ := hd.hasCodataType_unique h₁ h₂
       cases eq_of_heq hT
       cases eq_of_heq has
+      have hνs : _ = _ := hνs₁.symm.trans hνs₂
+      have hasu : _ = _ := hasu₁.symm.trans hasu₂
+      subst hνs hasu
       obtain ⟨rfl, rfl, has⟩ := InstanceArgs.Lifts.unique hd has₁ has₂
       cases has
       obtain rfl := TypeDeclaration.lifting_destructors (Entry.typeDeclaration.inj

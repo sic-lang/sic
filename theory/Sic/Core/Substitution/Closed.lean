@@ -383,6 +383,61 @@ theorem Term.subst_liftN_empty {a : Nat} (θ : Subst k [] []) (t : Term k (Scope
 theorem Term.subst_empty (σ : Subst k [] []) (t : Term k []) : t.subst σ = t :=
   Term.subst_liftN_empty (a := 0) σ t
 
+/-! ## Closed Arguments That Vary
+
+The closed arguments `b̄` of `n` parameters that vary, followed by a term `t`, give the last of the
+`n + 1` variables the term `t`, and the others the arguments `b̄`. -/
+
+theorem Var.top_liftN {Γ' Γ : Scope} (α : Ren Γ' Γ) :
+    (n : Nat) → Var.top (Γ := Γ') n = Ren.liftN (n + 1) α (Var.top (Γ := Γ) n)
+  | 0 => rfl
+  | n + 1 => Var.top_liftN (Γ' := .var :: Γ') (Γ := .var :: Γ) (Ren.lift α) n
+
+theorem Ren.weakenTop_liftN {Γ' Γ : Scope} (α : Ren Γ' Γ) :
+    (n : Nat) → ∀ {e : Scope.Entry} (x : Var (Γ.extend n) e),
+      Ren.weakenTop n (Ren.liftN n α x) = Ren.liftN (n + 1) α (Ren.weakenTop n x)
+  | 0, _, _ => rfl
+  | n + 1, _, x => Ren.weakenTop_liftN (Γ' := .var :: Γ') (Γ := .var :: Γ) (Ren.lift α) n x
+
+theorem Args.toSubst_snocVarying_top :
+    {n : Nat} → (bs : Args k [] (List.replicate n ⟨.zero, .zero⟩)) → (t : Term k []) →
+      (bs.snocVarying t).toSubst (Var.top (List.replicate n (⟨.zero, .zero⟩ : Parameter)).length) =
+        t
+  | 0, .nil, _ => rfl
+  | _ + 1, .cons b bs, t => by
+    show Subst.append (Subst.closedSingle b) (bs.snocVarying t).toSubst (Var.top (Γ := [.var]) _) =
+      t
+    rw [Var.top_liftN Ren.empty]
+    exact (Subst.append_liftN_empty _ _ _).trans (Args.toSubst_snocVarying_top bs t)
+
+theorem Args.toSubst_snocVarying_weakenTop :
+    {n : Nat} → (bs : Args k [] (List.replicate n ⟨.zero, .zero⟩)) → (t : Term k []) →
+      ∀ {a : Scope.Entry}
+        (x : Var (Scope.extend [] (List.replicate n (⟨.zero, .zero⟩ : Parameter)).length) a),
+        (bs.snocVarying t).toSubst (Ren.weakenTop _ x) = bs.toSubst x
+  | 0, .nil, _, _, x => nomatch x
+  | _ + 1, .cons b bs, t, _, x => by
+    rcases Var.cases_extend (Γ := [.var]) _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
+    · show Subst.append (Subst.closedSingle b) (bs.snocVarying t).toSubst
+          (Ren.weakenTop (Γ := [.var]) _ (y.weakenN _)) =
+        Subst.append (Subst.closedSingle b) bs.toSubst (y.weakenN _)
+      rw [Ren.weakenTop_weakenN]
+      exact (Subst.append_weakenN _ _ y).trans (Subst.append_weakenN _ _ y).symm
+    · show Subst.append (Subst.closedSingle b) (bs.snocVarying t).toSubst
+          (Ren.weakenTop (Γ := [.var]) _ (Ren.liftN _ Ren.empty z)) =
+        Subst.append (Subst.closedSingle b) bs.toSubst (Ren.liftN _ Ren.empty z)
+      rw [Ren.weakenTop_liftN]
+      exact (Subst.append_liftN_empty _ _ _).trans
+        ((Args.toSubst_snocVarying_weakenTop bs t z).trans
+        (Subst.append_liftN_empty _ _ z).symm)
+
+/-- A substitution of a closed scope followed by closed arguments gives the new variables these
+arguments. -/
+theorem Subst.append_empty {n : Nat} (θ₁ : Subst k [] []) (θ₂ : Subst k [] (Scope.extend [] n))
+    {a : Scope.Entry} (x : Var (Scope.extend [] n) a) : Subst.append θ₁ θ₂ x = θ₂ x := by
+  have h := Subst.append_liftN_empty θ₁ θ₂ x
+  rwa [Ren.liftN_id_of n (α := Ren.empty) (fun y => by cases y) x] at h
+
 theorem Subst.append_eq_liftN {Γ : Scope} {n : Nat} (θ₁ : Subst k [] Γ)
     (θ₂ : Subst k [] (Scope.extend [] n)) {a : Scope.Entry} (x : Var (Γ.extend n) a) :
     Subst.append θ₁ θ₂ x = (Subst.liftN n θ₁ x).subst (Subst.liftN a.params.length θ₂) := by

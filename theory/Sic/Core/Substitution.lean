@@ -73,6 +73,16 @@ def Var.weakenN {Γ : Scope} {e : Scope.Entry} : (n : Nat) → Var Γ e → Var 
 /-- The renaming that skips `n` new variables. -/
 def Ren.weakenN {Γ : Scope} (n : Nat) : Ren (Γ.extend n) Γ := fun x => x.weakenN n
 
+/-- The last of `n + 1` new variables of the scope `Γ`. -/
+def Var.top {Γ : Scope} : (n : Nat) → Var (Γ.extend (n + 1)) .var
+  | 0 => .zero
+  | n + 1 => Var.top (Γ := .var :: Γ) n
+
+/-- The renaming that skips the last of `n + 1` new variables. -/
+def Ren.weakenTop {Γ : Scope} : (n : Nat) → Ren (Γ.extend (n + 1)) (Γ.extend n)
+  | 0 => Ren.weaken
+  | n + 1 => Ren.weakenTop (Γ := .var :: Γ) n
+
 /-- The renaming that keeps each variable of the scope `Γ` extended by `m + n` variables in the
 scope `Γ` extended by `n` variables, then by `m`: both scopes are `Γ` with the same new variables,
 which `Scope.extend` adds one at a time, so that only the representation of the variables needs it.
@@ -1212,6 +1222,33 @@ theorem InstanceArgs.toSubst_withVarying_of_le {Γ : Scope} (m : Nat) :
         | .zero, _ => rfl
         | .succ y, hy => h y hy) x hx
 
+theorem InstanceArgs.toSubst_withVarying_weakenN {Γ : Scope} :
+    {Δ : Scope} → {n : Nat} → (as : InstanceArgs k Γ Δ) →
+      (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) → ∀ {a} (x : Var Δ a),
+        (as.withVarying bs).toSubst (x.weakenN n) = as.toSubst x
+  | _, 0, _, .nil, _, _ => rfl
+  | Δ, n + 1, as, .cons B bs, _, x =>
+    InstanceArgs.toSubst_withVarying_weakenN (Δ := .var :: Δ) (.snoc (e := .var) as B) bs x.succ
+
+/-- Arguments that agree with the uniform arguments `ā` through the renaming `β` of their scopes,
+followed by the arguments `b̄` that vary renamed by `α`, agree with `ā` followed by `b̄` through `β`
+under the variables that vary. -/
+theorem InstanceArgs.toSubst_withVarying_liftN {Γ' Γ : Scope} (α : Ren Γ' Γ) :
+    {Δ₁ Δ : Scope} → {n : Nat} → {β : Ren Δ₁ Δ} → {as₁ : InstanceArgs k Γ' Δ₁} →
+      {as : InstanceArgs k Γ Δ} →
+      (∀ {a} (x : Var Δ a), as₁.toSubst (β x) = (as.toSubst x).rename
+        (Ren.liftN a.params.length α)) →
+      (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) →
+      ∀ {a} (x : Var (Δ.extend n) a), (as₁.withVarying (bs.rename α)).toSubst (Ren.liftN n β x) =
+        ((as.withVarying bs).toSubst x).rename (Ren.liftN a.params.length α)
+  | _, _, 0, _, _, _, hc, .nil, _, x => hc x
+  | _, _, n + 1, β, as₁, as, hc, .cons b bs, _, x =>
+    InstanceArgs.toSubst_withVarying_liftN α (n := n) (β := Ren.lift β)
+      (as₁ := .snoc (e := .var) as₁ (b.rename α)) (as := .snoc (e := .var) as b)
+      (fun y => match y with
+        | .zero => rfl
+        | .succ y => hc y) bs x
+
 /-- The arguments of an instance at the new variables of its parameters that vary read only its
 uniform arguments. -/
 theorem InstanceArgs.boundVarying_of_uniform {Γ Δ : Scope} {n : Nat}
@@ -1286,6 +1323,65 @@ theorem InstanceArgs.split_substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → 
       ((as.uniform n).substLevels ls', (as.varying n).substLevels ls') := by
   conv => lhs; rw [← InstanceArgs.withVarying_split n as]
   rw [InstanceArgs.withVarying_substLevels, InstanceArgs.split_withVarying]
+
+/-- A variable of the scope before `n` new variables skips them and the last of `n + 1`. -/
+theorem Ren.weakenTop_weakenN {Γ : Scope} : (n : Nat) → ∀ {e : Scope.Entry} (x : Var Γ e),
+    Ren.weakenTop n (x.weakenN n) = x.weakenN (n + 1)
+  | 0, _, _ => rfl
+  | n + 1, _, x => Ren.weakenTop_weakenN (Γ := .var :: Γ) n x.succ
+
+/-- The arguments `ā, (b̄, t)` give the last variable that varies the term `t`. -/
+theorem InstanceArgs.toSubst_snocVarying_top {Γ : Scope} :
+    {Δ : Scope} → {n : Nat} → (as : InstanceArgs k Γ Δ) →
+      (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) → (t : Term k Γ) →
+        (as.withVarying (bs.snocVarying t)).toSubst (Var.top n) = t
+  | _, 0, _, .nil, _ => rfl
+  | Δ, _ + 1, as, .cons B bs, t =>
+    InstanceArgs.toSubst_snocVarying_top (Δ := .var :: Δ) (.snoc (e := .var) as B) bs t
+
+/-- The arguments `ā, (b̄, t)` give the other variables what the arguments `ā, b̄` give them. -/
+theorem InstanceArgs.toSubst_snocVarying_weakenTop {Γ : Scope} :
+    {Δ : Scope} → {n : Nat} → (as : InstanceArgs k Γ Δ) →
+      (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) → (t : Term k Γ) →
+        ∀ {e : Scope.Entry} (x : Var (Δ.extend n) e),
+          (as.withVarying (bs.snocVarying t)).toSubst (Ren.weakenTop n x) =
+            (as.withVarying bs).toSubst x
+  | _, 0, _, .nil, _, _, _ => rfl
+  | Δ, _ + 1, as, .cons B bs, t, _, x =>
+    InstanceArgs.toSubst_snocVarying_weakenTop (Δ := .var :: Δ) (.snoc (e := .var) as B) bs t x
+
+theorem Args.snocVarying_rename {Γ Γ' : Scope} (α : Ren Γ' Γ) :
+    {n : Nat} → (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) → (t : Term k Γ) →
+      (bs.snocVarying t).rename α = (bs.rename α).snocVarying (t.rename α)
+  | 0, .nil, _ => rfl
+  | _ + 1, .cons _ bs, t => congrArg (Args.cons _) (Args.snocVarying_rename α bs t)
+
+theorem Args.snocVarying_subst₀ {Γ Γ' : Scope} (σ : Subst₀ k Γ' Γ) :
+    {n : Nat} → (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) → (t : Term k Γ) →
+      (bs.snocVarying t).subst₀ σ = (bs.subst₀ σ).snocVarying (t.subst₀ σ)
+  | 0, .nil, _ => rfl
+  | _ + 1, .cons _ bs, t => congrArg (Args.cons _) (Args.snocVarying_subst₀ σ bs t)
+
+theorem Args.snocVarying_subst {Γ Γ' : Scope} (θ : Subst k Γ' Γ) :
+    {n : Nat} → (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) → (t : Term k Γ) →
+      (bs.snocVarying t).subst θ = (bs.subst θ).snocVarying (t.subst θ)
+  | 0, .nil, _ => rfl
+  | _ + 1, .cons _ bs, t => congrArg (Args.cons _) (Args.snocVarying_subst θ bs t)
+
+theorem Args.snocVarying_substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Level k') :
+    {n : Nat} → (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) → (t : Term k Γ) →
+      (bs.snocVarying t).substLevels ls' = (bs.substLevels ls').snocVarying (t.substLevels ls')
+  | 0, .nil, _ => rfl
+  | _ + 1, .cons _ bs, t => congrArg (Args.cons _) (Args.snocVarying_substLevels ls' bs t)
+
+theorem Context.snocVarying_substLevels {k' : Nat} (ls' : Fin k → Level k') :
+    {Δ : Scope} → {n : Nat} → (ctx : Context k Δ) →
+      (Θ : Telescope k Δ (List.replicate n ⟨.zero, .zero⟩)) → (A : Term k (Δ.extend n)) →
+      (ctx.snocVarying Θ A).substLevels ls' =
+        (ctx.substLevels ls').snocVarying (Θ.substLevels ls') (A.substLevels ls')
+  | _, 0, _, .nil, _ => rfl
+  | Δ, n + 1, ctx, .cons _ _ A₀ Θ, A =>
+    Context.snocVarying_substLevels ls' (Δ := .var :: Δ) (n := n) (.var ctx A₀) Θ A
 
 theorem Context.split_substLevels {k' : Nat} (ls' : Fin k → Level k') :
     {Δ : Scope} → (n : Nat) → (ctx : Context k (Δ.extend n)) →

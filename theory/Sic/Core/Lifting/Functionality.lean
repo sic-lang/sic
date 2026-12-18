@@ -137,7 +137,7 @@ theorem Lifting.base_distinctMotives (S : List Nat) (mv : Nat → Lifting.Result
 theorem TypeDeclaration.liftingScope_distinctMotives (decl : TypeDeclaration) (S : List Nat)
     (I : Instance (decl.sorts + 1) (decl.liftingGrades S)) :
     (decl.liftingScope S I).DistinctMotives :=
-  (Lifting.base_distinctMotives S _ decl.scope).lift
+  (Lifting.base_distinctMotives S _ decl.uniformScope).liftN (decl.varying + 1)
 
 /-! ## Names of a Lifting
 
@@ -210,7 +210,7 @@ theorem Term.Lifts.factor {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} (hρ : ∀ D,
   cases h with
   | var hx _ => exact .var hx _
   | block hD => cases (hρ _).symm.trans hD
-  | inst _ _ _ _ _ _ _ hπ => exact hπ
+  | inst _ _ _ _ _ _ _ _ _ _ _ hπ => exact hπ
 
 /-! ## Variables Lifted
 
@@ -287,6 +287,10 @@ theorem InstanceArgs.Avoids.of_snoc {Γ Δ : Scope} {e e' : Scope.Entry} {x : Va
     injection has' with _ _ _ has hB
     exact ⟨⟨as'', has⟩, Term.Avoids.of_liftN _ ⟨B'', hB⟩⟩
 
+theorem InstanceArgs.Avoids.uniform {Γ Δ : Scope} {e : Scope.Entry} {x : Var Γ e} (n : Nat)
+    {as : InstanceArgs k Γ (Δ.extend n)} : as.Avoids x → (as.uniform n).Avoids x :=
+  fun ⟨as', has'⟩ => ⟨as'.uniform n, by rw [has', InstanceArgs.uniform_rename]⟩
+
 /-! ## Arguments Lifted and Arguments Kept
 
 An argument that is lifted at no position holds a variable lifted, so that it is not kept: a
@@ -302,9 +306,9 @@ theorem Term.Lifts.not_avoidsLifted :
   | _, _, _, _, _, _, _, _, .var (x := x) (ts := ts) hx _, _ => fun h =>
     Term.not_avoids_var x ts (h x (hx ▸ rfl))
   | _, _, _, _, _, _, _, _, .block _, hn => nomatch hn
-  | _, _, _, _, _, _, _, _, .inst _ _ _ _ has hS _ _, hn => fun h => by
-    subst hn
-    exact has.not_avoidsLifted rfl hS fun x hx => (h x hx).inst_args
+  | _, _, _, _, _, _, _, _, .inst _ _ _ _ hνs hasu has _ _ hS _ _, hn => fun h =>
+    has.not_avoidsLifted (hνs.symm.trans (by rw [hn]; exact List.drop_nil)) hS fun x hx =>
+      hasu ▸ (h x hx).inst_args.uniform _
 
 theorem InstanceArgs.Lifts.not_avoidsLifted :
     {Γ' Γ : Scope} → {ρ : Lifting k Γ' Γ} → {ns : List (Nest Name)} → {Δ : Scope} →
@@ -313,14 +317,13 @@ theorem InstanceArgs.Lifts.not_avoidsLifted :
         S ≠ [] → ¬ ∀ {a : Scope.Entry} (x : Var Γ a), (ρ.motive x).isSome → as.Avoids x
   | _, _, _, _, _, _, _, _, _, _, .nil, _, hS => absurd rfl hS
   | _, _, ρ, _, _, _, _, _, _, _, .lifted (a := a) _ hB, hn, _ => fun h => by
-    subst hn
-    refine hB.not_avoidsLifted rfl fun y hy => ?_
+    refine hB.not_avoidsLifted (by rw [hn]; rfl) fun y hy => ?_
     obtain ⟨x, rfl, hx⟩ := Lifting.isSome_of_liftN a.params.length ρ y
       (Lifting.isSome_of_weaken _ y hy)
     exact (InstanceArgs.Avoids.of_snoc (h x hx)).2
   | _, _, _, _, _, _, _, _, _, _, .absent has _ _, hn, hS => fun h => by
-    subst hn
-    exact has.not_avoidsLifted rfl hS fun x hx => (InstanceArgs.Avoids.of_snoc (h x hx)).1
+    exact has.not_avoidsLifted (by rw [hn]; rfl) hS fun x hx =>
+      (InstanceArgs.Avoids.of_snoc (h x hx)).1
 
 end
 
@@ -391,7 +394,8 @@ theorem Term.Lifts.unique (hd : sig.Distinct) :
       subst hD
       exact absurd rfl (hn _)
   | _, _, _, _, _, _, _, _, _, _,
-      .inst (D := D) (qs := qs) (ls := ls) (ps := ps) (as := as) h₁ hD₁ hn₁ _ has₁ _ _ hπ₁,
+      .inst (D := D) (qs := qs) (ls := ls) (ps := ps) (as := as) h₁ hD₁ hn₁ _ hνs₁ hasu₁ has₁ _
+        _ _ _ hπ₁,
       h₂ => by
     generalize hA : Term.inst D qs ls ps as = A at h₂
     cases h₂ with
@@ -400,11 +404,14 @@ theorem Term.Lifts.unique (hd : sig.Distinct) :
       injection hA with _ _ hD
       subst hD
       exact absurd rfl (hn₁ _)
-    | inst h₂ hD₂ _ _ has₂ _ _ hπ₂ =>
+    | inst h₂ hD₂ _ _ hνs₂ hasu₂ has₂ _ _ _ _ hπ₂ =>
       injection hA with _ _ hD hqs hls hps has
       subst hD hqs hls hps
       obtain rfl := Entry.typeDeclaration.inj (hd.entry_unique h₁ h₂ hD₁ hD₂)
       cases eq_of_heq has
+      have hνs : _ = _ := hνs₁.symm.trans hνs₂
+      have hasu : _ = _ := hasu₁.symm.trans hasu₂
+      subst hνs hasu
       obtain ⟨rfl, rfl, has⟩ := InstanceArgs.Lifts.unique hd has₁ has₂
       cases has
       obtain rfl := Term.Factor.unique_inst hd hπ₁ hπ₂

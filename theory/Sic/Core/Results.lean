@@ -310,7 +310,33 @@ def Telescope.resultSum (e : Nat → Grade) : List (Nest Name) → Grade
 /-! ## Terms of the Recursive Results
 
 The terms of the recursive results follow their types: the recursor on a recursive field, and the
-corecursor of the lifting on a nested field. -/
+corecursor of the lifting on a nested field, whose branches observe the binder of its last parameter
+that varies. -/
+
+/-- `(ā_u, x̄)`: the instance at the uniform arguments of `as`, at the new variables `x̄` of the
+parameters that vary of the type declaration `decl` and under the new variable `y` after them: the
+instance that the branches of the corecursor of a lifting of `decl` observe `y` at. -/
+abbrev InstanceArgs.liftingBound {Γ : Scope} (decl : TypeDeclaration)
+    (as : InstanceArgs k Γ decl.scope) :
+    InstanceArgs k (Γ.extend (decl.varyingParams.length + 1)) decl.scope :=
+  (as.boundVarying decl.varying).rename (Ren.weakenTop _)
+
+/-- The instance that the branches of the corecursor of a lifting observe is at the uniform
+arguments, under all the new variables, and at the new variables `x̄`. -/
+theorem InstanceArgs.liftingBound_eq {Γ : Scope} (decl : TypeDeclaration)
+    (as : InstanceArgs k Γ decl.scope) :
+    as.liftingBound decl =
+      ((as.uniform decl.varying).rename (Ren.weakenN (decl.varyingParams.length + 1))).withVarying
+        ((Args.bound decl.varyingParams).rename (Ren.weakenTop _)) := by
+  rw [InstanceArgs.liftingBound, InstanceArgs.boundVarying, InstanceArgs.withVarying_rename]
+  exact congrArg (fun as₀ => InstanceArgs.withVarying as₀ _)
+    (InstanceArgs.rename_rename_of (fun x => Ren.weakenTop_weakenN _ x) _)
+
+/-- `y`: the new variable of the last parameter that varies of a lifting, after those `x̄` of the
+parameters that vary of the type declaration `decl`. -/
+abbrev TypeDeclaration.liftingTop {Γ : Scope} (decl : TypeDeclaration) :
+    Term k (Γ.extend (decl.varyingParams.length + 1)) :=
+  .var₀ (Var.top _)
 
 /--
 The recursive result `t'` of the term `t` of the type `A`, whose nesting is `λ`, in a signature,
@@ -335,10 +361,15 @@ inductive Term.NestedResult (sig : Signature) (v : Lifting.Variables) {n : Nat} 
       (hD : ρ.block D = some b) :
       Term.NestedResult sig v ρ ℱ (.direct D) (.inst D qs ls ps as) t
         ((ℱ D).motiveAt (as.varying n) t)
-  /-- A term of an instance of a codata type whose nesting is not a position, of which an argument
-  at least is lifted: the corecursor without state of the lifting of this instance, whose branch of
-  each destructor of the lifting is the result of the observation of the term by the destructor of
-  the same name of the type.
+  /-- A term of an instance of a codata type whose nesting is not a position, of which a uniform
+  argument at least is lifted: the corecursor of the lifting of this instance at the arguments that
+  vary of the instance and at the term, with one state, empty, over the parameters that vary of the
+  lifting, whose branch of each destructor of the lifting is the result of the observation of the
+  binder `y` of the term by the destructor of the same name of the type, at the binders `x̄` of the
+  arguments that vary.
+  The arguments that vary have no position, so that their binders have none either.
+  The nestings of the uniform arguments and the uniform arguments are named apart, so that the
+  premise on their lifting is a structural subterm.
   RFC: `\mathsf{res}_D` -/
   | inst {Γ : Scope} {ρ : Lifting k Γ Γ}
       {ℱ : Name → Term k
@@ -349,32 +380,39 @@ inductive Term.NestedResult (sig : Signature) (v : Lifting.Variables) {n : Nat} 
       {as : InstanceArgs k Γ decl.scope} {S : List Nat} {as' : InstanceArgs k Γ Δ'}
       {ns : List Name}
       {body : decl.LiftingBody S ns}
-      {gs : DestructorBranches k Γ}
+      {gs : DestructorBranches k Γ} {νs : List (Nest Name)}
+      {asu : InstanceArgs k Γ decl.uniformScope}
       (h : sig.HasCodataType D decl T) (hn : ∀ E, ν ≠ .direct E)
-      (hI : decl.AsMany qs ls ps) (has : InstanceArgs.Lifts sig v ρ ν.args as S ms as')
-      (hS : S ≠ [])
+      (hI : decl.AsMany qs ls ps) (hνs : ν.args.drop decl.varying = νs)
+      (hasu : as.uniform decl.varying = asu) (has : InstanceArgs.Lifts sig v ρ νs asu S ms as')
+      (hvn : ∀ μ ∈ ν.args.take decl.varying, μ = .plain) (hS : S ≠ [])
       (hL : .typeDeclaration (decl.lifting D S ns body) ∈ sig)
       (hgl : gs.length = ns.length)
       (hgs : ∀ i d, ns[i]? = some d →
         ∃ (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope) (Θ : Telescope decl.levels Ξ ps₁)
           (B : Term decl.levels (Ξ.extend ps₁.length)) (ψ : ResultOwnership Grade ps₁.length)
           (_ : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ) (g : _),
-        gs.get i = some ⟨0, 0, ps₁.length, g⟩)
+        gs.get i = some ⟨decl.varyingParams.length + 1, 0, ps₁.length, g⟩)
       (hgt : ∀ i d (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
         (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
-        (ψ : ResultOwnership Grade ps₁.length) (g : Term k (Γ.extend ps₁.length)),
+        (ψ : ResultOwnership Grade ps₁.length)
+        (g : Term k (((Γ.extend (decl.varyingParams.length + 1)).extend 0).extend ps₁.length)),
         ns[i]? = some d → (hd : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ) →
-        gs.get i = some ⟨0, 0, ps₁.length, g⟩ →
-        Term.NestedResult sig v (ρ.liftN ps₁.length)
-          (fun E => (ℱ E).rename (Ren.liftN 1 (Ren.liftN _ (Ren.weakenN ps₁.length))))
-          (B.nest (fun _ => none) (Nesting.liftN ps₁.length (hd.nesting (Nesting.ofArgs ν.args))))
+        gs.get i = some ⟨decl.varyingParams.length + 1, 0, ps₁.length, g⟩ →
+        Term.NestedResult sig v ((ρ.liftN (decl.varyingParams.length + 1)).liftN ps₁.length)
+          (fun E => ((ℱ E).rename (Ren.liftN 1 (Ren.liftN _
+            (Ren.weakenN (decl.varyingParams.length + 1))))).rename
+              (Ren.liftN 1 (Ren.liftN _ (Ren.weakenN ps₁.length))))
+          (B.nest (fun _ => none)
+            (Nesting.liftN ps₁.length (hd.nesting (Nesting.liftN decl.varying
+              (Nesting.ofArgs νs)))))
           ((B.substLevels hI.levelSubst).subst
-            (Subst.liftN _ (hd.obsSubstOf D qs ls ps as t)))
-          (t.observation D qs ls ps as d ps₁) g) :
+            (Subst.liftN _ (hd.obsSubstOf D qs ls ps (as.liftingBound decl) decl.liftingTop)))
+          (decl.liftingTop.observation D qs ls ps (as.liftingBound decl) d ps₁) g) :
       Term.NestedResult sig v ρ ℱ ν (.inst D qs ls ps as) t
         (.corec v.recursion (Lifting.name D S) (qs ++ [v.quality]) (ls ++ ms.map (·.level))
-          (v.grades ps ms) (.snoc (e := .var) as' t) .nil
-          (.cons 0 .nil [] .nil) gs)
+          (v.grades ps ms) (as'.withVarying ((as.varying decl.varying).snocVarying t)) .nil
+          (.cons (decl.varyingParams.length + 1) .nil [] .nil) gs)
 
 theorem Telescope.get_typesAt_isSome {Γ : Scope} : {ps : List Parameter} →
     (Θ : Telescope k Γ ps) → (ts : Args k Γ ps) → (l : Nat) →

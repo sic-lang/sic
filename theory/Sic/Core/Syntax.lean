@@ -561,6 +561,24 @@ def Context.split {k : Nat} : {Δ : Scope} → (n : Nat) → Context k (Δ.exten
     match Context.split (Δ := .var :: Δ) n ctx with
     | (.var ctx' A, Θ) => (ctx', .cons .zero ⟨.zero, .zero⟩ A Θ)
 
+/-- `Γ_u, x̄ : Θ, y : A`: the context `Γ_u` extended by the variables of the telescope `Θ` of `n`
+parameters that vary, then by one more variable, of the type `A`, the last of `n + 1` parameters
+that vary. -/
+def Context.snocVarying {k : Nat} : {Δ : Scope} → {n : Nat} → Context k Δ →
+    Telescope k Δ (List.replicate n ⟨.zero, .zero⟩) → Term k (Δ.extend n) →
+      Context k (Δ.extend (n + 1))
+  | _, 0, ctx, .nil, A => .var ctx A
+  | Δ, n + 1, ctx, .cons _ _ A₀ Θ, A =>
+    Context.snocVarying (Δ := .var :: Δ) (n := n) (.var ctx A₀) Θ A
+
+/-- `(b̄, t)`: the arguments `b̄` of `n` parameters that vary followed by the argument `t` of one
+more, the last of `n + 1` parameters that vary. -/
+def Args.snocVarying {k : Nat} {Γ : Scope} : {n : Nat} →
+    Args k Γ (List.replicate n ⟨.zero, .zero⟩) → Term k Γ →
+      Args k Γ (List.replicate (n + 1) ⟨.zero, .zero⟩)
+  | 0, .nil, t => .cons t .nil
+  | _ + 1, .cons b bs, t => .cons b (Args.snocVarying bs t)
+
 /-! ## Signatures
 
 An entry of the signature has sort, level and grade variables, the qualities and the grades of an

@@ -12,7 +12,6 @@ import Sic.Core.Meaning.Equality.Nesting
 import Sic.Core.Meaning.Levels
 import Sic.Core.Meaning.Levels.Results
 import Sic.Core.Meaning.Uniqueness
-import Sic.Core.Results.Substitution
 import Sic.Core.RunTime.Monotonicity
 import Sic.Core.RunTime.Relation.Computation
 import Sic.Core.RunTime.Relation.DeclaredTypes
@@ -350,7 +349,7 @@ theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
   intro e A' mA msO hres hL hsh hrun hval m g E hE H O hHb hO ϖ H₁ hH₁
   have hρ₁ : ∀ {a} (x : Var [] a), ρ₁.motive x = none := fun x => nomatch x
   have hid₁ : ∀ {a} (x : Var [] a), ρ₁.ren x = x := fun x => nomatch x
-  obtain ⟨_, S, ms₁, Δ', as', nms, body, gs₁, rfl, has₁, hLm, hgs₁, hgt₁⟩ :=
+  obtain ⟨_, S, ms₁, Δ', as', nms, body, gs₁, rfl, has₁, hvn₁, hLm, hgs₁, hgt₁⟩ :=
     hres.inst_inv hd h
   have hDn : D ∈ decl.names := h.2.2 ▸ TypeDeclaration.codata_name_mem_names h.2.1
   obtain ⟨rfl, rfl⟩ := hL.inst_lifted hd h hρ₁ hI has₁
@@ -380,30 +379,35 @@ theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
   obtain ⟨ms', hms', hmsA⟩ := has₁.shapes (fun _ h => h)
     (hord.liftingsHaveShapes (md := .oneOne) (ax := Grade.run) hd sig [] rfl)
     (ν := Nesting.plain) (fun x => nomatch x) hb
+  have hmsI := (InstanceArgs.shapes_split (ν := Nesting.plain) decl.varying as ns hvn₁
+    (fun x hx => absurd rfl hx)).trans hms'
   have hne : S.zip ms' ≠ [] := fun h0 => by
-    simp only [Term.shape, Nest.args, hms', h0] at hsh
+    simp only [Term.shape, Nest.args, hmsI, h0] at hsh
     exact nomatch hsh
-  rw [Term.shape_inst (fun _ h => by cases h) hms' hne] at hsh
+  rw [Term.shape_inst (fun _ h => by cases h) hmsI hne] at hsh
   obtain ⟨⟨σ, π⟩, hσ, rfl⟩ := Option.map_eq_some_iff.1 hsh
   let Ps := σ.branches ρ ϱ O (Ns₀.rename g)
   let H₂ : Heap := H₁ ++ [.corec m E Ps [] [] []]
   have hwH : H₂[H₁.length]? = some (.corec m E Ps [] [] []) := by simp [H₂]
   refine ⟨H₁.length, H₂, [], .corec .nil, List.prefix_append _ _, ?_⟩
   let L' := (ls ++ ms₁.map (·.level)).getFin (hI.length_lifted has₁.length_eq)
-  let θ' : Subst 0 [] (.var :: decl.scope.lifted S) := (InstanceArgs.snoc (e := .var) as' t).toSubst
+  let θ' : Subst 0 [] ((decl.uniformScope.lifted S).extend (decl.varying + 1)) :=
+    (as'.withVarying ((as.varying decl.varying).snocVarying t)).toSubst
   generalize he : Term.corec v.recursion (Lifting.name D S) (qs ++ [v.quality])
-    (ls ++ ms₁.map (·.level)) (v.grades ps ms₁) (.snoc (e := .var) as' t) .nil
-    (.cons 0 .nil [] .nil) gs₁ = e at hval ⊢
+    (ls ++ ms₁.map (·.level)) (v.grades ps ms₁) (as'.withVarying
+      ((as.varying decl.varying).snocVarying t)) .nil
+    (.cons (decl.varyingParams.length + 1) .nil [] .nil) gs₁ = e at hval ⊢
   let o' : Observations := e.observation (Lifting.name D S) (qs ++ [v.quality])
-    (ls ++ ms₁.map (·.level)) (v.grades ps ms₁) (.snoc (e := .var) as' t)
+    (ls ++ ms₁.map (·.level)) (v.grades ps ms₁) (as'.withVarying
+      ((as.varying decl.varying).snocVarying t))
   have hc' : e.CorecObservations (Lifting.name D S) o' :=
     ⟨_, _, _, _, _, _, _, _, _, he.symm, by subst he; rfl⟩
   have hwe : Computesι sig ι e e := Whnf.computes (he ▸ .corec ..)
   have hIA : Computesι sig ι
       (.inst (Lifting.name D S) (qs ++ [v.quality]) (ls ++ ms₁.map (·.level))
-        (v.grades ps ms₁) (.snoc (e := .var) as' t))
+        (v.grades ps ms₁) (as'.withVarying ((as.varying decl.varying).snocVarying t)))
       (.inst (Lifting.name D S) (qs ++ [v.quality]) (ls ++ ms₁.map (·.level))
-        (v.grades ps ms₁) (.snoc (e := .var) as' t)) :=
+        (v.grades ps ms₁) (as'.withVarying ((as.varying decl.varying).snocVarying t))) :=
     (Whnf.inst ..).computes
   obtain ⟨vA, R', hcA, hR'⟩ := hrun
   cases Computesι.det hd hIA hcA
@@ -419,7 +423,8 @@ theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         exact hs'
     have hnp : ¬ ComputesToProp sig ι
         (.inst (Lifting.name D S) (qs ++ [v.quality]) (ls ++ ms₁.map (·.level))
-          (v.grades ps ms₁) (.snoc (e := .var) as' t)) := fun ⟨v', hv', k, b, hk⟩ => by
+          (v.grades ps ms₁) (as'.withVarying
+            ((as.varying decl.varying).snocVarying t))) := fun ⟨v', hv', k, b, hk⟩ => by
       cases Computesι.det hd hIA hv'
       exact RunUnivRel.not_prop hd (levelRel_run_iff.1 hU) (levelRel_prop_iff.1 hk)
     obtain ⟨nR', Er, Sr, hnR, hEr, hEA, hSr, hrespr, -, rfl⟩ :=
@@ -443,7 +448,7 @@ theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     have hPos := DesRel.positions hd L' (TL.body I') (hrs _)
       (hSE _ Family.gfp_respects TL hTLmem _ hIL _ (hTL.2.2 ▸ hEE)) hSo
     let A₀ : Term 0 [] := .inst (Lifting.name D S) (qs ++ [v.quality]) (ls ++ ms₁.map (·.level))
-      (v.grades ps ms₁) (.snoc (e := .var) as' t)
+      (v.grades ps ms₁) (as'.withVarying ((as.varying decl.varying).snocVarying t))
     let X : RunBlockFamily := fun N A' x =>
       N = Lifting.name D S ∧ Er N A₀ A' ∧ x.2.1 = e₀ ∧ x.2.2 = H₁.length ∧ H₂.Extends x.1
     have hXr : X.Respects Er := fun N A' A'' hA x => and_congr_right fun _ =>
@@ -463,12 +468,14 @@ theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     have hidx := hpos'.getElem?_index
     obtain ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, hpos, g₁, hg₁⟩ := hgs₁ _ d' hidx
     obtain ⟨mr, hps, hΘeq, hBL⟩ := TypeDeclaration.Lifts.observation (v := v) hd h hLf
-      (ρ := ρ₁) hρ₁ hI has₁ t hpos hpos' o'
+      (ρ := ρ₁) hρ₁ hI has₁ (as.varying decl.varying) t hpos hpos' o'
     subst hps
     have ht₁ : t.rename ρ₁.ren = t := Term.rename_id_of hid₁ t
-    rw (transparency := .default) [ht₁] at hΘeq hBL
+    have hb₁ : (as.varying decl.varying).rename ρ₁.ren = as.varying decl.varying :=
+      Args.rename_id_of hid₁ _
+    rw (transparency := .default) [ht₁, hb₁, InstanceArgs.withVarying_split] at hΘeq hBL
     obtain ⟨σ₂, π₂, mS, rest, hσ₂, hmS, hp'g, hς', hps', hψ', hdrop, hfac⟩ :=
-      hord.shapes_get hd h hLm has₁.nodup hI.toAsMany has₁.length_eq hmsA hpos hpos'
+      hord.shapes_get hd h hLm has₁.nodup has₁.lt hI.toAsMany has₁.length_eq hmsA hpos hpos'
     rw [hσ] at hσ₂
     cases hσ₂
     have hiL : declL.codataCases[hpos'.index]? = some (0, TL, d') := by
@@ -497,26 +504,27 @@ theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     have hSΘ' : SΘ' ts'.terms ts'.terms := RunTelRel.fieldsRel hd
       (levelRel_isPer_lt hd _)
       hRΘ' (fun _ => rfl) _ _ hΘ' (fun _ => rfl) H' ts'.terms bs hts'
-    have hφ : (fun E => ((φ E).rename (Ren.liftN 1 (Ren.liftN _ (Ren.weakenN ps₁.length)))).subst
-        (Subst.lift (Subst.liftN _ ts.toSubst))) = φ :=
-      funext fun E => Term.subst_lift_toSubst_rename ts (φ E)
-    have hN := (hgt₁ _ d' p q ς ps₁ Ξ Θ B ψ g₁ hidx hpos hg₁).subst
-      (Lifting.Substitutes.closedArgs ρ₁ ts)
-    erw [hφ] at hN
-    rw [Term.subst_append] at hN
+    have hN := (hgt₁ _ d' p q ς ps₁ Ξ Θ B ψ g₁ hidx hpos hg₁).lifting_closed hvn₁ t ts
     have hL'' := hBL.subst (Lifting.Substitutes.closedArgs ρ₁ ts)
     rw [Term.rename_id_of (Ren.liftN_id_of _ hid₁), Term.subst_append,
-      Term.subst_toSubst_cast _ _ ts ts' hts, Term.subst_append] at hL''
+      Term.subst_toSubst_cast _ _ ts ts' hts, Term.subst_append,
+      ← Nesting.ofArgs_eq_liftN_drop decl.varying ns hvn₁] at hL''
     have hshape := TypeDeclaration.Lifts.shape_result hd h hLf (ρ := ρ₁) hI has₁
-      t hms' hpos hpos' ts (fun hA _ hν hbA =>
+      (as.varying decl.varying) t hms' hpos hpos' ts (fun hA _ hν hbA =>
         (hA.shape_eq hd hord (md := .oneOne) (ax := Grade.run) hν hbA).imp fun _ h => h.1) hb
-    rw [Term.subst_append] at hshape
+    rw [Term.subst_append, InstanceArgs.withVarying_split,
+      ← Nesting.ofArgs_eq_liftN_drop decl.varying ns hvn₁,
+      Shape.motives_eq_liftN decl.varying fun ⟨i, _⟩ hp => has₁.lt i (List.of_mem_zip hp).1]
+      at hshape
+    let w₁ := (g₁.subst (Subst.liftN ps₁.length
+      ((as.varying decl.varying).snocVarying t).toSubst)).subst ts.toSubst
     obtain ⟨vB, FB, RB, hvB, hFB, hRB⟩ := hfield
     have hred : ∀ w, Computesι sig ι ((o' d' _).subst ts'.toSubst) w ↔
-        Computesι sig ι (g₁.subst ts.toSubst) w := fun w => by
+        Computesι sig ι w₁ w := fun w => by
       rw [Term.observation_subst_args, ← hts]
-      exact Computesι.red_iff hd (Red.beta_stateless hTL hIL hiL hpos' hplainL
-        (hpos'.resultSort (hd.destructors_nodup hTL)) ((hLf.pos_quality I' hpos').trans hs) hg₁ ts
+      exact Computesι.red_iff hd (Red.beta_state hTL hIL hiL hpos' hplainL
+        (hpos'.resultSort (hd.destructors_nodup hTL)) ((hLf.pos_quality I' hpos').trans hs) hg₁
+        ((as.varying decl.varying).snocVarying t) (InstanceArgs.varyingTerms_withVarying _ _) ts
         (by rw [hts]; exact ⟨_, Term.instantiateTerms_terms _ ts'⟩))
     have hvalI := FieldRel.validEqTerm hd hFB hvB ((hFB.congr_computes (.inr ⟨hred, hred⟩)).1
       (hPos d' p' q' ς' _ Ξ' Θ' B' ψ' hpos' SΘ' hΘ' ts' ts' hSΘ' vB FB hvB hFB))
@@ -567,7 +575,7 @@ theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         (hO hρ shape_factor_used) (by rw [hcase]; exact hAbs) ts
         (hH₁.trans ((List.prefix_append _ _).trans (hHx.trans hH'))) hlen (by simp [hlen]; rfl)
         (hrel RΘ hRΘ hus) f' E'' hE''
-    obtain ⟨w'', H₃, tr, hev, hext, hrunI⟩ := hNest ts hSΘ (g₁.subst ts.toSubst) _ mr mS hN hL''
+    obtain ⟨w'', H₃, tr, hev, hext, hrunI⟩ := hNest ts hSΘ w₁ _ mr mS hN hL''
       (hshape.trans hmS) ⟨vB, R'', hvB, hR''⟩ hvalI g' E' hE' Hd O'
       (hHb.trans (hH₁.trans ((List.prefix_append _ _).trans ((hHx.trans hH').trans
         (List.prefix_append _ _))))) hO' ϖ' Hd (List.prefix_refl _)

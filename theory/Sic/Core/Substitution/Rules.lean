@@ -361,6 +361,21 @@ theorem InstanceArgs.boundVarying_subst {Γ Δ Ξ : Scope} (θ : Subst k Γ Δ) 
       (fun x => Subst.liftN_weakenN _ θ x),
     InstanceArgs.rename_subst_of (α := Ren.weakenN _) (θ := θ) (fun _ => rfl)]
 
+/-- A substitution under `n + 1` new variables commutes with skipping the last of them. -/
+theorem Subst.liftN_weakenTop : {Γ Δ : Scope} → (θ : Subst k Γ Δ) → (n : Nat) →
+    ∀ {a : Scope.Entry} (x : Var (Δ.extend n) a),
+      Subst.liftN (n + 1) θ (Ren.weakenTop n x) =
+        (Subst.liftN n θ x).rename (Ren.liftN a.params.length (Ren.weakenTop n))
+  | _, _, _, 0, _, _ => rfl
+  | Γ, Δ, θ, n + 1, _, x => Subst.liftN_weakenTop (Γ := .var :: Γ) (Δ := .var :: Δ)
+    (Subst.lift θ) n x
+
+/-- A substitution under `n + 1` new variables keeps the last of them. -/
+theorem Subst.liftN_top : {Γ Δ : Scope} → (θ : Subst k Γ Δ) → (n : Nat) →
+    Subst.liftN (n + 1) θ (Var.top n) = Var.eta (Var.top n)
+  | _, _, _, 0 => rfl
+  | Γ, Δ, θ, n + 1 => Subst.liftN_top (Γ := .var :: Γ) (Δ := .var :: Δ) (Subst.lift θ) n
+
 theorem InstanceArgs.boundVarying_substLevels {k' : Nat} {Γ Ξ : Scope} (ls' : Fin k → Level k')
     (n : Nat) (as : InstanceArgs k Γ (Ξ.extend n)) :
     (as.boundVarying n).substLevels ls' = (as.substLevels ls').boundVarying n := by

@@ -111,6 +111,51 @@ theorem Term.nest_rename_plain (mark : Name → Option α) {Γ Δ : Scope} (ρ :
     (A.rename ρ).nest mark @ν' = A.nest mark @ν :=
   Term.nest_rename mark ρ (fun _ x => (hν' _ _).trans (hν _ x).symm) A
 
+theorem Args.nest_rename_plain (mark : Name → Option α) {Γ Δ : Scope} (ρ : Ren Γ Δ)
+    {ν : Nesting α Δ} {ν' : Nesting α Γ} (hν : ∀ (e : Scope.Entry) (x : Var Δ e), ν x = .plain)
+    (hν' : ∀ (e : Scope.Entry) (x : Var Γ e), ν' x = .plain) :
+    {ps : List Parameter} → (ts : Args k Δ ps) → (ts.rename ρ).nest mark @ν' = ts.nest mark @ν
+  | [], .nil => rfl
+  | _ :: _, .cons t ts => by
+    simp only [Args.rename, Args.nest]
+    rw [Term.nest_rename_plain mark ρ hν hν' t, Args.nest_rename_plain mark ρ hν hν' ts]
+
+/-- An instance of a lifting has no position when the instance that it lifts has none, its
+lifted argument has none, and its lifted uniform arguments have none whenever the uniform
+arguments of the instance have none. -/
+theorem Term.nest_inst_lifted_plain {names : List Name} {F : Name} (hF : F ∈ names)
+    {S : List Nat} {Γ Γ' : Scope} {decl : TypeDeclaration} {D : Name} {S' : List Nat}
+    {qs qs' : List Quality} {ls ls' : List (Level k)} {ps ps' : List Sic.Grading.Grade}
+    {as : InstanceArgs k Γ decl.scope} {asu : InstanceArgs k Γ decl.uniformScope}
+    (hasu : as.uniform decl.varying = asu) {Δ' : Scope} {as' : InstanceArgs k Γ' Δ'}
+    (ρ : Ren Γ' Γ) {ν : Nesting Name Γ} {ν' : Nesting Name Γ'}
+    (hν : ∀ (e : Scope.Entry) (x : Var Γ e), ν x = .plain)
+    (hν' : ∀ (e : Scope.Entry) (x : Var Γ' e), ν' x = .plain) {u : Term k Γ'}
+    (hu : u.nest (Nest.marks [Lifting.name F S] id) @ν' = .plain)
+    (hA₁ : (Term.inst D qs ls ps as).nest (Nest.marks names id) @ν = .plain)
+    (hA₂ : (Term.inst D qs ls ps as).nest (Nest.marks [Lifting.name F S] id) @ν = .plain)
+    (has : (asu.nest (Nest.marks names id) @ν).all Nest.isPlain = true →
+      (asu.nest (Nest.marks [Lifting.name F S] id) @ν).all Nest.isPlain = true →
+        (as'.nest (Nest.marks [Lifting.name F S] id) @ν').all Nest.isPlain = true) :
+    (Term.inst (Lifting.name D S') qs' ls' ps'
+        (as'.withVarying (((as.varying decl.varying).rename ρ).snocVarying u))).nest
+      (Nest.marks [Lifting.name F S] id) @ν' = .plain := by
+  have hDn : D ∉ names := fun hD => by simp [Term.nest, Nest.marks, hD] at hA₁
+  have hDN : D ∉ [Lifting.name F S] := fun hD => by simp [Term.nest, Nest.marks, hD] at hA₂
+  have hL : Lifting.name D S' ∉ [Lifting.name F S] := fun h =>
+    hDn ((Lifting.name_inj (List.mem_singleton.1 h)).1 ▸ hF)
+  simp only [Term.nest, Nest.marks, hDn, hDN, ↓reduceIte] at hA₁ hA₂
+  simp only [Term.nest, Nest.marks, hL, ↓reduceIte]
+  have h₁ := Nest.all_isPlain_of_ofArgs hA₁
+  have h₂ := Nest.all_isPlain_of_ofArgs hA₂
+  rw [InstanceArgs.all_nest_split _ _ _ decl.varying, Bool.and_eq_true, hasu] at h₁ h₂
+  refine Nest.isPlain_iff.1 ?_
+  rw [Nest.isPlain_ofArgs, InstanceArgs.nest_withVarying, Args.nest_snocVarying,
+    Args.nest_rename_plain _ _ hν hν']
+  simp only [List.all_append, List.all_reverse, List.all_cons, List.all_nil, Bool.and_true,
+    Bool.and_eq_true]
+  exact ⟨⟨h₂.1, by simp [hu, Nest.isPlain]⟩, has h₁.2 h₂.2⟩
+
 mutual
 
 theorem Term.Lifts.nest_eq_plain {sig : Signature} {v : Lifting.Variables} {names : List Name}
@@ -126,25 +171,11 @@ theorem Term.Lifts.nest_eq_plain {sig : Signature} {v : Lifting.Variables} {name
         A'.nest (Nest.marks [Lifting.name F S] id) @ν' = .plain
   | _, _, _, _, _, _, _, _, .var (y := y) _ _, _, _, _, _, _, _, _, hν' => hν' _ y
   | _, _, _, _, _, _, _, _, .block _, hn, _, _, _, _, _, _, _ => nomatch hn
-  | _, _, _, _, _, _, _, _, .inst (D := D) (S := S') _ _ _ _ has _ _ _, hn, _, hν, hA₁, hA₂, he,
-      _, hν' => by
-    subst hn
-    have hDn : D ∉ names := fun hD => by simp [Term.nest, Nest.marks, hD] at hA₁
-    have hDN : D ∉ [Lifting.name F S] := fun hD => by simp [Term.nest, Nest.marks, hD] at hA₂
-    have hL : Lifting.name D S' ∉ [Lifting.name F S] := fun h =>
-      hDn ((Lifting.name_inj (List.mem_singleton.1 h)).1 ▸ hF)
-    simp only [Term.nest, Nest.marks, hDn, hDN, ↓reduceIte] at hA₁ hA₂
-    simp only [Term.nest, Nest.marks, hL, ↓reduceIte]
-    unfold Nest.ofArgs
-    unfold InstanceArgs.nest
-    split
-    · rfl
-    · rename_i hne
-      refine absurd ?_ hne
-      rw [List.all_cons, Bool.and_eq_true]
-      exact ⟨congrArg Nest.isPlain (he (Nesting.liftN_plain 0 hν')),
-        InstanceArgs.Lifts.nest_eq_plain hF S has rfl hν (Nest.all_isPlain_of_ofArgs hA₁)
-          (Nest.all_isPlain_of_ofArgs hA₂) hν'⟩
+  | _, _, _, _, _, _, _, _, .inst _ _ _ _ hνs hasu has _ _ _ _ _, hn, _, hν, hA₁, hA₂, he, _,
+      hν' => by
+    exact Term.nest_inst_lifted_plain hF hasu _ hν hν' (he hν') hA₁ hA₂ (fun h₁ h₂ =>
+      InstanceArgs.Lifts.nest_eq_plain hF S has (hνs.symm.trans (by rw [hn]; exact List.drop_nil))
+        hν h₁ h₂ hν')
 
 theorem InstanceArgs.Lifts.nest_eq_plain {sig : Signature} {v : Lifting.Variables}
     {names : List Name} {F : Name} (hF : F ∈ names) (S : List Nat) :
@@ -160,25 +191,23 @@ theorem InstanceArgs.Lifts.nest_eq_plain {sig : Signature} {v : Lifting.Variable
           Nest.isPlain = true
   | _, _, _, _, _, _, _, _, _, _, .nil, _, _, _, _, _, _, _ => rfl
   | _, _, _, _, _, _, _, _, _, _, .lifted (B := B) has hB, hns, _, hν, h₁, h₂, _, hν' => by
-    subst hns
     unfold InstanceArgs.nest at h₁ h₂
     rw [List.all_cons, Bool.and_eq_true] at h₁ h₂
     unfold InstanceArgs.nest InstanceArgs.nest
     rw [List.all_cons, List.all_cons, Bool.and_eq_true, Bool.and_eq_true]
     refine ⟨Nest.isPlain_iff.2 (Term.nest_cast_eq_plain _ _ _
-        (fun hν'' => Term.Lifts.nest_eq_plain hF S hB rfl (Nesting.liftN_plain _ hν)
+        (fun hν'' => Term.Lifts.nest_eq_plain hF S hB (by rw [hns]; rfl) (Nesting.liftN_plain _ hν)
           (Nest.isPlain_iff.1 h₁.1) (Nest.isPlain_iff.1 h₂.1) (fun hν₀ => hν₀ _ .zero) hν'')
         (Nesting.liftN_plain _ hν')), ?_,
-      InstanceArgs.Lifts.nest_eq_plain hF S has rfl hν h₁.2 h₂.2 hν'⟩
+      InstanceArgs.Lifts.nest_eq_plain hF S has (by rw [hns]; rfl) hν h₁.2 h₂.2 hν'⟩
     rw [Term.nest_rename_plain _ _ (Nesting.liftN_plain _ hν) (Nesting.liftN_plain _ hν')]
     exact h₂.1
   | _, _, _, _, _, _, _, _, _, _, .absent (B := B) has _ _, hns, _, hν, h₁, h₂, _, hν' => by
-    subst hns
     unfold InstanceArgs.nest at h₁ h₂
     rw [List.all_cons, Bool.and_eq_true] at h₁ h₂
     unfold InstanceArgs.nest
     rw [List.all_cons, Bool.and_eq_true]
-    refine ⟨?_, InstanceArgs.Lifts.nest_eq_plain hF S has rfl hν h₁.2 h₂.2 hν'⟩
+    refine ⟨?_, InstanceArgs.Lifts.nest_eq_plain hF S has (by rw [hns]; rfl) hν h₁.2 h₂.2 hν'⟩
     rw [Term.nest_rename_plain _ _ (Nesting.liftN_plain _ hν) (Nesting.liftN_plain _ hν')]
     exact h₂.1
 

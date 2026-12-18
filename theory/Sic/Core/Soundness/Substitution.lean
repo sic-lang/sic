@@ -248,6 +248,14 @@ theorem InstanceArgs.varyingTerms_eq {Γ Δ : Scope} (n : Nat) (as : InstanceArg
   rw [InstanceArgs.withVarying_split, InstanceArgs.varyingTerms_zero, Args.termsOnto_nil] at h
   exact h
 
+/-- The arguments that vary of arguments followed by `n` arguments that vary are these arguments. -/
+theorem InstanceArgs.varyingTerms_withVarying {Γ Δ : Scope} {n : Nat} (as : InstanceArgs k Γ Δ)
+    (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) :
+    (as.withVarying bs).varyingTerms (List.replicate n (⟨.zero, .zero⟩ : Parameter)).length .nil =
+      bs.terms := by
+  rw [List.length_replicate, InstanceArgs.varyingTerms_eq, InstanceArgs.varying,
+    InstanceArgs.split_withVarying]
+
 /-- The arguments that vary of the arguments of an instance of a declaration, read for the binders
 of its parameters that vary, are its last arguments. -/
 theorem InstanceArgs.varyingTerms_varyingParams {Γ : Scope} (decl : TypeDeclaration)
