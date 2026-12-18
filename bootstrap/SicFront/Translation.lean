@@ -129,11 +129,14 @@ A definition is a constant definition of the core, of the mode `11ᵐ` and of th
 
 /-- `x : A : U_0 ▶ 11ᵐ ◀ p ≔ t`: the constant definition of the core of a definition, at the
 ownership `p`. -/
+def Definition.constantDefinition (d : Definition) (p : Grade) : ConstantDefinition :=
+  { name := d.name.toCore, sorts := 0, levels := 0, grades := 0, mode := .oneOne, ownership := p,
+    type := fun _ => d.type.resolve, sort := fun _ => ⟨.type, .zero⟩,
+    body := fun _ => d.body.resolve }
+
+/-- The entry of the core of a definition, at the ownership `p`: its constant definition. -/
 def Definition.entry (d : Definition) (p : Grade) : Entry :=
-  .constantDefinition
-    { name := d.name.toCore, sorts := 0, levels := 0, grades := 0, mode := .oneOne,
-      ownership := p, type := fun _ => d.type.resolve, sort := fun _ => ⟨.type, .zero⟩,
-      body := fun _ => d.body.resolve }
+  .constantDefinition (d.constantDefinition p)
 
 /-- The entry of a definition introduces its name, and no other. -/
 theorem Definition.entry_names (d : Definition) (p : Grade) :
