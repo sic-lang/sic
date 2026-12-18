@@ -60,20 +60,17 @@ def RunValidBranches (sig : Signature) (ι : Interpretation) (P : Program) (hΓ 
     (Rs : (con : Constructor decl.sorts decl.grades decl.levels decl.scope) →
       Telescope 0 ((Γ.extend decl.varyingParams.length).extend (con.params hI.inst).length)
         (con.nestResultParams hI.inst decl.names)) : Prop :=
-  ∀ i j T' con C' u, decl.cases[i]? = some (j, T', con) →
-    Cs.get j = some ⟨decl.varyingParams.length, C'⟩ →
-    us.get i = some ⟨decl.varyingParams.length, (con.params hI.inst).length,
-      (con.nestResultParams hI.inst decl.names).length, u⟩ →
+  ∀ (c : decl.DataCase) C' u, Cs.get c.j = some ⟨decl.varyingParams.length, C'⟩ →
+    us.get c.i = some ⟨decl.varyingParams.length, (c.con.params hI.inst).length,
+      (c.con.nestResultParams hI.inst decl.names).length, u⟩ →
     RunValidRen sig ι P (((hΓ.extend _).extend _).extend _)
-      (((ctx.append (hI.varyingTelescope as)).append
-        (con.fieldsAt hI.inst hI.levelSubst (as.boundVarying decl.varying))).append (Rs con))
-      ((((δs i).extendParams (Mode.oneOne.grade * r) decl.varyingParams).extendGrades (gs i)
-        (con.params hI.inst)).extendResults
-        (Telescope.resultGrades ((con.fields hI.inst).nest decl.names) (us.grades i))
-        ((con.fields hI.inst).nest decl.names)
-        (con.params hI.inst)) u
-      ((C'.atCtor T'.name qs ls ps (as.boundVarying decl.varying) con.name
-        (con.params hI.inst)).rename (Ren.weakenN _))
+      (hI.branchContext ctx as c.con (Rs c.con))
+      ((((δs c.i).extendParams (Mode.oneOne.grade * r) decl.varyingParams).extendGrades (gs c.i)
+        (c.con.params hI.inst)).extendResults
+        (Telescope.resultGrades ((c.con.fields hI.inst).nest decl.names) (us.grades c.i))
+        ((c.con.fields hI.inst).nest decl.names)
+        (c.con.params hI.inst)) u
+      (hI.branchType C' as c)
 
 /-- The premises `hRs`, `hctx`, `hsorts`, `hrec`, `hg` and `hδ` of the relation of run time of a
 recursor, `(rec▶)`, in the meaning at levels without variables.
@@ -90,21 +87,19 @@ structure RunRecursorPremises (sig : Signature) (ι : Interpretation) (ctx : Con
         (con.nestResultParams hI.inst decl.names))
     (πs : Nat → List Grade) : Prop where
   /-- `hRs`: the recursive results of each constructor have the types `Rs`, at the grades `πs`. -/
-  results : ∀ i j T' con, decl.cases[i]? = some (j, T', con) →
-    Constructor.ResultTypes sig ⟨κ.quality, r, ς⟩ con hI.inst decl.names
+  results : ∀ c : decl.DataCase,
+    Constructor.ResultTypes sig ⟨κ.quality, r, ς⟩ c.con hI.inst decl.names
       hI.levelSubst (as.boundVarying decl.varying)
-      (decl.motivesLifting hI as κ.level χ' Cs) (Rs con) (πs i)
+      (decl.motivesLifting hI as κ.level χ' Cs) (Rs c.con) (πs c.i)
   /-- `hctx`: the context of each branch, extended by the parameters that vary, the fields and the
   recursive results, is meaningful. -/
-  contexts : ∀ (i : Nat) j T' con, decl.cases[i]? = some (j, T', con) →
-    ValidCtx₀ sig ι (((ctx.append (hI.varyingTelescope as)).append
-      (con.fieldsAt hI.inst hI.levelSubst (as.boundVarying decl.varying))).append (Rs con))
+  contexts : ∀ c : decl.DataCase, ValidCtx₀ sig ι (hI.branchContext ctx as c.con (Rs c.con))
   /-- `hsorts`: the recursive results have sorts at the equal substitutions of the parameters that
   vary and of the fields. -/
-  sorts : ∀ (i : Nat) j T' con, decl.cases[i]? = some (j, T', con) → ∀ θ,
+  sorts : ∀ (c : decl.DataCase) θ,
     EqSubst sig ι ((ctx.append (hI.varyingTelescope as)).append
-      (con.fieldsAt hI.inst hI.levelSubst (as.boundVarying decl.varying))) θ θ →
-    Telescope.ValidSorts₀ sig ι ((Rs con).subst θ)
+      (c.con.fieldsAt hI.inst hI.levelSubst (as.boundVarying decl.varying))) θ θ →
+    Telescope.ValidSorts₀ sig ι ((Rs c.con).subst θ)
   /-- `hrec`: the recursors on equal terms of two instances of the block that the relation between
   the instances relates, at the uniform arguments of the recursor, are equal terms of the motive at
   the first one. -/
@@ -124,17 +119,16 @@ structure RunRecursorPremises (sig : Signature) (ι : Interpretation) (ctx : Con
       ((C'.subst (Subst.lift (Subst.append σ bs₁.toSubst))).subst₀ (Subst₀.single t₁))
   /-- `hg`: the grade of each field, and those of the recursive results, bound the use of the
   recursor. -/
-  grades : ∀ i j T' con l (p : Parameter), decl.cases[i]? = some (j, T', con) →
-    (con.params hI.inst)[l]? = some p →
-    r * p.usage ≤ gs i l +
-      (Telescope.resultGrades ((con.fields hI.inst).nest decl.names)
-        (List.zipWith (· * ·) (us.grades i) (πs i)) l) * r
+  grades : ∀ (c : decl.DataCase) l (p : Parameter), (c.con.params hI.inst)[l]? = some p →
+    r * p.usage ≤ gs c.i l +
+      (Telescope.resultGrades ((c.con.fields hI.inst).nest decl.names)
+        (List.zipWith (· * ·) (us.grades c.i) (πs c.i)) l) * r
   /-- `hδ`: the grades `δs` of each branch, with those of its recursive results, bound `δ`. -/
-  bound : ∀ i j T' con, decl.cases[i]? = some (j, T', con) →
-    δ ≤ᶜ δs i +ᶜ Telescope.resultSum
-      (Telescope.resultGrades ((con.fields hI.inst).nest decl.names)
-        (List.zipWith (· * ·) (us.grades i) (πs i)))
-      ((con.fields hI.inst).nest decl.names) ·ᶜ δ
+  bound : ∀ c : decl.DataCase,
+    δ ≤ᶜ δs c.i +ᶜ Telescope.resultSum
+      (Telescope.resultGrades ((c.con.fields hI.inst).nest decl.names)
+        (List.zipWith (· * ·) (us.grades c.i) (πs c.i)))
+      ((c.con.fields hI.inst).nest decl.names) ·ᶜ δ
 
 /-! ## Motives of a Block
 
@@ -319,11 +313,11 @@ theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
   obtain ⟨hdecl, hT, rfl⟩ := id h
   have hT' : T' ∈ decl.dataTypes := List.mem_of_getElem? hj
   obtain ⟨qs', ls', ps', Δ', as', rfl⟩ := hw
-  have hRt := hRs i j T' con hi
+  have hRt := hRs ⟨i, j, T', con, hi⟩
   -- The fields, the equality of the constructor at the instance, the substitution of the scope of
   -- the branch, and the recursive results.
   obtain ⟨ts, rfl, hts, hca, hθ, hEqR⟩ := EqSubst.recursorResults hd hord hdecl hv hadm hs hσ
-    (fun j T' C' hj hC => hrec j T' C' hj hC σ hσ) hT' hcon hu hA hwv hRt (hctx i j T' con hi)
+    (fun j T' C' hj hC => hrec j T' C' hj hC σ hσ) hT' hcon hu hA hwv hRt (hctx ⟨i, j, T', con, hi⟩)
   obtain ⟨hfa, hQ⟩ := hfr ts rfl hts
   obtain ⟨u, hu'⟩ : ∃ u, us.get i = some ⟨decl.varyingParams.length, (con.params hI.inst).length,
       (con.nestResultParams hI.inst decl.names).length, u⟩ := hprem.branches ⟨i, j, T', con, hi⟩
@@ -405,13 +399,13 @@ theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       obtain ⟨π, χ'', hsh⟩ := (Constructor.nestedShapes_shape hI.levelSubst a ts hA' hn
         σ').1 hσ'
       exact ⟨σ', π, χ'', by rw [hσ']; rfl, hsh⟩)
-    hrs' hEq (hsorts i j T' con hi _ hθ) hQ ϖ₀ H' (List.prefix_refl _) g E' hgE
+    hrs' hEq (hsorts ⟨i, j, T', con, hi⟩ _ hθ) hQ ϖ₀ H' (List.prefix_refl _) g E' hgE
   have hEqbr := (EqSubst.append_append_iff _ (Rs con) _ _ _ _).2 ⟨hθ, hEq⟩
   -- The environment of the branch: the cells of the fields and of the recursive results, then no
   -- cell for the parameters that vary, whose grade `0` the erasure does not keep.
   have hδc : ∀ x, δs i x ∉ Mode.oneOne.erased → δ x ∉ Mode.oneOne.erased := fun x hx =>
     (by decide : ∀ c d x : Grade, c ≤ d + x → d ∉ Mode.oneOne.erased →
-      c ∉ Mode.oneOne.erased) _ _ _ (hδ i j T' con hi x) hx
+      c ∉ Mode.oneOne.erased) _ _ _ (hδ ⟨i, j, T', con, hi⟩ x) hx
   have hχi : RunsAsSubst sig ι P H₂ ctx (δs i) σ V :=
     RunsAsSubst.of_counted ctx hδc (hE.mono hd (hH'.trans hH₂))
   let zs : List Nat := List.replicate decl.varyingParams.length 0
@@ -429,7 +423,7 @@ theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
   have hσr := RunsAsSubst.append _ (Rs con)
     (RunsAsSubst.append _ _ (RunsAsSubst.append ctx _ hχi hvar) hfa₂) hruns
   obtain ⟨C', hC'⟩ := hprem.motives j T' hj
-  have hbr := husr i j T' con C' u hi hC' hu'
+  have hbr := husr ⟨i, j, T', con, hi⟩ C' u hC' hu'
   rw [hgs, GradeVector.extendResults_resultGrades,
     GradeVector.extendParams_eq_extendGrades] at hbr
   let ws := con.recursiveResults sig ⟨κ.quality, r, ς⟩ decl.names qs ps χ' hI.inst
@@ -545,7 +539,7 @@ theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       ⟨_, List.getElem?_eq_getElem l.2⟩
     obtain ⟨π₀, hπ₀, hle⟩ := hπv l p' hp'
     refine ⟨π₀, hπ₀, ?_⟩
-    have hgl := hg i j T' con l p' hi hp'
+    have hgl := hg ⟨i, j, T', con, hi⟩ l p' hp'
     rw [hgs] at hgl
     have he := Grade.fieldMultiplicity_results r p'.usage con hI.inst
       gs₀.toList (πs i) hfac l

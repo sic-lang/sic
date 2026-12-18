@@ -70,34 +70,17 @@ def RunValidCorecBranches (sig : Signature) (ι : Interpretation) (P : Program) 
     (ls : List (Level 0)) (ps : List Grade) (hI : decl.AsMany qs ls ps)
     (as : InstanceArgs 0 Γ decl.scope) (r : Grade) (Ss : States 0 Γ) (gs : DestructorBranches 0 Γ)
     (δs : Nat → GradeVector Γ.length) : Prop :=
-  ∀ i j T' d (ps'' : List Parameter) (S' : Telescope 0 (Γ.extend decl.varyingParams.length) ps'')
-    (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope) (Θ : Telescope decl.levels Ξ ps₁)
-    (B : Term decl.levels (Ξ.extend ps₁.length)) (ψ : ResultOwnership Grade ps₁.length)
-    (g : Term 0 (((Γ.extend decl.varyingParams.length).extend ps''.length).extend ps₁.length)),
-    decl.codataCases[i]? = some (j, T', d) →
-    Ss.get j = some ⟨decl.varyingParams.length, ps'', S'⟩ →
-    (hd : (T'.body hI.inst).Pos d p q ς Ξ Θ B ψ) →
-    gs.get i = some ⟨decl.varyingParams.length, ps''.length, ps₁.length, g⟩ →
-    p ∉ Mode.oneOne.erased →
+  ∀ (c : decl.CodataCase hI.inst) (ps'' : List Parameter)
+    (S' : Telescope 0 (Γ.extend decl.varyingParams.length) ps'')
+    (g : Term 0 (((Γ.extend decl.varyingParams.length).extend ps''.length).extend c.ps₁.length)),
+    Ss.get c.j = some ⟨decl.varyingParams.length, ps'', S'⟩ →
+    gs.get c.i = some ⟨decl.varyingParams.length, ps''.length, c.ps₁.length, g⟩ →
+    c.p ∉ Mode.oneOne.erased →
     RunValidRen sig ι P (((hΓ.extend _).extend _).extend _)
-      (((ctx.append (hI.varyingTelescope as)).append S').append
-        ((Θ.substLevels hI.levelSubst).subst
-          (hd.obsSubstOf T'.name qs ls ps
-            ((as.boundVarying decl.varying).rename (Ren.weakenN ps''.length))
-            (Term.corecAt r T'.name qs ls ps (as.boundVarying decl.varying)
-              (Ss.rename (Ren.weakenN _)) (gs.rename (Ren.weakenN _)) ps''))))
-      ((((δs i).extendParams (Mode.oneOne.grade * r) decl.varyingParams).extendParams
-        (Mode.oneOne.grade * r) ps'').extendParams Mode.oneOne.grade ps₁) g
-      (Term.branchResult decl.names B
-        hI.sort r
-        (ψ.constant.getD .unrestrictedUnrestricted)
-        (((Ss.rename (Ren.weakenN _)).rename (Ren.weakenN ps''.length)).rename
-          (Ren.weakenN ps₁.length))
-        ((B.substLevels hI.levelSubst).subst (Subst.liftN _
-          (hd.obsSubstOf T'.name qs ls ps
-            ((as.boundVarying decl.varying).rename (Ren.weakenN ps''.length))
-            (Term.corecAt r T'.name qs ls ps (as.boundVarying decl.varying)
-              (Ss.rename (Ren.weakenN _)) (gs.rename (Ren.weakenN _)) ps'')))))
+      (hI.corecContext ctx c r as Ss gs S')
+      ((((δs c.i).extendParams (Mode.oneOne.grade * r) decl.varyingParams).extendParams
+        (Mode.oneOne.grade * r) ps'').extendParams Mode.oneOne.grade c.ps₁) g
+      (hI.corecType c r as Ss gs ps'')
 
 /-- The rule `(corec)` at run time, for closed terms. -/
 theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
@@ -120,10 +103,7 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
         Ss.get j = some ⟨decl.varyingParams.length, ps'', S'⟩)
     (hgv : CorecBranchesValid sig ι ctx decl qs ls ps hI as r Ss gs)
     (hgr : RunValidCorecBranches sig ι P hΓ ctx decl qs ls ps hI as r Ss gs δs)
-    (hδ : ∀ i j T' d (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
-      (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
-      (ψ : ResultOwnership Grade ps₁.length), decl.codataCases[i]? = some (j, T', d) →
-      (T'.body hI.inst).Pos d p q ς Ξ Θ B ψ → δ ≤ᶜ p ·ᶜ δs i)
+    (hδ : ∀ c : decl.CodataCase hI.inst, δ ≤ᶜ c.p ·ᶜ δs c.i)
     (hpropd : ∀ {E : Name} {decl' : TypeDeclaration}
       {T'' : CodataType decl'.sorts decl'.grades decl'.levels decl'.scope},
       sig.HasCodataType E decl' T'' → ∀ {I : Instance decl'.sorts decl'.grades},
@@ -492,7 +472,7 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       have hδc : ∀ x, δs i' x ∉ Mode.oneOne.erased → δ x ∉ Mode.oneOne.erased := fun x hx =>
         (by decide : ∀ c p u : Grade, c ≤ p * u → p ∉ Mode.oneOne.erased →
           u ∉ Mode.oneOne.erased → c ∉ Mode.oneOne.erased) _ _ _
-          (hδ i' j₁ T₁ d p q ς ps' Ξ Θ B ψ hi hpos x) hpr hx
+          (hδ ⟨i', j₁, T₁, d, p, q, ς, ps', Ξ, Θ, B, ψ, hi, hpos⟩ x) hpr hx
       have hδi : RunsAsSubst sig ι P H₂ ctx (δs i') σ V :=
         RunsAsSubst.of_counted ctx hδc (hE.mono hd (hH₁.trans hH₂))
       let zs : List Nat := List.replicate decl.varyingParams.length 0
@@ -512,7 +492,7 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       have hσr := RunsAsSubst.append ((ctx.append (decl.varyingTelescope I L as)).append S₁) _
         (RunsAsSubst.append _ S₁ (RunsAsSubst.append ctx _ hδi hvar) hbs₁')
         (by rw [Telescope.subst_subst_of (fun x => hc _ x)]; exact hbs₂'')
-      have hbr := hgr i' j₁ T₁ d ps₁ S₁ p q ς ps' Ξ Θ B ψ g hi hS₁ hpos hg hpr
+      have hbr := hgr ⟨i', j₁, T₁, d, p, q, ς, ps', Ξ, Θ, B, ψ, hi, hpos⟩ ps₁ S₁ g hS₁ hg hpr
       rw [GradeVector.extendParams_eq_extendGrades, GradeVector.extendParams_eq_extendGrades,
         GradeVector.extendParams_eq_extendGrades] at hbr
       let πs₁ : Fin ps₁.length → Multiplicity := fun j =>
@@ -639,8 +619,8 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
           rw [hpl] at hw
           simp only [Term.branchResult, hpl] at hb hrun
           -- The resumed nesting of the destructor agrees with the nesting of its result.
-          have hag := hagree hi hpos hI.levelSubst (Subst.append
-            (hpos.obsSubstOf T₁.name qs ls ps a₁
+          have hag := hagree ⟨_, _, _, _, _, _, _, _, _, _, _, _, hi, hpos⟩ hI.levelSubst
+            (Subst.append (hpos.obsSubstOf T₁.name qs ls ps a₁
               (.corec r T₁.name qs ls ps a₁ ts₁.terms (Ss.subst σ) (gs.subst σ))) ts₂.toSubst)
             (fun x => nomatch x)
           rw [Term.subst_id_of (Γ := []) (fun x => nomatch x), hpl] at hag
@@ -758,10 +738,7 @@ theorem RunValidRen.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name
         Ss.get j = some ⟨decl.varyingParams.length, ps'', S'⟩)
     (hgv : CorecBranchesValid sig ι ctx decl qs ls ps hI as r Ss gs)
     (hgr : RunValidCorecBranches sig ι P hΓ ctx decl qs ls ps hI as r Ss gs δs)
-    (hδ : ∀ i j T' d (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
-      (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
-      (ψ : ResultOwnership Grade ps₁.length), decl.codataCases[i]? = some (j, T', d) →
-      (T'.body hI.inst).Pos d p q ς Ξ Θ B ψ → δ ≤ᶜ p ·ᶜ δs i)
+    (hδ : ∀ c : decl.CodataCase hI.inst, δ ≤ᶜ c.p ·ᶜ δs c.i)
     (hpropd : ∀ {E : Name} {decl' : TypeDeclaration}
       {T'' : CodataType decl'.sorts decl'.grades decl'.levels decl'.scope},
       sig.HasCodataType E decl' T'' → ∀ {I : Instance decl'.sorts decl'.grades},
