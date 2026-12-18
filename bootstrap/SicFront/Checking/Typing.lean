@@ -1,7 +1,8 @@
 module
 
-public import SicFront.Checking.Signature
+public import SicFront.Translation
 import Sic.Core.Canonicity
+import SicFront.Checking.Signature
 
 /-!
 # Typing of the names

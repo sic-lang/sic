@@ -2,8 +2,9 @@ module
 
 public import SicFront.Refusal
 public import SicFront.Translation
-import SicFront.Checking.Typing
 import Sic.Core.Typing.Presuppositions
+import SicFront.Checking.Signature
+import SicFront.Checking.Typing
 
 /-!
 # Checking of a file
