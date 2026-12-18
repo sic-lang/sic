@@ -73,9 +73,9 @@ where
     | .recursor h hI hC ht hul hus hR hu hg hχ hδm hr hprop =>
       .recursor ⟨List.mem_append_right pre h.1, h.2⟩ hI
         (fun j n C hC' => usage hs (hC j n C hC')) (usage hs ht) hul hus
-        (fun i j T' con hi => (hR i j T' con hi).imp fun _ =>
+        (fun c => (hR c).imp fun _ =>
           Terms.ResultTypes.ofTypeDeclarations (fun _ h => List.mem_append_right pre h))
-        (fun i j T' con u hi hu' => usage hs (hu i j T' con u hi hu')) hg hχ hδm hr hprop
+        (fun c u hu' => usage hs (hu c u hu')) hg hχ hδm hr hprop
     | .obs h hqp hd ht hbs hm =>
       .obs ⟨List.mem_append_right pre h.1, h.2⟩ hqp hd (usage hs ht) (usageArgs hs hbs) hm
     | .corec h hqp hh hS hSu hss hgl hSl hSs hgs hgu hδ hδr hδm =>

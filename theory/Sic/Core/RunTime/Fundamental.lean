@@ -300,7 +300,7 @@ theorem fundamentalIn : FundamentalIn := by
             ((Rs c.con).substLevels L) (πs c.i) :=
         fun c => by
           obtain ⟨πs', h₁⟩ := hRs c
-          obtain ⟨R, h₂⟩ := hRU c.i c.j c.T' c.con c.hi
+          obtain ⟨R, h₂⟩ := hRU c
           obtain ⟨-, hπ⟩ := Terms.ResultTypes.unique hdT h₁ h₂
           subst hπ
           exact Constructor.ResultTypes.substLevels_motivesLifting (fun _ he => (hι _ he).1) L h₁
@@ -337,7 +337,7 @@ theorem fundamentalIn : FundamentalIn := by
           obtain ⟨u₀, hu₀, rfl⟩ := Branches.get_substLevels _ hu₁
           have hb := hut_ih c C₀ u₀ hC₀ hu₀
             (hΓ := ((hΓ.extend _).extend _).extend _) hw hvM hι hP
-            (hbu c.i c.j c.T' c.con u₀ c.hi hu₀) ρ
+            (hbu c u₀ hu₀) ρ
           simp only [Context.atLevels, Term.atLevels] at hb
           rw [hI.branchContext_substLevels, hI.branchType_substLevels] at hb
           simp only [show Mode.oneOne.grade = Grade.one from rfl, Grade.modality.semiring.one_mul,
@@ -385,11 +385,11 @@ theorem fundamentalIn : FundamentalIn := by
           fun c l p hl => by
             simpa only [Branches.atLevels, Branches.grades_substLevels,
               show Mode.oneOne.grade = Grade.one from rfl, Grade.modality.semiring.one_mul,
-              List.map_id'] using hg c.i c.j c.T' c.con l p c.hi hl,
+              List.map_id'] using hg c l p hl,
           fun c => by
             simpa only [Branches.atLevels, Branches.grades_substLevels,
               show Mode.oneOne.grade = Grade.one from rfl, Grade.modality.semiring.one_mul,
-              List.map_id'] using hχ c.i c.j c.T' c.con c.hi⟩
+              List.map_id'] using hχ c⟩
         ht' htr husr (hr rfl) (fun hq' => match hc : decl.cases with
           | [] => rfl
           | _ :: _ => absurd rfl (hprop hq' (hc ▸ List.cons_ne_nil _ _)))

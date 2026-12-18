@@ -154,38 +154,37 @@ theorem Usage.inv_recursor {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ :
         (∀ j n (C : Term k ((Γ.extend n).extend 1)), Cs.get j = some ⟨n, C⟩ →
           Usage sig 𝟘ᶜ .zeroZero C) ∧
         Usage sig γ' (m ⊙ r) t ∧
-        (∀ i j T' con, decl.cases[i]? = some (j, T', con) →
+        (∀ c : decl.DataCase,
           ∃ R : Telescope k
-              ((Γ.extend decl.varyingParams.length).extend (con.params hI.inst).length)
-              (con.nestResultParams hI.inst decl.names),
-            Constructor.ResultTypes sig ⟨κ.quality, r, ς⟩ con hI.inst decl.names
+              ((Γ.extend decl.varyingParams.length).extend (c.con.params hI.inst).length)
+              (c.con.nestResultParams hI.inst decl.names),
+            Constructor.ResultTypes sig ⟨κ.quality, r, ς⟩ c.con hI.inst decl.names
               hI.levelSubst (as.boundVarying decl.varying)
-              (decl.motivesLifting hI as κ.level χ' Cs) R (πs i)) ∧
-        (∀ i j T' con u, decl.cases[i]? = some (j, T', con) →
-          us.get i = some ⟨decl.varyingParams.length, (con.params hI.inst).length,
-            (con.nestResultParams hI.inst decl.names).length, u⟩ →
-          Usage sig ((((δs i).extendParams (m.grade * r) decl.varyingParams).extendGrades (gs i)
-              (con.params hI.inst)).extendResults
-            (Telescope.resultGrades ((con.fields hI.inst).nest decl.names)
-              ((us.grades i).map (m.grade * ·)))
-            ((con.fields hI.inst).nest decl.names)
-            (con.params hI.inst)) m u) ∧
-        (∀ i j T' con l (p : Parameter), decl.cases[i]? = some (j, T', con) →
-          (con.params hI.inst)[l]? = some p →
-          m.grade * r * p.usage ≤ gs i l +
-            (Telescope.resultGrades ((con.fields hI.inst).nest decl.names)
-              (List.zipWith (· * ·) ((us.grades i).map (m.grade * ·)) (πs i)) l) * r) ∧
-        (∀ i j T' con, decl.cases[i]? = some (j, T', con) →
-          χ ≤ᶜ δs i +ᶜ Telescope.resultSum
-            (Telescope.resultGrades ((con.fields hI.inst).nest decl.names)
-              (List.zipWith (· * ·) ((us.grades i).map (m.grade * ·)) (πs i)))
-            ((con.fields hI.inst).nest decl.names) ·ᶜ χ) ∧
+              (decl.motivesLifting hI as κ.level χ' Cs) R (πs c.i)) ∧
+        (∀ (c : decl.DataCase) u,
+          us.get c.i = some ⟨decl.varyingParams.length, (c.con.params hI.inst).length,
+            (c.con.nestResultParams hI.inst decl.names).length, u⟩ →
+          Usage sig ((((δs c.i).extendParams (m.grade * r) decl.varyingParams).extendGrades
+              (gs c.i) (c.con.params hI.inst)).extendResults
+            (Telescope.resultGrades ((c.con.fields hI.inst).nest decl.names)
+              ((us.grades c.i).map (m.grade * ·)))
+            ((c.con.fields hI.inst).nest decl.names)
+            (c.con.params hI.inst)) m u) ∧
+        (∀ (c : decl.DataCase) l (p : Parameter), (c.con.params hI.inst)[l]? = some p →
+          m.grade * r * p.usage ≤ gs c.i l +
+            (Telescope.resultGrades ((c.con.fields hI.inst).nest decl.names)
+              (List.zipWith (· * ·) ((us.grades c.i).map (m.grade * ·)) (πs c.i)) l) * r) ∧
+        (∀ c : decl.DataCase,
+          χ ≤ᶜ δs c.i +ᶜ Telescope.resultSum
+            (Telescope.resultGrades ((c.con.fields hI.inst).nest decl.names)
+              (List.zipWith (· * ·) ((us.grades c.i).map (m.grade * ·)) (πs c.i)))
+            ((c.con.fields hI.inst).nest decl.names) ·ᶜ χ) ∧
         (m = .oneOne → (∃ T' ∈ decl.dataTypes, 2 ≤ T'.constructors.length) →
           r.mode = .oneOne) ∧
         ((decl.sort hI.inst).quality = .prop → decl.cases ≠ [] → m ≠ .oneOne) ∧
-        (∀ i j T' con, decl.cases[i]? = some (j, T', con) →
-          ∃ u, us.get i = some ⟨decl.varyingParams.length, (con.params hI.inst).length,
-            (con.nestResultParams hI.inst decl.names).length, u⟩)
+        (∀ c : decl.DataCase,
+          ∃ u, us.get c.i = some ⟨decl.varyingParams.length, (c.con.params hI.inst).length,
+            (c.con.nestResultParams hI.inst decl.names).length, u⟩)
   | _, _, .recursor h' _ hC ht _ hus' hR hu hg hχ _ hr hprop, he => by
     injection he with _ hΔ hr' hς hχ' hD hqs hls hps has ht' hκ hCs hus
     subst hr' hς hχ' hD hqs hls hps ht' hκ hCs hus

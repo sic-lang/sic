@@ -239,15 +239,15 @@ theorem Usage.absent_in {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Sc
       obtain ⟨i, v, a, b, u, hget, ho⟩ := Branches.occurs_erase hΓ _ _ _ _ ho
       have hi : i < _ := hul ▸ Branches.lt_length_of_get hget
       obtain ⟨⟨j, T', con⟩, hc⟩ : ∃ c, _ = some c := ⟨_, List.getElem?_eq_getElem hi⟩
-      obtain ⟨u', hu'⟩ := hus i j T' con hc
+      obtain ⟨u', hu'⟩ := hus ⟨i, j, T', con, hc⟩
       cases Option.some.inj (hget.symm.trans hu')
       have hχx : χ x ∈ S := hS.add _ _ (Grade.modality.semiring.add_comm _ _ ▸ hx')
       have hδ : δs i x ∈ S := by
-        have h' := hS.le _ _ (hχ i j T' con hc x) hχx
+        have h' := hS.le _ _ (hχ ⟨i, j, T', con, hc⟩ x) hχx
         simp only [GradeVector.add, GradeVector.smul] at h'
         exact hS.add _ _ h'
       exact Usage.absent_in hd hS hM hm (((hΓ.extend _).extend _).extend _)
-        (hu i j T' con u' hc hu')
+        (hu ⟨i, j, T', con, hc⟩ u' hu')
         (by rw [GradeVector.extendParams_extendGrades_extendResults_addNat]; exact hδ) ho
   | .obs (γ := γ₁) (δ := δ) h hqp hpos ht hbs _, hx, ho => by
     have hx' : γ₁ x + δ x ∈ S := by

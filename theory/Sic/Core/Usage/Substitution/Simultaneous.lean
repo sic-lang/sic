@@ -261,23 +261,23 @@ where
           (Subst.Uses.liftN 1 (Subst.Uses.liftN n hθ))
         rw [GradeVector.subst_zero] at ih
         exact ih
-      · intro i j T' con hi
-        obtain ⟨u, hu'⟩ := hus i j T' con hi
+      · intro c
+        obtain ⟨u, hu'⟩ := hus c
         exact ⟨_, Branches.get_subst _ hu'⟩
-      · intro i j T' con hi
-        obtain ⟨R, hR'⟩ := hR i j T' con hi
+      · intro c
+        obtain ⟨R, hR'⟩ := hR c
         rw [← InstanceArgs.boundVarying_subst]
         exact ⟨_, Constructor.ResultTypes.subst hR'
           (TypeDeclaration.motivesLifting_substitutes θ decl _ _ _ _ _)⟩
-      · intro i j T' con u hi hu'
+      · intro c u hu'
         obtain ⟨u₀, hu₀, rfl⟩ := Branches.get_subst_inv _ hu'
-        have hb' := ((((Mode.Bounds.branch (hχ i j T' con hi) hb.add_right).extendParams
+        have hb' := ((((Mode.Bounds.branch (hχ c) hb.add_right).extendParams
           (r := m.grade * r) decl.varyingParams).extendGrades
-          (g := gs i) (con.params hI.inst)).extendResults
-          (e := Telescope.resultGrades ((con.fields hI.inst).nest decl.names)
-            ((us.grades i).map (m.grade * ·)))
-          ((con.fields hI.inst).nest decl.names) (con.params hI.inst))
-        have ih := usage (hu i j T' con u₀ hi hu₀) hb'
+          (g := gs c.i) (c.con.params hI.inst)).extendResults
+          (e := Telescope.resultGrades ((c.con.fields hI.inst).nest decl.names)
+            ((us.grades c.i).map (m.grade * ·)))
+          ((c.con.fields hI.inst).nest decl.names) (c.con.params hI.inst))
+        have ih := usage (hu c u₀ hu₀) hb'
           (Subst.Uses.liftN _ (Subst.Uses.liftN _ (Subst.Uses.liftN _ hθ)))
         rw [GradeVector.subst_extendResults _ _ _ _
             (GradeVector.substLiftN _ (GradeVector.substLiftN _ Ψ)),
@@ -285,8 +285,8 @@ where
           GradeVector.subst_extendParams _ _ _ Ψ] at ih
         rw [Branches.grades_subst]
         exact ih
-      · intro i j T' con hi
-        have := GradeVector.subst_le Ψ (hχ i j T' con hi)
+      · intro c
+        have := GradeVector.subst_le Ψ (hχ c)
         rw [GradeVector.subst_add, GradeVector.subst_smul] at this
         rw [Branches.grades_subst]
         exact this

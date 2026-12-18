@@ -366,26 +366,26 @@ where
         have ih := usage (hC j n C₀ hC₀) (Subst.liftN_eta_of 1 (Subst.liftN_eta_of _ hθ))
         simp only [GradeVector.rename_commutes.rename_zero] at ih
         exact ih
-      · intro i j T' con hi
-        obtain ⟨u, hu'⟩ := hus i j T' con hi
+      · intro c
+        obtain ⟨u, hu'⟩ := hus c
         exact ⟨_, Branches.get_subst _ hu'⟩
-      · intro i j T' con hi
-        obtain ⟨R, hR'⟩ := hR i j T' con hi
+      · intro c
+        obtain ⟨R, hR'⟩ := hR c
         have h' := Constructor.ResultTypes.subst hR'
           (TypeDeclaration.motivesLifting_substitutes θ _ _ _ _ _ _)
         rw [InstanceArgs.boundVarying_subst] at h'
         exact ⟨_, h'⟩
-      · intro i j T' con u hi hu'
+      · intro c u hu'
         obtain ⟨u₀, hu₀, rfl⟩ := Branches.get_subst_inv _ hu'
-        have ih := usage (hu i j T' con u₀ hi hu₀)
+        have ih := usage (hu c u₀ hu₀)
           (Subst.liftN_eta_of _ (Subst.liftN_eta_of _ (Subst.liftN_eta_of _ hθ)))
         rw [GradeVector.rename_extendResults _ _ _ _ (Ren.liftN _ (Ren.liftN _ α)),
           GradeVector.rename_extendGrades _ _ _ (Ren.liftN _ α),
           GradeVector.rename_extendParams _ _ _ α] at ih
         rw [Branches.grades_subst]
         exact ih
-      · intro i j T' con hi
-        have := GradeVector.rename_commutes.rename_le α (hχ i j T' con hi)
+      · intro c
+        have := GradeVector.rename_commutes.rename_le α (hχ c)
         rw [GradeVector.rename_commutes.rename_add, GradeVector.rename_commutes.rename_smul] at this
         rw [Branches.grades_subst]
         exact this

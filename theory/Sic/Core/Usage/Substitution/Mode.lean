@@ -181,22 +181,22 @@ where
           (πs := πs) (δ := m'.grade ·ᶜ δ) h hI hC (Mode.mul_odot m' m r ▸ usage m' ht) hul
           hus hR ?_ ?_ ?_ ?_ ?_ ?_)
       · rw [(GradeVector.module Grade.modality).smul_add, GradeVector.smul_smul_comm]
-      · intro i j T' con u hi hu'
-        have ih := usage m' (hu i j T' con u hi hu')
+      · intro c u hu'
+        have ih := usage m' (hu c u hu')
         rw [GradeVector.smul_extendResults, GradeVector.smul_extendGrades,
           GradeVector.smul_extendParams, ← Grade.modality.semiring.mul_assoc,
           ← Mode.modeStructure.grade_mul] at ih
         rw [hRG]
         exact ih
-      · intro i j T' con l p hi hp
+      · intro c l p hp
         rw [hRGπ]
-        have h' := Grade.mul_le_mul_left m'.grade _ _ (hg i j T' con l p hi hp)
+        have h' := Grade.mul_le_mul_left m'.grade _ _ (hg c l p hp)
         rw [Grade.modality.mul_add.left, ← Grade.modality.semiring.mul_assoc m'.grade _ r,
           ← Grade.modality.semiring.mul_assoc, ← Grade.modality.semiring.mul_assoc,
           ← Mode.modeStructure.grade_mul] at h'
         exact h'
-      · intro i j T' con hi y
-        have h' := hχ i j T' con hi y
+      · intro c y
+        have h' := hχ c y
         simp only [hRGπ, Telescope.resultSum_mul, GradeVector.add, GradeVector.smul] at h' ⊢
         exact (by decide : ∀ (m' : Mode) (a b c : Grade), a ≤ b + (c * a) →
           m'.grade * a ≤ (m'.grade * b) + ((m'.grade * c) * (m'.grade * a))) m' _ _ _ h'

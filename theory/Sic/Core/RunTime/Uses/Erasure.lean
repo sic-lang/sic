@@ -65,17 +65,16 @@ theorem Usage.recursor_used {sig : Signature} (hsig : sig.Distinct) (hord : sig.
     {ps : List Grade} {as : InstanceArgs k Γ decl.scope} {r ς χ : Grade} {κ : Universe k}
     {Cs : Motives k Γ} {us : Branches k Γ} {m : Mode} {gs : Nat → Nat → Grade}
     {πs : Nat → List Grade} (hI : decl.AsMany qs ls ps)
-    (hR : ∀ i j T' con, decl.cases[i]? = some (j, T', con) →
-      ∃ R : Telescope k ((Γ.extend decl.varyingParams.length).extend (con.params hI.inst).length)
-          (con.nestResultParams hI.inst decl.names),
-        Constructor.ResultTypes sig ⟨κ.quality, r, ς⟩ con hI.inst decl.names
+    (hR : ∀ c : decl.DataCase,
+      ∃ R : Telescope k ((Γ.extend decl.varyingParams.length).extend (c.con.params hI.inst).length)
+          (c.con.nestResultParams hI.inst decl.names),
+        Constructor.ResultTypes sig ⟨κ.quality, r, ς⟩ c.con hI.inst decl.names
           hI.levelSubst (as.boundVarying decl.varying)
-          (decl.motivesLifting hI as κ.level χ Cs) R (πs i))
-    (hg : ∀ i j T' con l (p : Parameter), decl.cases[i]? = some (j, T', con) →
-      (con.params hI.inst)[l]? = some p →
-      m.grade * r * p.usage ≤ gs i l +
-        (Telescope.resultGrades ((con.fields hI.inst).nest decl.names)
-          (List.zipWith (· * ·) ((us.grades i).map (m.grade * ·)) (πs i)) l) * r) :
+          (decl.motivesLifting hI as κ.level χ Cs) R (πs c.i))
+    (hg : ∀ (c : decl.DataCase) l (p : Parameter), (c.con.params hI.inst)[l]? = some p →
+      m.grade * r * p.usage ≤ gs c.i l +
+        (Telescope.resultGrades ((c.con.fields hI.inst).nest decl.names)
+          (List.zipWith (· * ·) ((us.grades c.i).map (m.grade * ·)) (πs c.i)) l) * r) :
     ∀ (i j : Nat) (T' : DataType decl.sorts decl.grades decl.levels decl.scope)
       (con : Constructor decl.sorts decl.grades decl.levels decl.scope),
       decl.cases[i]? = some (j, T', con) →
@@ -88,7 +87,7 @@ theorem Usage.recursor_used {sig : Signature} (hsig : sig.Distinct) (hord : sig.
             σ.factor ≠ .zero →
         (m.grade * r * p'.usage).run ≠ .zero := by
   intro i j T' con hc l σ p' hσ hp' hu
-  obtain ⟨R, hR'⟩ := hR i j T' con hc
+  obtain ⟨R, hR'⟩ := hR ⟨i, j, T', con, hc⟩
   have hlen : l < ((con.fields hI.inst).nest decl.names).length := by
     rw [Telescope.length_nest]
     exact (List.getElem?_eq_some_iff.1 hp').1
@@ -126,7 +125,7 @@ theorem Usage.recursor_used {sig : Signature} (hsig : sig.Distinct) (hord : sig.
     have hrπ := (Telescope.resultGrades_of_index ((Nat.zero_add l) ▸ hi'0)
       (by rw [List.getElem?_map, he]; rfl : ((us.grades i).map (m.grade * ·))[i']? = _) hπ).2
     rw [hre, hf] at hu
-    exact Grade.used_of_usage m r p'.usage (gs i l) e π (hrπ ▸ hg i j T' con l p' hc hp') hu
+    exact Grade.used_of_usage m r p'.usage (gs i l) e π (hrπ ▸ hg ⟨i, j, T', con, hc⟩ l p' hp') hu
 
 /-! ## Transports
 
@@ -387,7 +386,7 @@ theorem Usage.erase_usage {sig : Signature} (hd : sig.Distinct) (hord : sig.Lift
       have hi : i < decl.cases.length := hul ▸ Branches.lt_length_of_get hget
       obtain ⟨⟨j, T', con⟩, hc⟩ : ∃ c, decl.cases[i]? = some c :=
         ⟨_, List.getElem?_eq_getElem hi⟩
-      obtain ⟨u', hu'⟩ := hus i j T' con hc
+      obtain ⟨u', hu'⟩ := hus ⟨i, j, T', con, hc⟩
       cases Option.some.inj (hget.symm.trans hu')
       have hfs := List.headD_drop (d := []) (l := decl.cases.map fun x =>
         x.2.2.params hqp.inst) (i := i)
@@ -397,7 +396,7 @@ theorem Usage.erase_usage {sig : Signature} (hd : sig.Distinct) (hord : sig.Lift
         (a := con.recursiveResults sig ⟨κ.quality, r, ς⟩ decl.names qs ps χ'
           hqp.inst) (by simp [TypeDeclaration.recursiveResults, hc])
       rw [hfs, hws]
-      obtain ⟨R, hR'⟩ := hR i j T' con hc
+      obtain ⟨R, hR'⟩ := hR ⟨i, j, T', con, hc⟩
       have hf := hR'.factors_recursiveResults hd hord
       have hln := Telescope.length_nest decl.names (con.fields hqp.inst)
       have hπl : (πs i).length = (con.nestResultParams hqp.inst decl.names).length :=
@@ -405,14 +404,14 @@ theorem Usage.erase_usage {sig : Signature} (hd : sig.Distinct) (hord : sig.Lift
       refine ⟨((δs i).extendParams r decl.varyingParams).run, ?_, ?_,
         fun j hj h0 => hj ((Mode.erased_values.1 _).2 h0), fun j l σ hj => ?_⟩
       · have ih := Usage.erase_usage hd hord (((hΓ.extend _).extend _).extend _) hm
-          (hu i j T' con u' hc hu')
+          (hu ⟨i, j, T', con, hc⟩ u' hu')
         simp only [hm1, Grade.modality.semiring.one_mul, List.map_id'] at ih
         rw [hgs', GradeVector.extendResults_resultGrades] at ih
         refine .sub (Target.Usage.cast _ ih) (MultiplicityVector.extendBinders_le_run _ _ _ _ _
           (fun l => ?_) (fun l => ?_))
         · obtain ⟨p', hp'⟩ : ∃ p', (con.params hqp.inst)[(l : Nat)]? = some p' :=
             ⟨_, List.getElem?_eq_getElem l.2⟩
-          have hgl := Grade.run_le (hg i j T' con l p' hc hp')
+          have hgl := Grade.run_le (hg ⟨i, j, T', con, hc⟩ l p' hp')
           rw [hgs'] at hgl
           rw [(Grade.run_op _ _).1] at hgl
           simp only [hp', Option.map_some,
@@ -422,7 +421,7 @@ theorem Usage.erase_usage {sig : Signature} (hd : sig.Distinct) (hord : sig.Lift
             _root_.Vector.getElem_toList]
           exact (Multiplicity.modality.meet.meet_idem _).symm
       · rw [GradeVector.extendParams_eq_extendGrades, GradeVector.run_extendGrades_rename_drop]
-        have hχi := GradeVector.run_commutes.run_le (hχ i j T' con hc)
+        have hχi := GradeVector.run_commutes.run_le (hχ ⟨i, j, T', con, hc⟩)
         rw [GradeVector.run_commutes.run_add, GradeVector.run_commutes.run_smul, hgs'] at hχi
         refine MultiplicityVector.le_trans hχi (MultiplicityVector.add_le_add'
           (MultiplicityVector.le_refl _) fun x => Multiplicity.mul_le_mul_right' _ _ _ ?_)

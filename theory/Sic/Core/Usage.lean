@@ -128,34 +128,34 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
       (hC : ∀ j n (C : Term k ((Γ.extend n).extend 1)), Cs.get j = some ⟨n, C⟩ →
         Usage sig 𝟘ᶜ .zeroZero C)
       (ht : Usage sig γ (m ⊙ r) t) (hul : us.length = decl.cases.length)
-      (hus : ∀ i j T' con, decl.cases[i]? = some (j, T', con) →
-        ∃ u, us.get i = some ⟨decl.varyingParams.length, (con.params hI.inst).length,
-          (con.nestResultParams hI.inst decl.names).length, u⟩)
-      (hR : ∀ i j T' con, decl.cases[i]? = some (j, T', con) →
-        ∃ R : Telescope k ((Γ.extend decl.varyingParams.length).extend (con.params hI.inst).length)
-            (con.nestResultParams hI.inst decl.names),
-          Constructor.ResultTypes sig ⟨κ.quality, r, ς⟩ con hI.inst decl.names
+      (hus : ∀ c : decl.DataCase,
+        ∃ u, us.get c.i = some ⟨decl.varyingParams.length, (c.con.params hI.inst).length,
+          (c.con.nestResultParams hI.inst decl.names).length, u⟩)
+      (hR : ∀ c : decl.DataCase,
+        ∃ R : Telescope k
+            ((Γ.extend decl.varyingParams.length).extend (c.con.params hI.inst).length)
+            (c.con.nestResultParams hI.inst decl.names),
+          Constructor.ResultTypes sig ⟨κ.quality, r, ς⟩ c.con hI.inst decl.names
             hI.levelSubst (as.boundVarying decl.varying)
-            (decl.motivesLifting hI as κ.level χ' Cs) R (πs i))
-      (hu : ∀ i j T' con u, decl.cases[i]? = some (j, T', con) →
-        us.get i = some ⟨decl.varyingParams.length, (con.params hI.inst).length,
-          (con.nestResultParams hI.inst decl.names).length, u⟩ →
-        Usage sig ((((δs i).extendParams (m.grade * r) decl.varyingParams).extendGrades (gs i)
-            (con.params hI.inst)).extendResults
-          (Telescope.resultGrades ((con.fields hI.inst).nest decl.names)
-            ((us.grades i).map (m.grade * ·)))
-          ((con.fields hI.inst).nest decl.names)
-          (con.params hI.inst)) m u)
-      (hg : ∀ i j T' con l (p : Parameter), decl.cases[i]? = some (j, T', con) →
-        (con.params hI.inst)[l]? = some p →
-        m.grade * r * p.usage ≤ gs i l +
-          (Telescope.resultGrades ((con.fields hI.inst).nest decl.names)
-            (List.zipWith (· * ·) ((us.grades i).map (m.grade * ·)) (πs i)) l) * r)
-      (hχ : ∀ i j T' con, decl.cases[i]? = some (j, T', con) →
-        δ ≤ᶜ δs i +ᶜ Telescope.resultSum
-          (Telescope.resultGrades ((con.fields hI.inst).nest decl.names)
-            (List.zipWith (· * ·) ((us.grades i).map (m.grade * ·)) (πs i)))
-          ((con.fields hI.inst).nest decl.names) ·ᶜ δ)
+            (decl.motivesLifting hI as κ.level χ' Cs) R (πs c.i))
+      (hu : ∀ (c : decl.DataCase) u,
+        us.get c.i = some ⟨decl.varyingParams.length, (c.con.params hI.inst).length,
+          (c.con.nestResultParams hI.inst decl.names).length, u⟩ →
+        Usage sig ((((δs c.i).extendParams (m.grade * r) decl.varyingParams).extendGrades (gs c.i)
+            (c.con.params hI.inst)).extendResults
+          (Telescope.resultGrades ((c.con.fields hI.inst).nest decl.names)
+            ((us.grades c.i).map (m.grade * ·)))
+          ((c.con.fields hI.inst).nest decl.names)
+          (c.con.params hI.inst)) m u)
+      (hg : ∀ (c : decl.DataCase) l (p : Parameter), (c.con.params hI.inst)[l]? = some p →
+        m.grade * r * p.usage ≤ gs c.i l +
+          (Telescope.resultGrades ((c.con.fields hI.inst).nest decl.names)
+            (List.zipWith (· * ·) ((us.grades c.i).map (m.grade * ·)) (πs c.i)) l) * r)
+      (hχ : ∀ c : decl.DataCase,
+        δ ≤ᶜ δs c.i +ᶜ Telescope.resultSum
+          (Telescope.resultGrades ((c.con.fields hI.inst).nest decl.names)
+            (List.zipWith (· * ·) ((us.grades c.i).map (m.grade * ·)) (πs c.i)))
+          ((c.con.fields hI.inst).nest decl.names) ·ᶜ δ)
       (hδm : δ ≤ᶜ m.grade ·ᶜ δ)
       (hr : m = .oneOne → (∃ T' ∈ decl.dataTypes, 2 ≤ T'.constructors.length) → r.mode = .oneOne)
       (hprop : (decl.sort hI.inst).quality = .prop → decl.cases ≠ [] →
