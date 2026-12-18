@@ -28,9 +28,12 @@ The equality of the field is that of the graph of the nestings of annex 21 of RF
 proof follows, clause by clause.
 
 At a position, the results are those of the terms of a type of the block.
-At an instance of a codata type, they are corecursors of its lifting, without state, whose
-observations step to their branches, the results of the observations of the terms, which the
-equality of the destructors of the type relates.
+At an instance of a codata type, they are corecursors of its lifting, with one empty state over
+the parameters that vary of the lifting, at the arguments that vary of the instance followed by the
+term.
+Their observations step to their branches, the results of the observations of the binder `y` of
+the state, which the term instantiates, so that the equality of the destructors of the type relates
+them.
 The lifting has the destructors of the type whose results have a position, at the same arguments,
 and its results are the results of these, lifted, so that the equality of its destructors, which the
 meaning of the type lifted gives, relates the observations of the corecursors, destructor by
@@ -171,84 +174,15 @@ theorem Term.subst_toSubst_cast {k : Nat} {ps ps' : List Parameter} (h : ps'.len
   rw [← Term.instantiateTerms_terms, ← Term.instantiateTerms_terms, hts,
     Term.instantiateTerms_cast h X]
 
-/-! ## Corecursors Without State
+/-! ## Corecursors Whose Branches Bind Their State
 
-An observation of a corecursor without state steps to the branch of its destructor. -/
+When the branches of a corecursor bind the variables of its state, its arguments that vary, an
+observation of it steps to the branch of its destructor at these arguments.
+A corecursor without state is the case where the branches bind no variable. -/
 
-theorem Red.beta_stateless {decl : TypeDeclaration}
-    {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
-    (h₀ : sig.HasCodataType T.name decl T) {qs : List Quality} {ls : List (Level 0)}
-    {ps : List Grade} (hI : decl.AsMany qs ls ps)
-    {as : InstanceArgs 0 [] decl.scope} {r : Grade}
-    {Ss : States 0 []} {gs : DestructorBranches 0 []} {j i : Nat} {d : Name}
-    (hi : decl.codataCases[i]? = some (j, T, d)) {p q ς : Grade} {ps₀ : List Parameter}
-    {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₀} {B : Term decl.levels (Ξ.extend ps₀.length)}
-    {ψ : ResultOwnership Grade ps₀.length} (hpos : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ)
-    (hplain : (T.body hI.inst).Plain decl.names)
-    {κ_B : Universe decl.levels} (hB : (T.body hI.inst).resultSort d = some κ_B)
-    (hκ : κ_B.quality = .type) {ps₁ : List Parameter} {g : Term 0 (Scope.extend [] ps₁.length)}
-    (hg : gs.get i = some ⟨0, 0, ps₁.length, g⟩) (ts : Args 0 [] ps₁)
-    (hT : ∃ T', ((B.substLevels hI.levelSubst).subst
-      (Subst.liftN _ (hpos.obsSubstOf T.name qs ls ps
-      as (.corec r T.name qs ls ps as .nil Ss gs)))).instantiateTerms ts.terms = some T')
-    {Δ' : Scope} {D' : Name} {qs' : List Quality} {ls' : List (Level 0)} {ps'' : List Grade}
-    {as' : InstanceArgs 0 [] Δ'} :
-    Red (sig.interpret ι)
-      (.obs D' qs' ls' ps'' as' (.corec r T.name qs ls ps as .nil Ss gs) d ts.terms)
-      (g.subst ts.toSubst) := by
-  have hv : Term.instantiateTerms₃ (Γ := []) (v := 0) (m := 0) g (as.varyingTerms 0 .nil) .nil
-      ts.terms = some (g.subst ts.toSubst) := by
-    have e₁ : Terms.rename (Γ := []) (Δ := []) (Ren.weakenN 0) ts.terms = ts.terms :=
-      Terms.rename_id_of (fun _ => rfl) _
-    have e₂ : ((Term.instantiateTerms (Γ := []) g ts.terms).bind
-        (fun t => Term.instantiateTerms (n := 0) t .nil)).bind
-          (fun t => Term.instantiateTerms (n := 0) t .nil) = some (g.subst ts.toSubst) := by
-      rw [Term.instantiateTerms_terms, Option.bind_some, Term.instantiate_eq_subst]
-      rfl
-    exact (congrArg (fun us => ((Term.instantiateTerms (Γ := []) g us).bind
-      fun t => Term.instantiateTerms (n := 0) t .nil).bind
-        fun t => Term.instantiateTerms (n := 0) t .nil)
-          ((congrArg (Terms.rename (Ren.weakenN 0)) e₁).trans e₁)).trans e₂
-  obtain ⟨_, hT'⟩ := hT
-  refine Red.beta (sig := sig.interpret ι) (D' := D') (qs' := qs') (ls' := ls') (ps' := ps'')
-    (as' := as') (r := r) (as := as) (Ss := Ss)
-    (List.mem_map_of_mem (f := Entry.interpret ι) h₀.1) hi rfl hI hg hv hpos
-    hT' hB hκ ?_
-  rw [hplain.resultNest d]
-  exact .plain
-
-/-! ## Corecursors of Liftings
-
-The state of the corecursor of a lifting is its arguments that vary: an observation of it steps to
-the branch of its destructor at these arguments, where the instance and the term that the branches
-observe are those of the corecursor. -/
-
-/-- The instance that the branches of the corecursor of a lifting observe, at closed arguments that
-vary and a closed term, is the instance at these arguments. -/
-theorem InstanceArgs.liftingBound_subst_snocVarying (decl : TypeDeclaration)
-    (as : InstanceArgs 0 [] decl.scope) (t : Term 0 []) :
-    (as.liftingBound decl).subst ((as.varying decl.varying).snocVarying t).toSubst = as := by
-  rw [InstanceArgs.liftingBound,
-    InstanceArgs.subst_rename_of
-      (θ' := Subst.append (fun x => by cases x) (as.varying decl.varying).toSubst)
-      (fun x => (Args.toSubst_snocVarying_weakenTop _ t x).trans (Subst.append_empty _ _ x).symm),
-    InstanceArgs.boundVarying_subst_append, InstanceArgs.subst_id_of (fun x => by cases x),
-    InstanceArgs.withVarying_split]
-
-/-- The term that the branches of the corecursor of a lifting observe, at closed arguments that vary
-and a closed term, is this term. -/
-theorem TypeDeclaration.liftingTop_subst_snocVarying (decl : TypeDeclaration)
-    (bs : Args 0 [] decl.varyingParams) (t : Term 0 []) :
-    (decl.liftingTop (k := 0) (Γ := [])).subst (bs.snocVarying t).toSubst = t := by
-  rw [TypeDeclaration.liftingTop, Term.var₀, Term.subst]
-  show (Args.toSubst (bs.snocVarying t) (Var.top _)).instantiate .nil = t
-  rw [Args.toSubst_snocVarying_top]
-  exact (Term.instantiate_eq_subst (ps := []) t .nil).trans
-    (Term.subst_id_of (fun x => by cases x) t)
-
-/-- An observation of the corecursor of a lifting steps to the branch of its destructor, at the
-arguments `b̄` that vary of the corecursor and at the arguments of the observation. -/
-theorem Red.beta_lifting {decl : TypeDeclaration}
+/-- An observation of a corecursor whose branch binds the variables of its state steps to this
+branch, at the arguments `b̄` that vary of the corecursor and at the arguments of the observation. -/
+theorem Red.beta_state {decl : TypeDeclaration}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (h₀ : sig.HasCodataType T.name decl T) {qs : List Quality} {ls : List (Level 0)}
     {ps : List Grade} (hI : decl.AsMany qs ls ps)
@@ -294,6 +228,65 @@ theorem Red.beta_lifting {decl : TypeDeclaration}
     hT' hB hκ ?_
   rw [hplain.resultNest d]
   exact .plain
+
+/-- An observation of a corecursor without state steps to the branch of its destructor. -/
+theorem Red.beta_stateless {decl : TypeDeclaration}
+    {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
+    (h₀ : sig.HasCodataType T.name decl T) {qs : List Quality} {ls : List (Level 0)}
+    {ps : List Grade} (hI : decl.AsMany qs ls ps)
+    {as : InstanceArgs 0 [] decl.scope} {r : Grade}
+    {Ss : States 0 []} {gs : DestructorBranches 0 []} {j i : Nat} {d : Name}
+    (hi : decl.codataCases[i]? = some (j, T, d)) {p q ς : Grade} {ps₀ : List Parameter}
+    {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₀} {B : Term decl.levels (Ξ.extend ps₀.length)}
+    {ψ : ResultOwnership Grade ps₀.length} (hpos : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ)
+    (hplain : (T.body hI.inst).Plain decl.names)
+    {κ_B : Universe decl.levels} (hB : (T.body hI.inst).resultSort d = some κ_B)
+    (hκ : κ_B.quality = .type) {ps₁ : List Parameter} {g : Term 0 (Scope.extend [] ps₁.length)}
+    (hg : gs.get i = some ⟨0, 0, ps₁.length, g⟩) (ts : Args 0 [] ps₁)
+    (hT : ∃ T', ((B.substLevels hI.levelSubst).subst
+      (Subst.liftN _ (hpos.obsSubstOf T.name qs ls ps
+      as (.corec r T.name qs ls ps as .nil Ss gs)))).instantiateTerms ts.terms = some T')
+    {Δ' : Scope} {D' : Name} {qs' : List Quality} {ls' : List (Level 0)} {ps'' : List Grade}
+    {as' : InstanceArgs 0 [] Δ'} :
+    Red (sig.interpret ι)
+      (.obs D' qs' ls' ps'' as' (.corec r T.name qs ls ps as .nil Ss gs) d ts.terms)
+      (g.subst ts.toSubst) := by
+  have h := Red.beta_state (ι := ι) h₀ hI hi hpos hplain hB hκ (pv := []) (g := g) hg .nil rfl
+    ts hT (D' := D') (qs' := qs') (ls' := ls') (ps'' := ps'') (as' := as')
+  have e : Term.subst
+      (fun {_} => Subst.liftN ps₁.length fun {_} => (Args.nil (k := 0) (Γ := [])).toSubst) g =
+        g :=
+    Term.subst_id_of (Subst.liftN_id_of _ fun y => by cases y) g
+  erw [e] at h
+  exact h
+
+/-! ## Corecursors of Liftings
+
+The corecursor of a lifting binds its state in its branches, which observe, at its arguments that
+vary, the instance and the term of the corecursor. -/
+
+/-- The instance that the branches of the corecursor of a lifting observe, at closed arguments that
+vary and a closed term, is the instance at these arguments. -/
+theorem InstanceArgs.liftingBound_subst_snocVarying (decl : TypeDeclaration)
+    (as : InstanceArgs 0 [] decl.scope) (t : Term 0 []) :
+    (as.liftingBound decl).subst ((as.varying decl.varying).snocVarying t).toSubst = as := by
+  rw [InstanceArgs.liftingBound,
+    InstanceArgs.subst_rename_of
+      (θ' := Subst.append (fun x => by cases x) (as.varying decl.varying).toSubst)
+      (fun x => (Args.toSubst_snocVarying_weakenTop _ t x).trans (Subst.append_empty _ _ x).symm),
+    InstanceArgs.boundVarying_subst_append, InstanceArgs.subst_id_of (fun x => by cases x),
+    InstanceArgs.withVarying_split]
+
+/-- The term that the branches of the corecursor of a lifting observe, at closed arguments that vary
+and a closed term, is this term. -/
+theorem TypeDeclaration.liftingTop_subst_snocVarying (decl : TypeDeclaration)
+    (bs : Args 0 [] decl.varyingParams) (t : Term 0 []) :
+    (decl.liftingTop (k := 0) (Γ := [])).subst (bs.snocVarying t).toSubst = t := by
+  rw [TypeDeclaration.liftingTop, Term.var₀, Term.subst]
+  show (Args.toSubst (bs.snocVarying t) (Var.top _)).instantiate .nil = t
+  rw [Args.toSubst_snocVarying_top]
+  exact (Term.instantiate_eq_subst (ps := []) t .nil).trans
+    (Term.subst_id_of (fun x => by cases x) t)
 
 /-! ## Equality of the Destructors, Position by Position
 
@@ -812,7 +805,7 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
         Computesι sig ι w₁ w := fun w => by
       subst he₁
       rw [Term.observation_subst_args, ← hts]
-      exact Computesι.red_iff hd (Red.beta_lifting hTL hIL hiL hpos' hplainL
+      exact Computesι.red_iff hd (Red.beta_state hTL hIL hiL hpos' hplainL
         (hpos'.resultSort (hd.destructors_nodup hTL)) hq hg₁
         ((as.varying decl.varying).snocVarying t₁) (InstanceArgs.varyingTerms_withVarying _ _) ts
         (by rw [hts]; exact ⟨_, Term.instantiateTerms_terms _ ts'⟩))
@@ -822,7 +815,7 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
         us'.toSubst w).trans (by
         subst he₂
         rw [Term.observation_subst_args, ← hus]
-        exact Computesι.red_iff hd (Red.beta_lifting hTL hIL₂ hiL hpos₂' hplainL₂
+        exact Computesι.red_iff hd (Red.beta_state hTL hIL₂ hiL hpos₂' hplainL₂
           (hpos₂'.resultSort (hd.destructors_nodup hTL)) hq₂ hg₂
           ((as₂.varying decl.varying).snocVarying t₂) (InstanceArgs.varyingTerms_withVarying _ _) us
           (by rw [← hus₂]; exact ⟨_, Term.instantiateTerms_terms _ us₂⟩)))
