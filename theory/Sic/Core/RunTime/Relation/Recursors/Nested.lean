@@ -522,7 +522,7 @@ theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     have hred : ∀ w, Computesι sig ι ((o' d' _).subst ts'.toSubst) w ↔
         Computesι sig ι w₁ w := fun w => by
       rw [Term.observation_subst_args, ← hts]
-      exact Computesι.red_iff hd (Red.beta_lifting hTL hIL hiL hpos' hplainL
+      exact Computesι.red_iff hd (Red.beta_state hTL hIL hiL hpos' hplainL
         (hpos'.resultSort (hd.destructors_nodup hTL)) ((hLf.pos_quality I' hpos').trans hs) hg₁
         ((as.varying decl.varying).snocVarying t) (InstanceArgs.varyingTerms_withVarying _ _) ts
         (by rw [hts]; exact ⟨_, Term.instantiateTerms_terms _ ts'⟩))
