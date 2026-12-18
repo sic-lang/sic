@@ -39,7 +39,7 @@ def Name.toCore (n : Name) : Sic.Core.Name :=
 the constant of its name. -/
 def Name.resolve (n : Name) : Term 0 [] :=
   match n.toString with
-  | "Bool" => .inst "Bool" [] [] [] .nil
+  | "Bool" => Prelude.boolInst
   | "true" => .ctor "Bool" [] [] [] .nil "true" .nil
   | "false" => .ctor "Bool" [] [] [] .nil "false" .nil
   | _ => .const n.toCore [] [] []
@@ -92,11 +92,14 @@ A definition is a constant definition of the core, of the mode `11ᵐ` and of th
 
 /-- `x : A : U_0 ▶ 11ᵐ ◀ p ≔ t`: the constant definition of the core of a definition, at the
 ownership `p`. -/
+def Definition.constantDefinition (d : Definition) (p : Grade) : ConstantDefinition :=
+  { name := d.name.toCore, sorts := 0, levels := 0, grades := 0, mode := .oneOne, ownership := p,
+    type := fun _ => d.type.resolve, sort := fun _ => ⟨.type, .zero⟩,
+    body := fun _ => d.body.resolve }
+
+/-- The entry of the core of a definition, at the ownership `p`: its constant definition. -/
 def Definition.entry (d : Definition) (p : Grade) : Entry :=
-  .constantDefinition
-    { name := d.name.toCore, sorts := 0, levels := 0, grades := 0, mode := .oneOne,
-      ownership := p, type := fun _ => d.type.resolve, sort := fun _ => ⟨.type, .zero⟩,
-      body := fun _ => d.body.resolve }
+  .constantDefinition (d.constantDefinition p)
 
 /-- The entry of a definition introduces its name, and no other. -/
 theorem Definition.entry_names (d : Definition) (p : Grade) :
@@ -107,11 +110,16 @@ the last first, after the prelude. -/
 def File.signature (file : File) (os : List Grade) : Signature :=
   (file.zip os).foldl (fun sig (d, p) => d.entry p :: sig) Prelude.signature
 
+/-- The definition defines a name that neither the prelude nor a definition above, whose names
+are `above`, defines, and names in its type and its body only names of the prelude or of the
+definitions above. -/
+def Definition.WellScoped (above : List (List UInt8)) (d : Definition) : Prop :=
+  d.name.bytes ∉ Prelude.names ++ above ∧ d.type.bytes ∈ Prelude.names ++ above ∧
+    d.body.bytes ∈ Prelude.names ++ above
+
 /-- Each definition defines a name that neither the prelude nor a definition above it defines, and
 names in its type and its body only names of the prelude or of the definitions above it. -/
 def File.WellScoped (file : File) : Prop :=
-  ∀ i (h : i < file.length), let d := file[i]; let above := (file.take i).map (·.name.bytes)
-    d.name.bytes ∉ Prelude.names ++ above ∧ d.type.bytes ∈ Prelude.names ++ above ∧
-      d.body.bytes ∈ Prelude.names ++ above
+  ∀ i (h : i < file.length), file[i].WellScoped ((file.take i).map (·.name.bytes))
 
 end SicFront

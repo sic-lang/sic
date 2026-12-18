@@ -13,7 +13,8 @@ a data type `Bool` of the universe `U_0` with the constructors `false` then `tru
 The prelude is a signature of the core, well formed, well used and well owned.
 
 The other modules of the front name the prelude only through `Prelude.names` and
-`Prelude.signature`, except the translation into the core, which resolves the three names.
+`Prelude.signature`, except the translation into the core, which resolves the three names, and
+the checking, which types them.
 -/
 
 @[expose] public section
@@ -57,6 +58,9 @@ def Prelude.bool : TypeDeclaration where
   params _ := .empty
   sort _ := ⟨.type, .zero⟩
   body := .data [Prelude.boolType]
+
+/-- The instance `Bool` of the declaration of the prelude, which the name `Bool` stands for. -/
+def Prelude.boolInst : Term 0 [] := .inst "Bool" [] [] [] .nil
 
 /-- The signature of the prelude. -/
 def Prelude.signature : Signature := [.typeDeclaration Prelude.bool]
