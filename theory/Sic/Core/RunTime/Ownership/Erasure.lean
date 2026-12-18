@@ -664,68 +664,65 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
     obtain ⟨_, hos, -⟩ := OwnershipArgs.erase_ownership_map hd hs hΩ hΓ hφ (r * ·)
       (fun u hu => by rw [hm]; exact Mode.oneOne_odot_mul _ _ hu) hss
     refine .corec hos (DestructorBranches.erase_ownership hΓ φ' vs _ _ _ fun i hi => ?_)
-    obtain ⟨c, ps'', S', g, rfl, hSj, hg, hpg, hargs⟩ := hd.corecCase h hqp hSs hgl
-      (fun c ps'' S' hS => hgs c.i c.j c.T' c.d ps'' S' c.hi hS c.p c.q c.ς c.ps₁ c.Ξ c.Θ c.B c.ψ
-        c.hd) hi
-    obtain ⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hc, hpos⟩ := c
-    obtain ⟨sig', hrn⟩ := hd.resumedNestCase h hqp hc hpos
-    have hT' := (TypeDeclaration.mem_casesFrom (List.mem_of_getElem? hc)).1
-    refine ⟨decl.varyingParams.length, ps''.length, ps₁.length, g, p, hg, hpg, ?_⟩
+    obtain ⟨c, ps'', S', g, rfl, hSj, hg, hpg, hargs⟩ := hd.corecCase h hqp hSs hgl hgs hi
+    obtain ⟨sig', hrn⟩ := hd.resumedNestCase h hqp c.hi c.hd
+    have hT' := (TypeDeclaration.mem_casesFrom (List.mem_of_getElem? c.hi)).1
+    refine ⟨decl.varyingParams.length, ps''.length, c.ps₁.length, g, c.p, hg, hpg, ?_⟩
     rw [List.headD_drop_map hargs, List.headD_drop_map hrn]
     simp only [hSj]
     have hX := Term.resumedNest_plain_isPlain (names := decl.names)
-      (Signature.resumedMaps_isPlain sig') B
-    generalize hXd : B.resumedNest (Signature.resumedMaps sig') decl.names
+      (Signature.resumedMaps_isPlain sig') c.B
+    generalize hXd : c.B.resumedNest (Signature.resumedMaps sig') decl.names
       ResumedNesting.plain = X at hX ⊢
     refine ⟨?_, fun hk => ?_⟩
     rotate_left
     · cases X with
       | plain | map _ | data _ _ | self _ => nomatch hk
       | direct j' =>
-        obtain ⟨χ, hχ⟩ := hs.recursiveResult h.1 _ hT' hpos
+        obtain ⟨χ, hχ⟩ := hs.recursiveResult h.1 _ hT' c.hd
           (Term.blockName_of_resumedNest_direct (Signature.resumedMaps_ne_direct sig') hXd)
         refine ⟨χ.run, ?_⟩
         rw [ResultOwnership.toArity_self, hχ]
         rfl
     intro os w hreq hk
     rw [ResultOwnership.toArity_self] at hk
-    by_cases hpS : p ∈ Mode.oneOne.erased
+    by_cases hpS : c.p ∈ Mode.oneOne.erased
     · simp only [hpS, ↓reduceIte]
       exact .erased w
     simp only [hpS, ↓reduceIte]
-    have hm' : m ⊙ p = .oneOne := hm ▸ (Mode.erasesUncounted .oneOne).mode _ hpS
-    have hgp := Mode.grade_odot_of_not_erased p hpS
-    obtain ⟨gs, hal, hgs⟩ := Parameter.exists_allow (m ⊙ p) ps₁ (List.ofFn os)
+    have hm' : m ⊙ c.p = .oneOne := hm ▸ (Mode.erasesUncounted .oneOne).mode _ hpS
+    have hgp := Mode.grade_odot_of_not_erased c.p hpS
+    obtain ⟨gs, hal, hgs⟩ := Parameter.exists_allow (m ⊙ c.p) c.ps₁ (List.ofFn os)
       (by simp) fun l q' o hq' ho => by
         obtain ⟨hl, rfl⟩ := List.getElem?_eq_some_iff.1 ho
         have := hreq ⟨l, by simpa using hl⟩
         simpa [hq'] using this
-    have hgl' : gs.length = ps₁.length := by
+    have hgl' : gs.length = c.ps₁.length := by
       have := congrArg List.length hgs
       simpa using this
     obtain ⟨φv, hφv, hdv⟩ := Ownership.RunAgree.dropFields
-      (φ := fun x => ς * φ x) (φ' := (ς.run ·ᶜ φ'))
+      (φ := fun x => c.ς * φ x) (φ' := (c.ς.run ·ᶜ φ'))
       (fun x => by
-        show ς.run * φ' x.toFin = _
+        show c.ς.run * φ' x.toFin = _
         rw [hφ x, (Grade.run_op _ _).2.1])
-      ς ((Mode.oneOne ⊙ p).grade * r) decl.varyingParams
-    have hag : ∀ (v : Nat → Grade), (∀ l, v l = ((ps₁[l]?).map fun q' =>
-          gs.getD l .unrestrictedUnrestricted * ((m ⊙ p).grade * q'.usage)).getD
+      c.ς ((Mode.oneOne ⊙ c.p).grade * r) decl.varyingParams
+    have hag : ∀ (v : Nat → Grade), (∀ l, v l = ((c.ps₁[l]?).map fun q' =>
+          gs.getD l .unrestrictedUnrestricted * ((m ⊙ c.p).grade * q'.usage)).getD
             .zero) →
         Ownership.RunAgree
           (fun x => MultiplicityVector.extendBinders φv
-            (fun (l : Fin ps''.length) => ς.run *
+            (fun (l : Fin ps''.length) => c.ς.run *
               (((ps''.map fun p => (⟨r * p.usage, p.requirement⟩ : Parameter))[(l : Nat)]?).map
                 (·.requirement.run)).getD .omega *
               (((ps''.map fun p => (⟨r * p.usage, p.requirement⟩ : Parameter))[(l : Nat)]?).map
-                fun q => ((Mode.oneOne ⊙ p).grade * q.usage).run).getD .omega)
-            (fun (l : Fin ps₁.length) => os l *
-              (((ps₁[(l : Nat)]?).map
-                fun q => ((Mode.oneOne ⊙ p).grade * q.usage).run).getD .omega))
+                fun q => ((Mode.oneOne ⊙ c.p).grade * q.usage).run).getD .omega)
+            (fun (l : Fin c.ps₁.length) => os l *
+              (((c.ps₁[(l : Nat)]?).map
+                fun q => ((Mode.oneOne ⊙ c.p).grade * q.usage).run).getD .omega))
             (x.cast (Scope.length_extend_extend (Γ.extend decl.varyingParams.length) _ _)))
           (Ownership.extendArgs (Ownership.extendFields (Ownership.extendFields
-            (fun x => ς * φ x) ς ((m ⊙ p).grade * r) decl.varyingParams) ς
-            ((m ⊙ p).grade * r) ps'') (m ⊙ p).grade ps₁ gs) := by
+            (fun x => c.ς * φ x) c.ς ((m ⊙ c.p).grade * r) decl.varyingParams) c.ς
+            ((m ⊙ c.p).grade * r) ps'') (m ⊙ c.p).grade c.ps₁ gs) := by
       intro v hv
       rw [Ownership.extendArgs_eq, Ownership.extendFields_eq (ps := ps''), hm]
       refine Ownership.RunAgree.extendBinders hφv _ _ _ _ (fun l => ?_) (fun l => ?_)
@@ -739,19 +736,19 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
         simp [List.getElem?_eq_getElem (show (l : Nat) < gs.length by omega)] at e
         rw [List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by omega), Option.getD_some]
         exact e.symm
-    by_cases hbp : B.blockNest decl.names = .plain
+    by_cases hbp : c.B.blockNest decl.names = .plain
     · obtain rfl : X = .plain := by
         rw [hbp] at hX
         cases X <;> first | rfl | cases hX
       rcases hk with ⟨-, hw⟩ | ⟨hne, -⟩
-      · rw [ResultOwnership.value_map_run ψ gs (List.ofFn os) (by simp [hgl'])
+      · rw [ResultOwnership.value_map_run c.ψ gs (List.ofFn os) (by simp [hgl'])
           (fun l _ => by
             have := congrArg (·[(l : Nat)]?) hgs
             simpa using this.symm)] at hw
         obtain ⟨val, hval, rfl⟩ := Option.map_eq_some_iff.1 hw
         exact (Target.Ownership.cast _ (Ownership.erase_ownership hd hs hΩ
           (((hΓ.extend _).extend _).extend _) (hag _ fun _ => rfl) hm'
-          (hgo i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hc hSj hpos hg hbp gs val hal hval))).rename _
+          (hgo c ps'' S' g hSj hg hbp gs val hal hval))).rename _
             (MultiplicityVector.extendBinders_lift _ hdv _ _)
       · exact absurd rfl hne
     · rcases hk with ⟨h0, -⟩ | ⟨-, rfl⟩
@@ -760,7 +757,7 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
         cases hX
       · exact (Target.Ownership.cast _ (Ownership.erase_ownership hd hs hΩ
           (((hΓ.extend _).extend _).extend _) (hag _ fun _ => rfl) hm'
-          (hgr i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hc hSj hpos hg hbp gs hal))).rename _
+          (hgr c ps'' S' g hSj hg hbp gs hal))).rename _
             (MultiplicityVector.extendBinders_lift _ hdv _ _)
   | .equality | .reflProof | .propExt | .coind => .erased _
   | .transp (u := u) hu => Ownership.erase_ownership (t := u) hd hs hΩ hΓ hφ hm hu

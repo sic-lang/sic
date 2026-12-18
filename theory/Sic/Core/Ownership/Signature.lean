@@ -117,10 +117,9 @@ where
     | .corec h hqp hh hS hss hSl hSs hgl hgs hgo hgr =>
       .corec ⟨List.mem_append_right pre h.1, h.2⟩ hqp hh hS (ownershipArgs hds hss) hSl hSs hgl
         hgs
-        (fun i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hS' hd hg hB os' v hA hv =>
-          ownership hds (hgo i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hS' hd hg hB os' v hA hv))
-        (fun i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hS' hd hg hB os' hA =>
-          ownership hds (hgr i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hS' hd hg hB os' hA))
+        (fun c ps'' S' g hS' hg hB os' v hA hv =>
+          ownership hds (hgo c ps'' S' g hS' hg hB os' v hA hv))
+        (fun c ps'' S' g hS' hg hB os' hA => ownership hds (hgr c ps'' S' g hS' hg hB os' hA))
     | .equality => .equality
     | .reflProof => .reflProof
     | .transp hu => .transp (ownership hds hu)

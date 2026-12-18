@@ -141,24 +141,24 @@ where
       · intro j T' hj
         obtain ⟨ps'', S', hS'⟩ := hSs j T' hj
         exact ⟨ps'', _, States.get_subst _ hS'⟩
-      · intro i j T' d ps'' S' hi hS' p q ς ps₁ Ξ Θ B ψ hd
+      · intro c ps'' S' hS'
         obtain ⟨S₀, hS₀, rfl⟩ := States.get_subst_inv _ hS'
-        obtain ⟨g, hg⟩ := hgs i j T' d ps'' S₀ hi hS₀ p q ς ps₁ Ξ Θ B ψ hd
+        obtain ⟨g, hg⟩ := hgs c ps'' S₀ hS₀
         exact ⟨_, DestructorBranches.get_subst _ hg⟩
-      · intro i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hS' hd hg hn os' v hos hv
+      · intro c ps'' S' g hS' hg hn os' v hos hv
         obtain ⟨S₀, hS₀, rfl⟩ := States.get_subst_inv _ hS'
         obtain ⟨g₀, hg₀, rfl⟩ := DestructorBranches.get_subst_inv _ hg
-        exact ownership (hgo i j T' d ps'' S₀ p q ς ps₁ Ξ Θ B ψ g₀ hi hS₀ hd hg₀ hn os' v hos hv)
+        exact ownership (hgo c ps'' S₀ g₀ hS₀ hg₀ hn os' v hos hv)
           (Subst.liftN_eta_of _ (Subst.liftN_eta_of _ (Subst.liftN_eta_of _ hθ)))
           (Ownership.extendArgs_liftN (Ownership.extendFields_liftN
-            (Ownership.extendFields_liftN (fun x => congrArg (ς * ·) (hφ x)) _ _ _) _ _ _) _ _ _)
-      · intro i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hS' hd hg hn os' hos
+            (Ownership.extendFields_liftN (fun x => congrArg (c.ς * ·) (hφ x)) _ _ _) _ _ _) _ _ _)
+      · intro c ps'' S' g hS' hg hn os' hos
         obtain ⟨S₀, hS₀, rfl⟩ := States.get_subst_inv _ hS'
         obtain ⟨g₀, hg₀, rfl⟩ := DestructorBranches.get_subst_inv _ hg
-        exact ownership (hgr i j T' d ps'' S₀ p q ς ps₁ Ξ Θ B ψ g₀ hi hS₀ hd hg₀ hn os' hos)
+        exact ownership (hgr c ps'' S₀ g₀ hS₀ hg₀ hn os' hos)
           (Subst.liftN_eta_of _ (Subst.liftN_eta_of _ (Subst.liftN_eta_of _ hθ)))
           (Ownership.extendArgs_liftN (Ownership.extendFields_liftN
-            (Ownership.extendFields_liftN (fun x => congrArg (ς * ·) (hφ x)) _ _ _) _ _ _) _ _ _)
+            (Ownership.extendFields_liftN (fun x => congrArg (c.ς * ·) (hφ x)) _ _ _) _ _ _) _ _ _)
     | .equality, _, _ => .equality
     | .reflProof, _, _ => .reflProof
     | .transp hu, hθ, hφ => .transp (ownership hu hθ hφ)
