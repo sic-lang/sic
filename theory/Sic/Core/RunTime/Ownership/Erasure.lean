@@ -663,8 +663,10 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
     obtain ⟨_, hos, -⟩ := OwnershipArgs.erase_ownership_map hd hs hΩ hΓ hφ (r * ·)
       (fun u hu => by rw [hm]; exact Mode.oneOne_odot_mul _ _ hu) hss
     refine .corec hos (DestructorBranches.erase_ownership hΓ φ' vs _ _ _ fun i hi => ?_)
-    obtain ⟨j, T', d, ps'', S', p, q, ς, ps₁, Ξ, Θ, B, ψ, g, hc, hSj, ⟨hpos⟩, hg, hpg, hargs⟩ :=
-      hd.corecCase h hqp hSs hgl hgs hi
+    obtain ⟨c, ps'', S', g, rfl, hSj, hg, hpg, hargs⟩ := hd.corecCase h hqp hSs hgl
+      (fun c ps'' S' hS => hgs c.i c.j c.T' c.d ps'' S' c.hi hS c.p c.q c.ς c.ps₁ c.Ξ c.Θ c.B c.ψ
+        c.hd) hi
+    obtain ⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hc, hpos⟩ := c
     obtain ⟨sig', hrn⟩ := hd.resumedNestCase h hqp hc hpos
     have hT' := (TypeDeclaration.mem_casesFrom (List.mem_of_getElem? hc)).1
     refine ⟨decl.varyingParams.length, ps''.length, ps₁.length, g, p, hg, hpg, ?_⟩

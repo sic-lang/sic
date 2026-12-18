@@ -218,19 +218,19 @@ where
       rw [(GradeVector.module Grade.modality).smul_add, GradeVector.smul_smul_comm]
       refine .corec (δs := fun i => m'.grade ·ᶜ δs i) h hqp hh hS hSu
         (Mode.mul_odot m' m r ▸ usageArgs m' hss) hgl hSl hSs hgs ?_ ?_ ?_ ?_
-      · intro i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hj hd hg
-        have ih := usage m' (hgu i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hj hd hg)
+      · intro c ps'' S' g hj hg
+        have ih := usage m' (hgu c ps'' S' g hj hg)
         rw [GradeVector.smul_extendParams, GradeVector.smul_extendParams,
           GradeVector.smul_extendParams, ← Grade.modality.semiring.mul_assoc,
           ← Mode.modeStructure.grade_mul, Mode.mul_odot] at ih
         exact ih
-      · intro i j T' d p q ς ps₁ Ξ Θ B ψ hi hd y
+      · intro c y
         exact (by decide : ∀ (m' : Mode) (p a b : Grade), a ≤ p * b →
-          m'.grade * a ≤ p * (m'.grade * b)) m' p _ _ (hδ i j T' d p q ς ps₁ Ξ Θ B ψ hi hd y)
-      · intro i j T' d p q ς ps₁ Ξ Θ B ψ hi hd y
+          m'.grade * a ≤ p * (m'.grade * b)) m' c.p _ _ (hδ c y)
+      · intro c y
         exact (by decide : ∀ (m' : Mode) (p f a b : Grade), a ≤ (p * b) + (p * f * a) →
-          m'.grade * a ≤ (p * (m'.grade * b)) + (p * f * (m'.grade * a))) m' p _ _ _
-          (hδr i j T' d p q ς ps₁ Ξ Θ B ψ hi hd y)
+          m'.grade * a ≤ (p * (m'.grade * b)) + (p * f * (m'.grade * a))) m' c.p _ _ _
+          (hδr c y)
       · intro y
         show m'.grade * δ y ≤ (m' ·ᵐ m).grade * (m'.grade * δ y)
         rw [Mode.modeStructure.grade_mul]

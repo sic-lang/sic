@@ -464,9 +464,9 @@ theorem fundamentalIn : FundamentalIn := by
           (fun c ps'' S' g hSj hg hpr =>
             hgt_ih c ps'' S' g hSj hg hw hvM hι hP
               ((Mode.erasesUncounted .oneOne).mode _ hpr ▸
-                hgu c.i c.j c.T' c.d ps'' S' c.p c.q c.ς c.ps₁ c.Ξ c.Θ c.B c.ψ g c.hi hSj c.hd hg))
+                hgu c ps'' S' g hSj hg))
             ρ)
-        (fun c => hδ c.i c.j c.T' c.d c.p c.q c.ς c.ps₁ c.Ξ c.Θ c.B c.ψ c.hi c.hd)
+        hδ
         (fun h'' _ hI _ _ _ _ _ _ _ _ _ hpos => hw.destructor_sort_mode h'' hI hpos)
       simp only [Term.atLevels, Term.substLevels, ← Args.terms_substLevels]
       exact RunValidRen.sub hγ hc

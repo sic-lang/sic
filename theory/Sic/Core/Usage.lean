@@ -218,35 +218,22 @@ inductive Usage (sig : Signature) : {k : Nat} → {Γ : Scope} → GradeVector �
       (hSs : ∀ j T', decl.codataTypes[j]? = some T' →
         ∃ (ps'' : List Parameter) (S' : Telescope k (Γ.extend decl.varyingParams.length) ps''),
           Ss.get j = some ⟨decl.varyingParams.length, ps'', S'⟩)
-      (hgs : ∀ i j T' d (ps'' : List Parameter)
+      (hgs : ∀ (c : decl.CodataCase hqp.inst) (ps'' : List Parameter)
         (S' : Telescope k (Γ.extend decl.varyingParams.length) ps''),
-        decl.codataCases[i]? = some (j, T', d) → Ss.get j =
-          some ⟨decl.varyingParams.length, ps'', S'⟩ →
-        ∀ (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope) (Θ : Telescope decl.levels Ξ ps₁)
-          (B : Term decl.levels (Ξ.extend ps₁.length)) (ψ : ResultOwnership Grade ps₁.length),
-        (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ →
-        ∃ g, gs.get i = some ⟨decl.varyingParams.length, ps''.length, ps₁.length, g⟩)
-      (hgu : ∀ i j T' d (ps'' : List Parameter)
-        (S' : Telescope k (Γ.extend decl.varyingParams.length) ps'') (p q ς : Grade)
-        (ps₁ : List Parameter) (Ξ : Scope) (Θ : Telescope decl.levels Ξ ps₁)
-        (B : Term decl.levels (Ξ.extend ps₁.length)) (ψ : ResultOwnership Grade ps₁.length)
-        (g : Term k (((Γ.extend decl.varyingParams.length).extend ps''.length).extend ps₁.length)),
-        decl.codataCases[i]? = some (j, T', d) → Ss.get j =
-          some ⟨decl.varyingParams.length, ps'', S'⟩ →
-        (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ →
-        gs.get i = some ⟨decl.varyingParams.length, ps''.length, ps₁.length, g⟩ →
-        Usage sig ((((δs i).extendParams ((m ⊙ p).grade * r) decl.varyingParams).extendParams
-          ((m ⊙ p).grade * r) ps'').extendParams (m ⊙ p).grade ps₁)
-          (m ⊙ p) g)
-      (hδ : ∀ i j T' d (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
-        (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
-        (ψ : ResultOwnership Grade ps₁.length), decl.codataCases[i]? = some (j, T', d) →
-        (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ → δ ≤ᶜ p ·ᶜ δs i)
-      (hδr : ∀ i j T' d (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
-        (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
-        (ψ : ResultOwnership Grade ps₁.length), decl.codataCases[i]? = some (j, T', d) →
-        (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ →
-        δ ≤ᶜ (p ·ᶜ δs i) +ᶜ ((p * (sig.resumedNestAt D qs ps i).factor) ·ᶜ δ))
+        Ss.get c.j = some ⟨decl.varyingParams.length, ps'', S'⟩ →
+        ∃ g, gs.get c.i = some ⟨decl.varyingParams.length, ps''.length, c.ps₁.length, g⟩)
+      (hgu : ∀ (c : decl.CodataCase hqp.inst) (ps'' : List Parameter)
+        (S' : Telescope k (Γ.extend decl.varyingParams.length) ps'')
+        (g : Term k (((Γ.extend decl.varyingParams.length).extend ps''.length).extend
+          c.ps₁.length)),
+        Ss.get c.j = some ⟨decl.varyingParams.length, ps'', S'⟩ →
+        gs.get c.i = some ⟨decl.varyingParams.length, ps''.length, c.ps₁.length, g⟩ →
+        Usage sig ((((δs c.i).extendParams ((m ⊙ c.p).grade * r) decl.varyingParams).extendParams
+          ((m ⊙ c.p).grade * r) ps'').extendParams (m ⊙ c.p).grade c.ps₁)
+          (m ⊙ c.p) g)
+      (hδ : ∀ c : decl.CodataCase hqp.inst, δ ≤ᶜ c.p ·ᶜ δs c.i)
+      (hδr : ∀ c : decl.CodataCase hqp.inst,
+        δ ≤ᶜ (c.p ·ᶜ δs c.i) +ᶜ ((c.p * (sig.resumedNestAt D qs ps c.i).factor) ·ᶜ δ))
       (hδm : δ ≤ᶜ m.grade ·ᶜ δ) :
       Usage sig ((r ·ᶜ γ) +ᶜ δ) m (.corec r D qs ls ps as ss.terms Ss gs)
   /-- An equality, a type, which every erasure removes, uses no variable, in every mode: its type

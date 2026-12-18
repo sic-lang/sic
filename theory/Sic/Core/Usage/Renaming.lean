@@ -410,25 +410,25 @@ where
       · intro j T' hj
         obtain ⟨ps'', S', hS'⟩ := hSs j T' hj
         exact ⟨ps'', _, States.get_subst _ hS'⟩
-      · intro i j T' d ps'' S' hi hS' p q ς ps₁ Ξ Θ B ψ hd
+      · intro c ps'' S' hS'
         obtain ⟨S₀, hS₀, rfl⟩ := States.get_subst_inv _ hS'
-        obtain ⟨g, hg⟩ := hgs i j T' d ps'' S₀ hi hS₀ p q ς ps₁ Ξ Θ B ψ hd
+        obtain ⟨g, hg⟩ := hgs c ps'' S₀ hS₀
         exact ⟨_, DestructorBranches.get_subst _ hg⟩
-      · intro i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hS' hd hg
+      · intro c ps'' S' g hS' hg
         obtain ⟨S₀, hS₀, rfl⟩ := States.get_subst_inv _ hS'
         obtain ⟨g₀, hg₀, rfl⟩ := DestructorBranches.get_subst_inv _ hg
-        have ih := usage (hgu i j T' d ps'' S₀ p q ς ps₁ Ξ Θ B ψ g₀ hi hS₀ hd hg₀)
+        have ih := usage (hgu c ps'' S₀ g₀ hS₀ hg₀)
           (Subst.liftN_eta_of _ (Subst.liftN_eta_of _ (Subst.liftN_eta_of _ hθ)))
-        rw [GradeVector.rename_extendParams _ _ ps₁ (Ren.liftN ps''.length (Ren.liftN _ α)),
+        rw [GradeVector.rename_extendParams _ _ c.ps₁ (Ren.liftN ps''.length (Ren.liftN _ α)),
           GradeVector.rename_extendParams _ _ ps'' (Ren.liftN _ α),
           GradeVector.rename_extendParams _ _ _ α] at ih
         exact ih
-      · intro i j T' d p q ς ps₁ Ξ Θ B ψ hi hd
-        have := GradeVector.rename_commutes.rename_le α (hδ i j T' d p q ς ps₁ Ξ Θ B ψ hi hd)
+      · intro c
+        have := GradeVector.rename_commutes.rename_le α (hδ c)
         rw [GradeVector.rename_commutes.rename_smul] at this
         exact this
-      · intro i j T' d p q ς ps₁ Ξ Θ B ψ hi hd
-        have := GradeVector.rename_commutes.rename_le α (hδr i j T' d p q ς ps₁ Ξ Θ B ψ hi hd)
+      · intro c
+        have := GradeVector.rename_commutes.rename_le α (hδr c)
         rw [GradeVector.rename_commutes.rename_add, GradeVector.rename_commutes.rename_smul,
           GradeVector.rename_commutes.rename_smul] at this
         exact this

@@ -220,28 +220,18 @@ theorem Usage.inv_corec {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Sc
         (∀ j n (ps'' : List Parameter) (S' : Telescope k (Γ.extend n) ps''),
           Ss.get j = some ⟨n, ps'', S'⟩ → UsageTelescope sig 𝟘ᶜ .zeroZero S') ∧
         UsageArgs sig γ' (m ⊙ r) ss ∧
-        (∀ i j T' d (ps'' : List Parameter)
-          (S' : Telescope k (Γ.extend decl.varyingParams.length) ps'') (p q ς : Grade)
-          (ps₁ : List Parameter) (Ξ : Scope) (Θ : Telescope decl.levels Ξ ps₁)
-          (B : Term decl.levels (Ξ.extend ps₁.length)) (ψ : ResultOwnership Grade ps₁.length)
+        (∀ (c : decl.CodataCase hqp.inst) (ps'' : List Parameter)
+          (S' : Telescope k (Γ.extend decl.varyingParams.length) ps'')
           (g : Term k (((Γ.extend decl.varyingParams.length).extend ps''.length).extend
-            ps₁.length)),
-          decl.codataCases[i]? = some (j, T', d) →
-          Ss.get j = some ⟨decl.varyingParams.length, ps'', S'⟩ →
-          (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ →
-          gs.get i = some ⟨decl.varyingParams.length, ps''.length, ps₁.length, g⟩ →
-          Usage sig ((((δs i).extendParams ((m ⊙ p).grade * r) decl.varyingParams).extendParams
-            ((m ⊙ p).grade * r) ps'').extendParams (m ⊙ p).grade ps₁)
-            (m ⊙ p) g) ∧
-        (∀ i j T' d (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
-          (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
-          (ψ : ResultOwnership Grade ps₁.length), decl.codataCases[i]? = some (j, T', d) →
-          (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ → δ ≤ᶜ p ·ᶜ δs i) ∧
-        (∀ i j T' d (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
-          (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
-          (ψ : ResultOwnership Grade ps₁.length),
-          decl.codataCases[i]? = some (j, T', d) → (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ →
-          δ ≤ᶜ (p ·ᶜ δs i) +ᶜ ((p * (sig.resumedNestAt D qs ps i).factor) ·ᶜ δ))
+            c.ps₁.length)),
+          Ss.get c.j = some ⟨decl.varyingParams.length, ps'', S'⟩ →
+          gs.get c.i = some ⟨decl.varyingParams.length, ps''.length, c.ps₁.length, g⟩ →
+          Usage sig ((((δs c.i).extendParams ((m ⊙ c.p).grade * r) decl.varyingParams).extendParams
+            ((m ⊙ c.p).grade * r) ps'').extendParams (m ⊙ c.p).grade c.ps₁)
+            (m ⊙ c.p) g) ∧
+        (∀ c : decl.CodataCase hqp.inst, δ ≤ᶜ c.p ·ᶜ δs c.i) ∧
+        (∀ c : decl.CodataCase hqp.inst,
+          δ ≤ᶜ (c.p ·ᶜ δs c.i) +ᶜ ((c.p * (sig.resumedNestAt D qs ps c.i).factor) ·ᶜ δ))
   | _, _, .corec (ss := ss') h₁ _ hh₁ hS₁ hSu hss _ _ _ _ hgu hδ hδr _, he => by
     injection he with _ hΔ hr' hD hqs hls hps has hss' hSs hgs
     subst hr' hD hqs hls hps hSs hgs

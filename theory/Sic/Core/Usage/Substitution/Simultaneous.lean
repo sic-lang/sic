@@ -312,29 +312,29 @@ where
       · intro j T' hj
         obtain ⟨ps'', S', hS'⟩ := hSs j T' hj
         exact ⟨ps'', _, States.get_subst _ hS'⟩
-      · intro i j T' d ps'' S' hi hS' p q ς ps₁ Ξ Θ B ψ hd
+      · intro c ps'' S' hS'
         obtain ⟨S₀, hS₀, rfl⟩ := States.get_subst_inv _ hS'
-        obtain ⟨g, hg⟩ := hgs i j T' d ps'' S₀ hi hS₀ p q ς ps₁ Ξ Θ B ψ hd
+        obtain ⟨g, hg⟩ := hgs c ps'' S₀ hS₀
         exact ⟨_, DestructorBranches.get_subst _ hg⟩
-      · intro i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hS' hd hg
+      · intro c ps'' S' g hS' hg
         obtain ⟨S₀, hS₀, rfl⟩ := States.get_subst_inv _ hS'
         obtain ⟨g₀, hg₀, rfl⟩ := DestructorBranches.get_subst_inv _ hg
-        have hb' := (((Mode.Bounds.corecBranch (hδ i j T' d p q ς ps₁ Ξ Θ B ψ hi hd)
-          hb.add_right).extendParams (r := (m ⊙ p).grade * r) decl.varyingParams).extendParams
-          (r := (m ⊙ p).grade * r) ps'').extendParams (r := (m ⊙ p).grade) ps₁
-        have ih := usage (hgu i j T' d ps'' S₀ p q ς ps₁ Ξ Θ B ψ g₀ hi hS₀ hd hg₀) hb'
+        have hb' := (((Mode.Bounds.corecBranch (hδ c)
+          hb.add_right).extendParams (r := (m ⊙ c.p).grade * r) decl.varyingParams).extendParams
+          (r := (m ⊙ c.p).grade * r) ps'').extendParams (r := (m ⊙ c.p).grade) c.ps₁
+        have ih := usage (hgu c ps'' S₀ g₀ hS₀ hg₀) hb'
           (Subst.Uses.liftN _ (Subst.Uses.liftN _ (Subst.Uses.liftN _ hθ)))
-        rw [GradeVector.subst_extendParams _ _ ps₁
+        rw [GradeVector.subst_extendParams _ _ c.ps₁
             (GradeVector.substLiftN ps''.length (GradeVector.substLiftN _ Ψ)),
           GradeVector.subst_extendParams _ _ ps'' (GradeVector.substLiftN _ Ψ),
           GradeVector.subst_extendParams _ _ decl.varyingParams Ψ] at ih
         exact ih
-      · intro i j T' d p q ς ps₁ Ξ Θ B ψ hi hd
-        have := GradeVector.subst_le Ψ (hδ i j T' d p q ς ps₁ Ξ Θ B ψ hi hd)
+      · intro c
+        have := GradeVector.subst_le Ψ (hδ c)
         rw [GradeVector.subst_smul] at this
         exact this
-      · intro i j T' d p q ς ps₁ Ξ Θ B ψ hi hd
-        have := GradeVector.subst_le Ψ (hδr i j T' d p q ς ps₁ Ξ Θ B ψ hi hd)
+      · intro c
+        have := GradeVector.subst_le Ψ (hδr c)
         rw [GradeVector.subst_add, GradeVector.subst_smul, GradeVector.subst_smul] at this
         exact this
       · have := GradeVector.subst_le Ψ hδm

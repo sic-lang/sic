@@ -271,16 +271,16 @@ theorem Usage.absent_in {sig : Signature} (hd : sig.Distinct) {k : Nat} {Γ : Sc
     | cobranch ho =>
       obtain ⟨i, nv, b, c, v, p', hget, hgi, hpS, ho⟩ :=
         DestructorBranches.occurs_erase hΓ _ _ _ _ ho
-      obtain ⟨j, T', d, ps'', S', p, q, ς, ps₁, Ξ, Θ, B, ψ, g, hc, hSj, ⟨hpos⟩, hg, hpg, -⟩ :=
+      obtain ⟨c, ps'', S', g, rfl, hSj, hg, hpg, -⟩ :=
         hd.corecCase h hqp hSs hgl hgs (DestructorBranches.lt_length_of_get hget)
       rw [Option.some.inj (hgi.symm.trans hpg)] at hpS
       cases Option.some.inj (hget.symm.trans hg)
       have hδx : δ x ∈ S := hS.add _ _ (Grade.modality.semiring.add_comm _ _ ▸ hx')
-      have hpδ : p * δs i x ∈ S := hS.le _ _ (hδ i j T' d p q ς ps₁ Ξ Θ B ψ hc hpos x) hδx
-      exact Usage.absent_in hd hS hM (hM.mode m hm p hpS) _
-        (hgu i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hc hSj hpos hg)
-        ((GradeVector.extendParams_extendParams_extendParams_addNat (δs i) _ _ _
-          decl.varyingParams ps'' ps₁ x).symm ▸
+      have hpδ : c.p * δs c.i x ∈ S := hS.le _ _ (hδ c x) hδx
+      exact Usage.absent_in hd hS hM (hM.mode m hm c.p hpS) _
+        (hgu c ps'' S' g hSj hg)
+        ((GradeVector.extendParams_extendParams_extendParams_addNat (δs c.i) _ _ _
+          decl.varyingParams ps'' c.ps₁ x).symm ▸
           hS.mul _ _ hpS hpδ) ho
   | .equality .., _, ho | .reflProof .., _, ho | .propExt .., _, ho | .coind .., _, ho =>
     nomatch ho

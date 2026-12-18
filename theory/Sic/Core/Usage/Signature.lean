@@ -82,11 +82,10 @@ where
       .corec ⟨List.mem_append_right pre h.1, h.2⟩ hqp hh hS
         (fun j n ps'' S' hS' => usageTelescope hs (hSu j n ps'' S' hS'))
         (usageArgs hs hss) hgl hSl hSs hgs
-        (fun i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hS' hd hg =>
-          usage hs (hgu i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hS' hd hg)) hδ
-        (fun i j T' d p q ς ps₁ Ξ Θ B ψ hi hd => by
+        (fun c ps'' S' g hS' hg => usage hs (hgu c ps'' S' g hS' hg)) hδ
+        (fun c => by
           rw [hs.resumedNestAt_append h.1 (h.2.2 ▸ TypeDeclaration.codata_name_mem_names h.2.1)]
-          exact hδr i j T' d p q ς ps₁ Ξ Θ B ψ hi hd) hδm
+          exact hδr c) hδm
     | .equality hA ht hu => .equality (usage hs hA) (usage hs ht) (usage hs hu)
     | .reflProof hA ht => .reflProof (usage hs hA) (usage hs ht)
     | .transp hA ht₁ ht₂ hC ht hu =>
