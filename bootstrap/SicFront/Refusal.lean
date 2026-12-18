@@ -21,7 +21,7 @@ namespace SicFront
 inductive Refusal.Kind where
   /-- At the start of a line, no name starts and the file does not end. -/
   | expectedNameOrEnd
-  /-- After a name, or after `:` or `:=`, no space follows. -/
+  /-- After the defined name, the type, `:` or `:=`, no space follows. -/
   | expectedSpace
   /-- After the space that follows the defined name, no `:` follows. -/
   | expectedColon
