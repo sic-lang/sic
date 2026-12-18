@@ -100,12 +100,14 @@ theorem bind_eq_ok {α β : Type} {x : Except Failure α} {f : α → Except Fai
   cases x <;> simp [bind, Except.bind]
 
 /-- A space that `space` reads is the start of the bytes. -/
-theorem space_eq_ok {bytes rest : List UInt8} (h : space bytes = .ok rest) : 32 :: rest = bytes := by
+theorem space_eq_ok {bytes rest : List UInt8} (h : space bytes = .ok rest) :
+    32 :: rest = bytes := by
   unfold space at h
   split at h <;> simp_all
 
 /-- A token `:` that `colon` reads is the start of the bytes. -/
-theorem colon_eq_ok {bytes rest : List UInt8} (h : colon bytes = .ok rest) : 58 :: rest = bytes := by
+theorem colon_eq_ok {bytes rest : List UInt8} (h : colon bytes = .ok rest) :
+    58 :: rest = bytes := by
   unfold colon at h
   split at h <;> simp_all
 
