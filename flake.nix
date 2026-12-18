@@ -318,6 +318,7 @@
               printf 'b\t: Bool := true\n' >tab
               printf 'b  : Bool := true\n' >two-spaces
               printf 'b : Bool = true\n' >equal-sign
+              printf 'b : 1 := true\n' >digit-as-type
               printf 'b : Bool := true\nc: Bool := b\n' >second-line
               printf 'b : Bool := c\n' >not-defined
               printf 'b : Bool := c\nc : Bool := true\n' >defined-below
@@ -378,6 +379,7 @@
               refused tab tab 1:2 "expected a space"
               refused "two spaces" two-spaces 1:3 "expected \`:\`"
               refused "equal sign" equal-sign 1:10 "expected \`:=\`"
+              refused "digit as type" digit-as-type 1:5 "expected a name"
               refused "second line" second-line 2:2 "expected a space"
               refused "not defined" not-defined 1:13 "\`c\` is not defined above"
               refused "defined below" defined-below 1:13 "\`c\` is not defined above"
