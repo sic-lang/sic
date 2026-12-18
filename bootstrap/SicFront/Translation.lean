@@ -14,8 +14,8 @@ and its body only names defined before it.
 
 A constant definition of the core has a mode and an ownership, which the surface does not write:
 the translation gives each definition the mode `11ᵐ` of the terms that run, and takes the ownership
-as a parameter, so that the acceptance of a file states that some ownership of each definition makes
-its signature well owned, whatever ownership the checker infers.
+as a parameter, so that a statement on a file can quantify over the ownerships of its definitions
+rather than depend on a particular choice of them.
 The translation is total: a name that is not in scope stands for a constant that the signature does
 not hold.
 -/
