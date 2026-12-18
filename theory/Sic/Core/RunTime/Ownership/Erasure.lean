@@ -632,7 +632,7 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
         · rw [(MultiplicityVector.module Multiplicity.modality).one_smul]
           exact hN₀
         · obtain ⟨⟨ms, hms⟩, -⟩ := Constructor.inst_of_recursiveResults_eq_nested hj
-          exact absurd ⟨i, j, T', con, hc, ms, List.mem_of_getElem? hms⟩ hN
+          exact absurd ⟨⟨i, j, T', con, hc⟩, ms, List.mem_of_getElem? hms⟩ hN
     simp only [Term.erase]
     by_cases hr : r ∈ Mode.oneOne.erased
     · simp only [hr, ↓reduceIte]

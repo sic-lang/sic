@@ -76,9 +76,7 @@ def Telescope.resultOwnerships (p : Grade) (ns : List (Nest Name)) : List Grade 
 field, a field whose type is at the nesting of an instance. -/
 def TypeDeclaration.HasNestedField (decl : TypeDeclaration) (I : Instance decl.sorts decl.grades) :
     Prop :=
-  ∃ (i j : Nat) (T : DataType decl.sorts decl.grades decl.levels decl.scope)
-    (con : Constructor decl.sorts decl.grades decl.levels decl.scope),
-    decl.cases[i]? = some (j, T, con) ∧ ∃ ms, Nest.inst ms ∈ (con.fields I).nest decl.names
+  ∃ c : decl.DataCase, ∃ ms, Nest.inst ms ∈ (c.con.fields I).nest decl.names
 
 /-- A counterpart of `Classical.em` for `TypeDeclaration.HasNestedField` that does not depend on
 `Classical.choice`. -/
@@ -92,10 +90,10 @@ theorem TypeDeclaration.hasNestedField_or_not (decl : TypeDeclaration)
     obtain ⟨i, hi⟩ := List.mem_iff_getElem?.1 hx
     obtain ⟨n, hn, hm⟩ := List.any_eq_true.1 hn
     cases n with
-    | inst ms => exact .inl ⟨i, j, T, con, hi, ms, hn⟩
+    | inst ms => exact .inl ⟨⟨i, j, T, con, hi⟩, ms, hn⟩
     | plain | direct _ => cases hm
   | false =>
-    refine .inr fun ⟨i, j, T, con, hi, ms, hm⟩ => ?_
+    refine .inr fun ⟨⟨i, j, T, con, hi⟩, ms, hm⟩ => ?_
     have := List.any_eq_false.1 h _ (List.mem_of_getElem? hi)
     exact this (List.any_eq_true.2 ⟨_, hm, rfl⟩)
 
