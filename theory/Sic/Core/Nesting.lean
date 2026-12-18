@@ -362,6 +362,38 @@ theorem InstanceArgs.exists_ofArgs (mark : Name → Option α) {Γ : Scope} {ν 
       obtain ⟨e, y, hy⟩ := InstanceArgs.exists_ofArgs mark as h
       exact ⟨e, .succ y, hy⟩
 
+/-- The nestings of the terms `t̄`, the first one first: the nestings of the arguments that vary of
+an instance. -/
+def Args.nest {Γ : Scope} {ps : List Parameter} (mark : Name → Option α) (Λ : Nesting α Γ) :
+    Args k Γ ps → List (Nest α)
+  | .nil => []
+  | .cons t ts => t.nest mark Λ :: ts.nest mark Λ
+
+/-- The nestings of the arguments of an instance are those of its arguments that vary, the last one
+first, followed by those of its uniform arguments. -/
+theorem InstanceArgs.nest_withVarying {Γ : Scope} (mark : Name → Option α) (Λ : Nesting α Γ) :
+    {Δ : Scope} → {n : Nat} → (as : InstanceArgs k Γ Δ) →
+      (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) →
+      (as.withVarying bs).nest mark Λ = (bs.nest mark Λ).reverse ++ as.nest mark Λ
+  | _, 0, _, .nil => rfl
+  | Δ, n + 1, as, .cons B bs => by
+    show (InstanceArgs.withVarying (Δ := .var :: Δ) (n := n) (.snoc (e := .var) as B) bs).nest
+      mark Λ = _
+    rw [InstanceArgs.nest_withVarying mark Λ (Δ := .var :: Δ) (n := n) (.snoc (e := .var) as B) bs]
+    simp only [Args.nest, List.reverse_cons, List.append_assoc, List.singleton_append]
+    rfl
+
+theorem Args.nest_snocVarying {Γ : Scope} (mark : Name → Option α) (Λ : Nesting α Γ) :
+    {n : Nat} → (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) → (t : Term k Γ) →
+      (bs.snocVarying t).nest mark Λ = bs.nest mark Λ ++ [t.nest mark Λ]
+  | 0, .nil, _ => rfl
+  | _ + 1, .cons _ bs, t => congrArg (List.cons _) (Args.nest_snocVarying mark Λ bs t)
+
+theorem Args.length_nest {Γ : Scope} (mark : Name → Option α) (Λ : Nesting α Γ) :
+    {ps : List Parameter} → (ts : Args k Γ ps) → (ts.nest mark Λ).length = ps.length
+  | [], .nil => rfl
+  | _ :: _, .cons _ ts => congrArg (· + 1) (Args.length_nest mark Λ ts)
+
 /-! ## Nesting of the Fields of a Block
 
 The nestings of the fields of a constructor hold the names of the types of the block, and the fields

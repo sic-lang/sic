@@ -68,7 +68,9 @@ theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : T
   refine .codata rfl ?_
     (fun I hI => (TypeDeclaration.lifting_typed hsig hT' S body I hI (hS _ hI)).ren.wfCtx)
     (fun I hI T' hT'' => ?_) (fun _ _ _ hT'' _ _ hx => ?_) (fun T' hT'' => ?_) fresh
-    (fun _ _ _ hi _ => hi)
+    (fun _ hT'' _ _ hp => by
+      cases List.mem_singleton.1 hT''
+      exact nomatch hp)
   · have hqp : Instance.AsMany decl.sorts decl.grades (List.ofFn ι.sorts) (List.ofFn ι.grades) :=
       ⟨List.length_ofFn, List.length_ofFn⟩
     have hqp' : Instance.AsMany (decl.sorts + 1) (decl.liftingGrades S)
@@ -88,15 +90,17 @@ theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : T
       exact hI
     have hA := decl.liftedInstance_wfType hsig hT' S.length hI
     have hα : TypedRen sig
-        (((decl.params I.lifted).substLevels (Level.lifted S.length)).var
+        ((((decl.params I.lifted).substLevels (Level.lifted S.length)).split
+          decl.varying).1.snocVarying
+          (((decl.params I.lifted).substLevels (Level.lifted S.length)).split decl.varying).2
           (decl.liftedInstance F S.length I.lifted (.identity decl.scope)))
-        Ren.weaken hJ.params := by
+        (Ren.weakenTop decl.varying) hJ.params := by
       simp only [TypeDeclaration.AsMany.params, TypeDeclaration.AsMany.inst,
         TypeDeclaration.AsMany.levelSubst, List.getFin_ofFn, Instance.AsMany.inst_ofFn]
-      exact TypedRen.weaken (.var hA)
+      exact TypedRen.weakenTop_split decl.varying hA
     have hds : Destructors.Lifts sig I.liftingVariables (decl.liftingSort S I)
         (decl.liftedObservation F S.length I.lifted) (decl.liftingScope S I)
-        ((InstanceArgs.identity decl.scope).rename Ren.weaken).toSubst
+        ((InstanceArgs.identity decl.scope).rename (Ren.weakenTop decl.varying)).toSubst
         ((T.body hJ.inst).substLevels hJ.levelSubst) (body I) := by
       simp only [TypeDeclaration.AsMany.inst,
         TypeDeclaration.AsMany.levelSubst, List.getFin_ofFn, Instance.AsMany.inst_ofFn]
@@ -105,11 +109,13 @@ theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : T
       simp only [TypeDeclaration.AsMany.sort, TypeDeclaration.sortAt, TypeDeclaration.AsMany.inst,
         TypeDeclaration.AsMany.levelSubst, List.getFin_ofFn, Instance.AsMany.inst_ofFn]
       exact Level.le_joins _ _ (Level.preorder.refl _)
-    exact Destructors.Lifts.wfDestructors (hI := hJ) hT' hI' hα (.var (.var hA) .zero) hκ
+    exact Destructors.Lifts.wfDestructors (hI := hJ) hT' hI' hα (HasType.var_top hα.wfCtx) hκ
       _ _ _ _ _ _ _ _ _ (fun _ _ => rfl) hds
       (TypeDeclaration.lifting_typed hsig hT' S body I hI (hS _ hI))
       (fun D => by
-        show ((Lifting.base S (decl.liftingMotive S I) decl.scope).block D).map _ = none
+        show ((decl.liftingUniform S I).liftN (decl.varying + 1)).block D = none
+        rw [Lifting.liftN_block]
+        show ((Lifting.base S (decl.liftingMotive S I) decl.uniformScope).block D).map _ = none
         rw [Lifting.base_block]
         rfl)
       (InstanceArgs.identity_rename_neutral _) (hF _ T hT hn) (hFN _ hI' T hT hn)

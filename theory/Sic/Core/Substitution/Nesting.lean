@@ -632,4 +632,45 @@ theorem InstanceArgs.instancesAt_withVarying {α : Type} {k : Nat} {Γ Δ : Scop
     | plain => trivial
     | _ => exact absurd (h e x fun e' => nomatch hc.symm.trans e') (Nat.not_lt.2 hl)
 
+/-! ## Nestings of the Arguments That Vary
+
+The nestings of the arguments of an instance whose `n` last parameters vary are those of its `n`
+arguments that vary, the last one first, followed by those of its uniform arguments. -/
+
+/-- A variable keeps its nesting when a last variable that varies, without position, follows it. -/
+theorem Nesting.liftN_weakenTop {Γ : Scope} :
+    (n : Nat) → (ν : Nesting α Γ) → ∀ {e : Scope.Entry} (x : Var (Γ.extend n) e),
+      Nesting.liftN (n + 1) @ν (Ren.weakenTop n x) = Nesting.liftN n @ν x
+  | 0, _, _, _ => rfl
+  | n + 1, ν, _, x => Nesting.liftN_weakenTop (Γ := .var :: Γ) n (Nesting.lift @ν) x
+
+theorem InstanceArgs.nest_split {Γ Δ : Scope} (mark : Name → Option α) (Λ : Nesting α Γ)
+    (n : Nat) (as : InstanceArgs k Γ (Δ.extend n)) :
+    as.nest mark Λ = ((as.varying n).nest mark Λ).reverse ++ (as.uniform n).nest mark Λ := by
+  conv => lhs; rw [← InstanceArgs.withVarying_split n as]
+  exact InstanceArgs.nest_withVarying mark Λ _ _
+
+theorem InstanceArgs.length_varying_nest {Γ Δ : Scope} (mark : Name → Option α)
+    (Λ : Nesting α Γ) (n : Nat) (as : InstanceArgs k Γ (Δ.extend n)) :
+    ((as.varying n).nest mark Λ).reverse.length = n := by
+  rw [List.length_reverse, Args.length_nest, List.length_replicate]
+
+theorem InstanceArgs.drop_nest {Γ Δ : Scope} (mark : Name → Option α) (Λ : Nesting α Γ)
+    (n : Nat) (as : InstanceArgs k Γ (Δ.extend n)) :
+    (as.nest mark Λ).drop n = (as.uniform n).nest mark Λ := by
+  rw [InstanceArgs.nest_split mark Λ n, List.drop_left' (InstanceArgs.length_varying_nest ..)]
+
+theorem InstanceArgs.take_nest {Γ Δ : Scope} (mark : Name → Option α) (Λ : Nesting α Γ)
+    (n : Nat) (as : InstanceArgs k Γ (Δ.extend n)) :
+    (as.nest mark Λ).take n = ((as.varying n).nest mark Λ).reverse := by
+  rw [InstanceArgs.nest_split mark Λ n, List.take_left' (InstanceArgs.length_varying_nest ..)]
+
+/-- The arguments of an instance have no position when its arguments that vary and its uniform
+arguments have none. -/
+theorem InstanceArgs.all_nest_split {Γ Δ : Scope} (mark : Name → Option α) (Λ : Nesting α Γ)
+    (f : Nest α → Bool) (n : Nat) (as : InstanceArgs k Γ (Δ.extend n)) :
+    (as.nest mark Λ).all f =
+      (((as.varying n).nest mark Λ).all f && ((as.uniform n).nest mark Λ).all f) := by
+  rw [InstanceArgs.nest_split mark Λ n, List.all_append, List.all_reverse]
+
 end Sic.Core

@@ -163,10 +163,71 @@ theorem Context.lifted_typed (S : List Nat) (s : Quality) (mv : Nat → Lifting.
       (Context.lifted_typed S s mv (WfCtx.of_append (contextPresuppositions.wfType hA)) hS.1)
       hA _ fun hb => hS.2 (of_decide_eq_true hb)
 
+/-! ## Parameters That Vary
+
+The parameters that vary of a context, followed by a variable `y`, extend its uniform parameters:
+the variables that vary and `y` lift the typed lifting of the uniform parameters, and skipping `y`
+is a typed renaming of the context. -/
+
+/-- The uniform parameters of a context are well formed when the context extended by its parameters
+that vary and a variable is. -/
+theorem WfCtx.of_snocVarying : {Δ : Scope} → {n : Nat} → {ctx : Context k Δ} →
+    {Θ : Telescope k Δ (List.replicate n ⟨.zero, .zero⟩)} → {A : Term k (Δ.extend n)} →
+      WfCtx sig (ctx.snocVarying Θ A) → WfCtx sig ctx
+  | _, 0, _, .nil, _, h => by
+    cases h with
+    | var hA => exact contextPresuppositions.wfType hA
+  | Δ, n + 1, ctx, .cons _ _ A₀ Θ, A, h => by
+    have h' := WfCtx.of_snocVarying (Δ := .var :: Δ) (n := n) (ctx := ctx.var A₀) (Θ := Θ)
+      (A := A) h
+    cases h' with
+    | var hA => exact contextPresuppositions.wfType hA
+
+/-- Skipping the variable `y`, which follows the parameters that vary of a context, is a typed
+renaming of the context. -/
+theorem TypedRen.weakenTop_split : {Δ : Scope} → (n : Nat) → {ctx : Context k (Δ.extend n)} →
+    {A : Term k (Δ.extend n)} → WfType sig ctx A →
+      TypedRen sig ((ctx.split n).1.snocVarying (ctx.split n).2 A) (Ren.weakenTop n) ctx
+  | _, 0, _, _, hA => TypedRen.weaken (.var hA)
+  | Δ, n + 1, ctx, _, hA => by
+    have ih := TypedRen.weakenTop_split (Δ := .var :: Δ) n hA
+    simp only [Context.split]
+    generalize Context.split (Δ := .var :: Δ) n ctx = q at ih ⊢
+    obtain ⟨c, Θ⟩ := q
+    cases c with
+    | var c B => exact ih
+
+/-- The variable `y`, which follows the parameters that vary of a context, is of its type, skipping
+`y`. -/
+theorem HasType.var_top : {Δ : Scope} → {n : Nat} → {ctx : Context k Δ} →
+    {Θ : Telescope k Δ (List.replicate n ⟨.zero, .zero⟩)} → {A : Term k (Δ.extend n)} →
+      WfCtx sig (ctx.snocVarying Θ A) →
+        HasType sig (ctx.snocVarying Θ A) (.var₀ (Var.top n)) (A.rename (Ren.weakenTop n))
+  | _, 0, _, .nil, _, h => .var h .zero
+  | Δ, n + 1, ctx, .cons _ _ A₀ Θ, A, h =>
+    HasType.var_top (Δ := .var :: Δ) (n := n) (ctx := ctx.var A₀) (Θ := Θ) (A := A) h
+
+/-- A typed lifting stays typed under the parameters that vary and a variable `y`, none of them
+lifted. -/
+theorem Lifting.Typed.snocVarying {s : Quality} {Γ' Γ : Scope} {ctx' : Context k Γ'}
+    {ρ : Lifting k Γ' Γ} : {n : Nat} → {ctx : Context k Γ} →
+      {Θ : Telescope k Γ (List.replicate n ⟨.zero, .zero⟩)} → {A : Term k (Γ.extend n)} →
+      Lifting.Typed sig s ctx' ρ ctx → WfCtx sig (ctx.snocVarying Θ A) →
+        Lifting.Typed sig s (ctx'.snocVarying (Θ.rename ρ.ren) (A.rename (Ren.liftN n ρ.ren)))
+          (ρ.liftN (n + 1)) (ctx.snocVarying Θ A)
+  | 0, _, .nil, _, hρ, h => by
+    cases h with
+    | var hA => exact hρ.lift hA
+  | n + 1, ctx, .cons _ _ A₀ Θ, A, hρ, h => by
+    have h₀ := WfCtx.of_snocVarying (n := n) (ctx := ctx.var A₀) (Θ := Θ) (A := A) h
+    cases h₀ with
+    | var hA₀ => exact Lifting.Typed.snocVarying (n := n) (hρ.lift hA₀) h
+
 /-! ## Parameters of a Lifting
 
-The parameters of the lifting of a codata type, the parameters lifted followed by the term `y` of
-the type at them, are well formed, and the lifting of the parameters under `y` is typed in them. -/
+The parameters of the lifting of a codata type, the uniform parameters lifted followed by the
+parameters that vary and the term `y` of the type at them, are well formed, and the lifting of the
+parameters is typed in them. -/
 
 theorem TypeDeclaration.liftedInstance_wfType {decl : TypeDeclaration} {F : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} (hsig : WfSig sig)
@@ -196,10 +257,16 @@ theorem TypeDeclaration.lifting_typed {decl : TypeDeclaration} {F : Name}
     (hS : (decl.params I.lifted).LiftsTypes sig S) :
     Lifting.Typed sig (I.sorts (Fin.last decl.sorts)) ((decl.lifting F S ns body).params I)
       (decl.liftingScope S I)
-      (((decl.params I.lifted).substLevels (Level.lifted S.length)).var
-        (decl.liftedInstance F S.length I.lifted (.identity decl.scope))) :=
-  (Context.lifted_typed S _ _
-    (stableUnderLevels.wfCtx (Level.lifted S.length) (hsig.wfCtx_params hT.1 hadm))
-    (hS.substLevels _)).lift (decl.liftedInstance_wfType hsig hT S.length hadm)
+      ((((decl.params I.lifted).substLevels
+        (Level.lifted S.length)).split decl.varying).1.snocVarying
+        (((decl.params I.lifted).substLevels (Level.lifted S.length)).split decl.varying).2
+        (decl.liftedInstance F S.length I.lifted (.identity decl.scope))) := by
+  have hw := (TypedRen.weakenTop_split decl.varying
+    (decl.liftedInstance_wfType hsig hT S.length hadm)).wfCtx
+  have h := (Context.lifted_typed S (I.sorts (Fin.last decl.sorts)) (decl.liftingMotive S I)
+    (WfCtx.of_snocVarying hw) ((hS.substLevels _).split decl.varying)).snocVarying hw
+  show Lifting.Typed _ _ (decl.liftingParams F S I) _ _
+  rw [TypeDeclaration.liftingParams, Lifting.liftN_ren]
+  exact h
 
 end Sic.Core

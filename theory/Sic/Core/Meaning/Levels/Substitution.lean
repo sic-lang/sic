@@ -606,6 +606,14 @@ theorem InstanceArgs.LevelEquiv.withVarying {k : Nat} {Γ : Scope} : {Δ : Scope
   | Δ, _ + 1, _, _, .cons _ _, .cons _ _, h, .cons hB hbs =>
     InstanceArgs.LevelEquiv.withVarying (Δ := .var :: Δ) (.snoc (e := .var) h hB) hbs
 
+theorem Args.LevelEquiv.snocVarying {k : Nat} {Γ : Scope} : {n : Nat} →
+    {bs₁ bs₂ : Args k Γ (List.replicate n ⟨.zero, .zero⟩)} → {t₁ t₂ : Term k Γ} →
+      Args.LevelEquiv bs₁ bs₂ → Term.LevelEquiv t₁ t₂ →
+        Args.LevelEquiv (bs₁.snocVarying t₁) (bs₂.snocVarying t₂)
+  | 0, .nil, .nil, _, _, .nil, ht => .cons ht .nil
+  | _ + 1, .cons _ _, .cons _ _, _, _, .cons hB hbs, ht =>
+    .cons hB (Args.LevelEquiv.snocVarying hbs ht)
+
 theorem InstanceArgs.LevelEquiv.boundVarying {k : Nat} {Γ Δ : Scope} (n : Nat)
     {as₁ as₂ : InstanceArgs k Γ (Δ.extend n)} (h : InstanceArgs.LevelEquiv as₁ as₂) :
     InstanceArgs.LevelEquiv (as₁.boundVarying n) (as₂.boundVarying n) :=

@@ -217,6 +217,84 @@ theorem Red.beta_stateless {decl : TypeDeclaration}
   rw [hplain.resultNest d]
   exact .plain
 
+/-! ## Corecursors of Liftings
+
+The state of the corecursor of a lifting is its arguments that vary: an observation of it steps to
+the branch of its destructor at these arguments, where the instance and the term that the branches
+observe are those of the corecursor. -/
+
+/-- The instance that the branches of the corecursor of a lifting observe, at closed arguments that
+vary and a closed term, is the instance at these arguments. -/
+theorem InstanceArgs.liftingBound_subst_snocVarying (decl : TypeDeclaration)
+    (as : InstanceArgs 0 [] decl.scope) (t : Term 0 []) :
+    (as.liftingBound decl).subst ((as.varying decl.varying).snocVarying t).toSubst = as := by
+  rw [InstanceArgs.liftingBound,
+    InstanceArgs.subst_rename_of
+      (θ' := Subst.append (fun x => by cases x) (as.varying decl.varying).toSubst)
+      (fun x => (Args.toSubst_snocVarying_weakenTop _ t x).trans (Subst.append_empty _ _ x).symm),
+    InstanceArgs.boundVarying_subst_append, InstanceArgs.subst_id_of (fun x => by cases x),
+    InstanceArgs.withVarying_split]
+
+/-- The term that the branches of the corecursor of a lifting observe, at closed arguments that vary
+and a closed term, is this term. -/
+theorem TypeDeclaration.liftingTop_subst_snocVarying (decl : TypeDeclaration)
+    (bs : Args 0 [] decl.varyingParams) (t : Term 0 []) :
+    (decl.liftingTop (k := 0) (Γ := [])).subst (bs.snocVarying t).toSubst = t := by
+  rw [TypeDeclaration.liftingTop, Term.var₀, Term.subst]
+  show (Args.toSubst (bs.snocVarying t) (Var.top _)).instantiate .nil = t
+  rw [Args.toSubst_snocVarying_top]
+  exact (Term.instantiate_eq_subst (ps := []) t .nil).trans
+    (Term.subst_id_of (fun x => by cases x) t)
+
+/-- An observation of the corecursor of a lifting steps to the branch of its destructor, at the
+arguments `b̄` that vary of the corecursor and at the arguments of the observation. -/
+theorem Red.beta_lifting {decl : TypeDeclaration}
+    {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
+    (h₀ : sig.HasCodataType T.name decl T) {qs : List Quality} {ls : List (Level 0)}
+    {ps : List Grade} (hI : decl.AsMany qs ls ps)
+    {as : InstanceArgs 0 [] decl.scope} {r : Grade}
+    {Ss : States 0 []} {gs : DestructorBranches 0 []} {j i : Nat} {d : Name}
+    (hi : decl.codataCases[i]? = some (j, T, d)) {p q ς : Grade} {ps₀ : List Parameter}
+    {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₀} {B : Term decl.levels (Ξ.extend ps₀.length)}
+    {ψ : ResultOwnership Grade ps₀.length} (hpos : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ)
+    (hplain : (T.body hI.inst).Plain decl.names)
+    {κ_B : Universe decl.levels} (hB : (T.body hI.inst).resultSort d = some κ_B)
+    (hκ : κ_B.quality = .type) {pv ps₁ : List Parameter}
+    {g : Term 0 (((Scope.extend [] pv.length).extend 0).extend ps₁.length)}
+    (hg : gs.get i = some ⟨pv.length, 0, ps₁.length, g⟩) (bs : Args 0 [] pv)
+    (hbs : as.varyingTerms pv.length .nil = bs.terms) (ts : Args 0 [] ps₁)
+    (hT : ∃ T', ((B.substLevels hI.levelSubst).subst
+      (Subst.liftN _ (hpos.obsSubstOf T.name qs ls ps
+      as (.corec r T.name qs ls ps as .nil Ss gs)))).instantiateTerms ts.terms = some T')
+    {Δ' : Scope} {D' : Name} {qs' : List Quality} {ls' : List (Level 0)} {ps'' : List Grade}
+    {as' : InstanceArgs 0 [] Δ'} :
+    Red (sig.interpret ι)
+      (.obs D' qs' ls' ps'' as' (.corec r T.name qs ls ps as .nil Ss gs) d ts.terms)
+      ((g.subst (Subst.liftN ps₁.length bs.toSubst)).subst ts.toSubst) := by
+  let σ₀ : Subst 0 [] [] := fun {_} y => nomatch y
+  have hσ : ∀ {a} (x : Var ((Scope.extend [] pv.length).extend 0) a),
+      Subst.append (Subst.append σ₀ bs.toSubst) (Args.nil (k := 0)).toSubst x =
+        bs.toSubst x := fun x =>
+    (Subst.append_weakenN (n := 0) _ _ x).trans (Subst.append_empty _ _ x)
+  have hv : Term.instantiateTerms₃ g (as.varyingTerms pv.length .nil) .nil ts.terms =
+      some ((g.subst (Subst.liftN ps₁.length bs.toSubst)).subst ts.toSubst) := by
+    have h := Term.instantiateTerms₃_subst_append σ₀ (ps' := [])
+      g bs .nil ts
+    rw [Term.subst_id_of (Subst.liftN_id_of _ (Subst.liftN_id_of _ (Subst.liftN_id_of _
+      fun y => by cases y)))] at h
+    rw [hbs]
+    refine h.trans (congrArg some ((Term.subst_congr (fun x => ?_) g).trans
+      (Term.subst_append (Γ := (Scope.extend [] pv.length).extend 0) bs.toSubst ts.toSubst g).symm))
+    have h' := Subst.append_liftN_rename (fun y => y) hσ ts.toSubst x
+    rwa [Ren.liftN_id_of _ (fun _ => rfl)] at h'
+  obtain ⟨_, hT'⟩ := hT
+  refine Red.beta (sig := sig.interpret ι) (D' := D') (qs' := qs') (ls' := ls') (ps' := ps'')
+    (as' := as') (r := r) (as := as) (Ss := Ss)
+    (List.mem_map_of_mem (f := Entry.interpret ι) h₀.1) hi rfl hI hg hv hpos
+    hT' hB hκ ?_
+  rw [hplain.resultNest d]
+  exact .plain
+
 /-! ## Equality of the Destructors, Position by Position
 
 The equality of the destructors of a codata type none of whose destructors is recursive relates two
@@ -320,35 +398,42 @@ theorem Term.NestedResult.inst_inv {k : Nat} (hd : sig.Distinct) {Γ : Scope} {�
       (body : decl.LiftingBody S nms)
       (gs : DestructorBranches k Γ),
       e = .corec v.recursion (Lifting.name D S) (qs ++ [v.quality]) (ls ++ ms.map (·.level))
-        (v.grades ps ms) (.snoc (e := .var) as' t) .nil (.cons 0 .nil [] .nil) gs ∧
-      InstanceArgs.Lifts sig v ρ ns as S ms as' ∧
+        (v.grades ps ms) (as'.withVarying ((as.varying decl.varying).snocVarying t)) .nil
+        (.cons (decl.varyingParams.length + 1) .nil [] .nil) gs ∧
+      InstanceArgs.Lifts sig v ρ (ns.drop decl.varying) (as.uniform decl.varying) S ms as' ∧
+      (∀ μ ∈ ns.take decl.varying, μ = .plain) ∧
       .typeDeclaration (decl.lifting D S nms body) ∈ sig ∧
       (∀ i d, nms[i]? = some d →
         ∃ (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope) (Θ : Telescope decl.levels Ξ ps₁)
           (B : Term decl.levels (Ξ.extend ps₁.length)) (ψ : ResultOwnership Grade ps₁.length)
           (_ : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ) (g : _),
-        gs.get i = some ⟨0, 0, ps₁.length, g⟩) ∧
+        gs.get i = some ⟨decl.varyingParams.length + 1, 0, ps₁.length, g⟩) ∧
       (∀ i d (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
         (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
-        (ψ : ResultOwnership Grade ps₁.length) (g : Term k (Γ.extend ps₁.length)),
+        (ψ : ResultOwnership Grade ps₁.length)
+        (g : Term k (((Γ.extend (decl.varyingParams.length + 1)).extend 0).extend ps₁.length)),
         nms[i]? = some d → (hpos : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ) →
-        gs.get i = some ⟨0, 0, ps₁.length, g⟩ →
-        Term.NestedResult sig v (ρ.liftN ps₁.length)
-          (fun E => (φ E).rename (Ren.liftN 1 (Ren.liftN _ (Ren.weakenN ps₁.length))))
+        gs.get i = some ⟨decl.varyingParams.length + 1, 0, ps₁.length, g⟩ →
+        Term.NestedResult sig v ((ρ.liftN (decl.varyingParams.length + 1)).liftN ps₁.length)
+          (fun E => ((φ E).rename (Ren.liftN 1 (Ren.liftN _
+            (Ren.weakenN (decl.varyingParams.length + 1))))).rename
+              (Ren.liftN 1 (Ren.liftN _ (Ren.weakenN ps₁.length))))
           (B.nest (fun _ => none)
-            (Nesting.liftN ps₁.length (hpos.nesting (Nesting.ofArgs ns))))
+            (Nesting.liftN ps₁.length
+              (hpos.nesting (Nesting.liftN decl.varying (Nesting.ofArgs (ns.drop decl.varying))))))
           ((B.substLevels hI.levelSubst).subst
-            (Subst.liftN _ (hpos.obsSubstOf D qs ls ps as t)))
-          (t.observation D qs ls ps as d ps₁) g) := by
+            (Subst.liftN _ (hpos.obsSubstOf D qs ls ps (as.liftingBound decl) decl.liftingTop)))
+          (decl.liftingTop.observation D qs ls ps (as.liftingBound decl) d ps₁) g) := by
   generalize hA : Term.inst D qs ls ps as = A at hres
   cases hres with
-  | inst h₂ _ hI₂ has₂ _ hL₂ _ hgs₂ hgt₂ =>
+  | inst h₂ _ hI₂ hνs hasu has₂ hvn _ hL₂ _ hgs₂ hgt₂ =>
     injection hA with _ _ hD hqs hls hps has
     subst hD hqs hls hps
     obtain ⟨rfl, hT⟩ := hd.hasCodataType_unique h h₂
     cases eq_of_heq hT
     cases eq_of_heq has
-    exact ⟨hI₂, _, _, _, _, _, _, _, rfl, has₂, hL₂, hgs₂, hgt₂⟩
+    subst hνs hasu
+    exact ⟨hI₂, _, _, _, _, _, _, _, rfl, has₂, hvn, hL₂, hgs₂, hgt₂⟩
 
 theorem Term.Lifts.inst_inv {k : Nat} (hd : sig.Distinct) {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
     {ns : List (Nest Name)} {decl : TypeDeclaration} {D : Name}
@@ -357,15 +442,16 @@ theorem Term.Lifts.inst_inv {k : Nat} (hd : sig.Distinct) {Γ' Γ : Scope} {ρ :
     {m : Lifting.Result k} (hL : Term.Lifts sig v ρ (.inst ns) e (.inst D qs ls ps as) A' m) :
     ∃ (S : List Nat) (ms : List (Lifting.Result k)) (Δ' : Scope) (as' : InstanceArgs k Γ' Δ'),
       A' = .inst (Lifting.name D S) (qs ++ [v.quality]) (ls ++ ms.map (·.level)) (v.grades ps ms)
-        (.snoc (e := .var) as' e) ∧
-      InstanceArgs.Lifts sig v ρ ns as S ms as' := by
+        (as'.withVarying (((as.varying decl.varying).rename ρ.ren).snocVarying e)) ∧
+      InstanceArgs.Lifts sig v ρ (ns.drop decl.varying) (as.uniform decl.varying) S ms as' := by
   generalize hA : Term.inst D qs ls ps as = A at hL
   cases hL with
-  | inst h₂ hD₂ _ _ has₂ _ _ _ =>
+  | inst h₂ hD₂ _ _ hνs hasu has₂ _ _ _ _ _ =>
     injection hA with _ _ hD' hqs hls hps has
     subst hD' hqs hls hps
     cases Entry.typeDeclaration.inj (hd.entry_unique hdecl h₂ (n := D) hD hD₂)
     cases eq_of_heq has
+    subst hνs hasu
     exact ⟨_, _, _, _, rfl, has₂⟩
 
 theorem Term.Lifts.inst_lifted (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
@@ -374,11 +460,12 @@ theorem Term.Lifts.inst_lifted (hd : sig.Distinct) {decl : TypeDeclaration} {D :
     {ls : List (Level 0)} {ps : List Grade} (hI : decl.AsMany qs ls ps) {ns : List (Nest Name)}
     {as : InstanceArgs 0 [] decl.scope}
     {S : List Nat} {ms : List (Lifting.Result 0)} {Δ' : Scope} {as' : InstanceArgs 0 [] Δ'}
-    (has : InstanceArgs.Lifts sig v ρ ns as S ms as') {t A' : Term 0 []} {mA : Lifting.Result 0}
+    (has : InstanceArgs.Lifts sig v ρ (ns.drop decl.varying) (as.uniform decl.varying) S ms as')
+    {t A' : Term 0 []} {mA : Lifting.Result 0}
     (hL : Term.Lifts sig v ρ (.inst ns) t (.inst D qs ls ps as) A' mA) :
-    Δ' = decl.scope.lifted S ∧
+    Δ' = decl.uniformScope.lifted S ∧
       A' = .inst (Lifting.name D S) (qs ++ [v.quality]) (ls ++ ms.map (·.level)) (v.grades ps ms)
-        (.snoc (e := .var) as' t) := by
+        (as'.withVarying ((as.varying decl.varying).snocVarying t)) := by
   obtain ⟨_, _, _, _, rfl, has'⟩ :=
     hL.inst_inv hd h.1 (h.2.2 ▸ TypeDeclaration.codata_name_mem_names h.2.1)
   obtain ⟨rfl, rfl, hsg⟩ := InstanceArgs.Lifts.unique hd has has'
@@ -389,7 +476,8 @@ theorem Term.Lifts.inst_lifted (hd : sig.Distinct) {decl : TypeDeclaration} {D :
       ((ls ++ ms.map (·.level)).getFin (hI.length_lifted has.length_eq)))
     (fun _ _ => Iff.rfl)
     (fun j h₁ h₂ => TypeDeclaration.liftingMotive_inst has.nodup hI has.length_eq j h₁ h₂)
-  exact ⟨hΔ, rfl⟩
+  refine ⟨hΔ, ?_⟩
+  rw [Args.rename_id_of (fun x => by cases x)]
 
 theorem FieldRel.validType {n : Nat} {s : Quality} {A v : Term 0 []} {F : TermRel}
     (hd : sig.Distinct) (hF : FieldRel sig ι n (fun m _ => levelRel sig ι m) s v F)
@@ -507,6 +595,59 @@ theorem HasEq.validEqTerm_whnf (hd : sig.Distinct) {A v t u : Term 0 []} {R : Te
       cases Computesι.det hd hA hv'
       exact ⟨v, R, hA, hR, h⟩⟩
 
+/-- The recursive result that a branch of the corecursor of a lifting gives for the observation of
+its term by a destructor, at the closed arguments that vary of an instance, a closed term and closed
+arguments of the destructor, is that of the observation of this term at the instance, at the
+nestings of the instance, when its arguments that vary have none. -/
+theorem Term.NestedResult.lifting_closed {ρ : Lifting 0 [] []} {nv : Nat} {φ : ResultFamily nv}
+    {decl : TypeDeclaration} {D : Name}
+    {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
+    {ls : List (Level 0)} {ps : List Grade} {I : Instance decl.sorts decl.grades}
+    {L : Fin decl.levels → Level 0}
+    {as : InstanceArgs 0 [] decl.scope} {ns : List (Nest Name)} {d : Name} {p q ς : Grade}
+    {ps₁ : List Parameter} {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁}
+    {B : Term decl.levels (Ξ.extend ps₁.length)} {ψ : ResultOwnership Grade ps₁.length}
+    {hpos : (T.body I).Pos d p q ς Ξ Θ B ψ}
+    {g : Term 0 (((Scope.extend [] (decl.varyingParams.length + 1)).extend 0).extend ps₁.length)}
+    (hN : Term.NestedResult sig v ((ρ.liftN (decl.varyingParams.length + 1)).liftN ps₁.length)
+      (fun E => ((φ E).rename (Ren.liftN 1 (Ren.liftN _
+        (Ren.weakenN (decl.varyingParams.length + 1))))).rename
+          (Ren.liftN 1 (Ren.liftN _ (Ren.weakenN ps₁.length))))
+      (B.nest (fun _ => none)
+        (Nesting.liftN ps₁.length
+          (hpos.nesting (Nesting.liftN decl.varying (Nesting.ofArgs (ns.drop decl.varying))))))
+      ((B.substLevels L).subst
+        (Subst.liftN _ (hpos.obsSubstOf D qs ls ps (as.liftingBound decl) decl.liftingTop)))
+      (decl.liftingTop.observation D qs ls ps (as.liftingBound decl) d ps₁) g)
+    (hvn : ∀ μ ∈ ns.take decl.varying, μ = .plain) (t : Term 0 []) (ts : Args 0 [] ps₁) :
+    Term.NestedResult sig v ρ φ
+      (B.nest (fun _ => none) (Nesting.liftN ps₁.length (hpos.nesting (Nesting.ofArgs ns))))
+      ((B.substLevels L).subst
+        (Subst.append (hpos.obsSubstOf D qs ls ps as t) ts.toSubst))
+      ((t.observation D qs ls ps as d ps₁).subst ts.toSubst)
+      ((g.subst (Subst.liftN ps₁.length ((as.varying decl.varying).snocVarying t).toSubst)).subst
+        ts.toSubst) := by
+  let bs := (as.varying decl.varying).snocVarying t
+  have h := (hN.subst ((Lifting.Substitutes.closedArgs ρ bs).liftN ps₁.length)).subst
+    (Lifting.Substitutes.closedArgs ρ ts)
+  erw [Term.observation_subst,
+    Term.subst_subst_of (Subst.liftN_subst_of ps₁.length
+      (hpos.obsSubstOf_subst bs.toSubst D qs ls ps (as.liftingBound decl) decl.liftingTop)),
+    InstanceArgs.liftingBound_subst_snocVarying, TypeDeclaration.liftingTop_subst_snocVarying,
+    Term.subst_append (hpos.obsSubstOf D qs ls ps as t) ts.toSubst,
+    ← Nesting.ofArgs_eq_liftN_drop decl.varying ns hvn] at h
+  have hφ : (fun E => ((((φ E).rename (Ren.liftN 1 (Ren.liftN _
+      (Ren.weakenN (decl.varyingParams.length + 1))))).rename
+        (Ren.liftN 1 (Ren.liftN _ (Ren.weakenN ps₁.length)))).subst
+          (Subst.lift (Subst.liftN _ (Subst.liftN ps₁.length bs.toSubst)))).subst
+            (Subst.lift (Subst.liftN _ ts.toSubst))) = φ :=
+    funext fun E => by
+      rw [Term.subst_lift_liftN_rename_lift_weakenN]
+      erw [Term.subst_lift_toSubst_rename bs]
+      exact Term.subst_lift_toSubst_rename ts (φ E)
+  erw [hφ] at h
+  exact h
+
 theorem ResultSoundAt.inst (hd : sig.Distinct)
     (hord : sig.LiftsInOrder)
     {ρ₁ ρ₂ : Lifting 0 [] []} {nv : Nat} {φ₁ φ₂ : ResultFamily nv} {n : Nat}
@@ -540,9 +681,9 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
   have hρ₁ : ∀ {a} (x : Var [] a), ρ₁.motive x = none := fun x => nomatch x
   have hρ₂ : ∀ {a} (x : Var [] a), ρ₂.motive x = none := fun x => nomatch x
   have hid₁ : ∀ {a} (x : Var [] a), ρ₁.ren x = x := fun x => nomatch x
-  obtain ⟨_, S, ms₁, Δ', as', nms, body, gs₁, rfl, has₁, hLm, hgs₁, hgt₁⟩ :=
+  obtain ⟨_, S, ms₁, Δ', as', nms, body, gs₁, rfl, has₁, hvn₁, hLm, hgs₁, hgt₁⟩ :=
     h₁.inst_inv hd h
-  obtain ⟨_, S₂, ms₂, Δ₂', as₂', nms₂, body₂, gs₂, rfl, has₂, hLm₂, hgs₂, hgt₂⟩ :=
+  obtain ⟨_, S₂, ms₂, Δ₂', as₂', nms₂, body₂, gs₂, rfl, has₂, -, hLm₂, hgs₂, hgt₂⟩ :=
     h₂.inst_inv hd h
   obtain rfl := InstanceArgs.Lifts.positions_eq hρ₁ hρ₂ has₁ has₂
   have he := Entry.typeDeclaration.inj (hd.entry_unique hLm hLm₂ (n := Lifting.name D S)
@@ -581,18 +722,22 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
         (type_plain_at ms₁ hqpL T' hT' hn')
   let L := hI.levelSubst
   let L' := (ls ++ ms₁.map (·.level)).getFin (hI.length_lifted has₁.length_eq)
-  let θ' : Subst 0 [] (.var :: decl.scope.lifted S) :=
-    (InstanceArgs.snoc (e := .var) as' t₁).toSubst
+  let θ' : Subst 0 [] ((decl.uniformScope.lifted S).extend (decl.varying + 1)) :=
+    (as'.withVarying ((as.varying decl.varying).snocVarying t₁)).toSubst
   generalize he₁ : Term.corec v.recursion (Lifting.name D S) (qs ++ [v.quality])
-    (ls ++ ms₁.map (·.level)) (v.grades ps ms₁) (.snoc (e := .var) as' t₁) .nil
-    (.cons 0 .nil [] .nil) gs₁ = e₁
+    (ls ++ ms₁.map (·.level)) (v.grades ps ms₁) (as'.withVarying
+      ((as.varying decl.varying).snocVarying t₁)) .nil
+    (.cons (decl.varyingParams.length + 1) .nil [] .nil) gs₁ = e₁
   generalize he₂ : Term.corec v.recursion (Lifting.name D S) (qs ++ [v.quality])
-    (ls₂ ++ ms₂.map (·.level)) (v.grades ps ms₂) (.snoc (e := .var) as₂' t₂) .nil
-    (.cons 0 .nil [] .nil) gs₂ = e₂
+    (ls₂ ++ ms₂.map (·.level)) (v.grades ps ms₂) (as₂'.withVarying
+      ((as₂.varying decl.varying).snocVarying t₂)) .nil
+    (.cons (decl.varyingParams.length + 1) .nil [] .nil) gs₂ = e₂
   let o₁' : Observations := e₁.observation (Lifting.name D S) (qs ++ [v.quality])
-    (ls ++ ms₁.map (·.level)) (v.grades ps ms₁) (.snoc (e := .var) as' t₁)
+    (ls ++ ms₁.map (·.level)) (v.grades ps ms₁) (as'.withVarying
+      ((as.varying decl.varying).snocVarying t₁))
   let o₂ : Observations := e₂.observation (Lifting.name D S) (qs ++ [v.quality])
-    (ls₂ ++ ms₂.map (·.level)) (v.grades ps ms₂) (.snoc (e := .var) as₂' t₂)
+    (ls₂ ++ ms₂.map (·.level)) (v.grades ps ms₂) (as₂'.withVarying
+      ((as₂.varying decl.varying).snocVarying t₂))
   have hC : ∀ {nL : Nat} {s' : Quality} {rs : Nat → Nest NestLeaf} {S' : ObsRel}
       {o₂' : Observations}, (∀ i, rs i = .plain) →
       DesRel sig ι nL (fun m _ => levelRel sig ι m) s' rs ((body I').substLevels L') @θ' S' →
@@ -606,10 +751,12 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
     obtain ⟨_, _, _, ps₂, _, _, _, _, hpos₂, g₂, hg₂⟩ := hgs₂ i d' hi
     obtain ⟨-, rfl⟩ := hpos.params_unique (hd.destructors_nodup h) hpos₂
     obtain ⟨mr, hps, hΘeq, hBL⟩ := TypeDeclaration.Lifts.observation (v := v) hd h hLf
-      (ρ := ρ₁) hρ₁ hI has₁ t₁ hpos hpos' o₁'
+      (ρ := ρ₁) hρ₁ hI has₁ (as.varying decl.varying) t₁ hpos hpos' o₁'
     subst hps
     have ht₁ : t₁.rename ρ₁.ren = t₁ := Term.rename_id_of hid₁ t₁
-    rw (transparency := .default) [ht₁] at hΘeq hBL
+    have hb₁ : (as.varying decl.varying).rename ρ₁.ren = as.varying decl.varying :=
+      Args.rename_id_of hid₁ _
+    rw (transparency := .default) [ht₁, hb₁, InstanceArgs.withVarying_split] at hΘeq hBL
     obtain ⟨SΘ, hΘ, hsound⟩ := horacle d' p q ς ps₁ Ξ Θ B ψ hpos
     have lifting_args : TelRel sig ι nL (fun m _ => levelRel sig ι m) .type (fun _ => .plain)
         (((Θ.substLevels L).subst (hpos.obsSubstOf D qs ls ps as t₁)).scale
@@ -623,25 +770,18 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
     obtain ⟨ts, hts⟩ := Args.exists_terms_map (Parameter.scale (v.recursion * mr.factor)) ps₁ ts'
     obtain ⟨us, hus⟩ := Args.exists_terms_map (Parameter.scale (v.recursion * mr.factor)) ps₁ us'
     have hSΘ : SΘ ts.terms us.terms := (hSS _ _).1 (hts ▸ hus ▸ hts')
-    have hφ₁ : (fun E => ((φ₁ E).rename (Ren.liftN 1 (Ren.liftN _ (Ren.weakenN ps₁.length)))).subst
-        (Subst.lift (Subst.liftN _ ts.toSubst))) = φ₁ :=
-      funext fun E => Term.subst_lift_toSubst_rename ts (φ₁ E)
-    have hφ₂ : (fun E => ((φ₂ E).rename (Ren.liftN 1 (Ren.liftN _ (Ren.weakenN ps₁.length)))).subst
-        (Subst.lift (Subst.liftN _ us.toSubst))) = φ₂ :=
-      funext fun E => Term.subst_lift_toSubst_rename us (φ₂ E)
-    have hN₁ := (hgt₁ i d' p q ς ps₁ Ξ Θ B ψ g₁ hi hpos hg₁).subst
-      (Lifting.Substitutes.closedArgs ρ₁ ts)
-    erw [hφ₁] at hN₁
-    rw [Term.subst_append] at hN₁
-    have hN₂ := (hgt₂ i d' p q ς ps₁ Ξ Θ B ψ g₂ hi hpos hg₂).subst
-      (Lifting.Substitutes.closedArgs ρ₂ us)
-    erw [hφ₂] at hN₂
-    rw [Term.subst_append] at hN₂
+    have hN₁ := (hgt₁ i d' p q ς ps₁ Ξ Θ B ψ g₁ hi hpos hg₁).lifting_closed hvn₁ t₁ ts
+    have hN₂ := (hgt₂ i d' p q ς ps₁ Ξ Θ B ψ g₂ hi hpos hg₂).lifting_closed hvn₁ t₂ us
     have hL' := hBL.subst (Lifting.Substitutes.closedArgs ρ₁ ts)
     rw [Term.rename_id_of (Ren.liftN_id_of _ hid₁), Term.subst_append,
-      Term.subst_toSubst_cast _ _ ts ts' hts, Term.subst_append] at hL'
+      Term.subst_toSubst_cast _ _ ts ts' hts, Term.subst_append,
+      ← Nesting.ofArgs_eq_liftN_drop decl.varying ns hvn₁] at hL'
     have hE := hsound ts us hSΘ _ _ _ mr hN₁ hN₂ hL' (hF'.validType hd hvB)
-    have hFg : F' (g₁.subst ts.toSubst) (g₂.subst us.toSubst) := hF'.of_validEqTerm hvB hE
+    let w₁ := (g₁.subst (Subst.liftN ps₁.length
+      ((as.varying decl.varying).snocVarying t₁).toSubst)).subst ts.toSubst
+    let w₂ := (g₂.subst (Subst.liftN ps₁.length
+      ((as₂.varying decl.varying).snocVarying t₂).toSubst)).subst us.toSubst
+    have hFg : F' w₁ w₂ := hF'.of_validEqTerm hvB hE
     cases hq : hpos'.sort.quality with
     | prop => exact (hF'.congr_computes (.inl hq)).1 hFg
     | type => ?_
@@ -652,7 +792,7 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
     let I₂' : Instance (decl.sorts + 1) (decl.liftingGrades S) := hqpL₂.inst
     obtain ⟨_, _, _, _, _, _, _, _, ⟨hpos₂'⟩⟩ := Destructors.exists_pos (TL.body I₂') hpos'.mem
     obtain ⟨mr₂, hps₂, -, -⟩ := TypeDeclaration.Lifts.observation (v := v) hd h hLf (ρ := ρ₂) hρ₂
-      hI₂ has₂ t₂ hpos hpos₂' o₂
+      hI₂ has₂ (as₂.varying decl.varying) t₂ hpos hpos₂' o₂
     subst hps₂
     obtain ⟨us₂, hus₂⟩ := Args.exists_terms_of_length ps₁
       (ps₁.map (Parameter.scale (v.recursion * mr₂.factor))) (List.length_map ..).symm us
@@ -669,29 +809,31 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
           (hI.toAsMany.liftingVariables_inst v has₂.length_eq))).trans
       (hq₁.symm.trans hq)
     have corec₁_steps : ∀ w, Computesι sig ι ((o₁' d' _).subst ts'.toSubst) w ↔
-        Computesι sig ι (g₁.subst ts.toSubst) w := fun w => by
+        Computesι sig ι w₁ w := fun w => by
       subst he₁
       rw [Term.observation_subst_args, ← hts]
-      exact Computesι.red_iff hd (Red.beta_stateless hTL hIL hiL hpos' hplainL
-        (hpos'.resultSort (hd.destructors_nodup hTL)) hq hg₁ ts
+      exact Computesι.red_iff hd (Red.beta_lifting hTL hIL hiL hpos' hplainL
+        (hpos'.resultSort (hd.destructors_nodup hTL)) hq hg₁
+        ((as.varying decl.varying).snocVarying t₁) (InstanceArgs.varyingTerms_withVarying _ _) ts
         (by rw [hts]; exact ⟨_, Term.instantiateTerms_terms _ ts'⟩))
     have corec₂_steps : s' = .prop ∨ ∀ w, Computesι sig ι ((o₂' d' _).subst us'.toSubst) w ↔
-        Computesι sig ι (g₂.subst us.toSubst) w := hO.imp_right fun hO' w =>
+        Computesι sig ι w₂ w := hO.imp_right fun hO' w =>
       (hO' (hpos'.substLevels L') (by rw [Destructors.Pos.sort_substLevels]; exact hq)
         us'.toSubst w).trans (by
         subst he₂
         rw [Term.observation_subst_args, ← hus]
-        exact Computesι.red_iff hd (Red.beta_stateless hTL hIL₂ hiL hpos₂' hplainL₂
-          (hpos₂'.resultSort (hd.destructors_nodup hTL)) hq₂ hg₂ us
+        exact Computesι.red_iff hd (Red.beta_lifting hTL hIL₂ hiL hpos₂' hplainL₂
+          (hpos₂'.resultSort (hd.destructors_nodup hTL)) hq₂ hg₂
+          ((as₂.varying decl.varying).snocVarying t₂) (InstanceArgs.varyingTerms_withVarying _ _) us
           (by rw [← hus₂]; exact ⟨_, Term.instantiateTerms_terms _ us₂⟩)))
     exact (hF'.congr_computes (corec₂_steps.elim (fun h => .inl (hle h)) fun h₂ =>
       .inr ⟨corec₁_steps, h₂⟩)).2 hFg
   obtain ⟨-, vA, -, R, hcA, -, hR, -, -⟩ := id hA'
   have hIA : Computesι sig ι
       (.inst (Lifting.name D S) (qs ++ [v.quality]) (ls ++ ms₁.map (·.level))
-        (v.grades ps ms₁) (.snoc (e := .var) as' t₁))
+        (v.grades ps ms₁) (as'.withVarying ((as.varying decl.varying).snocVarying t₁)))
       (.inst (Lifting.name D S) (qs ++ [v.quality]) (ls ++ ms₁.map (·.level))
-        (v.grades ps ms₁) (.snoc (e := .var) as' t₁)) :=
+        (v.grades ps ms₁) (as'.withVarying ((as.varying decl.varying).snocVarying t₁))) :=
     (Whnf.inst ..).computes
   cases Computesι.det hd hIA hcA
   have hrs : ∀ {α : Type} (f : Name → α) (i : Nat),
@@ -709,7 +851,8 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
   have hEp := hEd.isPer
   have hP {α : Type} (a₀ : α) : Family.Respects E (fun N b a =>
       N = TL.name ∧ E N (.inst (Lifting.name D S) (qs ++ [v.quality]) (ls ++ ms₁.map (·.level))
-        (v.grades ps ms₁) (.snoc (e := .var) as' t₁)) b ∧ a = a₀) :=
+        (v.grades ps ms₁) (as'.withVarying
+          ((as.varying decl.varying).snocVarying t₁))) b ∧ a = a₀) :=
     fun N b b' hb _ => and_congr_right fun _ => and_congr_left' ⟨fun h => (hEp N).trans h hb,
       fun h => (hEp N).trans h ((hEp N).symm hb)⟩
   have hY {α : Type} {X P : Family (Term 0 []) α} (hX : X.Respects E) (hP : P.Respects E) :

@@ -543,9 +543,12 @@ theorem Term.Lifts.subst {sig : Signature} {v : Lifting.Variables} :
     refine Term.Lifts.block (b := b.subst θ θ') ?_
     rw [hs.block, hD]
     rfl
-  | _, _, _, _, _, _, _, _, .inst h hD hn hI has hS hL hπ, _, _, _, _, _, hs => by
-    simp only [Term.subst, InstanceArgs.subst]
-    exact Term.Lifts.inst h hD hn hI (has.subst hs) hS hL (hπ.inst_congr _ _ _)
+  | _, _, _, _, _, _, _, _, .inst (as := as) h hD hn hI hνs hasu has _ hvn hS hL hπ, _, _, θ, θ',
+      ρ', hs => by
+    simp only [Term.subst, InstanceArgs.withVarying_subst, Args.snocVarying_subst]
+    rw [Args.subst_rename_comm_of hs.ren, ← InstanceArgs.varying_subst]
+    exact Term.Lifts.inst h hD hn hI hνs (by rw [InstanceArgs.uniform_subst, hasu]) (has.subst hs)
+      (fun x hx => absurd hx (by simp [hs.motive' x])) hvn hS hL (hπ.inst_congr _ _ _)
 
 theorem InstanceArgs.Lifts.subst {sig : Signature} {v : Lifting.Variables} :
     {Δ' Δ : Scope} → {ρ : Lifting k Δ' Δ} → {ns : List (Nest Name)} → {Ξ : Scope} →
@@ -729,13 +732,20 @@ theorem Term.Lifts.substLevels {k' : Nat} {sig : Signature} {v : Lifting.Variabl
     show (ρ.block D).map _ = _
     rw [hD]
     rfl
-  | _, _, _, _, _, _, _, _, .inst (ls := ls) (ms := ms) h hD hn hI has hS hL hπ => by
-    simp only [Term.substLevels, InstanceArgs.substLevels, List.map_append,
+  | _, _, _, _, _, _, _, _, .inst (ls := ls) (ms := ms) h hD hn hI hνs hasu has hv hvn hS hL hπ =>
+    by
+    simp only [Term.substLevels, InstanceArgs.withVarying_substLevels,
+      Args.snocVarying_substLevels, Args.substLevels_rename, List.map_append,
       Lifting.Result.substLevels]
+    rw [← InstanceArgs.varying_substLevels]
     rw [Level.subst_joins, Level.subst_subst, ← Level.getFin_map_subst ls' ls hI.levels,
       ← Lifting.Result.levels_substLevels ls' ms]
     rw [← Lifting.Variables.grades_substLevels v _ ls' ms] at hπ ⊢
-    exact Term.Lifts.inst h hD hn (hI.substLevels ls') (has.substLevels ls') hS hL
+    exact Term.Lifts.inst h hD hn (hI.substLevels ls') hνs
+      (by rw [InstanceArgs.uniform_substLevels, hasu]) (has.substLevels ls')
+      (fun y hy => by
+        rw [InstanceArgs.varying_substLevels]
+        exact (hv y (Lifting.isSome_of_substLevels hy)).substLevels ls') hvn hS hL
       (hπ.inst_congr _ _ _)
 
 theorem InstanceArgs.Lifts.substLevels {k' : Nat} {sig : Signature} {v : Lifting.Variables}

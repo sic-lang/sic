@@ -158,6 +158,20 @@ it and whose nesting has a position, so that a declared type is strictly positiv
 parameters whose argument has a nesting with a position, in an instance that is strictly positive in
 the variables whose nestings have one. -/
 
+/-- A variable of a scope extended by `n` variables is one of the scope, or one of the new
+variables, at which a nesting lifted has no position. -/
+theorem Nesting.liftN_cases : (n : Nat) → {Γ : Scope} → {e : Scope.Entry} →
+    (z : Var (Γ.extend n) e) →
+      (∃ x : Var Γ e, z = x.weakenN n) ∨
+        ∀ {α : Type} (ν : Nesting α Γ), Nesting.liftN n @ν z = .plain
+  | 0, _, _, z => .inl ⟨z, rfl⟩
+  | n + 1, Γ, _, z => by
+    rcases Nesting.liftN_cases n (Γ := .var :: Γ) z with ⟨x, rfl⟩ | h
+    · cases x with
+      | zero => exact .inr fun ν => Nesting.liftN_weakenN n (Nesting.lift @ν) .zero
+      | succ x => exact .inl ⟨x, rfl⟩
+    · exact .inr fun ν => h (Nesting.lift @ν)
+
 theorem Nesting.exists_of_liftN :
     (n : Nat) → {Γ : Scope} → {ν : Nesting α Γ} → {e : Scope.Entry} → (z : Var (Γ.extend n) e) →
       Nesting.liftN n @ν z ≠ .plain → ∃ x : Var Γ e, z = x.weakenN n ∧ ν x ≠ .plain
@@ -252,6 +266,17 @@ theorem Args.Avoids.cons_inv {Γ : Scope} {e : Scope.Entry} {x : Var Γ e} {p : 
     rw [Args.rename] at hts'
     injection hts' with _ _ _ ht hts
     exact ⟨⟨t', ht⟩, ⟨ts'', hts⟩⟩
+
+/-- Arguments in which no variable whose nesting has a position occurs have no position. -/
+theorem Args.nest_eq_plain_of_avoids {Γ : Scope} {ν : Nesting α Γ} :
+    {ps : List Parameter} → {ts : Args k Γ ps} →
+      (∀ {e : Scope.Entry} (x : Var Γ e), ν x ≠ .plain → ts.Avoids x) →
+        ∀ n ∈ ts.nest (fun _ => none) @ν, n = .plain
+  | [], .nil, _, _, hn => nomatch hn
+  | _ :: _, .cons _ _, h, _, hn => by
+    rcases List.mem_cons.1 hn with rfl | hn
+    · exact Term.nest_eq_plain_of_avoids fun x hx => (h x hx).cons_inv.1
+    · exact Args.nest_eq_plain_of_avoids (fun x hx => (h x hx).cons_inv.2) _ hn
 
 /-- The arguments of the parameters that vary, in which no variable whose nesting has a position
 occurs, give the parameters from a level on no position, when the uniform arguments give the

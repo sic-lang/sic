@@ -117,6 +117,18 @@ def Context.LiftsTypes (sig : Signature) (S : List Nat) : {Δ : Scope} → Conte
       (Δ.length ∈ S →
         WfType sig ((ctx.secondOrder Θ A ψ).append (Θ.rename Ren.weaken)) (Var.eta .zero))
 
+/-- The uniform parameters of a context lift types at the positions where the context does. -/
+theorem Context.LiftsTypes.split {S : List Nat} : {Δ : Scope} → (n : Nat) →
+    {ctx : Context k (Δ.extend n)} → ctx.LiftsTypes sig S → (ctx.split n).1.LiftsTypes sig S
+  | _, 0, _, h => h
+  | Δ, n + 1, ctx, h => by
+    have ih := Context.LiftsTypes.split (Δ := .var :: Δ) n h
+    simp only [Context.split]
+    generalize Context.split (Δ := .var :: Δ) n ctx = q at ih ⊢
+    obtain ⟨c, Θ⟩ := q
+    cases c with
+    | var c B => exact ih.1
+
 theorem Lifting.cons_true_ren {Δ' Δ : Scope} {e : Scope.Entry} (m : Lifting.Result k)
     (ρ : Lifting k Δ' Δ) :
     @Lifting.ren k _ _ (Lifting.cons (e := e) m true ρ) =

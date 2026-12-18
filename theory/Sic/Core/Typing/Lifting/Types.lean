@@ -429,9 +429,187 @@ theorem HasInstanceArgs.liftedSecondOrder_true {s : Quality} {Γ' Γ Δ₁ Δ : 
     | zero => rfl
     | succ x => exact hc x
 
+/-! ## Arguments That Vary
+
+The parameters of a lifting end with the parameters that vary of the type that it lifts, followed by
+the term `y`: the uniform arguments of an instance are of its uniform parameters, and the arguments
+that vary, renamed, followed by a term of the instance, are of the parameters of the lifting that
+vary. -/
+
+/-- The uniform arguments of an instance are of the uniform parameters. -/
+theorem HasInstanceArgs.uniform {Γ : Scope} {ctx : Context k Γ} :
+    {Δ : Scope} → (n : Nat) → {params : Context k (Δ.extend n)} →
+      {as : InstanceArgs k Γ (Δ.extend n)} → HasInstanceArgs sig ctx as params →
+        HasInstanceArgs sig ctx (as.uniform n) (params.split n).1
+  | _, 0, _, _, h => h
+  | Δ, n + 1, params, as, h => by
+    have ih := HasInstanceArgs.uniform (Δ := .var :: Δ) n h
+    unfold InstanceArgs.uniform at ih ⊢
+    simp only [InstanceArgs.split, Context.split]
+    generalize InstanceArgs.split (Δ := .var :: Δ) n as = p at ih ⊢
+    generalize Context.split (Δ := .var :: Δ) n params = q at ih ⊢
+    obtain ⟨as₀, bs⟩ := p
+    obtain ⟨c, Θ⟩ := q
+    cases as₀ with
+    | snoc as₀ b =>
+      cases c with
+      | var c B =>
+        cases ih with
+        | var has _ => exact has
+
+/-- Arguments of uniform parameters that agree with the uniform arguments of an instance through
+the renaming `β` of the parameters, followed by its arguments that vary renamed by `α` and by a
+term `t`, are of these parameters followed by the parameters that vary renamed by `β` and by the
+type of `t`. -/
+theorem HasInstanceArgs.withVarying_snocVarying {Γ' Γ : Scope} {ctx' : Context k Γ'}
+    {ctx : Context k Γ} {α : Ren Γ' Γ} (hα : TypedRen sig ctx' α ctx) :
+    {Δ : Scope} → (n : Nat) → {params : Context k (Δ.extend n)} →
+      {as : InstanceArgs k Γ (Δ.extend n)} → HasInstanceArgs sig ctx as params →
+      ⦃Δ₁ : Scope⦄ → ⦃params₁ : Context k Δ₁⦄ → ⦃as₁ : InstanceArgs k Γ' Δ₁⦄ →
+      ⦃β : Ren Δ₁ Δ⦄ → HasInstanceArgs sig ctx' as₁ params₁ →
+      (∀ {a} (x : Var Δ a), as₁.toSubst (β x) =
+        ((as.uniform n).toSubst x).rename (Ren.liftN a.params.length α)) →
+      (A : Term k (Δ₁.extend n)) → (t : Term k Γ') →
+      HasType sig ctx' t (A.subst (as₁.withVarying ((as.varying n).rename α)).toSubst) →
+        HasInstanceArgs sig ctx' (as₁.withVarying (((as.varying n).rename α).snocVarying t))
+          (params₁.snocVarying (((params.split n).2).rename β) A)
+  | _, 0, _, _, _, _, _, _, _, has₁, _, _, _, ht => .var has₁ ht
+  | Δ, n + 1, params, as, has, Δ₁, params₁, as₁, β, has₁, hc, A, t, ht => by
+    have hu := HasInstanceArgs.uniform (Δ := .var :: Δ) n has
+    have ih := HasInstanceArgs.withVarying_snocVarying hα (Δ := .var :: Δ) n has
+    unfold InstanceArgs.uniform at hu hc ih
+    unfold InstanceArgs.varying at ht ih ⊢
+    simp only [InstanceArgs.split, Context.split] at hc ht ⊢
+    generalize InstanceArgs.split (Δ := .var :: Δ) n as = p at hu hc ht ih ⊢
+    generalize Context.split (Δ := .var :: Δ) n params = q at hu ih ⊢
+    obtain ⟨as₀, bs⟩ := p
+    obtain ⟨c, Θ⟩ := q
+    cases as₀ with
+    | snoc as₀ b =>
+      cases c with
+      | var c B =>
+        cases hu with
+        | var _ hb =>
+          have hb' : HasType sig ctx' (b.rename α) ((B.rename β).subst as₁.toSubst) := by
+            rw [Term.subst_rename_comm_of hc B]
+            exact stableUnderRenaming.hasType hb hα
+          exact ih (params₁ := params₁.var (B.rename β))
+            (as₁ := .snoc (e := .var) as₁ (b.rename α)) (β := Ren.lift β) (.var has₁ hb')
+            (fun x => match x with
+              | .zero => rfl
+              | .succ x => hc x) A t ht
+
 /-! ## Typing of the Types Lifted
 
 A type lifted at a term of the type that it lifts is a type of the sort of its level. -/
+
+/-- An instance lifted at a term of the instance is a type of the sort of its level, once the
+uniform arguments lifted are typed by `args`. -/
+theorem Term.Lifts.hasType_inst {v : Lifting.Variables} {Γ' Γ : Scope} {ctx' : Context k Γ'}
+    {ρ : Lifting k Γ' Γ} {ctx : Context k Γ} {e : Term k Γ'} {T : Term k Γ}
+    {decl : TypeDeclaration} {D : Name} {qs : List Quality} {ls : List (Level k)}
+    {ps : List Grade} {as : InstanceArgs k Γ decl.scope} {S : List Nat}
+    {ms : List (Lifting.Result k)} {Δ' : Scope} {as' : InstanceArgs k Γ' Δ'} {ns : List Name}
+    {body : decl.LiftingBody S ns} {νs : List (Nest Name)}
+    {asu : InstanceArgs k Γ decl.uniformScope} (hρ : Lifting.Typed sig v.quality ctx' ρ ctx)
+    (hd : .typeDeclaration decl ∈ sig) (hD : D ∈ decl.names) (hI : decl.AsMany qs ls ps)
+    (hasu : as.uniform decl.varying = asu) (has : InstanceArgs.Lifts sig v ρ νs asu S ms as')
+    (hL : .typeDeclaration (decl.lifting D S ns body) ∈ sig)
+    (hA : HasType sig ctx (.inst D qs ls ps as) T)
+    (he : HasType sig ctx' e ((Term.inst D qs ls ps as).rename ρ.ren))
+    (args : ∀ {params : Context k decl.uniformScope}, HasInstanceArgs sig ctx asu params →
+      ∀ (S₂ : List Nat) (mv : Nat → Lifting.Result k),
+        (∀ i, i < decl.uniformScope.length → (i ∈ S₂ ↔ i ∈ S)) →
+          (∀ j (h₁ : j < S.length) (h₂ : j < ms.length), mv S[j] = ms[j]) →
+            ∃ hΔ : Δ' = decl.uniformScope.lifted S₂,
+              HasInstanceArgs sig ctx' (hΔ ▸ as') (params.lifted S₂ v.quality mv) ∧
+                ∀ {a} (x : Var decl.uniformScope a),
+                  (hΔ ▸ as').toSubst ((Lifting.base S₂ mv decl.uniformScope).ren x) =
+                    (asu.toSubst x).rename (Ren.liftN a.params.length ρ.ren)) :
+    HasType sig ctx'
+      (.inst (Lifting.name D S) (qs ++ [v.quality]) (ls ++ ms.map (·.level)) (v.grades ps ms)
+        (as'.withVarying (((as.varying decl.varying).rename ρ.ren).snocVarying e)))
+      (.sort ⟨v.quality,
+        ((decl.sort hI.inst).level.subst hI.levelSubst).joins (ms.map (·.level))⟩) := by
+    obtain ⟨_, hDT, hadm, hargs⟩ := hA.inst_inv_of_mem hd hD
+    have hlen := has.length_eq
+    have hqp' := hI.lifting v hlen
+    have hIL := hI.lifted D ns body v hlen
+    let I' : Instance (decl.sorts + 1) (decl.liftingGrades S) :=
+      hqp'.inst
+    obtain ⟨hΔ, has', hc⟩ := args
+      (by rw [← hasu]; exact HasInstanceArgs.uniform decl.varying hargs) S
+      (fun i => (decl.liftingMotive S I' i).substLevels
+        ((ls ++ ms.map (·.level)).getFin (hI.length_lifted hlen)))
+      (fun _ _ => Iff.rfl)
+      (fun j h₁ h₂ =>
+        TypeDeclaration.liftingMotive_inst has.nodup hI hlen j h₁ h₂)
+    subst hΔ
+    have hlift := hI.lifted_inst hqp'
+    have hadm' : decl.constraint I'.lifted := hlift ▸ hadm
+    have hc' : ∀ {a} (x : Var decl.uniformScope a),
+        as'.toSubst ((decl.liftingUniform S I').ren x) =
+          ((as.uniform decl.varying).toSubst x).rename (Ren.liftN a.params.length ρ.ren) :=
+      fun x => by
+        rw [TypeDeclaration.liftingUniform, Lifting.base_ren S (decl.liftingMotive S I')
+          (fun i => (decl.liftingMotive S I' i).substLevels
+            ((ls ++ ms.map (·.level)).getFin (hI.length_lifted hlen))), hasu]
+        exact hc x
+    have e₀ : ((InstanceArgs.identity (k := k) decl.scope).rename
+          ((decl.liftingUniform S I').liftN decl.varying).ren).subst
+        (as'.withVarying ((as.varying decl.varying).rename ρ.ren)).toSubst =
+          as.rename ρ.ren :=
+      InstanceArgs.toSubst_inj fun x => by
+        rw [InstanceArgs.subst_rename_of (θ' := fun y =>
+            (as'.withVarying ((as.varying decl.varying).rename ρ.ren)).toSubst
+              (((decl.liftingUniform S I').liftN decl.varying).ren y))
+            (fun _ => rfl),
+          InstanceArgs.identity_subst, ← InstanceArgs.toSubst_rename, Lifting.liftN_ren,
+          InstanceArgs.toSubst_withVarying_liftN ρ.ren hc' (as.varying decl.varying) x,
+          InstanceArgs.withVarying_split]
+    have he' : HasType sig ctx' e
+        (Term.subst (as'.withVarying ((as.varying decl.varying).rename ρ.ren)).toSubst
+          (Term.substLevels ((ls ++ ms.map (·.level)).getFin (hI.length_lifted hlen))
+            (decl.liftedInstance D S.length I'.lifted
+              ((InstanceArgs.identity decl.scope).rename
+                ((decl.liftingUniform S I').liftN decl.varying).ren)))) := by
+      rw [hlift, decl.liftedInstance_substLevels D hI (hI.length_lifted hlen),
+        InstanceArgs.substLevels_rename, InstanceArgs.identity_substLevels]
+      show HasType sig ctx' e (.inst D qs ls ps _)
+      rw [e₀]
+      exact he
+    have hP := Context.split_substLevels
+      ((ls ++ ms.map (·.level)).getFin (hI.length_lifted hlen)) decl.varying
+      ((decl.params I'.lifted).substLevels (Level.lifted S.length))
+    have hP₁ : ((((decl.params I'.lifted).substLevels (Level.lifted S.length)).substLevels
+          ((ls ++ ms.map (·.level)).getFin (hI.length_lifted hlen))).split decl.varying).1 =
+        ((((decl.params I'.lifted).substLevels (Level.lifted S.length)).split
+          decl.varying).1.substLevels
+            ((ls ++ ms.map (·.level)).getFin (hI.length_lifted hlen))) :=
+      congrArg Prod.fst hP
+    have hP₂ : ((((decl.params I'.lifted).substLevels (Level.lifted S.length)).substLevels
+          ((ls ++ ms.map (·.level)).getFin (hI.length_lifted hlen))).split decl.varying).2 =
+        ((((decl.params I'.lifted).substLevels (Level.lifted S.length)).split
+          decl.varying).2.substLevels
+            ((ls ++ ms.map (·.level)).getFin (hI.length_lifted hlen))) :=
+      congrArg Prod.snd hP
+    have hPI : ((decl.params I'.lifted).substLevels (Level.lifted S.length)).substLevels
+        ((ls ++ ms.map (·.level)).getFin (hI.length_lifted hlen)) = hI.params := by
+      rw [hlift, Context.substLevels_substLevels,
+        Level.lifted_subst ls (ms.map fun m : Lifting.Result k => m.level) hI.levels
+          (hI.length_lifted hlen)]
+    have hargs' : HasInstanceArgs sig ctx'
+        (as'.withVarying (((as.varying decl.varying).rename ρ.ren).snocVarying e))
+        (Context.substLevels ((ls ++ ms.map (·.level)).getFin (hI.length_lifted hlen))
+          (decl.liftingParams D S I')) := by
+      rw [TypeDeclaration.liftingParams, Context.snocVarying_substLevels,
+        Context.lifted_substLevels, Telescope.substLevels_rename, ← hP₁, ← hP₂, hPI,
+          Instance.AsMany.sorts_last_inst hqp']
+      exact HasInstanceArgs.withVarying_snocVarying hρ.ren decl.varying hargs has' hc' _ e he'
+    rw [← decl.liftingSort_substLevels S hI ((List.length_map _).trans hlen) hqp'
+      (hI.length_lifted hlen)]
+    exact HasType.inst (decl := decl.lifting D S ns body)
+      ⟨hL, .inr ⟨_, List.mem_singleton_self _, rfl⟩⟩ hIL hadm' hargs'
 
 /-- The lifting lifts no type of a block, since the rule of such a type does not tell that the term
 is of the type that its motive is over. -/
@@ -458,61 +636,9 @@ where
       exact Term.sort_instantiate _ _ ▸ HasType.secondOrder (hρ.secondOrder hx hX).2
         (HasArgs.snoc (stableUnderRenaming.hasArgs hts hρ.ren) he')
     | .block (D := D) hD, _, hb, _, _ => nomatch (hb D).symm.trans hD
-    | .inst (decl := decl) (D := D) (qs := qs) (ls := ls) (ms := ms) (ps := ps) (as := as)
-        (S := S) (as' := as') (ns := ns) (body := body) hd hD _ hI has _ hL _, hρ, hb, hA,
-        he => by
-      obtain ⟨_, hDT, hadm, hargs⟩ := hA.inst_inv_of_mem hd hD
-      have hlen := has.length_eq
-      have hqp' := hI.lifting v hlen
-      have hIL := hI.lifted D ns body v hlen
-      let I' : Instance (decl.sorts + 1) (decl.liftingGrades S) :=
-        hqp'.inst
-      obtain ⟨hΔ, has', hc⟩ := args has hρ hb hargs S
-        (fun i => (decl.liftingMotive S I' i).substLevels
-          ((ls ++ ms.map (·.level)).getFin (hI.length_lifted hlen)))
-        (fun _ _ => Iff.rfl)
-        (fun j h₁ h₂ =>
-          TypeDeclaration.liftingMotive_inst has.nodup hI hlen j h₁ h₂)
-      subst hΔ
-      have hlift := hI.lifted_inst hqp'
-      have hadm' : decl.constraint I'.lifted := hlift ▸ hadm
-      have hargs' : HasInstanceArgs sig ctx' as'
-          (Context.substLevels ((ls ++ ms.map (·.level)).getFin (hI.length_lifted hlen))
-            (Context.lifted S (I'.sorts (Fin.last decl.sorts)) (decl.liftingMotive S I')
-              (Context.substLevels (Level.lifted S.length) (decl.params I'.lifted)))) := by
-        rw [Context.lifted_substLevels, hlift,
-          Instance.AsMany.sorts_last_inst hqp',
-          Context.substLevels_substLevels,
-          Level.lifted_subst ls (ms.map fun m : Lifting.Result k => m.level) hI.levels
-            (hI.length_lifted hlen)]
-        exact has'
-      have e₀ : ((InstanceArgs.identity (k := k) decl.scope).rename
-            (Lifting.base S (decl.liftingMotive S I') decl.scope).ren).subst
-          as'.toSubst = as.rename ρ.ren :=
-        InstanceArgs.toSubst_inj fun x => by
-          rw [InstanceArgs.subst_rename_of (θ' := fun y => as'.toSubst
-              ((Lifting.base S (decl.liftingMotive S I') decl.scope).ren y))
-              (fun _ => rfl),
-            InstanceArgs.identity_subst, ← InstanceArgs.toSubst_rename,
-            Lifting.base_ren S (decl.liftingMotive S I')
-              (fun i => (decl.liftingMotive S I' i).substLevels
-                ((ls ++ ms.map (·.level)).getFin (hI.length_lifted hlen)))]
-          exact hc x
-      have he' : HasType sig ctx' e
-          (Term.subst as'.toSubst
-            (Term.substLevels ((ls ++ ms.map (·.level)).getFin (hI.length_lifted hlen))
-              (decl.liftedInstance D S.length I'.lifted
-                ((InstanceArgs.identity decl.scope).rename
-                  (Lifting.base S (decl.liftingMotive S I') decl.scope).ren)))) := by
-        rw [hlift, decl.liftedInstance_substLevels D hI (hI.length_lifted hlen),
-          InstanceArgs.substLevels_rename, InstanceArgs.identity_substLevels]
-        show HasType sig ctx' e (.inst D qs ls ps _)
-        rw [e₀]
-        exact he
-      rw [← decl.liftingSort_substLevels S hI ((List.length_map _).trans hlen) hqp'
-        (hI.length_lifted hlen)]
-      exact HasType.inst (decl := decl.lifting D S ns body)
-        ⟨hL, .inr ⟨_, List.mem_singleton_self _, rfl⟩⟩ hIL hadm' (.var hargs' he')
+    | .inst hd hD _ hI _ hasu has _ _ _ hL _, hρ, hb, hA, he =>
+      Term.Lifts.hasType_inst hρ hd hD hI hasu has hL hA he
+        (fun hargs S₂ mv hS hlv => args has hρ hb hargs S₂ mv hS hlv)
   args {Γ' Γ : Scope} {ctx' : Context k Γ'} {ρ : Lifting k Γ' Γ} {ctx : Context k Γ} {Δ : Scope}
       {ns : List (Nest Name)} {as : InstanceArgs k Γ Δ} {S : List Nat}
       {ms : List (Lifting.Result k)} {Δ' : Scope} {as' : InstanceArgs k Γ' Δ'}
@@ -557,13 +683,13 @@ where
       have hl : mv Δ₀.length = l := by
         have h := hlv S.length (by simp) (by simp [hlen])
         simpa [hlen] using h
-      subst hl
       have hw := stableUnderRenaming.wfType
         (hB.wfType hρ (fun x h => Lifting.isSome_of_weaken ρ x h) ha) hρ.ren
       have ih := type hB (hρ.weaken (.var hw))
         (fun D => by show (ρ.block D).map _ = none; rw [hk D]; rfl) ha
         (Term.rename_rename_of (α₁ := Ren.weaken) (α₂ := ρ.ren) (fun _ => rfl) B ▸
           HasType.var (.var hw) .zero)
+      rw [← hl] at ih
       exact HasInstanceArgs.liftedVar_true _ hρ has' hc ha ih _
         (decide_eq_true ((hS _ (Nat.lt_succ_self _)).2 (List.mem_append_right _ (.head _))))
     | .lifted (a := .secondOrder ps _) (Δ := Δ₀) (S := S) (ms := ms) (m := l) (B := B) has hB,
@@ -580,7 +706,6 @@ where
       have hl : mv Δ₀.length = l := by
         have h := hlv S.length (by simp) (by simp [hlen])
         simpa [hlen] using h
-      subst hl
       have hρn := hρ.liftN (contextPresuppositions.hasType hb)
       have hw := stableUnderRenaming.wfType
         (hB.wfType hρn (fun x h => Lifting.isSome_of_weaken _ x h) hb) hρn.ren
@@ -592,7 +717,7 @@ where
         hb
         (Term.rename_rename_of (α₁ := Ren.weaken) (α₂ := (ρ.liftN ps.length).ren)
           (fun _ => rfl) B ▸ HasType.var (.var hw) .zero)
-      rw [Lifting.liftN_ren] at ih
+      rw [Lifting.liftN_ren, ← hl] at ih
       exact HasInstanceArgs.liftedSecondOrder_true _ hρ has' hc hb (HasType.append_snoc ih) _
         (decide_eq_true ((hS _ (Nat.lt_succ_self _)).2 (List.mem_append_right _ (.head _))))
 

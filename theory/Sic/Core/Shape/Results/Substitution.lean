@@ -299,6 +299,49 @@ theorem InstanceArgs.shapes_of_all_isPlain {Γ : Scope} {ν : Nesting Shape.Moti
     rw [InstanceArgs.shapes, InstanceArgs.shapes, List.tail_cons, List.headD_cons, List.tail_nil,
       List.headD_nil, Nest.isPlain_iff.1 h.1, InstanceArgs.shapes_of_all_isPlain as h.2]
 
+/-- The arguments that vary of an instance have no shape when their nestings have no position and no
+variable of a shape occurs in them: the shapes of the arguments are those of its uniform arguments.
+-/
+theorem InstanceArgs.shapes_split {Γ : Scope} {ν : Nesting Shape.Motive Γ} :
+    {Δ : Scope} → (n : Nat) → (as : InstanceArgs k Γ (Δ.extend n)) → (ns : List (Nest Name)) →
+      (∀ μ ∈ ns.take n, μ = .plain) →
+      (∀ {e : Scope.Entry} (x : Var Γ e), ν x ≠ .plain → (as.varying n).Avoids x) →
+        as.shapes v lookup block @ν ns = (as.uniform n).shapes v lookup block @ν (ns.drop n)
+  | _, 0, _, _, _, _ => rfl
+  | Δ, n + 1, as, ns, hns, hv => by
+    have ih := InstanceArgs.shapes_split (ν := ν) (Δ := .var :: Δ) n as ns
+      (fun μ hμ => hns μ (by rw [List.take_succ_eq_append]; exact List.mem_append_left _ hμ))
+    unfold InstanceArgs.uniform at ih ⊢
+    unfold InstanceArgs.varying at ih hv
+    simp only [InstanceArgs.split] at hv ⊢
+    generalize InstanceArgs.split (Δ := .var :: Δ) n as = p at ih hv ⊢
+    obtain ⟨u, bs⟩ := p
+    cases u with
+    | snoc u B =>
+      dsimp only at ih hv ⊢
+      refine (ih fun x hx => (hv x hx).cons_inv.2).trans ?_
+      have hhd : (ns.drop n).headD .plain = .plain := by
+        cases h : ns.drop n with
+        | nil => rfl
+        | cons μ _ =>
+          exact hns μ (by rw [List.take_succ_eq_append, h]; exact List.mem_append_right _ (.head _))
+      have hB : B.shape v lookup block (Nesting.liftN Scope.Entry.var.params.length @ν) .plain =
+          none :=
+        Term.shape_eq_none_of_avoids fun x hx => (hv x hx).cons_inv.1
+      show _ = u.shapes v lookup block @ν (ns.drop (n + 1))
+      rw [InstanceArgs.shapes, hhd, hB, List.tail_drop]
+      cases u.shapes v lookup block @ν (ns.drop (n + 1)) <;> rfl
+
+/-- The shapes of the arguments of an instance that the lifting `ρ` lifts at uniform arguments are
+those of its uniform arguments, at the nestings of these arguments. -/
+theorem InstanceArgs.shapes_of_lifts {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
+    {ν : Nesting Shape.Motive Γ} (hν : ρ.Shapes @ν) {n : Nat} {Δ : Scope}
+    {as : InstanceArgs k Γ (Δ.extend n)} {ns νs : List (Nest Name)} {asu : InstanceArgs k Γ Δ}
+    (hνs : ns.drop n = νs) (hasu : as.uniform n = asu) (hv : (as.varying n).AvoidsLifted ρ)
+    (hvn : ∀ μ ∈ ns.take n, μ = .plain) :
+    as.shapes v lookup block @ν ns = asu.shapes v lookup block @ν νs := by
+  rw [InstanceArgs.shapes_split n as ns hvn fun x hx => hv x (hν.isSome x hx), hasu, hνs]
+
 theorem InstanceArgs.shapes_ofArgs_args {Γ Δ : Scope} {ν : Nesting Shape.Motive Γ}
     (as : InstanceArgs k Γ Δ) (ns : List (Nest Name)) :
     as.shapes v lookup block @ν (Nest.ofArgs ns).args = as.shapes v lookup block @ν ns := by
@@ -326,11 +369,18 @@ theorem Term.Lifts.shape_subst :
     exact nomatch hx
   | _, _, _, _, _, _, _, _, .block _, _, _, _, _, _, _, _ => by
     simp only [Term.subst, Term.shape]
-  | _, _, _, n, _, _, _, _, .inst _ _ hn _ has _ _ _, hρ, _, θ, _, _, h₁, h₂ => by
+  | _, _, _, n, _, _, _, _, .inst (as := as) _ _ hn _ hνN hasu has _ hvn _ _ _, hρ, _, θ, νs, νs',
+      h₁, h₂ => by
+    have hs : (as.subst θ).shapes v lookup block @νs' n.args =
+        as.shapes v lookup block @νs n.args := by
+      rw [InstanceArgs.shapes_split _ _ _ hvn fun x hx => absurd (h₂ _ x) hx,
+        InstanceArgs.shapes_split _ _ _ hvn fun x hx => absurd (h₁ _ x) hx,
+        InstanceArgs.uniform_subst, hasu, hνN]
+      exact InstanceArgs.Lifts.shapes_subst has hρ θ h₁ h₂
     cases n with
     | direct E => exact absurd rfl (hn E)
-    | plain => simp only [Term.subst, Term.shape, InstanceArgs.Lifts.shapes_subst has hρ θ h₁ h₂]
-    | inst _ => simp only [Term.subst, Term.shape, InstanceArgs.Lifts.shapes_subst has hρ θ h₁ h₂]
+    | plain => simp only [Term.subst, Term.shape, hs]
+    | inst _ => simp only [Term.subst, Term.shape, hs]
 
 theorem InstanceArgs.Lifts.shapes_subst :
     {Δ' Δ : Scope} → {ρ : Lifting k Δ' Δ} → {ns : List (Nest Name)} → {Ξ : Scope} →
@@ -439,19 +489,28 @@ theorem Term.Lifts.shape_instantiate {block₀ : Name → Option Shape.Motive}
     rw [hL.shape_instantiate_abstraction hI.motive' hνs']
     exact hθ x (by rw [hx]; rfl)
   | _, _, _, _, _, _, _, _, .block _, hn, _, _, _, _, _, _, _, _, _, _, _, _, _ => nomatch hn
-  | _, _, _, _, _, _, _, _, .inst (as := as) _ _ _ _ has _ _ _, hn, _, _, θ, _, _, ν, hI, νs,
-      νs', hνs, hνs', hθ, hb => by
-    subst hn
-    have h := InstanceArgs.Lifts.shapes_instantiate (block₀ := block₀) hex has rfl hI hνs hνs' hθ
-      hb
-    rw [← InstanceArgs.shapes_ofArgs_args] at h
+  | _, _, _, _, _, _, _, _, .inst (decl := decl) (as := as) _ _ _ _ hνN hasu has hv _ _ _ _, hn,
+      _, _, θ, _, _, ν, hI, νs, νs', hνs, hνs', hθ, hb => by
+    have h := InstanceArgs.Lifts.shapes_instantiate (block₀ := block₀) hex has
+      (by rw [← hνN, hn]; exact List.drop_nil) hI hνs hνs' hθ hb
+    have hvp := Args.nest_eq_plain_of_avoids fun x hx =>
+      hv x (Option.isSome_iff_ne_none.2 fun hm => hx (hI.plain x hm))
+    have hvp' : ∀ μ ∈ (as.nest (fun _ => none) @ν).take decl.varying, μ = .plain :=
+      fun μ hμ => hvp μ (by rw [InstanceArgs.take_nest, List.mem_reverse] at hμ; exact hμ)
+    have h' : (as.subst θ).shapes v lookup block @νs' (as.nest (fun _ => none) @ν) =
+        as.shapes v lookup block₀ @νs [] := by
+      rw [InstanceArgs.shapes_split _ _ _ hvp' fun x hx => absurd (hνs' _ x) hx,
+        InstanceArgs.shapes_split (block := block₀) _ _ [] (by simp) fun x hx => hv x (hνs x hx),
+        InstanceArgs.uniform_subst, InstanceArgs.drop_nest, hasu, List.drop_nil]
+      exact h
+    rw [← InstanceArgs.shapes_ofArgs_args] at h'
     simp only [Term.subst, Term.nest]
     have hne := Nest.ofArgs_ne_direct (as.nest (fun _ => none) @ν)
-    generalize Nest.ofArgs _ = N at h hne ⊢
+    generalize Nest.ofArgs _ = N at h' hne ⊢
     cases N with
     | direct E => exact absurd rfl (hne E)
-    | plain => simp only [Term.shape, Nest.args] at h ⊢; rw [h]
-    | inst _ => simp only [Term.shape, Nest.args] at h ⊢; rw [h]
+    | plain => simp only [Term.shape, Nest.args] at h' ⊢; rw [h']
+    | inst _ => simp only [Term.shape, Nest.args] at h' ⊢; rw [h']
 
 theorem InstanceArgs.Lifts.shapes_instantiate {block₀ : Name → Option Shape.Motive}
     (hex : ∀ {Ξ' Ξ : Scope} {ρ₀ : Lifting k Ξ' Ξ} {n₀ : Nest Name} {e₀ : Term k Ξ'}
@@ -473,27 +532,28 @@ theorem InstanceArgs.Lifts.shapes_instantiate {block₀ : Name → Option Shape.
           (as.subst θ).shapes v lookup block @νs' (as.nest (fun _ => none) @ν) =
             as.shapes v lookup block₀ @νs []
   | _, _, _, _, _, _, _, _, _, _, .nil, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => rfl
-  | _, _, _, _, _, _, _, _, _, _, .lifted (a := a) (B := B) has hB, hns, _, _, θ, _, _, ν, hI, νs,
+  | _, _, _, ns, _, _, _, _, _, _, .lifted (a := a) (B := B) has hB, hns, _, _, θ, _, _, ν, hI, νs,
       νs', hνs, hνs', hθ, hb => by
-    subst hns
+    have hh : ns.headD .plain = .plain := by rw [hns]; rfl
+    have ht : ns.tail = [] := by rw [hns]; rfl
     have hI' := (hI.liftN a.params.length).weaken (e := .var)
     have hb' := Lifting.blockShapes_liftN_weaken (block := block) a.params.length (e := .var) hb
-    obtain ⟨m₁, hm₁⟩ := hex (Term.Lifts.instantiate hB rfl hI')
+    obtain ⟨m₁, hm₁⟩ := hex (Term.Lifts.instantiate hB hh hI')
       (ν₀ := Nesting.liftN a.params.length @νs')
       (fun x => .inl ⟨hI'.motive' x, Nesting.liftN_plain _ hνs' _ x⟩) hb'
-    have he := Term.Lifts.shape_instantiate (block₀ := block₀) hex hB rfl hI'
+    have he := Term.Lifts.shape_instantiate (block₀ := block₀) hex hB hh hI'
       (Lifting.Instantiates.isSome_liftN_weaken hνs _) (Nesting.liftN_plain _ hνs')
       (Lifting.Instantiates.shape_liftN_weaken hνs' hθ _) hb'
     have he' : B.shape v lookup block₀ (Nesting.liftN a.params.length @νs) .plain = some m₁ :=
       he.symm.trans hm₁
     rw [InstanceArgs.subst, InstanceArgs.nest, InstanceArgs.shapes, InstanceArgs.shapes]
     simp only [List.tail_cons, List.headD_cons, List.tail_nil, List.headD_nil]
-    rw [InstanceArgs.Lifts.shapes_instantiate (block₀ := block₀) hex has rfl hI hνs hνs' hθ hb]
+    rw [InstanceArgs.Lifts.shapes_instantiate (block₀ := block₀) hex has ht hI hνs hνs' hθ hb]
     erw [hm₁, he']
     cases InstanceArgs.shapes v lookup block₀ @νs [] _ <;> rfl
-  | _, _, _, _, _, _, _, _, _, _, .absent (a := a) (B := B) has hB _, hns, _, _, θ, _, _, ν, hI,
+  | _, _, _, ns, _, _, _, _, _, _, .absent (a := a) (B := B) has hB _, hns, _, _, θ, _, _, ν, hI,
       νs, νs', hνs, hνs', hθ, hb => by
-    subst hns
+    have ht : ns.tail = [] := by rw [hns]; rfl
     have hN := hI.liftN a.params.length
     have hp : B.nest (fun _ => none) (Nesting.liftN a.params.length @ν) = .plain :=
       Term.nest_eq_plain_of_avoids fun z hz => hB z (by
@@ -509,7 +569,7 @@ theorem InstanceArgs.Lifts.shapes_instantiate {block₀ : Name → Option Shape.
           (Lifting.Instantiates.isSome_liftN_weaken (e := .var) hνs _ x hx))
     rw [InstanceArgs.subst, InstanceArgs.nest, InstanceArgs.shapes, InstanceArgs.shapes,
       List.tail_cons, List.headD_cons, List.tail_nil, List.headD_nil, hp,
-      InstanceArgs.Lifts.shapes_instantiate (block₀ := block₀) hex has rfl hI hνs hνs' hθ hb,
+      InstanceArgs.Lifts.shapes_instantiate (block₀ := block₀) hex has ht hI hνs hνs' hθ hb,
       e₁, e₂]
 
 end
@@ -622,8 +682,11 @@ theorem TypeDeclaration.Lifts.shape_result {decl : TypeDeclaration} {D : Name}
     {ms : List (Lifting.Result 0)} {ps : List Grade}
     (hI : decl.AsMany qs ls ps)
     {nsA : List (Nest Name)}
-    {as : InstanceArgs 0 [] decl.scope} {as' : InstanceArgs 0 [] (decl.scope.lifted S)}
-    (has : InstanceArgs.Lifts sig v ρ nsA as S ms as') (t : Term 0 []) {ms' : List Shape.Motive}
+    {as : InstanceArgs 0 [] decl.uniformScope}
+    {as' : InstanceArgs 0 [] (decl.uniformScope.lifted S)}
+    (has : InstanceArgs.Lifts sig v ρ nsA as S ms as')
+    (bs : Args 0 [] (List.replicate decl.varying ⟨.zero, .zero⟩)) (t : Term 0 [])
+    {ms' : List Shape.Motive}
     (hms : as.shapes v lookup block Nesting.plain nsA = some (S.zip ms')) {d : Name}
     {p q ς : Grade} {ps₁ : List Parameter} {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁}
     {B : Term decl.levels (Ξ.extend ps₁.length)} {ψ : ResultOwnership Grade ps₁.length}
@@ -640,11 +703,12 @@ theorem TypeDeclaration.Lifts.shape_result {decl : TypeDeclaration} {D : Name}
           ∃ m₁, B₀.shape v lookup block @ν₀ n₀ = some m₁)
     (hb : ρ.BlockShapes block) :
     (((B.substLevels hI.levelSubst).subst
-          (Subst.liftN ps₁.length (hd.obsSubstOf D qs ls ps as t))).subst
+          (Subst.liftN ps₁.length (hd.obsSubstOf D qs ls ps (as.withVarying bs) t))).subst
         ts.toSubst).shape v lookup block Nesting.plain
-        (B.nest (fun _ => none) (Nesting.liftN ps₁.length (hd.nesting (Nesting.ofArgs nsA)))) =
-      B.shape v lookup (fun _ => none)
-        (Nesting.liftN ps₁.length (hd.nesting (Shape.motives (S.zip ms')))) .plain := by
+        (B.nest (fun _ => none) (Nesting.liftN ps₁.length
+          (hd.nesting (Nesting.liftN decl.varying (Nesting.ofArgs nsA))))) =
+      B.shape v lookup (fun _ => none) (Nesting.liftN ps₁.length
+        (hd.nesting (Nesting.liftN decl.varying (Shape.motives (S.zip ms'))))) .plain := by
   have hρ : ∀ {a} (x : Var [] a), ρ.motive x = none := fun x => nomatch x
   have h₀ : ∀ (a : Scope.Entry) (x : Var [] a), (Nesting.plain : Nesting Shape.Motive []) x =
       .plain := fun _ _ => rfl
@@ -652,51 +716,50 @@ theorem TypeDeclaration.Lifts.shape_result {decl : TypeDeclaration} {D : Name}
       u.shape v lookup block (Nesting.liftN n Nesting.plain) .plain = none := fun u =>
     Term.shape_eq_none_of_avoids fun x hx => (hx (Nesting.liftN_plain _ h₀ _ x)).elim
   obtain ⟨_, _, ρ₁, _, A₀, _, hL₁, hIs, -, hnest, ⟨β, hA₀, hN⟩, -, hA, -⟩ :=
-    hL.result hsig hT hρ hI has t hd hd' (fun _ _ => .sort ⟨.prop, .zero⟩)
+    hL.result hsig hT hρ hI has bs t hd hd' (fun _ _ => .sort ⟨.prop, .zero⟩)
   obtain ⟨_, _, _, hLo⟩ :=
-    hL.observation hsig hT hρ hI has t hd hd' (fun _ _ => .sort ⟨.prop, .zero⟩)
+    hL.observation hsig hT hρ hI has bs t hd hd' (fun _ _ => .sort ⟨.prop, .zero⟩)
   have hid : ∀ {a} (x : Var [] a), ρ.ren x = x := fun x => nomatch x
   rw [Term.rename_id_of (Ren.liftN_id_of _ hid)] at hLo
   rw [hLo.shape_subst (Lifting.liftN_motive_eq_none hρ _) ts.toSubst
     (νs := Nesting.liftN ps₁.length Nesting.plain) (Nesting.liftN_plain _ h₀) h₀,
     ← hA, ← hnest]
-  have lifted_var_shape : ∀ {a : Scope.Entry} (y : Var (.var :: decl.scope) a),
-      (ρ₁.motive y).isSome → ((InstanceArgs.snoc (e := .var) as t).toSubst y).shape v lookup block
-          (Nesting.liftN a.params.length Nesting.plain)
-          (Nesting.lift (Nesting.ofArgs nsA) y) =
-        (Nesting.lift (Shape.motives (S.zip ms')) y).motive := fun y _ => by
-    cases y with
-    | zero => exact shape_none_without_position (n := 0) t
-    | succ z =>
-      show (as.toSubst z).shape v lookup block _ (Nesting.ofArgs nsA z) =
-        (Shape.motives (S.zip ms') z).motive
-      rw [← InstanceArgs.lookup_shapes as nsA hms z]
+  have lifted_var_shape : ∀ {a : Scope.Entry}
+      (y : Var (decl.uniformScope.extend (decl.varying + 1)) a), (ρ₁.motive y).isSome →
+        ((as.withVarying (bs.snocVarying t)).toSubst y).shape v lookup block
+            (Nesting.liftN a.params.length Nesting.plain)
+            (Nesting.liftN (decl.varying + 1) (Nesting.ofArgs nsA) y) =
+          (Nesting.liftN (decl.varying + 1) (Shape.motives (S.zip ms')) y).motive := fun y _ => by
+    rcases Nesting.liftN_cases (decl.varying + 1) y with ⟨z, rfl⟩ | hy
+    · rw [Nesting.liftN_weakenN, Nesting.liftN_weakenN, InstanceArgs.toSubst_withVarying_weakenN,
+        ← InstanceArgs.lookup_shapes as nsA hms z]
       unfold Shape.motives
       cases (S.zip ms').lookup z.level <;> rfl
+    · rw [hy, hy]
+      exact shape_none_without_position _
   have hbN : ∀ D b, (ρ.liftN ps₁.length).block D = some b →
       ∃ Υ, block D = some ⟨Υ, .linearLinear, b.ownership⟩ := fun D _ hD => by
     obtain ⟨b₀, hb₀, he⟩ := Lifting.liftN_block_ownership ps₁.length hD
     obtain ⟨Υ, hΥ⟩ := hb D b₀ hb₀
     exact ⟨Υ, he ▸ hΥ⟩
   refine (hL₁.shape_instantiate (block₀ := fun _ => none) hex rfl (hIs.liftN ps₁.length)
-    (νs := Nesting.liftN ps₁.length (Nesting.lift (Shape.motives (S.zip ms')))) ?_
+    (νs := Nesting.liftN ps₁.length (Nesting.liftN (decl.varying + 1) (Shape.motives (S.zip ms'))))
+    ?_
     (Nesting.liftN_plain _ h₀) ?_ hbN).trans ?_
   · intro a x hx
     obtain ⟨y, rfl, hy⟩ := Nesting.exists_of_liftN ps₁.length x hx
     refine Lifting.isSome_liftN_weakenN ps₁.length ρ₁ y ?_
-    cases y with
-    | zero => exact absurd rfl hy
-    | succ z =>
-      cases hm : ρ₁.motive (.succ z) with
-      | some _ => rfl
-      | none =>
-        have hz : Nesting.ofArgs nsA z = .plain := hIs.plain (.succ z) hm
-        have hs : (S.zip ms').lookup z.level ≠ none := fun h => hy (by
-          show Shape.motives (S.zip ms') z = .plain
-          unfold Shape.motives
-          rw [h])
-        rw [InstanceArgs.lookup_shapes as nsA hms z, hz] at hs
-        exact absurd (shape_none_without_position _) hs
+    obtain ⟨z, rfl, hz'⟩ := Nesting.exists_of_liftN (decl.varying + 1) y hy
+    cases hm : ρ₁.motive (z.weakenN (decl.varying + 1)) with
+    | some _ => rfl
+    | none =>
+      have hz : Nesting.ofArgs nsA z = .plain :=
+        (Nesting.liftN_weakenN _ _ z).symm.trans (hIs.plain _ hm)
+      have hs : (S.zip ms').lookup z.level ≠ none := fun h => hz' (by
+        unfold Shape.motives
+        rw [h])
+      rw [InstanceArgs.lookup_shapes as nsA hms z, hz] at hs
+      exact absurd (shape_none_without_position _) hs
   · intro a x hx
     obtain ⟨y, rfl, hy⟩ := Lifting.isSome_of_liftN ps₁.length ρ₁ x hx
     have hp₀ : ∀ (b : Scope.Entry) (z : Var (Scope.extend [] a.params.length) b),

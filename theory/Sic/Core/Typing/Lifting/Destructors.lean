@@ -164,7 +164,8 @@ theorem Destructors.Lifts.wfDestructors {decl : TypeDeclaration} {D : Name}
         (θ : Subst (decl.levels + S.length) Γ₀ Ξ) (ns' : List Name)
         (ds' : Destructors (decl.levels + S.length) Γ' ns')
         (ctx' : Context (decl.levels + S.length) Γ')
-        (as' : InstanceArgs (decl.levels + S.length) Γ' (.var :: decl.scope.lifted S))
+        (as' : InstanceArgs (decl.levels + S.length) Γ'
+          ((decl.uniformScope.lifted S).extend (decl.varying + 1)))
         (ν' : Nesting Nat Γ'), (∀ (e : Scope.Entry) (x : Var Γ' e), ν' x = .plain) →
         Destructors.Lifts sig v κ
           (t.observation D qs ls ps ((InstanceArgs.identity decl.scope).rename α)) ρ @θ

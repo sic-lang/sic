@@ -99,6 +99,14 @@ theorem List.eq_singleton_of_mem_of_length_le_one {α : Type} :
   | [_], _, .tail _ h, _ => nomatch h
   | _ :: _ :: _, _, _, h => absurd h (Nat.not_succ_le_zero _ ∘ Nat.le_of_succ_le_succ)
 
+/-- The first `n + 1` elements of a list are its first `n` ones followed by the first of the rest,
+proved without the axiom of choice, which `List.take_add` uses. -/
+theorem List.take_succ_eq_append {α : Type} : (l : List α) → (n : Nat) →
+    l.take (n + 1) = l.take n ++ (l.drop n).take 1
+  | [], 0 | [], _ + 1 => rfl
+  | _ :: _, 0 => rfl
+  | a :: l, n + 1 => congrArg (a :: ·) (List.take_succ_eq_append l n)
+
 theorem List.headD_drop {α : Type} {l : List α} {i : Nat} {a d : α} (h : l[i]? = some a) :
     (l.drop i).headD d = a := by
   rw [List.headD_eq_head?_getD, List.head?_drop, h]
