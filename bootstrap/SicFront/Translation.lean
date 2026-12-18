@@ -39,7 +39,7 @@ def Name.toCore (n : Name) : Sic.Core.Name :=
 the constant of its name. -/
 def Name.resolve (n : Name) : Term 0 [] :=
   match n.toString with
-  | "Bool" => .inst "Bool" [] [] [] .nil
+  | "Bool" => Prelude.boolInst
   | "true" => .ctor "Bool" [] [] [] .nil "true" .nil
   | "false" => .ctor "Bool" [] [] [] .nil "false" .nil
   | _ => .const n.toCore [] [] []

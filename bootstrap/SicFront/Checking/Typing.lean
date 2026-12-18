@@ -19,9 +19,6 @@ namespace SicFront
 
 open Sic.Core Sic.Grading
 
-/-- The instance `Bool` of the prelude, the term of the core of the name `Bool`. -/
-abbrev Prelude.boolInst : Term 0 [] := .inst "Bool" [] [] [] .nil
-
 /-- The prelude declares the data type `Bool` in each signature that holds its declaration. -/
 theorem Prelude.hasDataType_bool {sig : Signature} (h : .typeDeclaration Prelude.bool ∈ sig) :
     sig.HasDataType "Bool" Prelude.bool Prelude.boolType :=
