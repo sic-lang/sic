@@ -250,8 +250,8 @@
               cp -r theory/docbuild/.lake/build/doc book/theory
             '';
           };
-          # The bootstrap compiler, built from bootstrap/ and the files of theory/ that Lake reads
-          # for the dependency of bootstrap/ on it.
+          # The bootstrap compiler, built from bootstrap/ and from the modules of theory/ that the
+          # front imports, which Lake builds for the dependency of bootstrap/ on theory/.
           sicBootstrap = pkgs.buildLakePackage (finalAttrs: {
             pname = "sic-bootstrap";
             version = "0";
@@ -259,11 +259,17 @@
               root = ./.;
               fileset = lib.fileset.unions [
                 ./bootstrap
+                ./theory/Sic
                 ./theory/lakefile.toml
                 ./theory/lake-manifest.json
               ];
             };
             sourceRoot = "${finalAttrs.src.name}/bootstrap";
+            # Lake writes the builds of theory/ into theory/.lake, and the unpacking makes only the
+            # source root writable.
+            postUnpack = ''
+              chmod -R u+w "$sourceRoot/../theory"
+            '';
             buildTargets = [ "sic-bootstrap" ];
             isLibrary = false;
             meta.mainProgram = "sic-bootstrap";
