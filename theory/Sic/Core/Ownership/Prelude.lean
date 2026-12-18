@@ -89,7 +89,7 @@ theorem Ownership.pairRecursor (hpre : sig.HasPrelude) {Γ : Scope} {φ : Var Γ
       rw [show Prelude.pair.recursionRequirement _ _ _ _ _ _ _ = Grade.one from rfl,
         Grade.modality.semiring.mul_one]
       exact hu
-  · rintro ⟨i, j, T', con, hi, ms, hm⟩
+  · rintro ⟨⟨i, j, T', con, hi⟩, ms, hm⟩
     match i, hi with
     | 0, rfl => exact nomatch (show Nest.inst ms ∈ [Nest.plain, Nest.plain] from hm)
   · intro ⟨i, j, T', con, hi⟩ ax _ l σ hσ
@@ -124,7 +124,7 @@ theorem Ownership.unitRecursor (hpre : sig.HasPrelude) {Γ : Scope} {φ : Var Γ
       rw [show Prelude.unit.recursionRequirement _ _ _ _ _ _ _ = Grade.one from rfl,
         Grade.modality.semiring.mul_one]
       exact hu
-  · rintro ⟨i, j, T', con, hi, ms, hm⟩
+  · rintro ⟨⟨i, j, T', con, hi⟩, ms, hm⟩
     match i, hi with
     | 0, rfl => exact nomatch (show Nest.inst ms ∈ ([] : List (Nest Name)) from hm)
   · intro ⟨i, j, T', con, hi⟩ ax _ l σ hσ
@@ -167,7 +167,7 @@ theorem Ownership.stepRecursor (hpre : sig.HasPrelude) {Γ : Scope} {φ : Var Γ
       rw [show Prelude.step.recursionRequirement _ _ _ _ _ _ _ = Grade.one from rfl,
         Grade.modality.semiring.mul_one]
       exact hu₁
-  · rintro ⟨i, j, T', con, hi, ms, hm⟩
+  · rintro ⟨⟨i, j, T', con, hi⟩, ms, hm⟩
     match i, hi with
     | 0, rfl => exact nomatch (show Nest.inst ms ∈ [Nest.plain] from hm)
     | 1, rfl => exact nomatch (show Nest.inst ms ∈ [Nest.plain] from hm)
