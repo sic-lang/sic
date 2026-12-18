@@ -12,7 +12,6 @@ import Sic.Core.Meaning.Equality.Nesting
 import Sic.Core.Meaning.Levels
 import Sic.Core.Meaning.Levels.Results
 import Sic.Core.Meaning.Uniqueness
-import Sic.Core.Results.Substitution
 import Sic.Core.RunTime.Monotonicity
 import Sic.Core.RunTime.Relation.Computation
 import Sic.Core.RunTime.Relation.DeclaredTypes
