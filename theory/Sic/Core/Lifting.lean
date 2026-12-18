@@ -462,8 +462,7 @@ def TypeDeclaration.liftingParams (decl : TypeDeclaration) (D : Name) (S : List 
 positions `S`, with the destructors `d̄'`, whose names are `ns`: a block of one codata type, over
 the variables of `decl` and those that the lifting adds, whose uniform parameters are those of
 `decl`, each parameter of `S` followed by its motive, and whose parameters that vary are those of
-`decl` followed by a term `y` of `D` at the parameters, so that a destructor of the lifting may give
-the lifting at another term.
+`decl` followed by a term `y` of `D` at the parameters.
 RFC: `\mathsf{lifting}_{\mathcal{D}}` -/
 def TypeDeclaration.lifting (decl : TypeDeclaration) (D : Name) (S : List Nat) (ns : List Name)
     (body : decl.LiftingBody S ns) : TypeDeclaration where
