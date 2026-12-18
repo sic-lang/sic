@@ -596,7 +596,7 @@ theorem ResumedNest.Agrees.evalResume (hd : sig.Distinct) {Pos : IndexRel (Term 
     obtain ⟨j, hcase⟩ := hd.cases_of_constructorCase ⟨hdecl, hT', rfl⟩ hcon hci
     have hj : decl.names.idxOf T'.name = j := TypeDeclaration.idxOf_dataTypes (hd.nodup hdecl)
       (TypeDeclaration.dataTypes_getElem?_of_cases (List.mem_of_getElem? hcase))
-    obtain ⟨fs, hfs⟩ := hcs i j T' con hcase
+    obtain ⟨fs, hfs⟩ := hcs ⟨i, j, T', con, hcase⟩
     -- The resumptions of the fields.
     obtain ⟨_, ws, -, -, hW⟩ := Term.Resumed.data_red h.interpret hI hus hut hcase
       ((InstanceArgs.positionsIn names κ r Ss νs' as₁).uniform decl.varying |>.withVarying bs₁) ts
@@ -644,7 +644,7 @@ theorem ResumedNest.Agrees.evalResume (hd : sig.Distinct) {Pos : IndexRel (Term 
         (Level.equivalence.refl _) (States.LevelEquiv.refl _) νs' haxs)
     obtain ⟨as', H'', hfs'⟩ := ResumedNestFields.Agrees.evalResume hd hleaf hleafs L
       (Pr := decl.EqualInstances sig ι hI.toAsMany ρ as₀ as₂ a₁ a₂) hrec
-      (hagree i j T' con fs hcase hfs bs₁ ts) decl.scope (con.fields hI.inst)
+      (hagree ⟨i, j, T', con, hcase⟩ fs hfs bs₁ ts) decl.scope (con.fields hI.inst)
       (Nesting.ofArgs νs') _ _ (((as₂.uniform decl.varying).withVarying bs₂).toSubst) _ ts rfl rfl
       rfl hΘ₁ hσ (fun e x hx => (hpos₁ e x hx).2.2 T' hT' con hcon)
       (hgL ▸ hNTP T' hT' con hcon bs₁ bs₂ hEqb) hW _ hTe hSe'' _ hTs hSX' hH' hU H₁ hH₁
@@ -1145,7 +1145,7 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
     obtain ⟨j, hcase⟩ := hd.cases_of_constructorCase ⟨hdecl, hT', rfl⟩ hcon hci
     have hj : decl.names.idxOf T'.name = j := TypeDeclaration.idxOf_dataTypes (hd.nodup hdecl)
       (TypeDeclaration.dataTypes_getElem?_of_cases (List.mem_of_getElem? hcase))
-    obtain ⟨fs, hfs⟩ := hcs i j T' con hcase
+    obtain ⟨fs, hfs⟩ := hcs ⟨i, j, T', con, hcase⟩
     -- The evaluation rebuilds the constructor from the evaluations of its fields.
     cases hev with
     | done ho => exact nomatch ho
@@ -1242,7 +1242,7 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
       (((as₂.uniform decl.varying).withVarying bs₂).toSubst) rfl (fun _ => rfl)
       (Nesting.ofArgs_rel₃ hνs) hσ (fun e x hx => (hpos₁ e x hx).2.2 T' hT' con hcon)
       (hgL ▸ hNTP T' hT' con hcon bs₁ bs₂ hEqb) _ hTe _ hTs ts hSe'' hSX' hHx _ _ hΘ₁ hΘr₁ hW hR₁
-      rfl (hagree i j T' con fs hcase hfs wv ts) rfl rfl
+      rfl (hagree ⟨i, j, T', con, hcase⟩ fs hfs wv ts) rfl rfl
       (by rw [InstanceArgs.varying_withVarying]) H₁ hH₁ _ _ hs H''
       ((List.prefix_append _ _).trans hH'')
 termination_by structural h => h

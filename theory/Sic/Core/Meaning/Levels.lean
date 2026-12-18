@@ -507,39 +507,41 @@ theorem Term.Resumed.levelEquiv {sig : Signature} {k : Nat} (hsig : sig.Distinct
           exact ⟨_, (Term.LevelEquiv.inst _ _ _ hls hbv).rename _,
             fun T'' hT'' => by rw [hT'] at hT''; cases hT''; rfl⟩)
       obtain ⟨us₂, huse, huQ⟩ := Branches.LevelEquiv.exists_of_forall us₁
-        (fun i b => ∀ j T' con, decl.cases[i]? = some (j, T', con) → ∃ ws,
-          b = ⟨decl.varyingParams.length, (con.params hI.inst).length,
-            (con.nestResultParams hI.inst decl.names).length,
-            .ctor T'.name qs' ls'₂ ps'
+        (fun i b => ∀ c : decl.DataCase, c.i = i → ∃ ws,
+          b = ⟨decl.varyingParams.length, (c.con.params hI.inst).length,
+            (c.con.nestResultParams hI.inst decl.names).length,
+            .ctor c.T'.name qs' ls'₂ ps'
               (((as₂.boundVarying decl.varying).rename (Ren.weakenN _)).rename (Ren.weakenN _))
-              con.name ws⟩ ∧
+              c.con.name ws⟩ ∧
           Terms.Resumed sig names r qs ls₂ ps ⟨s, l₂⟩ decl.varying (Nest.ofArgs νs)
             (((Ss₂.rename (Ren.weakenN _)).rename (Ren.weakenN _)).rename (Ren.weakenN _))
             (((gs₂.rename (Ren.weakenN _)).rename (Ren.weakenN _)).rename (Ren.weakenN _))
-            ((con.fields hI.inst).nest decl.names)
-            ((con.fields hI.inst).nestIn (fun _ => none) (Nesting.ofArgs νs))
-            ((((con.fieldsAt hI.inst hI₂.levelSubst (as₂.boundVarying decl.varying)).rename
-              (Ren.weakenN (con.params hI.inst).length)).typesAt (Args.bound _)).rename
-              (Ren.weakenN (con.nestResultParams hI.inst decl.names).length))
-            ((Args.bound (con.params hI.inst)).terms.rename (Ren.weakenN _))
-            (Args.bound (con.nestResultParams hI.inst decl.names)).terms ws)
+            ((c.con.fields hI.inst).nest decl.names)
+            ((c.con.fields hI.inst).nestIn (fun _ => none) (Nesting.ofArgs νs))
+            ((((c.con.fieldsAt hI.inst hI₂.levelSubst (as₂.boundVarying decl.varying)).rename
+              (Ren.weakenN (c.con.params hI.inst).length)).typesAt (Args.bound _)).rename
+              (Ren.weakenN (c.con.nestResultParams hI.inst decl.names).length))
+            ((Args.bound (c.con.params hI.inst)).terms.rename (Ren.weakenN _))
+            (Args.bound (c.con.nestResultParams hI.inst decl.names)).terms ws)
         (fun i v n m u₁ hi => by
           obtain ⟨⟨j, T', con⟩, hc⟩ : ∃ x, decl.cases[i]? = some x :=
             ⟨_, List.getElem?_eq_getElem (hul ▸ Branches.lt_length_of_get hi)⟩
-          obtain ⟨-, ws₁, hw₁⟩ := hus i j T' con hc
+          obtain ⟨-, ws₁, hw₁⟩ := hus ⟨i, j, T', con, hc⟩
           rw [hw₁] at hi
           cases hi
-          obtain ⟨ws₂, hr, hwe⟩ := Terms.Resumed.levelEquiv hsig hl hκ (hut i j T' con ws₁ hc hw₁)
+          obtain ⟨ws₂, hr, hwe⟩ :=
+            Terms.Resumed.levelEquiv hsig hl hκ (hut ⟨i, j, T', con, hc⟩ ws₁ hw₁)
             ((hSs.rename _).rename _ |>.rename _) ((hgse₀.rename _).rename _ |>.rename _)
             (((Constructor.fieldsAt_levelEquiv con hI.inst hL hbv).rename _).typesAt
               (Args.LevelEquiv.refl _) |>.rename _)
             (Terms.LevelEquiv.refl _) (Terms.LevelEquiv.refl _)
           exact ⟨_, .ctor _ _ _ _ hls ((hbv.rename _).rename _) hwe,
-            fun j' T'' con' hc' => by rw [hc] at hc'; cases hc'; exact ⟨ws₂, rfl, hr⟩⟩)
+            fun ⟨_, j', T'', con', hc'⟩ hi' => by
+              subst hi'; rw [hc] at hc'; cases hc'; exact ⟨ws₂, rfl, hr⟩⟩)
       refine ⟨_, .data h hI₂ (hase.instancesAt has) hpo
           (hCse.length_eq.symm.trans hCl)
-          (fun j T' hj => ?_) (huse.length_eq.symm.trans hul) (fun i j T' con hc => ?_)
-          (fun i j T' con ws hc hw => ?_),
+          (fun j T' hj => ?_) (huse.length_eq.symm.trans hul) (fun c => ?_)
+          (fun c ws hw => ?_),
         .recursor _ _ _ _ _ _ _ hls
           (InstanceArgs.LevelEquiv.positionsIn names r s hκ hSs νs hase) ht
           (Level.subst_equiv hL _) hCse huse⟩
@@ -548,11 +550,11 @@ theorem Term.Resumed.levelEquiv {sig : Signature} {k : Nat} (hsig : sig.Distinct
           cases h₁
         · rw [h₂]
           exact congrArg some (hCQ j _ h₂ T' hj)
-      · obtain ⟨hg, ws₁, hw₁⟩ := hus i j T' con hc
+      · obtain ⟨hg, ws₁, hw₁⟩ := hus c
         obtain ⟨u₂, hu₂, -⟩ := huse.get hw₁
-        obtain ⟨ws, hb, -⟩ := huQ i _ hu₂ j T' con hc
-        exact ⟨(huse.grades i).trans hg, ws, hu₂.trans (congrArg some hb)⟩
-      · obtain ⟨ws', hb, hr⟩ := huQ i _ hw j T' con hc
+        obtain ⟨ws, hb, -⟩ := huQ c.i _ hu₂ c rfl
+        exact ⟨(huse.grades c.i).trans hg, ws, hu₂.trans (congrArg some hb)⟩
+      · obtain ⟨ws', hb, hr⟩ := huQ c.i _ hw c rfl
         simp only [Sigma.mk.injEq, heq_eq_eq, true_and, Term.ctor.injEq] at hb
         obtain ⟨-, rfl⟩ := hb
         exact hr

@@ -86,10 +86,10 @@ theorem Term.Resumed.unique (hd : sig.Distinct) {names : List Name} {r : Grade}
       have hus : us₁ = us₂ := Branches.ext (hul₁.trans hul₂.symm) fun i hi => by
         obtain ⟨⟨j, T', con⟩, hc⟩ : ∃ x, decl.cases[i]? = some x :=
           ⟨_, List.getElem?_eq_getElem (hul₁ ▸ hi)⟩
-        obtain ⟨hg₁, ws₁, hw₁⟩ := hus₁ i j T' con hc
-        obtain ⟨hg₂, ws₂, hw₂⟩ := hus₂ i j T' con hc
-        obtain rfl := Terms.Resumed.unique hd (hut₁ i j T' con ws₁ hc hw₁)
-          (hut₂ i j T' con ws₂ hc hw₂)
+        obtain ⟨hg₁, ws₁, hw₁⟩ := hus₁ ⟨i, j, T', con, hc⟩
+        obtain ⟨hg₂, ws₂, hw₂⟩ := hus₂ ⟨i, j, T', con, hc⟩
+        obtain rfl := Terms.Resumed.unique hd (hut₁ ⟨i, j, T', con, hc⟩ ws₁ hw₁)
+          (hut₂ ⟨i, j, T', con, hc⟩ ws₂ hw₂)
         exact ⟨hw₁.trans hw₂.symm, hg₁.trans hg₂.symm⟩
       subst hCs hus
       rfl

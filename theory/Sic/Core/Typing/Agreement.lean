@@ -576,8 +576,8 @@ theorem Signature.instancesAgree (sig' : Signature) (hsig : WfSig sig')
     intro θ
     rw [Term.subst]
     refine .data ⟨hs _ hTd, hTm', rfl⟩ hI
-      (fun i j T' con hi => ⟨_, TypeDeclaration.resumedNestCtors_get hI.toAsMany ϰs _ hi⟩)
-      (fun i j T' con fs hi hget bs ts => ?_)
+      (fun ⟨_, _, _, _, hi⟩ => ⟨_, TypeDeclaration.resumedNestCtors_get hI.toAsMany ϰs _ hi⟩)
+      (fun ⟨i, j, T', con, hi⟩ fs hget bs ts => ?_)
     rw [TypeDeclaration.resumedNestCtors_get hI.toAsMany ϰs _ hi] at hget
     obtain ⟨-, rfl⟩ := Prod.mk.inj (Option.some.inj hget)
     have hmem := List.mem_of_getElem? hi
