@@ -96,20 +96,21 @@ where
     | .recursor h hqp ht hns hul hus hu hu' hmeets hused =>
       .recursor ⟨List.mem_append_right pre h.1, h.2⟩ hqp (ownership hds ht)
         (hns.append hds h.1) hul hus
-        (fun i j T' con u hi hget => by
+        (fun c u hget => by
           rw [TypeDeclaration.recursionRequirement_append hds h.1 hns]
-          exact ownership hds (hu i j T' con u hi hget))
-        (fun hN i j T' con u hi hget => by
+          exact ownership hds (hu c u hget))
+        (fun hN c u hget => by
           rw [TypeDeclaration.recursionRequirement_append hds h.1 hns]
-          exact ownership hds (hu' hN i j T' con u hi hget))
-        (fun i j T' con hi ax hxs l σ hσ => by
+          exact ownership hds (hu' hN c u hget))
+        (fun c ax hxs l σ hσ => by
           rw [TypeDeclaration.recursionRequirement_append hds h.1 hns]
-          rw [Constructor.nestedShapes_append hds h.1 _ _ _ (hns i j T' con hi ax hxs)] at hσ
-          exact hmeets i j T' con hi ax hxs l σ hσ)
-        (fun i j T' con hi l σ p' hσ hp' => by
+          rw [Constructor.nestedShapes_append hds h.1 _ _ _ (hns c.i c.j c.T' c.con c.hi ax hxs)]
+            at hσ
+          exact hmeets c ax hxs l σ hσ)
+        (fun c l σ p' hσ hp' => by
           rw [Constructor.nestedShapes_append hds h.1 _ _ _
-            (hns i j T' con hi Grade.run List.mem_cons_self)] at hσ
-          exact hused i j T' con hi l σ p' hσ hp')
+            (hns c.i c.j c.T' c.con c.hi Grade.run List.mem_cons_self)] at hσ
+          exact hused c l σ p' hσ hp')
     | .obs h hqp hd ht hbs hv hf hς =>
       .obs ⟨List.mem_append_right pre h.1, h.2⟩ hqp hd (ownership hds ht) (ownershipArgs hds hbs)
         hv hf hς

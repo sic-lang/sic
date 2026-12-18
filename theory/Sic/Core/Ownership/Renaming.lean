@@ -110,26 +110,26 @@ where
     | .recursor (us := us) h hqp ht hns hul hus hu hu' hmeets hused, hθ, hφ => by
       refine .recursor h hqp (ownership ht hθ hφ) hns ((Branches.length_subst _ us).trans hul)
         ?_ ?_ ?_ hmeets ?_
-      · intro i j T' con hi
-        obtain ⟨u, hu'⟩ := hus i j T' con hi
+      · intro c
+        obtain ⟨u, hu'⟩ := hus c
         exact ⟨_, Branches.get_subst _ hu'⟩
-      · intro i j T' con u hi hu'
+      · intro c u hu'
         obtain ⟨u₀, hu₀, rfl⟩ := Branches.get_subst_inv _ hu'
         rw [Branches.grades_subst]
-        exact ownership (hu i j T' con u₀ hi hu₀)
+        exact ownership (hu c u₀ hu₀)
           (Subst.liftN_eta_of _ (Subst.liftN_eta_of _ (Subst.liftN_eta_of _ hθ)))
           (Ownership.extendResults_liftN
             (Ownership.extendFields_liftN (Ownership.extendFields_liftN hφ _ _ _) _ _ _) _ _ _)
-      · intro hN i j T' con u hi hu''
+      · intro hN c u hu''
         obtain ⟨u₀, hu₀, rfl⟩ := Branches.get_subst_inv _ hu''
         rw [Branches.grades_subst]
-        exact ownership (hu' hN i j T' con u₀ hi hu₀)
+        exact ownership (hu' hN c u₀ hu₀)
           (Subst.liftN_eta_of _ (Subst.liftN_eta_of _ (Subst.liftN_eta_of _ hθ)))
           (Ownership.extendResults_liftN (Ownership.extendFields_liftN
             (Ownership.extendFields_liftN (fun x => congrArg (_ * ·) (hφ x)) _ _ _) _ _ _) _ _ _)
-      · intro i j T' con hi l σ p' hσ hp'
+      · intro c l σ p' hσ hp'
         rw [Branches.grades_subst]
-        exact hused i j T' con hi l σ p' hσ hp'
+        exact hused c l σ p' hσ hp'
     | .obs h hqp hd ht hbs hv hf hς, hθ, hφ => by
       rw [Term.obs_subst]
       exact .obs h hqp hd (ownership ht hθ hφ) (ownershipArgs hbs hθ hφ) hv hf hς

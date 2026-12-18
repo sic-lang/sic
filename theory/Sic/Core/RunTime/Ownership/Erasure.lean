@@ -501,7 +501,7 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
         have hi : i < decl.cases.length := hul ▸ Branches.lt_length_of_get hget
         obtain ⟨⟨j, T', con⟩, hc⟩ : ∃ c, decl.cases[i]? = some c :=
           ⟨_, List.getElem?_eq_getElem hi⟩
-        obtain ⟨u', hu'⟩ := hus i j T' con hc
+        obtain ⟨u', hu'⟩ := hus ⟨i, j, T', con, hc⟩
         exact ⟨j, T', con, u', hc, hu',
           List.headD_drop (by simp [hc]),
           List.headD_drop (by simp [TypeDeclaration.recursiveResults, hc])⟩
@@ -583,12 +583,12 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
           decl.varyingParams
         refine ⟨(Target.Ownership.cast _ (Ownership.erase_ownership hd hs hΩ
             (((hΓ.extend _).extend _).extend _) (hagree i j T' con gs' _ φv p hc hgs' hφv) hm
-            (hu i j T' con u' hc hget))).rename _
+            (hu ⟨i, j, T', con, hc⟩ u' hget))).rename _
               (MultiplicityVector.extendBinders_lift _ hdv _ _),
           (Target.Ownership.cast _ (Ownership.erase_ownership hd hs hΩ
             (((hΓ.extend _).extend _).extend _)
             (hagree i j T' con gs' _ φv₂ χ hc hgs' hφv₂) hm
-            (hu' hN i j T' con u' hc hget))).rename _
+            (hu' hN ⟨i, j, T', con, hc⟩ u' hget))).rename _
               (MultiplicityVector.extendBinders_lift _ hdv₂ _ _), fun j' l σ hS hj => ?_⟩
         obtain ⟨-, hσ⟩ := Constructor.inst_of_recursiveResults_eq_nested hj
         refine ⟨Constructor.nestedShapes_uniform hσ, fun hg => ?_⟩
@@ -607,14 +607,14 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
         have he := Telescope.resultGrades_of_nestPositions _ (us.grades i) 0 j' l hidx
         rw [hgs', List.getD_eq_getElem?_getD, List.getElem?_eq_getElem (by simp),
           Option.getD_some, _root_.Vector.getElem_toList] at he
-        have hc' := hused i j T' con hc l σ p' hσ hp'
+        have hc' := hused ⟨i, j, T', con, hc⟩ l σ p' hσ hp'
           (by
             rw [hgs', he]
             exact Grade.oneOne_mul_run_ne_zero r gs'[j'] σ.factor hg
               (fun h0 => hS ((Mode.erased_values.1 _).2 h0)))
         rw [ho₁ hr, hp', ← (Grade.run_op _ _).2.1]
         exact ⟨Ownership.nestedField_requires hc hσ hp' hc' o
-            (hmeets i j T' con hc Grade.run List.mem_cons_self l σ hσ),
+            (hmeets ⟨i, j, T', con, hc⟩ Grade.run List.mem_cons_self l σ hσ),
           Ownership.nestedField_keeps hc hσ hp' hc' o⟩
       · refine ⟨.one, p.run, Branches.erase_ownership hΓ r φ' o' p.run .one p.run us _ _
           fun i v a b gs' u hget hgs' => ?_⟩
@@ -626,7 +626,8 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
           decl.varyingParams
         have hN₀ := (Target.Ownership.cast _ (Ownership.erase_ownership hd hs hΩ
           (((hΓ.extend _).extend _).extend _) (hagree i j T' con gs' _ φv p hc hgs' hφv) hm
-          (hu i j T' con u' hc hget))).rename _ (MultiplicityVector.extendBinders_lift _ hdv _ _)
+          (hu ⟨i, j, T', con, hc⟩ u' hget))).rename _
+            (MultiplicityVector.extendBinders_lift _ hdv _ _)
         refine ⟨hN₀, ?_, fun j' l σ _ hj => ?_⟩
         · rw [(MultiplicityVector.module Multiplicity.modality).one_smul]
           exact hN₀

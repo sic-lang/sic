@@ -201,50 +201,44 @@ inductive Ownership (sig : Signature) : {k : Nat} → {Γ : Scope} → (Var Γ .
       (ht : Ownership sig φ (m ⊙ r) o t)
       (hns : decl.NestedHaveShapes sig ⟨κ.quality, r, ς⟩ m χ qs ps hqp.inst)
       (hul : us.length = decl.cases.length)
-      (hus : ∀ i j T' con, decl.cases[i]? = some (j, T', con) →
-        ∃ u, us.get i = some ⟨decl.varyingParams.length, (con.params hqp.inst).length,
-          (con.nestResultParams hqp.inst decl.names).length, u⟩)
-      (hu : ∀ i j T' con u, decl.cases[i]? = some (j, T', con) →
-        us.get i = some ⟨decl.varyingParams.length, (con.params hqp.inst).length,
-          (con.nestResultParams hqp.inst decl.names).length, u⟩ →
+      (hus : ∀ c : decl.DataCase,
+        ∃ u, us.get c.i = some ⟨decl.varyingParams.length, (c.con.params hqp.inst).length,
+          (c.con.nestResultParams hqp.inst decl.names).length, u⟩)
+      (hu : ∀ (c : decl.DataCase) u,
+        us.get c.i = some ⟨decl.varyingParams.length, (c.con.params hqp.inst).length,
+          (c.con.nestResultParams hqp.inst decl.names).length, u⟩ →
         Ownership sig (Ownership.extendResults (Ownership.extendFields (Ownership.extendFields φ
           (o * decl.recursionRequirement sig ⟨κ.quality, r, ς⟩ m χ qs ps hqp.inst)
           (m.grade * r) decl.varyingParams)
           (o * decl.recursionRequirement sig ⟨κ.quality, r, ς⟩ m χ qs ps hqp.inst)
-          (m.grade * r) (con.params hqp.inst))
-          (Telescope.resultOwnerships p ((con.fields hqp.inst).nest decl.names))
-          ((us.grades i).map (m.grade * ·))
-          (con.nestResultParams hqp.inst decl.names).length) m p u)
-      (hu' : decl.HasNestedField hqp.inst → ∀ i j T' con u,
-        decl.cases[i]? = some (j, T', con) →
-        us.get i = some ⟨decl.varyingParams.length, (con.params hqp.inst).length,
-          (con.nestResultParams hqp.inst decl.names).length, u⟩ →
+          (m.grade * r) (c.con.params hqp.inst))
+          (Telescope.resultOwnerships p ((c.con.fields hqp.inst).nest decl.names))
+          ((us.grades c.i).map (m.grade * ·))
+          (c.con.nestResultParams hqp.inst decl.names).length) m p u)
+      (hu' : decl.HasNestedField hqp.inst → ∀ (c : decl.DataCase) u,
+        us.get c.i = some ⟨decl.varyingParams.length, (c.con.params hqp.inst).length,
+          (c.con.nestResultParams hqp.inst decl.names).length, u⟩ →
         Ownership sig (Ownership.extendResults
           (Ownership.extendFields (Ownership.extendFields (fun x => ς * φ x)
           (o * decl.recursionRequirement sig ⟨κ.quality, r, ς⟩ m χ qs ps hqp.inst)
           (m.grade * r) decl.varyingParams)
           (o * decl.recursionRequirement sig ⟨κ.quality, r, ς⟩ m χ qs ps hqp.inst)
-          (m.grade * r) (con.params hqp.inst))
-          (Telescope.resultOwnerships χ ((con.fields hqp.inst).nest decl.names))
-          ((us.grades i).map (m.grade * ·))
-          (con.nestResultParams hqp.inst decl.names).length) m χ u)
-      (hmeets : ∀ (i j : Nat) (T' : DataType decl.sorts decl.grades decl.levels decl.scope)
-        (con : Constructor decl.sorts decl.grades decl.levels decl.scope),
-        decl.cases[i]? = some (j, T', con) →
+          (m.grade * r) (c.con.params hqp.inst))
+          (Telescope.resultOwnerships χ ((c.con.fields hqp.inst).nest decl.names))
+          ((us.grades c.i).map (m.grade * ·))
+          (c.con.nestResultParams hqp.inst decl.names).length) m χ u)
+      (hmeets : ∀ c : decl.DataCase,
         ∀ ax ∈ [Grade.run, Grade.total], ∀ (l : Nat) (σ : Shape),
-          (con.nestedShapes sig ⟨κ.quality, r, ς⟩ m ax decl.names qs ps χ
+          (c.con.nestedShapes sig ⟨κ.quality, r, ς⟩ m ax decl.names qs ps χ
             hqp.inst)[l]? = some (some σ) →
           σ.Meets (ax (o * decl.recursionRequirement sig ⟨κ.quality, r, ς⟩ m χ qs ps
             hqp.inst)) (ax ς))
-      (hused : ∀ (i j : Nat) (T' : DataType decl.sorts decl.grades decl.levels decl.scope)
-        (con : Constructor decl.sorts decl.grades decl.levels decl.scope),
-        decl.cases[i]? = some (j, T', con) →
-        ∀ (l : Nat) (σ : Shape) (p' : Parameter),
-          (con.nestedShapes sig ⟨κ.quality, r, ς⟩ m Grade.run decl.names qs ps χ
+      (hused : ∀ (c : decl.DataCase) (l : Nat) (σ : Shape) (p' : Parameter),
+          (c.con.nestedShapes sig ⟨κ.quality, r, ς⟩ m Grade.run decl.names qs ps χ
             hqp.inst)[l]? = some (some σ) →
-          (con.params hqp.inst)[l]? = some p' →
+          (c.con.params hqp.inst)[l]? = some p' →
           (m.grade * r * Telescope.resultGrades
-            ((con.fields hqp.inst).nest decl.names) (us.grades i) l).run *
+            ((c.con.fields hqp.inst).nest decl.names) (us.grades c.i) l).run *
               σ.factor ≠ .zero →
           (m.grade * r * p'.usage).run ≠ .zero) :
       Ownership sig φ m p (.recursor r ς χ D qs ls ps as t κ Cs us)

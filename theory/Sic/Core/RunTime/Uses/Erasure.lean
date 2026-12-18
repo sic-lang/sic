@@ -75,18 +75,15 @@ theorem Usage.recursor_used {sig : Signature} (hsig : sig.Distinct) (hord : sig.
       m.grade * r * p.usage ≤ gs c.i l +
         (Telescope.resultGrades ((c.con.fields hI.inst).nest decl.names)
           (List.zipWith (· * ·) ((us.grades c.i).map (m.grade * ·)) (πs c.i)) l) * r) :
-    ∀ (i j : Nat) (T' : DataType decl.sorts decl.grades decl.levels decl.scope)
-      (con : Constructor decl.sorts decl.grades decl.levels decl.scope),
-      decl.cases[i]? = some (j, T', con) →
-      ∀ (l : Nat) (σ : Shape) (p' : Parameter),
-        (con.nestedShapes sig ⟨κ.quality, r, ς⟩ m Grade.run decl.names qs ps χ
-          hI.inst)[l]? = some (some σ) →
-        (con.params hI.inst)[l]? = some p' →
-        (m.grade * r * Telescope.resultGrades
-          ((con.fields hI.inst).nest decl.names) (us.grades i) l).run *
-            σ.factor ≠ .zero →
-        (m.grade * r * p'.usage).run ≠ .zero := by
-  intro i j T' con hc l σ p' hσ hp' hu
+    ∀ (c : decl.DataCase) (l : Nat) (σ : Shape) (p' : Parameter),
+      (c.con.nestedShapes sig ⟨κ.quality, r, ς⟩ m Grade.run decl.names qs ps χ
+        hI.inst)[l]? = some (some σ) →
+      (c.con.params hI.inst)[l]? = some p' →
+      (m.grade * r * Telescope.resultGrades
+        ((c.con.fields hI.inst).nest decl.names) (us.grades c.i) l).run *
+          σ.factor ≠ .zero →
+      (m.grade * r * p'.usage).run ≠ .zero := by
+  intro ⟨i, j, T', con, hc⟩ l σ p' hσ hp' hu
   obtain ⟨R, hR'⟩ := hR ⟨i, j, T', con, hc⟩
   have hlen : l < ((con.fields hI.inst).nest decl.names).length := by
     rw [Telescope.length_nest]
