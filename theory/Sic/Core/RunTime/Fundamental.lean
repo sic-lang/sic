@@ -6,6 +6,7 @@ public import Sic.Core.RunTime.Relation.Recursors.Results
 public import Sic.Core.Typing
 public import Sic.Core.Usage
 import Sic.Core.Meaning.Judgments
+import Sic.Core.Prelude.Substitution
 import Sic.Core.Results.Functionality
 import Sic.Core.Results.Substitution
 import Sic.Core.RunTime.Relation.DeclaredTypes
@@ -89,69 +90,29 @@ theorem RunValidCorecBranches.atLevels {sig : Signature} {ι : Interpretation} {
     {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
     (hI : decl.AsMany qs ls ps) {as : InstanceArgs k Γ decl.scope}
     {r : Grade} {Ss : States k Γ} {gs : DestructorBranches k Γ} {δs : Nat → GradeVector Γ.length}
-    (hgt : ∀ i j T' d (ps'' : List Parameter)
-      (S' : Telescope k (Γ.extend decl.varyingParams.length) ps'') (p q ς : Grade)
-      (ps₁ : List Parameter) (Ξ : Scope) (Θ : Telescope decl.levels Ξ ps₁)
-      (B : Term decl.levels (Ξ.extend ps₁.length)) (ψ : ResultOwnership Grade ps₁.length)
+    (hgt : ∀ (c : decl.CodataCase hI.inst) (ps'' : List Parameter)
+      (S' : Telescope k (Γ.extend decl.varyingParams.length) ps'')
       (g : Term k (((Γ.extend decl.varyingParams.length).extend ps''.length).extend
-        ps₁.length)),
-      decl.codataCases[i]? = some (j, T', d) →
-      Ss.get j = some ⟨decl.varyingParams.length, ps'', S'⟩ →
-      (hd : (T'.body hI.inst).Pos d p q ς Ξ Θ B ψ) →
-      gs.get i = some ⟨decl.varyingParams.length, ps''.length, ps₁.length, g⟩ →
-      p ∉ Mode.oneOne.erased → ∀ ρ,
+        c.ps₁.length)),
+      Ss.get c.j = some ⟨decl.varyingParams.length, ps'', S'⟩ →
+      gs.get c.i = some ⟨decl.varyingParams.length, ps''.length, c.ps₁.length, g⟩ →
+      c.p ∉ Mode.oneOne.erased → ∀ ρ,
       RunValidRen sig ι P (((hΓ.extend _).extend _).extend _)
-        ((((ctx.append (hI.varyingTelescope as)).append S').append
-          ((Θ.substLevels hI.levelSubst).subst
-            (hd.obsSubstOf T'.name qs ls ps
-              ((as.boundVarying decl.varying).rename (Ren.weakenN ps''.length))
-              (Term.corecAt r T'.name qs ls ps (as.boundVarying decl.varying)
-                (Ss.rename (Ren.weakenN _)) (gs.rename (Ren.weakenN _)) ps'')))).atLevels ρ)
-        ((((δs i).extendParams (Mode.oneOne.grade * r) decl.varyingParams).extendParams
-          (Mode.oneOne.grade * r) ps'').extendParams Mode.oneOne.grade ps₁)
-        (g.atLevels ρ)
-        ((Term.branchResult decl.names B
-          hI.sort r
-          (ψ.constant.getD .unrestrictedUnrestricted)
-          (((Ss.rename (Ren.weakenN _)).rename (Ren.weakenN ps''.length)).rename
-            (Ren.weakenN ps₁.length))
-          ((B.substLevels hI.levelSubst).subst (Subst.liftN _
-            (hd.obsSubstOf T'.name qs ls ps
-              ((as.boundVarying decl.varying).rename (Ren.weakenN ps''.length))
-              (Term.corecAt r T'.name qs ls ps (as.boundVarying decl.varying)
-                (Ss.rename (Ren.weakenN _)) (gs.rename (Ren.weakenN _)) ps''))))).atLevels ρ))
+        ((hI.corecContext ctx c r as Ss gs S').atLevels ρ)
+        ((((δs c.i).extendParams (Mode.oneOne.grade * r) decl.varyingParams).extendParams
+          (Mode.oneOne.grade * r) ps'').extendParams Mode.oneOne.grade c.ps₁)
+        (g.atLevels ρ) ((hI.corecType c r as Ss gs ps'').atLevels ρ))
     (ρ : Fin k → Nat) :
     RunValidCorecBranches sig ι P hΓ (ctx.atLevels ρ) decl qs
       (ls.map (Level.atLevels ρ)) ps (hI.atLevels ρ)
       (as.atLevels ρ) r (Ss.substLevels fun i => .ofNat (ρ i))
       (gs.substLevels fun i => .ofNat (ρ i)) δs := by
-  intro i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hSj hpos hg hpr
+  intro c ps'' S' g hSj hg hpr
   obtain ⟨S₀, hS₀, rfl⟩ := States.get_substLevels _ hSj
   obtain ⟨g₀, hg₀, rfl⟩ := DestructorBranches.get_substLevels _ hg
-  let L : Fin k → Level 0 := fun i => .ofNat (ρ i)
-  have hb := hgt i j T' d ps'' S₀ p q ς ps₁ Ξ Θ B ψ g₀ hi hS₀ hpos hg₀ hpr ρ
-  have ho {a : Scope.Entry} (x : Var Ξ a) :
-      (hpos.obsSubstOf T'.name qs ls ps
-        ((as.boundVarying decl.varying).rename (Ren.weakenN ps''.length))
-        (Term.corecAt r T'.name qs ls ps (as.boundVarying decl.varying)
-          (Ss.rename (Ren.weakenN _)) (gs.rename (Ren.weakenN _)) ps'') x).substLevels L =
-      hpos.obsSubstOf T'.name qs (ls.map (Level.subst L)) ps
-        (((as.boundVarying decl.varying).substLevels L).rename (Ren.weakenN ps''.length))
-        (Term.corecAt r T'.name qs (ls.map (Level.subst L)) ps
-          ((as.boundVarying decl.varying).substLevels L)
-          ((Ss.substLevels L).rename (Ren.weakenN _))
-          ((gs.substLevels L).rename (Ren.weakenN _)) ps'') x := by
-    rw [hpos.obsSubstOf_substLevels, Term.corecAt_substLevels, InstanceArgs.substLevels_rename,
-      States.substLevels_rename, DestructorBranches.substLevels_rename]
+  have hb := hgt c ps'' S₀ g₀ hS₀ hg₀ hpr ρ
   simp only [Context.atLevels, Term.atLevels] at hb
-  rw [Context.substLevels_append, Context.substLevels_append L _ S₀,
-    Context.substLevels_append_varyingTelescope (hI := hI),
-    Telescope.substLevels_subst_of ho,
-    Telescope.substLevels_substLevels_getFin, Term.branchResult_substLevels,
-    hI.sort_substLevels,
-    Term.substLevels_subst_of (Subst.liftN_substLevels_of _ ho),
-    Term.substLevels_substLevels_getFin, InstanceArgs.boundVarying_substLevels] at hb
-  simp only [States.substLevels_rename] at hb
+  rw [hI.corecContext_substLevels, hI.corecType_substLevels] at hb
   exact hb
 
 theorem WfCtx.validSorts {ι : Interpretation} {sigM sig : Signature} (hd : sigM.Distinct)
@@ -331,15 +292,15 @@ theorem fundamentalIn : FundamentalIn := by
         soundnessIn.hasType hw.distinct hw.liftsInOrder hι (hCt j T' C' hj hC') ρ) hus
       have hRs' := Constructor.ResultTypes.forall_substLevels_ofTypeDeclarations
         (fun _ he => (hι _ he).1) L hRs
-      have usage_factors_of_typing : ∀ (i : Nat) j T' con, decl.cases[i]? = some (j, T', con) →
-          Constructor.ResultTypes sigM ⟨κ.quality, r, ς⟩ con hI.inst decl.names
+      have usage_factors_of_typing : ∀ c : decl.DataCase,
+          Constructor.ResultTypes sigM ⟨κ.quality, r, ς⟩ c.con hI.inst decl.names
             (hI.substLevels L).levelSubst ((as.substLevels L).boundVarying decl.varying)
             (decl.motivesLifting (hI.substLevels L) (as.substLevels L) (κ.substLevels L).level χ
               (Cs.substLevels L))
-            ((Rs con).substLevels L) (πs i) :=
-        fun i j T' con hi => by
-          obtain ⟨πs', h₁⟩ := hRs ⟨i, j, T', con, hi⟩
-          obtain ⟨R, h₂⟩ := hRU i j T' con hi
+            ((Rs c.con).substLevels L) (πs c.i) :=
+        fun c => by
+          obtain ⟨πs', h₁⟩ := hRs c
+          obtain ⟨R, h₂⟩ := hRU c.i c.j c.T' c.con c.hi
           obtain ⟨-, hπ⟩ := Terms.ResultTypes.unique hdT h₁ h₂
           subst hπ
           exact Constructor.ResultTypes.substLevels_motivesLifting (fun _ he => (hι _ he).1) L h₁
@@ -371,48 +332,36 @@ theorem fundamentalIn : FundamentalIn := by
       have husr : RunValidBranches sigM ι P hΓ (ctx.atLevels ρ) decl qs
           (ls.map (Level.atLevels ρ)) ps hI' (as.atLevels ρ) r (Cs.atLevels ρ)
           (us.atLevels ρ) δs gs (fun con => (Rs con).atLevels ρ) :=
-        fun i j T' con C' u hi hC' hu₁ => by
+        fun c C' u hC' hu₁ => by
           obtain ⟨C₀, hC₀, rfl⟩ := Motives.get_substLevels _ hC'
           obtain ⟨u₀, hu₀, rfl⟩ := Branches.get_substLevels _ hu₁
-          have hb := hut_ih ⟨i, j, T', con, hi⟩ C₀ u₀ hC₀ hu₀
-            (hΓ := ((hΓ.extend _).extend _).extend _) hw hvM hι hP (hbu i j T' con u₀ hi hu₀) ρ
-          simp only [TypeDeclaration.AsMany.branchContext, TypeDeclaration.AsMany.branchType,
-            Context.atLevels, Term.atLevels] at hb
-          rw [Context.substLevels_append, Context.substLevels_append,
-            Context.substLevels_append_varyingTelescope (hI := hI),
-            Constructor.fieldsAt_substLevels,
-            Term.substLevels_rename, Term.atCtor_substLevels L C₀,
-            InstanceArgs.boundVarying_substLevels, ← Level.getFin_map_subst L ls hI.levels] at hb
+          have hb := hut_ih c C₀ u₀ hC₀ hu₀
+            (hΓ := ((hΓ.extend _).extend _).extend _) hw hvM hι hP
+            (hbu c.i c.j c.T' c.con u₀ c.hi hu₀) ρ
+          simp only [Context.atLevels, Term.atLevels] at hb
+          rw [hI.branchContext_substLevels, hI.branchType_substLevels] at hb
           simp only [show Mode.oneOne.grade = Grade.one from rfl, Grade.modality.semiring.one_mul,
             List.map_id'] at hb ⊢
           simp only [Branches.atLevels, Branches.grades_substLevels]
           exact hb
-      have branch_contexts_valid : ∀ (i : Nat) j T' con, decl.cases[i]? = some (j, T', con) →
-          ValidCtx₀ sigM ι ((((ctx.atLevels ρ).append (decl.varyingTelescope hI.inst
-              ((ls.map (Level.subst L)).getFin ((List.length_map _).trans hI.levels))
-              (as.substLevels L))).append
-              (con.fieldsAt hI.inst
-                ((ls.map (Level.subst L)).getFin ((List.length_map _).trans hI.levels))
-                ((as.substLevels L).boundVarying decl.varying))).append
-              ((Rs con).substLevels L)) :=
-        fun i j T' con hi => by
-          have hjT := TypeDeclaration.dataTypes_getElem?_of_cases (List.mem_of_getElem? hi)
-          obtain ⟨C', hC'⟩ := hprem.motives j T' hjT
-          obtain ⟨u, hu₁⟩ := hprem.branches ⟨i, j, T', con, hi⟩
-          exact (hut' ⟨i, j, T', con, hi⟩ C' u u hC' hu₁ hu₁).1.1
-      have hsorts : ∀ (i : Nat) j T' con, decl.cases[i]? = some (j, T', con) → ∀ θ,
-          EqSubst sigM ι (((ctx.atLevels ρ).append (decl.varyingTelescope hI.inst
-              ((ls.map (Level.subst L)).getFin ((List.length_map _).trans hI.levels))
-              (as.substLevels L))).append
-              (con.fieldsAt hI.inst
-                ((ls.map (Level.subst L)).getFin ((List.length_map _).trans hI.levels))
+      have branch_contexts_valid : ∀ c : decl.DataCase,
+          ValidCtx₀ sigM ι (hI'.branchContext (ctx.atLevels ρ) (as.substLevels L) c.con
+            ((Rs c.con).substLevels L)) :=
+        fun c => by
+          have hjT := TypeDeclaration.dataTypes_getElem?_of_cases (List.mem_of_getElem? c.hi)
+          obtain ⟨C', hC'⟩ := hprem.motives c.j c.T' hjT
+          obtain ⟨u, hu₁⟩ := hprem.branches c
+          exact (hut' c C' u u hC' hu₁ hu₁).1.1
+      have hsorts : ∀ (c : decl.DataCase) θ,
+          EqSubst sigM ι (((ctx.atLevels ρ).append (hI'.varyingTelescope (as.substLevels L))).append
+              (c.con.fieldsAt hI'.inst hI'.levelSubst
                 ((as.substLevels L).boundVarying decl.varying))) θ θ →
-          Telescope.ValidSorts₀ sigM ι (((Rs con).substLevels L).subst θ) :=
-        fun i j T' con hi θ hθ => by
-          have hjT := TypeDeclaration.dataTypes_getElem?_of_cases (List.mem_of_getElem? hi)
-          obtain ⟨C₀, hC₀⟩ := hCs j T' hjT
-          obtain ⟨u₀, hu₀⟩ := hus ⟨i, j, T', con, hi⟩
-          have hwf := contextPresuppositions.hasType (hut ⟨i, j, T', con, hi⟩ C₀ u₀ hC₀ hu₀)
+          Telescope.ValidSorts₀ sigM ι (((Rs c.con).substLevels L).subst θ) :=
+        fun c θ hθ => by
+          have hjT := TypeDeclaration.dataTypes_getElem?_of_cases (List.mem_of_getElem? c.hi)
+          obtain ⟨C₀, hC₀⟩ := hCs c.j c.T' hjT
+          obtain ⟨u₀, hu₀⟩ := hus c
+          have hwf := contextPresuppositions.hasType (hut c C₀ u₀ hC₀ hu₀)
           dsimp only [TypeDeclaration.AsMany.branchContext] at hwf
           exact WfCtx.validSorts hw.distinct hw.liftsInOrder hι _ _ hwf ρ θ (by
             simp only [Context.atLevels]
@@ -421,22 +370,23 @@ theorem fundamentalIn : FundamentalIn := by
               Constructor.fieldsAt_substLevels, InstanceArgs.boundVarying_substLevels,
               ← Level.getFin_map_subst L ls hI.levels]
             exact hθ)
-      have hc := RunValidRen.recursor (P := P) (γ := γ') hw.distinct hw.liftsInOrder hM hv hadm
-        has' hh (Motives.get_substLevels_of _ hC) hprem
+      have hc := RunValidRen.recursor (P := P) (γ := γ') (Rs := fun con => (Rs con).atLevels ρ)
+        (πs := πs) hw.distinct hw.liftsInOrder hM hv hadm has' hh (Motives.get_substLevels_of _ hC)
+        hprem
         ⟨usage_factors_of_typing, branch_contexts_valid, hsorts,
           fun j T' C' hj hC' σ hσ bs₁ bs₂ hA t₁ t₂ ht₀ =>
             ValidEqTerm₀.recursor_varying (Rs₁ := fun con => (Rs con).substLevels L)
               (Rs₂ := fun con => (Rs con).substLevels L) hι hw.liftsInOrder h hI' hI'
               (Level.ListEquiv.refl _) hadm ht'.1.1 has' hprem hprem.motives hprem.branches hRs'
               hRs' hut' hκ hσ hj hC' hA ht₀,
-          fun i j T' con l p hi hl => by
+          fun c l p hl => by
             simpa only [Branches.atLevels, Branches.grades_substLevels,
               show Mode.oneOne.grade = Grade.one from rfl, Grade.modality.semiring.one_mul,
-              List.map_id'] using hg i j T' con l p hi hl,
-          fun i j T' con hi => by
+              List.map_id'] using hg c.i c.j c.T' c.con l p c.hi hl,
+          fun c => by
             simpa only [Branches.atLevels, Branches.grades_substLevels,
               show Mode.oneOne.grade = Grade.one from rfl, Grade.modality.semiring.one_mul,
-              List.map_id'] using hχ i j T' con hi⟩
+              List.map_id'] using hχ c.i c.j c.T' c.con c.hi⟩
         ht' htr husr (hr rfl) (fun hq' => match hc : decl.cases with
           | [] => rfl
           | _ :: _ => absurd rfl (hprop hq' (hc ▸ List.cons_ne_nil _ _)))
@@ -508,11 +458,13 @@ theorem fundamentalIn : FundamentalIn := by
           (fun c ps'' S' g hSj hg =>
             soundnessIn.hasType hw.distinct hw.liftsInOrder hι (hgt c ps'' S' g hSj hg)) ρ)
         (RunValidCorecBranches.atLevels hI
-          (fun i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hSj hpos hg hpr =>
-            hgt_ih ⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hi, hpos⟩ ps'' S' g hSj hg hw hvM hι hP
+          (fun c ps'' S' g hSj hg hpr =>
+            hgt_ih c ps'' S' g hSj hg hw hvM hι hP
               ((Mode.erasesUncounted .oneOne).mode _ hpr ▸
-                hgu i j T' d ps'' S' p q ς ps₁ Ξ Θ B ψ g hi hSj hpos hg)) ρ)
-        hδ (fun h'' _ hI _ _ _ _ _ _ _ _ _ hpos => hw.destructor_sort_mode h'' hI hpos)
+                hgu c.i c.j c.T' c.d ps'' S' c.p c.q c.ς c.ps₁ c.Ξ c.Θ c.B c.ψ g c.hi hSj c.hd hg))
+            ρ)
+        (fun c => hδ c.i c.j c.T' c.d c.p c.q c.ς c.ps₁ c.Ξ c.Θ c.B c.ψ c.hi c.hd)
+        (fun h'' _ hI _ _ _ _ _ _ _ _ _ hpos => hw.destructor_sort_mode h'' hI hpos)
       simp only [Term.atLevels, Term.substLevels, ← Args.terms_substLevels]
       exact RunValidRen.sub hγ hc
   case hasType_conv =>
