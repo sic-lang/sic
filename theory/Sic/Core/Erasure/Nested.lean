@@ -12,10 +12,12 @@ rule `(res_D)` of annex 14 builds the corecursor of the lifting from the observa
 one branch for each destructor that the lifting keeps, which observes the field by the destructor
 that it lifts and gives the result of this observation: the recursor on it, or the corecursor of the
 next lifting.
-The corecursor of `(res_D)` has no state and mentions the field, a variable of the scope of the
-branch of the recursor.
-The corecursor built here has no state either, and its scope is the scope of the recursor with the
-field, its variable `0`, so that the evaluation binds the field before it captures this scope.
+The corecursor of `(res_D)` has one empty state over the parameters that vary of the lifting, at the
+arguments that vary of the instance followed by the field, and its branches observe the binder `y`
+of this state, which the field instantiates.
+The corecursor built here has no state, and its scope is the scope of the recursor with the field,
+its variable `0`, which its branches observe in place of `y`, so that the evaluation binds the field
+before it captures this scope.
 Each built branch observes a path from the field, the field itself or an observation of it at the
 level before, and the branches of the recursor are shifted under the arguments of each built branch.
 When the recursor is of the multiplicity `0`, its term is erased and the field in the term of its
