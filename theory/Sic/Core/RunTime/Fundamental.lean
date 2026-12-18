@@ -353,11 +353,8 @@ theorem fundamentalIn : FundamentalIn := by
           obtain ⟨u, hu₁⟩ := hprem.branches c
           exact (hut' c C' u u hC' hu₁ hu₁).1.1
       have hsorts : ∀ (c : decl.DataCase) θ,
-          EqSubst sigM ι (((ctx.atLevels ρ).append (decl.varyingTelescope hI.inst
-              ((ls.map (Level.subst L)).getFin ((List.length_map _).trans hI.levels))
-              (as.substLevels L))).append
-              (c.con.fieldsAt hI.inst
-                ((ls.map (Level.subst L)).getFin ((List.length_map _).trans hI.levels))
+          EqSubst sigM ι (((ctx.atLevels ρ).append (hI'.varyingTelescope (as.substLevels L))).append
+              (c.con.fieldsAt hI'.inst hI'.levelSubst
                 ((as.substLevels L).boundVarying decl.varying))) θ θ →
           Telescope.ValidSorts₀ sigM ι (((Rs c.con).substLevels L).subst θ) :=
         fun c θ hθ => by
