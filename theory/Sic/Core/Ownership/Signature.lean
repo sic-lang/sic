@@ -104,12 +104,11 @@ where
           exact ownership hds (hu' hN c u hget))
         (fun c ax hxs l σ hσ => by
           rw [TypeDeclaration.recursionRequirement_append hds h.1 hns]
-          rw [Constructor.nestedShapes_append hds h.1 _ _ _ (hns c.i c.j c.T' c.con c.hi ax hxs)]
-            at hσ
+          rw [Constructor.nestedShapes_append hds h.1 _ _ _ (hns c ax hxs)] at hσ
           exact hmeets c ax hxs l σ hσ)
         (fun c l σ p' hσ hp' => by
           rw [Constructor.nestedShapes_append hds h.1 _ _ _
-            (hns c.i c.j c.T' c.con c.hi Grade.run List.mem_cons_self)] at hσ
+            (hns c Grade.run List.mem_cons_self)] at hσ
           exact hused c l σ p' hσ hp')
     | .obs h hqp hd ht hbs hv hf hς =>
       .obs ⟨List.mem_append_right pre h.1, h.2⟩ hqp hd (ownership hds ht) (ownershipArgs hds hbs)

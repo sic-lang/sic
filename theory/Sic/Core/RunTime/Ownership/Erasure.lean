@@ -562,7 +562,7 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
             · rw [Nat.zero_add, Telescope.recursionAt, Telescope.recursion_eq_map_nest,
                 List.getElem?_map, hms]
               rfl
-            · obtain ⟨σ, hσ⟩ := hns i j T' con hc Grade.run List.mem_cons_self i' ms hms
+            · obtain ⟨σ, hσ⟩ := hns ⟨i, j, T', con, hc⟩ Grade.run List.mem_cons_self i' ms hms
               rw [Nat.zero_add, hσ]
               rfl
       rcases decl.hasNestedField_or_not hqp.inst with hN | hN
