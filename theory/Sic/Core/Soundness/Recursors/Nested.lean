@@ -407,6 +407,7 @@ theorem Term.NestedResult.inst_inv {k : Nat} (hd : sig.Distinct) {Γ : Scope} {�
         (ψ : ResultOwnership Grade ps₁.length)
         (g : Term k (((Γ.extend (decl.varyingParams.length + 1)).extend 0).extend ps₁.length)),
         nms[i]? = some d → (hpos : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ) →
+        B.blockNest decl.names ≠ .direct D →
         gs.get i = some ⟨decl.varyingParams.length + 1, 0, ps₁.length, g⟩ →
         Term.NestedResult sig v ((ρ.liftN (decl.varyingParams.length + 1)).liftN ps₁.length)
           (fun E => ((φ E).rename (Ren.liftN 1 (Ren.liftN _
@@ -420,7 +421,7 @@ theorem Term.NestedResult.inst_inv {k : Nat} (hd : sig.Distinct) {Γ : Scope} {�
           (decl.liftingTop.observation D qs ls ps (as.liftingBound decl) d ps₁) g) := by
   generalize hA : Term.inst D qs ls ps as = A at hres
   cases hres with
-  | inst h₂ _ hI₂ hνs hasu has₂ hvn _ hL₂ _ hgs₂ hgt₂ =>
+  | inst h₂ _ hI₂ hνs hasu has₂ hvn _ hL₂ _ hgs₂ hgt₂ _ =>
     injection hA with _ _ hD hqs hls hps has
     subst hD hqs hls hps
     obtain ⟨rfl, hT⟩ := hd.hasCodataType_unique h h₂
@@ -744,7 +745,7 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
     obtain ⟨_, _, _, ps₂, _, _, _, _, hpos₂, g₂, hg₂⟩ := hgs₂ i d' hi
     obtain ⟨-, rfl⟩ := hpos.params_unique (hd.destructors_nodup h) hpos₂
     obtain ⟨mr, hps, hΘeq, hBL⟩ := TypeDeclaration.Lifts.observation (v := v) hd h hLf
-      (ρ := ρ₁) hρ₁ hI has₁ (as.varying decl.varying) t₁ hrec hpos hpos' o₁'
+      (ρ := ρ₁) hρ₁ hI has₁ (as.varying decl.varying) t₁ hpos (hrec.pos hpos) hpos' o₁'
     subst hps
     have ht₁ : t₁.rename ρ₁.ren = t₁ := Term.rename_id_of hid₁ t₁
     have hb₁ : (as.varying decl.varying).rename ρ₁.ren = as.varying decl.varying :=
@@ -763,8 +764,9 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
     obtain ⟨ts, hts⟩ := Args.exists_terms_map (Parameter.scale (v.recursion * mr.factor)) ps₁ ts'
     obtain ⟨us, hus⟩ := Args.exists_terms_map (Parameter.scale (v.recursion * mr.factor)) ps₁ us'
     have hSΘ : SΘ ts.terms us.terms := (hSS _ _).1 (hts ▸ hus ▸ hts')
-    have hN₁ := (hgt₁ i d' p q ς ps₁ Ξ Θ B ψ g₁ hi hpos hg₁).lifting_closed hvn₁ t₁ ts
-    have hN₂ := (hgt₂ i d' p q ς ps₁ Ξ Θ B ψ g₂ hi hpos hg₂).lifting_closed hvn₁ t₂ us
+    have hB : B.blockNest decl.names ≠ .direct D := fun h => nomatch (hrec.pos hpos).symm.trans h
+    have hN₁ := (hgt₁ i d' p q ς ps₁ Ξ Θ B ψ g₁ hi hpos hB hg₁).lifting_closed hvn₁ t₁ ts
+    have hN₂ := (hgt₂ i d' p q ς ps₁ Ξ Θ B ψ g₂ hi hpos hB hg₂).lifting_closed hvn₁ t₂ us
     have hL' := hBL.subst (Lifting.Substitutes.closedArgs ρ₁ ts)
     rw [Term.rename_id_of (Ren.liftN_id_of _ hid₁), Term.subst_append,
       Term.subst_toSubst_cast _ _ ts ts' hts, Term.subst_append,
@@ -786,7 +788,7 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
     obtain ⟨_, _, _, _, _, _, _, _, ⟨hpos₂'⟩⟩ := Destructors.exists_pos (TL.body I₂') hpos'.mem
     obtain ⟨mr₂, hps₂, -, -⟩ := TypeDeclaration.Lifts.observation (v := v) hd h hLf (ρ := ρ₂) hρ₂
       hI₂ has₂ (as₂.varying decl.varying) t₂
-      (hord.plainCodata h.1 hDn hLm T h.2.1 h.2.2 hI₂.inst) hpos hpos₂' o₂
+      hpos (hrec.pos hpos) hpos₂' o₂
     subst hps₂
     obtain ⟨us₂, hus₂⟩ := Args.exists_terms_of_length ps₁
       (ps₁.map (Parameter.scale (v.recursion * mr₂.factor))) (List.length_map ..).symm us

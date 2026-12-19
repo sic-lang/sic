@@ -54,6 +54,13 @@ inductive Nest (α : Type) where
   one first, as the arguments are. -/
   | inst (ns : List (Nest α)) : Nest α
 
+/-- Whether a nesting is a position that holds a given object, decided without choice. -/
+instance Nest.decidableEqDirect [DecidableEq α] : (n : Nest α) → (a : α) → Decidable (n = .direct a)
+  | .direct b, a =>
+    if h : b = a then isTrue (h ▸ rfl) else isFalse fun h' => h (Nest.direct.inj h')
+  | .plain, _ => isFalse fun h => nomatch h
+  | .inst _, _ => isFalse fun h => nomatch h
+
 /-- The nesting has no position. -/
 def Nest.isPlain : Nest α → Bool
   | .plain => true
@@ -653,6 +660,12 @@ def Destructors.HoldsOnly {Γ : Scope} {ns : List Name} (names : List Name) (D :
     (ds : Destructors k Γ ns) : Prop :=
   ∀ ν ∈ ds.nest names, ν.HoldsOnly D
 
+/-- The result of each destructor of `d̄` holds no type of the block whose types are named `names`,
+or is the type `D` itself: the destructors are plain or recursive to `D`, and none is nested. -/
+def Destructors.Direct {Γ : Scope} {ns : List Name} (names : List Name) (D : Name)
+    (ds : Destructors k Γ ns) : Prop :=
+  ∀ ν ∈ ds.nest names, ν = .plain ∨ ν = .direct D
+
 /-- The nesting of the result of the destructor `d`, which the reduction of an observation of a
 corecursor reads, no position when the destructors have no `d`. -/
 def Destructors.resultNest (names : List Name) : {Γ : Scope} → {ns : List Name} →
@@ -691,9 +704,10 @@ def TypeDeclaration.HasPositions (decl : TypeDeclaration) (I : Instance decl.sor
   ∃ (j : Nat) (T : CodataType decl.sorts decl.grades decl.levels decl.scope) (i : Nat),
     decl.codataTypes[j]? = some T ∧ (T.body I).nestAt decl.names i ≠ .plain
 
-/-- The codata type `D` of the block has no recursive or nested destructor, at any instance. -/
-def TypeDeclaration.PlainCodata (decl : TypeDeclaration) (D : Name) : Prop :=
-  ∀ T ∈ decl.codataTypes, T.name = D → ∀ I, (T.body I).Plain decl.names
+/-- The codata type `D` of the block has no nested destructor, and no recursive destructor to
+another type of the block, at any instance. -/
+def TypeDeclaration.DirectCodata (decl : TypeDeclaration) (D : Name) : Prop :=
+  ∀ T ∈ decl.codataTypes, T.name = D → ∀ I, (T.body I).Direct decl.names D
 
 /-- A codata type of the block has, at the instance `I`, a nested destructor, whose result holds
 types of the block below other declared types. -/
@@ -905,5 +919,30 @@ theorem Destructors.Plain.resultNest {names : List Name} (e : Name) :
       exact h.cons_inv.1
     · simp only [Destructors.resultNest, he, ↓reduceIte]
       exact Destructors.Plain.resultNest e h.cons_inv.2
+
+/-- Plain destructors are direct to any type of their block. -/
+theorem Destructors.Plain.direct {Γ : Scope} {ns : List Name} {names : List Name}
+    {ds : Destructors k Γ ns} (h : ds.Plain names) (D : Name) : ds.Direct names D :=
+  fun ν hν => .inl (h ν hν)
+
+theorem Destructors.Direct.cons_inv {Γ : Scope} {ns : List Name} {names : List Name} {D d : Name}
+    {ps : List Parameter} {p q ς : Grading.Grade} {Θ : Telescope k Γ ps}
+    {B : Term k (Γ.extend ps.length)} {κ : Universe k}
+    {ψ : ResultOwnership Grading.Grade ps.length} {ds : Destructors k (.secondOrder ps ψ :: Γ) ns}
+    (h : (Destructors.cons (d := d) p q ς Θ B κ ψ ds).Direct names D) :
+    (B.blockNest names = .plain ∨ B.blockNest names = .direct D) ∧ ds.Direct names D :=
+  ⟨h _ (List.mem_cons_self ..), fun ν hν => h ν (List.mem_cons_of_mem _ hν)⟩
+
+/-- The result of a destructor of direct destructors is plain or the type `D`. -/
+theorem Destructors.Direct.pos {names : List Name} {D d : Name} {p q ς : Grading.Grade}
+    {ps : List Parameter} :
+    {Γ : Scope} → {ns : List Name} → {ds : Destructors k Γ ns} → {Ξ : Scope} →
+      {Θ : Telescope k Ξ ps} → {B : Term k (Ξ.extend ps.length)} →
+      {ψ : ResultOwnership Grading.Grade ps.length} → ds.Direct names D →
+        Destructors.Pos d p q ς ds Ξ Θ B ψ →
+          B.blockNest names = .plain ∨ B.blockNest names = .direct D
+  | _, _, _, _, _, _, _, h, .here => h _ List.mem_cons_self
+  | _, _, _, _, _, _, _, h, .there hpos =>
+    Destructors.Direct.pos (fun ν hν => h ν (List.mem_cons_of_mem _ hν)) hpos
 
 end Sic.Core

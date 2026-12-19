@@ -46,6 +46,7 @@ end MultiplicityVector
 theorem Shape.Next.scale_mul (ς : Multiplicity) : (next : Shape.Next) → next.scale ς * ς = ς
   | .recursor _ => by cases ς <;> rfl
   | .lifting _ => Multiplicity.mul_idem ς
+  | .self => by cases ς <;> rfl
 
 theorem Targets.Ownership.ofVars {Ω : Name → Multiplicity} {n : Nat} {φ : MultiplicityVector n} :
     {c : Nat} → (πs ϱs ws : Fin c → Multiplicity) → (xs : Fin c → Fin n) →
@@ -98,14 +99,20 @@ theorem TargetCorecBranches.Ownership.branches {Ω : Name → Multiplicity}
       fun hρᵢ hn => hg₁ fun h0 => hn (Multiplicity.mul_mul_eq_zero _ _ _ hρᵢ h0)
     obtain ⟨hς', rfl, hnext, hrest⟩ := hσ
     subst ς'
-    refine .cons (fun os v hos hv => ?_) nofun
+    refine .cons (fun os v hos hv => ?_) (by cases next <;> nofun)
       (TargetCorecBranches.Ownership.branches hϱ hz rest (fun hn => hM (hg₂ hn)) hNs hrest
         fun hn => ⟨(hR (hg₂ hn)).1.2, (hR (hg₂ hn)).2.2⟩)
     have hv' : v = next.ownership χ := by
-      rcases hv with ⟨_, hv⟩ | ⟨h, _⟩
-      · rw [ResultOwnership.value_const] at hv
-        exact (Option.some.inj hv).symm
-      · exact absurd rfl h
+      cases next with
+      | self =>
+        rcases hv with ⟨h, _⟩ | ⟨_, rfl⟩
+        · cases h
+        · rfl
+      | recursor _ | lifting _ =>
+        rcases hv with ⟨_, hv⟩ | ⟨h, _⟩
+        · rw [ResultOwnership.value_const] at hv
+          exact (Option.some.inj hv).symm
+        · exact absurd rfl h
     subst hv'
     show Target.Ownership Ω _ _ (if ρᵢ = .zero then .erased else _)
     by_cases hρᵢ : ρᵢ = .zero
@@ -166,6 +173,17 @@ theorem Target.Ownership.body {Ω : Name → Multiplicity} {ρ ϱ o ς χ : Mult
         (by rw [hϱ]; exact hNs)
   | .lifting σ, hO, hNs, hσ, hreq =>
     .corec (os := []) .nil (TargetCorecBranches.Ownership.branches hϱ hz σ hO hNs hσ hreq)
+  | .self, hO, _, _, _ => by
+    have h1 : (Shape.Next.scale ς .self ·ᶜ φ) = φ :=
+      (MultiplicityVector.module Multiplicity.modality).one_smul φ
+    rw [h1] at hO
+    show Target.Ownership Ω φ .one
+      (.ctor 0 (.cons (ρ * .omega) .omega (if ρ = .zero then .erased else O) .nil))
+    refine .ctor (.cons (o := o) ?_ ((by decide : ∀ a : Multiplicity, .omega ≤ a) o) .nil)
+    split
+    · exact .erased _
+    · rename_i h
+      exact hO fun h0 => h ((by decide : ∀ r : Multiplicity, r * .omega = .zero → r = .zero) _ h0)
 
 end
 

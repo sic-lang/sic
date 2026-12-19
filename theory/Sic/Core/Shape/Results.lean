@@ -132,22 +132,38 @@ end
 The shape of a lifting is computed from the destructors that it lifts, entry by entry of the
 signature. -/
 
-/-- The shape of the lifting of the type `D` whose destructors are `d̄`, checked in the mode `m`, on
-the axis `ax` of the grades, where `Λ` gives the shapes of the variables lifted, and the meet of the
-grades of its destructors times the factors of their results, absent without destructor, as
-`Destructors.Lifts` and `Destructors.Factor` give them.
+/-- The shapes of the types of the block of the lifting of the type `D`, as its lifting gives them:
+`D` itself, the result of a recursive destructor, has the shape `self` of the lifting that holds it,
+of the factor `ωωᵖ` and the ownership `11ᵖ` of its block motive, and the other types none. -/
+def Shape.selfBlock (D : Name) : Name → Option Shape.Motive :=
+  fun E => if E = D then some ⟨.self, .unrestrictedUnrestricted, .linearLinear⟩ else none
+
+/-- A property of the shape `self` holds of each shape of the block of a lifting. -/
+theorem Shape.selfBlock_of {P : Shape.Motive → Prop}
+    (h : P ⟨.self, .unrestrictedUnrestricted, .linearLinear⟩) (D E : Name) (m : Shape.Motive)
+    (hm : Shape.selfBlock D E = some m) : P m := by
+  simp only [Shape.selfBlock] at hm
+  split at hm
+  · cases hm
+    exact h
+  · cases hm
+
+/-- The shape of the lifting of the type `D` of the block whose types are named `names`, whose
+destructors are `d̄`, checked in the mode `m`, on the axis `ax` of the grades, where `Λ` gives the
+shapes of the variables lifted, and the meet of the grades of its destructors times the factors of
+their results, absent without destructor, as `Destructors.Lifts` and `Destructors.Factor` give them.
 The axis `β` of the grades is the function `ax : Grade → Multiplicity`, `Grade.run` or
 `Grade.total`: an axis reads each grade on one of its multiplicities, which is what a projection of
 a grade does, so the walk applies the projection itself, with no name of the axis to decode.
 RFC: `\mathsf{shape}_{\bar d}` -/
 def Destructors.shape (sig : Signature) (v : Lifting.Variables) (m : Mode)
-    (ax : Grade → Multiplicity) (lookup : Shape.Lookup) (D : Name) :
+    (ax : Grade → Multiplicity) (lookup : Shape.Lookup) (names : List Name) (D : Name) :
     {Γ : Scope} → Nesting Shape.Motive Γ → {ns : List Name} → Destructors k Γ ns →
       Shape × Option Grade
   | _, _, [], .nil => (.nil, none)
   | _, Λ, d :: _, .cons (ps := ps) p _ ς₀ _ B _ ψ₀ ds =>
-    let rest := ds.shape sig v m ax lookup D (Nesting.lift Λ)
-    match B.shape v lookup (fun _ => none) (Nesting.liftN ps.length Λ) .plain with
+    let rest := ds.shape sig v m ax lookup names D (Nesting.lift Λ)
+    match B.shape v lookup (Shape.selfBlock D) (Nesting.liftN ps.length Λ) (B.blockNest names) with
     | none => rest
     | some μ =>
       let p' := Lifting.resultGrade v.quality p
@@ -182,7 +198,7 @@ def Signature.shapes (v : Lifting.Variables) (m : Mode) (ax : Grade → Multipli
           if hqp : Instance.AsMany decl.sorts decl.grades qs ps then
             (decl.codataTypes.find? (·.name == D)).map fun T =>
               let σ := (T.body hqp.inst).shape sig' v m ax
-                (Signature.shapes v m ax sig') D (Shape.motives ms)
+                (Signature.shapes v m ax sig') decl.names D (Shape.motives ms)
               (σ.1, σ.2.getD .noneNone)
           else none
         | _ => none

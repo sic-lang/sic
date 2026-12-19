@@ -54,6 +54,18 @@ theorem Nesting.motives_liftN {P : Shape.Motive → Prop} : (n : Nat) → {Γ : 
   | 0, _, _, h => h
   | n + 1, _, _, h => Nesting.motives_liftN n (Nesting.motives_lift h)
 
+theorem Nesting.motives_pos {P : Shape.Motive → Prop} {k' : Nat} {d : Name}
+    {p q ς : Grading.Grade} {ps : List Parameter} :
+    {Γ : Scope} → {ns : List Name} → {ds : Destructors k' Γ ns} → {Ξ : Scope} →
+      {Θ : Telescope k' Ξ ps} → {B : Term k' (Ξ.extend ps.length)} →
+      {ψ : ResultOwnership Grading.Grade ps.length} →
+      (hd : Destructors.Pos d p q ς ds Ξ Θ B ψ) → {ν : Nesting Shape.Motive Γ} →
+      (∀ {a : Scope.Entry} (x : Var Γ a) (m : Shape.Motive), (ν x).motive = some m → P m) →
+      ∀ {a : Scope.Entry} (x : Var Ξ a) (m : Shape.Motive),
+        (hd.nesting @ν x).motive = some m → P m
+  | _, _, _, _, _, _, _, .here, _, h => h
+  | _, _, _, _, _, _, _, .there hd, _, h => Nesting.motives_pos hd (Nesting.motives_lift h)
+
 theorem Nesting.motives_plain {P : Shape.Motive → Prop} {Γ : Scope} :
     ∀ {a : Scope.Entry} (x : Var Γ a) (m : Shape.Motive),
       (Nesting.plain (α := Shape.Motive) x).motive = some m → P m := by
@@ -139,13 +151,14 @@ end
 theorem Signature.shapes_of_motives {P : Shape.Motive → Prop} (v : Lifting.Variables) (md : Mode)
     (ax : Grade → Multiplicity)
     (hds : ∀ (sig' : Signature) {k' : Nat} {Γ : Scope} {ns : List Name}
-      (ds : Destructors k' Γ ns) (D : Name) (ν : Nesting Shape.Motive Γ),
+      (ds : Destructors k' Γ ns) (names : List Name) (D : Name)
+      (ν : Nesting Shape.Motive Γ),
       (∀ {a : Scope.Entry} (x : Var Γ a) (m : Shape.Motive), (ν x).motive = some m → P m) →
       (∀ D qs ps (ms : List (Nat × Shape.Motive)) σ π, (∀ x ∈ ms, P x.2) →
         Signature.shapes v md ax sig' D qs ps ms = some (σ, π) →
           P ⟨.lifting σ, π, .linearLinear⟩) →
-      P ⟨.lifting (ds.shape sig' v md ax (Signature.shapes v md ax sig') D ν).1,
-        (ds.shape sig' v md ax (Signature.shapes v md ax sig') D ν).2.getD .noneNone,
+      P ⟨.lifting (ds.shape sig' v md ax (Signature.shapes v md ax sig') names D ν).1,
+        (ds.shape sig' v md ax (Signature.shapes v md ax sig') names D ν).2.getD .noneNone,
         .linearLinear⟩) :
     (sig : Signature) → ∀ D qs ps (ms : List (Nat × Shape.Motive)) σ π, (∀ x ∈ ms, P x.2) →
       Signature.shapes v md ax sig D qs ps ms = some (σ, π) → P ⟨.lifting σ, π, .linearLinear⟩
@@ -160,7 +173,7 @@ theorem Signature.shapes_of_motives {P : Shape.Motive → Prop} (v : Lifting.Var
         split at he
         · obtain ⟨T, -, hT⟩ := Option.map_eq_some_iff.1 he
           cases hT
-          exact hds sig' _ D _ (Nesting.motives_of_shapes ms hms) ih
+          exact hds sig' _ _ D _ (Nesting.motives_of_shapes ms hms) ih
         · cases he
       · cases he
     · exact ih D qs ps ms σ π hms h
@@ -177,7 +190,7 @@ The factor of the shape of a type lifted is the run-time multiplicity of the fac
 carries. -/
 
 theorem Destructors.shape_factor (sig : Signature) (v : Lifting.Variables) (md : Mode)
-    {lookup : Shape.Lookup} (D : Name)
+    {lookup : Shape.Lookup} (names : List Name) (D : Name)
     (hl : ∀ D qs ps (ms : List (Nat × Shape.Motive)) σ π,
       (∀ x ∈ ms, x.2.next.factor = x.2.factor.run) →
       lookup D qs ps ms = some (σ, π) → σ.factor = π.run) :
@@ -185,24 +198,26 @@ theorem Destructors.shape_factor (sig : Signature) (v : Lifting.Variables) (md :
       (∀ {a : Scope.Entry} (x : Var Γ a) (m : Shape.Motive), (ν x).motive = some m →
         m.next.factor = m.factor.run) →
       {ns : List Name} → (ds : Destructors k Γ ns) →
-        (ds.shape sig v md Grade.run lookup D ν).1.factor =
-            ((ds.shape sig v md Grade.run lookup D ν).2.getD .noneNone).run ∧
-          ((ds.shape sig v md Grade.run lookup D ν).2 = none ↔
-            (ds.shape sig v md Grade.run lookup D ν).1 = .nil)
+        (ds.shape sig v md Grade.run lookup names D ν).1.factor =
+            ((ds.shape sig v md Grade.run lookup names D ν).2.getD .noneNone).run ∧
+          ((ds.shape sig v md Grade.run lookup names D ν).2 = none ↔
+            (ds.shape sig v md Grade.run lookup names D ν).1 = .nil)
   | _, _, _, [], .nil => by simp [Destructors.shape, Shape.factor]; rfl
   | _, ν, hν, _ :: _, .cons (ps := ps) p _ _ _ B _ _ ds => by
-    have ih := Destructors.shape_factor sig v md D hl (Nesting.lift ν) (Nesting.motives_lift hν) ds
+    have ih := Destructors.shape_factor sig v md names D hl (Nesting.lift ν)
+      (Nesting.motives_lift hν) ds
     simp only [Destructors.shape]
     split
     · exact ih
     · rename_i μ hμ
       have hi : μ.next.factor = μ.factor.run :=
-        Term.shape_of_motives hl (fun _ _ h => by cases h) (Nesting.motives_liftN _ hν) _ B μ hμ
+        Term.shape_of_motives hl (Shape.selfBlock_of (P := fun m => m.next.factor = m.factor.run)
+          rfl D) (Nesting.motives_liftN _ hν) _ B μ hμ
       obtain ⟨ih₁, ih₂⟩ := ih
       refine ⟨?_, by simp⟩
       simp only [Option.getD_some]
       revert ih₁ ih₂
-      generalize Destructors.shape sig v md Grade.run lookup D (Nesting.lift ν) ds = r
+      generalize Destructors.shape sig v md Grade.run lookup names D (Nesting.lift ν) ds = r
       obtain ⟨σ, o⟩ := r
       intro ih₁ ih₂
       cases σ with
@@ -224,7 +239,8 @@ theorem Signature.shapes_factor (v : Lifting.Variables) (md : Mode) (sig : Signa
       (∀ x ∈ ms, x.2.next.factor = x.2.factor.run) →
       Signature.shapes v md Grade.run sig D qs ps ms = some (σ, π) → σ.factor = π.run :=
   Signature.shapes_of_motives (P := fun m => m.next.factor = m.factor.run) v md Grade.run
-    (fun sig' _ _ _ ds D ν hν hl => (Destructors.shape_factor sig' v md D hl ν hν ds).1) sig
+    (fun sig' _ _ _ ds names D ν hν hl =>
+      (Destructors.shape_factor sig' v md names D hl ν hν ds).1) sig
 
 theorem Shape.factor_eq_run {sig : Signature} {v : Lifting.Variables} {md : Mode}
     {names : List Name} {qs : List Quality} {ps : List Grade} {χ : Grade} {Γ : Scope}
@@ -255,7 +271,7 @@ theorem _root_.Sic.Grading.Multiplicity.mul_fits :
   decide
 
 theorem Destructors.shape_fits (sig : Signature) (v : Lifting.Variables) {lookup : Shape.Lookup}
-    (D : Name)
+    (names : List Name) (D : Name)
     (hl : ∀ D qs ps (ms : List (Nat × Shape.Motive)) σ π,
       (∀ x ∈ ms, x.2.next.factor = x.2.factor.run ∧ x.2.next.Fits v.recursion.run) →
       lookup D qs ps ms = some (σ, π) → σ.factor = π.run ∧ σ.Fits v.recursion.run) :
@@ -263,17 +279,19 @@ theorem Destructors.shape_fits (sig : Signature) (v : Lifting.Variables) {lookup
       (∀ {a : Scope.Entry} (x : Var Γ a) (m : Shape.Motive), (ν x).motive = some m →
         m.next.factor = m.factor.run ∧ m.next.Fits v.recursion.run) →
       {ns : List Name} → (ds : Destructors k Γ ns) →
-        (ds.shape sig v .oneOne Grade.run lookup D ν).1.Fits v.recursion.run
+        (ds.shape sig v .oneOne Grade.run lookup names D ν).1.Fits v.recursion.run
   | _, _, _, [], .nil => trivial
   | _, ν, hν, _ :: _, .cons (ps := ps) p _ _ _ B _ _ ds => by
-    have ih := Destructors.shape_fits sig v D hl (Nesting.lift ν) (Nesting.motives_lift hν) ds
+    have ih := Destructors.shape_fits sig v names D hl (Nesting.lift ν) (Nesting.motives_lift hν) ds
     simp only [Destructors.shape]
     split
     · exact ih
     · rename_i μ hμ
       obtain ⟨hf, hfits⟩ :=
         Term.shape_of_motives (P := fun m => m.next.factor = m.factor.run ∧
-          m.next.Fits v.recursion.run) hl (fun _ _ h => by cases h)
+          m.next.Fits v.recursion.run) hl
+          (Shape.selfBlock_of (P := fun m => m.next.factor = m.factor.run ∧
+            m.next.Fits v.recursion.run) ⟨rfl, trivial⟩ D)
           (Nesting.motives_liftN _ hν) _ B μ hμ
       refine ⟨fun j => ?_, hfits, ih⟩
       simp only [Parameter.scale, Lifting.oneOne_odot_resultGrade, hf, (Grade.run_op _ _).2.1]
@@ -287,10 +305,10 @@ theorem Shape.fits_of_shapes {sig : Signature} {v : Lifting.Variables} {names : 
   (Term.shape_of_motives (P := fun m => m.next.factor = m.factor.run ∧ m.next.Fits v.recursion.run)
     (Signature.shapes_of_motives (P := fun m => m.next.factor = m.factor.run ∧
         m.next.Fits v.recursion.run) v .oneOne Grade.run
-      (fun sig' _ _ _ ds D ν hν hl =>
-        ⟨(Destructors.shape_factor sig' v .oneOne D (Signature.shapes_factor v .oneOne sig') ν
-            (fun x m hm => (hν x m hm).1) ds).1,
-          Destructors.shape_fits sig' v D hl ν hν ds⟩) sig)
+      (fun sig' _ _ _ ds names D ν hν hl =>
+        ⟨(Destructors.shape_factor sig' v .oneOne names D (Signature.shapes_factor v .oneOne sig')
+            ν (fun x m hm => (hν x m hm).1) ds).1,
+          Destructors.shape_fits sig' v names D hl ν hν ds⟩) sig)
     (fun D m hm => by
       simp only [Signature.blockShapes] at hm
       split at hm
@@ -304,7 +322,7 @@ theorem Shape.fits_of_shapes {sig : Signature} {v : Lifting.Variables} {names : 
 The shape of a type lifted has the ownerships `ς` and `χ` of the recursor. -/
 
 theorem Destructors.shape_uniform (sig : Signature) (v : Lifting.Variables) (md : Mode)
-    {lookup : Shape.Lookup} (D : Name) (χ : Multiplicity)
+    {lookup : Shape.Lookup} (names : List Name) (D : Name) (χ : Multiplicity)
     (hl : ∀ D qs ps (ms : List (Nat × Shape.Motive)) σ π,
       (∀ x ∈ ms, x.2.next.Uniform v.requirement.run χ ∧
         x.2.ownership.run = x.2.next.ownership χ) →
@@ -313,11 +331,11 @@ theorem Destructors.shape_uniform (sig : Signature) (v : Lifting.Variables) (md 
       (∀ {a : Scope.Entry} (x : Var Γ a) (m : Shape.Motive), (ν x).motive = some m →
         m.next.Uniform v.requirement.run χ ∧ m.ownership.run = m.next.ownership χ) →
       {ns : List Name} → (ds : Destructors k Γ ns) →
-        (ds.shape sig v md Grade.run lookup D ν).1.Uniform v.requirement.run χ
+        (ds.shape sig v md Grade.run lookup names D ν).1.Uniform v.requirement.run χ
   | _, _, _, [], .nil => trivial
   | _, ν, hν, _ :: _, .cons (ps := ps) p _ _ _ B _ _ ds => by
-    have ih := Destructors.shape_uniform sig v md D χ hl (Nesting.lift ν) (Nesting.motives_lift hν)
-      ds
+    have ih := Destructors.shape_uniform sig v md names D χ hl (Nesting.lift ν)
+      (Nesting.motives_lift hν) ds
     simp only [Destructors.shape]
     split
     · exact ih
@@ -325,7 +343,9 @@ theorem Destructors.shape_uniform (sig : Signature) (v : Lifting.Variables) (md 
       obtain ⟨hu, ho⟩ :=
         Term.shape_of_motives (P := fun m => m.next.Uniform v.requirement.run χ ∧
           m.ownership.run = m.next.ownership χ)
-          (fun D qs ps ms σ π hms h => ⟨hl D qs ps ms σ π hms h, rfl⟩) (fun _ _ h => by cases h)
+          (fun D qs ps ms σ π hms h => ⟨hl D qs ps ms σ π hms h, rfl⟩)
+          (Shape.selfBlock_of (P := fun m => m.next.Uniform v.requirement.run χ ∧
+            m.ownership.run = m.next.ownership χ) ⟨trivial, rfl⟩ D)
           (Nesting.motives_liftN _ hν) _ B μ hμ
       refine ⟨rfl, ?_, hu, ih⟩
       rw [← ho]
@@ -340,8 +360,8 @@ theorem Shape.uniform_of_shapes {sig : Signature} {v : Lifting.Variables} {md : 
       m.ownership.run = m.next.ownership χ.run)
     (Signature.shapes_of_motives (P := fun m => m.next.Uniform v.requirement.run χ.run ∧
         m.ownership.run = m.next.ownership χ.run) v md Grade.run
-      (fun sig' _ _ _ ds D ν hν hl =>
-        ⟨Destructors.shape_uniform sig' v md D χ.run (fun D qs ps ms σ π hms h =>
+      (fun sig' _ _ _ ds names D ν hν hl =>
+        ⟨Destructors.shape_uniform sig' v md names D χ.run (fun D qs ps ms σ π hms h =>
             (hl D qs ps ms σ π hms h).1) ν hν ds, rfl⟩) sig)
     (fun D m hm => by
       simp only [Signature.blockShapes] at hm

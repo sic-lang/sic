@@ -1,7 +1,6 @@
 module
 
 public import Sic.Core.Ownership
-public import Sic.Core.Prelude
 import Sic.Core.Ownership.Renaming
 import Sic.Core.Shape.Results.Extension
 

@@ -394,7 +394,7 @@ theorem TypeDeclaration.Lifts.hasResult (hsig : sig.Distinct)
     {S : List Nat} {ns : List Name}
     {body : decl.LiftingBody S ns}
     (hdecl : .typeDeclaration decl ∈ sig) (hLd : decl.Lifts sig₁ D S body)
-    (hP : decl.PlainCodata D)
+    (hP : decl.DirectCodata D)
     (hL : .typeDeclaration (decl.lifting D S ns body) ∈ sig) {Γ : Scope} {ρ : Lifting k Γ Γ}
     (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none) {n : Nest Name} {qs : List Quality}
     {ls : List (Level k)} {ms : List (Lifting.Result k)} {ps : List Grade}
@@ -429,6 +429,36 @@ theorem TypeDeclaration.Lifts.hasResult (hsig : sig.Distinct)
       (asu.subst (Ren.toSubst (Ren.weakenN (decl.varyingParams.length + 1)))).withVarying
         ((Args.bound decl.varyingParams).rename (Ren.weakenTop _)) := by
     rw [InstanceArgs.liftingBound_eq, hasu, InstanceArgs.rename_eq_subst]
+  -- The branch `g` of a destructor: the result of its observation, or its position.
+  let Branch : ∀ {d : Name} {p q ς : Grade} {ps₁ : List Parameter} {Ξ : Scope}
+      {Θ : Telescope decl.levels Ξ ps₁} {B : Term decl.levels (Ξ.extend ps₁.length)}
+      {ψ : ResultOwnership Grade ps₁.length}, (T.body hI.inst).Pos d p q ς Ξ Θ B ψ →
+        Term k (((Γ.extend (decl.varyingParams.length + 1)).extend 0).extend ps₁.length) → Prop :=
+    fun {d _ _ _ ps₁ _ _ B _} hd g =>
+      (B.blockNest decl.names ≠ .direct D →
+        Term.NestedResult sig v ((ρ.liftN (decl.varyingParams.length + 1)).liftN ps₁.length)
+          (fun E => ((φ E).rename (Ren.liftN 1 (Ren.liftN _
+            (Ren.weakenN (decl.varyingParams.length + 1))))).rename
+              (Ren.liftN 1 (Ren.liftN _ (Ren.weakenN ps₁.length))))
+          (B.nest (fun _ => none) (Nesting.liftN ps₁.length
+            (hd.nesting (Nesting.liftN decl.varying (Nesting.ofArgs νs)))))
+          ((B.substLevels hI.levelSubst).subst
+            (Subst.liftN _ (hd.obsSubstOf D qs ls ps (as.liftingBound decl) decl.liftingTop)))
+          (decl.liftingTop.observation D qs ls ps (as.liftingBound decl) d ps₁) g) ∧
+      (B.blockNest decl.names = .direct D →
+        ∃ (Δ : Scope) (qs' : List Quality) (ls' : List (Level k)) (ps' : List Grade)
+          (bs : InstanceArgs k ((Γ.extend (decl.varyingParams.length + 1)).extend ps₁.length)
+            (Δ.extend decl.varying)),
+          (B.substLevels hI.levelSubst).subst
+              (Subst.liftN _ (hd.obsSubstOf D qs ls ps (as.liftingBound decl) decl.liftingTop)) =
+            .inst D qs' ls' ps' bs ∧
+          g = Term.emptyPosition (hI.lifted D ns body v has.length_eq).sort v.recursion
+            Grade.linearLinear
+            (.inst (Lifting.name D S) (qs ++ [v.quality]) (ls ++ ms.map (·.level)) (v.grades ps ms)
+              (((as'.rename (Ren.weakenN (decl.varyingParams.length + 1))).rename
+                  (Ren.weakenN ps₁.length)).withVarying
+                ((bs.varying decl.varying).snocVarying
+                  (decl.liftingTop.observation D qs ls ps (as.liftingBound decl) d ps₁)))))
   have destructor_branches : ∀ i, i < ns.length →
       ∃ b : (Σ n m a, Term k (((Γ.extend n).extend m).extend a)), ∀ d, ns[i]? = some d →
         ∃ (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope) (Θ : Telescope decl.levels Ξ ps₁)
@@ -436,15 +466,7 @@ theorem TypeDeclaration.Lifts.hasResult (hsig : sig.Distinct)
           (hd : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ)
           (g : Term k (((Γ.extend (decl.varyingParams.length + 1)).extend 0).extend ps₁.length)),
           b = ⟨decl.varyingParams.length + 1, 0, ps₁.length, g⟩ ∧
-          Term.NestedResult sig v ((ρ.liftN (decl.varyingParams.length + 1)).liftN ps₁.length)
-            (fun E => ((φ E).rename (Ren.liftN 1 (Ren.liftN _
-              (Ren.weakenN (decl.varyingParams.length + 1))))).rename
-                (Ren.liftN 1 (Ren.liftN _ (Ren.weakenN ps₁.length))))
-            (B.nest (fun _ => none) (Nesting.liftN ps₁.length
-              (hd.nesting (Nesting.liftN decl.varying (Nesting.ofArgs νs)))))
-            ((B.substLevels hI.levelSubst).subst
-              (Subst.liftN _ (hd.obsSubstOf D qs ls ps (as.liftingBound decl) decl.liftingTop)))
-            (decl.liftingTop.observation D qs ls ps (as.liftingBound decl) d ps₁) g := by
+          Branch hd g := by
     intro i hi
     have hmem : ns[i] ∈ ns := List.getElem_mem hi
     obtain ⟨p', q', ς', ps₁', Ξ', Θ', B', ψ', ⟨hd'⟩⟩ := Destructors.exists_pos
@@ -452,45 +474,62 @@ theorem TypeDeclaration.Lifts.hasResult (hsig : sig.Distinct)
     obtain ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, ⟨hpos⟩⟩ := Destructors.exists_pos
       (T.body hI.inst)
       ((Destructors.Lifts.sublist (hb hqp'.inst)).subset hmem)
-    obtain ⟨_, -, ρ₁, e₀, A₀, A₀', hL₁, hIs, -, hnest, -, -, hA, -⟩ :=
-      hLd.result hsig hTs hρ₁ hI has₁ ((Args.bound decl.varyingParams).rename (Ren.weakenTop _))
-        decl.liftingTop (hP T hT hn' hI.inst) hpos hd' (fun _ _ => .sort ⟨.prop, .zero⟩)
-    have hres := hL₁.hasResult_instantiate hsub hM rfl (hIs.liftN ps₁.length)
-      ((ho₁.withVarying _).liftN ps₁.length hρ₁)
-    rw [hnest, hA, ← hbound] at hres
-    obtain ⟨g, hg⟩ := hres _ _ _ _ (Lifting.Substitutes.refl (hIs.liftN ps₁.length).motive')
-      ((hv.liftN _).liftN ps₁.length)
-        (fun E => ((φ E).rename (Ren.liftN 1 (Ren.liftN _
-          (Ren.weakenN (decl.varyingParams.length + 1))))).rename
-            (Ren.liftN 1 (Ren.liftN _ (Ren.weakenN ps₁.length))))
-      (decl.liftingTop.observation D qs ls ps (as.liftingBound decl) ns[i] ps₁)
-    rw [Term.subst_id_of (fun _ => rfl)] at hg
-    refine ⟨⟨decl.varyingParams.length + 1, 0, ps₁.length, g⟩, fun d hd'' => ?_⟩
-    cases (List.getElem?_eq_getElem hi).symm.trans hd''
-    exact ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, hpos, g, rfl, hg⟩
+    rcases (hP T hT hn' hI.inst).pos hpos with hB | hB
+    · obtain ⟨_, -, ρ₁, e₀, A₀, A₀', hL₁, hIs, -, hnest, -, -, hA, -⟩ :=
+        hLd.result hsig hTs hρ₁ hI has₁ ((Args.bound decl.varyingParams).rename (Ren.weakenTop _))
+          decl.liftingTop hpos hB hd' (fun _ _ => .sort ⟨.prop, .zero⟩)
+      have hres := hL₁.hasResult_instantiate hsub hM rfl (hIs.liftN ps₁.length)
+        ((ho₁.withVarying _).liftN ps₁.length hρ₁)
+      rw [hnest, hA, ← hbound] at hres
+      obtain ⟨g, hg⟩ := hres _ _ _ _ (Lifting.Substitutes.refl (hIs.liftN ps₁.length).motive')
+        ((hv.liftN _).liftN ps₁.length)
+          (fun E => ((φ E).rename (Ren.liftN 1 (Ren.liftN _
+            (Ren.weakenN (decl.varyingParams.length + 1))))).rename
+              (Ren.liftN 1 (Ren.liftN _ (Ren.weakenN ps₁.length))))
+        (decl.liftingTop.observation D qs ls ps (as.liftingBound decl) ns[i] ps₁)
+      rw [Term.subst_id_of (fun _ => rfl)] at hg
+      refine ⟨⟨decl.varyingParams.length + 1, 0, ps₁.length, g⟩, fun d hd'' => ?_⟩
+      cases (List.getElem?_eq_getElem hi).symm.trans hd''
+      exact ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, hpos, g, rfl, fun _ => hg,
+        fun h => nomatch hB.symm.trans h⟩
+    · obtain ⟨Δ₀, qs', ls', ps', bs₀, rfl⟩ :=
+        hLd.result_direct hsig hTs hI has.length_eq hpos hB hd'
+      let bs := (bs₀.substLevels hI.levelSubst).subst (Subst.liftN ps₁.length
+        (hpos.obsSubstOf D qs ls ps (as.liftingBound decl) decl.liftingTop))
+      refine ⟨⟨decl.varyingParams.length + 1, 0, ps₁.length,
+        Term.emptyPosition (hI.lifted D ns body v has.length_eq).sort v.recursion
+          Grade.linearLinear
+          (.inst (Lifting.name D S) (qs ++ [v.quality]) (ls ++ ms.map (·.level)) (v.grades ps ms)
+            (((as'.rename (Ren.weakenN (decl.varyingParams.length + 1))).rename
+                (Ren.weakenN ps₁.length)).withVarying
+              ((bs.varying decl.varying).snocVarying
+                (decl.liftingTop.observation D qs ls ps (as.liftingBound decl) ns[i] ps₁))))⟩,
+        fun d hd'' => ?_⟩
+      cases (List.getElem?_eq_getElem hi).symm.trans hd''
+      exact ⟨p, q, ς, ps₁, Ξ, _, _, ψ, hpos, _, rfl, fun h => absurd hB h,
+        fun _ => ⟨Δ₀, qs', ls'.map (Level.subst hI.levelSubst), ps', bs, rfl, rfl⟩⟩
   obtain ⟨gs, hgl, hgs⟩ := DestructorBranches.exists_of_forall ns.length _ destructor_branches
-  refine ⟨_, .inst hTs hn hI hνs hasu has hvn hS hL hgl ?_ ?_⟩
+  refine ⟨_, .inst hTs hn hI hνs hasu has hvn hS hL hgl ?_ ?_ ?_⟩
   · intro i d hi
-    obtain ⟨b, hb', hP⟩ := hgs i (List.getElem?_eq_some_iff.1 hi).1
-    obtain ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, hpos, g, rfl, -⟩ := hP d hi
+    obtain ⟨b, hb', hQ⟩ := hgs i (List.getElem?_eq_some_iff.1 hi).1
+    obtain ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, hpos, g, rfl, -⟩ := hQ d hi
     exact ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, hpos, g, hb'⟩
-  · intro i d p q ς ps₁ Ξ Θ B ψ g hi hpos hg
-    obtain ⟨b, hb', hP⟩ := hgs i (List.getElem?_eq_some_iff.1 hi).1
-    obtain ⟨p₀, q₀, ς₀, ps₀, Ξ₀, Θ₀, B₀, ψ₀, hpos₀, g₀, rfl, hN⟩ := hP d hi
+  · intro i d p q ς ps₁ Ξ Θ B ψ g hi hpos hB hg
+    obtain ⟨b, hb', hQ⟩ := hgs i (List.getElem?_eq_some_iff.1 hi).1
+    obtain ⟨p₀, q₀, ς₀, ps₀, Ξ₀, Θ₀, B₀, ψ₀, hpos₀, g₀, rfl, hN⟩ := hQ d hi
     exact Destructors.Pos.forall_of (hsig.destructors_nodup hTs)
-      (motive := fun {_ _ _ ps₂ _ _ B₂ _} h =>
+      (motive := fun {_ _ _ ps₂ _ _ _ _} h =>
         ∀ g' : Term k (((Γ.extend (decl.varyingParams.length + 1)).extend 0).extend ps₂.length),
-        gs.get i = some ⟨decl.varyingParams.length + 1, 0, ps₂.length, g'⟩ →
-          Term.NestedResult sig v ((ρ.liftN (decl.varyingParams.length + 1)).liftN ps₂.length)
-            (fun E => ((φ E).rename (Ren.liftN 1 (Ren.liftN _
-              (Ren.weakenN (decl.varyingParams.length + 1))))).rename
-                (Ren.liftN 1 (Ren.liftN _ (Ren.weakenN ps₂.length))))
-            (B₂.nest (fun _ => none) (Nesting.liftN ps₂.length
-              (h.nesting (Nesting.liftN decl.varying (Nesting.ofArgs νs)))))
-            ((B₂.substLevels hI.levelSubst).subst
-              (Subst.liftN _ (h.obsSubstOf D qs ls ps (as.liftingBound decl) decl.liftingTop)))
-            (decl.liftingTop.observation D qs ls ps (as.liftingBound decl) d ps₂) g')
-      hpos₀ (fun g' hg' => DestructorBranches.get_inj hb' hg' ▸ hN) hpos g hg
+          gs.get i = some ⟨decl.varyingParams.length + 1, 0, ps₂.length, g'⟩ → Branch h g')
+      hpos₀ (fun g' hg' => DestructorBranches.get_inj hb' hg' ▸ hN) hpos g hg |>.1 hB
+  · intro i d p q ς ps₁ Ξ Θ B ψ g hi hpos hB hg
+    obtain ⟨b, hb', hQ⟩ := hgs i (List.getElem?_eq_some_iff.1 hi).1
+    obtain ⟨p₀, q₀, ς₀, ps₀, Ξ₀, Θ₀, B₀, ψ₀, hpos₀, g₀, rfl, hN⟩ := hQ d hi
+    exact Destructors.Pos.forall_of (hsig.destructors_nodup hTs)
+      (motive := fun {_ _ _ ps₂ _ _ _ _} h =>
+        ∀ g' : Term k (((Γ.extend (decl.varyingParams.length + 1)).extend 0).extend ps₂.length),
+          gs.get i = some ⟨decl.varyingParams.length + 1, 0, ps₂.length, g'⟩ → Branch h g')
+      hpos₀ (fun g' hg' => DestructorBranches.get_inj hb' hg' ▸ hN) hpos g hg |>.2 hB
 
 /-! ## Signatures Whose Liftings Have Results
 

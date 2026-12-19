@@ -2,13 +2,16 @@ module
 
 public import Sic.Core.Lifting.Recursion
 public import Sic.Core.Typing.Lifting.Types
+import Sic.Core.Lifting.Functionality
 import Sic.Core.Lifting.Nesting
+import Sic.Core.Lifting.Strengthening
 import Sic.Core.Lifting.Substitution
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Typing.Identity
 import Sic.Core.Typing.Levels
 import Sic.Core.Typing.Lifting.Context
 import Sic.Core.Typing.Lifting.Observations
+import Sic.Core.Typing.Lifting.Recursive
 import Sic.Core.Typing.Prelude
 import Sic.Core.Typing.Presuppositions
 import Sic.Core.Typing.Signature
@@ -18,8 +21,8 @@ import Sic.Core.Typing.Signature
 
 This module proves that the destructors of the lifting of a codata type of annex 13 of RFC 36 are
 destructors of the sort of the lifting, in the context of a typed lifting, when the type that they
-lift is a codata type of a well-formed signature without recursive destructor, and the level of its
-sort is below the level of the sort of the lifting.
+lift is a codata type of a well-formed signature whose destructors are plain or recursive to this
+type, and the level of its sort is below the level of the sort of the lifting.
 
 The destructors lifted are those of the type at the observations of a term `t` of an instance of it
 at variables, which the lifting takes as its parameter `y`: the arguments of a destructor, at these
@@ -27,6 +30,12 @@ observations, are a telescope of the context of `t`, and so are they, renamed an
 context of the lifting.
 Its result, at these observations, is a type of which the observation of `t` by the destructor is a
 term, so that its lifting at this observation is a type.
+The result of a recursive destructor, the type at arguments that vary, is lifted to the lifting
+itself at these arguments and at the observation, which a recursive destructor of the lifting has:
+these arguments renamed, followed by the observation, are arguments of the parameters that vary of
+the lifting.
+The destructors after a recursive one do not depend on it, as in the type, so that their lifting,
+in the context extended by it, is renamed from their lifting in the context without it.
 
 The proof is by structural recursion on the destructors that are lifted, as the relation of their
 lifting is: each destructor lifted extends the context of the lifting by a second-order variable,
@@ -149,88 +158,183 @@ theorem Destructors.Lifts.wfDestructors {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {S : List Nat}
     {ns₀ : List Name}
     {body : decl.LiftingBody S ns₀}
-    {I : Instance (decl.sorts + 1) (decl.liftingGrades S)} {qs : List Quality}
-    {ls : List (Level (decl.levels + S.length))} {ps : List Grade}
-    {hI : decl.AsMany qs ls ps}
+    {I : Instance (decl.sorts + 1) (decl.liftingGrades S)}
+    {hI : decl.AsMany (List.ofFn I.lifted.sorts) (List.ofFn (Level.lifted (k := decl.levels)
+      S.length)) (List.ofFn I.lifted.grades)}
     (hT : sig.HasCodataType D decl T) (hadm : decl.constraint hI.inst)
-    {Γ₀ : Scope} {ctx₀ : Context (decl.levels + S.length) Γ₀} {α : Ren Γ₀ decl.scope}
+    (hL : WfCtx sig (decl.liftingParams D S I))
+    {ctx₀ : Context (decl.levels + S.length) (decl.uniformScope.extend (decl.varying + 1))}
+    {α : Ren (decl.uniformScope.extend (decl.varying + 1)) decl.scope}
     (hα : TypedRen sig ctx₀ α hI.params)
-    {t : Term (decl.levels + S.length) Γ₀}
-    (ht : HasType sig ctx₀ t (.inst D qs ls ps ((InstanceArgs.identity decl.scope).rename α)))
+    {t : Term (decl.levels + S.length) (decl.uniformScope.extend (decl.varying + 1))}
+    (ht : HasType sig ctx₀ t (.inst D (List.ofFn I.lifted.sorts) (List.ofFn (Level.lifted S.length))
+      (List.ofFn I.lifted.grades) ((InstanceArgs.identity decl.scope).rename α)))
     {v : Lifting.Variables} {κ : Universe (decl.levels + S.length)}
-    (hκ : hI.sort.level ≤ κ.level) :
+    (hκ : hI.sort.level ≤ κ.level)
+    (hvκ : (⟨v.quality, (decl.liftingSort S I).level⟩ : Universe _) = κ) :
     {Ξ : Scope} → {ns : List Name} → (ds : Destructors decl.levels Ξ ns) →
-      ∀ (Γ' : Scope) (ρ : Lifting (decl.levels + S.length) Γ' Γ₀)
-        (θ : Subst (decl.levels + S.length) Γ₀ Ξ) (ns' : List Name)
+      ∀ (Γ' : Scope)
+        (ρ : Lifting (decl.levels + S.length) Γ' (decl.uniformScope.extend (decl.varying + 1)))
+        (θ : Subst (decl.levels + S.length) (decl.uniformScope.extend (decl.varying + 1)) Ξ)
+        (ns' : List Name)
         (ds' : Destructors (decl.levels + S.length) Γ' ns')
         (ctx' : Context (decl.levels + S.length) Γ')
         (as' : InstanceArgs (decl.levels + S.length) Γ'
           ((decl.uniformScope.lifted S).extend (decl.varying + 1)))
+        (β' : Ren Γ' ((decl.uniformScope.lifted S).extend (decl.varying + 1)))
         (ν' : Nesting Nat Γ'), (∀ (e : Scope.Entry) (x : Var Γ' e), ν' x = .plain) →
         Destructors.Lifts sig v κ decl.names
-          (t.observation D qs ls ps ((InstanceArgs.identity decl.scope).rename α)) ρ @θ
+          (t.observation D (List.ofFn I.lifted.sorts) (List.ofFn (Level.lifted S.length))
+            (List.ofFn I.lifted.grades) ((InstanceArgs.identity decl.scope).rename α)) ρ @θ
           (ds.substLevels hI.levelSubst) ds' →
-        Lifting.Typed sig v.quality ctx' ρ ctx₀ → (∀ D, ρ.block D = none) → Subst.Neutral @θ →
-        ds.Plain decl.names → ds.Plain [Lifting.name D S] →
+        Lifting.Typed sig v.quality ctx' ρ.withoutBlocks ctx₀ →
+        TypedRen sig ctx' β' (decl.liftingParams D S I) →
+        (∀ E, ρ.block E = ((decl.liftingScope D S I).block E).map (Lifting.BlockMotive.rename β')) →
+        as' = (InstanceArgs.identity _).rename β' →
+        (∀ {a} (x : Var decl.uniformScope a),
+          (as'.uniform (decl.varying + 1)).toSubst ((decl.liftingUniform S I).ren x) =
+            ((((InstanceArgs.identity decl.scope).rename α).uniform decl.varying).toSubst x).rename
+              (Ren.liftN _ ρ.ren)) →
+        Subst.Neutral @θ → ds.Direct decl.names D → ds.Plain [Lifting.name D S] →
         (∀ {d : Name} {p q ς : Grade} {ps' : List Parameter} {Ξ' : Scope}
           {Θ : Telescope decl.levels Ξ' ps'} {B : Term decl.levels (Ξ'.extend ps'.length)}
           {ψ : ResultOwnership Grade ps'.length} (h : Destructors.Pos d p q ς ds Ξ' Θ B ψ),
           ∃ hd : (T.body hI.inst).Pos d p q ς Ξ' Θ B ψ, ∀ {a} (x : Var Ξ' a),
-            hd.obsSubstOf D qs ls ps ((InstanceArgs.identity decl.scope).rename α) t x =
+            hd.obsSubstOf D (List.ofFn I.lifted.sorts) (List.ofFn (Level.lifted S.length))
+                (List.ofFn I.lifted.grades) ((InstanceArgs.identity decl.scope).rename α) t x =
               h.obsSubst
-                (t.observation D qs ls ps ((InstanceArgs.identity decl.scope).rename α)) @θ x) →
+                (t.observation D (List.ofFn I.lifted.sorts) (List.ofFn (Level.lifted S.length))
+                  (List.ofFn I.lifted.grades) ((InstanceArgs.identity decl.scope).rename α)) @θ x) →
         WfDestructors sig (decl.lifting D S ns₀ body) I @ν' as' ctx' ds' κ
-  | _, _, .nil => fun _ _ _ _ _ _ _ _ _ h hρ _ _ _ _ _ => by
+  | _, _, .nil => fun _ _ _ _ _ _ _ _ _ _ h hρ _ _ _ _ _ _ _ _ => by
     cases h
     exact .nil hρ.ren.wfCtx
   | _, _, .cons (d := d) (ps := ps') p q ς Θ B _ ψ ds =>
-    fun Γ' ρ θ ns' ds' ctx' as' ν' hν h hρ hk hθ hrec hrecN link => by
-    have hrec' : ds.Plain decl.names := hrec.cons_inv.2
+    fun Γ' ρ θ ns' ds' ctx' as' β' ν' hν h hρ hβ' hblk has' hU hθ hrec hrecN link => by
+    have hrec' : ds.Direct decl.names D := hrec.cons_inv.2
     have hrecN' : ds.Plain [Lifting.name D S] := hrecN.cons_inv.2
     cases h with
     | absent _ _ hds =>
-      exact Destructors.Lifts.wfDestructors hT hadm hα ht hκ ds _ _ _ _ _ _ as' @ν' hν hds hρ hk
-        (hθ.snoc (.obs ..)) hrec' hrecN' (fun h' => link (.there h'))
+      exact Destructors.Lifts.wfDestructors hT hadm hL hα ht hκ hvκ ds _ _ _ _ _ _ as' β' @ν' hν
+        hds hρ hβ' hblk has' hU (hθ.snoc (.obs ..)) hrec' hrecN' (fun h' => link (.there h'))
     | @lifted _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ m _ hB hκ' hds =>
       obtain ⟨hd, hx⟩ := link .here
       have hx : ∀ {a} (x : Var _ a),
-          hd.obsSubstOf D qs ls ps ((InstanceArgs.identity decl.scope).rename α) t x = θ x := hx
+          hd.obsSubstOf D (List.ofFn I.lifted.sorts) (List.ofFn (Level.lifted S.length))
+            (List.ofFn I.lifted.grades) ((InstanceArgs.identity decl.scope).rename α) t x =
+            θ x := hx
       have hP := stableUnderLevels.wfCtx hI.levelSubst
         ((presuppositions.wfCtx hα.wfCtx).wfCtx_params hT.1 hadm)
-      have hn : B.blockNest decl.names = .plain := hrec.cons_inv.1
-      rw [Term.blockNest_substLevels, hn] at hB
-      obtain ⟨hΘ₀, hB₀⟩ := hd.hasType_observations hT hadm hα ht
-      obtain ⟨κ₁, _, hBσ⟩ := hB₀ hn
-      have hΘctx := contextPresuppositions.hasType hBσ
-      have hobs := HasType.observation hT hadm
-        (stableUnderRenaming.hasInstanceArgs (HasInstanceArgs.identity hP) hα) ht hd hΘctx
-      rw [Telescope.subst_congr hx] at hΘ₀ hBσ hobs hΘctx
-      rw [Term.subst_congr (Subst.liftN_congr ps'.length hx)] at hBσ hobs
-      have he := stableUnderRenaming.hasType hobs (hρ.ren.liftN hΘctx)
-      have hB' := HasType.append_scale (v.recursion * m.factor) (List.length_map _).symm
-        (Term.Lifts.hasType (hρ.liftN hΘctx)
-          (fun D => by rw [Lifting.liftN_block, hk D]; rfl) hB hBσ
-          (by rw [Lifting.liftN_ren]; exact he))
+      have has₀ := stableUnderRenaming.hasInstanceArgs (HasInstanceArgs.identity hP) hα
+      obtain ⟨hΘ₀, hB₀, hB₁⟩ := hd.hasType_observations hT hadm hα ht
       have hκ₀ : (⟨.type, hI.sort.level⟩ :
           Universe (decl.levels + S.length)) ≼ ⟨.type, κ.level⟩ := ⟨fun h => h, hκ⟩
-      refine .cons ?_ (Term.nest_plain (Nesting.liftN_plain _ hν) _)
-        (((stableUnderRenaming.wfTelescope hΘ₀ hρ.ren).mono hκ₀).scale (v.recursion * m.factor))
-        hB' hκ' (fun hs => ?_) ?_
-      · have hp : ∀ {N : List Name}, B.blockNest N = .plain →
-            (((B.substLevels hI.levelSubst).subst (Subst.liftN _ θ)).nest
-              (Nest.marks N id) Nesting.plain) = .plain := fun h' =>
-          (Term.nest_subst_neutral _ (hθ.liftN _) (fun _ _ => rfl) (fun _ _ => rfl) _).trans
-            ((Term.nest_substLevels _ _ B).trans h')
-        exact (Term.blockNest_cast _ _ _).trans
-          (Term.Lifts.nest_eq_plain (hT.2.2 ▸ TypeDeclaration.codata_name_mem_names hT.2.1) S hB
-            rfl (fun _ _ => rfl) (hp hn) (hp hrecN.cons_inv.1)
-            (fun hν' => (Term.Neutral.rename (.obs ..) _).nest_eq_plain _ hν') fun _ _ => rfl)
-      · exact (show v.quality = .prop from hs) ▸ Lifting.resultGrade_prop_mode p
-      · exact Destructors.Lifts.wfDestructors hT hadm hα ht hκ ds _ _ _ _ _ _
-          (as'.rename Ren.weaken) (Nesting.lift @ν') (Nesting.lift_plain hν) hds
-          (hρ.weakenSecondOrder (.secondOrder (.ofSort hB')))
-          (fun D => by show (ρ.block D).map _ = none; rw [hk D]; rfl)
-          (hθ.snoc (.obs ..)) hrec' hrecN'
-          (fun h' => link (.there h'))
+      rcases hrec.cons_inv.1 with hn | hn
+      · rw [Term.blockNest_substLevels, hn] at hB
+        obtain ⟨κ₁, _, hBσ⟩ := hB₀ hn
+        have hΘctx := contextPresuppositions.hasType hBσ
+        have hobs := HasType.observation hT hadm has₀ ht hd hΘctx
+        rw [Telescope.subst_congr hx] at hΘ₀ hBσ hobs hΘctx
+        rw [Term.subst_congr (Subst.liftN_congr ps'.length hx)] at hBσ hobs
+        have he := stableUnderRenaming.hasType hobs (hρ.ren.liftN hΘctx)
+        have hB' := HasType.append_scale (v.recursion * m.factor) (List.length_map _).symm
+          (Term.Lifts.hasType (hρ.liftN hΘctx)
+            (fun D => by rw [Lifting.liftN_block]; rfl)
+            (Term.Lifts.of_withoutBlocks
+              (Lifting.withoutBlocks_liftN (ρ := ρ) (ρ' := ρ.withoutBlocks) _ rfl) hB rfl) hBσ
+            (by rw [Lifting.liftN_ren]; exact he))
+        refine .cons ?_ (Term.nest_plain (Nesting.liftN_plain _ hν) _)
+          (((stableUnderRenaming.wfTelescope hΘ₀ hρ.ren).mono hκ₀).scale
+            (v.recursion * m.factor))
+          hB' hκ' (fun hs => ?_) ?_
+        · have hp : ∀ {N : List Name}, B.blockNest N = .plain →
+              (((B.substLevels hI.levelSubst).subst (Subst.liftN _ θ)).nest
+                (Nest.marks N id) Nesting.plain) = .plain := fun h' =>
+            (Term.nest_subst_neutral _ (hθ.liftN _) (fun _ _ => rfl) (fun _ _ => rfl) _).trans
+              ((Term.nest_substLevels _ _ B).trans h')
+          exact (Term.blockNest_cast _ _ _).trans
+            (Term.Lifts.nest_eq_plain (hT.2.2 ▸ TypeDeclaration.codata_name_mem_names hT.2.1) S hB
+              rfl (fun _ _ => rfl) (hp hn) (hp hrecN.cons_inv.1)
+              (fun hν' => (Term.Neutral.rename (.obs ..) _).nest_eq_plain _ hν') fun _ _ => rfl)
+        · exact (show v.quality = .prop from hs) ▸ Lifting.resultGrade_prop_mode p
+        · have hw : WfCtx sig (ctx'.secondOrder
+              (((Θ.substLevels hI.levelSubst).subst θ).rename ρ.ren |>.scale
+                (v.recursion * m.factor))
+              ((List.length_map (Parameter.scale (v.recursion * m.factor))).symm ▸ _)
+              (Lifting.resultOwnership m.ownership _)) := .secondOrder (.ofSort hB')
+          exact Destructors.Lifts.wfDestructors hT hadm hL hα ht hκ hvκ ds _ _ _ _ _ _
+            (as'.rename Ren.weaken) (fun x => Ren.weaken (β' x)) (Nesting.lift @ν')
+            (Nesting.lift_plain hν) hds (hρ.weakenSecondOrder hw)
+            ((TypedRen.weakenSecondOrder hw).comp hβ')
+            (fun E => by
+              show (ρ.block E).map Lifting.BlockMotive.weaken = _
+              rw [hblk, Option.map_map]
+              exact congrArg (Option.map · _)
+                (funext fun b => Lifting.BlockMotive.rename_rename Ren.weaken β' b))
+            (by rw [has', InstanceArgs.rename_rename_of (fun _ => rfl)])
+            (fun x => by
+              rw [InstanceArgs.uniform_rename, ← InstanceArgs.toSubst_rename, hU x,
+                Term.rename_rename_of (Ren.liftN_comp_of _ fun _ => rfl)]
+              rfl)
+            (hθ.snoc (.obs ..)) hrec' hrecN'
+            (fun h' => link (.there h'))
+      · obtain ⟨bs, hBσ, hbs⟩ := hB₁ D hn
+        have hΘctx := contextPresuppositions.hasArgs hbs
+        have hobs := HasType.observation hT hadm has₀ ht hd hΘctx
+        rw [Telescope.subst_congr hx] at hΘ₀ hobs hΘctx hbs
+        rw [Term.subst_congr (Subst.liftN_congr ps'.length hx)] at hBσ hobs
+        rw [hBσ] at hobs
+        rw [Term.blockNest_substLevels, hn, hBσ] at hB
+        have hb := Lifting.liftN_block ps'.length ρ D
+        rw [hblk] at hb
+        simp only [TypeDeclaration.liftingScope, ↓reduceIte, Option.map_some] at hb
+        obtain ⟨rfl, rfl⟩ := Term.Lifts.direct_inv hB hb rfl
+        obtain ⟨ds₀, rfl, hds₀⟩ := Destructors.Lifts.of_rename (Lifting.renames_weaken ρ) hds
+        subst hvκ
+        dsimp only [Lifting.BlockMotive.rename, TypeDeclaration.liftingBlock]
+        rw [Term.rename_rename_of (α₃ := Ren.liftN 1 (Ren.liftN _ fun x =>
+            Ren.weakenN ps'.length (β' x)))
+            (Ren.liftN_comp_of 1 (Ren.liftN_comp_of _ fun _ => rfl)),
+          Lifting.liftN_ren, InstanceArgs.varying_withVarying]
+        erw [decl.liftingBound_motiveAt S (fun x => Ren.weakenN ps'.length (β' x))]
+        rw [← InstanceArgs.rename_rename_of (α₁ := Ren.weakenN ps'.length) (α₂ := β')
+          (fun _ => rfl), ← has']
+        have hc := Term.inst_cast (List.length_map
+            (Parameter.scale (v.recursion * Grade.unrestrictedUnrestricted)) (as := ps')).symm
+          (Lifting.name D S) (List.ofFn I.sorts) (List.ofFn Level.var) (List.ofFn I.grades)
+          (fun m => (as'.rename (Ren.weakenN m)).uniform (decl.varying + 1))
+          ((bs.rename (Ren.liftN ps'.length ρ.ren)).snocVarying
+            ((t.observation D (List.ofFn I.lifted.sorts) (List.ofFn (Level.lifted S.length))
+              (List.ofFn I.lifted.grades) ((InstanceArgs.identity decl.scope).rename α) d
+                ps').rename (Ren.liftN ps'.length ρ.ren)))
+        rw [hc]
+        have hγ := hρ.ren.liftN hΘctx
+        have e : as'.rename (Ren.weakenN ps'.length) =
+            InstanceArgs.rename (fun x => Ren.weakenN ps'.length (β' x))
+              (InstanceArgs.identity _) := by
+          rw [has', InstanceArgs.rename_rename_of (fun _ => rfl)]
+        have hbs₁ := TypeDeclaration.lifting_hasArgs_varying (ns₀ := ns₀) (body := body) hI hL hγ
+          ((TypedRen.weakenN hγ.wfCtx).comp hβ') e
+          (stableUnderRenaming.hasInstanceArgs has₀ (TypedRen.weakenN hΘctx)) (fun x => by
+            rw [InstanceArgs.uniform_rename, InstanceArgs.uniform_rename]
+            simp only [← InstanceArgs.toSubst_rename]
+            rw [hU x]
+            exact (Term.rename_rename_of (Ren.liftN_comp_of _ fun _ => rfl) _).trans
+              (Term.rename_rename_of (α₁ := Ren.liftN _ (Ren.liftN ps'.length ρ.ren))
+                (α₂ := Ren.liftN _ (Ren.weakenN ps'.length))
+                (α₃ := Ren.liftN _ fun y => Ren.weakenN ps'.length (ρ.ren y))
+                (Ren.liftN_comp_of _ fun y => Ren.liftN_weakenN _ _ y) _).symm)
+          hbs hobs
+        have hbs₂ := HasArgs.append_scale (v.recursion * Grade.unrestrictedUnrestricted)
+          (List.length_map _).symm hbs₁
+        have hcT := TypeDeclaration.varyingTelescope_cast (List.length_map
+            (Parameter.scale (v.recursion * Grade.unrestrictedUnrestricted)) (as := ps')).symm
+          (decl.lifting D S ns₀ body) I Level.var (fun m => as'.rename (Ren.weakenN m))
+        exact .recursive List.mem_cons_self
+          (((stableUnderRenaming.wfTelescope hΘ₀ hρ.ren).mono hκ₀).scale _) (hcT ▸ hbs₂)
+          (fun hs => (show v.quality = .prop from hs) ▸ Lifting.resultGrade_prop_mode p)
+          (Destructors.Lifts.wfDestructors hT hadm hL hα ht hκ rfl ds _ _ _ _ _ _ as' β' @ν' hν
+            hds₀ hρ hβ' hblk has' hU (hθ.snoc (.obs ..)) hrec' hrecN'
+            (fun h' => link (.there h')))
 
 end Sic.Core

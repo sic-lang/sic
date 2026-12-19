@@ -119,11 +119,16 @@ structure Lifting.BlockMotive (k : Nat) (Γ' Γ : Scope) where
   /-- The ownership `χ` of the recursive result that the motive is the type of. -/
   ownership : Grade
 
+/-- The motive `b` of a type of a block in the scope `Γ'` renamed by `α`. -/
+def Lifting.BlockMotive.rename {Γ'' Γ' Γ : Scope} (α : Ren Γ'' Γ')
+    (b : Lifting.BlockMotive k Γ' Γ) : Lifting.BlockMotive k Γ'' Γ :=
+  ⟨b.varying, b.telescope, b.type, b.motive.rename (Ren.liftN 1 (Ren.liftN _ α)), b.level,
+    b.factor, b.ownership⟩
+
 /-- The motive `b` of a type of a block in the scope `Γ'` extended by a new entry. -/
 def Lifting.BlockMotive.weaken {Γ' Γ : Scope} {e : Scope.Entry} (b : Lifting.BlockMotive k Γ' Γ) :
     Lifting.BlockMotive k (e :: Γ') Γ :=
-  ⟨b.varying, b.telescope, b.type, b.motive.rename (Ren.liftN 1 (Ren.liftN _ Ren.weaken)), b.level,
-    b.factor, b.ownership⟩
+  b.rename Ren.weaken
 
 /-- The motive `b` of a type of a block under a new entry of both scopes. -/
 def Lifting.BlockMotive.lift {Γ' Γ : Scope} {e : Scope.Entry} (b : Lifting.BlockMotive k Γ' Γ) :
@@ -164,6 +169,12 @@ def weaken {Γ' Γ : Scope} {e : Scope.Entry} (ρ : Lifting k Γ' Γ) : Lifting 
   ren := fun x => .succ (ρ.ren x)
   motive := fun x => (ρ.motive x).map (Prod.map .succ id)
   block := fun D => (ρ.block D).map BlockMotive.weaken
+
+/-- The lifting `ρ` without the motives of the types of a block: the lifting at which the factor
+of an instance of a lifting that a type lifted holds is read, which no motive of a type of a block
+gives, since such an instance is not a position. -/
+def withoutBlocks {Γ' Γ : Scope} (ρ : Lifting k Γ' Γ) : Lifting k Γ' Γ :=
+  { ρ with block := fun _ => none }
 
 /-- The motives that the lifting `ρ` gives the types of the block are over `n` parameters that
 vary. -/
@@ -391,16 +402,6 @@ def TypeDeclaration.liftingUniform (decl : TypeDeclaration) (S : List Nat)
     Lifting (decl.levels + S.length) (decl.uniformScope.lifted S) decl.uniformScope :=
   Lifting.base S (decl.liftingMotive S I) decl.uniformScope
 
-/-- The lifting of the scope of the type declaration `decl`, extended by the term `y`, in the scope
-of the parameters of the lifting of a type of `decl` at its parameters at the positions `S`, at an
-instance `I` of its variables: the parameters that vary and `y` are the parameters that vary of the
-lifting, none of them lifted. -/
-def TypeDeclaration.liftingScope (decl : TypeDeclaration) (S : List Nat)
-    (I : Instance (decl.sorts + 1) (decl.liftingGrades S)) :
-    Lifting (decl.levels + S.length) ((decl.uniformScope.lifted S).extend (decl.varying + 1))
-      (decl.uniformScope.extend (decl.varying + 1)) :=
-  (decl.liftingUniform S I).liftN (decl.varying + 1)
-
 /-- The instance `D.{s̄; l̄; p̄} ā` of the type `D` of the type declaration at its variables, among
 those of its lifting, of which the parameter `y` is a term. -/
 def TypeDeclaration.liftedInstance {Γ : Scope} (decl : TypeDeclaration) (D : Name) (n : Nat)
@@ -424,6 +425,53 @@ def TypeDeclaration.liftingSort (decl : TypeDeclaration) (S : List Nat)
   ⟨I.sorts (Fin.last decl.sorts),
     ((decl.sort I.lifted).level.subst (Level.lifted S.length)).joins
       (List.ofFn fun i : Fin S.length => .var (Fin.natAdd decl.levels i))⟩
+
+/-- The arguments `(ā_u, x̄, z)` of the instance of the lifting of a type of the type declaration
+`decl` at its parameters at the positions `S` that its motive is over: the uniform parameters of the
+lifting, the new variables `x̄` of the parameters that vary of `decl` and the new variable `z` of
+the term, the last one. -/
+def TypeDeclaration.liftingBound (decl : TypeDeclaration) (S : List Nat) :
+    InstanceArgs k
+      ((((decl.uniformScope.lifted S).extend (decl.varying + 1)).extend
+        decl.varyingParams.length).extend 1)
+      ((decl.uniformScope.lifted S).extend (decl.varying + 1)) :=
+  (((InstanceArgs.identity _).uniform (decl.varying + 1)).rename
+    (fun x => .succ (Ren.weakenN decl.varyingParams.length x))).withVarying
+    (Args.snocVarying ((Args.bound decl.varyingParams).rename Ren.weaken) (.var₀ .zero))
+
+/-- The motive `x̄ z. D^Π(ā_u, x̄, z)` of the type `D` of the type declaration `decl` in the lifting
+of `D` at its parameters at the positions `S`, at an instance `I` of its variables: over the
+parameters that vary of `D` and a term of `D`, the lifting itself at these, in the sort of the
+lifting, of the factor `ωωᵖ`, since a corecursor of the lifting may observe its recursive results
+any number of times, and of the ownership `11ᵖ` of a new value, a corecursor. -/
+def TypeDeclaration.liftingBlock (decl : TypeDeclaration) (D : Name) (S : List Nat)
+    (I : Instance (decl.sorts + 1) (decl.liftingGrades S)) :
+    Lifting.BlockMotive (decl.levels + S.length)
+      ((decl.uniformScope.lifted S).extend (decl.varying + 1))
+      (decl.uniformScope.extend (decl.varying + 1)) where
+  varying := decl.varying
+  telescope := decl.varyingTelescope I.lifted (Level.lifted S.length)
+    ((InstanceArgs.identity decl.scope).rename (Ren.weakenTop decl.varying))
+  type := decl.liftedInstance D S.length I.lifted
+    (((InstanceArgs.identity decl.scope).rename (Ren.weakenTop decl.varying)).boundVarying
+      decl.varying)
+  motive := .inst (Lifting.name D S) (List.ofFn I.sorts) (List.ofFn Level.var) (List.ofFn I.grades)
+    (decl.liftingBound S)
+  level := (decl.liftingSort S I).level
+  factor := .unrestrictedUnrestricted
+  ownership := .linearLinear
+
+/-- The lifting of the scope of the type declaration `decl`, extended by the term `y`, in the scope
+of the parameters of the lifting of its type `D` at its parameters at the positions `S`, at an
+instance `I` of its variables: the parameters that vary and `y` are the parameters that vary of the
+lifting, none of them lifted, and `D` has the lifting itself as its motive, which a recursive
+destructor of `D` lifts its result to. -/
+def TypeDeclaration.liftingScope (decl : TypeDeclaration) (D : Name) (S : List Nat)
+    (I : Instance (decl.sorts + 1) (decl.liftingGrades S)) :
+    Lifting (decl.levels + S.length) ((decl.uniformScope.lifted S).extend (decl.varying + 1))
+      (decl.uniformScope.extend (decl.varying + 1)) :=
+  { (decl.liftingUniform S I).liftN (decl.varying + 1) with
+    block := fun E => if E = D then some (decl.liftingBlock D S I) else none }
 
 /-- The destructors `ns` of the lifting of the types of `decl` at its parameters at the positions
 `S`, at each instance of the variables of the lifting: the body of its codata type. -/
@@ -546,12 +594,18 @@ inductive Term.Factor (sig : Signature) :
       {S : List Nat} {ns : List Name}
       {body : decl.LiftingBody S ns}
       {qs : List Quality} {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ' Δ}
-      {π : Option Grade} (hdecl : .typeDeclaration decl ∈ sig) (hD : D ∈ decl.names)
-      (h : .typeDeclaration (decl.lifting D S ns body) ∈ sig)
+      {π : Option Grade} (hb : ρ.block D = none) (hdecl : .typeDeclaration decl ∈ sig)
+      (hD : D ∈ decl.names) (h : .typeDeclaration (decl.lifting D S ns body) ∈ sig)
       (hqp : Instance.AsMany (decl.sorts + 1) (decl.liftingGrades S) qs ps)
-      (hds : Destructors.Factor sig (decl.liftingScope S hqp.inst)
+      (hds : Destructors.Factor sig (decl.liftingScope D S hqp.inst)
         (body hqp.inst) π) :
       Term.Factor sig ρ (.inst (Lifting.name D S) qs ls ps as) (π.getD .noneNone)
+  /-- An instance of the lifting of the type `D` whose motive is the lifting itself, the result of a
+  recursive destructor of `D` lifted: the factor of this motive. -/
+  | self {k : Nat} {Γ' Γ Δ : Scope} {ρ : Lifting k Γ' Γ} {D : Name} {S : List Nat}
+      {qs : List Quality} {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ' Δ}
+      {b : Lifting.BlockMotive k Γ' Γ} (hb : ρ.block D = some b) :
+      Term.Factor sig ρ (.inst (Lifting.name D S) qs ls ps as) b.factor
 
 /-- `Σ ⊢ factor(d̄) = π`: the destructors `d̄` have the meet `π` of their grades times the factors
 of their results, absent when there is no destructor, where `ρ` gives the variables lifted and their
@@ -641,7 +695,7 @@ inductive Term.Lifts (sig : Signature) (v : Lifting.Variables) :
       (hv : (as.varying decl.varying).AvoidsLifted ρ)
       (hvn : ∀ ν ∈ n.args.take decl.varying, ν = .plain) (hS : S ≠ [])
       (hL : .typeDeclaration (decl.lifting D S ns body) ∈ sig)
-      (hπ : Term.Factor sig ρ
+      (hπ : Term.Factor sig ρ.withoutBlocks
         (.inst (Lifting.name D S) (qs ++ [v.quality]) (ls ++ ms.map (·.level)) (v.grades ps ms)
           (as'.withVarying (((as.varying decl.varying).rename ρ.ren).snocVarying u))) π) :
       Term.Lifts sig v ρ n u (.inst D qs ls ps as)
@@ -789,7 +843,7 @@ def TypeDeclaration.Lifts (sig : Signature) (decl : TypeDeclaration) (D : Name) 
   ∃ T ∈ decl.codataTypes, T.name = D ∧
     ∀ I : Instance (decl.sorts + 1) (decl.liftingGrades S),
       Destructors.Lifts sig I.liftingVariables (decl.liftingSort S I) decl.names
-        (decl.liftedObservation D S.length I.lifted) (decl.liftingScope S I)
+        (decl.liftedObservation D S.length I.lifted) (decl.liftingScope D S I)
         ((InstanceArgs.identity decl.scope).rename (Ren.weakenTop decl.varying)).toSubst
         ((T.body I.lifted).substLevels (Level.lifted S.length)) (body I)
 

@@ -3,11 +3,13 @@ module
 public import Sic.Core.Lifting.Extension
 public import Sic.Core.Typing.Lifting.Context
 import Sic.Core.Lifting.Functionality
-import Sic.Core.Lifting.Shape
+import Sic.Core.Lifting.Strengthening
 import Sic.Core.Lifting.Substitution
 import Sic.Core.Typing.Freshness
+import Sic.Core.Typing.Identity
 import Sic.Core.Typing.Lifting.Destructors
 import Sic.Core.Typing.Lifting.Parameters
+import Sic.Core.Typing.Lifting.Recursive
 import Sic.Core.Typing.Presuppositions
 import Sic.Core.Typing.Signature
 
@@ -15,8 +17,9 @@ import Sic.Core.Typing.Signature
 # Typing of the Liftings
 
 This module proves the typing of the liftings of annex 13 of RFC 36, which annex 15 states: the
-lifting of a codata type without recursive destructor of a well-formed signature is a well-formed
-type declaration in this signature, when each parameter at which the type is lifted is a type.
+lifting of a codata type without nested destructor, and without recursive destructor to another type
+of its block, of a well-formed signature is a well-formed type declaration in this signature, when
+each parameter at which the type is lifted is a type.
 
 The parameters of the lifting form a context, since the lifting of the parameters of the type in
 them is typed, and its destructors, those of the type lifted at the parameter `y`, are destructors
@@ -44,7 +47,7 @@ theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : T
     (hd : .typeDeclaration decl ∈ sig) {F : Name} {S : List Nat} {ns : List Name}
     {body : decl.LiftingBody S ns}
     (hl : decl.Lifts sig F S body)
-    (hF : decl.PlainCodata F)
+    (hF : decl.DirectCodata F)
     (hS : ∀ ι, decl.constraint ι → (decl.params ι).LiftsTypes sig S)
     (fresh : ∀ e ∈ sig, ∀ D ∈ (decl.lifting F S ns body).names, D ∉ e.names) :
     WfTypeDeclaration sig (decl.lifting F S ns body) := by
@@ -56,7 +59,7 @@ theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : T
     | codata _ _ _ hds =>
       exact (hds ι hι T hT).plain_of_fresh
         (fun e he => fresh e (hs.subset (List.mem_cons_of_mem _ he)) _ List.mem_cons_self)
-        (hF T hT hn ι)
+        (fresh _ hd _ List.mem_cons_self) (InstanceArgs.identity_nest_plain _ _) (hF T hT hn ι)
   obtain ⟨T, hT, hn, hb⟩ := hl
   have hT' : sig.HasCodataType F decl T := ⟨hd, hT, hn⟩
   obtain ⟨_, _, hdecl⟩ := hsig.wfTypeDeclaration hd
@@ -99,7 +102,7 @@ theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : T
         TypeDeclaration.AsMany.levelSubst, List.getFin_ofFn, Instance.AsMany.inst_ofFn]
       exact TypedRen.weakenTop_split decl.varying hA
     have hds : Destructors.Lifts sig I.liftingVariables (decl.liftingSort S I) decl.names
-        (decl.liftedObservation F S.length I.lifted) (decl.liftingScope S I)
+        (decl.liftedObservation F S.length I.lifted) (decl.liftingScope F S I)
         ((InstanceArgs.identity decl.scope).rename (Ren.weakenTop decl.varying)).toSubst
         ((T.body hJ.inst).substLevels hJ.levelSubst) (body I) := by
       simp only [TypeDeclaration.AsMany.inst,
@@ -109,15 +112,29 @@ theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : T
       simp only [TypeDeclaration.AsMany.sort, TypeDeclaration.sortAt, TypeDeclaration.AsMany.inst,
         TypeDeclaration.AsMany.levelSubst, List.getFin_ofFn, Instance.AsMany.inst_ofFn]
       exact Level.le_joins _ _ (Level.preorder.refl _)
-    exact Destructors.Lifts.wfDestructors (hI := hJ) hT' hI' hα (HasType.var_top hα.wfCtx) hκ
-      _ _ _ _ _ _ _ _ _ (fun _ _ => rfl) hds
-      (TypeDeclaration.lifting_typed hsig hT' S body I hI (hS _ hI))
-      (fun D => by
-        show ((decl.liftingUniform S I).liftN (decl.varying + 1)).block D = none
-        rw [Lifting.liftN_block]
-        show ((Lifting.base S (decl.liftingMotive S I) decl.uniformScope).block D).map _ = none
-        rw [Lifting.base_block]
+    have hρ := TypeDeclaration.lifting_typed hsig hT' S body I hI (hS _ hI)
+    have hU : ∀ {a} (x : Var decl.uniformScope a),
+        ((InstanceArgs.identity _).uniform (decl.varying + 1)).toSubst
+            ((decl.liftingUniform S I).ren x) =
+          ((((InstanceArgs.identity decl.scope).rename (Ren.weakenTop decl.varying)).uniform
+            decl.varying).toSubst x).rename (Ren.liftN _ (decl.liftingScope F S I).ren) :=
+        fun x => by
+      rw [InstanceArgs.uniform_toSubst, InstanceArgs.uniform_toSubst,
+        InstanceArgs.identity_rename_toSubst, Ren.weakenTop_weakenN, Var.eta_rename,
+        ← InstanceArgs.rename_id_of (α := fun x => x) (fun _ => rfl) (InstanceArgs.identity _),
+        InstanceArgs.identity_rename_toSubst]
+      show _ = Var.eta (k := decl.levels + S.length)
+        (((decl.liftingUniform S I).liftN (decl.varying + 1)).ren _)
+      rw [Lifting.liftN_ren]
+      exact congrArg (Var.eta (k := decl.levels + S.length)) (Ren.liftN_weakenN _ _ x).symm
+    exact Destructors.Lifts.wfDestructors (hI := hJ) hT' hI' hρ.ren.wfCtx hα
+      (HasType.var_top hα.wfCtx) hκ rfl _ _ _ _ _ _ _ _ (fun x => x) _ (fun _ _ => rfl) hds hρ
+      (TypedRen.weakenN (Θ := .nil) hρ.ren.wfCtx)
+      (fun E => by
+        rw [show Lifting.BlockMotive.rename (fun x => x) = id from
+          funext Lifting.BlockMotive.rename_id, Option.map_id]
         rfl)
+      (InstanceArgs.rename_id_of (fun _ => rfl) _).symm hU
       (InstanceArgs.identity_rename_neutral _) (hF T hT hn _) (hFN _ hI' T hT hn)
       (fun h => ⟨h, fun _ => rfl⟩)
   · cases List.mem_singleton.1 hT''
@@ -170,7 +187,7 @@ theorem WfSig.lifting_inv_before {E : TypeDeclaration} {F : Name} {S : List Nat}
       ∃ (decl : TypeDeclaration) (F' : Name) (S' : List Nat) (ns : List Name)
         (body : decl.LiftingBody S' ns),
         E = decl.lifting F' S' ns body ∧ .typeDeclaration decl ∈ sig₁ ∧
-          decl.PlainCodata F' ∧ decl.Lifts sig₁ F' S' body
+          decl.DirectCodata F' ∧ decl.Lifts sig₁ F' S' body
   | [], h, hn => by
     cases h with
     | typeDeclaration _ _ hL => exact absurd hn (hL F S)
@@ -179,8 +196,9 @@ theorem WfSig.lifting_inv_before {E : TypeDeclaration} {F : Name} {S : List Nat}
     WfSig.lifting_inv_before pre (Presuppositions.tail presuppositions h) hn
 
 /-- A well-formed signature declares each of its liftings after the type and the destructors that it
-lifts, this type has no recursive or nested destructor, and the results of its destructors do not
-hold the lifting, since they are typed in the signature of their declaration.
+lifts, this type has no nested destructor and no recursive destructor to another type of its block,
+and the results of its destructors do not hold the lifting, since they are typed in the signature of
+their declaration.
 RFC: `\mathsf{order}_\Sigma` -/
 theorem WfSig.liftsInOrder {sig : Signature} (h : WfSig sig) : sig.LiftsInOrder := by
   intro pre sig₁ decl D S ns body he hd hD
@@ -205,6 +223,8 @@ theorem WfSig.liftsInOrder {sig : Signature} (h : WfSig sig) : sig.LiftsInOrder 
   | data hb' => simp [TypeDeclaration.codataTypes, hb'] at hT'
   | codata _ _ _ hds =>
     exact (hds I hI T' hT').plain_of_fresh
-      (fun e he => hL.fresh e (hs.subset (List.mem_cons_of_mem _ he)) _ List.mem_cons_self) hp
+      (fun e he => hL.fresh e (hs.subset (List.mem_cons_of_mem _ he)) _ List.mem_cons_self)
+      (hL.fresh _ (hs.subset List.mem_cons_self) _ List.mem_cons_self)
+      (InstanceArgs.identity_nest_plain _ _) hp
 
 end Sic.Core
