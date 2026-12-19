@@ -230,7 +230,7 @@ theorem Destructors.Lifts.plain {Γ₀ : Scope} {sig : Signature} {v : Lifting.V
     (S : List Nat) :
     {Γ' : Scope} → {ρ : Lifting k Γ' Γ₀} → {Ξ : Scope} → {θ : Subst k Γ₀ Ξ} → {ns : List Name} →
       {ds : Destructors k Ξ ns} → {ns' : List Name} → {ds' : Destructors k Γ' ns'} →
-      Destructors.Lifts sig v κ o ρ @θ ds ds' → Subst.Neutral θ → ds.Plain names →
+      Destructors.Lifts sig v κ names o ρ @θ ds ds' → Subst.Neutral θ → ds.Plain names →
       ds.Plain [Lifting.name F S] → ds'.Plain [Lifting.name F S]
   | _, _, _, _, _, _, _, _, .nil, _, _, _ => fun _ hν => nomatch hν
   | _, _, _, _, _, _, _, _, .lifted (θ := θ) (B := B) hB _ h, hθ, hds, hdsN => by
@@ -241,21 +241,11 @@ theorem Destructors.Lifts.plain {Γ₀ : Scope} {sig : Signature} {v : Lifting.V
           (B.subst (Subst.liftN _ θ)).nest (Nest.marks N id)
             Nesting.plain = .plain := fun hB' =>
         (Term.nest_subst_neutral _ (hθ.liftN _) (fun _ _ => rfl) (fun _ _ => rfl) B).trans hB'
-      exact Term.Lifts.nest_eq_plain hF S hB rfl (fun _ _ => rfl) (hp hds.cons_inv.1)
+      exact Term.Lifts.nest_eq_plain hF S hB hds.cons_inv.1 (fun _ _ => rfl) (hp hds.cons_inv.1)
         (hp hdsN.cons_inv.1) (fun hν' => ((ho _ _).rename _).nest_eq_plain _ hν') fun _ _ => rfl
     · exact Destructors.Lifts.plain ho hF S h (hθ.snoc (ho _ _)) hds.cons_inv.2 hdsN.cons_inv.2 ν hν
-  | _, _, _, _, _, _, _, _, .absent _ h, hθ, hds, hdsN =>
+  | _, _, _, _, _, _, _, _, .absent _ _ h, hθ, hds, hdsN =>
     Destructors.Lifts.plain ho hF S h (hθ.snoc (ho _ _)) hds.cons_inv.2 hdsN.cons_inv.2
-
-theorem Destructors.Plain.substLevels {k' : Nat} {names : List Name} (ls' : Fin k → Level k') :
-    {Γ : Scope} → {ns : List Name} → {ds : Destructors k Γ ns} → ds.Plain names →
-      (ds.substLevels ls').Plain names
-  | _, _, .nil, _ => fun _ hν => nomatch hν
-  | _, _, .cons _ _ _ _ B _ _ ds, h => fun ν hν => by
-    rw [Destructors.substLevels] at hν
-    rcases List.mem_cons.1 hν with rfl | hν
-    · exact (Term.nest_substLevels _ ls' B).trans h.cons_inv.1
-    · exact Destructors.Plain.substLevels ls' h.cons_inv.2 ν hν
 
 /-- The lifting of a codata type `F` whose destructors are neither recursive nor nested, and whose
 results do not hold this lifting, has no destructor that is recursive or nested. -/

@@ -686,6 +686,10 @@ def TypeDeclaration.HasPositions (decl : TypeDeclaration) (I : Instance decl.sor
   ∃ (j : Nat) (T : CodataType decl.sorts decl.grades decl.levels decl.scope) (i : Nat),
     decl.codataTypes[j]? = some T ∧ (T.body I).nestAt decl.names i ≠ .plain
 
+/-- The codata type `D` of the block has no recursive or nested destructor, at any instance. -/
+def TypeDeclaration.PlainCodata (decl : TypeDeclaration) (D : Name) : Prop :=
+  ∀ T ∈ decl.codataTypes, T.name = D → ∀ I, (T.body I).Plain decl.names
+
 /-- A codata type of the block has, at the instance `I`, a nested destructor, whose result holds
 types of the block below other declared types. -/
 def TypeDeclaration.HasNested (decl : TypeDeclaration) (I : Instance decl.sorts decl.grades) :
@@ -827,6 +831,14 @@ theorem Destructors.Plain.nestAt {Γ : Scope} {ns : List Name} {names : List Nam
   cases hi : (ds.nest names)[i]? with
   | none => rfl
   | some ν => exact h ν (List.mem_of_getElem? hi)
+
+/-- The result of a destructor of plain destructors holds no type of the block. -/
+theorem Destructors.Plain.pos {Γ : Scope} {ns : List Name} {names : List Name}
+    {ds : Destructors k Γ ns} (h : ds.Plain names) {d : Name} {p q ς : Grading.Grade}
+    {ps : List Parameter} {Ξ : Scope} {Θ : Telescope k Ξ ps} {B : Term k (Ξ.extend ps.length)}
+    {ψ : ResultOwnership Grading.Grade ps.length} (hpos : Destructors.Pos d p q ς ds Ξ Θ B ψ) :
+    B.blockNest names = .plain :=
+  (hpos.nestAt_index names).symm.trans (h.nestAt _)
 
 theorem Destructors.Plain.cons_inv {Γ : Scope} {ns : List Name} {names : List Name} {d : Name}
     {ps : List Parameter} {p q ς : Grading.Grade} {Θ : Telescope k Γ ps}

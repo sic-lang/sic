@@ -726,21 +726,23 @@ theorem Lifting.resultGrade_run_eq_zero :
 
 /--
 `Σ ⊢ d̄ ↑ y = d̄'`: the destructors `d̄'` are the destructors `d̄` of a codata type lifted at the
-term `y` of this type, where `κ` is the sort of the lifting, `o` gives the observation of `y` by
-each destructor, `θ` these observations for the destructors before `d̄`, on which `d̄` depend, and
-`ρ` the variables lifted and their motives.
+term `y` of this type, where `κ` is the sort of the lifting, `names` the names of the types of the
+block of the codata type, at whose positions the result of each destructor is lifted, `o` gives the
+observation of `y` by each destructor, `θ` these observations for the destructors before `d̄`, on
+which `d̄` depend, and `ρ` the variables lifted and their motives.
 -/
 inductive Destructors.Lifts {Γ₀ : Scope} (sig : Signature) (v : Lifting.Variables) (κ : Universe k)
-    (o : Name → (ps : List Parameter) → Term k (Γ₀.extend ps.length)) :
+    (names : List Name) (o : Name → (ps : List Parameter) → Term k (Γ₀.extend ps.length)) :
     {Γ' : Scope} → Lifting k Γ' Γ₀ → {Ξ : Scope} → Subst k Γ₀ Ξ → {ns : List Name} →
       Destructors k Ξ ns → {ns' : List Name} → Destructors k Γ' ns' → Prop where
   /-- No destructor.
   RFC: `\uparrow_{\bar d\varepsilon}` -/
   | nil {Γ' : Scope} {ρ : Lifting k Γ' Γ₀} {Ξ : Scope} {θ : Subst k Γ₀ Ξ} :
-      Destructors.Lifts sig v κ o ρ @θ .nil .nil
-  /-- A destructor whose result is lifted at the observation of `y` by it, which the lifting has, at
-  its arguments used `r` times the factor `π` of the result lifted more, with this result lifted,
-  whose sort is that of the motives at the level of the result lifted.
+      Destructors.Lifts sig v κ names o ρ @θ .nil .nil
+  /-- A destructor whose result is lifted at the observation of `y` by it, at the nesting of this
+  result in the block, which the lifting has, at its arguments used `r` times the factor `π` of the
+  result lifted more, with this result lifted, whose sort is that of the motives at the level of the
+  result lifted.
   RFC: `\uparrow_{\bar d|}` -/
   | lifted {Γ' : Scope} {ρ : Lifting k Γ' Γ₀} {Ξ : Scope} {θ : Subst k Γ₀ Ξ} {d : Name}
       {ns ns' : List Name} {ps : List Parameter} {p q ς : Grade} {Θ : Telescope k Ξ ps}
@@ -750,26 +752,29 @@ inductive Destructors.Lifts {Γ₀ : Scope} (sig : Signature) (v : Lifting.Varia
       {ds' : Destructors k
         (.secondOrder (ps.map (Parameter.scale (v.recursion * m.factor)))
           (Lifting.resultOwnership m.ownership _) :: Γ') ns'}
-      (hB : Term.Lifts sig v (ρ.liftN ps.length) .plain
+      (hB : Term.Lifts sig v (ρ.liftN ps.length) (B.blockNest names)
         ((o d ps).rename (Ren.liftN ps.length ρ.ren))
         (B.subst (Subst.liftN ps.length θ)) B' m)
       (hκ : (⟨v.quality, m.level⟩ : Universe k) ≼ κ)
-      (hds : Destructors.Lifts sig v κ o ρ.weaken
+      (hds : Destructors.Lifts sig v κ names o ρ.weaken
         (θ.snoc (e := .secondOrder ps ψ) (o d ps)) ds ds') :
-      Destructors.Lifts sig v κ o ρ @θ (.cons (d := d) p q ς Θ B κ_B ψ ds)
+      Destructors.Lifts sig v κ names o ρ @θ (.cons (d := d) p q ς Θ B κ_B ψ ds)
         (.cons (d := d) (Lifting.resultGrade v.quality p) .zero v.requirement
           (((Θ.subst θ).rename ρ.ren).scale (v.recursion * m.factor))
           ((List.length_map (Parameter.scale (v.recursion * m.factor))).symm ▸ B')
           ⟨v.quality, m.level⟩ (Lifting.resultOwnership m.ownership _) ds')
-  /-- A destructor in whose result no variable lifted occurs, which the lifting does not have.
+  /-- A destructor in whose result no variable lifted occurs, nor a type of the block, which the
+  lifting does not have.
   RFC: `\uparrow_{\bar d\notin}` -/
   | absent {Γ' : Scope} {ρ : Lifting k Γ' Γ₀} {Ξ : Scope} {θ : Subst k Γ₀ Ξ} {d : Name}
       {ns ns' : List Name} {ps : List Parameter} {p q ς : Grade} {Θ : Telescope k Ξ ps}
       {B : Term k (Ξ.extend ps.length)} {κ_B : Universe k} {ψ : ResultOwnership Grade ps.length}
       {ds : Destructors k (.secondOrder ps ψ :: Ξ) ns} {ds' : Destructors k Γ' ns'}
       (hB : (B.subst (Subst.liftN ps.length θ)).AvoidsLifted (ρ.liftN ps.length))
-      (hds : Destructors.Lifts sig v κ o ρ (θ.snoc (e := .secondOrder ps ψ) (o d ps)) ds ds') :
-      Destructors.Lifts sig v κ o ρ @θ (.cons (d := d) p q ς Θ B κ_B ψ ds) ds'
+      (hn : B.blockNest names = .plain)
+      (hds : Destructors.Lifts sig v κ names o ρ (θ.snoc (e := .secondOrder ps ψ) (o d ps)) ds
+        ds') :
+      Destructors.Lifts sig v κ names o ρ @θ (.cons (d := d) p q ς Θ B κ_B ψ ds) ds'
 
 /-! ## Signatures That Hold a Lifting
 
@@ -784,7 +789,7 @@ def TypeDeclaration.Lifts (sig : Signature) (decl : TypeDeclaration) (D : Name) 
     (body : decl.LiftingBody S ns) : Prop :=
   ∃ T ∈ decl.codataTypes, T.name = D ∧
     ∀ I : Instance (decl.sorts + 1) (decl.liftingGrades S),
-      Destructors.Lifts sig I.liftingVariables (decl.liftingSort S I)
+      Destructors.Lifts sig I.liftingVariables (decl.liftingSort S I) decl.names
         (decl.liftedObservation D S.length I.lifted) (decl.liftingScope S I)
         ((InstanceArgs.identity decl.scope).rename (Ren.weakenTop decl.varying)).toSubst
         ((T.body I.lifted).substLevels (Level.lifted S.length)) (body I)

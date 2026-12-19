@@ -63,13 +63,13 @@ inductive WfSig : Signature → Prop where
       (h : WfTypeDeclaration sig decl) (hn : decl.names.Nodup)
       (hL : ∀ F S, Lifting.name F S ∉ decl.names) :
       WfSig (.typeDeclaration decl :: sig)
-  /-- The lifting of a codata type of a block of the signature, with the destructors of this type
-  lifted.
+  /-- The lifting of a codata type of a block of the signature, without recursive or nested
+  destructor, with the destructors of this type lifted.
   RFC: `\mathsf{sig}_{\mathsf{lift}}` -/
   | lifting {sig : Signature} {decl : TypeDeclaration} {F : Name} {S : List Nat} {ns : List Name}
       {body : decl.LiftingBody S ns}
       (h : WfTypeDeclaration sig (decl.lifting F S ns body)) (hd : .typeDeclaration decl ∈ sig)
-      (hl : decl.Lifts sig F S body) :
+      (hF : decl.PlainCodata F) (hl : decl.Lifts sig F S body) :
       WfSig (.typeDeclaration (decl.lifting F S ns body) :: sig)
 
 /--

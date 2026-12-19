@@ -713,7 +713,6 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
   have hplainL : (TL.body I').Plain declL.names :=
     hLf.plain I' (type_plain_at ms₁ hqpL) fun T' hT' hn' =>
       hord.plain h.1 hDn hLm T' hT' hn' _ (by rw [hI.toAsMany.lifted_inst hqpL]; exact hadm)
-        (type_plain_at ms₁ hqpL T' hT' hn')
   let L := hI.levelSubst
   let L' := (ls ++ ms₁.map (·.level)).getFin (hI.length_lifted has₁.length_eq)
   let θ' : Subst 0 [] ((decl.uniformScope.lifted S).extend (decl.varying + 1)) :=
@@ -745,7 +744,7 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
     obtain ⟨_, _, _, ps₂, _, _, _, _, hpos₂, g₂, hg₂⟩ := hgs₂ i d' hi
     obtain ⟨-, rfl⟩ := hpos.params_unique (hd.destructors_nodup h) hpos₂
     obtain ⟨mr, hps, hΘeq, hBL⟩ := TypeDeclaration.Lifts.observation (v := v) hd h hLf
-      (ρ := ρ₁) hρ₁ hI has₁ (as.varying decl.varying) t₁ hpos hpos' o₁'
+      (ρ := ρ₁) hρ₁ hI has₁ (as.varying decl.varying) t₁ hrec hpos hpos' o₁'
     subst hps
     have ht₁ : t₁.rename ρ₁.ren = t₁ := Term.rename_id_of hid₁ t₁
     have hb₁ : (as.varying decl.varying).rename ρ₁.ren = as.varying decl.varying :=
@@ -786,7 +785,8 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
     let I₂' : Instance (decl.sorts + 1) (decl.liftingGrades S) := hqpL₂.inst
     obtain ⟨_, _, _, _, _, _, _, _, ⟨hpos₂'⟩⟩ := Destructors.exists_pos (TL.body I₂') hpos'.mem
     obtain ⟨mr₂, hps₂, -, -⟩ := TypeDeclaration.Lifts.observation (v := v) hd h hLf (ρ := ρ₂) hρ₂
-      hI₂ has₂ (as₂.varying decl.varying) t₂ hpos hpos₂' o₂
+      hI₂ has₂ (as₂.varying decl.varying) t₂
+      (hord.plainCodata h.1 hDn hLm T h.2.1 h.2.2 hI₂.inst) hpos hpos₂' o₂
     subst hps₂
     obtain ⟨us₂, hus₂⟩ := Args.exists_terms_of_length ps₁
       (ps₁.map (Parameter.scale (v.recursion * mr₂.factor))) (List.length_map ..).symm us
@@ -794,7 +794,6 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
       hLf.plain I₂' (type_plain_at ms₂ hqpL₂) fun T' hT' hn' =>
         hord.plain h.1 hDn hLm T' hT' hn' _
           (by rw [hI.toAsMany.lifted_inst hqpL₂]; exact hadm)
-          (type_plain_at ms₂ hqpL₂ T' hT' hn')
     have hq₁ : hpos'.sort.quality = v.quality := (hLf.pos_quality I' hpos').trans
       (congrArg Lifting.Variables.quality (hI.toAsMany.liftingVariables_inst v has₁.length_eq))
     have hq₂ : hpos₂'.sort.quality = .type :=

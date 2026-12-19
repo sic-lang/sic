@@ -394,6 +394,7 @@ theorem TypeDeclaration.Lifts.hasResult (hsig : sig.Distinct)
     {S : List Nat} {ns : List Name}
     {body : decl.LiftingBody S ns}
     (hdecl : .typeDeclaration decl ∈ sig) (hLd : decl.Lifts sig₁ D S body)
+    (hP : decl.PlainCodata D)
     (hL : .typeDeclaration (decl.lifting D S ns body) ∈ sig) {Γ : Scope} {ρ : Lifting k Γ Γ}
     (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none) {n : Nest Name} {qs : List Quality}
     {ls : List (Level k)} {ms : List (Lifting.Result k)} {ps : List Grade}
@@ -453,7 +454,7 @@ theorem TypeDeclaration.Lifts.hasResult (hsig : sig.Distinct)
       ((Destructors.Lifts.sublist (hb hqp'.inst)).subset hmem)
     obtain ⟨_, -, ρ₁, e₀, A₀, A₀', hL₁, hIs, -, hnest, -, -, hA, -⟩ :=
       hLd.result hsig hTs hρ₁ hI has₁ ((Args.bound decl.varyingParams).rename (Ren.weakenTop _))
-        decl.liftingTop hpos hd' (fun _ _ => .sort ⟨.prop, .zero⟩)
+        decl.liftingTop (hP T hT hn' hI.inst) hpos hd' (fun _ _ => .sort ⟨.prop, .zero⟩)
     have hres := hL₁.hasResult_instantiate hsub hM rfl (hIs.liftN ps₁.length)
       ((ho₁.withVarying _).liftN ps₁.length hρ₁)
     rw [hnest, hA, ← hbound] at hres
@@ -509,8 +510,9 @@ theorem Signature.LiftsInOrder.liftingsHaveResults (hsig : sig.Distinct)
       has hvn hS ho _ hv φ t
     rcases List.mem_cons.1 hL with heq | hL'
     · subst heq
-      exact (hord pre sig₁ decl D S ns body he hdecl hD).2.1.hasResult hsig
-        (fun _ h => he ▸ List.mem_append_right pre (List.mem_cons_of_mem _ h)) ih hdecl
+      have hO := hord pre sig₁ decl D S ns body he hdecl hD
+      exact hO.2.1.hasResult hsig
+        (fun _ h => he ▸ List.mem_append_right pre (List.mem_cons_of_mem _ h)) ih hdecl hO.2.2.1
         (he ▸ List.mem_append_right pre List.mem_cons_self) hρ hn hI hνs hasu has hvn hS ho hv
         φ t
     · exact ih _ v hdecl hD hL' hρ hn hI hνs hasu has hvn hS ho hv φ t

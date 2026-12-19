@@ -65,13 +65,13 @@ theorem InstanceArgs.Lifts.nodup {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
 
 The destructors of a lifting are among those of the codata type that it lifts, in their order. -/
 
-theorem Destructors.Lifts.sublist {Γ₀ : Scope} {κ : Universe k}
+theorem Destructors.Lifts.sublist {Γ₀ : Scope} {κ : Universe k} {names : List Name}
     {o : Name → (ps : List Parameter) → Term k (Γ₀.extend ps.length)} :
     {Γ' : Scope} → {ρ : Lifting k Γ' Γ₀} → {Ξ : Scope} → {θ : Subst k Γ₀ Ξ} → {ns : List Name} →
       {ds : Destructors k Ξ ns} → {ns' : List Name} → {ds' : Destructors k Γ' ns'} →
-      Destructors.Lifts sig v κ o ρ @θ ds ds' → ns'.Sublist ns
+      Destructors.Lifts sig v κ names o ρ @θ ds ds' → ns'.Sublist ns
   | _, _, _, _, _, _, _, _, .nil => .slnil
   | _, _, _, _, _, _, _, _, .lifted _ _ h => (Destructors.Lifts.sublist h).cons_cons _
-  | _, _, _, _, _, _, _, _, .absent _ h => (Destructors.Lifts.sublist h).cons _
+  | _, _, _, _, _, _, _, _, .absent _ _ h => (Destructors.Lifts.sublist h).cons _
 
 end Sic.Core

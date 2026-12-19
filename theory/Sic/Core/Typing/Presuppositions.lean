@@ -215,7 +215,7 @@ theorem jointPresuppositions : Presuppositions ∧ ContextPresuppositions := by
   case wfSig_constantDefinition => exact fun h fresh h_ih => h_ih
   case wfSig_constantDeclaration => exact fun h fresh h_ih => h_ih
   case wfSig_typeDeclaration => exact fun h hn hL h_ih => h_ih
-  case wfSig_lifting => exact fun h hd hl h_ih => h_ih
+  case wfSig_lifting => exact fun h hd hF hl h_ih => h_ih
   case wfConstantDefinition_intro => exact fun hA ht hA_ih ht_ih => (hA_ih (.default _ _)).2
   case wfConstantDeclaration_intro => exact fun hA hA_ih => (hA_ih (.default _ _)).2
   case wfCtx_empty => exact fun h h_ih => h
@@ -381,7 +381,7 @@ theorem WfTypeDeclaration.fresh {sig : Signature} {decl : TypeDeclaration} :
 theorem WfSig.typeDeclaration_inv {decl : TypeDeclaration} {sig : Signature} :
     WfSig (.typeDeclaration decl :: sig) → WfTypeDeclaration sig decl ∧ decl.names.Nodup
   | .typeDeclaration h hn _ => ⟨h, hn⟩
-  | .lifting h _ _ => ⟨h, List.pairwise_singleton _ _⟩
+  | .lifting h _ _ _ => ⟨h, List.pairwise_singleton _ _⟩
 
 theorem WfSig.fresh {e : Entry} {sig : Signature} :
     WfSig (e :: sig) → ∀ e' ∈ sig, ∀ n ∈ e.names, n ∉ e'.names
@@ -392,7 +392,7 @@ theorem WfSig.fresh {e : Entry} {sig : Signature} :
     simp only [Entry.names, List.mem_singleton] at hn
     exact hn ▸ h e' he'
   | .typeDeclaration h _ _, e', he', n, hn => h.fresh e' he' n hn
-  | .lifting h _ _, e', he', n, hn => h.fresh e' he' n hn
+  | .lifting h _ _ _, e', he', n, hn => h.fresh e' he' n hn
 
 /-- The names of a well-formed signature are distinct.
 RFC: `\mathsf{distinct}_\Sigma` -/
