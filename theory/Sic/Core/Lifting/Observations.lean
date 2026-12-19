@@ -282,7 +282,8 @@ theorem Destructors.Lifts.pos {Γ₀ : Scope} {κ : Universe k} {names : List Na
           Term.Lifts sig v (ρ₁.liftN ps.length) (B.blockNest names)
             ((o d ps).rename (Ren.liftN ps.length ρ₁.ren))
             (B.subst (Subst.liftN ps.length (hd.obsSubst o @θ)))
-            (((congrArg List.length hps).trans (List.length_map _)) ▸ B') m
+            (((congrArg List.length hps).trans (List.length_map _)) ▸ B') m ∧
+          ∀ E, (ρ₁.block E).map (·.varying) = (ρ.block E).map (·.varying)
   | _, _, _, _, _, _, _, _, .nil, _ => fun hd => nomatch hd
   | _, ρ, _, _, _, _, _, _, .lifted (B' := B₀') (m := m₀) hB _ hds, hnd => by
     intro hd p' q' ς' ps' Ξ' Θ' B' ψ' hd'
@@ -292,19 +293,22 @@ theorem Destructors.Lifts.pos {Γ₀ : Scope} {κ : Universe k} {names : List Na
       cases hd with
       | here =>
         exact ⟨m₀, rfl, ρ, fun z => z, fun _ => rfl, fun x => by cases ρ.motive x <;> rfl,
-          fun {_ _} _ _ {_} _ => rfl, rfl, hB.congr rfl rfl rfl (Term.cast_cast _ _ B₀').symm⟩
+          fun {_ _} _ _ {_} _ => rfl, rfl, hB.congr rfl rfl rfl (Term.cast_cast _ _ B₀').symm,
+          fun _ => rfl⟩
       | there hd₀ => exact absurd hd₀.mem hnd'.1
     | there hd'' =>
       cases hd with
       | here => exact absurd ((Destructors.Lifts.sublist hds).subset hd''.mem) hnd'.1
       | there hd₀ =>
-        obtain ⟨m, hps, ρ₁, β, hr, hm, ho', hΘ, hL⟩ :=
+        obtain ⟨m, hps, ρ₁, β, hr, hm, ho', hΘ, hL, hb⟩ :=
           Destructors.Lifts.pos hds hnd'.2 hd₀ hd''
         refine ⟨m, hps, ρ₁, fun z => β (.succ z), fun x => hr x, fun x => ?_,
-          fun {_ _} o' θ' {_} z => ho' o' _ (.succ z), hΘ, hL⟩
-        rw [hm x]
-        show ((ρ.motive x).map _).map _ = _
-        cases ρ.motive x <;> rfl
+          fun {_ _} o' θ' {_} z => ho' o' _ (.succ z), hΘ, hL, fun E => (hb E).trans ?_⟩
+        · rw [hm x]
+          show ((ρ.motive x).map _).map _ = _
+          cases ρ.motive x <;> rfl
+        · show ((ρ.block E).map Lifting.BlockMotive.weaken).map _ = _
+          cases ρ.block E <;> rfl
   | _, _, _, _, _, _, _, _, .absent _ _ hds, hnd => by
     intro hd p' q' ς' ps' Ξ' Θ' B' ψ' hd'
     have hnd' := List.nodup_cons.1 hnd
@@ -598,7 +602,7 @@ theorem TypeDeclaration.Lifts.result {decl : TypeDeclaration} {D : Name}
   have hb' := hb (hI.lifting v has.length_eq).inst
   rw [hI.liftingVariables_inst v has.length_eq,
     hI.lifted_inst (hI.lifting v has.length_eq)] at hb'
-  obtain ⟨m, hps, ρ₁, β, hr, hm, ho, hΘ, hL₀⟩ :=
+  obtain ⟨m, hps, ρ₁, β, hr, hm, ho, hΘ, hL₀, -⟩ :=
     hb'.pos (hsig.destructors_nodup hT) (hd.substLevels (Level.lifted S.length)) hd'
   rw [Term.blockNest_substLevels, hP] at hL₀
   subst hps
@@ -734,6 +738,64 @@ theorem TypeDeclaration.Lifts.result {decl : TypeDeclaration} {D : Name}
       Level.lifted_subst ls (ms.map fun m : Lifting.Result k => m.level) hI.levels
         (hI.length_lifted has.length_eq)]
   · exact Term.substLevels_subst_cast _ _ _ B'
+
+/-- A type lifted at a position of a type `D` of the block is an instance of `D` whose arguments
+that vary are those of the motive that the lifting gives `D`. -/
+theorem Term.Lifts.direct_scope {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} {D : Name}
+    {u : Term k Γ'} {A : Term k Γ} {A' : Term k Γ'} {m : Lifting.Result k}
+    (h : Term.Lifts sig v ρ (.direct D) u A A' m) :
+    ∃ (b : Lifting.BlockMotive k Γ' Γ) (Δ : Scope) (qs : List Quality) (ls : List (Level k))
+      (ps : List Grade) (as : InstanceArgs k Γ (Δ.extend b.varying)),
+      ρ.block D = some b ∧ A = .inst D qs ls ps as := by
+  generalize hn : Nest.direct D = n at h
+  cases h with
+  | var => cases hn
+  | block hD =>
+    cases hn
+    exact ⟨_, _, _, _, _, _, hD, rfl⟩
+  | inst _ _ hn' => exact absurd hn.symm (hn' D)
+
+/-- The declared result of a destructor of a codata type, recursive to this type, is an instance of
+it at arguments of its scope, whose arguments that vary the lifting of the type reads. -/
+theorem TypeDeclaration.Lifts.result_direct {decl : TypeDeclaration} {D : Name}
+    {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {S : List Nat}
+    {ns : List Name} {body : decl.LiftingBody S ns} {sig₁ : Signature} (hsig : sig.Distinct)
+    (hT : sig.HasCodataType D decl T) (hL : decl.Lifts sig₁ D S body) {qs : List Quality}
+    {ls : List (Level k)} {ps : List Grade} (hI : decl.AsMany qs ls ps)
+    {ms : List (Lifting.Result k)} (hm : ms.length = S.length) {d : Name} {p q ς : Grade}
+    {ps₁ : List Parameter} {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁}
+    {B : Term decl.levels (Ξ.extend ps₁.length)} {ψ : ResultOwnership Grade ps₁.length}
+    (hd : Destructors.Pos d p q ς (T.body hI.inst) Ξ Θ B ψ)
+    (hB : B.blockNest decl.names = .direct D) {p' q' ς' : Grade} {ps₁' : List Parameter}
+    {Ξ' : Scope} {Θ' : Telescope (decl.levels + S.length) Ξ' ps₁'}
+    {B' : Term (decl.levels + S.length) (Ξ'.extend ps₁'.length)}
+    {ψ' : ResultOwnership Grade ps₁'.length}
+    (hd' : Destructors.Pos d p' q' ς' (body (hI.lifting v hm).inst) Ξ' Θ' B' ψ') :
+    ∃ (Δ : Scope) (qs' : List Quality) (ls' : List (Level decl.levels)) (ps' : List Grade)
+      (bs : InstanceArgs decl.levels (Ξ.extend ps₁.length) (Δ.extend decl.varying)),
+      B = .inst D qs' ls' ps' bs := by
+  obtain ⟨T₀, hT₀, hn₀, hb⟩ := hL
+  cases eq_of_heq (hsig.hasCodataType_unique ⟨hT.1, hT₀, hn₀⟩ hT).2
+  have hb' := hb (hI.lifting v hm).inst
+  rw [hI.liftingVariables_inst v hm, hI.lifted_inst (hI.lifting v hm)] at hb'
+  obtain ⟨_, _, ρ₁, _, -, -, -, -, hL₀, hbl⟩ :=
+    hb'.pos (hsig.destructors_nodup hT) (hd.substLevels (Level.lifted S.length)) hd'
+  rw [Term.blockNest_substLevels, hB] at hL₀
+  obtain ⟨-, qs', ls', ps', Δ₀, bs₀, rfl⟩ := Term.blockNest_direct_inv B hB
+  obtain ⟨b, Δ, _, _, _, as, hbD, hA⟩ := hL₀.direct_scope
+  injection hA with _ hΔ
+  rw [Lifting.liftN_block] at hbD
+  have hv := hbl D
+  cases hρ : ρ₁.block D with
+  | none => rw [hρ] at hbD; cases hbD
+  | some b₀ =>
+    rw [hρ] at hbD hv
+    cases hbD
+    simp only [TypeDeclaration.liftingScope, ↓reduceIte, Option.map_some,
+      Option.some.injEq] at hv
+    rw [hv] at hΔ
+    subst hΔ
+    exact ⟨_, _, _, _, bs₀, rfl⟩
 
 /-- The result of a destructor of a lifting at an instance.
 RFC: `\mathsf{inst}_{\uparrow}` -/
