@@ -44,7 +44,7 @@ theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : T
     (hd : .typeDeclaration decl ∈ sig) {F : Name} {S : List Nat} {ns : List Name}
     {body : decl.LiftingBody S ns}
     (hl : decl.Lifts sig F S body)
-    (hF : ∀ ι, ∀ T ∈ decl.codataTypes, T.name = F → (T.body ι).Plain decl.names)
+    (hF : decl.PlainCodata F)
     (hS : ∀ ι, decl.constraint ι → (decl.params ι).LiftsTypes sig S)
     (fresh : ∀ e ∈ sig, ∀ D ∈ (decl.lifting F S ns body).names, D ∉ e.names) :
     WfTypeDeclaration sig (decl.lifting F S ns body) := by
@@ -56,7 +56,7 @@ theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : T
     | codata _ _ _ hds =>
       exact (hds ι hι T hT).plain_of_fresh
         (fun e he => fresh e (hs.subset (List.mem_cons_of_mem _ he)) _ List.mem_cons_self)
-        (hF ι T hT hn)
+        (hF T hT hn ι)
   obtain ⟨T, hT, hn, hb⟩ := hl
   have hT' : sig.HasCodataType F decl T := ⟨hd, hT, hn⟩
   obtain ⟨_, _, hdecl⟩ := hsig.wfTypeDeclaration hd
@@ -118,7 +118,7 @@ theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : T
         show ((Lifting.base S (decl.liftingMotive S I) decl.uniformScope).block D).map _ = none
         rw [Lifting.base_block]
         rfl)
-      (InstanceArgs.identity_rename_neutral _) (hF _ T hT hn) (hFN _ hI' T hT hn)
+      (InstanceArgs.identity_rename_neutral _) (hF T hT hn _) (hFN _ hI' T hT hn)
       (fun h => ⟨h, fun _ => rfl⟩)
   · cases List.mem_singleton.1 hT''
     exact nomatch hx
