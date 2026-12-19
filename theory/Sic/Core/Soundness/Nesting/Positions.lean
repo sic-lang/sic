@@ -146,6 +146,28 @@ theorem NestDesPos.levelEquiv {E : IndexRel (Term 0 [])}
       fun f₁ f₂ => NestDesPos.levelEquiv hE (hG f₁ f₂) (h₁.snoc (Term.LevelEquiv.refl f₁))
         (h₂.snoc (Term.LevelEquiv.refl f₂))
 
+/-- The positions of destructors are those of destructors equal to them up to the values of their
+levels. -/
+theorem NestDesPos.destructorsLevelEquiv {E : IndexRel (Term 0 [])}
+    (hE : ∀ D A₁ A₂ A₁' A₂', E D A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
+      E D A₁' A₂') :
+    {Γ : Scope} → {ν₁ ν₂ : Nesting Name Γ} → {ns : List Name} → {ds ds' : Destructors 0 Γ ns} →
+      {θ₁ θ₂ : Subst 0 [] Γ} → NestDesPos sig ι E @ν₁ @ν₂ ds @θ₁ @θ₂ →
+      Destructors.LevelEquiv ds ds' → NestDesPos sig ι E @ν₁ @ν₂ ds' @θ₁ @θ₂
+  | _, _, _, _, _, _, _, _, .nil, .nil => .nil
+  | _, _, _, _, _, _, θ₁, _, .cons hν₁ hν₂ hG, .cons _ _ _ _ _ hΘ hB _ hds =>
+    .cons ((hB.nest _).symm.trans hν₁) ((hB.nest _).symm.trans hν₂) fun f₁ f₂ hf =>
+      NestDesPos.destructorsLevelEquiv hE (hG f₁ f₂ fun τ₁ τ₂ hτ => (hf τ₁ τ₂ (EqSubst.levelEquiv
+          (Context.LevelEquiv.append .empty (hΘ.subst (Subst.LevelEquiv.refl θ₁))) hτ)).levelEquiv
+        (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _)
+        (hB.symm.subst (Subst.LevelEquiv.refl _))) hds
+  | _, _, _, _, _, _, θ₁, _, .nested hB' hG, .cons _ _ _ _ _ hΘ hB _ hds =>
+    .nested (fun τ₁ τ₂ hτ => (hB.nest _) ▸ (hB.nest _) ▸ NestPos.levelEquiv hE (hB' τ₁ τ₂
+        (EqSubst.levelEquiv (Context.LevelEquiv.append .empty
+          (hΘ.symm.subst (Subst.LevelEquiv.refl θ₁))) hτ))
+        (hB.subst (Subst.LevelEquiv.refl _)) (hB.subst (Subst.LevelEquiv.refl _)))
+      fun f₁ f₂ => NestDesPos.destructorsLevelEquiv hE (hG f₁ f₂) hds
+
 theorem NestTelPos.levelEquiv {E : IndexRel (Term 0 [])}
     (hE : ∀ D A₁ A₂ A₁' A₂', E D A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
       E D A₁' A₂') :
