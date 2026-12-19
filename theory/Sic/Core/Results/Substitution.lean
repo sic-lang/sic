@@ -62,7 +62,7 @@ theorem Lifting.ofMotives_substitutes {Γ Δ Ξ : Scope} (θ : Subst k Γ Δ) (n
         · rename_i hn
           subst hn
           simp only [Option.map_some]
-          refine congrArg some (Lifting.BlockMotive.mk_congr _ _ rfl ?_ rfl)
+          refine congrArg some (Lifting.BlockMotive.mk_congr _ _ _ rfl ?_ rfl)
           rw [Term.subst, InstanceArgs.boundVarying_subst]
         · rfl
     · simp only [hD, ↓reduceIte]
@@ -309,7 +309,7 @@ theorem Lifting.ofMotives_substLevels {k' : Nat} {Γ Δ : Scope} (ls' : Fin k �
         · rename_i hn
           subst hn
           simp only [Option.map_some]
-          refine congrArg some (Lifting.BlockMotive.mk_congr _ _ rfl ?_ rfl)
+          refine congrArg some (Lifting.BlockMotive.mk_congr _ _ _ rfl ?_ rfl)
           rw [Term.substLevels, InstanceArgs.boundVarying_substLevels]
         · rfl
     · simp only [hD, ↓reduceIte]

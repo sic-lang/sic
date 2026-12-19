@@ -212,7 +212,7 @@ theorem Signature.blockShapes_of_block {sig : Signature} {Γ Δ : Scope}
     {Θ : Telescope k Γ (List.replicate nv ⟨.zero, .zero⟩)} {as : InstanceArgs k Γ (Δ.extend nv)}
     {l : Level k} {χ : Grade} {Cs : Motives k Γ} :
     ∀ D b, (Lifting.ofMotives names qs ls ps Θ as l χ Cs).block D = some b →
-      ∃ Υ, sig.blockShapes names qs ps χ D = some ⟨Υ, .linearLinear, b.ownership⟩ := by
+      ∃ Υ, sig.blockShapes names qs ps χ D = some ⟨Υ, b.factor, b.ownership⟩ := by
   intro D b h
   obtain ⟨hD, _, _, rfl⟩ := Lifting.ofMotives_block_inv h
   exact ⟨.recursor (sig.skeleton D qs ps), ite_eq_left hD⟩
@@ -246,11 +246,11 @@ theorem Signature.blockShapes_of_block_liftN {sig : Signature} {Γ Δ : Scope}
     {Θ : Telescope k Γ (List.replicate nv ⟨.zero, .zero⟩)} {as : InstanceArgs k Γ (Δ.extend nv)}
     {l : Level k} {χ : Grade} {Cs : Motives k Γ} (n : Nat) :
     ∀ D b, ((Lifting.ofMotives names qs ls ps Θ as l χ Cs).liftN n).block D = some b →
-      ∃ Υ, sig.blockShapes names qs ps χ D = some ⟨Υ, .linearLinear, b.ownership⟩ := by
+      ∃ Υ, sig.blockShapes names qs ps χ D = some ⟨Υ, b.factor, b.ownership⟩ := by
   intro D b h
-  obtain ⟨b₀, h₀, he⟩ := Lifting.liftN_block_ownership n h
+  obtain ⟨b₀, h₀, hf, he⟩ := Lifting.liftN_block_ownership n h
   obtain ⟨Υ, hΥ⟩ := Signature.blockShapes_of_block D b₀ h₀
-  exact ⟨Υ, he ▸ hΥ⟩
+  exact ⟨Υ, hf ▸ he ▸ hΥ⟩
 
 theorem Terms.ResultTypes.factor_shape {sig : Signature} {md : Mode} {ax : Grade → Multiplicity}
     (hsig : sig.Distinct) (hord : sig.LiftsInOrder) :

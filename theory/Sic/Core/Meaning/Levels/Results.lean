@@ -235,9 +235,9 @@ inductive Lifting.BlockMotive.LevelEquiv {k : Nat} {Γ' Γ : Scope} :
   | mk {n : Nat} {Θ₁ Θ₂ : Telescope k Γ (List.replicate n ⟨.zero, .zero⟩)}
       {T₁ T₂ : Term k (Γ.extend (List.replicate n (⟨.zero, .zero⟩ : Parameter)).length)}
       {C₁ C₂ : Term k ((Γ'.extend (List.replicate n (⟨.zero, .zero⟩ : Parameter)).length).extend 1)}
-      {l₁ l₂ : Level k} {χ : Grade} (hΘ : Telescope.LevelEquiv Θ₁ Θ₂) (hT : Term.LevelEquiv T₁ T₂)
+      {l₁ l₂ : Level k} {π χ : Grade} (hΘ : Telescope.LevelEquiv Θ₁ Θ₂) (hT : Term.LevelEquiv T₁ T₂)
       (hC : Term.LevelEquiv C₁ C₂) (hl : l₁ ≈ l₂) :
-      Lifting.BlockMotive.LevelEquiv ⟨n, Θ₁, T₁, C₁, l₁, χ⟩ ⟨n, Θ₂, T₂, C₂, l₂, χ⟩
+      Lifting.BlockMotive.LevelEquiv ⟨n, Θ₁, T₁, C₁, l₁, π, χ⟩ ⟨n, Θ₂, T₂, C₂, l₂, π, χ⟩
 
 /-- Two liftings equal up to their levels. -/
 structure Lifting.LevelEquiv {k : Nat} {Γ' Γ : Scope} (ρ₁ ρ₂ : Lifting k Γ' Γ) : Prop where
@@ -257,7 +257,7 @@ theorem Lifting.Result.LevelEquiv.refl {k : Nat} (m : Lifting.Result k) : m.Leve
 
 theorem Lifting.BlockMotive.LevelEquiv.refl {k : Nat} {Γ' Γ : Scope} :
     (b : Lifting.BlockMotive k Γ' Γ) → b.LevelEquiv b
-  | ⟨_, Θ, T, C, l, _⟩ => .mk (Telescope.LevelEquiv.refl Θ) (Term.LevelEquiv.refl T)
+  | ⟨_, Θ, T, C, l, _, _⟩ => .mk (Telescope.LevelEquiv.refl Θ) (Term.LevelEquiv.refl T)
     (Term.LevelEquiv.refl C) (Level.equivalence.refl l)
 
 namespace Lifting.LevelEquiv
@@ -404,8 +404,8 @@ theorem Term.Lifts.levelEquiv {sig : Signature} {k : Nat} {v : Lifting.Variables
       · exact nomatch h₁.symm.trans hD
       · cases Option.some.inj (h₁.symm.trans hD)
         cases hb with
-        | @mk n _ Θ₂ _ T₂ _ C₂ _ l₂ χ _ _ hC hl =>
-          exact ⟨_, _, .block (b := ⟨n, Θ₂, T₂, C₂, l₂, χ⟩) h₂,
+        | @mk n _ Θ₂ _ T₂ _ C₂ _ l₂ π χ _ _ hC hl =>
+          exact ⟨_, _, .block (b := ⟨n, Θ₂, T₂, C₂, l₂, π, χ⟩) h₂,
             hC.motiveAt (hρ.args_rename (hase.split _).2) he, ⟨hl, rfl, rfl⟩⟩
   | _, _, _, _, _, _, _, _, _, _, _,
       .inst (decl := decl) (ps := ps) (ms := ms₁) h hD hn hI hνs hasu has _ hvn hS hL hπ, hρ, hρ₁,

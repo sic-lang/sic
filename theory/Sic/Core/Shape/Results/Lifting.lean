@@ -329,7 +329,7 @@ theorem Destructors.Lifts.shape_get {sigC : Signature}
     have hnd' := List.nodup_cons.1 hnd
     have hbn : ∀ E b, (ρ.liftN ps₀.length).block E = some b →
         ∃ Υ, (fun _ => none : Name → Option Shape.Motive) E =
-          some ⟨Υ, .linearLinear, b.ownership⟩ :=
+          some ⟨Υ, b.factor, b.ownership⟩ :=
       fun E b h => by
         rw [Lifting.liftN_block_none ps₀.length hb E] at h
         cases h
