@@ -187,6 +187,7 @@ allowed = [
   "Sic.Core.Lifting",
   "Sic.Core.Nesting",
   "Sic.Core.Positivity",
+  "Sic.Core.Prelude",
   "Sic.Core.Results",
   "Sic.Core.Substitution",
   "Sic.Core.Syntax",

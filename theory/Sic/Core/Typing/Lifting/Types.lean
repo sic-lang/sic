@@ -2,7 +2,6 @@ module
 
 public import Sic.Core.Typing.Renaming
 import Sic.Core.Lifting.Functionality
-import Sic.Core.Lifting.Shape
 import Sic.Core.Lifting.Substitution
 import Sic.Core.Typing.Inversion
 import Sic.Core.Typing.Lifting.Context

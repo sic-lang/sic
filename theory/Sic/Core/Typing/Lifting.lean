@@ -3,9 +3,7 @@ module
 public import Sic.Core.Lifting.Extension
 public import Sic.Core.Typing.Lifting.Context
 import Sic.Core.Lifting.Functionality
-import Sic.Core.Lifting.Shape
 import Sic.Core.Lifting.Substitution
-import Sic.Core.Substitution.Nesting
 import Sic.Core.Typing.Freshness
 import Sic.Core.Typing.Identity
 import Sic.Core.Typing.Lifting.Destructors

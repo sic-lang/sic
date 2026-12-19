@@ -1,12 +1,8 @@
 module
 
 public import Sic.Core.Lifting.Strengthening
-public import Sic.Core.Typing
 public import Sic.Core.Typing.Renaming
 import Sic.Core.Lifting.Substitution
-import Sic.Core.Substitution.Closed
-import Sic.Core.Substitution.Composition
-import Sic.Core.Substitution.Levels
 import Sic.Core.Typing.Identity
 import Sic.Core.Typing.Lifting.Types
 import Sic.Core.Typing.Presuppositions

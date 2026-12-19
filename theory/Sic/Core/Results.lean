@@ -1,9 +1,7 @@
 module
 
-public import Sic.Core.Lifting
 public import Sic.Core.Lifting.Shape
 public import Sic.Core.Prelude
-public import Sic.Core.Substitution.Rules
 public import Sic.Core.Syntax.Grades
 
 /-!
