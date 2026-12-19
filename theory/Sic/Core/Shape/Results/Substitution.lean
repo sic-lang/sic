@@ -199,7 +199,8 @@ theorem Destructors.shape_substLevels {k' : Nat} (sig : Signature) (names : List
   | _, _, _, .nil => rfl
   | _, ν, _, .cons _ _ _ _ B _ _ ds => by
     rw [Destructors.substLevels, Destructors.shape, Destructors.shape, Term.shape_substLevels ls' B,
-      Term.blockNest_substLevels, Destructors.shape_substLevels sig names D ls' (Nesting.lift @ν) ds]
+      Term.blockNest_substLevels,
+      Destructors.shape_substLevels sig names D ls' (Nesting.lift @ν) ds]
 
 /-! ## Substitutions That Keep the Nestings
 

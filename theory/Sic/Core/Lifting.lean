@@ -423,8 +423,8 @@ def TypeDeclaration.liftingSort (decl : TypeDeclaration) (S : List Nat)
 
 /-- The arguments `(ā_u, x̄, z)` of the instance of the lifting of a type of the type declaration
 `decl` at its parameters at the positions `S` that its motive is over: the uniform parameters of the
-lifting, the new variables `x̄` of the parameters that vary of `decl` and the new variable `z` of the
-term, the last one. -/
+lifting, the new variables `x̄` of the parameters that vary of `decl` and the new variable `z` of
+the term, the last one. -/
 def TypeDeclaration.liftingBound (decl : TypeDeclaration) (S : List Nat) :
     InstanceArgs k
       ((((decl.uniformScope.lifted S).extend (decl.varying + 1)).extend

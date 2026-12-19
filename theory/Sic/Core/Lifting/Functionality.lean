@@ -252,7 +252,8 @@ type, as the lifting of a recursive codata type gives its own type. -/
 def Lifting.SelfBlocks {Γ' Γ : Scope} (ρ : Lifting k Γ' Γ) : Prop :=
   ∀ D b, ρ.block D = some b → ∃ (S : List Nat) (qs : List Quality) (ls : List (Level k))
     (ps : List Grade) (Δ : Scope)
-    (as : InstanceArgs k ((Γ'.extend (List.replicate b.varying (⟨.zero, .zero⟩ : Parameter)).length).extend 1) Δ),
+    (as : InstanceArgs k
+      ((Γ'.extend (List.replicate b.varying (⟨.zero, .zero⟩ : Parameter)).length).extend 1) Δ),
     b.motive = .inst (Lifting.name D S) qs ls ps as
 
 theorem Lifting.selfBlocks_of_none {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
@@ -296,7 +297,8 @@ this type, has the factor of the block motive. -/
 theorem Term.Factor.self_motiveAt {Γ' Γ Δ : Scope} {ρ : Lifting k Γ' Γ} {D : Name}
     {b : Lifting.BlockMotive k Γ' Γ} (hD : ρ.block D = some b) {S : List Nat}
     {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
-    {as : InstanceArgs k ((Γ'.extend (List.replicate b.varying (⟨.zero, .zero⟩ : Parameter)).length).extend 1) Δ}
+    {as : InstanceArgs k
+      ((Γ'.extend (List.replicate b.varying (⟨.zero, .zero⟩ : Parameter)).length).extend 1) Δ}
     (bs : Args k Γ' (List.replicate b.varying ⟨.zero, .zero⟩)) (u : Term k Γ') :
     Term.Factor sig ρ ((Term.inst (Lifting.name D S) qs ls ps as).motiveAt bs u) b.factor := by
   obtain ⟨Δ', as', he⟩ := Term.instantiate_inst (N := Lifting.name D S) (qs := qs) (ls := ls)

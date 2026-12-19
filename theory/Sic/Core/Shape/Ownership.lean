@@ -22,8 +22,8 @@ namespace Sic.Core
 open Sic.Grading
 
 /-- `own_χ(Υ)`: the ownership of the result of a lifted destructor whose result has the shape `Υ`,
-`χ` for the recursor itself, and `1` for the corecursor of the next lifting and for the corecursor of
-the lifting that holds the result, resumed, new values.
+`χ` for the recursor itself, and `1` for the corecursor of the next lifting and for the corecursor
+of the lifting that holds the result, resumed, new values.
 RFC: `\mathsf{own}_\Upsilon` -/
 def Shape.Next.ownership (χ : Multiplicity) : Shape.Next → Multiplicity
   | .recursor _ => χ

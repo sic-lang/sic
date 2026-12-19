@@ -31,12 +31,13 @@ theorem Shape.branches_get {m : Nat} (ρ ϱ : Multiplicity) (M : Target m) (Ns :
       {ς : Multiplicity} → {ψ₀ : ResultOwnership Multiplicity c} → {ς₀ : Multiplicity} →
       {next : Shape.Next} → {rest : Shape} →
       σ.drop k = .cons i c ρᵢ πs ϱs πs' ϱs' ψ ς ψ₀ ς₀ next rest →
-      (σ.branches ρ ϱ M Ns).get k = some (next.resumption, ⟨0, c, Fin.elim0, Fin.elim0, πs', ϱs', ψ, ς,
-        if ρᵢ = .zero then .erased else
-          next.body ρ ϱ
-            (.obs (M.rename (TargetRen.shift m (0 + c))) i ψ₀ ς₀
-              (Targets.ofVars πs ϱs (Shape.argVar m c)))
-            (Ns.rename (TargetRen.shift m (0 + c)))⟩)
+      (σ.branches ρ ϱ M Ns).get k = some (next.resumption,
+        ⟨0, c, Fin.elim0, Fin.elim0, πs', ϱs', ψ, ς,
+          if ρᵢ = .zero then .erased else
+            next.body ρ ϱ
+              (.obs (M.rename (TargetRen.shift m (0 + c))) i ψ₀ ς₀
+                (Targets.ofVars πs ϱs (Shape.argVar m c)))
+              (Ns.rename (TargetRen.shift m (0 + c)))⟩)
   | 0, _, _, _, _, _, _, _, _, _, _, _, _, _, _, h => by
     cases h
     rfl

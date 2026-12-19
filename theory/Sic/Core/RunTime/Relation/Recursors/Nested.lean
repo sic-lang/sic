@@ -17,8 +17,8 @@ import Sic.Core.RunTime.Relation.DeclaredTypes
 import Sic.Core.RunTime.Relation.Levels
 import Sic.Core.RunTime.Relation.Observations
 import Sic.Core.RunTime.Relation.Recursors.Nested.Branches
-import Sic.Core.Shape.Results.Factor
 import Sic.Core.RunTime.Subsumption
+import Sic.Core.Shape.Results.Factor
 import Sic.Core.Shape.Results.Lifting
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Substitution
@@ -964,7 +964,8 @@ theorem RunNestDesRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         · exact ho .here hq τ w
     · obtain ⟨vB, hvB⟩ := hBE ts (htE ts hts)
       have hRelB := Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hRel) B
-      refine RunNestRel.nestedRuns hd hord hr hb hbn hprop (hR ts hts) hAllB hAllqB hAllLB hRelB ?_ _
+      refine RunNestRel.nestedRuns hd hord hr hb hbn hprop (hR ts hts) hAllB hAllqB hAllLB hRelB ?_
+        _
         (FieldRel.validEqTerm hd (hFE ts (htE ts hts) vB hvB) hvB (hSf.1 ts ts (htE ts hts)))
       cases hP with
       | cons hν₁ _ _ => exact absurd (hRelB.plain_of_plain hν₁) hνp

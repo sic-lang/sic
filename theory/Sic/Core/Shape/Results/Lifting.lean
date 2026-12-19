@@ -1,8 +1,8 @@
 module
 
 public import Sic.Core.Lifting.Extension
-public import Sic.Core.Shape.Results.Substitution
 public import Sic.Core.Lifting.Functionality
+public import Sic.Core.Shape.Results.Substitution
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature
 
