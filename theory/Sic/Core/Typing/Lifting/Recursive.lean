@@ -1,6 +1,5 @@
 module
 
-public import Sic.Core.Lifting.Strengthening
 public import Sic.Core.Typing.Renaming
 import Sic.Core.Lifting.Substitution
 import Sic.Core.Typing.Identity
