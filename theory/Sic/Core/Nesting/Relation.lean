@@ -348,6 +348,14 @@ theorem Term.nest_rel₃_of_none {r : α → β → β → Prop} {m : Name → O
     Nest.Rel₃ r (B.nest (fun _ => none) @ν₁) (B.nest m @ν₂) (B.nest m @ν₃) :=
   Term.nest_marks_rel₃ (fun D => .inl ⟨rfl, hm D, hm D⟩) h B
 
+/-- The nestings of a term at marks that give it the nesting it has at no mark relate as at no
+mark. -/
+theorem Term.nest_rel_of_nest_eq {r : α → β → β → Prop} {m : Name → Option β} {Γ : Scope}
+    {ν₁ : Nesting α Γ} {ν₂ : Nesting β Γ} (h : Nesting.Rel₃ r @ν₁ @ν₂ @ν₂) (B : Term k Γ)
+    (hm : B.nest m @ν₂ = B.nest (fun _ => none) @ν₂) :
+    Nest.Rel₃ r (B.nest (fun _ => none) @ν₁) (B.nest m @ν₂) (B.nest m @ν₂) :=
+  hm ▸ Term.nest_rel₃ h B
+
 theorem InstanceArgs.nest_rel₃ {r : α → β → γ → Prop} {Γ Δ : Scope} {ν₁ : Nesting α Γ}
     {ν₂ : Nesting β Γ} {ν₃ : Nesting γ Γ} (h : Nesting.Rel₃ r @ν₁ @ν₂ @ν₃)
     (as : InstanceArgs k Γ Δ) :
@@ -512,6 +520,22 @@ theorem Nest.Drop₃.plain_of_plain {p : α → Prop} {r : α → β → γ → 
   | direct => cases hm
   | inst => cases hm
 
+theorem Nest.Drop₃.direct_inv {p : α → Prop} {r : α → β → γ → Prop} {n : Nest α} {m : Nest β}
+    {o : Nest γ} (h : Nest.Drop₃ p r n m o) {b : β} (hm : m = .direct b) :
+    ∃ a c, n = .direct a ∧ o = .direct c ∧ r a b c := by
+  cases h with
+  | plain => cases hm
+  | direct h => cases hm; exact ⟨_, _, rfl, rfl, h⟩
+  | inst => cases hm
+
+theorem Nest.Drop₃.inst_inv {p : α → Prop} {r : α → β → γ → Prop} {n : Nest α} {m : Nest β}
+    {o : Nest γ} (h : Nest.Drop₃ p r n m o) {ms : List (Nest β)} (hm : m = .inst ms) :
+    ∃ ns os, n = .inst ns ∧ o = .inst os := by
+  cases h with
+  | plain => cases hm
+  | direct => cases hm
+  | inst => exact ⟨_, _, rfl, rfl⟩
+
 theorem Nest.Drop₃.all_of_plain {p : α → Prop} {r : α → β → γ → Prop} {n : Nest α} {o : Nest γ}
     (h : Nest.Drop₃ p r n .plain o) : Nest.All p n := by
   cases h with
@@ -635,5 +659,17 @@ theorem Telescope.nestInAt_drop₃ {p : α → Prop} {r : α → β → γ → P
   | _, _, _, _, h, _ :: _, .cons _ _ A _, 0 => Term.nest_drop₃ hm h A
   | _, _, _, _, h, _ :: _, .cons _ _ _ Θ, i + 1 =>
     Telescope.nestInAt_drop₃ hm (Nesting.lift_drop₃ h) Θ i
+
+theorem Destructors.nestInAt_drop₃ {p : α → Prop} {r : α → β → γ → Prop}
+    {m₁ : Name → Option α} {m₂ : Name → Option β} {m₃ : Name → Option γ}
+    (hm : Nest.MarksRel₃ r m₁ m₂ m₃) :
+    {Γ : Scope} → {ν : Nesting α Γ} → {ν' : Nesting β Γ} → {ν'' : Nesting γ Γ} →
+      Nesting.Drop₃ p r @ν @ν' @ν'' → {ns : List Name} → (ds : Destructors k Γ ns) → (i : Nat) →
+      Nest.Drop₃ p r (ds.nestInAt m₁ @ν i) (ds.nestInAt m₂ @ν' i) (ds.nestInAt m₃ @ν'' i)
+  | _, _, _, _, _, _, .nil, _ => .plain .plain
+  | _, _, _, _, h, _, .cons (ps := ps) _ _ _ _ B _ _ _, 0 =>
+    Term.nest_drop₃ hm (Nesting.liftN_drop₃ ps.length h) B
+  | _, _, _, _, h, _, .cons _ _ _ _ _ _ _ ds, i + 1 =>
+    Destructors.nestInAt_drop₃ hm (Nesting.lift_drop₃ h) ds i
 
 end Sic.Core

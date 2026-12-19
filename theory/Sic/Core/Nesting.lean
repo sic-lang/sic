@@ -627,6 +627,15 @@ def Destructors.nestAt {Γ : Scope} {ns : List Name} (names : List Name)
     (ds : Destructors k Γ ns) : Nat → Nest Name :=
   fun i => ((ds.nest names)[i]?).getD .plain
 
+/-- The nesting of the result of the destructor at each position of the destructors `d̄`, at the
+marks `mark` and the nestings `Λ` of the variables of their scope, the first one at `0`, and no
+position after its destructors. -/
+def Destructors.nestInAt (mark : Name → Option α) :
+    {Γ : Scope} → Nesting α Γ → {ns : List Name} → Destructors k Γ ns → Nat → Nest α
+  | _, _, _, .nil, _ => .plain
+  | _, Λ, _, .cons (ps := ps) _ _ _ _ B _ _ _, 0 => B.nest mark (Nesting.liftN ps.length @Λ)
+  | _, Λ, _, .cons _ _ _ _ _ _ _ ds, i + 1 => ds.nestInAt mark (Nesting.lift @Λ) i
+
 /-- No result of the destructors `d̄` holds a type of the block whose types are named `names`: none
 of them is recursive or nested. -/
 def Destructors.Plain {Γ : Scope} {ns : List Name} (names : List Name)
@@ -866,6 +875,17 @@ theorem Destructors.Plain.cons_inv {Γ : Scope} {ns : List Name} {names : List N
     (h : (Destructors.cons (d := d) p q ς Θ B κ ψ ds).Plain names) :
     B.blockNest names = .plain ∧ ds.Plain names :=
   ⟨h _ (List.mem_cons_self ..), fun ν hν => h ν (List.mem_cons_of_mem _ hν)⟩
+
+/-- The results of destructors none of which is recursive or nested have the same nestings at any
+marks of their block. -/
+theorem Destructors.Plain.nestInAt_marks {α : Type} {names : List Name} (f : Name → α) :
+    {Γ : Scope} → {ns : List Name} → {ds : Destructors k Γ ns} → ds.Plain names →
+      (Λ : Nesting α Γ) → (i : Nat) →
+      ds.nestInAt (Nest.marks names f) @Λ i = ds.nestInAt (fun _ => none) @Λ i
+  | _, _, .nil, _, _, _ => rfl
+  | _, _, .cons _ _ _ _ B _ _ _, h, _, 0 =>
+    Term.nest_marks_of_blockNest names f (fun _ _ => rfl) _ B h.cons_inv.1
+  | _, _, .cons _ _ _ _ _ _ _ _, h, _, i + 1 => h.cons_inv.2.nestInAt_marks f _ i
 
 /-- Destructors none of which is recursive or nested hold any type of their block alone. -/
 theorem Destructors.Plain.holdsOnly {Γ : Scope} {ns : List Name} {names : List Name}
