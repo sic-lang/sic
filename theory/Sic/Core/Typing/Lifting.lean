@@ -7,8 +7,10 @@ import Sic.Core.Lifting.Shape
 import Sic.Core.Lifting.Substitution
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Typing.Freshness
+import Sic.Core.Typing.Identity
 import Sic.Core.Typing.Lifting.Destructors
 import Sic.Core.Typing.Lifting.Parameters
+import Sic.Core.Typing.Lifting.Recursive
 import Sic.Core.Typing.Presuppositions
 import Sic.Core.Typing.Signature
 
@@ -100,23 +102,40 @@ theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : T
         TypeDeclaration.AsMany.levelSubst, List.getFin_ofFn, Instance.AsMany.inst_ofFn]
       exact TypedRen.weakenTop_split decl.varying hA
     have hds : Destructors.Lifts sig I.liftingVariables (decl.liftingSort S I) decl.names
-        (decl.liftedObservation F S.length I.lifted) (decl.liftingScope F S I).withoutBlocks
+        (decl.liftedObservation F S.length I.lifted) (decl.liftingScope F S I)
         ((InstanceArgs.identity decl.scope).rename (Ren.weakenTop decl.varying)).toSubst
         ((T.body hJ.inst).substLevels hJ.levelSubst) (body I) := by
       simp only [TypeDeclaration.AsMany.inst,
         TypeDeclaration.AsMany.levelSubst, List.getFin_ofFn, Instance.AsMany.inst_ofFn]
-      exact Destructors.Lifts.of_withoutBlocks (ρ := decl.liftingScope F S I)
-        (ρ' := (decl.liftingScope F S I).withoutBlocks) rfl (hb I)
-        (Destructors.Plain.substLevels _ (hF T hT hn I.lifted))
+      exact hb I
     have hκ : hJ.sort.level ≤ (decl.liftingSort S I).level := by
       simp only [TypeDeclaration.AsMany.sort, TypeDeclaration.sortAt, TypeDeclaration.AsMany.inst,
         TypeDeclaration.AsMany.levelSubst, List.getFin_ofFn, Instance.AsMany.inst_ofFn]
       exact Level.le_joins _ _ (Level.preorder.refl _)
-    exact Destructors.Lifts.wfDestructors (hI := hJ) hT' hI' hα (HasType.var_top hα.wfCtx) hκ
-      _ _ _ _ _ _ _ _ _ (fun _ _ => rfl) hds
-      (TypeDeclaration.lifting_typed hsig hT' S body I hI (hS _ hI))
-      (fun _ => rfl)
-      (InstanceArgs.identity_rename_neutral _) (hF T hT hn _) (hFN _ hI' T hT hn)
+    have hρ := TypeDeclaration.lifting_typed hsig hT' S body I hI (hS _ hI)
+    have hU : ∀ {a} (x : Var decl.uniformScope a),
+        ((InstanceArgs.identity _).uniform (decl.varying + 1)).toSubst
+            ((decl.liftingUniform S I).ren x) =
+          ((((InstanceArgs.identity decl.scope).rename (Ren.weakenTop decl.varying)).uniform
+            decl.varying).toSubst x).rename (Ren.liftN _ (decl.liftingScope F S I).ren) :=
+        fun x => by
+      rw [InstanceArgs.uniform_toSubst, InstanceArgs.uniform_toSubst,
+        InstanceArgs.identity_rename_toSubst, Ren.weakenTop_weakenN, Var.eta_rename,
+        ← InstanceArgs.rename_id_of (α := fun x => x) (fun _ => rfl) (InstanceArgs.identity _),
+        InstanceArgs.identity_rename_toSubst]
+      show _ = Var.eta (k := decl.levels + S.length)
+        (((decl.liftingUniform S I).liftN (decl.varying + 1)).ren _)
+      rw [Lifting.liftN_ren]
+      exact congrArg (Var.eta (k := decl.levels + S.length)) (Ren.liftN_weakenN _ _ x).symm
+    exact Destructors.Lifts.wfDestructors (hI := hJ) hT' hI' hρ.ren.wfCtx hα
+      (HasType.var_top hα.wfCtx) hκ rfl _ _ _ _ _ _ _ _ (fun x => x) _ (fun _ _ => rfl) hds hρ
+      (TypedRen.weakenN (Θ := .nil) hρ.ren.wfCtx)
+      (fun E => by
+        rw [show Lifting.BlockMotive.rename (fun x => x) = id from
+          funext Lifting.BlockMotive.rename_id, Option.map_id]
+        rfl)
+      (InstanceArgs.rename_id_of (fun _ => rfl) _).symm hU
+      (InstanceArgs.identity_rename_neutral _) ((hF T hT hn _).direct F) (hFN _ hI' T hT hn)
       (fun h => ⟨h, fun _ => rfl⟩)
   · cases List.mem_singleton.1 hT''
     exact nomatch hx
