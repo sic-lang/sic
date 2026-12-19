@@ -27,27 +27,21 @@ open Sic.Grading
 
 variable {k : Nat} {sig : Signature} {v : Lifting.Variables}
 
-/-! ## Liftings in a Scope Renamed -/
+/-! ## Motives of the Types of a Block Renamed
 
-/-- The motive `b` of a type of a block in the scope `Γ'` renamed by `α`. -/
-def Lifting.BlockMotive.rename {Γ'' Γ' Γ : Scope} (α : Ren Γ'' Γ')
-    (b : Lifting.BlockMotive k Γ' Γ) : Lifting.BlockMotive k Γ'' Γ :=
-  ⟨b.varying, b.telescope, b.type, b.motive.rename (Ren.liftN 1 (Ren.liftN _ α)), b.level,
-    b.factor, b.ownership⟩
+The renaming of the motive of a type of a block composes, keeps the motive at the identity, and
+commutes with its lifting and its weakening. -/
 
-/-- The lifting `ρ'` is the lifting `ρ` whose scope of the lifting is renamed by `α`. -/
-structure Lifting.Renames {Γ'' Γ' Γ : Scope} (α : Ren Γ'' Γ') (ρ : Lifting k Γ' Γ)
-    (ρ' : Lifting k Γ'' Γ) : Prop where
-  /-- The renaming of the lifting is renamed. -/
-  ren : ∀ {a} (x : Var Γ a), α (ρ.ren x) = ρ'.ren x
-  /-- The motives of the variables lifted are renamed. -/
-  motive : ∀ {a} (x : Var Γ a), ρ'.motive x = (ρ.motive x).map (Prod.map α id)
-  /-- The motives of the types of the block are renamed. -/
-  block : ∀ D, ρ'.block D = (ρ.block D).map (Lifting.BlockMotive.rename α)
+theorem Lifting.BlockMotive.rename_rename {Γ₃ Γ₂ Γ' Γ : Scope} (α₁ : Ren Γ₃ Γ₂) (α₂ : Ren Γ₂ Γ')
+    (b : Lifting.BlockMotive k Γ' Γ) :
+    (b.rename α₂).rename α₁ = b.rename fun x => α₁ (α₂ x) :=
+  Lifting.BlockMotive.mk_congr _ _ _ rfl rfl
+    (Term.rename_rename_of (Ren.liftN_comp_of 1 (Ren.liftN_comp_of _ fun _ => rfl)) b.motive)
 
-theorem Lifting.renames_weaken {Γ' Γ : Scope} {e : Scope.Entry} (ρ : Lifting k Γ' Γ) :
-    Lifting.Renames (Ren.weaken (e := e)) ρ ρ.weaken :=
-  ⟨fun _ => rfl, fun _ => rfl, fun _ => rfl⟩
+theorem Lifting.BlockMotive.rename_id {Γ' Γ : Scope} (b : Lifting.BlockMotive k Γ' Γ) :
+    b.rename (fun x => x) = b :=
+  Lifting.BlockMotive.mk_congr _ _ _ rfl rfl
+    (Term.rename_id_of (Ren.liftN_id_of 1 (Ren.liftN_id_of _ fun _ => rfl)) b.motive)
 
 theorem Lifting.BlockMotive.rename_lift {Γ'' Γ' Γ : Scope} {e : Scope.Entry} (α : Ren Γ'' Γ')
     (b : Lifting.BlockMotive k Γ' Γ) :
@@ -62,12 +56,23 @@ theorem Lifting.BlockMotive.rename_lift {Γ'' Γ' Γ : Scope} {e : Scope.Entry} 
 theorem Lifting.BlockMotive.rename_weaken {Γ'' Γ' Γ : Scope} {e : Scope.Entry} (α : Ren Γ'' Γ')
     (b : Lifting.BlockMotive k Γ' Γ) :
     (b.rename α).weaken (e := e) = b.weaken.rename (Ren.lift α) :=
-  Lifting.BlockMotive.mk_congr _ _ _ rfl rfl
-    ((Term.rename_rename_of (Ren.liftN_comp_of 1 (Ren.liftN_comp_of _ fun _ => rfl))
-      b.motive).trans
-      (Term.rename_rename_of (α₁ := Ren.liftN 1 (Ren.liftN _ (Ren.lift α)))
-        (α₂ := Ren.liftN 1 (Ren.liftN _ Ren.weaken))
-        (Ren.liftN_comp_of 1 (Ren.liftN_comp_of _ fun _ => rfl)) b.motive).symm)
+  (rename_rename Ren.weaken α b).trans (rename_rename (Ren.lift α) Ren.weaken b).symm
+
+/-! ## Liftings in a Scope Renamed -/
+
+/-- The lifting `ρ'` is the lifting `ρ` whose scope of the lifting is renamed by `α`. -/
+structure Lifting.Renames {Γ'' Γ' Γ : Scope} (α : Ren Γ'' Γ') (ρ : Lifting k Γ' Γ)
+    (ρ' : Lifting k Γ'' Γ) : Prop where
+  /-- The renaming of the lifting is renamed. -/
+  ren : ∀ {a} (x : Var Γ a), α (ρ.ren x) = ρ'.ren x
+  /-- The motives of the variables lifted are renamed. -/
+  motive : ∀ {a} (x : Var Γ a), ρ'.motive x = (ρ.motive x).map (Prod.map α id)
+  /-- The motives of the types of the block are renamed. -/
+  block : ∀ D, ρ'.block D = (ρ.block D).map (Lifting.BlockMotive.rename α)
+
+theorem Lifting.renames_weaken {Γ' Γ : Scope} {e : Scope.Entry} (ρ : Lifting k Γ' Γ) :
+    Lifting.Renames (Ren.weaken (e := e)) ρ ρ.weaken :=
+  ⟨fun _ => rfl, fun _ => rfl, fun _ => rfl⟩
 
 namespace Lifting.Renames
 

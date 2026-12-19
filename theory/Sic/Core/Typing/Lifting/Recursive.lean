@@ -171,17 +171,6 @@ theorem Term.Lifts.direct_inv {v : Lifting.Variables} {Γ' Γ : Scope} {ρ : Lif
 The motive that the lifting gives its own type, in a scope renamed, at arguments that vary and at a
 term, is the lifting at the uniform parameters renamed, these arguments and this term. -/
 
-theorem Lifting.BlockMotive.rename_rename {Γ₃ Γ₂ Γ' Γ : Scope} (α₁ : Ren Γ₃ Γ₂) (α₂ : Ren Γ₂ Γ')
-    (b : Lifting.BlockMotive k Γ' Γ) :
-    (b.rename α₂).rename α₁ = b.rename fun x => α₁ (α₂ x) :=
-  Lifting.BlockMotive.mk_congr _ _ _ rfl rfl
-    (Term.rename_rename_of (Ren.liftN_comp_of 1 (Ren.liftN_comp_of _ fun _ => rfl)) b.motive)
-
-theorem Lifting.BlockMotive.rename_id {Γ' Γ : Scope} (b : Lifting.BlockMotive k Γ' Γ) :
-    b.rename (fun x => x) = b :=
-  Lifting.BlockMotive.mk_congr _ _ _ rfl rfl
-    (Term.rename_id_of (Ren.liftN_id_of 1 (Ren.liftN_id_of _ fun _ => rfl)) b.motive)
-
 theorem TypeDeclaration.liftingBound_motiveAt (decl : TypeDeclaration) (S : List Nat)
     {Γ₂ : Scope} (α : Ren Γ₂ ((decl.uniformScope.lifted S).extend (decl.varying + 1)))
     (N : Name) (qs : List Quality) (ls : List (Level k)) (ps : List Grade)

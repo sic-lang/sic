@@ -119,11 +119,16 @@ structure Lifting.BlockMotive (k : Nat) (Γ' Γ : Scope) where
   /-- The ownership `χ` of the recursive result that the motive is the type of. -/
   ownership : Grade
 
+/-- The motive `b` of a type of a block in the scope `Γ'` renamed by `α`. -/
+def Lifting.BlockMotive.rename {Γ'' Γ' Γ : Scope} (α : Ren Γ'' Γ')
+    (b : Lifting.BlockMotive k Γ' Γ) : Lifting.BlockMotive k Γ'' Γ :=
+  ⟨b.varying, b.telescope, b.type, b.motive.rename (Ren.liftN 1 (Ren.liftN _ α)), b.level,
+    b.factor, b.ownership⟩
+
 /-- The motive `b` of a type of a block in the scope `Γ'` extended by a new entry. -/
 def Lifting.BlockMotive.weaken {Γ' Γ : Scope} {e : Scope.Entry} (b : Lifting.BlockMotive k Γ' Γ) :
     Lifting.BlockMotive k (e :: Γ') Γ :=
-  ⟨b.varying, b.telescope, b.type, b.motive.rename (Ren.liftN 1 (Ren.liftN _ Ren.weaken)), b.level,
-    b.factor, b.ownership⟩
+  b.rename Ren.weaken
 
 /-- The motive `b` of a type of a block under a new entry of both scopes. -/
 def Lifting.BlockMotive.lift {Γ' Γ : Scope} {e : Scope.Entry} (b : Lifting.BlockMotive k Γ' Γ) :
