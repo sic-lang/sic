@@ -179,18 +179,37 @@ theorem RunNestRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n
     | direct hr =>
       cases h' with
       | direct => exact hr _
-  | .codata h hI hA _ hκ _ _ _ hS, _, _, h', hτ => by
+  | .codata h hI hA _ hκ _ E hE hA₀ S hS _ _ hm, _, _, h', hτ => by
     cases hτ with
     | inst hνs =>
       subst hA
-      refine RunNestRel.codata_inv hd h hI hκ h' fun _ _ _ _ hS' => ?_
-      exact fun H _ hH _ _ => RunRel.computed_mono fun _ _ => runCorecRel_mono
-        (RunNestDesRel.mono hd ih hK hKr hS _ _ hS' (Nesting.ofArgs_rel₃ hνs) H _ hH)
-  | .codataProp h hI hA _ hκ _ _, _, _, h', hτ => by
+      refine RunNestRel.codata_inv hd h hI hκ h' fun _ _ E' hE' hA₀' S' hS' _ hb' _ => ?_
+      exact fun H H' hH _ _ => RunRel.computed_mono fun _ _ hx =>
+        Family.gfp_rel (F₁ := CodataType.runBlockStep _ S)
+          (F₂ := CodataType.runBlockStep _ S') (a := (H, _, _)) (a' := (H', _, _))
+          (fun x x' => K x.1 x'.1 ∧ x'.2 = x.2)
+          hE.isPer hE'.isPer hm
+          (fun X hX _ _ _ hA => CodataType.runBlockStep_congr fun T hT hD =>
+            hb' X hX T hT _ _ (hD ▸ hA))
+          (fun X Y hX hY hXY _ A hA₁ hA₂ x x' ⟨T, hT, hD, o, ho, hs⟩ ⟨hK', hx'⟩ => by
+            obtain ⟨H₁, v₁, a₁⟩ := x
+            obtain ⟨H₂, v₂, a₂⟩ := x'
+            cases hx'
+            subst hD
+            obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₁
+            exact ⟨T, hT, rfl, o, ho,
+              RunNestDesRel.mono hd ih hK hKr (hS X hX T hT ls' hI' as' hA₁) _ _ _
+                (hS' Y hY T hT ls' hI' as' hA₂)
+                (Nest.marks_rel₃ _ fun D B H₁ H₂ hH₁ t a hx A' hA' =>
+                  have ⟨v, hv, hx'⟩ := hx A' hA'
+                  ⟨v, hv, hXY D A' (H₁, v, a) (H₂, v, a) hx' ⟨hH₁, rfl⟩⟩)
+                (Nesting.ofArgs_rel₃ hνs) H₁ H₂ hK' o a₁ hs⟩)
+          hA₀ hx ⟨hH, rfl⟩
+  | .codataProp h hI hA _ hκ _, _, _, h', hτ => by
     cases hτ with
     | inst hνs =>
       subst hA
-      refine RunNestRel.codataProp_inv hd h hI hκ h' fun _ _ _ => ?_
+      refine RunNestRel.codataProp_inv hd h hI hκ h' fun _ _ => ?_
       exact fun _ _ _ _ _ _ => trivial
   | .data h hI hA _ hκ _ E hE _ S hS _ hb _ _, _, _, h', hτ => by
     cases hτ with
@@ -229,20 +248,24 @@ termination_by structural h _ _ _ _ => h
 theorem RunNestDesRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → RunLevelRel.Monotone ((levelRel sig ι m).run P))
     {K : Heap → Heap → Prop} (hK : ∀ {H H' : Heap}, K H H' → H.Extends H') (hKr : ∀ H, K H H)
-    {D : Name} {Γ : Scope} {ν₁ : Nesting RunNestLeaf Γ} {ns : List Name}
+    {D : Name} {m₁ : Name → Option RunNestLeaf} {Γ : Scope}
+    {ν₁ : Nesting RunNestLeaf Γ} {ns : List Name}
     {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ} {S₁ : RunObsRel} :
-    RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D @ν₁ ds @θ S₁ →
-      ∀ (ν₂ : Nesting RunNestLeaf Γ) (S₂ : RunObsRel),
-        RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D @ν₂ ds @θ S₂ →
+    RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D m₁ @ν₁ ds @θ S₁ →
+      ∀ (m₂ : Name → Option RunNestLeaf) (ν₂ : Nesting RunNestLeaf Γ)
+        (S₂ : RunObsRel),
+        RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D m₂ @ν₂ ds @θ S₂ →
+        Nest.MarksRel₃ (fun x y _ => ∀ B H H', K H H' → ∀ t a, x B H t a → y B H' t a) m₁ m₂
+          m₂ →
         Nesting.Rel (fun x y => ∀ B H H', K H H' → ∀ t a, x B H t a → y B H' t a) @ν₁ @ν₂ →
         ∀ H H', K H H' → ∀ o a, S₁ H o a → S₂ H' o a
-  | .nil, _, _, h', _ => by cases h'; exact fun _ _ _ _ _ _ => trivial
+  | .nil, _, _, _, h', _, _ => by cases h'; exact fun _ _ _ _ _ _ => trivial
   | .cons (ps := ps) (B := B) (ψ := ψ) (ς := ς) (SΘ := SΘ) (i := i) hi hν hΘ hRΘ F R hF hR _ hG _
-      _, _, _, h', hτ => by
+      _, _, _, _, h', hm, hτ => by
     have ihu : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P) :=
       levelRel_run_unique_lt hd _
     have ihm := levelRel_isPer_lt (ι := ι) hd n
-    have hB := Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hτ) B
+    have hB := Term.nest_marks_rel₃ hm (Nesting.liftN_rel₃ ps.length hτ) B
     refine RunNestDesRel.cons_inv h' (hB.eq_plain.1.2 hν)
       fun _ hi' _ hΘ' _ hRΘ' F' R' hF' hR' _ hG' _ _ => ?_
     obtain rfl := Option.some.inj (hi.symm.trans hi')
@@ -252,13 +275,13 @@ theorem RunNestDesRel.mono {sig : Signature} {ι : Interpretation} {P : Program}
     exact fun H H' hH o a ⟨h₁, h₂, h₃⟩ =>
       ⟨(hEE _ _).1 h₁,
         fun hp => (hAA _ H' a).1 fun H₁ hH₁ => h₂ hp H₁ ((hK hH).trans hH₁),
-        RunNestDesRel.mono hd ih hK hKr (hG _ h₁) _ _ (hG' _ ((hEE _ _).1 h₁))
-          (Nesting.lift_rel₃ hτ) H H' hH o a h₃⟩
-  | .nested (ps := ps) (B := B) (SΘ := SΘ) hi hν hΘ hRΘ R hR _ hG _, _, _, h', hτ => by
+        RunNestDesRel.mono hd ih hK hKr (hG _ h₁) _ _ _ (hG' _ ((hEE _ _).1 h₁))
+          hm (Nesting.lift_rel₃ hτ) H H' hH o a h₃⟩
+  | .nested (ps := ps) (B := B) (SΘ := SΘ) hi hν hΘ hRΘ R hR _ hG _, _, _, _, h', hm, hτ => by
     have ihu : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P) :=
       levelRel_run_unique_lt hd _
     have ihm := levelRel_isPer_lt (ι := ι) hd n
-    have hB := Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hτ) B
+    have hB := Term.nest_marks_rel₃ hm (Nesting.liftN_rel₃ ps.length hτ) B
     refine RunNestDesRel.nested_inv h' (mt hB.eq_plain.1.1 hν)
       fun _ hi' _ hΘ' _ hRΘ' R' hR' _ hG' _ => ?_
     obtain rfl := Option.some.inj (hi.symm.trans hi')
@@ -272,8 +295,8 @@ theorem RunNestDesRel.mono {sig : Signature} {ι : Interpretation} {P : Program}
         have ⟨w, H₂, Rc, he, hw⟩ := h₁ hp H₁ ((hK hH).trans hH₁) ts bs hts₁ ϖ
         ⟨w, H₂, Rc, he, RunNestRel.mono hd ih hK hKr (hR ts hts') _ _
           (hR' ts ((hSS _ _).1 hts')) hB H₂ H₂ (hKr H₂) _ _ hw⟩,
-        RunNestDesRel.mono hd ih hK hKr (hG (.sort ⟨.type, .zero⟩)) _ _
-          (hG' (.sort ⟨.type, .zero⟩)) (Nesting.lift_rel₃ hτ) H H' hH o a h₂⟩
+        RunNestDesRel.mono hd ih hK hKr (hG (.sort ⟨.type, .zero⟩)) _ _ _
+          (hG' (.sort ⟨.type, .zero⟩)) hm (Nesting.lift_rel₃ hτ) H H' hH o a h₂⟩
 termination_by structural h _ _ _ _ => h
 
 theorem RunDesRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}

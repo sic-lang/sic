@@ -58,8 +58,8 @@ def RunNestDesReads (sig : Signature) (ι : Interpretation) (𝒫 : Program) (n 
     (θ₁ θ₂ : Subst 0 [] Γ) : Prop :=
   Nesting.All Term.LevelInvariant @ν₁ → Nesting.All Term.LevelInvariant @ν₂ →
     ∀ D, (∀ d ∈ ns, ∃ i, sig.destructorCase D d = some i) →
-      ∃ S, RunNestDesRel sig ι 𝒫 n (fun m _ => levelRel sig ι m) D @ν₁ ds @θ₁ S ∧
-        RunNestDesRel sig ι 𝒫 n (fun m _ => levelRel sig ι m) D @ν₂ ds @θ₂ S
+      ∃ S, RunNestDesRel sig ι 𝒫 n (fun m _ => levelRel sig ι m) D (fun _ => none) @ν₁ ds @θ₁ S ∧
+        RunNestDesRel sig ι 𝒫 n (fun m _ => levelRel sig ι m) D (fun _ => none) @ν₂ ds @θ₂ S
 
 /-- The graph of the nestings of run time at the level `n` reads the fields of a constructor at two
 marks of the types of a block, at two nestings of their scope and at two closed substitutions, with
@@ -122,16 +122,16 @@ theorem RunNestDesReads.of_plain_head (hd : sig.Distinct) {n : Nat} :
   let R : Terms 0 [] → RunRel := RunFieldRel.atArgs sig ι P n fun ts =>
     B.subst (Subst.append θ₁ ts.toSubst)
   let G : Term 0 (Scope.extend [] ps.length) → RunObsRel := Math.Rel₃.ofGraph fun f S' =>
-    RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D
+    RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D (fun _ => none)
       (Nesting.lift (e := .secondOrder ps ψ) @ν₁) ds
       (Subst.snoc (e := .secondOrder ps ψ) θ₁' f) S'
   have hGeq : ∀ f S', _ → G f = S' := fun _ _ hS' =>
     Math.Rel₃.ofGraph_eq hS' fun _ h' => RunNestDesRel.unique hd ihm ih h' _ hS'
   have hG : ∀ f, AbstractionRel SΘ F f f →
-      RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D
+      RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D (fun _ => none)
         (Nesting.lift (e := .secondOrder ps ψ) @ν₁) ds
         (Subst.snoc (e := .secondOrder ps ψ) θ₁' f) (G f) ∧
-      RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D
+      RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D (fun _ => none)
         (Nesting.lift (e := .secondOrder ps ψ) @ν₂) ds
         (Subst.snoc (e := .secondOrder ps ψ) θ₂' f) (G f) := fun f hf => by
     obtain ⟨S', h₁, h₂⟩ := hds f f (hcond f f hf) D hcase'
@@ -738,11 +738,10 @@ def runNestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (
         hT.2.2 ▸ Signature.destructorCase_of_mem hT.1 hT.2.1 hdm
       cases hκ : (decl.sort hI.inst).quality with
       | type =>
-        exact ⟨_, .codata hT hI rfl hadm hκ hn hrec S hS₁,
-          .codata hT hI rfl hadm hκ hn hrec S hS₂⟩
+        exact ⟨_, RunNestRel.codata_of_plain hd hT hI hadm hκ hn hrec (Nesting.ofArgs_rel₃ hν₁) hS₁,
+          RunNestRel.codata_of_plain hd hT hI hadm hκ hn hrec (Nesting.ofArgs_rel₃ hν₂) hS₂⟩
       | prop =>
-        exact ⟨_, .codataProp hT hI rfl hadm hκ hn hrec,
-          .codataProp hT hI rfl hadm hκ hn hrec⟩
+        exact ⟨_, .codataProp hT hI rfl hadm hκ hn, .codataProp hT hI rfl hadm hκ hn⟩
   blk _ := RunNestBlockReads sig ι 𝒫 n
   tr _ := RunNestTelReads sig ι 𝒫 n
   tr_nil := fun _ _ _ _ => ⟨RunFieldsRel.nil, .nil, .nil, fun _ _ _ _ => ⟨trivial, trivial⟩⟩

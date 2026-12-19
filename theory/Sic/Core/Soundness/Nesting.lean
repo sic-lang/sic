@@ -426,8 +426,8 @@ def posReading (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 0 [])
   nested_head := by
     intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hΘ₁ _ _ hrd _ hds
     exact .nested (fun τ₁ τ₂ hτ => hrd (fun _ _ _ => True) trivial τ₁ τ₂ (hΘ₁ ▸ hτ)) hds
-  inst := fun hT hI _ _ _ =>
-      ⟨fun _ _ _ => True, trivial, fun h => .codata hT hI (Level.ListEquiv.refl _) h⟩
+  inst := fun hT hI hrec _ _ =>
+      ⟨fun _ _ _ => True, trivial, fun h => .codata hT hI (Level.ListEquiv.refl _) hrec h⟩
   blk := fun P y _ B₁ B₂ => P y B₁ B₂
   tr P m₁ m₂ _ _ ν₁ ν₂ Θ θ₁ θ₂ := NestTelPos sig ι E P m₁ m₂ @ν₁ @ν₂ Θ @θ₁ @θ₂
   tr_nil := .nil

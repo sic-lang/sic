@@ -336,14 +336,18 @@ inductive NestPos (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 0 
   /-- A position, which holds instances of the type `D` of the block that `E` relates. -/
   | direct {D : Name} {A₁ A₂ : Term 0 []} (h : E D A₁ A₂) :
       NestPos sig ι E (.direct D) (.direct D) A₁ A₂
-  /-- Instances of a codata type of the signature at levels of the same values, whose destructors
-  hold related instances at their positions, read at the nestings of the arguments. -/
+  /-- Instances of a codata type of the signature at levels of the same values, none of whose
+  destructors is recursive or nested, whose destructors hold related instances at their positions,
+  read at the nestings of the arguments.
+  The relation reads only such a type, which alone has a map, so that the readers of the positions
+  need not read the recursive destructors. -/
   | codata {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls₁ ls₂ : List (Level 0)} {ps : List Grade} {as₁ as₂ : InstanceArgs 0 [] decl.scope}
       {νs₁ νs₂ : List (Nest Name)} (h : sig.HasCodataType D decl T)
       (hI : decl.AsMany qs ls₁ ps)
       (hls : Level.ListEquiv ls₁ ls₂)
+      (hrec : (T.body hI.inst).Plain decl.names)
       (hS : NestDesPos sig ι E (Nesting.ofArgs νs₁) (Nesting.ofArgs νs₂)
         ((T.body hI.inst).atLevels fun x => (hI.levelSubst x).closedValue) as₁.toSubst
         as₂.toSubst) :

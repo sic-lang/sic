@@ -160,6 +160,14 @@ theorem Destructors.nest_substLevels {k' : Nat} (names : List Name) (ls' : Fin k
     rw [Destructors.substLevels, Destructors.nest, Destructors.nest, Term.blockNest_substLevels,
       Destructors.nest_substLevels names ls' ds]
 
+theorem Destructors.nestInAt_substLevels {k' : Nat} (mark : Name → Option α)
+    (ls' : Fin k → Level k') :
+    {Γ : Scope} → {ν : Nesting α Γ} → {ns : List Name} → (ds : Destructors k Γ ns) → (i : Nat) →
+      (ds.substLevels ls').nestInAt mark @ν i = ds.nestInAt mark @ν i
+  | _, _, _, .nil, _ => rfl
+  | _, _, _, .cons _ _ _ _ B _ _ _, 0 => Term.nest_substLevels mark ls' B
+  | _, _, _, .cons _ _ _ _ _ _ _ ds, i + 1 => Destructors.nestInAt_substLevels mark ls' ds i
+
 theorem Destructors.Plain.substLevels {k' : Nat} {names : List Name} (ls' : Fin k → Level k')
     {Γ : Scope} {ns : List Name} {ds : Destructors k Γ ns} (h : ds.Plain names) :
     (ds.substLevels ls').Plain names :=
@@ -300,6 +308,14 @@ theorem Nesting.liftN_map {β : Type} (f : α → β) :
         (Nesting.liftN n @ν x).map f = Nesting.liftN n @ν' x
   | _, 0, _, _, h => h
   | _, n + 1, _, _, h => Nesting.liftN_map f n (Nesting.lift_map f h)
+
+/-- The marks of a block that give each type its name, mapped by `f`, are the marks that give each
+type its image by `f`. -/
+theorem Nest.marks_id_map {β : Type} (names : List Name) (f : Name → β) :
+    (fun D => (Nest.marks names id D).map f) = Nest.marks names f :=
+  funext fun D => by
+    unfold Nest.marks
+    split <;> rfl
 
 mutual
 

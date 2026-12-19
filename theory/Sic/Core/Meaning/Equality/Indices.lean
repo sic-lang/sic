@@ -584,6 +584,148 @@ theorem Family.lfp_meet {γ : Type} {E₁ E₂ E₃ : IndexRel Idx} {F₁ F₃ :
         a c ((hb₁ X hX D b b' hbb' a).1 hFX) (Family.lfp_inv hE₂ hm₂ hb₂ hc₂ hc) hac))⟩
   exact hx.2 b₀ hx.1 h₀ c h' hac
 
+/-- The arguments that the relation `E` relates to `c`, with `c` itself outside its support. -/
+def IndexRel.Near (E : IndexRel Idx) (D : Name) (b c : Idx) : Prop :=
+  b = c ∨ E D b c
+
+theorem IndexRel.Near.respects {E : IndexRel Idx} (hE : ∀ D, IsPer (E D)) {D : Name}
+    {b c c' : Idx} (hc : E D c c') : IndexRel.Near E D b c ↔ IndexRel.Near E D b c' :=
+  ⟨fun h => .inr (h.elim (· ▸ hc) fun h => (hE D).trans h hc),
+    fun h => .inr (h.elim (· ▸ (hE D).symm hc) fun h => (hE D).trans h ((hE D).symm hc))⟩
+
+/-- The step `F` at an argument `c` of the support of `E` is what it is at an argument near `c`. -/
+theorem IndexRel.Near.step {E : IndexRel Idx} {F : Family Idx α → Family Idx α}
+    (hE : ∀ D, IsPer (E D)) (hb : Family.Bisim E F) {X : Family Idx α} (hX : X.Respects E)
+    {D : Name} {b c : Idx} (h : IndexRel.Near E D b c) (hc : E D c c) {a : α}
+    (hF : E D b b → F X D b a) : F X D c a :=
+  h.elim (fun e => e ▸ hF (e ▸ hc)) fun h => (hb X hX D b c h a).1 (hF ((hE D).left h))
+
+/-- The greatest fixed point given by a datum holds, at an argument of both supports, of what `ρ`
+relates to what it holds of, in the greatest fixed point that a second datum gives, when the steps
+do so at an argument of both supports for families that do so: `Family.lfp_rel` for the greatest
+fixed points.
+The proof is a coinduction: at each argument, what `ρ` relates to what the first fixed point holds
+of at an argument of the support of the first datum near it in the second one. -/
+theorem Family.gfp_rel {E₁ E₂ : IndexRel Idx} {F₁ F₂ : Family Idx α → Family Idx α}
+    (ρ : α → α → Prop) (hE₁ : ∀ D, IsPer (E₁ D)) (hE₂ : ∀ D, IsPer (E₂ D))
+    (hm₁ : Family.Mono E₁ F₁) (hb₂ : Family.Bisim E₂ F₂)
+    (hF : ∀ X Y : Family Idx α, X.Respects E₁ → Y.Respects E₂ →
+      (∀ D b a a', X D b a → ρ a a' → Y D b a') → ∀ D b, E₁ D b b → E₂ D b b → ∀ a a',
+        F₁ X D b a → ρ a a' → F₂ Y D b a')
+    {D : Name} {b₀ : Idx} (h₁ : E₁ D b₀ b₀) {a a' : α}
+    (h : Family.gfp E₁ F₁ D b₀ a) (ha : ρ a a') : Family.gfp E₂ F₂ D b₀ a' := by
+  let X : Family Idx α := fun D b a => E₁ D b b ∧ Family.gfp E₁ F₁ D b a
+  have hX : X.Respects E₁ := fun D b b' hb a =>
+    and_congr ⟨fun _ => (hE₁ D).right hb, fun _ => (hE₁ D).left hb⟩
+      (Family.gfp_respects D b b' hb a)
+  let Y : Family Idx α := fun D c a' =>
+    ∃ b a, E₁ D b b ∧ Family.gfp E₁ F₁ D b a ∧ ρ a a' ∧ IndexRel.Near E₂ D b c
+  have hY : Y.Respects E₂ := fun D c c' hc a' =>
+    ⟨fun ⟨b, a, hb, hg, hρ, hn⟩ => ⟨b, a, hb, hg, hρ, (IndexRel.Near.respects hE₂ hc).1 hn⟩,
+      fun ⟨b, a, hb, hg, hρ, hn⟩ => ⟨b, a, hb, hg, hρ, (IndexRel.Near.respects hE₂ hc).2 hn⟩⟩
+  refine Family.gfp_greatest hY (fun D c hc a' ⟨b, a, hb, hg, hρ, hn⟩ => ?_)
+    ⟨b₀, a, h₁, h, ha, .inl rfl⟩
+  refine IndexRel.Near.step hE₂ hb₂ hY hn hc fun hb₂' => ?_
+  exact hF X Y hX hY (fun D b a a' hx hρ => ⟨b, a, hx.1, hx.2, hρ, .inl rfl⟩) D b hb hb₂' a a'
+    (hm₁ _ X Family.gfp_respects hX (fun _ _ hb _ h => ⟨hb, h⟩) D b hb a
+      (Family.gfp_consistent hm₁ D b hb a hg)) hρ
+
+/-- The greatest fixed points given by two data compose into the one that a third datum gives, at
+an argument of the three supports, when the steps compose so at an argument of the three supports
+for families that compose so and the first of which is contained in the third one, and when the
+first fixed point is contained in the third one: `Family.lfp_trans` for the greatest fixed points.
+The proof is a coinduction: at each argument, the composite of the two fixed points at an argument
+of the first two supports near it in the third one, the first fixed point there, and the third
+one. -/
+theorem Family.gfp_trans {β : Type} {E₁ E₂ E₃ : IndexRel Idx}
+    {F₁ F₂ F₃ : Family Idx (β × β) → Family Idx (β × β)}
+    (hE₁ : ∀ D, IsPer (E₁ D)) (hE₂ : ∀ D, IsPer (E₂ D)) (hE₃ : ∀ D, IsPer (E₃ D))
+    (hm₁ : Family.Mono E₁ F₁) (hm₂ : Family.Mono E₂ F₂) (hm₃ : Family.Mono E₃ F₃)
+    (hb₃ : Family.Bisim E₃ F₃)
+    (hincl : ∀ D b, E₁ D b b → E₃ D b b → ∀ a, Family.gfp E₁ F₁ D b a → Family.gfp E₃ F₃ D b a)
+    (hF : ∀ X Y Z : Family Idx (β × β), X.Respects E₁ → Y.Respects E₂ → Z.Respects E₃ →
+      (∀ D b u v w, X D b (u, v) → Y D b (v, w) → Z D b (u, w)) →
+      (∀ D b u v, X D b (u, v) → Z D b (u, v)) → ∀ D b, E₁ D b b → E₂ D b b → E₃ D b b →
+        ∀ u v w, F₁ X D b (u, v) → F₂ Y D b (v, w) → F₃ Z D b (u, w))
+    {D : Name} {b₀ : Idx} (h₁ : E₁ D b₀ b₀) (h₂ : E₂ D b₀ b₀) {u v w : β}
+    (h : Family.gfp E₁ F₁ D b₀ (u, v)) (h' : Family.gfp E₂ F₂ D b₀ (v, w)) :
+    Family.gfp E₃ F₃ D b₀ (u, w) := by
+  let X : Family Idx (β × β) := fun D b a => E₁ D b b ∧ Family.gfp E₁ F₁ D b a
+  have hX : X.Respects E₁ := fun D b b' hb a =>
+    and_congr ⟨fun _ => (hE₁ D).right hb, fun _ => (hE₁ D).left hb⟩
+      (Family.gfp_respects D b b' hb a)
+  let Y : Family Idx (β × β) := fun D b a => E₂ D b b ∧ Family.gfp E₂ F₂ D b a
+  have hY : Y.Respects E₂ := fun D b b' hb a =>
+    and_congr ⟨fun _ => (hE₂ D).right hb, fun _ => (hE₂ D).left hb⟩
+      (Family.gfp_respects D b b' hb a)
+  let Z : Family Idx (β × β) := fun D c a =>
+    (∃ b v, X D b (a.1, v) ∧ Y D b (v, a.2) ∧ IndexRel.Near E₃ D b c) ∨
+      (∃ b, X D b a ∧ IndexRel.Near E₃ D b c) ∨ Family.gfp E₃ F₃ D c a
+  have hZ : Z.Respects E₃ := fun D c c' hc a =>
+    or_congr
+      ⟨fun ⟨b, v, hx, hy, hn⟩ => ⟨b, v, hx, hy, (IndexRel.Near.respects hE₃ hc).1 hn⟩,
+        fun ⟨b, v, hx, hy, hn⟩ => ⟨b, v, hx, hy, (IndexRel.Near.respects hE₃ hc).2 hn⟩⟩
+      (or_congr
+        ⟨fun ⟨b, hx, hn⟩ => ⟨b, hx, (IndexRel.Near.respects hE₃ hc).1 hn⟩,
+          fun ⟨b, hx, hn⟩ => ⟨b, hx, (IndexRel.Near.respects hE₃ hc).2 hn⟩⟩
+        (Family.gfp_respects D c c' hc a))
+  have hX₁ : ∀ D b, E₁ D b b → ∀ a, Family.gfp E₁ F₁ D b a → F₁ X D b a := fun D b hb a hg =>
+    hm₁ _ X Family.gfp_respects hX (fun _ _ hb _ h => ⟨hb, h⟩) D b hb a
+      (Family.gfp_consistent hm₁ D b hb a hg)
+  have h₃Z : ∀ D c, E₃ D c c → ∀ a, Family.gfp E₃ F₃ D c a → F₃ Z D c a := fun D c hc a hg =>
+    hm₃ _ Z Family.gfp_respects hZ (fun _ _ _ _ h => .inr (.inr h)) D c hc a
+      (Family.gfp_consistent hm₃ D c hc a hg)
+  refine Family.gfp_greatest hZ (fun D c hc a hz => ?_) (.inl ⟨b₀, v, ⟨h₁, h⟩, ⟨h₂, h'⟩, .inl rfl⟩)
+  rcases hz with ⟨b, v, hx, hy, hn⟩ | ⟨b, hx, hn⟩ | hg
+  · refine IndexRel.Near.step hE₃ hb₃ hZ hn hc fun hb₃' => ?_
+    exact hF X Y Z hX hY hZ (fun D b u v w hx hy => .inl ⟨b, v, hx, hy, .inl rfl⟩)
+      (fun D b u v hx => .inr (.inl ⟨b, hx, .inl rfl⟩)) D b hx.1 hy.1 hb₃' a.1 v a.2
+      (hX₁ D b hx.1 _ hx.2)
+      (hm₂ _ Y Family.gfp_respects hY (fun _ _ hb _ h => ⟨hb, h⟩) D b hy.1 _
+        (Family.gfp_consistent hm₂ D b hy.1 _ hy.2))
+  · refine IndexRel.Near.step hE₃ hb₃ hZ hn hc fun hb₃' => ?_
+    exact h₃Z D b hb₃' a (hincl D b hx.1 hb₃' a hx.2)
+  · exact h₃Z D c hc a hg
+
+/-- The greatest fixed point given by a datum holds, at an argument of the three supports, of what
+it holds of and is related by `ρ` to what the greatest fixed point given by a second datum holds
+of, in the one that a third datum gives, when the steps do so at an argument of the three supports
+for families that do so: `Family.lfp_meet` for the greatest fixed points.
+The proof is a coinduction: at each argument, what the first two fixed points hold of at an argument
+of their supports near it in the third one. -/
+theorem Family.gfp_meet {γ : Type} {E₁ E₂ E₃ : IndexRel Idx} {F₁ F₃ : Family Idx α → Family Idx α}
+    {F₂ : Family Idx γ → Family Idx γ} (ρ : α → γ → Prop)
+    (hE₁ : ∀ D, IsPer (E₁ D)) (hE₂ : ∀ D, IsPer (E₂ D)) (hE₃ : ∀ D, IsPer (E₃ D))
+    (hm₁ : Family.Mono E₁ F₁) (hm₂ : Family.Mono E₂ F₂) (hb₃ : Family.Bisim E₃ F₃)
+    (hF : ∀ (X : Family Idx α) (Y : Family Idx γ) (Z : Family Idx α), X.Respects E₁ →
+      Y.Respects E₂ → Z.Respects E₃ → (∀ D b a c, X D b a → Y D b c → ρ a c → Z D b a) →
+      ∀ D b, E₁ D b b → E₂ D b b → E₃ D b b → ∀ a c, F₁ X D b a → F₂ Y D b c → ρ a c →
+        F₃ Z D b a)
+    {D : Name} {b₀ : Idx} (h₁ : E₁ D b₀ b₀) (h₂ : E₂ D b₀ b₀) {a : α} {c : γ}
+    (h : Family.gfp E₁ F₁ D b₀ a) (h' : Family.gfp E₂ F₂ D b₀ c) (hac : ρ a c) :
+    Family.gfp E₃ F₃ D b₀ a := by
+  let X : Family Idx α := fun D b a => E₁ D b b ∧ Family.gfp E₁ F₁ D b a
+  have hX : X.Respects E₁ := fun D b b' hb a =>
+    and_congr ⟨fun _ => (hE₁ D).right hb, fun _ => (hE₁ D).left hb⟩
+      (Family.gfp_respects D b b' hb a)
+  let Y : Family Idx γ := fun D b c => E₂ D b b ∧ Family.gfp E₂ F₂ D b c
+  have hY : Y.Respects E₂ := fun D b b' hb c =>
+    and_congr ⟨fun _ => (hE₂ D).right hb, fun _ => (hE₂ D).left hb⟩
+      (Family.gfp_respects D b b' hb c)
+  let Z : Family Idx α := fun D c' a => ∃ b c, X D b a ∧ Y D b c ∧ ρ a c ∧ IndexRel.Near E₃ D b c'
+  have hZ : Z.Respects E₃ := fun D c' c'' hc a =>
+    ⟨fun ⟨b, c, hx, hy, hρ, hn⟩ => ⟨b, c, hx, hy, hρ, (IndexRel.Near.respects hE₃ hc).1 hn⟩,
+      fun ⟨b, c, hx, hy, hρ, hn⟩ => ⟨b, c, hx, hy, hρ, (IndexRel.Near.respects hE₃ hc).2 hn⟩⟩
+  refine Family.gfp_greatest hZ (fun D c' hc' a ⟨b, c, hx, hy, hρ, hn⟩ => ?_)
+    ⟨b₀, c, ⟨h₁, h⟩, ⟨h₂, h'⟩, hac, .inl rfl⟩
+  refine IndexRel.Near.step hE₃ hb₃ hZ hn hc' fun hb₃ => ?_
+  exact hF X Y Z hX hY hZ (fun D b a c hx hy hρ => ⟨b, c, hx, hy, hρ, .inl rfl⟩) D b hx.1 hy.1
+    hb₃ a c
+    (hm₁ _ X Family.gfp_respects hX (fun _ _ hb _ h => ⟨hb, h⟩) D b hx.1 a
+      (Family.gfp_consistent hm₁ D b hx.1 a hx.2))
+    (hm₂ _ Y Family.gfp_respects hY (fun _ _ hb _ h => ⟨hb, h⟩) D b hy.1 c
+      (Family.gfp_consistent hm₂ D b hy.1 c hy.2)) hρ
+
 /-! ### Fixed Points at Arguments Related Across Two Data
 
 The least fixed points of two data are the same at two arguments that a relation `R` between their
