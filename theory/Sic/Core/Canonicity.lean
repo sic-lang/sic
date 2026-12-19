@@ -11,16 +11,18 @@ import Sic.Core.Typing.Presuppositions
 
 This module states the canonicity of the closed terms of annex 21 of RFC 36: under an
 interpretation that interprets its signature, a term typed in the empty context computes, at every
-assignment of its level variables, to a constructor when its type computes to an instance of a data
-type in a universe, `(canon_D)`, and to no constructor when its type computes to a sort,
-`(canon_κ)`.
+assignment of its level variables, to a constructor of the data type of its type, at an instance of
+this data type, when its type computes to an instance of a data type in a universe, `(canon_D)`,
+and to no constructor when its type computes to a sort, `(canon_κ)`.
 
 Both follow from the soundness of the typing: the term is then related to itself by the equality of
 the terms of its type, which is not a proposition, since the computation of the type is unique and
 a sort or an instance in a universe is a type of no universe of propositions.
-The equality of the terms of an instance of a data type, `(eq_μ)`, relates only constructors, since
-the pairs of a constructor and any term are closed under `(eq_c)`, and that of the terms of a sort
-relates only types and propositions, which are sorts, instances and equalities.
+The equality of the terms of an instance of a data type, `(eq_μ)`, relates only constructors of this
+data type, since the pairs of such a constructor and any term are closed under `(eq_c)`, which
+relates at each data type of its block only the constructors of that data type.
+The equality of the terms of a sort relates only types and propositions, which are sorts, instances
+and equalities.
 
 ADE and Pujet state the canonicity of the closed terms of the natural numbers alone, as a
 judgmental equality to a numeral, from their logical relation on the typed reduction, and have no
@@ -56,7 +58,7 @@ theorem Term.not_isTypeOfSort_ctor {sig : Signature} {Δ : Scope} {D : Name} {qs
   | univ _ _ hv | inst _ _ _ hv | equality _ hv => cases hv
 
 /-- `(canon_D)`: a closed term of a type that computes to an instance of a data type in a universe
-computes to a constructor.
+computes to a constructor of this data type, at an instance of it.
 RFC: `\mathsf{canon}_D`
 
 ADE: [`canonicity`][ADE], in `Definition/Typed/Consequences/Canonicity.agda`.
@@ -69,9 +71,9 @@ theorem HasType.computes_ctor {ι : Interpretation} {sig : Signature} {k : Nat} 
     (ht : HasType sig .empty t A) (hD : sig.HasDataType D decl T)
     (hA : Computesι sig ι (A.atLevels η) (.inst D qs ls ps as))
     (hI : decl.AsMany qs ls ps) (hs : hI.sort.quality = .type) :
-    ∃ (D' : Name) (qs' : List Quality) (ls' : List (Level 0)) (ps' : List Grade) (Δ : Scope)
-      (as' : InstanceArgs 0 [] Δ) (c : Name) (ts : Terms 0 []),
-      Computesι sig ι (t.atLevels η) (.ctor D' qs' ls' ps' as' c ts) := by
+    ∃ c ∈ T.constructors, ∃ (qs' : List Quality) (ls' : List (Level 0)) (ps' : List Grade)
+      (Δ : Scope) (as' : InstanceArgs 0 [] Δ) (ts : Terms 0 []),
+      Computesι sig ι (t.atLevels η) (.ctor D qs' ls' ps' as' c.name ts) := by
   have hd := (presuppositions.hasType ht).distinct
   have hv : (Term.inst D qs ls ps as).IsTypeOfSort sig .type hI.sort.level.closedValue :=
     hs ▸ .inst hD.1 (hD.2.2 ▸ TypeDeclaration.name_mem_names hD.2.1) hI rfl
@@ -85,13 +87,18 @@ theorem HasType.computes_ctor {ι : Interpretation} {sig : Signature} {k : Nat} 
     revert hww
     cases levelRel_univ_iff.1 hR with
     | codata h' _ hv' => exact (hd.inst_data_codata hD h' hv').elim
-    | data =>
+    | data h' _ hv' =>
+      obtain ⟨rfl, rfl, hT, -⟩ := hd.dataInst_unique hD h' hv'
+      cases hT
       intro hww
-      obtain ⟨D', c, ts, qs', ls', ps', Δ, as', rfl⟩ :=
-        Family.lfp_least (X := fun _ _ x => ∃ D' c ts, x.1.IsCtor D' c ts)
+      obtain ⟨T', hT', hn, c, hc, ts, qs', ls', ps', Δ, as', rfl⟩ :=
+        Family.lfp_least
+          (X := fun D' _ x => ∃ T' ∈ decl.dataTypes, T'.name = D' ∧
+            ∃ c ∈ T'.constructors, ∃ ts, x.1.IsCtor D' c.name ts)
           (fun _ _ _ _ _ => Iff.rfl)
-          (fun _ _ _ _ ⟨_, _, _, c, _, ts, _, hc, _, _⟩ => ⟨_, c.name, ts, hc⟩) hww
-      exact ⟨D', qs', ls', ps', Δ, as', c, ts, hw⟩
+          (fun _ _ _ _ ⟨T', hT', hn, c, hc, ts, _, hv, _, _⟩ => ⟨T', hT', hn, c, hc, ts, hv⟩) hww
+      cases eq_of_heq (hd.hasDataType_unique hD ⟨hD.1, hT', hn⟩).2
+      exact ⟨c, hc, qs', ls', ps', Δ, as', ts, hw⟩
 
 /-- `(canon_κ)`: a closed term of a type that computes to a sort computes to no constructor.
 RFC: `\mathsf{canon}_\kappa` -/
