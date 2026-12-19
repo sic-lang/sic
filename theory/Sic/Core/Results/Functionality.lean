@@ -77,8 +77,8 @@ theorem Term.NestedResult.unique (hd : sig.Distinct) {nv : Nat} :
       rfl
     | inst _ hn => exact absurd rfl (hn _)
   | _, _, _, _, _, _, _, _,
-      .inst (D := D) (qs := qs) (ls := ls) (ps := ps) (as := as) (S := S) h₁ hn₁ _ hνs₁ hasu₁
-        has₁ _ _ hL₁ hgl₁ hgs₁ hgt₁,
+      .inst (decl := decl) (D := D) (qs := qs) (ls := ls) (ps := ps) (as := as) (S := S) h₁ hn₁ _
+        hνs₁ hasu₁ has₁ _ _ hL₁ hgl₁ hgs₁ hgt₁ hgp₁,
       h₂ => by
     generalize hA : Term.inst D qs ls ps as = A at h₂
     cases h₂ with
@@ -86,7 +86,7 @@ theorem Term.NestedResult.unique (hd : sig.Distinct) {nv : Nat} :
       injection hA with _ _ hD
       subst hD
       exact absurd rfl (hn₁ _)
-    | inst h₂ _ _ hνs₂ hasu₂ has₂ _ _ hL₂ hgl₂ hgs₂ hgt₂ =>
+    | inst h₂ _ _ hνs₂ hasu₂ has₂ _ _ hL₂ hgl₂ hgs₂ hgt₂ hgp₂ =>
       injection hA with _ _ hD hqs hls hps has
       subst hD hqs hls hps
       obtain ⟨rfl, hT⟩ := hd.hasCodataType_unique h₁ h₂
@@ -104,9 +104,18 @@ theorem Term.NestedResult.unique (hd : sig.Distinct) {nv : Nat} :
       obtain ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, hd₁, g₁, hg₁⟩ := hgs₁ i _ (List.getElem?_eq_getElem hi')
       obtain ⟨_, _, _, ps₂, _, _, _, _, hd₂, g₂, hg₂⟩ := hgs₂ i _ (List.getElem?_eq_getElem hi')
       obtain ⟨-, rfl⟩ := hd₁.params_unique (hd.destructors_nodup h₁) hd₂
+      by_cases hB : B.blockNest decl.names = .direct D
+      · obtain ⟨Δ₁, _, _, _, bs₁, hR₁, rfl⟩ :=
+          hgp₁ i _ p q ς ps₁ Ξ Θ B ψ g₁ (List.getElem?_eq_getElem hi') hd₁ hB hg₁
+        obtain ⟨Δ₂, _, _, _, bs₂, hR₂, rfl⟩ :=
+          hgp₂ i _ p q ς ps₁ Ξ Θ B ψ g₂ (List.getElem?_eq_getElem hi') hd₁ hB hg₂
+        injection hR₁.symm.trans hR₂ with _ hΔ _ _ _ _ hbs
+        obtain rfl := Scope.extend_inj _ hΔ
+        cases eq_of_heq hbs
+        exact hg₁.trans hg₂.symm
       obtain rfl := Term.NestedResult.unique hd
-        (hgt₁ i _ p q ς ps₁ Ξ Θ B ψ g₁ (List.getElem?_eq_getElem hi') hd₁ hg₁)
-        (hgt₂ i _ p q ς ps₁ Ξ Θ B ψ g₂ (List.getElem?_eq_getElem hi') hd₁ hg₂)
+        (hgt₁ i _ p q ς ps₁ Ξ Θ B ψ g₁ (List.getElem?_eq_getElem hi') hd₁ hB hg₁)
+        (hgt₂ i _ p q ς ps₁ Ξ Θ B ψ g₂ (List.getElem?_eq_getElem hi') hd₁ hB hg₂)
       exact hg₁.trans hg₂.symm
 
 /-- The terms of fields have one list of recursive results at most.

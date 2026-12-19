@@ -54,6 +54,13 @@ inductive Nest (α : Type) where
   one first, as the arguments are. -/
   | inst (ns : List (Nest α)) : Nest α
 
+/-- Whether a nesting is a position that holds a given object, decided without choice. -/
+instance Nest.decidableEqDirect [DecidableEq α] : (n : Nest α) → (a : α) → Decidable (n = .direct a)
+  | .direct b, a =>
+    if h : b = a then isTrue (h ▸ rfl) else isFalse fun h' => h (Nest.direct.inj h')
+  | .plain, _ => isFalse fun h => nomatch h
+  | .inst _, _ => isFalse fun h => nomatch h
+
 /-- The nesting has no position. -/
 def Nest.isPlain : Nest α → Bool
   | .plain => true

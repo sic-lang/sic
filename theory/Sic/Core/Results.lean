@@ -1,6 +1,8 @@
 module
 
 public import Sic.Core.Lifting
+public import Sic.Core.Lifting.Shape
+public import Sic.Core.Prelude
 public import Sic.Core.Substitution.Rules
 public import Sic.Core.Syntax.Grades
 
@@ -367,7 +369,9 @@ inductive Term.NestedResult (sig : Signature) (v : Lifting.Variables) {n : Nat} 
   vary of the instance and at the term, with one state, empty, over the parameters that vary of the
   lifting, whose branch of each destructor of the lifting is the result of the observation of the
   binder `y` of the term by the destructor of the same name of the type, at the binders `x̄` of the
-  arguments that vary.
+  arguments that vary, or, for a destructor recursive to the type, the position of the empty state
+  at the lifting of the result of the observation, whose arguments that vary are those of the result
+  and the observation.
   The arguments that vary have no position, so that their binders have none either.
   The nestings of the uniform arguments and the uniform arguments are named apart, so that the
   premise on their lifting is a structural subterm.
@@ -399,6 +403,7 @@ inductive Term.NestedResult (sig : Signature) (v : Lifting.Variables) {n : Nat} 
         (ψ : ResultOwnership Grade ps₁.length)
         (g : Term k (((Γ.extend (decl.varyingParams.length + 1)).extend 0).extend ps₁.length)),
         ns[i]? = some d → (hd : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ) →
+        B.blockNest decl.names ≠ .direct D →
         gs.get i = some ⟨decl.varyingParams.length + 1, 0, ps₁.length, g⟩ →
         Term.NestedResult sig v ((ρ.liftN (decl.varyingParams.length + 1)).liftN ps₁.length)
           (fun E => ((ℱ E).rename (Ren.liftN 1 (Ren.liftN _
@@ -409,7 +414,27 @@ inductive Term.NestedResult (sig : Signature) (v : Lifting.Variables) {n : Nat} 
               (Nesting.ofArgs νs)))))
           ((B.substLevels hI.levelSubst).subst
             (Subst.liftN _ (hd.obsSubstOf D qs ls ps (as.liftingBound decl) decl.liftingTop)))
-          (decl.liftingTop.observation D qs ls ps (as.liftingBound decl) d ps₁) g) :
+          (decl.liftingTop.observation D qs ls ps (as.liftingBound decl) d ps₁) g)
+      (hgp : ∀ i d (p q ς : Grade) (ps₁ : List Parameter) (Ξ : Scope)
+        (Θ : Telescope decl.levels Ξ ps₁) (B : Term decl.levels (Ξ.extend ps₁.length))
+        (ψ : ResultOwnership Grade ps₁.length)
+        (g : Term k ((Γ.extend (decl.varyingParams.length + 1)).extend ps₁.length)),
+        ns[i]? = some d → (hd : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ) →
+        B.blockNest decl.names = .direct D →
+        gs.get i = some ⟨decl.varyingParams.length + 1, 0, ps₁.length, g⟩ →
+        ∃ (Δ : Scope) (qs' : List Quality) (ls' : List (Level k)) (ps' : List Grade)
+          (bs : InstanceArgs k ((Γ.extend (decl.varyingParams.length + 1)).extend ps₁.length)
+            (Δ.extend decl.varying)),
+          (B.substLevels hI.levelSubst).subst
+              (Subst.liftN _ (hd.obsSubstOf D qs ls ps (as.liftingBound decl) decl.liftingTop)) =
+            .inst D qs' ls' ps' bs ∧
+          g = Term.emptyPosition (hI.lifted D ns body v has.length_eq).sort v.recursion
+            Grade.linearLinear
+            (.inst (Lifting.name D S) (qs ++ [v.quality]) (ls ++ ms.map (·.level)) (v.grades ps ms)
+              (((as'.rename (Ren.weakenN (decl.varyingParams.length + 1))).rename
+                  (Ren.weakenN ps₁.length)).withVarying
+                ((bs.varying decl.varying).snocVarying
+                  (decl.liftingTop.observation D qs ls ps (as.liftingBound decl) d ps₁))))) :
       Term.NestedResult sig v ρ ℱ ν (.inst D qs ls ps as) t
         (.corec v.recursion (Lifting.name D S) (qs ++ [v.quality]) (ls ++ ms.map (·.level))
           (v.grades ps ms) (as'.withVarying ((as.varying decl.varying).snocVarying t)) .nil

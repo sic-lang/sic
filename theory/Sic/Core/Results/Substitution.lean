@@ -195,20 +195,37 @@ theorem Term.NestedResult.subst {nv : Nat} :
     rfl
   | _, _, φ, _, _, _, _,
       .inst (decl := decl) (t := t) (D := D) (qs := qs) (ls := ls) (ps := ps) (as := as)
-        (gs := gs) h hn hI hνs hasu has hvn hS hL hgl hgs hgt,
+        (gs := gs) h hn hI hνs hasu has hvn hS hL hgl hgs hgt hgp,
       _, θ, _, hs => by
     rw [Term.subst, Term.subst]
     simp only [InstanceArgs.withVarying_subst, Args.snocVarying_subst, States.subst,
       Telescope.subst]
     rw [← InstanceArgs.varying_subst]
     refine Term.NestedResult.inst h hn hI hνs (by rw [InstanceArgs.uniform_subst, hasu])
-      (has.subst hs) hvn hS hL ((DestructorBranches.length_subst θ gs).trans hgl) ?_ ?_
+      (has.subst hs) hvn hS hL ((DestructorBranches.length_subst θ gs).trans hgl) ?_ ?_ ?_
     · intro i d hi
       obtain ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, hd, g, hg⟩ := hgs i d hi
       exact ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, hd, _, DestructorBranches.get_subst θ hg⟩
-    · intro i d p q ς ps₁ Ξ Θ B ψ g' hi hd hg'
+    rotate_left
+    · intro i d p q ς ps₁ Ξ Θ B ψ g' hi hd hB hg'
       obtain ⟨g, hg, rfl⟩ := DestructorBranches.get_subst_inv θ hg'
-      have ih := (hgt i d p q ς ps₁ Ξ Θ B ψ g hi hd hg).subst
+      obtain ⟨Δ₀, qs', ls', ps', bs, hR, rfl⟩ := hgp i d p q ς ps₁ Ξ Θ B ψ g hi hd hB hg
+      have hR' := congrArg (fun u : Term k _ => u.subst
+        (Subst.liftN ps₁.length (Subst.liftN (decl.varyingParams.length + 1) θ))) hR
+      rw [Term.subst_subst_of (Subst.liftN_subst_of ps₁.length
+          (hd.obsSubstOf_subst (Subst.liftN _ θ) D qs ls ps (as.liftingBound decl)
+            decl.liftingTop)),
+        InstanceArgs.liftingBound_subst, TypeDeclaration.liftingTop_subst] at hR'
+      refine ⟨Δ₀, qs', ls', ps', _, hR', ?_⟩
+      refine congrArg (Term.emptyPosition _ _ _) (congrArg (Term.inst _ _ _ _)
+        (?_ : InstanceArgs.subst (Subst.liftN ps₁.length
+          (Subst.liftN (decl.varyingParams.length + 1) θ)) _ = _))
+      rw [InstanceArgs.withVarying_subst, Args.snocVarying_subst, ← InstanceArgs.varying_subst,
+        InstanceArgs.subst_liftN_rename_weakenN, InstanceArgs.subst_liftN_rename_weakenN,
+        Term.observation_subst, InstanceArgs.liftingBound_subst, TypeDeclaration.liftingTop_subst]
+    · intro i d p q ς ps₁ Ξ Θ B ψ g' hi hd hB hg'
+      obtain ⟨g, hg, rfl⟩ := DestructorBranches.get_subst_inv θ hg'
+      have ih := (hgt i d p q ς ps₁ Ξ Θ B ψ g hi hd hB hg).subst
         ((hs.liftN (decl.varyingParams.length + 1)).liftN ps₁.length)
       rw [Term.observation_subst,
         Term.subst_subst_of (Subst.liftN_subst_of ps₁.length
@@ -365,6 +382,13 @@ theorem Terms.ResultTypes.substLevels {k' : Nat} (ls' : Fin k → Level k') :
     rw [Terms.substLevels, Terms.substLevels, Telescope.substLevels]
     exact .nested hA' ih
 
+/-- The sort of a declaration at two instances with the same levels and grades is the same. -/
+theorem TypeDeclaration.AsMany.sort_congr {decl : TypeDeclaration} {qs : List Quality}
+    {ls ls' : List (Level k)} {ps ps' : List Grade} (hI : decl.AsMany qs ls ps)
+    (hI' : decl.AsMany qs ls' ps') (hl : ls = ls') (hp : ps = ps') : hI.sort = hI'.sort := by
+  subst hl hp
+  rfl
+
 theorem Term.NestedResult.substLevels {k' : Nat} (ls' : Fin k → Level k') {nv : Nat} :
     {Γ : Scope} → {ρ : Lifting k Γ Γ} →
       {φ : Name → Term k ((Γ.extend (List.replicate nv (⟨.zero, .zero⟩ : Parameter)).length).extend
@@ -380,7 +404,8 @@ theorem Term.NestedResult.substLevels {k' : Nat} (ls' : Fin k → Level k') {nv 
     rfl
   | _, _, φ, _, _, _, _,
       .inst (decl := decl) (t := t) (D := D) (qs := qs) (ls := ls) (ms := ms) (ps := ps)
-        (as := as) (gs := gs) h hn hI hνs hasu has hvn hS hL hgl hgs hgt => by
+        (as := as) (S := S) (as' := as') (ns := ns) (body := body) (gs := gs) h hn hI hνs hasu has
+        hvn hS hL hgl hgs hgt hgp => by
     simp only [Term.substLevels, InstanceArgs.withVarying_substLevels,
       Args.snocVarying_substLevels, States.substLevels, Telescope.substLevels, List.map_append,
       List.map_nil]
@@ -388,15 +413,49 @@ theorem Term.NestedResult.substLevels {k' : Nat} (ls' : Fin k → Level k') {nv 
       ← Lifting.Variables.grades_substLevels v ps ls' ms, ← InstanceArgs.varying_substLevels]
     refine Term.NestedResult.inst h hn (hI.substLevels ls') hνs
       (by rw [InstanceArgs.uniform_substLevels, hasu]) (has.substLevels ls') hvn
-      hS hL ((DestructorBranches.length_substLevels ls' gs).trans hgl) ?_ ?_
+      hS hL ((DestructorBranches.length_substLevels ls' gs).trans hgl) ?_ ?_ ?_
     · intro i d hi
       obtain ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, hd, g, hg⟩ := hgs i d hi
       exact ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, hd, _, DestructorBranches.get_substLevels_of ls' hg⟩
-    · intro i d p q ς ps₁ Ξ Θ B ψ g' hi hd hg'
+    rotate_left
+    · intro i d p q ς ps₁ Ξ Θ B ψ g' hi hd hB hg'
+      obtain ⟨g, hg, rfl⟩ := DestructorBranches.get_substLevels ls' hg'
+      obtain ⟨Δ₀, qs', ls₀, ps', bs, hR, rfl⟩ := hgp i d p q ς ps₁ Ξ Θ B ψ g hi hd hB hg
+      have ho {a : Scope.Entry} (x : Var Ξ a) := hd.obsSubstOf_substLevels ls' D qs ls ps
+        (as.liftingBound decl) decl.liftingTop x
+      have hR' := congrArg (fun u : Term k _ => u.substLevels ls') hR
+      rw [Term.substLevels_subst_of (Subst.liftN_substLevels_of _ ho),
+        Term.substLevels_substLevels_getFin, InstanceArgs.liftingBound_substLevels] at hR'
+      refine ⟨Δ₀, qs', ls₀.map (Level.subst ls'), ps', _, hR', ?_⟩
+      have hκ : (hI.lifted D ns body v has.length_eq).sort.substLevels ls' =
+          ((hI.substLevels ls').lifted D ns body v (has.substLevels ls').length_eq).sort := by
+        rw [TypeDeclaration.AsMany.sort_substLevels]
+        exact TypeDeclaration.AsMany.sort_congr _ _
+          (by rw [List.map_append, Lifting.Result.levels_substLevels])
+          (Lifting.Variables.grades_substLevels v ps ls' ms).symm
+      refine (Term.emptyPosition_substLevels ls' _ _ _ _).trans ?_
+      rw [hκ]
+      have key : InstanceArgs.substLevels ls'
+          (((as'.rename (Ren.weakenN (decl.varyingParams.length + 1))).rename
+              (Ren.weakenN ps₁.length)).withVarying ((bs.varying decl.varying).snocVarying
+            (decl.liftingTop.observation D qs ls ps (as.liftingBound decl) d ps₁))) =
+          (((as'.substLevels ls').rename (Ren.weakenN (decl.varyingParams.length + 1))).rename
+              (Ren.weakenN ps₁.length)).withVarying (((bs.substLevels ls').varying
+            decl.varying).snocVarying (decl.liftingTop.observation D qs (ls.map (Level.subst ls'))
+              ps ((as.substLevels ls').liftingBound decl) d ps₁)) := by
+        rw [InstanceArgs.withVarying_substLevels, Args.snocVarying_substLevels,
+          InstanceArgs.substLevels_rename, InstanceArgs.substLevels_rename,
+          Term.observation_substLevels, InstanceArgs.liftingBound_substLevels,
+          ← InstanceArgs.varying_substLevels]
+        rfl
+      refine (congrArg (Term.emptyPosition _ _ _) (congrArg (Term.inst _ _ _ _) key)).trans ?_
+      rw [List.map_append, ← Lifting.Result.levels_substLevels ls' ms,
+        ← Lifting.Variables.grades_substLevels v ps ls' ms]
+    · intro i d p q ς ps₁ Ξ Θ B ψ g' hi hd hB hg'
       obtain ⟨g, hg, rfl⟩ := DestructorBranches.get_substLevels ls' hg'
       have ho {a : Scope.Entry} (x : Var Ξ a) := hd.obsSubstOf_substLevels ls' D qs ls ps
         (as.liftingBound decl) decl.liftingTop x
-      have ih := (hgt i d p q ς ps₁ Ξ Θ B ψ g hi hd hg).substLevels ls'
+      have ih := (hgt i d p q ς ps₁ Ξ Θ B ψ g hi hd hB hg).substLevels ls'
       rw [Lifting.substLevels_liftN, Lifting.substLevels_liftN, Term.observation_substLevels,
         Term.substLevels_subst_of (Subst.liftN_substLevels_of _ ho),
         Term.substLevels_substLevels_getFin, InstanceArgs.liftingBound_substLevels] at ih

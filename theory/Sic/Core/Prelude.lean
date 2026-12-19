@@ -685,6 +685,26 @@ def Term.positions {Γ : Scope} {ps : List Parameter} (κ : Universe k) (r χ : 
   Prelude.stepInst κ.quality (Telescope.packLevel κs (Telescope.packLevel κs .zero)) κ.level r
     (Prelude.doneGrade κ.quality) χ (S.pack κs (Telescope.packLevel κs .zero)) T
 
+/-- `next(⟨⟩)`: the position of a corecursor of the grade `r` whose state is empty, at its instance
+`T` of the sort `κ`, with the constant `χ` of the ownership, the new state packed, a term of
+`Term.positions κ r χ .nil [] T`. -/
+def Term.emptyPosition {Γ : Scope} (κ : Universe k) (r χ : Grade) (T : Term k Γ) : Term k Γ :=
+  .ctor "Step" [κ.quality] [Telescope.packLevel [] (Telescope.packLevel [] .zero), κ.level]
+    [r, Prelude.doneGrade κ.quality, χ]
+    (Prelude.stepArgs (Telescope.pack .nil [] (Telescope.packLevel [] .zero)) T) "next"
+    (.cons (Args.pack .nil .nil [] (Telescope.packLevel [] .zero)) .nil)
+
+theorem Term.emptyPosition_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) (κ : Universe k) (r χ : Grade)
+    (T : Term k Δ) :
+    (Term.emptyPosition κ r χ T).subst θ = Term.emptyPosition κ r χ (T.subst θ) :=
+  rfl
+
+theorem Term.emptyPosition_substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Level k')
+    (κ : Universe k) (r χ : Grade) (T : Term k Γ) :
+    (Term.emptyPosition κ r χ T).substLevels ls' =
+      Term.emptyPosition (κ.substLevels ls') r χ (T.substLevels ls') :=
+  rfl
+
 /-- The type of the positions of the state of the type `D` of the block whose names are `names`, at
 the states `Ss`, at its instance `T`, from the state of `D` at the arguments that vary of `T`, of
 the sort `κ`, with the grade `r` and the constant `χ` of the ownership, or `T` itself when the
