@@ -1015,6 +1015,85 @@ theorem CodataType.blockTruth_iff
 
 end Agree
 
+/-! #### Two Data Compared
+
+The equality and the truth of the terms of an instance given by a datum are contained in, inverted
+in, or composed into those given by other data, at an instance of their supports, when the
+equalities of the destructors are so for families of the recursive destructors that are so. -/
+
+section Compared
+
+variable {E₁ E₂ E₃ : IndexRel (Term 0 [])} (hE₁ : ∀ D, IsPer (E₁ D)) (hE₂ : ∀ D, IsPer (E₂ D))
+
+include hE₁ hE₂ in
+theorem CodataType.blockRel_mono_of
+    {G₁ G₂ : BlockFamily → CodataType j g k Δ → Term 0 [] → ObsRel}
+    (hm₁ : Family.Mono E₁ (CodataType.blockStep Ts G₁)) (hb₂ : CodataType.BlockBisim Ts E₂ G₂)
+    (hG : ∀ X Y : BlockFamily, X.Respects E₁ → Y.Respects E₂ → (∀ D b a, X D b a → Y D b a) →
+      ∀ T ∈ Ts, ∀ A, E₁ T.name A A → E₂ T.name A A → ∀ o₁ o₂,
+        G₁ X T A o₁ o₂ → G₂ Y T A o₁ o₂)
+    {D : Name} {A : Term 0 []} (h₁ : E₁ D A A) {v w : Term 0 []}
+    (h : CodataType.blockRel Ts E₁ G₁ D A v w) : CodataType.blockRel Ts E₂ G₂ D A v w :=
+  Family.gfp_rel (fun a a' => a' = a) hE₁ hE₂ hm₁ hb₂.step
+    (fun X Y hX hY hXY _ A hA₁ hA₂ _ _ ⟨T, hT, hD, hc⟩ ha => ha ▸
+      ⟨T, hT, hD, corecRel_mono (hG X Y hX hY (fun D b a h => hXY D b a a h rfl) T hT A
+        (hD ▸ hA₁) (hD ▸ hA₂)) _ _ hc⟩) h₁ h rfl
+
+include hE₁ hE₂ in
+theorem CodataType.blockRel_symm_of
+    {G₁ G₂ : BlockFamily → CodataType j g k Δ → Term 0 [] → ObsRel}
+    (hm₁ : Family.Mono E₁ (CodataType.blockStep Ts G₁)) (hb₂ : CodataType.BlockBisim Ts E₂ G₂)
+    (hG : ∀ X Y : BlockFamily, X.Respects E₁ → Y.Respects E₂ →
+      (∀ D b v w, X D b (v, w) → Y D b (w, v)) → ∀ T ∈ Ts, ∀ A, E₁ T.name A A →
+        E₂ T.name A A → ∀ o₁ o₂, G₁ X T A o₁ o₂ → G₂ Y T A o₂ o₁)
+    {D : Name} {A : Term 0 []} (h₁ : E₁ D A A) {v w : Term 0 []}
+    (h : CodataType.blockRel Ts E₁ G₁ D A v w) : CodataType.blockRel Ts E₂ G₂ D A w v :=
+  Family.gfp_rel (fun a a' => a' = a.swap) hE₁ hE₂ hm₁ hb₂.step
+    (fun X Y hX hY hXY _ A hA₁ hA₂ _ _ ⟨T, hT, hD, hc⟩ ha => ha ▸
+      ⟨T, hT, hD, corecRel_symm (hG X Y hX hY (fun D b _ _ h => hXY D b _ _ h rfl) T hT A
+        (hD ▸ hA₁) (hD ▸ hA₂)) _ _ hc⟩) h₁ h rfl
+
+include hE₁ hE₂ in
+theorem CodataType.blockRel_trans_of (hE₃ : ∀ D, IsPer (E₃ D))
+    {G₁ G₂ G₃ : BlockFamily → CodataType j g k Δ → Term 0 [] → ObsRel}
+    (hm₁ : Family.Mono E₁ (CodataType.blockStep Ts G₁))
+    (hm₂ : Family.Mono E₂ (CodataType.blockStep Ts G₂))
+    (hm₃ : Family.Mono E₃ (CodataType.blockStep Ts G₃)) (hb₃ : CodataType.BlockBisim Ts E₃ G₃)
+    (hn : (Ts.map (·.name)).Nodup)
+    (hG : ∀ X Y : BlockFamily, X.Respects E₁ → Y.Respects E₃ → (∀ D b a, X D b a → Y D b a) →
+      ∀ T ∈ Ts, ∀ A, E₁ T.name A A → E₃ T.name A A → ∀ o₁ o₂,
+        G₁ X T A o₁ o₂ → G₃ Y T A o₁ o₂)
+    (hG' : ∀ X Y Z : BlockFamily, X.Respects E₁ → Y.Respects E₂ → Z.Respects E₃ →
+      (∀ D b u v w, X D b (u, v) → Y D b (v, w) → Z D b (u, w)) →
+      (∀ D b u v, X D b (u, v) → Z D b (u, v)) → ∀ T ∈ Ts, ∀ A,
+        E₁ T.name A A → E₂ T.name A A → E₃ T.name A A → ∀ o₁ o₂ o₃,
+          G₁ X T A o₁ o₂ → G₂ Y T A o₂ o₃ → G₃ Z T A o₁ o₃)
+    {D : Name} {A : Term 0 []} (h₁ : E₁ D A A) (h₂ : E₂ D A A) {u v w : Term 0 []}
+    (h : CodataType.blockRel Ts E₁ G₁ D A u v) (h' : CodataType.blockRel Ts E₂ G₂ D A v w) :
+    CodataType.blockRel Ts E₃ G₃ D A u w :=
+  Family.gfp_trans hE₁ hE₂ hE₃ hm₁ hm₂ hm₃ hb₃.step
+    (fun _ _ hA₁ hA₃ _ h => CodataType.blockRel_mono_of hE₁ hE₃ hm₁ hb₃ hG hA₁ h)
+    (fun X Y Z hX hY hZ hXYZ hXZ _ A hA₁ hA₂ hA₃ _ _ _ ⟨T, hT, hD, hc⟩ ⟨T', hT', hD', hc'⟩ => by
+      cases List.eq_of_nodup_map hn hT' hT (hD'.trans hD.symm)
+      exact ⟨T, hT, hD, corecRel_trans (hG' X Y Z hX hY hZ hXYZ hXZ T hT A (hD ▸ hA₁)
+        (hD ▸ hA₂) (hD ▸ hA₃)) _ _ _ hc hc'⟩) h₁ h₂ h h'
+
+include hE₁ hE₂ in
+theorem CodataType.blockTruth_mono_of
+    {G₁ G₂ : BlockTruths → CodataType j g k Δ → Term 0 [] → ObsRel}
+    (hm₁ : Family.Mono E₁ (CodataType.blockTruthStep Ts G₁))
+    (hb₂ : CodataType.BlockBisim Ts E₂ G₂)
+    (hG : ∀ X Y : BlockTruths, X.Respects E₁ → Y.Respects E₂ → (∀ D b a, X D b a → Y D b a) →
+      ∀ T ∈ Ts, ∀ A, E₁ T.name A A → E₂ T.name A A → ∀ o, G₁ X T A o o → G₂ Y T A o o)
+    {D : Name} {A : Term 0 []} (h₁ : E₁ D A A)
+    (h : CodataType.blockTruth Ts E₁ G₁ D A) : CodataType.blockTruth Ts E₂ G₂ D A :=
+  Family.gfp_rel (fun a a' => a' = a) hE₁ hE₂ hm₁ hb₂.truthStep
+    (fun X Y hX hY hXY _ A hA₁ hA₂ _ _ ⟨T, hT, hD, o, ho⟩ ha => ha ▸
+      ⟨T, hT, hD, o, hG X Y hX hY (fun D b a h => hXY D b a a h rfl) T hT A (hD ▸ hA₁)
+        (hD ▸ hA₂) o ho⟩) h₁ h rfl
+
+end Compared
+
 end GreatestFixedPoints
 
 /-! ### A Type Has One Level and One Sort
@@ -1284,13 +1363,14 @@ theorem NestRel.codata_inv {T : CodataType decl.sorts decl.grades decl.levels de
     (hκ : hI.sort.quality = .type)
     {motive : (F : TermRel) → NestRel sig ι n below s (.inst νs) (.inst D qs ls ps as) F → Prop}
     (hF : NestRel sig ι n below s (.inst νs) (.inst D qs ls ps as) F)
-    (codata : ∀ hadm hs hn hrec S hS, motive _ (.codata h hI rfl hadm hs hκ hn hrec S hS)) :
+    (codata : ∀ hadm hs hn E hE hA₀ S hS hr hb hm,
+      motive _ (.codata h hI rfl hadm hs hκ hn E hE hA₀ S hS hr hb hm)) :
     motive F hF := by
   cases hF with
   | data h' _ hA' | dataProp h' _ hA' => exact (hd.inst_data_codata h' h hA'.symm).elim
-  | codata h' _ hA' hadm hs _ hn hrec S hS =>
+  | codata h' _ hA' hadm hs _ hn E hE hA₀ S hS hr hb hm =>
     obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hA'
-    exact codata hadm hs hn hrec S hS
+    exact codata hadm hs hn E hE hA₀ S hS hr hb hm
   | codataProp h' _ hA' _ hκ' =>
     obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hA'
     exact nomatch hκ.symm.trans hκ'
@@ -1304,17 +1384,17 @@ theorem NestRel.codataProp_inv {T : CodataType decl.sorts decl.grades decl.level
     (hκ : hI.sort.quality = .prop)
     {motive : (F : TermRel) → NestRel sig ι n below s (.inst νs) (.inst D qs ls ps as) F → Prop}
     (hF : NestRel sig ι n below s (.inst νs) (.inst D qs ls ps as) F)
-    (codataProp : ∀ hadm hn hrec S hS,
-      motive _ (.codataProp h hI rfl hadm hκ hn hrec S hS)) :
+    (codataProp : ∀ hadm hn E hE hA₀ S hS hr hb hm,
+      motive _ (.codataProp h hI rfl hadm hκ hn E hE hA₀ S hS hr hb hm)) :
     motive F hF := by
   cases hF with
   | data h' _ hA' | dataProp h' _ hA' => exact (hd.inst_data_codata h' h hA'.symm).elim
   | codata h' _ hA' _ _ hκ' =>
     obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hA'
     exact nomatch hκ.symm.trans hκ'
-  | codataProp h' _ hA' hadm _ hn hrec S hS =>
+  | codataProp h' _ hA' hadm _ hn E hE hA₀ S hS hr hb hm =>
     obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hA'
-    exact codataProp hadm hn hrec S hS
+    exact codataProp hadm hn E hE hA₀ S hS hr hb hm
 
 /-- An instance of a data type of a sort of types at its nesting is one by the clause of the data
 types. -/
@@ -1978,21 +2058,32 @@ theorem NestRel.mono {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig
     | direct hr =>
       cases h' with
       | direct _ => exact hr _
-  | .codata h hI hA _ _ hκ _ _ _ hS, _, _, _, h', hR => by
+  | .codata h hI hA _ _ hκ _ E hE hA₀ S hS _ _ hm, _, _, _, h', hR => by
     cases hR with
     | inst hνs =>
       subst hA
-      refine NestRel.codata_inv hd h hI hκ h' fun _ _ _ _ _ hS' => ?_
-      exact fun _ _ => TermRel.computed_mono
-        (corecRel_mono (NestDesRel.mono hd ih hS _ _ _ _ hS' Nest.none_marksRel₃
-          (Nesting.ofArgs_rel₃ hνs)))
-  | .codataProp h hI hA _ hκ _ _ _ hS, _, _, _, h', hR => by
+      refine NestRel.codata_inv hd h hI hκ h' fun _ _ _ E' hE' hA₀' S' hS' _ hb' _ => ?_
+      exact fun _ _ => TermRel.computed_mono fun _ _ =>
+        CodataType.blockRel_mono_of hE.isPer hE'.isPer hm hb'
+          (fun X Y hX hY hXY T hT A hA₁ hA₂ o₁ o₂ => by
+            obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₁
+            exact NestDesRel.mono hd ih (hS X hX T hT ls' hI' as' hA₁) _ _ _ _
+              (hS' Y hY T hT ls' hI' as' hA₂)
+              (Nest.marks_rel₃ _ fun D _ _ _ h A' hA' =>
+                TermRel.computed_mono (fun v w => hXY D A' (v, w)) (h A' hA'))
+              (Nesting.ofArgs_rel₃ hνs) o₁ o₂) hA₀
+  | .codataProp h hI hA _ hκ _ E hE hA₀ S hS _ _ hm, _, _, _, h', hR => by
     cases hR with
     | inst hνs =>
       subst hA
-      refine NestRel.codataProp_inv hd h hI hκ h' fun _ _ _ _ hS' => ?_
-      exact fun _ _ => ObsRel.truth_mono (NestDesRel.mono hd ih hS _ _ _ _ hS' Nest.none_marksRel₃
-        (Nesting.ofArgs_rel₃ hνs))
+      refine NestRel.codataProp_inv hd h hI hκ h' fun _ _ E' hE' hA₀' S' hS' _ hb' _ => ?_
+      exact fun _ _ => CodataType.blockTruth_mono_of hE.isPer hE'.isPer hm hb'
+        (fun X Y hX hY hXY T hT A hA₁ hA₂ o => by
+          obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₁
+          exact NestDesRel.mono hd ih (hS X hX T hT ls' hI' as' hA₁) _ _ _ _
+            (hS' Y hY T hT ls' hI' as' hA₂)
+            (Nest.marks_rel₃ _ fun D _ _ _ h A' hA' => hXY D A' () (h A' hA'))
+            (Nesting.ofArgs_rel₃ hνs) o o) hA₀
   | .data h hI hA _ _ hκ _ E hE _ S hS _ hb hm, _, _, _, h', hR => by
     cases hR with
     | inst hνs =>
@@ -2042,22 +2133,32 @@ theorem NestRel.symm_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd : 
     | direct hr =>
       cases h' with
       | direct _ => exact hr _
-  | .codata h hI hA _ _ hκ _ _ _ hS, _, _, _, h', hR => by
+  | .codata h hI hA _ _ hκ _ E hE hA₀ S hS _ _ hm, _, _, _, h', hR => by
     cases hR with
     | inst hνs =>
       subst hA
-      refine NestRel.codata_inv hd h hI hκ h' fun _ _ _ _ _ hS' => ?_
-      exact fun _ _ => TermRel.computed_symm
-        (corecRel_symm (NestDesRel.symm_of hd ih hS _ _ _ _ hS' Nest.none_marksRel₃
-          (Nesting.ofArgs_rel₃ hνs)))
-  | .codataProp h hI hA _ hκ _ _ _ hS, _, _, _, h', hR => by
+      refine NestRel.codata_inv hd h hI hκ h' fun _ _ _ E' hE' hA₀' S' hS' _ hb' _ => ?_
+      exact fun _ _ => TermRel.computed_symm fun _ _ =>
+        CodataType.blockRel_symm_of hE.isPer hE'.isPer hm hb'
+          (fun X Y hX hY hXY T hT A hA₁ hA₂ o₁ o₂ => by
+            obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₁
+            exact NestDesRel.symm_of hd ih (hS X hX T hT ls' hI' as' hA₁) _ _ _ _
+              (hS' Y hY T hT ls' hI' as' hA₂)
+              (Nest.marks_rel₃ _ fun D _ _ _ h A' hA' =>
+                TermRel.computed_symm (fun v w => hXY D A' v w) (h A' hA'))
+              (Nesting.ofArgs_rel₃ hνs) o₁ o₂) hA₀
+  | .codataProp h hI hA _ hκ _ E hE hA₀ S hS _ _ hm, _, _, _, h', hR => by
     cases hR with
     | inst hνs =>
       subst hA
-      refine NestRel.codataProp_inv hd h hI hκ h' fun _ _ _ _ hS' => ?_
-      exact fun _ _ ⟨o, ho⟩ =>
-        ⟨o, NestDesRel.symm_of hd ih hS _ _ _ _ hS' Nest.none_marksRel₃ (Nesting.ofArgs_rel₃ hνs) o
-          o ho⟩
+      refine NestRel.codataProp_inv hd h hI hκ h' fun _ _ E' hE' hA₀' S' hS' _ hb' _ => ?_
+      exact fun _ _ => CodataType.blockTruth_mono_of hE.isPer hE'.isPer hm hb'
+        (fun X Y hX hY hXY T hT A hA₁ hA₂ o => by
+          obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₁
+          exact NestDesRel.symm_of hd ih (hS X hX T hT ls' hI' as' hA₁) _ _ _ _
+            (hS' Y hY T hT ls' hI' as' hA₂)
+            (Nest.marks_rel₃ _ fun D _ _ _ h A' hA' => hXY D A' () (h A' hA'))
+            (Nesting.ofArgs_rel₃ hνs) o o) hA₀
   | .data h hI hA _ _ hκ _ E hE _ S hS _ hb hm, _, _, _, h', hR => by
     cases hR with
     | inst hνs =>
@@ -2107,21 +2208,28 @@ theorem NestRel.congr {sig : Signature} {ι : Interpretation} {n : Nat} (hd : si
     | direct hr =>
       cases h' with
       | direct _ => exact hr _
-  | .codata h hI hA _ _ hκ _ _ _ hS, _, _, _, h', hR => by
+  | .codata h hI hA _ _ hκ _ E hE hA₀ S hS _ hb hm, _, _, _, h', hR => by
     cases hR with
     | inst hνs =>
       subst hA
-      refine NestRel.codata_inv hd h hI hκ h' fun _ _ _ _ _ hS' => ?_
-      exact TermRel.computed_congr (corecRel_congr
-        (NestDesRel.congr hd ih hS _ _ _ _ hS' Nest.none_marksRel₃ (Nesting.ofArgs_rel₃ hνs)))
-  | .codataProp h hI hA _ hκ _ _ _ hS, _, _, _, h', hR => by
+      refine NestRel.codata_inv hd h hI hκ h' fun _ _ _ E' hE' hA₀' S' hS' _ hb' hm' => ?_
+      exact TermRel.computed_congr (CodataType.blockRel_iff hE.isPer hE'.isPer hm hm' hb hb'
+        (fun X hX hX' T hT A hA₁ hA₂ o₁ o₂ => by
+          obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₁
+          exact NestDesRel.congr hd ih (hS X hX T hT ls' hI' as' hA₁) _ _ _ _
+            (hS' X hX' T hT ls' hI' as' hA₂) (Nest.marks_rel₃ _ fun _ _ _ _ => .rfl)
+            (Nesting.ofArgs_rel₃ hνs) o₁ o₂) hA₀ hA₀')
+  | .codataProp h hI hA _ hκ _ E hE hA₀ S hS _ hb hm, _, _, _, h', hR => by
     cases hR with
     | inst hνs =>
       subst hA
-      refine NestRel.codataProp_inv hd h hI hκ h' fun _ _ _ _ hS' => ?_
-      have hc := NestDesRel.congr hd ih hS _ _ _ _ hS' Nest.none_marksRel₃ (Nesting.ofArgs_rel₃ hνs)
-      exact fun _ _ => ⟨ObsRel.truth_mono fun o₁ o₂ => (hc o₁ o₂).1,
-        ObsRel.truth_mono fun o₁ o₂ => (hc o₁ o₂).2⟩
+      refine NestRel.codataProp_inv hd h hI hκ h' fun _ _ E' hE' hA₀' S' hS' _ hb' hm' => ?_
+      exact fun _ _ => CodataType.blockTruth_iff hE.isPer hE'.isPer hm hm' hb hb'
+        (fun X hX hX' T hT A hA₁ hA₂ o₁ o₂ => by
+          obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₁
+          exact NestDesRel.congr hd ih (hS X hX T hT ls' hI' as' hA₁) _ _ _ _
+            (hS' X hX' T hT ls' hI' as' hA₂) (Nest.marks_rel₃ _ fun _ _ _ _ => .rfl)
+            (Nesting.ofArgs_rel₃ hνs) o₁ o₂) hA₀ hA₀'
   | .data h hI hA _ _ hκ _ E hE hA₀ S hS _ hb hm, _, _, _, h', hR => by
     cases hR with
     | inst hνs =>
@@ -2179,24 +2287,46 @@ theorem NestRel.trans_of {sig : Signature} {ι : Interpretation} {n : Nat} (hd :
       | direct _ =>
         cases h'' with
         | direct _ => exact hr.1 _
-  | .codata h hI hA _ _ hκ _ _ _ hS, _, _, _, h', _, _, _, h'', hR => by
+  | .codata h hI hA _ _ hκ _ E hE hA₀ S hS _ _ hm, _, _, _, h', _, _, _, h'', hR => by
     cases hR with
     | inst hνs =>
       subst hA
-      refine NestRel.codata_inv hd h hI hκ h' fun _ _ _ _ _ hS' => ?_
-      refine NestRel.codata_inv hd h hI hκ h'' fun _ _ _ _ _ hS'' => ?_
-      exact fun _ _ _ => TermRel.computed_trans hd (corecRel_trans
-        (NestDesRel.trans_of hd ih hS _ _ _ _ hS' _ _ _ _ hS'' Nest.none_marksRel₃
-          (Nesting.ofArgs_rel₃ hνs)))
-  | .codataProp h hI hA _ hκ _ _ _ hS, _, _, _, h', _, _, _, h'', hR => by
+      refine NestRel.codata_inv hd h hI hκ h' fun _ _ _ E' hE' hA₀' S' hS' _ _ hm' => ?_
+      refine NestRel.codata_inv hd h hI hκ h'' fun _ _ _ E'' hE'' hA₀'' S'' hS'' _ hb'' hm'' => ?_
+      refine fun _ _ _ => TermRel.computed_trans hd fun _ _ _ h₁ h₂ => ?_
+      exact CodataType.blockRel_trans_of hE.isPer hE'.isPer hE''.isPer hm hm' hm'' hb''
+        (TypeDeclaration.codataTypes_nodup (hd.nodup h.1))
+        (fun X Z hX hZ hXZ T hT A hA₁ hA₃ o₁ o₂ => by
+          obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₁
+          exact NestDesRel.mono hd ih (hS X hX T hT ls' hI' as' hA₁) _ _ _ _
+            (hS'' Z hZ T hT ls' hI' as' hA₃)
+            (Nest.marks_rel₃ _ fun D _ _ _ hx A' hA' =>
+              TermRel.computed_mono (fun v w => hXZ D A' (v, w)) (hx A' hA'))
+            (Nesting.ofArgs_rel₃ (hνs.outer fun _ _ _ hr => hr.2)) o₁ o₂)
+        (fun X Y Z hX hY hZ hXYZ hXZ T hT A hA₁ hA₂ hA₃ o₁ o₂ o₃ => by
+          obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₁
+          exact NestDesRel.trans_of hd ih (hS X hX T hT ls' hI' as' hA₁) _ _ _ _
+            (hS' Y hY T hT ls' hI' as' hA₂) _ _ _ _
+            (hS'' Z hZ T hT ls' hI' as' hA₃)
+            (Nest.marks_rel₃ _ fun D =>
+              ⟨fun _ _ _ _ hx hy A' hA' => TermRel.computed_trans hd
+                  (fun v w x => hXYZ D A' v w x) (hx A' hA') (hy A' hA'),
+                fun _ _ _ hx A' hA' =>
+                  TermRel.computed_mono (fun v w => hXZ D A' v w) (hx A' hA')⟩)
+            (Nesting.ofArgs_rel₃ hνs) o₁ o₂ o₃)
+        hA₀ hA₀' h₁ h₂
+  | .codataProp h hI hA _ hκ _ E hE hA₀ S hS _ _ hm, _, _, _, _, _, _, _, h'', hR => by
     cases hR with
     | inst hνs =>
       subst hA
-      refine NestRel.codataProp_inv hd h hI hκ h' fun _ _ _ _ _ => ?_
-      refine NestRel.codataProp_inv hd h hI hκ h'' fun _ _ _ _ hS'' => ?_
-      exact fun _ _ _ h₁ _ => ObsRel.truth_mono (NestDesRel.mono hd ih hS _ _ _ _ hS''
-        Nest.none_marksRel₃
-        (Nesting.ofArgs_rel₃ (hνs.outer fun _ _ _ hr => hr.2))) h₁
+      refine NestRel.codataProp_inv hd h hI hκ h'' fun _ _ E'' hE'' hA₀'' S'' hS'' _ hb'' _ => ?_
+      exact fun _ _ _ h₁ _ => CodataType.blockTruth_mono_of hE.isPer hE''.isPer hm hb''
+        (fun X Z hX hZ hXZ T hT A hA₁ hA₃ o => by
+          obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₁
+          exact NestDesRel.mono hd ih (hS X hX T hT ls' hI' as' hA₁) _ _ _ _
+            (hS'' Z hZ T hT ls' hI' as' hA₃)
+            (Nest.marks_rel₃ _ fun D _ _ _ hx A' hA' => hXZ D A' () (hx A' hA'))
+            (Nesting.ofArgs_rel₃ (hνs.outer fun _ _ _ hr => hr.2)) o o) hA₀ h₁
   | .data h hI hA _ _ hκ _ E hE _ S hS _ hb hm, _, _, _, h', _, _, _, h'', hR => by
     cases hR with
     | inst hνs =>

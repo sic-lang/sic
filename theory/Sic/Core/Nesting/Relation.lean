@@ -342,12 +342,6 @@ theorem Term.nest_rel₃ {r : α → β → γ → Prop} {Γ : Scope} {ν₁ : N
       (B.nest (fun _ => none) @ν₃) :=
   Term.nest_marks_rel₃ Nest.none_marksRel₃ h B
 
-theorem Term.nest_rel₃_of_none {r : α → β → β → Prop} {m : Name → Option β}
-    (hm : ∀ D, m D = none) {Γ : Scope} {ν₁ : Nesting α Γ} {ν₂ ν₃ : Nesting β Γ}
-    (h : Nesting.Rel₃ r @ν₁ @ν₂ @ν₃) (B : Term k Γ) :
-    Nest.Rel₃ r (B.nest (fun _ => none) @ν₁) (B.nest m @ν₂) (B.nest m @ν₃) :=
-  Term.nest_marks_rel₃ (fun D => .inl ⟨rfl, hm D, hm D⟩) h B
-
 /-- The nestings of a term at marks that give it the nesting it has at no mark relate as at no
 mark. -/
 theorem Term.nest_rel_of_nest_eq {r : α → β → β → Prop} {m : Name → Option β} {Γ : Scope}

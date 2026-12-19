@@ -179,19 +179,37 @@ theorem RunNestRel.mono {sig : Signature} {ι : Interpretation} {P : Program} {n
     | direct hr =>
       cases h' with
       | direct => exact hr _
-  | .codata h hI hA _ hκ _ _ _ hS, _, _, h', hτ => by
+  | .codata h hI hA _ hκ _ E hE hA₀ S hS _ _ hm, _, _, h', hτ => by
     cases hτ with
     | inst hνs =>
       subst hA
-      refine RunNestRel.codata_inv hd h hI hκ h' fun _ _ _ _ hS' => ?_
-      exact fun H _ hH _ _ => RunRel.computed_mono fun _ _ => runCorecRel_mono
-        (RunNestDesRel.mono hd ih hK hKr hS _ _ _ hS' Nest.none_marksRel₃
-          (Nesting.ofArgs_rel₃ hνs) H _ hH)
-  | .codataProp h hI hA _ hκ _ _, _, _, h', hτ => by
+      refine RunNestRel.codata_inv hd h hI hκ h' fun _ _ E' hE' hA₀' S' hS' _ hb' _ => ?_
+      exact fun H H' hH _ _ => RunRel.computed_mono fun _ _ hx =>
+        Family.gfp_rel (F₁ := CodataType.runBlockStep _ S)
+          (F₂ := CodataType.runBlockStep _ S') (a := (H, _, _)) (a' := (H', _, _))
+          (fun x x' => K x.1 x'.1 ∧ x'.2 = x.2)
+          hE.isPer hE'.isPer hm
+          (fun X hX _ _ _ hA => CodataType.runBlockStep_congr fun T hT hD =>
+            hb' X hX T hT _ _ (hD ▸ hA))
+          (fun X Y hX hY hXY _ A hA₁ hA₂ x x' ⟨T, hT, hD, o, ho, hs⟩ ⟨hK', hx'⟩ => by
+            obtain ⟨H₁, v₁, a₁⟩ := x
+            obtain ⟨H₂, v₂, a₂⟩ := x'
+            cases hx'
+            subst hD
+            obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₁
+            exact ⟨T, hT, rfl, o, ho,
+              RunNestDesRel.mono hd ih hK hKr (hS X hX T hT ls' hI' as' hA₁) _ _ _
+                (hS' Y hY T hT ls' hI' as' hA₂)
+                (Nest.marks_rel₃ _ fun D B H₁ H₂ hH₁ t a hx A' hA' =>
+                  have ⟨v, hv, hx'⟩ := hx A' hA'
+                  ⟨v, hv, hXY D A' (H₁, v, a) (H₂, v, a) hx' ⟨hH₁, rfl⟩⟩)
+                (Nesting.ofArgs_rel₃ hνs) H₁ H₂ hK' o a₁ hs⟩)
+          hA₀ hx ⟨hH, rfl⟩
+  | .codataProp h hI hA _ hκ _, _, _, h', hτ => by
     cases hτ with
     | inst hνs =>
       subst hA
-      refine RunNestRel.codataProp_inv hd h hI hκ h' fun _ _ _ => ?_
+      refine RunNestRel.codataProp_inv hd h hI hκ h' fun _ _ => ?_
       exact fun _ _ _ _ _ _ => trivial
   | .data h hI hA _ hκ _ E hE _ S hS _ hb _ _, _, _, h', hτ => by
     cases hτ with

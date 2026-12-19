@@ -636,7 +636,9 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
             (Level.equivalence.refl ((decl.sort I).substLevels L).level)
             (States.LevelEquiv.refl (Ss.subst σ)) (.inst νs) hBL
           obtain ⟨v, H₄, hres, -, hR'⟩ := RunNestRel.resumed hd hpropd (hleaf hpre')
-            (fun _ => Resumption.isLeaf_ofArity _ _) (hR νs hν) (fun _ => hcty νs hν hsd)
+            (fun _ => Resumption.isLeaf_ofArity _ _)
+            (fun _ _ _ _ _ hE h₁ h₂ => ⟨hE.1, Context.positionRel_levelEquiv hE.2 h₁ h₂⟩)
+            (hR νs hν) (fun _ => hcty νs hν hsd)
             (Nest.rel_map (r := fun D Y => Y = X.leaf sig ι D) (f := X.leaf sig ι)
               (fun _ => rfl) _)
             ((hnp νs hν).restrict hall) hBL.symm hag hw

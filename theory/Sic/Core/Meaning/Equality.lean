@@ -667,14 +667,14 @@ inductive NestRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
   | direct {s : Quality} {Y : NestLeaf} {A : Term 0 []} (hs : ∃ k, A.IsTypeOfSort sig s k) :
       NestRel sig ι n below s (.direct Y) A (Y A)
   /-- `(ty_λD)`: an instance of a codata type of the signature that the constraint of its block
-  admits, in a universe that `U_n` bounds, none of whose destructors is recursive or nested, whose
-  destructors are in `U_n` at its arguments, read at their nestings `λ̄`, and whose canonical terms
-  are equal by `(eq_d)`, since no relation of the block changes the equality of its destructors.
+  admits, in a universe of types that `U_n` bounds, whose canonical terms are equal by `(eq_ν)`, as
+  `(ty_d)` gives them, with the destructors of its block read at the nestings `λ̄` of the arguments
+  of its parameters as well as at the positions of the block.
   The instance may live below `U_n`, when no result of its destructors holds the parameters whose
   arguments have positions, and its destructors are then read in `U_n`, which bounds what its own
   universe bounds.
-  The clause reads the destructors of the type alone, and not those of the other types of its block,
-  which need not be strictly positive in the parameters whose arguments have positions.
+  The clause reads the destructors of the whole block, where the RFC reads those of the type alone,
+  so that a recursive destructor is read at the relation of the type of its result.
   RFC: `\mathsf{ty}_{\lambda D}` -/
   | codata {s : Quality} {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -684,15 +684,29 @@ inductive NestRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
       (hA : A = .inst D qs ls ps as) (hadm : decl.constraint hI.inst) (hs : s = .type)
       (hκ : hI.sort.quality = .type)
       (hn : hI.sort.level.closedValue ≤ n)
-      (hrec : (T.body hI.inst).Plain decl.names)
-      (S : ObsRel)
-      (hS : NestDesRel sig ι n below .type (fun _ => none) (Nesting.ofArgs νs)
-        ((T.body hI.inst).atLevels fun x => (hI.levelSubst x).closedValue) as.toSubst S) :
-      NestRel sig ι n below s (.inst νs) A ((corecRel D S).computed sig ι)
+      (E : IndexRel (Term 0 [])) (hE : decl.IndexData qs ls ps E) (hA₀ : E D A A)
+      (S : BlockFamily → CodataType decl.sorts decl.grades decl.levels decl.scope → Term 0 [] →
+        ObsRel)
+      (hS : ∀ X : BlockFamily, X.Respects E → ∀ T' ∈ decl.codataTypes,
+        ∀ (ls' : List (Level 0)) (hI' : decl.AsMany qs ls' ps)
+          (as' : InstanceArgs 0 [] decl.scope),
+        E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
+        NestDesRel sig ι n below .type (Nest.marks decl.names (X.leaf sig ι)) (Nesting.ofArgs νs)
+          ((T'.body hI.inst).substLevels hI'.levelSubst) as'.toSubst
+          (S X T' (.inst T'.name qs ls' ps as')))
+      (hr : ∀ X : BlockFamily, X.Respects E → ∀ T' ∈ decl.codataTypes, ∀ A', E T'.name A' A' →
+        ∀ o₁ o₂, S X T' A' o₁ o₂ ↔ S (X.restrict E) T' A' o₁ o₂)
+      (hb : ∀ X : BlockFamily, X.Respects E → ∀ T' ∈ decl.codataTypes,
+        ∀ A₁ A₂, E T'.name A₁ A₂ → ∀ o₁ o₂, S X T' A₁ o₁ o₂ ↔ S X T' A₂ o₁ o₂)
+      (hm : Family.Mono E (CodataType.blockStep decl.codataTypes S)) :
+      NestRel sig ι n below s (.inst νs) A
+        ((CodataType.blockRel decl.codataTypes E S D A).computed sig ι)
   /-- `(ty_λDΩ)`: an instance of a codata type of the signature that the constraint of its block
-  admits, in a universe of propositions that `Ω_n` bounds, none of whose destructors is recursive or
-  nested, whose destructors are in `Ω_n` at its arguments, read at their nestings `λ̄`, and whose
-  truth is `(true_d)`.
+  admits, in a universe of propositions that `Ω_n` bounds, whose truth is `(true_ν)`, as `(ty_dΩ)`
+  gives it, with the destructors of its block read at the nestings `λ̄` of the arguments of its
+  parameters as well as at the positions of the block.
+  The clause reads the destructors of the whole block, where the RFC reads those of the type alone,
+  so that a recursive destructor is read at the truth of the type of its result.
   RFC: `\mathsf{ty}_{\lambda D\Omega}` -/
   | codataProp {s : Quality} {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -702,11 +716,22 @@ inductive NestRel (sig : Signature) (ι : Interpretation) (n : Nat) (below : Lev
       (hA : A = .inst D qs ls ps as) (hadm : decl.constraint hI.inst)
       (hκ : hI.sort.quality = .prop)
       (hn : hI.sort.level.closedValue ≤ n)
-      (hrec : (T.body hI.inst).Plain decl.names)
-      (S : ObsRel)
-      (hS : NestDesRel sig ι n below .prop (fun _ => none) (Nesting.ofArgs νs)
-        ((T.body hI.inst).atLevels fun x => (hI.levelSubst x).closedValue) as.toSubst S) :
-      NestRel sig ι n below s (.inst νs) A fun _ _ => S.truth
+      (E : IndexRel (Term 0 [])) (hE : decl.IndexData qs ls ps E) (hA₀ : E D A A)
+      (S : BlockTruths → CodataType decl.sorts decl.grades decl.levels decl.scope → Term 0 [] →
+        ObsRel)
+      (hS : ∀ B : BlockTruths, B.Respects E → ∀ T' ∈ decl.codataTypes,
+        ∀ (ls' : List (Level 0)) (hI' : decl.AsMany qs ls' ps)
+          (as' : InstanceArgs 0 [] decl.scope),
+        E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
+        NestDesRel sig ι n below .prop (Nest.marks decl.names B.leaf) (Nesting.ofArgs νs)
+          ((T'.body hI.inst).substLevels hI'.levelSubst) as'.toSubst
+          (S B T' (.inst T'.name qs ls' ps as')))
+      (hr : ∀ B : BlockTruths, B.Respects E → ∀ T' ∈ decl.codataTypes, ∀ A', E T'.name A' A' →
+        ∀ o₁ o₂, S B T' A' o₁ o₂ ↔ S (B.restrict E) T' A' o₁ o₂)
+      (hb : ∀ B : BlockTruths, B.Respects E → ∀ T' ∈ decl.codataTypes,
+        ∀ A₁ A₂, E T'.name A₁ A₂ → ∀ o₁ o₂, S B T' A₁ o₁ o₂ ↔ S B T' A₂ o₁ o₂)
+      (hm : Family.Mono E (CodataType.blockTruthStep decl.codataTypes S)) :
+      NestRel sig ι n below s (.inst νs) A fun _ _ => CodataType.blockTruth decl.codataTypes E S D A
   /-- An instance of a data type of the signature that the constraint of its block admits, in a
   universe of types that `U_n` bounds, whose canonical terms are equal by `(eq_μ)`, as `(ty_D)`
   gives them, with the fields of the constructors of its block read at the nestings `λ̄` of the

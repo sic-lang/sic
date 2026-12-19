@@ -462,10 +462,10 @@ inductive RunNestRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
   | direct {Y : RunNestLeaf} {A : Term 0 []} :
       RunNestRel sig ι P n below (.direct Y) A (Y A)
   /-- `(rt_λD)`: an instance of a codata type of the signature that the constraint of its block
-  admits, in a universe that `U_n` bounds, none of whose destructors is recursive or nested, whose
-  destructors are of run time in `U_n` at its arguments, read at their nestings `λ̄`, and whose
-  canonical terms are related by `(®_d)`.
-  The clause reads the destructors of the type alone, as `(ty_λD)` does.
+  admits, in a universe of types that `U_n` bounds, whose canonical terms are related by `(®_ν)`,
+  as `(rt_d)` gives them, with the destructors of its block read at the nestings `λ̄` of the
+  arguments of its parameters as well as at the positions of the block.
+  The clause reads the destructors of the whole block, as `(ty_λD)` does.
   RFC: `\mathsf{rt}_{\lambda D}` -/
   | codata {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -475,14 +475,25 @@ inductive RunNestRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
       (hA : A = .inst D qs ls ps as) (hadm : decl.constraint hI.inst)
       (hκ : hI.sort.quality = .type)
       (hn : hI.sort.level.closedValue ≤ n)
-      (hrec : (T.body hI.inst).Plain decl.names)
-      (S : RunObsRel)
-      (hS : RunNestDesRel sig ι P n below D (fun _ => none) (Nesting.ofArgs νs)
-        ((T.body hI.inst).atLevels fun x => (hI.levelSubst x).closedValue) as.toSubst S) :
-      RunNestRel sig ι P n below (.inst νs) A ((runCorecRel D S).computed sig ι)
+      (E : IndexRel (Term 0 [])) (hE : decl.IndexData qs ls ps E) (hA₀ : E D A A)
+      (S : RunBlockFamily → CodataType decl.sorts decl.grades decl.levels decl.scope →
+        Term 0 [] → RunObsRel)
+      (hS : ∀ X : RunBlockFamily, X.Respects E → ∀ T' ∈ decl.codataTypes,
+        ∀ (ls' : List (Level 0)) (hI' : decl.AsMany qs ls' ps)
+          (as' : InstanceArgs 0 [] decl.scope),
+        E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
+        RunNestDesRel sig ι P n below T'.name (Nest.marks decl.names (X.leaf sig ι))
+          (Nesting.ofArgs νs) ((T'.body hI.inst).substLevels hI'.levelSubst) as'.toSubst
+          (S X T' (.inst T'.name qs ls' ps as')))
+      (hr : ∀ X : RunBlockFamily, X.Respects E → ∀ T' ∈ decl.codataTypes, ∀ A', E T'.name A' A' →
+        ∀ H o a, S X T' A' H o a ↔ S (X.restrict E) T' A' H o a)
+      (hb : ∀ X : RunBlockFamily, X.Respects E → ∀ T' ∈ decl.codataTypes,
+        ∀ A₁ A₂, E T'.name A₁ A₂ → ∀ H o a, S X T' A₁ H o a ↔ S X T' A₂ H o a)
+      (hm : Family.Mono E (CodataType.runBlockStep decl.codataTypes S)) :
+      RunNestRel sig ι P n below (.inst νs) A
+        ((CodataType.runBlockRel decl.codataTypes E S D A).computed sig ι)
   /-- `(rt_λDΩ)`: an instance of a codata type of the signature that the constraint of its block
-  admits, in a universe of propositions that `Ω_n` bounds, none of whose destructors is recursive
-  or nested, and whose terms, proofs, are erased.
+  admits, in a universe of propositions that `Ω_n` bounds, and whose terms, proofs, are erased.
   RFC: `\mathsf{rt}_{\lambda D\Omega}` -/
   | codataProp {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -492,8 +503,7 @@ inductive RunNestRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
       (hA : A = .inst D qs ls ps as)
       (hadm : decl.constraint hI.inst)
       (hκ : hI.sort.quality = .prop)
-      (hn : hI.sort.level.closedValue ≤ n)
-      (hrec : (T.body hI.inst).Plain decl.names) :
+      (hn : hI.sort.level.closedValue ≤ n) :
       RunNestRel sig ι P n below (.inst νs) A fun _ _ _ => True
   /-- An instance of a data type of the signature that the constraint of its block admits, in a
   universe of types that `U_n` bounds, whose canonical terms are related by `(®_μ)`, as `(rt_D)`

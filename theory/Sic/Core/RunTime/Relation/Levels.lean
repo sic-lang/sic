@@ -225,30 +225,47 @@ theorem RunNestRel.rel_levelEquiv {sig : Signature} {ι : Interpretation} {P : P
     | direct hr =>
       cases h' with
       | direct => exact hr _
-  | .codata hD hI hA _ hκ _ _ _ hS, _, _, h', hτ, hinv => by
+  | .codata hD hI hA _ hκ _ E hE hA₀ S hS _ _ hm, _, _, h', hτ, hinv => by
     cases hτ with
     | inst hνs =>
       cases hinv
       rename_i hνs₂
       subst hA
-      refine RunNestRel.codata_inv hd hD hI hκ h' fun _ _ _ _ hS' => ?_
-      refine fun H _ _ _ => RunRel.computed_levelEquiv hd fun v v' a hv hvv => ?_
-      obtain ⟨o, ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩, ho⟩ := hv
-      cases hvv with
-      | corec _ _ _ _ hI.levels has hss hSs hgs =>
-        refine ⟨_, ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩,
-          RunNestDesRel.rel_levelEquiv hd ih hS _ _ _ hS' Nest.none_marksRel₃
-            Nest.none_marksRel₃ (Nesting.ofArgs_rel₃ hνs)
-            (Nesting.ofArgs_rel₃ hνs₂) H _ _ a ho
-            fun d _ => ?_⟩
-        exact .obs _ _ _ d hI.levels (has.rename _)
-          (Term.LevelEquiv.rename _ (.corec _ _ _ _ hI.levels has hss hSs hgs))
-            (Terms.LevelEquiv.refl _)
-  | .codataProp hD hI hA _ hκ _ _, _, _, h', hτ, _ => by
+      refine RunNestRel.codata_inv hd hD hI hκ h' fun _ _ E' hE' hA₀' S' hS' _ hb' _ => ?_
+      exact fun H _ _ _ => RunRel.computed_levelEquiv hd fun v v' a hv hvv =>
+        Family.gfp_rel (F₁ := CodataType.runBlockStep _ S)
+          (F₂ := CodataType.runBlockStep _ S') (a := (H, v, a)) (a' := (H, v', a))
+          (fun x x' => x'.1 = x.1 ∧ Term.LevelEquiv x.2.1 x'.2.1 ∧ x'.2.2 = x.2.2)
+          hE.isPer hE'.isPer hm
+          (fun X hX _ _ _ hA => CodataType.runBlockStep_congr fun T hT hD =>
+            hb' X hX T hT _ _ (hD ▸ hA))
+          (fun X Y hX hY hXY _ A hA₁ hA₂ x x' ⟨T, hT, hD, o, hw, ho⟩ ⟨hH, hww, ha'⟩ => by
+            obtain ⟨H₁, w, a₁⟩ := x
+            obtain ⟨H₂, w', a₂⟩ := x'
+            obtain ⟨rfl, rfl⟩ : H₂ = H₁ ∧ a₂ = a₁ := ⟨hH, ha'⟩
+            subst hD
+            obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₁
+            obtain ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩ := hw
+            cases hww with
+            | corec _ _ _ _ hl₁ has hss hSs hgs =>
+              refine ⟨T, hT, rfl, _, ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩,
+                RunNestDesRel.rel_levelEquiv hd ih (hS X hX T hT ls' hI' as' hA₁) _ _ _
+                  (hS' Y hY T hT ls' hI' as' hA₂)
+                  (Nest.marks_rel₃ _ fun D B H t t' a hx ht A' hA' =>
+                    RunRel.computed_levelEquiv hd (fun v v' a hv hvv =>
+                      hXY D A' (H, v, a) (H, v', a) hv ⟨rfl, hvv, rfl⟩) (hx A' hA') ht)
+                  (Nest.marks_rel₃ _ fun D _ _ hB => RunBlockFamily.leaf_levelEquiv Y D hB)
+                  (Nesting.ofArgs_rel₃ hνs) (Nesting.ofArgs_rel₃ hνs₂) _ _ _ _ ho
+                  fun d _ => ?_⟩
+              exact .obs _ _ _ d hl₁ (has.rename _)
+                (Term.LevelEquiv.rename _ (.corec _ _ _ _ hl₁ has hss hSs hgs))
+                (Terms.LevelEquiv.refl _))
+          hA₀ hv ⟨rfl, hvv, rfl⟩
+  | .codataProp hD hI hA _ hκ _, _, _, h', hτ, _ => by
     cases hτ with
     | inst hνs =>
       subst hA
-      refine RunNestRel.codataProp_inv hd hD hI hκ h' fun _ _ _ => ?_
+      refine RunNestRel.codataProp_inv hd hD hI hκ h' fun _ _ => ?_
       exact fun _ _ _ _ _ _ => trivial
   | .data hD hI hA _ hκ _ E hE _ S hS _ hb _ _, _, _, h', hτ, hinv => by
     cases hτ with

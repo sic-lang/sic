@@ -649,12 +649,14 @@ def nestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (n :
       cases hκ : (decl.sort hI.inst).quality with
       | type =>
         rw [hκ] at hS₁ hS₂
-        exact ⟨_, .codata hT hI rfl hadm (hs hκ) hκ hn hrec S hS₁,
-          .codata hT hI rfl hadm (hs hκ) hκ hn hrec S hS₂⟩
+        exact ⟨_, NestRel.codata_of_plain hd hT hI hadm (hs hκ) hκ hn hrec
+            (Nesting.ofArgs_rel₃ hν₁) hS₁,
+          NestRel.codata_of_plain hd hT hI hadm (hs hκ) hκ hn hrec (Nesting.ofArgs_rel₃ hν₂) hS₂⟩
       | prop =>
         rw [hκ] at hS₁ hS₂
-        exact ⟨_, .codataProp hT hI rfl hadm hκ hn hrec S hS₁,
-          .codataProp hT hI rfl hadm hκ hn hrec S hS₂⟩
+        exact ⟨_, NestRel.codataProp_of_plain hd hT hI hadm hκ hn hrec
+            (Nesting.ofArgs_rel₃ hν₁) hS₁,
+          NestRel.codataProp_of_plain hd hT hI hadm hκ hn hrec (Nesting.ofArgs_rel₃ hν₂) hS₂⟩
   blk s Y₁ Y₂ := NestReads sig ι n s (.direct Y₁) (.direct Y₂)
   tr := NestTelReads sig ι n
   tr_nil := fun _ _ _ _ => ⟨FieldsRel.nil, .nil, .nil⟩

@@ -738,11 +738,10 @@ def runNestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (
         hT.2.2 ▸ Signature.destructorCase_of_mem hT.1 hT.2.1 hdm
       cases hκ : (decl.sort hI.inst).quality with
       | type =>
-        exact ⟨_, .codata hT hI rfl hadm hκ hn hrec S hS₁,
-          .codata hT hI rfl hadm hκ hn hrec S hS₂⟩
+        exact ⟨_, RunNestRel.codata_of_plain hd hT hI hadm hκ hn hrec (Nesting.ofArgs_rel₃ hν₁) hS₁,
+          RunNestRel.codata_of_plain hd hT hI hadm hκ hn hrec (Nesting.ofArgs_rel₃ hν₂) hS₂⟩
       | prop =>
-        exact ⟨_, .codataProp hT hI rfl hadm hκ hn hrec,
-          .codataProp hT hI rfl hadm hκ hn hrec⟩
+        exact ⟨_, .codataProp hT hI rfl hadm hκ hn, .codataProp hT hI rfl hadm hκ hn⟩
   blk _ := RunNestBlockReads sig ι 𝒫 n
   tr _ := RunNestTelReads sig ι 𝒫 n
   tr_nil := fun _ _ _ _ => ⟨RunFieldsRel.nil, .nil, .nil, fun _ _ _ _ => ⟨trivial, trivial⟩⟩

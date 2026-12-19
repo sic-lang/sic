@@ -74,10 +74,14 @@ theorem NestRel.levelLe {sig : Signature} {ι : Interpretation} {m n : Nat} (hmn
       NestRel sig ι n (fun k _ => levelRel sig ι k) s τ A F
   | .plain hA hF => .plain hA (hF.levelLe hmn)
   | .direct (Y := Y) hs => .direct hs
-  | .codata h hI hA hadm hs hκ hn hrec S hS =>
-    .codata h hI hA hadm hs hκ (Nat.le_trans hn hmn) hrec S (NestDesRel.levelLe hmn hS)
-  | .codataProp h hI hA hadm hκ hn hrec S hS =>
-    .codataProp h hI hA hadm hκ (Nat.le_trans hn hmn) hrec S (NestDesRel.levelLe hmn hS)
+  | .codata h hI hA hadm hs hκ hn E hE hA₀ S hS hr hb hm =>
+    .codata h hI hA hadm hs hκ (Nat.le_trans hn hmn) E hE hA₀ S
+      (fun X hX T hT ls' hI' as' hA' => NestDesRel.levelLe hmn (hS X hX T hT ls' hI' as' hA'))
+      hr hb hm
+  | .codataProp h hI hA hadm hκ hn E hE hA₀ S hS hr hb hm =>
+    .codataProp h hI hA hadm hκ (Nat.le_trans hn hmn) E hE hA₀ S
+      (fun B hB T hT ls' hI' as' hA' => NestDesRel.levelLe hmn (hS B hB T hT ls' hI' as' hA'))
+      hr hb hm
   | .data h hI hA hadm hs hκ hn E hE hA₀ S hS hr hb hm =>
     .data h hI hA hadm hs hκ (Nat.le_trans hn hmn) E hE hA₀ S
       (fun X hX T hT c hc ls' hI' as' hA' => TelRel.levelLe hmn (hS X hX T hT c hc ls' hI' as' hA'))
@@ -242,13 +246,9 @@ theorem Telescope.nestInAt_drop₃_nestAt {k : Nat} {α β γ : Type} {p : α �
   | _, _, _, [], .nil, _ => .plain .plain
   | _, _, hν, _ :: _, .cons _ _ A _, 0 => by
     show Nest.Drop₃ p r _ ((A.blockNest names).map g) ((A.blockNest names).map h)
-    have hm : ∀ {δ : Type} (e : Name → δ),
-        (fun D => (Nest.marks names id D).map e) = Nest.marks names e :=
-      fun e => funext fun D => by
-        unfold Nest.marks
-        split <;> rfl
     rw [Term.blockNest, Term.nest_map g _ (ν' := Nesting.plain) (fun _ _ => rfl),
-      Term.nest_map h _ (ν' := Nesting.plain) (fun _ _ => rfl), hm g, hm h]
+      Term.nest_map h _ (ν' := Nesting.plain) (fun _ _ => rfl), Nest.marks_id_map,
+      Nest.marks_id_map]
     exact Term.nest_drop₃ (Nest.marks_rel₃ names hr) hν A
   | _, _, hν, _ :: _, .cons _ _ _ Θ, i + 1 =>
     Telescope.nestInAt_drop₃_nestAt names hr
@@ -256,6 +256,28 @@ theorem Telescope.nestInAt_drop₃_nestAt {k : Nat} {α β γ : Type} {p : α �
         cases x with
         | zero => exact .plain .plain
         | succ x => exact hν _ x) Θ i
+
+/-- The nestings of the results of destructors at the marks of a block and at nestings of the
+variables without position are those of the results at the positions of the block alone. -/
+theorem Destructors.nestInAt_plain {k : Nat} {β : Type} (names : List Name) (g : Name → β) :
+    {Γ : Scope} → {ν : Nesting β Γ} → (∀ (e : Scope.Entry) (x : Var Γ e), ν x = .plain) →
+      {ns : List Name} → (ds : Destructors k Γ ns) → (i : Nat) →
+      ds.nestInAt (Nest.marks names g) @ν i = (ds.nestAt names i).map g
+  | _, _, _, _, .nil, _ => rfl
+  | _, ν, hν, _, .cons (ps := ps) _ _ _ _ B _ _ _, 0 => by
+    show B.nest (Nest.marks names g) (Nesting.liftN ps.length @ν) = (B.blockNest names).map g
+    rw [Term.blockNest, Term.nest_map g _ (ν := Nesting.plain) (ν' := Nesting.liftN ps.length @ν)
+      (fun _ x => (Nesting.liftN_plain ps.length hν _ x).symm), Nest.marks_id_map]
+  | _, _, hν, _, .cons _ _ _ _ _ _ _ ds, i + 1 =>
+    Destructors.nestInAt_plain names g (Nesting.lift_plain hν) ds i
+
+/-- A type at a nesting that is a position has the equality that the position holds at it. -/
+theorem NestRel.direct_inv {sig : Signature} {ι : Interpretation} {n : Nat}
+    {below : LevelRel.Below n} {s : Quality} {τ : Nest NestLeaf} {A : Term 0 []} {F : TermRel}
+    (h : NestRel sig ι n below s τ A F) {x : NestLeaf} (hτ : τ = .direct x) :
+    ∀ t u, F t u ↔ x A t u := by
+  cases h <;> cases hτ
+  exact fun _ _ => .rfl
 
 mutual
 
@@ -279,62 +301,72 @@ theorem NestRel.agree {sig : Signature} {ι : Interpretation} {n : Nat} (hd : si
     | direct hr =>
       cases h' with
       | direct _ => exact hr _
-  | .codata (D := D) (qs := qs) (ls := ls) (ps := ps) (as := as) h hI hA _ _ hκ hn hrec _ hS,
-      hτ, _, _, h' => by
+  | .codata (D := D) (qs := qs) (ls := ls) (ps := ps) (as := as) h hI hA _ _ hκ _ E hE hA₀ S
+      hS _ hb hm, hτ, _, _, h' => by
     subst hA
     cases hτ with
     | inst hνs =>
-      refine NestRel.codata_inv hd h hI hκ h' fun _ _ _ _ _ hS' => ?_
-      exact TermRel.computed_congr (corecRel_congr
-        (NestDesRel.agree_drop hd ih hS Nest.none_marksRel₃ (Nesting.ofArgs_drop₃ hνs) _ _ hS'))
+      refine NestRel.codata_inv hd h hI hκ h' fun _ _ _ E' hE' hA₀' S' hS' _ hb' hm' => ?_
+      exact TermRel.computed_congr (CodataType.blockRel_iff hE.isPer hE'.isPer hm hm' hb hb'
+        (fun X hX hX' T hT A hA₁ hA₂ o₁ o₂ => by
+          obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₁
+          exact NestDesRel.agree_drop hd ih (hS X hX T hT ls' hI' as' hA₁)
+            (Nest.marks_rel₃ _ fun _ _ _ _ => .rfl) (Nesting.ofArgs_drop₃ hνs) _ _
+            (hS' X hX' T hT ls' hI' as' hA₂) o₁ o₂) hA₀ hA₀')
     | plain hτ =>
       cases hτ with
       | inst hνs =>
       cases h' with
       | plain hA' hF' =>
         cases Computesι.det hd (Whnf.inst D qs ls ps as).computes hA'
-        obtain ⟨m, hm, _, hu, rfl⟩ := FieldRel.codata_type hd h hI.toAsMany hκ hF'
+        obtain ⟨m, hm', _, hu, rfl⟩ := FieldRel.codata_type hd h hI.toAsMany hκ hF'
         cases hu with
         | data h' _ hv' => exact (hd.inst_data_codata h' h hv'.symm).elim
-        | codata h' _ hv' _ _ E hE hv₀ _ hS' _ hb hm' =>
+        | codata h' _ hv' _ _ E' hE' hv₀' _ hS' _ hb' hmr =>
           obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hv'
-          obtain ⟨hdecl, hT, rfl⟩ := h
-          exact TermRel.computed_congr fun v w => ((CodataType.blockRel_iff_corecRel hE.isPer hm'
-            (TypeDeclaration.codataTypes_nodup (hd.nodup hdecl)) hT hv₀ fun X hX _ hA' o₁ o₂ =>
-              (hb X hX _ hT _ _ hA' o₁ o₂).symm.trans
-              (NestDesRel.agree hd ih Nest.none_marksRel₃ hS (Nesting.ofArgs_rel₃ hνs) _ _ (by
-                have hS'' := hS' X hX _ hT _ hI _ hv₀
-                simp only [hrec.nestAt, Nest.map] at hS''
-                exact (hS''.atClosedValues hd).levelLe hm) o₁ o₂).symm) v w).symm
-  | .codataProp (D := D) (qs := qs) (ls := ls) (ps := ps) (as := as) h hI hA _ hκ hn hrec _ hS,
-      hτ, _, _, h' => by
+          exact TermRel.computed_congr (CodataType.blockRel_iff hE.isPer hE'.isPer hm hmr hb hb'
+            (fun X hX hX' T hT A hA₁ hA₂ o₁ o₂ => by
+              obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₁
+              exact NestDesRel.agree hd ih (hS X hX T hT ls' hI' as' hA₁)
+                (fun i => by
+                  rw [Destructors.nestInAt_substLevels,
+                    ← Destructors.nestInAt_plain _ _ (ν := Nesting.plain) (fun _ _ => rfl)]
+                  exact Destructors.nestInAt_drop₃ (Nest.marks_rel₃ _ fun _ _ _ _ => .rfl)
+                    (fun _ x => .plain (Nesting.ofArgs_rel₃ hνs _ x)) _ i) _ _
+                ((hS' X hX' T hT ls' hI' as' hA₂).levelLe hm') o₁ o₂) hA₀ hv₀')
+  | .codataProp (D := D) (qs := qs) (ls := ls) (ps := ps) (as := as) h hI hA _ hκ _ E hE hA₀ S
+      hS _ hb hm, hτ, _, _, h' => by
     subst hA
     cases hτ with
     | inst hνs =>
-      refine NestRel.codataProp_inv hd h hI hκ h' fun _ _ _ _ hS' => ?_
-      have hc := NestDesRel.agree_drop hd ih hS Nest.none_marksRel₃ (Nesting.ofArgs_drop₃ hνs) _ _
-        hS'
-      exact fun _ _ => ⟨ObsRel.truth_mono fun o₁ o₂ => (hc o₁ o₂).1,
-        ObsRel.truth_mono fun o₁ o₂ => (hc o₁ o₂).2⟩
+      refine NestRel.codataProp_inv hd h hI hκ h' fun _ _ E' hE' hA₀' S' hS' _ hb' hm' => ?_
+      exact fun _ _ => CodataType.blockTruth_iff hE.isPer hE'.isPer hm hm' hb hb'
+        (fun B hB hB' T hT A hA₁ hA₂ o₁ o₂ => by
+          obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₁
+          exact NestDesRel.agree_drop hd ih (hS B hB T hT ls' hI' as' hA₁)
+            (Nest.marks_rel₃ _ fun _ _ _ _ => .rfl) (Nesting.ofArgs_drop₃ hνs) _ _
+            (hS' B hB' T hT ls' hI' as' hA₂) o₁ o₂) hA₀ hA₀'
     | plain hτ =>
       cases hτ with
       | inst hνs =>
       cases h' with
       | plain hA' hF' =>
         cases Computesι.det hd (Whnf.inst D qs ls ps as).computes hA'
-        obtain ⟨m, hm, _, hu, rfl⟩ := FieldRel.codata_prop hd h hI.toAsMany hκ hF'
+        obtain ⟨m, hm', _, hu, rfl⟩ := FieldRel.codata_prop hd h hI.toAsMany hκ hF'
         cases hu with
         | data h' _ hv' => exact (hd.inst_data_codata h' h hv'.symm).elim
-        | codata h' _ hv' _ _ E hE hv₀ _ hS' _ hb hm' =>
+        | codata h' _ hv' _ _ E' hE' hv₀' _ hS' _ hb' hmr =>
           obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' hv'
-          obtain ⟨hdecl, hT, rfl⟩ := h
-          exact fun _ _ => (CodataType.blockTruth_iff_truth hE.isPer hm'
-            (TypeDeclaration.codataTypes_nodup (hd.nodup hdecl)) hT hv₀ fun B hB _ hA' o₁ o₂ =>
-              (hb B hB _ hT _ _ hA' o₁ o₂).symm.trans
-              (NestDesRel.agree hd ih Nest.none_marksRel₃ hS (Nesting.ofArgs_rel₃ hνs) _ _ (by
-                have hS'' := hS' B hB _ hT _ hI _ hv₀
-                simp only [hrec.nestAt, Nest.map] at hS''
-                exact (hS''.atClosedValues hd).levelLe hm) o₁ o₂).symm).symm
+          exact fun _ _ => CodataType.blockTruth_iff hE.isPer hE'.isPer hm hmr hb hb'
+            (fun B hB hB' T hT A hA₁ hA₂ o₁ o₂ => by
+              obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₁
+              exact NestDesRel.agree hd ih (hS B hB T hT ls' hI' as' hA₁)
+                (fun i => by
+                  rw [Destructors.nestInAt_substLevels,
+                    ← Destructors.nestInAt_plain _ _ (ν := Nesting.plain) (fun _ _ => rfl)]
+                  exact Destructors.nestInAt_drop₃ (Nest.marks_rel₃ _ fun _ _ _ _ => .rfl)
+                    (fun _ x => .plain (Nesting.ofArgs_rel₃ hνs _ x)) _ i) _ _
+                ((hS' B hB' T hT ls' hI' as' hA₂).levelLe hm') o₁ o₂) hA₀ hv₀'
   | .data (D := D) (qs := qs) (ls := ls) (ps := ps) (as := as) h hI hA _ _ hκ _ E hE hA₀ S hS
       _ hb hm, hτ, _, _, h' => by
     subst hA
@@ -489,50 +521,205 @@ theorem NestDesRel.agree_drop {sig : Signature} {ι : Interpretation} {n : Nat}
 termination_by structural h _ _ _ _ => h
 
 theorem NestDesRel.agree {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
-    (ih : ∀ m, m < n → (levelRel sig ι m).IsPer)
-    {s : Quality} {mark : Name → Option NestLeaf} (hm : Nest.MarksAll (fun _ => False) mark)
+    (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s : Quality} {mark : Name → Option NestLeaf}
     {Γ : Scope} {ν : Nesting NestLeaf Γ} {ns : List Name} {ds : Destructors 0 Γ ns}
-    {θ : Subst 0 [] Γ}
-    {S : ObsRel} :
+    {θ : Subst 0 [] Γ} {S : ObsRel} {rs : Nat → Nest NestLeaf} :
     NestDesRel sig ι n (fun m _ => levelRel sig ι m) s mark @ν ds @θ S →
-      Nesting.All (fun Y => ∀ A s' F',
+      (∀ i, Nest.Drop (fun Y => ∀ A s' F',
         NestRel sig ι n (fun m _ => levelRel sig ι m) s' .plain A F' →
-        ∀ t u, Y A t u ↔ F' t u) @ν →
+        ∀ t u, Y A t u ↔ F' t u) (fun x y => ∀ A t u, x A t u ↔ y A t u)
+          (ds.nestInAt mark @ν i) (rs i)) →
       ∀ (s' : Quality) (S' : ObsRel),
-        DesRel sig ι n (fun m _ => levelRel sig ι m) s' (fun _ => .plain) ds @θ S' →
+        DesRel sig ι n (fun m _ => levelRel sig ι m) s' rs ds @θ S' →
         ∀ o₁ o₂, S o₁ o₂ ↔ S' o₁ o₂
   | .nil, _, _, _, h' => by cases h'; exact fun _ _ => .rfl
-  | .cons (ps := ps) (SΘ := SΘ) _ hΘ F hF _ hBresp _ hG _ _, hν, _, _, h' => by
+  | .cons (ps := ps) (SΘ := SΘ) hν hΘ F hF _ hBresp _ hG _ _, hR, _, _, h' => by
     have hSΘp := TelRel.isPer hd ih (fun _ => .plain) hΘ
     have hEp := AbstractionRel.isPer hSΘp (fun ts hts => NestRel.isPer hd ih .plain (hF ts hts))
       hBresp
-    refine DesRel.cons_inv h' rfl fun _ hΘ' F' hB' hF' _ _ _ hG' _ _ => ?_
+    refine DesRel.cons_inv h' ((hR 0).eq_plain hν).1 fun _ hΘ' F' hB' hF' _ _ _ hG' _ _ => ?_
     have hEE := AbstractionRel.unique_of_agree hd ih hΘ hΘ' fun ts hts hts' =>
       have ⟨_, hv⟩ := hB' ts hts'
       NestRel.agree hd ih (hF ts hts) (.plain .plain) _ _ (.plain hv (hF' ts hts' _ hv))
     exact ObsRel.cons_congr hEp hEE fun f hf =>
-      NestDesRel.agree hd ih hm (hG f hf) (Nesting.lift_rel₃ hν) _ _ (hG' f ((hEE f f).1 hf))
-  | .nested (ps := ps) (B := B) (SΘ := SΘ) _ hΘ F hF _ _ _ hG _, hν, _, _, h' => by
-    refine DesRel.cons_inv h' rfl fun _ hΘ' F' hB' hF' _ hBresp' _ hG' _ _ => ?_
-    have hSΘp' := TelRel.isPer hd ih (fun _ => .plain) hΘ'
-    have hEE := AbstractionRel.unique_of_agree hd ih hΘ hΘ' fun ts hts hts' =>
-      have ⟨_, hv⟩ := hB' ts hts'
-      NestRel.agree hd ih (hF ts hts)
-        (.plain (Term.nest_marks_rel₃ (hm.rel₃ fun _ h => h.elim)
-          (Nesting.liftN_rel₃ ps.length hν) B)) _ _
-        (.plain hv (hF' ts hts' _ hv))
-    have hEp' := AbstractionRel.isPer hSΘp'
-      (fun ts hts => have ⟨_, hv⟩ := hB' ts hts; FieldRel.isPer hd ih (hF' ts hts _ hv)) hBresp'
-    have hGG : ∀ f, AbstractionRel _ F' f f → ∀ o₁ o₂, _ ↔ _ := fun f hf =>
-      NestDesRel.agree hd ih hm (hG f) (Nesting.lift_rel₃ hν) _ _ (hG' f hf)
-    exact fun o₁ o₂ =>
-      ⟨fun ⟨h₁, h₂⟩ =>
-        have h₁' := (hEE _ _).1 h₁
-        ⟨h₁', (hGG _ (hEp'.left h₁') o₁ o₂).1 h₂⟩,
-      fun ⟨h₁', h₂'⟩ =>
-        ⟨(hEE _ _).2 h₁', (hGG _ (hEp'.left h₁') o₁ o₂).2 h₂'⟩⟩
+      NestDesRel.agree hd ih (hG f hf) (fun i => hR (i + 1)) _ _ (hG' f ((hEE f f).1 hf))
+  | .nested (ps := ps) (B := B) (SΘ := SΘ) _ hΘ F hF _ _ _ hG _, hR, _, _, h' => by
+    have hSΘp := TelRel.isPer hd ih (fun _ => .plain) hΘ
+    cases h' with
+    | cons hΘ' F' hB' hF' _ hBresp' _ hG' _ hrs _ =>
+      have hEE := AbstractionRel.unique_of_agree hd ih hΘ hΘ' fun ts hts hts' =>
+        have ⟨_, hv⟩ := hB' ts hts'
+        NestRel.agree hd ih (hF ts hts) ((hR 0).plain_of_plain hrs) _ _
+          (.plain hv (hF' ts hts' _ hv))
+      have hEp' := AbstractionRel.isPer (TelRel.isPer hd ih (fun _ => .plain) hΘ')
+        (fun ts hts => have ⟨_, hv⟩ := hB' ts hts; FieldRel.isPer hd ih (hF' ts hts _ hv))
+        hBresp'
+      have hGG : ∀ f, AbstractionRel _ F' f f → ∀ o₁ o₂, _ ↔ _ := fun f hf =>
+        NestDesRel.agree hd ih (hG f) (fun i => hR (i + 1)) _ _ (hG' f hf)
+      exact fun o₁ o₂ =>
+        ⟨fun ⟨h₁, h₂⟩ =>
+          have h₁' := (hEE _ _).1 h₁
+          ⟨h₁', (hGG _ (hEp'.left h₁') o₁ o₂).1 h₂⟩,
+        fun ⟨h₁', h₂'⟩ =>
+          ⟨(hEE _ _).2 h₁', (hGG _ (hEp'.left h₁') o₁ o₂).2 h₂'⟩⟩
+    | recursive hrs hΘ' F' hF' _ _ hG' =>
+      obtain ⟨x, _, hx, -, hxY⟩ := (hR 0).direct_inv hrs
+      have hSS := TelRel.unique hd ih hΘ _ _ hΘ'
+      exact fun o₁ o₂ => and_congr
+        (AbstractionRel.congr hSΘp hSS (fun ts hts t u =>
+          (NestRel.direct_inv (hF ts hts) hx t u).trans
+            ((hxY _ t u).trans (hF' ts ((hSS _ _).1 hts) t u).symm)) _ _)
+        (NestDesRel.agree hd ih (hG (.sort ⟨.type, .zero⟩)) (fun i => hR (i + 1)) _ _
+          (hG' (.sort ⟨.type, .zero⟩)) o₁ o₂)
+    | nested _ hΘ' F' hF' _ _ hG' =>
+      have hSS := TelRel.unique hd ih hΘ _ _ hΘ'
+      exact fun o₁ o₂ => and_congr
+        (AbstractionRel.congr hSΘp hSS (fun ts hts =>
+          NestRel.agree hd ih (hF ts hts) (hR 0) _ _ (hF' ts ((hSS _ _).1 hts))) _ _)
+        (NestDesRel.agree hd ih (hG (.sort ⟨.type, .zero⟩)) (fun i => hR (i + 1)) _ _
+          (hG' (.sort ⟨.type, .zero⟩)) o₁ o₂)
 termination_by structural h _ _ _ _ => h
 
 end
+
+/-! ## Codata Types Without Recursive Destructors
+
+The destructors of a codata type none of which is recursive or nested are read at the marks of its
+block as at no mark, so that the equality of `(ty_λD)` and the truth of `(ty_λDΩ)` are `(eq_d)` and
+`(true_d)` of the relation of these destructors at no mark, and these relations give the clauses. -/
+
+/-- Nested destructors at marks are so at other marks that give the results of the destructors the
+same nestings. -/
+theorem NestDesRel.of_nestInAt_eq {sig : Signature} {ι : Interpretation} {n : Nat}
+    {below : LevelRel.Below n} {s : Quality} {m m' : Name → Option NestLeaf} :
+    {Γ : Scope} → {ν : Nesting NestLeaf Γ} → {ns : List Name} → {ds : Destructors 0 Γ ns} →
+      {θ : Subst 0 [] Γ} → {S : ObsRel} → NestDesRel sig ι n below s m @ν ds @θ S →
+      (∀ i, ds.nestInAt m @ν i = ds.nestInAt m' @ν i) → NestDesRel sig ι n below s m' @ν ds @θ S
+  | _, _, _, _, _, _, .nil, _ => .nil
+  | _, ν, _, _, _, _, .cons (ps := ps) (B := B) hν hΘ F hF hκ hBresp G hG hresp hκB, h =>
+    have e : B.nest m (Nesting.liftN ps.length @ν) = B.nest m' (Nesting.liftN ps.length @ν) :=
+      h 0
+    .cons (e.symm.trans hν) hΘ F hF hκ hBresp G
+      (fun f hf => NestDesRel.of_nestInAt_eq (hG f hf) fun i => h (i + 1)) hresp hκB
+  | _, ν, _, _, _, _, .nested (ps := ps) (B := B) hν hΘ F hF hκ hBresp G hG hκB, h => by
+    have e : B.nest m (Nesting.liftN ps.length @ν) = B.nest m' (Nesting.liftN ps.length @ν) :=
+      h 0
+    rw [e] at hν hF
+    exact .nested hν hΘ F hF hκ hBresp G
+      (fun f => NestDesRel.of_nestInAt_eq (hG f) fun i => h (i + 1)) hκB
+
+/-- The instances of the type named `D` equal to `A` up to the values of their levels. -/
+def IndexRel.levelClass (D : Name) (A : Term 0 []) : IndexRel (Term 0 []) :=
+  fun D' B B' => D' = D ∧ Term.LevelEquiv A B ∧ Term.LevelEquiv A B'
+
+theorem IndexRel.levelClass_indexData {decl : TypeDeclaration} {D : Name} {qs : List Quality}
+    {ls : List (Level 0)} {ps : List Grade} (as : InstanceArgs 0 [] decl.scope) :
+    decl.IndexData qs ls ps (IndexRel.levelClass D (.inst D qs ls ps as)) where
+  isPer _ := ⟨fun ⟨hD, h₁, h₂⟩ => ⟨hD, h₂, h₁⟩, fun ⟨hD, h₁, _⟩ ⟨_, _, h₃⟩ => ⟨hD, h₁, h₃⟩⟩
+  support _ _ := fun ⟨hD, h, _⟩ => by
+    subst hD
+    cases h with
+    | inst _ _ _ hls _ => exact ⟨_, _, hls.symm, rfl⟩
+  levelEquiv _ _ _ _ := fun ⟨hD, h₁, h₂⟩ h => ⟨hD, h₁, h₂.trans h⟩
+
+/-- The destructors of a codata type none of which is recursive or nested, whose relation at no
+mark is `S₀` at an instance, have this relation at the marks of any family of its block, at the
+instances equal to it up to the values of their levels, when the relations at the positions of the
+nestings of the arguments do not depend on how the levels of an instance are written. -/
+theorem NestDesRel.block_of_plain {sig : Signature} {ι : Interpretation} {n : Nat}
+    (hd : sig.Distinct) {α : Type} (leaf : Family (Term 0 []) α → Name → NestLeaf)
+    {decl : TypeDeclaration} {D : Name}
+    {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
+    {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}
+    {νs : List (Nest NestLeaf)} {s : Quality} (h : sig.HasCodataType D decl T)
+    (hI : decl.AsMany qs ls ps) (hrec : (T.body hI.inst).Plain decl.names)
+    (hνs : Nesting.All Term.LevelInvariant (Nesting.ofArgs (Δ := decl.scope) νs)) {S₀ : ObsRel}
+    (hS₀ : NestDesRel sig ι n (fun m _ => levelRel sig ι m) s (fun _ => none) (Nesting.ofArgs νs)
+      ((T.body hI.inst).atLevels fun x => (hI.levelSubst x).closedValue) as.toSubst S₀) :
+    ∀ X : Family (Term 0 []) α, ∀ T' ∈ decl.codataTypes,
+      ∀ (ls' : List (Level 0)) (hI' : decl.AsMany qs ls' ps) (as' : InstanceArgs 0 [] decl.scope),
+      IndexRel.levelClass D (.inst D qs ls ps as) T'.name (.inst T'.name qs ls' ps as')
+        (.inst T'.name qs ls' ps as') →
+      NestDesRel sig ι n (fun m _ => levelRel sig ι m) s (Nest.marks decl.names (leaf X))
+        (Nesting.ofArgs νs) ((T'.body hI.inst).substLevels hI'.levelSubst) as'.toSubst S₀ := by
+  intro X T' hT' ls' hI' as' ⟨hD, he, _⟩
+  cases eq_of_heq (hd.hasCodataType_unique ⟨h.1, hT', hD⟩ h).2
+  cases he with
+  | inst _ _ _ hls has =>
+    refine NestDesRel.of_nestInAt_eq
+      (NestDesRel.levelEquiv hd (levelRel_levelInvariant_lt hd n) hS₀
+      (Destructors.substLevels_levelEquiv
+        (fun i => Level.equivalence.trans (Level.ofNat_closedValue _)
+          (hls.getFin hI.levels hI'.levels i)) _) has.toSubst
+      Nest.none_marksRel₃ fun e x => Nest.All.rel₃
+        (r := fun (x y _ : NestLeaf) => ∀ B B', Term.LevelEquiv B B' → x B = y B') (fun _ ha => ha)
+        (hνs e x))
+      fun i => ?_
+    rw [Destructors.nestInAt_substLevels, Destructors.nestInAt_substLevels]
+    exact (hrec.nestInAt_marks _ _ i).symm
+
+/-- `(ty_λD)` gives a codata type none of whose destructors is recursive or nested `(eq_d)` of the
+relation of its destructors at no mark. -/
+theorem NestRel.codata_of_plain {sig : Signature} {ι : Interpretation} {n : Nat}
+    (hd : sig.Distinct) {s : Quality}
+    {decl : TypeDeclaration} {D : Name}
+    {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
+    {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}
+    {νs : List (Nest NestLeaf)} (h : sig.HasCodataType D decl T) (hI : decl.AsMany qs ls ps)
+    (hadm : decl.constraint hI.inst) (hs : s = .type) (hκ : hI.sort.quality = .type)
+    (hn : hI.sort.level.closedValue ≤ n) (hrec : (T.body hI.inst).Plain decl.names)
+    (hνs : Nesting.All Term.LevelInvariant (Nesting.ofArgs (Δ := decl.scope) νs)) {S₀ : ObsRel}
+    (hS₀ : NestDesRel sig ι n (fun m _ => levelRel sig ι m) .type (fun _ => none)
+      (Nesting.ofArgs νs) ((T.body hI.inst).atLevels fun x => (hI.levelSubst x).closedValue)
+      as.toSubst S₀) :
+    NestRel sig ι n (fun m _ => levelRel sig ι m) s (.inst νs) (.inst D qs ls ps as)
+      ((corecRel D S₀).computed sig ι) := by
+  have hE := IndexRel.levelClass_indexData (D := D) (qs := qs) (ls := ls) (ps := ps) as
+  have hA₀ : IndexRel.levelClass D (.inst D qs ls ps as) D (.inst D qs ls ps as)
+      (.inst D qs ls ps as) := ⟨rfl, .refl _, .refl _⟩
+  have hm : Family.Mono (IndexRel.levelClass D (.inst D qs ls ps as))
+      (CodataType.blockStep decl.codataTypes fun _ _ _ => S₀) := fun _ _ _ _ _ _ _ _ _ h => h
+  have hF := NestRel.codata (s := s) (νs := νs) (below := fun m _ => levelRel sig ι m) h hI rfl
+    hadm hs hκ hn _ hE hA₀ (fun _ _ _ => S₀)
+    (fun X _ => NestDesRel.block_of_plain hd (BlockFamily.leaf sig ι) h hI hrec hνs hS₀ X)
+    (fun _ _ _ _ _ _ _ _ => .rfl) (fun _ _ _ _ _ _ _ _ _ => .rfl) hm
+  obtain ⟨hdecl, hT, rfl⟩ := h
+  rwa [show CodataType.blockRel decl.codataTypes _ (fun _ _ _ => S₀) T.name _ =
+      corecRel T.name S₀ from funext fun v => funext fun w => propext
+        (CodataType.blockRel_iff_corecRel hE.isPer hm
+          (TypeDeclaration.codataTypes_nodup (hd.nodup hdecl)) hT hA₀
+          (fun _ _ _ _ _ _ => .rfl) v w)] at hF
+
+/-- `(ty_λDΩ)` gives a codata type none of whose destructors is recursive or nested `(true_d)` of
+the relation of its destructors at no mark. -/
+theorem NestRel.codataProp_of_plain {sig : Signature} {ι : Interpretation} {n : Nat}
+    (hd : sig.Distinct) {s : Quality}
+    {decl : TypeDeclaration} {D : Name}
+    {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
+    {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope}
+    {νs : List (Nest NestLeaf)} (h : sig.HasCodataType D decl T) (hI : decl.AsMany qs ls ps)
+    (hadm : decl.constraint hI.inst) (hκ : hI.sort.quality = .prop)
+    (hn : hI.sort.level.closedValue ≤ n) (hrec : (T.body hI.inst).Plain decl.names)
+    (hνs : Nesting.All Term.LevelInvariant (Nesting.ofArgs (Δ := decl.scope) νs)) {S₀ : ObsRel}
+    (hS₀ : NestDesRel sig ι n (fun m _ => levelRel sig ι m) .prop (fun _ => none)
+      (Nesting.ofArgs νs) ((T.body hI.inst).atLevels fun x => (hI.levelSubst x).closedValue)
+      as.toSubst S₀) :
+    NestRel sig ι n (fun m _ => levelRel sig ι m) s (.inst νs) (.inst D qs ls ps as)
+      fun _ _ => S₀.truth := by
+  have hE := IndexRel.levelClass_indexData (D := D) (qs := qs) (ls := ls) (ps := ps) as
+  have hA₀ : IndexRel.levelClass D (.inst D qs ls ps as) D (.inst D qs ls ps as)
+      (.inst D qs ls ps as) := ⟨rfl, .refl _, .refl _⟩
+  have hm : Family.Mono (IndexRel.levelClass D (.inst D qs ls ps as))
+      (CodataType.blockTruthStep decl.codataTypes fun _ _ _ => S₀) :=
+    fun _ _ _ _ _ _ _ _ _ h => h
+  have hF := NestRel.codataProp (s := s) (νs := νs) (below := fun m _ => levelRel sig ι m) h hI
+    rfl hadm hκ hn _ hE hA₀ (fun _ _ _ => S₀)
+    (fun B _ => NestDesRel.block_of_plain hd BlockTruths.leaf h hI hrec hνs hS₀ B)
+    (fun _ _ _ _ _ _ _ _ => .rfl) (fun _ _ _ _ _ _ _ _ _ => .rfl) hm
+  obtain ⟨hdecl, hT, rfl⟩ := h
+  rwa [show CodataType.blockTruth decl.codataTypes _ (fun _ _ _ => S₀) T.name _ = S₀.truth from
+      propext (CodataType.blockTruth_iff_truth hE.isPer hm
+        (TypeDeclaration.codataTypes_nodup (hd.nodup hdecl)) hT hA₀
+        (fun _ _ _ _ _ _ => .rfl))] at hF
 
 end Sic.Core
