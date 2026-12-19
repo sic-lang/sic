@@ -100,8 +100,7 @@ structure Lifting.Result (k : Nat) where
 def Lifting.Result.grades (ms : List (Lifting.Result k)) : List Grade :=
   ms.flatMap fun m => [m.factor, m.ownership]
 
-/-- The motive of a type of a block, in a lifting of the scope `Γ` in the scope `Γ'`: the motive of
-a recursor, whose recursive result runs the recursor once, of the factor `11ᵖ`. -/
+/-- The motive of a type of a block, in a lifting of the scope `Γ` in the scope `Γ'`. -/
 structure Lifting.BlockMotive (k : Nat) (Γ' Γ : Scope) where
   /-- The number of the parameters that vary of the block. -/
   varying : Nat

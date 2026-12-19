@@ -49,7 +49,8 @@ The lifting of the block of a recursor gives each type of the block its motive. 
 
 /-- The lifting of the scope of a recursor in itself, which lifts no variable and gives the types of
 the block whose names are `names` their motives in `C̄`, over the `n` parameters that vary `Θ` and
-the instance at the uniform arguments of `ā` and at the new variables of these parameters. -/
+the instance at the uniform arguments of `ā` and at the new variables of these parameters, of the
+factor `11ᵖ`, since its recursive result runs the recursor once. -/
 def Lifting.ofMotives {Γ Δ : Scope} (names : List Name) (qs : List Quality) (ls : List (Level k))
     (ps : List Grade) {n : Nat} (Θ : Telescope k Γ (List.replicate n ⟨.zero, .zero⟩))
     (as : InstanceArgs k Γ (Δ.extend n)) (l : Level k) (χ : Grade) (Cs : Motives k Γ) :
