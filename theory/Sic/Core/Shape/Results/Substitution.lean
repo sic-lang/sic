@@ -113,13 +113,13 @@ theorem isSome {a : Scope.Entry} (h : ρ.Shapes @ν) (x : Var Γ a) (hx : ν x �
 
 end Lifting.Shapes
 
-theorem Lifting.liftN_block_ownership {D : Name} : (n : Nat) → {Γ' Γ : Scope} →
+theorem Lifting.liftN_block_grades {D : Name} : (n : Nat) → {Γ' Γ : Scope} →
     {ρ : Lifting k Γ' Γ} → {b : Lifting.BlockMotive k (Γ'.extend n) (Γ.extend n)} →
     (ρ.liftN n).block D = some b →
       ∃ b₀, ρ.block D = some b₀ ∧ b₀.factor = b.factor ∧ b₀.ownership = b.ownership
   | 0, _, _, _, _, h => ⟨_, h, rfl, rfl⟩
   | n + 1, _, _, ρ, _, h => by
-    obtain ⟨b₁, h₁, he⟩ := Lifting.liftN_block_ownership n (ρ := ρ.lift) h
+    obtain ⟨b₁, h₁, he⟩ := Lifting.liftN_block_grades n (ρ := ρ.lift) h
     obtain ⟨b₀, h₀, rfl⟩ := Option.map_eq_some_iff.1 h₁
     exact ⟨b₀, h₀, he⟩
 
@@ -128,7 +128,7 @@ theorem Lifting.blockShapes_liftN_weaken {block : Name → Option Shape.Motive} 
     (hb : ρ.BlockShapes block) :
     Lifting.BlockShapes ((ρ.liftN n).weaken (e := e)) block := fun D _ hD => by
   obtain ⟨b₁, hb₁, rfl⟩ := Option.map_eq_some_iff.1 hD
-  obtain ⟨b₀, hb₀, hf, he⟩ := Lifting.liftN_block_ownership n hb₁
+  obtain ⟨b₀, hb₀, hf, he⟩ := Lifting.liftN_block_grades n hb₁
   obtain ⟨Υ, hΥ⟩ := hb D b₀ hb₀
   exact ⟨Υ, hf ▸ he ▸ hΥ⟩
 
@@ -741,7 +741,7 @@ theorem TypeDeclaration.Lifts.shape_result {decl : TypeDeclaration} {D : Name}
       exact shape_none_without_position _
   have hbN : ∀ D b, (ρ.liftN ps₁.length).block D = some b →
       ∃ Υ, block D = some ⟨Υ, b.factor, b.ownership⟩ := fun D _ hD => by
-    obtain ⟨b₀, hb₀, hf, he⟩ := Lifting.liftN_block_ownership ps₁.length hD
+    obtain ⟨b₀, hb₀, hf, he⟩ := Lifting.liftN_block_grades ps₁.length hD
     obtain ⟨Υ, hΥ⟩ := hb D b₀ hb₀
     exact ⟨Υ, hf ▸ he ▸ hΥ⟩
   refine (hL₁.shape_instantiate (block₀ := fun _ => none) hex rfl (hIs.liftN ps₁.length)

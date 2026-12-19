@@ -248,7 +248,7 @@ theorem Signature.blockShapes_of_block_liftN {sig : Signature} {Γ Δ : Scope}
     ∀ D b, ((Lifting.ofMotives names qs ls ps Θ as l χ Cs).liftN n).block D = some b →
       ∃ Υ, sig.blockShapes names qs ps χ D = some ⟨Υ, b.factor, b.ownership⟩ := by
   intro D b h
-  obtain ⟨b₀, h₀, hf, he⟩ := Lifting.liftN_block_ownership n h
+  obtain ⟨b₀, h₀, hf, he⟩ := Lifting.liftN_block_grades n h
   obtain ⟨Υ, hΥ⟩ := Signature.blockShapes_of_block D b₀ h₀
   exact ⟨Υ, hf ▸ he ▸ hΥ⟩
 
