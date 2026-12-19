@@ -641,6 +641,11 @@ def Nest.AllHoldOnly (D : Name) : List (Nest Name) → Prop
 
 end
 
+theorem Nest.AllHoldOnly.mem {D : Name} :
+    {νs : List (Nest Name)} → Nest.AllHoldOnly D νs → ∀ {ν}, ν ∈ νs → ν.HoldsOnly D
+  | _ :: _, ⟨h, _⟩, _, .head _ => h
+  | _ :: _, ⟨_, h⟩, _, .tail _ hν => Nest.AllHoldOnly.mem h hν
+
 /-- The results of the destructors `d̄` hold, among the types of the block whose types are named
 `names`, the type `D` alone, directly or nested: a codata type whose destructors reach no other type
 of its block, whose lifting is a block of one type. -/
@@ -847,6 +852,47 @@ theorem Destructors.Plain.cons_inv {Γ : Scope} {ns : List Name} {names : List N
     (h : (Destructors.cons (d := d) p q ς Θ B κ ψ ds).Plain names) :
     B.blockNest names = .plain ∧ ds.Plain names :=
   ⟨h _ (List.mem_cons_self ..), fun ν hν => h ν (List.mem_cons_of_mem _ hν)⟩
+
+/-- Destructors none of which is recursive or nested hold any type of their block alone. -/
+theorem Destructors.Plain.holdsOnly {Γ : Scope} {ns : List Name} {names : List Name}
+    {ds : Destructors k Γ ns} (h : ds.Plain names) (D : Name) : ds.HoldsOnly names D :=
+  fun ν hν => (h ν hν) ▸ trivial
+
+/-- The result of a destructor of destructors that hold the type `D` alone holds `D` alone. -/
+theorem Destructors.HoldsOnly.pos {names : List Name} {D d : Name} {p q ς : Grading.Grade}
+    {ps : List Parameter} :
+    {Γ : Scope} → {ns : List Name} → {ds : Destructors k Γ ns} → {Ξ : Scope} →
+      {Θ : Telescope k Ξ ps} → {B : Term k (Ξ.extend ps.length)} →
+      {ψ : ResultOwnership Grading.Grade ps.length} → ds.HoldsOnly names D →
+        Destructors.Pos d p q ς ds Ξ Θ B ψ → (B.blockNest names).HoldsOnly D
+  | _, _, _, _, _, _, _, h, .here => h _ List.mem_cons_self
+  | _, _, _, _, _, _, _, h, .there hpos =>
+    Destructors.HoldsOnly.pos (fun ν hν => h ν (List.mem_cons_of_mem _ hν)) hpos
+
+/-- Destructors with a result that is another type `E` of the block do not hold `D` alone. -/
+theorem Destructors.not_holdsOnly_of_direct {Γ : Scope} {ns : List Name} {names : List Name}
+    {ds : Destructors k Γ ns} {D E d : Name} {p q ς : Grading.Grade} {ps : List Parameter}
+    {Ξ : Scope} {Θ : Telescope k Ξ ps} {B : Term k (Ξ.extend ps.length)}
+    {ψ : ResultOwnership Grading.Grade ps.length} (hpos : Destructors.Pos d p q ς ds Ξ Θ B ψ)
+    (hB : B.blockNest names = .direct E) (hE : E ≠ D) : ¬ ds.HoldsOnly names D :=
+  fun h => by
+    have h' := h.pos hpos
+    rw [hB] at h'
+    exact hE h'
+
+/-- Destructors with a result that nests another type `E` of the block do not hold `D` alone. -/
+theorem Destructors.not_holdsOnly_of_nested {Γ : Scope} {ns : List Name} {names : List Name}
+    {ds : Destructors k Γ ns} {D E d : Name} {p q ς : Grading.Grade} {ps : List Parameter}
+    {Ξ : Scope} {Θ : Telescope k Ξ ps} {B : Term k (Ξ.extend ps.length)}
+    {ψ : ResultOwnership Grading.Grade ps.length} (hpos : Destructors.Pos d p q ς ds Ξ Θ B ψ)
+    {νs : List (Nest Name)} (hB : B.blockNest names = .inst νs)
+    (hν : Nest.direct E ∈ νs) (hE : E ≠ D) : ¬ ds.HoldsOnly names D := by
+  intro h
+  have hall : Nest.AllHoldOnly D νs := by
+    have h' := h.pos hpos
+    rw [hB] at h'
+    exact h'
+  exact hE (Nest.AllHoldOnly.mem hall hν)
 
 /-- No result of destructors none of which is recursive or nested has a position. -/
 theorem Destructors.Plain.resultNest {names : List Name} (e : Name) :
