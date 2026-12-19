@@ -143,6 +143,20 @@ theorem InstanceArgs.nest_substLevels {k' : Nat} (mark : Name → Option α)
 
 end
 
+theorem Term.blockNest_substLevels {k' : Nat} (names : List Name) (ls' : Fin k → Level k')
+    {Γ : Scope} (A : Term k Γ) : (A.substLevels ls').blockNest names = A.blockNest names :=
+  Term.nest_substLevels _ ls' A
+
+theorem Destructors.Plain.substLevels {k' : Nat} {names : List Name} (ls' : Fin k → Level k') :
+    {Γ : Scope} → {ns : List Name} → {ds : Destructors k Γ ns} → ds.Plain names →
+      (ds.substLevels ls').Plain names
+  | _, _, .nil, _ => fun _ hν => nomatch hν
+  | _, _, .cons _ _ _ _ B _ _ ds, h => fun ν hν => by
+    rw [Destructors.substLevels] at hν
+    rcases List.mem_cons.1 hν with rfl | hν
+    · exact (Term.nest_substLevels _ ls' B).trans h.cons_inv.1
+    · exact Destructors.Plain.substLevels ls' h.cons_inv.2 ν hν
+
 theorem Telescope.nestIn_substLevels {k' : Nat} (mark : Name → Option α)
     (ls' : Fin k → Level k') :
     {Γ : Scope} → {ν : Nesting α Γ} → {ps : List Parameter} → (Θ : Telescope k Γ ps) →

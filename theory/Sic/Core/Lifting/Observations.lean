@@ -233,11 +233,11 @@ theorem Term.cast_cast {Γ : Scope} {n m : Nat} (h : n = m) (h' : m = n) (t : Te
   subst h
   rfl
 
-theorem Destructors.Lifts.pos {Γ₀ : Scope} {κ : Universe k}
+theorem Destructors.Lifts.pos {Γ₀ : Scope} {κ : Universe k} {names : List Name}
     {o : Name → (ps : List Parameter) → Term k (Γ₀.extend ps.length)} :
     {Γ' : Scope} → {ρ : Lifting k Γ' Γ₀} → {Ξ₀ : Scope} → {θ : Subst k Γ₀ Ξ₀} → {ns : List Name} →
       {ds : Destructors k Ξ₀ ns} → {ns' : List Name} → {ds' : Destructors k Γ' ns'} →
-      Destructors.Lifts sig v κ o ρ @θ ds ds' → ns.Nodup →
+      Destructors.Lifts sig v κ names o ρ @θ ds ds' → ns.Nodup →
       ∀ {d : Name} {p q ς : Grade} {ps : List Parameter} {Ξ : Scope} {Θ : Telescope k Ξ ps}
         {B : Term k (Ξ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
         (hd : Destructors.Pos d p q ς ds Ξ Θ B ψ) {p' q' ς' : Grade} {ps' : List Parameter}
@@ -254,7 +254,7 @@ theorem Destructors.Lifts.pos {Γ₀ : Scope} {κ : Universe k}
             (θ' : Subst k'' Γ'' Γ') {a} (z : Var Γ' a), hd'.obsSubst o' @θ' (β z) = θ' z) ∧
           (hps ▸ Θ' : Telescope k Ξ' (ps.map (Parameter.scale (v.recursion * m.factor)))) =
             ((Θ.subst (hd.obsSubst o @θ)).rename ρ₁.ren).scale (v.recursion * m.factor) ∧
-          Term.Lifts sig v (ρ₁.liftN ps.length) .plain
+          Term.Lifts sig v (ρ₁.liftN ps.length) (B.blockNest names)
             ((o d ps).rename (Ren.liftN ps.length ρ₁.ren))
             (B.subst (Subst.liftN ps.length (hd.obsSubst o @θ)))
             (((congrArg List.length hps).trans (List.length_map _)) ▸ B') m
@@ -280,7 +280,7 @@ theorem Destructors.Lifts.pos {Γ₀ : Scope} {κ : Universe k}
         rw [hm x]
         show ((ρ.motive x).map _).map _ = _
         cases ρ.motive x <;> rfl
-  | _, _, _, _, _, _, _, _, .absent _ hds, hnd => by
+  | _, _, _, _, _, _, _, _, .absent _ _ hds, hnd => by
     intro hd p' q' ς' ps' Ξ' Θ' B' ψ' hd'
     have hnd' := List.nodup_cons.1 hnd
     cases hd with
@@ -288,12 +288,12 @@ theorem Destructors.Lifts.pos {Γ₀ : Scope} {κ : Universe k}
     | there hd₀ => exact Destructors.Lifts.pos hds hnd'.2 hd₀ hd'
 
 /-- A destructor of a lifting records its result in a sort of the quality of the motives. -/
-theorem Destructors.Lifts.pos_quality {Γ₀ : Scope} {κ : Universe k}
+theorem Destructors.Lifts.pos_quality {Γ₀ : Scope} {κ : Universe k} {names : List Name}
     {o : Name → (ps : List Parameter) → Term k (Γ₀.extend ps.length)} {d : Name} {p q ς : Grade}
     {ps : List Parameter} :
     {Γ' : Scope} → {ρ : Lifting k Γ' Γ₀} → {Ξ₀ : Scope} → {θ : Subst k Γ₀ Ξ₀} → {ns : List Name} →
       {ds : Destructors k Ξ₀ ns} → {ns' : List Name} → {ds' : Destructors k Γ' ns'} →
-      Destructors.Lifts sig v κ o ρ @θ ds ds' → {Ξ : Scope} → {Θ : Telescope k Ξ ps} →
+      Destructors.Lifts sig v κ names o ρ @θ ds ds' → {Ξ : Scope} → {Θ : Telescope k Ξ ps} →
       {B : Term k (Ξ.extend ps.length)} → {ψ : ResultOwnership Grade ps.length} →
       (hpos : Destructors.Pos d p q ς ds' Ξ Θ B ψ) → hpos.sort.quality = v.quality
   | _, _, _, _, _, _, _, _, .nil, _, _, _, _, hpos => nomatch hpos
@@ -301,7 +301,7 @@ theorem Destructors.Lifts.pos_quality {Γ₀ : Scope} {κ : Universe k}
     cases hpos with
     | here => rfl
     | there hpos => exact hds.pos_quality hpos
-  | _, _, _, _, _, _, _, _, .absent _ hds, _, _, _, _, hpos => hds.pos_quality hpos
+  | _, _, _, _, _, _, _, _, .absent _ _ hds, _, _, _, _, hpos => hds.pos_quality hpos
 
 /-- A destructor of the lifting of a codata type records its result in a sort of the quality of the
 motives of its instance. -/
@@ -516,7 +516,8 @@ theorem TypeDeclaration.Lifts.result {decl : TypeDeclaration} {D : Name}
     (bs : Args k Γ (List.replicate decl.varying ⟨.zero, .zero⟩)) (t : Term k Γ) {d : Name}
     {p q ς : Grade} {ps₁ : List Parameter} {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁}
     {B : Term decl.levels (Ξ.extend ps₁.length)} {ψ : ResultOwnership Grade ps₁.length}
-    (hd : Destructors.Pos d p q ς (T.body hI.inst) Ξ Θ B ψ) {p' q' ς' : Grade}
+    (hP : (T.body hI.inst).Plain decl.names) (hd : Destructors.Pos d p q ς (T.body hI.inst) Ξ Θ B ψ)
+    {p' q' ς' : Grade}
     {ps₁' : List Parameter} {Ξ' : Scope} {Θ' : Telescope (decl.levels + S.length) Ξ' ps₁'}
     {B' : Term (decl.levels + S.length) (Ξ'.extend ps₁'.length)}
     {ψ' : ResultOwnership Grade ps₁'.length}
@@ -574,6 +575,7 @@ theorem TypeDeclaration.Lifts.result {decl : TypeDeclaration} {D : Name}
     hI.lifted_inst (hI.lifting v has.length_eq)] at hb'
   obtain ⟨m, hps, ρ₁, β, hr, hm, ho, hΘ, hL₀⟩ :=
     hb'.pos (hsig.destructors_nodup hT) (hd.substLevels (Level.lifted S.length)) hd'
+  rw [Term.blockNest_substLevels, hP.pos hd] at hL₀
   subst hps
   cases (hΘ : Θ' = _)
   obtain ⟨_, hI₀⟩ := has.instantiates hρ S
@@ -724,7 +726,8 @@ theorem TypeDeclaration.Lifts.observation {decl : TypeDeclaration} {D : Name}
     (bs : Args k Γ (List.replicate decl.varying ⟨.zero, .zero⟩)) (t : Term k Γ) {d : Name}
     {p q ς : Grade} {ps₁ : List Parameter} {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁}
     {B : Term decl.levels (Ξ.extend ps₁.length)} {ψ : ResultOwnership Grade ps₁.length}
-    (hd : Destructors.Pos d p q ς (T.body hI.inst) Ξ Θ B ψ) {p' q' ς' : Grade}
+    (hP : (T.body hI.inst).Plain decl.names) (hd : Destructors.Pos d p q ς (T.body hI.inst) Ξ Θ B ψ)
+    {p' q' ς' : Grade}
     {ps₁' : List Parameter} {Ξ' : Scope} {Θ' : Telescope (decl.levels + S.length) Ξ' ps₁'}
     {B' : Term (decl.levels + S.length) (Ξ'.extend ps₁'.length)}
     {ψ' : ResultOwnership Grade ps₁'.length}
@@ -753,7 +756,7 @@ theorem TypeDeclaration.Lifts.observation {decl : TypeDeclaration} {D : Name}
                 (t.rename ρ.ren))).toSubst)))
         m := by
   obtain ⟨m, hps, _, _, _, _, hL₁, hIs, hΘ, h₁, -, h₂, h₃, h₄⟩ :=
-    hL.result hsig hT hρ hI has bs t hd hd' o'
+    hL.result hsig hT hρ hI has bs t hP hd hd' o'
   exact ⟨m, hps, hΘ, (hL₁.instantiate rfl (hIs.liftN ps₁.length)).congr h₁ h₂ h₃ h₄⟩
 
 end Sic.Core

@@ -133,12 +133,14 @@ theorem Term.blockName_cast {Γ : Scope} (names : List Name) {n m : Nat} (h : n 
   rfl
 
 theorem Term.Lifts.blockName {sig : Signature} {v : Lifting.Variables} {Γ' Γ : Scope}
-    {ρ : Lifting k Γ' Γ} {e : Term k Γ'} {A : Term k Γ} {A' : Term k Γ'} {m : Lifting.Result k}
-    (h : Term.Lifts sig v ρ .plain e A A' m) {names : List Name} {F : Name}
+    {ρ : Lifting k Γ' Γ} {n : Nest Name} {e : Term k Γ'} {A : Term k Γ} {A' : Term k Γ'}
+    {m : Lifting.Result k} (h : Term.Lifts sig v ρ n e A A' m) (hn : ∀ E, n ≠ .direct E)
+    {names : List Name} {F : Name}
     (hF : F ∈ names) (hA : A.blockName names = none) (S : List Nat) :
     A'.blockName [Lifting.name F S] = none := by
   cases h with
   | var => rfl
+  | block => exact absurd rfl (hn _)
   | @inst _ _ _ _ _ _ _ D _ _ _ _ _ S' =>
     show (if Lifting.name D S' ∈ [Lifting.name F S] then _ else _) = none
     split
@@ -154,17 +156,19 @@ theorem Destructors.Lifts.recursion {Γ₀ : Scope} {sig : Signature} {v : Lifti
     (S : List Nat) :
     {Γ' : Scope} → {ρ : Lifting k Γ' Γ₀} → {Ξ : Scope} → {θ : Subst k Γ₀ Ξ} → {ns : List Name} →
       {ds : Destructors k Ξ ns} → {ns' : List Name} → {ds' : Destructors k Γ' ns'} →
-      Destructors.Lifts sig v κ o ρ @θ ds ds' → Subst.Neutral θ →
+      Destructors.Lifts sig v κ names o ρ @θ ds ds' → Subst.Neutral θ →
       (∀ r ∈ ds.recursion names, r = none) → ∀ r ∈ ds'.recursion [Lifting.name F S], r = none
   | _, _, _, _, _, _, _, _, .nil, _, _ => fun _ hr => nomatch hr
   | _, _, _, _, _, _, _, _, .lifted hB _ h, hθ, hds => fun r hr => by
     rcases List.mem_cons.1 hr with rfl | hr
-    · rw [Term.blockName_cast]
-      exact hB.blockName hF
-        (Term.blockName_subst_neutral (hθ.liftN _) names _ (hds _ List.mem_cons_self)) S
+    · have hr : Term.blockName names _ = none := hds _ List.mem_cons_self
+      rw [Term.blockName_cast]
+      exact hB.blockName
+        (fun E he => nomatch ((Term.blockNest_eq_direct _).1 he).symm.trans hr) hF
+        (Term.blockName_subst_neutral (hθ.liftN _) names _ hr) S
     · exact Destructors.Lifts.recursion ho hF S h (hθ.snoc (ho _ _))
         (fun r hr => hds r (List.mem_cons_of_mem _ hr)) r hr
-  | _, _, _, _, _, _, _, _, .absent _ h, hθ, hds =>
+  | _, _, _, _, _, _, _, _, .absent _ _ h, hθ, hds =>
     Destructors.Lifts.recursion ho hF S h (hθ.snoc (ho _ _))
       (fun r hr => hds r (List.mem_cons_of_mem _ hr))
 

@@ -99,14 +99,16 @@ theorem InstanceArgs.Lifts.extend (hs : sig ⊆ sig') {Γ' Γ : Scope} {ρ : Lif
   h.ofTypeDeclarations fun _ h' => hs h'
 
 theorem Destructors.Lifts.extend (hs : sig ⊆ sig') {Γ₀ : Scope} {κ : Universe k}
-    {o : Name → (ps : List Parameter) → Term k (Γ₀.extend ps.length)} {Γ' : Scope}
+    {names : List Name} {o : Name → (ps : List Parameter) → Term k (Γ₀.extend ps.length)}
+    {Γ' : Scope}
     {ρ : Lifting k Γ' Γ₀} {Ξ : Scope} {θ : Subst k Γ₀ Ξ} {ns : List Name} {ds : Destructors k Ξ ns}
-    {ns' : List Name} {ds' : Destructors k Γ' ns'} (h : Destructors.Lifts sig v κ o ρ @θ ds ds') :
-    Destructors.Lifts sig' v κ o ρ @θ ds ds' := by
+    {ns' : List Name} {ds' : Destructors k Γ' ns'}
+    (h : Destructors.Lifts sig v κ names o ρ @θ ds ds') :
+    Destructors.Lifts sig' v κ names o ρ @θ ds ds' := by
   induction h with
   | nil => exact .nil
   | lifted hB hκ _ ih => exact .lifted (hB.extend hs) hκ ih
-  | absent hB _ ih => exact .absent hB ih
+  | absent hB hn _ ih => exact .absent hB hn ih
 
 theorem TypeDeclaration.Lifts.extend (hs : sig ⊆ sig') {decl : TypeDeclaration} {F : Name}
     {S : List Nat} {ns : List Name}
@@ -122,18 +124,17 @@ before it: the proofs that follow the liftings that a lifting reads, as the exis
 recursive results, go by induction on the entries of such a signature. -/
 
 /-- The signature declares each of its liftings after the type and the destructors that it lifts,
-and the results of the destructors of this type, when none of them is recursive or nested, do not
-hold the lifting, which is declared after them.
+this type has no recursive or nested destructor, and the results of its destructors do not hold the
+lifting, which is declared after them.
 RFC: `\mathsf{order}_{\uparrow}` -/
 def Signature.LiftsInOrder (sig : Signature) : Prop :=
   ∀ (pre sig₁ : Signature) (decl : TypeDeclaration) (D : Name) (S : List Nat) (ns : List Name)
     (body : decl.LiftingBody S ns),
     sig = pre ++ .typeDeclaration (decl.lifting D S ns body) :: sig₁ →
       .typeDeclaration decl ∈ sig → D ∈ decl.names →
-        .typeDeclaration decl ∈ sig₁ ∧ decl.Lifts sig₁ D S body ∧
+        .typeDeclaration decl ∈ sig₁ ∧ decl.Lifts sig₁ D S body ∧ decl.PlainCodata D ∧
           ∀ T ∈ decl.codataTypes, T.name = D → ∀ I : Instance decl.sorts decl.grades,
-            decl.constraint I → (T.body I).Plain decl.names →
-              (T.body I).Plain [Lifting.name D S]
+            decl.constraint I → (T.body I).Plain [Lifting.name D S]
 
 theorem Signature.LiftsInOrder.lifts (h : sig.LiftsInOrder) {decl : TypeDeclaration} {D : Name}
     {S : List Nat} {ns : List Name}
@@ -150,8 +151,16 @@ theorem Signature.LiftsInOrder.plain (h : sig.LiftsInOrder) {decl : TypeDeclarat
     (hd : .typeDeclaration decl ∈ sig) (hD : D ∈ decl.names)
     (hL : .typeDeclaration (decl.lifting D S ns body) ∈ sig) :
     ∀ T ∈ decl.codataTypes, T.name = D → ∀ I : Instance decl.sorts decl.grades,
-      decl.constraint I → (T.body I).Plain decl.names → (T.body I).Plain [Lifting.name D S] := by
+      decl.constraint I → (T.body I).Plain [Lifting.name D S] := by
   obtain ⟨pre, sig₁, rfl⟩ := List.append_of_mem hL
-  exact (h pre sig₁ decl D S ns body rfl hd hD).2.2
+  exact (h pre sig₁ decl D S ns body rfl hd hD).2.2.2
+
+/-- The type that a lifting of the signature lifts has no recursive or nested destructor. -/
+theorem Signature.LiftsInOrder.plainCodata (h : sig.LiftsInOrder) {decl : TypeDeclaration}
+    {D : Name} {S : List Nat} {ns : List Name} {body : decl.LiftingBody S ns}
+    (hd : .typeDeclaration decl ∈ sig) (hD : D ∈ decl.names)
+    (hL : .typeDeclaration (decl.lifting D S ns body) ∈ sig) : decl.PlainCodata D := by
+  obtain ⟨pre, sig₁, rfl⟩ := List.append_of_mem hL
+  exact (h pre sig₁ decl D S ns body rfl hd hD).2.2.1
 
 end Sic.Core

@@ -49,7 +49,8 @@ The lifting of the block of a recursor gives each type of the block its motive. 
 
 /-- The lifting of the scope of a recursor in itself, which lifts no variable and gives the types of
 the block whose names are `names` their motives in `C̄`, over the `n` parameters that vary `Θ` and
-the instance at the uniform arguments of `ā` and at the new variables of these parameters. -/
+the instance at the uniform arguments of `ā` and at the new variables of these parameters, of the
+factor `11ᵖ`, since its recursive result runs the recursor once. -/
 def Lifting.ofMotives {Γ Δ : Scope} (names : List Name) (qs : List Quality) (ls : List (Level k))
     (ps : List Grade) {n : Nat} (Θ : Telescope k Γ (List.replicate n ⟨.zero, .zero⟩))
     (as : InstanceArgs k Γ (Δ.extend n)) (l : Level k) (χ : Grade) (Cs : Motives k Γ) :
@@ -61,7 +62,7 @@ def Lifting.ofMotives {Γ Δ : Scope} (names : List Name) (qs : List Quality) (l
       match Cs.get (names.idxOf D) with
       | some ⟨n', C⟩ =>
         if h : n' = (List.replicate n (⟨.zero, .zero⟩ : Parameter)).length then
-          some ⟨n, Θ, .inst D qs ls ps (as.boundVarying n), h ▸ C, l, χ⟩
+          some ⟨n, Θ, .inst D qs ls ps (as.boundVarying n), h ▸ C, l, .linearLinear, χ⟩
         else none
       | none => none
     else none
@@ -84,7 +85,7 @@ theorem Lifting.ofMotives_block_inv {Γ Δ : Scope} {names : List Name} {qs : Li
     {l : Level k} {χ : Grade} {Cs : Motives k Γ} {D : Name} {b : Lifting.BlockMotive k Γ Γ}
     (h : (Lifting.ofMotives names qs ls ps Θ as l χ Cs).block D = some b) :
     D ∈ names ∧ ∃ C, Cs.get (names.idxOf D) = some ⟨_, C⟩ ∧
-      b = ⟨n, Θ, .inst D qs ls ps (as.boundVarying n), C, l, χ⟩ := by
+      b = ⟨n, Θ, .inst D qs ls ps (as.boundVarying n), C, l, .linearLinear, χ⟩ := by
   unfold Lifting.ofMotives at h
   by_cases hD : D ∈ names
   · simp only [hD, ↓reduceIte] at h

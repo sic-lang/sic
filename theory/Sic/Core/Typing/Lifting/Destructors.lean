@@ -167,7 +167,7 @@ theorem Destructors.Lifts.wfDestructors {decl : TypeDeclaration} {D : Name}
         (as' : InstanceArgs (decl.levels + S.length) Γ'
           ((decl.uniformScope.lifted S).extend (decl.varying + 1)))
         (ν' : Nesting Nat Γ'), (∀ (e : Scope.Entry) (x : Var Γ' e), ν' x = .plain) →
-        Destructors.Lifts sig v κ
+        Destructors.Lifts sig v κ decl.names
           (t.observation D qs ls ps ((InstanceArgs.identity decl.scope).rename α)) ρ @θ
           (ds.substLevels hI.levelSubst) ds' →
         Lifting.Typed sig v.quality ctx' ρ ctx₀ → (∀ D, ρ.block D = none) → Subst.Neutral @θ →
@@ -188,7 +188,7 @@ theorem Destructors.Lifts.wfDestructors {decl : TypeDeclaration} {D : Name}
     have hrec' : ds.Plain decl.names := hrec.cons_inv.2
     have hrecN' : ds.Plain [Lifting.name D S] := hrecN.cons_inv.2
     cases h with
-    | absent _ hds =>
+    | absent _ _ hds =>
       exact Destructors.Lifts.wfDestructors hT hadm hα ht hκ ds _ _ _ _ _ _ as' @ν' hν hds hρ hk
         (hθ.snoc (.obs ..)) hrec' hrecN' (fun h' => link (.there h'))
     | @lifted _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ m _ hB hκ' hds =>
@@ -198,6 +198,7 @@ theorem Destructors.Lifts.wfDestructors {decl : TypeDeclaration} {D : Name}
       have hP := stableUnderLevels.wfCtx hI.levelSubst
         ((presuppositions.wfCtx hα.wfCtx).wfCtx_params hT.1 hadm)
       have hn : B.blockNest decl.names = .plain := hrec.cons_inv.1
+      rw [Term.blockNest_substLevels, hn] at hB
       obtain ⟨hΘ₀, hB₀⟩ := hd.hasType_observations hT hadm hα ht
       obtain ⟨κ₁, _, hBσ⟩ := hB₀ hn
       have hΘctx := contextPresuppositions.hasType hBσ

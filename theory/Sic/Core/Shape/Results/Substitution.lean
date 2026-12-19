@@ -74,11 +74,11 @@ def Lifting.Shapes {Γ' Γ : Scope} (ρ : Lifting k Γ' Γ) (Λ : Nesting Shape.
     ∃ (y : Var Γ' a.motive) (m : Lifting.Result k) (m' : Shape.Motive),
       ρ.motive x = some (y, m) ∧ Λ x = .direct m' ∧ m'.Of m
 
-/-- The types of the blocks that the lifting `ρ` lifts have shapes in `block`, with the mode `11ᵐ`
-and the ownerships of their motives in the lifting. -/
+/-- The types of the blocks that the lifting `ρ` lifts have shapes in `block`, with the factors and
+the ownerships of their motives in the lifting. -/
 def Lifting.BlockShapes {Γ' Γ : Scope} (ρ : Lifting k Γ' Γ) (block : Name → Option Shape.Motive) :
     Prop :=
-  ∀ D b, ρ.block D = some b → ∃ Υ, block D = some ⟨Υ, .linearLinear, b.ownership⟩
+  ∀ D b, ρ.block D = some b → ∃ Υ, block D = some ⟨Υ, b.factor, b.ownership⟩
 
 namespace Lifting.Shapes
 
@@ -113,12 +113,13 @@ theorem isSome {a : Scope.Entry} (h : ρ.Shapes @ν) (x : Var Γ a) (hx : ν x �
 
 end Lifting.Shapes
 
-theorem Lifting.liftN_block_ownership {D : Name} : (n : Nat) → {Γ' Γ : Scope} →
+theorem Lifting.liftN_block_grades {D : Name} : (n : Nat) → {Γ' Γ : Scope} →
     {ρ : Lifting k Γ' Γ} → {b : Lifting.BlockMotive k (Γ'.extend n) (Γ.extend n)} →
-    (ρ.liftN n).block D = some b → ∃ b₀, ρ.block D = some b₀ ∧ b₀.ownership = b.ownership
-  | 0, _, _, _, _, h => ⟨_, h, rfl⟩
+    (ρ.liftN n).block D = some b →
+      ∃ b₀, ρ.block D = some b₀ ∧ b₀.factor = b.factor ∧ b₀.ownership = b.ownership
+  | 0, _, _, _, _, h => ⟨_, h, rfl, rfl⟩
   | n + 1, _, _, ρ, _, h => by
-    obtain ⟨b₁, h₁, he⟩ := Lifting.liftN_block_ownership n (ρ := ρ.lift) h
+    obtain ⟨b₁, h₁, he⟩ := Lifting.liftN_block_grades n (ρ := ρ.lift) h
     obtain ⟨b₀, h₀, rfl⟩ := Option.map_eq_some_iff.1 h₁
     exact ⟨b₀, h₀, he⟩
 
@@ -127,9 +128,9 @@ theorem Lifting.blockShapes_liftN_weaken {block : Name → Option Shape.Motive} 
     (hb : ρ.BlockShapes block) :
     Lifting.BlockShapes ((ρ.liftN n).weaken (e := e)) block := fun D _ hD => by
   obtain ⟨b₁, hb₁, rfl⟩ := Option.map_eq_some_iff.1 hD
-  obtain ⟨b₀, hb₀, he⟩ := Lifting.liftN_block_ownership n hb₁
+  obtain ⟨b₀, hb₀, hf, he⟩ := Lifting.liftN_block_grades n hb₁
   obtain ⟨Υ, hΥ⟩ := hb D b₀ hb₀
-  exact ⟨Υ, he ▸ hΥ⟩
+  exact ⟨Υ, hf ▸ he ▸ hΥ⟩
 
 theorem Lifting.liftN_block_none : (n : Nat) → {Γ' Γ : Scope} → {ρ : Lifting k Γ' Γ} →
     (∀ D, ρ.block D = none) → ∀ D, (ρ.liftN n).block D = none
@@ -690,7 +691,8 @@ theorem TypeDeclaration.Lifts.shape_result {decl : TypeDeclaration} {D : Name}
     (hms : as.shapes v lookup block Nesting.plain nsA = some (S.zip ms')) {d : Name}
     {p q ς : Grade} {ps₁ : List Parameter} {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁}
     {B : Term decl.levels (Ξ.extend ps₁.length)} {ψ : ResultOwnership Grade ps₁.length}
-    (hd : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ) {p' q' ς' : Grade}
+    (hP : (T.body hI.inst).Plain decl.names) (hd : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ)
+    {p' q' ς' : Grade}
     {ps₁' : List Parameter} {Ξ' : Scope} {Θ' : Telescope (decl.levels + S.length) Ξ' ps₁'}
     {B' : Term (decl.levels + S.length) (Ξ'.extend ps₁'.length)}
     {ψ' : ResultOwnership Grade ps₁'.length}
@@ -716,9 +718,9 @@ theorem TypeDeclaration.Lifts.shape_result {decl : TypeDeclaration} {D : Name}
       u.shape v lookup block (Nesting.liftN n Nesting.plain) .plain = none := fun u =>
     Term.shape_eq_none_of_avoids fun x hx => (hx (Nesting.liftN_plain _ h₀ _ x)).elim
   obtain ⟨_, _, ρ₁, _, A₀, _, hL₁, hIs, -, hnest, ⟨β, hA₀, hN⟩, -, hA, -⟩ :=
-    hL.result hsig hT hρ hI has bs t hd hd' (fun _ _ => .sort ⟨.prop, .zero⟩)
+    hL.result hsig hT hρ hI has bs t hP hd hd' (fun _ _ => .sort ⟨.prop, .zero⟩)
   obtain ⟨_, _, _, hLo⟩ :=
-    hL.observation hsig hT hρ hI has bs t hd hd' (fun _ _ => .sort ⟨.prop, .zero⟩)
+    hL.observation hsig hT hρ hI has bs t hP hd hd' (fun _ _ => .sort ⟨.prop, .zero⟩)
   have hid : ∀ {a} (x : Var [] a), ρ.ren x = x := fun x => nomatch x
   rw [Term.rename_id_of (Ren.liftN_id_of _ hid)] at hLo
   rw [hLo.shape_subst (Lifting.liftN_motive_eq_none hρ _) ts.toSubst
@@ -738,10 +740,10 @@ theorem TypeDeclaration.Lifts.shape_result {decl : TypeDeclaration} {D : Name}
     · rw [hy, hy]
       exact shape_none_without_position _
   have hbN : ∀ D b, (ρ.liftN ps₁.length).block D = some b →
-      ∃ Υ, block D = some ⟨Υ, .linearLinear, b.ownership⟩ := fun D _ hD => by
-    obtain ⟨b₀, hb₀, he⟩ := Lifting.liftN_block_ownership ps₁.length hD
+      ∃ Υ, block D = some ⟨Υ, b.factor, b.ownership⟩ := fun D _ hD => by
+    obtain ⟨b₀, hb₀, hf, he⟩ := Lifting.liftN_block_grades ps₁.length hD
     obtain ⟨Υ, hΥ⟩ := hb D b₀ hb₀
-    exact ⟨Υ, he ▸ hΥ⟩
+    exact ⟨Υ, hf ▸ he ▸ hΥ⟩
   refine (hL₁.shape_instantiate (block₀ := fun _ => none) hex rfl (hIs.liftN ps₁.length)
     (νs := Nesting.liftN ps₁.length (Nesting.liftN (decl.varying + 1) (Shape.motives (S.zip ms'))))
     ?_

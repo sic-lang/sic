@@ -114,20 +114,22 @@ structure Lifting.BlockMotive (k : Nat) (Γ' Γ : Scope) where
       (List.replicate varying (⟨.zero, .zero⟩ : Parameter)).length).extend 1)
   /-- The level of the sort of the motive. -/
   level : Level k
-  /-- The ownership `χ` of the results of the recursor, which the motive is the type of. -/
+  /-- The factor of the recursive result that the motive is the type of. -/
+  factor : Grade
+  /-- The ownership `χ` of the recursive result that the motive is the type of. -/
   ownership : Grade
 
 /-- The motive `b` of a type of a block in the scope `Γ'` extended by a new entry. -/
 def Lifting.BlockMotive.weaken {Γ' Γ : Scope} {e : Scope.Entry} (b : Lifting.BlockMotive k Γ' Γ) :
     Lifting.BlockMotive k (e :: Γ') Γ :=
   ⟨b.varying, b.telescope, b.type, b.motive.rename (Ren.liftN 1 (Ren.liftN _ Ren.weaken)), b.level,
-    b.ownership⟩
+    b.factor, b.ownership⟩
 
 /-- The motive `b` of a type of a block under a new entry of both scopes. -/
 def Lifting.BlockMotive.lift {Γ' Γ : Scope} {e : Scope.Entry} (b : Lifting.BlockMotive k Γ' Γ) :
     Lifting.BlockMotive k (e :: Γ') (e :: Γ) :=
   ⟨b.varying, b.telescope.rename Ren.weaken, b.type.rename (Ren.liftN _ Ren.weaken),
-    b.motive.rename (Ren.liftN 1 (Ren.liftN _ Ren.weaken)), b.level, b.ownership⟩
+    b.motive.rename (Ren.liftN 1 (Ren.liftN _ Ren.weaken)), b.level, b.factor, b.ownership⟩
 
 /-- A lifting of the scope `Γ` in the scope `Γ'`.
 The RFC finds the variables, their motives and the types of a block by their names. -/
@@ -604,8 +606,8 @@ inductive Term.Lifts (sig : Signature) (v : Lifting.Variables) :
       (hx : ρ.motive x = some (y, m)) (hts : ts.AvoidsLifted ρ) :
       Term.Lifts sig v ρ .plain u (.var x ts) (.var y ((ts.rename ρ.ren).snoc u)) m
   /-- An instance of a type of the block lifted, at a position that holds this type: the motive of
-  this type at the arguments that vary of the instance and at the term, of the factor `11ᵖ`, since
-  its recursive result runs the recursor once.
+  this type at the arguments that vary of the instance and at the term, of the factor and the
+  ownership that the motive gives the recursive result.
   The position tells that the uniform arguments of the instance are those that the motive is over,
   which a well-formed declaration ensures, so the rule does not compare them.
   RFC: `\uparrow_T` -/
@@ -614,7 +616,7 @@ inductive Term.Lifts (sig : Signature) (v : Lifting.Variables) :
       {as : InstanceArgs k Γ (Δ.extend b.varying)} (hD : ρ.block D = some b) :
       Term.Lifts sig v ρ (.direct D) u (.inst D qs ls ps as)
         (b.motive.motiveAt ((as.varying b.varying).rename ρ.ren) u)
-        ⟨b.level, .linearLinear, b.ownership⟩
+        ⟨b.level, b.factor, b.ownership⟩
   /-- An instance of a declared type of which an argument at least is lifted: the instance of the
   lifting of this type at the parameters of these arguments, at these arguments lifted, at the
   arguments that vary and at the term, of the ownership `11ᵖ`, since its recursive result is a new
@@ -723,21 +725,23 @@ theorem Lifting.resultGrade_run_eq_zero :
 
 /--
 `Σ ⊢ d̄ ↑ y = d̄'`: the destructors `d̄'` are the destructors `d̄` of a codata type lifted at the
-term `y` of this type, where `κ` is the sort of the lifting, `o` gives the observation of `y` by
-each destructor, `θ` these observations for the destructors before `d̄`, on which `d̄` depend, and
-`ρ` the variables lifted and their motives.
+term `y` of this type, where `κ` is the sort of the lifting, `names` the names of the types of the
+block of the codata type, at whose positions the result of each destructor is lifted, `o` gives the
+observation of `y` by each destructor, `θ` these observations for the destructors before `d̄`, on
+which `d̄` depend, and `ρ` the variables lifted and their motives.
 -/
 inductive Destructors.Lifts {Γ₀ : Scope} (sig : Signature) (v : Lifting.Variables) (κ : Universe k)
-    (o : Name → (ps : List Parameter) → Term k (Γ₀.extend ps.length)) :
+    (names : List Name) (o : Name → (ps : List Parameter) → Term k (Γ₀.extend ps.length)) :
     {Γ' : Scope} → Lifting k Γ' Γ₀ → {Ξ : Scope} → Subst k Γ₀ Ξ → {ns : List Name} →
       Destructors k Ξ ns → {ns' : List Name} → Destructors k Γ' ns' → Prop where
   /-- No destructor.
   RFC: `\uparrow_{\bar d\varepsilon}` -/
   | nil {Γ' : Scope} {ρ : Lifting k Γ' Γ₀} {Ξ : Scope} {θ : Subst k Γ₀ Ξ} :
-      Destructors.Lifts sig v κ o ρ @θ .nil .nil
-  /-- A destructor whose result is lifted at the observation of `y` by it, which the lifting has, at
-  its arguments used `r` times the factor `π` of the result lifted more, with this result lifted,
-  whose sort is that of the motives at the level of the result lifted.
+      Destructors.Lifts sig v κ names o ρ @θ .nil .nil
+  /-- A destructor whose result is lifted at the observation of `y` by it, at the nesting of this
+  result in the block, which the lifting has, at its arguments used `r` times the factor `π` of the
+  result lifted more, with this result lifted, whose sort is that of the motives at the level of the
+  result lifted.
   RFC: `\uparrow_{\bar d|}` -/
   | lifted {Γ' : Scope} {ρ : Lifting k Γ' Γ₀} {Ξ : Scope} {θ : Subst k Γ₀ Ξ} {d : Name}
       {ns ns' : List Name} {ps : List Parameter} {p q ς : Grade} {Θ : Telescope k Ξ ps}
@@ -747,26 +751,29 @@ inductive Destructors.Lifts {Γ₀ : Scope} (sig : Signature) (v : Lifting.Varia
       {ds' : Destructors k
         (.secondOrder (ps.map (Parameter.scale (v.recursion * m.factor)))
           (Lifting.resultOwnership m.ownership _) :: Γ') ns'}
-      (hB : Term.Lifts sig v (ρ.liftN ps.length) .plain
+      (hB : Term.Lifts sig v (ρ.liftN ps.length) (B.blockNest names)
         ((o d ps).rename (Ren.liftN ps.length ρ.ren))
         (B.subst (Subst.liftN ps.length θ)) B' m)
       (hκ : (⟨v.quality, m.level⟩ : Universe k) ≼ κ)
-      (hds : Destructors.Lifts sig v κ o ρ.weaken
+      (hds : Destructors.Lifts sig v κ names o ρ.weaken
         (θ.snoc (e := .secondOrder ps ψ) (o d ps)) ds ds') :
-      Destructors.Lifts sig v κ o ρ @θ (.cons (d := d) p q ς Θ B κ_B ψ ds)
+      Destructors.Lifts sig v κ names o ρ @θ (.cons (d := d) p q ς Θ B κ_B ψ ds)
         (.cons (d := d) (Lifting.resultGrade v.quality p) .zero v.requirement
           (((Θ.subst θ).rename ρ.ren).scale (v.recursion * m.factor))
           ((List.length_map (Parameter.scale (v.recursion * m.factor))).symm ▸ B')
           ⟨v.quality, m.level⟩ (Lifting.resultOwnership m.ownership _) ds')
-  /-- A destructor in whose result no variable lifted occurs, which the lifting does not have.
+  /-- A destructor in whose result no variable lifted occurs, nor a type of the block, which the
+  lifting does not have.
   RFC: `\uparrow_{\bar d\notin}` -/
   | absent {Γ' : Scope} {ρ : Lifting k Γ' Γ₀} {Ξ : Scope} {θ : Subst k Γ₀ Ξ} {d : Name}
       {ns ns' : List Name} {ps : List Parameter} {p q ς : Grade} {Θ : Telescope k Ξ ps}
       {B : Term k (Ξ.extend ps.length)} {κ_B : Universe k} {ψ : ResultOwnership Grade ps.length}
       {ds : Destructors k (.secondOrder ps ψ :: Ξ) ns} {ds' : Destructors k Γ' ns'}
       (hB : (B.subst (Subst.liftN ps.length θ)).AvoidsLifted (ρ.liftN ps.length))
-      (hds : Destructors.Lifts sig v κ o ρ (θ.snoc (e := .secondOrder ps ψ) (o d ps)) ds ds') :
-      Destructors.Lifts sig v κ o ρ @θ (.cons (d := d) p q ς Θ B κ_B ψ ds) ds'
+      (hn : B.blockNest names = .plain)
+      (hds : Destructors.Lifts sig v κ names o ρ (θ.snoc (e := .secondOrder ps ψ) (o d ps)) ds
+        ds') :
+      Destructors.Lifts sig v κ names o ρ @θ (.cons (d := d) p q ς Θ B κ_B ψ ds) ds'
 
 /-! ## Signatures That Hold a Lifting
 
@@ -781,7 +788,7 @@ def TypeDeclaration.Lifts (sig : Signature) (decl : TypeDeclaration) (D : Name) 
     (body : decl.LiftingBody S ns) : Prop :=
   ∃ T ∈ decl.codataTypes, T.name = D ∧
     ∀ I : Instance (decl.sorts + 1) (decl.liftingGrades S),
-      Destructors.Lifts sig I.liftingVariables (decl.liftingSort S I)
+      Destructors.Lifts sig I.liftingVariables (decl.liftingSort S I) decl.names
         (decl.liftedObservation D S.length I.lifted) (decl.liftingScope S I)
         ((InstanceArgs.identity decl.scope).rename (Ren.weakenTop decl.varying)).toSubst
         ((T.body I.lifted).substLevels (Level.lifted S.length)) (body I)

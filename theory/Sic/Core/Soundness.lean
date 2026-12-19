@@ -1339,7 +1339,7 @@ theorem WfSig.validEntries {ι : Interpretation} {sigM : Signature}
         exact ⟨hι _ hmem, fun inst ρ => (soundnessIn.hasType hd hord hrest (hA inst) ρ).empty⟩
       | typeDeclaration hdecl _ _ =>
         exact ⟨declarationSoundnessIn.wfTypeDeclaration hd hord hrest hmem hdecl, trivial⟩
-      | lifting hdecl _ _ =>
+      | lifting hdecl _ _ _ =>
         exact ⟨declarationSoundnessIn.wfTypeDeclaration hd hord hrest hmem hdecl, trivial⟩
     · exact hrest e' he'
 
