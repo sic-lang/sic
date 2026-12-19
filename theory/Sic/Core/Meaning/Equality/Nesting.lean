@@ -89,10 +89,10 @@ theorem NestRel.levelLe {sig : Signature} {ι : Interpretation} {m n : Nat} (hmn
 termination_by structural h => h
 
 theorem NestDesRel.levelLe {sig : Signature} {ι : Interpretation} {m n : Nat} (hmn : m ≤ n)
-    {s : Quality} {Γ : Scope} {ν : Nesting NestLeaf Γ} {ns : List Name} {ds : Destructors 0 Γ ns}
-    {θ : Subst 0 [] Γ} {S : ObsRel} :
-    NestDesRel sig ι m (fun k _ => levelRel sig ι k) s @ν ds @θ S →
-      NestDesRel sig ι n (fun k _ => levelRel sig ι k) s @ν ds @θ S
+    {s : Quality} {mark : Name → Option NestLeaf} {Γ : Scope} {ν : Nesting NestLeaf Γ}
+    {ns : List Name} {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ} {S : ObsRel} :
+    NestDesRel sig ι m (fun k _ => levelRel sig ι k) s mark @ν ds @θ S →
+      NestDesRel sig ι n (fun k _ => levelRel sig ι k) s mark @ν ds @θ S
   | .nil => .nil
   | .cons hν hΘ F hF hκ hBresp G hG hresp hκB =>
     .cons hν (TelRel.levelLe hmn hΘ) F (fun ts hts => NestRel.levelLe hmn (hF ts hts)) hκ hBresp G
@@ -286,7 +286,7 @@ theorem NestRel.agree {sig : Signature} {ι : Interpretation} {n : Nat} (hd : si
     | inst hνs =>
       refine NestRel.codata_inv hd h hI hκ h' fun _ _ _ _ _ hS' => ?_
       exact TermRel.computed_congr (corecRel_congr
-        (NestDesRel.agree_drop hd ih hS (Nesting.ofArgs_drop₃ hνs) _ _ hS'))
+        (NestDesRel.agree_drop hd ih hS Nest.none_marksRel₃ (Nesting.ofArgs_drop₃ hνs) _ _ hS'))
     | plain hτ =>
       cases hτ with
       | inst hνs =>
@@ -302,7 +302,7 @@ theorem NestRel.agree {sig : Signature} {ι : Interpretation} {n : Nat} (hd : si
           exact TermRel.computed_congr fun v w => ((CodataType.blockRel_iff_corecRel hE.isPer hm'
             (TypeDeclaration.codataTypes_nodup (hd.nodup hdecl)) hT hv₀ fun X hX _ hA' o₁ o₂ =>
               (hb X hX _ hT _ _ hA' o₁ o₂).symm.trans
-              (NestDesRel.agree hd ih hS (Nesting.ofArgs_rel₃ hνs) _ _ (by
+              (NestDesRel.agree hd ih Nest.none_marksRel₃ hS (Nesting.ofArgs_rel₃ hνs) _ _ (by
                 have hS'' := hS' X hX _ hT _ hI _ hv₀
                 simp only [hrec.nestAt, Nest.map] at hS''
                 exact (hS''.atClosedValues hd).levelLe hm) o₁ o₂).symm) v w).symm
@@ -312,7 +312,8 @@ theorem NestRel.agree {sig : Signature} {ι : Interpretation} {n : Nat} (hd : si
     cases hτ with
     | inst hνs =>
       refine NestRel.codataProp_inv hd h hI hκ h' fun _ _ _ _ hS' => ?_
-      have hc := NestDesRel.agree_drop hd ih hS (Nesting.ofArgs_drop₃ hνs) _ _ hS'
+      have hc := NestDesRel.agree_drop hd ih hS Nest.none_marksRel₃ (Nesting.ofArgs_drop₃ hνs) _ _
+        hS'
       exact fun _ _ => ⟨ObsRel.truth_mono fun o₁ o₂ => (hc o₁ o₂).1,
         ObsRel.truth_mono fun o₁ o₂ => (hc o₁ o₂).2⟩
     | plain hτ =>
@@ -330,7 +331,7 @@ theorem NestRel.agree {sig : Signature} {ι : Interpretation} {n : Nat} (hd : si
           exact fun _ _ => (CodataType.blockTruth_iff_truth hE.isPer hm'
             (TypeDeclaration.codataTypes_nodup (hd.nodup hdecl)) hT hv₀ fun B hB _ hA' o₁ o₂ =>
               (hb B hB _ hT _ _ hA' o₁ o₂).symm.trans
-              (NestDesRel.agree hd ih hS (Nesting.ofArgs_rel₃ hνs) _ _ (by
+              (NestDesRel.agree hd ih Nest.none_marksRel₃ hS (Nesting.ofArgs_rel₃ hνs) _ _ (by
                 have hS'' := hS' B hB _ hT _ hI _ hv₀
                 simp only [hrec.nestAt, Nest.map] at hS''
                 exact (hS''.atClosedValues hd).levelLe hm) o₁ o₂).symm).symm
@@ -436,30 +437,32 @@ termination_by structural h _ _ _ _ => h
 
 theorem NestDesRel.agree_drop {sig : Signature} {ι : Interpretation} {n : Nat}
     (hd : sig.Distinct) (ih : ∀ m, m < n → (levelRel sig ι m).IsPer) {s : Quality} {Γ : Scope}
+    {m m' : Name → Option NestLeaf}
     {ν ν' : Nesting NestLeaf Γ} {ns : List Name} {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ}
     {S : ObsRel} :
-    NestDesRel sig ι n (fun m _ => levelRel sig ι m) s @ν ds @θ S →
+    NestDesRel sig ι n (fun m _ => levelRel sig ι m) s m @ν ds @θ S →
+      Nest.MarksRel₃ (fun x y _ => ∀ A t u, x A t u ↔ y A t u) m m' m' →
       Nesting.Drop (fun Y => ∀ A s' F',
         NestRel sig ι n (fun m _ => levelRel sig ι m) s' .plain A F' →
         ∀ t u, Y A t u ↔ F' t u) (fun x y => ∀ A t u, x A t u ↔ y A t u) @ν @ν' →
       ∀ (s' : Quality) (S' : ObsRel),
-        NestDesRel sig ι n (fun m _ => levelRel sig ι m) s' @ν' ds @θ S' →
+        NestDesRel sig ι n (fun m _ => levelRel sig ι m) s' m' @ν' ds @θ S' →
         ∀ o₁ o₂, S o₁ o₂ ↔ S' o₁ o₂
-  | .nil, _, _, _, h' => by cases h'; exact fun _ _ => .rfl
-  | .cons (ps := ps) (B := B) hν hΘ F hF _ hBresp _ hG _ _, hR, _, _, h' => by
+  | .nil, _, _, _, _, h' => by cases h'; exact fun _ _ => .rfl
+  | .cons (ps := ps) (B := B) hν hΘ F hF _ hBresp _ hG _ _, hm, hR, _, _, h' => by
     have hSΘp := TelRel.isPer hd ih (fun _ => .plain) hΘ
     have hEp := AbstractionRel.isPer hSΘp (fun ts hts => NestRel.isPer hd ih .plain (hF ts hts))
       hBresp
-    have hB := Term.nest_drop₃ (fun _ => .inl ⟨rfl, rfl, rfl⟩) (Nesting.liftN_drop₃ ps.length hR) B
+    have hB := Term.nest_drop₃ hm (Nesting.liftN_drop₃ ps.length hR) B
     refine NestDesRel.cons_inv h' (hB.eq_plain hν).1 fun _ hΘ' F' hF' _ _ _ hG' _ _ => ?_
     have hSS := TelRel.congr hd ih hΘ _ _ _ hΘ' (fun _ => .plain)
     have hEE := AbstractionRel.congr hSΘp hSS fun ts hts =>
       NestRel.agree hd ih (hF ts hts) (.plain .plain) _ _ (hF' ts ((hSS _ _).1 hts))
     exact ObsRel.cons_congr hEp hEE fun f hf =>
-      NestDesRel.agree_drop hd ih (hG f hf) (Nesting.lift_drop₃ hR) _ _ (hG' f ((hEE f f).1 hf))
-  | .nested (ps := ps) (B := B) hν hΘ F hF _ _ _ hG _, hR, _, _, h' => by
+      NestDesRel.agree_drop hd ih (hG f hf) hm (Nesting.lift_drop₃ hR) _ _ (hG' f ((hEE f f).1 hf))
+  | .nested (ps := ps) (B := B) hν hΘ F hF _ _ _ hG _, hm, hR, _, _, h' => by
     have hSΘp := TelRel.isPer hd ih (fun _ => .plain) hΘ
-    have hB := Term.nest_drop₃ (fun _ => .inl ⟨rfl, rfl, rfl⟩) (Nesting.liftN_drop₃ ps.length hR) B
+    have hB := Term.nest_drop₃ hm (Nesting.liftN_drop₃ ps.length hR) B
     cases h' with
     | cons hν' hΘ' F' hF' _ hBresp' _ hG' _ _ =>
       have hSS := TelRel.congr hd ih hΘ _ _ _ hΘ' (fun _ => .plain)
@@ -469,7 +472,7 @@ theorem NestDesRel.agree_drop {sig : Signature} {ι : Interpretation} {n : Nat}
       have hEp' := AbstractionRel.isPer hSΘp'
         (fun ts hts => NestRel.isPer hd ih .plain (hF' ts hts)) hBresp'
       have hGG : ∀ f, AbstractionRel _ F' f f → ∀ o₁ o₂, _ ↔ _ := fun f hf =>
-        NestDesRel.agree_drop hd ih (hG f) (Nesting.lift_drop₃ hR) _ _ (hG' f hf)
+        NestDesRel.agree_drop hd ih (hG f) hm (Nesting.lift_drop₃ hR) _ _ (hG' f hf)
       exact fun o₁ o₂ =>
         ⟨fun ⟨h₁, h₂⟩ =>
           have h₁' := (hEE _ _).1 h₁
@@ -481,16 +484,17 @@ theorem NestDesRel.agree_drop {sig : Signature} {ι : Interpretation} {n : Nat}
       exact fun o₁ o₂ => and_congr
         (AbstractionRel.congr hSΘp hSS (fun ts hts =>
           NestRel.agree hd ih (hF ts hts) hB _ _ (hF' ts ((hSS _ _).1 hts))) _ _)
-        (NestDesRel.agree_drop hd ih (hG (.sort ⟨.type, .zero⟩)) (Nesting.lift_drop₃ hR) _ _
+        (NestDesRel.agree_drop hd ih (hG (.sort ⟨.type, .zero⟩)) hm (Nesting.lift_drop₃ hR) _ _
           (hG' (.sort ⟨.type, .zero⟩)) o₁ o₂)
 termination_by structural h _ _ _ _ => h
 
 theorem NestDesRel.agree {sig : Signature} {ι : Interpretation} {n : Nat} (hd : sig.Distinct)
     (ih : ∀ m, m < n → (levelRel sig ι m).IsPer)
-    {s : Quality} {Γ : Scope}
-    {ν : Nesting NestLeaf Γ} {ns : List Name} {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ}
+    {s : Quality} {mark : Name → Option NestLeaf} (hm : Nest.MarksAll (fun _ => False) mark)
+    {Γ : Scope} {ν : Nesting NestLeaf Γ} {ns : List Name} {ds : Destructors 0 Γ ns}
+    {θ : Subst 0 [] Γ}
     {S : ObsRel} :
-    NestDesRel sig ι n (fun m _ => levelRel sig ι m) s @ν ds @θ S →
+    NestDesRel sig ι n (fun m _ => levelRel sig ι m) s mark @ν ds @θ S →
       Nesting.All (fun Y => ∀ A s' F',
         NestRel sig ι n (fun m _ => levelRel sig ι m) s' .plain A F' →
         ∀ t u, Y A t u ↔ F' t u) @ν →
@@ -507,19 +511,20 @@ theorem NestDesRel.agree {sig : Signature} {ι : Interpretation} {n : Nat} (hd :
       have ⟨_, hv⟩ := hB' ts hts'
       NestRel.agree hd ih (hF ts hts) (.plain .plain) _ _ (.plain hv (hF' ts hts' _ hv))
     exact ObsRel.cons_congr hEp hEE fun f hf =>
-      NestDesRel.agree hd ih (hG f hf) (Nesting.lift_rel₃ hν) _ _ (hG' f ((hEE f f).1 hf))
+      NestDesRel.agree hd ih hm (hG f hf) (Nesting.lift_rel₃ hν) _ _ (hG' f ((hEE f f).1 hf))
   | .nested (ps := ps) (B := B) (SΘ := SΘ) _ hΘ F hF _ _ _ hG _, hν, _, _, h' => by
     refine DesRel.cons_inv h' rfl fun _ hΘ' F' hB' hF' _ hBresp' _ hG' _ _ => ?_
     have hSΘp' := TelRel.isPer hd ih (fun _ => .plain) hΘ'
     have hEE := AbstractionRel.unique_of_agree hd ih hΘ hΘ' fun ts hts hts' =>
       have ⟨_, hv⟩ := hB' ts hts'
       NestRel.agree hd ih (hF ts hts)
-        (.plain (Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hν) B)) _ _
+        (.plain (Term.nest_marks_rel₃ (hm.rel₃ fun _ h => h.elim)
+          (Nesting.liftN_rel₃ ps.length hν) B)) _ _
         (.plain hv (hF' ts hts' _ hv))
     have hEp' := AbstractionRel.isPer hSΘp'
       (fun ts hts => have ⟨_, hv⟩ := hB' ts hts; FieldRel.isPer hd ih (hF' ts hts _ hv)) hBresp'
     have hGG : ∀ f, AbstractionRel _ F' f f → ∀ o₁ o₂, _ ↔ _ := fun f hf =>
-      NestDesRel.agree hd ih (hG f) (Nesting.lift_rel₃ hν) _ _ (hG' f hf)
+      NestDesRel.agree hd ih hm (hG f) (Nesting.lift_rel₃ hν) _ _ (hG' f hf)
     exact fun o₁ o₂ =>
       ⟨fun ⟨h₁, h₂⟩ =>
         have h₁' := (hEE _ _).1 h₁

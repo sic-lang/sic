@@ -1044,7 +1044,7 @@ theorem NestRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         exact ResultSoundAt.inst hd hord h hI' (hI₂.levelEquiv hls₂.symm) hadm hrec
           fun d p q ς ps₁ Ξ Θ B ψ hpos => ResultSoundAt.atLevels hd hI hls₁.symm
             (hls.trans hls₂.symm) has₁.symm has₂.symm hpos
-            (NestDesRel.resultSound hd hord hE (hpos.substLevels _) hS
+            (NestDesRel.resultSound hd hord hE (fun _ => rfl) (hpos.substLevels _) hS
               (Nesting.ofArgs_rel₃ hτs) (Nesting.ofArgs_rel₃ hνs) hSP hSo
               (ObsEquiv.of_computes hd h hI.toAsMany _ hc₁ hw₁)
                 (ObsEquiv.of_computes hd h hI.toAsMany _ hc₂ hw₂)
@@ -1066,7 +1066,7 @@ theorem NestRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         exact ResultSoundAt.inst hd hord h hI' (hI₂.levelEquiv hls₂.symm) hadm hrec
           fun d p q ς ps₁ Ξ Θ B ψ hpos => ResultSoundAt.atLevels hd hI hls₁.symm
             (hls.trans hls₂.symm) has₁.symm has₂.symm hpos
-            (NestDesRel.resultSound hd hord hE (hpos.substLevels _) hS
+            (NestDesRel.resultSound hd hord hE (fun _ => rfl) (hpos.substLevels _) hS
               (Nesting.ofArgs_rel₃ hτs) (Nesting.ofArgs_rel₃ hνs) hSP hSo (.inl rfl) (.inl rfl)
               (funext fun _ => funext fun x => (hpos.obsSubst_posSubstLevels _ _ _ x).symm)
               (funext fun _ => funext fun x => (hpos.obsSubst_posSubstLevels _ _ _ x).symm)
@@ -1084,13 +1084,14 @@ theorem NestDesRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     {E : IndexRel (Term 0 [])}
     (hE : ∀ D A₁ A₂ A₁' A₂', E D A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
       E D A₁' A₂')
+    {mark : Name → Option NestLeaf} (hm : ∀ D, mark D = none)
     {ρ₁ ρ₂ : Lifting 0 [] []} {nv : Nat} {φ₁ φ₂ : ResultFamily nv} {n : Nat} {s : Quality}
     {d : Name} {p q ς : Grade} {ps : List Parameter} :
     {Γ : Scope} → {nms : List Name} → {ds : Destructors 0 Γ nms} → {Ξ : Scope} →
       {Θ : Telescope 0 Ξ ps} → {B : Term 0 (Ξ.extend ps.length)} →
       {ψ : ResultOwnership Grade ps.length} → (hpos : ds.Pos d p q ς Ξ Θ B ψ) →
       {ν' : Nesting NestLeaf Γ} → {θ₁ θ₂ : Subst 0 [] Γ} → {S : ObsRel} →
-      NestDesRel sig ι n (fun m _ => levelRel sig ι m) s @ν' ds @θ₁ S →
+      NestDesRel sig ι n (fun m _ => levelRel sig ι m) s mark @ν' ds @θ₁ S →
       Nesting.All (fun x => LeafCongr sig ι x) @ν' → {ν : Nesting Name Γ} →
       Nesting.Rel (ResultLeaf sig ι v ρ₁ ρ₂ φ₁ φ₂ E) @ν @ν' →
       NestDesPos sig ι E @ν @ν ds @θ₁ @θ₂ → {o₁ o₂ f₁ f₂ : Observations} →
@@ -1111,7 +1112,8 @@ theorem NestDesRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     subst hσ₁
     refine ⟨SΘ, hΘ, fun _ _ _ _ _ _ _ => ?_⟩
     have e : νB = .plain := hνB.trans
-      ((Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hRel) B).eq_plain_of_plain hν)
+      ((Term.nest_rel₃_of_none hm
+        (Nesting.liftN_rel₃ ps.length hRel) B).eq_plain_of_plain hν)
     subst e
     exact ResultSoundAt.plain
   | _, _, _, _, _, B, _, .here, _, θ₁, θ₂, _, .nested (SΘ := SΘ) hν hΘ F hF hκ _ _ _ _, hAll, ν,
@@ -1121,8 +1123,9 @@ theorem NestDesRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     refine ⟨SΘ, hΘ, fun ts us hts A₁ A₂ h₁ h₂ => ?_⟩
     have htt := hSp.left hts
     have hAllB := Term.nest_all (p := fun x : NestLeaf => LeafCongr sig ι x)
-      (mark := fun _ => none) (fun _ _ h => nomatch h) (Nesting.liftN_rel₃ ps.length hAll) B
-    have hRelB := Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hRel) B
+      (fun D _ h => nomatch (hm D).symm.trans h) (Nesting.liftN_rel₃ ps.length hAll) B
+    have hRelB := Term.nest_rel₃_of_none hm
+      (Nesting.liftN_rel₃ ps.length hRel) B
     have hPB : NestPos sig ι E (B.nest (fun _ => none) (Nesting.liftN ps.length ν))
         (B.nest (fun _ => none) (Nesting.liftN ps.length ν)) (B.subst (Subst.append θ₁ ts.toSubst))
         (B.subst (Subst.append θ₂ us.toSubst)) := by
@@ -1155,7 +1158,7 @@ theorem NestDesRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       rcases hf₂.head hκ hq with h₂ | h₂
       · exact .inl h₂
       exact .inr ⟨h₁, h₂⟩
-    refine NestDesRel.resultSound hd hord hE hp (hG _ (hEp.left hfo))
+    refine NestDesRel.resultSound hd hord hE hm hp (hG _ (hEp.left hfo))
       (Nesting.lift_rel₃ hAll) (Nesting.lift_rel₃ hRel) ?_ ((hresp _ _ hfo o₁ o₂).2 hSo.2)
       hf₁.tail hf₂.tail hσ₁ hσ₂ hνB
     cases hP with
@@ -1165,11 +1168,12 @@ theorem NestDesRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       .nested hν _ _ _ _ _ _ hG _, hAll, ν, hRel, hP, _, _, f₁, f₂, hSo, hf₁, hf₂,
         _, _, hσ₁, hσ₂, _,
       hνB => by
-    refine NestDesRel.resultSound hd hord hE hp (hG (f₁ d' ps')) (Nesting.lift_rel₃ hAll)
+    refine NestDesRel.resultSound hd hord hE hm hp (hG (f₁ d' ps')) (Nesting.lift_rel₃ hAll)
       (Nesting.lift_rel₃ hRel) ?_ hSo.2 hf₁.tail hf₂.tail hσ₁ hσ₂ hνB
     cases hP with
     | cons hν₁ _ _ =>
-      exact absurd ((Term.nest_rel₃ (Nesting.liftN_rel₃ _ hRel) _).plain_of_plain hν₁) hν
+      exact absurd ((Term.nest_rel₃_of_none hm
+        (Nesting.liftN_rel₃ _ hRel) _).plain_of_plain hν₁) hν
     | nested _ hG' => exact hG' _ _
 termination_by structural _ _ _ _ _ _ _ _ _ _ _ _ h _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => h
 

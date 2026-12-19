@@ -94,10 +94,11 @@ theorem RunNestRel.levelLe {sig : Signature} {ι : Interpretation} {P : Program}
 termination_by structural h => h
 
 theorem RunNestDesRel.levelLe {sig : Signature} {ι : Interpretation} {P : Program} {m n : Nat}
-    (hmn : m ≤ n) {D : Name} {Γ : Scope} {ν : Nesting RunNestLeaf Γ} {ns : List Name}
+    (hmn : m ≤ n) {D : Name} {mark : Name → Option RunNestLeaf} {Γ : Scope}
+    {ν : Nesting RunNestLeaf Γ} {ns : List Name}
     {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ} {S : RunObsRel} :
-    RunNestDesRel sig ι P m (fun k _ => levelRel sig ι k) D @ν ds @θ S →
-      RunNestDesRel sig ι P n (fun k _ => levelRel sig ι k) D @ν ds @θ S
+    RunNestDesRel sig ι P m (fun k _ => levelRel sig ι k) D mark @ν ds @θ S →
+      RunNestDesRel sig ι P n (fun k _ => levelRel sig ι k) D mark @ν ds @θ S
   | .nil => .nil
   | .cons hi hν hΘ hRΘ F R hF hR G hG hresp hκB =>
     .cons hi hν (hΘ.levelLe hmn) (RunTelRel.levelLe hmn hRΘ) F R
@@ -277,7 +278,8 @@ theorem RunNestRel.of_plain {sig : Signature} {ι : Interpretation} {P : Program
     | inst hνs =>
       refine RunNestRel.codata_inv hd h hI hκ h' fun _ _ _ _ hS' => ?_
       exact fun H _ a ⟨v, ht, hx⟩ => ⟨v, ht, runCorecRel_mono (fun o a =>
-        RunNestDesRel.of_plain_drop hd ihm ih hS (Nesting.ofArgs_drop₃ hνs) _ hS' H o a) hx⟩
+        RunNestDesRel.of_plain_drop hd ihm ih Nest.none_marksRel₃ hS (Nesting.ofArgs_drop₃ hνs) _
+          hS' H o a) hx⟩
     | plain hτ =>
       cases hτ with
       | inst hνs =>
@@ -301,7 +303,7 @@ theorem RunNestRel.of_plain {sig : Signature} {ι : Interpretation} {P : Program
               hT hv₁ (hTn ▸ hx)
           rw [hTn] at hx'
           exact fun H _ a ⟨v, ht, hx⟩ => ⟨v, ht, runCorecRel_mono (fun o a =>
-            RunNestDesRel.of_plain hd ihm ih hS (Nesting.ofArgs_rel₃ hνs) _
+            RunNestDesRel.of_plain hd ihm ih Nest.none_marksRel₃ hS (Nesting.ofArgs_rel₃ hνs) _
               ((hS''.atClosedValues hd).levelLe hm) H o a)
             (hx' H v a hx)⟩
   | .codataProp _ _ _ _ _ _ _, _, _, _ => fun _ _ _ _ => trivial
@@ -383,18 +385,20 @@ termination_by structural h _ _ _ => h
 theorem RunNestDesRel.of_plain_drop {sig : Signature} {ι : Interpretation} {P : Program}
     {n : Nat} (hd : sig.Distinct) (ihm : ∀ m, m < n → (levelRel sig ι m).IsPer)
     (ih : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P))
-    {D : Name} {Γ : Scope} {ν ν' : Nesting RunNestLeaf Γ} {ns : List Name}
+    {D : Name} {m m' : Name → Option RunNestLeaf}
+    (hm : Nest.MarksRel₃ (fun x y _ => ∀ A H t a, y A H t a → x A H t a) m m' m')
+    {Γ : Scope} {ν ν' : Nesting RunNestLeaf Γ} {ns : List Name}
     {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ} {S : RunObsRel} :
-    RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D @ν ds @θ S →
+    RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D m @ν ds @θ S →
       Nesting.Drop (fun Y => ∀ A R',
         RunNestRel sig ι P n (fun m _ => levelRel sig ι m) .plain A R' →
         ∀ H t a, Y A H t a ↔ R' H t a) (fun x y => ∀ A H t a, y A H t a → x A H t a) @ν @ν' →
-      ∀ (S' : RunObsRel), RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D @ν' ds @θ S' →
+      ∀ (S' : RunObsRel), RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D m' @ν' ds @θ S' →
         ∀ H o a, S' H o a → S H o a
   | .nil, _, _, h' => by cases h'; exact fun _ _ _ _ => trivial
   | .cons (ps := ps) (B := B) (ψ := ψ) (ς := ς) (SΘ := SΘ) (i := i) hi hν hΘ hRΘ F R hF hR _ hG _
       _, hτ, _, h' => by
-    have hB := Term.nest_drop₃ (fun _ => .inl ⟨rfl, rfl, rfl⟩) (Nesting.liftN_drop₃ ps.length hτ) B
+    have hB := Term.nest_drop₃ hm (Nesting.liftN_drop₃ ps.length hτ) B
     refine RunNestDesRel.cons_inv h' (hB.eq_plain hν).1
       fun _ hi' _ hΘ' _ hRΘ' F' R' hF' hR' _ hG' _ _ => ?_
     obtain rfl := Option.some.inj (hi.symm.trans hi')
@@ -409,10 +413,10 @@ theorem RunNestDesRel.of_plain_drop {sig : Signature} {ι : Interpretation} {P :
     exact fun H o a ⟨h₁, h₂, h₃⟩ =>
       have h₁' := (hEE _ _).2 h₁
       ⟨h₁', fun hp => (hAA _ H a).2 (h₂ hp),
-        RunNestDesRel.of_plain_drop hd ihm ih (hG _ h₁') (Nesting.lift_drop₃ hτ) _ (hG' _ h₁)
+        RunNestDesRel.of_plain_drop hd ihm ih hm (hG _ h₁') (Nesting.lift_drop₃ hτ) _ (hG' _ h₁)
           H o a h₃⟩
   | .nested (ps := ps) (B := B) hi _ hΘ hRΘ R hR _ hG _, hτ, _, h' => by
-    have hB := Term.nest_drop₃ (fun _ => .inl ⟨rfl, rfl, rfl⟩) (Nesting.liftN_drop₃ ps.length hτ) B
+    have hB := Term.nest_drop₃ hm (Nesting.liftN_drop₃ ps.length hτ) B
     cases h' with
     | cons hi' hν' hΘ' hRΘ' _ R' _ hR' _ hG' _ =>
       obtain rfl := Option.some.inj (hi.symm.trans hi')
@@ -425,7 +429,7 @@ theorem RunNestDesRel.of_plain_drop {sig : Signature} {ι : Interpretation} {P :
               RunTelRel.fieldsRel hd ihm hRΘ (fun _ => rfl) _ _ hΘ (fun _ => rfl) H _ bs hts
             RunNestRel.of_plain hd ihm ih (hR ts hts') (hB.plain_of_plain hν') _
               (hR' ts ((hSS _ _).1 hts'))) (h₂ hp),
-          RunNestDesRel.of_plain_drop hd ihm ih (hG _) (Nesting.lift_drop₃ hτ) _ (hG' _ h₁)
+          RunNestDesRel.of_plain_drop hd ihm ih hm (hG _) (Nesting.lift_drop₃ hτ) _ (hG' _ h₁)
             H o a h₃⟩
     | nested hi' _ hΘ' hRΘ' R' hR' _ hG' =>
       obtain rfl := Option.some.inj (hi.symm.trans hi')
@@ -438,16 +442,18 @@ theorem RunNestDesRel.of_plain_drop {sig : Signature} {ι : Interpretation} {P :
               RunTelRel.fieldsRel hd ihm hRΘ (fun _ => rfl) _ _ hΘ (fun _ => rfl) H _ bs hts
             RunNestRel.of_plain hd ihm ih (hR ts hts') hB _ (hR' ts ((hSS _ _).1 hts')))
           (h₂ hp),
-          RunNestDesRel.of_plain_drop hd ihm ih (hG (.sort ⟨.type, .zero⟩)) (Nesting.lift_drop₃ hτ)
+          RunNestDesRel.of_plain_drop hd ihm ih hm (hG (.sort ⟨.type, .zero⟩)) (Nesting.lift_drop₃
+            hτ)
             _ (hG' (.sort ⟨.type, .zero⟩)) H o a h₃⟩
 termination_by structural h _ _ _ => h
 
 theorem RunNestDesRel.of_plain {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ihm : ∀ m, m < n → (levelRel sig ι m).IsPer)
     (ih : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P))
-    {D : Name} {Γ : Scope} {ν : Nesting RunNestLeaf Γ} {ns : List Name}
+    {D : Name} {mark : Name → Option RunNestLeaf} (hm : Nest.MarksAll (fun _ => False) mark)
+    {Γ : Scope} {ν : Nesting RunNestLeaf Γ} {ns : List Name}
     {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ} {S : RunObsRel} :
-    RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D @ν ds @θ S →
+    RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D mark @ν ds @θ S →
       Nesting.All (fun Y => ∀ A R', RunNestRel sig ι P n (fun m _ => levelRel sig ι m) .plain A R' →
         ∀ H t a, Y A H t a ↔ R' H t a) @ν →
       ∀ (S' : RunObsRel),
@@ -468,7 +474,7 @@ theorem RunNestDesRel.of_plain {sig : Signature} {ι : Interpretation} {P : Prog
     exact fun H o a ⟨h₁, h₂, h₃⟩ =>
       have h₁' := (hEE _ _).2 h₁
       ⟨h₁', fun hp => (hAA _ H a).2 (h₂ hp),
-        RunNestDesRel.of_plain hd ihm ih (hG _ h₁') (Nesting.lift_rel₃ hν) _ (hG' _ h₁)
+        RunNestDesRel.of_plain hd ihm ih hm (hG _ h₁') (Nesting.lift_rel₃ hν) _ (hG' _ h₁)
           H o a h₃⟩
   | .nested (ps := ps) (B := B) (SΘ := SΘ) hi _ hΘ hRΘ R hR _ hG _, hν, _, h' => by
     refine RunDesRel.cons_inv h' rfl fun _ hi' _ hΘ' _ hRΘ' F' R' hB' hF' hR' _ hG' _ _ => ?_
@@ -483,9 +489,10 @@ theorem RunNestDesRel.of_plain {sig : Signature} {ι : Interpretation} {P : Prog
         have ⟨_, hv⟩ := hB' ts hts''
         have ⟨w, H₂, Rc, he, hw⟩ := h₂ hp H₁ hH₁ ts bs ((hRΘΘ _ _ _).1 hts) ϖ
         ⟨w, H₂, Rc, he, RunNestRel.of_plain hd ihm ih (hR ts hts')
-          (.plain (Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hν) B)) _
+          (.plain (Term.nest_marks_rel₃ (hm.rel₃ fun _ h => h.elim)
+            (Nesting.liftN_rel₃ ps.length hν) B)) _
           (.plain hv (hR' ts hts'' _ hv)) H₂ _ w hw⟩,
-        RunNestDesRel.of_plain hd ihm ih (hG _) (Nesting.lift_rel₃ hν) _ (hG' _ h₁)
+        RunNestDesRel.of_plain hd ihm ih hm (hG _) (Nesting.lift_rel₃ hν) _ (hG' _ h₁)
           H o a h₃⟩
 termination_by structural h _ _ _ => h
 
@@ -541,7 +548,7 @@ theorem RunNestRel.to_plain {sig : Signature} {ι : Interpretation} {P : Program
         obtain ⟨o₁, o₂, ho₁, ho₂, hse⟩ := hxe
         cases ho.unique ho₁
         cases ho.unique ho₂
-        exact ⟨v, hv, o, ho, RunNestDesRel.to_plain_drop hd ihm ih hS
+        exact ⟨v, hv, o, ho, RunNestDesRel.to_plain_drop hd ihm ih Nest.none_marksRel₃ hS
           (Nesting.ofArgs_drop₃ hνs) _ hS' _ _ hSE H o a hse hs⟩
     | plain hτ =>
       cases hτ with
@@ -590,7 +597,8 @@ theorem RunNestRel.to_plain {sig : Signature} {ι : Interpretation} {P : Program
                 obtain ⟨o₁, o₂, ho₁, ho₂, hse⟩ := hunf _ _ hxe
                 cases ho.unique ho₁
                 cases ho.unique ho₂
-                exact ⟨v, hv, hfold _ _ _ ⟨o, ho, RunNestDesRel.to_plain hd ihm ih hS
+                exact ⟨v, hv, hfold _ _ _ ⟨o, ho, RunNestDesRel.to_plain hd ihm ih
+                  Nest.none_marksRel₃ hS
                   (Nesting.ofArgs_rel₃ hνs) _ ((hS''.atClosedValues hd).levelLe hm) _ _
                     ((hSE''.atClosedValues hd).levelLe hm') H o a hse
                   hs⟩⟩
@@ -734,21 +742,23 @@ termination_by structural h _ _ _ _ _ _ => h
 theorem RunNestDesRel.to_plain_drop {sig : Signature} {ι : Interpretation} {P : Program}
     {n : Nat} (hd : sig.Distinct) (ihm : ∀ m, m < n → (levelRel sig ι m).IsPer)
     (ih : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P))
-    {D : Name} {Γ : Scope} {ν ν' : Nesting RunNestLeaf Γ} {ν'' : Nesting NestLeaf Γ}
+    {D : Name} {m m' : Name → Option RunNestLeaf} {m'' : Name → Option NestLeaf}
+    (hm : Nest.MarksRel₃ (fun x y e => ∀ A H t a, e A t t → x A H t a → y A H t a) m m' m'')
+    {Γ : Scope} {ν ν' : Nesting RunNestLeaf Γ} {ν'' : Nesting NestLeaf Γ}
     {ns : List Name} {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ} {S : RunObsRel} :
-    RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D @ν ds @θ S →
+    RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D m @ν ds @θ S →
       Nesting.Drop₃ (fun Y => ∀ A R',
         RunNestRel sig ι P n (fun m _ => levelRel sig ι m) .plain A R' →
         ∀ H t a, Y A H t a ↔ R' H t a) (fun x y e => ∀ A H t a, e A t t → x A H t a → y A H t a)
         @ν @ν' @ν'' →
-      ∀ (S' : RunObsRel), RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D @ν' ds @θ S' →
+      ∀ (S' : RunObsRel), RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D m' @ν' ds @θ S' →
       ∀ (s : Quality) (SE : ObsRel),
-        NestDesRel sig ι n (fun m _ => levelRel sig ι m) s @ν'' ds @θ SE →
+        NestDesRel sig ι n (fun m _ => levelRel sig ι m) s m'' @ν'' ds @θ SE →
         ∀ H o a, SE o o → S H o a → S' H o a
   | .nil, _, _, h', _, _, _ => by cases h'; exact fun _ _ _ _ _ => trivial
   | .cons (ps := ps) (B := B) (ψ := ψ) (ς := ς) (SΘ := SΘ) (i := i) hi hν hΘ hRΘ F R hF hR _ hG _
       _, hτ, _, h', _, _, hE => by
-    have hB := Term.nest_drop₃ (fun _ => .inl ⟨rfl, rfl, rfl⟩) (Nesting.liftN_drop₃ ps.length hτ) B
+    have hB := Term.nest_drop₃ hm (Nesting.liftN_drop₃ ps.length hτ) B
     refine RunNestDesRel.cons_inv h' (hB.eq_plain hν).1
       fun _ hi' _ hΘ' _ hRΘ' F' R' hF' hR' _ hG' _ _ => ?_
     refine NestDesRel.cons_inv hE (hB.eq_plain hν).2 fun _ hΘE _ hFE _ _ _ hGE _ _ => ?_
@@ -764,10 +774,10 @@ theorem RunNestDesRel.to_plain_drop {sig : Signature} {ι : Interpretation} {P :
         RunNestRel.congr hd ihm ih (hR ts hts') _ _ (hR' ts ((hSS _ _).1 hts')) .plain
     exact fun H o a ⟨_, e₂⟩ ⟨h₁, h₂, h₃⟩ =>
       ⟨(hEE _ _).1 h₁, fun hp => (hAA _ H a).1 (h₂ hp),
-        RunNestDesRel.to_plain_drop hd ihm ih (hG _ h₁) (Nesting.lift_drop₃ hτ) _
+        RunNestDesRel.to_plain_drop hd ihm ih hm (hG _ h₁) (Nesting.lift_drop₃ hτ) _
           (hG' _ ((hEE _ _).1 h₁)) _ _ (hGE _ ((hEEE _ _).1 h₁)) H o a e₂ h₃⟩
   | .nested (ps := ps) (B := B) hi _ hΘ hRΘ R hR _ hG _, hτ, _, h', _, _, hE => by
-    have hB := Term.nest_drop₃ (fun _ => .inl ⟨rfl, rfl, rfl⟩) (Nesting.liftN_drop₃ ps.length hτ) B
+    have hB := Term.nest_drop₃ hm (Nesting.liftN_drop₃ ps.length hτ) B
     cases h' with
     | cons hi' hν' hΘ' hRΘ' F' R' hF' hR' _ hG' _ =>
       refine NestDesRel.cons_inv hE (hB.plain_iff.1 hν') fun _ hΘE _ hFE _ _ _ hGE _ _ => ?_
@@ -786,7 +796,7 @@ theorem RunNestDesRel.to_plain_drop {sig : Signature} {ι : Interpretation} {P :
           have ⟨w, H₂, Rc, he, hw⟩ := h₂ hp H₁ hH₁ ts bs hts₁ ϖ
           ⟨w, H₂, Rc, he, RunNestRel.to_plain hd ihm ih (hR ts hts') (hB.plain_of_plain hν') _
             (hR' ts ((hSS _ _).1 hts')) _ _ (hFE ts htsE) H₂ _ w (e₁ ts ts htsE) hw⟩,
-          RunNestDesRel.to_plain_drop hd ihm ih (hG _) (Nesting.lift_drop₃ hτ) _ (hG' _ e₁') _ _
+          RunNestDesRel.to_plain_drop hd ihm ih hm (hG _) (Nesting.lift_drop₃ hτ) _ (hG' _ e₁') _ _
             (hGE _ e₁) H o a e₂ h₃⟩
     | nested hi' hν' hΘ' hRΘ' R' hR' _ hG' =>
       refine NestDesRel.nested_inv hE (mt hB.plain_iff.2 hν')
@@ -804,7 +814,7 @@ theorem RunNestDesRel.to_plain_drop {sig : Signature} {ι : Interpretation} {P :
           have ⟨w, H₂, Rc, he, hw⟩ := h₂ hp H₁ hH₁ ts bs hts₁ ϖ
           ⟨w, H₂, Rc, he, RunNestRel.to_plain hd ihm ih (hR ts hts') hB _
             (hR' ts ((hSS _ _).1 hts')) _ _ (hFE ts htsE) H₂ _ w (e₁ ts ts htsE) hw⟩,
-          RunNestDesRel.to_plain_drop hd ihm ih (hG (.sort ⟨.type, .zero⟩))
+          RunNestDesRel.to_plain_drop hd ihm ih hm (hG (.sort ⟨.type, .zero⟩))
             (Nesting.lift_drop₃ hτ) _ (hG' (.sort ⟨.type, .zero⟩)) _ _
             (hGE (.sort ⟨.type, .zero⟩)) H o a e₂ h₃⟩
 termination_by structural h _ _ _ _ _ _ => h
@@ -812,9 +822,10 @@ termination_by structural h _ _ _ _ _ _ => h
 theorem RunNestDesRel.to_plain {sig : Signature} {ι : Interpretation} {P : Program} {n : Nat}
     (hd : sig.Distinct) (ihm : ∀ m, m < n → (levelRel sig ι m).IsPer)
     (ih : ∀ m, m < n → RunLevelRel.Unique ((levelRel sig ι m).run P))
-    {D : Name} {Γ : Scope} {ν : Nesting RunNestLeaf Γ} {ns : List Name}
+    {D : Name} {mark : Name → Option RunNestLeaf} (hm : Nest.MarksAll (fun _ => False) mark)
+    {Γ : Scope} {ν : Nesting RunNestLeaf Γ} {ns : List Name}
     {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ} {S : RunObsRel} :
-    RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D @ν ds @θ S →
+    RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D mark @ν ds @θ S →
       Nesting.All (fun Y => ∀ A R', RunNestRel sig ι P n (fun m _ => levelRel sig ι m) .plain A R' →
         ∀ H t a, Y A H t a ↔ R' H t a) @ν →
       ∀ (S' : RunObsRel),
@@ -840,7 +851,7 @@ theorem RunNestDesRel.to_plain {sig : Signature} {ι : Interpretation} {P : Prog
         .plain hv (hR' ts hts _ hv)
     exact fun H o a ⟨e₁, e₂⟩ ⟨h₁, h₂, h₃⟩ =>
       ⟨(hEE _ _).1 h₁, fun hp => (hAA _ H a).1 (h₂ hp),
-        RunNestDesRel.to_plain hd ihm ih (hG _ h₁) (Nesting.lift_rel₃ hν) _
+        RunNestDesRel.to_plain hd ihm ih hm (hG _ h₁) (Nesting.lift_rel₃ hν) _
           (hG' _ ((hEE _ _).1 h₁)) _ _ (hGE _ ((hEEE _ _).1 h₁)) H o a e₂ h₃⟩
   | .nested (ps := ps) (B := B) (SΘ := SΘ) hi _ hΘ hRΘ R hR _ hG _, hν, _, h', _, _, hE => by
     refine RunDesRel.cons_inv h' rfl fun _ hi' _ hΘ' _ hRΘ' F' R' hB' hF' hR' _ hG' _ _ => ?_
@@ -859,11 +870,12 @@ theorem RunNestDesRel.to_plain {sig : Signature} {ι : Interpretation} {P : Prog
         have ⟨_, hv⟩ := hB' ts hts''
         have ⟨w, H₂, Rc, he, hw⟩ := h₁ hp H₁ hH₁ ts bs hts₁ ϖ
         ⟨w, H₂, Rc, he, RunNestRel.to_plain hd ihm ih (hR ts hts')
-          (.plain (Term.nest_rel₃ (Nesting.liftN_rel₃ ps.length hν) B)) _
+          (.plain (Term.nest_marks_rel₃ (hm.rel₃ fun _ h => h.elim)
+            (Nesting.liftN_rel₃ ps.length hν) B)) _
           (.plain hv (hR' ts hts'' _ hv)) _ _
           (.plain hv (hF' ts hts'' _ hv)) H₂ _ w
           (e₁' ts ts hts'') hw⟩,
-        RunNestDesRel.to_plain hd ihm ih (hG _) (Nesting.lift_rel₃ hν) _ (hG' _ e₁') _ _
+        RunNestDesRel.to_plain hd ihm ih hm (hG _) (Nesting.lift_rel₃ hν) _ (hG' _ e₁') _ _
           (hGE _ e₁) H o a e₂ h₂⟩
 termination_by structural h _ _ _ _ _ _ => h
 

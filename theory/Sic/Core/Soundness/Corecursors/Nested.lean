@@ -183,7 +183,8 @@ theorem NestDesRel.of_positions (hd : sig.Distinct) {n : Nat} {s : Quality} {k' 
     (L : Fin k' → Level 0) :
     {Γ : Scope} → {ns : List Name} → (ds : Destructors k' Γ ns) → {ν : Nesting NestLeaf Γ} →
       {θ : Subst 0 [] Γ} → {S : ObsRel} →
-      NestDesRel sig ι n (fun m _ => levelRel sig ι m) s @ν (ds.substLevels L) @θ S →
+      NestDesRel sig ι n (fun m _ => levelRel sig ι m) s (fun _ => none) @ν (ds.substLevels L) @θ S
+        →
       {o₁ o₂ f : Observations} →
       (∀ (d : Name) (p q ς : Grade) (ps : List Parameter) (Ξ : Scope) (Θ : Telescope k' Ξ ps)
         (B : Term k' (Ξ.extend ps.length)) (ψ : ResultOwnership Grade ps.length)
@@ -204,7 +205,7 @@ theorem NestDesRel.of_positions (hd : sig.Distinct) {n : Nat} {s : Quality} {k' 
   | _, _, .cons (d := d) (ps := ps) p q ς Θ B _ ψ ds, _, θ, _, h, o₁, o₂, f, hv => by
     have ih := levelRel_isPer_lt (ι := ι) hd n
     cases h with
-    | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ hν hΘ F hF _ hBresp G hG hresp _ =>
+    | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ hν hΘ F hF _ hBresp G hG hresp _ =>
       rw [Term.nest_substLevels] at hν
       have hSp := TelRel.isPer hd ih (fun _ => .plain) hΘ
       have hEp := AbstractionRel.isPer hSp
@@ -220,7 +221,7 @@ theorem NestDesRel.of_positions (hd : sig.Distinct) {n : Nat} {s : Quality} {k' 
         (hv d p q ς ps _ Θ B ψ .here SΘ hΘ ts us hts _ (hF' ts (hSp.left hts))).2 hν
       exact ⟨hA, (hresp _ _ hfo o₁ o₂).1 (NestDesRel.of_positions hd L ds (hG _ (hEp.left hfo))
         fun d' p' q' ς' ps' Ξ' Θ' B' ψ' hpos => hv d' p' q' ς' ps' Ξ' Θ' B' ψ' (.there hpos))⟩
-    | @nested _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ hν hΘ F hF _ _ G hG _ =>
+    | @nested _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ hν hΘ F hF _ _ G hG _ =>
       have hSp := TelRel.isPer hd ih (fun _ => .plain) hΘ
       refine ⟨fun ts us hts => (hv d p q ς ps _ Θ B ψ .here SΘ hΘ ts us hts _ ?_).1,
         NestDesRel.of_positions hd L ds (hG (f d ps))
@@ -651,7 +652,7 @@ theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name
       refine ⟨fun y₁ y₂ hy₁ hy₂ => ⟨_, _, (hy₁ _).2 (Whnf.corec ..).computes,
         (hy₂ _).2 (Whnf.corec ..).computes, _, _, ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩,
         ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩, ?_⟩, fun hs' => absurd (hs.symm.trans hs') nofun⟩
-      refine (NestDesRel.resumed hd hEq hleaf hS (Nesting.ofArgs_rel₃ hνs) hPd
+      refine (NestDesRel.resumed hd hEq hleaf (fun _ => rfl) hS (Nesting.ofArgs_rel₃ hνs) hPd
         (f₁ := t₁.observation D qs₀ ls₁ ps₀ as₁) (f₂ := t₂.observation D qs₀ ls₂' ps₀ as₂)
         fun d p q ς ps' Ξ Θ B ψ hpos => ?_).1
       refine Destructors.Pos.substLevels_rec
@@ -670,7 +671,7 @@ theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name
       obtain ⟨ls₁, as₁, rfl, hls₁, has₁⟩ := hA₁.symm.inst_inv_right
       obtain ⟨ls₂', as₂, rfl, hls₂, has₂⟩ := hA₂.symm.inst_inv_right
       simp only [Term.positionsIn] at ht
-      have hS' := (NestDesRel.resumed hd hEq hleaf hS (Nesting.ofArgs_rel₃ hνs) hPd
+      have hS' := (NestDesRel.resumed hd hEq hleaf (fun _ => rfl) hS (Nesting.ofArgs_rel₃ hνs) hPd
         (o₁ := w₁.observation D qs₀ ls₁ ps₀ as₁) (o₂ := w₂.observation D qs₀ ls₂' ps₀ as₂)
         (f₁ := t₁.observation D qs₀ ls₁ ps₀ as₁) (f₂ := t₂.observation D qs₀ ls₂' ps₀ as₂)
         fun d p q ς ps' Ξ Θ B ψ hpos => ?_).2 rfl
@@ -1073,10 +1074,10 @@ theorem NestDesRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : N
       (∀ z, Computesι sig ι y₂ z ↔
         Computesι sig ι (Term.observed names (some D) r qs ls ps A₂' Ss₂ gs₂ κ χ' x₂) z) →
       R D A₁ y₁ y₂)
-    {n : Nat} {s : Quality} :
+    {mark : Name → Option NestLeaf} (hm : ∀ D, mark D = none) {n : Nat} {s : Quality} :
     {Γ : Scope} → {nms : List Name} → {ds : Destructors 0 Γ nms} →
       {ν' : Nesting NestLeaf Γ} → {θ₁ θ₂ : Subst 0 [] Γ} → {S : ObsRel} →
-      NestDesRel sig ι n (fun m _ => levelRel sig ι m) s @ν' ds @θ₁ S →
+      NestDesRel sig ι n (fun m _ => levelRel sig ι m) s mark @ν' ds @θ₁ S →
       ∀ {ν : Nesting Name Γ}, Nesting.Rel (fun D Y => Y = R D) @ν @ν' →
       NestDesPos sig ι E @ν @ν ds @θ₁ @θ₂ →
       ∀ {o₁ o₂ f₁ f₂ : Observations},
@@ -1108,7 +1109,7 @@ theorem NestDesRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : N
         (ds := ds) (SΘ := SΘ) hν' hΘ F hF hκ hBresp G hG hresp _,
       ν, hν, hP, o₁, o₂, f₁, f₂, hv => by
     have ih := levelRel_isPer_lt (ι := ι) hd n
-    have hνB := Term.nest_rel₃ (Nesting.liftN_rel₃ ps'.length hν) B
+    have hνB := Term.nest_rel₃_of_none hm (Nesting.liftN_rel₃ ps'.length hν) B
     have hqs : κ'.quality = .prop ∨ κ'.quality = .type := by cases κ'.quality <;> simp
     have hplain : B.nest (fun _ => none) (Nesting.liftN ps'.length ν) = .plain :=
       hνB.eq_plain.1.1 hν'
@@ -1180,7 +1181,7 @@ theorem NestDesRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : N
         · exact hx.prop_any hd (hprop hq ts (hSp.left hts))
         · exact (((hx.congr_computes hd (.inr fun z => ((hc hq).1 z).symm)).symm.congr_computes
             hd (.inr fun z => ((hc hq).2.1 z).symm))).symm
-    have hrec := NestDesRel.resumed hd hEq hleaf (hG (f₁ d ps') (hEp.left hfo))
+    have hrec := NestDesRel.resumed hd hEq hleaf hm (hG (f₁ d ps') (hEp.left hfo))
       (Nesting.lift_rel₃ hν) hPtail (o₁ := o₁) (o₂ := o₂)
       fun d' p' q' ς' ps'' Ξ' Θ' B' ψ' hpos => hv d' p' q' ς' ps'' Ξ' Θ' B' ψ' (.there hpos)
     refine ⟨⟨fun ts us hts => ?_, (hresp _ _ hfo o₁ o₂).1 hrec.1⟩, fun hs o o' => ?_⟩
@@ -1203,7 +1204,7 @@ theorem NestDesRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : N
         (ds := ds) (SΘ := SΘ) hν' hΘ F hF hκ hBresp G hG hκB,
       ν, hν, hP, o₁, o₂, f₁, f₂, hv => by
     have ih := levelRel_isPer_lt (ι := ι) hd n
-    have hνB := Term.nest_rel₃ (Nesting.liftN_rel₃ ps'.length hν) B
+    have hνB := Term.nest_rel₃_of_none hm (Nesting.liftN_rel₃ ps'.length hν) B
     have hqs : κ'.quality = .prop ∨ κ'.quality = .type := by cases κ'.quality <;> simp
     have hnp : B.nest (fun _ => none) (Nesting.liftN ps'.length ν) ≠ .plain :=
       fun h => hν' (hνB.eq_plain.1.2 h)
@@ -1240,7 +1241,7 @@ theorem NestDesRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : N
       have ih' := NestRel.resumed hd hEq hleaf (hF ts (hSp.left hts)) hνB (hPos ts us hts) hA₁ hA₂
         h₁ h₂ hx
       exact ⟨fun hq => ih'.1 _ _ (hc hq).2.2.1 (hc hq).2.2.2, ih'.2⟩
-    have hrec := NestDesRel.resumed hd hEq hleaf (hG (f₁ d ps'))
+    have hrec := NestDesRel.resumed hd hEq hleaf hm (hG (f₁ d ps'))
       (Nesting.lift_rel₃ hν) hPtail (o₁ := o₁) (o₂ := o₂)
       fun d' p' q' ς' ps'' Ξ' Θ' B' ψ' hpos => hv d' p' q' ς' ps'' Ξ' Θ' B' ψ' (.there hpos)
     have hqs' : κ'.quality = .prop ∨ κ'.quality = .type := by cases κ'.quality <;> simp

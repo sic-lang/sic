@@ -54,8 +54,8 @@ def NestDesReads (sig : Signature) (ι : Interpretation) (n : Nat) (s : Quality)
     {ns : List Name} (ν₁ ν₂ : Nesting NestLeaf Γ) (ds : Destructors 0 Γ ns)
     (θ₁ θ₂ : Subst 0 [] Γ) : Prop :=
   Nesting.All Term.LevelInvariant @ν₁ → Nesting.All Term.LevelInvariant @ν₂ →
-    ∃ S, NestDesRel sig ι n (fun m _ => levelRel sig ι m) s @ν₁ ds @θ₁ S ∧
-      NestDesRel sig ι n (fun m _ => levelRel sig ι m) s @ν₂ ds @θ₂ S
+    ∃ S, NestDesRel sig ι n (fun m _ => levelRel sig ι m) s (fun _ => none) @ν₁ ds @θ₁ S ∧
+      NestDesRel sig ι n (fun m _ => levelRel sig ι m) s (fun _ => none) @ν₂ ds @θ₂ S
 
 /-- The graph of the nestings at the level `n` reads the fields of a constructor at two marks of the
 types of a block, at two nestings of their scope and at two closed substitutions, in the sort of the
@@ -124,16 +124,16 @@ theorem NestDesRel.of_plain_head (hd : sig.Distinct) {n : Nat} :
   let F : Terms 0 [] → TermRel := FieldRel.atArgs sig ι n κ₁.quality fun ts =>
     B.subst (Subst.append θ₁ ts.toSubst)
   let G : Term 0 (Scope.extend [] ps.length) → ObsRel := Math.Rel₂.ofGraph fun f S' =>
-    NestDesRel sig ι n (fun m _ => levelRel sig ι m) κ.quality
+    NestDesRel sig ι n (fun m _ => levelRel sig ι m) κ.quality (fun _ => none)
       (Nesting.lift (e := .secondOrder ps ψ) @ν₁) ds
       (Subst.snoc (e := .secondOrder ps ψ) θ₁' f) S'
   have hGeq : ∀ f S', _ → G f = S' := fun _ _ hS' =>
     Math.Rel₂.ofGraph_eq hS' fun _ h' => NestDesRel.unique hd ih h' _ _ hS'
   have hG : ∀ f, AbstractionRel SΘ F f f →
-      NestDesRel sig ι n (fun m _ => levelRel sig ι m) κ.quality
+      NestDesRel sig ι n (fun m _ => levelRel sig ι m) κ.quality (fun _ => none)
         (Nesting.lift (e := .secondOrder ps ψ) @ν₁) ds
         (Subst.snoc (e := .secondOrder ps ψ) θ₁' f) (G f) ∧
-      NestDesRel sig ι n (fun m _ => levelRel sig ι m) κ.quality
+      NestDesRel sig ι n (fun m _ => levelRel sig ι m) κ.quality (fun _ => none)
         (Nesting.lift (e := .secondOrder ps ψ) @ν₂) ds
         (Subst.snoc (e := .secondOrder ps ψ) θ₂' f) (G f) := fun f hf => by
     obtain ⟨S', h₁, h₂⟩ := hds f f (hcond f f hf)

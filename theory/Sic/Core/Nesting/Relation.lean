@@ -283,6 +283,24 @@ theorem Nest.marks_rel₃ {r : α → β → γ → Prop} (names : List Name) {f
     · exact .inr ⟨_, _, _, rfl, rfl, rfl, hr D⟩
     · exact .inl ⟨rfl, rfl, rfl⟩
 
+/-- The objects that the marks `m` give all satisfy `p`. -/
+abbrev Nest.MarksAll (p : α → Prop) (m : Name → Option α) : Prop :=
+  Nest.MarksRel₃ (fun a _ _ => p a) m m m
+
+theorem Nest.MarksAll.rel₃ {p : α → Prop} {r : α → α → α → Prop} (hr : ∀ a, p a → r a a a)
+    {m : Name → Option α} (h : Nest.MarksAll p m) : Nest.MarksRel₃ r m m m :=
+  fun D => (h D).imp_right fun ⟨a, _, _, h₁, _, _, ha⟩ => ⟨a, a, a, h₁, h₁, h₁, hr a ha⟩
+
+theorem Nest.marksRel₃_refl {r : α → α → α → Prop} (hr : ∀ a, r a a a) (m : Name → Option α) :
+    Nest.MarksRel₃ r m m m :=
+  fun D => match m D with
+    | none => .inl ⟨rfl, rfl, rfl⟩
+    | some a => .inr ⟨a, a, a, rfl, rfl, rfl, hr a⟩
+
+theorem Nest.none_marksRel₃ {r : α → β → γ → Prop} :
+    Nest.MarksRel₃ r (fun _ => none) (fun _ => none) (fun _ => none) :=
+  fun _ => .inl ⟨rfl, rfl, rfl⟩
+
 mutual
 
 theorem Term.nest_marks_rel₃ {r : α → β → γ → Prop} {m₁ : Name → Option α}
@@ -322,14 +340,20 @@ theorem Term.nest_rel₃ {r : α → β → γ → Prop} {Γ : Scope} {ν₁ : N
     {ν₂ : Nesting β Γ} {ν₃ : Nesting γ Γ} (h : Nesting.Rel₃ r @ν₁ @ν₂ @ν₃) (B : Term k Γ) :
     Nest.Rel₃ r (B.nest (fun _ => none) @ν₁) (B.nest (fun _ => none) @ν₂)
       (B.nest (fun _ => none) @ν₃) :=
-  Term.nest_marks_rel₃ (fun _ => .inl ⟨rfl, rfl, rfl⟩) h B
+  Term.nest_marks_rel₃ Nest.none_marksRel₃ h B
+
+theorem Term.nest_rel₃_of_none {r : α → β → β → Prop} {m : Name → Option β}
+    (hm : ∀ D, m D = none) {Γ : Scope} {ν₁ : Nesting α Γ} {ν₂ ν₃ : Nesting β Γ}
+    (h : Nesting.Rel₃ r @ν₁ @ν₂ @ν₃) (B : Term k Γ) :
+    Nest.Rel₃ r (B.nest (fun _ => none) @ν₁) (B.nest m @ν₂) (B.nest m @ν₃) :=
+  Term.nest_marks_rel₃ (fun D => .inl ⟨rfl, hm D, hm D⟩) h B
 
 theorem InstanceArgs.nest_rel₃ {r : α → β → γ → Prop} {Γ Δ : Scope} {ν₁ : Nesting α Γ}
     {ν₂ : Nesting β Γ} {ν₃ : Nesting γ Γ} (h : Nesting.Rel₃ r @ν₁ @ν₂ @ν₃)
     (as : InstanceArgs k Γ Δ) :
     Nest.ListRel₃ r (as.nest (fun _ => none) @ν₁) (as.nest (fun _ => none) @ν₂)
       (as.nest (fun _ => none) @ν₃) :=
-  InstanceArgs.nest_marks_rel₃ (fun _ => .inl ⟨rfl, rfl, rfl⟩) h as
+  InstanceArgs.nest_marks_rel₃ Nest.none_marksRel₃ h as
 
 theorem Telescope.nestInAt_rel₃ {r : α → β → γ → Prop} {m₁ : Name → Option α}
     {m₂ : Name → Option β} {m₃ : Name → Option γ} (hm : Nest.MarksRel₃ r m₁ m₂ m₃) :
