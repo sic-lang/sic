@@ -626,6 +626,28 @@ def Destructors.Plain {Γ : Scope} {ns : List Name} (names : List Name)
     (ds : Destructors k Γ ns) : Prop :=
   ∀ ν ∈ ds.nest names, ν = .plain
 
+mutual
+
+/-- The positions of the nesting `λ` hold the type `D` and no other type. -/
+def Nest.HoldsOnly (D : Name) : Nest Name → Prop
+  | .plain => True
+  | .direct E => E = D
+  | .inst ns => Nest.AllHoldOnly D ns
+
+/-- The positions of each of the nestings `λ̄` hold the type `D` and no other type. -/
+def Nest.AllHoldOnly (D : Name) : List (Nest Name) → Prop
+  | [] => True
+  | n :: ns => n.HoldsOnly D ∧ Nest.AllHoldOnly D ns
+
+end
+
+/-- The results of the destructors `d̄` hold, among the types of the block whose types are named
+`names`, the type `D` alone, directly or nested: a codata type whose destructors reach no other type
+of its block, whose lifting is a block of one type. -/
+def Destructors.HoldsOnly {Γ : Scope} {ns : List Name} (names : List Name) (D : Name)
+    (ds : Destructors k Γ ns) : Prop :=
+  ∀ ν ∈ ds.nest names, ν.HoldsOnly D
+
 /-- The nesting of the result of the destructor `d`, which the reduction of an observation of a
 corecursor reads, no position when the destructors have no `d`. -/
 def Destructors.resultNest (names : List Name) : {Γ : Scope} → {ns : List Name} →
