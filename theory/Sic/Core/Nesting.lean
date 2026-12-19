@@ -704,10 +704,6 @@ def TypeDeclaration.HasPositions (decl : TypeDeclaration) (I : Instance decl.sor
   ∃ (j : Nat) (T : CodataType decl.sorts decl.grades decl.levels decl.scope) (i : Nat),
     decl.codataTypes[j]? = some T ∧ (T.body I).nestAt decl.names i ≠ .plain
 
-/-- The codata type `D` of the block has no recursive or nested destructor, at any instance. -/
-def TypeDeclaration.PlainCodata (decl : TypeDeclaration) (D : Name) : Prop :=
-  ∀ T ∈ decl.codataTypes, T.name = D → ∀ I, (T.body I).Plain decl.names
-
 /-- The codata type `D` of the block has no nested destructor, and no recursive destructor to
 another type of the block, at any instance. -/
 def TypeDeclaration.DirectCodata (decl : TypeDeclaration) (D : Name) : Prop :=

@@ -29,19 +29,18 @@ open Sic.Grading
 
 variable {sig : Signature} {k : Nat}
 
-theorem HasType.nest_eq_plain {Γ : Scope} {ctx : Context k Γ} {t A : Term k Γ}
-    (h : HasType sig ctx t A) {α : Type} (mark : Name → Option α)
-    (hm : ∀ e ∈ sig, ∀ D ∈ e.names, mark D = none) {Λ : Nesting α Γ}
-    (hΛ : ∀ (e : Scope.Entry) (x : Var Γ e), Λ x = .plain) : t.nest mark @Λ = .plain := by
-  suffices H : Derivations.Conclusion
-      (hasType := fun sig {k Γ} _ t _ _ => ∀ {α : Type} (mark : Name → Option α),
-        (∀ e ∈ sig, ∀ D ∈ e.names, mark D = none) → ∀ {Λ : Nesting α Γ},
-          (∀ (e : Scope.Entry) (x : Var Γ e), Λ x = .plain) → t.nest mark @Λ = .plain)
-      (hasInstanceArgs := fun sig {k Γ Δ} _ as _ _ => ∀ {α : Type} (mark : Name → Option α),
-        (∀ e ∈ sig, ∀ D ∈ e.names, mark D = none) → ∀ {Λ : Nesting α Γ},
-          (∀ (e : Scope.Entry) (x : Var Γ e), Λ x = .plain) →
-            (as.nest mark @Λ).all Nest.isPlain = true) from
-    H.hasType h mark hm hΛ
+private theorem nest_eq_plain_conclusion : Derivations.Conclusion
+    (hasType := fun sig {_ Γ} _ t _ _ => ∀ {α : Type} (mark : Name → Option α),
+      (∀ e ∈ sig, ∀ D ∈ e.names, mark D = none) → ∀ {Λ : Nesting α Γ},
+        (∀ (e : Scope.Entry) (x : Var Γ e), Λ x = .plain) → t.nest mark @Λ = .plain)
+    (hasArgs := fun sig {_ Γ _} _ ts _ _ => ∀ {α : Type} (mark : Name → Option α),
+      (∀ e ∈ sig, ∀ D ∈ e.names, mark D = none) → ∀ {Λ : Nesting α Γ},
+        (∀ (e : Scope.Entry) (x : Var Γ e), Λ x = .plain) →
+          (ts.nest mark @Λ).all Nest.isPlain = true)
+    (hasInstanceArgs := fun sig {_ Γ _} _ as _ _ => ∀ {α : Type} (mark : Name → Option α),
+      (∀ e ∈ sig, ∀ D ∈ e.names, mark D = none) → ∀ {Λ : Nesting α Γ},
+        (∀ (e : Scope.Entry) (x : Var Γ e), Λ x = .plain) →
+          (as.nest mark @Λ).all Nest.isPlain = true) := by
   apply Derivations.induction
   case hasType_var | hasType_secondOrder =>
     intros
@@ -59,6 +58,11 @@ theorem HasType.nest_eq_plain {Γ : Scope} {ctx : Context k Γ} {t A : Term k Γ
     rw [Nest.ofArgs, has_ih mark hm hΛ]
     rfl
   case hasType_conv => exact fun _ _ ht_ih _ => ht_ih
+  case hasArgs_nil => intros; rfl
+  case hasArgs_cons =>
+    refine fun _ _ ht_ih hts_ih => fun {_} mark hm {_} hΛ => ?_
+    rw [Args.nest, List.all_cons, ht_ih mark hm hΛ, hts_ih mark hm hΛ]
+    rfl
   case hasInstanceArgs_nil => intros; rfl
   case hasInstanceArgs_var =>
     refine fun _ _ has_ih ha_ih => fun {_} mark hm {_} hΛ => ?_
@@ -72,6 +76,26 @@ theorem HasType.nest_eq_plain {Γ : Scope} {ctx : Context k Γ} {t A : Term k Γ
     rfl
   all_goals intros; first | rfl | trivial
 
+theorem HasType.nest_eq_plain {Γ : Scope} {ctx : Context k Γ} {t A : Term k Γ}
+    (h : HasType sig ctx t A) {α : Type} (mark : Name → Option α)
+    (hm : ∀ e ∈ sig, ∀ D ∈ e.names, mark D = none) {Λ : Nesting α Γ}
+    (hΛ : ∀ (e : Scope.Entry) (x : Var Γ e), Λ x = .plain) : t.nest mark @Λ = .plain :=
+  nest_eq_plain_conclusion.hasType h mark hm hΛ
+
+theorem HasArgs.nest_eq_plain {Γ : Scope} {ps : List Parameter} {ctx : Context k Γ}
+    {ts : Args k Γ ps} {Θ : Telescope k Γ ps} (h : HasArgs sig ctx ts Θ) {α : Type}
+    (mark : Name → Option α) (hm : ∀ e ∈ sig, ∀ D ∈ e.names, mark D = none)
+    {Λ : Nesting α Γ} (hΛ : ∀ (e : Scope.Entry) (x : Var Γ e), Λ x = .plain) :
+    (ts.nest mark @Λ).all Nest.isPlain = true :=
+  nest_eq_plain_conclusion.hasArgs h mark hm hΛ
+
+theorem HasInstanceArgs.nest_eq_plain {Γ Δ : Scope} {ctx : Context k Γ}
+    {as : InstanceArgs k Γ Δ} {params : Context k Δ} (h : HasInstanceArgs sig ctx as params)
+    {α : Type} (mark : Name → Option α) (hm : ∀ e ∈ sig, ∀ D ∈ e.names, mark D = none)
+    {Λ : Nesting α Γ} (hΛ : ∀ (e : Scope.Entry) (x : Var Γ e), Λ x = .plain) :
+    (as.nest mark @Λ).all Nest.isPlain = true :=
+  nest_eq_plain_conclusion.hasInstanceArgs h mark hm hΛ
+
 theorem Destructors.Plain.cons {Γ : Scope} {ns : List Name} {names : List Name} {d : Name}
     {ps : List Parameter} {p q ς : Grade} {Θ : Telescope k Γ ps}
     {B : Term k (Γ.extend ps.length)} {κ : Universe k} {ψ : ResultOwnership Grade ps.length}
@@ -82,17 +106,41 @@ theorem Destructors.Plain.cons {Γ : Scope} {ns : List Name} {names : List Name}
     · exact hB
     · exact hds ν hν
 
-/-- A name that no entry of a signature introduces is not the name of a type at a position of the
-result of a destructor typed in it that is neither recursive nor nested. -/
+/-- The parameters of a declaration, as the arguments of an instance in their own scope, are
+variables, and none of them has a position. -/
+theorem InstanceArgs.identity_nest_plain {α : Type} (mark : Name → Option α) :
+    (Δ : Scope) → ((InstanceArgs.identity (k := k) Δ).nest mark Nesting.plain).all Nest.isPlain
+  | [] => rfl
+  | e :: Δ => by
+    rw [InstanceArgs.identity, InstanceArgs.nest, List.all_cons,
+      InstanceArgs.nest_rename mark Ren.weaken (ν := Nesting.plain) (fun _ _ => rfl),
+      InstanceArgs.identity_nest_plain mark Δ, Var.eta, Term.nest,
+      Nesting.liftN_plain (ν := Nesting.plain) _ (fun _ _ => rfl) _ (Var.weakenN _ .zero)]
+    rfl
+
+/-- A name that neither an entry of a signature nor the declaration introduces, and that no
+argument of the parameters holds, is not the name of a type at a position of the result of a
+destructor typed in it that is plain or recursive to a type `D` of the block. -/
 theorem WfDestructors.plain_of_fresh {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
     {Γ : Scope} {ns : List Name} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope}
     {ctx : Context decl.levels Γ} {ds : Destructors decl.levels Γ ns} {κ : Universe decl.levels}
     (h : WfDestructors sig decl ι @ν as ctx ds κ) {N : Name} (hN : ∀ e ∈ sig, N ∉ e.names)
-    (hp : ds.Plain decl.names) : ds.Plain [N] := by
+    (hND : N ∉ decl.names)
+    (has : (as.nest (Nest.marks [N] id) Nesting.plain).all Nest.isPlain = true) {D : Name}
+    (hp : ds.Direct decl.names D) : ds.Plain [N] := by
   suffices H : Derivations.Conclusion
-      (wfDestructors := fun sig decl _ {_ _} _ _ _ ds _ _ => ∀ {N : Name},
-        (∀ e ∈ sig, N ∉ e.names) → ds.Plain decl.names → ds.Plain [N]) from
-    H.wfDestructors h hN hp
+      (wfDestructors := fun sig decl _ {_ _} _ as _ ds _ _ => ∀ {N D : Name},
+        (∀ e ∈ sig, N ∉ e.names) → N ∉ decl.names →
+          (as.nest (Nest.marks [N] id) Nesting.plain).all Nest.isPlain = true →
+            ds.Direct decl.names D → ds.Plain [N]) from
+    H.wfDestructors h hN hND has hp
+  have hw : ∀ {k : Nat} {Γ' Γ : Scope} {Δ : Scope} {α : Ren Γ' Γ} {N : Name}
+      {as : InstanceArgs k Γ Δ},
+      (as.nest (Nest.marks [N] id) Nesting.plain).all Nest.isPlain = true →
+        ((as.rename α).nest (Nest.marks [N] id) Nesting.plain).all Nest.isPlain = true :=
+    fun has => by
+      rw [InstanceArgs.nest_rename _ _ (fun _ _ => rfl)]
+      exact has
   have hB : ∀ {sig : Signature} {k : Nat} {Γ : Scope} {ctx : Context k Γ} {B A : Term k Γ}
       {N : Name}, HasType sig ctx B A → (∀ e ∈ sig, N ∉ e.names) → B.blockNest [N] = .plain :=
     fun hB hN => hB.nest_eq_plain _
@@ -103,21 +151,35 @@ theorem WfDestructors.plain_of_fresh {decl : TypeDeclaration} {ι : Instance dec
       fun _ _ => rfl
   apply Derivations.induction
   case wfDestructors_nil =>
-    exact fun _ _ => fun {_} _ _ ν hν => nomatch (hν : ν ∈ ([] : List (Nest Name)))
+    exact fun _ _ => fun {_ _} _ _ _ _ ν hν => nomatch (hν : ν ∈ ([] : List (Nest Name)))
   case wfDestructors_cons =>
-    exact fun _ _ _ hB' _ _ _ _ _ hds_ih => fun {_} hN hp =>
-      Destructors.Plain.cons (hB hB' hN) (hds_ih hN hp.cons_inv.2)
+    exact fun _ _ _ hB' _ _ _ _ _ hds_ih => fun {_ _} hN hND has hp =>
+      Destructors.Plain.cons (hB hB' hN) (hds_ih hN hND (hw has) hp.cons_inv.2)
   case wfDestructors_nested =>
-    exact fun _ _ _ hB' _ _ _ _ _ hds_ih => fun {_} hN hp =>
+    exact fun _ _ _ hB' _ _ _ _ _ hds_ih => fun {_ _} hN hND has hp =>
       Destructors.Plain.cons (hB hB' hN)
-        ((hds_ih hN (hp.cons_inv.2.of_rename _)).rename _)
+        ((hds_ih hN hND has (hp.cons_inv.2.of_rename _)).rename _)
   case wfDestructors_recursive =>
-    refine fun hD _ _ _ _ _ _ _ => fun {_} _ hp => absurd hp.cons_inv.1 ?_
-    simp [TypeDeclaration.blockInstance, Term.blockNest, Term.nest, Nest.marks, hD]
+    refine fun {_ _ _ _ _ as _ _ ps _ _ _ _ _ _ D' _ _ _} hD _ hbs _ _ _ _ hds_ih =>
+      fun {N _} hN hND has hp =>
+      Destructors.Plain.cons ?_ ((hds_ih hN hND has (hp.cons_inv.2.of_rename _)).rename _)
+    have hD' : ¬ D' = N := fun h => hND (h ▸ hD)
+    have hbs' := hbs.nest_eq_plain (Nest.marks [N] id)
+      (fun e he D hD => by
+        simp only [Nest.marks, List.mem_singleton, ite_eq_right_iff, reduceCtorEq]
+        rintro rfl
+        exact hN e he hD)
+      (Λ := Nesting.plain) fun _ _ => rfl
+    rw [InstanceArgs.nest_split _ _ _ as, List.all_append, Bool.and_eq_true] at has
+    have hu := hw (α := Ren.weakenN ps.length) has.2
+    rw [← InstanceArgs.uniform_rename] at hu
+    simp only [TypeDeclaration.blockInstance, Term.blockNest, Term.nest, Nest.marks,
+      List.mem_singleton, hD', ↓reduceIte, Nest.ofArgs, InstanceArgs.nest_withVarying,
+      List.all_append, List.all_reverse, hbs', hu, Bool.and_self]
   case wfDestructors_nestedBlock =>
-    refine fun hn _ _ _ _ _ _ _ _ _ _ _ => fun {_} _ hp => absurd hp.cons_inv.1 ?_
+    refine fun hn _ _ _ _ _ _ _ _ _ _ _ => fun {_ _} _ _ _ hp => absurd hp.cons_inv.1 ?_
     rw [hn]
-    exact nofun
+    exact fun h => h.elim nofun nofun
   all_goals intros; trivial
 
 end Sic.Core

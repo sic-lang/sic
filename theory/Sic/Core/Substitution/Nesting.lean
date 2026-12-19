@@ -115,6 +115,11 @@ theorem Destructors.Plain.of_rename {Γ Δ : Scope} {names : List Name} {ns : Li
     (ρ : Ren Γ Δ) {ds : Destructors k Δ ns} (h : (ds.rename ρ).Plain names) : ds.Plain names :=
   fun ν hν => h ν ((Destructors.nest_rename names ρ ds).symm ▸ hν)
 
+theorem Destructors.Direct.of_rename {Γ Δ : Scope} {names : List Name} {D : Name}
+    {ns : List Name} (ρ : Ren Γ Δ) {ds : Destructors k Δ ns} (h : (ds.rename ρ).Direct names D) :
+    ds.Direct names D :=
+  fun ν hν => h ν ((Destructors.nest_rename names ρ ds).symm ▸ hν)
+
 mutual
 
 theorem Term.nest_substLevels {k' : Nat} (mark : Name → Option α) (ls' : Fin k → Level k') :

@@ -18,8 +18,9 @@ import Sic.Core.Typing.Signature
 # Typing of the Liftings
 
 This module proves the typing of the liftings of annex 13 of RFC 36, which annex 15 states: the
-lifting of a codata type without recursive destructor of a well-formed signature is a well-formed
-type declaration in this signature, when each parameter at which the type is lifted is a type.
+lifting of a codata type without nested destructor, and without recursive destructor to another type
+of its block, of a well-formed signature is a well-formed type declaration in this signature, when
+each parameter at which the type is lifted is a type.
 
 The parameters of the lifting form a context, since the lifting of the parameters of the type in
 them is typed, and its destructors, those of the type lifted at the parameter `y`, are destructors
@@ -47,7 +48,7 @@ theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : T
     (hd : .typeDeclaration decl ∈ sig) {F : Name} {S : List Nat} {ns : List Name}
     {body : decl.LiftingBody S ns}
     (hl : decl.Lifts sig F S body)
-    (hF : decl.PlainCodata F)
+    (hF : decl.DirectCodata F)
     (hS : ∀ ι, decl.constraint ι → (decl.params ι).LiftsTypes sig S)
     (fresh : ∀ e ∈ sig, ∀ D ∈ (decl.lifting F S ns body).names, D ∉ e.names) :
     WfTypeDeclaration sig (decl.lifting F S ns body) := by
@@ -59,7 +60,7 @@ theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : T
     | codata _ _ _ hds =>
       exact (hds ι hι T hT).plain_of_fresh
         (fun e he => fresh e (hs.subset (List.mem_cons_of_mem _ he)) _ List.mem_cons_self)
-        (hF T hT hn ι)
+        (fresh _ hd _ List.mem_cons_self) (InstanceArgs.identity_nest_plain _ _) (hF T hT hn ι)
   obtain ⟨T, hT, hn, hb⟩ := hl
   have hT' : sig.HasCodataType F decl T := ⟨hd, hT, hn⟩
   obtain ⟨_, _, hdecl⟩ := hsig.wfTypeDeclaration hd
@@ -135,7 +136,7 @@ theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : T
           funext Lifting.BlockMotive.rename_id, Option.map_id]
         rfl)
       (InstanceArgs.rename_id_of (fun _ => rfl) _).symm hU
-      (InstanceArgs.identity_rename_neutral _) ((hF T hT hn _).direct F) (hFN _ hI' T hT hn)
+      (InstanceArgs.identity_rename_neutral _) (hF T hT hn _) (hFN _ hI' T hT hn)
       (fun h => ⟨h, fun _ => rfl⟩)
   · cases List.mem_singleton.1 hT''
     exact nomatch hx
@@ -187,7 +188,7 @@ theorem WfSig.lifting_inv_before {E : TypeDeclaration} {F : Name} {S : List Nat}
       ∃ (decl : TypeDeclaration) (F' : Name) (S' : List Nat) (ns : List Name)
         (body : decl.LiftingBody S' ns),
         E = decl.lifting F' S' ns body ∧ .typeDeclaration decl ∈ sig₁ ∧
-          decl.PlainCodata F' ∧ decl.Lifts sig₁ F' S' body
+          decl.DirectCodata F' ∧ decl.Lifts sig₁ F' S' body
   | [], h, hn => by
     cases h with
     | typeDeclaration _ _ hL => exact absurd hn (hL F S)
@@ -196,8 +197,9 @@ theorem WfSig.lifting_inv_before {E : TypeDeclaration} {F : Name} {S : List Nat}
     WfSig.lifting_inv_before pre (Presuppositions.tail presuppositions h) hn
 
 /-- A well-formed signature declares each of its liftings after the type and the destructors that it
-lifts, this type has no recursive or nested destructor, and the results of its destructors do not
-hold the lifting, since they are typed in the signature of their declaration.
+lifts, this type has no nested destructor and no recursive destructor to another type of its block,
+and the results of its destructors do not hold the lifting, since they are typed in the signature of
+their declaration.
 RFC: `\mathsf{order}_\Sigma` -/
 theorem WfSig.liftsInOrder {sig : Signature} (h : WfSig sig) : sig.LiftsInOrder := by
   intro pre sig₁ decl D S ns body he hd hD
@@ -222,6 +224,8 @@ theorem WfSig.liftsInOrder {sig : Signature} (h : WfSig sig) : sig.LiftsInOrder 
   | data hb' => simp [TypeDeclaration.codataTypes, hb'] at hT'
   | codata _ _ _ hds =>
     exact (hds I hI T' hT').plain_of_fresh
-      (fun e he => hL.fresh e (hs.subset (List.mem_cons_of_mem _ he)) _ List.mem_cons_self) hp
+      (fun e he => hL.fresh e (hs.subset (List.mem_cons_of_mem _ he)) _ List.mem_cons_self)
+      (hL.fresh _ (hs.subset List.mem_cons_self) _ List.mem_cons_self)
+      (InstanceArgs.identity_nest_plain _ _) hp
 
 end Sic.Core

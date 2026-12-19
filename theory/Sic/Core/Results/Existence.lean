@@ -551,8 +551,7 @@ theorem Signature.LiftsInOrder.liftingsHaveResults (hsig : sig.Distinct)
     · subst heq
       have hO := hord pre sig₁ decl D S ns body he hdecl hD
       exact hO.2.1.hasResult hsig
-        (fun _ h => he ▸ List.mem_append_right pre (List.mem_cons_of_mem _ h)) ih hdecl
-        (fun T hT hn I => (hO.2.2.1 T hT hn I).direct D)
+        (fun _ h => he ▸ List.mem_append_right pre (List.mem_cons_of_mem _ h)) ih hdecl hO.2.2.1
         (he ▸ List.mem_append_right pre List.mem_cons_self) hρ hn hI hνs hasu has hvn hS ho hv
         φ t
     · exact ih _ v hdecl hD hL' hρ hn hI hνs hasu has hvn hS ho hv φ t
