@@ -1,6 +1,7 @@
 module
 
-public import Sic.Core.Lifting.Observations
+public import Sic.Core.Lifting
+import Sic.Core.Lifting.Instantiation
 import Sic.Core.Substitution.Nesting
 
 /-!

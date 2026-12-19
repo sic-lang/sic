@@ -6,7 +6,6 @@ public import Sic.Core.Shape.Results.Substitution
 public import Sic.Core.Soundness.Recursors.Nested
 public import Sic.Core.Syntax.Signature
 import Sic.Core.Erasure.Renaming
-import Sic.Core.Lifting.Functionality
 import Sic.Core.Lifting.Nesting
 import Sic.Core.Meaning.Equality.Nesting
 import Sic.Core.Meaning.Levels
