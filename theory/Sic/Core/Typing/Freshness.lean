@@ -125,7 +125,7 @@ theorem WfDestructors.plain_of_fresh {decl : TypeDeclaration} {ι : Instance dec
     {Γ : Scope} {ns : List Name} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope}
     {ctx : Context decl.levels Γ} {ds : Destructors decl.levels Γ ns} {κ : Universe decl.levels}
     (h : WfDestructors sig decl ι @ν as ctx ds κ) {N : Name} (hN : ∀ e ∈ sig, N ∉ e.names)
-    (hND : N ∉ decl.names)
+    (hfresh : N ∉ decl.names)
     (has : (as.nest (Nest.marks [N] id) Nesting.plain).all Nest.isPlain = true) {D : Name}
     (hp : ds.Direct decl.names D) : ds.Plain [N] := by
   suffices H : Derivations.Conclusion
@@ -133,7 +133,7 @@ theorem WfDestructors.plain_of_fresh {decl : TypeDeclaration} {ι : Instance dec
         (∀ e ∈ sig, N ∉ e.names) → N ∉ decl.names →
           (as.nest (Nest.marks [N] id) Nesting.plain).all Nest.isPlain = true →
             ds.Direct decl.names D → ds.Plain [N]) from
-    H.wfDestructors h hN hND has hp
+    H.wfDestructors h hN hfresh has hp
   have hw : ∀ {k : Nat} {Γ' Γ : Scope} {Δ : Scope} {α : Ren Γ' Γ} {N : Name}
       {as : InstanceArgs k Γ Δ},
       (as.nest (Nest.marks [N] id) Nesting.plain).all Nest.isPlain = true →
@@ -153,17 +153,17 @@ theorem WfDestructors.plain_of_fresh {decl : TypeDeclaration} {ι : Instance dec
   case wfDestructors_nil =>
     exact fun _ _ => fun {_ _} _ _ _ _ ν hν => nomatch (hν : ν ∈ ([] : List (Nest Name)))
   case wfDestructors_cons =>
-    exact fun _ _ _ hB' _ _ _ _ _ hds_ih => fun {_ _} hN hND has hp =>
-      Destructors.Plain.cons (hB hB' hN) (hds_ih hN hND (hw has) hp.cons_inv.2)
+    exact fun _ _ _ hB' _ _ _ _ _ hds_ih => fun {_ _} hN hfresh has hp =>
+      Destructors.Plain.cons (hB hB' hN) (hds_ih hN hfresh (hw has) hp.cons_inv.2)
   case wfDestructors_nested =>
-    exact fun _ _ _ hB' _ _ _ _ _ hds_ih => fun {_ _} hN hND has hp =>
+    exact fun _ _ _ hB' _ _ _ _ _ hds_ih => fun {_ _} hN hfresh has hp =>
       Destructors.Plain.cons (hB hB' hN)
-        ((hds_ih hN hND has (hp.cons_inv.2.of_rename _)).rename _)
+        ((hds_ih hN hfresh has (hp.cons_inv.2.of_rename _)).rename _)
   case wfDestructors_recursive =>
     refine fun {_ _ _ _ _ as _ _ ps _ _ _ _ _ _ D' _ _ _} hD _ hbs _ _ _ _ hds_ih =>
-      fun {N _} hN hND has hp =>
-      Destructors.Plain.cons ?_ ((hds_ih hN hND has (hp.cons_inv.2.of_rename _)).rename _)
-    have hD' : ¬ D' = N := fun h => hND (h ▸ hD)
+      fun {N _} hN hfresh has hp =>
+      Destructors.Plain.cons ?_ ((hds_ih hN hfresh has (hp.cons_inv.2.of_rename _)).rename _)
+    have hD' : ¬ D' = N := fun h => hfresh (h ▸ hD)
     have hbs' := hbs.nest_eq_plain (Nest.marks [N] id)
       (fun e he D hD => by
         simp only [Nest.marks, List.mem_singleton, ite_eq_right_iff, reduceCtorEq]
