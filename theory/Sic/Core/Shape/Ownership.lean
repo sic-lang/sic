@@ -22,19 +22,23 @@ namespace Sic.Core
 open Sic.Grading
 
 /-- `own_χ(Υ)`: the ownership of the result of a lifted destructor whose result has the shape `Υ`,
-`χ` for the recursor itself, and `1` for the corecursor of the next lifting, a new value.
+`χ` for the recursor itself, and `1` for the corecursor of the next lifting and for the corecursor of
+the lifting that holds the result, resumed, new values.
 RFC: `\mathsf{own}_\Upsilon` -/
 def Shape.Next.ownership (χ : Multiplicity) : Shape.Next → Multiplicity
   | .recursor _ => χ
   | .lifting _ => .one
+  | .self => .one
 
 /-- `scale_ς(Υ)`: the ownership by which the observation built for a destructor whose result has the
 shape `Υ` sees the arguments of its branch: `1` when the recursor runs on it in the branch, and `ς`
-when the corecursor of the next lifting captures it, whose observations see their scope at `ς`.
+when the corecursor of the next lifting captures it, whose observations see their scope at `ς`;
+the position of the lifting that holds the result holds it as the branch evaluates it, at `1` too.
 RFC: `\mathsf{scale}_\Upsilon` -/
 def Shape.Next.scale (ς : Multiplicity) : Shape.Next → Multiplicity
   | .recursor _ => .one
   | .lifting _ => ς
+  | .self => .one
 
 mutual
 
@@ -46,12 +50,14 @@ def Shape.Uniform (ς χ : Multiplicity) : Shape → Prop
   | .cons _ _ _ _ _ _ _ ψ ς' _ _ next rest =>
     ς' = ς ∧ ψ = ⟨some (next.ownership χ), fun _ => none⟩ ∧ next.Uniform ς χ ∧ rest.Uniform ς χ
 
-/-- `Υ ◀ ς; χ`: the shape of a result has the ownerships `ς` and `χ`: the recursor itself does, and
-the next lifting when its shape does, which the RFC does not need to state.
+/-- `Υ ◀ ς; χ`: the shape of a result has the ownerships `ς` and `χ`: the recursor itself and the
+lifting that holds the result do, and the next lifting when its shape does, which the RFC does not
+need to state.
 RFC: `\mathsf{uniform}_\Upsilon` -/
 def Shape.Next.Uniform (ς χ : Multiplicity) : Shape.Next → Prop
   | .recursor _ => True
   | .lifting σ => σ.Uniform ς χ
+  | .self => True
 
 end
 
@@ -81,11 +87,13 @@ def Shape.Meets (o ς : Multiplicity) : Shape → Prop
     rest.Meets o ς
 
 /-- `Υ meets o; ς`: the shape of a result meets the requirements of the observations: the recursor
-itself does, and the next lifting when its shape does.
+itself and the lifting that holds the result do, whose observations the enclosing shape meets, and
+the next lifting when its shape does.
 RFC: `\mathsf{meets}_\Upsilon` -/
 def Shape.Next.Meets (o ς : Multiplicity) : Shape.Next → Prop
   | .recursor _ => True
   | .lifting σ => σ.Meets o ς
+  | .self => True
 
 end
 
@@ -105,11 +113,13 @@ def Shape.Keeps (o ς : Multiplicity) : Shape → Prop
     rest.Keeps o ς
 
 /-- `Υ keeps o; ς`: the observations from the shape of a result keep the ownership `o`: the recursor
-itself does, and the next lifting when its shape does.
+itself and the lifting that holds the result do, whose observations the enclosing shape keeps, and
+the next lifting when its shape does.
 RFC: `\mathsf{keeps}_\Upsilon` -/
 def Shape.Next.Keeps (o ς : Multiplicity) : Shape.Next → Prop
   | .recursor _ => True
   | .lifting σ => σ.Keeps o ς
+  | .self => True
 
 end
 
@@ -147,11 +157,13 @@ def Shape.prefixes (ς π : Multiplicity) : Shape → List Multiplicity
       π' :: next.prefixes ς π') ++ rest.prefixes ς π
 
 /-- The products along the prefixes of the paths of the shape of a result, after a prefix of the
-product `π`: none for the recursor itself, where the paths end, and those of the next lifting.
+product `π`: none for the recursor itself, where the paths end, none for the lifting that holds the
+result, whose paths the enclosing shape lists, and those of the next lifting.
 RFC: `\mathsf{prefixes}_\Upsilon` -/
 def Shape.Next.prefixes (ς π : Multiplicity) : Shape.Next → List Multiplicity
   | .recursor _ => []
   | .lifting σ => σ.prefixes ς π
+  | .self => []
 
 end
 
@@ -244,6 +256,7 @@ theorem Shape.Next.keeps_of_prefixes {ς R o ϱ π : Multiplicity} (hR : R ≠ .
       (∀ y ∈ next.prefixes ς a, R ≤ ϱ * y * π) → next.Keeps (o * R) ς
   | .recursor _, _, _, _ => trivial
   | .lifting σ, a, hm, hy => Shape.keeps_of_prefixes hR σ a hm hy
+  | .self, _, _, _ => trivial
 
 end
 

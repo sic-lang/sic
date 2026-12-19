@@ -5,6 +5,7 @@ public import Sic.Core.Typing.Lifting.Context
 import Sic.Core.Lifting.Functionality
 import Sic.Core.Lifting.Shape
 import Sic.Core.Lifting.Substitution
+import Sic.Core.Substitution.Nesting
 import Sic.Core.Typing.Freshness
 import Sic.Core.Typing.Lifting.Destructors
 import Sic.Core.Typing.Lifting.Parameters
@@ -99,12 +100,14 @@ theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : T
         TypeDeclaration.AsMany.levelSubst, List.getFin_ofFn, Instance.AsMany.inst_ofFn]
       exact TypedRen.weakenTop_split decl.varying hA
     have hds : Destructors.Lifts sig I.liftingVariables (decl.liftingSort S I) decl.names
-        (decl.liftedObservation F S.length I.lifted) (decl.liftingScope S I)
+        (decl.liftedObservation F S.length I.lifted) (decl.liftingScope F S I).withoutBlocks
         ((InstanceArgs.identity decl.scope).rename (Ren.weakenTop decl.varying)).toSubst
         ((T.body hJ.inst).substLevels hJ.levelSubst) (body I) := by
       simp only [TypeDeclaration.AsMany.inst,
         TypeDeclaration.AsMany.levelSubst, List.getFin_ofFn, Instance.AsMany.inst_ofFn]
-      exact hb I
+      exact Destructors.Lifts.of_withoutBlocks (ρ := decl.liftingScope F S I)
+        (ρ' := (decl.liftingScope F S I).withoutBlocks) rfl (hb I)
+        (Destructors.Plain.substLevels _ (hF T hT hn I.lifted))
     have hκ : hJ.sort.level ≤ (decl.liftingSort S I).level := by
       simp only [TypeDeclaration.AsMany.sort, TypeDeclaration.sortAt, TypeDeclaration.AsMany.inst,
         TypeDeclaration.AsMany.levelSubst, List.getFin_ofFn, Instance.AsMany.inst_ofFn]
@@ -112,12 +115,7 @@ theorem WfTypeDeclaration.lifting {sig : Signature} (hsig : WfSig sig) {decl : T
     exact Destructors.Lifts.wfDestructors (hI := hJ) hT' hI' hα (HasType.var_top hα.wfCtx) hκ
       _ _ _ _ _ _ _ _ _ (fun _ _ => rfl) hds
       (TypeDeclaration.lifting_typed hsig hT' S body I hI (hS _ hI))
-      (fun D => by
-        show ((decl.liftingUniform S I).liftN (decl.varying + 1)).block D = none
-        rw [Lifting.liftN_block]
-        show ((Lifting.base S (decl.liftingMotive S I) decl.uniformScope).block D).map _ = none
-        rw [Lifting.base_block]
-        rfl)
+      (fun _ => rfl)
       (InstanceArgs.identity_rename_neutral _) (hF T hT hn _) (hFN _ hI' T hT hn)
       (fun h => ⟨h, fun _ => rfl⟩)
   · cases List.mem_singleton.1 hT''

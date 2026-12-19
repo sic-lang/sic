@@ -31,7 +31,7 @@ theorem Shape.branches_get {m : Nat} (ρ ϱ : Multiplicity) (M : Target m) (Ns :
       {ς : Multiplicity} → {ψ₀ : ResultOwnership Multiplicity c} → {ς₀ : Multiplicity} →
       {next : Shape.Next} → {rest : Shape} →
       σ.drop k = .cons i c ρᵢ πs ϱs πs' ϱs' ψ ς ψ₀ ς₀ next rest →
-      (σ.branches ρ ϱ M Ns).get k = some (.none, ⟨0, c, Fin.elim0, Fin.elim0, πs', ϱs', ψ, ς,
+      (σ.branches ρ ϱ M Ns).get k = some (next.resumption, ⟨0, c, Fin.elim0, Fin.elim0, πs', ϱs', ψ, ς,
         if ρᵢ = .zero then .erased else
           next.body ρ ϱ
             (.obs (M.rename (TargetRen.shift m (0 + c))) i ψ₀ ς₀

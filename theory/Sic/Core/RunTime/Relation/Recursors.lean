@@ -417,7 +417,8 @@ theorem RunsAs.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
               (fun D' B _ _ hH₀ _ _ hx A' hA' =>
                 RunRel.computed_mono (fun _ _ h => hXmono D' A' hH₀ h) (hx A' hA')) _
           have hmR : R.Monotone := levelRel_runNest_mono hd hRn hτm
-          exact RunsAs.nested hd hord hr Signature.blockShapes_of_block hprop hRn
+          exact RunsAs.nested hd hord hr Signature.blockShapes_of_block
+            Signature.blockShapes_ne_self hprop hRn
             (Nest.map_rel₃ (r := fun (Y _ _ : RunNestLeaf) => ∀ B, RunLeafCongr sig ι (Y B))
               (fun D' B _ _ _ _ h => ⟨fun hx A' hA' => (RunRel.computed_leafCongr _ _ _ _ _ h).1
                 (hx A' hA'), fun hx A' hA' => (RunRel.computed_leafCongr _ _ _ _ _ h).2
@@ -819,7 +820,8 @@ theorem RunsAs.recursor_skeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
             ((hE₀.isPer _).right f₁) hcv.1 hvt hrun'
         · intro σ' π χ'' e A' mr hsh hres hL hrun hval' ϖb H'' c π' hH'' _ _ g₂ E₂ hg₂
           rw [hr0]
-          exact RunsAs.nestedSkeleton hd hord Signature.blockShapes_of_block hF
+          exact RunsAs.nestedSkeleton hd hord Signature.blockShapes_of_block
+            Signature.blockShapes_ne_self hF
             (Nest.map_rel₃ (r := fun (x _ _ : NestLeaf) => LeafCongr sig ι x)
               (fun D'' => LeafCongr.blockFamily hd hXtype D'') _)
             (Nest.rel_map (fun D'' => hleaf _ (InstanceArgs.uniform_withVarying _ _) g₂ E₂ hg₂ D'')

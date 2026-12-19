@@ -132,6 +132,19 @@ theorem Lifting.blockShapes_liftN_weaken {block : Name → Option Shape.Motive} 
   obtain ⟨Υ, hΥ⟩ := hb D b₀ hb₀
   exact ⟨Υ, hf ▸ he ▸ hΥ⟩
 
+theorem Lifting.blockShapes_liftN {block : Name → Option Shape.Motive} {Γ' Γ : Scope}
+    {ρ : Lifting k Γ' Γ} (n : Nat) (hb : ρ.BlockShapes block) :
+    Lifting.BlockShapes (ρ.liftN n) block := fun D _ hD => by
+  obtain ⟨b₀, hb₀, hf, he⟩ := Lifting.liftN_block_grades n hD
+  obtain ⟨Υ, hΥ⟩ := hb D b₀ hb₀
+  exact ⟨Υ, hf ▸ he ▸ hΥ⟩
+
+theorem Lifting.blockShapes_weaken {block : Name → Option Shape.Motive} {Γ' Γ : Scope}
+    {ρ : Lifting k Γ' Γ} {e : Scope.Entry} (hb : ρ.BlockShapes block) :
+    Lifting.BlockShapes (ρ.weaken (e := e)) block := fun D _ hD => by
+  obtain ⟨b₀, hb₀, rfl⟩ := Option.map_eq_some_iff.1 hD
+  exact hb D b₀ hb₀
+
 theorem Lifting.liftN_block_none : (n : Nat) → {Γ' Γ : Scope} → {ρ : Lifting k Γ' Γ} →
     (∀ D, ρ.block D = none) → ∀ D, (ρ.liftN n).block D = none
   | 0, _, _, _, h => h
@@ -178,14 +191,15 @@ theorem InstanceArgs.shapes_substLevels {k' : Nat} (ls' : Fin k → Level k') :
 
 end
 
-theorem Destructors.shape_substLevels {k' : Nat} (sig : Signature) (D : Name)
+theorem Destructors.shape_substLevels {k' : Nat} (sig : Signature) (names : List Name) (D : Name)
     (ls' : Fin k → Level k') :
     {Γ : Scope} → (ν : Nesting Shape.Motive Γ) → {ns : List Name} → (ds : Destructors k Γ ns) →
-      (ds.substLevels ls').shape sig v md ax lookup D @ν = ds.shape sig v md ax lookup D @ν
+      (ds.substLevels ls').shape sig v md ax lookup names D @ν =
+        ds.shape sig v md ax lookup names D @ν
   | _, _, _, .nil => rfl
   | _, ν, _, .cons _ _ _ _ B _ _ ds => by
     rw [Destructors.substLevels, Destructors.shape, Destructors.shape, Term.shape_substLevels ls' B,
-      Destructors.shape_substLevels sig D ls' (Nesting.lift @ν) ds]
+      Term.blockNest_substLevels, Destructors.shape_substLevels sig names D ls' (Nesting.lift @ν) ds]
 
 /-! ## Substitutions That Keep the Nestings
 
@@ -267,6 +281,38 @@ theorem InstanceArgs.shapes_eq_nil_of_nest :
       InstanceArgs.shapes_eq_nil_of_nest as h.2,
       Term.shape_eq_none_of_nest B (Nest.isPlain_iff.1 h.1)]
     rfl
+
+end
+
+/-! ## Shapes Read Away From the Block
+
+A type read at a nesting that is not a position does not read the shapes of the types of the
+block. -/
+
+mutual
+
+theorem Term.shape_plain_block (block' : Name → Option Shape.Motive) :
+    {Γ : Scope} → {ν : Nesting Shape.Motive Γ} → (A : Term k Γ) →
+      A.shape v lookup block @ν .plain = A.shape v lookup block' @ν .plain
+  | _, _, .var _ _ => rfl
+  | _, _, .inst _ _ _ _ as => by
+    simp only [Term.shape, Nest.args, InstanceArgs.shapes_plain_block block' as]
+  | _, _, .sort _ => rfl
+  | _, _, .const _ _ _ _ => rfl
+  | _, _, .ctor _ _ _ _ _ _ _ => rfl
+  | _, _, .recursor _ _ _ _ _ _ _ _ _ _ _ _ => rfl
+  | _, _, .obs _ _ _ _ _ _ _ _ => rfl
+  | _, _, .corec _ _ _ _ _ _ _ _ _ => rfl
+  | _, _, .equality .. | _, _, .refl .. | _, _, .transp .. | _, _, .propExt .. => rfl
+  | _, _, .coind .. => rfl
+
+theorem InstanceArgs.shapes_plain_block (block' : Name → Option Shape.Motive) :
+    {Γ Δ : Scope} → {ν : Nesting Shape.Motive Γ} → (as : InstanceArgs k Γ Δ) →
+      as.shapes v lookup block @ν [] = as.shapes v lookup block' @ν []
+  | _, _, _, .nil => rfl
+  | _, _, _, .snoc as B => by
+    rw [InstanceArgs.shapes, InstanceArgs.shapes, List.tail_nil, List.headD_nil,
+      InstanceArgs.shapes_plain_block block' as, Term.shape_plain_block block' B]
 
 end
 

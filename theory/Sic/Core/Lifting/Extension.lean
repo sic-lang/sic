@@ -38,8 +38,9 @@ theorem Term.Factor.ofTypeDeclarations
     {k : Nat} → {Γ' Γ : Scope} → {ρ : Lifting k Γ' Γ} → {B : Term k Γ'} → {π : Grade} →
       Term.Factor sig ρ B π → Term.Factor sig' ρ B π
   | _, _, _, _, _, _, .var hx ts => .var hx ts
-  | _, _, _, _, _, _, .inst hdecl hD h hqp hds =>
-    .inst (hs _ hdecl) hD (hs _ h) hqp (hds.ofTypeDeclarations hs)
+  | _, _, _, _, _, _, .inst hb hdecl hD h hqp hds =>
+    .inst hb (hs _ hdecl) hD (hs _ h) hqp (hds.ofTypeDeclarations hs)
+  | _, _, _, _, _, _, .self hb => .self hb
 
 theorem Destructors.Factor.ofTypeDeclarations
     (hs : ∀ decl, Entry.typeDeclaration decl ∈ sig → Entry.typeDeclaration decl ∈ sig') :

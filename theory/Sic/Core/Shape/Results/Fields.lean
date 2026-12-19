@@ -207,6 +207,18 @@ theorem Constructor.nestedShapes_uniform {j g k' : Nat} {Δ : Scope} {sig : Sign
 The shapes that the erasure gives the types of the block are those that the lifting of the block of
 a recursor asks. -/
 
+/-- The types of the block of a recursor have the shape of the recursor, and none the shape `self`
+of a lifting. -/
+theorem Signature.blockShapes_ne_self {sig : Signature} {names : List Name} {qs : List Quality}
+    {ps : List Grade} {χ : Grade} :
+    ∀ D m, sig.blockShapes names qs ps χ D = some m → Shape.Motive.next m ≠ .self := by
+  intro D m h
+  simp only [Signature.blockShapes] at h
+  split at h
+  · cases h
+    nofun
+  · cases h
+
 theorem Signature.blockShapes_of_block {sig : Signature} {Γ Δ : Scope}
     {names : List Name} {qs : List Quality} {ls : List (Level k)} {ps : List Grade} {nv : Nat}
     {Θ : Telescope k Γ (List.replicate nv ⟨.zero, .zero⟩)} {as : InstanceArgs k Γ (Δ.extend nv)}

@@ -32,10 +32,21 @@ nor the lifting of the scope. -/
 theorem Term.Factor.inst_congr {sig : Signature} {k' : Nat} {Γ₁' Γ₁ Γ₂' Γ₂ Δ₁ Δ₂ : Scope}
     {ρ₁ : Lifting k Γ₁' Γ₁} (ρ₂ : Lifting k' Γ₂' Γ₂) {D : Name} {qs : List Quality}
     {ls₁ : List (Level k)} (ls₂ : List (Level k')) {ps : List Grade} {as₁ : InstanceArgs k Γ₁' Δ₁}
-    (as₂ : InstanceArgs k' Γ₂' Δ₂) {π : Grade} (h : Term.Factor sig ρ₁ (.inst D qs ls₁ ps as₁) π) :
+    (as₂ : InstanceArgs k' Γ₂' Δ₂) {π : Grade} (h : Term.Factor sig ρ₁ (.inst D qs ls₁ ps as₁) π)
+    (hb : ∀ E, (ρ₂.block E).map (·.factor) = (ρ₁.block E).map (·.factor)) :
     Term.Factor sig ρ₂ (.inst D qs ls₂ ps as₂) π := by
   cases h with
-  | inst hdecl hD h hqp hds => exact .inst hdecl hD h hqp hds
+  | @inst _ _ _ _ _ _ E _ _ _ _ _ _ _ _ hb₁ hdecl hD h hqp hds =>
+    have hb₂ := hb E
+    rw [hb₁] at hb₂
+    exact .inst (Option.map_eq_none_iff.1 hb₂) hdecl hD h hqp hds
+  | @self _ _ _ _ _ E _ _ _ _ _ b hb₁ =>
+    have hb₂ := hb E
+    rw [hb₁] at hb₂
+    obtain ⟨b₂, hb₂, he⟩ := Option.map_eq_some_iff.1 hb₂
+    have he : b₂.factor = b.factor := he
+    rw [← he]
+    exact .self hb₂
 
 /-! ## Telescopes Followed by an Entry
 
@@ -548,7 +559,7 @@ theorem Term.Lifts.subst {sig : Signature} {v : Lifting.Variables} :
     simp only [Term.subst, InstanceArgs.withVarying_subst, Args.snocVarying_subst]
     rw [Args.subst_rename_comm_of hs.ren, ← InstanceArgs.varying_subst]
     exact Term.Lifts.inst h hD hn hI hνs (by rw [InstanceArgs.uniform_subst, hasu]) (has.subst hs)
-      (fun x hx => absurd hx (by simp [hs.motive' x])) hvn hS hL (hπ.inst_congr _ _ _)
+      (fun x hx => absurd hx (by simp [hs.motive' x])) hvn hS hL (hπ.inst_congr _ _ _ fun _ => rfl)
 
 theorem InstanceArgs.Lifts.subst {sig : Signature} {v : Lifting.Variables} :
     {Δ' Δ : Scope} → {ρ : Lifting k Δ' Δ} → {ns : List (Nest Name)} → {Ξ : Scope} →
@@ -746,7 +757,7 @@ theorem Term.Lifts.substLevels {k' : Nat} {sig : Signature} {v : Lifting.Variabl
       (fun y hy => by
         rw [InstanceArgs.varying_substLevels]
         exact (hv y (Lifting.isSome_of_substLevels hy)).substLevels ls') hvn hS hL
-      (hπ.inst_congr _ _ _)
+      (hπ.inst_congr _ _ _ fun _ => rfl)
 
 theorem InstanceArgs.Lifts.substLevels {k' : Nat} {sig : Signature} {v : Lifting.Variables}
     (ls' : Fin k → Level k') :

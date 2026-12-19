@@ -257,7 +257,7 @@ theorem TypeDeclaration.lifting_typed {decl : TypeDeclaration} {F : Name}
     (I : Instance (decl.sorts + 1) (decl.liftingGrades S)) (hadm : decl.constraint I.lifted)
     (hS : (decl.params I.lifted).LiftsTypes sig S) :
     Lifting.Typed sig (I.sorts (Fin.last decl.sorts)) ((decl.lifting F S ns body).params I)
-      (decl.liftingScope S I)
+      (decl.liftingScope F S I).withoutBlocks
       ((((decl.params I.lifted).substLevels
         (Level.lifted S.length)).split decl.varying).1.snocVarying
         (((decl.params I.lifted).substLevels (Level.lifted S.length)).split decl.varying).2
@@ -266,8 +266,14 @@ theorem TypeDeclaration.lifting_typed {decl : TypeDeclaration} {F : Name}
     (decl.liftedInstance_wfType hsig hT S.length hadm)).wfCtx
   have h := (Context.lifted_typed S (I.sorts (Fin.last decl.sorts)) (decl.liftingMotive S I)
     (WfCtx.of_snocVarying hw) ((hS.substLevels _).split decl.varying)).snocVarying hw
-  show Lifting.Typed _ _ (decl.liftingParams F S I) _ _
-  rw [TypeDeclaration.liftingParams, Lifting.liftN_ren]
-  exact h
+  have h' : Lifting.Typed sig (I.sorts (Fin.last decl.sorts)) (decl.liftingParams F S I)
+      ((decl.liftingUniform S I).liftN (decl.varying + 1))
+      ((((decl.params I.lifted).substLevels
+        (Level.lifted S.length)).split decl.varying).1.snocVarying
+        (((decl.params I.lifted).substLevels (Level.lifted S.length)).split decl.varying).2
+        (decl.liftedInstance F S.length I.lifted (.identity decl.scope))) := by
+    rw [TypeDeclaration.liftingParams, Lifting.liftN_ren]
+    exact h
+  exact { h' with block := fun hD => nomatch hD }
 
 end Sic.Core

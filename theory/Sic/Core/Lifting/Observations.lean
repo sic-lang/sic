@@ -182,6 +182,31 @@ theorem InstanceArgs.nest_subst_of {α : Type} :
 
 end
 
+/-- A substitution that keeps the nestings substitutes no instance for a variable: the instances of
+a type substituted are those of the type. -/
+theorem Term.subst_eq_inst {α : Type} {Γ Δ Ξ : Scope} {θ : Subst k Γ Δ} {ν : Nesting α Δ}
+    {ν' : Nesting α Γ} (h : Subst.Nests θ @ν @ν') {F : Name} {qs : List Quality}
+    {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Ξ} :
+    (A : Term k Δ) → A.subst θ = .inst F qs ls ps as →
+      ∃ (Ξ₀ : Scope) (as₀ : InstanceArgs k Δ Ξ₀), A = .inst F qs ls ps as₀
+  | .var x ts, he => by
+    rw [Term.subst] at he
+    rcases h x with ⟨-, Ξ, D, qs, ls, ps, as, t, d, bs, hθ⟩ | ⟨y, us, hθ, -⟩
+    · rw [show θ x = _ from hθ, Term.instantiate_eq_subst₀, Term.subst₀] at he
+      cases he
+    · rw [show θ x = _ from hθ, Term.instantiate_eq_subst₀, Term.subst₀_var,
+        Args.toSubst₀_weakenN] at he
+      cases he
+  | .inst _ _ _ _ as₀, he => by
+    rw [Term.subst] at he
+    injection he with _ _ hF hqs hls hps
+    subst hF hqs hls hps
+    exact ⟨_, as₀, rfl⟩
+  | .sort _, he | .const .., he | .ctor .., he | .recursor .., he | .obs .., he | .corec .., he
+  | .equality .., he | .refl .., he | .transp .., he | .propExt .., he | .coind .., he => by
+    rw [Term.subst] at he
+    cases he
+
 theorem Destructors.Pos.nests {α : Type} {k' : Nat} {Γ' : Scope}
     {o : Name → (ps' : List Parameter) → Term k (Γ'.extend ps'.length)}
     (ho : ∀ d ps', ∃ (Ξ : Scope) (D : Name) (qs : List Quality) (ls : List (Level k))

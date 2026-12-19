@@ -134,9 +134,9 @@ theorem Lifting.base_distinctMotives (S : List Nat) (mv : Nat → Lifting.Result
   | [] => fun _ _ x => nomatch x
   | _ :: Δ => (Lifting.base_distinctMotives S mv Δ).cons _ _
 
-theorem TypeDeclaration.liftingScope_distinctMotives (decl : TypeDeclaration) (S : List Nat)
-    (I : Instance (decl.sorts + 1) (decl.liftingGrades S)) :
-    (decl.liftingScope S I).DistinctMotives :=
+theorem TypeDeclaration.liftingScope_distinctMotives (decl : TypeDeclaration) (D : Name)
+    (S : List Nat) (I : Instance (decl.sorts + 1) (decl.liftingGrades S)) :
+    (decl.liftingScope D S I).DistinctMotives :=
   (Lifting.base_distinctMotives S _ decl.uniformScope).liftN (decl.varying + 1)
 
 /-! ## Names of a Lifting
@@ -174,14 +174,40 @@ theorem Term.Factor.unique (hd : sig.Distinct) :
       injection hB with _ he hy
       exact congrArg Lifting.Result.factor (hρ hx₁ hx₂ (Var.level_heq he hy))
     | inst => cases hB
-  | _, _, _, _, _, _, _, _, .inst hdecl₁ hD₁ h₁ hqp hds₁, .inst hdecl₂ hD₂ h₂ _ hds₂ => by
-    obtain rfl := Entry.typeDeclaration.inj (hd.entry_unique hdecl₁ hdecl₂ hD₁ hD₂)
-    have he := Entry.typeDeclaration.inj
-      (hd.entry_unique h₁ h₂ TypeDeclaration.name_mem_lifting_names
-        TypeDeclaration.name_mem_lifting_names)
-    obtain rfl := TypeDeclaration.lifting_destructors he
-    obtain rfl := TypeDeclaration.lifting_body he
-    rw [Destructors.Factor.unique hd (TypeDeclaration.liftingScope_distinctMotives _ _ _) hds₁ hds₂]
+    | self => cases hB
+  | _, _, _, _, _, _, _, _, .inst hb₁ hdecl₁ hD₁ h₁ hqp hds₁, h₂ => by
+    generalize hB : Term.inst _ _ _ _ _ = B at h₂
+    cases h₂ with
+    | var => cases hB
+    | inst _ hdecl₂ hD₂ h₂ _ hds₂ =>
+      injection hB with _ _ hn hqs _ hps _
+      obtain ⟨rfl, rfl⟩ := Lifting.name_inj hn
+      subst hqs hps
+      obtain rfl := Entry.typeDeclaration.inj (hd.entry_unique hdecl₁ hdecl₂ hD₁ hD₂)
+      have he := Entry.typeDeclaration.inj
+        (hd.entry_unique h₁ h₂ TypeDeclaration.name_mem_lifting_names
+          TypeDeclaration.name_mem_lifting_names)
+      obtain rfl := TypeDeclaration.lifting_destructors he
+      obtain rfl := TypeDeclaration.lifting_body he
+      rw [Destructors.Factor.unique hd (TypeDeclaration.liftingScope_distinctMotives _ _ _ _) hds₁
+        hds₂]
+    | self hb₂ =>
+      injection hB with _ _ hn _ _ _ _
+      obtain ⟨rfl, rfl⟩ := Lifting.name_inj hn
+      exact nomatch hb₁.symm.trans hb₂
+  | _, _, _, _, _, _, _, _, .self hb₁, h₂ => by
+    generalize hB : Term.inst _ _ _ _ _ = B at h₂
+    cases h₂ with
+    | var => cases hB
+    | inst hb₂ =>
+      injection hB with _ _ hn _ _ _ _
+      obtain ⟨rfl, rfl⟩ := Lifting.name_inj hn
+      exact nomatch hb₁.symm.trans hb₂
+    | self hb₂ =>
+      injection hB with _ _ hn _ _ _ _
+      obtain ⟨rfl, rfl⟩ := Lifting.name_inj hn
+      cases hb₁.symm.trans hb₂
+      rfl
 
 theorem Destructors.Factor.unique (hd : sig.Distinct) :
     {k : Nat} → {Γ' Γ : Scope} → {ρ : Lifting k Γ' Γ} → ρ.DistinctMotives → {ns : List Name} →
@@ -198,19 +224,104 @@ theorem Term.Factor.unique_inst (hd : sig.Distinct) {Γ₁ Γ₂ Γ' Δ : Scope}
     {ρ₁ : Lifting k Γ' Γ₁} {ρ₂ : Lifting k Γ' Γ₂} {D : Name} {qs : List Quality}
     {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ' Δ} {π₁ π₂ : Grade}
     (h₁ : Term.Factor sig ρ₁ (.inst D qs ls ps as) π₁)
-    (h₂ : Term.Factor sig ρ₂ (.inst D qs ls ps as) π₂) : π₁ = π₂ :=
+    (h₂ : Term.Factor sig ρ₂ (.inst D qs ls ps as) π₂)
+    (hb : ∀ E, (ρ₁.block E).map (·.factor) = (ρ₂.block E).map (·.factor)) : π₁ = π₂ :=
   Term.Factor.unique hd (ρ := { ρ₁ with motive := fun _ => none })
-    (fun _ _ _ _ _ _ _ _ hx => nomatch hx) (h₁.inst_congr _ ls as) (h₂.inst_congr _ ls as)
+    (fun _ _ _ _ _ _ _ _ hx => nomatch hx) (h₁.inst_congr _ ls as fun _ => rfl)
+    (h₂.inst_congr _ ls as hb)
 
-/-- Lets the lifting of a destructor read the factor of its result from the lifting of this result.
--/
-theorem Term.Lifts.factor {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} (hρ : ∀ D, ρ.block D = none)
+/-- An instance of a lifting of a type that the lifting `ρ` does not lift has the factor that it has
+under `ρ` without its block motives. -/
+theorem Term.Factor.of_withoutBlocks {Γ' Γ Δ : Scope} {ρ : Lifting k Γ' Γ} {F : Name}
+    {S : List Nat} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
+    {as : InstanceArgs k Γ' Δ} {π : Grade}
+    (h : Term.Factor sig ρ.withoutBlocks (.inst (Lifting.name F S) qs ls ps as) π)
+    (hb : ρ.block F = none) : Term.Factor sig ρ (.inst (Lifting.name F S) qs ls ps as) π := by
+  generalize hB : Term.inst (Lifting.name F S) qs ls ps as = B at h
+  cases h with
+  | var => cases hB
+  | inst _ hdecl hD h hqp hds =>
+    injection hB with _ _ hn hqs _ hps _
+    obtain ⟨rfl, rfl⟩ := Lifting.name_inj hn
+    subst hqs hps
+    exact .inst hb hdecl hD h hqp hds
+  | self hb₁ => cases hb₁
+
+/-- The block motive of each type that the lifting `ρ` lifts is an instance of a lifting of this
+type, as the lifting of a recursive codata type gives its own type. -/
+def Lifting.SelfBlocks {Γ' Γ : Scope} (ρ : Lifting k Γ' Γ) : Prop :=
+  ∀ D b, ρ.block D = some b → ∃ (S : List Nat) (qs : List Quality) (ls : List (Level k))
+    (ps : List Grade) (Δ : Scope)
+    (as : InstanceArgs k ((Γ'.extend (List.replicate b.varying (⟨.zero, .zero⟩ : Parameter)).length).extend 1) Δ),
+    b.motive = .inst (Lifting.name D S) qs ls ps as
+
+theorem Lifting.selfBlocks_of_none {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
+    (hρ : ∀ D, ρ.block D = none) : ρ.SelfBlocks := fun D _ h => by
+  cases (hρ D).symm.trans h
+
+theorem Lifting.SelfBlocks.lift {Γ' Γ : Scope} {e : Scope.Entry} {ρ : Lifting k Γ' Γ}
+    (hρ : ρ.SelfBlocks) : (ρ.lift (e := e)).SelfBlocks := fun D _ h => by
+  obtain ⟨b, hb, rfl⟩ := Option.map_eq_some_iff.1 h
+  obtain ⟨S, qs, ls, ps, Δ, as, he⟩ := hρ D b hb
+  refine ⟨S, qs, ls, ps, Δ, as.rename (Ren.liftN 1 (Ren.liftN _ Ren.weaken)), ?_⟩
+  show b.motive.rename _ = _
+  rw [he]
+  rfl
+
+theorem Lifting.SelfBlocks.weaken {Γ' Γ : Scope} {e : Scope.Entry} {ρ : Lifting k Γ' Γ}
+    (hρ : ρ.SelfBlocks) : (ρ.weaken (e := e)).SelfBlocks := fun D _ h => by
+  obtain ⟨b, hb, rfl⟩ := Option.map_eq_some_iff.1 h
+  obtain ⟨S, qs, ls, ps, Δ, as, he⟩ := hρ D b hb
+  refine ⟨S, qs, ls, ps, Δ, as.rename (Ren.liftN 1 (Ren.liftN _ Ren.weaken)), ?_⟩
+  show b.motive.rename _ = _
+  rw [he]
+  rfl
+
+theorem Lifting.SelfBlocks.liftN : (n : Nat) → {Γ' Γ : Scope} → {ρ : Lifting k Γ' Γ} →
+    ρ.SelfBlocks → (ρ.liftN n).SelfBlocks
+  | 0, _, _, _, h => h
+  | n + 1, _, _, _, h => Lifting.SelfBlocks.liftN n h.lift
+
+/-- An instance at arguments is an instance of the same type. -/
+theorem Term.instantiate_inst {Γ : Scope} {N : Name} {qs : List Quality} {ls : List (Level k)}
+    {ps' : List Grade} :
+    {ps : List Parameter} → (bs : Args k Γ ps) → {Δ : Scope} →
+      (as : InstanceArgs k (Γ.extend ps.length) Δ) → ∃ (Δ' : Scope) (as' : InstanceArgs k Γ Δ'),
+        (Term.inst N qs ls ps' as).instantiate bs = .inst N qs ls ps' as'
+  | [], .nil, _, as => ⟨_, as, rfl⟩
+  | _ :: _, .cons _ ts, _, _ => Term.instantiate_inst ts _
+
+/-- The block motive of a type at its arguments that vary and at a term, an instance of a lifting of
+this type, has the factor of the block motive. -/
+theorem Term.Factor.self_motiveAt {Γ' Γ Δ : Scope} {ρ : Lifting k Γ' Γ} {D : Name}
+    {b : Lifting.BlockMotive k Γ' Γ} (hD : ρ.block D = some b) {S : List Nat}
+    {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
+    {as : InstanceArgs k ((Γ'.extend (List.replicate b.varying (⟨.zero, .zero⟩ : Parameter)).length).extend 1) Δ}
+    (bs : Args k Γ' (List.replicate b.varying ⟨.zero, .zero⟩)) (u : Term k Γ') :
+    Term.Factor sig ρ ((Term.inst (Lifting.name D S) qs ls ps as).motiveAt bs u) b.factor := by
+  obtain ⟨Δ', as', he⟩ := Term.instantiate_inst (N := Lifting.name D S) (qs := qs) (ls := ls)
+    (ps' := ps) bs (as.subst₀ (Subst₀.single (u.rename (Ren.weakenN _))))
+  unfold Term.motiveAt
+  show Term.Factor sig ρ (Term.instantiate (Term.inst _ _ _ _ _) bs) _
+  rw [he]
+  exact .self hD
+
+/-- Lets the lifting of a destructor read the factor of its result from the lifting of this result,
+where the lifting gives each type that it lifts an instance of a lifting of this type, and the
+instances of the other types are not positions. -/
+theorem Term.Lifts.factor {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} (hρ : ρ.SelfBlocks)
     {n : Nest Name} {e : Term k Γ'} {A : Term k Γ} {A' : Term k Γ'} {m : Lifting.Result k}
+    (hn : ∀ (F : Name) (qs : List Quality) (ls : List (Level k)) (ps : List Grade) (Δ : Scope)
+      (as : InstanceArgs k Γ Δ), A = .inst F qs ls ps as → (∀ E, n ≠ .direct E) →
+        ρ.block F = none)
     (h : Term.Lifts sig v ρ n e A A' m) : Term.Factor sig ρ A' m.factor := by
   cases h with
   | var hx _ => exact .var hx _
-  | block hD => cases (hρ _).symm.trans hD
-  | inst _ _ _ _ _ _ _ _ _ _ _ hπ => exact hπ
+  | block hD =>
+    obtain ⟨S, qs, ls, ps, Δ, as, he⟩ := hρ _ _ hD
+    rw [he]
+    exact Term.Factor.self_motiveAt hD _ _
+  | inst _ _ hn' _ _ _ _ _ _ _ _ hπ => exact hπ.of_withoutBlocks (hn _ _ _ _ _ _ rfl hn')
 
 /-! ## Variables Lifted
 
@@ -414,7 +525,7 @@ theorem Term.Lifts.unique (hd : sig.Distinct) :
       subst hνs hasu
       obtain ⟨rfl, rfl, has⟩ := InstanceArgs.Lifts.unique hd has₁ has₂
       cases has
-      obtain rfl := Term.Factor.unique_inst hd hπ₁ hπ₂
+      obtain rfl := Term.Factor.unique_inst hd hπ₁ hπ₂ fun _ => rfl
       exact ⟨rfl, rfl⟩
 
 /-- The uniqueness of the lifting of the arguments of an instance.
@@ -450,5 +561,124 @@ theorem InstanceArgs.Lifts.unique (hd : sig.Distinct) :
       exact ⟨rfl, rfl, rfl⟩
 
 end
+
+/-! ## Liftings Away From the Block
+
+A type lifted at a nesting that holds no type of the block does not read the block motives of the
+lifting, so that it is lifted alike by any lifting of the same variables and motives. -/
+
+theorem Lifting.withoutBlocks_lift {Γ' Γ : Scope} {e : Scope.Entry} {ρ ρ' : Lifting k Γ' Γ}
+    (h : ρ.withoutBlocks = ρ'.withoutBlocks) :
+    (ρ.lift (e := e)).withoutBlocks = (ρ'.lift (e := e)).withoutBlocks := by
+  obtain ⟨r, m, b⟩ := ρ
+  obtain ⟨r', m', b'⟩ := ρ'
+  injection h with hr hm
+  subst hr hm
+  rfl
+
+theorem Lifting.withoutBlocks_weaken {Γ' Γ : Scope} {e : Scope.Entry} {ρ ρ' : Lifting k Γ' Γ}
+    (h : ρ.withoutBlocks = ρ'.withoutBlocks) :
+    (ρ.weaken (e := e)).withoutBlocks = (ρ'.weaken (e := e)).withoutBlocks := by
+  obtain ⟨r, m, b⟩ := ρ
+  obtain ⟨r', m', b'⟩ := ρ'
+  injection h with hr hm
+  subst hr hm
+  rfl
+
+theorem Lifting.withoutBlocks_liftN : (n : Nat) → {Γ' Γ : Scope} → {ρ ρ' : Lifting k Γ' Γ} →
+    ρ.withoutBlocks = ρ'.withoutBlocks → (ρ.liftN n).withoutBlocks = (ρ'.liftN n).withoutBlocks
+  | 0, _, _, _, _, h => h
+  | n + 1, _, _, _, _, h => Lifting.withoutBlocks_liftN n (Lifting.withoutBlocks_lift h)
+
+theorem Term.AvoidsLifted.of_withoutBlocks {Γ' Γ : Scope} {ρ ρ' : Lifting k Γ' Γ} {t : Term k Γ}
+    (h : ρ.withoutBlocks = ρ'.withoutBlocks) (ht : t.AvoidsLifted ρ) : t.AvoidsLifted ρ' :=
+  fun x hx => ht x (by
+    rw [show ρ.motive x = ρ'.motive x from congrArg (fun r => r.motive x) h]
+    exact hx)
+
+theorem Args.AvoidsLifted.of_withoutBlocks {Γ' Γ : Scope} {ρ ρ' : Lifting k Γ' Γ}
+    {ps : List Parameter} {ts : Args k Γ ps}
+    (h : ρ.withoutBlocks = ρ'.withoutBlocks) (ht : ts.AvoidsLifted ρ) : ts.AvoidsLifted ρ' :=
+  fun x hx => ht x (by
+    rw [show ρ.motive x = ρ'.motive x from congrArg (fun r => r.motive x) h]
+    exact hx)
+
+mutual
+
+/-- A type lifted at a nesting that holds no type of the block is lifted alike by a lifting that
+differs in its block motives only. -/
+theorem Term.Lifts.of_withoutBlocks :
+    {Γ' Γ : Scope} → {ρ ρ' : Lifting k Γ' Γ} → ρ.withoutBlocks = ρ'.withoutBlocks →
+      {n : Nest Name} → {e : Term k Γ'} → {A : Term k Γ} → {A' : Term k Γ'} →
+      {m : Lifting.Result k} → Term.Lifts sig v ρ n e A A' m → n = .plain →
+        Term.Lifts sig v ρ' n e A A' m
+  | _, _, ρ, ρ', h, _, _, _, _, _, .var hx hts, _ => by
+    obtain ⟨r, mo, b⟩ := ρ
+    obtain ⟨r', mo', b'⟩ := ρ'
+    injection h with hr hm
+    subst hr hm
+    exact .var hx hts
+  | _, _, _, _, _, _, _, _, _, _, .block _, hn => nomatch hn
+  | _, _, ρ, ρ', h, _, _, _, _, _,
+      .inst hdecl hD hn' hI hνs hasu has hv hvn hS hL hπ, hn => by
+    have has' := InstanceArgs.Lifts.of_withoutBlocks h has
+      (by rw [← hνs, hn]; exact List.drop_nil)
+    obtain ⟨r, mo, b⟩ := ρ
+    obtain ⟨r', mo', b'⟩ := ρ'
+    injection h with hr hm
+    subst hr hm
+    exact .inst hdecl hD hn' hI hνs hasu has' hv hvn hS hL hπ
+
+theorem InstanceArgs.Lifts.of_withoutBlocks :
+    {Γ' Γ : Scope} → {ρ ρ' : Lifting k Γ' Γ} → ρ.withoutBlocks = ρ'.withoutBlocks →
+      {ns : List (Nest Name)} → {Δ : Scope} → {as : InstanceArgs k Γ Δ} → {S : List Nat} →
+      {ms : List (Lifting.Result k)} → {Δ' : Scope} → {as' : InstanceArgs k Γ' Δ'} →
+      InstanceArgs.Lifts sig v ρ ns as S ms as' → ns = [] →
+        InstanceArgs.Lifts sig v ρ' ns as S ms as'
+  | _, _, _, _, _, _, _, _, _, _, _, _, .nil, _ => .nil
+  | _, _, ρ, ρ', h, _, _, _, _, _, _, _, .lifted (a := a) has hB, hns => by
+    have has' := InstanceArgs.Lifts.of_withoutBlocks h has (by rw [hns]; rfl)
+    have hB' := Term.Lifts.of_withoutBlocks
+      (Lifting.withoutBlocks_weaken (Lifting.withoutBlocks_liftN a.params.length h)) hB
+      (by rw [hns]; rfl)
+    obtain ⟨r, mo, b⟩ := ρ
+    obtain ⟨r', mo', b'⟩ := ρ'
+    injection h with hr hm
+    subst hr hm
+    exact .lifted has' hB'
+  | _, _, ρ, ρ', h, _, _, _, _, _, _, _, .absent (a := a) (B := B) has hB hn, hns => by
+    have has' := InstanceArgs.Lifts.of_withoutBlocks h has (by rw [hns]; rfl)
+    have hB' : B.AvoidsLifted (ρ'.liftN a.params.length) :=
+      Term.AvoidsLifted.of_withoutBlocks (Lifting.withoutBlocks_liftN a.params.length h) hB
+    obtain ⟨r, mo, b⟩ := ρ
+    obtain ⟨r', mo', b'⟩ := ρ'
+    injection h with hr hm
+    subst hr hm
+    exact .absent has' hB' hn
+
+end
+
+/-- Destructors whose results hold no type of the block are lifted alike by a lifting that differs
+in its block motives only. -/
+theorem Destructors.Lifts.of_withoutBlocks {Γ₀ : Scope} {κ : Universe k} {names : List Name}
+    {o : Name → (ps : List Parameter) → Term k (Γ₀.extend ps.length)} :
+    {Γ' : Scope} → {ρ ρ' : Lifting k Γ' Γ₀} → ρ.withoutBlocks = ρ'.withoutBlocks → {Ξ : Scope} →
+      {θ : Subst k Γ₀ Ξ} → {ns : List Name} → {ds : Destructors k Ξ ns} → {ns' : List Name} →
+      {ds' : Destructors k Γ' ns'} → Destructors.Lifts sig v κ names o ρ @θ ds ds' →
+        ds.Plain names → Destructors.Lifts sig v κ names o ρ' @θ ds ds'
+  | _, _, _, _, _, _, _, _, _, _, .nil, _ => .nil
+  | _, ρ, ρ', h, _, _, _, _, _, _, .lifted (ps := ps) hB hκ hds, hP => by
+    have hB' := Term.Lifts.of_withoutBlocks (Lifting.withoutBlocks_liftN ps.length h) hB
+      hP.cons_inv.1
+    have hds' := Destructors.Lifts.of_withoutBlocks (Lifting.withoutBlocks_weaken h) hds
+      hP.cons_inv.2
+    obtain ⟨r, mo, b⟩ := ρ
+    obtain ⟨r', mo', b'⟩ := ρ'
+    injection h with hr hm
+    subst hr hm
+    exact .lifted hB' hκ hds'
+  | _, _, _, h, _, _, _, _, _, _, .absent (ps := ps) (B := B) hB hn hds, hP =>
+    .absent (Term.AvoidsLifted.of_withoutBlocks (Lifting.withoutBlocks_liftN ps.length h) hB) hn
+      (Destructors.Lifts.of_withoutBlocks h hds hP.cons_inv.2)
 
 end Sic.Core

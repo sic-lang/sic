@@ -496,7 +496,7 @@ theorem Term.Lifts.instantiate :
     refine Term.Lifts.inst h hD (fun E => Nest.ofArgs_ne_direct _ E) hInst rfl rfl
       (InstanceArgs.Lifts.ofArgs_drop ?_) (fun x hx => absurd hx (by simp [hI.motive' x]))
       (Nest.ofArgs_take_plain (Args.nest_eq_plain_of_avoids fun x hx => hv x ?_)) hS hL
-      (hπ.inst_congr _ _ _)
+      (hπ.inst_congr _ _ _ fun _ => rfl)
     · rw [InstanceArgs.uniform_subst, hasu]
       exact has.instantiate (hνs.symm.trans (by rw [hn]; exact List.drop_nil)) hI
     · cases hm : ρ.motive x with

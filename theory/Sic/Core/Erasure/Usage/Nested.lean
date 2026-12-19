@@ -160,8 +160,14 @@ theorem TargetCorecBranches.Usage.branches {ρ ϱ : Multiplicity} :
     have hle : π ·ᶜ ((ρ ·ᶜ ν) +ᶜ χ) ≤ᶜ (ρᵢ * next.factor) ·ᶜ ((ρ ·ᶜ ν) +ᶜ χ) :=
       fun x => Multiplicity.mul_le_mul_right' _ _ _ hfactor
     refine .cons (δᵢ := (ρᵢ * next.factor) ·ᶜ ((ρ ·ᶜ ν) +ᶜ χ)) ?_ hle
-      (by rw [show Resumption.factor .none = .zero from rfl, MultiplicityVector.add_zero_smul]
-          exact hle) (.leaf nofun nofun) hrest'
+      (fun x => by
+        cases next with
+        | self =>
+          exact (by decide : ∀ π r w b : Multiplicity, π ≤ r * .omega → π * w ≤ b →
+            π * w ≤ b + .omega * (π * w)) _ _ _ _ hfactor (hle x)
+        | recursor _ | lifting _ =>
+          exact (by decide : ∀ a b : Multiplicity, a ≤ b → a ≤ b + .zero * a) _ _ (hle x))
+      (.leaf (by cases next <;> nofun) (by cases next <;> nofun)) hrest'
     by_cases hz : ρᵢ = .zero
     · subst hz
       simp only [↓reduceIte]
@@ -212,6 +218,23 @@ theorem Target.Usage.body {ρ ϱ : Multiplicity} {m : Nat}
     have h := Target.Usage.corec .nil
       (TargetCorecBranches.Usage.branches (ϱ := ϱ) σ hO hNs hσ fun _ => Multiplicity.le_refl' _)
     rwa [MultiplicityVector.zero_add] at h
+  | .self, hO, _, _ => by
+    by_cases hρ : ρ = .zero
+    · subst hρ
+      simp only [Shape.Next.body, ↓reduceIte]
+      refine .sub (.ctor (.cons .erased (fun _ => .erased) .nil)) fun x => ?_
+      simp only [Shape.Next.factor, Sic.Math.Vector.smul, Sic.Math.Vector.add,
+        Sic.Math.Vector.zero]
+      exact (by decide : ∀ a c : Multiplicity,
+        Multiplicity.omega * (.zero * a + c) ≤ .zero * .omega * .zero + .zero) _ _
+    · simp only [Shape.Next.body, hρ, ↓reduceIte]
+      refine .sub (.ctor (.cons hO (fun h => absurd
+        ((by decide : ∀ r : Multiplicity, r * .omega = .zero → r = .zero) _ h) hρ) .nil))
+        fun x => ?_
+      simp only [Shape.Next.factor, Sic.Math.Vector.smul, Sic.Math.Vector.add,
+        Sic.Math.Vector.zero]
+      exact (by decide : ∀ r a c : Multiplicity, r ≠ .zero →
+        Multiplicity.omega * (r * a + c) ≤ r * .omega * a + .zero) _ _ _ hρ
 
 end
 

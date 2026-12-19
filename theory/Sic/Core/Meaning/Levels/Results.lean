@@ -421,7 +421,7 @@ theorem Term.Lifts.levelEquiv {sig : Signature} {k : Nat} {v : Lifting.Variables
       rw [hg]
       exact ⟨_, _, .inst h hD hn hI₂ hνs rfl has₂
           (fun x hx => absurd hx (by simp [hρ.motive_eq_none hρ₁ x])) hvn hS hL
-          (hπ.inst_congr _ _ _),
+          (hπ.inst_congr _ _ _ fun _ => rfl),
         .inst _ _ _ (hls.append hms.levels)
           (has'.withVarying ((hρ.args_rename (hase.split _).2).snocVarying he)),
         ⟨Level.joins_equiv hms.levels (Level.subst_equiv (hls.getFin hI.levels hI₂.levels) _),

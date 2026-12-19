@@ -59,6 +59,9 @@ inductive Shape.Next : Type where
   | recursor (K : Skeleton) : Shape.Next
   /-- `Ξ`. -/
   | lifting (σ : Shape) : Shape.Next
+  /-- `self`: the lifting that holds the result, the result of a recursive destructor lifted, whose
+  observation the corecursor of the lifting resumes at the value observed. -/
+  | self : Shape.Next
 
 end
 
@@ -82,12 +85,14 @@ def Shape.factor : Shape → Multiplicity
     | .nil => ρ * next.factor
     | .cons .. => (ρ * next.factor) ⊓ rest.factor
 
-/-- `factor(Υ)`: the factor of the shape of a result, `1` for the recursor itself, and the factor of
-the shape of the next lifting, which the RFC does not need to state.
+/-- `factor(Υ)`: the factor of the shape of a result, `1` for the recursor itself, the factor of the
+shape of the next lifting, which the RFC does not need to state, and `ω` for the lifting that holds
+the result, which an observation of it resumes as often as it is observed.
 RFC: `\mathsf{factor}_\Upsilon` -/
 def Shape.Next.factor : Shape.Next → Multiplicity
   | .recursor _ => .one
   | .lifting σ => σ.factor
+  | .self => .omega
 
 end
 
@@ -102,12 +107,14 @@ def Shape.Fits (ρ : Multiplicity) : Shape → Prop
   | .cons _ _ ρᵢ πs _ πs' _ _ _ _ _ next rest =>
     (∀ k, πs' k ≤ ρ * (ρᵢ * next.factor) * πs k) ∧ next.Fits ρ ∧ rest.Fits ρ
 
-/-- The shape of a result fits the recursor of the multiplicity `ρ`: the recursor itself does, and
-the next lifting when its shape does, which the RFC does not need to state.
+/-- The shape of a result fits the recursor of the multiplicity `ρ`: the recursor itself and the
+lifting that holds the result do, and the next lifting when its shape does, which the RFC does not
+need to state.
 RFC: `\mathsf{fits}_\Upsilon` -/
 def Shape.Next.Fits (ρ : Multiplicity) : Shape.Next → Prop
   | .recursor _ => True
   | .lifting σ => σ.Fits ρ
+  | .self => True
 
 end
 

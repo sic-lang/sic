@@ -79,6 +79,10 @@ inductive Resumption where
   /-- A recursive field of a data type that has a map, an instance of the type at the index `j` of
   its block, which the map resumes as the block that holds the field. -/
   | self (j : Nat)
+  /-- The branch of a corecursor without state of a nested result resumes the same corecursor, its
+  field rebound to the value that the position `next` holds: the result of a recursive destructor of
+  the lifting, at the observation of the field. -/
+  | rebind
 
 /-- The resumptions of the results of the cases of the block of a codata type that has a map, in the
 order of the block: each destructor of the type, with its multiplicity at run time, and each
@@ -156,13 +160,15 @@ position, and through a map the meet over the destructors of the type of their m
 the factors of their results, `0` without destructor.
 Through a map of a data type, it is the meet over the constructors of the type of the sums over
 their fields of their multiplicities times their factors, `0` without constructor, and `ω` at a
-recursive field. -/
+recursive field.
+A rebound corecursor of a nested result, which each recursive observation resumes again, has the
+factor `ω`. -/
 def Resumption.factor : Resumption → Multiplicity
   | .none => .zero
   | .unpack _ | .erased _ => .one
   | .nested ks => (ResumptionCases.factor ks).getD .zero
   | .data ks j => (ResumptionCtors.factor j ks).getD .zero
-  | .self _ => .omega
+  | .self _ | .rebind => .omega
 
 /-- The meet over the destructors of the type of their multiplicities times the factors of their
 results, none without destructor. -/
@@ -273,7 +279,7 @@ theorem ResumptionFields.mul_factor_eq_zero_of_get : (fs : ResumptionFields) →
 theorem Resumption.unfold_of_factor_eq_zero {ks : ResumptionCtors} :
     {ϰ : Resumption} → ϰ.factor = .zero → ϰ.unfold ks = ϰ
   | .self _, h => nomatch h
-  | .none, _ | .unpack _, _ | .erased _, _ | .nested _, _ | .data _ _, _ => rfl
+  | .none, _ | .unpack _, _ | .erased _, _ | .nested _, _ | .data _ _, _ | .rebind, _ => rfl
 
 /-- The resumption of a field of a constructor of a block of data types whose map is well-formed
 is well-formed once its recursive field is unfolded. -/
@@ -283,7 +289,7 @@ theorem Resumption.Wf.unfold {ks : ResumptionCtors} {j : Nat} (hk : (Resumption.
     cases hk with
     | leaf _ hd => exact (hd _ _ rfl).elim
     | data hz hs => exact .data hz hs
-  | .none, h | .unpack _, h | .erased _, h | .nested _, h | .data _ _, h => h
+  | .none, h | .unpack _, h | .erased _, h | .nested _, h | .data _ _, h | .rebind, h => h
 
 /-- Each field of a constructor of the type of a well-formed resumption through a map of a data
 type has a well-formed resumption once unfolded, whose factor is above `π` times `ω`, for a `π`
