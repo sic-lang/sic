@@ -454,7 +454,7 @@ theorem TypeDeclaration.Lifts.hasResult (hsig : sig.Distinct)
       ((Destructors.Lifts.sublist (hb hqp'.inst)).subset hmem)
     obtain ⟨_, -, ρ₁, e₀, A₀, A₀', hL₁, hIs, -, hnest, -, -, hA, -⟩ :=
       hLd.result hsig hTs hρ₁ hI has₁ ((Args.bound decl.varyingParams).rename (Ren.weakenTop _))
-        decl.liftingTop (hP T hT hn' hI.inst) hpos hd' (fun _ _ => .sort ⟨.prop, .zero⟩)
+        decl.liftingTop hpos ((hP T hT hn' hI.inst).pos hpos) hd' (fun _ _ => .sort ⟨.prop, .zero⟩)
     have hres := hL₁.hasResult_instantiate hsub hM rfl (hIs.liftN ps₁.length)
       ((ho₁.withVarying _).liftN ps₁.length hρ₁)
     rw [hnest, hA, ← hbound] at hres

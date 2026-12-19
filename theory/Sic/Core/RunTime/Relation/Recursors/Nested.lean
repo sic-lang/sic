@@ -468,7 +468,7 @@ theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     have hidx := hpos'.getElem?_index
     obtain ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, hpos, g₁, hg₁⟩ := hgs₁ _ d' hidx
     obtain ⟨mr, hps, hΘeq, hBL⟩ := TypeDeclaration.Lifts.observation (v := v) hd h hLf
-      (ρ := ρ₁) hρ₁ hI has₁ (as.varying decl.varying) t hrec hpos hpos' o'
+      (ρ := ρ₁) hρ₁ hI has₁ (as.varying decl.varying) t hpos (hrec.pos hpos) hpos' o'
     subst hps
     have ht₁ : t.rename ρ₁.ren = t := Term.rename_id_of hid₁ t
     have hb₁ : (as.varying decl.varying).rename ρ₁.ren = as.varying decl.varying :=
@@ -521,7 +521,7 @@ theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       Term.subst_toSubst_cast _ _ ts ts' hts, Term.subst_append,
       ← Nesting.ofArgs_eq_liftN_drop decl.varying ns hvn₁] at hL''
     have hshape := TypeDeclaration.Lifts.shape_result hd h hLf (ρ := ρ₁) hI has₁
-      (as.varying decl.varying) t hms' hrec hpos hpos' ts (fun hA _ hν hbA =>
+      (as.varying decl.varying) t hms' hpos (hrec.pos hpos) hpos' ts (fun hA _ hν hbA =>
         (hA.shape_eq hd hord (md := .oneOne) (ax := Grade.run) hν hbA).imp fun _ h => h.1) hb
     rw [Term.subst_append, InstanceArgs.withVarying_split,
       ← Nesting.ofArgs_eq_liftN_drop decl.varying ns hvn₁,

@@ -541,7 +541,7 @@ theorem TypeDeclaration.Lifts.result {decl : TypeDeclaration} {D : Name}
     (bs : Args k Γ (List.replicate decl.varying ⟨.zero, .zero⟩)) (t : Term k Γ) {d : Name}
     {p q ς : Grade} {ps₁ : List Parameter} {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁}
     {B : Term decl.levels (Ξ.extend ps₁.length)} {ψ : ResultOwnership Grade ps₁.length}
-    (hP : (T.body hI.inst).Plain decl.names) (hd : Destructors.Pos d p q ς (T.body hI.inst) Ξ Θ B ψ)
+    (hd : Destructors.Pos d p q ς (T.body hI.inst) Ξ Θ B ψ) (hP : B.blockNest decl.names = .plain)
     {p' q' ς' : Grade}
     {ps₁' : List Parameter} {Ξ' : Scope} {Θ' : Telescope (decl.levels + S.length) Ξ' ps₁'}
     {B' : Term (decl.levels + S.length) (Ξ'.extend ps₁'.length)}
@@ -600,7 +600,7 @@ theorem TypeDeclaration.Lifts.result {decl : TypeDeclaration} {D : Name}
     hI.lifted_inst (hI.lifting v has.length_eq)] at hb'
   obtain ⟨m, hps, ρ₁, β, hr, hm, ho, hΘ, hL₀⟩ :=
     hb'.pos (hsig.destructors_nodup hT) (hd.substLevels (Level.lifted S.length)) hd'
-  rw [Term.blockNest_substLevels, hP.pos hd] at hL₀
+  rw [Term.blockNest_substLevels, hP] at hL₀
   subst hps
   cases (hΘ : Θ' = _)
   obtain ⟨_, hI₀⟩ := has.instantiates hρ S
@@ -751,7 +751,7 @@ theorem TypeDeclaration.Lifts.observation {decl : TypeDeclaration} {D : Name}
     (bs : Args k Γ (List.replicate decl.varying ⟨.zero, .zero⟩)) (t : Term k Γ) {d : Name}
     {p q ς : Grade} {ps₁ : List Parameter} {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁}
     {B : Term decl.levels (Ξ.extend ps₁.length)} {ψ : ResultOwnership Grade ps₁.length}
-    (hP : (T.body hI.inst).Plain decl.names) (hd : Destructors.Pos d p q ς (T.body hI.inst) Ξ Θ B ψ)
+    (hd : Destructors.Pos d p q ς (T.body hI.inst) Ξ Θ B ψ) (hP : B.blockNest decl.names = .plain)
     {p' q' ς' : Grade}
     {ps₁' : List Parameter} {Ξ' : Scope} {Θ' : Telescope (decl.levels + S.length) Ξ' ps₁'}
     {B' : Term (decl.levels + S.length) (Ξ'.extend ps₁'.length)}
@@ -781,7 +781,7 @@ theorem TypeDeclaration.Lifts.observation {decl : TypeDeclaration} {D : Name}
                 (t.rename ρ.ren))).toSubst)))
         m := by
   obtain ⟨m, hps, _, _, _, _, hL₁, hIs, hΘ, h₁, -, h₂, h₃, h₄⟩ :=
-    hL.result hsig hT hρ hI has bs t hP hd hd' o'
+    hL.result hsig hT hρ hI has bs t hd hP hd' o'
   exact ⟨m, hps, hΘ, (hL₁.instantiate rfl (hIs.liftN ps₁.length)).congr h₁ h₂ h₃ h₄⟩
 
 end Sic.Core

@@ -744,7 +744,7 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
     obtain ⟨_, _, _, ps₂, _, _, _, _, hpos₂, g₂, hg₂⟩ := hgs₂ i d' hi
     obtain ⟨-, rfl⟩ := hpos.params_unique (hd.destructors_nodup h) hpos₂
     obtain ⟨mr, hps, hΘeq, hBL⟩ := TypeDeclaration.Lifts.observation (v := v) hd h hLf
-      (ρ := ρ₁) hρ₁ hI has₁ (as.varying decl.varying) t₁ hrec hpos hpos' o₁'
+      (ρ := ρ₁) hρ₁ hI has₁ (as.varying decl.varying) t₁ hpos (hrec.pos hpos) hpos' o₁'
     subst hps
     have ht₁ : t₁.rename ρ₁.ren = t₁ := Term.rename_id_of hid₁ t₁
     have hb₁ : (as.varying decl.varying).rename ρ₁.ren = as.varying decl.varying :=
@@ -786,7 +786,7 @@ theorem ResultSoundAt.inst (hd : sig.Distinct)
     obtain ⟨_, _, _, _, _, _, _, _, ⟨hpos₂'⟩⟩ := Destructors.exists_pos (TL.body I₂') hpos'.mem
     obtain ⟨mr₂, hps₂, -, -⟩ := TypeDeclaration.Lifts.observation (v := v) hd h hLf (ρ := ρ₂) hρ₂
       hI₂ has₂ (as₂.varying decl.varying) t₂
-      (hord.plainCodata h.1 hDn hLm T h.2.1 h.2.2 hI₂.inst) hpos hpos₂' o₂
+      hpos (hrec.pos hpos) hpos₂' o₂
     subst hps₂
     obtain ⟨us₂, hus₂⟩ := Args.exists_terms_of_length ps₁
       (ps₁.map (Parameter.scale (v.recursion * mr₂.factor))) (List.length_map ..).symm us
