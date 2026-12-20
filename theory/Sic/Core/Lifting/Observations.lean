@@ -1073,4 +1073,40 @@ theorem TypeDeclaration.Lifts.blockNest_direct {decl : TypeDeclaration} {D : Nam
     Term.blockNest, Term.nest, Nest.marks, List.map_cons, List.map_nil, List.mem_singleton,
     ↓reduceIte, id]
 
+/-- The destructor of a lifting that lifts a destructor neither recursive nor nested, whose result
+does not hold the lifting, is neither recursive nor nested. -/
+theorem TypeDeclaration.Lifts.blockNest_plain {decl : TypeDeclaration} {D : Name}
+    {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {S : List Nat}
+    {ns : List Name} {body : decl.LiftingBody S ns} {sig₁ : Signature} (hsig : sig.Distinct)
+    (hT : sig.HasCodataType D decl T) (hL : decl.Lifts sig₁ D S body)
+    (I : Instance (decl.sorts + 1) (decl.liftingGrades S)) {d : Name} {p q ς : Grade}
+    {ps₁ : List Parameter} {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁}
+    {B : Term decl.levels (Ξ.extend ps₁.length)} {ψ : ResultOwnership Grade ps₁.length}
+    (hd : Destructors.Pos d p q ς (T.body I.lifted) Ξ Θ B ψ)
+    (hB : B.blockNest decl.names = .plain) (hBL : B.blockNest [Lifting.name D S] = .plain)
+    {p' q' ς' : Grade} {ps₁' : List Parameter}
+    {Ξ' : Scope} {Θ' : Telescope (decl.levels + S.length) Ξ' ps₁'}
+    {B' : Term (decl.levels + S.length) (Ξ'.extend ps₁'.length)}
+    {ψ' : ResultOwnership Grade ps₁'.length}
+    (hd' : Destructors.Pos d p' q' ς' (body I) Ξ' Θ' B' ψ') :
+    B'.blockNest (decl.lifting D S ns body).names = .plain := by
+  obtain ⟨T₀, hT₀, hn₀, hb⟩ := hL
+  cases eq_of_heq (hsig.hasCodataType_unique ⟨hT.1, hT₀, hn₀⟩ hT).2
+  have hd₀ := hd.substLevels (Level.lifted S.length)
+  obtain ⟨_, hps, ρ₁, _, -, -, -, -, hL₀, -⟩ := (hb I).pos (hsig.destructors_nodup hT) hd₀ hd'
+  have hθ : Subst.Neutral (hd₀.obsSubst (decl.liftedObservation D S.length I.lifted)
+      ((InstanceArgs.identity decl.scope).rename (Ren.weakenTop decl.varying)).toSubst) :=
+    hd₀.obsSubst_neutral (fun _ _ => .obs ..) (InstanceArgs.identity_rename_neutral _)
+  have hp : ∀ {N : List Name}, (B.substLevels (Level.lifted S.length)).blockNest N = .plain →
+      ((B.substLevels (Level.lifted S.length)).subst (Subst.liftN _ (hd₀.obsSubst
+        (decl.liftedObservation D S.length I.lifted)
+        ((InstanceArgs.identity decl.scope).rename (Ren.weakenTop decl.varying)).toSubst))).nest
+          (Nest.marks N id) Nesting.plain = .plain := fun hB' =>
+    (Term.nest_subst_neutral _ (hθ.liftN _) (fun _ _ => rfl) (fun _ _ => rfl) _).trans hB'
+  rw [← Term.blockNest_cast _ ((congrArg List.length hps).trans (List.length_map _))]
+  exact Term.Lifts.nest_eq_plain (hn₀ ▸ TypeDeclaration.codata_name_mem_names hT₀) S hL₀
+    (by rw [Term.blockNest_substLevels, hB]) (fun _ _ => rfl)
+    (hp (by rw [Term.blockNest_substLevels, hB])) (hp (by rw [Term.blockNest_substLevels, hBL]))
+    (fun hν' => ((Term.Neutral.obs ..).rename _).nest_eq_plain _ hν') fun _ _ => rfl
+
 end Sic.Core

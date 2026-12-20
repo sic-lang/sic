@@ -223,6 +223,18 @@ theorem Term.blockNest_cast {Γ : Scope} (names : List Name) {n m : Nat} (h : n 
   subst h
   rfl
 
+/-- The substitution of the observations before a destructor is neutral when the observations and
+the substitution are. -/
+theorem Destructors.Pos.obsSubst_neutral {k' : Nat} {Γ' : Scope} {d : Name} {p q ς : Grade}
+    {ps : List Parameter} {o : Name → (ps' : List Parameter) → Term k (Γ'.extend ps'.length)}
+    (ho : ∀ d ps, Term.Neutral ps.length (o d ps)) :
+    {Γ : Scope} → {ns : List Name} → {ds : Destructors k' Γ ns} → {Ξ : Scope} →
+      {Θ : Telescope k' Ξ ps} → {B : Term k' (Ξ.extend ps.length)} →
+      {ψ : ResultOwnership Grade ps.length} → (hd : Destructors.Pos d p q ς ds Ξ Θ B ψ) →
+      {θ : Subst k Γ' Γ} → Subst.Neutral θ → Subst.Neutral (hd.obsSubst o θ)
+  | _, _, _, _, _, _, _, .here, _, hθ => hθ
+  | _, _, _, _, _, _, _, .there h, _, hθ => h.obsSubst_neutral ho (hθ.snoc (ho _ _))
+
 theorem Destructors.Lifts.plain {Γ₀ : Scope} {sig : Signature} {v : Lifting.Variables}
     {κ : Universe k}
     {o : Name → (ps : List Parameter) → Term k (Γ₀.extend ps.length)}
