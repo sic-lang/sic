@@ -202,8 +202,8 @@ theorem NestRel.atArgs_head (hd : sig.Distinct) {m n : Nat} {s : Quality} {ps : 
     rw [heq ts' F' h₁, heq us' F'' h₁']
     exact NestRel.unique hd ih h₂ _ _ h₂' t u
 
-/-- The graph reads a destructor whose result has a position at the marks and at the nestings of
-its scope, `τ₁` and `τ₂`, with the destructors after it, which do not depend on it. -/
+/-- The graph reads a destructor whose result has a position at the marks and at the nestings of its
+scope, `τ₁` and `τ₂`, with the destructors after it, which do not depend on it. -/
 theorem NestDesRel.of_positioned_head (hd : sig.Distinct) {n : Nat} {κ : Universe 0}
     (hn : κ.level.closedValue ≤ n) {m₁ m₂ : Name → Option NestLeaf} {Γ : Scope} {d : Name}
     {ns : List Name} {ps : List Parameter} {p q ς : Grade} {Θ : Telescope 0 Γ ps}

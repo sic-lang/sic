@@ -51,8 +51,8 @@ def RunNestReads (sig : Signature) (ι : Interpretation) (𝒫 : Program) (n : N
 /-- The graph of the nestings of run time at the level `n` reads the destructors of a codata type at
 two marks of the types of its block, at two nestings of their scope and two closed substitutions,
 with the same relation of run time of the observations by them, for the program `𝒫`, whatever the
-name of the type, which gives them their cases, when the relations at the marks and at the
-positions of the nestings are the same at instances equal up to the values of their levels. -/
+name of the type, which gives them their cases, when the relations at the marks and at the positions
+of the nestings are the same at instances equal up to the values of their levels. -/
 def RunNestDesReads (sig : Signature) (ι : Interpretation) (𝒫 : Program) (n : Nat)
     (m₁ m₂ : Name → Option RunNestLeaf) {Γ : Scope} {ns : List Name}
     (ν₁ ν₂ : Nesting RunNestLeaf Γ) (ds : Destructors 0 Γ ns) (θ₁ θ₂ : Subst 0 [] Γ) : Prop :=

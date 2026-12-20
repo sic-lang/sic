@@ -770,8 +770,8 @@ def Reading.PlainHead (sig : Signature) (ι : Interpretation) {α I : Type}
         (Subst.snoc (e := .secondOrder ps ψ) θ₂' f₂)) →
     dr i m₁ m₂ @ν₁ @ν₂ (.cons (d := d) p q ς Θ B κ₁ ψ ds) @θ₁' @θ₂'
 
-/-- The clause of a reading for a destructor whose result has a position, which no mark reaches,
-for the property `rd` of the types, the property `dr` of the destructors and the sorts `ok` of the
+/-- The clause of a reading for a destructor whose result has a position, which no mark reaches, for
+the property `rd` of the types, the property `dr` of the destructors and the sorts `ok` of the
 reading.
 The result is read in every sort of the reading that is the sort it records, and is a type of a sort
 of the quality of that sort. -/
@@ -916,10 +916,9 @@ structure Reading (sig : Signature) (ι : Interpretation) (α I : Type) where
   /-- A recursive destructor is read with the destructors after it. -/
   recursive_head : Reading.RecursiveHead sig ι blk dr ok
   /-- An instance of a codata type none of whose destructors is nested or recursive is read at the
-  nestings of its arguments, when its destructors are read at its
-  instances at the uniform arguments and at equal arguments of the parameters that vary, with its
-  instances in the results of its recursive destructors read by any relations that a reading of the
-  positions gives them. -/
+  nestings of its arguments, when its destructors are read at its instances at the uniform arguments
+  and at equal arguments of the parameters that vary, with its instances in the results of its
+  recursive destructors read by any relations that a reading of the positions gives them. -/
   inst : ∀ {i : I} {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
     {ls : List (Level 0)} {ps : List Grade} {as₁ as₂ as₁' as₂' : InstanceArgs 0 [] decl.scope}
@@ -1177,9 +1176,9 @@ theorem WfDestructors.head_valid {α I : Type}
 
 /-- The destructors of a codata type of a block, none of which is nested or recursive to another
 type than `D₀`, are read at the marks of the block, at the nestings that give the parameters with a
-position the nestings of their arguments, at two pairs of substitutions that give the parameters
-the arguments `ā₁`, `ā₂`, `ā₁'` and `ā₂'`, with the instances of `D₀` in the results of the
-recursive destructors read at their positions by `hblock`. -/
+position the nestings of their arguments, at two pairs of substitutions that give the parameters the
+arguments `ā₁`, `ā₂`, `ā₁'` and `ā₂'`, with the instances of `D₀` in the results of the recursive
+destructors read at their positions by `hblock`. -/
 theorem WfDestructors.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) (i : I)
     {sigT : Signature} {decl : TypeDeclaration} {J : Instance decl.sorts decl.grades} {Γ : Scope}
     {ns : List Name} {ν₀ : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope}

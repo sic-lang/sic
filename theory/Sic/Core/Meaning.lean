@@ -337,10 +337,10 @@ inductive NestPos (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 0 
   | direct {D : Name} {A₁ A₂ : Term 0 []} (h : E D A₁ A₂) :
       NestPos sig ι E (.direct D) (.direct D) A₁ A₂
   /-- Instances of a codata type of the signature at levels of the same values, none of whose
-  destructors is recursive or nested, related by a family
-  `P` of the instances of its block, whose destructors, at each pair of instances that `P` relates,
-  hold related instances at their positions, read at the nestings of the arguments, and instances
-  that `P` relates in the results of their recursive destructors.
+  destructors is recursive or nested, related by a family `P` of the instances of its block, whose
+  destructors, at each pair of instances that `P` relates, hold related instances at their
+  positions, read at the nestings of the arguments, and instances that `P` relates in the results of
+  their recursive destructors.
   The family is a greatest one: the positions of a recursive codata type lie at every depth of its
   observations, which a derivation of an inductive relation does not reach. -/
   | codata {decl : TypeDeclaration} {D : Name}
@@ -389,10 +389,10 @@ inductive NestPos (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 0 
       NestPos sig ι E (.inst νs₁) (.inst νs₂) (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂)
 
 /-- `pos(E)[m₁, m₂; Λ₁, Λ₂]` for the destructors `d̄` at the closed substitutions `θ₁` and `θ₂` of
-their scope, whose variables have the nestings `Λ₁` and `Λ₂` and whose types of the block are
-marked by `m₁` and `m₂`: the result of each destructor holds related instances at its positions, at
-equal arguments, and the destructors after it do at the abstractions for it that are equal, or at
-any abstractions after a result with a position or a recursive destructor, whose two results `P`
+their scope, whose variables have the nestings `Λ₁` and `Λ₂` and whose types of the block are marked
+by `m₁` and `m₂`: the result of each destructor holds related instances at its positions, at equal
+arguments, and the destructors after it do at the abstractions for it that are equal, or at any
+abstractions after a result with a position or a recursive destructor, whose two results `P`
 relates. -/
 inductive NestDesPos (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 0 [])) :
     (Name → Term 0 [] → Term 0 [] → Prop) → (Name → Option Name) → (Name → Option Name) →
