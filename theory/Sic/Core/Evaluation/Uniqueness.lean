@@ -283,8 +283,10 @@ theorem EvalResume.reach {Ω : Name → Multiplicity} {H H' : Heap} {n : Nat} {E
       rename_i c₀ n _ _ ν Ua Ut
       let H₁ := H ++ [.cell .omega ℓ₁]
       have e : H ++ [.cell .omega ℓ₁, .corec _ (H.length :: E') Ps [] [] []] =
-          H₁ ++ [.corec _ (H.length :: E') Ps [] [] []] := by simp [H₁]
-      have hl₁ : H₁.length = H.length + 1 := by simp [H₁]
+          H₁ ++ [.corec _ (H.length :: E') Ps [] [] []] := by
+        rw [List.append_assoc]
+        rfl
+      have hl₁ : H₁.length = H.length + 1 := List.length_append
       rw [e, ← hl₁]
       have hH₁ : H.Extends H₁ := List.prefix_append _ _
       have hH₁₂ : H₁.Extends (H₁ ++ [.corec _ (H.length :: E') Ps [] [] []]) :=
@@ -294,7 +296,9 @@ theorem EvalResume.reach {Ω : Name → Multiplicity} {H H' : Heap} {n : Nat} {E
       have hgs : Heap.Annotation.Extends H g (g.set H₁.length _ φ ν) := fun ℓ hℓ =>
         hgs₁ ℓ (Nat.lt_of_lt_of_le hℓ hH₁.length_le)
       have hcell : (H₁ ++ [.corec _ (H.length :: E') Ps [] [] []])[H.length]? =
-          some (.cell .omega ℓ₁) := by simp [H₁]
+          some (.cell .omega ℓ₁) :=
+        (List.getElem?_append_left (by rw [hl₁]; exact Nat.lt_succ_self _)).trans
+          List.getElem?_concat_length
       have hE₃ : Heap.EnvReach (H₁ ++ [.corec _ (H.length :: E') Ps [] [] []])
           (g.set H₁.length _ φ ν) (H.length :: E') ((g.set H₁.length _ φ ν).usage H₁.length (n + 1))
           ((ν 0 ·ᶜ (Demand.unit H.length +ᶜ U₁)) +ᶜ Ut) := by
@@ -310,8 +314,8 @@ theorem EvalResume.reach {Ω : Name → Multiplicity} {H H' : Heap} {n : Nat} {E
           Multiplicity.zero) = .zero
         change ν 0 * (Demand.unit c₀ b + Ua b) + Ut b = .zero at hΦ0
         change Demand.unit w b + (Multiplicity.omega.references * U₁ b + .zero) = .zero at hw0
-        rw [show Demand.unit H₁.length b = .zero by simp [Demand.unit, hb₁],
-          show Demand.unit H.length b = .zero by simp [Demand.unit, hb₀]]
+        rw [show Demand.unit H₁.length b = .zero by simp only [Demand.unit, hb₁, ↓reduceIte],
+          show Demand.unit H.length b = .zero by simp only [Demand.unit, hb₀, ↓reduceIte]]
         revert hΦ0 hw0
         generalize ν 0 * (Demand.unit c₀ b + Ua b) = a
         generalize Demand.unit w b = u
@@ -321,7 +325,8 @@ theorem EvalResume.reach {Ω : Name → Multiplicity} {H H' : Heap} {n : Nat} {E
         by_cases hbℓ : b = H₁.length
         · subst hbℓ
           rw [hF _ (by omega), hx.eq_zero _ (by omega), hE'.eq_zero _ (by omega),
-            show Demand.unit H.length H₁.length = .zero by simp [Demand.unit, hl₁]]
+            show Demand.unit H.length H₁.length = .zero by
+              simp only [Demand.unit, hl₁, Nat.succ_ne_self, ↓reduceIte]]
           simp only [Demand.unit]
           cases ν 0 <;> decide
         · cases hb with
@@ -340,8 +345,7 @@ theorem EvalResume.reach {Ω : Name → Multiplicity} {H H' : Heap} {n : Nat} {E
               exact (hsc' 0 c₀ c₀ rfl ((by decide : ∀ y : Multiplicity, y ≠ .zero →
                 Multiplicity.omega * y ≠ .zero) _ hδx) hφx (.self c₀)).elim
             | succ x =>
-              have he : (H.length :: E')[(x.succ : Nat)]? = (c₀ :: E')[(x.succ : Nat)]? := by
-                simp
+              have he : (H.length :: E')[(x.succ : Nat)]? = (c₀ :: E')[(x.succ : Nat)]? := rfl
               have hcx' := he ▸ hcx
               have hcl := hb'.of_extends hH₂ hgs
                 (.inr ((Heap.EnvReach.cons hc hv hE').get x.succ hcx'))
