@@ -595,8 +595,6 @@ resumptions of equal positions at instances that `E` relates, and that `E` relat
 at a proposition, `F` relates any terms. -/
 theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name → NestLeaf}
     (hEq : ∀ D A₁ A₂, E D A₁ A₂ → ∀ v k, Computesι sig ι A₁ v → ¬v.IsTypeOfSort sig .prop k)
-    (hEl : ∀ D A₁ A₂ A₁' A₂', E D A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
-      E D A₁' A₂')
     (hleaf : ∀ χ' D A₁ A₂ A₁' A₂' x₁ x₂ y₁ y₂, E D A₁ A₂ → Term.LevelEquiv A₁ A₁' →
       Term.LevelEquiv A₂ A₂' →
       ValidEqTerm₀ sig ι x₁ x₂ (Term.positionAt names κ r χ' Ss₁ D A₁) →
@@ -657,12 +655,11 @@ theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name
         (hy₂ _).2 (Whnf.corec ..).computes, CodataType.blockRel_fold hEb.isPer hm hb hT hA₀
           ⟨_, _, ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩, ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩, ?_⟩⟩,
         fun hs' => absurd (hs.symm.trans hs') nofun⟩
-      refine (NestDesRel.resumed hd hEq hEl hleaf
+      refine (NestDesRel.resumed hd hEq hleaf
         (hSb (Family.gfp Eb (CodataType.blockStep decl.codataTypes Sb)) Family.gfp_respects T hT
           ls₀ hI as₀ hA₀)
         ((Destructors.Plain.substLevels _ hrec).nestInAt_marks _ _) (Nesting.ofArgs_rel₃ hνs)
-        (hPd.destructorsLevelEquiv hEl
-          (Destructors.substLevels_levelEquiv (fun _ => Level.ofNat_closedValue _) _))
+        hPd
         (f₁ := t₁.observation T.name qs₀ ls₁ ps₀ as₁)
         (f₂ := t₂.observation T.name qs₀ ls₂' ps₀ as₂)
         fun d p q ς ps' Ξ Θ B ψ hpos => ?_).1
@@ -682,12 +679,11 @@ theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name
       obtain ⟨ls₁, as₁, rfl, hls₁, has₁⟩ := hA₁.symm.inst_inv_right
       obtain ⟨ls₂', as₂, rfl, hls₂, has₂⟩ := hA₂.symm.inst_inv_right
       simp only [Term.positionsIn] at ht
-      have hS' := (NestDesRel.resumed hd hEq hEl hleaf
+      have hS' := (NestDesRel.resumed hd hEq hleaf
         (hSb (Family.gfp Eb (CodataType.blockTruthStep decl.codataTypes Sb)) Family.gfp_respects T
           hT ls₀ hI as₀ hA₀)
         ((Destructors.Plain.substLevels _ hrec).nestInAt_marks _ _) (Nesting.ofArgs_rel₃ hνs)
-        (hPd.destructorsLevelEquiv hEl
-          (Destructors.substLevels_levelEquiv (fun _ => Level.ofNat_closedValue _) _))
+        hPd
         (o₁ := w₁.observation T.name qs₀ ls₁ ps₀ as₁) (o₂ := w₂.observation T.name qs₀ ls₂' ps₀ as₂)
         (f₁ := t₁.observation T.name qs₀ ls₁ ps₀ as₁)
         (f₂ := t₂.observation T.name qs₀ ls₂' ps₀ as₂)
@@ -864,7 +860,7 @@ theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name
             κ.quality (Level.equivalence.refl _) (States.LevelEquiv.refl _) νs'
             has₂.symm).split decl.varying).1 hw₂))
           (Telescope.substLevels_levelEquiv hL₂ _)
-      refine (TelRel.resumed hd hEq hEl hleaf (s := .type) (dnames := decl.names)
+      refine (TelRel.resumed hd hEq hleaf (s := .type) (dnames := decl.names)
         (Lt := BlockFamily.leaf sig ι Y) (Ls := BlockFamily.leaf sig ι X)
         (P := decl.EqualInstances sig ι hI.toAsMany ρ as₀ as₂ a₁ a₂)
         (nv := decl.varying) (μ := Nest.ofArgs νs') L ?_ (fun h => nomatch h)
@@ -1055,7 +1051,7 @@ theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name
             κ.quality (Level.equivalence.refl _) (States.LevelEquiv.refl _) νs'
             has₂.symm).split decl.varying).1 hw₂))
           (Telescope.substLevels_levelEquiv hL₂ _)
-      refine (TelRel.resumed hd hEq hEl hleaf (s := .prop) (dnames := decl.names)
+      refine (TelRel.resumed hd hEq hleaf (s := .prop) (dnames := decl.names)
         (Lt := BlockTruths.leaf Y) (Ls := BlockTruths.leaf X)
         (P := decl.EqualInstances sig ι hI.toAsMany ρ as₀ as₂ a₁ a₂) (nv := decl.varying)
         (μ := Nest.ofArgs νs') L ?_ (fun _ _ _ _ _ _ _ h => h)
@@ -1081,8 +1077,6 @@ computes as the resumption of equal observations, as `NestRel.resumed` asks; at 
 relates any observations. -/
 theorem NestDesRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name → NestLeaf}
     (hEq : ∀ D A₁ A₂, E D A₁ A₂ → ∀ v k, Computesι sig ι A₁ v → ¬v.IsTypeOfSort sig .prop k)
-    (hEl : ∀ D A₁ A₂ A₁' A₂', E D A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
-      E D A₁' A₂')
     (hleaf : ∀ χ' D A₁ A₂ A₁' A₂' x₁ x₂ y₁ y₂, E D A₁ A₂ → Term.LevelEquiv A₁ A₁' →
       Term.LevelEquiv A₂ A₂' →
       ValidEqTerm₀ sig ι x₁ x₂ (Term.positionAt names κ r χ' Ss₁ D A₁) →
@@ -1199,7 +1193,7 @@ theorem NestDesRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : N
         · exact hx.prop_any hd (hprop hq ts (hSp.left hts))
         · exact (((hx.congr_computes hd (.inr fun z => ((hc hq).1 z).symm)).symm.congr_computes
             hd (.inr fun z => ((hc hq).2.1 z).symm))).symm
-    have hrec := NestDesRel.resumed hd hEq hEl hleaf (hG (f₁ d ps') (hEp.left hfo))
+    have hrec := NestDesRel.resumed hd hEq hleaf (hG (f₁ d ps') (hEp.left hfo))
       (fun i => hm (i + 1)) (Nesting.lift_rel₃ hν) hPtail (o₁ := o₁) (o₂ := o₂)
       fun d' p' q' ς' ps'' Ξ' Θ' B' ψ' hpos => hv d' p' q' ς' ps'' Ξ' Θ' B' ψ' (.there hpos)
     refine ⟨⟨fun ts us hts => ?_, (hresp _ _ hfo o₁ o₂).1 hrec.1⟩, fun hs o o' => ?_⟩
@@ -1256,10 +1250,10 @@ theorem NestDesRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : N
             obtain ⟨k, hk⟩ := hκB ts (hSp.left hts)
             exact ⟨_, k, hk.computes, hq ▸ hk⟩)
           fun _ => hPos ts us hts
-      have ih' := NestRel.resumed hd hEq hEl hleaf (hF ts (hSp.left hts)) hνB (hPos ts us hts) hA₁
+      have ih' := NestRel.resumed hd hEq hleaf (hF ts (hSp.left hts)) hνB (hPos ts us hts) hA₁
         hA₂ h₁ h₂ hx
       exact ⟨fun hq => ih'.1 _ _ (hc hq).2.2.1 (hc hq).2.2.2, ih'.2⟩
-    have hrec := NestDesRel.resumed hd hEq hEl hleaf (hG (f₁ d ps')) (fun i => hm (i + 1))
+    have hrec := NestDesRel.resumed hd hEq hleaf (hG (f₁ d ps')) (fun i => hm (i + 1))
       (Nesting.lift_rel₃ hν) hPtail (o₁ := o₁) (o₂ := o₂)
       fun d' p' q' ς' ps'' Ξ' Θ' B' ψ' hpos => hv d' p' q' ς' ps'' Ξ' Θ' B' ψ' (.there hpos)
     have hqs' : κ'.quality = .prop ∨ κ'.quality = .type := by cases κ'.quality <;> simp
@@ -1289,8 +1283,6 @@ At propositions, where `Lt` relates any two terms when it relates two, `S` also 
 itself: it holds the truth of the proposition. -/
 theorem TelRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name → NestLeaf}
     (hEq : ∀ D A₁ A₂, E D A₁ A₂ → ∀ v k, Computesι sig ι A₁ v → ¬v.IsTypeOfSort sig .prop k)
-    (hEl : ∀ D A₁ A₂ A₁' A₂', E D A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
-      E D A₁' A₂')
     (hleaf : ∀ χ' D A₁ A₂ A₁' A₂' x₁ x₂ y₁ y₂, E D A₁ A₂ → Term.LevelEquiv A₁ A₁' →
       Term.LevelEquiv A₂ A₂' →
       ValidEqTerm₀ sig ι x₁ x₂ (Term.positionAt names κ r χ' Ss₁ D A₁) →
@@ -1361,7 +1353,7 @@ theorem TelRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name 
     cases h₂
     exact ⟨trivial, fun _ => trivial⟩
   | _, _, _, _, .cons hA hF G hG _ hrs =>
-    have ihG := fun a h => TelRel.resumed hd hEq hEl hleaf L hrec hLt (hG a h)
+    have ihG := fun a h => TelRel.resumed hd hEq hleaf L hrec hLt (hG a h)
     fun Ψ Θ Λ Λl σ σ' θ₂ θ₂' hΘt hrsΘ hΛ hσ hθ hpos hP Ss' hS ts₁ ts₂ hts
       Θ₁ Θ₂ Θr₁ Θr₂ ys₁ ys₂ ws₁ ws₂ pr₁ pr₂ rs₁ rs₂ hΘ₁ hΘ₂ hΘr₁ hΘr₂ h₁ h₂ hr₁ hy₁ hr₂ hy₂ => by
     cases Θ with
@@ -1437,9 +1429,9 @@ theorem TelRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name 
     | succ y => exact (hpos e y hx).cons_inv.2
   | _, _, rs, _, .nested hrs hF G hG =>
     have ihF := fun {ν} hν {A₂} hP {χ A₁' A₂' t₁ t₂ w₁ w₂} =>
-      NestRel.resumed hd hEq hEl hleaf hF (ν := ν) hν (A₂ := A₂) hP (χ := χ) (A₁' := A₁')
+      NestRel.resumed hd hEq hleaf hF (ν := ν) hν (A₂ := A₂) hP (χ := χ) (A₁' := A₁')
         (A₂' := A₂') (t₁ := t₁) (t₂ := t₂) (w₁ := w₁) (w₂ := w₂)
-    have ihG := fun a => TelRel.resumed hd hEq hEl hleaf L hrec hLt (hG a)
+    have ihG := fun a => TelRel.resumed hd hEq hleaf L hrec hLt (hG a)
     fun Ψ Θ Λ Λl σ σ' θ₂ θ₂' hΘt hrsΘ hΛ hσ hθ hpos hP Ss' hS ts₁ ts₂ hts
       Θ₁ Θ₂ Θr₁ Θr₂ ys₁ ys₂ ws₁ ws₂ pr₁ pr₂ rs₁ rs₂ hΘ₁ hΘ₂ hΘr₁ hΘr₂ h₁ h₂ hr₁ hy₁ hr₂ hy₂ => by
     cases Θ with
@@ -1809,7 +1801,6 @@ theorem ValidEqTerm₀.corecStates (hd : sig.Distinct) {decl : TypeDeclaration}
       exact absurd ((hk.unique hd (.inst hdecl (TypeDeclaration.codata_name_mem_names hT₃)
         (hI.levelEquiv hlsa) rfl)).1.trans hq') nofun
     have hres' := NestRel.resumed hd hEq
-      (fun _ _ _ _ _ hE h₁ h₂ => ⟨hE.1, Context.positionRel_levelEquiv hE.2 h₁ h₂⟩)
       (fun χ' D A₁ A₂ A₁' A₂' x₁ x₂ y₁ y₂ hE h₁ h₂ hx hy₁ hy₂ =>
         hleaf' D A₁ A₂ y₁ y₂ hE.1 hE.2 (hleaf hpr' χ' D A₁ A₂ A₁' A₂' A₁ x₁ x₂ y₁ y₂ hE.1 hE.2 h₁
           h₂ (Term.LevelEquiv.refl _) hx (fun _ => hy₁) fun _ => hy₂))

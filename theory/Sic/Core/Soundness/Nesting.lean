@@ -1,9 +1,9 @@
 module
 
 public import Sic.Core.Soundness.Nesting.Equality
+public import Sic.Core.Soundness.Nesting.Positions
 public import Sic.Core.Soundness.Nesting.RunTime
 import Sic.Core.Soundness.DeclaredTypes
-import Sic.Core.Soundness.Nesting.Positions
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature
@@ -410,8 +410,13 @@ theorem Term.readsBlockNest {α J : Type} {rd : J → Nest α → Nest α → Te
 
 /-- The reading of the positions of two nested types by the relation `E` between the instances of
 a block, in any sort, which reads the fields of a data type at a relation between their recursive
-instances. -/
-def posReading (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 0 [])) :
+instances.
+The relation holds of instances equal to related ones up to the values of their levels, so that the
+destructors of a codata type, read at the values of the levels of its instance, hold related
+instances at their positions at the levels of the instance, at which `NestPos` reads them. -/
+def posReading (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 0 []))
+    (hE : ∀ D A₁ A₂ A₁' A₂', E D A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
+      E D A₁' A₂') :
     Reading sig ι Name (Name → Term 0 [] → Term 0 [] → Prop) where
   rd := fun _ => NestPos sig ι E
   dr := fun _ _ _ ν₁ ν₂ ds θ₁ θ₂ => NestDesPos sig ι E @ν₁ @ν₂ ds @θ₁ @θ₂
@@ -427,7 +432,10 @@ def posReading (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 0 [])
     intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hΘ₁ _ _ hrd _ hds
     exact .nested (fun τ₁ τ₂ hτ => hrd (fun _ _ _ => True) trivial τ₁ τ₂ (hΘ₁ ▸ hτ)) hds
   inst := fun hT hI hrec _ _ =>
-      ⟨fun _ _ _ => True, trivial, fun h => .codata hT hI (Level.ListEquiv.refl _) hrec h⟩
+      ⟨fun _ _ _ => True, trivial, fun h => .codata hT hI (Level.ListEquiv.refl _) hrec
+        (NestDesPos.levelEquiv hE h
+          (Destructors.substLevels_levelEquiv (fun _ => Level.ofNat_closedValue _) _)
+          (Subst.LevelEquiv.refl _) (Subst.LevelEquiv.refl _))⟩
   blk := fun P y _ B₁ B₂ => P y B₁ B₂
   tr P m₁ m₂ _ _ ν₁ ν₂ Θ θ₁ θ₂ := NestTelPos sig ι E P m₁ m₂ @ν₁ @ν₂ Θ @θ₁ @θ₂
   tr_nil := .nil
@@ -446,9 +454,11 @@ def posReading (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 0 [])
 types of a nested field at two equal substitutions, which the meaning of the field of annex 21 of
 RFC 36 asks: the relation `E` between the instances of a block reads their positions. -/
 theorem NestPos.readsNested (hS : TypingSound sig ι) (E : IndexRel (Term 0 []))
+    (hE : ∀ D A₁ A₂ A₁' A₂', E D A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
+      E D A₁' A₂')
     {sigT : Signature} (hent : sig.ValidEntries ι sigT) :
     ReadsNested sig ι (fun (_ : Name → Term 0 [] → Term 0 [] → Prop) => NestPos sig ι E) sigT :=
-  ReadsInstances.readsNested hS hent ((posReading sig ι E).readsInstances hS sigT hent)
+  ReadsInstances.readsNested hS hent ((posReading sig ι E hE).readsInstances hS sigT hent)
 
 theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : sig.Distinct)
     (hent : sig.ValidEntries ι sigT) (hpre : sigT.HasPrelude) {decl : TypeDeclaration}
@@ -549,7 +559,9 @@ theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : s
         (((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels ρ).subst
           (Subst.append σ₂ τ₂)) :=
     fun D _ _ hτ => decl.positionRel_boundVarying I D as ρ has hτ
-  have hP := Term.readsBlockNest hS hent (NestPos.readsNested hS _ hent) fresh I as hA₀ hpos ρ hσ
+  have hP := Term.readsBlockNest hS hent (NestPos.readsNested hS _
+    (by exact fun _ _ _ _ _ h h₁ h₂ => Context.positionRel_levelEquiv h h₁ h₂) hent) fresh I as
+    hA₀ hpos ρ hσ
     id id (fun _ _ _ => True) hU (fun _ _ _ => .plain)
     (fun D _ _ τ₁ τ₂ hτ _ => .direct (hrelPos D τ₁ τ₂ hτ)) hdq
   refine ⟨fun R₁ R₂ hR₁ hR₂ hR => ?_, fun P Q₁ Q₂ hQ₁ hQ₂ hQ => ?_, ?_, hP.2, fun hinst => ?_⟩
