@@ -21,7 +21,6 @@ import Sic.Core.RunTime.Subsumption
 import Sic.Core.Shape.Results.Factor
 import Sic.Core.Shape.Results.Lifting
 import Sic.Core.Soundness.Closed
-import Sic.Core.Soundness.Nesting.Positions
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
 
