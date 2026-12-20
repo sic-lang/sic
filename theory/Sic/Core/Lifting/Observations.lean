@@ -954,8 +954,8 @@ theorem TypeDeclaration.Lifts.observation_direct {decl : TypeDeclaration} {D : N
     (bs : Args k Γ (List.replicate decl.varying ⟨.zero, .zero⟩)) (t : Term k Γ) {d : Name}
     {p q ς : Grade} {ps₁ : List Parameter} {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁}
     {B : Term decl.levels (Ξ.extend ps₁.length)} {ψ : ResultOwnership Grade ps₁.length}
-    (hd : Destructors.Pos d p q ς (T.body hI.inst) Ξ Θ B ψ) (hB : B.blockNest decl.names = .direct D)
-    {p' q' ς' : Grade}
+    (hd : Destructors.Pos d p q ς (T.body hI.inst) Ξ Θ B ψ)
+    (hB : B.blockNest decl.names = .direct D) {p' q' ς' : Grade}
     {ps₁' : List Parameter} {Ξ' : Scope} {Θ' : Telescope (decl.levels + S.length) Ξ' ps₁'}
     {B' : Term (decl.levels + S.length) (Ξ'.extend ps₁'.length)}
     {ψ' : ResultOwnership Grade ps₁'.length}
