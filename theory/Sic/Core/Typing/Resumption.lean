@@ -305,24 +305,25 @@ theorem Term.Positive.hasMapAt {decl : TypeDeclaration} {Γ : Scope} {e : Scope.
     · simp only [Nest.marks, hD, ite_true] at hA
       exact nomatch hA
     · simp only [Nest.marks, hD, ite_false] at hA
-      exact .inst (InstanceArgs.Positive.hasMapAt hΛ hD h (Nest.all_isPlain_of_ofArgs hA))
+      exact .inst (InstanceArgs.Positive.hasMapAt hΛ
+        (fun _ hm => hm.resolve_left fun hm => hD hm.mem_names) h (Nest.all_isPlain_of_ofArgs hA))
 termination_by structural _ h _ => h
 
 theorem InstanceArgs.Positive.hasMapAt {decl : TypeDeclaration} {Γ : Scope} {e : Scope.Entry}
     {x : Var Γ e} {Λ : Nesting Name Γ} (hΛ : ∀ (e : Scope.Entry) (y : Var Γ e), Λ y = .plain)
-    {D : Name} (hD : D ∉ decl.names) :
-    {Δ : Scope} → {as : InstanceArgs k Γ Δ} → InstanceArgs.Positive (sig.MapsIn decl) D x as →
+    {head head' : Nat → Prop} (hh : ∀ i, head i → head' i) :
+    {Δ : Scope} → {as : InstanceArgs k Γ Δ} → InstanceArgs.Positive (sig.MapsIn decl) head x as →
       (as.nest (Nest.marks decl.names id) @Λ).all Nest.isPlain = true →
-        InstanceArgs.Positive sig.HasMapAt D x as
+        InstanceArgs.Positive sig.HasMapAt head' x as
   | _, _, .nil, _ => .nil
   | _, _, .positive hm has hB, h => by
     rw [InstanceArgs.nest, List.all_cons, Bool.and_eq_true] at h
-    refine .positive (hm.resolve_left fun hm => hD hm.mem_names)
-      (InstanceArgs.Positive.hasMapAt hΛ hD has h.2)
+    refine .positive (hh _ hm)
+      (InstanceArgs.Positive.hasMapAt hΛ hh has h.2)
       (Term.Positive.hasMapAt (Nesting.liftN_plain _ hΛ) hB (Nest.isPlain_iff.1 h.1))
   | _, _, .absent has hB, h => by
     rw [InstanceArgs.nest, List.all_cons, Bool.and_eq_true] at h
-    exact .absent (InstanceArgs.Positive.hasMapAt hΛ hD has h.2) hB
+    exact .absent (InstanceArgs.Positive.hasMapAt hΛ hh has h.2) hB
 termination_by structural _ _ h _ => h
 
 end
@@ -399,7 +400,8 @@ theorem Term.resumable_of {sig' : Signature}
       simp only [Nest.ofArgs, hall, Bool.false_eq_true, ↓reduceIte]
       obtain ⟨decl, hΔ, hJ, hD, hadm⟩ := hA.1
       have hpos' : ∀ (e : Scope.Entry) (x : Var _ e), Λ x ≠ .plain →
-          InstanceArgs.Positive sig'.HasMapAt E x as := fun e x hx => (hpos e x hx).inst_args
+          InstanceArgs.Positive sig'.HasMapAt (sig'.HasMapAt E) x as :=
+            fun e x hx => (hpos e x hx).inst_args
       rw [Term.substLevels, Term.subst]
       refine hI ⟨decl, hΔ, hJ.substLevels L, hD, hadm⟩
         (InstanceArgs.length_nest _ _ as)
@@ -424,7 +426,7 @@ theorem InstanceArgs.resumable_of {sig' : Signature}
     {Ψ Γ Δ : Scope} → (as : InstanceArgs k' Ψ Δ) → as.Instanced sig' → (Λ : Nesting Name Ψ) →
       (φ : Subst k Γ Ψ) →
       (∀ (e : Scope.Entry) (x : Var Ψ e), Λ x ≠ .plain →
-        InstanceArgs.Positive sig'.HasMapAt E x as) →
+        InstanceArgs.Positive sig'.HasMapAt (sig'.HasMapAt E) x as) →
       (∀ (e : Scope.Entry) (x : Var Ψ e), Λ x ≠ .plain →
         Term.Resumable sig names r qs ls ps κ χ (Λ x) (φ x)) →
       InstanceArgs.Resumable sig names r qs ls ps κ χ (as.nest (fun _ => none) @Λ)

@@ -92,29 +92,31 @@ inductive Term.Positive (marks : Name → Nat → Prop) :
   RFC: `\oplus_D` -/
   | inst {Γ Δ : Scope} {e : Scope.Entry} {x : Var Γ e} {D : Name} {qs : List Quality}
       {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ}
-      (h : InstanceArgs.Positive marks D x as) : Term.Positive marks x (.inst D qs ls ps as)
+      (h : InstanceArgs.Positive marks (marks D) x as) :
+      Term.Positive marks x (.inst D qs ls ps as)
 
-/-- `Σ ⊢_D ā ⊕ X`: the arguments `ā` of an instance of the declared type `D` are strictly positive
-in the variable `X`. -/
+/-- `Σ ⊢_D ā ⊕ X`: the arguments `ā` of an instance of a declared type are strictly positive in the
+variable `X`, where `head` gives the parameters of this type in which it is strictly positive, by
+their positions, and `marks` those of the types in the arguments. -/
 inductive InstanceArgs.Positive (marks : Name → Nat → Prop) :
-    Name → {Γ Δ : Scope} → {e : Scope.Entry} → Var Γ e → InstanceArgs k Γ Δ → Prop where
+    (Nat → Prop) → {Γ Δ : Scope} → {e : Scope.Entry} → Var Γ e → InstanceArgs k Γ Δ → Prop where
   /-- No argument.
   RFC: `\oplus_{\bar a\varepsilon}` -/
-  | nil {D : Name} {Γ : Scope} {e : Scope.Entry} {x : Var Γ e} :
-      InstanceArgs.Positive marks D x .nil
-  /-- The argument of a parameter in which `D` is strictly positive.
+  | nil {head : Nat → Prop} {Γ : Scope} {e : Scope.Entry} {x : Var Γ e} :
+      InstanceArgs.Positive marks head x .nil
+  /-- The argument of a parameter in which the type is strictly positive.
   RFC: `\oplus_{\bar a,}` -/
-  | positive {D : Name} {Γ Δ : Scope} {e e' : Scope.Entry} {x : Var Γ e}
-      {as : InstanceArgs k Γ Δ} {B : Term k (Γ.extend e'.params.length)} (hm : marks D Δ.length)
-      (has : InstanceArgs.Positive marks D x as)
+  | positive {head : Nat → Prop} {Γ Δ : Scope} {e e' : Scope.Entry} {x : Var Γ e}
+      {as : InstanceArgs k Γ Δ} {B : Term k (Γ.extend e'.params.length)} (hm : head Δ.length)
+      (has : InstanceArgs.Positive marks head x as)
       (hB : Term.Positive marks (x.weakenN e'.params.length) B) :
-      InstanceArgs.Positive marks D x (.snoc as B)
+      InstanceArgs.Positive marks head x (.snoc as B)
   /-- The argument of any parameter, in which the variable does not occur.
   RFC: `\oplus_{\bar a\notin}` -/
-  | absent {D : Name} {Γ Δ : Scope} {e e' : Scope.Entry} {x : Var Γ e}
+  | absent {head : Nat → Prop} {Γ Δ : Scope} {e e' : Scope.Entry} {x : Var Γ e}
       {as : InstanceArgs k Γ Δ} {B : Term k (Γ.extend e'.params.length)}
-      (has : InstanceArgs.Positive marks D x as) (hB : B.Avoids (x.weakenN e'.params.length)) :
-      InstanceArgs.Positive marks D x (.snoc as B)
+      (has : InstanceArgs.Positive marks head x as) (hB : B.Avoids (x.weakenN e'.params.length)) :
+      InstanceArgs.Positive marks head x (.snoc as B)
 
 end
 
@@ -232,16 +234,17 @@ theorem Term.Positive.mono {marks marks' : Name → Nat → Prop}
       Term.Positive marks x A → Term.Positive marks' x A
   | _, _, _, _, .absent h => .absent h
   | _, _, _, _, .var h => .var h
-  | _, _, _, _, .inst h => .inst (InstanceArgs.Positive.mono hm h)
+  | _, _, _, _, .inst h => .inst (InstanceArgs.Positive.mono hm (hm _) h)
 
 theorem InstanceArgs.Positive.mono {marks marks' : Name → Nat → Prop}
-    (hm : ∀ D i, marks D i → marks' D i) :
-    {D : Name} → {Γ Δ : Scope} → {e : Scope.Entry} → {x : Var Γ e} → {as : InstanceArgs k Γ Δ} →
-      InstanceArgs.Positive marks D x as → InstanceArgs.Positive marks' D x as
-  | _, _, _, _, _, _, .nil => .nil
-  | _, _, _, _, _, _, .positive hD has hB =>
-    .positive (hm _ _ hD) (InstanceArgs.Positive.mono hm has) (Term.Positive.mono hm hB)
-  | _, _, _, _, _, _, .absent has hB => .absent (InstanceArgs.Positive.mono hm has) hB
+    (hm : ∀ D i, marks D i → marks' D i) {head head' : Nat → Prop}
+    (hh : ∀ i, head i → head' i) :
+    {Γ Δ : Scope} → {e : Scope.Entry} → {x : Var Γ e} → {as : InstanceArgs k Γ Δ} →
+      InstanceArgs.Positive marks head x as → InstanceArgs.Positive marks' head' x as
+  | _, _, _, _, _, .nil => .nil
+  | _, _, _, _, _, .positive hD has hB =>
+    .positive (hh _ hD) (InstanceArgs.Positive.mono hm hh has) (Term.Positive.mono hm hB)
+  | _, _, _, _, _, .absent has hB => .absent (InstanceArgs.Positive.mono hm hh has) hB
 
 end
 

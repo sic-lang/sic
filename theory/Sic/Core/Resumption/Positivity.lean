@@ -175,11 +175,11 @@ theorem InstanceArgs.positionsIn_withVarying {k : Nat} (names : List Name) (κ :
     InstanceArgs.uniform_positionsIn_withVarying, InstanceArgs.varying_positionsIn _ _ _ _ _ _ _ h,
     InstanceArgs.varying_withVarying]
 
-theorem InstanceArgs.Positive.snoc_inv {marks : Name → Nat → Prop} {D : Name} {Γ Δ : Scope}
+theorem InstanceArgs.Positive.snoc_inv {marks : Name → Nat → Prop} {head : Nat → Prop} {Γ Δ : Scope}
     {e e' : Scope.Entry} {x : Var Γ e} {as : InstanceArgs k Γ Δ}
     {B : Term k (Γ.extend e'.params.length)}
-    (h : InstanceArgs.Positive marks D x (InstanceArgs.snoc (e := e') as B)) :
-    InstanceArgs.Positive marks D x as ∧ Term.Positive marks (x.weakenN e'.params.length) B := by
+    (h : InstanceArgs.Positive marks head x (InstanceArgs.snoc (e := e') as B)) :
+    InstanceArgs.Positive marks head x as ∧ Term.Positive marks (x.weakenN e'.params.length) B := by
   cases h with
   | positive _ has hB => exact ⟨has, hB⟩
   | absent has hB => exact ⟨has, .absent hB⟩
@@ -296,12 +296,12 @@ theorem Term.subst_positionsOf {marks : Name → Nat → Prop} {k' : Nat} (L : F
       (Term.positionsIn_plain names κ r Grade.one _ _).symm
 termination_by structural _ _ B => B
 
-/-- The arguments `ā` of an instance of `D`, as `Term.subst_positionsOf` states of a type. -/
+/-- The arguments `ā` of an instance, as `Term.subst_positionsOf` states of a type. -/
 theorem InstanceArgs.subst_positionsOf {marks : Name → Nat → Prop} {k' : Nat}
-    (L : Fin k' → Level k) {D : Name} :
+    (L : Fin k' → Level k) {head : Nat → Prop} :
     {Ψ Γ Δ : Scope} → (as : InstanceArgs k' Ψ Δ) → {Λ : Nesting Name Ψ} → {Ss : States k Γ} →
       {σ σ' : Subst k Γ Ψ} → Subst.PositionsOf names κ r Grade.one Ss Λ σ σ' →
-      (∀ (e : Scope.Entry) (x : Var Ψ e), Λ x ≠ .plain → InstanceArgs.Positive marks D x as) →
+      (∀ (e : Scope.Entry) (x : Var Ψ e), Λ x ≠ .plain → InstanceArgs.Positive marks head x as) →
       (as.substLevels L).subst σ' =
         InstanceArgs.positionsIn names κ r Ss (as.nest (fun _ => none) @Λ)
           ((as.substLevels L).subst σ)
