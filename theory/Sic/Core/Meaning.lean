@@ -337,10 +337,12 @@ inductive NestPos (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 0 
   | direct {D : Name} {A₁ A₂ : Term 0 []} (h : E D A₁ A₂) :
       NestPos sig ι E (.direct D) (.direct D) A₁ A₂
   /-- Instances of a codata type of the signature at levels of the same values, none of whose
-  destructors is recursive or nested, whose destructors hold related instances at their positions,
-  read at the nestings of the arguments.
-  The relation reads only such a type, which alone has a map, so that the readers of the positions
-  need not read the recursive destructors. -/
+  destructors is recursive or nested, related by a family `P` of the instances of its block, whose
+  destructors, at each pair of instances that `P` relates, hold related instances at their
+  positions, read at the nestings of the arguments, and instances that `P` relates in the results of
+  their recursive destructors.
+  The family is a greatest one: the positions of a recursive codata type lie at every depth of its
+  observations, which a derivation of an inductive relation does not reach. -/
   | codata {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls₁ ls₂ : List (Level 0)} {ps : List Grade} {as₁ as₂ : InstanceArgs 0 [] decl.scope}
@@ -348,8 +350,14 @@ inductive NestPos (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 0 
       (hI : decl.AsMany qs ls₁ ps)
       (hls : Level.ListEquiv ls₁ ls₂)
       (hrec : (T.body hI.inst).Plain decl.names)
-      (hS : NestDesPos sig ι E (Nesting.ofArgs νs₁) (Nesting.ofArgs νs₂)
-        ((T.body hI.inst).substLevels hI.levelSubst) as₁.toSubst as₂.toSubst) :
+      (P : Name → Term 0 [] → Term 0 [] → Prop)
+      (hP : P D (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂))
+      (hS : ∀ T' ∈ decl.codataTypes, ∀ (ls₁' ls₂' : List (Level 0)) (hI' : decl.AsMany qs ls₁' ps)
+        (as₁' as₂' : InstanceArgs 0 [] decl.scope),
+        P T'.name (.inst T'.name qs ls₁' ps as₁') (.inst T'.name qs ls₂' ps as₂') →
+        NestDesPos sig ι E P (Nest.marks decl.names id) (Nest.marks decl.names id)
+          (Nesting.ofArgs νs₁) (Nesting.ofArgs νs₂)
+          ((T'.body hI.inst).substLevels hI'.levelSubst) as₁'.toSubst as₂'.toSubst) :
       NestPos sig ι E (.inst νs₁) (.inst νs₂) (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂)
   /-- Instances of a data type of the signature at levels of the same values, whose fields hold
   related instances at their positions, read at the nestings of the arguments, at the arguments of
@@ -380,44 +388,71 @@ inductive NestPos (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 0 
           ((as₂.uniform decl.varying).withVarying bs₂).toSubst) :
       NestPos sig ι E (.inst νs₁) (.inst νs₂) (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂)
 
-/-- `pos(E)[Λ₁, Λ₂]` for the destructors `d̄` at the closed substitutions `θ₁` and `θ₂` of their
-scope, whose variables have the nestings `Λ₁` and `Λ₂`: the result of each destructor holds
-related instances at its positions, at equal arguments, and the destructors after it do at the
-abstractions for it that are equal, or at any abstractions after a result with a position. -/
+/-- `pos(E)[m₁, m₂; Λ₁, Λ₂]` for the destructors `d̄` at the closed substitutions `θ₁` and `θ₂` of
+their scope, whose variables have the nestings `Λ₁` and `Λ₂` and whose types of the block are marked
+by `m₁` and `m₂`: the result of each destructor holds related instances at its positions, at equal
+arguments, and the destructors after it do at the abstractions for it that are equal, or at any
+abstractions after a result with a position or a recursive destructor, whose two results `P`
+relates. -/
 inductive NestDesPos (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 0 [])) :
-    {Γ : Scope} → Nesting Name Γ → Nesting Name Γ → {ns : List Name} → Destructors 0 Γ ns →
+    (Name → Term 0 [] → Term 0 [] → Prop) → (Name → Option Name) → (Name → Option Name) →
+      {Γ : Scope} → Nesting Name Γ → Nesting Name Γ → {ns : List Name} → Destructors 0 Γ ns →
       Subst 0 [] Γ → Subst 0 [] Γ → Prop where
   /-- No destructor. -/
-  | nil {Γ : Scope} {ν₁ ν₂ : Nesting Name Γ} {θ₁ θ₂ : Subst 0 [] Γ} :
-      NestDesPos sig ι E @ν₁ @ν₂ .nil @θ₁ @θ₂
+  | nil {P : Name → Term 0 [] → Term 0 [] → Prop} {m₁ m₂ : Name → Option Name} {Γ : Scope}
+      {ν₁ ν₂ : Nesting Name Γ} {θ₁ θ₂ : Subst 0 [] Γ} :
+      NestDesPos sig ι E P m₁ m₂ @ν₁ @ν₂ .nil @θ₁ @θ₂
   /-- A destructor whose result has no position. -/
-  | cons {Γ : Scope} {ν₁ ν₂ : Nesting Name Γ} {d : Name} {ns : List Name}
+  | cons {P : Name → Term 0 [] → Term 0 [] → Prop} {m₁ m₂ : Name → Option Name} {Γ : Scope}
+      {ν₁ ν₂ : Nesting Name Γ} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q : Grade}
       {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
       {κ : Universe 0} {ς : Grade}
       {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {θ₁ θ₂ : Subst 0 [] Γ}
-      (hν₁ : B.nest (fun _ => none) (Nesting.liftN ps.length @ν₁) = .plain)
-      (hν₂ : B.nest (fun _ => none) (Nesting.liftN ps.length @ν₂) = .plain)
+      (hν₁ : B.nest m₁ (Nesting.liftN ps.length @ν₁) = .plain)
+      (hν₂ : B.nest m₂ (Nesting.liftN ps.length @ν₂) = .plain)
       (hG : ∀ f₁ f₂, (∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
           ValidEqTerm₀ sig ι (f₁.subst τ₁) (f₂.subst τ₂) (B.subst (Subst.append θ₁ τ₁))) →
-        NestDesPos sig ι E (Nesting.lift (e := .secondOrder ps ψ) @ν₁)
+        NestDesPos sig ι E P m₁ m₂ (Nesting.lift (e := .secondOrder ps ψ) @ν₁)
           (Nesting.lift (e := .secondOrder ps ψ) @ν₂) ds
           (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)) :
-      NestDesPos sig ι E @ν₁ @ν₂ (.cons (d := d) p q ς Θ B κ ψ ds) @θ₁ @θ₂
-  /-- A destructor whose result has a position. -/
-  | nested {Γ : Scope} {ν₁ ν₂ : Nesting Name Γ} {d : Name} {ns : List Name}
+      NestDesPos sig ι E P m₁ m₂ @ν₁ @ν₂ (.cons (d := d) p q ς Θ B κ ψ ds) @θ₁ @θ₂
+  /-- A destructor whose result has a position, and the same nesting without the marks of the
+  block. -/
+  | nested {P : Name → Term 0 [] → Term 0 [] → Prop} {m₁ m₂ : Name → Option Name} {Γ : Scope}
+      {ν₁ ν₂ : Nesting Name Γ} {d : Name} {ns : List Name}
       {ps : List Parameter} {p q : Grade}
       {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
       {κ : Universe 0} {ς : Grade}
       {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {θ₁ θ₂ : Subst 0 [] Γ}
+      (hm : B.nest m₁ (Nesting.liftN ps.length @ν₁) =
+        B.nest (fun _ => none) (Nesting.liftN ps.length @ν₁))
       (hB : ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
         NestPos sig ι E (B.nest (fun _ => none) (Nesting.liftN ps.length @ν₁))
           (B.nest (fun _ => none) (Nesting.liftN ps.length @ν₂))
           (B.subst (Subst.append θ₁ τ₁)) (B.subst (Subst.append θ₂ τ₂)))
-      (hG : ∀ f₁ f₂, NestDesPos sig ι E (Nesting.lift (e := .secondOrder ps ψ) @ν₁)
+      (hG : ∀ f₁ f₂, NestDesPos sig ι E P m₁ m₂ (Nesting.lift (e := .secondOrder ps ψ) @ν₁)
         (Nesting.lift (e := .secondOrder ps ψ) @ν₂) ds
         (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)) :
-      NestDesPos sig ι E @ν₁ @ν₂ (.cons (d := d) p q ς Θ B κ ψ ds) @θ₁ @θ₂
+      NestDesPos sig ι E P m₁ m₂ @ν₁ @ν₂ (.cons (d := d) p q ς Θ B κ ψ ds) @θ₁ @θ₂
+  /-- A recursive destructor, whose result is an instance of a marked type of the block, whose
+  results `P` relates at the mark of the first one, at equal arguments. -/
+  | recursive {P : Name → Term 0 [] → Term 0 [] → Prop} {m₁ m₂ : Name → Option Name} {Γ : Scope}
+      {ν₁ ν₂ : Nesting Name Γ} {d : Name} {ns : List Name}
+      {ps : List Parameter} {p q : Grade}
+      {Θ : Telescope 0 Γ ps} {D : Name} {qs : List Quality} {ls : List (Level 0)}
+      {ps' : List Grade} {Δ : Scope} {as : InstanceArgs 0 (Γ.extend ps.length) Δ}
+      {ψ : ResultOwnership Grade ps.length} {κ : Universe 0} {ς : Grade}
+      {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {θ₁ θ₂ : Subst 0 [] Γ} {y₁ y₂ : Name}
+      (hy₁ : m₁ D = some y₁) (hy₂ : m₂ D = some y₂)
+      (hP : ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst θ₁)) τ₁ τ₂ →
+        P y₁ ((Term.inst D qs ls ps' as).subst (Subst.append θ₁ τ₁))
+          ((Term.inst D qs ls ps' as).subst (Subst.append θ₂ τ₂)))
+      (hG : ∀ f₁ f₂, NestDesPos sig ι E P m₁ m₂ (Nesting.lift (e := .secondOrder ps ψ) @ν₁)
+        (Nesting.lift (e := .secondOrder ps ψ) @ν₂) ds
+        (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂)) :
+      NestDesPos sig ι E P m₁ m₂ @ν₁ @ν₂ (.cons (d := d) p q ς Θ (.inst D qs ls ps' as) κ ψ ds)
+        @θ₁ @θ₂
 
 /-- `pos(E)[m₁, m₂; Λ₁, Λ₂]` for the fields `Θ` of a constructor at the closed substitutions `θ₁`
 and `θ₂` of their scope, whose variables have the nestings `Λ₁` and `Λ₂` and whose types of the

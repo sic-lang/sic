@@ -13,6 +13,7 @@ import Sic.Core.Meaning.Uniqueness.Per
 import Sic.Core.Results.Substitution
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.DeclaredTypes
+import Sic.Core.Soundness.Nesting.Positions
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature
@@ -930,17 +931,20 @@ theorem NestPos.inst_inv (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {decl : 
     ∃ (ls₂ : List (Level 0)) (as₂ : InstanceArgs 0 [] decl.scope)
       (_ : decl.AsMany qs ls₂ ps),
       A₂ = .inst D qs ls₂ ps as₂ ∧ Level.ListEquiv ls ls₂ ∧ (T.body hI.inst).Plain decl.names ∧
-        NestDesPos sig ι E (Nesting.ofArgs νs) (Nesting.ofArgs νs)
+        NestDesPos sig ι E (fun _ _ _ => True) (fun _ => none) (fun _ => none)
+          (Nesting.ofArgs νs) (Nesting.ofArgs νs)
           ((T.body hI.inst).substLevels hI.levelSubst) as.toSubst as₂.toSubst := by
   generalize hA : Term.inst D qs ls ps as = A at hP
   cases hP with
-  | codata h₂ hI₂ hls hrec hS =>
+  | codata h₂ hI₂ hls hrec P hP hS =>
     injection hA with _ _ hD hqs hls' hps has
     subst hD hqs hls' hps
     obtain ⟨rfl, hT⟩ := hd.hasCodataType_unique h h₂
     cases eq_of_heq hT
     cases eq_of_heq has
-    exact ⟨_, _, hI₂.levelEquiv hls, rfl, hls, hrec, hS⟩
+    obtain ⟨-, hmem, rfl⟩ := h
+    exact ⟨_, _, hI₂.levelEquiv hls, rfl, hls, hrec,
+      (hS T hmem _ _ hI as _ hP).none_of_plain (hrec.substLevels _)⟩
   | data h₂ => exact (hd.inst_data_codata h₂ h hA.symm).elim
 
 /-- The recursive results of the observations of two terms of instances of a codata type at levels
@@ -1096,7 +1100,7 @@ theorem NestDesRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     {E : IndexRel (Term 0 [])}
     (hE : ∀ D A₁ A₂ A₁' A₂', E D A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
       E D A₁' A₂')
-    {mark : Name → Option NestLeaf}
+    {mark : Name → Option NestLeaf} {P : Name → Term 0 [] → Term 0 [] → Prop}
     {ρ₁ ρ₂ : Lifting 0 [] []} {nv : Nat} {φ₁ φ₂ : ResultFamily nv} {n : Nat} {s : Quality}
     {d : Name} {p q ς : Grade} {ps : List Parameter} :
     {Γ : Scope} → {nms : List Name} → {ds : Destructors 0 Γ nms} → {Ξ : Scope} →
@@ -1107,7 +1111,8 @@ theorem NestDesRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       (∀ i, ds.nestInAt mark @ν' i = ds.nestInAt (fun _ => none) @ν' i) →
       Nesting.All (fun x => LeafCongr sig ι x) @ν' → {ν : Nesting Name Γ} →
       Nesting.Rel (ResultLeaf sig ι v ρ₁ ρ₂ φ₁ φ₂ E) @ν @ν' →
-      NestDesPos sig ι E @ν @ν ds @θ₁ @θ₂ → {o₁ o₂ f₁ f₂ : Observations} →
+      NestDesPos sig ι E P (fun _ => none) (fun _ => none) @ν @ν ds @θ₁ @θ₂ →
+      {o₁ o₂ f₁ f₂ : Observations} →
       S o₁ o₂ → ObsEquiv sig ι s ds f₁ o₁ → ObsEquiv sig ι s ds f₂ o₂ →
       ∀ {σ₁ σ₂ : (e : Scope.Entry) → Var Ξ e → Term 0 (Scope.extend [] e.params.length)},
       (σ₁ = fun _ x => hpos.obsSubst f₁ θ₁ x) → (σ₂ = fun _ x => hpos.obsSubst f₂ θ₂ x) →
@@ -1146,7 +1151,8 @@ theorem NestDesRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         (B.subst (Subst.append θ₂ us.toSubst)) := by
       cases hP with
       | cons hν₁ _ _ => exact absurd (hRelB.plain_of_plain hν₁) hν
-      | nested hB _ => exact hB _ _ ((TelRel.eqSubst_iff_plain hd hΘ ts us).1 hts)
+      | nested _ hB _ => exact hB _ _ ((TelRel.eqSubst_iff_plain hd hΘ ts us).1 hts)
+      | recursive hy₁ => exact nomatch hy₁
     exact NestRel.resultSound hd hord hE (hF ts htt) hAllB hRelB hPB _ _
       ((NestRel.congr_computes (hF ts htt) hAllB (hf₁.at hf₂ hκ _ _)).2 (hSo.1 ts us hts))
       A₁ A₂ h₁ h₂
@@ -1173,23 +1179,25 @@ theorem NestDesRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       rcases hf₂.head hκ hq with h₂ | h₂
       · exact .inl h₂
       exact .inr ⟨h₁, h₂⟩
-    refine NestDesRel.resultSound hd hord hE hp (hG _ (hEp.left hfo)) (fun i => hm (i + 1))
+    refine NestDesRel.resultSound (P := P) hd hord hE hp (hG _ (hEp.left hfo)) (fun i => hm (i + 1))
       (Nesting.lift_rel₃ hAll) (Nesting.lift_rel₃ hRel) ?_ ((hresp _ _ hfo o₁ o₂).2 hSo.2)
       hf₁.tail hf₂.tail hσ₁ hσ₂ hνB
     cases hP with
     | cons _ _ hG' => exact hG' _ _ (AbstractionRel.validEqTerm hd hΘ hF hff)
-    | nested _ hG' => exact hG' _ _
+    | nested _ _ hG' => exact hG' _ _
+    | recursive hy₁ => exact nomatch hy₁
   | _, _, _, _, _, B, _, .there (d' := d') (ps' := ps') hp, _, θ₁, θ₂, _,
       .nested hν _ _ _ _ _ _ hG _, hm, hAll, ν, hRel, hP, _, _, f₁, f₂, hSo, hf₁, hf₂,
         _, _, hσ₁, hσ₂, _,
       hνB => by
-    refine NestDesRel.resultSound hd hord hE hp (hG (f₁ d' ps')) (fun i => hm (i + 1))
+    refine NestDesRel.resultSound (P := P) hd hord hE hp (hG (f₁ d' ps')) (fun i => hm (i + 1))
       (Nesting.lift_rel₃ hAll) (Nesting.lift_rel₃ hRel) ?_ hSo.2 hf₁.tail hf₂.tail hσ₁ hσ₂ hνB
     cases hP with
     | cons hν₁ _ _ =>
       exact absurd ((Term.nest_rel_of_nest_eq (Nesting.liftN_rel₃ _ hRel) _ (hm 0)).plain_of_plain
         hν₁) hν
-    | nested _ hG' => exact hG' _ _
+    | nested _ _ hG' => exact hG' _ _
+    | recursive hy₁ => exact nomatch hy₁
 termination_by structural _ _ _ _ _ _ _ _ _ _ _ _ h _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ => h
 
 end

@@ -745,6 +745,21 @@ theorem IndexRel.Matches.symm {E₁ E₂ R : IndexRel Idx} (h : IndexRel.Matches
   fun D c b hR c' b' =>
     ⟨(h D b c hR b' c').2.1, (h D b c hR b' c').1, fun h₂ h₁ => (h D b c hR b' c').2.2 h₁ h₂⟩
 
+/-- The relation `E` at the type named `D` only. -/
+def IndexRel.only (E : IndexRel Idx) (D : Name) : IndexRel Idx :=
+  fun D' b b' => D' = D ∧ E D' b b'
+
+theorem IndexRel.only_isPer {E : IndexRel Idx} (hE : ∀ D, IsPer (E D)) (D : Name) :
+    ∀ D', IsPer (E.only D D') :=
+  fun D' => ⟨fun ⟨e, h⟩ => ⟨e, (hE D').symm h⟩, fun ⟨e, h⟩ ⟨_, h'⟩ => ⟨e, (hE D').trans h h'⟩⟩
+
+/-- Relations whose classes match match at the type named `D` only. -/
+theorem IndexRel.Matches.only {E₁ E₂ R : IndexRel Idx} (h : IndexRel.Matches E₁ E₂ R) (D : Name) :
+    IndexRel.Matches (E₁.only D) (E₂.only D) (R.only D) :=
+  fun D' b c ⟨e, hR⟩ b' c' =>
+    ⟨fun ⟨_, h'⟩ => ⟨e, (h D' b c hR b' c').1 h'⟩, fun ⟨_, h'⟩ => ⟨e, (h D' b c hR b' c').2.1 h'⟩,
+      fun ⟨_, h₁⟩ ⟨_, h₂⟩ => ⟨e, (h D' b c hR b' c').2.2 h₁ h₂⟩⟩
+
 /-- The family that gives an argument what the family `X` gives the arguments that `R` relates to
 it. -/
 def Family.across (X : Family Idx α) (R : IndexRel Idx) : Family Idx α :=
@@ -803,6 +818,35 @@ theorem Family.lfp_iff_of_matches {E₁ E₂ R : IndexRel Idx} {F₁ F₂ : Fami
   ⟨Family.lfp_le_of_matches hE₁ hR hm₂ (fun X₁ X₂ h₁ h₂ hX D b c hbc a =>
       (hF X₁ X₂ h₁ h₂ hX D b c hbc a).1) hbc,
     Family.lfp_le_of_matches hE₂ hR.symm hm₁ (fun X₂ X₁ h₂ h₁ hX D c b hbc a =>
+      (hF X₁ X₂ h₁ h₂ (fun D b c hbc a => (hX D c b hbc a).symm) D b c hbc a).2) hbc⟩
+
+/-- The greatest fixed point of the first datum at an argument is contained in that of the second
+datum at an argument that `R` relates to it. -/
+theorem Family.gfp_le_of_matches {E₁ E₂ R : IndexRel Idx} {F₁ F₂ : Family Idx α → Family Idx α}
+    (hE₂ : ∀ D, IsPer (E₂ D)) (hR : IndexRel.Matches E₁ E₂ R) (hm₁ : Family.Mono E₁ F₁)
+    (hF : ∀ X₁ X₂ : Family Idx α, X₁.Respects E₁ → X₂.Respects E₂ →
+      (∀ D b c, R D b c → ∀ a, X₁ D b a ↔ X₂ D c a) → ∀ D b c, R D b c → ∀ a,
+        F₁ X₁ D b a → F₂ X₂ D c a)
+    {D : Name} {b c : Idx} (hbc : R D b c) {a : α} (h : Family.gfp E₁ F₁ D b a) :
+    Family.gfp E₂ F₂ D c a := by
+  have hY := Family.Respects.across hE₂ hR (X := Family.gfp E₁ F₁)
+  refine Family.gfp_greatest hY (fun D c _ a ⟨b, hbc, h⟩ => ?_) ⟨b, hbc, h⟩
+  exact hF _ _ Family.gfp_respects hY
+    (fun _ _ _ h a => Family.Respects.across_iff hR Family.gfp_respects h a) D b c hbc a
+    (Family.gfp_consistent hm₁ D b ((hR D b c hbc b c).1 hbc) a h)
+
+/-- The greatest fixed points of two data are the same at two arguments that `R` relates. -/
+theorem Family.gfp_iff_of_matches {E₁ E₂ R : IndexRel Idx} {F₁ F₂ : Family Idx α → Family Idx α}
+    (hE₁ : ∀ D, IsPer (E₁ D)) (hE₂ : ∀ D, IsPer (E₂ D)) (hR : IndexRel.Matches E₁ E₂ R)
+    (hm₁ : Family.Mono E₁ F₁) (hm₂ : Family.Mono E₂ F₂)
+    (hF : ∀ X₁ X₂ : Family Idx α, X₁.Respects E₁ → X₂.Respects E₂ →
+      (∀ D b c, R D b c → ∀ a, X₁ D b a ↔ X₂ D c a) → ∀ D b c, R D b c → ∀ a,
+        F₁ X₁ D b a ↔ F₂ X₂ D c a)
+    {D : Name} {b c : Idx} (hbc : R D b c) (a : α) :
+    Family.gfp E₁ F₁ D b a ↔ Family.gfp E₂ F₂ D c a :=
+  ⟨Family.gfp_le_of_matches hE₂ hR hm₁ (fun X₁ X₂ h₁ h₂ hX D b c hbc a =>
+      (hF X₁ X₂ h₁ h₂ hX D b c hbc a).1) hbc,
+    Family.gfp_le_of_matches hE₁ hR.symm hm₂ (fun X₂ X₁ h₂ h₁ hX D c b hbc a =>
       (hF X₁ X₂ h₁ h₂ (fun D b c hbc a => (hX D c b hbc a).symm) D b c hbc a).2) hbc⟩
 
 end FixedPoints

@@ -1265,13 +1265,13 @@ theorem RunNestDesRel.resumed (hd : sig.Distinct)
     {Pos : IndexRel (Term 0 [])} {Q : Name → RunNestLeaf}
     {H₀ : Heap} (hleaf : RunResumedLeaf sig ι P names r qs ls ps κ Ss gs m E₀ Ps leaf H₀ Pos Q)
     (hleafs : ∀ j, (leaf j).IsLeaf)
-    {mark : Name → Option RunNestLeaf} {n : Nat} :
+    {mark : Name → Option RunNestLeaf} {Pb : Name → Term 0 [] → Term 0 [] → Prop} {n : Nat} :
     {Γ : Scope} → {nms : List Name} → {ds : Destructors 0 Γ nms} →
       {ν' : Nesting RunNestLeaf Γ} → {θ : Subst 0 [] Γ} → {D : Name} → {S : RunObsRel} →
       RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D mark @ν' ds @θ S →
       (∀ i, ds.nestInAt mark @ν' i = ds.nestInAt (fun _ => none) @ν' i) →
       ∀ {ν : Nesting Name Γ}, Nesting.Rel (fun D Y => Y = Q D) @ν @ν' → ∀ {θ₂ : Subst 0 [] Γ},
-      NestDesPos sig ι Pos @ν @ν ds @θ @θ₂ →
+      NestDesPos sig ι Pos Pb (fun _ => none) (fun _ => none) @ν @ν ds @θ @θ₂ →
       (∀ (d : Name) (p q ς : Grade) (ps' : List Parameter) (Ξ : Scope) (Θ : Telescope 0 Ξ ps')
         (B : Term 0 (Ξ.extend ps'.length)) (ψ : ResultOwnership Grade ps'.length)
         (hpos : ds.Pos d p q ς Ξ Θ B ψ), p ∉ Mode.oneOne.erased → hpos.sort.quality = .type) →
@@ -1339,19 +1339,21 @@ theorem RunNestDesRel.resumed (hd : sig.Distinct)
     have hAfo : AbstractionRel _ F (o d ps') (f d ps') :=
       (AbstractionRel.congr_computes hSp hFv (hvd.2.imp_right fun h => ⟨h, fun _ _ => .rfl⟩)).1
         hAf
-    have hPtail : NestDesPos sig ι Pos (Nesting.lift (e := .secondOrder ps' ψ) @ν)
+    have hPtail : NestDesPos sig ι Pos Pb (fun _ => none) (fun _ => none)
+        (Nesting.lift (e := .secondOrder ps' ψ) @ν)
         (Nesting.lift (e := .secondOrder ps' ψ) @ν) ds
         (Subst.snoc (e := .secondOrder ps' ψ) θ (f d ps'))
         (Subst.snoc (e := .secondOrder ps' ψ) θ₂ (f d ps')) := by
       cases hP with
-      | nested _ hG' => exact hG' _ _
+      | nested _ _ hG' => exact hG' _ _
+      | recursive hy₁ => exact nomatch hy₁
       | cons _ _ hG' =>
         refine hG' _ _ fun τ₁ τ₂ hτ => ?_
         obtain ⟨ts, rfl⟩ := Subst.exists_args ps' @τ₁
         obtain ⟨us, rfl⟩ := Subst.exists_args ps' @τ₂
         exact hvd.1 ts us hτ
     refine ⟨hAo, fun hp H' hH' ts bs hts ϖ' => ?_, (hresp _ _ hAfo H o a).2
-      (RunNestDesRel.resumed hd hpropd hleaf hleafs (hG _ hAf) (fun i => hm (i + 1))
+      (RunNestDesRel.resumed (Pb := Pb) hd hpropd hleaf hleafs (hG _ hAf) (fun i => hm (i + 1))
         (Nesting.lift_rel₃ hν) hPtail
         (fun d' p' q' ς' ps'' Ξ' Θ' B' ψ' hpos => hq d' p' q' ς' ps'' Ξ' Θ' B' ψ' (.there hpos)) hH
         (fun d' p' q' ς' ps'' Ξ' Θ' B' ψ' hpos => hv d' p' q' ς' ps'' Ξ' Θ' B' ψ' (.there hpos))
@@ -1382,15 +1384,18 @@ theorem RunNestDesRel.resumed (hd : sig.Distinct)
     have hνB := Term.nest_rel_of_nest_eq (Nesting.liftN_rel₃ ps'.length hν) B (hm 0)
     have hnp : B.nest (fun _ => none) (Nesting.liftN ps'.length ν) ≠ .plain :=
       fun h => hν' (hνB.eq_plain.1.2 h)
-    have hPtail : NestDesPos sig ι Pos (Nesting.lift (e := .secondOrder ps' ψ) @ν)
+    have hPtail : NestDesPos sig ι Pos Pb (fun _ => none) (fun _ => none)
+        (Nesting.lift (e := .secondOrder ps' ψ) @ν)
         (Nesting.lift (e := .secondOrder ps' ψ) @ν) ds
         (Subst.snoc (e := .secondOrder ps' ψ) θ (f d ps'))
         (Subst.snoc (e := .secondOrder ps' ψ) θ₂ (f d ps')) := by
       cases hP with
       | cons hν₁ _ _ => exact absurd hν₁ hnp
-      | nested _ hG' => exact hG' _ _
-    refine ⟨fun hp H' hH' ts bs hts ϖ' => ?_, RunNestDesRel.resumed hd hpropd hleaf hleafs
-      (hG (f d ps')) (fun i => hm (i + 1)) (Nesting.lift_rel₃ hν) hPtail
+      | nested _ _ hG' => exact hG' _ _
+      | recursive hy₁ => exact nomatch hy₁
+    refine ⟨fun hp H' hH' ts bs hts ϖ' => ?_,
+      RunNestDesRel.resumed (Pb := Pb) hd hpropd hleaf hleafs (hG (f d ps'))
+      (fun i => hm (i + 1)) (Nesting.lift_rel₃ hν) hPtail
       (fun d' p' q' ς' ps'' Ξ' Θ' B' ψ' hpos => hq d' p' q' ς' ps'' Ξ' Θ' B' ψ' (.there hpos)) hH
       (fun d' p' q' ς' ps'' Ξ' Θ' B' ψ' hpos => hv d' p' q' ς' ps'' Ξ' Θ' B' ψ' (.there hpos))
       (fun d' p' q' ς' ps'' Ξ' Θ' B' ψ' hpos => hr d' p' q' ς' ps'' Ξ' Θ' B' ψ' (.there hpos))⟩
@@ -1405,7 +1410,8 @@ theorem RunNestDesRel.resumed (hd : sig.Distinct)
         (B.subst (Subst.append θ ts.toSubst)) (B.subst (Subst.append θ₂ ts.toSubst)) := by
       cases hP with
       | cons hν₁ _ _ => exact absurd hν₁ hnp
-      | nested hB _ => exact hB _ _ hτ
+      | nested _ hB _ => exact hB _ _ hτ
+      | recursive hy₁ => exact nomatch hy₁
     obtain ⟨ϰd, A', x, y, w₁, H₂, tr, hA', hag, hrs, hx, hH₂, hxr, hy, hev⟩ :=
       hr d p q ς ps' _ Θ B ψ .here _ hp hi H' hH' ts bs hτ
         (RunsAsArgs.of_runTelRel_plain hRΘ _ hgr ts hτ bs hts) ϖ'

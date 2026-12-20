@@ -72,17 +72,31 @@ theorem NestPos.levelEquiv {E : IndexRel (Term 0 [])}
       Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' → NestPos sig ι E τ₁ τ₂ A₁' A₂'
   | _, _, _, _, _, _, .plain, _, _ => .plain
   | _, _, _, _, _, _, .direct h, h₁, h₂ => .direct (hE _ _ _ _ _ h h₁ h₂)
-  | _, _, _, _, _, _, .codata (T := T) (ls₁ := ls₁) h hI hls hrec hS, h₁, h₂ => by
+  | _, _, _, _, _, _, .codata (decl := decl) (qs := qs) (ps := ps) h hI hls hrec P hP hS, h₁, h₂ =>
+    by
     cases h₁ with
     | inst _ _ _ hls₁ has₁ =>
       cases h₂ with
       | inst _ _ _ hls₂ has₂ =>
-        rename_i ls₁' _ _ _
         have hI' := hI.levelEquiv hls₁
-        exact .codata h hI' (hls₁.symm.trans (hls.trans hls₂)) hrec
-          (NestDesPos.levelEquiv hE hS
-            (Destructors.substLevels_levelEquiv (hls₁.getFin hI.levels hI'.levels) _)
-            has₁.toSubst has₂.toSubst)
+        refine .codata h hI' (hls₁.symm.trans (hls.trans hls₂)) hrec
+          (fun y B₁ B₂ => ∃ C₁ C₂, P y C₁ C₂ ∧ Term.LevelEquiv C₁ B₁ ∧ Term.LevelEquiv C₂ B₂)
+          ⟨_, _, hP, .inst _ _ _ hls₁ has₁, .inst _ _ _ hls₂ has₂⟩
+          fun T' hT' ls₁' ls₂' hI₁' as₁' as₂' ⟨C₁, C₂, hp, e₁, e₂⟩ => ?_
+        have inv : ∀ {C : Term 0 []} {ls' : List (Level 0)} {as' : InstanceArgs 0 [] decl.scope},
+            Term.LevelEquiv C (.inst T'.name qs ls' ps as') →
+            ∃ (ls'' : List (Level 0)) (as'' : InstanceArgs 0 [] decl.scope),
+              C = .inst T'.name qs ls'' ps as'' ∧ Level.ListEquiv ls'' ls' ∧
+                InstanceArgs.LevelEquiv as'' as' := fun e => by
+          cases e
+          exact ⟨_, _, rfl, ‹_›, ‹_›⟩
+        obtain ⟨ls₁'', as₁'', rfl, hl₁, ha₁⟩ := inv e₁
+        obtain ⟨ls₂'', as₂'', rfl, -, ha₂⟩ := inv e₂
+        have hI'' := hI₁'.levelEquiv hl₁.symm
+        exact NestDesPos.levelEquiv hE (fun _ _ _ _ _ hp e₁' e₂' => ⟨_, _, hp, e₁', e₂'⟩)
+          (hS T' hT' ls₁'' ls₂'' hI'' as₁'' as₂'' hp)
+          (Destructors.substLevels_levelEquiv (hl₁.getFin hI''.levels hI₁'.levels) _)
+          ha₁.toSubst ha₂.toSubst
   | _, _, _, _, _, _, .data (decl := decl) (ls₁ := ls₁) h hI hls a₁ a₂ hctx ha hS, h₁, h₂ => by
     cases h₁ with
     | inst _ _ _ hls₁ has₁ =>
@@ -122,29 +136,48 @@ theorem NestPos.levelEquiv {E : IndexRel (Term 0 [])}
         exact .data h hI' (hls₁.symm.trans (hls.trans hls₂)) a₁ a₂ hctx ha' hS'
 
 /-- The positions of destructors are those of destructors equal to them up to the values of their
-levels, at substitutions equal to theirs up to the values of their levels. -/
+levels, at substitutions equal to theirs up to the values of their levels, for a relation of their
+recursive results that holds of results equal to related ones up to the values of their levels. -/
 theorem NestDesPos.levelEquiv {E : IndexRel (Term 0 [])}
     (hE : ∀ D A₁ A₂ A₁' A₂', E D A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
-      E D A₁' A₂') :
-    {Γ : Scope} → {ν₁ ν₂ : Nesting Name Γ} → {ns : List Name} → {ds ds' : Destructors 0 Γ ns} →
-      {θ₁ θ₂ θ₁' θ₂' : Subst 0 [] Γ} → NestDesPos sig ι E @ν₁ @ν₂ ds @θ₁ @θ₂ →
+      E D A₁' A₂')
+    {P P' : Name → Term 0 [] → Term 0 [] → Prop}
+    (hP : ∀ y A₁ A₂ A₁' A₂', P y A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
+      P' y A₁' A₂') :
+    {m₁ m₂ : Name → Option Name} → {Γ : Scope} → {ν₁ ν₂ : Nesting Name Γ} → {ns : List Name} →
+      {ds ds' : Destructors 0 Γ ns} → {θ₁ θ₂ θ₁' θ₂' : Subst 0 [] Γ} →
+      NestDesPos sig ι E P m₁ m₂ @ν₁ @ν₂ ds @θ₁ @θ₂ →
       Destructors.LevelEquiv ds ds' → Subst.LevelEquiv θ₁ θ₁' → Subst.LevelEquiv θ₂ θ₂' →
-      NestDesPos sig ι E @ν₁ @ν₂ ds' @θ₁' @θ₂'
-  | _, _, _, _, _, _, _, _, _, _, .nil, .nil, _, _ => .nil
-  | _, _, _, _, _, _, _, _, _, _, .cons hν₁ hν₂ hG, .cons _ _ _ _ _ hΘ hB _ hds, h₁, h₂ =>
+      NestDesPos sig ι E P' m₁ m₂ @ν₁ @ν₂ ds' @θ₁' @θ₂'
+  | _, _, _, _, _, _, _, _, _, _, _, _, .nil, .nil, _, _ => .nil
+  | _, _, _, _, _, _, _, _, _, _, _, _, .cons hν₁ hν₂ hG, .cons _ _ _ _ _ hΘ hB _ hds, h₁, h₂ =>
     .cons ((hB.nest _).symm.trans hν₁) ((hB.nest _).symm.trans hν₂) fun f₁ f₂ hf =>
-      NestDesPos.levelEquiv hE (hG f₁ f₂ fun τ₁ τ₂ hτ => (hf τ₁ τ₂ (EqSubst.levelEquiv
+      NestDesPos.levelEquiv hE hP (hG f₁ f₂ fun τ₁ τ₂ hτ => (hf τ₁ τ₂ (EqSubst.levelEquiv
           (Context.LevelEquiv.append .empty (hΘ.subst h₁)) hτ)).levelEquiv
         (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _)
         (hB.subst (Subst.LevelEquiv.append h₁ (Subst.LevelEquiv.refl _))).symm) hds
       (h₁.snoc (Term.LevelEquiv.refl f₁)) (h₂.snoc (Term.LevelEquiv.refl f₂))
-  | _, _, _, _, _, _, _, _, _, _, .nested hB' hG, .cons _ _ _ _ _ hΘ hB _ hds, h₁, h₂ =>
-    .nested (fun τ₁ τ₂ hτ => (hB.nest _) ▸ (hB.nest _) ▸ NestPos.levelEquiv hE (hB' τ₁ τ₂
+  | _, _, _, _, _, _, _, _, _, _, _, _, .nested hm hB' hG, .cons _ _ _ _ _ hΘ hB _ hds, h₁, h₂ =>
+    .nested ((hB.nest _).symm.trans (hm.trans (hB.nest _)))
+      (fun τ₁ τ₂ hτ => (hB.nest _) ▸ (hB.nest _) ▸ NestPos.levelEquiv hE (hB' τ₁ τ₂
         (EqSubst.levelEquiv (Context.LevelEquiv.append .empty (hΘ.subst h₁).symm) hτ))
         (hB.subst (Subst.LevelEquiv.append h₁ (Subst.LevelEquiv.refl _)))
         (hB.subst (Subst.LevelEquiv.append h₂ (Subst.LevelEquiv.refl _))))
-      fun f₁ f₂ => NestDesPos.levelEquiv hE (hG f₁ f₂) hds (h₁.snoc (Term.LevelEquiv.refl f₁))
+      fun f₁ f₂ => NestDesPos.levelEquiv hE hP (hG f₁ f₂) hds (h₁.snoc (Term.LevelEquiv.refl f₁))
         (h₂.snoc (Term.LevelEquiv.refl f₂))
+  | _, _, _, _, _, _, _, _, _, _, _, _, .recursive hy₁ hy₂ hP' hG,
+    .cons _ _ _ _ _ hΘ hB _ hds, h₁, h₂ => by
+    cases hB with
+    | inst _ _ _ hls has =>
+      exact .recursive hy₁ hy₂
+        (fun τ₁ τ₂ hτ => hP _ _ _ _ _ (hP' τ₁ τ₂
+          (EqSubst.levelEquiv (Context.LevelEquiv.append .empty (hΘ.subst h₁).symm) hτ))
+          ((Term.LevelEquiv.inst _ _ _ hls has).subst
+            (Subst.LevelEquiv.append h₁ (Subst.LevelEquiv.refl _)))
+          ((Term.LevelEquiv.inst _ _ _ hls has).subst
+            (Subst.LevelEquiv.append h₂ (Subst.LevelEquiv.refl _))))
+        fun f₁ f₂ => NestDesPos.levelEquiv hE hP (hG f₁ f₂) hds
+          (h₁.snoc (Term.LevelEquiv.refl f₁)) (h₂.snoc (Term.LevelEquiv.refl f₂))
 
 theorem NestTelPos.levelEquiv {E : IndexRel (Term 0 [])}
     (hE : ∀ D A₁ A₂ A₁' A₂', E D A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
@@ -216,21 +249,25 @@ theorem NestPos.restrict {E : IndexRel (Term 0 [])} {p : Name → Prop} :
       NestPos sig ι (fun D B₁ B₂ => p D ∧ E D B₁ B₂) τ₁ τ₂ A₁ A₂
   | _, _, _, _, _, .plain => .plain
   | _, _, _, _, .direct hp, .direct h => .direct ⟨hp, h⟩
-  | _, _, _, _, .inst hνs, .codata h hI hls hrec hS =>
-    .codata h hI hls hrec (NestDesPos.restrict (Nesting.ofArgs_rel₃ hνs) hS)
+  | _, _, _, _, .inst hνs, .codata h hI hls hrec P hP hS =>
+    .codata h hI hls hrec P hP fun T' hT' ls₁' ls₂' hI' as₁' as₂' hp =>
+      NestDesPos.restrict (Nesting.ofArgs_rel₃ hνs) (hS T' hT' ls₁' ls₂' hI' as₁' as₂' hp)
   | _, _, _, _, .inst hνs, .data h hI hls a₁ a₂ hctx ha hS =>
     .data h hI hls a₁ a₂ hctx ha fun T' hT' c hc bs₁ bs₂ hbs =>
       NestTelPos.restrict (Nesting.ofArgs_rel₃ hνs) (hS T' hT' c hc bs₁ bs₂ hbs)
 
 theorem NestDesPos.restrict {E : IndexRel (Term 0 [])} {p : Name → Prop} :
-    {Γ : Scope} → {ν₁ ν₂ : Nesting Name Γ} → {ns : List Name} → {ds : Destructors 0 Γ ns} →
-      {θ₁ θ₂ : Subst 0 [] Γ} → Nesting.All p @ν₁ → NestDesPos sig ι E @ν₁ @ν₂ ds @θ₁ @θ₂ →
-      NestDesPos sig ι (fun D B₁ B₂ => p D ∧ E D B₁ B₂) @ν₁ @ν₂ ds @θ₁ @θ₂
-  | _, _, _, _, _, _, _, _, .nil => .nil
-  | _, _, _, _, _, _, _, h, .cons hν₁ hν₂ hG =>
+    {P : Name → Term 0 [] → Term 0 [] → Prop} → {m₁ m₂ : Name → Option Name} → {Γ : Scope} →
+      {ν₁ ν₂ : Nesting Name Γ} → {ns : List Name} → {ds : Destructors 0 Γ ns} →
+      {θ₁ θ₂ : Subst 0 [] Γ} → Nesting.All p @ν₁ → NestDesPos sig ι E P m₁ m₂ @ν₁ @ν₂ ds @θ₁ @θ₂ →
+      NestDesPos sig ι (fun D B₁ B₂ => p D ∧ E D B₁ B₂) P m₁ m₂ @ν₁ @ν₂ ds @θ₁ @θ₂
+  | _, _, _, _, _, _, _, _, _, _, _, .nil => .nil
+  | _, _, _, _, _, _, _, _, _, _, h, .cons hν₁ hν₂ hG =>
     .cons hν₁ hν₂ fun f₁ f₂ hf => NestDesPos.restrict (Nesting.lift_rel₃ h) (hG f₁ f₂ hf)
-  | _, _, _, _, _, _, _, h, .nested (B := B) hB hG =>
-    .nested (fun τ₁ τ₂ hτ => NestPos.restrict
+  | _, _, _, _, _, _, _, _, _, _, h, .recursive hy₁ hy₂ hP hG =>
+    .recursive hy₁ hy₂ hP fun f₁ f₂ => NestDesPos.restrict (Nesting.lift_rel₃ h) (hG f₁ f₂)
+  | _, _, _, _, _, _, _, _, _, _, h, .nested (B := B) hm hB hG =>
+    .nested hm (fun τ₁ τ₂ hτ => NestPos.restrict
         (Term.nest_all (p := p) (mark := fun _ => none) (fun _ _ h => nomatch h)
         (Nesting.liftN_rel₃ _ h) B) (hB τ₁ τ₂ hτ))
       fun f₁ f₂ => NestDesPos.restrict (Nesting.lift_rel₃ h) (hG f₁ f₂)
@@ -251,6 +288,29 @@ theorem NestTelPos.restrict {E : IndexRel (Term 0 [])} {p : Name → Prop} :
     .recursive hy₁ hy₂ hP fun a₁ a₂ => NestTelPos.restrict (Nesting.lift_rel₃ h) (hΘ a₁ a₂)
 
 end
+
+/-- Destructors none of which is recursive or nested hold related instances at their positions at
+the marks of their block as at no marks, whatever the family of their block. -/
+theorem NestDesPos.none_of_plain {E : IndexRel (Term 0 [])} {names : List Name}
+    {P P' : Name → Term 0 [] → Term 0 [] → Prop} :
+    {Γ : Scope} → {ν₁ ν₂ : Nesting Name Γ} → {ns : List Name} → {ds : Destructors 0 Γ ns} →
+      {θ₁ θ₂ : Subst 0 [] Γ} →
+      NestDesPos sig ι E P (Nest.marks names id) (Nest.marks names id) @ν₁ @ν₂ ds @θ₁ @θ₂ →
+      ds.Plain names → NestDesPos sig ι E P' (fun _ => none) (fun _ => none) @ν₁ @ν₂ ds @θ₁ @θ₂
+  | _, _, _, _, _, _, _, .nil, _ => .nil
+  | _, _, _, _, _, _, _, .cons (B := B) hν₁ hν₂ hG, h =>
+    have e := fun Λ => Term.nest_marks_of_blockNest names id (fun _ _ => rfl) Λ B h.cons_inv.1
+    .cons ((e _).symm.trans hν₁) ((e _).symm.trans hν₂)
+      fun f₁ f₂ hf => NestDesPos.none_of_plain (hG f₁ f₂ hf) h.cons_inv.2
+  | _, _, _, _, _, _, _, .nested _ hB hG, h =>
+    .nested rfl hB fun f₁ f₂ => NestDesPos.none_of_plain (hG f₁ f₂) h.cons_inv.2
+  | _, _, _, _, _, _, _, .recursive (D := D) hy₁ _ _ _, h => by
+    have hD := h.cons_inv.1
+    by_cases hn : D ∈ names
+    · simp only [Term.blockNest, Term.nest, Nest.marks, hn, ite_true] at hD
+      cases hD
+    · simp only [Nest.marks, hn, ite_false] at hy₁
+      cases hy₁
 
 end
 
