@@ -262,6 +262,74 @@ theorem Red.beta_stateless {decl : TypeDeclaration}
   erw [e] at h
   exact h
 
+/-- An observation of a corecursor, by a destructor recursive to its own type, whose branch binds
+the variables of its state and gives the empty position, steps to the corecursor at the arguments
+of the instance that the result of the destructor gives. -/
+theorem RedStar.beta_recursive (hd : sig.Distinct) (hpre : sig.HasPrelude)
+    {decl : TypeDeclaration}
+    {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
+    (h₀ : sig.HasCodataType T.name decl T) {qs : List Quality} {ls : List (Level 0)}
+    {ps : List Grade} (hI : decl.AsMany qs ls ps)
+    {as : InstanceArgs 0 [] decl.scope} {r : Grade}
+    {Ss : States 0 []} {gs : DestructorBranches 0 []} {j i : Nat} {d : Name}
+    (hi : decl.codataCases[i]? = some (j, T, d)) {p q ς : Grade} {ps₀ : List Parameter}
+    {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₀} {B : Term decl.levels (Ξ.extend ps₀.length)}
+    {ψ : ResultOwnership Grade ps₀.length} (hpos : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ)
+    (hrec : B.blockNest decl.names = .direct T.name)
+    {n : Nat} {κs : List (Universe 0)}
+    (hSs : Ss.stateOf decl.names T.name = some ⟨n, [], .nil, κs⟩)
+    {κ_B : Universe decl.levels} (hB : (T.body hI.inst).resultSort d = some κ_B)
+    (hκ : κ_B.quality = .type) {pv ps₁ : List Parameter}
+    {g : Term 0 (((Scope.extend [] pv.length).extend 0).extend ps₁.length)}
+    (hg : gs.get i = some ⟨pv.length, 0, ps₁.length, g⟩) (bs : Args 0 [] pv)
+    (hbs : as.varyingTerms pv.length .nil = bs.terms) (ts : Args 0 [] ps₁)
+    {qs₁ : List Quality} {ls₁ : List (Level 0)} {ps₂ : List Grade} {Δ₁ : Scope}
+    {as₁ : InstanceArgs 0 [] Δ₁}
+    (hT : ((B.substLevels hI.levelSubst).subst
+      (Subst.liftN _ (hpos.obsSubstOf T.name qs ls ps
+      as (.corec r T.name qs ls ps as .nil Ss gs)))).instantiateTerms ts.terms =
+        some (.inst T.name qs₁ ls₁ ps₂ as₁))
+    (hn : (Telescope.nil : Telescope 0 (Scope.extend [] n) []).instantiateTerms
+      (as₁.varyingTerms n .nil) = some .nil) (hsort : hI.sort.quality = .type)
+    {κ' : Universe 0} {r' χ' : Grade} {X : Term 0 []}
+    (hv : (g.subst (Subst.liftN ps₁.length bs.toSubst)).subst ts.toSubst =
+      Term.emptyPosition κ' r' χ' X)
+    {Δ' : Scope} {D' : Name} {qs' : List Quality} {ls' : List (Level 0)} {ps'' : List Grade}
+    {as' : InstanceArgs 0 [] Δ'} :
+    RedStar (sig.interpret ι)
+      (.obs D' qs' ls' ps'' as' (.corec r T.name qs ls ps as .nil Ss gs) d ts.terms)
+      (.corec r T.name qs ls ps as₁ .nil Ss gs) := by
+  let σ₀ : Subst 0 [] [] := fun {_} y => nomatch y
+  have hσ : ∀ {a} (x : Var ((Scope.extend [] pv.length).extend 0) a),
+      Subst.append (Subst.append σ₀ bs.toSubst) (Args.nil (k := 0)).toSubst x =
+        bs.toSubst x := fun x =>
+    (Subst.append_weakenN (n := 0) _ _ x).trans (Subst.append_empty _ _ x)
+  have hv' : Term.instantiateTerms₃ g (as.varyingTerms pv.length .nil) .nil ts.terms =
+      some ((g.subst (Subst.liftN ps₁.length bs.toSubst)).subst ts.toSubst) := by
+    have h := Term.instantiateTerms₃_subst_append σ₀ (ps' := [])
+      g bs .nil ts
+    rw [Term.subst_id_of (Subst.liftN_id_of _ (Subst.liftN_id_of _ (Subst.liftN_id_of _
+      fun y => by cases y)))] at h
+    rw [hbs]
+    refine h.trans (congrArg some ((Term.subst_congr (fun x => ?_) g).trans
+      (Term.subst_append (Γ := (Scope.extend [] pv.length).extend 0) bs.toSubst ts.toSubst g).symm))
+    have h' := Subst.append_liftN_rename (fun y => y) hσ ts.toSubst x
+    rwa [Ren.liftN_id_of _ (fun _ => rfl)] at h'
+  rw [hv] at hv'
+  refine .step (u₁ := Term.observed decl.names (some T.name) r qs ls ps
+    (.inst T.name qs₁ ls₁ ps₂ as₁) Ss gs hI.sort
+    (((T.body hI.inst).resultConstant d).getD .unrestrictedUnrestricted)
+    (Term.emptyPosition κ' r' χ' X)) (Red.beta (sig := sig.interpret ι) (D' := D') (qs' := qs')
+    (ls' := ls') (ps' := ps'') (as' := as') (r := r) (as := as) (Ss := Ss)
+    (List.mem_map_of_mem (f := Entry.interpret ι) h₀.1) hi rfl hI hg hv' hpos
+    hT hB hκ ?_) ?_
+  · rw [hpos.resultNest decl.names (hd.destructors_nodup h₀), hrec]
+    exact .block trivial
+  · simp only [Term.observed, hSs, hn]
+    exact RedStar.resume_next hpre (.refl _) .nil
+      (show Term.Packs sig ι (.ctor "Unit" [] [.zero] [] .nil "mk" .nil) .nil from
+        by unfold Term.Packs; exact ⟨_, _, _, _, _, (Whnf.ctor ..).computes⟩) hsort
+
 /-! ## Corecursors of Liftings
 
 The corecursor of a lifting binds its state in its branches, which observe, at its arguments that

@@ -2,6 +2,8 @@ module
 
 public import Sic.Core.Lifting.Instantiation
 public import Sic.Core.Lifting.Shape
+import Sic.Core.Lifting.Functionality
+import Sic.Core.Lifting.Nesting
 import Sic.Core.Lifting.Strengthening
 import Sic.Core.Substitution.Closed
 import Sic.Core.Substitution.Levels
@@ -1034,5 +1036,41 @@ theorem TypeDeclaration.Lifts.observation_direct {decl : TypeDeclaration} {D : N
   · rw [InstanceArgs.withVarying_subst, Args.snocVarying_subst, he₀, hX]
     erw [← InstanceArgs.uniform_subst, hU, InstanceArgs.uniform_rename,
       InstanceArgs.uniform_withVarying]
+
+/-- The destructor of a lifting that lifts a recursive destructor is recursive to the lifting. -/
+theorem TypeDeclaration.Lifts.blockNest_direct {decl : TypeDeclaration} {D : Name}
+    {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {S : List Nat}
+    {ns : List Name} {body : decl.LiftingBody S ns} {sig₁ : Signature} (hsig : sig.Distinct)
+    (hT : sig.HasCodataType D decl T) (hL : decl.Lifts sig₁ D S body)
+    (I : Instance (decl.sorts + 1) (decl.liftingGrades S)) {d : Name} {p q ς : Grade}
+    {ps₁ : List Parameter} {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁}
+    {B : Term decl.levels (Ξ.extend ps₁.length)} {ψ : ResultOwnership Grade ps₁.length}
+    (hd : Destructors.Pos d p q ς (T.body I.lifted) Ξ Θ B ψ)
+    (hB : B.blockNest decl.names = .direct D) {p' q' ς' : Grade} {ps₁' : List Parameter}
+    {Ξ' : Scope} {Θ' : Telescope (decl.levels + S.length) Ξ' ps₁'}
+    {B' : Term (decl.levels + S.length) (Ξ'.extend ps₁'.length)}
+    {ψ' : ResultOwnership Grade ps₁'.length}
+    (hd' : Destructors.Pos d p' q' ς' (body I) Ξ' Θ' B' ψ') :
+    B'.blockNest (decl.lifting D S ns body).names = .direct (Lifting.name D S) := by
+  obtain ⟨T₀, hT₀, hn₀, hb⟩ := hL
+  cases eq_of_heq (hsig.hasCodataType_unique ⟨hT.1, hT₀, hn₀⟩ hT).2
+  obtain ⟨_, hps, ρ₁, _, -, -, -, -, hL₀, hbl⟩ :=
+    (hb I).pos (hsig.destructors_nodup hT) (hd.substLevels (Level.lifted S.length)) hd'
+  rw [Term.blockNest_substLevels, hB] at hL₀
+  obtain ⟨b, _, _, _, _, _, hbD, hA⟩ := hL₀.direct_scope
+  obtain ⟨hB', -⟩ := hL₀.direct_inv hbD hA
+  rw [Lifting.liftN_block, hbl] at hbD
+  simp only [TypeDeclaration.liftingScope, ↓reduceIte, Option.map_some, Option.some.injEq] at hbD
+  subst hbD
+  rw [← Term.blockNest_cast _ ((congrArg List.length hps).trans (List.length_map _)), hB']
+  dsimp only [Lifting.BlockMotive.rename, TypeDeclaration.liftingBlock]
+  rw [Term.motiveAt]
+  simp only [Term.rename, Term.subst₀]
+  obtain ⟨_, _, h⟩ := Term.instantiate_inst (N := Lifting.name D S) (qs := List.ofFn I.sorts)
+    (ls := List.ofFn Level.var) (ps' := List.ofFn I.grades) _ _
+  rw [h]
+  simp only [TypeDeclaration.lifting, TypeDeclaration.names, TypeDeclaration.liftingType,
+    Term.blockNest, Term.nest, Nest.marks, List.map_cons, List.map_nil, List.mem_singleton,
+    ↓reduceIte, id]
 
 end Sic.Core
