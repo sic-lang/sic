@@ -1,6 +1,5 @@
 module
 
-public import Sic.Core.Meaning.Equality.Properties
 public import Sic.Core.Meaning.RunTime.Properties
 public import Sic.Core.Soundness.Nesting.Reading
 public import Sic.Core.Soundness.Nesting.Varying
