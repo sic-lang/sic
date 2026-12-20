@@ -559,11 +559,9 @@ theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : s
         (((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels ρ).subst
           (Subst.append σ₂ τ₂)) :=
     fun D _ _ hτ => decl.positionRel_boundVarying I D as ρ has hτ
-  have hP := Term.readsBlockNest hS hent (NestPos.readsNested hS
-    (((decl.params I).atLevels ρ).positionRel sig ι
-      (fun D => (decl.blockInstance I D (.identity decl.scope)).atLevels ρ) decl.varying
-      ((as.atLevels ρ).subst σ₁).toSubst ((as.atLevels ρ).subst σ₂).toSubst)
-    (fun _ _ _ _ _ h h₁ h₂ => Context.positionRel_levelEquiv h h₁ h₂) hent) fresh I as hA₀ hpos ρ hσ
+  have hP := Term.readsBlockNest hS hent (NestPos.readsNested hS _
+    (by exact fun _ _ _ _ _ h h₁ h₂ => Context.positionRel_levelEquiv h h₁ h₂) hent) fresh I as
+    hA₀ hpos ρ hσ
     id id (fun _ _ _ => True) hU (fun _ _ _ => .plain)
     (fun D _ _ τ₁ τ₂ hτ _ => .direct (hrelPos D τ₁ τ₂ hτ)) hdq
   refine ⟨fun R₁ R₂ hR₁ hR₂ hR => ?_, fun P Q₁ Q₂ hQ₁ hQ₂ hQ => ?_, ?_, hP.2, fun hinst => ?_⟩
