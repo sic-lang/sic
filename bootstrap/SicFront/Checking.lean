@@ -1,7 +1,7 @@
 module
 
-public import SicFront.Refusal
 public import SicFront.Checking.Typing
+public import SicFront.Refusal
 import Sic.Core.Typing.Presuppositions
 import SicFront.Checking.Declaration
 import SicFront.Checking.Signature
@@ -64,7 +64,8 @@ its name is fresh, and its body uses no variable and has the ownership `p`. -/
 def Definition.WellTyped (sig : Signature) (above : File) (d : Definition) (p : Grade) : Prop :=
   WfConstantDefinition sig (d.constantDefinition above p) ∧
     (∀ e ∈ sig, (d.constantDefinition above p).name ∉ e.names) ∧
-    (∀ ι, Usage sig 𝟘ᶜ (d.constantDefinition above p).mode ((d.constantDefinition above p).body ι)) ∧
+    (∀ ι, Usage sig 𝟘ᶜ (d.constantDefinition above p).mode
+      ((d.constantDefinition above p).body ι)) ∧
     ∀ ι, Ownership sig (fun x : Var [] .var => nomatch x) (d.constantDefinition above p).mode
       (d.constantDefinition above p).ownership ((d.constantDefinition above p).body ι)
 

@@ -293,8 +293,8 @@
             # The cases that the theorem SicFront.accepts_iff on the decision does not cover: the
             # command line; the reading of the file into the bytes that the decision receives, which
             # would accept a refused file if it dropped, converted or added bytes; the outcome of an
-            # accepted file of declarations and definitions; and the message, the line and the column
-            # of each kind of refusal.
+            # accepted file of declarations and definitions; and the message, the line and the
+            # column of each kind of refusal.
             # The check writes the inputs, since the EditorConfig of the repository asks every
             # committed file for a final newline and valid UTF-8.
             bootstrap.command = ''
@@ -452,7 +452,8 @@
               refused "not a sort" not-a-sort 4:8 "\`Bool\` is not a sort"
               declared="is not the declared type \`Bool\`"
               refused "constructor type" constructor-type 2:12 "\`Flag\` $declared"
-              refused "sort as constructor type" sort-as-constructor-type 2:12 "\`type 0\` $declared"
+              refused "sort as constructor type" sort-as-constructor-type 2:12 \
+                "\`type 0\` $declared"
               refused "level on a constructor type" level-on-constructor-type 2:12 \
                 "\`Bool 0\` $declared"
               refused "same constructor" same-constructor 3:5 "\`true\` is already defined"

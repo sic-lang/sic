@@ -196,7 +196,8 @@ theorem Term.print_eq (t : Term) : t.print = t.name.bytes ++ levelPrint t.level 
 
 /-- A level that `headLevel` reads, then ` :=`, is the start of the bytes after a space. -/
 theorem headLevel_eq_ok {bytes rest : List UInt8} {l : Option Level}
-    (h : headLevel bytes = .ok (l, rest)) : levelPrint l ++ 32 :: 58 :: 61 :: rest = 32 :: bytes := by
+    (h : headLevel bytes = .ok (l, rest)) :
+    levelPrint l ++ 32 :: 58 :: 61 :: rest = 32 :: bytes := by
   unfold headLevel at h
   split at h
   · simp only [bind_eq_ok] at h
@@ -525,7 +526,8 @@ end Parsing
 
 /-- The items of a source file, given its bytes, or the first refusal. -/
 def parse (bytes : List UInt8) : Except Refusal File :=
-  (Parsing.file .expectedNameOrEnd bytes).mapError fun (kind, rest) => ⟨kind, bytes.length - rest.length⟩
+  (Parsing.file .expectedNameOrEnd bytes).mapError fun (kind, rest) =>
+    ⟨kind, bytes.length - rest.length⟩
 
 /-- The parser is the inverse of the printing: it reads exactly the printed files, each as the file
 that it prints. -/

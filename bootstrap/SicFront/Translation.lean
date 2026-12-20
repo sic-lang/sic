@@ -132,7 +132,8 @@ def Item.entry (above : File) (item : Item) (p : Grade) : Entry :=
 /-- The signature `sig` of the items `above`, followed by the entries of the items `file` whose
 ownerships are `os`, the last first. -/
 def File.signatureFrom (above : File) (sig : Signature) : File → List Grade → Signature
-  | item :: file, p :: os => File.signatureFrom (above ++ [item]) (item.entry above p :: sig) file os
+  | item :: file, p :: os =>
+    File.signatureFrom (above ++ [item]) (item.entry above p :: sig) file os
   | _, _ => sig
 
 /-- The signature of a file whose items have the ownerships `os`, in order: the entries of its

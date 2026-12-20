@@ -148,7 +148,8 @@ theorem Declaration.hasType_inst {sig : Signature} (hsig : WfSig sig) {d : Decla
     (h : .typeDeclaration d.typeDeclaration ∈ sig) :
     HasType sig (.empty : Context 0 []) (.inst d.name.toCore [] [] [] .nil)
       (.sort ⟨.type, .zero⟩) := by
-  have := HasType.inst (ctx := (.empty : Context 0 [])) ⟨h, .inl ⟨_, List.mem_singleton_self _, rfl⟩⟩
+  have := HasType.inst (ctx := (.empty : Context 0 []))
+    ⟨h, .inl ⟨_, List.mem_singleton_self _, rfl⟩⟩
     (Declaration.asMany d) trivial (.nil (.empty hsig))
   rwa [Declaration.asMany_sort] at this
 
