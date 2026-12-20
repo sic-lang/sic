@@ -349,8 +349,7 @@ inductive NestPos (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 0 
       (hls : Level.ListEquiv ls₁ ls₂)
       (hrec : (T.body hI.inst).Plain decl.names)
       (hS : NestDesPos sig ι E (Nesting.ofArgs νs₁) (Nesting.ofArgs νs₂)
-        ((T.body hI.inst).atLevels fun x => (hI.levelSubst x).closedValue) as₁.toSubst
-        as₂.toSubst) :
+        ((T.body hI.inst).substLevels hI.levelSubst) as₁.toSubst as₂.toSubst) :
       NestPos sig ι E (.inst νs₁) (.inst νs₂) (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂)
   /-- Instances of a data type of the signature at levels of the same values, whose fields hold
   related instances at their positions, read at the nestings of the arguments, at the arguments of

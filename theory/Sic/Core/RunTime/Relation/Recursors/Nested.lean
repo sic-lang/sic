@@ -811,8 +811,6 @@ theorem RunNestRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hb : ρ₁.BlockShapes block)
     (hbn : ∀ E m, block E = some m → Shape.Motive.next m ≠ .self)
     (hprop : sig.ErasesPropDestructors)
-    (hEI : ∀ D A₁ A₂ A₁' A₂', EI D A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
-      EI D A₁' A₂')
     {n : Nat} {τ : Nest RunNestLeaf} {A : Term 0 []} {R : RunRel} :
     RunNestRel sig ι P n (fun m _ => levelRel sig ι m) τ A R →
       Nest.All (fun Y => ∀ B, RunLeafCongr sig ι (Y B)) τ →
@@ -845,14 +843,13 @@ theorem RunNestRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         refine NestedRunsAt.inst (n := n) hd hord (fun _ => hr) hb hbn h hI hadm hrec
           fun d p q ς ps₁ Ξ Θ B ψ hpos hpu => ?_
         obtain ⟨SΘ, RΘ, Rb, i, hi, hΘ, hRΘ, hAbs, hN⟩ := RunNestDesRel.nestedRuns hd hord hr
-          hb hbn hprop hEI (hpos.substLevels hI.levelSubst)
+          hb hbn hprop (hpos.substLevels hI.levelSubst)
           (hSb (Family.gfp Eb (CodataType.runBlockStep decl.codataTypes Sb)) Family.gfp_respects
             T hT ls hI as hA₀)
           ((Destructors.Plain.substLevels _ hrec).nestInAt_marks _ _)
           (Nesting.ofArgs_rel₃ hτs) (Nesting.ofArgs_rel₃ hτqs) (Nesting.ofArgs_rel₃ hτls)
           (Nesting.ofArgs_rel₃ hνs)
-          (hSP.destructorsLevelEquiv hEI
-            (Destructors.substLevels_levelEquiv (fun _ => Level.ofNat_closedValue _) _))
+          hSP
           hrs hDes hSf hpu
           (funext fun _ => funext fun x => (hpos.obsSubst_posSubstLevels _ _ _ x).symm)
           (hpos.nest_substLevels _ _)
@@ -879,8 +876,6 @@ theorem RunNestDesRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hb : ρ₁.BlockShapes block)
     (hbn : ∀ E m, block E = some m → Shape.Motive.next m ≠ .self)
     (hprop : sig.ErasesPropDestructors)
-    (hEI : ∀ D A₁ A₂ A₁' A₂', EI D A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
-      EI D A₁' A₂')
     {mark : Name → Option RunNestLeaf}
     {n : Nat} {D : Name} {d : Name} {p q ς : Grade} {ps : List Parameter} :
     {Γ : Scope} → {nms : List Name} → {ds : Destructors 0 Γ nms} → {Ξ : Scope} →
@@ -975,7 +970,7 @@ theorem RunNestDesRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         · exact ho .here hq τ w
     · obtain ⟨vB, hvB⟩ := hBE ts (htE ts hts)
       have hRelB := Term.nest_rel_of_nest_eq (Nesting.liftN_rel₃ ps.length hRel) B h0
-      refine RunNestRel.nestedRuns hd hord hr hb hbn hprop hEI (hR ts hts) hAllB hAllqB hAllLB
+      refine RunNestRel.nestedRuns hd hord hr hb hbn hprop (hR ts hts) hAllB hAllqB hAllLB
         hRelB ?_ _
         (FieldRel.validEqTerm hd (hFE ts (htE ts hts) vB hvB) hvB (hSf.1 ts ts (htE ts hts)))
       cases hP with
@@ -1005,7 +1000,7 @@ theorem RunNestDesRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       exact (FieldRel.unique hd ihE ((hFE ts httE vB hvB).levelLe (Nat.le_max_right n nE)) _ _
         (hFB.levelLe (Nat.le_max_left n nE)) _ _).1 (hSf.1 ts us htsE)
     obtain ⟨SΘ₁, RΘ₁, Rb, i, hi, hΘ₁, hRΘ₁, hAbs, hN⟩ := RunNestDesRel.nestedRuns hd hord
-      hr hb hbn hprop hEI hp (hG _ hAf) (fun i => hm (i + 1)) (Nesting.lift_rel₃ hAll)
+      hr hb hbn hprop hp (hG _ hAf) (fun i => hm (i + 1)) (Nesting.lift_rel₃ hAll)
       (Nesting.lift_rel₃ hAllq)
       (Nesting.lift_rel₃ hAllL) (Nesting.lift_rel₃ hRel)
       (by
@@ -1026,7 +1021,7 @@ theorem RunNestDesRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     | recursive hrs' | nested hrs' => rw [hrs 0] at hrs'; cases hrs'
     | cons _ _ _ _ _ _ _ hGE _ _ =>
       obtain ⟨SΘ₁, RΘ₁, Rb, i, hi, hΘ₁, hRΘ₁, hAbs, hN⟩ := RunNestDesRel.nestedRuns hd hord
-        hr hb hbn hprop hEI hp (hG (f d' ps')) (fun i => hm (i + 1)) (Nesting.lift_rel₃ hAll)
+        hr hb hbn hprop hp (hG (f d' ps')) (fun i => hm (i + 1)) (Nesting.lift_rel₃ hAll)
         (Nesting.lift_rel₃ hAllq)
         (Nesting.lift_rel₃ hAllL) (Nesting.lift_rel₃ hRel)
         (by
@@ -1046,8 +1041,6 @@ theorem RunsAs.nested (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hb : ρ₁.BlockShapes block)
     (hbn : ∀ E m, block E = some m → Shape.Motive.next m ≠ .self)
     (hprop : sig.ErasesPropDestructors)
-    (hEI : ∀ D A₁ A₂ A₁' A₂', EI D A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
-      EI D A₁' A₂')
     {n : Nat} {τ : Nest RunNestLeaf} {A : Term 0 []} {R : RunRel}
     (hR : RunNestRel sig ι P n (fun m _ => levelRel sig ι m) τ A R)
     (hτ : Nest.All (fun Y => ∀ B, RunLeafCongr sig ι (Y B)) τ)
@@ -1067,7 +1060,7 @@ theorem RunsAs.nested (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     ∃ w H₂ tr, Eval P ϖ H₁ (c :: E₀) (Target.nested ρ ϱ σ Ns₀) w H₂ tr ∧ H₁.Extends H₂ ∧
       RunsAs sig ι P H₂ e w A' := by
   have hmono : R.Monotone := levelRel_runNest_mono hd hR hτm
-  refine RunNestRel.nestedRuns hd hord hr hb hbn hprop hEI hR hτ hτq hτl hν hP t ht e A' mr _
+  refine RunNestRel.nestedRuns hd hord hr hb hbn hprop hR hτ hτq hτl hν hP t ht e A' mr _
       hres hL hsh hrun
     hval (TargetRen.shift m₀ 1) (c :: E₀) (fun x => ⟨x.addNat 1, rfl, List.getElem?_cons_succ⟩) H
     (.var 0) hHb (fun _ hπ m' f E' hE' ϖ' H' hH' => ?_) ϖ H₁ hH₁

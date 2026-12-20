@@ -932,8 +932,7 @@ theorem NestPos.inst_inv (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {decl : 
       (_ : decl.AsMany qs ls₂ ps),
       A₂ = .inst D qs ls₂ ps as₂ ∧ Level.ListEquiv ls ls₂ ∧ (T.body hI.inst).Plain decl.names ∧
         NestDesPos sig ι E (Nesting.ofArgs νs) (Nesting.ofArgs νs)
-          ((T.body hI.inst).atLevels fun x => (hI.levelSubst x).closedValue) as.toSubst
-          as₂.toSubst := by
+          ((T.body hI.inst).substLevels hI.levelSubst) as.toSubst as₂.toSubst := by
   generalize hA : Term.inst D qs ls ps as = A at hP
   cases hP with
   | codata h₂ hI₂ hls hrec hS =>
@@ -1052,8 +1051,7 @@ theorem NestRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
                 Family.gfp_respects T hT ls hI as hA₀)
               ((hrec.substLevels _).nestInAt_marks _ _) (Nesting.ofArgs_rel₃ hτs)
               (Nesting.ofArgs_rel₃ hνs)
-              (hSP.destructorsLevelEquiv hE
-                (Destructors.substLevels_levelEquiv (fun _ => Level.ofNat_closedValue _) _)) hSo
+              hSP hSo
               (ObsEquiv.of_computes hd h hI.toAsMany _ hc₁ hw₁)
                 (ObsEquiv.of_computes hd h hI.toAsMany _ hc₂ hw₂)
               (funext fun _ => funext fun x => (hpos.obsSubst_posSubstLevels _ _ _ x).symm)
@@ -1081,8 +1079,7 @@ theorem NestRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
                 Family.gfp_respects T hT ls hI as hA₀)
               ((hrec.substLevels _).nestInAt_marks _ _) (Nesting.ofArgs_rel₃ hτs)
               (Nesting.ofArgs_rel₃ hνs)
-              (hSP.destructorsLevelEquiv hE
-                (Destructors.substLevels_levelEquiv (fun _ => Level.ofNat_closedValue _) _)) hSo
+              hSP hSo
               (.inl rfl) (.inl rfl)
               (funext fun _ => funext fun x => (hpos.obsSubst_posSubstLevels _ _ _ x).symm)
               (funext fun _ => funext fun x => (hpos.obsSubst_posSubstLevels _ _ _ x).symm)
