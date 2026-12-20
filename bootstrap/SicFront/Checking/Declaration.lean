@@ -20,7 +20,7 @@ namespace SicFront
 
 open Sic.Core Sic.Grading
 
-/-- The signature that a type declaration ends was well used before it. -/
+/-- The signature that an entry ends was well used before it. -/
 theorem UsageSig.tail {e : Entry} {sig : Signature} : UsageSig (e :: sig) → UsageSig sig
   | .constantDefinition h _ => h
   | .constantDeclaration h => h
@@ -28,7 +28,7 @@ theorem UsageSig.tail {e : Entry} {sig : Signature} : UsageSig (e :: sig) → Us
   | .codata h _ _ => h
   | .lifting h _ _ => h
 
-/-- The signature that a type declaration ends was well owned before it. -/
+/-- The signature that an entry ends was well owned before it. -/
 theorem OwnershipSig.tail {e : Entry} {sig : Signature} : OwnershipSig (e :: sig) → OwnershipSig sig
   | .constantDefinition h _ => h
   | .constantDeclaration h => h

@@ -19,7 +19,8 @@ namespace SicFront
 
 /-- Why the front refuses a source file. -/
 inductive Refusal.Kind where
-  /-- At the start of a line after a definition, no name starts and the file does not end. -/
+  /-- At the start of the file or of a line after a definition, no name starts and the file does
+  not end. -/
   | expectedNameOrEnd
   /-- At the start of a line after a declaration or a constructor, neither a space nor a name
   starts and the file does not end. -/
