@@ -4,7 +4,6 @@ public import Sic.Core.Lifting.Extension
 public import Sic.Core.Lifting.Substitution
 public import Sic.Core.Soundness.Corecursors
 import Sic.Core.Lifting.Functionality
-import Sic.Core.Lifting.Nesting
 import Sic.Core.Lifting.Observations
 import Sic.Core.Meaning.Equality.Nesting
 import Sic.Core.Meaning.Levels
@@ -1181,33 +1180,30 @@ theorem ResultSoundAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
   refine HasEq.validEqTerm_whnf hd hIA hR (.corec ..) (.corec ..) ?_
   obtain ⟨E, hEd, hEA, hcases⟩ := HasEq.instCodata_inv hd hTL hIL hR
   have hEp := hEd.isPer
-  have hEl : ∀ b t A, E (Lifting.name D S) (instL b t) A ∨ ¬ E (Lifting.name D S) A A →
+  have hEl : ∀ b t A, (E (Lifting.name D S) A A → E (Lifting.name D S) (instL b t) A) →
       E (Lifting.name D S) A A → E (Lifting.name D S) (instL b t) (instL b t) := fun b t A hA hAA =>
-    (hEp _).left (hA.resolve_right fun h' => h' hAA)
+    (hEp _).left (hA hAA)
   have hlev : ∀ b t A', Term.LevelEquiv (instL b t) A' →
-      E (Lifting.name D S) (instL b t) A' ∨ ¬ E (Lifting.name D S) A' A' := fun b t A' hA' =>
-    (Classical.em (E (Lifting.name D S) A' A')).imp
-      (fun h' => (hEp _).symm (hEd.levelEquiv _ _ _ _ h' hA'.symm)) id
+      E (Lifting.name D S) A' A' → E (Lifting.name D S) (instL b t) A' := fun b t A' hA' h' =>
+    (hEp _).symm (hEd.levelEquiv _ _ _ _ h' hA'.symm)
   have hY {α : Type} {X P : Family (Term 0 []) α} (hX : X.Respects E) (hP : P.Respects E) :
       Family.Respects E (fun N b a => X N b a ∨ P N b a) :=
     fun N b b' hb a => or_congr (hX N b b' hb a) (hP N b b' hb a)
-  have hdis : ∀ N b b', E N b b' → ∀ A, (E N A b ∨ ¬ E N b b ↔ E N A b' ∨ ¬ E N b' b') :=
-    fun N b b' hb A => ⟨fun h' => .inl ((h'.resolve_right fun h'' => h'' ((hEp N).left hb)) |>
-        fun h'' => (hEp N).trans h'' hb),
-      fun h' => .inl ((h'.resolve_right fun h'' => h'' ((hEp N).right hb)) |>
-        fun h'' => (hEp N).trans h'' ((hEp N).symm hb))⟩
+  have hdis : ∀ N b b', E N b b' → ∀ A, ((E N b b → E N A b) ↔ (E N b' b' → E N A b')) :=
+    fun N b b' hb A => ⟨fun h' _ => (hEp N).trans (h' ((hEp N).left hb)) hb,
+      fun h' _ => (hEp N).trans (h' ((hEp N).right hb)) ((hEp N).symm hb)⟩
   rcases hcases with ⟨htype, S', hS', -, hb, hm, rfl⟩ | ⟨-, S', hS', -, hb, hm, hRb⟩
   · let P : BlockFamily := fun N b a => N = TL.name ∧ ∃ b₁ t₁ b₂ t₂, C b₁ t₁ b₂ t₂ ∧
-      a = (cor₁ b₁ t₁, cor₂ b₂ t₂) ∧ (E N (instL b₁ t₁) b ∨ ¬ E N b b)
+      a = (cor₁ b₁ t₁, cor₂ b₂ t₂) ∧ (E N b b → E N (instL b₁ t₁) b)
     have hP : P.Respects E := fun N b b' hb a => and_congr_right fun _ =>
       exists_congr fun _ => exists_congr fun _ => exists_congr fun _ => exists_congr fun _ =>
         and_congr_right fun _ => and_congr_right fun _ => hdis N b b' hb _
     have hvq : v.quality = .type := (hsq _ has₁.length_eq).symm.trans htype
     refine Family.gfp_coind hEp hm hP (fun N b hbb a ⟨hN, b₁', t₁', b₂', t₂', hc, ha, hor⟩ => ?_)
-      hEA ⟨hTL.2.2.symm, bs₁, t₁, bs₂, t₂, hC₀, rfl, .inl hEA⟩
+      hEA ⟨hTL.2.2.symm, bs₁, t₁, bs₂, t₂, hC₀, rfl, fun _ => hEA⟩
     subst hN ha
     refine ⟨TL, hTLmem, rfl, obs₁ b₁' t₁', obs₂ b₂' t₂', hcor₁ _ _, hcor₂ _ _,
-      (hb _ (hY Family.gfp_respects hP) TL hTLmem _ b (hor.resolve_right fun h' => h' hbb) _ _).1
+      (hb _ (hY Family.gfp_respects hP) TL hTLmem _ b (hor hbb) _ _).1
         (hC b₁' t₁' b₂' t₂' hc ?_ (fun _ => hvq)
           (hS' _ (hY Family.gfp_respects hP) TL hTLmem _ hIL _
             (hTL.2.2 ▸ hEl _ _ _ hor hbb))
@@ -1216,16 +1212,16 @@ theorem ResultSoundAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     obtain ⟨hc₁, hc₂⟩ := hcomp rfl
     exact ⟨_, _, hc₁, hc₂, .inr ⟨rfl, b₁'', t₁'', b₂'', t₂'', hc', rfl, hlev _ _ _ hA'⟩⟩
   · let P : BlockTruths := fun N b _ => N = TL.name ∧ ∃ b₁ t₁ b₂ t₂, C b₁ t₁ b₂ t₂ ∧
-      (E N (instL b₁ t₁) b ∨ ¬ E N b b)
+      (E N b b → E N (instL b₁ t₁) b)
     have hP : P.Respects E := fun N b b' hb a => and_congr_right fun _ =>
       exists_congr fun _ => exists_congr fun _ => exists_congr fun _ => exists_congr fun _ =>
         and_congr_right fun _ => hdis N b b' hb _
     refine (hRb _ _).2 (Family.gfp_coind hEp hm hP
       (fun N b hbb a ⟨hN, b₁', t₁', b₂', t₂', hc, hor⟩ => ?_)
-      hEA ⟨hTL.2.2.symm, bs₁, t₁, bs₂, t₂, hC₀, .inl hEA⟩)
+      hEA ⟨hTL.2.2.symm, bs₁, t₁, bs₂, t₂, hC₀, fun _ => hEA⟩)
     subst hN
     refine ⟨TL, hTLmem, rfl, obs₁ b₁' t₁',
-      (hb _ (hY Family.gfp_respects hP) TL hTLmem _ b (hor.resolve_right fun h' => h' hbb) _ _).1
+      (hb _ (hY Family.gfp_respects hP) TL hTLmem _ b (hor hbb) _ _).1
         (hC b₁' t₁' b₂' t₂' hc ?_ (fun h' => by cases h')
           (hS' _ (hY Family.gfp_respects hP) TL hTLmem _ hIL _
             (hTL.2.2 ▸ hEl _ _ _ hor hbb))
