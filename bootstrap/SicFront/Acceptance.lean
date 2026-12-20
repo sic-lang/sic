@@ -6,10 +6,10 @@ public import SicFront.Parsing
 /-!
 # Acceptance of a source file
 
-This module defines the files that the front accepts, `Accepted`, as the bytes of a well-scoped
-file of definitions whose signature is well formed, well used and well owned, and the front itself,
-`accepts`, which parses the bytes of a file and checks its definitions; `accepts_iff` proves that
-the front decides `Accepted`, from the theorems of the parser and of the checker.
+This module defines the files that the front accepts, `Accepted`, as the bytes of a well-formed
+file of declarations and definitions whose signature is well formed, well used and well owned, and
+the front itself, `accepts`, which parses the bytes of a file and checks its items; `accepts_iff`
+proves that the front decides `Accepted`, from the theorems of the parser and of the checker.
 -/
 
 @[expose] public section
@@ -18,12 +18,11 @@ namespace SicFront
 
 open Sic.Core Sic.Grading
 
-/-- The files that the front accepts: the bytes of a well-scoped file whose signature, its
-definitions after the prelude, is well formed, well used and well owned at some ownership of each
-definition. -/
+/-- The files that the front accepts: the bytes of a well-formed file whose signature, the entries
+of its items, is well formed, well used and well owned at some ownership of each item. -/
 def Accepted (bytes : ByteArray) : Prop :=
   ∃ (file : File) (os : List Grade), file.print = bytes.toList ∧ os.length = file.length ∧
-    file.WellScoped ∧ WfSig (file.signature os) ∧ UsageSig (file.signature os) ∧
+    file.WellFormed ∧ WfSig (file.signature os) ∧ UsageSig (file.signature os) ∧
       OwnershipSig (file.signature os)
 
 /-- Runs the front on the bytes of a file: nothing when it accepts them, the first refusal
@@ -38,8 +37,8 @@ theorem accepted_iff_check {bytes : ByteArray} :
   simp only [Accepted, File.check_eq_ok_iff]
   exact ⟨fun ⟨file, os, hp, h⟩ => ⟨file, hp, os, h⟩, fun ⟨file, hp, os, h⟩ => ⟨file, os, hp, h⟩⟩
 
-/-- The front accepts exactly the files of definitions of constants, each well typed, well used and
-well owned in the prelude and the definitions above it. -/
+/-- The front accepts exactly the files of declarations of data types and definitions of constants,
+each well formed, well used and well owned in the items above it. -/
 theorem accepts_iff {bytes : ByteArray} : accepts bytes = .ok () ↔ Accepted bytes := by
   rw [accepted_iff_check]
   simp only [accepts, bind, Except.bind]
@@ -77,7 +76,7 @@ theorem ByteArray.toList_eq_data_toList (bs : ByteArray) : bs.toList = bs.data.t
 theorem accepted_empty : Accepted ByteArray.empty :=
   accepted_iff_check.2 ⟨[], by simp [File.print, ByteArray.toList_empty], rfl⟩
 
-/-- The front accepts a file without its last definition when it accepts the file. -/
+/-- The front accepts a file without its last item when it accepts the file. -/
 theorem Accepted.dropLast {file : File} (h : Accepted file.print.toByteArray) :
     Accepted (File.print file.dropLast).toByteArray := by
   simp only [accepted_iff_check, ByteArray.toList_eq_data_toList, List.toList_data_toByteArray,

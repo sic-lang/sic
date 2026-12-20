@@ -9,8 +9,8 @@ This module defines why the front refuses a source file and where: the kind of t
 names that it quotes, and the offset of its byte in the file.
 Its message and the line and the column of its offset are functions of the refusal and of the bytes
 of the file, which the command line only prints.
-A message speaks of the names, the definitions, the types, the terms and the prelude of the file,
-and quotes each name between backquotes.
+A message speaks of the names, the terms, the types, the constructors, the levels, the sorts and the
+prelude of the file, and quotes each name and each term between backquotes, as the file writes it.
 -/
 
 @[expose] public section
@@ -19,28 +19,51 @@ namespace SicFront
 
 /-- Why the front refuses a source file. -/
 inductive Refusal.Kind where
-  /-- At the start of a line, no name starts and the file does not end. -/
+  /-- At the start of a line after a definition, no name starts and the file does not end. -/
   | expectedNameOrEnd
-  /-- After the defined name, the type, `:` or `:=`, no space follows. -/
+  /-- At the start of a line after a declaration or a constructor, neither a space nor a name
+  starts and the file does not end. -/
+  | expectedSpaceNameOrEnd
+  /-- After a name of a line or a token that a space follows in the layout, no space follows. -/
   | expectedSpace
-  /-- After the space that follows the defined name, no `:` follows. -/
+  /-- After the space that follows a defined, declared or constructor name, no `:` follows. -/
   | expectedColon
-  /-- After the space that follows the type, no `:=` follows. -/
+  /-- After the space that follows the level of the type or the sort of a line, no `:=` follows. -/
   | expectedColonEquals
-  /-- After the space that follows `:` or `:=`, no name starts. -/
+  /-- After the space that follows the name of the type or the sort of a line, neither `0` nor
+  `:=` follows. -/
+  | expectedZeroOrColonEquals
+  /-- After the space that follows the name of a term at the end of a line, no `0` follows. -/
+  | expectedZero
+  /-- After the two spaces that start a constructor, no `|` follows. -/
+  | expectedBar
+  /-- After a space that follows `:`, `:=` or `|`, no name starts. -/
   | expectedName
-  /-- After the body, no line feed follows. -/
+  /-- After the name of a term at the end of a line, or after `:=`, neither a space nor a line feed
+  follows. -/
+  | expectedSpaceOrLineFeed
+  /-- After the level of a term at the end of a line, no line feed follows. -/
   | expectedLineFeed
-  /-- The type or the body is a name that neither the prelude nor a definition above defines. -/
+  /-- A term whose name neither the prelude nor an item above introduces. -/
   | notDefinedAbove (name : Name)
-  /-- The defined name is defined by a definition above. -/
+  /-- A name that an item introduces is introduced above or earlier in the item. -/
   | alreadyDefined (name : Name)
-  /-- The defined name is defined by the prelude. -/
+  /-- A name that an item introduces is a name of the prelude. -/
   | definedByPrelude (name : Name)
-  /-- The type is a name that is not a type. -/
-  | notAType (type : Name)
-  /-- The body is a name that is not a term of the type. -/
-  | notATermOfType (body type : Name)
+  /-- A term whose name is a name of the prelude is not applied to a level. -/
+  | needsLevel (name : Name)
+  /-- A term whose name is not a name of the prelude is applied to a level. -/
+  | takesNoLevel (name : Name)
+  /-- The sort of a declaration is not a term of the prelude. -/
+  | notASort (sort : Term)
+  /-- The type of a constructor is not the name of its declaration. -/
+  | notTheDeclaredType (type : Term) (declared : Name)
+  /-- The type of a definition is a term of the prelude. -/
+  | notADataType (type : Term)
+  /-- The type of a definition is not a declared type. -/
+  | notAType (type : Term)
+  /-- The body of a definition is not a term of its type. -/
+  | notATermOfType (body type : Term)
 
 /-- A refusal of a source file: why, and where. -/
 structure Refusal where
@@ -53,18 +76,34 @@ structure Refusal where
 /-- The name `n` between backquotes. -/
 def Name.quote (n : Name) : String := s!"`{n.toString}`"
 
+/-- The term `t` between backquotes, as the file writes it. -/
+def Term.quote (t : Term) : String :=
+  match t.level with
+  | none => t.name.quote
+  | some .zero => s!"`{t.name.toString} 0`"
+
 /-- The message of a refusal. -/
 def Refusal.message (refusal : Refusal) : String :=
   match refusal.kind with
   | .expectedNameOrEnd => "expected a name or the end of the file"
+  | .expectedSpaceNameOrEnd => "expected a space, a name or the end of the file"
   | .expectedSpace => "expected a space"
   | .expectedColon => "expected `:`"
   | .expectedColonEquals => "expected `:=`"
+  | .expectedZeroOrColonEquals => "expected `0` or `:=`"
+  | .expectedZero => "expected `0`"
+  | .expectedBar => "expected `|`"
   | .expectedName => "expected a name"
+  | .expectedSpaceOrLineFeed => "expected a space or a line feed"
   | .expectedLineFeed => "expected a line feed"
   | .notDefinedAbove name => s!"{name.quote} is not defined above"
   | .alreadyDefined name => s!"{name.quote} is already defined"
   | .definedByPrelude name => s!"{name.quote} is already defined by the prelude"
+  | .needsLevel name => s!"{name.quote} needs a level"
+  | .takesNoLevel name => s!"{name.quote} takes no level"
+  | .notASort sort => s!"{sort.quote} is not a sort"
+  | .notTheDeclaredType type declared => s!"{type.quote} is not the declared type {declared.quote}"
+  | .notADataType type => s!"{type.quote} is not a data type"
   | .notAType type => s!"{type.quote} is not a type"
   | .notATermOfType body type => s!"{body.quote} is not a term of the type {type.quote}"
 
