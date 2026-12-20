@@ -226,15 +226,13 @@ theorem Target.Usage.body {ρ ϱ : Multiplicity} {m : Nat}
       simp only [Shape.Next.factor, Sic.Math.Vector.smul, Sic.Math.Vector.add,
         Sic.Math.Vector.zero]
       exact (by decide : ∀ a c : Multiplicity,
-        Multiplicity.omega * (.zero * a + c) ≤ .zero * .omega * .zero + .zero) _ _
+        Multiplicity.omega * (.zero * a + c) ≤ .omega * .zero + .zero) _ _
     · simp only [Shape.Next.body, hρ, ↓reduceIte]
-      refine .sub (.ctor (.cons hO (fun h => absurd
-        ((by decide : ∀ r : Multiplicity, r * .omega = .zero → r = .zero) _ h) hρ) .nil))
-        fun x => ?_
+      refine .sub (.ctor (.cons hO (fun h => nomatch h) .nil)) fun x => ?_
       simp only [Shape.Next.factor, Sic.Math.Vector.smul, Sic.Math.Vector.add,
         Sic.Math.Vector.zero]
       exact (by decide : ∀ r a c : Multiplicity, r ≠ .zero →
-        Multiplicity.omega * (r * a + c) ≤ r * .omega * a + .zero) _ _ _ hρ
+        Multiplicity.omega * (r * a + c) ≤ .omega * a + .zero) _ _ _ hρ
 
 end
 

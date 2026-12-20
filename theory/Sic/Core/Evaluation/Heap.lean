@@ -38,7 +38,7 @@ theorem EvalResume.extends {H H' : Heap} {n : Nat} {E : List Nat} {Ps : TargetCo
     {o : Resumption} {c : Nat} {ψ : ResultOwnership Multiplicity c} {w v : Nat} :
     EvalResume H n E Ps o ψ w v H' → H.Extends H'
   | .none | .done _ _ _ _ | .dataErased _ => List.prefix_refl _
-  | .next _ _ | .erased _ | .nested => List.prefix_append _ _
+  | .next _ _ | .erased _ | .nested | .rebind _ _ => List.prefix_append _ _
   | .data _ _ hs => hs.extends.trans (List.prefix_append _ _)
 
 theorem EvalResumeFields.extends {H H' : Heap} {n : Nat} {E : List Nat}
