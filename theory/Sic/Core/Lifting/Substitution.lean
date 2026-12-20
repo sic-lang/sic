@@ -215,6 +215,17 @@ theorem Instance.AsMany.sorts_last_inst {j g : Nat} {qs : List Quality} {ps : Li
     exact Nat.succ.inj h
   exact List.getFin_append_natAdd qs [s] hq rfl hqp.sorts 0
 
+/-- A lifting is a type of the quality of the variables of the lifting. -/
+theorem TypeDeclaration.AsMany.lifted_sort_quality {decl : TypeDeclaration} {qs : List Quality}
+    {ls : List (Level k)} {ps : List Grade} (hI : decl.AsMany qs ls ps) (F : Name)
+    {S : List Nat} (ns : List Name) (body : decl.LiftingBody S ns) (v : Lifting.Variables)
+    {ms : List (Lifting.Result k)} (hm : ms.length = S.length) :
+    (hI.lifted F ns body v hm).sort.quality = v.quality := by
+  unfold TypeDeclaration.AsMany.sort
+  simp only [TypeDeclaration.sortAt, TypeDeclaration.lifting, TypeDeclaration.liftingSort,
+    Universe.substLevels]
+  exact Instance.AsMany.sorts_last_inst _
+
 theorem Instance.AsMany.liftingVariables_inst {j g n : Nat} {qs : List Quality} {ps : List Grade}
     (hqp : Instance.AsMany j g qs ps) (v : Lifting.Variables) {ms : List (Lifting.Result k)}
     (hm : ms.length = n) : (hqp.lifting v hm).inst.liftingVariables = v := by

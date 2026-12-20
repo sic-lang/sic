@@ -156,4 +156,11 @@ theorem Signature.LiftsInOrder.plain (h : sig.LiftsInOrder) {decl : TypeDeclarat
   obtain ⟨pre, sig₁, rfl⟩ := List.append_of_mem hL
   exact (h pre sig₁ decl D S ns body rfl hd hD).2.2.2
 
+theorem Signature.LiftsInOrder.directCodata (h : sig.LiftsInOrder) {decl : TypeDeclaration}
+    {D : Name} {S : List Nat} {ns : List Name} {body : decl.LiftingBody S ns}
+    (hd : .typeDeclaration decl ∈ sig) (hD : D ∈ decl.names)
+    (hL : .typeDeclaration (decl.lifting D S ns body) ∈ sig) : decl.DirectCodata D := by
+  obtain ⟨pre, sig₁, rfl⟩ := List.append_of_mem hL
+  exact (h pre sig₁ decl D S ns body rfl hd hD).2.2.1
+
 end Sic.Core
