@@ -2,6 +2,7 @@ module
 
 public import Sic.Core.Lifting.Instantiation
 public import Sic.Core.Lifting.Shape
+import Sic.Core.Lifting.Strengthening
 import Sic.Core.Substitution.Closed
 import Sic.Core.Substitution.Levels
 import Sic.Core.Substitution.Nesting
@@ -283,7 +284,7 @@ theorem Destructors.Lifts.pos {Γ₀ : Scope} {κ : Universe k} {names : List Na
             ((o d ps).rename (Ren.liftN ps.length ρ₁.ren))
             (B.subst (Subst.liftN ps.length (hd.obsSubst o @θ)))
             (((congrArg List.length hps).trans (List.length_map _)) ▸ B') m ∧
-          ∀ E, (ρ₁.block E).map (·.varying) = (ρ.block E).map (·.varying)
+          ∀ E, ρ₁.block E = (ρ.block E).map (·.rename β)
   | _, _, _, _, _, _, _, _, .nil, _ => fun hd => nomatch hd
   | _, ρ, _, _, _, _, _, _, .lifted (B' := B₀') (m := m₀) hB _ hds, hnd => by
     intro hd p' q' ς' ps' Ξ' Θ' B' ψ' hd'
@@ -294,7 +295,7 @@ theorem Destructors.Lifts.pos {Γ₀ : Scope} {κ : Universe k} {names : List Na
       | here =>
         exact ⟨m₀, rfl, ρ, fun z => z, fun _ => rfl, fun x => by cases ρ.motive x <;> rfl,
           fun {_ _} _ _ {_} _ => rfl, rfl, hB.congr rfl rfl rfl (Term.cast_cast _ _ B₀').symm,
-          fun _ => rfl⟩
+          fun E => by cases ρ.block E <;> simp [Lifting.BlockMotive.rename_id]⟩
       | there hd₀ => exact absurd hd₀.mem hnd'.1
     | there hd'' =>
       cases hd with
@@ -308,7 +309,9 @@ theorem Destructors.Lifts.pos {Γ₀ : Scope} {κ : Universe k} {names : List Na
           show ((ρ.motive x).map _).map _ = _
           cases ρ.motive x <;> rfl
         · show ((ρ.block E).map Lifting.BlockMotive.weaken).map _ = _
-          cases ρ.block E <;> rfl
+          cases ρ.block E with
+          | none => rfl
+          | some b => exact congrArg some (Lifting.BlockMotive.rename_rename _ _ b)
   | _, _, _, _, _, _, _, _, .absent _ _ hds, hnd => by
     intro hd p' q' ς' ps' Ξ' Θ' B' ψ' hd'
     have hnd' := List.nodup_cons.1 hnd
@@ -516,6 +519,81 @@ theorem Lifting.Instantiates.withVarying {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ
   | _, _, 0, _, _, _, _, h, .nil => h
   | _, _, _ + 1, _, _, _, _, h, .cons B bs => Lifting.Instantiates.withVarying (h.snocTerm B) bs
 
+/-! ## Types of the Block Lifted
+
+An instance of a type of the block lifted, at a position that holds this type, is the motive of
+this type at the arguments that vary of the instance and at the term. -/
+
+theorem Term.Lifts.direct_inv {v : Lifting.Variables} {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
+    {D : Name} {u : Term k Γ'} {A : Term k Γ} {A' : Term k Γ'} {m : Lifting.Result k}
+    (h : Term.Lifts sig v ρ (.direct D) u A A' m) {b : Lifting.BlockMotive k Γ' Γ}
+    (hb : ρ.block D = some b) {Δ : Scope} {qs : List Quality} {ls : List (Level k)}
+    {ps : List Grade} {as : InstanceArgs k Γ (Δ.extend b.varying)}
+    (hA : A = .inst D qs ls ps as) :
+    A' = b.motive.motiveAt ((as.varying b.varying).rename ρ.ren) u ∧
+      m = ⟨b.level, b.factor, b.ownership⟩ := by
+  generalize hn : Nest.direct D = n at h
+  cases h with
+  | var => cases hn
+  | block hD =>
+    cases hn
+    rw [hb] at hD
+    cases hD
+    injection hA with _ hΔ _ _ _ _ has
+    obtain rfl := Scope.extend_inj _ hΔ
+    cases eq_of_heq has
+    exact ⟨rfl, rfl⟩
+  | inst _ _ hn' => exact absurd hn.symm (hn' D)
+
+/-! ## Motive of the Lifting Itself
+
+The motive that the lifting gives its own type, in a scope renamed, at arguments that vary and at a
+term, is the lifting at the uniform parameters renamed, these arguments and this term. -/
+
+theorem TypeDeclaration.liftingBound_motiveAt (decl : TypeDeclaration) (S : List Nat)
+    {Γ₂ : Scope} (α : Ren Γ₂ ((decl.uniformScope.lifted S).extend (decl.varying + 1)))
+    (N : Name) (qs : List Quality) (ls : List (Level k)) (ps : List Grade)
+    (bs : Args k Γ₂ decl.varyingParams) (e : Term k Γ₂) :
+    ((Term.inst N qs ls ps (decl.liftingBound S)).rename
+        (Ren.liftN 1 (Ren.liftN decl.varyingParams.length α))).motiveAt bs e =
+      .inst N qs ls ps
+        ((((InstanceArgs.identity _).rename α).uniform (decl.varying + 1)).withVarying
+          (bs.snocVarying e)) := by
+  rw [Term.motiveAt, Term.instantiate_eq_subst₀]
+  simp only [Term.rename, Term.subst₀]
+  congr 1
+  refine (InstanceArgs.subst₀_subst₀_of (fun _ => rfl) _).trans ?_
+  refine (InstanceArgs.subst₀_rename_of (fun _ => rfl) _).trans ?_
+  refine (InstanceArgs.withVarying_subst₀ _ _ _).trans ?_
+  refine congr (congrArg InstanceArgs.withVarying ?_) ((Args.snocVarying_subst₀ _ _ _).trans ?_)
+  · refine (InstanceArgs.subst₀_rename_of (fun _ => rfl) _).trans ?_
+    refine (InstanceArgs.subst₀_isVar (α := α) (fun x => ?_) _).trans
+      (InstanceArgs.uniform_rename α _ _).symm
+    show Val.IsVar (α x) (bs.toSubst₀ (Ren.liftN _ α (x.weakenN _)))
+    rw [Ren.liftN_weakenN, Args.toSubst₀_weakenN]
+    exact .var _
+  · refine congr (congrArg Args.snocVarying ?_) ?_
+    · refine (Args.subst₀_rename_of (α := Ren.weaken)
+        (σ' := fun y => bs.toSubst₀ (Ren.liftN _ α y)) (fun _ => rfl) _).trans ?_
+      rw [← Args.subst₀_rename_of (σ := bs.toSubst₀) (α := Ren.liftN _ α) (fun _ => rfl),
+        Args.bound_rename, Args.bound_toSubst₀]
+    · show (e.rename (Ren.weakenN _)).subst₀ bs.toSubst₀ = e
+      refine (Term.subst₀_rename_of (α := Ren.weakenN _) (σ' := fun y => .var y)
+        (fun y => Args.toSubst₀_weakenN bs y) e).trans ?_
+      exact Term.subst₀_id e
+
+theorem TypeDeclaration.liftingBound_substLevels {k' : Nat} (ls' : Fin k → Level k')
+    (decl : TypeDeclaration) (S : List Nat) :
+    (decl.liftingBound (k := k) S).substLevels ls' = decl.liftingBound S := by
+  rw [TypeDeclaration.liftingBound, TypeDeclaration.liftingBound]
+  erw [InstanceArgs.withVarying_substLevels, InstanceArgs.substLevels_rename]
+  congr 1
+  · congr 1
+    exact (InstanceArgs.uniform_substLevels ls' (decl.varying + 1) _).symm.trans
+      (congrArg (InstanceArgs.uniform (decl.varying + 1)) (InstanceArgs.identity_substLevels ls' _))
+  · erw [Args.snocVarying_substLevels, Args.substLevels_rename, Args.bound_substLevels]
+    rfl
+
 /-! ## Results of the Destructors of a Lifting
 
 The result of a destructor of a lifting at an instance is the result of the destructor that it
@@ -545,7 +623,7 @@ theorem TypeDeclaration.Lifts.result {decl : TypeDeclaration} {D : Name}
     (bs : Args k Γ (List.replicate decl.varying ⟨.zero, .zero⟩)) (t : Term k Γ) {d : Name}
     {p q ς : Grade} {ps₁ : List Parameter} {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁}
     {B : Term decl.levels (Ξ.extend ps₁.length)} {ψ : ResultOwnership Grade ps₁.length}
-    (hd : Destructors.Pos d p q ς (T.body hI.inst) Ξ Θ B ψ) (hP : B.blockNest decl.names = .plain)
+    (hd : Destructors.Pos d p q ς (T.body hI.inst) Ξ Θ B ψ)
     {p' q' ς' : Grade}
     {ps₁' : List Parameter} {Ξ' : Scope} {Θ' : Telescope (decl.levels + S.length) Ξ' ps₁'}
     {B' : Term (decl.levels + S.length) (Ξ'.extend ps₁'.length)}
@@ -558,7 +636,16 @@ theorem TypeDeclaration.Lifts.result {decl : TypeDeclaration} {D : Name}
       (e₀ : Term k (Ξ'.extend ps₁.length))
       (A₀ : Term k (Scope.extend (decl.uniformScope.extend (decl.varying + 1)) ps₁.length))
       (A₀' : Term k (Ξ'.extend ps₁.length)),
-      Term.Lifts sig₁ v (ρ₁.liftN ps₁.length) .plain e₀ A₀ A₀' m ∧
+      Term.Lifts sig₁ v (ρ₁.liftN ps₁.length) (B.blockNest decl.names) e₀ A₀ A₀' m ∧
+      (∃ β : Ren Ξ' ((decl.uniformScope.lifted S).extend (decl.varying + 1)),
+        (∀ {a} (z : Var ((decl.uniformScope.lifted S).extend (decl.varying + 1)) a),
+          hd'.obsSubst o' (as'.withVarying ((bs.rename ρ.ren).snocVarying
+            (t.rename ρ.ren))).toSubst (β z) =
+          (as'.withVarying ((bs.rename ρ.ren).snocVarying (t.rename ρ.ren))).toSubst z) ∧
+        ∀ E, ρ₁.block E =
+          ((decl.liftingScope D S (hI.lifting v has.length_eq).inst).block E).map fun b =>
+            (b.rename β).substLevels
+              ((ls ++ ms.map (·.level)).getFin (hI.length_lifted has.length_eq))) ∧
       Lifting.Instantiates sig v (as.withVarying (bs.snocVarying t)).toSubst
         (hd'.obsSubst o' (as'.withVarying ((bs.rename ρ.ren).snocVarying
           (t.rename ρ.ren))).toSubst) ρ₁ ρ
@@ -602,9 +689,9 @@ theorem TypeDeclaration.Lifts.result {decl : TypeDeclaration} {D : Name}
   have hb' := hb (hI.lifting v has.length_eq).inst
   rw [hI.liftingVariables_inst v has.length_eq,
     hI.lifted_inst (hI.lifting v has.length_eq)] at hb'
-  obtain ⟨m, hps, ρ₁, β, hr, hm, ho, hΘ, hL₀, -⟩ :=
+  obtain ⟨m, hps, ρ₁, β, hr, hm, ho, hΘ, hL₀, hbl⟩ :=
     hb'.pos (hsig.destructors_nodup hT) (hd.substLevels (Level.lifted S.length)) hd'
-  rw [Term.blockNest_substLevels, hP] at hL₀
+  rw [Term.blockNest_substLevels] at hL₀
   subst hps
   cases (hΘ : Θ' = _)
   obtain ⟨_, hI₀⟩ := has.instantiates hρ S
@@ -698,7 +785,11 @@ theorem TypeDeclaration.Lifts.result {decl : TypeDeclaration} {D : Name}
           InstanceArgs.identity_rename_toSubst (Ren.weakenTop decl.varying) x,
           Nesting.liftN_weakenTop decl.varying ν x⟩
   refine ⟨m.substLevels ((ls ++ ms.map (·.level)).getFin (hI.length_lifted has.length_eq)),
-    rfl, _, _, _, _, result_lifted_at_instance, hIs, ?_, ?_, ⟨_, rfl, hN⟩, ?_, ?_, ?_⟩
+    rfl, _, _, _, _, result_lifted_at_instance,
+    ⟨β, fun z => ho _ _ z, fun E => by
+      show ((ρ₁.block E).map _) = _
+      rw [hbl E, Option.map_map]
+      rfl⟩, hIs, ?_, ?_, ⟨_, rfl, hN⟩, ?_, ?_, ?_⟩
   · refine (?_ : ∀ θ' : Subst k Γ' Ξ',
       (∀ {a} (x : Var (decl.uniformScope.extend (decl.varying + 1)) a), θ' (ρ₁.ren x) =
         ((as.withVarying (bs.snocVarying t)).toSubst x).rename
@@ -842,8 +933,106 @@ theorem TypeDeclaration.Lifts.observation {decl : TypeDeclaration} {D : Name}
               (hd'.obsSubst o' (as'.withVarying ((bs.rename ρ.ren).snocVarying
                 (t.rename ρ.ren))).toSubst)))
         m := by
-  obtain ⟨m, hps, _, _, _, _, hL₁, hIs, hΘ, h₁, -, h₂, h₃, h₄⟩ :=
-    hL.result hsig hT hρ hI has bs t hd hP hd' o'
+  obtain ⟨m, hps, _, _, _, _, hL₁, -, hIs, hΘ, h₁, -, h₂, h₃, h₄⟩ :=
+    hL.result hsig hT hρ hI has bs t hd hd' o'
+  rw [hP] at hL₁
   exact ⟨m, hps, hΘ, (hL₁.instantiate rfl (hIs.liftN ps₁.length)).congr h₁ h₂ h₃ h₄⟩
+
+/-- The result of a recursive destructor of a lifting at an instance is the lifting itself, at the
+arguments that vary of the result of the destructor that it lifts and at the observation of the
+term. -/
+theorem TypeDeclaration.Lifts.observation_direct {decl : TypeDeclaration} {D : Name}
+    {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {S : List Nat}
+    {ns : List Name} {body : decl.LiftingBody S ns}
+    (hsig : sig.Distinct) (hT : sig.HasCodataType D decl T) (hL : decl.Lifts sig D S body)
+    {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ} (hρ : ∀ {a} (x : Var Γ a), ρ.motive x = none)
+    {qs : List Quality} {ls : List (Level k)} {ms : List (Lifting.Result k)} {ps : List Grade}
+    (hI : decl.AsMany qs ls ps)
+    {nsA : List (Nest Name)} {as : InstanceArgs k Γ decl.uniformScope}
+    {as' : InstanceArgs k Γ' (decl.uniformScope.lifted S)}
+    (has : InstanceArgs.Lifts sig v ρ nsA as S ms as')
+    (bs : Args k Γ (List.replicate decl.varying ⟨.zero, .zero⟩)) (t : Term k Γ) {d : Name}
+    {p q ς : Grade} {ps₁ : List Parameter} {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁}
+    {B : Term decl.levels (Ξ.extend ps₁.length)} {ψ : ResultOwnership Grade ps₁.length}
+    (hd : Destructors.Pos d p q ς (T.body hI.inst) Ξ Θ B ψ) (hB : B.blockNest decl.names = .direct D)
+    {p' q' ς' : Grade}
+    {ps₁' : List Parameter} {Ξ' : Scope} {Θ' : Telescope (decl.levels + S.length) Ξ' ps₁'}
+    {B' : Term (decl.levels + S.length) (Ξ'.extend ps₁'.length)}
+    {ψ' : ResultOwnership Grade ps₁'.length}
+    (hd' : Destructors.Pos d p' q' ς'
+      (body (hI.lifting v has.length_eq).inst) Ξ' Θ' B' ψ')
+    (o' : Name → (ps' : List Parameter) → Term k (Γ'.extend ps'.length)) :
+    ∃ (m : Lifting.Result k) (hps : ps₁' = ps₁.map (Parameter.scale (v.recursion * m.factor))),
+      (hps ▸ (Θ'.substLevels
+            ((ls ++ ms.map (·.level)).getFin (hI.length_lifted has.length_eq))).subst
+          (hd'.obsSubst o' (as'.withVarying ((bs.rename ρ.ren).snocVarying
+            (t.rename ρ.ren))).toSubst) :
+        Telescope k Γ' (ps₁.map (Parameter.scale (v.recursion * m.factor)))) =
+        (((Θ.substLevels hI.levelSubst).subst
+          (hd.obsSubstOf D qs ls ps (as.withVarying bs) t)).rename
+            ρ.ren).scale (v.recursion * m.factor) ∧
+      ∀ {Δ : Scope} {qs' : List Quality} {ls' : List (Level k)} {ps' : List Grade}
+        (bsB : InstanceArgs k (Γ.extend ps₁.length) (Δ.extend decl.varying)),
+        (B.substLevels hI.levelSubst).subst
+            (Subst.liftN ps₁.length (hd.obsSubstOf D qs ls ps (as.withVarying bs) t)) =
+          .inst D qs' ls' ps' bsB →
+        (((congrArg List.length hps).trans (List.length_map _)) ▸
+          (B'.substLevels ((ls ++ ms.map (·.level)).getFin (hI.length_lifted has.length_eq))).subst
+            (Subst.liftN ps₁'.length
+              (hd'.obsSubst o' (as'.withVarying ((bs.rename ρ.ren).snocVarying
+                (t.rename ρ.ren))).toSubst)) : Term k (Γ'.extend ps₁.length)) =
+          .inst (Lifting.name D S) (qs ++ [v.quality]) (ls ++ ms.map (·.level)) (v.grades ps ms)
+            ((as'.rename (Ren.weakenN ps₁.length)).withVarying
+              (((bsB.varying decl.varying).rename (Ren.liftN ps₁.length ρ.ren)).snocVarying
+                ((t.observation D qs ls ps (as.withVarying bs) d ps₁).rename
+                  (Ren.liftN ps₁.length ρ.ren)))) := by
+  obtain ⟨m, hps, ρ₁, e₀, A₀, A₀', hL₁, ⟨β, hβ, hbl⟩, hIs, hΘ, -, ⟨β₂, hA₀def, -⟩, he₀, hA₀,
+    hA₀'⟩ := hL.result hsig hT hρ hI has bs t hd hd' o'
+  refine ⟨m, hps, hΘ, fun {Δ qs' ls' ps'} bsB hbsB => ?_⟩
+  rw [hB] at hL₁
+  rw [← hA₀']
+  obtain ⟨b, Δ₀, qs₀, ls₀, ps₀, as₀, hbD, rfl⟩ := hL₁.direct_scope
+  obtain ⟨rfl, -⟩ := hL₁.direct_inv hbD rfl
+  rw [Lifting.liftN_block, hbl] at hbD
+  simp only [TypeDeclaration.liftingScope, ↓reduceIte, Option.map_some, Option.some.injEq] at hbD
+  subst hbD
+  dsimp only [Lifting.BlockMotive.substLevels, Lifting.BlockMotive.rename,
+    TypeDeclaration.liftingBlock]
+  rw [Term.substLevels_rename, Term.rename_rename_of (α₃ := Ren.liftN 1 (Ren.liftN _ fun x =>
+      Ren.weakenN ps₁.length (β x))) (Ren.liftN_comp_of 1 (Ren.liftN_comp_of _ fun _ => rfl)),
+    Lifting.liftN_ren]
+  erw [Term.substLevels, TypeDeclaration.liftingBound_substLevels,
+    decl.liftingBound_motiveAt S (fun x => Ren.weakenN ps₁.length (β x))]
+  have hU : ((InstanceArgs.identity ((decl.uniformScope.lifted S).extend (decl.varying + 1))).rename
+      (fun x => Ren.weakenN ps₁.length (β x))).subst (Subst.liftN ps₁.length
+        (hd'.obsSubst o' (as'.withVarying ((bs.rename ρ.ren).snocVarying
+          (t.rename ρ.ren))).toSubst)) =
+      (as'.withVarying ((bs.rename ρ.ren).snocVarying (t.rename ρ.ren))).rename
+        (Ren.weakenN ps₁.length) := by
+    refine (InstanceArgs.subst_rename_of (θ' := ((as'.withVarying ((bs.rename ρ.ren).snocVarying
+        (t.rename ρ.ren))).rename (Ren.weakenN ps₁.length)).toSubst) (fun x => ?_) _).trans
+      (InstanceArgs.identity_subst_toSubst _)
+    refine (Subst.liftN_weakenN ps₁.length _ (β x)).trans ?_
+    rw [hβ, InstanceArgs.toSubst_rename]
+  have hA := hA₀.trans hbsB
+  simp only [Term.subst] at hA ⊢
+  obtain ⟨hΔ, -, -, -, -, has₀⟩ := Term.inst.inj hA
+  obtain rfl := Scope.extend_inj _ hΔ
+  have hX : ((as₀.varying decl.varying).rename (Ren.liftN ps₁.length ρ₁.ren)).subst
+      (Subst.liftN ps₁.length (hd'.obsSubst o' (as'.withVarying ((bs.rename ρ.ren).snocVarying
+        (t.rename ρ.ren))).toSubst)) =
+      (bsB.varying decl.varying).rename (Ren.liftN ps₁.length ρ.ren) := by
+    rw [(Args.subst_rename_of (fun _ => rfl) _).trans (Args.rename_subst_of
+      (fun x => (Subst.liftN_rename_comm_of ps₁.length hIs.ren x).symm) _).symm]
+    exact congrArg _ ((InstanceArgs.varying_subst (n := decl.varying) _ as₀).symm.trans
+      (congrArg _ (eq_of_heq has₀)))
+  congr 1
+  · exact List.ofFn_getFin _ (hI.lifting v has.length_eq).sorts
+  · rw [List.map_ofFn]
+    exact List.ofFn_getFin _ (hI.length_lifted has.length_eq)
+  · exact List.ofFn_getFin _ (hI.lifting v has.length_eq).grades
+  · rw [InstanceArgs.withVarying_subst, Args.snocVarying_subst, he₀, hX]
+    erw [← InstanceArgs.uniform_subst, hU, InstanceArgs.uniform_rename,
+      InstanceArgs.uniform_withVarying]
 
 end Sic.Core

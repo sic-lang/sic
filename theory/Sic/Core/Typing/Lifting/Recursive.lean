@@ -139,69 +139,6 @@ theorem Context.split_snocVarying_fst :
       cases ih
       rfl
 
-/-! ## Types of the Block Lifted
-
-An instance of a type of the block lifted, at a position that holds this type, is the motive of
-this type at the arguments that vary of the instance and at the term. -/
-
-theorem Term.Lifts.direct_inv {v : Lifting.Variables} {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
-    {D : Name} {u : Term k Γ'} {A : Term k Γ} {A' : Term k Γ'} {m : Lifting.Result k}
-    (h : Term.Lifts sig v ρ (.direct D) u A A' m) {b : Lifting.BlockMotive k Γ' Γ}
-    (hb : ρ.block D = some b) {Δ : Scope} {qs : List Quality} {ls : List (Level k)}
-    {ps : List Grade} {as : InstanceArgs k Γ (Δ.extend b.varying)}
-    (hA : A = .inst D qs ls ps as) :
-    A' = b.motive.motiveAt ((as.varying b.varying).rename ρ.ren) u ∧
-      m = ⟨b.level, b.factor, b.ownership⟩ := by
-  generalize hn : Nest.direct D = n at h
-  cases h with
-  | var => cases hn
-  | block hD =>
-    cases hn
-    rw [hb] at hD
-    cases hD
-    injection hA with _ hΔ _ _ _ _ has
-    obtain rfl := Scope.extend_inj _ hΔ
-    cases eq_of_heq has
-    exact ⟨rfl, rfl⟩
-  | inst _ _ hn' => exact absurd hn.symm (hn' D)
-
-/-! ## Motive of the Lifting Itself
-
-The motive that the lifting gives its own type, in a scope renamed, at arguments that vary and at a
-term, is the lifting at the uniform parameters renamed, these arguments and this term. -/
-
-theorem TypeDeclaration.liftingBound_motiveAt (decl : TypeDeclaration) (S : List Nat)
-    {Γ₂ : Scope} (α : Ren Γ₂ ((decl.uniformScope.lifted S).extend (decl.varying + 1)))
-    (N : Name) (qs : List Quality) (ls : List (Level k)) (ps : List Grade)
-    (bs : Args k Γ₂ decl.varyingParams) (e : Term k Γ₂) :
-    ((Term.inst N qs ls ps (decl.liftingBound S)).rename
-        (Ren.liftN 1 (Ren.liftN decl.varyingParams.length α))).motiveAt bs e =
-      .inst N qs ls ps
-        ((((InstanceArgs.identity _).rename α).uniform (decl.varying + 1)).withVarying
-          (bs.snocVarying e)) := by
-  rw [Term.motiveAt, Term.instantiate_eq_subst₀]
-  simp only [Term.rename, Term.subst₀]
-  congr 1
-  refine (InstanceArgs.subst₀_subst₀_of (fun _ => rfl) _).trans ?_
-  refine (InstanceArgs.subst₀_rename_of (fun _ => rfl) _).trans ?_
-  refine (InstanceArgs.withVarying_subst₀ _ _ _).trans ?_
-  refine congr (congrArg InstanceArgs.withVarying ?_) ((Args.snocVarying_subst₀ _ _ _).trans ?_)
-  · refine (InstanceArgs.subst₀_rename_of (fun _ => rfl) _).trans ?_
-    refine (InstanceArgs.subst₀_isVar (α := α) (fun x => ?_) _).trans
-      (InstanceArgs.uniform_rename α _ _).symm
-    show Val.IsVar (α x) (bs.toSubst₀ (Ren.liftN _ α (x.weakenN _)))
-    rw [Ren.liftN_weakenN, Args.toSubst₀_weakenN]
-    exact .var _
-  · refine congr (congrArg Args.snocVarying ?_) ?_
-    · refine (Args.subst₀_rename_of (α := Ren.weaken)
-        (σ' := fun y => bs.toSubst₀ (Ren.liftN _ α y)) (fun _ => rfl) _).trans ?_
-      rw [← Args.subst₀_rename_of (σ := bs.toSubst₀) (α := Ren.liftN _ α) (fun _ => rfl),
-        Args.bound_rename, Args.bound_toSubst₀]
-    · show (e.rename (Ren.weakenN _)).subst₀ bs.toSubst₀ = e
-      refine (Term.subst₀_rename_of (α := Ren.weakenN _) (σ' := fun y => .var y)
-        (fun y => Args.toSubst₀_weakenN bs y) e).trans ?_
-      exact Term.subst₀_id e
-
 /-! ## Arguments of the Lifting Itself
 
 The arguments that vary of an instance of the type lifted, renamed, followed by a term of this
