@@ -3,21 +3,30 @@ module
 /-!
 # Syntax of a source file
 
-This module defines the files of definitions of constants, and their printing in the layout of the
-language, which is their grammar: the bytes of a file are the printing of its definitions, and
-nothing else.
-A definition reads `x : A := t`, where the defined name `x`, the type `A` and the body `t` are
-names; each definition is on a line of its own, ended by a line feed, with exactly one space on each
-side of `:` and of `:=`, and no other whitespace.
+This module defines the files of declarations of data types and definitions of constants, and their
+printing in the layout of the language, which is their grammar: the bytes of a file are the printing
+of its items, and nothing else.
+
+A term is a name, or a name applied to a level, `n 0`, the only literal of a level.
+A definition reads `x : A := t`, where the defined name `x` is a name and the type `A` and the body
+`t` are terms, on a line of its own.
+A declaration reads `D : s :=`, where the declared name `D` is a name and the sort `s` a term,
+followed by a line for each of its constructors, `  | c : T`, where the constructor `c` is a name
+and its type `T` a term.
+Each line ends with a line feed; a constructor line starts with two spaces, `|` and a space; exactly
+one space separates the other tokens of a line, `:`, `:=`, the names and the levels, and no other
+whitespace occurs.
 
 A source file is encoded in UTF-8, without a byte order mark.
-The files of this module hold only ASCII letters, digits, `_`, `:`, `=`, the space and the line
-feed, a subset of UTF-8 in which a byte is a character.
+The files of this module hold only ASCII letters, digits, `_`, `:`, `=`, `|`, the space and the
+line feed, a subset of UTF-8 in which a byte is a character.
 -/
 
 @[expose] public section
 
 namespace SicFront
+
+/-! ## Names -/
 
 /-- An ASCII letter, which starts a name. -/
 def IsNameStart (b : UInt8) : Prop :=
@@ -37,6 +46,16 @@ structure Name where
   bytes : List UInt8
   /-- The bytes form a name. -/
   isName : ∃ b bs, bytes = b :: bs ∧ IsNameStart b ∧ ∀ b' ∈ bs, IsNameRest b'
+
+/-- Two names are equal exactly when their bytes are. -/
+theorem Name.ext {n m : Name} (h : n.bytes = m.bytes) : n = m := by
+  cases n
+  cases m
+  simp only [Name.mk.injEq]
+  exact h
+
+instance : DecidableEq Name := fun n m =>
+  if h : n.bytes = m.bytes then .isTrue (Name.ext h) else .isFalse fun e => h (e ▸ rfl)
 
 /-- The characters of a name, one for each of its ASCII bytes. -/
 def Name.toString (n : Name) : String :=
@@ -79,24 +98,101 @@ theorem Name.bytes_of_toString_eq {n : Name} {s : String} (h : n.toString = s) :
     n.bytes = s.toByteArray.data.toList :=
   h ▸ (Name.toByteArray_toString n).symm
 
+/-! ## Files -/
+
+/-- A level, written by a literal. -/
+inductive Level where
+  /-- `0`. -/
+  | zero
+  deriving DecidableEq
+
+/-- `n` or `n l`: a name, applied to a level or not. -/
+structure Term where
+  /-- The name `n`. -/
+  name : Name
+  /-- The level `l`, if any. -/
+  level : Option Level
+  deriving DecidableEq
+
+/-- `c : T`: a constructor `c` and its type `T`. -/
+structure Constructor where
+  /-- The name `c` of the constructor. -/
+  name : Name
+  /-- The type `T`. -/
+  type : Term
+
+/-- `D : s :=`, then its constructors, one per line: the declaration of the data type `D` of the
+sort `s`. -/
+structure Declaration where
+  /-- The name `D` that it declares. -/
+  name : Name
+  /-- The sort `s`. -/
+  sort : Term
+  /-- The constructors, in order. -/
+  constructors : List Constructor
+
 /-- `x : A := t`: the definition of the name `x`, of the type `A`, by the body `t`. -/
 structure Definition where
   /-- The name `x` that it defines. -/
   name : Name
-  /-- The name of its type `A`. -/
-  type : Name
-  /-- The name of its body `t`. -/
-  body : Name
+  /-- The type `A`. -/
+  type : Term
+  /-- The body `t`. -/
+  body : Term
 
-/-- A file: its definitions, in order. -/
-abbrev File : Type := List Definition
+/-- An item of a file: the declaration of a data type or the definition of a constant. -/
+inductive Item where
+  /-- The declaration of a data type. -/
+  | declaration (d : Declaration)
+  /-- The definition of a constant. -/
+  | definition (d : Definition)
 
-/-- The bytes of a definition in the layout of the language. -/
+/-- A file: its items, in order. -/
+abbrev File : Type := List Item
+
+/-- The names that an item introduces: the declared type and its constructors, in order, or the
+defined constant. -/
+def Item.names : Item → List Name
+  | .declaration d => d.name :: d.constructors.map (·.name)
+  | .definition d => [d.name]
+
+/-- The names that the items of a file introduce, by their bytes, in order. -/
+def File.names (file : File) : List (List UInt8) :=
+  file.flatMap fun item => item.names.map (·.bytes)
+
+/-! ## Printing -/
+
+/-- The bytes of a level. -/
+def Level.print : Level → List UInt8
+  | .zero => ['0'.toUInt8]
+
+/-- The bytes of a term: its name, then a space and its level, if any. -/
+def Term.print (t : Term) : List UInt8 :=
+  t.name.bytes ++ match t.level with
+    | none => []
+    | some l => ' '.toUInt8 :: l.print
+
+/-- The bytes of a constructor, on a line of its own after two spaces and `|`. -/
+def Constructor.print (c : Constructor) : List UInt8 :=
+  [' ', ' ', '|', ' '].map Char.toUInt8 ++ c.name.bytes ++ [' ', ':', ' '].map Char.toUInt8 ++
+    c.type.print ++ [10]
+
+/-- The bytes of a declaration: its line, which ends with `:=`, then those of its constructors. -/
+def Declaration.print (d : Declaration) : List UInt8 :=
+  d.name.bytes ++ [' ', ':', ' '].map Char.toUInt8 ++ d.sort.print ++
+    [' ', ':', '='].map Char.toUInt8 ++ [10] ++ (d.constructors.map Constructor.print).flatten
+
+/-- The bytes of a definition, on a line of its own. -/
 def Definition.print (d : Definition) : List UInt8 :=
-  d.name.bytes ++ [' ', ':', ' '].map Char.toUInt8 ++ d.type.bytes ++
-    [' ', ':', '=', ' '].map Char.toUInt8 ++ d.body.bytes ++ [10]
+  d.name.bytes ++ [' ', ':', ' '].map Char.toUInt8 ++ d.type.print ++
+    [' ', ':', '=', ' '].map Char.toUInt8 ++ d.body.print ++ [10]
+
+/-- The bytes of an item. -/
+def Item.print : Item → List UInt8
+  | .declaration d => d.print
+  | .definition d => d.print
 
 /-- The bytes of a file. -/
-def File.print (file : File) : List UInt8 := (file.map Definition.print).flatten
+def File.print (file : File) : List UInt8 := (file.map Item.print).flatten
 
 end SicFront

@@ -1,20 +1,19 @@
 module
 
-public import Sic.Core.Ownership
-public import Sic.Core.Typing
-public import Sic.Core.Usage
+public import Sic.Core.Universe
+public import SicFront.Syntax
 
 /-!
-# Prelude of the front
+# Prelude of the surface
 
-This module defines the temporary prelude of the front: the names `Bool`, `false` and `true`, which
-every file may use without defining them, and the type declaration of the core that they stand for,
-a data type `Bool` of the universe `U_0` with the constructors `false` then `true`, without fields.
-The prelude is a signature of the core, well formed, well used and well owned.
+This module defines the prelude of the surface language: the names that every file may use without
+introducing them, which are pieces of the language, and the sort of the core that each of their
+terms stands for.
+The prelude holds the name `type`, whose term `type 0` stands for the universe `U_0` of the core.
+It is no signature of the core: the core sees only the sorts that its terms stand for.
 
 The other modules of the front name the prelude only through `Prelude.names` and
-`Prelude.signature`, except the translation into the core, which resolves the three names, and
-the checking, which types them.
+`Prelude.universe?`.
 -/
 
 @[expose] public section
@@ -25,78 +24,34 @@ open Sic.Core
 
 /-! ## Names -/
 
-/-- The names that the prelude defines, `Bool`, `false` and `true`, by their bytes in UTF-8. -/
-def Prelude.names : List (List UInt8) :=
-  ["Bool", "false", "true"].map fun s => s.toByteArray.data.toList
+/-- The name `type`, by its bytes in UTF-8. -/
+def Prelude.type : List UInt8 := "type".toByteArray.data.toList
 
-/-- The names of the prelude are distinct. -/
-theorem Prelude.names_nodup : Prelude.names.Nodup := by decide
+/-- The names of the prelude, by their bytes in UTF-8: `type`. -/
+def Prelude.names : List (List UInt8) := [Prelude.type]
 
-/-! ## Declaration of the Core -/
+/-! ## Universes
 
-/-- `false : ε`, a constructor of `Bool`. -/
-def Prelude.falseCtor : Constructor 0 0 0 [] :=
-  { name := "false", params := fun _ => [], fields := fun _ => .nil }
+A term of the prelude is a name of the prelude applied to a level, and stands for a universe. -/
 
-/-- `true : ε`, a constructor of `Bool`. -/
-def Prelude.trueCtor : Constructor 0 0 0 [] :=
-  { name := "true", params := fun _ => [], fields := fun _ => .nil }
+/-- The universe of the core that a term of the prelude stands for: `type 0` stands for `U_0`;
+`none` for every other term. -/
+def Prelude.universe? (t : Term) : Option (Universe 0) :=
+  match t.level with
+  | some .zero => if t.name.bytes = Prelude.type then some ⟨.type, .zero⟩ else none
+  | none => none
 
-/-- `Bool ⊕ ∅ ≔ false : ε | true : ε`, strictly positive in no parameter. -/
-def Prelude.boolType : DataType 0 0 0 [] :=
-  { name := "Bool", positive := fun _ => false,
-    constructors := [Prelude.falseCtor, Prelude.trueCtor] }
+/-- A term stands for a universe exactly when its name is a name of the prelude and it is applied to
+a level. -/
+theorem Prelude.isSome_universe?_iff {t : Term} :
+    (Prelude.universe? t).isSome ↔ t.name.bytes ∈ Prelude.names ∧ t.level.isSome := by
+  obtain ⟨n, _ | ⟨⟩⟩ := t <;> by_cases h : n.bytes = Prelude.type <;>
+    simp [Prelude.universe?, Prelude.names, h]
 
-/-- `data.{;;|⊤} ε : U_0 where Bool ⊕ ∅ ≔ false : ε | true : ε`. -/
-def Prelude.bool : TypeDeclaration where
-  sorts := 0
-  levels := 0
-  grades := 0
-  constraint _ := True
-  uniformScope := []
-  varying := 0
-  params _ := .empty
-  sort _ := ⟨.type, .zero⟩
-  body := .data [Prelude.boolType]
-
-/-- The instance `Bool` of the declaration of the prelude, which the name `Bool` stands for. -/
-def Prelude.boolInst : Term 0 [] := .inst "Bool" [] [] [] .nil
-
-/-- The signature of the prelude. -/
-def Prelude.signature : Signature := [.typeDeclaration Prelude.bool]
-
-/-! ## Validation
-
-The signature of the prelude is well formed, well used and well owned. -/
-
-/-- The prelude is well formed. -/
-theorem Prelude.wfSig : WfSig Prelude.signature :=
-  .typeDeclaration
-    (.data (Ts := _) rfl ⟨⟨Fin.elim0, Fin.elim0⟩, trivial⟩ (fun _ _ => .empty .empty)
-      (fun _ _ T hT c hc => by
-        simp only [TypeDeclaration.dataTypes, Prelude.bool] at hT
-        obtain _ | ⟨_, ⟨⟩⟩ := hT
-        obtain _ | ⟨_, _ | ⟨_, ⟨⟩⟩⟩ := hc <;> exact .nil (.empty .empty))
-      (fun _ _ T hT _ _ hx => by
-        simp only [TypeDeclaration.dataTypes, Prelude.bool] at hT
-        obtain _ | ⟨_, ⟨⟩⟩ := hT
-        exact nomatch hx)
-      (fun T hT => by
-        simp only [TypeDeclaration.dataTypes, Prelude.bool] at hT
-        obtain _ | ⟨_, ⟨⟩⟩ := hT
-        decide)
-      nofun (fun _ _ _ hi _ => hi))
-    (by decide) fun _ _ h => nomatch List.mem_singleton.1 h
-
-/-- The prelude is well used. -/
-theorem Prelude.usageSig : UsageSig Prelude.signature :=
-  .data .empty rfl fun _ _ T hT => by
-    simp only [TypeDeclaration.dataTypes, Prelude.bool] at hT
-    obtain _ | ⟨_, ⟨⟩⟩ := hT
-    exact ⟨_, .cons .nil (.cons .nil .nil)⟩
-
-/-- The prelude is well owned. -/
-theorem Prelude.ownershipSig : OwnershipSig Prelude.signature :=
-  .data .empty rfl
+/-- The universe that a term of the prelude stands for is `U_0`. -/
+theorem Prelude.universe?_eq_some {t : Term} {κ : Universe 0} (h : Prelude.universe? t = some κ) :
+    κ = ⟨.type, .zero⟩ := by
+  obtain ⟨n, _ | ⟨⟩⟩ := t <;> by_cases hn : n.bytes = Prelude.type <;>
+    simp_all [Prelude.universe?]
 
 end SicFront

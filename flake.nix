@@ -293,8 +293,8 @@
             # The cases that the theorem SicFront.accepts_iff on the decision does not cover: the
             # command line; the reading of the file into the bytes that the decision receives, which
             # would accept a refused file if it dropped, converted or added bytes; the outcome of an
-            # accepted file of definitions; and the message, the line and the column of each kind of
-            # refusal.
+            # accepted file of declarations and definitions; and the message, the line and the
+            # column of each kind of refusal.
             # The check writes the inputs, since the EditorConfig of the repository asks every
             # committed file for a final newline and valid UTF-8.
             bootstrap.command = ''
@@ -307,7 +307,15 @@
               : >other-empty
               : >-
               : >-x
-              printf 'b : Bool := true\nc : Bool := b\n' >definitions
+              # The declarations of the types Bool and Flag, which cases put at their head.
+              bool=$'Bool : type 0 :=\n  | false : Bool\n  | true : Bool\n'
+              flag=$'Flag : type 0 :=\n  | off : Flag\n  | on : Flag\n'
+              printf '%sb : Bool := true\nc : Bool := b\n' "$bool" >bool
+              printf 'Empty : type 0 :=\n' >empty-type
+              printf '%s%sf : Flag := on\nb : Bool := false\n' "$bool" "$flag" >two-types
+              printf '%sb : Bool := true\nFlag : type 0 :=\n  | on : Flag\n' "$bool" \
+                >declaration-after-definition
+              printf '%sdata : Bool := true\nwhere : Bool := data\n' "$bool" >other-languages
               printf a >letter
               printf '\0' >nul
               printf '\377' >invalid-utf-8
@@ -320,16 +328,48 @@
               printf 'b : Bool = true\n' >equal-sign
               printf 'b : 1 := true\n' >digit-as-type
               printf 'b : Bool := true\nc: Bool := b\n' >second-line
-              printf 'b : Bool := c\n' >not-defined
-              printf 'b : Bool := c\nc : Bool := true\n' >defined-below
-              printf 'b : Bool := b\n' >itself
-              printf 'b : Bool := true\nb : Bool := false\n' >redefinition
-              printf 'true : Bool := false\n' >prelude-name
-              printf 'b : true := true\n' >constructor-as-type
-              printf 'b : Bool := true\nc : b := true\n' >constant-as-type
-              printf 'b : Bool := Bool\n' >type-as-body
-              printf 'true : c := Bool\n' >three-faults
-              printf 'b : true := c\n' >two-faults
+              printf 'Bool : type 0 :=\n | true : Bool\n' >one-space
+              printf 'Bool : type 0 :=\n  true : Bool\n' >no-bar
+              printf 'Bool : type 0 :=\n  |true : Bool\n' >no-space-after-bar
+              printf 'Bool : type 0 :=\n   | true : Bool\n' >three-spaces
+              printf 'Bool : type 0 :=\n\n  | true : Bool\n' >blank-line
+              printf '%sb : Bool := true\n  | c : Bool\n' "$bool" >constructor-after-definition
+              printf 'b : Bool :=\ntrue\n' >body-on-next-line
+              printf 'Bool : type 0 := \n' >space-after-colon-equals
+              printf 'b : Bool :=true\n' >no-space-after-colon-equals
+              printf 'Bool : type 1 :=\n' >level-other-than-0
+              printf 'Bool : type 0 =\n' >equal-sign-after-level
+              printf 'b : Bool := true 1\n' >level-other-than-0-in-body
+              printf 'b : Bool := true 00\n' >after-level
+              printf 'b : Bool := true\n' >undeclared
+              printf 'Bool : Type 0 :=\n' >keyword-case
+              printf 'type : type 0 :=\n' >prelude-name-as-type
+              printf 'Bool : type 0 :=\n  | type : Bool\n' >prelude-name-as-constructor
+              printf '%stype : Bool := true\n' "$bool" >prelude-name-as-constant
+              printf 'Bool : type :=\n' >type-without-level
+              printf '%sb : Bool 0 := true\n' "$bool" >level-on-type
+              printf '%sb : Bool := true 0\n' "$bool" >level-on-constructor
+              printf '%sFlag : Bool :=\n' "$bool" >not-a-sort
+              printf 'Bool : type 0 :=\n  | true : Flag\n' >constructor-type
+              printf 'Bool : type 0 :=\n  | true : type 0\n' >sort-as-constructor-type
+              printf 'Bool : type 0 :=\n  | true : Bool 0\n' >level-on-constructor-type
+              printf 'Bool : type 0 :=\n  | true : Bool\n  | true : Bool\n' >same-constructor
+              printf 'Bool : type 0 :=\n  | Bool : Bool\n' >constructor-as-its-type
+              printf '%strue : Bool := false\n' "$bool" >constant-as-constructor
+              printf '%s%s' "$bool" "$bool" >redeclaration
+              printf 'B : type 0 := Bool\n' >sort-as-type
+              printf '%sb : Bool := type 0\n' "$bool" >sort-as-body
+              printf 'Empty : type 0 :=\n%sx : Empty := true\n' "$bool" >term-of-empty-type
+              printf '%s%sb : Flag := true\n' "$bool" "$flag" >term-of-another-type
+              printf '%sb : Bool := c\n' "$bool" >not-defined
+              printf '%sb : Bool := c\nc : Bool := true\n' "$bool" >defined-below
+              printf '%sb : Bool := b\n' "$bool" >itself
+              printf '%sb : Bool := true\nb : Bool := false\n' "$bool" >redefinition
+              printf '%sb : true := true\n' "$bool" >constructor-as-type
+              printf '%sb : Bool := true\nc : b := true\n' "$bool" >constant-as-type
+              printf '%sb : Bool := Bool\n' "$bool" >type-as-body
+              printf '%strue : c := Bool\n' "$bool" >three-faults
+              printf '%sb : true := c\n' "$bool" >two-faults
               failed=0
               # Runs the program on the arguments after the fourth, and records the failure of the
               # case $1 unless the program exits with the status $2, writes nothing to its standard
@@ -367,30 +407,77 @@
                 check "$1" 1 exactly "$2:$3: error: $4" "$2"
               }
               check empty 0 exactly "" empty
-              check definitions 0 exactly "" definitions
+              check bool 0 exactly "" bool
+              check "empty type" 0 exactly "" empty-type
+              check "two types" 0 exactly "" two-types
+              check "declaration after a definition" 0 exactly "" declaration-after-definition
+              check "words of other languages" 0 exactly "" other-languages
               refused letter letter 1:2 "expected a space"
               start="expected a name or the end of the file"
               refused NUL nul 1:1 "$start"
               refused "invalid UTF-8" invalid-utf-8 1:1 "$start"
               refused "byte order mark" byte-order-mark 1:1 "$start"
               refused newline newline 1:1 "$start"
-              refused "carriage return" carriage-return 1:17 "expected a line feed"
-              refused "no final line feed" no-final-line-feed 1:17 "expected a line feed"
+              end="expected a space or a line feed"
+              refused "carriage return" carriage-return 1:17 "$end"
+              refused "no final line feed" no-final-line-feed 1:17 "$end"
               refused tab tab 1:2 "expected a space"
               refused "two spaces" two-spaces 1:3 "expected \`:\`"
-              refused "equal sign" equal-sign 1:10 "expected \`:=\`"
+              refused "equal sign" equal-sign 1:10 "expected \`0\` or \`:=\`"
               refused "digit as type" digit-as-type 1:5 "expected a name"
               refused "second line" second-line 2:2 "expected a space"
-              refused "not defined" not-defined 1:13 "\`c\` is not defined above"
-              refused "defined below" defined-below 1:13 "\`c\` is not defined above"
-              refused itself itself 1:13 "\`b\` is not defined above"
-              refused redefinition redefinition 2:1 "\`b\` is already defined"
-              refused "prelude name" prelude-name 1:1 "\`true\` is already defined by the prelude"
-              refused "constructor as type" constructor-as-type 1:5 "\`true\` is not a type"
-              refused "constant as type" constant-as-type 2:5 "\`b\` is not a type"
-              refused "type as body" type-as-body 1:13 "\`Bool\` is not a term of the type \`Bool\`"
-              refused "three faults" three-faults 1:1 "\`true\` is already defined by the prelude"
-              refused "two faults" two-faults 1:5 "\`true\` is not a type"
+              refused "one space" one-space 2:2 "expected a space"
+              refused "no bar" no-bar 2:3 "expected \`|\`"
+              refused "no space after the bar" no-space-after-bar 2:4 "expected a space"
+              refused "three spaces" three-spaces 2:3 "expected \`|\`"
+              refused "blank line" blank-line 2:1 "expected a space, a name or the end of the file"
+              refused "constructor after a definition" constructor-after-definition 5:1 "$start"
+              refused "body on the next line" body-on-next-line 2:5 "expected a space"
+              refused "space after :=" space-after-colon-equals 1:18 "expected a name"
+              refused "no space after :=" no-space-after-colon-equals 1:12 "$end"
+              refused "level other than 0" level-other-than-0 1:13 "expected \`0\` or \`:=\`"
+              refused "equal sign after a level" equal-sign-after-level 1:15 "expected \`:=\`"
+              refused "level other than 0 in a body" level-other-than-0-in-body 1:18 \
+                "expected \`0\`"
+              refused "after a level" after-level 1:19 "expected a line feed"
+              refused undeclared undeclared 1:5 "\`Bool\` is not defined above"
+              refused "keyword case" keyword-case 1:8 "\`Type\` is not defined above"
+              prelude="\`type\` is already defined by the prelude"
+              refused "prelude name as type" prelude-name-as-type 1:1 "$prelude"
+              refused "prelude name as constructor" prelude-name-as-constructor 2:5 "$prelude"
+              refused "prelude name as constant" prelude-name-as-constant 4:1 "$prelude"
+              refused "type without level" type-without-level 1:8 "\`type\` needs a level"
+              refused "level on a type" level-on-type 4:5 "\`Bool\` takes no level"
+              refused "level on a constructor" level-on-constructor 4:13 "\`true\` takes no level"
+              refused "not a sort" not-a-sort 4:8 "\`Bool\` is not a sort"
+              declared="is not the declared type \`Bool\`"
+              refused "constructor type" constructor-type 2:12 "\`Flag\` $declared"
+              refused "sort as constructor type" sort-as-constructor-type 2:12 \
+                "\`type 0\` $declared"
+              refused "level on a constructor type" level-on-constructor-type 2:12 \
+                "\`Bool 0\` $declared"
+              refused "same constructor" same-constructor 3:5 "\`true\` is already defined"
+              refused "constructor as its type" constructor-as-its-type 2:5 \
+                "\`Bool\` is already defined"
+              refused "constant as constructor" constant-as-constructor 4:1 \
+                "\`true\` is already defined"
+              refused redeclaration redeclaration 4:1 "\`Bool\` is already defined"
+              refused "sort as type" sort-as-type 1:5 "\`type 0\` is not a data type"
+              refused "sort as body" sort-as-body 4:13 \
+                "\`type 0\` is not a term of the type \`Bool\`"
+              refused "term of the empty type" term-of-empty-type 5:14 \
+                "\`true\` is not a term of the type \`Empty\`"
+              refused "term of another type" term-of-another-type 7:13 \
+                "\`true\` is not a term of the type \`Flag\`"
+              refused "not defined" not-defined 4:13 "\`c\` is not defined above"
+              refused "defined below" defined-below 4:13 "\`c\` is not defined above"
+              refused itself itself 4:13 "\`b\` is not defined above"
+              refused redefinition redefinition 5:1 "\`b\` is already defined"
+              refused "constructor as type" constructor-as-type 4:5 "\`true\` is not a type"
+              refused "constant as type" constant-as-type 5:5 "\`b\` is not a type"
+              refused "type as body" type-as-body 4:13 "\`Bool\` is not a term of the type \`Bool\`"
+              refused "three faults" three-faults 4:1 "\`true\` is already defined"
+              refused "two faults" two-faults 4:5 "\`true\` is not a type"
               check missing 2 starting "sic-bootstrap: missing: " missing
               check "no argument" 2 exactly "usage: sic-bootstrap <file>"
               check "two arguments" 2 exactly "usage: sic-bootstrap <file>" empty other-empty
