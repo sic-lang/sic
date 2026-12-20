@@ -458,21 +458,26 @@ theorem NestPos.mono {E E' : IndexRel (Term 0 [])} (hE : ∀ D B₁ B₂, E' D B
       NestPos sig ι E τ₁ τ₂ A₁ A₂
   | _, _, _, _, .plain => .plain
   | _, _, _, _, .direct h => .direct (hE _ _ _ h)
-  | _, _, _, _, .codata h hI hls hrec hS => .codata h hI hls hrec (NestDesPos.mono hE hS)
+  | _, _, _, _, .codata h hI hls hrec P hP hS =>
+    .codata h hI hls hrec P hP fun T' hT' ls₁' ls₂' hI' as₁' as₂' hp =>
+      NestDesPos.mono hE (hS T' hT' ls₁' ls₂' hI' as₁' as₂' hp)
   | _, _, _, _, .data h hI hls a₁ a₂ hctx ha hS =>
     .data h hI hls a₁ a₂ hctx ha fun T' hT' c hc bs₁ bs₂ hbs =>
       NestTelPos.mono hE (hS T' hT' c hc bs₁ bs₂ hbs)
 
 theorem NestDesPos.mono {E E' : IndexRel (Term 0 [])} (hE : ∀ D B₁ B₂, E' D B₁ B₂ → E D B₁ B₂) :
-    {Γ : Scope} → {ν₁ ν₂ : Nesting Name Γ} → {ns : List Name} → {ds : Destructors 0 Γ ns} →
-      {θ₁ θ₂ : Subst 0 [] Γ} → NestDesPos sig ι E' @ν₁ @ν₂ ds @θ₁ @θ₂ →
-      NestDesPos sig ι E @ν₁ @ν₂ ds @θ₁ @θ₂
-  | _, _, _, _, _, _, _, .nil => .nil
-  | _, _, _, _, _, _, _, .cons hν₁ hν₂ hG =>
+    {P : Name → Term 0 [] → Term 0 [] → Prop} → {m₁ m₂ : Name → Option Name} → {Γ : Scope} →
+      {ν₁ ν₂ : Nesting Name Γ} → {ns : List Name} → {ds : Destructors 0 Γ ns} →
+      {θ₁ θ₂ : Subst 0 [] Γ} → NestDesPos sig ι E' P m₁ m₂ @ν₁ @ν₂ ds @θ₁ @θ₂ →
+      NestDesPos sig ι E P m₁ m₂ @ν₁ @ν₂ ds @θ₁ @θ₂
+  | _, _, _, _, _, _, _, _, _, _, .nil => .nil
+  | _, _, _, _, _, _, _, _, _, _, .cons hν₁ hν₂ hG =>
     .cons hν₁ hν₂ fun f₁ f₂ hf => NestDesPos.mono hE (hG f₁ f₂ hf)
-  | _, _, _, _, _, _, _, .nested hB hG =>
-    .nested (fun τ₁ τ₂ hτ => NestPos.mono hE (hB τ₁ τ₂ hτ)) fun f₁ f₂ =>
+  | _, _, _, _, _, _, _, _, _, _, .nested hm hB hG =>
+    .nested hm (fun τ₁ τ₂ hτ => NestPos.mono hE (hB τ₁ τ₂ hτ)) fun f₁ f₂ =>
       NestDesPos.mono hE (hG f₁ f₂)
+  | _, _, _, _, _, _, _, _, _, _, .recursive hy₁ hy₂ hP hG =>
+    .recursive hy₁ hy₂ hP fun f₁ f₂ => NestDesPos.mono hE (hG f₁ f₂)
 
 theorem NestTelPos.mono {E E' : IndexRel (Term 0 [])} (hE : ∀ D B₁ B₂, E' D B₁ B₂ → E D B₁ B₂) :
     {P : Name → Term 0 [] → Term 0 [] → Prop} → {m₁ m₂ : Name → Option Name} → {Γ : Scope} →
