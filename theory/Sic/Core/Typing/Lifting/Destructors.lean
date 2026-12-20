@@ -6,7 +6,6 @@ import Sic.Core.Lifting.Functionality
 import Sic.Core.Lifting.Nesting
 import Sic.Core.Lifting.Observations
 import Sic.Core.Lifting.Strengthening
-import Sic.Core.Lifting.Substitution
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Typing.Identity
 import Sic.Core.Typing.Levels
