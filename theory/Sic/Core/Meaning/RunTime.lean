@@ -466,6 +466,11 @@ inductive RunNestRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
   as `(rt_d)` gives them, with the destructors of its block read at the nestings `λ̄` of the
   arguments of its parameters as well as at the positions of the block.
   The clause reads the destructors of the whole block, as `(ty_λD)` does.
+  When the destructors of `D` are not plain, the support of `E` at `D` holds the result of each
+  recursive destructor of `D` at an instance of this support, observed on observations that compute
+  as observations that the equality of the destructors relates, at the level of the instance, and
+  at arguments that the equality of its telescope relates, so that the support holds every instance
+  that a recursive destructor reaches.
   RFC: `\mathsf{rt}_{\lambda D}` -/
   | codata {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -489,7 +494,32 @@ inductive RunNestRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
         ∀ H o a, S X T' A' H o a ↔ S (X.restrict E) T' A' H o a)
       (hb : ∀ X : RunBlockFamily, X.Respects E → ∀ T' ∈ decl.codataTypes,
         ∀ A₁ A₂, E T'.name A₁ A₂ → ∀ H o a, S X T' A₁ H o a ↔ S X T' A₂ H o a)
-      (hm : Family.Mono E (CodataType.runBlockStep decl.codataTypes S)) :
+      (hm : Family.Mono E (CodataType.runBlockStep decl.codataTypes S))
+      (hcl : ¬ (T.body hI.inst).Plain decl.names →
+        ∀ (ls' : List (Level 0)) (hI' : decl.AsMany qs ls' ps)
+          (as' : InstanceArgs 0 [] decl.scope),
+        E D (.inst D qs ls' ps as') (.inst D qs ls' ps as') →
+        ∀ (rs : Nat → Nest NestLeaf),
+          (∀ i, ((T.body hI.inst).substLevels hI'.levelSubst).nestAt decl.names i = .plain →
+            rs i = .plain) →
+        ∀ SE : ObsRel,
+          DesRel sig ι hI.sort.level.closedValue
+            (fun m hm => below m (Nat.lt_of_lt_of_le hm hn))
+            .type rs ((T.body hI.inst).substLevels hI'.levelSubst) as'.toSubst SE →
+        ∀ f g : Observations, SE g g →
+          ObsEquiv sig ι .type ((T.body hI.inst).substLevels hI'.levelSubst) f g →
+        ∀ {d : Name} {p q ς : Grade} {ps₁ : List Parameter} {Ξ : Scope}
+          {Θ : Telescope 0 Ξ ps₁} {B : Term 0 (Ξ.extend ps₁.length)}
+          {ψ : ResultOwnership Grade ps₁.length}
+          (hpos : ((T.body hI.inst).substLevels hI'.levelSubst).Pos d p q ς Ξ Θ B ψ),
+          B.blockNest decl.names = .direct D →
+        ∀ SΘ : FieldsRel,
+          TelRel sig ι hI.sort.level.closedValue
+            (fun m hm => below m (Nat.lt_of_lt_of_le hm hn))
+            .type (fun _ => .plain) (Θ.subst (hpos.obsSubst f as'.toSubst)) SΘ →
+        ∀ ts : Args 0 [] ps₁, SΘ ts.terms ts.terms →
+          E D (B.subst (Subst.append (hpos.obsSubst f as'.toSubst) ts.toSubst))
+            (B.subst (Subst.append (hpos.obsSubst f as'.toSubst) ts.toSubst))) :
       RunNestRel sig ι P n below (.inst νs) A
         ((CodataType.runBlockRel decl.codataTypes E S D A).computed sig ι)
   /-- `(rt_λDΩ)`: an instance of a codata type of the signature that the constraint of its block

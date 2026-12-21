@@ -1105,7 +1105,7 @@ theorem RunNestRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       cases hP with
       | direct hA => exact NestedRunsAt.direct hx hA ht
   | .codata (decl := decl) (T := T) (qs := qs) (ls := ls) (ps := ps) (as := as) h hI hA hadm hκ _
-      Eb _ hA₀ Sb hSb _ _ hm, hτ, hτq, hτl, _, hν, hP, t, ht => by
+      Eb _ hA₀ Sb hSb _ _ hm _, hτ, hτq, hτl, _, hν, hP, t, ht => by
     subst hA
     cases hν with
     | inst hνs =>

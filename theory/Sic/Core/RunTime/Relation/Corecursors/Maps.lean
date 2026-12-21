@@ -934,7 +934,7 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
         simp only [Term.positionsIn] at ht hrun
         exact hleaf χ _ _ _ A' t H b ψ' hH hE hAA ht hrun hψ
   | .codata (decl := decl) (D := D) (T := T) (qs := qs₀) (ls := ls₀) (ps := ps₀) (as := as₀) h hI
-      hA hadm hκ _ Eb hEb hA₀ Sb hSb _ hb hm, _, _, hν, _, hP, _, _, _, t, _, hAA, hag, hr, ht, H,
+      hA hadm hκ _ Eb hEb hA₀ Sb hSb _ hb hm _, _, _, hν, _, hP, _, _, _, t, _, hAA, hag, hr, ht, H,
       b, hH, hrun, _, _, _ => by
     subst hA
     cases hν with
