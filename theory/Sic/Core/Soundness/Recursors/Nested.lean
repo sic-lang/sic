@@ -1597,8 +1597,10 @@ theorem NestRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         have hRS := ResultSoundAt.inst (as₁ := as₁.uniform decl.varying)
           (as₂ := as₂.uniform decl.varying) hd hord h hI₁ hI₂ hpre hadm
           (fun b₁ t₁ b₂ t₂ => ∃ B₁ B₂, P T.name B₁ B₂ ∧
-            Term.LevelEquiv B₁ (.inst T.name qs ls₁ ps ((as₁.uniform decl.varying).withVarying b₁)) ∧
-            Term.LevelEquiv B₂ (.inst T.name qs ls₂ ps ((as₂.uniform decl.varying).withVarying b₂)) ∧
+            Term.LevelEquiv B₁
+              (.inst T.name qs ls₁ ps ((as₁.uniform decl.varying).withVarying b₁)) ∧
+            Term.LevelEquiv B₂
+              (.inst T.name qs ls₂ ps ((as₂.uniform decl.varying).withVarying b₂)) ∧
             TermRel.computed sig ι (fun v w => X T.name B₁ (v, w)) t₁ t₂)
           (fun _ t₁ _ t₂ hC d p q ς ps₁ Ξ Θ B ψ hpos => by
             obtain ⟨B₁, B₂, hPB, e₁, e₂, w₁, w₂, hc₁, hc₂, hEbB, hg⟩ := hC
@@ -1644,8 +1646,10 @@ theorem NestRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         have hRS := ResultSoundAt.inst (as₁ := as₁.uniform decl.varying)
           (as₂ := as₂.uniform decl.varying) (t₁ := t₁) (t₂ := t₂) hd hord h hI₁ hI₂ hpre hadm
           (fun b₁ _ b₂ _ => ∃ B₁ B₂, P T.name B₁ B₂ ∧
-            Term.LevelEquiv B₁ (.inst T.name qs ls₁ ps ((as₁.uniform decl.varying).withVarying b₁)) ∧
-            Term.LevelEquiv B₂ (.inst T.name qs ls₂ ps ((as₂.uniform decl.varying).withVarying b₂)) ∧
+            Term.LevelEquiv B₁
+              (.inst T.name qs ls₁ ps ((as₁.uniform decl.varying).withVarying b₁)) ∧
+            Term.LevelEquiv B₂
+              (.inst T.name qs ls₂ ps ((as₂.uniform decl.varying).withVarying b₂)) ∧
             X T.name B₁ ())
           (fun _ t₁ _ t₂ hC d p q ς ps₁ Ξ Θ B ψ hpos => by
             obtain ⟨B₁, B₂, hPB, e₁, e₂, hEbB, hg⟩ := hC
