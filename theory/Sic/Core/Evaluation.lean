@@ -245,6 +245,14 @@ inductive EvalResume : Heap → (n : Nat) → List Nat → TargetCorecBranches n
   | dataErased {H : Heap} {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n} {c : Nat}
       {ψ : ResultOwnership Multiplicity c} {ks : ResumptionCtors} {j w : Nat}
       (h : H[w]? = some .erased) : EvalResume H n E Ps (.data ks j) ψ w w H
+  /-- `next(ℓ₁)`, at the multiplicity `ω`, in the branch of a nested result whose field is the
+  variable `0`: a new cell of the multiplicity `ω` that binds `ℓ₁`, and a new closure of the same
+  branches whose field is this cell. -/
+  | rebind {H : Heap} {n : Nat} {E E' : List Nat} {Ps : TargetCorecBranches n} {c : Nat}
+      {ψ : ResultOwnership Multiplicity c} {ϱ : Multiplicity} {c₀ w ℓ₁ : Nat}
+      (hE : E = c₀ :: E') (h : H[w]? = some (.ctor 0 [.omega] [ϱ] [ℓ₁])) :
+      EvalResume H n E Ps .rebind ψ w (H.length + 1)
+        (H ++ [.cell .omega ℓ₁, .corec n (H.length :: E') Ps [] [] []])
 
 /-- `H ⊢ ⟨E; P̄⟩ ↻_ϰ̄ ℓ̄ ⇓ ℓ̄'; H'`: the values at the addresses `ℓ̄` of the fields of a constructor
 of a block of data types whose map has the resumptions `ks`, resumed into the values at the
@@ -539,6 +547,24 @@ mutual
 theorem EvalResume.det {H H₁ H₂ : Heap} {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n}
     {o : Resumption} {c : Nat} {ψ : ResultOwnership Multiplicity c} {w v₁ v₂ : Nat} :
     EvalResume H n E Ps o ψ w v₁ H₁ → EvalResume H n E Ps o ψ w v₂ H₂ → v₁ = v₂ ∧ H₁ = H₂
+  | .rebind hE h, h₂ => by
+    cases h₂ with
+    | rebind hE' h' =>
+      rw [h] at h'
+      cases h'
+      rw [hE] at hE'
+      cases hE'
+      exact ⟨rfl, rfl⟩
+    | done ho => nomatch ho
+  | h₁, .rebind hE' h' => by
+    cases h₁ with
+    | rebind hE h =>
+      rw [h] at h'
+      cases h'
+      rw [hE] at hE'
+      cases hE'
+      exact ⟨rfl, rfl⟩
+    | done ho => nomatch ho
   | .none, .none => ⟨rfl, rfl⟩
   | .none, .done ho _ _ _ | .done ho _ _ _, .none => nomatch ho
   | .nested, .nested => ⟨rfl, rfl⟩

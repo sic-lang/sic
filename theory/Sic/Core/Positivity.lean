@@ -2,6 +2,7 @@ module
 
 public import Sic.Core.Nesting
 public import Sic.Core.Substitution
+import Sic.Core.Syntax.Signature
 
 /-!
 # Strict Positivity
@@ -19,6 +20,8 @@ the meaning of the instances may use it.
 A type declared before is read only if it is such a codata type, the types through which the meaning
 of a nested field goes, and so are the types below which its own destructors nest a parameter, since
 the strict positivity of their declaration read the same types.
+The type of a nested field may also have at its head a codata type of the signature whose
+destructors are recursive, whose arguments the judgment reads at the same positions.
 
 The RFC names the variables, and says that a variable does not occur in a term.
 With de Bruijn indices, a term in which a variable does not occur is a term of the scope without
@@ -92,29 +95,31 @@ inductive Term.Positive (marks : Name → Nat → Prop) :
   RFC: `\oplus_D` -/
   | inst {Γ Δ : Scope} {e : Scope.Entry} {x : Var Γ e} {D : Name} {qs : List Quality}
       {ls : List (Level k)} {ps : List Grade} {as : InstanceArgs k Γ Δ}
-      (h : InstanceArgs.Positive marks D x as) : Term.Positive marks x (.inst D qs ls ps as)
+      (h : InstanceArgs.Positive marks (marks D) x as) :
+      Term.Positive marks x (.inst D qs ls ps as)
 
-/-- `Σ ⊢_D ā ⊕ X`: the arguments `ā` of an instance of the declared type `D` are strictly positive
-in the variable `X`. -/
+/-- `Σ ⊢_D ā ⊕ X`: the arguments `ā` of an instance of a declared type are strictly positive in the
+variable `X`, where `head` gives the parameters of this type in which it is strictly positive, by
+their positions, and `marks` those of the types in the arguments. -/
 inductive InstanceArgs.Positive (marks : Name → Nat → Prop) :
-    Name → {Γ Δ : Scope} → {e : Scope.Entry} → Var Γ e → InstanceArgs k Γ Δ → Prop where
+    (Nat → Prop) → {Γ Δ : Scope} → {e : Scope.Entry} → Var Γ e → InstanceArgs k Γ Δ → Prop where
   /-- No argument.
   RFC: `\oplus_{\bar a\varepsilon}` -/
-  | nil {D : Name} {Γ : Scope} {e : Scope.Entry} {x : Var Γ e} :
-      InstanceArgs.Positive marks D x .nil
-  /-- The argument of a parameter in which `D` is strictly positive.
+  | nil {head : Nat → Prop} {Γ : Scope} {e : Scope.Entry} {x : Var Γ e} :
+      InstanceArgs.Positive marks head x .nil
+  /-- The argument of a parameter in which the type is strictly positive.
   RFC: `\oplus_{\bar a,}` -/
-  | positive {D : Name} {Γ Δ : Scope} {e e' : Scope.Entry} {x : Var Γ e}
-      {as : InstanceArgs k Γ Δ} {B : Term k (Γ.extend e'.params.length)} (hm : marks D Δ.length)
-      (has : InstanceArgs.Positive marks D x as)
+  | positive {head : Nat → Prop} {Γ Δ : Scope} {e e' : Scope.Entry} {x : Var Γ e}
+      {as : InstanceArgs k Γ Δ} {B : Term k (Γ.extend e'.params.length)} (hm : head Δ.length)
+      (has : InstanceArgs.Positive marks head x as)
       (hB : Term.Positive marks (x.weakenN e'.params.length) B) :
-      InstanceArgs.Positive marks D x (.snoc as B)
+      InstanceArgs.Positive marks head x (.snoc as B)
   /-- The argument of any parameter, in which the variable does not occur.
   RFC: `\oplus_{\bar a\notin}` -/
-  | absent {D : Name} {Γ Δ : Scope} {e e' : Scope.Entry} {x : Var Γ e}
+  | absent {head : Nat → Prop} {Γ Δ : Scope} {e e' : Scope.Entry} {x : Var Γ e}
       {as : InstanceArgs k Γ Δ} {B : Term k (Γ.extend e'.params.length)}
-      (has : InstanceArgs.Positive marks D x as) (hB : B.Avoids (x.weakenN e'.params.length)) :
-      InstanceArgs.Positive marks D x (.snoc as B)
+      (has : InstanceArgs.Positive marks head x as) (hB : B.Avoids (x.weakenN e'.params.length)) :
+      InstanceArgs.Positive marks head x (.snoc as B)
 
 end
 
@@ -219,6 +224,30 @@ it. -/
 def Signature.MapsIn (sig : Signature) (decl : TypeDeclaration) (D : Name) (i : Nat) : Prop :=
   decl.Positive D i ∨ sig.HasMapAt D i
 
+/-- The codata type `D` of the signature is strictly positive in its parameter at the position `i`,
+and has, at any instance, no nested destructor and no recursive destructor to another type of its
+block, so that the head of the type of a nested field may be one of its instances. -/
+def Signature.RecursiveAt (sig : Signature) (D : Name) (i : Nat) : Prop :=
+  ∃ (decl' : TypeDeclaration) (T : CodataType decl'.sorts decl'.grades decl'.levels decl'.scope),
+    sig.HasCodataType D decl' T ∧ T.positive i ∧ decl'.DirectCodata D
+
+/-- `Σ; 𝒟 ⊢ A ⊕_λ X`: the type `A` of a nested field of the block `𝒟` is strictly positive in the
+variable `X`: it is so at the marks of the block, or it is an instance of a codata type that may
+have recursive destructors, whose arguments are so at the parameters in which this type is strictly
+positive.
+A recursive codata type is thus admitted at the head of the type of the field only, and no lifting
+of such a type lies below another lifting. -/
+inductive Term.NestedPositive (sig : Signature) (decl : TypeDeclaration) {Γ : Scope}
+    {e : Scope.Entry} (x : Var Γ e) : Term k Γ → Prop where
+  /-- A type strictly positive in the variable at the marks of the block. -/
+  | positive {A : Term k Γ} (h : Term.Positive (sig.PositiveIn decl) x A) :
+      Term.NestedPositive sig decl x A
+  /-- An instance of a codata type that may have recursive destructors. -/
+  | recursive {Δ : Scope} {D : Name} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
+      {as : InstanceArgs k Γ Δ}
+      (h : InstanceArgs.Positive (sig.PositiveIn decl) (sig.RecursiveAt D) x as) :
+      Term.NestedPositive sig decl x (.inst D qs ls ps as)
+
 /-! ## Monotonicity
 
 The strict positivity holds for all marks that hold where the marks that it reads do, such as those
@@ -232,16 +261,17 @@ theorem Term.Positive.mono {marks marks' : Name → Nat → Prop}
       Term.Positive marks x A → Term.Positive marks' x A
   | _, _, _, _, .absent h => .absent h
   | _, _, _, _, .var h => .var h
-  | _, _, _, _, .inst h => .inst (InstanceArgs.Positive.mono hm h)
+  | _, _, _, _, .inst h => .inst (InstanceArgs.Positive.mono hm (hm _) h)
 
 theorem InstanceArgs.Positive.mono {marks marks' : Name → Nat → Prop}
-    (hm : ∀ D i, marks D i → marks' D i) :
-    {D : Name} → {Γ Δ : Scope} → {e : Scope.Entry} → {x : Var Γ e} → {as : InstanceArgs k Γ Δ} →
-      InstanceArgs.Positive marks D x as → InstanceArgs.Positive marks' D x as
-  | _, _, _, _, _, _, .nil => .nil
-  | _, _, _, _, _, _, .positive hD has hB =>
-    .positive (hm _ _ hD) (InstanceArgs.Positive.mono hm has) (Term.Positive.mono hm hB)
-  | _, _, _, _, _, _, .absent has hB => .absent (InstanceArgs.Positive.mono hm has) hB
+    (hm : ∀ D i, marks D i → marks' D i) {head head' : Nat → Prop}
+    (hh : ∀ i, head i → head' i) :
+    {Γ Δ : Scope} → {e : Scope.Entry} → {x : Var Γ e} → {as : InstanceArgs k Γ Δ} →
+      InstanceArgs.Positive marks head x as → InstanceArgs.Positive marks' head' x as
+  | _, _, _, _, _, .nil => .nil
+  | _, _, _, _, _, .positive hD has hB =>
+    .positive (hh _ hD) (InstanceArgs.Positive.mono hm hh has) (Term.Positive.mono hm hB)
+  | _, _, _, _, _, .absent has hB => .absent (InstanceArgs.Positive.mono hm hh has) hB
 
 end
 
@@ -263,6 +293,52 @@ theorem Signature.PositiveIn.mono {sig sig' : Signature} (hs : sig ⊆ sig')
     {decl : TypeDeclaration} {D : Name} {i : Nat} (h : sig.PositiveIn decl D i) :
     sig'.PositiveIn decl D i :=
   h.imp_right fun ⟨decl', T, hT, hp, hr⟩ => ⟨decl', T, ⟨hs hT.1, hT.2⟩, hp, hr⟩
+
+theorem Signature.RecursiveAt.mono {sig sig' : Signature} (hs : sig ⊆ sig') {D : Name} {i : Nat}
+    (h : sig.RecursiveAt D i) : sig'.RecursiveAt D i :=
+  let ⟨decl', T, hT, hp, hr⟩ := h
+  ⟨decl', T, ⟨hs hT.1, hT.2⟩, hp, hr⟩
+
+theorem Term.NestedPositive.mono {sig sig' : Signature} (hs : sig ⊆ sig') {decl : TypeDeclaration}
+    {Γ : Scope} {e : Scope.Entry} {x : Var Γ e} {A : Term k Γ} :
+    Term.NestedPositive sig decl x A → Term.NestedPositive sig' decl x A
+  | .positive h => .positive (h.mono fun _ _ => Signature.PositiveIn.mono hs)
+  | .recursive h => .recursive (h.mono (fun _ _ => Signature.PositiveIn.mono hs)
+      fun _ => Signature.RecursiveAt.mono hs)
+
+/-- The type of a nested field is strictly positive in a variable at the marks of the block or at
+the recursive codata types. -/
+theorem Term.NestedPositive.toPositive {sig : Signature} {decl : TypeDeclaration} {Γ : Scope}
+    {e : Scope.Entry} {x : Var Γ e} {A : Term k Γ} :
+    Term.NestedPositive sig decl x A →
+      Term.Positive (fun D i => sig.PositiveIn decl D i ∨ sig.RecursiveAt D i) x A
+  | .positive h => h.mono fun _ _ => .inl
+  | .recursive h => .inst (h.mono (fun _ _ => .inl) fun _ => .inr)
+
+/-- The type of a nested field that is not an instance is strictly positive at the marks of the
+block in each variable in which it is so as the type of a nested field. -/
+theorem Term.NestedPositive.inst_or_positive (sig : Signature) (decl : TypeDeclaration)
+    {Γ : Scope} (A : Term k Γ) :
+    (∃ (D : Name) (qs : List Quality) (ls : List (Level k)) (ps : List Grade) (Δ : Scope)
+      (as : InstanceArgs k Γ Δ), A = .inst D qs ls ps as) ∨
+      ∀ {e : Scope.Entry} (x : Var Γ e), Term.NestedPositive sig decl x A →
+        Term.Positive (sig.PositiveIn decl) x A := by
+  cases A with
+  | inst D qs ls ps as => exact .inl ⟨D, qs, ls, ps, _, as, rfl⟩
+  | _ => exact .inr fun _ h => by cases h; assumption
+
+/-- A codata type of a signature with distinct names, out of a block, that the strict positivity of
+the block reads at a parameter, may be at the head of the type of a nested field. -/
+theorem Signature.PositiveIn.recursiveAt {sig : Signature} (hd : sig.Distinct)
+    {decl : TypeDeclaration} {D : Name} (hD : D ∉ decl.names) {i : Nat} :
+    sig.PositiveIn decl D i → sig.RecursiveAt D i := by
+  rintro ((⟨T, hT, rfl, -⟩ | ⟨T, hT, rfl, -⟩) | ⟨decl', T, hT, hp, hpl⟩)
+  · exact absurd (TypeDeclaration.name_mem_names hT) hD
+  · exact absurd (TypeDeclaration.codata_name_mem_names hT) hD
+  · refine ⟨decl', T, hT, hp, fun T' hT' hn I => ?_⟩
+    obtain ⟨-, hTT⟩ := hd.hasCodataType_unique ⟨hT.1, hT', hn⟩ hT
+    cases hTT
+    exact (hpl I).direct D
 
 theorem Signature.HasMapAt.mono {sig sig' : Signature} (hs : sig ⊆ sig') {D : Name} {i : Nat}
     (h : sig.HasMapAt D i) : sig'.HasMapAt D i :=

@@ -79,13 +79,15 @@ When `ρ` is `0`, the recursor runs on the term of the skeleton of the motive, a
 recursor on an erased term.
 At the lifting that holds the result, it is the position `next(M)`, which the resumption of the
 branch resumes into the same corecursor at `M`, read as often as the factor `ω` allows, and `↯` when
-`ρ` is `0`, which is never read; the position requires no ownership of `M`, of the requirement `ω`.
+`ρ` is `0`, which is never read; the position stores `M` at the multiplicity `ω`, that of the cell
+of the field that the resumption rebinds to it, and requires no ownership of `M`, of the requirement
+`ω`.
 RFC: `\mathsf{body}_\Upsilon` -/
 def Shape.Next.body {m : Nat} (ρ ϱ : Multiplicity) : Shape.Next → Target m → TargetBranches m →
     Target m
   | .recursor K, M, Ns => .recursor ρ ϱ (if ρ = .zero then K.target else M) Ns
   | .lifting σ, M, Ns => .corec .nil (σ.branches ρ ϱ M Ns)
-  | .self, M, _ => .ctor 0 (.cons (ρ * .omega) .omega (if ρ = .zero then .erased else M) .nil)
+  | .self, M, _ => .ctor 0 (.cons .omega .omega (if ρ = .zero then .erased else M) .nil)
 
 end
 

@@ -37,20 +37,20 @@ relates, as the meaning of the fields tells of two equal arguments of the parame
 
 /-- `pos(E)[λ̄]` for the types `Ā₁` and `Ā₂` of fields one by one, at their nestings `λ̄`: each pair
 holds at its positions instances that `E` relates. -/
-def Terms.Positions (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 0 [])) :
+def Terms.Positions (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 0 [])) (top : Bool) :
     List (Nest Name) → Terms 0 [] → Terms 0 [] → Prop
-  | ν :: ns, .cons A₁ As₁, .cons A₂ As₂ => NestPos sig ι E ν ν A₁ A₂ ∧
-    Terms.Positions sig ι E ns As₁ As₂
+  | ν :: ns, .cons A₁ As₁, .cons A₂ As₂ => NestPos sig ι E top ν ν A₁ A₂ ∧
+    Terms.Positions sig ι E top ns As₁ As₂
   | _, _, _ => True
 
 /-- The positions of fields stay related when their types change up to the values of their levels,
 as the relation does. -/
-theorem Terms.Positions.levelEquiv {E : IndexRel (Term 0 [])}
+theorem Terms.Positions.levelEquiv {E : IndexRel (Term 0 [])} {top : Bool}
     (hE : ∀ D A₁ A₂ A₁' A₂', E D A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
       E D A₁' A₂') :
     {ns : List (Nest Name)} → {As₁ As₂ As₁' As₂' : Terms 0 []} →
-      Terms.Positions sig ι E ns As₁ As₂ → Terms.LevelEquiv As₁ As₁' →
-      Terms.LevelEquiv As₂ As₂' → Terms.Positions sig ι E ns As₁' As₂'
+      Terms.Positions sig ι E top ns As₁ As₂ → Terms.LevelEquiv As₁ As₁' →
+      Terms.LevelEquiv As₂ As₂' → Terms.Positions sig ι E top ns As₁' As₂'
   | [], _, _, _, _, _, _, _ => trivial
   | _ :: _, _, _, _, _, _, .nil, _ => trivial
   | _ :: _, _, _, _, _, _, .cons _ _, .nil => trivial
@@ -58,10 +58,10 @@ theorem Terms.Positions.levelEquiv {E : IndexRel (Term 0 [])}
     ⟨hP.1.levelEquiv hE h₁ h₂, Terms.Positions.levelEquiv hE hP.2 hs₁ hs₂⟩
 
 /-- The types of a field hold related instances at its positions. -/
-theorem Terms.Positions.get {E : IndexRel (Term 0 [])} :
-    {ns : List (Nest Name)} → {As₁ As₂ : Terms 0 []} → Terms.Positions sig ι E ns As₁ As₂ →
+theorem Terms.Positions.get {E : IndexRel (Term 0 [])} {top : Bool} :
+    {ns : List (Nest Name)} → {As₁ As₂ : Terms 0 []} → Terms.Positions sig ι E top ns As₁ As₂ →
       ∀ {i : Nat} {ν : Nest Name} {A₁ A₂ : Term 0 []}, ns[i]? = some ν → As₁.get i = some A₁ →
-        As₂.get i = some A₂ → NestPos sig ι E ν ν A₁ A₂
+        As₂.get i = some A₂ → NestPos sig ι E top ν ν A₁ A₂
   | _ :: _, .cons _ _, .cons _ _, h, 0, _, _, _, hν, h₁, h₂ => by
     cases hν
     cases h₁
@@ -81,7 +81,7 @@ theorem ValidEqFields₀.positions {κ : Universe 0} {names : List Name}
       (∀ i, rs i = (ns[i]?).getD .plain) →
       ValidEqFields₀ sig ι κ names E P rs Θ₁ Θ₂ →
       EqSubst sig ι (Context.empty.append Θ₁) ts₁.toSubst ts₂.toSubst →
-      Terms.Positions sig ι P ns (Θ₁.typesAt ts₁) (Θ₂.typesAt ts₂)
+      Terms.Positions sig ι P true ns (Θ₁.typesAt ts₁) (Θ₂.typesAt ts₂)
   | [], _, ns, .nil, .nil, .nil, .nil, _, _, _ => by cases ns <;> trivial
   | _ :: _, _, [], .cons _ _ _ _, .cons _ _ _ _, .cons _ _, .cons _ _, _, _, _ => trivial
   | _ :: _, rs, ν :: ns, .cons _ _ A₁ Θ₁, .cons _ _ A₂ Θ₂, .cons t₁ ts₁, .cons t₂ ts₂, hrs, h,
@@ -175,7 +175,7 @@ theorem EqSubst.resultTerms (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     {ρ₁ ρ₂ : Lifting 0 [] []} {nv : Nat} {φ₁ φ₂ : ResultFamily nv} {n : Nat} {s : Quality}
     (hblock : ∀ D b, ρ₁.block D = some b → ∃ b', ρ₂.block D = some b')
     {L : Name → NestLeaf} (hL : ∀ D, ResultLeaf sig ι v ρ₁ ρ₂ φ₁ φ₂ E D (L D))
-    (hLc : ∀ D, LeafCongr sig ι (L D)) {Δ' Δ : Scope} {ρ : Lifting 0 Δ' Δ}
+    (hLc : ∀ D, LeafCongr sig ι (L D)) {top : Bool} {Δ' Δ : Scope} {ρ : Lifting 0 Δ' Δ}
     {ns : List (Nest Name)} {ps : List Parameter} {As xs : Terms 0 Δ} {ps' : List Parameter}
     {R : Telescope 0 Δ' ps'} {πs : List Grade} (h : Terms.ResultTypes sig v ρ ns ps As xs R πs) :
     ∀ {θ : Subst 0 [] Δ} {θ' : Subst 0 [] Δ'}, Lifting.Substitutes θ θ' ρ ρ₁ →
@@ -184,7 +184,7 @@ theorem EqSubst.resultTerms (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         {rs₁ rs₂ : Args 0 [] ps'},
         As.subst θ = Θ.typesAt ts₁ → xs.subst θ = ts₁.terms →
         Terms.NestedRel sig ι n s L ns Θ ts₁.terms ts₂.terms →
-        Terms.Positions sig ι E ns (Θ.typesAt ts₁) As₂ →
+        Terms.Positions sig ι E top ns (Θ.typesAt ts₁) As₂ →
         Terms.ResultTerms sig v ρ₁ φ₁ ns ps (Θ.typesAt ts₁) ts₁.terms rs₁ →
         Terms.ResultTerms sig v ρ₂ φ₂ ns ps As₂ ts₂.terms rs₂ →
         EqSubst sig ι (Context.empty.append (R.subst θ')) rs₁.toSubst rs₂.toSubst := by
@@ -197,7 +197,7 @@ theorem EqSubst.resultTerms (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       ∀ {A₂ t₂ e₁ e₂ : Term 0 []}, ν ≠ .plain →
       (∃ F, NestRel sig ι n (fun m _ => levelRel sig ι m) s (ν.map L) (A.subst θ) F ∧
         F (x.subst θ) t₂) →
-      NestPos sig ι E ν ν (A.subst θ) A₂ →
+      NestPos sig ι E top ν ν (A.subst θ) A₂ →
       Term.NestedResult sig v ρ₁ φ₁ ν (A.subst θ) (x.subst θ) e₁ →
       Term.NestedResult sig v ρ₂ φ₂ ν A₂ t₂ e₂ →
       ValidEqTerm₀ sig ι e₁ e₂ (A'.subst θ') := by
@@ -358,7 +358,7 @@ theorem EqSubst.constructorResultTerms (hd : sig.Distinct) (hord : sig.LiftsInOr
       (Subst.append τ ts₁.toSubst))
     (hN : Terms.NestedRel sig ι n s L ((c.fields I).nest names) (c.fieldsAt I ls₁ (as₁.subst τ))
       ts₁.terms ts₂.terms)
-    (hP : Terms.Positions sig ι E ((c.fields I).nest names)
+    {top : Bool} (hP : Terms.Positions sig ι E top ((c.fields I).nest names)
       ((c.fieldsAt I ls₁ (as₁.subst τ)).typesAt ts₁) ((c.fieldsAt I ls₂ as₂).typesAt ts₂))
     {rs₁ rs₂ : Args 0 [] ps'}
     (hr₁ : Constructor.ResultTerms sig v c I names ls₁ (as₁.subst τ) ρ₁ φ₁ ts₁ rs₁)

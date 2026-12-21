@@ -475,9 +475,10 @@ theorem TypeDeclaration.Lifts.hasResult (hsig : sig.Distinct)
       (T.body hI.inst)
       ((Destructors.Lifts.sublist (hb hqp'.inst)).subset hmem)
     rcases (hP T hT hn' hI.inst).pos hpos with hB | hB
-    · obtain ⟨_, -, ρ₁, e₀, A₀, A₀', hL₁, hIs, -, hnest, -, -, hA, -⟩ :=
+    · obtain ⟨_, -, ρ₁, e₀, A₀, A₀', hL₁, -, hIs, -, hnest, -, -, hA, -⟩ :=
         hLd.result hsig hTs hρ₁ hI has₁ ((Args.bound decl.varyingParams).rename (Ren.weakenTop _))
-          decl.liftingTop hpos hB hd' (fun _ _ => .sort ⟨.prop, .zero⟩)
+          decl.liftingTop hpos hd' (fun _ _ => .sort ⟨.prop, .zero⟩)
+      rw [hB] at hL₁
       have hres := hL₁.hasResult_instantiate hsub hM rfl (hIs.liftN ps₁.length)
         ((ho₁.withVarying _).liftN ps₁.length hρ₁)
       rw [hnest, hA, ← hbound] at hres

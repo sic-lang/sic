@@ -382,7 +382,7 @@ that it holds are related instances of no proposition. -/
 theorem ComputesToProp.positionsIn (hd : sig.Distinct) {E : IndexRel (Term 0 [])}
     (hEq : ∀ D A₁ A₂, E D A₁ A₂ → ∀ v k, Computesι sig ι A₁ v → ¬v.IsTypeOfSort sig .prop k)
     {Ss : States 0 []} {ν : Nest Name} {A A₂ : Term 0 []}
-    (hP : ν ≠ .plain → NestPos sig ι E ν ν A A₂)
+    (hP : ν ≠ .plain → NestPos sig ι E false ν ν A A₂)
     (hA : ValidType₀ sig ι (A.positionsIn names κ r χ Ss ν))
     (hprop : ∃ v k, Computesι sig ι A v ∧ v.IsTypeOfSort sig .prop k) :
     ComputesToProp sig ι (A.positionsIn names κ r χ Ss ν) := by
@@ -434,7 +434,7 @@ theorem ResumedObservation.codata (hd : sig.Distinct) {E : IndexRel (Term 0 [])}
         v.IsTypeOfSort sig .prop k)
     (hP : (B.substLevels Lρ).nest (fun _ => none)
         (Nesting.liftN ps'.length ((hpos.substLevels Lρ).nesting (Nesting.ofArgs νs))) ≠ .plain →
-      NestPos sig ι E
+      NestPos sig ι E false
         ((B.substLevels Lρ).nest (fun _ => none)
           (Nesting.liftN ps'.length ((hpos.substLevels Lρ).nesting (Nesting.ofArgs νs))))
         ((B.substLevels Lρ).nest (fun _ => none)
@@ -606,7 +606,7 @@ theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name
     {n : Nat} {s : Quality} {τ : Nest NestLeaf} {A₁ : Term 0 []} {F : TermRel} :
     NestRel sig ι n (fun m _ => levelRel sig ι m) s τ A₁ F →
     ∀ {ν : Nest Name}, Nest.Rel (fun D Y => Y = R D) ν τ →
-    ∀ {A₂ : Term 0 []}, NestPos sig ι E ν ν A₁ A₂ →
+    ∀ {A₂ : Term 0 []}, NestPos sig ι E false ν ν A₁ A₂ →
     ∀ {χ : Grade} {A₁' A₂' t₁ t₂ w₁ w₂ : Term 0 []}, Term.LevelEquiv A₁ A₁' →
       Term.LevelEquiv A₂ A₂' →
       Term.Resumed (sig.interpret ι) names r qs ls ps κ χ Ss₁ gs₁ ν A₁' t₁ w₁ →
@@ -1104,7 +1104,8 @@ theorem NestDesRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : N
           Computesι sig ι (B.subst (Subst.append (hpos.obsSubst f₁ θ₁) ts.toSubst)) v ∧
             v.IsTypeOfSort sig .prop k) →
         (B.nest (fun _ => none) (Nesting.liftN ps'.length (hpos.nesting @ν)) ≠ .plain →
-          NestPos sig ι E (B.nest (fun _ => none) (Nesting.liftN ps'.length (hpos.nesting @ν)))
+          NestPos sig ι E false
+            (B.nest (fun _ => none) (Nesting.liftN ps'.length (hpos.nesting @ν)))
             (B.nest (fun _ => none) (Nesting.liftN ps'.length (hpos.nesting @ν)))
             (B.subst (Subst.append (hpos.obsSubst f₁ θ₁) ts.toSubst))
             (B.subst (Subst.append (hpos.obsSubst f₂ θ₂) us.toSubst))) →
@@ -1225,7 +1226,7 @@ theorem NestDesRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : N
       fun h => hν' (hνB.eq_plain.1.2 h)
     have hSp := TelRel.isPer hd ih (fun _ => .plain) hΘ
     have hPos : ∀ ts us : Args 0 [] ps', SΘ ts.terms us.terms →
-        NestPos sig ι E (B.nest (fun _ => none) (Nesting.liftN ps'.length ν))
+        NestPos sig ι E false (B.nest (fun _ => none) (Nesting.liftN ps'.length ν))
           (B.nest (fun _ => none) (Nesting.liftN ps'.length ν))
           (B.subst (Subst.append θ₁ ts.toSubst))
           (B.subst (Subst.append θ₂ us.toSubst)) := fun ts us hts => by

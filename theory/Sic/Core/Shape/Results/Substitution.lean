@@ -764,8 +764,9 @@ theorem TypeDeclaration.Lifts.shape_result {decl : TypeDeclaration} {D : Name}
   have shape_none_without_position : ∀ {n : Nat} (u : Term 0 (Scope.extend [] n)),
       u.shape v lookup block (Nesting.liftN n Nesting.plain) .plain = none := fun u =>
     Term.shape_eq_none_of_avoids fun x hx => (hx (Nesting.liftN_plain _ h₀ _ x)).elim
-  obtain ⟨_, _, ρ₁, _, A₀, _, hL₁, hIs, -, hnest, ⟨β, hA₀, hN⟩, -, hA, -⟩ :=
-    hL.result hsig hT hρ hI has bs t hd hP hd' (fun _ _ => .sort ⟨.prop, .zero⟩)
+  obtain ⟨_, _, ρ₁, _, A₀, _, hL₁, -, hIs, -, hnest, ⟨β, hA₀, hN⟩, -, hA, -⟩ :=
+    hL.result hsig hT hρ hI has bs t hd hd' (fun _ _ => .sort ⟨.prop, .zero⟩)
+  rw [hP] at hL₁
   obtain ⟨_, _, _, hLo⟩ :=
     hL.observation hsig hT hρ hI has bs t hd hP hd' (fun _ _ => .sort ⟨.prop, .zero⟩)
   have hid : ∀ {a} (x : Var [] a), ρ.ren x = x := fun x => nomatch x

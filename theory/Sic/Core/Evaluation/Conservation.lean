@@ -147,6 +147,52 @@ theorem EvalResume.conserve (ϖ : Multiplicity) {H H' : Heap} {n : Nat} {E : Lis
     rw [Demand.allocated_append (fun _ _ h => Value.noConfusion h), Demand.add_zero,
       Demand.add_comm Dr']
     exact Demand.smul_le_smul ϖ (Demand.add_le_add_left _ hDr)
+  | .rebind (E' := E') (ℓ₁ := ℓ₁) hE hwv =>
+    subst hE
+    have hπω : π = .omega := (by decide : ∀ p : Multiplicity, p ≤ .omega → p = .omega) _ hπ
+    subst hπω
+    have hν0 := hν (by decide)
+    obtain ⟨Ds, hDs, rfl, -⟩ := (hw.ctor_inv hwv).inv
+    obtain _ | ⟨hx, hDs⟩ := hDs
+    cases hDs
+    rename_i D₁
+    cases hr with
+    | cons hc hv hE' =>
+      rename_i ℓ₀ _ _ _ Da Dt
+      have hων : (fun x : Fin _ => (Multiplicity.omega ·ᶜ ν) x.succ) = fun x => ν x.succ :=
+        funext fun x => (by decide : ∀ y : Multiplicity, y ≤ .zero → .omega * y = y) _ (hν0 _)
+      rw [hων] at hE'
+      generalize hH' : H ++ [.cell .omega ℓ₁, .corec _ (H.length :: E') Ps [] [] []] = H'
+      have hH : H.Extends H' := hH' ▸ List.prefix_append _ _
+      have hc' : H'[H.length]? = some (.cell .omega ℓ₁) := by simp [← hH']
+      have hv' : H'[H.length + 1]? = some (.corec _ (H.length :: E') Ps [] [] []) := by
+        simp [← hH']
+      refine ⟨_, .corec hv' hPs (.cons hc' (hx.mono hH) (hE'.mono hH)) .nil, fun b => ?_⟩
+      have ha : Demand.allocated H H' b = Multiplicity.omega * Demand.unit H.length b := by
+        simp only [Demand.allocated, Demand.unit]
+        by_cases hb : b = H.length
+        · subst hb
+          simp only [hc', ↓reduceIte, Nat.le_refl]
+          rfl
+        · simp only [hb, ↓reduceIte]
+          split
+          · rename_i hle
+            by_cases hb' : b = H.length + 1
+            · subst hb'
+              rw [hv']
+              rfl
+            · rw [← hH', List.getElem?_append_right hle,
+                List.getElem?_eq_none (by simp; omega)]
+              rfl
+          · rfl
+      change ϖ * ((Multiplicity.omega * D₁ b + Multiplicity.zero) +
+          ((Multiplicity.omega * ν 0) * (Demand.unit ℓ₀ b + Da b) + Dt b)) +
+          Demand.allocated H H' b ≤
+        ϖ * ((ν 0 * (Demand.unit H.length b + D₁ b) + Dt b) + Multiplicity.zero)
+      rw [ha]
+      exact (by decide : ∀ ϖ d n u₀ da t u : Multiplicity, n ≤ .zero →
+        ϖ * ((.omega * d + .zero) + (.omega * n * (u₀ + da) + t)) + .omega * u ≤
+          ϖ * ((n * (u + d) + t) + .zero)) _ _ _ _ _ _ _ (hν0 0)
   | .data hwv hi hs =>
     obtain ⟨Ds', hDs', hD⟩ := EvalResumeFields.conserve ϖ hs hPs (Resumption.data_fields ho hπ hi)
       (fun h => hν fun h0 => h (by rw [h0]; rfl)) (hw.ctor_inv hwv)

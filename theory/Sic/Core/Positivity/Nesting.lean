@@ -79,9 +79,9 @@ theorem Term.Positive.avoids {marks : Name → Nat → Prop} {mark : Name → Op
 termination_by structural h _ => h
 
 theorem InstanceArgs.Positive.avoids {marks : Name → Nat → Prop} {mark : Name → Option α}
-    {D : Name} {Γ Δ : Scope} {e : Scope.Entry} {x : Var Γ e} {ν : Nesting α Γ}
+    {head : Nat → Prop} {Γ Δ : Scope} {e : Scope.Entry} {x : Var Γ e} {ν : Nesting α Γ}
     (hν : ν x ≠ .plain) {as : InstanceArgs k Γ Δ} :
-    InstanceArgs.Positive marks D x as → (as.nest mark @ν).all Nest.isPlain = true → as.Avoids x
+    InstanceArgs.Positive marks head x as → (as.nest mark @ν).all Nest.isPlain = true → as.Avoids x
   | .nil, _ => ⟨.nil, by rw [InstanceArgs.rename]⟩
   | .positive _ has hB, h => by
     rw [InstanceArgs.nest, List.all_cons, Bool.and_eq_true] at h
@@ -95,9 +95,9 @@ termination_by structural h _ => h
 
 end
 
-theorem InstanceArgs.Positive.of_avoids {marks : Name → Nat → Prop} {D : Name} {Γ : Scope}
+theorem InstanceArgs.Positive.of_avoids {marks : Name → Nat → Prop} {head : Nat → Prop} {Γ : Scope}
     {e : Scope.Entry} {x : Var Γ e} :
-    {Δ : Scope} → {as : InstanceArgs k Γ Δ} → as.Avoids x → InstanceArgs.Positive marks D x as
+    {Δ : Scope} → {as : InstanceArgs k Γ Δ} → as.Avoids x → InstanceArgs.Positive marks head x as
   | _, _, ⟨.nil, h⟩ => by
     rw [h, InstanceArgs.rename]
     exact .nil
@@ -114,7 +114,7 @@ theorem Term.Positive.var_args {marks : Name → Nat → Prop} {Γ : Scope} {e e
 theorem Term.Positive.inst_args {marks : Name → Nat → Prop} {Γ Δ : Scope} {e : Scope.Entry}
     {x : Var Γ e} {D : Name} {qs : List Quality} {ls : List (Level k)} {ps : List Grading.Grade}
     {as : InstanceArgs k Γ Δ} :
-    Term.Positive marks x (.inst D qs ls ps as) → InstanceArgs.Positive marks D x as
+    Term.Positive marks x (.inst D qs ls ps as) → InstanceArgs.Positive marks (marks D) x as
   | .inst h => h
   | .absent ⟨A', hA'⟩ => by
     cases A' with
@@ -126,15 +126,29 @@ theorem Term.Positive.inst_args {marks : Name → Nat → Prop} {Γ Δ : Scope} 
       exact .of_avoids ⟨as', rfl⟩
     | _ => simp [Term.rename] at hA'
 
+/-- The arguments of an instance of a type out of a block, in a signature with distinct names, at
+the head of the type of a nested field of the block, are strictly positive in each variable in which
+the type is so, at the head of the type of a nested field. -/
+theorem Term.NestedPositive.inst_args {sig : Signature} (hd : sig.Distinct) {decl : TypeDeclaration}
+    {Γ Δ : Scope} {e : Scope.Entry} {x : Var Γ e} {D : Name} (hD : D ∉ decl.names)
+    {qs : List Quality} {ls : List (Level k)} {ps : List Grading.Grade} {as : InstanceArgs k Γ Δ}
+    (h : Term.NestedPositive sig decl x (.inst D qs ls ps as)) :
+    InstanceArgs.Positive (sig.MapsIn decl) (sig.RecursiveAt D) x as := by
+  cases h with
+  | positive h =>
+    exact h.inst_args.mono (fun _ _ => Signature.PositiveIn.mapsIn)
+      fun _ => Signature.PositiveIn.recursiveAt hd hD
+  | recursive h => exact h.mono (fun _ _ => Signature.PositiveIn.mapsIn) fun _ h => h
+
 /-- A variable in which an instance is strictly positive does not occur in the arguments `b̄` of the
 parameters that vary, when the type is strictly positive in none of them. -/
-theorem InstanceArgs.Positive.withVarying_avoids {marks : Name → Nat → Prop} {D : Name}
+theorem InstanceArgs.Positive.withVarying_avoids {marks : Name → Nat → Prop} {head : Nat → Prop}
     {Γ : Scope} {e : Scope.Entry} {x : Var Γ e} :
     {n : Nat} → {Δ : Scope} → (as : InstanceArgs k Γ Δ) →
       (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)) →
-      (∀ i < Δ.length + n, marks D i → i < Δ.length) →
-      InstanceArgs.Positive marks D x (as.withVarying bs) →
-      bs.Avoids x ∧ InstanceArgs.Positive marks D x as
+      (∀ i < Δ.length + n, head i → i < Δ.length) →
+      InstanceArgs.Positive marks head x (as.withVarying bs) →
+      bs.Avoids x ∧ InstanceArgs.Positive marks head x as
   | 0, _, _, .nil, _, h => ⟨⟨.nil, rfl⟩, h⟩
   | n + 1, Δ, as, .cons B bs, hm, h => by
     obtain ⟨⟨bs', hbs⟩, h'⟩ := InstanceArgs.Positive.withVarying_avoids (n := n) (Δ := .var :: Δ)
@@ -298,12 +312,12 @@ theorem InstanceArgs.nest_toSubst_withVarying {Γ : Scope} {ν : Nesting α Γ} 
         | .succ y', hy' => h e' y' hy')
       (fun e x hx => (hbs e x hx).cons_inv.2) e y hy
 
-theorem InstanceArgs.marks_of_nest {marks : Name → Nat → Prop} {D : Name} {Γ : Scope}
+theorem InstanceArgs.marks_of_nest {marks : Name → Nat → Prop} {head : Nat → Prop} {Γ : Scope}
     {ν : Nesting α Γ} :
     {Δ : Scope} → {as : InstanceArgs k Γ Δ} →
-      (∀ (e : Scope.Entry) (x : Var Γ e), ν x ≠ .plain → InstanceArgs.Positive marks D x as) →
+      (∀ (e : Scope.Entry) (x : Var Γ e), ν x ≠ .plain → InstanceArgs.Positive marks head x as) →
       ∀ {e' : Scope.Entry} (y : Var Δ e'),
-        Nesting.ofArgs (as.nest (fun _ => none) @ν) y ≠ .plain → marks D y.level
+        Nesting.ofArgs (as.nest (fun _ => none) @ν) y ≠ .plain → head y.level
   | _, .snoc as B, h, _, .zero, hy => by
     obtain ⟨e, z, hz, hfree⟩ := Term.exists_of_nest B hy
     obtain ⟨x, rfl, hx⟩ := Nesting.exists_of_liftN _ z hz

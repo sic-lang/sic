@@ -454,14 +454,14 @@ mutual
 /-- Two types hold related instances at their positions for a relation between the instances that
 relates more of them. -/
 theorem NestPos.mono {E E' : IndexRel (Term 0 [])} (hE : ∀ D B₁ B₂, E' D B₁ B₂ → E D B₁ B₂) :
-    {τ₁ τ₂ : Nest Name} → {A₁ A₂ : Term 0 []} → NestPos sig ι E' τ₁ τ₂ A₁ A₂ →
-      NestPos sig ι E τ₁ τ₂ A₁ A₂
-  | _, _, _, _, .plain => .plain
-  | _, _, _, _, .direct h => .direct (hE _ _ _ h)
-  | _, _, _, _, .codata h hI hls hrec P hP hS =>
-    .codata h hI hls hrec P hP fun T' hT' ls₁' ls₂' hI' as₁' as₂' hp =>
+    {top : Bool} → {τ₁ τ₂ : Nest Name} → {A₁ A₂ : Term 0 []} → NestPos sig ι E' top τ₁ τ₂ A₁ A₂ →
+      NestPos sig ι E top τ₁ τ₂ A₁ A₂
+  | _, _, _, _, _, .plain => .plain
+  | _, _, _, _, _, .direct h => .direct (hE _ _ _ h)
+  | _, _, _, _, _, .codata h hI hls hrec hdir hpre P hP hu hS =>
+    .codata h hI hls hrec hdir hpre P hP hu fun T' hT' ls₁' ls₂' hI' as₁' as₂' hp =>
       NestDesPos.mono hE (hS T' hT' ls₁' ls₂' hI' as₁' as₂' hp)
-  | _, _, _, _, .data h hI hls a₁ a₂ hctx ha hS =>
+  | _, _, _, _, _, .data h hI hls a₁ a₂ hctx ha hS =>
     .data h hI hls a₁ a₂ hctx ha fun T' hT' c hc bs₁ bs₂ hbs =>
       NestTelPos.mono hE (hS T' hT' c hc bs₁ bs₂ hbs)
 
@@ -628,7 +628,7 @@ theorem ValidFieldsΓ.nested {Γ Δ : Scope} {ps : List Parameter} {ctx : Contex
           RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
             (Nest.map Q₂ (.inst νs)) (A.subst σ₂) R) ∧
       NestPos sig ι (params.positionRel sig ι inst n (as.subst σ₁).toSubst (as.subst σ₂).toSubst)
-        (.inst νs) (.inst νs) (A.subst σ₁) (A.subst σ₂) ∧
+        true (.inst νs) (.inst νs) (A.subst σ₁) (A.subst σ₂) ∧
       (p.usage ∉ Mode.oneOne.erased →
         (A.subst σ₁).ComputesToType sig ι ∧ (A.subst σ₂).ComputesToType sig ι) ∧
       ((∀ D ∈ names, ∀ B₁ B₂,
@@ -818,7 +818,8 @@ theorem ValidDestructorsΓ.nestedBlock {Γ Δ : Scope} {d : Name} {ns : List Nam
             (Nest.map Q₂ (.inst νs)) (B.subst (Subst.append σ₂ τ₂)) R) ∧
         NestPos sig ι (params.positionRel sig ι inst n (as.subst σ₁).toSubst
             (as.subst σ₂).toSubst)
-          (.inst νs) (.inst νs) (B.subst (Subst.append σ₁ τ₁)) (B.subst (Subst.append σ₂ τ₂)) ∧
+          false (.inst νs) (.inst νs) (B.subst (Subst.append σ₁ τ₁))
+          (B.subst (Subst.append σ₂ τ₂)) ∧
         ((∀ D ∈ names, ∀ B₁ B₂,
             params.positionRel sig ι inst n (as.subst σ₁).toSubst (as.subst σ₂).toSubst D B₁ B₂ →
             ValidEqTerm₀ sig ι B₁ B₂ (.sort κ)) →

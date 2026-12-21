@@ -123,6 +123,29 @@ theorem DesRel.levelLe {sig : Signature} {ι : Interpretation} {m n : Nat} (hmn 
     .nested hrs (hΘ.levelLe hmn) F (fun ts hts => NestRel.levelLe hmn (hF ts hts)) hBresp G
       fun f => DesRel.levelLe hmn (hG f)
 
+/-- The equality of the destructors at the level `nE` gives the telescope of the first one an
+equality at this level that relates the arguments that its equality at the level `n` relates. -/
+theorem DesRel.headTelRel {sig : Signature} {ι : Interpretation} {n nE : Nat}
+    (hd : sig.Distinct) (ih : ∀ m, m < max n nE → (levelRel sig ι m).IsPer) {s : Quality}
+    {rs : Nat → Nest NestLeaf} {Γ : Scope} {d : Name} {ns : List Name} {ps : List Parameter}
+    {p q ς : Grade} {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {κ : Universe 0}
+    {ψ : ResultOwnership Grade ps.length} {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns}
+    {θ : Subst 0 [] Γ} {SΘ : FieldsRel} {SE : ObsRel}
+    (hΘ : TelRel sig ι n (fun m _ => levelRel sig ι m) .type (fun _ => .plain) (Θ.subst θ) SΘ)
+    (hE : DesRel sig ι nE (fun m _ => levelRel sig ι m) s rs
+      (.cons (d := d) p q ς Θ B κ ψ ds) @θ SE) :
+    ∃ SΘE, TelRel sig ι nE (fun m _ => levelRel sig ι m) .type (fun _ => .plain) (Θ.subst θ) SΘE ∧
+      ∀ ts us, SΘ ts us → SΘE ts us := by
+  have hΘE : ∃ SΘE,
+      TelRel sig ι nE (fun m _ => levelRel sig ι m) .type (fun _ => .plain) (Θ.subst θ) SΘE := by
+    cases hE with
+    | cons hΘE => exact ⟨_, hΘE⟩
+    | recursive _ hΘE => exact ⟨_, hΘE⟩
+    | nested _ hΘE => exact ⟨_, hΘE⟩
+  obtain ⟨SΘE, hΘE⟩ := hΘE
+  exact ⟨SΘE, hΘE, fun ts us hts => (TelRel.unique hd ih (hΘ.levelLe (Nat.le_max_left n nE)) _ _
+    (hΘE.levelLe (Nat.le_max_right n nE)) ts us).1 hts⟩
+
 /-! ## Agreement
 
 At positions that hold types with the equality of their terms, the graph of the nestings gives a

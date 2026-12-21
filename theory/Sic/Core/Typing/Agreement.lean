@@ -98,9 +98,7 @@ theorem InstanceArgs.Agreeable.toSubst_withVarying {Γ Δ : Scope} {n : Nat}
       (((as.uniform n).withVarying bs).toSubst x) := by
   cases hx : (Nesting.ofArgs νs x).isPlain with
   | false =>
-    rw [InstanceArgs.toSubst_withVarying_of_lt Δ.length (as.uniform n) (as.uniform n) bs
-      (as.varying n) (fun _ _ => rfl) (Nat.le_refl _) x (hu x hx),
-      InstanceArgs.withVarying_split]
+    rw [InstanceArgs.toSubst_uniform_withVarying as bs x (hu x hx)]
     exact h.toSubst x
   | true =>
     have hϰ := (h.toSubst x).isPlain
@@ -316,7 +314,8 @@ theorem Term.agreeable_of {sig' : Signature} {maps : ResumedMaps}
   | _, _, .inst E qs' ls' ps' as, hA, Λr, Λ, φ, hpos, hφ => by
     simp only [Term.Instanced] at hA
     have hpos' : ∀ (e : Scope.Entry) (x : Var _ e), Λ x ≠ .plain →
-        InstanceArgs.Positive sig'.HasMapAt E x as := fun e x hx => (hpos e x hx).inst_args
+        InstanceArgs.Positive sig'.HasMapAt (sig'.HasMapAt E) x as :=
+          fun e x hx => (hpos e x hx).inst_args
     have hargs := InstanceArgs.agreeable_of hI L as hA.2 Λr Λ φ hpos' hφ
     have hn : Term.nest (fun _ => none) @Λ (.inst E qs' ls' ps' as) =
         Nest.ofArgs (as.nest (fun _ => none) @Λ) := rfl
@@ -350,7 +349,7 @@ theorem InstanceArgs.agreeable_of {sig' : Signature} {maps : ResumedMaps}
     {Ψ Γ Δ : Scope} → (as : InstanceArgs k' Ψ Δ) → as.Instanced sig' →
       (Λr : ResumedNesting Ψ) → (Λ : Nesting Name Ψ) → (φ : Subst 0 Γ Ψ) →
       (∀ (e : Scope.Entry) (x : Var Ψ e), Λ x ≠ .plain →
-        InstanceArgs.Positive sig'.HasMapAt E x as) →
+        InstanceArgs.Positive sig'.HasMapAt (sig'.HasMapAt E) x as) →
       (∀ {e : Scope.Entry} (x : Var Ψ e),
         ResumedNest.Agreeable sig names (Λr x) (Λ x) (φ x)) →
       InstanceArgs.Agreeable sig names (as.resumedNests maps [] Λr) (as.nest (fun _ => none) @Λ)

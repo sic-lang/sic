@@ -68,20 +68,33 @@ mutual
 theorem NestPos.levelEquiv {E : IndexRel (Term 0 [])}
     (hE : ∀ D A₁ A₂ A₁' A₂', E D A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
       E D A₁' A₂') :
-    {τ₁ τ₂ : Nest Name} → {A₁ A₂ A₁' A₂' : Term 0 []} → NestPos sig ι E τ₁ τ₂ A₁ A₂ →
-      Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' → NestPos sig ι E τ₁ τ₂ A₁' A₂'
-  | _, _, _, _, _, _, .plain, _, _ => .plain
-  | _, _, _, _, _, _, .direct h, h₁, h₂ => .direct (hE _ _ _ _ _ h h₁ h₂)
-  | _, _, _, _, _, _, .codata (decl := decl) (qs := qs) (ps := ps) h hI hls hrec P hP hS, h₁, h₂ =>
-    by
+    {top : Bool} → {τ₁ τ₂ : Nest Name} → {A₁ A₂ A₁' A₂' : Term 0 []} →
+      NestPos sig ι E top τ₁ τ₂ A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
+      NestPos sig ι E top τ₁ τ₂ A₁' A₂'
+  | _, _, _, _, _, _, _, .plain, _, _ => .plain
+  | _, _, _, _, _, _, _, .direct h, h₁, h₂ => .direct (hE _ _ _ _ _ h h₁ h₂)
+  | _, _, _, _, _, _, _, .codata (decl := decl) (D := D) (qs := qs) (ps := ps) h hI hls hrec hdir
+      hpre P hP hu hS, h₁, h₂ => by
     cases h₁ with
     | inst _ _ _ hls₁ has₁ =>
       cases h₂ with
       | inst _ _ _ hls₂ has₂ =>
         have hI' := hI.levelEquiv hls₁
-        refine .codata h hI' (hls₁.symm.trans (hls.trans hls₂)) hrec
+        have hv : ∀ {ls ls' : List (Level 0)} {as as' : InstanceArgs 0 [] decl.scope},
+            Level.ListEquiv ls ls' → InstanceArgs.LevelEquiv as as' →
+            ∀ bs : Args 0 [] decl.varyingParams,
+              Term.LevelEquiv (.inst D qs ls ps ((as.uniform decl.varying).withVarying bs))
+                (.inst D qs ls' ps ((as'.uniform decl.varying).withVarying bs)) :=
+          fun hl has bs => .inst _ _ _ hl
+            (InstanceArgs.LevelEquiv.withVarying (has.split decl.varying).1
+              (Args.LevelEquiv.refl bs))
+        refine .codata h hI' (hls₁.symm.trans (hls.trans hls₂)) hrec hdir hpre
           (fun y B₁ B₂ => ∃ C₁ C₂, P y C₁ C₂ ∧ Term.LevelEquiv C₁ B₁ ∧ Term.LevelEquiv C₂ B₂)
           ⟨_, _, hP, .inst _ _ _ hls₁ has₁, .inst _ _ _ hls₂ has₂⟩
+          (fun hnp y B₁ B₂ ⟨C₁, C₂, hp, e₁, e₂⟩ =>
+            let ⟨bs₁, bs₂, e₁', e₂'⟩ := hu hnp y C₁ C₂ hp
+            ⟨bs₁, bs₂, e₁.symm.trans (e₁'.trans (hv hls₁ has₁ bs₁)),
+              e₂.symm.trans (e₂'.trans (hv hls₂ has₂ bs₂))⟩)
           fun T' hT' ls₁' ls₂' hI₁' as₁' as₂' ⟨C₁, C₂, hp, e₁, e₂⟩ => ?_
         have inv : ∀ {C : Term 0 []} {ls' : List (Level 0)} {as' : InstanceArgs 0 [] decl.scope},
             Term.LevelEquiv C (.inst T'.name qs ls' ps as') →
@@ -97,7 +110,8 @@ theorem NestPos.levelEquiv {E : IndexRel (Term 0 [])}
           (hS T' hT' ls₁'' ls₂'' hI'' as₁'' as₂'' hp)
           (Destructors.substLevels_levelEquiv (hl₁.getFin hI''.levels hI₁'.levels) _)
           ha₁.toSubst ha₂.toSubst
-  | _, _, _, _, _, _, .data (decl := decl) (ls₁ := ls₁) h hI hls a₁ a₂ hctx ha hS, h₁, h₂ => by
+  | _, _, _, _, _, _, _, .data (decl := decl) (ls₁ := ls₁) h hI hls a₁ a₂ hctx ha hS, h₁, h₂ =>
+    by
     cases h₁ with
     | inst _ _ _ hls₁ has₁ =>
       cases h₂ with
@@ -245,14 +259,15 @@ The instances at the positions satisfy what the objects at the positions of the 
 mutual
 
 theorem NestPos.restrict {E : IndexRel (Term 0 [])} {p : Name → Prop} :
-    {τ₁ τ₂ : Nest Name} → {A₁ A₂ : Term 0 []} → Nest.All p τ₁ → NestPos sig ι E τ₁ τ₂ A₁ A₂ →
-      NestPos sig ι (fun D B₁ B₂ => p D ∧ E D B₁ B₂) τ₁ τ₂ A₁ A₂
-  | _, _, _, _, _, .plain => .plain
-  | _, _, _, _, .direct hp, .direct h => .direct ⟨hp, h⟩
-  | _, _, _, _, .inst hνs, .codata h hI hls hrec P hP hS =>
-    .codata h hI hls hrec P hP fun T' hT' ls₁' ls₂' hI' as₁' as₂' hp =>
+    {top : Bool} → {τ₁ τ₂ : Nest Name} → {A₁ A₂ : Term 0 []} → Nest.All p τ₁ →
+      NestPos sig ι E top τ₁ τ₂ A₁ A₂ →
+        NestPos sig ι (fun D B₁ B₂ => p D ∧ E D B₁ B₂) top τ₁ τ₂ A₁ A₂
+  | _, _, _, _, _, _, .plain => .plain
+  | _, _, _, _, _, .direct hp, .direct h => .direct ⟨hp, h⟩
+  | _, _, _, _, _, .inst hνs, .codata h hI hls hrec hdir hpre P hP hu hS =>
+    .codata h hI hls hrec hdir hpre P hP hu fun T' hT' ls₁' ls₂' hI' as₁' as₂' hp =>
       NestDesPos.restrict (Nesting.ofArgs_rel₃ hνs) (hS T' hT' ls₁' ls₂' hI' as₁' as₂' hp)
-  | _, _, _, _, .inst hνs, .data h hI hls a₁ a₂ hctx ha hS =>
+  | _, _, _, _, _, .inst hνs, .data h hI hls a₁ a₂ hctx ha hS =>
     .data h hI hls a₁ a₂ hctx ha fun T' hT' c hc bs₁ bs₂ hbs =>
       NestTelPos.restrict (Nesting.ofArgs_rel₃ hνs) (hS T' hT' c hc bs₁ bs₂ hbs)
 
@@ -311,6 +326,22 @@ theorem NestDesPos.none_of_plain {E : IndexRel (Term 0 [])} {names : List Name}
       cases hD
     · simp only [Nest.marks, hn, ite_false] at hy₁
       cases hy₁
+
+/-! ## The Flag
+
+The flag replaces the plainness of a codata type at the head by its directness, which the plainness
+implies, so that the types read without the flag are read at any flag. -/
+
+/-- Two types that hold related instances at their positions without the flag hold them at any
+flag. -/
+theorem NestPos.ofFalse {E : IndexRel (Term 0 [])} {top : Bool} :
+    {τ₁ τ₂ : Nest Name} → {A₁ A₂ : Term 0 []} → NestPos sig ι E false τ₁ τ₂ A₁ A₂ →
+      NestPos sig ι E top τ₁ τ₂ A₁ A₂
+  | _, _, _, _, .plain => .plain
+  | _, _, _, _, .direct h => .direct h
+  | _, _, _, _, .codata (D := D) h hI hls hrec _ hpre P hP hu hS =>
+    .codata h hI hls (fun _ => hrec rfl) (fun _ => (hrec rfl).direct D) hpre P hP hu hS
+  | _, _, _, _, .data h hI hls a₁ a₂ hctx ha hS => .data h hI hls a₁ a₂ hctx ha hS
 
 end
 

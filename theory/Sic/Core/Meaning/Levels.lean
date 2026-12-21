@@ -1550,7 +1550,7 @@ theorem RunNestRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Progr
     | direct hr =>
       rw [hr _ _ h]
       exact .direct
-  | .codata hD hI hA hadm hκ hn E hE hA₀ S hS hr hb hm, h, hτ => by
+  | .codata hD hI hA hadm hκ hn E hE hA₀ S hS hr hb hm hcl, h, hτ => by
     subst hA
     have hAA := hE.levelEquiv _ _ _ _ hA₀ h
     cases hτ with
@@ -1568,6 +1568,7 @@ theorem RunNestRel.levelEquiv {sig : Signature} {ι : Interpretation} {P : Progr
             (Subst.LevelEquiv.refl _)
             (Nest.marks_rel₃ _ fun D _ _ hB => X.leaf_levelEquiv D hB) (Nesting.ofArgs_rel₃ hνs))
           hr hb hm
+          ((Level.closedValue_subst_equiv hls' _) ▸ hcl)
   | .codataProp hD hI hA hadm hκ hn, h, hτ => by
     subst hA
     cases hτ with

@@ -305,24 +305,25 @@ theorem Term.Positive.hasMapAt {decl : TypeDeclaration} {Γ : Scope} {e : Scope.
     · simp only [Nest.marks, hD, ite_true] at hA
       exact nomatch hA
     · simp only [Nest.marks, hD, ite_false] at hA
-      exact .inst (InstanceArgs.Positive.hasMapAt hΛ hD h (Nest.all_isPlain_of_ofArgs hA))
+      exact .inst (InstanceArgs.Positive.hasMapAt hΛ
+        (fun _ hm => hm.resolve_left fun hm => hD hm.mem_names) h (Nest.all_isPlain_of_ofArgs hA))
 termination_by structural _ h _ => h
 
 theorem InstanceArgs.Positive.hasMapAt {decl : TypeDeclaration} {Γ : Scope} {e : Scope.Entry}
     {x : Var Γ e} {Λ : Nesting Name Γ} (hΛ : ∀ (e : Scope.Entry) (y : Var Γ e), Λ y = .plain)
-    {D : Name} (hD : D ∉ decl.names) :
-    {Δ : Scope} → {as : InstanceArgs k Γ Δ} → InstanceArgs.Positive (sig.MapsIn decl) D x as →
+    {head head' : Nat → Prop} (hh : ∀ i, head i → head' i) :
+    {Δ : Scope} → {as : InstanceArgs k Γ Δ} → InstanceArgs.Positive (sig.MapsIn decl) head x as →
       (as.nest (Nest.marks decl.names id) @Λ).all Nest.isPlain = true →
-        InstanceArgs.Positive sig.HasMapAt D x as
+        InstanceArgs.Positive sig.HasMapAt head' x as
   | _, _, .nil, _ => .nil
   | _, _, .positive hm has hB, h => by
     rw [InstanceArgs.nest, List.all_cons, Bool.and_eq_true] at h
-    refine .positive (hm.resolve_left fun hm => hD hm.mem_names)
-      (InstanceArgs.Positive.hasMapAt hΛ hD has h.2)
+    refine .positive (hh _ hm)
+      (InstanceArgs.Positive.hasMapAt hΛ hh has h.2)
       (Term.Positive.hasMapAt (Nesting.liftN_plain _ hΛ) hB (Nest.isPlain_iff.1 h.1))
   | _, _, .absent has hB, h => by
     rw [InstanceArgs.nest, List.all_cons, Bool.and_eq_true] at h
-    exact .absent (InstanceArgs.Positive.hasMapAt hΛ hD has h.2) hB
+    exact .absent (InstanceArgs.Positive.hasMapAt hΛ hh has h.2) hB
 termination_by structural _ _ h _ => h
 
 end
@@ -399,7 +400,8 @@ theorem Term.resumable_of {sig' : Signature}
       simp only [Nest.ofArgs, hall, Bool.false_eq_true, ↓reduceIte]
       obtain ⟨decl, hΔ, hJ, hD, hadm⟩ := hA.1
       have hpos' : ∀ (e : Scope.Entry) (x : Var _ e), Λ x ≠ .plain →
-          InstanceArgs.Positive sig'.HasMapAt E x as := fun e x hx => (hpos e x hx).inst_args
+          InstanceArgs.Positive sig'.HasMapAt (sig'.HasMapAt E) x as :=
+            fun e x hx => (hpos e x hx).inst_args
       rw [Term.substLevels, Term.subst]
       refine hI ⟨decl, hΔ, hJ.substLevels L, hD, hadm⟩
         (InstanceArgs.length_nest _ _ as)
@@ -424,7 +426,7 @@ theorem InstanceArgs.resumable_of {sig' : Signature}
     {Ψ Γ Δ : Scope} → (as : InstanceArgs k' Ψ Δ) → as.Instanced sig' → (Λ : Nesting Name Ψ) →
       (φ : Subst k Γ Ψ) →
       (∀ (e : Scope.Entry) (x : Var Ψ e), Λ x ≠ .plain →
-        InstanceArgs.Positive sig'.HasMapAt E x as) →
+        InstanceArgs.Positive sig'.HasMapAt (sig'.HasMapAt E) x as) →
       (∀ (e : Scope.Entry) (x : Var Ψ e), Λ x ≠ .plain →
         Term.Resumable sig names r qs ls ps κ χ (Λ x) (φ x)) →
       InstanceArgs.Resumable sig names r qs ls ps κ χ (as.nest (fun _ => none) @Λ)
@@ -659,9 +661,7 @@ theorem WfFields.exists_resumed {sigF : Signature} {decl : TypeDeclaration}
       rw [InstanceArgs.withVarying_rename, ← InstanceArgs.uniform_rename]
       refine congrArg Nest.ofArgs (InstanceArgs.nest_eq_of_toSubst _ _ νs hlen fun e y => ?_)
       rcases Nat.lt_or_ge y.level decl.uniformScope.length with hy | hy
-      · rw [InstanceArgs.toSubst_withVarying_of_lt decl.uniformScope.length _ _ (bs.rename β)
-          ((as₀.rename β).varying decl.varying) (fun _ _ => rfl) (Nat.le_refl _) y hy,
-          InstanceArgs.withVarying_split]
+      · rw [InstanceArgs.toSubst_uniform_withVarying (as₀.rename β) (bs.rename β) y hy]
         exact hA' e y
       · rw [hvar e y hy]
         exact InstanceArgs.nest_toSubst_withVarying _ _ _
@@ -767,10 +767,8 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
     have hres : ∀ (e : Scope.Entry) (x : Var decl.scope e), Nesting.ofArgs νs x ≠ .plain →
         Term.Resumable sig names r qs ls ps κ Grade.one (Nesting.ofArgs νs x)
           (((as.subst θ).boundVarying decl.varying).toSubst x) := fun e x hx => by
-      rw [InstanceArgs.boundVarying, InstanceArgs.toSubst_withVarying_of_lt
-        decl.uniformScope.length _ _ _ (((as.subst θ).rename (Ren.weakenN _)).varying decl.varying)
-        (fun _ _ => rfl) (Nat.le_refl _) x (hU x (Nest.isPlain_eq_false hx)),
-        ← InstanceArgs.uniform_rename, InstanceArgs.withVarying_split,
+      rw [InstanceArgs.boundVarying, ← InstanceArgs.uniform_rename,
+        InstanceArgs.toSubst_uniform_withVarying _ _ x (hU x (Nest.isPlain_eq_false hx)),
         ← InstanceArgs.toSubst_rename, Term.rename_eq_subst]
       exact ((InstanceArgs.Resumable.toSubst has' x).regrade Grade.one).subst _
     have hcase : ∀ c : decl.DataCase, ∃ ws,

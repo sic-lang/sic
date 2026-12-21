@@ -1206,6 +1206,16 @@ theorem InstanceArgs.toSubst_withVarying_of_lt {Γ : Scope} (m : Nat) :
         | .succ y, hy => h y hy)
       (Nat.le_succ_of_le hm) x hx
 
+/-- Arguments of the parameters that vary after the uniform arguments of `a` give a uniform
+parameter the abstraction of `a`. -/
+theorem InstanceArgs.toSubst_uniform_withVarying {Γ Δ : Scope} {n : Nat}
+    (a : InstanceArgs k Γ (Δ.extend n)) (bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩))
+    {e : Scope.Entry} (y : Var (Δ.extend n) e) (hy : y.level < Δ.length) :
+    ((a.uniform n).withVarying bs).toSubst y = a.toSubst y :=
+  (InstanceArgs.toSubst_withVarying_of_lt Δ.length (a.uniform n) (a.uniform n) bs (a.varying n)
+    (fun _ _ => rfl) (Nat.le_refl _) y hy).trans
+    (congrArg (fun a' => InstanceArgs.toSubst a' y) (InstanceArgs.withVarying_split n a))
+
 /-- Two uniform arguments followed by the same arguments of the parameters that vary give the same
 abstraction to a variable from a level from which the uniform arguments agree. -/
 theorem InstanceArgs.toSubst_withVarying_of_le {Γ : Scope} (m : Nat) :

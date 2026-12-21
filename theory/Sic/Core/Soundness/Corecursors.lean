@@ -93,17 +93,6 @@ theorem Computesι.obs_corec_iff {Δ₁ Δ₂ Δ : Scope} {D₁ D₂ D : Name} {
       exact ⟨.step (.beta h hi hD hI hg hv' hd hT hB hκ hw) hs, hv⟩
     | obs h => exact nomatch h
 
-/-- The observations `f` compute as the observations `o` by each destructor of `d̄` whose result
-it records in a universe, unless the quality `s` is that of the propositions, whose proofs need not
-compute: an observation by a destructor whose result it records as a proposition takes no step. -/
-def ObsEquiv (sig : Signature) (ι : Interpretation) (s : Quality) {k : Nat} {Γ : Scope}
-    {ns : List Name} (ds : Destructors k Γ ns) (f o : Observations) : Prop :=
-  s = .prop ∨ ∀ {d : Name} {p q ς : Grade} {ps : List Parameter} {Ξ : Scope}
-    {Θ : Telescope k Ξ ps} {B : Term k (Ξ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
-    (hpos : ds.Pos d p q ς Ξ Θ B ψ), hpos.sort.quality = .type →
-    ∀ (τ : Subst 0 [] (Scope.extend [] ps.length)) v,
-      Computesι sig ι ((f d ps).subst τ) v ↔ Computesι sig ι ((o d ps).subst τ) v
-
 theorem ObsEquiv.tail {s : Quality} {k : Nat} {Γ : Scope} {d : Name} {ns : List Name}
     {ps : List Parameter} {p q ς : Grade} {Θ : Telescope k Γ ps} {B : Term k (Γ.extend ps.length)}
     {κ : Universe k} {ψ : ResultOwnership Grade ps.length}
@@ -174,6 +163,22 @@ theorem AbstractionRel.congr_computes {n : Nat} {s : Quality} {ps : List Paramet
     exact hv.congr_computes (h.imp_right fun ⟨h₁, h₂⟩ => ⟨h₁ _, h₂ _⟩)
   exact ⟨fun h' ts us hts => (key ts us hts).1 (h' ts us hts),
     fun h' ts us hts => (key ts us hts).2 (h' ts us hts)⟩
+
+/-- The equality of a destructor whose result is not recursive relates the observation by it of
+observations that compute as observations that it relates to themselves, to itself and to them. -/
+theorem AbstractionRel.of_obsEquiv {n : Nat} {d : Name} {ns : List Name} {Γ : Scope}
+    {ps : List Parameter} {p q ς : Grade} {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)}
+    {κ : Universe 0} {ψ : ResultOwnership Grade ps.length}
+    {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {SΘ : FieldsRel} {F : Terms 0 [] → TermRel}
+    (hSp : Sic.Math.IsPer SΘ)
+    (hFv : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms →
+      ∃ v, FieldRel sig ι n (fun m _ => levelRel sig ι m) κ.quality v (F ts.terms))
+    {f g : Observations} (hfg : ObsEquiv sig ι .type (.cons (d := d) p q ς Θ B κ ψ ds) f g)
+    (hg : AbstractionRel SΘ F (g d ps) (g d ps)) :
+    AbstractionRel SΘ F (f d ps) (f d ps) ∧ AbstractionRel SΘ F (f d ps) (g d ps) := by
+  have h := hfg.head (s' := κ.quality) nofun (by cases κ.quality <;> simp)
+  exact ⟨(AbstractionRel.congr_computes hSp hFv (h.imp_right fun h => ⟨h, h⟩)).2 hg,
+    (AbstractionRel.congr_computes hSp hFv (h.imp_right fun h => ⟨h, fun _ _ => .rfl⟩)).2 hg⟩
 
 /-- At a nesting with positions, the relation of a type that computes only to types of sorts of the
 quality `q` relates alike terms that compute alike, unless `s` or `q` is the quality of the
@@ -1117,7 +1122,7 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
             (.sort (hpos.sort.substLevels L))) →
         (∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append ((Θ.substLevels L).subst
             (hpos.obsSubst o₁ θ))) τ₁ τ₂ →
-          NestPos sig ι Pos (.inst νs) (.inst νs)
+          NestPos sig ι Pos false (.inst νs) (.inst νs)
             ((B.substLevels L).subst (Subst.append (hpos.obsSubst o₁ θ) τ₁))
             ((B.substLevels L).subst (Subst.append (hpos.obsSubst o₂ θ') τ₂))) →
         ValidEqTerm₀ sig ι ((o₁ d ps).subst ts.toSubst) ((o₂ d ps).subst us.toSubst)
@@ -1197,7 +1202,7 @@ theorem DesRel.of_obsRel (hd : sig.Distinct) {n : Nat} {s : Quality} {κ : Unive
             (.sort (hpos.sort.substLevels L))) →
         (∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append ((Θ'.substLevels L).subst
             (hpos.obsSubst o₁ (Subst.snoc (e := .secondOrder ps ψ) θ (o₁ d ps))))) τ₁ τ₂ →
-          NestPos sig ι Pos (.inst νs) (.inst νs)
+          NestPos sig ι Pos false (.inst νs) (.inst νs)
             ((B'.substLevels L).subst (Subst.append
               (hpos.obsSubst o₁ (Subst.snoc (e := .secondOrder ps ψ) θ (o₁ d ps))) τ₁))
             ((B'.substLevels L).subst (Subst.append
@@ -1388,7 +1393,7 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
                 fun i => (hI.levelSubst i).closedValue).positionRel
               sig ι (fun D => (decl.blockInstance hI.inst D (.identity decl.scope)).atLevels
                 fun i => (hI.levelSubst i).closedValue) decl.varying a₁.toSubst a₂.toSubst)
-              (.inst νs) (.inst νs)
+              false (.inst νs) (.inst νs)
               ((B.substLevels hI.levelSubst).subst (Subst.append
                 (hpos.obsSubstOf T.name qs ls ps a₁ v) τ₁))
               ((B.substLevels hI.levelSubst).subst (Subst.append
@@ -1462,7 +1467,7 @@ theorem ValidEqTerm₀.corec (hd : sig.Distinct) {decl : TypeDeclaration}
               (hpos.obsSubstOf T'.name qs ls ps a₁ v))) τ₁ τ₂ →
             NestPos sig ι (((decl.params I).atLevels ρ).positionRel sig ι
                 (fun D => (decl.blockInstance I D (.identity decl.scope)).atLevels ρ)
-                decl.varying a₁.toSubst a₂.toSubst) (.inst νs) (.inst νs)
+                decl.varying a₁.toSubst a₂.toSubst) false (.inst νs) (.inst νs)
               ((B.substLevels Lρ).subst
                 (Subst.append (hpos.obsSubstOf T'.name qs ls ps a₁ v) τ₁))
               ((B.substLevels Lρ).subst

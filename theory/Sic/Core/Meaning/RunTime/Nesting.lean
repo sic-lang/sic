@@ -82,10 +82,10 @@ theorem RunNestRel.levelLe {sig : Signature} {ι : Interpretation} {P : Program}
       RunNestRel sig ι P n (fun k _ => levelRel sig ι k) τ A R
   | .plain hA hR => .plain hA (hR.levelLe hmn)
   | .direct (Y := Y) => .direct
-  | .codata h hI hA hadm hκ hn E hE hA₀ S hS hr hb hm =>
+  | .codata h hI hA hadm hκ hn E hE hA₀ S hS hr hb hm hcl =>
     .codata h hI hA hadm hκ (Nat.le_trans hn hmn) E hE hA₀ S
       (fun X hX T hT ls' hI' as' hA' => RunNestDesRel.levelLe hmn (hS X hX T hT ls' hI' as' hA'))
-      hr hb hm
+      hr hb hm hcl
   | .codataProp h hI hA hadm hκ hn => .codataProp h hI hA hadm hκ (Nat.le_trans hn hmn)
   | .data h hI hA hadm hκ hn E hE hA₀ S hS hr hb hm hq =>
     .data h hI hA hadm hκ (Nat.le_trans hn hmn) E hE hA₀ S
@@ -282,11 +282,11 @@ theorem RunNestRel.of_plain {sig : Signature} {ι : Interpretation} {P : Program
       cases h' with
       | direct => exact hr _
   | .codata (D := D) (qs := qs) (ls := ls) (ps := ps) (as := as) h hI hA _ hκ _ E hE hA₀ S hS
-      _ hb _, hτ, _, h' => by
+      _ hb _ _, hτ, _, h' => by
     subst hA
     cases hτ with
     | inst hνs =>
-      refine RunNestRel.codata_inv hd h hI hκ h' fun _ _ E' hE' hA₀' S' hS' _ _ hm' => ?_
+      refine RunNestRel.codata_inv hd h hI hκ h' fun _ _ E' hE' hA₀' S' hS' _ _ hm' _ => ?_
       exact fun H _ a ⟨v, ht, hx⟩ => ⟨v, ht, CodataType.runBlockRel_mono_of hE'.isPer hE.isPer
         hm' hb (fun X Y hX hY hXY T hT A hA₁ hA₂ H o a => by
           obtain ⟨ls', hI', as', rfl⟩ := hE.inst hI hA₂
@@ -561,12 +561,12 @@ theorem RunNestRel.to_plain {sig : Signature} {ι : Interpretation} {P : Program
         cases hE with
         | direct _ => exact hr _
   | .codata (D := D) (qs := qs) (ls := ls) (ps := ps) (as := as) h hI hA _ hκ _ E hE hA₀ S hS _ _
-      hm, hτ, _, h', _, _, hEq => by
+      hm _, hτ, _, h', _, _, hEq => by
     subst hA
     have hnd := TypeDeclaration.codataTypes_nodup (hd.nodup h.1)
     cases hτ with
     | inst hνs =>
-      refine RunNestRel.codata_inv hd h hI hκ h' fun _ _ E' hE' hA₀' S' hS' _ hb' _ => ?_
+      refine RunNestRel.codata_inv hd h hI hκ h' fun _ _ E' hE' hA₀' S' hS' _ hb' _ _ => ?_
       refine NestRel.codata_inv hd h hI hκ hEq fun _ _ _ Ee hEe hAe Se hSe _ _ hme => ?_
       exact fun H t a ⟨v, w, hv, hw, hxe⟩ ⟨v', hv', hx⟩ => by
         cases Computesι.det hd hv hw
@@ -997,6 +997,7 @@ theorem RunNestRel.codata_of_plain {sig : Signature} {ι : Interpretation} {P : 
   have hF := RunNestRel.codata (P := P) (νs := νs) (below := fun m _ => levelRel sig ι m) h hI rfl
     hadm hκ hn _ hE hA₀ (fun _ _ _ => S₀) (fun X _ => hS X)
     (fun _ _ _ _ _ _ _ _ _ => .rfl) (fun _ _ _ _ _ _ _ _ _ _ => .rfl) hm
+    fun hnp => absurd hrec hnp
   obtain ⟨hdecl, hT, rfl⟩ := h
   rwa [show CodataType.runBlockRel decl.codataTypes _ (fun _ _ _ => S₀) T.name _ =
       runCorecRel T.name S₀ from funext fun H => funext fun v => funext fun a => propext

@@ -48,7 +48,7 @@ theorem NestTelPos.inv_unmarked {E : IndexRel (Term 0 [])}
     (hb : A.blockNest names = .plain)
     (h : NestTelPos sig ι E P (Nest.marks names id) m₂ @ν₁ @ν₂ (.cons q p A Θ) @θ₁ @θ₂) :
     (A.nest (fun _ => none) @ν₁ ≠ .plain →
-      NestPos sig ι E (A.nest (fun _ => none) @ν₁) (A.nest (fun _ => none) @ν₂) (A.subst θ₁)
+      NestPos sig ι E false (A.nest (fun _ => none) @ν₁) (A.nest (fun _ => none) @ν₂) (A.subst θ₁)
         (A.subst θ₂)) ∧
     ∀ a₁ a₂, (A.nest (fun _ => none) @ν₁ = .plain → ValidEqTerm₀ sig ι a₁ a₂ (A.subst θ₁)) →
       NestTelPos sig ι E P (Nest.marks names id) m₂ (Nesting.lift (e := .var) @ν₁)
@@ -97,7 +97,7 @@ theorem NestPos.data_inv (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {decl : 
     (h : sig.HasDataType D decl T) {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
     (hI : decl.AsMany qs ls ps)
     {as : InstanceArgs 0 [] decl.scope} {νs : List (Nest Name)} {A₂ : Term 0 []}
-    (hP : NestPos sig ι E (.inst νs) (.inst νs) (.inst D qs ls ps as) A₂) :
+    (hP : NestPos sig ι E false (.inst νs) (.inst νs) (.inst D qs ls ps as) A₂) :
     ∃ (ls₂ : List (Level 0)) (as₂ : InstanceArgs 0 [] decl.scope)
       (_ : ls₂.length = decl.levels), A₂ = .inst D qs ls₂ ps as₂ ∧ Level.ListEquiv ls ls₂ ∧
       ∃ a₁ a₂ : InstanceArgs 0 [] decl.scope,

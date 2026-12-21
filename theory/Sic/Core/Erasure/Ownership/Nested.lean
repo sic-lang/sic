@@ -178,7 +178,7 @@ theorem Target.Ownership.body {Ω : Name → Multiplicity} {ρ ϱ o ς χ : Mult
       (MultiplicityVector.module Multiplicity.modality).one_smul φ
     rw [h1] at hO
     show Target.Ownership Ω φ .one
-      (.ctor 0 (.cons (ρ * .omega) .omega (if ρ = .zero then .erased else O) .nil))
+      (.ctor 0 (.cons .omega .omega (if ρ = .zero then .erased else O) .nil))
     refine .ctor (.cons (o := o) ?_ ((by decide : ∀ a : Multiplicity, .omega ≤ a) o) .nil)
     split
     · exact .erased _

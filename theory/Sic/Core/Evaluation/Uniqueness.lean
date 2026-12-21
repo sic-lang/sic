@@ -266,6 +266,91 @@ theorem EvalResume.reach {Ω : Name → Multiplicity} {H H' : Heap} {n : Nat} {E
           exact (hsc x _ b hcx ((by decide : ∀ π f y : Multiplicity, π ≤ f → f * y ≠ .zero →
             π * y ≠ .zero) _ _ _ hπ hδx) hφx
             (hb'.of_extends hH₂₃ hgs (.inr (hΦ.get x hcx)))).elim
+  | .rebind (E' := E') (ℓ₁ := ℓ₁) hE hlw =>
+    subst hE
+    have hπω : π = .omega := (by decide : ∀ p : Multiplicity, p ≤ .omega → p = .omega) _ hπ
+    subst hπω
+    have hν0 := hν (by decide)
+    have hων : Multiplicity.omega ·ᶜ ν = ν :=
+      funext fun x => (by decide : ∀ y : Multiplicity, y ≤ .zero → .omega * y = y) _ (hν0 x)
+    rw [hων] at hΦ
+    obtain ⟨Xs, hXs, rfl, -⟩ := hw.ctor_inv hlw
+    obtain _ | ⟨hx, hXs⟩ := hXs
+    cases hXs
+    rename_i U₁
+    cases hΦ with
+    | cons hc hv hE' =>
+      rename_i c₀ n _ _ ν Ua Ut
+      let H₁ := H ++ [.cell .omega ℓ₁]
+      have e : H ++ [.cell .omega ℓ₁, .corec _ (H.length :: E') Ps [] [] []] =
+          H₁ ++ [.corec _ (H.length :: E') Ps [] [] []] := by
+        rw [List.append_assoc]
+        rfl
+      have hl₁ : H₁.length = H.length + 1 := List.length_append
+      rw [e, ← hl₁]
+      have hH₁ : H.Extends H₁ := List.prefix_append _ _
+      have hH₁₂ : H₁.Extends (H₁ ++ [.corec _ (H.length :: E') Ps [] [] []]) :=
+        List.prefix_append _ _
+      have hH₂ := hH₁.trans hH₁₂
+      have hgs₁ := Heap.Annotation.set_extends H₁ g (n + 1) φ ν
+      have hgs : Heap.Annotation.Extends H g (g.set H₁.length _ φ ν) := fun ℓ hℓ =>
+        hgs₁ ℓ (Nat.lt_of_lt_of_le hℓ hH₁.length_le)
+      have hcell : (H₁ ++ [.corec _ (H.length :: E') Ps [] [] []])[H.length]? =
+          some (.cell .omega ℓ₁) :=
+        (List.getElem?_append_left (by rw [hl₁]; exact Nat.lt_succ_self _)).trans
+          List.getElem?_concat_length
+      have hE₃ : Heap.EnvReach (H₁ ++ [.corec _ (H.length :: E') Ps [] [] []])
+          (g.set H₁.length _ φ ν) (H.length :: E') ((g.set H₁.length _ φ ν).usage H₁.length (n + 1))
+          ((ν 0 ·ᶜ (Demand.unit H.length +ᶜ U₁)) +ᶜ Ut) := by
+        rw [(Heap.Annotation.set_self g H₁.length _ _ _).2]
+        exact .cons hcell (hx.mono hH₂ hgs) (hE'.mono hH₂ hgs)
+      refine ⟨_, _, hgs, (hg.concat (fun _ _ _ _ _ _ h => Value.noConfusion h)
+          (fun _ _ _ _ _ h => Value.noConfusion h)).concat_corec hφ hPs,
+        .corec List.getElem?_concat_length hE₃ .nil, fun b hb hΦ0 hw0 => ?_,
+        fun _ hsc' hB b hb => ?_⟩
+      · have hb₁ : b ≠ H₁.length := by omega
+        have hb₀ : b ≠ H.length := Nat.ne_of_lt hb
+        change Demand.unit H₁.length b + ((ν 0 * (Demand.unit H.length b + U₁ b) + Ut b) +
+          Multiplicity.zero) = .zero
+        change ν 0 * (Demand.unit c₀ b + Ua b) + Ut b = .zero at hΦ0
+        change Demand.unit w b + (Multiplicity.omega.references * U₁ b + .zero) = .zero at hw0
+        rw [show Demand.unit H₁.length b = .zero by simp only [Demand.unit, hb₁, ↓reduceIte],
+          show Demand.unit H.length b = .zero by simp only [Demand.unit, hb₀, ↓reduceIte]]
+        revert hΦ0 hw0
+        generalize ν 0 * (Demand.unit c₀ b + Ua b) = a
+        generalize Demand.unit w b = u
+        cases U₁ b <;> cases Ut b <;> cases ν 0 <;> cases a <;> cases u <;> decide
+      · change F b + (Demand.unit H₁.length b + ((ν 0 * (Demand.unit H.length b + U₁ b) +
+          Ut b) + Multiplicity.zero)) ≠ .omega
+        by_cases hbℓ : b = H₁.length
+        · subst hbℓ
+          rw [hF _ (by omega), hx.eq_zero _ (by omega), hE'.eq_zero _ (by omega),
+            show Demand.unit H.length H₁.length = .zero by
+              simp only [Demand.unit, hl₁, Nat.succ_ne_self, ↓reduceIte]]
+          simp only [Demand.unit]
+          cases ν 0 <;> decide
+        · cases hb with
+          | self => exact absurd rfl hbℓ
+          | ctor h' | cell h' | wrapped h' | resumedScope _ h' =>
+            cases (List.getElem?_concat_length (l := H₁)).symm.trans h'
+          | state h' hsj =>
+            cases (List.getElem?_concat_length (l := H₁)).symm.trans h'
+            cases hsj
+          | scope x h' hcx hδx hφx hb' =>
+            cases (List.getElem?_concat_length (l := H₁)).symm.trans h'
+            rw [(Heap.Annotation.set_self g H₁.length _ _ _).2] at hδx
+            rw [(Heap.Annotation.set_self g H₁.length _ _ _).1] at hφx
+            cases x using Fin.cases with
+            | zero =>
+              exact (hsc' 0 c₀ c₀ rfl ((by decide : ∀ y : Multiplicity, y ≠ .zero →
+                Multiplicity.omega * y ≠ .zero) _ hδx) hφx (.self c₀)).elim
+            | succ x =>
+              have he : (H.length :: E')[(x.succ : Nat)]? = (c₀ :: E')[(x.succ : Nat)]? := rfl
+              have hcx' := he ▸ hcx
+              have hcl := hb'.of_extends hH₂ hgs
+                (.inr ((Heap.EnvReach.cons hc hv hE').get x.succ hcx'))
+              exact (hsc' x.succ _ b hcx' ((by decide : ∀ y : Multiplicity, y ≠ .zero →
+                Multiplicity.omega * y ≠ .zero) _ hδx) hφx hcl).elim
   | .data (H' := H₁) (i := i₁) (πs := πs₁) (ϱs := ϱs₁) (as' := as₁) hlw hi hs =>
     obtain ⟨Us, hUs, rfl, hl⟩ := hw.ctor_inv hlw
     have e := MultiplicityVector.mul_omega_smul hν

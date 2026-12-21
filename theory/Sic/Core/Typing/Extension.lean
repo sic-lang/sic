@@ -400,8 +400,7 @@ theorem stableUnderExtension : StableUnderExtension := by
   case wfFields_nested =>
     exact fun hn hA₀ hκ hq hpos hpre hΘ hp hA₀_ih hΘ_ih => fun hs hw =>
       .nested hn (hA₀_ih hs hw) hκ hq
-        (fun z => (hpos z).mono fun _ _ => Signature.PositiveIn.mono hs)
-        (fun e he => hs (hpre e he)) (hΘ_ih hs hw) hp
+        (fun z => (hpos z).mono hs) (fun e he => hs (hpre e he)) (hΘ_ih hs hw) hp
   case wfDestructors_nil => exact fun hctx hctx_ih => fun hs hw => .nil (hctx_ih hs hw)
   case wfDestructors_cons =>
     exact fun hn hν hΘ hB hκ hp hds hΘ_ih hB_ih hds_ih => fun hs hw =>
