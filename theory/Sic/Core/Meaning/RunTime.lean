@@ -467,10 +467,10 @@ inductive RunNestRel (sig : Signature) (ι : Interpretation) (P : Program) (n : 
   arguments of its parameters as well as at the positions of the block.
   The clause reads the destructors of the whole block, as `(ty_λD)` does.
   When the destructors of `D` are not plain, the support of `E` at `D` holds the result of each
-  recursive destructor of `D` at an instance of this support, observed on observations that compute
-  as observations that the equality of the destructors relates, at the level of the instance, and
-  at arguments that the equality of its telescope relates, so that the support holds every instance
-  that a recursive destructor reaches.
+  destructor of `D` whose result is an instance of `D`, at an instance of this support, observed on
+  observations that compute as observations that the equality of the destructors relates, at the
+  level of the instance, and at arguments that the equality of its telescope relates, so that the
+  support holds every instance of `D` that its destructors reach.
   RFC: `\mathsf{rt}_{\lambda D}` -/
   | codata {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
