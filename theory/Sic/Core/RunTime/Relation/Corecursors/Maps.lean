@@ -2,7 +2,6 @@ module
 
 public import Sic.Core.Resumption.Positivity
 public import Sic.Core.RunTime.Relation
-public import Sic.Core.Soundness.Corecursors
 import Sic.Core.Meaning.Equality.Nesting
 import Sic.Core.Meaning.Levels.Results
 import Sic.Core.Meaning.Uniqueness.Per
@@ -20,6 +19,7 @@ import Sic.Core.Soundness.Recursors.Nested
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature
+public import Sic.Core.Nesting.Relation
 
 /-!
 # Run Time of the Maps

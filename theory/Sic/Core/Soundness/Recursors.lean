@@ -14,6 +14,7 @@ import Sic.Core.Soundness.Levels
 import Sic.Core.Soundness.Rules
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Syntax.Signature
+public import Sic.Core.Soundness.Signature
 
 /-!
 # Soundness of the Rules of the Recursors

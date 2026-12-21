@@ -2,7 +2,6 @@ module
 
 public import Sic.Core.Lifting.Extension
 public import Sic.Core.Lifting.Substitution
-public import Sic.Core.Soundness.Corecursors
 import Sic.Core.Lifting.Functionality
 import Sic.Core.Lifting.Observations
 import Sic.Core.Meaning.Equality.Nesting
@@ -16,6 +15,9 @@ import Sic.Core.Soundness.Nesting.Positions
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature
+public import Sic.Core.Meaning
+public import Sic.Core.Nesting.Relation
+import Sic.Core.Soundness.Corecursors
 
 /-!
 # Meaning of the Recursive Result of a Nested Field
@@ -334,7 +336,7 @@ theorem RedStar.beta_recursive (hd : sig.Distinct) (hpre : sig.HasPrelude)
   · simp only [Term.observed, hSs, hn]
     exact RedStar.resume_next hpre (.refl _) .nil
       (show Term.Packs sig ι (.ctor "Unit" [] [.zero] [] .nil "mk" .nil) .nil from
-        by unfold Term.Packs; exact ⟨_, _, _, _, _, (Whnf.ctor ..).computes⟩) hsort
+        by rw [Term.Packs.eq_1]; exact ⟨_, _, _, _, _, (Whnf.ctor ..).computes⟩) hsort
 
 /-! ## Corecursors of Liftings
 
