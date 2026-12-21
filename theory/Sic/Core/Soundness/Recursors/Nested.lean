@@ -470,7 +470,6 @@ theorem DesRel.positions (hd : sig.Distinct) {n : Nat} {s : Quality} {k' : Nat}
         exact DesRel.positions hd L ds (fun i => hN (i + 1)) (hG _ hA) hGo _ _ _ _ _ _ _ _ _ hpos'
           _ hΘ' ts us hts
 
-
 /-- The relation of the destructors carries a telescope in `U_n` at each destructor that is plain or
 recursive, at the observations that it relates. -/
 theorem DesRel.telRel {n : Nat} {s : Quality} {k' : Nat} (L : Fin k' → Level 0) :

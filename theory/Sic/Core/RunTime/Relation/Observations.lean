@@ -428,7 +428,6 @@ theorem RunDesRel.of_positions (hd : sig.Distinct) {n : Nat} {k' : Nat} (L : Fin
         hH' ts bs hts ⟨v, _, _, hv', hF ts htt v hv', hR ts htt v hv'⟩ ϖ'
       exact ⟨w, H'', tr, hev, RunFieldRel.of_runsAs hd (hR ts htt v hv') hv' hw⟩
 
-
 /-! ## Observations
 
 The erasure of an observation evaluates its term, then its arguments, then observes the closure at
