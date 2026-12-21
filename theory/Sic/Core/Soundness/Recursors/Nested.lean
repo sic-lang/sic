@@ -1363,6 +1363,20 @@ theorem NestPos.codata_inv (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {top :
     exact ⟨_, _, hI₂.levelEquiv hls, rfl, hls, hrec, hdir, hpre, P, hP, hu, hS⟩
   | data h₂ => exact (hd.inst_data_codata h₂ h hA.symm).elim
 
+/-- The positions of an instance of a data type do not read the flag of the top of a field. -/
+theorem NestPos.false_of_data (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {top : Bool}
+    {decl : TypeDeclaration} {D : Name} {T : DataType decl.sorts decl.grades decl.levels decl.scope}
+    (h : sig.HasDataType D decl T) {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
+    {as : InstanceArgs 0 [] decl.scope} {ν₁ ν₂ : Nest Name} {A₂ : Term 0 []}
+    (hP : NestPos sig ι E top ν₁ ν₂ (.inst D qs ls ps as) A₂) :
+    NestPos sig ι E false ν₁ ν₂ (.inst D qs ls ps as) A₂ := by
+  generalize hA : Term.inst D qs ls ps as = A at hP ⊢
+  cases hP with
+  | plain => exact .plain
+  | direct h' => exact .direct h'
+  | codata h₂ => exact (hd.inst_data_codata h h₂ hA).elim
+  | data h₂ hI hls a₁ a₂ hctx ha hS => exact .data h₂ hI hls a₁ a₂ hctx ha hS
+
 /-- Two types of a nested field whose positions are related without the flag, the first an instance
 of a codata type, are instances of this type at levels of the same values, none of whose
 destructors is recursive or nested. -/
