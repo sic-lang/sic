@@ -470,6 +470,31 @@ theorem DesRel.positions (hd : sig.Distinct) {n : Nat} {s : Quality} {k' : Nat}
         exact DesRel.positions hd L ds (fun i => hN (i + 1)) (hG _ hA) hGo _ _ _ _ _ _ _ _ _ hpos'
           _ hΘ' ts us hts
 
+
+/-- The relation of the destructors carries a telescope in `U_n` at each destructor that is plain or
+recursive, at the observations that it relates. -/
+theorem DesRel.telRel {n : Nat} {s : Quality} {k' : Nat} (L : Fin k' → Level 0) :
+    {Γ : Scope} → {ns : List Name} → (ds : Destructors k' Γ ns) → {rs : Nat → Nest NestLeaf} →
+      (∀ i, rs i = .plain ∨ ∃ Y, rs i = .direct Y) → {θ : Subst 0 [] Γ} → {S : ObsRel} →
+      DesRel sig ι n (fun m _ => levelRel sig ι m) s rs (ds.substLevels L) @θ S →
+      {o : Observations} → S o o →
+      ∀ {d : Name} {p q ς : Grade} {ps : List Parameter} {Ξ : Scope} {Θ : Telescope k' Ξ ps}
+        {B : Term k' (Ξ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
+        (hpos : ds.Pos d p q ς Ξ Θ B ψ),
+        ∃ SΘ, TelRel sig ι n (fun m _ => levelRel sig ι m) .type (fun _ => .plain)
+          ((Θ.substLevels L).subst (hpos.obsSubst o θ)) SΘ
+  | _, _, .nil, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hpos => nomatch hpos
+  | _, _, .cons _ _ _ _ _ _ _ ds, _, hN, _, _, h, _, ho, _, _, _, _, _, _, _, _, _, hpos => by
+    cases h with
+    | nested hrs => rcases hN 0 with h0 | ⟨_, h0⟩ <;> rw [h0] at hrs <;> cases hrs
+    | recursive _ hΘ _ _ _ _ hG =>
+      cases hpos with
+      | here => exact ⟨_, hΘ⟩
+      | there hpos' => exact DesRel.telRel L ds (fun i => hN (i + 1)) (hG _) ho.2 hpos'
+    | cons hΘ _ _ _ _ _ _ hG _ _ =>
+      cases hpos with
+      | here => exact ⟨_, hΘ⟩
+      | there hpos' => exact DesRel.telRel L ds (fun i => hN (i + 1)) (hG _ ho.1) ho.2 hpos'
 end
 
 section
