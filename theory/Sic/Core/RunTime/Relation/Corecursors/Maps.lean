@@ -476,7 +476,7 @@ theorem ResumedNest.Agrees.evalResume (hd : sig.Distinct) {Pos : IndexRel (Term 
     (hleaf : RunResumedLeaf sig ι P names r qs ls ps κ Ss gs m E₀ Ps leaf H₀ Pos Q)
     (hleafs : ∀ j, (leaf j).IsLeaf) {ϰ : ResumedNest} {ν : Nest Name} {A' : Term 0 []} :
     ResumedNest.Agrees sig names ϰ ν A' → ∀ {A A₂ : Term 0 []}, Term.LevelEquiv A A' →
-    NestPos sig ι Pos ν ν A A₂ → ∀ {χ : Grade} {t w : Term 0 []},
+    NestPos sig ι Pos false ν ν A A₂ → ∀ {χ : Grade} {t w : Term 0 []},
     Term.Resumed (sig.interpret ι) names r qs ls ps κ χ Ss gs ν A' t w →
     ((∃ νs, ν = .inst νs) → (A.positionsIn names κ r χ Ss ν).ComputesToType sig ι) →
     ValidTerm₀ sig ι t (A.positionsIn names κ r χ Ss ν) →
@@ -905,7 +905,7 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
     RunNestRel sig ι P n (fun m _ => levelRel sig ι m) τ A R →
     ((∃ νs, τ = .inst νs) → A.ComputesToType sig ι) →
     ∀ {ν : Nest Name}, Nest.Rel (fun D Y => Y = Q D) ν τ → ∀ {A₂ : Term 0 []},
-      NestPos sig ι Pos ν ν A A₂ →
+      NestPos sig ι Pos false ν ν A A₂ →
     ∀ {χ : Grade} {ϰ : ResumedNest} {A' t w : Term 0 []}, Term.LevelEquiv A A' →
       ResumedNest.Agrees sig names ϰ ν A' →
       Term.Resumed (sig.interpret ι) names r qs ls ps κ χ Ss gs ν A' t w →
@@ -1405,7 +1405,7 @@ theorem RunNestDesRel.resumed (hd : sig.Distinct)
     have hgr : ∀ l (p' : Parameter), ps'[l]? = some p' →
         Parameter.grades ps' l ∉ Mode.oneOne.erased → p'.usage ∉ Mode.oneOne.erased :=
       fun _ _ hl h => Parameter.grades_of_getElem? hl ▸ h
-    have hPos : NestPos sig ι Pos (B.nest (fun _ => none) (Nesting.liftN ps'.length ν))
+    have hPos : NestPos sig ι Pos false (B.nest (fun _ => none) (Nesting.liftN ps'.length ν))
         (B.nest (fun _ => none) (Nesting.liftN ps'.length ν))
         (B.subst (Subst.append θ ts.toSubst)) (B.subst (Subst.append θ₂ ts.toSubst)) := by
       cases hP with

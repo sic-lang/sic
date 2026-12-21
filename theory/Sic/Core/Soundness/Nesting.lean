@@ -418,7 +418,7 @@ def posReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (E : 
     (hE : ∀ D A₁ A₂ A₁' A₂', E D A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
       E D A₁' A₂') :
     Reading sig ι Name (Name → Term 0 [] → Term 0 [] → Prop) where
-  rd := fun _ => NestPos sig ι E
+  rd := fun _ => NestPos sig ι E false
   dr := fun P m₁ m₂ _ _ ν₁ ν₂ ds θ₁ θ₂ => NestDesPos sig ι E P m₁ m₂ @ν₁ @ν₂ ds @θ₁ @θ₂
   ok := fun _ _ => True
   plain := fun _ _ _ => .plain
@@ -445,7 +445,7 @@ def posReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (E : 
       rw [InstanceArgs.withVarying_split]
       exact decl.blockInstance_atLevels_subst hI a D
     refine ⟨(decl.varyingRel sig ι hI as₁ as₁' as₂ as₂').only D, trivial, fun hfin => ?_⟩
-    refine .codata hT hI (Level.ListEquiv.refl _) hrec
+    refine .codata hT hI (Level.ListEquiv.refl _) (fun _ => hrec) (fun h => nomatch h)
       ((decl.varyingRel sig ι hI as₁ as₁' as₂ as₂').only D)
       ⟨rfl, _, _, hargs, hinst as₁', hinst as₂'⟩
       fun T' hT' ls₁' ls₂' hI' a₁ a₂ ⟨hD, bs₁, bs₂, hbs, e₁, e₂⟩ => ?_
@@ -486,7 +486,8 @@ theorem NestPos.readsNested (hS : TypingSound sig ι) (hd : sig.Distinct)
     (hE : ∀ D A₁ A₂ A₁' A₂', E D A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
       E D A₁' A₂')
     {sigT : Signature} (hent : sig.ValidEntries ι sigT) :
-    ReadsNested sig ι (fun (_ : Name → Term 0 [] → Term 0 [] → Prop) => NestPos sig ι E) sigT :=
+    ReadsNested sig ι (fun (_ : Name → Term 0 [] → Term 0 [] → Prop) => NestPos sig ι E false)
+      sigT :=
   ReadsInstances.readsNested hS hent ((posReading sig ι hd E hE).readsInstances hS sigT hent)
 
 theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : sig.Distinct)
@@ -533,7 +534,7 @@ theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : s
     NestPos sig ι (((decl.params I).atLevels ρ).positionRel sig ι
         (fun D => (decl.blockInstance I D (.identity decl.scope)).atLevels ρ) decl.varying
         ((as.atLevels ρ).subst σ₁).toSubst ((as.atLevels ρ).subst σ₂).toSubst)
-      ((A₀.subst (decl.blockFamilies I as)).blockNest decl.names)
+      false ((A₀.subst (decl.blockFamilies I as)).blockNest decl.names)
       ((A₀.subst (decl.blockFamilies I as)).blockNest decl.names)
       (((A₀.subst (decl.blockFamilies I as)).atLevels ρ).subst σ₁)
       (((A₀.subst (decl.blockFamilies I as)).atLevels ρ).subst σ₂) ∧

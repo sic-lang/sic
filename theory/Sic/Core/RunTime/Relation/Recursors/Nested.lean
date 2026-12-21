@@ -815,7 +815,7 @@ theorem RunNestRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       Nest.All (fun Y => ∀ B, RunLeafCongr sig ι (Y B)) τ →
       Nest.All (RunLeafOfTypes sig ι) τ → Nest.All Term.LevelInvariant τ →
       ∀ {ν : Nest Name}, Nest.Rel (RunResultLeaf sig ι P v ρ₁ φ block ρ ϱ Ns₀ E₀ Hb EI) ν τ →
-      NestPos sig ι EI ν ν A A →
+      NestPos sig ι EI false ν ν A A →
       ∀ t, ValidTerm₀ sig ι t A → NestedRunsAt sig ι P v ρ₁ φ block ρ ϱ Ns₀ E₀ Hb ν A t R
   | .plain _ _, _, _, _, _, hν, _, _, _ => by
     cases hν with
@@ -1051,7 +1051,7 @@ theorem RunsAs.nested (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hτq : Nest.All (RunLeafOfTypes sig ι) τ)
     (hτm : Nest.All (fun Y => ∀ B, (Y B).Monotone) τ) (hτl : Nest.All Term.LevelInvariant τ)
     {ν : Nest Name} (hν : Nest.Rel (RunResultLeaf sig ι P v ρ₁ φ block ρ ϱ Ns₀ E₀ Hb EI) ν τ)
-    (hP : NestPos sig ι EI ν ν A A)
+    (hP : NestPos sig ι EI false ν ν A A)
     {t e A' : Term 0 []} (ht : ValidTerm₀ sig ι t A) {mr : Lifting.Result 0}
     (hres : Term.NestedResult sig v ρ₁ φ ν A t e) (hL : Term.Lifts sig v ρ₁ ν t A A' mr)
     {σ : Shape} {π χ : Grade}

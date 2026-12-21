@@ -1286,7 +1286,7 @@ theorem NestPos.inst_inv (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {decl : 
     (h : sig.HasCodataType D decl T) {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
     (hI : decl.AsMany qs ls ps)
     {as : InstanceArgs 0 [] decl.scope} {νs : List (Nest Name)} {A₂ : Term 0 []}
-    (hP : NestPos sig ι E (.inst νs) (.inst νs) (.inst D qs ls ps as) A₂) :
+    (hP : NestPos sig ι E false (.inst νs) (.inst νs) (.inst D qs ls ps as) A₂) :
     ∃ (ls₂ : List (Level 0)) (as₂ : InstanceArgs 0 [] decl.scope)
       (_ : decl.AsMany qs ls₂ ps),
       A₂ = .inst D qs ls₂ ps as₂ ∧ Level.ListEquiv ls ls₂ ∧ (T.body hI.inst).Plain decl.names ∧
@@ -1295,15 +1295,15 @@ theorem NestPos.inst_inv (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {decl : 
           ((T.body hI.inst).substLevels hI.levelSubst) as.toSubst as₂.toSubst := by
   generalize hA : Term.inst D qs ls ps as = A at hP
   cases hP with
-  | codata h₂ hI₂ hls hrec P hP hS =>
+  | codata h₂ hI₂ hls hrec _ P hP hS =>
     injection hA with _ _ hD hqs hls' hps has
     subst hD hqs hls' hps
     obtain ⟨rfl, hT⟩ := hd.hasCodataType_unique h h₂
     cases eq_of_heq hT
     cases eq_of_heq has
     obtain ⟨-, hmem, rfl⟩ := h
-    exact ⟨_, _, hI₂.levelEquiv hls, rfl, hls, hrec,
-      (hS T hmem _ _ hI as _ hP).none_of_plain (hrec.substLevels _)⟩
+    exact ⟨_, _, hI₂.levelEquiv hls, rfl, hls, hrec rfl,
+      (hS T hmem _ _ hI as _ hP).none_of_plain ((hrec rfl).substLevels _)⟩
   | data h₂ => exact (hd.inst_data_codata h₂ h hA.symm).elim
 
 /-- The recursive results of the observations of two terms of instances of a codata type at levels
@@ -1374,7 +1374,7 @@ theorem NestRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     NestRel sig ι n (fun m _ => levelRel sig ι m) s τ A₁ F →
       Nest.All (fun x => LeafCongr sig ι x) τ →
       ∀ {ν : Nest Name}, Nest.Rel (ResultLeaf sig ι v ρ₁ ρ₂ φ₁ φ₂ E) ν τ →
-      ∀ {A₂ : Term 0 []}, NestPos sig ι E ν ν A₁ A₂ →
+      ∀ {A₂ : Term 0 []}, NestPos sig ι E false ν ν A₁ A₂ →
       ∀ t₁ t₂, F t₁ t₂ → ∀ A₁' A₂', Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
         ResultSoundAt sig ι v ρ₁ ρ₂ φ₁ φ₂ ν A₁' A₂' t₁ t₂
   | .plain _ _, _, _, hν, _, _, _, _, _, _, _, _, _ => by
@@ -1525,7 +1525,7 @@ theorem NestDesRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       (mark := fun _ => none) (fun _ _ h => nomatch h) (Nesting.liftN_rel₃ ps.length hAll) B
     rw [← h0] at hAllB
     have hRelB := Term.nest_rel_of_nest_eq (Nesting.liftN_rel₃ ps.length hRel) B (hm 0)
-    have hPB : NestPos sig ι E (B.nest (fun _ => none) (Nesting.liftN ps.length ν))
+    have hPB : NestPos sig ι E false (B.nest (fun _ => none) (Nesting.liftN ps.length ν))
         (B.nest (fun _ => none) (Nesting.liftN ps.length ν)) (B.subst (Subst.append θ₁ ts.toSubst))
         (B.subst (Subst.append θ₂ us.toSubst)) := by
       cases hP with
