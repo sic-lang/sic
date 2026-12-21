@@ -292,7 +292,7 @@ theorem ValidEqTerm₀.recursorBranch (hd : sig.Distinct) (hord : sig.LiftsInOrd
     (hLc : ∀ D, LeafCongr sig ι (L D))
     (hN : Terms.NestedRel sig ι n s L ((con.fields hI₁.inst).nest decl.names)
       (con.fieldsAt hI₁.inst hI₁.levelSubst a₁) ts₁.terms ts₂.terms)
-    (hP : Terms.Positions sig ι E ((con.fields hI₁.inst).nest decl.names)
+    {top : Bool} (hP : Terms.Positions sig ι E top ((con.fields hI₁.inst).nest decl.names)
       ((con.fieldsAt hI₁.inst hI₁.levelSubst a₁).typesAt ts₁)
       ((con.fieldsAt hI₁.inst hI₂.levelSubst a₂).typesAt ts₂)) :
     EqSubst sig ι (Context.empty.append (con.fieldsAt hI₁.inst hI₁.levelSubst a₁)) ts₁.toSubst
@@ -425,7 +425,7 @@ theorem ValidTypeDeclaration.positions {decl : TypeDeclaration}
     Terms.Positions sig ι
       (((decl.params hI.inst).atLevels fun i => (hI.levelSubst i).closedValue).positionRel
         sig ι (fun D => (decl.blockInstance hI.inst D (.identity decl.scope)).atLevels
-          fun i => (hI.levelSubst i).closedValue) decl.varying a₁.toSubst a₂.toSubst)
+          fun i => (hI.levelSubst i).closedValue) decl.varying a₁.toSubst a₂.toSubst) false
       ((con.fields hI.inst).nest decl.names)
       ((con.fieldsAt hI.inst hI.levelSubst a₁).typesAt ts₁)
       ((con.fieldsAt hI.inst hI'.levelSubst a₂).typesAt ts₂) := by
