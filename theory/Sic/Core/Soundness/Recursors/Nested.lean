@@ -1424,6 +1424,26 @@ theorem Destructors.Pos.result_atLevels {decl : TypeDeclaration} {D : Name}
     (Term.substLevels_levelEquiv (hls₁.getFin hI.levels (hI.levelEquiv hls₁).levels) B)
 
 /-- The telescope of a destructor at the observations of a term of an instance whose arguments are
+equal up to their levels to those at which the destructors are read is, up to its levels, its
+telescope at the levels and the arguments of that instance. -/
+theorem Destructors.Pos.telescope_atLevels {decl : TypeDeclaration} {D : Name}
+    {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
+    {ls ls₁ : List (Level 0)} {ps : List Grade} (hI : decl.AsMany qs ls ps)
+    (hls₁ : Level.ListEquiv ls ls₁) {as as₁ : InstanceArgs 0 [] decl.scope}
+    (has₁ : InstanceArgs.LevelEquiv as as₁) {t : Term 0 []} {d : Name} {p q ς : Grade}
+    {ps₁ : List Parameter} {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁}
+    {B : Term decl.levels (Ξ.extend ps₁.length)} {ψ : ResultOwnership Grade ps₁.length}
+    (hpos : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ) :
+    Telescope.LevelEquiv
+      ((Θ.substLevels hI.levelSubst).subst
+        (hpos.obsSubst (t.observation D qs ls₁ ps as₁) as.toSubst))
+      ((Θ.substLevels (hI.levelEquiv hls₁).levelSubst).subst
+        (hpos.obsSubstOf D qs ls₁ ps as₁ t)) :=
+  Telescope.LevelEquiv.subst
+    (Destructors.Pos.obsSubst_levelEquiv (fun _ _ => Term.LevelEquiv.refl _) hpos has₁.toSubst)
+    (Telescope.substLevels_levelEquiv (hls₁.getFin hI.levels (hI.levelEquiv hls₁).levels) Θ)
+
+/-- The telescope of a destructor at the observations of a term of an instance whose arguments are
 equal up to their levels to those at which the destructors are read relates what it relates at the
 levels and the arguments of that instance. -/
 theorem Destructors.Pos.telRel_atLevels (hd : sig.Distinct) {n : Nat} {decl : TypeDeclaration}
@@ -1441,10 +1461,7 @@ theorem Destructors.Pos.telRel_atLevels (hd : sig.Distinct) {n : Nat} {decl : Ty
       ((Θ.substLevels (hI.levelEquiv hls₁).levelSubst).subst
         (hpos.obsSubstOf D qs ls₁ ps as₁ t)) SΘ :=
   TelRel.levelEquiv hd (levelRel_levelInvariant_lt hd n) hΘ
-    (Telescope.LevelEquiv.subst
-      (Destructors.Pos.obsSubst_levelEquiv (fun _ _ => Term.LevelEquiv.refl _) hpos has₁.toSubst)
-      (Telescope.substLevels_levelEquiv (hls₁.getFin hI.levels (hI.levelEquiv hls₁).levels) Θ))
-    (fun _ => .plain)
+    (hpos.telescope_atLevels hI hls₁ has₁) (fun _ => .plain)
 
 /-- A type equal up to its levels to an instance at the uniform arguments `as` and to an instance
 whose last `n` parameters vary is equal up to its levels to the first instance at the arguments that
