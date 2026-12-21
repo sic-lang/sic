@@ -1,6 +1,6 @@
 module
 
-public import Sic.Core.Lifting.Recursion
+public import Sic.Core.Lifting.Neutral
 public import Sic.Core.Typing.Lifting.Types
 import Sic.Core.Lifting.Functionality
 import Sic.Core.Lifting.Nesting
