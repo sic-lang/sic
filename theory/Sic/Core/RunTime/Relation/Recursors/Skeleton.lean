@@ -277,9 +277,9 @@ termination_by structural _ _ _ _ _ _ _ _ _ _ _ h _ _ _ _ _ _ _ _ _ _ _ _ _ _ =>
 
 end
 
-/-- The oracle of `NestedRunsAt.inst_coind` for the recursor of the multiplicity `0` at an instance of
-a codata type whose destructors are plain or recursive to their own type, from the recursive results
-of the destructors read at an instance equal to it up to its levels.
+/-- The oracle of `NestedRunsAt.inst_coind` for the recursor of the multiplicity `0` at an instance
+of a codata type whose destructors are plain or recursive to their own type, from the recursive
+results of the destructors read at an instance equal to it up to its levels.
 At a recursive destructor, the leaf of the type relates the result of the observation, at an
 instance that `Pb` relates to itself, equal up to its levels to the instance at the arguments that
 vary of the result. -/
@@ -339,7 +339,8 @@ theorem NestedRunsAt.skeletonOracle (hd : sig.Distinct) {n : Nat} {decl : TypeDe
               .inst D qs' ls' ps' cs →
             ∃ B₁ t', Pb D B₁ B₁ ∧
               Term.LevelEquiv B₁ (.inst D qs ls ps (au.withVarying (cs.varying decl.varying))) ∧
-              lf D B₁ ((t.observation D qs ls ps (au.withVarying b) d ps₁).subst ts.toSubst) t') := by
+              lf D B₁ ((t.observation D qs ls ps (au.withVarying b) d ps₁).subst ts.toSubst)
+                t') := by
   obtain ⟨SΘ, hΘ, hs⟩ := H
   refine ⟨SΘ, Destructors.Pos.telRel_atLevels hd hIB hlB haB hpos hΘ, fun ts hts =>
     ⟨fun hne R => ?_, fun hB _ _ _ _ cs e => ?_⟩⟩
@@ -400,7 +401,8 @@ theorem RunsAs.nestedSkeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     have hX : X.Respects Eb := Family.Respects.restrict hEb.isPer Family.gfp_respects
     have hXtype := CodataType.gfp_restrict_isTypeOfSort h hI hκ hEb hm
     obtain ⟨w₁, w₂, hc₁, hc₂, hw⟩ := ht
-    exact NestedRunsAt.inst_coind (ρ := .zero) (n := n) hd hord (fun h0 => (h0 rfl).elim) hb hbn h hI
+    exact NestedRunsAt.inst_coind (ρ := .zero) (n := n) hd hord (fun h0 => (h0 rfl).elim) hb hbn
+      h hI
       (as := as.uniform decl.varying) hadm hpre
       (fun bs t _ => ∃ B t', P' T.name B B ∧
         Term.LevelEquiv B (.inst T.name qs ls ps ((as.uniform decl.varying).withVarying bs)) ∧
@@ -453,7 +455,8 @@ theorem RunsAs.nestedSkeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       · exact hdir rfl
     let X := (Family.gfp Eb (CodataType.blockTruthStep decl.codataTypes Sb)).restrict Eb
     have hX : X.Respects Eb := Family.Respects.restrict hEb.isPer Family.gfp_respects
-    exact NestedRunsAt.inst_coind (ρ := .zero) (n := n) hd hord (fun h0 => (h0 rfl).elim) hb hbn h hI
+    exact NestedRunsAt.inst_coind (ρ := .zero) (n := n) hd hord (fun h0 => (h0 rfl).elim) hb hbn
+      h hI
       (as := as.uniform decl.varying) hadm hpre
       (fun bs _ _ => ∃ B, P' T.name B B ∧
         Term.LevelEquiv B (.inst T.name qs ls ps ((as.uniform decl.varying).withVarying bs)) ∧
