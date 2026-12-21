@@ -1361,8 +1361,8 @@ theorem RunNestDesRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         (TelRel.levelLe (Nat.le_max_right n nE) hΘE) _ _).1 htt
       exact (FieldRel.unique hd ihE ((hFE ts httE vB hvB).levelLe (Nat.le_max_right n nE)) _ _
         (hFB.levelLe (Nat.le_max_left n nE)) _ _).1 (hSf ts us htsE)
-    obtain ⟨SΘ₁, RΘ₁, Rb, i, hi, hΘ₁, hΘE₁, hRΘ₁, hAbs, hN⟩ := RunNestDesRel.nestedRuns (Pb := Pb) hd hord
-      hr hb hbn hprop hmark hp (hG _ hAf) hds.cons_inv.2
+    obtain ⟨SΘ₁, RΘ₁, Rb, i, hi, hΘ₁, hΘE₁, hRΘ₁, hAbs, hN⟩ :=
+      RunNestDesRel.nestedRuns (Pb := Pb) hd hord hr hb hbn hprop hmark hp (hG _ hAf) hds.cons_inv.2
       (fun hnp => hlf fun hpl' => hnp (hpl'.cons_inv.2))
       (Nesting.lift_rel₃ hAll) (Nesting.lift_rel₃ hAllq)
       (Nesting.lift_rel₃ hAllL) (Nesting.lift_rel₃ hRel)
