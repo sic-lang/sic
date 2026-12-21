@@ -502,6 +502,58 @@ theorem DesRel.telRel {n : Nat} {s : Quality} {k' : Nat} (L : Fin k' → Level 0
       cases hpos with
       | here => exact ⟨_, hΘ⟩
       | there hpos' => exact DesRel.telRel L ds (fun i => hN (i + 1)) (hG _ ho.1) ho.2 hpos'
+
+/-- The relation of the destructors relates, at a recursive destructor whose result is a type, the
+observations `f` by this destructor to themselves by the relation that the nesting gives its result,
+when they compute as observations that it relates to themselves, at arguments that the equality of
+its telescope at `f` relates. -/
+theorem DesRel.recursiveAt (hd : sig.Distinct) {n : Nat} {k' : Nat} (L : Fin k' → Level 0)
+    {d : Name} {p q ς : Grade} {ps : List Parameter} {Y : NestLeaf}
+    (hY : ∀ A a a' b b', (∀ w, Computesι sig ι a w ↔ Computesι sig ι a' w) →
+      (∀ w, Computesι sig ι b w ↔ Computesι sig ι b' w) → (Y A a b ↔ Y A a' b')) :
+    {Γ : Scope} → {ns : List Name} → (ds : Destructors k' Γ ns) → {rs : Nat → Nest NestLeaf} →
+      {θ : Subst 0 [] Γ} → {S : ObsRel} →
+      DesRel sig ι n (fun m _ => levelRel sig ι m) .type rs (ds.substLevels L) @θ S →
+      {o f : Observations} → S o o → ObsEquiv sig ι .type (ds.substLevels L) f o →
+      ∀ {Ξ : Scope} {Θ : Telescope k' Ξ ps} {B : Term k' (Ξ.extend ps.length)}
+        {ψ : ResultOwnership Grade ps.length} (hpos : ds.Pos d p q ς Ξ Θ B ψ),
+        hpos.sort.quality = .type → rs hpos.index = .direct Y → ∀ SΘ : FieldsRel,
+        TelRel sig ι n (fun m _ => levelRel sig ι m) .type (fun _ => .plain)
+          ((Θ.substLevels L).subst (hpos.obsSubst f θ)) SΘ →
+        ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms →
+          Y ((B.substLevels L).subst (Subst.append (hpos.obsSubst f θ) ts.toSubst))
+            ((f d ps).subst ts.toSubst) ((f d ps).subst ts.toSubst)
+  | _, _, .nil, _, _, _, _, _, _, _, _, _, _, _, _, hpos, _, _, _, _, _, _ => nomatch hpos
+  | _, _, .cons _ _ _ _ _ _ _ ds, _, _, _, h, o, f, ho, hfo, _, _, _, _, hpos, hq, hY0, SΘ',
+      hΘ', ts, hts => by
+    have ihm := levelRel_isPer_lt (ι := ι) hd n
+    cases h with
+    | nested hrs =>
+      cases hpos with
+      | here => exact nomatch hrs.symm.trans hY0
+      | there hpos' =>
+        rename_i hG
+        exact DesRel.recursiveAt hd L hY ds (hG _) ho.2 hfo.tail hpos' hq hY0 SΘ' hΘ' ts hts
+    | @recursive _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ Y' hrs hΘ F hF _ G hG =>
+      cases hpos with
+      | here =>
+        cases hrs.symm.trans hY0
+        have hts' := (TelRel.unique hd ihm hΘ' _ _ hΘ _ _).1 hts
+        have hSp := TelRel.isPer hd ihm (fun _ => .plain) hΘ
+        have hc := (hfo.head (s' := .type) nofun (.inr hq)).resolve_left nofun ts.toSubst
+        exact (hY _ _ _ _ _ hc hc).2 ((hF ts (hSp.left hts') _ _).1 (ho.1 ts ts hts'))
+      | there hpos' =>
+        exact DesRel.recursiveAt hd L hY ds (hG _) ho.2 hfo.tail hpos' hq hY0 SΘ' hΘ' ts hts
+    | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ hΘ F hB hF _ _ G hG hresp hrs =>
+      cases hpos with
+      | here => exact nomatch hrs.symm.trans hY0
+      | there hpos' =>
+        obtain ⟨hSf, hfoE⟩ := AbstractionRel.of_obsEquiv
+          (TelRel.isPer hd ihm (fun _ => .plain) hΘ)
+          (fun ts hts => have ⟨v, hv⟩ := hB ts hts; ⟨v, hF ts hts v hv⟩) hfo ho.1
+        exact DesRel.recursiveAt hd L hY ds (hG _ hSf) ((hresp _ _ hfoE o o).2 ho.2) hfo.tail
+          hpos' hq hY0 SΘ' hΘ' ts hts
+
 end
 
 section
@@ -1381,6 +1433,28 @@ theorem NestPos.false_of_data (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {to
   | direct h' => exact .direct h'
   | codata h₂ => exact (hd.inst_data_codata h h₂ hA).elim
   | data h₂ hI hls a₁ a₂ hctx ha hS => exact .data h₂ hI hls a₁ a₂ hctx ha hS
+
+/-- The positions of an instance of a codata type whose destructors are plain do not read the flag
+of the top of a field. -/
+theorem NestPos.false_of_plain (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {top : Bool}
+    {decl : TypeDeclaration} {D : Name}
+    {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
+    (h : sig.HasCodataType D decl T) {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
+    (hI : decl.AsMany qs ls ps) (hpl : (T.body hI.inst).Plain decl.names)
+    {as : InstanceArgs 0 [] decl.scope} {ν₁ ν₂ : Nest Name} {A₂ : Term 0 []}
+    (hP : NestPos sig ι E top ν₁ ν₂ (.inst D qs ls ps as) A₂) :
+    NestPos sig ι E false ν₁ ν₂ (.inst D qs ls ps as) A₂ := by
+  generalize hA : Term.inst D qs ls ps as = A at hP ⊢
+  cases hP with
+  | plain => exact .plain
+  | direct h' => exact .direct h'
+  | codata h₂ hI₂ hls _ _ hpre P hP hu hS =>
+    injection hA with _ _ hD hqs hls' hps
+    subst hD hqs hls' hps
+    obtain ⟨rfl, hT⟩ := hd.hasCodataType_unique h h₂
+    cases eq_of_heq hT
+    exact .codata h₂ hI₂ hls (fun _ => hpl) nofun hpre P hP hu hS
+  | data h₂ => exact (hd.inst_data_codata h₂ h hA.symm).elim
 
 /-- Two types of a nested field whose positions are related without the flag, the first an instance
 of a codata type, are instances of this type at levels of the same values, none of whose
