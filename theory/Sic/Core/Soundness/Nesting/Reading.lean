@@ -932,11 +932,10 @@ structure Reading (sig : Signature) (ι : Interpretation) (α I : Type) where
   /-- A recursive destructor is read with the destructors after it. -/
   recursive_head : Reading.RecursiveHead sig ι blk dr ok
   /-- An instance of a codata type none of whose destructors is nested or recursive to another type
-  of its block, and, below the head of the type of a nested field, none of whose destructors is
-  recursive, is read at the nestings of its arguments, when its destructors are read at its
-  instances at the uniform arguments and at equal arguments of the parameters that vary, with its
-  instances in the results of its recursive destructors read by any relations that a reading of the
-  positions gives them.
+  of its block, and, without the flag, none of whose destructors is recursive, is read at the
+  nestings of its arguments, when its destructors are read at its instances at the uniform
+  arguments and at equal arguments of the parameters that vary, with its instances in the results
+  of its recursive destructors read by any relations that a reading of the positions gives them.
   When a destructor is recursive, the signature has the prelude, and the instances of the type at
   the uniform arguments of each pair of arguments, at arguments of the parameters that vary that the
   equality relates, are closed under its destructors. -/
