@@ -126,6 +126,20 @@ theorem Term.Positive.inst_args {marks : Name → Nat → Prop} {Γ Δ : Scope} 
       exact .of_avoids ⟨as', rfl⟩
     | _ => simp [Term.rename] at hA'
 
+/-- The arguments of an instance of a type out of a block, in a signature with distinct names, at the
+head of the type of a nested field of the block, are strictly positive in each variable in which the
+type is so, at the head of the type of a nested field. -/
+theorem Term.NestedPositive.inst_args {sig : Signature} (hd : sig.Distinct) {decl : TypeDeclaration}
+    {Γ Δ : Scope} {e : Scope.Entry} {x : Var Γ e} {D : Name} (hD : D ∉ decl.names)
+    {qs : List Quality} {ls : List (Level k)} {ps : List Grading.Grade} {as : InstanceArgs k Γ Δ}
+    (h : Term.NestedPositive sig decl x (.inst D qs ls ps as)) :
+    InstanceArgs.Positive (sig.MapsIn decl) (sig.RecursiveAt D) x as := by
+  cases h with
+  | positive h =>
+    exact h.inst_args.mono (fun _ _ => Signature.PositiveIn.mapsIn)
+      fun _ => Signature.PositiveIn.recursiveAt hd hD
+  | recursive h => exact h.mono (fun _ _ => Signature.PositiveIn.mapsIn) fun _ h => h
+
 /-- A variable in which an instance is strictly positive does not occur in the arguments `b̄` of the
 parameters that vary, when the type is strictly positive in none of them. -/
 theorem InstanceArgs.Positive.withVarying_avoids {marks : Name → Nat → Prop} {head : Nat → Prop}

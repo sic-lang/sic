@@ -603,7 +603,8 @@ between the instances at the positions relates to the other.
 A nested field has the same equality at both sides whatever the relations given at its positions at
 each side, provided that they are the same at two instances that the relation `E` between the
 instances of the block relates and at two instances equal up to the values of their levels, and
-holds at its positions, at each side, instances that `P` relates to those of the other side, and is
+holds at its positions, at each side, instances that `P` relates to those of the other side, read
+with the flag, since the head of its type may be an instance of a recursive codata type, and is
 equal at both sides when the instances of the types of the block that `P` relates are equal, since
 it reads the types of the block at its positions only.
 The relations need not be the same at both sides, so that one of them may be empty off the support
@@ -649,7 +650,7 @@ def ValidEqFields₀ (sig : Signature) (ι : Interpretation) (κ : Universe 0) (
           (Nest.map Q₁ (.inst νs)) A₁ R ∧
         RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
           (Nest.map Q₂ (.inst νs)) A₂ R) ∧
-      NestPos sig ι P false (.inst νs) (.inst νs) A₁ A₂ ∧
+      NestPos sig ι P true (.inst νs) (.inst νs) A₁ A₂ ∧
       (p.usage ∉ Mode.oneOne.erased → A₁.ComputesToType sig ι ∧ A₂.ComputesToType sig ι) ∧
       ((∀ D ∈ names, ∀ B₁ B₂, P D B₁ B₂ → ValidEqTerm₀ sig ι B₁ B₂ (.sort κ)) →
         ∃ κ₁, κ₁ ≼ κ ∧ ValidEqTerm₀ sig ι A₁ A₂ (.sort κ₁)) ∧

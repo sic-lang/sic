@@ -426,7 +426,7 @@ theorem ValidTypeDeclaration.positions {decl : TypeDeclaration}
     Terms.Positions sig ι
       (((decl.params hI.inst).atLevels fun i => (hI.levelSubst i).closedValue).positionRel
         sig ι (fun D => (decl.blockInstance hI.inst D (.identity decl.scope)).atLevels
-          fun i => (hI.levelSubst i).closedValue) decl.varying a₁.toSubst a₂.toSubst) false
+          fun i => (hI.levelSubst i).closedValue) decl.varying a₁.toSubst a₂.toSubst) true
       ((con.fields hI.inst).nest decl.names)
       ((con.fieldsAt hI.inst hI.levelSubst a₁).typesAt ts₁)
       ((con.fieldsAt hI.inst hI'.levelSubst a₂).typesAt ts₂) := by

@@ -1192,7 +1192,8 @@ inductive WfFields : Signature → (decl : TypeDeclaration) → Instance decl.so
   /-- A first field that is nested, a type `A₀` at the abstractions `x̄. D(ā_u, x̄)` of the types
   of the block in place of its type variables `X̄`, one for each type of the block, second-order
   variables over the parameters that vary at the uniform arguments, in each of which `A₀` is
-  strictly positive, and the others, which do not depend on it, in the same context.
+  strictly positive as the type of a nested field, whose head may be an instance of a recursive
+  codata type, and the others, which do not depend on it, in the same context.
   RFC: `\mathsf{fields}_\lambda` -/
   | nested {sig : Signature} {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
       {Γ : Scope} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope}
@@ -1207,7 +1208,7 @@ inductive WfFields : Signature → (decl : TypeDeclaration) → Instance decl.so
       (hκ : κ₁ ≼ κ) (hq : κ.quality = .type)
       (hpos : ∀ {e : Scope.Entry}
         (z : Var (Scope.extendBy [] (.family decl.varyingParams) decl.names.length) e),
-        Term.Positive (sig.PositiveIn decl) (Ren.liftBy _ _ Ren.empty z) A₀)
+        Term.NestedPositive sig decl (Ren.liftBy _ _ Ren.empty z) A₀)
       (hpre : sig.HasPrelude) (hΘ : WfFields sig decl ι @ν as ctx Θ κ)
       (hp : κ₁.quality = .prop → p.usage.mode ≠ .oneOne) :
       WfFields sig decl ι @ν as ctx

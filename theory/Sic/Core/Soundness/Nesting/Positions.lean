@@ -327,6 +327,22 @@ theorem NestDesPos.none_of_plain {E : IndexRel (Term 0 [])} {names : List Name}
     · simp only [Nest.marks, hn, ite_false] at hy₁
       cases hy₁
 
+/-! ## The Flag
+
+The flag replaces the plainness of a codata type at the head by its directness, which the plainness
+implies, so that the types read without the flag are read at any flag. -/
+
+/-- Two types that hold related instances at their positions without the flag hold them at any
+flag. -/
+theorem NestPos.ofFalse {E : IndexRel (Term 0 [])} {top : Bool} :
+    {τ₁ τ₂ : Nest Name} → {A₁ A₂ : Term 0 []} → NestPos sig ι E false τ₁ τ₂ A₁ A₂ →
+      NestPos sig ι E top τ₁ τ₂ A₁ A₂
+  | _, _, _, _, .plain => .plain
+  | _, _, _, _, .direct h => .direct h
+  | _, _, _, _, .codata (D := D) h hI hls hrec _ hpre P hP hu hS =>
+    .codata h hI hls (fun _ => hrec rfl) (fun _ => (hrec rfl).direct D) hpre P hP hu hS
+  | _, _, _, _, .data h hI hls a₁ a₂ hctx ha hS => .data h hI hls a₁ a₂ hctx ha hS
+
 end
 
 end Sic.Core

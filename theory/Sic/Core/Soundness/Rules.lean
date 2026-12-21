@@ -628,7 +628,7 @@ theorem ValidFieldsΓ.nested {Γ Δ : Scope} {ps : List Parameter} {ctx : Contex
           RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
             (Nest.map Q₂ (.inst νs)) (A.subst σ₂) R) ∧
       NestPos sig ι (params.positionRel sig ι inst n (as.subst σ₁).toSubst (as.subst σ₂).toSubst)
-        false (.inst νs) (.inst νs) (A.subst σ₁) (A.subst σ₂) ∧
+        true (.inst νs) (.inst νs) (A.subst σ₁) (A.subst σ₂) ∧
       (p.usage ∉ Mode.oneOne.erased →
         (A.subst σ₁).ComputesToType sig ι ∧ (A.subst σ₂).ComputesToType sig ι) ∧
       ((∀ D ∈ names, ∀ B₁ B₂,

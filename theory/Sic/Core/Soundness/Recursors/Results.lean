@@ -81,7 +81,7 @@ theorem ValidEqFields₀.positions {κ : Universe 0} {names : List Name}
       (∀ i, rs i = (ns[i]?).getD .plain) →
       ValidEqFields₀ sig ι κ names E P rs Θ₁ Θ₂ →
       EqSubst sig ι (Context.empty.append Θ₁) ts₁.toSubst ts₂.toSubst →
-      Terms.Positions sig ι P false ns (Θ₁.typesAt ts₁) (Θ₂.typesAt ts₂)
+      Terms.Positions sig ι P true ns (Θ₁.typesAt ts₁) (Θ₂.typesAt ts₂)
   | [], _, ns, .nil, .nil, .nil, .nil, _, _, _ => by cases ns <;> trivial
   | _ :: _, _, [], .cons _ _ _ _, .cons _ _ _ _, .cons _ _, .cons _ _, _, _, _ => trivial
   | _ :: _, rs, ν :: ns, .cons _ _ A₁ Θ₁, .cons _ _ A₂ Θ₂, .cons t₁ ts₁, .cons t₂ ts₂, hrs, h,

@@ -2,6 +2,7 @@ module
 
 public import Sic.Core.Nesting
 public import Sic.Core.Substitution
+import Sic.Core.Syntax.Signature
 
 /-!
 # Strict Positivity
@@ -292,6 +293,52 @@ theorem Signature.PositiveIn.mono {sig sig' : Signature} (hs : sig ⊆ sig')
     {decl : TypeDeclaration} {D : Name} {i : Nat} (h : sig.PositiveIn decl D i) :
     sig'.PositiveIn decl D i :=
   h.imp_right fun ⟨decl', T, hT, hp, hr⟩ => ⟨decl', T, ⟨hs hT.1, hT.2⟩, hp, hr⟩
+
+theorem Signature.RecursiveAt.mono {sig sig' : Signature} (hs : sig ⊆ sig') {D : Name} {i : Nat}
+    (h : sig.RecursiveAt D i) : sig'.RecursiveAt D i :=
+  let ⟨decl', T, hT, hp, hr⟩ := h
+  ⟨decl', T, ⟨hs hT.1, hT.2⟩, hp, hr⟩
+
+theorem Term.NestedPositive.mono {sig sig' : Signature} (hs : sig ⊆ sig') {decl : TypeDeclaration}
+    {Γ : Scope} {e : Scope.Entry} {x : Var Γ e} {A : Term k Γ} :
+    Term.NestedPositive sig decl x A → Term.NestedPositive sig' decl x A
+  | .positive h => .positive (h.mono fun _ _ => Signature.PositiveIn.mono hs)
+  | .recursive h => .recursive (h.mono (fun _ _ => Signature.PositiveIn.mono hs)
+      fun _ => Signature.RecursiveAt.mono hs)
+
+/-- The type of a nested field is strictly positive in a variable at the marks of the block or at
+the recursive codata types. -/
+theorem Term.NestedPositive.toPositive {sig : Signature} {decl : TypeDeclaration} {Γ : Scope}
+    {e : Scope.Entry} {x : Var Γ e} {A : Term k Γ} :
+    Term.NestedPositive sig decl x A →
+      Term.Positive (fun D i => sig.PositiveIn decl D i ∨ sig.RecursiveAt D i) x A
+  | .positive h => h.mono fun _ _ => .inl
+  | .recursive h => .inst (h.mono (fun _ _ => .inl) fun _ => .inr)
+
+/-- The type of a nested field that is not an instance is strictly positive at the marks of the
+block in each variable in which it is so as the type of a nested field. -/
+theorem Term.NestedPositive.inst_or_positive (sig : Signature) (decl : TypeDeclaration)
+    {Γ : Scope} (A : Term k Γ) :
+    (∃ (D : Name) (qs : List Quality) (ls : List (Level k)) (ps : List Grade) (Δ : Scope)
+      (as : InstanceArgs k Γ Δ), A = .inst D qs ls ps as) ∨
+      ∀ {e : Scope.Entry} (x : Var Γ e), Term.NestedPositive sig decl x A →
+        Term.Positive (sig.PositiveIn decl) x A := by
+  cases A with
+  | inst D qs ls ps as => exact .inl ⟨D, qs, ls, ps, _, as, rfl⟩
+  | _ => exact .inr fun _ h => by cases h; assumption
+
+/-- A codata type of a signature with distinct names, out of a block, that the strict positivity of
+the block reads at a parameter, may be at the head of the type of a nested field. -/
+theorem Signature.PositiveIn.recursiveAt {sig : Signature} (hd : sig.Distinct)
+    {decl : TypeDeclaration} {D : Name} (hD : D ∉ decl.names) {i : Nat} :
+    sig.PositiveIn decl D i → sig.RecursiveAt D i := by
+  rintro ((⟨T, hT, rfl, -⟩ | ⟨T, hT, rfl, -⟩) | ⟨decl', T, hT, hp, hpl⟩)
+  · exact absurd (TypeDeclaration.name_mem_names hT) hD
+  · exact absurd (TypeDeclaration.codata_name_mem_names hT) hD
+  · refine ⟨decl', T, hT, hp, fun T' hT' hn I => ?_⟩
+    obtain ⟨-, hTT⟩ := hd.hasCodataType_unique ⟨hT.1, hT', hn⟩ hT
+    cases hTT
+    exact (hpl I).direct D
 
 theorem Signature.HasMapAt.mono {sig sig' : Signature} (hs : sig ⊆ sig') {D : Name} {i : Nat}
     (h : sig.HasMapAt D i) : sig'.HasMapAt D i :=
