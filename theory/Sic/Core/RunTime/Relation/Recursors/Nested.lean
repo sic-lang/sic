@@ -1619,11 +1619,6 @@ theorem RunsAs.nested (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     obtain ⟨Es, Ss, hEs, hEsA, hSs, hrs, hms, w₀, hw₀, hrel₀⟩ := ValidTerm₀.codata_inv hd h hI hκ ht
     let Xs : BlockFamily := (Family.gfp Es (CodataType.blockStep decl.codataTypes Ss)).restrict Es
     have hXs : Xs.Respects Es := Family.Respects.restrict hEs.isPer Family.gfp_respects
-    have hYs : ∀ B a a' b b', (∀ w, Computesι sig ι a w ↔ Computesι sig ι a' w) →
-        (∀ w, Computesι sig ι b w ↔ Computesι sig ι b' w) →
-        (Xs.leaf sig ι T.name B a b ↔ Xs.leaf sig ι T.name B a' b') := fun _ _ _ _ _ ha hb =>
-      ⟨fun H A₁ hA₁ => have ⟨v, w, hv, hw, hx⟩ := H A₁ hA₁; ⟨v, w, (ha v).1 hv, (hb w).1 hw, hx⟩,
-        fun H A₁ hA₁ => have ⟨v, w, hv, hw, hx⟩ := H A₁ hA₁; ⟨v, w, (ha v).2 hv, (hb w).2 hw, hx⟩⟩
     refine RunsAs.nestedDirect (n := n) hd hord hr hb hbn h hI (as := as.uniform decl.varying) hadm
       hpre
       (fun bs t' R' => ∃ B, P' T.name B B ∧
@@ -1695,8 +1690,9 @@ theorem RunsAs.nested (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         have hq' := (hk.unique hd hk').1
         rw [Destructors.Pos.sort_substLevels] at hq'
         exact hq'.trans hκ
-      have hst := DesRel.recursiveAt hd hIB.levelSubst hYs (T.body hI.inst) hDes hSo'
-        hfg hpos hq (by
+      have hst := DesRel.recursiveAt hd hIB.levelSubst
+        (fun B _ _ _ _ => BlockFamily.leaf_congr_computes (X := Xs) (A := B)) (T.body hI.inst)
+        hDes hSo' hfg hpos hq (by
           show ((T.body hI.inst).nestAt decl.names hpos.index).map _ = _
           rw [hpos.nestAt_index, hB']
           rfl) SΘE hΘE ts (hinc _ _ hts)
