@@ -661,9 +661,7 @@ theorem WfFields.exists_resumed {sigF : Signature} {decl : TypeDeclaration}
       rw [InstanceArgs.withVarying_rename, ← InstanceArgs.uniform_rename]
       refine congrArg Nest.ofArgs (InstanceArgs.nest_eq_of_toSubst _ _ νs hlen fun e y => ?_)
       rcases Nat.lt_or_ge y.level decl.uniformScope.length with hy | hy
-      · rw [InstanceArgs.toSubst_withVarying_of_lt decl.uniformScope.length _ _ (bs.rename β)
-          ((as₀.rename β).varying decl.varying) (fun _ _ => rfl) (Nat.le_refl _) y hy,
-          InstanceArgs.withVarying_split]
+      · rw [InstanceArgs.toSubst_uniform_withVarying (as₀.rename β) (bs.rename β) y hy]
         exact hA' e y
       · rw [hvar e y hy]
         exact InstanceArgs.nest_toSubst_withVarying _ _ _
@@ -769,10 +767,8 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
     have hres : ∀ (e : Scope.Entry) (x : Var decl.scope e), Nesting.ofArgs νs x ≠ .plain →
         Term.Resumable sig names r qs ls ps κ Grade.one (Nesting.ofArgs νs x)
           (((as.subst θ).boundVarying decl.varying).toSubst x) := fun e x hx => by
-      rw [InstanceArgs.boundVarying, InstanceArgs.toSubst_withVarying_of_lt
-        decl.uniformScope.length _ _ _ (((as.subst θ).rename (Ren.weakenN _)).varying decl.varying)
-        (fun _ _ => rfl) (Nat.le_refl _) x (hU x (Nest.isPlain_eq_false hx)),
-        ← InstanceArgs.uniform_rename, InstanceArgs.withVarying_split,
+      rw [InstanceArgs.boundVarying, ← InstanceArgs.uniform_rename,
+        InstanceArgs.toSubst_uniform_withVarying _ _ x (hU x (Nest.isPlain_eq_false hx)),
         ← InstanceArgs.toSubst_rename, Term.rename_eq_subst]
       exact ((InstanceArgs.Resumable.toSubst has' x).regrade Grade.one).subst _
     have hcase : ∀ c : decl.DataCase, ∃ ws,

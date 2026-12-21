@@ -98,9 +98,7 @@ theorem InstanceArgs.Agreeable.toSubst_withVarying {Γ Δ : Scope} {n : Nat}
       (((as.uniform n).withVarying bs).toSubst x) := by
   cases hx : (Nesting.ofArgs νs x).isPlain with
   | false =>
-    rw [InstanceArgs.toSubst_withVarying_of_lt Δ.length (as.uniform n) (as.uniform n) bs
-      (as.varying n) (fun _ _ => rfl) (Nat.le_refl _) x (hu x hx),
-      InstanceArgs.withVarying_split]
+    rw [InstanceArgs.toSubst_uniform_withVarying as bs x (hu x hx)]
     exact h.toSubst x
   | true =>
     have hϰ := (h.toSubst x).isPlain

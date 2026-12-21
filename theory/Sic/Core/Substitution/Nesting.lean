@@ -668,8 +668,7 @@ theorem InstanceArgs.instancesAt_withVarying {α : Type} {k : Nat} {Γ Δ : Scop
     ((as.uniform n).withVarying bs).InstancesAt νs := by
   refine InstanceArgs.instancesAt_of_toSubst νs _ fun e x => ?_
   rcases Nat.lt_or_ge x.level Δ.length with hl | hl
-  · rw [InstanceArgs.toSubst_withVarying_of_lt Δ.length (as.uniform n) (as.uniform n) bs
-      (as.varying n) (fun _ _ => rfl) (Nat.le_refl _) x hl, InstanceArgs.withVarying_split]
+  · rw [InstanceArgs.toSubst_uniform_withVarying as bs x hl]
     exact InstanceArgs.instancesAt_toSubst νs as has e x
   · cases hc : Nesting.ofArgs νs x with
     | plain => trivial

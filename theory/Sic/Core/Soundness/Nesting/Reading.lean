@@ -2619,11 +2619,7 @@ theorem Reading.readsHeads (R : Reading sig ι α I) (hS : TypingSound sig ι) (
           ((a.uniform declF.varying).withVarying (a'.varying declF.varying)).toSubst y =
             a.toSubst y := fun a a' h {_} y => by
       rcases Nat.lt_or_ge y.level declF.uniformScope.length with hy | hy
-      · exact (InstanceArgs.toSubst_withVarying_of_lt declF.uniformScope.length
-          (a.uniform declF.varying) (a.uniform declF.varying) (a'.varying declF.varying)
-          (a.varying declF.varying) (fun _ _ => rfl) (Nat.le_refl _) y hy).trans
-          (congrArg (fun a'' => InstanceArgs.toSubst a'' y)
-            (InstanceArgs.withVarying_split declF.varying a))
+      · exact InstanceArgs.toSubst_uniform_withVarying a (a'.varying declF.varying) y hy
       · exact ((InstanceArgs.toSubst_withVarying_of_le declF.uniformScope.length
           (a.uniform declF.varying) (a'.uniform declF.varying) (a'.varying declF.varying)
           (fun z hz => absurd (Var.level_lt z) (Nat.not_lt.2 hz)) y hy).trans
