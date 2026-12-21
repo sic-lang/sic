@@ -1539,6 +1539,26 @@ theorem ResultSoundAt.oracle (hd : sig.Distinct) {ρ₁ ρ₂ : Lifting 0 [] []}
     rw [e₂] at f₂
     exact ⟨_, _, hp, h₁.withVarying_of_inst f₁, h₂.withVarying_of_inst f₂, hlf' _ _ _ hl⟩
 
+/-- The greatest family of the equalities of the types of a block of codata types, restricted to the
+support of its relation, relates terms only at types of a sort of the quality of the types, when
+the instances of the block are types. -/
+theorem CodataType.gfp_restrict_isTypeOfSort {decl : TypeDeclaration} {D : Name}
+    {T : CodataType decl.sorts decl.grades decl.levels decl.scope} (h : sig.HasCodataType D decl T)
+    {qs : List Quality} {ls : List (Level 0)} {ps : List Grade} (hI : decl.AsMany qs ls ps)
+    (hκ : hI.sort.quality = .type) {E : IndexRel (Term 0 [])} (hE : decl.IndexData qs ls ps E)
+    {S : BlockFamily → CodataType decl.sorts decl.grades decl.levels decl.scope → Term 0 [] →
+      ObsRel}
+    (hm : Family.Mono E (CodataType.blockStep decl.codataTypes S)) :
+    ∀ D' A v w, (Family.gfp E (CodataType.blockStep decl.codataTypes S)).restrict E D' A (v, w) →
+      ∃ k, A.IsTypeOfSort sig .type k := by
+  intro D' A _ _ ⟨hA, hg⟩
+  obtain ⟨T', hT', rfl, -⟩ := Family.gfp_consistent hm D' A hA _ hg
+  obtain ⟨ls', as', hls', rfl⟩ := hE.support _ _ hA
+  have hk := Term.IsTypeOfSort.inst (sig := sig) h.1
+    (TypeDeclaration.codata_name_mem_names hT') (hI.levelEquiv hls'.symm) (as := as') rfl
+  rw [show (hI.levelEquiv hls'.symm).sort.quality = .type from hκ] at hk
+  exact ⟨_, hk⟩
+
 mutual
 
 theorem NestRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
@@ -1584,14 +1604,7 @@ theorem NestRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
           · exact hdir rfl
         let X := (Family.gfp Eb (CodataType.blockStep decl.codataTypes Sb)).restrict Eb
         have hX : X.Respects Eb := Family.Respects.restrict hEb.isPer Family.gfp_respects
-        have hXtype : ∀ D' A v w, X D' A (v, w) → ∃ k, A.IsTypeOfSort sig .type k := by
-          intro D' A _ _ ⟨hA, hg⟩
-          obtain ⟨T', hT', rfl, -⟩ := Family.gfp_consistent hm D' A hA _ hg
-          obtain ⟨ls', as', hls', rfl⟩ := hEb.support _ _ hA
-          have hk := Term.IsTypeOfSort.inst (sig := sig) hdecl
-            (TypeDeclaration.codata_name_mem_names hT') (hI.levelEquiv hls'.symm) (as := as') rfl
-          rw [show (hI.levelEquiv hls'.symm).sort.quality = .type from hκ] at hk
-          exact ⟨_, hk⟩
+        have hXtype := CodataType.gfp_restrict_isTypeOfSort h hI hκ hEb hm
         have hA₁ := hEb.levelEquiv _ _ _ _ hA₀ h₁
         obtain ⟨w₁, w₂, hc₁, hc₂, hw⟩ := ht
         have hRS := ResultSoundAt.inst (as₁ := as₁.uniform decl.varying)
