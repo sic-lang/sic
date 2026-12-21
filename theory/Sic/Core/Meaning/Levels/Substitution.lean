@@ -2,6 +2,7 @@ module
 
 public import Sic.Core.Meaning.Interpretation
 public import Sic.Core.Syntax.LevelEquiv
+import Sic.Core.Positivity.Substitution
 
 /-!
 # Terms Equal up to Their Levels Under the Substitutions
@@ -555,6 +556,64 @@ theorem DestructorBranches.LevelEquiv.subst {k : Nat} {Γ Δ : Scope} {θ₁ θ�
       (Subst.LevelEquiv.liftN _ hθ)))) (hs.subst hθ)
 
 end
+
+/-- A substitution that agrees up to its levels with `σ'` at the variables that `p` marks is, up to
+its levels, `σ'`, and is `σ` at these variables. -/
+theorem Subst.exists_levelEquiv_mix {Ξ Γ : Scope} (p : ∀ {e : Scope.Entry}, Var Γ e → Bool)
+    {σ σ' : Subst 0 Ξ Γ}
+    (h : ∀ {e : Scope.Entry} (x : Var Γ e), p x = true → Term.LevelEquiv (σ x) (σ' x)) :
+    ∃ σ'' : Subst 0 Ξ Γ, Subst.LevelEquiv σ'' σ' ∧
+      ∀ {e : Scope.Entry} (x : Var Γ e), p x = true → σ x = σ'' x :=
+  ⟨fun x => bif p x then σ x else σ' x,
+    fun x => by
+      cases hx : p x
+      · simp only [hx, Bool.cond_false]
+        exact Term.LevelEquiv.refl _
+      · simp only [hx, Bool.cond_true]
+        exact h x hx,
+    fun x hx => by simp only [hx, Bool.cond_true]⟩
+
+/-- Two substitutions that agree up to their levels at the variables that `p` marks give the same
+term up to its levels to a term that avoids the other variables. -/
+theorem Term.subst_levelEquiv_of_avoids {Ξ Γ : Scope} {A : Term 0 Γ}
+    (p : ∀ {e : Scope.Entry}, Var Γ e → Bool) {σ σ' : Subst 0 Ξ Γ}
+    (h : ∀ {e : Scope.Entry} (x : Var Γ e), p x = true → Term.LevelEquiv (σ x) (σ' x))
+    (hA : ∀ {e : Scope.Entry} (x : Var Γ e), p x = false → A.Avoids x) :
+    Term.LevelEquiv (A.subst σ) (A.subst σ') := by
+  obtain ⟨σ'', hσ, hσ''⟩ := Subst.exists_levelEquiv_mix p h
+  rw [Term.subst_eq_of_avoids (σ' := σ'') fun x => by
+    cases hx : p x
+    · exact .inr (hA x hx)
+    · exact .inl (hσ'' x hx)]
+  exact (Term.LevelEquiv.refl A).subst hσ
+
+/-- Two substitutions that agree up to their levels at the variables that `p` marks give the same
+telescope up to its levels to a telescope that avoids the other variables. -/
+theorem Telescope.subst_levelEquiv_of_avoids {Ξ Γ : Scope} {ps : List Parameter}
+    {Θ : Telescope 0 Γ ps} (p : ∀ {e : Scope.Entry}, Var Γ e → Bool) {σ σ' : Subst 0 Ξ Γ}
+    (h : ∀ {e : Scope.Entry} (x : Var Γ e), p x = true → Term.LevelEquiv (σ x) (σ' x))
+    (hΘ : ∀ {e : Scope.Entry} (x : Var Γ e), p x = false → Θ.Avoids x) :
+    Telescope.LevelEquiv (Θ.subst σ) (Θ.subst σ') := by
+  obtain ⟨σ'', hσ, hσ''⟩ := Subst.exists_levelEquiv_mix p h
+  rw [Telescope.subst_eq_of_avoids (σ' := σ'') fun x => by
+    cases hx : p x
+    · exact .inr (hΘ x hx)
+    · exact .inl (hσ'' x hx)]
+  exact (Telescope.LevelEquiv.refl Θ).subst hσ
+
+/-- Two substitutions that agree up to their levels at the variables that `p` marks give the same
+arguments up to their levels to arguments that avoid the other variables. -/
+theorem Args.subst_levelEquiv_of_avoids {Ξ Γ : Scope} {ps : List Parameter} {ts : Args 0 Γ ps}
+    (p : ∀ {e : Scope.Entry}, Var Γ e → Bool) {σ σ' : Subst 0 Ξ Γ}
+    (h : ∀ {e : Scope.Entry} (x : Var Γ e), p x = true → Term.LevelEquiv (σ x) (σ' x))
+    (hts : ∀ {e : Scope.Entry} (x : Var Γ e), p x = false → ts.Avoids x) :
+    Args.LevelEquiv (ts.subst σ) (ts.subst σ') := by
+  obtain ⟨σ'', hσ, hσ''⟩ := Subst.exists_levelEquiv_mix p h
+  rw [Args.subst_eq_of_avoids (σ' := σ'') fun x => by
+    cases hx : p x
+    · exact .inr (hts x hx)
+    · exact .inl (hσ'' x hx)]
+  exact (Args.LevelEquiv.refl ts).subst hσ
 
 theorem Term.closedValues_levelEquiv {k : Nat} {Γ Δ : Scope} (L : Fin k → Level 0)
     (t : Term k Δ) {σ₁ σ₂ : Subst 0 Γ Δ} (hσ : Subst.LevelEquiv σ₁ σ₂) :
