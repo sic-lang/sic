@@ -25,11 +25,6 @@ open Sic.Grading
 
 variable {k : Nat} {sig : Signature} {v : Lifting.Variables}
 
-theorem Term.blockName_cast {Γ : Scope} (names : List Name) {n m : Nat} (h : n = m)
-    (B : Term k (Γ.extend n)) : (h ▸ B).blockName names = B.blockName names := by
-  subst h
-  rfl
-
 /-- A type lifted that is an instance of a declared type is the type of a recursive result of the
 ownership `11ᵖ`, when the motives of the types of the block are. -/
 theorem Term.Lifts.ownership_of_blockName {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}

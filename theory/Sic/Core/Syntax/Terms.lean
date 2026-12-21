@@ -43,6 +43,11 @@ theorem Term.blockName_mem {k : Nat} {Γ : Scope} {names : List Name} {D : Name}
   | .var .., h | .sort _, h | .const .., h | .ctor .., h | .recursor .., h | .obs .., h
   | .corec .., h => by cases h
 
+theorem Term.blockName_cast {k : Nat} {Γ : Scope} (names : List Name) {n m : Nat} (h : n = m)
+    (B : Term k (Γ.extend n)) : (h ▸ B).blockName names = B.blockName names := by
+  subst h
+  rfl
+
 theorem Telescope.length_recursion {k : Nat} {Γ : Scope} (names : List Name) :
     {ps : List Parameter} → (Θ : Telescope k Γ ps) → (Θ.recursion names).length = ps.length
   | [], .nil => rfl
