@@ -551,6 +551,41 @@ theorem Reading.readsFieldType {α J : Type} (R : Reading sig ι α J) (hS : Typ
     hE hNS s (by rw [Term.rename_id]; exact hr)
   rwa [Term.rename_id] at h
 
+/-- A reading reads with the flag the type of a nested field of a block that is an instance of a
+codata type whose destructors may be recursive, whose arguments are strictly positive in the type
+variables of the block at the marks of the types that the block nests. -/
+theorem Reading.readsFieldType_head {α J : Type} (R : Reading sig ι α J) (hS : TypingSound sig ι)
+    (hd : sig.Distinct) {sigT : Signature} (hent : sig.ValidEntries ι sigT)
+    (hpre : sigT.HasPrelude) {decl : TypeDeclaration}
+    (fresh : ∀ e ∈ sigT, ∀ D ∈ decl.names, D ∉ e.names) (I : Instance decl.sorts decl.grades)
+    {Γ : Scope} (as : InstanceArgs decl.levels Γ decl.scope) {ctx : Context decl.levels Γ}
+    {κ κ₁ : Universe decl.levels} {D : Name} {qs : List Quality} {ls : List (Level decl.levels)}
+    {ps : List Grade} {Δ : Scope}
+    {as₀ : InstanceArgs decl.levels (Γ.extendBy (.family decl.varyingParams) decl.names.length) Δ}
+    (hA₀ : HasType sigT
+      (ctx.blockVariables (decl.varyingTelescope I Level.var as) κ decl.names.length)
+      (.inst D qs ls ps as₀) (.sort κ₁))
+    (hpos : ∀ {e : Scope.Entry}
+      (z : Var (Scope.extendBy [] (.family decl.varyingParams) decl.names.length) e),
+      InstanceArgs.Positive (sigT.MapsIn decl) (sigT.RecursiveAt D) (Ren.liftBy _ _ Ren.empty z)
+        as₀)
+    (ρ : Fin decl.levels → Nat) : R.ReadsFieldType true I as ctx κ (.inst D qs ls ps as₀) ρ := by
+  intro ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hν hE hNS hn s hr
+  have hposA : ∀ (e : Scope.Entry) (x : Var _ e), (ν₁ x).isPlain = false →
+      InstanceArgs.Positive (sigT.MapsIn decl) (sigT.RecursiveAt D) x
+        (as₀.rename fun x => x) := fun e x hx => by
+    rw [InstanceArgs.rename_id_of (fun _ => rfl)]
+    rcases Var.cases_extendBy _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
+    · rw [hν y] at hx
+      exact nomatch hx
+    · exact hpos z
+  have h := R.readsHeads hS true (fun _ => ⟨hd, fun e he => (hent e (hpre e he)).1⟩) sigT hent hA₀
+    decl fresh ρ (fun x => x) hposA hE (fun x => hNS.isPlain x)
+    (fun has => InstanceArgs.nestSubst hS hent (R.readsInstances hS sigT hent) decl fresh ρ
+      (fun x => x) (sigT.RecursiveAt D) as₀ has hposA hE hNS)
+    (by rw [Term.rename_id]; exact hn) s (by rw [Term.rename_id]; exact hr)
+  rwa [Term.rename_id] at h
+
 /-- The meaning of a nested field of a block, as annex 21 of RFC 36 gives it, for a type of the
 field that a reading reads at the flag `top`: the graphs of the nestings of the equality and of
 run time read it, the relation between the instances of the block reads its positions, it is of a
