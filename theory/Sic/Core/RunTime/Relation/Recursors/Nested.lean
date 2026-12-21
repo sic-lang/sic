@@ -1,5 +1,6 @@
 module
 
+public import Sic.Core.Meaning.Equality.Properties
 public import Sic.Core.Meaning.RunTime.Monotonicity
 public import Sic.Core.RunTime.Relation
 public import Sic.Core.Shape.Results.Substitution
@@ -997,6 +998,52 @@ section
 
 variable {sig : Signature} {ι : Interpretation}
 
+/-- A term of an instance of a codata type whose sort is a type computes to a canonical term that
+`(eq_ν)` relates to itself, at a relation `E` between the instances of its block whose support holds
+the instance, and at destructors that the graph of the sort gives at each instance of this
+support. -/
+theorem ValidTerm₀.codata_inv (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
+    {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
+    (h : sig.HasCodataType D decl T) {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
+    (hI : decl.AsMany qs ls ps)
+    {as : InstanceArgs 0 [] decl.scope}
+    (hκ : (decl.sort hI.inst).quality = .type)
+    {t : Term 0 []} (ht : ValidTerm₀ sig ι t (.inst D qs ls ps as)) :
+    ∃ (E : IndexRel (Term 0 []))
+      (S : BlockFamily → CodataType decl.sorts decl.grades decl.levels decl.scope → Term 0 [] →
+        ObsRel),
+      decl.IndexData qs ls ps E ∧ E D (.inst D qs ls ps as) (.inst D qs ls ps as) ∧
+      (∀ X : BlockFamily, X.Respects E → ∀ T' ∈ decl.codataTypes,
+        ∀ (ls' : List (Level 0)) (hI' : decl.AsMany qs ls' ps)
+          (as' : InstanceArgs 0 [] decl.scope),
+        E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
+        DesRel sig ι hI.sort.level.closedValue (fun m _ => levelRel sig ι m) .type
+          (fun i => ((T'.body hI.inst).nestAt decl.names i).map (X.leaf sig ι))
+          ((T'.body hI.inst).substLevels hI'.levelSubst) as'.toSubst
+          (S X T' (.inst T'.name qs ls' ps as'))) ∧
+      CodataType.BlockRestricts decl.codataTypes E S ∧
+      Family.Mono E (CodataType.blockStep decl.codataTypes S) ∧
+      ∃ w, Computesι sig ι t w ∧
+        CodataType.blockRel decl.codataTypes E S D (.inst D qs ls ps as) w w := by
+  have hinst : Computesι sig ι (.inst D qs ls ps as) (.inst D qs ls ps as) :=
+    (Whnf.inst ..).computes
+  obtain ⟨-, v₀, -, R₀, hv₀, -, hR₀, -, -⟩ := ht.1
+  cases Computesι.det hd hinst hv₀
+  have hnp : ¬ ComputesToProp sig ι (.inst D qs ls ps as) := fun ⟨_, hA', _, _, hk⟩ => by
+    cases Computesι.det hd hinst hA'
+    cases levelRel_prop_iff.1 hk with
+    | data hc _ hv' => exact (hd.inst_data_codata hc h hv'.symm).elim
+    | codata h' _ hv' hs' =>
+      obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hv'
+      exact nomatch hκ.symm.trans hs'
+  obtain ⟨E, hE, hEA, hcases⟩ := HasEq.instCodata_inv hd h hI hR₀
+  obtain ⟨-, Se, hSe, hr, -, hm, rfl⟩ :=
+    hcases.resolve_right fun ⟨hs', _⟩ => nomatch hκ.symm.trans hs'
+  obtain ⟨v₁, w₁, w₂, R', hv₁, hw₁, hw₂, hR', hrel⟩ := ht.2.1 hnp
+  cases Computesι.det hd hinst hv₁
+  cases Computesι.det hd hw₁ hw₂
+  exact ⟨E, Se, hE, hEA, hSe, hr, hm, w₁, hw₁, (HasEq.unique hd hR' hR₀ w₁ w₁).1 hrel⟩
+
 theorem ValidTerm₀.desRel (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasCodataType D decl T) {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
@@ -1013,25 +1060,8 @@ theorem ValidTerm₀.desRel (hd : sig.Distinct) {decl : TypeDeclaration} {D : Na
       SE g g ∧
       ObsEquiv sig ι .type ((T.body hI.inst).substLevels hI.levelSubst)
         (t.observation D qs ls ps as) g := by
-  have hinst : Computesι sig ι (.inst D qs ls ps as) (.inst D qs ls ps as) :=
-    (Whnf.inst ..).computes
+  obtain ⟨E, Se, -, hEA, hSe, -, hm, w₁, hw₁, hrel'⟩ := ValidTerm₀.codata_inv hd h hI hκ ht
   obtain ⟨hdecl, hT, rfl⟩ := id h
-  obtain ⟨-, v₀, -, R₀, hv₀, -, hR₀, -, -⟩ := ht.1
-  cases Computesι.det hd hinst hv₀
-  have hnp : ¬ ComputesToProp sig ι (.inst T.name qs ls ps as) := fun ⟨_, hA', _, _, hk⟩ => by
-    cases Computesι.det hd hinst hA'
-    cases levelRel_prop_iff.1 hk with
-    | data hc _ hv' => exact (hd.inst_data_codata hc h hv'.symm).elim
-    | codata h' _ hv' hs' =>
-      obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hv'
-      exact nomatch hκ.symm.trans hs'
-  obtain ⟨E, -, hEA, hcases⟩ := HasEq.instCodata_inv hd h hI hR₀
-  obtain ⟨-, Se, hSe, -, -, hm, rfl⟩ :=
-    hcases.resolve_right fun ⟨hs', _⟩ => nomatch hκ.symm.trans hs'
-  obtain ⟨v₁, w₁, w₂, R', hv₁, hw₁, hw₂, hR', hrel⟩ := ht.2.1 hnp
-  cases Computesι.det hd hinst hv₁
-  cases Computesι.det hd hw₁ hw₂
-  have hrel' := (HasEq.unique hd hR' hR₀ w₁ w₁).1 hrel
   obtain ⟨o₁, o₂, hc₁, hc₂, ho⟩ := CodataType.blockRel_unfold hm
     (TypeDeclaration.codataTypes_nodup (hd.nodup hdecl)) hT hEA hrel'
   obtain ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩ := hc₁
