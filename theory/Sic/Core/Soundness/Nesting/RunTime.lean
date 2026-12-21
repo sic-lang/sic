@@ -1102,7 +1102,7 @@ theorem RunTelRel.usedTypes_of_rest (hd : sig.Distinct) {n : Nat} {rs : Nat → 
 /-- The reading of the graph of the nestings of run time at the level `n`, for the program `𝒫`. -/
 def runNestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (𝒫 : Program)
     (n : Nat) : Reading sig ι RunNestLeaf Unit where
-  rd _ := RunNestReads sig ι 𝒫 n
+  rd _ _ := RunNestReads sig ι 𝒫 n
   dr _ := @RunNestDesReads sig ι 𝒫 n
   ok := RunNestReadsOk n
   plain := fun hn hκ h _ _ => by
@@ -1115,7 +1115,7 @@ def runNestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (
   blk _ := RunNestBlockReads sig ι 𝒫 n
   recursive_head := RunNestDesReads.of_recursive_head hd
   inst := by
-    intro _ decl D T qs ls ps as₁ as₂ as₁' as₂' νs₁ νs₂ hT hI hplain hadm hctx hargs hr
+    intro _ _ decl D T qs ls ps as₁ as₂ as₁' as₂' νs₁ νs₂ hT hI _ _ hcl hadm hctx hargs hr
     obtain ⟨RE, hrE, -⟩ := hr .plain .plain
     cases hrE with
     | plain hc hR =>
@@ -1207,10 +1207,10 @@ def runNestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (
                 hleaf (fun b c h a => hX _ b c ⟨rfl, h⟩ a) hbc).2.2]) x)
           hRA x
         refine ⟨_, .codata hT hI rfl hadm hκ hn _ hE₁ hA₁ _ hS₁ hr₁ hb₁ hm₁
-          (absurd hplain), ?_⟩
+          (fun h => (hcl h).2.1), ?_⟩
         have h₂ := RunNestRel.codata (P := 𝒫) (n := n) (below := fun m _ => levelRel sig ι m)
           (νs := νs₂) hT hI rfl hadm hκ hn _ hE₂ hA₂ _ hS₂ hr₂ hb₂ hm₂
-          (absurd hplain)
+          (fun h => (hcl h).2.2)
         rwa [show CodataType.runBlockRel decl.codataTypes _ _ D (.inst D qs ls ps as₂') =
             CodataType.runBlockRel decl.codataTypes _ _ D (.inst D qs ls ps as₁') from
           funext fun H => funext fun v => funext fun a => propext (heq (H, v, a)).symm] at h₂

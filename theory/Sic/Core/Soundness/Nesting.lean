@@ -418,7 +418,7 @@ def posReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (E : 
     (hE : ∀ D A₁ A₂ A₁' A₂', E D A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
       E D A₁' A₂') :
     Reading sig ι Name (Name → Term 0 [] → Term 0 [] → Prop) where
-  rd := fun _ => NestPos sig ι E false
+  rd top _ := NestPos sig ι E top
   dr := fun P m₁ m₂ _ _ ν₁ ν₂ ds θ₁ θ₂ => NestDesPos sig ι E P m₁ m₂ @ν₁ @ν₂ ds @θ₁ @θ₂
   ok := fun _ _ => True
   plain := fun _ _ _ => .plain
@@ -436,7 +436,7 @@ def posReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (E : 
     intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hy₁ hy₂ _ hΘ₁ _ hB _ hds
     exact .recursive hy₁ hy₂ (fun τ₁ τ₂ hτ => hB τ₁ τ₂ (hΘ₁ ▸ hτ)) hds
   inst := by
-    intro _ decl D T qs ls ps as₁ as₂ as₁' as₂' νs₁ νs₂ hT hI hrec _ _ hargs _
+    intro _ _ decl D T qs ls ps as₁ as₂ as₁' as₂' νs₁ νs₂ hT hI hrec hdir hcl _ _ hargs _
     have hinst : ∀ a : InstanceArgs 0 [] decl.scope, Term.LevelEquiv
         (((decl.blockInstance hI.inst D (.identity decl.scope)).atLevels
           fun x => (hI.levelSubst x).closedValue).subst
@@ -445,9 +445,14 @@ def posReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (E : 
       rw [InstanceArgs.withVarying_split]
       exact decl.blockInstance_atLevels_subst hI a D
     refine ⟨(decl.varyingRel sig ι hI as₁ as₁' as₂ as₂').only D, trivial, fun hfin => ?_⟩
-    refine .codata hT hI (Level.ListEquiv.refl _) (fun _ => hrec) (fun h => nomatch h)
-      (fun h => absurd hrec h) ((decl.varyingRel sig ι hI as₁ as₁' as₂ as₂').only D)
-      ⟨rfl, _, _, hargs, hinst as₁', hinst as₂'⟩ (fun h => absurd hrec h)
+    refine .codata hT hI (Level.ListEquiv.refl _) hrec hdir (fun h => (hcl h).1)
+      ((decl.varyingRel sig ι hI as₁ as₁' as₂ as₂').only D)
+      ⟨rfl, _, _, hargs, hinst as₁', hinst as₂'⟩
+      (fun _ _ _ _ ⟨rfl, bs₁, bs₂, _, e₁, e₂⟩ => ⟨bs₁, bs₂,
+        e₁.symm.trans (decl.blockInstance_atLevels_subst hI
+          ((as₁'.uniform decl.varying).withVarying bs₁) _),
+        e₂.symm.trans (decl.blockInstance_atLevels_subst hI
+          ((as₂'.uniform decl.varying).withVarying bs₂) _)⟩)
       fun T' hT' ls₁' ls₂' hI' a₁ a₂ ⟨hD, bs₁, bs₂, hbs, e₁, e₂⟩ => ?_
     cases eq_of_heq (hd.hasCodataType_unique ⟨hT.1, hT', hD⟩ hT).2
     subst hD

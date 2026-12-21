@@ -978,7 +978,7 @@ a block asks, whatever the relations given at its positions. -/
 /-- The reading of the graph of the nestings of the equality at the level `n`. -/
 def nestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (n : Nat) :
     Reading sig ι NestLeaf Quality where
-  rd := NestReads sig ι n
+  rd _ := NestReads sig ι n
   dr := NestDesReads sig ι n
   ok := NestReadsOk n
   plain := fun ⟨hn, hs⟩ hκ h _ _ => by
@@ -992,7 +992,7 @@ def nestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (n :
   blk s Y₁ Y₂ := NestReads sig ι n s (.direct Y₁) (.direct Y₂)
   recursive_head := NestDesRel.of_recursive_head hd
   inst := by
-    intro s decl D T qs ls ps as₁ as₂ as₁' as₂' νs₁ νs₂ hT hI _ hadm hctx hargs hr
+    intro s _ decl D T qs ls ps as₁ as₂ as₁' as₂' νs₁ νs₂ hT hI _ _ _ hadm hctx hargs hr
     obtain ⟨FE, hrE, -⟩ := hr .plain .plain
     cases hrE with
     | plain hc hF =>
