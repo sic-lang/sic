@@ -953,10 +953,10 @@ structure Reading (sig : Signature) (ι : Interpretation) (α I : Type) where
   recursive_head : Reading.RecursiveHead sig ι blk dr ok
   /-- An instance of a codata type none of whose destructors is nested or recursive to another type
   of its block, and, below the head of the type of a nested field, none of whose destructors is
-  recursive, is read at the nestings of its arguments, when its destructors are read at its instances
-  at the uniform arguments and at equal arguments of the parameters that vary, with its instances in
-  the results of its recursive destructors read by any relations that a reading of the positions
-  gives them.
+  recursive, is read at the nestings of its arguments, when its destructors are read at its
+  instances at the uniform arguments and at equal arguments of the parameters that vary, with its
+  instances in the results of its recursive destructors read by any relations that a reading of the
+  positions gives them.
   When a destructor is recursive, the signature has the prelude, and the instances of the type at
   the uniform arguments of each pair of arguments, at arguments of the parameters that vary that the
   equality relates, are closed under its destructors. -/
@@ -1230,7 +1230,8 @@ theorem WfDestructors.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) 
     {ns : List Name} {ν₀ : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope}
     {ctx : Context decl.levels Γ} {ds : Destructors decl.levels Γ ns} {κ : Universe decl.levels}
     (h : WfDestructors sigT decl J @ν₀ as ctx ds κ) (hent : sig.ValidEntries ι sigT)
-    (hread : ReadsNested sig ι (R.rd false) sigT) (fresh : ∀ e ∈ sigT, ∀ D ∈ decl.names, D ∉ e.names)
+    (hread : ReadsNested sig ι (R.rd false) sigT)
+    (fresh : ∀ e ∈ sigT, ∀ D ∈ decl.names, D ∉ e.names)
     (hu : ∀ D ∈ decl.names, ∀ j < decl.uniformScope.length + decl.varying, sigT.MapsIn decl D j →
       j < decl.uniformScope.length)
     (ρ : Fin decl.levels → Nat) (m₁ m₂ : Name → α) {a₁ a₂ a₁' a₂' : InstanceArgs 0 [] decl.scope}
@@ -1944,7 +1945,8 @@ theorem WfFields.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) (i : 
     {ps : List Parameter} {ν₀ : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope}
     {ctx : Context decl.levels Γ} {Θ : Telescope decl.levels Γ ps} {κ : Universe decl.levels}
     (h : WfFields sigT decl J @ν₀ as ctx Θ κ) (hent : sig.ValidEntries ι sigT)
-    (hread : ReadsNested sig ι (R.rd false) sigT) (fresh : ∀ e ∈ sigT, ∀ D ∈ decl.names, D ∉ e.names)
+    (hread : ReadsNested sig ι (R.rd false) sigT)
+    (fresh : ∀ e ∈ sigT, ∀ D ∈ decl.names, D ∉ e.names)
     (hu : ∀ D ∈ decl.names, ∀ j < decl.uniformScope.length + decl.varying, sigT.MapsIn decl D j →
       j < decl.uniformScope.length)
     (ρ : Fin decl.levels → Nat) (m₁ m₂ : Name → α) {a₁ a₂ a₁' a₂' : InstanceArgs 0 [] decl.scope}

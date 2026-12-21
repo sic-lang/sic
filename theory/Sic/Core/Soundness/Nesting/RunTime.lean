@@ -2,7 +2,6 @@ module
 
 public import Sic.Core.Meaning.RunTime.Properties
 public import Sic.Core.Soundness.Nesting.Reading
-public import Sic.Core.Soundness.Nesting.Varying
 import Sic.Core.Meaning.Equality.Nesting
 import Sic.Core.Meaning.RunTime.Monotonicity
 import Sic.Core.Meaning.RunTime.Nesting
