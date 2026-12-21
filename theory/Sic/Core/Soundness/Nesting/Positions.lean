@@ -73,16 +73,28 @@ theorem NestPos.levelEquiv {E : IndexRel (Term 0 [])}
       NestPos sig ι E top τ₁ τ₂ A₁' A₂'
   | _, _, _, _, _, _, _, .plain, _, _ => .plain
   | _, _, _, _, _, _, _, .direct h, h₁, h₂ => .direct (hE _ _ _ _ _ h h₁ h₂)
-  | _, _, _, _, _, _, _, .codata (decl := decl) (qs := qs) (ps := ps) h hI hls hrec hdir P hP hS,
-      h₁, h₂ => by
+  | _, _, _, _, _, _, _, .codata (decl := decl) (D := D) (qs := qs) (ps := ps) h hI hls hrec hdir
+      hpre P hP hu hS, h₁, h₂ => by
     cases h₁ with
     | inst _ _ _ hls₁ has₁ =>
       cases h₂ with
       | inst _ _ _ hls₂ has₂ =>
         have hI' := hI.levelEquiv hls₁
-        refine .codata h hI' (hls₁.symm.trans (hls.trans hls₂)) hrec hdir
+        have hv : ∀ {ls ls' : List (Level 0)} {as as' : InstanceArgs 0 [] decl.scope},
+            Level.ListEquiv ls ls' → InstanceArgs.LevelEquiv as as' →
+            ∀ bs : Args 0 [] decl.varyingParams,
+              Term.LevelEquiv (.inst D qs ls ps ((as.uniform decl.varying).withVarying bs))
+                (.inst D qs ls' ps ((as'.uniform decl.varying).withVarying bs)) :=
+          fun hl has bs => .inst _ _ _ hl
+            (InstanceArgs.LevelEquiv.withVarying (has.split decl.varying).1
+              (Args.LevelEquiv.refl bs))
+        refine .codata h hI' (hls₁.symm.trans (hls.trans hls₂)) hrec hdir hpre
           (fun y B₁ B₂ => ∃ C₁ C₂, P y C₁ C₂ ∧ Term.LevelEquiv C₁ B₁ ∧ Term.LevelEquiv C₂ B₂)
           ⟨_, _, hP, .inst _ _ _ hls₁ has₁, .inst _ _ _ hls₂ has₂⟩
+          (fun hnp y B₁ B₂ ⟨C₁, C₂, hp, e₁, e₂⟩ =>
+            let ⟨bs₁, bs₂, e₁', e₂'⟩ := hu hnp y C₁ C₂ hp
+            ⟨bs₁, bs₂, e₁.symm.trans (e₁'.trans (hv hls₁ has₁ bs₁)),
+              e₂.symm.trans (e₂'.trans (hv hls₂ has₂ bs₂))⟩)
           fun T' hT' ls₁' ls₂' hI₁' as₁' as₂' ⟨C₁, C₂, hp, e₁, e₂⟩ => ?_
         have inv : ∀ {C : Term 0 []} {ls' : List (Level 0)} {as' : InstanceArgs 0 [] decl.scope},
             Term.LevelEquiv C (.inst T'.name qs ls' ps as') →
@@ -252,8 +264,8 @@ theorem NestPos.restrict {E : IndexRel (Term 0 [])} {p : Name → Prop} :
         NestPos sig ι (fun D B₁ B₂ => p D ∧ E D B₁ B₂) top τ₁ τ₂ A₁ A₂
   | _, _, _, _, _, _, .plain => .plain
   | _, _, _, _, _, .direct hp, .direct h => .direct ⟨hp, h⟩
-  | _, _, _, _, _, .inst hνs, .codata h hI hls hrec hdir P hP hS =>
-    .codata h hI hls hrec hdir P hP fun T' hT' ls₁' ls₂' hI' as₁' as₂' hp =>
+  | _, _, _, _, _, .inst hνs, .codata h hI hls hrec hdir hpre P hP hu hS =>
+    .codata h hI hls hrec hdir hpre P hP hu fun T' hT' ls₁' ls₂' hI' as₁' as₂' hp =>
       NestDesPos.restrict (Nesting.ofArgs_rel₃ hνs) (hS T' hT' ls₁' ls₂' hI' as₁' as₂' hp)
   | _, _, _, _, _, .inst hνs, .data h hI hls a₁ a₂ hctx ha hS =>
     .data h hI hls a₁ a₂ hctx ha fun T' hT' c hc bs₁ bs₂ hbs =>

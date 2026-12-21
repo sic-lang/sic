@@ -1337,7 +1337,7 @@ theorem NestPos.inst_inv (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {decl : 
           ((T.body hI.inst).substLevels hI.levelSubst) as.toSubst as₂.toSubst := by
   generalize hA : Term.inst D qs ls ps as = A at hP
   cases hP with
-  | codata h₂ hI₂ hls hrec _ P hP hS =>
+  | codata h₂ hI₂ hls hrec _ _ P hP _ hS =>
     injection hA with _ _ hD hqs hls' hps has
     subst hD hqs hls' hps
     obtain ⟨rfl, hT⟩ := hd.hasCodataType_unique h h₂

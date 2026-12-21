@@ -345,7 +345,10 @@ inductive NestPos (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 0 
   positions, read at the nestings of the arguments, and instances that `P` relates in the results of
   their recursive destructors.
   The family is a greatest one: the positions of a recursive codata type lie at every depth of its
-  observations, which a derivation of an inductive relation does not reach. -/
+  observations, which a derivation of an inductive relation does not reach.
+  When a destructor is recursive, the signature has the prelude, which the observations of a
+  recursive codata type read, and `P` relates only instances of the type at the uniform arguments
+  of the two instances, those of the results of its recursive destructors. -/
   | codata {top : Bool} {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
       {ls₁ ls₂ : List (Level 0)} {ps : List Grade} {as₁ as₂ : InstanceArgs 0 [] decl.scope}
@@ -353,9 +356,14 @@ inductive NestPos (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 0 
       (hI : decl.AsMany qs ls₁ ps)
       (hls : Level.ListEquiv ls₁ ls₂)
       (hrec : top = false → (T.body hI.inst).Plain decl.names)
-      (hdir : top = true → decl.DirectCodata D)
+      (hdir : top = true → (T.body hI.inst).Direct decl.names D)
+      (hpre : ¬ (T.body hI.inst).Plain decl.names → sig.HasPrelude)
       (P : Name → Term 0 [] → Term 0 [] → Prop)
       (hP : P D (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂))
+      (hu : ¬ (T.body hI.inst).Plain decl.names → ∀ y B₁ B₂, P y B₁ B₂ →
+        ∃ bs₁ bs₂ : Args 0 [] decl.varyingParams,
+          Term.LevelEquiv B₁ (.inst D qs ls₁ ps ((as₁.uniform decl.varying).withVarying bs₁)) ∧
+          Term.LevelEquiv B₂ (.inst D qs ls₂ ps ((as₂.uniform decl.varying).withVarying bs₂)))
       (hS : ∀ T' ∈ decl.codataTypes, ∀ (ls₁' ls₂' : List (Level 0)) (hI' : decl.AsMany qs ls₁' ps)
         (as₁' as₂' : InstanceArgs 0 [] decl.scope),
         P T'.name (.inst T'.name qs ls₁' ps as₁') (.inst T'.name qs ls₂' ps as₂') →

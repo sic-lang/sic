@@ -446,8 +446,8 @@ def posReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (E : 
       exact decl.blockInstance_atLevels_subst hI a D
     refine ⟨(decl.varyingRel sig ι hI as₁ as₁' as₂ as₂').only D, trivial, fun hfin => ?_⟩
     refine .codata hT hI (Level.ListEquiv.refl _) (fun _ => hrec) (fun h => nomatch h)
-      ((decl.varyingRel sig ι hI as₁ as₁' as₂ as₂').only D)
-      ⟨rfl, _, _, hargs, hinst as₁', hinst as₂'⟩
+      (fun h => absurd hrec h) ((decl.varyingRel sig ι hI as₁ as₁' as₂ as₂').only D)
+      ⟨rfl, _, _, hargs, hinst as₁', hinst as₂'⟩ (fun h => absurd hrec h)
       fun T' hT' ls₁' ls₂' hI' a₁ a₂ ⟨hD, bs₁, bs₂, hbs, e₁, e₂⟩ => ?_
     cases eq_of_heq (hd.hasCodataType_unique ⟨hT.1, hT', hD⟩ hT).2
     subst hD

@@ -458,8 +458,8 @@ theorem NestPos.mono {E E' : IndexRel (Term 0 [])} (hE : ∀ D B₁ B₂, E' D B
       NestPos sig ι E top τ₁ τ₂ A₁ A₂
   | _, _, _, _, _, .plain => .plain
   | _, _, _, _, _, .direct h => .direct (hE _ _ _ h)
-  | _, _, _, _, _, .codata h hI hls hrec hdir P hP hS =>
-    .codata h hI hls hrec hdir P hP fun T' hT' ls₁' ls₂' hI' as₁' as₂' hp =>
+  | _, _, _, _, _, .codata h hI hls hrec hdir hpre P hP hu hS =>
+    .codata h hI hls hrec hdir hpre P hP hu fun T' hT' ls₁' ls₂' hI' as₁' as₂' hp =>
       NestDesPos.mono hE (hS T' hT' ls₁' ls₂' hI' as₁' as₂' hp)
   | _, _, _, _, _, .data h hI hls a₁ a₂ hctx ha hS =>
     .data h hI hls a₁ a₂ hctx ha fun T' hT' c hc bs₁ bs₂ hbs =>
