@@ -277,6 +277,81 @@ termination_by structural _ _ _ _ _ _ _ _ _ _ _ h _ _ _ _ _ _ _ _ _ _ _ _ _ _ =>
 
 end
 
+/-- The oracle of `NestedRunsAt.inst_coind` for the recursor of the multiplicity `0` at an instance of
+a codata type whose destructors are plain or recursive to their own type, from the recursive results
+of the destructors read at an instance equal to it up to its levels.
+At a recursive destructor, the leaf of the type relates the result of the observation, at an
+instance that `Pb` relates to itself, equal up to its levels to the instance at the arguments that
+vary of the result. -/
+theorem NestedRunsAt.skeletonOracle (hd : sig.Distinct) {n : Nat} {decl : TypeDeclaration}
+    {D : Name} {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
+    {ls lB : List (Level 0)} {ps : List Grade} (hI : decl.AsMany qs ls ps)
+    (hIB : decl.AsMany qs lB ps) (hlB : Level.ListEquiv lB ls)
+    {au : InstanceArgs 0 [] decl.uniformScope} {aB : InstanceArgs 0 [] decl.scope}
+    {b : Args 0 [] decl.varyingParams} (haB : InstanceArgs.LevelEquiv aB (au.withVarying b))
+    (hdir : (T.body hI.inst).Direct decl.names D) {Pb : Name → Term 0 [] → Term 0 [] → Prop}
+    (hu : ¬ (T.body hI.inst).Plain decl.names → ∀ y B₁ B₂, Pb y B₁ B₂ →
+      ∃ bs : Args 0 [] decl.varyingParams,
+        Term.LevelEquiv B₁ (.inst D qs ls ps (au.withVarying bs)))
+    {lf : Name → NestLeaf} (hlf : LeafCongr sig ι (lf D)) {ns : List (Nest Name)}
+    {t : Term 0 []} {o : Observations} {d : Name} {p q ς : Grade} {ps₁ : List Parameter}
+    {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁} {B : Term decl.levels (Ξ.extend ps₁.length)}
+    {ψ : ResultOwnership Grade ps₁.length} (hpos : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ)
+    (H : ∃ SΘ, TelRel sig ι n (fun m _ => levelRel sig ι m) .type (fun _ => .plain)
+        ((Θ.substLevels hIB.levelSubst).subst
+          (hpos.obsSubst (t.observation D qs ls ps (au.withVarying b)) aB.toSubst)) SΘ ∧
+      ∀ ts : Args 0 [] ps₁, SΘ ts.terms ts.terms →
+        ((B.substLevels hIB.levelSubst).blockNest decl.names = .plain → ∀ R,
+          NestedRunsAt sig ι P v ρ₁ φ block .zero ϱ Ns₀ E₀ Hb
+            (B.nest (fun _ => none) (Nesting.liftN ps₁.length (hpos.nesting (Nesting.ofArgs ns))))
+            ((B.substLevels hIB.levelSubst).subst (Subst.append
+              (hpos.obsSubst (t.observation D qs ls ps (au.withVarying b)) aB.toSubst)
+              ts.toSubst))
+            ((t.observation D qs ls ps (au.withVarying b) d ps₁).subst ts.toSubst) R) ∧
+        (∀ y, (B.substLevels hIB.levelSubst).blockNest decl.names = .direct y →
+          LeafCongr sig ι (lf y) →
+          lf y ((B.substLevels hIB.levelSubst).subst (Subst.append
+              (hpos.obsSubst (t.observation D qs ls ps (au.withVarying b)) aB.toSubst)
+              ts.toSubst))
+            ((t.observation D qs ls ps (au.withVarying b) d ps₁).subst ts.toSubst)
+            ((o d ps₁).subst ts.toSubst) ∧
+          Pb y ((B.substLevels hIB.levelSubst).subst (Subst.append
+              (hpos.obsSubst (t.observation D qs ls ps (au.withVarying b)) aB.toSubst)
+              ts.toSubst))
+            ((B.substLevels hIB.levelSubst).subst (Subst.append
+              (hpos.obsSubst (t.observation D qs ls ps (au.withVarying b)) aB.toSubst)
+              ts.toSubst)))) :
+    ∃ SΘ, TelRel sig ι n (fun m _ => levelRel sig ι m) .type (fun _ => .plain)
+        ((Θ.substLevels hI.levelSubst).subst
+          (hpos.obsSubstOf D qs ls ps (au.withVarying b) t)) SΘ ∧
+      ∀ ts : Args 0 [] ps₁, SΘ ts.terms ts.terms →
+        (B.blockNest decl.names ≠ .direct D → ∀ R,
+          NestedRunsAt sig ι P v ρ₁ φ block .zero ϱ Ns₀ E₀ Hb
+            (B.nest (fun _ => none) (Nesting.liftN ps₁.length (hpos.nesting (Nesting.ofArgs ns))))
+            ((B.substLevels hI.levelSubst).subst
+              (Subst.append (hpos.obsSubstOf D qs ls ps (au.withVarying b) t) ts.toSubst))
+            ((t.observation D qs ls ps (au.withVarying b) d ps₁).subst ts.toSubst) R) ∧
+        (B.blockNest decl.names = .direct D →
+          ∀ {Δ : Scope} {qs' : List Quality} {ls' : List (Level 0)} {ps' : List Grade}
+            (cs : InstanceArgs 0 [] (Δ.extend decl.varying)),
+            (B.substLevels hI.levelSubst).subst
+                (Subst.append (hpos.obsSubstOf D qs ls ps (au.withVarying b) t) ts.toSubst) =
+              .inst D qs' ls' ps' cs →
+            ∃ B₁ t', Pb D B₁ B₁ ∧
+              Term.LevelEquiv B₁ (.inst D qs ls ps (au.withVarying (cs.varying decl.varying))) ∧
+              lf D B₁ ((t.observation D qs ls ps (au.withVarying b) d ps₁).subst ts.toSubst) t') := by
+  obtain ⟨SΘ, hΘ, hs⟩ := H
+  refine ⟨SΘ, Destructors.Pos.telRel_atLevels hd hIB hlB haB hpos hΘ, fun ts hts =>
+    ⟨fun hne R => ?_, fun hB _ _ _ _ cs e => ?_⟩⟩
+  · exact NestedRunsAt.levelEquiv hd ((hs ts hts).1 ((Term.blockNest_substLevels _ _ B).trans
+      ((hdir.pos hpos).resolve_right hne)) R)
+      (Destructors.Pos.result_atLevels hIB hlB haB hpos ts)
+  · obtain ⟨hl, hp⟩ := (hs ts hts).2 D ((Term.blockNest_substLevels _ _ B).trans hB) hlf
+    obtain ⟨_, h₁⟩ := hu (fun hpl => nomatch (hpl.pos hpos).symm.trans hB) D _ _ hp
+    have f₁ := Destructors.Pos.result_atLevels (D := D) (t := t) hIB hlB haB hpos ts
+    rw [e] at f₁
+    exact ⟨_, _, hp, h₁.withVarying_of_inst f₁, hl⟩
+
 theorem RunsAs.nestedSkeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hb : ρ₁.BlockShapes block)
     (hbn : ∀ E m, block E = some m → Shape.Motive.next m ≠ .self)
@@ -284,7 +359,7 @@ theorem RunsAs.nestedSkeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hF : NestRel sig ι n (fun m _ => levelRel sig ι m) s τ A F)
     (hτ : Nest.All (fun x => LeafCongr sig ι x) τ)
     {ν : Nest Name} (hν : Nest.Rel (SkeletonResultLeaf sig ι P v ρ₁ φ block ϱ Ns₀ E₀ Hb EI) ν τ)
-    (hP : NestPos sig ι EI false ν ν A A)
+    {top : Bool} (hP : NestPos sig ι EI top ν ν A A)
     {t t' e A' : Term 0 []} (ht : F t t') {mr : Lifting.Result 0}
     (hres : Term.NestedResult sig v ρ₁ φ ν A t e) (hL : Term.Lifts sig v ρ₁ ν t A A' mr)
     {σ : Shape} {π χ : Grade}
@@ -294,11 +369,127 @@ theorem RunsAs.nestedSkeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (c : Nat) (H : Heap) (hHb : Hb.Extends H) (ϖ : Multiplicity) (H₁ : Heap)
     (hH₁ : H.Extends H₁) :
     ∃ w H₂ tr, Eval P ϖ H₁ (c :: E₀) (Target.nested .zero ϱ σ Ns₀) w H₂ tr ∧ H₁.Extends H₂ ∧
-      RunsAs sig ι P H₂ e w A' :=
-  NestRel.skeletonRuns hd hord hb hbn hF hτ hν hP t t' ht (fun _ _ _ => False) e A' mr _ hres hL
-    hsh hrun hval (TargetRen.shift m₀ 1) (c :: E₀)
-    (fun x => ⟨x.addNat 1, rfl, List.getElem?_cons_succ⟩) H (.var 0) hHb
-      (fun h0 => (h0 rfl).elim) ϖ H₁ hH₁
+      RunsAs sig ι P H₂ e w A' := by
+  have hfin : NestPos sig ι EI false ν ν A A → ∃ w H₂ tr,
+      Eval P ϖ H₁ (c :: E₀) (Target.nested .zero ϱ σ Ns₀) w H₂ tr ∧ H₁.Extends H₂ ∧
+        RunsAs sig ι P H₂ e w A' := fun hP' =>
+    NestRel.skeletonRuns hd hord hb hbn hF hτ hν hP' t t' ht (fun _ _ _ => False) e A' mr _ hres
+      hL hsh hrun hval (TargetRen.shift m₀ 1) (c :: E₀)
+      (fun x => ⟨x.addNat 1, rfl, List.getElem?_cons_succ⟩) H (.var 0) hHb
+        (fun h0 => (h0 rfl).elim) ϖ H₁ hH₁
+  cases hF with
+  | plain => exact hfin (by cases hν; cases hP; exact .plain)
+  | direct => exact hfin (by cases hν; cases hP with | direct h => exact .direct h)
+  | data h _ hA | dataProp h _ hA =>
+    subst hA
+    exact hfin (NestPos.false_of_data hd h hP)
+  | codata h hI hA hadm _ hκ _ Eb hEb hA₀ Sb hSb hr _ hm =>
+    rename_i decl _ T qs ls ps as _ _ _ _
+    subst hA
+    cases hν with
+    | inst hνs =>
+    cases hτ with
+    | inst hτs =>
+    obtain ⟨hdecl, hT, rfl⟩ := id h
+    obtain ⟨_, _, _, ⟨⟩, -, hrec, hdir, hpre, P', hP', hu, hS⟩ := hP.codata_inv hd h hI
+    have hD : (T.body hI.inst).Direct decl.names T.name := by
+      cases top
+      · exact (hrec rfl).direct _
+      · exact hdir rfl
+    let X := (Family.gfp Eb (CodataType.blockStep decl.codataTypes Sb)).restrict Eb
+    have hX : X.Respects Eb := Family.Respects.restrict hEb.isPer Family.gfp_respects
+    have hXtype := CodataType.gfp_restrict_isTypeOfSort h hI hκ hEb hm
+    obtain ⟨w₁, w₂, hc₁, hc₂, hw⟩ := ht
+    exact NestedRunsAt.inst_coind (ρ := .zero) (n := n) hd hord (fun h0 => (h0 rfl).elim) hb hbn h hI
+      (as := as.uniform decl.varying) hadm hpre
+      (fun bs t _ => ∃ B t', P' T.name B B ∧
+        Term.LevelEquiv B (.inst T.name qs ls ps ((as.uniform decl.varying).withVarying bs)) ∧
+        TermRel.computed sig ι (fun v w => X T.name B (v, w)) t t')
+      (fun _ t _ ⟨B, _, hPB, e, w₁, w₂, hc₁, hc₂, hEbB, hg⟩ d p q ς ps₁ Ξ Θ B' ψ hpos _ => by
+        obtain ⟨lB, aB, rfl, hlB, haB⟩ := e.inst_inv_right
+        have hIB := hI.levelEquiv hlB.symm
+        obtain ⟨o₁, o₂, hw₁, -, hSo⟩ := CodataType.blockRel_unfold hm
+          (TypeDeclaration.codataTypes_nodup (hd.nodup hdecl)) hT hEbB hg
+        obtain ⟨SΘ, hΘ, hN⟩ := NestedRunsAt.skeletonOracle hd hI hIB hlB haB hD
+          (fun hnp y B₁ B₂ h' => have ⟨b₁, _, h₁, _⟩ := hu hnp y B₁ B₂ h'; ⟨b₁, h₁⟩)
+          (LeafCongr.blockFamily hd hXtype T.name) hpos
+          (NestDesRel.skeletonRuns hd hord hb hbn rfl (hpos.substLevels hIB.levelSubst)
+            (hSb X hX T hT lB hIB aB hEbB) (hD.substLevels _) (Nesting.ofArgs_rel₃ hτs)
+            (Nesting.ofArgs_rel₃ hνs) (hS T hT lB lB hIB aB aB hPB)
+            ((hr _ Family.gfp_respects T hT _ hEbB o₁ o₂).1 hSo)
+            (ObsEquiv.of_computes hd h hI.toAsMany _ hc₁ hw₁)
+            (funext fun _ => funext fun x => (hpos.obsSubst_posSubstLevels _ _ _ x).symm)
+            (hpos.nest_substLevels _ _))
+        obtain ⟨i, hi⟩ := h.2.2 ▸ Signature.destructorCase_of_mem h.1 h.2.1
+          (List.mem_of_getElem? hpos.getElem?_index)
+        exact ⟨SΘ, fun _ _ _ _ => False, i, hi, hΘ, fun h0 => (h0 rfl).elim, fun ts hts =>
+          ⟨fun hne => (hN ts hts).1 hne _, fun hB _ _ _ _ cs e =>
+            have ⟨B₁, t₁, hp, he, hl⟩ := (hN ts hts).2 hB cs e
+            ⟨⟨B₁, t₁, hp, he, hl B₁ (.refl _)⟩, fun _ => id⟩⟩⟩)
+      (g := TargetRen.shift m₀ 1) (O := .var 0) (fun E => ∃ c, E = c :: E₀)
+      (fun _ ⟨_, hE⟩ => by
+        subst hE
+        exact ⟨fun x => ⟨x.addNat 1, rfl, List.getElem?_cons_succ⟩,
+          fun _ => ⟨_, E₀, rfl, fun c' => ⟨⟨c', rfl⟩, fun _ _ _ _ _ hca hQm hQ =>
+            Target.RunsTo.var_zero hQm hca hQ⟩⟩⟩)
+      (bs := as.varying decl.varying) (R := fun _ _ _ => False)
+      ⟨_, t', hP', by rw [InstanceArgs.withVarying_split]; exact .refl _,
+        w₁, w₂, hc₁, hc₂, hA₀, hw⟩
+      (by rwa [InstanceArgs.withVarying_split]) (by rwa [InstanceArgs.withVarying_split])
+      (by rwa [InstanceArgs.withVarying_split]) hrun hval ⟨c, rfl⟩ hHb (fun h0 => (h0 rfl).elim)
+      ϖ H₁ hH₁
+  | codataProp h hI hA hadm _ _ Eb hEb hA₀ Sb hSb hr _ hm =>
+    rename_i decl _ T qs ls ps as _ _ _ _
+    subst hA
+    cases hν with
+    | inst hνs =>
+    cases hτ with
+    | inst hτs =>
+    obtain ⟨hdecl, hT, rfl⟩ := id h
+    obtain ⟨_, _, _, ⟨⟩, -, hrec, hdir, hpre, P', hP', hu, hS⟩ := hP.codata_inv hd h hI
+    have hD : (T.body hI.inst).Direct decl.names T.name := by
+      cases top
+      · exact (hrec rfl).direct _
+      · exact hdir rfl
+    let X := (Family.gfp Eb (CodataType.blockTruthStep decl.codataTypes Sb)).restrict Eb
+    have hX : X.Respects Eb := Family.Respects.restrict hEb.isPer Family.gfp_respects
+    exact NestedRunsAt.inst_coind (ρ := .zero) (n := n) hd hord (fun h0 => (h0 rfl).elim) hb hbn h hI
+      (as := as.uniform decl.varying) hadm hpre
+      (fun bs _ _ => ∃ B, P' T.name B B ∧
+        Term.LevelEquiv B (.inst T.name qs ls ps ((as.uniform decl.varying).withVarying bs)) ∧
+        X T.name B ())
+      (fun _ t _ ⟨B, hPB, e, hEbB, hg⟩ d p q ς ps₁ Ξ Θ B' ψ hpos _ => by
+        obtain ⟨lB, aB, rfl, hlB, haB⟩ := e.inst_inv_right
+        have hIB := hI.levelEquiv hlB.symm
+        obtain ⟨o, hSo⟩ := CodataType.blockTruth_unfold hm
+          (TypeDeclaration.codataTypes_nodup (hd.nodup hdecl)) hT hEbB hg
+        obtain ⟨SΘ, hΘ, hN⟩ := NestedRunsAt.skeletonOracle hd hI hIB hlB haB hD
+          (fun hnp y B₁ B₂ h' => have ⟨b₁, _, h₁, _⟩ := hu hnp y B₁ B₂ h'; ⟨b₁, h₁⟩)
+          (LeafCongr.blockTruths X T.name) hpos
+          (NestDesRel.skeletonRuns hd hord hb hbn rfl (hpos.substLevels hIB.levelSubst)
+            (hSb X hX T hT lB hIB aB hEbB) (hD.substLevels _) (Nesting.ofArgs_rel₃ hτs)
+            (Nesting.ofArgs_rel₃ hνs) (hS T hT lB lB hIB aB aB hPB)
+            ((hr _ Family.gfp_respects T hT _ hEbB o o).1 hSo)
+            (f₁ := t.observation _ _ _ _ _) (.inl rfl)
+            (funext fun _ => funext fun x => (hpos.obsSubst_posSubstLevels _ _ _ x).symm)
+            (hpos.nest_substLevels _ _))
+        obtain ⟨i, hi⟩ := h.2.2 ▸ Signature.destructorCase_of_mem h.1 h.2.1
+          (List.mem_of_getElem? hpos.getElem?_index)
+        exact ⟨SΘ, fun _ _ _ _ => False, i, hi, hΘ, fun h0 => (h0 rfl).elim, fun ts hts =>
+          ⟨fun hne => (hN ts hts).1 hne _, fun hB _ _ _ _ cs e =>
+            have ⟨B₁, _, hp, he, hl⟩ := (hN ts hts).2 hB cs e
+            ⟨⟨B₁, hp, he, hl B₁ (.refl _)⟩, fun _ => id⟩⟩⟩)
+      (g := TargetRen.shift m₀ 1) (O := .var 0) (fun E => ∃ c, E = c :: E₀)
+      (fun _ ⟨_, hE⟩ => by
+        subst hE
+        exact ⟨fun x => ⟨x.addNat 1, rfl, List.getElem?_cons_succ⟩,
+          fun _ => ⟨_, E₀, rfl, fun c' => ⟨⟨c', rfl⟩, fun _ _ _ _ _ hca hQm hQ =>
+            Target.RunsTo.var_zero hQm hca hQ⟩⟩⟩)
+      (bs := as.varying decl.varying) (R := fun _ _ _ => False)
+      ⟨_, hP', by rw [InstanceArgs.withVarying_split]; exact .refl _, hA₀, ht⟩
+      (by rwa [InstanceArgs.withVarying_split]) (by rwa [InstanceArgs.withVarying_split])
+      (by rwa [InstanceArgs.withVarying_split]) hrun hval ⟨c, rfl⟩ hHb (fun h0 => (h0 rfl).elim)
+      ϖ H₁ hH₁
 
 end
 

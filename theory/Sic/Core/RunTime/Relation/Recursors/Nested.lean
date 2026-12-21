@@ -1082,6 +1082,20 @@ theorem NestedRunsAt.levelEquiv (hd : sig.Distinct) {ν : Nest Name} {A A₂ t :
   exact ⟨w, H₂, tr, hev, hext,
       RunsAs.levelEquiv hd hA'.symm (RunsAs.term_levelEquiv hd he.symm hruns)⟩
 
+/-- The positions of an instance of a data type do not read the flag of the top of a field. -/
+theorem NestPos.false_of_data (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {top : Bool}
+    {decl : TypeDeclaration} {D : Name} {T : DataType decl.sorts decl.grades decl.levels decl.scope}
+    (h : sig.HasDataType D decl T) {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
+    {as : InstanceArgs 0 [] decl.scope} {ν₁ ν₂ : Nest Name} {A₂ : Term 0 []}
+    (hP : NestPos sig ι E top ν₁ ν₂ (.inst D qs ls ps as) A₂) :
+    NestPos sig ι E false ν₁ ν₂ (.inst D qs ls ps as) A₂ := by
+  generalize hA : Term.inst D qs ls ps as = A at hP ⊢
+  cases hP with
+  | plain => exact .plain
+  | direct h' => exact .direct h'
+  | codata h₂ => exact (hd.inst_data_codata h h₂ hA).elim
+  | data h₂ hI hls a₁ a₂ hctx ha hS => exact .data h₂ hI hls a₁ a₂ hctx ha hS
+
 /-- The equality of a destructor whose result is not recursive relates the observation by it of
 observations that compute as observations that it relates to themselves, to itself and to them. -/
 theorem AbstractionRel.of_obsEquiv {n : Nat} {d : Name} {ns : List Name} {Γ : Scope}
