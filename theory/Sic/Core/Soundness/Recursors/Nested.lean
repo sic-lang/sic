@@ -757,6 +757,52 @@ theorem AbstractionRel.validEqTerm (hd : sig.Distinct) {n : Nat} {s : Quality} {
   cases hF ts htt with
   | plain hA hF' => exact hF'.validEqTerm hd hA (hg ts us hts)
 
+/-- The relation of the destructors, at observations `f` that compute as observations `o` that it
+relates to themselves, relates `o` by the destructors after the first one, at the observation by
+the first one in `f`. -/
+theorem DesRel.tail_at (hd : sig.Distinct) {n : Nat} {rs : Nat → Nest NestLeaf} {Γ : Scope}
+    {d : Name} {ns : List Name} {ps : List Parameter} {p q ς : Grade} {Θ : Telescope 0 Γ ps}
+    {B : Term 0 (Γ.extend ps.length)} {κ : Universe 0} {ψ : ResultOwnership Grade ps.length}
+    {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {θ : Subst 0 [] Γ} {S : ObsRel}
+    (h : DesRel sig ι n (fun m _ => levelRel sig ι m) .type rs (.cons (d := d) p q ς Θ B κ ψ ds)
+      @θ S)
+    {o f : Observations} (ho : S o o)
+    (hfo : ObsEquiv sig ι .type (.cons (d := d) p q ς Θ B κ ψ ds) f o) :
+    ∃ S', DesRel sig ι n (fun m _ => levelRel sig ι m) .type (fun i => rs (i + 1)) ds
+      (Subst.snoc (e := .secondOrder ps ψ) θ (f d ps)) S' ∧ S' o o := by
+  cases h with
+  | nested _ _ _ _ _ G hG => exact ⟨G, hG _, ho.2⟩
+  | recursive _ _ _ _ _ G hG => exact ⟨G, hG _, ho.2⟩
+  | cons hΘ F hB hF _ _ G hG hresp _ _ =>
+    obtain ⟨hSf, hfoE⟩ := AbstractionRel.of_obsEquiv
+      (TelRel.isPer hd (levelRel_isPer_lt (ι := ι) hd n) (fun _ => .plain) hΘ)
+      (fun ts hts => have ⟨v, hv⟩ := hB ts hts; ⟨v, hF ts hts v hv⟩) hfo ho.1
+    exact ⟨G (f d ps), hG _ hSf, (hresp _ _ hfoE o o).2 ho.2⟩
+
+/-- The relation of the destructors, at observations `f` that compute as observations that it
+relates to themselves, gives the observation by a first destructor without position in `f` the
+equality of its result, at arguments that the equality of its telescope relates. -/
+theorem DesRel.head_validEqTerm (hd : sig.Distinct) {n : Nat} {rs : Nat → Nest NestLeaf}
+    {Γ : Scope} {d : Name} {ns : List Name} {ps : List Parameter} {p q ς : Grade}
+    {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)} {κ : Universe 0}
+    {ψ : ResultOwnership Grade ps.length} {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns}
+    {θ : Subst 0 [] Γ} {S : ObsRel}
+    (h : DesRel sig ι n (fun m _ => levelRel sig ι m) .type rs (.cons (d := d) p q ς Θ B κ ψ ds)
+      @θ S)
+    (hrs : rs 0 = .plain) {o f : Observations} (ho : S o o)
+    (hfo : ObsEquiv sig ι .type (.cons (d := d) p q ς Θ B κ ψ ds) f o)
+    (τ₁ τ₂ : Subst 0 [] (Scope.extend [] ps.length))
+    (hτ : EqSubst sig ι (Context.empty.append (Θ.subst θ)) τ₁ τ₂) :
+    ValidEqTerm₀ sig ι ((f d ps).subst τ₁) ((f d ps).subst τ₂) (B.subst (Subst.append θ τ₁)) := by
+  cases h with
+  | nested hrs' | recursive hrs' => exact nomatch hrs.symm.trans hrs'
+  | cons hΘ F hB hF _ _ _ _ _ _ _ =>
+    obtain ⟨hSf, -⟩ := AbstractionRel.of_obsEquiv
+      (TelRel.isPer hd (levelRel_isPer_lt (ι := ι) hd n) (fun _ => .plain) hΘ)
+      (fun ts hts => have ⟨v, hv⟩ := hB ts hts; ⟨v, hF ts hts v hv⟩) hfo ho.1
+    exact AbstractionRel.validEqTerm hd hΘ
+      (fun ts hts => have ⟨v, hv⟩ := hB ts hts; .plain hv (hF ts hts v hv)) hSf τ₁ τ₂ hτ
+
 theorem Lifting.Substitutes.closedArgs (ρ : Lifting 0 [] []) {ps : List Parameter}
     (ts : Args 0 [] ps) :
     Lifting.Substitutes ts.toSubst ts.toSubst (ρ.liftN ps.length) ρ :=

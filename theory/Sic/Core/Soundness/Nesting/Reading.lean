@@ -7,8 +7,10 @@ public import Sic.Core.Typing
 import Sic.Core.Meaning.Judgments
 import Sic.Core.Positivity.Nesting
 import Sic.Core.Positivity.Substitution
+import Sic.Core.Soundness.Corecursors
 import Sic.Core.Soundness.DeclaredTypes
 import Sic.Core.Soundness.Levels
+import Sic.Core.Soundness.Recursors.Nested
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Typing.Induction
@@ -1606,6 +1608,320 @@ theorem WfDestructors.reads (R : Reading sig ι α I) (hS : TypingSound sig ι) 
   case wfDestructors_nestedBlock =>
     refine fun hn' hΘ hA₀ hκ hq hpos' hpre hp hds hΘ_ih hA₀_ih hds_ih => ?_
     intro hent hread fresh hu ρ m₁ m₂ a₁ a₂ a₁' a₂' ha D₀ hblock hsort Γ' β ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hnn
+    rcases hnn _ List.mem_cons_self with h | h <;> rw [hn'] at h <;> cases h
+  all_goals intros; trivial
+
+/-- Two substitutions that agree at the variables without position agree, after the same arguments,
+at the variables without position of the scope extended by these arguments. -/
+theorem Subst.append_agree {α : Type} {Γ : Scope} {ν : Nesting α Γ} {θ θ' : Subst 0 [] Γ}
+    (h : ∀ {e : Scope.Entry} (x : Var Γ e), (ν x).isPlain = true → θ' x = θ x) {n : Nat}
+    (τ : Subst 0 [] (Scope.extend [] n)) {e : Scope.Entry} (z : Var (Γ.extend n) e)
+    (hz : (Nesting.liftN n @ν z).isPlain = true) :
+    Subst.append θ' τ z = Subst.append θ τ z := by
+  rcases Var.cases_extend _ z with ⟨y, rfl⟩ | ⟨y, rfl⟩
+  · rw [Nesting.liftN_weakenN] at hz
+    rw [Subst.append_weakenN, Subst.append_weakenN]
+    exact h y hz
+  · rw [Subst.append_liftN_empty, Subst.append_liftN_empty]
+
+/-- The destructors of a codata type of a block, none of which is nested or recursive to another
+type than `D₀`, hold, at the result of each recursive destructor, an instance of `D₀` at the uniform
+arguments of `ā'` and at arguments of the parameters that vary that the equality relates beside the
+uniform arguments of `ā`, when their relation at the arguments `ā'` relates observations as which
+the observations compute, at arguments of the destructor that the equality of its telescope
+relates.
+The arguments `ā` and `ā'` are the same at the parameters without position, in which alone the
+arguments of the results of the recursive destructors are typed, so that the observations by the
+destructors before, typed by the relation, are typed at `ā` too. -/
+theorem WfDestructors.closed (hS : TypingSound sig ι) (hd : sig.Distinct) {n : Nat}
+    {sigT : Signature} {decl : TypeDeclaration} {J : Instance decl.sorts decl.grades} {Γ : Scope}
+    {ns : List Name} {ν₀ : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope}
+    {ctx : Context decl.levels Γ} {ds : Destructors decl.levels Γ ns} {κ : Universe decl.levels}
+    (h : WfDestructors sigT decl J @ν₀ as ctx ds κ) (hent : sig.ValidEntries ι sigT)
+    (hu : ∀ D ∈ decl.names, ∀ j < decl.uniformScope.length + decl.varying, sigT.MapsIn decl D j →
+      j < decl.uniformScope.length)
+    (ρ : Fin decl.levels → Nat) {a a' : InstanceArgs 0 [] decl.scope}
+    (ha : EqSubst sig ι ((decl.params J).atLevels ρ) a.toSubst a.toSubst) {D₀ : Name}
+    {Γ' : Scope} {β : Ren Γ' Γ} {ν₁ : Nesting α Γ'} {θ θ' : Subst 0 [] Γ'} :
+    ds.Direct decl.names D₀ →
+    (∀ (e : Scope.Entry) (x : Var Γ e), (ν₀ x).isPlain = true → (ν₁ (β x)).isPlain = true) →
+    (∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false →
+      Destructors.Positive (sigT.MapsIn decl) x (ds.rename β)) →
+    (∀ {e : Scope.Entry} (x : Var Γ' e), (ν₁ x).isPlain = true → θ' x = θ x) →
+    (as.atLevels ρ).subst (fun x => θ (β x)) = a →
+    (as.atLevels ρ).subst (fun x => θ' (β x)) = a' →
+    EqSubst sig ι (ctx.atLevels ρ) (fun x => θ (β x)) (fun x => θ (β x)) →
+    ∀ {rs : Nat → Nest NestLeaf},
+      (∀ i, ((ds.rename β).atLevels ρ).nestAt decl.names i = .plain → rs i = .plain) →
+    ∀ {SE : ObsRel},
+      DesRel sig ι n (fun m _ => levelRel sig ι m) .type rs ((ds.rename β).atLevels ρ) θ' SE →
+    ∀ {f g : Observations}, SE g g → ObsEquiv sig ι .type ((ds.rename β).atLevels ρ) f g →
+    ∀ {d : Name} {p q ς : Grade} {ps₁ : List Parameter} {Ξ : Scope}
+      {Θ : Telescope 0 Ξ ps₁} {B : Term 0 (Ξ.extend ps₁.length)}
+      {ψ : ResultOwnership Grade ps₁.length}
+      (hp : ((ds.rename β).atLevels ρ).Pos d p q ς Ξ Θ B ψ),
+      B.blockNest decl.names = .direct D₀ →
+    ∀ {SΘ : FieldsRel},
+      TelRel sig ι n (fun m _ => levelRel sig ι m) .type (fun _ => .plain)
+        (Θ.subst (hp.obsSubst f θ')) SΘ →
+    ∀ ts : Args 0 [] ps₁, SΘ ts.terms ts.terms →
+      ∃ bs : Args 0 [] decl.varyingParams,
+        EqSubst sig ι ((decl.params J).atLevels ρ)
+          ((a.uniform decl.varying).withVarying bs).toSubst
+          ((a.uniform decl.varying).withVarying bs).toSubst ∧
+        B.subst (Subst.append (hp.obsSubst f θ') ts.toSubst) =
+          ((decl.blockInstance J D₀ (.identity decl.scope)).atLevels ρ).subst
+            ((a'.uniform decl.varying).withVarying bs).toSubst := by
+  intro hnn hν₀ hpos hag ha₁ ha₁' hE rs
+  suffices H : Derivations.Conclusion
+      (wfDestructors := fun sigT decl J {Γ _} ν₀ as ctx ds κ _ =>
+        sig.ValidEntries ι sigT →
+        (∀ D ∈ decl.names, ∀ j < decl.uniformScope.length + decl.varying,
+          sigT.MapsIn decl D j → j < decl.uniformScope.length) →
+        ∀ (ρ : Fin decl.levels → Nat) {a a' : InstanceArgs 0 [] decl.scope},
+        EqSubst sig ι ((decl.params J).atLevels ρ) a.toSubst a.toSubst → ∀ {D₀ : Name}
+          {Γ' : Scope} {β : Ren Γ' Γ} {ν₁ : Nesting α Γ'} {θ θ' : Subst 0 [] Γ'},
+        ds.Direct decl.names D₀ →
+        (∀ (e : Scope.Entry) (x : Var Γ e), (ν₀ x).isPlain = true → (ν₁ (β x)).isPlain = true) →
+        (∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false →
+          Destructors.Positive (sigT.MapsIn decl) x (ds.rename β)) →
+        (∀ {e : Scope.Entry} (x : Var Γ' e), (ν₁ x).isPlain = true → θ' x = θ x) →
+        (as.atLevels ρ).subst (fun x => θ (β x)) = a →
+        (as.atLevels ρ).subst (fun x => θ' (β x)) = a' →
+        EqSubst sig ι (ctx.atLevels ρ) (fun x => θ (β x)) (fun x => θ (β x)) →
+        ∀ {rs : Nat → Nest NestLeaf},
+          (∀ i, ((ds.rename β).atLevels ρ).nestAt decl.names i = .plain → rs i = .plain) →
+        ∀ {SE : ObsRel},
+          DesRel sig ι n (fun m _ => levelRel sig ι m) .type rs ((ds.rename β).atLevels ρ) θ'
+            SE →
+        ∀ {f g : Observations}, SE g g → ObsEquiv sig ι .type ((ds.rename β).atLevels ρ) f g →
+        ∀ {d : Name} {p q ς : Grade} {ps₁ : List Parameter} {Ξ : Scope}
+          {Θ : Telescope 0 Ξ ps₁} {B : Term 0 (Ξ.extend ps₁.length)}
+          {ψ : ResultOwnership Grade ps₁.length}
+          (hp : ((ds.rename β).atLevels ρ).Pos d p q ς Ξ Θ B ψ),
+          B.blockNest decl.names = .direct D₀ →
+        ∀ {SΘ : FieldsRel},
+          TelRel sig ι n (fun m _ => levelRel sig ι m) .type (fun _ => .plain)
+            (Θ.subst (hp.obsSubst f θ')) SΘ →
+        ∀ ts : Args 0 [] ps₁, SΘ ts.terms ts.terms →
+          ∃ bs : Args 0 [] decl.varyingParams,
+            EqSubst sig ι ((decl.params J).atLevels ρ)
+              ((a.uniform decl.varying).withVarying bs).toSubst
+              ((a.uniform decl.varying).withVarying bs).toSubst ∧
+            B.subst (Subst.append (hp.obsSubst f θ') ts.toSubst) =
+              ((decl.blockInstance J D₀ (.identity decl.scope)).atLevels ρ).subst
+                ((a'.uniform decl.varying).withVarying bs).toSubst) from
+    H.wfDestructors h hent hu ρ ha hnn hν₀ hpos hag ha₁ ha₁' hE (rs := rs)
+  apply Derivations.induction
+  case wfDestructors_nil =>
+    intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+    rw [Destructors.rename]
+    intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hp
+    cases hp
+  case wfDestructors_cons =>
+    intro sigT decl J Γ ν as d ns ps ctx p q ς Θ B ψ ds κ₁ κ hn hν hΘ hB hκ hp hds hΘ_ih hB_ih
+      hds_ih hent hu ρ a a' ha D₀ Γ' β ν₁ θ θ' hnn hν₀ hpos hag ha₁ ha₁' hE
+    rw [Destructors.rename]
+    intro rs hrs SE hDes f g ho hfo d' p' q' ς' ps₁ Ξ Θ' B' ψ' hp' hB'n SΘ hΘ' ts hts
+    have hΘav : ∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false →
+        ((Θ.rename β).atLevels ρ).Avoids x := fun e x hx =>
+      (hpos e x hx).cons_inv.1.substLevels _
+    have hBpos : ∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false →
+        Term.Positive (sigT.MapsIn decl) (x.weakenN ps.length)
+          (B.rename (Ren.liftN ps.length @β)) := fun e x hx =>
+      (hpos e x hx).cons_inv.2.1
+    have hdspos : ∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false →
+        Destructors.Positive (sigT.MapsIn decl) (.succ x) (ds.rename (Ren.lift @β)) :=
+      fun e x hx => (hpos e x hx).cons_inv.2.2
+    have hpl₁ : (B.rename (Ren.liftN ps.length @β)).nest (fun _ => none)
+        (Nesting.liftN ps.length @ν₁) = .plain := by
+      rw [Term.nest_rename _ (Ren.liftN ps.length @β)
+        (Nesting.liftN_rename ps.length (ν := fun x => ν₁ (β x)) fun _ _ => rfl) B]
+      exact Nest.isPlain_iff.1
+        (Term.nest_isPlain_mono (Nesting.liftN_isPlain_mono _ hν₀) B (by rw [hν]; rfl))
+    have result_avoids : ∀ (e : Scope.Entry) (z : Var (Γ'.extend ps.length) e),
+        (Nesting.liftN ps.length @ν₁ z).isPlain = false →
+        ((B.rename (Ren.liftN ps.length @β)).atLevels ρ).Avoids z := fun e z hz => by
+      obtain ⟨x, rfl, hx⟩ := Nesting.exists_of_liftN _ z fun h => by
+        rw [h] at hz
+        exact nomatch hz
+      exact (Term.Positive.avoids (ν := Nesting.liftN ps.length @ν₁)
+        (by rwa [Nesting.liftN_weakenN]) (hBpos e x (Nest.isPlain_eq_false hx)) hpl₁).substLevels _
+    have hBn : ((B.rename (Ren.liftN ps.length @β)).atLevels ρ).blockNest decl.names = .plain := by
+      rw [Term.atLevels, Term.blockNest_substLevels, Term.blockNest_rename, hn]
+    cases hp' with
+    | here => exact nomatch hBn.symm.trans hB'n
+    | there hp' =>
+      have hΘeq : ((Θ.rename β).atLevels ρ).subst θ' = ((Θ.rename β).atLevels ρ).subst θ :=
+        Telescope.subst_eq_of_avoids fun x => by
+          cases hx : (ν₁ x).isPlain with
+          | true => exact .inl (hag x hx)
+          | false => exact .inr (hΘav _ x hx)
+      have hBeq : ∀ τ, ((B.rename (Ren.liftN ps.length @β)).atLevels ρ).subst
+          (Subst.append θ' τ) = ((B.rename (Ren.liftN ps.length @β)).atLevels ρ).subst
+            (Subst.append θ τ) := fun τ =>
+        Term.subst_eq_of_avoids fun z => by
+          cases hz : (Nesting.liftN ps.length @ν₁ z).isPlain with
+          | true => exact .inl (Subst.append_agree hag τ z hz)
+          | false => exact .inr (result_avoids _ z hz)
+      obtain ⟨SE', hDes', ho'⟩ := DesRel.tail_at hd hDes ho hfo
+      have hf := DesRel.head_validEqTerm hd hDes (hrs 0 hBn) ho hfo
+      have e : ∀ (θ : Subst 0 [] Γ') (f : Term 0 (Scope.extend [] ps.length)),
+          @Eq (Subst 0 [] (.secondOrder ps ψ :: Γ))
+            (fun x => Subst.snoc (e := .secondOrder ps ψ) θ f (Ren.lift @β x))
+            (Subst.snoc (e := .secondOrder ps ψ) (fun x => θ (β x)) f) := fun θ f =>
+        Subst.ext fun x => by cases x <;> rfl
+      refine hds_ih hent hu ρ ha (β := Ren.lift @β) (ν₁ := Nesting.lift @ν₁)
+        (θ := Subst.snoc (e := .secondOrder ps ψ) θ (f d ps))
+        (θ' := Subst.snoc (e := .secondOrder ps ψ) θ' (f d ps))
+        (fun ν h => hnn ν (List.mem_cons_of_mem _ h))
+        (fun e z => match z with
+          | .zero => fun _ => rfl
+          | .succ x => hν₀ e x)
+        (fun e z hz => match z, hz with
+          | .zero, hz => nomatch hz
+          | .succ x, hz => hdspos e x hz)
+        (fun z hz => match z, hz with
+          | .zero, _ => rfl
+          | .succ x, hz => hag x hz)
+        ((InstanceArgs.atLevels_rename_subst _ _ _ _).trans ha₁)
+        ((InstanceArgs.atLevels_rename_subst _ _ _ _).trans ha₁')
+        ((EqSubst.congr (e θ (f d ps)) (e θ (f d ps))).2 ((EqSubst.secondOrder_iff _ _ _ ψ _ _).2
+          ⟨hE, fun τ₁ τ₂ hτ => ?_⟩))
+        (fun i h => hrs (i + 1) h) hDes' ho' (ObsEquiv.tail hfo) hp' hB'n hΘ' ts hts
+      show ValidEqTerm₀ sig ι ((f d ps).subst τ₁) ((f d ps).subst τ₂)
+        (((B.atLevels ρ).subst (Subst.liftN _ fun x => θ (β x))).subst τ₁)
+      rw [Term.subst_append, ← B.atLevels_rename_subst_append ρ @β, ← hBeq]
+      exact hf τ₁ τ₂ ((congrArg (fun Θ' => EqSubst sig ι (Context.empty.append Θ') τ₁ τ₂)
+        (hΘeq.trans (Θ.atLevels_rename_subst ρ @β θ))).mpr hτ)
+  case wfDestructors_nested =>
+    intro sigT decl J Γ ν as d ns ps ctx p q ς Θ B ψ ds κ₁ κ hn hν hΘ hB hκ hp hds hΘ_ih hB_ih
+      hds_ih hent hu ρ a a' ha D₀ Γ' β ν₁ θ θ' hnn hν₀ hpos hag ha₁ ha₁' hE
+    have hds_eq : (ds.rename Ren.weaken).rename (Ren.lift (e := .secondOrder ps ψ) @β) =
+        ds.rename (fun x => .succ (β x)) := Destructors.rename_rename_of (fun _ => rfl) ds
+    have hdspos : ∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false →
+        Destructors.Positive (sigT.MapsIn decl) (.succ x)
+          (ds.rename (fun x => .succ (e' := .secondOrder ps ψ) (β x))) :=
+      fun e x hx => hds_eq ▸ (hpos e x hx).cons_inv.2.2
+    rw [Destructors.rename]
+    intro rs hrs SE hDes f g ho hfo d' p' q' ς' ps₁ Ξ Θ' B' ψ' hp' hB'n SΘ hΘ' ts hts
+    cases hp' with
+    | here =>
+      have hBn : ((B.rename (Ren.liftN ps.length @β)).atLevels ρ).blockNest decl.names =
+          .plain := by
+        rw [Term.atLevels, Term.blockNest_substLevels, Term.blockNest_rename, hn]
+      exact nomatch hBn.symm.trans hB'n
+    | there hp' =>
+      obtain ⟨SE', hDes', ho'⟩ := DesRel.tail_at hd hDes ho hfo
+      have ih := hds_ih hent hu ρ ha (β := fun x => .succ (e' := .secondOrder ps ψ) (β x))
+        (ν₁ := Nesting.lift (e := .secondOrder ps ψ) @ν₁)
+        (θ := Subst.snoc (e := .secondOrder ps ψ) θ (f d ps))
+        (θ' := Subst.snoc (e := .secondOrder ps ψ) θ' (f d ps))
+        (fun ν h => hnn ν (List.mem_cons_of_mem _ (by rw [Destructors.nest_rename]; exact h)))
+        hν₀
+        (fun e z hz => match z, hz with
+          | .zero, hz => nomatch hz
+          | .succ x, hz => hdspos e x hz)
+        (fun z hz => match z, hz with
+          | .zero, _ => rfl
+          | .succ x, hz => hag x hz)
+        ha₁ ha₁' hE (rs := fun i => rs (i + 1))
+      rw [← hds_eq] at ih
+      exact ih (fun i h => hrs (i + 1) h) hDes' ho' (ObsEquiv.tail hfo) hp' hB'n hΘ' ts hts
+  case wfDestructors_recursive =>
+    intro sigT decl J Γ ν₀ as d ns ps ctx p q ς Θ ψ D ds κ bs hD hΘ hbs hp hds hΘ_ih hbs_ih hds_ih
+      hent hu ρ a a' ha D₀ Γ' β ν₁ θ θ' hnn hν₀ hpos hag ha₁ ha₁' hE
+    obtain rfl : D = D₀ := by
+      rcases hnn _ List.mem_cons_self with h | h <;>
+        simp [Term.blockNest, TypeDeclaration.blockInstance, Term.nest, Nest.marks, hD] at h
+      exact h
+    have hds_eq : (ds.rename Ren.weaken).rename (Ren.lift (e := .secondOrder ps ψ) @β) =
+        ds.rename (fun x => .succ (e' := .secondOrder ps ψ) (β x)) :=
+      Destructors.rename_rename_of (fun _ => rfl) ds
+    have hΘav : ∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false →
+        ((Θ.rename β).atLevels ρ).Avoids x := fun e x hx =>
+      (hpos e x hx).cons_inv.1.substLevels _
+    have hdspos : ∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false →
+        Destructors.Positive (sigT.MapsIn decl) (.succ x)
+          (ds.rename (fun x => .succ (e' := .secondOrder ps ψ) (β x))) :=
+      fun e x hx => hds_eq ▸ (hpos e x hx).cons_inv.2.2
+    have hbsav : ∀ (e : Scope.Entry) (z : Var (Γ'.extend ps.length) e),
+        (Nesting.liftN ps.length @ν₁ z).isPlain = false →
+        ((bs.rename (Ren.liftN ps.length @β)).atLevels ρ).Avoids z := fun e z hz => by
+      obtain ⟨x, rfl, hx⟩ := Nesting.exists_of_liftN _ z fun h => by
+        rw [h] at hz
+        exact nomatch hz
+      have h := Term.Positive.inst_args (hpos e x (Nest.isPlain_eq_false hx)).cons_inv.2.1
+      rw [InstanceArgs.withVarying_rename] at h
+      exact (InstanceArgs.Positive.withVarying_avoids _ _ (hu D hD) h).1.substLevels _
+    have eσ : ∀ (θ : Subst 0 [] Γ') (τ : Subst 0 [] (Scope.extend [] ps.length)),
+        @Eq (Subst 0 [] (Γ.extend ps.length))
+          (fun x => Subst.append θ τ (Ren.liftN ps.length @β x))
+          (Subst.append (fun x => θ (β x)) τ) := fun θ τ =>
+      Subst.ext (Subst.append_liftN_rename β (fun _ => rfl) τ)
+    have eas : ∀ (θ : Subst 0 [] Γ') (τ : Subst 0 [] (Scope.extend [] ps.length)),
+        (((as.rename (Ren.weakenN ps.length)).atLevels ρ).subst
+          (Subst.append (fun x => θ (β x)) τ)) = (as.atLevels ρ).subst (fun x => θ (β x)) :=
+      fun θ τ => (InstanceArgs.atLevels_rename_subst _ _ _ _).trans
+        (congrArg (fun σ => InstanceArgs.subst σ (as.atLevels ρ))
+          (Subst.ext fun x => Subst.append_weakenN _ τ x))
+    rw [Destructors.rename]
+    intro rs hrs SE hDes f g ho hfo d' p' q' ς' ps₁ Ξ Θ' B' ψ' hp' hB'n SΘ hΘ' ts hts
+    cases hp' with
+    | here =>
+      have hΘeq : ((Θ.rename β).atLevels ρ).subst θ' = ((Θ.rename β).atLevels ρ).subst θ :=
+        Telescope.subst_eq_of_avoids fun x => by
+          cases hx : (ν₁ x).isPlain with
+          | true => exact .inl (hag x hx)
+          | false => exact .inr (hΘav _ x hx)
+      have hτ := (congrArg (fun Θ' => EqSubst sig ι (Context.empty.append Θ') ts.toSubst
+        ts.toSubst) (hΘeq.trans (Θ.atLevels_rename_subst ρ @β θ))).mp
+        ((TelRel.eqSubst_iff_plain hd hΘ' ts ts).1 hts)
+      have hb : ((bs.rename (Ren.liftN ps.length @β)).atLevels ρ).subst
+          (Subst.append θ' ts.toSubst) = ((bs.rename (Ren.liftN ps.length @β)).atLevels ρ).subst
+            (Subst.append θ ts.toSubst) :=
+        Args.subst_eq_of_avoids fun z => by
+          cases hz : (Nesting.liftN ps.length @ν₁ z).isPlain with
+          | true => exact .inl (Subst.append_agree hag ts.toSubst z hz)
+          | false => exact .inr (hbsav _ z hz)
+      rw [Args.atLevels_rename_subst, Args.atLevels_rename_subst, eσ, eσ] at hb
+      have hbE : EqSubst sig ι (Context.empty.append
+          ((((decl.params J).atLevels ρ).split decl.varying).2.subst
+            (a.uniform decl.varying).toSubst))
+          ((bs.atLevels ρ).subst (Subst.append (fun x => θ (β x)) ts.toSubst)).toSubst
+          ((bs.atLevels ρ).subst (Subst.append (fun x => θ (β x)) ts.toSubst)).toSubst := by
+        have h := (hS.hasArgs hent hbs ρ).2 _ _ (by
+          rw [Context.atLevels, Context.substLevels_append]
+          exact (EqSubst.append_append_iff _ _ _ _ _ _).2 ⟨hE, hτ⟩)
+        rw [decl.varyingTelescope_atLevels_subst, eas, ha₁] at h
+        exact h
+      refine ⟨_, EqSubst.withVarying decl.varying _ (EqSubst.split_varying decl.varying _ ha).1
+        hbE, ?_⟩
+      change ((((decl.blockInstance J D (((as.rename (Ren.weakenN ps.length)).uniform
+          decl.varying).withVarying bs)).rename (Ren.liftN ps.length @β)).atLevels ρ).subst
+          (Subst.append θ' ts.toSubst)) = _
+      rw [Term.atLevels_rename_subst, eσ, decl.blockInstance_withVarying_atLevels_subst, eas,
+        ha₁', hb]
+    | there hp' =>
+      obtain ⟨SE', hDes', ho'⟩ := DesRel.tail_at hd hDes ho hfo
+      have ih := hds_ih hent hu ρ ha (β := fun x => .succ (e' := .secondOrder ps ψ) (β x))
+        (ν₁ := Nesting.lift (e := .secondOrder ps ψ) @ν₁)
+        (θ := Subst.snoc (e := .secondOrder ps ψ) θ (f d ps))
+        (θ' := Subst.snoc (e := .secondOrder ps ψ) θ' (f d ps))
+        (fun ν h => hnn ν (List.mem_cons_of_mem _ (by rw [Destructors.nest_rename]; exact h)))
+        hν₀
+        (fun e z hz => match z, hz with
+          | .zero, hz => nomatch hz
+          | .succ x, hz => hdspos e x hz)
+        (fun z hz => match z, hz with
+          | .zero, _ => rfl
+          | .succ x, hz => hag x hz)
+        ha₁ ha₁' hE (rs := fun i => rs (i + 1))
+      rw [← hds_eq] at ih
+      exact ih (fun i h => hrs (i + 1) h) hDes' ho' (ObsEquiv.tail hfo) hp' hB'n hΘ' ts hts
+  case wfDestructors_nestedBlock =>
+    refine fun hn' hΘ hA₀ hκ hq hpos' hpre hp hds hΘ_ih hA₀_ih hds_ih => ?_
+    intro hent hu ρ a a' ha D₀ Γ' β ν₁ θ θ' hnn
     rcases hnn _ List.mem_cons_self with h | h <;> rw [hn'] at h <;> cases h
   all_goals intros; trivial
 
