@@ -2420,7 +2420,8 @@ theorem Term.nestReads (hS : TypingSound sig ι) {sigT : Signature}
             (((as.rename β).atLevels ρ).subst σ₂).toSubst
             (((as.rename β).atLevels ρ).subst σ₁').toSubst
             (((as.rename β).atLevels ρ).subst σ₂').toSubst :=
-        fun has hp => InstanceArgs.nestSubst hS hent hinst decl fresh ρ β D as has hp hE hNS
+        fun has hp => InstanceArgs.nestSubst hS hent hinst decl fresh ρ β (sigT.MapsIn decl D)
+          as has hp hE hNS
       exact hinst hA decl fresh ρ β
         (fun e x hx => by
           have h := hpos e x hx
@@ -2446,11 +2447,11 @@ theorem InstanceArgs.nestSubst (hS : TypingSound sig ι) {sigT : Signature}
     (hent : sig.ValidEntries ι sigT) (hinst : ReadsInstances sig ι rd sigT)
     (decl : TypeDeclaration) (fresh : ∀ e ∈ sigT, ∀ D ∈ decl.names, D ∉ e.names) {k : Nat}
     (ρ : Fin k → Nat) {Γ : Scope} {ctx : Context k Γ} {Γ' : Scope}
-    (β : Ren Γ' Γ) {ν₁ ν₂ : Nesting α Γ'} {σ₁ σ₂ σ₁' σ₂' : Subst 0 [] Γ'} (D : Name) :
+    (β : Ren Γ' Γ) {ν₁ ν₂ : Nesting α Γ'} {σ₁ σ₂ σ₁' σ₂' : Subst 0 [] Γ'} (head : Nat → Prop) :
     {Δ : Scope} → (as : InstanceArgs k Γ Δ) → {params : Context k Δ} →
       HasInstanceArgs sigT ctx as params →
       (∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false →
-        InstanceArgs.Positive (sigT.MapsIn decl) (sigT.MapsIn decl D) x (as.rename β)) →
+        InstanceArgs.Positive (sigT.MapsIn decl) head x (as.rename β)) →
       EqSubst sig ι (ctx.atLevels ρ) (fun x => σ₁ (β x)) (fun x => σ₂ (β x)) →
       NestSubst sig ι rd (ctx.atLevels ρ) @β @ν₁ @ν₂ @σ₁ @σ₂ @σ₁' @σ₂' →
       NestSubst sig ι rd (params.atLevels ρ) (fun x => x)
@@ -2465,7 +2466,7 @@ theorem InstanceArgs.nestSubst (hS : TypingSound sig ι) {sigT : Signature}
       varQuality := fun x => (nomatch x), secondOrderQuality := fun X => (nomatch X) }
   | _, .snoc (e := .var) as a, _, .var (A := A₀) has ha, hpos, hE, hNS => by
     have hposas : ∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false →
-        InstanceArgs.Positive (sigT.MapsIn decl) (sigT.MapsIn decl D) x
+        InstanceArgs.Positive (sigT.MapsIn decl) head x
           (as.rename β) := fun e x hx => by
       have h := hpos e x hx
       rw [InstanceArgs.rename] at h
@@ -2479,7 +2480,7 @@ theorem InstanceArgs.nestSubst (hS : TypingSound sig ι) {sigT : Signature}
       cases h with
       | positive _ _ hB => exact hB
       | absent _ hB => exact .absent hB
-    have ih := InstanceArgs.nestSubst hS hent hinst decl fresh ρ β D as has hposas hE hNS
+    have ih := InstanceArgs.nestSubst hS hent hinst decl fresh ρ β head as has hposas hE hNS
     exact (ih.params_var (A₀.atLevels ρ)
       (l₁ := (a.rename β).nest (fun _ => none) @ν₁) (l₂ := (a.rename β).nest (fun _ => none) @ν₂)
       (t₁ := ((a.rename β).atLevels ρ).subst σ₁) (t₂ := ((a.rename β).atLevels ρ).subst σ₂)
@@ -2494,7 +2495,7 @@ theorem InstanceArgs.nestSubst (hS : TypingSound sig ι) {sigT : Signature}
   | _, .snoc (e := .secondOrder ps ψ) as B, _, .secondOrder (Θ := Θ₀) (A := A₀) has hB, hpos, hE,
       hNS => by
     have hposas : ∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false →
-        InstanceArgs.Positive (sigT.MapsIn decl) (sigT.MapsIn decl D) x
+        InstanceArgs.Positive (sigT.MapsIn decl) head x
           (as.rename β) := fun e x hx => by
       have h := hpos e x hx
       rw [InstanceArgs.rename] at h
@@ -2509,7 +2510,7 @@ theorem InstanceArgs.nestSubst (hS : TypingSound sig ι) {sigT : Signature}
       cases h with
       | positive _ _ hB' => exact hB'
       | absent _ hB' => exact .absent hB'
-    have ih := InstanceArgs.nestSubst hS hent hinst decl fresh ρ β D as has hposas hE hNS
+    have ih := InstanceArgs.nestSubst hS hent hinst decl fresh ρ β head as has hposas hE hNS
     have eas : ∀ σ : Subst 0 [] Γ', ((as.rename β).atLevels ρ).subst σ =
         (as.atLevels ρ).subst (fun x => σ (β x)) := fun σ => by
       rw [InstanceArgs.atLevels, InstanceArgs.substLevels_rename]
