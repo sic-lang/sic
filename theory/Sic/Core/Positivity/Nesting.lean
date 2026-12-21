@@ -126,9 +126,9 @@ theorem Term.Positive.inst_args {marks : Name → Nat → Prop} {Γ Δ : Scope} 
       exact .of_avoids ⟨as', rfl⟩
     | _ => simp [Term.rename] at hA'
 
-/-- The arguments of an instance of a type out of a block, in a signature with distinct names, at the
-head of the type of a nested field of the block, are strictly positive in each variable in which the
-type is so, at the head of the type of a nested field. -/
+/-- The arguments of an instance of a type out of a block, in a signature with distinct names, at
+the head of the type of a nested field of the block, are strictly positive in each variable in which
+the type is so, at the head of the type of a nested field. -/
 theorem Term.NestedPositive.inst_args {sig : Signature} (hd : sig.Distinct) {decl : TypeDeclaration}
     {Γ Δ : Scope} {e : Scope.Entry} {x : Var Γ e} {D : Name} (hD : D ∉ decl.names)
     {qs : List Quality} {ls : List (Level k)} {ps : List Grading.Grade} {as : InstanceArgs k Γ Δ}
