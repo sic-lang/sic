@@ -1,5 +1,6 @@
 module
 
+public import Sic.Core.Lifting
 public import Sic.Core.Lifting.Neutral
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature
