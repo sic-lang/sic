@@ -93,17 +93,6 @@ theorem Computesι.obs_corec_iff {Δ₁ Δ₂ Δ : Scope} {D₁ D₂ D : Name} {
       exact ⟨.step (.beta h hi hD hI hg hv' hd hT hB hκ hw) hs, hv⟩
     | obs h => exact nomatch h
 
-/-- The observations `f` compute as the observations `o` by each destructor of `d̄` whose result
-it records in a universe, unless the quality `s` is that of the propositions, whose proofs need not
-compute: an observation by a destructor whose result it records as a proposition takes no step. -/
-def ObsEquiv (sig : Signature) (ι : Interpretation) (s : Quality) {k : Nat} {Γ : Scope}
-    {ns : List Name} (ds : Destructors k Γ ns) (f o : Observations) : Prop :=
-  s = .prop ∨ ∀ {d : Name} {p q ς : Grade} {ps : List Parameter} {Ξ : Scope}
-    {Θ : Telescope k Ξ ps} {B : Term k (Ξ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
-    (hpos : ds.Pos d p q ς Ξ Θ B ψ), hpos.sort.quality = .type →
-    ∀ (τ : Subst 0 [] (Scope.extend [] ps.length)) v,
-      Computesι sig ι ((f d ps).subst τ) v ↔ Computesι sig ι ((o d ps).subst τ) v
-
 theorem ObsEquiv.tail {s : Quality} {k : Nat} {Γ : Scope} {d : Name} {ns : List Name}
     {ps : List Parameter} {p q ς : Grade} {Θ : Telescope k Γ ps} {B : Term k (Γ.extend ps.length)}
     {κ : Universe k} {ψ : ResultOwnership Grade ps.length}

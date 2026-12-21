@@ -212,6 +212,17 @@ abbrev Observations : Type := Name → (ps : List Parameter) → Term 0 (Scope.e
 /-- A relation between closed abstractions for the destructors of a codata type. -/
 abbrev ObsRel : Type := Observations → Observations → Prop
 
+/-- The observations `f` compute as the observations `o` by each destructor of `d̄` whose result
+it records in a universe, unless the quality `s` is that of the propositions, whose proofs need not
+compute: an observation by a destructor whose result it records as a proposition takes no step. -/
+def ObsEquiv (sig : Signature) (ι : Interpretation) (s : Quality) {k : Nat} {Γ : Scope}
+    {ns : List Name} (ds : Destructors k Γ ns) (f o : Observations) : Prop :=
+  s = .prop ∨ ∀ {d : Name} {p q ς : Grade} {ps : List Parameter} {Ξ : Scope}
+    {Θ : Telescope k Ξ ps} {B : Term k (Ξ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
+    (hpos : ds.Pos d p q ς Ξ Θ B ψ), hpos.sort.quality = .type →
+    ∀ (τ : Subst 0 [] (Scope.extend [] ps.length)) v,
+      Computesι sig ι ((f d ps).subst τ) v ↔ Computesι sig ι ((o d ps).subst τ) v
+
 /-- The closed term `v` is a corecursor of the declared type `D`, whose observations at the instance
 it carries are `o`. -/
 def Term.CorecObservations (D : Name) (v : Term 0 []) (o : Observations) : Prop :=
