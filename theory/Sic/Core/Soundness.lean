@@ -1124,8 +1124,10 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
       refine ValidFieldsΓ.nested (νs := νs)
         (by simp [Telescope.nestAt, Telescope.nest, hn]) (fun σ₁ σ₂ hσ => ?_) ?_
       · have h := Term.validBlockNest (soundnessIn.typingSound hdis hord) hdis hι hpre fresh I as
-          hA₀ hκ hq hmem hκI (fun z => (hpos z).mono fun _ _ => Signature.PositiveIn.mapsIn) η hσ
-          ((has η).2 σ₁ σ₂ hσ)
+          hA₀ hκ hq hmem hκI (fun z => (hpos z).mono fun _ _ => Signature.PositiveIn.mapsIn) η false
+          (fun R => R.readsFieldType (soundnessIn.typingSound hdis hord) hι fresh I as hA₀
+            (fun z => (hpos z).mono fun _ _ => Signature.PositiveIn.mapsIn) η)
+          hσ ((has η).2 σ₁ σ₂ hσ)
         rw [hn] at h
         refine ⟨h.1, fun _ => h.2.1, h.2.2.1, fun hu => ?_,
           fun hi => ⟨_, Universe.substLevels_bounded _ hκ, h.2.2.2.2 hi⟩⟩
@@ -1264,7 +1266,9 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
         have hστ := (EqSubst.append_append_iff _ _ σ₁ σ₂ τ₁ τ₂).2 ⟨hσ, hτ⟩
         have h := Term.validBlockNest (soundnessIn.typingSound hdis hord) hdis hι hpre fresh I
           (as.rename (Ren.weakenN ps.length)) hA₀ hκ hq hmem hκI
-          (fun z => hpos z) η
+          (fun z => hpos z) η false
+          (fun R => R.readsFieldType (soundnessIn.typingSound hdis hord) hι fresh I
+            (as.rename (Ren.weakenN ps.length)) hA₀ (fun z => hpos z) η)
           (σ₁ := Subst.append σ₁ τ₁) (σ₂ := Subst.append σ₂ τ₂)
           (by rw [Context.atLevels, Context.substLevels_append]; exact hστ)
           (by rw [e, e]; exact (has η).2 σ₁ σ₂ hσ)

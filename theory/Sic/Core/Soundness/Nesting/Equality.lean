@@ -1303,11 +1303,6 @@ def nestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (n :
             DataType.blockTruth decl.dataTypes _ _ D (.inst D qs ls ps as₁') from
           propext heq.symm] at h₂
 
-theorem NestReads.readsNested (hS : TypingSound sig ι) (hd : sig.Distinct) (n : Nat)
-    {sigT : Signature} (hent : sig.ValidEntries ι sigT) :
-    ReadsNested sig ι (NestReads sig ι n) sigT :=
-  ReadsInstances.readsNested hS hent ((nestReading sig ι hd n).readsInstances hS sigT hent)
-
 end
 
 end Sic.Core

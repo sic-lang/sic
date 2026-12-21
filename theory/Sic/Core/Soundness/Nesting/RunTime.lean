@@ -1392,11 +1392,6 @@ def runNestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (
             DataType.runBlockRel sig hI.inst decl.dataTypes _ _ D (.inst D qs ls ps as₁') from
           funext fun H => funext fun v => funext fun a => propext (heq (H, v, a)).symm] at h₂
 
-theorem RunNestReads.readsNested (hS : TypingSound sig ι) (hd : sig.Distinct) (P : Program)
-    (n : Nat) {sigT : Signature} (hent : sig.ValidEntries ι sigT) :
-    ReadsNested sig ι (fun _ : Unit => RunNestReads sig ι P n) sigT :=
-  ReadsInstances.readsNested hS hent ((runNestReading sig ι hd P n).readsInstances hS sigT hent)
-
 end
 
 end Sic.Core
