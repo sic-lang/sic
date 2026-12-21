@@ -19,6 +19,8 @@ the meaning of the instances may use it.
 A type declared before is read only if it is such a codata type, the types through which the meaning
 of a nested field goes, and so are the types below which its own destructors nest a parameter, since
 the strict positivity of their declaration read the same types.
+The type of a nested field may also have at its head a codata type of the signature whose
+destructors are recursive, whose arguments the judgment reads at the same positions.
 
 The RFC names the variables, and says that a variable does not occur in a term.
 With de Bruijn indices, a term in which a variable does not occur is a term of the scope without
@@ -220,6 +222,30 @@ positive in its parameter at the position `i`: a type of the block declares it, 
 it. -/
 def Signature.MapsIn (sig : Signature) (decl : TypeDeclaration) (D : Name) (i : Nat) : Prop :=
   decl.Positive D i ∨ sig.HasMapAt D i
+
+/-- The codata type `D` of the signature is strictly positive in its parameter at the position `i`,
+and has, at any instance, no nested destructor and no recursive destructor to another type of its
+block, so that the head of the type of a nested field may be one of its instances. -/
+def Signature.RecursiveAt (sig : Signature) (D : Name) (i : Nat) : Prop :=
+  ∃ (decl' : TypeDeclaration) (T : CodataType decl'.sorts decl'.grades decl'.levels decl'.scope),
+    sig.HasCodataType D decl' T ∧ T.positive i ∧ decl'.DirectCodata D
+
+/-- `Σ; 𝒟 ⊢ A ⊕_λ X`: the type `A` of a nested field of the block `𝒟` is strictly positive in the
+variable `X`: it is so at the marks of the block, or it is an instance of a codata type that may
+have recursive destructors, whose arguments are so at the parameters in which this type is strictly
+positive.
+A recursive codata type is thus admitted at the head of the type of the field only, and no lifting
+of such a type lies below another lifting. -/
+inductive Term.NestedPositive (sig : Signature) (decl : TypeDeclaration) {Γ : Scope}
+    {e : Scope.Entry} (x : Var Γ e) : Term k Γ → Prop where
+  /-- A type strictly positive in the variable at the marks of the block. -/
+  | positive {A : Term k Γ} (h : Term.Positive (sig.PositiveIn decl) x A) :
+      Term.NestedPositive sig decl x A
+  /-- An instance of a codata type that may have recursive destructors. -/
+  | recursive {Δ : Scope} {D : Name} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
+      {as : InstanceArgs k Γ Δ}
+      (h : InstanceArgs.Positive (sig.PositiveIn decl) (sig.RecursiveAt D) x as) :
+      Term.NestedPositive sig decl x (.inst D qs ls ps as)
 
 /-! ## Monotonicity
 
