@@ -733,38 +733,6 @@ def ReadsInstances {α I : Type} (sig : Signature) (ι : Interpretation)
         ((((Term.inst D qs ls ps as).rename β).atLevels ρ).subst σ₁')
         ((((Term.inst D qs ls ps as).rename β).atLevels ρ).subst σ₂')
 
-/-- The support of the relation `E` between the instances of a block holds, at the codata type `D`,
-the result of each destructor of `D` whose result is an instance of `D`, at an instance of this
-support, observed on observations that compute as observations that the equality of the
-destructors relates, at the level of the instance, and at arguments that the equality of its
-telescope relates: the support holds every instance of `D` that its destructors reach, as the
-clause `(rt_λD)` asks of its relation when the destructors of `D` are not plain. -/
-def CodataType.SupportClosed (sig : Signature) (ι : Interpretation) {decl : TypeDeclaration}
-    (D : Name) (T : CodataType decl.sorts decl.grades decl.levels decl.scope) {qs : List Quality}
-    {ls : List (Level 0)} {ps : List Grade} (hI : decl.AsMany qs ls ps)
-    (E : IndexRel (Term 0 [])) : Prop :=
-  ∀ (ls' : List (Level 0)) (hI' : decl.AsMany qs ls' ps) (as' : InstanceArgs 0 [] decl.scope),
-    E D (.inst D qs ls' ps as') (.inst D qs ls' ps as') →
-    ∀ (rs : Nat → Nest NestLeaf),
-      (∀ i, ((T.body hI.inst).substLevels hI'.levelSubst).nestAt decl.names i = .plain →
-        rs i = .plain) →
-    ∀ SE : ObsRel,
-      DesRel sig ι hI.sort.level.closedValue (fun m _ => levelRel sig ι m) .type rs
-        ((T.body hI.inst).substLevels hI'.levelSubst) as'.toSubst SE →
-    ∀ f g : Observations, SE g g →
-      ObsEquiv sig ι .type ((T.body hI.inst).substLevels hI'.levelSubst) f g →
-    ∀ {d : Name} {p q ς : Grade} {ps₁ : List Parameter} {Ξ : Scope}
-      {Θ : Telescope 0 Ξ ps₁} {B : Term 0 (Ξ.extend ps₁.length)}
-      {ψ : ResultOwnership Grade ps₁.length}
-      (hpos : ((T.body hI.inst).substLevels hI'.levelSubst).Pos d p q ς Ξ Θ B ψ),
-      B.blockNest decl.names = .direct D →
-    ∀ SΘ : FieldsRel,
-      TelRel sig ι hI.sort.level.closedValue (fun m _ => levelRel sig ι m) .type
-        (fun _ => .plain) (Θ.subst (hpos.obsSubst f as'.toSubst)) SΘ →
-    ∀ ts : Args 0 [] ps₁, SΘ ts.terms ts.terms →
-      E D (B.subst (Subst.append (hpos.obsSubst f as'.toSubst) ts.toSubst))
-        (B.subst (Subst.append (hpos.obsSubst f as'.toSubst) ts.toSubst))
-
 section
 
 variable {α I : Type} {rd : I → Nest α → Nest α → Term 0 [] → Term 0 [] → Prop}
@@ -968,8 +936,11 @@ structure Reading (sig : Signature) (ι : Interpretation) (α I : Type) where
     (top = false → (T.body hI.inst).Plain decl.names) →
     (top = true → (T.body hI.inst).Direct decl.names D) →
     (¬ (T.body hI.inst).Plain decl.names → sig.HasPrelude ∧
-      CodataType.SupportClosed sig ι D T hI ((decl.varyingRel sig ι hI as₁ as₁' as₁ as₁').only D) ∧
-      CodataType.SupportClosed sig ι D T hI
+      CodataType.SupportClosed sig ι D T hI.toAsMany hI.sort.level.closedValue
+        (fun m _ => levelRel sig ι m)
+        ((decl.varyingRel sig ι hI as₁ as₁' as₁ as₁').only D) ∧
+      CodataType.SupportClosed sig ι D T hI.toAsMany hI.sort.level.closedValue
+        (fun m _ => levelRel sig ι m)
         ((decl.varyingRel sig ι hI as₂ as₂' as₂ as₂').only D)) →
     decl.constraint hI.inst →
     ValidCtx₀ sig ι ((decl.params hI.inst).atLevels fun x => (hI.levelSubst x).closedValue) →
