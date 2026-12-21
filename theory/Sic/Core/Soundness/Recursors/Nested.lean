@@ -1326,9 +1326,9 @@ theorem Nest.Rel₃.plain_of_plain {α β γ : Type} {r : α → β → γ → P
   rfl
 
 /-- Two types of a nested field whose positions are related, the first an instance of a codata
-type, are instances of this type at levels of the same values, whose destructors are plain without
-the flag and direct with it, related by a family of the instances of its block whose destructors
-hold related instances at their positions. -/
+type, are instances of this type at levels of the same values, whose destructors are direct, and
+plain without the flag, related by a family of the instances of its block whose destructors hold
+related instances at their positions. -/
 theorem NestPos.codata_inv (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {top : Bool}
     {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
@@ -1339,7 +1339,7 @@ theorem NestPos.codata_inv (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {top :
     ∃ (ls₂ : List (Level 0)) (as₂ : InstanceArgs 0 [] decl.scope) (_ : decl.AsMany qs ls₂ ps),
       A₂ = .inst D qs ls₂ ps as₂ ∧ Level.ListEquiv ls ls₂ ∧
       (top = false → (T.body hI.inst).Plain decl.names) ∧
-      (top = true → (T.body hI.inst).Direct decl.names D) ∧
+      (T.body hI.inst).Direct decl.names D ∧
       (¬ (T.body hI.inst).Plain decl.names → sig.HasPrelude) ∧
       ∃ P : Name → Term 0 [] → Term 0 [] → Prop, P D (.inst D qs ls ps as) A₂ ∧
         (¬ (T.body hI.inst).Plain decl.names → ∀ y B₁ B₂, P y B₁ B₂ →
@@ -1360,7 +1360,10 @@ theorem NestPos.codata_inv (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {top :
     obtain ⟨rfl, hT⟩ := hd.hasCodataType_unique h h₂
     cases eq_of_heq hT
     cases eq_of_heq has
-    exact ⟨_, _, hI₂.levelEquiv hls, rfl, hls, hrec, hdir, hpre, P, hP, hu, hS⟩
+    refine ⟨_, _, hI₂.levelEquiv hls, rfl, hls, hrec, ?_, hpre, P, hP, hu, hS⟩
+    cases top
+    · exact (hrec rfl).direct _
+    · exact hdir rfl
   | data h₂ => exact (hd.inst_data_codata h₂ h hA.symm).elim
 
 /-- The positions of an instance of a data type do not read the flag of the top of a field. -/
@@ -1610,12 +1613,8 @@ theorem NestRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         obtain ⟨hdecl, hT, rfl⟩ := id h
         obtain ⟨ls₁, as₁, rfl, hls₁, -⟩ := h₁.symm.inst_inv_right
         have hI₁ := hI.levelEquiv hls₁.symm
-        obtain ⟨ls₂, as₂, hI₂, rfl, hls, hrec, hdir, hpre, P, hP', hu, hS⟩ :=
+        obtain ⟨ls₂, as₂, hI₂, rfl, hls, -, hD, hpre, P, hP', hu, hS⟩ :=
           (NestPos.levelEquiv hE hP h₁ h₂).codata_inv hd h hI₁
-        have hD : (T.body hI.inst).Direct decl.names T.name := by
-          cases top
-          · exact (hrec rfl).direct _
-          · exact hdir rfl
         let X := (Family.gfp Eb (CodataType.blockStep decl.codataTypes Sb)).restrict Eb
         have hX : X.Respects Eb := Family.Respects.restrict hEb.isPer Family.gfp_respects
         have hXtype := CodataType.gfp_restrict_isTypeOfSort h hI hκ hEb hm
@@ -1661,12 +1660,8 @@ theorem NestRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         obtain ⟨hdecl, hT, rfl⟩ := id h
         obtain ⟨ls₁, as₁, rfl, hls₁, -⟩ := h₁.symm.inst_inv_right
         have hI₁ := hI.levelEquiv hls₁.symm
-        obtain ⟨ls₂, as₂, hI₂, rfl, hls, hrec, hdir, hpre, P, hP', hu, hS⟩ :=
+        obtain ⟨ls₂, as₂, hI₂, rfl, hls, -, hD, hpre, P, hP', hu, hS⟩ :=
           (NestPos.levelEquiv hE hP h₁ h₂).codata_inv hd h hI₁
-        have hD : (T.body hI.inst).Direct decl.names T.name := by
-          cases top
-          · exact (hrec rfl).direct _
-          · exact hdir rfl
         let X := (Family.gfp Eb (CodataType.blockTruthStep decl.codataTypes Sb)).restrict Eb
         have hX : X.Respects Eb := Family.Respects.restrict hEb.isPer Family.gfp_respects
         have hA₁ := hEb.levelEquiv _ _ _ _ hA₀ h₁

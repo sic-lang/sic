@@ -392,11 +392,7 @@ theorem RunsAs.nestedSkeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     cases hτ with
     | inst hτs =>
     obtain ⟨hdecl, hT, rfl⟩ := id h
-    obtain ⟨_, _, _, ⟨⟩, -, hrec, hdir, hpre, P', hP', hu, hS⟩ := hP.codata_inv hd h hI
-    have hD : (T.body hI.inst).Direct decl.names T.name := by
-      cases top
-      · exact (hrec rfl).direct _
-      · exact hdir rfl
+    obtain ⟨_, _, _, ⟨⟩, -, -, hD, hpre, P', hP', hu, hS⟩ := hP.codata_inv hd h hI
     let X := (Family.gfp Eb (CodataType.blockStep decl.codataTypes Sb)).restrict Eb
     have hX : X.Respects Eb := Family.Respects.restrict hEb.isPer Family.gfp_respects
     have hXtype := CodataType.gfp_restrict_isTypeOfSort h hI hκ hEb hm
@@ -448,11 +444,7 @@ theorem RunsAs.nestedSkeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     cases hτ with
     | inst hτs =>
     obtain ⟨hdecl, hT, rfl⟩ := id h
-    obtain ⟨_, _, _, ⟨⟩, -, hrec, hdir, hpre, P', hP', hu, hS⟩ := hP.codata_inv hd h hI
-    have hD : (T.body hI.inst).Direct decl.names T.name := by
-      cases top
-      · exact (hrec rfl).direct _
-      · exact hdir rfl
+    obtain ⟨_, _, _, ⟨⟩, -, -, hD, hpre, P', hP', hu, hS⟩ := hP.codata_inv hd h hI
     let X := (Family.gfp Eb (CodataType.blockTruthStep decl.codataTypes Sb)).restrict Eb
     have hX : X.Respects Eb := Family.Respects.restrict hEb.isPer Family.gfp_respects
     exact NestedRunsAt.inst_coind (ρ := .zero) (n := n) hd hord (fun h0 => (h0 rfl).elim) hb hbn
