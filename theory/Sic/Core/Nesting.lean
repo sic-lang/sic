@@ -642,6 +642,12 @@ def Destructors.Plain {Γ : Scope} {ns : List Name} (names : List Name)
     (ds : Destructors k Γ ns) : Prop :=
   ∀ ν ∈ ds.nest names, ν = .plain
 
+/-- Whether destructors are plain is decided by the nestings of their results, so that a case on it
+needs no choice. -/
+instance Destructors.decidablePlain {Γ : Scope} {ns : List Name} (names : List Name)
+    (ds : Destructors k Γ ns) : Decidable (ds.Plain names) :=
+  inferInstanceAs (Decidable (∀ ν ∈ ds.nest names, ν = .plain))
+
 mutual
 
 /-- The positions of the nesting `λ` hold the type `D` and no other type. -/
