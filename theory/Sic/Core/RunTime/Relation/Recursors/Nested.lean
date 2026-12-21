@@ -20,9 +20,9 @@ import Sic.Core.RunTime.Subsumption
 import Sic.Core.Shape.Results.Factor
 import Sic.Core.Shape.Results.Lifting
 import Sic.Core.Soundness.Closed
+import Sic.Core.Soundness.Corecursors
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
-import Sic.Core.Soundness.Corecursors
 
 /-!
 # Run Time of the Nested Results

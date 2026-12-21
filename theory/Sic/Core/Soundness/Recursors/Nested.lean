@@ -2,6 +2,8 @@ module
 
 public import Sic.Core.Lifting.Extension
 public import Sic.Core.Lifting.Substitution
+public import Sic.Core.Meaning
+public import Sic.Core.Nesting.Relation
 import Sic.Core.Lifting.Functionality
 import Sic.Core.Lifting.Observations
 import Sic.Core.Meaning.Equality.Nesting
@@ -10,14 +12,12 @@ import Sic.Core.Meaning.Levels.Results
 import Sic.Core.Meaning.Uniqueness.Per
 import Sic.Core.Results.Substitution
 import Sic.Core.Soundness.Closed
+import Sic.Core.Soundness.Corecursors
 import Sic.Core.Soundness.DeclaredTypes
 import Sic.Core.Soundness.Nesting.Positions
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature
-public import Sic.Core.Meaning
-public import Sic.Core.Nesting.Relation
-import Sic.Core.Soundness.Corecursors
 
 /-!
 # Meaning of the Recursive Result of a Nested Field

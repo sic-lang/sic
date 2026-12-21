@@ -2,9 +2,9 @@ module
 
 public import Sic.Core.RunTime.Relation.Recursors.Nested
 import Sic.Core.Meaning.Uniqueness.Per
+import Sic.Core.Soundness.Corecursors
 import Sic.Core.Soundness.DeclaredTypes
 import Sic.Core.Substitution.Nesting
-import Sic.Core.Soundness.Corecursors
 
 /-!
 # Run Time of the Nested Results of an Erased Recursor

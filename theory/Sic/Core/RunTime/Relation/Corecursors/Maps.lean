@@ -1,5 +1,6 @@
 module
 
+public import Sic.Core.Nesting.Relation
 public import Sic.Core.Resumption.Positivity
 public import Sic.Core.RunTime.Relation
 import Sic.Core.Meaning.Equality.Nesting
@@ -19,7 +20,6 @@ import Sic.Core.Soundness.Recursors.Nested
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature
-public import Sic.Core.Nesting.Relation
 
 /-!
 # Run Time of the Maps
