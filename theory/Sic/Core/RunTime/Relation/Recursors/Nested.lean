@@ -446,7 +446,7 @@ theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     subst he
     cases he₁
     cases he₂
-    have hPos := DesRel.positions hd L' (TL.body I') (hrs _)
+    have hPos := DesRel.positions hd L' (TL.body I') (fun i => .inl (hrs _ i))
       (hSE _ Family.gfp_respects TL hTLmem _ hIL _ (hTL.2.2 ▸ hEE)) hSo
     let A₀ : Term 0 [] := .inst (Lifting.name D S) (qs ++ [v.quality]) (ls ++ ms₁.map (·.level))
       (v.grades ps ms₁) (as'.withVarying ((as.varying decl.varying).snocVarying t))
@@ -462,9 +462,12 @@ theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     dsimp only at hx₁ hx₂ hHx
     subst hx₁ hx₂
     refine ⟨TL, hTLmem, hTL.2.2, o', he₀ ▸ hc', (hrespr X hXr TL hTLmem _ _ hAA' _ _ _).1
-      (RunDesRel.of_positions hd L' (TL.body I') (hrs _)
-        (hSr X hXr TL hTLmem _ hIL _ (hTL.2.2 ▸ hEA)) hPos ?_)⟩
-    intro d' p' q' ς' ps₁' Ξ' Θ' B' ψ' hpos' i' SΘ' RΘ' hp'u hi' hΘ' hRΘ' H' hH' ts' bs hts'
+      (RunDesRel.of_positions hd L' (TL.body I') (fun i => .inl (hrs _ i))
+        (hSr X hXr TL hTLmem _ hIL _ (hTL.2.2 ▸ hEA))
+        (fun d p q ς ps Ξ Θ B ψ hpos _ SΘ hΘ ts us hts =>
+          (hPos d p q ς ps Ξ Θ B ψ hpos SΘ hΘ ts us hts).1 (hrs _ _)) ?_
+        fun _ _ _ _ _ _ _ _ _ _ _ h0 => nomatch h0.symm.trans (hrs _ _))⟩
+    intro d' p' q' ς' ps₁' Ξ' Θ' B' ψ' hpos' _ i' SΘ' RΘ' hp'u hi' hΘ' hRΘ' H' hH' ts' bs hts'
       hfield ϖ'
     have hidx := hpos'.getElem?_index
     obtain ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, hpos, g₁, hg₁⟩ := hgs₁ _ d' hidx
@@ -540,7 +543,7 @@ theorem NestedRunsAt.inst (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         ((as.varying decl.varying).snocVarying t) (InstanceArgs.varyingTerms_withVarying _ _) ts
         (by rw [hts]; exact ⟨_, Term.instantiateTerms_terms _ ts'⟩))
     have hvalI := FieldRel.validEqTerm hd hFB hvB ((hFB.congr_computes (.inr ⟨hred, hred⟩)).1
-      (hPos d' p' q' ς' _ Ξ' Θ' B' ψ' hpos' SΘ' hΘ' ts' ts' hSΘ' vB FB hvB hFB))
+      ((hPos d' p' q' ς' _ Ξ' Θ' B' ψ' hpos' SΘ' hΘ' ts' ts' hSΘ').1 (hrs _ _) vB FB hvB hFB))
     obtain ⟨R'', hR''⟩ := hRB.hasRun
     have hP := Shape.branches_get ρ ϱ O (Ns₀.rename g) hpos'.index σ hdrop
     let c := ps₁.length

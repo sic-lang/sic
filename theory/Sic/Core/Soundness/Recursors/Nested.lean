@@ -421,7 +421,7 @@ theorem DesRel.of_positions (hd : sig.Distinct) {n : Nat} {s : Quality} {k' : Na
 theorem DesRel.positions (hd : sig.Distinct) {n : Nat} {s : Quality} {k' : Nat}
     (L : Fin k' → Level 0) :
     {Γ : Scope} → {ns : List Name} → (ds : Destructors k' Γ ns) → {rs : Nat → Nest NestLeaf} →
-      (∀ i, rs i = .plain) → {θ : Subst 0 [] Γ} → {S : ObsRel} →
+      (∀ i, rs i = .plain ∨ ∃ Y, rs i = .direct Y) → {θ : Subst 0 [] Γ} → {S : ObsRel} →
       DesRel sig ι n (fun m _ => levelRel sig ι m) s rs (ds.substLevels L) @θ S →
       {o : Observations} → S o o →
       ∀ (d : Name) (p q ς : Grade) (ps : List Parameter) (Ξ : Scope) (Θ : Telescope k' Ξ ps)
@@ -429,29 +429,46 @@ theorem DesRel.positions (hd : sig.Distinct) {n : Nat} {s : Quality} {k' : Nat}
         (hpos : ds.Pos d p q ς Ξ Θ B ψ) (SΘ : FieldsRel),
         TelRel sig ι n (fun m _ => levelRel sig ι m) .type (fun _ => .plain)
           ((Θ.substLevels L).subst (hpos.obsSubst o θ)) SΘ →
-        ∀ (ts us : Args 0 [] ps), SΘ ts.terms us.terms → ∀ (v : Term 0 []) (F : TermRel),
-        Computesι sig ι
-          ((B.substLevels L).subst (Subst.append (hpos.obsSubst o θ) ts.toSubst)) v →
-        FieldRel sig ι n (fun m _ => levelRel sig ι m) hpos.sort.quality v F →
-        F ((o d ps).subst ts.toSubst) ((o d ps).subst us.toSubst)
-  | _, _, .nil, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hpos, _, _, _, _, _, _, _, _, _ =>
+        ∀ (ts us : Args 0 [] ps), SΘ ts.terms us.terms →
+        (rs hpos.index = .plain → ∀ (v : Term 0 []) (F : TermRel),
+          Computesι sig ι
+            ((B.substLevels L).subst (Subst.append (hpos.obsSubst o θ) ts.toSubst)) v →
+          FieldRel sig ι n (fun m _ => levelRel sig ι m) hpos.sort.quality v F →
+          F ((o d ps).subst ts.toSubst) ((o d ps).subst us.toSubst)) ∧
+        ∀ Y, rs hpos.index = .direct Y →
+          Y ((B.substLevels L).subst (Subst.append (hpos.obsSubst o θ) ts.toSubst))
+            ((o d ps).subst ts.toSubst) ((o d ps).subst us.toSubst)
+  | _, _, .nil, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, hpos, _, _, _, _, _ =>
     nomatch hpos
   | _, _, .cons _ _ _ _ _ _ _ ds, _, hN, _, _, h, _, ho, _, _, _, _, _, _, _, _, _, hpos, _, hΘ',
-      ts, us, hts, v, _, hv, hF' => by
+      ts, us, hts => by
     have ihm := levelRel_isPer_lt (ι := ι) hd n
     cases h with
-    | recursive hrs | nested hrs => rw [hN 0] at hrs; cases hrs
-    | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ hΘ F hB hF _ _ G hG _ =>
+    | nested hrs => rcases hN 0 with h0 | ⟨_, h0⟩ <;> rw [h0] at hrs <;> cases hrs
+    | @recursive _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ Y hrs hΘ F hF _ G hG =>
+      obtain ⟨hA, hGo⟩ := ho
+      cases hpos with
+      | here =>
+        have hts' := (TelRel.unique hd ihm hΘ' _ _ hΘ _ _).1 hts
+        have hSp := TelRel.isPer hd ihm (fun _ => .plain) hΘ
+        refine ⟨fun h0 => (nomatch hrs.symm.trans h0), fun Y' h0 => ?_⟩
+        cases hrs.symm.trans h0
+        exact (hF ts (hSp.left hts') _ _).1 (hA ts us hts')
+      | there hpos' =>
+        exact DesRel.positions hd L ds (fun i => hN (i + 1)) (hG _) hGo _ _ _ _ _ _ _ _ _ hpos'
+          _ hΘ' ts us hts
+    | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ SΘ hΘ F hB hF _ _ G hG _ hrs =>
       obtain ⟨hA, hGo⟩ := ho
       cases hpos with
       | here =>
         have hts' := (TelRel.unique hd ihm hΘ' _ _ hΘ _ _).1 hts
         have hSp := TelRel.isPer hd ihm (fun _ => .plain) hΘ
         have htt := hSp.left hts'
+        refine ⟨fun _ v _ hv hF' => ?_, fun Y' h0 => nomatch hrs.symm.trans h0⟩
         exact (FieldRel.unique hd ihm (hF ts htt v hv) _ _ hF' _ _).1 (hA ts us hts')
       | there hpos' =>
         exact DesRel.positions hd L ds (fun i => hN (i + 1)) (hG _ hA) hGo _ _ _ _ _ _ _ _ _ hpos'
-          _ hΘ' ts us hts v _ hv hF'
+          _ hΘ' ts us hts
 
 end
 
