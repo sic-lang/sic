@@ -175,6 +175,22 @@ theorem AbstractionRel.congr_computes {n : Nat} {s : Quality} {ps : List Paramet
   exact ⟨fun h' ts us hts => (key ts us hts).1 (h' ts us hts),
     fun h' ts us hts => (key ts us hts).2 (h' ts us hts)⟩
 
+/-- The equality of a destructor whose result is not recursive relates the observation by it of
+observations that compute as observations that it relates to themselves, to itself and to them. -/
+theorem AbstractionRel.of_obsEquiv {n : Nat} {d : Name} {ns : List Name} {Γ : Scope}
+    {ps : List Parameter} {p q ς : Grade} {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)}
+    {κ : Universe 0} {ψ : ResultOwnership Grade ps.length}
+    {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns} {SΘ : FieldsRel} {F : Terms 0 [] → TermRel}
+    (hSp : Sic.Math.IsPer SΘ)
+    (hFv : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms →
+      ∃ v, FieldRel sig ι n (fun m _ => levelRel sig ι m) κ.quality v (F ts.terms))
+    {f g : Observations} (hfg : ObsEquiv sig ι .type (.cons (d := d) p q ς Θ B κ ψ ds) f g)
+    (hg : AbstractionRel SΘ F (g d ps) (g d ps)) :
+    AbstractionRel SΘ F (f d ps) (f d ps) ∧ AbstractionRel SΘ F (f d ps) (g d ps) := by
+  have h := hfg.head (s' := κ.quality) nofun (by cases κ.quality <;> simp)
+  exact ⟨(AbstractionRel.congr_computes hSp hFv (h.imp_right fun h => ⟨h, h⟩)).2 hg,
+    (AbstractionRel.congr_computes hSp hFv (h.imp_right fun h => ⟨h, fun _ _ => .rfl⟩)).2 hg⟩
+
 /-- At a nesting with positions, the relation of a type that computes only to types of sorts of the
 quality `q` relates alike terms that compute alike, unless `s` or `q` is the quality of the
 propositions, whose proofs need not compute. -/
