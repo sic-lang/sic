@@ -161,13 +161,17 @@ def InstanceArgs.Instanced (sig : Signature) : {Γ Δ : Scope} → InstanceArgs 
 
 end
 
-/-- The result of each destructor of `d̄` that holds no type of the block whose names are `names`
-satisfies `Term.Instanced`. -/
-def Destructors.Instanced (sig : Signature) (names : List Name) : {Γ : Scope} →
+/-- The result of each destructor of `d̄` that holds no type of the block of `decl` satisfies
+`Term.Instanced`, and that of each recursive one is an instance of the block. -/
+def Destructors.Instanced (sig : Signature) (decl : TypeDeclaration) : {Γ : Scope} →
     {ns : List Name} → Destructors k Γ ns → Prop
   | _, _, .nil => True
   | _, _, .cons _ _ _ _ B _ _ ds =>
-    (B.blockNest names = .plain → Term.Instanced sig B) ∧ Destructors.Instanced sig names ds
+    (B.blockNest decl.names = .plain → Term.Instanced sig B) ∧
+      (∀ D, B.blockNest decl.names = .direct D →
+        ∃ (qs : List Quality) (ls : List (Level k)) (ps : List Grade)
+          (as : InstanceArgs k _ decl.scope), B = .inst D qs ls ps as ∧ decl.AsMany qs ls ps) ∧
+      Destructors.Instanced sig decl ds
 
 mutual
 
@@ -190,21 +194,28 @@ theorem InstanceArgs.Instanced.rename {Γ Γ' : Scope} (α : Ren Γ' Γ) :
 end
 
 theorem Destructors.Instanced.rename {Γ Γ' : Scope} (α : Ren Γ' Γ) :
-    {ns : List Name} → {ds : Destructors k Γ ns} → ds.Instanced sig names →
-      (ds.rename α).Instanced sig names
-  | _, .nil, _ => trivial
-  | _, .cons .., h => by
-    simp only [Destructors.rename, Destructors.Instanced] at h ⊢
-    exact ⟨fun hB => Term.Instanced.rename _ (h.1 (Term.blockNest_rename names _ _ ▸ hB)),
-      Destructors.Instanced.rename (Ren.lift α) h.2⟩
+    {decl : TypeDeclaration} → {ns : List Name} → {ds : Destructors k Γ ns} →
+      ds.Instanced sig decl → (ds.rename α).Instanced sig decl
+  | _, _, .nil, _ => trivial
+  | _, _, .cons .., h => by
+    simp only [Destructors.rename, Destructors.Instanced, Term.blockNest_rename] at h ⊢
+    refine ⟨fun hB => Term.Instanced.rename _ (h.1 hB), fun D hB => ?_,
+      Destructors.Instanced.rename (Ren.lift α) h.2.2⟩
+    obtain ⟨qs, ls, ps, as, rfl, hI⟩ := h.2.1 D hB
+    exact ⟨_, _, _, _, rfl, hI⟩
 
-theorem Destructors.Instanced.pos {d : Name} {p q ς : Grade} {ps' : List Parameter} :
+theorem Destructors.Instanced.pos {decl : TypeDeclaration} {d : Name} {p q ς : Grade}
+    {ps' : List Parameter} :
     {Γ : Scope} → {ns : List Name} → {ds : Destructors k Γ ns} → {Ξ : Scope} →
       {Θ : Telescope k Ξ ps'} → {B : Term k (Ξ.extend ps'.length)} →
-      {ψ : ResultOwnership Grade ps'.length} → ds.Instanced sig names →
-        Destructors.Pos d p q ς ds Ξ Θ B ψ → B.blockNest names = .plain → B.Instanced sig
-  | _, _, _, _, _, _, _, h, .here => h.1
-  | _, _, _, _, _, _, _, h, .there hd => Destructors.Instanced.pos h.2 hd
+      {ψ : ResultOwnership Grade ps'.length} → ds.Instanced sig decl →
+        Destructors.Pos d p q ς ds Ξ Θ B ψ →
+        (B.blockNest decl.names = .plain → B.Instanced sig) ∧
+        ∀ D, B.blockNest decl.names = .direct D →
+          ∃ (qs : List Quality) (ls : List (Level k)) (ps : List Grade)
+            (as : InstanceArgs k _ decl.scope), B = .inst D qs ls ps as ∧ decl.AsMany qs ls ps
+  | _, _, _, _, _, _, _, h, .here => ⟨h.1, h.2.1⟩
+  | _, _, _, _, _, _, _, h, .there hd => Destructors.Instanced.pos h.2.2 hd
 
 /-- A typed type satisfies `Term.Instanced`, and so do the results of the destructors of a codata
 type that are neither recursive nor nested. -/
@@ -226,13 +237,13 @@ theorem HasType.instanced {Γ : Scope} {ctx : Context k Γ} {A T : Term k Γ}
 theorem WfDestructors.instanced {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
     {Γ : Scope} {ns : List Name} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope}
     {ctx : Context decl.levels Γ} {ds : Destructors decl.levels Γ ns} {κ : Universe decl.levels}
-    (h : WfDestructors sig decl ι @ν as ctx ds κ) : ds.Instanced sig decl.names := by
+    (h : WfDestructors sig decl ι @ν as ctx ds κ) : ds.Instanced sig decl := by
   suffices H : Derivations.Conclusion
       (hasType := fun sig {k Γ} _ t _ _ => Term.Instanced (k := k) (Γ := Γ) sig t)
       (hasInstanceArgs := fun sig {k Γ Δ} _ as _ _ =>
         InstanceArgs.Instanced (k := k) (Γ := Γ) (Δ := Δ) sig as)
       (wfDestructors := fun sig decl _ {_ _} _ _ _ ds _ _ =>
-        ds.Instanced sig decl.names) from
+        ds.Instanced sig decl) from
     H.wfDestructors h
   apply Derivations.induction
   case hasType_inst =>
@@ -241,16 +252,21 @@ theorem WfDestructors.instanced {decl : TypeDeclaration} {ι : Instance decl.sor
   case hasInstanceArgs_var => exact fun _ _ has_ih ha_ih => ⟨ha_ih, has_ih⟩
   case hasInstanceArgs_secondOrder => exact fun _ _ has_ih hB_ih => ⟨hB_ih, has_ih⟩
   case wfDestructors_cons =>
-    exact fun _ _ _ _ _ _ _ _ hB_ih hds_ih => ⟨fun _ => hB_ih, hds_ih⟩
+    exact fun hn _ _ _ _ _ _ _ hB_ih hds_ih =>
+      ⟨fun _ => hB_ih, fun _ hB => (nomatch hn.symm.trans hB), hds_ih⟩
   case wfDestructors_nested =>
-    exact fun _ _ _ _ _ _ _ _ hB_ih hds_ih => ⟨fun _ => hB_ih, hds_ih.rename _⟩
+    exact fun hn _ _ _ _ _ _ _ hB_ih hds_ih =>
+      ⟨fun _ => hB_ih, fun _ hB => (nomatch hn.symm.trans hB), hds_ih.rename _⟩
   case wfDestructors_recursive =>
-    refine fun hD _ _ _ _ _ _ hds_ih => ⟨fun hp => absurd hp ?_, hds_ih.rename _⟩
-    simp [TypeDeclaration.blockInstance, Term.blockNest, Term.nest, Nest.marks, hD]
+    refine fun hD _ _ _ _ _ _ hds_ih => ⟨fun hp => absurd hp ?_, fun D hB => ?_, hds_ih.rename _⟩
+    · simp [TypeDeclaration.blockInstance, Term.blockNest, Term.nest, Nest.marks, hD]
+    · simp only [TypeDeclaration.blockInstance, Term.blockNest, Term.nest, Nest.marks, hD, ite_true,
+        id, Nest.direct.injEq] at hB
+      subst hB
+      exact ⟨_, _, _, _, rfl, ⟨⟨List.length_ofFn, List.length_ofFn⟩, List.length_ofFn⟩⟩
   case wfDestructors_nestedBlock =>
-    refine fun hn _ _ _ _ _ _ _ _ _ _ hds_ih => ⟨fun hp => absurd hp ?_, hds_ih.rename _⟩
-    rw [hn]
-    exact nofun
+    exact fun hn _ _ _ _ _ _ _ _ _ _ hds_ih => ⟨fun hB => (nomatch hn.symm.trans hB),
+      fun _ hB => (nomatch hn.symm.trans hB), hds_ih.rename _⟩
   all_goals intros; trivial
 
 /-! ## Strict Positivity at a Destructor
@@ -1123,7 +1139,7 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
       rintro ⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hi, hd₀⟩ hT' hB
       obtain rfl : T = T' := hT'.symm
       refine Term.Resumable.exists ((Term.resumable_of hIF hI.levelSubst _
-        ((hds hI.inst hadm T hT.2.1).instanced.pos hd₀ hB) _ _ (fun e z hz => ?_)
+        (((hds hI.inst hadm T hT.2.1).instanced.pos hd₀).1 hB) _ _ (fun e z hz => ?_)
           (fun e z hz => ?_)).regrade Grade.one) _ _ _
       · exact Term.Positive.hasMapAt (Λ := Nesting.plain) (fun _ _ => rfl)
           ((hd₀.positive (fun e x hx => hpF hI.inst hadm T hT.2.1 x

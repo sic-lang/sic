@@ -655,7 +655,7 @@ theorem Signature.instancesAgree (sig' : Signature) (hsig : WfSig sig')
         Term.resumedNest_recursions (Signature.shifts_resumedMaps sigF) _ hBpl]
     · obtain rfl : T = T' := hT'.symm
       refine Term.agreeable_of hIF hI.levelSubst B
-        ((hds hI.inst hadm T hTm).instanced.pos hpos hBpl) _ _ _
+        (((hds hI.inst hadm T hTm).instanced.pos hpos).1 hBpl) _ _ _
         (fun e z hz => ?_) (ResumedNest.Agreeable.liftN _ ?_) θ'
       · exact Term.Positive.hasMapAt (Λ := Nesting.plain) (fun _ _ => rfl)
           ((hpos.positive (fun e x hx => hpF hI.inst hadm T hTm x
