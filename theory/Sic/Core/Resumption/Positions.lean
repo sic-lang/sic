@@ -1,7 +1,6 @@
 module
 
 public import Sic.Core.Resumption
-import Sic.Core.Nesting.Relation
 import Sic.Core.Substitution.Nesting
 
 /-!

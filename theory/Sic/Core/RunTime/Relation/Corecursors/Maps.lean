@@ -1,6 +1,5 @@
 module
 
-public import Sic.Core.Nesting.Relation
 public import Sic.Core.Resumption.Positivity
 public import Sic.Core.RunTime.Relation.Corecursors.CodataMaps
 import Sic.Core.Meaning.Equality.Nesting

@@ -1,7 +1,6 @@
 module
 
 public import Sic.Core.Resumption
-import Sic.Core.Resumption.Positions
 import Sic.Core.Substitution.Levels
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Terms
