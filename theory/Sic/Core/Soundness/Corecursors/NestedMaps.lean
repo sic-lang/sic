@@ -266,6 +266,7 @@ inductive Res (sig : Signature) (ι : Interpretation) (k : Prop) :
       (step : ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors, ∀ (l : List (Level 0))
         (hI' : decl.AsMany qs l ps) (as' : InstanceArgs 0 [] decl.scope) (ts ws : Terms 0 []),
         Z T'.name (.inst T'.name qs l ps as') → W (.inst T'.name qs l ps as') c.name ts ws →
+        ts.length = (c.params hI.inst).length →
           ResFields sig ι k True (innerBase q νs) (Sum.elim a fun D A _ _ => Z D A)
             (Nest.marks decl.names .inr) (innerNesting νs)
             ((c.fields hI.inst).substLevels hI'.levelSubst) as'.toSubst ts ws) :
@@ -444,14 +445,14 @@ theorem Res.comp (hd : sig.Distinct) {k k' : Prop}
       refine .dataProp hT hI hA hκ (fun D A => Z D A ∧ Z' D A) ⟨hZ, hZ'⟩
         (fun D A A' hA ⟨h, h'⟩ => ⟨hl _ _ _ hA h, hl' _ _ _ hA h'⟩)
         (fun h T' hT' l hI' as' hz => hk h T' hT' l hI' as' hz.1)
-        (fun A c ts ws => ∃ us, W A c ts us ∧ W' A c us ws)
+        (fun A c ts ws => ∃ us, us.length = ts.length ∧ W A c ts us ∧ W' A c us ws)
         (fun T' hT' c hc l hI' as' ts hz hn =>
           have ⟨us, hu, h₁⟩ := hW T' hT' c hc l hI' as' ts hz.1 hn
           have ⟨ws, hw, h₂⟩ := hW' T' hT' c hc l hI' as' us hz.2 (hu.trans hn)
-          ⟨ws, hw.trans hu, us, h₁, h₂⟩) ?_
-      rintro T' hT' c hc l hIl as' ts ws ⟨hz, hz'⟩ ⟨us, h₁, h₂⟩
-      refine ResFields.comp hd ?_ (step T' hT' c hc l hIl as' ts us hz h₁)
-        (step' T' hT' c hc l hIl as' us ws hz' h₂)
+          ⟨ws, hw.trans hu, us, hu, h₁, h₂⟩) ?_
+      rintro T' hT' c hc l hIl as' ts ws ⟨hz, hz'⟩ ⟨us, hu, h₁, h₂⟩ hn
+      refine ResFields.comp hd ?_ (step T' hT' c hc l hIl as' ts us hz h₁ hn)
+        (step' T' hT' c hc l hIl as' us ws hz' h₂ (hu.trans hn))
       rintro (b | D) A x y z h h'
       · exact ha b A x y z h h'
       · exact ⟨h, h'⟩
@@ -828,7 +829,7 @@ theorem Res.dataProp_inv (hd : sig.Distinct)
     obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hA
     exact ⟨Z, hZ, hl, hk, fun T' hT' c hc l hI' as' ts hz hn =>
       have ⟨ws, _, hw⟩ := hW T' hT' c hc l hI' as' ts hz hn
-      ⟨ws, step T' hT' c hc l hI' as' ts ws hz hw⟩⟩
+      ⟨ws, step T' hT' c hc l hI' as' ts ws hz hw hn⟩⟩
 
 end
 
