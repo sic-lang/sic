@@ -627,16 +627,16 @@ theorem Signature.instancesAgree (sig' : Signature) (hsig : WfSig sig')
     rw [Term.subst]
     refine .codata ⟨hs _ hTd, hTm, rfl⟩ hI
       (fun ⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hc, hpos⟩ hT' => ?_)
-      (fun ⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hc, hpos⟩ ϰ hT' hget t θ' => ?_)
+      (fun ⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hc, hpos⟩ ϰ hT' hBpl hget t θ' => ?_)
     · obtain rfl : T = T' := hT'.symm
       exact ⟨_, by
         rw [TypeDeclaration.resumedNestCases_get hI.toAsMany ϰs _ hc, hpos.grade hnd]
         rfl⟩
     · obtain rfl : T = T' := hT'.symm
-      rw [TypeDeclaration.resumedNestCases_get hI.toAsMany ϰs _ hc, hpos.grade hnd] at hget
+      rw [TypeDeclaration.resumedNestCases_get hI.toAsMany ϰs _ hc, hpos.grade hnd,
+        (hpos.resultNest decl.names hnd).trans hBpl] at hget
       obtain ⟨-, -, rfl⟩ := Prod.mk.inj (Option.some.inj hget)
       rw [hpos.resultResumedNest hnd]
-      have hBpl := (hTplain hI.inst).pos hpos
       refine Term.agreeable_of hIF hI.levelSubst B
         ((hds hI.inst hadm T hTm).instanced.pos hpos hBpl) _ _ _
         (fun e z hz => ?_) (ResumedNest.Agreeable.liftN _ ?_) θ'

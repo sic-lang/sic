@@ -197,7 +197,7 @@ variable {names : List Name} {r : Grade} {qs : List Quality} {ls : List (Level 0
 
 /-- The resumed nesting that agrees with an instance of a codata type that has a map gives each
 destructor of the type its index, its grade and the resumed nesting of its result, which agrees with
-its nesting. -/
+its nesting when it holds no type of the block. -/
 theorem ResumedNest.Agrees.inst_inv (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasCodataType D decl T) {qs₀ : List Quality} {ls₀ : List (Level 0)}
@@ -206,12 +206,13 @@ theorem ResumedNest.Agrees.inst_inv (hd : sig.Distinct) {decl : TypeDeclaration}
     {ϰ : ResumedNest} (ha : ResumedNest.Agrees sig names ϰ (.inst νs) (.inst D qs₀ ls₀ ps₀ as)) :
     ∃ dsr : ResumedNestCases, ϰ = .codata dsr (decl.names.idxOf D) ∧
       ∀ c : decl.CodataCase hI.inst, c.T' = T → ∃ ϰd, dsr.get c.i = some (c.j, c.p, ϰd) ∧
-        ∀ (t : Term 0 []) (θ : Subst 0 [] (Scope.extend [] c.ps₁.length)),
+        (c.B.blockNest decl.names = .plain →
+          ∀ (t : Term 0 []) (θ : Subst 0 [] (Scope.extend [] c.ps₁.length)),
           ResumedNest.Agrees sig names ϰd
             (c.B.nest (fun _ => none)
               (Nesting.liftN c.ps₁.length (c.hd.nesting (Nesting.ofArgs νs))))
             (((c.B.substLevels hI.levelSubst).subst
-              (Subst.liftN _ (c.hd.obsSubstOf D qs₀ ls₀ ps₀ as t))).subst θ) := by
+              (Subst.liftN _ (c.hd.obsSubstOf D qs₀ ls₀ ps₀ as t))).subst θ)) := by
   generalize hA : Term.inst D qs₀ ls₀ ps₀ as = A at ha
   cases ha with
   | codata h' _ hds hagree =>
@@ -222,7 +223,7 @@ theorem ResumedNest.Agrees.inst_inv (hd : sig.Distinct) {decl : TypeDeclaration}
     cases eq_of_heq has
     refine ⟨_, rfl, fun c hT => ?_⟩
     obtain ⟨ϰd, hg⟩ := hds c hT
-    exact ⟨ϰd, hg, hagree c ϰd hT hg⟩
+    exact ⟨ϰd, hg, fun hB => hagree c ϰd hT hB hg⟩
   | data h' => exact (hd.inst_data_codata h' h hA.symm).elim
 
 /-- At an instance of a codata type that has a map, the resumption `w` of a term `t` of the type of
@@ -424,6 +425,7 @@ theorem Term.Resumed.runObservation (hd : sig.Distinct)
   obtain ⟨dsr', he, hdsr⟩ := hag.inst_inv hd h hI'
   cases he
   obtain ⟨ϰd, hgd, hagd⟩ := hdsr ⟨i₁, j₁, _, d, _, _, _, _, _, _, _, _, hi₁, hpos⟩ rfl
+  replace hagd := hagd (hrec.pos hpos)
   have hk : (dsr.erase leaf).get i₁ =
       some (decl.names.idxOf T.name, p.run, ϰd.erase leaf) := by
     rw [ResumedNestCases.get_erase, hgd, TypeDeclaration.idxOf_codataTypes (hd.nodup hdecl) hj₁]
