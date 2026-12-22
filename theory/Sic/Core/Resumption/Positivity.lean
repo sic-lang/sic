@@ -2,6 +2,7 @@ module
 
 public import Sic.Core.Positivity
 public import Sic.Core.Prelude
+public import Sic.Core.Substitution.Closed
 import Sic.Core.Positivity.Nesting
 import Sic.Core.Positivity.Substitution
 import Sic.Core.Substitution.Nesting
@@ -329,6 +330,23 @@ theorem Subst.PositionsOf.snoc {Γ Ψ : Scope} {e₀ : Scope.Entry} {Ss : States
   match x with
   | .zero => ⟨trivial, (Term.positionsIn_plain names κ r χ _ _).symm⟩
   | .succ y => h e y
+
+theorem Subst.PositionsOf.append {Γ : Scope} {Ss : States k []} {Λ : Nesting Name Γ}
+    {θ θ₀ : Subst k [] Γ} (h : Subst.PositionsOf names κ r χ Ss Λ θ θ₀) {n : Nat}
+    (τ : Subst k [] (Scope.extend [] n)) :
+    Subst.PositionsOf names κ r χ Ss (Nesting.liftN n @Λ) (Subst.append θ τ)
+      (Subst.append θ₀ τ) := fun e x => by
+  rcases Var.cases_extend n x with ⟨y, rfl⟩ | ⟨z, rfl⟩
+  · have hy := h e y
+    dsimp only at hy ⊢
+    rw [Subst.append_weakenN, Subst.append_weakenN, Nesting.liftN_weakenN]
+    exact hy
+  · have hz : Nesting.liftN n @Λ (Ren.liftN n Ren.empty z) = .plain :=
+      (Nesting.liftN_rename n (ν := Nesting.plain) (fun _ y => by cases y) e z).trans
+        (Nesting.liftN_plain n (fun _ _ => rfl) e z)
+    dsimp only
+    rw [Subst.append_liftN_empty, Subst.append_liftN_empty, hz, Term.positionsIn_plain]
+    exact ⟨trivial, rfl⟩
 
 /-- The substitutions of the scope of a destructor, from substitutions of the scope of the
 destructors that give the types of the positions, and the same observations, do too. -/

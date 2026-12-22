@@ -483,24 +483,6 @@ theorem Term.positionsIn_ofArgs_inst_inv {names : List Name} {κ : Universe 0} {
     unfold Nest.ofArgs at h
     split at h <;> simp only [Term.positionsIn] at h <;> exact nomatch h
 
-theorem Subst.PositionsOf.append {names : List Name} {κ : Universe 0} {r χ : Grade}
-    {Γ : Scope} {Ss : States 0 []} {Λ : Nesting Name Γ} {θ θ₀ : Subst 0 [] Γ}
-    (h : Subst.PositionsOf names κ r χ Ss Λ θ θ₀) {n : Nat}
-    (τ : Subst 0 [] (Scope.extend [] n)) :
-    Subst.PositionsOf names κ r χ Ss (Nesting.liftN n @Λ) (Subst.append θ τ)
-      (Subst.append θ₀ τ) := fun e x => by
-  rcases Var.cases_extend n x with ⟨y, rfl⟩ | ⟨z, rfl⟩
-  · have hy := h e y
-    dsimp only at hy ⊢
-    rw [Subst.append_weakenN, Subst.append_weakenN, Nesting.liftN_weakenN]
-    exact hy
-  · have hz : Nesting.liftN n @Λ (Ren.liftN n Ren.empty z) = .plain :=
-      (Nesting.liftN_rename n (ν := Nesting.plain) (fun _ y => by cases y) e z).trans
-        (Nesting.liftN_plain n (fun _ _ => rfl) e z)
-    dsimp only
-    rw [Subst.append_liftN_empty, Subst.append_liftN_empty, hz, Term.positionsIn_plain]
-    exact ⟨trivial, rfl⟩
-
 section Related
 
 variable (sig ι) (names : List Name) (κ : Universe 0) (r : Grade) (Ss : States 0 [])
