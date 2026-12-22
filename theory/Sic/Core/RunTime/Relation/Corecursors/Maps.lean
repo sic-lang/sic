@@ -317,8 +317,8 @@ theorem Term.Resumed.runObservation (hd : sig.Distinct)
   have hI' := hI.levelEquiv hls₁
   have hL₁ : ∀ i, Lρ i ≈ hI'.levelSubst i :=
     fun i => Level.equivalence.trans (hL i) (hls₁.getFin hI.levels hI'.levels i)
-  obtain ⟨_, gs', g, rfl, ⟨i₁, j₁, hi₁, hg₁⟩, hin₁, hpo, hr₁⟩ :=
-    hr.codata_branch hd h hI.toAsMany hpos
+  obtain ⟨_, g, hin₁, hpo, hr₁, hw⟩ :=
+    hr.codata_branch hd h hI.toAsMany hpos (hrec.pos hpos)
   have hin : as₀.InstancesAt νs := has₁.symm.instancesAt hin₁
   obtain ⟨S', o₁, o₂, hDes, hSo, hobs⟩ := ValidEqTerm₀.relatedObs_plain hd h hI hrec ht
   have eσ₀ : ∀ (f : Observations) (θ : Subst 0 [] decl.scope),
@@ -384,14 +384,6 @@ theorem Term.Resumed.runObservation (hd : sig.Distinct)
       (congrArg Universe.quality (hpos.sort_substLevels _)).trans hq
     (((hobs ls₁ as₁).1.resolve_left hne) (hpos.substLevels _) hq₀ τ z).trans
       (((hobs ls₁ _).1.resolve_left hne) (hpos.substLevels _) hq₀ τ z).symm
-  have hB := hpos.resultSort (hd.destructors_nodup h)
-  have hw : hpos.sort.quality = .type → ∀ (ts : Args 0 [] ps') z,
-      Computesι sig ι ((Term.observation T.name qs₀ ls₁ ps₀ as₁
-        (.corec Grade.one T.name qs₀ ls₁ ps₀ as₁ .nil (.cons 0 .nil [] .nil) gs') d ps').subst
-          ts.toSubst) z ↔ Computesι sig ι (g.subst ts.toSubst) z := fun hq ts z => by
-    rw [Term.observation_subst_args]
-    exact Computesι.red_iff hd (Red.beta_stateless h hI' hi₁ hpos hrec hB hq hg₁ ts
-      ⟨_, Term.instantiateTerms_terms _ _⟩)
   refine ⟨fun hpl => ⟨fun ts us hts => ?_, ?_⟩, ?_⟩
   · have hx := hxf ts us hts
     rw [hpl] at hx
@@ -424,6 +416,9 @@ theorem Term.Resumed.runObservation (hd : sig.Distinct)
     (hpos.substLevels hI.levelSubst) hp hsd₀ hrun ls₁ as₁ ls₁
     (InstanceArgs.positionsIn names κ r Ss νs as₁) hH' ts bs (htel ts ts hts) hbs₀ ϖ
   obtain rfl : i' = i := Option.some.inj (hi'.symm.trans hi)
+  obtain ⟨j₁, hj₁⟩ := List.mem_iff_getElem?.1 (id h).2.1
+  obtain ⟨i₁, hi₁⟩ := List.mem_iff_getElem?.1
+    (TypeDeclaration.mem_codataCases_of hj₁ hpos.mem)
   obtain rfl : i₁ = i' :=
     Option.some.inj ((hd.destructorCase_of_codataCases hdecl hi₁).symm.trans hi)
   obtain ⟨dsr', he, hdsr⟩ := hag.inst_inv hd h hI'
@@ -431,8 +426,7 @@ theorem Term.Resumed.runObservation (hd : sig.Distinct)
   obtain ⟨ϰd, hgd, hagd⟩ := hdsr ⟨i₁, j₁, _, d, _, _, _, _, _, _, _, _, hi₁, hpos⟩ rfl
   have hk : (dsr.erase leaf).get i₁ =
       some (decl.names.idxOf T.name, p.run, ϰd.erase leaf) := by
-    rw [ResumedNestCases.get_erase, hgd, TypeDeclaration.idxOf_codataTypes (hd.nodup hdecl)
-      (TypeDeclaration.codataTypes_getElem?_of_codataCases (List.mem_of_getElem? hi₁))]
+    rw [ResumedNestCases.get_erase, hgd, TypeDeclaration.idxOf_codataTypes (hd.nodup hdecl) hj₁]
     simp [(by decide : ∀ p : Grade, p ∉ Mode.oneOne.erased → p.run ≠ .zero) p hp]
   have hr₂ := hr₁.subst ts.toSubst
   rw [States.subst_rename_weakenN_closed, DestructorBranches.subst_rename_weakenN_closed,
@@ -951,7 +945,7 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
       obtain ⟨hdecl, hT, rfl⟩ := id h
       obtain ⟨ls₁, as₁, rfl, hls₁, has₁⟩ := hAA.symm.inst_inv_right
       obtain ⟨dsr, rfl, -⟩ := hag.inst_inv hd h (hI.levelEquiv hls₁.symm)
-      obtain ⟨gs', rfl⟩ := hr.inst_corec hd h
+      obtain ⟨_, _, _, rfl⟩ := hr.inst_corec hd h
       simp only [Term.positionsIn] at ht hrun
       refine ⟨_, _, .codata, List.prefix_append _ _, fun H'' hH'' y hy =>
         ⟨_, (hy _).2 (Whnf.corec ..).computes, CodataType.runBlockRel_fold hEb.isPer hm hb hT hA₀

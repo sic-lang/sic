@@ -186,6 +186,15 @@ theorem Motives.lt_length_of_get {k : Nat} {Γ : Scope} :
   | .cons .., 0, _, _ => Nat.zero_lt_succ _
   | .cons _ _ Cs, _ + 1, _, h => Nat.succ_lt_succ (Motives.lt_length_of_get (Cs := Cs) h)
 
+theorem DestructorBranches.lt_length_of_get {k : Nat} {Γ : Scope} :
+    {vs : DestructorBranches k Γ} → {i : Nat} →
+      {a : Σ n m a, Term k (((Γ.extend n).extend m).extend a)} → vs.get i = some a →
+        i < vs.length
+  | .nil, _, _, h => nomatch h
+  | .cons .., 0, _, _ => Nat.zero_lt_succ _
+  | .cons _ _ _ _ vs, _ + 1, _, h =>
+    Nat.succ_lt_succ (DestructorBranches.lt_length_of_get (vs := vs) h)
+
 theorem Terms.get_of_lt_length {k : Nat} {Γ : Scope} :
     {ts : Terms k Γ} → {j : Nat} → j < ts.length → ∃ t, ts.get j = some t
   | .nil, _, h => absurd h (Nat.not_lt_zero _)

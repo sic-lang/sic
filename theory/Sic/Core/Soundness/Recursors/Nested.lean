@@ -184,13 +184,65 @@ theorem Term.subst_toSubst_cast {k : Nat} {ps ps' : List Parameter} (h : ps'.len
 
 /-! ## Corecursors Whose Branches Bind Their State
 
-When the branches of a corecursor bind the variables of its state, its arguments that vary, an
-observation of it steps to the branch of its destructor at these arguments.
-A corecursor without state is the case where the branches bind no variable. -/
+When the branches of a corecursor bind the variables of its state, after its arguments that vary, an
+observation of it steps to the branch of its destructor at these arguments and at this state.
+A corecursor whose branches bind its arguments that vary alone is the case of an empty state. -/
 
 /-- An observation of a corecursor whose branch binds the variables of its state steps to
-this branch, at the arguments `b̄` that vary of the corecursor and at the arguments of the
-observation. -/
+this branch, at the arguments `b̄` that vary of the corecursor, at its state `s̄` and at the
+arguments of the observation. -/
+theorem Red.beta_states {decl : TypeDeclaration}
+    {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
+    (h₀ : sig.HasCodataType T.name decl T) {qs : List Quality} {ls : List (Level 0)}
+    {ps : List Grade} (hI : decl.AsMany qs ls ps)
+    {as : InstanceArgs 0 [] decl.scope} {r : Grade}
+    {Ss : States 0 []} {gs : DestructorBranches 0 []} {j i : Nat} {d : Name}
+    (hi : decl.codataCases[i]? = some (j, T, d)) {p q ς : Grade} {ps₀ : List Parameter}
+    {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₀} {B : Term decl.levels (Ξ.extend ps₀.length)}
+    {ψ : ResultOwnership Grade ps₀.length} (hpos : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ)
+    (hP : (T.body hI.inst).resultNest decl.names d = .plain)
+    {κ_B : Universe decl.levels} (hB : (T.body hI.inst).resultSort d = some κ_B)
+    (hκ : κ_B.quality = .type) {pv pz ps₁ : List Parameter}
+    {g : Term 0 (((Scope.extend [] pv.length).extend pz.length).extend ps₁.length)}
+    (hg : gs.get i = some ⟨pv.length, pz.length, ps₁.length, g⟩) (bs : Args 0 [] pv)
+    (hbs : as.varyingTerms pv.length .nil = bs.terms) (ss : Args 0 [] pz) (ts : Args 0 [] ps₁)
+    (hT : ∃ T', ((B.substLevels hI.levelSubst).subst
+      (Subst.liftN _ (hpos.obsSubstOf T.name qs ls ps
+      as (.corec r T.name qs ls ps as ss.terms Ss gs)))).instantiateTerms ts.terms = some T')
+    {Δ' : Scope} {D' : Name} {qs' : List Quality} {ls' : List (Level 0)} {ps'' : List Grade}
+    {as' : InstanceArgs 0 [] Δ'} :
+    Red (sig.interpret ι)
+      (.obs D' qs' ls' ps'' as' (.corec r T.name qs ls ps as ss.terms Ss gs) d ts.terms)
+      ((g.subst (Subst.liftN ps₁.length (Subst.append bs.toSubst ss.toSubst))).subst
+        ts.toSubst) := by
+  let σ₀ : Subst 0 [] [] := fun {_} y => nomatch y
+  have hσ : ∀ {a} (x : Var ((Scope.extend [] pv.length).extend pz.length) a),
+      Subst.append (Subst.append σ₀ bs.toSubst) ss.toSubst x =
+        Subst.append bs.toSubst ss.toSubst x := fun x => by
+    have h' :=
+      Subst.append_liftN_rename (fun y => y) (Subst.append_empty σ₀ bs.toSubst) ss.toSubst x
+    rwa [Ren.liftN_id_of _ (fun _ => rfl)] at h'
+  have hv : Term.instantiateTerms₃ g (as.varyingTerms pv.length .nil) ss.terms ts.terms =
+      some ((g.subst (Subst.liftN ps₁.length (Subst.append bs.toSubst ss.toSubst))).subst
+        ts.toSubst) := by
+    have h := Term.instantiateTerms₃_subst_append σ₀ g bs ss ts
+    rw [Term.subst_id_of (Subst.liftN_id_of _ (Subst.liftN_id_of _ (Subst.liftN_id_of _
+      fun y => by cases y)))] at h
+    rw [hbs]
+    refine h.trans (congrArg some ((Term.subst_congr (fun x => ?_) g).trans
+      (Term.subst_append _ ts.toSubst g).symm))
+    have h' := Subst.append_liftN_rename (fun y => y) hσ ts.toSubst x
+    rwa [Ren.liftN_id_of _ (fun _ => rfl)] at h'
+  obtain ⟨_, hT'⟩ := hT
+  refine Red.beta (sig := sig.interpret ι) (D' := D') (qs' := qs') (ls' := ls') (ps' := ps'')
+    (as' := as') (r := r) (as := as) (Ss := Ss)
+    (List.mem_map_of_mem (f := Entry.interpret ι) h₀.1) hi rfl hI hg hv hpos
+    hT' hB hκ ?_
+  rw [hP]
+  exact .plain
+
+/-- An observation of a corecursor whose state is empty steps to the branch of its destructor, at
+the arguments `b̄` that vary of the corecursor and at the arguments of the observation. -/
 theorem Red.beta_state {decl : TypeDeclaration}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (h₀ : sig.HasCodataType T.name decl T) {qs : List Quality} {ls : List (Level 0)}
@@ -214,61 +266,13 @@ theorem Red.beta_state {decl : TypeDeclaration}
     Red (sig.interpret ι)
       (.obs D' qs' ls' ps'' as' (.corec r T.name qs ls ps as .nil Ss gs) d ts.terms)
       ((g.subst (Subst.liftN ps₁.length bs.toSubst)).subst ts.toSubst) := by
-  let σ₀ : Subst 0 [] [] := fun {_} y => nomatch y
-  have hσ : ∀ {a} (x : Var ((Scope.extend [] pv.length).extend 0) a),
-      Subst.append (Subst.append σ₀ bs.toSubst) (Args.nil (k := 0)).toSubst x =
-        bs.toSubst x := fun x =>
-    (Subst.append_weakenN (n := 0) _ _ x).trans (Subst.append_empty _ _ x)
-  have hv : Term.instantiateTerms₃ g (as.varyingTerms pv.length .nil) .nil ts.terms =
-      some ((g.subst (Subst.liftN ps₁.length bs.toSubst)).subst ts.toSubst) := by
-    have h := Term.instantiateTerms₃_subst_append σ₀ (ps' := [])
-      g bs .nil ts
-    rw [Term.subst_id_of (Subst.liftN_id_of _ (Subst.liftN_id_of _ (Subst.liftN_id_of _
-      fun y => by cases y)))] at h
-    rw [hbs]
-    refine h.trans (congrArg some ((Term.subst_congr (fun x => ?_) g).trans
-      (Term.subst_append (Γ := (Scope.extend [] pv.length).extend 0) bs.toSubst ts.toSubst g).symm))
-    have h' := Subst.append_liftN_rename (fun y => y) hσ ts.toSubst x
-    rwa [Ren.liftN_id_of _ (fun _ => rfl)] at h'
-  obtain ⟨_, hT'⟩ := hT
-  refine Red.beta (sig := sig.interpret ι) (D' := D') (qs' := qs') (ls' := ls') (ps' := ps'')
-    (as' := as') (r := r) (as := as) (Ss := Ss)
-    (List.mem_map_of_mem (f := Entry.interpret ι) h₀.1) hi rfl hI hg hv hpos
-    hT' hB hκ ?_
-  rw [hP]
-  exact .plain
-
-/-- An observation of a corecursor without state steps to the branch of its destructor. -/
-theorem Red.beta_stateless {decl : TypeDeclaration}
-    {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
-    (h₀ : sig.HasCodataType T.name decl T) {qs : List Quality} {ls : List (Level 0)}
-    {ps : List Grade} (hI : decl.AsMany qs ls ps)
-    {as : InstanceArgs 0 [] decl.scope} {r : Grade}
-    {Ss : States 0 []} {gs : DestructorBranches 0 []} {j i : Nat} {d : Name}
-    (hi : decl.codataCases[i]? = some (j, T, d)) {p q ς : Grade} {ps₀ : List Parameter}
-    {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₀} {B : Term decl.levels (Ξ.extend ps₀.length)}
-    {ψ : ResultOwnership Grade ps₀.length} (hpos : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ)
-    (hplain : (T.body hI.inst).Plain decl.names)
-    {κ_B : Universe decl.levels} (hB : (T.body hI.inst).resultSort d = some κ_B)
-    (hκ : κ_B.quality = .type) {ps₁ : List Parameter} {g : Term 0 (Scope.extend [] ps₁.length)}
-    (hg : gs.get i = some ⟨0, 0, ps₁.length, g⟩) (ts : Args 0 [] ps₁)
-    (hT : ∃ T', ((B.substLevels hI.levelSubst).subst
-      (Subst.liftN _ (hpos.obsSubstOf T.name qs ls ps
-      as (.corec r T.name qs ls ps as .nil Ss gs)))).instantiateTerms ts.terms = some T')
-    {Δ' : Scope} {D' : Name} {qs' : List Quality} {ls' : List (Level 0)} {ps'' : List Grade}
-    {as' : InstanceArgs 0 [] Δ'} :
-    Red (sig.interpret ι)
-      (.obs D' qs' ls' ps'' as' (.corec r T.name qs ls ps as .nil Ss gs) d ts.terms)
-      (g.subst ts.toSubst) := by
-  have h := Red.beta_state (ι := ι) h₀ hI hi hpos (hplain.resultNest d) hB hκ (pv := []) (g := g)
-    hg .nil rfl
-    ts hT (D' := D') (qs' := qs') (ls' := ls') (ps'' := ps'') (as' := as')
-  have e : Term.subst
-      (fun {_} => Subst.liftN ps₁.length fun {_} => (Args.nil (k := 0) (Γ := [])).toSubst) g =
-        g :=
-    Term.subst_id_of (Subst.liftN_id_of _ fun y => by cases y) g
-  erw [e] at h
-  exact h
+  have h := Red.beta_states (ι := ι) h₀ hI hi hpos hP hB hκ (pz := []) hg bs hbs .nil ts hT
+    (D' := D') (qs' := qs') (ls' := ls') (ps'' := ps'') (as' := as')
+  have e : g.subst (Subst.liftN ps₁.length (Subst.append bs.toSubst (Args.nil (k := 0)).toSubst)) =
+      g.subst (Subst.liftN ps₁.length bs.toSubst) :=
+    Term.subst_congr (Subst.liftN_congr _ fun x =>
+      Subst.append_weakenN (n := 0) bs.toSubst (Args.nil (k := 0)).toSubst x) g
+  exact e ▸ h
 
 /-- An observation of a corecursor, by a destructor recursive to its own type, whose branch binds
 the variables of its state and gives the empty position, steps to the corecursor at the arguments

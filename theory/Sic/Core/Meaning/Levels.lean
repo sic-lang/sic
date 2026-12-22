@@ -171,6 +171,36 @@ theorem Telescope.LevelEquiv.pack {k : Nat} : {Γ : Scope} → {ps : List Parame
     .inst _ _ _ (.cons h (.cons (Telescope.packLevel_equiv hs hl) .nil))
       (.snoc (.snoc .nil hA) (hΘ.pack hs hl))
 
+theorem Args.LevelEquiv.pack {k : Nat} {Γ : Scope} : {ps : List Parameter} →
+    {ts₁ ts₂ : Args k Γ ps} → Args.LevelEquiv ts₁ ts₂ → {Θ₁ Θ₂ : Telescope k Γ ps} →
+    Telescope.LevelEquiv Θ₁ Θ₂ → {κs₁ κs₂ : List (Universe k)} → Universe.ListEquiv κs₁ κs₂ →
+    {l₁ l₂ : Level k} → l₁ ≈ l₂ → Term.LevelEquiv (ts₁.pack Θ₁ κs₁ l₁) (ts₂.pack Θ₂ κs₂ l₂)
+  | [], _, _, .nil, _, _, .nil, _, _, _, _, _, hl => .ctor _ _ _ _ (.cons hl .nil) .nil .nil
+  | _ :: _, _, _, .cons ht hts, _, _, .cons _ _ hA hΘ, _, _, .nil, _, _, hl =>
+    .ctor _ _ _ _ (.cons hl (.cons (Telescope.packLevel_equiv .nil hl) .nil))
+      (.snoc (.snoc .nil hA) (hΘ.pack .nil hl))
+      (.cons ht (.cons (hts.pack (hΘ.subst₀ (Subst₀.LevelEquiv.single ht)) .nil hl) .nil))
+  | _ :: _, _, _, .cons ht hts, _, _, .cons _ _ hA hΘ, _, _, .cons _ h hs, _, _, hl =>
+    .ctor _ _ _ _ (.cons h (.cons (Telescope.packLevel_equiv hs hl) .nil))
+      (.snoc (.snoc .nil hA) (hΘ.pack hs hl))
+      (.cons ht (.cons (hts.pack (hΘ.subst₀ (Subst₀.LevelEquiv.single ht)) hs hl) .nil))
+
+/-- The positions of new states equal up to their levels, at sorts of the same quality and of
+equivalent levels, are equal up to their levels. -/
+theorem Term.position_levelEquiv {k : Nat} {Γ : Scope} {ps : List Parameter}
+    {κ₁ κ₂ : Universe k} (hq : κ₁.quality = κ₂.quality) (hl : κ₁.level ≈ κ₂.level) (r χ : Grade)
+    {S₁ S₂ : Telescope k Γ ps} (hS : Telescope.LevelEquiv S₁ S₂) {κs₁ κs₂ : List (Universe k)}
+    (hκs : Universe.ListEquiv κs₁ κs₂) {ts₁ ts₂ : Args k Γ ps} (hts : Args.LevelEquiv ts₁ ts₂)
+    {T₁ T₂ : Term k Γ} (hT : Term.LevelEquiv T₁ T₂) :
+    Term.LevelEquiv (Term.position κ₁ r χ S₁ κs₁ ts₁ T₁)
+      (Term.position κ₂ r χ S₂ κs₂ ts₂ T₂) := by
+  obtain ⟨s, l₁⟩ := κ₁
+  obtain ⟨_, l₂⟩ := κ₂
+  cases hq
+  have h0 := Telescope.packLevel_equiv hκs (Level.equivalence.refl .zero)
+  exact .ctor _ _ _ _ (.cons (Telescope.packLevel_equiv hκs h0) (.cons hl .nil))
+    (.snoc (.snoc .nil (hS.pack hκs h0)) hT) (.cons (hts.pack hS hκs h0) .nil)
+
 theorem Term.LevelEquiv.unpack {k : Nat} (r : Grade) : {Γ : Scope} → {ps : List Parameter} →
     {u₁ u₂ : Term k Γ} → Term.LevelEquiv u₁ u₂ → {Θ₁ Θ₂ : Telescope k Γ ps} →
     Telescope.LevelEquiv Θ₁ Θ₂ → {κs₁ κs₂ : List (Universe k)} → Universe.ListEquiv κs₁ κs₂ →
@@ -374,6 +404,53 @@ theorem InstanceArgs.LevelEquiv.instancesAt {k : Nat} {α : Type} :
 
 end
 
+/-! ## Map of a Codata Type -/
+
+namespace TypeDeclaration.AsMany
+
+variable {k : Nat} {decl : TypeDeclaration} {qs : List Quality} {ls₁ ls₂ : List (Level k)}
+  {ps : List Grade} (hI₁ : decl.AsMany qs ls₁ ps) (hI₂ : decl.AsMany qs ls₂ ps)
+  (hls : Level.ListEquiv ls₁ ls₂) {Γ : Scope} {as₁ as₂ : InstanceArgs k Γ decl.scope}
+  (has : InstanceArgs.LevelEquiv as₁ as₂)
+
+include hls has
+
+theorem mapStates_levelEquiv :
+    (Ds : List Name) → States.LevelEquiv (hI₁.mapStates as₁ Ds) (hI₂.mapStates as₂ Ds)
+  | [] => .nil
+  | _ :: Ds => .cons (.cons _ _ (.inst _ _ _ hls (has.boundVarying _)) .nil)
+      (.cons _ (hI₁.sort_levelEquiv hI₂ rfl hls).2 .nil) (mapStates_levelEquiv Ds)
+
+theorem mapObservation_levelEquiv (c : decl.CodataCase hI₁.inst) :
+    Term.LevelEquiv (hI₁.mapObservation c as₁) (hI₂.mapObservation c as₂) :=
+  .obs _ _ _ _ hls (((has.boundVarying _).rename _).rename _) (Term.LevelEquiv.refl _)
+    (Terms.LevelEquiv.refl _)
+
+theorem mapResult_levelEquiv (c : decl.CodataCase hI₁.inst) :
+    Term.LevelEquiv (hI₁.mapResult c as₁) (hI₂.mapResult c as₂) :=
+  (Term.substLevels_levelEquiv (hls.getFin hI₁.levels hI₂.levels) c.B).subst
+    (Subst.LevelEquiv.liftN _ (c.hd.obsSubst_levelEquiv
+      (fun _ _ => .obs _ _ _ _ hls (((has.boundVarying _).rename _).rename _)
+        (Term.LevelEquiv.refl _) (Terms.LevelEquiv.refl _))
+      ((has.boundVarying _).rename _).toSubst))
+
+theorem mapPosition_levelEquiv (names : List Name) {s : Quality} {l₁ l₂ : Level k} (hκ : l₁ ≈ l₂)
+    (r : Grade) {Ss₁ Ss₂ : States k Γ} (hSs : States.LevelEquiv Ss₁ Ss₂) (νs : List (Nest Name))
+    (c : decl.CodataCase hI₁.inst) :
+    Term.LevelEquiv (hI₁.mapPosition names ⟨s, l₁⟩ r Ss₁ νs c as₁)
+      (hI₂.mapPosition names ⟨s, l₂⟩ r Ss₂ νs c as₂) :=
+  have hs := hI₁.sort_levelEquiv hI₂ rfl hls
+  have hA := hI₁.mapResult_levelEquiv hI₂ hls has c
+  Term.position_levelEquiv hs.1 hs.2 _ _
+    (.cons _ _ (Term.LevelEquiv.positionsIn names r _ s hκ (((hSs.rename _).rename _).rename _) _
+      hA) .nil) (.cons _ hs.2 .nil)
+    (.cons (hI₁.mapObservation_levelEquiv hI₂ hls
+      (InstanceArgs.LevelEquiv.positionsIn names r s hκ hSs νs has) c) .nil) hA
+
+end TypeDeclaration.AsMany
+
+/-! ## Resumption -/
+
 mutual
 
 /-- The resumption of terms equal up to their levels, at states, branches and types equal up to
@@ -393,106 +470,76 @@ theorem Term.Resumed.levelEquiv {sig : Signature} {k : Nat} (hsig : sig.Distinct
   | χ, _, _, _, _, _, _, _, _, _, _, _, .block (D := D) hT, hSs, hgs, hTT, ht =>
     ⟨_, .block (hTT.instancesAt (ν := Nest.direct D) hT),
       Term.LevelEquiv.observed names (some D) r qs ps s χ hl hTT hSs hgs hκ ht⟩
-  | _, Γ, _, Ss₂, _, gs₂, _, _, _, t₁, t₂, _,
-      .codata (decl := decl) (T := T) (E := E) (qs' := qs') (ls' := ls'₁) (ps' := ps')
-        (as := as₁) (νs := νs) (gs' := gs'₁) h hI has hpo hgl hgo hgs hgt,
+  | _, Γ, _, Ss₂, _, gs₂, _, _, _, _, _, _,
+      .codata (decl := decl) (T := T) (E := E) (ls' := ls'₁) (as := as₁) (νs := νs) (gs' := gs'₁)
+        h hI has hdir hpo hgl hgs hgo hgr hgt,
       hSs, hgse₀, hTT, ht => by
     cases hTT with
     | @inst _ _ _ _ _ ls'₂ _ _ as₂ hls hase =>
       have hI₂ := hI.levelEquiv hls
-      have ho : ∀ d ps₁, Term.LevelEquiv (t₁.observation E qs' ls'₁ ps' as₁ d ps₁)
-          (t₂.observation E qs' ls'₂ ps' as₂ d ps₁) := fun d ps₁ =>
-        .obs _ _ _ _ hls (hase.rename _) (ht.rename _) (Terms.LevelEquiv.refl _)
       have hpos := InstanceArgs.LevelEquiv.positionsIn names r s hκ hSs νs hase
-      have hop : ∀ d ps₁, Term.LevelEquiv
-          (t₁.observation E qs' ls'₁ ps' (InstanceArgs.positionsIn names ⟨s, l₁⟩ r _ νs as₁)
-            d ps₁)
-          (t₂.observation E qs' ls'₂ ps' (InstanceArgs.positionsIn names ⟨s, l₂⟩ r Ss₂ νs as₂)
-            d ps₁) := fun d ps₁ =>
-        .obs _ _ _ _ hls (hpos.rename _) (ht.rename _) (Terms.LevelEquiv.refl _)
-      have hnd := TypeDeclaration.codataTypes_nodup (hsig.nodup h.1)
-      have hname : ∀ {i j j' : Nat} {d d' : Name}
-          {T' : CodataType decl.sorts decl.grades decl.levels decl.scope},
-          decl.codataCases[i]? = some (j, T', d) → T'.name = E →
-            decl.codataCases[i]? = some (j', T, d') → T' = T := fun hc hn hc' => by
-        rw [hc'] at hc
-        cases hc
-        rfl
+      -- The branch `g` of the case `c` at the levels `ls'₂`.
+      let Branch (c : decl.CodataCase hI.inst)
+          (g : Term k (((Γ.extend decl.varyingParams.length).extend 1).extend c.ps₁.length)) :
+          Prop :=
+        (c.T' ≠ T → g = (Term.var₀ .zero).rename (Ren.weakenN c.ps₁.length)) ∧
+        (c.T' = T → c.B.blockNest decl.names = .direct E →
+          g = hI₂.mapPosition names ⟨s, l₂⟩ r Ss₂ νs c as₂) ∧
+        (c.T' = T → c.B.blockNest decl.names = .plain →
+          Term.Resumed sig names r qs ls₂ ps ⟨s, l₂⟩ Grade.one
+            (((Ss₂.rename (Ren.weakenN _)).rename (Ren.weakenN 1)).rename (Ren.weakenN _))
+            (((gs₂.rename (Ren.weakenN _)).rename (Ren.weakenN 1)).rename (Ren.weakenN _))
+            (c.B.nest (fun _ => none)
+              (Nesting.liftN c.ps₁.length (c.hd.nesting (Nesting.ofArgs νs))))
+            (hI₂.mapResult c as₂)
+            (hI₂.mapObservation c (InstanceArgs.positionsIn names ⟨s, l₂⟩ r Ss₂ νs as₂)) g)
       obtain ⟨gs'₂, hgse, hQ⟩ := DestructorBranches.LevelEquiv.exists_of_forall gs'₁
-        (fun i b => (∀ j (T' : CodataType decl.sorts decl.grades decl.levels decl.scope) d,
-            decl.codataCases[i]? = some (j, T', d) → T'.name ≠ E → b = ⟨0, 0, 0, t₂⟩) ∧
-          ∀ c : decl.CodataCase hI.inst, c.i = i → c.T' = T →
-            ∀ g : Term k (Γ.extend c.ps₁.length), b = ⟨0, 0, c.ps₁.length, g⟩ →
-            Term.Resumed sig names r qs ls₂ ps ⟨s, l₂⟩ Grade.one
-              (Ss₂.rename (Ren.weakenN c.ps₁.length))
-              (gs₂.rename (Ren.weakenN c.ps₁.length))
-              (c.B.nest (fun _ => none)
-                (Nesting.liftN c.ps₁.length (c.hd.nesting (Nesting.ofArgs νs))))
-              ((c.B.substLevels hI₂.levelSubst).subst
-                (Subst.liftN _ (c.hd.obsSubstOf E qs' ls'₂ ps' as₂ t₂)))
-              (t₂.observation E qs' ls'₂ ps'
-                (InstanceArgs.positionsIn names ⟨s, l₂⟩ r Ss₂ νs as₂) c.d c.ps₁) g)
+        (fun i b => ∀ c : decl.CodataCase hI.inst, c.i = i →
+          ∃ g, b = ⟨decl.varyingParams.length, 1, c.ps₁.length, g⟩ ∧ Branch c g)
         (fun i n' m' a' g₁ hi => by
-          rcases Option.eq_none_or_eq_some decl.codataCases[i]? with hnd' | ⟨⟨j, T', d⟩, hnd'⟩
-          · refine ⟨g₁, .refl _, fun j T' d h' _ => ?_, fun c hci _ => ?_⟩
-            · rw [hnd'] at h'
-              cases h'
-            · rw [← hci, c.hi] at hnd'
-              cases hnd'
-          by_cases hn : T'.name = E
-          · cases List.eq_of_nodup_map hnd (List.mem_of_getElem?
-              (TypeDeclaration.codataTypes_getElem?_of_codataCases (List.mem_of_getElem? hnd')))
-              h.2.1 (hn.trans h.2.2.symm)
-            obtain ⟨⟨_, j₀, T₀, d₀, p, q, ς, ps₁, Ξ, Θ, B, ψ, hc, hd⟩, rfl, g, hg⟩ :=
-              hgs i j d hnd'
-            rw [hnd'] at hc
-            cases hc
-            cases Option.some.inj (hi.symm.trans hg)
-            obtain ⟨g₂, hres, hgg⟩ := Term.Resumed.levelEquiv hsig hl hκ
-              (hgt ⟨_, _, _, _, p, q, ς, ps₁, Ξ, Θ, B, ψ, hnd', hd⟩ g rfl hg) (hSs.rename _)
-              (hgse₀.rename _)
-              ((Term.substLevels_levelEquiv (hls.getFin hI.levels hI₂.levels) B).subst
-                (Subst.LevelEquiv.liftN _ (hd.obsSubst_levelEquiv ho hase.toSubst)))
-              (hop d ps₁)
-            refine ⟨g₂, hgg,
-              fun _ _ _ h' hn' => absurd (by rw [hnd'] at h'; cases h'; exact hn) hn',
-              fun ⟨_, j', T'', d', p', q', ς', ps₁', Ξ', Θ', B', ψ', hc', hd₂⟩ hci' hT' => ?_⟩
-            simp only at hci' hT'
-            subst hci' hT'
-            rw [hnd'] at hc'
-            cases hc'
-            exact Destructors.Pos.forall_of (hsig.destructors_nodup h)
-              (motive := fun {p q ς ps₁' Ξ Θ B ψ} hd =>
-                ∀ g : Term k (Γ.extend ps₁'.length),
-                  (⟨0, 0, ps₁.length, g₂⟩ :
-                    Σ n m a, Term k (((Γ.extend n).extend m).extend a)) =
-                      ⟨0, 0, ps₁'.length, g⟩ →
-                  Term.Resumed sig names r qs ls₂ ps ⟨s, l₂⟩ Grade.one
-                    (Ss₂.rename (Ren.weakenN ps₁'.length))
-                    (gs₂.rename (Ren.weakenN ps₁'.length))
-                    (B.nest (fun _ => none)
-                      (Nesting.liftN ps₁'.length (hd.nesting (Nesting.ofArgs νs))))
-                    ((B.substLevels hI₂.levelSubst).subst
-                      (Subst.liftN _ (hd.obsSubstOf E qs' ls'₂ ps' as₂ t₂)))
-                    (t₂.observation E qs' ls'₂ ps'
-                      (InstanceArgs.positionsIn names ⟨s, l₂⟩ r Ss₂ νs as₂) d ps₁') g)
-              hd (fun g hg' => by cases hg'; exact hres) hd₂
-          · cases hi.symm.trans (hgo i j T' d hnd' hn)
-            refine ⟨t₂, ht, fun j' T'' d' h' _ => rfl, fun c hci hT => ?_⟩
-            have h' := c.hi
-            rw [hci, hT] at h'
-            exact absurd ((hname hnd' (by
-              rw [hnd'] at h'; cases h'; exact h.2.2) h') ▸ h.2.2) hn)
-      refine ⟨_, .codata h hI₂ (hase.instancesAt has) hpo
-          (hgse.length_eq.symm.trans hgl)
-          (fun i j T' d hnd hn => ?_) (fun i j d hnd => ?_)
-          (fun c g hT hg => (hQ c.i _ hg).2 c rfl hT g rfl),
-        .corec _ _ _ _ hls hase .nil (States.LevelEquiv.refl _) hgse⟩
-      · obtain ⟨g₂, hg₂, -⟩ := hgse.get (hgo i j T' d hnd hn)
-        rw [hg₂, (hQ i _ hg₂).1 j T' d hnd hn]
-      · obtain ⟨c, hci, g, hg⟩ := hgs i j d hnd
-        obtain ⟨g₂, hg₂, -⟩ := hgse.get hg
-        exact ⟨c, hci, g₂, hg₂⟩
+          obtain ⟨c, rfl⟩ := TypeDeclaration.exists_codataCase hI.inst
+            (hgl ▸ DestructorBranches.lt_length_of_get hi)
+          have hT' := List.mem_of_getElem?
+            (TypeDeclaration.codataTypes_getElem?_of_codataCases (List.mem_of_getElem? c.hi))
+          have hn := hsig.destructors_nodup ⟨h.1, hT', rfl⟩
+          obtain ⟨g, hg⟩ := hgs c
+          cases Option.some.inj (hi.symm.trans hg)
+          suffices ∃ g₂, Term.LevelEquiv g g₂ ∧ Branch c g₂ from
+            let ⟨g₂, hgg, hq⟩ := this
+            ⟨g₂, hgg, fun c' hc' => by
+              cases TypeDeclaration.CodataCase.ext_index hn hc'
+              exact ⟨g₂, rfl, hq⟩⟩
+          by_cases hn' : c.T'.name = T.name
+          · have hT := List.eq_of_nodup_map
+              (TypeDeclaration.codataTypes_nodup (hsig.nodup h.1)) hT' h.2.1 hn'
+            rcases (hdir c.T' hT' (hn'.trans h.2.2) hI.inst).pos c.hd with hB | hB
+            · obtain ⟨g₂, hres, hgg⟩ := Term.Resumed.levelEquiv hsig hl hκ (hgt c g hT hB hg)
+                (((hSs.rename _).rename _).rename _) (((hgse₀.rename _).rename _).rename _)
+                (hI.mapResult_levelEquiv hI₂ hls hase c)
+                (hI.mapObservation_levelEquiv hI₂ hls hpos c)
+              exact ⟨g₂, hgg, fun h' => absurd hT h',
+                fun _ h' => (nomatch hB.symm.trans h'), fun _ _ => hres⟩
+            · refine ⟨_, ?_, fun h' => absurd hT h', fun _ _ => rfl,
+                fun _ h' => (nomatch hB.symm.trans h')⟩
+              rw [hgr c g hT hB hg]
+              exact hI.mapPosition_levelEquiv hI₂ hls hase names hκ r hSs νs c
+          · have hT : c.T' ≠ T := fun e => hn' (e ▸ rfl)
+            exact ⟨_, hgo c g hT hg ▸ .refl _, fun _ => rfl, fun h' => absurd h' hT,
+              fun h' => absurd h' hT⟩)
+      have hQ' : ∀ (c : decl.CodataCase hI.inst)
+          (g : Term k (((Γ.extend decl.varyingParams.length).extend 1).extend c.ps₁.length)),
+          gs'₂.get c.i = some ⟨decl.varyingParams.length, 1, c.ps₁.length, g⟩ → Branch c g :=
+        fun c g hg =>
+        let ⟨g', hg', hq⟩ := hQ c.i _ hg c rfl
+        (show g' = g by cases hg'; rfl) ▸ hq
+      refine ⟨_, .codata h hI₂ (hase.instancesAt has) hdir hpo (hgse.length_eq.symm.trans hgl)
+          (fun c => ?_) (fun c g hT hg => (hQ' c g hg).1 hT)
+          (fun c g hT hB hg => (hQ' c g hg).2.1 hT hB)
+          (fun c g hT hB hg => (hQ' c g hg).2.2 hT hB),
+        .corec _ _ _ _ hls hase (.cons ht .nil) (hI.mapStates_levelEquiv hI₂ hls hpos _) hgse⟩
+      obtain ⟨g, hg⟩ := hgs c
+      obtain ⟨g₂, hg₂, -⟩ := hgse.get hg
+      exact ⟨g₂, hg₂⟩
   | _, Γ, _, Ss₂, _, gs₂, _, _, _, _, t₂, _,
       .data (decl := decl) (E := E) (qs' := qs') (ls' := ls'₁) (ps' := ps') (as := as₁) (νs := νs)
         (Cs := Cs₁) (us := us₁) h hI has hpo hCl hC hul hus hut,
