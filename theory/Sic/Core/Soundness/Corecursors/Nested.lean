@@ -45,23 +45,6 @@ section
 
 variable {sig : Signature} {ι : Interpretation}
 
-/-! ## Terms That Compute Alike
-
-Two equal terms stay equal when one of them is replaced by a term that computes alike. -/
-
-/-- A term equal to another stays equal to it when it is replaced by a term that computes alike,
-or by any term when the type is a proposition. -/
-theorem ValidEqTerm₀.congr_computes (hd : sig.Distinct) {t t' u A : Term 0 []}
-    (h : ValidEqTerm₀ sig ι t u A)
-    (ht : ComputesToProp sig ι A ∨ ∀ w, Computesι sig ι t w ↔ Computesι sig ι t' w) :
-    ValidEqTerm₀ sig ι t' u A := by
-  rcases ht with hp | ht
-  · exact h.prop_any hd hp
-  · refine ⟨h.1, fun hn => ?_, fun hp => ?_⟩
-    · obtain ⟨v, w₁, w₂, R, hv, hw₁, hw₂, hR, hw⟩ := h.2.1 hn
-      exact ⟨v, w₁, w₂, R, hv, (ht w₁).1 hw₁, hw₂, hR, hw⟩
-    · exact (h.prop_any hd hp).2.2 hp
-
 /-! ## Equality of the Destructors, Destructor by Destructor
 
 The equality of the destructors at a nesting relates two observations when, at each destructor, the

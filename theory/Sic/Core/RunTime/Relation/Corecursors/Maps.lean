@@ -15,7 +15,6 @@ import Sic.Core.RunTime.Relation.Recursors.Erasure
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Corecursors.CodataMaps
 import Sic.Core.Soundness.Corecursors.DataMaps
-import Sic.Core.Soundness.Corecursors.Nested
 import Sic.Core.Soundness.Levels
 import Sic.Core.Soundness.Recursors.Nested
 import Sic.Core.Soundness.Substitution
