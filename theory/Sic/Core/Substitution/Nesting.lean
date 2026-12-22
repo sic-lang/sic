@@ -347,6 +347,35 @@ theorem InstanceArgs.nest_map {β : Type} (f : α → β) (mark : Name → Optio
 
 end
 
+theorem Nesting.ofArgs_map {β : Type} (f : α → β) : {Γ : Scope} → (ns : List (Nest α)) →
+    ∀ (e : Scope.Entry) (x : Var Γ e),
+      (Nesting.ofArgs ns x).map f = Nesting.ofArgs (Nest.mapList f ns) x
+  | _ :: _, [], _, .zero | _ :: _, [], _, .succ _ => rfl
+  | _ :: _, _ :: _, _, .zero => rfl
+  | _ :: _, _ :: ns, _, .succ x => Nesting.ofArgs_map f ns _ x
+
+theorem Telescope.nestIn_map {β : Type} (f : α → β) (mark : Name → Option α) :
+    {Γ : Scope} → {ν : Nesting α Γ} → {ν' : Nesting β Γ} →
+      (∀ (e : Scope.Entry) (x : Var Γ e), (ν x).map f = ν' x) → {ps : List Parameter} →
+      (Θ : Telescope k Γ ps) →
+      Nest.mapList f (Θ.nestIn mark @ν) = Θ.nestIn (fun D => (mark D).map f) @ν'
+  | _, _, _, _, [], .nil => rfl
+  | _, _, _, h, _ :: _, .cons _ _ A Θ => by
+    rw [Telescope.nestIn, Telescope.nestIn, Nest.mapList, Term.nest_map f mark h A,
+      Telescope.nestIn_map f mark (Nesting.lift_map f h) Θ]
+
+theorem Destructors.Pos.nesting_map {β : Type} (f : α → β) {d : Name}
+    {p q ς : Sic.Grading.Grade} {ps : List Parameter} :
+    {Γ : Scope} → {ns : List Name} → {ds : Destructors k Γ ns} → {Ξ : Scope} →
+      {Θ : Telescope k Ξ ps} → {B : Term k (Ξ.extend ps.length)} →
+      {ψ : ResultOwnership Sic.Grading.Grade ps.length} → {ν : Nesting α Γ} →
+      {ν' : Nesting β Γ} → (h : Destructors.Pos d p q ς ds Ξ Θ B ψ) →
+      (∀ (e : Scope.Entry) (x : Var Γ e), (ν x).map f = ν' x) →
+      ∀ (e : Scope.Entry) (x : Var Ξ e), (h.nesting @ν x).map f = h.nesting @ν' x
+  | _, _, _, _, _, _, _, _, _, .here, hν => hν
+  | _, _, _, _, _, _, _, _, _, .there h, hν =>
+    Destructors.Pos.nesting_map f h (Nesting.lift_map f hν)
+
 /-! ## Substitutions by Marked Instances
 
 A substitution that gives each variable a variable of its scope with the same nesting, or an
