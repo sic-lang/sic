@@ -1070,23 +1070,23 @@ theorem TypeDeclaration.MappedStates.next (hd : sig.Distinct) {E : IndexRel (Ter
   rw [e₂] at hA₂ hP'
   obtain ⟨l₁'', a₁', e₁', hl₁'', ha₁'⟩ := hA₁.inst_inv_right
   obtain ⟨l₂'', a₂', e₂', hl₂'', ha₂'⟩ := hA₂.inst_inv_right
+  have hvar : ∀ {s a b : InstanceArgs 0 [] decl.scope} {bs : Args 0 [] decl.varyingParams},
+      InstanceArgs.LevelEquiv a ((s.uniform decl.varying).withVarying bs) →
+      InstanceArgs.LevelEquiv b ((s.uniform decl.varying).withVarying bs) →
+      InstanceArgs.LevelEquiv b ((s.uniform decl.varying).withVarying (a.varying decl.varying)) :=
+    fun {s a _ bs} ha hb => by
+      refine hb.trans (InstanceArgs.LevelEquiv.withVarying (InstanceArgs.LevelEquiv.refl _) ?_)
+      have := (ha.split decl.varying).2.symm
+      rwa [show (((s.uniform decl.varying).withVarying bs).split decl.varying).2 = bs from
+        InstanceArgs.varying_withVarying _ _] at this
   refine ⟨hq, l₁'', l₂'', a₁', a₂', e₁', e₂', fun A hA => ⟨l₁', l₂', b₁', b₂', hA.symm,
-    hl₁'.trans hm₁, hP', ha₁'.symm, ha₂'.symm, ?_, ?_, ?_⟩⟩
-  · have hv := (ha₁'.trans hb₁').split decl.varying
-    refine hb₁'.trans (InstanceArgs.LevelEquiv.withVarying (InstanceArgs.LevelEquiv.refl _) ?_)
-    have := hv.2.symm
-    rwa [show (((s₁.uniform decl.varying).withVarying bs₁).split decl.varying).2 = bs₁ from
-      InstanceArgs.varying_withVarying _ _] at this
-  · have hv := (ha₂'.trans hb₂').split decl.varying
-    refine hb₂'.trans (InstanceArgs.LevelEquiv.withVarying (InstanceArgs.LevelEquiv.refl _) ?_)
-    have := hv.2.symm
-    rwa [show (((s₂.uniform decl.varying).withVarying bs₂).split decl.varying).2 = bs₂ from
-      InstanceArgs.varying_withVarying _ _] at this
-  · have hv := (ValidEqTerm₀.obs_mapped hd h hI hdir hpo hind hin hx (l₂ := l₂) (c₂ := c₂)
-      (fun hp hn hq hq' us w => (hf hp hn hq hq' us w).1) hpos
-      (fun _ => by rw [hq]; cases (decl.sort hI.inst).quality <;> simp) hts).1
-    rw [hnest, e₁, Term.positionsIn] at hv
-    exact hv
+    hl₁'.trans hm₁, hP', ha₁'.symm, ha₂'.symm, hvar (ha₁'.trans hb₁') hb₁',
+    hvar (ha₂'.trans hb₂') hb₂', ?_⟩⟩
+  have hv := (ValidEqTerm₀.obs_mapped hd h hI hdir hpo hind hin hx (l₂ := l₂) (c₂ := c₂)
+    (fun hp hn hq hq' us w => (hf hp hn hq hq' us w).1) hpos
+    (fun _ => by rw [hq]; cases (decl.sort hI.inst).quality <;> simp) hts).1
+  rw [hnest, e₁, Term.positionsIn] at hv
+  exact hv
 
 /-- Observations that are those of `o` at the destructors that are not recursive, and, at each
 recursive one, the corecursor of the states `Ss` and the branches `gs` from the observation by `x`,
