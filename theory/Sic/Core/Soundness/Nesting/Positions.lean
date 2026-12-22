@@ -34,6 +34,25 @@ variable {sig : Signature} {ι : Interpretation}
 Two types hold related instances at their positions when they change up to the values of their
 levels, as the relation between the instances does. -/
 
+/-- The arguments `b̄` of the parameters that vary, beside the uniform arguments of two instances
+equal up to the values of their levels, are equal up to these values. -/
+theorem InstanceArgs.LevelEquiv.uniform_withVarying {decl : TypeDeclaration}
+    {as as' : InstanceArgs 0 [] decl.scope} (h : InstanceArgs.LevelEquiv as as')
+    (bs : Args 0 [] decl.varyingParams) :
+    Subst.LevelEquiv ((as.uniform decl.varying).withVarying bs).toSubst
+      ((as'.uniform decl.varying).withVarying bs).toSubst :=
+  (InstanceArgs.LevelEquiv.withVarying (h.split decl.varying).1 (Args.LevelEquiv.refl bs)).toSubst
+
+/-- The arguments that vary of two instances equal up to the values of their levels, beside the
+uniform arguments of `ā`, are equal up to these values. -/
+theorem InstanceArgs.LevelEquiv.withVarying_varying {decl : TypeDeclaration}
+    {as as' : InstanceArgs 0 [] decl.scope} (h : InstanceArgs.LevelEquiv as as')
+    (a : InstanceArgs 0 [] decl.scope) :
+    Subst.LevelEquiv ((a.uniform decl.varying).withVarying (as.varying decl.varying)).toSubst
+      ((a.uniform decl.varying).withVarying (as'.varying decl.varying)).toSubst :=
+  (InstanceArgs.LevelEquiv.withVarying (InstanceArgs.LevelEquiv.refl (a.uniform decl.varying))
+    (h.split decl.varying).2).toSubst
+
 /-- The recursive instances of a data type at equal arguments stay so up to the values of their
 levels, and at uniform arguments equal to theirs up to the values of their levels. -/
 theorem TypeDeclaration.EqualInstances.levelEquiv {decl : TypeDeclaration} {qs ps}
@@ -43,15 +62,10 @@ theorem TypeDeclaration.EqualInstances.levelEquiv {decl : TypeDeclaration} {qs p
     {D : Name} {B₁ B₂ B₁' B₂' : Term 0 []}
     (h : decl.EqualInstances sig ι hqp ρ as₁ as₂ a₁ a₂ D B₁ B₂) (h₁ : Term.LevelEquiv B₁ B₁')
     (h₂ : Term.LevelEquiv B₂ B₂') : decl.EqualInstances sig ι hqp ρ as₁' as₂' a₁ a₂ D B₁' B₂' :=
-  have hv : ∀ {as as' : InstanceArgs 0 [] decl.scope}, InstanceArgs.LevelEquiv as as' →
-      ∀ bs : Args 0 [] decl.varyingParams,
-        Subst.LevelEquiv ((as.uniform decl.varying).withVarying bs).toSubst
-          ((as'.uniform decl.varying).withVarying bs).toSubst := fun has bs =>
-    (InstanceArgs.LevelEquiv.withVarying (has.split decl.varying).1
-      (Args.LevelEquiv.refl bs)).toSubst
   let ⟨bs₁, bs₂, hbs, e₁, e₂⟩ := h
-  ⟨bs₁, bs₂, hbs, h₁.symm.trans (e₁.trans ((Term.LevelEquiv.refl _).subst (hv has₁ bs₁))),
-    h₂.symm.trans (e₂.trans ((Term.LevelEquiv.refl _).subst (hv has₂ bs₂)))⟩
+  ⟨bs₁, bs₂, hbs,
+    h₁.symm.trans (e₁.trans ((Term.LevelEquiv.refl _).subst (has₁.uniform_withVarying bs₁))),
+    h₂.symm.trans (e₂.trans ((Term.LevelEquiv.refl _).subst (has₂.uniform_withVarying bs₂)))⟩
 
 /-- Relations at two kinds of positions that hold of types equal to related ones up to the values of
 their levels do so together. -/
@@ -127,21 +141,8 @@ theorem NestPos.levelEquiv :
         have hρ : (fun x => (hI.levelSubst x).closedValue) =
             fun x => (hI'.levelSubst x).closedValue :=
           funext fun i => Level.equal_closed_iff.1 (hls₁.getFin hI.levels hI'.levels i)
-        have hv : ∀ {as as' : InstanceArgs 0 [] decl.scope}, InstanceArgs.LevelEquiv as as' →
-            ∀ bs : Args 0 [] decl.varyingParams,
-              Subst.LevelEquiv ((as.uniform decl.varying).withVarying bs).toSubst
-                ((as'.uniform decl.varying).withVarying bs).toSubst := fun has bs =>
-          (InstanceArgs.LevelEquiv.withVarying (has.split decl.varying).1
-            (Args.LevelEquiv.refl bs)).toSubst
-        have hw : ∀ (a : InstanceArgs 0 [] decl.scope) {as as' : InstanceArgs 0 [] decl.scope},
-            InstanceArgs.LevelEquiv as as' →
-              Subst.LevelEquiv
-                ((a.uniform decl.varying).withVarying (as.varying decl.varying)).toSubst
-                ((a.uniform decl.varying).withVarying (as'.varying decl.varying)).toSubst :=
-          fun a _ _ has => (InstanceArgs.LevelEquiv.withVarying
-            (InstanceArgs.LevelEquiv.refl (a.uniform decl.varying))
-            (has.split decl.varying).2).toSubst
-        have ha' := EqSubst.levelEquiv_subst hctx (hw a₁ has₁) (hw a₂ has₂) ha
+        have ha' := EqSubst.levelEquiv_subst hctx (has₁.withVarying_varying a₁)
+          (has₂.withVarying_varying a₂) ha
         have hS' := fun T' hT' c hc bs₁ bs₂ hbs =>
           NestTelPos.levelEquiv
             (elim_levelEquiv
@@ -149,7 +150,8 @@ theorem NestPos.levelEquiv :
               (P' := decl.EqualInstances sig ι hI.toAsMany _ _ _ a₁ a₂) hE
               fun _ _ _ _ _ h h₁ h₂ =>
                 TypeDeclaration.EqualInstances.levelEquiv has₁ has₂ h h₁ h₂)
-            (hS T' hT' c hc bs₁ bs₂ hbs) (Telescope.LevelEquiv.refl _) (hv has₁ bs₁) (hv has₂ bs₂)
+            (hS T' hT' c hc bs₁ bs₂ hbs) (Telescope.LevelEquiv.refl _)
+            (has₁.uniform_withVarying bs₁) (has₂.uniform_withVarying bs₂)
         rw [hρ] at hctx ha' hS'
         exact .data h hI' (hls₁.symm.trans (hls.trans hls₂)) hdir a₁ a₂ hctx ha' hS'
 
