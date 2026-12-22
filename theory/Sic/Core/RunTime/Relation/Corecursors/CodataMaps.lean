@@ -114,10 +114,10 @@ theorem RunDesRel.obs_at (hd : sig.Distinct) {n : Nat} {names : List Name} {D d 
         H' hH' ts bs hts hbs ϖ
 
 /-- The rule `(d)` at run time, for a closed term of an instance of a codata type of a universe
-recursive to itself alone, whose destructors do not depend on one another: the relation of run time
-of the instance gives the observation of the value of the term by a destructor whose grade is used
-at run time and whose result is in a universe, without the validity of the arguments of the
-instance.
+recursive to itself alone, none of whose destructors depends on one whose result has a position: the
+relation of run time of the instance gives the observation of the value of the term by a destructor
+whose grade is used at run time and whose result is in a universe, without the validity of the
+arguments of the instance.
 The telescope and the result of the destructor are read at any observations `v` that compute as
 those of the term at the destructors whose result has no position. -/
 theorem RunsAs.obs_direct (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
