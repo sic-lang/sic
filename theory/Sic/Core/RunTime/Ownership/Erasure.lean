@@ -677,7 +677,7 @@ theorem Ownership.erase_ownership {sig : Signature} (hd : sig.Distinct)
     refine ⟨?_, fun hk => ?_⟩
     rotate_left
     · cases X with
-      | plain | map _ | data _ _ | self _ => nomatch hk
+      | plain | codata _ _ | data _ _ | self _ => nomatch hk
       | direct j' =>
         obtain ⟨χ, hχ⟩ := hs.recursiveResult h.1 _ hT' c.hd
           (Term.blockName_of_resumedNest_direct (Signature.resumedMaps_ne_direct sig') hXd)

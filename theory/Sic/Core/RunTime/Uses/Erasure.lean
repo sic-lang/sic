@@ -487,7 +487,7 @@ theorem Usage.erase_usage {sig : Signature} (hd : sig.Distinct) (hord : sig.Lift
     simp only [hSj]
     have hwf := ResumedNest.erase_wf (leaf := fun j' => Resumption.ofArity
       (decide (r ∈ Mode.oneOne.erased)) (some ((Ss.arity j').getD 0)))
-      (fun _ => Resumption.ofArity_ne_nested _ _) (fun _ => Resumption.ofArity_ne_data _ _)
+      (fun _ => Resumption.ofArity_ne_codata _ _) (fun _ => Resumption.ofArity_ne_data _ _)
       (sig.resumedNestAt D qs ps c.i)
     have hδp := GradeVector.run_commutes.run_le (hδ c)
     rw [GradeVector.run_commutes.run_smul] at hδp

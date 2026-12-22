@@ -454,8 +454,8 @@ mutual
 /-- Two types hold related instances at their positions for a relation between the instances that
 relates more of them. -/
 theorem NestPos.mono {E E' : IndexRel (Term 0 [])} (hE : ∀ D B₁ B₂, E' D B₁ B₂ → E D B₁ B₂) :
-    {top : Bool} → {τ₁ τ₂ : Nest Name} → {A₁ A₂ : Term 0 []} → NestPos sig ι E' top τ₁ τ₂ A₁ A₂ →
-      NestPos sig ι E top τ₁ τ₂ A₁ A₂
+    {use : NestUse} → {τ₁ τ₂ : Nest Name} → {A₁ A₂ : Term 0 []} →
+      NestPos sig ι E' use τ₁ τ₂ A₁ A₂ → NestPos sig ι E use τ₁ τ₂ A₁ A₂
   | _, _, _, _, _, .plain => .plain
   | _, _, _, _, _, .direct h => .direct (hE _ _ _ h)
   | _, _, _, _, _, .codata h hI hls hrec hdir hpre P hP hu hS =>
@@ -466,30 +466,30 @@ theorem NestPos.mono {E E' : IndexRel (Term 0 [])} (hE : ∀ D B₁ B₂, E' D B
       NestTelPos.mono hE (hS T' hT' c hc bs₁ bs₂ hbs)
 
 theorem NestDesPos.mono {E E' : IndexRel (Term 0 [])} (hE : ∀ D B₁ B₂, E' D B₁ B₂ → E D B₁ B₂) :
-    {P : Name → Term 0 [] → Term 0 [] → Prop} → {m₁ m₂ : Name → Option Name} → {Γ : Scope} →
-      {ν₁ ν₂ : Nesting Name Γ} → {ns : List Name} → {ds : Destructors 0 Γ ns} →
-      {θ₁ θ₂ : Subst 0 [] Γ} → NestDesPos sig ι E' P m₁ m₂ @ν₁ @ν₂ ds @θ₁ @θ₂ →
-      NestDesPos sig ι E P m₁ m₂ @ν₁ @ν₂ ds @θ₁ @θ₂
-  | _, _, _, _, _, _, _, _, _, _, .nil => .nil
-  | _, _, _, _, _, _, _, _, _, _, .cons hν₁ hν₂ hG =>
+    {use : NestUse} → {P : Name → Term 0 [] → Term 0 [] → Prop} → {m₁ m₂ : Name → Option Name} →
+      {Γ : Scope} → {ν₁ ν₂ : Nesting Name Γ} → {ns : List Name} → {ds : Destructors 0 Γ ns} →
+      {θ₁ θ₂ : Subst 0 [] Γ} → NestDesPos sig ι E' use P m₁ m₂ @ν₁ @ν₂ ds @θ₁ @θ₂ →
+      NestDesPos sig ι E use P m₁ m₂ @ν₁ @ν₂ ds @θ₁ @θ₂
+  | _, _, _, _, _, _, _, _, _, _, _, .nil => .nil
+  | _, _, _, _, _, _, _, _, _, _, _, .cons hν₁ hν₂ hG =>
     .cons hν₁ hν₂ fun f₁ f₂ hf => NestDesPos.mono hE (hG f₁ f₂ hf)
-  | _, _, _, _, _, _, _, _, _, _, .nested hm hB hG =>
+  | _, _, _, _, _, _, _, _, _, _, _, .nested hm hB hG =>
     .nested hm (fun τ₁ τ₂ hτ => NestPos.mono hE (hB τ₁ τ₂ hτ)) fun f₁ f₂ =>
       NestDesPos.mono hE (hG f₁ f₂)
-  | _, _, _, _, _, _, _, _, _, _, .recursive hy₁ hy₂ hP hG =>
+  | _, _, _, _, _, _, _, _, _, _, _, .recursive hy₁ hy₂ hP hG =>
     .recursive hy₁ hy₂ hP fun f₁ f₂ => NestDesPos.mono hE (hG f₁ f₂)
 
 theorem NestTelPos.mono {E E' : IndexRel (Term 0 [])} (hE : ∀ D B₁ B₂, E' D B₁ B₂ → E D B₁ B₂) :
-    {P : Name → Term 0 [] → Term 0 [] → Prop} → {m₁ m₂ : Name → Option Name} → {Γ : Scope} →
-      {ν₁ ν₂ : Nesting Name Γ} → {ps : List Parameter} → {Θ : Telescope 0 Γ ps} →
-      {θ₁ θ₂ : Subst 0 [] Γ} → NestTelPos sig ι E' P m₁ m₂ @ν₁ @ν₂ Θ @θ₁ @θ₂ →
-      NestTelPos sig ι E P m₁ m₂ @ν₁ @ν₂ Θ @θ₁ @θ₂
-  | _, _, _, _, _, _, _, _, _, _, .nil => .nil
-  | _, _, _, _, _, _, _, _, _, _, .cons hν₁ hν₂ hΘ =>
+    {use : NestUse} → {P : Name → Term 0 [] → Term 0 [] → Prop} → {m₁ m₂ : Name → Option Name} →
+      {Γ : Scope} → {ν₁ ν₂ : Nesting Name Γ} → {ps : List Parameter} → {Θ : Telescope 0 Γ ps} →
+      {θ₁ θ₂ : Subst 0 [] Γ} → NestTelPos sig ι E' use P m₁ m₂ @ν₁ @ν₂ Θ @θ₁ @θ₂ →
+      NestTelPos sig ι E use P m₁ m₂ @ν₁ @ν₂ Θ @θ₁ @θ₂
+  | _, _, _, _, _, _, _, _, _, _, _, .nil => .nil
+  | _, _, _, _, _, _, _, _, _, _, _, .cons hν₁ hν₂ hΘ =>
     .cons hν₁ hν₂ fun a₁ a₂ ha => NestTelPos.mono hE (hΘ a₁ a₂ ha)
-  | _, _, _, _, _, _, _, _, _, _, .nested hm hA hΘ =>
+  | _, _, _, _, _, _, _, _, _, _, _, .nested hm hA hΘ =>
     .nested hm (NestPos.mono hE hA) fun a₁ a₂ => NestTelPos.mono hE (hΘ a₁ a₂)
-  | _, _, _, _, _, _, _, _, _, _, .recursive hy₁ hy₂ hP hΘ =>
+  | _, _, _, _, _, _, _, _, _, _, _, .recursive hy₁ hy₂ hP hΘ =>
     .recursive hy₁ hy₂ hP fun a₁ a₂ => NestTelPos.mono hE (hΘ a₁ a₂)
 
 end
@@ -628,7 +628,7 @@ theorem ValidFieldsΓ.nested {Γ Δ : Scope} {ps : List Parameter} {ctx : Contex
           RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
             (Nest.map Q₂ (.inst νs)) (A.subst σ₂) R) ∧
       NestPos sig ι (params.positionRel sig ι inst n (as.subst σ₁).toSubst (as.subst σ₂).toSubst)
-        true (.inst νs) (.inst νs) (A.subst σ₁) (A.subst σ₂) ∧
+        .field (.inst νs) (.inst νs) (A.subst σ₁) (A.subst σ₂) ∧
       (p.usage ∉ Mode.oneOne.erased →
         (A.subst σ₁).ComputesToType sig ι ∧ (A.subst σ₂).ComputesToType sig ι) ∧
       ((∀ D ∈ names, ∀ B₁ B₂,
@@ -818,7 +818,7 @@ theorem ValidDestructorsΓ.nestedBlock {Γ Δ : Scope} {d : Name} {ns : List Nam
             (Nest.map Q₂ (.inst νs)) (B.subst (Subst.append σ₂ τ₂)) R) ∧
         NestPos sig ι (params.positionRel sig ι inst n (as.subst σ₁).toSubst
             (as.subst σ₂).toSubst)
-          false (.inst νs) (.inst νs) (B.subst (Subst.append σ₁ τ₁))
+          .map (.inst νs) (.inst νs) (B.subst (Subst.append σ₁ τ₁))
           (B.subst (Subst.append σ₂ τ₂)) ∧
         ((∀ D ∈ names, ∀ B₁ B₂,
             params.positionRel sig ι inst n (as.subst σ₁).toSubst (as.subst σ₂).toSubst D B₁ B₂ →

@@ -470,7 +470,7 @@ theorem WfFields.exists_resumed {sigF : Signature} {decl : TypeDeclaration}
     (h : WfFields sigF decl ι @ν₀ as₀ ctx Θ κ₀)
     (hI : Signature.InstancesResumable sig names r qs ls ps κ Grade.one sigF)
     (hu : ∀ D ∈ decl.names, ∀ j < decl.uniformScope.length + decl.varying,
-      sigF.PositiveIn decl D j → j < decl.uniformScope.length)
+      sigF.MapsIn decl D j → j < decl.uniformScope.length)
     (νs : List (Nest Name)) (hlen : νs.length = decl.scope.length)
     (hvar : ∀ (e : Scope.Entry) (y : Var decl.scope e), decl.uniformScope.length ≤ y.level →
       Nesting.ofArgs νs y = .plain)
@@ -481,7 +481,7 @@ theorem WfFields.exists_resumed {sigF : Signature} {decl : TypeDeclaration}
     (∀ ν ∈ Θ.nest decl.names, ∀ μs, ν ≠ .inst μs) →
     (∀ (e : Scope.Entry) (x : Var Ψ e), (ν₀ x).isPlain = true → (Λ (β x)).isPlain = true) →
     (∀ (e : Scope.Entry) (x : Var Γ' e), Λ x ≠ .plain →
-      Telescope.Positive (sigF.PositiveIn decl) x (Θ.rename β)) →
+      Telescope.Positive (sigF.MapsIn decl) x (Θ.rename β)) →
     (∀ (e : Scope.Entry) (x : Var Γ' e), Λ x ≠ .plain →
       Term.Resumable sig names r qs ls ps κ Grade.one (Λ x) (φ x)) →
     (∀ (e : Scope.Entry) (y : Var decl.scope e),
@@ -494,7 +494,7 @@ theorem WfFields.exists_resumed {sigF : Signature} {decl : TypeDeclaration}
       (wfFields := fun sigF decl ι {Ψ} ν₀ as₀ _ {pts} Θ _ _ =>
         Signature.InstancesResumable sig names r qs ls ps κ Grade.one sigF →
         (∀ D ∈ decl.names, ∀ j < decl.uniformScope.length + decl.varying,
-          sigF.PositiveIn decl D j → j < decl.uniformScope.length) →
+          sigF.MapsIn decl D j → j < decl.uniformScope.length) →
         ∀ (νs : List (Nest Name)), νs.length = decl.scope.length →
         (∀ (e : Scope.Entry) (y : Var decl.scope e), decl.uniformScope.length ≤ y.level →
           Nesting.ofArgs νs y = .plain) →
@@ -506,7 +506,7 @@ theorem WfFields.exists_resumed {sigF : Signature} {decl : TypeDeclaration}
         (∀ (e : Scope.Entry) (x : Var Ψ e), (ν₀ x).isPlain = true →
           (Λ (β x)).isPlain = true) →
         (∀ (e : Scope.Entry) (x : Var Γ' e), Λ x ≠ .plain →
-          Telescope.Positive (sigF.PositiveIn decl) x (Θ.rename β)) →
+          Telescope.Positive (sigF.MapsIn decl) x (Θ.rename β)) →
         (∀ (e : Scope.Entry) (x : Var Γ' e), Λ x ≠ .plain →
           Term.Resumable sig names r qs ls ps κ Grade.one (Λ x) (φ x)) →
         (∀ (e : Scope.Entry) (y : Var decl.scope e),
@@ -589,8 +589,7 @@ theorem WfFields.exists_resumed {sigF : Signature} {decl : TypeDeclaration}
           (((A.rename β).substLevels L).subst φ) t w := fun _ =>
       (Term.resumable_of hI L (A.rename β) ((HasType.instanced hA).rename β) Λ φ
         (fun e x hx => Term.Positive.hasMapAt (Λ := Nesting.plain) (fun _ _ => rfl)
-          ((hpos e x hx).cons_inv.1.mono fun _ _ => Signature.PositiveIn.mapsIn)
-          ((Term.blockNest_rename decl.names β A).trans hn))
+          (hpos e x hx).cons_inv.1 ((Term.blockNest_rename decl.names β A).trans hn))
         hφ).exists Ss gs t
     revert ys
     rw [Telescope.nest, hn, Telescope.nest_rename]
@@ -749,12 +748,15 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
         y.level < decl.uniformScope.length := fun y hy =>
       hlt T hT.2.1 y.level (Scope.length_extend _ _ ▸ Var.level_lt y) ((hTm y hy) T hT.2.1).1
     have hu : ∀ D ∈ decl.names, ∀ j < decl.uniformScope.length + decl.varying,
-        Signature.PositiveIn sigF decl D j → j < decl.uniformScope.length :=
+        Signature.MapsIn sigF decl D j → j < decl.uniformScope.length :=
       fun D hD j hj hm => by
-      rcases hm with (⟨T', hT', -, hp'⟩ | ⟨T', hT', -, -⟩) | ⟨decl', T', hT', -, -⟩
+      rcases hm with (⟨T', hT', -, hp'⟩ | ⟨T', hT', -, -⟩) | ⟨decl', T', hT', -⟩ |
+        ⟨decl', T', hT', -⟩
       · exact hlt T' hT' j hj hp'
       · simp [TypeDeclaration.codataTypes, hb] at hT'
       · exact absurd (hT'.2.2 ▸ TypeDeclaration.codata_name_mem_names hT'.2.1)
+          (freshF _ hT'.1 D hD)
+      · exact absurd (hT'.2.2 ▸ TypeDeclaration.name_mem_names hT'.2.1)
           (freshF _ hT'.1 D hD)
     have hvar : ∀ (e : Scope.Entry) (y : Var decl.scope e), decl.uniformScope.length ≤ y.level →
         Nesting.ofArgs νs y = .plain := fun e y hy => by

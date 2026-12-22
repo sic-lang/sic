@@ -69,7 +69,7 @@ The branch of a destructor whose result nests positions below a codata type that
 instance of this type, whose positions the evaluation resumes when they are observed: a new value of
 the heap wraps the value of the branch with the closure, and each observation of it observes the
 value that it wraps by the same destructor, then resumes the result by the resumption of the result
-of this destructor.
+of this destructor, the result of a recursive destructor by the map of its block again.
 The branch of a destructor whose result nests positions below a data type that has a map gives an
 instance of this type, whose positions the evaluation resumes at once, since a constructor computes
 nothing when it is read: it rebuilds the constructor into a new one of the same multiplicities and
@@ -110,11 +110,12 @@ inductive Value where
   /-- `bind_π(ℓ)`: the cell of a variable bound to the address `ℓ` by a binder of multiplicity `π`.
   -/
   | cell (π : Multiplicity) (a : Nat)
-  /-- The value at the address `ℓ` of an instance of a codata type that has a map, whose positions
-  the closure of the environment `E` and of the branches `P̄` resumes: an observation of it by the
-  destructor of a case observes the value at `ℓ`, then resumes the result by the resumption of
-  the result of this case in `ks`. -/
-  | resumed (n : Nat) (E : List Nat) (Ps : TargetCorecBranches n) (ks : ResumptionCases) (a : Nat)
+  /-- The value at the address `ℓ` of an instance of the type at the index `j` of a block of codata
+  types that has a map, whose positions the closure of the environment `E` and of the branches `P̄`
+  resumes: an observation of it by the destructor of a case observes the value at `ℓ`, then resumes
+  the result by the resumption of the result of this case in `ks`, unfolded by the maps of the
+  types of the block. -/
+  | resumed (n : Nat) (E : List Nat) (Ps : TargetCorecBranches n) (ks : ResumptionCases) (j a : Nat)
 
 /-- `H`: the heap, the value at each address, the first one at `0`. -/
 abbrev Heap : Type := List Value
@@ -228,9 +229,9 @@ inductive EvalResume : Heap → (n : Nat) → List Nat → TargetCorecBranches n
       (hπ : π ≠ .zero) (hϱ : ψ.constant.getD .omega ≤ ϱ) : EvalResume H n E Ps o ψ w ℓ₁ H
   /-- The value at the address `ℓ₁` of an instance of a codata type that has a map, whose positions
   a new value resumes when it is observed, by wrapping it with the closure. -/
-  | nested {H : Heap} {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n} {c : Nat}
-      {ψ : ResultOwnership Multiplicity c} {ks : ResumptionCases} {ℓ₁ : Nat} :
-      EvalResume H n E Ps (.nested ks) ψ ℓ₁ H.length (H ++ [.resumed n E Ps ks ℓ₁])
+  | codata {H : Heap} {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n} {c : Nat}
+      {ψ : ResultOwnership Multiplicity c} {ks : ResumptionCases} {j ℓ₁ : Nat} :
+      EvalResume H n E Ps (.codata ks j) ψ ℓ₁ H.length (H ++ [.resumed n E Ps ks j ℓ₁])
   /-- The value at the address `w` of an instance of the type `j` of a block of data types that has
   a map, a constructor whose fields the evaluation resumes, into a new constructor of the same
   multiplicities and requirements. -/
@@ -267,7 +268,7 @@ inductive EvalResumeFields : Heap → (n : Nat) → List Nat → TargetCorecBran
   | cons {H H₁ H₂ : Heap} {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n}
       {ks : ResumptionCtors} {ρ : Multiplicity} {ϰ : Resumption} {fs : ResumptionFields}
       {a a' : Nat} {as as' : List Nat}
-      (h : EvalResume H n E Ps (ϰ.unfold ks)
+      (h : EvalResume H n E Ps (ϰ.unfold (.data ks))
         (⟨some .one, fun _ => none⟩ : ResultOwnership Multiplicity 0) a a' H₁)
       (hs : EvalResumeFields H₁ n E Ps ks fs as as' H₂) :
       EvalResumeFields H n E Ps ks (.cons ρ ϰ fs) (a :: as) (a' :: as') H₂
@@ -470,16 +471,18 @@ inductive EvalObs (𝒫 : Program) : Multiplicity → Heap → Nat → Nat → {
         ((List.range' H₁.length (ss ++ bs).length).reverse ++ E) N w H₂ R)
       (hr : EvalResume H₂ n E Ps o ψ w v H₃) : EvalObs 𝒫 ϖ H₁ a i ψ₀ ς₀ πs₂ ϱs₂ bs v H₃ R
   /-- The observation of a value whose positions are resumed: the observation of the value that it
-  wraps by the same destructor, resumed by the resumption of the result of this destructor.
+  wraps by the same destructor, resumed by the resumption of the result of this destructor, unfolded
+  by the maps of the types of its block.
   A position below a map is owned `11ᵖ`, so that a term already built there must be owned `1`. -/
   | resumed {ϖ : Multiplicity} {H₁ H₂ H₃ : Heap} {a i c₀ : Nat}
       {ψ₀ : ResultOwnership Multiplicity c₀} {ς₀ : Multiplicity} {πs₂ ϱs₂ : List Multiplicity}
       {bs : List Nat} {v w : Nat} {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n}
-      {ks : ResumptionCases} {ρ : Multiplicity} {o : Resumption} {ℓ : Nat} {R : List Nat}
-      (h : H₁[a]? = some (.resumed n E Ps ks ℓ)) (hk : ks.get i = some (ρ, o))
+      {ks : ResumptionCases} {ρ : Multiplicity} {o : Resumption} {j ℓ : Nat} {R : List Nat}
+      (h : H₁[a]? = some (.resumed n E Ps ks j ℓ)) (hk : ks.get i = some (j, ρ, o))
       (ho : EvalObs 𝒫 ϖ H₁ ℓ i ψ₀ ς₀ πs₂ ϱs₂ bs w H₂ R)
-      (hr : EvalResume H₂ n E Ps o (⟨some .one, fun _ => none⟩ : ResultOwnership Multiplicity 0) w
-        v H₃) : EvalObs 𝒫 ϖ H₁ a i ψ₀ ς₀ πs₂ ϱs₂ bs v H₃ R
+      (hr : EvalResume H₂ n E Ps (o.unfold (.codata ks))
+        (⟨some .one, fun _ => none⟩ : ResultOwnership Multiplicity 0) w v H₃) :
+      EvalObs 𝒫 ϖ H₁ a i ψ₀ ς₀ πs₂ ϱs₂ bs v H₃ R
 
 end
 
@@ -567,8 +570,8 @@ theorem EvalResume.det {H H₁ H₂ : Heap} {n : Nat} {E : List Nat} {Ps : Targe
     | done ho => nomatch ho
   | .none, .none => ⟨rfl, rfl⟩
   | .none, .done ho _ _ _ | .done ho _ _ _, .none => nomatch ho
-  | .nested, .nested => ⟨rfl, rfl⟩
-  | .nested, .done ho _ _ _ | .done ho _ _ _, .nested => nomatch ho
+  | .codata, .codata => ⟨rfl, rfl⟩
+  | .codata, .done ho _ _ _ | .done ho _ _ _, .codata => nomatch ho
   | .data _ _ _, .done ho _ _ _ | .done ho _ _ _, .data _ _ _
   | .dataErased _, .done ho _ _ _ | .done ho _ _ _, .dataErased _ => nomatch ho
   | .next h hs, .next h' hs' => by

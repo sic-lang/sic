@@ -138,9 +138,9 @@ theorem EvalResume.conserve (ϖ : Multiplicity) {H H' : Heap} {n : Nat} {E : Lis
       (Demand.le_of_eq ?_)
     simp only [Demand.positions, Demand.positions_replicate_zero, Demand.zero_smul,
       Demand.add_zero, Demand.zero_add]
-  | .nested =>
+  | .codata =>
     obtain ⟨Dr', hDr, hE'⟩ := hr.le (hle hπ)
-    have hf : Resumption.factor (.nested _) ≠ .zero → ν ≤ᶜ 𝟘ᵛ := fun hf =>
+    have hf : Resumption.factor (.codata _ _) ≠ .zero → ν ≤ᶜ 𝟘ᵛ := fun hf =>
       hν fun h0 => hf ((by decide : ∀ f : Multiplicity, .zero ≤ f → f = .zero) _ (h0 ▸ hπ))
     refine ⟨_, .resumed List.getElem?_concat_length ⟨hPs, ho, hf⟩
       (hE'.mono (List.prefix_append _ _)) (hw.mono (List.prefix_append _ _)), ?_⟩
@@ -209,7 +209,8 @@ theorem EvalResumeFields.conserve (ϖ : Multiplicity) {H H' : Heap} {n : Nat} {E
     {Ps : TargetCorecBranches n} {ks : ResumptionCtors} {fs : ResumptionFields}
     {as as' : List Nat} (h : EvalResumeFields H n E Ps ks fs as as' H')
     {ν : MultiplicityVector n} (hPs : TargetCorecBranches.Usage ν Ps) {π : Multiplicity}
-    (hfs : ∀ l ρ ϰ, fs.get l = some (ρ, ϰ) → (ϰ.unfold ks).Wf ∧ π ≤ (ϰ.unfold ks).factor)
+    (hfs : ∀ l ρ ϰ, fs.get l = some (ρ, ϰ) →
+      (ϰ.unfold (.data ks)).Wf ∧ π ≤ (ϰ.unfold (.data ks)).factor)
     (hν : π ≠ .zero → ν ≤ᶜ 𝟘ᵛ) {πs : List Multiplicity} {Ds Dr : Demand}
     (hs : H.PositionsDemand πs as Ds) (hr : H.EnvDemand E (π ·ᶜ ν) Dr) :
     ∃ Ds', H'.PositionsDemand πs as' Ds' ∧
@@ -682,9 +683,7 @@ theorem EvalObs.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (hϖ :
   | .resumed (H₂ := H₂) hℓ hk ho hr => by
     obtain ⟨ν, D₁, D₂, ⟨hPs, hwf, hν⟩, hE, hw, rfl⟩ := ha.resumed_inv hℓ
     obtain ⟨Dw, hvw, hDw⟩ := EvalObs.conserve hP hϖ ho hw hb
-    have hf : _ ∧ _ := match hwf with
-      | .leaf hn _ => (hn _ rfl).elim
-      | .nested hf hwf => ⟨hf _ _ _ hk, hwf _ _ _ hk⟩
+    have hf : _ ∧ _ := hwf.codata_case hk
     obtain ⟨D, hv, hD⟩ := hr.conserve ϖ hPs hf.2 hf.1 hν hvw (hE.mono ho.extends)
     refine ⟨D, hv, ?_⟩
     rw [Demand.allocated_trans ho.extends hr.extends]

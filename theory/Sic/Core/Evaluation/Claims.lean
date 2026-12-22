@@ -72,15 +72,15 @@ inductive Heap.Claims (H : Heap) (𝒜 : Heap.Annotation) : Nat → Nat → Prop
   | cell {c a b : Nat} {π : Multiplicity} (h : H[c]? = some (.cell π a))
       (hb : Heap.Claims H 𝒜 a b) : Heap.Claims H 𝒜 c b
   /-- A value whose positions are resumed claims what the value that it wraps claims. -/
-  | wrapped {ℓ n a b : Nat} {E : List Nat} {Ps : TargetCorecBranches n} {ks : ResumptionCases}
-      (h : H[ℓ]? = some (.resumed n E Ps ks a)) (hb : Heap.Claims H 𝒜 a b) :
+  | wrapped {ℓ n j a b : Nat} {E : List Nat} {Ps : TargetCorecBranches n} {ks : ResumptionCases}
+      (h : H[ℓ]? = some (.resumed n E Ps ks j a)) (hb : Heap.Claims H 𝒜 a b) :
       Heap.Claims H 𝒜 ℓ b
   /-- A value whose positions are resumed claims what the cell of each variable of the scope of its
   closure that the closure owns alone and that the resumption reads claims. -/
   | resumedScope {ℓ n a c b : Nat} {E : List Nat} {Ps : TargetCorecBranches n}
-      {ks : ResumptionCases} (x : Fin n) (h : H[ℓ]? = some (.resumed n E Ps ks a))
+      {ks : ResumptionCases} {j : Nat} (x : Fin n) (h : H[ℓ]? = some (.resumed n E Ps ks j a))
       (hc : E[(x : Nat)]? = some c)
-      (hδ : ((Resumption.nested ks).factor ·ᶜ 𝒜.usage ℓ n) x ≠ .zero)
+      (hδ : ((Resumption.codata ks j).factor ·ᶜ 𝒜.usage ℓ n) x ≠ .zero)
       (hφ : 𝒜.ownership ℓ n x = .one) (hb : Heap.Claims H 𝒜 c b) : Heap.Claims H 𝒜 ℓ b
 
 /-- `H; 𝒜 ⊢ E ⊳_{φ;ν} ℓ`: a term that owns the variables of the environment `E` as `φ` gives and
@@ -99,9 +99,9 @@ def Heap.Annotation.Valid (Ω : Name → Multiplicity) (H : Heap) (𝒜 : Heap.A
   (∀ ℓ n E Ps πs ϱs as, H[ℓ]? = some (.corec n E Ps πs ϱs as) →
     TargetCorecBranches.Ownership Ω (𝒜.ownership ℓ n) Ps ∧
       TargetCorecBranches.Usage (𝒜.usage ℓ n) Ps) ∧
-  ∀ ℓ n E Ps ks a, H[ℓ]? = some (.resumed n E Ps ks a) →
+  ∀ ℓ n E Ps ks j a, H[ℓ]? = some (.resumed n E Ps ks j a) →
     TargetCorecBranches.Ownership Ω (𝒜.ownership ℓ n) Ps ∧
-      TargetCorecBranches.ResumedUsage (𝒜.usage ℓ n) Ps ks
+      TargetCorecBranches.ResumedUsage (𝒜.usage ℓ n) Ps ks j
 
 /-- `⊢ 𝒫 ◀ φ_Σ`: each body of the program, a closed term, has the ownership that `φ_Σ` gives its
 constant.

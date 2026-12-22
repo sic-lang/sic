@@ -46,12 +46,12 @@ theorem NestTelPos.inv_unmarked {E : IndexRel (Term 0 [])}
     {Γ : Scope} {ν₁ ν₂ : Nesting Name Γ} {ps : List Parameter} {q : Grade} {p : Parameter}
     {A : Term 0 Γ} {Θ : Telescope 0 (.var :: Γ) ps} {θ₁ θ₂ : Subst 0 [] Γ}
     (hb : A.blockNest names = .plain)
-    (h : NestTelPos sig ι E P (Nest.marks names id) m₂ @ν₁ @ν₂ (.cons q p A Θ) @θ₁ @θ₂) :
+    (h : NestTelPos sig ι E .map P (Nest.marks names id) m₂ @ν₁ @ν₂ (.cons q p A Θ) @θ₁ @θ₂) :
     (A.nest (fun _ => none) @ν₁ ≠ .plain →
-      NestPos sig ι E false (A.nest (fun _ => none) @ν₁) (A.nest (fun _ => none) @ν₂) (A.subst θ₁)
+      NestPos sig ι E .map (A.nest (fun _ => none) @ν₁) (A.nest (fun _ => none) @ν₂) (A.subst θ₁)
         (A.subst θ₂)) ∧
     ∀ a₁ a₂, (A.nest (fun _ => none) @ν₁ = .plain → ValidEqTerm₀ sig ι a₁ a₂ (A.subst θ₁)) →
-      NestTelPos sig ι E P (Nest.marks names id) m₂ (Nesting.lift (e := .var) @ν₁)
+      NestTelPos sig ι E .map P (Nest.marks names id) m₂ (Nesting.lift (e := .var) @ν₁)
         (Nesting.lift (e := .var) @ν₂) Θ (Subst.snoc (e := .var) θ₁ a₁)
         (Subst.snoc (e := .var) θ₂ a₂) := by
   have hm := Term.nest_marks_of_blockNest names id (fun _ _ => rfl) ν₁ A hb
@@ -71,9 +71,9 @@ theorem NestTelPos.inv_marked {E : IndexRel (Term 0 [])}
     {Γ : Scope} {ν₁ ν₂ : Nesting Name Γ} {ps : List Parameter} {q : Grade} {p : Parameter}
     {A : Term 0 Γ} {Θ : Telescope 0 (.var :: Γ) ps} {θ₁ θ₂ : Subst 0 [] Γ} {D : Name}
     (hb : A.blockNest names = .direct D)
-    (h : NestTelPos sig ι E P (Nest.marks names id) m₂ @ν₁ @ν₂ (.cons q p A Θ) @θ₁ @θ₂) :
+    (h : NestTelPos sig ι E .map P (Nest.marks names id) m₂ @ν₁ @ν₂ (.cons q p A Θ) @θ₁ @θ₂) :
     P D (A.subst θ₁) (A.subst θ₂) ∧
-    ∀ a₁ a₂, NestTelPos sig ι E P (Nest.marks names id) m₂ (Nesting.lift (e := .var) @ν₁)
+    ∀ a₁ a₂, NestTelPos sig ι E .map P (Nest.marks names id) m₂ (Nesting.lift (e := .var) @ν₁)
       (Nesting.lift (e := .var) @ν₂) Θ (Subst.snoc (e := .var) θ₁ a₁)
       (Subst.snoc (e := .var) θ₂ a₂) := by
   have ⟨hm, hn⟩ := Term.nest_marks_of_blockNest_direct names id ν₁ hb
@@ -97,7 +97,7 @@ theorem NestPos.data_inv (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {decl : 
     (h : sig.HasDataType D decl T) {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
     (hI : decl.AsMany qs ls ps)
     {as : InstanceArgs 0 [] decl.scope} {νs : List (Nest Name)} {A₂ : Term 0 []}
-    (hP : NestPos sig ι E false (.inst νs) (.inst νs) (.inst D qs ls ps as) A₂) :
+    (hP : NestPos sig ι E .map (.inst νs) (.inst νs) (.inst D qs ls ps as) A₂) :
     ∃ (ls₂ : List (Level 0)) (as₂ : InstanceArgs 0 [] decl.scope)
       (_ : ls₂.length = decl.levels), A₂ = .inst D qs ls₂ ps as₂ ∧ Level.ListEquiv ls ls₂ ∧
       ∃ a₁ a₂ : InstanceArgs 0 [] decl.scope,
@@ -109,7 +109,7 @@ theorem NestPos.data_inv (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {decl : 
           EqSubst sig ι ((decl.params hI.inst).atLevels fun x => (hI.levelSubst x).closedValue)
             ((a₁.uniform decl.varying).withVarying bs₁).toSubst
             ((a₂.uniform decl.varying).withVarying bs₂).toSubst →
-          NestTelPos sig ι E
+          NestTelPos sig ι E .map
             (decl.EqualInstances sig ι hI.toAsMany (fun x => (hI.levelSubst x).closedValue) as as₂
               a₁ a₂)
             (Nest.marks decl.names id) (Nest.marks decl.names id)

@@ -15,11 +15,15 @@ Each type of a type declaration declares the parameters in which it is strictly 
 formation of the declaration checks on its fields or on its destructors.
 
 The judgment reads the syntax alone: the positions that the types of the block declare, and those
-that the codata types of the signature without recursive destructor declare, and no typing, so that
-the meaning of the instances may use it.
-A type declared before is read only if it is such a codata type, the types through which the meaning
-of a nested field goes, and so are the types below which its own destructors nest a parameter, since
-the strict positivity of their declaration read the same types.
+at which it marks the types of the signature, and no typing, so that the meaning of the instances
+may use it.
+For the type of a nested field in the types of its block, and for the destructors of a codata type
+in its parameters, it marks the codata types of the signature without recursive destructor, the
+types through which the meaning of a nested field goes: the types below which their own destructors
+nest a parameter are such types too, since the strict positivity of their declaration read the same
+marks.
+For the result of a nested destructor in the types of its block, and for the fields of a data type
+in its parameters, it marks the types of the signature that have a map.
 The type of a nested field may also have at its head a codata type of the signature whose
 destructors are recursive, whose arguments the judgment reads at the same positions.
 
@@ -176,8 +180,9 @@ theorem Destructors.Positive.cons_inv {marks : Name → Nat → Prop} {Γ : Scop
 
 /-! ## Declared Positions
 
-The strict positivity of a block reads the parameters in which its own types and the codata types of
-the signature without recursive destructor are declared strictly positive. -/
+The strict positivity of a block reads the parameters in which its own types are declared strictly
+positive, and those in which either the codata types of the signature without recursive destructor
+are, or the types of the signature have a map. -/
 
 /-- The type `D` of the type declaration declares that it is strictly positive in its parameter at
 the position `i`. -/
@@ -185,10 +190,11 @@ def TypeDeclaration.Positive (decl : TypeDeclaration) (D : Name) (i : Nat) : Pro
   (∃ T ∈ decl.dataTypes, T.name = D ∧ T.positive i) ∨
     ∃ T ∈ decl.codataTypes, T.name = D ∧ T.positive i
 
-/-- `D ⊕ X ∈ Σ; 𝒟`: the strict positivity of the block `𝒟` in the signature `Σ` reads that the type
-`D` is strictly positive in its parameter at the position `i`: a type of the block declares it, for
-its recursive fields and destructors, or a codata type of the signature does, none of whose
-destructors is recursive or nested, at any instance, below which the types of a block may be nested.
+/-- `D ⊕ X ∈ Σ; 𝒟`: the strict positivity of the types of the nested fields of a block `𝒟` in the
+types of the block, and of the destructors of its codata types in their parameters, reads in the
+signature `Σ` that the type `D` is strictly positive in its parameter at the position `i`: a type of
+the block declares it, or a codata type of the signature does, none of whose destructors is
+recursive or nested, at any instance.
 RFC: `\in_{\oplus\mathcal{D}}` -/
 def Signature.PositiveIn (sig : Signature) (decl : TypeDeclaration) (D : Name) (i : Nat) : Prop :=
   decl.Positive D i ∨
@@ -218,9 +224,9 @@ def Signature.HasMapAt (sig : Signature) (D : Name) (i : Nat) : Prop :=
   ∃ (decl' : TypeDeclaration) (T : DataType decl'.sorts decl'.grades decl'.levels decl'.scope),
     sig.HasDataType D decl' T ∧ decl'.DataMapAt i
 
-/-- The strict positivity of the types that a block `𝒟` nests reads that the type `D` is strictly
-positive in its parameter at the position `i`: a type of the block declares it, or `D` has a map at
-it. -/
+/-- The strict positivity of the types that a block `𝒟` nests in its destructors, and of the fields
+of its data types in their parameters, reads that the type `D` is strictly positive in its parameter
+at the position `i`: a type of the block declares it, or `D` has a map at it. -/
 def Signature.MapsIn (sig : Signature) (decl : TypeDeclaration) (D : Name) (i : Nat) : Prop :=
   decl.Positive D i ∨ sig.HasMapAt D i
 

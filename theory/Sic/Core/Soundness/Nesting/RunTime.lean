@@ -1102,7 +1102,7 @@ theorem RunTelRel.usedTypes_of_rest (hd : sig.Distinct) {n : Nat} {rs : Nat → 
 def runNestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (𝒫 : Program)
     (n : Nat) : Reading sig ι RunNestLeaf Unit where
   rd _ _ := RunNestReads sig ι 𝒫 n
-  dr _ := @RunNestDesReads sig ι 𝒫 n
+  dr _ _ := @RunNestDesReads sig ι 𝒫 n
   ok := RunNestReadsOk n
   plain := fun hn hκ h _ _ => by
     obtain ⟨w₁, w₂, R, hc₁, hc₂, hR₁, hR₂⟩ :=

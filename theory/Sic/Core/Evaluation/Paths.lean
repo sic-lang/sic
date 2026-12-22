@@ -88,9 +88,9 @@ inductive Heap.ValueReach (H : Heap) (𝒜 : Heap.Annotation) : Nat → Demand �
   /-- A value whose positions are resumed refers to itself, to the cells of the scope of its closure
   as the factor of its resumption times the usage `ν_ℓ` that the annotation gives it allows, and to
   the value that it wraps once. -/
-  | resumed {ℓ n a : Nat} {E : List Nat} {Ps : TargetCorecBranches n} {ks : ResumptionCases}
-      {U₁ U₂ : Demand} (h : H[ℓ]? = some (.resumed n E Ps ks a))
-      (hE : Heap.EnvReach H 𝒜 E ((Resumption.nested ks).factor ·ᶜ 𝒜.usage ℓ n) U₁)
+  | resumed {ℓ n j a : Nat} {E : List Nat} {Ps : TargetCorecBranches n} {ks : ResumptionCases}
+      {U₁ U₂ : Demand} (h : H[ℓ]? = some (.resumed n E Ps ks j a))
+      (hE : Heap.EnvReach H 𝒜 E ((Resumption.codata ks j).factor ·ᶜ 𝒜.usage ℓ n) U₁)
       (hw : Heap.ValueReach H 𝒜 a U₂) : Heap.ValueReach H 𝒜 ℓ (Demand.unit ℓ +ᶜ (U₁ +ᶜ U₂))
 
 /-- `H; 𝒜 ⊢ ℓ̄ ⇝ π̄ ⇝ μ`: the values at the addresses `ℓ̄`, each at the multiplicity at its position

@@ -174,7 +174,7 @@ theorem RunDesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} {names
         (∀ D', rs hpos.index = .direct D' →
           Pos D' ((B.substLevels L).subst (Subst.append (hpos.obsSubst o θ) ts.toSubst))
             ((B.substLevels L).subst (Subst.append (hpos.obsSubst o θ') ts.toSubst))) →
-        (∀ νs, rs hpos.index = .inst νs → NestPos sig ι Pos false (.inst νs) (.inst νs)
+        (∀ νs, rs hpos.index = .inst νs → NestPos sig ι Pos .map (.inst νs) (.inst νs)
           ((B.substLevels L).subst (Subst.append (hpos.obsSubst o θ) ts.toSubst))
           ((B.substLevels L).subst (Subst.append (hpos.obsSubst o θ') ts.toSubst))) →
         (∀ νs, rs hpos.index = .inst νs → hpos.sort.quality = .type →
@@ -219,7 +219,7 @@ theorem RunDesRel.of_obs (hd : sig.Distinct) {κ : Universe 0} {k' : Nat} {names
               (hpos.obsSubst o (Subst.snoc (e := .secondOrder ps ψ) θ (o d ps))) ts.toSubst))
             ((B'.substLevels L).subst (Subst.append
               (hpos.obsSubst o (Subst.snoc (e := .secondOrder ps ψ) θ' (o d ps))) ts.toSubst))) →
-        (∀ νs, rs (hpos.index + 1) = .inst νs → NestPos sig ι Pos false (.inst νs) (.inst νs)
+        (∀ νs, rs (hpos.index + 1) = .inst νs → NestPos sig ι Pos .map (.inst νs) (.inst νs)
           ((B'.substLevels L).subst (Subst.append
             (hpos.obsSubst o (Subst.snoc (e := .secondOrder ps ψ) θ (o d ps))) ts.toSubst))
           ((B'.substLevels L).subst (Subst.append
