@@ -1285,7 +1285,7 @@ def runNestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (
       obtain ⟨S', -, h₂', hU⟩ := hrest a a
       exact ⟨S', h₂', fun H ts bs h => (hU H ts bs h).2⟩
   instData := by
-    intro _ decl D T qs ls ps as₁ as₂ as₁' as₂' νs₁ νs₂ hT hI hadm hctx hargs hr
+    intro _ decl D T qs ls ps as₁ as₂ as₁' as₂' νs₁ νs₂ hT hI _ hadm hctx hargs hr
     obtain ⟨RE, hrE, -⟩ := hr .plain .plain
     cases hrE with
     | plain hc hR =>

@@ -449,51 +449,6 @@ theorem ValidEqTelescopeΓ.cons {Γ : Scope} {ps : List Parameter} {ctx : Contex
   rw [Telescope.subst_lift_single, Telescope.subst_lift_single]
   exact hΘ.2 _ _ ((EqSubst.var_iff ctx A₁ _ _).2 ⟨h, hv⟩)
 
-mutual
-
-/-- Two types hold related instances at their positions for a relation between the instances that
-relates more of them. -/
-theorem NestPos.mono {E E' : IndexRel (Term 0 [])} (hE : ∀ D B₁ B₂, E' D B₁ B₂ → E D B₁ B₂) :
-    {use : NestUse} → {τ₁ τ₂ : Nest Name} → {A₁ A₂ : Term 0 []} →
-      NestPos sig ι E' use τ₁ τ₂ A₁ A₂ → NestPos sig ι E use τ₁ τ₂ A₁ A₂
-  | _, _, _, _, _, .plain => .plain
-  | _, _, _, _, _, .direct h => .direct (hE _ _ _ h)
-  | _, _, _, _, _, .codata h hI hls hrec hdir hpre P hP hu hS =>
-    .codata h hI hls hrec hdir hpre P hP hu fun T' hT' ls₁' ls₂' hI' as₁' as₂' hp =>
-      NestDesPos.mono hE (hS T' hT' ls₁' ls₂' hI' as₁' as₂' hp)
-  | _, _, _, _, _, .data h hI hls a₁ a₂ hctx ha hS =>
-    .data h hI hls a₁ a₂ hctx ha fun T' hT' c hc bs₁ bs₂ hbs =>
-      NestTelPos.mono hE (hS T' hT' c hc bs₁ bs₂ hbs)
-
-theorem NestDesPos.mono {E E' : IndexRel (Term 0 [])} (hE : ∀ D B₁ B₂, E' D B₁ B₂ → E D B₁ B₂) :
-    {use : NestUse} → {P : Name → Term 0 [] → Term 0 [] → Prop} → {m₁ m₂ : Name → Option Name} →
-      {Γ : Scope} → {ν₁ ν₂ : Nesting Name Γ} → {ns : List Name} → {ds : Destructors 0 Γ ns} →
-      {θ₁ θ₂ : Subst 0 [] Γ} → NestDesPos sig ι E' use P m₁ m₂ @ν₁ @ν₂ ds @θ₁ @θ₂ →
-      NestDesPos sig ι E use P m₁ m₂ @ν₁ @ν₂ ds @θ₁ @θ₂
-  | _, _, _, _, _, _, _, _, _, _, _, .nil => .nil
-  | _, _, _, _, _, _, _, _, _, _, _, .cons hν₁ hν₂ hG =>
-    .cons hν₁ hν₂ fun f₁ f₂ hf => NestDesPos.mono hE (hG f₁ f₂ hf)
-  | _, _, _, _, _, _, _, _, _, _, _, .nested hm hB hG =>
-    .nested hm (fun τ₁ τ₂ hτ => NestPos.mono hE (hB τ₁ τ₂ hτ)) fun f₁ f₂ =>
-      NestDesPos.mono hE (hG f₁ f₂)
-  | _, _, _, _, _, _, _, _, _, _, _, .recursive hy₁ hy₂ hP hG =>
-    .recursive hy₁ hy₂ hP fun f₁ f₂ => NestDesPos.mono hE (hG f₁ f₂)
-
-theorem NestTelPos.mono {E E' : IndexRel (Term 0 [])} (hE : ∀ D B₁ B₂, E' D B₁ B₂ → E D B₁ B₂) :
-    {use : NestUse} → {P : Name → Term 0 [] → Term 0 [] → Prop} → {m₁ m₂ : Name → Option Name} →
-      {Γ : Scope} → {ν₁ ν₂ : Nesting Name Γ} → {ps : List Parameter} → {Θ : Telescope 0 Γ ps} →
-      {θ₁ θ₂ : Subst 0 [] Γ} → NestTelPos sig ι E' use P m₁ m₂ @ν₁ @ν₂ Θ @θ₁ @θ₂ →
-      NestTelPos sig ι E use P m₁ m₂ @ν₁ @ν₂ Θ @θ₁ @θ₂
-  | _, _, _, _, _, _, _, _, _, _, _, .nil => .nil
-  | _, _, _, _, _, _, _, _, _, _, _, .cons hν₁ hν₂ hΘ =>
-    .cons hν₁ hν₂ fun a₁ a₂ ha => NestTelPos.mono hE (hΘ a₁ a₂ ha)
-  | _, _, _, _, _, _, _, _, _, _, _, .nested hm hA hΘ =>
-    .nested hm (NestPos.mono hE hA) fun a₁ a₂ => NestTelPos.mono hE (hΘ a₁ a₂)
-  | _, _, _, _, _, _, _, _, _, _, _, .recursive hy₁ hy₂ hP hΘ =>
-    .recursive hy₁ hy₂ hP fun a₁ a₂ => NestTelPos.mono hE (hΘ a₁ a₂)
-
-end
-
 /-- Arguments of a context in a context stay so, weakened, in this context extended by a type, the
 type of the field before the fields after it. -/
 theorem ValidInstanceArgsΓ.var {Γ Δ : Scope} {ctx : Context 0 Γ} {A : Term 0 Γ} {κ : Universe 0}

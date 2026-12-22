@@ -641,7 +641,7 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
             (hR νs hν) (fun _ => hcty νs hν hsd)
             (Nest.rel_map (r := fun D Y => Y = X.leaf sig ι D) (f := X.leaf sig ι)
               (fun _ => rfl) _)
-            ((hnp νs hν).restrict hall) hBL.symm hag hw
+            ((hnp νs hν).restrict hall hall) hBL.symm hag hw
             (hb.levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _) hPB)
             (hH₂.trans (hH₂'.trans hH₃)) (hrun.levelEquiv hd hPB) (ψ.map Grade.run)
             result_ownership_constant

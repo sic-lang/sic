@@ -461,22 +461,37 @@ def posReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (E : 
       E D A₁' A₂') :
     Reading sig ι Name (Name → Term 0 [] → Term 0 [] → Prop) where
   rd use _ := NestPos sig ι E use
-  dr use := fun P m₁ m₂ _ _ ν₁ ν₂ ds θ₁ θ₂ => NestDesPos sig ι E use P m₁ m₂ @ν₁ @ν₂ ds @θ₁ @θ₂
+  dr use := fun P m₁ m₂ _ _ ν₁ ν₂ ds θ₁ θ₂ => m₁ = m₂ →
+    NestDesPos sig ι (Sum.elim E P) use (fun D => (m₁ D).map .inr) (fun D => (m₂ D).map .inr)
+      (Nesting.map .inl @ν₁) (Nesting.map .inl @ν₂) ds @θ₁ @θ₂
   ok := fun _ _ => True
   plain := fun _ _ _ => .plain
-  nil := .nil
+  nil := fun _ => .nil
   plain_head := by
-    intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hν₁ hν₂ _ hΘ₁ _ _ _ hB₁ _ hds
-    exact .cons hν₁ hν₂ fun f₁ f₂ hf => hds f₁ f₂ fun τ₁ τ₂ hτ => by
+    intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hν₁ hν₂ _ hΘ₁ _ _ _ hB₁ _ hds e
+    refine .cons (Term.nest_map_plain _ hν₁) (Term.nest_map_plain _ hν₂) fun f₁ f₂ hf => ?_
+    rw [← Nesting.map_lift, ← Nesting.map_lift]
+    exact hds f₁ f₂ (fun τ₁ τ₂ hτ => by
       have h := hf τ₁ τ₂ (hΘ₁ ▸ hτ)
-      rwa [hB₁] at h
+      rwa [hB₁] at h) e
   nested_head := by
-    intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hm₁ _ _ _ _ hΘ₁ _ _ hrd _ hds
-    exact .nested hm₁ (fun τ₁ τ₂ hτ => hrd (fun _ _ _ => True) trivial τ₁ τ₂ (hΘ₁ ▸ hτ)) hds
+    intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hm₁ hm₂ _ _ _ hΘ₁ _ _ hrd _ hds e
+    refine .nested (fun τ₁ τ₂ hτ => ?_) fun f₁ f₂ => ?_
+    · rw [← Nesting.map_liftN, ← Nesting.map_liftN, Term.nest_map_of_nest_eq _ hm₁,
+        Term.nest_map_of_nest_eq _ hm₂]
+      exact NestPos.map (F := Sum.elim E _)
+        (hrd (fun _ _ _ => True) trivial τ₁ τ₂ (hΘ₁ ▸ hτ))
+    · rw [← Nesting.map_lift, ← Nesting.map_lift]
+      exact hds f₁ f₂ e
   blk := fun P y _ B₁ B₂ => P y B₁ B₂
   recursive_head := by
-    intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hy₁ hy₂ _ hΘ₁ _ hB _ hds
-    exact .recursive hy₁ hy₂ (fun τ₁ τ₂ hτ => hB τ₁ τ₂ (hΘ₁ ▸ hτ)) hds
+    intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hy₁ hy₂ _ hΘ₁ _ hB _ hds e
+    subst e
+    refine .nested (fun τ₁ τ₂ hτ => ?_) fun f₁ f₂ => ?_
+    · rw [Term.nest, Term.nest, hy₁]
+      exact .direct (hB τ₁ τ₂ (hΘ₁ ▸ hτ))
+    · rw [← Nesting.map_lift, ← Nesting.map_lift]
+      exact hds f₁ f₂ rfl
   inst := by
     intro _ _ decl D T qs ls ps as₁ as₂ as₁' as₂' νs₁ νs₂ hT hI hrec hdir hcl _ _ hargs _
     have hinst : ∀ a : InstanceArgs 0 [] decl.scope, Term.LevelEquiv
@@ -504,26 +519,46 @@ def posReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (E : 
     obtain ⟨_, _, he₂, -, hσ₂⟩ := decl.blockInstance_atLevels_subst_inv hI e₂
     obtain ⟨-, -, -, rfl, -, he₂⟩ := Term.inst.inj he₂
     cases he₂
-    exact NestDesPos.levelEquiv (P := (decl.varyingRel sig ι hI as₁ as₁' as₂ as₂').only T.name)
-      (P' := (decl.varyingRel sig ι hI as₁ as₁' as₂ as₂').only T.name) hE
-      (fun _ _ _ _ _ h h₁ h₂ => ⟨h.1, h.2.levelEquiv h₁ h₂⟩)
-      (hfin id id (fun bs₁ bs₂ hbs =>
-          ⟨rfl, bs₁, bs₂, hbs, Term.LevelEquiv.refl _, Term.LevelEquiv.refl _⟩)
-        bs₁ bs₂ hbs)
+    refine NestDesPos.levelEquiv
+      (E := Sum.elim E ((decl.varyingRel sig ι hI as₁ as₁' as₂ as₂').only T.name))
+      (elim_levelEquiv hE fun _ _ _ _ _ h h₁ h₂ => ⟨h.1, h.2.levelEquiv h₁ h₂⟩) ?_
       (Destructors.substLevels_levelEquiv (fun i => Level.equivalence.trans
         (Level.ofNat_closedValue _) (hls.getFin hI.levels hI'.levels i)) _) hσ₁ hσ₂
-  tr P m₁ m₂ _ _ ν₁ ν₂ Θ θ₁ θ₂ := NestTelPos sig ι E .map P m₁ m₂ @ν₁ @ν₂ Θ @θ₁ @θ₂
-  tr_nil := .nil
+    rw [← Nest.marks_id_map]
+    exact hfin id id (fun bs₁ bs₂ hbs =>
+        ⟨rfl, bs₁, bs₂, hbs, Term.LevelEquiv.refl _, Term.LevelEquiv.refl _⟩)
+      bs₁ bs₂ hbs rfl
+  tr P m₁ m₂ _ _ ν₁ ν₂ Θ θ₁ θ₂ := m₁ = m₂ →
+    NestTelPos sig ι (Sum.elim E P) .map (fun D => (m₁ D).map .inr) (fun D => (m₂ D).map .inr)
+      (Nesting.map .inl @ν₁) (Nesting.map .inl @ν₂) Θ @θ₁ @θ₂
+  tr_nil := fun _ => .nil
   plain_field := by
-    intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ h₁ h₂ _ _ _ hΘ
-    exact .cons h₁ h₂ hΘ
-  nested_field := fun h₁ h₂ _ _ hA _ hΘ => .nested h₁ (h₁ ▸ h₂ ▸ hA) hΘ
-  recursive_field := fun h₁ h₂ hP hΘ => .recursive h₁ h₂ hP hΘ
-  instData := fun hT hI _ hctx hargs _ =>
-    ⟨_, trivial, fun h => .data hT hI (Level.ListEquiv.refl _) _ _ hctx hargs
-      fun T' hT' c hc bs₁ bs₂ hbs => h id id
-        (fun _ _ bs₁ bs₂ hbs => ⟨bs₁, bs₂, hbs, Term.LevelEquiv.refl _, Term.LevelEquiv.refl _⟩)
-        T' hT' c hc bs₁ bs₂ hbs⟩
+    intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hν₁ hν₂ _ _ _ hΘ e
+    refine .cons (Term.nest_map_plain 0 hν₁) (Term.nest_map_plain 0 hν₂) fun a₁ a₂ ha => ?_
+    rw [← Nesting.map_lift, ← Nesting.map_lift]
+    exact hΘ a₁ a₂ ha e
+  nested_field := by
+    intro _ _ _ _ _ _ _ _ _ _ _ _ _ hm₁ hm₂ _ _ hA _ hΘ e
+    refine .nested ?_ fun a₁ a₂ => ?_
+    · rw [Term.nest_map_of_nest_eq _ hm₁, Term.nest_map_of_nest_eq _ hm₂, ← hm₁, ← hm₂]
+      exact NestPos.map (F := Sum.elim E _) hA
+    · rw [← Nesting.map_lift, ← Nesting.map_lift]
+      exact hΘ a₁ a₂ e
+  recursive_field := by
+    intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hy₁ hy₂ hP hΘ e
+    subst e
+    refine .nested ?_ fun a₁ a₂ => ?_
+    · rw [Term.nest, Term.nest, hy₁]
+      exact .direct hP
+    · rw [← Nesting.map_lift, ← Nesting.map_lift]
+      exact hΘ a₁ a₂ rfl
+  instData := fun hT hI hdir _ hctx hargs _ =>
+    ⟨_, trivial, fun h => .data hT hI (Level.ListEquiv.refl _) hdir _ _ hctx hargs
+      fun T' hT' c hc bs₁ bs₂ hbs => by
+        rw [← Nest.marks_id_map]
+        exact h id id (fun _ _ bs₁ bs₂ hbs =>
+            ⟨bs₁, bs₂, hbs, Term.LevelEquiv.refl _, Term.LevelEquiv.refl _⟩)
+          T' hT' c hc bs₁ bs₂ hbs rfl⟩
 
 /-- A reading reads at the inner use the type of a nested field or of the result of a nested
 destructor of a block that is strictly positive in the type variables of the block at the marks of

@@ -1160,7 +1160,7 @@ def nestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (n :
     · rw [Telescope.subst_lift_single_snoc, Telescope.subst_lift_single_snoc]
       exact hΘ a₁ a₂ hm₁ hm₂ (Nesting.lift_rel₃ hι₁) (Nesting.lift_rel₃ hι₂)
   instData := by
-    intro s decl D T qs ls ps as₁ as₂ as₁' as₂' νs₁ νs₂ hT hI hadm hctx hargs hr
+    intro s decl D T qs ls ps as₁ as₂ as₁' as₂' νs₁ νs₂ hT hI _ hadm hctx hargs hr
     obtain ⟨FE, hrE, -⟩ := hr .plain .plain
     cases hrE with
     | plain hc hF =>

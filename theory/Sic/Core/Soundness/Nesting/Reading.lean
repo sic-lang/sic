@@ -1032,6 +1032,8 @@ structure Reading (sig : Signature) (ι : Interpretation) (α I : Type) where
     {ls : List (Level 0)} {ps : List Grade} {as₁ as₂ as₁' as₂' : InstanceArgs 0 [] decl.scope}
     {νs₁ νs₂ : List (Nest α)} (_ : sig.HasDataType D decl T)
     (hI : decl.AsMany qs ls ps),
+    (∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
+      ∀ ν ∈ (c.fields hI.inst).nest decl.names, ∀ νs, ν ≠ .inst νs) →
     decl.constraint hI.inst →
     ValidCtx₀ sig ι ((decl.params hI.inst).atLevels fun x => (hI.levelSubst x).closedValue) →
     EqSubst sig ι ((decl.params hI.inst).atLevels fun x => (hI.levelSubst x).closedValue)
@@ -2762,7 +2764,8 @@ theorem Reading.readsHeads (R : Reading sig ι α I) (hS : TypingSound sig ι) (
           (νs₁ := (as.rename β).nest (fun _ => none) @ν₁)
           (νs₂ := (as.rename β).nest (fun _ => none) @ν₂)
           (as₁' := ((as.rename β).atLevels ρ).subst σ₁')
-          (as₂' := ((as.rename β).atLevels ρ).subst σ₂') hTm hI' hadm
+          (as₂' := ((as.rename β).atLevels ρ).subst σ₂') hTm hI'
+          (fun T' hT' => ((data_maps y₀ hy₀) T' hT').2 hI.inst) hadm
           (ValidTypeDeclaration.params (hent.hasDataType hT).2 hI.inst hadm ρF) hargs hr
         refine hfin fun m₁ m₂ hblock T' hT' c hc bs₁ bs₂ hVR => ?_
         have hNS := hNSb bs₁ bs₂

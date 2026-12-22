@@ -9,6 +9,7 @@ import Sic.Core.Resumption.Positivity
 import Sic.Core.Resumption.Substitution
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.DeclaredTypes
+import Sic.Core.Soundness.Nesting.Positions
 import Sic.Core.Soundness.Recursors.Nested
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
@@ -912,54 +913,6 @@ theorem ValidEqTerm₀.obs_mapped (hd : sig.Distinct) {decl : TypeDeclaration} {
   exact ValidEqTerm₀.obs_of_agree hd h hI hdir hind hx hf₁ hpos hκ
     (by rw [hpos.telescope_positionsIn hpo _ _ Ss hin]; exact hts)
 
-/-- The results of a recursive destructor `d` are related by `P` at two families of observations
-that are equal at the destructors before `d` whose result has no position, when the destructors
-hold related instances at their positions. -/
-theorem NestDesPos.pos_recursive {E : IndexRel (Term 0 [])} {use : NestUse}
-    {P : Name → Term 0 [] → Term 0 [] → Prop} {names : List Name} {D : Name} {f₁ f₂ : Observations}
-    {d : Name} {p q ς : Grade} {ps : List Parameter} :
-    {Γ : Scope} → {ns : List Name} → {ds : Destructors 0 Γ ns} → {ν₁ ν₂ : Nesting Name Γ} →
-      {θ₁ θ₂ : Subst 0 [] Γ} → NestDesPos sig ι E use P (Nest.marks names id) (Nest.marks names id)
-        @ν₁ @ν₂ ds @θ₁ @θ₂ →
-      (∀ {d : Name} {p q ς : Grade} {ps : List Parameter} {Ξ : Scope} {Θ : Telescope 0 Ξ ps}
-        {B : Term 0 (Ξ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
-        (hpos : ds.Pos d p q ς Ξ Θ B ψ),
-        B.nest (Nest.marks names id) (Nesting.liftN ps.length (hpos.nesting @ν₁)) = .plain →
-        ∀ ts us : Args 0 [] ps,
-        EqSubst sig ι (Context.empty.append (Θ.subst (hpos.obsSubst f₁ θ₁)))
-          ts.toSubst us.toSubst →
-        ValidEqTerm₀ sig ι ((f₁ d ps).subst ts.toSubst) ((f₂ d ps).subst us.toSubst)
-          (B.subst (Subst.append (hpos.obsSubst f₁ θ₁) ts.toSubst))) →
-      {Ξ : Scope} → {Θ : Telescope 0 Ξ ps} → {B : Term 0 (Ξ.extend ps.length)} →
-      {ψ : ResultOwnership Grade ps.length} → (hpos : ds.Pos d p q ς Ξ Θ B ψ) →
-      B.blockNest names = .direct D → ∀ ts us : Args 0 [] ps,
-      EqSubst sig ι (Context.empty.append (Θ.subst (hpos.obsSubst f₁ θ₁)))
-        ts.toSubst us.toSubst →
-      P D (B.subst (Subst.append (hpos.obsSubst f₁ θ₁) ts.toSubst))
-        (B.subst (Subst.append (hpos.obsSubst f₂ θ₂) us.toSubst))
-  | _, _, _, ν₁, _, _, _, hP, _, _, _, _, _, .here, hB, ts, us, hts => by
-    have hm := (Term.nest_marks_of_blockNest_direct names id (Nesting.liftN ps.length @ν₁) hB)
-    cases hP with
-    | cons hν₁ => exact nomatch hm.1.symm.trans hν₁
-    | nested hn => exact (hm.2 _ (hn.symm.trans hm.1)).elim
-    | recursive hy₁ _ hP =>
-      have e := hm.1
-      simp only [Term.nest, hy₁, Nest.direct.injEq, id] at e
-      subst e
-      exact hP _ _ hts
-  | _, _, .cons (d := d₀) (ps := ps₀) .., _, ν₂, _, _, hP, hf, _, _, _, _, .there hpos, hB, ts, us,
-      hts => by
-    refine NestDesPos.pos_recursive (E := E) (use := use) (f₁ := f₁) (f₂ := f₂)
-      (ν₂ := Nesting.lift @ν₂) ?_ (fun h => hf (.there h)) hpos hB ts us hts
-    cases hP with
-    | cons hν₁ _ hG =>
-      refine hG _ _ fun τ₁ τ₂ hτ => ?_
-      obtain ⟨ts, rfl⟩ := Subst.exists_args ps₀ @τ₁
-      obtain ⟨us, rfl⟩ := Subst.exists_args ps₀ @τ₂
-      exact hf .here hν₁ ts us hτ
-    | nested _ _ hG => exact hG _ _
-    | recursive _ _ _ hG => exact hG _ _
-
 /-- The observations of two equal states of two maps by a recursive destructor are equal states of
 the maps at the arguments of its result, at any observations that compute as those of the states at
 the destructors whose result has no position. -/
@@ -979,9 +932,9 @@ theorem TypeDeclaration.MappedStates.next (hd : sig.Distinct) {E : IndexRel (Ter
       Level.ListEquiv l₁ ls₁ ∧
       Term.LevelEquiv B₁ (.inst D qs₀ l₁ ps₀ ((s₁.uniform decl.varying).withVarying bs₁)) ∧
       Term.LevelEquiv B₂ (.inst D qs₀ l₂ ps₀ ((s₂.uniform decl.varying).withVarying bs₂)))
-    (hP : NestDesPos sig ι E use P (Nest.marks decl.names id) (Nest.marks decl.names id)
-      (Nesting.ofArgs νs) (Nesting.ofArgs νs) ((T.body hI.inst).substLevels hI.levelSubst)
-      b₁.toSubst b₂.toSubst)
+    (hP : NestDesPos sig ι (Sum.elim E P) use (Nest.marks decl.names .inr)
+      (Nest.marks decl.names .inr) (innerNesting νs) (innerNesting νs)
+      ((T.body hI.inst).substLevels hI.levelSubst) b₁.toSubst b₂.toSubst)
     (hb₁ : InstanceArgs.LevelEquiv b₁ a₁) (hb₂ : InstanceArgs.LevelEquiv b₂ a₂)
     (hin : b₁.InstancesAt νs) {x₁ x₂ : Term 0 []}
     (hx : ValidEqTerm₀ sig ι x₁ x₂
@@ -1019,14 +972,13 @@ theorem TypeDeclaration.MappedStates.next (hd : sig.Distinct) {E : IndexRel (Ter
           ((x₁.observation D qs₀ l₁ ps₀ c₁ d ps').subst ts.toSubst)
           ((x₂.observation D qs₀ l₂ ps₀ c₂ d ps').subst us.toSubst) a₁' a₂' := by
   -- The results of the destructor at the two families of observations are related.
-  have hP' := hP.pos_recursive (D := D) (f₁ := f₁) (f₂ := f₂) (by
+  have hP' := (hP.pos_inner (f₁ := f₁) (f₂ := f₂) (by
     intro d p q ς ps' Ξ Θ B ψ hp
     refine Destructors.Pos.substLevels_rec hI.levelSubst (T.body hI.inst) ?_ Ξ Θ B ψ hp
-    intro Ξ Θ B ψ hp hm ts us hts
-    rw [Destructors.Pos.nesting_substLevels, Term.nest_substLevels] at hm
+    intro Ξ Θ B ψ hp hBp hnp ts us hts
+    rw [Term.blockNest_substLevels] at hBp
+    rw [Destructors.Pos.nesting_substLevels, Term.nest_substLevels] at hnp
     rw [Destructors.Pos.obsSubst_posSubstLevels_eq] at hts ⊢
-    have hBp := Term.blockNest_eq_plain_of_marks (hdir.pos hp) hm
-    have hnp := (Term.nest_marks_of_blockNest decl.names id (fun _ _ => rfl) _ B hBp).symm.trans hm
     obtain ⟨hv, hpr⟩ := ValidEqTerm₀.obs_mapped hd h hI hdir hpo hind hin hx (l₂ := l₂) (c₂ := c₂)
       (fun hp hn hq hq' us w => (hf hp hn hq hq' us w).1) hp (fun h => nomatch hBp.symm.trans h) hts
     rw [hnp, Term.positionsIn] at hv hpr
@@ -1045,8 +997,9 @@ theorem TypeDeclaration.MappedStates.next (hd : sig.Distinct) {E : IndexRel (Ter
         | type => exact .inr fun w => (hf hq hq' us w).symm
     exact ((hv.congr_computes hd (hc (fun hq hq' us w => (hf hp hnp hq hq' us w).1) ts)).symm
       |>.congr_computes hd (hc (fun hq hq' us w => (hf hp hnp hq hq' us w).2) us)).symm)
-    (hpos.substLevels hI.levelSubst) ((Term.blockNest_substLevels _ _ _).trans hB) ts us
-    (by rw [Destructors.Pos.obsSubst_posSubstLevels_eq]; exact hts)
+    (hpos.substLevels hI.levelSubst) ts us
+    (by rw [Destructors.Pos.obsSubst_posSubstLevels_eq]; exact hts)).2 _
+    ((Term.blockNest_substLevels _ _ _).trans hB)
   rw [Destructors.Pos.obsSubst_posSubstLevels_eq, Destructors.Pos.obsSubst_posSubstLevels_eq] at hP'
   obtain ⟨m₁, m₂, bs₁, bs₂, hm₁, hB₁, hB₂⟩ := hu _ _ hP'
   obtain ⟨l₁', b₁', e₁, hl₁', hb₁'⟩ := hB₁.inst_inv_right

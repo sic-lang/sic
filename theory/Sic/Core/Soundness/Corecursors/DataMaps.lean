@@ -35,70 +35,19 @@ variable {sig : Signature}
 
 /-! ## Positions of the Fields
 
-The positions of the fields of a constructor after a field that holds no type of the block, or after
-a recursive field, are those of the rest of its fields, and the positions of an instance of a data
-type relate it to an instance of the same type whose fields hold related instances at their
-positions. -/
-
-variable {ι : Interpretation} in
-/-- The positions of the fields after a field that holds no type of the block, which has positions
-when its nesting has one. -/
-theorem NestTelPos.inv_unmarked {E : IndexRel (Term 0 [])}
-    {P : Name → Term 0 [] → Term 0 [] → Prop} {names : List Name} {m₂ : Name → Option Name}
-    {Γ : Scope} {ν₁ ν₂ : Nesting Name Γ} {ps : List Parameter} {q : Grade} {p : Parameter}
-    {A : Term 0 Γ} {Θ : Telescope 0 (.var :: Γ) ps} {θ₁ θ₂ : Subst 0 [] Γ}
-    (hb : A.blockNest names = .plain)
-    (h : NestTelPos sig ι E .map P (Nest.marks names id) m₂ @ν₁ @ν₂ (.cons q p A Θ) @θ₁ @θ₂) :
-    (A.nest (fun _ => none) @ν₁ ≠ .plain →
-      NestPos sig ι E .map (A.nest (fun _ => none) @ν₁) (A.nest (fun _ => none) @ν₂) (A.subst θ₁)
-        (A.subst θ₂)) ∧
-    ∀ a₁ a₂, (A.nest (fun _ => none) @ν₁ = .plain → ValidEqTerm₀ sig ι a₁ a₂ (A.subst θ₁)) →
-      NestTelPos sig ι E .map P (Nest.marks names id) m₂ (Nesting.lift (e := .var) @ν₁)
-        (Nesting.lift (e := .var) @ν₂) Θ (Subst.snoc (e := .var) θ₁ a₁)
-        (Subst.snoc (e := .var) θ₂ a₂) := by
-  have hm := Term.nest_marks_of_blockNest names id (fun _ _ => rfl) ν₁ A hb
-  cases h with
-  | cons hν₁ _ hΘ =>
-    rw [hm] at hν₁
-    exact ⟨fun hn => absurd hν₁ hn, fun a₁ a₂ ha => hΘ a₁ a₂ (ha hν₁)⟩
-  | nested _ hA hΘ => exact ⟨fun _ => hA, fun a₁ a₂ _ => hΘ a₁ a₂⟩
-  | recursive hy₁ _ _ _ =>
-    simp only [Term.blockNest, Term.nest, hy₁] at hb
-    exact nomatch hb
-
-variable {ι : Interpretation} in
-/-- The positions of the fields after a recursive field, whose two instances `P` relates. -/
-theorem NestTelPos.inv_marked {E : IndexRel (Term 0 [])}
-    {P : Name → Term 0 [] → Term 0 [] → Prop} {names : List Name} {m₂ : Name → Option Name}
-    {Γ : Scope} {ν₁ ν₂ : Nesting Name Γ} {ps : List Parameter} {q : Grade} {p : Parameter}
-    {A : Term 0 Γ} {Θ : Telescope 0 (.var :: Γ) ps} {θ₁ θ₂ : Subst 0 [] Γ} {D : Name}
-    (hb : A.blockNest names = .direct D)
-    (h : NestTelPos sig ι E .map P (Nest.marks names id) m₂ @ν₁ @ν₂ (.cons q p A Θ) @θ₁ @θ₂) :
-    P D (A.subst θ₁) (A.subst θ₂) ∧
-    ∀ a₁ a₂, NestTelPos sig ι E .map P (Nest.marks names id) m₂ (Nesting.lift (e := .var) @ν₁)
-      (Nesting.lift (e := .var) @ν₂) Θ (Subst.snoc (e := .var) θ₁ a₁)
-      (Subst.snoc (e := .var) θ₂ a₂) := by
-  have ⟨hm, hn⟩ := Term.nest_marks_of_blockNest_direct names id ν₁ hb
-  cases h with
-  | cons hν₁ _ _ =>
-    rw [hm] at hν₁
-    exact nomatch hν₁
-  | nested hm' _ _ =>
-    rw [hm] at hm'
-    exact absurd hm'.symm (hn D)
-  | recursive hy₁ _ hP hΘ =>
-    simp only [Term.blockNest, Term.nest, hy₁, Nest.direct.injEq] at hb
-    subst hb
-    exact ⟨hP, hΘ⟩
+The positions of an instance of a data type relate it to an instance of the same type whose fields
+hold related types at their positions. -/
 
 variable {ι : Interpretation} in
 /-- The positions of an instance of a data type relate it to an instance of the same type at levels
-of the same values, whose fields hold related instances at their positions. -/
-theorem NestPos.data_inv (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {decl : TypeDeclaration}
+of the same values, whose fields hold related types at their positions, those of the nestings of
+the arguments and those of the block. -/
+theorem NestPos.data_inv (hd : sig.Distinct) {α : Type}
+    {E : α → Term 0 [] → Term 0 [] → Prop} {decl : TypeDeclaration}
     {D : Name} {T : DataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasDataType D decl T) {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
     (hI : decl.AsMany qs ls ps)
-    {as : InstanceArgs 0 [] decl.scope} {νs : List (Nest Name)} {A₂ : Term 0 []}
+    {as : InstanceArgs 0 [] decl.scope} {νs : List (Nest α)} {A₂ : Term 0 []}
     (hP : NestPos sig ι E .map (.inst νs) (.inst νs) (.inst D qs ls ps as) A₂) :
     ∃ (ls₂ : List (Level 0)) (as₂ : InstanceArgs 0 [] decl.scope)
       (_ : ls₂.length = decl.levels), A₂ = .inst D qs ls₂ ps as₂ ∧ Level.ListEquiv ls ls₂ ∧
@@ -111,17 +60,17 @@ theorem NestPos.data_inv (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {decl : 
           EqSubst sig ι ((decl.params hI.inst).atLevels fun x => (hI.levelSubst x).closedValue)
             ((a₁.uniform decl.varying).withVarying bs₁).toSubst
             ((a₂.uniform decl.varying).withVarying bs₂).toSubst →
-          NestTelPos sig ι E .map
-            (decl.EqualInstances sig ι hI.toAsMany (fun x => (hI.levelSubst x).closedValue) as as₂
-              a₁ a₂)
-            (Nest.marks decl.names id) (Nest.marks decl.names id)
-            (Nesting.ofArgs νs) (Nesting.ofArgs νs)
+          NestTelPos sig ι
+            (Sum.elim E (decl.EqualInstances sig ι hI.toAsMany
+              (fun x => (hI.levelSubst x).closedValue) as as₂ a₁ a₂)) .map
+            (Nest.marks decl.names .inr) (Nest.marks decl.names .inr)
+            (innerNesting νs) (innerNesting νs)
             ((c.fields hI.inst).atLevels fun x => (hI.levelSubst x).closedValue)
             ((as.uniform decl.varying).withVarying bs₁).toSubst
             ((as₂.uniform decl.varying).withVarying bs₂).toSubst := by
   generalize hA : Term.inst D qs ls ps as = A at hP
   cases hP with
-  | data h₂ _ hls a₁ a₂ hctx ha hS =>
+  | data h₂ _ hls _ a₁ a₂ hctx ha hS =>
     injection hA with _ _ hD hqs hls' hps has
     subst hD hqs hls' hps
     obtain ⟨rfl, hT⟩ := hd.hasDataType_unique h h₂

@@ -280,7 +280,7 @@ theorem RunNestDesRel.replace (hd : sig.Distinct) {names : List Name} {D : Name}
   | _, _, _, _, _, _, .nil, _, _, _, _ => trivial
   | _, _, _, ν, _, _, .cons (d := d) (ps := ps) (B := B) _ hν _ _ F R _ _ G hG _ _, hdir,
       ⟨hA, hR, hS⟩, he, hr => by
-    have hB := Term.blockNest_eq_plain_of_marks hdir.cons_inv.1 hν
+    have hB := Term.blockNest_eq_plain_of_marks hν
     have e := he .here hB
     refine ⟨e ▸ hA, e ▸ hR, ?_⟩
     rw [e]
