@@ -161,11 +161,13 @@ def InstanceArgs.Instanced (sig : Signature) : {Γ Δ : Scope} → InstanceArgs 
 
 end
 
-/-- The result of each destructor of `d̄` satisfies `Term.Instanced`. -/
-def Destructors.Instanced (sig : Signature) : {Γ : Scope} → {ns : List Name} →
-    Destructors k Γ ns → Prop
+/-- The result of each destructor of `d̄` that holds no type of the block whose names are `names`
+satisfies `Term.Instanced`. -/
+def Destructors.Instanced (sig : Signature) (names : List Name) : {Γ : Scope} →
+    {ns : List Name} → Destructors k Γ ns → Prop
   | _, _, .nil => True
-  | _, _, .cons _ _ _ _ B _ _ ds => Term.Instanced sig B ∧ Destructors.Instanced sig ds
+  | _, _, .cons _ _ _ _ B _ _ ds =>
+    (B.blockNest names = .plain → Term.Instanced sig B) ∧ Destructors.Instanced sig names ds
 
 mutual
 
@@ -188,18 +190,19 @@ theorem InstanceArgs.Instanced.rename {Γ Γ' : Scope} (α : Ren Γ' Γ) :
 end
 
 theorem Destructors.Instanced.rename {Γ Γ' : Scope} (α : Ren Γ' Γ) :
-    {ns : List Name} → {ds : Destructors k Γ ns} → ds.Instanced sig →
-      (ds.rename α).Instanced sig
+    {ns : List Name} → {ds : Destructors k Γ ns} → ds.Instanced sig names →
+      (ds.rename α).Instanced sig names
   | _, .nil, _ => trivial
   | _, .cons .., h => by
     simp only [Destructors.rename, Destructors.Instanced] at h ⊢
-    exact ⟨Term.Instanced.rename _ h.1, Destructors.Instanced.rename (Ren.lift α) h.2⟩
+    exact ⟨fun hB => Term.Instanced.rename _ (h.1 (Term.blockNest_rename names _ _ ▸ hB)),
+      Destructors.Instanced.rename (Ren.lift α) h.2⟩
 
 theorem Destructors.Instanced.pos {d : Name} {p q ς : Grade} {ps' : List Parameter} :
     {Γ : Scope} → {ns : List Name} → {ds : Destructors k Γ ns} → {Ξ : Scope} →
       {Θ : Telescope k Ξ ps'} → {B : Term k (Ξ.extend ps'.length)} →
-      {ψ : ResultOwnership Grade ps'.length} → ds.Instanced sig →
-        Destructors.Pos d p q ς ds Ξ Θ B ψ → B.Instanced sig
+      {ψ : ResultOwnership Grade ps'.length} → ds.Instanced sig names →
+        Destructors.Pos d p q ς ds Ξ Θ B ψ → B.blockNest names = .plain → B.Instanced sig
   | _, _, _, _, _, _, _, h, .here => h.1
   | _, _, _, _, _, _, _, h, .there hd => Destructors.Instanced.pos h.2 hd
 
@@ -223,15 +226,14 @@ theorem HasType.instanced {Γ : Scope} {ctx : Context k Γ} {A T : Term k Γ}
 theorem WfDestructors.instanced {decl : TypeDeclaration} {ι : Instance decl.sorts decl.grades}
     {Γ : Scope} {ns : List Name} {ν : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope}
     {ctx : Context decl.levels Γ} {ds : Destructors decl.levels Γ ns} {κ : Universe decl.levels}
-    (h : WfDestructors sig decl ι @ν as ctx ds κ) (hp : ds.Plain decl.names) :
-    ds.Instanced sig := by
+    (h : WfDestructors sig decl ι @ν as ctx ds κ) : ds.Instanced sig decl.names := by
   suffices H : Derivations.Conclusion
       (hasType := fun sig {k Γ} _ t _ _ => Term.Instanced (k := k) (Γ := Γ) sig t)
       (hasInstanceArgs := fun sig {k Γ Δ} _ as _ _ =>
         InstanceArgs.Instanced (k := k) (Γ := Γ) (Δ := Δ) sig as)
       (wfDestructors := fun sig decl _ {_ _} _ _ _ ds _ _ =>
-        ds.Plain decl.names → ds.Instanced sig) from
-    H.wfDestructors h hp
+        ds.Instanced sig decl.names) from
+    H.wfDestructors h
   apply Derivations.induction
   case hasType_inst =>
     exact fun h hI hadm _ has_ih => ⟨⟨_, rfl, hI, h, hadm⟩, has_ih⟩
@@ -239,15 +241,14 @@ theorem WfDestructors.instanced {decl : TypeDeclaration} {ι : Instance decl.sor
   case hasInstanceArgs_var => exact fun _ _ has_ih ha_ih => ⟨ha_ih, has_ih⟩
   case hasInstanceArgs_secondOrder => exact fun _ _ has_ih hB_ih => ⟨hB_ih, has_ih⟩
   case wfDestructors_cons =>
-    exact fun _ _ _ _ _ _ _ _ hB_ih hds_ih => fun hp => ⟨hB_ih, hds_ih hp.cons_inv.2⟩
+    exact fun _ _ _ _ _ _ _ _ hB_ih hds_ih => ⟨fun _ => hB_ih, hds_ih⟩
   case wfDestructors_nested =>
-    exact fun _ _ _ _ _ _ _ _ hB_ih hds_ih => fun hp =>
-      ⟨hB_ih, (hds_ih (Destructors.Plain.of_rename _ hp.cons_inv.2)).rename _⟩
+    exact fun _ _ _ _ _ _ _ _ hB_ih hds_ih => ⟨fun _ => hB_ih, hds_ih.rename _⟩
   case wfDestructors_recursive =>
-    refine fun hD _ _ _ _ _ _ _ => fun hp => absurd hp.cons_inv.1 ?_
+    refine fun hD _ _ _ _ _ _ hds_ih => ⟨fun hp => absurd hp ?_, hds_ih.rename _⟩
     simp [TypeDeclaration.blockInstance, Term.blockNest, Term.nest, Nest.marks, hD]
   case wfDestructors_nestedBlock =>
-    refine fun hn _ _ _ _ _ _ _ _ _ _ _ => fun hp => absurd hp.cons_inv.1 ?_
+    refine fun hn _ _ _ _ _ _ _ _ _ _ hds_ih => ⟨fun hp => absurd hp ?_, hds_ih.rename _⟩
     rw [hn]
     exact nofun
   all_goals intros; trivial
@@ -274,15 +275,6 @@ theorem Destructors.Pos.obsSubst_of_nesting {α : Type} {k' : Nat} {Γ' : Scope}
     cases x with
     | zero => exact absurd h₁ hz
     | succ x => exact ⟨x, h₁, h₂⟩
-
-theorem Destructors.Pos.blockNest_plain {names : List Name} {d : Name} {p q ς : Grade}
-    {ps' : List Parameter} :
-    {Γ : Scope} → {ns : List Name} → {ds : Destructors k Γ ns} → {Ξ : Scope} →
-      {Θ : Telescope k Ξ ps'} → {B : Term k (Ξ.extend ps'.length)} →
-      {ψ : ResultOwnership Grade ps'.length} → ds.Plain names →
-        Destructors.Pos d p q ς ds Ξ Θ B ψ → B.blockNest names = .plain
-  | _, _, _, _, _, _, _, h, .here => h.cons_inv.1
-  | _, _, _, _, _, _, _, h, .there hd => Destructors.Pos.blockNest_plain h.cons_inv.2 hd
 
 theorem TypeDeclaration.Positive.mem_names {decl : TypeDeclaration} {D : Name} {i : Nat}
     (h : decl.Positive D i) : D ∈ decl.names := by
@@ -923,9 +915,9 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
           (t.observation E qs' ls' ps' (InstanceArgs.positionsIn names κ r Ss νs (as.subst θ))
             d ps₁) g := fun hd₀ => by
       have hW := hds hI.inst hadm T hT.2.1
-      have hBpl := hd₀.blockNest_plain (hTplain hI.inst)
+      have hBpl := (hTplain hI.inst).pos hd₀
       refine Term.Resumable.exists ((Term.resumable_of hIF hI.levelSubst _
-        ((hW.instanced (hTplain _)).pos hd₀) _ _ (fun e z hz => ?_) (fun e z hz => ?_)).regrade
+        (hW.instanced.pos hd₀ hBpl) _ _ (fun e z hz => ?_) (fun e z hz => ?_)).regrade
           Grade.one) _ _ _
       · exact Term.Positive.hasMapAt (Λ := Nesting.plain) (fun _ _ => rfl)
           ((hd₀.positive (fun e x hx => hpF hI.inst hadm T hT.2.1 x

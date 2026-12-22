@@ -636,9 +636,9 @@ theorem Signature.instancesAgree (sig' : Signature) (hsig : WfSig sig')
       rw [TypeDeclaration.resumedNestCases_get hI.toAsMany ϰs _ hc, hpos.grade hnd] at hget
       obtain ⟨-, -, rfl⟩ := Prod.mk.inj (Option.some.inj hget)
       rw [hpos.resultResumedNest hnd]
-      have hBpl := hpos.blockNest_plain (hTplain hI.inst)
+      have hBpl := (hTplain hI.inst).pos hpos
       refine Term.agreeable_of hIF hI.levelSubst B
-        (((hds hI.inst hadm T hTm).instanced (hTplain _)).pos hpos) _ _ _
+        ((hds hI.inst hadm T hTm).instanced.pos hpos hBpl) _ _ _
         (fun e z hz => ?_) (ResumedNest.Agreeable.liftN _ ?_) θ'
       · exact Term.Positive.hasMapAt (Λ := Nesting.plain) (fun _ _ => rfl)
           ((hpos.positive (fun e x hx => hpF hI.inst hadm T hTm x
