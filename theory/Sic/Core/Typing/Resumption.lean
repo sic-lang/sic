@@ -706,9 +706,9 @@ theorem InstanceArgs.nest_toSubst_rename {α : Type} (mark : Name → Option α)
   exact Term.nest_rename _ _ (Nesting.liftN_rename _ h) _
 
 /-- The result of a recursive destructor of the destructors `d̄` of a type, renamed by `β`, has the
-nestings `λ̄` of the arguments `ā₀` of the type, when these are plain at the parameters that vary and
-the destructors are strictly positive in the variables with a position: its uniform arguments are
-those of the type, and its arguments of the parameters that vary hold no position. -/
+nestings `λ̄` of the arguments `ā₀` of the type, when these are plain at the parameters that vary
+and the destructors are strictly positive in the variables with a position: its uniform arguments
+are those of the type, and its arguments of the parameters that vary hold no position. -/
 theorem WfDestructors.nest_recursive {sig : Signature} {decl : TypeDeclaration}
     {ι : Instance decl.sorts decl.grades} {marks : Name → Nat → Prop}
     (hu : ∀ D ∈ decl.names, ∀ j < decl.uniformScope.length + decl.varying, marks D j →
