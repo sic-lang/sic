@@ -1,6 +1,5 @@
 module
 
-public import Sic.Core.Meaning.Equality.Properties
 public import Sic.Core.Meaning.RunTime.Monotonicity
 public import Sic.Core.RunTime.Relation
 public import Sic.Core.Shape.Results.Substitution
@@ -21,7 +20,6 @@ import Sic.Core.RunTime.Subsumption
 import Sic.Core.Shape.Results.Factor
 import Sic.Core.Shape.Results.Lifting
 import Sic.Core.Soundness.Closed
-import Sic.Core.Soundness.Corecursors
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
 

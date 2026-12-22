@@ -2,7 +2,6 @@ module
 
 public import Sic.Core.Soundness.Recursors.Premises
 public import Sic.Core.Soundness.Recursors.Results
-public import Sic.Core.Soundness.Signature
 import Sic.Core.Meaning.Exactness
 import Sic.Core.Meaning.Judgments
 import Sic.Core.Meaning.Levels.Results

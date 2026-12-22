@@ -2,8 +2,6 @@ module
 
 public import Sic.Core.Lifting.Extension
 public import Sic.Core.Lifting.Substitution
-public import Sic.Core.Meaning
-public import Sic.Core.Nesting.Relation
 public import Sic.Core.Soundness.Corecursors
 import Sic.Core.Lifting.Functionality
 import Sic.Core.Lifting.Observations

@@ -7,7 +7,6 @@ public import Sic.Core.Typing
 import Sic.Core.Meaning.Judgments
 import Sic.Core.Positivity.Nesting
 import Sic.Core.Positivity.Substitution
-import Sic.Core.Soundness.Corecursors
 import Sic.Core.Soundness.DeclaredTypes
 import Sic.Core.Soundness.Levels
 import Sic.Core.Soundness.Recursors.Nested
