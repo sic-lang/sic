@@ -685,14 +685,29 @@ def Term.positions {Γ : Scope} {ps : List Parameter} (κ : Universe k) (r χ : 
   Prelude.stepInst κ.quality (Telescope.packLevel κs (Telescope.packLevel κs .zero)) κ.level r
     (Prelude.doneGrade κ.quality) χ (S.pack κs (Telescope.packLevel κs .zero)) T
 
+/-- `next(⟨t̄⟩)`: the position of a corecursor of the grade `r` at a new state `t̄`, the arguments of
+the telescope `Θ`, whose entries live in the sorts `κ̄`, packed, at its instance `T` of the sort `κ`,
+with the constant `χ` of the ownership, a term of `Term.positions κ r χ Θ κ̄ T`. -/
+def Term.position {Γ : Scope} {ps : List Parameter} (κ : Universe k) (r χ : Grade)
+    (S : Telescope k Γ ps) (κs : List (Universe k)) (ts : Args k Γ ps) (T : Term k Γ) : Term k Γ :=
+  .ctor "Step" [κ.quality] [Telescope.packLevel κs (Telescope.packLevel κs .zero), κ.level]
+    [r, Prelude.doneGrade κ.quality, χ]
+    (Prelude.stepArgs (S.pack κs (Telescope.packLevel κs .zero)) T) "next"
+    (.cons (ts.pack S κs (Telescope.packLevel κs .zero)) .nil)
+
+theorem Term.position_subst {Γ Δ : Scope} {ps : List Parameter} (θ : Subst k Γ Δ) (κ : Universe k)
+    (r χ : Grade) (S : Telescope k Δ ps) (κs : List (Universe k)) (ts : Args k Δ ps)
+    (T : Term k Δ) :
+    (Term.position κ r χ S κs ts T).subst θ =
+      Term.position κ r χ (S.subst θ) κs (ts.subst θ) (T.subst θ) := by
+  rw [Term.position, Term.position, ← Telescope.pack_subst, ← Args.pack_subst]
+  rfl
+
 /-- `next(⟨⟩)`: the position of a corecursor of the grade `r` whose state is empty, at its instance
 `T` of the sort `κ`, with the constant `χ` of the ownership, the new state packed, a term of
 `Term.positions κ r χ .nil [] T`. -/
 def Term.emptyPosition {Γ : Scope} (κ : Universe k) (r χ : Grade) (T : Term k Γ) : Term k Γ :=
-  .ctor "Step" [κ.quality] [Telescope.packLevel [] (Telescope.packLevel [] .zero), κ.level]
-    [r, Prelude.doneGrade κ.quality, χ]
-    (Prelude.stepArgs (Telescope.pack .nil [] (Telescope.packLevel [] .zero)) T) "next"
-    (.cons (Args.pack .nil .nil [] (Telescope.packLevel [] .zero)) .nil)
+  Term.position κ r χ .nil [] .nil T
 
 theorem Term.emptyPosition_subst {Γ Δ : Scope} (θ : Subst k Γ Δ) (κ : Universe k) (r χ : Grade)
     (T : Term k Δ) :
@@ -1075,6 +1090,28 @@ theorem Args.bound_pack_packLevel_substLevels {k' : Nat} {Γ : Scope} {ps : List
         (Telescope.packLevel (κs.map (Universe.substLevels ls')) .zero) := by
   rw [Args.pack_substLevels, Args.bound_substLevels, Telescope.packLevel_subst]
   rfl
+
+theorem Term.position_substLevels {k' : Nat} {Γ : Scope} {ps : List Parameter}
+    (ls' : Fin k → Level k') (κ : Universe k) (r χ : Grade) (S : Telescope k Γ ps)
+    (κs : List (Universe k)) (ts : Args k Γ ps) (T : Term k Γ) :
+    (Term.position κ r χ S κs ts T).substLevels ls' =
+      Term.position (κ.substLevels ls') r χ (S.substLevels ls')
+        (κs.map (Universe.substLevels ls')) (ts.substLevels ls') (T.substLevels ls') := by
+  have e₁ := Telescope.pack_packLevel_substLevels ls' S κs
+  have e₂ : (ts.pack S κs (Telescope.packLevel κs .zero)).substLevels ls' =
+      (ts.substLevels ls').pack (S.substLevels ls') (κs.map (Universe.substLevels ls'))
+        (Telescope.packLevel (κs.map (Universe.substLevels ls')) .zero) := by
+    rw [Args.pack_substLevels, Telescope.packLevel_subst]
+    rfl
+  have e₃ : (Telescope.packLevel κs (Telescope.packLevel κs .zero)).subst ls' =
+      Telescope.packLevel (κs.map (Universe.substLevels ls'))
+        (Telescope.packLevel (κs.map (Universe.substLevels ls')) .zero) := by
+    rw [Telescope.packLevel_subst, Telescope.packLevel_subst]
+    rfl
+  simp only [Term.position, Term.substLevels, InstanceArgs.substLevels, Terms.substLevels, e₂,
+    List.map, e₃]
+  exact congrArg (fun P => Term.ctor "Step" [κ.quality] _ [r, Prelude.doneGrade κ.quality, χ]
+    (Prelude.stepArgs P (T.substLevels ls')) "next" _) e₁
 
 theorem States.stateOf_substLevels {k' : Nat} {Γ : Scope} (ls' : Fin k → Level k')
     (names : List Name) (Ss : States k Γ) (D : Name) :
