@@ -563,23 +563,8 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
       obtain ⟨dsr, rfl, -⟩ := hag.inst_inv hd h hI₁
       have hpo : ∀ (e : Scope.Entry) (x : Var decl.scope e), Nesting.ofArgs _ x ≠ .plain →
           Destructors.Positive (fun _ _ => True) x (T.body hI.inst) := fun e x hx => (hpo₀ e x hx).2
-      -- The first instance that `P'` relates has the uniform arguments of the map.
-      have hu' := fun hnpl B₁ B₂ (hB : P' T.name B₁ B₂) =>
-        have ⟨bs₁, bs₂, e₁, e₂⟩ := hu hnpl _ B₁ B₂ hB
-        (⟨_, _, bs₁, bs₂, hls₁.symm, e₁.inst_uniform has₁.symm, e₂⟩ :
-          ∃ (l₁ l₂ : List (Level 0)) (bs₁ bs₂ : Args 0 [] decl.varyingParams),
-            Level.ListEquiv l₁ ls₁ ∧
-            Term.LevelEquiv B₁ (.inst T.name qs₀ l₁ ps₀
-              ((as₁.uniform decl.varying).withVarying bs₁)) ∧
-            Term.LevelEquiv B₂ (.inst T.name qs₀ l₂ ps₀
-              ((as₂.uniform decl.varying).withVarying bs₂)))
-      have hQ₀ : decl.MappedStates sig ι names r κ T.name qs₀ ps₀ P' νs Ss ls₁ as₁ as₂
-          (.inst T.name qs₀ ls₀ ps₀ as₀) t t as₁ as₂ :=
-        ⟨ls₀, ls₂, as₀, as₂, Term.LevelEquiv.refl _, hls₁.symm, hP₀, has₁.symm,
-          InstanceArgs.LevelEquiv.refl _,
-          by rw [InstanceArgs.withVarying_split]; exact has₁.symm,
-          by rw [InstanceArgs.withVarying_split]; exact InstanceArgs.LevelEquiv.refl _,
-          ht⟩
+      obtain ⟨hu', hQ₀⟩ := TypeDeclaration.MappedStates.of_instances hls₁.symm has₁.symm
+        (InstanceArgs.LevelEquiv.refl _) hP₀ hu ht
       -- The value that wraps a state is related to the map of this state, by coinduction.
       let Q : RunBlockFamily := fun D' B y => D' = T.name ∧
         ∃ (x : Term 0 []) (a₁ a₂ : InstanceArgs 0 [] decl.scope) (b : Nat), H₀.Extends y.1 ∧
@@ -609,18 +594,11 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
       simp only [Term.positionsIn] at hxr
       have hEB := hEb.levelEquiv _ _ _ _ hEbB hb₀
       have hI₀ := hI₁.levelEquiv hlb.symm
-      have hin : b₁.InstancesAt νs := (hbs₁.symm.instancesAt
-        (InstanceArgs.instancesAt_withVarying decl.varying _ (fun e x hx => (hpo₀ e x hx).1) hin₁
-          _))
+      have hin := hbs₁.instancesAt_uniform hin₁ fun e x hx => (hpo₀ e x hx).1
       let c₁ := (as₁.uniform decl.varying).withVarying (a₁.varying decl.varying)
       let c₁' := ((InstanceArgs.positionsIn names κ r Ss νs as₁).uniform
         decl.varying).withVarying (a₁.varying decl.varying)
       let v₁ := Term.corec Grade.one T.name qs₀ ls₁ ps₀ a₁ (.cons x .nil) Ss' gs'
-      have eq : ∀ {d : Name} {p q ς : Grade} {ps' : List Parameter} {Ξ : Scope}
-          {Θ : Telescope decl.levels Ξ ps'} {B : Term decl.levels (Ξ.extend ps'.length)}
-          {ψ : ResultOwnership Grade ps'.length} (hpos : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ),
-          (hpos.substLevels hI₀.levelSubst).sort.quality = hpos.sort.quality := fun hpos =>
-        congrArg Universe.quality (hpos.sort_substLevels _)
       have hsq : ∀ {d : Name} {p q ς : Grade} {ps' : List Parameter} {Ξ : Scope}
           {Θ : Telescope decl.levels Ξ ps'} {B : Term decl.levels (Ξ.extend ps'.length)}
           {ψ : ResultOwnership Grade ps'.length} (hpos : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ),
@@ -655,7 +633,8 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
         refine Destructors.Pos.substLevels_rec hI₀.levelSubst (T.body hI.inst) ?_ Ξ Θ B ψ hpos
         intro Ξ Θ B ψ hpos hB i hp hi H' hH' ts bs hts hbs hsort ϖ
         rw [Term.blockNest_substLevels] at hB
-        simp only [Destructors.Pos.obsSubst_posSubstLevels_eq, eq] at hts hbs hsort ⊢
+        simp only [Destructors.Pos.obsSubst_posSubstLevels_eq, Destructors.Pos.sort_substLevels,
+          Universe.substLevels] at hts hbs hsort ⊢
         obtain ⟨-, l₁, -, a₁', a₂', e₁, -, hnext⟩ := TypeDeclaration.MappedStates.next hd h hI₀
           hI₁ hI₂ hlb (hlb.trans (hls₁.trans hls)) hdir hpo hind
           (hu' fun hpl => nomatch (hpl.pos hpos).symm.trans hB) (hPd T hT lb lb₂ hI₀ b₁ b₂ hPb)
@@ -683,12 +662,12 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
         · intro d p q ς ps' Ξ Θ B ψ hpos
           refine Destructors.Pos.substLevels_rec hI₀.levelSubst (T.body hI.inst) ?_ Ξ Θ B ψ hpos
           intro Ξ Θ B ψ hpos hp
-          exact (eq hpos).trans (hsq hpos hp)
+          exact (congrArg Universe.quality (hpos.sort_substLevels _)).trans (hsq hpos hp)
         · intro d p q ς ps' Ξ Θ B ψ hpos
           refine Destructors.Pos.substLevels_rec hI₀.levelSubst (T.body hI.inst) ?_ Ξ Θ B ψ hpos
           intro Ξ Θ B ψ hpos hpl
           simp only [Destructors.Pos.obsSubst_posSubstLevels_eq, hpos.nesting_substLevels,
-            Term.nest_substLevels, eq] at hpl ⊢
+            Term.nest_substLevels, Destructors.Pos.sort_substLevels, Universe.substLevels] at hpl ⊢
           have hB : B.blockNest decl.names = .plain := (hdir.pos hpos).resolve_right fun h =>
             nomatch ((hm₁ hpos).1 h).symm.trans hpl
           refine ⟨fun ts us hts => ?_, ?_⟩

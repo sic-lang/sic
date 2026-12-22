@@ -184,6 +184,51 @@ variable {names : List Name} {r : Grade} {qs : List Quality} {ls : List (Level 0
   {ps : List Grade} {κ : Universe 0} {χ : Grade} {Ss₁ Ss₂ : States 0 []}
   {gs₁ gs₂ : DestructorBranches 0 []}
 
+/-- The resumptions of two equal terms at two instances of a codata type that has a map, whose
+positions are related, are the maps of equal states. -/
+theorem Term.Resumed.codata_states (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
+    {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
+    (h : sig.HasCodataType D decl T) {qs₀ : List Quality} {ls₀ ls₀' : List (Level 0)}
+    {ps₀ : List Grade} (hI : decl.AsMany qs₀ ls₀ ps₀) {as₀ as₀' : InstanceArgs 0 [] decl.scope}
+    (hls : Level.ListEquiv ls₀ ls₀') {νs : List (Nest Name)}
+    {P : Name → Term 0 [] → Term 0 [] → Prop}
+    (hP : P D (.inst D qs₀ ls₀ ps₀ as₀) (.inst D qs₀ ls₀' ps₀ as₀')) {N : Prop}
+    (hu : N → ∀ y B₁ B₂, P y B₁ B₂ → ∃ bs₁ bs₂ : Args 0 [] decl.varyingParams,
+      Term.LevelEquiv B₁ (.inst D qs₀ ls₀ ps₀ ((as₀.uniform decl.varying).withVarying bs₁)) ∧
+      Term.LevelEquiv B₂ (.inst D qs₀ ls₀' ps₀ ((as₀'.uniform decl.varying).withVarying bs₂)))
+    {A₁ A₂ t₁ t₂ w₁ w₂ : Term 0 []} (hA₁ : Term.LevelEquiv (.inst D qs₀ ls₀ ps₀ as₀) A₁)
+    (hA₂ : Term.LevelEquiv (.inst D qs₀ ls₀' ps₀ as₀') A₂)
+    (h₁ : Term.Resumed (sig.interpret ι) names r qs ls ps κ χ Ss₁ gs₁ (.inst νs) A₁ t₁ w₁)
+    (h₂ : Term.Resumed (sig.interpret ι) names r qs ls ps κ χ Ss₂ gs₂ (.inst νs) A₂ t₂ w₂)
+    (ht : ValidEqTerm₀ sig ι t₁ t₂
+      (.inst D qs₀ ls₀ ps₀ (InstanceArgs.positionsIn names κ r Ss₁ νs as₀))) :
+    ∃ (ls₁ ls₂ : List (Level 0)) (as₁ as₂ : InstanceArgs 0 [] decl.scope)
+      (hI₁ : decl.AsMany qs₀ ls₁ ps₀) (hI₂ : decl.AsMany qs₀ ls₂ ps₀)
+      (Ss₁' Ss₂' : States 0 []) (gs₁' gs₂' : DestructorBranches 0 []),
+      w₁ = .corec Grade.one D qs₀ ls₁ ps₀ as₁ (.cons t₁ .nil) Ss₁' gs₁' ∧
+      w₂ = .corec Grade.one D qs₀ ls₂ ps₀ as₂ (.cons t₂ .nil) Ss₂' gs₂' ∧
+      Level.ListEquiv ls₁ ls₂ ∧ as₁.InstancesAt νs ∧
+      (∀ (e : Scope.Entry) (x : Var decl.scope e), Nesting.ofArgs νs x ≠ .plain →
+        x.level < decl.uniformScope.length ∧
+          Destructors.Positive (fun _ _ => True) x (T.body hI.inst)) ∧
+      (T.body hI.inst).Independent (Nesting.ofArgs νs) ∧
+      CodataType.IsMap sig ι names r qs ls ps κ D T hI₁ νs as₁ Ss₁ gs₁ Ss₁' gs₁' ∧
+      CodataType.IsMap sig ι names r qs ls ps κ D T hI₂ νs as₂ Ss₂ gs₂ Ss₂' gs₂' ∧
+      (N → ∀ B₁ B₂, P D B₁ B₂ →
+        ∃ (l₁ l₂ : List (Level 0)) (bs₁ bs₂ : Args 0 [] decl.varyingParams),
+          Level.ListEquiv l₁ ls₁ ∧
+          Term.LevelEquiv B₁ (.inst D qs₀ l₁ ps₀ ((as₁.uniform decl.varying).withVarying bs₁)) ∧
+          Term.LevelEquiv B₂ (.inst D qs₀ l₂ ps₀ ((as₂.uniform decl.varying).withVarying bs₂))) ∧
+      decl.MappedStates sig ι names r κ D qs₀ ps₀ P νs Ss₁ ls₁ as₁ as₂
+        (.inst D qs₀ ls₀ ps₀ as₀) t₁ t₂ as₁ as₂ := by
+  obtain ⟨ls₁, as₁, rfl, hls₁, has₁⟩ := hA₁.symm.inst_inv_right
+  obtain ⟨ls₂, as₂, rfl, hls₂, has₂⟩ := hA₂.symm.inst_inv_right
+  obtain ⟨hI₁, Ss₁', gs₁', rfl, hin₁, -, hpo, hind, hm₁⟩ := h₁.codata_red hd h hI.toAsMany
+  obtain ⟨hI₂, Ss₂', gs₂', rfl, -, -, -, -, hm₂⟩ := h₂.codata_red hd h hI.toAsMany
+  exact ⟨ls₁, ls₂, as₁, as₂, hI₁, hI₂, Ss₁', Ss₂', gs₁', gs₂', rfl, rfl,
+    hls₁.trans (hls.trans hls₂.symm), hin₁, hpo, hind, hm₁, hm₂,
+    TypeDeclaration.MappedStates.of_instances hls₁.symm has₁.symm has₂.symm hP hu ht⟩
+
 -- The cases of the data types make the elaboration of this block exceed the default depth.
 set_option maxRecDepth 2000 in
 mutual
@@ -246,29 +291,12 @@ theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name
     | @inst νs _ _ hνs =>
       obtain ⟨ls₂, as₂', _, rfl, hls, -, hdir, hpre, P, hP₀, hu, hPd⟩ := hP.codata_inv hd h hI
       obtain ⟨hdecl, hT, rfl⟩ := id h
-      obtain ⟨ls₁, as₁, rfl, hls₁, has₁⟩ := hA₁.symm.inst_inv_right
-      obtain ⟨ls₂', as₂, rfl, hls₂, has₂⟩ := hA₂.symm.inst_inv_right
-      obtain ⟨hI₁, Ss₁', gs₁', rfl, hin₁, -, hpo₀, hind, hm₁⟩ := h₁.codata_red hd h hI.toAsMany
-      obtain ⟨hI₂, Ss₂', gs₂', rfl, -, -, -, -, hm₂⟩ := h₂.codata_red hd h hI.toAsMany
+      simp only [Term.positionsIn] at ht
+      obtain ⟨ls₁, ls₂', as₁, as₂, hI₁, hI₂, Ss₁', Ss₂', gs₁', gs₂', rfl, rfl, hls', hin₁, hpo₀,
+        hind, hm₁, hm₂, hu', hQ₀⟩ :=
+        Term.Resumed.codata_states hd h hI hls hP₀ hu hA₁ hA₂ h₁ h₂ ht
       have hpo : ∀ (e : Scope.Entry) (x : Var decl.scope e), Nesting.ofArgs _ x ≠ .plain →
           Destructors.Positive (fun _ _ => True) x (T.body hI.inst) := fun e x hx => (hpo₀ e x hx).2
-      simp only [Term.positionsIn] at ht
-      have hls' : Level.ListEquiv ls₁ ls₂' := hls₁.trans (hls.trans hls₂.symm)
-      -- The instances that `P` relates have the uniform arguments of the maps.
-      have hu' := fun hnpl B₁ B₂ (hB : P T.name B₁ B₂) =>
-        have ⟨bs₁, bs₂, e₁, e₂⟩ := hu hnpl _ B₁ B₂ hB
-        (⟨_, _, bs₁, bs₂, hls₁.symm, e₁.inst_uniform has₁.symm, e₂.inst_uniform has₂.symm⟩ :
-          ∃ (l₁ l₂ : List (Level 0)) (bs₁ bs₂ : Args 0 [] decl.varyingParams),
-            Level.ListEquiv l₁ ls₁ ∧
-            Term.LevelEquiv B₁ (.inst T.name qs₀ l₁ ps₀
-              ((as₁.uniform decl.varying).withVarying bs₁)) ∧
-            Term.LevelEquiv B₂ (.inst T.name qs₀ l₂ ps₀
-              ((as₂.uniform decl.varying).withVarying bs₂)))
-      have hQ₀ : decl.MappedStates sig ι names r κ T.name qs₀ ps₀ P _ Ss₁ ls₁ as₁ as₂
-          (.inst T.name qs₀ ls₀ ps₀ as₀) t₁ t₂ as₁ as₂ :=
-        ⟨ls₀, ls₂, as₀, as₂', Term.LevelEquiv.refl _, hls₁.symm, hP₀, has₁.symm, has₂.symm,
-          by rw [InstanceArgs.withVarying_split]; exact has₁.symm,
-          by rw [InstanceArgs.withVarying_split]; exact has₂.symm, ht⟩
       -- The maps of equal states are related, by coinduction.
       let Q : BlockFamily := fun D' b a => D' = T.name ∧
         ∃ (x₁ x₂ : Term 0 []) (a₁ a₂ : InstanceArgs 0 [] decl.scope),
@@ -284,9 +312,7 @@ theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name
         hbs₂, hx⟩
       have hEB := hEb.levelEquiv _ _ _ _ hEbb hb₀
       have hI₀ := hI₁.levelEquiv hlb.symm
-      have hin : b₁.InstancesAt _ := (hbs₁.symm.instancesAt
-        (InstanceArgs.instancesAt_withVarying decl.varying _ (fun e x hx => (hpo₀ e x hx).1) hin₁
-          _))
+      have hin := hbs₁.instancesAt_uniform hin₁ fun e x hx => (hpo₀ e x hx).1
       let c₁ := (as₁.uniform decl.varying).withVarying (a₁.varying decl.varying)
       let c₂ := (as₂.uniform decl.varying).withVarying (a₂.varying decl.varying)
       let c₁' := ((InstanceArgs.positionsIn names κ r Ss₁ νs as₁).uniform
@@ -295,26 +321,6 @@ theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name
         decl.varying).withVarying (a₂.varying decl.varying)
       let v₁ := Term.corec Grade.one T.name qs₀ ls₁ ps₀ a₁ (.cons x₁ .nil) Ss₁' gs₁'
       let v₂ := Term.corec Grade.one T.name qs₀ ls₂' ps₀ a₂ (.cons x₂ .nil) Ss₂' gs₂'
-      have eq : ∀ {d : Name} {p q ς : Grade} {ps' : List Parameter} {Ξ : Scope}
-          {Θ : Telescope decl.levels Ξ ps'} {B : Term decl.levels (Ξ.extend ps'.length)}
-          {ψ : ResultOwnership Grade ps'.length} (hpos : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ),
-          (hpos.substLevels hI₀.levelSubst).sort.quality = hpos.sort.quality := fun hpos =>
-        congrArg Universe.quality (hpos.sort_substLevels _)
-      -- The observations of the states compute alike whatever the instance that they carry.
-      have hf : ∀ {d : Name} {p q ς : Grade} {ps' : List Parameter} {Ξ : Scope}
-          {Θ : Telescope decl.levels Ξ ps'} {B : Term decl.levels (Ξ.extend ps'.length)}
-          {ψ : ResultOwnership Grade ps'.length} (hpos : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ),
-          B.nest (fun _ => none) (Nesting.liftN ps'.length (hpos.nesting (Nesting.ofArgs νs))) =
-            .plain → (decl.sort hI.inst).quality = .type → hpos.sort.quality = .type →
-          ∀ (us : Args 0 [] ps') w,
-            (Computesι sig ι ((x₁.observation T.name qs₀ ls₁ ps₀ c₁ d ps').subst us.toSubst) w ↔
-              Computesι sig ι ((x₁.observation T.name qs₀ ls₁ ps₀ c₁' d ps').subst us.toSubst)
-                w) ∧
-            (Computesι sig ι ((x₂.observation T.name qs₀ ls₂' ps₀ c₂ d ps').subst us.toSubst) w ↔
-              Computesι sig ι ((x₂.observation T.name qs₀ ls₂' ps₀ c₂' d ps').subst us.toSubst)
-                w) := fun hpos _ hq hq' us w =>
-        ⟨hx.observation_iff hd h hI₀ _ _ _ _ hpos hq hq' us w,
-          hx.symm.observation_iff hd h hI₀ _ _ _ _ hpos hq hq' us w⟩
       refine (CodataType.BlockBisim.step hb _ hX T.name b _ hEB _).2 ⟨T, hT, rfl,
         v₁.observation T.name qs₀ ls₁ ps₀ a₁, v₂.observation T.name qs₀ ls₂' ps₀ a₂,
         ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩, ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩, ?_⟩
@@ -345,7 +351,8 @@ theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name
           intro Ξ Θ B ψ hpos hB ts us hts hq
           rw [Term.blockNest_substLevels] at hB
           simp only [Destructors.Pos.obsSubst_posSubstLevels_eq, hpos.nesting_substLevels,
-            Term.nest_substLevels, eq] at hts hq ⊢
+            Term.nest_substLevels, Destructors.Pos.sort_substLevels, Universe.substLevels]
+            at hts hq ⊢
           rw [(hõ₁ hpos).1 hB, (hõ₂ hpos).1 hB]
           exact ResumedObservation.codata hd h hI₀ hlb (hlb.trans hls') hdir hpo hind hm₁ hm₂ hbs₁
             hbs₂ hin hx hpos hB (fun _ => hκ) ts us hts)
@@ -354,11 +361,15 @@ theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name
           refine Destructors.Pos.substLevels_rec hI₀.levelSubst (T.body hI.inst) ?_ Ξ Θ B ψ hpos
           intro Ξ Θ B ψ hpos hB ts us hts hsort
           rw [Term.blockNest_substLevels] at hB
-          simp only [Destructors.Pos.obsSubst_posSubstLevels_eq, eq] at hts hsort ⊢
+          simp only [Destructors.Pos.obsSubst_posSubstLevels_eq, Destructors.Pos.sort_substLevels,
+            Universe.substLevels] at hts hsort ⊢
           obtain ⟨hq, l₁, l₂, a₁', a₂', e₁, e₂, hnext⟩ := TypeDeclaration.MappedStates.next hd h hI₀
             hI₁ hI₂ hlb (hlb.trans hls') hdir hpo hind
             (hu' fun hpl => nomatch (hpl.pos hpos).symm.trans hB) (hPd T hT lb lb₂ hI₀ b₁ b₂ hPb)
-            hba₁ hba₂ hin hx hf hpos hB ((hm₁ hpos).1 hB) hts hsort
+            hba₁ hba₂ hin hx (l₁ := ls₁) (l₂ := ls₂') (c₁ := c₁') (c₂ := c₂')
+            (fun hpos _ hq hq' us w => ⟨hx.observation_iff hd h hI₀ _ _ _ _ hpos hq hq' us w,
+              hx.symm.observation_iff hd h hI₀ _ _ _ _ hpos hq hq' us w⟩) hpos hB
+            ((hm₁ hpos).1 hB) hts hsort
           refine ⟨?_, fun hq' => nomatch hq'.symm.trans (hq.trans hκ)⟩
           rw [(hõ₁ hpos).2 hB ts e₁, (hõ₂ hpos).2 hB us e₂]
           exact hleafX (Whnf.corec ..).computes (Whnf.corec ..).computes hnext)).1
@@ -370,7 +381,8 @@ theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name
       rw [Term.blockNest_substLevels]
       refine ⟨fun hB => ⟨((hõ₁ hpos).1 hB).symm, ((hõ₂ hpos).1 hB).symm⟩,
         fun hB ts us hts hsort => ?_⟩
-      simp only [Destructors.Pos.obsSubst_posSubstLevels_eq, eq] at hts hsort ⊢
+      simp only [Destructors.Pos.obsSubst_posSubstLevels_eq, Destructors.Pos.sort_substLevels,
+        Universe.substLevels] at hts hsort ⊢
       have hnpl : ¬(T.body hI.inst).Plain decl.names := fun hpl =>
         nomatch (hpl.pos hpos).symm.trans hB
       obtain ⟨hq, l₁, l₂, a₁', a₂', e₁, e₂, hnext⟩ := TypeDeclaration.MappedStates.next hd h hI₀
@@ -392,29 +404,12 @@ theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name
     | @inst νs _ _ hνs =>
       obtain ⟨ls₂, as₂', _, rfl, hls, -, hdir, hpre, P, hP₀, hu, hPd⟩ := hP.codata_inv hd h hI
       obtain ⟨hdecl, hT, rfl⟩ := id h
-      obtain ⟨ls₁, as₁, rfl, hls₁, has₁⟩ := hA₁.symm.inst_inv_right
-      obtain ⟨ls₂', as₂, rfl, hls₂, has₂⟩ := hA₂.symm.inst_inv_right
-      obtain ⟨hI₁, Ss₁', gs₁', rfl, hin₁, -, hpo₀, hind, hm₁⟩ := h₁.codata_red hd h hI.toAsMany
-      obtain ⟨hI₂, Ss₂', gs₂', rfl, -, -, -, -, hm₂⟩ := h₂.codata_red hd h hI.toAsMany
+      simp only [Term.positionsIn] at ht
+      obtain ⟨ls₁, ls₂', as₁, as₂, hI₁, hI₂, Ss₁', Ss₂', gs₁', gs₂', rfl, rfl, hls', hin₁, hpo₀,
+        hind, hm₁, hm₂, hu', hQ₀⟩ :=
+        Term.Resumed.codata_states hd h hI hls hP₀ hu hA₁ hA₂ h₁ h₂ ht
       have hpo : ∀ (e : Scope.Entry) (x : Var decl.scope e), Nesting.ofArgs _ x ≠ .plain →
           Destructors.Positive (fun _ _ => True) x (T.body hI.inst) := fun e x hx => (hpo₀ e x hx).2
-      simp only [Term.positionsIn] at ht
-      have hls' : Level.ListEquiv ls₁ ls₂' := hls₁.trans (hls.trans hls₂.symm)
-      -- The instances that `P` relates have the uniform arguments of the maps.
-      have hu' := fun hnpl B₁ B₂ (hB : P T.name B₁ B₂) =>
-        have ⟨bs₁, bs₂, e₁, e₂⟩ := hu hnpl _ B₁ B₂ hB
-        (⟨_, _, bs₁, bs₂, hls₁.symm, e₁.inst_uniform has₁.symm, e₂.inst_uniform has₂.symm⟩ :
-          ∃ (l₁ l₂ : List (Level 0)) (bs₁ bs₂ : Args 0 [] decl.varyingParams),
-            Level.ListEquiv l₁ ls₁ ∧
-            Term.LevelEquiv B₁ (.inst T.name qs₀ l₁ ps₀
-              ((as₁.uniform decl.varying).withVarying bs₁)) ∧
-            Term.LevelEquiv B₂ (.inst T.name qs₀ l₂ ps₀
-              ((as₂.uniform decl.varying).withVarying bs₂)))
-      have hQ₀ : decl.MappedStates sig ι names r κ T.name qs₀ ps₀ P _ Ss₁ ls₁ as₁ as₂
-          (.inst T.name qs₀ ls₀ ps₀ as₀) t₁ t₂ as₁ as₂ :=
-        ⟨ls₀, ls₂, as₀, as₂', Term.LevelEquiv.refl _, hls₁.symm, hP₀, has₁.symm, has₂.symm,
-          by rw [InstanceArgs.withVarying_split]; exact has₁.symm,
-          by rw [InstanceArgs.withVarying_split]; exact has₂.symm, ht⟩
       -- The truths of the instances of the maps, by coinduction.
       let Q : BlockTruths := fun D' b _ => D' = T.name ∧
         ∃ (x₁ x₂ : Term 0 []) (a₁ a₂ : InstanceArgs 0 [] decl.scope),
@@ -428,37 +423,11 @@ theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name
           hbs₂, hx⟩
         have hEB := hEb.levelEquiv _ _ _ _ hEbb hb₀
         have hI₀ := hI₁.levelEquiv hlb.symm
-        have hin : b₁.InstancesAt _ := (hbs₁.symm.instancesAt
-          (InstanceArgs.instancesAt_withVarying decl.varying _ (fun e x hx => (hpo₀ e x hx).1) hin₁
-            _))
+        have hin := hbs₁.instancesAt_uniform hin₁ fun e x hx => (hpo₀ e x hx).1
         let c₁ := (as₁.uniform decl.varying).withVarying (a₁.varying decl.varying)
         let c₂ := (as₂.uniform decl.varying).withVarying (a₂.varying decl.varying)
-        let c₁' := ((InstanceArgs.positionsIn names κ r Ss₁ νs as₁).uniform
-          decl.varying).withVarying (a₁.varying decl.varying)
-        let c₂' := ((InstanceArgs.positionsIn names κ r Ss₂ νs as₂).uniform
-          decl.varying).withVarying (a₂.varying decl.varying)
         let v₁ := Term.corec Grade.one T.name qs₀ ls₁ ps₀ a₁ (.cons x₁ .nil) Ss₁' gs₁'
         let v₂ := Term.corec Grade.one T.name qs₀ ls₂' ps₀ a₂ (.cons x₂ .nil) Ss₂' gs₂'
-        have eq : ∀ {d : Name} {p q ς : Grade} {ps' : List Parameter} {Ξ : Scope}
-            {Θ : Telescope decl.levels Ξ ps'} {B : Term decl.levels (Ξ.extend ps'.length)}
-            {ψ : ResultOwnership Grade ps'.length} (hpos : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ),
-            (hpos.substLevels hI₀.levelSubst).sort.quality = hpos.sort.quality := fun hpos =>
-          congrArg Universe.quality (hpos.sort_substLevels _)
-        -- The observations of the states compute alike whatever the instance that they carry.
-        have hf : ∀ {d : Name} {p q ς : Grade} {ps' : List Parameter} {Ξ : Scope}
-            {Θ : Telescope decl.levels Ξ ps'} {B : Term decl.levels (Ξ.extend ps'.length)}
-            {ψ : ResultOwnership Grade ps'.length} (hpos : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ),
-            B.nest (fun _ => none) (Nesting.liftN ps'.length (hpos.nesting (Nesting.ofArgs νs))) =
-              .plain → (decl.sort hI.inst).quality = .type → hpos.sort.quality = .type →
-            ∀ (us : Args 0 [] ps') w,
-              (Computesι sig ι ((x₁.observation T.name qs₀ ls₁ ps₀ c₁ d ps').subst us.toSubst) w ↔
-                Computesι sig ι ((x₁.observation T.name qs₀ ls₁ ps₀ c₁' d ps').subst us.toSubst)
-                  w) ∧
-              (Computesι sig ι ((x₂.observation T.name qs₀ ls₂' ps₀ c₂ d ps').subst us.toSubst) w ↔
-                Computesι sig ι ((x₂.observation T.name qs₀ ls₂' ps₀ c₂' d ps').subst us.toSubst)
-                  w) := fun hpos _ hq hq' us w =>
-          ⟨hx.observation_iff hd h hI₀ _ _ _ _ hpos hq hq' us w,
-            hx.symm.observation_iff hd h hI₀ _ _ _ _ hpos hq hq' us w⟩
         refine (CodataType.BlockBisim.truthStep hb _ hX T.name b _ hEB _).2 ⟨T, hT, rfl,
           x₁.observation T.name qs₀ ls₁ ps₀ c₁, ?_⟩
         refine (NestDesRel.resumed hd hEq hleaf rfl
@@ -474,7 +443,8 @@ theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name
             intro Ξ Θ B ψ hpos hB ts us hts hq
             rw [Term.blockNest_substLevels] at hB
             simp only [Destructors.Pos.obsSubst_posSubstLevels_eq, hpos.nesting_substLevels,
-              Term.nest_substLevels, eq] at hts hq ⊢
+              Term.nest_substLevels, Destructors.Pos.sort_substLevels, Universe.substLevels]
+              at hts hq ⊢
             exact ResumedObservation.codata hd h hI₀ hlb (hlb.trans hls') hdir hpo hind hm₁ hm₂ hbs₁
               hbs₂ hin hx hpos hB (fun hq' => absurd hq (by rw [hq']; decide)) ts us hts)
           (by
@@ -482,11 +452,13 @@ theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name
             refine Destructors.Pos.substLevels_rec hI₀.levelSubst (T.body hI.inst) ?_ Ξ Θ B ψ hpos
             intro Ξ Θ B ψ hpos hB ts us hts hsort
             rw [Term.blockNest_substLevels] at hB
-            simp only [Destructors.Pos.obsSubst_posSubstLevels_eq, eq] at hts hsort ⊢
+            simp only [Destructors.Pos.obsSubst_posSubstLevels_eq,
+              Destructors.Pos.sort_substLevels, Universe.substLevels] at hts hsort ⊢
             obtain ⟨-, _, _, _, _, -, -, hnext⟩ := TypeDeclaration.MappedStates.next hd h hI₀
               hI₁ hI₂ hlb (hlb.trans hls') hdir hpo hind
               (hu' fun hpl => nomatch (hpl.pos hpos).symm.trans hB)
-              (hPd T hT lb lb₂ hI₀ b₁ b₂ hPb) hba₁ hba₂ hin hx hf hpos hB
+              (hPd T hT lb lb₂ hI₀ b₁ b₂ hPb) hba₁ hba₂ hin hx (l₁ := ls₁) (l₂ := ls₂')
+              (c₁ := c₁) (c₂ := c₂) (fun _ _ _ _ _ _ => ⟨.rfl, .rfl⟩) hpos hB
               ((hm₁ hpos).1 hB) hts hsort
             have hl := fun A' hA' => (⟨A', ⟨rfl, _, _, _, _, hnext A' hA'⟩, .inl rfl⟩ :
               ∃ b, Q T.name b () ∧ IndexRel.Near Eb T.name b A')

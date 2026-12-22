@@ -1,6 +1,7 @@
 module
 
 public import Sic.Core.Meaning
+import Sic.Core.Meaning.Levels
 import Sic.Core.Meaning.Levels.Results
 import Sic.Core.Meaning.Uniqueness
 import Sic.Core.Resumption.Positivity
@@ -778,6 +779,16 @@ theorem Term.LevelEquiv.inst_uniform {n : Nat} {D : Name} {Δ : Scope} {qs : Lis
   h.trans (.inst _ _ _ (Level.ListEquiv.refl _)
     (InstanceArgs.LevelEquiv.withVarying (hs.split n).1 (Args.LevelEquiv.refl _)))
 
+/-- An instance with the uniform arguments of an instance that holds instances at its positions
+holds them there, when only its uniform arguments have positions. -/
+theorem InstanceArgs.LevelEquiv.instancesAt_uniform {n : Nat} {Δ : Scope}
+    {b s : InstanceArgs 0 [] (Δ.extend n)} {bs : Args 0 [] (List.replicate n ⟨.zero, .zero⟩)}
+    (hb : InstanceArgs.LevelEquiv b ((s.uniform n).withVarying bs)) {νs : List (Nest Name)}
+    (hs : s.InstancesAt νs)
+    (hu : ∀ (e : Scope.Entry) (x : Var (Δ.extend n) e), Nesting.ofArgs νs x ≠ .plain →
+      x.level < Δ.length) : b.InstancesAt νs :=
+  hb.symm.instancesAt (InstanceArgs.instancesAt_withVarying n νs hu hs bs)
+
 variable (sig ι names κ r) in
 /-- The terms `x₁` and `x₂` are equal states of two maps of the codata type `D` at the arguments
 `a₁` and `a₂`, whose parameters that do not vary are those of `s₁` and `s₂`: the instance `b`, equal
@@ -795,6 +806,33 @@ def TypeDeclaration.MappedStates (decl : TypeDeclaration) (D : Name) (qs₀ : Li
     InstanceArgs.LevelEquiv b₂ ((s₂.uniform decl.varying).withVarying (a₂.varying decl.varying)) ∧
     ValidEqTerm₀ sig ι x₁ x₂
       (.inst D qs₀ lb ps₀ (InstanceArgs.positionsIn names κ r Ss νs b₁))
+
+/-- A term equal to another at an instance is a state of two maps at the arguments of the instance,
+equal to `s₁` up to the values of their levels, and the instances that `P` relates have the uniform
+arguments of the maps, when `P` relates only instances of the type at those of the two instances. -/
+theorem TypeDeclaration.MappedStates.of_instances {decl : TypeDeclaration} {D : Name}
+    {qs₀ : List Quality} {ps₀ : List Grade} {P : Name → Term 0 [] → Term 0 [] → Prop}
+    {νs : List (Nest Name)} {Ss : States 0 []} {lb lb₂ ls₁ : List (Level 0)}
+    {b₁ b₂ s₁ s₂ : InstanceArgs 0 [] decl.scope} (hls : Level.ListEquiv lb ls₁)
+    (hs₁ : InstanceArgs.LevelEquiv b₁ s₁) (hs₂ : InstanceArgs.LevelEquiv b₂ s₂)
+    (hP : P D (.inst D qs₀ lb ps₀ b₁) (.inst D qs₀ lb₂ ps₀ b₂)) {N : Prop}
+    (hu : N → ∀ y B₁ B₂, P y B₁ B₂ → ∃ bs₁ bs₂ : Args 0 [] decl.varyingParams,
+      Term.LevelEquiv B₁ (.inst D qs₀ lb ps₀ ((b₁.uniform decl.varying).withVarying bs₁)) ∧
+      Term.LevelEquiv B₂ (.inst D qs₀ lb₂ ps₀ ((b₂.uniform decl.varying).withVarying bs₂)))
+    {x₁ x₂ : Term 0 []} (hx : ValidEqTerm₀ sig ι x₁ x₂
+      (.inst D qs₀ lb ps₀ (InstanceArgs.positionsIn names κ r Ss νs b₁))) :
+    (N → ∀ B₁ B₂, P D B₁ B₂ →
+      ∃ (l₁ l₂ : List (Level 0)) (bs₁ bs₂ : Args 0 [] decl.varyingParams),
+        Level.ListEquiv l₁ ls₁ ∧
+        Term.LevelEquiv B₁ (.inst D qs₀ l₁ ps₀ ((s₁.uniform decl.varying).withVarying bs₁)) ∧
+        Term.LevelEquiv B₂ (.inst D qs₀ l₂ ps₀ ((s₂.uniform decl.varying).withVarying bs₂))) ∧
+      decl.MappedStates sig ι names r κ D qs₀ ps₀ P νs Ss ls₁ s₁ s₂ (.inst D qs₀ lb ps₀ b₁) x₁ x₂
+        s₁ s₂ := by
+  refine ⟨fun hn B₁ B₂ hB => ?_, lb, lb₂, b₁, b₂, Term.LevelEquiv.refl _, hls, hP, hs₁, hs₂,
+    by rw [InstanceArgs.withVarying_split]; exact hs₁,
+    by rw [InstanceArgs.withVarying_split]; exact hs₂, hx⟩
+  obtain ⟨bs₁, bs₂, e₁, e₂⟩ := hu hn _ B₁ B₂ hB
+  exact ⟨_, _, bs₁, bs₂, hls, e₁.inst_uniform hs₁, e₂.inst_uniform hs₂⟩
 
 /-- The type of the positions of the result of a destructor, at closed arguments whose positions
 `νs` hold instances, is the result at the arguments with the types of these positions. -/
