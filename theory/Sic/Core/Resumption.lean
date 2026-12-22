@@ -579,6 +579,11 @@ def Signature.resumedNestAt (sig : Signature) (D : Name) (qs : List Quality) (ps
     (i : Nat) : ResumedNest :=
   ((sig.resumedNests D qs ps).getD []).getD i .plain
 
+theorem ResumedNesting.ext {Γ : Scope} {Λ₁ Λ₂ : ResumedNesting Γ}
+    (h : ∀ {e : Scope.Entry} (x : Var Γ e), Λ₁ x = Λ₂ x) :
+    (@Λ₁ : ResumedNesting Γ) = @Λ₂ :=
+  funext fun _ => funext h
+
 theorem ResumedNesting.lift_plain {Γ : Scope} {e₀ : Scope.Entry} :
     ∀ {e : Scope.Entry} (x : Var (e₀ :: Γ) e),
       ResumedNesting.lift (ResumedNesting.plain (Γ := Γ)) x = .plain
@@ -613,43 +618,11 @@ theorem Destructors.Pos.resultResumedNest {k' : Nat} {d : Name} {p q ς : Grade}
     simp only [Destructors.resultResumedNest, hne, ↓reduceIte]
     exact h.resultResumedNest (List.nodup_cons.1 hn).2 _
 
-mutual
-
-theorem ResumedNesting.liftN_congr {Γ : Scope} {Λ₁ Λ₂ : ResumedNesting Γ}
-    (h : ∀ {e : Scope.Entry} (x : Var Γ e), Λ₁ x = Λ₂ x) :
-    (n : Nat) → ∀ {e : Scope.Entry} (x : Var (Γ.extend n) e),
-      ResumedNesting.liftN n Λ₁ x = ResumedNesting.liftN n Λ₂ x
-  | 0, _, x => h x
-  | n + 1, _, x => ResumedNesting.liftN_congr (Γ := .var :: Γ)
-      (Λ₁ := ResumedNesting.lift Λ₁) (Λ₂ := ResumedNesting.lift Λ₂)
-      (fun y => match y with
-        | .zero => rfl
-        | .succ y => h y) n x
-
 /-- The resumed nesting of a type reads the resumed nestings of its variables only. -/
-theorem Term.resumedNest_congr :
-    {Γ : Scope} → {Λ₁ Λ₂ : ResumedNesting Γ} →
-      (∀ {e : Scope.Entry} (x : Var Γ e), Λ₁ x = Λ₂ x) → (A : Term k Γ) →
-        A.resumedNest maps mark Λ₁ = A.resumedNest maps mark Λ₂
-  | _, _, _, h, .var x _ => h x
-  | _, _, _, h, .inst _ _ _ _ as => by
-    simp only [Term.resumedNest, InstanceArgs.resumedNests_congr h as]
-  | _, _, _, _, .sort _ | _, _, _, _, .const .. | _, _, _, _, .ctor .. | _, _, _, _, .recursor ..
-  | _, _, _, _, .obs .. | _, _, _, _, .corec .. | _, _, _, _, .equality .. | _, _, _, _, .refl ..
-  | _, _, _, _, .propExt .. | _, _, _, _, .coind .. | _, _, _, _, .transp .. => rfl
-where
-  /-- The resumed nestings of the arguments of an instance read those of its variables only. -/
-  InstanceArgs.resumedNests_congr {Γ Δ : Scope} {Λ₁ Λ₂ : ResumedNesting Γ}
-      (h : ∀ {e : Scope.Entry} (x : Var Γ e), Λ₁ x = Λ₂ x) :
-      (as : InstanceArgs k Γ Δ) →
-        as.resumedNests maps mark Λ₁ = as.resumedNests maps mark Λ₂
-    | .nil => rfl
-    | .snoc as B => by
-      simp only [InstanceArgs.resumedNests,
-        Term.resumedNest_congr (ResumedNesting.liftN_congr h _) B,
-        InstanceArgs.resumedNests_congr h as]
-
-end
+theorem Term.resumedNest_congr {Γ : Scope} {Λ₁ Λ₂ : ResumedNesting Γ}
+    (h : ∀ {e : Scope.Entry} (x : Var Γ e), Λ₁ x = Λ₂ x) (A : Term k Γ) :
+    A.resumedNest maps mark Λ₁ = A.resumedNest maps mark Λ₂ :=
+  congrArg (fun Λ : ResumedNesting Γ => A.resumedNest maps mark @Λ) (ResumedNesting.ext h)
 
 end
 
