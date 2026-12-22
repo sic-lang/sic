@@ -820,6 +820,20 @@ theorem InstanceArgs.instancesAt_of_toSubst {α : Type} {k : Nat} {Γ : Scope} :
   | _, _ :: νs, .snoc as _, h =>
     ⟨h _ .zero, InstanceArgs.instancesAt_of_toSubst νs as fun e y => h e (.succ y)⟩
 
+/-- The arguments of an instance at the positions of the nesting of its arguments are so at the
+positions of theirs. -/
+theorem InstanceArgs.instancesAt_of_ofArgs {α : Type} {k : Nat} {Γ Δ : Scope}
+    {νs : List (Nest α)} {D : Name} {qs : List Quality} {ls : List (Level k)}
+    {ps : List Grading.Grade}
+    {as : InstanceArgs k Γ Δ} (h : (Term.inst D qs ls ps as).InstancesAt (Nest.ofArgs νs)) :
+    as.InstancesAt νs := by
+  unfold Nest.ofArgs at h
+  split at h
+  · refine InstanceArgs.instancesAt_of_toSubst _ _ fun e x => ?_
+    rw [Nest.isPlain_iff.1 (Nesting.isPlain_ofArgs_of_all (by assumption) x)]
+    trivial
+  · exact h
+
 /-- A substitution that gives each variable an instance at each position of its nesting does so
 under new variables, which have no position. -/
 theorem Subst.liftN_instancesAt :

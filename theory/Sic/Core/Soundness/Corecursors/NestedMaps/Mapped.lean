@@ -1,8 +1,8 @@
 module
 
 public import Sic.Core.Soundness.Corecursors.NestedMaps
-import Sic.Core.Meaning.Levels.Results
 import Sic.Core.Meaning.Levels
+import Sic.Core.Meaning.Levels.Results
 import Sic.Core.Positivity.Substitution
 import Sic.Core.Resumption.Positions
 import Sic.Core.Soundness.Substitution
@@ -520,27 +520,6 @@ variable {β : Type} {g : β → Nest Position} {νs : List (Nest β)} {decl : T
   {qs : List Quality} {ls ls' : List (Level 0)} {ps : List Grade}
   {as as' : InstanceArgs 0 [] decl.scope}
 
-theorem InstanceArgs.instancesAt_of_ofArgs {α : Type} {νs : List (Nest α)}
-    (h : (Term.inst D qs ls ps as).InstancesAt (Nest.ofArgs νs)) : as.InstancesAt νs := by
-  unfold Nest.ofArgs at h
-  split at h
-  · refine InstanceArgs.instancesAt_of_toSubst _ _ fun e x => ?_
-    rw [Nesting.ofArgs_all_plain (by assumption)]
-    trivial
-  · exact h
-
-theorem InstanceArgs.instancesAt_of_levelEquiv {α : Type} {νs : List (Nest α)}
-    (h : as.InstancesAt νs) (ha : ∀ (e : Scope.Entry) (x : Var decl.scope e),
-      Nesting.ofArgs νs x ≠ .plain → Term.LevelEquiv (as.toSubst x) (as'.toSubst x)) :
-    as'.InstancesAt νs :=
-  InstanceArgs.instancesAt_of_toSubst _ _ fun e x => by
-    cases hx : (Nesting.ofArgs νs x) with
-    | plain => trivial
-    | _ =>
-      rw [← hx]
-      exact (ha e x (by rw [hx]; exact nofun)).instancesAt
-        (InstanceArgs.instancesAt_toSubst _ _ h e x)
-
 theorem Term.Mapped.codataPositions (hd : sig.Distinct)
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} (h : sig.HasCodataType D decl T)
     (hI : decl.AsMany qs ls ps)
@@ -672,9 +651,7 @@ theorem Term.Mapped.dataPositions (hd : sig.Distinct)
   have hsrc : Nest.sources (Nest.bindList g νs) = Nest.bindList q νs := Nest.sources_bindList g νs
   have hbind : ∀ (e : Scope.Entry) (x : Var decl.scope e), (innerNesting νs x).bind g' =
       Nesting.ofArgs (Nest.bindList g νs) x := fun e x => innerNesting_bind g' νs e x
-  have hg' : (fun b => (g' b).source) = innerBase q νs := funext fun
-    | .inl _ => rfl
-    | .inr _ => (Nest.source_nextOf _ _).trans (congrArg Nest.ofArgs hsrc)
+  have hg' : (fun b => (g' b).source) = innerBase q νs := Nest.source_innerNext g decl νs
   have hbind' : ∀ (e : Scope.Entry) (x : Var decl.scope e), (innerNesting νs x).bind
       (fun b => (g' b).source) = Nesting.ofArgs (Nest.bindList q νs) x := fun e x =>
     hg' ▸ innerNesting_bind (innerBase q νs) νs e x

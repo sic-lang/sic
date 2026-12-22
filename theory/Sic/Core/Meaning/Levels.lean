@@ -6,6 +6,7 @@ import Sic.Core.Meaning.Equality.Properties
 import Sic.Core.Meaning.Levels.Results
 import Sic.Core.Meaning.RunTime.Properties
 import Sic.Core.Meaning.Uniqueness.Per
+import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature
 import Sic.Math.Nat
 
@@ -413,6 +414,21 @@ theorem InstanceArgs.LevelEquiv.instancesAt {k : Nat} {α : Type} :
   | _, _, _, _, .snoc has hB, _ :: _, h => ⟨hB.instancesAt h.1, has.instancesAt h.2⟩
 
 end
+
+/-- Arguments equal up to their levels, at the parameters with a position, to instances at the
+positions of their nestings are. -/
+theorem InstanceArgs.instancesAt_of_levelEquiv {k : Nat} {α : Type} {Γ Δ : Scope}
+    {as as' : InstanceArgs k Γ Δ} {νs : List (Nest α)} (h : as.InstancesAt νs)
+    (ha : ∀ (e : Scope.Entry) (x : Var Δ e),
+      Nesting.ofArgs νs x ≠ .plain → Term.LevelEquiv (as.toSubst x) (as'.toSubst x)) :
+    as'.InstancesAt νs :=
+  InstanceArgs.instancesAt_of_toSubst _ _ fun e x => by
+    cases hx : (Nesting.ofArgs νs x) with
+    | plain => trivial
+    | _ =>
+      rw [← hx]
+      exact (ha e x (by rw [hx]; exact nofun)).instancesAt
+        (InstanceArgs.instancesAt_toSubst _ _ h e x)
 
 /-! ## Map of a Codata Type -/
 
