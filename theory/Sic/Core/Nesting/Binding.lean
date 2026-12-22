@@ -80,6 +80,11 @@ theorem Nest.mapList_bind (g : α → β) (f : β → Nest γ) : (ns : List (Nes
 
 end
 
+theorem innerNesting_bind {β γ : Type} {Δ : Scope} (g : β ⊕ Name → Nest γ) (νs : List (Nest β))
+    (e : Scope.Entry) (x : Var Δ e) :
+    (innerNesting νs x).bind g = Nesting.ofArgs (Nest.bindList (fun b => g (.inl b)) νs) x := by
+  rw [innerNesting, Nesting.map, Nest.map_bind, Nesting.ofArgs_bind]
+
 theorem Nesting.lift_bind (f : α → Nest β) {Γ : Scope} {e₀ : Scope.Entry} {ν : Nesting α Γ}
     {ν' : Nesting β Γ} (h : ∀ (e : Scope.Entry) (x : Var Γ e), (ν x).bind f = ν' x) :
     ∀ (e : Scope.Entry) (x : Var (e₀ :: Γ) e),

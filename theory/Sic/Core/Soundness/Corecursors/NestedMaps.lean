@@ -684,16 +684,6 @@ theorem TelSource.length_eq_right {m : Name → Option NestLeaf} :
 
 /-! ## Resumption at an Instance of a Declared Type -/
 
-theorem innerNesting_map {β γ : Type} {Δ : Scope} (g : β ⊕ Name → γ) (νs : List (Nest β))
-    (e : Scope.Entry) (x : Var Δ e) :
-    (innerNesting νs x).map g = Nesting.ofArgs (Nest.mapList (fun b => g (.inl b)) νs) x := by
-  rw [innerNesting, Nesting.map, Nest.map_map, Nesting.ofArgs_map]
-
-theorem innerNesting_bind {β γ : Type} {Δ : Scope} (g : β ⊕ Name → Nest γ) (νs : List (Nest β))
-    (e : Scope.Entry) (x : Var Δ e) :
-    (innerNesting νs x).bind g = Nesting.ofArgs (Nest.bindList (fun b => g (.inl b)) νs) x := by
-  rw [innerNesting, Nesting.map, Nest.map_bind, Nesting.ofArgs_bind]
-
 section
 
 variable {decl : TypeDeclaration} {D : Name} {qs : List Quality} {ls : List (Level 0)}

@@ -34,25 +34,6 @@ variable {sig : Signature} {ι : Interpretation}
 Two types hold related instances at their positions when they change up to the values of their
 levels, as the relation between the instances does. -/
 
-/-- The arguments `b̄` of the parameters that vary, beside the uniform arguments of two instances
-equal up to the values of their levels, are equal up to these values. -/
-theorem InstanceArgs.LevelEquiv.uniform_withVarying {decl : TypeDeclaration}
-    {as as' : InstanceArgs 0 [] decl.scope} (h : InstanceArgs.LevelEquiv as as')
-    (bs : Args 0 [] decl.varyingParams) :
-    Subst.LevelEquiv ((as.uniform decl.varying).withVarying bs).toSubst
-      ((as'.uniform decl.varying).withVarying bs).toSubst :=
-  (InstanceArgs.LevelEquiv.withVarying (h.split decl.varying).1 (Args.LevelEquiv.refl bs)).toSubst
-
-/-- The arguments that vary of two instances equal up to the values of their levels, beside the
-uniform arguments of `ā`, are equal up to these values. -/
-theorem InstanceArgs.LevelEquiv.withVarying_varying {decl : TypeDeclaration}
-    {as as' : InstanceArgs 0 [] decl.scope} (h : InstanceArgs.LevelEquiv as as')
-    (a : InstanceArgs 0 [] decl.scope) :
-    Subst.LevelEquiv ((a.uniform decl.varying).withVarying (as.varying decl.varying)).toSubst
-      ((a.uniform decl.varying).withVarying (as'.varying decl.varying)).toSubst :=
-  (InstanceArgs.LevelEquiv.withVarying (InstanceArgs.LevelEquiv.refl (a.uniform decl.varying))
-    (h.split decl.varying).2).toSubst
-
 /-- The recursive instances of a data type at equal arguments stay so up to the values of their
 levels, and at uniform arguments equal to theirs up to the values of their levels. -/
 theorem TypeDeclaration.EqualInstances.levelEquiv {decl : TypeDeclaration} {qs ps}
@@ -231,13 +212,6 @@ theorem elim_of_liftRel {α β : Type} {r : α → β → Prop} {E : α → Term
       Sum.elim E P a A₁ A₂ → Sum.elim E' P b A₁ A₂
   | _, _, _, _, .inl h, h' => hE _ _ _ _ h h'
   | _, _, _, _, .inr rfl, h' => h'
-
-/-- The nestings of the parameters at the two kinds of positions are related as those of the
-arguments. -/
-theorem innerNesting_rel {α β : Type} {r : α → β → Prop} {Δ : Scope} {ns : List (Nest α)}
-    {ms : List (Nest β)} (h : Nest.ListRel₃ (fun a b _ => r a b) ns ms ms) :
-    Nesting.Rel (Sum.LiftRel r Eq) (innerNesting (Δ := Δ) ns) (innerNesting ms) :=
-  fun _ x => (Nesting.ofArgs_rel₃ h _ x).map fun _ _ _ h => .inl h
 
 mutual
 

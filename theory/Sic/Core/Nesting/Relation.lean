@@ -292,6 +292,30 @@ theorem Nesting.ofArgs_rel₃ {r : α → β → γ → Prop} :
   | _, _, _, _, .cons h _, _, .zero => h
   | _, _, _, _, .cons _ hs, _, .succ x => Nesting.ofArgs_rel₃ hs _ x
 
+/-- The nestings of the parameters at the two kinds of positions are related as those of the
+arguments. -/
+theorem innerNesting_rel {α β : Type} {r : α → β → Prop} {Δ : Scope} {ns : List (Nest α)}
+    {ms : List (Nest β)} (h : Nest.ListRel₃ (fun a b _ => r a b) ns ms ms) :
+    Nesting.Rel (Sum.LiftRel r Eq) (innerNesting (Δ := Δ) ns) (innerNesting ms) :=
+  fun _ x => (Nesting.ofArgs_rel₃ h _ x).map fun _ _ _ h => .inl h
+
+/-- The nestings of the scope of a destructor hold what those of the destructors hold. -/
+theorem Destructors.Pos.nesting_all {k : Nat} {α : Type} {o : α → Prop} {d : Name}
+    {p q ς : Grading.Grade} {ps : List Parameter} :
+    {Γ : Scope} → {ns : List Name} → {ds : Destructors k Γ ns} → {Ξ : Scope} →
+      {Θ : Telescope k Ξ ps} → {B : Term k (Ξ.extend ps.length)} →
+      {ψ : ResultOwnership Grading.Grade ps.length} → {ν : Nesting α Γ} →
+      (hpos : ds.Pos d p q ς Ξ Θ B ψ) → Nesting.All o @ν → Nesting.All o (hpos.nesting @ν)
+  | _, _, _, _, _, _, _, _, .here, h => h
+  | _, _, _, _, _, _, _, _, .there hpos, h => hpos.nesting_all (Nesting.lift_rel₃ h)
+
+/-- The nestings of the parameters inside a declared type hold what those of its arguments hold. -/
+theorem innerNesting_all {α : Type} {o : α → Prop} {o' : Name → Prop} {Δ : Scope}
+    {νs : List (Nest α)} (h : Nest.ListRel₃ (fun a _ _ => o a) νs νs νs) :
+    Nesting.All (Sum.elim o o') (innerNesting (Δ := Δ) νs) :=
+  fun _ x => (Nesting.ofArgs_rel₃ h _ x).map (f := Sum.inl) (g := Sum.inl) (h := Sum.inl)
+    fun _ _ _ h => h
+
 /-- The marks `m₁`, `m₂` and `m₃` mark the same types, with objects that `r` relates. -/
 def Nest.MarksRel₃ (r : α → β → γ → Prop) (m₁ : Name → Option α) (m₂ : Name → Option β)
     (m₃ : Name → Option γ) : Prop :=

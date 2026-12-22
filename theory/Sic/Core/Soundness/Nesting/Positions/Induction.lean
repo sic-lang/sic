@@ -129,23 +129,6 @@ structure PosInduction (M : PosMotive) (MF : PosFieldsMotive) : Prop where
 
 variable {M : PosMotive} {MF : PosFieldsMotive}
 
-/-- The nestings of the scope of a destructor hold what those of the destructors hold. -/
-theorem Destructors.Pos.nesting_all {k : Nat} {α : Type} {o : α → Prop} {d : Name}
-    {p q ς : Grade} {ps : List Parameter} :
-    {Γ : Scope} → {ns : List Name} → {ds : Destructors k Γ ns} → {Ξ : Scope} →
-      {Θ : Telescope k Ξ ps} → {B : Term k (Ξ.extend ps.length)} →
-      {ψ : ResultOwnership Grade ps.length} → {ν : Nesting α Γ} →
-      (hpos : ds.Pos d p q ς Ξ Θ B ψ) → Nesting.All o @ν → Nesting.All o (hpos.nesting @ν)
-  | _, _, _, _, _, _, _, _, .here, h => h
-  | _, _, _, _, _, _, _, _, .there hpos, h => hpos.nesting_all (Nesting.lift_rel₃ h)
-
-/-- The nestings of the parameters inside a declared type hold what those of its arguments hold. -/
-theorem innerNesting_all {α : Type} {o : α → Prop} {o' : Name → Prop} {Δ : Scope}
-    {νs : List (Nest α)} (h : Nest.ListRel₃ (fun a _ _ => o a) νs νs νs) :
-    Nesting.All (Sum.elim o o') (innerNesting (Δ := Δ) νs) :=
-  fun _ x => (Nesting.ofArgs_rel₃ h _ x).map (f := Sum.inl) (g := Sum.inl) (h := Sum.inl)
-    fun _ _ _ h => h
-
 mutual
 
 /-- The induction at types equal to the related ones up to the values of their levels, and at a

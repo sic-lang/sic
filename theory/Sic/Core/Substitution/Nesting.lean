@@ -387,6 +387,11 @@ theorem Nesting.ofArgs_map {β : Type} (f : α → β) : {Γ : Scope} → (ns : 
   | _ :: _, _ :: _, _, .zero => rfl
   | _ :: _, _ :: ns, _, .succ x => Nesting.ofArgs_map f ns _ x
 
+theorem innerNesting_map {β γ : Type} {Δ : Scope} (g : β ⊕ Name → γ) (νs : List (Nest β))
+    (e : Scope.Entry) (x : Var Δ e) :
+    (innerNesting νs x).map g = Nesting.ofArgs (Nest.mapList (fun b => g (.inl b)) νs) x := by
+  rw [innerNesting, Nesting.map, Nest.map_map, Nesting.ofArgs_map]
+
 theorem Telescope.nestIn_map {β : Type} (f : α → β) (mark : Name → Option α) :
     {Γ : Scope} → {ν : Nesting α Γ} → {ν' : Nesting β Γ} →
       (∀ (e : Scope.Entry) (x : Var Γ e), (ν x).map f = ν' x) → {ps : List Parameter} →
