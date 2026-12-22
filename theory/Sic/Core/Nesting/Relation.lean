@@ -185,6 +185,26 @@ theorem Nest.ofArgs_rel₃ {r : α → β → γ → Prop} {ns : List (Nest α)}
 
 mutual
 
+theorem Nest.Rel₃.map {α' β' γ' : Type} {r : α → β → γ → Prop} {r' : α' → β' → γ' → Prop}
+    {f : α → α'} {g : β → β'} {h : γ → γ'} (hr : ∀ a b c, r a b c → r' (f a) (g b) (h c))
+    {n : Nest α} {m : Nest β} {o : Nest γ} :
+    Nest.Rel₃ r n m o → Nest.Rel₃ r' (n.map f) (m.map g) (o.map h)
+  | .plain => .plain
+  | .direct h => .direct (hr _ _ _ h)
+  | .inst h => .inst (Nest.ListRel₃.map hr h)
+
+theorem Nest.ListRel₃.map {α' β' γ' : Type} {r : α → β → γ → Prop} {r' : α' → β' → γ' → Prop}
+    {f : α → α'} {g : β → β'} {h : γ → γ'} (hr : ∀ a b c, r a b c → r' (f a) (g b) (h c))
+    {ns : List (Nest α)} {ms : List (Nest β)} {os : List (Nest γ)} :
+    Nest.ListRel₃ r ns ms os →
+      Nest.ListRel₃ r' (Nest.mapList f ns) (Nest.mapList g ms) (Nest.mapList h os)
+  | .nil => .nil
+  | .cons h hs => .cons (Nest.Rel₃.map hr h) (Nest.ListRel₃.map hr hs)
+
+end
+
+mutual
+
 theorem Nest.All.map_rel₃ {δ : Type} {p : δ → Prop} {r : α → β → γ → Prop} {f : δ → α}
     {g : δ → β} {h : δ → γ} (hr : ∀ x, p x → r (f x) (g x) (h x)) :
     {n : Nest δ} → Nest.All p n → Nest.Rel₃ r (n.map f) (n.map g) (n.map h)
@@ -244,6 +264,10 @@ theorem Nest.mapList_id : (ns : List (Nest α)) → Nest.mapList id ns = ns
   | n :: ns => by rw [Nest.mapList, Nest.map_id n, Nest.mapList_id ns]
 
 end
+
+theorem Nest.map_rel (f : α → β) (n : Nest α) : Nest.Rel (fun b a => b = f a) (n.map f) n := by
+  have h := Nest.map_rel₃ (r := fun b a _ => b = f a) (f := f) (g := id) (h := id) (fun _ => rfl) n
+  rwa [Nest.map_id] at h
 
 theorem Nesting.lift_rel₃ {Γ : Scope} {e₀ : Scope.Entry} {r : α → β → γ → Prop}
     {ν₁ : Nesting α Γ} {ν₂ : Nesting β Γ} {ν₃ : Nesting γ Γ} (h : Nesting.Rel₃ r @ν₁ @ν₂ @ν₃) :

@@ -60,11 +60,6 @@ def Observed (sig : Signature) (ι : Interpretation) {β : Type} (m : Name → O
       (hpos.sort.quality = .prop →
         ComputesToProp sig ι (B.subst (Subst.append (hpos.obsSubst f θ) ts.toSubst)))
 
-/-- The nestings of the parameters of a declared type below a nesting, whose positions are those of
-the nesting, beside those of the block of the type. -/
-abbrev innerNesting {β : Type} {Δ : Scope} (νs : List (Nest β)) : Nesting (β ⊕ Name) Δ :=
-  Nesting.ofArgs (Nest.mapList Sum.inl νs)
-
 /-- The nestings `q` of the types at the positions of a nesting, beside those of the instances of
 the block of an instance whose arguments have the nestings `λ̄`, whose arguments have the same. -/
 abbrev innerBase {β : Type} (q : β → Nest Name) (νs : List (Nest β)) : β ⊕ Name → Nest Name :=
@@ -646,12 +641,12 @@ theorem TelSource.length_eq {m : Name → Option NestLeaf} :
 theorem innerNesting_map {β γ : Type} {Δ : Scope} (g : β ⊕ Name → γ) (νs : List (Nest β))
     (e : Scope.Entry) (x : Var Δ e) :
     (innerNesting νs x).map g = Nesting.ofArgs (Nest.mapList (fun b => g (.inl b)) νs) x := by
-  rw [innerNesting, Nesting.ofArgs_map, Nest.mapList_map]
+  rw [innerNesting, Nesting.map, Nest.map_map, Nesting.ofArgs_map]
 
 theorem innerNesting_bind {β γ : Type} {Δ : Scope} (g : β ⊕ Name → Nest γ) (νs : List (Nest β))
     (e : Scope.Entry) (x : Var Δ e) :
     (innerNesting νs x).bind g = Nesting.ofArgs (Nest.bindList (fun b => g (.inl b)) νs) x := by
-  rw [innerNesting, Nesting.ofArgs_bind, Nest.mapList_bind]
+  rw [innerNesting, Nesting.map, Nest.map_bind, Nesting.ofArgs_bind]
 
 section
 

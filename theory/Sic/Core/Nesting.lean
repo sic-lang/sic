@@ -123,7 +123,16 @@ def ofArgs : {Δ : Scope} → List (Nest α) → Nesting α Δ
   | _ :: _, _ :: ns, _, .succ x => ofArgs ns x
   | _, _, _, _ => .plain
 
+/-- The nestings `Λ` whose objects `f` maps. -/
+abbrev map {β : Type} {Γ : Scope} (f : α → β) (Λ : Nesting α Γ) : Nesting β Γ := fun x =>
+  (Λ x).map f
+
 end Nesting
+
+/-- The nestings of the parameters of a declared type below a nesting, whose positions are those of
+the nesting, beside those of the block of the type. -/
+abbrev innerNesting {β : Type} {Δ : Scope} (νs : List (Nest β)) : Nesting (β ⊕ Name) Δ :=
+  Nesting.map .inl (Nesting.ofArgs νs)
 
 /-! ## Nesting of a Type
 
@@ -319,15 +328,25 @@ theorem Nesting.liftN_isPlain_congr {β : Type} {Γ : Scope} (n : Nat) {ν : Nes
 
 mutual
 
-theorem Term.nest_isPlain_mono {β : Type} :
+/-- A type whose nesting has no position has none at marks of fewer names and at nestings of the
+variables of which fewer have positions. -/
+theorem Term.nest_marks_isPlain_mono {β : Type} {m : Name → Option α} {m' : Name → Option β}
+    (hm : ∀ D, m' D = none → m D = none) :
     {Γ : Scope} → {ν : Nesting α Γ} → {ν' : Nesting β Γ} →
       (∀ (e : Scope.Entry) (x : Var Γ e), (ν' x).isPlain = true → (ν x).isPlain = true) →
-      (A : Term k Γ) → (A.nest (fun _ => none) @ν').isPlain = true →
-        (A.nest (fun _ => none) @ν).isPlain = true
+      (A : Term k Γ) → (A.nest m' @ν').isPlain = true → (A.nest m @ν).isPlain = true
   | _, _, _, h, .var x _ => h _ x
-  | _, _, _, h, .inst _ _ _ _ as => fun hA => by
-    rw [Term.nest, Nest.isPlain_ofArgs] at hA ⊢
-    exact InstanceArgs.nest_isPlain_mono h as hA
+  | _, _, _, h, .inst D _ _ _ as => fun hA => by
+    rw [Term.nest] at hA ⊢
+    cases hD : m' D with
+    | some _ =>
+      rw [hD] at hA
+      exact nomatch hA
+    | none =>
+      rw [hD] at hA
+      rw [hm D hD]
+      exact (Nest.isPlain_ofArgs _).trans
+        (InstanceArgs.nest_marks_isPlain_mono hm h as ((Nest.isPlain_ofArgs _).symm.trans hA))
   | _, _, _, _, .sort _ => fun _ => rfl
   | _, _, _, _, .const _ _ _ _ => fun _ => rfl
   | _, _, _, _, .ctor _ _ _ _ _ _ _ => fun _ => rfl
@@ -337,18 +356,25 @@ theorem Term.nest_isPlain_mono {β : Type} :
   | _, _, _, _, .equality .. | _, _, _, _, .refl .. | _, _, _, _, .transp ..
   | _, _, _, _, .propExt .. | _, _, _, _, .coind .. => fun _ => rfl
 
-theorem InstanceArgs.nest_isPlain_mono {β : Type} :
+theorem InstanceArgs.nest_marks_isPlain_mono {β : Type} {m : Name → Option α}
+    {m' : Name → Option β} (hm : ∀ D, m' D = none → m D = none) :
     {Γ Δ : Scope} → {ν : Nesting α Γ} → {ν' : Nesting β Γ} →
       (∀ (e : Scope.Entry) (x : Var Γ e), (ν' x).isPlain = true → (ν x).isPlain = true) →
-      (as : InstanceArgs k Γ Δ) → (as.nest (fun _ => none) @ν').all Nest.isPlain = true →
-        (as.nest (fun _ => none) @ν).all Nest.isPlain = true
+      (as : InstanceArgs k Γ Δ) → (as.nest m' @ν').all Nest.isPlain = true →
+        (as.nest m @ν).all Nest.isPlain = true
   | _, _, _, _, _, .nil => fun _ => rfl
   | _, _, _, _, h, .snoc as B => fun has => by
     rw [InstanceArgs.nest, List.all_cons, Bool.and_eq_true] at has ⊢
-    exact ⟨Term.nest_isPlain_mono (Nesting.liftN_isPlain_mono _ h) B has.1,
-      InstanceArgs.nest_isPlain_mono h as has.2⟩
+    exact ⟨Term.nest_marks_isPlain_mono hm (Nesting.liftN_isPlain_mono _ h) B has.1,
+      InstanceArgs.nest_marks_isPlain_mono hm h as has.2⟩
 
 end
+
+theorem Term.nest_isPlain_mono {β : Type} {Γ : Scope} {ν : Nesting α Γ} {ν' : Nesting β Γ}
+    (h : ∀ (e : Scope.Entry) (x : Var Γ e), (ν' x).isPlain = true → (ν x).isPlain = true)
+    (A : Term k Γ) : (A.nest (fun _ => none) @ν').isPlain = true →
+      (A.nest (fun _ => none) @ν).isPlain = true :=
+  Term.nest_marks_isPlain_mono (fun _ _ => rfl) h A
 
 theorem Term.nest_isPlain_congr {β : Type} {Γ : Scope} {ν : Nesting α Γ} {ν' : Nesting β Γ}
     (h : ∀ (e : Scope.Entry) (x : Var Γ e), (ν x).isPlain = (ν' x).isPlain) (A : Term k Γ) :
