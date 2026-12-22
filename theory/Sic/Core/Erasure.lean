@@ -374,7 +374,7 @@ theorem Resumption.Wf.unfold {maps : Nat → Resumption} (hm : ∀ j, (maps j).W
     · exact ih _ _ _ hi' _ _ _ hl' _
 
 /-- The meet of a multiplicity and of an optional one, none for the empty meet, grows with both. -/
-theorem Multiplicity.meet_option_mono {a b : Multiplicity} (h : a ≤ b)
+theorem _root_.Sic.Grading.Multiplicity.meet_option_mono {a b : Multiplicity} (h : a ≤ b)
     {o₁ o₂ : Option Multiplicity} : Option.Rel (· ≤ ·) o₁ o₂ → Option.Rel (· ≤ ·)
       (some (match o₁ with | none => a | some π => a ⊓ π))
       (some (match o₂ with | none => b | some π => b ⊓ π)) := fun ho => by
@@ -385,8 +385,8 @@ theorem Multiplicity.meet_option_mono {a b : Multiplicity} (h : a ≤ b)
       ((by decide : ∀ a b c e : Multiplicity, a ≤ b → c ≤ e → a ⊓ c ≤ b ⊓ e) _ _ _ _ h h')
 
 /-- The value of an optional multiplicity, `0` for none, grows with it. -/
-theorem Multiplicity.getD_mono {o₁ o₂ : Option Multiplicity} (h : Option.Rel (· ≤ ·) o₁ o₂) :
-    o₁.getD .zero ≤ o₂.getD .zero := by
+theorem _root_.Sic.Grading.Multiplicity.getD_mono {o₁ o₂ : Option Multiplicity}
+    (h : Option.Rel (· ≤ ·) o₁ o₂) : o₁.getD .zero ≤ o₂.getD .zero := by
   cases h with
   | none => exact Multiplicity.le_refl' _
   | some h => exact h
