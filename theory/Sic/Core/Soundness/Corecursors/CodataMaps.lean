@@ -141,6 +141,109 @@ theorem DesRel.at_pos (hd : sig.Distinct) {n : Nat} {s : Quality} {d : Name} {p 
     have ⟨_, h', hS'⟩ := (DesRel.head hd h (hN 0) hS hf₁ hf₂).2
     DesRel.at_pos hd hpos (fun i => hN (i + 1)) h' hS' hf₁.tail hf₂.tail
 
+/-! ## Observations of the Maps
+
+At a recursive destructor, the observation of a map is a map again, not the resumption of an
+observation at a type of positions, so that the observations of a map are not those of the term that
+it maps.
+The types of the destructors are the same at both, since no destructor depends on one whose result
+has a position. -/
+
+/-- Observations that satisfy `P` at each destructor, when a term satisfies it at each. -/
+theorem Destructors.exists_observations {k' : Nat}
+    {P : Name → (ps : List Parameter) → Term 0 (Scope.extend [] ps.length) → Prop} :
+    {Γ : Scope} → {ns : List Name} → (ds : Destructors k' Γ ns) →
+    (∀ (d : Name) (p q ς : Grade) (ps : List Parameter) (Ξ : Scope) (Θ : Telescope k' Ξ ps)
+      (B : Term k' (Ξ.extend ps.length)) (ψ : ResultOwnership Grade ps.length),
+      ds.Pos d p q ς Ξ Θ B ψ → ∃ t, P d ps t) →
+    ∃ o : Observations, ∀ (d : Name) (p q ς : Grade) (ps : List Parameter) (Ξ : Scope)
+      (Θ : Telescope k' Ξ ps) (B : Term k' (Ξ.extend ps.length))
+      (ψ : ResultOwnership Grade ps.length), ds.Pos d p q ς Ξ Θ B ψ → P d ps (o d ps)
+  | _, _, .nil, _ => ⟨fun _ _ => .sort ⟨.type, .zero⟩, fun _ _ _ _ _ _ _ _ _ h => nomatch h⟩
+  | _, _, .cons (d := d₀) (ps := ps₀) _ _ _ _ _ _ _ ds, h => by
+    obtain ⟨o, ho⟩ := ds.exists_observations fun d p q ς ps Ξ Θ B ψ hp =>
+      h d p q ς ps Ξ Θ B ψ (.there hp)
+    obtain ⟨t, ht⟩ := h d₀ _ _ _ ps₀ _ _ _ _ .here
+    refine ⟨fun d ps => if e : d = d₀ ∧ ps = ps₀ then e.2 ▸ t else o d ps, ?_⟩
+    intro d p q ς ps Ξ Θ B ψ hp
+    by_cases e : d = d₀ ∧ ps = ps₀
+    · obtain ⟨rfl, rfl⟩ := e
+      simpa using ht
+    · simp only [e, ↓reduceDIte]
+      cases hp with
+      | here => exact absurd ⟨rfl, rfl⟩ e
+      | there hp => exact ho _ _ _ _ _ _ _ _ _ hp
+
+/-- The types of a destructor of destructors weakened by the renaming `α` are the same at two
+substitutions that agree on the variables that `α` reaches. -/
+theorem Destructors.Pos.subst_obsSubst_rename {k k' : Nat} {Γ' : Scope}
+    (o : Name → (ps' : List Parameter) → Term k (Γ'.extend ps'.length))
+    (L : Fin k' → Level k) {d : Name} {p q ς : Grade} {ps : List Parameter} :
+    {Γ Γ₀ : Scope} → {ns : List Name} → (ds₀ : Destructors k' Γ₀ ns) → (α : Ren Γ Γ₀) →
+      ∀ (ds : Destructors k' Γ ns), ds = ds₀.rename α → {Ξ : Scope} →
+      {Θ : Telescope k' Ξ ps} → {B : Term k' (Ξ.extend ps.length)} →
+      {ψ : ResultOwnership Grade ps.length} → (h : ds.Pos d p q ς Ξ Θ B ψ) →
+      {θ₁ θ₂ : Subst k Γ' Γ} → (∀ {e} (x : Var Γ₀ e), θ₁ (α x) = θ₂ (α x)) →
+      (Θ.substLevels L).subst (h.obsSubst o θ₁) = (Θ.substLevels L).subst (h.obsSubst o θ₂) ∧
+      (B.substLevels L).subst (Subst.liftN ps.length (h.obsSubst o θ₁)) =
+        (B.substLevels L).subst (Subst.liftN ps.length (h.obsSubst o θ₂))
+  | _, _, _, .nil, _, _, e, _, _, _, _, h, _, _, _ => by
+    rw [Destructors.rename] at e
+    subst e
+    nomatch h
+  | _, _, _, .cons _ _ _ Θ₀ B₀ _ _ ds₀, α, _, e, _, _, _, _, h, θ₁, θ₂, hθ => by
+    rw [Destructors.rename] at e
+    subst e
+    cases h with
+    | here =>
+      refine ⟨?_, ?_⟩
+      · rw [Telescope.substLevels_rename]
+        exact (Telescope.subst_rename_of (fun x => hθ x) _).trans
+          (Telescope.subst_rename_of (fun _ => rfl) _).symm
+      · rw [Term.substLevels_rename]
+        exact (Term.subst_rename_of (Subst.liftN_rename_of _ fun x => hθ x) _).trans
+          (Term.subst_rename_of (Subst.liftN_rename_of _ fun _ => rfl) _).symm
+    | there h =>
+      exact Destructors.Pos.subst_obsSubst_rename o L ds₀ (Ren.lift α) _ rfl h fun x => by
+        cases x with
+        | zero => rfl
+        | succ x => exact hθ x
+
+/-- The types of a destructor are the same at two observations that agree on the destructors whose
+result has no position, when no destructor depends on another one. -/
+theorem Destructors.Independent.subst_obsSubst {k k' : Nat} {α : Type} {Γ' : Scope}
+    {o₁ o₂ : Name → (ps' : List Parameter) → Term k (Γ'.extend ps'.length)}
+    (L : Fin k' → Level k) {d : Name} {p q ς : Grade} {ps : List Parameter} :
+    {Γ : Scope} → {ns : List Name} → {ds : Destructors k' Γ ns} → {Λ : Nesting α Γ} →
+      ds.Independent @Λ →
+      (∀ (d' : Name) (p' q' ς' : Grade) (ps' : List Parameter) (Ξ : Scope) (Θ : Telescope k' Ξ ps')
+        (B : Term k' (Ξ.extend ps'.length)) (ψ : ResultOwnership Grade ps'.length)
+        (h : ds.Pos d' p' q' ς' Ξ Θ B ψ),
+        B.nest (fun _ => none) (Nesting.liftN ps'.length (h.nesting @Λ)) = .plain →
+          o₁ d' ps' = o₂ d' ps') →
+      {Ξ : Scope} → {Θ : Telescope k' Ξ ps} → {B : Term k' (Ξ.extend ps.length)} →
+      {ψ : ResultOwnership Grade ps.length} → (h : ds.Pos d p q ς Ξ Θ B ψ) →
+      (θ : Subst k Γ' Γ) →
+      (Θ.substLevels L).subst (h.obsSubst o₁ θ) = (Θ.substLevels L).subst (h.obsSubst o₂ θ) ∧
+      (B.substLevels L).subst (Subst.liftN ps.length (h.obsSubst o₁ θ)) =
+        (B.substLevels L).subst (Subst.liftN ps.length (h.obsSubst o₂ θ))
+  | _, _, .nil, _, _, _, _, _, _, _, h, _ => nomatch h
+  | _, _, .cons (d := d₀) (ps := ps₀) _ _ _ _ B₀ _ _ ds, Λ, hi, ho, _, _, _, _, h, θ => by
+    cases h with
+    | here => exact ⟨rfl, rfl⟩
+    | there h =>
+    have ih := fun θ => Destructors.Independent.subst_obsSubst (o₁ := o₁) (o₂ := o₂) L hi.2
+      (fun d' p' q' ς' ps' Ξ Θ B ψ h => ho d' p' q' ς' ps' Ξ Θ B ψ (.there h)) h θ
+    by_cases hB : B₀.nest (fun _ => none) (Nesting.liftN ps₀.length @Λ) = .plain
+    · simp only [Destructors.Pos.obsSubst]
+      rw [ho _ _ _ _ _ _ _ _ _ .here hB]
+      exact ih _
+    · obtain ⟨ds', e⟩ := hi.1 hB
+      have hr := Destructors.Pos.subst_obsSubst_rename o₁ L ds' Ren.weaken ds e h
+        (θ₁ := Subst.snoc (e := .secondOrder ps₀ _) θ (o₁ d₀ ps₀))
+        (θ₂ := Subst.snoc (e := .secondOrder ps₀ _) θ (o₂ d₀ ps₀)) fun _ => rfl
+      exact ⟨hr.1.trans (ih _).1, hr.2.trans (ih _).2⟩
+
 /-! ## Map of a Codata Type
 
 A branch of the map of a codata type binds the parameters that vary and the state `z`, so that at
@@ -242,8 +345,8 @@ theorem DestructorBranches.subst_rename_weakenN_closed {n : Nat} (gs : Destructo
     DestructorBranches.subst_id_of (fun x => by cases x)]
 
 /-- The resumption `w` of a term `t` at an instance of a codata type that has a map is the
-corecursor whose state is `t`, and the observations of this corecursor, at any arguments that vary `a` and at
-any state `x`, are the resumptions of those of `x`.
+corecursor whose state is `t`, and the observations of this corecursor, at any arguments that
+vary `a` and at any state `x`, are the resumptions of those of `x`.
 At a destructor whose result holds no type of the block, the branch of the map is a resumption `g`
 of the observation of `x`, as which the observation of the corecursor computes; at a recursive
 destructor, the observation of the corecursor reduces to the corecursor from the observation of
