@@ -938,6 +938,16 @@ theorem Term.Packs.det (hd : sig.Distinct) :
     subst ht hy
     rw [Term.Packs.det hd hp₁ hp₂]
 
+/-- The pack of one term computes to the nested pairs of the term. -/
+theorem Term.Packs.single {p : Parameter} (t : Term 0 []) (S : Telescope 0 [] [p])
+    (κs : List (Universe 0)) (l : Level 0) :
+    Term.Packs sig ι ((Args.cons t .nil).pack S κs l) (Args.cons (p := p) t .nil).terms := by
+  cases S with
+  | cons _ _ _ S =>
+    cases S
+    simp only [Args.pack, Args.terms, Term.Packs]
+    exact ⟨_, _, _, _, _, _, (Whnf.ctor ..).computes, _, _, _, _, _, (Whnf.ctor ..).computes⟩
+
 theorem ValidEqTerm₀.pack_inv (hpre : sig.HasPrelude) :
     {ps : List Parameter} → (Θ : Telescope 0 [] ps) → (κs : List (Universe 0)) → (l : Level 0) →
       {x₁ x₂ : Term 0 []} → ValidEqTerm₀ sig ι x₁ x₂ (Θ.pack κs l) →
