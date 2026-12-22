@@ -636,11 +636,6 @@ theorem TelSource.sourceAt {β : Type} {q : β → Nest Name} {σ : β → Nest 
           | succ x => exact (hΘ.1 e x hx).cons_inv.2, fun i => hΘ.2 (i + 1)⟩
         (hθ.snoc (e₀ := .var) t)
 
-theorem Quality.eq_prop_of_le {s : Quality} (h : s ≤ .prop) : s = .prop := by
-  cases s with
-  | prop => rfl
-  | type => exact absurd h (by decide)
-
 theorem NestRel.prop_all {n : Nat} {A : Term 0 []} {F : TermRel}
     (hF : NestRel sig ι n (fun m _ => levelRel sig ι m) .prop .plain A F) {t u : Term 0 []}
     (h : F t u) (x y : Term 0 []) : F x y := by
@@ -1148,7 +1143,7 @@ theorem NestDesRel.related (hd : sig.Distinct) {n : Nat} {s : Quality}
       have h₃ := (iff _ _).2 ((ho.1.resumed_right hd hr₂).symm.resumed_right hd hr₁).symm
       refine ⟨(iff _ _).2 hu.1, (iff _ _).2 (hu.1.resumed_right hd hr₁'), h₃, fun hs => ?_⟩
       subst hs
-      rw [Quality.eq_prop_of_le hκ] at hF'
+      rw [hκ rfl] at hF'
       exact NestRel.prop_all hF' h₃ _ _
     have h₀ : AbstractionRel _ F (o₁ d ps) (o₁ d ps) := fun ts us hts => (key ts us hts).1
     have h₀' : AbstractionRel _ F (o₁ d ps) (u₁ d ps) := fun ts us hts => (key ts us hts).2.1
@@ -1175,7 +1170,7 @@ theorem NestDesRel.related (hd : sig.Distinct) {n : Nat} {s : Quality}
       (fun d p q ς ps' Ξ Θ B ψ hpos => h₁ d p q ς ps' Ξ Θ B ψ (.there hpos))
       (fun d p q ς ps' Ξ Θ B ψ hpos => h₂ d p q ς ps' Ξ Θ B ψ (.there hpos))
     exact ⟨⟨fun ts us hts => (key ts us hts).1, ih.1⟩, fun hs =>
-      ⟨fun ts us hts => (key ts us hts).2 (Quality.eq_prop_of_le (hs ▸ hκ)) _ _, ih.2 hs⟩⟩
+      ⟨fun ts us hts => (key ts us hts).2 (hκ hs) _ _, ih.2 hs⟩⟩
 termination_by structural h => h
 
 /-- The resumptions of the terms of two instances of the fields are related by the equality `S` of
