@@ -472,7 +472,7 @@ theorem Term.Resumed.levelEquiv {sig : Signature} {k : Nat} (hsig : sig.Distinct
       Term.LevelEquiv.observed names (some D) r qs ps s χ hl hTT hSs hgs hκ ht⟩
   | _, Γ, _, Ss₂, _, gs₂, _, _, _, _, _, _,
       .codata (decl := decl) (T := T) (E := E) (ls' := ls'₁) (as := as₁) (νs := νs) (gs' := gs'₁)
-        h hI has hdir hpo hgl hgs hgo hgr hgt,
+        h hI has hdir hpo hnest hgl hgs hgo hgr hgt,
       hSs, hgse₀, hTT, ht => by
     cases hTT with
     | @inst _ _ _ _ _ ls'₂ _ _ as₂ hls hase =>
@@ -532,7 +532,7 @@ theorem Term.Resumed.levelEquiv {sig : Signature} {k : Nat} (hsig : sig.Distinct
         fun c g hg =>
         let ⟨g', hg', hq⟩ := hQ c.i _ hg c rfl
         (show g' = g by cases hg'; rfl) ▸ hq
-      refine ⟨_, .codata h hI₂ (hase.instancesAt has) hdir hpo (hgse.length_eq.symm.trans hgl)
+      refine ⟨_, .codata h hI₂ (hase.instancesAt has) hdir hpo hnest (hgse.length_eq.symm.trans hgl)
           (fun c => ?_) (fun c g hT hg => (hQ' c g hg).1 hT)
           (fun c g hT hB hg => (hQ' c g hg).2.1 hT hB)
           (fun c g hT hB hg => (hQ' c g hg).2.2 hT hB),

@@ -694,11 +694,163 @@ theorem WfFields.exists_resumed {sigF : Signature} {decl : TypeDeclaration}
     exact absurd hn (hnn _ List.mem_cons_self μs)
   all_goals intros; trivial
 
+/-- The nesting of the abstraction to a variable of the arguments of an instance does not change
+under a renaming that keeps the nestings. -/
+theorem InstanceArgs.nest_toSubst_rename {α : Type} (mark : Name → Option α) {Γ Γ' Δ : Scope}
+    (ρ : Ren Γ' Γ) {ν : Nesting α Γ} {ν' : Nesting α Γ'}
+    (h : ∀ (e : Scope.Entry) (x : Var Γ e), ν' (ρ x) = ν x) (as : InstanceArgs k Γ Δ)
+    {e : Scope.Entry} (y : Var Δ e) :
+    ((as.rename ρ).toSubst y).nest mark (Nesting.liftN e.params.length @ν') =
+      (as.toSubst y).nest mark (Nesting.liftN e.params.length @ν) := by
+  rw [← InstanceArgs.toSubst_rename]
+  exact Term.nest_rename _ _ (Nesting.liftN_rename _ h) _
+
+/-- The result of a recursive destructor of the destructors `d̄` of a type, renamed by `β`, has the
+nestings `λ̄` of the arguments `ā₀` of the type, when these are plain at the parameters that vary and
+the destructors are strictly positive in the variables with a position: its uniform arguments are
+those of the type, and its arguments of the parameters that vary hold no position. -/
+theorem WfDestructors.nest_recursive {sig : Signature} {decl : TypeDeclaration}
+    {ι : Instance decl.sorts decl.grades} {marks : Name → Nat → Prop}
+    (hu : ∀ D ∈ decl.names, ∀ j < decl.uniformScope.length + decl.varying, marks D j →
+      j < decl.uniformScope.length)
+    {νs : List (Nest Name)} (hlen : νs.length = decl.scope.length)
+    (hvar : ∀ (e : Scope.Entry) (y : Var decl.scope e), decl.uniformScope.length ≤ y.level →
+      Nesting.ofArgs νs y = .plain) :
+    {Δ : Scope} → {ns : List Name} → {ν : Nesting Nat Δ} →
+      {as₀ : InstanceArgs decl.levels Δ decl.scope} → {ctx : Context decl.levels Δ} →
+      {ds : Destructors decl.levels Δ ns} → {κ : Universe decl.levels} →
+      WfDestructors sig decl ι @ν as₀ ctx ds κ →
+      ∀ (Ξ₀ : Scope) (ds' : Destructors decl.levels Ξ₀ ns) (β : Ren Ξ₀ Δ), ds' = ds.rename β →
+      ∀ (Λ : Nesting Name Ξ₀),
+      (∀ (e : Scope.Entry) (x : Var Ξ₀ e), Λ x ≠ .plain → Destructors.Positive marks x ds') →
+      (∀ (e : Scope.Entry) (y : Var decl.scope e), ((as₀.rename β).toSubst y).nest (fun _ => none)
+        (Nesting.liftN e.params.length @Λ) = Nesting.ofArgs νs y) →
+      ∀ {d : Name} {p q ς : Grade} {ps' : List Parameter} {Ξ : Scope}
+        {Θ : Telescope decl.levels Ξ ps'} {B : Term decl.levels (Ξ.extend ps'.length)}
+        {ψ : ResultOwnership Grade ps'.length} (h : Destructors.Pos d p q ς ds' Ξ Θ B ψ) {D : Name},
+        B.blockNest decl.names = .direct D →
+        B.nest (fun _ => none) (Nesting.liftN ps'.length (h.nesting @Λ)) = Nest.ofArgs νs
+  | _, _, _, _, _, _, _, .nil _ =>
+    fun Ξ₀ ds' β e Λ hpos hA {d p q ς ps' Ξ Θ B ψ} h => by
+    rw [Destructors.rename] at e
+    subst e
+    nomatch h
+  | _, _, _, as₀, _, _, _, .cons (ds := ds₀) hn₀ _ _ _ _ _ hds =>
+    fun Ξ₀ ds' β e Λ hpos hA {d p q ς ps' Ξ Θ B ψ} h D hB => by
+    rw [Destructors.rename] at e
+    subst e
+    cases h with
+    | here =>
+      rw [Term.blockNest_rename, hn₀] at hB
+      cases hB
+    | there h' =>
+      refine WfDestructors.nest_recursive hu hlen hvar hds _ _ (Ren.lift β) rfl (Nesting.lift @Λ)
+        (fun e x hx => by
+          cases x with
+          | zero => exact absurd rfl hx
+          | succ x => exact (hpos e x hx).cons_inv.2.2)
+        (fun e y => ?_) h' hB
+      refine (congrArg (fun a : InstanceArgs _ _ _ => (a.toSubst y).nest (fun _ => none)
+        (Nesting.liftN e.params.length (Nesting.lift @Λ))) ?_).trans
+        ((InstanceArgs.nest_toSubst_rename _ Ren.weaken (fun _ _ => rfl) _ y).trans (hA e y))
+      exact (InstanceArgs.rename_rename_of (α₁ := Ren.lift β) (α₂ := Ren.weaken)
+        (α₃ := fun x => (β x).succ) (fun _ => rfl) as₀).trans
+        (InstanceArgs.rename_rename_of (fun _ => rfl) as₀).symm
+  | _, _, _, as₀, _, _, _, .nested (ds := ds₀) hn₀ _ _ _ _ _ hds =>
+    fun Ξ₀ ds' β e Λ hpos hA {d p q ς ps' Ξ Θ B ψ} h D hB => by
+    rw [Destructors.rename,
+      Destructors.rename_rename_of (α₁ := Ren.lift β) (α₂ := Ren.weaken)
+        (α₃ := fun x => (β x).succ) (fun _ => rfl)] at e
+    subst e
+    cases h with
+    | here =>
+      rw [Term.blockNest_rename, hn₀] at hB
+      cases hB
+    | there h' =>
+      refine WfDestructors.nest_recursive hu hlen hvar hds _ _ (fun x => (β x).succ) rfl
+        (Nesting.lift @Λ) (fun e x hx => by
+          cases x with
+          | zero => exact absurd rfl hx
+          | succ x => exact (hpos e x hx).cons_inv.2.2)
+        (fun e y => ?_) h' hB
+      refine (congrArg (fun a : InstanceArgs _ _ _ => (a.toSubst y).nest (fun _ => none)
+        (Nesting.liftN e.params.length (Nesting.lift @Λ))) ?_).trans
+        ((InstanceArgs.nest_toSubst_rename _ Ren.weaken (fun _ _ => rfl) _ y).trans (hA e y))
+      exact (InstanceArgs.rename_rename_of (fun _ => rfl) as₀).symm
+  | _, _, _, as₀, _, _, _, .recursive (ps := ps₀) (D := D₀) (ds := ds₀) (bs := bs₀) hD _ _ _ hds =>
+    fun Ξ₀ ds' β e Λ hpos hA {d p q ς ps' Ξ Θ B ψ} h D hB => by
+    rw [Destructors.rename,
+      Destructors.rename_rename_of (α₁ := Ren.lift β) (α₂ := Ren.weaken)
+        (α₃ := fun x => (β x).succ) (fun _ => rfl)] at e
+    subst e
+    cases h with
+    | here =>
+      have hbs : ∀ (e : Scope.Entry) (z : Var (Ξ₀.extend ps₀.length) e),
+          Nesting.liftN ps₀.length @Λ z ≠ .plain →
+            (bs₀.rename (Ren.liftN ps₀.length β)).Avoids z := fun e z hz => by
+        obtain ⟨x, rfl, hx⟩ := Nesting.exists_of_liftN _ z hz
+        have h0 := (hpos e x hx).cons_inv.2.1
+        unfold TypeDeclaration.blockInstance at h0
+        rw [Term.rename] at h0
+        have h1 := Term.Positive.inst_args h0
+        rw [InstanceArgs.withVarying_rename] at h1
+        exact (InstanceArgs.Positive.withVarying_avoids _ _ (hu D₀ hD) h1).1
+      show Nest.ofArgs (((((as₀.rename (Ren.weakenN ps₀.length)).uniform decl.varying).withVarying
+        bs₀).rename (Ren.liftN ps₀.length β)).nest (fun _ => none)
+          (Nesting.liftN ps₀.length @Λ)) = Nest.ofArgs νs
+      rw [InstanceArgs.withVarying_rename, ← InstanceArgs.uniform_rename]
+      refine congrArg Nest.ofArgs (InstanceArgs.nest_eq_of_toSubst _ _ νs hlen fun e y => ?_)
+      rcases Nat.lt_or_ge y.level decl.uniformScope.length with hy | hy
+      · rw [InstanceArgs.toSubst_uniform_withVarying _ _ y hy]
+        rw [(InstanceArgs.rename_rename_of (α₁ := Ren.liftN ps₀.length β)
+            (α₂ := Ren.weakenN ps₀.length) (fun x => Ren.liftN_weakenN ps₀.length β x) as₀).trans
+          (InstanceArgs.rename_rename_of (α₁ := Ren.weakenN ps₀.length) (α₂ := β) (fun _ => rfl)
+            as₀).symm]
+        exact (InstanceArgs.nest_toSubst_rename _ (Ren.weakenN ps₀.length)
+          (fun _ x => Nesting.liftN_weakenN _ _ x) _ y).trans (hA e y)
+      · rw [hvar e y hy]
+        exact InstanceArgs.nest_toSubst_withVarying _ _ _
+          (fun _ y' hy' => absurd (Var.level_lt y') (Nat.not_lt.2 hy')) hbs e y hy
+    | there h' =>
+      refine WfDestructors.nest_recursive hu hlen hvar hds _ _ (fun x => (β x).succ) rfl
+        (Nesting.lift @Λ) (fun e x hx => by
+          cases x with
+          | zero => exact absurd rfl hx
+          | succ x => exact (hpos e x hx).cons_inv.2.2)
+        (fun e y => ?_) h' hB
+      refine (congrArg (fun a : InstanceArgs _ _ _ => (a.toSubst y).nest (fun _ => none)
+        (Nesting.liftN e.params.length (Nesting.lift @Λ))) ?_).trans
+        ((InstanceArgs.nest_toSubst_rename _ Ren.weaken (fun _ _ => rfl) _ y).trans (hA e y))
+      exact (InstanceArgs.rename_rename_of (fun _ => rfl) as₀).symm
+  | _, _, _, as₀, _, _, _, .nestedBlock (ds := ds₀) hn₀ _ _ _ _ _ _ _ hds =>
+    fun Ξ₀ ds' β e Λ hpos hA {d p q ς ps' Ξ Θ B ψ} h D hB => by
+    rw [Destructors.rename,
+      Destructors.rename_rename_of (α₁ := Ren.lift β) (α₂ := Ren.weaken)
+        (α₃ := fun x => (β x).succ) (fun _ => rfl)] at e
+    subst e
+    cases h with
+    | here =>
+      rw [Term.blockNest_rename, hn₀] at hB
+      cases hB
+    | there h' =>
+      refine WfDestructors.nest_recursive hu hlen hvar hds _ _ (fun x => (β x).succ) rfl
+        (Nesting.lift @Λ) (fun e x hx => by
+          cases x with
+          | zero => exact absurd rfl hx
+          | succ x => exact (hpos e x hx).cons_inv.2.2)
+        (fun e y => ?_) h' hB
+      refine (congrArg (fun a : InstanceArgs _ _ _ => (a.toSubst y).nest (fun _ => none)
+        (Nesting.liftN e.params.length (Nesting.lift @Λ))) ?_).trans
+        ((InstanceArgs.nest_toSubst_rename _ Ren.weaken (fun _ _ => rfl) _ y).trans (hA e y))
+      exact (InstanceArgs.rename_rename_of (fun _ => rfl) as₀).symm
+
 /-- The instances of the codata types of a well-formed signature that have a map are resumable at
 the nestings of their arguments when these are: the corecursor of the type from the term resumes
 the observation of its state by each of its destructors that is not recursive at the nesting of its
 result, which is strictly positive below the declared types that have a map, in the signature before
-the type, and resumable by recursion on this signature. -/
+the type, and resumable by recursion on this signature.
+The result of a recursive destructor keeps the nestings of the arguments, since the type declares
+strict positivity in uniform parameters only. -/
 theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
     (hs : ∀ decl, Entry.typeDeclaration decl ∈ sig' → Entry.typeDeclaration decl ∈ sig) :
     Signature.InstancesResumable sig names r qs ls ps κ χ sig' := by
@@ -898,7 +1050,17 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
   | data hb _ _ _ _ _ _ =>
     have hT' := hT.2.1
     simp [TypeDeclaration.codataTypes, hb] at hT'
-  | codata _ _ _ hds hpF _ _ huF =>
+  | codata hb _ _ hds hpF _ freshF huF =>
+    have hu : ∀ D ∈ decl.names, ∀ j < decl.uniformScope.length + decl.varying,
+        Signature.PositiveIn sigF decl D j → j < decl.uniformScope.length :=
+      fun D hD j hj hm => by
+      rcases hm with (⟨T', hT', -, -⟩ | ⟨T', hT', -, hp'⟩) | ⟨decl', T', hT', -⟩
+      · simp [TypeDeclaration.dataTypes, hb] at hT'
+      · have h := huF T' hT' j (by rw [Scope.length_extend]; exact hj) hp'
+        rw [Scope.length_extend] at h
+        exact Nat.lt_of_add_lt_add_right h
+      · exact absurd (hT'.2.2 ▸ TypeDeclaration.codata_name_mem_names hT'.2.1)
+          (freshF _ hT'.1 D hD)
     have hU : ∀ {e : Scope.Entry} (y : Var decl.scope e), (Nesting.ofArgs νs y).isPlain = false →
         y.level < decl.uniformScope.length := fun y hy => by
       have h := huF T hT.2.1 y.level (Var.level_lt y) (hTmark y hy)
@@ -908,6 +1070,24 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
       cases List.eq_of_nodup_map (TypeDeclaration.codataTypes_nodup (hd.nodup hT.1)) hT' hT.2.1
         (hn.trans hT.2.2.symm)
       exact (hTplain I).direct E
+    have hnest : ∀ c : decl.CodataCase hI.inst, c.T' = T →
+        c.B.blockNest decl.names = .direct E → c.B.nest (fun _ => none)
+          (Nesting.liftN c.ps₁.length (c.hd.nesting (Nesting.ofArgs νs))) = .inst νs := by
+      rintro ⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hi, hd₀⟩ hT' hB
+      obtain rfl : T = T' := hT'.symm
+      refine (WfDestructors.nest_recursive hu hlen (fun e y hy => ?_) (hds hI.inst hadm T hT.2.1)
+        _ _ (fun x => x) (Destructors.rename_id_of (fun _ => rfl) _).symm (Nesting.ofArgs νs)
+        (fun e x hx => hpF hI.inst hadm T hT.2.1 x (hTmark x (Nest.isPlain_eq_false hx)))
+        (fun e y => ?_) hd₀ hB).trans ?_
+      · cases h : (Nesting.ofArgs νs y).isPlain with
+        | true => exact Nest.isPlain_iff.1 h
+        | false => exact absurd (hU y h) (Nat.not_lt.2 hy)
+      · rw [InstanceArgs.identity_rename_toSubst]
+        exact Nesting.liftN_weakenN _ _ y
+      · unfold Nest.ofArgs
+        split
+        · next h => exact absurd (Nesting.isPlain_ofArgs_of_all h y₀) (by simp [hy₀])
+        · rfl
     intro Γ' θ Ss gs t
     rw [Term.subst]
     have has' := InstanceArgs.Resumable.subst θ has
@@ -991,7 +1171,7 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
     exact ⟨_, .codata ⟨hs _ hT.1, hT.2⟩ hI (InstanceArgs.Resumable.instancesAt has') hdir
       (fun e x hx => ⟨hU x (Nest.isPlain_eq_false hx),
         (hpF hI.inst hadm T hT.2.1 x (hTmark x (Nest.isPlain_eq_false hx))).mono
-          fun _ _ _ => trivial⟩) hgl
+          fun _ _ _ => trivial⟩) hnest hgl
       (fun c => let ⟨g, hg, _⟩ := hb c; ⟨g, hg⟩) (fun c g hT hg => (hb' c g hg).1 hT)
       (fun c g hT hB hg => (hb' c g hg).2.1 hT hB) (fun c g hT hB hg => (hb' c g hg).2.2 hT hB)⟩
 termination_by sig'.length

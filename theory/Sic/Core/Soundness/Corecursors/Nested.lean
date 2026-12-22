@@ -385,7 +385,7 @@ theorem Term.Resumed.codata_branch (hd : sig.Distinct) {decl : TypeDeclaration} 
           Computesι sig ι (g.subst us.toSubst) v) := by
   generalize hA : Term.inst D qs₀ ls' ps₀ as' = A at hr
   cases hr with
-  | codata h' hI' hin _ hpo _ hgs _ _ hgt =>
+  | codata h' hI' hin _ hpo _ _ hgs _ _ hgt =>
     injection hA with _ _ hD hqs hls hps has
     subst hD hqs hls hps
     obtain ⟨rfl, hT⟩ := hd.interpret.hasCodataType_unique h.interpret h'

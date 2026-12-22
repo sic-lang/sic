@@ -117,9 +117,9 @@ inductive Term.Resumed (sig : Signature) (names : List Name) (r : Grade) (qs : L
         (Term.observed names (some D) r qs ls ps T Ss gs κ χ t)
   /-- An instance of a codata type that has a map, whose nesting is not a position, and whose
   destructors are strictly positive in the parameters whose arguments have positions, which are
-  uniform, and are plain or recursive to the type itself: the corecursor of this instance from the
-  term, whose state `z` of each type of the block is a term of this type at the types of the
-  positions.
+  uniform, and are plain or recursive to the type itself, at the nestings of its arguments: the
+  corecursor of this instance from the term, whose state `z` of each type of the block is a term of
+  this type at the types of the positions.
   Its branch of each destructor of the type that is not recursive resumes the observation of `z` by
   this destructor, at the nesting of its result, whose variables are the parameters of the type, at
   the nestings of their arguments; its branch of a recursive destructor gives this observation as a
@@ -138,6 +138,9 @@ inductive Term.Resumed (sig : Signature) (names : List Name) (r : Grade) (qs : L
       (hpos : ∀ (e : Scope.Entry) (x : Var decl.scope e), Nesting.ofArgs νs x ≠ .plain →
         x.level < decl.uniformScope.length ∧
           Destructors.Positive (fun _ _ => True) x (T.body hI.inst))
+      (hnest : ∀ c : decl.CodataCase hI.inst, c.T' = T → c.B.blockNest decl.names = .direct E →
+        c.B.nest (fun _ => none)
+          (Nesting.liftN c.ps₁.length (c.hd.nesting (Nesting.ofArgs νs))) = .inst νs)
       (hgl : gs'.length = decl.codataCases.length)
       (hgs : ∀ c : decl.CodataCase hI.inst, ∃ g,
         gs'.get c.i = some ⟨decl.varyingParams.length, 1, c.ps₁.length, g⟩)
@@ -991,8 +994,8 @@ theorem Term.Resumed.regrade {sig : Signature} {names : List Name} {r : Grade}
   cases h with
   | plain => exact ⟨_, .plain⟩
   | block hT => exact ⟨_, .block hT⟩
-  | codata h hI has hdir hpos hgl hgs hgo hgr hgt =>
-    exact ⟨_, .codata h hI has hdir hpos hgl hgs hgo hgr hgt⟩
+  | codata h hI has hdir hpos hnest hgl hgs hgo hgr hgt =>
+    exact ⟨_, .codata h hI has hdir hpos hnest hgl hgs hgo hgr hgt⟩
   | data h hI has hpos hCl hC hul hus hut =>
     exact ⟨_, .data h hI has hpos hCl hC hul hus hut⟩
 

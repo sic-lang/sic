@@ -369,6 +369,14 @@ theorem InstanceArgs.exists_ofArgs (mark : Name → Option α) {Γ : Scope} {ν 
       obtain ⟨e, y, hy⟩ := InstanceArgs.exists_ofArgs mark as h
       exact ⟨e, .succ y, hy⟩
 
+theorem Nesting.isPlain_ofArgs_of_all : {Γ : Scope} → {νs : List (Nest α)} →
+    νs.all Nest.isPlain = true → ∀ {e : Scope.Entry} (y : Var Γ e),
+      (Nesting.ofArgs νs y).isPlain = true
+  | _, [], _, _, .zero | _, [], _, _, .succ _ => rfl
+  | _, _ :: _, h, _, .zero => (Bool.and_eq_true _ _ ▸ List.all_cons ▸ h).1
+  | _, _ :: _, h, _, .succ y =>
+    Nesting.isPlain_ofArgs_of_all (Bool.and_eq_true _ _ ▸ List.all_cons ▸ h).2 y
+
 /-- The nestings of the terms `t̄`, the first one first: the nestings of the arguments that vary of
 an instance. -/
 def Args.nest {Γ : Scope} {ps : List Parameter} (mark : Name → Option α) (Λ : Nesting α Γ) :

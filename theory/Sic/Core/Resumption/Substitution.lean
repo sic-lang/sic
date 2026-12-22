@@ -144,11 +144,11 @@ theorem Term.Resumed.subst {ls : List (Level k)} {κ : Universe k} {Δ : Scope} 
   | .block hT, Γ, θ => by
     rw [Term.observed_subst θ names _ r qs ls ps (fun _ => hT)]
     exact .block (hT.subst θ)
-  | .codata (decl := decl) (as := as) (gs' := gs') h hI has hdir hpos hgl hgs hgo hgr hgt,
+  | .codata (decl := decl) (as := as) (gs' := gs') h hI has hdir hpos hnest hgl hgs hgo hgr hgt,
       Γ, θ => by
     simp only [Term.subst, Terms.subst]
     rw [hI.mapStates_subst, InstanceArgs.positionsIn_subst names κ r θ Ss has]
-    refine .codata h hI (InstanceArgs.instancesAt_subst θ has) hdir hpos
+    refine .codata h hI (InstanceArgs.instancesAt_subst θ has) hdir hpos hnest
       ((DestructorBranches.length_subst θ gs').trans hgl) (fun c => ?_) (fun c g hT hg => ?_)
       (fun c g hT hB hg => ?_) (fun c g hT hB hg => ?_)
     · obtain ⟨g, hg⟩ := hgs c
@@ -235,10 +235,10 @@ theorem Term.Resumed.substLevels {k' : Nat} (L : Fin k → Level k') {ls : List 
   | .block hT => by
     rw [Term.observed_substLevels]
     exact .block (hT.substLevels L)
-  | .codata (as := as) (gs' := gs') h hI has hdir hpos hgl hgs hgo hgr hgt => by
+  | .codata (as := as) (gs' := gs') h hI has hdir hpos hnest hgl hgs hgo hgr hgt => by
     simp only [Term.substLevels, Terms.substLevels]
     rw [hI.mapStates_substLevels, InstanceArgs.positionsIn_substLevels]
-    refine .codata h (hI.substLevels L) (InstanceArgs.instancesAt_substLevels L has) hdir hpos
+    refine .codata h (hI.substLevels L) (InstanceArgs.instancesAt_substLevels L has) hdir hpos hnest
       ((DestructorBranches.length_substLevels L gs').trans hgl) (fun c => ?_)
       (fun c g hT hg => ?_) (fun c g hT hB hg => ?_) (fun c g hT hB hg => ?_)
     · obtain ⟨g, hg⟩ := hgs c
