@@ -686,8 +686,8 @@ def Term.positions {Γ : Scope} {ps : List Parameter} (κ : Universe k) (r χ : 
     (Prelude.doneGrade κ.quality) χ (S.pack κs (Telescope.packLevel κs .zero)) T
 
 /-- `next(⟨t̄⟩)`: the position of a corecursor of the grade `r` at a new state `t̄`, the arguments of
-the telescope `Θ`, whose entries live in the sorts `κ̄`, packed, at its instance `T` of the sort `κ`,
-with the constant `χ` of the ownership, a term of `Term.positions κ r χ Θ κ̄ T`. -/
+the telescope `Θ`, whose entries live in the sorts `κ̄`, packed, at its instance `T` of the sort
+`κ`, with the constant `χ` of the ownership, a term of `Term.positions κ r χ Θ κ̄ T`. -/
 def Term.position {Γ : Scope} {ps : List Parameter} (κ : Universe k) (r χ : Grade)
     (S : Telescope k Γ ps) (κs : List (Universe k)) (ts : Args k Γ ps) (T : Term k Γ) : Term k Γ :=
   .ctor "Step" [κ.quality] [Telescope.packLevel κs (Telescope.packLevel κs .zero), κ.level]

@@ -38,8 +38,8 @@ variable {k : Nat}
 
 The map of a codata type at an instance `D ā` takes a term of the type at the types of the
 positions, whose arguments are `ā'`, to a term of `D ā`: it is the corecursor of the block whose
-state of each type `D'` is a term `z` of `D'(ā'_u, x̄)`, at the variables `x̄` of the parameters that
-vary. -/
+state of each type `D'` is a term `z` of `D'(ā'_u, x̄)`, at the variables `x̄` of the parameters
+that vary. -/
 
 namespace TypeDeclaration.AsMany
 
@@ -67,8 +67,8 @@ abbrev mapObservation (hI : decl.AsMany qs ls ps) (c : decl.CodataCase hI.inst)
     Term k (((Γ.extend decl.varyingParams.length).extend 1).extend c.ps₁.length) :=
   Term.observation c.T'.name qs ls ps (hI.mapArgs as) (.var₀ .zero) c.d c.ps₁
 
-/-- `B[(ā_u, x̄) / Δ, z.T' / d̄₁]`: the result of the destructor of the case `c` at the arguments `ā`
-and at the observations of the state `z` of a map by the destructors before it. -/
+/-- `B[(ā_u, x̄) / Δ, z.T' / d̄₁]`: the result of the destructor of the case `c` at the arguments
+`ā` and at the observations of the state `z` of a map by the destructors before it. -/
 abbrev mapResult (hI : decl.AsMany qs ls ps) (c : decl.CodataCase hI.inst)
     (as : InstanceArgs k Γ decl.scope) :
     Term k (((Γ.extend decl.varyingParams.length).extend 1).extend c.ps₁.length) :=
