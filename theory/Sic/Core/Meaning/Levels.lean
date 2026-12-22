@@ -280,6 +280,18 @@ theorem Term.LevelEquiv.varyingTerms {k : Nat} {Γ : Scope} (n : Nat) {T₁ T₂
   case inst has => exact has.varyingTerms n .nil
   all_goals exact Terms.LevelEquiv.refl _
 
+theorem Term.positions_levelEquiv {k : Nat} {Γ : Scope} {ps : List Parameter}
+    {κ₁ κ₂ : Universe k} (hq : κ₁.quality = κ₂.quality) (hl : κ₁.level ≈ κ₂.level) (r χ : Grade)
+    {S₁ S₂ : Telescope k Γ ps} (hS : Telescope.LevelEquiv S₁ S₂) {κs₁ κs₂ : List (Universe k)}
+    (hκs : Universe.ListEquiv κs₁ κs₂) {T₁ T₂ : Term k Γ} (hT : Term.LevelEquiv T₁ T₂) :
+    Term.LevelEquiv (Term.positions κ₁ r χ S₁ κs₁ T₁) (Term.positions κ₂ r χ S₂ κs₂ T₂) := by
+  obtain ⟨s, l₁⟩ := κ₁
+  obtain ⟨_, l₂⟩ := κ₂
+  cases hq
+  have h0 := Telescope.packLevel_equiv hκs (Level.equivalence.refl .zero)
+  exact .inst _ _ _ (.cons (Telescope.packLevel_equiv hκs h0) (.cons hl .nil))
+    (.snoc (.snoc .nil (hS.pack hκs h0)) hT)
+
 /-- The type of the positions of a state at instances equal up to their levels. -/
 theorem Term.LevelEquiv.positionAt {k : Nat} {Γ : Scope} (names : List Name) (r χ : Grade)
     (s : Quality) {l₁ l₂ : Level k} {Ss₁ Ss₂ : States k Γ} (D : Name) {T₁ T₂ : Term k Γ}
@@ -295,9 +307,8 @@ theorem Term.LevelEquiv.positionAt {k : Nat} {Γ : Scope} (names : List Name) (r
       ⟨h₁', h₂'⟩ | ⟨S₁', S₂', h₁', h₂', hS'⟩
     · rw [h₁', h₂']; exact hT
     · rw [h₁', h₂']
-      have h0 := Telescope.packLevel_equiv hκs (Level.equivalence.refl .zero)
-      exact .inst _ _ _ (.cons (Telescope.packLevel_equiv hκs h0) (.cons hκ .nil))
-        (.snoc (.snoc .nil (hS'.pack hκs h0)) hT)
+      exact Term.positions_levelEquiv (κ₁ := ⟨s, l₁⟩) (κ₂ := ⟨s, l₂⟩) rfl hκ r χ hS'
+        hκs hT
 
 mutual
 
