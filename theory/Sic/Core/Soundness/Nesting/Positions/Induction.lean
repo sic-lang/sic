@@ -49,18 +49,21 @@ structure PosInduction (M : PosMotive) (MF : PosFieldsMotive) : Prop where
   /-- A position. -/
   direct : ∀ {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {a : α} {A₁ A₂ : Term 0 []},
     E a A₁ A₂ → M E (.direct a) A₁ A₂
-  /-- An instance of a codata type, whose family `P` relates only its instances and is closed under
-  the change of their levels, and whose destructors have the property at each pair of `P`. -/
+  /-- An instance of a codata type, whose family `P` relates only its instances at the uniform
+  arguments of the two instances and is closed under the change of their levels, and whose
+  destructors have the property at each pair of `P`. -/
   codata : ∀ {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
-    {ls : List (Level 0)} {ps : List Grade} {as : InstanceArgs 0 [] decl.scope} {A₂ : Term 0 []}
+    {ls ls₂ : List (Level 0)} {ps : List Grade} {as as₂ : InstanceArgs 0 [] decl.scope}
     {νs : List (Nest α)}, sig.HasCodataType D decl T → ∀ hI : decl.AsMany qs ls ps,
-    (T.body hI.inst).Direct decl.names D →
-    ∀ P : Name → Term 0 [] → Term 0 [] → Prop, P D (.inst D qs ls ps as) A₂ →
+    Level.ListEquiv ls ls₂ → (T.body hI.inst).Direct decl.names D →
+    ∀ P : Name → Term 0 [] → Term 0 [] → Prop,
+    P D (.inst D qs ls ps as) (.inst D qs ls₂ ps as₂) →
     (∀ y B₁ B₂ B₁' B₂', P y B₁ B₂ → Term.LevelEquiv B₁ B₁' → Term.LevelEquiv B₂ B₂' →
       P y B₁' B₂') →
-    (∀ y B₁ B₂, P y B₁ B₂ → y = D ∧ ∃ (l₂ : List (Level 0)) (_ : decl.AsMany qs l₂ ps)
-      (as₂ : InstanceArgs 0 [] decl.scope), B₂ = .inst D qs l₂ ps as₂) →
+    (∀ y B₁ B₂, P y B₁ B₂ → y = D ∧ ∃ bs₁ bs₂ : Args 0 [] decl.varyingParams,
+      Term.LevelEquiv B₁ (.inst D qs ls ps ((as.uniform decl.varying).withVarying bs₁)) ∧
+      Term.LevelEquiv B₂ (.inst D qs ls₂ ps ((as₂.uniform decl.varying).withVarying bs₂))) →
     (∀ (l₁ l₂ : List (Level 0)) (hI₁ : decl.AsMany qs l₁ ps)
       (as₁ as₂ : InstanceArgs 0 [] decl.scope),
       P D (.inst D qs l₁ ps as₁) (.inst D qs l₂ ps as₂) → ∀ f₁ f₂ : Observations,
@@ -84,7 +87,7 @@ structure PosInduction (M : PosMotive) (MF : PosFieldsMotive) : Prop where
           (Nesting.liftN ps'.length (hpos.nesting (innerNesting νs))))
         (B.subst (Subst.append (hpos.obsSubst f₁ as₁.toSubst) ts.toSubst))
         (B.subst (Subst.append (hpos.obsSubst f₂ as₂.toSubst) us.toSubst))) →
-    M E (.inst νs) (.inst D qs ls ps as) A₂
+    M E (.inst νs) (.inst D qs ls ps as) (.inst D qs ls₂ ps as₂)
   /-- An instance of a data type, whose fields have the property at the recursive instances of the
   type. -/
   data : ∀ {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {decl : TypeDeclaration} {D : Name}
@@ -166,18 +169,16 @@ theorem PosInduction.levelEquiv (hM : PosInduction sig ι M MF) (hd : sig.Distin
     | inst _ _ _ hls₁ has₁ =>
     cases h₂ with
     | inst _ _ _ hls₂ has₂ =>
-    refine hM.codata h (hI.levelEquiv hls₁) hdir
-      (fun y B₁ B₂ => (y = D ∧ ∃ (l₂ : List (Level 0)) (_ : decl.AsMany qs l₂ ps)
-          (as₂ : InstanceArgs 0 [] decl.scope), B₂ = .inst D qs l₂ ps as₂) ∧
+    refine hM.codata h (hI.levelEquiv hls₁) (hls₁.symm.trans (hls.trans hls₂)) hdir
+      (fun y B₁ B₂ => (y = D ∧ ∃ bs₁ bs₂ : Args 0 [] decl.varyingParams,
+          Term.LevelEquiv B₁ (.inst D qs _ ps ((_ : InstanceArgs 0 [] _).withVarying bs₁)) ∧
+          Term.LevelEquiv B₂ (.inst D qs _ ps ((_ : InstanceArgs 0 [] _).withVarying bs₂))) ∧
         ∃ C₁ C₂, P y C₁ C₂ ∧ Term.LevelEquiv C₁ B₁ ∧ Term.LevelEquiv C₂ B₂)
-      ⟨⟨rfl, _, hI.levelEquiv (hls.trans hls₂), _, rfl⟩, _, _, hP, .inst _ _ _ hls₁ has₁,
-        .inst _ _ _ hls₂ has₂⟩
-      (fun y B₁ B₂ B₁' B₂' ⟨⟨hy, l₂, hI₂, as₂, e⟩, C₁, C₂, hp, e₁, e₂⟩ h₁ h₂ => by
-        subst e
-        cases h₂ with
-        | inst _ _ _ hl has =>
-          exact ⟨⟨hy, _, hI₂.levelEquiv hl, _, rfl⟩, _, _, hp, e₁.trans h₁,
-            e₂.trans (.inst _ _ _ hl has)⟩)
+      ⟨⟨rfl, _, _, by rw [InstanceArgs.withVarying_split]; exact .refl _,
+          by rw [InstanceArgs.withVarying_split]; exact .refl _⟩,
+        _, _, hP, .inst _ _ _ hls₁ has₁, .inst _ _ _ hls₂ has₂⟩
+      (fun y B₁ B₂ B₁' B₂' ⟨⟨hy, bs₁, bs₂, u₁, u₂⟩, C₁, C₂, hp, e₁, e₂⟩ h₁ h₂ =>
+        ⟨⟨hy, bs₁, bs₂, h₁.symm.trans u₁, h₂.symm.trans u₂⟩, _, _, hp, e₁.trans h₁, e₂.trans h₂⟩)
       (fun _ _ _ h => h.1) fun l₁ l₂ hI₁ as₁ as₂ ⟨_, C₁, C₂, hp, e₁, e₂⟩ f₁ f₂ hf => ?_
     cases e₁ with
     | inst _ _ _ hl₁ ha₁ =>
@@ -191,10 +192,13 @@ theorem PosInduction.levelEquiv (hM : PosInduction sig ι M MF) (hd : sig.Distin
       ha₂.toSubst (fun hpos => ?_) hf
     · rintro (a | y) B₁ B₂ B₁' B₂' hy hB h₁ h₂
       · exact hE a _ _ _ _ hy hB h₁ h₂
-      · obtain ⟨_, bs₂, -, e⟩ := hu hy.2 y B₁ B₂ hB
-        cases h₂.symm.trans e with
-        | inst _ _ _ hl _ =>
-          exact ⟨⟨hy.1, _, hI.levelEquiv (hls.trans hl.symm), _, rfl⟩, _, _, hB, h₁, h₂⟩
+      · obtain ⟨bs₁, bs₂, u₁, u₂⟩ := hu hy.2 y B₁ B₂ hB
+        exact ⟨⟨hy.1, bs₁, bs₂,
+          (h₁.symm.trans u₁).trans (.inst _ _ _ hls₁
+            ((has₁.split _).1.withVarying (.refl _))),
+          (h₂.symm.trans u₂).trans (.inst _ _ _ hls₂
+            ((has₂.split _).1.withVarying (.refl _)))⟩,
+          _, _, hB, h₁, h₂⟩
     · rcases (hdir.substLevels hI₁.levelSubst).pos hpos with hB | hB
       · rw [Term.nest_marks_of_blockNest decl.names _ (fun _ _ => rfl) _ _ hB]
         exact Term.nest_all (fun _ _ h => nomatch h)
