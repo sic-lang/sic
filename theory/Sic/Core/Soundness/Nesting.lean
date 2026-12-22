@@ -529,7 +529,8 @@ def posReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (E : 
 destructor of a block that is strictly positive in the type variables of the block at the marks of
 this use. -/
 theorem Reading.readsFieldType {α J : Type} (R : Reading sig ι α J) (hS : TypingSound sig ι)
-    (use : NestUse) {sigT : Signature} (hent : sig.ValidEntries ι sigT) {decl : TypeDeclaration}
+    (hd : sig.Distinct) (use : NestUse) {sigT : Signature} (hent : sig.ValidEntries ι sigT)
+    (hpre : sigT.HasPrelude) {decl : TypeDeclaration}
     (fresh : ∀ e ∈ sigT, ∀ D ∈ decl.names, D ∉ e.names) (I : Instance decl.sorts decl.grades)
     {Γ : Scope} (as : InstanceArgs decl.levels Γ decl.scope) {ctx : Context decl.levels Γ}
     {κ κ₁ : Universe decl.levels}
@@ -543,7 +544,8 @@ theorem Reading.readsFieldType {α J : Type} (R : Reading sig ι α J) (hS : Typ
     (ρ : Fin decl.levels → Nat) : R.ReadsFieldType use.inner I as ctx κ A₀ ρ := by
   intro ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hν hE hNS _ s hr
   rw [use.inner_inner] at hNS hr
-  have h := ReadsInstances.readsNested hS hent (R.readsInstances hS use sigT hent) hA₀ decl fresh ρ
+  have h := ReadsInstances.readsNested hS hent
+    (R.readsInstances hS hd (fun e he => (hent e (hpre e he)).1) use sigT hent) hA₀ decl fresh ρ
     (fun x => x)
     (fun e x hx => by
       rw [Term.rename_id]
@@ -582,9 +584,11 @@ theorem Reading.readsFieldType_head {α J : Type} (R : Reading sig ι α J) (hS 
     · rw [hν y] at hx
       exact nomatch hx
     · exact hpos z
-  have h := R.readsHeads hS .field (fun _ => ⟨hd, fun e he => (hent e (hpre e he)).1⟩) sigT hent hA₀
+  have hpre' : sig.HasPrelude := fun e he => (hent e (hpre e he)).1
+  have h := R.readsHeads hS hd hpre' .field sigT hent hA₀
     decl fresh ρ (fun x => x) hposA hE (fun x => hNS.isPlain x)
-    (fun has => InstanceArgs.nestSubst hS hent (R.readsInstances hS .field sigT hent) decl fresh ρ
+    (fun has => InstanceArgs.nestSubst hS hent
+      (R.readsInstances hS hd hpre' .field sigT hent) decl fresh ρ
       (fun x => x) (sigT.RecursiveAt D) as₀ has hposA hE hNS)
     (by rw [Term.rename_id]; exact hn) s (by rw [Term.rename_id]; exact hr)
   rwa [Term.rename_id] at h

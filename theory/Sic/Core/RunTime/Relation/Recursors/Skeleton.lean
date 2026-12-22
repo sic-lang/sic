@@ -81,13 +81,13 @@ theorem NestRel.skeletonRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         obtain ⟨o₁, o₂, hw₁, -, hSo⟩ := CodataType.blockRel_unfold hm
           (TypeDeclaration.codataTypes_nodup (hd.nodup hdecl)) hT hA₀ hw
         exact NestedRunsAt.inst (n := n) hd hord (fun h0 => (h0 rfl).elim) hb hbn h hI hadm
-          (hrec nofun)
+          (hrec rfl)
           fun d p q ς ps₁ Ξ Θ B ψ hpos _ => by
             obtain ⟨SΘ, hΘ, hN⟩ := NestDesRel.skeletonRuns hd hord hb hbn rfl
               (hpos.substLevels hI.levelSubst)
               (hSb (Family.gfp Eb (CodataType.blockStep decl.codataTypes Sb)) Family.gfp_respects
                 T hT ls hI as hA₀)
-              (((hrec nofun).substLevels _).direct T.name)
+              (((hrec rfl).substLevels _).direct T.name)
               (Nesting.ofArgs_rel₃ hτs) (Nesting.ofArgs_rel₃ hνs)
               (hS T hT ls ls hI as as hP') hSo
               (ObsEquiv.of_computes hd h hI.toAsMany _ hc₁ hw₁)
@@ -97,7 +97,7 @@ theorem NestRel.skeletonRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
               (List.mem_of_getElem? hpos.getElem?_index)
             exact ⟨SΘ, fun _ _ _ _ => False, i, hi, hΘ, fun h0 => (h0 rfl).elim,
               fun ts hts => (hN ts hts).1 ((Term.blockNest_substLevels _ _ B).trans
-                ((hrec nofun).pos hpos)) _⟩
+                ((hrec rfl).pos hpos)) _⟩
   | .codataProp (decl := decl) (T := T) (ls := ls) (as := as) h hI hA hadm _ _ Eb _ hA₀ Sb hSb _ _
       hm, hτ, _, hν, hP, t, _, ht, R => by
     subst hA
@@ -110,13 +110,13 @@ theorem NestRel.skeletonRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         obtain ⟨o, hSo⟩ := CodataType.blockTruth_unfold hm
           (TypeDeclaration.codataTypes_nodup (hd.nodup hdecl)) hT hA₀ ht
         exact NestedRunsAt.inst (n := n) hd hord (fun h0 => (h0 rfl).elim) hb hbn h hI hadm
-          (hrec nofun)
+          (hrec rfl)
           fun d p q ς ps₁ Ξ Θ B ψ hpos _ => by
             obtain ⟨SΘ, hΘ, hN⟩ := NestDesRel.skeletonRuns hd hord hb hbn rfl
               (hpos.substLevels hI.levelSubst)
               (hSb (Family.gfp Eb (CodataType.blockTruthStep decl.codataTypes Sb))
                 Family.gfp_respects T hT ls hI as hA₀)
-              (((hrec nofun).substLevels _).direct T.name)
+              (((hrec rfl).substLevels _).direct T.name)
               (Nesting.ofArgs_rel₃ hτs) (Nesting.ofArgs_rel₃ hνs)
               (hS T hT ls ls hI as as hP') hSo
               (f₁ := t.observation _ _ _ _ _) (.inl rfl)
@@ -126,7 +126,7 @@ theorem NestRel.skeletonRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
               (List.mem_of_getElem? hpos.getElem?_index)
             exact ⟨SΘ, fun _ _ _ _ => False, i, hi, hΘ, fun h0 => (h0 rfl).elim,
               fun ts hts => (hN ts hts).1 ((Term.blockNest_substLevels _ _ B).trans
-                ((hrec nofun).pos hpos)) _⟩
+                ((hrec rfl).pos hpos)) _⟩
   | .data h _ hA .., _, _, hν, _, _, _, _, _
   | .dataProp h _ hA .., _, _, hν, _, _, _, _, _ => by
     subst hA

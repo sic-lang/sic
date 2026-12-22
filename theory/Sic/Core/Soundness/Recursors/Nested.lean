@@ -1423,8 +1423,8 @@ theorem Nest.Rel₃.plain_of_plain {α β γ : Type} {r : α → β → γ → P
 
 /-- Two types of a nested field whose positions are related, the first an instance of a codata
 type, are instances of this type at levels of the same values, whose destructors are direct, and
-plain at another use than `field`, related by a family of the instances of its block whose
-destructors hold related instances at their positions. -/
+plain at the use `below`, related by a family of the instances of its block whose destructors hold
+related instances at their positions. -/
 theorem NestPos.codata_inv (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {use : NestUse}
     {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
@@ -1434,7 +1434,7 @@ theorem NestPos.codata_inv (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {use :
     (hP : NestPos sig ι E use (.inst νs) (.inst νs) (.inst D qs ls ps as) A₂) :
     ∃ (ls₂ : List (Level 0)) (as₂ : InstanceArgs 0 [] decl.scope) (_ : decl.AsMany qs ls₂ ps),
       A₂ = .inst D qs ls₂ ps as₂ ∧ Level.ListEquiv ls ls₂ ∧
-      (use ≠ .field → (T.body hI.inst).Plain decl.names) ∧
+      (use = .below → (T.body hI.inst).Plain decl.names) ∧
       (T.body hI.inst).Direct decl.names D ∧
       (¬ (T.body hI.inst).Plain decl.names → sig.HasPrelude) ∧
       ∃ P : Name → Term 0 [] → Term 0 [] → Prop, P D (.inst D qs ls ps as) A₂ ∧
@@ -1456,10 +1456,7 @@ theorem NestPos.codata_inv (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {use :
     obtain ⟨rfl, hT⟩ := hd.hasCodataType_unique h h₂
     cases eq_of_heq hT
     cases eq_of_heq has
-    refine ⟨_, _, hI₂.levelEquiv hls, rfl, hls, hrec, ?_, hpre, P, hP, hu, hS⟩
-    cases use
-    case field => exact hdir rfl
-    all_goals exact (hrec nofun).direct _
+    exact ⟨_, _, hI₂.levelEquiv hls, rfl, hls, hrec, hdir, hpre, P, hP, hu, hS⟩
   | data h₂ => exact (hd.inst_data_codata h₂ h hA.symm).elim
 
 /-- Two types of a nested field whose positions are related, the first an instance of a data type,
@@ -1491,34 +1488,33 @@ theorem NestPos.below_of_plain (hd : sig.Distinct) {E : IndexRel (Term 0 [])}
   cases hP with
   | plain => exact .plain
   | direct h' => exact .direct h'
-  | codata h₂ hI₂ hls _ _ hpre P hP hu hS =>
+  | codata h₂ hI₂ hls _ hdir hpre P hP hu hS =>
     injection hA with _ _ hD hqs hls' hps
     subst hD hqs hls' hps
     obtain ⟨rfl, hT⟩ := hd.hasCodataType_unique h h₂
     cases eq_of_heq hT
-    exact .codata h₂ hI₂ hls (fun _ => hpl) nofun hpre P hP hu hS
+    exact .codata h₂ hI₂ hls (fun _ => hpl) hdir hpre P hP hu hS
   | data h₂ => exact (hd.inst_data_codata h₂ h hA.symm).elim
 
-/-- Two types whose positions are related at another use than `field`, the first an instance of a
-codata type, are instances of this type at levels of the same values, none of whose
-destructors is recursive or nested. -/
-theorem NestPos.inst_inv (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {use : NestUse}
+/-- Two types whose positions are related at the use `below`, the first an instance of a codata
+type, are instances of this type at levels of the same values, none of whose destructors is
+recursive or nested. -/
+theorem NestPos.inst_inv (hd : sig.Distinct) {E : IndexRel (Term 0 [])}
     {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasCodataType D decl T) {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
     (hI : decl.AsMany qs ls ps)
     {as : InstanceArgs 0 [] decl.scope} {νs : List (Nest Name)} {A₂ : Term 0 []}
-    (hP : NestPos sig ι E use (.inst νs) (.inst νs) (.inst D qs ls ps as) A₂)
-    (huse : use ≠ .field) :
+    (hP : NestPos sig ι E .below (.inst νs) (.inst νs) (.inst D qs ls ps as) A₂) :
     ∃ (ls₂ : List (Level 0)) (as₂ : InstanceArgs 0 [] decl.scope)
       (_ : decl.AsMany qs ls₂ ps),
       A₂ = .inst D qs ls₂ ps as₂ ∧ Level.ListEquiv ls ls₂ ∧ (T.body hI.inst).Plain decl.names ∧
-        NestDesPos sig ι E use.inner (fun _ _ _ => True) (fun _ => none) (fun _ => none)
+        NestDesPos sig ι E .below (fun _ _ _ => True) (fun _ => none) (fun _ => none)
           (Nesting.ofArgs νs) (Nesting.ofArgs νs)
           ((T.body hI.inst).substLevels hI.levelSubst) as.toSubst as₂.toSubst := by
   obtain ⟨ls₂, as₂, hI₂, rfl, hls, hrec, -, -, P, hP, -, hS⟩ := hP.codata_inv hd h hI
-  exact ⟨ls₂, as₂, hI₂, rfl, hls, hrec huse,
-    (hS T h.2.1 _ _ hI as _ (h.2.2 ▸ hP)).none_of_plain ((hrec huse).substLevels _)⟩
+  exact ⟨ls₂, as₂, hI₂, rfl, hls, hrec rfl,
+    (hS T h.2.1 _ _ hI as _ (h.2.2 ▸ hP)).none_of_plain ((hrec rfl).substLevels _)⟩
 
 /-- The result of a destructor at the observations of a term of an instance whose arguments are
 equal up to their levels to those at which the destructors are read is, up to its levels, its
