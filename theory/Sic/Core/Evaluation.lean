@@ -69,7 +69,7 @@ The branch of a destructor whose result nests positions below a codata type that
 instance of this type, whose positions the evaluation resumes when they are observed: a new value of
 the heap wraps the value of the branch with the closure, and each observation of it observes the
 value that it wraps by the same destructor, then resumes the result by the resumption of the result
-of this destructor.
+of this destructor, the result of a recursive destructor by the map of its block again.
 The branch of a destructor whose result nests positions below a data type that has a map gives an
 instance of this type, whose positions the evaluation resumes at once, since a constructor computes
 nothing when it is read: it rebuilds the constructor into a new one of the same multiplicities and

@@ -279,7 +279,8 @@ theorem ResumptionFields.mul_factor_eq_zero_of_get : (fs : ResumptionFields) →
       exact h0'.1
     | succ l => exact fs.mul_factor_eq_zero_of_get h0'.2 h
 
-/-- A resumption of the factor `0` is not a recursive field, which its unfolding keeps. -/
+/-- A resumption of the factor `0` is neither a recursive field nor the result of a recursive
+destructor, so that its unfolding keeps it. -/
 theorem Resumption.unfold_of_factor_eq_zero {maps : Nat → Resumption} :
     {ϰ : Resumption} → ϰ.factor = .zero → ϰ.unfold maps = ϰ
   | .self _, h => nomatch h
@@ -613,8 +614,8 @@ theorem Resumption.IsLeaf.unfold {o : Resumption} (h : o.IsLeaf) (maps : Nat →
     o.unfold maps = o := by
   cases h <;> rfl
 
-/-- The resumption of a resumed nesting that is no recursive field unfolds to itself, when each
-position resumes a state. -/
+/-- The resumption of a resumed nesting that is neither a recursive field nor the result of a
+recursive destructor unfolds to itself, when each position resumes a state. -/
 theorem ResumedNest.unfold_erase {leaf : Nat → Resumption} (hleaf : ∀ j, (leaf j).IsLeaf)
     (maps : Nat → Resumption) : {ϰ : ResumedNest} → (∀ j, ϰ ≠ .self j) →
       (ϰ.erase leaf).unfold maps = ϰ.erase leaf
