@@ -699,6 +699,19 @@ theorem InstanceArgs.nest_toSubst_rename {α : Type} (mark : Name → Option α)
   rw [← InstanceArgs.toSubst_rename]
   exact Term.nest_rename _ _ (Nesting.liftN_rename _ h) _
 
+/-- The nesting of the abstraction to a variable of the arguments of an instance does not change
+under a renaming that keeps the nestings, followed by the weakening by a variable. -/
+theorem InstanceArgs.nest_toSubst_rename_succ {α : Type} (mark : Name → Option α)
+    {Γ Γ' Δ : Scope} {e₀ : Scope.Entry} (β : Ren Γ' Γ) {Λ : Nesting α Γ'}
+    (as : InstanceArgs k Γ Δ) {e : Scope.Entry} (y : Var Δ e) :
+    ((as.rename (fun x => (β x).succ (e' := e₀))).toSubst y).nest mark
+        (Nesting.liftN e.params.length (Nesting.lift @Λ)) =
+      ((as.rename β).toSubst y).nest mark (Nesting.liftN e.params.length @Λ) := by
+  have h : as.rename (fun x => (β x).succ (e' := e₀)) = (as.rename β).rename Ren.weaken :=
+    (InstanceArgs.rename_rename_of (fun _ => rfl) as).symm
+  rw [h]
+  exact InstanceArgs.nest_toSubst_rename _ Ren.weaken (fun _ _ => rfl) _ y
+
 /-- The result of a recursive destructor of the destructors `d̄` of a type, renamed by `β`, has the
 nestings `λ̄` of the arguments `ā₀` of the type, when these are plain at the parameters that vary
 and the destructors are strictly positive in the variables with a position: its uniform arguments
@@ -750,7 +763,8 @@ theorem WfDestructors.nest_recursive {sig : Signature} {decl : TypeDeclaration}
       exact (InstanceArgs.rename_rename_of (α₁ := Ren.lift β) (α₂ := Ren.weaken)
         (α₃ := fun x => (β x).succ) (fun _ => rfl) as₀).trans
         (InstanceArgs.rename_rename_of (fun _ => rfl) as₀).symm
-  | _, _, _, as₀, _, _, _, .nested (ds := ds₀) hn₀ _ _ _ _ _ hds =>
+  | _, _, _, as₀, _, _, _, .nested (ds := ds₀) hn₀ _ _ _ _ _ hds
+  | _, _, _, as₀, _, _, _, .nestedBlock (ds := ds₀) hn₀ _ _ _ _ _ _ _ hds =>
     fun Ξ₀ ds' β e Λ hpos hA {d p q ς ps' Ξ Θ B ψ} h D hB => by
     rw [Destructors.rename,
       Destructors.rename_rename_of (α₁ := Ren.lift β) (α₂ := Ren.weaken)
@@ -761,16 +775,12 @@ theorem WfDestructors.nest_recursive {sig : Signature} {decl : TypeDeclaration}
       rw [Term.blockNest_rename, hn₀] at hB
       cases hB
     | there h' =>
-      refine WfDestructors.nest_recursive hu hlen hvar hds _ _ (fun x => (β x).succ) rfl
+      exact WfDestructors.nest_recursive hu hlen hvar hds _ _ (fun x => (β x).succ) rfl
         (Nesting.lift @Λ) (fun e x hx => by
           cases x with
           | zero => exact absurd rfl hx
           | succ x => exact (hpos e x hx).cons_inv.2.2)
-        (fun e y => ?_) h' hB
-      refine (congrArg (fun a : InstanceArgs _ _ _ => (a.toSubst y).nest (fun _ => none)
-        (Nesting.liftN e.params.length (Nesting.lift @Λ))) ?_).trans
-        ((InstanceArgs.nest_toSubst_rename _ Ren.weaken (fun _ _ => rfl) _ y).trans (hA e y))
-      exact (InstanceArgs.rename_rename_of (fun _ => rfl) as₀).symm
+        (fun e y => (InstanceArgs.nest_toSubst_rename_succ _ β as₀ y).trans (hA e y)) h' hB
   | _, _, _, as₀, _, _, _, .recursive (ps := ps₀) (D := D₀) (ds := ds₀) (bs := bs₀) hD _ _ _ hds =>
     fun Ξ₀ ds' β e Λ hpos hA {d p q ς ps' Ξ Θ B ψ} h D hB => by
     rw [Destructors.rename,
@@ -806,37 +816,12 @@ theorem WfDestructors.nest_recursive {sig : Signature} {decl : TypeDeclaration}
         exact InstanceArgs.nest_toSubst_withVarying _ _ _
           (fun _ y' hy' => absurd (Var.level_lt y') (Nat.not_lt.2 hy')) hbs e y hy
     | there h' =>
-      refine WfDestructors.nest_recursive hu hlen hvar hds _ _ (fun x => (β x).succ) rfl
+      exact WfDestructors.nest_recursive hu hlen hvar hds _ _ (fun x => (β x).succ) rfl
         (Nesting.lift @Λ) (fun e x hx => by
           cases x with
           | zero => exact absurd rfl hx
           | succ x => exact (hpos e x hx).cons_inv.2.2)
-        (fun e y => ?_) h' hB
-      refine (congrArg (fun a : InstanceArgs _ _ _ => (a.toSubst y).nest (fun _ => none)
-        (Nesting.liftN e.params.length (Nesting.lift @Λ))) ?_).trans
-        ((InstanceArgs.nest_toSubst_rename _ Ren.weaken (fun _ _ => rfl) _ y).trans (hA e y))
-      exact (InstanceArgs.rename_rename_of (fun _ => rfl) as₀).symm
-  | _, _, _, as₀, _, _, _, .nestedBlock (ds := ds₀) hn₀ _ _ _ _ _ _ _ hds =>
-    fun Ξ₀ ds' β e Λ hpos hA {d p q ς ps' Ξ Θ B ψ} h D hB => by
-    rw [Destructors.rename,
-      Destructors.rename_rename_of (α₁ := Ren.lift β) (α₂ := Ren.weaken)
-        (α₃ := fun x => (β x).succ) (fun _ => rfl)] at e
-    subst e
-    cases h with
-    | here =>
-      rw [Term.blockNest_rename, hn₀] at hB
-      cases hB
-    | there h' =>
-      refine WfDestructors.nest_recursive hu hlen hvar hds _ _ (fun x => (β x).succ) rfl
-        (Nesting.lift @Λ) (fun e x hx => by
-          cases x with
-          | zero => exact absurd rfl hx
-          | succ x => exact (hpos e x hx).cons_inv.2.2)
-        (fun e y => ?_) h' hB
-      refine (congrArg (fun a : InstanceArgs _ _ _ => (a.toSubst y).nest (fun _ => none)
-        (Nesting.liftN e.params.length (Nesting.lift @Λ))) ?_).trans
-        ((InstanceArgs.nest_toSubst_rename _ Ren.weaken (fun _ _ => rfl) _ y).trans (hA e y))
-      exact (InstanceArgs.rename_rename_of (fun _ => rfl) as₀).symm
+        (fun e y => (InstanceArgs.nest_toSubst_rename_succ _ β as₀ y).trans (hA e y)) h' hB
 
 /-- No destructor of the well-formed destructors `d̄` of a type, renamed by `β`, depends on a
 destructor before it whose result has a position, at nestings that are plain wherever those that the
