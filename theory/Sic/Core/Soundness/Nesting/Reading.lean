@@ -1194,7 +1194,8 @@ end
 
 /-! ## Destructors of a Codata Type
 
-The destructors of a codata type none of whose destructors is recursive are read by a reading. -/
+The destructors of a codata type none of whose destructors is nested or recursive to another type of
+its block are read by a reading. -/
 
 section
 
@@ -2318,8 +2319,12 @@ theorem Context.SecondOrderIn.subst_eq {k : Nat} {Γ : Scope} {ps : List Paramet
 A reading reads the nested types of every signature whose entries have their meaning, by an
 induction on their typing.
 An instance whose arguments have positions is an instance of a codata type none of whose destructors
-is recursive, whose formation gives the strict positivity of its destructors and their typing in the
-signature before it. -/
+is nested or recursive to another type of its block, or, in the result of a nested destructor, of a
+data type that has a map.
+Only at the head of the type of a nested field may the destructors of the codata type be recursive
+to the type itself.
+The formation of the declared type gives the strict positivity of its destructors or of its fields,
+and their typing in the signature before it. -/
 
 mutual
 
