@@ -681,6 +681,16 @@ theorem Destructors.Pos.obsSubst_posSubstLevels {k' k'' : Nat} {Γ' : Scope}
   | _, _, _, _, _, _, _, .here, _, _, _ => rfl
   | _, _, _, _, _, _, _, .there h, _, _, x => h.obsSubst_posSubstLevels ls' o _ x
 
+/-- The observations at a position of destructors at instantiated levels are those at the position
+that it instantiates. -/
+theorem Destructors.Pos.obsSubst_posSubstLevels_eq {k' k'' : Nat} {Γ' Γ Ξ : Scope}
+    {ls' : Fin k' → Level k''} {ns : List Name} {ds : Destructors k' Γ ns} {d : Name}
+    {p q ς : Grade} {ps : List Parameter} {Θ : Telescope k' Ξ ps} {B : Term k' (Ξ.extend ps.length)}
+    {ψ : ResultOwnership Grade ps.length} (hd : ds.Pos d p q ς Ξ Θ B ψ)
+    (o : Name → (ps' : List Parameter) → Term k (Γ'.extend ps'.length)) (θ : Subst k Γ' Γ) :
+    @Eq (Subst k Γ' Ξ) ((hd.substLevels ls').obsSubst o θ) (hd.obsSubst o θ) :=
+  funext fun _ => funext fun x => hd.obsSubst_posSubstLevels ls' o θ x
+
 theorem Term.observation_substLevels {k' : Nat} {Γ Δ : Scope} (ls' : Fin k → Level k') (D : Name)
     (qs : List Quality) (ls : List (Level k)) (ps : List Grade) (as : InstanceArgs k Γ Δ)
     (t : Term k Γ) (d : Name) (ps' : List Parameter) :
