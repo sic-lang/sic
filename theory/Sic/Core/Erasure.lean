@@ -374,8 +374,8 @@ theorem Resumption.Wf.unfold {maps : Nat → Resumption} (hm : ∀ j, (maps j).W
     · exact ih _ _ _ hi' _ _ _ hl' _
 
 /-- The meet of a multiplicity and of an optional one, none for the empty meet, grows with both. -/
-theorem ResumptionCases.meet_rel {a b : Multiplicity} (h : a ≤ b) {o₁ o₂ : Option Multiplicity} :
-    Option.Rel (· ≤ ·) o₁ o₂ → Option.Rel (· ≤ ·)
+theorem Multiplicity.meet_option_mono {a b : Multiplicity} (h : a ≤ b)
+    {o₁ o₂ : Option Multiplicity} : Option.Rel (· ≤ ·) o₁ o₂ → Option.Rel (· ≤ ·)
       (some (match o₁ with | none => a | some π => a ⊓ π))
       (some (match o₂ with | none => b | some π => b ⊓ π)) := fun ho => by
   cases ho with
@@ -385,7 +385,7 @@ theorem ResumptionCases.meet_rel {a b : Multiplicity} (h : a ≤ b) {o₁ o₂ :
       ((by decide : ∀ a b c e : Multiplicity, a ≤ b → c ≤ e → a ⊓ c ≤ b ⊓ e) _ _ _ _ h h')
 
 /-- The value of an optional multiplicity, `0` for none, grows with it. -/
-theorem ResumptionCases.getD_le {o₁ o₂ : Option Multiplicity} (h : Option.Rel (· ≤ ·) o₁ o₂) :
+theorem Multiplicity.getD_mono {o₁ o₂ : Option Multiplicity} (h : Option.Rel (· ≤ ·) o₁ o₂) :
     o₁.getD .zero ≤ o₂.getD .zero := by
   cases h with
   | none => exact Multiplicity.le_refl' _
@@ -399,8 +399,8 @@ theorem Resumption.factor_le_unfold (maps : Nat → Resumption) :
     (ϰ : Resumption) → (d : Nat := 0) → ϰ.factor ≤ (ϰ.unfold maps d).factor
   | .self _ _, _ => (by decide : ∀ f : Multiplicity, .omega ≤ f) _
   | .none, _ | .unpack _, _ | .erased _, _ | .rebind, _ => Multiplicity.le_refl' _
-  | .codata ks j, d => ResumptionCases.getD_le (ks.factor_le_unfold maps (d + 1) j)
-  | .data ks j, d => ResumptionCases.getD_le (ks.factor_le_unfold maps (d + 1) j)
+  | .codata ks j, d => Multiplicity.getD_mono (ks.factor_le_unfold maps (d + 1) j)
+  | .data ks j, d => Multiplicity.getD_mono (ks.factor_le_unfold maps (d + 1) j)
 
 theorem ResumptionCases.factor_le_unfold (maps : Nat → Resumption) (d j : Nat) :
     (ks : ResumptionCases) → Option.Rel (· ≤ ·) (ks.factor j) ((ks.unfold maps d).factor j)
@@ -411,7 +411,7 @@ theorem ResumptionCases.factor_le_unfold (maps : Nat → Resumption) (d j : Nat)
     have hks := ks.factor_le_unfold maps d j
     simp only [ResumptionCases.factor, ResumptionCases.unfold]
     split
-    · exact ResumptionCases.meet_rel hϰ hks
+    · exact Multiplicity.meet_option_mono hϰ hks
     · exact hks
 
 theorem ResumptionCtors.factor_le_unfold (maps : Nat → Resumption) (d j : Nat) :
@@ -421,7 +421,7 @@ theorem ResumptionCtors.factor_le_unfold (maps : Nat → Resumption) (d j : Nat)
     have hks := ks.factor_le_unfold maps d j
     simp only [ResumptionCtors.factor, ResumptionCtors.unfold]
     split
-    · exact ResumptionCases.meet_rel (fs.factor_le_unfold maps d) hks
+    · exact Multiplicity.meet_option_mono (fs.factor_le_unfold maps d) hks
     · exact hks
 
 theorem ResumptionFields.factor_le_unfold (maps : Nat → Resumption) (d : Nat) :
