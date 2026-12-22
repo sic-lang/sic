@@ -177,6 +177,51 @@ theorem Args.Avoids.substLevels {k' : Nat} {Γ : Scope} {e : Scope.Entry} {x : V
     ts.Avoids x → (ts.substLevels ls').Avoids x
   | ⟨ts', hts'⟩ => ⟨ts'.substLevels ls', by rw [hts', Args.substLevels_rename]⟩
 
+/-! ## Levels of the Strictly Positive Types
+
+A type, arguments, fields or destructors strictly positive in a variable are so at other levels. -/
+
+mutual
+
+theorem Term.Positive.substLevels {marks : Name → Nat → Prop} {k' : Nat}
+    (L : Fin k → Level k') : {Γ : Scope} → {e : Scope.Entry} → {x : Var Γ e} → {A : Term k Γ} →
+      Term.Positive marks x A → Term.Positive marks x (A.substLevels L)
+  | _, _, _, _, .absent h => .absent (h.substLevels L)
+  | _, _, _, _, .var h => by
+    rw [Term.substLevels]
+    exact .var (h.substLevels L)
+  | _, _, _, _, .inst h => by
+    rw [Term.substLevels]
+    exact .inst (InstanceArgs.Positive.substLevels L h)
+
+theorem InstanceArgs.Positive.substLevels {marks : Name → Nat → Prop} {k' : Nat}
+    (L : Fin k → Level k') {head : Nat → Prop} : {Γ Δ : Scope} → {e : Scope.Entry} →
+      {x : Var Γ e} → {as : InstanceArgs k Γ Δ} → InstanceArgs.Positive marks head x as →
+        InstanceArgs.Positive marks head x (as.substLevels L)
+  | _, _, _, _, _, .nil => .nil
+  | _, _, _, _, _, .positive hm has hB =>
+    .positive hm (InstanceArgs.Positive.substLevels L has) (Term.Positive.substLevels L hB)
+  | _, _, _, _, _, .absent has hB =>
+    .absent (InstanceArgs.Positive.substLevels L has) (hB.substLevels L)
+
+end
+
+theorem Telescope.Positive.substLevels {marks : Name → Nat → Prop} {k' : Nat}
+    (L : Fin k → Level k') {Γ : Scope} {e : Scope.Entry} {x : Var Γ e} {ps : List Parameter}
+    {Θ : Telescope k Γ ps} (h : Telescope.Positive marks x Θ) :
+    Telescope.Positive marks x (Θ.substLevels L) := by
+  induction h with
+  | nil => exact .nil
+  | cons hA _ ih => exact .cons (hA.substLevels L) ih
+
+theorem Destructors.Positive.substLevels {marks : Name → Nat → Prop} {k' : Nat}
+    (L : Fin k → Level k') {Γ : Scope} {e : Scope.Entry} {x : Var Γ e} {ns : List Name}
+    {ds : Destructors k Γ ns} (h : Destructors.Positive marks x ds) :
+    Destructors.Positive marks x (ds.substLevels L) := by
+  induction h with
+  | nil => exact .nil
+  | cons hΘ hB _ ih => exact .cons (hΘ.substLevels L) (hB.substLevels L) ih
+
 /-! ## Variables That Occur
 
 A variable occurs in its application to arguments, and a variable that does not occur in such an
