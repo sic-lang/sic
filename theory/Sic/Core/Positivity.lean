@@ -178,6 +178,17 @@ theorem Destructors.Positive.cons_inv {marks : Name → Nat → Prop} {Γ : Scop
   cases h with
   | cons hΘ hB hds => exact ⟨hΘ, hB, hds⟩
 
+/-- No destructor of the destructors `d̄`, whose variables of the scope have the nestings `Λ`,
+depends on a destructor before it whose result has a position: the destructors after such a
+destructor are a weakening, as the formation of the destructors gives them at the nestings of the
+parameters in which their type is strictly positive. -/
+def Destructors.Independent {α : Type} : {Γ : Scope} → Nesting α Γ → {ns : List Name} →
+    Destructors k Γ ns → Prop
+  | _, _, _, .nil => True
+  | _, Λ, _, .cons (ps := ps) _ _ _ _ B _ _ ds =>
+    (B.nest (fun _ => none) (Nesting.liftN ps.length @Λ) ≠ .plain →
+      ∃ ds', ds = Destructors.rename Ren.weaken ds') ∧ ds.Independent (Nesting.lift @Λ)
+
 /-! ## Declared Positions
 
 The strict positivity of a block reads the parameters in which its own types are declared strictly

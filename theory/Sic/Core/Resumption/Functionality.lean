@@ -34,14 +34,14 @@ theorem Term.Resumed.unique (hd : sig.Distinct) {names : List Name} {r : Grade}
   | _, _, _, _, _, _, _, _, .block _, h₂ => by cases h₂; rfl
   | _, _, _, _, _, _, _, _,
       .codata (decl := decl) (T := T₁) (E := E) (qs' := qs') (ls' := ls') (ps' := ps') (as := as)
-        h₁ hI _ hdir _ _ hgl₁ hgs₁ hgo₁ hgr₁ hgt₁, h₂ => by
+        h₁ hI _ hdir _ _ _ hgl₁ hgs₁ hgo₁ hgr₁ hgt₁, h₂ => by
     generalize hA : Term.inst E qs' ls' ps' as = A at h₂
     cases h₂ with
     | data h₂ =>
       injection hA with _ _ hD
       subst hD
       exact (hd.not_hasDataType_hasCodataType h₂ h₁).elim
-    | codata h₂ _ _ _ _ _ hgl₂ hgs₂ hgo₂ hgr₂ hgt₂ =>
+    | codata h₂ _ _ _ _ _ _ hgl₂ hgs₂ hgo₂ hgr₂ hgt₂ =>
       injection hA with _ _ hD hqs hls hps has
       subst hD hqs hls hps
       obtain ⟨rfl, hT⟩ := hd.hasCodataType_unique h₁ h₂
