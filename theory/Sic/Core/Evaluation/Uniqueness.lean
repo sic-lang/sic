@@ -217,29 +217,29 @@ theorem EvalResume.reach {Ω : Name → Multiplicity} {H H' : Heap} {n : Nat} {E
           rw [(Heap.Annotation.set_self g H.length n _ _).1] at hφx
           exact (hsc x' _ b hcx (Multiplicity.mul_ne_zero _ _ hπ0 hδx) hφx
             (hb'.of_extends hH₂₃ hgs (.inr (hΦ.get x' hcx)))).elim
-  | .nested =>
+  | .codata =>
     rename_i ks'
     have hH₂₃ : H.Extends (H ++ [.resumed n E Ps ks' w]) := List.prefix_append _ _
     have hgs := Heap.Annotation.set_extends H g n φ ν
-    have hfν : (Resumption.nested ks').factor ·ᶜ ν =
-        (Resumption.nested ks').factor ·ᶜ (π ·ᶜ ν) := funext fun x =>
+    have hfν : (Resumption.codata ks').factor ·ᶜ ν =
+        (Resumption.codata ks').factor ·ᶜ (π ·ᶜ ν) := funext fun x =>
       (by decide : ∀ π f y : Multiplicity, π ≤ f → (π ≠ .zero → y ≤ .zero) →
         f * y = f * (π * y)) _ _ _ hπ (fun h0 => hν h0 x)
     have hE₃ : Heap.EnvReach (H ++ [.resumed n E Ps ks' w]) (g.set H.length n φ ν) E
-        ((Resumption.nested ks').factor ·ᶜ (g.set H.length n φ ν).usage H.length n)
-        ((Resumption.nested ks').factor ·ᶜ Φ) := by
+        ((Resumption.codata ks').factor ·ᶜ (g.set H.length n φ ν).usage H.length n)
+        ((Resumption.codata ks').factor ·ᶜ Φ) := by
       rw [(Heap.Annotation.set_self g H.length n _ _).2, hfν]
       exact (hΦ.toEnvSum.smul _).toEnvReach.mono hH₂₃ hgs
-    have hW : (Resumption.nested ks').factor ≠ .zero → ν ≤ᶜ 𝟘ᵛ := fun hf =>
+    have hW : (Resumption.codata ks').factor ≠ .zero → ν ≤ᶜ 𝟘ᵛ := fun hf =>
       hν fun h0 => hf ((by decide : ∀ f : Multiplicity, .zero ≤ f → f = .zero) _ (h0 ▸ hπ))
     refine ⟨_, _, hgs, hg.concat_resumed hφ ⟨hPs, ho, hW⟩,
       .resumed List.getElem?_concat_length hE₃ (hw.mono hH₂₃ hgs),
       fun b hb hΦ0 hw0 => ?_, fun _ hsc hB b hb => ?_⟩
     · have : b ≠ H.length := Nat.ne_of_lt hb
-      show Demand.unit H.length b + ((Resumption.nested ks').factor * Φ b + U_w b) = _
+      show Demand.unit H.length b + ((Resumption.codata ks').factor * Φ b + U_w b) = _
       rw [hΦ0, hw0, show Demand.unit H.length b = .zero by simp [Demand.unit, this]]
       exact (by decide : ∀ f : Multiplicity, Multiplicity.zero + (f * .zero + .zero) = .zero) _
-    · show F b + (Demand.unit H.length b + ((Resumption.nested ks').factor * Φ b + U_w b)) ≠ _
+    · show F b + (Demand.unit H.length b + ((Resumption.codata ks').factor * Φ b + U_w b)) ≠ _
       by_cases hbℓ : b = H.length
       · subst hbℓ
         rw [hF _ (Nat.le_refl _), hΦ.eq_zero _ (Nat.le_refl _), hw.eq_zero _ (Nat.le_refl _),
@@ -1841,9 +1841,9 @@ theorem EvalObs.reach {P : Program} {Ω : Name → Multiplicity} (hΩ : P.Owners
       hr => by
     obtain ⟨U₁, U₂, hE₁, hU₂, rfl⟩ := ha.resumed_inv hlook
     obtain ⟨hown, hPs, hwf, hν⟩ := hg.2 _ _ _ _ _ _ hlook
-    have hf : (Resumption.nested ks).factor ≤ k.factor ∧ k.Wf := match hwf with
+    have hf : (Resumption.codata ks).factor ≤ k.factor ∧ k.Wf := match hwf with
       | .leaf hn _ => (hn _ rfl).elim
-      | .nested hf hwf => ⟨hf _ _ _ hk, hwf _ _ _ hk⟩
+      | .codata hf hwf => ⟨hf _ _ _ hk, hwf _ _ _ hk⟩
     obtain ⟨g₂, U_w, hg₁₂, hg₂, hUw, hA, hB⟩ := EvalObs.reach hΩ hP ho hς hu hos hol hg hU₂ hbs
       (F := F +ᶜ U₁)
       (fun b hb => by

@@ -62,8 +62,8 @@ factor other than `0` reads no variable of the scope once exactly, as the usage 
 builds the value gives. -/
 def TargetCorecBranches.ResumedUsage {n : Nat} (ν : MultiplicityVector n)
     (Ps : TargetCorecBranches n) (ks : ResumptionCases) : Prop :=
-  TargetCorecBranches.Usage ν Ps ∧ (Resumption.nested ks).Wf ∧
-    ((Resumption.nested ks).factor ≠ .zero → ν ≤ᶜ 𝟘ᵛ)
+  TargetCorecBranches.Usage ν Ps ∧ (Resumption.codata ks).Wf ∧
+    ((Resumption.codata ks).factor ≠ .zero → ν ≤ᶜ 𝟘ᵛ)
 
 mutual
 
@@ -91,7 +91,7 @@ inductive Heap.ValueDemand (H : Heap) : Nat → Demand → Prop where
   | resumed {ℓ n a : Nat} {E : List Nat} {Ps : TargetCorecBranches n} {ks : ResumptionCases}
       {ν : MultiplicityVector n} {D₁ D₂ : Demand}
       (h : H[ℓ]? = some (.resumed n E Ps ks a)) (hPs : TargetCorecBranches.ResumedUsage ν Ps ks)
-      (hE : Heap.EnvDemand H E ((Resumption.nested ks).factor ·ᶜ ν) D₁)
+      (hE : Heap.EnvDemand H E ((Resumption.codata ks).factor ·ᶜ ν) D₁)
       (hw : Heap.ValueDemand H a D₂) : Heap.ValueDemand H ℓ (D₁ +ᶜ D₂)
 
 /-- `H ⊢ ℓ̄ ▶ π̄ ▶ μ`: the values at the addresses `ℓ̄`, each used as many times as its multiplicity

@@ -90,7 +90,7 @@ inductive Heap.ValueReach (H : Heap) (𝒜 : Heap.Annotation) : Nat → Demand �
   the value that it wraps once. -/
   | resumed {ℓ n a : Nat} {E : List Nat} {Ps : TargetCorecBranches n} {ks : ResumptionCases}
       {U₁ U₂ : Demand} (h : H[ℓ]? = some (.resumed n E Ps ks a))
-      (hE : Heap.EnvReach H 𝒜 E ((Resumption.nested ks).factor ·ᶜ 𝒜.usage ℓ n) U₁)
+      (hE : Heap.EnvReach H 𝒜 E ((Resumption.codata ks).factor ·ᶜ 𝒜.usage ℓ n) U₁)
       (hw : Heap.ValueReach H 𝒜 a U₂) : Heap.ValueReach H 𝒜 ℓ (Demand.unit ℓ +ᶜ (U₁ +ᶜ U₂))
 
 /-- `H; 𝒜 ⊢ ℓ̄ ⇝ π̄ ⇝ μ`: the values at the addresses `ℓ̄`, each at the multiplicity at its position

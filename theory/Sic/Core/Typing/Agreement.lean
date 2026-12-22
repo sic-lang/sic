@@ -625,7 +625,7 @@ theorem Signature.instancesAgree (sig' : Signature) (hsig : WfSig sig')
     rw [Signature.Distinct.resumedMaps hd hsuf hTm hI.toAsMany ϰs]
     intro θ
     rw [Term.subst]
-    refine .map ⟨hs _ hTd, hTm, rfl⟩ hI
+    refine .codata ⟨hs _ hTd, hTm, rfl⟩ hI
       (fun ⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hc, hpos⟩ hT' => ?_)
       (fun ⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hc, hpos⟩ ϰ hT' hget t θ' => ?_)
     · obtain rfl : T = T' := hT'.symm

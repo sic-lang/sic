@@ -72,7 +72,7 @@ inductive Resumption where
   | erased (n : Nat)
   /-- The result is an instance of a codata type that has a map, whose positions an observation of
   it resumes by the resumption of the result of its destructor. -/
-  | nested (ks : ResumptionCases)
+  | codata (ks : ResumptionCases)
   /-- The result is an instance of the type at the index `j` of a block of data types that has a
   map, whose constructors resume the positions of their fields by their resumptions. -/
   | data (ks : ResumptionCtors) (j : Nat)
@@ -166,7 +166,7 @@ factor `ω`. -/
 def Resumption.factor : Resumption → Multiplicity
   | .none => .zero
   | .unpack _ | .erased _ => .one
-  | .nested ks => (ResumptionCases.factor ks).getD .zero
+  | .codata ks => (ResumptionCases.factor ks).getD .zero
   | .data ks j => (ResumptionCtors.factor j ks).getD .zero
   | .self _ | .rebind => .omega
 
@@ -202,13 +202,13 @@ Through a map of a data type, the resumption of each field is well-formed, and a
 multiplicity `0` at run time, which the run never reads, resumes no position. -/
 inductive Resumption.Wf : Resumption → Prop where
   /-- A resumption that does not go through a map. -/
-  | leaf {ϰ : Resumption} (h : ∀ ks, ϰ ≠ .nested ks) (hd : ∀ ks j, ϰ ≠ .data ks j) :
+  | leaf {ϰ : Resumption} (h : ∀ ks, ϰ ≠ .codata ks) (hd : ∀ ks j, ϰ ≠ .data ks j) :
       Resumption.Wf ϰ
   /-- Through a map, each case of which has a well-formed resumption of a factor above that of the
   map. -/
-  | nested {ks : ResumptionCases}
-      (hf : ∀ i ρ ϰ, ks.get i = some (ρ, ϰ) → (Resumption.nested ks).factor ≤ ϰ.factor)
-      (h : ∀ i ρ ϰ, ks.get i = some (ρ, ϰ) → Resumption.Wf ϰ) : Resumption.Wf (.nested ks)
+  | codata {ks : ResumptionCases}
+      (hf : ∀ i ρ ϰ, ks.get i = some (ρ, ϰ) → (Resumption.codata ks).factor ≤ ϰ.factor)
+      (h : ∀ i ρ ϰ, ks.get i = some (ρ, ϰ) → Resumption.Wf ϰ) : Resumption.Wf (.codata ks)
   /-- Through a map of a data type, each field of which has a well-formed resumption, none when its
   multiplicity is `0`. -/
   | data {ks : ResumptionCtors} {j : Nat}
@@ -279,7 +279,7 @@ theorem ResumptionFields.mul_factor_eq_zero_of_get : (fs : ResumptionFields) →
 theorem Resumption.unfold_of_factor_eq_zero {maps : Nat → Resumption} :
     {ϰ : Resumption} → ϰ.factor = .zero → ϰ.unfold maps = ϰ
   | .self _, h => nomatch h
-  | .none, _ | .unpack _, _ | .erased _, _ | .nested _, _ | .data _ _, _ | .rebind, _ => rfl
+  | .none, _ | .unpack _, _ | .erased _, _ | .codata _, _ | .data _ _, _ | .rebind, _ => rfl
 
 /-- A well-formed map of a data type is well-formed at each type of its block. -/
 theorem Resumption.Wf.data_at {ks : ResumptionCtors} {j : Nat} (hk : (Resumption.data ks j).Wf)
@@ -293,7 +293,7 @@ is. -/
 theorem Resumption.Wf.unfold {maps : Nat → Resumption} (hm : ∀ j, (maps j).Wf) :
     {ϰ : Resumption} → ϰ.Wf → (ϰ.unfold maps).Wf
   | .self j, _ => hm j
-  | .none, h | .unpack _, h | .erased _, h | .nested _, h | .data _ _, h | .rebind, h => h
+  | .none, h | .unpack _, h | .erased _, h | .codata _, h | .data _ _, h | .rebind, h => h
 
 /-- Each field of a constructor of the type of a well-formed resumption through a map of a data
 type has a well-formed resumption once unfolded, whose factor is above `π` times `ω`, for a `π`
@@ -335,8 +335,8 @@ inductive Resumption.LessDefined : Resumption → Resumption → Prop where
   /-- An erased state of `n` entries, below the state of `n` entries that it erases. -/
   | erased (n : Nat) : Resumption.LessDefined (.erased n) (.unpack n)
   /-- Through a map, at each destructor. -/
-  | nested {ks₁ ks₂ : ResumptionCases} (h : ResumptionCases.LessDefined ks₁ ks₂) :
-      Resumption.LessDefined (.nested ks₁) (.nested ks₂)
+  | codata {ks₁ ks₂ : ResumptionCases} (h : ResumptionCases.LessDefined ks₁ ks₂) :
+      Resumption.LessDefined (.codata ks₁) (.codata ks₂)
   /-- Through a map of a data type, at each field. -/
   | data {ks₁ ks₂ : ResumptionCtors} {j : Nat} (h : ResumptionCtors.LessDefined ks₁ ks₂) :
       Resumption.LessDefined (.data ks₁ j) (.data ks₂ j)
@@ -391,7 +391,7 @@ never observes it. -/
 def ResumedNest.erase (leaf : Nat → Resumption) : ResumedNest → Resumption
   | .plain => .none
   | .direct j => leaf j
-  | .map ds => .nested (ResumedNestCases.erase leaf ds)
+  | .codata ds => .codata (ResumedNestCases.erase leaf ds)
   | .data cs j => .data (ResumedNestCtors.erase leaf cs) j
   | .self j => .self j
 
@@ -450,7 +450,7 @@ theorem ResumedNest.erase_lessDefined {leaf₁ leaf₂ : Nat → Resumption}
     (ϰ : ResumedNest) → Resumption.LessDefined (ϰ.erase leaf₂) (ϰ.erase leaf₁)
   | .plain => .refl _
   | .direct j => h j
-  | .map ds => .nested (ResumedNestCases.erase_lessDefined h ds)
+  | .codata ds => .codata (ResumedNestCases.erase_lessDefined h ds)
   | .data cs _ => .data (ResumedNestCtors.erase_lessDefined h cs)
   | .self _ => .refl _
 
@@ -499,10 +499,10 @@ theorem Resumption.wf_ofArity (e : Bool) (o : Option Nat) : (Resumption.ofArity 
 
 /-- A map whose cases resume no position when their multiplicity is `0`, and well-formed
 resumptions otherwise, is well-formed. -/
-theorem Resumption.wf_nested {ks : ResumptionCases}
+theorem Resumption.wf_codata {ks : ResumptionCases}
     (h : ∀ i ρ ϰ, ks.get i = some (ρ, ϰ) → (ρ = .zero → ϰ = .none) ∧ ϰ.Wf) :
-    (Resumption.nested ks).Wf := by
-  refine .nested (fun i ρ ϰ hi => ?_) (fun i ρ ϰ hi => (h i ρ ϰ hi).2)
+    (Resumption.codata ks).Wf := by
+  refine .codata (fun i ρ ϰ hi => ?_) (fun i ρ ϰ hi => (h i ρ ϰ hi).2)
   obtain ⟨m, hm, hle⟩ := ks.factor_le_get hi
   simp only [Resumption.factor, hm, Option.getD_some]
   by_cases hρ : ρ = .zero
@@ -516,18 +516,18 @@ mutual
 /-- The resumption of a resumed nesting is well-formed when the resumption of each position is,
 and does not go through a map. -/
 theorem ResumedNest.erase_wf {leaf : Nat → Resumption}
-    (h : ∀ j, ∀ ks, leaf j ≠ .nested ks) (hd : ∀ j ks j', leaf j ≠ .data ks j') :
+    (h : ∀ j, ∀ ks, leaf j ≠ .codata ks) (hd : ∀ j ks j', leaf j ≠ .data ks j') :
     (ϰ : ResumedNest) → (ϰ.erase leaf).Wf
   | .plain => .leaf nofun nofun
   | .direct j => .leaf (h j) (hd j)
-  | .map ds => Resumption.wf_nested (ResumedNestCases.erase_get h hd ds)
+  | .codata ds => Resumption.wf_codata (ResumedNestCases.erase_get h hd ds)
   | .data cs _ =>
     .data (fun i j fs hi l ρ ϰ hl => (ResumedNestCtors.erase_get h hd cs i j fs hi l ρ ϰ hl).1)
       (fun i j fs hi l ρ ϰ hl => (ResumedNestCtors.erase_get h hd cs i j fs hi l ρ ϰ hl).2)
   | .self _ => .leaf nofun nofun
 
 theorem ResumedNestCases.erase_get {leaf : Nat → Resumption}
-    (h : ∀ j, ∀ ks, leaf j ≠ .nested ks) (hd : ∀ j ks j', leaf j ≠ .data ks j') :
+    (h : ∀ j, ∀ ks, leaf j ≠ .codata ks) (hd : ∀ j ks j', leaf j ≠ .data ks j') :
     (ds : ResumedNestCases) → ∀ i ρ ϰ,
       (ds.erase leaf).get i = some (ρ, ϰ) → (ρ = .zero → ϰ = .none) ∧ ϰ.Wf
   | .nil, _, _, _, h' => nomatch h'
@@ -543,7 +543,7 @@ theorem ResumedNestCases.erase_get {leaf : Nat → Resumption}
   | .cons _ _ ds, i + 1, ρ, ϰ, h' => ResumedNestCases.erase_get h hd ds i ρ ϰ h'
 
 theorem ResumedNestCtors.erase_get {leaf : Nat → Resumption}
-    (h : ∀ j, ∀ ks, leaf j ≠ .nested ks) (hd : ∀ j ks j', leaf j ≠ .data ks j') :
+    (h : ∀ j, ∀ ks, leaf j ≠ .codata ks) (hd : ∀ j ks j', leaf j ≠ .data ks j') :
     (cs : ResumedNestCtors) → ∀ i j fs, (cs.erase leaf).get i = some (j, fs) →
       ∀ l ρ ϰ, fs.get l = some (ρ, ϰ) → (ρ = .zero → ϰ = .none) ∧ ϰ.Wf
   | .nil, _, _, _, h' => nomatch h'
@@ -555,7 +555,7 @@ theorem ResumedNestCtors.erase_get {leaf : Nat → Resumption}
   | .cons _ _ cs, i + 1, j, fs, h' => ResumedNestCtors.erase_get h hd cs i j fs h'
 
 theorem ResumedNestFields.erase_get {leaf : Nat → Resumption}
-    (h : ∀ j, ∀ ks, leaf j ≠ .nested ks) (hd : ∀ j ks j', leaf j ≠ .data ks j') :
+    (h : ∀ j, ∀ ks, leaf j ≠ .codata ks) (hd : ∀ j ks j', leaf j ≠ .data ks j') :
     (fs : ResumedNestFields) → ∀ l ρ ϰ, (fs.erase leaf).get l = some (ρ, ϰ) →
       (ρ = .zero → ϰ = .none) ∧ ϰ.Wf
   | .nil, _, _, _, h' => nomatch h'
@@ -601,7 +601,7 @@ position resumes a state. -/
 theorem ResumedNest.unfold_erase {leaf : Nat → Resumption} (hleaf : ∀ j, (leaf j).IsLeaf)
     (maps : Nat → Resumption) : {ϰ : ResumedNest} → (∀ j, ϰ ≠ .self j) →
       (ϰ.erase leaf).unfold maps = ϰ.erase leaf
-  | .plain, _ | .map _, _ | .data _ _, _ => rfl
+  | .plain, _ | .codata _, _ | .data _ _, _ => rfl
   | .direct j, _ => (hleaf j).unfold maps
   | .self j, h => absurd rfl (h j)
 
@@ -611,14 +611,14 @@ theorem ResumedNest.erase_eq_none {leaf : Nat → Resumption} (h : ∀ j, leaf j
     {ϰ : ResumedNest} → ϰ.erase leaf = .none → ϰ = .plain
   | .plain, _ => rfl
   | .direct j, he => absurd he (h j)
-  | .map _, he | .data _ _, he | .self _, he => nomatch he
+  | .codata _, he | .data _ _, he | .self _, he => nomatch he
 
 theorem Resumption.ofArity_ne_none (e : Bool) (n : Nat) :
     Resumption.ofArity e (some n) ≠ .none := by
   cases e <;> exact nofun
 
-theorem Resumption.ofArity_ne_nested (e : Bool) (n : Nat) (ks : ResumptionCases) :
-    Resumption.ofArity e (some n) ≠ .nested ks := by
+theorem Resumption.ofArity_ne_codata (e : Bool) (n : Nat) (ks : ResumptionCases) :
+    Resumption.ofArity e (some n) ≠ .codata ks := by
   cases e <;> exact nofun
 
 theorem Resumption.ofArity_ne_data (e : Bool) (n : Nat) (ks : ResumptionCtors) (j : Nat) :
@@ -643,7 +643,7 @@ theorem ResumedNest.factor_erase {leaf : Nat → Resumption} (h : ∀ j, (leaf j
     (ϰ : ResumedNest) → (ϰ.erase leaf).factor = ϰ.factor.run
   | .plain => rfl
   | .direct j => h j
-  | .map ds => by
+  | .codata ds => by
     simp only [ResumedNest.erase, Resumption.factor, ResumedNest.factor,
       ResumedNestCases.factor_erase h ds]
     cases ResumedNestCases.factor ds <;> rfl

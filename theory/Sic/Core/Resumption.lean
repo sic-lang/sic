@@ -204,7 +204,7 @@ inductive ResumedNest where
   | direct (j : Nat)
   /-- An instance of a codata type that has a map, with the resumed nestings of the results of the
   cases of its block. -/
-  | map (ds : ResumedNestCases)
+  | codata (ds : ResumedNestCases)
   /-- An instance of the type at the index `j` of a block of data types that has a map, with the
   resumed nestings of the fields of the constructors of the block. -/
   | data (cs : ResumedNestCtors) (j : Nat)
@@ -259,7 +259,7 @@ field has the factor `ωωᵖ`, since a value may hold any number of them. -/
 def ResumedNest.factor : ResumedNest → Grade
   | .plain => .zero
   | .direct _ => .one
-  | .map ds => (ResumedNestCases.factor ds).getD .zero
+  | .codata ds => (ResumedNestCases.factor ds).getD .zero
   | .data cs j => (ResumedNestCtors.factor j cs).getD .zero
   | .self _ => .unrestrictedUnrestricted
 
@@ -454,14 +454,14 @@ def TypeDeclaration.resumedMap (maps : ResumedMaps) (decl : TypeDeclaration) {qs
     (ϰs : List ResumedNest) : ResumedNest :=
   match decl.body with
   | .data _ => .data (decl.resumedNestCtors maps hqp ϰs decl.cases) (decl.names.idxOf D)
-  | .codata _ => .map (decl.resumedNestCases maps hqp D ϰs decl.codataCases)
+  | .codata _ => .codata (decl.resumedNestCases maps hqp D ϰs decl.codataCases)
 
 /-- The resumed nesting of an instance of the declared type `D` at the qualities `qs` and the grades
 `ps`, whose arguments have the resumed nestings `ϰs`, the last one first, in the last entry of the
 signature that declares it, whose declaration reads the entries before it; a map without case when
 no entry declares it. -/
 def Signature.resumedMaps : Signature → ResumedMaps
-  | [], _, _, _, _ => .map .nil
+  | [], _, _, _, _ => .codata .nil
   | e :: sig, D, qs, ps, ϰs =>
     match Entry.typeInstance D qs ps e with
     | some ⟨decl, hqp⟩ => decl.resumedMap (Signature.resumedMaps sig) hqp D ϰs
@@ -813,7 +813,8 @@ theorem Signature.Distinct.resumedMaps {sig sig' : Signature} (hd : sig.Distinct
     {qs : List Quality} {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
     (ϰs : List ResumedNest) :
     sig.resumedMaps T.name qs ps ϰs =
-      .map (decl.resumedNestCases (Signature.resumedMaps sig') hqp T.name ϰs decl.codataCases) := by
+      .codata
+        (decl.resumedNestCases (Signature.resumedMaps sig') hqp T.name ϰs decl.codataCases) := by
   obtain ⟨pre, rfl⟩ := hs
   have hDm := TypeDeclaration.codata_name_mem_names hT
   rw [Signature.resumedMaps_append pre
@@ -959,7 +960,7 @@ inductive ResumedNest.Agrees (sig : Signature) (names : List Name) :
   | direct {D : Name} {T : Term 0 []} :
       ResumedNest.Agrees sig names (.direct (names.idxOf D)) (.direct D) T
   /-- An instance of a codata type that has a map. -/
-  | map {decl : TypeDeclaration} {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
+  | codata {decl : TypeDeclaration} {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
       {E : Name} {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
       {as : InstanceArgs 0 [] decl.scope} {νs : List (Nest Name)} {ds : ResumedNestCases}
       (h : sig.HasCodataType E decl T) (hI : decl.AsMany qs ls ps)
@@ -972,7 +973,7 @@ inductive ResumedNest.Agrees (sig : Signature) (names : List Name) :
               (Nesting.liftN c.ps₁.length (c.hd.nesting (Nesting.ofArgs νs))))
             (((c.B.substLevels hI.levelSubst).subst
               (Subst.liftN _ (c.hd.obsSubstOf E qs ls ps as t))).subst θ)) :
-      ResumedNest.Agrees sig names (.map ds) (.inst νs) (.inst E qs ls ps as)
+      ResumedNest.Agrees sig names (.codata ds) (.inst νs) (.inst E qs ls ps as)
   /-- An instance of a data type whose block has a map. -/
   | data {decl : TypeDeclaration} {T : DataType decl.sorts decl.grades decl.levels decl.scope}
       {E : Name} {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}

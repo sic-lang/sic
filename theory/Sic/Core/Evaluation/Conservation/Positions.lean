@@ -132,7 +132,7 @@ theorem Heap.ValueDemand.resumed_inv {H : Heap} {ℓ n a : Nat} {E : List Nat}
     {Ps : TargetCorecBranches n} {ks : ResumptionCases} {D : Demand}
     (hℓ : H[ℓ]? = some (.resumed n E Ps ks a)) :
     Heap.ValueDemand H ℓ D → ∃ ν D₁ D₂, TargetCorecBranches.ResumedUsage ν Ps ks ∧
-      Heap.EnvDemand H E ((Resumption.nested ks).factor ·ᶜ ν) D₁ ∧ Heap.ValueDemand H a D₂ ∧
+      Heap.EnvDemand H E ((Resumption.codata ks).factor ·ᶜ ν) D₁ ∧ Heap.ValueDemand H a D₂ ∧
         D = D₁ +ᶜ D₂
   | .erased h | .ctor h _ | .corec h _ _ _ => by
     rw [hℓ] at h

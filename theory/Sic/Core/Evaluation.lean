@@ -228,9 +228,9 @@ inductive EvalResume : Heap → (n : Nat) → List Nat → TargetCorecBranches n
       (hπ : π ≠ .zero) (hϱ : ψ.constant.getD .omega ≤ ϱ) : EvalResume H n E Ps o ψ w ℓ₁ H
   /-- The value at the address `ℓ₁` of an instance of a codata type that has a map, whose positions
   a new value resumes when it is observed, by wrapping it with the closure. -/
-  | nested {H : Heap} {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n} {c : Nat}
+  | codata {H : Heap} {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n} {c : Nat}
       {ψ : ResultOwnership Multiplicity c} {ks : ResumptionCases} {ℓ₁ : Nat} :
-      EvalResume H n E Ps (.nested ks) ψ ℓ₁ H.length (H ++ [.resumed n E Ps ks ℓ₁])
+      EvalResume H n E Ps (.codata ks) ψ ℓ₁ H.length (H ++ [.resumed n E Ps ks ℓ₁])
   /-- The value at the address `w` of an instance of the type `j` of a block of data types that has
   a map, a constructor whose fields the evaluation resumes, into a new constructor of the same
   multiplicities and requirements. -/
@@ -567,8 +567,8 @@ theorem EvalResume.det {H H₁ H₂ : Heap} {n : Nat} {E : List Nat} {Ps : Targe
     | done ho => nomatch ho
   | .none, .none => ⟨rfl, rfl⟩
   | .none, .done ho _ _ _ | .done ho _ _ _, .none => nomatch ho
-  | .nested, .nested => ⟨rfl, rfl⟩
-  | .nested, .done ho _ _ _ | .done ho _ _ _, .nested => nomatch ho
+  | .codata, .codata => ⟨rfl, rfl⟩
+  | .codata, .done ho _ _ _ | .done ho _ _ _, .codata => nomatch ho
   | .data _ _ _, .done ho _ _ _ | .done ho _ _ _, .data _ _ _
   | .dataErased _, .done ho _ _ _ | .done ho _ _ _, .dataErased _ => nomatch ho
   | .next h hs, .next h' hs' => by

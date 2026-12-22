@@ -203,7 +203,7 @@ theorem ResumedNest.Agrees.inst_inv (hd : sig.Distinct) {decl : TypeDeclaration}
     {ps₀ : List Grade} (hI : decl.AsMany qs₀ ls₀ ps₀) {as : InstanceArgs 0 [] decl.scope}
     {νs : List (Nest Name)}
     {ϰ : ResumedNest} (ha : ResumedNest.Agrees sig names ϰ (.inst νs) (.inst D qs₀ ls₀ ps₀ as)) :
-    ∃ dsr : ResumedNestCases, ϰ = .map dsr ∧ ∀ c : decl.CodataCase hI.inst, c.T' = T →
+    ∃ dsr : ResumedNestCases, ϰ = .codata dsr ∧ ∀ c : decl.CodataCase hI.inst, c.T' = T →
       ∃ ϰd, dsr.get c.i = some (c.p, ϰd) ∧
         ∀ (t : Term 0 []) (θ : Subst 0 [] (Scope.extend [] c.ps₁.length)),
           ResumedNest.Agrees sig names ϰd
@@ -213,7 +213,7 @@ theorem ResumedNest.Agrees.inst_inv (hd : sig.Distinct) {decl : TypeDeclaration}
               (Subst.liftN _ (c.hd.obsSubstOf D qs₀ ls₀ ps₀ as t))).subst θ) := by
   generalize hA : Term.inst D qs₀ ls₀ ps₀ as = A at ha
   cases ha with
-  | map h' _ hds hagree =>
+  | codata h' _ hds hagree =>
     injection hA with _ _ hD hqs hls hps has
     subst hD hqs hls hps
     obtain ⟨rfl, hT⟩ := hd.hasCodataType_unique h h'
@@ -247,7 +247,7 @@ theorem Term.Resumed.runObservation (hd : sig.Distinct)
     (hL : ∀ i, Lρ i ≈ hI.levelSubst i) (hls₁ : Level.ListEquiv ls₀ ls₁)
     {as₀ as₁ : InstanceArgs 0 [] decl.scope} (has₁ : InstanceArgs.LevelEquiv as₀ as₁)
     {νs : List (Nest Name)} {χ : Grade} {dsr : ResumedNestCases} {t w : Term 0 []}
-    (hag : ResumedNest.Agrees sig names (.map dsr) (.inst νs) (.inst D qs₀ ls₁ ps₀ as₁))
+    (hag : ResumedNest.Agrees sig names (.codata dsr) (.inst νs) (.inst D qs₀ ls₁ ps₀ as₁))
     (hr : Term.Resumed (sig.interpret ι) names r qs ls ps κ χ Ss gs (.inst νs)
       (.inst D qs₀ ls₁ ps₀ as₁) t w)
     (ht : ValidTerm₀ sig ι t
@@ -490,7 +490,7 @@ theorem ResumedNest.Agrees.evalResume (hd : sig.Distinct) {Pos : IndexRel (Term 
       simp only [Term.positionsIn] at ht hrun
       obtain ⟨v, H', hev, -⟩ := hleaf χ _ _ _ _ t H b ψ hH hE hAA ht hrun hψ
       exact ⟨v, H', hev⟩
-  | .map .., _, _, _, _, _, _, _, _, _, _, H, _, _, _, _, _, _ => ⟨_, _, .nested⟩
+  | .codata .., _, _, _, _, _, _, _, _, _, _, H, _, _, _, _, _, _ => ⟨_, _, .codata⟩
   | .data (decl := decl) (T := T) (E := D) (qs := qs₀) (ls := ls₁) (ps := ps₀) (as := as₁)
       (νs := νs') (cs := cs) h hI hcs hagree, _, _, hAA, hP, χ, t, _, hr, hty, ht, H, b, hH,
       hrun, _, ψ, _ => by
@@ -945,7 +945,7 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
       obtain ⟨dsr, rfl, -⟩ := hag.inst_inv hd h (hI.levelEquiv hls₁.symm)
       obtain ⟨gs', rfl⟩ := hr.inst_corec hd h
       simp only [Term.positionsIn] at ht hrun
-      refine ⟨_, _, .nested, List.prefix_append _ _, fun H'' hH'' y hy =>
+      refine ⟨_, _, .codata, List.prefix_append _ _, fun H'' hH'' y hy =>
         ⟨_, (hy _).2 (Whnf.corec ..).computes, CodataType.runBlockRel_fold hEb.isPer hm hb hT hA₀
           ⟨_, ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩, ?_⟩⟩⟩
       refine RunNestDesRel.resumed hd hpropd hleaf hleafs
@@ -980,7 +980,7 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
     | inst _ =>
       obtain ⟨ls₁, as₁, rfl, hls₁, -⟩ := hAA.symm.inst_inv_right
       obtain ⟨dsr, rfl, -⟩ := hag.inst_inv hd h (hI.levelEquiv hls₁.symm)
-      exact ⟨_, _, .nested, List.prefix_append _ _, fun _ _ _ _ => trivial⟩
+      exact ⟨_, _, .codata, List.prefix_append _ _, fun _ _ _ _ => trivial⟩
   | .dataProp (decl := decl) h hI hA _ hκ _, hτ, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _,
       _, _, _, _, _ => by
     -- A type of a sort of propositions is no type of a sort of types.
@@ -1013,7 +1013,7 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
     obtain ⟨ls₁, as₁, rfl, hls₁, has₁⟩ := hAA.symm.inst_inv_right
     generalize hA'e : Term.inst _ _ _ _ _ = A'' at hag
     cases hag with
-    | map h' => exact (hd.inst_data_codata h h' hA'e).elim
+    | codata h' => exact (hd.inst_data_codata h h' hA'e).elim
     | @data _ _ _ _ _ _ _ _ cs h' hI' hcs hagree => ?_
     injection hA'e with _ _ hD hqs hls hps has
     subst hD hqs hls hps

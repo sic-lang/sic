@@ -80,7 +80,7 @@ inductive Heap.Claims (H : Heap) (𝒜 : Heap.Annotation) : Nat → Nat → Prop
   | resumedScope {ℓ n a c b : Nat} {E : List Nat} {Ps : TargetCorecBranches n}
       {ks : ResumptionCases} (x : Fin n) (h : H[ℓ]? = some (.resumed n E Ps ks a))
       (hc : E[(x : Nat)]? = some c)
-      (hδ : ((Resumption.nested ks).factor ·ᶜ 𝒜.usage ℓ n) x ≠ .zero)
+      (hδ : ((Resumption.codata ks).factor ·ᶜ 𝒜.usage ℓ n) x ≠ .zero)
       (hφ : 𝒜.ownership ℓ n x = .one) (hb : Heap.Claims H 𝒜 c b) : Heap.Claims H 𝒜 ℓ b
 
 /-- `H; 𝒜 ⊢ E ⊳_{φ;ν} ℓ`: a term that owns the variables of the environment `E` as `φ` gives and

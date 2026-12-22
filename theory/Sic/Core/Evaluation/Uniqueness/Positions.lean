@@ -221,7 +221,7 @@ theorem Heap.ValueReach.corec_inv {H : Heap} {g : Heap.Annotation} {ℓ n : Nat}
 theorem Heap.ValueReach.resumed_inv {H : Heap} {g : Heap.Annotation} {ℓ n a : Nat}
     {E : List Nat} {Ps : TargetCorecBranches n} {ks : ResumptionCases} {U : Demand}
     (h : H[ℓ]? = some (.resumed n E Ps ks a)) (hU : Heap.ValueReach H g ℓ U) :
-    ∃ U₁ U₂, Heap.EnvReach H g E ((Resumption.nested ks).factor ·ᶜ g.usage ℓ n) U₁ ∧
+    ∃ U₁ U₂, Heap.EnvReach H g E ((Resumption.codata ks).factor ·ᶜ g.usage ℓ n) U₁ ∧
       Heap.ValueReach H g a U₂ ∧ U = Demand.unit ℓ +ᶜ (U₁ +ᶜ U₂) := by
   cases hU with
   | erased h' | ctor h' | corec h' => cases h.symm.trans h'
