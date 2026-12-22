@@ -595,15 +595,16 @@ theorem Signature.instancesAgree (sig' : Signature) (hsig : WfSig sig')
     (hT.2.2 ▸ TypeDeclaration.codata_name_mem_names hT.2.1) hDn
   injection he with he
   subst he
-  -- A codata type that has a map has no nested destructor.
-  have hnn : ∀ (c : decl.CodataCase hI.inst) {μs : List (Nest Name)}, c.T' = T →
-      c.B.blockNest decl.names ≠ .inst μs := fun c μs hT' hB => by
+  -- A codata type that has a map reaches no other type of its block, and has no nested destructor.
+  have hdirect : ∀ c : decl.CodataCase hI.inst, c.T' = T →
+      (c.T'.body hI.inst).Direct decl.names E := fun c hT' => by
     rcases hmark _ y₀ hy₀ with ⟨decl', T', hT'', -, hdir⟩ | ⟨decl', T', hT'', -⟩
     · obtain ⟨rfl, -⟩ := hd.hasCodataType_unique hT hT''
-      rcases ((hT' ▸ hdir T hT.2.1 hT.2.2 hI.inst :
-        (c.T'.body hI.inst).Direct decl.names E)).pos c.hd with h | h <;>
-        exact nomatch h.symm.trans hB
+      exact hT' ▸ hdir T hT.2.1 hT.2.2 hI.inst
     · exact (hd.not_hasDataType_hasCodataType hT'' hT).elim
+  have hnn : ∀ (c : decl.CodataCase hI.inst) {μs : List (Nest Name)}, c.T' = T →
+      c.B.blockNest decl.names ≠ .inst μs := fun c μs hT' hB => by
+    rcases (hdirect c hT').pos c.hd with h | h <;> exact nomatch h.symm.trans hB
   have hTmark : ∀ {e : Scope.Entry} (y : Var decl.scope e), (Nesting.ofArgs νs y).isPlain = false →
       T.positive y.level = true := fun y hy => by
     rcases hmark _ y hy with ⟨decl', T', hT', hp', -⟩ | ⟨decl', T', hT', -⟩
@@ -641,19 +642,27 @@ theorem Signature.instancesAgree (sig' : Signature) (hsig : WfSig sig')
       rw [TypeDeclaration.resumedNestCases_get hI.toAsMany _ _ hc, hpos.grade hnd,
         hpos.resultResumedNest hnd]
       rfl
+    have htype : ∀ c : decl.CodataCase hI.inst, c.T'.name = T.name → c.T' = T :=
+      fun c => List.eq_of_nodup_map (TypeDeclaration.codataTypes_nodup (hd.nodup hTd))
+        (TypeDeclaration.mem_casesFrom (List.mem_of_getElem? c.hi)).1 hTm
     refine .codata ⟨hs _ hTd, hTm, rfl⟩ hI
       (fun c => c.B.resumedNest (Signature.resumedMaps sigF) (fun _ => none)
         (ResumedNesting.liftN c.ps₁.length (c.hd.resumedNesting (ResumedNesting.ofArgs ϰs))))
+      (· = T.name) rfl (fun c hT' => ?_)
       (Signature.Distinct.resumedMaps hd hsuf hTm hI.toAsMany ϰs ▸
         sig'.closedAt_resumedMaps has.closedAt)
       (fun c hT' hBpl => ?_)
       (fun ⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hc, hpos⟩ hT' hBpl bs t θ' => ?_)
       (fun c D hT' hBd => ?_)
-      (fun c μs hT' hBi => (hnn c hT' hBi).elim) (fun c μs hT' hBi => (hnn c hT' hBi).elim)
-    · rw [hget c hT', ← ResumedNesting.shift_ofArgs, c.hd.resumedNesting_shift,
+      (fun c μs hT' hBi => (hnn c (htype c hT') hBi).elim)
+      (fun c μs hT' hBi => (hnn c (htype c hT') hBi).elim)
+    · rcases (hdirect c (htype c hT')).pos c.hd with hB | hB <;> rw [hB]
+      · exact .plain
+      · exact .direct rfl
+    · rw [hget c (htype c hT'), ← ResumedNesting.shift_ofArgs, c.hd.resumedNesting_shift,
         ← ResumedNesting.shift_liftN,
         Term.resumedNest_recursions (Signature.shifts_resumedMaps sigF) _ hBpl]
-    · obtain rfl : T = T' := hT'.symm
+    · obtain rfl : T = T' := (htype _ hT').symm
       refine Term.agreeable_of hIF hI.levelSubst B
         (((hds hI.inst hadm T hTm).instanced.pos hpos).1 hBpl) _ _ _
         (fun e z hz => ?_) (ResumedNest.Agreeable.liftN _ ?_) θ'
@@ -663,7 +672,7 @@ theorem Signature.instancesAgree (sig' : Signature) (hsig : WfSig sig')
             fun _ _ => Signature.PositiveIn.mapsIn
               (hsig.of_suffix ((List.suffix_cons _ _).trans hsuf)).distinct) hBpl
       · exact hpos.agreeable_obsSubst _ ((has.subst θ).toSubst_withVarying hU bs)
-    · rw [hget c hT', Term.resumedNest_of_blockName ((Term.blockNest_eq_direct _).1 hBd)]
+    · rw [hget c (htype c hT'), Term.resumedNest_of_blockName ((Term.blockNest_eq_direct _).1 hBd)]
 termination_by sig'.length
 decreasing_by
   -- The order of `Nat` by `≤` gives the decrease; `omega` would bring `Classical.choice`.

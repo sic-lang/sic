@@ -1,5 +1,6 @@
 module
 
+public import Sic.Core.Nesting.Relation
 public import Sic.Core.Positivity
 public import Sic.Core.Prelude
 import Sic.Core.Syntax.Signature
@@ -1185,9 +1186,10 @@ mutual
 the types of the block of the corecursor and `blocks` those of the block of each map around `ϰ`, the
 nearest one first, in the signature.
 At an instance of a codata type that has a map, the resumed nesting of the result of each destructor
-of the type agrees with its nesting at each observed term and each substitution of its arguments, at
-the uniform arguments of the instance and any arguments of the parameters that vary, since the
-recursive destructors give the type at other such arguments.
+of the types `S` of the block, which hold the type and every type that their destructors reach,
+agrees with its nesting at each observed term and each substitution of its arguments, at the uniform
+arguments of the instance and any arguments of the parameters that vary, since the recursive
+destructors give these types at other such arguments.
 The resumed nesting `ϰ c` of a result that holds no type of the block of this instance agrees out of
 its map, which holds its shift; a recursive destructor resumes its type of the block; and that of a
 nested destructor agrees below the map, at the nesting whose positions hold the types of the block
@@ -1209,33 +1211,36 @@ inductive ResumedNest.Agrees (sig : Signature) (names : List Name) :
   /-- A type `D` of the block of the nearest map around it that has this type in its block, below
   `i` others. -/
   | self {blocks : List (List Name)} {i : Nat} {names' : List Name} {D : Name} {T : Term 0 []}
-      (h : blocks[i]? = some names') (hD : D ∈ names') (hn : ∀ names'' ∈ blocks.take i, D ∉ names'') :
+      (h : blocks[i]? = some names') (hD : D ∈ names')
+      (hn : ∀ names'' ∈ blocks.take i, D ∉ names'') :
       ResumedNest.Agrees sig names blocks (.self i (names'.idxOf D)) (.direct D) T
-  /-- An instance of a codata type that has a map. -/
+  /-- An instance of a codata type that has a map, which resumes the types `S` of its block. -/
   | codata {blocks : List (List Name)} {decl : TypeDeclaration}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
       {E : Name} {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
       {as : InstanceArgs 0 [] decl.scope} {νs : List (Nest Name)} {ds : ResumedNestCases}
       (h : sig.HasCodataType E decl T) (hI : decl.AsMany qs ls ps)
       (ϰ : decl.CodataCase hI.inst → ResumedNest)
+      (S : Name → Prop) (hE : S E)
+      (hS : ∀ c : decl.CodataCase hI.inst, S c.T'.name → (c.B.blockNest decl.names).All S)
       (hclosed : (ResumedNest.codata ds (decl.names.idxOf E)).ClosedAt blocks.length)
-      (hplain : ∀ c : decl.CodataCase hI.inst, c.T' = T → c.B.blockNest decl.names = .plain →
+      (hplain : ∀ c : decl.CodataCase hI.inst, S c.T'.name → c.B.blockNest decl.names = .plain →
         ds.get c.i = some (c.j, c.p, (ϰ c).shift))
-      (hagree : ∀ c : decl.CodataCase hI.inst, c.T' = T → c.B.blockNest decl.names = .plain →
+      (hagree : ∀ c : decl.CodataCase hI.inst, S c.T'.name → c.B.blockNest decl.names = .plain →
         ∀ (bs : Args 0 [] decl.varyingParams) (t : Term 0 [])
           (θ : Subst 0 [] (Scope.extend [] c.ps₁.length)),
           ResumedNest.Agrees sig names blocks (ϰ c)
             (c.B.nest (fun _ => none)
               (Nesting.liftN c.ps₁.length (c.hd.nesting (Nesting.ofArgs νs))))
             (((c.B.substLevels hI.levelSubst).subst
-              (Subst.liftN _ (c.hd.obsSubstOf E qs ls ps
+              (Subst.liftN _ (c.hd.obsSubstOf c.T'.name qs ls ps
                 ((as.uniform decl.varying).withVarying bs) t))).subst θ))
-      (hself : ∀ (c : decl.CodataCase hI.inst) (D : Name), c.T' = T →
+      (hself : ∀ (c : decl.CodataCase hI.inst) (D : Name), S c.T'.name →
         c.B.blockNest decl.names = .direct D →
           ds.get c.i = some (c.j, c.p, .self 0 (decl.names.idxOf D)))
-      (hnested : ∀ (c : decl.CodataCase hI.inst) (μs : List (Nest Name)), c.T' = T →
+      (hnested : ∀ (c : decl.CodataCase hI.inst) (μs : List (Nest Name)), S c.T'.name →
         c.B.blockNest decl.names = .inst μs → ds.get c.i = some (c.j, c.p, ϰ c))
-      (hbelow : ∀ (c : decl.CodataCase hI.inst) (μs : List (Nest Name)), c.T' = T →
+      (hbelow : ∀ (c : decl.CodataCase hI.inst) (μs : List (Nest Name)), S c.T'.name →
         c.B.blockNest decl.names = .inst μs →
         ∀ (bs : Args 0 [] decl.varyingParams) (t : Term 0 [])
           (θ : Subst 0 [] (Scope.extend [] c.ps₁.length)),
@@ -1243,7 +1248,7 @@ inductive ResumedNest.Agrees (sig : Signature) (names : List Name) :
             (c.B.nest (Nest.marks decl.names id)
               (Nesting.liftN c.ps₁.length (c.hd.nesting (Nesting.ofArgs νs))))
             (((c.B.substLevels hI.levelSubst).subst
-              (Subst.liftN _ (c.hd.obsSubstOf E qs ls ps
+              (Subst.liftN _ (c.hd.obsSubstOf c.T'.name qs ls ps
                 ((as.uniform decl.varying).withVarying bs) t))).subst θ)) :
       ResumedNest.Agrees sig names blocks (.codata ds (decl.names.idxOf E)) (.inst νs)
         (.inst E qs ls ps as)
@@ -1302,7 +1307,7 @@ theorem ResumedNest.Agrees.closedAt {sig : Signature} {names : List Name}
   | plain | direct => rfl
   | self h =>
     exact congrArg (ResumedNest.self · _) (ite_eq_left (List.getElem?_eq_some_iff.1 h).1)
-  | codata _ _ _ hclosed | data _ _ hclosed => exact hclosed
+  | codata _ _ _ _ _ _ hclosed | data _ _ hclosed => exact hclosed
 
 /-- The resumed nesting `ϰ`, below maps whose blocks are `blocks`, agrees with the nesting `λ` of
 the type `T` at each closed substitution of its variables. -/

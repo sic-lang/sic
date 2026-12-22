@@ -328,19 +328,21 @@ theorem ResumedNest.Agrees.inst_inv (hd : sig.Distinct) {decl : TypeDeclaration}
           ϰd = .self 0 (decl.names.idxOf D') := by
   generalize hA : Term.inst D qs₀ ls₀ ps₀ as = A at ha
   cases ha with
-  | codata h' _ ϰ hclosed hplain hagree hself hnested _ =>
+  | codata h' _ ϰ S hE _ hclosed hplain hagree hself hnested _ =>
     injection hA with _ _ hD hqs hls hps has
     subst hD hqs hls hps
     obtain ⟨rfl, hT⟩ := hd.hasCodataType_unique h h'
     cases eq_of_heq hT
     cases eq_of_heq has
     refine ⟨_, rfl, fun c hT => ?_⟩
+    have hn : c.T'.name = D := hT ▸ h.2.2
+    have hT : S c.T'.name := hn ▸ hE
     cases hB : c.B.blockNest decl.names with
     | plain =>
       -- No map is around the instance, so that the shift keeps the resumed nesting of the result.
       have hs : (ϰ c).shift = ϰ c := (hagree c hT hB (as.varying decl.varying)
         (.sort ⟨.type, .zero⟩) fun {_} _ => .sort ⟨.type, .zero⟩).closedAt
-      exact ⟨ϰ c, hs ▸ hplain c hT hB, fun _ => hagree c hT hB, nofun⟩
+      exact ⟨ϰ c, hs ▸ hplain c hT hB, fun _ => hn ▸ hagree c hT hB, nofun⟩
     | direct D' => exact ⟨_, hself c D' hT hB, (fun h => nomatch h), fun _ h => by cases h; rfl⟩
     | inst μs => exact ⟨_, hnested c μs hT hB, (fun h => nomatch h), nofun⟩
   | data h' => exact (hd.inst_data_codata h' h hA.symm).elim
