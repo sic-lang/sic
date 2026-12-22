@@ -225,13 +225,21 @@ def TypeDeclaration.DataMapAt (decl : TypeDeclaration) (i : Nat) : Prop :=
   ∀ T ∈ decl.dataTypes, T.positive i ∧ ∀ (I : Instance decl.sorts decl.grades),
     ∀ c ∈ T.constructors, ∀ ν ∈ (c.fields I).nest decl.names, ∀ νs, ν ≠ .inst νs
 
+/-- The codata type `D` of the signature is strictly positive in its parameter at the position `i`,
+and has, at any instance, no nested destructor and no recursive destructor to another type of its
+block, so that the head of the type of a nested field may be one of its instances. -/
+def Signature.RecursiveAt (sig : Signature) (D : Name) (i : Nat) : Prop :=
+  ∃ (decl' : TypeDeclaration) (T : CodataType decl'.sorts decl'.grades decl'.levels decl'.scope),
+    sig.HasCodataType D decl' T ∧ T.positive i ∧ decl'.DirectCodata D
+
 /-- The declared type `D` of the signature has a map at its parameter at the position `i`, through
-which a destructor may nest the types of its block: a codata type strictly positive in it, none of
-whose destructors is recursive or nested, at any instance, or a data type whose block has a map at
-it. -/
+which a destructor may nest the types of its block: a codata type strictly positive in it, with, at
+any instance, no nested destructor and no recursive destructor to another type of its block, or a
+data type whose block has a map at it.
+The map of a codata type is its corecursor, which maps the result of a recursive destructor with
+its state. -/
 def Signature.HasMapAt (sig : Signature) (D : Name) (i : Nat) : Prop :=
-  (∃ (decl' : TypeDeclaration) (T : CodataType decl'.sorts decl'.grades decl'.levels decl'.scope),
-    sig.HasCodataType D decl' T ∧ T.positive i ∧ ∀ I, (T.body I).Plain decl'.names) ∨
+  sig.RecursiveAt D i ∨
   ∃ (decl' : TypeDeclaration) (T : DataType decl'.sorts decl'.grades decl'.levels decl'.scope),
     sig.HasDataType D decl' T ∧ decl'.DataMapAt i
 
@@ -240,13 +248,6 @@ of its data types in their parameters, reads that the type `D` is strictly posit
 at the position `i`: a type of the block declares it, or `D` has a map at it. -/
 def Signature.MapsIn (sig : Signature) (decl : TypeDeclaration) (D : Name) (i : Nat) : Prop :=
   decl.Positive D i ∨ sig.HasMapAt D i
-
-/-- The codata type `D` of the signature is strictly positive in its parameter at the position `i`,
-and has, at any instance, no nested destructor and no recursive destructor to another type of its
-block, so that the head of the type of a nested field may be one of its instances. -/
-def Signature.RecursiveAt (sig : Signature) (D : Name) (i : Nat) : Prop :=
-  ∃ (decl' : TypeDeclaration) (T : CodataType decl'.sorts decl'.grades decl'.levels decl'.scope),
-    sig.HasCodataType D decl' T ∧ T.positive i ∧ decl'.DirectCodata D
 
 /-- `Σ; 𝒟 ⊢ A ⊕_λ X`: the type `A` of a nested field of the block `𝒟` is strictly positive in the
 variable `X`: it is so at the marks of the block, or it is an instance of a codata type that may
@@ -350,30 +351,36 @@ theorem TypeDeclaration.Positive.mem_names {decl : TypeDeclaration} {D : Name} {
   · exact TypeDeclaration.name_mem_names hT
   · exact TypeDeclaration.codata_name_mem_names hT
 
+/-- A type that the strict positivity of a block of a signature with distinct names reads at a
+parameter is a type of the block, or a codata type that may be at the head of the type of a nested
+field. -/
+theorem Signature.PositiveIn.positive_or_recursiveAt {sig : Signature} (hd : sig.Distinct)
+    {decl : TypeDeclaration} {D : Name} {i : Nat} (h : sig.PositiveIn decl D i) :
+    decl.Positive D i ∨ sig.RecursiveAt D i :=
+  h.imp_right fun ⟨decl', T, hT, hp, hpl⟩ => ⟨decl', T, hT, hp, fun T' hT' hn I => by
+    obtain ⟨-, hTT⟩ := hd.hasCodataType_unique ⟨hT.1, hT', hn⟩ hT
+    cases hTT
+    exact (hpl I).direct D⟩
+
 /-- A codata type of a signature with distinct names, out of a block, that the strict positivity of
 the block reads at a parameter, may be at the head of the type of a nested field. -/
 theorem Signature.PositiveIn.recursiveAt {sig : Signature} (hd : sig.Distinct)
-    {decl : TypeDeclaration} {D : Name} (hD : D ∉ decl.names) {i : Nat} :
-    sig.PositiveIn decl D i → sig.RecursiveAt D i := by
-  rintro (h | ⟨decl', T, hT, hp, hpl⟩)
-  · exact absurd h.mem_names hD
-  · refine ⟨decl', T, hT, hp, fun T' hT' hn I => ?_⟩
-    obtain ⟨-, hTT⟩ := hd.hasCodataType_unique ⟨hT.1, hT', hn⟩ hT
-    cases hTT
-    exact (hpl I).direct D
+    {decl : TypeDeclaration} {D : Name} (hD : D ∉ decl.names) {i : Nat}
+    (h : sig.PositiveIn decl D i) : sig.RecursiveAt D i :=
+  (h.positive_or_recursiveAt hd).resolve_left fun h => hD h.mem_names
 
 theorem Signature.HasMapAt.mono {sig sig' : Signature} (hs : sig ⊆ sig') {D : Name} {i : Nat}
     (h : sig.HasMapAt D i) : sig'.HasMapAt D i :=
-  h.imp (fun ⟨decl', T, hT, hp, hr⟩ => ⟨decl', T, ⟨hs hT.1, hT.2⟩, hp, hr⟩)
+  h.imp (Signature.RecursiveAt.mono hs)
     fun ⟨decl', T, hT, hm⟩ => ⟨decl', T, ⟨hs hT.1, hT.2⟩, hm⟩
 
 theorem Signature.MapsIn.mono {sig sig' : Signature} (hs : sig ⊆ sig') {decl : TypeDeclaration}
     {D : Name} {i : Nat} (h : sig.MapsIn decl D i) : sig'.MapsIn decl D i :=
   h.imp_right (Signature.HasMapAt.mono hs)
 
-theorem Signature.PositiveIn.mapsIn {sig : Signature} {decl : TypeDeclaration} {D : Name}
-    {i : Nat} (h : sig.PositiveIn decl D i) : sig.MapsIn decl D i :=
-  h.imp_right fun h' => .inl h'
+theorem Signature.PositiveIn.mapsIn {sig : Signature} (hd : sig.Distinct) {decl : TypeDeclaration}
+    {D : Name} {i : Nat} (h : sig.PositiveIn decl D i) : sig.MapsIn decl D i :=
+  (h.positive_or_recursiveAt hd).imp_right .inl
 
 theorem Signature.HasMapAt.mapsIn {sig : Signature} {decl : TypeDeclaration} {D : Name} {i : Nat}
     (h : sig.HasMapAt D i) : sig.MapsIn decl D i :=

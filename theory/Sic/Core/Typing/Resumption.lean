@@ -897,7 +897,7 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
     rcases hD.2 with ⟨T', hT', rfl⟩ | ⟨T', hT', rfl⟩
     · exact TypeDeclaration.name_mem_names hT'
     · exact TypeDeclaration.codata_name_mem_names hT'
-  obtain ⟨decl, T, hT, -, hTplain⟩ | ⟨decl, T, hT, hTmap⟩ := hmark e₀ y₀ hy₀
+  obtain ⟨decl, T, hT, -, hdir⟩ | ⟨decl, T, hT, hTmap⟩ := hmark e₀ y₀ hy₀
   case inr =>
     have he := hd.entry_unique hT.1 hD.1 (n := E)
       (hT.2.2 ▸ TypeDeclaration.name_mem_names hT.2.1) hDn
@@ -1100,10 +1100,6 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
       have h := huF T hT.2.1 y.level (Var.level_lt y) (hTmark y hy)
       rw [Scope.length_extend] at h
       exact Nat.lt_of_add_lt_add_right h
-    have hdir : decl.DirectCodata E := fun T' hT' hn I => by
-      cases List.eq_of_nodup_map (TypeDeclaration.codataTypes_nodup (hd.nodup hT.1)) hT' hT.2.1
-        (hn.trans hT.2.2.symm)
-      exact (hTplain I).direct E
     have hnest : ∀ c : decl.CodataCase hI.inst, c.T' = T →
         c.B.blockNest decl.names = .direct E → c.B.nest (fun _ => none)
           (Nesting.liftN c.ps₁.length (c.hd.nesting (Nesting.ofArgs νs))) = .inst νs := by
@@ -1147,7 +1143,8 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
       · exact Term.Positive.hasMapAt (Λ := Nesting.plain) (fun _ _ => rfl)
           ((hd₀.positive (fun e x hx => hpF hI.inst hadm T hT.2.1 x
             (hTmark x (Nest.isPlain_eq_false hx))) e z hz).mono
-            fun _ _ => Signature.PositiveIn.mapsIn) hB
+            fun _ _ => Signature.PositiveIn.mapsIn
+              (hsig.of_suffix ((List.suffix_cons _ _).trans hsuf)).distinct) hB
       · obtain ⟨x', rfl, hx'⟩ := Nesting.exists_of_liftN _ z hz
         obtain ⟨x, hnx, hox⟩ := hd₀.obsSubst_of_nesting _ _
           (hI.mapArgs (as.subst θ)).toSubst x' hx'

@@ -691,14 +691,16 @@ theorem NestUse.inner_inner (use : NestUse) : use.inner.inner = use.inner := by
   cases use <;> rfl
 
 
-theorem NestUse.mapsIn_of_inner {sig : Signature} {decl : TypeDeclaration} {D : Name} {i : Nat} :
+theorem NestUse.mapsIn_of_inner {sig : Signature} (hd : sig.Distinct) {decl : TypeDeclaration}
+    {D : Name} {i : Nat} :
     (use : NestUse) → use.inner.marks sig decl D i → sig.MapsIn decl D i
   | .map, h => h
-  | .field, h | .below, h => h.mapsIn
+  | .field, h | .below, h => h.mapsIn hd
 
-theorem Signature.PositiveIn.inner {sig : Signature} {decl : TypeDeclaration} {D : Name} {i : Nat}
-    (h : sig.PositiveIn decl D i) : (use : NestUse) → use.inner.marks sig decl D i
-  | .map => h.mapsIn
+theorem Signature.PositiveIn.inner {sig : Signature} (hd : sig.Distinct) {decl : TypeDeclaration}
+    {D : Name} {i : Nat} (h : sig.PositiveIn decl D i) :
+    (use : NestUse) → use.inner.marks sig decl D i
+  | .map => h.mapsIn hd
   | .field | .below => h
 
 /-- The types typed in the signature `Σ_T` and strictly positive in the variables with a position,
@@ -2591,10 +2593,11 @@ theorem Reading.readsHeads (R : Reading sig ι α I) (hS : TypingSound sig ι) (
       | below => exact .inr (hi.recursiveAt hdT hDd)
       | map =>
         rcases hi with hi | hi | hi
-        · exact .inr (Signature.PositiveIn.recursiveAt hdT hDd (.inl hi))
-        · exact .inr (Signature.PositiveIn.recursiveAt hdT hDd (.inr hi))
+        · exact absurd hi.mem_names hDd
+        · exact .inr hi
         · exact .inl ⟨rfl, hi⟩
     obtain ⟨sigF, hsuf, hdecl⟩ := hsigT.wfTypeDeclaration hD.1
+    have hdF := (hsigT.of_suffix ((List.suffix_cons _ _).trans hsuf)).distinct
     have hentF : sig.ValidEntries ι sigF :=
       fun e he => hent e (Signature.subset_of_cons_suffix hsuf he)
     have freshF : ∀ e ∈ sigF, ∀ D' ∈ declF.names, D' ∉ e.names := hdecl.fresh
@@ -2846,13 +2849,14 @@ theorem Reading.readsHeads (R : Reading sig ι α I) (hS : TypingSound sig ι) (
           have hcl := fun {a a' : InstanceArgs 0 [] declF.scope} =>
             WfDestructors.supportClosed hS hd (n := hI'.sort.level.closedValue) (a := a)
               (a' := a') hI' (hds hI.inst hadm T hT.2.1) hentF huF'
-              (fun y hy => (hpF _ hadm T hT.2.1 y hy).mono fun _ _ h => h.mapsIn) hdirect hctxF
+              (fun y hy => (hpF _ hadm T hT.2.1 y hy).mono fun _ _ h => h.mapsIn hdF) hdirect
+              hctxF
           ⟨hpre, hcl fun y hy => hNS₀.left y (hplainOf y hy),
             hcl fun y hy => hNS₀.right y (hplainOf y hy)⟩)
         hadm hctxF hargs hr
       refine hfin fun m₁ m₂ hblock bs₁ bs₂ hVR => ?_
       have h := WfDestructors.reads R hS use.inner j (hds hI.inst hadm T hT.2.1) hentF hread freshF
-        (fun D' hD' j hj h => huF' D' hD' j hj (use.mapsIn_of_inner h)) ρF m₁ m₂ hVR
+        (fun D' hD' j hj h => huF' D' hD' j hj (use.mapsIn_of_inner hdF h)) ρF m₁ m₂ hVR
         (fun c₁ c₂ hc' => by
           simp only [InstanceArgs.uniform_withVarying] at hc' ⊢
           exact hblock c₁ c₂ hc')
@@ -2870,7 +2874,7 @@ theorem Reading.readsHeads (R : Reading sig ι α I) (hS : TypingSound sig ι) (
             exact nomatch h)
         (fun e y hy => by
           rw [Destructors.rename_id_of (fun _ => rfl)]
-          exact (hpF _ hadm T hT.2.1 y (hTmark y hy)).mono fun _ _ h => h.inner use)
+          exact (hpF _ hadm T hT.2.1 y (hTmark y hy)).mono fun _ _ h => h.inner hdF use)
         (hid _) (hid _) (hid _) hVR (hNSb bs₁ bs₂)
       rw [Destructors.rename_id_of (fun _ => rfl)] at h
       exact h

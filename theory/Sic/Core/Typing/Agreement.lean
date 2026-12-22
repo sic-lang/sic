@@ -551,7 +551,7 @@ theorem Signature.instancesAgree (sig' : Signature) (hsig : WfSig sig')
     rcases hD.2 with ⟨T', hT', rfl⟩ | ⟨T', hT', rfl⟩
     · exact TypeDeclaration.name_mem_names hT'
     · exact TypeDeclaration.codata_name_mem_names hT'
-  obtain ⟨decl, T, hT, -, hTplain⟩ | ⟨decl, T, hT, -⟩ := hmark e₀ y₀ hy₀
+  obtain ⟨decl, T, hT, -, -⟩ | ⟨decl, T, hT, -⟩ := hmark e₀ y₀ hy₀
   case inr =>
     have he := hd.entry_unique hT.1 hD.1 (n := E)
       (hT.2.2 ▸ TypeDeclaration.name_mem_names hT.2.1) hDn
@@ -650,7 +650,8 @@ theorem Signature.instancesAgree (sig' : Signature) (hsig : WfSig sig')
       · exact Term.Positive.hasMapAt (Λ := Nesting.plain) (fun _ _ => rfl)
           ((hpos.positive (fun e x hx => hpF hI.inst hadm T hTm x
             (hTmark x (Nest.isPlain_eq_false hx))) e z hz).mono
-            fun _ _ => Signature.PositiveIn.mapsIn) hBpl
+            fun _ _ => Signature.PositiveIn.mapsIn
+              (hsig.of_suffix ((List.suffix_cons _ _).trans hsuf)).distinct) hBpl
       · exact hpos.agreeable_obsSubst _ ((has.subst θ).toSubst_withVarying hU bs)
     · obtain rfl : T = T' := hT'.symm
       rw [TypeDeclaration.resumedNestCases_get hI.toAsMany ϰs _ hc, hpos.grade hnd,
