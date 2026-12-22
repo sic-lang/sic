@@ -312,32 +312,37 @@ theorem ResumedNest.Agrees.inst_inv (hd : sig.Distinct) {decl : TypeDeclaration}
     (h : sig.HasCodataType D decl T) {qs₀ : List Quality} {ls₀ : List (Level 0)}
     {ps₀ : List Grade} (hI : decl.AsMany qs₀ ls₀ ps₀) {as : InstanceArgs 0 [] decl.scope}
     {νs : List (Nest Name)}
-    {ϰ : ResumedNest} (ha : ResumedNest.Agrees sig names ϰ (.inst νs) (.inst D qs₀ ls₀ ps₀ as)) :
+    {ϰ : ResumedNest} (ha : ResumedNest.Agrees sig names [] ϰ (.inst νs) (.inst D qs₀ ls₀ ps₀ as)) :
     ∃ dsr : ResumedNestCases, ϰ = .codata dsr (decl.names.idxOf D) ∧
       ∀ c : decl.CodataCase hI.inst, c.T' = T → ∃ ϰd, dsr.get c.i = some (c.j, c.p, ϰd) ∧
         (c.B.blockNest decl.names = .plain →
           ∀ (bs : Args 0 [] decl.varyingParams) (t : Term 0 [])
             (θ : Subst 0 [] (Scope.extend [] c.ps₁.length)),
-          ResumedNest.Agrees sig names ϰd
+          ResumedNest.Agrees sig names [] ϰd
             (c.B.nest (fun _ => none)
               (Nesting.liftN c.ps₁.length (c.hd.nesting (Nesting.ofArgs νs))))
             (((c.B.substLevels hI.levelSubst).subst
               (Subst.liftN _ (c.hd.obsSubstOf D qs₀ ls₀ ps₀
                 ((as.uniform decl.varying).withVarying bs) t))).subst θ)) ∧
         ∀ D' : Name, c.B.blockNest decl.names = .direct D' →
-          ϰd = .self (decl.names.idxOf D') := by
+          ϰd = .self 0 (decl.names.idxOf D') := by
   generalize hA : Term.inst D qs₀ ls₀ ps₀ as = A at ha
   cases ha with
-  | codata h' _ hds hagree hself =>
+  | codata h' _ ϰ hclosed hplain hagree hself hnested _ =>
     injection hA with _ _ hD hqs hls hps has
     subst hD hqs hls hps
     obtain ⟨rfl, hT⟩ := hd.hasCodataType_unique h h'
     cases eq_of_heq hT
     cases eq_of_heq has
     refine ⟨_, rfl, fun c hT => ?_⟩
-    obtain ⟨ϰd, hg⟩ := hds c hT
-    exact ⟨ϰd, hg, fun hB => hagree c ϰd hT hB hg, fun D' hB =>
-      (Prod.mk.inj (Prod.mk.inj (Option.some.inj (hg.symm.trans (hself c D' hT hB)))).2).2⟩
+    cases hB : c.B.blockNest decl.names with
+    | plain =>
+      -- No map is around the instance, so that the shift keeps the resumed nesting of the result.
+      have hs : (ϰ c).shift = ϰ c := (hagree c hT hB (as.varying decl.varying)
+        (.sort ⟨.type, .zero⟩) fun {_} _ => .sort ⟨.type, .zero⟩).closedAt
+      exact ⟨ϰ c, hs ▸ hplain c hT hB, fun _ => hagree c hT hB, nofun⟩
+    | direct D' => exact ⟨_, hself c D' hT hB, (fun h => nomatch h), fun _ h => by cases h; rfl⟩
+    | inst μs => exact ⟨_, hnested c μs hT hB, (fun h => nomatch h), nofun⟩
   | data h' => exact (hd.inst_data_codata h' h hA.symm).elim
 
 /-- The resumption of a codata type that agrees with an instance of it holds, at the index in the
@@ -349,7 +354,7 @@ theorem ResumedNest.Agrees.get_erase (hd : sig.Distinct) {decl : TypeDeclaration
     (h : sig.HasCodataType D decl T) {qs₀ : List Quality} {ls₀ : List (Level 0)}
     {ps₀ : List Grade} (hI : decl.AsMany qs₀ ls₀ ps₀) {as : InstanceArgs 0 [] decl.scope}
     {νs : List (Nest Name)} {dsr : ResumedNestCases}
-    (ha : ResumedNest.Agrees sig names (.codata dsr (decl.names.idxOf D)) (.inst νs)
+    (ha : ResumedNest.Agrees sig names [] (.codata dsr (decl.names.idxOf D)) (.inst νs)
       (.inst D qs₀ ls₀ ps₀ as))
     {d : Name} {p q ς : Grade} {ps' : List Parameter} {Ξ : Scope}
     {Θ : Telescope decl.levels Ξ ps'} {B : Term decl.levels (Ξ.extend ps'.length)}
@@ -360,12 +365,12 @@ theorem ResumedNest.Agrees.get_erase (hd : sig.Distinct) {decl : TypeDeclaration
       (B.blockNest decl.names = .plain →
         ∀ (bs : Args 0 [] decl.varyingParams) (t : Term 0 [])
           (θ : Subst 0 [] (Scope.extend [] ps'.length)),
-        ResumedNest.Agrees sig names ϰd
+        ResumedNest.Agrees sig names [] ϰd
           (B.nest (fun _ => none) (Nesting.liftN ps'.length (hpos.nesting (Nesting.ofArgs νs))))
           (((B.substLevels hI.levelSubst).subst
             (Subst.liftN _ (hpos.obsSubstOf D qs₀ ls₀ ps₀
               ((as.uniform decl.varying).withVarying bs) t))).subst θ)) ∧
-      ∀ D' : Name, B.blockNest decl.names = .direct D' → ϰd = .self (decl.names.idxOf D') := by
+      ∀ D' : Name, B.blockNest decl.names = .direct D' → ϰd = .self 0 (decl.names.idxOf D') := by
   obtain ⟨hdecl, hT, rfl⟩ := id h
   obtain ⟨j, hj⟩ := List.mem_iff_getElem?.1 hT
   obtain ⟨i₁, hi₁⟩ := List.mem_iff_getElem?.1 (TypeDeclaration.mem_codataCases_of hj hpos.mem)
@@ -429,7 +434,7 @@ value of a term `x` at the types of the positions, which a heap that extends `H`
 def RunResumedObservation (ν : Nest Name) (A o : Term 0 []) (H : Heap)
     (Ev : Nat → Heap → List Nat → Prop) : Prop :=
   ∃ (ϰ : ResumedNest) (A' x y : Term 0 []) (w : Nat) (H₂ : Heap) (tr : List Nat),
-    Term.LevelEquiv A A' ∧ ResumedNest.Agrees sig names ϰ ν A' ∧
+    Term.LevelEquiv A A' ∧ ResumedNest.Agrees sig names [] ϰ ν A' ∧
     Term.Resumed (sig.interpret ι) names r qs ls ps κ Grade.one Ss gs ν A' x y ∧
     ValidTerm₀ sig ι x (A.positionsIn names κ r Grade.one Ss ν) ∧ H.Extends H₂ ∧
     RunsAs sig ι P H₂ x w (A.positionsIn names κ r Grade.one Ss ν) ∧
@@ -456,7 +461,7 @@ theorem RunResumedObservation.codata (hd : sig.Distinct) {decl : TypeDeclaration
     (hb₁ : InstanceArgs.LevelEquiv b₁
       ((s₁.uniform decl.varying).withVarying (a₁.varying decl.varying)))
     (hleafs : ∀ j, (leaf j).IsLeaf) {dsr : ResumedNestCases}
-    (hag : ResumedNest.Agrees sig names (.codata dsr (decl.names.idxOf D)) (.inst νs)
+    (hag : ResumedNest.Agrees sig names [] (.codata dsr (decl.names.idxOf D)) (.inst νs)
       (.inst D qs₀ ls₁ ps₀ s₁))
     (hxv : ValidTerm₀ sig ι x
       (.inst D qs₀ lb ps₀ (InstanceArgs.positionsIn names κ r Ss νs b₁)))
@@ -508,7 +513,7 @@ theorem RunResumedObservation.codata (hd : sig.Distinct) {decl : TypeDeclaration
   rw [Term.subst_append] at hagd
   exact ⟨ϰd, _, _, _, w₁, H₂, tr, Destructors.Pos.result_atLevels hI hls₁ hb₁ hpos ts, hagd, hr',
     hv, hev.extends, hxr, hw hsd ts, fun v H₃ hres => .resumed (hH'.getElem? hHa) hk hev
-      (by rwa [ResumedNest.unfold_erase hleafs _ (fun j hj => by subst hj; cases hagd)])⟩
+      (by rwa [ResumedNest.unfold_erase hleafs _ hagd.closedAt])⟩
 
 /-- At an instance of a codata type that has a map, the observation, by a recursive destructor whose
 grade is used at run time, of the value that wraps the address `b` of a state `x` of the map wraps
@@ -525,7 +530,7 @@ theorem RunsAs.obs_wrapped (hd : sig.Distinct) {decl : TypeDeclaration} {D : Nam
     {b₁ : InstanceArgs 0 [] decl.scope} (hin : b₁.InstancesAt νs) {x : Term 0 []}
     {ls₁ : List (Level 0)} (hI₁ : decl.AsMany qs₀ ls₁ ps₀)
     {s₁ : InstanceArgs 0 [] decl.scope} {dsr : ResumedNestCases}
-    (hag : ResumedNest.Agrees sig names (.codata dsr (decl.names.idxOf D)) (.inst νs)
+    (hag : ResumedNest.Agrees sig names [] (.codata dsr (decl.names.idxOf D)) (.inst νs)
       (.inst D qs₀ ls₁ ps₀ s₁))
     {H : Heap} {a b : Nat}
     (hHa : H[a]? = some (.resumed m E₀ Ps (dsr.erase leaf) (decl.names.idxOf D) b))

@@ -39,7 +39,7 @@ def Destructors.Agreeable (sig : Signature) (maps : ResumedMaps) (names : List N
   | _, _, .nil => True
   | Γ, _, .cons (ps := ps₁) _ _ _ _ B _ _ ds =>
     (∀ (L : Fin k' → Level 0) {Γ' : Scope} (φ : Subst 0 Γ' (Γ.extend ps₁.length)),
-      ResumedNest.Agreeable sig names
+      ResumedNest.Agreeable sig names []
         (B.resumedNest maps (ResumedNest.positions names) ResumedNesting.plain)
         (B.blockNest names) ((B.substLevels L).subst φ)) ∧
       Destructors.Agreeable sig maps names ds
@@ -63,7 +63,7 @@ theorem Destructors.Agreeable.pos {k' : Nat} {d : Name} {p q ς : Grade} {ps' : 
       {ψ : ResultOwnership Grade ps'.length} →
       ds.Agreeable sig maps names → Destructors.Pos d p q ς ds Ξ Θ B ψ →
       ∀ (L : Fin k' → Level 0) {Γ' : Scope} (φ : Subst 0 Γ' (Ξ.extend ps'.length)),
-        ResumedNest.Agreeable sig names
+        ResumedNest.Agreeable sig names []
           (B.resumedNest maps (ResumedNest.positions names) ResumedNesting.plain)
           (B.blockNest names) ((B.substLevels L).subst φ)
   | _, _, _, _, _, _, _, h, .here => by
@@ -87,7 +87,7 @@ theorem Term.agreeable_blockFamilies {sig' : Signature} (hsig : WfSig sig')
       (z : Var (Scope.extendBy [] (.family decl.varyingParams) decl.names.length) e),
       Term.Positive (sig'.MapsIn decl) (Ren.liftBy _ _ Ren.empty z) A₀)
     (L : Fin decl.levels → Level 0) {Γ' : Scope} (φ : Subst 0 Γ' Γ) :
-    ResumedNest.Agreeable sig decl.names
+    ResumedNest.Agreeable sig decl.names []
       ((A₀.subst (decl.blockFamilies ι as)).resumedNest (Signature.resumedMaps sig')
         (ResumedNest.positions decl.names) ResumedNesting.plain)
       ((A₀.subst (decl.blockFamilies ι as)).blockNest decl.names)

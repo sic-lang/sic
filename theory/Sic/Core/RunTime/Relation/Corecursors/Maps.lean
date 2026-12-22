@@ -85,14 +85,17 @@ mutual
 which the resumed nesting `ϰ` agrees with, evaluates the value of `t`, given that each position,
 which `Pos` relates to an instance, does by `hleaf`, and that each position resumes a state.
 The evaluation reads only the terms of the source, their equality and their relation of run time.
+The type is below no map, `blocks` being empty: the structure of the agreement needs its indices to
+be variables.
 The positions of `A` are those that `Pos` relates to the positions of a type `A₂`.
 An instance `A` computes, at the types of its positions, only to types of sorts of the quality
 `type`. -/
 theorem ResumedNest.Agrees.evalResume (hd : sig.Distinct) {Pos : IndexRel (Term 0 [])}
     {Q : Name → RunNestLeaf} {H₀ : Heap}
     (hleaf : RunResumedLeaf sig ι P names r qs ls ps κ Ss gs m E₀ Ps leaf H₀ Pos Q)
-    (hleafs : ∀ j, (leaf j).IsLeaf) {ϰ : ResumedNest} {ν : Nest Name} {A' : Term 0 []} :
-    ResumedNest.Agrees sig names ϰ ν A' → ∀ {A A₂ : Term 0 []}, Term.LevelEquiv A A' →
+    (hleafs : ∀ j, (leaf j).IsLeaf) {blocks : List (List Name)} {ϰ : ResumedNest} {ν : Nest Name}
+    {A' : Term 0 []} : ResumedNest.Agrees sig names blocks ϰ ν A' → blocks = [] →
+    ∀ {A A₂ : Term 0 []}, Term.LevelEquiv A A' →
     NestPos sig ι Pos .map ν ν A A₂ → ∀ {χ : Grade} {t w : Term 0 []},
     Term.Resumed (sig.interpret ι) names r qs ls ps κ χ Ss gs ν A' t w →
     ((∃ νs, ν = .inst νs) → (A.positionsIn names κ r χ Ss ν).ComputesToType sig ι) →
@@ -100,17 +103,20 @@ theorem ResumedNest.Agrees.evalResume (hd : sig.Distinct) {Pos : IndexRel (Term 
     ∀ {H : Heap} {b : Nat}, H₀.Extends H → RunsAs sig ι P H t b (A.positionsIn names κ r χ Ss ν) →
     ∀ {c : Nat} (ψ : ResultOwnership Multiplicity c), ψ.constant.getD .omega ≤ χ.run →
     ∃ v H', EvalResume H m E₀ Ps (ϰ.erase leaf) ψ b v H'
-  | .plain, _, _, _, _, _, _, _, _, _, _, H, b, _, _, _, _, _ => ⟨b, H, .none⟩
-  | .direct, _, _, hAA, hP, χ, t, _, _, _, ht, H, b, hH, hrun, _, ψ, hψ => by
+  | .plain, _, _, _, _, _, _, _, _, _, _, _, H, b, _, _, _, _, _ => ⟨b, H, .none⟩
+  | .self h _, hbl, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => by
+    subst hbl
+    cases h
+  | .direct, _, _, _, hAA, hP, χ, t, _, _, _, ht, H, b, hH, hrun, _, ψ, hψ => by
     cases hP with
     | direct hE =>
       simp only [Term.positionsIn] at ht hrun
       obtain ⟨v, H', hev, -⟩ := hleaf χ _ _ _ _ t H b ψ hH hE hAA ht hrun hψ
       exact ⟨v, H', hev⟩
-  | .codata .., _, _, _, _, _, _, _, _, _, _, H, _, _, _, _, _, _ => ⟨_, _, .codata⟩
+  | .codata .., _, _, _, _, _, _, _, _, _, _, _, H, _, _, _, _, _, _ => ⟨_, _, .codata⟩
   | .data (decl := decl) (T := T) (E := D) (qs := qs₀) (ls := ls₁) (ps := ps₀) (as := as₁)
-      (νs := νs') (cs := cs) h hI hcs hagree, _, _, hAA, hP, χ, t, _, hr, hty, ht, H, b, hH,
-      hrun, _, ψ, _ => by
+      (νs := νs') (cs := cs) h hI _ hcs hagree, hbl, _, _, hAA, hP, χ, t, _, hr, hty, ht, H, b,
+      hH, hrun, _, ψ, _ => by
     obtain ⟨hdecl, hT, rfl⟩ := id h
     obtain ⟨ls₀, as₀, rfl, hls₀, has₀⟩ := hAA.inst_inv_right
     have hI₀ := hI.levelEquiv hls₀.symm
@@ -259,7 +265,7 @@ theorem ResumedNest.Agrees.evalResume (hd : sig.Distinct) {Pos : IndexRel (Term 
         (Level.equivalence.refl _) (States.LevelEquiv.refl _) νs' haxs)
     obtain ⟨as', H'', hfs'⟩ := ResumedNestFields.Agrees.evalResume hd hleaf hleafs L
       (Pr := decl.EqualInstances sig ι hI.toAsMany ρ as₀ as₂ a₁ a₂) hrec
-      (hagree ⟨i, j, T', con, hcase⟩ fs hfs bs₁ ts) decl.scope (con.fields hI.inst)
+      (hagree ⟨i, j, T', con, hcase⟩ fs hfs bs₁ ts) hbl decl.scope (con.fields hI.inst)
       (Nesting.ofArgs νs') _ _ (((as₂.uniform decl.varying).withVarying bs₂).toSubst) _ ts rfl rfl
       rfl hΘ₁ hσ (fun e x hx => (hpos₁ e x hx).2.2 T' hT' con hcon)
       (hgL ▸ hNTP T' hT' con hcon bs₁ bs₂ hEqb) hW _ hTe hSe'' _ hTs hSX' hH' hU H₁ hH₁
@@ -278,7 +284,7 @@ theorem ResumedNestFields.Agrees.evalResume (hd : sig.Distinct) {Pos : IndexRel 
     (hleafs : ∀ j, (leaf j).IsLeaf) {ns ne : Nat} {Xs : Name → RunNestLeaf}
     {Xe : Name → NestLeaf} {Pr : Name → Term 0 [] → Term 0 [] → Prop} {nv : Nat} {μ : Nest Name}
     {k' : Nat} (L : Fin k' → Level 0) {marks : Name → Nat → Prop} {ks : ResumptionCtors}
-    {dnames : List Name}
+    {blocks : List (List Name)} {dnames : List Name}
     (hrec : ∀ {Ψ : Scope} (Λ : Nesting Name Ψ) (σ σ' θ₂ : Subst 0 [] Ψ),
       Subst.PositionsOf names κ r Grade.one Ss Λ σ σ' →
       ∀ (B : Term k' Ψ) (D : Name), B.blockNest dnames = .direct D →
@@ -290,8 +296,9 @@ theorem ResumedNestFields.Agrees.evalResume (hd : sig.Distinct) {Pos : IndexRel 
       ∀ H₁, H.Extends H₁ → ∃ a' H', EvalResume H₁ m E₀ Ps (.data ks (dnames.idxOf D))
         (⟨some .one, fun _ => none⟩ : ResultOwnership Multiplicity 0) a a' H') :
     {fs : ResumedNestFields} → {pps : List Parameter} → {nb νb : List (Nest Name)} →
-    {As : Terms 0 []} → ResumedNestFields.Agrees sig names dnames fs pps nb νb As →
-    ∀ (Ψ : Scope) (Θ : Telescope k' Ψ pps) (Λ : Nesting Name Ψ) (σ σ' θ₂ : Subst 0 [] Ψ)
+    {As : Terms 0 []} → ResumedNestFields.Agrees sig names blocks dnames fs pps nb νb As →
+    blocks = [] → ∀ (Ψ : Scope) (Θ : Telescope k' Ψ pps) (Λ : Nesting Name Ψ)
+      (σ σ' θ₂ : Subst 0 [] Ψ)
       (Θ₁ : Telescope 0 [] pps) (ts : Args 0 [] pps),
       nb = Θ.nest dnames → νb = Θ.nestIn (fun _ => none) @Λ → As = Θ₁.typesAt ts →
       Telescope.LevelEquiv ((Θ.substLevels L).subst σ) Θ₁ →
@@ -310,7 +317,7 @@ theorem ResumedNestFields.Agrees.evalResume (hd : sig.Distinct) {Pos : IndexRel 
       ((Θ.substLevels L).subst σ').UsedTypes sig ι ts.terms →
       ∀ H₁, H.Extends H₁ → ∃ as' H', EvalResumeFields H₁ m E₀ Ps ks (fs.erase leaf) as as' H'
   | _, _, _, _, _, .nil =>
-    fun _ Θ _ _ _ _ _ ts _ _ _ _ _ _ _ _ _ _ _ _ _ _ hRs {_ as} has _ _ H₁ _ => by
+    fun _ _ Θ _ _ _ _ _ ts _ _ _ _ _ _ _ _ _ _ _ _ _ _ hRs {_ as} has _ _ H₁ _ => by
     cases Θ
     cases ts
     simp only [Telescope.substLevels, Telescope.subst] at hRs
@@ -318,10 +325,11 @@ theorem ResumedNestFields.Agrees.evalResume (hd : sig.Distinct) {Pos : IndexRel 
     cases as with
     | nil => exact ⟨[], H₁, .nil⟩
     | cons => simp [RunFieldsRel.nil] at has
-  | _, _, _, _, _, .field (p := p) (ϰ := ϰ) (ν := ν) (A := Af) ha h =>
+  | _, _, _, _, _, .field (p := p) (ϰ := ϰ) (ν := ν) (A := Af) ha h => fun hbl =>
+    have hcl : ϰ.ClosedAt 0 := by simpa [hbl] using ha.closedAt
     have ihn := fun {A A₂ : Term 0 []} (hAA : Term.LevelEquiv A Af) =>
-      ResumedNest.Agrees.evalResume hd hleaf hleafs ha (A := A) (A₂ := A₂) hAA
-    have ihr := ResumedNestFields.Agrees.evalResume hd hleaf hleafs L hrec h
+      ResumedNest.Agrees.evalResume hd hleaf hleafs ha hbl (A := A) (A₂ := A₂) hAA
+    have ihr := ResumedNestFields.Agrees.evalResume hd hleaf hleafs L hrec h hbl
     fun Ψ Θ Λ σ σ' θ₂ Θ₁ ts hnb hνb hAs hΘ₁ hσ hpos hP {ys ws} hW Se hSe hts Rs hRs {H as} has hH hU
       H₁ hH₁ => by
     cases Θ with
@@ -380,7 +388,7 @@ theorem ResumedNestFields.Agrees.evalResume (hd : sig.Distinct) {Pos : IndexRel 
       · subst hν
         cases ha
         exact ⟨a, H₁, .none⟩
-      rw [ResumedNest.unfold_erase hleafs (.data ks) (fun j hj => by subst hj; cases ha)]
+      rw [ResumedNest.unfold_erase hleafs (.data ks) hcl]
       cases hW with
       | plain _ => exact absurd rfl hν
       | positioned _ hw _ => ?_
@@ -411,9 +419,10 @@ theorem ResumedNestFields.Agrees.evalResume (hd : sig.Distinct) {Pos : IndexRel 
       hposr (hPP.2 t t fun hpl =>
         (Term.subst_positionsOf_plain (names := names) (κ := κ) (r := r) L hσ hposB
           (hν₀ ▸ hpl)) ▸ hval) hW' _ hS' hts _ hR'' has hH hU H₁' (hH₁.trans hev₁.extends)
+    rw [show ϰ.shift = ϰ from hcl]
     exact ⟨a' :: as', H', .cons hev₁ hfs⟩
-  | _, _, _, _, _, .recursive (p := p) (D := D) h =>
-    have ihr := ResumedNestFields.Agrees.evalResume hd hleaf hleafs L hrec h
+  | _, _, _, _, _, .recursive (p := p) (D := D) h => fun hbl =>
+    have ihr := ResumedNestFields.Agrees.evalResume hd hleaf hleafs L hrec h hbl
     fun Ψ Θ Λ σ σ' θ₂ Θ₁ ts hnb hνb hAs hΘ₁ hσ hpos hP {ys ws} hW Se hSe hts Rs hRs {H as} has hH hU
       H₁ hH₁ => by
     cases Θ with
@@ -471,7 +480,7 @@ theorem ResumedNestFields.Agrees.evalResume (hd : sig.Distinct) {Pos : IndexRel 
     -- The first field.
     have h₁ : ∃ a' H₁', EvalResume H₁ m E₀ Ps
         ((if p.usage.run = .zero then .none else
-          ResumedNest.erase leaf (.self (dnames.idxOf D))).unfold (.data ks))
+          ResumedNest.erase leaf (.self 0 (dnames.idxOf D))).unfold (.data ks))
         (⟨some .one, fun _ => none⟩ : ResultOwnership Multiplicity 0) a a' H₁' := by
       by_cases hz : p.usage.run = .zero
       · rw [ite_eq_left_of_eq_true _ _ (eq_true hz)]
@@ -524,7 +533,7 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
     ∀ {ν : Nest Name}, Nest.Rel (fun D Y => Y = Q D) ν τ → ∀ {A₂ : Term 0 []},
       NestPos sig ι Pos .map ν ν A A₂ →
     ∀ {χ : Grade} {ϰ : ResumedNest} {A' t w : Term 0 []}, Term.LevelEquiv A A' →
-      ResumedNest.Agrees sig names ϰ ν A' →
+      ResumedNest.Agrees sig names [] ϰ ν A' →
       Term.Resumed (sig.interpret ι) names r qs ls ps κ χ Ss gs ν A' t w →
       ValidTerm₀ sig ι t (A.positionsIn names κ r χ Ss ν) →
       ∀ {H : Heap} {b : Nat}, H₀.Extends H → RunsAs sig ι P H t b (A.positionsIn names κ r χ Ss ν) →
@@ -546,7 +555,9 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
       subst hY
       cases hP with
       | direct hE =>
-        cases hag
+        cases hag with
+        | self h => cases h
+        | direct => ?_
         cases hr
         simp only [Term.positionsIn] at ht hrun
         exact hleaf χ _ _ _ A' t H b ψ' hH hE hAA ht hrun hψ
@@ -738,14 +749,14 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
       cases Computesι.det hd (Whnf.inst ..).computes hv
       exact ⟨_, hκ ▸ Term.IsTypeOfSort.inst hdecl (TypeDeclaration.name_mem_names hT) hI rfl⟩
     obtain ⟨vr, Hr, hevr⟩ :=
-      ResumedNest.Agrees.evalResume hd hleaf hleafs hag hAA hP hr hty ht hH hrun ψ' hψ
+      ResumedNest.Agrees.evalResume hd hleaf hleafs hag rfl hAA hP hr hty ht hH hrun ψ' hψ
     refine ⟨vr, Hr, hevr, hevr.extends, fun H'' hH'' y hy => ?_⟩
     -- The source.
     obtain ⟨ls₁, as₁, rfl, hls₁, has₁⟩ := hAA.symm.inst_inv_right
     generalize hA'e : Term.inst _ _ _ _ _ = A'' at hag
     cases hag with
     | codata h' => exact (hd.inst_data_codata h h' hA'e).elim
-    | @data _ _ _ _ _ _ _ _ cs h' hI' hcs hagree => ?_
+    | @data _ _ _ _ _ _ _ _ _ cs h' hI' _ hcs hagree => ?_
     injection hA'e with _ _ hD hqs hls hps has
     subst hD hqs hls hps
     obtain ⟨rfl, hT'⟩ := hd.hasDataType_unique h h'
@@ -1225,7 +1236,7 @@ theorem RunTelRel.resumed (hd : sig.Distinct)
       Terms.ResultTerms (sig.interpret ι) v₁ ρ₁ φ₁ (Θ.nest dnames) pps (Θr₁.typesAt ts)
         ts.terms rs₁ → ys = rs₁.terms →
       ∀ {fs : ResumedNestFields} {nb νb : List (Nest Name)} {As : Terms 0 []},
-      ResumedNestFields.Agrees sig names dnames fs pps nb νb As → nb = Θ.nest dnames →
+      ResumedNestFields.Agrees sig names [] dnames fs pps nb νb As → nb = Θ.nest dnames →
       νb = Θ.nestIn (fun _ => none) @Λ → As = Θ₁.typesAt ts →
       ∀ H₁, H.Extends H₁ → ∀ as' H', EvalResumeFields H₁ m E₀ Ps ks (fs.erase leaf) as as' H' →
       ∀ H'', H'.Extends H'' → Rt H'' ws as'
@@ -1290,9 +1301,9 @@ theorem RunTelRel.resumed (hd : sig.Distinct)
     cases hev with
     | cons hev₁ hevs => ?_
     have e : ∀ g : Grade,
-        (if g.run = .zero then Resumption.none else ResumedNest.erase leaf .plain).unfold
-          (.data ks) = .none := fun _ => by
-      split <;> rfl
+        (if g.run = .zero then Resumption.none else
+          ResumedNest.erase leaf (ResumedNest.shift .plain)).unfold (.data ks) = .none :=
+      fun _ => by split <;> rfl
     rw [e] at hev₁
     obtain ⟨rfl, rfl⟩ := EvalResume.det hev₁ .none
     have heq : (B.substLevels L).subst σ' = (B.substLevels L).subst σ :=
@@ -1403,8 +1414,8 @@ theorem RunTelRel.resumed (hd : sig.Distinct)
         (hσ.snoc (e₀ := .var) t) hposr (hPP.2 t t fun h => absurd h hν) _ hS' _ hR' ts hts has hH
         _ _ (hΘ₁.rest_snoc t) (hΘr₁.rest_snoc t) hW hr₁ hy₁ hag rfl rfl rfl _
         (hH₁.trans hev₁.extends) _ _ hevs H'' hH''⟩
-      rw [ite_eq_right_of_eq_false _ _ (eq_false (hz _ hp)),
-        ResumedNest.unfold_erase hleafs (.data ks) (fun j hj => by subst hj; cases ha)] at hev₁
+      rw [ite_eq_right_of_eq_false _ _ (eq_false (hz _ hp)), show ResumedNest.shift _ = _ from
+        ha.closedAt, ResumedNest.unfold_erase hleafs (.data ks) ha.closedAt] at hev₁
       have hrun := (hR''.runsAs hA'' (hRt hp)).mono hd hH₁
       rw [hBs, hnu] at hrun
       obtain ⟨v, H₃, hres, -, hQ⟩ := ihR (fun hi => hκ hi hp) hνrel (hPP.1 hν) hA₁ ha hw hval

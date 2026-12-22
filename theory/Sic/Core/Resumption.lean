@@ -266,7 +266,9 @@ positions, with the grades of the destructors of a codata type and of the fields
 constructors of a data type: the usage of a corecursor reads the factor of its
 uses from it, and its erasure the resumption at run time.
 It is computed by the declarations of the signature, each map reading the declarations before its
-own, so that the computation is finite. -/
+own, so that the computation is finite.
+A map resumes the types of its own block by itself, so that its resumed nesting names them, by the
+number of maps between them and it, as a de Bruijn index does. -/
 
 mutual
 
@@ -285,10 +287,9 @@ inductive ResumedNest where
   /-- An instance of the type at the index `j` of a block of data types that has a map, with the
   resumed nestings of the fields of the constructors of the block. -/
   | data (cs : ResumedNestCtors) (j : Nat)
-  /-- An instance of the type at the index `j` of the block of a declared type that has a map, in a
-  recursive field or in the result of a recursive destructor, which the map resumes as the block
-  that holds it. -/
-  | self (j : Nat)
+  /-- An instance of the type at the index `j` of the block of a map around it, below `i` other
+  maps, which this map resumes by itself. -/
+  | self (i j : Nat)
 
 /-- The resumed nestings of the results of the destructors of a block of codata types that has a
 map, in the order of the block: each destructor with the index of its type in the block and its
@@ -331,14 +332,14 @@ position, and at a map the meet over the destructors of the type of their grades
 of their results, since an observation runs one of them.
 At a data type that has a map, it is the meet over the constructors of the type of the sums over
 their fields of their grades times their factors, since a value is one of them.
-A recursive field has the factor `ωωᵖ`, since a value may hold any number of them, and so has the
-result of a recursive destructor, since any number of observations may follow one another. -/
+An instance of a type of the block of a map around it has the factor `ωωᵖ`, since a value may hold
+any number of them, and any number of observations may follow one another. -/
 def ResumedNest.factor : ResumedNest → Grade
   | .plain => .zero
   | .direct _ => .one
   | .codata ds j => (ResumedNestCases.factor j ds).getD .zero
   | .data cs j => (ResumedNestCtors.factor j cs).getD .zero
-  | .self _ => .unrestrictedUnrestricted
+  | .self _ _ => .unrestrictedUnrestricted
 
 /-- The meet over the destructors of the type at the index `j` of their grades times the factors of
 their results, none without destructor. -/
@@ -381,6 +382,42 @@ def ResumedNestCtors.get : ResumedNestCtors → Nat → Option (Nat × ResumedNe
   | .cons j fs _, 0 => some (j, fs)
   | .cons _ _ cs, i + 1 => cs.get i
 
+mutual
+
+/-- The resumed nesting `ϰ` below one more map: the types of the blocks of the maps around it are
+one map further, where `c` counts the maps of `ϰ` itself that have been crossed. -/
+def ResumedNest.shift (ϰ : ResumedNest) (c : Nat := 0) : ResumedNest :=
+  match ϰ with
+  | .plain => .plain
+  | .direct j => .direct j
+  | .codata ds j => .codata (ResumedNestCases.shift ds (c + 1)) j
+  | .data cs j => .data (ResumedNestCtors.shift cs (c + 1)) j
+  | .self i j => .self (if i < c then i else i + 1) j
+
+/-- `ResumedNest.shift` of the result of each destructor. -/
+def ResumedNestCases.shift (ds : ResumedNestCases) (c : Nat) : ResumedNestCases :=
+  match ds with
+  | .nil => .nil
+  | .cons j p ϰ ds => .cons j p (ResumedNest.shift ϰ c) (ResumedNestCases.shift ds c)
+
+/-- `ResumedNest.shift` of the fields of each constructor. -/
+def ResumedNestCtors.shift (cs : ResumedNestCtors) (c : Nat) : ResumedNestCtors :=
+  match cs with
+  | .nil => .nil
+  | .cons j fs cs => .cons j (ResumedNestFields.shift fs c) (ResumedNestCtors.shift cs c)
+
+/-- `ResumedNest.shift` of each field. -/
+def ResumedNestFields.shift (fs : ResumedNestFields) (c : Nat) : ResumedNestFields :=
+  match fs with
+  | .nil => .nil
+  | .cons p ϰ fs => .cons p (ResumedNest.shift ϰ c) (ResumedNestFields.shift fs c)
+
+end
+
+/-- The resumed nesting `ϰ` holds the types of the blocks of `c` maps around it at most: the maps
+beyond them do not change it. -/
+def ResumedNest.ClosedAt (ϰ : ResumedNest) (c : Nat) : Prop := ϰ.shift c = ϰ
+
 /-- The resumed nestings of the variables of the scope `Γ`. -/
 abbrev ResumedNesting (Γ : Scope) : Type := ∀ {e : Scope.Entry}, Var Γ e → ResumedNest
 
@@ -407,6 +444,10 @@ def ofArgs : {Δ : Scope} → List ResumedNest → ResumedNesting Δ
   | _ :: _, _ :: ϰs, _, .succ x => ofArgs ϰs x
   | _, _, _, _ => .plain
 
+/-- The resumed nestings `Λ` below one more map, as `ResumedNest.shift`. -/
+def shift {Γ : Scope} (Λ : ResumedNesting Γ) (c : Nat := 0) : ResumedNesting Γ :=
+  fun x => (Λ x).shift c
+
 end ResumedNesting
 
 /-- The resumed nesting of an instance of a declared type that has a map, at the qualities, the
@@ -417,6 +458,11 @@ abbrev ResumedMaps : Type := Name → List Quality → List Grade → List Resum
 type. -/
 abbrev ResumedNest.positions (names : List Name) : Name → Option ResumedNest :=
   Nest.marks names fun D => .direct (names.idxOf D)
+
+/-- What the types named `names` of the block of a map give: the type, which the map resumes by
+itself. -/
+abbrev ResumedNest.recursions (names : List Name) : Name → Option ResumedNest :=
+  Nest.marks names fun D => .self 0 (names.idxOf D)
 
 section
 
@@ -458,21 +504,14 @@ def Destructors.resultResumedNest : {Γ : Scope} → {ns : List Name} → Resume
     if d' = d then Term.resumedNest maps mark (Λ.liftN _) B
     else Destructors.resultResumedNest Λ.lift ds d
 
-variable (names : List Name)
-
-/-- The resumed nestings of the fields of the telescope `Θ` of a constructor of the block whose
-types are named `names`, each with its grade, where `Λ` gives the resumed nestings of the variables
-of its scope: a recursive field is an instance of a type of the block, which the map resumes as the
-block itself, and another field has the resumed nesting of its type, without the names of the block;
-the fields bind variables without position. -/
+/-- The resumed nestings of the types of the fields of the telescope `Θ` of a constructor, each with
+its grade, where `Λ` gives the resumed nestings of the variables of its scope; the fields bind
+variables without position. -/
 def Telescope.resumedNestFields {Γ : Scope} :
     ResumedNesting Γ → {ps : List Parameter} → Telescope k Γ ps → ResumedNestFields
   | _, [], .nil => .nil
   | Λ, p :: _, .cons _ _ A Θ =>
-    .cons p.usage
-      (match A.blockNest names with
-        | .direct D => .self (names.idxOf D)
-        | _ => Term.resumedNest maps (fun _ => none) Λ A)
+    .cons p.usage (Term.resumedNest maps mark Λ A)
       (Telescope.resumedNestFields (ResumedNesting.lift Λ) Θ)
 
 end
@@ -503,10 +542,9 @@ def Entry.typeInstance (D : Name) (qs : List Quality) (ps : List Grade) :
   Entry.lookup D fun decl =>
     if hqp : Instance.AsMany decl.sorts decl.grades qs ps then some ⟨decl, hqp⟩ else none
 
-/-- The resumed nestings of the results of the cases `cs` of a block of codata types, at the
-instance of `hqp`, whose parameters have the resumed nestings `ϰs`, the last one first: the result
-of a recursive destructor is an instance of a type of the block, which the map resumes as the block
-itself, and another result has the resumed nesting of its type, without the names of the block. -/
+/-- The resumed nestings of the results of the cases `cs` of a block of codata types, below the map
+of the block, at the instance of `hqp`, whose parameters have there the resumed nestings `ϰs`, the
+last one first: the map resumes the types of the block by itself. -/
 def TypeDeclaration.resumedNestCases (maps : ResumedMaps) (decl : TypeDeclaration)
     {qs : List Quality} {ps : List Grade}
     (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (ϰs : List ResumedNest) :
@@ -515,15 +553,13 @@ def TypeDeclaration.resumedNestCases (maps : ResumedMaps) (decl : TypeDeclaratio
   | [] => .nil
   | (j, T, d) :: cs =>
     .cons j (((T.body hqp.inst).grade d).getD .zero)
-      (match (T.body hqp.inst).resultNest decl.names d with
-        | .direct D => .self (decl.names.idxOf D)
-        | _ => (T.body hqp.inst).resultResumedNest maps (fun _ => none)
-            (ResumedNesting.ofArgs ϰs) d)
+      ((T.body hqp.inst).resultResumedNest maps (ResumedNest.recursions decl.names)
+        (ResumedNesting.ofArgs ϰs) d)
       (TypeDeclaration.resumedNestCases maps decl hqp ϰs cs)
 
 /-- The resumed nestings of the fields of the constructors of the cases `cs` of a block of data
-types, at the instance of `hqp`, whose parameters have the resumed nestings `ϰs`, the last one
-first. -/
+types, below the map of the block, at the instance of `hqp`, whose parameters have there the resumed
+nestings `ϰs`, the last one first: the map resumes the types of the block by itself. -/
 def TypeDeclaration.resumedNestCtors (maps : ResumedMaps) (decl : TypeDeclaration)
     {qs : List Quality} {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
     (ϰs : List ResumedNest) :
@@ -531,19 +567,23 @@ def TypeDeclaration.resumedNestCtors (maps : ResumedMaps) (decl : TypeDeclaratio
       Constructor decl.sorts decl.grades decl.levels decl.scope) → ResumedNestCtors
   | [] => .nil
   | (j, _, c) :: cs =>
-    .cons j ((c.fields hqp.inst).resumedNestFields maps decl.names (ResumedNesting.ofArgs ϰs))
+    .cons j ((c.fields hqp.inst).resumedNestFields maps (ResumedNest.recursions decl.names)
+        (ResumedNesting.ofArgs ϰs))
       (TypeDeclaration.resumedNestCtors maps decl hqp ϰs cs)
 
 /-- The resumed nesting of an instance of the type `D` of the declaration, at the instance of `hqp`,
 whose parameters have the resumed nestings `ϰs`, the last one first: the resumed nestings of the
 results of the cases of its block, for a codata type, or of the fields of the constructors of its
-block, for a data type. -/
+block, for a data type, where those of the parameters are below its map. -/
 def TypeDeclaration.resumedMap (maps : ResumedMaps) (decl : TypeDeclaration) {qs : List Quality}
     {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps) (D : Name)
     (ϰs : List ResumedNest) : ResumedNest :=
   match decl.body with
-  | .data _ => .data (decl.resumedNestCtors maps hqp ϰs decl.cases) (decl.names.idxOf D)
-  | .codata _ => .codata (decl.resumedNestCases maps hqp ϰs decl.codataCases) (decl.names.idxOf D)
+  | .data _ =>
+    .data (decl.resumedNestCtors maps hqp (ϰs.map (·.shift)) decl.cases) (decl.names.idxOf D)
+  | .codata _ =>
+    .codata (decl.resumedNestCases maps hqp (ϰs.map (·.shift)) decl.codataCases)
+      (decl.names.idxOf D)
 
 /-- The resumed nesting of an instance of the declared type `D` at the qualities `qs` and the grades
 `ps`, whose arguments have the resumed nestings `ϰs`, the last one first, in the last entry of the
@@ -731,10 +771,10 @@ theorem Term.resumedNest_eq_plain (hm : ∀ D qs ps ϰs, (maps D qs ps ϰs).isPl
   generalize A.resumedNest maps (ResumedNest.positions names) ResumedNesting.plain = X at hX
   cases X <;> first | rfl | cases hX
 
-/-- The resumed nesting of an instance of a type of the block is a position that holds it. -/
-theorem Term.resumedNest_of_blockName {Γ : Scope} {Λ : ResumedNesting Γ} {D : Name} :
-    {A : Term k Γ} → A.blockName names = some D →
-      A.resumedNest maps (ResumedNest.positions names) Λ = .direct (names.idxOf D)
+/-- The resumed nesting of an instance of a type of the block is the mark of this type. -/
+theorem Term.resumedNest_of_blockName {f : Name → ResumedNest} {Γ : Scope} {Λ : ResumedNesting Γ}
+    {D : Name} : {A : Term k Γ} → A.blockName names = some D →
+      A.resumedNest maps (Nest.marks names f) Λ = f D
   | .inst D' .., h => by
     simp only [Term.blockName] at h
     split at h
@@ -924,8 +964,8 @@ theorem Signature.Distinct.resumedMaps {sig sig' : Signature} (hd : sig.Distinct
     {qs : List Quality} {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
     (ϰs : List ResumedNest) :
     sig.resumedMaps T.name qs ps ϰs =
-      .codata (decl.resumedNestCases (Signature.resumedMaps sig') hqp ϰs decl.codataCases)
-        (decl.names.idxOf T.name) := by
+      .codata (decl.resumedNestCases (Signature.resumedMaps sig') hqp (ϰs.map (·.shift))
+        decl.codataCases) (decl.names.idxOf T.name) := by
   obtain ⟨pre, rfl⟩ := hs
   have hDm := TypeDeclaration.codata_name_mem_names hT
   rw [Signature.resumedMaps_append pre
@@ -945,7 +985,7 @@ theorem Signature.Distinct.resumedMaps_data {sig sig' : Signature} (hd : sig.Dis
     {qs : List Quality} {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
     (ϰs : List ResumedNest) :
     sig.resumedMaps T.name qs ps ϰs =
-      .data (decl.resumedNestCtors (Signature.resumedMaps sig') hqp ϰs decl.cases)
+      .data (decl.resumedNestCtors (Signature.resumedMaps sig') hqp (ϰs.map (·.shift)) decl.cases)
         (decl.names.idxOf T.name) := by
   obtain ⟨pre, rfl⟩ := hs
   have hDm := TypeDeclaration.name_mem_names hT
@@ -977,7 +1017,7 @@ theorem Signature.Distinct.resumedNests_of_suffix {sig sig' : Signature} (hd : s
 
 /-- The case `i` of the resumed nestings of the cases `cs` of the block, a destructor `d` of the
 codata type `T` at the index `j`, has this index, the grade of `d` and the resumed nesting of its
-result, or the type of the block that this result is when `d` is recursive. -/
+result. -/
 theorem TypeDeclaration.resumedNestCases_get {maps : ResumedMaps} {decl : TypeDeclaration}
     {qs : List Quality} {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
     (ϰs : List ResumedNest)
@@ -986,9 +1026,7 @@ theorem TypeDeclaration.resumedNestCases_get {maps : ResumedMaps} {decl : TypeDe
       ∀ {i j : Nat}, cs[i]? = some (j, T, d) →
         (decl.resumedNestCases maps hqp ϰs cs).get i =
           some (j, (((T.body hqp.inst).grade d).getD .zero),
-            match (T.body hqp.inst).resultNest decl.names d with
-            | .direct D => .self (decl.names.idxOf D)
-            | _ => (T.body hqp.inst).resultResumedNest maps (fun _ => none)
+            (T.body hqp.inst).resultResumedNest maps (ResumedNest.recursions decl.names)
               (ResumedNesting.ofArgs ϰs) d)
   | [], _, _, h => nomatch h
   | _ :: _, 0, _, h => by
@@ -1009,7 +1047,7 @@ theorem TypeDeclaration.resumedNestCtors_get {maps : ResumedMaps} {decl : TypeDe
       Constructor decl.sorts decl.grades decl.levels decl.scope)) →
       ∀ {i j : Nat}, cs[i]? = some (j, T, c) →
         (decl.resumedNestCtors maps hqp ϰs cs).get i =
-          some (j, (c.fields hqp.inst).resumedNestFields maps decl.names
+          some (j, (c.fields hqp.inst).resumedNestFields maps (ResumedNest.recursions decl.names)
             (ResumedNesting.ofArgs ϰs))
   | [], _, _, h => nomatch h
   | _ :: _, 0, _, h => by
@@ -1050,43 +1088,55 @@ theorem Term.Resumed.instancesAt {sig : Signature} {names : List Name} {r : Grad
 
 The resumed nesting of a type, which the erasure reads, agrees with the nesting at which a term of
 the type resumes its positions: both have no position, or a position that holds the same type of
-the block, or the instance of a codata type of the signature that has a map, whose cases give
-each destructor of the type its index, its grade and a resumed nesting that agrees with the nesting
-of its result, or its type of the block when it is recursive, or the instance of a data type whose
+the block, or the same type of the block of a map around them, or the instance of a codata type of
+the signature that has a map, whose cases give each destructor of the type its index, its grade and
+a resumed nesting that agrees with the nesting of its result, or the instance of a data type whose
 block has a map, whose constructors give each field its grade and a resumed nesting that agrees with
 its nesting, or its type of the block when it is recursive. -/
 
 mutual
 
 /-- The resumed nesting `ϰ` agrees with the nesting `λ` of the closed type `T`, where `names` are
-the types of the block, in the signature.
+the types of the block of the corecursor and `blocks` those of the block of each map around `ϰ`, the
+nearest one first, in the signature.
 At an instance of a codata type that has a map, the resumed nesting of the result of each destructor
-of the type that holds no type of the block agrees with its nesting at each observed term and each
-substitution of its arguments, at the uniform arguments of the instance and any arguments of the
-parameters that vary, since the recursive destructors give the type at other such arguments, and
-each recursive destructor resumes its type of the block.
+of the type agrees with its nesting at each observed term and each substitution of its arguments, at
+the uniform arguments of the instance and any arguments of the parameters that vary, since the
+recursive destructors give the type at other such arguments.
+The resumed nesting `ϰ c` of a result that holds no type of the block of this instance agrees out of
+its map, which holds its shift; a recursive destructor resumes its type of the block; and that of a
+nested destructor agrees below the map, at the nesting whose positions hold the types of the block
+beside those of the arguments.
 At an instance of a data type whose block has a map, the resumed nestings of the fields of each
 constructor of the block agree with their nestings at each term of these fields, at the uniform
 arguments of the instance and any arguments of the parameters that vary, since the recursive fields
 read the block at other such arguments. -/
 inductive ResumedNest.Agrees (sig : Signature) (names : List Name) :
-    ResumedNest → Nest Name → Term 0 [] → Prop where
+    List (List Name) → ResumedNest → Nest Name → Term 0 [] → Prop where
   /-- No position. -/
-  | plain {T : Term 0 []} : ResumedNest.Agrees sig names .plain .plain T
+  | plain {blocks : List (List Name)} {T : Term 0 []} :
+      ResumedNest.Agrees sig names blocks .plain .plain T
   /-- A position, which holds the type `D` of the block. -/
-  | direct {D : Name} {T : Term 0 []} :
-      ResumedNest.Agrees sig names (.direct (names.idxOf D)) (.direct D) T
+  | direct {blocks : List (List Name)} {D : Name} {T : Term 0 []} :
+      ResumedNest.Agrees sig names blocks (.direct (names.idxOf D)) (.direct D) T
+  /-- A type `D` of the block of the map around it below `i` others. -/
+  | self {blocks : List (List Name)} {i : Nat} {names' : List Name} {D : Name} {T : Term 0 []}
+      (h : blocks[i]? = some names') (hD : D ∈ names') :
+      ResumedNest.Agrees sig names blocks (.self i (names'.idxOf D)) (.direct D) T
   /-- An instance of a codata type that has a map. -/
-  | codata {decl : TypeDeclaration} {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
+  | codata {blocks : List (List Name)} {decl : TypeDeclaration}
+      {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
       {E : Name} {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
       {as : InstanceArgs 0 [] decl.scope} {νs : List (Nest Name)} {ds : ResumedNestCases}
       (h : sig.HasCodataType E decl T) (hI : decl.AsMany qs ls ps)
-      (hds : ∀ c : decl.CodataCase hI.inst, c.T' = T → ∃ ϰ, ds.get c.i = some (c.j, c.p, ϰ))
-      (hagree : ∀ (c : decl.CodataCase hI.inst) (ϰ : ResumedNest), c.T' = T →
-        c.B.blockNest decl.names = .plain → ds.get c.i = some (c.j, c.p, ϰ) →
+      (ϰ : decl.CodataCase hI.inst → ResumedNest)
+      (hclosed : (ResumedNest.codata ds (decl.names.idxOf E)).ClosedAt blocks.length)
+      (hplain : ∀ c : decl.CodataCase hI.inst, c.T' = T → c.B.blockNest decl.names = .plain →
+        ds.get c.i = some (c.j, c.p, (ϰ c).shift))
+      (hagree : ∀ c : decl.CodataCase hI.inst, c.T' = T → c.B.blockNest decl.names = .plain →
         ∀ (bs : Args 0 [] decl.varyingParams) (t : Term 0 [])
           (θ : Subst 0 [] (Scope.extend [] c.ps₁.length)),
-          ResumedNest.Agrees sig names ϰ
+          ResumedNest.Agrees sig names blocks (ϰ c)
             (c.B.nest (fun _ => none)
               (Nesting.liftN c.ps₁.length (c.hd.nesting (Nesting.ofArgs νs))))
             (((c.B.substLevels hI.levelSubst).subst
@@ -1094,64 +1144,92 @@ inductive ResumedNest.Agrees (sig : Signature) (names : List Name) :
                 ((as.uniform decl.varying).withVarying bs) t))).subst θ))
       (hself : ∀ (c : decl.CodataCase hI.inst) (D : Name), c.T' = T →
         c.B.blockNest decl.names = .direct D →
-          ds.get c.i = some (c.j, c.p, .self (decl.names.idxOf D))) :
-      ResumedNest.Agrees sig names (.codata ds (decl.names.idxOf E)) (.inst νs)
+          ds.get c.i = some (c.j, c.p, .self 0 (decl.names.idxOf D)))
+      (hnested : ∀ (c : decl.CodataCase hI.inst) (μs : List (Nest Name)), c.T' = T →
+        c.B.blockNest decl.names = .inst μs → ds.get c.i = some (c.j, c.p, ϰ c))
+      (hbelow : ∀ (c : decl.CodataCase hI.inst) (μs : List (Nest Name)), c.T' = T →
+        c.B.blockNest decl.names = .inst μs →
+        ∀ (bs : Args 0 [] decl.varyingParams) (t : Term 0 [])
+          (θ : Subst 0 [] (Scope.extend [] c.ps₁.length)),
+          ResumedNest.Agrees sig names (decl.names :: blocks) (ϰ c)
+            (c.B.nest (Nest.marks decl.names id)
+              (Nesting.liftN c.ps₁.length (c.hd.nesting (Nesting.ofArgs νs))))
+            (((c.B.substLevels hI.levelSubst).subst
+              (Subst.liftN _ (c.hd.obsSubstOf E qs ls ps
+                ((as.uniform decl.varying).withVarying bs) t))).subst θ)) :
+      ResumedNest.Agrees sig names blocks (.codata ds (decl.names.idxOf E)) (.inst νs)
         (.inst E qs ls ps as)
   /-- An instance of a data type whose block has a map. -/
-  | data {decl : TypeDeclaration} {T : DataType decl.sorts decl.grades decl.levels decl.scope}
-      {E : Name} {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
+  | data {blocks : List (List Name)} {decl : TypeDeclaration}
+      {T : DataType decl.sorts decl.grades decl.levels decl.scope} {E : Name}
+      {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
       {as : InstanceArgs 0 [] decl.scope} {νs : List (Nest Name)} {cs : ResumedNestCtors}
       (h : sig.HasDataType E decl T) (hI : decl.AsMany qs ls ps)
+      (hclosed : (ResumedNest.data cs (decl.names.idxOf E)).ClosedAt blocks.length)
       (hcs : ∀ c : decl.DataCase, ∃ fs, cs.get c.i = some (c.j, fs))
       (hagree : ∀ (c : decl.DataCase) (fs : ResumedNestFields), cs.get c.i = some (c.j, fs) →
         ∀ (bs : Args 0 [] decl.varyingParams) (ts : Args 0 [] (c.con.params hI.inst)),
-          ResumedNestFields.Agrees sig names decl.names fs (c.con.params hI.inst)
+          ResumedNestFields.Agrees sig names blocks decl.names fs (c.con.params hI.inst)
             ((c.con.fields hI.inst).nest decl.names)
             ((c.con.fields hI.inst).nestIn (fun _ => none) (Nesting.ofArgs νs))
             ((c.con.fieldsAt hI.inst hI.levelSubst
               ((as.uniform decl.varying).withVarying bs)).typesAt ts)) :
-      ResumedNest.Agrees sig names (.data cs (decl.names.idxOf E)) (.inst νs)
+      ResumedNest.Agrees sig names blocks (.data cs (decl.names.idxOf E)) (.inst νs)
         (.inst E qs ls ps as)
 
 /-- The resumed nestings `ϰ̄` of the fields of a constructor of the block whose types are named
-`names'`, whose entries have the parameters `ps`, agree with their nestings in the block `λ̄` and
-at the positions of the arguments `ν̄`, at their closed types `Ā`: each field without position in
-the block has a resumed nesting that agrees with its nesting, with its grade, and each recursive
-field resumes its type of the block, with its grade. -/
+`names'`, whose entries have the parameters `ps`, below the map of this block, agree with their
+nestings in the block `λ̄` and at the positions of the arguments `ν̄`, at their closed types `Ā`:
+each field without position in the block has a resumed nesting that agrees with its nesting out of
+the map, with its grade, and each recursive field resumes its type of the block, with its grade. -/
 inductive ResumedNestFields.Agrees (sig : Signature) (names : List Name) :
-    List Name → ResumedNestFields → List Parameter → List (Nest Name) → List (Nest Name) →
-      Terms 0 [] → Prop where
+    List (List Name) → List Name → ResumedNestFields → List Parameter → List (Nest Name) →
+      List (Nest Name) → Terms 0 [] → Prop where
   /-- No field. -/
-  | nil {names' : List Name} : ResumedNestFields.Agrees sig names names' .nil [] [] [] .nil
+  | nil {blocks : List (List Name)} {names' : List Name} :
+      ResumedNestFields.Agrees sig names blocks names' .nil [] [] [] .nil
   /-- A field without position in the block. -/
-  | field {names' : List Name} {p : Parameter} {ps : List Parameter} {ϰ : ResumedNest}
-      {fs : ResumedNestFields} {ν : Nest Name} {ns νs : List (Nest Name)} {A : Term 0 []}
-      {As : Terms 0 []} (ha : ResumedNest.Agrees sig names ϰ ν A)
-      (h : ResumedNestFields.Agrees sig names names' fs ps ns νs As) :
-      ResumedNestFields.Agrees sig names names' (.cons p.usage ϰ fs) (p :: ps) (.plain :: ns)
-        (ν :: νs) (.cons A As)
+  | field {blocks : List (List Name)} {names' : List Name} {p : Parameter} {ps : List Parameter}
+      {ϰ : ResumedNest} {fs : ResumedNestFields} {ν : Nest Name} {ns νs : List (Nest Name)}
+      {A : Term 0 []} {As : Terms 0 []} (ha : ResumedNest.Agrees sig names blocks ϰ ν A)
+      (h : ResumedNestFields.Agrees sig names blocks names' fs ps ns νs As) :
+      ResumedNestFields.Agrees sig names blocks names' (.cons p.usage ϰ.shift fs) (p :: ps)
+        (.plain :: ns) (ν :: νs) (.cons A As)
   /-- A recursive field, an instance of the type `D` of the block. -/
-  | recursive {names' : List Name} {p : Parameter} {ps : List Parameter} {fs : ResumedNestFields}
-      {D : Name} {μ : Nest Name} {ns νs : List (Nest Name)} {A : Term 0 []} {As : Terms 0 []}
-      (h : ResumedNestFields.Agrees sig names names' fs ps ns νs As) :
-      ResumedNestFields.Agrees sig names names' (.cons p.usage (.self (names'.idxOf D)) fs)
+  | recursive {blocks : List (List Name)} {names' : List Name} {p : Parameter}
+      {ps : List Parameter} {fs : ResumedNestFields} {D : Name} {μ : Nest Name}
+      {ns νs : List (Nest Name)} {A : Term 0 []} {As : Terms 0 []}
+      (h : ResumedNestFields.Agrees sig names blocks names' fs ps ns νs As) :
+      ResumedNestFields.Agrees sig names blocks names' (.cons p.usage (.self 0 (names'.idxOf D)) fs)
         (p :: ps) (.direct D :: ns) (μ :: νs) (.cons A As)
 
 end
 
-/-- The resumed nesting `ϰ` agrees with the nesting `λ` of the type `T` at each closed substitution
-of its variables. -/
-def ResumedNest.Agreeable (sig : Signature) (names : List Name) (ϰ : ResumedNest) (ν : Nest Name)
-    {Γ : Scope} (T : Term 0 Γ) : Prop :=
-  ∀ θ : Subst 0 [] Γ, ResumedNest.Agrees sig names ϰ ν (T.subst θ)
+/-- A resumed nesting that agrees with a nesting holds the types of the blocks of the maps around it
+at most. -/
+theorem ResumedNest.Agrees.closedAt {sig : Signature} {names : List Name}
+    {blocks : List (List Name)} {ϰ : ResumedNest} {ν : Nest Name} {T : Term 0 []}
+    (h : ResumedNest.Agrees sig names blocks ϰ ν T) : ϰ.ClosedAt blocks.length := by
+  cases h with
+  | plain | direct => rfl
+  | self h _ =>
+    exact congrArg (ResumedNest.self · _) (ite_eq_left (List.getElem?_eq_some_iff.1 h).1)
+  | codata _ _ _ hclosed | data _ _ hclosed => exact hclosed
+
+/-- The resumed nesting `ϰ`, below maps whose blocks are `blocks`, agrees with the nesting `λ` of
+the type `T` at each closed substitution of its variables. -/
+def ResumedNest.Agreeable (sig : Signature) (names : List Name) (blocks : List (List Name))
+    (ϰ : ResumedNest) (ν : Nest Name) {Γ : Scope} (T : Term 0 Γ) : Prop :=
+  ∀ θ : Subst 0 [] Γ, ResumedNest.Agrees sig names blocks ϰ ν (T.subst θ)
 
 /-- Each of the arguments `ā` of an instance satisfies `ResumedNest.Agreeable` at its resumed
 nesting in `ϰs` and its nesting in `λ̄`, the last one first, one of each per argument. -/
-def InstanceArgs.Agreeable (sig : Signature) (names : List Name) :
+def InstanceArgs.Agreeable (sig : Signature) (names : List Name) (blocks : List (List Name)) :
     {Γ Δ : Scope} → List ResumedNest → List (Nest Name) → InstanceArgs 0 Γ Δ → Prop
   | _, _, [], [], .nil => True
   | _, _, ϰ :: ϰs, ν :: νs, .snoc as B =>
-    ResumedNest.Agreeable sig names ϰ ν B ∧ InstanceArgs.Agreeable sig names ϰs νs as
+    ResumedNest.Agreeable sig names blocks ϰ ν B ∧
+      InstanceArgs.Agreeable sig names blocks ϰs νs as
   | _, _, _, _, _ => False
 
 /-- The resumed nesting of the result of each case of the block of the codata type `D`, at the
@@ -1162,7 +1240,7 @@ def Signature.ResumedNestsAgree (sig : Signature) (D : Name) (decl : TypeDeclara
     Prop :=
   ∀ (c : decl.CodataCase hqp.inst) (L : Fin decl.levels → Level 0) {Γ' : Scope}
     (φ : Subst 0 Γ' (c.Ξ.extend c.ps₁.length)),
-    ResumedNest.Agreeable sig decl.names (sig.resumedNestAt D qs ps c.i)
+    ResumedNest.Agreeable sig decl.names [] (sig.resumedNestAt D qs ps c.i)
       (c.B.blockNest decl.names) ((c.B.substLevels L).subst φ)
 
 /-- The branch of each destructor of the block of `decl` has a resumption at the nesting of its

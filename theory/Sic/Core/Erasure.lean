@@ -428,7 +428,7 @@ def ResumedNest.erase (leaf : Nat → Resumption) : ResumedNest → Resumption
   | .direct j => leaf j
   | .codata ds j => .codata (ResumedNestCases.erase leaf ds) j
   | .data cs j => .data (ResumedNestCtors.erase leaf cs) j
-  | .self j => .self j
+  | .self _ j => .self j
 
 /-- The resumptions of the results of the destructors of a map of a codata type of the resumed
 nestings `ds`. -/
@@ -487,7 +487,7 @@ theorem ResumedNest.erase_lessDefined {leaf₁ leaf₂ : Nat → Resumption}
   | .direct j => h j
   | .codata ds _ => .codata (ResumedNestCases.erase_lessDefined h ds)
   | .data cs _ => .data (ResumedNestCtors.erase_lessDefined h cs)
-  | .self _ => .refl _
+  | .self _ _ => .refl _
 
 theorem ResumedNestCases.erase_lessDefined {leaf₁ leaf₂ : Nat → Resumption}
     (h : ∀ j, Resumption.LessDefined (leaf₂ j) (leaf₁ j)) :
@@ -546,7 +546,7 @@ theorem ResumedNest.erase_wf {leaf : Nat → Resumption}
   | .data cs _ =>
     .data (fun i j fs hi l ρ ϰ hl => (ResumedNestCtors.erase_get h hd cs i j fs hi l ρ ϰ hl).1)
       (fun i j fs hi l ρ ϰ hl => (ResumedNestCtors.erase_get h hd cs i j fs hi l ρ ϰ hl).2)
-  | .self _ => .leaf nofun nofun
+  | .self _ _ => .leaf nofun nofun
 
 theorem ResumedNestCases.erase_get {leaf : Nat → Resumption}
     (h : ∀ j ks j', leaf j ≠ .codata ks j') (hd : ∀ j ks j', leaf j ≠ .data ks j') :
@@ -614,14 +614,14 @@ theorem Resumption.IsLeaf.unfold {o : Resumption} (h : o.IsLeaf) (maps : Nat →
     o.unfold maps = o := by
   cases h <;> rfl
 
-/-- The resumption of a resumed nesting that is neither a recursive field nor the result of a
-recursive destructor unfolds to itself, when each position resumes a state. -/
+/-- The resumption of a resumed nesting that holds no type of the block of a map around it unfolds
+to itself, when each position resumes a state. -/
 theorem ResumedNest.unfold_erase {leaf : Nat → Resumption} (hleaf : ∀ j, (leaf j).IsLeaf)
-    (maps : Nat → Resumption) : {ϰ : ResumedNest} → (∀ j, ϰ ≠ .self j) →
+    (maps : Nat → Resumption) : {ϰ : ResumedNest} → ϰ.ClosedAt 0 →
       (ϰ.erase leaf).unfold maps = ϰ.erase leaf
   | .plain, _ | .codata _ _, _ | .data _ _, _ => rfl
   | .direct j, _ => (hleaf j).unfold maps
-  | .self j, h => absurd rfl (h j)
+  | .self i _, h => absurd (ResumedNest.self.inj h).1 (Nat.succ_ne_self i)
 
 /-- The resumption of a resumed nesting resumes no state only without position, when each position
 resumes one. -/
@@ -629,7 +629,7 @@ theorem ResumedNest.erase_eq_none {leaf : Nat → Resumption} (h : ∀ j, leaf j
     {ϰ : ResumedNest} → ϰ.erase leaf = .none → ϰ = .plain
   | .plain, _ => rfl
   | .direct j, he => absurd he (h j)
-  | .codata _ _, he | .data _ _, he | .self _, he => nomatch he
+  | .codata _ _, he | .data _ _, he | .self _ _, he => nomatch he
 
 theorem Resumption.ofArity_ne_none (e : Bool) (n : Nat) :
     Resumption.ofArity e (some n) ≠ .none := by
@@ -669,7 +669,7 @@ theorem ResumedNest.factor_erase {leaf : Nat → Resumption} (h : ∀ j, (leaf j
     simp only [ResumedNest.erase, Resumption.factor, ResumedNest.factor,
       ResumedNestCtors.factor_erase h j cs]
     cases ResumedNestCtors.factor j cs <;> rfl
-  | .self _ => rfl
+  | .self _ _ => rfl
 
 theorem ResumedNestCases.factor_erase {leaf : Nat → Resumption} (h : ∀ j, (leaf j).factor = .one)
     (j : Nat) : (ds : ResumedNestCases) → (ds.erase leaf).factor j = (ds.factor j).map Grade.run
