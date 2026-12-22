@@ -1201,12 +1201,15 @@ inductive ResumedNest.Agrees (sig : Signature) (names : List Name) :
   /-- No position. -/
   | plain {blocks : List (List Name)} {T : Term 0 []} :
       ResumedNest.Agrees sig names blocks .plain .plain T
-  /-- A position, which holds the type `D` of the block. -/
-  | direct {blocks : List (List Name)} {D : Name} {T : Term 0 []} :
+  /-- A position, which holds the type `D` of the block of the corecursor, when no map around it has
+  this type in its block. -/
+  | direct {blocks : List (List Name)} {D : Name} {T : Term 0 []}
+      (hn : ∀ names' ∈ blocks, D ∉ names') :
       ResumedNest.Agrees sig names blocks (.direct (names.idxOf D)) (.direct D) T
-  /-- A type `D` of the block of the map around it below `i` others. -/
+  /-- A type `D` of the block of the nearest map around it that has this type in its block, below
+  `i` others. -/
   | self {blocks : List (List Name)} {i : Nat} {names' : List Name} {D : Name} {T : Term 0 []}
-      (h : blocks[i]? = some names') (hD : D ∈ names') :
+      (h : blocks[i]? = some names') (hD : D ∈ names') (hn : ∀ names'' ∈ blocks.take i, D ∉ names'') :
       ResumedNest.Agrees sig names blocks (.self i (names'.idxOf D)) (.direct D) T
   /-- An instance of a codata type that has a map. -/
   | codata {blocks : List (List Name)} {decl : TypeDeclaration}
@@ -1297,7 +1300,7 @@ theorem ResumedNest.Agrees.closedAt {sig : Signature} {names : List Name}
     (h : ResumedNest.Agrees sig names blocks ϰ ν T) : ϰ.ClosedAt blocks.length := by
   cases h with
   | plain | direct => rfl
-  | self h _ =>
+  | self h =>
     exact congrArg (ResumedNest.self · _) (ite_eq_left (List.getElem?_eq_some_iff.1 h).1)
   | codata _ _ _ hclosed | data _ _ hclosed => exact hclosed
 

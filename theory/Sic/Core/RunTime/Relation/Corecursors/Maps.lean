@@ -105,10 +105,10 @@ theorem ResumedNest.Agrees.evalResume (hd : sig.Distinct) {Pos : IndexRel (Term 
     ∀ {c : Nat} (ψ : ResultOwnership Multiplicity c), ψ.constant.getD .omega ≤ χ.run →
     ∃ v H', EvalResume H m E₀ Ps (ϰ.erase leaf) ψ b v H'
   | .plain, _, _, _, _, _, _, _, _, _, _, _, H, b, _, _, _, _, _ => ⟨b, H, .none⟩
-  | .self h _, hbl, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => by
+  | .self h .., hbl, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => by
     subst hbl
     cases h
-  | .direct, _, _, _, hAA, hP, χ, t, _, _, _, ht, H, b, hH, hrun, _, ψ, hψ => by
+  | .direct _, _, _, _, hAA, hP, χ, t, _, _, _, ht, H, b, hH, hrun, _, ψ, hψ => by
     cases hP with
     | direct hE =>
       simp only [Term.positionsIn] at ht hrun

@@ -169,8 +169,7 @@ theorem Term.agreeable_blockFamilies {sig' : Signature} (hsig : WfSig sig')
     · obtain rfl := Var.extendBy_entry _ z
       obtain ⟨D, -, hν, hϰ, -⟩ := type_var z
       rw [hν, hϰ]
-      exact fun _ => .direct
-
+      exact fun _ => .direct nofun
 
 /-- The resumed nesting of the result of each destructor of a codata type of a block, well formed
 in a well-formed signature that does not declare the names of the block, through the maps of this
@@ -205,7 +204,7 @@ theorem WfDestructors.agreeable {sig' : Signature} {decl : TypeDeclaration}
       ⟨fun L _ φ => ?_, (hds_ih hsig hs fresh).rename _⟩
     simp only [TypeDeclaration.blockInstance, Term.blockNest, Term.nest, Term.resumedNest,
       Nest.marks, id, hD, ↓reduceIte]
-    exact fun _ => .direct
+    exact fun _ => .direct nofun
   case wfDestructors_nestedBlock =>
     refine fun _ _ hA₀ _ _ hpos _ _ _ _ _ hds_ih => fun hsig hs fresh => show _ ∧ _ from
       ⟨fun L _ φ => ?_, (hds_ih hsig hs fresh).rename _⟩
