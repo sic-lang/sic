@@ -1045,10 +1045,7 @@ theorem RunNestDesRel.resumed (hd : sig.Distinct)
     have ihm := levelRel_isPer_lt (ι := ι) hd n
     have hT := TelRel.eqSubst_iff_plain hd hΘ
     have hSp := TelRel.isPer hd ihm (fun _ => .plain) hΘ
-    have hB : B.blockNest dnames = .plain := hdir.cons_inv.1.resolve_right fun hB => by
-      have h := (Term.nest_marks_of_blockNest_direct dnames Lf (Nesting.liftN ps'.length @ν') hB).1
-      rw [← hmark, hν'] at h
-      exact nomatch h
+    have hB := Term.blockNest_eq_plain_of_marks hdir.cons_inv.1 (hmark ▸ hν')
     have hm₀ : B.nest mark (Nesting.liftN ps'.length ν') =
         B.nest (fun _ => none) (Nesting.liftN ps'.length ν') := by
       rw [hmark]

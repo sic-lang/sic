@@ -131,9 +131,7 @@ theorem NestDesRel.replace (hd : sig.Distinct) {names : List Name} {D : Name} {L
     have ih := levelRel_isPer_lt (ι := ι) hd n
     have hEp := AbstractionRel.isPer (TelRel.isPer hd ih (fun _ => .plain) hΘ)
       (fun ts hts => NestRel.isPer hd ih .plain (hF ts hts)) hBresp
-    have hB : B.blockNest names = .plain := hdir.cons_inv.1.resolve_right fun hB =>
-      nomatch (Term.nest_marks_of_blockNest_direct names L (Nesting.liftN ps.length @ν)
-        hB).1.symm.trans hν
+    have hB := Term.blockNest_eq_plain_of_marks hdir.cons_inv.1 hν
     obtain ⟨e₁, e₂⟩ := (ho .here).1 hB
     refine ⟨e₁ ▸ e₂ ▸ hA, ?_⟩
     rw [e₁]
@@ -890,10 +888,7 @@ theorem NestDesRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : N
         (ds := ds) (SΘ := SΘ) hν' hΘ F hF hκ hBresp G hG hresp _,
       hdir, ν, hν, hP, o₁, o₂, f₁, f₂, hv, hrv => by
     have ih := levelRel_isPer_lt (ι := ι) hd n
-    have hB : B.blockNest dnames = .plain := hdir.cons_inv.1.resolve_right fun hB => by
-      have h := (Term.nest_marks_of_blockNest_direct dnames Lf (Nesting.liftN ps'.length @ν') hB).1
-      rw [← hmark, hν'] at h
-      exact nomatch h
+    have hB := Term.blockNest_eq_plain_of_marks hdir.cons_inv.1 (hmark ▸ hν')
     have hm₀ : B.nest mark (Nesting.liftN ps'.length ν') =
         B.nest (fun _ => none) (Nesting.liftN ps'.length ν') := by
       rw [hmark]

@@ -1019,8 +1019,7 @@ theorem TypeDeclaration.MappedStates.next (hd : sig.Distinct) {E : IndexRel (Ter
     intro Ξ Θ B ψ hp hm ts us hts
     rw [Destructors.Pos.nesting_substLevels, Term.nest_substLevels] at hm
     rw [Destructors.Pos.obsSubst_posSubstLevels_eq] at hts ⊢
-    have hBp : B.blockNest decl.names = .plain := (hdir.pos hp).resolve_right fun hB =>
-      nomatch (Term.nest_marks_of_blockNest_direct decl.names id _ hB).1.symm.trans hm
+    have hBp := Term.blockNest_eq_plain_of_marks (hdir.pos hp) hm
     have hnp := (Term.nest_marks_of_blockNest decl.names id (fun _ _ => rfl) _ B hBp).symm.trans hm
     obtain ⟨hv, hpr⟩ := ValidEqTerm₀.obs_mapped hd h hI hdir hpo hind hin hx (l₂ := l₂) (c₂ := c₂)
       (fun hp hn hq hq' us w => (hf hp hn hq hq' us w).1) hp (fun h => nomatch hBp.symm.trans h) hts

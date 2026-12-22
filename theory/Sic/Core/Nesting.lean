@@ -801,6 +801,15 @@ theorem Term.nest_marks_of_blockNest_direct {α : Type} {k : Nat} {Γ : Scope} (
   · simp only [Term.nest]
     exact Nest.ofArgs_ne_direct _ _
 
+/-- A type that holds no type of the block or is an instance of one holds none when its nesting at
+some marks of the block is plain. -/
+theorem Term.blockNest_eq_plain_of_marks {α : Type} {k : Nat} {Γ : Scope} {names : List Name}
+    {f : Name → α} {Λ : Nesting α Γ} {D : Name} {A : Term k Γ}
+    (h : A.blockNest names = .plain ∨ A.blockNest names = .direct D)
+    (hA : A.nest (Nest.marks names f) @Λ = .plain) : A.blockNest names = .plain :=
+  h.resolve_right fun hD =>
+    nomatch (Term.nest_marks_of_blockNest_direct names f @Λ hD).1.symm.trans hA
+
 theorem Telescope.nestAt_eq_direct {Γ : Scope} {names : List Name} {D : Name} :
     {ps : List Parameter} → (Θ : Telescope k Γ ps) → (i : Nat) →
       (Θ.nestAt names i = .direct D ↔ Θ.recursionAt names i = some D)
