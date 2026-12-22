@@ -944,7 +944,8 @@ inductive EqTerm : Signature → {k : Nat} → {Γ : Scope} → Context k Γ →
           (hI.corecType c r as Ss gs ps''))
       (hw : Term.Resumed sig decl.names r qs ls ps
         hI.sort
-        (ψ₀.constant.getD .unrestrictedUnrestricted) Ss gs (B₀.blockNest decl.names)
+        (ψ₀.constant.getD .unrestrictedUnrestricted) Ss gs
+        ((B₀.blockNest decl.names).map .corec)
         (((B₀.substLevels hI.levelSubst).subst
           (Subst.liftN _ (hd.obsSubstOf D qs ls ps as
             (Term.corec r D qs ls ps as ss.terms Ss gs)))).instantiate bs)

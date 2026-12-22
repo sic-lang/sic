@@ -4,6 +4,7 @@ public import Sic.Core.Meaning
 import Sic.Core.Meaning.Levels
 import Sic.Core.Meaning.Levels.Results
 import Sic.Core.Meaning.Uniqueness
+import Sic.Core.Resumption.Positions
 import Sic.Core.Resumption.Positivity
 import Sic.Core.Resumption.Substitution
 import Sic.Core.Soundness.Closed
@@ -589,7 +590,8 @@ def CodataType.IsMap {decl : TypeDeclaration} (D : Name)
     (B.blockNest decl.names = .plain → ∃ g : Term 0 (Scope.extend [] ps'.length),
       Term.Resumed (sig.interpret ι) names r qs ls ps κ Grade.one
         (Ss.rename (Ren.weakenN ps'.length)) (gs.rename (Ren.weakenN ps'.length))
-        (B.nest (fun _ => none) (Nesting.liftN ps'.length (hpos.nesting (Nesting.ofArgs νs))))
+        ((B.nest (fun _ => none)
+          (Nesting.liftN ps'.length (hpos.nesting (Nesting.ofArgs νs)))).map .corec)
         ((B.substLevels hI'.levelSubst).subst (Subst.liftN _ (hpos.obsSubstOf D qs₀ ls' ps₀
           ((as'.uniform decl.varying).withVarying (a.varying decl.varying)) x)))
         (x.observation D qs₀ ls' ps₀ (((InstanceArgs.positionsIn names κ r Ss νs as').uniform
@@ -619,7 +621,7 @@ theorem Term.Resumed.codata_red (hd : sig.Distinct) {decl : TypeDeclaration} {D 
     (hqp : Instance.AsMany decl.sorts decl.grades qs₀ ps₀) {ls' : List (Level 0)}
     {as' : InstanceArgs 0 [] decl.scope} {νs : List (Nest Name)} {Ss : States 0 []}
     {gs : DestructorBranches 0 []} {t w : Term 0 []}
-    (hr : Term.Resumed (sig.interpret ι) names r qs ls ps κ χ Ss gs (.inst νs)
+    (hr : Term.Resumed (sig.interpret ι) names r qs ls ps κ χ Ss gs ((Nest.inst νs).map .corec)
       (.inst D qs₀ ls' ps₀ as') t w) :
     ∃ (hI' : decl.AsMany qs₀ ls' ps₀) (Ss' : States 0 []) (gs' : DestructorBranches 0 []),
       w = .corec Grade.one D qs₀ ls' ps₀ as' (.cons t .nil) Ss' gs' ∧
@@ -635,13 +637,14 @@ theorem Term.Resumed.codata_red (hd : sig.Distinct) {decl : TypeDeclaration} {D 
     injection hA with _ _ hD
     subst hD
     exact (hd.interpret.not_hasDataType_hasCodataType h' h.interpret).elim
-  | @codata _ _ _ _ _ _ _ _ _ _ _ _ _ gs' h' hI' hin hdir hpo hind hnest _ hgs _ hgr hgt =>
+  | @codata _ _ _ _ _ _ _ _ _ _ _ _ _ gs' h' hI' hin hdir hpo hind hnest _ hgs _ hgt =>
     injection hA with _ _ hD hqs hls hps has
     subst hD hqs hls hps
     obtain ⟨rfl, hT⟩ := hd.interpret.hasCodataType_unique h.interpret h'
     cases eq_of_heq hT
     cases eq_of_heq has
     obtain ⟨-, hTm, rfl⟩ := id h
+    simp only [Nest.sources_corec, InstanceArgs.targetIn_corec] at hin hpo hind hnest hgt ⊢
     refine ⟨hI', _, _, rfl, hin, hdir T hTm rfl _, hpo, hind, ?_⟩
     intro d p q ς ps' Ξ Θ B ψ hpos
     obtain ⟨j, hj⟩ := List.mem_iff_getElem?.1 hTm
@@ -660,7 +663,9 @@ theorem Term.Resumed.codata_red (hd : sig.Distinct) {decl : TypeDeclaration} {D 
       (DestructorBranches.subst_rename_weakenN_append _ s _).trans
         (DestructorBranches.subst_rename_weakenN_closed _ _)
     refine ⟨fun hB => ?_, fun hB hpre hq hsort us qs₁ ls₁ ps₁ as₁ hT' => ?_⟩
-    · have hr₁ := (hgt c g rfl hB hg).subst (Subst.liftN ps'.length
+    · have hr₁ := hgt c g rfl hg
+      rw [hI'.mapNest_corec_of_plain c hB, hI'.mapOwnership_of_plain c hB] at hr₁
+      replace hr₁ := hr₁.subst (Subst.liftN ps'.length
         (Subst.append bs.toSubst s.toSubst))
       rw [States.subst_liftN_rename_weakenN, DestructorBranches.subst_liftN_rename_weakenN,
         eSs, egs, hI'.mapResult_subst_append as' bs _ x c,
@@ -673,7 +678,8 @@ theorem Term.Resumed.codata_red (hd : sig.Distinct) {decl : TypeDeclaration} {D 
         (InstanceArgs.varyingTerms_varyingParams decl _)
         s us ⟨_, Term.instantiateTerms_terms _ _⟩)
     · rw [Term.observation_subst_args, Term.observation_subst_args]
-      have eg := hgr c g rfl hB hg
+      have eg := hgt c g rfl hg
+      rw [hI'.mapNest_of_direct c hB] at eg
       have hT₂ : ((B.substLevels hI'.levelSubst).subst (Subst.liftN _ (hpos.obsSubstOf T.name qs₀
           ls' ps₀ a (.corec Grade.one T.name qs₀ ls' ps₀ a s.terms (hI'.mapStates
             (InstanceArgs.positionsIn names κ r Ss νs as') decl.names) gs')))).instantiateTerms
@@ -690,19 +696,19 @@ theorem Term.Resumed.codata_red (hd : sig.Distinct) {decl : TypeDeclaration} {D 
         rw [InstanceArgs.varyingTerms_varyingParams]
         exact Telescope.instantiateTerms_terms _ _
       -- The branch gives the observation of the state as a new state.
-      obtain ⟨S₂, C, ev⟩ : ∃ (S₂ : Telescope 0 [] [⟨Grade.one, Grade.one⟩]) (C : Term 0 []),
+      obtain ⟨κ₂, χ₂, S₂, C, ev⟩ : ∃ (κ₂ : Universe 0) (χ₂ : Grade)
+          (S₂ : Telescope 0 [] [⟨Grade.one, Grade.one⟩]) (C : Term 0 []),
           (g.subst (Subst.liftN ps'.length (Subst.append bs.toSubst s.toSubst))).subst
-            us.toSubst = Term.position hI'.sort Grade.one
-              (ψ.constant.getD .unrestrictedUnrestricted) S₂ [hI'.sort]
+            us.toSubst = Term.position κ₂ Grade.one χ₂ S₂ [κ₂]
               (.cons ((x.observation T.name qs₀ ls' ps₀ (((InstanceArgs.positionsIn names
                 κ r Ss νs as').uniform decl.varying).withVarying bs) d ps').subst us.toSubst)
                 .nil) C := by
-        rw [eg]
-        unfold TypeDeclaration.AsMany.mapPosition
+        generalize hI'.mapResult c as' = A at eg
+        cases eg
         rw [Term.position_subst, Term.position_subst]
         simp only [Args.subst]
         rw [hI'.mapObservation_subst_append _ bs _ x c]
-        exact ⟨_, _, rfl⟩
+        exact ⟨_, _, _, _, rfl⟩
       have hrd := RedStar.beta_recursive (ι := ι) hd hpre h hI' hi hpos hB hst
         (hpos.resultSort (hd.destructors_nodup h)) hq hg bs
         (InstanceArgs.varyingTerms_varyingParams decl _) s us hT₂ hn hsort
@@ -1142,8 +1148,8 @@ compute as `x₁` and `x₂`, and the observations `o₁` and `o₂` as the resu
 def ResumedObservation (ν : Nest Name) (A₁ A₂ : Term 0 []) (q : Quality)
     (f₁ f₂ o₁ o₂ : Term 0 []) : Prop :=
   ∃ A₁' A₂' x₁ x₂ w₁ w₂ : Term 0 [], Term.LevelEquiv A₁ A₁' ∧ Term.LevelEquiv A₂ A₂' ∧
-    Term.Resumed (sig.interpret ι) names r qs ls ps κ χ Ss₁ gs₁ ν A₁' x₁ w₁ ∧
-    Term.Resumed (sig.interpret ι) names r qs ls ps κ χ Ss₂ gs₂ ν A₂' x₂ w₂ ∧
+    Term.Resumed (sig.interpret ι) names r qs ls ps κ χ Ss₁ gs₁ (ν.map .corec) A₁' x₁ w₁ ∧
+    Term.Resumed (sig.interpret ι) names r qs ls ps κ χ Ss₂ gs₂ (ν.map .corec) A₂' x₂ w₂ ∧
     ValidEqTerm₀ sig ι x₁ x₂ (A₁.positionsIn names κ r χ Ss₁ ν) ∧
     (q = .type → (∀ z, Computesι sig ι f₁ z ↔ Computesι sig ι x₁ z) ∧
       (∀ z, Computesι sig ι f₂ z ↔ Computesι sig ι x₂ z) ∧

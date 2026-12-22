@@ -220,7 +220,7 @@ inductive Red (sig : Signature) {k : Nat} {Γ : Scope} : Term k Γ → Term k Γ
       (hB : (T.body hI.inst).resultSort d = some κ_B) (hκ : κ_B.quality = .type)
       (hw : Term.Resumed sig decl.names r qs ls ps hI.sort
         (((T.body hI.inst).resultConstant d).getD .unrestrictedUnrestricted) Ss gs
-        ((T.body hI.inst).resultNest decl.names d) T' v w) :
+        (((T.body hI.inst).resultNest decl.names d).map .corec) T' v w) :
       Red sig (.obs D' qs' ls' ps' as' (.corec r D qs ls ps as ss Ss gs) d bs) w
   /-- An observation, by a destructor whose result the block of the observed type records in a
   universe at the instance that the observation carries, reduces the term it observes.

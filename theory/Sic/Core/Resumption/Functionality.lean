@@ -27,21 +27,22 @@ mutual
 /-- The branch of a destructor has one resumption at most. -/
 theorem Term.Resumed.unique (hd : sig.Distinct) {names : List Name} {r : Grade}
     {qs : List Quality} {ls : List (Level k)} {ps : List Grade} {κ : Universe k} {χ : Grade} :
-    {Γ : Scope} → {Ss : States k Γ} → {gs : DestructorBranches k Γ} → {ν : Nest Name} →
+    {Γ : Scope} → {Ss : States k Γ} → {gs : DestructorBranches k Γ} → {ν : Nest Position} →
       {T t w₁ w₂ : Term k Γ} → Term.Resumed sig names r qs ls ps κ χ Ss gs ν T t w₁ →
         Term.Resumed sig names r qs ls ps κ χ Ss gs ν T t w₂ → w₁ = w₂
   | _, _, _, _, _, _, _, _, .plain, h₂ => by cases h₂; rfl
   | _, _, _, _, _, _, _, _, .block _, h₂ => by cases h₂; rfl
+  | _, _, _, _, _, _, _, _, .next .., h₂ => by cases h₂; rfl
   | _, _, _, _, _, _, _, _,
       .codata (decl := decl) (T := T₁) (E := E) (qs' := qs') (ls' := ls') (ps' := ps') (as := as)
-        h₁ hI _ hdir _ _ _ hgl₁ hgs₁ hgo₁ hgr₁ hgt₁, h₂ => by
+        h₁ hI _ _ _ _ _ hgl₁ hgs₁ hgo₁ hgt₁, h₂ => by
     generalize hA : Term.inst E qs' ls' ps' as = A at h₂
     cases h₂ with
     | data h₂ =>
       injection hA with _ _ hD
       subst hD
       exact (hd.not_hasDataType_hasCodataType h₂ h₁).elim
-    | codata h₂ _ _ _ _ _ _ hgl₂ hgs₂ hgo₂ hgr₂ hgt₂ =>
+    | codata h₂ _ _ _ _ _ _ hgl₂ hgs₂ hgo₂ hgt₂ =>
       injection hA with _ _ hD hqs hls hps has
       subst hD hqs hls hps
       obtain ⟨rfl, hT⟩ := hd.hasCodataType_unique h₁ h₂
@@ -58,9 +59,7 @@ theorem Term.Resumed.unique (hd : sig.Distinct) {names : List Name} {r : Grade}
       by_cases hn : c.T'.name = E
       · have hT : c.T' = T₁ := List.eq_of_nodup_map
           (TypeDeclaration.codataTypes_nodup (hd.nodup h₁.1)) hT' h₁.2.1 (hn.trans h₁.2.2.symm)
-        rcases (hdir c.T' hT' hn hI.inst).pos c.hd with hB | hB
-        · exact Term.Resumed.unique hd (hgt₁ c g₁ hT hB hg₁) (hgt₂ c g₂ hT hB hg₂)
-        · exact (hgr₁ c g₁ hT hB hg₁).trans (hgr₂ c g₂ hT hB hg₂).symm
+        exact Term.Resumed.unique hd (hgt₁ c g₁ hT hg₁) (hgt₂ c g₂ hT hg₂)
       · have hT : c.T' ≠ T₁ := fun e => hn (e ▸ h₁.2.2)
         exact (hgo₁ c g₁ hT hg₁).trans (hgo₂ c g₂ hT hg₂).symm
   | _, _, _, _, _, _, _, _,
@@ -96,8 +95,9 @@ theorem Term.Resumed.unique (hd : sig.Distinct) {names : List Name} {r : Grade}
 /-- The terms that rebuild a constructor are unique. -/
 theorem Terms.Resumed.unique (hd : sig.Distinct) {names : List Name} {r : Grade}
     {qs : List Quality} {ls : List (Level k)} {ps : List Grade} {κ : Universe k} {nv : Nat}
-    {μ : Nest Name} :
-    {Γ : Scope} → {Ss : States k Γ} → {gs : DestructorBranches k Γ} → {ns νs : List (Nest Name)} →
+    {μ : Nest Position} :
+    {Γ : Scope} → {Ss : States k Γ} → {gs : DestructorBranches k Γ} → {ns : List (Nest Name)} →
+      {νs : List (Nest Position)} →
       {As ts ys ws₁ ws₂ : Terms k Γ} →
         Terms.Resumed sig names r qs ls ps κ nv μ Ss gs ns νs As ts ys ws₁ →
         Terms.Resumed sig names r qs ls ps κ nv μ Ss gs ns νs As ts ys ws₂ → ws₁ = ws₂

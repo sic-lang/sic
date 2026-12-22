@@ -1068,6 +1068,14 @@ structure TypeDeclaration.AsMany (decl : TypeDeclaration) {k : Nat} (qs : List Q
   /-- As many levels as level variables. -/
   levels : ls.length = decl.levels
 
+/-- Lets the type of the positions of a map read the sort of its declared type at an instance. -/
+instance TypeDeclaration.AsMany.decidable (decl : TypeDeclaration) {k : Nat} (qs : List Quality)
+    (ls : List (Level k)) (ps : List Grade) : Decidable (decl.AsMany qs ls ps) :=
+  if hqp : Instance.AsMany decl.sorts decl.grades qs ps then
+    if hls : ls.length = decl.levels then .isTrue { hqp with levels := hls }
+    else .isFalse fun hI => hls hI.levels
+  else .isFalse fun hI => hqp hI.toAsMany
+
 /-- `[s̄' / s̄, p̄' / p̄]`: the instance that gives the sort variables of the declaration the
 qualities `qs` and its grade variables the grades `ps`. -/
 abbrev TypeDeclaration.AsMany.inst {decl : TypeDeclaration} {k : Nat} {qs : List Quality}

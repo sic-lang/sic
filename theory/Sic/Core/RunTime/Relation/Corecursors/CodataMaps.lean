@@ -435,7 +435,7 @@ def RunResumedObservation (ν : Nest Name) (A o : Term 0 []) (H : Heap)
     (Ev : Nat → Heap → List Nat → Prop) : Prop :=
   ∃ (ϰ : ResumedNest) (A' x y : Term 0 []) (w : Nat) (H₂ : Heap) (tr : List Nat),
     Term.LevelEquiv A A' ∧ ResumedNest.Agrees sig names [] ϰ ν A' ∧
-    Term.Resumed (sig.interpret ι) names r qs ls ps κ Grade.one Ss gs ν A' x y ∧
+    Term.Resumed (sig.interpret ι) names r qs ls ps κ Grade.one Ss gs (ν.map .corec) A' x y ∧
     ValidTerm₀ sig ι x (A.positionsIn names κ r Grade.one Ss ν) ∧ H.Extends H₂ ∧
     RunsAs sig ι P H₂ x w (A.positionsIn names κ r Grade.one Ss ν) ∧
     (∀ z, Computesι sig ι o z ↔ Computesι sig ι y z) ∧

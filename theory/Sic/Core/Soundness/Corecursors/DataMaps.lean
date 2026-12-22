@@ -3,10 +3,12 @@ module
 public import Sic.Core.Meaning
 public import Sic.Core.Resumption.Positivity
 import Sic.Core.Meaning.Levels
+import Sic.Core.Resumption.Positions
 import Sic.Core.Resumption.Substitution
 import Sic.Core.Soundness.Corecursors
 import Sic.Core.Soundness.DeclaredTypes
 import Sic.Core.Soundness.Substitution
+import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature
 
 /-!
@@ -139,14 +141,14 @@ terms rebuild them at one substitution and at some terms, which gives each of it
 the shape of an instance whose last `nv` parameters vary. -/
 theorem Telescope.exists_resultTerms_of_resumed {k : Nat} {names : List Name} {r : Grade}
     {qs : List Quality} {ls : List (Level k)} {πs : List Grade} {κ : Universe k} {nv : Nat}
-    {μ : Nest Name}
+    {μ : Nest Position}
     {Γ : Scope} {Ss : States k Γ} {gs : DestructorBranches k Γ} {v : Lifting.Variables}
     {ρ : Lifting k Γ Γ}
     (φ : Name → Term k
       ((Γ.extend (List.replicate nv (⟨.zero, .zero⟩ : Parameter)).length).extend 1))
     (names' : List Name) {k' : Nat} (L : Fin k' → Level k) :
     {Δ : Scope} → {ps : List Parameter} → (Θ : Telescope k' Δ ps) → (θ₁ θ₂ : Subst k Γ Δ) →
-      (ts₁ ts₂ : Args k Γ ps) → {νs : List (Nest Name)} → {ys ws : Terms k Γ} →
+      (ts₁ ts₂ : Args k Γ ps) → {νs : List (Nest Position)} → {ys ws : Terms k Γ} →
       Terms.Resumed sig names r qs ls πs κ nv μ Ss gs (Θ.nest names') νs
         (((Θ.substLevels L).subst θ₁).typesAt ts₁) ts₁.terms ys ws →
       ∃ rs : Args k Γ (Telescope.nestResultParams (Θ.nest names') ps),
@@ -216,7 +218,8 @@ theorem Term.Resumed.inst_data (hd : sig.Distinct) {names : List Name} {r : Grad
     (h : sig.HasDataType D decl T) {qs₀ : List Quality} {ps₀ : List Grade}
     {ls' : List (Level 0)} (hI : decl.AsMany qs₀ ls' ps₀) {as' : InstanceArgs 0 [] decl.scope}
     {νs : List (Nest Name)} {Ss : States 0 []} {gs : DestructorBranches 0 []} {t w : Term 0 []}
-    (hr : Term.Resumed sig names r qs ls ps κ χ Ss gs (.inst νs) (.inst D qs₀ ls' ps₀ as') t w) :
+    (hr : Term.Resumed sig names r qs ls ps κ χ Ss gs ((Nest.inst νs).map .corec)
+      (.inst D qs₀ ls' ps₀ as') t w) :
     ∃ (Cs : Motives 0 []) (us : Branches 0 []),
       w = .recursor Grade.one Grade.one Grade.one D qs₀ ls' ps₀
         (InstanceArgs.positionsIn names κ r Ss νs as') t
@@ -239,11 +242,12 @@ theorem Term.Resumed.inst_data (hd : sig.Distinct) {names : List Name} {r : Grad
           .ctor c.T'.name qs₀ ls' ps₀
             (((as'.boundVarying decl.varying).rename (Ren.weakenN _)).rename (Ren.weakenN _))
             c.con.name ws⟩ →
-        Terms.Resumed sig names r qs ls ps κ decl.varying (Nest.ofArgs νs)
+        Terms.Resumed sig names r qs ls ps κ decl.varying ((Nest.ofArgs νs).map .corec)
           (((Ss.rename (Ren.weakenN _)).rename (Ren.weakenN _)).rename (Ren.weakenN _))
           (((gs.rename (Ren.weakenN _)).rename (Ren.weakenN _)).rename (Ren.weakenN _))
           ((c.con.fields hI.inst).nest decl.names)
-          ((c.con.fields hI.inst).nestIn (fun _ => none) (Nesting.ofArgs νs))
+          (Nest.mapList .corec
+            ((c.con.fields hI.inst).nestIn (fun _ => none) (Nesting.ofArgs νs)))
           ((((c.con.fieldsAt hI.inst hI.levelSubst (as'.boundVarying decl.varying)).rename
             (Ren.weakenN (c.con.params hI.inst).length)).typesAt (Args.bound _)).rename
             (Ren.weakenN (c.con.nestResultParams hI.inst decl.names).length))
@@ -257,6 +261,12 @@ theorem Term.Resumed.inst_data (hd : sig.Distinct) {names : List Name} {r : Grad
     obtain ⟨rfl, hT⟩ := hd.hasDataType_unique h h'
     cases eq_of_heq hT
     cases eq_of_heq has'
+    have hν : ∀ {ps : List Parameter} (Θ : Telescope decl.levels decl.scope ps),
+        Θ.nestIn (fun _ => none) (Nesting.ofArgs (Nest.mapList Position.corec νs)) =
+          Nest.mapList .corec (Θ.nestIn (fun _ => none) (Nesting.ofArgs νs)) := fun Θ =>
+      (Telescope.nestIn_map Position.corec (fun _ => none) (Nesting.ofArgs_map _ νs) Θ).symm
+    simp only [Nest.sources_corec, InstanceArgs.targetIn_corec, ← Nest.ofArgs_map, hν]
+      at has hpos hus hut ⊢
     exact ⟨_, _, rfl, has, hpos, hus, hut⟩
   | codata h' =>
     injection hA with _ _ hD
@@ -286,11 +296,12 @@ theorem Term.Resumed.data_red {names : List Name} {r : Grade} {qs : List Quality
         .ctor c.T'.name qs' ls' ps'
           (((as.boundVarying decl.varying).rename (Ren.weakenN _)).rename (Ren.weakenN _))
           c.con.name ws⟩ →
-      Terms.Resumed sig names r qs ls ps κ decl.varying (Nest.ofArgs νs)
+      Terms.Resumed sig names r qs ls ps κ decl.varying ((Nest.ofArgs νs).map .corec)
         (((Ss.rename (Ren.weakenN _)).rename (Ren.weakenN _)).rename (Ren.weakenN _))
         (((gs.rename (Ren.weakenN _)).rename (Ren.weakenN _)).rename (Ren.weakenN _))
         ((c.con.fields hI.inst).nest decl.names)
-        ((c.con.fields hI.inst).nestIn (fun _ => none) (Nesting.ofArgs νs))
+        (Nest.mapList .corec
+          ((c.con.fields hI.inst).nestIn (fun _ => none) (Nesting.ofArgs νs)))
         ((((c.con.fieldsAt hI.inst hI.levelSubst (as.boundVarying decl.varying)).rename
           (Ren.weakenN (c.con.params hI.inst).length)).typesAt (Args.bound _)).rename
           (Ren.weakenN (c.con.nestResultParams hI.inst decl.names).length))
@@ -312,9 +323,10 @@ theorem Term.Resumed.data_red {names : List Name} {r : Grade} {qs : List Quality
           Cs us)
         (.ctor T'.name qs' ls' ps' ((as.uniform decl.varying).withVarying (a.varying decl.varying))
           con.name ws) ∧
-      Terms.Resumed sig names r qs ls ps κ decl.varying (Nest.ofArgs νs) Ss gs
+      Terms.Resumed sig names r qs ls ps κ decl.varying ((Nest.ofArgs νs).map .corec) Ss gs
         ((con.fields hI.inst).nest decl.names)
-        ((con.fields hI.inst).nestIn (fun _ => none) (Nesting.ofArgs νs))
+        (Nest.mapList .corec
+          ((con.fields hI.inst).nestIn (fun _ => none) (Nesting.ofArgs νs)))
         ((con.fieldsAt hI.inst hI.levelSubst
           ((as.uniform decl.varying).withVarying (a.varying decl.varying))).typesAt ts)
         ts.terms rs.terms ws := by
@@ -349,9 +361,10 @@ theorem Term.Resumed.data_red {names : List Name} {r : Grade} {qs : List Quality
       (Args.bound (Γ := Γ) ps).subst (Subst.append θ xs.toSubst) = xs := fun θ _ xs => by
     rw [← Args.subst_append, Args.bound_subst, Args.bound_subst_toSubst]
   have hR' : ∀ rs : Args 0 [] (con.nestResultParams hI.inst decl.names),
-      Terms.Resumed sig names r qs ls ps κ decl.varying (Nest.ofArgs νs) Ss gs
+      Terms.Resumed sig names r qs ls ps κ decl.varying ((Nest.ofArgs νs).map .corec) Ss gs
         ((con.fields hI.inst).nest decl.names)
-        ((con.fields hI.inst).nestIn (fun _ => none) (Nesting.ofArgs νs))
+        (Nest.mapList .corec
+          ((con.fields hI.inst).nestIn (fun _ => none) (Nesting.ofArgs νs)))
         ((con.fieldsAt hI.inst hI.levelSubst
           ((as.uniform decl.varying).withVarying (a.varying decl.varying))).typesAt ts)
         ts.terms rs.terms

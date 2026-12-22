@@ -1960,7 +1960,7 @@ theorem Red.beta_corec (hd : sig.Distinct) {Γ : Scope} {decl : TypeDeclaration}
     (hw : Term.Resumed (sig.interpret ι) decl.names r qs ls ps
       hI.sort
       (ψ.constant.getD .unrestrictedUnrestricted) (Ss.subst σ) (gs.subst σ)
-      (B.blockNest decl.names)
+      ((B.blockNest decl.names).map .corec)
       ((B.substLevels hI.levelSubst).subst (Subst.append
         (hpos.obsSubstOf T.name qs ls ps a
           (.corec r T.name qs ls ps a ss.terms (Ss.subst σ) (gs.subst σ)))

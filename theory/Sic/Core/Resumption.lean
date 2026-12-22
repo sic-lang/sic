@@ -11,11 +11,12 @@ This module defines the resumption of the branch of a destructor of a corecursor
 observation of the corecursor gives from the term of its branch, whose type holds the types of the
 positions of the states of the block at the positions of the nesting of the result of the
 destructor, `Term.branchResult`.
-At a position, the resumption is `Term.observed`, which unpacks a new state into the corecursor or
-gives a term already built; at an instance of a codata type that has a map, the corecursor from the
-term itself, whose state of each type of the block is a term of this type, and whose branch of each
-destructor of the type resumes the observation of the state by it, at the nesting of its result, or
-gives this observation as a new state when the destructor is recursive.
+Each position holds what the resumption does at it, `Position`: at a position of the corecursor, the
+resumption is `Term.observed`, which unpacks a new state into the corecursor or gives a term already
+built; at an instance of a codata type that has a map, the corecursor from the term itself, whose
+state of each type of the block is a term of this type, and whose branch of each destructor of the
+type resumes the observation of the state by it, at the nesting of its result, whose positions at
+the types of the block give a new state of this corecursor.
 
 The map of a declared type is not a term of its own: the resumption derives it from the declaration,
 by the eliminators of the type, as the recursive results of the nested fields of a data type do,
@@ -33,6 +34,80 @@ namespace Sic.Core
 open Sic.Grading
 
 variable {k : Nat}
+
+/-! ## Positions
+
+The nesting at which a term is resumed holds at each position what the resumption does at it.
+The type `T` of the resumption stands for two types: the term has the type `T` at the positions of
+the states of the corecursor, which `Nest.source` gives, and its resumption the type `T` at the
+positions of the new states of the maps, `Term.targetIn`. -/
+
+/-- What a resumption does at a position. -/
+inductive Position where
+  /-- Resumes the position into the corecursor, at the type `D` of its block. -/
+  | corec (D : Name) : Position
+  /-- Gives the term as a new state of the map of a type of the block of `decl`, at an instance
+  whose arguments have the nestings `λ̄`. -/
+  | next (decl : TypeDeclaration) (νs : List (Nest Position)) : Position
+
+mutual
+
+/-- The nesting of an instance at a position, whose positions hold the types of the block of the
+corecursor. -/
+def Position.source : Position → Nest Name
+  | .corec D => .direct D
+  | .next _ νs => .inst (Nest.sources νs)
+
+/-- The nesting `λ`, whose positions hold the types of the block of the corecursor. -/
+def Nest.source : Nest Position → Nest Name
+  | .plain => .plain
+  | .direct b => b.source
+  | .inst νs => .inst (Nest.sources νs)
+
+/-- The nestings `λ̄`, whose positions hold the types of the block of the corecursor. -/
+def Nest.sources : List (Nest Position) → List (Nest Name)
+  | [] => []
+  | ν :: νs => ν.source :: Nest.sources νs
+
+end
+
+mutual
+
+/-- The type `T` whose instances at the positions of `λ` that give a new state of a map are replaced
+by the types of the positions of this map, whose states are the terms of `T` at the positions of the
+states `Ss`, `Term.positionsIn`.
+The positions below an instance require the ownership `11ᵖ` of their terms already built. -/
+def Term.targetIn (names : List Name) (κ : Universe k) (r χ : Grade) :
+    {Γ : Scope} → States k Γ → Nest Position → Term k Γ → Term k Γ
+  | _, Ss, .direct (.next decl νs), T =>
+    match T with
+    | .inst E qs ls ps as =>
+      if hI : decl.AsMany qs ls ps then
+        .positions hI.sort Grade.one χ
+          (.cons .zero ⟨Grade.one, Grade.one⟩ (.inst E qs ls ps
+            (InstanceArgs.positionsIn names κ r Ss (Nest.sources νs) as)) .nil) [hI.sort]
+          (.inst E qs ls ps (InstanceArgs.targetIn names κ r Ss νs as))
+      else .inst E qs ls ps as
+    | T => T
+  | _, Ss, .inst νs, T =>
+    match T with
+    | .inst E qs ls ps as => .inst E qs ls ps (InstanceArgs.targetIn names κ r Ss νs as)
+    | T => T
+  | _, _, _, T => T
+termination_by structural _ _ _ T => T
+
+/-- The arguments `ā` of an instance, each at the positions of its nesting in `λ̄` that give a new
+state of a map, `Term.targetIn`, the last one first. -/
+def InstanceArgs.targetIn (names : List Name) (κ : Universe k) (r : Grade) :
+    {Γ Δ : Scope} → States k Γ → List (Nest Position) → InstanceArgs k Γ Δ → InstanceArgs k Γ Δ
+  | _, _, _, [], as => as
+  | _, _, _, _ :: _, .nil => .nil
+  | _, _, Ss, ν :: νs, .snoc (e := e) as B =>
+    .snoc (InstanceArgs.targetIn names κ r Ss νs as)
+      (Term.targetIn names κ r Grade.one (Ss.rename (Ren.weakenN e.params.length)) ν B)
+termination_by structural _ _ _ _ as => as
+
+end
 
 /-! ## Map of a Codata Type
 
@@ -75,74 +150,86 @@ abbrev mapResult (hI : decl.AsMany qs ls ps) (c : decl.CodataCase hI.inst)
   (c.B.substLevels hI.levelSubst).subst
     (Subst.liftN _ (c.hd.obsSubstOf c.T'.name qs ls ps (hI.mapArgs as) (.var₀ .zero)))
 
-/-- `next(z.d(ȳ))`: the position at the observation of the state `z` of a map by the recursive
-destructor of the case `c`, a new state of the map, for a term of the arguments `ā` whose nestings
-are `λ̄`, mapped at the positions of the states `Ss`. -/
-abbrev mapPosition (hI : decl.AsMany qs ls ps) (names : List Name) (κ : Universe k) (r : Grade)
-    (Ss : States k Γ) (νs : List (Nest Name)) (c : decl.CodataCase hI.inst)
-    (as : InstanceArgs k Γ decl.scope) :
-    Term k (((Γ.extend decl.varyingParams.length).extend 1).extend c.ps₁.length) :=
-  .position hI.sort Grade.one (c.ψ.constant.getD .unrestrictedUnrestricted)
-    (.cons .zero ⟨Grade.one, Grade.one⟩
-      ((hI.mapResult c as).positionsIn names κ r Grade.one
-        (((Ss.rename (Ren.weakenN _)).rename (Ren.weakenN 1)).rename (Ren.weakenN _))
-        (c.B.nest (fun _ => none)
-          (Nesting.liftN c.ps₁.length (c.hd.nesting (Nesting.ofArgs νs))))) .nil) [hI.sort]
-    (.cons (hI.mapObservation c (InstanceArgs.positionsIn names κ r Ss νs as)) .nil)
-    (hI.mapResult c as)
+/-- The nesting of the result of the destructor of the case `c`, at arguments whose nestings are
+`λ̄`: its positions at the types of the block give a new state of the map. -/
+abbrev mapNest (hI : decl.AsMany qs ls ps) (c : decl.CodataCase hI.inst)
+    (νs : List (Nest Position)) : Nest Position :=
+  c.B.nest (Nest.marks decl.names fun _ => .next decl νs)
+    (Nesting.liftN c.ps₁.length (c.hd.nesting (Nesting.ofArgs νs)))
+
+/-- The constant of the ownership of the positions of the result of the destructor of the case `c`:
+that of its result when it is a type of the block, and `11ᵖ` below an instance. -/
+def mapOwnership (hI : decl.AsMany qs ls ps) (c : decl.CodataCase hI.inst) : Grade :=
+  match c.B.blockNest decl.names with
+  | .direct _ => c.ψ.constant.getD .unrestrictedUnrestricted
+  | _ => Grade.one
 
 end TypeDeclaration.AsMany
 
 mutual
 
 /--
-`resume_λ(t) ⇝ t'`: the term `t'` of the type `T` that resumes the term `t` of the type `T` with
-the types of the positions of the states `Ss` at the positions of the nesting `λ`, for a corecursor
+`resume_λ(t) ⇝ t'`: the term `t'` of the type `T`, at `Term.targetIn`, that resumes the term `t` of
+the type `T` with the types of the positions of the states `Ss` at `Nest.source λ`, by what the
+nesting `λ` holds at each position, for a corecursor
 of the grade `r` of the block whose names are `names`, at the instance `qs`, `ls`, `ps`, of the sort
 `κ`, with the branches `gs`, and the constant `χ` of the ownership of the result, in a signature.
 -/
 inductive Term.Resumed (sig : Signature) (names : List Name) (r : Grade) (qs : List Quality)
     (ls : List (Level k)) (ps : List Grade) (κ : Universe k) :
-    Grade → {Γ : Scope} → States k Γ → DestructorBranches k Γ → Nest Name → Term k Γ → Term k Γ →
-      Term k Γ → Prop where
+    Grade → {Γ : Scope} → States k Γ → DestructorBranches k Γ → Nest Position → Term k Γ →
+      Term k Γ → Term k Γ → Prop where
   /-- No position: the term itself. -/
   | plain {χ : Grade} {Γ : Scope} {Ss : States k Γ} {gs : DestructorBranches k Γ} {T t : Term k Γ} :
       Term.Resumed sig names r qs ls ps κ χ Ss gs .plain T t t
-  /-- A position, which holds the type `D` of the block: the resumption of the position into the
-  corecursor of `D` at the arguments of the instance `T`, `Term.observed`.
+  /-- A position of the corecursor, at the type `D` of its block: the resumption of the position
+  into the corecursor of `D` at the arguments of the instance `T`, `Term.observed`.
   RFC: `\mathsf{resume}` -/
   | block {χ : Grade} {Γ : Scope} {Ss : States k Γ} {gs : DestructorBranches k Γ} {T t : Term k Γ}
       {D : Name} (hT : T.IsInst) :
-      Term.Resumed sig names r qs ls ps κ χ Ss gs (.direct D) T t
+      Term.Resumed sig names r qs ls ps κ χ Ss gs (.direct (.corec D)) T t
         (Term.observed names (some D) r qs ls ps T Ss gs κ χ t)
+  /-- A position of a map, at an instance of a type of its block: the term as a new state of the
+  map. -/
+  | next {χ : Grade} {Γ : Scope} {Ss : States k Γ} {gs : DestructorBranches k Γ} {t : Term k Γ}
+      {decl : TypeDeclaration} {E : Name} {qs' : List Quality} {ls' : List (Level k)}
+      {ps' : List Grade} {as : InstanceArgs k Γ decl.scope} {νs : List (Nest Position)}
+      (hI : decl.AsMany qs' ls' ps') (has : as.InstancesAt (Nest.sources νs)) :
+      Term.Resumed sig names r qs ls ps κ χ Ss gs (.direct (.next decl νs))
+        (.inst E qs' ls' ps' as) t
+        (.position hI.sort Grade.one χ
+          (.cons .zero ⟨Grade.one, Grade.one⟩ (.inst E qs' ls' ps'
+            (InstanceArgs.positionsIn names κ r Ss (Nest.sources νs) as)) .nil) [hI.sort]
+          (.cons t .nil) (.inst E qs' ls' ps' (InstanceArgs.targetIn names κ r Ss νs as)))
   /-- An instance of a codata type that has a map, whose nesting is not a position, and whose
   destructors are strictly positive in the parameters whose arguments have positions, which are
   uniform, and are plain or recursive to the type itself, at the nestings of its arguments, and do
   not depend on a destructor before them whose result has a position: the corecursor of this
   instance from the term, whose state `z` of each type of the block is a term of this type at the
   types of the positions.
-  Its branch of each destructor of the type that is not recursive resumes the observation of `z` by
-  this destructor, at the nesting of its result, whose variables are the parameters of the type, at
-  the nestings of their arguments; its branch of a recursive destructor gives this observation as a
-  new state; and its branch of each destructor of the other types of the block is `z`.
+  Its branch of each destructor of the type resumes the observation of `z` by this destructor, at
+  the nesting of its result, whose variables are the parameters of the type, at the nestings of
+  their arguments, and whose types of the block give a new state; and its branch of each destructor
+  of the other types of the block is `z`.
   The positions below the instance require the ownership `11ᵖ`, as `Term.positionsIn` gives them.
   -/
   | codata {χ : Grade} {Γ : Scope} {Ss : States k Γ} {gs : DestructorBranches k Γ} {t : Term k Γ}
       {decl : TypeDeclaration} {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
       {E : Name} {qs' : List Quality} {ls' : List (Level k)} {ps' : List Grade}
-      {as : InstanceArgs k Γ decl.scope} {νs : List (Nest Name)}
+      {as : InstanceArgs k Γ decl.scope} {νs : List (Nest Position)}
       {gs' : DestructorBranches k Γ}
       (h : sig.HasCodataType E decl T)
       (hI : decl.AsMany qs' ls' ps')
-      (has : as.InstancesAt νs)
+      (has : as.InstancesAt (Nest.sources νs))
       (hdir : decl.DirectCodata E)
-      (hpos : ∀ (e : Scope.Entry) (x : Var decl.scope e), Nesting.ofArgs νs x ≠ .plain →
-        x.level < decl.uniformScope.length ∧
+      (hpos : ∀ (e : Scope.Entry) (x : Var decl.scope e),
+        Nesting.ofArgs (Nest.sources νs) x ≠ .plain → x.level < decl.uniformScope.length ∧
           Destructors.Positive (fun _ _ => True) x (T.body hI.inst))
-      (hind : (T.body hI.inst).Independent (Nesting.ofArgs νs))
+      (hind : (T.body hI.inst).Independent (Nesting.ofArgs (Nest.sources νs)))
       (hnest : ∀ c : decl.CodataCase hI.inst, c.T' = T → c.B.blockNest decl.names = .direct E →
         c.B.nest (fun _ => none)
-          (Nesting.liftN c.ps₁.length (c.hd.nesting (Nesting.ofArgs νs))) = .inst νs)
+          (Nesting.liftN c.ps₁.length (c.hd.nesting (Nesting.ofArgs (Nest.sources νs)))) =
+            .inst (Nest.sources νs))
       (hgl : gs'.length = decl.codataCases.length)
       (hgs : ∀ c : decl.CodataCase hI.inst, ∃ g,
         gs'.get c.i = some ⟨decl.varyingParams.length, 1, c.ps₁.length, g⟩)
@@ -150,25 +237,18 @@ inductive Term.Resumed (sig : Signature) (names : List Name) (r : Grade) (qs : L
         (g : Term k (((Γ.extend decl.varyingParams.length).extend 1).extend c.ps₁.length)),
         c.T' ≠ T → gs'.get c.i = some ⟨decl.varyingParams.length, 1, c.ps₁.length, g⟩ →
         g = (Term.var₀ .zero).rename (Ren.weakenN c.ps₁.length))
-      (hgr : ∀ (c : decl.CodataCase hI.inst)
-        (g : Term k (((Γ.extend decl.varyingParams.length).extend 1).extend c.ps₁.length)),
-        c.T' = T → c.B.blockNest decl.names = .direct E →
-        gs'.get c.i = some ⟨decl.varyingParams.length, 1, c.ps₁.length, g⟩ →
-        g = hI.mapPosition names κ r Ss νs c as)
       (hgt : ∀ (c : decl.CodataCase hI.inst)
         (g : Term k (((Γ.extend decl.varyingParams.length).extend 1).extend c.ps₁.length)),
-        c.T' = T → c.B.blockNest decl.names = .plain →
-        gs'.get c.i = some ⟨decl.varyingParams.length, 1, c.ps₁.length, g⟩ →
-        Term.Resumed sig names r qs ls ps κ Grade.one
+        c.T' = T → gs'.get c.i = some ⟨decl.varyingParams.length, 1, c.ps₁.length, g⟩ →
+        Term.Resumed sig names r qs ls ps κ (hI.mapOwnership c)
           (((Ss.rename (Ren.weakenN _)).rename (Ren.weakenN 1)).rename (Ren.weakenN _))
           (((gs.rename (Ren.weakenN _)).rename (Ren.weakenN 1)).rename (Ren.weakenN _))
-          (c.B.nest (fun _ => none)
-            (Nesting.liftN c.ps₁.length (c.hd.nesting (Nesting.ofArgs νs))))
-          (hI.mapResult c as)
-          (hI.mapObservation c (InstanceArgs.positionsIn names κ r Ss νs as)) g) :
+          (hI.mapNest c νs) (hI.mapResult c as)
+          (hI.mapObservation c (InstanceArgs.positionsIn names κ r Ss (Nest.sources νs) as)) g) :
       Term.Resumed sig names r qs ls ps κ χ Ss gs (.inst νs) (.inst E qs' ls' ps' as) t
-        (.corec Grade.one E qs' ls' ps' as (.cons t .nil)
-          (hI.mapStates (InstanceArgs.positionsIn names κ r Ss νs as) decl.names) gs')
+        (.corec Grade.one E qs' ls' ps' (InstanceArgs.targetIn names κ r Ss νs as) (.cons t .nil)
+          (hI.mapStates (InstanceArgs.positionsIn names κ r Ss (Nest.sources νs) as) decl.names)
+          gs')
   /-- An instance of a data type whose block has a map at the parameters whose arguments have
   positions, whose nesting is not a position: the recursor at the instance itself as the motive of
   each type of the block, over the parameters that vary, whose branch of each constructor rebuilds
@@ -179,31 +259,34 @@ inductive Term.Resumed (sig : Signature) (names : List Name) (r : Grade) (qs : L
   | data {χ : Grade} {Γ : Scope} {Ss : States k Γ} {gs : DestructorBranches k Γ} {t : Term k Γ}
       {decl : TypeDeclaration} {T : DataType decl.sorts decl.grades decl.levels decl.scope}
       {E : Name} {qs' : List Quality} {ls' : List (Level k)} {ps' : List Grade}
-      {as : InstanceArgs k Γ decl.scope} {νs : List (Nest Name)} {Cs : Motives k Γ}
+      {as : InstanceArgs k Γ decl.scope} {νs : List (Nest Position)} {Cs : Motives k Γ}
       {us : Branches k Γ}
       (h : sig.HasDataType E decl T) (hI : decl.AsMany qs' ls' ps')
-      (has : as.InstancesAt νs)
-      (hpos : ∀ (e : Scope.Entry) (x : Var decl.scope e), Nesting.ofArgs νs x ≠ .plain →
+      (has : as.InstancesAt (Nest.sources νs))
+      (hpos : ∀ (e : Scope.Entry) (x : Var decl.scope e),
+        Nesting.ofArgs (Nest.sources νs) x ≠ .plain →
         x.level < decl.uniformScope.length ∧ decl.DataMapAt x.level ∧
         ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors, (c.fields hI.inst).Positive
           (fun _ _ => True) x)
       (hCl : Cs.length = decl.dataTypes.length)
       (hC : ∀ j (T' : DataType decl.sorts decl.grades decl.levels decl.scope),
         decl.dataTypes[j]? = some T' → Cs.get j = some ⟨decl.varyingParams.length,
-          (hI.typeAt T'.name as).rename Ren.weaken⟩)
+          (hI.typeAt T'.name (InstanceArgs.targetIn names κ r Ss νs as)).rename Ren.weaken⟩)
       (hul : us.length = decl.cases.length)
       (hus : ∀ c : decl.DataCase,
         us.grades c.i = (c.con.nestResultParams hI.inst decl.names).map Parameter.usage ∧ ∃ ws,
         us.get c.i = some ⟨decl.varyingParams.length, (c.con.params hI.inst).length,
           (c.con.nestResultParams hI.inst decl.names).length,
           .ctor c.T'.name qs' ls' ps'
-            (((as.boundVarying decl.varying).rename (Ren.weakenN _)).rename (Ren.weakenN _))
+            ((((InstanceArgs.targetIn names κ r Ss νs as).boundVarying decl.varying).rename
+              (Ren.weakenN _)).rename (Ren.weakenN _))
             c.con.name ws⟩)
       (hut : ∀ (c : decl.DataCase) ws,
         us.get c.i = some ⟨decl.varyingParams.length, (c.con.params hI.inst).length,
           (c.con.nestResultParams hI.inst decl.names).length,
           .ctor c.T'.name qs' ls' ps'
-            (((as.boundVarying decl.varying).rename (Ren.weakenN _)).rename (Ren.weakenN _))
+            ((((InstanceArgs.targetIn names κ r Ss νs as).boundVarying decl.varying).rename
+              (Ren.weakenN _)).rename (Ren.weakenN _))
             c.con.name ws⟩ →
         Terms.Resumed sig names r qs ls ps κ decl.varying (Nest.ofArgs νs)
           (((Ss.rename (Ren.weakenN _)).rename (Ren.weakenN _)).rename (Ren.weakenN _))
@@ -217,7 +300,7 @@ inductive Term.Resumed (sig : Signature) (names : List Name) (r : Grade) (qs : L
           (Args.bound (c.con.nestResultParams hI.inst decl.names)).terms ws) :
       Term.Resumed sig names r qs ls ps κ χ Ss gs (.inst νs) (.inst E qs' ls' ps' as) t
         (.recursor Grade.one Grade.one Grade.one E qs' ls' ps'
-          (InstanceArgs.positionsIn names κ r Ss νs as) t hI.sort Cs us)
+          (InstanceArgs.positionsIn names κ r Ss (Nest.sources νs) as) t hI.sort Cs us)
 
 /-- The terms `w̄` that rebuild a constructor from the terms `t̄` of its fields, whose types are
 `Ā`, whose nestings in the block are `λ̄` and whose nestings at the positions of the arguments are
@@ -226,31 +309,32 @@ parameters vary, at the nesting `μ`: each field without position itself, the re
 field with a position, and the recursive result of each recursive field. -/
 inductive Terms.Resumed (sig : Signature) (names : List Name) (r : Grade) (qs : List Quality)
     (ls : List (Level k)) (ps : List Grade) (κ : Universe k) :
-    Nat → Nest Name → {Γ : Scope} → States k Γ → DestructorBranches k Γ → List (Nest Name) →
-      List (Nest Name) → Terms k Γ → Terms k Γ → Terms k Γ → Terms k Γ → Prop where
+    Nat → Nest Position → {Γ : Scope} → States k Γ → DestructorBranches k Γ → List (Nest Name) →
+      List (Nest Position) → Terms k Γ → Terms k Γ → Terms k Γ → Terms k Γ → Prop where
   /-- No field. -/
-  | nil {nv : Nat} {μ : Nest Name} {Γ : Scope} {Ss : States k Γ}
+  | nil {nv : Nat} {μ : Nest Position} {Γ : Scope} {Ss : States k Γ}
       {gs : DestructorBranches k Γ} :
       Terms.Resumed sig names r qs ls ps κ nv μ Ss gs [] [] .nil .nil .nil .nil
   /-- A field without position, kept. -/
-  | plain {nv : Nat} {μ : Nest Name} {Γ : Scope} {Ss : States k Γ} {gs : DestructorBranches k Γ}
-      {ns νs : List (Nest Name)} {A t : Term k Γ} {As ts ys ws : Terms k Γ}
+  | plain {nv : Nat} {μ : Nest Position} {Γ : Scope} {Ss : States k Γ} {gs : DestructorBranches k Γ}
+      {ns : List (Nest Name)} {νs : List (Nest Position)} {A t : Term k Γ} {As ts ys ws : Terms k Γ}
       (h : Terms.Resumed sig names r qs ls ps κ nv μ Ss gs ns νs As ts ys ws) :
       Terms.Resumed sig names r qs ls ps κ nv μ Ss gs (.plain :: ns) (.plain :: νs) (.cons A As)
         (.cons t ts) ys (.cons t ws)
   /-- A field with a position, resumed at its nesting. -/
-  | positioned {nv : Nat} {μ : Nest Name} {Γ : Scope} {Ss : States k Γ}
+  | positioned {nv : Nat} {μ : Nest Position} {Γ : Scope} {Ss : States k Γ}
       {gs : DestructorBranches k Γ}
-      {ns νs : List (Nest Name)} {ν : Nest Name} {A t w : Term k Γ} {As ts ys ws : Terms k Γ}
+      {ns : List (Nest Name)} {νs : List (Nest Position)} {ν : Nest Position} {A t w : Term k Γ}
+      {As ts ys ws : Terms k Γ}
       (hν : ν ≠ .plain) (hw : Term.Resumed sig names r qs ls ps κ Grade.one Ss gs ν A t w)
       (h : Terms.Resumed sig names r qs ls ps κ nv μ Ss gs ns νs As ts ys ws) :
       Terms.Resumed sig names r qs ls ps κ nv μ Ss gs (.plain :: ns) (ν :: νs) (.cons A As)
         (.cons t ts) ys (.cons w ws)
   /-- A recursive field, an instance whose last `nv` parameters vary, at the nesting `μ`, whose
   recursive result rebuilds it. -/
-  | recursive {nv : Nat} {μ : Nest Name} {Γ : Scope} {Ss : States k Γ}
+  | recursive {nv : Nat} {μ : Nest Position} {Γ : Scope} {Ss : States k Γ}
       {gs : DestructorBranches k Γ}
-      {ns νs : List (Nest Name)} {D : Name} {qs₀ : List Quality}
+      {ns : List (Nest Name)} {νs : List (Nest Position)} {D : Name} {qs₀ : List Quality}
       {ls₀ : List (Level k)} {ps₀ : List Grade} {Δ : Scope} {as₀ : InstanceArgs k Γ Δ}
       {t y : Term k Γ} {As ts ys ws : Terms k Γ} (hΔ : ∃ Ξ : Scope, Δ = Ξ.extend nv)
       (h : Terms.Resumed sig names r qs ls ps κ nv μ Ss gs ns νs As ts ys ws) :
@@ -1059,30 +1143,31 @@ theorem TypeDeclaration.resumedNestCtors_get {maps : ResumedMaps} {decl : TypeDe
     exact TypeDeclaration.resumedNestCtors_get hqp ϰs cs h
 
 /-- A resumption at the constant `χ` of the ownership of the result gives one at every other
-constant, since only the positions of the block that its nesting holds directly read `χ`. -/
+constant, since only a position that its nesting holds directly reads `χ`. -/
 theorem Term.Resumed.regrade {sig : Signature} {names : List Name} {r : Grade}
     {qs : List Quality} {ls : List (Level k)} {ps : List Grade} {κ : Universe k} {χ : Grade}
-    {Γ : Scope} {Ss : States k Γ} {gs : DestructorBranches k Γ} {ν : Nest Name}
+    {Γ : Scope} {Ss : States k Γ} {gs : DestructorBranches k Γ} {ν : Nest Position}
     {T t w : Term k Γ} (h : Term.Resumed sig names r qs ls ps κ χ Ss gs ν T t w) (χ' : Grade) :
     ∃ w', Term.Resumed sig names r qs ls ps κ χ' Ss gs ν T t w' := by
   cases h with
   | plain => exact ⟨_, .plain⟩
   | block hT => exact ⟨_, .block hT⟩
-  | codata h hI has hdir hpos hind hnest hgl hgs hgo hgr hgt =>
-    exact ⟨_, .codata h hI has hdir hpos hind hnest hgl hgs hgo hgr hgt⟩
+  | next hI has => exact ⟨_, .next hI has⟩
+  | codata h hI has hdir hpos hind hnest hgl hgs hgo hgt =>
+    exact ⟨_, .codata h hI has hdir hpos hind hnest hgl hgs hgo hgt⟩
   | data h hI has hpos hCl hC hul hus hut =>
     exact ⟨_, .data h hI has hpos hCl hC hul hus hut⟩
 
 /-- The type of a resumption is an instance at the positions of its nesting. -/
 theorem Term.Resumed.instancesAt {sig : Signature} {names : List Name} {r : Grade}
     {qs : List Quality} {ls : List (Level k)} {ps : List Grade} {κ : Universe k} {χ : Grade}
-    {Γ : Scope} {Ss : States k Γ} {gs : DestructorBranches k Γ} {ν : Nest Name}
+    {Γ : Scope} {Ss : States k Γ} {gs : DestructorBranches k Γ} {ν : Nest Position}
     {T t w : Term k Γ} (h : Term.Resumed sig names r qs ls ps κ χ Ss gs ν T t w) :
-    T.InstancesAt ν := by
+    T.InstancesAt ν.source := by
   cases h with
   | plain => trivial
   | block hT => exact hT
-  | codata _ _ has | data _ _ has => exact has
+  | next _ has | codata _ _ has | data _ _ has => exact has
 
 /-! ## Agreement of the Resumed Nestings
 
@@ -1255,7 +1340,7 @@ def TypeDeclaration.Resumes (sig : Signature) (decl : TypeDeclaration) {qs : Lis
     {ψ : ResultOwnership Grade ps₁.length}, (T'.body hI.inst).Pos d p q ς Ξ Θ B ψ →
     ∀ (φ : Subst 0 [] (Ξ.extend ps₁.length)) (Ss : States 0 []) (gs : DestructorBranches 0 [])
       (t : Term 0 []), ∃ w, Term.Resumed sig decl.names r qs ls ps hI.sort
-        (ψ.constant.getD .unrestrictedUnrestricted) Ss gs (B.blockNest decl.names)
+        (ψ.constant.getD .unrestrictedUnrestricted) Ss gs ((B.blockNest decl.names).map .corec)
         ((B.substLevels hI.levelSubst).subst φ) t w
 
 end Sic.Core

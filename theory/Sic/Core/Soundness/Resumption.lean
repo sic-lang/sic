@@ -43,7 +43,8 @@ def Destructors.Resumable {k' : Nat} (dnames : List Name) :
   | _, _, .nil => True
   | Γ, _, .cons (ps := ps₁) _ _ _ _ B _ _ ds =>
     (∀ (L : Fin k' → Level k) {Γ' : Scope} (φ : Subst k Γ' (Γ.extend ps₁.length)),
-      Term.Resumable sig names r qs ls ps κ χ (B.blockNest dnames) ((B.substLevels L).subst φ)) ∧
+      Term.Resumable sig names r qs ls ps κ χ ((B.blockNest dnames).map .corec)
+        ((B.substLevels L).subst φ)) ∧
       Destructors.Resumable dnames ds
 
 end
@@ -70,7 +71,8 @@ theorem Destructors.Resumable.pos {k' : Nat} {dnames : List Name} {d : Name} {p 
       {ψ : ResultOwnership Grade ps'.length} →
       ds.Resumable sig names r qs ls ps κ χ dnames → Destructors.Pos d p q ς ds Ξ Θ B ψ →
       ∀ (L : Fin k' → Level k) {Γ' : Scope} (φ : Subst k Γ' (Ξ.extend ps'.length)),
-        Term.Resumable sig names r qs ls ps κ χ (B.blockNest dnames) ((B.substLevels L).subst φ)
+        Term.Resumable sig names r qs ls ps κ χ ((B.blockNest dnames).map .corec)
+          ((B.substLevels L).subst φ)
   | _, _, _, _, _, _, _, h, .here => by
     simp only [Destructors.Resumable] at h
     exact h.1
@@ -92,7 +94,7 @@ theorem Term.resumable_blockFamilies {sig' : Signature} (hsig : WfSig sig')
       Term.Positive (sig'.MapsIn decl) (Ren.liftBy _ _ Ren.empty z) A₀)
     (L : Fin decl.levels → Level k) {Γ' : Scope} (φ : Subst k Γ' Γ) :
     Term.Resumable sig names r qs ls ps κ χ
-      ((A₀.subst (decl.blockFamilies ι as)).blockNest decl.names)
+      (((A₀.subst (decl.blockFamilies ι as)).blockNest decl.names).map .corec)
       (((A₀.subst (decl.blockFamilies ι as)).substLevels L).subst φ) := by
   let mark : Name → Option Name := Nest.marks decl.names id
   let νX : Nesting Name (Γ.extendBy (.family decl.varyingParams) decl.names.length) :=
@@ -130,21 +132,22 @@ theorem Term.resumable_blockFamilies {sig' : Signature} (hsig : WfSig sig')
     show (if D ∈ decl.names then some D else none) = none
     simp only [hn, ite_false]
   rw [Term.blockNest, Term.nest_subst_marked hNM, Term.nest_of_fresh mark hmark A₀ hA₀,
+    Term.nest_map Position.corec _ (fun _ _ => rfl),
     Term.substLevels_subst_of (θ' := fun x => (decl.blockFamilies ι as x).substLevels L)
       (fun _ => rfl), Term.subst_subst_of (fun _ => rfl)]
   have hI : Signature.InstancesResumable sig names r qs ls ps κ χ sig' :=
     Signature.instancesResumable sig' hsig hs
-  refine Term.resumable_of hI L A₀ hA₀.instanced νX
+  refine Term.resumable_of hI L A₀ hA₀.instanced (fun x => (νX x).map .corec)
     (fun x => ((decl.blockFamilies ι as x).substLevels L).subst (Subst.liftN _ φ))
     (fun e x hx => ?_) (fun e x hx => ?_)
   · rcases Var.cases_extendBy _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
-    · exact absurd (context_plain y) hx
+    · exact absurd (Nest.map_eq_plain.2 (context_plain y)) hx
     · obtain rfl := Var.extendBy_entry _ z
       refine Term.Positive.hasMapAt (Λ := Nesting.plain) (fun _ _ => rfl) (hpos z) ?_
       rw [Term.nest_of_fresh mark hmark A₀ hA₀]
       exact Term.nest_plain (fun _ _ => rfl) A₀
   · rcases Var.cases_extendBy _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
-    · exact absurd (context_plain y) hx
+    · exact absurd (Nest.map_eq_plain.2 (context_plain y)) hx
     · obtain rfl := Var.extendBy_entry _ z
       obtain ⟨D, -, hν, hX⟩ := type_var z
       rw [hν]
@@ -256,7 +259,7 @@ theorem Signature.HasCodataType.resumable (hsig : WfSig sig) {D : Name} {decl : 
     {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁} {B : Term decl.levels (Ξ.extend ps₁.length)}
     {ψ : ResultOwnership Grade ps₁.length} (hd : (T.body hqp.inst).Pos d p q ς Ξ Θ B ψ)
     (L : Fin decl.levels → Level k) {Γ' : Scope} (φ : Subst k Γ' (Ξ.extend ps₁.length)) :
-    Term.Resumable sig names r qs ls ps κ χ (B.blockNest decl.names)
+    Term.Resumable sig names r qs ls ps κ χ ((B.blockNest decl.names).map .corec)
       ((B.substLevels L).subst φ) := by
   obtain ⟨sig', hsuf, hdecl⟩ := hsig.wfTypeDeclaration h.1
   cases hdecl with

@@ -6,6 +6,7 @@ public import Sic.Core.Soundness.Corecursors.CodataMaps
 import Sic.Core.Meaning.Equality.Nesting
 import Sic.Core.Meaning.Judgments
 import Sic.Core.Meaning.Uniqueness.Per
+import Sic.Core.Resumption.Positions
 import Sic.Core.Resumption.Substitution
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Corecursors.DataMaps
@@ -191,8 +192,10 @@ theorem Term.Resumed.codata_states (hd : sig.Distinct) {decl : TypeDeclaration} 
       Term.LevelEquiv B₂ (.inst D qs₀ ls₀' ps₀ ((as₀'.uniform decl.varying).withVarying bs₂)))
     {A₁ A₂ t₁ t₂ w₁ w₂ : Term 0 []} (hA₁ : Term.LevelEquiv (.inst D qs₀ ls₀ ps₀ as₀) A₁)
     (hA₂ : Term.LevelEquiv (.inst D qs₀ ls₀' ps₀ as₀') A₂)
-    (h₁ : Term.Resumed (sig.interpret ι) names r qs ls ps κ χ Ss₁ gs₁ (.inst νs) A₁ t₁ w₁)
-    (h₂ : Term.Resumed (sig.interpret ι) names r qs ls ps κ χ Ss₂ gs₂ (.inst νs) A₂ t₂ w₂)
+    (h₁ : Term.Resumed (sig.interpret ι) names r qs ls ps κ χ Ss₁ gs₁ ((Nest.inst νs).map .corec)
+      A₁ t₁ w₁)
+    (h₂ : Term.Resumed (sig.interpret ι) names r qs ls ps κ χ Ss₂ gs₂ ((Nest.inst νs).map .corec)
+      A₂ t₂ w₂)
     (ht : ValidEqTerm₀ sig ι t₁ t₂
       (.inst D qs₀ ls₀ ps₀ (InstanceArgs.positionsIn names κ r Ss₁ νs as₀))) :
     ∃ (ls₁ ls₂ : List (Level 0)) (as₁ as₂ : InstanceArgs 0 [] decl.scope)
@@ -247,8 +250,8 @@ theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name
     ∀ {A₂ : Term 0 []}, NestPos sig ι E .map ν ν A₁ A₂ →
     ∀ {χ : Grade} {A₁' A₂' t₁ t₂ w₁ w₂ : Term 0 []}, Term.LevelEquiv A₁ A₁' →
       Term.LevelEquiv A₂ A₂' →
-      Term.Resumed (sig.interpret ι) names r qs ls ps κ χ Ss₁ gs₁ ν A₁' t₁ w₁ →
-      Term.Resumed (sig.interpret ι) names r qs ls ps κ χ Ss₂ gs₂ ν A₂' t₂ w₂ →
+      Term.Resumed (sig.interpret ι) names r qs ls ps κ χ Ss₁ gs₁ (ν.map .corec) A₁' t₁ w₁ →
+      Term.Resumed (sig.interpret ι) names r qs ls ps κ χ Ss₂ gs₂ (ν.map .corec) A₂' t₂ w₂ →
       ValidEqTerm₀ sig ι t₁ t₂ (A₁.positionsIn names κ r χ Ss₁ ν) →
       (∀ y₁ y₂, (∀ z, Computesι sig ι y₁ z ↔ Computesι sig ι w₁ z) →
         (∀ z, Computesι sig ι y₂ z ↔ Computesι sig ι w₂ z) → F y₁ y₂) ∧
@@ -1107,10 +1110,10 @@ theorem TelRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name 
       Telescope.LevelEquiv ((Θ.substLevels L).subst θ₂) Θ₂ →
       Telescope.LevelEquiv ((Θ.substLevels L).subst σ') Θr₁ →
       Telescope.LevelEquiv ((Θ.substLevels L).subst θ₂') Θr₂ →
-      Terms.Resumed (sig.interpret ι) names r qs ls ps κ nv μ Ss₁ gs₁ (Θ.nest dnames)
-        (Θ.nestIn (fun _ => none) @Λ) (Θ₁.typesAt ts₁) ts₁.terms ys₁ ws₁ →
-      Terms.Resumed (sig.interpret ι) names r qs ls ps κ nv μ Ss₂ gs₂ (Θ.nest dnames)
-        (Θ.nestIn (fun _ => none) @Λ) (Θ₂.typesAt ts₂) ts₂.terms ys₂ ws₂ →
+      Terms.Resumed (sig.interpret ι) names r qs ls ps κ nv (μ.map .corec) Ss₁ gs₁ (Θ.nest dnames)
+        (Nest.mapList .corec (Θ.nestIn (fun _ => none) @Λ)) (Θ₁.typesAt ts₁) ts₁.terms ys₁ ws₁ →
+      Terms.Resumed (sig.interpret ι) names r qs ls ps κ nv (μ.map .corec) Ss₂ gs₂ (Θ.nest dnames)
+        (Nest.mapList .corec (Θ.nestIn (fun _ => none) @Λ)) (Θ₂.typesAt ts₂) ts₂.terms ys₂ ws₂ →
       Terms.ResultTerms (sig.interpret ι) v₁ ρ₁ φ₁ (Θ.nest dnames) pps (Θr₁.typesAt ts₁)
         ts₁.terms rs₁ → ys₁ = rs₁.terms →
       Terms.ResultTerms (sig.interpret ι) v₂ ρ₂ φ₂ (Θ.nest dnames) pps (Θr₂.typesAt ts₂)
@@ -1136,7 +1139,7 @@ theorem TelRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name 
     simp only [Telescope.substLevels, Telescope.subst] at hΘt hP
     simp only [Telescope.substLevels, Telescope.subst, Telescope.nest] at hS
     simp only [Telescope.substLevels, Telescope.subst] at hΘ₁ hΘ₂ hΘr₁ hΘr₂
-    simp only [Telescope.nest, Telescope.nestIn] at h₁ h₂ hr₁ hr₂
+    simp only [Telescope.nest, Telescope.nestIn, Nest.mapList] at h₁ h₂ hr₁ hr₂
     cases hΘt
     cases ts₁ with
     | cons t₁ ts₁ => ?_
@@ -1156,14 +1159,16 @@ theorem TelRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name 
       fun e x hx => (hpos e x hx).cons_inv.1
     generalize hnb : B.blockNest dnames = nb at h₁ h₂ hr₁ hr₂ hS
     generalize hnu : B.nest (fun _ => none) @Λ = nu at h₁ h₂
+    generalize hnc : nu.map Position.corec = nc at h₁ h₂
     cases h₁ with
     | recursive _ _ =>
       rw [(Term.nest_marks_of_blockNest_direct dnames Lt Λl hnb).1] at hrs0
       exact nomatch hrs0
     | positioned hν _ _ =>
       rw [Term.nest_marks_of_blockNest dnames Lt (fun _ _ => rfl) Λl B hnb] at hrs0
-      exact (hν (hnu ▸ (Term.nest_rel₃ hΛ B).eq_plain.1.1 hrs0)).elim
+      exact (hν (hnc ▸ Nest.map_eq_plain.2 (hnu ▸ (Term.nest_rel₃ hΛ B).eq_plain.1.1 hrs0))).elim
     | plain h₁ => ?_
+    cases Nest.map_eq_plain.1 hnc
     cases h₂ with
     | positioned hν _ _ => exact absurd rfl hν
     | plain h₂ => ?_
@@ -1214,7 +1219,7 @@ theorem TelRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name 
     simp only [Telescope.substLevels, Telescope.subst] at hΘt hP
     simp only [Telescope.substLevels, Telescope.subst, Telescope.nest] at hS
     simp only [Telescope.substLevels, Telescope.subst] at hΘ₁ hΘ₂ hΘr₁ hΘr₂
-    simp only [Telescope.nest, Telescope.nestIn] at h₁ h₂ hr₁ hr₂
+    simp only [Telescope.nest, Telescope.nestIn, Nest.mapList] at h₁ h₂ hr₁ hr₂
     cases hΘt
     cases ts₁ with
     | cons t₁ ts₁ => ?_
@@ -1244,14 +1249,18 @@ theorem TelRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name 
       (Term.nest_substLevels (Nest.marks dnames id) L B).trans h
     generalize hnb : B.blockNest dnames = nb at h₁ h₂ hr₁ hr₂ hS
     generalize hnu : B.nest (fun _ => none) @Λ = nu at h₁ h₂
+    generalize hnc : nu.map Position.corec = nc at h₁ h₂
     cases h₁ with
     | plain _ =>
       rw [hrs0, Term.nest_marks_of_blockNest dnames Lt (fun _ _ => rfl) Λl B hnb] at hrs
-      exact (hrs ((Term.nest_rel₃ hΛ B).eq_plain.1.2 hnu)).elim
+      exact (hrs ((Term.nest_rel₃ hΛ B).eq_plain.1.2
+        (hnu.trans (Nest.map_eq_plain.1 hnc)))).elim
     | positioned hν hw h₁ =>
       cases h₂ with
       | plain _ => exact absurd rfl hν
       | positioned _ hw₂ h₂ => ?_
+      subst hnc
+      replace hν := mt Nest.map_eq_plain.2 hν
       cases hr₁ with
       | plain hr₁ => ?_
       cases hr₂ with
@@ -1283,6 +1292,7 @@ theorem TelRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name 
       exact ⟨⟨ih.1 _ _ (fun _ => .rfl) (fun _ => .rfl), ihr.1⟩,
         fun hs => ⟨ih.2 hs _ _, ihr.2 hs⟩⟩
     | recursive _ h₁ =>
+      cases Nest.eq_of_map_corec hnc
       cases h₂ with
       | recursive _ h₂ => ?_
       cases hr₁ with
@@ -1725,7 +1735,7 @@ theorem ValidEqTermΓ.beta {sigT : Signature} {Γ : Scope} {ctx : Context 0 Γ}
     (hg : CorecBranchesValid sig ι ctx decl qs ls ps hI as r Ss gs) {w : Term 0 Γ}
     (hw : Term.Resumed (sig.interpret ι) decl.names r qs ls ps
       hI.sort
-      (ψ₀.constant.getD .unrestrictedUnrestricted) Ss gs (B₀.blockNest decl.names)
+      (ψ₀.constant.getD .unrestrictedUnrestricted) Ss gs ((B₀.blockNest decl.names).map .corec)
       (((B₀.substLevels hI.levelSubst).subst
         (Subst.liftN _ (hpos.obsSubstOf D qs ls ps as
           (Term.corec r D qs ls ps as ss.terms Ss gs)))).instantiate bs)
