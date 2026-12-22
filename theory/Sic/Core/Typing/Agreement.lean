@@ -628,6 +628,7 @@ theorem Signature.instancesAgree (sig' : Signature) (hsig : WfSig sig')
     refine .codata ⟨hs _ hTd, hTm, rfl⟩ hI
       (fun ⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hc, hpos⟩ hT' => ?_)
       (fun ⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hc, hpos⟩ ϰ hT' hBpl hget t θ' => ?_)
+      (fun ⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hc, hpos⟩ D hT' hBd => ?_)
     · obtain rfl : T = T' := hT'.symm
       exact ⟨_, by
         rw [TypeDeclaration.resumedNestCases_get hI.toAsMany ϰs _ hc, hpos.grade hnd]
@@ -645,6 +646,10 @@ theorem Signature.instancesAgree (sig' : Signature) (hsig : WfSig sig')
             (hTmark x (Nest.isPlain_eq_false hx))) e z hz).mono
             fun _ _ => Signature.PositiveIn.mapsIn) hBpl
       · exact hpos.agreeable_obsSubst _ (InstanceArgs.Agreeable.toSubst (has.subst θ))
+    · obtain rfl : T = T' := hT'.symm
+      rw [TypeDeclaration.resumedNestCases_get hI.toAsMany ϰs _ hc, hpos.grade hnd,
+        (hpos.resultNest decl.names hnd).trans hBd]
+      rfl
 termination_by sig'.length
 decreasing_by
   -- The order of `Nat` by `≤` gives the decrease; `omega` would bring `Classical.choice`.

@@ -215,7 +215,7 @@ theorem ResumedNest.Agrees.inst_inv (hd : sig.Distinct) {decl : TypeDeclaration}
               (Subst.liftN _ (c.hd.obsSubstOf D qs₀ ls₀ ps₀ as t))).subst θ)) := by
   generalize hA : Term.inst D qs₀ ls₀ ps₀ as = A at ha
   cases ha with
-  | codata h' _ hds hagree =>
+  | codata h' _ hds hagree _ =>
     injection hA with _ _ hD hqs hls hps has
     subst hD hqs hls hps
     obtain ⟨rfl, hT⟩ := hd.hasCodataType_unique h h'

@@ -1013,7 +1013,7 @@ The resumed nesting of a type, which the erasure reads, agrees with the nesting 
 the type resumes its positions: both have no position, or a position that holds the same type of
 the block, or the instance of a codata type of the signature that has a map, whose cases give
 each destructor of the type its index, its grade and a resumed nesting that agrees with the nesting
-of its result when this result holds no type of its block, or the instance of a data type whose
+of its result, or its type of the block when it is recursive, or the instance of a data type whose
 block has a map, whose constructors give each field its grade and a resumed nesting that agrees with
 its nesting, or its type of the block when it is recursive. -/
 
@@ -1023,7 +1023,7 @@ mutual
 the types of the block, in the signature.
 At an instance of a codata type that has a map, the resumed nesting of the result of each destructor
 of the type that holds no type of the block agrees with its nesting at each observed term and each
-substitution of its arguments.
+substitution of its arguments, and each recursive destructor resumes its type of the block.
 At an instance of a data type whose block has a map, the resumed nestings of the fields of each
 constructor of the block agree with their nestings at each term of these fields, at the uniform
 arguments of the instance and any arguments of the parameters that vary, since the recursive fields
@@ -1048,7 +1048,10 @@ inductive ResumedNest.Agrees (sig : Signature) (names : List Name) :
             (c.B.nest (fun _ => none)
               (Nesting.liftN c.ps₁.length (c.hd.nesting (Nesting.ofArgs νs))))
             (((c.B.substLevels hI.levelSubst).subst
-              (Subst.liftN _ (c.hd.obsSubstOf E qs ls ps as t))).subst θ)) :
+              (Subst.liftN _ (c.hd.obsSubstOf E qs ls ps as t))).subst θ))
+      (hself : ∀ (c : decl.CodataCase hI.inst) (D : Name), c.T' = T →
+        c.B.blockNest decl.names = .direct D →
+          ds.get c.i = some (c.j, c.p, .self (decl.names.idxOf D))) :
       ResumedNest.Agrees sig names (.codata ds (decl.names.idxOf E)) (.inst νs)
         (.inst E qs ls ps as)
   /-- An instance of a data type whose block has a map. -/
