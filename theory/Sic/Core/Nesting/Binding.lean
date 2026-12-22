@@ -1,7 +1,6 @@
 module
 
 public import Sic.Core.Nesting
-import Sic.Core.Substitution.Nesting
 
 /-!
 # Nestings Whose Positions Are Replaced
@@ -78,22 +77,6 @@ theorem Nest.mapList_bind (g : α → β) (f : β → Nest γ) : (ns : List (Nes
   | [] => rfl
   | n :: ns => by
     rw [Nest.mapList, Nest.bindList, Nest.bindList, Nest.map_bind g f n, Nest.mapList_bind g f ns]
-
-end
-
-mutual
-
-theorem Nest.map_map (g : α → β) (f : β → γ) : (n : Nest α) →
-    (n.map g).map f = n.map fun a => f (g a)
-  | .plain => rfl
-  | .direct _ => rfl
-  | .inst ns => congrArg Nest.inst (Nest.mapList_map g f ns)
-
-theorem Nest.mapList_map (g : α → β) (f : β → γ) : (ns : List (Nest α)) →
-    Nest.mapList f (Nest.mapList g ns) = Nest.mapList (fun a => f (g a)) ns
-  | [] => rfl
-  | n :: ns => by
-    rw [Nest.mapList, Nest.mapList, Nest.mapList, Nest.map_map g f n, Nest.mapList_map g f ns]
 
 end
 
@@ -174,12 +157,6 @@ theorem Nesting.ofArgs_all_plain {ns : List (Nest α)} (h : ns.all Nest.isPlain 
 
 /-! ## Destructors and Fields of a Block -/
 
-theorem Nest.marks_map (names : List Name) (f : α → β) (g : Name → α) :
-    (fun D => (Nest.marks names g D).map f) = Nest.marks names fun D => f (g D) :=
-  funext fun D => by
-    unfold Nest.marks
-    split <;> rfl
-
 theorem Destructors.Pos.nest_of_nestInAt {m : Name → Option α} {m' : Name → Option β}
     (f : Nest α → Nest β)
     {d : Name} {p q ς : Grade} {ps : List Parameter} :
@@ -205,29 +182,5 @@ theorem Destructors.Pos.nesting_bind (f : α → Nest β) {d : Name}
   | _, _, _, _, _, _, _, _, _, .here, h => h
   | _, _, _, _, _, _, _, ν, ν', .there hpos, h =>
     hpos.nesting_bind f (ν := Nesting.lift @ν) (ν' := Nesting.lift @ν') (Nesting.lift_bind f h)
-
-theorem Telescope.nestInAt_map (f : α → β) (m : Name → Option α) :
-    {Γ : Scope} → {ν : Nesting α Γ} → {ν' : Nesting β Γ} →
-      (∀ (e : Scope.Entry) (x : Var Γ e), (ν x).map f = ν' x) → {ps : List Parameter} →
-      (Θ : Telescope k Γ ps) → (i : Nat) →
-      (Θ.nestInAt m @ν i).map f = Θ.nestInAt (fun D => (m D).map f) @ν' i
-  | _, _, _, _, [], .nil, _ => rfl
-  | _, _, _, h, _ :: _, .cons _ _ A _, 0 => Term.nest_map f m h A
-  | _, _, _, h, _ :: _, .cons _ _ _ Θ, i + 1 =>
-    Telescope.nestInAt_map f m (Nesting.lift_map f h) Θ i
-
-/-- The nestings of the fields of a block at variables without position hold what `g` gives the
-names of the block at the positions of `Telescope.nestAt`. -/
-theorem Telescope.nestInAt_plain (names : List Name) (g : Name → β) :
-    {Γ : Scope} → {ν : Nesting β Γ} → (∀ (e : Scope.Entry) (x : Var Γ e), ν x = .plain) →
-      {ps : List Parameter} → (Θ : Telescope k Γ ps) → (i : Nat) →
-      Θ.nestInAt (Nest.marks names g) @ν i = (Θ.nestAt names i).map g
-  | _, _, _, [], .nil, _ => rfl
-  | _, ν, hν, _ :: _, .cons _ _ A _, 0 => by
-    show A.nest (Nest.marks names g) @ν = (A.blockNest names).map g
-    rw [Term.blockNest, Term.nest_map g _ (ν := Nesting.plain) (ν' := @ν)
-      (fun _ x => (hν _ x).symm), Nest.marks_id_map]
-  | _, _, hν, _ :: _, .cons _ _ _ Θ, i + 1 =>
-    Telescope.nestInAt_plain names g (Nesting.lift_plain hν) Θ i
 
 end Sic.Core

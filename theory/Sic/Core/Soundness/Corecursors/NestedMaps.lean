@@ -1,8 +1,8 @@
 module
 
+public import Sic.Core.Nesting.Binding
 public import Sic.Core.Resumption.Positivity
 public import Sic.Core.Soundness.Corecursors.NestedMaps.Sources
-public import Sic.Core.Substitution.Nesting.Binding
 import Sic.Core.Meaning.Levels
 import Sic.Core.Meaning.Uniqueness.Per
 import Sic.Core.Positivity.Substitution
