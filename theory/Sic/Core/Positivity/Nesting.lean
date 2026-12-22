@@ -133,12 +133,11 @@ theorem Term.NestedPositive.inst_args {sig : Signature} (hd : sig.Distinct) {dec
     {Γ Δ : Scope} {e : Scope.Entry} {x : Var Γ e} {D : Name} (hD : D ∉ decl.names)
     {qs : List Quality} {ls : List (Level k)} {ps : List Grading.Grade} {as : InstanceArgs k Γ Δ}
     (h : Term.NestedPositive sig decl x (.inst D qs ls ps as)) :
-    InstanceArgs.Positive (sig.MapsIn decl) (sig.RecursiveAt D) x as := by
+    InstanceArgs.Positive (sig.PositiveIn decl) (sig.RecursiveAt D) x as := by
   cases h with
   | positive h =>
-    exact h.inst_args.mono (fun _ _ => Signature.PositiveIn.mapsIn)
-      fun _ => Signature.PositiveIn.recursiveAt hd hD
-  | recursive h => exact h.mono (fun _ _ => Signature.PositiveIn.mapsIn) fun _ h => h
+    exact h.inst_args.mono (fun _ _ h => h) fun _ => Signature.PositiveIn.recursiveAt hd hD
+  | recursive h => exact h
 
 /-- A variable in which an instance is strictly positive does not occur in the arguments `b̄` of the
 parameters that vary, when the type is strictly positive in none of them. -/

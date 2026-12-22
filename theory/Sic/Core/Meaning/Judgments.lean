@@ -112,7 +112,7 @@ theorem ValidEqDestructors₀.cons_inv {sig : Signature} {ι : Interpretation} {
             (Nest.map Q₁ (.inst νs)) (B.subst (Subst.append θ₁ τ₁)) R ∧
           RunNestRel sig ι P κ.level.closedValue (fun m _ => levelRel sig ι m)
             (Nest.map Q₂ (.inst νs)) (B.subst (Subst.append θ₂ τ₂)) R) ∧
-        NestPos sig ι P false (.inst νs) (.inst νs) (B.subst (Subst.append θ₁ τ₁))
+        NestPos sig ι P .map (.inst νs) (.inst νs) (B.subst (Subst.append θ₁ τ₁))
           (B.subst (Subst.append θ₂ τ₂)) ∧
         ((∀ D ∈ names, ∀ B₁ B₂, P D B₁ B₂ → ValidEqTerm₀ sig ι B₁ B₂ (.sort κ)) →
           ValidEqTerm₀ sig ι (B.subst (Subst.append θ₁ τ₁)) (B.subst (Subst.append θ₂ τ₂))

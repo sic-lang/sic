@@ -1125,10 +1125,12 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
       rw [Telescope.substLevels_rename]
       refine ValidFieldsΓ.nested (νs := νs)
         (by simp [Telescope.nestAt, Telescope.nest, hn]) (fun σ₁ σ₂ hσ => ?_) ?_
-      · -- An instance is read with the flag, which the head of the type of the field may need, and
-        -- any other type without it.
-        obtain ⟨top, hread⟩ : ∃ top : Bool, ∀ {α J : Type} (R : Reading sigM ι α J),
-            R.ReadsFieldType top I as ctx κ A₀ η := by
+      · -- An instance is read at the use `field`, which its head may need, and any other type
+        -- at the use `below`.
+        obtain ⟨use, hread, hfield⟩ : ∃ use : NestUse,
+            (∀ {α J : Type} (R : Reading sigM ι α J), R.ReadsFieldType use I as ctx κ A₀ η) ∧
+            ∀ {E : IndexRel (Term 0 [])} {τ₁ τ₂ : Nest Name} {A₁ A₂ : Term 0 []},
+              NestPos sigM ι E use τ₁ τ₂ A₁ A₂ → NestPos sigM ι E .field τ₁ τ₂ A₁ A₂ := by
           rcases Term.NestedPositive.inst_or_positive sig decl A₀ with
             ⟨D, qs₀, ls₀, ps₀, Δ, as₀, rfl⟩ | hP
           · obtain ⟨declF, -, -, hD, -, -⟩ := hA₀.inst_inv
@@ -1137,18 +1139,15 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
               · exact fresh _ hD.1 _ hDd (TypeDeclaration.name_mem_names hT)
               · exact fresh _ hD.1 _ hDd (TypeDeclaration.codata_name_mem_names hT)
             have hdT := (presuppositions.wfCtx (contextPresuppositions.hasType hA₀)).distinct
-            exact ⟨true, fun R => R.readsFieldType_head (soundnessIn.typingSound hdis hord) hdis hι
-              hpre fresh I as hA₀ (fun z => (hpos z).inst_args hdT hDn) η⟩
-          · exact ⟨false, fun R => R.readsFieldType (soundnessIn.typingSound hdis hord) hι fresh I
-              as hA₀ (fun z => (hP _ (hpos z)).mono fun _ _ => Signature.PositiveIn.mapsIn) η⟩
+            exact ⟨.field, fun R => R.readsFieldType_head (soundnessIn.typingSound hdis hord) hdis
+              hι hpre fresh I as hA₀ (fun z => (hpos z).inst_args hdT hDn) η, id⟩
+          · exact ⟨.below, fun R => R.readsFieldType (soundnessIn.typingSound hdis hord) .below hι
+              fresh I as hA₀ (fun z => hP _ (hpos z)) η, NestPos.ofBelow⟩
         have h := Term.validBlockNest (soundnessIn.typingSound hdis hord) hdis hι hpre fresh I as
-          hA₀ hκ hq hmem hκI (fun z => (hpos z).toPositive) η top hread hσ ((has η).2 σ₁ σ₂ hσ)
+          hA₀ hκ hq hmem hκI (fun z => (hpos z).toPositive) η use hread hσ ((has η).2 σ₁ σ₂ hσ)
         rw [hn] at h
-        refine ⟨h.1, fun _ => h.2.1, ?_, fun hu => ?_,
+        refine ⟨h.1, fun _ => h.2.1, hfield h.2.2.1, fun hu => ?_,
           fun hi => ⟨_, Universe.substLevels_bounded _ hκ, h.2.2.2.2 hi⟩⟩
-        · cases top
-          · exact h.2.2.1.ofFalse
-          · exact h.2.2.1
         have hs : (κ₁.atLevels η).quality = .type := Quality.eq_type_of_not_erased hp hu
         obtain ⟨⟨k₁, h₁⟩, ⟨k₂, h₂⟩⟩ := h.2.2.2.1 nofun
         rw [hs] at h₁ h₂
@@ -1284,8 +1283,8 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
         have hστ := (EqSubst.append_append_iff _ _ σ₁ σ₂ τ₁ τ₂).2 ⟨hσ, hτ⟩
         have h := Term.validBlockNest (soundnessIn.typingSound hdis hord) hdis hι hpre fresh I
           (as.rename (Ren.weakenN ps.length)) hA₀ hκ hq hmem hκI
-          (fun z => hpos z) η false
-          (fun R => R.readsFieldType (soundnessIn.typingSound hdis hord) hι fresh I
+          (fun z => hpos z) η .map
+          (fun R => R.readsFieldType (soundnessIn.typingSound hdis hord) .map hι fresh I
             (as.rename (Ren.weakenN ps.length)) hA₀ (fun z => hpos z) η)
           (σ₁ := Subst.append σ₁ τ₁) (σ₂ := Subst.append σ₂ τ₂)
           (by rw [Context.atLevels, Context.substLevels_append]; exact hστ)

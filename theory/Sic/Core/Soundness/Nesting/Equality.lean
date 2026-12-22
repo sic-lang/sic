@@ -978,7 +978,7 @@ a block asks, whatever the relations given at its positions. -/
 def nestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (n : Nat) :
     Reading sig ι NestLeaf Quality where
   rd _ := NestReads sig ι n
-  dr := NestDesReads sig ι n
+  dr _ := NestDesReads sig ι n
   ok := NestReadsOk n
   plain := fun ⟨hn, hs⟩ hκ h _ _ => by
     subst hs

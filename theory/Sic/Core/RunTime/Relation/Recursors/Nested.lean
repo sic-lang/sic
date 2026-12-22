@@ -1125,7 +1125,7 @@ theorem RunNestRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       Nest.All (fun Y => ∀ B, RunLeafCongr sig ι (Y B)) τ →
       Nest.All (RunLeafOfTypes sig ι) τ → Nest.All Term.LevelInvariant τ →
       ∀ {ν : Nest Name}, Nest.Rel (RunResultLeaf sig ι P v ρ₁ φ block ρ ϱ Ns₀ E₀ Hb EI) ν τ →
-      NestPos sig ι EI false ν ν A A →
+      NestPos sig ι EI .below ν ν A A →
       ∀ t, ValidTerm₀ sig ι t A → NestedRunsAt sig ι P v ρ₁ φ block ρ ϱ Ns₀ E₀ Hb ν A t R
   | .plain _ _, _, _, _, _, hν, _, _, _ => by
     cases hν with
@@ -1149,14 +1149,14 @@ theorem RunNestRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         cases hτl with
         | inst hτls =>
         obtain ⟨_, _, _, hrs, hDes, hSg, hfg⟩ := ValidTerm₀.desRel hd h hI hκ ht
-        refine NestedRunsAt.inst (n := n) hd hord (fun _ => hr) hb hbn h hI hadm (hrec rfl)
+        refine NestedRunsAt.inst (n := n) hd hord (fun _ => hr) hb hbn h hI hadm (hrec nofun)
           fun d p q ς ps₁ Ξ Θ B ψ hpos hpu => ?_
         obtain ⟨SΘ, RΘ, Rb, i, hi, hΘ, -, hRΘ, hAbs, hN⟩ := RunNestDesRel.nestedRuns hd hord hr
           hb hbn hprop rfl (hpos.substLevels hI.levelSubst)
           (hSb (Family.gfp Eb (CodataType.runBlockStep decl.codataTypes Sb)) Family.gfp_respects
             T hT ls hI as hA₀)
-          (((hrec rfl).substLevels _).direct T.name)
-          (fun hnp => absurd ((hrec rfl).substLevels _) hnp)
+          (((hrec nofun).substLevels _).direct T.name)
+          (fun hnp => absurd ((hrec nofun).substLevels _) hnp)
           (Nesting.ofArgs_rel₃ hτs) (Nesting.ofArgs_rel₃ hτqs) (Nesting.ofArgs_rel₃ hτls)
           (Nesting.ofArgs_rel₃ hνs)
           (hS T hT ls ls hI as as hP')
@@ -1168,12 +1168,12 @@ theorem RunNestRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
               (TypeDeclaration.codataTypes_nodup (hd.nodup hdecl)) hT hA₀ hw
             hAbs H o a (ObsEquiv.of_computes hd h hI.toAsMany _ hu hco) hSo⟩,
           fun ts hts => (hN ts hts).1 ((Term.blockNest_substLevels _ _ B).trans
-            ((hrec rfl).pos hpos))⟩
+            ((hrec nofun).pos hpos))⟩
   | .codataProp h hI hA hadm hκ _, _, _, _, _, hν, hP, _, _ => by
     subst hA
     cases hν with
     | inst _ =>
-      obtain ⟨_, _, _, ⟨⟩, -, hrec, -⟩ := hP.inst_inv hd h hI
+      obtain ⟨_, _, _, ⟨⟩, -, hrec, -⟩ := hP.inst_inv hd h hI nofun
       exact NestedRunsAt.inst (n := n) hd hord (fun _ => hr) hb hbn h hI hadm hrec
         fun _ _ _ _ _ _ _ _ _ hpos hpu => absurd (hprop h hI.toAsMany hadm hκ hpos) hpu
   | .data h _ hA .., _, _, _, _, hν, _, _, _
@@ -1203,7 +1203,7 @@ theorem RunNestDesRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       Nesting.All (RunLeafOfTypes sig ι) @ν' → Nesting.All Term.LevelInvariant @ν' →
       {ν : Nesting Name Γ} →
       Nesting.Rel (RunResultLeaf sig ι P v ρ₁ φ block ρ ϱ Ns₀ E₀ Hb EI) @ν @ν' →
-      NestDesPos sig ι EI Pb (Nest.marks names id) (Nest.marks names id) @ν @ν ds @θ @θ →
+      NestDesPos sig ι EI .below Pb (Nest.marks names id) (Nest.marks names id) @ν @ν ds @θ @θ →
         {nE : Nat} → {rs : Nat → Nest NestLeaf} →
         (∀ i, ds.nestAt names i = .plain → rs i = .plain) → {SE : ObsRel} →
       DesRel sig ι nE (fun m _ => levelRel sig ι m) .type rs ds @θ SE →
@@ -1534,7 +1534,7 @@ theorem RunsAs.nested (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     (hτq : Nest.All (RunLeafOfTypes sig ι) τ)
     (hτm : Nest.All (fun Y => ∀ B, (Y B).Monotone) τ) (hτl : Nest.All Term.LevelInvariant τ)
     {ν : Nest Name} (hν : Nest.Rel (RunResultLeaf sig ι P v ρ₁ φ block ρ ϱ Ns₀ E₀ Hb EI) ν τ)
-    {top : Bool} (hP : NestPos sig ι EI top ν ν A A)
+    (hP : NestPos sig ι EI .field ν ν A A)
     {t e A' : Term 0 []} (ht : ValidTerm₀ sig ι t A) {mr : Lifting.Result 0}
     (hres : Term.NestedResult sig v ρ₁ φ ν A t e) (hL : Term.Lifts sig v ρ₁ ν t A A' mr)
     {σ : Shape} {π χ : Grade}
@@ -1547,7 +1547,7 @@ theorem RunsAs.nested (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     ∃ w H₂ tr, Eval P ϖ H₁ (c :: E₀) (Target.nested ρ ϱ σ Ns₀) w H₂ tr ∧ H₁.Extends H₂ ∧
       RunsAs sig ι P H₂ e w A' := by
   have hmono : R.Monotone := levelRel_runNest_mono hd hR hτm
-  have hfin : NestPos sig ι EI false ν ν A A → ∃ w H₂ tr,
+  have hfin : NestPos sig ι EI .below ν ν A A → ∃ w H₂ tr,
       Eval P ϖ H₁ (c :: E₀) (Target.nested ρ ϱ σ Ns₀) w H₂ tr ∧ H₁.Extends H₂ ∧
         RunsAs sig ι P H₂ e w A' := fun hP' => by
     refine RunNestRel.nestedRuns hd hord hr hb hbn hprop hR hτ hτq hτl hν hP' t ht e A' mr _
@@ -1561,11 +1561,11 @@ theorem RunsAs.nested (hd : sig.Distinct) (hord : sig.LiftsInOrder)
   | direct => exact hfin (by cases hν; cases hP with | direct h => exact .direct h)
   | data h _ hA | dataProp h _ hA =>
     subst hA
-    exact hfin (NestPos.false_of_data hd h hP)
+    exact hfin (NestPos.below_of_data hd h hP)
   | @codataProp decl D T qs ls ps as _ _ h hI hA hadm hκ _ =>
     subst hA
     by_cases hpl : (T.body hI.inst).Plain decl.names
-    · exact hfin (NestPos.false_of_plain hd h hI hpl hP)
+    · exact hfin (NestPos.below_of_plain hd h hI hpl hP)
     cases hν with
     | inst _ =>
     obtain ⟨_, _, _, ⟨⟩, -, -, -, hpre, -⟩ := hP.codata_inv hd h hI
@@ -1578,7 +1578,7 @@ theorem RunsAs.nested (hd : sig.Distinct) (hord : sig.LiftsInOrder)
   | @codata decl D T qs ls ps as _ _ h hI hA hadm hκ hn Eb hEb hA₀ Sb hSb hrb hbb hm hcl =>
     subst hA
     by_cases hpl : (T.body hI.inst).Plain decl.names
-    · exact hfin (NestPos.false_of_plain hd h hI hpl hP)
+    · exact hfin (NestPos.below_of_plain hd h hI hpl hP)
     cases hν with
     | inst hνs =>
     cases hτ with

@@ -484,7 +484,7 @@ theorem ResumedNest.Agrees.evalResume (hd : sig.Distinct) {Pos : IndexRel (Term 
     (hleaf : RunResumedLeaf sig ι P names r qs ls ps κ Ss gs m E₀ Ps leaf H₀ Pos Q)
     (hleafs : ∀ j, (leaf j).IsLeaf) {ϰ : ResumedNest} {ν : Nest Name} {A' : Term 0 []} :
     ResumedNest.Agrees sig names ϰ ν A' → ∀ {A A₂ : Term 0 []}, Term.LevelEquiv A A' →
-    NestPos sig ι Pos false ν ν A A₂ → ∀ {χ : Grade} {t w : Term 0 []},
+    NestPos sig ι Pos .map ν ν A A₂ → ∀ {χ : Grade} {t w : Term 0 []},
     Term.Resumed (sig.interpret ι) names r qs ls ps κ χ Ss gs ν A' t w →
     ((∃ νs, ν = .inst νs) → (A.positionsIn names κ r χ Ss ν).ComputesToType sig ι) →
     ValidTerm₀ sig ι t (A.positionsIn names κ r χ Ss ν) →
@@ -688,7 +688,7 @@ theorem ResumedNestFields.Agrees.evalResume (hd : sig.Distinct) {Pos : IndexRel 
       Telescope.LevelEquiv ((Θ.substLevels L).subst σ) Θ₁ →
       Subst.PositionsOf names κ r Grade.one Ss Λ σ σ' →
       (∀ (e : Scope.Entry) (x : Var Ψ e), Λ x ≠ .plain → Telescope.Positive marks x Θ) →
-      NestTelPos sig ι Pos Pr (Nest.marks dnames id) (Nest.marks dnames id) @Λ @Λ
+      NestTelPos sig ι Pos .map Pr (Nest.marks dnames id) (Nest.marks dnames id) @Λ @Λ
         (Θ.substLevels L) @σ @θ₂ →
       ∀ {ys ws : Terms 0 []}, Terms.Resumed (sig.interpret ι) names r qs ls ps κ nv μ Ss gs nb νb
         As ts.terms ys ws →
@@ -913,7 +913,7 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
     RunNestRel sig ι P n (fun m _ => levelRel sig ι m) τ A R →
     ((∃ νs, τ = .inst νs) → A.ComputesToType sig ι) →
     ∀ {ν : Nest Name}, Nest.Rel (fun D Y => Y = Q D) ν τ → ∀ {A₂ : Term 0 []},
-      NestPos sig ι Pos false ν ν A A₂ →
+      NestPos sig ι Pos .map ν ν A A₂ →
     ∀ {χ : Grade} {ϰ : ResumedNest} {A' t w : Term 0 []}, Term.LevelEquiv A A' →
       ResumedNest.Agrees sig names ϰ ν A' →
       Term.Resumed (sig.interpret ι) names r qs ls ps κ χ Ss gs ν A' t w →
@@ -947,7 +947,7 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
     subst hA
     cases hν with
     | inst hνs =>
-      obtain ⟨ls₂, as₂, -, -, -, hrec, hPd⟩ := hP.inst_inv hd h hI
+      obtain ⟨ls₂, as₂, -, -, -, hrec, hPd⟩ := hP.inst_inv hd h hI nofun
       obtain ⟨hdecl, hT, rfl⟩ := id h
       obtain ⟨ls₁, as₁, rfl, hls₁, has₁⟩ := hAA.symm.inst_inv_right
       obtain ⟨dsr, rfl, -⟩ := hag.inst_inv hd h (hI.levelEquiv hls₁.symm)
@@ -1279,7 +1279,7 @@ theorem RunNestDesRel.resumed (hd : sig.Distinct)
       RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D mark @ν' ds @θ S →
       (∀ i, ds.nestInAt mark @ν' i = ds.nestInAt (fun _ => none) @ν' i) →
       ∀ {ν : Nesting Name Γ}, Nesting.Rel (fun D Y => Y = Q D) @ν @ν' → ∀ {θ₂ : Subst 0 [] Γ},
-      NestDesPos sig ι Pos Pb (fun _ => none) (fun _ => none) @ν @ν ds @θ @θ₂ →
+      NestDesPos sig ι Pos .map Pb (fun _ => none) (fun _ => none) @ν @ν ds @θ @θ₂ →
       (∀ (d : Name) (p q ς : Grade) (ps' : List Parameter) (Ξ : Scope) (Θ : Telescope 0 Ξ ps')
         (B : Term 0 (Ξ.extend ps'.length)) (ψ : ResultOwnership Grade ps'.length)
         (hpos : ds.Pos d p q ς Ξ Θ B ψ), p ∉ Mode.oneOne.erased → hpos.sort.quality = .type) →
@@ -1347,7 +1347,7 @@ theorem RunNestDesRel.resumed (hd : sig.Distinct)
     have hAfo : AbstractionRel _ F (o d ps') (f d ps') :=
       (AbstractionRel.congr_computes hSp hFv (hvd.2.imp_right fun h => ⟨h, fun _ _ => .rfl⟩)).1
         hAf
-    have hPtail : NestDesPos sig ι Pos Pb (fun _ => none) (fun _ => none)
+    have hPtail : NestDesPos sig ι Pos .map Pb (fun _ => none) (fun _ => none)
         (Nesting.lift (e := .secondOrder ps' ψ) @ν)
         (Nesting.lift (e := .secondOrder ps' ψ) @ν) ds
         (Subst.snoc (e := .secondOrder ps' ψ) θ (f d ps'))
@@ -1392,7 +1392,7 @@ theorem RunNestDesRel.resumed (hd : sig.Distinct)
     have hνB := Term.nest_rel_of_nest_eq (Nesting.liftN_rel₃ ps'.length hν) B (hm 0)
     have hnp : B.nest (fun _ => none) (Nesting.liftN ps'.length ν) ≠ .plain :=
       fun h => hν' (hνB.eq_plain.1.2 h)
-    have hPtail : NestDesPos sig ι Pos Pb (fun _ => none) (fun _ => none)
+    have hPtail : NestDesPos sig ι Pos .map Pb (fun _ => none) (fun _ => none)
         (Nesting.lift (e := .secondOrder ps' ψ) @ν)
         (Nesting.lift (e := .secondOrder ps' ψ) @ν) ds
         (Subst.snoc (e := .secondOrder ps' ψ) θ (f d ps'))
@@ -1413,7 +1413,7 @@ theorem RunNestDesRel.resumed (hd : sig.Distinct)
     have hgr : ∀ l (p' : Parameter), ps'[l]? = some p' →
         Parameter.grades ps' l ∉ Mode.oneOne.erased → p'.usage ∉ Mode.oneOne.erased :=
       fun _ _ hl h => Parameter.grades_of_getElem? hl ▸ h
-    have hPos : NestPos sig ι Pos false (B.nest (fun _ => none) (Nesting.liftN ps'.length ν))
+    have hPos : NestPos sig ι Pos .map (B.nest (fun _ => none) (Nesting.liftN ps'.length ν))
         (B.nest (fun _ => none) (Nesting.liftN ps'.length ν))
         (B.subst (Subst.append θ ts.toSubst)) (B.subst (Subst.append θ₂ ts.toSubst)) := by
       cases hP with
@@ -1485,7 +1485,7 @@ theorem RunTelRel.resumed (hd : sig.Distinct)
       Nesting.Rel (fun D Y => Y = Q D) @Λ @Λl →
       Subst.PositionsOf names κ r Grade.one Ss Λ σ σ' →
       (∀ (e : Scope.Entry) (x : Var Ψ e), Λ x ≠ .plain → Telescope.Positive marks x Θ) →
-      NestTelPos sig ι Pos Pr (Nest.marks dnames id) (Nest.marks dnames id) @Λ @Λ
+      NestTelPos sig ι Pos .map Pr (Nest.marks dnames id) (Nest.marks dnames id) @Λ @Λ
         (Θ.substLevels L) @σ @θ₂ →
       ∀ (Se : FieldsRel), TelRel sig ι ne (fun m _ => levelRel sig ι m) .type
         (fun i => (((Θ.nest dnames)[i]?).getD .plain).map Xe) ((Θ.substLevels L).subst σ') Se →
