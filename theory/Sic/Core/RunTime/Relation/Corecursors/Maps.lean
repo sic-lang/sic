@@ -326,7 +326,6 @@ theorem ResumedNestFields.Agrees.evalResume (hd : sig.Distinct) {Pos : IndexRel 
     | nil => exact ⟨[], H₁, .nil⟩
     | cons => simp [RunFieldsRel.nil] at has
   | _, _, _, _, _, .field (p := p) (ϰ := ϰ) (ν := ν) (A := Af) ha h => fun hbl =>
-    have hcl : ϰ.ClosedAt 0 := by simpa [hbl] using ha.closedAt
     have ihn := fun {A A₂ : Term 0 []} (hAA : Term.LevelEquiv A Af) =>
       ResumedNest.Agrees.evalResume hd hleaf hleafs ha hbl (A := A) (A₂ := A₂) hAA
     have ihr := ResumedNestFields.Agrees.evalResume hd hleaf hleafs L hrec h hbl
@@ -376,7 +375,7 @@ theorem ResumedNestFields.Agrees.evalResume (hd : sig.Distinct) {Pos : IndexRel 
     have hFp := FieldRel.isPer hd (levelRel_isPer_lt hd ne) hF
     -- The first field.
     have h₁ : ∃ a' H₁', EvalResume H₁ m E₀ Ps
-        ((if p.usage.run = .zero then .none else ϰ.erase leaf).unfold (.data ks))
+        ((if p.usage.run = .zero then .none else ϰ.shift.erase leaf).unfold (.data ks))
         (⟨some .one, fun _ => none⟩ : ResultOwnership Multiplicity 0) a a' H₁' := by
       by_cases hz : p.usage.run = .zero
       · rw [ite_eq_left_of_eq_true _ _ (eq_true hz)]
@@ -388,7 +387,7 @@ theorem ResumedNestFields.Agrees.evalResume (hd : sig.Distinct) {Pos : IndexRel 
       · subst hν
         cases ha
         exact ⟨a, H₁, .none⟩
-      rw [ResumedNest.unfold_erase hleafs (.data ks) hcl]
+      rw [ϰ.unfold_erase_shift hleafs (.data ks)]
       cases hW with
       | plain _ => exact absurd rfl hν
       | positioned _ hw _ => ?_
@@ -398,7 +397,7 @@ theorem ResumedNestFields.Agrees.evalResume (hd : sig.Distinct) {Pos : IndexRel 
         (fun _ => hBs ▸ hUt hp) hval (hH.trans hH₁)
         ((hR'.runsAs hA' (hRt hp)).mono hd hH₁) _ (Multiplicity.le_refl' _)
     obtain ⟨a', H₁', hev₁, -⟩ : ∃ a' H₁', EvalResume H₁ m E₀ Ps
-        ((if p.usage.run = .zero then .none else ϰ.erase leaf).unfold (.data ks))
+        ((if p.usage.run = .zero then .none else ϰ.shift.erase leaf).unfold (.data ks))
         (⟨some .one, fun _ => none⟩ : ResultOwnership Multiplicity 0) a a' H₁' ∧ True :=
       let ⟨a', H₁', h⟩ := h₁; ⟨a', H₁', h, trivial⟩
     -- The other fields.
@@ -419,7 +418,6 @@ theorem ResumedNestFields.Agrees.evalResume (hd : sig.Distinct) {Pos : IndexRel 
       hposr (hPP.2 t t fun hpl =>
         (Term.subst_positionsOf_plain (names := names) (κ := κ) (r := r) L hσ hposB
           (hν₀ ▸ hpl)) ▸ hval) hW' _ hS' hts _ hR'' has hH hU H₁' (hH₁.trans hev₁.extends)
-    rw [show ϰ.shift = ϰ from hcl]
     exact ⟨a' :: as', H', .cons hev₁ hfs⟩
   | _, _, _, _, _, .recursive (p := p) (D := D) h => fun hbl =>
     have ihr := ResumedNestFields.Agrees.evalResume hd hleaf hleafs L hrec h hbl
@@ -1414,8 +1412,8 @@ theorem RunTelRel.resumed (hd : sig.Distinct)
         (hσ.snoc (e₀ := .var) t) hposr (hPP.2 t t fun h => absurd h hν) _ hS' _ hR' ts hts has hH
         _ _ (hΘ₁.rest_snoc t) (hΘr₁.rest_snoc t) hW hr₁ hy₁ hag rfl rfl rfl _
         (hH₁.trans hev₁.extends) _ _ hevs H'' hH''⟩
-      rw [ite_eq_right_of_eq_false _ _ (eq_false (hz _ hp)), show ResumedNest.shift _ = _ from
-        ha.closedAt, ResumedNest.unfold_erase hleafs (.data ks) ha.closedAt] at hev₁
+      rw [ite_eq_right_of_eq_false _ _ (eq_false (hz _ hp)),
+        ResumedNest.unfold_erase_shift hleafs (.data ks)] at hev₁
       have hrun := (hR''.runsAs hA'' (hRt hp)).mono hd hH₁
       rw [hBs, hnu] at hrun
       obtain ⟨v, H₃, hres, -, hQ⟩ := ihR (fun hi => hκ hi hp) hνrel (hPP.1 hν) hA₁ ha hw hval
