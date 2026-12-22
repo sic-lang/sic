@@ -889,11 +889,8 @@ theorem NestDesRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : N
       hdir, ν, hν, hP, o₁, o₂, f₁, f₂, hv, hrv => by
     have ih := levelRel_isPer_lt (ι := ι) hd n
     have hB := Term.blockNest_eq_plain_of_marks hdir.cons_inv.1 (hmark ▸ hν')
-    have hm₀ : B.nest mark (Nesting.liftN ps'.length ν') =
-        B.nest (fun _ => none) (Nesting.liftN ps'.length ν') := by
-      rw [hmark]
-      exact Term.nest_marks_of_blockNest dnames Lf (fun _ _ => rfl) _ B hB
-    have hνB := Term.nest_rel_of_nest_eq (Nesting.liftN_rel₃ ps'.length hν) B hm₀
+    have hνB := Term.nest_rel_of_nest_eq (Nesting.liftN_rel₃ ps'.length hν) B
+      (hmark ▸ Term.nest_marks_of_blockNest dnames Lf (fun _ _ => rfl) _ B hB)
     have hqs : κ'.quality = .prop ∨ κ'.quality = .type := by cases κ'.quality <;> simp
     have hplain : B.nest (fun _ => none) (Nesting.liftN ps'.length ν) = .plain :=
       hνB.eq_plain.1.1 hν'
@@ -1023,16 +1020,12 @@ theorem NestDesRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : N
         have hF' := (hF ts (hSp.left hts)).direct_inv (hmark ▸
           (Term.nest_marks_of_blockNest_direct dnames Lf (Nesting.liftN ps'.length @ν') hB).1)
         exact ⟨fun _ => (hF' _ _).2 hl.1, fun hq x y => (hF' x y).2 (hl.2 hq x y)⟩
-      have hm₀ : B.nest mark (Nesting.liftN ps'.length ν') =
-          B.nest (fun _ => none) (Nesting.liftN ps'.length ν') := by
-        rw [hmark]
-        exact Term.nest_marks_of_blockNest dnames Lf (fun _ _ => rfl) _ B hB
       obtain ⟨_, _, x₁, x₂, w₁, w₂, hA₁, hA₂, h₁, h₂, hx, hc⟩ :=
         hv d p q ς ps' _ Θ B ψ .here hB ts us ((TelRel.eqSubst_iff_plain hd hΘ ts us).1 hts) hκ
       have ih' := NestRel.resumed hd hEq hleaf (hF ts (hSp.left hts))
-        (Term.nest_rel_of_nest_eq (Nesting.liftN_rel₃ ps'.length hν) B hm₀)
-        (hPos hB ts us hts) hA₁
-        hA₂ h₁ h₂ hx
+        (Term.nest_rel_of_nest_eq (Nesting.liftN_rel₃ ps'.length hν) B
+          (hmark ▸ Term.nest_marks_of_blockNest dnames Lf (fun _ _ => rfl) _ B hB))
+        (hPos hB ts us hts) hA₁ hA₂ h₁ h₂ hx
       exact ⟨fun hq => ih'.1 _ _ (hc hq).2.2.1 (hc hq).2.2.2, ih'.2⟩
     have hrec := NestDesRel.resumed hd hEq hleaf hmark (hG (f₁ d ps')) hdir.cons_inv.2
       (Nesting.lift_rel₃ hν) hPtail (o₁ := o₁) (o₂ := o₂)

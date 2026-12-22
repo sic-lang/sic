@@ -1046,11 +1046,8 @@ theorem RunNestDesRel.resumed (hd : sig.Distinct)
     have hT := TelRel.eqSubst_iff_plain hd hΘ
     have hSp := TelRel.isPer hd ihm (fun _ => .plain) hΘ
     have hB := Term.blockNest_eq_plain_of_marks hdir.cons_inv.1 (hmark ▸ hν')
-    have hm₀ : B.nest mark (Nesting.liftN ps'.length ν') =
-        B.nest (fun _ => none) (Nesting.liftN ps'.length ν') := by
-      rw [hmark]
-      exact Term.nest_marks_of_blockNest dnames Lf (fun _ _ => rfl) _ B hB
-    have hνB := Term.nest_rel_of_nest_eq (Nesting.liftN_rel₃ ps'.length hν) B hm₀
+    have hνB := Term.nest_rel_of_nest_eq (Nesting.liftN_rel₃ ps'.length hν) B
+      (hmark ▸ Term.nest_marks_of_blockNest dnames Lf (fun _ _ => rfl) _ B hB)
     have hplain : B.nest (fun _ => none) (Nesting.liftN ps'.length ν) = .plain :=
       hνB.eq_plain.1.1 hν'
     have hvd := hv d p q ς ps' _ Θ B ψ .here hplain
@@ -1135,11 +1132,8 @@ theorem RunNestDesRel.resumed (hd : sig.Distinct)
       fun _ _ hl h => Parameter.grades_of_getElem? hl ▸ h
     rcases hdir.cons_inv.1.symm with hB | hB
     · exact hrc.head hd hB hi hΘ hRΘ (hmark ▸ hR) hκB hp H' hH' ts bs hts ϖ'
-    have hm₀ : B.nest mark (Nesting.liftN ps'.length ν') =
-        B.nest (fun _ => none) (Nesting.liftN ps'.length ν') := by
-      rw [hmark]
-      exact Term.nest_marks_of_blockNest dnames Lf (fun _ _ => rfl) _ B hB
-    have hνB := Term.nest_rel_of_nest_eq (Nesting.liftN_rel₃ ps'.length hν) B hm₀
+    have hνB := Term.nest_rel_of_nest_eq (Nesting.liftN_rel₃ ps'.length hν) B
+      (hmark ▸ Term.nest_marks_of_blockNest dnames Lf (fun _ _ => rfl) _ B hB)
     have hPos : NestPos sig ι Pos .map (B.nest (fun _ => none) (Nesting.liftN ps'.length ν))
         (B.nest (fun _ => none) (Nesting.liftN ps'.length ν))
         (B.subst (Subst.append θ ts.toSubst)) (B.subst (Subst.append θ₂ ts.toSubst)) := by
