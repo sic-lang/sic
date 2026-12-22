@@ -390,8 +390,8 @@ theorem ResumedNest.Agreeable.lift_single {Γ' : Scope} {Λr : ResumedNesting Γ
   | _, .succ x => ((hφ x).rename _).subst _
 
 /-- A closed field without position in its block, which satisfies `Term.Instanced`, strictly
-positive below the declared types that the block reads in the variables with a position, has a
-resumed nesting that agrees with its nesting, as `Term.agreeable_of` gives it. -/
+positive in the variables with a position below the types of the block and the declared types that
+have a map, has a resumed nesting that agrees with its nesting, as `Term.agreeable_of` gives it. -/
 theorem Term.agrees_field {sig' : Signature} {maps : ResumedMaps}
     (hI : Signature.InstancesAgree sig names sig' maps) {decl : TypeDeclaration}
     (L : Fin decl.levels → Level 0) {Γ' : Scope} {A : Term decl.levels Γ'}

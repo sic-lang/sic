@@ -190,10 +190,11 @@ def TypeDeclaration.Positive (decl : TypeDeclaration) (D : Name) (i : Nat) : Pro
   (∃ T ∈ decl.dataTypes, T.name = D ∧ T.positive i) ∨
     ∃ T ∈ decl.codataTypes, T.name = D ∧ T.positive i
 
-/-- `D ⊕ X ∈ Σ; 𝒟`: the strict positivity of the block `𝒟` in the signature `Σ` reads that the type
-`D` is strictly positive in its parameter at the position `i`: a type of the block declares it, for
-its recursive fields and destructors, or a codata type of the signature does, none of whose
-destructors is recursive or nested, at any instance, below which the types of a block may be nested.
+/-- `D ⊕ X ∈ Σ; 𝒟`: the strict positivity of the types of the nested fields of a block `𝒟` in the
+types of the block, and of the destructors of its codata types in their parameters, reads in the
+signature `Σ` that the type `D` is strictly positive in its parameter at the position `i`: a type of
+the block declares it, or a codata type of the signature does, none of whose destructors is
+recursive or nested, at any instance.
 RFC: `\in_{\oplus\mathcal{D}}` -/
 def Signature.PositiveIn (sig : Signature) (decl : TypeDeclaration) (D : Name) (i : Nat) : Prop :=
   decl.Positive D i ∨
