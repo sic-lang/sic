@@ -344,14 +344,19 @@ theorem Term.NestedPositive.inst_or_positive (sig : Signature) (decl : TypeDecla
   | inst D qs ls ps as => exact .inl ⟨D, qs, ls, ps, _, as, rfl⟩
   | _ => exact .inr fun _ h => by cases h; assumption
 
+theorem TypeDeclaration.Positive.mem_names {decl : TypeDeclaration} {D : Name} {i : Nat}
+    (h : decl.Positive D i) : D ∈ decl.names := by
+  rcases h with ⟨T, hT, rfl, -⟩ | ⟨T, hT, rfl, -⟩
+  · exact TypeDeclaration.name_mem_names hT
+  · exact TypeDeclaration.codata_name_mem_names hT
+
 /-- A codata type of a signature with distinct names, out of a block, that the strict positivity of
 the block reads at a parameter, may be at the head of the type of a nested field. -/
 theorem Signature.PositiveIn.recursiveAt {sig : Signature} (hd : sig.Distinct)
     {decl : TypeDeclaration} {D : Name} (hD : D ∉ decl.names) {i : Nat} :
     sig.PositiveIn decl D i → sig.RecursiveAt D i := by
-  rintro ((⟨T, hT, rfl, -⟩ | ⟨T, hT, rfl, -⟩) | ⟨decl', T, hT, hp, hpl⟩)
-  · exact absurd (TypeDeclaration.name_mem_names hT) hD
-  · exact absurd (TypeDeclaration.codata_name_mem_names hT) hD
+  rintro (h | ⟨decl', T, hT, hp, hpl⟩)
+  · exact absurd h.mem_names hD
   · refine ⟨decl', T, hT, hp, fun T' hT' hn I => ?_⟩
     obtain ⟨-, hTT⟩ := hd.hasCodataType_unique ⟨hT.1, hT', hn⟩ hT
     cases hTT

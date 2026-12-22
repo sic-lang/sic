@@ -276,12 +276,6 @@ theorem Destructors.Pos.obsSubst_of_nesting {α : Type} {k' : Nat} {Γ' : Scope}
     | zero => exact absurd h₁ hz
     | succ x => exact ⟨x, h₁, h₂⟩
 
-theorem TypeDeclaration.Positive.mem_names {decl : TypeDeclaration} {D : Name} {i : Nat}
-    (h : decl.Positive D i) : D ∈ decl.names := by
-  rcases h with ⟨T, hT, rfl, -⟩ | ⟨T, hT, rfl, -⟩
-  · exact TypeDeclaration.name_mem_names hT
-  · exact TypeDeclaration.codata_name_mem_names hT
-
 mutual
 
 theorem Term.Positive.hasMapAt {decl : TypeDeclaration} {Γ : Scope} {e : Scope.Entry}
