@@ -326,6 +326,55 @@ theorem Destructors.Independent.subst_obsSubst {k k' : Nat} {α : Type} {Γ' : S
         (θ₂ := Subst.snoc (e := .secondOrder ps₀ _) θ (o₂ d₀ ps₀)) fun _ => rfl
       exact ⟨hr.1.trans (ih _).1, hr.2.trans (ih _).2⟩
 
+/-- Observations that compute as `g`, when `v` computes as `g` at the destructors whose result has
+no position, and that give each destructor the types that `v` gives it, when no destructor depends
+on another one. -/
+theorem Destructors.Independent.exists_agree {k' : Nat} {α : Type} {Γ : Scope} {ns : List Name}
+    {ds : Destructors k' Γ ns} {Λ : Nesting α Γ} (hind : ds.Independent @Λ) (hn : ns.Nodup)
+    (L : Fin k' → Level 0) {s : Quality} {v g : Observations}
+    (hv : ∀ {d : Name} {p q ς : Grade} {ps : List Parameter} {Ξ : Scope} {Θ : Telescope k' Ξ ps}
+      {B : Term k' (Ξ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
+      (hpos : ds.Pos d p q ς Ξ Θ B ψ),
+      B.nest (fun _ => none) (Nesting.liftN ps.length (hpos.nesting @Λ)) = .plain →
+      s = .type → hpos.sort.quality = .type → ∀ (us : Args 0 [] ps) w,
+        Computesι sig ι ((v d ps).subst us.toSubst) w ↔
+          Computesι sig ι ((g d ps).subst us.toSubst) w) :
+    ∃ f : Observations,
+      (∀ o, ObsEquiv sig ι s (ds.substLevels L) g o → ObsEquiv sig ι s (ds.substLevels L) f o) ∧
+      ∀ {d : Name} {p q ς : Grade} {ps : List Parameter} {Ξ : Scope} {Θ : Telescope k' Ξ ps}
+        {B : Term k' (Ξ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
+        (hpos : ds.Pos d p q ς Ξ Θ B ψ) (θ : Subst 0 [] Γ),
+        (Θ.substLevels L).subst (hpos.obsSubst f θ) =
+            (Θ.substLevels L).subst (hpos.obsSubst v θ) ∧
+          (B.substLevels L).subst (Subst.liftN ps.length (hpos.obsSubst f θ)) =
+            (B.substLevels L).subst (Subst.liftN ps.length (hpos.obsSubst v θ)) := by
+  obtain ⟨f, hf⟩ := ds.exists_observations hn
+    (P := fun {d _ _ _ ps' _ _ B _} hpos t =>
+      (B.nest (fun _ => none) (Nesting.liftN ps'.length (hpos.nesting @Λ)) = .plain → t = v d ps') ∧
+      (B.nest (fun _ => none) (Nesting.liftN ps'.length (hpos.nesting @Λ)) ≠ .plain →
+        t = g d ps')) fun {_ _ _ _ ps' _ _ B _} hpos => by
+      rcases Decidable.em
+        (B.nest (fun _ => none) (Nesting.liftN ps'.length (hpos.nesting @Λ)) = .plain) with hB | hB
+      · exact ⟨_, fun _ => rfl, fun h => absurd hB h⟩
+      · exact ⟨_, fun h => absurd h hB, fun _ => rfl⟩
+  refine ⟨f, fun o ho => ?_, fun hpos θ => hind.subst_obsSubst (o₁ := f) (o₂ := v) L
+    (fun _ _ _ _ _ _ _ _ _ hp hB => (hf hp).1 hB) hpos θ⟩
+  rcases ho with hq | ho
+  · exact .inl hq
+  cases s with
+  | prop => exact .inl rfl
+  | type =>
+  refine .inr fun {d p q ς ps Ξ Θ B ψ} hp => ?_
+  refine Destructors.Pos.substLevels_rec L ds ?_ Ξ Θ B ψ hp
+  intro Ξ Θ B ψ hp hq τ w
+  obtain ⟨ts, rfl⟩ := Subst.exists_args ps @τ
+  refine Iff.trans ?_ (ho (hp.substLevels _) hq ts.toSubst w)
+  rcases Decidable.em
+    (B.nest (fun _ => none) (Nesting.liftN ps.length (hp.nesting @Λ)) = .plain) with hB | hB
+  · rw [(hf hp).1 hB]
+    exact hv hp hB rfl ((congrArg Universe.quality (hp.sort_substLevels L)).symm.trans hq) ts w
+  · rw [(hf hp).2 hB]
+
 /-- Equal arguments of the first destructor are equal to themselves. -/
 theorem DesRel.args_left (hd : sig.Distinct) {n : Nat} {s : Quality} {rs : Nat → Nest NestLeaf}
     {Γ : Scope} {d : Name} {ns : List Name} {ps : List Parameter} {p q ς : Grade}
@@ -445,18 +494,8 @@ theorem ValidEqTerm₀.obs_of_agree (hd : sig.Distinct) {decl : TypeDeclaration}
         (decl.sort hI.inst).quality = .prop ∨ hpos.sort.quality = .prop →
           ComputesToProp sig ι ((B.substLevels hI.levelSubst).subst
             (Subst.append (hpos.obsSubst v a.toSubst) ts.toSubst))) := by
-  -- The observations of the first term, with those of `v` where the result has no position.
-  obtain ⟨f, hf⟩ := (T.body hI.inst).exists_observations (hd.destructors_nodup h)
-    (P := fun {d _ _ _ ps' _ _ B _} hpos t =>
-      (B.nest (fun _ => none) (Nesting.liftN ps'.length (hpos.nesting @Λ)) = .plain → t = v d ps') ∧
-      (B.nest (fun _ => none) (Nesting.liftN ps'.length (hpos.nesting @Λ)) ≠ .plain →
-        t = t₁.observation D qs ls₁ ps a₁ d ps')) fun {_ _ _ _ ps' _ _ B _} hpos => by
-      rcases Decidable.em
-        (B.nest (fun _ => none) (Nesting.liftN ps'.length (hpos.nesting @Λ)) = .plain) with hB | hB
-      · exact ⟨_, fun _ => rfl, fun h => absurd hB h⟩
-      · exact ⟨_, fun h => absurd h hB, fun _ => rfl⟩
-  obtain ⟨eΘ, eB⟩ := hind.subst_obsSubst (o₁ := f) (o₂ := v) hI.levelSubst
-    (fun _ _ _ _ _ _ _ _ _ hp hB => (hf hp).1 hB) hpos a.toSubst
+  obtain ⟨f, hfo, hft⟩ := hind.exists_agree (hd.destructors_nodup h) hI.levelSubst hv
+  obtain ⟨eΘ, eB⟩ := hft hpos a.toSubst
   rw [← eΘ] at hts
   rw [← Term.subst_append, ← eB, Term.subst_append]
   have key : ∀ {t' : Term 0 []} {us : Args 0 [] ps'} {ls' : List (Level 0)}
@@ -475,25 +514,6 @@ theorem ValidEqTerm₀.obs_of_agree (hd : sig.Distinct) {decl : TypeDeclaration}
               (Subst.append (hpos.obsSubst f a.toSubst) ts.toSubst))) :=
     fun {t' us ls' a'} ht hts => by
     obtain ⟨R, S, o₁, o₂, hDes, hS, hobs, hR, hRc⟩ := ValidEqTerm₀.relatedObs_direct hd h hI ht
-    have hf₁ : ObsEquiv sig ι (decl.sort hI.inst).quality
-        ((T.body hI.inst).substLevels hI.levelSubst) f o₁ := by
-      rcases (hobs ls₁ a₁).1 with hq | ho
-      · exact .inl hq
-      cases hs : (decl.sort hI.inst).quality with
-      | prop => exact .inl rfl
-      | type =>
-      refine .inr fun {d p q ς ps Ξ Θ B ψ} hp => ?_
-      refine Destructors.Pos.substLevels_rec hI.levelSubst (T.body hI.inst) ?_ Ξ Θ B ψ hp
-      intro Ξ Θ B ψ hp hq τ w
-      obtain ⟨ts, rfl⟩ := Subst.exists_args ps @τ
-      refine Iff.trans ?_ (ho (hp.substLevels _) hq ts.toSubst w)
-      have hq' : hp.sort.quality = .type :=
-        (congrArg Universe.quality (hp.sort_substLevels hI.levelSubst)).symm.trans hq
-      rcases Decidable.em
-        (B.nest (fun _ => none) (Nesting.liftN ps.length (hp.nesting @Λ)) = .plain) with hB | hB
-      · rw [(hf hp).1 hB]
-        exact hv hp hB hs hq' ts w
-      · rw [(hf hp).2 hB]
     rw [← Destructors.Pos.obsSubst_posSubstLevels_eq] at hts ⊢
     have hr := DesRel.at_pos_direct hd (fun _ => hRc D _) (hpos.substLevels hI.levelSubst)
       (names := decl.names) (hdir.substLevels _) (R := R) (S := S) (θ := a.toSubst)
@@ -502,7 +522,7 @@ theorem ValidEqTerm₀.obs_of_agree (hd : sig.Distinct) {decl : TypeDeclaration}
             = fun i => ((T.body hI.inst).nestAt decl.names i).map R := funext fun i => by
           rw [Destructors.nestAt, Destructors.nestAt, Destructors.nest_substLevels]
         rw [e]
-        exact hDes) hS hf₁ (hobs ls' a').2 ts us hts
+        exact hDes) hS (hfo _ (hobs ls₁ a₁).1) (hobs ls' a').2 ts us hts
     rw [Term.blockNest_substLevels] at hr
     have eq : (hpos.substLevels hI.levelSubst).sort.quality = hpos.sort.quality :=
       congrArg Universe.quality (hpos.sort_substLevels _)
@@ -886,6 +906,32 @@ def TypeDeclaration.MappedStates (decl : TypeDeclaration) (D : Name) (qs₀ : Li
     ValidEqTerm₀ sig ι x₁ x₂
       (.inst D qs₀ lb ps₀ (InstanceArgs.positionsIn names κ r Ss νs b₁))
 
+/-- The type of the positions of the result of a destructor, at closed arguments whose positions
+`νs` hold instances, is the result at the arguments with the types of these positions. -/
+theorem Destructors.Pos.result_positionsIn {k' : Nat} {Δ : Scope} {ns : List Name}
+    {ds : Destructors k' Δ ns} {d : Name} {p q ς : Grade} {ps' : List Parameter} {Ξ : Scope}
+    {Θ : Telescope k' Ξ ps'} {B : Term k' (Ξ.extend ps'.length)}
+    {ψ : ResultOwnership Grade ps'.length} (hpos : ds.Pos d p q ς Ξ Θ B ψ)
+    {marks : Name → Nat → Prop} {νs : List (Nest Name)}
+    (hpo : ∀ (e : Scope.Entry) (x : Var Δ e), Nesting.ofArgs νs x ≠ .plain →
+      Destructors.Positive marks x ds)
+    (L : Fin k' → Level 0) (f : Observations) (Ss : States 0 []) {as : InstanceArgs 0 [] Δ}
+    (hin : as.InstancesAt νs) (ts : Args 0 [] ps') :
+    ((B.substLevels L).subst (Subst.append (hpos.obsSubst f as.toSubst) ts.toSubst)).positionsIn
+        names κ r Grade.one Ss
+        (B.nest (fun _ => none) (Nesting.liftN ps'.length (hpos.nesting (Nesting.ofArgs νs)))) =
+      (B.substLevels L).subst (Subst.append (hpos.obsSubst f
+        (InstanceArgs.positionsIn names κ r Ss νs as).toSubst) ts.toSubst) := by
+  have hnin : ((B.substLevels L).subst (Subst.liftN ps'.length
+        (hpos.obsSubst f as.toSubst))).InstancesAt
+      (B.nest (fun _ => none)
+        (Nesting.liftN ps'.length (hpos.nesting (Nesting.ofArgs νs)))) := by
+    rw [← Term.nest_substLevels _ L]
+    exact Term.instancesAt_nest_subst _ _ (Subst.liftN_instancesAt _ _
+      (hpos.instancesAt_obsSubst (InstanceArgs.instancesAt_toSubst νs _ hin))) _
+  rw [← Term.subst_append, ← Term.subst_append, hpos.subst_positionsIn hpo _ _ Ss hin,
+    Term.positionsIn_subst names κ r Grade.one _ _ hnin, States.subst_rename_weakenN_closed]
+
 /-- The observations by each destructor of two equal terms at the types of the positions of an
 instance of a codata type are equal at the types of the positions of the result, at observations
 `f₁` that compute as those of the first term at the destructors whose result has no position. -/
@@ -928,21 +974,7 @@ theorem ValidEqTerm₀.obs_mapped (hd : sig.Distinct) {decl : TypeDeclaration} {
             (Subst.append (hpos.obsSubst f₁ b₁.toSubst) ts.toSubst)).positionsIn names κ r Grade.one
             Ss (B.nest (fun _ => none)
               (Nesting.liftN ps'.length (hpos.nesting (Nesting.ofArgs νs)))))) := by
-  have hnin : ((B.substLevels hI.levelSubst).subst (Subst.liftN ps'.length
-        (hpos.obsSubst f₁ b₁.toSubst))).InstancesAt
-      (B.nest (fun _ => none)
-        (Nesting.liftN ps'.length (hpos.nesting (Nesting.ofArgs νs)))) := by
-    rw [← Term.nest_substLevels _ hI.levelSubst]
-    exact Term.instancesAt_nest_subst _ _ (Subst.liftN_instancesAt _ _
-      (hpos.instancesAt_obsSubst (InstanceArgs.instancesAt_toSubst νs _ hin))) _
-  have e : ((B.substLevels hI.levelSubst).subst
-      (Subst.append (hpos.obsSubst f₁ b₁.toSubst) ts.toSubst)).positionsIn names κ r Grade.one Ss
-        (B.nest (fun _ => none) (Nesting.liftN ps'.length (hpos.nesting (Nesting.ofArgs νs)))) =
-      (B.substLevels hI.levelSubst).subst (Subst.append (hpos.obsSubst f₁
-        (InstanceArgs.positionsIn names κ r Ss νs b₁).toSubst) ts.toSubst) := by
-    rw [← Term.subst_append, ← Term.subst_append, hpos.subst_positionsIn hpo _ _ Ss hin,
-      Term.positionsIn_subst names κ r Grade.one _ _ hnin, States.subst_rename_weakenN_closed]
-  rw [e]
+  rw [hpos.result_positionsIn hpo _ _ Ss hin]
   exact ValidEqTerm₀.obs_of_agree hd h hI hdir hind hx hf₁ hpos hκ
     (by rw [hpos.telescope_positionsIn hpo _ _ Ss hin]; exact hts)
 
