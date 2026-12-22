@@ -146,45 +146,45 @@ theorem InstanceArgs.Agreeable.all_isPlain {Γ : Scope} :
 /-! ## Substitutions by Instances of the Block
 
 A substitution that gives each variable a variable of its scope with the same resumed nesting, or an
-instance of a type of the block, whose resumed nesting is a position that holds it, keeps the
-resumed nesting of a type, as `Term.nest_subst_marked` keeps its nesting. -/
+instance of a type of the block, whose resumed nesting `mark` gives, keeps the resumed nesting of a
+type, as `Term.nest_subst_marked` keeps its nesting. -/
 
 section
 
-variable {k : Nat} {maps : ResumedMaps}
+variable {k : Nat} {maps : ResumedMaps} {mark : Name → Option ResumedNest}
 
 /-- The substitution `θ` gives each variable of its scope, at the resumed nesting `Λ`, a variable of
 the other scope at the same resumed nesting in `Λ'`, at arguments, or an instance of a type of the
-block `names`, the variable being a position that holds it. -/
-def Subst.ResumedNestsMarked {Γ Δ : Scope} (names : List Name) (θ : Subst k Γ Δ)
+block, whose resumed nesting `mark` gives. -/
+def Subst.ResumedNestsMarked {Γ Δ : Scope} (mark : Name → Option ResumedNest) (θ : Subst k Γ Δ)
     (Λ : ResumedNesting Δ) (Λ' : ResumedNesting Γ) : Prop :=
   ∀ {e : Scope.Entry} (x : Var Δ e),
     (∃ (Ξ : Scope) (D : Name) (qs : List Quality) (ls : List (Level k)) (ps : List Grade)
       (as : InstanceArgs k (Γ.extend e.params.length) Ξ),
-      θ x = .inst D qs ls ps as ∧ D ∈ names ∧ Λ x = .direct (names.idxOf D)) ∨
+      θ x = .inst D qs ls ps as ∧ mark D = some (Λ x)) ∨
       ∃ (y : Var Γ e) (us : Args k (Γ.extend e.params.length) e.params),
         θ x = .var (y.weakenN e.params.length) us ∧ Λ' y = Λ x
 
 theorem Subst.ResumedNestsMarked.lift {Γ Δ : Scope} {e₀ : Scope.Entry} {θ : Subst k Γ Δ}
     {Λ : ResumedNesting Δ} {Λ' : ResumedNesting Γ}
-    (h : Subst.ResumedNestsMarked names θ Λ Λ') :
-    Subst.ResumedNestsMarked names (Subst.lift (e := e₀) θ) (ResumedNesting.lift Λ)
+    (h : Subst.ResumedNestsMarked mark θ Λ Λ') :
+    Subst.ResumedNestsMarked mark (Subst.lift (e := e₀) θ) (ResumedNesting.lift Λ)
       (ResumedNesting.lift Λ') := by
   intro e x
   cases x with
   | zero => exact .inr ⟨.zero, Args.bound _, rfl, rfl⟩
   | succ x =>
     have e' : Subst.lift (e := e₀) θ (.succ x) = (θ x).rename (Ren.liftN _ Ren.weaken) := rfl
-    rcases h x with ⟨Ξ, D, qs, ls, ps, as, hθ, hm, hν⟩ | ⟨y, us, hθ, hν⟩
+    rcases h x with ⟨Ξ, D, qs, ls, ps, as, hθ, hm⟩ | ⟨y, us, hθ, hν⟩
     · rw [show θ x = _ from hθ, Term.rename] at e'
-      exact .inl ⟨_, _, _, _, _, _, e', hm, hν⟩
+      exact .inl ⟨_, _, _, _, _, _, e', hm⟩
     · rw [show θ x = _ from hθ, Term.rename, Ren.liftN_weakenN] at e'
       exact .inr ⟨.succ y, _, e', hν⟩
 
 theorem Subst.ResumedNestsMarked.liftN :
     (n : Nat) → {Γ Δ : Scope} → {θ : Subst k Γ Δ} → {Λ : ResumedNesting Δ} →
-      {Λ' : ResumedNesting Γ} → Subst.ResumedNestsMarked names θ Λ Λ' →
-        Subst.ResumedNestsMarked names (Subst.liftN n θ) (ResumedNesting.liftN n Λ)
+      {Λ' : ResumedNesting Γ} → Subst.ResumedNestsMarked mark θ Λ Λ' →
+        Subst.ResumedNestsMarked mark (Subst.liftN n θ) (ResumedNesting.liftN n Λ)
           (ResumedNesting.liftN n Λ')
   | 0, _, _, _, _, _, h => h
   | n + 1, Γ, Δ, _, _, _, h =>
@@ -194,14 +194,13 @@ mutual
 
 theorem Term.resumedNest_subst_marked :
     {Γ Δ : Scope} → {θ : Subst k Γ Δ} → {Λ : ResumedNesting Δ} → {Λ' : ResumedNesting Γ} →
-      Subst.ResumedNestsMarked names θ Λ Λ' → (A : Term k Δ) →
-        (A.subst θ).resumedNest maps names Λ' = A.resumedNest maps names Λ
+      Subst.ResumedNestsMarked mark θ Λ Λ' → (A : Term k Δ) →
+        (A.subst θ).resumedNest maps mark Λ' = A.resumedNest maps mark Λ
   | _, _, θ, _, _, h, .var x ts => by
     rw [Term.subst]
-    rcases h x with ⟨Ξ, D, qs, ls, ps, as, hθ, hm, hν⟩ | ⟨y, us, hθ, hν⟩
+    rcases h x with ⟨Ξ, D, qs, ls, ps, as, hθ, hm⟩ | ⟨y, us, hθ, hν⟩
     · rw [show θ x = _ from hθ, Term.instantiate_eq_subst₀, Term.subst₀]
-      simp only [Term.resumedNest, hm, ↓reduceIte]
-      exact hν.symm
+      simp only [Term.resumedNest, hm]
     · rw [show θ x = _ from hθ, Term.instantiate_eq_subst₀, Term.subst₀_var,
         Args.toSubst₀_weakenN]
       exact hν
@@ -219,50 +218,12 @@ theorem Term.resumedNest_subst_marked :
 
 theorem InstanceArgs.resumedNests_subst_marked :
     {Γ Δ Ξ : Scope} → {θ : Subst k Γ Δ} → {Λ : ResumedNesting Δ} → {Λ' : ResumedNesting Γ} →
-      Subst.ResumedNestsMarked names θ Λ Λ' → (as : InstanceArgs k Δ Ξ) →
-        (as.subst θ).resumedNests maps names Λ' = as.resumedNests maps names Λ
+      Subst.ResumedNestsMarked mark θ Λ Λ' → (as : InstanceArgs k Δ Ξ) →
+        (as.subst θ).resumedNests maps mark Λ' = as.resumedNests maps mark Λ
   | _, _, _, _, _, _, _, .nil => rfl
   | _, _, _, _, _, _, h, .snoc as B => by
     rw [InstanceArgs.subst, InstanceArgs.resumedNests, InstanceArgs.resumedNests,
       Term.resumedNest_subst_marked (h.liftN _) B, InstanceArgs.resumedNests_subst_marked h as]
-
-end
-
-/-! ## Resumed Nestings Without the Names of a Block
-
-A type whose instances are of declared types of a signature none of whose entries declares a name
-of the block has the same resumed nesting whether the block is `names` or empty. -/
-
-mutual
-
-theorem Term.resumedNest_of_fresh {sig' : Signature}
-    (hfresh : ∀ e ∈ sig', ∀ D ∈ names, D ∉ e.names) :
-    {Γ : Scope} → {Λ : ResumedNesting Γ} → (A : Term k Γ) → A.Instanced sig' →
-      A.resumedNest maps names Λ = A.resumedNest maps [] Λ
-  | _, _, .var _ _, _ => rfl
-  | _, _, .inst D qs ls ps as, hA => by
-    simp only [Term.Instanced] at hA
-    obtain ⟨⟨decl, -, -, hD, -⟩, has⟩ := hA
-    have hm : D ∈ decl.names := by
-      rcases hD.2 with ⟨T, hT, rfl⟩ | ⟨T, hT, rfl⟩
-      · exact TypeDeclaration.name_mem_names hT
-      · exact TypeDeclaration.codata_name_mem_names hT
-    have hn : D ∉ names := fun h => hfresh _ hD.1 D h hm
-    simp only [Term.resumedNest, hn, List.not_mem_nil, ↓reduceIte,
-      InstanceArgs.resumedNests_of_fresh hfresh as has]
-  | _, _, .sort _, _ | _, _, .const .., _ | _, _, .ctor .., _ | _, _, .recursor .., _
-  | _, _, .obs .., _ | _, _, .corec .., _ | _, _, .equality .., _ | _, _, .refl .., _
-  | _, _, .transp .., _ | _, _, .propExt .., _ | _, _, .coind .., _ => rfl
-
-theorem InstanceArgs.resumedNests_of_fresh {sig' : Signature}
-    (hfresh : ∀ e ∈ sig', ∀ D ∈ names, D ∉ e.names) :
-    {Γ Δ : Scope} → {Λ : ResumedNesting Γ} → (as : InstanceArgs k Γ Δ) → as.Instanced sig' →
-      as.resumedNests maps names Λ = as.resumedNests maps [] Λ
-  | _, _, _, .nil, _ => rfl
-  | _, _, _, .snoc as B, has => by
-    simp only [InstanceArgs.Instanced] at has
-    rw [InstanceArgs.resumedNests, InstanceArgs.resumedNests,
-      Term.resumedNest_of_fresh hfresh B has.1, InstanceArgs.resumedNests_of_fresh hfresh as has.2]
 
 end
 
@@ -305,8 +266,8 @@ theorem Term.agreeable_of {sig' : Signature} {maps : ResumedMaps}
       (∀ (e : Scope.Entry) (x : Var Ψ e), Λ x ≠ .plain → Term.Positive sig'.HasMapAt x A) →
       (∀ {e : Scope.Entry} (x : Var Ψ e),
         ResumedNest.Agreeable sig names (Λr x) (Λ x) (φ x)) →
-      ResumedNest.Agreeable sig names (A.resumedNest maps [] Λr) (A.nest (fun _ => none) @Λ)
-        ((A.substLevels L).subst φ)
+      ResumedNest.Agreeable sig names (A.resumedNest maps (fun _ => none) Λr)
+        (A.nest (fun _ => none) @Λ) ((A.substLevels L).subst φ)
   | _, _, .var x ts, _, _, _, φ, _, hφ => by
     rw [Term.resumedNest, Term.nest, Term.substLevels, Term.subst, Term.instantiate_eq_subst₀,
       Term.subst₀_eq_subst]
@@ -320,7 +281,7 @@ theorem Term.agreeable_of {sig' : Signature} {maps : ResumedMaps}
     have hn : Term.nest (fun _ => none) @Λ (.inst E qs' ls' ps' as) =
         Nest.ofArgs (as.nest (fun _ => none) @Λ) := rfl
     rw [hn]
-    simp only [Term.resumedNest, List.not_mem_nil, ↓reduceIte, hargs.all_isPlain]
+    simp only [Term.resumedNest, hargs.all_isPlain]
     cases hall : (as.nest (fun _ => none) @Λ).all Nest.isPlain with
     | true =>
       simp only [Nest.ofArgs, hall, ↓reduceIte]
@@ -352,8 +313,8 @@ theorem InstanceArgs.agreeable_of {sig' : Signature} {maps : ResumedMaps}
         InstanceArgs.Positive sig'.HasMapAt (sig'.HasMapAt E) x as) →
       (∀ {e : Scope.Entry} (x : Var Ψ e),
         ResumedNest.Agreeable sig names (Λr x) (Λ x) (φ x)) →
-      InstanceArgs.Agreeable sig names (as.resumedNests maps [] Λr) (as.nest (fun _ => none) @Λ)
-        ((as.substLevels L).subst φ)
+      InstanceArgs.Agreeable sig names (as.resumedNests maps (fun _ => none) Λr)
+        (as.nest (fun _ => none) @Λ) ((as.substLevels L).subst φ)
   | _, _, _, .nil, _, _, _, _, _, _ => by
     rw [InstanceArgs.resumedNests, InstanceArgs.nest]
     exact trivial
@@ -401,8 +362,8 @@ theorem Term.agrees_field {sig' : Signature} {maps : ResumedMaps}
       Term.Positive (sig'.MapsIn decl) x A)
     (hφ : ∀ {e : Scope.Entry} (x : Var Γ' e),
       ResumedNest.Agreeable sig names (Λr x) (Λ x) (φ x)) :
-    ResumedNest.Agrees sig names (A.resumedNest maps [] Λr) (A.nest (fun _ => none) @Λ)
-      ((A.substLevels L).subst φ) := by
+    ResumedNest.Agrees sig names (A.resumedNest maps (fun _ => none) Λr)
+      (A.nest (fun _ => none) @Λ) ((A.substLevels L).subst φ) := by
   have h := Term.agreeable_of hI L _ hA Λr Λ φ
     (fun e x hx => Term.Positive.hasMapAt (Λ := Nesting.plain) (fun _ _ => rfl)
       (hpos e x hx) hn) hφ (fun x => nomatch x)
@@ -663,10 +624,10 @@ decreasing_by
   all_goals exact List.IsSuffix.length_le hsuf
 
 /-- The resumed nesting of a type at plain nestings does not change under a renaming. -/
-theorem Term.resumedNest_rename {k : Nat} {maps : ResumedMaps} {Γ Δ : Scope} (ρ : Ren Γ Δ)
-    (A : Term k Δ) :
-    (A.rename ρ).resumedNest maps names ResumedNesting.plain =
-      A.resumedNest maps names ResumedNesting.plain := by
+theorem Term.resumedNest_rename {k : Nat} {maps : ResumedMaps}
+    {mark : Name → Option ResumedNest} {Γ Δ : Scope} (ρ : Ren Γ Δ) (A : Term k Δ) :
+    (A.rename ρ).resumedNest maps mark ResumedNesting.plain =
+      A.resumedNest maps mark ResumedNesting.plain := by
   rw [Term.rename_eq_subst]
   exact Term.resumedNest_subst_marked (fun x => .inr ⟨ρ x, _, rfl, rfl⟩) A
 

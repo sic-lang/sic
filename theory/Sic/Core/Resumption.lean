@@ -413,23 +413,31 @@ end ResumedNesting
 grades and the resumed nestings of its arguments, the last one first. -/
 abbrev ResumedMaps : Type := Name → List Quality → List Grade → List ResumedNest → ResumedNest
 
+/-- What the types named `names` of the block of a corecursor give: a position that holds the
+type. -/
+abbrev ResumedNest.positions (names : List Name) : Name → Option ResumedNest :=
+  Nest.marks names fun D => .direct (names.idxOf D)
+
 section
 
-variable (maps : ResumedMaps) (names : List Name)
+variable (maps : ResumedMaps) (mark : Name → Option ResumedNest)
 
 mutual
 
-/-- The resumed nesting of the type `A`, where `names` are the types of the block, `Λ` gives the
-resumed nestings of the variables, and `maps` the resumed nesting of an instance of a declared type
-that has a map at the resumed nestings of its arguments.
+/-- The resumed nesting of the type `A`, where `mark` gives the resumed nesting of an instance of
+each type of the block, as `Term.nest` reads its nesting, `Λ` gives the resumed nestings of the
+variables, and `maps` the resumed nesting of an instance of a declared type that has a map at the
+resumed nestings of its arguments.
 An instance of a declared type whose arguments have positions has a map, the one that `maps` gives
 it. -/
 def Term.resumedNest {Γ : Scope} (Λ : ResumedNesting Γ) : Term k Γ → ResumedNest
   | .var x _ => Λ x
   | .inst D qs _ ps as =>
-    if D ∈ names then .direct (names.idxOf D)
-    else if (InstanceArgs.resumedNests Λ as).all ResumedNest.isPlain then .plain
-    else maps D qs ps (InstanceArgs.resumedNests Λ as)
+    match mark D with
+    | some ϰ => ϰ
+    | none =>
+      if (InstanceArgs.resumedNests Λ as).all ResumedNest.isPlain then .plain
+      else maps D qs ps (InstanceArgs.resumedNests Λ as)
   | _ => .plain
 
 /-- The resumed nesting of each of the arguments `ā` of an instance, the last one first, under the
@@ -447,8 +455,10 @@ def Destructors.resultResumedNest : {Γ : Scope} → {ns : List Name} → Resume
     Destructors k Γ ns → Name → ResumedNest
   | _, [], _, .nil, _ => .plain
   | _, d' :: _, Λ, .cons _ _ _ _ B _ _ ds, d =>
-    if d' = d then Term.resumedNest maps names (Λ.liftN _) B
+    if d' = d then Term.resumedNest maps mark (Λ.liftN _) B
     else Destructors.resultResumedNest Λ.lift ds d
+
+variable (names : List Name)
 
 /-- The resumed nestings of the fields of the telescope `Θ` of a constructor of the block whose
 types are named `names`, each with its grade, where `Λ` gives the resumed nestings of the variables
@@ -462,7 +472,7 @@ def Telescope.resumedNestFields {Γ : Scope} :
     .cons p.usage
       (match A.blockNest names with
         | .direct D => .self (names.idxOf D)
-        | _ => Term.resumedNest maps [] Λ A)
+        | _ => Term.resumedNest maps (fun _ => none) Λ A)
       (Telescope.resumedNestFields (ResumedNesting.lift Λ) Θ)
 
 end
@@ -507,7 +517,8 @@ def TypeDeclaration.resumedNestCases (maps : ResumedMaps) (decl : TypeDeclaratio
     .cons j (((T.body hqp.inst).grade d).getD .zero)
       (match (T.body hqp.inst).resultNest decl.names d with
         | .direct D => .self (decl.names.idxOf D)
-        | _ => (T.body hqp.inst).resultResumedNest maps [] (ResumedNesting.ofArgs ϰs) d)
+        | _ => (T.body hqp.inst).resultResumedNest maps (fun _ => none)
+            (ResumedNesting.ofArgs ϰs) d)
       (TypeDeclaration.resumedNestCases maps decl hqp ϰs cs)
 
 /-- The resumed nestings of the fields of the constructors of the cases `cs` of a block of data
@@ -558,8 +569,8 @@ def Signature.resumedNests : Signature → Name → List Quality → List Grade 
   | e :: sig, D, qs, ps =>
     match Entry.codataInstance D qs ps e with
     | some ⟨decl, hqp⟩ => some (decl.codataCases.map fun x =>
-      (x.2.1.body hqp.inst).resultResumedNest (Signature.resumedMaps sig) decl.names
-        ResumedNesting.plain x.2.2)
+      (x.2.1.body hqp.inst).resultResumedNest (Signature.resumedMaps sig)
+        (ResumedNest.positions decl.names) ResumedNesting.plain x.2.2)
     | none => Signature.resumedNests sig D qs ps
 
 /-- The resumed nesting of the result of the case `i` of the block of the codata type `D`, no
@@ -584,7 +595,7 @@ theorem ResumedNesting.liftN_plain {Γ : Scope} :
 
 section
 
-variable {maps : ResumedMaps} {names : List Name}
+variable {maps : ResumedMaps} {mark : Name → Option ResumedNest}
 
 theorem Destructors.Pos.resultResumedNest {k' : Nat} {d : Name} {p q ς : Grade}
     {ps : List Parameter} :
@@ -592,8 +603,8 @@ theorem Destructors.Pos.resultResumedNest {k' : Nat} {d : Name} {p q ς : Grade}
       {Θ : Telescope k' Ξ ps} → {B : Term k' (Ξ.extend ps.length)} →
       {ψ : ResultOwnership Grade ps.length} → ns.Nodup →
       (hpos : Destructors.Pos d p q ς ds Ξ Θ B ψ) → (Λ : ResumedNesting Γ) →
-        ds.resultResumedNest maps names Λ d =
-          B.resumedNest maps names (ResumedNesting.liftN ps.length (hpos.resumedNesting @Λ))
+        ds.resultResumedNest maps mark Λ d =
+          B.resumedNest maps mark (ResumedNesting.liftN ps.length (hpos.resumedNesting @Λ))
   | _, _, _, _, _, _, _, _, .here, _ => by
     simp only [Destructors.resultResumedNest, ↓reduceIte]
     rfl
@@ -619,7 +630,7 @@ theorem ResumedNesting.liftN_congr {Γ : Scope} {Λ₁ Λ₂ : ResumedNesting Γ
 theorem Term.resumedNest_congr :
     {Γ : Scope} → {Λ₁ Λ₂ : ResumedNesting Γ} →
       (∀ {e : Scope.Entry} (x : Var Γ e), Λ₁ x = Λ₂ x) → (A : Term k Γ) →
-        A.resumedNest maps names Λ₁ = A.resumedNest maps names Λ₂
+        A.resumedNest maps mark Λ₁ = A.resumedNest maps mark Λ₂
   | _, _, _, h, .var x _ => h x
   | _, _, _, h, .inst _ _ _ _ as => by
     simp only [Term.resumedNest, InstanceArgs.resumedNests_congr h as]
@@ -631,12 +642,58 @@ where
   InstanceArgs.resumedNests_congr {Γ Δ : Scope} {Λ₁ Λ₂ : ResumedNesting Γ}
       (h : ∀ {e : Scope.Entry} (x : Var Γ e), Λ₁ x = Λ₂ x) :
       (as : InstanceArgs k Γ Δ) →
-        as.resumedNests maps names Λ₁ = as.resumedNests maps names Λ₂
+        as.resumedNests maps mark Λ₁ = as.resumedNests maps mark Λ₂
     | .nil => rfl
     | .snoc as B => by
       simp only [InstanceArgs.resumedNests,
         Term.resumedNest_congr (ResumedNesting.liftN_congr h _) B,
         InstanceArgs.resumedNests_congr h as]
+
+end
+
+end
+
+section
+
+variable {maps : ResumedMaps} {names : List Name}
+
+mutual
+
+/-- A type that holds no type of the block has the same resumed nesting at any marks of the block.
+-/
+theorem Term.resumedNest_marks_of_blockNest (f : Name → ResumedNest) :
+    {Γ : Scope} → {Λ₀ : Nesting Name Γ} → (∀ (e : Scope.Entry) (x : Var Γ e), Λ₀ x = .plain) →
+      (Λ : ResumedNesting Γ) → (A : Term k Γ) → A.nest (Nest.marks names id) @Λ₀ = .plain →
+        A.resumedNest maps (Nest.marks names f) Λ = A.resumedNest maps (fun _ => none) Λ
+  | _, _, _, _, .var _ _, _ => rfl
+  | _, _, h₀, Λ, .inst D _ _ _ as, hA => by
+    by_cases hD : D ∈ names
+    · simp only [Term.nest, Nest.marks, hD, ↓reduceIte] at hA
+      cases hA
+    · simp only [Term.nest, Nest.marks, hD, ↓reduceIte] at hA
+      simp only [Term.resumedNest, Nest.marks, hD, ↓reduceIte,
+        InstanceArgs.resumedNests_marks_of_blockNest f h₀ Λ as (Nest.all_isPlain_of_ofArgs hA)]
+  | _, _, _, _, .sort _, _ | _, _, _, _, .const .., _ | _, _, _, _, .ctor .., _
+  | _, _, _, _, .recursor .., _ | _, _, _, _, .obs .., _ | _, _, _, _, .corec .., _
+  | _, _, _, _, .equality .., _ | _, _, _, _, .refl .., _ | _, _, _, _, .transp .., _
+  | _, _, _, _, .propExt .., _ | _, _, _, _, .coind .., _ => rfl
+
+theorem InstanceArgs.resumedNests_marks_of_blockNest (f : Name → ResumedNest) :
+    {Γ Δ : Scope} → {Λ₀ : Nesting Name Γ} → (∀ (e : Scope.Entry) (x : Var Γ e), Λ₀ x = .plain) →
+      (Λ : ResumedNesting Γ) → (as : InstanceArgs k Γ Δ) →
+        (as.nest (Nest.marks names id) @Λ₀).all Nest.isPlain = true →
+        as.resumedNests maps (Nest.marks names f) Λ = as.resumedNests maps (fun _ => none) Λ
+  | _, _, _, _, _, .nil, _ => rfl
+  | _, _, _, h₀, Λ, .snoc as B, h => by
+    simp only [InstanceArgs.nest, List.all_cons, Bool.and_eq_true] at h
+    rw [InstanceArgs.resumedNests, InstanceArgs.resumedNests,
+      Term.resumedNest_marks_of_blockNest f (Nesting.liftN_plain _ h₀) _ B
+        (Nest.isPlain_iff.1 h.1),
+      InstanceArgs.resumedNests_marks_of_blockNest f h₀ Λ as h.2]
+
+end
+
+mutual
 
 /-- The resumed nesting of a type has a position exactly when its nesting has one, when those of
 its variables do. -/
@@ -644,15 +701,15 @@ theorem Term.resumedNest_isPlain
     (hm : ∀ D qs ps ϰs, (maps D qs ps ϰs).isPlain = false) :
     {Γ : Scope} → {Λ : ResumedNesting Γ} → {Λ' : Nesting Name Γ} →
       (∀ (e : Scope.Entry) (x : Var Γ e), (Λ x).isPlain = (Λ' x).isPlain) → (A : Term k Γ) →
-        (A.resumedNest maps names Λ).isPlain =
+        (A.resumedNest maps (ResumedNest.positions names) Λ).isPlain =
           (A.nest (Nest.marks names id) @Λ').isPlain
   | _, _, _, h, .var x _ => h _ x
   | _, _, _, h, .inst D _ _ _ as => by
     have has := InstanceArgs.resumedNests_isPlain hm h as
-    simp only [Term.resumedNest, Term.nest, Nest.marks, id]
-    split
-    · rfl
-    · rw [Nest.ofArgs, ← has]
+    by_cases hD : D ∈ names
+    · simp only [Term.resumedNest, Term.nest, Nest.marks, hD, ↓reduceIte]
+      rfl
+    · simp only [Term.resumedNest, Term.nest, Nest.marks, hD, ↓reduceIte, Nest.ofArgs, ← has]
       split
       · rfl
       · exact hm _ _ _ _
@@ -665,7 +722,7 @@ theorem InstanceArgs.resumedNests_isPlain
     {Γ Δ : Scope} → {Λ : ResumedNesting Γ} → {Λ' : Nesting Name Γ} →
       (∀ (e : Scope.Entry) (x : Var Γ e), (Λ x).isPlain = (Λ' x).isPlain) →
       (as : InstanceArgs k Γ Δ) →
-        (as.resumedNests maps names Λ).all ResumedNest.isPlain =
+        (as.resumedNests maps (ResumedNest.positions names) Λ).all ResumedNest.isPlain =
           (as.nest (Nest.marks names id) @Λ').all Nest.isPlain
   | _, _, _, _, _, .nil => rfl
   | _, _, _, _, h, .snoc as B => by
@@ -688,41 +745,42 @@ end
 the block has one. -/
 theorem Term.resumedNest_plain_isPlain (hm : ∀ D qs ps ϰs, (maps D qs ps ϰs).isPlain = false)
     {Γ : Scope} (A : Term k Γ) :
-    (A.resumedNest maps names ResumedNesting.plain).isPlain = (A.blockNest names).isPlain :=
+    (A.resumedNest maps (ResumedNest.positions names) ResumedNesting.plain).isPlain =
+      (A.blockNest names).isPlain :=
   Term.resumedNest_isPlain hm (fun _ _ => rfl) A
 
 /-- The result of a destructor without position in the block has no resumed nesting. -/
 theorem Term.resumedNest_eq_plain (hm : ∀ D qs ps ϰs, (maps D qs ps ϰs).isPlain = false)
     {Γ : Scope} {A : Term k Γ} (h : A.blockNest names = .plain) :
-    A.resumedNest maps names ResumedNesting.plain = .plain := by
+    A.resumedNest maps (ResumedNest.positions names) ResumedNesting.plain = .plain := by
   have hX := Term.resumedNest_plain_isPlain (names := names) hm A
   rw [h] at hX
-  generalize A.resumedNest maps names ResumedNesting.plain = X at hX
+  generalize A.resumedNest maps (ResumedNest.positions names) ResumedNesting.plain = X at hX
   cases X <;> first | rfl | cases hX
 
 /-- The resumed nesting of an instance of a type of the block is a position that holds it. -/
 theorem Term.resumedNest_of_blockName {Γ : Scope} {Λ : ResumedNesting Γ} {D : Name} :
     {A : Term k Γ} → A.blockName names = some D →
-      A.resumedNest maps names Λ = .direct (names.idxOf D)
+      A.resumedNest maps (ResumedNest.positions names) Λ = .direct (names.idxOf D)
   | .inst D' .., h => by
     simp only [Term.blockName] at h
     split at h
     · cases h
-      simp only [Term.resumedNest, ↓reduceIte, *]
+      simp only [Term.resumedNest, Nest.marks, ↓reduceIte, *]
     · cases h
 
 /-- A type whose resumed nesting is a position, when its variables have none, is an instance of a
 type of the block. -/
 theorem Term.blockName_of_resumedNest_direct
     (hm : ∀ D qs ps ϰs j, maps D qs ps ϰs ≠ .direct j) {Γ : Scope} {j : Nat} {A : Term k Γ}
-    (h : A.resumedNest maps names ResumedNesting.plain = .direct j) : A.blockName names ≠ none := by
+    (h : A.resumedNest maps (ResumedNest.positions names) ResumedNesting.plain = .direct j) :
+    A.blockName names ≠ none := by
   cases A
   case inst D qs ls ps as =>
-    simp only [Term.resumedNest] at h
-    simp only [Term.blockName]
-    split at h
-    · simp [*]
-    · split at h
+    by_cases hD : D ∈ names
+    · simp [Term.blockName, hD]
+    · simp only [Term.resumedNest, Nest.marks, hD, ↓reduceIte] at h
+      split at h
       · cases h
       · exact absurd h (hm _ _ _ _ _)
   all_goals cases h
@@ -776,8 +834,8 @@ theorem Signature.Distinct.resumedNests {D : Name} {decl : TypeDeclaration}
     {sig : Signature} → sig.Distinct → .typeDeclaration decl ∈ sig →
     ∃ sig' : Signature,
       sig.resumedNests D qs ps = some (decl.codataCases.map fun x =>
-        (x.2.1.body hqp.inst).resultResumedNest (Signature.resumedMaps sig') decl.names
-          ResumedNesting.plain x.2.2)
+        (x.2.1.body hqp.inst).resultResumedNest (Signature.resumedMaps sig')
+          (ResumedNest.positions decl.names) ResumedNesting.plain x.2.2)
   | e :: sig, hd, hm => by
     subst hD
     have hDm := TypeDeclaration.codata_name_mem_names hT
@@ -816,7 +874,8 @@ theorem Signature.Distinct.resumedNestCase {sig : Signature} (hd : sig.Distinct)
     (hpos : (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ) :
     ∃ sig' : Signature,
       ((sig.resumedNests D qs ps).getD [])[i]? =
-        some (B.resumedNest (Signature.resumedMaps sig') decl.names ResumedNesting.plain) := by
+        some (B.resumedNest (Signature.resumedMaps sig') (ResumedNest.positions decl.names)
+          ResumedNesting.plain) := by
   obtain ⟨sig', hm⟩ := Signature.Distinct.resumedNests hqp h.2.1 h.2.2 hd h.1
   refine ⟨sig', ?_⟩
   have hT' := (TypeDeclaration.mem_casesFrom (List.mem_of_getElem? hc)).1
@@ -840,7 +899,8 @@ theorem Signature.Distinct.resumedNestAt {sig : Signature} (hd : sig.Distinct) {
     (hpos : (T'.body hqp.inst).Pos d p q ς Ξ Θ B ψ) :
     ∃ sig' : Signature,
       sig.resumedNestAt D qs ps i =
-        B.resumedNest (Signature.resumedMaps sig') decl.names ResumedNesting.plain := by
+        B.resumedNest (Signature.resumedMaps sig') (ResumedNest.positions decl.names)
+          ResumedNesting.plain := by
   obtain ⟨sig', hm⟩ := hd.resumedNestCase h hqp hc hpos
   exact ⟨sig', by simp only [Signature.resumedNestAt, List.getD_eq_getElem?_getD, hm,
     Option.getD_some]⟩
@@ -931,8 +991,8 @@ theorem Signature.Distinct.resumedNests_of_suffix {sig sig' : Signature} (hd : s
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} (hT : T ∈ decl.codataTypes)
     {qs : List Quality} {ps : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs ps) :
     sig.resumedNests T.name qs ps = some (decl.codataCases.map fun x =>
-      (x.2.1.body hqp.inst).resultResumedNest (Signature.resumedMaps sig') decl.names
-        ResumedNesting.plain x.2.2) := by
+      (x.2.1.body hqp.inst).resultResumedNest (Signature.resumedMaps sig')
+        (ResumedNest.positions decl.names) ResumedNesting.plain x.2.2) := by
   obtain ⟨pre, rfl⟩ := hs
   have hDm := TypeDeclaration.codata_name_mem_names hT
   rw [Signature.resumedNests_append pre
@@ -955,7 +1015,8 @@ theorem TypeDeclaration.resumedNestCases_get {maps : ResumedMaps} {decl : TypeDe
           some (j, (((T.body hqp.inst).grade d).getD .zero),
             match (T.body hqp.inst).resultNest decl.names d with
             | .direct D => .self (decl.names.idxOf D)
-            | _ => (T.body hqp.inst).resultResumedNest maps [] (ResumedNesting.ofArgs ϰs) d)
+            | _ => (T.body hqp.inst).resultResumedNest maps (fun _ => none)
+              (ResumedNesting.ofArgs ϰs) d)
   | [], _, _, h => nomatch h
   | _ :: _, 0, _, h => by
     simp only [List.getElem?_cons_zero, Option.some.injEq] at h

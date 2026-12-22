@@ -600,7 +600,8 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       rw [Term.observation_subst_args]
       obtain ⟨sig', hrn⟩ := hd.resumedNestCase h hI.toAsMany hi hpos
       generalize hmaps : Signature.resumedMaps sig' = maps at hrn
-      have hks : ks.getD i' .none = (B.resumedNest maps decl.names ResumedNesting.plain).erase
+      have hks : ks.getD i' .none = (B.resumedNest maps
+          (ResumedNest.positions decl.names) ResumedNesting.plain).erase
           fun j => Resumption.ofArity (decide (r ∈ Mode.oneOne.erased))
             (some ((Ss.arity j).getD 0)) := by
         simp only [ks, List.getD_eq_getElem?_getD, List.getElem?_map, hrn, Option.map_some,
@@ -657,7 +658,8 @@ theorem RunsAs.corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
               (hmaps ▸ Signature.resumedMaps_isPlain sig') B
             rw [hpl] at hX
             rw [hks]
-            generalize B.resumedNest maps decl.names ResumedNesting.plain = X at hX
+            generalize B.resumedNest maps (ResumedNest.positions decl.names) ResumedNesting.plain =
+              X at hX
             cases X <;> first | rfl | cases hX
           rw [hk] at hget
           rw [hpl] at hw

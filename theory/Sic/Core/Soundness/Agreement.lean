@@ -39,7 +39,8 @@ def Destructors.Agreeable (sig : Signature) (maps : ResumedMaps) (names : List N
   | _, _, .nil => True
   | Γ, _, .cons (ps := ps₁) _ _ _ _ B _ _ ds =>
     (∀ (L : Fin k' → Level 0) {Γ' : Scope} (φ : Subst 0 Γ' (Γ.extend ps₁.length)),
-      ResumedNest.Agreeable sig names (B.resumedNest maps names ResumedNesting.plain)
+      ResumedNest.Agreeable sig names
+        (B.resumedNest maps (ResumedNest.positions names) ResumedNesting.plain)
         (B.blockNest names) ((B.substLevels L).subst φ)) ∧
       Destructors.Agreeable sig maps names ds
 
@@ -62,7 +63,8 @@ theorem Destructors.Agreeable.pos {k' : Nat} {d : Name} {p q ς : Grade} {ps' : 
       {ψ : ResultOwnership Grade ps'.length} →
       ds.Agreeable sig maps names → Destructors.Pos d p q ς ds Ξ Θ B ψ →
       ∀ (L : Fin k' → Level 0) {Γ' : Scope} (φ : Subst 0 Γ' (Ξ.extend ps'.length)),
-        ResumedNest.Agreeable sig names (B.resumedNest maps names ResumedNesting.plain)
+        ResumedNest.Agreeable sig names
+          (B.resumedNest maps (ResumedNest.positions names) ResumedNesting.plain)
           (B.blockNest names) ((B.substLevels L).subst φ)
   | _, _, _, _, _, _, _, h, .here => by
     simp only [Destructors.Agreeable] at h
@@ -86,16 +88,16 @@ theorem Term.agreeable_blockFamilies {sig' : Signature} (hsig : WfSig sig')
       Term.Positive (sig'.MapsIn decl) (Ren.liftBy _ _ Ren.empty z) A₀)
     (L : Fin decl.levels → Level 0) {Γ' : Scope} (φ : Subst 0 Γ' Γ) :
     ResumedNest.Agreeable sig decl.names
-      ((A₀.subst (decl.blockFamilies ι as)).resumedNest (Signature.resumedMaps sig') decl.names
-        ResumedNesting.plain)
+      ((A₀.subst (decl.blockFamilies ι as)).resumedNest (Signature.resumedMaps sig')
+        (ResumedNest.positions decl.names) ResumedNesting.plain)
       ((A₀.subst (decl.blockFamilies ι as)).blockNest decl.names)
       (((A₀.subst (decl.blockFamilies ι as)).substLevels L).subst φ) := by
   let mark : Name → Option Name := Nest.marks decl.names id
   let νX : Nesting Name (Γ.extendBy (.family decl.varyingParams) decl.names.length) :=
     fun x => (decl.blockFamilies ι as x).nest mark Nesting.plain
   let ϰX : ResumedNesting (Γ.extendBy (.family decl.varyingParams) decl.names.length) :=
-    fun x => (decl.blockFamilies ι as x).resumedNest (Signature.resumedMaps sig') decl.names
-      ResumedNesting.plain
+    fun x => (decl.blockFamilies ι as x).resumedNest (Signature.resumedMaps sig')
+      (ResumedNest.positions decl.names) ResumedNesting.plain
   have context_plain : ∀ {e : Scope.Entry} (y : Var Γ e),
       νX (Ren.weakenBy _ decl.names.length y) = .plain ∧
         ϰX (Ren.weakenBy _ decl.names.length y) = .plain := fun y => by
@@ -122,7 +124,7 @@ theorem Term.agreeable_blockFamilies {sig' : Signature} (hsig : WfSig sig')
       rw [hm]
     · show (decl.blockFamilies ι as _).resumedNest _ _ ResumedNesting.plain = _
       rw [TypeDeclaration.blockFamilies, h, TypeDeclaration.blockInstance]
-      simp only [Term.resumedNest, hD, ↓reduceIte]
+      simp only [Term.resumedNest, Nest.marks, hD, ↓reduceIte]
   have hNM : Subst.NestsMarked mark (decl.blockFamilies ι as) νX Nesting.plain := by
     intro b x
     rcases Var.cases_extendBy _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
@@ -133,21 +135,25 @@ theorem Term.agreeable_blockFamilies {sig' : Signature} (hsig : WfSig sig')
       refine .inl ⟨_, D, _, _, _, _, D, hX, ?_, hν⟩
       show (if D ∈ decl.names then some D else none) = some D
       simp only [hD, ite_true]
-  have hRM : Subst.ResumedNestsMarked decl.names (decl.blockFamilies ι as) ϰX
-      ResumedNesting.plain := by
+  have hRM : Subst.ResumedNestsMarked (ResumedNest.positions decl.names)
+      (decl.blockFamilies ι as) ϰX ResumedNesting.plain := by
     intro b x
     rcases Var.cases_extendBy _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
     · exact .inr ⟨y, Args.bound _, Subst.snocNames_weakenBy (fun x => Var.eta x) _ decl.names y,
         (context_plain y).2.symm⟩
     · obtain rfl := Var.extendBy_entry _ z
       obtain ⟨D, hD, -, hϰ, hX⟩ := type_var z
-      exact .inl ⟨_, D, _, _, _, _, hX, hD, hϰ⟩
+      exact .inl ⟨_, D, _, _, _, _, hX, by simp only [Nest.marks, hD, ↓reduceIte, hϰ]⟩
   have hmark : ∀ e ∈ sig', ∀ D ∈ e.names, mark D = none := fun e he D hD => by
     have hn : D ∉ decl.names := fun h => fresh e he D h hD
     show (if D ∈ decl.names then some D else none) = none
     simp only [hn, ite_false]
+  have hA₀pl : A₀.nest mark Nesting.plain = .plain := by
+    rw [Term.nest_of_fresh mark hmark A₀ hA₀]
+    exact Term.nest_plain (fun _ _ => rfl) A₀
   rw [Term.blockNest, Term.nest_subst_marked hNM, Term.nest_of_fresh mark hmark A₀ hA₀,
-    Term.resumedNest_subst_marked hRM, Term.resumedNest_of_fresh fresh A₀ hA₀.instanced,
+    Term.resumedNest_subst_marked hRM,
+    Term.resumedNest_marks_of_blockNest _ (fun _ _ => rfl) _ A₀ hA₀pl,
     Term.substLevels_subst_of (θ' := fun x => (decl.blockFamilies ι as x).substLevels L)
       (fun _ => rfl), Term.subst_subst_of (fun _ => rfl)]
   refine Term.agreeable_of (Signature.instancesAgree sig' hsig hs) L A₀ hA₀.instanced ϰX νX
@@ -156,9 +162,7 @@ theorem Term.agreeable_blockFamilies {sig' : Signature} (hsig : WfSig sig')
   · rcases Var.cases_extendBy _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
     · exact absurd (context_plain y).1 hx
     · obtain rfl := Var.extendBy_entry _ z
-      refine Term.Positive.hasMapAt (Λ := Nesting.plain) (fun _ _ => rfl) (hpos z) ?_
-      rw [Term.nest_of_fresh mark hmark A₀ hA₀]
-      exact Term.nest_plain (fun _ _ => rfl) A₀
+      exact Term.Positive.hasMapAt (Λ := Nesting.plain) (fun _ _ => rfl) (hpos z) hA₀pl
   · rcases Var.cases_extendBy _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
     · rw [(context_plain y).1, (context_plain y).2]
       exact ResumedNest.Agreeable.plain _
@@ -220,7 +224,8 @@ theorem Signature.HasCodataType.agreeable (hsig : WfSig sig) {D : Name} {decl : 
   have hT' := (TypeDeclaration.mem_casesFrom (List.mem_of_getElem? hc)).1
   have hnd := hsig.distinct.destructors_nodup ⟨h.1, hT', rfl⟩
   have hres : sig.resumedNestAt D qs' ps' i =
-      B.resumedNest (Signature.resumedMaps sig') decl.names ResumedNesting.plain := by
+      B.resumedNest (Signature.resumedMaps sig') (ResumedNest.positions decl.names)
+        ResumedNesting.plain := by
     unfold Signature.resumedNestAt
     rw [← h.2.2, Signature.Distinct.resumedNests_of_suffix hsig.distinct hsuf h.2.1 hqp]
     simp only [Option.getD_some, List.getD_eq_getElem?_getD, List.getElem?_map, hc,
