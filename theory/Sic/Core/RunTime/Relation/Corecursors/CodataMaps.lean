@@ -3,6 +3,7 @@ module
 public import Sic.Core.RunTime.Relation
 public import Sic.Core.Soundness.Corecursors.CodataMaps
 import Sic.Core.Meaning.Levels.Results
+import Sic.Core.Meaning.RunTime.Nesting
 import Sic.Core.Meaning.Uniqueness.Per
 import Sic.Core.Resumption.Positivity
 import Sic.Core.Resumption.Substitution
@@ -233,6 +234,36 @@ def Destructors.RunRecursive (names : List Name) (D : Name) (L : RunNestLeaf) {�
         (ps.map (·.requirement.run)) bs w H'' tr ∧
       L (B.subst (Subst.append (hpos.obsSubst f θ) ts.toSubst)) H'' ((o d ps).subst ts.toSubst) w
 
+/-- An address whose observations by the recursive destructors evaluate to values that the positions
+relate to the observations `o` observes the first destructor, when it is recursive, by the relation
+of run time of its result at the nesting where the positions hold these relations. -/
+theorem Destructors.RunRecursive.head (hd : sig.Distinct) {names : List Name} {D d : Name}
+    {L : Name → RunNestLeaf} {Γ : Scope} {ns : List Name} {ps : List Parameter} {p q ς : Grade}
+    {κ : Universe 0} {Θ : Telescope 0 Γ ps} {B : Term 0 (Γ.extend ps.length)}
+    {ψ : ResultOwnership Grade ps.length} {ds : Destructors 0 (.secondOrder ps ψ :: Γ) ns}
+    {θ : Subst 0 [] Γ} {f o : Observations} {H : Heap} {a n i : Nat} {ν : Nesting RunNestLeaf Γ}
+    {SΘ : FieldsRel} {RΘ : RunFieldsRel} {R : Terms 0 [] → RunRel}
+    (h : (Destructors.cons (d := d) p q ς Θ B κ ψ ds).RunRecursive sig ι P names D (L D) @θ f o H a)
+    (hB : B.blockNest names = .direct D) (hi : sig.destructorCase D d = some i)
+    (hΘ : TelRel sig ι n (fun m _ => levelRel sig ι m) .type (fun _ => .plain) (Θ.subst θ) SΘ)
+    (hRΘ : RunTelRel sig ι P n (fun m _ => levelRel sig ι m) (fun _ => .plain) (Θ.subst θ) RΘ)
+    (hR : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms →
+      RunNestRel sig ι P n (fun m _ => levelRel sig ι m)
+        (B.nest (Nest.marks names L) (Nesting.liftN ps.length @ν))
+        (B.subst (Subst.append θ ts.toSubst)) (R ts.terms))
+    (hκB : ∀ ts : Args 0 [] ps, SΘ ts.terms ts.terms →
+      ∃ k, (B.subst (Subst.append θ ts.toSubst)).IsTypeOfSort sig κ.quality k)
+    (hp : p ∉ Mode.oneOne.erased) : RunAbstractionRel P i ψ ς RΘ R (o d ps) H a := by
+  intro H' hH' ts bs hts ϖ
+  have htt := RunTelRel.fieldsRel hd (levelRel_isPer_lt hd n) hRΘ (fun _ => rfl) _ _ hΘ
+    (fun _ => rfl) H' ts.terms bs hts
+  have hτ := (TelRel.eqSubst_iff_plain hd hΘ ts ts).1 htt
+  obtain ⟨w, H'', tr, hev, hw⟩ := h .here hB hp hi H' hH' ts bs hτ
+    (RunsAsArgs.of_runTelRel_plain hRΘ _
+      (fun _ _ hl h => Parameter.grades_of_getElem? hl ▸ h) ts hτ bs hts) (hκB ts htt) ϖ
+  exact ⟨w, H'', tr, hev, ((hR ts htt).direct_inv
+    (Term.nest_marks_of_blockNest_direct names L (Nesting.liftN ps.length @ν) hB).1 _ _ _).2 hw⟩
+
 /-- The relation of run time of the destructors at a nesting relates the observations `o` to an
 address when it relates observations equal to them but at the recursive destructors, which observe
 the value at the types that `o` gives. -/
@@ -266,21 +297,7 @@ theorem RunNestDesRel.replace (hd : sig.Distinct) {names : List Name} {D : Name}
       (fun hpos => he (.there hpos)) fun hpos => hr (.there hpos)⟩
     rcases hdir.cons_inv.1 with hB | hB
     · exact he .here hB ▸ hA
-    · intro hp H' hH' ts bs hts ϖ
-      have htt := RunTelRel.fieldsRel hd (levelRel_isPer_lt hd n) hRΘ (fun _ => rfl) _ _ hΘ
-        (fun _ => rfl) H' ts.terms bs hts
-      have hτ := (TelRel.eqSubst_iff_plain hd hΘ ts ts).1 htt
-      obtain ⟨w, H'', tr, hev, hw⟩ := hr .here hB hp hi H' hH' ts bs hτ
-        (RunsAsArgs.of_runTelRel_plain hRΘ _
-          (fun _ _ hl h => Parameter.grades_of_getElem? hl ▸ h) ts hτ bs hts) (hκB ts htt) ϖ
-      have hR' := hR ts htt
-      rw [(Term.nest_marks_of_blockNest_direct names L (Nesting.liftN ps.length @ν) hB).1] at hR'
-      refine ⟨w, H'', tr, hev, ?_⟩
-      simp only [Destructors.Pos.obsSubst] at hw
-      generalize B.subst (Subst.append θ ts.toSubst) = A at hR' hw
-      generalize R ts.terms = R' at hR' ⊢
-      cases hR'
-      exact hw
+    · exact hr.head hd hB hi hΘ hRΘ hR hκB
 
 section Resumed
 

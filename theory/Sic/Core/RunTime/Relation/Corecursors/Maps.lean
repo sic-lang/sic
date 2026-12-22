@@ -1142,17 +1142,7 @@ theorem RunNestDesRel.resumed (hd : sig.Distinct)
         Parameter.grades ps' l ∉ Mode.oneOne.erased → p'.usage ∉ Mode.oneOne.erased :=
       fun _ _ hl h => Parameter.grades_of_getElem? hl ▸ h
     rcases hdir.cons_inv.1.symm with hB | hB
-    · obtain ⟨w, H'', tr, hev, hw⟩ := hrc .here hB hp hi H' hH' ts bs hτ
-        (RunsAsArgs.of_runTelRel_plain hRΘ _ hgr ts hτ bs hts) (hκB ts htt) ϖ'
-      have hR' := hR ts htt
-      rw [hmark,
-        (Term.nest_marks_of_blockNest_direct dnames Lf (Nesting.liftN ps'.length @ν') hB).1] at hR'
-      refine ⟨w, H'', tr, hev, ?_⟩
-      simp only [Destructors.Pos.obsSubst] at hw
-      generalize B.subst (Subst.append θ ts.toSubst) = A at hR' hw
-      generalize R ts.terms = R' at hR' ⊢
-      cases hR'
-      exact hw
+    · exact hrc.head hd hB hi hΘ hRΘ (hmark ▸ hR) hκB hp H' hH' ts bs hts ϖ'
     have hm₀ : B.nest mark (Nesting.liftN ps'.length ν') =
         B.nest (fun _ => none) (Nesting.liftN ps'.length ν') := by
       rw [hmark]
