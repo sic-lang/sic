@@ -50,8 +50,8 @@ structure PosInduction (M : PosMotive) (MF : PosFieldsMotive) : Prop where
   direct : ∀ {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {a : α} {A₁ A₂ : Term 0 []},
     E a A₁ A₂ → M E (.direct a) A₁ A₂
   /-- An instance of a codata type, whose family `P` relates only its instances at the uniform
-  arguments of the two instances and is closed under the change of their levels, and whose
-  destructors have the property at each pair of `P`. -/
+  arguments of the two instances and at levels of the same values as theirs, and is closed under
+  the change of the levels, and whose destructors have the property at each pair of `P`. -/
   codata : ∀ {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
     {ls ls₂ : List (Level 0)} {ps : List Grade} {as as₂ : InstanceArgs 0 [] decl.scope}
