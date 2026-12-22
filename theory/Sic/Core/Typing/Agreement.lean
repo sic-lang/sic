@@ -398,14 +398,14 @@ theorem Term.agrees_field {sig' : Signature} {maps : ResumedMaps}
     {Λr : ResumedNesting Γ'} {Λ : Nesting Name Γ'} {φ : Subst 0 [] Γ'} (hA : A.Instanced sig')
     (hn : A.blockNest decl.names = .plain)
     (hpos : ∀ (e : Scope.Entry) (x : Var Γ' e), Λ x ≠ .plain →
-      Term.Positive (sig'.PositiveIn decl) x A)
+      Term.Positive (sig'.MapsIn decl) x A)
     (hφ : ∀ {e : Scope.Entry} (x : Var Γ' e),
       ResumedNest.Agreeable sig names (Λr x) (Λ x) (φ x)) :
     ResumedNest.Agrees sig names (A.resumedNest maps [] Λr) (A.nest (fun _ => none) @Λ)
       ((A.substLevels L).subst φ) := by
   have h := Term.agreeable_of hI L _ hA Λr Λ φ
     (fun e x hx => Term.Positive.hasMapAt (Λ := Nesting.plain) (fun _ _ => rfl)
-      ((hpos e x hx).mono fun _ _ => Signature.PositiveIn.mapsIn) hn) hφ (fun x => nomatch x)
+      (hpos e x hx) hn) hφ (fun x => nomatch x)
   rwa [Term.subst_empty] at h
 
 /-- The fields `Θ` of a constructor of a block of data types, none of which is nested, renamed by
@@ -423,7 +423,7 @@ theorem WfFields.agreeable {sigF : Signature} {decl : TypeDeclaration}
     (φ : Subst 0 [] Γ') (ts : Args 0 [] pts) :
     (∀ ν ∈ Θ.nest decl.names, ∀ μs, ν ≠ .inst μs) →
     (∀ (e : Scope.Entry) (x : Var Γ' e), Λ x ≠ .plain →
-      Telescope.Positive (sigF.PositiveIn decl) x (Θ.rename β)) →
+      Telescope.Positive (sigF.MapsIn decl) x (Θ.rename β)) →
     (∀ {e : Scope.Entry} (x : Var Γ' e), ResumedNest.Agreeable sig names (Λr x) (Λ x) (φ x)) →
     ResumedNestFields.Agrees sig names decl.names
       ((Θ.rename β).resumedNestFields maps decl.names Λr) pts (Θ.nest decl.names)
@@ -436,7 +436,7 @@ theorem WfFields.agreeable {sigF : Signature} {decl : TypeDeclaration}
           (Λ : Nesting Name Γ') (φ : Subst 0 [] Γ') (ts : Args 0 [] pts),
         (∀ ν ∈ Θ.nest decl.names, ∀ μs, ν ≠ .inst μs) →
         (∀ (e : Scope.Entry) (x : Var Γ' e), Λ x ≠ .plain →
-          Telescope.Positive (sigF.PositiveIn decl) x (Θ.rename β)) →
+          Telescope.Positive (sigF.MapsIn decl) x (Θ.rename β)) →
         (∀ {e : Scope.Entry} (x : Var Γ' e),
           ResumedNest.Agreeable sig names (Λr x) (Λ x) (φ x)) →
         ResumedNestFields.Agrees sig names decl.names

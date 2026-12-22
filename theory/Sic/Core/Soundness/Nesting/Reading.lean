@@ -2789,8 +2789,7 @@ theorem Reading.readsHeads (R : Reading sig ι α I) (hS : TypingSound sig ι) (
               exact nomatch h)
           (fun e y hy => by
             rw [Telescope.rename_id_of (fun _ => rfl)]
-            exact (hpF _ hadm T' hT' y ((data_maps y hy) T' hT').1 c hc).mono
-              fun _ _ h => h.mapsIn)
+            exact hpF _ hadm T' hT' y ((data_maps y hy) T' hT').1 c hc)
           (hid _) (hid _) (hid _) hVR hNS
         rw [Telescope.rename_id_of (fun _ => rfl)] at h
         exact h
