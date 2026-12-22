@@ -308,6 +308,7 @@ inductive NestUse where
   | field
   /-- A type inside the type of a nested field, below its head. -/
   | below
+  deriving DecidableEq
 
 /-- The use of the types in the results of the destructors, or in the fields, of an instance at the
 head of a type of the use. -/
