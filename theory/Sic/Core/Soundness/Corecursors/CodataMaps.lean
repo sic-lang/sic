@@ -175,53 +175,6 @@ theorem ValidEqTerm₀.relatedObs_direct (hd : sig.Distinct) {decl : TypeDeclara
     exact ⟨⟨hd, _, _, _, hB, hB, hU, hU, fun _ _ => .rfl⟩, fun hn => absurd hp hn,
       fun _ => ⟨_, _, hB, hU, hw⟩⟩
 
-/-- The observations of two equal terms of an instance of a codata type none of whose destructors is
-recursive or nested are related by the equality of the destructors of the type at the arguments of
-the instance, and compute as the observations that it relates, whatever the instance that the
-observations carry. -/
-theorem ValidEqTerm₀.relatedObs_plain (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
-    {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
-    (h : sig.HasCodataType D decl T) {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
-    (hI : decl.AsMany qs ls ps)
-    (hrec : (T.body hI.inst).Plain decl.names) {a : InstanceArgs 0 [] decl.scope}
-    {t₁ t₂ : Term 0 []} (ht : ValidEqTerm₀ sig ι t₁ t₂ (.inst D qs ls ps a)) :
-    ∃ (S : ObsRel) (o₁ o₂ : Observations),
-      DesRel sig ι hI.sort.level.closedValue
-        (fun m _ => levelRel sig ι m) (decl.sort hI.inst).quality (fun _ => .plain)
-        ((T.body hI.inst).substLevels hI.levelSubst) a.toSubst S ∧ S o₁ o₂ ∧
-      ∀ {Δ : Scope} (ls' : List (Level 0)) (a' : InstanceArgs 0 [] Δ),
-        ObsEquiv sig ι (decl.sort hI.inst).quality
-          ((T.body hI.inst).substLevels hI.levelSubst) (t₁.observation D qs ls' ps a') o₁ ∧
-        ObsEquiv sig ι (decl.sort hI.inst).quality
-          ((T.body hI.inst).substLevels hI.levelSubst) (t₂.observation D qs ls' ps a') o₂ := by
-  obtain ⟨R, S, o₁, o₂, hDes, hS, hobs, -⟩ := ValidEqTerm₀.relatedObs_direct hd h hI ht
-  have hrs : (fun i => ((T.body hI.inst).nestAt decl.names i).map R) = fun _ => .plain :=
-    funext fun i => by
-      rw [hrec.nestAt i]
-      rfl
-  exact ⟨S, o₁, o₂, hrs ▸ hDes, hS, hobs⟩
-
-/-- The observations of two equal terms of a codata type none of whose destructors is recursive or
-nested are equal, by each destructor, at the observations of the first term by the destructors
-before it. -/
-theorem DesRel.at_pos (hd : sig.Distinct) {n : Nat} {s : Quality} {d : Name} {p q ς : Grade}
-    {ps : List Parameter} :
-    {Γ : Scope} → {ns : List Name} → {ds : Destructors 0 Γ ns} → {Ξ : Scope} →
-      {Θ : Telescope 0 Ξ ps} → {B : Term 0 (Ξ.extend ps.length)} →
-      {ψ : ResultOwnership Grade ps.length} → (hpos : ds.Pos d p q ς Ξ Θ B ψ) →
-      {rs : Nat → Nest NestLeaf} → (∀ i, rs i = .plain) → {θ : Subst 0 [] Γ} → {S : ObsRel} →
-      DesRel sig ι n (fun m _ => levelRel sig ι m) s rs ds @θ S →
-      {o₁ o₂ f₁ f₂ : Observations} → S o₁ o₂ → ObsEquiv sig ι s ds f₁ o₁ →
-      ObsEquiv sig ι s ds f₂ o₂ → ∀ ts us : Args 0 [] ps,
-      EqSubst sig ι (Context.empty.append (Θ.subst (hpos.obsSubst f₁ θ))) ts.toSubst us.toSubst →
-      ValidEqTerm₀ sig ι ((f₁ d ps).subst ts.toSubst) ((f₂ d ps).subst us.toSubst)
-        (B.subst (Subst.append (hpos.obsSubst f₁ θ) ts.toSubst))
-  | _, _, _, _, _, _, _, .here, _, hN, _, _, h, _, _, _, _, hS, hf₁, hf₂ =>
-    (DesRel.head hd h (hN 0) hS hf₁ hf₂).1
-  | _, _, _, _, _, _, _, .there hpos, _, hN, _, _, h, _, _, _, _, hS, hf₁, hf₂ =>
-    have ⟨_, h', hS'⟩ := (DesRel.head hd h (hN 0) hS hf₁ hf₂).2
-    DesRel.at_pos hd hpos (fun i => hN (i + 1)) h' hS' hf₁.tail hf₂.tail
-
 /-! ## Observations of the Maps
 
 At a recursive destructor, the observation of a map is a map again, not the resumption of an
@@ -598,29 +551,6 @@ section Resumed
 variable {names : List Name} {r : Grade} {qs : List Quality} {ls : List (Level 0)}
   {ps : List Grade} {κ : Universe 0} {χ : Grade}
 
-/-- The resumption of a term at an instance of a codata type that has a map is a corecursor of the
-type. -/
-theorem Term.Resumed.inst_corec (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
-    {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
-    (h : sig.HasCodataType D decl T) {qs₀ : List Quality} {ls' : List (Level 0)}
-    {ps₀ : List Grade} {Δ : Scope} {as' : InstanceArgs 0 [] Δ} {νs : List (Nest Name)}
-    {Ss : States 0 []} {gs : DestructorBranches 0 []} {t w : Term 0 []}
-    (hr : Term.Resumed (sig.interpret ι) names r qs ls ps κ χ Ss gs (.inst νs)
-      (.inst D qs₀ ls' ps₀ as') t w) :
-    ∃ (ts : Terms 0 []) (Ss' : States 0 []) (gs' : DestructorBranches 0 []),
-      w = .corec Grade.one D qs₀ ls' ps₀ as' ts Ss' gs' := by
-  generalize hA : Term.inst D qs₀ ls' ps₀ as' = A at hr
-  cases hr with
-  | codata =>
-    injection hA with _ hΔ hD hqs hls hps has
-    subst hΔ hD hqs hls hps
-    cases eq_of_heq has
-    exact ⟨_, _, _, rfl⟩
-  | data h' =>
-    injection hA with _ _ hD
-    subst hD
-    exact (hd.interpret.not_hasDataType_hasCodataType h' h.interpret).elim
-
 /-- A closed state, weakened then substituted, is itself. -/
 theorem States.subst_rename_weakenN_closed {n : Nat} (Ss : States 0 [])
     (τ : Subst 0 [] (Scope.extend [] n)) : (Ss.rename (Ren.weakenN n)).subst τ = Ss := by
@@ -778,46 +708,6 @@ theorem Term.Resumed.codata_red (hd : sig.Distinct) {decl : TypeDeclaration} {D 
         (by rw [ev]; exact RedStar.refl _) (.cons _ .nil) (Term.Packs.single _ _ _ _)
         (D' := T.name) (qs' := qs₀) (ls' := ls') (ps'' := ps₀) (as' := a)
       simpa only [s, Args.terms, Term.observation_subst_args] using hrd
-
-/-- The resumption `w` of a term `t` at an instance of a codata type that has a map, at a
-destructor of the type whose result holds no type of the block: the branch of the map, at the
-arguments that vary of the instance and at the state `t`, is a resumption `g` of the observation of
-`t` by the destructor, and the observation of `w` computes as `g` when the result is a type of a
-quality of the types. -/
-theorem Term.Resumed.codata_branch (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
-    {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
-    (h : sig.HasCodataType D decl T) {qs₀ : List Quality} {ps₀ : List Grade}
-    (hqp : Instance.AsMany decl.sorts decl.grades qs₀ ps₀) {ls' : List (Level 0)}
-    {as' : InstanceArgs 0 [] decl.scope} {νs : List (Nest Name)} {Ss : States 0 []}
-    {gs : DestructorBranches 0 []} {t w : Term 0 []}
-    (hr : Term.Resumed (sig.interpret ι) names r qs ls ps κ χ Ss gs (.inst νs)
-      (.inst D qs₀ ls' ps₀ as') t w)
-    {d : Name} {p q ς : Grade} {ps' : List Parameter} {Ξ : Scope}
-    {Θ : Telescope decl.levels Ξ ps'} {B : Term decl.levels (Ξ.extend ps'.length)}
-    {ψ : ResultOwnership Grade ps'.length} (hpos : (T.body hqp.inst).Pos d p q ς Ξ Θ B ψ)
-    (hB : B.blockNest decl.names = .plain) :
-    ∃ (hI' : decl.AsMany qs₀ ls' ps₀) (g : Term 0 (Scope.extend [] ps'.length)),
-      as'.InstancesAt νs ∧
-      (∀ (e : Scope.Entry) (x : Var decl.scope e), Nesting.ofArgs νs x ≠ .plain →
-        Destructors.Positive (fun _ _ => True) x (T.body hqp.inst)) ∧
-      Term.Resumed (sig.interpret ι) names r qs ls ps κ Grade.one
-        (Ss.rename (Ren.weakenN ps'.length)) (gs.rename (Ren.weakenN ps'.length))
-        (B.nest (fun _ => none) (Nesting.liftN ps'.length (hpos.nesting (Nesting.ofArgs νs))))
-        ((B.substLevels hI'.levelSubst).subst
-          (Subst.liftN _ (hpos.obsSubstOf D qs₀ ls' ps₀ as' t)))
-        (t.observation D qs₀ ls' ps₀ (InstanceArgs.positionsIn names κ r Ss νs as') d ps') g ∧
-      (hpos.sort.quality = .type → ∀ (us : Args 0 [] ps') v,
-        Computesι sig ι ((w.observation D qs₀ ls' ps₀ as' d ps').subst us.toSubst) v ↔
-          Computesι sig ι (g.subst us.toSubst) v) := by
-  obtain ⟨hI', Ss', gs', rfl, hin, -, hpo, -, hred⟩ := hr.codata_red hd h hqp
-  obtain ⟨g, hg, hw⟩ := ((hred hpos).2 as' t).1 hB
-  have hu : ∀ (e : Scope.Entry) (x : Var decl.scope e), Nesting.ofArgs νs x ≠ .plain →
-      x.level < decl.uniformScope.length := fun e x hx => (hpo e x hx).1
-  have ev : as'.varying decl.varying =
-      (InstanceArgs.positionsIn names κ r Ss νs as').varying decl.varying :=
-    (InstanceArgs.varying_positionsIn _ _ _ _ _ _ _ hu).symm
-  rw [InstanceArgs.withVarying_split, ev, InstanceArgs.withVarying_split] at hg
-  exact ⟨hI', g, hin, fun e x hx => (hpo e x hx).2, hg, hw⟩
 
 /-- The observation of a map by a destructor whose result has no position computes as that of the
 term that it maps. -/

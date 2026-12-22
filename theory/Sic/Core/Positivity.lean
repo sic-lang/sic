@@ -382,8 +382,4 @@ theorem Signature.PositiveIn.mapsIn {sig : Signature} (hd : sig.Distinct) {decl 
     {D : Name} {i : Nat} (h : sig.PositiveIn decl D i) : sig.MapsIn decl D i :=
   (h.positive_or_recursiveAt hd).imp_right .inl
 
-theorem Signature.HasMapAt.mapsIn {sig : Signature} {decl : TypeDeclaration} {D : Name} {i : Nat}
-    (h : sig.HasMapAt D i) : sig.MapsIn decl D i :=
-  .inr h
-
 end Sic.Core
