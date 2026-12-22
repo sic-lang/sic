@@ -13,8 +13,8 @@ renamed under it.
 A variable of a scope keeps its nesting under new variables, which have no position.
 A type keeps its nesting when levels replace its level variables, since the nesting does not read
 the levels, and so do the variables of the scope of a destructor.
-A function on the objects of the nestings of the variables and of the marks maps those of the nesting
-of a type.
+A function on the objects of the nestings of the variables and of the marks maps those of the
+nesting of a type.
 
 ADE have no declared types, and no nesting.
 -/
