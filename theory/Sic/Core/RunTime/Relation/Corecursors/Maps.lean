@@ -196,15 +196,16 @@ variable {names : List Name} {r : Grade} {qs : List Quality} {ls : List (Level 0
   {E₀ : List Nat} {Ps : TargetCorecBranches m} {leaf : Nat → Resumption}
 
 /-- The resumed nesting that agrees with an instance of a codata type that has a map gives each
-destructor of the type the resumed nesting of its result, which agrees with its nesting. -/
+destructor of the type its index, its grade and the resumed nesting of its result, which agrees with
+its nesting. -/
 theorem ResumedNest.Agrees.inst_inv (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasCodataType D decl T) {qs₀ : List Quality} {ls₀ : List (Level 0)}
     {ps₀ : List Grade} (hI : decl.AsMany qs₀ ls₀ ps₀) {as : InstanceArgs 0 [] decl.scope}
     {νs : List (Nest Name)}
     {ϰ : ResumedNest} (ha : ResumedNest.Agrees sig names ϰ (.inst νs) (.inst D qs₀ ls₀ ps₀ as)) :
-    ∃ dsr : ResumedNestCases, ϰ = .codata dsr ∧ ∀ c : decl.CodataCase hI.inst, c.T' = T →
-      ∃ ϰd, dsr.get c.i = some (c.p, ϰd) ∧
+    ∃ dsr : ResumedNestCases, ϰ = .codata dsr (decl.names.idxOf D) ∧
+      ∀ c : decl.CodataCase hI.inst, c.T' = T → ∃ ϰd, dsr.get c.i = some (c.j, c.p, ϰd) ∧
         ∀ (t : Term 0 []) (θ : Subst 0 [] (Scope.extend [] c.ps₁.length)),
           ResumedNest.Agrees sig names ϰd
             (c.B.nest (fun _ => none)
@@ -220,7 +221,7 @@ theorem ResumedNest.Agrees.inst_inv (hd : sig.Distinct) {decl : TypeDeclaration}
     cases eq_of_heq hT
     cases eq_of_heq has
     refine ⟨_, rfl, fun c hT => ?_⟩
-    obtain ⟨⟨p', ϰd⟩, hg, rfl⟩ := Option.map_eq_some_iff.1 (hds c hT)
+    obtain ⟨ϰd, hg⟩ := hds c hT
     exact ⟨ϰd, hg, hagree c ϰd hT hg⟩
   | data h' => exact (hd.inst_data_codata h' h hA.symm).elim
 
@@ -247,7 +248,9 @@ theorem Term.Resumed.runObservation (hd : sig.Distinct)
     (hL : ∀ i, Lρ i ≈ hI.levelSubst i) (hls₁ : Level.ListEquiv ls₀ ls₁)
     {as₀ as₁ : InstanceArgs 0 [] decl.scope} (has₁ : InstanceArgs.LevelEquiv as₀ as₁)
     {νs : List (Nest Name)} {χ : Grade} {dsr : ResumedNestCases} {t w : Term 0 []}
-    (hag : ResumedNest.Agrees sig names (.codata dsr) (.inst νs) (.inst D qs₀ ls₁ ps₀ as₁))
+    (hleafs : ∀ j, (leaf j).IsLeaf)
+    (hag : ResumedNest.Agrees sig names (.codata dsr (decl.names.idxOf D)) (.inst νs)
+      (.inst D qs₀ ls₁ ps₀ as₁))
     (hr : Term.Resumed (sig.interpret ι) names r qs ls ps κ χ Ss gs (.inst νs)
       (.inst D qs₀ ls₁ ps₀ as₁) t w)
     (ht : ValidTerm₀ sig ι t
@@ -269,7 +272,8 @@ theorem Term.Resumed.runObservation (hd : sig.Distinct)
         ∀ (τ : Subst 0 [] (Scope.extend [] ps'.length)) z,
           Computesι sig ι ((t.observation D qs₀ ls₁ ps₀ as₁ d ps').subst τ) z ↔
             Computesι sig ι ((w.observation D qs₀ ls₁ ps₀ as₁ d ps').subst τ) z)) ∧
-    ∀ {H : Heap} {a b : Nat}, H[a]? = some (.resumed m E₀ Ps (dsr.erase leaf) b) →
+    ∀ {H : Heap} {a b : Nat},
+      H[a]? = some (.resumed m E₀ Ps (dsr.erase leaf) (decl.names.idxOf D) b) →
       RunsAs sig ι P H t b
         (.inst D qs₀ ls₀ ps₀ (InstanceArgs.positionsIn names κ r Ss νs as₀)) →
       ∀ i, p ∉ Mode.oneOne.erased → sig.destructorCase D d = some i → ∀ H', H.Extends H' →
@@ -425,8 +429,10 @@ theorem Term.Resumed.runObservation (hd : sig.Distinct)
   obtain ⟨dsr', he, hdsr⟩ := hag.inst_inv hd h hI'
   cases he
   obtain ⟨ϰd, hgd, hagd⟩ := hdsr ⟨i₁, j₁, _, d, _, _, _, _, _, _, _, _, hi₁, hpos⟩ rfl
-  have hk : (dsr.erase leaf).get i₁ = some (p.run, ϰd.erase leaf) := by
-    rw [ResumedNestCases.get_erase, hgd]
+  have hk : (dsr.erase leaf).get i₁ =
+      some (decl.names.idxOf T.name, p.run, ϰd.erase leaf) := by
+    rw [ResumedNestCases.get_erase, hgd, TypeDeclaration.idxOf_codataTypes (hd.nodup hdecl)
+      (TypeDeclaration.codataTypes_getElem?_of_codataCases (List.mem_of_getElem? hi₁))]
     simp [(by decide : ∀ p : Grade, p ∉ Mode.oneOne.erased → p.run ≠ .zero) p hp]
   have hr₂ := hr₁.subst ts.toSubst
   rw [States.subst_rename_weakenN_closed, DestructorBranches.subst_rename_weakenN_closed,
@@ -439,7 +445,9 @@ theorem Term.Resumed.runObservation (hd : sig.Distinct)
   refine ⟨ϰd, _, _, _, w₁, H₂, tr, ?_, hag₂, hr₂,
     ((hxf ts ts hts).congr_computes hd (.inr (hfx hsd _))).symm.congr_computes hd
       (.inr (hfx hsd _)), hev.extends, hx, hw hsd ts,
-    fun v H₃ hres => .resumed (hH'.getElem? hHa) hk hev hres⟩
+    fun v H₃ hres => .resumed (hH'.getElem? hHa) hk hev
+      (by rwa [ResumedNest.unfold_erase hleafs _
+        (fun j hj => by subst hj; cases hagd t ts.toSubst)])⟩
   · exact Term.LevelEquiv.subst (Subst.LevelEquiv.append (Destructors.Pos.obsSubst_levelEquiv
       (fun _ _ => Term.LevelEquiv.refl _) hpos has₁.toSubst) (Subst.LevelEquiv.refl _))
       (Term.substLevels_levelEquiv hL₁ B)
@@ -964,13 +972,13 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
         refine Destructors.Pos.substLevels_rec hI.levelSubst (T.body hI.inst) ?_ Ξ Θ B ψ hpos
         intro Ξ Θ B ψ hpos hpl
         exact (hr.runObservation hd hpropd h hI hadm hκ hrec
-          (fun _ => Level.equivalence.refl _) hls₁.symm has₁.symm hag ht hpos (P := P) (m := m)
-          (E₀ := E₀) (Ps := Ps) (leaf := leaf)).1 hpl
+          (fun _ => Level.equivalence.refl _) hls₁.symm has₁.symm hleafs hag ht hpos (P := P)
+          (m := m) (E₀ := E₀) (Ps := Ps) (leaf := leaf)).1 hpl
       · intro d p q ς ps' Ξ Θ B ψ hpos
         refine Destructors.Pos.substLevels_rec hI.levelSubst (T.body hI.inst) ?_ Ξ Θ B ψ hpos
         intro Ξ Θ B ψ hpos i hp hi H' hH' ts bs hts hbs ϖ
         exact (hr.runObservation hd hpropd h hI hadm hκ hrec
-          (fun _ => Level.equivalence.refl _) hls₁.symm has₁.symm hag ht hpos).2
+          (fun _ => Level.equivalence.refl _) hls₁.symm has₁.symm hleafs hag ht hpos).2
           (hH''.getElem? (by simp))
           (hrun.mono hd ((List.prefix_append _ _).trans hH'')) i hp hi H' hH' ts bs hts hbs ϖ
   | .codataProp h hI hA _ _ _, _, _, hν, _, _, _, _, _, _, _, hAA, hag, _, _, H, b, _, _, _,

@@ -140,7 +140,7 @@ theorem EvalResume.conserve (ϖ : Multiplicity) {H H' : Heap} {n : Nat} {E : Lis
       Demand.add_zero, Demand.zero_add]
   | .codata =>
     obtain ⟨Dr', hDr, hE'⟩ := hr.le (hle hπ)
-    have hf : Resumption.factor (.codata _) ≠ .zero → ν ≤ᶜ 𝟘ᵛ := fun hf =>
+    have hf : Resumption.factor (.codata _ _) ≠ .zero → ν ≤ᶜ 𝟘ᵛ := fun hf =>
       hν fun h0 => hf ((by decide : ∀ f : Multiplicity, .zero ≤ f → f = .zero) _ (h0 ▸ hπ))
     refine ⟨_, .resumed List.getElem?_concat_length ⟨hPs, ho, hf⟩
       (hE'.mono (List.prefix_append _ _)) (hw.mono (List.prefix_append _ _)), ?_⟩
@@ -683,9 +683,7 @@ theorem EvalObs.conserve {P : Program} (hP : P.Usage) {ϖ : Multiplicity} (hϖ :
   | .resumed (H₂ := H₂) hℓ hk ho hr => by
     obtain ⟨ν, D₁, D₂, ⟨hPs, hwf, hν⟩, hE, hw, rfl⟩ := ha.resumed_inv hℓ
     obtain ⟨Dw, hvw, hDw⟩ := EvalObs.conserve hP hϖ ho hw hb
-    have hf : _ ∧ _ := match hwf with
-      | .leaf hn _ => (hn _ rfl).elim
-      | .codata hf hwf => ⟨hf _ _ _ hk, hwf _ _ _ hk⟩
+    have hf : _ ∧ _ := hwf.codata_case hk
     obtain ⟨D, hv, hD⟩ := hr.conserve ϖ hPs hf.2 hf.1 hν hvw (hE.mono ho.extends)
     refine ⟨D, hv, ?_⟩
     rw [Demand.allocated_trans ho.extends hr.extends]
