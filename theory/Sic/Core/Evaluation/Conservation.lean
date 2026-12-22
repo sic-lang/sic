@@ -209,7 +209,8 @@ theorem EvalResumeFields.conserve (ϖ : Multiplicity) {H H' : Heap} {n : Nat} {E
     {Ps : TargetCorecBranches n} {ks : ResumptionCtors} {fs : ResumptionFields}
     {as as' : List Nat} (h : EvalResumeFields H n E Ps ks fs as as' H')
     {ν : MultiplicityVector n} (hPs : TargetCorecBranches.Usage ν Ps) {π : Multiplicity}
-    (hfs : ∀ l ρ ϰ, fs.get l = some (ρ, ϰ) → (ϰ.unfold ks).Wf ∧ π ≤ (ϰ.unfold ks).factor)
+    (hfs : ∀ l ρ ϰ, fs.get l = some (ρ, ϰ) →
+      (ϰ.unfold (.data ks)).Wf ∧ π ≤ (ϰ.unfold (.data ks)).factor)
     (hν : π ≠ .zero → ν ≤ᶜ 𝟘ᵛ) {πs : List Multiplicity} {Ds Dr : Demand}
     (hs : H.PositionsDemand πs as Ds) (hr : H.EnvDemand E (π ·ᶜ ν) Dr) :
     ∃ Ds', H'.PositionsDemand πs as' Ds' ∧

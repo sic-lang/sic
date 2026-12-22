@@ -751,7 +751,7 @@ theorem ResumedNestFields.Agrees.evalResume (hd : sig.Distinct) {Pos : IndexRel 
     have hFp := FieldRel.isPer hd (levelRel_isPer_lt hd ne) hF
     -- The first field.
     have h₁ : ∃ a' H₁', EvalResume H₁ m E₀ Ps
-        ((if p.usage.run = .zero then .none else ϰ.erase leaf).unfold ks)
+        ((if p.usage.run = .zero then .none else ϰ.erase leaf).unfold (.data ks))
         (⟨some .one, fun _ => none⟩ : ResultOwnership Multiplicity 0) a a' H₁' := by
       by_cases hz : p.usage.run = .zero
       · rw [ite_eq_left_of_eq_true _ _ (eq_true hz)]
@@ -763,7 +763,7 @@ theorem ResumedNestFields.Agrees.evalResume (hd : sig.Distinct) {Pos : IndexRel 
       · subst hν
         cases ha
         exact ⟨a, H₁, .none⟩
-      rw [ResumedNest.unfold_erase hleafs ks (fun j hj => by subst hj; cases ha)]
+      rw [ResumedNest.unfold_erase hleafs (.data ks) (fun j hj => by subst hj; cases ha)]
       cases hW with
       | plain _ => exact absurd rfl hν
       | positioned _ hw _ => ?_
@@ -773,7 +773,7 @@ theorem ResumedNestFields.Agrees.evalResume (hd : sig.Distinct) {Pos : IndexRel 
         (fun _ => hBs ▸ hUt hp) hval (hH.trans hH₁)
         ((hR'.runsAs hA' (hRt hp)).mono hd hH₁) _ (Multiplicity.le_refl' _)
     obtain ⟨a', H₁', hev₁, -⟩ : ∃ a' H₁', EvalResume H₁ m E₀ Ps
-        ((if p.usage.run = .zero then .none else ϰ.erase leaf).unfold ks)
+        ((if p.usage.run = .zero then .none else ϰ.erase leaf).unfold (.data ks))
         (⟨some .one, fun _ => none⟩ : ResultOwnership Multiplicity 0) a a' H₁' ∧ True :=
       let ⟨a', H₁', h⟩ := h₁; ⟨a', H₁', h, trivial⟩
     -- The other fields.
@@ -854,7 +854,7 @@ theorem ResumedNestFields.Agrees.evalResume (hd : sig.Distinct) {Pos : IndexRel 
     -- The first field.
     have h₁ : ∃ a' H₁', EvalResume H₁ m E₀ Ps
         ((if p.usage.run = .zero then .none else
-          ResumedNest.erase leaf (.self (dnames.idxOf D))).unfold ks)
+          ResumedNest.erase leaf (.self (dnames.idxOf D))).unfold (.data ks))
         (⟨some .one, fun _ => none⟩ : ResultOwnership Multiplicity 0) a a' H₁' := by
       by_cases hz : p.usage.run = .zero
       · rw [ite_eq_left_of_eq_true _ _ (eq_true hz)]
@@ -1559,8 +1559,8 @@ theorem RunTelRel.resumed (hd : sig.Distinct)
     cases hev with
     | cons hev₁ hevs => ?_
     have e : ∀ g : Grade,
-        (if g.run = .zero then Resumption.none else ResumedNest.erase leaf .plain).unfold ks =
-          .none := fun _ => by
+        (if g.run = .zero then Resumption.none else ResumedNest.erase leaf .plain).unfold
+          (.data ks) = .none := fun _ => by
       split <;> rfl
     rw [e] at hev₁
     obtain ⟨rfl, rfl⟩ := EvalResume.det hev₁ .none
@@ -1673,7 +1673,7 @@ theorem RunTelRel.resumed (hd : sig.Distinct)
         _ _ (hΘ₁.rest_snoc t) (hΘr₁.rest_snoc t) hW hr₁ hy₁ hag rfl rfl rfl _
         (hH₁.trans hev₁.extends) _ _ hevs H'' hH''⟩
       rw [ite_eq_right_of_eq_false _ _ (eq_false (hz _ hp)),
-        ResumedNest.unfold_erase hleafs ks (fun j hj => by subst hj; cases ha)] at hev₁
+        ResumedNest.unfold_erase hleafs (.data ks) (fun j hj => by subst hj; cases ha)] at hev₁
       have hrun := (hR''.runsAs hA'' (hRt hp)).mono hd hH₁
       rw [hBs, hnu] at hrun
       obtain ⟨v, H₃, hres, -, hQ⟩ := ihR (fun hi => hκ hi hp) hνrel (hPP.1 hν) hA₁ ha hw hval

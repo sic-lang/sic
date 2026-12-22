@@ -398,7 +398,8 @@ theorem EvalResumeFields.reach {Ω : Name → Multiplicity} {H H' : Heap} {n : N
     {as as' : List Nat} (h : EvalResumeFields H n E Ps ks fs as as' H') {g : Heap.Annotation}
     (hg : g.Valid Ω H) {φ ν : MultiplicityVector n} (hφ : TargetCorecBranches.Ownership Ω φ Ps)
     (hPs : TargetCorecBranches.Usage ν Ps) {π : Multiplicity}
-    (hfs : ∀ l ρ ϰ, fs.get l = some (ρ, ϰ) → (ϰ.unfold ks).Wf ∧ π ≤ (ϰ.unfold ks).factor)
+    (hfs : ∀ l ρ ϰ, fs.get l = some (ρ, ϰ) →
+      (ϰ.unfold (.data ks)).Wf ∧ π ≤ (ϰ.unfold (.data ks)).factor)
     (hν : π ≠ .zero → ν ≤ᶜ 𝟘ᵛ) {Φ : Demand} (hΦ : Heap.EnvReach H g E (π ·ᶜ ν) Φ)
     {πs : List Multiplicity} {U_s : Demand} (hs : Heap.PositionsReach H g πs as U_s) {F : Demand}
     (hF : ∀ b, H.length ≤ b → F b = .zero) {C : Nat → Prop} :

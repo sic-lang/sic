@@ -145,11 +145,11 @@ inductive Resumption.IsLeaf : Resumption → Prop where
   /-- A state of `n` entries that the erasure erases. -/
   | erased (n : Nat) : Resumption.IsLeaf (.erased n)
 
-/-- The resumption `ϰ` of a field of a constructor of a block of data types that has a map, whose
-constructors have the resumptions `ks`: a recursive field resumes the type of the block that it
-holds by the map of the block. -/
-def Resumption.unfold (ks : ResumptionCtors) : Resumption → Resumption
-  | .self j => .data ks j
+/-- The resumption `ϰ` of a field of a constructor of a block of data types that has a map, where
+`maps` gives the map of the type of the block at each index: a recursive field resumes the type of
+the block that it holds by its map. -/
+def Resumption.unfold (maps : Nat → Resumption) : Resumption → Resumption
+  | .self j => maps j
   | ϰ => ϰ
 
 mutual
@@ -276,19 +276,23 @@ theorem ResumptionFields.mul_factor_eq_zero_of_get : (fs : ResumptionFields) →
     | succ l => exact fs.mul_factor_eq_zero_of_get h0'.2 h
 
 /-- A resumption of the factor `0` is not a recursive field, which its unfolding keeps. -/
-theorem Resumption.unfold_of_factor_eq_zero {ks : ResumptionCtors} :
-    {ϰ : Resumption} → ϰ.factor = .zero → ϰ.unfold ks = ϰ
+theorem Resumption.unfold_of_factor_eq_zero {maps : Nat → Resumption} :
+    {ϰ : Resumption} → ϰ.factor = .zero → ϰ.unfold maps = ϰ
   | .self _, h => nomatch h
   | .none, _ | .unpack _, _ | .erased _, _ | .nested _, _ | .data _ _, _ | .rebind, _ => rfl
 
-/-- The resumption of a field of a constructor of a block of data types whose map is well-formed
-is well-formed once its recursive field is unfolded. -/
-theorem Resumption.Wf.unfold {ks : ResumptionCtors} {j : Nat} (hk : (Resumption.data ks j).Wf) :
-    {ϰ : Resumption} → ϰ.Wf → (ϰ.unfold ks).Wf
-  | .self _, _ => by
-    cases hk with
-    | leaf _ hd => exact (hd _ _ rfl).elim
-    | data hz hs => exact .data hz hs
+/-- A well-formed map of a data type is well-formed at each type of its block. -/
+theorem Resumption.Wf.data_at {ks : ResumptionCtors} {j : Nat} (hk : (Resumption.data ks j).Wf)
+    (j' : Nat) : (Resumption.data ks j').Wf := by
+  cases hk with
+  | leaf _ hd => exact (hd _ _ rfl).elim
+  | data hz hs => exact .data hz hs
+
+/-- A well-formed resumption is well-formed once unfolded, when the map of each type of the block
+is. -/
+theorem Resumption.Wf.unfold {maps : Nat → Resumption} (hm : ∀ j, (maps j).Wf) :
+    {ϰ : Resumption} → ϰ.Wf → (ϰ.unfold maps).Wf
+  | .self j, _ => hm j
   | .none, h | .unpack _, h | .erased _, h | .nested _, h | .data _ _, h | .rebind, h => h
 
 /-- Each field of a constructor of the type of a well-formed resumption through a map of a data
@@ -300,12 +304,12 @@ theorem Resumption.data_fields {ks : ResumptionCtors} {i j : Nat} {fs : Resumpti
     {π : Multiplicity} (ho : (Resumption.data ks j).Wf) (hπ : π ≤ (Resumption.data ks j).factor)
     (hi : ks.get i = some (j, fs)) (l : Nat) (ρ : Multiplicity) (ϰ : Resumption)
     (hl : fs.get l = some (ρ, ϰ)) :
-    (ϰ.unfold ks).Wf ∧ π * .omega ≤ (ϰ.unfold ks).factor := by
+    (ϰ.unfold (.data ks)).Wf ∧ π * .omega ≤ (ϰ.unfold (.data ks)).factor := by
   have hϰ : ϰ.Wf ∧ (ρ = .zero → ϰ = .none) := by
     cases ho with
     | leaf _ hd => exact (hd _ _ rfl).elim
     | data hz hwf => exact ⟨hwf _ _ _ hi l ρ ϰ hl, hz _ _ _ hi l ρ ϰ hl⟩
-  refine ⟨ho.unfold hϰ.1, ?_⟩
+  refine ⟨.unfold ho.data_at hϰ.1, ?_⟩
   by_cases hπ0 : π = .zero
   · subst hπ0
     have zero_le : ∀ f : Multiplicity, .zero ≤ f → f = .zero := by decide
@@ -588,17 +592,17 @@ theorem ResumedNestCtors.get_erase {leaf : Nat → Resumption} :
   | .cons _ _ cs, i + 1 => ResumedNestCtors.get_erase cs i
 
 /-- A resumption that may end in a term already built unfolds to itself. -/
-theorem Resumption.IsLeaf.unfold {o : Resumption} (h : o.IsLeaf) (ks : ResumptionCtors) :
-    o.unfold ks = o := by
+theorem Resumption.IsLeaf.unfold {o : Resumption} (h : o.IsLeaf) (maps : Nat → Resumption) :
+    o.unfold maps = o := by
   cases h <;> rfl
 
 /-- The resumption of a resumed nesting that is no recursive field unfolds to itself, when each
 position resumes a state. -/
 theorem ResumedNest.unfold_erase {leaf : Nat → Resumption} (hleaf : ∀ j, (leaf j).IsLeaf)
-    (ks : ResumptionCtors) : {ϰ : ResumedNest} → (∀ j, ϰ ≠ .self j) →
-      (ϰ.erase leaf).unfold ks = ϰ.erase leaf
+    (maps : Nat → Resumption) : {ϰ : ResumedNest} → (∀ j, ϰ ≠ .self j) →
+      (ϰ.erase leaf).unfold maps = ϰ.erase leaf
   | .plain, _ | .map _, _ | .data _ _, _ => rfl
-  | .direct j, _ => (hleaf j).unfold ks
+  | .direct j, _ => (hleaf j).unfold maps
   | .self j, h => absurd rfl (h j)
 
 /-- The resumption of a resumed nesting resumes no state only without position, when each position

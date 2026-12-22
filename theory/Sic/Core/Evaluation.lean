@@ -267,7 +267,7 @@ inductive EvalResumeFields : Heap → (n : Nat) → List Nat → TargetCorecBran
   | cons {H H₁ H₂ : Heap} {n : Nat} {E : List Nat} {Ps : TargetCorecBranches n}
       {ks : ResumptionCtors} {ρ : Multiplicity} {ϰ : Resumption} {fs : ResumptionFields}
       {a a' : Nat} {as as' : List Nat}
-      (h : EvalResume H n E Ps (ϰ.unfold ks)
+      (h : EvalResume H n E Ps (ϰ.unfold (.data ks))
         (⟨some .one, fun _ => none⟩ : ResultOwnership Multiplicity 0) a a' H₁)
       (hs : EvalResumeFields H₁ n E Ps ks fs as as' H₂) :
       EvalResumeFields H n E Ps ks (.cons ρ ϰ fs) (a :: as) (a' :: as') H₂
