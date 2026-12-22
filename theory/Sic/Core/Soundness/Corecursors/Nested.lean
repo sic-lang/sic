@@ -134,26 +134,6 @@ maps, destructor by destructor.
 At a proposition the relation holds of any terms, since a proposition holds no instance of a block
 of types. -/
 
-/-- Each position of destructors at instantiated levels is the instantiation of a position of the
-destructors. -/
-@[elab_as_elim]
-theorem Destructors.Pos.substLevels_rec {k k' : Nat} (L : Fin k → Level k') {d : Name}
-    {p q ς : Grade} {ps : List Parameter} :
-    {Γ : Scope} → {ns : List Name} → (ds : Destructors k Γ ns) →
-    {motive : (Ξ : Scope) → (Θ : Telescope k' Ξ ps) → (B : Term k' (Ξ.extend ps.length)) →
-      (ψ : ResultOwnership Grade ps.length) → (ds.substLevels L).Pos d p q ς Ξ Θ B ψ → Prop} →
-    (∀ Ξ Θ B ψ (hpos : ds.Pos d p q ς Ξ Θ B ψ),
-      motive Ξ (Θ.substLevels L) (B.substLevels L) ψ (hpos.substLevels L)) →
-    ∀ Ξ Θ B ψ (hpos : (ds.substLevels L).Pos d p q ς Ξ Θ B ψ), motive Ξ Θ B ψ hpos
-  | _, _, .nil, _, _, _, _, _, _, hpos => by cases hpos
-  | _, _, .cons _ _ _ _ _ _ _ ds, motive, h, _, _, _, _, hpos => by
-    cases hpos with
-    | here => exact h _ _ _ _ .here
-    | there hpos =>
-      exact Destructors.Pos.substLevels_rec L ds
-        (motive := fun Ξ Θ B ψ hp => motive Ξ Θ B ψ (.there hp))
-        (fun Ξ Θ B ψ hp => h Ξ Θ B ψ (.there hp)) _ _ _ _ hpos
-
 /-- A type that computes to a type of a sort of propositions computes to a proposition. -/
 theorem ValidType₀.computesToProp {A v : Term 0 []} {k : Nat} (hA : ValidType₀ sig ι A)
     (hv : Computesι sig ι A v) (hk : v.IsTypeOfSort sig .prop k) : ComputesToProp sig ι A := by
