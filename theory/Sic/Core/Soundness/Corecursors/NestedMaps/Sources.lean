@@ -5,6 +5,7 @@ import Sic.Core.Meaning.Equality.Nesting
 import Sic.Core.Meaning.Uniqueness.Per
 import Sic.Core.Soundness.Corecursors
 import Sic.Core.Soundness.DeclaredTypes
+import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Substitution.Nesting.Binding
 import Sic.Core.Syntax.Signature
@@ -199,12 +200,6 @@ def TelSource (sig : Signature) (ι : Interpretation) (m : Name → Option NestL
       TelSource sig ι m (Nesting.lift @ν) Θ (Subst.snoc (e := .var) θ t) ts us
   | _, _, _, _, _, _, _ => False
 
-theorem Telescope.subst_lift_snoc {Γ : Scope} {ps : List Parameter}
-    (Θ : Telescope 0 (.var :: Γ) ps) (θ : Subst 0 [] Γ) (a : Term 0 []) :
-    (Θ.subst (Subst.lift θ)).subst₀ (Subst₀.single a) = Θ.subst (Subst.snoc (e := .var) θ a) := by
-  rw [Telescope.subst_lift_single]
-  exact Telescope.subst_congr (fun x => by cases x <;> rfl) Θ
-
 /-- The equality of the fields at the nestings of their scope relates them one by one. -/
 theorem TelRel.source (hd : sig.Distinct) {n : Nat} {s : Quality} {m : Name → Option NestLeaf} :
     {ps : List Parameter} → {Γ : Scope} → {ν : Nesting NestLeaf Γ} → (Θ : Telescope 0 Γ ps) →
@@ -232,7 +227,7 @@ theorem TelRel.source (hd : sig.Distinct) {n : Nat} {s : Quality} {m : Name → 
       refine ⟨.inr ⟨n, _, _, (h₀.symm.trans hrs) ▸ hF', hS.1⟩,
         fun _ => (NestRel.plain_validEqTerm_iff hd hF' _ _).1 htt, ?_⟩
       have h' := hG t htt
-      rw [Telescope.subst_lift_snoc] at h'
+      rw [Telescope.subst_lift_single_snoc] at h'
       exact TelRel.source hd Θ h' (fun i => hr (i + 1)) hS.2
     | nested hrs hF G hG =>
       cases ts with
@@ -243,7 +238,7 @@ theorem TelRel.source (hd : sig.Distinct) {n : Nat} {s : Quality} {m : Name → 
       | cons u us =>
       refine ⟨.inr ⟨n, _, _, h₀ ▸ hF, hS.1⟩, fun h => absurd (h₀.trans h) hrs, ?_⟩
       have h' := hG t
-      rw [Telescope.subst_lift_snoc] at h'
+      rw [Telescope.subst_lift_single_snoc] at h'
       exact TelRel.source hd Θ h' (fun i => hr (i + 1)) hS.2
 
 /-! ## Sources at an Instance of a Declared Type -/

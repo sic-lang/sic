@@ -9,6 +9,7 @@ import Sic.Core.Positivity.Substitution
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Corecursors.CodataMaps
 import Sic.Core.Soundness.DeclaredTypes
+import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature
 
@@ -1219,7 +1220,7 @@ theorem TelRel.related (hd : sig.Distinct) {n : Nat} {s : Quality} {rs : Nat →
     have hw := (iff _ _).2 ((htu.resumed_right hd (h₂.plain_inv hν)).symm.resumed_right hd
       (h₁.plain_inv hν)).symm
     have ih := TelRel.related hd (hG t ((iff _ _).2 htt)) hT
-      (hΘ ▸ Telescope.subst_lift_snoc Θ θ t) (fun i => hr (i + 1)) ht₃ (hs₁ t fun _ => htt)
+      (hΘ ▸ Telescope.subst_lift_single_snoc θ t Θ) (fun i => hr (i + 1)) ht₃ (hs₁ t fun _ => htt)
       (hs₂ t fun _ => htu)
     have hG'' := hresp _ _ ((iff _ _).2 htw)
     refine ⟨⟨hw, (hG'' _ _).1 ih.1⟩, fun hs => ⟨?_, (hG'' _ _).1 (ih.2 hs)⟩⟩
@@ -1239,7 +1240,7 @@ theorem TelRel.related (hd : sig.Distinct) {n : Nat} {s : Quality} {rs : Nat →
     have hν : A.nest _ _ ≠ .plain := fun h => hrs ((hr 0).trans (congrArg _ h))
     have hw := NestRel.related hd hF hT (hr 0) (hΘA ▸ ht₁) (hΘA ▸ h₁) (hΘA ▸ h₂)
     have ih := TelRel.related hd (hG t) hT
-      (hΘ ▸ Telescope.subst_lift_snoc Θ θ t)
+      (hΘ ▸ Telescope.subst_lift_single_snoc θ t Θ)
       (fun i => hr (i + 1)) ht₃ (hs₁ t fun h => absurd h hν) (hs₂ t fun h => absurd h hν)
     exact ⟨⟨hw.1, ih.1⟩, fun hs => ⟨hw.2 hs _ _, ih.2 hs⟩⟩
 termination_by structural h => h
