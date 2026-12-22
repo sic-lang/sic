@@ -223,7 +223,9 @@ theorem ResumedNest.Agrees.inst_inv (hd : sig.Distinct) {decl : TypeDeclaration}
     cases eq_of_heq has
     refine ⟨_, rfl, fun c hT => ?_⟩
     obtain ⟨ϰd, hg⟩ := hds c hT
-    exact ⟨ϰd, hg, fun hB => hagree c ϰd hT hB hg⟩
+    exact ⟨ϰd, hg, fun hB t θ => by
+      simpa only [InstanceArgs.withVarying_split] using
+        hagree c ϰd hT hB hg (as.varying decl.varying) t θ⟩
   | data h' => exact (hd.inst_data_codata h' h hA.symm).elim
 
 /-- At an instance of a codata type that has a map, the resumption `w` of a term `t` of the type of

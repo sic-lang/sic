@@ -619,15 +619,21 @@ theorem Signature.instancesAgree (sig' : Signature) (hsig : WfSig sig')
   | data hb _ _ _ _ _ _ =>
     have hT' := hT.2.1
     simp [TypeDeclaration.codataTypes, hb] at hT'
-  | codata hb _ _ hds hpF _ _ _ =>
+  | codata hb _ _ hds hpF _ _ huF =>
     have hnd := hd.destructors_nodup hT
     obtain ⟨hTd, hTm, rfl⟩ := hT
+    -- The positions of the arguments are uniform, as the block is positive only in such parameters.
+    have hU : ∀ {e : Scope.Entry} (y : Var decl.scope e), (Nesting.ofArgs νs y).isPlain = false →
+        y.level < decl.uniformScope.length := fun y hy => by
+      have h := huF T hTm y.level (Var.level_lt y) (hTmark y hy)
+      rw [Scope.length_extend] at h
+      exact Nat.lt_of_add_lt_add_right h
     rw [Signature.Distinct.resumedMaps hd hsuf hTm hI.toAsMany ϰs]
     intro θ
     rw [Term.subst]
     refine .codata ⟨hs _ hTd, hTm, rfl⟩ hI
       (fun ⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hc, hpos⟩ hT' => ?_)
-      (fun ⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hc, hpos⟩ ϰ hT' hBpl hget t θ' => ?_)
+      (fun ⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hc, hpos⟩ ϰ hT' hBpl hget bs t θ' => ?_)
       (fun ⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hc, hpos⟩ D hT' hBd => ?_)
     · obtain rfl : T = T' := hT'.symm
       exact ⟨_, by
@@ -645,7 +651,7 @@ theorem Signature.instancesAgree (sig' : Signature) (hsig : WfSig sig')
           ((hpos.positive (fun e x hx => hpF hI.inst hadm T hTm x
             (hTmark x (Nest.isPlain_eq_false hx))) e z hz).mono
             fun _ _ => Signature.PositiveIn.mapsIn) hBpl
-      · exact hpos.agreeable_obsSubst _ (InstanceArgs.Agreeable.toSubst (has.subst θ))
+      · exact hpos.agreeable_obsSubst _ ((has.subst θ).toSubst_withVarying hU bs)
     · obtain rfl : T = T' := hT'.symm
       rw [TypeDeclaration.resumedNestCases_get hI.toAsMany ϰs _ hc, hpos.grade hnd,
         (hpos.resultNest decl.names hnd).trans hBd]

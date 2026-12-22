@@ -1028,7 +1028,9 @@ mutual
 the types of the block, in the signature.
 At an instance of a codata type that has a map, the resumed nesting of the result of each destructor
 of the type that holds no type of the block agrees with its nesting at each observed term and each
-substitution of its arguments, and each recursive destructor resumes its type of the block.
+substitution of its arguments, at the uniform arguments of the instance and any arguments of the
+parameters that vary, since the recursive destructors give the type at other such arguments, and
+each recursive destructor resumes its type of the block.
 At an instance of a data type whose block has a map, the resumed nestings of the fields of each
 constructor of the block agree with their nestings at each term of these fields, at the uniform
 arguments of the instance and any arguments of the parameters that vary, since the recursive fields
@@ -1048,12 +1050,14 @@ inductive ResumedNest.Agrees (sig : Signature) (names : List Name) :
       (hds : ∀ c : decl.CodataCase hI.inst, c.T' = T → ∃ ϰ, ds.get c.i = some (c.j, c.p, ϰ))
       (hagree : ∀ (c : decl.CodataCase hI.inst) (ϰ : ResumedNest), c.T' = T →
         c.B.blockNest decl.names = .plain → ds.get c.i = some (c.j, c.p, ϰ) →
-        ∀ (t : Term 0 []) (θ : Subst 0 [] (Scope.extend [] c.ps₁.length)),
+        ∀ (bs : Args 0 [] decl.varyingParams) (t : Term 0 [])
+          (θ : Subst 0 [] (Scope.extend [] c.ps₁.length)),
           ResumedNest.Agrees sig names ϰ
             (c.B.nest (fun _ => none)
               (Nesting.liftN c.ps₁.length (c.hd.nesting (Nesting.ofArgs νs))))
             (((c.B.substLevels hI.levelSubst).subst
-              (Subst.liftN _ (c.hd.obsSubstOf E qs ls ps as t))).subst θ))
+              (Subst.liftN _ (c.hd.obsSubstOf E qs ls ps
+                ((as.uniform decl.varying).withVarying bs) t))).subst θ))
       (hself : ∀ (c : decl.CodataCase hI.inst) (D : Name), c.T' = T →
         c.B.blockNest decl.names = .direct D →
           ds.get c.i = some (c.j, c.p, .self (decl.names.idxOf D))) :
