@@ -673,6 +673,16 @@ theorem Args.LevelEquiv.snocVarying {k : Nat} {Γ : Scope} : {n : Nat} →
   | _ + 1, .cons _ _, .cons _ _, _, _, .cons hB hbs, ht =>
     .cons hB (Args.LevelEquiv.snocVarying hbs ht)
 
+/-- Arguments equal up to their levels to those with the uniform arguments of others are equal to
+these at each uniform parameter. -/
+theorem InstanceArgs.LevelEquiv.toSubst_of_uniform {k : Nat} {Γ Δ : Scope} {n : Nat}
+    {as as' : InstanceArgs k Γ (Δ.extend n)} {bs : Args k Γ (List.replicate n ⟨.zero, .zero⟩)}
+    (h : InstanceArgs.LevelEquiv ((as.uniform n).withVarying bs) as') {e : Scope.Entry}
+    (x : Var (Δ.extend n) e) (hx : x.level < Δ.length) :
+    Term.LevelEquiv (as.toSubst x) (as'.toSubst x) := by
+  rw [← InstanceArgs.toSubst_uniform_withVarying as bs x hx]
+  exact h.toSubst x
+
 theorem InstanceArgs.LevelEquiv.boundVarying {k : Nat} {Γ Δ : Scope} (n : Nat)
     {as₁ as₂ : InstanceArgs k Γ (Δ.extend n)} (h : InstanceArgs.LevelEquiv as₁ as₂) :
     InstanceArgs.LevelEquiv (as₁.boundVarying n) (as₂.boundVarying n) :=
