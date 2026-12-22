@@ -345,9 +345,9 @@ parameters that vary.
 The graph of the nestings reads each type alone, and this relation tells what it does not: the
 instances of the block at the positions of one type are related to those at the positions of the
 other.
-At the use `field`, the head of the types may be an instance of a codata type whose destructors are
-recursive, and at any other use none is; the types in the results of the destructors and in the
-fields are read at the inner use.
+The head of the types may be an instance of a codata type whose destructors are recursive, except at
+the use `below`; the types in the results of the destructors and in the fields are read at the inner
+use.
 -/
 inductive NestPos (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 0 [])) :
     NestUse → Nest Name → Nest Name → Term 0 [] → Term 0 [] → Prop where
@@ -357,8 +357,8 @@ inductive NestPos (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 0 
   | direct {use : NestUse} {D : Name} {A₁ A₂ : Term 0 []} (h : E D A₁ A₂) :
       NestPos sig ι E use (.direct D) (.direct D) A₁ A₂
   /-- Instances of a codata type of the signature at levels of the same values, none of whose
-  destructors is nested or recursive to another type of its block, and, at another use than `field`,
-  none of whose destructors is recursive, related by a family `P` of the instances of its block,
+  destructors is nested or recursive to another type of its block, and, at the use `below`, none of
+  whose destructors is recursive, related by a family `P` of the instances of its block,
   whose destructors, at each pair of instances that `P` relates, hold related instances at their
   positions, read at the nestings of the arguments, and instances that `P` relates in the results of
   their recursive destructors.
@@ -373,8 +373,8 @@ inductive NestPos (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 0 
       {νs₁ νs₂ : List (Nest Name)} (h : sig.HasCodataType D decl T)
       (hI : decl.AsMany qs ls₁ ps)
       (hls : Level.ListEquiv ls₁ ls₂)
-      (hrec : use ≠ .field → (T.body hI.inst).Plain decl.names)
-      (hdir : use = .field → (T.body hI.inst).Direct decl.names D)
+      (hrec : use = .below → (T.body hI.inst).Plain decl.names)
+      (hdir : (T.body hI.inst).Direct decl.names D)
       (hpre : ¬ (T.body hI.inst).Plain decl.names → sig.HasPrelude)
       (P : Name → Term 0 [] → Term 0 [] → Prop)
       (hP : P D (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂))

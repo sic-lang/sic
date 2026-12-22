@@ -108,15 +108,6 @@ theorem DestructorBranches.occurs_erase {sig : Signature} {S : Set Grade} [Decid
           pss.tail h
       simp at hp
 
-theorem DestructorBranches.lt_length_of_get {k : Nat} {Γ : Scope} :
-    {vs : DestructorBranches k Γ} → {i : Nat} →
-      {a : Σ n m a, Term k (((Γ.extend n).extend m).extend a)} → vs.get i = some a →
-        i < vs.length
-  | .nil, _, _, h => nomatch h
-  | .cons .., 0, _, _ => Nat.zero_lt_succ _
-  | .cons _ _ _ _ vs, _ + 1, _, h =>
-    Nat.succ_lt_succ (DestructorBranches.lt_length_of_get (vs := vs) h)
-
 theorem _root_.Sic.Grading.GradeVector.extendParams_extendParams_extendParams_addNat {Γ : Scope}
     (γ : GradeVector Γ.length) (r₀ r₁ r₂ : Grade) (ps₀ ps₁ ps₂ : List Parameter)
     (x : Fin Γ.length) :

@@ -831,6 +831,30 @@ theorem Destructors.exists_pos {k : Nat} {d : Name} :
       obtain ⟨p', q', ς', ps', Ξ, Θ', B', ψ', ⟨hpos⟩⟩ := Destructors.exists_pos ds h'
       exact ⟨p', q', ς', ps', Ξ, Θ', B', ψ', ⟨.there hpos⟩⟩
 
+/-- Each position among the cases of a block of codata types holds a case at every instance. -/
+theorem TypeDeclaration.exists_codataCase {decl : TypeDeclaration}
+    (I : Instance decl.sorts decl.grades) {i : Nat} (hi : i < decl.codataCases.length) :
+    ∃ c : decl.CodataCase I, c.i = i := by
+  rcases hc : decl.codataCases[i]? with _ | ⟨j, T, d⟩
+  · rw [List.getElem?_eq_getElem hi] at hc
+    cases hc
+  · obtain ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, ⟨hd⟩⟩ := Destructors.exists_pos (T.body I)
+      (TypeDeclaration.mem_casesFrom (List.mem_of_getElem? hc)).2
+    exact ⟨⟨i, j, T, d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hc, hd⟩, rfl⟩
+
+/-- Two cases at the same position are equal when the destructors of their type have distinct
+names. -/
+theorem TypeDeclaration.CodataCase.ext_index {decl : TypeDeclaration}
+    {I : Instance decl.sorts decl.grades} {c c' : decl.CodataCase I}
+    (hn : c.T'.destructors.Nodup) (h : c'.i = c.i) : c' = c := by
+  obtain ⟨i, j, T, d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hi, hd⟩ := c
+  obtain ⟨i', j', T', d', p', q', ς', ps₁', Ξ', Θ', B', ψ', hi', hd'⟩ := c'
+  cases h
+  cases hi.symm.trans hi'
+  exact Destructors.Pos.forall_of hn (motive := fun {p' q' ς' ps₁' Ξ' Θ' B' ψ'} hd' =>
+    (⟨i, j, T, d, p', q', ς', ps₁', Ξ', Θ', B', ψ', hi', hd'⟩ : decl.CodataCase I) =
+      ⟨i, j, T, d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hi, hd⟩) hd rfl hd'
+
 theorem Destructors.isSome_grade {k : Nat} :
     {Γ : Scope} → {ns : List Name} → (ds : Destructors k Γ ns) → ns.Nodup → ∀ d ∈ ns,
       ∃ p, ds.grade d = some p := fun ds hn d hd => by

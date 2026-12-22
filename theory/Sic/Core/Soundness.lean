@@ -1141,8 +1141,8 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
             have hdT := (presuppositions.wfCtx (contextPresuppositions.hasType hA₀)).distinct
             exact ⟨.field, fun R => R.readsFieldType_head (soundnessIn.typingSound hdis hord) hdis
               hι hpre fresh I as hA₀ (fun z => (hpos z).inst_args hdT hDn) η, id⟩
-          · exact ⟨.below, fun R => R.readsFieldType (soundnessIn.typingSound hdis hord) .below hι
-              fresh I as hA₀ (fun z => hP _ (hpos z)) η, NestPos.ofBelow⟩
+          · exact ⟨.below, fun R => R.readsFieldType (soundnessIn.typingSound hdis hord) hdis .below
+              hι hpre fresh I as hA₀ (fun z => hP _ (hpos z)) η, NestPos.ofBelow⟩
         have h := Term.validBlockNest (soundnessIn.typingSound hdis hord) hdis hι hpre fresh I as
           hA₀ hκ hq hmem hκI (fun z => (hpos z).toPositive) η use hread hσ ((has η).2 σ₁ σ₂ hσ)
         rw [hn] at h
@@ -1284,7 +1284,7 @@ theorem declarationSoundnessIn : DeclarationSoundnessIn := by
         have h := Term.validBlockNest (soundnessIn.typingSound hdis hord) hdis hι hpre fresh I
           (as.rename (Ren.weakenN ps.length)) hA₀ hκ hq hmem hκI
           (fun z => hpos z) η .map
-          (fun R => R.readsFieldType (soundnessIn.typingSound hdis hord) .map hι fresh I
+          (fun R => R.readsFieldType (soundnessIn.typingSound hdis hord) hdis .map hι hpre fresh I
             (as.rename (Ren.weakenN ps.length)) hA₀ (fun z => hpos z) η)
           (σ₁ := Subst.append σ₁ τ₁) (σ₂ := Subst.append σ₂ τ₂)
           (by rw [Context.atLevels, Context.substLevels_append]; exact hστ)

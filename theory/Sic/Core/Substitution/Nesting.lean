@@ -111,10 +111,6 @@ theorem Destructors.Plain.rename {Γ Δ : Scope} {names : List Name} {ns : List 
     {ds : Destructors k Δ ns} (h : ds.Plain names) : (ds.rename ρ).Plain names :=
   fun ν hν => h ν (Destructors.nest_rename names ρ ds ▸ hν)
 
-theorem Destructors.Plain.of_rename {Γ Δ : Scope} {names : List Name} {ns : List Name}
-    (ρ : Ren Γ Δ) {ds : Destructors k Δ ns} (h : (ds.rename ρ).Plain names) : ds.Plain names :=
-  fun ν hν => h ν ((Destructors.nest_rename names ρ ds).symm ▸ hν)
-
 theorem Destructors.Direct.of_rename {Γ Δ : Scope} {names : List Name} {D : Name}
     {ns : List Name} (ρ : Ren Γ Δ) {ds : Destructors k Δ ns} (h : (ds.rename ρ).Direct names D) :
     ds.Direct names D :=
@@ -656,6 +652,78 @@ theorem InstanceArgs.instancesAt_of_toSubst {α : Type} {k : Nat} {Γ : Scope} :
   | _, _ :: _, .nil, _ => trivial
   | _, _ :: νs, .snoc as _, h =>
     ⟨h _ .zero, InstanceArgs.instancesAt_of_toSubst νs as fun e y => h e (.succ y)⟩
+
+/-- A substitution that gives each variable an instance at each position of its nesting does so
+under new variables, which have no position. -/
+theorem Subst.liftN_instancesAt :
+    {Γ Δ : Scope} → (n : Nat) → (θ : Subst k Γ Δ) → {ν : Nesting α Δ} →
+      (∀ (e : Scope.Entry) (x : Var Δ e), (θ x).InstancesAt (ν x)) →
+      ∀ (e : Scope.Entry) (x : Var (Δ.extend n) e),
+        (Subst.liftN n θ x).InstancesAt (Nesting.liftN n @ν x)
+  | _, _, 0, _, _, h => h
+  | Γ, Δ, n + 1, θ, _, h =>
+    Subst.liftN_instancesAt (Γ := .var :: Γ) (Δ := .var :: Δ) n (Subst.lift θ) fun _ x =>
+      match x with
+      | .zero => trivial
+      | .succ x => Term.instancesAt_rename _ (h _ x)
+
+mutual
+
+/-- A substitution that gives each variable an instance at each position of its nesting gives a
+type such an instance at its own nesting. -/
+theorem Term.instancesAt_nest_subst (mark : Name → Option α) :
+    {Γ Δ : Scope} → (θ : Subst k Γ Δ) → {ν : Nesting α Δ} →
+      (∀ (e : Scope.Entry) (x : Var Δ e), (θ x).InstancesAt (ν x)) → (A : Term k Δ) →
+        (A.subst θ).InstancesAt (A.nest mark @ν)
+  | _, _, θ, _, h, .var x ts => by
+    rw [Term.subst, Term.instantiate_eq_subst₀]
+    exact Term.instancesAt_subst₀ _ (h _ x)
+  | _, _, θ, _, h, .inst D _ _ _ as => by
+    rw [Term.subst]
+    unfold Term.nest
+    cases mark D with
+    | some _ => trivial
+    | none =>
+      show Term.InstancesAt (Nest.ofArgs _) _
+      unfold Nest.ofArgs
+      split
+      · trivial
+      · exact InstanceArgs.instancesAt_nest_subst mark θ h as
+  | _, _, _, _, _, .sort _ | _, _, _, _, _, .const .. | _, _, _, _, _, .ctor ..
+  | _, _, _, _, _, .recursor .. | _, _, _, _, _, .obs .. | _, _, _, _, _, .corec ..
+  | _, _, _, _, _, .equality .. | _, _, _, _, _, .refl .. | _, _, _, _, _, .transp ..
+  | _, _, _, _, _, .propExt .. | _, _, _, _, _, .coind .. => trivial
+
+/-- A substitution that gives each variable an instance at each position of its nesting gives
+arguments such instances at their own nestings. -/
+theorem InstanceArgs.instancesAt_nest_subst (mark : Name → Option α) :
+    {Γ Δ Ξ : Scope} → (θ : Subst k Γ Δ) → {ν : Nesting α Δ} →
+      (∀ (e : Scope.Entry) (x : Var Δ e), (θ x).InstancesAt (ν x)) → (as : InstanceArgs k Δ Ξ) →
+        (as.subst θ).InstancesAt (as.nest mark @ν)
+  | _, _, _, _, _, _, .nil => trivial
+  | _, _, _, θ, _, h, .snoc as B =>
+    ⟨Term.instancesAt_nest_subst mark (Subst.liftN _ θ) (Subst.liftN_instancesAt _ θ h) B,
+      InstanceArgs.instancesAt_nest_subst mark θ h as⟩
+
+end
+
+/-- The observations of a term by the destructors before one, with arguments that are instances at
+the positions of the nestings of the parameters, are such instances at the nestings of the scope of
+this destructor. -/
+theorem Destructors.Pos.instancesAt_obsSubst {k' : Nat} {Γ' : Scope} {d : Name}
+    {p q ς : Grading.Grade} {ps' : List Parameter}
+    {o : Name → (ps' : List Parameter) → Term k (Γ'.extend ps'.length)} :
+    {Δ : Scope} → {ns : List Name} → {ds : Destructors k' Δ ns} → {Ξ : Scope} →
+      {Θ : Telescope k' Ξ ps'} → {B : Term k' (Ξ.extend ps'.length)} →
+      {ψ : ResultOwnership Grading.Grade ps'.length} → (hd : Destructors.Pos d p q ς ds Ξ Θ B ψ) →
+      {σ : Subst k Γ' Δ} → {Λ : Nesting α Δ} →
+      (∀ (e : Scope.Entry) (x : Var Δ e), (σ x).InstancesAt (Λ x)) →
+      ∀ (e : Scope.Entry) (x : Var Ξ e), (hd.obsSubst o σ x).InstancesAt (hd.nesting @Λ x)
+  | _, _, _, _, _, _, _, .here, _, _, h => h
+  | _, _, _, _, _, _, _, .there hd, _, _, h => hd.instancesAt_obsSubst fun _ x =>
+    match x with
+    | .zero => trivial
+    | .succ x => h _ x
 
 /-- Arguments that are instances at the positions of their nestings stay so when their arguments
 that vary are replaced, when only the uniform parameters have positions. -/

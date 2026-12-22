@@ -350,6 +350,20 @@ theorem Term.nest_rel_of_nest_eq {r : α → β → β → Prop} {m : Name → O
     Nest.Rel₃ r (B.nest (fun _ => none) @ν₁) (B.nest m @ν₂) (B.nest m @ν₂) :=
   hm ▸ Term.nest_rel₃ h B
 
+/-- A type that holds no type of the block or is an instance of one has a position at the names of
+the block when its nesting at other marks of the block, whose positions relate to its own, has one.
+-/
+theorem Term.nest_marks_ne_plain {r : Name → β → β → Prop} {names : List Name} {f : Name → β}
+    {Γ : Scope} {ν₁ : Nesting Name Γ} {ν₂ : Nesting β Γ} {D : Name} {B : Term k Γ}
+    (hν : Nesting.Rel₃ r @ν₁ @ν₂ @ν₂)
+    (h : B.blockNest names = .plain ∨ B.blockNest names = .direct D)
+    (hB : B.nest (Nest.marks names f) @ν₂ ≠ .plain) :
+    B.nest (Nest.marks names id) @ν₁ ≠ .plain := fun hB₁ => by
+  have hp := Term.blockNest_eq_plain_of_marks h hB₁
+  rw [Term.nest_marks_of_blockNest names id (fun _ _ => rfl) _ B hp] at hB₁
+  rw [Term.nest_marks_of_blockNest names f (fun _ _ => rfl) _ B hp] at hB
+  exact hB ((Term.nest_rel₃ hν B).eq_plain.1.2 hB₁)
+
 theorem InstanceArgs.nest_rel₃ {r : α → β → γ → Prop} {Γ Δ : Scope} {ν₁ : Nesting α Γ}
     {ν₂ : Nesting β Γ} {ν₃ : Nesting γ Γ} (h : Nesting.Rel₃ r @ν₁ @ν₂ @ν₃)
     (as : InstanceArgs k Γ Δ) :

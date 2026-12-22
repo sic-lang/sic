@@ -1,6 +1,5 @@
 module
 
-public import Sic.Core.Meaning.Equality.Properties
 public import Sic.Core.Meaning.RunTime.Monotonicity
 public import Sic.Core.RunTime.Relation
 public import Sic.Core.Shape.Results.Substitution
@@ -21,7 +20,6 @@ import Sic.Core.RunTime.Subsumption
 import Sic.Core.Shape.Results.Factor
 import Sic.Core.Shape.Results.Lifting
 import Sic.Core.Soundness.Closed
-import Sic.Core.Soundness.Corecursors
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
 
@@ -1149,14 +1147,14 @@ theorem RunNestRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         cases hτl with
         | inst hτls =>
         obtain ⟨_, _, _, hrs, hDes, hSg, hfg⟩ := ValidTerm₀.desRel hd h hI hκ ht
-        refine NestedRunsAt.inst (n := n) hd hord (fun _ => hr) hb hbn h hI hadm (hrec nofun)
+        refine NestedRunsAt.inst (n := n) hd hord (fun _ => hr) hb hbn h hI hadm (hrec rfl)
           fun d p q ς ps₁ Ξ Θ B ψ hpos hpu => ?_
         obtain ⟨SΘ, RΘ, Rb, i, hi, hΘ, -, hRΘ, hAbs, hN⟩ := RunNestDesRel.nestedRuns hd hord hr
           hb hbn hprop rfl (hpos.substLevels hI.levelSubst)
           (hSb (Family.gfp Eb (CodataType.runBlockStep decl.codataTypes Sb)) Family.gfp_respects
             T hT ls hI as hA₀)
-          (((hrec nofun).substLevels _).direct T.name)
-          (fun hnp => absurd ((hrec nofun).substLevels _) hnp)
+          (((hrec rfl).substLevels _).direct T.name)
+          (fun hnp => absurd ((hrec rfl).substLevels _) hnp)
           (Nesting.ofArgs_rel₃ hτs) (Nesting.ofArgs_rel₃ hτqs) (Nesting.ofArgs_rel₃ hτls)
           (Nesting.ofArgs_rel₃ hνs)
           (hS T hT ls ls hI as as hP')
@@ -1168,12 +1166,12 @@ theorem RunNestRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
               (TypeDeclaration.codataTypes_nodup (hd.nodup hdecl)) hT hA₀ hw
             hAbs H o a (ObsEquiv.of_computes hd h hI.toAsMany _ hu hco) hSo⟩,
           fun ts hts => (hN ts hts).1 ((Term.blockNest_substLevels _ _ B).trans
-            ((hrec nofun).pos hpos))⟩
+            ((hrec rfl).pos hpos))⟩
   | .codataProp h hI hA hadm hκ _, _, _, _, _, hν, hP, _, _ => by
     subst hA
     cases hν with
     | inst _ =>
-      obtain ⟨_, _, _, ⟨⟩, -, hrec, -⟩ := hP.inst_inv hd h hI nofun
+      obtain ⟨_, _, _, ⟨⟩, -, hrec, -⟩ := hP.inst_inv hd h hI
       exact NestedRunsAt.inst (n := n) hd hord (fun _ => hr) hb hbn h hI hadm hrec
         fun _ _ _ _ _ _ _ _ _ hpos hpu => absurd (hprop h hI.toAsMany hadm hκ hpos) hpu
   | .data h _ hA .., _, _, _, _, hν, _, _, _

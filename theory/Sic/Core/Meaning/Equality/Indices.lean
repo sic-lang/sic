@@ -600,6 +600,25 @@ theorem IndexRel.Near.step {E : IndexRel Idx} {F : Family Idx α → Family Idx 
     (hF : E D b b → F X D b a) : F X D c a :=
   h.elim (fun e => e ▸ hF (e ▸ hc)) fun h => (hb X hX D b c h a).1 (hF ((hE D).left h))
 
+/-- What a family holds of at an argument near `c` respects the relation of the arguments. -/
+theorem IndexRel.Near.exists_respects {E : IndexRel Idx} (hE : ∀ D, IsPer (E D))
+    (Q : Family Idx α) :
+    Family.Respects E fun D c a => ∃ b, Q D b a ∧ IndexRel.Near E D b c :=
+  fun _ _ _ hc _ => ⟨fun ⟨b, hq, hn⟩ => ⟨b, hq, (IndexRel.Near.respects hE hc).1 hn⟩,
+    fun ⟨b, hq, hn⟩ => ⟨b, hq, (IndexRel.Near.respects hE hc).2 hn⟩⟩
+
+/-- The greatest fixed point holds of what a family `Q` holds of, when `Q` is consistent with the
+step at each argument of the support, up to the arguments that the relation `E` relates to those of
+`Q`. -/
+theorem Family.gfp_near {E : IndexRel Idx} {F : Family Idx α → Family Idx α} {Q : Family Idx α}
+    (hE : ∀ D, IsPer (E D)) (hb : Family.Bisim E F)
+    (hQ : ∀ D b, E D b b → ∀ a, Q D b a →
+      F (fun D c a => ∃ b, Q D b a ∧ IndexRel.Near E D b c) D b a)
+    {D : Name} {b : Idx} {a : α} (h : Q D b a) : Family.gfp E F D b a := by
+  have hX := IndexRel.Near.exists_respects hE Q
+  exact Family.gfp_greatest hX (fun D c hc a ⟨b, hq, hn⟩ =>
+    IndexRel.Near.step hE hb hX hn hc fun hb' => hQ D b hb' a hq) ⟨b, h, .inl rfl⟩
+
 /-- The greatest fixed point given by a datum holds, at an argument of both supports, of what `ρ`
 relates to what it holds of, in the greatest fixed point that a second datum gives, when the steps
 do so at an argument of both supports for families that do so: `Family.lfp_rel` for the greatest

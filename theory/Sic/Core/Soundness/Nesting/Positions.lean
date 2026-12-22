@@ -333,8 +333,8 @@ theorem NestDesPos.none_of_plain {E : IndexRel (Term 0 [])} {names : List Name}
 
 /-! ## The Uses
 
-The use `field` replaces the plainness of a codata type at the head by its directness, which the
-plainness implies, so that the types read at the use `below` are read at the use `field`. -/
+The use `below` asks the plainness of a codata type at the head, which the use `field` does not, so
+that the types read at the use `below` are read at the use `field`. -/
 
 /-- Two types that hold related instances at their positions at the use `below` hold them at the use
 `field`. -/
@@ -343,8 +343,8 @@ theorem NestPos.ofBelow {E : IndexRel (Term 0 [])} :
       NestPos sig ι E .field τ₁ τ₂ A₁ A₂
   | _, _, _, _, .plain => .plain
   | _, _, _, _, .direct h => .direct h
-  | _, _, _, _, .codata (D := D) h hI hls hrec _ hpre P hP hu hS =>
-    .codata h hI hls (fun h => (h rfl).elim) (fun _ => (hrec nofun).direct D) hpre P hP hu hS
+  | _, _, _, _, .codata h hI hls _ hdir hpre P hP hu hS =>
+    .codata h hI hls nofun hdir hpre P hP hu hS
   | _, _, _, _, .data h hI hls a₁ a₂ hctx ha hS => .data h hI hls a₁ a₂ hctx ha hS
 
 end

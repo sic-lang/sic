@@ -7,7 +7,6 @@ public import Sic.Core.Typing
 import Sic.Core.Meaning.Judgments
 import Sic.Core.Positivity.Nesting
 import Sic.Core.Positivity.Substitution
-import Sic.Core.Soundness.Corecursors
 import Sic.Core.Soundness.DeclaredTypes
 import Sic.Core.Soundness.Levels
 import Sic.Core.Soundness.Recursors.Nested
@@ -691,17 +690,17 @@ def NestUse.marks : NestUse → Signature → TypeDeclaration → Name → Nat �
 theorem NestUse.inner_inner (use : NestUse) : use.inner.inner = use.inner := by
   cases use <;> rfl
 
-theorem NestUse.inner_ne_field (use : NestUse) : use.inner ≠ .field := by
-  cases use <;> nofun
 
-theorem NestUse.mapsIn_of_inner {sig : Signature} {decl : TypeDeclaration} {D : Name} {i : Nat} :
+theorem NestUse.mapsIn_of_inner {sig : Signature} (hd : sig.Distinct) {decl : TypeDeclaration}
+    {D : Name} {i : Nat} :
     (use : NestUse) → use.inner.marks sig decl D i → sig.MapsIn decl D i
   | .map, h => h
-  | .field, h | .below, h => h.mapsIn
+  | .field, h | .below, h => h.mapsIn hd
 
-theorem Signature.PositiveIn.inner {sig : Signature} {decl : TypeDeclaration} {D : Name} {i : Nat}
-    (h : sig.PositiveIn decl D i) : (use : NestUse) → use.inner.marks sig decl D i
-  | .map => h.mapsIn
+theorem Signature.PositiveIn.inner {sig : Signature} (hd : sig.Distinct) {decl : TypeDeclaration}
+    {D : Name} {i : Nat} (h : sig.PositiveIn decl D i) :
+    (use : NestUse) → use.inner.marks sig decl D i
+  | .map => h.mapsIn hd
   | .field | .below => h
 
 /-- The types typed in the signature `Σ_T` and strictly positive in the variables with a position,
@@ -960,7 +959,7 @@ structure Reading (sig : Signature) (ι : Interpretation) (α I : Type) where
   /-- A recursive destructor is read with the destructors after it. -/
   recursive_head : ∀ {use : NestUse}, Reading.RecursiveHead sig ι blk (dr use) ok
   /-- An instance of a codata type none of whose destructors is nested or recursive to another type
-  of its block, and, at another use than `field`, none of whose destructors is recursive, is read
+  of its block, and, at the use `below`, none of whose destructors is recursive, is read
   at the nestings of its arguments, when its destructors are read at its instances at the uniform
   arguments and at equal arguments of the parameters that vary, with its instances in the results
   of its recursive destructors read by any relations that a reading of the positions gives them.
@@ -972,8 +971,8 @@ structure Reading (sig : Signature) (ι : Interpretation) (α I : Type) where
     {ls : List (Level 0)} {ps : List Grade} {as₁ as₂ as₁' as₂' : InstanceArgs 0 [] decl.scope}
     {νs₁ νs₂ : List (Nest α)} (_ : sig.HasCodataType D decl T)
     (hI : decl.AsMany qs ls ps),
-    (use ≠ .field → (T.body hI.inst).Plain decl.names) →
-    (use = .field → (T.body hI.inst).Direct decl.names D) →
+    (use = .below → (T.body hI.inst).Plain decl.names) →
+    (T.body hI.inst).Direct decl.names D →
     (¬ (T.body hI.inst).Plain decl.names → sig.HasPrelude ∧
       CodataType.SupportClosed sig ι D T hI.toAsMany hI.sort.level.closedValue
         (fun m _ => levelRel sig ι m)
@@ -2321,8 +2320,8 @@ induction on their typing.
 An instance whose arguments have positions is an instance of a codata type none of whose destructors
 is nested or recursive to another type of its block, or, in the result of a nested destructor, of a
 data type that has a map.
-Only at the head of the type of a nested field may the destructors of the codata type be recursive
-to the type itself.
+Below the head of the type of a nested field, none of the destructors of the codata type is
+recursive.
 The formation of the declared type gives the strict positivity of its destructors or of its fields,
 and their typing in the signature before it. -/
 
@@ -2548,8 +2547,8 @@ theorem ReadsInstances.readsNested (hS : TypingSound sig ι) {sigT : Signature}
 
 /-- A reading reads, at each use, the instances whose head type is marked at this use and whose
 arguments are strictly positive at the marks of the inner use in the variables with a position. -/
-theorem Reading.readsHeads (R : Reading sig ι α I) (hS : TypingSound sig ι) (use : NestUse)
-    (hfield : use = .field → sig.Distinct ∧ sig.HasPrelude) :
+theorem Reading.readsHeads (R : Reading sig ι α I) (hS : TypingSound sig ι) (hd : sig.Distinct)
+    (hpre : sig.HasPrelude) (use : NestUse) :
     (sigT : Signature) → sig.ValidEntries ι sigT →
       ReadsHeads sig ι (R.rd use.inner) (R.rd use) sigT (use.inner.marks sigT) (use.marks sigT)
   | sigT, hent => fun hA decl fresh ρ _ β _ _ _ _ _ _ hposA hE hiso ih hpl s hr => by
@@ -2584,40 +2583,28 @@ theorem Reading.readsHeads (R : Reading sig ι α I) (hS : TypingSound sig ι) (
       rcases hD.2 with ⟨T, hT, rfl, -⟩ | ⟨T, hT, rfl, -⟩
       · exact TypeDeclaration.name_mem_names hT
       · exact TypeDeclaration.codata_name_mem_names hT
+    have hDd : D ∉ decl.names := fun h => fresh _ hD.1 D h hDn
     have hhead : ∀ i, use.marks sigT decl D i →
         (use = .map ∧ ∃ (decl' : TypeDeclaration)
           (T' : DataType decl'.sorts decl'.grades decl'.levels decl'.scope),
-          sigT.HasDataType D decl' T' ∧ decl'.DataMapAt i) ∨
-        ∃ (decl' : TypeDeclaration)
-          (T' : CodataType decl'.sorts decl'.grades decl'.levels decl'.scope),
-          sigT.HasCodataType D decl' T' ∧ T'.positive i ∧
-            (use ≠ .field → ∀ I, (T'.body I).Plain decl'.names) ∧
-            (use = .field → decl'.DirectCodata D) := fun i hi => by
-      have hblk : ¬ decl.Positive D i := fun hi => by
-        have hDd : D ∈ decl.names := by
-          rcases hi with ⟨T, hT, rfl, -⟩ | ⟨T, hT, rfl, -⟩
-          · exact TypeDeclaration.name_mem_names hT
-          · exact TypeDeclaration.codata_name_mem_names hT
-        exact fresh _ hD.1 D hDd hDn
+          sigT.HasDataType D decl' T' ∧ decl'.DataMapAt i) ∨ sigT.RecursiveAt D i := fun i hi => by
       cases use with
-      | field =>
-        obtain ⟨decl', T', hT', hp', hdir'⟩ := hi
-        exact .inr ⟨decl', T', hT', hp', fun h => (h rfl).elim, fun _ => hdir'⟩
-      | below =>
-        obtain ⟨decl', T', hT', hp', hpl'⟩ := hi.resolve_left hblk
-        exact .inr ⟨decl', T', hT', hp', fun _ => hpl', nofun⟩
+      | field => exact .inr hi
+      | below => exact .inr (hi.recursiveAt hdT hDd)
       | map =>
-        rcases hi.resolve_left hblk with ⟨decl', T', hT', hp', hpl'⟩ | ⟨decl', T', hT', hm⟩
-        · exact .inr ⟨decl', T', hT', hp', fun _ => hpl', nofun⟩
-        · exact .inl ⟨rfl, decl', T', hT', hm⟩
+        rcases hi with hi | hi | hi
+        · exact absurd hi.mem_names hDd
+        · exact .inr hi
+        · exact .inl ⟨rfl, hi⟩
     obtain ⟨sigF, hsuf, hdecl⟩ := hsigT.wfTypeDeclaration hD.1
+    have hdF := (hsigT.of_suffix ((List.suffix_cons _ _).trans hsuf)).distinct
     have hentF : sig.ValidEntries ι sigF :=
       fun e he => hent e (Signature.subset_of_cons_suffix hsuf he)
     have freshF : ∀ e ∈ sigF, ∀ D' ∈ declF.names, D' ∉ e.names := hdecl.fresh
     have hinstF : ReadsInstances sig ι (R.rd use.inner) sigF (use.inner.marks sigF) := by
       have h : ReadsHeads sig ι (R.rd use.inner.inner) (R.rd use.inner) sigF
           (use.inner.inner.marks sigF) (use.inner.marks sigF) :=
-        Reading.readsHeads R hS use.inner (fun h => (use.inner_ne_field h).elim) sigF hentF
+        Reading.readsHeads R hS hd hpre use.inner sigF hentF
       rwa [use.inner_inner] at h
     have hread : ReadsNested sig ι (R.rd use.inner) sigF (use.inner.marks sigF) :=
       ReadsInstances.readsNested hS hentF hinstF
@@ -2730,7 +2717,7 @@ theorem Reading.readsHeads (R : Reading sig ι α I) (hS : TypingSound sig ι) (
       rw [Subst.ext (hW _ _ fun y hy => hNS₀.left y (hvary y hy)),
         Subst.ext (hW _ _ fun y hy => hNS₀.right y (hvary y hy))]
       exact args_eqSubst
-    rcases hhead _ (hmark y₀ hy₀) with ⟨htf, decl₀, T, hT, hT₀⟩ | ⟨decl₀, T, hT, -, hTrec, hTdir⟩
+    rcases hhead _ (hmark y₀ hy₀) with ⟨htf, decl₀, T, hT, hT₀⟩ | ⟨decl₀, T, hT, -, hTdir⟩
     case inl =>
       subst htf
       have he := hdT.entry_unique hD.1 hT.1 (n := D) hDn
@@ -2810,6 +2797,13 @@ theorem Reading.readsHeads (R : Reading sig ι α I) (hS : TypingSound sig ι) (
       · obtain ⟨rfl, hTT⟩ := hdT.hasCodataType_unique hT hT'
         cases hTT
         exact hp'
+    have hTplain : use = .below → ∀ I, (T.body I).Plain declF.names := fun h => by
+      subst h
+      rcases hmark y₀ hy₀ with hi | ⟨decl', T', hT', -, hpl⟩
+      · exact absurd (TypeDeclaration.Positive.mem_names hi) hDd
+      · obtain ⟨rfl, hTT⟩ := hdT.hasCodataType_unique hT hT'
+        cases hTT
+        exact hpl
     cases hdecl with
     | data hb _ _ _ _ _ _ _ => exact absurd hT.2.1 (by simp [TypeDeclaration.codataTypes, hb])
     | codata hb _ _ hds hpF _ _ huF =>
@@ -2836,10 +2830,7 @@ theorem Reading.readsHeads (R : Reading sig ι α I) (hS : TypingSound sig ι) (
         · exact absurd (hT'.2.2 ▸ TypeDeclaration.name_mem_names hT'.2.1)
             (freshF _ hT'.1 D' hD')
       obtain ⟨hargs, hNSb⟩ := hblockArgs hU
-      have hdirect : (T.body hI'.inst).Direct declF.names D := by
-        by_cases huse : use = .field
-        · exact hTdir huse T hT.2.1 hT.2.2 _
-        · exact (hTrec huse _).direct D
+      have hdirect : (T.body hI'.inst).Direct declF.names D := hTdir T hT.2.1 hT.2.2 _
       have hctxF := ValidTypeDeclaration.params (hent.hasCodataType hT).2 hI.inst hadm ρF
       have hplainOf : ∀ {e' : Scope.Entry} (y : Var declF.scope e'), T.positive y.level = false →
           (Nesting.ofArgs ((as.rename β).nest (fun _ => none) @ν₁) y).isPlain = true :=
@@ -2853,22 +2844,19 @@ theorem Reading.readsHeads (R : Reading sig ι α I) (hS : TypingSound sig ι) (
         (νs₁ := (as.rename β).nest (fun _ => none) @ν₁)
         (νs₂ := (as.rename β).nest (fun _ => none) @ν₂)
         (as₁' := ((as.rename β).atLevels ρ).subst σ₁')
-        (as₂' := ((as.rename β).atLevels ρ).subst σ₂') hTm hI' (fun h => hTrec h _)
-        (fun _ => hdirect)
-        (fun hnp => by
-          by_cases huse : use = .field
-          · obtain ⟨hd, hpre⟩ := hfield huse
-            have hcl := fun {a a' : InstanceArgs 0 [] declF.scope} =>
-              WfDestructors.supportClosed hS hd (n := hI'.sort.level.closedValue) (a := a)
-                (a' := a') hI' (hds hI.inst hadm T hT.2.1) hentF huF'
-                (fun y hy => (hpF _ hadm T hT.2.1 y hy).mono fun _ _ h => h.mapsIn) hdirect hctxF
-            exact ⟨hpre, hcl fun y hy => hNS₀.left y (hplainOf y hy),
-              hcl fun y hy => hNS₀.right y (hplainOf y hy)⟩
-          · exact absurd (hTrec huse _) hnp)
+        (as₂' := ((as.rename β).atLevels ρ).subst σ₂') hTm hI' (fun h => hTplain h _) hdirect
+        (fun _ =>
+          have hcl := fun {a a' : InstanceArgs 0 [] declF.scope} =>
+            WfDestructors.supportClosed hS hd (n := hI'.sort.level.closedValue) (a := a)
+              (a' := a') hI' (hds hI.inst hadm T hT.2.1) hentF huF'
+              (fun y hy => (hpF _ hadm T hT.2.1 y hy).mono fun _ _ h => h.mapsIn hdF) hdirect
+              hctxF
+          ⟨hpre, hcl fun y hy => hNS₀.left y (hplainOf y hy),
+            hcl fun y hy => hNS₀.right y (hplainOf y hy)⟩)
         hadm hctxF hargs hr
       refine hfin fun m₁ m₂ hblock bs₁ bs₂ hVR => ?_
       have h := WfDestructors.reads R hS use.inner j (hds hI.inst hadm T hT.2.1) hentF hread freshF
-        (fun D' hD' j hj h => huF' D' hD' j hj (use.mapsIn_of_inner h)) ρF m₁ m₂ hVR
+        (fun D' hD' j hj h => huF' D' hD' j hj (use.mapsIn_of_inner hdF h)) ρF m₁ m₂ hVR
         (fun c₁ c₂ hc' => by
           simp only [InstanceArgs.uniform_withVarying] at hc' ⊢
           exact hblock c₁ c₂ hc')
@@ -2886,7 +2874,7 @@ theorem Reading.readsHeads (R : Reading sig ι α I) (hS : TypingSound sig ι) (
             exact nomatch h)
         (fun e y hy => by
           rw [Destructors.rename_id_of (fun _ => rfl)]
-          exact (hpF _ hadm T hT.2.1 y (hTmark y hy)).mono fun _ _ h => h.inner use)
+          exact (hpF _ hadm T hT.2.1 y (hTmark y hy)).mono fun _ _ h => h.inner hdF use)
         (hid _) (hid _) (hid _) hVR (hNSb bs₁ bs₂)
       rw [Destructors.rename_id_of (fun _ => rfl)] at h
       exact h
@@ -2896,12 +2884,13 @@ decreasing_by
   simp only [List.length_cons] at this ⊢
   omega
 
-theorem Reading.readsInstances (R : Reading sig ι α I) (hS : TypingSound sig ι) (use : NestUse)
-    (sigT : Signature) (hent : sig.ValidEntries ι sigT) :
+theorem Reading.readsInstances (R : Reading sig ι α I) (hS : TypingSound sig ι)
+    (hd : sig.Distinct) (hpre : sig.HasPrelude) (use : NestUse) (sigT : Signature)
+    (hent : sig.ValidEntries ι sigT) :
     ReadsInstances sig ι (R.rd use.inner) sigT (use.inner.marks sigT) := by
   have h : ReadsHeads sig ι (R.rd use.inner.inner) (R.rd use.inner) sigT
       (use.inner.inner.marks sigT) (use.inner.marks sigT) :=
-    R.readsHeads hS use.inner (fun h => (use.inner_ne_field h).elim) sigT hent
+    R.readsHeads hS hd hpre use.inner sigT hent
   rwa [use.inner_inner] at h
 
 end

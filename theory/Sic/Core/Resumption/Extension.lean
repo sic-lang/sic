@@ -31,9 +31,9 @@ theorem Term.Resumed.ofTypeDeclarations
       Term.Resumed sig' names r qs ls ps κ χ Ss gs ν T t w
   | .plain => .plain
   | .block hT => .block hT
-  | .codata h hI has hpos hgl hgo hgs hgt =>
-    .codata ⟨hs _ h.1, h.2⟩ hI has hpos hgl hgo hgs
-      fun c g hT hg => Term.Resumed.ofTypeDeclarations hs (hgt c g hT hg)
+  | .codata h hI has hdir hpos hind hnest hgl hgs hgo hgr hgt =>
+    .codata ⟨hs _ h.1, h.2⟩ hI has hdir hpos hind hnest hgl hgs hgo hgr
+      fun c g hT hB hg => Term.Resumed.ofTypeDeclarations hs (hgt c g hT hB hg)
   | .data h hI has hpos hCl hC hul hus hut =>
     .data ⟨hs _ h.1, h.2⟩ hI has hpos hCl hC hul hus
       fun c ws hu => Terms.Resumed.ofTypeDeclarations hs (hut c ws hu)

@@ -2,11 +2,10 @@ module
 
 public import Sic.Core.Nesting.Relation
 public import Sic.Core.Resumption.Positivity
-public import Sic.Core.RunTime.Relation
+public import Sic.Core.RunTime.Relation.Corecursors.CodataMaps
 import Sic.Core.Meaning.Equality.Nesting
-import Sic.Core.Meaning.Levels.Results
+import Sic.Core.Meaning.Levels
 import Sic.Core.Meaning.Uniqueness.Per
-import Sic.Core.Resumption.Substitution
 import Sic.Core.RunTime.Monotonicity
 import Sic.Core.RunTime.Relation.Computation
 import Sic.Core.RunTime.Relation.DeclaredTypes
@@ -14,8 +13,6 @@ import Sic.Core.RunTime.Relation.Levels
 import Sic.Core.RunTime.Relation.Recursors.Erasure
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Corecursors.DataMaps
-import Sic.Core.Soundness.Corecursors.Nested
-import Sic.Core.Soundness.Levels
 import Sic.Core.Soundness.Recursors.Nested
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
@@ -29,12 +26,8 @@ whose type is an instance of a codata type that has a map.
 The value wraps the address of the term of the branch, and an observation of the value resumes the
 positions of the observation of this term.
 
-The term of the branch is an instance of a codata type none of whose destructors is recursive or
-nested.
-Its relation of run time gives its observations at the observations of the term itself, which the
-types of the resumptions read.
-The relation reads them there because it is the same at equal abstractions for the destructors
-after a destructor.
+An observation by a recursive destructor wraps the observation of the term in turn, so that the
+relation of the value to the map of the term follows by coinduction.
 
 The result of a destructor, or a field of a constructor, whose nesting goes through the map of a
 data type is resumed by rebuilding each constructor of its value from the resumptions of its fields.
@@ -55,133 +48,6 @@ open Sic.Grading
 
 variable {sig : Signature} {ι : Interpretation} {P : Program}
 
-/-! ## Observations at the Observations of a Term
-
-The relation of run time of destructors none of whose results has a position gives the observation
-of a value by each destructor at the telescope and the result read at observations that compute as
-those of the value. -/
-
-/-- The relation of run time `S` of destructors none of whose results has a position, which relates
-the observations `o` to the address `a`, gives the observation of the value at `a` by a destructor
-whose grade is used at run time, at arguments related to addresses, at the telescope and the result
-read at the observations `f` that compute as `o`. -/
-theorem RunDesRel.obs_at (hd : sig.Distinct) {n : Nat} {D d : Name} {p q ς : Grade}
-    {ps : List Parameter} :
-    {Γ : Scope} → {ns : List Name} → {ds : Destructors 0 Γ ns} → {Ξ : Scope} →
-      {Θ : Telescope 0 Ξ ps} → {B : Term 0 (Ξ.extend ps.length)} →
-      {ψ : ResultOwnership Grade ps.length} → (hpos : ds.Pos d p q ς Ξ Θ B ψ) →
-      {rs : Nat → Nest RunNestLeaf} → (∀ i, rs i = .plain) → {θ : Subst 0 [] Γ} →
-      {S : RunObsRel} → RunDesRel sig ι P n (fun m _ => levelRel sig ι m) D rs ds @θ S →
-      {H : Heap} → {o f : Observations} → {a : Nat} → S H o a → ObsEquiv sig ι .type ds f o →
-      p ∉ Mode.oneOne.erased → ∀ H', H.Extends H' → ∀ (ts : Args 0 [] ps) (bs : List Nat),
-      EqSubst sig ι (Context.empty.append (Θ.subst (hpos.obsSubst f θ))) ts.toSubst ts.toSubst →
-      RunsAsArgs sig ι P H' (Parameter.grades ps) ts bs (Θ.subst (hpos.obsSubst f θ)) →
-      ∀ ϖ, ∃ i w H'' tr, sig.destructorCase D d = some i ∧
-        EvalObs P ϖ H' a i (ψ.map Grade.run) ς.run (ps.map (·.usage.run))
-          (ps.map (·.requirement.run)) bs w H'' tr ∧
-        RunsAs sig ι P H'' ((o d ps).subst ts.toSubst) w
-          (B.subst (Subst.append (hpos.obsSubst f θ) ts.toSubst))
-  | _, _, _, _, _, _, _, .here, _, hN, _, _, h, H, o, f, a, hS, _, hp, H', hH', ts, bs, hts,
-      hbs, ϖ => by
-    cases h with
-    | cons hi hΘ hRΘ F R hB _ hR _ _ _ _ _ =>
-      obtain ⟨-, hrun, -⟩ := hS
-      have hRts := RunTelRel.of_runsAsArgs_plain hd hRΘ _
-        (fun _ _ hl h => by rwa [Parameter.grades_of_getElem? hl]) ts hts bs hbs
-      obtain ⟨w, H'', tr, hev, hw⟩ := hrun hp H' hH' ts bs hRts ϖ
-      have htt := RunTelRel.fieldsRel hd (levelRel_isPer_lt hd _) hRΘ (fun _ => rfl) _ _ hΘ
-        (fun _ => rfl) H' ts.terms bs hRts
-      obtain ⟨v, hv⟩ := hB ts htt
-      exact ⟨_, w, H'', tr, hi, hev, (hR ts htt v hv).runsAs hv hw⟩
-    | recursive _ hrs | nested _ hrs => exact nomatch (hN 0).symm.trans hrs
-  | _, _, _, _, _, _, _, .there hpos, _, hN, _, _, h, H, o, f, a, hS, hf, hp, H', hH', ts, bs,
-      hts, hbs, ϖ => by
-    cases h with
-    | cons _ hΘ _ F _ hB hF _ _ hG hresp _ _ =>
-      obtain ⟨hA, -, hGo⟩ := hS
-      have hSp := TelRel.isPer hd (levelRel_isPer_lt hd _) (fun _ => .plain) hΘ
-      have hFv : ∀ ts : Args 0 [] _, _ → ∃ v, FieldRel sig ι n (fun m _ => levelRel sig ι m)
-          _ v (F ts.terms) := fun ts hts =>
-        have ⟨v, hv⟩ := hB ts hts
-        ⟨v, hF ts hts v hv⟩
-      have hq : ∀ s : Quality, s = .prop ∨ s = .type := fun s => by cases s <;> simp
-      have hfo := hf.head (fun h => nomatch h) (hq _)
-      have hff := (AbstractionRel.congr_computes hSp hFv (hfo.imp_right fun h =>
-        ⟨fun τ w => (h τ w).symm, fun τ w => (h τ w).symm⟩)).1 hA
-      have hof := (AbstractionRel.congr_computes hSp hFv (hfo.imp_right fun h =>
-        ⟨fun _ _ => .rfl, fun τ w => (h τ w).symm⟩)).1 hA
-      exact RunDesRel.obs_at hd hpos (fun i => hN (i + 1)) (hG _ hff)
-        ((hresp _ _ hof H o a).1 hGo) hf.tail hp H' hH' ts bs hts hbs ϖ
-    | recursive _ hrs | nested _ hrs => exact nomatch (hN 0).symm.trans hrs
-
-/-- The rule `(d)` at run time, for a closed term of an instance of a codata type of a universe
-none of whose destructors is recursive or nested, at the observations of the term at any
-annotations: the relation of run time of the instance gives the observation of the value of the term
-by a destructor whose grade is used at run time and whose result is in a universe, without the
-validity of the arguments of the instance. -/
-theorem RunsAs.obs_plain (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
-    {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
-    (h : sig.HasCodataType D decl T) {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
-    (hI : decl.AsMany qs ls ps)
-    (hs : hI.sort.quality = .type)
-    (hrec : (T.body hI.inst).Plain decl.names) {as : InstanceArgs 0 [] decl.scope}
-    {d : Name} {p q ς : Grade} {ps' : List Parameter} {Ξ : Scope} {Θ : Telescope 0 Ξ ps'}
-    {B : Term 0 (Ξ.extend ps'.length)} {ψ : ResultOwnership Grade ps'.length}
-    (hpos : ((T.body hI.inst).substLevels hI.levelSubst).Pos d p q ς Ξ Θ B ψ)
-    (hp : p ∉ Mode.oneOne.erased) (hsd : hpos.sort.quality = .type) {H : Heap}
-    {t : Term 0 []} {a : Nat} (ht : RunsAs sig ι P H t a (.inst D qs ls ps as)) {Δ : Scope}
-    (ls' : List (Level 0)) (as' : InstanceArgs 0 [] Δ) {Δ' : Scope} (ls'' : List (Level 0))
-    (as'' : InstanceArgs 0 [] Δ') {H' : Heap} (hH' : H.Extends H')
-    (ts : Args 0 [] ps') (bs : List Nat)
-    (hts : EqSubst sig ι (Context.empty.append
-      (Θ.subst (hpos.obsSubst (t.observation D qs ls' ps as') as.toSubst))) ts.toSubst ts.toSubst)
-    (hbs : RunsAsArgs sig ι P H' (Parameter.grades ps') ts bs
-      (Θ.subst (hpos.obsSubst (t.observation D qs ls' ps as') as.toSubst))) (ϖ : Multiplicity) :
-    ∃ i w H'' tr, sig.destructorCase D d = some i ∧
-      EvalObs P ϖ H' a i (ψ.map Grade.run) ς.run (ps'.map (·.usage.run))
-        (ps'.map (·.requirement.run)) bs w H'' tr ∧
-      RunsAs sig ι P H'' ((t.observation D qs ls'' ps as'' d ps').subst ts.toSubst) w
-        (B.subst (Subst.append (hpos.obsSubst (t.observation D qs ls' ps as') as.toSubst)
-          ts.toSubst)) := by
-  obtain ⟨hdecl, hT, hD⟩ := id h
-  subst hD
-  obtain ⟨v, hcv, hrun⟩ := ht
-  cases Computesι.det hd (Whnf.inst ..).computes hcv
-  have hnp : ∀ {m b}, ¬PropRel sig ι m (fun m _ => levelRel sig ι m)
-      (.inst T.name qs ls ps as) b := fun hk => by
-    cases hk with
-    | data hc _ hv' => exact (hd.inst_data_codata hc h hv'.symm).elim
-    | codata h' _ hv' hs' =>
-      obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.codataInst_unique h h' hv'
-      exact nomatch hs.symm.trans hs'
-  rcases hrun with ⟨_, _, hk⟩ | ⟨R, hR, htR⟩
-  · exact (hnp (levelRel_prop_iff.1 hk)).elim
-  cases hR with
-  | prop _ _ hk _ => exact (hnp (levelRel_prop_iff.1 hk)).elim
-  | univ _ hn =>
-    cases levelRel_run_iff.1 hn with
-    | data hc _ hv' => exact (hd.inst_data_codata hc h hv'.symm).elim
-    | codata h' _ hv' _ _ _ _ hv₀ _ hS _ _ hm =>
-      obtain ⟨rfl, rfl, hTT, rfl, rfl, rfl, has⟩ := hd.codataInst_unique h h' hv'
-      cases hTT
-      cases has
-      obtain ⟨v', hv', hY⟩ := htR
-      obtain ⟨o, hco, hSo⟩ := CodataType.runBlockRel_unfold hm
-        (TypeDeclaration.codataTypes_nodup (hd.nodup hdecl)) hT hv₀ hY
-      have hf := ObsEquiv.of_computes (s := .type) hd h hI.toAsMany hI.levelSubst (ls := ls')
-        (as := as')
-        hv' hco
-      obtain ⟨i, w, H'', tr, hi, hev, hw⟩ :=
-        RunDesRel.obs_at hd hpos (fun i => by simp only [hrec.nestAt i]; rfl)
-          (hS _ Family.gfp_respects T hT ls hI as hv₀) hSo hf hp H' hH' ts bs hts hbs ϖ
-      have hf' := ObsEquiv.of_computes (s := .type) hd h hI.toAsMany hI.levelSubst (ls := ls'')
-        (as := as'') hv' hco
-      refine ⟨i, w, H'', tr, hi, hev, (RunsAs.congr_computes fun w' => ?_).2 hw⟩
-      rcases hf' with hf' | hf'
-      · exact nomatch hf'
-      · exact hf' hpos hsd _ w'
-
-
 /-! ## Resumption of the Maps
 
 The value that wraps the address of a term of an instance of a codata type that has a map resumes
@@ -194,263 +60,6 @@ section Resumed
 variable {names : List Name} {r : Grade} {qs : List Quality} {ls : List (Level 0)}
   {ps : List Grade} {κ : Universe 0} {Ss : States 0 []} {gs : DestructorBranches 0 []} {m : Nat}
   {E₀ : List Nat} {Ps : TargetCorecBranches m} {leaf : Nat → Resumption}
-
-/-- The resumed nesting that agrees with an instance of a codata type that has a map gives each
-destructor of the type its index, its grade and the resumed nesting of its result, which agrees with
-its nesting. -/
-theorem ResumedNest.Agrees.inst_inv (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
-    {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
-    (h : sig.HasCodataType D decl T) {qs₀ : List Quality} {ls₀ : List (Level 0)}
-    {ps₀ : List Grade} (hI : decl.AsMany qs₀ ls₀ ps₀) {as : InstanceArgs 0 [] decl.scope}
-    {νs : List (Nest Name)}
-    {ϰ : ResumedNest} (ha : ResumedNest.Agrees sig names ϰ (.inst νs) (.inst D qs₀ ls₀ ps₀ as)) :
-    ∃ dsr : ResumedNestCases, ϰ = .codata dsr (decl.names.idxOf D) ∧
-      ∀ c : decl.CodataCase hI.inst, c.T' = T → ∃ ϰd, dsr.get c.i = some (c.j, c.p, ϰd) ∧
-        ∀ (t : Term 0 []) (θ : Subst 0 [] (Scope.extend [] c.ps₁.length)),
-          ResumedNest.Agrees sig names ϰd
-            (c.B.nest (fun _ => none)
-              (Nesting.liftN c.ps₁.length (c.hd.nesting (Nesting.ofArgs νs))))
-            (((c.B.substLevels hI.levelSubst).subst
-              (Subst.liftN _ (c.hd.obsSubstOf D qs₀ ls₀ ps₀ as t))).subst θ) := by
-  generalize hA : Term.inst D qs₀ ls₀ ps₀ as = A at ha
-  cases ha with
-  | codata h' _ hds hagree =>
-    injection hA with _ _ hD hqs hls hps has
-    subst hD hqs hls hps
-    obtain ⟨rfl, hT⟩ := hd.hasCodataType_unique h h'
-    cases eq_of_heq hT
-    cases eq_of_heq has
-    refine ⟨_, rfl, fun c hT => ?_⟩
-    obtain ⟨ϰd, hg⟩ := hds c hT
-    exact ⟨ϰd, hg, hagree c ϰd hT hg⟩
-  | data h' => exact (hd.inst_data_codata h' h hA.symm).elim
-
-/-- At an instance of a codata type that has a map, the resumption `w` of a term `t` of the type of
-its positions, at the observations of `t` by the destructors before each destructor of the type:
-when the result of the destructor has no position, the observations of `t` by it are equal at equal
-arguments and compute as those of `w`; when its grade is used at run time, the observation by it of
-the value at the address `a` that wraps the address `b` of `t` evaluates through the observation of
-the value of `t`, which the resumption of the result of the destructor resumes. -/
-theorem Term.Resumed.runObservation (hd : sig.Distinct)
-    (hpropd : ∀ {E : Name} {decl' : TypeDeclaration}
-      {T'' : CodataType decl'.sorts decl'.grades decl'.levels decl'.scope},
-      sig.HasCodataType E decl' T'' → ∀ {I : Instance decl'.sorts decl'.grades},
-      decl'.constraint I → ∀ {d : Name} {p q ς : Grade} {ps₁ : List Parameter} {Ξ : Scope}
-      {Θ : Telescope decl'.levels Ξ ps₁} {B : Term decl'.levels (Ξ.extend ps₁.length)}
-      {ψ : ResultOwnership Grade ps₁.length} (hpos : (T''.body I).Pos d p q ς Ξ Θ B ψ),
-      hpos.sort.quality = .prop → p.mode ≠ .oneOne)
-    {decl : TypeDeclaration} {D : Name}
-    {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
-    (h : sig.HasCodataType D decl T) {qs₀ : List Quality} {ls₀ ls₁ : List (Level 0)}
-    {ps₀ : List Grade} (hI : decl.AsMany qs₀ ls₀ ps₀) (hadm : decl.constraint hI.inst)
-    (hκ : hI.sort.quality = .type)
-    (hrec : (T.body hI.inst).Plain decl.names) {Lρ : Fin decl.levels → Level 0}
-    (hL : ∀ i, Lρ i ≈ hI.levelSubst i) (hls₁ : Level.ListEquiv ls₀ ls₁)
-    {as₀ as₁ : InstanceArgs 0 [] decl.scope} (has₁ : InstanceArgs.LevelEquiv as₀ as₁)
-    {νs : List (Nest Name)} {χ : Grade} {dsr : ResumedNestCases} {t w : Term 0 []}
-    (hleafs : ∀ j, (leaf j).IsLeaf)
-    (hag : ResumedNest.Agrees sig names (.codata dsr (decl.names.idxOf D)) (.inst νs)
-      (.inst D qs₀ ls₁ ps₀ as₁))
-    (hr : Term.Resumed (sig.interpret ι) names r qs ls ps κ χ Ss gs (.inst νs)
-      (.inst D qs₀ ls₁ ps₀ as₁) t w)
-    (ht : ValidTerm₀ sig ι t
-      (.inst D qs₀ ls₀ ps₀ (InstanceArgs.positionsIn names κ r Ss νs as₀)))
-    {d : Name} {p q ς : Grade} {ps' : List Parameter} {Ξ : Scope}
-    {Θ : Telescope decl.levels Ξ ps'} {B : Term decl.levels (Ξ.extend ps'.length)}
-    {ψ : ResultOwnership Grade ps'.length} (hpos : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ) :
-    ((B.substLevels Lρ).nest (fun _ => none)
-        (Nesting.liftN ps'.length ((hpos.substLevels Lρ).nesting (Nesting.ofArgs νs))) = .plain →
-      (∀ ts us : Args 0 [] ps',
-        EqSubst sig ι (Context.empty.append ((Θ.substLevels Lρ).subst
-          ((hpos.substLevels Lρ).obsSubst (t.observation D qs₀ ls₁ ps₀ as₁) as₀.toSubst)))
-          ts.toSubst us.toSubst →
-        ValidEqTerm₀ sig ι ((t.observation D qs₀ ls₁ ps₀ as₁ d ps').subst ts.toSubst)
-          ((t.observation D qs₀ ls₁ ps₀ as₁ d ps').subst us.toSubst)
-          ((B.substLevels Lρ).subst (Subst.append ((hpos.substLevels Lρ).obsSubst
-            (t.observation D qs₀ ls₁ ps₀ as₁) as₀.toSubst) ts.toSubst))) ∧
-      ((hpos.substLevels Lρ).sort.quality = .prop ∨
-        ∀ (τ : Subst 0 [] (Scope.extend [] ps'.length)) z,
-          Computesι sig ι ((t.observation D qs₀ ls₁ ps₀ as₁ d ps').subst τ) z ↔
-            Computesι sig ι ((w.observation D qs₀ ls₁ ps₀ as₁ d ps').subst τ) z)) ∧
-    ∀ {H : Heap} {a b : Nat},
-      H[a]? = some (.resumed m E₀ Ps (dsr.erase leaf) (decl.names.idxOf D) b) →
-      RunsAs sig ι P H t b
-        (.inst D qs₀ ls₀ ps₀ (InstanceArgs.positionsIn names κ r Ss νs as₀)) →
-      ∀ i, p ∉ Mode.oneOne.erased → sig.destructorCase D d = some i → ∀ H', H.Extends H' →
-      ∀ (ts : Args 0 [] ps') (bs : List Nat),
-      EqSubst sig ι (Context.empty.append ((Θ.substLevels Lρ).subst
-        ((hpos.substLevels Lρ).obsSubst (t.observation D qs₀ ls₁ ps₀ as₁) as₀.toSubst)))
-        ts.toSubst ts.toSubst →
-      RunsAsArgs sig ι P H' (Parameter.grades ps') ts bs ((Θ.substLevels Lρ).subst
-        ((hpos.substLevels Lρ).obsSubst (t.observation D qs₀ ls₁ ps₀ as₁) as₀.toSubst)) →
-      ∀ ϖ, ∃ (ϰd : ResumedNest) (A' x y : Term 0 []) (w₁ : Nat) (H₂ : Heap) (tr : List Nat),
-        Term.LevelEquiv ((B.substLevels Lρ).subst (Subst.append ((hpos.substLevels Lρ).obsSubst
-          (t.observation D qs₀ ls₁ ps₀ as₁) as₀.toSubst) ts.toSubst)) A' ∧
-        ResumedNest.Agrees sig names ϰd ((B.substLevels Lρ).nest (fun _ => none)
-          (Nesting.liftN ps'.length ((hpos.substLevels Lρ).nesting (Nesting.ofArgs νs)))) A' ∧
-        Term.Resumed (sig.interpret ι) names r qs ls ps κ Grade.one Ss gs
-          ((B.substLevels Lρ).nest (fun _ => none)
-            (Nesting.liftN ps'.length ((hpos.substLevels Lρ).nesting (Nesting.ofArgs νs))))
-          A' x y ∧
-        ValidTerm₀ sig ι x (((B.substLevels Lρ).subst (Subst.append ((hpos.substLevels Lρ).obsSubst
-          (t.observation D qs₀ ls₁ ps₀ as₁) as₀.toSubst) ts.toSubst)).positionsIn
-            names κ r Grade.one Ss ((B.substLevels Lρ).nest (fun _ => none)
-              (Nesting.liftN ps'.length ((hpos.substLevels Lρ).nesting (Nesting.ofArgs νs))))) ∧
-        H'.Extends H₂ ∧ RunsAs sig ι P H₂ x w₁ (((B.substLevels Lρ).subst (Subst.append
-          ((hpos.substLevels Lρ).obsSubst (t.observation D qs₀ ls₁ ps₀ as₁) as₀.toSubst)
-            ts.toSubst)).positionsIn
-            names κ r Grade.one Ss ((B.substLevels Lρ).nest (fun _ => none)
-              (Nesting.liftN ps'.length ((hpos.substLevels Lρ).nesting (Nesting.ofArgs νs))))) ∧
-        (∀ z, Computesι sig ι ((w.observation D qs₀ ls₁ ps₀ as₁ d ps').subst ts.toSubst) z ↔
-          Computesι sig ι y z) ∧
-        ∀ v H₃, EvalResume H₂ m E₀ Ps (ϰd.erase leaf)
-            (⟨some .one, fun _ => none⟩ : ResultOwnership Multiplicity 0) w₁ v H₃ →
-          EvalObs P ϖ H' a i (ψ.map Grade.run) ς.run (ps'.map (·.usage.run))
-            (ps'.map (·.requirement.run)) bs v H₃ tr := by
-  have eσ : ∀ (f : Observations) (θ : Subst 0 [] decl.scope),
-      @Eq (Subst 0 [] Ξ) ((hpos.substLevels Lρ).obsSubst f θ) (hpos.obsSubst f θ) :=
-    fun f θ => funext fun {_} => funext fun x => hpos.obsSubst_posSubstLevels Lρ f θ x
-  simp only [eσ, hpos.nesting_substLevels, Term.nest_substLevels, hpos.sort_substLevels Lρ,
-    Universe.substLevels]
-  obtain ⟨hdecl, -, hD⟩ := id h
-  subst hD
-  have hI' := hI.levelEquiv hls₁
-  have hL₁ : ∀ i, Lρ i ≈ hI'.levelSubst i :=
-    fun i => Level.equivalence.trans (hL i) (hls₁.getFin hI.levels hI'.levels i)
-  obtain ⟨_, gs', g, rfl, ⟨i₁, j₁, hi₁, hg₁⟩, hin₁, hpo, hr₁⟩ :=
-    hr.codata_branch hd h hI.toAsMany hpos
-  have hin : as₀.InstancesAt νs := has₁.symm.instancesAt hin₁
-  obtain ⟨S', o₁, o₂, hDes, hSo, hobs⟩ := ValidEqTerm₀.relatedObs_plain hd h hI hrec ht
-  have eσ₀ : ∀ (f : Observations) (θ : Subst 0 [] decl.scope),
-      @Eq (Subst 0 [] Ξ) ((hpos.substLevels hI.levelSubst).obsSubst f θ) (hpos.obsSubst f θ) :=
-    fun f θ => funext fun {_} => funext fun x => hpos.obsSubst_posSubstLevels _ f θ x
-  -- The arguments at the telescope of the destructor at the arguments of the positions.
-  have htel : ∀ ts us : Args 0 [] ps', EqSubst sig ι (Context.empty.append
-      ((Θ.substLevels Lρ).subst (hpos.obsSubst (t.observation T.name qs₀ ls₁ ps₀ as₁)
-        as₀.toSubst))) ts.toSubst us.toSubst →
-      EqSubst sig ι (Context.empty.append ((Θ.substLevels hI.levelSubst).subst
-        ((hpos.substLevels hI.levelSubst).obsSubst (t.observation T.name qs₀ ls₁ ps₀ as₁)
-          (InstanceArgs.positionsIn names κ r Ss νs as₀).toSubst))) ts.toSubst us.toSubst :=
-    fun ts us hts => by
-      rw [eσ₀, hpos.telescope_positionsIn hpo _ _ Ss hin]
-      exact EqSubst.levelEquiv (Context.LevelEquiv.append .empty
-        (Telescope.LevelEquiv.subst (Subst.LevelEquiv.refl _)
-          (Telescope.substLevels_levelEquiv hL Θ))) hts
-  -- The types of the positions of the result.
-  have hin' : ((B.substLevels Lρ).subst (Subst.liftN ps'.length
-      (hpos.obsSubst (t.observation T.name qs₀ ls₁ ps₀ as₁) as₀.toSubst))).InstancesAt
-        (B.nest (fun _ => none) (Nesting.liftN ps'.length (hpos.nesting (Nesting.ofArgs νs)))) :=
-    (Term.LevelEquiv.subst (Subst.LevelEquiv.liftN _ (Destructors.Pos.obsSubst_levelEquiv
-      (fun _ _ => Term.LevelEquiv.refl _) hpos has₁.symm.toSubst))
-      (Term.substLevels_levelEquiv (fun i => Level.equivalence.symm (hL₁ i)) B)).instancesAt
-      hr₁.instancesAt
-  have hpositions : ∀ ts : Args 0 [] ps', ((B.substLevels Lρ).subst (Subst.append
-      (hpos.obsSubst (t.observation T.name qs₀ ls₁ ps₀ as₁) as₀.toSubst) ts.toSubst)).positionsIn
-        names κ r Grade.one Ss
-        (B.nest (fun _ => none) (Nesting.liftN ps'.length (hpos.nesting (Nesting.ofArgs νs)))) =
-      (B.substLevels Lρ).subst (Subst.append (hpos.obsSubst (t.observation T.name qs₀ ls₁ ps₀ as₁)
-        (InstanceArgs.positionsIn names κ r Ss νs as₀).toSubst) ts.toSubst) := fun ts => by
-    rw [← Term.subst_append, ← Term.subst_append, hpos.subst_positionsIn hpo _ _ Ss hin,
-      Term.positionsIn_subst names κ r Grade.one _ _ hin', States.subst_rename_weakenN_closed]
-  have hBL : ∀ τ : Subst 0 [] (Ξ.extend ps'.length),
-      Term.LevelEquiv ((B.substLevels hI.levelSubst).subst τ) ((B.substLevels Lρ).subst τ) :=
-    fun τ =>
-    Term.LevelEquiv.subst (Subst.LevelEquiv.refl _)
-      (Term.substLevels_levelEquiv (fun i => Level.equivalence.symm (hL i)) B)
-  have hxf : ∀ ts us : Args 0 [] ps', EqSubst sig ι (Context.empty.append
-      ((Θ.substLevels Lρ).subst (hpos.obsSubst (t.observation T.name qs₀ ls₁ ps₀ as₁)
-        as₀.toSubst))) ts.toSubst us.toSubst →
-      ValidEqTerm₀ sig ι ((t.observation T.name qs₀ ls₁ ps₀ as₁ d ps').subst ts.toSubst)
-        ((t.observation T.name qs₀ ls₁ ps₀ as₁ d ps').subst us.toSubst)
-        (((B.substLevels Lρ).subst (Subst.append
-          (hpos.obsSubst (t.observation T.name qs₀ ls₁ ps₀ as₁) as₀.toSubst)
-            ts.toSubst)).positionsIn names κ r Grade.one Ss (B.nest (fun _ => none)
-              (Nesting.liftN ps'.length (hpos.nesting (Nesting.ofArgs νs))))) :=
-    fun ts us hts => by
-      have hx₀ := DesRel.at_pos hd (hpos.substLevels hI.levelSubst) (fun _ => rfl) hDes hSo
-        (hobs ls₁ as₁).1 (hobs ls₁ as₁).2 ts us (htel ts us hts)
-      rw [eσ₀] at hx₀
-      rw [hpositions]
-      exact hx₀.levelEquiv (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _) (hBL _)
-  -- The observations of the term at both annotations, and of the map, compute alike.
-  have hne : (decl.sort hI.inst).quality ≠ .prop := by
-    rw [show (decl.sort hI.inst).quality = .type from hκ]
-    exact nofun
-  have hfx : hpos.sort.quality = .type → ∀ τ z,
-      Computesι sig ι ((t.observation T.name qs₀ ls₁ ps₀ as₁ d ps').subst τ) z ↔
-        Computesι sig ι ((t.observation T.name qs₀ ls₁ ps₀
-          (InstanceArgs.positionsIn names κ r Ss νs as₁) d ps').subst τ) z := fun hq τ z =>
-    have hq₀ : (hpos.substLevels hI.levelSubst).sort.quality = .type :=
-      (congrArg Universe.quality (hpos.sort_substLevels _)).trans hq
-    (((hobs ls₁ as₁).1.resolve_left hne) (hpos.substLevels _) hq₀ τ z).trans
-      (((hobs ls₁ _).1.resolve_left hne) (hpos.substLevels _) hq₀ τ z).symm
-  have hB := hpos.resultSort (hd.destructors_nodup h)
-  have hw : hpos.sort.quality = .type → ∀ (ts : Args 0 [] ps') z,
-      Computesι sig ι ((Term.observation T.name qs₀ ls₁ ps₀ as₁
-        (.corec Grade.one T.name qs₀ ls₁ ps₀ as₁ .nil (.cons 0 .nil [] .nil) gs') d ps').subst
-          ts.toSubst) z ↔ Computesι sig ι (g.subst ts.toSubst) z := fun hq ts z => by
-    rw [Term.observation_subst_args]
-    exact Computesι.red_iff hd (Red.beta_stateless h hI' hi₁ hpos hrec hB hq hg₁ ts
-      ⟨_, Term.instantiateTerms_terms _ _⟩)
-  refine ⟨fun hpl => ⟨fun ts us hts => ?_, ?_⟩, ?_⟩
-  · have hx := hxf ts us hts
-    rw [hpl] at hx
-    simpa only [Term.positionsIn] using hx
-  · cases hq : hpos.sort.quality with
-    | prop => exact .inl rfl
-    | type =>
-      rw [hpl] at hr₁
-      cases hr₁
-      refine .inr fun τ z => ?_
-      obtain ⟨ts, rfl⟩ := Subst.exists_args ps' @τ
-      exact (hfx hq _ z).trans (hw hq ts z).symm
-  intro H a b hHa hrun i hp hi H' hH' ts bs hts hbs ϖ
-  have hsd : hpos.sort.quality = .type := by
-    cases hs : hpos.sort.quality with
-    | type => rfl
-    | prop =>
-      exact absurd ((by decide : ∀ p : Grade, p ∉ Mode.oneOne.erased → p.mode = .oneOne) p hp)
-        (hpropd h hadm hpos hs)
-  have hsd₀ : (hpos.substLevels hI.levelSubst).sort.quality = .type :=
-    (congrArg Universe.quality (hpos.sort_substLevels _)).trans hsd
-  have hbs₀ : RunsAsArgs sig ι P H' (Parameter.grades ps') ts bs
-      ((Θ.substLevels hI.levelSubst).subst
-        ((hpos.substLevels hI.levelSubst).obsSubst (t.observation T.name qs₀ ls₁ ps₀ as₁)
-          (InstanceArgs.positionsIn names κ r Ss νs as₀).toSubst)) := by
-    rw [eσ₀, hpos.telescope_positionsIn hpo _ _ Ss hin]
-    exact RunsAsArgs.levelEquiv hd (Telescope.LevelEquiv.subst (Subst.LevelEquiv.refl _)
-      (Telescope.substLevels_levelEquiv hL Θ)) hbs
-  obtain ⟨i', w₁, H₂, tr, hi', hev, hx⟩ := RunsAs.obs_plain hd h hI hκ hrec
-    (hpos.substLevels hI.levelSubst) hp hsd₀ hrun ls₁ as₁ ls₁
-    (InstanceArgs.positionsIn names κ r Ss νs as₁) hH' ts bs (htel ts ts hts) hbs₀ ϖ
-  obtain rfl : i' = i := Option.some.inj (hi'.symm.trans hi)
-  obtain rfl : i₁ = i' :=
-    Option.some.inj ((hd.destructorCase_of_codataCases hdecl hi₁).symm.trans hi)
-  obtain ⟨dsr', he, hdsr⟩ := hag.inst_inv hd h hI'
-  cases he
-  obtain ⟨ϰd, hgd, hagd⟩ := hdsr ⟨i₁, j₁, _, d, _, _, _, _, _, _, _, _, hi₁, hpos⟩ rfl
-  have hk : (dsr.erase leaf).get i₁ =
-      some (decl.names.idxOf T.name, p.run, ϰd.erase leaf) := by
-    rw [ResumedNestCases.get_erase, hgd, TypeDeclaration.idxOf_codataTypes (hd.nodup hdecl)
-      (TypeDeclaration.codataTypes_getElem?_of_codataCases (List.mem_of_getElem? hi₁))]
-    simp [(by decide : ∀ p : Grade, p ∉ Mode.oneOne.erased → p.run ≠ .zero) p hp]
-  have hr₂ := hr₁.subst ts.toSubst
-  rw [States.subst_rename_weakenN_closed, DestructorBranches.subst_rename_weakenN_closed,
-    Term.subst_append] at hr₂
-  have hag₂ := hagd t ts.toSubst
-  rw [Term.subst_append] at hag₂
-  rw [eσ₀] at hx
-  replace hx := hx.levelEquiv hd (hBL _)
-  rw [← hpositions] at hx
-  refine ⟨ϰd, _, _, _, w₁, H₂, tr, ?_, hag₂, hr₂,
-    ((hxf ts ts hts).congr_computes hd (.inr (hfx hsd _))).symm.congr_computes hd
-      (.inr (hfx hsd _)), hev.extends, hx, hw hsd ts,
-    fun v H₃ hres => .resumed (hH'.getElem? hHa) hk hev
-      (by rwa [ResumedNest.unfold_erase hleafs _
-        (fun j hj => by subst hj; cases hagd t ts.toSubst)])⟩
-  · exact Term.LevelEquiv.subst (Subst.LevelEquiv.append (Destructors.Pos.obsSubst_levelEquiv
-      (fun _ _ => Term.LevelEquiv.refl _) hpos has₁.toSubst) (Subst.LevelEquiv.refl _))
-      (Term.substLevels_levelEquiv hL₁ B)
 
 variable (sig ι P names r qs ls ps κ Ss gs m E₀ Ps leaf) in
 /-- The resumption `leaf` of a position that holds an instance `A` of the type `D` of the block,
@@ -946,41 +555,155 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
       b, hH, hrun, _, _, _ => by
     subst hA
     cases hν with
-    | inst hνs =>
-      obtain ⟨ls₂, as₂, -, -, -, hrec, hPd⟩ := hP.inst_inv hd h hI nofun
+    | @inst νs _ _ hνs =>
+      obtain ⟨ls₂, as₂, hI₂, rfl, hls, -, hdir, hpre, P', hP₀, hu, hPd⟩ := hP.codata_inv hd h hI
       obtain ⟨hdecl, hT, rfl⟩ := id h
       obtain ⟨ls₁, as₁, rfl, hls₁, has₁⟩ := hAA.symm.inst_inv_right
-      obtain ⟨dsr, rfl, -⟩ := hag.inst_inv hd h (hI.levelEquiv hls₁.symm)
-      obtain ⟨gs', rfl⟩ := hr.inst_corec hd h
-      simp only [Term.positionsIn] at ht hrun
+      obtain ⟨hI₁, Ss', gs', rfl, hin₁, -, hpo₀, hind, hm₁⟩ := hr.codata_red hd h hI.toAsMany
+      obtain ⟨dsr, rfl, -⟩ := hag.inst_inv hd h hI₁
+      have hpo : ∀ (e : Scope.Entry) (x : Var decl.scope e), Nesting.ofArgs _ x ≠ .plain →
+          Destructors.Positive (fun _ _ => True) x (T.body hI.inst) := fun e x hx => (hpo₀ e x hx).2
+      obtain ⟨hu', hQ₀⟩ := TypeDeclaration.MappedStates.of_instances hls₁.symm has₁.symm
+        (InstanceArgs.LevelEquiv.refl _) hP₀ hu ht
+      -- The value that wraps a state is related to the map of this state, by coinduction.
+      let Q : RunBlockFamily := fun D' B y => D' = T.name ∧
+        ∃ (x : Term 0 []) (a₁ a₂ : InstanceArgs 0 [] decl.scope) (b : Nat), H₀.Extends y.1 ∧
+          y.2.1 = .corec Grade.one T.name qs₀ ls₁ ps₀ a₁ (.cons x .nil) Ss' gs' ∧
+          y.1[y.2.2]? = some (.resumed m E₀ Ps (dsr.erase leaf) (decl.names.idxOf T.name) b) ∧
+          decl.MappedStates sig ι names r κ T.name qs₀ ps₀ P' νs Ss ls₁ as₁ as₂ B x x a₁ a₂ ∧
+          RunsAs sig ι P y.1 x b (B.positionsIn names κ r Grade.one Ss (.inst νs))
+      have hpB : ∀ {B B' : Term 0 []}, Term.LevelEquiv B B' → Term.LevelEquiv
+          (B.positionsIn names κ r Grade.one Ss (.inst νs))
+          (B'.positionsIn names κ r Grade.one Ss (.inst νs)) :=
+        Term.LevelEquiv.positionsIn names r Grade.one κ.quality (Level.equivalence.refl κ.level)
+          (States.LevelEquiv.refl Ss) (.inst νs)
+      have hbi : Family.Bisim Eb (CodataType.runBlockStep decl.codataTypes Sb) :=
+        fun X hX _ _ _ hA => CodataType.runBlockStep_congr fun T hT hD =>
+          hb X hX T hT _ _ (hD ▸ hA)
       refine ⟨_, _, .codata, List.prefix_append _ _, fun H'' hH'' y hy =>
-        ⟨_, (hy _).2 (Whnf.corec ..).computes, CodataType.runBlockRel_fold hEb.isPer hm hb hT hA₀
-          ⟨_, ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩, ?_⟩⟩⟩
-      refine RunNestDesRel.resumed hd hpropd hleaf hleafs
-        (hSb (Family.gfp Eb (CodataType.runBlockStep decl.codataTypes Sb)) Family.gfp_respects T
-          hT ls₀ hI as₀ hA₀)
-        ((Destructors.Plain.substLevels _ hrec).nestInAt_marks _ _) (Nesting.ofArgs_rel₃ hνs)
-        hPd ?_
-        (f := t.observation T.name qs₀ ls₁ ps₀ as₁)
-        (hH.trans ((List.prefix_append _ _).trans hH'')) ?_ ?_
+        ⟨_, (hy _).2 (Whnf.corec ..).computes, Family.gfp_near (Q := Q) hEb.isPer hbi ?_
+          ⟨rfl, t, as₁, as₂, b, hH.trans ((List.prefix_append _ _).trans hH''), rfl,
+            hH''.getElem? (by simp), hQ₀,
+            by simpa only [Term.positionsIn] using
+              hrun.mono hd ((List.prefix_append _ _).trans hH'')⟩⟩⟩
+      have hX := IndexRel.Near.exists_respects hEb.isPer Q
+      rintro _ B hEbB ⟨H, _, a⟩ ⟨rfl, x, a₁, a₂, b, hH, hv, hHa,
+        ⟨lb, lb₂, b₁, b₂, hb₀, hlb, hPb, hba₁, hba₂, hbs₁, hbs₂, hx⟩, hxr⟩
+      cases hv
+      replace hxr := hxr.levelEquiv hd (hpB hb₀)
+      simp only [Term.positionsIn] at hxr
+      have hEB := hEb.levelEquiv _ _ _ _ hEbB hb₀
+      have hI₀ := hI₁.levelEquiv hlb.symm
+      have hin := hbs₁.instancesAt_uniform hin₁ fun e x hx => (hpo₀ e x hx).1
+      let c₁ := (as₁.uniform decl.varying).withVarying (a₁.varying decl.varying)
+      let c₁' := ((InstanceArgs.positionsIn names κ r Ss νs as₁).uniform
+        decl.varying).withVarying (a₁.varying decl.varying)
+      let v₁ := Term.corec Grade.one T.name qs₀ ls₁ ps₀ a₁ (.cons x .nil) Ss' gs'
+      have hsq : ∀ {d : Name} {p q ς : Grade} {ps' : List Parameter} {Ξ : Scope}
+          {Θ : Telescope decl.levels Ξ ps'} {B : Term decl.levels (Ξ.extend ps'.length)}
+          {ψ : ResultOwnership Grade ps'.length} (hpos : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ),
+          p ∉ Mode.oneOne.erased → hpos.sort.quality = .type := fun hpos hp =>
+        Quality.eq_type_of_not_erased (hpropd h hadm hpos) hp
+      refine (hbi _ hX T.name B _ hEB _).2 ⟨T, hT, rfl, v₁.observation T.name qs₀ ls₁ ps₀ a₁,
+        ⟨_, _, _, _, _, _, _, _, _, rfl, rfl⟩, ?_⟩
+      -- An observation by a recursive destructor wraps the observation of the state.
+      have hrec : ∀ f o : Observations,
+          (∀ {d : Name} {p q ς : Grade} {ps' : List Parameter} {Ξ : Scope}
+            {Θ : Telescope decl.levels Ξ ps'} {B : Term decl.levels (Ξ.extend ps'.length)}
+            {ψ : ResultOwnership Grade ps'.length} (hpos : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ),
+            B.nest (fun _ => none) (Nesting.liftN ps'.length (hpos.nesting (Nesting.ofArgs νs))) =
+              .plain → hpos.sort.quality = .type → ∀ (us : Args 0 [] ps') w,
+              Computesι sig ι ((f d ps').subst us.toSubst) w ↔
+                Computesι sig ι ((x.observation T.name qs₀ ls₁ ps₀ c₁' d ps').subst us.toSubst)
+                  w) →
+          (∀ {d : Name} {p q ς : Grade} {ps' : List Parameter} {Ξ : Scope}
+            {Θ : Telescope decl.levels Ξ ps'} {B : Term decl.levels (Ξ.extend ps'.length)}
+            {ψ : ResultOwnership Grade ps'.length} (hpos : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ),
+            B.blockNest decl.names = .direct T.name → hpos.sort.quality = .type →
+            ∀ (ts : Args 0 [] ps') {l : List (Level 0)} {a' : InstanceArgs 0 [] decl.scope},
+            (B.substLevels hI₁.levelSubst).subst (Subst.append (hpos.obsSubst f a₁.toSubst)
+              ts.toSubst) = .inst T.name qs₀ l ps₀ a' →
+            Computesι sig ι ((o d ps').subst ts.toSubst) (.corec Grade.one T.name qs₀ ls₁ ps₀ a'
+              (.cons ((x.observation T.name qs₀ ls₁ ps₀ c₁' d ps').subst ts.toSubst) .nil) Ss'
+                gs')) →
+          ((T.body hI.inst).substLevels hI₀.levelSubst).RunRecursive sig ι P decl.names T.name
+            (RunBlockFamily.leaf sig ι (fun D c a => ∃ b, Q D b a ∧ IndexRel.Near Eb D b c) T.name)
+            b₁.toSubst f o H a := by
+        intro f o hf ho d p q ς ps' Ξ Θ B ψ hpos
+        refine Destructors.Pos.substLevels_rec hI₀.levelSubst (T.body hI.inst) ?_ Ξ Θ B ψ hpos
+        intro Ξ Θ B ψ hpos hB i hp hi H' hH' ts bs hts hbs hsort ϖ
+        rw [Term.blockNest_substLevels] at hB
+        simp only [Destructors.Pos.obsSubst_posSubstLevels_eq, Destructors.Pos.sort_substLevels,
+          Universe.substLevels] at hts hbs hsort ⊢
+        obtain ⟨-, l₁, -, a₁', a₂', e₁, -, hnext⟩ := TypeDeclaration.MappedStates.next hd h hI₀
+          hI₁ hI₂ hlb (hlb.trans (hls₁.trans hls)) hdir hpo hind
+          (hu' fun hpl => nomatch (hpl.pos hpos).symm.trans hB) (hPd T hT lb lb₂ hI₀ b₁ b₂ hPb)
+          hba₁ hba₂ hin hx (l₁ := ls₁) (l₂ := ls₁) (c₁ := c₁') (c₂ := c₁') (f₁ := f) (f₂ := f)
+          (fun hp hn _ hq us w => ⟨hf hp hn hq us w, hf hp hn hq us w⟩) hpos hB
+          ((hm₁ hpos).1 hB) hts hsort
+        obtain ⟨w, H₂, tr, hH₂, hev, hw⟩ := hxr.obs_wrapped hd h hI₀ hκ hdir hpo hind hin hI₁ hag
+          hHa hf hpos hB hi hp (hsq hpos hp) hH' ts bs hts hbs ϖ
+        rw [(hm₁ hpos).1 hB] at hw
+        refine ⟨_, _, tr, hev, fun A' hA' => ⟨_, ho hpos hB (hsq hpos hp) ts e₁, A',
+          ⟨rfl, _, a₁', a₂', w, ?_, rfl, by simp, hnext A' hA', ?_⟩, .inl rfl⟩⟩
+        · exact hH.trans (hH'.trans (hH₂.trans (List.prefix_append _ _)))
+        · exact (hw.mono hd (List.prefix_append _ _)).levelEquiv hd (hpB hA')
+      -- The observations of the map at the types that the observations of the state give.
+      obtain ⟨õ, hõ⟩ := Destructors.exists_mapObservations (hd.destructors_nodup h) hdir
+        hI₁.levelSubst a₁ (x.observation T.name qs₀ ls₁ ps₀ c₁)
+        (v₁.observation T.name qs₀ ls₁ ps₀ a₁) (x.observation T.name qs₀ ls₁ ps₀ c₁') qs₀ ls₁ ps₀
+        Ss' gs'
+      have hEB₁ := (hEb.isPer _).right hEB
+      refine RunNestDesRel.replace hd (hSb _ hX T hT lb hI₀ b₁ hEB₁) (hdir.substLevels _) (õ := õ)
+        ?_ ?_ ?_
+      · refine RunNestDesRel.resumed hd hpropd hleaf hleafs rfl (hSb _ hX T hT lb hI₀ b₁ hEB₁)
+          (hdir.substLevels _) (Nesting.ofArgs_rel₃ hνs) (hPd T hT lb lb₂ hI₀ b₁ b₂ hPb) ?_
+          (f := x.observation T.name qs₀ ls₁ ps₀ c₁) hH ?_ ?_ (hrec _ _ ?_ ?_)
+        · intro d p q ς ps' Ξ Θ B ψ hpos
+          refine Destructors.Pos.substLevels_rec hI₀.levelSubst (T.body hI.inst) ?_ Ξ Θ B ψ hpos
+          intro Ξ Θ B ψ hpos hp
+          exact (congrArg Universe.quality (hpos.sort_substLevels _)).trans (hsq hpos hp)
+        · intro d p q ς ps' Ξ Θ B ψ hpos
+          refine Destructors.Pos.substLevels_rec hI₀.levelSubst (T.body hI.inst) ?_ Ξ Θ B ψ hpos
+          intro Ξ Θ B ψ hpos hpl
+          simp only [Destructors.Pos.obsSubst_posSubstLevels_eq, hpos.nesting_substLevels,
+            Term.nest_substLevels, Destructors.Pos.sort_substLevels, Universe.substLevels] at hpl ⊢
+          have hB : B.blockNest decl.names = .plain := (hdir.pos hpos).resolve_right fun h =>
+            nomatch ((hm₁ hpos).1 h).symm.trans hpl
+          refine ⟨fun ts us hts => ?_, ?_⟩
+          · have hv := (ValidEqTerm₀.obs_mapped hd h hI₀ hdir hpo hind hin hx (l₂ := ls₁)
+              (c₂ := c₁) (fun _ _ _ _ _ _ => .rfl) hpos (fun h => nomatch hB.symm.trans h) hts).1
+            rwa [hpl, Term.positionsIn] at hv
+          · cases hq : hpos.sort.quality with
+            | prop => exact .inl rfl
+            | type =>
+              refine .inr fun τ z => ?_
+              obtain ⟨ts, rfl⟩ := Subst.exists_args ps' @τ
+              rw [(hõ hpos).1 hB]
+              exact (hx.observation_iff hd h hI₀ _ _ _ _ hpos hκ hq ts z).trans
+                (hm₁.plain_iff hdir hpos hpl hq a₁ x ts z).symm
+        · intro d p q ς ps' Ξ Θ B ψ hpos
+          refine Destructors.Pos.substLevels_rec hI₀.levelSubst (T.body hI.inst) ?_ Ξ Θ B ψ hpos
+          intro Ξ Θ B ψ hpos hB i hp hi H' hH' ts bs hts hbs ϖ
+          rw [Term.blockNest_substLevels] at hB
+          simp only [Destructors.Pos.obsSubst_posSubstLevels_eq, hpos.nesting_substLevels,
+            Term.nest_substLevels] at hts hbs ⊢
+          rw [(hõ hpos).1 hB]
+          exact RunResumedObservation.codata hd h hI₀ hκ hdir hpo hind hin hlb hm₁ hbs₁ hleafs hag
+            hx hHa hxr hpos hB hi hp (hsq hpos hp) hH' ts bs hts hbs ϖ
+        · exact fun hpos _ hq us w => hx.observation_iff hd h hI₀ _ _ _ _ hpos hκ hq us w
+        · intro d p q ς ps' Ξ Θ B ψ hpos hB _ ts l a' e
+          rw [(hõ hpos).2 hB ts e]
+          exact (Whnf.corec ..).computes
       · intro d p q ς ps' Ξ Θ B ψ hpos
-        refine Destructors.Pos.substLevels_rec hI.levelSubst (T.body hI.inst) ?_ Ξ Θ B ψ hpos
-        intro Ξ Θ B ψ hpos hp
-        exact (congrArg Universe.quality (hpos.sort_substLevels _)).trans
-          (Quality.eq_type_of_not_erased (hpropd h hadm hpos) hp)
-      · intro d p q ς ps' Ξ Θ B ψ hpos
-        refine Destructors.Pos.substLevels_rec hI.levelSubst (T.body hI.inst) ?_ Ξ Θ B ψ hpos
-        intro Ξ Θ B ψ hpos hpl
-        exact (hr.runObservation hd hpropd h hI hadm hκ hrec
-          (fun _ => Level.equivalence.refl _) hls₁.symm has₁.symm hleafs hag ht hpos (P := P)
-          (m := m) (E₀ := E₀) (Ps := Ps) (leaf := leaf)).1 hpl
-      · intro d p q ς ps' Ξ Θ B ψ hpos
-        refine Destructors.Pos.substLevels_rec hI.levelSubst (T.body hI.inst) ?_ Ξ Θ B ψ hpos
-        intro Ξ Θ B ψ hpos i hp hi H' hH' ts bs hts hbs ϖ
-        exact (hr.runObservation hd hpropd h hI hadm hκ hrec
-          (fun _ => Level.equivalence.refl _) hls₁.symm has₁.symm hleafs hag ht hpos).2
-          (hH''.getElem? (by simp))
-          (hrun.mono hd ((List.prefix_append _ _).trans hH'')) i hp hi H' hH' ts bs hts hbs ϖ
+        refine Destructors.Pos.substLevels_rec hI₀.levelSubst (T.body hI.inst) ?_ Ξ Θ B ψ hpos
+        intro Ξ Θ B ψ hpos hB
+        rw [Term.blockNest_substLevels] at hB
+        exact ((hõ hpos).1 hB).symm
+      · refine hrec _ _ (fun hpos hpl hq us w => hm₁.plain_iff hdir hpos hpl hq a₁ x us w) ?_
+        intro d p q ς ps' Ξ Θ B ψ hpos hB hq ts l a' e
+        exact (Computesι.redStar_iff hd (((hm₁ hpos).2 a₁ x).2 hB (hpre fun hpl =>
+          nomatch (hpl.pos hpos).symm.trans hB) hq hκ ts e)).2 (Whnf.corec ..).computes
   | .codataProp h hI hA _ _ _, _, _, hν, _, _, _, _, _, _, _, hAA, hag, _, _, H, b, _, _, _,
       _, _ => by
     subst hA
@@ -1260,7 +983,8 @@ observations `f` by the destructors before each destructor, the observations `f`
 whose result has no position are equal at equal arguments and compute as those `o`, and when the
 observation of the value at `a` by each destructor whose grade is used at run time evaluates through
 a value that resumes the observation of a term at the nesting of its result, as
-`RunNestRel.resumed` asks, into the observation `o`.
+`RunNestRel.resumed` asks, into the observation `o`, or, at a recursive destructor, into a value
+that the relation `Lf` of the block relates to the observation `o`.
 A destructor whose grade is used at run time has a sort of the quality `type`. -/
 theorem RunNestDesRel.resumed (hd : sig.Distinct)
     (hpropd : ∀ {E : Name} {decl' : TypeDeclaration}
@@ -1273,13 +997,15 @@ theorem RunNestDesRel.resumed (hd : sig.Distinct)
     {Pos : IndexRel (Term 0 [])} {Q : Name → RunNestLeaf}
     {H₀ : Heap} (hleaf : RunResumedLeaf sig ι P names r qs ls ps κ Ss gs m E₀ Ps leaf H₀ Pos Q)
     (hleafs : ∀ j, (leaf j).IsLeaf)
-    {mark : Name → Option RunNestLeaf} {Pb : Name → Term 0 [] → Term 0 [] → Prop} {n : Nat} :
+    {mark : Name → Option RunNestLeaf} {dnames : List Name} {Lf : Name → RunNestLeaf}
+    (hmark : mark = Nest.marks dnames Lf) {Pb : Name → Term 0 [] → Term 0 [] → Prop} {n : Nat} :
     {Γ : Scope} → {nms : List Name} → {ds : Destructors 0 Γ nms} →
       {ν' : Nesting RunNestLeaf Γ} → {θ : Subst 0 [] Γ} → {D : Name} → {S : RunObsRel} →
       RunNestDesRel sig ι P n (fun m _ => levelRel sig ι m) D mark @ν' ds @θ S →
-      (∀ i, ds.nestInAt mark @ν' i = ds.nestInAt (fun _ => none) @ν' i) →
+      ds.Direct dnames D →
       ∀ {ν : Nesting Name Γ}, Nesting.Rel (fun D Y => Y = Q D) @ν @ν' → ∀ {θ₂ : Subst 0 [] Γ},
-      NestDesPos sig ι Pos .map Pb (fun _ => none) (fun _ => none) @ν @ν ds @θ @θ₂ →
+      NestDesPos sig ι Pos .map Pb (Nest.marks dnames id) (Nest.marks dnames id) @ν @ν ds @θ
+        @θ₂ →
       (∀ (d : Name) (p q ς : Grade) (ps' : List Parameter) (Ξ : Scope) (Θ : Telescope 0 Ξ ps')
         (B : Term 0 (Ξ.extend ps'.length)) (ψ : ResultOwnership Grade ps'.length)
         (hpos : ds.Pos d p q ς Ξ Θ B ψ), p ∉ Mode.oneOne.erased → hpos.sort.quality = .type) →
@@ -1297,41 +1023,31 @@ theorem RunNestDesRel.resumed (hd : sig.Distinct)
           Computesι sig ι ((f d ps').subst τ) z ↔ Computesι sig ι ((o d ps').subst τ) z)) →
       (∀ (d : Name) (p q ς : Grade) (ps' : List Parameter) (Ξ : Scope) (Θ : Telescope 0 Ξ ps')
         (B : Term 0 (Ξ.extend ps'.length)) (ψ : ResultOwnership Grade ps'.length)
-        (hpos : ds.Pos d p q ς Ξ Θ B ψ) (i : Nat), p ∉ Mode.oneOne.erased →
-        sig.destructorCase D d = some i → ∀ H', H.Extends H' →
+        (hpos : ds.Pos d p q ς Ξ Θ B ψ), B.blockNest dnames = .plain → ∀ (i : Nat),
+        p ∉ Mode.oneOne.erased → sig.destructorCase D d = some i → ∀ H', H.Extends H' →
         ∀ (ts : Args 0 [] ps') (bs : List Nat),
         EqSubst sig ι (Context.empty.append (Θ.subst (hpos.obsSubst f θ))) ts.toSubst
           ts.toSubst →
         RunsAsArgs sig ι P H' (Parameter.grades ps') ts bs (Θ.subst (hpos.obsSubst f θ)) →
-        ∀ ϖ, ∃ (ϰd : ResumedNest) (A' x y : Term 0 []) (w₁ : Nat) (H₂ : Heap) (tr : List Nat),
-          Term.LevelEquiv (B.subst (Subst.append (hpos.obsSubst f θ) ts.toSubst)) A' ∧
-          ResumedNest.Agrees sig names ϰd
-            (B.nest (fun _ => none) (Nesting.liftN ps'.length (hpos.nesting @ν))) A' ∧
-          Term.Resumed (sig.interpret ι) names r qs ls ps κ Grade.one Ss gs
-            (B.nest (fun _ => none) (Nesting.liftN ps'.length (hpos.nesting @ν))) A' x y ∧
-          ValidTerm₀ sig ι x ((B.subst (Subst.append (hpos.obsSubst f θ) ts.toSubst)).positionsIn
-            names κ r Grade.one Ss
-            (B.nest (fun _ => none) (Nesting.liftN ps'.length (hpos.nesting @ν)))) ∧
-          H'.Extends H₂ ∧ RunsAs sig ι P H₂ x w₁
-            ((B.subst (Subst.append (hpos.obsSubst f θ) ts.toSubst)).positionsIn
-              names κ r Grade.one Ss
-              (B.nest (fun _ => none) (Nesting.liftN ps'.length (hpos.nesting @ν)))) ∧
-          (∀ z, Computesι sig ι ((o d ps').subst ts.toSubst) z ↔ Computesι sig ι y z) ∧
-          ∀ v H₃, EvalResume H₂ m E₀ Ps (ϰd.erase leaf)
-              (⟨some .one, fun _ => none⟩ : ResultOwnership Multiplicity 0) w₁ v H₃ →
-            EvalObs P ϖ H' a i (ψ.map Grade.run) ς.run (ps'.map (·.usage.run))
-              (ps'.map (·.requirement.run)) bs v H₃ tr) →
+        ∀ ϖ, RunResumedObservation sig ι P names r qs ls ps κ Ss gs m E₀ Ps leaf
+          (B.nest (fun _ => none) (Nesting.liftN ps'.length (hpos.nesting @ν)))
+          (B.subst (Subst.append (hpos.obsSubst f θ) ts.toSubst)) ((o d ps').subst ts.toSubst) H'
+          (EvalObs P ϖ H' a i (ψ.map Grade.run) ς.run (ps'.map (·.usage.run))
+            (ps'.map (·.requirement.run)) bs)) →
+      ds.RunRecursive sig ι P dnames D (Lf D) @θ f o H a →
       S H o a
-  | _, _, _, _, _, _, _, .nil, _, _, _, _, _, _, _, _, _, _, _, _, _ => trivial
-  | _, _, _, _, θ, _, _,
+  | _, _, _, _, _, _, _, .nil, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => trivial
+  | _, _, _, ν', θ, _, _,
       .cons (d := d) (ps := ps') (p := p) (q := q) (ς := ς) (Θ := Θ) (B := B) (ψ := ψ)
-        (ds := ds) hi hν' hΘ hRΘ F R hF hR G hG hresp _, hm, ν, hν, θ₂, hP, hq, H, a, o, f, hH,
-        hv, hr =>
+        (ds := ds) hi hν' hΘ hRΘ F R hF hR G hG hresp _, hdir, ν, hν, θ₂, hP, hq, H, a, o, f,
+        hH, hv, hr, hrc =>
       by
     have ihm := levelRel_isPer_lt (ι := ι) hd n
     have hT := TelRel.eqSubst_iff_plain hd hΘ
     have hSp := TelRel.isPer hd ihm (fun _ => .plain) hΘ
-    have hνB := Term.nest_rel_of_nest_eq (Nesting.liftN_rel₃ ps'.length hν) B (hm 0)
+    have hB := Term.blockNest_eq_plain_of_marks hdir.cons_inv.1 (hmark ▸ hν')
+    have hνB := Term.nest_rel_of_nest_eq (Nesting.liftN_rel₃ ps'.length hν) B
+      (hmark ▸ Term.nest_marks_of_blockNest dnames Lf (fun _ _ => rfl) _ B hB)
     have hplain : B.nest (fun _ => none) (Nesting.liftN ps'.length ν) = .plain :=
       hνB.eq_plain.1.1 hν'
     have hvd := hv d p q ς ps' _ Θ B ψ .here hplain
@@ -1347,25 +1063,26 @@ theorem RunNestDesRel.resumed (hd : sig.Distinct)
     have hAfo : AbstractionRel _ F (o d ps') (f d ps') :=
       (AbstractionRel.congr_computes hSp hFv (hvd.2.imp_right fun h => ⟨h, fun _ _ => .rfl⟩)).1
         hAf
-    have hPtail : NestDesPos sig ι Pos .map Pb (fun _ => none) (fun _ => none)
+    have hPtail : NestDesPos sig ι Pos .map Pb (Nest.marks dnames id) (Nest.marks dnames id)
         (Nesting.lift (e := .secondOrder ps' ψ) @ν)
         (Nesting.lift (e := .secondOrder ps' ψ) @ν) ds
         (Subst.snoc (e := .secondOrder ps' ψ) θ (f d ps'))
         (Subst.snoc (e := .secondOrder ps' ψ) θ₂ (f d ps')) := by
       cases hP with
       | nested _ _ hG' => exact hG' _ _
-      | recursive hy₁ => exact nomatch hy₁
+      | recursive hy₁ => simp [Term.blockNest, Term.nest, hy₁] at hB
       | cons _ _ hG' =>
         refine hG' _ _ fun τ₁ τ₂ hτ => ?_
         obtain ⟨ts, rfl⟩ := Subst.exists_args ps' @τ₁
         obtain ⟨us, rfl⟩ := Subst.exists_args ps' @τ₂
         exact hvd.1 ts us hτ
     refine ⟨hAo, fun hp H' hH' ts bs hts ϖ' => ?_, (hresp _ _ hAfo H o a).2
-      (RunNestDesRel.resumed (Pb := Pb) hd hpropd hleaf hleafs (hG _ hAf) (fun i => hm (i + 1))
+      (RunNestDesRel.resumed (Pb := Pb) hd hpropd hleaf hleafs hmark (hG _ hAf) hdir.cons_inv.2
         (Nesting.lift_rel₃ hν) hPtail
         (fun d' p' q' ς' ps'' Ξ' Θ' B' ψ' hpos => hq d' p' q' ς' ps'' Ξ' Θ' B' ψ' (.there hpos)) hH
         (fun d' p' q' ς' ps'' Ξ' Θ' B' ψ' hpos => hv d' p' q' ς' ps'' Ξ' Θ' B' ψ' (.there hpos))
-        (fun d' p' q' ς' ps'' Ξ' Θ' B' ψ' hpos => hr d' p' q' ς' ps'' Ξ' Θ' B' ψ' (.there hpos)))⟩
+        (fun d' p' q' ς' ps'' Ξ' Θ' B' ψ' hpos => hr d' p' q' ς' ps'' Ξ' Θ' B' ψ' (.there hpos))
+        fun hpos => hrc (.there hpos))⟩
     have htt := RunTelRel.fieldsRel hd ihm hRΘ (fun _ => rfl) _ _ hΘ (fun _ => rfl) H'
       ts.terms bs hts
     have hτ := (hT ts ts).1 htt
@@ -1373,7 +1090,7 @@ theorem RunNestDesRel.resumed (hd : sig.Distinct)
         Parameter.grades ps' l ∉ Mode.oneOne.erased → p'.usage ∉ Mode.oneOne.erased :=
       fun _ _ hl h => Parameter.grades_of_getElem? hl ▸ h
     obtain ⟨ϰd, A', x, y, w₁, H₂, tr, hA', hag, hrs, hx, hH₂, hxr, hy, hev⟩ :=
-      hr d p q ς ps' _ Θ B ψ .here _ hp hi H' hH' ts bs hτ
+      hr d p q ς ps' _ Θ B ψ .here hB _ hp hi H' hH' ts bs hτ
         (RunsAsArgs.of_runTelRel_plain hRΘ _ hgr ts hτ bs hts) ϖ'
     rw [hν'] at hνB
     obtain ⟨v, H₃, hres, -, hR'⟩ := RunNestRel.resumed hd hpropd hleaf hleafs (hR ts htt)
@@ -1382,46 +1099,52 @@ theorem RunNestDesRel.resumed (hd : sig.Distinct)
           exact .plain) hA' hag hrs hx (hH.trans (hH'.trans hH₂)) hxr
       (⟨some .one, fun _ => none⟩ : ResultOwnership Multiplicity 0) (Multiplicity.le_refl' _)
     exact ⟨v, H₃, tr, hev v H₃ hres, hR' _ (List.prefix_refl _) _ hy⟩
-  | _, _, _, _, θ, _, _,
+  | _, _, _, ν', θ, _, _,
       .nested (d := d) (ps := ps') (p := p) (q := q) (ς := ς) (Θ := Θ) (B := B) (ψ := ψ)
-        (ds := ds) hi hν' hΘ hRΘ R hR G hG hκB, hm, ν, hν, θ₂, hP, hq, H, a, o, f, hH, hv,
-        hr =>
+        (ds := ds) hi hν' hΘ hRΘ R hR G hG hκB, hdir, ν, hν, θ₂, hP, hq, H, a, o, f, hH, hv,
+        hr, hrc =>
       by
     have ihm := levelRel_isPer_lt (ι := ι) hd n
     have hT := TelRel.eqSubst_iff_plain hd hΘ
-    have hνB := Term.nest_rel_of_nest_eq (Nesting.liftN_rel₃ ps'.length hν) B (hm 0)
-    have hnp : B.nest (fun _ => none) (Nesting.liftN ps'.length ν) ≠ .plain :=
-      fun h => hν' (hνB.eq_plain.1.2 h)
-    have hPtail : NestDesPos sig ι Pos .map Pb (fun _ => none) (fun _ => none)
+    have hmk := Term.nest_marks_ne_plain (Nesting.liftN_rel₃ ps'.length hν) hdir.cons_inv.1
+      (hmark ▸ hν')
+    have hPtail : NestDesPos sig ι Pos .map Pb (Nest.marks dnames id) (Nest.marks dnames id)
         (Nesting.lift (e := .secondOrder ps' ψ) @ν)
         (Nesting.lift (e := .secondOrder ps' ψ) @ν) ds
         (Subst.snoc (e := .secondOrder ps' ψ) θ (f d ps'))
         (Subst.snoc (e := .secondOrder ps' ψ) θ₂ (f d ps')) := by
       cases hP with
-      | cons hν₁ _ _ => exact absurd hν₁ hnp
+      | cons hν₁ _ _ => exact absurd hν₁ hmk
       | nested _ _ hG' => exact hG' _ _
-      | recursive hy₁ => exact nomatch hy₁
+      | recursive _ _ _ hG' => exact hG' _ _
     refine ⟨fun hp H' hH' ts bs hts ϖ' => ?_,
-      RunNestDesRel.resumed (Pb := Pb) hd hpropd hleaf hleafs (hG (f d ps'))
-      (fun i => hm (i + 1)) (Nesting.lift_rel₃ hν) hPtail
+      RunNestDesRel.resumed (Pb := Pb) hd hpropd hleaf hleafs hmark (hG (f d ps'))
+      hdir.cons_inv.2 (Nesting.lift_rel₃ hν) hPtail
       (fun d' p' q' ς' ps'' Ξ' Θ' B' ψ' hpos => hq d' p' q' ς' ps'' Ξ' Θ' B' ψ' (.there hpos)) hH
       (fun d' p' q' ς' ps'' Ξ' Θ' B' ψ' hpos => hv d' p' q' ς' ps'' Ξ' Θ' B' ψ' (.there hpos))
-      (fun d' p' q' ς' ps'' Ξ' Θ' B' ψ' hpos => hr d' p' q' ς' ps'' Ξ' Θ' B' ψ' (.there hpos))⟩
+      (fun d' p' q' ς' ps'' Ξ' Θ' B' ψ' hpos => hr d' p' q' ς' ps'' Ξ' Θ' B' ψ' (.there hpos))
+      fun hpos => hrc (.there hpos)⟩
     have htt := RunTelRel.fieldsRel hd ihm hRΘ (fun _ => rfl) _ _ hΘ (fun _ => rfl) H'
       ts.terms bs hts
     have hτ := (hT ts ts).1 htt
     have hgr : ∀ l (p' : Parameter), ps'[l]? = some p' →
         Parameter.grades ps' l ∉ Mode.oneOne.erased → p'.usage ∉ Mode.oneOne.erased :=
       fun _ _ hl h => Parameter.grades_of_getElem? hl ▸ h
+    rcases hdir.cons_inv.1.symm with hB | hB
+    · exact hrc.head hd hB hi hΘ hRΘ (hmark ▸ hR) hκB hp H' hH' ts bs hts ϖ'
+    have hνB := Term.nest_rel_of_nest_eq (Nesting.liftN_rel₃ ps'.length hν) B
+      (hmark ▸ Term.nest_marks_of_blockNest dnames Lf (fun _ _ => rfl) _ B hB)
     have hPos : NestPos sig ι Pos .map (B.nest (fun _ => none) (Nesting.liftN ps'.length ν))
         (B.nest (fun _ => none) (Nesting.liftN ps'.length ν))
         (B.subst (Subst.append θ ts.toSubst)) (B.subst (Subst.append θ₂ ts.toSubst)) := by
       cases hP with
-      | cons hν₁ _ _ => exact absurd hν₁ hnp
-      | nested _ hB _ => exact hB _ _ hτ
-      | recursive hy₁ => exact nomatch hy₁
+      | cons hν₁ _ _ => exact absurd hν₁ hmk
+      | nested _ hB' _ =>
+        have h := hB' _ _ hτ
+        exact h
+      | recursive hy₁ => simp [Term.blockNest, Term.nest, hy₁] at hB
     obtain ⟨ϰd, A', x, y, w₁, H₂, tr, hA', hag, hrs, hx, hH₂, hxr, hy, hev⟩ :=
-      hr d p q ς ps' _ Θ B ψ .here _ hp hi H' hH' ts bs hτ
+      hr d p q ς ps' _ Θ B ψ .here hB _ hp hi H' hH' ts bs hτ
         (RunsAsArgs.of_runTelRel_plain hRΘ _ hgr ts hτ bs hts) ϖ'
     -- The result type is of the sort of the destructor, a sort of types since its grade is used.
     have hBty : (B.subst (Subst.append θ ts.toSubst)).ComputesToType sig ι := fun v hv => by

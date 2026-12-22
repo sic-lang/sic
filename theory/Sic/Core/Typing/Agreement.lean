@@ -551,7 +551,7 @@ theorem Signature.instancesAgree (sig' : Signature) (hsig : WfSig sig')
     rcases hD.2 with ⟨T', hT', rfl⟩ | ⟨T', hT', rfl⟩
     · exact TypeDeclaration.name_mem_names hT'
     · exact TypeDeclaration.codata_name_mem_names hT'
-  obtain ⟨decl, T, hT, -, hTplain⟩ | ⟨decl, T, hT, -⟩ := hmark e₀ y₀ hy₀
+  obtain ⟨decl, T, hT, -, -⟩ | ⟨decl, T, hT, -⟩ := hmark e₀ y₀ hy₀
   case inr =>
     have he := hd.entry_unique hT.1 hD.1 (n := E)
       (hT.2.2 ▸ TypeDeclaration.name_mem_names hT.2.1) hDn
@@ -619,32 +619,44 @@ theorem Signature.instancesAgree (sig' : Signature) (hsig : WfSig sig')
   | data hb _ _ _ _ _ _ =>
     have hT' := hT.2.1
     simp [TypeDeclaration.codataTypes, hb] at hT'
-  | codata hb _ _ hds hpF _ _ _ =>
+  | codata hb _ _ hds hpF _ _ huF =>
     have hnd := hd.destructors_nodup hT
     obtain ⟨hTd, hTm, rfl⟩ := hT
+    -- The positions of the arguments are uniform, as the block is positive only in such parameters.
+    have hU : ∀ {e : Scope.Entry} (y : Var decl.scope e), (Nesting.ofArgs νs y).isPlain = false →
+        y.level < decl.uniformScope.length := fun y hy => by
+      have h := huF T hTm y.level (Var.level_lt y) (hTmark y hy)
+      rw [Scope.length_extend] at h
+      exact Nat.lt_of_add_lt_add_right h
     rw [Signature.Distinct.resumedMaps hd hsuf hTm hI.toAsMany ϰs]
     intro θ
     rw [Term.subst]
     refine .codata ⟨hs _ hTd, hTm, rfl⟩ hI
       (fun ⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hc, hpos⟩ hT' => ?_)
-      (fun ⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hc, hpos⟩ ϰ hT' hget t θ' => ?_)
+      (fun ⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hc, hpos⟩ ϰ hT' hBpl hget bs t θ' => ?_)
+      (fun ⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hc, hpos⟩ D hT' hBd => ?_)
     · obtain rfl : T = T' := hT'.symm
       exact ⟨_, by
         rw [TypeDeclaration.resumedNestCases_get hI.toAsMany ϰs _ hc, hpos.grade hnd]
         rfl⟩
     · obtain rfl : T = T' := hT'.symm
-      rw [TypeDeclaration.resumedNestCases_get hI.toAsMany ϰs _ hc, hpos.grade hnd] at hget
+      rw [TypeDeclaration.resumedNestCases_get hI.toAsMany ϰs _ hc, hpos.grade hnd,
+        (hpos.resultNest decl.names hnd).trans hBpl] at hget
       obtain ⟨-, -, rfl⟩ := Prod.mk.inj (Option.some.inj hget)
       rw [hpos.resultResumedNest hnd]
-      have hBpl := hpos.blockNest_plain (hTplain hI.inst)
       refine Term.agreeable_of hIF hI.levelSubst B
-        (((hds hI.inst hadm T hTm).instanced (hTplain _)).pos hpos) _ _ _
+        ((hds hI.inst hadm T hTm).instanced.pos hpos hBpl) _ _ _
         (fun e z hz => ?_) (ResumedNest.Agreeable.liftN _ ?_) θ'
       · exact Term.Positive.hasMapAt (Λ := Nesting.plain) (fun _ _ => rfl)
           ((hpos.positive (fun e x hx => hpF hI.inst hadm T hTm x
             (hTmark x (Nest.isPlain_eq_false hx))) e z hz).mono
-            fun _ _ => Signature.PositiveIn.mapsIn) hBpl
-      · exact hpos.agreeable_obsSubst _ (InstanceArgs.Agreeable.toSubst (has.subst θ))
+            fun _ _ => Signature.PositiveIn.mapsIn
+              (hsig.of_suffix ((List.suffix_cons _ _).trans hsuf)).distinct) hBpl
+      · exact hpos.agreeable_obsSubst _ ((has.subst θ).toSubst_withVarying hU bs)
+    · obtain rfl : T = T' := hT'.symm
+      rw [TypeDeclaration.resumedNestCases_get hI.toAsMany ϰs _ hc, hpos.grade hnd,
+        (hpos.resultNest decl.names hnd).trans hBd]
+      rfl
 termination_by sig'.length
 decreasing_by
   -- The order of `Nat` by `≤` gives the decrease; `omega` would bring `Classical.choice`.

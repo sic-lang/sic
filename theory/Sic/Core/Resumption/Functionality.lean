@@ -33,41 +33,36 @@ theorem Term.Resumed.unique (hd : sig.Distinct) {names : List Name} {r : Grade}
   | _, _, _, _, _, _, _, _, .plain, h₂ => by cases h₂; rfl
   | _, _, _, _, _, _, _, _, .block _, h₂ => by cases h₂; rfl
   | _, _, _, _, _, _, _, _,
-      .codata (decl := decl) (E := E) (qs' := qs') (ls' := ls') (ps' := ps') (as := as) h₁ _
-        _ _ hgl₁ hgo₁ hgs₁ hgt₁, h₂ => by
+      .codata (decl := decl) (T := T₁) (E := E) (qs' := qs') (ls' := ls') (ps' := ps') (as := as)
+        h₁ hI _ hdir _ _ _ hgl₁ hgs₁ hgo₁ hgr₁ hgt₁, h₂ => by
     generalize hA : Term.inst E qs' ls' ps' as = A at h₂
     cases h₂ with
     | data h₂ =>
       injection hA with _ _ hD
       subst hD
       exact (hd.not_hasDataType_hasCodataType h₂ h₁).elim
-    | codata h₂ _ _ _ hgl₂ hgo₂ hgs₂ hgt₂ =>
+    | codata h₂ _ _ _ _ _ _ hgl₂ hgs₂ hgo₂ hgr₂ hgt₂ =>
       injection hA with _ _ hD hqs hls hps has
       subst hD hqs hls hps
       obtain ⟨rfl, hT⟩ := hd.hasCodataType_unique h₁ h₂
       cases eq_of_heq hT
       cases eq_of_heq has
       refine congrArg _ (DestructorBranches.ext (hgl₁.trans hgl₂.symm) fun i hi => ?_)
-      have hi' := hgl₁ ▸ hi
-      rcases hc : decl.codataCases[i]? with _ | ⟨j, T', d⟩
-      · rw [List.getElem?_eq_getElem hi'] at hc
-        cases hc
-      by_cases hn : T'.name = E
-      · have hT' := TypeDeclaration.codataTypes_getElem?_of_codataCases (List.mem_of_getElem? hc)
-        cases List.eq_of_nodup_map (TypeDeclaration.codataTypes_nodup (hd.nodup h₁.1))
-          (List.mem_of_getElem? hT') h₁.2.1 (hn.trans h₁.2.2.symm)
-        obtain ⟨⟨_, _, _, _, p, q, ς, ps₁, Ξ, Θ, B, ψ, hi₁, hd₁⟩, rfl, g₁, hg₁⟩ := hgs₁ i j d hc
-        obtain ⟨⟨_, _, _, _, _, _, _, ps₂, _, _, _, _, hi₂, hd₂⟩, hi₂', g₂, hg₂⟩ := hgs₂ _ j d hc
-        subst hi₂'
-        rw [hc] at hi₁ hi₂
-        cases hi₁
-        cases hi₂
-        obtain ⟨-, rfl⟩ := hd₁.params_unique (hd.destructors_nodup h₁) hd₂
-        obtain rfl := Term.Resumed.unique hd
-          (hgt₁ ⟨_, _, _, _, p, q, ς, ps₁, Ξ, Θ, B, ψ, hc, hd₁⟩ g₁ rfl hg₁)
-          (hgt₂ ⟨_, _, _, _, p, q, ς, ps₁, Ξ, Θ, B, ψ, hc, hd₁⟩ g₂ rfl hg₂)
-        exact hg₁.trans hg₂.symm
-      · exact (hgo₁ i j T' d hc hn).trans (hgo₂ i j T' d hc hn).symm
+      obtain ⟨c, rfl⟩ := TypeDeclaration.exists_codataCase hI.inst (hgl₁ ▸ hi)
+      obtain ⟨g₁, hg₁⟩ := hgs₁ c
+      obtain ⟨g₂, hg₂⟩ := hgs₂ c
+      refine hg₁.trans ((congrArg (fun g => some (⟨_, _, _, g⟩ :
+        Σ n m a, Term k (((_ : Scope).extend n).extend m |>.extend a))) ?_).trans hg₂.symm)
+      have hT' := List.mem_of_getElem?
+        (TypeDeclaration.codataTypes_getElem?_of_codataCases (List.mem_of_getElem? c.hi))
+      by_cases hn : c.T'.name = E
+      · have hT : c.T' = T₁ := List.eq_of_nodup_map
+          (TypeDeclaration.codataTypes_nodup (hd.nodup h₁.1)) hT' h₁.2.1 (hn.trans h₁.2.2.symm)
+        rcases (hdir c.T' hT' hn hI.inst).pos c.hd with hB | hB
+        · exact Term.Resumed.unique hd (hgt₁ c g₁ hT hB hg₁) (hgt₂ c g₂ hT hB hg₂)
+        · exact (hgr₁ c g₁ hT hB hg₁).trans (hgr₂ c g₂ hT hB hg₂).symm
+      · have hT : c.T' ≠ T₁ := fun e => hn (e ▸ h₁.2.2)
+        exact (hgo₁ c g₁ hT hg₁).trans (hgo₂ c g₂ hT hg₂).symm
   | _, _, _, _, _, _, _, _,
       .data (decl := decl) (E := E) (qs' := qs') (ls' := ls') (ps' := ps') (as := as)
         (Cs := Cs₁) (us := us₁) h₁ _ _ _ hCl₁ hC₁ hul₁ hus₁ hut₁, h₂ => by
