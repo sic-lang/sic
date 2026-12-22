@@ -340,6 +340,44 @@ theorem ResumedNest.Agrees.inst_inv (hd : sig.Distinct) {decl : TypeDeclaration}
       (Prod.mk.inj (Prod.mk.inj (Option.some.inj (hg.symm.trans (hself c D' hT hB)))).2).2⟩
   | data h' => exact (hd.inst_data_codata h' h hA.symm).elim
 
+/-- The resumption of a codata type that agrees with an instance of it holds, at the index in the
+signature of a destructor whose grade is used at run time, the erasure of the resumed nesting of its
+result, which agrees with its nesting when it holds no type of the block, and resumes the type of
+the block when it is recursive. -/
+theorem ResumedNest.Agrees.get_erase (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
+    {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
+    (h : sig.HasCodataType D decl T) {qs₀ : List Quality} {ls₀ : List (Level 0)}
+    {ps₀ : List Grade} (hI : decl.AsMany qs₀ ls₀ ps₀) {as : InstanceArgs 0 [] decl.scope}
+    {νs : List (Nest Name)} {dsr : ResumedNestCases}
+    (ha : ResumedNest.Agrees sig names (.codata dsr (decl.names.idxOf D)) (.inst νs)
+      (.inst D qs₀ ls₀ ps₀ as))
+    {d : Name} {p q ς : Grade} {ps' : List Parameter} {Ξ : Scope}
+    {Θ : Telescope decl.levels Ξ ps'} {B : Term decl.levels (Ξ.extend ps'.length)}
+    {ψ : ResultOwnership Grade ps'.length} (hpos : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ)
+    {i : Nat} (hi : sig.destructorCase D d = some i) (hp : p ∉ Mode.oneOne.erased) :
+    ∃ ϰd : ResumedNest,
+      (dsr.erase leaf).get i = some (decl.names.idxOf D, p.run, ϰd.erase leaf) ∧
+      (B.blockNest decl.names = .plain →
+        ∀ (bs : Args 0 [] decl.varyingParams) (t : Term 0 [])
+          (θ : Subst 0 [] (Scope.extend [] ps'.length)),
+        ResumedNest.Agrees sig names ϰd
+          (B.nest (fun _ => none) (Nesting.liftN ps'.length (hpos.nesting (Nesting.ofArgs νs))))
+          (((B.substLevels hI.levelSubst).subst
+            (Subst.liftN _ (hpos.obsSubstOf D qs₀ ls₀ ps₀
+              ((as.uniform decl.varying).withVarying bs) t))).subst θ)) ∧
+      ∀ D' : Name, B.blockNest decl.names = .direct D' → ϰd = .self (decl.names.idxOf D') := by
+  obtain ⟨hdecl, hT, rfl⟩ := id h
+  obtain ⟨j, hj⟩ := List.mem_iff_getElem?.1 hT
+  obtain ⟨i₁, hi₁⟩ := List.mem_iff_getElem?.1 (TypeDeclaration.mem_codataCases_of hj hpos.mem)
+  obtain rfl : i₁ = i :=
+    Option.some.inj ((hd.destructorCase_of_codataCases hdecl hi₁).symm.trans hi)
+  obtain ⟨_, he, hdsr⟩ := ha.inst_inv hd h hI
+  cases he
+  obtain ⟨ϰd, hgd, hagd⟩ := hdsr ⟨i₁, j, _, d, _, _, _, _, _, _, _, _, hi₁, hpos⟩ rfl
+  refine ⟨ϰd, ?_, hagd⟩
+  rw [ResumedNestCases.get_erase, hgd, TypeDeclaration.idxOf_codataTypes (hd.nodup hdecl) hj]
+  simp [(by decide : ∀ p : Grade, p ∉ Mode.oneOne.erased → p.run ≠ .zero) p hp]
+
 /-- The observation of the value of a term at the types of the positions of an instance of a codata
 type is, by each destructor whose grade is used at run time, a value of the observation of the term
 at the types of the positions of the result, at observations `f` that compute as those of the term
@@ -465,20 +503,9 @@ theorem RunResumedObservation.codata (hd : sig.Distinct) {decl : TypeDeclaration
   obtain ⟨i', w₁, H₂, tr, hi', hev, hxr⟩ := hx.obs_mapped hd h hI hκ hdir hpo hind hin
     (l₁ := ls₁) (c₁ := c₁') (fun hp _ hq us w => hf hp hq us w) hpos hp hsd hH' ts bs hts hbs ϖ
   obtain rfl : i' = i := Option.some.inj (hi'.symm.trans hi)
-  obtain ⟨hdecl, hT, rfl⟩ := id h
-  obtain ⟨j, hj⟩ := List.mem_iff_getElem?.1 hT
-  obtain ⟨i₁, hi₁⟩ := List.mem_iff_getElem?.1 (TypeDeclaration.mem_codataCases_of hj hpos.mem)
-  obtain rfl : i₁ = i' :=
-    Option.some.inj ((hd.destructorCase_of_codataCases hdecl hi₁).symm.trans hi)
-  obtain ⟨_, he, hdsr⟩ := hag.inst_inv hd h hI₁
-  cases he
-  obtain ⟨ϰd, hgd, hagd, -⟩ := hdsr ⟨i₁, j, _, d, _, _, _, _, _, _, _, _, hi₁, hpos⟩ rfl
+  obtain ⟨ϰd, hk, hagd, -⟩ := hag.get_erase (leaf := leaf) hd h hI₁ hpos hi hp
   replace hagd := hagd hB (a₁.varying decl.varying) x ts.toSubst
   rw [Term.subst_append] at hagd
-  have hk : (dsr.erase leaf).get i₁ =
-      some (decl.names.idxOf T.name, p.run, ϰd.erase leaf) := by
-    rw [ResumedNestCases.get_erase, hgd, TypeDeclaration.idxOf_codataTypes (hd.nodup hdecl) hj]
-    simp [(by decide : ∀ p : Grade, p ∉ Mode.oneOne.erased → p.run ≠ .zero) p hp]
   exact ⟨ϰd, _, _, _, w₁, H₂, tr, Destructors.Pos.result_atLevels hI hls₁ hb₁ hpos ts, hagd, hr',
     hv, hev.extends, hxr, hw hsd ts, fun v H₃ hres => .resumed (hH'.getElem? hHa) hk hev
       (by rwa [ResumedNest.unfold_erase hleafs _ (fun j hj => by subst hj; cases hagd)])⟩
@@ -534,19 +561,8 @@ theorem RunsAs.obs_wrapped (hd : sig.Distinct) {decl : TypeDeclaration} {D : Nam
   obtain ⟨i', w₁, H₂, tr, hi', hev, hxr⟩ := hx.obs_mapped hd h hI hκ hdir hpo hind hin hf hpos hp
     hsd hH' ts bs hts hbs ϖ
   obtain rfl : i' = i := Option.some.inj (hi'.symm.trans hi)
-  obtain ⟨hdecl, hT, rfl⟩ := id h
-  obtain ⟨j, hj⟩ := List.mem_iff_getElem?.1 hT
-  obtain ⟨i₁, hi₁⟩ := List.mem_iff_getElem?.1 (TypeDeclaration.mem_codataCases_of hj hpos.mem)
-  obtain rfl : i₁ = i' :=
-    Option.some.inj ((hd.destructorCase_of_codataCases hdecl hi₁).symm.trans hi)
-  obtain ⟨_, he, hdsr⟩ := hag.inst_inv hd h hI₁
-  cases he
-  obtain ⟨ϰd, hgd, -, hself⟩ := hdsr ⟨i₁, j, _, d, _, _, _, _, _, _, _, _, hi₁, hpos⟩ rfl
+  obtain ⟨ϰd, hk, -, hself⟩ := hag.get_erase (leaf := leaf) hd h hI₁ hpos hi hp
   cases hself _ hB
-  have hk : (dsr.erase leaf).get i₁ = some (decl.names.idxOf T.name, p.run,
-      (ResumedNest.self (decl.names.idxOf T.name)).erase leaf) := by
-    rw [ResumedNestCases.get_erase, hgd, TypeDeclaration.idxOf_codataTypes (hd.nodup hdecl) hj]
-    simp [(by decide : ∀ p : Grade, p ∉ Mode.oneOne.erased → p.run ≠ .zero) p hp]
   exact ⟨w₁, H₂, tr, hev.extends, .resumed (hH'.getElem? hHa) hk hev .codata, hxr⟩
 
 end Resumed
