@@ -151,15 +151,10 @@ theorem NestDesRel.replace (hd : sig.Distinct) {names : List Name} {D : Name} {L
     · obtain ⟨e₁, e₂⟩ := (ho .here).1 hB
       exact e₁ ▸ e₂ ▸ hA
     · intro ts us hts
-      have hF' := hF ts (hSp.left hts)
-      rw [(Term.nest_marks_of_blockNest_direct names L (Nesting.liftN ps.length @ν) hB).1] at hF'
-      have hl := (ho .here).2 hB ts us ((TelRel.eqSubst_iff_plain hd hΘ ts us).1 hts)
-        (hκB ts (hSp.left hts))
-      simp only [Destructors.Pos.obsSubst] at hl
-      generalize B.subst (Subst.append θ ts.toSubst) = A at hF' hl
-      generalize F ts.terms = F' at hF' ⊢
-      cases hF'
-      exact hl
+      exact ((hF ts (hSp.left hts)).direct_inv
+        (Term.nest_marks_of_blockNest_direct names L (Nesting.liftN ps.length @ν) hB).1 _ _).2
+        ((ho .here).2 hB ts us ((TelRel.eqSubst_iff_plain hd hΘ ts us).1 hts)
+          (hκB ts (hSp.left hts)))
 
 /-! ## Resumption of Equal Terms
 
@@ -1033,17 +1028,11 @@ theorem NestDesRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : N
           ((o₂ d ps').subst us.toSubst)) ∧
         (κ'.quality = .prop → ∀ x y, F ts.terms x y) := fun ts us hts => by
       have hsort := hκB ts (hSp.left hts)
-      have hF' := hF ts (hSp.left hts)
       rcases hdir.cons_inv.1.symm with hB | hB
       · have hl := hrv .here hB ts us ((TelRel.eqSubst_iff_plain hd hΘ ts us).1 hts) hsort
-        rw [hmark,
-          (Term.nest_marks_of_blockNest_direct dnames Lf (Nesting.liftN ps'.length @ν') hB).1]
-          at hF'
-        simp only [Destructors.Pos.obsSubst] at hl
-        generalize B.subst (Subst.append θ₁ ts.toSubst) = A at hF' hl
-        generalize F ts.terms = F' at hF' ⊢
-        cases hF'
-        exact ⟨fun _ => hl.1, hl.2⟩
+        have hF' := (hF ts (hSp.left hts)).direct_inv (hmark ▸
+          (Term.nest_marks_of_blockNest_direct dnames Lf (Nesting.liftN ps'.length @ν') hB).1)
+        exact ⟨fun _ => (hF' _ _).2 hl.1, fun hq x y => (hF' x y).2 (hl.2 hq x y)⟩
       have hm₀ : B.nest mark (Nesting.liftN ps'.length ν') =
           B.nest (fun _ => none) (Nesting.liftN ps'.length ν') := by
         rw [hmark]
