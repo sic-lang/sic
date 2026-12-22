@@ -1,5 +1,6 @@
 module
 
+public import Sic.Core.Nesting.Binding
 public import Sic.Core.Resumption
 import Sic.Core.Substitution.Nesting
 
@@ -60,6 +61,40 @@ end
 theorem Nest.eq_of_map_corec {ν ν' : Nest Name} (h : ν.map Position.corec = ν'.map .corec) :
     ν = ν' := by
   rw [← Nest.source_corec ν, h, Nest.source_corec]
+
+mutual
+
+/-- The positions of a nesting whose positions `g` replaces hold the types of the block that those
+of `g` hold. -/
+theorem Nest.source_bind {β : Type} (g : β → Nest Position) :
+    (ν : Nest β) → (ν.bind g).source = ν.bind fun b => (g b).source
+  | .plain | .direct _ => rfl
+  | .inst νs => by
+    have h : (Nest.bindList (fun b => (g b).source) νs).all Nest.isPlain =
+        (Nest.bindList g νs).all Nest.isPlain := by
+      rw [← Nest.sources_bindList g νs, Nest.all_isPlain_sources]
+    rw [Nest.bind, Nest.bind, Nest.ofArgs, Nest.ofArgs, h, ← Nest.sources_bindList g νs]
+    split <;> rfl
+
+/-- The positions of nestings whose positions `g` replaces hold the types of the block that those of
+`g` hold. -/
+theorem Nest.sources_bindList {β : Type} (g : β → Nest Position) :
+    (νs : List (Nest β)) →
+      Nest.sources (Nest.bindList g νs) = Nest.bindList (fun b => (g b).source) νs
+  | [] => rfl
+  | ν :: νs => by
+    rw [Nest.bindList, Nest.sources, Nest.source_bind g ν, Nest.sources_bindList g νs,
+      Nest.bindList]
+
+theorem Nest.all_isPlain_sources : (νs : List (Nest Position)) →
+    (Nest.sources νs).all Nest.isPlain = νs.all Nest.isPlain
+  | [] => rfl
+  | ν :: νs => by
+    have h : ν.source.isPlain = ν.isPlain := by
+      rcases ν with _ | (_ | _) | _ <;> rfl
+    rw [Nest.sources, List.all_cons, List.all_cons, h, Nest.all_isPlain_sources νs]
+
+end
 
 /-! ## Type of the Resumption -/
 
