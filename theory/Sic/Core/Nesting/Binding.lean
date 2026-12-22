@@ -155,6 +155,75 @@ theorem Nesting.ofArgs_all_plain {ns : List (Nest α)} (h : ns.all Nest.isPlain 
     {Γ : Scope} (e : Scope.Entry) (x : Var Γ e) : Nesting.ofArgs ns x = .plain :=
   Nest.isPlain_iff.1 (Nesting.isPlain_ofArgs_of_all h x)
 
+/-! ## Types Without Bound Positions -/
+
+theorem Nesting.liftN_bind_plain {f : α → Nest β} : {Γ : Scope} → (n : Nat) →
+    {ν : Nesting α Γ} → (∀ (e : Scope.Entry) (x : Var Γ e), (ν x).bind f = .plain) →
+    ∀ (e : Scope.Entry) (x : Var (Γ.extend n) e), (Nesting.liftN n @ν x).bind f = .plain
+  | _, 0, _, h => h
+  | _, n + 1, _, h => Nesting.liftN_bind_plain n fun _ x =>
+    match x with
+    | .zero => rfl
+    | .succ x => h _ x
+
+theorem Nest.marks_bind_plain {f : α → Nest β} {names : List Name} {u : Name → α}
+    (h : ∀ D, f (u D) = .plain) (D : Name) (b : α) (hb : Nest.marks names u D = some b) :
+    f b = .plain := by
+  unfold Nest.marks at hb
+  split at hb <;> cases hb
+  exact h D
+
+mutual
+
+/-- The nesting of a type has no position once `f` replaces those of the marks and of the variables
+by none. -/
+theorem Term.nest_bind_plain {f : α → Nest β} {m : Name → Option α}
+    (hm : ∀ D a, m D = some a → f a = .plain) :
+    {Γ : Scope} → {ν : Nesting α Γ} → (∀ (e : Scope.Entry) (x : Var Γ e), (ν x).bind f = .plain) →
+      (A : Term k Γ) → (A.nest m @ν).bind f = .plain
+  | _, _, h, .var x _ => h _ x
+  | _, ν, h, .inst D _ _ _ as => by
+    rw [Term.nest]
+    cases hD : m D with
+    | some a => exact hm D a hD
+    | none =>
+      have := InstanceArgs.nest_bind_plain hm h as
+      show (Nest.ofArgs _).bind f = .plain
+      rw [Nest.ofArgs_bind, Nest.ofArgs, ite_eq_left this]
+  | _, _, _, .sort _ => rfl
+  | _, _, _, .const _ _ _ _ => rfl
+  | _, _, _, .ctor _ _ _ _ _ _ _ => rfl
+  | _, _, _, .recursor _ _ _ _ _ _ _ _ _ _ _ _ => rfl
+  | _, _, _, .obs _ _ _ _ _ _ _ _ => rfl
+  | _, _, _, .corec _ _ _ _ _ _ _ _ _ => rfl
+  | _, _, _, .equality .. | _, _, _, .refl ..
+  | _, _, _, .transp .. | _, _, _, .propExt .. | _, _, _, .coind .. => rfl
+
+/-- The nestings of arguments have no position once `f` replaces those of the marks and of the
+variables by none. -/
+theorem InstanceArgs.nest_bind_plain {f : α → Nest β} {m : Name → Option α}
+    (hm : ∀ D a, m D = some a → f a = .plain) :
+    {Γ Δ : Scope} → {ν : Nesting α Γ} →
+      (∀ (e : Scope.Entry) (x : Var Γ e), (ν x).bind f = .plain) → (as : InstanceArgs k Γ Δ) →
+      (Nest.bindList f (as.nest m @ν)).all Nest.isPlain = true
+  | _, _, _, _, .nil => rfl
+  | _, _, ν, h, .snoc as B => by
+    rw [InstanceArgs.nest, Nest.bindList, List.all_cons, InstanceArgs.nest_bind_plain hm h as,
+      Term.nest_bind_plain hm (Nesting.liftN_bind_plain _ h) B]
+    rfl
+
+end
+
+/-- The nesting of a type that holds no type of the block, whose positions `f` replaces, is its
+nesting at the variables whose positions `f` replaces, without marks. -/
+theorem Term.nest_marks_bind_of_plain {names : List Name} {Γ : Scope}
+    {B : Term k Γ} (hB : B.blockNest names = .plain) (f : α → Nest β) (u : Name → α)
+    {ν : Nesting α Γ} {Λ : Nesting β Γ}
+    (hν : ∀ (e : Scope.Entry) (x : Var Γ e), (ν x).bind f = Λ x) :
+    (B.nest (Nest.marks names u) @ν).bind f = B.nest (fun _ => none) @Λ := by
+  rw [Term.nest_marks_of_blockNest names u (fun _ _ => rfl) _ _ hB]
+  exact Term.nest_bind f (fun _ => .inl ⟨rfl, rfl⟩) hν B
+
 /-! ## Destructors and Fields of a Block -/
 
 theorem Destructors.Pos.nest_of_nestInAt {m : Name → Option α} {m' : Name → Option β}
@@ -182,5 +251,37 @@ theorem Destructors.Pos.nesting_bind (f : α → Nest β) {d : Name}
   | _, _, _, _, _, _, _, _, _, .here, h => h
   | _, _, _, _, _, _, _, ν, ν', .there hpos, h =>
     hpos.nesting_bind f (ν := Nesting.lift @ν) (ν' := Nesting.lift @ν') (Nesting.lift_bind f h)
+
+/-- The nestings of the results of destructors are those whose positions `f` replaces when they
+are so at each destructor. -/
+theorem Destructors.nestInAt_bind_of_pos {f : α → Nest β}
+    {m : Name → Option α} {m' : Name → Option β} :
+    {Γ : Scope} → {ns : List Name} → (ds : Destructors k Γ ns) → {ν : Nesting α Γ} →
+      {Λ : Nesting β Γ} →
+      (∀ {d : Name} {p q ς : Grade} {ps : List Parameter} {Ξ : Scope} {Θ : Telescope k Ξ ps}
+        {B : Term k (Ξ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
+        (hpos : ds.Pos d p q ς Ξ Θ B ψ),
+        B.nest m' (Nesting.liftN ps.length (hpos.nesting @Λ)) =
+          (B.nest m (Nesting.liftN ps.length (hpos.nesting @ν))).bind f) →
+      ∀ i, ds.nestInAt m' @Λ i = (ds.nestInAt m @ν i).bind f
+  | _, _, .nil, _, _, _, _ => rfl
+  | _, _, .cons _ _ _ _ _ _ _ _, _, _, h, 0 => h .here
+  | _, _, .cons _ _ _ _ _ _ _ ds, _, _, h, i + 1 =>
+    ds.nestInAt_bind_of_pos (fun hpos => h (.there hpos)) i
+
+theorem Destructors.Pos.nesting_bind_plain {f : α → Nest β} {d : Name}
+    {p q ς : Grade} {ps : List Parameter} :
+    {Γ : Scope} → {ns : List Name} → {ds : Destructors k Γ ns} → {Ξ : Scope} →
+      {Θ : Telescope k Ξ ps} → {B : Term k (Ξ.extend ps.length)} →
+      {ψ : ResultOwnership Grade ps.length} → {ν : Nesting α Γ} →
+      (hpos : ds.Pos d p q ς Ξ Θ B ψ) →
+      (∀ (e : Scope.Entry) (x : Var Γ e), (ν x).bind f = .plain) →
+      ∀ (e : Scope.Entry) (x : Var Ξ e), (hpos.nesting @ν x).bind f = .plain
+  | _, _, _, _, _, _, _, _, .here, h => h
+  | _, _, _, _, _, _, _, _, .there hpos, h =>
+    hpos.nesting_bind_plain fun _ x =>
+      match x with
+      | .zero => rfl
+      | .succ x => h _ x
 
 end Sic.Core
