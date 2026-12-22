@@ -988,13 +988,8 @@ theorem NestDesRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : N
       hdir, ν, hν, hP, o₁, o₂, f₁, f₂, hv, hrv => by
     have ih := levelRel_isPer_lt (ι := ι) hd n
     have hqs : κ'.quality = .prop ∨ κ'.quality = .type := by cases κ'.quality <;> simp
-    have hmk : B.nest (Nest.marks dnames id) (Nesting.liftN ps'.length ν) ≠ .plain := by
-      rcases hdir.cons_inv.1 with hB | hB
-      · rw [Term.nest_marks_of_blockNest dnames id (fun _ _ => rfl) _ B hB]
-        rw [hmark, Term.nest_marks_of_blockNest dnames Lf (fun _ _ => rfl) _ B hB] at hν'
-        exact fun h => hν' ((Term.nest_rel₃ (Nesting.liftN_rel₃ ps'.length hν) B).eq_plain.1.2 h)
-      · rw [(Term.nest_marks_of_blockNest_direct dnames id _ hB).1]
-        exact nofun
+    have hmk := Term.nest_marks_ne_plain (Nesting.liftN_rel₃ ps'.length hν) hdir.cons_inv.1
+      (hmark ▸ hν')
     have hSp := TelRel.isPer hd ih (fun _ => .plain) hΘ
     have hPos : B.blockNest dnames = .plain → ∀ ts us : Args 0 [] ps', SΘ ts.terms us.terms →
         NestPos sig ι E .map (B.nest (fun _ => none) (Nesting.liftN ps'.length ν))

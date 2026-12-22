@@ -1109,13 +1109,8 @@ theorem RunNestDesRel.resumed (hd : sig.Distinct)
       by
     have ihm := levelRel_isPer_lt (ι := ι) hd n
     have hT := TelRel.eqSubst_iff_plain hd hΘ
-    have hmk : B.nest (Nest.marks dnames id) (Nesting.liftN ps'.length ν) ≠ .plain := by
-      rcases hdir.cons_inv.1 with hB | hB
-      · rw [Term.nest_marks_of_blockNest dnames id (fun _ _ => rfl) _ B hB]
-        rw [hmark, Term.nest_marks_of_blockNest dnames Lf (fun _ _ => rfl) _ B hB] at hν'
-        exact fun h => hν' ((Term.nest_rel₃ (Nesting.liftN_rel₃ ps'.length hν) B).eq_plain.1.2 h)
-      · rw [(Term.nest_marks_of_blockNest_direct dnames id _ hB).1]
-        exact nofun
+    have hmk := Term.nest_marks_ne_plain (Nesting.liftN_rel₃ ps'.length hν) hdir.cons_inv.1
+      (hmark ▸ hν')
     have hPtail : NestDesPos sig ι Pos .map Pb (Nest.marks dnames id) (Nest.marks dnames id)
         (Nesting.lift (e := .secondOrder ps' ψ) @ν)
         (Nesting.lift (e := .secondOrder ps' ψ) @ν) ds
