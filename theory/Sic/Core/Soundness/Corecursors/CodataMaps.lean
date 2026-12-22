@@ -246,7 +246,7 @@ theorem Destructors.Pos.subst_obsSubst_rename {k k' : Nat} {Γ' : Scope}
         | succ x => exact hθ x
 
 /-- The types of a destructor are the same at two observations that agree on the destructors whose
-result has no position, when no destructor depends on another one. -/
+result has no position, when no destructor depends on one whose result has a position. -/
 theorem Destructors.Independent.subst_obsSubst {k k' : Nat} {α : Type} {Γ' : Scope}
     {o₁ o₂ : Name → (ps' : List Parameter) → Term k (Γ'.extend ps'.length)}
     (L : Fin k' → Level k) {d : Name} {p q ς : Grade} {ps : List Parameter} :
@@ -282,7 +282,7 @@ theorem Destructors.Independent.subst_obsSubst {k k' : Nat} {α : Type} {Γ' : S
 
 /-- Observations that compute as `g`, when `v` computes as `g` at the destructors whose result has
 no position, and that give each destructor the types that `v` gives it, when no destructor depends
-on another one. -/
+on one whose result has a position. -/
 theorem Destructors.Independent.exists_agree {k' : Nat} {α : Type} {Γ : Scope} {ns : List Name}
     {ds : Destructors k' Γ ns} {Λ : Nesting α Γ} (hind : ds.Independent @Λ) (hn : ns.Nodup)
     (L : Fin k' → Level 0) {s : Quality} {v g : Observations}
@@ -413,8 +413,8 @@ theorem DesRel.at_pos_direct (hd : sig.Distinct) {n : Nat} {s : Quality} {d : Na
 
 /-- The observations by each destructor of two equal terms of a codata type are equal at the types
 that the observations `v` of another term give, when `v` computes as the observations of the first
-term at the destructors whose result has no position, since no destructor depends on another
-one.
+term at the destructors whose result has no position, since no destructor depends on one whose
+result has a position.
 The type of the observations computes to a proposition when it, or the codata type, is of a sort of
 propositions. -/
 theorem ValidEqTerm₀.obs_of_agree (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}

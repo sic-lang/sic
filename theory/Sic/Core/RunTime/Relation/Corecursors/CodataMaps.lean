@@ -23,7 +23,8 @@ destructor whose result holds no type of the block, by the resumption of this re
 recursive destructor, by wrapping the result in turn.
 
 The types of the observations are read at any observations that compute as those of the term at the
-destructors whose result has no position, since no destructor depends on another one.
+destructors whose result has no position, since no destructor depends on one whose result has a
+position.
 
 ADE have no codata types, so that this module has no counterpart in them.
 -/
