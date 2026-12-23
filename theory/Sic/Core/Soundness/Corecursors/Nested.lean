@@ -53,10 +53,7 @@ theorem Term.blockNest_bind_corec {k : Nat} {Γ : Scope} (names : List Name) (B 
   let f : Name → Nest Position := fun D => .direct (.corec D)
   (Term.nest_bind f (m := Nest.marks names id) (m' := Nest.marks names Position.corec)
     (ν := Nesting.plain) (ν' := Nesting.plain) (Nest.marksBind_marks _ fun _ => rfl)
-    (fun _ _ => rfl) B).trans
-    ((Term.nest_map Position.corec (Nest.marks names id) (ν := Nesting.plain)
-      (ν' := Nesting.plain) (fun _ _ => rfl) B).trans
-        (congrArg (fun m => B.nest m Nesting.plain) (Nest.marks_map _ _ _))).symm
+    (fun _ _ => rfl) B).trans (Term.blockNest_map names Position.corec B).symm
 
 /-- What a corecursor of the block whose names are `names`, with the states `Ss` and the branches
 `gs`, does at a position of its result: the resumption of the term, at an instance that `E` relates

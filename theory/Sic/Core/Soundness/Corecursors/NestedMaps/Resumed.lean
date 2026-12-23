@@ -200,9 +200,7 @@ theorem Destructors.Pos.nest_corec (hpos : ds.Pos d p q ς Ξ Θ B ψ) (νs : Li
   rw [Term.nest_bind f (m' := Nest.marks decl.names Position.corec) (ν' := Nesting.plain)
     (Nest.marksBind_marks _ fun _ => rfl) (Nesting.liftN_bind_plain _
       (hpos.nesting_bind_plain fun e x => ?_)) B]
-  · exact ((Term.nest_map Position.corec (Nest.marks decl.names id) (ν := Nesting.plain)
-      (ν' := Nesting.plain) (fun _ _ => rfl) B).trans
-        (congrArg (fun m => B.nest m Nesting.plain) (Nest.marks_map _ _ _))).symm
+  · exact (Term.blockNest_map _ _ B).symm
   · rw [innerNesting_bind, Nesting.ofArgs_all_plain]
     exact Nest.bindList_plain νs
 

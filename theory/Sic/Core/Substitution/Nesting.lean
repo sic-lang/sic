@@ -388,6 +388,14 @@ theorem InstanceArgs.nest_map {β : Type} (f : α → β) (mark : Name → Optio
 
 end
 
+/-- The nesting of a type at the types of a block, mapped by `f`, is the one that marks each type of
+the block by its image. -/
+theorem Term.blockNest_map {β : Type} {Γ : Scope} (names : List Name) (f : Name → β)
+    (B : Term k Γ) : (B.blockNest names).map f = B.nest (Nest.marks names f) Nesting.plain :=
+  (Term.nest_map f (Nest.marks names id) (ν := Nesting.plain) (ν' := Nesting.plain)
+    (fun _ _ => rfl) B).trans
+      (congrArg (fun m => B.nest m Nesting.plain) (Nest.marks_id_map names f))
+
 theorem Nesting.ofArgs_map {β : Type} (f : α → β) : {Γ : Scope} → (ns : List (Nest α)) →
     ∀ (e : Scope.Entry) (x : Var Γ e),
       (Nesting.ofArgs ns x).map f = Nesting.ofArgs (Nest.mapList f ns) x
