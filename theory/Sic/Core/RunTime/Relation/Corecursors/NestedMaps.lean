@@ -85,11 +85,6 @@ end
 variable {names : List Name} {κ : Universe 0} {r : Grade} {Ss : States 0 []}
   {m : Nat} {E₀ : List Nat} {Ps : TargetCorecBranches m} {leaf : Nat → Resumption}
 
-/-- A grade that the run time does not use is erased. -/
-theorem erased_of_run {p : Grade} (h : p.run = .zero) : p ∈ Mode.oneOne.erased := by
-  revert p
-  decide
-
 /-- An instance whose positions are placed computes to a type at the positions of the states, when
 it is a type. -/
 theorem Term.Placed.computesToType (hd : sig.Distinct) {β : Type} {q : β → Nest Name}
@@ -270,7 +265,7 @@ theorem RunNestRel.res (hd : sig.Distinct) (hu : sig.UsedDestructors)
           (congrArg (fun f => f.unfold maps 0) (ds.shift_of_get hds' hϰ))
       · intro H' hH' ϖ c₀ ψ₀ ς₀ πs ϱs bs w H₃ tr hev w' H₄ hev'
         refine .resumed (hH'.getElem? hcell) (by rw [ResumedNestCases.get_erase, hϰ]; rfl) hev ?_
-        rw [ite_eq_right fun h => hpu (erased_of_run h)]
+        rw [ite_eq_right fun h => hpu ((Mode.erased_values.1 _).2 h)]
         exact (ϰ.erase_unfold (maps := maps) hleaf 0).symm ▸ hev'
   | .data (decl := decl) (D := D) (qs := qs) (ls := ls) (ps := ps) (as := as) h hI hA hadm hκ
       _ E hE hA₀ S hS hr' hb hm _,
@@ -571,7 +566,7 @@ theorem RunTelRel.res (hd : sig.Distinct) (hu : sig.UsedDestructors)
     simp only [ResumedNestFields.shift, ResumedNestFields.cons.injEq] at hcl
     obtain ⟨hs₁, hs₂, hs₃⟩ := hs
     refine ⟨fun hpu => ?_, ?_⟩
-    · rw [he.2.1, ite_eq_right fun h => hpu (erased_of_run h)] at hev
+    · rw [he.2.1, ite_eq_right fun h => hpu ((Mode.erased_values.1 _).2 h)] at hev
       exact RunNestRel.res hd hu hleaf hR hEv hT (hν 0) (hΘA ▸ ha) hcl.2.1 (hΘA ▸ hp)
         (hΘA ▸ hr False.elim) hH (hΘA ▸ (hs₂ hpu).1) H₁ _ _ hH₁ hev H'' (hevs.extends.trans hH'')
     · exact RunTelRel.res hd hu hleaf (hG _) hEv hT
