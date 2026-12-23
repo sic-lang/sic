@@ -145,11 +145,11 @@ mutual
 
 /-- Any term of a proposition with positions resumes any other, when the action of each position
 relates any terms of a proposition. -/
-theorem Term.Placed.res (hd : sig.Distinct) {k : Prop} {β : Type} {q : β → Nest Name}
+theorem Term.Placed.res (hd : sig.Distinct) {k : Prop} {e : Bool} {β : Type} {q : β → Nest Name}
     {E : β → Term 0 [] → Prop} {a : ResumeAction β} {ν : Nest β} {A : Term 0 []}
     (ha : ∀ b A, E b A → (∃ n, A.IsTypeOfSort sig .prop n) → ∀ x y, a b A x y) :
     Term.Placed sig ι q E ν A → ν ≠ .plain → (∃ n, A.IsTypeOfSort sig .prop n) →
-      ∀ x y, Res sig ι k q a ν A x y
+      ∀ x y, Res sig ι k e q a ν A x y
   | .plain, hν, _, _, _ => absurd rfl hν
   | .direct h, _, hA, x, y => .direct (ha _ _ h hA x y)
   | .codata h hI hA _ Z hZ hl _ hk step, _, hs, x, y => by
@@ -160,7 +160,7 @@ theorem Term.Placed.res (hd : sig.Distinct) {k : Prop} {β : Type} {q : β → N
         rfl).unique hd hn).1
     refine .codataProp h hI hA hκ Z hZ hl (fun _ => hk) (fun _ => Eq)
       (fun _ _ _ _ _ _ o => ⟨o, rfl⟩) ?_
-    rintro T' hT' l hI' as' hz o _ rfl hq f hf d p q' ς ps' Ξ Θ B ψ hpos ts₀ ts hts hprop
+    rintro T' hT' l hI' as' hz o _ rfl hq f hf d p q' ς ps' Ξ Θ B ψ hpos ts₀ ts hts _ hprop
     have hp := hprop (hq _ _ _ _ _ _ _ _ _ hpos)
     rcases Decidable.em (B.nest (Nest.marks _ .inr)
       (Nesting.liftN ps'.length (hpos.nesting (innerNesting _))) = .plain) with hB | hB
@@ -186,12 +186,12 @@ theorem Term.Placed.res (hd : sig.Distinct) {k : Prop} {β : Type} {q : β → N
     · exact hE
 
 /-- Any terms of the fields of a proposition resume themselves. -/
-theorem Telescope.Placed.resFields (hd : sig.Distinct) {k : Prop} {β : Type} {q : β → Nest Name}
-    {E : β → Term 0 [] → Prop} {a : ResumeAction β} {m : Name → Option β} {Γ : Scope}
-    {ν : Nesting β Γ} {ps : List Parameter} {Θ : Telescope 0 Γ ps} {θ : Subst 0 [] Γ}
+theorem Telescope.Placed.resFields (hd : sig.Distinct) {k : Prop} {e : Bool} {β : Type}
+    {q : β → Nest Name} {E : β → Term 0 [] → Prop} {a : ResumeAction β} {m : Name → Option β}
+    {Γ : Scope} {ν : Nesting β Γ} {ps : List Parameter} {Θ : Telescope 0 Γ ps} {θ : Subst 0 [] Γ}
     (ha : ∀ b A, E b A → (∃ n, A.IsTypeOfSort sig .prop n) → ∀ x y, a b A x y) :
     Telescope.Placed sig ι q E m @ν Θ @θ → ∀ ts : Terms 0 [], ts.length = ps.length →
-      ResFields sig ι k True q a m @ν Θ @θ ts ts
+      ResFields sig ι k e True q a m @ν Θ @θ ts ts
   | .nil, .nil, _ => .nil
   | .cons (A := A) h hs, .cons t ts, hn => by
     refine .cons (fun hp => ?_) (fun _ => rfl) fun b hb =>
@@ -261,8 +261,8 @@ abbrev PlacedFieldsMotive : PosFieldsMotive := fun {β} E m {Γ} ν {_} Θ θ _ 
     Telescope.Mapped (sig.interpret ι) g m @ν Θ θ →
     Telescope.Placed sig ι (fun b => (g b).source) (fun b A => ∃ B, E b A B) m @ν Θ @θ
 
-theorem PosInduction.placed (hd : sig.Distinct) :
-    PosInduction sig ι (PlacedMotive sig ι) (PlacedFieldsMotive sig ι) where
+theorem PosInduction.placed (hd : sig.Distinct) {e : Bool} :
+    PosInduction sig ι e (PlacedMotive sig ι) (PlacedFieldsMotive sig ι) where
   plain := fun _ _ _ _ => .plain
   direct h := fun _ _ _ _ => .direct ⟨_, h⟩
   codata {β E decl D T qs ls ls₂ ps as as₂ νs} h hI _ hls P hP hl hu hS := by
@@ -292,9 +292,18 @@ theorem PosInduction.placed (hd : sig.Distinct) :
       obtain ⟨-, _, bs₂, -, h₂⟩ := hu _ _ _ hB
       obtain ⟨l₂, as₂', rfl, -, -⟩ := h₂.symm.inst_inv_left
       have hk := hF T' hT' l hI' as' _ hB
+      obtain ⟨us, hus, hts'⟩ : ∃ us : Args 0 [] ps',
+          ((e → B.nest (Nest.marks decl.names .inr)
+            (Nesting.liftN ps'.length (hpos.nesting (innerNesting νs))) = .plain) → us = ts) ∧
+          (e → B.nest (Nest.marks decl.names .inr)
+            (Nesting.liftN ps'.length (hpos.nesting (innerNesting νs))) ≠ .plain → us = ts₀) :=
+        if h : e → B.nest (Nest.marks decl.names .inr)
+            (Nesting.liftN ps'.length (hpos.nesting (innerNesting νs))) = .plain then
+          ⟨ts, fun _ => rfl, fun he hn => absurd (h he) hn⟩
+        else ⟨ts₀, fun h' => absurd h' h, fun _ _ => rfl⟩
       have hr := hS T' hT' l l₂ hI' as' as₂' hB f o
-        (fun hpos hp ts us hts => (hf _ _ _ _ _ _ _ _ _ hpos hp ts us hts).1) hpos ts₀ ts hts
-        (Sum.elim g fun _ => Nest.nextOf decl (Nest.bindList g νs))
+        (fun hpos hp ts us hts => (hf _ _ _ _ _ _ _ _ _ hpos hp ts us hts).1) hpos ts₀ ts hts us
+        hus hts' (Sum.elim g fun _ => Nest.nextOf decl (Nest.bindList g νs))
       rw [Nest.source_innerNext, ← hpos.nest_of_nestInAt (·.bind _) hk.1.1.2] at hr
       have hr := hr (fun
         | .inl b => hE b

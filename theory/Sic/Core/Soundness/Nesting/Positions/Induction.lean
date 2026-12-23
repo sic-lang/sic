@@ -43,8 +43,11 @@ abbrev PosFieldsMotive : Type 1 :=
 variable (sig ι) in
 /-- The cases of an induction on the positions of two types: a property `M` of two types and a
 property `MF` of the fields of a constructor at two substitutions hold at each constructor of
-`NestPos` when they hold at the types and at the fields that it reads. -/
-structure PosInduction (M : PosMotive) (MF : PosFieldsMotive) : Prop where
+`NestPos` when they hold at the types and at the fields that it reads.
+With the boolean `e`, the two types of a result with a position are read at the same arguments,
+rather than at two equal ones, as `NestPos` reads them: the property then also holds of types that
+are related at the same arguments alone. -/
+structure PosInduction (e : Bool) (M : PosMotive) (MF : PosFieldsMotive) : Prop where
   /-- No position. -/
   plain : ∀ {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {A₁ A₂ : Term 0 []},
     M E .plain A₁ A₂
@@ -87,10 +90,15 @@ structure PosInduction (M : PosMotive) (MF : PosFieldsMotive) : Prop where
         (ts us : Args 0 [] ps'),
       EqSubst sig ι (Context.empty.append (Θ.subst (hpos.obsSubst f₁ as₁.toSubst)))
         ts.toSubst us.toSubst →
+      ∀ us' : Args 0 [] ps',
+      ((e → B.nest (Nest.marks decl.names .inr)
+        (Nesting.liftN ps'.length (hpos.nesting (innerNesting νs))) = .plain) → us' = us) →
+      (e → B.nest (Nest.marks decl.names .inr)
+        (Nesting.liftN ps'.length (hpos.nesting (innerNesting νs))) ≠ .plain → us' = ts) →
       M (Sum.elim E P) (B.nest (Nest.marks decl.names .inr)
           (Nesting.liftN ps'.length (hpos.nesting (innerNesting νs))))
         (B.subst (Subst.append (hpos.obsSubst f₁ as₁.toSubst) ts.toSubst))
-        (B.subst (Subst.append (hpos.obsSubst f₂ as₂.toSubst) us.toSubst))) →
+        (B.subst (Subst.append (hpos.obsSubst f₂ as₂.toSubst) us'.toSubst))) →
     M E (.inst νs) (.inst D qs ls ps as) (.inst D qs ls₂ ps as₂)
   /-- An instance of a data type, whose fields have the property at the recursive instances of the
   type. -/
@@ -137,7 +145,7 @@ mutual
 
 /-- The induction at types equal to the related ones up to the values of their levels, and at a
 relation that relates what `E` does at the objects `o` of the nestings. -/
-theorem PosInduction.levelEquiv (hM : PosInduction sig ι M MF) (hd : sig.Distinct) :
+theorem PosInduction.levelEquiv (hM : PosInduction sig ι false M MF) (hd : sig.Distinct) :
     {α : Type} → {E E' : α → Term 0 [] → Term 0 [] → Prop} → {o : α → Prop} →
       (∀ a A₁ A₂ A₁' A₂', o a → E a A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
         E' a A₁' A₂') →
@@ -169,7 +177,9 @@ theorem PosInduction.levelEquiv (hM : PosInduction sig ι M MF) (hd : sig.Distin
       (fun y B₁ B₂ B₁' B₂' ⟨⟨hy, bs₁, bs₂, u₁, u₂⟩, C₁, C₂, hp, e₁, e₂⟩ h₁ h₂ =>
         ⟨⟨hy, bs₁, bs₂, h₁.symm.trans u₁, h₂.symm.trans u₂⟩, _, _, hp, e₁.trans h₁, e₂.trans h₂⟩)
       (fun _ _ _ h => h.1)
-      fun T' hT' l₁ l₂ hI₁ as₁ as₂ ⟨⟨hR, _⟩, C₁, C₂, hp, e₁, e₂⟩ f₁ f₂ hf => ?_
+      fun T' hT' l₁ l₂ hI₁ as₁ as₂ ⟨⟨hR, _⟩, C₁, C₂, hp, e₁, e₂⟩ f₁ f₂ hf {_ _ _ _ _ _ _ _ _} hpos
+        ts us hts us' hus _ => ?_
+    obtain rfl := hus nofun
     cases e₁ with
     | inst _ _ _ hl₁ ha₁ =>
     cases e₂ with
@@ -179,7 +189,7 @@ theorem PosInduction.levelEquiv (hM : PosInduction sig ι M MF) (hd : sig.Distin
     refine PosInduction.destructors (o := Sum.elim o fun y => decl.Reaches hI.inst T.name y ∧
         ¬ (T.body hI.inst).Plain decl.names) hM hd ?_ (hS T' hT' _ _ hI₀ _ _ hp)
       (Destructors.substLevels_levelEquiv (hl₁.getFin hI₀.levels hI₁.levels) _) ha₁.toSubst
-      ha₂.toSubst (fun hpos => ?_) hf
+      ha₂.toSubst (fun hpos => ?_) hf hpos ts us' hts
     · rintro (a | y) B₁ B₂ B₁' B₂' hy hB h₁ h₂
       · exact hE a _ _ _ _ hy hB h₁ h₂
       · obtain ⟨bs₁, bs₂, u₁, u₂⟩ := hu hy.2 y B₁ B₂ hB
@@ -236,7 +246,7 @@ theorem PosInduction.levelEquiv (hM : PosInduction sig ι M MF) (hd : sig.Distin
     exact hM.data h hI' (hls₁.symm.trans (hls.trans hls₂)) hdir a₁ a₂ hctx ha' hS'
 
 /-- The property of the result of each destructor. -/
-theorem PosInduction.destructors (hM : PosInduction sig ι M MF) (hd : sig.Distinct) :
+theorem PosInduction.destructors (hM : PosInduction sig ι false M MF) (hd : sig.Distinct) :
     {α : Type} → {E E' : α → Term 0 [] → Term 0 [] → Prop} → {o : α → Prop} →
       (∀ a A₁ A₂ A₁' A₂', o a → E a A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
         E' a A₁' A₂') →
@@ -305,7 +315,7 @@ theorem PosInduction.destructors (hM : PosInduction sig ι M MF) (hd : sig.Disti
         (fun hpos => ho (.there hpos)) (fun hpos => hf (.there hpos)) hpos ts us hts
 
 /-- The property of the fields of a constructor. -/
-theorem PosInduction.fields (hM : PosInduction sig ι M MF) (hd : sig.Distinct) :
+theorem PosInduction.fields (hM : PosInduction sig ι false M MF) (hd : sig.Distinct) :
     {α : Type} → {E E' : α → Term 0 [] → Term 0 [] → Prop} → {o : α → Prop} →
       (∀ a A₁ A₂ A₁' A₂', o a → E a A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
         E' a A₁' A₂') →
@@ -332,7 +342,7 @@ end
 
 /-- The induction on the positions of two types, at a relation that holds of types equal to related
 ones up to the values of their levels. -/
-theorem NestPos.induction (hd : sig.Distinct) (hM : PosInduction sig ι M MF) {α : Type}
+theorem NestPos.induction (hd : sig.Distinct) (hM : PosInduction sig ι false M MF) {α : Type}
     {E : α → Term 0 [] → Term 0 [] → Prop}
     (hE : ∀ a A₁ A₂ A₁' A₂', E a A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
       E a A₁' A₂')

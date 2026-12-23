@@ -89,7 +89,7 @@ the nesting `ν` of the type `A`, whose resumed nesting `ϰ` agrees with it, and
 `c`. -/
 theorem Res.evaluates (hd : sig.Distinct) (hleaf : ∀ j, (leaf j).IsLeaf) {H₀ : Heap} {k : Prop}
     {β : Type} {q : β → Nest Name} {a : ResumeAction β} {ν : Nest β} {A t w : Term 0 []} :
-    Res sig ι k q a ν A t w → k → ∀ {σ : β → Nest RunNestLeaf} {G : β → ResumedNest → Prop}
+    Res sig ι k false q a ν A t w → k → ∀ {σ : β → Nest RunNestLeaf} {G : β → ResumedNest → Prop}
       {E : β → Term 0 [] → Prop} {ϰ : ResumedNest},
       EvaluatesPositions sig ι P names κ r Ss E₀ Ps leaf q σ a E G H₀ →
       ResumedNest.Agrees sig G ϰ ν A → ϰ.ClosedAt 0 → Term.Placed sig ι q E ν A →
@@ -175,7 +175,7 @@ theorem ResFields.evaluates (hd : sig.Distinct) (hleaf : ∀ j, (leaf j).IsLeaf)
     {k s : Prop} {ks : ResumptionCtors} {β : Type} {q : β → Nest Name} {a : ResumeAction β}
     {mk : Name → Option β} {Γ : Scope} {ν : Nesting β Γ} {ps : List Parameter}
     {Θ : Telescope 0 Γ ps} {θ : Subst 0 [] Γ} {ts ws : Terms 0 []} :
-    ResFields sig ι k s q a mk @ν Θ @θ ts ws → k → ¬s →
+    ResFields sig ι k false s q a mk @ν Θ @θ ts ws → k → ¬s →
       ∀ {σ : β → Nest RunNestLeaf} {G : β → ResumedNest → Prop}
       {E : β → Term 0 [] → Prop} {fs : ResumedNestFields} {fse : ResumptionFields},
       EvaluatesPositions sig ι P names κ r Ss E₀ Ps leaf q σ a E G H₀ →

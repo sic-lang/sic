@@ -124,16 +124,19 @@ The type `A` is that of `w`, and not that of `t`: the types of the observations 
 are read at any observations and at any terms equal to those of `t`, so that a resumption of `w`
 reads the same types, and two resumptions compose, `Res.comp`.
 The proposition `k` asks that the positions of the instances have the nestings that `q` gives them
-in the block of a corecursor, which the resumption of related terms reads on one side only. -/
-inductive Res (sig : Signature) (ι : Interpretation) (k : Prop) :
+in the block of a corecursor, which the resumption of related terms reads on one side only.
+With the boolean `e`, the type of a result with a position is read at the very arguments of the
+observations rather than at any equal ones: a source that relates its results at one type only gives
+this form alone. -/
+inductive Res (sig : Signature) (ι : Interpretation) (k : Prop) (e : Bool) :
     {β : Type} → (β → Nest Name) → ResumeAction β → Nest β → Term 0 [] → Term 0 [] → Term 0 [] →
       Prop where
   /-- No position: a term that computes alike, or any term of a proposition. -/
   | plain {β : Type} {q : β → Nest Name} {a : ResumeAction β} {A t w : Term 0 []}
-      (h : ComputesToProp sig ι A ∨ Term.Alike sig ι w t) : Res sig ι k q a .plain A t w
+      (h : ComputesToProp sig ι A ∨ Term.Alike sig ι w t) : Res sig ι k e q a .plain A t w
   /-- A position, which the action resumes. -/
   | direct {β : Type} {q : β → Nest Name} {a : ResumeAction β} {b : β} {A t w : Term 0 []}
-      (h : a b A t w) : Res sig ι k q a (.direct b) A t w
+      (h : a b A t w) : Res sig ι k e q a (.direct b) A t w
   /-- An instance of a codata type of a sort of types: the action `Z` of its block relates only
   corecursors to corecursors, whose observations are resumed at each destructor. -/
   | codata {β : Type} {q : β → Nest Name} {a : ResumeAction β} {νs : List (Nest β)}
@@ -165,16 +168,18 @@ inductive Res (sig : Signature) (ι : Interpretation) (k : Prop) :
           (ts₀ ts : Args 0 [] ps'),
         EqSubst sig ι (Context.empty.append (Θ.subst (hpos.obsSubst f as'.toSubst))) ts₀.toSubst
           ts.toSubst →
+        (e → B.nest (Nest.marks decl.names .inr)
+            (Nesting.liftN ps'.length (hpos.nesting (innerNesting νs))) ≠ .plain → ts₀ = ts) →
         (hpos.sort.quality = .prop → PropAtPositions sig
           (B.nest (Nest.marks decl.names .inr)
             (Nesting.liftN ps'.length (hpos.nesting (innerNesting νs))))
           (B.subst (Subst.append (hpos.obsSubst f as'.toSubst) ts₀.toSubst))) →
-        Res sig ι k (innerBase q νs) (Sum.elim a Z)
+        Res sig ι k e (innerBase q νs) (Sum.elim a Z)
           (B.nest (Nest.marks decl.names .inr)
             (Nesting.liftN ps'.length (hpos.nesting (innerNesting νs))))
           (B.subst (Subst.append (hpos.obsSubst f as'.toSubst) ts₀.toSubst))
           ((o d ps').subst ts.toSubst) ((o' d ps').subst ts.toSubst)) :
-      Res sig ι k q a (.inst νs) A t w
+      Res sig ι k e q a (.inst νs) A t w
   /-- An instance of a proposition declared as a codata type: at the instances of its block that `Z`
   holds of, any observations are resumed by some, that `O` relates to them. -/
   | codataProp {β : Type} {q : β → Nest Name} {a : ResumeAction β} {νs : List (Nest β)}
@@ -204,16 +209,18 @@ inductive Res (sig : Signature) (ι : Interpretation) (k : Prop) :
           (ts₀ ts : Args 0 [] ps'),
         EqSubst sig ι (Context.empty.append (Θ.subst (hpos.obsSubst f as'.toSubst))) ts₀.toSubst
           ts.toSubst →
+        (e → B.nest (Nest.marks decl.names .inr)
+            (Nesting.liftN ps'.length (hpos.nesting (innerNesting νs))) ≠ .plain → ts₀ = ts) →
         (hpos.sort.quality = .prop → PropAtPositions sig
           (B.nest (Nest.marks decl.names .inr)
             (Nesting.liftN ps'.length (hpos.nesting (innerNesting νs))))
           (B.subst (Subst.append (hpos.obsSubst f as'.toSubst) ts₀.toSubst))) →
-        Res sig ι k (innerBase q νs) (Sum.elim a fun D A _ _ => Z D A)
+        Res sig ι k e (innerBase q νs) (Sum.elim a fun D A _ _ => Z D A)
           (B.nest (Nest.marks decl.names .inr)
             (Nesting.liftN ps'.length (hpos.nesting (innerNesting νs))))
           (B.subst (Subst.append (hpos.obsSubst f as'.toSubst) ts₀.toSubst))
           ((o d ps').subst ts.toSubst) ((o' d ps').subst ts.toSubst)) :
-      Res sig ι k q a (.inst νs) A t w
+      Res sig ι k e q a (.inst νs) A t w
   /-- An instance of a data type of a sort of types: the action `Z` of its block relates to a
   constructor the same one, whose fields are resumed. -/
   | data {β : Type} {q : β → Nest Name} {a : ResumeAction β} {νs : List (Nest β)}
@@ -240,9 +247,9 @@ inductive Res (sig : Signature) (ι : Interpretation) (k : Prop) :
         Z T'.name (.inst T'.name qs l ps as') x y → Computesι sig ι x v → Computesι sig ι y v' →
         v.IsCtor T'.name c.name ts → v'.IsCtor T'.name c.name ws →
         ts.length = (c.params hI.inst).length →
-          ResFields sig ι k False (innerBase q νs) (Sum.elim a Z) (Nest.marks decl.names .inr)
+          ResFields sig ι k e False (innerBase q νs) (Sum.elim a Z) (Nest.marks decl.names .inr)
             (innerNesting νs) ((c.fields hI.inst).substLevels hI'.levelSubst) as'.toSubst ts ws) :
-      Res sig ι k q a (.inst νs) A t w
+      Res sig ι k e q a (.inst νs) A t w
   /-- An instance of a proposition declared as a data type: at the instances of its block that `Z`
   holds of, any terms of the fields of a constructor are resumed by some, that `W` relates to
   them. -/
@@ -267,23 +274,23 @@ inductive Res (sig : Signature) (ι : Interpretation) (k : Prop) :
         (hI' : decl.AsMany qs l ps) (as' : InstanceArgs 0 [] decl.scope) (ts ws : Terms 0 []),
         Z T'.name (.inst T'.name qs l ps as') → W (.inst T'.name qs l ps as') c.name ts ws →
         ts.length = (c.params hI.inst).length →
-          ResFields sig ι k True (innerBase q νs) (Sum.elim a fun D A _ _ => Z D A)
+          ResFields sig ι k e True (innerBase q νs) (Sum.elim a fun D A _ _ => Z D A)
             (Nest.marks decl.names .inr) (innerNesting νs)
             ((c.fields hI.inst).substLevels hI'.levelSubst) as'.toSubst ts ws) :
-      Res sig ι k q a (.inst νs) A t w
+      Res sig ι k e q a (.inst νs) A t w
 
 /-- The terms `w̄` resume the terms `t̄` of the fields one by one, `Res`, at the types read at any
 terms equal to `t̄` at the fields whose types have no position.
 The proposition `s` says that the types with a position are propositions, as those of the fields of
-a proposition are. -/
-inductive ResFields (sig : Signature) (ι : Interpretation) (k : Prop) : Prop →
+a proposition are, and `k` and `e` are those of `Res`. -/
+inductive ResFields (sig : Signature) (ι : Interpretation) (k : Prop) (e : Bool) : Prop →
     {β : Type} → (β → Nest Name) → ResumeAction β → (Name → Option β) → {Γ : Scope} →
       Nesting β Γ → {ps : List Parameter} → Telescope 0 Γ ps → Subst 0 [] Γ → Terms 0 [] →
       Terms 0 [] → Prop where
   /-- No field. -/
   | nil {s : Prop} {β : Type} {q : β → Nest Name} {a : ResumeAction β} {m : Name → Option β}
       {Γ : Scope} {ν : Nesting β Γ} {θ : Subst 0 [] Γ} :
-      ResFields sig ι k s q a m @ν .nil @θ .nil .nil
+      ResFields sig ι k e s q a m @ν .nil @θ .nil .nil
   /-- A field, whose term is resumed, and kept when its type has no position, followed by fields
   resumed at any such term of it. -/
   | cons {s : Prop} {β : Type} {q : β → Nest Name} {a : ResumeAction β} {m : Name → Option β}
@@ -291,34 +298,36 @@ inductive ResFields (sig : Signature) (ι : Interpretation) (k : Prop) : Prop �
       {ps : List Parameter}
       {A : Term 0 Γ} {Θ : Telescope 0 (.var :: Γ) ps} {t w : Term 0 []} {ts ws : Terms 0 []}
       (h : (s → PropAtPositions sig (A.nest m @ν) (A.subst θ)) →
-        Res sig ι k q a (A.nest m @ν) (A.subst θ) t w)
+        Res sig ι k e q a (A.nest m @ν) (A.subst θ) t w)
       (he : A.nest m @ν = .plain → w = t)
       (hs : ∀ b, (A.nest m @ν = .plain → ValidEqTerm₀ sig ι b t (A.subst θ)) →
-        ResFields sig ι k s q a m (Nesting.lift @ν) Θ (Subst.snoc (e := .var) θ b) ts ws) :
-      ResFields sig ι k s q a m @ν (.cons q' p A Θ) @θ (.cons t ts) (.cons w ws)
+        ResFields sig ι k e s q a m (Nesting.lift @ν) Θ (Subst.snoc (e := .var) θ b) ts ws) :
+      ResFields sig ι k e s q a m @ν (.cons q' p A Θ) @θ (.cons t ts) (.cons w ws)
 
 end
 
 /-! ## Composition of Two Resumptions -/
 
 /-- The observations `o'` resume the observations `o` at each destructor, at the types read at the
-observations `f` by the destructors before it. -/
-def DesSteps (sig : Signature) (ι : Interpretation) (k : Prop) {β : Type}
+observations `f` by the destructors before it, and at any arguments equal to those of the
+observations, which with `e` are these very arguments at a result with a position. -/
+def DesSteps (sig : Signature) (ι : Interpretation) (k : Prop) (e : Bool) {β : Type}
     (q : β → Nest Name) (a : ResumeAction β) (m : Name → Option β) {Γ : Scope} (ν : Nesting β Γ)
     {ns : List Name} (ds : Destructors 0 Γ ns) (θ : Subst 0 [] Γ) (f o o' : Observations) : Prop :=
   ∀ (d : Name) (p q' ς : Grade) (ps : List Parameter) (Ξ : Scope) (Θ : Telescope 0 Ξ ps)
     (B : Term 0 (Ξ.extend ps.length)) (ψ : ResultOwnership Grade ps.length)
     (hpos : ds.Pos d p q' ς Ξ Θ B ψ) (ts₀ ts : Args 0 [] ps),
     EqSubst sig ι (Context.empty.append (Θ.subst (hpos.obsSubst f θ))) ts₀.toSubst ts.toSubst →
+    (e → B.nest m (Nesting.liftN ps.length (hpos.nesting @ν)) ≠ .plain → ts₀ = ts) →
     (hpos.sort.quality = .prop → PropAtPositions sig
       (B.nest m (Nesting.liftN ps.length (hpos.nesting @ν)))
       (B.subst (Subst.append (hpos.obsSubst f θ) ts₀.toSubst))) →
-    Res sig ι k q a (B.nest m (Nesting.liftN ps.length (hpos.nesting @ν)))
+    Res sig ι k e q a (B.nest m (Nesting.liftN ps.length (hpos.nesting @ν)))
       (B.subst (Subst.append (hpos.obsSubst f θ) ts₀.toSubst))
       ((o d ps).subst ts.toSubst) ((o' d ps).subst ts.toSubst)
 
-theorem Res.plain_inv {k : Prop} {β : Type} {q : β → Nest Name} {a : ResumeAction β} {ν : Nest β}
-    {A t w : Term 0 []} (h : Res sig ι k q a ν A t w) (hν : ν = .plain) :
+theorem Res.plain_inv {k : Prop} {e : Bool} {β : Type} {q : β → Nest Name} {a : ResumeAction β}
+    {ν : Nest β} {A t w : Term 0 []} (h : Res sig ι k e q a ν A t w) (hν : ν = .plain) :
     ComputesToProp sig ι A ∨ Term.Alike sig ι w t := by
   cases h <;> cases hν
   assumption
@@ -330,25 +339,25 @@ theorem ValidEqTerm₀.resumed_right (hd : sig.Distinct) {b t w A : Term 0 []}
 
 /-- The observations equal to `o` at the destructors whose results have no position are equal there
 to the observations that resume `o`. -/
-theorem Observed.resumed (hd : sig.Distinct) {k : Prop} {β : Type} {q : β → Nest Name}
+theorem Observed.resumed (hd : sig.Distinct) {k : Prop} {e : Bool} {β : Type} {q : β → Nest Name}
     {a : ResumeAction β} {m : Name → Option β} {Γ : Scope} {ν : Nesting β Γ} {ns : List Name}
     {ds : Destructors 0 Γ ns} {θ : Subst 0 [] Γ} {f o o' : Observations}
-    (h : Observed sig ι m @ν ds @θ f o) (hr : DesSteps sig ι k q a m @ν ds @θ f o o') :
+    (h : Observed sig ι m @ν ds @θ f o) (hr : DesSteps sig ι k e q a m @ν ds @θ f o o') :
     Observed sig ι m @ν ds @θ f o' := by
   intro d p q ς ps Ξ Θ B ψ hpos hB ts us hts
   obtain ⟨h₁, h₂⟩ := h d p q ς ps Ξ Θ B ψ hpos hB ts us hts
   exact ⟨h₁.resumed_right hd ((hr d p q ς ps Ξ Θ B ψ hpos ts us hts
-    fun _ h => absurd hB h).plain_inv hB), h₂⟩
+    (fun _ h => absurd hB h) fun _ h => absurd hB h).plain_inv hB), h₂⟩
 
 mutual
 
 /-- Two resumptions along the same nesting compose, when their actions compose at each position: the
 types of both are those of the target, so that the second reads those of the first. -/
-theorem Res.comp (hd : sig.Distinct) {k k' : Prop}
+theorem Res.comp (hd : sig.Distinct) {k k' : Prop} {e : Bool}
     {β : Type} {q q₂ : β → Nest Name} {a a' a'' : ResumeAction β} {ν : Nest β}
     {A t u w : Term 0 []}
     (ha : ∀ b A x y z, a b A x y → a' b A y z → a'' b A x z) :
-    Res sig ι k q a ν A t u → Res sig ι k' q₂ a' ν A u w → Res sig ι k q a'' ν A t w
+    Res sig ι k e q a ν A t u → Res sig ι k' e q₂ a' ν A u w → Res sig ι k e q a'' ν A t w
   | .plain h, h' => by
     refine .plain ?_
     rcases h with h | h
@@ -375,13 +384,13 @@ theorem Res.comp (hd : sig.Distinct) {k k' : Prop}
           have ⟨_, _, hy, ho'⟩ := hv T' hT' A x y v o hxy hx ho
           hv' T' hT' A y z _ _ hyz hy ho') ?_
       rintro T' hT' l hIl as' x z v v₂ o o₂ ⟨y, hxy, hyz⟩ hx hz ho ho₂ f hf d p q ς ps' Ξ Θ B ψ hpos
-        ts₀ ts hts hs
+        ts₀ ts hts he hs
       obtain ⟨v₁, o₁, hy, ho₁⟩ := hv T' hT' _ x y _ _ hxy hx ho
       refine Res.comp hd ?_ (step T' hT' l hIl as' x y v v₁ o o₁ hxy hx hy ho ho₁ f hf d p q ς ps'
-        Ξ Θ B ψ hpos ts₀ ts hts hs)
+        Ξ Θ B ψ hpos ts₀ ts hts he hs)
         (step' T' hT' l hIl as' y z v₁ v₂ o₁ o₂ hyz hy hz ho₁ ho₂ f (hf.resumed hd
           (step T' hT' l hIl as' x y v v₁ o o₁ hxy hx hy ho ho₁ f hf)) d p q ς ps' Ξ Θ
-          B ψ hpos ts₀ ts hts hs)
+          B ψ hpos ts₀ ts hts he hs)
       rintro (b | D) A x y z h h'
       · exact ha b A x y z h h'
       · exact ⟨y, h, h'⟩
@@ -402,11 +411,11 @@ theorem Res.comp (hd : sig.Distinct) {k k' : Prop}
           have ⟨o₂, h₂⟩ := hO' T' hT' l hI' as' hz.2 o₁
           ⟨o₂, o₁, h₁, h₂⟩) ?_
       rintro T' hT' l hIl as' ⟨hz, hz'⟩ o o₂ ⟨o₁, h₁, h₂⟩ hq f hf d p q ς ps' Ξ Θ B ψ hpos ts₀ ts
-        hts hs
+        hts he hs
       refine Res.comp hd ?_
-        (step T' hT' l hIl as' hz o o₁ h₁ hq f hf d p q ς ps' Ξ Θ B ψ hpos ts₀ ts hts hs)
+        (step T' hT' l hIl as' hz o o₁ h₁ hq f hf d p q ς ps' Ξ Θ B ψ hpos ts₀ ts hts he hs)
         (step' T' hT' l hIl as' hz' o₁ o₂ h₂ hq f (hf.resumed hd
-          (step T' hT' l hIl as' hz o o₁ h₁ hq f hf)) d p q ς ps' Ξ Θ B ψ hpos ts₀ ts hts hs)
+          (step T' hT' l hIl as' hz o o₁ h₁ hq f hf)) d p q ς ps' Ξ Θ B ψ hpos ts₀ ts hts he hs)
       rintro (b | D) A x y z h h'
       · exact ha b A x y z h h'
       · exact ⟨h, h'⟩
@@ -461,13 +470,13 @@ theorem Res.comp (hd : sig.Distinct) {k k' : Prop}
 termination_by structural h _ => h
 
 /-- Two resumptions of the fields compose, when their actions compose at each position. -/
-theorem ResFields.comp (hd : sig.Distinct) {k k' s : Prop}
+theorem ResFields.comp (hd : sig.Distinct) {k k' s : Prop} {e : Bool}
     {β : Type} {q q₂ : β → Nest Name} {a a' a'' : ResumeAction β} {m : Name → Option β} {Γ : Scope}
     {ν : Nesting β Γ} {ps : List Parameter} {Θ : Telescope 0 Γ ps} {θ : Subst 0 [] Γ}
     {ts us ws : Terms 0 []}
     (ha : ∀ b A x y z, a b A x y → a' b A y z → a'' b A x z) :
-    ResFields sig ι k s q a m @ν Θ @θ ts us → ResFields sig ι k' s q₂ a' m @ν Θ @θ us ws →
-      ResFields sig ι k s q a'' m @ν Θ @θ ts ws
+    ResFields sig ι k e s q a m @ν Θ @θ ts us → ResFields sig ι k' e s q₂ a' m @ν Θ @θ us ws →
+      ResFields sig ι k e s q a'' m @ν Θ @θ ts ws
   | .nil, h' => by
     cases h'
     exact .nil
@@ -662,7 +671,7 @@ theorem TelSource.length_eq {m : Name → Option NestLeaf} :
 section
 
 variable {decl : TypeDeclaration} {D : Name} {qs : List Quality} {ls : List (Level 0)}
-  {ps : List Grade} {k : Prop} {β : Type} {q : β → Nest Name} {a : ResumeAction β}
+  {ps : List Grade} {k : Prop} {e : Bool} {β : Type} {q : β → Nest Name} {a : ResumeAction β}
   {νs : List (Nest β)} {as : InstanceArgs 0 [] decl.scope} {t w : Term 0 []}
 
 theorem Term.IsTypeOfSort.inst_not_prop (hd : sig.Distinct) (h : .typeDeclaration decl ∈ sig)
@@ -675,7 +684,7 @@ observations are resumed. -/
 theorem Res.codata_inv (hd : sig.Distinct)
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} (h : sig.HasCodataType D decl T)
     (hI : decl.AsMany qs ls ps) (hκ : hI.sort.quality = .type)
-    (hr : Res sig ι k q a (.inst νs) (.inst D qs ls ps as) t w) :
+    (hr : Res sig ι k e q a (.inst νs) (.inst D qs ls ps as) t w) :
     ∃ Z : ResumeAction Name, Z D (.inst D qs ls ps as) t w ∧
       (∀ D A A' x x' y y', Term.LevelEquiv A A' → Term.Alike sig ι x x' →
         Term.Alike sig ι y y' → Z D A x y → Z D A' x' y') ∧
@@ -693,7 +702,7 @@ theorem Res.codata_inv (hd : sig.Distinct)
         v.CorecObservations T'.name o → v'.CorecObservations T'.name o' →
         ∀ f : Observations, Observed sig ι (Nest.marks decl.names .inr) (innerNesting νs)
           ((T'.body hI.inst).substLevels hI'.levelSubst) as'.toSubst f o →
-        DesSteps sig ι k (innerBase q νs) (Sum.elim a Z) (Nest.marks decl.names .inr)
+        DesSteps sig ι k e (innerBase q νs) (Sum.elim a Z) (Nest.marks decl.names .inr)
           (innerNesting νs) ((T'.body hI.inst).substLevels hI'.levelSubst) as'.toSubst f o o' := by
   cases hr with
   | data h' _ hA | dataProp h' _ hA => exact (hd.inst_data_codata h' h hA.symm).elim
@@ -709,7 +718,7 @@ reaches, any observations at which are resumed by some. -/
 theorem Res.codataProp_inv (hd : sig.Distinct)
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} (h : sig.HasCodataType D decl T)
     (hI : decl.AsMany qs ls ps) (hκ : hI.sort.quality = .prop)
-    (hr : Res sig ι k q a (.inst νs) (.inst D qs ls ps as) t w) :
+    (hr : Res sig ι k e q a (.inst νs) (.inst D qs ls ps as) t w) :
     ∃ Z : Name → Term 0 [] → Prop, Z D (.inst D qs ls ps as) ∧
       (∀ D A A', Term.LevelEquiv A A' → Z D A → Z D A') ∧
       (k → ∀ T' ∈ decl.codataTypes, ∀ (l : List (Level 0)) (hI' : decl.AsMany qs l ps)
@@ -721,7 +730,7 @@ theorem Res.codataProp_inv (hd : sig.Distinct)
         ∀ o, ∃ o', ∀ f : Observations,
           Observed sig ι (Nest.marks decl.names .inr) (innerNesting νs)
           ((T'.body hI.inst).substLevels hI'.levelSubst) as'.toSubst f o →
-        DesSteps sig ι k (innerBase q νs) (Sum.elim a fun D A _ _ => Z D A)
+        DesSteps sig ι k e (innerBase q νs) (Sum.elim a fun D A _ _ => Z D A)
           (Nest.marks decl.names .inr) (innerNesting νs)
           ((T'.body hI.inst).substLevels hI'.levelSubst) as'.toSubst f o o' := by
   cases hr with
@@ -740,7 +749,7 @@ are resumed to the same ones. -/
 theorem Res.data_inv (hd : sig.Distinct)
     {T : DataType decl.sorts decl.grades decl.levels decl.scope} (h : sig.HasDataType D decl T)
     (hI : decl.AsMany qs ls ps) (hκ : hI.sort.quality = .type)
-    (hr : Res sig ι k q a (.inst νs) (.inst D qs ls ps as) t w) :
+    (hr : Res sig ι k e q a (.inst νs) (.inst D qs ls ps as) t w) :
     ∃ Z : ResumeAction Name, Z D (.inst D qs ls ps as) t w ∧
       (∀ D A A' x x' y y', Term.LevelEquiv A A' → Term.Alike sig ι x x' →
         Term.Alike sig ι y y' → Z D A x y → Z D A' x' y') ∧
@@ -753,7 +762,7 @@ theorem Res.data_inv (hd : sig.Distinct)
         (ts : Terms 0 []), Z T'.name (.inst T'.name qs l ps as') x y → Computesι sig ι x v →
         v.IsCtor T'.name c.name ts → ts.length = (c.params hI.inst).length →
         ∃ v' ws, Computesι sig ι y v' ∧ v'.IsCtor T'.name c.name ws ∧
-          ResFields sig ι k False (innerBase q νs) (Sum.elim a Z) (Nest.marks decl.names .inr)
+          ResFields sig ι k e False (innerBase q νs) (Sum.elim a Z) (Nest.marks decl.names .inr)
             (innerNesting νs) ((c.fields hI.inst).substLevels hI'.levelSubst) as'.toSubst ts
             ws := by
   cases hr with
@@ -772,7 +781,7 @@ reaches, any terms of the fields at which are resumed by some. -/
 theorem Res.dataProp_inv (hd : sig.Distinct)
     {T : DataType decl.sorts decl.grades decl.levels decl.scope} (h : sig.HasDataType D decl T)
     (hI : decl.AsMany qs ls ps) (hκ : hI.sort.quality = .prop)
-    (hr : Res sig ι k q a (.inst νs) (.inst D qs ls ps as) t w) :
+    (hr : Res sig ι k e q a (.inst νs) (.inst D qs ls ps as) t w) :
     ∃ Z : Name → Term 0 [] → Prop, Z D (.inst D qs ls ps as) ∧
       (∀ D A A', Term.LevelEquiv A A' → Z D A → Z D A') ∧
       (k → ∀ T' ∈ decl.dataTypes, ∀ (l : List (Level 0)) (hI' : decl.AsMany qs l ps)
@@ -782,7 +791,7 @@ theorem Res.dataProp_inv (hd : sig.Distinct)
       ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors, ∀ (l : List (Level 0))
         (hI' : decl.AsMany qs l ps) (as' : InstanceArgs 0 [] decl.scope) (ts : Terms 0 []),
         Z T'.name (.inst T'.name qs l ps as') → ts.length = (c.params hI.inst).length →
-        ∃ ws, ResFields sig ι k True (innerBase q νs) (Sum.elim a fun D A _ _ => Z D A)
+        ∃ ws, ResFields sig ι k e True (innerBase q νs) (Sum.elim a fun D A _ _ => Z D A)
             (Nest.marks decl.names .inr) (innerNesting νs)
             ((c.fields hI.inst).substLevels hI'.levelSubst) as'.toSubst ts ws := by
   cases hr with
@@ -869,7 +878,7 @@ theorem NestRel.related (hd : sig.Distinct) {n : Nat} {s : Quality} {τ : Nest N
       {R : β → NestLeaf} {k' : Prop} {ν : Nest β} {t₁ t₂ w₁ w₂ : Term 0 []},
       RelatesResumptions sig ι names κ r Ss q σ a₁ a₂ R → τ = ν.map R →
       NestEq sig ι (ν.bind σ) (A.positionsIn names κ r Grade.one Ss (ν.bind q)) t₁ t₂ →
-      Res sig ι True q a₁ ν A t₁ w₁ → Res sig ι k' q₂ a₂ ν A t₂ w₂ →
+      Res sig ι True false q a₁ ν A t₁ w₁ → Res sig ι k' false q₂ a₂ ν A t₂ w₂ →
       F w₁ w₂ ∧ (s = .prop → ∀ x y, F x y)
   | .plain hA hF, _, _, _, _, _, _, _, _, ν, _, _, _, _, _, hν, ht, h₁, h₂ => by
     cases ν <;> cases hν
@@ -1164,8 +1173,8 @@ theorem NestDesRel.related (hd : sig.Distinct) {n : Nat} {s : Quality}
       RelatesResumptions sig ι names κ r Ss q σ a₁ a₂ R → (mR = fun D => (m D).map R) →
       (∀ (e : Scope.Entry) (x : Var Γ e), νR x = (ν x).map R) →
       DesSourceAt sig ι names κ r Ss q σ m @ν ds @θ o₁ o₂ →
-      DesSteps sig ι True q a₁ m @ν ds @θ o₁ o₁ u₁ →
-      DesSteps sig ι k' q₂ a₂ m @ν ds @θ o₁ o₂ u₂ →
+      DesSteps sig ι True false q a₁ m @ν ds @θ o₁ o₁ u₁ →
+      DesSteps sig ι k' false q₂ a₂ m @ν ds @θ o₁ o₂ u₂ →
       G u₁ u₂ ∧ (s = .prop → G u₁ u₁)
   | .nil, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _ => ⟨trivial, fun _ => trivial⟩
   | .cons (κ := κ₀) (d := d) (ps := ps) hB hΘ F hF hκ hBresp G hG hresp _, β, q, q₂, σ, a₁, a₂,
@@ -1186,9 +1195,12 @@ theorem NestDesRel.related (hd : sig.Distinct) {n : Nat} {s : Quality}
       have iff := NestRel.plain_validEqTerm_iff hd hF'
       have hu := (ht _ _ _ _ _ _ _ _ _ .here ts us hts').2 hB'
       have ho := ht.observed_right hd _ _ _ _ _ _ _ _ _ .here hB' ts us hts'
-      have hr₁ := (h₁ _ _ _ _ _ _ _ _ _ .here ts ts htt' fun _ h => absurd hB' h).plain_inv hB'
-      have hr₁' := (h₁ _ _ _ _ _ _ _ _ _ .here ts us hts' fun _ h => absurd hB' h).plain_inv hB'
-      have hr₂ := (h₂ _ _ _ _ _ _ _ _ _ .here ts us hts' fun _ h => absurd hB' h).plain_inv hB'
+      have hr₁ := (h₁ _ _ _ _ _ _ _ _ _ .here ts ts htt' nofun
+        fun _ h => absurd hB' h).plain_inv hB'
+      have hr₁' := (h₁ _ _ _ _ _ _ _ _ _ .here ts us hts' nofun
+        fun _ h => absurd hB' h).plain_inv hB'
+      have hr₂ := (h₂ _ _ _ _ _ _ _ _ _ .here ts us hts' nofun
+        fun _ h => absurd hB' h).plain_inv hB'
       have h₃ := (iff _ _).2 ((ho.1.resumed_right hd hr₂).symm.resumed_right hd hr₁).symm
       refine ⟨(iff _ _).2 hu.1, (iff _ _).2 (hu.1.resumed_right hd hr₁'), h₃, fun hs => ?_⟩
       subst hs
@@ -1212,8 +1224,8 @@ theorem NestDesRel.related (hd : sig.Distinct) {n : Nat} {s : Quality}
       NestRel.related hd (hF ts htt) hT ((congrArg (fun m => Term.nest m _ _) hmR).trans
           (Term.nest_map R m (Nesting.liftN_map R ps.length fun e x => (hν e x).symm) _).symm)
         (ht _ _ _ _ _ _ _ _ _ .here ts us hts').1
-        (h₁ _ _ _ _ _ _ _ _ _ .here ts ts htt' fun hq _ => hq ▸ hκB ts htt)
-        (h₂ _ _ _ _ _ _ _ _ _ .here ts us hts' fun hq _ => hq ▸ hκB ts htt)
+        (h₁ _ _ _ _ _ _ _ _ _ .here ts ts htt' nofun fun hq _ => hq ▸ hκB ts htt)
+        (h₂ _ _ _ _ _ _ _ _ _ .here ts us hts' nofun fun hq _ => hq ▸ hκB ts htt)
     have ih := NestDesRel.related hd (hG (o₁ d ps)) hT hmR
       (fun e x => (Nesting.lift_map R (fun e x => (hν e x).symm) e x).symm)
       (fun d p q ς ps' Ξ Θ B ψ hpos => ht d p q ς ps' Ξ Θ B ψ (.there hpos))
@@ -1235,8 +1247,8 @@ theorem TelRel.related (hd : sig.Distinct) {n : Nat} {s : Quality} {rs : Nat →
       (p → s = .prop) → RelatesResumptions sig ι names κ r Ss q σ a₁ a₂ R → Θ₀ = Θ.subst θ →
       (∀ i, rs i = (Θ.nestInAt m @ν i).map R) →
       TelSourceAt sig ι names κ r Ss q σ m @ν Θ @θ ts us →
-      ResFields sig ι True p q a₁ m @ν Θ @θ ts ws₁ →
-      ResFields sig ι k' p q₂ a₂ m @ν Θ @θ us ws₂ →
+      ResFields sig ι True false p q a₁ m @ν Θ @θ ts ws₁ →
+      ResFields sig ι k' false p q₂ a₂ m @ν Θ @θ us ws₂ →
       S ws₁ ws₂ ∧ (s = .prop → S ws₁ ws₁)
   | .nil, _, _, _, _, _, _, _, _, _, _, _, _, Θ, _, ts, us, _, _, _, _, _, _, ht, h₁, h₂ => by
     cases Θ
