@@ -397,12 +397,13 @@ theorem Context.SecondOrderIn.of_split (n : Nat) {Δ : Scope} {params : Context 
       rw [Telescope.rename_rename_of (fun _ => rfl)] at hA'
       exact ⟨A', hA'⟩
 
-/-- The liftings of two instances of a codata type at levels of the same values are equal types at
-equal terms, when the arguments of the two instances are equal and the liftings of these arguments
-are equal types at equal terms.
+/-- The liftings, at equal terms, of two instances of a codata type at levels of the same values are
+instances of its lifting, which the signature declares, at the same qualities and grades, at levels
+of the same values and at equal arguments of its parameters, when the arguments of the two instances
+are equal and the liftings of these arguments are equal types at equal terms.
 The arguments are instances of the same declared types down to the positions of their nestings, as
 the levels of the lifted types ask. -/
-theorem Term.LiftsEq.codata (hd : sig.Distinct)
+theorem Term.Lifts.codata_eqSubst (hd : sig.Distinct)
     (hent : sig.ValidEntries ι sigT)
     {ρ₁ ρ₂ : Lifting 0 [] []} (hρ : ρ₁.SameBlockResults ρ₂) {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -421,21 +422,30 @@ theorem Term.LiftsEq.codata (hd : sig.Distinct)
         ((as₁.toSubst X).subst τ₁).SameHeads Level.ListEquiv (Nesting.ofArgs νs X)
           ((as₂.toSubst X).subst τ₂) →
         Term.LiftsEq sigT sig ι v ρ₁ ρ₂ (Nesting.ofArgs νs X) ((as₁.toSubst X).subst τ₁)
-          ((as₂.toSubst X).subst τ₂)) :
-    Term.LiftsEq sigT sig ι v ρ₁ ρ₂ (.inst νs) (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂) := by
+          ((as₂.toSubst X).subst τ₂)) {t₁ t₂ A₁' A₂' : Term 0 []}
+    {m₁ m₂ : Lifting.Result 0}
+    (hL₁ : Term.Lifts sigT v ρ₁ (.inst νs) t₁ (.inst D qs ls₁ ps as₁) A₁' m₁)
+    (hL₂ : Term.Lifts sig v ρ₂ (.inst νs) t₂ (.inst D qs ls₂ ps as₂) A₂' m₂)
+    (ht : ValidEqTerm₀ sig ι t₁ t₂ (.inst D qs ls₁ ps as₁)) :
+    ∃ (S : List Nat) (nms : List Name) (body : decl.LiftingBody S nms) (ls₁' ls₂' : List (Level 0))
+      (ps' : List Grade) (as₁' as₂' : InstanceArgs 0 [] (decl.lifting D S nms body).scope),
+      .typeDeclaration (decl.lifting D S nms body) ∈ sigT ∧
+      ∃ hI' : (decl.lifting D S nms body).AsMany (qs ++ [v.quality]) ls₁' ps',
+        A₁' = .inst (Lifting.name D S) (qs ++ [v.quality]) ls₁' ps' as₁' ∧
+        A₂' = .inst (Lifting.name D S) (qs ++ [v.quality]) ls₂' ps' as₂' ∧
+        (decl.lifting D S nms body).constraint hI'.inst ∧ Level.ListEquiv ls₁' ls₂' ∧
+        EqSubst sig ι hI'.params as₁'.toSubst as₂'.toSubst ∧ hI'.sort = ⟨v.quality, m₁.level⟩ := by
   have hρ₁ : ∀ {a} (x : Var [] a), ρ₁.motive x = none := fun x => nomatch x
   have hρ₂ : ∀ {a} (x : Var [] a), ρ₂.motive x = none := fun x => nomatch x
   have hsub : ∀ decl, .typeDeclaration decl ∈ sigT → .typeDeclaration decl ∈ sig :=
     fun _ h => (hent _ h).1
-  intro t₁ t₂ A₁' A₂' m₁ m₂ hL₁ hL₂ ht
   have hDn : D ∈ decl.names := h.2.2 ▸ TypeDeclaration.codata_name_mem_names h.2.1
   have hI₂ : decl.AsMany qs _ ps := ⟨hI.toAsMany, hls.length_eq.symm.trans hI.levels⟩
-  obtain ⟨S, ms₁, Δ₁', as₁', rfl, hasT, hm₁, nms, body, hLm⟩ :=
-    hL₁.inst_inv hd hsub h.1 hDn hI
+  obtain ⟨S, ms₁, Δ₁', as₁', rfl, hasT, hm₁, nms, body, hLm⟩ := hL₁.inst_inv hd hsub h.1 hDn hI
   obtain ⟨_, ms₂, Δ₂', as₂', rfl, has₂, hm₂, _, _, hLm₂⟩ :=
     hL₂.inst_inv hd (fun _ h => h) h.1 hDn hI₂
   have has₁ := hasT.ofTypeDeclarations hsub
-  have ⟨hLm₁, hv, _⟩ := hent _ hLm
+  have hLm₁ := hsub _ hLm
   obtain rfl := InstanceArgs.Lifts.positions_eq hρ₁ hρ₂ has₁ has₂
   have hms := has₁.results_listEquiv hd has₂ hρ₁ hρ₂ hρ (hs.uniform decl.varying)
   have he := Entry.typeDeclaration.inj (hd.entry_unique hLm₁ hLm₂
@@ -544,12 +554,45 @@ theorem Term.LiftsEq.codata (hd : sig.Distinct)
       Context.lifted_substLevels, Telescope.substLevels_rename, ← hP₁, ← hP₂, hPI,
         Instance.AsMany.sorts_last_inst hqp']
     exact EqSubst.withVarying_snocVarying decl.varying heq hargs hc' _ t₁ t₂ ht'
-  rw [← decl.liftingSort_substLevels S hI ((List.length_map _).trans hlen) hqp'
-    (hI.length_lifted hlen)]
-  refine (ValidEqTerm₀.codataInst hd (Signature.hasCodataType_lifting hLm₁) hv hIL
-    hadm' hargs').levelEquiv (Term.LevelEquiv.refl _) ?_ (Term.LevelEquiv.refl _)
-  rw [Lifting.Variables.grades, Lifting.Variables.grades, hms.grades]
-  exact .inst _ _ _ (hls.append hms.levels) (InstanceArgs.LevelEquiv.refl _)
+  refine ⟨S, nms, body, _, _, _, _, _, hLm, hIL, rfl, ?_, hadm', hls.append hms.levels, hargs', ?_⟩
+  · rw [Lifting.Variables.grades, Lifting.Variables.grades, hms.grades]
+    rfl
+  · rw [← decl.liftingSort_substLevels S hI ((List.length_map _).trans hlen) hqp'
+      (hI.length_lifted hlen)]
+    rfl
+
+/-- The liftings of two instances of a codata type at levels of the same values are equal types at
+equal terms, under the premises that make their arguments equal ones of the parameters of the lifted
+type. -/
+theorem Term.LiftsEq.codata (hd : sig.Distinct)
+    (hent : sig.ValidEntries ι sigT)
+    {ρ₁ ρ₂ : Lifting 0 [] []} (hρ : ρ₁.SameBlockResults ρ₂) {decl : TypeDeclaration} {D : Name}
+    {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
+    {ls₁ ls₂ : List (Level 0)} {ps : List Grade} {as₁ as₂ : InstanceArgs 0 [] decl.scope}
+    {νs : List (Nest Name)} (h : sig.HasCodataType D decl T) (hI : decl.AsMany qs ls₁ ps)
+    (hadm : decl.constraint hI.inst) (hls : Level.ListEquiv ls₁ ls₂)
+    (hs : as₁.SameHeads Level.ListEquiv νs as₂)
+    (heq : EqSubst sig ι hI.params as₁.toSubst as₂.toSubst)
+    (hvar : ∀ x : Var decl.scope .var,
+      (as₁.toSubst x).SameHeads Level.ListEquiv (Nesting.ofArgs νs x) (as₂.toSubst x) →
+      Term.LiftsEq sigT sig ι v ρ₁ ρ₂ (Nesting.ofArgs νs x) (as₁.toSubst x) (as₂.toSubst x))
+    (hso : ∀ (ps : List Parameter) (ψ : ResultOwnership Grade ps.length)
+      (X : Var decl.scope (.secondOrder ps ψ)) (Θ : Telescope 0 decl.scope ps)
+      (A : Term 0 (decl.scope.extend ps.length)), hI.params.SecondOrderIn X Θ A →
+      ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append (Θ.subst as₁.toSubst)) τ₁ τ₂ →
+        ((as₁.toSubst X).subst τ₁).SameHeads Level.ListEquiv (Nesting.ofArgs νs X)
+          ((as₂.toSubst X).subst τ₂) →
+        Term.LiftsEq sigT sig ι v ρ₁ ρ₂ (Nesting.ofArgs νs X) ((as₁.toSubst X).subst τ₁)
+          ((as₂.toSubst X).subst τ₂)) :
+    Term.LiftsEq sigT sig ι v ρ₁ ρ₂ (.inst νs) (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂) := by
+  intro t₁ t₂ A₁' A₂' m₁ m₂ hL₁ hL₂ ht
+  obtain ⟨S, _, _, _, _, _, _, _, hLm, hI', rfl, rfl, hadm', hls', has, hκ⟩ :=
+    hL₁.codata_eqSubst hd hent hρ h hI hadm hls hs heq hvar hso hL₂ ht
+  have ⟨hmem, hv, _⟩ := hent _ hLm
+  rw [← hκ]
+  exact (ValidEqTerm₀.codataInst hd (Signature.hasCodataType_lifting hmem) hv hI' hadm'
+    has).levelEquiv (Term.LevelEquiv.refl _)
+      (.inst _ _ _ hls' (InstanceArgs.LevelEquiv.refl _)) (Term.LevelEquiv.refl _)
 
 /-- The equality of the liftings of two types, `NestPos.liftsEq`, where `f` gives the types of the
 block at the objects of the nestings. -/
