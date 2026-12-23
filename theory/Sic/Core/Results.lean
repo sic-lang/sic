@@ -1,7 +1,7 @@
 module
 
-public import Sic.Core.Lifting.Positions
 public import Sic.Core.Lifting.Shape
+public import Sic.Core.Results.Positions
 public import Sic.Core.Syntax.Grades
 
 /-!
@@ -386,8 +386,8 @@ result.
 A position of this type is marked by the name of the lifting, which no other type of the signature
 has, so that it differs from the types of the outer block. -/
 
-/-- `(x̄, z). N.{s̄; l̄; p̄} (ā', x̄, z)`: the lifting `N` of a type of the type declaration `decl` at
-the uniform arguments `ā'`, over new variables `x̄` of the parameters that vary of `decl` and a
+/-- `(x̄, z). N.{s̄; l̄; p̄} (ā', x̄, z)`: the lifting `N` of a type of the type declaration `decl`
+at the uniform arguments `ā'`, over new variables `x̄` of the parameters that vary of `decl` and a
 new variable `z` of a term of the type. -/
 def TypeDeclaration.liftedInstanceAt {Γ Δ' : Scope} (decl : TypeDeclaration) (N : Name)
     (qs : List Quality) (ls : List (Level k)) (ps : List Grade) (as' : InstanceArgs k Γ Δ') :
