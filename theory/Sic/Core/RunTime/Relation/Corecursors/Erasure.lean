@@ -121,9 +121,13 @@ theorem Signature.Distinct.doneCase (hd : sig.Distinct) (hpre : sig.HasPrelude) 
       (by decide : Prelude.stepNext.name ≠ Prelude.stepDone.name)
   | 1, _ => rfl
 
+/-- A corecursor resumes the position `g` of a state, whose value is at `w`: the resumption of this
+value evaluates to the closure of a new state, or to the value of a term already built, whatever the
+ownership `χ'` and the types `S'` of the state at which the term is resumed. -/
 theorem RunsAs.resume (hd : sig.Distinct) (hpre : sig.HasPrelude) {κ : Universe 0}
-    (hκ : κ.quality = .type) {r χ : Grade} {ps' : List Parameter} {S : Telescope 0 [] ps'}
-    {κs : List (Universe 0)} {T g : Term 0 []} {H : Heap} {w : Nat}
+    (hκ : κ.quality = .type) {r χ : Grade} (χ' : Grade) {ps' : List Parameter}
+    {S : Telescope 0 [] ps'} (S' : Telescope 0 [] ps') {κs : List (Universe 0)}
+    {T g : Term 0 []} {H : Heap} {w : Nat}
     (hg : RunsAs sig ι P H g w (Term.positions κ r χ S κs T)) (n : Nat) (E : List Nat)
     (Ps : TargetCorecBranches n) (D' : Name) (qs : List Quality) (ls : List (Level 0))
     (ps : List Grade) {Δ : Scope} (as : InstanceArgs 0 [] Δ) (Ss : States 0 [])
@@ -133,14 +137,14 @@ theorem RunsAs.resume (hd : sig.Distinct) (hpre : sig.HasPrelude) {κ : Universe
         (Resumption.ofArity (decide (r ∈ Mode.oneOne.erased)) (some ps'.length)) ψ w v H' ∧
       H.Extends H' ∧
       ((∃ (ts : Args 0 [] ps') (bs : List Nat) (ϱs : List Multiplicity),
-          RedStar (sig.interpret ι) (Term.resume r D' qs ls ps as Ss gs κ χ S κs g)
+          RedStar (sig.interpret ι) (Term.resume r D' qs ls ps as Ss gs κ χ' S' κs g)
             (.corec r D' qs ls ps as ts.terms Ss gs) ∧
           EqSubst sig ι (Context.empty.append S) ts.toSubst ts.toSubst ∧
           RunsAsArgs sig ι P H (fun l => r * Parameter.grades ps' l) ts bs S ∧
           H' = H ++ [.corec n E Ps (ps'.map fun p => (r * p.usage).run) ϱs bs] ∧
           (ϱs.length = ps'.length ∧ (r ∉ Mode.oneOne.erased → ϱs = ps'.map (·.requirement.run))) ∧
           v = H.length) ∨
-        (H' = H ∧ RunsAs sig ι P H (Term.resume r D' qs ls ps as Ss gs κ χ S κs g) v T)) := by
+        (H' = H ∧ RunsAs sig ι P H (Term.resume r D' qs ls ps as Ss gs κ χ' S' κs g) v T)) := by
   obtain ⟨T', hT', -, con, hc, ts, i, bs, ⟨qs', ls', ps'', Δ', as', hct⟩, hi, ha, hts, hruns⟩ :=
     RunsAs.ctor_inv hd hpre.step (qs := [κ.quality])
       (ls := [Telescope.packLevel κs (Telescope.packLevel κs .zero), κ.level])
@@ -156,7 +160,7 @@ theorem RunsAs.resume (hd : sig.Distinct) (hpre : sig.HasPrelude) {κ : Universe
       have hx := (EqSubst.args_cons_iff.1 hts).1
       have hred := fun (ts' : Args 0 [] ps') (hp' : Term.Packs sig ι x ts'.terms) =>
         RedStar.resume_next (r := r) (D := D') (qs := qs) (ls := ls) (ps := ps) (as := as)
-          (Ss := Ss) (gs := gs) (κ := κ) (χ := χ) (S := S) (κs := κs) hpre hct.1 ts' hp' hκ
+          (Ss := Ss) (gs := gs) (κ := κ) (χ := χ') (S := S') (κs := κs) hpre hct.1 ts' hp' hκ
       by_cases hrS : r ∈ Mode.oneOne.erased
       · obtain ⟨ts₁, ts₂, hp₁, hp₂, hτ⟩ := ValidEqTerm₀.pack_inv hpre S κs _ hx
         have e₀ := Args.terms_inj (Term.Packs.det hd hp₁ hp₂)
