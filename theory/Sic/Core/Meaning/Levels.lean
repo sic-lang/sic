@@ -7,6 +7,7 @@ import Sic.Core.Meaning.Equality.Properties
 import Sic.Core.Meaning.Levels.Results
 import Sic.Core.Meaning.RunTime.Properties
 import Sic.Core.Meaning.Uniqueness.Per
+import Sic.Core.Nesting.Reaches
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature
 import Sic.Math.Nat
@@ -582,15 +583,13 @@ theorem Term.Resumed.levelEquiv {sig : Signature} {k : Nat} (hsig : sig.Distinct
             ⟨g₂, hgg, fun c' hc' => by
               cases TypeDeclaration.CodataCase.ext_index hn hc'
               exact ⟨g₂, rfl, hq⟩⟩
-          by_cases hn' : c.T'.name = E
-          · have hT := (hdir.reaches_iff (I := hI.inst)).2 hn'
-            obtain ⟨g₂, hres, hgg⟩ := Term.Resumed.levelEquiv hsig hl hκ (hgt c g hT hg)
+          by_cases hT : decl.Reaches hI.inst E c.T'.name
+          · obtain ⟨g₂, hres, hgg⟩ := Term.Resumed.levelEquiv hsig hl hκ (hgt c g hT hg)
               (((hSs.rename _).rename _).rename _) (((hgse₀.rename _).rename _).rename _)
               (hI.mapResult_levelEquiv hI₂ hls hase c)
               (hI.mapObservation_levelEquiv hI₂ hls hpos c)
             exact ⟨g₂, hgg, fun h' => absurd hT h', fun _ => hres⟩
-          · have hT := fun h => hn' ((hdir.reaches_iff (I := hI.inst)).1 h)
-            exact ⟨_, hgo c g hT hg ▸ .refl _, fun _ => rfl, fun h' => absurd h' hT⟩)
+          · exact ⟨_, hgo c g hT hg ▸ .refl _, fun _ => rfl, fun h' => absurd h' hT⟩)
       have hQ' : ∀ (c : decl.CodataCase hI.inst)
           (g : Term k (((Γ.extend decl.varyingParams.length).extend 1).extend c.ps₁.length)),
           gs'₂.get c.i = some ⟨decl.varyingParams.length, 1, c.ps₁.length, g⟩ → Branch c g :=

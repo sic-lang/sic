@@ -1,6 +1,7 @@
 module
 
 public import Sic.Core.Typing
+import Sic.Core.Nesting.Reaches
 import Sic.Core.Positivity.Nesting
 import Sic.Core.Positivity.Substitution
 import Sic.Core.Resumption.Positions
@@ -1210,12 +1211,10 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
             cases TypeDeclaration.CodataCase.ext_index
               (hd.destructors_nodup ⟨hT.1, hT', rfl⟩) hc'
             exact ⟨g, rfl, hg⟩⟩
-        by_cases hn : c.T'.name = E
-        · have hTT := (hdir.reaches_iff (I := hI.inst)).2 hn
-          obtain ⟨g, hg⟩ := inner c (hsame c hTT)
+        by_cases hTT : decl.Reaches hI.inst E c.T'.name
+        · obtain ⟨g, hg⟩ := inner c (hsame c hTT)
           exact ⟨g, fun h => absurd hTT h, fun _ => hg⟩
-        · have hTT := fun h => hn ((hdir.reaches_iff (I := hI.inst)).1 h)
-          exact ⟨_, fun _ => rfl, fun h => absurd h hTT⟩)
+        · exact ⟨_, fun _ => rfl, fun h => absurd h hTT⟩)
     have hb : ∀ c : decl.CodataCase hI.inst, ∃ g,
         gs'.get c.i = some ⟨decl.varyingParams.length, 1, c.ps₁.length, g⟩ ∧ Branch c g :=
       fun c => by

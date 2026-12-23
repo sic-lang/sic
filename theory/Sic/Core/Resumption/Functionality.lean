@@ -1,6 +1,7 @@
 module
 
 public import Sic.Core.Resumption
+import Sic.Core.Nesting.Reaches
 import Sic.Core.Syntax.Signature
 import Sic.Core.Syntax.Terms
 
@@ -35,7 +36,7 @@ theorem Term.Resumed.unique (hd : sig.Distinct) {names : List Name} {r : Grade}
   | _, _, _, _, _, _, _, _, .next .., h₂ => by cases h₂; rfl
   | _, _, _, _, _, _, _, _,
       .codata (decl := decl) (T := T₁) (E := E) (qs' := qs') (ls' := ls') (ps' := ps') (as := as)
-        h₁ hI _ hdir _ _ _ hgl₁ hgs₁ hgo₁ hgt₁, h₂ => by
+        h₁ hI _ _ _ _ _ hgl₁ hgs₁ hgo₁ hgt₁, h₂ => by
     generalize hA : Term.inst E qs' ls' ps' as = A at h₂
     cases h₂ with
     | data h₂ =>
@@ -54,11 +55,9 @@ theorem Term.Resumed.unique (hd : sig.Distinct) {names : List Name} {r : Grade}
       obtain ⟨g₂, hg₂⟩ := hgs₂ c
       refine hg₁.trans ((congrArg (fun g => some (⟨_, _, _, g⟩ :
         Σ n m a, Term k (((_ : Scope).extend n).extend m |>.extend a))) ?_).trans hg₂.symm)
-      by_cases hn : c.T'.name = E
-      · have hT := (hdir.reaches_iff (I := hI.inst)).2 hn
-        exact Term.Resumed.unique hd (hgt₁ c g₁ hT hg₁) (hgt₂ c g₂ hT hg₂)
-      · have hT := fun h => hn ((hdir.reaches_iff (I := hI.inst)).1 h)
-        exact (hgo₁ c g₁ hT hg₁).trans (hgo₂ c g₂ hT hg₂).symm
+      by_cases hT : decl.Reaches hI.inst E c.T'.name
+      · exact Term.Resumed.unique hd (hgt₁ c g₁ hT hg₁) (hgt₂ c g₂ hT hg₂)
+      · exact (hgo₁ c g₁ hT hg₁).trans (hgo₂ c g₂ hT hg₂).symm
   | _, _, _, _, _, _, _, _,
       .data (decl := decl) (E := E) (qs' := qs') (ls' := ls') (ps' := ps') (as := as)
         (Cs := Cs₁) (us := us₁) h₁ _ _ _ hCl₁ hC₁ hul₁ hus₁ hut₁, h₂ => by
