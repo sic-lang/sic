@@ -658,7 +658,7 @@ theorem Term.reads_blockFamilies {rd rdH : I → Nest α → Nest α → Term 0 
       exact hposΓ y hx
     · exact hpos z
   -- A type variable whose type the nesting does not hold does not occur in `A₀`.
-  have hav : ∀ (z : Var (Scope.extendBy [] e₀ decl.names.length) e₀) {D : Name},
+  have havoid : ∀ (z : Var (Scope.extendBy [] e₀ decl.names.length) e₀) {D : Name},
       ¬ held D → (∀ {β : Type} (f : Name → Nest β),
         Nesting.snocNames e₀ Nesting.plain f decl.names (Ren.liftBy _ _ Ren.empty z) = f D) →
       A₀.Avoids (Ren.liftBy _ _ Ren.empty z) := fun z D hD hz =>
@@ -683,7 +683,7 @@ theorem Term.reads_blockFamilies {rd rdH : I → Nest α → Nest α → Term 0 
       by_cases hh : held D
       · rw [hz, hz]
         simp only [n, hh, ↓reduceIte, true_or]
-      · exact .inr (hav z hh fun f => hz _ f)
+      · exact .inr (havoid z hh fun f => hz _ f)
   have hsubst : ∀ σ σ' : Subst 0 [] Γ,
       ((A₀.subst (decl.blockFamilies J as)).atLevels ρ).subst σ' =
         (A₀.atLevels ρ).subst (Subst.snocNames (e := e₀) σ' (g' σ σ') decl.names) :=
@@ -698,7 +698,7 @@ theorem Term.reads_blockFamilies {rd rdH : I → Nest α → Nest α → Term 0 
         by_cases hh : held D
         · rw [hz, hz]
           simp only [g', g, hh, ↓reduceIte, true_or]
-        · exact .inr ((hav z hh fun f => hν _ f).substLevels _)
+        · exact .inr ((havoid z hh fun f => hν _ f).substLevels _)
   have hval := (hS.hasType hent hA₀ ρ).2 _ _ hE
   rw [hnest, hnest, hsubst σ₁ σ₁', hsubst σ₂ σ₂']
   cases hn : (A₀.nest (fun _ => none) (Nesting.snocNames e₀ @ν₁ (n f₁) decl.names)).isPlain with
