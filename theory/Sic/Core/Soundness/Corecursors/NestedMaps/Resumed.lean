@@ -210,13 +210,10 @@ theorem Destructors.Pos.nest_innerNesting_plain (hpos : ds.Pos d p q ς Ξ Θ B 
     (B.nest (Nest.marks decl.names .inr)
       (Nesting.liftN ps.length (hpos.nesting (innerNesting νs)))).bind
         (Sum.elim g fun _ => .plain) = .plain := by
-  refine Term.nest_bind_plain (fun D b hb => ?_) (Nesting.liftN_bind_plain _
+  refine Term.nest_bind_plain (Nest.marks_bind_plain fun _ => rfl) (Nesting.liftN_bind_plain _
     (hpos.nesting_bind_plain fun e x => ?_)) B
-  · unfold Nest.marks at hb
-    split at hb <;> cases hb
-    rfl
-  · rw [innerNesting_bind]
-    exact Nesting.ofArgs_all_plain hν e x
+  rw [innerNesting_bind]
+  exact Nesting.ofArgs_all_plain hν e x
 
 end
 
