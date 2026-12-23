@@ -115,8 +115,8 @@ theorem RunValidCorecBranches.atLevels {sig : Signature} {ι : Interpretation} {
   rw [hI.corecContext_substLevels, hI.corecType_substLevels] at hb
   exact hb
 
-theorem WfCtx.validSorts {ι : Interpretation} {sigM sig : Signature} (hd : sigM.Distinct)
-    (hord : sigM.LiftsInOrder) (hι : sigM.ValidEntries ι sig) {k : Nat} :
+theorem WfCtx.validSorts {ι : Interpretation} {sigM sig : Signature} (hw : WfSig sigM)
+    (hι : sigM.ValidEntries ι sig) {k : Nat} :
     {Γ : Scope} → {ps : List Parameter} → (ctx : Context k Γ) → (Θ : Telescope k Γ ps) →
       WfCtx sig (ctx.append Θ) → ∀ ρ θ, EqSubst sigM ι (ctx.atLevels ρ) θ θ →
         Telescope.ValidSorts₀ sigM ι ((Θ.atLevels ρ).subst θ)
@@ -129,10 +129,10 @@ theorem WfCtx.validSorts {ι : Interpretation} {sigM sig : Signature} (hd : sigM
         cases hA' with
         | univType hT => exact ⟨_, hT⟩
         | propType hT => exact ⟨_, hT⟩
-    have hv := (soundnessIn.hasType hd hord hι hκ ρ).2 θ θ hθ
+    have hv := (soundnessIn.hasType hw hι hκ ρ).2 θ θ hθ
     refine ⟨⟨_, hv⟩, fun v hv' => ?_⟩
     rw [Telescope.subst_lift_single_snoc]
-    exact WfCtx.validSorts hd hord hι (ctx.var A) Θ h ρ _
+    exact WfCtx.validSorts hw hι (ctx.var A) Θ h ρ _
       ((EqSubst.var_iff _ _ _ _).2 ⟨hθ, hv'⟩)
 
 /-! ## Fundamental Lemma in a Signature
@@ -208,44 +208,44 @@ theorem fundamentalIn : FundamentalIn := by
   case hasType_univ =>
     refine fun hctx hctx_ih => fun hw hvM hι hP hU => ?_
     exact fun ρ =>
-      RunValidRen.erased (soundnessIn.hasType hw.distinct hw.liftsInOrder hι (.univ hctx) ρ) rfl
+      RunValidRen.erased (soundnessIn.hasType hw hι (.univ hctx) ρ) rfl
   case hasType_prop =>
     refine fun hctx hctx_ih => fun hw hvM hι hP hU => ?_
     exact fun ρ =>
-      RunValidRen.erased (soundnessIn.hasType hw.distinct hw.liftsInOrder hι (.prop hctx) ρ) rfl
+      RunValidRen.erased (soundnessIn.hasType hw hι (.prop hctx) ρ) rfl
   case hasType_inst =>
     refine fun h hI hadm has has_ih => fun hw hvM hι hP hU => ?_
     exact fun ρ =>
       RunValidRen.erased
-        (soundnessIn.hasType hw.distinct hw.liftsInOrder hι (.inst h hI hadm has) ρ) rfl
+        (soundnessIn.hasType hw hι (.inst h hI hadm has) ρ) rfl
   case hasType_equality =>
     refine fun hA ht hu hA_ih ht_ih hu_ih => fun hw hvM hι hP hU => ?_
     exact fun ρ =>
       RunValidRen.erased
-        (soundnessIn.hasType hw.distinct hw.liftsInOrder hι (.equality hA ht hu) ρ) rfl
+        (soundnessIn.hasType hw hι (.equality hA ht hu) ρ) rfl
   case hasType_reflProof =>
     refine fun hA ht hA_ih ht_ih => fun hw hvM hι hP hU => ?_
     exact fun ρ =>
       RunValidRen.proof
-        (soundnessIn.hasType hw.distinct hw.liftsInOrder hι (.equality hA ht ht) ρ) rfl
+        (soundnessIn.hasType hw hι (.equality hA ht ht) ρ) rfl
   case hasType_transp =>
     intro sig k Γ ctx s l κ A t₁ t₂ t u C hA ht₁ ht₂ hC ht hu hA_ih ht₁_ih ht₂_ih hC_ih ht_ih hu_ih
       ι P sigM hΓ γ hw hvM hι hP hU
     exact fun ρ => by
       obtain ⟨δ, hγ, -, -, -, -, -, huU⟩ := Usage.inv_transp hU rfl
       have hur := hu_ih (hΓ := hΓ) hw hvM hι hP huU ρ
-      have hA' := soundnessIn.hasType hw.distinct hw.liftsInOrder hι hA ρ
-      have ht₁' := soundnessIn.hasType hw.distinct hw.liftsInOrder hι ht₁ ρ
-      have ht₂' := soundnessIn.hasType hw.distinct hw.liftsInOrder hι ht₂ ρ
-      have hC' := soundnessIn.hasType hw.distinct hw.liftsInOrder hι hC ρ
-      have ht' := soundnessIn.hasType hw.distinct hw.liftsInOrder hι ht ρ
-      have hu' := soundnessIn.hasType hw.distinct hw.liftsInOrder hι hu ρ
+      have hA' := soundnessIn.hasType hw hι hA ρ
+      have ht₁' := soundnessIn.hasType hw hι ht₁ ρ
+      have ht₂' := soundnessIn.hasType hw hι ht₂ ρ
+      have hC' := soundnessIn.hasType hw hι hC ρ
+      have ht' := soundnessIn.hasType hw hι ht ρ
+      have hu' := soundnessIn.hasType hw hι hu ρ
       simp only [Term.atLevels, Term.substLevels_subst₀_single] at hur hA' hC' ht' hu' ⊢
       exact RunValidRen.sub hγ (RunValidRen.transp hA' ht₁' ht₂' hC' ht' hu' hur)
   case hasType_propExt =>
     refine fun hA hB ht hu hA_ih hB_ih ht_ih hu_ih => fun hw hvM hι hP hU => ?_
     exact fun ρ =>
-      RunValidRen.proof (soundnessIn.hasType hw.distinct hw.liftsInOrder hι
+      RunValidRen.proof (soundnessIn.hasType hw hι
         (.equality (.prop (contextPresuppositions.hasType hA)) hA hB) ρ) rfl
   case hasType_coind =>
     refine fun h hI hadm hpre has hh hA hAl hAt ht₁ ht₂ ht hΘt hgl hgs hgsB hBt hBt₂ hgt hgtB
@@ -253,7 +253,7 @@ theorem fundamentalIn : FundamentalIn := by
         hgrB_ih =>
       fun hw hvM hι hP hU => ?_
     exact fun ρ =>
-      RunValidRen.proof (soundnessIn.hasType hw.distinct hw.liftsInOrder hι
+      RunValidRen.proof (soundnessIn.hasType hw hι
         (.equality (.inst h.hasDeclaredType hI hadm has) ht₁ ht₂) ρ) rfl
   case hasType_ctor =>
     intro sig k Γ ctx decl D T con qs ls ps as h hc hI hadm has ts hts has_ih hts_ih ι P sigM
@@ -264,8 +264,8 @@ theorem fundamentalIn : FundamentalIn := by
       obtain ⟨hM, hv⟩ := hι.hasDataType h
       have hI' := hI.atLevels ρ
       have has' := ValidInstanceArgs.atLevels hI
-        (soundnessIn.hasInstanceArgs hw.distinct hw.liftsInOrder hι has) ρ
-      have hts' := soundnessIn.hasArgs hw.distinct hw.liftsInOrder hι hts ρ
+        (soundnessIn.hasInstanceArgs hw hι has) ρ
+      have hts' := soundnessIn.hasArgs hw hι hts ρ
       simp only [Telescope.atLevels, Constructor.fieldsAt_substLevels] at hts'
       have hrun := hts_ih (hΓ := hΓ) hw hvM hι hP hus ρ
       simp only [Telescope.atLevels, Constructor.fieldsAt_substLevels] at hrun
@@ -285,11 +285,11 @@ theorem fundamentalIn : FundamentalIn := by
       obtain ⟨hM, hv⟩ := hι.hasDataType h
       have hI' := hI.atLevels ρ
       have has' := ValidInstanceArgs.atLevels hI
-        (soundnessIn.hasInstanceArgs hw.distinct hw.liftsInOrder hι has) ρ
-      have ht' := soundnessIn.hasType hw.distinct hw.liftsInOrder hι ht ρ
+        (soundnessIn.hasInstanceArgs hw hι has) ρ
+      have ht' := soundnessIn.hasType hw hι ht ρ
       rw [Term.atLevels_inst] at ht'
       have hprem := ValidRecursorPremises.atLevels ρ hCs (fun j T' C' hj hC' =>
-        soundnessIn.hasType hw.distinct hw.liftsInOrder hι (hCt j T' C' hj hC') ρ) hus
+        soundnessIn.hasType hw hι (hCt j T' C' hj hC') ρ) hus
       have hRs' := Constructor.ResultTypes.forall_substLevels_ofTypeDeclarations
         (fun _ he => (hι _ he).1) L hRs
       have usage_factors_of_typing : ∀ c : decl.DataCase,
@@ -319,7 +319,7 @@ theorem fundamentalIn : FundamentalIn := by
           obtain ⟨u₀', hu₀', rfl⟩ := Branches.get_substLevels _ hu₂
           cases Branches.get_inj hu₀ hu₀'
           have hb :=
-            soundnessIn.hasType hw.distinct hw.liftsInOrder hι (hut c C₀ u₀ hC₀ hu₀) ρ
+            soundnessIn.hasType hw hι (hut c C₀ u₀ hC₀ hu₀) ρ
           simp only [Context.atLevels, Term.atLevels] at hb
           rw [hI.branchContext_substLevels, hI.branchType_substLevels] at hb
           exact hb
@@ -363,7 +363,7 @@ theorem fundamentalIn : FundamentalIn := by
           obtain ⟨u₀, hu₀⟩ := hus c
           have hwf := contextPresuppositions.hasType (hut c C₀ u₀ hC₀ hu₀)
           dsimp only [TypeDeclaration.AsMany.branchContext] at hwf
-          exact WfCtx.validSorts hw.distinct hw.liftsInOrder hι _ _ hwf ρ θ (by
+          exact WfCtx.validSorts hw hι _ _ hwf ρ θ (by
             simp only [Context.atLevels]
             rw [Context.substLevels_append,
               Context.substLevels_append_varyingTelescope (hI := hI),
@@ -406,12 +406,12 @@ theorem fundamentalIn : FundamentalIn := by
       obtain ⟨hM, hv⟩ := hι.hasCodataType h
       have hI' := hI.atLevels ρ
       have has' := ValidInstanceArgs.atLevels hI
-        (soundnessIn.hasInstanceArgs hw.distinct hw.liftsInOrder hι has) ρ
-      have ht' := soundnessIn.hasType hw.distinct hw.liftsInOrder hι ht ρ
+        (soundnessIn.hasInstanceArgs hw hι has) ρ
+      have ht' := soundnessIn.hasType hw hι ht ρ
       rw [Term.atLevels_inst] at ht'
       have htr := ht_ih (hΓ := hΓ) hw hvM hι hP hut ρ
       simp only [Term.atLevels, Term.substLevels] at htr
-      have hbs' := soundnessIn.hasArgs hw.distinct hw.liftsInOrder hι hbs ρ
+      have hbs' := soundnessIn.hasArgs hw hι hbs ρ
       have hbr := hbs_ih (hΓ := hΓ) hw hvM hι hP hbus ρ
       have hcl := fun {a} (x : Var Ξ a) =>
         hd.obsSubstOf_substLevels (fun i => (.ofNat (ρ i) : Level 0)) D qs ls ps as t x
@@ -436,8 +436,8 @@ theorem fundamentalIn : FundamentalIn := by
       obtain ⟨hM, hv⟩ := hι.hasCodataType h
       have hI' := hI.atLevels ρ
       have has' := ValidInstanceArgs.atLevels hI
-        (soundnessIn.hasInstanceArgs hw.distinct hw.liftsInOrder hι has) ρ
-      have hss' := soundnessIn.hasArgs hw.distinct hw.liftsInOrder hι hss ρ
+        (soundnessIn.hasInstanceArgs hw hι has) ρ
+      have hss' := soundnessIn.hasArgs hw hι hss ρ
       simp only [Telescope.atLevels] at hss'
       rw [Telescope.substLevels_subst₀_toSubst₀, ← InstanceArgs.varying_substLevels] at hss'
       have hssr := fun hr => by
@@ -456,7 +456,7 @@ theorem fundamentalIn : FundamentalIn := by
           ⟨ps'', _, States.get_substLevels_of _ hS'⟩)
         (CorecBranchesValid.atLevels hI hgs
           (fun c ps'' S' g hSj hg =>
-            soundnessIn.hasType hw.distinct hw.liftsInOrder hι (hgt c ps'' S' g hSj hg)) ρ)
+            soundnessIn.hasType hw hι (hgt c ps'' S' g hSj hg)) ρ)
         (RunValidCorecBranches.atLevels hI
           (fun c ps'' S' g hSj hg hpr =>
             hgt_ih c ps'' S' g hSj hg hw hvM hι hP
@@ -470,8 +470,8 @@ theorem fundamentalIn : FundamentalIn := by
   case hasType_conv =>
     refine fun ht h ht_ih h_ih => fun hw hvM hι hP hU => ?_
     exact fun ρ =>
-      RunValidRen.conv (soundnessIn.hasType hw.distinct hw.liftsInOrder hι ht ρ)
-        (soundnessIn.eqType hw.distinct hw.liftsInOrder hι h ρ) (ht_ih hw hvM hι hP hU ρ)
+      RunValidRen.conv (soundnessIn.hasType hw hι ht ρ)
+        (soundnessIn.eqType hw hι h ρ) (ht_ih hw hvM hι hP hU ρ)
   case hasArgs_nil =>
     refine fun hctx hctx_ih => fun hw hvM hι hP hU => ?_
     cases hU with
