@@ -1,6 +1,5 @@
 module
 
-public import Sic.Core.Lifting.Extension
 public import Sic.Core.Soundness.Corecursors
 public import Sic.Core.Soundness.Corecursors.NestedMaps.Resumed
 public import Sic.Core.Soundness.Nesting

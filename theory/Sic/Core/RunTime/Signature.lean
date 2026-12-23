@@ -7,7 +7,6 @@ import Sic.Core.RunTime.Relation.Computation
 import Sic.Core.RunTime.Relation.Levels
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Rules
-import Sic.Core.Typing.Lifting
 import Sic.Core.Typing.Presuppositions
 
 /-!
