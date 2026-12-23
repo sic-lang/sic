@@ -158,8 +158,76 @@ theorem Telescope.exists_resultTerms_of_resumed {k : Nat} {names : List Name} {r
           exact ⟨.cons _ rs, .recursive hr⟩
       | _ => simp [Term.blockName] at hb
 
+/-- The nestings of the fields of a telescope whose variables have the nestings of arguments mapped
+by `Position.corec` are those that the nestings of the arguments give, mapped by it. -/
+theorem Telescope.nestIn_corec {k : Nat} {Γ : Scope} {ps : List Parameter} (νs : List (Nest Name))
+    (Θ : Telescope k Γ ps) :
+    Θ.nestIn (fun _ => none) (Nesting.ofArgs (Nest.mapList Position.corec νs)) =
+      Nest.mapList .corec (Θ.nestIn (fun _ => none) (Nesting.ofArgs νs)) :=
+  (Telescope.nestIn_map Position.corec (fun _ => none) (Nesting.ofArgs_map _ νs) Θ).symm
+
 /-- The resumption of a term at an instance of a data type is the map of its block at the term,
 whose parameters with positions are uniform and whose branches rebuild each constructor. -/
+theorem Term.Resumed.inst_data_map (hd : sig.Distinct) {names : List Name} {r : Grade}
+    {qs : List Quality} {ls : List (Level 0)} {ps : List Grade} {κ : Universe 0} {χ : Grade}
+    {decl : TypeDeclaration} {D : Name}
+    {T : DataType decl.sorts decl.grades decl.levels decl.scope}
+    (h : sig.HasDataType D decl T) {qs₀ : List Quality} {ps₀ : List Grade}
+    {ls' : List (Level 0)} (hI : decl.AsMany qs₀ ls' ps₀) {as' : InstanceArgs 0 [] decl.scope}
+    {νs : List (Nest Position)} {Ss : States 0 []} {gs : DestructorBranches 0 []} {t w : Term 0 []}
+    (hr : Term.Resumed sig names r qs ls ps κ χ Ss gs (.inst νs)
+      (.inst D qs₀ ls' ps₀ as') t w) :
+    ∃ (Cs : Motives 0 []) (us : Branches 0 []),
+      w = .recursor Grade.one Grade.one Grade.one D qs₀ ls' ps₀
+        (InstanceArgs.positionsIn names κ r Ss (Nest.sources νs) as') t
+        hI.sort Cs us ∧
+      as'.InstancesAt (Nest.sources νs) ∧
+      (∀ (e : Scope.Entry) (x : Var decl.scope e), Nesting.ofArgs (Nest.sources νs) x ≠ .plain →
+        x.level < decl.uniformScope.length ∧ decl.DataMapAt x.level ∧
+        ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors, (c.fields hI.inst).Positive
+          (fun _ _ => True) x) ∧
+      (∀ c : decl.DataCase,
+        us.grades c.i = (c.con.nestResultParams hI.inst decl.names).map Parameter.usage ∧ ∃ ws,
+        us.get c.i = some ⟨decl.varyingParams.length, (c.con.params hI.inst).length,
+          (c.con.nestResultParams hI.inst decl.names).length,
+          .ctor c.T'.name qs₀ ls' ps₀
+            ((((InstanceArgs.targetIn names κ r Ss νs as').boundVarying decl.varying).rename
+              (Ren.weakenN _)).rename (Ren.weakenN _))
+            c.con.name ws⟩) ∧
+      (∀ (c : decl.DataCase) ws,
+        us.get c.i = some ⟨decl.varyingParams.length, (c.con.params hI.inst).length,
+          (c.con.nestResultParams hI.inst decl.names).length,
+          .ctor c.T'.name qs₀ ls' ps₀
+            ((((InstanceArgs.targetIn names κ r Ss νs as').boundVarying decl.varying).rename
+              (Ren.weakenN _)).rename (Ren.weakenN _))
+            c.con.name ws⟩ →
+        Terms.Resumed sig names r qs ls ps κ decl.varying (Nest.ofArgs νs)
+          (((Ss.rename (Ren.weakenN _)).rename (Ren.weakenN _)).rename (Ren.weakenN _))
+          (((gs.rename (Ren.weakenN _)).rename (Ren.weakenN _)).rename (Ren.weakenN _))
+          ((c.con.fields hI.inst).nest decl.names)
+          ((c.con.fields hI.inst).nestIn (fun _ => none) (Nesting.ofArgs νs))
+          ((((c.con.fieldsAt hI.inst hI.levelSubst (as'.boundVarying decl.varying)).rename
+            (Ren.weakenN (c.con.params hI.inst).length)).typesAt (Args.bound _)).rename
+            (Ren.weakenN (c.con.nestResultParams hI.inst decl.names).length))
+          ((Args.bound (c.con.params hI.inst)).terms.rename (Ren.weakenN _))
+          (Args.bound (c.con.nestResultParams hI.inst decl.names)).terms ws) := by
+  generalize hA : Term.inst D qs₀ ls' ps₀ as' = A at hr
+  cases hr with
+  | data h' _ has hpos _ _ _ hus hut =>
+    injection hA with _ hΔ hD hqs hls hps has'
+    subst hD hqs hls hps
+    obtain ⟨rfl, hT⟩ := hd.hasDataType_unique h h'
+    cases eq_of_heq hT
+    cases eq_of_heq has'
+    exact ⟨_, _, rfl, has, hpos, hus, hut⟩
+  | codata h' =>
+    injection hA with _ _ hD
+    subst hD
+    exact (hd.not_hasDataType_hasCodataType h h').elim
+
+/-- The resumption of a term into a corecursor at the positions of an instance of a data type is the
+map of its block at the term, whose parameters with positions are uniform and whose branches rebuild
+each constructor. -/
 theorem Term.Resumed.inst_data (hd : sig.Distinct) {names : List Name} {r : Grade}
     {qs : List Quality} {ls : List (Level 0)} {ps : List Grade} {κ : Universe 0} {χ : Grade}
     {decl : TypeDeclaration} {D : Name}
@@ -202,29 +270,164 @@ theorem Term.Resumed.inst_data (hd : sig.Distinct) {names : List Name} {r : Grad
             (Ren.weakenN (c.con.nestResultParams hI.inst decl.names).length))
           ((Args.bound (c.con.params hI.inst)).terms.rename (Ren.weakenN _))
           (Args.bound (c.con.nestResultParams hI.inst decl.names)).terms ws) := by
-  generalize hA : Term.inst D qs₀ ls' ps₀ as' = A at hr
-  cases hr with
-  | data h' _ has hpos _ _ _ hus hut =>
-    injection hA with _ hΔ hD hqs hls hps has'
-    subst hD hqs hls hps
-    obtain ⟨rfl, hT⟩ := hd.hasDataType_unique h h'
-    cases eq_of_heq hT
-    cases eq_of_heq has'
-    have hν : ∀ {ps : List Parameter} (Θ : Telescope decl.levels decl.scope ps),
-        Θ.nestIn (fun _ => none) (Nesting.ofArgs (Nest.mapList Position.corec νs)) =
-          Nest.mapList .corec (Θ.nestIn (fun _ => none) (Nesting.ofArgs νs)) := fun Θ =>
-      (Telescope.nestIn_map Position.corec (fun _ => none) (Nesting.ofArgs_map _ νs) Θ).symm
-    simp only [Nest.sources_corec, InstanceArgs.targetIn_corec, ← Nest.ofArgs_map, hν]
-      at has hpos hus hut ⊢
-    exact ⟨_, _, rfl, has, hpos, hus, hut⟩
-  | codata h' =>
-    injection hA with _ _ hD
-    subst hD
-    exact (hd.not_hasDataType_hasCodataType h h').elim
+  have h' := hr.inst_data_map hd h hI
+  simp only [Nest.sources_corec, InstanceArgs.targetIn_corec, ← Nest.ofArgs_map,
+    Telescope.nestIn_corec] at h'
+  exact h'
 
 /-- The recursor of a data map, at closed arguments that vary of its instance, has recursive results
 on a constructor, and rebuilds it from the resumptions of its fields, which `Terms.Resumed` gives at
-the terms of its fields and at their recursive results. -/
+the terms of its fields and at their recursive results.
+The fields that it takes have the types that the arguments `as` give, and the constructor that it
+rebuilds has the arguments `ac`. -/
+theorem Term.Resumed.data_map_red {names : List Name} {r : Grade} {qs : List Quality}
+    {ls : List (Level 0)} {ps : List Grade} {κ : Universe 0} {Ss : States 0 []}
+    {gs : DestructorBranches 0 []} {decl : TypeDeclaration}
+    {T : DataType decl.sorts decl.grades decl.levels decl.scope} {E : Name} {qs' : List Quality}
+    {ls' : List (Level 0)} {ps' : List Grade} {as ac : InstanceArgs 0 [] decl.scope}
+    {νs : List (Nest Position)} {Cs : Motives 0 []} {us : Branches 0 []}
+    (h : sig.HasDataType E decl T) (hI : decl.AsMany qs' ls' ps')
+    (hus : ∀ c : decl.DataCase,
+      us.grades c.i = (c.con.nestResultParams hI.inst decl.names).map Parameter.usage ∧ ∃ ws,
+      us.get c.i = some ⟨decl.varyingParams.length, (c.con.params hI.inst).length,
+        (c.con.nestResultParams hI.inst decl.names).length,
+        .ctor c.T'.name qs' ls' ps'
+          (((ac.boundVarying decl.varying).rename (Ren.weakenN _)).rename (Ren.weakenN _))
+          c.con.name ws⟩)
+    (hut : ∀ (c : decl.DataCase) ws,
+      us.get c.i = some ⟨decl.varyingParams.length, (c.con.params hI.inst).length,
+        (c.con.nestResultParams hI.inst decl.names).length,
+        .ctor c.T'.name qs' ls' ps'
+          (((ac.boundVarying decl.varying).rename (Ren.weakenN _)).rename (Ren.weakenN _))
+          c.con.name ws⟩ →
+      Terms.Resumed sig names r qs ls ps κ decl.varying (Nest.ofArgs νs)
+        (((Ss.rename (Ren.weakenN _)).rename (Ren.weakenN _)).rename (Ren.weakenN _))
+        (((gs.rename (Ren.weakenN _)).rename (Ren.weakenN _)).rename (Ren.weakenN _))
+        ((c.con.fields hI.inst).nest decl.names)
+        ((c.con.fields hI.inst).nestIn (fun _ => none) (Nesting.ofArgs νs))
+        ((((c.con.fieldsAt hI.inst hI.levelSubst (as.boundVarying decl.varying)).rename
+          (Ren.weakenN (c.con.params hI.inst).length)).typesAt (Args.bound _)).rename
+          (Ren.weakenN (c.con.nestResultParams hI.inst decl.names).length))
+        ((Args.bound (c.con.params hI.inst)).terms.rename (Ren.weakenN _))
+        (Args.bound (c.con.nestResultParams hI.inst decl.names)).terms ws)
+    {i j : Nat} {T' : DataType decl.sorts decl.grades decl.levels decl.scope}
+    {con : Constructor decl.sorts decl.grades decl.levels decl.scope}
+    (hi : decl.cases[i]? = some (j, T', con)) (a : InstanceArgs 0 [] decl.scope)
+    (ts : Args 0 [] (con.params hI.inst)) {r' ς χ : Grade} {κ' : Universe 0}
+    (hκ : κ'.quality = .type) {D' : Name} {qs'' : List Quality} {ls'' : List (Level 0)}
+    {ps'' : List Grade} {Δ : Scope} {as'' : InstanceArgs 0 [] Δ} :
+    ∃ (rs : Args 0 [] (con.nestResultParams hI.inst decl.names)) (ws : Terms 0 []),
+      Constructor.ResultTerms sig ⟨κ'.quality, r', ς⟩ con hI.inst decl.names hI.levelSubst a
+        (Lifting.ofMotives decl.names qs' ls' ps'
+          (hI.varyingTelescope a) a κ'.level χ Cs)
+        (Term.recursorAt r' ς χ qs' ls' ps' a κ' Cs us) ts rs ∧
+      Red sig
+        (.recursor r' ς χ D' qs' ls' ps' a (.ctor T'.name qs'' ls'' ps'' as'' con.name ts.terms) κ'
+          Cs us)
+        (.ctor T'.name qs' ls' ps' ((ac.uniform decl.varying).withVarying (a.varying decl.varying))
+          con.name ws) ∧
+      Terms.Resumed sig names r qs ls ps κ decl.varying (Nest.ofArgs νs) Ss gs
+        ((con.fields hI.inst).nest decl.names)
+        ((con.fields hI.inst).nestIn (fun _ => none) (Nesting.ofArgs νs))
+        ((con.fieldsAt hI.inst hI.levelSubst
+          ((as.uniform decl.varying).withVarying (a.varying decl.varying))).typesAt ts)
+        ts.terms rs.terms ws := by
+  obtain ⟨-, ws, hu⟩ := hus ⟨i, j, T', con, hi⟩
+  have hR := hut ⟨i, j, T', con, hi⟩ ws hu
+  let σ : Subst 0 [] [] := fun x => by cases x
+  have hσ : ∀ {e} (x : Var [] e), σ x = Var.eta x := fun x => by cases x
+  have hargs : ∀ rs : Args 0 [] (con.nestResultParams hI.inst decl.names),
+      (((ac.boundVarying decl.varying).rename (Ren.weakenN _)).rename (Ren.weakenN _)).subst
+        (Subst.append (Subst.append (Subst.append σ (a.varying decl.varying).toSubst)
+          ts.toSubst) rs.toSubst) =
+      (ac.uniform decl.varying).withVarying (a.varying decl.varying) := fun rs => by
+    rw [InstanceArgs.subst_rename_of (α := Ren.weakenN _) (fun y => Subst.append_weakenN _ _ y),
+      InstanceArgs.subst_rename_of (α := Ren.weakenN _) (fun y => Subst.append_weakenN _ _ y),
+      InstanceArgs.boundVarying_subst_append, InstanceArgs.subst_id_of hσ]
+  have hSs : ∀ {Γ₁ Γ₂ Γ₃ : Scope} (α₁ : Ren Γ₁ []) (α₂ : Ren Γ₂ Γ₁) (α₃ : Ren Γ₃ Γ₂)
+      (θ : Subst 0 [] Γ₃) (Ss : States 0 []), (((Ss.rename α₁).rename α₂).rename α₃).subst θ = Ss :=
+    fun α₁ α₂ α₃ θ Ss => by
+      rw [States.subst_rename_of (fun _ => rfl), States.subst_rename_of (fun _ => rfl),
+        States.subst_rename_of (Ξ := []) (θ' := fun x => by cases x) (fun x => by cases x),
+        States.subst_id_of (fun x => by cases x)]
+  have hgs : ∀ {Γ₁ Γ₂ Γ₃ : Scope} (α₁ : Ren Γ₁ []) (α₂ : Ren Γ₂ Γ₁) (α₃ : Ren Γ₃ Γ₂)
+      (θ : Subst 0 [] Γ₃) (gs : DestructorBranches 0 []),
+      (((gs.rename α₁).rename α₂).rename α₃).subst θ = gs :=
+    fun α₁ α₂ α₃ θ gs => by
+      rw [DestructorBranches.subst_rename_of (fun _ => rfl),
+        DestructorBranches.subst_rename_of (fun _ => rfl),
+        DestructorBranches.subst_rename_of (Ξ := []) (θ' := fun x => by cases x)
+          (fun x => by cases x),
+        DestructorBranches.subst_id_of (fun x => by cases x)]
+  have hb : ∀ {Γ : Scope} (θ : Subst 0 [] Γ) {ps : List Parameter} (xs : Args 0 [] ps),
+      (Args.bound (Γ := Γ) ps).subst (Subst.append θ xs.toSubst) = xs := fun θ _ xs => by
+    rw [← Args.subst_append, Args.bound_subst, Args.bound_subst_toSubst]
+  have hR' : ∀ rs : Args 0 [] (con.nestResultParams hI.inst decl.names),
+      Terms.Resumed sig names r qs ls ps κ decl.varying (Nest.ofArgs νs) Ss gs
+        ((con.fields hI.inst).nest decl.names)
+        ((con.fields hI.inst).nestIn (fun _ => none) (Nesting.ofArgs νs))
+        ((con.fieldsAt hI.inst hI.levelSubst
+          ((as.uniform decl.varying).withVarying (a.varying decl.varying))).typesAt ts)
+        ts.terms rs.terms
+        (ws.subst (Subst.append (Subst.append (Subst.append σ (a.varying decl.varying).toSubst)
+          ts.toSubst) rs.toSubst)) := fun rs => by
+    have hR' := Terms.Resumed.subst hR (Subst.append (Subst.append
+      (Subst.append σ (a.varying decl.varying).toSubst) ts.toSubst) rs.toSubst)
+    rw [hSs, hgs] at hR'
+    rw [Terms.subst_rename_of (α := Ren.weakenN _) (fun y => Subst.append_weakenN _ _ y),
+      Telescope.typesAt_subst,
+      Telescope.subst_rename_of (α := Ren.weakenN _) (fun y => Subst.append_weakenN _ _ y),
+      Constructor.fieldsAt_subst, InstanceArgs.boundVarying_subst_append,
+      InstanceArgs.subst_id_of hσ, hb,
+      Terms.subst_rename_of (α := Ren.weakenN _) (fun y => Subst.append_weakenN _ _ y),
+      ← Args.terms_subst, hb, ← Args.terms_subst, hb] at hR'
+    exact hR'
+  have hne : ∀ ps : List Parameter, Nonempty (Args 0 [] ps) := fun ps => by
+    induction ps with
+    | nil => exact ⟨.nil⟩
+    | cons _ _ ih =>
+      obtain ⟨xs⟩ := ih
+      exact ⟨.cons (.sort κ) xs⟩
+  obtain ⟨rs₀⟩ := hne (con.nestResultParams hI.inst decl.names)
+  obtain ⟨rs, hrs⟩ := Telescope.exists_resultTerms_of_resumed
+    (v := ⟨κ'.quality, r', ς⟩)
+    (ρ := Lifting.ofMotives decl.names qs' ls' ps'
+      (hI.varyingTelescope a) a κ'.level χ Cs)
+    (Term.recursorAt r' ς χ qs' ls' ps' a κ' Cs us) decl.names hI.levelSubst
+    (con.fields hI.inst) _ a.toSubst ts ts (hR' rs₀)
+  have hu0 : (Term.ctor T'.name qs' ls' ps'
+      (((ac.boundVarying decl.varying).rename (Ren.weakenN _)).rename (Ren.weakenN _))
+      con.name ws : Term 0 (((Scope.extend [] decl.varyingParams.length).extend
+        (con.params hI.inst).length).extend
+          (con.nestResultParams hI.inst decl.names).length)).subst
+        (Subst.liftN _ (Subst.liftN _ (Subst.liftN _ σ))) =
+      .ctor T'.name qs' ls' ps'
+        (((ac.boundVarying decl.varying).rename (Ren.weakenN _)).rename (Ren.weakenN _))
+        con.name ws :=
+    Term.subst_id_of (Subst.liftN_id_of _ (Subst.liftN_id_of _ (Subst.liftN_id_of _ hσ))) _
+  have hv := Term.instantiateTerms₃_subst_append σ (Term.ctor T'.name qs' ls' ps'
+      (((ac.boundVarying decl.varying).rename (Ren.weakenN _)).rename (Ren.weakenN _))
+      con.name ws) (a.varying decl.varying) ts rs
+  rw [hu0] at hv
+  have hred : Red sig (.recursor r' ς χ D' qs' ls' ps' a
+      (.ctor T'.name qs'' ls'' ps'' as'' con.name ts.terms) κ' Cs us) _ :=
+    Red.iota (sig := sig) h.1 hi rfl rfl hI hu hrs
+    (by rw [InstanceArgs.varyingTerms_varyingParams]; exact hv) hκ
+  refine ⟨rs, _, hrs, ?_, hR' rs⟩
+  have e : (Term.ctor T'.name qs' ls' ps'
+      (((ac.boundVarying decl.varying).rename (Ren.weakenN _)).rename (Ren.weakenN _))
+      con.name ws).subst (Subst.append (Subst.append
+        (Subst.append σ (a.varying decl.varying).toSubst) ts.toSubst) rs.toSubst) =
+      .ctor T'.name qs' ls' ps' ((ac.uniform decl.varying).withVarying (a.varying decl.varying))
+        con.name (ws.subst (Subst.append (Subst.append
+          (Subst.append σ (a.varying decl.varying).toSubst) ts.toSubst) rs.toSubst)) := by
+    rw [← hargs rs]
+    rfl
+  exact e ▸ hred
+
+/-- The recursor of a data map into a corecursor, at closed arguments that vary of its instance, has
+recursive results on a constructor, and rebuilds it from the resumptions of its fields, which
+`Terms.Resumed` gives at the terms of its fields and at their recursive results. -/
 theorem Term.Resumed.data_red {names : List Name} {r : Grade} {qs : List Quality}
     {ls : List (Level 0)} {ps : List Grade} {κ : Universe 0} {Ss : States 0 []}
     {gs : DestructorBranches 0 []} {decl : TypeDeclaration}
@@ -279,99 +482,8 @@ theorem Term.Resumed.data_red {names : List Name} {r : Grade} {qs : List Quality
         ((con.fieldsAt hI.inst hI.levelSubst
           ((as.uniform decl.varying).withVarying (a.varying decl.varying))).typesAt ts)
         ts.terms rs.terms ws := by
-  obtain ⟨-, ws, hu⟩ := hus ⟨i, j, T', con, hi⟩
-  have hR := hut ⟨i, j, T', con, hi⟩ ws hu
-  let σ : Subst 0 [] [] := fun x => by cases x
-  have hσ : ∀ {e} (x : Var [] e), σ x = Var.eta x := fun x => by cases x
-  have hargs : ∀ rs : Args 0 [] (con.nestResultParams hI.inst decl.names),
-      (((as.boundVarying decl.varying).rename (Ren.weakenN _)).rename (Ren.weakenN _)).subst
-        (Subst.append (Subst.append (Subst.append σ (a.varying decl.varying).toSubst)
-          ts.toSubst) rs.toSubst) =
-      (as.uniform decl.varying).withVarying (a.varying decl.varying) := fun rs => by
-    rw [InstanceArgs.subst_rename_of (α := Ren.weakenN _) (fun y => Subst.append_weakenN _ _ y),
-      InstanceArgs.subst_rename_of (α := Ren.weakenN _) (fun y => Subst.append_weakenN _ _ y),
-      InstanceArgs.boundVarying_subst_append, InstanceArgs.subst_id_of hσ]
-  have hSs : ∀ {Γ₁ Γ₂ Γ₃ : Scope} (α₁ : Ren Γ₁ []) (α₂ : Ren Γ₂ Γ₁) (α₃ : Ren Γ₃ Γ₂)
-      (θ : Subst 0 [] Γ₃) (Ss : States 0 []), (((Ss.rename α₁).rename α₂).rename α₃).subst θ = Ss :=
-    fun α₁ α₂ α₃ θ Ss => by
-      rw [States.subst_rename_of (fun _ => rfl), States.subst_rename_of (fun _ => rfl),
-        States.subst_rename_of (Ξ := []) (θ' := fun x => by cases x) (fun x => by cases x),
-        States.subst_id_of (fun x => by cases x)]
-  have hgs : ∀ {Γ₁ Γ₂ Γ₃ : Scope} (α₁ : Ren Γ₁ []) (α₂ : Ren Γ₂ Γ₁) (α₃ : Ren Γ₃ Γ₂)
-      (θ : Subst 0 [] Γ₃) (gs : DestructorBranches 0 []),
-      (((gs.rename α₁).rename α₂).rename α₃).subst θ = gs :=
-    fun α₁ α₂ α₃ θ gs => by
-      rw [DestructorBranches.subst_rename_of (fun _ => rfl),
-        DestructorBranches.subst_rename_of (fun _ => rfl),
-        DestructorBranches.subst_rename_of (Ξ := []) (θ' := fun x => by cases x)
-          (fun x => by cases x),
-        DestructorBranches.subst_id_of (fun x => by cases x)]
-  have hb : ∀ {Γ : Scope} (θ : Subst 0 [] Γ) {ps : List Parameter} (xs : Args 0 [] ps),
-      (Args.bound (Γ := Γ) ps).subst (Subst.append θ xs.toSubst) = xs := fun θ _ xs => by
-    rw [← Args.subst_append, Args.bound_subst, Args.bound_subst_toSubst]
-  have hR' : ∀ rs : Args 0 [] (con.nestResultParams hI.inst decl.names),
-      Terms.Resumed sig names r qs ls ps κ decl.varying ((Nest.ofArgs νs).map .corec) Ss gs
-        ((con.fields hI.inst).nest decl.names)
-        (Nest.mapList .corec
-          ((con.fields hI.inst).nestIn (fun _ => none) (Nesting.ofArgs νs)))
-        ((con.fieldsAt hI.inst hI.levelSubst
-          ((as.uniform decl.varying).withVarying (a.varying decl.varying))).typesAt ts)
-        ts.terms rs.terms
-        (ws.subst (Subst.append (Subst.append (Subst.append σ (a.varying decl.varying).toSubst)
-          ts.toSubst) rs.toSubst)) := fun rs => by
-    have hR' := Terms.Resumed.subst hR (Subst.append (Subst.append
-      (Subst.append σ (a.varying decl.varying).toSubst) ts.toSubst) rs.toSubst)
-    rw [hSs, hgs] at hR'
-    rw [Terms.subst_rename_of (α := Ren.weakenN _) (fun y => Subst.append_weakenN _ _ y),
-      Telescope.typesAt_subst,
-      Telescope.subst_rename_of (α := Ren.weakenN _) (fun y => Subst.append_weakenN _ _ y),
-      Constructor.fieldsAt_subst, InstanceArgs.boundVarying_subst_append,
-      InstanceArgs.subst_id_of hσ, hb,
-      Terms.subst_rename_of (α := Ren.weakenN _) (fun y => Subst.append_weakenN _ _ y),
-      ← Args.terms_subst, hb, ← Args.terms_subst, hb] at hR'
-    exact hR'
-  have hne : ∀ ps : List Parameter, Nonempty (Args 0 [] ps) := fun ps => by
-    induction ps with
-    | nil => exact ⟨.nil⟩
-    | cons _ _ ih =>
-      obtain ⟨xs⟩ := ih
-      exact ⟨.cons (.sort κ) xs⟩
-  obtain ⟨rs₀⟩ := hne (con.nestResultParams hI.inst decl.names)
-  obtain ⟨rs, hrs⟩ := Telescope.exists_resultTerms_of_resumed
-    (v := ⟨κ'.quality, r', ς⟩)
-    (ρ := Lifting.ofMotives decl.names qs' ls' ps'
-      (hI.varyingTelescope a) a κ'.level χ Cs)
-    (Term.recursorAt r' ς χ qs' ls' ps' a κ' Cs us) decl.names hI.levelSubst
-    (con.fields hI.inst) _ a.toSubst ts ts (hR' rs₀)
-  have hu0 : (Term.ctor T'.name qs' ls' ps'
-      (((as.boundVarying decl.varying).rename (Ren.weakenN _)).rename (Ren.weakenN _))
-      con.name ws : Term 0 (((Scope.extend [] decl.varyingParams.length).extend
-        (con.params hI.inst).length).extend
-          (con.nestResultParams hI.inst decl.names).length)).subst
-        (Subst.liftN _ (Subst.liftN _ (Subst.liftN _ σ))) =
-      .ctor T'.name qs' ls' ps'
-        (((as.boundVarying decl.varying).rename (Ren.weakenN _)).rename (Ren.weakenN _))
-        con.name ws :=
-    Term.subst_id_of (Subst.liftN_id_of _ (Subst.liftN_id_of _ (Subst.liftN_id_of _ hσ))) _
-  have hv := Term.instantiateTerms₃_subst_append σ (Term.ctor T'.name qs' ls' ps'
-      (((as.boundVarying decl.varying).rename (Ren.weakenN _)).rename (Ren.weakenN _))
-      con.name ws) (a.varying decl.varying) ts rs
-  rw [hu0] at hv
-  have hred : Red sig (.recursor r' ς χ D' qs' ls' ps' a
-      (.ctor T'.name qs'' ls'' ps'' as'' con.name ts.terms) κ' Cs us) _ :=
-    Red.iota (sig := sig) h.1 hi rfl rfl hI hu hrs
-    (by rw [InstanceArgs.varyingTerms_varyingParams]; exact hv) hκ
-  refine ⟨rs, _, hrs, ?_, hR' rs⟩
-  have e : (Term.ctor T'.name qs' ls' ps'
-      (((as.boundVarying decl.varying).rename (Ren.weakenN _)).rename (Ren.weakenN _))
-      con.name ws).subst (Subst.append (Subst.append
-        (Subst.append σ (a.varying decl.varying).toSubst) ts.toSubst) rs.toSubst) =
-      .ctor T'.name qs' ls' ps' ((as.uniform decl.varying).withVarying (a.varying decl.varying))
-        con.name (ws.subst (Subst.append (Subst.append
-          (Subst.append σ (a.varying decl.varying).toSubst) ts.toSubst) rs.toSubst)) := by
-    rw [← hargs rs]
-    rfl
-  exact e ▸ hred
+  simp only [Nest.ofArgs_map, ← Telescope.nestIn_corec] at hut ⊢
+  exact Term.Resumed.data_map_red h hI hus hut hi a ts hκ
 
 /-! ## Positions of the Equal Instances
 
