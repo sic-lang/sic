@@ -103,15 +103,15 @@ theorem Term.Lifts.result_levelEquiv {sig : Signature} (hd : sig.Distinct) {k : 
         obtain rfl := Entry.typeDeclaration.inj (hd.entry_unique h h' hD hD₂)
         cases eq_of_heq has'
         subst hνs hasu hνs₂ hasu₂
-        obtain ⟨rfl, hms⟩ := ih has₂ (hs.uniform decl.varying)
+        obtain rfl := InstanceArgs.Lifts.positions_eq hρ₁ hρ₂ has has₂
+        have hms := ih has₂ (hs.uniform decl.varying)
         rw [Lifting.Variables.grades, ← hms.grades] at hπ₂
         exact ⟨Level.joins_equiv hms.levels (Level.subst_equiv (hls.getFin hI.levels hI₂.levels) _),
           Term.Factor.unique_inst hd hπ (hπ₂.inst_congr _ _ _ fun _ => rfl) fun _ => rfl, rfl⟩
 
 /-- The liftings of the arguments of two instances of the same declared types at equal levels, down
-to the positions of their nestings, lift those at the same positions and give the recursive results
-equal levels, the same factors and the same ownerships, when no variable is lifted and the types of
-the block give theirs so. -/
+to the positions of their nestings, give the recursive results equal levels, the same factors and
+the same ownerships, when no variable is lifted and the types of the block give theirs so. -/
 theorem InstanceArgs.Lifts.results_listEquiv {sig : Signature} (hd : sig.Distinct) {k : Nat}
     {v : Lifting.Variables} :
     {Γ' Γ : Scope} → {ρ₁ ρ₂ : Lifting k Γ' Γ} → {ns : List (Nest Name)} → {Δ : Scope} →
@@ -121,20 +121,20 @@ theorem InstanceArgs.Lifts.results_listEquiv {sig : Signature} (hd : sig.Distinc
       InstanceArgs.Lifts sig v ρ₂ ns as₂ S₂ ms₂ as₂' →
       (∀ {a} (x : Var Γ a), ρ₁.motive x = none) → (∀ {a} (x : Var Γ a), ρ₂.motive x = none) →
       ρ₁.SameBlockResults ρ₂ → as₁.SameHeads Level.ListEquiv ns as₂ →
-        S₁ = S₂ ∧ Lifting.Result.ListEquiv ms₁ ms₂
+        Lifting.Result.ListEquiv ms₁ ms₂
   | _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, .nil, h₂, _, _, _, _ => by
     cases h₂
-    exact ⟨rfl, .nil⟩
+    exact .nil
   | _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, .lifted has₁ hB₁, h₂, hρ₁, hρ₂, hb,
       hA => by
     cases h₂ with
     | absent _ _ hn => exact (hB₁.not_avoidsLifted hn (Term.avoidsLifted_of_none hρ₁ _ _)).elim
     | lifted has₂ hB₂ =>
-      obtain ⟨rfl, hms⟩ := has₁.results_listEquiv hd has₂ hρ₁ hρ₂ hb hA.of_snoc.2
-      exact ⟨rfl, hms.append (.cons (hB₁.result_levelEquiv hd hB₂
-        (Lifting.weaken_motive_eq_none (Lifting.liftN_motive_eq_none hρ₁ _))
-        (Lifting.weaken_motive_eq_none (Lifting.liftN_motive_eq_none hρ₂ _))
-        (hb.liftN _).weaken hA.of_snoc.1) .nil)⟩
+      exact (has₁.results_listEquiv hd has₂ hρ₁ hρ₂ hb hA.of_snoc.2).append
+        (.cons (hB₁.result_levelEquiv hd hB₂
+          (Lifting.weaken_motive_eq_none (Lifting.liftN_motive_eq_none hρ₁ _))
+          (Lifting.weaken_motive_eq_none (Lifting.liftN_motive_eq_none hρ₂ _))
+          (hb.liftN _).weaken hA.of_snoc.1) .nil)
   | _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, _, .absent has₁ _ hn, h₂, hρ₁, hρ₂, hb, hA => by
     cases h₂ with
     | lifted _ hB₂ => exact (hB₂.not_avoidsLifted hn (Term.avoidsLifted_of_none hρ₂ _ _)).elim
