@@ -1,16 +1,16 @@
 module
 
+public import Sic.Core.Lifting.Extension
+public import Sic.Core.Meaning
 public import Sic.Core.Meaning.Levels.Liftings
 import Sic.Core.Lifting.Functionality
 import Sic.Core.Lifting.Observations
 import Sic.Core.Soundness.Levels
 import Sic.Core.Soundness.Nesting.Substitutions
+import Sic.Core.Soundness.Recursors.Nested
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature
-public import Sic.Core.Lifting.Extension
-public import Sic.Core.Meaning
-import Sic.Core.Soundness.Recursors.Nested
 
 /-!
 # Equality of the Liftings of Two Types
