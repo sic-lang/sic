@@ -253,28 +253,15 @@ theorem NestDesRel.of_positioned_head (hd : sig.Distinct) {n : Nat} {κ : Univer
 
 theorem NestDesRel.of_nested_head (hd : sig.Distinct) {n : Nat} :
     Reading.NestedHead sig ι (NestReads sig ι n) (NestDesReads sig ι n) (NestReadsOk n) := by
-  intro s κ ⟨hn, hs⟩ m₁ m₂ Γ d ns ps p q ς Θ B κ₁ ψ ds ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hm₁ hm₂ hν₁ hν₂ hΘ hΘ₁
+  intro s κ ⟨hn, hs⟩ m₁ m₂ Γ d ns ps p q ς Θ B κ₁ ψ ds ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hν₁ hν₂ hΘ hΘ₁
     hΘ₂ hκ hB hq hds
   subst hs
   unfold NestDesReads at hds ⊢
   intro hmi₁ hmi₂ hι₁ hι₂
-  exact NestDesRel.of_positioned_head hd hn hm₁ hm₂ hν₁ hν₂
-    (Term.nest_all (fun _ _ h => nomatch h) (Nesting.liftN_rel₃ _ hι₁) B)
-    (Term.nest_all (fun _ _ h => nomatch h) (Nesting.liftN_rel₃ _ hι₂) B) hΘ hΘ₁ hΘ₂ hκ
+  exact NestDesRel.of_positioned_head hd hn rfl rfl hν₁ hν₂
+    (Term.nest_all hmi₁ (Nesting.liftN_rel₃ _ hι₁) B)
+    (Term.nest_all hmi₂ (Nesting.liftN_rel₃ _ hι₂) B) hΘ hΘ₁ hΘ₂ hκ
     (fun τ₁ τ₂ hτ => hB _ ⟨Nat.le_trans (hκ.2 Fin.elim0) hn, rfl⟩ τ₁ τ₂ hτ) hq
-    fun f₁ f₂ => hds f₁ f₂ hmi₁ hmi₂ (Nesting.lift_rel₃ hι₁) (Nesting.lift_rel₃ hι₂)
-
-theorem NestDesRel.of_recursive_head (hd : sig.Distinct) {n : Nat} :
-    Reading.RecursiveHead sig ι (fun s Y₁ Y₂ => NestReads sig ι n s (.direct Y₁) (.direct Y₂))
-      (NestDesReads sig ι n) (NestReadsOk n) := by
-  intro s κ ⟨hn, hs⟩ m₁ m₂ Γ d ns ps p q ς Θ D qs ls ps' Δ as ψ ds ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' y₁ y₂ hy₁
-    hy₂ hΘ hΘ₁ hΘ₂ hB hq hds
-  subst hs
-  unfold NestDesReads at hds ⊢
-  intro hmi₁ hmi₂ hι₁ hι₂
-  exact NestDesRel.of_positioned_head hd hn (τ₁ := .direct y₁) (τ₂ := .direct y₂)
-    (by rw [Term.nest, hy₁]) (by rw [Term.nest, hy₂]) nofun nofun (.direct (hmi₁ D y₁ hy₁))
-    (.direct (hmi₂ D y₂ hy₂)) hΘ hΘ₁ hΘ₂ (Universe.preorder.refl _) hB hq
     fun f₁ f₂ => hds f₁ f₂ hmi₁ hmi₂ (Nesting.lift_rel₃ hι₁) (Nesting.lift_rel₃ hι₂)
 
 /-! ## Instances of Codata Types
@@ -978,7 +965,8 @@ def nestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (n :
   plain_head := NestDesRel.of_plain_head hd
   nested_head := NestDesRel.of_nested_head hd
   blk s Y₁ Y₂ := NestReads sig ι n s (.direct Y₁) (.direct Y₂)
-  recursive_head := NestDesRel.of_recursive_head hd
+  direct := fun ⟨_, hs⟩ ⟨_, hs'⟩ h => hs'.trans hs.symm ▸ h
+  ok_of_plain := fun ⟨hn, _⟩ hq hA h => ⟨hn, (h.quality_of_univ hq hA).trans hq.symm⟩
   inst := by
     intro s _ decl D T qs ls ps as₁ as₂ as₁' as₂' νs₁ νs₂ hT hI _ _ _ hadm hctx hargs hr
     obtain ⟨FE, hrE, -⟩ := hr .plain .plain

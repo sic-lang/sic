@@ -343,6 +343,22 @@ theorem TypeDeclaration.positionRel_withVarying (decl : TypeDeclaration)
   exact decl.positionRel_withVarying_args I D ρ has hbs
 
 /-- A type of the block of `decl` at the uniform arguments of `ā` and at the new variables of the
+parameters that vary, at values `ρ` of its levels and at a closed substitution of the scope of `ā`
+followed by arguments of the parameters that vary, is the type at the uniform arguments of `ā` at
+this substitution and at these arguments. -/
+theorem TypeDeclaration.blockInstance_boundVarying_atLevels_subst (decl : TypeDeclaration)
+    (I : Instance decl.sorts decl.grades) (D : Name) {Γ : Scope}
+    (as : InstanceArgs decl.levels Γ decl.scope) (ρ : Fin decl.levels → Nat) (σ : Subst 0 [] Γ)
+    (b : Args 0 [] decl.varyingParams) :
+    ((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels ρ).subst
+        (Subst.append σ b.toSubst) =
+      ((decl.blockInstance I D (.identity decl.scope)).atLevels ρ).subst
+        ((((as.atLevels ρ).subst σ).uniform decl.varying).withVarying b).toSubst := by
+  rw [decl.blockInstance_atLevels_subst_args, InstanceArgs.atLevels,
+    InstanceArgs.boundVarying_substLevels, InstanceArgs.boundVarying_subst_append]
+  rfl
+
+/-- A type of the block of `decl` at the uniform arguments of `ā` and at the new variables of the
 parameters that vary, the abstraction that `(fields_λ)` gives its type variable, at values `ρ` of
 its levels and at two equal closed substitutions of the scope of `ā` followed by equal arguments of
 the parameters that vary, is at a position of the fields when `ā` is equal at these substitutions.
@@ -365,17 +381,9 @@ theorem TypeDeclaration.positionRel_boundVarying (decl : TypeDeclaration)
         (Subst.append σ₂ τ₂)) := by
   obtain ⟨b₁, rfl⟩ := Subst.exists_args _ @τ₁
   obtain ⟨b₂, rfl⟩ := Subst.exists_args _ @τ₂
-  have hB : ∀ (σ : Subst 0 [] Γ) (b : Args 0 [] decl.varyingParams),
-      ((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels ρ).subst
-          (Subst.append σ b.toSubst) =
-        ((decl.blockInstance I D (.identity decl.scope)).atLevels ρ).subst
-          ((((as.atLevels ρ).subst σ).uniform decl.varying).withVarying b).toSubst :=
-    fun σ b => by
-      rw [decl.blockInstance_atLevels_subst_args, InstanceArgs.atLevels,
-        InstanceArgs.boundVarying_substLevels, InstanceArgs.boundVarying_subst_append]
-      rfl
   rw [decl.varyingTelescope_atLevels_subst] at hτ
-  rw [hB, hB]
+  rw [decl.blockInstance_boundVarying_atLevels_subst,
+    decl.blockInstance_boundVarying_atLevels_subst]
   exact decl.positionRel_withVarying_args I D ρ has hτ
 
 section

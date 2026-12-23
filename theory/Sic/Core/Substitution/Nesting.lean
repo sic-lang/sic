@@ -734,65 +734,6 @@ theorem Nest.ofArgs_inj {ns ms : List (Nest α)} (hl : ns.length = ms.length)
   · cases h
   · exact Nest.inst.inj h
 
-theorem InstanceArgs.nest_eq_of_ofArgs {m m' : Name → Option α} {Γ Δ : Scope} {ν : Nesting α Γ}
-    {as : InstanceArgs k Γ Δ} (h : Nest.ofArgs (as.nest m @ν) = Nest.ofArgs (as.nest m' @ν)) :
-    as.nest m @ν = as.nest m' @ν := by
-  unfold Nest.ofArgs at h
-  split at h <;> split at h
-  · rename_i h₁ h₂
-    exact Nest.all_plain_unique
-      ((as.length_nest m @ν).trans (as.length_nest m' @ν).symm) h₁ h₂
-  · exact nomatch h
-  · exact nomatch h
-  · exact Nest.inst.inj h
-
-mutual
-
-/-- The nesting of a type at marks that give it the nesting it has at no mark, at nestings of the
-variables that `f` maps and at the same marks, whose objects `g` maps, is the one that `f` maps. -/
-theorem Term.nest_map_of_nest_eq {β : Type} {f g : α → β} {m : Name → Option α} :
-    {Γ : Scope} → {ν : Nesting α Γ} → (A : Term k Γ) →
-      A.nest m @ν = A.nest (fun _ => none) @ν →
-      A.nest (fun D => (m D).map g) (Nesting.map f @ν) = (A.nest (fun _ => none) @ν).map f
-  | _, _, .var _ _, _ => rfl
-  | _, _, .inst D _ _ _ as, hA => by
-    rw [Term.nest, Term.nest] at hA
-    rw [Term.nest, Term.nest]
-    cases hD : m D with
-    | some a =>
-      rw [hD] at hA
-      exact absurd hA.symm (Nest.ofArgs_ne_direct _ _)
-    | none =>
-      rw [hD] at hA
-      show Nest.ofArgs _ = (Nest.ofArgs _).map f
-      rw [Nest.ofArgs_map, InstanceArgs.nest_map_of_nest_eq as (InstanceArgs.nest_eq_of_ofArgs hA)]
-  | _, _, .sort _, _ | _, _, .const .., _ | _, _, .ctor .., _ | _, _, .recursor .., _
-  | _, _, .obs .., _ | _, _, .corec .., _ | _, _, .equality .., _ | _, _, .refl .., _
-  | _, _, .transp .., _ | _, _, .propExt .., _ | _, _, .coind .., _ => rfl
-
-theorem InstanceArgs.nest_map_of_nest_eq {β : Type} {f g : α → β} {m : Name → Option α} :
-    {Γ Δ : Scope} → {ν : Nesting α Γ} → (as : InstanceArgs k Γ Δ) →
-      as.nest m @ν = as.nest (fun _ => none) @ν →
-      as.nest (fun D => (m D).map g) (Nesting.map f @ν) =
-        Nest.mapList f (as.nest (fun _ => none) @ν)
-  | _, _, _, .nil, _ => rfl
-  | _, _, ν, .snoc as B, hA => by
-    rw [InstanceArgs.nest, InstanceArgs.nest] at hA
-    obtain ⟨hB, has⟩ := List.cons_eq_cons.1 hA
-    rw [InstanceArgs.nest, InstanceArgs.nest, Nest.mapList, ← Nesting.map_liftN,
-      Term.nest_map_of_nest_eq B hB, InstanceArgs.nest_map_of_nest_eq as has]
-
-end
-
-theorem Term.nest_map_plain {β : Type} {f g : α → β} {m : Name → Option α} {Γ : Scope} (n : Nat)
-    {ν : Nesting α Γ} {A : Term k (Γ.extend n)} (h : A.nest m (Nesting.liftN n @ν) = .plain) :
-    A.nest (fun D => (m D).map g) (Nesting.liftN n (Nesting.map f @ν)) = .plain := by
-  refine Nest.isPlain_iff.1 (Term.nest_marks_isPlain_mono (fun D hD => by rw [hD]; rfl)
-    (Nesting.liftN_isPlain_mono n fun _ x hx => ?_) A (Nest.isPlain_iff.2 h))
-  show ((ν x).map f).isPlain = true
-  rw [Nest.isPlain_iff.1 hx]
-  rfl
-
 /-- Each argument of an instance is an instance at the positions of the nesting of its
 parameter. -/
 theorem InstanceArgs.instancesAt_toSubst {α : Type} {k : Nat} {Γ : Scope} :

@@ -95,6 +95,44 @@ termination_by structural h _ => h
 
 end
 
+mutual
+
+/-- A variable at a position does not occur in a type that is strictly positive in it and whose
+nesting does not hold the position. -/
+theorem Term.Positive.avoids_of_not_holds {marks : Name → Nat → Prop} {Γ : Scope}
+    {e : Scope.Entry} {x : Var Γ e} {ν : Nesting α Γ} {a : α} (hν : ν x = .direct a)
+    {A : Term k Γ} : Term.Positive marks x A → ¬ (A.nest (fun _ => none) @ν).Holds a → A.Avoids x
+  | .absent h, _ => h
+  | .var _, hA => by
+    rw [Term.nest, hν] at hA
+    exact absurd .direct hA
+  | .inst (D := D) (qs := qs) (ls := ls) (ps := ps) h, hA => by
+    rw [Term.nest] at hA
+    obtain ⟨as', rfl⟩ := InstanceArgs.Positive.avoids_of_not_holds hν h fun ν hν h =>
+      hA (h.ofArgs hν)
+    exact ⟨.inst D qs ls ps as', by rw [Term.rename]⟩
+termination_by structural h _ => h
+
+theorem InstanceArgs.Positive.avoids_of_not_holds {marks : Name → Nat → Prop} {head : Nat → Prop}
+    {Γ Δ : Scope} {e : Scope.Entry} {x : Var Γ e} {ν : Nesting α Γ} {a : α} (hν : ν x = .direct a)
+    {as : InstanceArgs k Γ Δ} :
+    InstanceArgs.Positive marks head x as →
+      (∀ τ ∈ as.nest (fun _ => none) @ν, ¬ τ.Holds a) → as.Avoids x
+  | .nil, _ => ⟨.nil, by rw [InstanceArgs.rename]⟩
+  | .positive _ has hB, h => by
+    rw [InstanceArgs.nest] at h
+    exact (InstanceArgs.Positive.avoids_of_not_holds hν has fun τ hτ =>
+      h τ (List.mem_cons_of_mem _ hτ)).snoc
+      (Term.Positive.avoids_of_not_holds (ν := Nesting.liftN _ @ν) (by rwa [Nesting.liftN_weakenN])
+        hB (h _ List.mem_cons_self))
+  | .absent has hB, h => by
+    rw [InstanceArgs.nest] at h
+    exact (InstanceArgs.Positive.avoids_of_not_holds hν has fun τ hτ =>
+      h τ (List.mem_cons_of_mem _ hτ)).snoc hB
+termination_by structural h _ => h
+
+end
+
 theorem InstanceArgs.Positive.of_avoids {marks : Name → Nat → Prop} {head : Nat → Prop} {Γ : Scope}
     {e : Scope.Entry} {x : Var Γ e} :
     {Δ : Scope} → {as : InstanceArgs k Γ Δ} → as.Avoids x → InstanceArgs.Positive marks head x as
@@ -257,6 +295,18 @@ theorem InstanceArgs.exists_of_nest :
         exact ⟨as'', has''⟩
 
 end
+
+/-- A type has the same nesting at two nestings that differ at variables that do not occur in it,
+where no declared type holds a position. -/
+theorem Term.nest_eq_of_avoids {Γ : Scope} {ν ν' : Nesting α Γ} {A : Term k Γ}
+    (h : ∀ {e : Scope.Entry} (x : Var Γ e), ν x = ν' x ∨ A.Avoids x) :
+    A.nest (fun _ => none) @ν = A.nest (fun _ => none) @ν' :=
+  Var.eq_of_each (F := fun _ => Nest α) (fun ν => A.nest (fun _ => none) @ν) (fun x => A.Avoids x)
+    (fun x ν ν' ⟨A', hA'⟩ hν => by
+      show A.nest _ @ν = A.nest _ @ν'
+      rw [hA', Term.nest_rename _ x.skip (ν := fun y => ν (x.skip y)) (fun _ _ => rfl),
+        Term.nest_rename _ x.skip (ν := fun y => ν (x.skip y))
+          (fun _ y => (hν (x.skip y) (Var.skip_level_ne x y)).symm)]) h
 
 /-- A type in which no variable whose nesting has a position occurs has no position. -/
 theorem Term.nest_eq_plain_of_avoids {Γ : Scope} {ν : Nesting α Γ} {A : Term k Γ}

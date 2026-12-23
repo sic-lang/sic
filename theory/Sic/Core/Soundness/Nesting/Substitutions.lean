@@ -155,6 +155,78 @@ theorem NestSubst.levelEquiv {ctx' : Context 0 Γ} (hctx : Context.LevelEquiv ct
         (Context.LevelEquiv.empty.append
           (hΘ.symm.subst (Subst.LevelEquiv.refl fun x => σ₁ (β x)))) hτ)
 
+/-- A new second-order variable, given abstractions that are the same at both pairs of substitutions
+when its nestings have no position, and whose instances at equal arguments of its telescope are read
+at its nestings otherwise, extends the pairs of substitutions. -/
+theorem NestSubst.snocSecondOrder (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ @σ₂ @σ₁' @σ₂')
+    {ps : List Parameter} (Θ : Telescope 0 Γ ps) (B : Term 0 (Γ.extend ps.length))
+    (ψ : ResultOwnership Grade ps.length)
+    {β' : Ren (.secondOrder ps ψ :: Γ') (.secondOrder ps ψ :: Γ)} (hβ₀ : β' .zero = .zero)
+    (hβ : ∀ {e : Scope.Entry} (x : Var Γ e), β' (.succ x) = .succ (β x))
+    {Λ₁ Λ₂ : Nesting α (.secondOrder ps ψ :: Γ')}
+    (hΛ₁ : ∀ {e : Scope.Entry} (x : Var Γ' e), Λ₁ (.succ x) = ν₁ x)
+    (hΛ₂ : ∀ {e : Scope.Entry} (x : Var Γ' e), Λ₂ (.succ x) = ν₂ x)
+    {f₁ f₂ f₁' f₂' : Term 0 (Scope.extend [] ps.length)}
+    (hpl : (Λ₁ .zero).isPlain = (Λ₂ .zero).isPlain)
+    (hl : (Λ₁ .zero).isPlain = true → f₁' = f₁) (hr : (Λ₁ .zero).isPlain = true → f₂' = f₂)
+    (hso : (Λ₁ .zero).isPlain = false → ∀ s τ₁ τ₂,
+      EqSubst sig ι (Context.empty.append (Θ.subst fun x => σ₁ (β x))) τ₁ τ₂ →
+      rd s .plain .plain (f₁.subst τ₁) (f₂.subst τ₂) →
+        rd s (Λ₁ .zero) (Λ₂ .zero) (f₁'.subst τ₁) (f₂'.subst τ₂))
+    (hsoq : (Λ₁ .zero).isPlain = false → ∀ τ₁ τ₂,
+      EqSubst sig ι (Context.empty.append (Θ.subst fun x => σ₁ (β x))) τ₁ τ₂ →
+      ∀ q v k, Computesι sig ι (f₁.subst τ₁) v → v.IsTypeOfSort sig q k →
+        (∃ k, (f₁'.subst τ₁).IsTypeOfSort sig q k) ∧ ∃ k, (f₂'.subst τ₂).IsTypeOfSort sig q k) :
+    NestSubst sig ι rd (ctx.secondOrder Θ B ψ) @β' @Λ₁ @Λ₂
+      (Subst.snoc (e := .secondOrder ps ψ) σ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) σ₂ f₂)
+      (Subst.snoc (e := .secondOrder ps ψ) σ₁' f₁')
+      (Subst.snoc (e := .secondOrder ps ψ) σ₂' f₂') where
+  isPlain x := by
+    cases x with
+    | zero => exact hpl
+    | succ x => rw [hΛ₁, hΛ₂]; exact h.isPlain x
+  left x hx := by
+    cases x with
+    | zero => exact hl hx
+    | succ x => exact h.left x (hΛ₁ x ▸ hx)
+  right x hx := by
+    cases x with
+    | zero => exact hr hx
+    | succ x => exact h.right x (hΛ₁ x ▸ hx)
+  var x hx := by
+    cases x with
+    | succ x => rw [hΛ₁] at hx ⊢; rw [hΛ₂]; exact h.var x hx
+  secondOrder X _ _ hX hp s τ₁ τ₂ hτ hr := by
+    cases hX with
+    | zero =>
+      rw [hβ₀] at hp hr ⊢
+      rw [Telescope.subst_rename_of (θ := fun x => Subst.snoc (e := .secondOrder ps ψ) σ₁ f₁ (β' x))
+        (α := Ren.weaken) (θ' := fun x => σ₁ (β x)) (fun x => by rw [Ren.weaken, hβ]; rfl)] at hτ
+      exact hso hp s τ₁ τ₂ hτ hr
+    | succSecondOrder hX =>
+      rw [hβ, hΛ₁] at hp
+      rw [hβ, hΛ₁, hΛ₂]
+      rw [hβ] at hr
+      rw [Telescope.subst_rename_of (θ := fun x => Subst.snoc (e := .secondOrder ps ψ) σ₁ f₁ (β' x))
+        (α := Ren.weaken) (θ' := fun x => σ₁ (β x)) (fun x => by rw [Ren.weaken, hβ]; rfl)] at hτ
+      exact h.secondOrder _ hX hp s τ₁ τ₂ hτ hr
+  varQuality x hx := by
+    cases x with
+    | succ x => exact h.varQuality x (hΛ₁ x ▸ hx)
+  secondOrderQuality X _ _ hX hp τ₁ τ₂ hτ := by
+    cases hX with
+    | zero =>
+      rw [hβ₀] at hp ⊢
+      rw [Telescope.subst_rename_of (θ := fun x => Subst.snoc (e := .secondOrder ps ψ) σ₁ f₁ (β' x))
+        (α := Ren.weaken) (θ' := fun x => σ₁ (β x)) (fun x => by rw [Ren.weaken, hβ]; rfl)] at hτ
+      exact hsoq hp τ₁ τ₂ hτ
+    | succSecondOrder hX =>
+      rw [hβ, hΛ₁] at hp
+      rw [hβ]
+      rw [Telescope.subst_rename_of (θ := fun x => Subst.snoc (e := .secondOrder ps ψ) σ₁ f₁ (β' x))
+        (α := Ren.weaken) (θ' := fun x => σ₁ (β x)) (fun x => by rw [Ren.weaken, hβ]; rfl)] at hτ
+      exact h.secondOrderQuality _ hX hp τ₁ τ₂ hτ
+
 theorem NestSubst.lift (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ @σ₂ @σ₁' @σ₂')
     {ps : List Parameter} (Θ : Telescope 0 Γ ps) (B : Term 0 (Γ.extend ps.length))
     (ψ : ResultOwnership Grade ps.length) (f₁ f₂ : Term 0 (Scope.extend [] ps.length)) :
@@ -162,41 +234,9 @@ theorem NestSubst.lift (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ @σ
       (Nesting.lift (e := .secondOrder ps ψ) @ν₁) (Nesting.lift (e := .secondOrder ps ψ) @ν₂)
       (Subst.snoc (e := .secondOrder ps ψ) σ₁ f₁) (Subst.snoc (e := .secondOrder ps ψ) σ₂ f₂)
       (Subst.snoc (e := .secondOrder ps ψ) σ₁' f₁)
-      (Subst.snoc (e := .secondOrder ps ψ) σ₂' f₂) where
-  isPlain x := by
-    cases x with
-    | zero => rfl
-    | succ x => exact h.isPlain x
-  left x hx := by
-    cases x with
-    | zero => rfl
-    | succ x => exact h.left x hx
-  right x hx := by
-    cases x with
-    | zero => rfl
-    | succ x => exact h.right x hx
-  var x hx := by
-    cases x with
-    | succ x => exact h.var x hx
-  secondOrder X _ _ hX hp s τ₁ τ₂ hτ hr := by
-    cases hX with
-    | zero => exact nomatch hp
-    | succSecondOrder hX =>
-      rw [Telescope.subst_rename_of
-        (θ := fun x => Subst.snoc (e := .secondOrder ps ψ) σ₁ f₁ (Ren.lift @β x))
-        (α := Ren.weaken) (θ' := fun x => σ₁ (β x)) (fun _ => rfl)] at hτ
-      exact h.secondOrder _ hX hp s τ₁ τ₂ hτ hr
-  varQuality x hx := by
-    cases x with
-    | succ x => exact h.varQuality x hx
-  secondOrderQuality X _ _ hX hp τ₁ τ₂ hτ := by
-    cases hX with
-    | zero => exact nomatch hp
-    | succSecondOrder hX =>
-      rw [Telescope.subst_rename_of
-        (θ := fun x => Subst.snoc (e := .secondOrder ps ψ) σ₁ f₁ (Ren.lift @β x))
-        (α := Ren.weaken) (θ' := fun x => σ₁ (β x)) (fun _ => rfl)] at hτ
-      exact h.secondOrderQuality _ hX hp τ₁ τ₂ hτ
+      (Subst.snoc (e := .secondOrder ps ψ) σ₂' f₂) :=
+  h.snocSecondOrder Θ B ψ rfl (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) rfl (fun _ => rfl)
+    (fun _ => rfl) (fun hp => nomatch hp) fun hp => nomatch hp
 
 theorem NestSubst.skip (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ @σ₂ @σ₁' @σ₂')
     (e : Scope.Entry) (f₁ f₂ : Term 0 (Scope.extend [] e.params.length)) :
@@ -331,6 +371,31 @@ theorem NestSubst.append (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ @
     · rw [Ren.liftN_comp_of ps.length (α₃ := Ren.empty) (fun y => nomatch y) z,
         Nesting.liftN_empty] at hp
       exact nomatch hp
+
+/-- A pair of substitutions is read at itself when no variable has a position. -/
+theorem NestSubst.refl {α I : Type} {rd : I → Nest α → Nest α → Term 0 [] → Term 0 [] → Prop}
+    {Γ : Scope} (ctx : Context 0 Γ) (σ₁ σ₂ : Subst 0 [] Γ) :
+    NestSubst sig ι rd ctx (fun x => x) Nesting.plain Nesting.plain σ₁ σ₂ σ₁ σ₂ where
+  isPlain _ := rfl
+  left _ _ := rfl
+  right _ _ := rfl
+  var _ h := nomatch h
+  secondOrder _ _ _ _ h := nomatch h
+  varQuality _ h := nomatch h
+  secondOrderQuality _ _ _ _ h := nomatch h
+
+/-- The substitutions read at nestings in a scope that a renaming reaches are read, composed with
+the renaming, at the nestings composed with it. -/
+theorem NestSubst.comp (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ @σ₂ @σ₁' @σ₂') :
+    NestSubst sig ι rd ctx (fun x => x) (fun x => ν₁ (β x)) (fun x => ν₂ (β x)) (fun x => σ₁ (β x))
+      (fun x => σ₂ (β x)) (fun x => σ₁' (β x)) (fun x => σ₂' (β x)) where
+  isPlain x := h.isPlain (β x)
+  left x := h.left (β x)
+  right x := h.right (β x)
+  var x := h.var (β x)
+  secondOrder := h.secondOrder
+  varQuality x := h.varQuality (β x)
+  secondOrderQuality := h.secondOrderQuality
 
 theorem NestSubst.telescope_eq (h : NestSubst sig ι rd ctx @β @ν₁ @ν₂ @σ₁ @σ₂ @σ₁' @σ₂')
     {ps : List Parameter} {Θ : Telescope 0 Γ' ps}
@@ -584,49 +649,8 @@ theorem NestSubst.params_secondOrder
     NestSubst sig ι rd (pctx.secondOrder Θ₀ A₀ ψ) (fun x => x) (Nesting.ofArgs (l₁ :: ns₁))
       (Nesting.ofArgs (l₂ :: ns₂)) (Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁)
       (Subst.snoc (e := .secondOrder ps ψ) θ₂ f₂) (Subst.snoc (e := .secondOrder ps ψ) θ₁' f₁')
-      (Subst.snoc (e := .secondOrder ps ψ) θ₂' f₂') where
-  isPlain x := by
-    cases x with
-    | zero => exact hpl
-    | succ x => exact ih.isPlain x
-  left x hx := by
-    cases x with
-    | zero => exact hl hx
-    | succ x => exact ih.left x hx
-  right x hx := by
-    cases x with
-    | zero => exact hr hx
-    | succ x => exact ih.right x hx
-  var x hx := by
-    cases x with
-    | succ x => exact ih.var x hx
-  secondOrder X _ _ hX hp s τ₁ τ₂ hτ hr := by
-    cases hX with
-    | zero =>
-      rw [Telescope.subst_rename_of
-        (θ := fun x => Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁ x) (α := Ren.weaken)
-        (θ' := fun x => θ₁ x) (fun _ => rfl)] at hτ
-      exact hso hp s τ₁ τ₂ hτ hr
-    | succSecondOrder hX =>
-      rw [Telescope.subst_rename_of
-        (θ := fun x => Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁ x) (α := Ren.weaken)
-        (θ' := fun x => θ₁ x) (fun _ => rfl)] at hτ
-      exact ih.secondOrder _ hX hp s τ₁ τ₂ hτ hr
-  varQuality x hx := by
-    cases x with
-    | succ x => exact ih.varQuality x hx
-  secondOrderQuality X _ _ hX hp τ₁ τ₂ hτ := by
-    cases hX with
-    | zero =>
-      rw [Telescope.subst_rename_of
-        (θ := fun x => Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁ x) (α := Ren.weaken)
-        (θ' := fun x => θ₁ x) (fun _ => rfl)] at hτ
-      exact hsoq hp τ₁ τ₂ hτ
-    | succSecondOrder hX =>
-      rw [Telescope.subst_rename_of
-        (θ := fun x => Subst.snoc (e := .secondOrder ps ψ) θ₁ f₁ x) (α := Ren.weaken)
-        (θ' := fun x => θ₁ x) (fun _ => rfl)] at hτ
-      exact ih.secondOrderQuality _ hX hp τ₁ τ₂ hτ
+      (Subst.snoc (e := .secondOrder ps ψ) θ₂' f₂') :=
+  ih.snocSecondOrder Θ₀ A₀ ψ rfl (fun _ => rfl) (fun _ => rfl) (fun _ => rfl) hpl hl hr hso hsoq
 
 end
 

@@ -257,28 +257,15 @@ theorem RunNestDesReads.of_positioned_head (hd : sig.Distinct) {n : Nat} {κ : U
 theorem RunNestDesReads.of_nested_head (hd : sig.Distinct) {n : Nat} :
     Reading.NestedHead sig ι (fun _ => RunNestReads sig ι P n)
       (fun _ => @RunNestDesReads sig ι P n) (RunNestReadsOk n) := by
-  intro _ κ hn m₁ m₂ Γ d ns ps p q ς Θ B κ₁ ψ ds ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hm₁ hm₂ hν₁ hν₂ hΘ hΘ₁ hΘ₂
+  intro _ κ hn m₁ m₂ Γ d ns ps p q ς Θ B κ₁ ψ ds ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hν₁ hν₂ hΘ hΘ₁ hΘ₂
     hκ hB hq hds
   intro hmi₁ hmi₂ hι₁ hι₂ D hcase
   obtain ⟨i, hi⟩ := hcase d List.mem_cons_self
-  exact RunNestDesReads.of_positioned_head hd hn hm₁ hm₂ hν₁ hν₂
-    (Term.nest_all (fun _ _ h => nomatch h) (Nesting.liftN_rel₃ _ hι₁) B)
-    (Term.nest_all (fun _ _ h => nomatch h) (Nesting.liftN_rel₃ _ hι₂) B) hΘ hΘ₁ hΘ₂
+  exact RunNestDesReads.of_positioned_head hd hn rfl rfl hν₁ hν₂
+    (Term.nest_all hmi₁ (Nesting.liftN_rel₃ _ hι₁) B)
+    (Term.nest_all hmi₂ (Nesting.liftN_rel₃ _ hι₂) B) hΘ hΘ₁ hΘ₂
     (hB () (Nat.le_trans (hκ.2 Fin.elim0) hn)) hq hi fun f₁ f₂ =>
       hds f₁ f₂ hmi₁ hmi₂ (Nesting.lift_rel₃ hι₁) (Nesting.lift_rel₃ hι₂) D
-        fun d' hd' => hcase d' (List.mem_cons_of_mem _ hd')
-
-theorem RunNestDesReads.of_recursive_head (hd : sig.Distinct) {n : Nat} :
-    Reading.RecursiveHead sig ι (fun _ => RunNestBlockReads sig ι P n)
-      (fun _ => @RunNestDesReads sig ι P n) (RunNestReadsOk n) := by
-  intro _ κ hn m₁ m₂ Γ d ns ps p q ς Θ D qs ls ps' Δ as ψ ds ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' y₁ y₂ hy₁ hy₂
-    hΘ hΘ₁ hΘ₂ hB hq hds
-  intro hmi₁ hmi₂ hι₁ hι₂ D' hcase
-  obtain ⟨i, hi⟩ := hcase d List.mem_cons_self
-  exact RunNestDesReads.of_positioned_head hd hn (τ₁ := .direct y₁) (τ₂ := .direct y₂)
-    (by rw [Term.nest, hy₁]) (by rw [Term.nest, hy₂]) nofun nofun (.direct (hmi₁ D y₁ hy₁))
-    (.direct (hmi₂ D y₂ hy₂)) hΘ hΘ₁ hΘ₂ (fun τ₁ τ₂ h => (hB τ₁ τ₂ h).1) hq hi fun f₁ f₂ =>
-      hds f₁ f₂ hmi₁ hmi₂ (Nesting.lift_rel₃ hι₁) (Nesting.lift_rel₃ hι₂) D'
         fun d' hd' => hcase d' (List.mem_cons_of_mem _ hd')
 
 /-! ## Instances of Codata Types
@@ -1103,7 +1090,8 @@ def runNestReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (
   plain_head := RunNestDesReads.of_plain_head hd
   nested_head := RunNestDesReads.of_nested_head hd
   blk _ := RunNestBlockReads sig ι 𝒫 n
-  recursive_head := RunNestDesReads.of_recursive_head hd
+  direct := fun _ _ h => h.1
+  ok_of_plain := fun hn _ _ _ => hn
   inst := by
     intro _ _ decl D T qs ls ps as₁ as₂ as₁' as₂' νs₁ νs₂ hT hI _ _ hcl hadm hctx hargs hr
     obtain ⟨RE, hrE, -⟩ := hr .plain .plain

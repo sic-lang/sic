@@ -6,9 +6,6 @@ public import Sic.Core.Soundness.Nesting.Positions
 public import Sic.Core.Soundness.Nesting.RunTime
 import Sic.Core.Soundness.DeclaredTypes
 import Sic.Core.Soundness.Substitution
-import Sic.Core.Syntax.Signature
-import Sic.Core.Typing.Block
-import Sic.Core.Typing.Presuppositions
 
 /-!
 # Nested Fields of a Block
@@ -80,278 +77,68 @@ def Reading.ReadsFieldType {sig : Signature} {ι : Interpretation} {α J : Type}
     R.rd use s (A₀.nest (fun _ => none) @ν₁) (A₀.nest (fun _ => none) @ν₂)
       ((A₀.atLevels ρ).subst θ₁') ((A₀.atLevels ρ).subst θ₂')
 
-theorem Term.readsBlockNest {α J : Type} (R : Reading sig ι α J) (use : NestUse) {sigT : Signature}
-    (hS : TypingSound sig ι) (hent : sig.ValidEntries ι sigT) {decl : TypeDeclaration}
-    (fresh : ∀ e ∈ sigT, ∀ D ∈ decl.names, D ∉ e.names) (I : Instance decl.sorts decl.grades)
-    {Γ : Scope} (as : InstanceArgs decl.levels Γ decl.scope) {ctx : Context decl.levels Γ}
-    {κ κ₁ : Universe decl.levels}
-    {A₀ : Term decl.levels (Γ.extendBy (.family decl.varyingParams) decl.names.length)}
-    (hA₀ : HasType sigT
-      (ctx.blockVariables (decl.varyingTelescope I Level.var as) κ decl.names.length) A₀
-      (.sort κ₁))
-    {marks : Name → Nat → Prop}
-    (hpos : ∀ {e : Scope.Entry}
-      (z : Var (Scope.extendBy [] (.family decl.varyingParams) decl.names.length) e),
-      Term.Positive marks (Ren.liftBy _ _ Ren.empty z) A₀)
-    (ρ : Fin decl.levels → Nat) (hread : R.ReadsFieldType use I as ctx κ A₀ ρ)
-    {σ₁ σ₂ : Subst 0 [] Γ}
-    (hσ : EqSubst sig ι (ctx.atLevels ρ) σ₁ σ₂) (f₁ f₂ : Name → α) (j : J)
-    {U₁ U₂ : Term 0 []} (hU : ValidEqTerm₀ sig ι U₁ U₂ (.sort (κ.atLevels ρ)))
-    (hpl : ∀ A₁ A₂, ValidEqTerm₀ sig ι A₁ A₂ (.sort (κ₁.atLevels ρ)) →
-      R.rd use.inner j .plain .plain A₁ A₂)
-    (hplH : ∀ A₁ A₂, ValidEqTerm₀ sig ι A₁ A₂ (.sort (κ₁.atLevels ρ)) →
-      R.rd use j .plain .plain A₁ A₂)
-    (hdir : ∀ D ∈ decl.names, ∀ s τ₁ τ₂, EqSubst sig ι
-        (Context.empty.append (((decl.varyingTelescope I Level.var as).atLevels ρ).subst σ₁))
-        τ₁ τ₂ →
-      R.rd use.inner s .plain .plain U₁ U₂ → R.rd use.inner s (.direct (f₁ D)) (.direct (f₂ D))
-        (((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels ρ).subst
-          (Subst.append σ₁ τ₁))
-        (((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels ρ).subst
-          (Subst.append σ₂ τ₂)))
-    (hdq : ∀ D ∈ decl.names, ∀ τ₁ τ₂, EqSubst sig ι
-        (Context.empty.append (((decl.varyingTelescope I Level.var as).atLevels ρ).subst σ₁))
-        τ₁ τ₂ → ∀ q v k, Computesι sig ι U₁ v → v.IsTypeOfSort sig q k →
-      (∃ k, (((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels ρ).subst
-          (Subst.append σ₁ τ₁)).IsTypeOfSort sig q k) ∧
-        ∃ k, (((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels ρ).subst
-          (Subst.append σ₂ τ₂)).IsTypeOfSort sig q k) :
-    R.rd use j (((A₀.subst (decl.blockFamilies I as)).blockNest decl.names).map f₁)
-        (((A₀.subst (decl.blockFamilies I as)).blockNest decl.names).map f₂)
-        (((A₀.subst (decl.blockFamilies I as)).atLevels ρ).subst σ₁)
-        (((A₀.subst (decl.blockFamilies I as)).atLevels ρ).subst σ₂) ∧
-      ((A₀.subst (decl.blockFamilies I as)).blockNest decl.names ≠ .plain →
-        (∃ k, (((A₀.subst (decl.blockFamilies I as)).atLevels ρ).subst σ₁).IsTypeOfSort sig
-          (κ₁.atLevels ρ).quality k) ∧
-        ∃ k, (((A₀.subst (decl.blockFamilies I as)).atLevels ρ).subst σ₂).IsTypeOfSort sig
-          (κ₁.atLevels ρ).quality k) := by
-  let mark : Name → Option Name := Nest.marks decl.names id
-  let νX : Nesting Name (Γ.extendBy (.family decl.varyingParams) decl.names.length) :=
-    fun x => (decl.blockFamilies I as x).nest mark Nesting.plain
-  let θ : Subst 0 [] Γ →
-      Subst 0 [] (Γ.extendBy (.family decl.varyingParams) decl.names.length) :=
-    fun σ => Subst.snocNames (e := .family decl.varyingParams) σ (fun D => ((decl.blockInstance I D
-      (as.boundVarying decl.varying)).atLevels ρ).subst (Subst.liftN decl.varyingParams.length σ))
-      decl.names
-  let θE : Subst 0 [] Γ → Term 0 [] →
-      Subst 0 [] (Γ.extendBy (.family decl.varyingParams) decl.names.length) :=
-    fun σ U => Subst.snocNames (e := .family decl.varyingParams) σ (fun _ => U.weakenClosed)
-      decl.names
-  have context_plain : ∀ {e : Scope.Entry} (y : Var Γ e),
-      νX (Ren.weakenBy _ decl.names.length y) = .plain := fun y => by
-    show (decl.blockFamilies I as _).nest mark Nesting.plain = _
-    rw [TypeDeclaration.blockFamilies, Subst.snocNames_weakenBy]
-    rfl
-  have type_var : ∀ (z : Var (Scope.extendBy [] (.family decl.varyingParams) decl.names.length)
-      (.family decl.varyingParams)),
-      ∃ D, D ∈ decl.names ∧ νX (Ren.liftBy _ _ Ren.empty z) = .direct D ∧
-        ∀ {k' : Nat} {Γ' Δ' : Scope} (θ' : Subst k' Γ' Δ')
-          (f : Name → Term k' (Γ'.extend decl.varyingParams.length)),
-          Subst.snocNames (e := .family decl.varyingParams) θ' f decl.names
-            (Ren.liftBy _ _ Ren.empty z) = f D := fun z => by
-    obtain ⟨D, hD, h⟩ := Subst.snocNames_liftBy decl.names z
-    refine ⟨D, hD, ?_, h⟩
-    show (decl.blockFamilies I as _).nest mark Nesting.plain = _
-    rw [TypeDeclaration.blockFamilies, h, TypeDeclaration.blockInstance, Term.nest]
-    have hm : mark D = some D := by
-      show (if D ∈ decl.names then some D else none) = some D
-      simp only [hD, ite_true]
-    rw [hm]
-  have hNM : Subst.NestsMarked mark (decl.blockFamilies I as) νX Nesting.plain := by
-    intro b x
-    rcases Var.cases_extendBy _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
-    · exact .inr ⟨y, Args.bound _, Subst.snocNames_weakenBy (fun x => Var.eta x) _ decl.names y,
-        (context_plain y).symm⟩
-    · obtain rfl := Var.extendBy_entry _ z
-      obtain ⟨D, hD, hν, h⟩ := type_var z
-      refine .inl ⟨_, D, _, _, _, _, D, h (fun x => Var.eta x) _, ?_, hν⟩
-      show (if D ∈ decl.names then some D else none) = some D
-      simp only [hD, ite_true]
-  have hmp : ∀ (g : Name → α) (n : Nest Name), (n.map g).isPlain = n.isPlain := fun g n => by
-    cases n <;> rfl
-  have type_vars_eqSubst : EqSubst sig ι
-      ((ctx.blockVariables (decl.varyingTelescope I Level.var as) κ
-        decl.names.length).atLevels ρ) (θE σ₁ U₁) (θE σ₂ U₂) := by
-    rw [Context.atLevels, Context.blockVariables_substLevels]
-    exact EqSubst.blockVariables hσ decl.names fun _ _ τ₁ τ₂ _ => by
-      rw [Term.subst_weakenClosed, Term.subst_weakenClosed]
-      exact hU
-  have hval := (hS.hasType hent hA₀ ρ).2 _ _ type_vars_eqSubst
-  have hplain := hpl _ _ hval
-  have hτ' : ∀ τ₁ τ₂, EqSubst sig ι (Context.empty.append
-      ((((decl.varyingTelescope I Level.var as).atLevels ρ).rename (Ren.weakenBy _ _)).subst
-        (θE σ₁ U₁))) τ₁ τ₂ →
-      EqSubst sig ι
-        (Context.empty.append (((decl.varyingTelescope I Level.var as).atLevels ρ).subst σ₁))
-        τ₁ τ₂ := fun τ₁ τ₂ hτ => by
-    rwa [Telescope.subst_snocNames_weakenBy] at hτ
-  have hNS : NestSubst sig ι (R.rd use.inner)
-      ((ctx.blockVariables (decl.varyingTelescope I Level.var as) κ
-        decl.names.length).atLevels ρ)
-      (fun x => x) (fun x => (νX x).map f₁) (fun x => (νX x).map f₂)
-      (θE σ₁ U₁) (θE σ₂ U₂) (θ σ₁) (θ σ₂) :=
-    { isPlain := fun x => (hmp f₁ _).trans (hmp f₂ _).symm
-      left := fun x hx => by
-        rcases Var.cases_extendBy _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
-        · exact (Subst.snocNames_weakenBy _ _ _ y).trans (Subst.snocNames_weakenBy _ _ _ y).symm
-        · obtain rfl := Var.extendBy_entry _ z
-          obtain ⟨D, -, hD, -⟩ := type_var z
-          rw [hmp, hD] at hx
-          exact nomatch hx
-      right := fun x hx => by
-        rcases Var.cases_extendBy _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
-        · exact (Subst.snocNames_weakenBy _ _ _ y).trans (Subst.snocNames_weakenBy _ _ _ y).symm
-        · obtain rfl := Var.extendBy_entry _ z
-          obtain ⟨D, -, hD, -⟩ := type_var z
-          rw [hmp, hD] at hx
-          exact nomatch hx
-      var := fun x hx _ _ => by
-        rcases Var.cases_extendBy _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
-        · rw [hmp, context_plain] at hx
-          exact nomatch hx
-        · exact nomatch Var.extendBy_entry _ z
-      secondOrder := by
-        intro ps ψ X Θ A hX hp s τ₁ τ₂ hτ hr
-        rcases Var.cases_extendBy _ X with ⟨y, rfl⟩ | ⟨z, rfl⟩
-        · rw [hmp, context_plain] at hp
-          exact nomatch hp
-        · cases Var.extendBy_entry _ z
-          obtain ⟨D, hDm, hD, h⟩ := type_var z
-          rw [Context.atLevels, Context.blockVariables_substLevels] at hX
-          obtain rfl := Context.SecondOrderIn.blockVariables _ z hX
-          change R.rd use.inner s .plain .plain ((θE σ₁ U₁ (Ren.liftBy _ _ Ren.empty z)).subst τ₁)
-            ((θE σ₂ U₂ (Ren.liftBy _ _ Ren.empty z)).subst τ₂) at hr
-          have e₁ : θE σ₁ U₁ (Ren.liftBy _ _ Ren.empty z) = U₁.weakenClosed := h _ _
-          have e₂ : θE σ₂ U₂ (Ren.liftBy _ _ Ren.empty z) = U₂.weakenClosed := h _ _
-          rw [e₁, e₂, Term.subst_weakenClosed, Term.subst_weakenClosed] at hr
-          show R.rd use.inner s ((νX (Ren.liftBy _ _ Ren.empty z)).map f₁)
-            ((νX (Ren.liftBy _ _ Ren.empty z)).map f₂)
-            ((θ σ₁ (Ren.liftBy _ _ Ren.empty z)).subst τ₁)
-            ((θ σ₂ (Ren.liftBy _ _ Ren.empty z)).subst τ₂)
-          have f₁' : θ σ₁ (Ren.liftBy _ _ Ren.empty z) = ((decl.blockInstance I D
-              (as.boundVarying decl.varying)).atLevels ρ).subst
-                (Subst.liftN decl.varyingParams.length σ₁) := h _ _
-          have f₂' : θ σ₂ (Ren.liftBy _ _ Ren.empty z) = ((decl.blockInstance I D
-              (as.boundVarying decl.varying)).atLevels ρ).subst
-                (Subst.liftN decl.varyingParams.length σ₂) := h _ _
-          rw [hD, f₁', f₂', Term.subst_append, Term.subst_append]
-          exact hdir D hDm s τ₁ τ₂ (hτ' τ₁ τ₂ hτ) hr
-      varQuality := fun x hx _ _ _ _ => by
-        rcases Var.cases_extendBy _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
-        · rw [hmp, context_plain] at hx
-          exact nomatch hx
-        · exact nomatch Var.extendBy_entry _ z
-      secondOrderQuality := by
-        intro ps ψ X Θ A hX hp τ₁ τ₂ hτ q v k hv hk
-        rcases Var.cases_extendBy _ X with ⟨y, rfl⟩ | ⟨z, rfl⟩
-        · rw [hmp, context_plain] at hp
-          exact nomatch hp
-        · cases Var.extendBy_entry _ z
-          obtain ⟨D, hDm, -, h⟩ := type_var z
-          rw [Context.atLevels, Context.blockVariables_substLevels] at hX
-          obtain rfl := Context.SecondOrderIn.blockVariables _ z hX
-          change Computesι sig ι ((θE σ₁ U₁ (Ren.liftBy _ _ Ren.empty z)).subst τ₁) v at hv
-          have e₁ : θE σ₁ U₁ (Ren.liftBy _ _ Ren.empty z) = U₁.weakenClosed := h _ _
-          rw [e₁, Term.subst_weakenClosed] at hv
-          show (∃ k, ((θ σ₁ (Ren.liftBy _ _ Ren.empty z)).subst τ₁).IsTypeOfSort sig q k) ∧
-            ∃ k, ((θ σ₂ (Ren.liftBy _ _ Ren.empty z)).subst τ₂).IsTypeOfSort sig q k
-          have f₁' : θ σ₁ (Ren.liftBy _ _ Ren.empty z) = ((decl.blockInstance I D
-              (as.boundVarying decl.varying)).atLevels ρ).subst
-                (Subst.liftN decl.varyingParams.length σ₁) := h _ _
-          have f₂' : θ σ₂ (Ren.liftBy _ _ Ren.empty z) = ((decl.blockInstance I D
-              (as.boundVarying decl.varying)).atLevels ρ).subst
-                (Subst.liftN decl.varyingParams.length σ₂) := h _ _
-          rw [f₁', f₂', Term.subst_append, Term.subst_append]
-          exact hdq D hDm τ₁ τ₂ (hτ' τ₁ τ₂ hτ) q v k hv hk }
-  have hpos' : ∀ (e : Scope.Entry) (x : Var _ e), ((νX x).map f₁).isPlain = false →
-      Term.Positive marks x A₀ := fun e x hx => by
-    rcases Var.cases_extendBy _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
-    · rw [hmp, context_plain] at hx
-      exact nomatch hx
-    · exact hpos z
-  have hr : R.rd use j (A₀.nest (fun _ => none) fun x => (νX x).map f₁)
-      (A₀.nest (fun _ => none) fun x => (νX x).map f₂) ((A₀.atLevels ρ).subst (θ σ₁))
-      ((A₀.atLevels ρ).subst (θ σ₂)) := by
-    cases hn : (A₀.nest (fun _ => none) fun x => (νX x).map f₁).isPlain with
-    | true =>
-      obtain ⟨e₁, e₂⟩ := hNS.plain_eq ρ hpos' hn
-      have hn₂ : (A₀.nest (fun _ => none) fun x => (νX x).map f₂).isPlain = true :=
-        (Term.nest_isPlain_congr (fun _ x => hNS.isPlain x) A₀).symm.trans hn
-      rw [Nest.isPlain_iff.1 hn, Nest.isPlain_iff.1 hn₂, e₁, e₂]
-      exact hplH _ _ hval
-    | false =>
-      exact hread (fun y => by
-          show ((νX _).map f₁).isPlain = true
-          rw [hmp, context_plain]
-          rfl)
-        type_vars_eqSubst hNS hn j hplain
-  have hmark : ∀ (g : Name → α), ∀ e ∈ sigT, ∀ D ∈ e.names, (mark D).map g = none :=
-    fun g e he D hD => by
-      have hn : D ∉ decl.names := fun h => fresh e he D h hD
-      show (if D ∈ decl.names then some D else none).map g = none
-      simp only [hn, ite_false, Option.map_none]
-  have field_nest_eq : ∀ (g : Name → α),
-      ((A₀.subst (decl.blockFamilies I as)).blockNest decl.names).map g =
-        A₀.nest (fun _ => none) (fun x => (νX x).map g) := fun g => by
-    rw [Term.blockNest, Term.nest_subst_marked hNM, Term.nest_map g mark (fun _ _ => rfl) A₀]
-    exact hA₀.instanced.nest_of_fresh _ (hmark g)
-  refine ⟨?_, fun hn => ?_⟩
-  · rw [field_nest_eq, field_nest_eq, decl.blockFamilies_atLevels_subst I as ρ σ₁,
-      decl.blockFamilies_atLevels_subst I as ρ σ₂]
-    exact hr
-  · obtain ⟨w, hw, k, hk⟩ := hval.isTypeOfSort
-    have hn' : (A₀.nest (fun _ => none) (fun x => (νX x).map f₁)).isPlain = false := by
-      rw [← field_nest_eq]
-      exact Nest.isPlain_eq_false fun h => hn (Nest.map_eq_plain.1 h)
-    have h := Term.nestQuality hS hent ρ (fun x => x) A₀ hA₀
-      (fun e x hx => by rw [Term.rename_id]; exact hpos' e x hx) type_vars_eqSubst hNS
-      (by rw [Term.rename_id]; exact hn') _ w k (by rw [Term.rename_id]; exact hw) hk
-    rw [Term.rename_id, ← decl.blockFamilies_atLevels_subst I as ρ σ₁,
-      ← decl.blockFamilies_atLevels_subst I as ρ σ₂] at h
-    exact h
+/-- The types that a relation relates are related by `E` at the position `b`. -/
+def IndexRel.PosLe {β : Type} (E : β → Term 0 [] → Term 0 [] → Prop)
+    (P : Term 0 [] → Term 0 [] → Prop) (b : β) : Prop :=
+  ∀ B₁ B₂, P B₁ B₂ → E b B₁ B₂
 
-/-- The reading of the positions of two nested types by the relation `E` between the instances of
-a block, in any sort, which reads the fields of a data type at a relation between their recursive
-instances.
-The relation holds of instances equal to related ones up to the values of their levels, so that the
+/-- The nestings of the parameters inside a declared type hold what those of its arguments do. -/
+theorem innerNesting_posLe {β : Type} {E : β → Term 0 [] → Term 0 [] → Prop}
+    {P : Name → Term 0 [] → Term 0 [] → Prop} {Δ : Scope}
+    {νs : List (Nest (Term 0 [] → Term 0 [] → Prop))} {νs' : List (Nest β)}
+    (h : Nest.ListRel₃ (fun P b _ => IndexRel.PosLe E P b) νs νs' νs') :
+    Nesting.Rel (IndexRel.PosLe (Sum.elim E P)) (Nesting.ofArgs (Δ := Δ) νs) (innerNesting νs') :=
+  fun _ x => by
+    have h := (Nesting.ofArgs_rel₃ h _ x).map (f := id) (g := Sum.inl) (h := Sum.inl)
+      (r' := fun P' (b _ : β ⊕ Name) => IndexRel.PosLe (Sum.elim E P) P' b) fun _ _ _ h => h
+    rwa [Nest.map_id] at h
+
+/-- The reading of the positions of two nested types.
+A position is the relation of the types that it holds, so that the types of a block nested in
+another one and those at the positions of the arguments of its types are read alike.
+Two types with the same positions are read when they hold related types at the positions of each
+nesting whose relations hold what those of their positions do.
+These relations hold of types equal to related ones up to the values of their levels, so that the
 destructors of a codata type, read at the values of the levels of its instance, hold related
 instances at their positions at the levels of the instance, at which `NestPos` reads them. -/
-def posReading (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 0 []))
-    (hE : ∀ D A₁ A₂ A₁' A₂', E D A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
-      E D A₁' A₂') :
-    Reading sig ι Name (Name → Term 0 [] → Term 0 [] → Prop) where
-  rd use _ := NestPos sig ι E use
-  dr use := fun P m₁ m₂ _ _ ν₁ ν₂ ds θ₁ θ₂ => m₁ = m₂ →
-    NestDesPos sig ι (Sum.elim E P) use (fun D => (m₁ D).map .inr) (fun D => (m₂ D).map .inr)
-      (Nesting.map .inl @ν₁) (Nesting.map .inl @ν₂) ds @θ₁ @θ₂
+def posReading (sig : Signature) (ι : Interpretation) :
+    Reading sig ι (Term 0 [] → Term 0 [] → Prop) Unit where
+  rd use _ τ₁ τ₂ A₁ A₂ := τ₁ = τ₂ → ∀ ⦃β : Type⦄ (E : β → Term 0 [] → Term 0 [] → Prop),
+    (∀ b A₁ A₂ A₁' A₂', E b A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
+      E b A₁' A₂') → ∀ τ : Nest β, Nest.Rel (IndexRel.PosLe E) τ₁ τ → NestPos sig ι E use τ τ A₁ A₂
+  dr use _ m₁ m₂ Γ _ ν₁ ν₂ ds θ₁ θ₂ := m₁ = m₂ → @Eq (Nesting _ Γ) ν₁ ν₂ →
+    ∀ ⦃β : Type⦄ (E : β → Term 0 [] → Term 0 [] → Prop),
+    (∀ b A₁ A₂ A₁' A₂', E b A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
+      E b A₁' A₂') → ∀ (m : Name → Option β) (ν : Nesting β Γ),
+      Nest.MarksRel₃ (fun P b _ => IndexRel.PosLe E P b) m₁ m m →
+      Nesting.Rel (IndexRel.PosLe E) @ν₁ @ν → NestDesPos sig ι E use m m @ν @ν ds @θ₁ @θ₂
   ok := fun _ _ => True
-  plain := fun _ _ _ => .plain
-  nil := fun _ => .nil
+  plain := fun _ _ _ _ _ _ _ _ h => by
+    cases h
+    exact .plain
+  nil := fun _ _ _ _ _ _ _ _ _ => .nil
   plain_head := by
-    intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hν₁ hν₂ _ hΘ₁ _ _ _ hB₁ _ hds e
-    refine .cons (Term.nest_map_plain _ hν₁) (Term.nest_map_plain _ hν₂) fun f₁ f₂ hf => ?_
-    rw [← Nesting.map_lift, ← Nesting.map_lift]
-    exact hds f₁ f₂ (fun τ₁ τ₂ hτ => by
+    intro _ _ _ _ _ m₁ m₂ Γ d ns ps p q ς Θ B ψ ds ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' hν₁ _ _ hΘ₁ _ _ _ hB₁ _ hds
+      hm hν β E hE m ν hmr hνr
+    have hpl := (Term.nest_marks_rel₃ hmr (Nesting.liftN_rel₃ ps.length hνr) B).eq_plain.1.2 hν₁
+    refine .cons hpl hpl fun f₁ f₂ hf => hds f₁ f₂ (fun τ₁ τ₂ hτ => by
       have h := hf τ₁ τ₂ (hΘ₁ ▸ hτ)
-      rwa [hB₁] at h) e
+      rwa [hB₁] at h) hm ?_ E hE m _ hmr (Nesting.lift_rel₃ hνr)
+    obtain rfl : @ν₁ = @ν₂ := hν
+    rfl
   nested_head := by
-    intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hm₁ hm₂ _ _ _ hΘ₁ _ _ hrd _ hds e
-    refine .nested (fun τ₁ τ₂ hτ => ?_) fun f₁ f₂ => ?_
-    · rw [← Nesting.map_liftN, ← Nesting.map_liftN, Term.nest_map_of_nest_eq _ hm₁,
-        Term.nest_map_of_nest_eq _ hm₂]
-      exact NestPos.map (F := Sum.elim E _)
-        (hrd (fun _ _ _ => True) trivial τ₁ τ₂ (hΘ₁ ▸ hτ))
-    · rw [← Nesting.map_lift, ← Nesting.map_lift]
-      exact hds f₁ f₂ e
-  blk := fun P y _ B₁ B₂ => P y B₁ B₂
-  recursive_head := by
-    intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hy₁ hy₂ _ hΘ₁ _ hB _ hds e
-    subst e
-    refine .nested (fun τ₁ τ₂ hτ => ?_) fun f₁ f₂ => ?_
-    · rw [Term.nest, Term.nest, hy₁]
-      exact .direct (hB τ₁ τ₂ (hΘ₁ ▸ hτ))
-    · rw [← Nesting.map_lift, ← Nesting.map_lift]
-      exact hds f₁ f₂ rfl
+    intro _ _ _ _ m₁ m₂ Γ d ns ps p q ς Θ B κ₁ ψ ds ν₁ ν₂ θ₁ θ₂ θ₁' θ₂' _ _ _ hΘ₁ _ _ hrd _ hds
+      hm hν β E hE m ν hmr hνr
+    subst hm
+    obtain rfl : @ν₁ = @ν₂ := hν
+    exact .nested (fun τ₁ τ₂ hτ => hrd () trivial τ₁ τ₂ (hΘ₁ ▸ hτ) rfl E hE _
+        (Term.nest_marks_rel₃ hmr (Nesting.liftN_rel₃ ps.length hνr) B))
+      fun f₁ f₂ => hds f₁ f₂ rfl rfl E hE m _ hmr (Nesting.lift_rel₃ hνr)
+  blk := fun _ P₁ P₂ B₁ B₂ => P₁ = P₂ → P₁ B₁ B₂
+  direct := fun _ _ h e _ _ _ _ hr => by
+    cases hr with
+    | direct hr => exact .direct (hr _ _ (h (Nest.direct.inj e)))
+  ok_of_plain := fun _ _ _ _ => trivial
   inst := by
     intro _ _ decl D T qs ls ps as₁ as₂ as₁' as₂' νs₁ νs₂ hT hI hrec hdir hcl hadm _ hargs _
     have hinst : ∀ a : InstanceArgs 0 [] decl.scope, Term.LevelEquiv
@@ -361,8 +148,10 @@ def posReading (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 0 [])
         (.inst D qs ls ps a) := fun a => by
       rw [InstanceArgs.withVarying_split]
       exact decl.blockInstance_atLevels_subst hI a D
-    refine ⟨(decl.varyingRel sig ι hI as₁ as₁' as₂ as₂').on (decl.Reaches hI.inst D), trivial,
-      fun hfin => ?_⟩
+    refine ⟨(), trivial, fun hfin e β E hE τ hr => ?_⟩
+    cases Nest.inst.inj e
+    cases hr with
+    | inst hr =>
     refine .codata hT hI hadm (Level.ListEquiv.refl _) hrec hdir (fun h => (hcl h).1)
       ((decl.varyingRel sig ι hI as₁ as₁' as₂ as₂').on (decl.Reaches hI.inst D))
       ⟨.refl, _, _, hargs, hinst as₁', hinst as₂'⟩
@@ -378,47 +167,66 @@ def posReading (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 0 [])
     obtain ⟨_, _, he₂, -, hσ₂⟩ := decl.blockInstance_atLevels_subst_inv hI e₂
     obtain ⟨-, -, -, rfl, -, he₂⟩ := Term.inst.inj he₂
     cases he₂
-    refine NestDesPos.levelEquiv
-      (E := Sum.elim E
-        ((decl.varyingRel sig ι hI as₁ as₁' as₂ as₂').on (decl.Reaches hI.inst D)))
-      (elim_levelEquiv hE fun _ _ _ _ _ h h₁ h₂ => ⟨h.1, h.2.levelEquiv h₁ h₂⟩) ?_
+    have hE' := elim_levelEquiv
+      (P := (decl.varyingRel sig ι hI as₁ as₁' as₂ as₂').on (decl.Reaches hI.inst D))
+      (P' := (decl.varyingRel sig ι hI as₁ as₁' as₂ as₂').on (decl.Reaches hI.inst D)) hE
+      fun _ _ _ _ _ h h₁ h₂ => ⟨h.1, h.2.levelEquiv h₁ h₂⟩
+    exact NestDesPos.levelEquiv hE'
+      (hfin _ _ (fun _ _ hS bs₁ bs₂ hbs _ =>
+        ⟨hS, bs₁, bs₂, hbs, Term.LevelEquiv.refl _, Term.LevelEquiv.refl _⟩) T' hT' hD
+        bs₁ bs₂ hbs rfl rfl _ hE' _ _
+        (Nest.marks_rel₃ (r := fun P b _ => IndexRel.PosLe _ P b) (g := Sum.inr) _
+          fun _ _ _ h => h)
+        (innerNesting_posLe hr))
       (Destructors.substLevels_levelEquiv (fun i => Level.equivalence.trans
         (Level.ofNat_closedValue _) (hls.getFin hI.levels hI'.levels i)) _) hσ₁ hσ₂
-    rw [← Nest.marks_id_map]
-    exact hfin id id (fun _ _ hS bs₁ bs₂ hbs =>
-        ⟨hS, bs₁, bs₂, hbs, Term.LevelEquiv.refl _, Term.LevelEquiv.refl _⟩) T' hT' hD
-      bs₁ bs₂ hbs rfl
-  tr P m₁ m₂ _ _ ν₁ ν₂ Θ θ₁ θ₂ := m₁ = m₂ →
-    NestTelPos sig ι (Sum.elim E P) .map (fun D => (m₁ D).map .inr) (fun D => (m₂ D).map .inr)
-      (Nesting.map .inl @ν₁) (Nesting.map .inl @ν₂) Θ @θ₁ @θ₂
-  tr_nil := fun _ => .nil
+  tr _ m₁ m₂ Γ _ ν₁ ν₂ Θ θ₁ θ₂ := m₁ = m₂ → @Eq (Nesting _ Γ) ν₁ ν₂ →
+    ∀ ⦃β : Type⦄ (E : β → Term 0 [] → Term 0 [] → Prop),
+    (∀ b A₁ A₂ A₁' A₂', E b A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
+      E b A₁' A₂') → ∀ (m : Name → Option β) (ν : Nesting β Γ),
+      Nest.MarksRel₃ (fun P b _ => IndexRel.PosLe E P b) m₁ m m →
+      Nesting.Rel (IndexRel.PosLe E) @ν₁ @ν → NestTelPos sig ι E .map m m @ν @ν Θ @θ₁ @θ₂
+  tr_nil := fun _ _ _ _ _ _ _ _ _ => .nil
   plain_field := by
-    intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hν₁ hν₂ _ _ _ hΘ e
-    refine .cons (Term.nest_map_plain 0 hν₁) (Term.nest_map_plain 0 hν₂) fun a₁ a₂ ha => ?_
-    rw [← Nesting.map_lift, ← Nesting.map_lift]
-    exact hΘ a₁ a₂ ha e
+    intro _ _ _ _ m₁ m₂ Γ ps q p A Θ ν₁ ν₂ θ₁ θ₂ hν₁ _ _ _ _ hΘ hm hν β E hE m ν hmr hνr
+    have hpl := (Term.nest_marks_rel₃ hmr hνr A).eq_plain.1.2 hν₁
+    refine .cons hpl hpl fun a₁ a₂ ha => hΘ a₁ a₂ ha hm ?_ E hE m _ hmr (Nesting.lift_rel₃ hνr)
+    obtain rfl : @ν₁ = @ν₂ := hν
+    rfl
   nested_field := by
-    intro _ _ _ _ _ _ _ _ _ _ _ _ _ hm₁ hm₂ _ _ hA _ hΘ e
-    refine .nested ?_ fun a₁ a₂ => ?_
-    · rw [Term.nest_map_of_nest_eq _ hm₁, Term.nest_map_of_nest_eq _ hm₂, ← hm₁, ← hm₂]
-      exact NestPos.map (F := Sum.elim E _) hA
-    · rw [← Nesting.map_lift, ← Nesting.map_lift]
-      exact hΘ a₁ a₂ e
+    intro _ m₁ m₂ Γ ps q p A Θ ν₁ ν₂ θ₁ θ₂ _ _ _ _ hA _ hΘ hm hν β E hE m ν hmr hνr
+    subst hm
+    obtain rfl : @ν₁ = @ν₂ := hν
+    exact .nested (hA rfl E hE _ (Term.nest_marks_rel₃ hmr hνr A))
+      fun a₁ a₂ => hΘ a₁ a₂ rfl rfl E hE m _ hmr (Nesting.lift_rel₃ hνr)
   recursive_field := by
-    intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hy₁ hy₂ hP hΘ e
-    subst e
-    refine .nested ?_ fun a₁ a₂ => ?_
-    · rw [Term.nest, Term.nest, hy₁]
-      exact .direct hP
-    · rw [← Nesting.map_lift, ← Nesting.map_lift]
-      exact hΘ a₁ a₂ rfl
-  instData := fun hT hI hdir _ hctx hargs _ =>
-    ⟨_, trivial, fun h => .data hT hI (Level.ListEquiv.refl _) hdir _ _ hctx hargs
-      fun T' hT' c hc bs₁ bs₂ hbs => by
-        rw [← Nest.marks_id_map]
-        exact h id id (fun _ _ bs₁ bs₂ hbs =>
+    intro _ m₁ m₂ Γ ps q p D qs ls ps' Δ as Θ ν₁ ν₂ θ₁ θ₂ P₁ P₂ hP₁ hP₂ hP hΘ hm hν β E hE m ν
+      hmr hνr
+    subst hm
+    obtain rfl : @ν₁ = @ν₂ := hν
+    have hr := Term.nest_marks_rel₃ hmr hνr (.inst D qs ls ps' as)
+    rw [Term.nest, hP₁] at hr
+    refine .nested ?_ fun a₁ a₂ => hΘ a₁ a₂ rfl rfl E hE m _ hmr (Nesting.lift_rel₃ hνr)
+    generalize Term.nest m @ν (.inst D qs ls ps' as) = τ at hr
+    cases hr with
+    | direct hr => exact .direct (hr _ _ (hP (Option.some.inj (hP₁.symm.trans hP₂))))
+  instData := fun {_ decl _ _ _ _ _ as₁ as₂ as₁' as₂' _ _} hT hI hdir _ hctx hargs _ =>
+    ⟨(), trivial, fun h e β E hE τ hr => by
+      cases Nest.inst.inj e
+      cases hr with
+      | inst hr =>
+      have hE' := elim_levelEquiv
+        (P := decl.EqualInstances sig ι hI.toAsMany (fun x => (hI.levelSubst x).closedValue)
+          as₁' as₂' as₁ as₂) hE
+        fun _ _ _ _ _ h h₁ h₂ => TypeDeclaration.EqualInstances.levelEquiv
+          (InstanceArgs.LevelEquiv.refl _) (InstanceArgs.LevelEquiv.refl _) h h₁ h₂
+      exact .data hT hI (Level.ListEquiv.refl _) hdir _ _ hctx hargs fun T' hT' c hc bs₁ bs₂ hbs =>
+        h _ _ (fun _ _ bs₁ bs₂ hbs _ =>
             ⟨bs₁, bs₂, hbs, Term.LevelEquiv.refl _, Term.LevelEquiv.refl _⟩)
-          T' hT' c hc bs₁ bs₂ hbs rfl⟩
+          T' hT' c hc bs₁ bs₂ hbs rfl rfl _ hE' _ _
+          (Nest.marks_rel₃ (r := fun P b _ => IndexRel.PosLe _ P b) (g := Sum.inr) _
+            fun _ _ _ h => h)
+          (innerNesting_posLe hr)⟩
 
 /-- A reading reads at the inner use the type of a nested field or of the result of a nested
 destructor of a block that is strictly positive in the type variables of the block at the marks of
@@ -554,36 +362,12 @@ theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : s
         ValidEqTerm₀ sig ι B₁ B₂ (.sort (κ.atLevels ρ))) →
       ValidEqTerm₀ sig ι (((A₀.subst (decl.blockFamilies I as)).atLevels ρ).subst σ₁)
         (((A₀.subst (decl.blockFamilies I as)).atLevels ρ).subst σ₂) (.sort (κ₁.atLevels ρ))) := by
-  obtain ⟨q, l⟩ := κ
-  obtain rfl : q = .type := hq
-  have hκρ : κ₁.atLevels ρ ≼ Universe.atLevels ρ ⟨.type, l⟩ := Universe.substLevels_bounded _ hκ
-  have hctx : WfCtx sigT ctx :=
-    WfCtx.of_blockVariables _ (contextPresuppositions.hasType hA₀)
-  have hUnit : HasType sigT ctx (.inst "Unit" [] [l] [] .nil) (.sort ⟨.type, l⟩) :=
-    .inst hpre.unit.hasDeclaredType
-      ⟨⟨rfl, rfl⟩, rfl⟩ trivial (by exact .nil hctx)
-  have hU : ValidEqTerm₀ sig ι (((Term.inst "Unit" [] [l] [] .nil).atLevels ρ).subst σ₁)
-      (((Term.inst "Unit" [] [l] [] .nil).atLevels ρ).subst σ₂)
-      (.sort (Universe.atLevels ρ ⟨.type, l⟩)) := (hS.hasType hent hUnit ρ).2 σ₁ σ₂ hσ
-  have hsort : (decl.sort I).quality = .type := by rw [← hκI]
-  have hblock : ∀ D ∈ decl.names, ∀ σ : Subst 0 [] (Γ.extend decl.varyingParams.length),
+  subst hκI
+  have hsort : ∀ D ∈ decl.names, ∀ σ : Subst 0 [] (Γ.extend decl.varyingParams.length),
       ∃ k, (((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels ρ).subst
         σ).IsTypeOfSort sig .type k :=
-    fun D hD σ => hsort ▸ decl.blockInstance_isTypeOfSort hdecl I hD _ ρ σ
-  have hdq : ∀ D ∈ decl.names, ∀ τ₁ τ₂, EqSubst sig ι
-      (Context.empty.append (((decl.varyingTelescope I Level.var as).atLevels ρ).subst σ₁))
-      τ₁ τ₂ → ∀ q v k,
-      Computesι sig ι (((Term.inst "Unit" [] [l] [] .nil).atLevels ρ).subst σ₁) v →
-      v.IsTypeOfSort sig q k →
-      (∃ k, (((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels ρ).subst
-        (Subst.append σ₁ τ₁)).IsTypeOfSort sig q k) ∧
-        ∃ k, (((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels ρ).subst
-          (Subst.append σ₂ τ₂)).IsTypeOfSort sig q k :=
-    fun D hD τ₁ τ₂ _ q v k hv hk => by
-      obtain ⟨w, hw, k', hk'⟩ := hU.isTypeOfSort
-      cases Computesι.det hd hw hv
-      obtain ⟨rfl, -⟩ := hk.unique hd hk'
-      exact ⟨hblock D hD _, hblock D hD _⟩
+    fun D hD σ => hq ▸ decl.blockInstance_isTypeOfSort hdecl I hD _ ρ σ
+  have hκρ : κ₁.atLevels ρ ≼ (decl.sort I).atLevels ρ := Universe.substLevels_bounded _ hκ
   have hrelPos : ∀ D τ₁ τ₂, EqSubst sig ι
       (Context.empty.append (((decl.varyingTelescope I Level.var as).atLevels ρ).subst σ₁))
       τ₁ τ₂ → ((decl.params I).atLevels ρ).positionRel sig ι
@@ -594,42 +378,62 @@ theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : s
         (((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels ρ).subst
           (Subst.append σ₂ τ₂)) :=
     fun D _ _ hτ => decl.positionRel_boundVarying I D as ρ has hτ
-  have hP := Term.readsBlockNest (posReading sig ι _
-    (by exact fun _ _ _ _ _ h h₁ h₂ => Context.positionRel_levelEquiv h h₁ h₂)) use hS hent fresh
-    I as hA₀ hpos ρ (hread _) hσ id id (fun _ _ _ => True) hU (fun _ _ _ => NestPos.plain)
-    (fun _ _ _ => NestPos.plain) (fun D _ _ τ₁ τ₂ hτ _ => NestPos.direct (hrelPos D τ₁ τ₂ hτ)) hdq
-  refine ⟨fun R₁ R₂ hR₁ hR₂ hR => ?_, fun P Q₁ Q₂ hQ₁ hQ₂ hQ => ?_, ?_, hP.2, fun hinst => ?_⟩
-  · refine (Term.readsBlockNest (nestReading sig ι hd _) use hS hent fresh I as hA₀ hpos ρ
-      (hread _) hσ _ _ (Universe.atLevels ρ ⟨.type, l⟩).quality hU
-      (fun _ _ h => (nestReading sig ι hd _).plain ⟨Nat.le_refl _, rfl⟩ hκρ h)
-      (fun _ _ h => (nestReading sig ι hd _).plain ⟨Nat.le_refl _, rfl⟩ hκρ h)
-      (fun D hD _ τ₁ τ₂ hτ hr _ _ => by
-        obtain rfl := hr.quality_of_univ rfl hU
+  -- Each reading reads the type of the field at the marks of the block.
+  have key := fun {α J : Type} (R : Reading sig ι α J) (f₁ f₂ : Name → α) hdir =>
+    Term.reads_blockFamilies (rd := R.rd use.inner) (rdH := R.rd use) (ν₁ := Nesting.plain)
+      (ν₂ := Nesting.plain) hS hd hent hpre hdecl fresh I as hq hA₀ hpos ρ
+      (fun _ h => nomatch h) hσ (NestSubst.refl _ σ₁ σ₂) f₁ f₂
+      (fun hΛ hE hNS hn s hr => hread R (fun y => by rw [hΛ y]; rfl) hE hNS hn s hr) hdir
+  have hmap : ∀ {α : Type} (f : Name → α),
+      (A₀.subst (decl.blockFamilies I as)).nest (Nest.marks decl.names f) Nesting.plain =
+        ((A₀.subst (decl.blockFamilies I as)).blockNest decl.names).map f :=
+    fun f => (Term.blockNest_map _ f _).symm
+  let E := ((decl.params I).atLevels ρ).positionRel sig ι
+    (fun D => (decl.blockInstance I D (.identity decl.scope)).atLevels ρ) decl.varying
+    ((as.atLevels ρ).subst σ₁).toSubst ((as.atLevels ρ).subst σ₂).toSubst
+  have hP := key (posReading sig ι) E E fun D _ _ _ _ _ _ _ τ₁ τ₂ hτ => by
+      intro _ _ _ _ _ hr
+      cases hr with
+      | direct hr => exact .direct (hr _ _ (hrelPos D τ₁ τ₂ hτ))
+  refine ⟨fun R₁ R₂ hR₁ hR₂ hR => ?_, fun P Q₁ Q₂ hQ₁ hQ₂ hQ => ?_, ?_, fun hn => ?_,
+    fun hinst => ?_⟩
+  · have h := (key (nestReading sig ι hd _) R₁ R₂ fun D hD _ s U₁ U₂ hU hr τ₁ τ₂ hτ _ _ => by
+        obtain rfl := hr.quality_of_univ hq hU
         have heq : R₂ D (((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels
               ρ).subst (Subst.append σ₂ τ₂)) =
             R₁ D (((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels ρ).subst
               (Subst.append σ₁ τ₁)) :=
           funext fun t => funext fun u =>
             propext (hR D _ _ (hrelPos D τ₁ τ₂ hτ).1 t u).symm
-        exact ⟨_, .direct (hblock D hD _), heq ▸ .direct (hblock D hD _)⟩)
-      hdq).1 (Nest.map_rel₃ (fun D => hR₁ D) _) (Nest.map_rel₃ (fun D => hR₂ D) _)
-  · refine (Term.readsBlockNest (runNestReading sig ι hd P _) use hS hent fresh I as hA₀ hpos ρ
-      (hread _) hσ _ _ () hU
-      (fun _ _ h => (runNestReading sig ι hd P _).plain (i := ()) (Nat.le_refl _) hκρ h)
-      (fun _ _ h => (runNestReading sig ι hd P _).plain (i := ()) (Nat.le_refl _) hκρ h)
-      (fun D _ _ τ₁ τ₂ hτ _ _ _ => by
+        exact ⟨_, .direct (hsort D hD _), heq ▸ .direct (hsort D hD _)⟩).1
+      ((decl.sort I).atLevels ρ).quality fun _ _ h =>
+        ⟨(nestReading sig ι hd _).plain ⟨Nat.le_refl _, rfl⟩ hκρ h,
+          (nestReading sig ι hd _).plain ⟨Nat.le_refl _, rfl⟩ hκρ h⟩
+    rw [hmap, hmap] at h
+    exact h (Nest.map_rel₃ (fun D => hR₁ D) _) (Nest.map_rel₃ (fun D => hR₂ D) _)
+  · have h := (key (runNestReading sig ι hd P _) Q₁ Q₂ fun D _ _ _ _ _ _ _ τ₁ τ₂ hτ _ _ => by
         have heq : Q₂ D (((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels
               ρ).subst (Subst.append σ₂ τ₂)) =
             Q₁ D (((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels ρ).subst
               (Subst.append σ₁ τ₁)) :=
           funext fun H => funext fun t => funext fun a =>
             propext (hQ D _ _ (hrelPos D τ₁ τ₂ hτ).1 H t a).symm
-        exact ⟨_, .direct, heq ▸ .direct⟩) hdq).1 (Nest.map_rel₃ (fun D => hQ₁ D) _)
-      (Nest.map_rel₃ (fun D => hQ₂ D) _)
-  · have h := hP.1
-    rwa [Nest.map_id] at h
+        exact ⟨_, .direct, heq ▸ .direct⟩).1 () fun _ _ h =>
+        ⟨(runNestReading sig ι hd P _).plain (i := ()) (Nat.le_refl _) hκρ h,
+          (runNestReading sig ι hd P _).plain (i := ()) (Nat.le_refl _) hκρ h⟩
+    rw [hmap, hmap] at h
+    exact h (Nest.map_rel₃ (fun D => hQ₁ D) _) (Nest.map_rel₃ (fun D => hQ₂ D) _)
+  · have h := hP.1 () fun _ _ h => ⟨(posReading sig ι).plain (κ := κ₁.atLevels ρ) trivial
+      (Universe.preorder.refl _) h, (posReading sig ι).plain (κ := κ₁.atLevels ρ) trivial
+      (Universe.preorder.refl _) h⟩
+    exact h rfl E (fun _ _ _ _ _ h h₁ h₂ => Context.positionRel_levelEquiv h h₁ h₂) _
+      (Term.nest_marks_rel₃ (Nest.marks_rel₃ (r := fun P b _ => IndexRel.PosLe _ P b) (g := id) _
+        fun _ _ _ h => h) (fun _ _ => .plain) _)
+  · exact hP.2 (by
+      rw [hmap]
+      exact Nest.isPlain_eq_false fun h => hn (Nest.map_eq_plain.1 h))
   · have hE : EqSubst sig ι
-        ((ctx.blockVariables (decl.varyingTelescope I Level.var as) ⟨.type, l⟩
+        ((ctx.blockVariables (decl.varyingTelescope I Level.var as) (decl.sort I)
           decl.names.length).atLevels ρ)
         (Subst.snocNames (e := .family decl.varyingParams) σ₁
           (fun D => ((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels ρ).subst
