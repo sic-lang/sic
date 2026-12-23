@@ -1,6 +1,7 @@
 module
 
 public import Sic.Core.RunTime.Relation.Recursors.Nested
+public import Sic.Core.Soundness.Recursors.Nested
 import Sic.Core.Meaning.Uniqueness.Per
 import Sic.Core.Soundness.Nesting.Positions
 import Sic.Core.Substitution.Nesting
@@ -29,7 +30,7 @@ open Sic.Grading
 section
 
 variable (sig : Signature) (ι : Interpretation) (P : Program) (v : Lifting.Variables)
-  (ρ₁ : Lifting 0 [] []) {nv : Nat} (φ : ResultFamily nv) (block : Name → Option Shape.Motive)
+  (ρ₁ : Lifting 0 [] []) (φ : BlockResults 0 []) (block : Name → Option Shape.Motive)
   (ϱ : Multiplicity) {m₀ : Nat} (Ns₀ : TargetBranches m₀) (E₀ : List Nat) (Hb : Heap)
 
 /-- The leaf `x` given at a position that holds the type `D` of the block, for the recursor of the
@@ -45,7 +46,7 @@ end
 section
 
 variable {sig : Signature} {ι : Interpretation} {P : Program} {v : Lifting.Variables}
-  {ρ₁ : Lifting 0 [] []} {nv : Nat} {φ : ResultFamily nv} {block : Name → Option Shape.Motive}
+  {ρ₁ : Lifting 0 [] []} {φ : BlockResults 0 []} {block : Name → Option Shape.Motive}
   {ϱ : Multiplicity} {m₀ : Nat} {Ns₀ : TargetBranches m₀} {E₀ : List Nat} {Hb : Heap}
   {EI : IndexRel (Term 0 [])}
 

@@ -38,17 +38,14 @@ theorem Terms.ResultTypes.ofTypeDeclarations
 
 theorem Term.NestedResult.ofTypeDeclarations
     (hs : ∀ decl, Entry.typeDeclaration decl ∈ sig → Entry.typeDeclaration decl ∈ sig')
-    {Γ : Scope} {ρ : Lifting k Γ Γ} {nv : Nat}
-    {φ : Name → Term k
-      ((Γ.extend (List.replicate nv (⟨.zero, .zero⟩ : Parameter)).length).extend 1)}
-    {n : Nest Name}
-    {A t e : Term k Γ} (h : Term.NestedResult sig v ρ φ n A t e) :
-    Term.NestedResult sig' v ρ φ n A t e := by
+    {Γ : Scope} {ρ : Lifting k Γ Γ} {ℱ : BlockResults k Γ} {n : Nest Name}
+    {A t e : Term k Γ} (h : Term.NestedResult sig v ρ ℱ n A t e) :
+    Term.NestedResult sig' v ρ ℱ n A t e := by
   induction h with
   | block hD => exact .block hD
-  | inst h hn hI hνs hasu has hvn hS hL hgl hgs _ hgp ih =>
+  | inst h hn hI hνs hasu has hvn hS hL hgl hgs hN _ ih =>
     exact .inst ⟨hs _ h.1, h.2⟩ hn hI hνs hasu (has.ofTypeDeclarations hs) hvn hS (hs _ hL) hgl
-      hgs ih hgp
+      hgs hN ih
 
 theorem Terms.ResultTerms.ofTypeDeclarations
     (hs : ∀ decl, Entry.typeDeclaration decl ∈ sig → Entry.typeDeclaration decl ∈ sig')

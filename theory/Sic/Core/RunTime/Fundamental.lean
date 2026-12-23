@@ -7,7 +7,6 @@ public import Sic.Core.Usage
 import Sic.Core.Meaning.Judgments
 import Sic.Core.Prelude.Substitution
 import Sic.Core.Results.Functionality
-import Sic.Core.Results.Substitution
 import Sic.Core.RunTime.Relation.DeclaredTypes
 import Sic.Core.RunTime.Relation.Observations
 import Sic.Core.RunTime.Relation.Recursors

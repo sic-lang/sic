@@ -1,7 +1,7 @@
 module
 
+public import Sic.Core.Results.Existence
 public import Sic.Core.Typing
-import Sic.Core.Results.Existence
 import Sic.Core.Typing.Lifting
 import Sic.Core.Typing.Presuppositions
 
@@ -14,6 +14,8 @@ have types have recursive results.
 
 A well-formed signature has distinct names and declares each of its liftings after the destructors
 that it lifts, which is what the existence of the results asks of a signature.
+The types of the block, which the positions of the fields hold, are not liftings: a corecursor of a
+lifting marks the type that it lifts by the name of this lifting.
 
 The RFC names the variables, so that the lifting of a recursor keeps each of them.
 With de Bruijn indices, it is a lifting of a scope in itself that renames no variable, taken under
@@ -37,11 +39,11 @@ theorem WfSig.exists_resultTerms {sig : Signature} (h : WfSig sig) {k : Nat}
     {R : Telescope k (Γ.extend ps.length) ps'} {πs : List Grade}
     (hR : Terms.ResultTypes sig v (ρ.liftN ps.length) ns ps Θ.types
       (Args.bound (Γ := Γ) ps).terms R πs)
-    {nv : Nat} (hv : ρ.Varying nv)
+    (hN : ∀ μ ∈ ns, ∀ E, μ.Holds E → sig.NotLifting E) {nv : Nat} (hv : ρ.Varying nv)
     (φ : Name → Term k
       ((Γ.extend (List.replicate nv (⟨.zero, .zero⟩ : Parameter)).length).extend 1))
     (ts : Args k Γ ps) :
     ∃ rs : Args k Γ ps', Terms.ResultTerms sig v ρ φ ns ps (Θ.typesAt ts) ts.terms rs :=
-  Telescope.exists_resultTerms h.distinct h.liftsInOrder hρ hid hR hv φ ts
+  Telescope.exists_resultTerms h.distinct h.liftsInOrder hρ hid hR hN hv φ ts
 
 end Sic.Core

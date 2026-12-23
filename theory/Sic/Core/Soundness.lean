@@ -8,7 +8,6 @@ import Sic.Core.Meaning.Judgments
 import Sic.Core.Positivity.Nesting
 import Sic.Core.Prelude.Substitution
 import Sic.Core.Results.Extension
-import Sic.Core.Results.Substitution
 import Sic.Core.Resumption.Extension
 import Sic.Core.Resumption.Substitution
 import Sic.Core.Soundness.Coinduction

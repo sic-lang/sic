@@ -233,7 +233,7 @@ theorem RunsAs.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         (Lifting.ofMotives decl.names qs ls ps
           (hI.varyingTelescope (as.subst σ)) (as.subst σ) κ.level χ'
           (Cs.subst σ))
-        (Term.recursorAt r ς χ' qs ls ps (as.subst σ) κ (Cs.subst σ) (us.subst σ))
+        (.ofBlock (Term.recursorAt r ς χ' qs ls ps (as.subst σ) κ (Cs.subst σ) (us.subst σ)))
         (sig.blockShapes decl.names qs ps χ') r.run ϱ (Ns.rename g₁) E₁ H
         (((decl.params hI.inst).atLevels fun i => (hI.levelSubst i).closedValue).positionRel
           sig ι (fun D => (decl.blockInstance hI.inst D (.identity decl.scope)).atLevels
@@ -275,6 +275,7 @@ theorem RunsAs.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
           (Cs.subst σ)).ren = b₁.varying decl.varying :=
         Args.rename_id_of (fun _ => rfl) _
       dsimp only
+      dsimp only [BlockResults.ofBlock]
       rw [Term.recursorAt_motiveAt, hid, Term.motiveAt_subst_closed]
       exact hrun
   -- The family is closed under `(®_c)` on the support.
@@ -385,6 +386,7 @@ theorem RunsAs.recursor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
               (Cs.subst σ)).ren = b₁.varying decl.varying :=
             Args.rename_id_of (fun _ => rfl) _
           dsimp only
+          dsimp only [BlockResults.ofBlock]
           rw [Term.recursorAt_motiveAt, hid, Term.motiveAt_subst_closed]
           exact hrun'
         · have hn : (con.fields hI.inst).nestAt decl.names l = .inst ms := by
@@ -610,7 +612,7 @@ theorem RunsAs.recursor_skeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         (Lifting.ofMotives decl.names qs ls ps
           (hI.varyingTelescope (as.subst σ)) (as.subst σ) κ.level χ'
           (Cs.subst σ))
-        (Term.recursorAt r ς χ' qs ls ps (as.subst σ) κ (Cs.subst σ) (us.subst σ))
+        (.ofBlock (Term.recursorAt r ς χ' qs ls ps (as.subst σ) κ (Cs.subst σ) (us.subst σ)))
         (sig.blockShapes decl.names qs ps χ') .omega (Ns.rename g₁) E₁ H
         (((decl.params hI.inst).atLevels fun i => (hI.levelSubst i).closedValue).positionRel
           sig ι (fun D => (decl.blockInstance hI.inst D (.identity decl.scope)).atLevels
@@ -661,6 +663,7 @@ theorem RunsAs.recursor_skeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
           (Cs.subst σ)).ren = b₁.varying decl.varying :=
         Args.rename_id_of (fun _ => rfl) _
       dsimp only
+      dsimp only [BlockResults.ofBlock]
       rw [Term.recursorAt_motiveAt, hid, Term.motiveAt_subst_closed]
       exact RunsAs.recursor_of_redStar hd hv hadm hprem hrp.recursor hσ hj₃ hC₃
         ((hE₀.isPer _).right f₁) hcv.1 hvt hrun
@@ -815,6 +818,7 @@ theorem RunsAs.recursor_skeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
               (Cs.subst σ)).ren = b₁.varying decl.varying :=
             Args.rename_id_of (fun _ => rfl) _
           dsimp only
+          dsimp only [BlockResults.ofBlock]
           rw [Term.recursorAt_motiveAt, hid, Term.motiveAt_subst_closed]
           exact RunsAs.recursor_of_redStar hd hv hadm hprem hrp.recursor hσ hj₃ hC₃
             ((hE₀.isPer _).right f₁) hcv.1 hvt hrun'

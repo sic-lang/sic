@@ -1,10 +1,8 @@
 module
 
-public import Sic.Core.Lifting.Substitution
 public import Sic.Core.Soundness.Recursors.Nested
 import Sic.Core.Lifting.Instantiation
 import Sic.Core.Meaning.Judgments
-import Sic.Core.Results.Substitution
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Nesting.Positions
 import Sic.Core.Soundness.Substitution
@@ -101,18 +99,10 @@ theorem ValidEqFields₀.positions {κ : Universe 0} {names : List Name}
       | direct D => exact ValidEqFields₀.positions ns hrs' (h.2 t₁ t₂) hts
       | inst νs => exact ValidEqFields₀.positions ns hrs' (h.2.2.2.2.2 t₁ t₂) hts
 
-/-- The nested result of a term at a position that holds a type of the block is its result at the
-arguments that vary of its instance. -/
-theorem Term.NestedResult.inv_direct {k : Nat} {Γ : Scope} {ρ : Lifting k Γ Γ} {nv : Nat}
-    {ℱ : Name → Term k
-      ((Γ.extend (List.replicate nv (⟨.zero, .zero⟩ : Parameter)).length).extend 1)}
-    {E : Name} {A t e : Term k Γ} (h : Term.NestedResult sig v ρ ℱ (.direct E) A t e) :
-    ∃ (Δ : Scope) (D : Name) (qs : List Quality) (ls : List (Level k)) (ps : List Grade)
-      (as : InstanceArgs k Γ (Δ.extend nv)),
-      A = .inst D qs ls ps as ∧ e = (ℱ E).motiveAt (as.varying nv) t := by
-  cases h with
-  | block _ => exact ⟨_, _, _, _, _, _, rfl, rfl⟩
-  | inst _ hn => exact absurd rfl (hn E)
+/-- The recursive results of the closed terms of the types of a block: a term over the arguments
+that vary of their instances and the term. -/
+abbrev ResultFamily (n : Nat) : Type :=
+  Name → Term 0 ((Scope.extend [] (List.replicate n (⟨.zero, .zero⟩ : Parameter)).length).extend 1)
 
 /-- A type lifted at a position that holds a type of the block is the motive of this type at the
 arguments that vary of its instance. -/
@@ -139,12 +129,12 @@ theorem ResultSoundAt.ofMotives_direct {names : List Name} {qs : List Quality}
         some ⟨(List.replicate nv (⟨.zero, .zero⟩ : Parameter)).length, C⟩ →
       ∀ (Δ : Scope) (F : Name) (qs₁ : List Quality) (ls₁ : List (Level 0)) (ps₁ : List Grade)
         (as₁ : InstanceArgs 0 [] (Δ.extend nv)), A₁ = .inst F qs₁ ls₁ ps₁ as₁ →
-      ∀ e₂, Term.NestedResult sig v ρ₂ φ₂ (.direct D) A₂ t₂ e₂ →
+      ∀ e₂, Term.NestedResult sig v ρ₂ (.ofBlock φ₂) (.direct D) A₂ t₂ e₂ →
       ValidType₀ sig ι (C.motiveAt (as₁.varying nv) t₁) →
       ValidEqTerm₀ sig ι ((φ₁ D).motiveAt (as₁.varying nv) t₁) e₂
         (C.motiveAt (as₁.varying nv) t₁)) :
-    ResultSoundAt sig ι v (Lifting.ofMotives names qs ls ps Θ asR l χ Cs) ρ₂ φ₁ φ₂ (.direct D)
-      A₁ A₂ t₁ t₂ := by
+    ResultSoundAt sig ι v (Lifting.ofMotives names qs ls ps Θ asR l χ Cs) ρ₂ (.ofBlock φ₁)
+      (.ofBlock φ₂) (.direct D) A₁ A₂ t₁ t₂ := by
   intro e₁ e₂ A' m he₁ he₂ hL hty
   obtain ⟨Δ₁, F, qs₁, ls₁, ps₁, as₁, rfl, rfl⟩ := he₁.inv_direct
   obtain ⟨b, Δ₂, _, qs₂, ls₂, ps₂, as₂, hb, hA, rfl⟩ := hL.inv_direct
@@ -175,7 +165,7 @@ theorem EqSubst.resultTerms (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       E D A₁' A₂')
     {ρ₁ ρ₂ : Lifting 0 [] []} {nv : Nat} {φ₁ φ₂ : ResultFamily nv} {n : Nat} {s : Quality}
     (hblock : ∀ D b, ρ₁.block D = some b → ∃ b', ρ₂.block D = some b')
-    {L : Name → NestLeaf} (hL : ∀ D, ResultLeaf sig ι v ρ₁ ρ₂ φ₁ φ₂ E D (L D))
+    {L : Name → NestLeaf} (hL : ∀ D, ResultLeaf sig ι v ρ₁ ρ₂ (.ofBlock φ₁) (.ofBlock φ₂) E D (L D))
     (hLc : ∀ D, LeafCongr sig ι (L D)) {Δ' Δ : Scope} {ρ : Lifting 0 Δ' Δ}
     {ns : List (Nest Name)} {ps : List Parameter} {As xs : Terms 0 Δ} {ps' : List Parameter}
     {R : Telescope 0 Δ' ps'} {πs : List Grade} (h : Terms.ResultTypes sig v ρ ns ps As xs R πs) :
@@ -199,8 +189,8 @@ theorem EqSubst.resultTerms (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       (∃ F, NestRel sig ι n (fun m _ => levelRel sig ι m) s (ν.map L) (A.subst θ) F ∧
         F (x.subst θ) t₂) →
       NestPos sig ι false E .field ν ν (A.subst θ) A₂ →
-      Term.NestedResult sig v ρ₁ φ₁ ν (A.subst θ) (x.subst θ) e₁ →
-      Term.NestedResult sig v ρ₂ φ₂ ν A₂ t₂ e₂ →
+      Term.NestedResult sig v ρ₁ (.ofBlock φ₁) ν (A.subst θ) (x.subst θ) e₁ →
+      Term.NestedResult sig v ρ₂ (.ofBlock φ₂) ν A₂ t₂ e₂ →
       ValidEqTerm₀ sig ι e₁ e₂ (A'.subst θ') := by
     intro Δ' Δ ρ ν A x A' m θ θ' hA hs ctx hctx hθ' A₂ t₂ e₁ e₂ hν hN hP he₁ he₂
     obtain ⟨F, hF, hFt⟩ := hN
@@ -210,7 +200,8 @@ theorem EqSubst.resultTerms (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       ((validCtx₀_var ctx A').1 hctx).2 θ' θ' hθ'
     exact NestRel.resultSound (v := v) hd hord hE hF
       (Nest.map_rel₃ (r := fun a _ _ => LeafCongr sig ι a) (f := L) (g := L) (h := L) hLc ν)
-      (Nest.rel_map (r := ResultLeaf sig ι v ρ₁ ρ₂ φ₁ φ₂ E) (f := L) hL ν) hP nofun _ _ hFt _ _
+      (Nest.rel_map (r := ResultLeaf sig ι v ρ₁ ρ₂ (.ofBlock φ₁) (.ofBlock φ₂) E) (f := L) hL ν)
+      hP nofun _ _ hFt _ _
       (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _) _ _ _ _ he₁ he₂ hL' hty
   induction h with
   | nil =>
@@ -345,7 +336,7 @@ theorem EqSubst.constructorResultTerms (hd : sig.Distinct) (hord : sig.LiftsInOr
       E D A₁' A₂')
     {ρ₁ ρ₂ : Lifting 0 [] []} {nv : Nat} {φ₁ φ₂ : ResultFamily nv} {n : Nat} {s : Quality}
     (hblock : ∀ D b, ρ₁.block D = some b → ∃ b', ρ₂.block D = some b')
-    {L : Name → NestLeaf} (hL : ∀ D, ResultLeaf sig ι v ρ₁ ρ₂ φ₁ φ₂ E D (L D))
+    {L : Name → NestLeaf} (hL : ∀ D, ResultLeaf sig ι v ρ₁ ρ₂ (.ofBlock φ₁) (.ofBlock φ₂) E D (L D))
     (hLc : ∀ D, LeafCongr sig ι (L D)) {j g k' : Nat} {Γ Ξ : Scope}
     {c : Constructor j g k' Ξ} {I : Instance j g} {names : List Name} {ls₁ ls₂ : Fin k' → Level 0}
     {as₁ : InstanceArgs 0 Γ Ξ} {as₂ : InstanceArgs 0 [] Ξ} {ρ : Lifting 0 Γ Γ}

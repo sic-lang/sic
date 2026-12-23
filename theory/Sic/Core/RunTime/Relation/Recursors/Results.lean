@@ -235,14 +235,15 @@ theorem Args.evalResults (hd : sig.Distinct) {v : Lifting.Variables} {ρr ϱ : M
     Telescope.ValidSorts₀ sig ι (R.subst θ') →
     Terms.RecAt
       (fun D A t b => ∀ (e A' : Term 0 []) (mr : Lifting.Result 0),
-        Term.NestedResult sig v ρ₁ φ (.direct D) A t e → Term.Lifts sig v ρ₁ (.direct D) t A A' mr →
+        Term.NestedResult sig v ρ₁ (.ofBlock φ) (.direct D) A t e →
+        Term.Lifts sig v ρ₁ (.direct D) t A A' mr →
         ∀ ϖ H', H₀.Extends H' → ∀ {m' : Nat} (g : TargetRen m' m) (E' : List Nat),
         (∀ x : Fin m, u x → ∃ y : Fin m', g x = some y ∧ E'[(y : Nat)]? = E[(x : Nat)]?) →
         ∃ w H₂ tr, EvalRec P ϖ H' E' ρr ϱ (Ns.rename g) b w H₂ tr ∧ H'.Extends H₂ ∧
           RunsAs sig ι P H₂ e w A')
       (fun ν A t b => ∀ (σ : Shape) (π χ : Grade) (e A' : Term 0 []) (mr : Lifting.Result 0),
         A.shape v lookup block Nesting.plain ν = some ⟨.lifting σ, π, χ⟩ →
-        Term.NestedResult sig v ρ₁ φ ν A t e → Term.Lifts sig v ρ₁ ν t A A' mr →
+        Term.NestedResult sig v ρ₁ (.ofBlock φ) ν A t e → Term.Lifts sig v ρ₁ ν t A A' mr →
         (∃ vA R', Computesι sig ι A' vA ∧ HasRun sig ι P vA R') → ValidTerm₀ sig ι e A' →
         ∀ ϖ H' (c : Nat) (π' : Multiplicity), H₀.Extends H' → H'[c]? = some (.cell π' b) →
         ∀ {m' : Nat} (g : TargetRen m' m) (E' : List Nat),

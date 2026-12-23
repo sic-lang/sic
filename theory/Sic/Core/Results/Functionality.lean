@@ -61,12 +61,10 @@ theorem Terms.ResultTypes.unique (hd : sig.Distinct) :
 
 /-- A term has one recursive result at most, at its type and at its nesting.
 RFC: `\mathsf{unique}_{\mathsf{res}}` -/
-theorem Term.NestedResult.unique (hd : sig.Distinct) {nv : Nat} :
-    {Γ : Scope} → {ρ : Lifting k Γ Γ} →
-      {φ : Name → Term k ((Γ.extend (List.replicate nv (⟨.zero, .zero⟩ : Parameter)).length).extend
-        1)} → {n : Nest Name} →
-      {A t e₁ e₂ : Term k Γ} → Term.NestedResult sig v ρ φ n A t e₁ →
-        Term.NestedResult sig v ρ φ n A t e₂ → e₁ = e₂
+theorem Term.NestedResult.unique (hd : sig.Distinct) :
+    {Γ : Scope} → {ρ : Lifting k Γ Γ} → {ℱ : BlockResults k Γ} → {n : Nest Name} →
+      {A t e₁ e₂ : Term k Γ} → Term.NestedResult sig v ρ ℱ n A t e₁ →
+        Term.NestedResult sig v ρ ℱ n A t e₂ → e₁ = e₂
   | _, _, _, _, _, _, _, _, .block (D := D) (qs := qs) (ls := ls) (ps := ps) (as := as) _, h₂ => by
     generalize hA : Term.inst D qs ls ps as = A at h₂
     cases h₂ with
@@ -78,7 +76,7 @@ theorem Term.NestedResult.unique (hd : sig.Distinct) {nv : Nat} :
     | inst _ hn => exact absurd rfl (hn _)
   | _, _, _, _, _, _, _, _,
       .inst (decl := decl) (D := D) (qs := qs) (ls := ls) (ps := ps) (as := as) (S := S) h₁ hn₁ _
-        hνs₁ hasu₁ has₁ _ _ hL₁ hgl₁ hgs₁ hgt₁ hgp₁,
+        hνs₁ hasu₁ has₁ _ _ hL₁ hgl₁ hgs₁ _ hgt₁,
       h₂ => by
     generalize hA : Term.inst D qs ls ps as = A at h₂
     cases h₂ with
@@ -86,7 +84,7 @@ theorem Term.NestedResult.unique (hd : sig.Distinct) {nv : Nat} :
       injection hA with _ _ hD
       subst hD
       exact absurd rfl (hn₁ _)
-    | inst h₂ _ _ hνs₂ hasu₂ has₂ _ _ hL₂ hgl₂ hgs₂ hgt₂ hgp₂ =>
+    | inst h₂ _ _ hνs₂ hasu₂ has₂ _ _ hL₂ hgl₂ hgs₂ _ hgt₂ =>
       injection hA with _ _ hD hqs hls hps has
       subst hD hqs hls hps
       obtain ⟨rfl, hT⟩ := hd.hasCodataType_unique h₁ h₂
@@ -104,18 +102,9 @@ theorem Term.NestedResult.unique (hd : sig.Distinct) {nv : Nat} :
       obtain ⟨p, q, ς, ps₁, Ξ, Θ, B, ψ, hd₁, g₁, hg₁⟩ := hgs₁ i _ (List.getElem?_eq_getElem hi')
       obtain ⟨_, _, _, ps₂, _, _, _, _, hd₂, g₂, hg₂⟩ := hgs₂ i _ (List.getElem?_eq_getElem hi')
       obtain ⟨-, rfl⟩ := hd₁.params_unique (hd.destructors_nodup h₁) hd₂
-      by_cases hB : B.blockNest decl.names = .direct D
-      · obtain ⟨Δ₁, _, _, _, bs₁, hR₁, rfl⟩ :=
-          hgp₁ i _ p q ς ps₁ Ξ Θ B ψ g₁ (List.getElem?_eq_getElem hi') hd₁ hB hg₁
-        obtain ⟨Δ₂, _, _, _, bs₂, hR₂, rfl⟩ :=
-          hgp₂ i _ p q ς ps₁ Ξ Θ B ψ g₂ (List.getElem?_eq_getElem hi') hd₁ hB hg₂
-        injection hR₁.symm.trans hR₂ with _ hΔ _ _ _ _ hbs
-        obtain rfl := Scope.extend_inj _ hΔ
-        cases eq_of_heq hbs
-        exact hg₁.trans hg₂.symm
       obtain rfl := Term.NestedResult.unique hd
-        (hgt₁ i _ p q ς ps₁ Ξ Θ B ψ g₁ (List.getElem?_eq_getElem hi') hd₁ hB hg₁)
-        (hgt₂ i _ p q ς ps₁ Ξ Θ B ψ g₂ (List.getElem?_eq_getElem hi') hd₁ hB hg₂)
+        (hgt₁ i _ p q ς ps₁ Ξ Θ B ψ g₁ (List.getElem?_eq_getElem hi') hd₁ hg₁)
+        (hgt₂ i _ p q ς ps₁ Ξ Θ B ψ g₂ (List.getElem?_eq_getElem hi') hd₁ hg₂)
       exact hg₁.trans hg₂.symm
 
 /-- The terms of fields have one list of recursive results at most.

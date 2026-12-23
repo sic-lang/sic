@@ -585,7 +585,8 @@ theorem InstanceArgs.Lifts.shapes_instantiate {block₀ : Name → Option Shape.
     have ht : ns.tail = [] := by rw [hns]; rfl
     have hI' := (hI.liftN a.params.length).weaken (e := .var)
     have hb' := Lifting.blockShapes_liftN_weaken (block := block) a.params.length (e := .var) hb
-    obtain ⟨m₁, hm₁⟩ := hex (Term.Lifts.instantiate hB hh hI')
+    obtain ⟨m₁, hm₁⟩ := hex (Term.Lifts.instantiate hB
+        (hh.trans (Term.nest_plain (fun _ _ => rfl) B).symm) hI' .none)
       (ν₀ := Nesting.liftN a.params.length @νs')
       (fun x => .inl ⟨hI'.motive' x, Nesting.liftN_plain _ hνs' _ x⟩) hb'
     have he := Term.Lifts.shape_instantiate (block₀ := block₀) hex hB hh hI'

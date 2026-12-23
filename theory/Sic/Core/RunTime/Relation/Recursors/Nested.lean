@@ -1,9 +1,10 @@
 module
 
+public import Sic.Core.Lifting.Extension
+public import Sic.Core.Meaning.Equality.Properties
 public import Sic.Core.Meaning.RunTime.Monotonicity
 public import Sic.Core.RunTime.Relation
 public import Sic.Core.Shape.Results.Substitution
-public import Sic.Core.Soundness.Recursors.Nested
 public import Sic.Core.Syntax.Signature
 import Sic.Core.Erasure.Renaming
 import Sic.Core.Meaning.Equality.Nesting
@@ -21,6 +22,7 @@ import Sic.Core.Shape.Results.Factor
 import Sic.Core.Shape.Results.Lifting
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Nesting.Positions
+import Sic.Core.Soundness.Recursors.Nested
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
 
@@ -63,7 +65,7 @@ def Target.RunsTo (Q : RunRel) (t : Term 0 []) {m : Nat} (E : List Nat) (H : Hea
       ∀ ϖ H₁, H.Extends H₁ →
       ∃ a H₂ tr, Eval P ϖ H₁ E' (M.rename f) a H₂ tr ∧ H₁.Extends H₂ ∧ Q H₂ t a
 
-variable (v : Lifting.Variables) (ρ₁ : Lifting 0 [] []) {nv : Nat} (φ : ResultFamily nv)
+variable (v : Lifting.Variables) (ρ₁ : Lifting 0 [] []) (φ : BlockResults 0 [])
   (block : Name → Option Shape.Motive) (ρ ϱ : Multiplicity) {m₀ : Nat}
   (Ns₀ : TargetBranches m₀) (E₀ : List Nat) (Hb : Heap)
 
@@ -178,7 +180,7 @@ runs at such arguments. -/
 section
 
 variable {sig : Signature} {ι : Interpretation} {P : Program} {v : Lifting.Variables}
-  {ρ₁ : Lifting 0 [] []} {nv : Nat} {φ : ResultFamily nv} {block : Name → Option Shape.Motive}
+  {ρ₁ : Lifting 0 [] []} {φ : BlockResults 0 []} {block : Name → Option Shape.Motive}
   {ρ ϱ : Multiplicity} {m₀ : Nat} {Ns₀ : TargetBranches m₀} {E₀ : List Nat} {Hb : Heap}
 
 theorem RunTelRel.of_scale (hd : sig.Distinct) {n n' : Nat} {ps : List Parameter}
@@ -599,7 +601,7 @@ theorem NestedRunsAt.inst_coind (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         hRΘ' (fun _ => rfl) _ _ hΘ' (fun _ => rfl) H' ts'.terms bs' hts'
       have hBnd : B.blockNest decl.names ≠ .direct D := fun h' => nomatch hBp.symm.trans h'
       rw [← hLB b] at hgt₁
-      have hN := (hgt₁ _ d' p q ς ps₁ Ξ Θ B ψ g₁ hidx hpos hBnd hg₁).lifting_closed hvn₁ t' ts
+      have hN := (hgt₁ _ d' p q ς ps₁ Ξ Θ B ψ g₁ hidx hpos hBp hg₁).lifting_closed hvn₁ t' ts
       rw [InstanceArgs.varying_withVarying] at hN
       have hL'' := hBL'.subst (Lifting.Substitutes.closedArgs ρ₁ ts)
       rw [Term.rename_id_of (Ren.liftN_id_of _ hid₁), Term.subst_append,
@@ -1089,7 +1091,7 @@ nestings of run time. -/
 section
 
 variable {sig : Signature} {ι : Interpretation} {P : Program} {v : Lifting.Variables}
-  {ρ₁ : Lifting 0 [] []} {nv : Nat} {φ : ResultFamily nv} {block : Name → Option Shape.Motive}
+  {ρ₁ : Lifting 0 [] []} {φ : BlockResults 0 []} {block : Name → Option Shape.Motive}
   {ρ ϱ : Multiplicity} {m₀ : Nat} {Ns₀ : TargetBranches m₀} {E₀ : List Nat} {Hb : Heap}
   {EI : IndexRel (Term 0 [])}
 
@@ -1099,7 +1101,7 @@ theorem NestedRunsAt.levelEquiv (hd : sig.Distinct) {ν : Nest Name} {A A₂ t :
   intro e₂ A₂' mr₂ ms hres₂ hL₂ hsh₂ hrun hval m g E hE H O hHb hO ϖ H₁ hH₁
   have hρ₁ : ∀ {a} (x : Var [] a), ρ₁.motive x = none := fun x => nomatch x
   obtain ⟨e, hres, he⟩ := hres₂.levelEquiv hd (Lifting.LevelEquiv.refl _) hρ₁
-    (fun _ => Term.LevelEquiv.refl _) hA.symm (Term.LevelEquiv.refl t)
+    (.refl _) hA.symm (Term.LevelEquiv.refl t)
   obtain ⟨A', mr, hL, hA', -⟩ := hL₂.levelEquiv (Lifting.LevelEquiv.refl _) hρ₁
     (Term.LevelEquiv.refl t) hA.symm
   have hsh := (Term.LevelEquiv.shape v _ block Nesting.plain ν hA).trans hsh₂

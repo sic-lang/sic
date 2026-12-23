@@ -6,7 +6,6 @@ public import Sic.Core.Soundness.Recursors.Premises
 import Sic.Core.Erasure.Fields
 import Sic.Core.Erasure.Renaming
 import Sic.Core.Results.Existence
-import Sic.Core.Results.Substitution
 import Sic.Core.RunTime.Monotonicity
 import Sic.Core.RunTime.Relation.Computation
 import Sic.Core.RunTime.Relation.DeclaredTypes
@@ -259,7 +258,7 @@ theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
             (Lifting.ofMotives decl.names qs ls ps
               (hI.varyingTelescope (as.subst σ)) (as.subst σ) κ.level χ'
               (Cs.subst σ))
-            (Term.recursorAt r ς χ' qs ls ps (as.subst σ) κ (Cs.subst σ) (us.subst σ))
+            (.ofBlock (Term.recursorAt r ς χ' qs ls ps (as.subst σ) κ (Cs.subst σ) (us.subst σ)))
             (.direct D') A t e →
           Term.Lifts sig ⟨κ.quality, r, ς⟩
             (Lifting.ofMotives decl.names qs ls ps
@@ -281,7 +280,8 @@ theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
             (Lifting.ofMotives decl.names qs ls ps
               (hI.varyingTelescope (as.subst σ)) (as.subst σ) κ.level χ'
               (Cs.subst σ))
-            (Term.recursorAt r ς χ' qs ls ps (as.subst σ) κ (Cs.subst σ) (us.subst σ)) ν A t e →
+            (.ofBlock (Term.recursorAt r ς χ' qs ls ps (as.subst σ) κ (Cs.subst σ) (us.subst σ)))
+            ν A t e →
           Term.Lifts sig ⟨κ.quality, r, ς⟩
             (Lifting.ofMotives decl.names qs ls ps
               (hI.varyingTelescope (as.subst σ)) (as.subst σ) κ.level χ'
@@ -325,7 +325,8 @@ theorem RunsAs.recursor_ctor (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     κ.level χ' Cs hu
   have hba := InstanceArgs.boundVarying_subst_append_of σ as hu
   obtain ⟨rs, hrs⟩ := Constructor.ResultTypes.exists_resultTerms hd hord (fun _ => rfl)
-    (fun _ => rfl) (hRt.subst hρ) (Lifting.ofMotives_varying _ _ _ _ _ _ _ _ _)
+    (fun _ => rfl) (hRt.subst hρ)
+    (hd.notLifting_of_nest hdecl hT con _) (Lifting.ofMotives_varying _ _ _ _ _ _ _ _ _)
     (Term.recursorAt r ς χ' qs ls ps a κ (Cs.subst σ) (us.subst σ)) ts
   have hEq := hEqR rs hrs
   have hrsa := hrs

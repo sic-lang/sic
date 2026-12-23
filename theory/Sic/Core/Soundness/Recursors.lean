@@ -8,7 +8,6 @@ import Sic.Core.Meaning.Levels.Results
 import Sic.Core.Meaning.Uniqueness
 import Sic.Core.Results.Existence
 import Sic.Core.Results.Extension
-import Sic.Core.Results.Substitution
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Levels
 import Sic.Core.Soundness.Rules
@@ -287,8 +286,8 @@ theorem ValidEqTerm₀.recursorBranch (hd : sig.Distinct) (hord : sig.LiftsInOrd
         a₁ κ.level χ (Cs₁.subst σ₁))
       (Lifting.ofMotives decl.names qs ls₂ ps (hI₂.varyingTelescope a₂)
         a₂ κ.level χ (Cs₂.subst σ₂))
-      (Term.recursorAt r ς χ qs ls₁ ps a₁ κ (Cs₁.subst σ₁) (us₁.subst σ₁))
-      (Term.recursorAt r ς χ qs ls₂ ps a₂ κ (Cs₂.subst σ₂) (us₂.subst σ₂)) E D (L D))
+      (.ofBlock (Term.recursorAt r ς χ qs ls₁ ps a₁ κ (Cs₁.subst σ₁) (us₁.subst σ₁)))
+      (.ofBlock (Term.recursorAt r ς χ qs ls₂ ps a₂ κ (Cs₂.subst σ₂) (us₂.subst σ₂))) E D (L D))
     (hLc : ∀ D, LeafCongr sig ι (L D))
     (hN : Terms.NestedRel sig ι n s L ((con.fields hI₁.inst).nest decl.names)
       (con.fieldsAt hI₁.inst hI₁.levelSubst a₁) ts₁.terms ts₂.terms)
@@ -323,11 +322,13 @@ theorem ValidEqTerm₀.recursorBranch (hd : sig.Distinct) (hord : sig.LiftsInOrd
   have hba₂ := InstanceArgs.boundVarying_subst_append_of σ₂ as₂ hu₂
   obtain ⟨πs₁, hR₁⟩ := hRs₁ ⟨i, j, T, con, hi⟩
   obtain ⟨rs₁, hrs₁⟩ := Constructor.ResultTypes.exists_resultTerms hd hord (fun _ => rfl)
-    (fun _ => rfl) (hR₁.subst hρ₁) (Lifting.ofMotives_varying _ _ _ _ _ _ _ _ _)
+    (fun _ => rfl) (hR₁.subst hρ₁)
+    (hd.notLifting_of_nest hdecl hT con _) (Lifting.ofMotives_varying _ _ _ _ _ _ _ _ _)
     (Term.recursorAt r ς χ qs ls₁ ps a₁ κ (Cs₁.subst σ₁) (us₁.subst σ₁)) ts₁
   obtain ⟨πs₂, hR₂⟩ := hRs₂ ⟨i, j, T, con, hi⟩
   obtain ⟨rs₂, hrs₂⟩ := Constructor.ResultTypes.exists_resultTerms hd hord (fun _ => rfl)
-    (fun _ => rfl) (hR₂.subst hρ₂) (Lifting.ofMotives_varying _ _ _ _ _ _ _ _ _)
+    (fun _ => rfl) (hR₂.subst hρ₂)
+    (hd.notLifting_of_nest hdecl hT con _) (Lifting.ofMotives_varying _ _ _ _ _ _ _ _ _)
     (Term.recursorAt r ς χ qs ls₂ ps a₂ κ (Cs₂.subst σ₂) (us₂.subst σ₂)) ts₂
   have hrs₁' := hrs₁
   rw [hba₁] at hrs₁'
@@ -663,10 +664,12 @@ theorem ValidEqTerm₀.recursor_varying {sigT : Signature} {Γ : Scope} {ctx : C
           (Lifting.ofMotives decl.names qs ls₂ ps (decl.varyingTelescope hI₁.inst hI₂.levelSubst
             (((as₂.subst σ₂).uniform decl.varying).withVarying bs₂))
             (((as₂.subst σ₂).uniform decl.varying).withVarying bs₂) κ.level χ (Cs₂.subst σ₂))
-          (Term.recursorAt r ς χ qs ls₁ ps
-            (((as₁.subst σ₁).uniform decl.varying).withVarying bs₁) κ (Cs₁.subst σ₁) (us₁.subst σ₁))
-          (Term.recursorAt r ς χ qs ls₂ ps
-            (((as₂.subst σ₂).uniform decl.varying).withVarying bs₂) κ (Cs₂.subst σ₂) (us₂.subst σ₂))
+          (.ofBlock (Term.recursorAt r ς χ qs ls₁ ps
+            (((as₁.subst σ₁).uniform decl.varying).withVarying bs₁) κ (Cs₁.subst σ₁)
+            (us₁.subst σ₁)))
+          (.ofBlock (Term.recursorAt r ς χ qs ls₂ ps
+            (((as₂.subst σ₂).uniform decl.varying).withVarying bs₂) κ (Cs₂.subst σ₂)
+            (us₂.subst σ₂)))
           (((decl.params hI₁.inst).atLevels fun i => (hI₁.levelSubst i).closedValue).positionRel
             sig ι (fun D => (decl.blockInstance hI₁.inst D (.identity decl.scope)).atLevels
               fun i => (hI₁.levelSubst i).closedValue) decl.varying
@@ -689,6 +692,7 @@ theorem ValidEqTerm₀.recursor_varying {sigT : Signature} {Γ : Scope} {ctx : C
         obtain rfl := Scope.extend_inj decl.varying hΔ'
         cases has₂
         obtain ⟨C'', hC'', rfl⟩ := Motives.get_subst_inv σ₁ hC
+        dsimp only [BlockResults.ofBlock]
         rw [Term.recursorAt_motiveAt, Term.recursorAt_motiveAt, InstanceArgs.uniform_withVarying,
           InstanceArgs.uniform_withVarying, Term.motiveAt_subst_closed]
         have hÂ'' := (hE.isPer _).right f₁
@@ -834,10 +838,12 @@ theorem ValidEqTerm₀.recursor_varying {sigT : Signature} {Γ : Scope} {ctx : C
           (Lifting.ofMotives decl.names qs ls₁ ps (decl.varyingTelescope hI₁.inst hI₁.levelSubst
             (((as₁.subst σ₁).uniform decl.varying).withVarying bs))
             (((as₁.subst σ₁).uniform decl.varying).withVarying bs) κ.level χ (Cs₁.subst σ₁))
-          (Term.recursorAt r ς χ qs ls₁ ps
-            (((as₁.subst σ₁).uniform decl.varying).withVarying bs) κ (Cs₁.subst σ₁) (us₁.subst σ₁))
-          (Term.recursorAt r ς χ qs ls₁ ps
-            (((as₁.subst σ₁).uniform decl.varying).withVarying bs) κ (Cs₁.subst σ₁) (us₁.subst σ₁))
+          (.ofBlock (Term.recursorAt r ς χ qs ls₁ ps
+            (((as₁.subst σ₁).uniform decl.varying).withVarying bs) κ (Cs₁.subst σ₁)
+            (us₁.subst σ₁)))
+          (.ofBlock (Term.recursorAt r ς χ qs ls₁ ps
+            (((as₁.subst σ₁).uniform decl.varying).withVarying bs) κ (Cs₁.subst σ₁)
+            (us₁.subst σ₁)))
           (((decl.params hI₁.inst).atLevels fun i => (hI₁.levelSubst i).closedValue).positionRel
             sig ι (fun D => (decl.blockInstance hI₁.inst D (.identity decl.scope)).atLevels
               fun i => (hI₁.levelSubst i).closedValue) decl.varying
@@ -857,6 +863,7 @@ theorem ValidEqTerm₀.recursor_varying {sigT : Signature} {Γ : Scope} {ctx : C
         cases has₁
         obtain ⟨Δ', _, q', l', p', as', -, rfl⟩ := he₂.inv_direct
         obtain ⟨C'', hC'', rfl⟩ := Motives.get_subst_inv σ₁ hC
+        dsimp only [BlockResults.ofBlock]
         rw [Term.recursorAt_motiveAt, Term.recursorAt_motiveAt, InstanceArgs.uniform_withVarying,
           Term.motiveAt_subst_closed]
         have hÂ'' := (hE.isPer _).right f₁
@@ -1094,8 +1101,8 @@ theorem EqSubst.recursorResults (hd : sig.Distinct) (hord : sig.LiftsInOrder) {�
         κ.level χ (Cs.subst σ))
       (Lifting.ofMotives decl.names qs ls ps (hI.varyingTelescope a) a
         κ.level χ (Cs.subst σ))
-      (Term.recursorAt r ς χ qs ls ps a κ (Cs.subst σ) (us.subst σ))
-      (Term.recursorAt r ς χ qs ls ps a κ (Cs.subst σ) (us.subst σ))
+      (.ofBlock (Term.recursorAt r ς χ qs ls ps a κ (Cs.subst σ) (us.subst σ)))
+      (.ofBlock (Term.recursorAt r ς χ qs ls ps a κ (Cs.subst σ) (us.subst σ)))
       (((decl.params hI.inst).atLevels fun i => (hI.levelSubst i).closedValue).positionRel
         sig ι (fun D => (decl.blockInstance hI.inst D (.identity decl.scope)).atLevels
           fun i => (hI.levelSubst i).closedValue) decl.varying a.toSubst a.toSubst)
@@ -1119,6 +1126,7 @@ theorem EqSubst.recursorResults (hd : sig.Distinct) (hord : sig.LiftsInOrder) {�
     obtain rfl := Scope.extend_inj decl.varying hΔ'
     cases has₂
     obtain ⟨C'', hC'', rfl⟩ := Motives.get_subst_inv σ hC
+    dsimp only [BlockResults.ofBlock]
     rw [Term.recursorAt_motiveAt, Term.recursorAt_motiveAt, hu, Term.motiveAt_subst_closed]
     obtain ⟨j'', hj''⟩ := List.mem_iff_getElem?.1 hT''
     rw [TypeDeclaration.idxOf_dataTypes hnd hj''] at hC''
