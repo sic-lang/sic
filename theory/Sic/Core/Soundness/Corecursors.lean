@@ -1970,17 +1970,6 @@ theorem Term.LevelEquiv.inst_varying {k : Nat} {Γ Δ Δ' : Scope} {n : Nat} {D 
   cases eq_of_heq has
   exact (ha.symm.split n).2
 
-/-- Closed arguments equal up to their levels give substitutions equal up to their levels. -/
-theorem Args.LevelEquiv.toSubst {k : Nat} :
-    {ps : List Parameter} → {ts₁ ts₂ : Args k [] ps} →
-      Args.LevelEquiv ts₁ ts₂ → Subst.LevelEquiv ts₁.toSubst ts₂.toSubst
-  | [], .nil, .nil, _ => fun x => nomatch x
-  | _ :: _, .cons _ _, .cons _ _, h => by
-    cases h with
-    | cons h hs =>
-      exact Subst.LevelEquiv.append
-        (fun {_} x => by cases x with | zero => exact h | succ y => cases y) hs.toSubst
-
 theorem Destructors.Pos.obsSubstOf_corecAt {k' : Nat} {Γ Δ : Scope} {d : Name} {p q ς : Grade}
     {ps₁ : List Parameter} {ns : List Name} {ds : Destructors k' Δ ns} {Ξ : Scope}
     {Θ : Telescope k' Ξ ps₁} {B : Term k' (Ξ.extend ps₁.length)}

@@ -9,7 +9,6 @@ import Sic.Core.Resumption.Positivity
 import Sic.Core.Resumption.Substitution
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.Corecursors
-import Sic.Core.Soundness.DeclaredTypes
 import Sic.Core.Soundness.Nesting.Positions
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
@@ -1167,114 +1166,6 @@ theorem Destructors.exists_mapObservations {decl : TypeDeclaration} {D : Name}
     rw [Term.subst, States.subst_rename_weakenN_closed,
       DestructorBranches.subst_rename_weakenN_closed]
     rfl
-
-/-! ## Resumption of Equal Observations -/
-
-variable {χ : Grade} {Ss₁ Ss₂ : States 0 []} {gs₁ gs₂ : DestructorBranches 0 []}
-
-variable (sig ι names r qs ls ps κ χ Ss₁ Ss₂ gs₁ gs₂) in
-/-- The resumptions `w₁` and `w₂` of the observations of two terms by a destructor whose result has
-the nesting `ν`, at the types `A₁` and `A₂`, of equal observations `x₁` and `x₂` at the types of the
-positions: when the result is of the quality `q` of the types, the observations `f₁` and `f₂`
-compute as `x₁` and `x₂`, and the observations `o₁` and `o₂` as the resumptions. -/
-def ResumedObservation (ν : Nest Name) (A₁ A₂ : Term 0 []) (q : Quality)
-    (f₁ f₂ o₁ o₂ : Term 0 []) : Prop :=
-  ∃ A₁' A₂' x₁ x₂ w₁ w₂ : Term 0 [], Term.LevelEquiv A₁ A₁' ∧ Term.LevelEquiv A₂ A₂' ∧
-    Term.Resumed (sig.interpret ι) names r qs ls ps κ χ Ss₁ gs₁ (ν.map .corec) A₁' x₁ w₁ ∧
-    Term.Resumed (sig.interpret ι) names r qs ls ps κ χ Ss₂ gs₂ (ν.map .corec) A₂' x₂ w₂ ∧
-    ValidEqTerm₀ sig ι x₁ x₂ (A₁.positionsIn names κ r χ Ss₁ ν) ∧
-    (q = .type → (∀ z, Computesι sig ι f₁ z ↔ Computesι sig ι x₁ z) ∧
-      (∀ z, Computesι sig ι f₂ z ↔ Computesι sig ι x₂ z) ∧
-      (∀ z, Computesι sig ι o₁ z ↔ Computesι sig ι w₁ z) ∧
-      ∀ z, Computesι sig ι o₂ z ↔ Computesι sig ι w₂ z)
-
-/-- At an instance of a codata type that has a map, the observations of the maps of two equal terms
-by a destructor whose result holds no type of the block, at equal arguments, resume equal
-observations of the terms, as the premise of `NestDesRel.resumed` asks. -/
-theorem ResumedObservation.codata (hd : sig.Distinct)
-    {decl : TypeDeclaration} {D : Name}
-    {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
-    (h : sig.HasCodataType D decl T) {qs₀ : List Quality} {lb ls₁ ls₂ : List (Level 0)}
-    {ps₀ : List Grade} (hI : decl.AsMany qs₀ lb ps₀) {hI₁ : decl.AsMany qs₀ ls₁ ps₀}
-    {hI₂ : decl.AsMany qs₀ ls₂ ps₀} (hls₁ : Level.ListEquiv lb ls₁)
-    (hls₂ : Level.ListEquiv lb ls₂) {νs : List (Nest Name)}
-    (hdir : (T.body hI.inst).Direct decl.names D)
-    (hpo : ∀ (e : Scope.Entry) (x : Var decl.scope e), Nesting.ofArgs νs x ≠ .plain →
-      Destructors.Positive (fun _ _ => True) x (T.body hI.inst))
-    (hind : (T.body hI.inst).Independent (Nesting.ofArgs νs))
-    {s₁ s₂ b₁ b₂ a₁ a₂ : InstanceArgs 0 [] decl.scope} {Ss₁' Ss₂' : States 0 []}
-    {gs₁' gs₂' : DestructorBranches 0 []}
-    (hm₁ : CodataType.IsMap sig ι names r qs ls ps κ D T hI₁ (Nest.mapList .corec νs) s₁ Ss₁ gs₁
-      Ss₁' gs₁')
-    (hm₂ : CodataType.IsMap sig ι names r qs ls ps κ D T hI₂ (Nest.mapList .corec νs) s₂ Ss₂ gs₂
-      Ss₂' gs₂')
-    (hb₁ : InstanceArgs.LevelEquiv b₁
-      ((s₁.uniform decl.varying).withVarying (a₁.varying decl.varying)))
-    (hb₂ : InstanceArgs.LevelEquiv b₂
-      ((s₂.uniform decl.varying).withVarying (a₂.varying decl.varying)))
-    (hin : b₁.InstancesAt νs) {x₁ x₂ : Term 0 []}
-    (hx : ValidEqTerm₀ sig ι x₁ x₂
-      (.inst D qs₀ lb ps₀ (InstanceArgs.positionsIn names κ r Ss₁ νs b₁)))
-    {d : Name} {p q ς : Grade} {ps' : List Parameter} {Ξ : Scope}
-    {Θ : Telescope decl.levels Ξ ps'} {B : Term decl.levels (Ξ.extend ps'.length)}
-    {ψ : ResultOwnership Grade ps'.length} (hpos : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ)
-    (hB : B.blockNest decl.names = .plain)
-    (hqd : hpos.sort.quality = .type → (decl.sort hI.inst).quality = .type)
-    (ts us : Args 0 [] ps')
-    (hts : EqSubst sig ι (Context.empty.append ((Θ.substLevels hI.levelSubst).subst
-      (hpos.obsSubst (x₁.observation D qs₀ ls₁ ps₀
-        ((s₁.uniform decl.varying).withVarying (a₁.varying decl.varying))) b₁.toSubst)))
-      ts.toSubst us.toSubst) :
-    ResumedObservation sig ι names r qs ls ps κ Grade.one Ss₁ Ss₂ gs₁ gs₂
-      (B.nest (fun _ => none) (Nesting.liftN ps'.length (hpos.nesting (Nesting.ofArgs νs))))
-      ((B.substLevels hI.levelSubst).subst (Subst.append (hpos.obsSubst
-        (x₁.observation D qs₀ ls₁ ps₀
-          ((s₁.uniform decl.varying).withVarying (a₁.varying decl.varying))) b₁.toSubst)
-        ts.toSubst))
-      ((B.substLevels hI.levelSubst).subst (Subst.append (hpos.obsSubst
-        (x₂.observation D qs₀ ls₂ ps₀
-          ((s₂.uniform decl.varying).withVarying (a₂.varying decl.varying))) b₂.toSubst)
-        us.toSubst))
-      hpos.sort.quality
-      ((x₁.observation D qs₀ ls₁ ps₀
-        ((s₁.uniform decl.varying).withVarying (a₁.varying decl.varying)) d ps').subst ts.toSubst)
-      ((x₂.observation D qs₀ ls₂ ps₀
-        ((s₂.uniform decl.varying).withVarying (a₂.varying decl.varying)) d ps').subst us.toSubst)
-      (((Term.corec Grade.one D qs₀ ls₁ ps₀ a₁ (.cons x₁ .nil) Ss₁' gs₁').observation D qs₀ ls₁ ps₀
-        a₁ d ps').subst ts.toSubst)
-      (((Term.corec Grade.one D qs₀ ls₂ ps₀ a₂ (.cons x₂ .nil) Ss₂' gs₂').observation D qs₀ ls₂ ps₀
-        a₂ d ps').subst us.toSubst) := by
-  -- The resumptions of the observations of the terms, as which those of the maps compute.
-  obtain ⟨g₁, hr₁, hw₁⟩ := hm₁.plain hpos a₁ x₁ hB
-  obtain ⟨g₂, hr₂, hw₂⟩ := hm₂.plain hpos a₂ x₂ hB
-  have hr₁' := hr₁.subst ts.toSubst
-  have hr₂' := hr₂.subst us.toSubst
-  rw [States.subst_rename_weakenN_closed, DestructorBranches.subst_rename_weakenN_closed,
-    Term.subst_append] at hr₁' hr₂'
-  -- The equal observations of the terms, at the arguments with the types of the positions.
-  obtain ⟨hxf, hpr⟩ := ValidEqTerm₀.obs_mapped hd h hI hdir hpo hind hin hx
-    (l₁ := ls₁) (l₂ := ls₂) (c₁ := ((InstanceArgs.positionsIn names κ r Ss₁ νs s₁).uniform
-      decl.varying).withVarying (a₁.varying decl.varying))
-    (c₂ := ((InstanceArgs.positionsIn names κ r Ss₂ νs s₂).uniform
-      decl.varying).withVarying (a₂.varying decl.varying))
-    (fun hp _ hq hq' us w => hx.observation_iff hd h hI _ _ _ _ hp hq hq' us w) hpos
-    (fun h => nomatch hB.symm.trans h) hts
-  -- The types of the positions of the result.
-  have hlev : ∀ {ls' : List (Level 0)} (hI' : decl.AsMany qs₀ ls' ps₀), Level.ListEquiv lb ls' →
-      ∀ {b a : InstanceArgs 0 [] decl.scope}, InstanceArgs.LevelEquiv b a → ∀ (f : Observations)
-      (ts : Args 0 [] ps'), Term.LevelEquiv
-        ((B.substLevels hI.levelSubst).subst
-          (Subst.append (hpos.obsSubst f b.toSubst) ts.toSubst))
-        ((B.substLevels hI'.levelSubst).subst
-          (Subst.append (hpos.obsSubst f a.toSubst) ts.toSubst)) :=
-    fun hI' hls' _ _ hb f ts => Term.LevelEquiv.subst (Subst.LevelEquiv.append
-      (Destructors.Pos.obsSubst_levelEquiv (fun _ _ => Term.LevelEquiv.refl _) hpos
-        hb.toSubst) (Subst.LevelEquiv.refl _))
-      (Term.substLevels_levelEquiv (hls'.getFin hI.levels hI'.levels) B)
-  refine ⟨_, _, _, _, _, _, hlev hI₁ hls₁ hb₁ _ ts, hlev hI₂ hls₂ hb₂ _ us, hr₁', hr₂', hxf,
-    fun hq => ⟨fun z => ?_, fun z => ?_, hw₁ hq ts, hw₂ hq us⟩⟩
-  · exact hx.observation_iff hd h hI _ _ _ _ hpos (hqd hq) hq ts z
-  · exact hx.symm.observation_iff hd h hI _ _ _ _ hpos (hqd hq) hq us z
 
 end Resumed
 

@@ -3658,14 +3658,6 @@ theorem ValidEqTerm₀.ctor_inv {decl : TypeDeclaration} {D : Name}
     (fun i => by rw [hnr T' hT' c hc i]; exact .plain) _ _ hfs
   exact ⟨T', hT', rfl, c, hc, ts₁, ts₂, ⟨_, _, _, _, _, hw₁⟩, ⟨_, _, _, _, _, hw₂⟩, hts⟩
 
-/-- The equality of the terms of a field in a sort of propositions relates two terms when it relates
-any two: it is the truth of the proposition. -/
-theorem FieldRel.prop_const {n : Nat} {below : LevelRel.Below n} {s : Quality} {v : Term 0 []}
-    {F : TermRel} (hs : s = .prop) :
-    FieldRel sig ι n below s v F → ∀ x₁ y₁ x₂ y₂, F x₁ y₁ → F x₂ y₂
-  | .univ h _ | .univBelow h _ _ _ => nomatch hs.symm.trans h
-  | .prop _ | .propBelow _ _ _ => fun _ _ _ _ h => h
-
 /-- Two equal terms of an instance of a data type in a universe of types compute to values that the
 equality `(eq_μ)` of its block relates, at the relation and the equalities of its fields that its
 equality reads. -/
@@ -3700,52 +3692,6 @@ theorem ValidEqTerm₀.data_blockRel {decl : TypeDeclaration} {D : Name}
   cases Computesι.det hd hw hv'
   exact ⟨n, E, S, hE, hv₀, hS, hb, hm, w₁, w₂, hw₁, hw₂,
     (hiff w₁ w₂).1 ((HasEq.unique hd hR' hR w₁ w₂).1 hrel)⟩
-
-/-- A term of an instance of a proposition declared as a data type makes the instance true by
-`(true_μ)`, at the relation and the equalities of its fields that its truth reads. -/
-theorem ValidEqTerm₀.dataProp_truth {decl : TypeDeclaration} {D : Name}
-    {T : DataType decl.sorts decl.grades decl.levels decl.scope}
-    (h : sig.HasDataType D decl T) {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
-    (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
-    (hs : (decl.sort hqp.inst).quality = .prop) {as : InstanceArgs 0 [] decl.scope}
-    {t₁ t₂ : Term 0 []} (ht : ValidEqTerm₀ sig ι t₁ t₂ (.inst D qs ls ps as)) :
-    ∃ (n : Nat) (E : IndexRel (Term 0 []))
-      (S : BlockTruths → Constructor decl.sorts decl.grades decl.levels decl.scope → Term 0 [] →
-        FieldsRel),
-      decl.IndexData qs ls ps E ∧ E D (.inst D qs ls ps as) (.inst D qs ls ps as) ∧
-      (∀ B : BlockTruths, B.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
-        ∀ (ls' : List (Level 0)) (hI' : decl.AsMany qs ls' ps)
-          (as' : InstanceArgs 0 [] decl.scope),
-        E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
-        TelRel sig ι n (fun m _ => levelRel sig ι m) .prop
-          (fun i => ((c.fields hqp.inst).nestAt decl.names i).map B.leaf)
-          (c.fieldsAt hqp.inst hI'.levelSubst as') (S B c (.inst T'.name qs ls' ps as'))) ∧
-      DataType.BlockBisim decl.dataTypes E S ∧
-      Family.Mono E (DataType.blockTruthStep decl.dataTypes S) ∧
-      DataType.blockTruth decl.dataTypes E S D (.inst D qs ls ps as) := by
-  obtain ⟨⟨hd, v, -, R, hv, -, hR, -⟩, -, hprop⟩ := ht
-  have hw : Computesι sig ι (.inst D qs ls ps as) (.inst D qs ls ps as) :=
-    (Whnf.inst ..).computes
-  cases Computesι.det hd hw hv
-  cases hR with
-  | univ n hU =>
-    rw [levelRel_univ_iff] at hU
-    cases hU with
-    | data h' _ hv' hs' =>
-      obtain ⟨rfl, rfl, -, rfl, rfl, rfl, -⟩ := hd.dataInst_unique h h' hv'
-      exact nomatch hs.symm.trans hs'
-    | codata h' _ hv' => exact (hd.inst_data_codata h h' hv').elim
-  | prop n b hP hRb =>
-    have hP' := hP
-    rw [levelRel_prop_iff] at hP'
-    cases hP' with
-    | data h' _ hv' _ _ E hE hv₀ S hS _ hb hm =>
-      obtain ⟨rfl, rfl, -, rfl, rfl, rfl, ⟨⟩⟩ := hd.dataInst_unique h h' hv'
-      obtain ⟨v', R', hv', hR', hrel⟩ := hprop ⟨_, hw, _, _, hP⟩
-      cases Computesι.det hd hw hv'
-      exact ⟨n, E, S, hE, hv₀, hS, hb, hm,
-        (hRb t₁ t₂).1 ((HasEq.unique hd hR' (.prop n _ hP hRb) t₁ t₂).1 hrel)⟩
-    | codata h' _ hv' => exact (hd.inst_data_codata h h' hv').elim
 
 end
 end Sic.Core

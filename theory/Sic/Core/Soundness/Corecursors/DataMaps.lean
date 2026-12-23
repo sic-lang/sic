@@ -1,12 +1,9 @@
 module
 
 public import Sic.Core.Meaning
-public import Sic.Core.Resumption.Positivity
-import Sic.Core.Meaning.Levels
+import Sic.Core.Meaning.Equality.Properties
 import Sic.Core.Resumption.Positions
 import Sic.Core.Resumption.Substitution
-import Sic.Core.Soundness.Corecursors
-import Sic.Core.Soundness.DeclaredTypes
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature
@@ -484,72 +481,6 @@ theorem Term.Resumed.data_red {names : List Name} {r : Grade} {qs : List Quality
         ts.terms rs.terms ws := by
   simp only [Nest.ofArgs_map, ← Telescope.nestIn_corec] at hut ⊢
   exact Term.Resumed.data_map_red h hI hus hut hi a ts hκ
-
-/-! ## Positions of the Equal Instances
-
-A recursive field whose instances at two substitutions `TypeDeclaration.EqualInstances` relates is
-at its positions an instance of the block, when only the uniform parameters have positions. -/
-
-/-- A recursive field of a constructor whose instances at two substitutions are related by
-`TypeDeclaration.EqualInstances`, at the arguments that vary `b̄₁` and `b̄₂`, is at the first one an
-instance of the block at the uniform arguments of `ā₁` and at `b̄₁`, and at its positions the same
-instance at the types of the positions, when its nesting is that of the arguments and only the
-uniform parameters have positions; the arguments that vary of the instances at the positions are
-`b̄₁` and `b̄₂`. -/
-theorem TypeDeclaration.EqualInstances.positions_inv {ι : Interpretation} {decl : TypeDeclaration}
-    {qs : List Quality} {ps : List Grade} {hqp : Instance.AsMany decl.sorts decl.grades qs ps}
-    {ρ : Fin decl.levels → Nat} {as₁ as₂ a₁ a₂ : InstanceArgs 0 [] decl.scope} {names : List Name}
-    {κ : Universe 0} {r : Grade} {Ss₁ Ss₂ : States 0 []} {νs : List (Nest Name)}
-    (hu : ∀ (e : Scope.Entry) (x : Var decl.scope e), Nesting.ofArgs νs x ≠ .plain →
-      x.level < decl.uniformScope.length)
-    {marks : Name → Nat → Prop} {Ψ : Scope} {Λ : Nesting Name Ψ} {σ σ' θ₂ θ₂' : Subst 0 [] Ψ}
-    (hσ : Subst.PositionsOf names κ r Grade.one Ss₁ Λ σ σ')
-    (hθ : Subst.PositionsOf names κ r Grade.one Ss₂ Λ θ₂ θ₂') {B : Term decl.levels Ψ}
-    (L : Fin decl.levels → Level 0) (hBμ : B.nest (fun _ => none) @Λ = Nest.ofArgs νs)
-    (hBpos : ∀ (e : Scope.Entry) (x : Var Ψ e), Λ x ≠ .plain → Term.Positive marks x B) {D : Name}
-    (hP : decl.EqualInstances sig ι hqp ρ as₁ as₂ a₁ a₂ D ((B.substLevels L).subst σ)
-      ((B.substLevels L).subst θ₂))
-    {Ξ₁ Ξ₂ : Scope} {qs₁ qs₂ : List Quality} {ls₁ ls₂ : List (Level 0)} {ps₁ ps₂ : List Grade}
-    {b₁ : InstanceArgs 0 [] (Ξ₁.extend decl.varying)}
-    {b₂ : InstanceArgs 0 [] (Ξ₂.extend decl.varying)}
-    (hb₁ : Term.LevelEquiv ((B.substLevels L).subst σ') (.inst D qs₁ ls₁ ps₁ b₁))
-    (hb₂ : Term.LevelEquiv ((B.substLevels L).subst θ₂') (.inst D qs₂ ls₂ ps₂ b₂)) :
-    ∃ bs₁ bs₂ : Args 0 [] decl.varyingParams,
-      EqSubst sig ι ((decl.params hqp.inst).atLevels ρ)
-        ((a₁.uniform decl.varying).withVarying bs₁).toSubst
-        ((a₂.uniform decl.varying).withVarying bs₂).toSubst ∧
-      Term.LevelEquiv ((B.substLevels L).subst σ')
-        (.inst D qs (List.ofFn fun i => Level.ofNat (ρ i)) ps
-          (InstanceArgs.positionsIn names κ r Ss₁ νs
-            ((as₁.uniform decl.varying).withVarying bs₁))) ∧
-      Term.LevelEquiv ((B.substLevels L).subst σ)
-        (.inst D qs (List.ofFn fun i => Level.ofNat (ρ i)) ps
-          ((as₁.uniform decl.varying).withVarying bs₁)) ∧
-      Args.LevelEquiv bs₁ (b₁.varying decl.varying) ∧
-      Args.LevelEquiv bs₂ (b₂.varying decl.varying) := by
-  obtain ⟨bs₁, bs₂, hEq, hB₁, hB₂⟩ := hP
-  rw [TypeDeclaration.blockInstance_atLevels_toSubst] at hB₁ hB₂
-  have e₁ := Term.subst_positionsOf L B hσ hBpos
-  have e₂ := Term.subst_positionsOf L B hθ hBpos
-  rw [hBμ] at e₁ e₂
-  obtain ⟨lsx, ax, hBx, hlsx, haxs⟩ := hB₁.inst_inv_right
-  obtain ⟨lsy, ay, hBy, -, hays⟩ := hB₂.inst_inv_right
-  rw [hBx, Term.positionsIn_ofArgs_inst] at e₁
-  rw [hBy, Term.positionsIn_ofArgs_inst] at e₂
-  rw [e₁] at hb₁ ⊢
-  rw [e₂] at hb₂
-  have hv₁ := Term.LevelEquiv.inst_varying (Δ := decl.uniformScope) (n := decl.varying) hb₁
-  have hv₂ := Term.LevelEquiv.inst_varying (Δ := decl.uniformScope) (n := decl.varying) hb₂
-  rw [InstanceArgs.varying_positionsIn _ _ _ _ _ _ _ hu] at hv₁ hv₂
-  have hbs₁ : Args.LevelEquiv bs₁ (ax.varying decl.varying) :=
-    InstanceArgs.varying_withVarying (as₁.uniform decl.varying) bs₁ ▸
-      (haxs.symm.split decl.varying).2
-  have hbs₂ : Args.LevelEquiv bs₂ (ay.varying decl.varying) :=
-    InstanceArgs.varying_withVarying (as₂.uniform decl.varying) bs₂ ▸
-      (hays.symm.split decl.varying).2
-  exact ⟨bs₁, bs₂, hEq, .inst D qs ps hlsx (InstanceArgs.LevelEquiv.positionsIn names r κ.quality
-    (Level.equivalence.refl _) (States.LevelEquiv.refl _) νs haxs), hB₁, hbs₁.trans hv₁,
-    hbs₂.trans hv₂⟩
 
 end
 
