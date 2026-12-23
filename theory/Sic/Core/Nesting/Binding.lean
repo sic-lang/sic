@@ -184,13 +184,7 @@ theorem Nest.bind_plain_of {β γ δ : Type} {q : β → Nest γ} {g : β → Ne
     (ν : Nest β) → ν.bind q = .plain → ν.bind g = .plain
   | .plain, _ => rfl
   | .direct b, hq => h b hq
-  | .inst νs, hq => by
-    refine ite_eq_left (Nest.bindList_plain_of h νs ?_)
-    have hq : Nest.ofArgs (Nest.bindList q νs) = .plain := hq
-    unfold Nest.ofArgs at hq
-    split at hq
-    · assumption
-    · cases hq
+  | .inst νs, hq => ite_eq_left (Nest.bindList_plain_of h νs (Nest.all_isPlain_of_ofArgs hq))
 
 theorem Nest.bindList_plain_of {β γ δ : Type} {q : β → Nest γ} {g : β → Nest δ}
     (h : ∀ b, q b = .plain → g b = .plain) : (νs : List (Nest β)) →
