@@ -282,11 +282,11 @@ theorem TypeDeclaration.IndexData.inst {decl : TypeDeclaration} {qs : List Quali
   have ⟨ls', as', hls, hA⟩ := hE.support D A hA
   ⟨ls', hI.levelEquiv hls.symm, as', hA⟩
 
-/-- A datum of a block at the type named `D` only is a datum of the block. -/
-theorem TypeDeclaration.IndexData.only {decl : TypeDeclaration} {qs : List Quality}
+/-- A datum of a block at the types whose names satisfy `S` only is a datum of the block. -/
+theorem TypeDeclaration.IndexData.on {decl : TypeDeclaration} {qs : List Quality}
     {ls : List (Level 0)} {ps : List Grade} {E : IndexRel (Term 0 [])}
-    (hE : decl.IndexData qs ls ps E) (D : Name) : decl.IndexData qs ls ps (E.only D) where
-  isPer := IndexRel.only_isPer hE.isPer D
+    (hE : decl.IndexData qs ls ps E) (S : Name → Prop) : decl.IndexData qs ls ps (E.on S) where
+  isPer := IndexRel.on_isPer hE.isPer S
   support D' A := fun ⟨_, h⟩ => hE.support D' A h
   levelEquiv D' A B B' := fun ⟨e, h⟩ hB => ⟨e, hE.levelEquiv D' A B B' h hB⟩
 

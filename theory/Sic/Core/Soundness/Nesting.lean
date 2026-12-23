@@ -421,7 +421,7 @@ instances.
 The relation holds of instances equal to related ones up to the values of their levels, so that the
 destructors of a codata type, read at the values of the levels of its instance, hold related
 instances at their positions at the levels of the instance, at which `NestPos` reads them. -/
-def posReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (E : IndexRel (Term 0 []))
+def posReading (sig : Signature) (ι : Interpretation) (E : IndexRel (Term 0 []))
     (hE : ∀ D A₁ A₂ A₁' A₂', E D A₁ A₂ → Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
       E D A₁' A₂') :
     Reading sig ι Name (Name → Term 0 [] → Term 0 [] → Prop) where
@@ -466,18 +466,17 @@ def posReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (E : 
         (.inst D qs ls ps a) := fun a => by
       rw [InstanceArgs.withVarying_split]
       exact decl.blockInstance_atLevels_subst hI a D
-    refine ⟨(decl.varyingRel sig ι hI as₁ as₁' as₂ as₂').only D, trivial, fun hfin => ?_⟩
-    refine .codata hT hI hadm (Level.ListEquiv.refl _) hrec (fun _ => hdir) (fun h => (hcl h).1)
-      ((decl.varyingRel sig ι hI as₁ as₁' as₂ as₂').only D)
-      ⟨rfl, _, _, hargs, hinst as₁', hinst as₂'⟩
-      (fun _ _ _ _ ⟨rfl, bs₁, bs₂, _, e₁, e₂⟩ => ⟨bs₁, bs₂,
+    refine ⟨(decl.varyingRel sig ι hI as₁ as₁' as₂ as₂').on (decl.Reaches hI.inst D), trivial,
+      fun hfin => ?_⟩
+    refine .codata hT hI hadm (Level.ListEquiv.refl _) hrec hdir (fun h => (hcl h).1)
+      ((decl.varyingRel sig ι hI as₁ as₁' as₂ as₂').on (decl.Reaches hI.inst D))
+      ⟨.refl, _, _, hargs, hinst as₁', hinst as₂'⟩
+      (fun _ _ _ _ ⟨_, bs₁, bs₂, _, e₁, e₂⟩ => ⟨bs₁, bs₂,
         e₁.symm.trans (decl.blockInstance_atLevels_subst hI
           ((as₁'.uniform decl.varying).withVarying bs₁) _),
         e₂.symm.trans (decl.blockInstance_atLevels_subst hI
           ((as₂'.uniform decl.varying).withVarying bs₂) _)⟩)
       fun T' hT' ls₁' ls₂' hI' a₁ a₂ ⟨hD, bs₁, bs₂, hbs, e₁, e₂⟩ => ?_
-    cases eq_of_heq (hd.hasCodataType_unique ⟨hT.1, hT', hD⟩ hT).2
-    subst hD
     obtain ⟨_, _, he₁, hls, hσ₁⟩ := decl.blockInstance_atLevels_subst_inv hI e₁
     obtain ⟨-, -, -, rfl, -, he₁⟩ := Term.inst.inj he₁
     cases he₁
@@ -485,13 +484,14 @@ def posReading (sig : Signature) (ι : Interpretation) (hd : sig.Distinct) (E : 
     obtain ⟨-, -, -, rfl, -, he₂⟩ := Term.inst.inj he₂
     cases he₂
     refine NestDesPos.levelEquiv
-      (E := Sum.elim E ((decl.varyingRel sig ι hI as₁ as₁' as₂ as₂').only T.name))
+      (E := Sum.elim E
+        ((decl.varyingRel sig ι hI as₁ as₁' as₂ as₂').on (decl.Reaches hI.inst D)))
       (elim_levelEquiv hE fun _ _ _ _ _ h h₁ h₂ => ⟨h.1, h.2.levelEquiv h₁ h₂⟩) ?_
       (Destructors.substLevels_levelEquiv (fun i => Level.equivalence.trans
         (Level.ofNat_closedValue _) (hls.getFin hI.levels hI'.levels i)) _) hσ₁ hσ₂
     rw [← Nest.marks_id_map]
-    exact hfin id id (fun bs₁ bs₂ hbs =>
-        ⟨rfl, bs₁, bs₂, hbs, Term.LevelEquiv.refl _, Term.LevelEquiv.refl _⟩)
+    exact hfin id id (fun _ _ hS bs₁ bs₂ hbs =>
+        ⟨hS, bs₁, bs₂, hbs, Term.LevelEquiv.refl _, Term.LevelEquiv.refl _⟩) T' hT' hD
       bs₁ bs₂ hbs rfl
   tr P m₁ m₂ _ _ ν₁ ν₂ Θ θ₁ θ₂ := m₁ = m₂ →
     NestTelPos sig ι (Sum.elim E P) .map (fun D => (m₁ D).map .inr) (fun D => (m₂ D).map .inr)
@@ -699,7 +699,7 @@ theorem Term.validBlockNest {sigT : Signature} (hS : TypingSound sig ι) (hd : s
         (((decl.blockInstance I D (as.boundVarying decl.varying)).atLevels ρ).subst
           (Subst.append σ₂ τ₂)) :=
     fun D _ _ hτ => decl.positionRel_boundVarying I D as ρ has hτ
-  have hP := Term.readsBlockNest (posReading sig ι hd _
+  have hP := Term.readsBlockNest (posReading sig ι _
     (by exact fun _ _ _ _ _ h h₁ h₂ => Context.positionRel_levelEquiv h h₁ h₂)) use hS hent fresh
     I as hA₀ hpos ρ (hread _) hσ id id (fun _ _ _ => True) hU (fun _ _ _ => NestPos.plain)
     (fun _ _ _ => NestPos.plain) (fun D _ _ τ₁ τ₂ hτ _ => NestPos.direct (hrelPos D τ₁ τ₂ hτ)) hdq

@@ -730,20 +730,20 @@ theorem IndexRel.Matches.symm {E₁ E₂ R : IndexRel Idx} (h : IndexRel.Matches
   fun D c b hR c' b' =>
     ⟨(h D b c hR b' c').2.1, (h D b c hR b' c').1, fun h₂ h₁ => (h D b c hR b' c').2.2 h₁ h₂⟩
 
-/-- The relation `E` at the type named `D` only. -/
-def IndexRel.only (E : IndexRel Idx) (D : Name) : IndexRel Idx :=
-  fun D' b b' => D' = D ∧ E D' b b'
+/-- The relation `E` at the types whose names satisfy `S` only. -/
+def IndexRel.on (E : IndexRel Idx) (S : Name → Prop) : IndexRel Idx :=
+  fun D b b' => S D ∧ E D b b'
 
-theorem IndexRel.only_isPer {E : IndexRel Idx} (hE : ∀ D, IsPer (E D)) (D : Name) :
-    ∀ D', IsPer (E.only D D') :=
-  fun D' => ⟨fun ⟨e, h⟩ => ⟨e, (hE D').symm h⟩, fun ⟨e, h⟩ ⟨_, h'⟩ => ⟨e, (hE D').trans h h'⟩⟩
+theorem IndexRel.on_isPer {E : IndexRel Idx} (hE : ∀ D, IsPer (E D)) (S : Name → Prop) :
+    ∀ D, IsPer (E.on S D) :=
+  fun D => ⟨fun ⟨hD, h⟩ => ⟨hD, (hE D).symm h⟩, fun ⟨hD, h⟩ ⟨_, h'⟩ => ⟨hD, (hE D).trans h h'⟩⟩
 
-/-- Relations whose classes match match at the type named `D` only. -/
-theorem IndexRel.Matches.only {E₁ E₂ R : IndexRel Idx} (h : IndexRel.Matches E₁ E₂ R) (D : Name) :
-    IndexRel.Matches (E₁.only D) (E₂.only D) (R.only D) :=
-  fun D' b c ⟨e, hR⟩ b' c' =>
-    ⟨fun ⟨_, h'⟩ => ⟨e, (h D' b c hR b' c').1 h'⟩, fun ⟨_, h'⟩ => ⟨e, (h D' b c hR b' c').2.1 h'⟩,
-      fun ⟨_, h₁⟩ ⟨_, h₂⟩ => ⟨e, (h D' b c hR b' c').2.2 h₁ h₂⟩⟩
+/-- Relations whose classes match match at the types whose names satisfy `S` only. -/
+theorem IndexRel.Matches.on {E₁ E₂ R : IndexRel Idx} (h : IndexRel.Matches E₁ E₂ R)
+    (S : Name → Prop) : IndexRel.Matches (E₁.on S) (E₂.on S) (R.on S) :=
+  fun D b c ⟨hD, hR⟩ b' c' =>
+    ⟨fun ⟨_, h'⟩ => ⟨hD, (h D b c hR b' c').1 h'⟩, fun ⟨_, h'⟩ => ⟨hD, (h D b c hR b' c').2.1 h'⟩,
+      fun ⟨_, h₁⟩ ⟨_, h₂⟩ => ⟨hD, (h D b c hR b' c').2.2 h₁ h₂⟩⟩
 
 /-- The family that gives an argument what the family `X` gives the arguments that `R` relates to
 it. -/

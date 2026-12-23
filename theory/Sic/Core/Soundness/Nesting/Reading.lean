@@ -957,28 +957,31 @@ structure Reading (sig : Signature) (ι : Interpretation) (α I : Type) where
   blk : I → α → α → Term 0 [] → Term 0 [] → Prop
   /-- A recursive destructor is read with the destructors after it. -/
   recursive_head : ∀ {use : NestUse}, Reading.RecursiveHead sig ι blk (dr use) ok
-  /-- An instance of a codata type none of whose destructors is nested or recursive to another type
-  of its block, and, at the use `below`, none of whose destructors is recursive, is read
-  at the nestings of its arguments, when its destructors are read at its instances at the uniform
-  arguments and at equal arguments of the parameters that vary, with its instances in the results
-  of its recursive destructors read by any relations that a reading of the positions gives them.
-  When a destructor is recursive, the signature has the prelude, and the instances of the type at
-  the uniform arguments of each pair of arguments, at arguments of the parameters that vary that the
-  equality relates, are closed under its destructors. -/
+  /-- An instance of a codata type is read at the nestings of its arguments, when the destructors of
+  each type of its block that it reaches are read at the instances of this type at the uniform
+  arguments and at equal arguments of the parameters that vary, with the instances of the types
+  that it reaches read, in the results of these destructors, by any relations that a reading of the
+  positions gives them.
+  Its destructors are neither nested nor recursive to another type of its block, except at the use
+  `map`, and at the use `below` none of them is recursive.
+  When a destructor has a position of the block, the signature has the prelude, and the instances of
+  the types that the type reaches at the uniform arguments of each pair of arguments, at arguments
+  of the parameters that vary that the equality relates, are closed under its recursive
+  destructors. -/
   inst : ∀ {i : I} (use : NestUse) {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
     {ls : List (Level 0)} {ps : List Grade} {as₁ as₂ as₁' as₂' : InstanceArgs 0 [] decl.scope}
     {νs₁ νs₂ : List (Nest α)} (_ : sig.HasCodataType D decl T)
     (hI : decl.AsMany qs ls ps),
     (use = .below → (T.body hI.inst).Plain decl.names) →
-    (T.body hI.inst).Direct decl.names D →
+    (use ≠ .map → (T.body hI.inst).Direct decl.names D) →
     (¬ (T.body hI.inst).Plain decl.names → sig.HasPrelude ∧
       CodataType.SupportClosed sig ι D T hI.toAsMany hI.sort.level.closedValue
         (fun m _ => levelRel sig ι m)
-        ((decl.varyingRel sig ι hI as₁ as₁' as₁ as₁').only D) ∧
+        ((decl.varyingRel sig ι hI as₁ as₁' as₁ as₁').on (decl.Reaches hI.inst D)) ∧
       CodataType.SupportClosed sig ι D T hI.toAsMany hI.sort.level.closedValue
         (fun m _ => levelRel sig ι m)
-        ((decl.varyingRel sig ι hI as₂ as₂' as₂ as₂').only D)) →
+        ((decl.varyingRel sig ι hI as₂ as₂' as₂ as₂').on (decl.Reaches hI.inst D))) →
     decl.constraint hI.inst →
     ValidCtx₀ sig ι ((decl.params hI.inst).atLevels fun x => (hI.levelSubst x).closedValue) →
     EqSubst sig ι ((decl.params hI.inst).atLevels fun x => (hI.levelSubst x).closedValue)
@@ -987,24 +990,26 @@ structure Reading (sig : Signature) (ι : Interpretation) (α I : Type) where
     rd use.inner i .plain .plain (.inst D qs ls ps as₁) (.inst D qs ls ps as₂) →
     ∃ j, ok j ((decl.sort hI.inst).atLevels fun x => (hI.levelSubst x).closedValue) ∧
       ((∀ m₁ m₂ : Name → α,
-          (∀ bs₁ bs₂ : Args 0 [] decl.varyingParams,
+          (∀ D' ∈ decl.names, decl.Reaches hI.inst D D' →
+            ∀ bs₁ bs₂ : Args 0 [] decl.varyingParams,
             EqSubst sig ι ((decl.params hI.inst).atLevels fun x => (hI.levelSubst x).closedValue)
               ((as₁.uniform decl.varying).withVarying bs₁).toSubst
               ((as₂.uniform decl.varying).withVarying bs₂).toSubst →
-            blk j (m₁ D) (m₂ D)
-              (((decl.blockInstance hI.inst D (.identity decl.scope)).atLevels
+            blk j (m₁ D') (m₂ D')
+              (((decl.blockInstance hI.inst D' (.identity decl.scope)).atLevels
                 fun x => (hI.levelSubst x).closedValue).subst
                 ((as₁'.uniform decl.varying).withVarying bs₁).toSubst)
-              (((decl.blockInstance hI.inst D (.identity decl.scope)).atLevels
+              (((decl.blockInstance hI.inst D' (.identity decl.scope)).atLevels
                 fun x => (hI.levelSubst x).closedValue).subst
                 ((as₂'.uniform decl.varying).withVarying bs₂).toSubst)) →
-          ∀ bs₁ bs₂ : Args 0 [] decl.varyingParams,
+          ∀ T' ∈ decl.codataTypes, decl.Reaches hI.inst D T'.name →
+            ∀ bs₁ bs₂ : Args 0 [] decl.varyingParams,
             EqSubst sig ι ((decl.params hI.inst).atLevels fun x => (hI.levelSubst x).closedValue)
               ((as₁.uniform decl.varying).withVarying bs₁).toSubst
               ((as₂.uniform decl.varying).withVarying bs₂).toSubst →
             dr use.inner j (Nest.marks decl.names m₁) (Nest.marks decl.names m₂)
               (Nesting.ofArgs νs₁) (Nesting.ofArgs νs₂)
-              ((T.body hI.inst).atLevels fun x => (hI.levelSubst x).closedValue)
+              ((T'.body hI.inst).atLevels fun x => (hI.levelSubst x).closedValue)
               ((as₁'.uniform decl.varying).withVarying bs₁).toSubst
               ((as₂'.uniform decl.varying).withVarying bs₂).toSubst) →
         rd use i (.inst νs₁) (.inst νs₂) (.inst D qs ls ps as₁') (.inst D qs ls ps as₂'))
@@ -1605,27 +1610,23 @@ theorem InstanceArgs.toSubst_withVarying_varying {k : Nat} {Γ Δ : Scope} {n : 
   InstanceArgs.toSubst_withVarying_of_le Δ.length a a' bs
     (fun z hz => absurd (Var.level_lt z) (Nat.not_lt.2 hz)) y hy
 
-/-- The destructors of a codata type of a block, none of which is nested or recursive to another
-type than `D₀`, hold, at the result of each recursive destructor, an instance of `D₀`, up to its
-levels, at the uniform arguments of `ā'` and at arguments of the parameters that vary that the
-equality relates beside the uniform arguments of `ā`, when their relation at the levels `L`, whose
-values are `ρ`, and at the arguments `ā'` relates observations as which the observations compute,
-at arguments of the destructor that the equality of its telescope relates.
+/-- The destructors `d̄` of a codata type of a block, typed in the signature `Σ_T`, hold, at the
+result of each recursive destructor, an instance of a type `D₀` of the block, up to its levels, at
+the uniform arguments of `ā'` and at arguments of the parameters that vary that the equality relates
+beside the uniform arguments of `ā`, when their relation at the levels `L`, whose values are `ρ`,
+and at the arguments `ā'` relates observations as which the observations compute, at arguments of
+the destructor that the equality of its telescope relates.
 The arguments `ā` and `ā'` are the same, up to their levels, at the parameters without position, in
 which alone the arguments of the results of the recursive destructors are typed, so that the
 observations by the destructors before, typed by the relation, are typed at `ā` too. -/
-theorem WfDestructors.closed (hS : TypingSound sig ι) (hd : sig.Distinct) {n : Nat}
-    {sigT : Signature} {decl : TypeDeclaration} {J : Instance decl.sorts decl.grades} {Γ : Scope}
-    {ns : List Name} {ν₀ : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope}
-    {ctx : Context decl.levels Γ} {ds : Destructors decl.levels Γ ns} {κ : Universe decl.levels}
-    (h : WfDestructors sigT decl J @ν₀ as ctx ds κ) (hent : sig.ValidEntries ι sigT)
-    (hu : ∀ D ∈ decl.names, ∀ j < decl.uniformScope.length + decl.varying, sigT.MapsIn decl D j →
-      j < decl.uniformScope.length)
-    (ρ : Fin decl.levels → Nat) {L : Fin decl.levels → Level 0} (hL : ∀ i, L i ≈ .ofNat (ρ i))
-    {a a' : InstanceArgs 0 [] decl.scope}
-    (ha : EqSubst sig ι ((decl.params J).atLevels ρ) a.toSubst a.toSubst) {D₀ : Name}
-    {Γ' : Scope} {β : Ren Γ' Γ} {ν₁ : Nesting α Γ'} {θ θ' : Subst 0 [] Γ'} :
-    ds.Direct decl.names D₀ →
+def Destructors.Closed (sig : Signature) (ι : Interpretation) (α : Type) (n : Nat)
+    (sigT : Signature) (decl : TypeDeclaration) (J : Instance decl.sorts decl.grades) {Γ : Scope}
+    {ns : List Name} (ν₀ : Nesting Nat Γ) (as : InstanceArgs decl.levels Γ decl.scope)
+    (ctx : Context decl.levels Γ) (ds : Destructors decl.levels Γ ns) : Prop :=
+  ∀ (ρ : Fin decl.levels → Nat) {L : Fin decl.levels → Level 0}, (∀ i, L i ≈ .ofNat (ρ i)) →
+  ∀ {a a' : InstanceArgs 0 [] decl.scope},
+    EqSubst sig ι ((decl.params J).atLevels ρ) a.toSubst a.toSubst →
+  ∀ {Γ' : Scope} {β : Ren Γ' Γ} {ν₁ : Nesting α Γ'} {θ θ' : Subst 0 [] Γ'},
     (∀ (e : Scope.Entry) (x : Var Γ e), (ν₀ x).isPlain = true → (ν₁ (β x)).isPlain = true) →
     (∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false →
       Destructors.Positive (sigT.MapsIn decl) x (ds.rename β)) →
@@ -1633,79 +1634,169 @@ theorem WfDestructors.closed (hS : TypingSound sig ι) (hd : sig.Distinct) {n : 
     (as.atLevels ρ).subst (fun x => θ (β x)) = a →
     (as.atLevels ρ).subst (fun x => θ' (β x)) = a' →
     EqSubst sig ι (ctx.atLevels ρ) (fun x => θ (β x)) (fun x => θ (β x)) →
-    ∀ {rs : Nat → Nest NestLeaf},
-      (∀ i, ((ds.rename β).substLevels L).nestAt decl.names i = .plain → rs i = .plain) →
-    ∀ {SE : ObsRel},
-      DesRel sig ι n (fun m _ => levelRel sig ι m) .type rs ((ds.rename β).substLevels L) θ' SE →
-    ∀ {f g : Observations}, SE g g → ObsEquiv sig ι .type ((ds.rename β).substLevels L) f g →
-    ∀ {d : Name} {p q ς : Grade} {ps₁ : List Parameter} {Ξ : Scope}
-      {Θ : Telescope 0 Ξ ps₁} {B : Term 0 (Ξ.extend ps₁.length)}
-      {ψ : ResultOwnership Grade ps₁.length}
-      (hp : ((ds.rename β).substLevels L).Pos d p q ς Ξ Θ B ψ),
-      B.blockNest decl.names = .direct D₀ →
-    ∀ {SΘ : FieldsRel},
-      TelRel sig ι n (fun m _ => levelRel sig ι m) .type (fun _ => .plain)
-        (Θ.subst (hp.obsSubst f θ')) SΘ →
-    ∀ ts : Args 0 [] ps₁, SΘ ts.terms ts.terms →
-      ∃ bs : Args 0 [] decl.varyingParams,
-        EqSubst sig ι ((decl.params J).atLevels ρ)
-          ((a.uniform decl.varying).withVarying bs).toSubst
-          ((a.uniform decl.varying).withVarying bs).toSubst ∧
-        Term.LevelEquiv (B.subst (Subst.append (hp.obsSubst f θ') ts.toSubst))
-          (((decl.blockInstance J D₀ (.identity decl.scope)).atLevels ρ).subst
-            ((a'.uniform decl.varying).withVarying bs).toSubst) := by
-  intro hnn hν₀ hpos hag ha₁ ha₁' hE rs
+  ∀ {ds' : Destructors decl.levels Γ' ns}, ds.rename β = ds' →
+  ∀ {rs : Nat → Nest NestLeaf},
+    (∀ i, (ds'.substLevels L).nestAt decl.names i = .plain → rs i = .plain) →
+  ∀ {SE : ObsRel},
+    DesRel sig ι n (fun m _ => levelRel sig ι m) .type rs (ds'.substLevels L) θ' SE →
+  ∀ {f g : Observations}, SE g g → ObsEquiv sig ι .type (ds'.substLevels L) f g →
+  ∀ {d : Name} {p q ς : Grade} {ps₁ : List Parameter} {Ξ : Scope}
+    {Θ : Telescope 0 Ξ ps₁} {B : Term 0 (Ξ.extend ps₁.length)}
+    {ψ : ResultOwnership Grade ps₁.length}
+    (hp : (ds'.substLevels L).Pos d p q ς Ξ Θ B ψ) {D₀ : Name},
+    B.blockNest decl.names = .direct D₀ →
+  ∀ {SΘ : FieldsRel},
+    TelRel sig ι n (fun m _ => levelRel sig ι m) .type (fun _ => .plain)
+      (Θ.subst (hp.obsSubst f θ')) SΘ →
+  ∀ ts : Args 0 [] ps₁, SΘ ts.terms ts.terms →
+    ∃ bs : Args 0 [] decl.varyingParams,
+      EqSubst sig ι ((decl.params J).atLevels ρ)
+        ((a.uniform decl.varying).withVarying bs).toSubst
+        ((a.uniform decl.varying).withVarying bs).toSubst ∧
+      Term.LevelEquiv (B.subst (Subst.append (hp.obsSubst f θ') ts.toSubst))
+        (((decl.blockInstance J D₀ (.identity decl.scope)).atLevels ρ).subst
+          ((a'.uniform decl.varying).withVarying bs).toSubst)
+
+/-- The destructors after a destructor that they do not depend on are closed with it, when its
+result is an instance of the block at typed arguments of the parameters that vary where its nesting
+is a position. -/
+theorem Destructors.Closed.skip (hS : TypingSound sig ι) (hd : sig.Distinct) {n : Nat}
+    {sigT : Signature} (hent : sig.ValidEntries ι sigT) {decl : TypeDeclaration}
+    (hu : ∀ D ∈ decl.names, ∀ j < decl.uniformScope.length + decl.varying, sigT.MapsIn decl D j →
+      j < decl.uniformScope.length)
+    {J : Instance decl.sorts decl.grades} {Γ : Scope} {ν₀ : Nesting Nat Γ}
+    {as : InstanceArgs decl.levels Γ decl.scope} {ctx : Context decl.levels Γ} {d : Name}
+    {ns : List Name} {ps : List Parameter} {p q ς : Grade} {Θ : Telescope decl.levels Γ ps}
+    {B : Term decl.levels (Γ.extend ps.length)} {κ₁ : Universe decl.levels}
+    {ψ : ResultOwnership Grade ps.length} {ds : Destructors decl.levels Γ ns}
+    (hrec : ∀ D, B.blockNest decl.names = .direct D → D ∈ decl.names ∧
+      ∃ bs : Args decl.levels (Γ.extend ps.length) decl.varyingParams,
+        HasArgs sigT (ctx.append Θ) bs
+          (decl.varyingTelescope J Level.var (as.rename (Ren.weakenN ps.length))) ∧
+        B = decl.blockInstance J D
+          (((as.rename (Ren.weakenN ps.length)).uniform decl.varying).withVarying bs))
+    (hds : Destructors.Closed sig ι α n sigT decl J @ν₀ as ctx ds) :
+    Destructors.Closed sig ι α n sigT decl J @ν₀ as ctx
+      (.cons (d := d) p q ς Θ B κ₁ ψ (ds.rename Ren.weaken)) := by
+  intro ρ L hL a a' ha Γ' β ν₁ θ θ' hν₀ hpos hag ha₁ ha₁' hE ds' hds'
+  have hds_eq : (ds.rename Ren.weaken).rename (Ren.lift (e := .secondOrder ps ψ) @β) =
+      ds.rename (fun x => .succ (e' := .secondOrder ps ψ) (β x)) :=
+    Destructors.rename_rename_of (fun _ => rfl) ds
+  have hΘav : ∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false →
+      ((Θ.rename β).atLevels ρ).Avoids x := fun e x hx =>
+    (hpos e x hx).cons_inv.1.substLevels _
+  have hdspos : ∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false →
+      Destructors.Positive (sigT.MapsIn decl) (.succ x)
+        (ds.rename (fun x => .succ (e' := .secondOrder ps ψ) (β x))) :=
+    fun e x hx => hds_eq ▸ (hpos e x hx).cons_inv.2.2
+  have eσ : ∀ (θ : Subst 0 [] Γ') (τ : Subst 0 [] (Scope.extend [] ps.length)),
+      @Eq (Subst 0 [] (Γ.extend ps.length))
+        (fun x => Subst.append θ τ (Ren.liftN ps.length @β x))
+        (Subst.append (fun x => θ (β x)) τ) := fun θ τ =>
+    Subst.ext (Subst.append_liftN_rename β (fun _ => rfl) τ)
+  have eas : ∀ (θ : Subst 0 [] Γ') (τ : Subst 0 [] (Scope.extend [] ps.length)),
+      (((as.rename (Ren.weakenN ps.length)).atLevels ρ).subst
+        (Subst.append (fun x => θ (β x)) τ)) = (as.atLevels ρ).subst (fun x => θ (β x)) :=
+    fun θ τ => (InstanceArgs.atLevels_rename_subst _ _ _ _).trans
+      (congrArg (fun σ => InstanceArgs.subst σ (as.atLevels ρ))
+        (Subst.ext fun x => Subst.append_weakenN _ τ x))
+  rw [Destructors.rename] at hds'
+  subst hds'
+  intro rs hrs SE hDes f g ho hfo d' p' q' ς' ps₁ Ξ Θ' B' ψ' hp' D₀ hB'n SΘ hΘ' ts hts
+  cases hp' with
+  | here =>
+    rw [Term.blockNest_substLevels, Term.blockNest_rename] at hB'n
+    obtain ⟨hD, bs, hbs, rfl⟩ := hrec D₀ hB'n
+    have hbsav : ∀ (e : Scope.Entry) (z : Var (Γ'.extend ps.length) e),
+        (Nesting.liftN ps.length @ν₁ z).isPlain = false →
+        ((bs.rename (Ren.liftN ps.length @β)).atLevels ρ).Avoids z := fun e z hz => by
+      obtain ⟨x, rfl, hx⟩ := Nesting.exists_of_liftN _ z fun h => by
+        rw [h] at hz
+        exact nomatch hz
+      have h := Term.Positive.inst_args (hpos e x (Nest.isPlain_eq_false hx)).cons_inv.2.1
+      rw [InstanceArgs.withVarying_rename] at h
+      exact (InstanceArgs.Positive.withVarying_avoids _ _ (hu D₀ hD) h).1.substLevels _
+    have hΘeq : Telescope.LevelEquiv (((Θ.rename β).substLevels L).subst θ')
+        (((Θ.rename β).atLevels ρ).subst θ) :=
+      ((Telescope.substLevels_levelEquiv hL _).subst (Subst.LevelEquiv.refl θ')).trans
+        (Telescope.subst_levelEquiv_of_avoids (fun x => (ν₁ x).isPlain) hag
+          fun x hx => hΘav _ x hx)
+    have hτ := (congrArg (fun Θ' => EqSubst sig ι (Context.empty.append Θ') ts.toSubst
+      ts.toSubst) (Θ.atLevels_rename_subst ρ @β θ)).mp
+      (EqSubst.levelEquiv (Context.LevelEquiv.append .empty hΘeq)
+        ((TelRel.eqSubst_iff_plain hd hΘ' ts ts).1 hts))
+    have hb : Args.LevelEquiv
+        (((bs.rename (Ren.liftN ps.length @β)).atLevels ρ).subst (Subst.append θ' ts.toSubst))
+        (((bs.rename (Ren.liftN ps.length @β)).atLevels ρ).subst (Subst.append θ ts.toSubst)) :=
+      Args.subst_levelEquiv_of_avoids (fun z => (Nesting.liftN ps.length @ν₁ z).isPlain)
+        (Subst.append_agree hag ts.toSubst) fun z hz => hbsav _ z hz
+    rw [Args.atLevels_rename_subst, Args.atLevels_rename_subst, eσ, eσ] at hb
+    have hbE : EqSubst sig ι (Context.empty.append
+        ((((decl.params J).atLevels ρ).split decl.varying).2.subst
+          (a.uniform decl.varying).toSubst))
+        ((bs.atLevels ρ).subst (Subst.append (fun x => θ (β x)) ts.toSubst)).toSubst
+        ((bs.atLevels ρ).subst (Subst.append (fun x => θ (β x)) ts.toSubst)).toSubst := by
+      have h := (hS.hasArgs hent hbs ρ).2 _ _ (by
+        rw [Context.atLevels, Context.substLevels_append]
+        exact (EqSubst.append_append_iff _ _ _ _ _ _).2 ⟨hE, hτ⟩)
+      rw [decl.varyingTelescope_atLevels_subst, eas, ha₁] at h
+      exact h
+    refine ⟨_, EqSubst.withVarying decl.varying _ (EqSubst.split_varying decl.varying _ ha).1
+      hbE, ?_⟩
+    change Term.LevelEquiv ((((decl.blockInstance J D₀
+        (((as.rename (Ren.weakenN ps.length)).uniform decl.varying).withVarying bs)).rename
+          (Ren.liftN ps.length @β)).substLevels L).subst (Subst.append θ' ts.toSubst)) _
+    refine ((Term.substLevels_levelEquiv hL _).subst (Subst.LevelEquiv.refl _)).trans ?_
+    change Term.LevelEquiv ((Term.atLevels ρ _).subst _) _
+    rw [Term.atLevels_rename_subst, eσ, decl.blockInstance_withVarying_atLevels_subst, eas, ha₁']
+    exact (Term.LevelEquiv.refl _).subst ((InstanceArgs.LevelEquiv.refl _).withVarying hb).toSubst
+  | there hp' =>
+    obtain ⟨SE', hDes', ho'⟩ := DesRel.tail_at hd hDes ho hfo
+    have ih := hds ρ hL ha (β := fun x => .succ (e' := .secondOrder ps ψ) (β x))
+      (ν₁ := Nesting.lift (e := .secondOrder ps ψ) @ν₁)
+      (θ := Subst.snoc (e := .secondOrder ps ψ) θ (f d ps))
+      (θ' := Subst.snoc (e := .secondOrder ps ψ) θ' (f d ps))
+      hν₀
+      (fun e z hz => match z, hz with
+        | .zero, hz => nomatch hz
+        | .succ x, hz => hdspos e x hz)
+      (fun z hz => match z, hz with
+        | .zero, _ => Term.LevelEquiv.refl _
+        | .succ x, hz => hag x hz)
+      ha₁ ha₁' hE hds_eq.symm (rs := fun i => rs (i + 1))
+    exact ih (fun i h => hrs (i + 1) h) hDes' ho' (ObsEquiv.tail hfo) hp' hB'n hΘ' ts hts
+
+/-- The well-formed destructors of a codata type of a block are closed at the results of the
+recursive destructors, when the types of the block are strictly positive only in uniform
+parameters. -/
+theorem WfDestructors.closed (hS : TypingSound sig ι) (hd : sig.Distinct) {n : Nat}
+    {sigT : Signature} {decl : TypeDeclaration} {J : Instance decl.sorts decl.grades} {Γ : Scope}
+    {ns : List Name} {ν₀ : Nesting Nat Γ} {as : InstanceArgs decl.levels Γ decl.scope}
+    {ctx : Context decl.levels Γ} {ds : Destructors decl.levels Γ ns} {κ : Universe decl.levels}
+    (h : WfDestructors sigT decl J @ν₀ as ctx ds κ) (hent : sig.ValidEntries ι sigT)
+    (hu : ∀ D ∈ decl.names, ∀ j < decl.uniformScope.length + decl.varying, sigT.MapsIn decl D j →
+      j < decl.uniformScope.length) :
+    Destructors.Closed sig ι α n sigT decl J @ν₀ as ctx ds := by
   suffices H : Derivations.Conclusion
       (wfDestructors := fun sigT decl J {Γ _} ν₀ as ctx ds κ _ =>
         sig.ValidEntries ι sigT →
         (∀ D ∈ decl.names, ∀ j < decl.uniformScope.length + decl.varying,
           sigT.MapsIn decl D j → j < decl.uniformScope.length) →
-        ∀ (ρ : Fin decl.levels → Nat) {L : Fin decl.levels → Level 0},
-        (∀ i, L i ≈ .ofNat (ρ i)) → ∀ {a a' : InstanceArgs 0 [] decl.scope},
-        EqSubst sig ι ((decl.params J).atLevels ρ) a.toSubst a.toSubst → ∀ {D₀ : Name}
-          {Γ' : Scope} {β : Ren Γ' Γ} {ν₁ : Nesting α Γ'} {θ θ' : Subst 0 [] Γ'},
-        ds.Direct decl.names D₀ →
-        (∀ (e : Scope.Entry) (x : Var Γ e), (ν₀ x).isPlain = true → (ν₁ (β x)).isPlain = true) →
-        (∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false →
-          Destructors.Positive (sigT.MapsIn decl) x (ds.rename β)) →
-        (∀ {e : Scope.Entry} (x : Var Γ' e), (ν₁ x).isPlain = true → Term.LevelEquiv (θ' x) (θ x)) →
-        (as.atLevels ρ).subst (fun x => θ (β x)) = a →
-        (as.atLevels ρ).subst (fun x => θ' (β x)) = a' →
-        EqSubst sig ι (ctx.atLevels ρ) (fun x => θ (β x)) (fun x => θ (β x)) →
-        ∀ {rs : Nat → Nest NestLeaf},
-          (∀ i, ((ds.rename β).substLevels L).nestAt decl.names i = .plain → rs i = .plain) →
-        ∀ {SE : ObsRel},
-          DesRel sig ι n (fun m _ => levelRel sig ι m) .type rs ((ds.rename β).substLevels L) θ'
-            SE →
-        ∀ {f g : Observations}, SE g g → ObsEquiv sig ι .type ((ds.rename β).substLevels L) f g →
-        ∀ {d : Name} {p q ς : Grade} {ps₁ : List Parameter} {Ξ : Scope}
-          {Θ : Telescope 0 Ξ ps₁} {B : Term 0 (Ξ.extend ps₁.length)}
-          {ψ : ResultOwnership Grade ps₁.length}
-          (hp : ((ds.rename β).substLevels L).Pos d p q ς Ξ Θ B ψ),
-          B.blockNest decl.names = .direct D₀ →
-        ∀ {SΘ : FieldsRel},
-          TelRel sig ι n (fun m _ => levelRel sig ι m) .type (fun _ => .plain)
-            (Θ.subst (hp.obsSubst f θ')) SΘ →
-        ∀ ts : Args 0 [] ps₁, SΘ ts.terms ts.terms →
-          ∃ bs : Args 0 [] decl.varyingParams,
-            EqSubst sig ι ((decl.params J).atLevels ρ)
-              ((a.uniform decl.varying).withVarying bs).toSubst
-              ((a.uniform decl.varying).withVarying bs).toSubst ∧
-            Term.LevelEquiv (B.subst (Subst.append (hp.obsSubst f θ') ts.toSubst))
-              (((decl.blockInstance J D₀ (.identity decl.scope)).atLevels ρ).subst
-                ((a'.uniform decl.varying).withVarying bs).toSubst)) from
-    H.wfDestructors h hent hu ρ hL ha hnn hν₀ hpos hag ha₁ ha₁' hE (rs := rs)
+        Destructors.Closed sig ι α n sigT decl J (Γ := Γ) @ν₀ as ctx ds) from
+    H.wfDestructors h hent hu
   apply Derivations.induction
   case wfDestructors_nil =>
-    intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
-    rw [Destructors.rename]
+    intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hds'
+    rw [Destructors.rename] at hds'
+    subst hds'
     intro _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ hp
     cases hp
   case wfDestructors_cons =>
     intro sigT decl J Γ ν as d ns ps ctx p q ς Θ B ψ ds κ₁ κ hn hν hΘ hB hκ hp hds hΘ_ih hB_ih
-      hds_ih hent hu ρ L hL a a' ha D₀ Γ' β ν₁ θ θ' hnn hν₀ hpos hag ha₁ ha₁' hE
-    rw [Destructors.rename]
-    intro rs hrs SE hDes f g ho hfo d' p' q' ς' ps₁ Ξ Θ' B' ψ' hp' hB'n SΘ hΘ' ts hts
+      hds_ih hent hu ρ L hL a a' ha Γ' β ν₁ θ θ' hν₀ hpos hag ha₁ ha₁' hE ds' hds'
+    rw [Destructors.rename] at hds'
+    subst hds'
+    intro rs hrs SE hDes f g ho hfo d' p' q' ς' ps₁ Ξ Θ' B' ψ' hp' D₀ hB'n SΘ hΘ' ts hts
     have hΘav : ∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false →
         ((Θ.rename β).atLevels ρ).Avoids x := fun e x hx =>
       (hpos e x hx).cons_inv.1.substLevels _
@@ -1757,7 +1848,6 @@ theorem WfDestructors.closed (hS : TypingSound sig ι) (hd : sig.Distinct) {n : 
       refine hds_ih hent hu ρ hL ha (β := Ren.lift @β) (ν₁ := Nesting.lift @ν₁)
         (θ := Subst.snoc (e := .secondOrder ps ψ) θ (f d ps))
         (θ' := Subst.snoc (e := .secondOrder ps ψ) θ' (f d ps))
-        (fun ν h => hnn ν (List.mem_cons_of_mem _ h))
         (fun e z => match z with
           | .zero => fun _ => rfl
           | .succ x => hν₀ e x)
@@ -1771,7 +1861,7 @@ theorem WfDestructors.closed (hS : TypingSound sig ι) (hd : sig.Distinct) {n : 
         ((InstanceArgs.atLevels_rename_subst _ _ _ _).trans ha₁')
         ((EqSubst.congr (e θ (f d ps)) (e θ (f d ps))).2 ((EqSubst.secondOrder_iff _ _ _ ψ _ _).2
           ⟨hE, fun τ₁ τ₂ hτ => ?_⟩))
-        (fun i h => hrs (i + 1) h) hDes' ho' (ObsEquiv.tail hfo) hp' hB'n hΘ' ts hts
+        rfl (fun i h => hrs (i + 1) h) hDes' ho' (ObsEquiv.tail hfo) hp' hB'n hΘ' ts hts
       show ValidEqTerm₀ sig ι ((f d ps).subst τ₁) ((f d ps).subst τ₂)
         (((B.atLevels ρ).subst (Subst.liftN _ fun x => θ (β x))).subst τ₁)
       rw [Term.subst_append, ← B.atLevels_rename_subst_append ρ @β]
@@ -1780,141 +1870,26 @@ theorem WfDestructors.closed (hS : TypingSound sig ι) (hd : sig.Distinct) {n : 
           (Θ.atLevels_rename_subst ρ @β θ)).mpr hτ))).levelEquiv
         (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _) (hBeq τ₁)
   case wfDestructors_nested =>
-    intro sigT decl J Γ ν as d ns ps ctx p q ς Θ B ψ ds κ₁ κ hn hν hΘ hB hκ hp hds hΘ_ih hB_ih
-      hds_ih hent hu ρ L hL a a' ha D₀ Γ' β ν₁ θ θ' hnn hν₀ hpos hag ha₁ ha₁' hE
-    have hds_eq : (ds.rename Ren.weaken).rename (Ren.lift (e := .secondOrder ps ψ) @β) =
-        ds.rename (fun x => .succ (β x)) := Destructors.rename_rename_of (fun _ => rfl) ds
-    have hdspos : ∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false →
-        Destructors.Positive (sigT.MapsIn decl) (.succ x)
-          (ds.rename (fun x => .succ (e' := .secondOrder ps ψ) (β x))) :=
-      fun e x hx => hds_eq ▸ (hpos e x hx).cons_inv.2.2
-    rw [Destructors.rename]
-    intro rs hrs SE hDes f g ho hfo d' p' q' ς' ps₁ Ξ Θ' B' ψ' hp' hB'n SΘ hΘ' ts hts
-    cases hp' with
-    | here =>
-      have hBn : ((B.rename (Ren.liftN ps.length @β)).substLevels L).blockNest decl.names =
-          .plain := by
-        rw [Term.blockNest_substLevels, Term.blockNest_rename, hn]
-      exact nomatch hBn.symm.trans hB'n
-    | there hp' =>
-      obtain ⟨SE', hDes', ho'⟩ := DesRel.tail_at hd hDes ho hfo
-      have ih := hds_ih hent hu ρ hL ha (β := fun x => .succ (e' := .secondOrder ps ψ) (β x))
-        (ν₁ := Nesting.lift (e := .secondOrder ps ψ) @ν₁)
-        (θ := Subst.snoc (e := .secondOrder ps ψ) θ (f d ps))
-        (θ' := Subst.snoc (e := .secondOrder ps ψ) θ' (f d ps))
-        (fun ν h => hnn ν (List.mem_cons_of_mem _ (by rw [Destructors.nest_rename]; exact h)))
-        hν₀
-        (fun e z hz => match z, hz with
-          | .zero, hz => nomatch hz
-          | .succ x, hz => hdspos e x hz)
-        (fun z hz => match z, hz with
-          | .zero, _ => Term.LevelEquiv.refl _
-          | .succ x, hz => hag x hz)
-        ha₁ ha₁' hE (rs := fun i => rs (i + 1))
-      rw [← hds_eq] at ih
-      exact ih (fun i h => hrs (i + 1) h) hDes' ho' (ObsEquiv.tail hfo) hp' hB'n hΘ' ts hts
+    refine fun hn hν hΘ hB hκ hp hds hΘ_ih hB_ih hds_ih hent hu =>
+      .skip hS hd hent hu (fun D h => ?_) (hds_ih hent hu)
+    exact nomatch hn.symm.trans h
   case wfDestructors_recursive =>
-    intro sigT decl J Γ ν₀ as d ns ps ctx p q ς Θ ψ D ds κ bs hD hΘ hbs hp hds hΘ_ih hbs_ih hds_ih
-      hent hu ρ L hL a a' ha D₀ Γ' β ν₁ θ θ' hnn hν₀ hpos hag ha₁ ha₁' hE
-    obtain rfl : D = D₀ := by
-      rcases hnn _ List.mem_cons_self with h | h <;>
-        simp [Term.blockNest, TypeDeclaration.blockInstance, Term.nest, Nest.marks, hD] at h
-      exact h
-    have hds_eq : (ds.rename Ren.weaken).rename (Ren.lift (e := .secondOrder ps ψ) @β) =
-        ds.rename (fun x => .succ (e' := .secondOrder ps ψ) (β x)) :=
-      Destructors.rename_rename_of (fun _ => rfl) ds
-    have hΘav : ∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false →
-        ((Θ.rename β).atLevels ρ).Avoids x := fun e x hx =>
-      (hpos e x hx).cons_inv.1.substLevels _
-    have hdspos : ∀ (e : Scope.Entry) (x : Var Γ' e), (ν₁ x).isPlain = false →
-        Destructors.Positive (sigT.MapsIn decl) (.succ x)
-          (ds.rename (fun x => .succ (e' := .secondOrder ps ψ) (β x))) :=
-      fun e x hx => hds_eq ▸ (hpos e x hx).cons_inv.2.2
-    have hbsav : ∀ (e : Scope.Entry) (z : Var (Γ'.extend ps.length) e),
-        (Nesting.liftN ps.length @ν₁ z).isPlain = false →
-        ((bs.rename (Ren.liftN ps.length @β)).atLevels ρ).Avoids z := fun e z hz => by
-      obtain ⟨x, rfl, hx⟩ := Nesting.exists_of_liftN _ z fun h => by
-        rw [h] at hz
-        exact nomatch hz
-      have h := Term.Positive.inst_args (hpos e x (Nest.isPlain_eq_false hx)).cons_inv.2.1
-      rw [InstanceArgs.withVarying_rename] at h
-      exact (InstanceArgs.Positive.withVarying_avoids _ _ (hu D hD) h).1.substLevels _
-    have eσ : ∀ (θ : Subst 0 [] Γ') (τ : Subst 0 [] (Scope.extend [] ps.length)),
-        @Eq (Subst 0 [] (Γ.extend ps.length))
-          (fun x => Subst.append θ τ (Ren.liftN ps.length @β x))
-          (Subst.append (fun x => θ (β x)) τ) := fun θ τ =>
-      Subst.ext (Subst.append_liftN_rename β (fun _ => rfl) τ)
-    have eas : ∀ (θ : Subst 0 [] Γ') (τ : Subst 0 [] (Scope.extend [] ps.length)),
-        (((as.rename (Ren.weakenN ps.length)).atLevels ρ).subst
-          (Subst.append (fun x => θ (β x)) τ)) = (as.atLevels ρ).subst (fun x => θ (β x)) :=
-      fun θ τ => (InstanceArgs.atLevels_rename_subst _ _ _ _).trans
-        (congrArg (fun σ => InstanceArgs.subst σ (as.atLevels ρ))
-          (Subst.ext fun x => Subst.append_weakenN _ τ x))
-    rw [Destructors.rename]
-    intro rs hrs SE hDes f g ho hfo d' p' q' ς' ps₁ Ξ Θ' B' ψ' hp' hB'n SΘ hΘ' ts hts
-    cases hp' with
-    | here =>
-      have hΘeq : Telescope.LevelEquiv (((Θ.rename β).substLevels L).subst θ')
-          (((Θ.rename β).atLevels ρ).subst θ) :=
-        ((Telescope.substLevels_levelEquiv hL _).subst (Subst.LevelEquiv.refl θ')).trans
-          (Telescope.subst_levelEquiv_of_avoids (fun x => (ν₁ x).isPlain) hag
-            fun x hx => hΘav _ x hx)
-      have hτ := (congrArg (fun Θ' => EqSubst sig ι (Context.empty.append Θ') ts.toSubst
-        ts.toSubst) (Θ.atLevels_rename_subst ρ @β θ)).mp
-        (EqSubst.levelEquiv (Context.LevelEquiv.append .empty hΘeq)
-          ((TelRel.eqSubst_iff_plain hd hΘ' ts ts).1 hts))
-      have hb : Args.LevelEquiv
-          (((bs.rename (Ren.liftN ps.length @β)).atLevels ρ).subst (Subst.append θ' ts.toSubst))
-          (((bs.rename (Ren.liftN ps.length @β)).atLevels ρ).subst (Subst.append θ ts.toSubst)) :=
-        Args.subst_levelEquiv_of_avoids (fun z => (Nesting.liftN ps.length @ν₁ z).isPlain)
-          (Subst.append_agree hag ts.toSubst) fun z hz => hbsav _ z hz
-      rw [Args.atLevels_rename_subst, Args.atLevels_rename_subst, eσ, eσ] at hb
-      have hbE : EqSubst sig ι (Context.empty.append
-          ((((decl.params J).atLevels ρ).split decl.varying).2.subst
-            (a.uniform decl.varying).toSubst))
-          ((bs.atLevels ρ).subst (Subst.append (fun x => θ (β x)) ts.toSubst)).toSubst
-          ((bs.atLevels ρ).subst (Subst.append (fun x => θ (β x)) ts.toSubst)).toSubst := by
-        have h := (hS.hasArgs hent hbs ρ).2 _ _ (by
-          rw [Context.atLevels, Context.substLevels_append]
-          exact (EqSubst.append_append_iff _ _ _ _ _ _).2 ⟨hE, hτ⟩)
-        rw [decl.varyingTelescope_atLevels_subst, eas, ha₁] at h
-        exact h
-      refine ⟨_, EqSubst.withVarying decl.varying _ (EqSubst.split_varying decl.varying _ ha).1
-        hbE, ?_⟩
-      change Term.LevelEquiv ((((decl.blockInstance J D
-          (((as.rename (Ren.weakenN ps.length)).uniform decl.varying).withVarying bs)).rename
-            (Ren.liftN ps.length @β)).substLevels L).subst (Subst.append θ' ts.toSubst)) _
-      refine ((Term.substLevels_levelEquiv hL _).subst (Subst.LevelEquiv.refl _)).trans ?_
-      change Term.LevelEquiv ((Term.atLevels ρ _).subst _) _
-      rw [Term.atLevels_rename_subst, eσ, decl.blockInstance_withVarying_atLevels_subst, eas, ha₁']
-      exact (Term.LevelEquiv.refl _).subst ((InstanceArgs.LevelEquiv.refl _).withVarying hb).toSubst
-    | there hp' =>
-      obtain ⟨SE', hDes', ho'⟩ := DesRel.tail_at hd hDes ho hfo
-      have ih := hds_ih hent hu ρ hL ha (β := fun x => .succ (e' := .secondOrder ps ψ) (β x))
-        (ν₁ := Nesting.lift (e := .secondOrder ps ψ) @ν₁)
-        (θ := Subst.snoc (e := .secondOrder ps ψ) θ (f d ps))
-        (θ' := Subst.snoc (e := .secondOrder ps ψ) θ' (f d ps))
-        (fun ν h => hnn ν (List.mem_cons_of_mem _ (by rw [Destructors.nest_rename]; exact h)))
-        hν₀
-        (fun e z hz => match z, hz with
-          | .zero, hz => nomatch hz
-          | .succ x, hz => hdspos e x hz)
-        (fun z hz => match z, hz with
-          | .zero, _ => Term.LevelEquiv.refl _
-          | .succ x, hz => hag x hz)
-        ha₁ ha₁' hE (rs := fun i => rs (i + 1))
-      rw [← hds_eq] at ih
-      exact ih (fun i h => hrs (i + 1) h) hDes' ho' (ObsEquiv.tail hfo) hp' hB'n hΘ' ts hts
+    refine fun hD hΘ hbs hp hds hΘ_ih hbs_ih hds_ih hent hu =>
+      .skip hS hd hent hu (fun D h => ?_) (hds_ih hent hu)
+    simp only [Term.blockNest, TypeDeclaration.blockInstance, Term.nest, Nest.marks, hD, ite_true,
+      id, Nest.direct.injEq] at h
+    subst h
+    exact ⟨hD, _, hbs, rfl⟩
   case wfDestructors_nestedBlock =>
-    refine fun hn' hΘ hA₀ hκ hq hpos' hpre hp hds hΘ_ih hA₀_ih hds_ih => ?_
-    intro hent hu ρ L hL a a' ha D₀ Γ' β ν₁ θ θ' hnn
-    rcases hnn _ List.mem_cons_self with h | h <;> rw [hn'] at h <;> cases h
+    refine fun hn hΘ hA₀ hκ hq hpos hpre hp hds hΘ_ih hA₀_ih hds_ih hent hu =>
+      .skip hS hd hent hu (fun D h => ?_) (hds_ih hent hu)
+    exact nomatch hn.symm.trans h
   all_goals intros; trivial
 
-/-- The instances of a codata type of a block whose destructors are plain or recursive to the type
-itself, at the uniform arguments of `ā'` and at arguments of the parameters that vary that the
-equality relates beside the uniform arguments of `ā`, are closed under its destructors, when `ā`
-and `ā'` are the same at the parameters without position. -/
+/-- The instances of the types of a block whose names satisfy `S`, at the uniform arguments of `ā'`
+and at arguments of the parameters that vary that the equality relates beside the uniform arguments
+of `ā`, are closed under the recursive destructors of a codata type of the block, when `ā` and `ā'`
+are the same at the parameters without position. -/
 theorem WfDestructors.supportClosed (hS : TypingSound sig ι) (hd : sig.Distinct) {n : Nat}
     {sigT : Signature} {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -1926,14 +1901,13 @@ theorem WfDestructors.supportClosed (hS : TypingSound sig ι) (hd : sig.Distinct
       j < decl.uniformScope.length)
     (hpos : ∀ {e : Scope.Entry} (x : Var decl.scope e), T.positive x.level = true →
       (T.body hI.inst).Positive (sigT.MapsIn decl) x)
-    (hdir : (T.body hI.inst).Direct decl.names D)
     (hctx : ValidCtx₀ sig ι ((decl.params hI.inst).atLevels fun i => (hI.levelSubst i).closedValue))
     {a a' : InstanceArgs 0 [] decl.scope}
     (hag : ∀ {e : Scope.Entry} (x : Var decl.scope e), T.positive x.level = false →
-      a'.toSubst x = a.toSubst x) :
+      a'.toSubst x = a.toSubst x) {S : Name → Prop} :
     CodataType.SupportClosed sig ι D T hI.toAsMany n (fun m _ => levelRel sig ι m)
-      ((decl.varyingRel sig ι hI a a' a a').only D) := by
-  rintro ls' hI' as' ⟨-, c₁, c₂, hc, h₁, -⟩
+      ((decl.varyingRel sig ι hI a a' a a').on S) := by
+  rintro ls' hI' as' ⟨hSD, c₁, c₂, hc, h₁, -⟩
   obtain ⟨ls'', as'', he, hls, hσ⟩ := decl.blockInstance_atLevels_subst_inv hI h₁
   cases he
   have hL : ∀ i, hI'.levelSubst i ≈ .ofNat (hI.levelSubst i).closedValue := fun i =>
@@ -1950,7 +1924,7 @@ theorem WfDestructors.supportClosed (hS : TypingSound sig ι) (hd : sig.Distinct
         (((a'.uniform decl.varying).withVarying c₁).toSubst x) := (hσ x).symm
     rwa [InstanceArgs.toSubst_uniform_withVarying a' c₁ x hx] at h
   intro rs hrs SE hDes f g ho hfo d p q ς ps₁ Ξ Θ B ψ hp hBn SΘ hΘ ts hts
-  have H := WfDestructors.closed hS hd (n := n) h hent hu _ hL (hc.left hctx) hdir (β := fun x => x)
+  have H := WfDestructors.closed hS hd (n := n) h hent hu _ hL (hc.left hctx) (β := fun x => x)
     (ν₁ := Nesting.ofPositive T.positive) (θ := ((a.uniform decl.varying).withVarying c₁).toSubst)
     (θ' := as'.toSubst) (fun _ _ h => h)
     (fun e x hx => by
@@ -1971,9 +1945,9 @@ theorem WfDestructors.supportClosed (hS : TypingSound sig ι) (hd : sig.Distinct
         exact hunif x hl
       · rw [← InstanceArgs.toSubst_withVarying_varying (a'.uniform decl.varying) _ c₁ x hl]
         exact hσ.symm x)
-    (hid _) (hid _) (hc.left hctx) (rs := rs) (SE := SE) (f := f) (g := g) (d := d) (p := p)
-    (q := q) (ς := ς) (ps₁ := ps₁) (Ξ := Ξ) (Θ := Θ) (B := B) (ψ := ψ) (SΘ := SΘ)
-  rw [Destructors.rename_id_of (fun _ => rfl)] at H
+    (hid _) (hid _) (hc.left hctx) (Destructors.rename_id_of (fun _ => rfl) _) (rs := rs)
+    (SE := SE) (f := f) (g := g) (d := d) (p := p)
+    (q := q) (ς := ς) (ps₁ := ps₁) (Ξ := Ξ) (Θ := Θ) (B := B) (ψ := ψ) (D₀ := D) (SΘ := SΘ)
   obtain ⟨bs, hbs, hB⟩ := H hrs hDes ho hfo hp hBn hΘ ts hts
   rw [InstanceArgs.uniform_withVarying] at hbs
   have hB' : Term.LevelEquiv (((decl.blockInstance hI.inst D (.identity decl.scope)).atLevels
@@ -1990,7 +1964,7 @@ theorem WfDestructors.supportClosed (hS : TypingSound sig ι) (hd : sig.Distinct
     · rw [InstanceArgs.toSubst_withVarying_varying (a'.uniform decl.varying)
         (as'.uniform decl.varying) bs x hl]
       exact Term.LevelEquiv.refl _
-  exact ⟨rfl, bs, bs, hbs, hB', hB'⟩
+  exact ⟨hSD, bs, bs, hbs, hB', hB'⟩
 
 end
 
@@ -2802,26 +2776,28 @@ theorem Reading.readsHeads (R : Reading sig ι α I) (hS : TypingSound sig ι) (
         (νs₁ := (as.rename β).nest (fun _ => none) @ν₁)
         (νs₂ := (as.rename β).nest (fun _ => none) @ν₂)
         (as₁' := ((as.rename β).atLevels ρ).subst σ₁')
-        (as₂' := ((as.rename β).atLevels ρ).subst σ₂') hTm hI' (fun h => hTplain h _) hdirect
+        (as₂' := ((as.rename β).atLevels ρ).subst σ₂') hTm hI'
+        (fun h => hTplain h _) (fun _ => hdirect)
         (fun _ =>
           have hcl := fun {a a' : InstanceArgs 0 [] declF.scope} =>
             WfDestructors.supportClosed hS hd (n := hI'.sort.level.closedValue) (a := a)
               (a' := a') hI' (hds hI.inst hadm T hT.2.1) hentF huF'
-              (fun y hy => (hpF _ hadm T hT.2.1 y hy).mono fun _ _ h => h.mapsIn hdF) hdirect
-              hctxF
+              (fun y hy => (hpF _ hadm T hT.2.1 y hy).mono fun _ _ h => h.mapsIn hdF) hctxF
           ⟨hpre, hcl fun y hy => hNS₀.left y (hplainOf y hy),
             hcl fun y hy => hNS₀.right y (hplainOf y hy)⟩)
         hadm hctxF hargs hr
-      refine hfin fun m₁ m₂ hblock bs₁ bs₂ hVR => ?_
+      have hDF : D ∈ declF.names := hT.2.2 ▸ TypeDeclaration.codata_name_mem_names hT.2.1
+      refine hfin fun m₁ m₂ hblock T' hT' hTr bs₁ bs₂ hVR => ?_
+      obtain rfl : T = T' := .symm <| eq_of_heq (hdT.hasCodataType_unique ⟨hT.1, hT',
+        (TypeDeclaration.reaches_iff_of_direct fun T'' hT'' hn => hTdir T'' hT'' hn _).1 hTr⟩ hT).2
       have h := WfDestructors.reads R hS use.inner j (hds hI.inst hadm T hT.2.1) hentF hread freshF
         (fun D' hD' j hj h => huF' D' hD' j hj (use.mapsIn_of_inner hdF h)) ρF m₁ m₂ hVR
         (fun c₁ c₂ hc' => by
           simp only [InstanceArgs.uniform_withVarying] at hc' ⊢
-          exact hblock c₁ c₂ hc')
+          exact hblock D hDF .refl c₁ c₂ hc')
         (fun bs a => by
           have h := declF.blockInstance_atLevels_subst_isTypeOfSort hTm.1 hI'
-            ((a.uniform declF.varying).withVarying bs)
-            (hT.2.2 ▸ TypeDeclaration.codata_name_mem_names hT.2.1)
+            ((a.uniform declF.varying).withVarying bs) hDF
           exact h)
         (β := fun x => x) hdirect hok
         (fun e y h => by
