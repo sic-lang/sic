@@ -154,6 +154,40 @@ theorem InstanceArgs.SameHeads.levelEquiv
 
 end
 
+/-! ### Arguments of an Instance -/
+
+theorem InstanceArgs.SameHeads.of_nil {Γ Γ' : Scope} : {Δ : Scope} →
+      (as : InstanceArgs k Γ Δ) → (as' : InstanceArgs k' Γ' Δ) →
+        as.SameHeads R ([] : List (Nest β)) as'
+  | _, .nil, .nil | _, .snoc _ _, .snoc _ _ => trivial
+
+theorem InstanceArgs.SameHeads.of_snoc {Γ Γ' Δ : Scope} {e : Scope.Entry} :
+    {νs : List (Nest β)} → {as : InstanceArgs k Γ Δ} → {as' : InstanceArgs k' Γ' Δ} →
+      {A : Term k (Γ.extend e.params.length)} → {A' : Term k' (Γ'.extend e.params.length)} →
+      (InstanceArgs.snoc as A).SameHeads R νs (.snoc as' A') →
+        A.SameHeads R (νs.headD .plain) A' ∧ as.SameHeads R νs.tail as'
+  | [], _, _, _, _, _ => ⟨trivial, .of_nil _ _⟩
+  | _ :: _, _, _, _, _, h => h
+
+theorem InstanceArgs.SameHeads.uniform {Γ Γ' : Scope} : {Δ : Scope} → (n : Nat) →
+      {νs : List (Nest β)} → {as : InstanceArgs k Γ (Δ.extend n)} →
+      {as' : InstanceArgs k' Γ' (Δ.extend n)} → as.SameHeads R νs as' →
+        (as.uniform n).SameHeads R (νs.drop n) (as'.uniform n)
+  | _, 0, _, _, _, h => h
+  | Δ, n + 1, νs, as, as', h => by
+    have ih := InstanceArgs.SameHeads.uniform (Δ := .var :: Δ) n h
+    dsimp only [InstanceArgs.uniform] at ih ⊢
+    rw [InstanceArgs.split, InstanceArgs.split]
+    generalize InstanceArgs.split (Δ := .var :: Δ) n as = p at ih ⊢
+    generalize InstanceArgs.split (Δ := .var :: Δ) n as' = p' at ih ⊢
+    obtain ⟨as₁, bs⟩ := p
+    obtain ⟨as₁', bs'⟩ := p'
+    rw [← List.tail_drop]
+    cases as₁ with
+    | snoc =>
+      cases as₁' with
+      | snoc => exact ih.of_snoc.2
+
 /-! ### Types Under a Substitution -/
 
 theorem Subst.liftN_sameHeads :
