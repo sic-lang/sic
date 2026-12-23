@@ -186,21 +186,6 @@ theorem mapResult_substLevels {k' : Nat} (L : Fin k → Level k') {Γ : Scope}
     InstanceArgs.substLevels_rename, InstanceArgs.boundVarying_substLevels]
   rfl
 
-/-- The result of a destructor at the state of a map is an instance at the positions that the
-arguments of the map give it, when only the uniform parameters have positions. -/
-theorem mapResult_instancesAt {Γ : Scope} (c : decl.CodataCase hI.inst)
-    {as : InstanceArgs k Γ decl.scope} {νs : List (Nest Name)} (has : as.InstancesAt νs)
-    (hu : ∀ (e : Scope.Entry) (x : Var decl.scope e), Nesting.ofArgs νs x ≠ .plain →
-      x.level < decl.uniformScope.length) :
-    (hI.mapResult c as).InstancesAt (c.B.nest (fun _ => none)
-      (Nesting.liftN c.ps₁.length (c.hd.nesting (Nesting.ofArgs νs)))) := by
-  rw [← Term.nest_substLevels _ hI.levelSubst]
-  refine Term.instancesAt_nest_subst _ _ (Subst.liftN_instancesAt _ _
-    (c.hd.instancesAt_obsSubst (InstanceArgs.instancesAt_toSubst νs _
-      (InstanceArgs.instancesAt_rename _ ?_)))) _
-  rw [InstanceArgs.boundVarying, ← InstanceArgs.uniform_rename]
-  exact InstanceArgs.instancesAt_withVarying _ νs hu (InstanceArgs.instancesAt_rename _ has) _
-
 end TypeDeclaration.AsMany
 
 /-! ## Resumption -/
@@ -223,12 +208,12 @@ theorem Term.Resumed.subst {ls : List (Level k)} {κ : Universe k} {Δ : Scope} 
     simp only [Telescope.subst, Args.subst, Term.subst]
     rw [InstanceArgs.positionsIn_subst names κ r θ Ss has, InstanceArgs.targetIn_subst θ Ss has]
     exact .next hI (InstanceArgs.instancesAt_subst θ has)
-  | .codata (decl := decl) (as := as) (gs' := gs') h hI has hdir hpos hind hnest hgl hgs hgo hgt,
+  | .codata (decl := decl) (as := as) (gs' := gs') h hI has hpos hind hnest hgl hgs hgo hgt,
       Γ, θ => by
     simp only [Term.subst, Terms.subst]
     rw [hI.mapStates_subst, InstanceArgs.positionsIn_subst names κ r θ Ss has,
       InstanceArgs.targetIn_subst θ Ss has]
-    refine .codata h hI (InstanceArgs.instancesAt_subst θ has) hdir hpos hind hnest
+    refine .codata h hI (InstanceArgs.instancesAt_subst θ has) hpos hind hnest
       ((DestructorBranches.length_subst θ gs').trans hgl) (fun c => ?_) (fun c g hT hg => ?_)
       (fun c g hT hg => ?_)
     · obtain ⟨g, hg⟩ := hgs c
@@ -319,11 +304,11 @@ theorem Term.Resumed.substLevels {k' : Nat} (L : Fin k → Level k') {ls : List 
     rw [InstanceArgs.positionsIn_substLevels, InstanceArgs.targetIn_substLevels,
       hI.sort_substLevels]
     exact .next (hI.substLevels L) (InstanceArgs.instancesAt_substLevels L has)
-  | .codata (as := as) (gs' := gs') h hI has hdir hpos hind hnest hgl hgs hgo hgt => by
+  | .codata (as := as) (gs' := gs') h hI has hpos hind hnest hgl hgs hgo hgt => by
     simp only [Term.substLevels, Terms.substLevels]
     rw [hI.mapStates_substLevels, InstanceArgs.positionsIn_substLevels,
       InstanceArgs.targetIn_substLevels]
-    refine .codata h (hI.substLevels L) (InstanceArgs.instancesAt_substLevels L has) hdir hpos hind
+    refine .codata h (hI.substLevels L) (InstanceArgs.instancesAt_substLevels L has) hpos hind
       hnest
       ((DestructorBranches.length_substLevels L gs').trans hgl) (fun c => ?_)
       (fun c g hT hg => ?_) (fun c g hT hg => ?_)

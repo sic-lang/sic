@@ -18,7 +18,6 @@ import Sic.Core.Soundness.Resumption
 import Sic.Core.Soundness.Rules
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Soundness.Transport
-import Sic.Core.Substitution.Nesting
 import Sic.Core.Typing.Induction
 import Sic.Core.Typing.Inversion
 import Sic.Core.Typing.Lifting

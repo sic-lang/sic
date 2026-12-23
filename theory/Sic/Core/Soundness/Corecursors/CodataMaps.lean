@@ -11,8 +11,9 @@ import Sic.Core.Syntax.Signature
 # Maps of the Codata Types
 
 This module states how the map of a codata type, the corecursor whose branches resume the
-observations of its state, computes under an observation: it gives the resumption of the
-observation of the term that it maps, and, at a recursive destructor, the map at this observation.
+observations of its state, computes under an observation: it gives the observation of the term that
+it maps, resumed twice, first at the positions of the arguments, with new states of the map at the
+types of the block, then at these states into the map.
 
 ADE have no declared types, and no nesting.
 -/
@@ -122,12 +123,12 @@ theorem DestructorBranches.subst_rename_weakenN_closed {n : Nat} (gs : Destructo
     DestructorBranches.subst_id_of (fun x => by cases x)]
 
 variable (sig ι names r qs ls ps κ) in
-/-- The states `Ss'` and the branches `gs'` are those of the map of a codata type at an instance
-with the arguments `as'`, whose nestings `νs` hold, at their positions, what a corecursor with the
-states `Ss` and the branches `gs` does there: the observations of the corecursor that they give, at
-any arguments that vary `a` and at any state `x`, are those of `x` resumed twice. -/
-structure CodataType.IsMap {decl : TypeDeclaration} (D : Name)
-    (T : CodataType decl.sorts decl.grades decl.levels decl.scope) {qs₀ : List Quality}
+/-- The states `Ss'` and the branches `gs'` are those of the map of the codata type `D` at an
+instance with the arguments `as'`, whose nestings `νs` hold, at their positions, what a corecursor
+with the states `Ss` and the branches `gs` does there: at each type of its block that `D` reaches,
+the observations of the corecursor that they give, at any arguments that vary `a` and at any state
+`x`, are those of `x` resumed twice. -/
+structure TypeDeclaration.IsMap {decl : TypeDeclaration} (D : Name) {qs₀ : List Quality}
     {ls' : List (Level 0)} {ps₀ : List Grade} (hI' : decl.AsMany qs₀ ls' ps₀)
     (νs : List (Nest Position)) (as' : InstanceArgs 0 [] decl.scope) (Ss : States 0 [])
     (gs : DestructorBranches 0 []) (Ss' : States 0 []) (gs' : DestructorBranches 0 []) : Prop where
@@ -137,7 +138,9 @@ structure CodataType.IsMap {decl : TypeDeclaration} (D : Name)
   /-- The branch of each destructor is a first resumption `g` of the observation of `x`, whose
   positions of the block are new states of the map, and the observation of the corecursor computes
   as each second resumption of `g`, into the corecursor itself. -/
-  passes : ∀ {d : Name} {p q ς : Grade} {ps' : List Parameter} {Ξ : Scope}
+  passes : ∀ {T : CodataType decl.sorts decl.grades decl.levels decl.scope},
+    T ∈ decl.codataTypes → decl.Reaches hI'.inst D T.name →
+    ∀ {d : Name} {p q ς : Grade} {ps' : List Parameter} {Ξ : Scope}
     {Θ : Telescope decl.levels Ξ ps'} {B : Term decl.levels (Ξ.extend ps'.length)}
     {ψ : ResultOwnership Grade ps'.length} (hpos : (T.body hI'.inst).Pos d p q ς Ξ Θ B ψ)
     (a : InstanceArgs 0 [] decl.scope) (x : Term 0 []),
@@ -146,18 +149,18 @@ structure CodataType.IsMap {decl : TypeDeclaration} (D : Name)
         (Ss.rename (Ren.weakenN ps'.length)) (gs.rename (Ren.weakenN ps'.length))
         (B.nest (Nest.marks decl.names fun _ => .next decl νs)
           (Nesting.liftN ps'.length (hpos.nesting (Nesting.ofArgs νs))))
-        ((B.substLevels hI'.levelSubst).subst (Subst.liftN _ (hpos.obsSubstOf D qs₀ ls' ps₀
+        ((B.substLevels hI'.levelSubst).subst (Subst.liftN _ (hpos.obsSubstOf T.name qs₀ ls' ps₀
           ((as'.uniform decl.varying).withVarying (a.varying decl.varying)) x)))
-        (x.observation D qs₀ ls' ps₀ (((InstanceArgs.positionsIn names κ r Ss (Nest.sources νs)
+        (x.observation T.name qs₀ ls' ps₀ (((InstanceArgs.positionsIn names κ r Ss (Nest.sources νs)
           as').uniform decl.varying).withVarying (a.varying decl.varying)) d ps') g ∧
       (hpos.sort.quality = .type → ∀ (us : Args 0 [] ps') w,
         Term.Resumed (sig.interpret ι) decl.names Grade.one qs₀ ls' ps₀ hI'.sort
           (ψ.constant.getD .unrestrictedUnrestricted) Ss' gs' ((B.blockNest decl.names).map .corec)
-          ((B.substLevels hI'.levelSubst).subst (Subst.append (hpos.obsSubstOf D qs₀ ls' ps₀ a
-            (.corec Grade.one D qs₀ ls' ps₀ a (.cons x .nil) Ss' gs')) us.toSubst))
+          ((B.substLevels hI'.levelSubst).subst (Subst.append (hpos.obsSubstOf T.name qs₀ ls' ps₀ a
+            (.corec Grade.one T.name qs₀ ls' ps₀ a (.cons x .nil) Ss' gs')) us.toSubst))
           (g.subst us.toSubst) w →
-        ∀ v, Computesι sig ι (((Term.corec Grade.one D qs₀ ls' ps₀ a (.cons x .nil) Ss'
-          gs').observation D qs₀ ls' ps₀ a d ps').subst us.toSubst) v ↔ Computesι sig ι w v)
+        ∀ v, Computesι sig ι (((Term.corec Grade.one T.name qs₀ ls' ps₀ a (.cons x .nil) Ss'
+          gs').observation T.name qs₀ ls' ps₀ a d ps').subst us.toSubst) v ↔ Computesι sig ι w v)
 
 /-- The resumption `w` of a term `t` at an instance of a codata type that has a map is the
 corecursor of the map whose state is `t`. -/
@@ -171,21 +174,20 @@ theorem Term.Resumed.codata_map (hd : sig.Distinct) {decl : TypeDeclaration} {D 
     ∃ (hI' : decl.AsMany qs₀ ls' ps₀) (Ss' : States 0 []) (gs' : DestructorBranches 0 []),
       w = .corec Grade.one D qs₀ ls' ps₀ (InstanceArgs.targetIn names κ r Ss νs as') (.cons t .nil)
         Ss' gs' ∧
-      CodataType.IsMap sig ι names r qs ls ps κ D T hI' νs as' Ss gs Ss' gs' := by
+      TypeDeclaration.IsMap sig ι names r qs ls ps κ D hI' νs as' Ss gs Ss' gs' := by
   generalize hA : Term.inst D qs₀ ls' ps₀ as' = A at hr
   cases hr with
   | data h' =>
     injection hA with _ _ hD
     subst hD
     exact (hd.interpret.not_hasDataType_hasCodataType h' h.interpret).elim
-  | @codata _ _ _ _ _ _ _ _ _ _ _ _ _ gs' h' hI' _ _ _ _ _ _ hgs _ hgt =>
+  | @codata _ _ _ _ _ _ _ _ _ _ _ _ _ gs' h' hI' _ _ _ _ _ hgs _ hgt =>
     injection hA with _ _ hD hqs hls hps has
     subst hD hqs hls hps
     obtain ⟨rfl, hT⟩ := hd.interpret.hasCodataType_unique h.interpret h'
     cases eq_of_heq hT
     cases eq_of_heq has
-    obtain ⟨-, hTm, rfl⟩ := id h
-    refine ⟨hI', _, _, rfl, rfl, fun {d p q ς ps' Ξ Θ B ψ} hpos a x => ?_⟩
+    refine ⟨hI', _, _, rfl, rfl, fun {T} hTm hR {d p q ς ps' Ξ Θ B ψ} hpos a x => ?_⟩
     obtain ⟨j, hj⟩ := List.mem_iff_getElem?.1 hTm
     obtain ⟨i, hi⟩ := List.mem_iff_getElem?.1 (TypeDeclaration.mem_codataCases_of hj hpos.mem)
     let c : decl.CodataCase hI'.inst := ⟨i, j, T, d, p, q, ς, _, Ξ, Θ, B, ψ, hi, hpos⟩
@@ -199,7 +201,7 @@ theorem Term.Resumed.codata_map (hd : sig.Distinct) {decl : TypeDeclaration} {D 
         (Subst.append bs.toSubst s.toSubst) = gs :=
       (DestructorBranches.subst_rename_weakenN_append _ s _).trans
         (DestructorBranches.subst_rename_weakenN_closed _ _)
-    have hr₁ := (hgt c g .refl hg).subst
+    have hr₁ := (hgt c g hR hg).subst
       (Subst.liftN ps'.length (Subst.append bs.toSubst s.toSubst))
     rw [States.subst_liftN_rename_weakenN, DestructorBranches.subst_liftN_rename_weakenN,
       eSs, egs, hI'.mapResult_subst_append as' bs _ x c,
@@ -207,7 +209,7 @@ theorem Term.Resumed.codata_map (hd : sig.Distinct) {decl : TypeDeclaration} {D 
     refine ⟨_, _, hr₁, fun hq us w hw v => ?_⟩
     rw [Term.observation_subst_args]
     let σ : Subst 0 [] [] := fun {_} y => nomatch y
-    have hred := Red.beta_corec (ι := ι) hd h hI' hi hpos hq hg σ s us (w := w)
+    have hred := Red.beta_corec (ι := ι) hd ⟨h.1, hTm, rfl⟩ hI' hi hpos hq hg σ s us (w := w)
       (Ss := hI'.mapStates (InstanceArgs.positionsIn names κ r Ss (Nest.sources νs) as')
         decl.names) (a := a) (r := Grade.one) (D' := T.name) (qs' := qs₀) (ls' := ls')
       (ps'' := ps₀) (as' := a) (by

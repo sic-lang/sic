@@ -1413,10 +1413,10 @@ theorem Nest.Rel₃.eq_plain_of_plain {α β γ : Type} {r : α → β → γ �
   cases h
   rfl
 
-/-- Two types of a nested field whose positions are related, the first an instance of a codata
-type, are instances of this type at levels of the same values, whose destructors are direct, and
-plain at the use `below`, related by a family of the instances of its block whose destructors hold
-related types at their positions, among which those of the block, which the family relates. -/
+/-- Two types whose positions are related at a use that no map resumes, the first an instance of a
+codata type, are instances of this type at levels of the same values, whose destructors are direct,
+and plain at the use `below`, related by a family of the instances of its block whose destructors
+hold related types at their positions, among which those of the block, which the family relates. -/
 theorem NestPos.codata_inv (hd : sig.Distinct) {α : Type}
     {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
     {decl : TypeDeclaration} {D : Name}
@@ -1424,7 +1424,8 @@ theorem NestPos.codata_inv (hd : sig.Distinct) {α : Type}
     (h : sig.HasCodataType D decl T) {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
     (hI : decl.AsMany qs ls ps)
     {as : InstanceArgs 0 [] decl.scope} {νs νs' : List (Nest α)} {A₂ : Term 0 []}
-    (hP : NestPos sig ι E use (.inst νs) (.inst νs') (.inst D qs ls ps as) A₂) :
+    (hP : NestPos sig ι E use (.inst νs) (.inst νs') (.inst D qs ls ps as) A₂)
+    (huse : use ≠ .map) :
     ∃ (ls₂ : List (Level 0)) (as₂ : InstanceArgs 0 [] decl.scope) (_ : decl.AsMany qs ls₂ ps),
       A₂ = .inst D qs ls₂ ps as₂ ∧ Level.ListEquiv ls ls₂ ∧
       (use = .below → (T.body hI.inst).Plain decl.names) ∧
@@ -1433,8 +1434,8 @@ theorem NestPos.codata_inv (hd : sig.Distinct) {α : Type}
       ∃ P : Name → Term 0 [] → Term 0 [] → Prop, P D (.inst D qs ls ps as) A₂ ∧
         (¬ (T.body hI.inst).Plain decl.names → ∀ y B₁ B₂, P y B₁ B₂ →
           ∃ bs₁ bs₂ : Args 0 [] decl.varyingParams,
-            Term.LevelEquiv B₁ (.inst D qs ls ps ((as.uniform decl.varying).withVarying bs₁)) ∧
-            Term.LevelEquiv B₂ (.inst D qs ls₂ ps ((as₂.uniform decl.varying).withVarying bs₂))) ∧
+            Term.LevelEquiv B₁ (.inst y qs ls ps ((as.uniform decl.varying).withVarying bs₁)) ∧
+            Term.LevelEquiv B₂ (.inst y qs ls₂ ps ((as₂.uniform decl.varying).withVarying bs₂))) ∧
         ∀ T' ∈ decl.codataTypes, ∀ (ls₁' ls₂' : List (Level 0)) (hI' : decl.AsMany qs ls₁' ps)
           (as₁' as₂' : InstanceArgs 0 [] decl.scope),
           P T'.name (.inst T'.name qs ls₁' ps as₁') (.inst T'.name qs ls₂' ps as₂') →
@@ -1449,7 +1450,7 @@ theorem NestPos.codata_inv (hd : sig.Distinct) {α : Type}
     obtain ⟨rfl, hT⟩ := hd.hasCodataType_unique h h₂
     cases eq_of_heq hT
     cases eq_of_heq has
-    exact ⟨_, _, hI₂.levelEquiv hls, rfl, hls, hrec, hdir, hpre, P, hP, hu, hS⟩
+    exact ⟨_, _, hI₂.levelEquiv hls, rfl, hls, hrec, hdir huse, hpre, P, hP, hu, hS⟩
   | data h₂ => exact (hd.inst_data_codata h₂ h hA.symm).elim
 
 /-- Two types of a nested field whose positions are related, the first an instance of a data type,
@@ -1488,7 +1489,7 @@ theorem NestPos.below_of_plain (hd : sig.Distinct) {α : Type}
     subst hD hqs hls' hps
     obtain ⟨rfl, hT⟩ := hd.hasCodataType_unique h h₂
     cases eq_of_heq hT
-    exact .codata h₂ hI₂ hadm hls (fun _ => hpl) hdir hpre P hP hu hS
+    exact .codata h₂ hI₂ hadm hls (fun _ => hpl) (fun _ => hdir nofun) hpre P hP hu hS
   | data h₂ => exact (hd.inst_data_codata h₂ h hA.symm).elim
 
 /-- Two types whose positions are related at the use `below`, the first an instance of a codata
@@ -1507,7 +1508,7 @@ theorem NestPos.inst_inv (hd : sig.Distinct) {α : Type} {E : α → Term 0 [] �
         NestDesPos sig ι E .below (fun _ => none) (fun _ => none) (Nesting.ofArgs νs)
           (Nesting.ofArgs νs')
           ((T.body hI.inst).substLevels hI.levelSubst) as.toSubst as₂.toSubst := by
-  obtain ⟨ls₂, as₂, hI₂, rfl, hls, hrec, -, -, P, hP, -, hS⟩ := hP.codata_inv hd h hI
+  obtain ⟨ls₂, as₂, hI₂, rfl, hls, hrec, -, -, P, hP, -, hS⟩ := hP.codata_inv hd h hI nofun
   exact ⟨ls₂, as₂, hI₂, rfl, hls, hrec rfl,
     (hS T h.2.1 _ _ hI as _ (h.2.2 ▸ hP)).of_plain ((hrec rfl).substLevels _)⟩
 
@@ -1606,8 +1607,8 @@ theorem ResultSoundAt.oracle (hd : sig.Distinct) {ρ₁ ρ₂ : Lifting 0 [] []}
     (hdir : (T.body hI.inst).Direct decl.names D) {P : Name → Term 0 [] → Term 0 [] → Prop}
     (hu : ¬ (T.body hI.inst).Plain decl.names → ∀ y B₁ B₂, P y B₁ B₂ →
       ∃ bs₁ bs₂ : Args 0 [] decl.varyingParams,
-        Term.LevelEquiv B₁ (.inst D qs ls₁ ps (au₁.withVarying bs₁)) ∧
-        Term.LevelEquiv B₂ (.inst D qs ls₂ ps (au₂.withVarying bs₂)))
+        Term.LevelEquiv B₁ (.inst y qs ls₁ ps (au₁.withVarying bs₁)) ∧
+        Term.LevelEquiv B₂ (.inst y qs ls₂ ps (au₂.withVarying bs₂)))
     {lf : Name → NestLeaf} (hlf : LeafCongr sig ι (lf D)) (lf' : NestLeaf)
     (hlf' : ∀ A t u, lf D A t u → lf' A t u) {ns : List (Nest Name)} {t₁ t₂ : Term 0 []}
     {d : Name} {p q ς : Grade} {ps₁ : List Parameter} {Ξ : Scope}
@@ -1716,13 +1717,13 @@ theorem NestRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     NestRel sig ι n (fun m _ => levelRel sig ι m) s τ A₁ F →
       Nest.All (fun x => LeafCongr sig ι x) τ →
       ∀ {ν : Nest Name}, Nest.Rel (ResultLeaf sig ι v ρ₁ ρ₂ φ₁ φ₂ E) ν τ →
-      ∀ {A₂ : Term 0 []} {use : NestUse}, NestPos sig ι E use ν ν A₁ A₂ →
+      ∀ {A₂ : Term 0 []} {use : NestUse}, NestPos sig ι E use ν ν A₁ A₂ → use ≠ .map →
       ∀ t₁ t₂, F t₁ t₂ → ∀ A₁' A₂', Term.LevelEquiv A₁ A₁' → Term.LevelEquiv A₂ A₂' →
         ResultSoundAt sig ι v ρ₁ ρ₂ φ₁ φ₂ ν A₁' A₂' t₁ t₂
-  | .plain _ _, _, _, hν, _, _, _, _, _, _, _, _, _, _ => by
+  | .plain _ _, _, _, hν, _, _, _, _, _, _, _, _, _, _, _ => by
     cases hν
     exact ResultSoundAt.plain
-  | .direct (Y := Y) _, hτ, _, hν, _, _, hP, t₁, t₂, ht, _, _, h₁, h₂ => by
+  | .direct (Y := Y) _, hτ, _, hν, _, _, hP, _, t₁, t₂, ht, _, _, h₁, h₂ => by
     cases hν with
     | direct hr =>
       cases hP with
@@ -1733,7 +1734,7 @@ theorem NestRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
           rw [← hY.2 _ _ h₁]
           exact ht
   | .codata (decl := decl) (T := T) (qs := qs) (ls := ls) (ps := ps) (as := as) h hI hA hadm
-      _ hκ _ Eb hEb hA₀ Sb hSb hr _ hm, hτ, _, hν, _, use, hP, t₁, t₂, ht, _, _, h₁, h₂ => by
+      _ hκ _ Eb hEb hA₀ Sb hSb hr _ hm, hτ, _, hν, _, use, hP, huse, t₁, t₂, ht, _, _, h₁, h₂ => by
     subst hA
     cases hν with
     | inst hνs =>
@@ -1743,7 +1744,7 @@ theorem NestRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         obtain ⟨ls₁, as₁, rfl, hls₁, -⟩ := h₁.symm.inst_inv_right
         have hI₁ := hI.levelEquiv hls₁.symm
         obtain ⟨ls₂, as₂, hI₂, rfl, hls, -, hD, hpre, P, hP', hu, hS⟩ :=
-          (NestPos.levelEquiv hE hP h₁ h₂).codata_inv hd h hI₁
+          (NestPos.levelEquiv hE hP h₁ h₂).codata_inv hd h hI₁ huse
         let X := (Family.gfp Eb (CodataType.blockStep decl.codataTypes Sb)).restrict Eb
         have hX : X.Respects Eb := Family.Respects.restrict hEb.isPer Family.gfp_respects
         have hXtype := CodataType.gfp_restrict_isTypeOfSort h hI hκ hEb hm
@@ -1766,7 +1767,8 @@ theorem NestRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
               (TypeDeclaration.codataTypes_nodup (hd.nodup hdecl)) hT hEbB hg
             exact ResultSoundAt.oracle hd hI₁ hIB hlB₁ (hlB₁.trans hls) haB₁ haB₂ hD hu
               (LeafCongr.blockFamily hd hXtype T.name) _ (fun A _ _ hl => hl A (.refl A)) hpos
-              (NestDesRel.resultSound hd hord hE rfl (hpos.substLevels hIB.levelSubst)
+              (NestDesRel.resultSound hd hord hE rfl (NestUse.inner_ne_map huse)
+                (hpos.substLevels hIB.levelSubst)
                 (hSb X hX T hT lB₁ hIB aB₁ hEbB) (hD.substLevels _) (Nesting.ofArgs_rel₃ hτs)
                 (Nesting.ofArgs_rel₃ hνs) (hS T hT lB₁ lB₂ hIB aB₁ aB₂ hPB)
                 ((hr _ Family.gfp_respects T hT _ hEbB o₁ o₂).1 hSo)
@@ -1780,7 +1782,8 @@ theorem NestRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
             w₁, w₂, hc₁, hc₂, (hEb.isPer _).right hA₁, (Family.gfp_respects _ _ _ hA₁ _).1 hw⟩
         rwa [InstanceArgs.withVarying_split, InstanceArgs.withVarying_split] at hRS
   | .codataProp (decl := decl) (T := T) (qs := qs) (ls := ls) (ps := ps) (as := as) h hI hA
-      hadm _ _ Eb hEb hA₀ Sb hSb hr _ hm, hτ, _, hν, _, use, hP, t₁, t₂, ht, _, _, h₁, h₂ => by
+      hadm _ _ Eb hEb hA₀ Sb hSb hr _ hm, hτ, _, hν, _, use, hP, huse, t₁, t₂, ht, _, _, h₁,
+      h₂ => by
     subst hA
     cases hν with
     | inst hνs =>
@@ -1790,7 +1793,7 @@ theorem NestRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         obtain ⟨ls₁, as₁, rfl, hls₁, -⟩ := h₁.symm.inst_inv_right
         have hI₁ := hI.levelEquiv hls₁.symm
         obtain ⟨ls₂, as₂, hI₂, rfl, hls, -, hD, hpre, P, hP', hu, hS⟩ :=
-          (NestPos.levelEquiv hE hP h₁ h₂).codata_inv hd h hI₁
+          (NestPos.levelEquiv hE hP h₁ h₂).codata_inv hd h hI₁ huse
         let X := (Family.gfp Eb (CodataType.blockTruthStep decl.codataTypes Sb)).restrict Eb
         have hX : X.Respects Eb := Family.Respects.restrict hEb.isPer Family.gfp_respects
         have hA₁ := hEb.levelEquiv _ _ _ _ hA₀ h₁
@@ -1813,7 +1816,7 @@ theorem NestRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
               (LeafCongr.blockTruths X T.name) (fun A _ _ => X T.name A ())
               (fun A _ _ hl => hl A (.refl A)) hpos
               (NestDesRel.resultSound hd hord
-                hE rfl (hpos.substLevels hIB.levelSubst)
+                hE rfl (NestUse.inner_ne_map huse) (hpos.substLevels hIB.levelSubst)
                 (hSb X hX T hT lB₁ hIB aB₁ hEbB) (hD.substLevels _) (Nesting.ofArgs_rel₃ hτs)
                 (Nesting.ofArgs_rel₃ hνs) (hS T hT lB₁ lB₂ hIB aB₁ aB₂ hPB)
                 ((hr _ Family.gfp_respects T hT _ hEbB o o).1 hSo) (.inl rfl) (.inl rfl)
@@ -1824,14 +1827,14 @@ theorem NestRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
             by rw [InstanceArgs.withVarying_split]; exact .refl _,
             (hEb.isPer _).right hA₁, (Family.gfp_respects _ _ _ hA₁ _).1 ht⟩
         rwa [InstanceArgs.withVarying_split, InstanceArgs.withVarying_split] at hRS
-  | .data h _ hA .., _, _, hν, _, _, _, _, _, _, _, _, h₁, _
-  | .dataProp h _ hA .., _, _, hν, _, _, _, _, _, _, _, _, h₁, _ => by
+  | .data h _ hA .., _, _, hν, _, _, _, _, _, _, _, _, _, h₁, _
+  | .dataProp h _ hA .., _, _, hν, _, _, _, _, _, _, _, _, _, h₁, _ => by
     subst hA
     cases hν with
     | inst _ =>
       obtain ⟨_, _, rfl, -, -⟩ := h₁.symm.inst_inv_right
       exact ResultSoundAt.data hd h
-termination_by structural h _ _ _ _ _ _ _ _ _ _ _ _ _ => h
+termination_by structural h _ _ _ _ _ _ _ _ _ _ _ _ _ _ => h
 
 theorem NestDesRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     {E : IndexRel (Term 0 [])}
@@ -1839,7 +1842,7 @@ theorem NestDesRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       E D A₁' A₂')
     {names : List Name} {D₀ : Name} {lf : Name → NestLeaf} {mark : Name → Option NestLeaf}
     (hmark : mark = Nest.marks names lf)
-    {use : NestUse} {P : Name → Term 0 [] → Term 0 [] → Prop}
+    {use : NestUse} (huse : use ≠ .map) {P : Name → Term 0 [] → Term 0 [] → Prop}
     {ρ₁ ρ₂ : Lifting 0 [] []} {nv : Nat} {φ₁ φ₂ : ResultFamily nv} {n : Nat} {s : Quality}
     {d : Name} {p q ς : Grade} {ps : List Parameter} :
     {Γ : Scope} → {nms : List Name} → {ds : Destructors 0 Γ nms} → {Ξ : Scope} →
@@ -1901,7 +1904,7 @@ theorem NestDesRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
           (B.nest (fun _ => none) (Nesting.liftN ps.length ν))
           (B.subst (Subst.append θ₁ ts.toSubst)) (B.subst (Subst.append θ₂ us.toSubst)) :=
         (hP.head_inner ((TelRel.eqSubst_iff_plain hd hΘ ts us).1 hts)).1 hpl
-      exact NestRel.resultSound hd hord hE (hF ts htt) hAllB hRelB hPB _ _
+      exact NestRel.resultSound hd hord hE (hF ts htt) hAllB hRelB hPB huse _ _
         ((NestRel.congr_computes (hF ts htt) hAllB (hf₁.at hf₂ hκ _ _)).2 (hSo.1 ts us hts))
         A₁ A₂ h₁ h₂
     · have htt := hSp.left hts
@@ -1943,14 +1946,15 @@ theorem NestDesRel.resultSound (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       rcases hf₂.head hκ hq with h₂ | h₂
       · exact .inl h₂
       exact .inr ⟨h₁, h₂⟩
-    refine NestDesRel.resultSound (use := use) (P := P) hd hord hE hmark hp (hG _ (hEp.left hfo))
-      hds.cons_inv.2 (Nesting.lift_rel₃ hAll) (Nesting.lift_rel₃ hRel) (hP.tail_inner _ _
+    refine NestDesRel.resultSound (use := use) (P := P) hd hord hE hmark huse hp
+      (hG _ (hEp.left hfo)) hds.cons_inv.2 (Nesting.lift_rel₃ hAll) (Nesting.lift_rel₃ hRel)
+      (hP.tail_inner _ _
         fun _ _ _ _ hts => AbstractionRel.validEqTerm hd hΘ hF hff _ _ hts)
       ((hresp _ _ hfo o₁ o₂).2 hSo.2) hf₁.tail hf₂.tail hσ₁ hσ₂ hνB
   | _, _, _, _, _, _, _, .there (d' := d') (ps' := ps') hp, ν', θ₁, θ₂, _,
       .nested (B := B') hν _ _ _ _ _ _ hG _, hds, hAll, ν, hRel, hP, _, _, f₁, f₂, hSo, hf₁, hf₂,
         _, _, hσ₁, hσ₂, _, hνB => by
-    refine NestDesRel.resultSound (use := use) (P := P) hd hord hE hmark hp (hG (f₁ d' ps'))
+    refine NestDesRel.resultSound (use := use) (P := P) hd hord hE hmark huse hp (hG (f₁ d' ps'))
       hds.cons_inv.2 (Nesting.lift_rel₃ hAll) (Nesting.lift_rel₃ hRel) (hP.tail_inner _ _
         fun hB h => absurd (Term.nest_marks_eq_plain_of_rel (Nesting.liftN_rel₃ _ hRel) hB h)
           (hmark ▸ hν)) hSo.2 hf₁.tail hf₂.tail hσ₁ hσ₂ hνB

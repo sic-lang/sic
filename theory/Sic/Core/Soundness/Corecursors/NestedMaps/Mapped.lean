@@ -255,8 +255,8 @@ theorem Nest.nextOf_eq_plain {decl : TypeDeclaration} {νs : List (Nest Position
 
 theorem Nest.source_nextOf (decl : TypeDeclaration) (νs : List (Nest Position)) :
     (Nest.nextOf decl νs).source = Nest.ofArgs (Nest.sources νs) := by
+  rw [← Nest.source_ofArgs]
   unfold Nest.nextOf Nest.ofArgs
-  rw [Nest.all_isPlain_sources]
   split <;> rfl
 
 theorem Nest.source_innerNext {β : Type} (g : β → Nest Position) (decl : TypeDeclaration)
@@ -298,10 +298,10 @@ theorem Term.Mapped.next {sig : Signature} {decl : TypeDeclaration} {k : Nat}
 variable {sig : Signature}
 
 /-- What the map of a codata type gives at an instance with positions: the parameters with a
-position are uniform, and the destructors are strictly positive in them; any type is mapped at the
-position of a new state; the type is direct; and each destructor has, when it is recursive, the
-nesting of the arguments, and a mapped result at any arguments equal up to their levels to those of
-the instance at the parameters with a position. -/
+position are uniform, and the destructors of the types of the block that the type reaches are
+strictly positive in them; any type is mapped at the position of a new state; and each of these
+destructors has the nesting of the result that the map resumes, and a mapped result at any arguments
+equal up to their levels to those of the instance at the parameters with a position. -/
 theorem Term.Mapped.codata (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} (h : sig.HasCodataType D decl T)
     {qs : List Quality} {ls : List (Level 0)} {ps : List Grade} (hI : decl.AsMany qs ls ps)
@@ -309,15 +309,17 @@ theorem Term.Mapped.codata (hd : sig.Distinct) {decl : TypeDeclaration} {D : Nam
     (hm : (Term.inst D qs ls ps as).Mapped sig (.inst νs)) :
     (∀ (e : Scope.Entry) (x : Var decl.scope e), Nesting.ofArgs (Nest.sources νs) x ≠ .plain →
       x.level < decl.uniformScope.length ∧
-        Destructors.Positive (fun _ _ => True) x (T.body hI.inst)) ∧
+        ∀ T' ∈ decl.codataTypes, decl.Reaches hI.inst D T'.name →
+          Destructors.Positive (fun _ _ => True) x (T'.body hI.inst)) ∧
     (∀ A : Term 0 [], A.Mapped sig (.direct (.next decl νs))) ∧
-    decl.DirectCodata D ∧
+    ∀ T' ∈ decl.codataTypes, decl.Reaches hI.inst D T'.name →
     ∀ {d : Name} {p q ς : Grade} {ps' : List Parameter} {Ξ : Scope}
       {Θ : Telescope decl.levels Ξ ps'} {B : Term decl.levels (Ξ.extend ps'.length)}
-      {ψ : ResultOwnership Grade ps'.length} (hpos : (T.body hI.inst).Pos d p q ς Ξ Θ B ψ),
-      (B.blockNest decl.names = .direct D → B.nest (fun _ => none)
+      {ψ : ResultOwnership Grade ps'.length} (hpos : (T'.body hI.inst).Pos d p q ς Ξ Θ B ψ),
+      B.nest (fun _ => none)
         (Nesting.liftN ps'.length (hpos.nesting (Nesting.ofArgs (Nest.sources νs)))) =
-          .inst (Nest.sources νs)) ∧
+          (B.nest (Nest.marks decl.names fun _ => .next decl νs)
+            (Nesting.liftN ps'.length (hpos.nesting (Nesting.ofArgs νs)))).source ∧
       ∀ (L : Fin decl.levels → Level 0) (θ : Subst 0 [] decl.scope) (f : Observations)
         (τ : Subst 0 [] (Scope.extend [] ps'.length)),
         (∀ (e : Scope.Entry) (x : Var decl.scope e), Nesting.ofArgs νs x ≠ .plain →
@@ -336,22 +338,21 @@ theorem Term.Mapped.codata (hd : sig.Distinct) {decl : TypeDeclaration} {D : Nam
     injection hA with _ _ hD
     subst hD
     exact (hd.not_hasDataType_hasCodataType h' h).elim
-  | @codata _ _ _ _ _ _ _ _ _ _ _ _ _ gs' h' hI' hin hdir hpo hind hnest _ hgs _ hgt =>
+  | @codata _ _ _ _ _ _ _ _ _ _ _ _ _ gs' h' hI' hin hpo hind hnest _ hgs _ hgt =>
     injection hA with _ _ hD hqs hls hps has
     subst hD hqs hls hps
     obtain ⟨rfl, hT⟩ := hd.hasCodataType_unique h h'
     cases eq_of_heq hT
     cases eq_of_heq has
-    refine ⟨hpo, .next hI' hin D, hdir, ?_⟩
-    obtain ⟨-, hTm, rfl⟩ := id h
-    intro d p q ς ps' Ξ Θ B ψ hpos
+    refine ⟨hpo, .next hI' hin D, ?_⟩
+    intro T' hTm hR d p q ς ps' Ξ Θ B ψ hpos
     obtain ⟨j, hj⟩ := List.mem_iff_getElem?.1 hTm
     obtain ⟨i, hi⟩ := List.mem_iff_getElem?.1
       (TypeDeclaration.mem_codataCases_of hj hpos.mem)
-    let c : decl.CodataCase hI'.inst := ⟨i, j, T, d, p, q, ς, _, Ξ, Θ, B, ψ, hi, hpos⟩
-    refine ⟨hnest c .refl, fun L θ f τ hθ => ?_⟩
+    let c : decl.CodataCase hI'.inst := ⟨i, j, T', d, p, q, ς, _, Ξ, Θ, B, ψ, hi, hpos⟩
+    refine ⟨hnest c hR, fun L θ f τ hθ => ?_⟩
     obtain ⟨g, hg⟩ := hgs c
-    refine ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, ?_, hgt c g .refl hg⟩
+    refine ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, ?_, hgt c g hR hg⟩
     rw [← Term.subst_append]
     refine Term.SameHeads.subst_left (Term.sameHeads_subst _ _ _ _ _
       (Subst.liftN_sameHeads _ _ _ (hpos.sameHeads_obsSubst fun e x => ?_)) B) _
@@ -560,11 +561,12 @@ theorem Term.Mapped.codataPositions (hd : sig.Distinct)
       (∀ (e : Scope.Entry) (x : Var decl.scope e),
         Nesting.ofArgs (Nest.bindList (fun b => (g b).source) νs) x ≠ .plain →
           Term.LevelEquiv (as.toSubst x) (as'.toSubst x)) →
-      CodataPositions (fun b => (g b).source) νs hI T hI' as' ∧
+      ∀ T' ∈ decl.codataTypes, decl.Reaches hI.inst D T'.name →
+      CodataPositions (fun b => (g b).source) νs hI T' hI' as' ∧
       ∀ {d : Name} {p q ς : Grade} {ps' : List Parameter} {Ξ : Scope}
         {Θ : Telescope 0 Ξ ps'} {B : Term 0 (Ξ.extend ps'.length)}
         {ψ : ResultOwnership Grade ps'.length}
-        (hpos : ((T.body hI.inst).substLevels hI'.levelSubst).Pos d p q ς Ξ Θ B ψ)
+        (hpos : ((T'.body hI.inst).substLevels hI'.levelSubst).Pos d p q ς Ξ Θ B ψ)
         (f : Observations) (τ : Subst 0 [] (Scope.extend [] ps'.length)),
         (B.subst (Subst.append (hpos.obsSubst f as'.toSubst) τ)).Mapped sig
           ((B.nest (Nest.marks decl.names .inr)
@@ -582,7 +584,7 @@ theorem Term.Mapped.codataPositions (hd : sig.Distinct)
     have hq : (Nest.bindList q νs).all Nest.isPlain = true := by
       rw [← hsrc, Nest.all_isPlain_sources, hp]
     have hpl := fun (e : Scope.Entry) (x : Var decl.scope e) => Nesting.ofArgs_all_plain hq e x
-    refine ⟨fun e x hx => absurd (hpl e x) hx, fun hI' ha =>
+    refine ⟨fun e x hx => absurd (hpl e x) hx, fun hI' ha T' hT' hR =>
       ⟨⟨⟨fun e x hx => absurd (hpl e x) hx, fun i => ?_⟩,
         InstanceArgs.instancesAt_of_levelEquiv hin ha⟩, ?_⟩⟩
     · refine Destructors.nestInAt_bind_of_pos _ (fun hpos => ?_) i
@@ -603,7 +605,7 @@ theorem Term.Mapped.codataPositions (hd : sig.Distinct)
   · have hq : (Nest.bindList q νs).all Nest.isPlain = false := by
       rw [← hsrc, Nest.all_isPlain_sources, hp]
     rw [Nest.ofArgs, hp] at hm
-    obtain ⟨hpo, hnx, hdir, hs⟩ := hm.codata hd h hI
+    obtain ⟨hpo, hnx, hs⟩ := hm.codata hd h hI
     rw [hsrc] at hpo hs
     have hnext : Nest.nextOf decl (Nest.bindList g νs) =
         .direct (.next decl (Nest.bindList g νs)) := by
@@ -612,30 +614,32 @@ theorem Term.Mapped.codataPositions (hd : sig.Distinct)
     have hnext' : ∀ D : Name, Sum.elim g (fun _ => Nest.nextOf decl (Nest.bindList g νs))
         (Sum.inr D) = .direct ((fun _ : Name => .next decl (Nest.bindList g νs)) D) :=
       fun _ => hnext
-    refine ⟨fun e x hx => (hpo e x hx).1, fun hI' ha =>
-      ⟨⟨⟨fun e x hx => (hpo e x hx).2.substLevels _, fun i => ?_⟩,
+    have hinner : ∀ {T' : CodataType decl.sorts decl.grades decl.levels decl.scope} {d : Name}
+        {p q ς : Grade} {ps' : List Parameter} {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps'}
+        {B : Term decl.levels (Ξ.extend ps'.length)} {ψ : ResultOwnership Grade ps'.length}
+        (hpos : (T'.body hI.inst).Pos d p q ς Ξ Θ B ψ),
+        (B.nest (Nest.marks decl.names .inr)
+          (Nesting.liftN ps'.length (hpos.nesting (innerNesting νs)))).bind
+            (Sum.elim g fun _ => Nest.nextOf decl (Nest.bindList g νs)) =
+          B.nest (Nest.marks decl.names fun _ => .next decl (Nest.bindList g νs))
+            (Nesting.liftN ps'.length (hpos.nesting (Nesting.ofArgs (Nest.bindList g νs)))) :=
+      fun {_ _ _ _ _ _ _ _ B _} hpos =>
+        Term.nest_bind _ (Nest.marksBind_marks decl.names hnext')
+          (Nesting.liftN_bind _ _ (hpos.nesting_bind _ hbind)) B
+    refine ⟨fun e x hx => (hpo e x hx).1, fun hI' ha T' hT' hR =>
+      ⟨⟨⟨fun e x hx => ((hpo e x hx).2 T' hT' hR).substLevels _, fun i => ?_⟩,
         InstanceArgs.instancesAt_of_levelEquiv hin ha⟩, ?_⟩⟩
     · rw [Destructors.nestInAt_substLevels, Destructors.nestInAt_substLevels]
       refine Destructors.nestInAt_bind_of_pos _ (fun {d p q' ς ps' Ξ Θ B ψ} hpos => ?_) i
-      obtain ⟨hdecl, hT, rfl⟩ := id h
-      rcases (hdir T hT rfl _).pos hpos with hB | hB
-      · exact (Term.nest_marks_bind_of_plain hB _ _ (Nesting.liftN_bind _ _
-          (hpos.nesting_bind _ hbind'))).symm
-      · rw [(hs hpos).1 hB, (Term.nest_marks_of_blockNest_direct decl.names _ _ hB).1]
-        show _ = Nest.ofArgs _
-        rw [Nest.ofArgs, hq]
-        rfl
+      rw [(hs T' hT' hR hpos).1, ← hinner hpos, Nest.source_bind, Nest.source_innerNext]
     · intro d p q' ς ps' Ξ Θ B ψ hpos f τ
       revert f τ
-      refine Destructors.Pos.substLevels_rec hI'.levelSubst (T.body hI.inst) ?_ Ξ Θ B ψ hpos
+      refine Destructors.Pos.substLevels_rec hI'.levelSubst (T'.body hI.inst) ?_ Ξ Θ B ψ hpos
       intro Ξ Θ B ψ hpos f τ
-      have h₁ := (hs hpos).2 hI'.levelSubst as'.toSubst f τ fun e x hx =>
+      have h₁ := (hs T' hT' hR hpos).2 hI'.levelSubst as'.toSubst f τ fun e x hx =>
         ha e x (by rw [← hsrc]; exact Nesting.source_ofArgs_ne_plain.2 hx)
       rw [Destructors.Pos.obsSubst_posSubstLevels_eq, hpos.nesting_substLevels,
-        Term.nest_substLevels,
-        Term.nest_bind (Sum.elim g fun _ => Nest.nextOf decl (Nest.bindList g νs))
-          (Nest.marksBind_marks decl.names hnext')
-          (Nesting.liftN_bind _ _ (hpos.nesting_bind _ hbind))]
+        Term.nest_substLevels, hinner hpos]
       exact h₁
 
 /-- Fields whose nestings have no position once `g` replaces them are mapped. -/

@@ -462,6 +462,45 @@ theorem InstanceArgs.nest_all {p : α → Prop} {mark : Name → Option α}
 
 end
 
+mutual
+
+/-- The objects at the positions of the nesting of a type satisfy what those of the nestings of the
+variables and of the types of the block that it holds satisfy. -/
+theorem Term.nest_all_of_holds {p : α → Prop} {names : List Name} {f : Name → α} :
+    {Γ : Scope} → {ν : Nesting α Γ} → Nesting.All p @ν → (B : Term k Γ) →
+      (∀ D, (B.blockNest names).Holds D → p (f D)) → Nest.All p (B.nest (Nest.marks names f) @ν)
+  | _, _, h, .var x _, _ => h _ x
+  | _, _, h, .inst D _ _ _ as, hf => by
+    by_cases hD : D ∈ names
+    · simp only [Term.nest, Nest.marks, hD, ↓reduceIte]
+      refine .direct (hf D ?_)
+      simp only [Term.blockNest, Term.nest, Nest.marks, hD, ↓reduceIte]
+      exact .direct
+    · simp only [Term.nest, Nest.marks, hD, ↓reduceIte]
+      exact Nest.ofArgs_rel₃ (InstanceArgs.nest_all_of_holds h as fun E ν hν hE =>
+        hf E (Term.holds_of_mem_nest hD hν hE))
+  | _, _, _, .sort _, _ => .plain
+  | _, _, _, .const _ _ _ _, _ => .plain
+  | _, _, _, .ctor _ _ _ _ _ _ _, _ => .plain
+  | _, _, _, .recursor _ _ _ _ _ _ _ _ _ _ _ _, _ => .plain
+  | _, _, _, .obs _ _ _ _ _ _ _ _, _ => .plain
+  | _, _, _, .corec _ _ _ _ _ _ _ _ _, _ => .plain
+  | _, _, _, .equality .., _ | _, _, _, .refl .., _ | _, _, _, .transp .., _ => .plain
+  | _, _, _, .propExt .., _ | _, _, _, .coind .., _ => .plain
+
+theorem InstanceArgs.nest_all_of_holds {p : α → Prop} {names : List Name} {f : Name → α} :
+    {Γ Δ : Scope} → {ν : Nesting α Γ} → Nesting.All p @ν → (as : InstanceArgs k Γ Δ) →
+      (∀ D, ∀ μ ∈ as.nest (Nest.marks names id) Nesting.plain, μ.Holds D → p (f D)) →
+      Nest.ListRel₃ (fun a _ _ => p a) (as.nest (Nest.marks names f) @ν)
+        (as.nest (Nest.marks names f) @ν) (as.nest (Nest.marks names f) @ν)
+  | _, _, _, _, .nil, _ => .nil
+  | _, _, _, h, .snoc as B, hf =>
+    .cons (Term.nest_all_of_holds (Nesting.liftN_rel₃ _ h) B fun D =>
+        hf D _ (InstanceArgs.blockNest_mem_nest names as B))
+      (InstanceArgs.nest_all_of_holds h as fun D μ hμ => hf D μ (.tail _ hμ))
+
+end
+
 theorem Term.blockNest_all {Γ : Scope} (names : List Name) (A : Term k Γ) :
     Nest.All (· ∈ names) (A.blockNest names) :=
   Term.nest_all (fun D a h => by

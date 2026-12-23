@@ -1139,7 +1139,7 @@ theorem RunNestRel.nestedRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     subst hA
     cases hν with
     | inst hνs =>
-      obtain ⟨_, _, _, ⟨⟩, -, hrec, -, -, P', hP', -, hS⟩ := hP.codata_inv hd h hI
+      obtain ⟨_, _, _, ⟨⟩, -, hrec, -, -, P', hP', -, hS⟩ := hP.codata_inv hd h hI nofun
       obtain ⟨hdecl, hT, rfl⟩ := id h
       cases hτ with
       | inst hτs =>
@@ -1536,7 +1536,7 @@ theorem RunsAs.nested (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     · exact hfin (NestPos.below_of_plain hd h hI hpl hP)
     cases hν with
     | inst _ =>
-    obtain ⟨_, _, _, ⟨⟩, -, -, -, hpre, -⟩ := hP.codata_inv hd h hI
+    obtain ⟨_, _, _, ⟨⟩, -, -, -, hpre, -⟩ := hP.codata_inv hd h hI nofun
     exact RunsAs.nestedDirect (n := n) hd hord hr hb hbn h hI (as := as.uniform decl.varying) hadm
       hpre (fun _ _ _ => True)
       (fun _ _ _ _ _ _ _ _ _ _ _ _ _ hpos hpu => absurd (hprop h hI.toAsMany hadm hκ hpos) hpu)
@@ -1558,7 +1558,7 @@ theorem RunsAs.nested (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     cases hτm with
     | inst hτms =>
     obtain ⟨hdecl, hT, rfl⟩ := id h
-    obtain ⟨_, _, _, ⟨⟩, -, -, hD, hpre, P', hP', hu, hS⟩ := hP.codata_inv hd h hI
+    obtain ⟨_, _, _, ⟨⟩, -, -, hD, hpre, P', hP', hu, hS⟩ := hP.codata_inv hd h hI nofun
     have hnd := TypeDeclaration.codataTypes_nodup (hd.nodup hdecl)
     let Xr : RunBlockFamily :=
       (Family.gfp Eb (CodataType.runBlockStep decl.codataTypes Sb)).restrict Eb

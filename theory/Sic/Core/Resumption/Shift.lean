@@ -163,15 +163,6 @@ theorem InstanceArgs.shift_resumedNests (hm : maps.Shifts)
 
 end
 
-/-- The resumed nesting, below the map of a block, of a type that holds no type of the block is the
-shift of the one out of this map. -/
-theorem Term.resumedNest_recursions (hm : maps.Shifts) {names : List Name} {Γ : Scope}
-    (Λ : ResumedNesting Γ) {A : Term k Γ} (h : A.blockNest names = .plain) :
-    A.resumedNest maps (ResumedNest.recursions names) (Λ.shift) =
-      (A.resumedNest maps (fun _ => none) Λ).shift := by
-  rw [Term.resumedNest_marks_of_blockNest _ (fun _ _ => rfl) _ A h,
-    Term.shift_resumedNest (mark' := fun _ => none) hm (fun _ => rfl)]
-
 theorem Destructors.shift_resultResumedNest (hm : maps.Shifts)
     (hk : ∀ D, (mark D).map (·.shift c) = mark' D) (d : Name) :
     {Γ : Scope} → {ns : List Name} → (Λ : ResumedNesting Γ) → (ds : Destructors k Γ ns) →

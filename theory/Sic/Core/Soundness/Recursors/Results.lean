@@ -174,7 +174,7 @@ theorem EqSubst.resultTerms (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     {ρ₁ ρ₂ : Lifting 0 [] []} {nv : Nat} {φ₁ φ₂ : ResultFamily nv} {n : Nat} {s : Quality}
     (hblock : ∀ D b, ρ₁.block D = some b → ∃ b', ρ₂.block D = some b')
     {L : Name → NestLeaf} (hL : ∀ D, ResultLeaf sig ι v ρ₁ ρ₂ φ₁ φ₂ E D (L D))
-    (hLc : ∀ D, LeafCongr sig ι (L D)) {use : NestUse} {Δ' Δ : Scope} {ρ : Lifting 0 Δ' Δ}
+    (hLc : ∀ D, LeafCongr sig ι (L D)) {Δ' Δ : Scope} {ρ : Lifting 0 Δ' Δ}
     {ns : List (Nest Name)} {ps : List Parameter} {As xs : Terms 0 Δ} {ps' : List Parameter}
     {R : Telescope 0 Δ' ps'} {πs : List Grade} (h : Terms.ResultTypes sig v ρ ns ps As xs R πs) :
     ∀ {θ : Subst 0 [] Δ} {θ' : Subst 0 [] Δ'}, Lifting.Substitutes θ θ' ρ ρ₁ →
@@ -183,7 +183,7 @@ theorem EqSubst.resultTerms (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         {rs₁ rs₂ : Args 0 [] ps'},
         As.subst θ = Θ.typesAt ts₁ → xs.subst θ = ts₁.terms →
         Terms.NestedRel sig ι n s L ns Θ ts₁.terms ts₂.terms →
-        Terms.Positions sig ι E use ns (Θ.typesAt ts₁) As₂ →
+        Terms.Positions sig ι E .field ns (Θ.typesAt ts₁) As₂ →
         Terms.ResultTerms sig v ρ₁ φ₁ ns ps (Θ.typesAt ts₁) ts₁.terms rs₁ →
         Terms.ResultTerms sig v ρ₂ φ₂ ns ps As₂ ts₂.terms rs₂ →
         EqSubst sig ι (Context.empty.append (R.subst θ')) rs₁.toSubst rs₂.toSubst := by
@@ -196,7 +196,7 @@ theorem EqSubst.resultTerms (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       ∀ {A₂ t₂ e₁ e₂ : Term 0 []}, ν ≠ .plain →
       (∃ F, NestRel sig ι n (fun m _ => levelRel sig ι m) s (ν.map L) (A.subst θ) F ∧
         F (x.subst θ) t₂) →
-      NestPos sig ι E use ν ν (A.subst θ) A₂ →
+      NestPos sig ι E .field ν ν (A.subst θ) A₂ →
       Term.NestedResult sig v ρ₁ φ₁ ν (A.subst θ) (x.subst θ) e₁ →
       Term.NestedResult sig v ρ₂ φ₂ ν A₂ t₂ e₂ →
       ValidEqTerm₀ sig ι e₁ e₂ (A'.subst θ') := by
@@ -208,7 +208,7 @@ theorem EqSubst.resultTerms (hd : sig.Distinct) (hord : sig.LiftsInOrder)
       ((validCtx₀_var ctx A').1 hctx).2 θ' θ' hθ'
     exact NestRel.resultSound (v := v) hd hord hE hF
       (Nest.map_rel₃ (r := fun a _ _ => LeafCongr sig ι a) (f := L) (g := L) (h := L) hLc ν)
-      (Nest.rel_map (r := ResultLeaf sig ι v ρ₁ ρ₂ φ₁ φ₂ E) (f := L) hL ν) hP _ _ hFt _ _
+      (Nest.rel_map (r := ResultLeaf sig ι v ρ₁ ρ₂ φ₁ φ₂ E) (f := L) hL ν) hP nofun _ _ hFt _ _
       (Term.LevelEquiv.refl _) (Term.LevelEquiv.refl _) _ _ _ _ he₁ he₂ hL' hty
   induction h with
   | nil =>
@@ -357,7 +357,7 @@ theorem EqSubst.constructorResultTerms (hd : sig.Distinct) (hord : sig.LiftsInOr
       (Subst.append τ ts₁.toSubst))
     (hN : Terms.NestedRel sig ι n s L ((c.fields I).nest names) (c.fieldsAt I ls₁ (as₁.subst τ))
       ts₁.terms ts₂.terms)
-    {use : NestUse} (hP : Terms.Positions sig ι E use ((c.fields I).nest names)
+    (hP : Terms.Positions sig ι E .field ((c.fields I).nest names)
       ((c.fieldsAt I ls₁ (as₁.subst τ)).typesAt ts₁) ((c.fieldsAt I ls₂ as₂).typesAt ts₂))
     {rs₁ rs₂ : Args 0 [] ps'}
     (hr₁ : Constructor.ResultTerms sig v c I names ls₁ (as₁.subst τ) ρ₁ φ₁ ts₁ rs₁)

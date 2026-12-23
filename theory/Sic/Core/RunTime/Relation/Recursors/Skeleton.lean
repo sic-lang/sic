@@ -73,7 +73,7 @@ theorem NestRel.skeletonRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     subst hA
     cases hν with
     | inst hνs =>
-      obtain ⟨_, _, _, ⟨⟩, -, hrec, -, -, P', hP', -, hS⟩ := hP.codata_inv hd h hI
+      obtain ⟨_, _, _, ⟨⟩, -, hrec, -, -, P', hP', -, hS⟩ := hP.codata_inv hd h hI nofun
       obtain ⟨hdecl, hT, rfl⟩ := id h
       cases hτ with
       | inst hτs =>
@@ -103,7 +103,7 @@ theorem NestRel.skeletonRuns (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     subst hA
     cases hν with
     | inst hνs =>
-      obtain ⟨_, _, _, ⟨⟩, -, hrec, -, -, P', hP', -, hS⟩ := hP.codata_inv hd h hI
+      obtain ⟨_, _, _, ⟨⟩, -, hrec, -, -, P', hP', -, hS⟩ := hP.codata_inv hd h hI nofun
       obtain ⟨hdecl, hT, rfl⟩ := id h
       cases hτ with
       | inst hτs =>
@@ -263,7 +263,7 @@ theorem NestedRunsAt.skeletonOracle (hd : sig.Distinct) {n : Nat} {decl : TypeDe
     (hdir : (T.body hI.inst).Direct decl.names D) {Pb : Name → Term 0 [] → Term 0 [] → Prop}
     (hu : ¬ (T.body hI.inst).Plain decl.names → ∀ y B₁ B₂, Pb y B₁ B₂ →
       ∃ bs : Args 0 [] decl.varyingParams,
-        Term.LevelEquiv B₁ (.inst D qs ls ps (au.withVarying bs)))
+        Term.LevelEquiv B₁ (.inst y qs ls ps (au.withVarying bs)))
     {lf : Name → NestLeaf} (hlf : LeafCongr sig ι (lf D)) {ns : List (Nest Name)}
     {t : Term 0 []} {o : Observations} {d : Name} {p q ς : Grade} {ps₁ : List Parameter}
     {Ξ : Scope} {Θ : Telescope decl.levels Ξ ps₁} {B : Term decl.levels (Ξ.extend ps₁.length)}
@@ -363,7 +363,7 @@ theorem RunsAs.nestedSkeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     cases hτ with
     | inst hτs =>
     obtain ⟨hdecl, hT, rfl⟩ := id h
-    obtain ⟨_, _, _, ⟨⟩, -, -, hD, hpre, P', hP', hu, hS⟩ := hP.codata_inv hd h hI
+    obtain ⟨_, _, _, ⟨⟩, -, -, hD, hpre, P', hP', hu, hS⟩ := hP.codata_inv hd h hI nofun
     let X := (Family.gfp Eb (CodataType.blockStep decl.codataTypes Sb)).restrict Eb
     have hX : X.Respects Eb := Family.Respects.restrict hEb.isPer Family.gfp_respects
     have hXtype := CodataType.gfp_restrict_isTypeOfSort h hI hκ hEb hm
@@ -415,7 +415,7 @@ theorem RunsAs.nestedSkeleton (hd : sig.Distinct) (hord : sig.LiftsInOrder)
     cases hτ with
     | inst hτs =>
     obtain ⟨hdecl, hT, rfl⟩ := id h
-    obtain ⟨_, _, _, ⟨⟩, -, -, hD, hpre, P', hP', hu, hS⟩ := hP.codata_inv hd h hI
+    obtain ⟨_, _, _, ⟨⟩, -, -, hD, hpre, P', hP', hu, hS⟩ := hP.codata_inv hd h hI nofun
     let X := (Family.gfp Eb (CodataType.blockTruthStep decl.codataTypes Sb)).restrict Eb
     have hX : X.Respects Eb := Family.Respects.restrict hEb.isPer Family.gfp_respects
     exact NestedRunsAt.inst_coind (ρ := .zero) (n := n) hd hord (fun h0 => (h0 rfl).elim) hb hbn

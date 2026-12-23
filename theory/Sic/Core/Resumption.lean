@@ -21,8 +21,9 @@ the types of the block give a new state of this corecursor.
 The map of a declared type is not a term of its own: the resumption derives it from the declaration,
 by the eliminators of the type, as the recursive results of the nested fields of a data type do,
 `Term.NestedResult`.
-The destructors of a codata type that has a map reach no other type of its block, so that the
-branches of the destructors of the other types are never observed, and hold the state itself.
+The states of this corecursor reach only the types of the block that the type reaches,
+`TypeDeclaration.Reaches`, so that the branches of the destructors of the other types are never
+observed, and hold the state itself.
 
 ADE have no declared types, and no corecursor.
 -/
@@ -201,16 +202,17 @@ inductive Term.Resumed (sig : Signature) (names : List Name) (r : Grade) (qs : L
           (.cons .zero ⟨Grade.one, Grade.one⟩ (.inst E qs' ls' ps'
             (InstanceArgs.positionsIn names κ r Ss (Nest.sources νs) as)) .nil) [hI.sort]
           (.cons t .nil) (.inst E qs' ls' ps' (InstanceArgs.targetIn names κ r Ss νs as)))
-  /-- An instance of a codata type that has a map, whose nesting is not a position, and whose
-  destructors are strictly positive in the parameters whose arguments have positions, which are
-  uniform, and are plain or recursive to the type itself, at the nestings of its arguments, and do
-  not depend on a destructor before them whose result has a position: the corecursor of this
-  instance from the term, whose state `z` of each type of the block is a term of this type at the
-  types of the positions.
-  Its branch of each destructor of a type that the type reaches, `TypeDeclaration.Reaches`, resumes
-  the observation of `z` by this destructor, at the nesting of its result, whose variables are the
-  parameters of the type, at the nestings of their arguments, and whose types of the block give a
-  new state; and its branch of each destructor of the other types of the block is `z`.
+  /-- An instance of a codata type that has a map, whose nesting is not a position: the destructors
+  of each type of the block that it reaches, `TypeDeclaration.Reaches`, are strictly positive in the
+  parameters whose arguments have positions, which are uniform, do not depend on a destructor
+  before them whose result has a position, and have results whose nestings at the arguments, with
+  no position at the types of the block, are those that a term of the type has, `Nest.source`.
+  The resumption is the corecursor of this instance from the term, whose state `z` of each type of
+  the block is a term of this type at the types of the positions.
+  Its branch of each destructor of a type that the type reaches resumes the observation of `z` by
+  this destructor, at the nesting of its result, whose variables are the parameters of the type, at
+  the nestings of their arguments, and whose types of the block give a new state; and
+  its branch of each destructor of the other types of the block is `z`.
   The positions below the instance require the ownership `11ᵖ`, as `Term.positionsIn` gives them.
   -/
   | codata {χ : Grade} {Γ : Scope} {Ss : States k Γ} {gs : DestructorBranches k Γ} {t : Term k Γ}
@@ -221,16 +223,16 @@ inductive Term.Resumed (sig : Signature) (names : List Name) (r : Grade) (qs : L
       (h : sig.HasCodataType E decl T)
       (hI : decl.AsMany qs' ls' ps')
       (has : as.InstancesAt (Nest.sources νs))
-      (hdir : decl.DirectCodata E)
       (hpos : ∀ (e : Scope.Entry) (x : Var decl.scope e),
         Nesting.ofArgs (Nest.sources νs) x ≠ .plain → x.level < decl.uniformScope.length ∧
-          Destructors.Positive (fun _ _ => True) x (T.body hI.inst))
-      (hind : (T.body hI.inst).Independent (Nesting.ofArgs (Nest.sources νs)))
+          ∀ T' ∈ decl.codataTypes, decl.Reaches hI.inst E T'.name →
+            Destructors.Positive (fun _ _ => True) x (T'.body hI.inst))
+      (hind : ∀ T' ∈ decl.codataTypes, decl.Reaches hI.inst E T'.name →
+        (T'.body hI.inst).Independent (Nesting.ofArgs (Nest.sources νs)))
       (hnest : ∀ c : decl.CodataCase hI.inst, decl.Reaches hI.inst E c.T'.name →
-        c.B.blockNest decl.names = .direct E →
         c.B.nest (fun _ => none)
           (Nesting.liftN c.ps₁.length (c.hd.nesting (Nesting.ofArgs (Nest.sources νs)))) =
-            .inst (Nest.sources νs))
+            (hI.mapNest c νs).source)
       (hgl : gs'.length = decl.codataCases.length)
       (hgs : ∀ c : decl.CodataCase hI.inst, ∃ g,
         gs'.get c.i = some ⟨decl.varyingParams.length, 1, c.ps₁.length, g⟩)
@@ -849,15 +851,6 @@ theorem Term.resumedNest_plain_isPlain (hm : ∀ D qs ps ϰs, (maps D qs ps ϰs)
       (A.blockNest names).isPlain :=
   Term.resumedNest_isPlain hm (fun _ _ => rfl) A
 
-/-- The result of a destructor without position in the block has no resumed nesting. -/
-theorem Term.resumedNest_eq_plain (hm : ∀ D qs ps ϰs, (maps D qs ps ϰs).isPlain = false)
-    {Γ : Scope} {A : Term k Γ} (h : A.blockNest names = .plain) :
-    A.resumedNest maps (ResumedNest.positions names) ResumedNesting.plain = .plain := by
-  have hX := Term.resumedNest_plain_isPlain (names := names) hm A
-  rw [h] at hX
-  generalize A.resumedNest maps (ResumedNest.positions names) ResumedNesting.plain = X at hX
-  cases X <;> first | rfl | cases hX
-
 /-- The resumed nesting of an instance of a type of the block is the mark of this type. -/
 theorem Term.resumedNest_of_blockName {f : Name → ResumedNest} {Γ : Scope} {Λ : ResumedNesting Γ}
     {D : Name} : {A : Term k Γ} → A.blockName names = some D →
@@ -1156,8 +1149,8 @@ theorem Term.Resumed.regrade {sig : Signature} {names : List Name} {r : Grade}
   | plain => exact ⟨_, .plain⟩
   | block hT => exact ⟨_, .block hT⟩
   | next hI has => exact ⟨_, .next hI has⟩
-  | codata h hI has hdir hpos hind hnest hgl hgs hgo hgt =>
-    exact ⟨_, .codata h hI has hdir hpos hind hnest hgl hgs hgo hgt⟩
+  | codata h hI has hpos hind hnest hgl hgs hgo hgt =>
+    exact ⟨_, .codata h hI has hpos hind hnest hgl hgs hgo hgt⟩
   | data h hI has hpos hCl hC hul hus hut =>
     exact ⟨_, .data h hI has hpos hCl hC hul hus hut⟩
 

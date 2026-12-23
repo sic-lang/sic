@@ -316,6 +316,11 @@ def NestUse.inner : NestUse → NestUse
   | .map => .map
   | .field | .below => .below
 
+/-- The inner use of a use that no map resumes is one that no map resumes. -/
+theorem NestUse.inner_ne_map : {use : NestUse} → use ≠ .map → use.inner ≠ .map
+  | .map, h => absurd rfl h
+  | .field, _ | .below, _ => nofun
+
 /-- The instances `B₁` and `B₂` of the type `D` of the block `decl` are, up to the values of their
 levels, at the values `ρ` of the levels, at the uniform arguments of `as₁` and `as₂`, and at
 arguments of the parameters that vary that are equal beside the uniform arguments of `a₁` and `a₂`.
@@ -361,16 +366,17 @@ inductive NestPos (sig : Signature) (ι : Interpretation) :
   /-- A position, which holds types that `E` relates. -/
   | direct {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse} {a : α}
       {A₁ A₂ : Term 0 []} (h : E a A₁ A₂) : NestPos sig ι E use (.direct a) (.direct a) A₁ A₂
-  /-- Admissible instances of a codata type of the signature at levels of the same values, none of
-  whose destructors is nested or recursive to another type of its block, and, at the use `below`,
-  none of whose destructors is recursive, related by a family `P` of the instances of its block,
-  whose destructors, at each pair of instances that `P` relates, hold related types at their
-  positions, those of the nestings of the arguments and those of the block, which `P` relates.
+  /-- Admissible instances of a codata type of the signature at levels of the same values, related
+  by a family `P` of the instances of its block, whose destructors, at each pair of instances that
+  `P` relates, hold related types at their positions, those of the nestings of the arguments and
+  those of the block, which `P` relates.
+  A map resumes the results of any destructor, while no destructor is nested or recursive to
+  another type of its block at the other uses, and none is recursive at the use `below`.
   The family is a greatest one: the positions of a recursive codata type lie at every depth of its
   observations, which a derivation of an inductive relation does not reach.
-  When a destructor is recursive, the signature has the prelude, which the observations of a
-  recursive codata type read, and `P` relates only instances of the type at the uniform arguments
-  of the two instances, those of the results of its recursive destructors. -/
+  When the result of a destructor holds a type of the block, the signature has the prelude, which
+  the observations of a recursive codata type read, and `P` relates only instances at the uniform
+  arguments of the two instances, those of the types of the block that these results hold. -/
   | codata {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop} {use : NestUse}
       {decl : TypeDeclaration} {D : Name}
       {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs : List Quality}
@@ -380,14 +386,14 @@ inductive NestPos (sig : Signature) (ι : Interpretation) :
       (hadm : decl.constraint hI.inst)
       (hls : Level.ListEquiv ls₁ ls₂)
       (hrec : use = .below → (T.body hI.inst).Plain decl.names)
-      (hdir : (T.body hI.inst).Direct decl.names D)
+      (hdir : use ≠ .map → (T.body hI.inst).Direct decl.names D)
       (hpre : ¬ (T.body hI.inst).Plain decl.names → sig.HasPrelude)
       (P : Name → Term 0 [] → Term 0 [] → Prop)
       (hP : P D (.inst D qs ls₁ ps as₁) (.inst D qs ls₂ ps as₂))
       (hu : ¬ (T.body hI.inst).Plain decl.names → ∀ y B₁ B₂, P y B₁ B₂ →
         ∃ bs₁ bs₂ : Args 0 [] decl.varyingParams,
-          Term.LevelEquiv B₁ (.inst D qs ls₁ ps ((as₁.uniform decl.varying).withVarying bs₁)) ∧
-          Term.LevelEquiv B₂ (.inst D qs ls₂ ps ((as₂.uniform decl.varying).withVarying bs₂)))
+          Term.LevelEquiv B₁ (.inst y qs ls₁ ps ((as₁.uniform decl.varying).withVarying bs₁)) ∧
+          Term.LevelEquiv B₂ (.inst y qs ls₂ ps ((as₂.uniform decl.varying).withVarying bs₂)))
       (hS : ∀ T' ∈ decl.codataTypes, ∀ (ls₁' ls₂' : List (Level 0)) (hI' : decl.AsMany qs ls₁' ps)
         (as₁' as₂' : InstanceArgs 0 [] decl.scope),
         P T'.name (.inst T'.name qs ls₁' ps as₁') (.inst T'.name qs ls₂' ps as₂') →

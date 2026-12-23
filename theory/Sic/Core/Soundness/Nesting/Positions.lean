@@ -84,10 +84,10 @@ theorem NestPos.levelEquiv :
         have hI' := hI.levelEquiv hls₁
         have hv : ∀ {ls ls' : List (Level 0)} {as as' : InstanceArgs 0 [] decl.scope},
             Level.ListEquiv ls ls' → InstanceArgs.LevelEquiv as as' →
-            ∀ bs : Args 0 [] decl.varyingParams,
-              Term.LevelEquiv (.inst D qs ls ps ((as.uniform decl.varying).withVarying bs))
-                (.inst D qs ls' ps ((as'.uniform decl.varying).withVarying bs)) :=
-          fun hl has bs => .inst _ _ _ hl
+            ∀ (y : Name) (bs : Args 0 [] decl.varyingParams),
+              Term.LevelEquiv (.inst y qs ls ps ((as.uniform decl.varying).withVarying bs))
+                (.inst y qs ls' ps ((as'.uniform decl.varying).withVarying bs)) :=
+          fun hl has _ bs => .inst _ _ _ hl
             (InstanceArgs.LevelEquiv.withVarying (has.split decl.varying).1
               (Args.LevelEquiv.refl bs))
         refine .codata h hI' hadm (hls₁.symm.trans (hls.trans hls₂)) hrec hdir hpre
@@ -95,8 +95,8 @@ theorem NestPos.levelEquiv :
           ⟨_, _, hP, .inst _ _ _ hls₁ has₁, .inst _ _ _ hls₂ has₂⟩
           (fun hnp y B₁ B₂ ⟨C₁, C₂, hp, e₁, e₂⟩ =>
             let ⟨bs₁, bs₂, e₁', e₂'⟩ := hu hnp y C₁ C₂ hp
-            ⟨bs₁, bs₂, e₁.symm.trans (e₁'.trans (hv hls₁ has₁ bs₁)),
-              e₂.symm.trans (e₂'.trans (hv hls₂ has₂ bs₂))⟩)
+            ⟨bs₁, bs₂, e₁.symm.trans (e₁'.trans (hv hls₁ has₁ y bs₁)),
+              e₂.symm.trans (e₂'.trans (hv hls₂ has₂ y bs₂))⟩)
           fun T' hT' ls₁' ls₂' hI₁' as₁' as₂' ⟨C₁, C₂, hp, e₁, e₂⟩ => ?_
         have inv : ∀ {C : Term 0 []} {ls' : List (Level 0)} {as' : InstanceArgs 0 [] decl.scope},
             Term.LevelEquiv C (.inst T'.name qs ls' ps as') →
@@ -513,7 +513,7 @@ theorem NestPos.ofBelow {α : Type} {E : α → Term 0 [] → Term 0 [] → Prop
   | .plain => .plain
   | .direct h => .direct h
   | .codata h hI hadm hls _ hdir hpre P hP hu hS =>
-    .codata h hI hadm hls nofun hdir hpre P hP hu hS
+    .codata h hI hadm hls nofun (fun _ => hdir nofun) hpre P hP hu hS
   | .data h hI hls hdir a₁ a₂ hctx ha hS => .data h hI hls hdir a₁ a₂ hctx ha hS
 
 end

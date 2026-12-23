@@ -10,7 +10,7 @@ import Sic.Core.Positivity.Substitution
 import Sic.Core.Soundness.Levels
 import Sic.Core.Soundness.Recursors.Nested
 import Sic.Core.Soundness.Substitution
-import Sic.Core.Substitution.Nesting
+import Sic.Core.Typing.Block
 import Sic.Core.Typing.Induction
 import Sic.Core.Typing.Inversion
 import Sic.Core.Typing.Presuppositions
@@ -1135,49 +1135,6 @@ section
 
 variable {k : Nat}
 
-mutual
-
-theorem Term.nest_of_fresh {α : Type} {sigT : Signature} (mark : Name → Option α)
-    (hmark : ∀ e ∈ sigT, ∀ D ∈ e.names, mark D = none) :
-    {Γ : Scope} → {ctx : Context k Γ} → {T : Term k Γ} → {ν : Nesting α Γ} → (A : Term k Γ) →
-      HasType sigT ctx A T → A.nest mark @ν = A.nest (fun _ => none) @ν
-  | _, _, _, _, .var _ _, _ => rfl
-  | _, ctx, _, _, .inst D qs ls ps as, hA => by
-    have h : mark D = none ∧ ∃ params, HasInstanceArgs sigT ctx as params := by
-      obtain ⟨decl, hΔ, _, hD, -, has⟩ := hA.inst_inv
-      subst hΔ
-      have hm : D ∈ decl.names := by
-        rcases hD.2 with ⟨T, hT, rfl, -⟩ | ⟨T, hT, rfl, -⟩
-        · exact TypeDeclaration.name_mem_names hT
-        · exact TypeDeclaration.codata_name_mem_names hT
-      exact ⟨hmark _ hD.1 D hm, _, has⟩
-    obtain ⟨hD, params, has⟩ := h
-    rw [Term.nest, Term.nest, hD]
-    exact congrArg Nest.ofArgs (InstanceArgs.nest_of_fresh mark hmark as has)
-  | _, _, _, _, .sort _, _ => rfl
-  | _, _, _, _, .const _ _ _ _, _ => rfl
-  | _, _, _, _, .ctor _ _ _ _ _ _ _, _ => rfl
-  | _, _, _, _, .recursor _ _ _ _ _ _ _ _ _ _ _ _, _ => rfl
-  | _, _, _, _, .obs _ _ _ _ _ _ _ _, _ => rfl
-  | _, _, _, _, .corec _ _ _ _ _ _ _ _ _, _ => rfl
-  | _, _, _, _, .equality .., _ | _, _, _, _, .refl .., _
-  | _, _, _, _, .transp .., _ | _, _, _, _, .propExt .., _ | _, _, _, _, .coind .., _ => rfl
-
-theorem InstanceArgs.nest_of_fresh {α : Type} {sigT : Signature} (mark : Name → Option α)
-    (hmark : ∀ e ∈ sigT, ∀ D ∈ e.names, mark D = none) :
-    {Γ Δ : Scope} → {ctx : Context k Γ} → {ν : Nesting α Γ} → (as : InstanceArgs k Γ Δ) →
-      {params : Context k Δ} → HasInstanceArgs sigT ctx as params →
-      as.nest mark @ν = as.nest (fun _ => none) @ν
-  | _, _, _, _, .nil, _, _ => rfl
-  | _, _, _, _, .snoc (e := .var) as a, _, .var has ha => by
-    rw [InstanceArgs.nest, InstanceArgs.nest, Term.nest_of_fresh mark hmark a ha,
-      InstanceArgs.nest_of_fresh mark hmark as has]
-  | _, _, _, _, .snoc (e := .secondOrder _ _) as B, _, .secondOrder has hB => by
-    rw [InstanceArgs.nest, InstanceArgs.nest, Term.nest_of_fresh mark hmark B hB,
-      InstanceArgs.nest_of_fresh mark hmark as has]
-
-end
-
 /-- A type typed in a signature whose entries declare no name of a block, renamed, has the same
 nesting whether the names of the block are marked or not. -/
 theorem Term.nest_marks_rename {α : Type} {sigT : Signature} {names : List Name}
@@ -1187,8 +1144,7 @@ theorem Term.nest_marks_rename {α : Type} {sigT : Signature} {names : List Name
     (A.rename β).nest (Nest.marks names m) @ν = (A.rename β).nest (fun _ => none) @ν := by
   rw [Term.nest_rename _ β (ν := fun x => ν (β x)) (fun _ _ => rfl),
     Term.nest_rename _ β (ν := fun x => ν (β x)) (fun _ _ => rfl),
-    Term.nest_of_fresh (Nest.marks names m)
-      (fun e he D hD => ite_eq_right fun h => fresh e he D h hD) A hA]
+    hA.instanced.nest_of_fresh _ (Nest.marks_of_fresh fresh)]
 
 end
 

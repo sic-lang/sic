@@ -548,7 +548,7 @@ theorem Term.Resumed.levelEquiv {sig : Signature} {k : Nat} (hsig : sig.Distinct
           (.inst _ _ _ hls (InstanceArgs.LevelEquiv.targetIn names r s hκ hSs _ hase))⟩
   | _, Γ, _, Ss₂, _, gs₂, _, _, _, _, _, _,
       .codata (decl := decl) (T := T) (E := E) (ls' := ls'₁) (as := as₁) (νs := νs) (gs' := gs'₁)
-        h hI has hdir hpo hind hnest hgl hgs hgo hgt,
+        h hI has hpo hind hnest hgl hgs hgo hgt,
       hSs, hgse₀, hTT, ht => by
     cases hTT with
     | @inst _ _ _ _ _ ls'₂ _ _ as₂ hls hase =>
@@ -596,7 +596,7 @@ theorem Term.Resumed.levelEquiv {sig : Signature} {k : Nat} (hsig : sig.Distinct
         fun c g hg =>
         let ⟨g', hg', hq⟩ := hQ c.i _ hg c rfl
         (show g' = g by cases hg'; rfl) ▸ hq
-      refine ⟨_, .codata h hI₂ (hase.instancesAt has) hdir hpo hind hnest
+      refine ⟨_, .codata h hI₂ (hase.instancesAt has) hpo hind hnest
         (hgse.length_eq.symm.trans hgl)
           (fun c => ?_) (fun c g hT hg => (hQ' c g hg).1 hT)
           (fun c g hT hg => (hQ' c g hg).2 hT),

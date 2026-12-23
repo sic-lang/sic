@@ -78,7 +78,7 @@ inductive Term.Placed (sig : Signature) (ι : Interpretation) :
         Nesting.ofArgs (Nest.bindList q νs) x ≠ .plain → x.level < decl.uniformScope.length)
       (Z : Name → Term 0 [] → Prop) (hZ : Z D A)
       (hl : ∀ D A A', Term.LevelEquiv A A' → Z D A → Z D A')
-      (hi : ∀ D' A, Z D' A → D' = D ∧ decl.ReachedInstance qs ls ps as D' A)
+      (hi : ∀ D' A, Z D' A → decl.ReachedInstance qs ls ps as D' A)
       (hk : ∀ T' ∈ decl.codataTypes, ∀ (l : List (Level 0)) (hI' : decl.AsMany qs l ps)
         (as' : InstanceArgs 0 [] decl.scope), Z T'.name (.inst T'.name qs l ps as') →
         CodataPositions q νs hI T' hI' as')
@@ -216,7 +216,7 @@ theorem Term.Placed.levelEquiv {β : Type} {q : β → Nest Name} {E : β → Te
     subst e
     obtain ⟨_, _, rfl, hls, has⟩ := hA.inst_inv_left
     exact .codata h (hI.levelEquiv hls) rfl hu Z (hl _ _ _ hA hZ) hl
-      (fun D' A hz => ⟨(hi D' A hz).1, (hi D' A hz).2.levelEquiv hls has⟩) hk step
+      (fun D' A hz => (hi D' A hz).levelEquiv hls has) hk step
   | data h hI e hu Z hZ hl hi hk step =>
     subst e
     obtain ⟨_, _, rfl, hls, has⟩ := hA.inst_inv_left
@@ -265,40 +265,34 @@ theorem PosInduction.placed (hd : sig.Distinct) :
     PosInduction sig ι (PlacedMotive sig ι) (PlacedFieldsMotive sig ι) where
   plain := fun _ _ _ _ => .plain
   direct h := fun _ _ _ _ => .direct ⟨_, h⟩
-  codata {β E decl D T qs ls ls₂ ps as as₂ νs} h hI _ hls hdir P hP hl hu hS := by
+  codata {β E decl D T qs ls ls₂ ps as as₂ νs} h hI _ hls P hP hl hu hS := by
     intro g hE hin hm
-    have hF := fun (l : List (Level 0)) (hI' : decl.AsMany qs l ps)
+    have hF := fun (T' : CodataType decl.sorts decl.grades decl.levels decl.scope)
+      (hT' : T' ∈ decl.codataTypes) (l : List (Level 0)) (hI' : decl.AsMany qs l ps)
       (as' : InstanceArgs 0 [] decl.scope) (B : Term 0 [])
-      (hPB : P D (.inst D qs l ps as') B) => by
+      (hPB : P T'.name (.inst T'.name qs l ps as') B) => by
       have hpos := hm.codataPositions (ls' := l) (as' := as') hd.interpret h.interpret hI
         (InstanceArgs.instancesAt_of_ofArgs hin)
-      refine hpos.2 hI' fun e x hx => ?_
+      refine hpos.2 hI' (fun e x hx => ?_) T' hT' (hu _ _ _ hPB).1
       obtain ⟨-, bs₁, -, h₁, -⟩ := hu _ _ _ hPB
       cases h₁ with
       | inst _ _ _ _ ha =>
       exact ha.symm.toSubst_of_uniform x (hpos.1 e x hx)
-    have hz : ∀ T' ∈ decl.codataTypes, ∀ A B, P T'.name A B → T' = T := fun T' hT' A B hB => by
-      obtain ⟨-, hT⟩ := hd.hasCodataType_unique ⟨h.1, hT', (hu _ _ _ hB).1⟩ h
-      exact eq_of_heq hT
     refine .codata h hI rfl ?_ (fun D A => ∃ B, P D A B) ⟨_, hP⟩
       (fun D A A' hA ⟨B, hB⟩ => ⟨B, hl _ _ _ _ _ hB hA (.refl _)⟩) ?_ ?_ ?_
     · exact (hm.codataPositions (ls' := ls) (as' := as) hd.interpret h.interpret hI
         (InstanceArgs.instancesAt_of_ofArgs hin)).1
     · rintro D' A ⟨B, hB⟩
-      obtain ⟨rfl, bs₁, _, h₁, -⟩ := hu _ _ _ hB
+      obtain ⟨-, bs₁, _, h₁, -⟩ := hu _ _ _ hB
       obtain ⟨l, as', rfl, hls', has'⟩ := h₁.symm.inst_inv_left
-      exact ⟨rfl, l, hI.levelEquiv hls', as', rfl, hls'.symm, bs₁, has'.symm⟩
+      exact ⟨l, hI.levelEquiv hls', as', rfl, hls'.symm, bs₁, has'.symm⟩
     · rintro T' hT' l hI' as' ⟨B, hB⟩
-      obtain rfl := hz T' hT' _ _ hB
-      obtain ⟨-, -, rfl⟩ := id h
-      exact (hF l hI' as' B hB).1
+      exact (hF T' hT' l hI' as' B hB).1
     · rintro T' hT' l hI' as' ⟨B₀, hB⟩ f o hf d p q' ς ps' Ξ Θ B ψ hpos ts₀ ts hts
-      obtain rfl := hz T' hT' _ _ hB
-      obtain ⟨-, -, rfl⟩ := id h
       obtain ⟨-, _, bs₂, -, h₂⟩ := hu _ _ _ hB
       obtain ⟨l₂, as₂', rfl, -, -⟩ := h₂.symm.inst_inv_left
-      have hk := hF l hI' as' _ hB
-      have hr := hS l l₂ hI' as' as₂' hB f o
+      have hk := hF T' hT' l hI' as' _ hB
+      have hr := hS T' hT' l l₂ hI' as' as₂' hB f o
         (fun hpos hp ts us hts => (hf _ _ _ _ _ _ _ _ _ hpos hp ts us hts).1) hpos ts₀ ts hts
         (Sum.elim g fun _ => Nest.nextOf decl (Nest.bindList g νs))
       rw [Nest.source_innerNext, ← hpos.nest_of_nestInAt (·.bind _) hk.1.1.2] at hr

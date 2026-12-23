@@ -94,18 +94,13 @@ theorem Nesting.lift_bind (f : α → Nest β) {Γ : Scope} {e₀ : Scope.Entry}
     {ν' : Nesting β Γ} (h : ∀ (e : Scope.Entry) (x : Var Γ e), (ν x).bind f = ν' x) :
     ∀ (e : Scope.Entry) (x : Var (e₀ :: Γ) e),
       (Nesting.lift @ν x).bind f = Nesting.lift @ν' x :=
-  fun _ x =>
-    match x with
-    | .zero => rfl
-    | .succ x => h _ x
+  Nesting.lift_apply (s := Nest.bind f) rfl h
 
-theorem Nesting.liftN_bind (f : α → Nest β) :
-    {Γ : Scope} → (n : Nat) → {ν : Nesting α Γ} → {ν' : Nesting β Γ} →
-      (∀ (e : Scope.Entry) (x : Var Γ e), (ν x).bind f = ν' x) →
-      ∀ (e : Scope.Entry) (x : Var (Γ.extend n) e),
-        (Nesting.liftN n @ν x).bind f = Nesting.liftN n @ν' x
-  | _, 0, _, _, h => h
-  | _, n + 1, _, _, h => Nesting.liftN_bind f n (Nesting.lift_bind f h)
+theorem Nesting.liftN_bind (f : α → Nest β) {Γ : Scope} (n : Nat) {ν : Nesting α Γ}
+    {ν' : Nesting β Γ} (h : ∀ (e : Scope.Entry) (x : Var Γ e), (ν x).bind f = ν' x) :
+    ∀ (e : Scope.Entry) (x : Var (Γ.extend n) e),
+      (Nesting.liftN n @ν x).bind f = Nesting.liftN n @ν' x :=
+  Nesting.liftN_apply (s := Nest.bind f) rfl n h
 
 /-! ## Bound Types -/
 
@@ -296,16 +291,13 @@ theorem Destructors.Pos.nest_of_nestInAt {m : Name → Option α} {m' : Name →
     hpos.nest_of_nestInAt f (ν := Nesting.lift @ν) (ν' := Nesting.lift @ν') fun i => h (i + 1)
 
 theorem Destructors.Pos.nesting_bind (f : α → Nest β) {d : Name}
-    {p q ς : Grade} {ps : List Parameter} :
-    {Γ : Scope} → {ns : List Name} → {ds : Destructors k Γ ns} → {Ξ : Scope} →
-      {Θ : Telescope k Ξ ps} → {B : Term k (Ξ.extend ps.length)} →
-      {ψ : ResultOwnership Grade ps.length} → {ν : Nesting α Γ} → {ν' : Nesting β Γ} →
-      (hpos : ds.Pos d p q ς Ξ Θ B ψ) →
-      (∀ (e : Scope.Entry) (x : Var Γ e), (ν x).bind f = ν' x) →
-      ∀ (e : Scope.Entry) (x : Var Ξ e), (hpos.nesting @ν x).bind f = hpos.nesting @ν' x
-  | _, _, _, _, _, _, _, _, _, .here, h => h
-  | _, _, _, _, _, _, _, ν, ν', .there hpos, h =>
-    hpos.nesting_bind f (ν := Nesting.lift @ν) (ν' := Nesting.lift @ν') (Nesting.lift_bind f h)
+    {p q ς : Grade} {ps : List Parameter} {Γ : Scope} {ns : List Name} {ds : Destructors k Γ ns}
+    {Ξ : Scope} {Θ : Telescope k Ξ ps} {B : Term k (Ξ.extend ps.length)}
+    {ψ : ResultOwnership Grade ps.length} {ν : Nesting α Γ} {ν' : Nesting β Γ}
+    (hpos : ds.Pos d p q ς Ξ Θ B ψ)
+    (h : ∀ (e : Scope.Entry) (x : Var Γ e), (ν x).bind f = ν' x) :
+    ∀ (e : Scope.Entry) (x : Var Ξ e), (hpos.nesting @ν x).bind f = hpos.nesting @ν' x :=
+  hpos.nesting_apply (s := Nest.bind f) rfl h
 
 /-- The nestings of the results of destructors are those whose positions `f` replaces when they
 are so at each destructor. -/

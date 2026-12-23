@@ -72,9 +72,9 @@ theorem ResumedNestFields.Agrees.levelEquiv {β : Type} {G : β → ResumedNest 
 
 end
 
-/-- A resumed nesting that agrees with an instance of a codata type gives each destructor of
-the type its index, its grade and a resumed nesting that agrees with the nesting of its result, at
-each instance of the type with the same uniform arguments. -/
+/-- A resumed nesting that agrees with an instance of a codata type gives each destructor of the
+types `S` of its block its index, its grade and a resumed nesting that agrees with the nesting of
+its result, at each instance of the block with the same uniform arguments. -/
 theorem ResumedNest.Agrees.codata_inv (hd : sig.Distinct) {β : Type}
     {G : β → ResumedNest → Prop} {νs : List (Nest β)} {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} (h : sig.HasCodataType D decl T)
@@ -82,14 +82,16 @@ theorem ResumedNest.Agrees.codata_inv (hd : sig.Distinct) {β : Type}
     {as : InstanceArgs 0 [] decl.scope} {ϰ : ResumedNest}
     (ha : ResumedNest.Agrees sig G ϰ (.inst νs) (.inst D qs ls ps as)) :
     ∃ (ds : ResumedNestCases) (S : Name → Prop), S D ∧ ϰ = .codata ds (decl.names.idxOf D) ∧
-      ∀ {l : List (Level 0)} (hI' : decl.AsMany qs l ps) {as' : InstanceArgs 0 [] decl.scope}
+      ∀ T' ∈ decl.codataTypes, S T'.name →
+        ∀ {l : List (Level 0)} (hI' : decl.AsMany qs l ps) {as' : InstanceArgs 0 [] decl.scope}
         {bs : Args 0 [] decl.varyingParams}, Level.ListEquiv l ls →
         InstanceArgs.LevelEquiv as' ((as.uniform decl.varying).withVarying bs) →
         ∀ {d : Name} {p q ς : Grade} {ps' : List Parameter} {Ξ : Scope} {Θ : Telescope 0 Ξ ps'}
           {B : Term 0 (Ξ.extend ps'.length)} {ψ : ResultOwnership Grade ps'.length}
-          (hpos : ((T.body hI.inst).substLevels hI'.levelSubst).Pos d p q ς Ξ Θ B ψ) {i : Nat},
-        sig.destructorCase D d = some i →
-        ∃ ϰ, ds.get i = some (decl.names.idxOf D, p, ϰ) ∧ ∀ (o : Observations) (ts : Args 0 [] ps'),
+          (hpos : ((T'.body hI.inst).substLevels hI'.levelSubst).Pos d p q ς Ξ Θ B ψ) {i : Nat},
+        sig.destructorCase T'.name d = some i →
+        ∃ ϰ, ds.get i = some (decl.names.idxOf T'.name, p, ϰ) ∧
+          ∀ (o : Observations) (ts : Args 0 [] ps'),
           ResumedNest.Agrees sig (ResumedNest.innerLeaf G S decl.names) ϰ
             (B.nest (Nest.marks decl.names .inr)
               (Nesting.liftN ps'.length (hpos.nesting (innerNesting νs))))
@@ -99,19 +101,20 @@ theorem ResumedNest.Agrees.codata_inv (hd : sig.Distinct) {β : Type}
   | data h' _ hA' => exact (hd.inst_data_codata h' h (hA'.symm.trans hA.symm)).elim
   | codata h' _ hA' S hD hget step =>
     obtain ⟨rfl, rfl, ⟨⟩, rfl, rfl, rfl, ⟨⟩⟩ := hd.codataInst_unique h h' (hA.trans hA')
-    refine ⟨_, S, hD, rfl, fun {l} hI' {as'} {bs} hl has {d p q ς ps' Ξ Θ B ψ} hpos {i} hi => ?_⟩
+    refine ⟨_, S, hD, rfl, fun T' hT hS {l} hI' {as'} {bs} hl has {d p q ς ps' Ξ Θ B ψ} hpos {i}
+      hi => ?_⟩
     revert hi
-    refine Destructors.Pos.substLevels_rec hI'.levelSubst (T.body hI.inst) ?_ Ξ Θ B ψ hpos
+    refine Destructors.Pos.substLevels_rec hI'.levelSubst (T'.body hI.inst) ?_ Ξ Θ B ψ hpos
     intro Ξ Θ B ψ hpos hi
-    obtain ⟨hdecl, hT, rfl⟩ := id h
+    have hdecl := h.1
     obtain ⟨j, hj⟩ := List.mem_iff_getElem?.1 hT
     obtain ⟨i₁, hi₁⟩ := List.mem_iff_getElem?.1 (TypeDeclaration.mem_codataCases_of hj hpos.mem)
     obtain rfl : i₁ = i :=
       Option.some.inj ((hd.destructorCase_of_codataCases hdecl hi₁).symm.trans hi)
     let c : decl.CodataCase hI.inst := ⟨i₁, j, _, d, _, _, _, _, _, _, _, _, hi₁, hpos⟩
-    obtain ⟨ϰ, hϰ⟩ := hget c hD
+    obtain ⟨ϰ, hϰ⟩ := hget c hS
     refine ⟨ϰ, (TypeDeclaration.idxOf_codataTypes (hd.nodup hdecl) hj).symm ▸ hϰ, fun o ts => ?_⟩
-    have := step c hD ϰ hϰ bs o ts
+    have := step c hS ϰ hϰ bs o ts
     simp only [hpos.nesting_substLevels, Term.nest_substLevels,
       Destructors.Pos.obsSubst_posSubstLevels_eq]
     refine this.levelEquiv (Term.LevelEquiv.subst (Subst.LevelEquiv.append

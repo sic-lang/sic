@@ -186,6 +186,25 @@ theorem Nest.isPlain_eq_false {n : Nest α} (h : n ≠ .plain) : n.isPlain = fal
   | direct _ => rfl
   | inst _ => rfl
 
+/-- A function of the nestings that keeps none, applied to the nestings under a new entry. -/
+theorem Nesting.lift_apply {β : Type} {s : Nest α → Nest β} (hs : s .plain = .plain) {Γ : Scope}
+    {e₀ : Scope.Entry} {ν : Nesting α Γ} {ν' : Nesting β Γ}
+    (h : ∀ (e : Scope.Entry) (x : Var Γ e), s (ν x) = ν' x) :
+    ∀ (e : Scope.Entry) (x : Var (e₀ :: Γ) e), s (Nesting.lift @ν x) = Nesting.lift @ν' x :=
+  fun _ x =>
+    match x with
+    | .zero => hs
+    | .succ x => h _ x
+
+/-- A function of the nestings that keeps none, applied to the nestings under `n` new variables. -/
+theorem Nesting.liftN_apply {β : Type} {s : Nest α → Nest β} (hs : s .plain = .plain) :
+    (n : Nat) → {Γ : Scope} → {ν : Nesting α Γ} → {ν' : Nesting β Γ} →
+      (∀ (e : Scope.Entry) (x : Var Γ e), s (ν x) = ν' x) →
+      ∀ (e : Scope.Entry) (x : Var (Γ.extend n) e),
+        s (Nesting.liftN n @ν x) = Nesting.liftN n @ν' x
+  | 0, _, _, _, h => h
+  | n + 1, _, _, _, h => Nesting.liftN_apply hs n (Nesting.lift_apply hs h)
+
 theorem Nesting.lift_plain {Γ : Scope} {e₀ : Scope.Entry} {ν : Nesting α Γ}
     (h : ∀ (e : Scope.Entry) (x : Var Γ e), ν x = .plain) :
     ∀ (e : Scope.Entry) (x : Var (e₀ :: Γ) e), Nesting.lift @ν x = .plain :=
@@ -633,6 +652,19 @@ def Destructors.Pos.nesting {α : Type} {k' : Nat} {d : Name} {p q ς : Grading.
   | _, _, _, _, _, _, _, .here, Λ => Λ
   | _, _, _, _, _, _, _, .there h, Λ => h.nesting (Nesting.lift @Λ)
 
+/-- A function of the nestings that keeps none, applied to the nestings at the position of a
+destructor. -/
+theorem Destructors.Pos.nesting_apply {α β : Type} {s : Nest α → Nest β} (hs : s .plain = .plain)
+    {k' : Nat} {d : Name} {p q ς : Grading.Grade} {ps : List Parameter} :
+    {Γ : Scope} → {ns : List Name} → {ds : Destructors k' Γ ns} → {Ξ : Scope} →
+      {Θ : Telescope k' Ξ ps} → {B : Term k' (Ξ.extend ps.length)} →
+      {ψ : ResultOwnership Grading.Grade ps.length} → {ν : Nesting α Γ} → {ν' : Nesting β Γ} →
+      (h : Destructors.Pos d p q ς ds Ξ Θ B ψ) →
+      (∀ (e : Scope.Entry) (x : Var Γ e), s (ν x) = ν' x) →
+      ∀ (e : Scope.Entry) (x : Var Ξ e), s (h.nesting @ν x) = h.nesting @ν' x
+  | _, _, _, _, _, _, _, _, _, .here, hν => hν
+  | _, _, _, _, _, _, _, _, _, .there h, hν => h.nesting_apply hs (Nesting.lift_apply hs hν)
+
 /-- The nesting of the result of each destructor of a block whose types are named `names`, in order,
 whose positions hold the names of these types: a recursive destructor has a position that holds the
 type of its result, and a nested destructor holds types of the block in its result below other
@@ -753,6 +785,37 @@ inductive Nest.Holds (a : α) : Nest α → Prop where
   | inst {ν : Nest α} {νs : List (Nest α)} (hν : ν ∈ νs) (h : Nest.Holds a ν) :
       Nest.Holds a (.inst νs)
 
+/-- The nesting of an instance holds what the nestings of its arguments hold. -/
+theorem Nest.Holds.ofArgs {a : α} {ν : Nest α} {νs : List (Nest α)} (hν : ν ∈ νs)
+    (h : ν.Holds a) : (Nest.ofArgs νs).Holds a := by
+  unfold Nest.ofArgs
+  split
+  · next hall =>
+    rw [Nest.isPlain_iff.1 (List.all_eq_true.1 hall ν hν)] at h
+    exact nomatch h
+  · exact .inst hν h
+
+/-- A type that the nesting of an argument of an instance holds is held by that of the
+instance. -/
+theorem Term.holds_of_mem_nest {names : List Name} {Γ Δ : Scope} {E D : Name}
+    (hE : E ∉ names) {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
+    {as : InstanceArgs k Γ Δ} {ν : Nest Name}
+    (hν : ν ∈ as.nest (Nest.marks names id) Nesting.plain) (h : ν.Holds D) :
+    ((Term.inst E qs ls ps as).blockNest names).Holds D := by
+  have hn : (Term.inst E qs ls ps as).blockNest names =
+      Nest.ofArgs (as.nest (Nest.marks names id) Nesting.plain) := by
+    simp only [Term.blockNest, Term.nest, Nest.marks, hE, ↓reduceIte]
+  exact hn ▸ h.ofArgs hν
+
+/-- The nestings of arguments contain that of their last one. -/
+theorem InstanceArgs.blockNest_mem_nest (names : List Name) {Γ Δ : Scope} {e : Scope.Entry}
+    (as : InstanceArgs k Γ Δ) (B : Term k (Γ.extend e.params.length)) :
+    B.blockNest names ∈ (as.snoc B).nest (Nest.marks names id) Nesting.plain := by
+  have h : @Nesting.liftN Name Γ e.params.length (@Nesting.plain _ _) = @Nesting.plain _ _ :=
+    funext fun _ => funext fun x => Nesting.liftN_plain _ (fun _ _ => rfl) _ x
+  rw [InstanceArgs.nest, h]
+  exact .head _
+
 /-- The codata type `E` of the block reaches the type `D` at the instance `I`: `D` is `E` itself, or
 the result of a destructor of a type that `E` reaches holds `D`, directly or nested. -/
 inductive TypeDeclaration.Reaches (decl : TypeDeclaration)
@@ -766,14 +829,15 @@ inductive TypeDeclaration.Reaches (decl : TypeDeclaration)
 
 /-- A codata type without nested destructor, and without recursive destructor to another type of the
 block, reaches only itself. -/
-theorem TypeDeclaration.DirectCodata.reaches_iff {decl : TypeDeclaration} {E D : Name}
-    (hdir : decl.DirectCodata E) {I : Instance decl.sorts decl.grades} :
+theorem TypeDeclaration.reaches_iff_of_direct {decl : TypeDeclaration} {E D : Name}
+    {I : Instance decl.sorts decl.grades}
+    (hdir : ∀ T ∈ decl.codataTypes, T.name = E → (T.body I).Direct decl.names E) :
     decl.Reaches I E D ↔ D = E := by
   refine ⟨fun h => ?_, fun h => h ▸ .refl⟩
   induction h with
   | refl => rfl
   | step _ hT hν hD ih =>
-    rcases hdir _ hT ih I _ hν with rfl | rfl <;> cases hD
+    rcases hdir _ hT ih _ hν with rfl | rfl <;> cases hD
     rfl
 
 /-- A codata type of the block has, at the instance `I`, a nested destructor, whose result holds
@@ -1019,17 +1083,24 @@ theorem Destructors.Direct.cons_inv {Γ : Scope} {ns : List Name} {names : List 
     (B.blockNest names = .plain ∨ B.blockNest names = .direct D) ∧ ds.Direct names D :=
   ⟨h _ (List.mem_cons_self ..), fun ν hν => h ν (List.mem_cons_of_mem _ hν)⟩
 
-/-- The result of a destructor of direct destructors is plain or the type `D`. -/
-theorem Destructors.Direct.pos {names : List Name} {D d : Name} {p q ς : Grading.Grade}
+/-- The nestings of destructors contain that of the result of each destructor. -/
+theorem Destructors.Pos.mem_nest (names : List Name) {d : Name} {p q ς : Grading.Grade}
     {ps : List Parameter} :
     {Γ : Scope} → {ns : List Name} → {ds : Destructors k Γ ns} → {Ξ : Scope} →
       {Θ : Telescope k Ξ ps} → {B : Term k (Ξ.extend ps.length)} →
-      {ψ : ResultOwnership Grading.Grade ps.length} → ds.Direct names D →
-        Destructors.Pos d p q ς ds Ξ Θ B ψ →
-          B.blockNest names = .plain ∨ B.blockNest names = .direct D
-  | _, _, _, _, _, _, _, h, .here => h _ List.mem_cons_self
-  | _, _, _, _, _, _, _, h, .there hpos =>
-    Destructors.Direct.pos (fun ν hν => h ν (List.mem_cons_of_mem _ hν)) hpos
+      {ψ : ResultOwnership Grading.Grade ps.length} →
+        Destructors.Pos d p q ς ds Ξ Θ B ψ → B.blockNest names ∈ ds.nest names
+  | _, _, _, _, _, _, _, .here => List.mem_cons_self
+  | _, _, _, _, _, _, _, .there hpos => List.mem_cons_of_mem _ (hpos.mem_nest names)
+
+/-- The result of a destructor of direct destructors is plain or the type `D`. -/
+theorem Destructors.Direct.pos {names : List Name} {D d : Name} {p q ς : Grading.Grade}
+    {ps : List Parameter} {Γ : Scope} {ns : List Name} {ds : Destructors k Γ ns} {Ξ : Scope}
+    {Θ : Telescope k Ξ ps} {B : Term k (Ξ.extend ps.length)}
+    {ψ : ResultOwnership Grading.Grade ps.length} (h : ds.Direct names D)
+    (hpos : Destructors.Pos d p q ς ds Ξ Θ B ψ) :
+    B.blockNest names = .plain ∨ B.blockNest names = .direct D :=
+  h _ (hpos.mem_nest names)
 
 /-- Destructors whose result of each destructor is plain or the type `D` are direct to `D`. -/
 theorem Destructors.Direct.of_pos {names : List Name} {D : Name} :

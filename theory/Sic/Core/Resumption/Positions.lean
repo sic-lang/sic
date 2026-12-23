@@ -91,6 +91,38 @@ theorem Nest.all_isPlain_sources : (νs : List (Nest Position)) →
 
 end
 
+theorem Nest.source_ofArgs (νs : List (Nest Position)) :
+    (Nest.ofArgs νs).source = Nest.ofArgs (Nest.sources νs) := by
+  unfold Nest.ofArgs
+  rw [Nest.all_isPlain_sources]
+  split <;> rfl
+
+mutual
+
+/-- The nesting of a type where the variables have the types of the block that the positions hold
+has the types of the block that the positions of its nesting hold. -/
+theorem Term.nest_source : {Γ : Scope} → {Λ : Nesting Position Γ} → {Λ' : Nesting Name Γ} →
+    (∀ (e : Scope.Entry) (x : Var Γ e), (Λ x).source = Λ' x) → (A : Term k Γ) →
+      A.nest (fun _ => none) @Λ' = (A.nest (fun _ => none) @Λ).source
+  | _, _, _, h, .var x _ => (h _ x).symm
+  | _, _, _, h, .inst _ _ _ _ as => by
+    show Nest.ofArgs _ = (Nest.ofArgs _).source
+    rw [Nest.source_ofArgs, InstanceArgs.nest_source h as]
+  | _, _, _, _, .sort _ | _, _, _, _, .const .. | _, _, _, _, .ctor .. | _, _, _, _, .recursor ..
+  | _, _, _, _, .obs .. | _, _, _, _, .corec .. | _, _, _, _, .equality .. | _, _, _, _, .refl ..
+  | _, _, _, _, .transp .. | _, _, _, _, .propExt .. | _, _, _, _, .coind .. => rfl
+
+theorem InstanceArgs.nest_source : {Γ Δ : Scope} → {Λ : Nesting Position Γ} →
+    {Λ' : Nesting Name Γ} → (∀ (e : Scope.Entry) (x : Var Γ e), (Λ x).source = Λ' x) →
+      (as : InstanceArgs k Γ Δ) →
+        as.nest (fun _ => none) @Λ' = Nest.sources (as.nest (fun _ => none) @Λ)
+  | _, _, _, _, _, .nil => rfl
+  | _, _, _, _, h, .snoc as B => by
+    rw [InstanceArgs.nest, InstanceArgs.nest, Nest.sources, InstanceArgs.nest_source h as,
+      Term.nest_source (Nesting.liftN_apply rfl _ h) B]
+
+end
+
 /-! ## Nesting of the Results of a Map -/
 
 variable {names : List Name} {κ : Universe k} {r : Grade}
@@ -116,23 +148,5 @@ theorem InstanceArgs.toSubst_positionsIn :
     rw [show ν = .plain from hy]
     cases B <;> rfl
   | _, _, Ss, _ :: νs, .snoc as _, _, .succ y, hy => InstanceArgs.toSubst_positionsIn Ss νs as y hy
-
-namespace TypeDeclaration.AsMany
-
-variable {decl : TypeDeclaration} {qs : List Quality} {ls : List (Level k)} {ps : List Grade}
-  (hI : decl.AsMany qs ls ps) (c : decl.CodataCase hI.inst)
-
-/-- The result of a destructor that holds no type of the block has no new state of its map. -/
-theorem mapNest_of_plain (hB : c.B.blockNest decl.names = .plain) (νs : List (Nest Position)) :
-    hI.mapNest c νs = c.B.nest (fun _ => none)
-      (Nesting.liftN c.ps₁.length (c.hd.nesting (Nesting.ofArgs νs))) :=
-  Term.nest_marks_of_blockNest _ _ (fun _ _ => rfl) _ _ hB
-
-/-- The result of a recursive destructor is a new state of the map. -/
-theorem mapNest_of_direct {D : Name} (hB : c.B.blockNest decl.names = .direct D)
-    (νs : List (Nest Position)) : hI.mapNest c νs = .direct (.next decl νs) :=
-  (Term.nest_marks_of_blockNest_direct _ _ _ hB).1
-
-end TypeDeclaration.AsMany
 
 end Sic.Core
