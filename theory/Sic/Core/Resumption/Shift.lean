@@ -277,6 +277,19 @@ theorem ResumedNestCtors.get_shift (d : Nat) :
   | .cons _ _ _, 0 => rfl
   | .cons _ _ cs, i + 1 => cs.get_shift d i
 
+theorem ResumedNestCases.shift_of_get (ds : ResumedNestCases) {d : Nat} (h : ds.shift d = ds)
+    {i j : Nat} {p : Grade} {ϰ : ResumedNest} (hϰ : ds.get i = some (j, p, ϰ)) :
+    ϰ.shift d = ϰ := by
+  have h' := ds.get_shift d i
+  rw [h, hϰ] at h'
+  exact (Prod.mk.inj (Prod.mk.inj (Option.some.inj h')).2).2.symm
+
+theorem ResumedNestCtors.shift_of_get (cs : ResumedNestCtors) {d : Nat} (h : cs.shift d = cs)
+    {i j : Nat} {fs : ResumedNestFields} (hfs : cs.get i = some (j, fs)) : fs.shift d = fs := by
+  have h' := cs.get_shift d i
+  rw [h, hfs] at h'
+  exact (Prod.mk.inj (Option.some.inj h')).2.symm
+
 /-- A resumed nesting that names no map around it is closed below any maps. -/
 theorem ResumedNest.ClosedAt.mono {ϰ : ResumedNest} (h : ϰ.ClosedAt 0) : (c : Nat) → ϰ.ClosedAt c
   | 0 => h
