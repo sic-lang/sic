@@ -208,8 +208,10 @@ theorem Term.Resumed.codata_states (hd : sig.Distinct) {decl : TypeDeclaration} 
         x.level < decl.uniformScope.length ∧
           Destructors.Positive (fun _ _ => True) x (T.body hI.inst)) ∧
       (T.body hI.inst).Independent (Nesting.ofArgs νs) ∧
-      CodataType.IsMap sig ι names r qs ls ps κ D T hI₁ νs as₁ Ss₁ gs₁ Ss₁' gs₁' ∧
-      CodataType.IsMap sig ι names r qs ls ps κ D T hI₂ νs as₂ Ss₂ gs₂ Ss₂' gs₂' ∧
+      CodataType.IsMap sig ι names r qs ls ps κ D T hI₁ (Nest.mapList .corec νs) as₁ Ss₁ gs₁
+        Ss₁' gs₁' ∧
+      CodataType.IsMap sig ι names r qs ls ps κ D T hI₂ (Nest.mapList .corec νs) as₂ Ss₂ gs₂
+        Ss₂' gs₂' ∧
       (N → ∀ B₁ B₂, P D B₁ B₂ →
         ∃ (l₁ l₂ : List (Level 0)) (bs₁ bs₂ : Args 0 [] decl.varyingParams),
           Level.ListEquiv l₁ ls₁ ∧
@@ -293,6 +295,7 @@ theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name
         Term.Resumed.codata_states hd h hI hls hP₀ hu hA₁ hA₂ h₁ h₂ ht
       have hpo : ∀ (e : Scope.Entry) (x : Var decl.scope e), Nesting.ofArgs _ x ≠ .plain →
           Destructors.Positive (fun _ _ => True) x (T.body hI.inst) := fun e x hx => (hpo₀ e x hx).2
+      have hDn := TypeDeclaration.codata_name_mem_names hT
       -- The maps of equal states are related, by coinduction.
       let Q : BlockFamily := fun D' b a => D' = T.name ∧
         ∃ (x₁ x₂ : Term 0 []) (a₁ a₂ : InstanceArgs 0 [] decl.scope),
@@ -365,7 +368,7 @@ theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name
             hba₁ hba₂ hin hx (l₁ := ls₁) (l₂ := ls₂') (c₁ := c₁') (c₂ := c₂')
             (fun hpos _ hq hq' us w => ⟨hx.observation_iff hd h hI₀ _ _ _ _ hpos hq hq' us w,
               hx.symm.observation_iff hd h hI₀ _ _ _ _ hpos hq hq' us w⟩) hpos hB
-            ((hm₁ hpos).1 hB) hts hsort
+            (hm₁.nest_direct hpos hB) hts hsort
           refine ⟨?_, fun hq' => nomatch hq'.symm.trans (hq.trans hκ)⟩
           rw [(hõ₁ hpos).2 hB ts e₁, (hõ₂ hpos).2 hB us e₂]
           exact hleafX (Whnf.corec ..).computes (Whnf.corec ..).computes hnext)).1
@@ -386,11 +389,11 @@ theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name
         hba₁ hba₂ hin hx (l₁ := ls₁) (l₂ := ls₂') (c₁ := c₁') (c₂ := c₂')
         (f₂ := v₂.observation T.name qs₀ ls₂' ps₀ a₂)
         (fun hpos hB _ hq us w => ⟨hm₁.plain_iff hdir hpos hB hq a₁ x₁ us w,
-          hm₂.plain_iff hdir hpos hB hq a₂ x₂ us w⟩) hpos hB ((hm₁ hpos).1 hB) hts hsort
+          hm₂.plain_iff hdir hpos hB hq a₂ x₂ us w⟩) hpos hB (hm₁.nest_direct hpos hB) hts hsort
       exact hleafX
-        ((Computesι.redStar_iff hd (((hm₁ hpos).2 a₁ x₁).2 hB (hpre hnpl) (hq.trans hκ) hκ ts e₁)).2
+        ((hm₁.recursive hpos hd hDn a₁ x₁ hB (hpre hnpl) (hq.trans hκ) hκ ts e₁ _).2
           (Whnf.corec ..).computes)
-        ((Computesι.redStar_iff hd (((hm₂ hpos).2 a₂ x₂).2 hB (hpre hnpl) (hq.trans hκ) hκ us e₂)).2
+        ((hm₂.recursive hpos hd hDn a₂ x₂ hB (hpre hnpl) (hq.trans hκ) hκ us e₂ _).2
           (Whnf.corec ..).computes) hnext
   | .codataProp (decl := decl) (D := D) (T := T) (qs := qs₀) (ls := ls₀) (ps := ps₀) (as := as₀)
       h hI hA _ _ _ Eb hEb hA₀ Sb hSb _ hb hm, _, hν, _, hP, _, _, _, t₁, t₂, w₁, w₂, hA₁, hA₂, h₁,
@@ -455,7 +458,7 @@ theorem NestRel.resumed (hd : sig.Distinct) {E : IndexRel (Term 0 [])} {R : Name
               (hu' fun hpl => nomatch (hpl.pos hpos).symm.trans hB)
               (hPd T hT lb lb₂ hI₀ b₁ b₂ hPb) hba₁ hba₂ hin hx (l₁ := ls₁) (l₂ := ls₂')
               (c₁ := c₁) (c₂ := c₂) (fun _ _ _ _ _ _ => ⟨.rfl, .rfl⟩) hpos hB
-              ((hm₁ hpos).1 hB) hts hsort
+              (hm₁.nest_direct hpos hB) hts hsort
             have hl := fun A' hA' => (⟨A', ⟨rfl, _, _, _, _, hnext A' hA'⟩, .inl rfl⟩ :
               ∃ b, Q T.name b () ∧ IndexRel.Near Eb T.name b A')
             exact ⟨hl, fun _ _ _ => hl⟩)).2 rfl _ _

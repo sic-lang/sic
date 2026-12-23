@@ -661,10 +661,10 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
           (hu' fun hpl => nomatch (hpl.pos hpos).symm.trans hB) (hPd T hT lb lb₂ hI₀ b₁ b₂ hPb)
           hba₁ hba₂ hin hx (l₁ := ls₁) (l₂ := ls₁) (c₁ := c₁') (c₂ := c₁') (f₁ := f) (f₂ := f)
           (fun hp hn _ hq us w => ⟨hf hp hn hq us w, hf hp hn hq us w⟩) hpos hB
-          ((hm₁ hpos).1 hB) hts hsort
+          (hm₁.nest_direct hpos hB) hts hsort
         obtain ⟨w, H₂, tr, hH₂, hev, hw⟩ := hxr.obs_wrapped hd h hI₀ hκ hdir hpo hind hin hI₁ hag
           hHa hf hpos hB hi hp (hsq hpos hp) hH' ts bs hts hbs ϖ
-        rw [(hm₁ hpos).1 hB] at hw
+        rw [hm₁.nest_direct hpos hB] at hw
         refine ⟨_, _, tr, hev, fun A' hA' => ⟨_, ho hpos hB (hsq hpos hp) ts e₁, A',
           ⟨rfl, _, a₁', a₂', w, ?_, rfl, by simp, hnext A' hA', ?_⟩, .inl rfl⟩⟩
         · exact hH.trans (hH'.trans (hH₂.trans (List.prefix_append _ _)))
@@ -690,7 +690,7 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
           simp only [Destructors.Pos.obsSubst_posSubstLevels_eq, hpos.nesting_substLevels,
             Term.nest_substLevels, Destructors.Pos.sort_substLevels, Universe.substLevels] at hpl ⊢
           have hB : B.blockNest decl.names = .plain := (hdir.pos hpos).resolve_right fun h =>
-            nomatch ((hm₁ hpos).1 h).symm.trans hpl
+            nomatch (hm₁.nest_direct hpos h).symm.trans hpl
           refine ⟨fun ts us hts => ?_, ?_⟩
           · have hv := (ValidEqTerm₀.obs_mapped hd h hI₀ hdir hpo hind hin hx (l₂ := ls₁)
               (c₂ := c₁) (fun _ _ _ _ _ _ => .rfl) hpos (fun h => nomatch hB.symm.trans h) hts).1
@@ -723,8 +723,9 @@ theorem RunNestRel.resumed (hd : sig.Distinct)
         exact ((hõ hpos).1 hB).symm
       · refine hrec _ _ (fun hpos hpl hq us w => hm₁.plain_iff hdir hpos hpl hq a₁ x us w) ?_
         intro d p q ς ps' Ξ Θ B ψ hpos hB hq ts l a' e
-        exact (Computesι.redStar_iff hd (((hm₁ hpos).2 a₁ x).2 hB (hpre fun hpl =>
-          nomatch (hpl.pos hpos).symm.trans hB) hq hκ ts e)).2 (Whnf.corec ..).computes
+        exact (hm₁.recursive hpos hd (TypeDeclaration.codata_name_mem_names hT) a₁ x hB
+          (hpre fun hpl => nomatch (hpl.pos hpos).symm.trans hB) hq hκ ts e _).2
+          (Whnf.corec ..).computes
   | .codataProp h hI hA _ _ _, _, _, hν, _, _, _, _, _, _, _, hAA, hag, _, _, H, b, _, _, _,
       _, _ => by
     subst hA

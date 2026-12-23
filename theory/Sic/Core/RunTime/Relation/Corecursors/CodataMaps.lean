@@ -459,7 +459,8 @@ theorem RunResumedObservation.codata (hd : sig.Distinct) {decl : TypeDeclaration
     {b₁ : InstanceArgs 0 [] decl.scope} (hin : b₁.InstancesAt νs) {x : Term 0 []}
     {ls₁ : List (Level 0)} {hI₁ : decl.AsMany qs₀ ls₁ ps₀} (hls₁ : Level.ListEquiv lb ls₁)
     {s₁ a₁ : InstanceArgs 0 [] decl.scope} {Ss' : States 0 []} {gs' : DestructorBranches 0 []}
-    (hm : CodataType.IsMap sig ι names r qs ls ps κ D T hI₁ νs s₁ Ss gs Ss' gs')
+    (hm : CodataType.IsMap sig ι names r qs ls ps κ D T hI₁ (Nest.mapList .corec νs) s₁ Ss gs Ss'
+      gs')
     (hb₁ : InstanceArgs.LevelEquiv b₁
       ((s₁.uniform decl.varying).withVarying (a₁.varying decl.varying)))
     (hleafs : ∀ j, (leaf j).IsLeaf) {dsr : ResumedNestCases}
@@ -500,7 +501,7 @@ theorem RunResumedObservation.codata (hd : sig.Distinct) {decl : TypeDeclaration
     hxv.observation_iff hd h hI ls₁ ls₁
       ((s₁.uniform decl.varying).withVarying (a₁.varying decl.varying)) c₁' hpos hκ hq us w
   -- The resumption of the observation of the state, as which that of the map computes.
-  obtain ⟨g, hr, hw⟩ := ((hm hpos).2 a₁ x).1 hB
+  obtain ⟨g, hr, hw⟩ := hm.plain hpos a₁ x hB
   have hr' := hr.subst ts.toSubst
   rw [States.subst_rename_weakenN_closed, DestructorBranches.subst_rename_weakenN_closed,
     Term.subst_append] at hr'

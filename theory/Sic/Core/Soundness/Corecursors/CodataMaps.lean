@@ -10,10 +10,10 @@ import Sic.Core.Resumption.Substitution
 import Sic.Core.Soundness.Closed
 import Sic.Core.Soundness.DeclaredTypes
 import Sic.Core.Soundness.Nesting.Positions
-import Sic.Core.Soundness.Recursors.Nested
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature
+import Sic.Core.Soundness.Corecursors
 
 /-!
 # Maps of the Codata Types
@@ -569,53 +569,138 @@ theorem DestructorBranches.subst_rename_weakenN_closed {n : Nat} (gs : Destructo
 
 variable (sig ι names r qs ls ps κ) in
 /-- The states `Ss'` and the branches `gs'` are those of the map of a codata type at an instance
-with the arguments `as'`, whose positions `νs` hold the states `Ss` and the branches `gs`: the
-observations of the corecursor that they give, at any arguments that vary `a` and at any state `x`,
-are the resumptions of those of `x`.
-At a destructor whose result holds no type of the block, the branch of the map is a resumption `g`
-of the observation of `x`, as which the observation of the corecursor computes; at a recursive
-destructor, the observation of the corecursor reduces to the corecursor from the observation of
-`x`, at the arguments that vary of the result. -/
-def CodataType.IsMap {decl : TypeDeclaration} (D : Name)
+with the arguments `as'`, whose nestings `νs` hold, at their positions, what a corecursor with the
+states `Ss` and the branches `gs` does there: the observations of the corecursor that they give, at
+any arguments that vary `a` and at any state `x`, are those of `x` resumed twice. -/
+structure CodataType.IsMap {decl : TypeDeclaration} (D : Name)
     (T : CodataType decl.sorts decl.grades decl.levels decl.scope) {qs₀ : List Quality}
     {ls' : List (Level 0)} {ps₀ : List Grade} (hI' : decl.AsMany qs₀ ls' ps₀)
-    (νs : List (Nest Name)) (as' : InstanceArgs 0 [] decl.scope) (Ss : States 0 [])
-    (gs : DestructorBranches 0 []) (Ss' : States 0 []) (gs' : DestructorBranches 0 []) : Prop :=
-  ∀ {d : Name} {p q ς : Grade} {ps' : List Parameter} {Ξ : Scope}
+    (νs : List (Nest Position)) (as' : InstanceArgs 0 [] decl.scope) (Ss : States 0 [])
+    (gs : DestructorBranches 0 []) (Ss' : States 0 []) (gs' : DestructorBranches 0 []) : Prop where
+  /-- The state of each type of the block is a term of the instance that the map takes. -/
+  states : Ss' = hI'.mapStates
+    (InstanceArgs.positionsIn names κ r Ss (Nest.sources νs) as') decl.names
+  /-- The result of a recursive destructor has the nestings of the arguments. -/
+  nest : ∀ {d : Name} {p q ς : Grade} {ps' : List Parameter} {Ξ : Scope}
     {Θ : Telescope decl.levels Ξ ps'} {B : Term decl.levels (Ξ.extend ps'.length)}
     {ψ : ResultOwnership Grade ps'.length} (hpos : (T.body hI'.inst).Pos d p q ς Ξ Θ B ψ),
-    (B.blockNest decl.names = .direct D →
-      B.nest (fun _ => none) (Nesting.liftN ps'.length (hpos.nesting (Nesting.ofArgs νs))) =
-        .inst νs) ∧
-    ∀ (a : InstanceArgs 0 [] decl.scope) (x : Term 0 []),
-    (B.blockNest decl.names = .plain → ∃ g : Term 0 (Scope.extend [] ps'.length),
-      Term.Resumed (sig.interpret ι) names r qs ls ps κ Grade.one
+    B.blockNest decl.names = .direct D → B.nest (fun _ => none)
+      (Nesting.liftN ps'.length (hpos.nesting (Nesting.ofArgs (Nest.sources νs)))) =
+        .inst (Nest.sources νs)
+  /-- The branch of each destructor is a first resumption `g` of the observation of `x`, whose
+  positions of the block are new states of the map, and the observation of the corecursor computes
+  as each second resumption of `g`, into the corecursor itself. -/
+  passes : ∀ {d : Name} {p q ς : Grade} {ps' : List Parameter} {Ξ : Scope}
+    {Θ : Telescope decl.levels Ξ ps'} {B : Term decl.levels (Ξ.extend ps'.length)}
+    {ψ : ResultOwnership Grade ps'.length} (hpos : (T.body hI'.inst).Pos d p q ς Ξ Θ B ψ)
+    (a : InstanceArgs 0 [] decl.scope) (x : Term 0 []),
+    ∃ (g : Term 0 (Scope.extend [] ps'.length)) (χ₁ : Grade),
+      (B.blockNest decl.names = .plain → χ₁ = Grade.one) ∧
+      Term.Resumed (sig.interpret ι) names r qs ls ps κ χ₁
         (Ss.rename (Ren.weakenN ps'.length)) (gs.rename (Ren.weakenN ps'.length))
-        ((B.nest (fun _ => none)
-          (Nesting.liftN ps'.length (hpos.nesting (Nesting.ofArgs νs)))).map .corec)
+        (B.nest (Nest.marks decl.names fun _ => .next decl νs)
+          (Nesting.liftN ps'.length (hpos.nesting (Nesting.ofArgs νs))))
         ((B.substLevels hI'.levelSubst).subst (Subst.liftN _ (hpos.obsSubstOf D qs₀ ls' ps₀
           ((as'.uniform decl.varying).withVarying (a.varying decl.varying)) x)))
-        (x.observation D qs₀ ls' ps₀ (((InstanceArgs.positionsIn names κ r Ss νs as').uniform
-          decl.varying).withVarying (a.varying decl.varying)) d ps') g ∧
-      (hpos.sort.quality = .type → ∀ (us : Args 0 [] ps') v,
-        Computesι sig ι (((Term.corec Grade.one D qs₀ ls' ps₀ a (.cons x .nil) Ss'
-          gs').observation D qs₀ ls' ps₀ a d ps').subst us.toSubst) v ↔
-          Computesι sig ι (g.subst us.toSubst) v)) ∧
-    (B.blockNest decl.names = .direct D → sig.HasPrelude → hpos.sort.quality = .type →
-      hI'.sort.quality = .type → ∀ (us : Args 0 [] ps') {qs₁ : List Quality}
-        {ls₁ : List (Level 0)} {ps₁ : List Grade} {as₁ : InstanceArgs 0 [] decl.scope},
-      (B.substLevels hI'.levelSubst).subst (Subst.append (hpos.obsSubstOf D qs₀ ls' ps₀ a
-        (.corec Grade.one D qs₀ ls' ps₀ a (.cons x .nil) Ss' gs')) us.toSubst) =
-          .inst D qs₁ ls₁ ps₁ as₁ →
-      RedStar (sig.interpret ι)
-        (((Term.corec Grade.one D qs₀ ls' ps₀ a (.cons x .nil) Ss' gs').observation D qs₀ ls'
-          ps₀ a d ps').subst us.toSubst)
-        (.corec Grade.one D qs₀ ls' ps₀ as₁ (.cons ((x.observation D qs₀ ls' ps₀
-          (((InstanceArgs.positionsIn names κ r Ss νs as').uniform decl.varying).withVarying
-            (a.varying decl.varying)) d ps').subst us.toSubst) .nil) Ss' gs'))
+        (x.observation D qs₀ ls' ps₀ (((InstanceArgs.positionsIn names κ r Ss (Nest.sources νs)
+          as').uniform decl.varying).withVarying (a.varying decl.varying)) d ps') g ∧
+      (hpos.sort.quality = .type → ∀ (us : Args 0 [] ps') w,
+        Term.Resumed (sig.interpret ι) decl.names Grade.one qs₀ ls' ps₀ hI'.sort
+          (ψ.constant.getD .unrestrictedUnrestricted) Ss' gs' ((B.blockNest decl.names).map .corec)
+          ((B.substLevels hI'.levelSubst).subst (Subst.append (hpos.obsSubstOf D qs₀ ls' ps₀ a
+            (.corec Grade.one D qs₀ ls' ps₀ a (.cons x .nil) Ss' gs')) us.toSubst))
+          (g.subst us.toSubst) w →
+        ∀ v, Computesι sig ι (((Term.corec Grade.one D qs₀ ls' ps₀ a (.cons x .nil) Ss'
+          gs').observation D qs₀ ls' ps₀ a d ps').subst us.toSubst) v ↔ Computesι sig ι w v)
 
 /-- The resumption `w` of a term `t` at an instance of a codata type that has a map is the
 corecursor of the map whose state is `t`. -/
+theorem Term.Resumed.codata_map (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
+    {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
+    (h : sig.HasCodataType D decl T) {qs₀ : List Quality} {ps₀ : List Grade}
+    (hqp : Instance.AsMany decl.sorts decl.grades qs₀ ps₀) {ls' : List (Level 0)}
+    {as' : InstanceArgs 0 [] decl.scope} {νs : List (Nest Position)} {Ss : States 0 []}
+    {gs : DestructorBranches 0 []} {t w : Term 0 []}
+    (hr : Term.Resumed (sig.interpret ι) names r qs ls ps κ χ Ss gs (.inst νs)
+      (.inst D qs₀ ls' ps₀ as') t w) :
+    ∃ (hI' : decl.AsMany qs₀ ls' ps₀) (Ss' : States 0 []) (gs' : DestructorBranches 0 []),
+      w = .corec Grade.one D qs₀ ls' ps₀ (InstanceArgs.targetIn names κ r Ss νs as') (.cons t .nil)
+        Ss' gs' ∧
+      as'.InstancesAt (Nest.sources νs) ∧ (T.body hqp.inst).Direct decl.names D ∧
+      (∀ (e : Scope.Entry) (x : Var decl.scope e), Nesting.ofArgs (Nest.sources νs) x ≠ .plain →
+        x.level < decl.uniformScope.length ∧
+          Destructors.Positive (fun _ _ => True) x (T.body hqp.inst)) ∧
+      (T.body hqp.inst).Independent (Nesting.ofArgs (Nest.sources νs)) ∧
+      CodataType.IsMap sig ι names r qs ls ps κ D T hI' νs as' Ss gs Ss' gs' := by
+  generalize hA : Term.inst D qs₀ ls' ps₀ as' = A at hr
+  cases hr with
+  | data h' =>
+    injection hA with _ _ hD
+    subst hD
+    exact (hd.interpret.not_hasDataType_hasCodataType h' h.interpret).elim
+  | @codata _ _ _ _ _ _ _ _ _ _ _ _ _ gs' h' hI' hin hdir hpo hind hnest _ hgs _ hgt =>
+    injection hA with _ _ hD hqs hls hps has
+    subst hD hqs hls hps
+    obtain ⟨rfl, hT⟩ := hd.interpret.hasCodataType_unique h.interpret h'
+    cases eq_of_heq hT
+    cases eq_of_heq has
+    obtain ⟨-, hTm, rfl⟩ := id h
+    have hcase : ∀ {d : Name} {p q ς : Grade} {ps' : List Parameter} {Ξ : Scope}
+        {Θ : Telescope decl.levels Ξ ps'} {B : Term decl.levels (Ξ.extend ps'.length)}
+        {ψ : ResultOwnership Grade ps'.length}, (T.body hI'.inst).Pos d p q ς Ξ Θ B ψ →
+        ∃ i j, decl.codataCases[i]? = some (j, T, d) := fun hpos =>
+      have ⟨j, hj⟩ := List.mem_iff_getElem?.1 hTm
+      have ⟨i, hi⟩ := List.mem_iff_getElem?.1 (TypeDeclaration.mem_codataCases_of hj hpos.mem)
+      ⟨i, j, hi⟩
+    refine ⟨hI', _, _, rfl, hin, hdir T hTm rfl _, hpo, hind, rfl, ?_, ?_⟩
+    · intro d p q ς ps' Ξ Θ B ψ hpos
+      obtain ⟨i, j, hi⟩ := hcase hpos
+      exact hnest ⟨i, j, T, d, p, q, ς, _, Ξ, Θ, B, ψ, hi, hpos⟩ rfl
+    intro d p q ς ps' Ξ Θ B ψ hpos a x
+    obtain ⟨i, j, hi⟩ := hcase hpos
+    let c : decl.CodataCase hI'.inst := ⟨i, j, T, d, p, q, ς, _, Ξ, Θ, B, ψ, hi, hpos⟩
+    obtain ⟨g, hg⟩ := hgs c
+    let bs := a.varying decl.varying
+    let s : Args 0 [] [⟨Grade.one, Grade.one⟩] := .cons x .nil
+    have eSs : ((Ss.rename (Ren.weakenN decl.varyingParams.length)).rename (Ren.weakenN 1)).subst
+        (Subst.append bs.toSubst s.toSubst) = Ss :=
+      (States.subst_rename_weakenN_append _ s _).trans (States.subst_rename_weakenN_closed _ _)
+    have egs : ((gs.rename (Ren.weakenN decl.varyingParams.length)).rename (Ren.weakenN 1)).subst
+        (Subst.append bs.toSubst s.toSubst) = gs :=
+      (DestructorBranches.subst_rename_weakenN_append _ s _).trans
+        (DestructorBranches.subst_rename_weakenN_closed _ _)
+    have hr₁ := (hgt c g rfl hg).subst (Subst.liftN ps'.length (Subst.append bs.toSubst s.toSubst))
+    rw [States.subst_liftN_rename_weakenN, DestructorBranches.subst_liftN_rename_weakenN,
+      eSs, egs, hI'.mapResult_subst_append as' bs _ x c,
+      hI'.mapObservation_subst_append _ bs _ x c] at hr₁
+    refine ⟨_, _, hI'.mapOwnership_of_plain c, hr₁, fun hq us w hw v => ?_⟩
+    rw [Term.observation_subst_args]
+    let σ : Subst 0 [] [] := fun {_} y => nomatch y
+    have hred := Red.beta_corec (ι := ι) hd h hI' hi hpos hq hg σ s us (w := w)
+      (Ss := hI'.mapStates (InstanceArgs.positionsIn names κ r Ss (Nest.sources νs) as')
+        decl.names) (a := a) (r := Grade.one) (D' := T.name) (qs' := qs₀) (ls' := ls')
+      (ps'' := ps₀) (as' := a) (by
+        rw [States.subst_id_of (fun x => by cases x), DestructorBranches.subst_id_of
+          (fun x => by cases x)]
+        rw [Term.subst_append] at hw
+        have e : ∀ {b} (y : Var ((Scope.extend [] decl.varyingParams.length).extend 1) b),
+            Subst.append (Subst.append σ bs.toSubst) s.toSubst y =
+              Subst.append bs.toSubst s.toSubst y := fun y => by
+          have h' := Subst.append_liftN_rename (fun y => y) (Subst.append_empty σ bs.toSubst)
+            s.toSubst y
+          rwa [Ren.liftN_id_of _ (fun _ => rfl)] at h'
+        have e' := Term.subst_congr (θ := Subst.append (Subst.append (Subst.append σ bs.toSubst)
+            s.toSubst) us.toSubst) (θ' := Subst.append (Subst.append bs.toSubst s.toSubst)
+            us.toSubst) (fun y => by
+          have h' := Subst.append_liftN_rename (fun y => y) e us.toSubst y
+          rwa [Ren.liftN_id_of _ (fun _ => rfl)] at h') g
+        exact e' ▸ hw)
+    rw [States.subst_id_of (fun x => by cases x), DestructorBranches.subst_id_of
+      (fun x => by cases x)] at hred
+    exact Computesι.red_iff hd hred
+
+/-- The resumption `w` of a term `t` into a corecursor at the positions of an instance of a codata
+type that has a map is the corecursor of the map whose state is `t`. -/
 theorem Term.Resumed.codata_red (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasCodataType D decl T) {qs₀ : List Quality} {ps₀ : List Grade}
@@ -631,91 +716,84 @@ theorem Term.Resumed.codata_red (hd : sig.Distinct) {decl : TypeDeclaration} {D 
         x.level < decl.uniformScope.length ∧
           Destructors.Positive (fun _ _ => True) x (T.body hqp.inst)) ∧
       (T.body hqp.inst).Independent (Nesting.ofArgs νs) ∧
-      CodataType.IsMap sig ι names r qs ls ps κ D T hI' νs as' Ss gs Ss' gs' := by
-  generalize hA : Term.inst D qs₀ ls' ps₀ as' = A at hr
-  cases hr with
-  | data h' =>
-    injection hA with _ _ hD
-    subst hD
-    exact (hd.interpret.not_hasDataType_hasCodataType h' h.interpret).elim
-  | @codata _ _ _ _ _ _ _ _ _ _ _ _ _ gs' h' hI' hin hdir hpo hind hnest _ hgs _ hgt =>
-    injection hA with _ _ hD hqs hls hps has
-    subst hD hqs hls hps
-    obtain ⟨rfl, hT⟩ := hd.interpret.hasCodataType_unique h.interpret h'
-    cases eq_of_heq hT
-    cases eq_of_heq has
-    obtain ⟨-, hTm, rfl⟩ := id h
-    simp only [Nest.sources_corec, InstanceArgs.targetIn_corec] at hin hpo hind hnest hgt ⊢
-    refine ⟨hI', _, _, rfl, hin, hdir T hTm rfl _, hpo, hind, ?_⟩
-    intro d p q ς ps' Ξ Θ B ψ hpos
-    obtain ⟨j, hj⟩ := List.mem_iff_getElem?.1 hTm
-    obtain ⟨i, hi⟩ := List.mem_iff_getElem?.1
-      (TypeDeclaration.mem_codataCases_of hj hpos.mem)
-    let c : decl.CodataCase hI'.inst := ⟨i, j, T, d, p, q, ς, _, Ξ, Θ, B, ψ, hi, hpos⟩
-    refine ⟨hnest c rfl, fun a x => ?_⟩
-    obtain ⟨g, hg⟩ := hgs c
-    let bs := a.varying decl.varying
-    let s : Args 0 [] [⟨Grade.one, Grade.one⟩] := .cons x .nil
-    have eSs : ((Ss.rename (Ren.weakenN decl.varyingParams.length)).rename (Ren.weakenN 1)).subst
-        (Subst.append bs.toSubst s.toSubst) = Ss :=
-      (States.subst_rename_weakenN_append _ s _).trans (States.subst_rename_weakenN_closed _ _)
-    have egs : ((gs.rename (Ren.weakenN decl.varyingParams.length)).rename (Ren.weakenN 1)).subst
-        (Subst.append bs.toSubst s.toSubst) = gs :=
-      (DestructorBranches.subst_rename_weakenN_append _ s _).trans
-        (DestructorBranches.subst_rename_weakenN_closed _ _)
-    refine ⟨fun hB => ?_, fun hB hpre hq hsort us qs₁ ls₁ ps₁ as₁ hT' => ?_⟩
-    · have hr₁ := hgt c g rfl hg
-      rw [hI'.mapNest_corec_of_plain c hB, hI'.mapOwnership_of_plain c hB] at hr₁
-      replace hr₁ := hr₁.subst (Subst.liftN ps'.length
-        (Subst.append bs.toSubst s.toSubst))
-      rw [States.subst_liftN_rename_weakenN, DestructorBranches.subst_liftN_rename_weakenN,
-        eSs, egs, hI'.mapResult_subst_append as' bs _ x c,
-        hI'.mapObservation_subst_append _ bs _ x c] at hr₁
-      refine ⟨_, hr₁, fun hq us v => ?_⟩
-      rw [Term.observation_subst_args]
-      exact Computesι.red_iff hd (Red.beta_states h hI' hi hpos
-        ((hpos.resultNest _ (hd.destructors_nodup h)).trans hB)
-        (hpos.resultSort (hd.destructors_nodup h)) hq hg bs
-        (InstanceArgs.varyingTerms_varyingParams decl _)
-        s us ⟨_, Term.instantiateTerms_terms _ _⟩)
-    · rw [Term.observation_subst_args, Term.observation_subst_args]
-      have eg := hgt c g rfl hg
-      rw [hI'.mapNest_of_direct c hB] at eg
-      have hT₂ : ((B.substLevels hI'.levelSubst).subst (Subst.liftN _ (hpos.obsSubstOf T.name qs₀
-          ls' ps₀ a (.corec Grade.one T.name qs₀ ls' ps₀ a s.terms (hI'.mapStates
-            (InstanceArgs.positionsIn names κ r Ss νs as') decl.names) gs')))).instantiateTerms
-            us.terms = some (.inst T.name qs₁ ls₁ ps₁ as₁) := by
-        rw [Term.instantiateTerms_terms, Term.instantiate_eq_subst, Term.subst_append]
-        exact congrArg some hT'
-      have hst := hI'.stateOf_mapStates (InstanceArgs.positionsIn names κ r Ss νs as') decl.names
-        (TypeDeclaration.codata_name_mem_names hTm)
-      let S₁ : Telescope 0 (Scope.extend [] decl.varyingParams.length) [⟨Grade.one, Grade.one⟩] :=
-        .cons .zero ⟨Grade.one, Grade.one⟩ (hI'.typeAt T.name (InstanceArgs.positionsIn names κ r Ss
-          νs as')) .nil
-      have hn : S₁.instantiateTerms (as₁.varyingTerms decl.varyingParams.length .nil) =
-          some (S₁.subst₀ (as₁.varying decl.varying).toSubst₀) := by
-        rw [InstanceArgs.varyingTerms_varyingParams]
-        exact Telescope.instantiateTerms_terms _ _
-      -- The branch gives the observation of the state as a new state.
-      obtain ⟨κ₂, χ₂, S₂, C, ev⟩ : ∃ (κ₂ : Universe 0) (χ₂ : Grade)
-          (S₂ : Telescope 0 [] [⟨Grade.one, Grade.one⟩]) (C : Term 0 []),
-          (g.subst (Subst.liftN ps'.length (Subst.append bs.toSubst s.toSubst))).subst
-            us.toSubst = Term.position κ₂ Grade.one χ₂ S₂ [κ₂]
-              (.cons ((x.observation T.name qs₀ ls' ps₀ (((InstanceArgs.positionsIn names
-                κ r Ss νs as').uniform decl.varying).withVarying bs) d ps').subst us.toSubst)
-                .nil) C := by
-        generalize hI'.mapResult c as' = A at eg
-        cases eg
-        rw [Term.position_subst, Term.position_subst]
-        simp only [Args.subst]
-        rw [hI'.mapObservation_subst_append _ bs _ x c]
-        exact ⟨_, _, _, _, rfl⟩
-      have hrd := RedStar.beta_recursive (ι := ι) hd hpre h hI' hi hpos hB hst
-        (hpos.resultSort (hd.destructors_nodup h)) hq hg bs
-        (InstanceArgs.varyingTerms_varyingParams decl _) s us hT₂ hn hsort
-        (by rw [ev]; exact RedStar.refl _) (.cons _ .nil) (Term.Packs.single _ _ _ _)
-        (D' := T.name) (qs' := qs₀) (ls' := ls') (ps'' := ps₀) (as' := a)
-      simpa only [s, Args.terms, Term.observation_subst_args] using hrd
+      CodataType.IsMap sig ι names r qs ls ps κ D T hI' (Nest.mapList .corec νs) as' Ss gs Ss'
+        gs' := by
+  have h' := hr.codata_map hd h hqp
+  rwa [Nest.sources_corec, InstanceArgs.targetIn_corec] at h'
+
+namespace CodataType.IsMap
+
+variable {decl : TypeDeclaration} {D : Name}
+  {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {qs₀ : List Quality}
+  {ls' : List (Level 0)} {ps₀ : List Grade} {hI' : decl.AsMany qs₀ ls' ps₀}
+  {νs : List (Nest Name)} {as' : InstanceArgs 0 [] decl.scope} {Ss : States 0 []}
+  {gs : DestructorBranches 0 []} {Ss' : States 0 []} {gs' : DestructorBranches 0 []}
+  (hm : CodataType.IsMap sig ι names r qs ls ps κ D T hI' (Nest.mapList .corec νs) as' Ss gs Ss'
+    gs')
+  {d : Name} {p q ς : Grade} {ps' : List Parameter} {Ξ : Scope}
+  {Θ : Telescope decl.levels Ξ ps'} {B : Term decl.levels (Ξ.extend ps'.length)}
+  {ψ : ResultOwnership Grade ps'.length} (hpos : (T.body hI'.inst).Pos d p q ς Ξ Θ B ψ)
+include hm
+
+theorem nest_direct (hB : B.blockNest decl.names = .direct D) :
+    B.nest (fun _ => none) (Nesting.liftN ps'.length (hpos.nesting (Nesting.ofArgs νs))) =
+      .inst νs := by
+  have h := hm.nest hpos hB
+  rwa [Nest.sources_corec] at h
+
+/-- At a destructor whose result holds no type of the block, the observation of the map computes as
+one resumption `g` of the observation of its state. -/
+theorem plain (a : InstanceArgs 0 [] decl.scope) (x : Term 0 [])
+    (hB : B.blockNest decl.names = .plain) :
+    ∃ g : Term 0 (Scope.extend [] ps'.length),
+      Term.Resumed (sig.interpret ι) names r qs ls ps κ Grade.one
+        (Ss.rename (Ren.weakenN ps'.length)) (gs.rename (Ren.weakenN ps'.length))
+        ((B.nest (fun _ => none)
+          (Nesting.liftN ps'.length (hpos.nesting (Nesting.ofArgs νs)))).map .corec)
+        ((B.substLevels hI'.levelSubst).subst (Subst.liftN _ (hpos.obsSubstOf D qs₀ ls' ps₀
+          ((as'.uniform decl.varying).withVarying (a.varying decl.varying)) x)))
+        (x.observation D qs₀ ls' ps₀ (((InstanceArgs.positionsIn names κ r Ss νs as').uniform
+          decl.varying).withVarying (a.varying decl.varying)) d ps') g ∧
+      (hpos.sort.quality = .type → ∀ (us : Args 0 [] ps') v,
+        Computesι sig ι (((Term.corec Grade.one D qs₀ ls' ps₀ a (.cons x .nil) Ss'
+          gs').observation D qs₀ ls' ps₀ a d ps').subst us.toSubst) v ↔
+          Computesι sig ι (g.subst us.toSubst) v) := by
+  obtain ⟨g, χ₁, hχ, hr, hw⟩ := hm.passes hpos a x
+  cases hχ hB
+  rw [Nest.sources_corec, (Term.nest_marks_of_blockNest decl.names _ (fun _ _ => rfl) _ _ hB).trans
+    (Term.nest_map Position.corec (fun _ => none)
+      (Nesting.liftN_map _ _ (hpos.nesting_map _ (Nesting.ofArgs_map _ νs))) B).symm] at hr
+  exact ⟨g, hr, fun hq us => hw hq us _ (by rw [hB]; exact .plain)⟩
+
+/-- At a recursive destructor, the observation of the map computes as the map from the observation
+of its state, at the arguments of the result. -/
+theorem recursive (hd : sig.Distinct) (hD : D ∈ decl.names) (a : InstanceArgs 0 [] decl.scope)
+    (x : Term 0 []) (hB : B.blockNest decl.names = .direct D) (hpre : sig.HasPrelude)
+    (hq : hpos.sort.quality = .type) (hs : hI'.sort.quality = .type) (us : Args 0 [] ps')
+    {qs₁ : List Quality} {ls₁ : List (Level 0)} {ps₁ : List Grade}
+    {as₁ : InstanceArgs 0 [] decl.scope}
+    (hT : (B.substLevels hI'.levelSubst).subst (Subst.append (hpos.obsSubstOf D qs₀ ls' ps₀ a
+      (.corec Grade.one D qs₀ ls' ps₀ a (.cons x .nil) Ss' gs')) us.toSubst) =
+        .inst D qs₁ ls₁ ps₁ as₁) (v : Term 0 []) :
+    Computesι sig ι (((Term.corec Grade.one D qs₀ ls' ps₀ a (.cons x .nil) Ss' gs').observation D
+        qs₀ ls' ps₀ a d ps').subst us.toSubst) v ↔
+      Computesι sig ι (.corec Grade.one D qs₀ ls' ps₀ as₁ (.cons ((x.observation D qs₀ ls' ps₀
+        (((InstanceArgs.positionsIn names κ r Ss νs as').uniform decl.varying).withVarying
+          (a.varying decl.varying)) d ps').subst us.toSubst) .nil) Ss' gs') v := by
+  obtain ⟨g, χ₁, -, hr, hw⟩ := hm.passes hpos a x
+  rw [(Term.nest_marks_of_blockNest_direct _ _ _ hB).1, Nest.sources_corec] at hr
+  refine (hw hq us _ (by rw [hB, hT]; exact .block trivial) v).trans (Computesι.redStar_iff hd ?_)
+  have hst := hI'.stateOf_mapStates (InstanceArgs.positionsIn names κ r Ss νs as') decl.names hD
+  have hs' := hm.states
+  rw [Nest.sources_corec] at hs'
+  generalize (B.substLevels hI'.levelSubst).subst _ = A at hr
+  cases hr
+  simp only [Term.observed, hs', hst, InstanceArgs.varyingTerms_varyingParams,
+    Telescope.instantiateTerms_terms]
+  rw [Term.position_subst]
+  exact RedStar.resume_next hpre (.refl _) (.cons _ .nil) (Term.Packs.single _ _ _ _) hs
+
+end CodataType.IsMap
 
 /-- The observation of a map by a destructor whose result has no position computes as that of the
 term that it maps. -/
@@ -725,8 +803,8 @@ theorem CodataType.IsMap.plain_iff {names : List Name} {r : Grade} {qs : List Qu
     {ls' : List (Level 0)} {ps₀ : List Grade} {hI' : decl.AsMany qs₀ ls' ps₀}
     {νs : List (Nest Name)} {as' : InstanceArgs 0 [] decl.scope} {Ss : States 0 []}
     {gs : DestructorBranches 0 []} {Ss' : States 0 []} {gs' : DestructorBranches 0 []}
-    (hm : CodataType.IsMap sig ι names r qs ls ps κ D T hI' νs as' Ss gs Ss' gs')
-    (hdir : (T.body hI'.inst).Direct decl.names D)
+    (hm : CodataType.IsMap sig ι names r qs ls ps κ D T hI' (Nest.mapList .corec νs) as' Ss gs
+      Ss' gs') (hdir : (T.body hI'.inst).Direct decl.names D)
     {d : Name} {p q ς : Grade} {ps' : List Parameter} {Ξ : Scope}
     {Θ : Telescope decl.levels Ξ ps'} {B : Term decl.levels (Ξ.extend ps'.length)}
     {ψ : ResultOwnership Grade ps'.length} (hpos : (T.body hI'.inst).Pos d p q ς Ξ Θ B ψ)
@@ -739,8 +817,8 @@ theorem CodataType.IsMap.plain_iff {names : List Name} {r : Grade} {qs : List Qu
         as').uniform decl.varying).withVarying (a.varying decl.varying)) d ps').subst
           us.toSubst) v := by
   have hBp : B.blockNest decl.names = .plain := (hdir.pos hpos).resolve_right fun h =>
-    nomatch ((hm hpos).1 h).symm.trans hB
-  obtain ⟨g, hg, hw⟩ := ((hm hpos).2 a x).1 hBp
+    nomatch (hm.nest_direct hpos h).symm.trans hB
+  obtain ⟨g, hg, hw⟩ := hm.plain hpos a x hBp
   rw [hB] at hg
   cases hg
   exact hw hq us v
@@ -1125,8 +1203,10 @@ theorem ResumedObservation.codata (hd : sig.Distinct)
     (hind : (T.body hI.inst).Independent (Nesting.ofArgs νs))
     {s₁ s₂ b₁ b₂ a₁ a₂ : InstanceArgs 0 [] decl.scope} {Ss₁' Ss₂' : States 0 []}
     {gs₁' gs₂' : DestructorBranches 0 []}
-    (hm₁ : CodataType.IsMap sig ι names r qs ls ps κ D T hI₁ νs s₁ Ss₁ gs₁ Ss₁' gs₁')
-    (hm₂ : CodataType.IsMap sig ι names r qs ls ps κ D T hI₂ νs s₂ Ss₂ gs₂ Ss₂' gs₂')
+    (hm₁ : CodataType.IsMap sig ι names r qs ls ps κ D T hI₁ (Nest.mapList .corec νs) s₁ Ss₁ gs₁
+      Ss₁' gs₁')
+    (hm₂ : CodataType.IsMap sig ι names r qs ls ps κ D T hI₂ (Nest.mapList .corec νs) s₂ Ss₂ gs₂
+      Ss₂' gs₂')
     (hb₁ : InstanceArgs.LevelEquiv b₁
       ((s₁.uniform decl.varying).withVarying (a₁.varying decl.varying)))
     (hb₂ : InstanceArgs.LevelEquiv b₂
@@ -1164,8 +1244,8 @@ theorem ResumedObservation.codata (hd : sig.Distinct)
       (((Term.corec Grade.one D qs₀ ls₂ ps₀ a₂ (.cons x₂ .nil) Ss₂' gs₂').observation D qs₀ ls₂ ps₀
         a₂ d ps').subst us.toSubst) := by
   -- The resumptions of the observations of the terms, as which those of the maps compute.
-  obtain ⟨g₁, hr₁, hw₁⟩ := ((hm₁ hpos).2 a₁ x₁).1 hB
-  obtain ⟨g₂, hr₂, hw₂⟩ := ((hm₂ hpos).2 a₂ x₂).1 hB
+  obtain ⟨g₁, hr₁, hw₁⟩ := hm₁.plain hpos a₁ x₁ hB
+  obtain ⟨g₂, hr₂, hw₂⟩ := hm₂.plain hpos a₂ x₂ hB
   have hr₁' := hr₁.subst ts.toSubst
   have hr₂' := hr₂.subst us.toSubst
   rw [States.subst_rename_weakenN_closed, DestructorBranches.subst_rename_weakenN_closed,
