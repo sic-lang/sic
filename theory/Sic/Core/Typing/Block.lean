@@ -152,13 +152,6 @@ def Destructors.InBlock (sig : Signature) (decl : TypeDeclaration) : {Γ : Scope
 
 variable {sig : Signature} {decl : TypeDeclaration}
 
-theorem InstanceArgs.rename_liftN_weakenN {Γ Γ' Δ : Scope} (α : Ren Γ' Γ) (n : Nat)
-    (as : InstanceArgs k Γ Δ) :
-    (as.rename (Ren.weakenN n)).rename (Ren.liftN n α) = (as.rename α).rename (Ren.weakenN n) :=
-  (InstanceArgs.rename_rename_of (α₃ := fun x => (α x).weakenN n)
-    (fun x => Ren.liftN_weakenN n α x) as).trans
-    (InstanceArgs.rename_rename_of (fun _ => rfl) as).symm
-
 theorem InstanceArgs.rename_lift_weaken {Γ Γ' Δ : Scope} {e₀ : Scope.Entry} (α : Ren Γ' Γ)
     (as : InstanceArgs k Γ Δ) :
     (as.rename (Ren.weaken (e := e₀))).rename (Ren.lift α) = (as.rename α).rename Ren.weaken :=
@@ -274,12 +267,6 @@ theorem Subst.InBlock.nestsMarked {Γ Δ : Scope} {as : InstanceArgs k Γ decl.s
   rcases h x with ⟨D, qs, ls, ps, bs, hD, hI, hΛ, hθ⟩ | ⟨y, us, hθ, hΛ⟩
   · exact .inl ⟨_, D, _, _, _, _, D, hθ, by simp only [Nest.marks, hD, ↓reduceIte, id], hΛ⟩
   · exact .inr ⟨y, us, hθ, hΛ.symm⟩
-
-theorem InstanceArgs.rename_weakenN_instantiate {Γ Δ : Scope} {ps : List Parameter}
-    (as : InstanceArgs k Γ Δ) (ts : Args k Γ ps) :
-    (as.rename (Ren.weakenN ps.length)).subst₀ ts.toSubst₀ = as :=
-  (InstanceArgs.subst₀_rename_of (σ' := Subst₀.id) (fun x => Args.toSubst₀_weakenN ts x) as).trans
-    (InstanceArgs.subst₀_id_of (fun _ => rfl) as)
 
 mutual
 
