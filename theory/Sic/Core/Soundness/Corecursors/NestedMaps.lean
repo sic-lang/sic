@@ -284,13 +284,15 @@ inductive ResFields (sig : Signature) (ι : Interpretation) (k : Prop) : Prop �
   | nil {s : Prop} {β : Type} {q : β → Nest Name} {a : ResumeAction β} {m : Name → Option β}
       {Γ : Scope} {ν : Nesting β Γ} {θ : Subst 0 [] Γ} :
       ResFields sig ι k s q a m @ν .nil @θ .nil .nil
-  /-- A field, whose term is resumed, followed by fields resumed at any such term of it. -/
+  /-- A field, whose term is resumed, and kept when its type has no position, followed by fields
+  resumed at any such term of it. -/
   | cons {s : Prop} {β : Type} {q : β → Nest Name} {a : ResumeAction β} {m : Name → Option β}
       {Γ : Scope} {ν : Nesting β Γ} {θ : Subst 0 [] Γ} {q' : Grade} {p : Parameter}
       {ps : List Parameter}
       {A : Term 0 Γ} {Θ : Telescope 0 (.var :: Γ) ps} {t w : Term 0 []} {ts ws : Terms 0 []}
       (h : (s → PropAtPositions sig (A.nest m @ν) (A.subst θ)) →
         Res sig ι k q a (A.nest m @ν) (A.subst θ) t w)
+      (he : A.nest m @ν = .plain → w = t)
       (hs : ∀ b, (A.nest m @ν = .plain → ValidEqTerm₀ sig ι b t (A.subst θ)) →
         ResFields sig ι k s q a m (Nesting.lift @ν) Θ (Subst.snoc (e := .var) θ b) ts ws) :
       ResFields sig ι k s q a m @ν (.cons q' p A Θ) @θ (.cons t ts) (.cons w ws)
@@ -469,11 +471,11 @@ theorem ResFields.comp (hd : sig.Distinct) {k k' s : Prop}
   | .nil, h' => by
     cases h'
     exact .nil
-  | .cons h hs, h' => by
+  | .cons h he hs, h' => by
     cases h' with
-    | cons h' hs' =>
-      exact .cons (fun hp => (h hp).comp hd ha (h' hp)) fun b hb => ResFields.comp hd ha (hs b hb)
-        (hs' b fun hν => (hb hν).resumed_right hd ((h fun _ h => absurd hν h).plain_inv hν))
+    | cons h' he' hs' =>
+      exact .cons (fun hp => (h hp).comp hd ha (h' hp)) (fun hν => (he' hν).trans (he hν))
+        fun b hb => ResFields.comp hd ha (hs b hb) (hs' b fun hν => he hν ▸ hb hν)
 termination_by structural h _ => h
 
 end
@@ -1241,36 +1243,30 @@ theorem TelRel.related (hd : sig.Distinct) {n : Nat} {s : Quality} {rs : Nat →
     cases h₁
     cases h₂
     exact ⟨trivial, fun _ => trivial⟩
-  | .cons hA hF G hG hresp hrs, _, _, _, _, _, _, _, _, _, _, _, _, Θ, θ, _, _, _, _, hp, hT, hΘ,
+  | .cons hA hF G hG _ hrs, _, _, _, _, _, _, _, _, _, _, _, _, Θ, θ, _, _, _, _, hp, hT, hΘ,
       hr, ht, h₁, h₂ => by
     cases Θ with
     | cons _ _ A Θ =>
     simp only [Telescope.subst, Telescope.cons.injEq] at hΘ
     obtain ⟨-, hΘA, hΘ⟩ := hΘ
     cases h₁ with
-    | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ t w₁ ts ws₁ h₁ hs₁ =>
+    | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ t w₁ ts ws₁ _ he₁ hs₁ =>
     cases h₂ with
-    | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ u w₂ us ws₂ h₂ hs₂ =>
+    | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ u w₂ us ws₂ _ he₂ hs₂ =>
     obtain ⟨ht₁, ht₂, ht₃⟩ := ht
     have hν : A.nest _ _ = .plain := Nest.map_eq_plain.1 ((hr 0).symm.trans hrs)
-    have h₁ := h₁ fun _ h => absurd hν h
-    have h₂ := h₂ fun _ h => absurd hν h
+    cases he₁ hν
+    cases he₂ hν
     have hF' := NestRel.plain (hΘA ▸ hA) hF
     have htt := ht₂ hν
     rw [hν] at ht₁
     simp only [Nest.bind, Term.positionsIn_plain] at ht₁
     have htu := (NestEq.plain_iff hd).1 ht₁
     have iff := NestRel.plain_validEqTerm_iff hd hF'
-    have htw := htt.resumed_right hd (h₁.plain_inv hν)
-    have hw := (iff _ _).2 ((htu.resumed_right hd (h₂.plain_inv hν)).symm.resumed_right hd
-      (h₁.plain_inv hν)).symm
     have ih := TelRel.related hd (hG t ((iff _ _).2 htt)) hp hT
       (hΘ ▸ Telescope.subst_lift_single_snoc θ t Θ) (fun i => hr (i + 1)) ht₃ (hs₁ t fun _ => htt)
       (hs₂ t fun _ => htu)
-    have hG'' := hresp _ _ ((iff _ _).2 htw)
-    refine ⟨⟨hw, (hG'' _ _).1 ih.1⟩, fun hs => ⟨?_, (hG'' _ _).1 (ih.2 hs)⟩⟩
-    subst hs
-    exact NestRel.prop_all hF' hw _ _
+    exact ⟨⟨(iff _ _).2 htu, ih.1⟩, fun hs => ⟨(iff _ _).2 htt, ih.2 hs⟩⟩
   | .nested hrs hF G hG, _, _, _, _, _, _, _, _, _, _, _, _, Θ, θ, _, _, _, _, hp, hT, hΘ, hr, ht,
       h₁, h₂ => by
     cases Θ with
@@ -1278,9 +1274,9 @@ theorem TelRel.related (hd : sig.Distinct) {n : Nat} {s : Quality} {rs : Nat →
     simp only [Telescope.subst, Telescope.cons.injEq] at hΘ
     obtain ⟨-, hΘA, hΘ⟩ := hΘ
     cases h₁ with
-    | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ t w₁ ts ws₁ h₁ hs₁ =>
+    | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ t w₁ ts ws₁ h₁ _ hs₁ =>
     cases h₂ with
-    | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ u w₂ us ws₂ h₂ hs₂ =>
+    | @cons _ _ _ _ _ _ _ _ _ _ _ _ _ u w₂ us ws₂ h₂ _ hs₂ =>
     obtain ⟨ht₁, ht₂, ht₃⟩ := ht
     have hν : A.nest _ _ ≠ .plain := fun h => hrs ((hr 0).trans (congrArg _ h))
     have hA : _ → PropAtPositions _ _ _ := fun h =>

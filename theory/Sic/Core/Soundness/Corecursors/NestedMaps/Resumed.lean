@@ -81,10 +81,10 @@ theorem ResFields.levelEquiv (hd : sig.Distinct) {k : Prop} {β : Type} {q : β 
       ResFields sig ι k False q a m @ν Θ @θ ts ws → Telescope.LevelEquiv Θ Θ' →
       Subst.LevelEquiv θ θ' → ResFields sig ι k False q a m @ν Θ' @θ' ts ws
   | [], _, _, _, _, _, _, _, _, .nil, .nil, _ => .nil
-  | _ :: _, _, _, _, _, _, _, _, _, .cons h hs, .cons _ _ hA hΘ, hθ => by
+  | _ :: _, _, _, _, _, _, _, _, _, .cons h he hs, .cons _ _ hA hΘ, hθ => by
     have hA' := hA.subst hθ
     refine .cons (fun _ => hA.nest m ▸ (h fun f => f.elim).congr hd ha hA' (fun _ => .rfl)
-      fun _ => .rfl) fun b hb =>
+      fun _ => .rfl) (fun hp => he ((hA.nest m).trans hp)) fun b hb =>
         (hs b fun hp => ?_).levelEquiv hd ha hΘ (hθ.snoc (Term.LevelEquiv.refl b))
     exact (hb ((hA.nest m).symm.trans hp)).levelEquiv (Term.LevelEquiv.refl _)
       (Term.LevelEquiv.refl _) hA'.symm
@@ -891,9 +891,14 @@ theorem PosInduction.resumed (hd : sig.Distinct) (hpre : sig.HasPrelude)
     | cons hpA hpΘ =>
     cases hw with
     | resumed hread hw hs =>
-      exact .cons (fun _ => hA.2 hr hpA hread hw) fun b hb => hΘ b _ hb hr (hpΘ b _ hb) hs
+      refine .cons (fun _ => hA.2 hr hpA hread hw) (fun hn => ?_)
+        fun b hb => hΘ b _ hb hr (hpΘ b _ hb) hs
+      rw [hn] at hw
+      cases hw
+      rfl
     | action hn hw hs =>
-      refine .cons (fun _ => ?_) fun b hb => hΘ b _ hb hr (hpΘ b _ hb) hs
+      refine .cons (fun _ => ?_) (fun hp => nomatch hn.symm.trans hp)
+        fun b hb => hΘ b _ hb hr (hpΘ b _ hb) hs
       have hE := hA.1 _ hn
       rw [hn] at hpA ⊢
       cases hpA with

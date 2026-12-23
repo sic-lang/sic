@@ -177,7 +177,7 @@ theorem Telescope.Placed.resFields (hd : sig.Distinct) {k : Prop} {β : Type} {q
       ResFields sig ι k True q a m @ν Θ @θ ts ts
   | .nil, .nil, _ => .nil
   | .cons (A := A) h hs, .cons t ts, hn => by
-    refine .cons (fun hp => ?_) fun b hb =>
+    refine .cons (fun hp => ?_) (fun _ => rfl) fun b hb =>
       Telescope.Placed.resFields hd ha (hs b t hb) ts (Nat.succ.inj hn)
     rcases Decidable.em (A.nest m @ν = .plain) with hA | hA
     · rw [hA]
