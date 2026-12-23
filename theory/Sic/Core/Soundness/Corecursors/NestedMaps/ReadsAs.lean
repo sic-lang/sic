@@ -130,6 +130,30 @@ theorem InstanceArgs.ReadsAs.map {α : Type} (f : α → β) {Γ : Scope} : {Δ 
 
 end
 
+mutual
+
+/-- A type that is an instance above the positions of its nesting is read as itself. -/
+theorem Term.ReadsAs.refl (hS : ∀ b A, S b A A) {Γ : Scope} : (ν : Nest β) → {A : Term 0 Γ} →
+    A.InstancesAt ν → Term.ReadsAs q g S ν A A
+  | .plain, _, _ => Term.LevelEquiv.refl _
+  | .direct b, _, _ => ⟨fun _ => Term.LevelEquiv.refl _, fun _ _ => hS b _⟩
+  | .inst νs, A, h => by
+    refine ⟨fun _ => Term.LevelEquiv.refl _, fun _ => ?_⟩
+    cases A with
+    | inst _ _ _ _ as =>
+      exact ⟨_, _, _, _, _, _, as, as, rfl, rfl, Level.ListEquiv.refl _,
+        InstanceArgs.ReadsAs.refl hS νs as h⟩
+    | _ => exact False.elim h
+
+theorem InstanceArgs.ReadsAs.refl (hS : ∀ b A, S b A A) {Γ : Scope} : {Δ : Scope} →
+    (νs : List (Nest β)) → (as : InstanceArgs 0 Γ Δ) → as.InstancesAt νs →
+      InstanceArgs.ReadsAs q g S νs as as
+  | _, [], .nil, _ | _, _ :: _, .nil, _ | _, [], .snoc _ _, _ => InstanceArgs.LevelEquiv.refl _
+  | _, ν :: νs, .snoc as _, h =>
+    ⟨Term.ReadsAs.refl hS ν h.1, InstanceArgs.ReadsAs.refl hS νs as h.2⟩
+
+end
+
 theorem InstanceArgs.ReadsAs.toSubst {Γ : Scope} :
     {Δ : Scope} → (νs : List (Nest β)) → (as as' : InstanceArgs 0 Γ Δ) →
       InstanceArgs.ReadsAs q g S νs as as' →

@@ -50,6 +50,27 @@ def InstanceArgs.SameHeads {β : Type} {k k' : Nat} {Γ Γ' Δ : Scope} :
 
 end
 
+mutual
+
+/-- A type that is an instance at the positions of a nesting has its own declared types. -/
+theorem Term.SameHeads.refl {k : Nat} {Γ : Scope} : (ν : Nest Position) → {A : Term k Γ} →
+    A.InstancesAt ν.source → A.SameHeads ν A
+  | .plain, _, _ | .direct _, _, _ => trivial
+  | .inst νs, A, h => by
+    cases A with
+    | inst _ _ _ _ as =>
+      exact ⟨_, _, _, _, _, _, as, as, rfl, rfl, InstanceArgs.SameHeads.refl νs as h⟩
+    | _ => exact False.elim h
+
+theorem InstanceArgs.SameHeads.refl {k : Nat} {Γ : Scope} : {Δ : Scope} →
+    (νs : List (Nest Position)) → (as : InstanceArgs k Γ Δ) → as.InstancesAt (Nest.sources νs) →
+      as.SameHeads νs as
+  | _, [], .nil, _ | _, _ :: _, .nil, _ | _, [], .snoc _ _, _ => trivial
+  | _, ν :: νs, .snoc as _, h =>
+    ⟨Term.SameHeads.refl ν h.1, InstanceArgs.SameHeads.refl νs as h.2⟩
+
+end
+
 theorem InstanceArgs.SameHeads.toSubst {β : Type} {k k' : Nat} {Γ Γ' : Scope} :
     {Δ : Scope} → {νs : List (Nest β)} → {as : InstanceArgs k Γ Δ} → {as' : InstanceArgs k' Γ' Δ} →
       as.SameHeads νs as' → ∀ (e : Scope.Entry) (x : Var Δ e),
@@ -253,6 +274,13 @@ def Term.Mapped (sig : Signature) (μ : Nest Position) (A : Term 0 []) : Prop :=
     (ps : List Grade) (κ : Universe k) (χ : Grade) (Γ : Scope) (Ss : States k Γ)
     (gs : DestructorBranches k Γ) (C t w : Term k Γ),
     A.SameHeads μ C ∧ Term.Resumed sig names r qs ls ps κ χ Ss gs μ C t w
+
+/-- A closed type at which a corecursor resumes a term is mapped. -/
+theorem Term.Resumed.mapped {sig : Signature} {names : List Name} {r : Grade} {qs : List Quality}
+    {ls : List (Level 0)} {ps : List Grade} {κ : Universe 0} {χ : Grade} {Ss : States 0 []}
+    {gs : DestructorBranches 0 []} {ν : Nest Position} {A t w : Term 0 []}
+    (h : Term.Resumed sig names r qs ls ps κ χ Ss gs ν A t w) : A.Mapped sig ν :=
+  ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, .refl ν h.instancesAt, h⟩
 
 theorem Term.Mapped.plain {sig : Signature} (A : Term 0 []) : A.Mapped sig .plain :=
   ⟨[], .one, [], 0, [], [], ⟨.type, .zero⟩, .one, [], .nil, .nil, A, A, A, trivial, .plain⟩
