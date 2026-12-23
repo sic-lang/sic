@@ -221,14 +221,11 @@ end
 
 /-! ## Types Without Bound Positions -/
 
-theorem Nesting.liftN_bind_plain {f : α → Nest β} : {Γ : Scope} → (n : Nat) →
-    {ν : Nesting α Γ} → (∀ (e : Scope.Entry) (x : Var Γ e), (ν x).bind f = .plain) →
-    ∀ (e : Scope.Entry) (x : Var (Γ.extend n) e), (Nesting.liftN n @ν x).bind f = .plain
-  | _, 0, _, h => h
-  | _, n + 1, _, h => Nesting.liftN_bind_plain n fun _ x =>
-    match x with
-    | .zero => rfl
-    | .succ x => h _ x
+theorem Nesting.liftN_bind_plain {f : α → Nest β} {Γ : Scope} (n : Nat) {ν : Nesting α Γ}
+    (h : ∀ (e : Scope.Entry) (x : Var Γ e), (ν x).bind f = .plain) (e : Scope.Entry)
+    (x : Var (Γ.extend n) e) : (Nesting.liftN n @ν x).bind f = .plain :=
+  (Nesting.liftN_bind f n (ν' := Nesting.plain) h e x).trans
+    (Nesting.liftN_plain n (fun _ _ => rfl) e x)
 
 theorem Nest.marks_bind_plain {f : α → Nest β} {names : List Name} {u : Name → α}
     (h : ∀ D, f (u D) = .plain) (D : Name) (b : α) (hb : Nest.marks names u D = some b) :
