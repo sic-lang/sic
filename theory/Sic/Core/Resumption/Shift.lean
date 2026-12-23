@@ -261,4 +261,28 @@ theorem Signature.closedAt_resumedMaps (sig : Signature) {D : Name} {qs : List Q
   rw [ResumedNest.ClosedAt, sig.shifts_resumedMaps]
   exact congrArg _ ((List.map_congr_left h).trans (List.map_id _))
 
+/-! ## Cases of the Shifted Resumed Nestings -/
+
+theorem ResumedNestCases.get_shift (d : Nat) :
+    (ds : ResumedNestCases) → (i : Nat) →
+      (ds.shift d).get i = (ds.get i).map fun x => (x.1, x.2.1, x.2.2.shift d)
+  | .nil, _ => rfl
+  | .cons _ _ _ _, 0 => rfl
+  | .cons _ _ _ ds, i + 1 => ds.get_shift d i
+
+theorem ResumedNestCtors.get_shift (d : Nat) :
+    (cs : ResumedNestCtors) → (i : Nat) →
+      (cs.shift d).get i = (cs.get i).map fun x => (x.1, x.2.shift d)
+  | .nil, _ => rfl
+  | .cons _ _ _, 0 => rfl
+  | .cons _ _ cs, i + 1 => cs.get_shift d i
+
+/-- A resumed nesting that names no map around it is closed below any maps. -/
+theorem ResumedNest.ClosedAt.mono {ϰ : ResumedNest} (h : ϰ.ClosedAt 0) : (c : Nat) → ϰ.ClosedAt c
+  | 0 => h
+  | c + 1 => by
+    have h' := ϰ.shift_shift (Nat.zero_le c)
+    rw [show ϰ.shift 0 = ϰ from h, show ϰ.shift c = ϰ from h.mono c] at h'
+    exact h'.trans h
+
 end Sic.Core
