@@ -20,8 +20,8 @@ the motives of the parameters that the marks give the type lifted.
 A motive occurs in the lifting only as the result of a destructor, at arguments in which no variable
 lifted occurs, or as the argument of an instance of another lifting that follows the argument
 lifted.
-The declaration of a lifting, `TypeDeclaration.liftingType`, marks none of its parameters, so that no
-type nests a position below a lifting at one of its motives.
+The declaration of a lifting, `TypeDeclaration.liftingType`, marks none of its parameters, so that
+no type nests a position below a lifting at one of its motives.
 
 ADE have no declared types, and no liftings.
 -/
