@@ -8,12 +8,12 @@ import Sic.Core.Resumption.Positions
 import Sic.Core.Resumption.Positivity
 import Sic.Core.Resumption.Substitution
 import Sic.Core.Soundness.Closed
+import Sic.Core.Soundness.Corecursors
 import Sic.Core.Soundness.DeclaredTypes
 import Sic.Core.Soundness.Nesting.Positions
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature
-import Sic.Core.Soundness.Corecursors
 
 /-!
 # Maps of the Codata Types
