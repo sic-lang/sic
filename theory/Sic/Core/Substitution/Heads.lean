@@ -1,9 +1,9 @@
 module
 
 public import Sic.Core.Nesting
+public import Sic.Core.Substitution
 public import Sic.Core.Syntax.LevelEquiv
 import Sic.Core.Substitution.Composition
-public import Sic.Core.Substitution
 
 /-!
 # Declared Types Down to the Positions of a Nesting
