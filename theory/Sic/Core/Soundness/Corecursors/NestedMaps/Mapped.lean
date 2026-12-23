@@ -34,17 +34,17 @@ mutual
 
 /-- A type that is an instance at the positions of a nesting has its own declared types. -/
 theorem Term.SameHeads.refl {k : Nat} {Γ : Scope} : (ν : Nest Position) → {A : Term k Γ} →
-    A.InstancesAt ν.source → A.SameHeads ν A
+    A.InstancesAt ν.source → A.SameHeads (fun _ _ => True) ν A
   | .plain, _, _ | .direct _, _, _ => trivial
   | .inst νs, A, h => by
     cases A with
     | inst _ _ _ _ as =>
-      exact ⟨_, _, _, _, _, _, as, as, rfl, rfl, InstanceArgs.SameHeads.refl νs as h⟩
+      exact ⟨_, _, _, _, _, _, as, as, rfl, rfl, trivial, .refl νs as h⟩
     | _ => exact False.elim h
 
 theorem InstanceArgs.SameHeads.refl {k : Nat} {Γ : Scope} : {Δ : Scope} →
     (νs : List (Nest Position)) → (as : InstanceArgs k Γ Δ) → as.InstancesAt (Nest.sources νs) →
-      as.SameHeads νs as
+      as.SameHeads (fun _ _ => True) νs as
   | _, [], .nil, _ | _, _ :: _, .nil, _ | _, [], .snoc _ _, _ => trivial
   | _, ν :: νs, .snoc as _, h =>
     ⟨Term.SameHeads.refl ν h.1, InstanceArgs.SameHeads.refl νs as h.2⟩
@@ -84,7 +84,7 @@ def Term.Mapped (sig : Signature) (μ : Nest Position) (A : Term 0 []) : Prop :=
   ∃ (names : List Name) (r : Grade) (qs : List Quality) (k : Nat) (ls : List (Level k))
     (ps : List Grade) (κ : Universe k) (χ : Grade) (Γ : Scope) (Ss : States k Γ)
     (gs : DestructorBranches k Γ) (C t w : Term k Γ),
-    A.SameHeads μ C ∧ Term.Resumed sig names r qs ls ps κ χ Ss gs μ C t w
+    A.SameHeads (fun _ _ => True) μ C ∧ Term.Resumed sig names r qs ls ps κ χ Ss gs μ C t w
 
 /-- A closed type at which a corecursor resumes a term is mapped. -/
 theorem Term.Resumed.mapped {sig : Signature} {names : List Name} {r : Grade} {qs : List Quality}
@@ -139,7 +139,7 @@ theorem Term.Mapped.codata (hd : sig.Distinct) {decl : TypeDeclaration} {D : Nam
           (B.nest (Nest.marks decl.names fun _ => .next decl νs)
             (Nesting.liftN ps'.length (hpos.nesting (Nesting.ofArgs νs)))) := by
   obtain ⟨names, r, qs₀, k, ls₀, ps₀, κ, χ, Γ, Ss, gs, C, t, w,
-    ⟨Δ, D', qs', ls₁, ls', ps', as₁, as', e, rfl, hs⟩, hr⟩ := hm
+    ⟨Δ, D', qs', ls₁, ls', ps', as₁, as', e, rfl, -, hs⟩, hr⟩ := hm
   injection e with _ hΔ hD hqs hls hps has
   subst hΔ hD hqs hls hps
   cases eq_of_heq has
@@ -165,14 +165,15 @@ theorem Term.Mapped.codata (hd : sig.Distinct) {decl : TypeDeclaration} {D : Nam
     obtain ⟨g, hg⟩ := hgs c
     refine ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, ?_, hgt c g hR hg⟩
     rw [← Term.subst_append]
-    refine Term.SameHeads.subst_left (Term.sameHeads_subst _ _ _ _ _
+    refine Term.SameHeads.subst_left (Term.sameHeads_subst _ _ _ (fun _ => trivial) _ _
       (Subst.liftN_sameHeads _ _ _ (hpos.sameHeads_obsSubst fun e x => ?_)) B) _
     rcases Decidable.em (Nesting.ofArgs νs x = .plain) with hx | hx
     · rw [hx]
       trivial
     · rw [← InstanceArgs.toSubst_rename, InstanceArgs.toSubst_boundVarying_of_lt _ _ _
         (hpo e x (Nesting.source_ofArgs_ne_plain.2 hx)).1]
-      exact (((hs.toSubst e x).levelEquiv (hθ e x hx)).rename_right _).rename_right _
+      exact (((hs.toSubst e x).levelEquiv (fun _ _ => trivial)
+        (hθ e x hx)).rename_right _).rename_right _
 
 /-! ### Fields -/
 
@@ -197,7 +198,7 @@ theorem Telescope.mapped_of_resumed {k l : Nat} {names names' : List Name} {r : 
       (θ' : Subst k Γ Δ) → (ts : Args k Γ ps) → {ν : Nesting β Δ} → {ν' : Nesting Position Δ} →
       {Λ : Nesting Name Δ} → (∀ (e : Scope.Entry) (x : Var Δ e), (ν x).bind g = ν' x) →
       (∀ (e : Scope.Entry) (x : Var Δ e), (ν x).bind (fun b => (g b).source) = Λ x) →
-      (∀ (e : Scope.Entry) (x : Var Δ e), (θ x).SameHeads (ν' x) (θ' x)) →
+      (∀ (e : Scope.Entry) (x : Var Δ e), (θ x).SameHeads (fun _ _ => True) (ν' x) (θ' x)) →
       {ys ws : Terms k Γ} →
       Terms.Resumed sig names r qs ls πs κ nv μ Ss gs (Θ.nest names')
         (Θ.nestIn (fun _ => none) @ν') (((Θ.substLevels L').subst θ').typesAt ts) ts.terms ys ws →
@@ -228,7 +229,7 @@ theorem Telescope.mapped_of_resumed {k l : Nat} {names names' : List Name} {r : 
           match x with
           | .zero => trivial
           | .succ x => by
-            show (θ x).SameHeads (ν' x) (((θ' x).rename _).subst _)
+            show (θ x).SameHeads (fun _ _ => True) (ν' x) (((θ' x).rename _).subst _)
             rw [Term.rename_eq_subst]
             exact ((hθ _ x).subst_right _).subst_right _) h
     have hB : ∀ {ys ws : Terms k Γ}, Terms.Resumed sig names r qs ls πs κ nv μ Ss gs
@@ -256,7 +257,7 @@ theorem Telescope.mapped_of_resumed {k l : Nat} {names names' : List Name} {r : 
       | plain h' => exact hB h' (by rw [e₁, hb]; exact .plain _) e₂.symm
       | positioned _ hr h' =>
         exact hB h' (by rw [e₁, hb]; exact ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _,
-          hb ▸ Term.sameHeads_subst _ L L' _ _ hθ B, hr⟩) e₂.symm
+          hb ▸ Term.sameHeads_subst _ L L' (fun _ => trivial) _ _ hθ B, hr⟩) e₂.symm
     | inst ms =>
       rw [hn] at h'
       cases h'
@@ -305,7 +306,7 @@ theorem Term.Mapped.data (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
           ((c.fields hI.inst).nestInAt (Nest.marks decl.names u) @ν i).bind
             fun b => (g b).source := by
   obtain ⟨names, r, qs₀, k, ls₀, ps₀, κ, χ, Γ, Ss, gs, C, t, w,
-    ⟨Δ, D', qs', ls₁, ls', ps', as₁, as', e, rfl, hs⟩, hr⟩ := hm
+    ⟨Δ, D', qs', ls₁, ls', ps', as₁, as', e, rfl, -, hs⟩, hr⟩ := hm
   injection e with _ hΔ hD hqs hls hps has
   subst hΔ hD hqs hls hps
   cases eq_of_heq has
@@ -346,8 +347,8 @@ theorem Term.Mapped.data (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
       · rw [← InstanceArgs.toSubst_rename, ← InstanceArgs.toSubst_rename,
           InstanceArgs.toSubst_boundVarying_of_lt _ _ _
           (hpo e x (Nesting.source_ofArgs_ne_plain.2 hx)).1]
-        exact ((((hs.toSubst e x).levelEquiv (hθ e x hx)).rename_right _).rename_right _
-          ).rename_right _
+        exact ((((hs.toSubst e x).levelEquiv (fun _ _ => trivial)
+          (hθ e x hx)).rename_right _).rename_right _).rename_right _
 
 /-! ## Positions of a Mapped Instance
 
