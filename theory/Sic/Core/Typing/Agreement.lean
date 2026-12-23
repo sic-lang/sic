@@ -458,9 +458,13 @@ theorem Signature.instancesAgree (sig' : Signature) (hsig : WfSig sig')
     have hIF : Signature.InstancesAgree sig sigF (Signature.resumedMaps sigF) :=
       Signature.instancesAgree sigF (hsig.of_suffix ((List.suffix_cons _ _).trans hsuf))
       (fun decl' h => hs decl' (Signature.subset_of_cons_suffix hsuf h))
+    -- The positions of the arguments are uniform, as the block is positive only in such parameters.
+    have hU : ∀ {e : Scope.Entry} (y : Var decl.scope e), (Nesting.ofArgs νs y).isPlain = false →
+        y.level < decl.uniformScope.length := fun y hy =>
+      hdecl.positive_uniform (Var.level_lt y) (.inl ⟨T, hT.2.1, hT.2.2, (hTm y hy T hT.2.1).1⟩)
     cases hdecl with
     | codata hb _ _ _ _ _ _ _ => exact absurd hT.2.1 (by simp [TypeDeclaration.dataTypes, hb])
-    | data hb _ _ hΘF hpF _ freshF huF =>
+    | data hb _ _ hΘF hpF _ freshF _ =>
     obtain ⟨hTd, hTm', rfl⟩ := hT
     rw [hd.resumedMaps_data hsuf hTm' hI.toAsMany ϰs]
     intro θ
@@ -474,12 +478,6 @@ theorem Signature.instancesAgree (sig' : Signature) (hsig : WfSig sig')
     have hT'm : T' ∈ decl.dataTypes :=
       List.mem_of_getElem? (TypeDeclaration.dataTypes_getElem?_of_cases hmem)
     have hcon : con ∈ T'.constructors := (TypeDeclaration.mem_casesFrom hmem).2
-    -- The positions of the arguments are uniform, as the block is positive only in such parameters.
-    have hU : ∀ {e : Scope.Entry} (y : Var decl.scope e), (Nesting.ofArgs νs y).isPlain = false →
-        y.level < decl.uniformScope.length := fun y hy => by
-      have h := huF T' hT'm y.level (Var.level_lt y) ((hTm y hy) T' hT'm).1
-      rw [Scope.length_extend] at h
-      exact Nat.lt_of_add_lt_add_right h
     have hW := WfFields.agreeable (hΘF hI.inst hadm T' hT'm con hcon)
       (f := .inr) (fr := fun D => .self 0 (decl.names.idxOf D))
       (G := ResumedNest.innerLeaf G (fun _ => True) decl.names) (fun _ _ => ⟨trivial, rfl⟩) hIF
@@ -513,18 +511,17 @@ theorem Signature.instancesAgree (sig' : Signature) (hsig : WfSig sig')
   have hIF : Signature.InstancesAgree sig sigF (Signature.resumedMaps sigF) :=
     Signature.instancesAgree sigF (hsig.of_suffix ((List.suffix_cons _ _).trans hsuf))
     (fun decl' h => hs decl' (Signature.subset_of_cons_suffix hsuf h))
+  -- The positions of the arguments are uniform, as the block is positive only in such parameters.
+  have hU : ∀ {e : Scope.Entry} (y : Var decl.scope e), (Nesting.ofArgs νs y).isPlain = false →
+      y.level < decl.uniformScope.length := fun y hy =>
+    hdecl.positive_uniform (Var.level_lt y)
+      (.inr ⟨T, hT.2.1, hT.2.2, hTmark T hT.2.1 (hT.2.2 ▸ .refl) y hy⟩)
   cases hdecl with
   | data hb _ _ _ _ _ _ =>
     have hT' := hT.2.1
     simp [TypeDeclaration.codataTypes, hb] at hT'
-  | codata hb _ _ hds hpF _ freshF huF =>
+  | codata hb _ _ hds hpF _ freshF _ =>
     obtain ⟨hTd, hTm, rfl⟩ := hT
-    -- The positions of the arguments are uniform, as the block is positive only in such parameters.
-    have hU : ∀ {e : Scope.Entry} (y : Var decl.scope e), (Nesting.ofArgs νs y).isPlain = false →
-        y.level < decl.uniformScope.length := fun y hy => by
-      have h := huF T hTm y.level (Var.level_lt y) (hTmark T hTm .refl y hy)
-      rw [Scope.length_extend] at h
-      exact Nat.lt_of_add_lt_add_right h
     rw [Signature.Distinct.resumedMaps hd hsuf hTm hI.toAsMany ϰs]
     intro θ
     rw [Term.subst]

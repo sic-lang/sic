@@ -781,28 +781,15 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
       Signature.InstancesResumable.regrade (Signature.instancesResumable sigF
         (hsig.of_suffix ((List.suffix_cons _ _).trans hsuf))
         (fun decl' h => hs decl' (Signature.subset_of_cons_suffix hsuf h))) Grade.one
-    cases hdecl with
-    | codata hb _ _ _ _ _ _ _ => exact absurd hT.2.1 (by simp [TypeDeclaration.dataTypes, hb])
-    | data hb _ _ hΘF hpF _ freshF huF =>
-    have hlt : ∀ T' ∈ decl.dataTypes, ∀ j < decl.uniformScope.length + decl.varying,
-        T'.positive j → j < decl.uniformScope.length := fun T' hT' j hj hp => by
-      have h := huF T' hT' j (by rw [Scope.length_extend]; exact hj) hp
-      rw [Scope.length_extend] at h
-      exact Nat.lt_of_add_lt_add_right h
     have hU : ∀ {e : Scope.Entry} (y : Var decl.scope e), (Nesting.ofArgs νs y).isPlain = false →
         y.level < decl.uniformScope.length := fun y hy =>
-      hlt T hT.2.1 y.level (Scope.length_extend _ _ ▸ Var.level_lt y) ((hTm y hy) T hT.2.1).1
+      hdecl.positive_uniform (Var.level_lt y) (.inl ⟨T, hT.2.1, hT.2.2, (hTm y hy T hT.2.1).1⟩)
     have hu : ∀ D ∈ decl.names, ∀ j < decl.uniformScope.length + decl.varying,
         Signature.MapsIn sigF decl D j → j < decl.uniformScope.length :=
-      fun D hD j hj hm => by
-      rcases hm with (⟨T', hT', -, hp'⟩ | ⟨T', hT', -, -⟩) | ⟨decl', T', hT', -⟩ |
-        ⟨decl', T', hT', -⟩
-      · exact hlt T' hT' j hj hp'
-      · simp [TypeDeclaration.codataTypes, hb] at hT'
-      · exact absurd (hT'.2.2 ▸ TypeDeclaration.codata_name_mem_names hT'.2.1)
-          (freshF _ hT'.1 D hD)
-      · exact absurd (hT'.2.2 ▸ TypeDeclaration.name_mem_names hT'.2.1)
-          (freshF _ hT'.1 D hD)
+      fun _ hD _ => hdecl.mapsIn_uniform hD
+    cases hdecl with
+    | codata hb _ _ _ _ _ _ _ => exact absurd hT.2.1 (by simp [TypeDeclaration.dataTypes, hb])
+    | data hb _ _ hΘF hpF _ freshF _ =>
     have hvar : ∀ (e : Scope.Entry) (y : Var decl.scope e), decl.uniformScope.length ≤ y.level →
         Nesting.ofArgs νs y = .plain := fun e y hy => by
       cases h : (Nesting.ofArgs νs y).isPlain with
@@ -954,30 +941,19 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
   have hIF : Signature.InstancesResumable sig names r qs ls ps κ χ sigF :=
     Signature.instancesResumable sigF (hsig.of_suffix ((List.suffix_cons _ _).trans hsuf))
     (fun decl' h => hs decl' (Signature.subset_of_cons_suffix hsuf h))
+  have hU : ∀ {e : Scope.Entry} (y : Var decl.scope e), (Nesting.ofArgs νs y).isPlain = false →
+      y.level < decl.uniformScope.length := fun y hy =>
+    hdecl.positive_uniform (Var.level_lt y)
+      (.inr ⟨T, hT.2.1, hT.2.2, hTmark T hT.2.1 (hT.2.2 ▸ .refl) y hy⟩)
+  have hu : ∀ D ∈ decl.names, ∀ j < decl.uniformScope.length + decl.varying,
+      Signature.MapsIn sigF decl D j → j < decl.uniformScope.length :=
+    fun _ hD _ => hdecl.mapsIn_uniform hD
   cases hdecl with
   | data hb _ _ _ _ _ _ =>
     have hT' := hT.2.1
     simp [TypeDeclaration.codataTypes, hb] at hT'
-  | codata hb _ _ hds hpF _ freshF huF =>
+  | codata hb _ _ hds hpF _ freshF _ =>
     have hF := hsig.of_suffix ((List.suffix_cons _ _).trans hsuf)
-    have hu : ∀ D ∈ decl.names, ∀ j < decl.uniformScope.length + decl.varying,
-        Signature.MapsIn sigF decl D j → j < decl.uniformScope.length :=
-      fun D hD j hj hm => by
-      rcases hm with (⟨T', hT', -, -⟩ | ⟨T', hT', -, hp'⟩) | ⟨decl', T', hT', -⟩ |
-        ⟨decl', T', hT', -⟩
-      · simp [TypeDeclaration.dataTypes, hb] at hT'
-      · have h := huF T' hT' j (by rw [Scope.length_extend]; exact hj) hp'
-        rw [Scope.length_extend] at h
-        exact Nat.lt_of_add_lt_add_right h
-      · exact absurd (hT'.2.2 ▸ TypeDeclaration.codata_name_mem_names hT'.2.1)
-          (freshF _ hT'.1 D hD)
-      · exact absurd (hT'.2.2 ▸ TypeDeclaration.name_mem_names hT'.2.1)
-          (freshF _ hT'.1 D hD)
-    have hU : ∀ {e : Scope.Entry} (y : Var decl.scope e), (Nesting.ofArgs νs y).isPlain = false →
-        y.level < decl.uniformScope.length := fun y hy => by
-      have h := huF T hT.2.1 y.level (Var.level_lt y) (hTmark T hT.2.1 (hT.2.2 ▸ .refl) y hy)
-      rw [Scope.length_extend] at h
-      exact Nat.lt_of_add_lt_add_right h
     have hvar : ∀ (e : Scope.Entry) (y : Var decl.scope e), decl.uniformScope.length ≤ y.level →
         Nesting.ofArgs νs y = .plain := fun e y hy => by
       cases h : (Nesting.ofArgs νs y).isPlain with

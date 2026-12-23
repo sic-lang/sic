@@ -2308,6 +2308,9 @@ theorem Reading.readsHeads (R : Reading sig ι α I) (hS : TypingSound sig ι) (
       rw [Subst.ext (hW _ _ fun y hy => hNS₀.left y (hvary y hy)),
         Subst.ext (hW _ _ fun y hy => hNS₀.right y (hvary y hy))]
       exact args_eqSubst
+    have huF : ∀ D' ∈ declF.names, ∀ j < declF.uniformScope.length + declF.varying,
+        Signature.MapsIn sigF declF D' j → j < declF.uniformScope.length :=
+      fun _ hD' _ => hdecl.mapsIn_uniform hD'
     rcases hhead _ (hmark y₀ hy₀) with ⟨htf, decl₀, T, hT, hT₀⟩ | ⟨decl₀, T, hT, -, hTdir⟩
     case inl =>
       subst htf
@@ -2322,31 +2325,14 @@ theorem Reading.readsHeads (R : Reading sig ι α I) (hS : TypingSound sig ι) (
         · obtain ⟨rfl, -⟩ := hdT.hasDataType_unique hT hT'
           exact hm
         · exact (hdT.not_hasDataType_hasCodataType hT hT').elim
+      have hU : ∀ {e' : Scope.Entry} (y : Var declF.scope e'),
+          (Nesting.ofArgs ((as.rename β).nest (fun _ => none) @ν₁) y).isPlain = false →
+          y.level < declF.uniformScope.length := fun y hy =>
+        hdecl.positive_uniform (Var.level_lt y)
+          (.inl ⟨T, hT.2.1, hT.2.2, (data_maps y hy T hT.2.1).1⟩)
       cases hdecl with
       | codata hb _ _ _ _ _ _ _ => exact absurd hT.2.1 (by simp [TypeDeclaration.dataTypes, hb])
-      | data hb _ _ hΘF hpF _ _ huF =>
-        have hlt : ∀ (T' : DataType declF.sorts declF.grades declF.levels declF.scope),
-            T' ∈ declF.dataTypes → ∀ j < declF.uniformScope.length + declF.varying,
-            T'.positive j → j < declF.uniformScope.length := fun T' hT' j hj hp => by
-          have h := huF T' hT' j (by rw [Scope.length_extend]; exact hj) hp
-          rw [Scope.length_extend] at h
-          exact Nat.lt_of_add_lt_add_right h
-        have hU : ∀ {e' : Scope.Entry} (y : Var declF.scope e'),
-            (Nesting.ofArgs ((as.rename β).nest (fun _ => none) @ν₁) y).isPlain = false →
-            y.level < declF.uniformScope.length := fun y hy =>
-          hlt T hT.2.1 y.level (Scope.length_extend _ _ ▸ Var.level_lt y)
-            ((data_maps y hy) T hT.2.1).1
-        have huF' : ∀ D' ∈ declF.names, ∀ j < declF.uniformScope.length + declF.varying,
-            Signature.MapsIn sigF declF D' j → j < declF.uniformScope.length :=
-          fun D' hD' j hj hm => by
-          rcases hm with (⟨T', hT', -, hp'⟩ | ⟨T', hT', -, -⟩) | ⟨decl', T', hT', -⟩ |
-            ⟨decl', T', hT', -⟩
-          · exact hlt T' hT' j hj hp'
-          · simp [TypeDeclaration.codataTypes, hb] at hT'
-          · exact absurd (hT'.2.2 ▸ TypeDeclaration.codata_name_mem_names hT'.2.1)
-              (freshF _ hT'.1 D' hD')
-          · exact absurd (hT'.2.2 ▸ TypeDeclaration.name_mem_names hT'.2.1)
-              (freshF _ hT'.1 D' hD')
+      | data hb _ _ hΘF hpF _ _ _ =>
         have hTm := (hent.hasDataType hT).1
         obtain ⟨hargs, hNSb⟩ := hblockArgs hU
         obtain ⟨j, hok, hfin⟩ := R.instData
@@ -2358,7 +2344,7 @@ theorem Reading.readsHeads (R : Reading sig ι α I) (hS : TypingSound sig ι) (
           (ValidTypeDeclaration.params (hent.hasDataType hT).2 hI.inst hadm ρF) hargs hr
         refine hfin fun m₁ m₂ hblock T' hT' c hc bs₁ bs₂ hVR => ?_
         have hNS := hNSb bs₁ bs₂
-        have h := WfFields.reads R hS j (hΘF hI.inst hadm T' hT' c hc) hentF hread freshF huF'
+        have h := WfFields.reads R hS j (hΘF hI.inst hadm T' hT' c hc) hentF hread freshF huF
           ρF m₁ m₂ hVR
           (fun D' hD' c₁ c₂ hc' => by
             simp only [InstanceArgs.uniform_withVarying] at hc' ⊢
@@ -2396,31 +2382,14 @@ theorem Reading.readsHeads (R : Reading sig ι α I) (hS : TypingSound sig ι) (
       · obtain ⟨rfl, hTT⟩ := hdT.hasCodataType_unique hT hT'
         cases hTT
         exact hpl
+    have hU : ∀ {e' : Scope.Entry} (y : Var declF.scope e'),
+        (Nesting.ofArgs ((as.rename β).nest (fun _ => none) @ν₁) y).isPlain = false →
+        y.level < declF.uniformScope.length := fun y hy =>
+      hdecl.positive_uniform (Var.level_lt y) (.inr ⟨T, hT.2.1, hT.2.2, hTmark y hy⟩)
     cases hdecl with
     | data hb _ _ _ _ _ _ _ => exact absurd hT.2.1 (by simp [TypeDeclaration.codataTypes, hb])
-    | codata hb _ _ hds hpF _ _ huF =>
+    | codata hb _ _ hds hpF _ _ _ =>
       have hTm := (hent.hasCodataType hT).1
-      have hlt : ∀ (T' : CodataType declF.sorts declF.grades declF.levels declF.scope),
-          T' ∈ declF.codataTypes → ∀ j < declF.uniformScope.length + declF.varying,
-          T'.positive j → j < declF.uniformScope.length := fun T' hT' j hj hp => by
-        have h := huF T' hT' j (by rw [Scope.length_extend]; exact hj) hp
-        rw [Scope.length_extend] at h
-        exact Nat.lt_of_add_lt_add_right h
-      have hU : ∀ {e' : Scope.Entry} (y : Var declF.scope e'),
-          (Nesting.ofArgs ((as.rename β).nest (fun _ => none) @ν₁) y).isPlain = false →
-          y.level < declF.uniformScope.length := fun y hy =>
-        hlt T hT.2.1 y.level (Scope.length_extend _ _ ▸ Var.level_lt y) (hTmark y hy)
-      have huF' : ∀ D' ∈ declF.names, ∀ j < declF.uniformScope.length + declF.varying,
-          Signature.MapsIn sigF declF D' j → j < declF.uniformScope.length :=
-        fun D' hD' j hj hm => by
-        rcases hm with (⟨T', hT', -, -⟩ | ⟨T', hT', -, hp'⟩) | ⟨decl', T', hT', -⟩ |
-          ⟨decl', T', hT', -⟩
-        · simp [TypeDeclaration.dataTypes, hb] at hT'
-        · exact hlt T' hT' j hj hp'
-        · exact absurd (hT'.2.2 ▸ TypeDeclaration.codata_name_mem_names hT'.2.1)
-            (freshF _ hT'.1 D' hD')
-        · exact absurd (hT'.2.2 ▸ TypeDeclaration.name_mem_names hT'.2.1)
-            (freshF _ hT'.1 D' hD')
       obtain ⟨hargs, hNSb⟩ := hblockArgs hU
       have hdirect : (T.body hI'.inst).Direct declF.names D := hTdir T hT.2.1 hT.2.2 _
       have hreached : ∀ T' ∈ declF.codataTypes, declF.Reaches hI'.inst D T'.name → T' = T :=
@@ -2445,7 +2414,7 @@ theorem Reading.readsHeads (R : Reading sig ι α I) (hS : TypingSound sig ι) (
         (fun _ =>
           have hcl := fun {a a' : InstanceArgs 0 [] declF.scope} =>
             WfDestructors.supportClosed hS hd (n := hI'.sort.level.closedValue) (a := a)
-              (a' := a') hI' (hds hI.inst hadm T hT.2.1) hentF huF'
+              (a' := a') hI' (hds hI.inst hadm T hT.2.1) hentF huF
               (fun y hy => (hpF _ hadm T hT.2.1 y hy).mono fun _ _ h => h.mapsIn hdF) hctxF
           ⟨hpre, hcl fun y hy => hNS₀.left y (hplainOf y hy),
             hcl fun y hy => hNS₀.right y (hplainOf y hy)⟩)
@@ -2454,7 +2423,7 @@ theorem Reading.readsHeads (R : Reading sig ι α I) (hS : TypingSound sig ι) (
       refine hfin fun m₁ m₂ hblock T' hT' hTr bs₁ bs₂ hVR => ?_
       have hTT := hreached T' hT' hTr
       have h := WfDestructors.reads R hS hd use.inner (hds hI.inst hadm T' hT') hentF hread freshF
-        (fun D' hD' j hj h => huF' D' hD' j hj (use.mapsIn_of_inner hdF h))
+        (fun D' hD' j hj h => huF D' hD' j hj (use.mapsIn_of_inner hdF h))
         (S := declF.Reaches hI'.inst D)
         ⟨hTm.1, hok, hVR, fun D' hD' hS' c₁ c₂ hc' => by
           simp only [InstanceArgs.uniform_withVarying] at hc' ⊢

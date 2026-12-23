@@ -374,6 +374,22 @@ theorem Signature.HasMapAt.mono {sig sig' : Signature} (hs : sig ⊆ sig') {D : 
   h.imp (Signature.RecursiveAt.mono hs)
     fun ⟨decl', T, hT, hm⟩ => ⟨decl', T, ⟨hs hT.1, hT.2⟩, hm⟩
 
+/-- A type that has a map is a type of an entry of the signature. -/
+theorem Signature.HasMapAt.hasDeclaredType {sig : Signature} {D : Name} {i : Nat}
+    (h : sig.HasMapAt D i) : ∃ decl, sig.HasDeclaredType D decl := by
+  rcases h with ⟨decl, T, hT, -⟩ | ⟨decl, T, hT, -⟩
+  · exact ⟨decl, hT.1, .inr ⟨T, hT.2⟩⟩
+  · exact ⟨decl, hT.1, .inl ⟨T, hT.2⟩⟩
+
+/-- A type of a block whose names are fresh, strictly positive in a parameter at the marks of the
+maps, declares it. -/
+theorem Signature.MapsIn.positive {sig : Signature} {decl : TypeDeclaration}
+    (fresh : ∀ e ∈ sig, ∀ D ∈ decl.names, D ∉ e.names) {D : Name} (hD : D ∈ decl.names) {i : Nat}
+    (h : sig.MapsIn decl D i) : decl.Positive D i :=
+  h.resolve_right fun hm =>
+    let ⟨_, hT⟩ := hm.hasDeclaredType
+    fresh _ hT.1 D hD hT.mem_names
+
 theorem Signature.MapsIn.mono {sig sig' : Signature} (hs : sig ⊆ sig') {decl : TypeDeclaration}
     {D : Name} {i : Nat} (h : sig.MapsIn decl D i) : sig'.MapsIn decl D i :=
   h.imp_right (Signature.HasMapAt.mono hs)
