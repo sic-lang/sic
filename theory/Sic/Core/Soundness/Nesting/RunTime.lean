@@ -767,10 +767,10 @@ theorem TypeDeclaration.runNestDesRelAt_eq (hd : sig.Distinct) {decl : TypeDecla
     exact RunNestDesRel.unique hd (levelRel_isPer_lt hd _) (levelRel_run_unique_lt hd _) h' _ h
 
 /-- The destructors of the codata type `T`, which the graph of run time reads at two nestings of the
-arguments `ā₁'` and `ā₂'` of an instance, whatever the relations at the type itself that the graph
-reads with the same relation, are read at two instances of `T` that the relation across the two
-sides relates with the same relation, for two families of the recursive destructors that are the
-same at two instances that it relates. -/
+arguments `ā₁'` and `ā₂'` of an instance, whatever the relations at the types of its block whose
+names satisfy `S` that the graph reads with the same relation, are read at two instances of `T` that
+the relation across the two sides relates with the same relation, for two families of the instances
+of these types that are the same at two instances that it relates. -/
 theorem TypeDeclaration.runNestDesRelAt_across (hd : sig.Distinct) {decl : TypeDeclaration}
     {D : Name} {T : CodataType decl.sorts decl.grades decl.levels decl.scope}
     (h : sig.HasCodataType D decl T) {qs : List Quality} {ls : List (Level 0)}
@@ -911,7 +911,8 @@ the same equality at two instances that it relates, when the destructors of each
 read whatever the relations at these types that the graph reads with the same equality. -/
 theorem TypeDeclaration.runNestDesRelAt_sides (hd : sig.Distinct) {decl : TypeDeclaration}
     (hdecl : .typeDeclaration decl ∈ sig) {S : Name → Prop} {qs : List Quality}
-    {ls : List (Level 0)} {ps : List Grade} (hI : decl.AsMany qs ls ps) (hs : (decl.sort hI.inst).quality = .type)
+    {ls : List (Level 0)} {ps : List Grade} (hI : decl.AsMany qs ls ps)
+    (hs : (decl.sort hI.inst).quality = .type)
     {P : Program} {n : Nat} {as₁ as₂ as₁' as₂' : InstanceArgs 0 [] decl.scope}
     (hctx : ValidCtx₀ sig ι
       ((decl.params hI.inst).atLevels fun x => (hI.levelSubst x).closedValue))
