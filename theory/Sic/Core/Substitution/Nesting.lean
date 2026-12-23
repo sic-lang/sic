@@ -738,6 +738,15 @@ theorem Nest.all_plain_unique : {ns ms : List (Nest α)} → ns.length = ms.leng
   | .plain :: _, .plain :: _, hl, h, h' =>
     congrArg (.plain :: ·) (Nest.all_plain_unique (Nat.succ.inj hl) h h')
 
+theorem Nest.ofArgs_inj {ns ms : List (Nest α)} (hl : ns.length = ms.length)
+    (h : Nest.ofArgs ns = Nest.ofArgs ms) : ns = ms := by
+  unfold Nest.ofArgs at h
+  split at h <;> split at h
+  · exact Nest.all_plain_unique hl ‹_› ‹_›
+  · cases h
+  · cases h
+  · exact Nest.inst.inj h
+
 theorem InstanceArgs.nest_eq_of_ofArgs {m m' : Name → Option α} {Γ Δ : Scope} {ν : Nesting α Γ}
     {as : InstanceArgs k Γ Δ} (h : Nest.ofArgs (as.nest m @ν) = Nest.ofArgs (as.nest m' @ν)) :
     as.nest m @ν = as.nest m' @ν := by

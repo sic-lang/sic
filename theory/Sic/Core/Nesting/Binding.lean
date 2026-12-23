@@ -39,6 +39,11 @@ def Nest.bindList (f : α → Nest β) : List (Nest α) → List (Nest β)
 
 end
 
+theorem Nest.length_bindList (f : α → Nest β) : (ns : List (Nest α)) →
+    (Nest.bindList f ns).length = ns.length
+  | [] => rfl
+  | _ :: ns => congrArg (· + 1) (Nest.length_bindList f ns)
+
 theorem Nest.bindList_all_plain (f : α → Nest β) : (ns : List (Nest α)) →
     ns.all Nest.isPlain = true → (Nest.bindList f ns).all Nest.isPlain = true
   | [], _ => rfl
