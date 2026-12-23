@@ -642,30 +642,18 @@ theorem NestRel.prop_all {n : Nat} {A : Term 0 []} {F : TermRel}
 theorem TelSource.length_eq {m : Name → Option NestLeaf} :
     {ps : List Parameter} → {Γ : Scope} → {ν : Nesting NestLeaf Γ} → {Θ : Telescope 0 Γ ps} →
       {θ : Subst 0 [] Γ} → {ts us : Terms 0 []} → TelSource sig ι m @ν Θ @θ ts us →
-      ts.length = ps.length
+      ts.length = ps.length ∧ us.length = ps.length
   | [], _, _, .nil, _, ts, us, h => by
-    cases ts <;> cases us <;> first | rfl | exact h.elim
+    cases ts <;> cases us <;> first | exact ⟨rfl, rfl⟩ | exact h.elim
   | _ :: _, _, _, .cons _ _ _ _, _, ts, us, h => by
     cases ts with
     | nil => exact h.elim
     | cons t ts =>
     cases us with
     | nil => exact h.elim
-    | cons u us => exact congrArg (· + 1) (TelSource.length_eq h.2.2)
-
-theorem TelSource.length_eq_right {m : Name → Option NestLeaf} :
-    {ps : List Parameter} → {Γ : Scope} → {ν : Nesting NestLeaf Γ} → {Θ : Telescope 0 Γ ps} →
-      {θ : Subst 0 [] Γ} → {ts us : Terms 0 []} → TelSource sig ι m @ν Θ @θ ts us →
-      us.length = ps.length
-  | [], _, _, .nil, _, ts, us, h => by
-    cases ts <;> cases us <;> first | rfl | exact h.elim
-  | _ :: _, _, _, .cons _ _ _ _, _, ts, us, h => by
-    cases ts with
-    | nil => exact h.elim
-    | cons t ts =>
-    cases us with
-    | nil => exact h.elim
-    | cons u us => exact congrArg (· + 1) (TelSource.length_eq_right h.2.2)
+    | cons u us =>
+      have h := TelSource.length_eq h.2.2
+      exact ⟨congrArg (· + 1) h.1, congrArg (· + 1) h.2⟩
 
 /-! ## Resumption at an Instance of a Declared Type -/
 
@@ -1067,9 +1055,9 @@ theorem NestRel.related (hd : sig.Distinct) {n : Nat} {s : Quality} {τ : Nest N
       obtain ⟨as', rfl, rfl⟩ := Term.positionsIn_ofArgs_inst_inv hb₀.symm
       refine ⟨⟨T', hT'', ls', hI', as', rfl, rfl⟩, ?_⟩
       obtain ⟨v', ws₁, hv', hws₁, st₁⟩ := st₁ T' hT'' c hc' ls' hI' as' _ _ _ _ hz₁ hx₁ hvc
-        hs.length_eq
+        hs.length_eq.1
       obtain ⟨w', ws₂, hw', hws₂, st₂⟩ := st₂ T' hT'' c hc' ls' hI' as' _ _ _ _ hz₂ hx₂ hwc
-        hs.length_eq_right
+        hs.length_eq.2
       obtain ⟨hpos, hin⟩ := hk₁ trivial T' hT'' ls' hI' as' _ _ hz₁
       have hT' : RelatesResumptions sig ι names κ r Ss (innerBase q νs)
           (Sum.elim σ fun D => .direct (BlockFamily.leaf sig ι X₀ D)) (Sum.elim a₁ Z₁)
@@ -1134,8 +1122,8 @@ theorem NestRel.related (hd : sig.Distinct) {n : Nat} {s : Quality} {τ : Nest N
         () := by
       refine hc C fun X₀ hX₀ T' hT'' c hc' ls' hI' as₀ ts hs b hb₀ hz₁ hz₂ hb' => ?_
       obtain ⟨as', rfl, rfl⟩ := Term.positionsIn_ofArgs_inst_inv hb₀.symm
-      obtain ⟨ws₁, st₁⟩ := st₁ T' hT'' c hc' ls' hI' as' ts hz₁ hs.length_eq
-      obtain ⟨ws₂, st₂⟩ := st₂ T' hT'' c hc' ls' hI' as' ts hz₂ hs.length_eq
+      obtain ⟨ws₁, st₁⟩ := st₁ T' hT'' c hc' ls' hI' as' ts hz₁ hs.length_eq.1
+      obtain ⟨ws₂, st₂⟩ := st₂ T' hT'' c hc' ls' hI' as' ts hz₂ hs.length_eq.1
       obtain ⟨hpos, hin⟩ := hk₁ trivial T' hT'' ls' hI' as' hz₁
       have hT' : RelatesResumptions sig ι names κ r Ss (innerBase q νs)
           (Sum.elim σ fun D => .direct (BlockTruths.leaf X₀ D)) (Sum.elim a₁ fun D A _ _ => Z₁ D A)
