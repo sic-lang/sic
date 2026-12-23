@@ -309,6 +309,11 @@ theorem Nest.all_isPlain_of_ofArgs {ns : List (Nest α)} (h : Nest.ofArgs ns = .
   · assumption
   · cases h
 
+theorem Nest.all_isPlain_iff {ns : List (Nest α)} :
+    ns.all Nest.isPlain = true ↔ ∀ n ∈ ns, n = .plain := by
+  rw [List.all_eq_true]
+  exact forall_congr' fun n => imp_congr_right fun _ => Nest.isPlain_iff
+
 theorem Nesting.lift_isPlain_mono {β : Type} {Γ : Scope} {e₀ : Scope.Entry} {ν : Nesting α Γ}
     {ν' : Nesting β Γ}
     (h : ∀ (e : Scope.Entry) (x : Var Γ e), (ν' x).isPlain = true → (ν x).isPlain = true) :

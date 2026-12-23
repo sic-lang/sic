@@ -245,6 +245,12 @@ end
 theorem Nest.map_eq_plain {f : α → β} {n : Nest α} : n.map f = .plain ↔ n = .plain := by
   cases n <;> simp [Nest.map]
 
+theorem Nest.map_eq_direct {f : α → β} {b : β} :
+    {n : Nest α} → (n.map f = .direct b ↔ ∃ a, n = .direct a ∧ f a = b)
+  | .plain => ⟨nofun, fun ⟨_, h, _⟩ => nomatch h⟩
+  | .direct a => ⟨fun h => ⟨a, rfl, by cases h; rfl⟩, by rintro ⟨_, ⟨⟩, rfl⟩; rfl⟩
+  | .inst _ => ⟨nofun, fun ⟨_, h, _⟩ => nomatch h⟩
+
 theorem Nest.map_eq_inst {f : α → β} {n : Nest α} {ms : List (Nest β)} (h : n.map f = .inst ms) :
     ∃ ns, n = .inst ns := by
   cases n with
@@ -299,15 +305,25 @@ theorem innerNesting_rel {α β : Type} {r : α → β → Prop} {Δ : Scope} {n
     Nesting.Rel (Sum.LiftRel r Eq) (innerNesting (Δ := Δ) ns) (innerNesting ms) :=
   fun _ x => (Nesting.ofArgs_rel₃ h _ x).map fun _ _ _ h => .inl h
 
+/-- The nestings of the scope of a destructor are related when those of the destructors are. -/
+theorem Destructors.Pos.nesting_rel₃ {k : Nat} {r : α → β → γ → Prop} {d : Name}
+    {p q ς : Grading.Grade} {ps : List Parameter} :
+    {Γ : Scope} → {ns : List Name} → {ds : Destructors k Γ ns} → {Ξ : Scope} →
+      {Θ : Telescope k Ξ ps} → {B : Term k (Ξ.extend ps.length)} →
+      {ψ : ResultOwnership Grading.Grade ps.length} → {ν₁ : Nesting α Γ} → {ν₂ : Nesting β Γ} →
+      {ν₃ : Nesting γ Γ} → (hpos : ds.Pos d p q ς Ξ Θ B ψ) → Nesting.Rel₃ r @ν₁ @ν₂ @ν₃ →
+        Nesting.Rel₃ r (hpos.nesting @ν₁) (hpos.nesting @ν₂) (hpos.nesting @ν₃)
+  | _, _, _, _, _, _, _, _, _, _, .here, h => h
+  | _, _, _, _, _, _, _, _, _, _, .there hpos, h => hpos.nesting_rel₃ (Nesting.lift_rel₃ h)
+
 /-- The nestings of the scope of a destructor hold what those of the destructors hold. -/
 theorem Destructors.Pos.nesting_all {k : Nat} {α : Type} {o : α → Prop} {d : Name}
     {p q ς : Grading.Grade} {ps : List Parameter} :
     {Γ : Scope} → {ns : List Name} → {ds : Destructors k Γ ns} → {Ξ : Scope} →
       {Θ : Telescope k Ξ ps} → {B : Term k (Ξ.extend ps.length)} →
       {ψ : ResultOwnership Grading.Grade ps.length} → {ν : Nesting α Γ} →
-      (hpos : ds.Pos d p q ς Ξ Θ B ψ) → Nesting.All o @ν → Nesting.All o (hpos.nesting @ν)
-  | _, _, _, _, _, _, _, _, .here, h => h
-  | _, _, _, _, _, _, _, _, .there hpos, h => hpos.nesting_all (Nesting.lift_rel₃ h)
+      (hpos : ds.Pos d p q ς Ξ Θ B ψ) → Nesting.All o @ν → Nesting.All o (hpos.nesting @ν) :=
+  fun hpos => hpos.nesting_rel₃
 
 /-- The nestings of the parameters inside a declared type hold what those of its arguments hold. -/
 theorem innerNesting_all {α : Type} {o : α → Prop} {o' : Name → Prop} {Δ : Scope}
@@ -532,6 +548,35 @@ theorem Destructors.nestAt_all {Γ : Scope} {ns : List Name} (names : List Name)
   cases h : (ds.nest names)[i]? with
   | none => exact .plain
   | some ν => exact Destructors.nest_all names ds ν (List.mem_of_getElem? h)
+
+/-! ## Positions of Related Nestings
+
+A relation of the objects of nestings may be read with what the first nesting holds. -/
+
+mutual
+
+/-- The objects of related nestings are related along with a property of what the first one holds.
+-/
+theorem Nest.Rel₃.and_holds {r : α → β → γ → Prop} {p : α → Prop} {n : Nest α}
+    {m : Nest β} {o : Nest γ} : Nest.Rel₃ r n m o → (∀ a, n.Holds a → p a) →
+      Nest.Rel₃ (fun a b c => p a ∧ r a b c) n m o
+  | .plain, _ => .plain
+  | .direct h, hp => .direct ⟨hp _ .direct, h⟩
+  | .inst h, hp => .inst (h.and_holds fun _ hμ a ha => hp a (.inst hμ ha))
+
+theorem Nest.ListRel₃.and_holds {r : α → β → γ → Prop} {p : α → Prop}
+    {ns : List (Nest α)} {ms : List (Nest β)} {os : List (Nest γ)} : Nest.ListRel₃ r ns ms os →
+      (∀ μ ∈ ns, ∀ a, μ.Holds a → p a) → Nest.ListRel₃ (fun a b c => p a ∧ r a b c) ns ms os
+  | .nil, _ => .nil
+  | .cons h hs, hp => .cons (h.and_holds (hp _ (.head _)))
+      (hs.and_holds fun μ hμ => hp μ (.tail _ hμ))
+
+end
+
+theorem Nest.ListRel₃.all_of_holds {p : α → Prop} (ns : List (Nest α))
+    (h : ∀ μ ∈ ns, ∀ a, μ.Holds a → p a) : Nest.ListRel₃ (fun a _ _ => p a) ns ns ns :=
+  ((Nest.listRel₃_refl (r := fun _ _ _ => True) (fun _ => trivial) ns).and_holds h).imp
+    fun _ _ _ h => h.1
 
 /-! ## Nestings Without Some of Their Parts
 
