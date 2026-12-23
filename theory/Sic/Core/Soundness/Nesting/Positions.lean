@@ -2,6 +2,7 @@ module
 
 public import Sic.Core.Meaning
 public import Sic.Core.Meaning.Levels.Substitution
+public import Sic.Core.Nesting.Relation
 import Sic.Core.Soundness.Levels
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting

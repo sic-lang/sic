@@ -71,7 +71,7 @@ def ResumedObservations {β : Type} (G : β → ResumedNest → Prop) (D : Name)
     (hpos : ds.Pos d p q' ς Ξ Θ B ψ), p ∉ Mode.oneOne.erased → ∀ i,
     sig.destructorCase D d = some i →
     hpos.sort.quality = .type ∧ ∃ ϰ : ResumedNest, ϰ.ClosedAt 0 ∧
-      (∀ ts : Args 0 [] ps, ResumedNest.AgreesAt sig G ϰ
+      (∀ ts : Args 0 [] ps, ResumedNest.Agrees sig G ϰ
         (B.nest mk (Nesting.liftN ps.length (hpos.nesting @ν)))
         (B.subst (Subst.append (hpos.obsSubst o θ) ts.toSubst))) ∧
       ∀ H', H.Extends H' →
@@ -129,7 +129,7 @@ theorem RunNestRel.res (hd : sig.Distinct) (hu : sig.UsedDestructors)
       {ϰ : ResumedNest} {t w : Term 0 []},
       EvaluatesPositions sig ι P names κ r Ss E₀ Ps leaf q σ a E G H₀ →
       RelatesPositions sig ι P names κ r Ss E₀ Ps leaf q σ a E G Q H₀ → τ = ν.map Q →
-      ResumedNest.AgreesAt sig G ϰ ν A → ϰ.ClosedAt 0 → Term.Placed sig ι q E ν A →
+      ResumedNest.Agrees sig G ϰ ν A → ϰ.ClosedAt 0 → Term.Placed sig ι q E ν A →
       Res sig ι True q a ν A t w → ∀ {H : Heap} {c : Nat}, H₀.Extends H →
       RunNestAs sig ι P (ν.bind σ) (A.positionsIn names κ r Grade.one Ss (ν.bind q)) H t c →
       ∀ H₁ v H', H.Extends H₁ → EvalResume H₁ m E₀ Ps (ϰ.erase leaf) resumedOwnership c v H' →
@@ -499,7 +499,7 @@ theorem RunTelRel.res (hd : sig.Distinct) (hu : sig.UsedDestructors)
       RelatesPositions sig ι P names κ r Ss E₀ Ps leaf q σ a E G Q H₀ → Θ₀ = Θ.subst θ →
       (∀ i, rs i = (Θ.nestInAt mk @ν i).map Q) →
       ResFields sig ι True False q a mk @ν Θ @θ ts ws →
-      ResumedNestFields.AgreesAt sig G mk @ν Θ @θ fs → fs.shift 0 = fs →
+      ResumedNestFields.Agrees sig G mk @ν Θ @θ fs → fs.shift 0 = fs →
       Telescope.Placed sig ι q E mk @ν Θ @θ → fse.unfold (.data ks) 0 = fs.erase leaf →
       ∀ {H : Heap} {as : List Nat}, H₀.Extends H →
       RunTelSourceAt sig ι P names κ r Ss q σ mk @ν Θ @θ H ts as →

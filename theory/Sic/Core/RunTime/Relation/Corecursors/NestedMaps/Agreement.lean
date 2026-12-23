@@ -31,9 +31,9 @@ variable {sig : Signature}
 mutual
 
 /-- The agreement of a resumed nesting reads a type up to the equality of its levels. -/
-theorem ResumedNest.AgreesAt.levelEquiv {β : Type} {G : β → ResumedNest → Prop} {ϰ : ResumedNest}
-    {ν : Nest β} {A : Term 0 []} : ResumedNest.AgreesAt sig G ϰ ν A →
-    ∀ {A' : Term 0 []}, Term.LevelEquiv A A' → ResumedNest.AgreesAt sig G ϰ ν A'
+theorem ResumedNest.Agrees.levelEquiv {β : Type} {G : β → ResumedNest → Prop} {ϰ : ResumedNest}
+    {ν : Nest β} {A : Term 0 []} : ResumedNest.Agrees sig G ϰ ν A →
+    ∀ {A' : Term 0 []}, Term.LevelEquiv A A' → ResumedNest.Agrees sig G ϰ ν A'
   | .plain, _, _ => .plain
   | .direct h, _, _ => .direct h
   | .codata (decl := decl) h hI hA S hD hget step, _, hAA => by
@@ -54,12 +54,12 @@ theorem ResumedNest.AgreesAt.levelEquiv {β : Type} {G : β → ResumedNest → 
         (Telescope.substLevels_levelEquiv (hls.getFin hI.levels (hI.levelEquiv hls).levels) _)
         (InstanceArgs.LevelEquiv.withVarying (has.split _).1 (Args.LevelEquiv.refl _)).toSubst
 
-theorem ResumedNestFields.AgreesAt.levelEquiv {β : Type} {G : β → ResumedNest → Prop}
+theorem ResumedNestFields.Agrees.levelEquiv {β : Type} {G : β → ResumedNest → Prop}
     {m : Name → Option β} {Γ : Scope} {ν : Nesting β Γ} {ps : List Parameter}
     {Θ : Telescope 0 Γ ps} {θ : Subst 0 [] Γ} {fs : ResumedNestFields} :
-    ResumedNestFields.AgreesAt sig G m @ν Θ @θ fs → ∀ {Θ' : Telescope 0 Γ ps} {θ' : Subst 0 [] Γ},
+    ResumedNestFields.Agrees sig G m @ν Θ @θ fs → ∀ {Θ' : Telescope 0 Γ ps} {θ' : Subst 0 [] Γ},
       Telescope.LevelEquiv Θ Θ' → Subst.LevelEquiv θ θ' →
-      ResumedNestFields.AgreesAt sig G m @ν Θ' @θ' fs
+      ResumedNestFields.Agrees sig G m @ν Θ' @θ' fs
   | .nil, _, _, hΘ, _ => by
     cases hΘ
     exact .nil
@@ -75,12 +75,12 @@ end
 /-- A resumed nesting that agrees with an instance of a codata type gives each destructor of
 the type its index, its grade and a resumed nesting that agrees with the nesting of its result, at
 each instance of the type with the same uniform arguments. -/
-theorem ResumedNest.AgreesAt.codata_inv (hd : sig.Distinct) {β : Type}
+theorem ResumedNest.Agrees.codata_inv (hd : sig.Distinct) {β : Type}
     {G : β → ResumedNest → Prop} {νs : List (Nest β)} {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} (h : sig.HasCodataType D decl T)
     {qs : List Quality} {ls : List (Level 0)} {ps : List Grade} (hI : decl.AsMany qs ls ps)
     {as : InstanceArgs 0 [] decl.scope} {ϰ : ResumedNest}
-    (ha : ResumedNest.AgreesAt sig G ϰ (.inst νs) (.inst D qs ls ps as)) :
+    (ha : ResumedNest.Agrees sig G ϰ (.inst νs) (.inst D qs ls ps as)) :
     ∃ (ds : ResumedNestCases) (S : Name → Prop), S D ∧ ϰ = .codata ds (decl.names.idxOf D) ∧
       ∀ {l : List (Level 0)} (hI' : decl.AsMany qs l ps) {as' : InstanceArgs 0 [] decl.scope}
         {bs : Args 0 [] decl.varyingParams}, Level.ListEquiv l ls →
@@ -90,7 +90,7 @@ theorem ResumedNest.AgreesAt.codata_inv (hd : sig.Distinct) {β : Type}
           (hpos : ((T.body hI.inst).substLevels hI'.levelSubst).Pos d p q ς Ξ Θ B ψ) {i : Nat},
         sig.destructorCase D d = some i →
         ∃ ϰ, ds.get i = some (decl.names.idxOf D, p, ϰ) ∧ ∀ (o : Observations) (ts : Args 0 [] ps'),
-          ResumedNest.AgreesAt sig (ResumedNest.innerLeaf G S decl.names) ϰ
+          ResumedNest.Agrees sig (ResumedNest.innerLeaf G S decl.names) ϰ
             (B.nest (Nest.marks decl.names .inr)
               (Nesting.liftN ps'.length (hpos.nesting (innerNesting νs))))
             (B.subst (Subst.append (hpos.obsSubst o as'.toSubst) ts.toSubst)) := by
@@ -122,12 +122,12 @@ theorem ResumedNest.AgreesAt.codata_inv (hd : sig.Distinct) {β : Type}
 /-- A resumed nesting that agrees with an instance of a data type gives each constructor of the
 block its index and resumed nestings that agree with the nestings of its fields, at each instance of
 the block with the same uniform arguments. -/
-theorem ResumedNest.AgreesAt.data_inv (hd : sig.Distinct) {β : Type}
+theorem ResumedNest.Agrees.data_inv (hd : sig.Distinct) {β : Type}
     {G : β → ResumedNest → Prop} {νs : List (Nest β)} {decl : TypeDeclaration} {D : Name}
     {T : DataType decl.sorts decl.grades decl.levels decl.scope} (h : sig.HasDataType D decl T)
     {qs : List Quality} {ls : List (Level 0)} {ps : List Grade} (hI : decl.AsMany qs ls ps)
     {as : InstanceArgs 0 [] decl.scope} {ϰ : ResumedNest}
-    (ha : ResumedNest.AgreesAt sig G ϰ (.inst νs) (.inst D qs ls ps as)) :
+    (ha : ResumedNest.Agrees sig G ϰ (.inst νs) (.inst D qs ls ps as)) :
     ∃ cs : ResumedNestCtors, ϰ = .data cs (decl.names.idxOf D) ∧
       ∀ {l : List (Level 0)} (hI' : decl.AsMany qs l ps) {as' : InstanceArgs 0 [] decl.scope}
         {bs : Args 0 [] decl.varyingParams}, Level.ListEquiv l ls →
@@ -135,7 +135,7 @@ theorem ResumedNest.AgreesAt.data_inv (hd : sig.Distinct) {β : Type}
         ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors, ∀ {i : Nat},
         sig.constructorCase T'.name c.name = some i →
         ∃ fs, cs.get i = some (decl.names.idxOf T'.name, fs) ∧
-          ResumedNestFields.AgreesAt sig (ResumedNest.innerLeaf G (fun _ => True) decl.names)
+          ResumedNestFields.Agrees sig (ResumedNest.innerLeaf G (fun _ => True) decl.names)
             (Nest.marks decl.names .inr) (innerNesting νs)
             ((c.fields hI.inst).substLevels hI'.levelSubst) as'.toSubst fs := by
   generalize hA : Term.inst D qs ls ps as = A at ha

@@ -1,5 +1,6 @@
 module
 
+public import Sic.Core.Resumption.Agreement
 public import Sic.Core.Typing
 import Sic.Core.Soundness.Nesting
 import Sic.Core.Substitution.Nesting
@@ -39,7 +40,7 @@ def Destructors.Agreeable (sig : Signature) (maps : ResumedMaps) (names : List N
   | _, _, .nil => True
   | Γ, _, .cons (ps := ps₁) _ _ _ _ B _ _ ds =>
     (∀ (L : Fin k' → Level 0) {Γ' : Scope} (φ : Subst 0 Γ' (Γ.extend ps₁.length)),
-      ResumedNest.Agreeable sig names []
+      ResumedNest.Agreeable sig (ResumedNest.positionLeaf names)
         (B.resumedNest maps (ResumedNest.positions names) ResumedNesting.plain)
         (B.blockNest names) ((B.substLevels L).subst φ)) ∧
       Destructors.Agreeable sig maps names ds
@@ -63,7 +64,7 @@ theorem Destructors.Agreeable.pos {k' : Nat} {d : Name} {p q ς : Grade} {ps' : 
       {ψ : ResultOwnership Grade ps'.length} →
       ds.Agreeable sig maps names → Destructors.Pos d p q ς ds Ξ Θ B ψ →
       ∀ (L : Fin k' → Level 0) {Γ' : Scope} (φ : Subst 0 Γ' (Ξ.extend ps'.length)),
-        ResumedNest.Agreeable sig names []
+        ResumedNest.Agreeable sig (ResumedNest.positionLeaf names)
           (B.resumedNest maps (ResumedNest.positions names) ResumedNesting.plain)
           (B.blockNest names) ((B.substLevels L).subst φ)
   | _, _, _, _, _, _, _, h, .here => by
@@ -87,7 +88,7 @@ theorem Term.agreeable_blockFamilies {sig' : Signature} (hsig : WfSig sig')
       (z : Var (Scope.extendBy [] (.family decl.varyingParams) decl.names.length) e),
       Term.Positive (sig'.MapsIn decl) (Ren.liftBy _ _ Ren.empty z) A₀)
     (L : Fin decl.levels → Level 0) {Γ' : Scope} (φ : Subst 0 Γ' Γ) :
-    ResumedNest.Agreeable sig decl.names []
+    ResumedNest.Agreeable sig (ResumedNest.positionLeaf decl.names)
       ((A₀.subst (decl.blockFamilies ι as)).resumedNest (Signature.resumedMaps sig')
         (ResumedNest.positions decl.names) ResumedNesting.plain)
       ((A₀.subst (decl.blockFamilies ι as)).blockNest decl.names)
@@ -156,7 +157,8 @@ theorem Term.agreeable_blockFamilies {sig' : Signature} (hsig : WfSig sig')
     Term.resumedNest_marks_of_blockNest _ (fun _ _ => rfl) _ A₀ hA₀pl,
     Term.substLevels_subst_of (θ' := fun x => (decl.blockFamilies ι as x).substLevels L)
       (fun _ => rfl), Term.subst_subst_of (fun _ => rfl)]
-  refine Term.agreeable_of (Signature.instancesAgree sig' hsig hs) L A₀ hA₀.instanced ϰX νX
+  refine Term.agreeable_of (Signature.instancesAgree sig' hsig hs)
+    (by rintro _ _ rfl; rfl) L A₀ hA₀.instanced ϰX νX
     (fun x => ((decl.blockFamilies ι as x).substLevels L).subst (Subst.liftN _ φ))
     (fun e x hx => ?_) (fun x => ?_)
   · rcases Var.cases_extendBy _ x with ⟨y, rfl⟩ | ⟨z, rfl⟩
@@ -169,7 +171,7 @@ theorem Term.agreeable_blockFamilies {sig' : Signature} (hsig : WfSig sig')
     · obtain rfl := Var.extendBy_entry _ z
       obtain ⟨D, -, hν, hϰ, -⟩ := type_var z
       rw [hν, hϰ]
-      exact fun _ => .direct nofun
+      exact fun _ => .direct rfl
 
 /-- The resumed nesting of the result of each destructor of a codata type of a block, well formed
 in a well-formed signature that does not declare the names of the block, through the maps of this
@@ -204,7 +206,7 @@ theorem WfDestructors.agreeable {sig' : Signature} {decl : TypeDeclaration}
       ⟨fun L _ φ => ?_, (hds_ih hsig hs fresh).rename _⟩
     simp only [TypeDeclaration.blockInstance, Term.blockNest, Term.nest, Term.resumedNest,
       Nest.marks, id, hD, ↓reduceIte]
-    exact fun _ => .direct nofun
+    exact fun _ => .direct rfl
   case wfDestructors_nestedBlock =>
     refine fun _ _ hA₀ _ _ hpos _ _ _ _ _ hds_ih => fun hsig hs fresh => show _ ∧ _ from
       ⟨fun L _ φ => ?_, (hds_ih hsig hs fresh).rename _⟩
@@ -212,13 +214,13 @@ theorem WfDestructors.agreeable {sig' : Signature} {decl : TypeDeclaration}
   all_goals intros; trivial
 
 /-- The resumed nesting of the result of each case of the block of a codata type of a well-formed
-signature, at an admissible instance, agrees with the nesting of the result of its destructor, at
-any values of its levels and any substitution of its variables. -/
+signature, at an admissible instance, names no map around it and agrees with the nesting of the
+result of its destructor, at any values of its levels and any substitution of its variables. -/
 theorem Signature.HasCodataType.agreeable (hsig : WfSig sig) {D : Name} {decl : TypeDeclaration}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} (h : sig.HasCodataType D decl T)
     {qs' : List Quality} {ps' : List Grade} (hqp : Instance.AsMany decl.sorts decl.grades qs' ps')
     (hadm : decl.constraint hqp.inst) : sig.ResumedNestsAgree D decl hqp := by
-  intro ⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hc, hpos⟩ L Γ' φ
+  intro ⟨i, j, T', d, p, q, ς, ps₁, Ξ, Θ, B, ψ, hc, hpos⟩
   obtain ⟨sig', hsuf, hdecl⟩ := hsig.wfTypeDeclaration h.1
   have hT' := (TypeDeclaration.mem_casesFrom (List.mem_of_getElem? hc)).1
   have hnd := hsig.distinct.destructors_nodup ⟨h.1, hT', rfl⟩
@@ -233,6 +235,9 @@ theorem Signature.HasCodataType.agreeable (hsig : WfSig sig) {D : Name} {decl : 
     exact Term.resumedNest_congr (ResumedNesting.liftN_plain _
       (hpos.resumedNesting_plain fun _ => rfl)) B
   rw [hres]
+  refine ⟨Term.shift_resumedNest (Signature.shifts_resumedMaps sig') (fun D => ?_) _ B,
+    fun L Γ' φ => ?_⟩
+  · by_cases hD : D ∈ decl.names <;> simp only [Nest.marks, hD, ↓reduceIte] <;> rfl
   cases hdecl with
   | data hb _ _ _ _ _ _ =>
     have hT := h.2.1

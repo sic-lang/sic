@@ -46,6 +46,12 @@ theorem EvalResume.ownership {H H' : Heap} {n : Nat} {E : List Nat} {Ps : Target
   | dataErased h => exact .dataErased h
   | rebind h h' => exact .rebind h h'
 
+/-- A resumed nesting that agrees with that of an instance is not the state of a position. -/
+theorem ResumedNest.Agrees.not_isLeaf {leaf : Nat → Resumption} {β : Type}
+    {G : β → ResumedNest → Prop} {ϰ : ResumedNest} {νs : List (Nest β)} {A : Term 0 []}
+    (h : ϰ.Agrees sig G (.inst νs) A) : ¬(ϰ.erase leaf).IsLeaf := by
+  cases h <;> exact nofun
+
 section
 
 variable (sig ι P) (names : List Name) (κ : Universe 0) (r : Grade) (Ss : States 0 [])
@@ -86,7 +92,7 @@ theorem Res.evaluates (hd : sig.Distinct) (hleaf : ∀ j, (leaf j).IsLeaf) {H₀
     Res sig ι k q a ν A t w → k → ∀ {σ : β → Nest RunNestLeaf} {G : β → ResumedNest → Prop}
       {E : β → Term 0 [] → Prop} {ϰ : ResumedNest},
       EvaluatesPositions sig ι P names κ r Ss E₀ Ps leaf q σ a E G H₀ →
-      ResumedNest.AgreesAt sig G ϰ ν A → ϰ.ClosedAt 0 → Term.Placed sig ι q E ν A →
+      ResumedNest.Agrees sig G ϰ ν A → ϰ.ClosedAt 0 → Term.Placed sig ι q E ν A →
       ((∃ νs, ν = .inst νs) →
         (A.positionsIn names κ r Grade.one Ss (ν.bind q)).ComputesToType sig ι) →
       ∀ {H : Heap} {c : Nat}, H₀.Extends H →
@@ -173,7 +179,7 @@ theorem ResFields.evaluates (hd : sig.Distinct) (hleaf : ∀ j, (leaf j).IsLeaf)
       ∀ {σ : β → Nest RunNestLeaf} {G : β → ResumedNest → Prop}
       {E : β → Term 0 [] → Prop} {fs : ResumedNestFields} {fse : ResumptionFields},
       EvaluatesPositions sig ι P names κ r Ss E₀ Ps leaf q σ a E G H₀ →
-      ResumedNestFields.AgreesAt sig G mk @ν Θ @θ fs → fs.shift 0 = fs →
+      ResumedNestFields.Agrees sig G mk @ν Θ @θ fs → fs.shift 0 = fs →
       Telescope.Placed sig ι q E mk @ν Θ @θ →
       fse.unfold (.data ks) 0 = fs.erase leaf →
       ∀ {H : Heap} {as : List Nat}, H₀.Extends H →
