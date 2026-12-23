@@ -1,14 +1,14 @@
 module
 
 public import Sic.Core.Resumption.Agreement
+public import Sic.Core.Typing.Block
 import Sic.Core.Positivity.Nesting
 import Sic.Core.Positivity.Substitution
 import Sic.Core.Resumption.Positivity
+import Sic.Core.Resumption.Shift
 import Sic.Core.Typing.Induction
 import Sic.Core.Typing.Presuppositions
 import Sic.Core.Typing.Signature
-public import Sic.Core.Typing.Block
-import Sic.Core.Resumption.Shift
 
 /-!
 # Agreement of the Resumed Nestings

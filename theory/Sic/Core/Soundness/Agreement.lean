@@ -2,10 +2,10 @@ module
 
 public import Sic.Core.Resumption.Agreement
 public import Sic.Core.Typing
+import Sic.Core.Resumption.Shift
 import Sic.Core.Typing.Agreement
 import Sic.Core.Typing.Presuppositions
 import Sic.Core.Typing.Signature
-import Sic.Core.Resumption.Shift
 
 /-!
 # Agreement of the Destructors of a Block
