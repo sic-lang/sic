@@ -756,26 +756,15 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
     (hs : ∀ decl, Entry.typeDeclaration decl ∈ sig' → Entry.typeDeclaration decl ∈ sig) :
     Signature.InstancesResumable sig names r qs ls ps κ χ sig' := by
   intro Γ Δ E qs' ls' ps' as νs hhead hlen hmark hne has
-  obtain ⟨declF, hΔ, hI, hD, hadm⟩ := hhead
-  subst hΔ
-  have hd := hsig.distinct
-  obtain ⟨e₀, y₀, hy₀⟩ := hne
-  have hDn : E ∈ declF.names := by
-    rcases hD.2 with ⟨T', hT', rfl⟩ | ⟨T', hT', rfl⟩
-    · exact TypeDeclaration.name_mem_names hT'
-    · exact TypeDeclaration.codata_name_mem_names hT'
-  obtain ⟨decl, T, hT, -, hdir⟩ | ⟨decl, T, hT, hTmap⟩ := hmark e₀ y₀ hy₀
-  case inr =>
-    have he := hd.entry_unique hT.1 hD.1 (n := E)
-      (hT.2.2 ▸ TypeDeclaration.name_mem_names hT.2.1) hDn
-    injection he with he
-    subst he
+  obtain ⟨decl, hΔ, hI, ⟨hDm, ⟨T, hT⟩ | ⟨T, hT⟩⟩, hadm⟩ := hhead
+  all_goals
+    subst hΔ
+    have hd := hsig.distinct
+    obtain ⟨e₀, y₀, hy₀⟩ := hne
+  case inl =>
+    replace hT : Signature.HasDataType sig' E decl T := ⟨hDm, hT⟩
     have hTm : ∀ {e : Scope.Entry} (y : Var decl.scope e), (Nesting.ofArgs νs y).isPlain = false →
-        decl.DataMapAt y.level := fun y hy => by
-      rcases hmark _ y hy with ⟨decl', T', hT', -, -⟩ | ⟨decl', T', hT', hm⟩
-      · exact (hd.not_hasDataType_hasCodataType hT hT').elim
-      · obtain ⟨rfl, -⟩ := hd.hasDataType_unique hT hT'
-        exact hm
+        decl.DataMapAt y.level := fun y hy => (hmark _ y hy).dataMapAt hd hT
     obtain ⟨sigF, hsuf, hdecl⟩ := hsig.wfTypeDeclaration hT.1
     have hIF : Signature.InstancesResumable sig names r qs ls ps κ Grade.one sigF :=
       Signature.InstancesResumable.regrade (Signature.instancesResumable sigF
@@ -922,21 +911,12 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
       exact ⟨hG, ws, hb.trans (congrArg some hws)⟩
     · obtain ⟨b, hb, hP⟩ := hus c.i (hlt' c.hi)
       exact (hP c rfl).2.2 ws (Option.some.inj (hb.symm.trans hu))
-  have he := hd.entry_unique hT.1 hD.1 (n := E)
-    (hT.2.2 ▸ TypeDeclaration.codata_name_mem_names hT.2.1) hDn
-  injection he with he
-  subst he
+  replace hT : Signature.HasCodataType sig' E decl T := ⟨hDm, hT⟩
   -- Each type that the type reaches is strictly positive at the positions of the arguments.
   have hTmark : ∀ T' ∈ decl.codataTypes, decl.Reaches hI.inst E T'.name →
       ∀ {e : Scope.Entry} (y : Var decl.scope e), (Nesting.ofArgs νs y).isPlain = false →
-        T'.positive y.level = true := fun T' hT' hR _ y hy => by
-    rcases hmark _ y hy with ⟨decl', T₁, hT₁, hp₁, -⟩ | ⟨decl', T', hT', -⟩
-    · obtain ⟨rfl, hTT⟩ := hd.hasCodataType_unique hT hT₁
-      cases hTT
-      exact List.eq_of_nodup_map (TypeDeclaration.codataTypes_nodup (hd.nodup hT.1)) hT' hT.2.1
-        (((TypeDeclaration.reaches_iff_of_direct fun T' h e => hdir T' h e _).1 hR).trans
-          hT.2.2.symm) ▸ hp₁
-    · exact (hd.not_hasDataType_hasCodataType hT' hT).elim
+        T'.positive y.level = true :=
+    fun T' hT' hR _ y hy => (hmark _ y hy).codataMapAt hd hT _ T' hT' hR
   obtain ⟨sigF, hsuf, hdecl⟩ := hsig.wfTypeDeclaration hT.1
   have hIF : Signature.InstancesResumable sig names r qs ls ps κ χ sigF :=
     Signature.instancesResumable sigF (hsig.of_suffix ((List.suffix_cons _ _).trans hsuf))
