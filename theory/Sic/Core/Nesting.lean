@@ -220,6 +220,10 @@ theorem Nesting.liftN_plain :
   | _, 0, _, h => h
   | _, n + 1, _, h => Nesting.liftN_plain n (Nesting.lift_plain h)
 
+theorem Nesting.liftN_plain_eq {α : Type} {Γ : Scope} (n : Nat) :
+    @Nesting.liftN α Γ n (@Nesting.plain _ _) = @Nesting.plain _ _ :=
+  funext fun _ => funext fun x => Nesting.liftN_plain _ (fun _ _ => rfl) _ x
+
 mutual
 
 theorem Term.nest_plain :
@@ -401,6 +405,20 @@ theorem InstanceArgs.exists_ofArgs (mark : Name → Option α) {Γ : Scope} {ν 
       obtain ⟨e, y, hy⟩ := InstanceArgs.exists_ofArgs mark as h
       exact ⟨e, .succ y, hy⟩
 
+theorem Nesting.ofArgs_nil {α : Type} {Δ : Scope} {a : Scope.Entry} (x : Var Δ a) :
+    Nesting.ofArgs (α := α) [] x = .plain := by
+  cases x <;> rfl
+
+theorem Nesting.ofArgs_zero {α : Type} {Δ : Scope} {e : Scope.Entry} (ns : List (Nest α)) :
+    Nesting.ofArgs (Δ := e :: Δ) ns .zero = ns.headD .plain := by
+  cases ns <;> rfl
+
+theorem Nesting.ofArgs_succ {α : Type} {Δ : Scope} {e a : Scope.Entry} (ns : List (Nest α))
+    (x : Var Δ a) : Nesting.ofArgs (Δ := e :: Δ) ns (.succ x) = Nesting.ofArgs ns.tail x := by
+  cases ns with
+  | nil => exact (Nesting.ofArgs_nil x).symm
+  | cons _ _ => rfl
+
 theorem Nesting.isPlain_ofArgs_of_all : {Γ : Scope} → {νs : List (Nest α)} →
     νs.all Nest.isPlain = true → ∀ {e : Scope.Entry} (y : Var Γ e),
       (Nesting.ofArgs νs y).isPlain = true
@@ -462,40 +480,76 @@ theorem Term.instancesAt_blockNest {Γ : Scope} (names : List Name) (A : Term k 
     A.InstancesAt (A.blockNest names) :=
   Term.instancesAt_nest _ (fun _ _ => rfl) A
 
+/-- The names that some marks of a block do not mark are those that no other marks do. -/
+theorem Nest.marks_eq_none {α β : Type} (names : List Name) (f : Name → α) (g : Name → β) :
+    ∀ D, Nest.marks names f D = none → Nest.marks names g D = none := by
+  intro D
+  unfold Nest.marks
+  split <;> simp
+
+/-- A name that the marks of a block do not mark is not marked by those of one of its types. -/
+theorem Nest.marks_singleton_eq_none {α β : Type} {names : List Name} {D : Name} (hD : D ∈ names)
+    (f : Name → α) (g : Name → β) :
+    ∀ E, Nest.marks names f E = none → Nest.marks [D] g E = none := by
+  intro E hE
+  unfold Nest.marks at hE ⊢
+  split at hE
+  · cases hE
+  · next h => exact ite_eq_right fun h' => h (by rwa [List.mem_singleton.1 h'])
+
 mutual
 
-/-- A type that holds no type of the block has the same nesting at any marks of the block. -/
-theorem Term.nest_marks_of_blockNest {α : Type} {k : Nat} (names : List Name) (f : Name → α) :
-    {Γ : Scope} → {Λ₀ : Nesting Name Γ} → (∀ (e : Scope.Entry) (x : Var Γ e), Λ₀ x = .plain) →
-      (Λ : Nesting α Γ) → (A : Term k Γ) → A.nest (Nest.marks names id) @Λ₀ = .plain →
-      A.nest (Nest.marks names f) @Λ = A.nest (fun _ => none) @Λ
+/-- A type without position at some marks has the same nesting at any marks of the same names. -/
+theorem Term.nest_of_unmarked {α β : Type} {k : Nat} {m : Name → Option α} {m' : Name → Option β}
+    (hm : ∀ D, m D = none → m' D = none) :
+    {Γ : Scope} → {Λ₀ : Nesting α Γ} → (∀ (e : Scope.Entry) (x : Var Γ e), Λ₀ x = .plain) →
+      (Λ : Nesting β Γ) → (A : Term k Γ) → A.nest m @Λ₀ = .plain →
+      A.nest m' @Λ = A.nest (fun _ => none) @Λ
   | _, _, _, _, .var _ _, _ => rfl
   | _, _, h₀, Λ, .inst D _ _ _ as, hA => by
-    by_cases hD : D ∈ names
-    · simp only [Term.nest, Nest.marks, hD, ite_true] at hA
+    cases hD : m D with
+    | some _ =>
+      simp only [Term.nest, hD] at hA
       cases hA
-    · simp only [Term.nest, Nest.marks, hD, ite_false] at hA ⊢
-      rw [InstanceArgs.nest_marks_of_blockNest names f h₀ Λ as (Nest.all_isPlain_of_ofArgs hA)]
+    | none =>
+      simp only [Term.nest, hD, hm D hD] at hA ⊢
+      rw [InstanceArgs.nest_of_unmarked hm h₀ Λ as (Nest.all_isPlain_of_ofArgs hA)]
   | _, _, _, _, .sort _, _ | _, _, _, _, .const .., _ | _, _, _, _, .ctor .., _
   | _, _, _, _, .recursor .., _ | _, _, _, _, .obs .., _ | _, _, _, _, .corec .., _
   | _, _, _, _, .equality .., _ | _, _, _, _, .refl .., _ | _, _, _, _, .transp .., _
   | _, _, _, _, .propExt .., _ | _, _, _, _, .coind .., _ => rfl
 
-/-- Arguments that hold no type of the block have the same nestings at any marks of the block. -/
-theorem InstanceArgs.nest_marks_of_blockNest {α : Type} {k : Nat} (names : List Name)
-    (f : Name → α) :
-    {Γ Δ : Scope} → {Λ₀ : Nesting Name Γ} → (∀ (e : Scope.Entry) (x : Var Γ e), Λ₀ x = .plain) →
-      (Λ : Nesting α Γ) → (as : InstanceArgs k Γ Δ) →
-      (as.nest (Nest.marks names id) @Λ₀).all Nest.isPlain = true →
-      as.nest (Nest.marks names f) @Λ = as.nest (fun _ => none) @Λ
+/-- Arguments without position at some marks have the same nestings at any marks of the same names.
+-/
+theorem InstanceArgs.nest_of_unmarked {α β : Type} {k : Nat} {m : Name → Option α}
+    {m' : Name → Option β} (hm : ∀ D, m D = none → m' D = none) :
+    {Γ Δ : Scope} → {Λ₀ : Nesting α Γ} → (∀ (e : Scope.Entry) (x : Var Γ e), Λ₀ x = .plain) →
+      (Λ : Nesting β Γ) → (as : InstanceArgs k Γ Δ) →
+      (as.nest m @Λ₀).all Nest.isPlain = true →
+      as.nest m' @Λ = as.nest (fun _ => none) @Λ
   | _, _, _, _, _, .nil, _ => rfl
-  | _, _, _, h₀, Λ, .snoc as B, h => by
-    simp only [InstanceArgs.nest, List.all_cons, Bool.and_eq_true] at h ⊢
-    rw [Term.nest_marks_of_blockNest names f (Nesting.liftN_plain _ h₀) _ B
-        (Nest.isPlain_iff.1 h.1),
-      InstanceArgs.nest_marks_of_blockNest names f h₀ Λ as h.2]
+  | _, _, _, h₀, Λ, .snoc (e := e) as B, has => by
+    simp only [InstanceArgs.nest, List.all_cons, Bool.and_eq_true] at has ⊢
+    rw [Term.nest_of_unmarked hm (Nesting.liftN_plain _ h₀) (Nesting.liftN e.params.length Λ) B
+        (Nest.isPlain_iff.1 has.1), InstanceArgs.nest_of_unmarked hm h₀ Λ as has.2]
 
 end
+
+theorem Args.nest_of_unmarked {α β : Type} {m : Name → Option α} {m' : Name → Option β}
+    (hm : ∀ D, m D = none → m' D = none) {Γ : Scope} (Λ : Nesting β Γ) :
+    {ps : List Parameter} → (ts : Args k Γ ps) →
+      (∀ ν ∈ ts.nest m Nesting.plain, ν = .plain) → ts.nest m' @Λ = ts.nest (fun _ => none) @Λ
+  | [], .nil, _ => rfl
+  | _ :: _, .cons t ts, h => by
+    rw [Args.nest, Args.nest, Term.nest_of_unmarked hm (fun _ _ => rfl) _ t (h _ (.head _)),
+      Args.nest_of_unmarked hm Λ ts fun ν hν => h ν (.tail _ hν)]
+
+/-- A type that holds no type of the block has the same nesting at any marks of the block. -/
+theorem Term.nest_marks_of_blockNest {α : Type} {k : Nat} (names : List Name) (f : Name → α)
+    {Γ : Scope} {Λ₀ : Nesting Name Γ} (h₀ : ∀ (e : Scope.Entry) (x : Var Γ e), Λ₀ x = .plain)
+    (Λ : Nesting α Γ) (A : Term k Γ) (hA : A.nest (Nest.marks names id) @Λ₀ = .plain) :
+    A.nest (Nest.marks names f) @Λ = A.nest (fun _ => none) @Λ :=
+  Term.nest_of_unmarked (Nest.marks_eq_none names id f) h₀ Λ A hA
 
 /-- `nest_𝒟(Θ)`: the nesting of the type of each entry of a telescope, in order.
 RFC: `\mathsf{nest}_\Theta` -/
@@ -665,6 +719,17 @@ theorem Destructors.Pos.nesting_apply {α β : Type} {s : Nest α → Nest β} (
   | _, _, _, _, _, _, _, _, _, .here, hν => hν
   | _, _, _, _, _, _, _, _, _, .there h, hν => h.nesting_apply hs (Nesting.lift_apply hs hν)
 
+/-- The variables in scope at a destructor have no position when the variables of the scope of the
+destructors have none. -/
+theorem Destructors.Pos.nesting_plain {α : Type} {k' : Nat} {d : Name} {p q ς : Grading.Grade}
+    {ps : List Parameter} {Γ Ξ : Scope} {ns : List Name} {ds : Destructors k' Γ ns}
+    {Θ : Telescope k' Ξ ps} {B : Term k' (Ξ.extend ps.length)}
+    {ψ : ResultOwnership Grading.Grade ps.length} (h : Destructors.Pos d p q ς ds Ξ Θ B ψ) :
+    @Eq (Nesting α Ξ) (h.nesting Nesting.plain) Nesting.plain :=
+  funext fun e => funext fun x =>
+    (h.nesting_apply (α := α) (ν := Nesting.plain) (s := fun _ : Nest α => .plain) rfl
+      (fun _ _ => rfl) e x).symm
+
 /-- The nesting of the result of each destructor of a block whose types are named `names`, in order,
 whose positions hold the names of these types: a recursive destructor has a position that holds the
 type of its result, and a nested destructor holds types of the block in its result below other
@@ -811,9 +876,7 @@ theorem Term.holds_of_mem_nest {names : List Name} {Γ Δ : Scope} {E D : Name}
 theorem InstanceArgs.blockNest_mem_nest (names : List Name) {Γ Δ : Scope} {e : Scope.Entry}
     (as : InstanceArgs k Γ Δ) (B : Term k (Γ.extend e.params.length)) :
     B.blockNest names ∈ (as.snoc B).nest (Nest.marks names id) Nesting.plain := by
-  have h : @Nesting.liftN Name Γ e.params.length (@Nesting.plain _ _) = @Nesting.plain _ _ :=
-    funext fun _ => funext fun x => Nesting.liftN_plain _ (fun _ _ => rfl) _ x
-  rw [InstanceArgs.nest, h]
+  rw [InstanceArgs.nest, Nesting.liftN_plain_eq]
   exact .head _
 
 /-- The codata type `E` of the block reaches the type `D` at the instance `I`: `D` is `E` itself, or

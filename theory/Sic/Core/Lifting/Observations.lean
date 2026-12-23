@@ -40,20 +40,6 @@ variable {k : Nat} {sig : Signature} {v : Lifting.Variables}
 The nestings of the parameters of an instance are those of its arguments, the last one first, and no
 position for the parameters after them. -/
 
-theorem Nesting.ofArgs_nil {α : Type} {Δ : Scope} {a : Scope.Entry} (x : Var Δ a) :
-    Nesting.ofArgs (α := α) [] x = .plain := by
-  cases x <;> rfl
-
-theorem Nesting.ofArgs_zero {α : Type} {Δ : Scope} {e : Scope.Entry} (ns : List (Nest α)) :
-    Nesting.ofArgs (Δ := e :: Δ) ns .zero = ns.headD .plain := by
-  cases ns <;> rfl
-
-theorem Nesting.ofArgs_succ {α : Type} {Δ : Scope} {e a : Scope.Entry} (ns : List (Nest α))
-    (x : Var Δ a) : Nesting.ofArgs (Δ := e :: Δ) ns (.succ x) = Nesting.ofArgs ns.tail x := by
-  cases ns with
-  | nil => exact (Nesting.ofArgs_nil x).symm
-  | cons _ _ => rfl
-
 theorem Nesting.ofArgs_weakenN {α : Type} (n : Nat) {Δ : Scope} (νs : List (Nest α))
     {a : Scope.Entry} (x : Var Δ a) :
     Nesting.ofArgs (Δ := Δ.extend n) νs (x.weakenN n) = Nesting.ofArgs (νs.drop n) x := by
@@ -158,10 +144,10 @@ theorem Subst.Nests.snocObs {α : Type} {Γ Δ : Scope} {θ : Subst k Γ Δ} {ν
 
 mutual
 
-theorem Term.nest_subst_of {α : Type} :
+theorem Term.nest_subst_of {α : Type} {mark : Name → Option α} :
     {Γ Δ : Scope} → {θ : Subst k Γ Δ} → {ν : Nesting α Δ} → {ν' : Nesting α Γ} →
       Subst.Nests θ @ν @ν' → (A : Term k Δ) →
-        (A.subst θ).nest (fun _ => none) @ν' = A.nest (fun _ => none) @ν
+        (A.subst θ).nest mark @ν' = A.nest mark @ν
   | _, _, θ, _, _, h, .var x ts => by
     rw [Term.subst]
     rcases h x with ⟨hν, Ξ, D, qs, ls, ps, as, t, d, bs, hθ⟩ | ⟨y, us, hθ, hν⟩
@@ -182,10 +168,10 @@ theorem Term.nest_subst_of {α : Type} :
   | _, _, _, _, _, _, .transp .. | _, _, _, _, _, _, .propExt .. | _, _, _, _, _, _, .coind .. => by
     rw [Term.subst]; rfl
 
-theorem InstanceArgs.nest_subst_of {α : Type} :
+theorem InstanceArgs.nest_subst_of {α : Type} {mark : Name → Option α} :
     {Γ Δ Ξ : Scope} → {θ : Subst k Γ Δ} → {ν : Nesting α Δ} → {ν' : Nesting α Γ} →
       Subst.Nests θ @ν @ν' → (as : InstanceArgs k Δ Ξ) →
-        (as.subst θ).nest (fun _ => none) @ν' = as.nest (fun _ => none) @ν
+        (as.subst θ).nest mark @ν' = as.nest mark @ν
   | _, _, _, _, _, _, _, .nil => rfl
   | _, _, _, _, _, _, h, .snoc as B => by
     rw [InstanceArgs.subst, InstanceArgs.nest, InstanceArgs.nest,
@@ -946,7 +932,8 @@ theorem TypeDeclaration.Lifts.observation {decl : TypeDeclaration} {D : Name}
   obtain ⟨m, hps, _, _, _, _, hL₁, -, hIs, hΘ, h₁, -, h₂, h₃, h₄⟩ :=
     hL.result hsig hT hρ hI has bs t hd hd' o'
   rw [hP] at hL₁
-  exact ⟨m, hps, hΘ, (hL₁.instantiate rfl (hIs.liftN ps₁.length)).congr h₁ h₂ h₃ h₄⟩
+  exact ⟨m, hps, hΘ, ((hL₁.instantiate (Term.nest_plain (fun _ _ => rfl) _).symm
+    (hIs.liftN ps₁.length) .none).congr h₁ h₂ h₃ h₄)⟩
 
 /-- The result of a recursive destructor of a lifting at an instance is the lifting itself, at the
 arguments that vary of the result of the destructor that it lifts and at the observation of the
