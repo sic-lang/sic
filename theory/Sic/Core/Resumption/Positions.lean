@@ -38,11 +38,6 @@ theorem Nesting.source_ofArgs_ne_plain {Δ : Scope} {νs : List (Nest Position)}
     Nesting.ofArgs (Nest.sources νs) x ≠ .plain ↔ Nesting.ofArgs νs x ≠ .plain := by
   rw [Nesting.source_ofArgs, Ne, Nest.source_eq_plain]
 
-theorem Nest.length_sources : (νs : List (Nest Position)) →
-    (Nest.sources νs).length = νs.length
-  | [] => rfl
-  | _ :: νs => congrArg (· + 1) (Nest.length_sources νs)
-
 mutual
 
 theorem Nest.source_corec : (ν : Nest Name) → (ν.map Position.corec).source = ν

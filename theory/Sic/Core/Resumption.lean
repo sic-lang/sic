@@ -761,42 +761,6 @@ variable {maps : ResumedMaps} {names : List Name}
 
 mutual
 
-/-- A type that holds no type of the block has the same resumed nesting at any marks of the block.
--/
-theorem Term.resumedNest_marks_of_blockNest (f : Name → ResumedNest) :
-    {Γ : Scope} → {Λ₀ : Nesting Name Γ} → (∀ (e : Scope.Entry) (x : Var Γ e), Λ₀ x = .plain) →
-      (Λ : ResumedNesting Γ) → (A : Term k Γ) → A.nest (Nest.marks names id) @Λ₀ = .plain →
-        A.resumedNest maps (Nest.marks names f) Λ = A.resumedNest maps (fun _ => none) Λ
-  | _, _, _, _, .var _ _, _ => rfl
-  | _, _, h₀, Λ, .inst D _ _ _ as, hA => by
-    by_cases hD : D ∈ names
-    · simp only [Term.nest, Nest.marks, hD, ↓reduceIte] at hA
-      cases hA
-    · simp only [Term.nest, Nest.marks, hD, ↓reduceIte] at hA
-      simp only [Term.resumedNest, Nest.marks, hD, ↓reduceIte,
-        InstanceArgs.resumedNests_marks_of_blockNest f h₀ Λ as (Nest.all_isPlain_of_ofArgs hA)]
-  | _, _, _, _, .sort _, _ | _, _, _, _, .const .., _ | _, _, _, _, .ctor .., _
-  | _, _, _, _, .recursor .., _ | _, _, _, _, .obs .., _ | _, _, _, _, .corec .., _
-  | _, _, _, _, .equality .., _ | _, _, _, _, .refl .., _ | _, _, _, _, .transp .., _
-  | _, _, _, _, .propExt .., _ | _, _, _, _, .coind .., _ => rfl
-
-theorem InstanceArgs.resumedNests_marks_of_blockNest (f : Name → ResumedNest) :
-    {Γ Δ : Scope} → {Λ₀ : Nesting Name Γ} → (∀ (e : Scope.Entry) (x : Var Γ e), Λ₀ x = .plain) →
-      (Λ : ResumedNesting Γ) → (as : InstanceArgs k Γ Δ) →
-        (as.nest (Nest.marks names id) @Λ₀).all Nest.isPlain = true →
-        as.resumedNests maps (Nest.marks names f) Λ = as.resumedNests maps (fun _ => none) Λ
-  | _, _, _, _, _, .nil, _ => rfl
-  | _, _, _, h₀, Λ, .snoc as B, h => by
-    simp only [InstanceArgs.nest, List.all_cons, Bool.and_eq_true] at h
-    rw [InstanceArgs.resumedNests, InstanceArgs.resumedNests,
-      Term.resumedNest_marks_of_blockNest f (Nesting.liftN_plain _ h₀) _ B
-        (Nest.isPlain_iff.1 h.1),
-      InstanceArgs.resumedNests_marks_of_blockNest f h₀ Λ as h.2]
-
-end
-
-mutual
-
 /-- The resumed nesting of a type has a position exactly when its nesting has one, when those of
 its variables do. -/
 theorem Term.resumedNest_isPlain

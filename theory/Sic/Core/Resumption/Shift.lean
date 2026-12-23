@@ -106,20 +106,6 @@ where
     | _ :: _, _ :: _, _, .zero => rfl
     | _ :: _, _ :: ϰs, _, .succ x => of_var ϰs x
 
-theorem Destructors.Pos.resumedNesting_shift {d : Name} {p q ς : Grade} {ps : List Parameter}
-    {c : Nat} :
-    {Γ : Scope} → {ns : List Name} → {ds : Destructors k Γ ns} → {Ξ : Scope} →
-      {Θ : Telescope k Ξ ps} → {B : Term k (Ξ.extend ps.length)} →
-      {ψ : ResultOwnership Grade ps.length} → (hpos : Destructors.Pos d p q ς ds Ξ Θ B ψ) →
-      (Λ : ResumedNesting Γ) →
-        (hpos.resumedNesting (ResumedNesting.shift Λ c) : ResumedNesting Ξ) =
-          @ResumedNesting.shift Ξ (hpos.resumedNesting Λ) c
-  | _, _, _, _, _, _, _, .here, _ => rfl
-  | _, _, _, _, _, _, _, .there hpos, Λ => by
-    have h := hpos.resumedNesting_shift (c := c) (ResumedNesting.lift Λ)
-    rw [ResumedNesting.shift_lift] at h
-    exact h
-
 /-! ## Shift of the Nesting of a Type -/
 
 /-- The maps commute with the shift of the resumed nestings of the arguments. -/

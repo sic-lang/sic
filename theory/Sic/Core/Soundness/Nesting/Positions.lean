@@ -318,14 +318,6 @@ theorem NestPos.restrict {p : α → Prop} (h₁ : Nest.All p τ₁) (h₂ : Nes
 
 variable {β : Type} {f : α → β} {F : β → Term 0 [] → Term 0 [] → Prop}
 
-/-- The types at the positions that `f` gives are those at the positions that it reads. -/
-theorem NestPos.map :
-    NestPos sig ι (fun a => F (f a)) use τ₁ τ₂ A₁ A₂ →
-      NestPos sig ι F use (τ₁.map f) (τ₂.map f) A₁ A₂ :=
-  NestPos.transport (r := fun a b => b = f a) (fun _ _ _ h h' => h.trans h'.symm)
-    (fun _ _ _ _ e h => e ▸ h) (Nest.rel_map (r := fun a b => b = f a) (fun _ => rfl) _)
-    (Nest.rel_map (r := fun a b => b = f a) (fun _ => rfl) _)
-
 /-- The types at the positions that an injective `f` reads are those at the positions that it
 gives. -/
 theorem NestPos.of_map (hf : ∀ a b, f a = f b → a = b) :

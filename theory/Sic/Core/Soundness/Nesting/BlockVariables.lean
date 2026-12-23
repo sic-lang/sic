@@ -50,27 +50,6 @@ theorem Context.blockVariables_substLevels {k' : Nat} {Γ : Scope} {ps : List Pa
     rw [Context.blockVariables_substLevels ls' ctx Θ κ n, Telescope.substLevels_rename]
     rfl
 
-theorem Context.SecondOrderIn.blockVariables {Γ : Scope} {ps : List Parameter}
-    {ctx : Context k Γ} {Θ : Telescope k Γ ps} {κ : Universe k} :
-    (n : Nat) → (z : Var (Scope.extendBy [] (.family ps) n) (.family ps)) →
-      {Θ' : Telescope k (Γ.extendBy (.family ps) n) ps} →
-      {A' : Term k ((Γ.extendBy (.family ps) n).extend ps.length)} →
-      (ctx.blockVariables Θ κ n).SecondOrderIn (Ren.liftBy _ n Ren.empty z) Θ' A' →
-        Θ' = Θ.rename (Ren.weakenBy _ n)
-  | 0, z, _, _, _ => nomatch z
-  | n + 1, .zero, _, _, h => by
-    change ((ctx.blockVariables Θ κ n).secondOrder (Θ.rename (Ren.weakenBy _ n)) (.sort κ)
-      ⟨none, fun _ => none⟩).SecondOrderIn .zero _ _ at h
-    cases h
-    exact Telescope.rename_rename_of (fun _ => rfl) Θ
-  | n + 1, .succ z, _, _, h => by
-    change ((ctx.blockVariables Θ κ n).secondOrder (Θ.rename (Ren.weakenBy _ n)) (.sort κ)
-      ⟨none, fun _ => none⟩).SecondOrderIn (Ren.liftBy _ n Ren.empty z).succ _ _ at h
-    cases h with
-    | succSecondOrder h =>
-      rw [Context.SecondOrderIn.blockVariables n z h]
-      exact Telescope.rename_rename_of (fun _ => rfl) Θ
-
 theorem WfCtx.of_blockVariables {sig : Signature} {Γ : Scope} {ps : List Parameter}
     {ctx : Context k Γ} {Θ : Telescope k Γ ps} {κ : Universe k} :
     (n : Nat) → WfCtx sig (ctx.blockVariables Θ κ n) → WfCtx sig ctx
