@@ -293,7 +293,7 @@ theorem PosInduction.resumed (hd : sig.Distinct) (hpre : sig.HasPrelude)
     have hprop : ∀ {D' A}, Y D' A → D' ∈ decl.names →
         (∃ n, A.IsTypeOfSort sig .prop n) → False := by
       rintro D' A hY hD ⟨n, hn⟩
-      obtain ⟨l, hIl, as', rfl⟩ := hi _ _ hY
+      obtain ⟨-, l, hIl, as', rfl, -⟩ := hi _ _ hY
       exact Term.IsTypeOfSort.inst_not_prop hd h.1 hD hIl hκ hn
     by_cases hν : (Nest.bindList g νs).all Nest.isPlain = true
     · -- No position is resumed: the term is kept.
@@ -632,7 +632,7 @@ theorem PosInduction.resumed (hd : sig.Distinct) (hpre : sig.HasPrelude)
     have hprop : ∀ {D' A}, Y D' A → D' ∈ decl.names →
         (∃ n, A.IsTypeOfSort sig .prop n) → False := by
       rintro D' A hY hD ⟨n, hn⟩
-      obtain ⟨l, hIl, as', rfl⟩ := hi _ _ hY
+      obtain ⟨l, hIl, as', rfl, -⟩ := hi _ _ hY
       exact Term.IsTypeOfSort.inst_not_prop hd h.1 hD hIl hκ hn
     have hL : Level.ListEquiv (List.ofFn fun i => Level.ofNat (σ i)) l₁ :=
       Level.ListEquiv.of_getFin (by simp) hI.levels fun i => by
