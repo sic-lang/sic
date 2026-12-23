@@ -35,7 +35,7 @@ theorem Term.Resumed.unique (hd : sig.Distinct) {names : List Name} {r : Grade}
   | _, _, _, _, _, _, _, _, .next .., h₂ => by cases h₂; rfl
   | _, _, _, _, _, _, _, _,
       .codata (decl := decl) (T := T₁) (E := E) (qs' := qs') (ls' := ls') (ps' := ps') (as := as)
-        h₁ hI _ _ _ _ _ hgl₁ hgs₁ hgo₁ hgt₁, h₂ => by
+        h₁ hI _ hdir _ _ _ hgl₁ hgs₁ hgo₁ hgt₁, h₂ => by
     generalize hA : Term.inst E qs' ls' ps' as = A at h₂
     cases h₂ with
     | data h₂ =>
@@ -54,13 +54,10 @@ theorem Term.Resumed.unique (hd : sig.Distinct) {names : List Name} {r : Grade}
       obtain ⟨g₂, hg₂⟩ := hgs₂ c
       refine hg₁.trans ((congrArg (fun g => some (⟨_, _, _, g⟩ :
         Σ n m a, Term k (((_ : Scope).extend n).extend m |>.extend a))) ?_).trans hg₂.symm)
-      have hT' := List.mem_of_getElem?
-        (TypeDeclaration.codataTypes_getElem?_of_codataCases (List.mem_of_getElem? c.hi))
       by_cases hn : c.T'.name = E
-      · have hT : c.T' = T₁ := List.eq_of_nodup_map
-          (TypeDeclaration.codataTypes_nodup (hd.nodup h₁.1)) hT' h₁.2.1 (hn.trans h₁.2.2.symm)
+      · have hT := (hdir.reaches_iff (I := hI.inst)).2 hn
         exact Term.Resumed.unique hd (hgt₁ c g₁ hT hg₁) (hgt₂ c g₂ hT hg₂)
-      · have hT : c.T' ≠ T₁ := fun e => hn (e ▸ h₁.2.2)
+      · have hT := fun h => hn ((hdir.reaches_iff (I := hI.inst)).1 h)
         exact (hgo₁ c g₁ hT hg₁).trans (hgo₂ c g₂ hT hg₂).symm
   | _, _, _, _, _, _, _, _,
       .data (decl := decl) (E := E) (qs' := qs') (ls' := ls') (ps' := ps') (as := as)

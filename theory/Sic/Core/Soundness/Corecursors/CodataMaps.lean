@@ -655,7 +655,7 @@ theorem Term.Resumed.codata_map (hd : sig.Distinct) {decl : TypeDeclaration} {D 
     refine ⟨hI', _, _, rfl, hin, hdir T hTm rfl _, hpo, hind, rfl, ?_, ?_⟩
     · intro d p q ς ps' Ξ Θ B ψ hpos
       obtain ⟨i, j, hi⟩ := hcase hpos
-      exact hnest ⟨i, j, T, d, p, q, ς, _, Ξ, Θ, B, ψ, hi, hpos⟩ rfl
+      exact hnest ⟨i, j, T, d, p, q, ς, _, Ξ, Θ, B, ψ, hi, hpos⟩ .refl
     intro d p q ς ps' Ξ Θ B ψ hpos a x
     obtain ⟨i, j, hi⟩ := hcase hpos
     let c : decl.CodataCase hI'.inst := ⟨i, j, T, d, p, q, ς, _, Ξ, Θ, B, ψ, hi, hpos⟩
@@ -669,7 +669,8 @@ theorem Term.Resumed.codata_map (hd : sig.Distinct) {decl : TypeDeclaration} {D 
         (Subst.append bs.toSubst s.toSubst) = gs :=
       (DestructorBranches.subst_rename_weakenN_append _ s _).trans
         (DestructorBranches.subst_rename_weakenN_closed _ _)
-    have hr₁ := (hgt c g rfl hg).subst (Subst.liftN ps'.length (Subst.append bs.toSubst s.toSubst))
+    have hr₁ := (hgt c g .refl hg).subst
+      (Subst.liftN ps'.length (Subst.append bs.toSubst s.toSubst))
     rw [States.subst_liftN_rename_weakenN, DestructorBranches.subst_liftN_rename_weakenN,
       eSs, egs, hI'.mapResult_subst_append as' bs _ x c,
       hI'.mapObservation_subst_append _ bs _ x c] at hr₁

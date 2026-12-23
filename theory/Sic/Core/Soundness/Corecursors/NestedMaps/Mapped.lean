@@ -321,9 +321,9 @@ theorem Term.Mapped.codata (hd : sig.Distinct) {decl : TypeDeclaration} {D : Nam
     obtain ⟨i, hi⟩ := List.mem_iff_getElem?.1
       (TypeDeclaration.mem_codataCases_of hj hpos.mem)
     let c : decl.CodataCase hI'.inst := ⟨i, j, T, d, p, q, ς, _, Ξ, Θ, B, ψ, hi, hpos⟩
-    refine ⟨hnest c rfl, fun L θ f τ hθ => ?_⟩
+    refine ⟨hnest c .refl, fun L θ f τ hθ => ?_⟩
     obtain ⟨g, hg⟩ := hgs c
-    refine ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, ?_, hgt c g rfl hg⟩
+    refine ⟨_, _, _, _, _, _, _, _, _, _, _, _, _, _, ?_, hgt c g .refl hg⟩
     rw [← Term.subst_append]
     refine Term.SameHeads.subst_left (Term.sameHeads_subst _ _ _ _ _
       (Subst.liftN_sameHeads _ _ _ (hpos.sameHeads_obsSubst fun e x => ?_)) B) _

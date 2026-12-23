@@ -758,6 +758,37 @@ another type of the block, at any instance. -/
 def TypeDeclaration.DirectCodata (decl : TypeDeclaration) (D : Name) : Prop :=
   ∀ T ∈ decl.codataTypes, T.name = D → ∀ I, (T.body I).Direct decl.names D
 
+/-- The nesting `λ` holds the position `a`, itself or below an instance. -/
+inductive Nest.Holds (a : α) : Nest α → Prop where
+  /-- The position itself. -/
+  | direct : Nest.Holds a (.direct a)
+  /-- A position of an argument of an instance. -/
+  | inst {ν : Nest α} {νs : List (Nest α)} (hν : ν ∈ νs) (h : Nest.Holds a ν) :
+      Nest.Holds a (.inst νs)
+
+/-- The codata type `E` of the block reaches the type `D` at the instance `I`: `D` is `E` itself, or
+the result of a destructor of a type that `E` reaches holds `D`, directly or nested. -/
+inductive TypeDeclaration.Reaches (decl : TypeDeclaration)
+    (I : Instance decl.sorts decl.grades) (E : Name) : Name → Prop where
+  /-- The type itself. -/
+  | refl : decl.Reaches I E E
+  /-- A type that the result of a destructor of a type reached holds. -/
+  | step {T : CodataType decl.sorts decl.grades decl.levels decl.scope} {ν : Nest Name}
+      {D : Name} (h : decl.Reaches I E T.name) (hT : T ∈ decl.codataTypes)
+      (hν : ν ∈ (T.body I).nest decl.names) (hD : ν.Holds D) : decl.Reaches I E D
+
+/-- A codata type without nested destructor, and without recursive destructor to another type of the
+block, reaches only itself. -/
+theorem TypeDeclaration.DirectCodata.reaches_iff {decl : TypeDeclaration} {E D : Name}
+    (hdir : decl.DirectCodata E) {I : Instance decl.sorts decl.grades} :
+    decl.Reaches I E D ↔ D = E := by
+  refine ⟨fun h => ?_, fun h => h ▸ .refl⟩
+  induction h with
+  | refl => rfl
+  | step _ hT hν hD ih =>
+    rcases hdir _ hT ih I _ hν with rfl | rfl <;> cases hD
+    rfl
+
 /-- A codata type of the block has, at the instance `I`, a nested destructor, whose result holds
 types of the block below other declared types. -/
 def TypeDeclaration.HasNested (decl : TypeDeclaration) (I : Instance decl.sorts decl.grades) :

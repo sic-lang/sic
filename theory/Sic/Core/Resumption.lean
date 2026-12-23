@@ -208,10 +208,10 @@ inductive Term.Resumed (sig : Signature) (names : List Name) (r : Grade) (qs : L
   not depend on a destructor before them whose result has a position: the corecursor of this
   instance from the term, whose state `z` of each type of the block is a term of this type at the
   types of the positions.
-  Its branch of each destructor of the type resumes the observation of `z` by this destructor, at
-  the nesting of its result, whose variables are the parameters of the type, at the nestings of
-  their arguments, and whose types of the block give a new state; and its branch of each destructor
-  of the other types of the block is `z`.
+  Its branch of each destructor of a type that the type reaches, `TypeDeclaration.Reaches`, resumes
+  the observation of `z` by this destructor, at the nesting of its result, whose variables are the
+  parameters of the type, at the nestings of their arguments, and whose types of the block give a
+  new state; and its branch of each destructor of the other types of the block is `z`.
   The positions below the instance require the ownership `11ᵖ`, as `Term.positionsIn` gives them.
   -/
   | codata {χ : Grade} {Γ : Scope} {Ss : States k Γ} {gs : DestructorBranches k Γ} {t : Term k Γ}
@@ -227,7 +227,8 @@ inductive Term.Resumed (sig : Signature) (names : List Name) (r : Grade) (qs : L
         Nesting.ofArgs (Nest.sources νs) x ≠ .plain → x.level < decl.uniformScope.length ∧
           Destructors.Positive (fun _ _ => True) x (T.body hI.inst))
       (hind : (T.body hI.inst).Independent (Nesting.ofArgs (Nest.sources νs)))
-      (hnest : ∀ c : decl.CodataCase hI.inst, c.T' = T → c.B.blockNest decl.names = .direct E →
+      (hnest : ∀ c : decl.CodataCase hI.inst, decl.Reaches hI.inst E c.T'.name →
+        c.B.blockNest decl.names = .direct E →
         c.B.nest (fun _ => none)
           (Nesting.liftN c.ps₁.length (c.hd.nesting (Nesting.ofArgs (Nest.sources νs)))) =
             .inst (Nest.sources νs))
@@ -236,11 +237,13 @@ inductive Term.Resumed (sig : Signature) (names : List Name) (r : Grade) (qs : L
         gs'.get c.i = some ⟨decl.varyingParams.length, 1, c.ps₁.length, g⟩)
       (hgo : ∀ (c : decl.CodataCase hI.inst)
         (g : Term k (((Γ.extend decl.varyingParams.length).extend 1).extend c.ps₁.length)),
-        c.T' ≠ T → gs'.get c.i = some ⟨decl.varyingParams.length, 1, c.ps₁.length, g⟩ →
+        ¬decl.Reaches hI.inst E c.T'.name →
+        gs'.get c.i = some ⟨decl.varyingParams.length, 1, c.ps₁.length, g⟩ →
         g = (Term.var₀ .zero).rename (Ren.weakenN c.ps₁.length))
       (hgt : ∀ (c : decl.CodataCase hI.inst)
         (g : Term k (((Γ.extend decl.varyingParams.length).extend 1).extend c.ps₁.length)),
-        c.T' = T → gs'.get c.i = some ⟨decl.varyingParams.length, 1, c.ps₁.length, g⟩ →
+        decl.Reaches hI.inst E c.T'.name →
+        gs'.get c.i = some ⟨decl.varyingParams.length, 1, c.ps₁.length, g⟩ →
         Term.Resumed sig names r qs ls ps κ (hI.mapOwnership c)
           (((Ss.rename (Ren.weakenN _)).rename (Ren.weakenN 1)).rename (Ren.weakenN _))
           (((gs.rename (Ren.weakenN _)).rename (Ren.weakenN 1)).rename (Ren.weakenN _))

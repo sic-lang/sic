@@ -1109,6 +1109,11 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
     have hsrc : ∀ {e : Scope.Entry} (x : Var decl.scope e),
         Nesting.ofArgs (Nest.sources νs) x ≠ .plain → (Nesting.ofArgs νs x).isPlain = false :=
       fun x hx => Nest.isPlain_eq_false (Nesting.source_ofArgs_ne_plain.1 hx)
+    have hsame : ∀ c : decl.CodataCase hI.inst, decl.Reaches hI.inst E c.T'.name → c.T' = T :=
+      fun c hR => List.eq_of_nodup_map (TypeDeclaration.codataTypes_nodup (hd.nodup hT.1))
+        (List.mem_of_getElem?
+          (TypeDeclaration.codataTypes_getElem?_of_codataCases (List.mem_of_getElem? c.hi)))
+        hT.2.1 ((hdir.reaches_iff.1 hR).trans hT.2.2.symm)
     have hnest : ∀ c : decl.CodataCase hI.inst, c.T' = T →
         c.B.blockNest decl.names = .direct E → c.B.nest (fun _ => none)
           (Nesting.liftN c.ps₁.length (c.hd.nesting (Nesting.ofArgs (Nest.sources νs)))) =
@@ -1183,8 +1188,9 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
     let Branch (c : decl.CodataCase hI.inst)
         (g : Term k (((Γ'.extend decl.varyingParams.length).extend 1).extend c.ps₁.length)) :
         Prop :=
-      (c.T' ≠ T → g = (Term.var₀ .zero).rename (Ren.weakenN c.ps₁.length)) ∧
-      (c.T' = T →
+      (¬decl.Reaches hI.inst E c.T'.name →
+        g = (Term.var₀ .zero).rename (Ren.weakenN c.ps₁.length)) ∧
+      (decl.Reaches hI.inst E c.T'.name →
         Term.Resumed sig names r qs ls ps κ (hI.mapOwnership c)
           (((Ss.rename (Ren.weakenN _)).rename (Ren.weakenN 1)).rename (Ren.weakenN _))
           (((gs.rename (Ren.weakenN _)).rename (Ren.weakenN 1)).rename (Ren.weakenN _))
@@ -1205,11 +1211,10 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
               (hd.destructors_nodup ⟨hT.1, hT', rfl⟩) hc'
             exact ⟨g, rfl, hg⟩⟩
         by_cases hn : c.T'.name = E
-        · have hTT := List.eq_of_nodup_map (TypeDeclaration.codataTypes_nodup (hd.nodup hT.1))
-            hT' hT.2.1 (hn.trans hT.2.2.symm)
-          obtain ⟨g, hg⟩ := inner c hTT
+        · have hTT := (hdir.reaches_iff (I := hI.inst)).2 hn
+          obtain ⟨g, hg⟩ := inner c (hsame c hTT)
           exact ⟨g, fun h => absurd hTT h, fun _ => hg⟩
-        · have hTT : c.T' ≠ T := fun h => hn (h ▸ hT.2.2)
+        · have hTT := fun h => hn ((hdir.reaches_iff (I := hI.inst)).1 h)
           exact ⟨_, fun _ => rfl, fun h => absurd h hTT⟩)
     have hb : ∀ c : decl.CodataCase hI.inst, ∃ g,
         gs'.get c.i = some ⟨decl.varyingParams.length, 1, c.ps₁.length, g⟩ ∧ Branch c g :=
@@ -1227,7 +1232,7 @@ theorem Signature.instancesResumable (sig' : Signature) (hsig : WfSig sig')
     exact ⟨_, .codata ⟨hs _ hT.1, hT.2⟩ hI (InstanceArgs.Resumable.instancesAt has') hdir
       (fun e x hx => ⟨hU x (hsrc x hx),
         (hpF hI.inst hadm T hT.2.1 x (hTmark x (hsrc x hx))).mono fun _ _ _ => trivial⟩)
-      hind hnest hgl
+      hind (fun c hR => hnest c (hsame c hR)) hgl
       (fun c => let ⟨g, hg, _⟩ := hb c; ⟨g, hg⟩) (fun c g hT hg => (hb' c g hg).1 hT)
       (fun c g hT hg => (hb' c g hg).2 hT)⟩
 termination_by sig'.length
