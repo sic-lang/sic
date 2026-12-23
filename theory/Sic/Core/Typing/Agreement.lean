@@ -45,13 +45,6 @@ theorem ResumedNest.Agrees.isPlain (hG : ∀ b ϰ, G b ϰ → ϰ.isPlain = false
   | direct h => exact hG _ _ h
   | _ => rfl
 
-/-- The resumed nestings of the positions below a map are positions when those of the positions out
-of it are. -/
-theorem ResumedNest.innerLeaf_isPlain (hG : ∀ b ϰ, G b ϰ → ϰ.isPlain = false) {S : Name → Prop}
-    {names : List Name} : ∀ b ϰ, ResumedNest.innerLeaf G S names b ϰ → ϰ.isPlain = false
-  | .inl b, _, ⟨ϰ₀, h, rfl⟩ => (ϰ₀.isPlain_shift 0).trans (hG b ϰ₀ h)
-  | .inr _, _, ⟨_, rfl⟩ => rfl
-
 theorem ResumedNest.Agreeable.plain {Γ : Scope} (T : Term 0 Γ) :
     ResumedNest.Agreeable sig G .plain .plain T :=
   fun _ => .plain

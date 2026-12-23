@@ -388,58 +388,6 @@ theorem NestDesPos.tail {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν�
     exact hf hν₁ ts us hτ
   | nested _ hG => exact hG _ _
 
-/-- The results of each destructor hold related types at their positions, at equal arguments and at
-observations that are equal at the destructors before it whose result has no position. -/
-theorem NestDesPos.pos {m₁ m₂ : Name → Option α} {f₁ f₂ : Observations} {d : Name} {p q ς : Grade}
-    {ps : List Parameter} :
-    {Γ : Scope} → {ns : List Name} → {ds : Destructors 0 Γ ns} → {ν₁ ν₂ : Nesting α Γ} →
-      {θ₁ θ₂ : Subst 0 [] Γ} → NestDesPos sig ι E use m₁ m₂ @ν₁ @ν₂ ds @θ₁ @θ₂ →
-      (∀ {d : Name} {p q ς : Grade} {ps : List Parameter} {Ξ : Scope} {Θ : Telescope 0 Ξ ps}
-        {B : Term 0 (Ξ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
-        (hpos : ds.Pos d p q ς Ξ Θ B ψ),
-        B.nest m₁ (Nesting.liftN ps.length (hpos.nesting @ν₁)) = .plain →
-        ∀ ts us : Args 0 [] ps,
-        EqSubst sig ι (Context.empty.append (Θ.subst (hpos.obsSubst f₁ θ₁)))
-          ts.toSubst us.toSubst →
-        ValidEqTerm₀ sig ι ((f₁ d ps).subst ts.toSubst) ((f₂ d ps).subst us.toSubst)
-          (B.subst (Subst.append (hpos.obsSubst f₁ θ₁) ts.toSubst))) →
-      {Ξ : Scope} → {Θ : Telescope 0 Ξ ps} → {B : Term 0 (Ξ.extend ps.length)} →
-      {ψ : ResultOwnership Grade ps.length} → (hpos : ds.Pos d p q ς Ξ Θ B ψ) →
-      ∀ ts us : Args 0 [] ps,
-      EqSubst sig ι (Context.empty.append (Θ.subst (hpos.obsSubst f₁ θ₁)))
-        ts.toSubst us.toSubst →
-      NestPos sig ι E use (B.nest m₁ (Nesting.liftN ps.length (hpos.nesting @ν₁)))
-        (B.nest m₂ (Nesting.liftN ps.length (hpos.nesting @ν₂)))
-        (B.subst (Subst.append (hpos.obsSubst f₁ θ₁) ts.toSubst))
-        (B.subst (Subst.append (hpos.obsSubst f₂ θ₂) us.toSubst))
-  | _, _, _, _, _, _, _, h, _, _, _, _, _, .here, _, _, hts => h.head hts
-  | _, _, .cons (d := d₀) (ps := ps₀) .., _, _, _, _, h, hf, _, _, _, _, .there hpos, ts, us, hts =>
-    NestDesPos.pos (h.tail (f₁ d₀ ps₀) (f₂ d₀ ps₀) (hf .here)) (fun h => hf (.there h)) hpos ts us
-      hts
-
-/-- The types of the first field hold related types at their positions. -/
-theorem NestTelPos.head {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ}
-    {ps : List Parameter} {q : Grade} {p : Parameter} {A : Term 0 Γ}
-    {Θ : Telescope 0 (.var :: Γ) ps} {θ₁ θ₂ : Subst 0 [] Γ}
-    (h : NestTelPos sig ι E use m₁ m₂ @ν₁ @ν₂ (.cons q p A Θ) @θ₁ @θ₂) :
-    NestPos sig ι E use (A.nest m₁ @ν₁) (A.nest m₂ @ν₂) (A.subst θ₁) (A.subst θ₂) := by
-  cases h with
-  | cons hν₁ hν₂ _ => rw [hν₁, hν₂]; exact .plain
-  | nested hA _ => exact hA
-
-/-- The fields after the first one hold related types at their positions, at terms for it that are
-equal when its type has no position. -/
-theorem NestTelPos.tail {m₁ m₂ : Name → Option α} {Γ : Scope} {ν₁ ν₂ : Nesting α Γ}
-    {ps : List Parameter} {q : Grade} {p : Parameter} {A : Term 0 Γ}
-    {Θ : Telescope 0 (.var :: Γ) ps} {θ₁ θ₂ : Subst 0 [] Γ}
-    (h : NestTelPos sig ι E use m₁ m₂ @ν₁ @ν₂ (.cons q p A Θ) @θ₁ @θ₂) (a₁ a₂ : Term 0 [])
-    (ha : A.nest m₁ @ν₁ = .plain → ValidEqTerm₀ sig ι a₁ a₂ (A.subst θ₁)) :
-    NestTelPos sig ι E use m₁ m₂ (Nesting.lift (e := .var) @ν₁) (Nesting.lift (e := .var) @ν₂) Θ
-      (Subst.snoc (e := .var) θ₁ a₁) (Subst.snoc (e := .var) θ₂ a₂) := by
-  cases h with
-  | cons hν₁ _ hΘ => exact hΘ _ _ (ha hν₁)
-  | nested _ hΘ => exact hΘ _ _
-
 variable {P : Name → Term 0 [] → Term 0 [] → Prop} {names : List Name}
 
 /-- Two types that hold no type of a block hold related types at the positions of the nestings of
@@ -518,73 +466,6 @@ theorem NestDesPos.tail_inner {Γ : Scope} {ν₁ ν₂ : Nesting α Γ} {d : Na
   refine h.tail _ _ fun hB => ?_
   rw [← Nesting.map_liftN] at hB
   exact hf (Term.nest_inner_eq_plain hB).1 (Term.nest_inner_eq_plain hB).2
-
-/-- The results of each destructor of a block hold related types at the positions of the nestings of
-the variables when they hold no type of the block, and are related by the relation of the block when
-they are instances of one of its types, at equal arguments and at observations that are equal at the
-destructors before it whose result has no position. -/
-theorem NestDesPos.pos_inner {Γ : Scope} {ν₁ ν₂ : Nesting α Γ} {ns : List Name}
-    {ds : Destructors 0 Γ ns} {θ₁ θ₂ : Subst 0 [] Γ}
-    (h : NestDesPos sig ι (Sum.elim E P) use (Nest.marks names .inr) (Nest.marks names .inr)
-      (Nesting.map .inl @ν₁) (Nesting.map .inl @ν₂) ds @θ₁ @θ₂) {f₁ f₂ : Observations}
-    (hf : ∀ {d : Name} {p q ς : Grade} {ps : List Parameter} {Ξ : Scope} {Θ : Telescope 0 Ξ ps}
-      {B : Term 0 (Ξ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
-      (hpos : ds.Pos d p q ς Ξ Θ B ψ), B.blockNest names = .plain →
-      B.nest (fun _ => none) (Nesting.liftN ps.length (hpos.nesting @ν₁)) = .plain →
-      ∀ ts us : Args 0 [] ps,
-      EqSubst sig ι (Context.empty.append (Θ.subst (hpos.obsSubst f₁ θ₁)))
-        ts.toSubst us.toSubst →
-      ValidEqTerm₀ sig ι ((f₁ d ps).subst ts.toSubst) ((f₂ d ps).subst us.toSubst)
-        (B.subst (Subst.append (hpos.obsSubst f₁ θ₁) ts.toSubst)))
-    {d : Name} {p q ς : Grade} {ps : List Parameter} {Ξ : Scope} {Θ : Telescope 0 Ξ ps}
-    {B : Term 0 (Ξ.extend ps.length)} {ψ : ResultOwnership Grade ps.length}
-    (hpos : ds.Pos d p q ς Ξ Θ B ψ) (ts us : Args 0 [] ps)
-    (hts : EqSubst sig ι (Context.empty.append (Θ.subst (hpos.obsSubst f₁ θ₁)))
-      ts.toSubst us.toSubst) :
-    (B.blockNest names = .plain →
-      NestPos sig ι E use
-        (B.nest (fun _ => none) (Nesting.liftN ps.length (hpos.nesting @ν₁)))
-        (B.nest (fun _ => none) (Nesting.liftN ps.length (hpos.nesting @ν₂)))
-        (B.subst (Subst.append (hpos.obsSubst f₁ θ₁) ts.toSubst))
-        (B.subst (Subst.append (hpos.obsSubst f₂ θ₂) us.toSubst))) ∧
-      ∀ y, B.blockNest names = .direct y →
-        P y (B.subst (Subst.append (hpos.obsSubst f₁ θ₁) ts.toSubst))
-          (B.subst (Subst.append (hpos.obsSubst f₂ θ₂) us.toSubst)) := by
-  have h := h.pos (f₁ := f₁) (f₂ := f₂) (fun hpos hB => by
-    rw [← hpos.map_nesting, ← Nesting.map_liftN] at hB
-    exact hf hpos (Term.nest_inner_eq_plain hB).1 (Term.nest_inner_eq_plain hB).2) hpos ts us hts
-  rw [← hpos.map_nesting, ← hpos.map_nesting, ← Nesting.map_liftN, ← Nesting.map_liftN] at h
-  exact ⟨fun hB => h.of_blockNest_plain hB, fun _ hB => h.of_blockNest_direct hB⟩
-
-/-- The type of the first field of a block holds related types at the positions of the nestings of
-the variables when it holds no type of the block, and is related by the relation of the block when
-it is an instance of one of its types. -/
-theorem NestTelPos.head_inner {Γ : Scope} {ν₁ ν₂ : Nesting α Γ}
-    {ps : List Parameter} {q : Grade} {p : Parameter} {A : Term 0 Γ}
-    {Θ : Telescope 0 (.var :: Γ) ps} {θ₁ θ₂ : Subst 0 [] Γ}
-    (h : NestTelPos sig ι (Sum.elim E P) use (Nest.marks names .inr) (Nest.marks names .inr)
-      (Nesting.map .inl @ν₁) (Nesting.map .inl @ν₂) (.cons q p A Θ) @θ₁ @θ₂) :
-    (A.blockNest names = .plain →
-      NestPos sig ι E use (A.nest (fun _ => none) @ν₁) (A.nest (fun _ => none) @ν₂) (A.subst θ₁)
-        (A.subst θ₂)) ∧
-      ∀ y, A.blockNest names = .direct y → P y (A.subst θ₁) (A.subst θ₂) :=
-  ⟨fun hA => h.head.of_blockNest_plain hA, fun _ hA => h.head.of_blockNest_direct hA⟩
-
-/-- The fields of a block after the first one hold related types at their positions, as
-`NestTelPos.tail` gives them. -/
-theorem NestTelPos.tail_inner {Γ : Scope} {ν₁ ν₂ : Nesting α Γ}
-    {ps : List Parameter} {q : Grade} {p : Parameter} {A : Term 0 Γ}
-    {Θ : Telescope 0 (.var :: Γ) ps} {θ₁ θ₂ : Subst 0 [] Γ}
-    (h : NestTelPos sig ι (Sum.elim E P) use (Nest.marks names .inr) (Nest.marks names .inr)
-      (Nesting.map .inl @ν₁) (Nesting.map .inl @ν₂) (.cons q p A Θ) @θ₁ @θ₂) (a₁ a₂ : Term 0 [])
-    (ha : A.blockNest names = .plain → A.nest (fun _ => none) @ν₁ = .plain →
-      ValidEqTerm₀ sig ι a₁ a₂ (A.subst θ₁)) :
-    NestTelPos sig ι (Sum.elim E P) use (Nest.marks names .inr) (Nest.marks names .inr)
-      (Nesting.map .inl (Nesting.lift (e := .var) @ν₁))
-      (Nesting.map .inl (Nesting.lift (e := .var) @ν₂)) Θ
-      (Subst.snoc (e := .var) θ₁ a₁) (Subst.snoc (e := .var) θ₂ a₂) := by
-  rw [Nesting.map_lift, Nesting.map_lift]
-  exact h.tail _ _ fun hA => ha (Term.nest_inner_eq_plain hA).1 (Term.nest_inner_eq_plain hA).2
 
 end
 

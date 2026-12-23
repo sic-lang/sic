@@ -3658,40 +3658,5 @@ theorem ValidEqTerm₀.ctor_inv {decl : TypeDeclaration} {D : Name}
     (fun i => by rw [hnr T' hT' c hc i]; exact .plain) _ _ hfs
   exact ⟨T', hT', rfl, c, hc, ts₁, ts₂, ⟨_, _, _, _, _, hw₁⟩, ⟨_, _, _, _, _, hw₂⟩, hts⟩
 
-/-- Two equal terms of an instance of a data type in a universe of types compute to values that the
-equality `(eq_μ)` of its block relates, at the relation and the equalities of its fields that its
-equality reads. -/
-theorem ValidEqTerm₀.data_blockRel {decl : TypeDeclaration} {D : Name}
-    {T : DataType decl.sorts decl.grades decl.levels decl.scope}
-    (h : sig.HasDataType D decl T) {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
-    (hqp : Instance.AsMany decl.sorts decl.grades qs ps)
-    (hs : (decl.sort hqp.inst).quality = .type) {as : InstanceArgs 0 [] decl.scope}
-    {t₁ t₂ : Term 0 []} (ht : ValidEqTerm₀ sig ι t₁ t₂ (.inst D qs ls ps as)) :
-    ∃ (n : Nat) (E : IndexRel (Term 0 []))
-      (S : BlockFamily → Constructor decl.sorts decl.grades decl.levels decl.scope → Term 0 [] →
-        FieldsRel),
-      decl.IndexData qs ls ps E ∧ E D (.inst D qs ls ps as) (.inst D qs ls ps as) ∧
-      (∀ X : BlockFamily, X.Respects E → ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors,
-        ∀ (ls' : List (Level 0)) (hI' : decl.AsMany qs ls' ps)
-          (as' : InstanceArgs 0 [] decl.scope),
-        E T'.name (.inst T'.name qs ls' ps as') (.inst T'.name qs ls' ps as') →
-        TelRel sig ι n (fun m _ => levelRel sig ι m) .type
-          (fun i => ((c.fields hqp.inst).nestAt decl.names i).map (X.leaf sig ι))
-          (c.fieldsAt hqp.inst hI'.levelSubst as') (S X c (.inst T'.name qs ls' ps as'))) ∧
-      DataType.BlockBisim decl.dataTypes E S ∧ Family.Mono E (DataType.blockStep decl.dataTypes S) ∧
-      ∃ v₁ v₂, Computesι sig ι t₁ v₁ ∧ Computesι sig ι t₂ v₂ ∧
-        DataType.blockRel decl.dataTypes E S D (.inst D qs ls ps as) v₁ v₂ := by
-  obtain ⟨⟨hd, v, -, R, hv, -, hR, -⟩, hne, -⟩ := ht
-  have hw : Computesι sig ι (.inst D qs ls ps as) (.inst D qs ls ps as) :=
-    (Whnf.inst ..).computes
-  cases Computesι.det hd hw hv
-  obtain ⟨n, E, S, hE, hv₀, hS, hb, hm, hiff⟩ := HasEq.dataInst hd h hqp hs hR
-  obtain ⟨v', w₁, w₂, R', hv', hw₁, hw₂, hR', hrel⟩ := hne fun ⟨v', hv', _, _, hP⟩ => by
-    cases Computesι.det hd hw hv'
-    exact nomatch hs.symm.trans (PropRel.dataInst_quality hd h hqp hP)
-  cases Computesι.det hd hw hv'
-  exact ⟨n, E, S, hE, hv₀, hS, hb, hm, w₁, w₂, hw₁, hw₂,
-    (hiff w₁ w₂).1 ((HasEq.unique hd hR' hR w₁ w₂).1 hrel)⟩
-
 end
 end Sic.Core

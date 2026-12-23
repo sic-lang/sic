@@ -742,66 +742,6 @@ theorem Resumption.IsLeaf.unfold {o : Resumption} (h : o.IsLeaf) (maps : Nat →
     (d : Nat := 0) : o.unfold maps d = o := by
   cases h <;> rfl
 
-mutual
-
-/-- The resumption of a resumed nesting below one more map unfolds to its resumption out of this
-map, when each position resumes a state. -/
-theorem ResumedNest.unfold_erase_shift {leaf : Nat → Resumption} (hleaf : ∀ j, (leaf j).IsLeaf)
-    (maps : Nat → Resumption) : (ϰ : ResumedNest) → (d : Nat := 0) →
-      ((ϰ.shift d).erase leaf).unfold maps d = ϰ.erase leaf
-  | .plain, _ => rfl
-  | .direct j, d => (hleaf j).unfold maps d
-  | .codata ds j, d =>
-    congrArg (Resumption.codata · j) (ds.unfold_erase_shift hleaf maps (d + 1))
-  | .data cs j, d => congrArg (Resumption.data · j) (cs.unfold_erase_shift hleaf maps (d + 1))
-  | .self i j, d => by
-    by_cases h : i < d
-    · simp only [ResumedNest.shift, ResumedNest.erase, Resumption.unfold, h, ↓reduceIte]
-    · have h₁ : ¬i + 1 < d := fun h' => h (Nat.lt_of_succ_lt h')
-      have h₂ : i + 1 ≠ d := fun h' => h (h' ▸ Nat.lt_succ_self i)
-      simp only [ResumedNest.shift, ResumedNest.erase, Resumption.unfold, h, h₁, h₂, ↓reduceIte,
-        Nat.add_sub_cancel]
-
-theorem ResumedNestCases.unfold_erase_shift {leaf : Nat → Resumption}
-    (hleaf : ∀ j, (leaf j).IsLeaf) (maps : Nat → Resumption) :
-    (ds : ResumedNestCases) → (d : Nat) → ((ds.shift d).erase leaf).unfold maps d = ds.erase leaf
-  | .nil, _ => rfl
-  | .cons _ p ϰ ds, d => by
-    simp only [ResumedNestCases.shift, ResumedNestCases.erase, ResumptionCases.unfold,
-      ds.unfold_erase_shift hleaf maps d]
-    split
-    · rfl
-    · rw [ϰ.unfold_erase_shift hleaf maps d]
-
-theorem ResumedNestCtors.unfold_erase_shift {leaf : Nat → Resumption}
-    (hleaf : ∀ j, (leaf j).IsLeaf) (maps : Nat → Resumption) :
-    (cs : ResumedNestCtors) → (d : Nat) → ((cs.shift d).erase leaf).unfold maps d = cs.erase leaf
-  | .nil, _ => rfl
-  | .cons _ fs cs, d => by
-    simp only [ResumedNestCtors.shift, ResumedNestCtors.erase, ResumptionCtors.unfold,
-      fs.unfold_erase_shift hleaf maps d, cs.unfold_erase_shift hleaf maps d]
-
-theorem ResumedNestFields.unfold_erase_shift {leaf : Nat → Resumption}
-    (hleaf : ∀ j, (leaf j).IsLeaf) (maps : Nat → Resumption) :
-    (fs : ResumedNestFields) → (d : Nat) → ((fs.shift d).erase leaf).unfold maps d = fs.erase leaf
-  | .nil, _ => rfl
-  | .cons p ϰ fs, d => by
-    simp only [ResumedNestFields.shift, ResumedNestFields.erase, ResumptionFields.unfold,
-      fs.unfold_erase_shift hleaf maps d]
-    split
-    · rfl
-    · rw [ϰ.unfold_erase_shift hleaf maps d]
-
-end
-
-/-- The resumption of a resumed nesting that holds no type of the block of a map around it unfolds
-to itself, when each position resumes a state. -/
-theorem ResumedNest.unfold_erase {leaf : Nat → Resumption} (hleaf : ∀ j, (leaf j).IsLeaf)
-    (maps : Nat → Resumption) {ϰ : ResumedNest} (h : ϰ.ClosedAt 0) :
-    (ϰ.erase leaf).unfold maps = ϰ.erase leaf := by
-  have h' := ϰ.unfold_erase_shift hleaf maps
-  rwa [show ϰ.shift = ϰ from h] at h'
-
 /-- The resumption of a resumed nesting resumes no state only without position, when each position
 resumes one. -/
 theorem ResumedNest.erase_eq_none {leaf : Nat → Resumption} (h : ∀ j, leaf j ≠ .none) :

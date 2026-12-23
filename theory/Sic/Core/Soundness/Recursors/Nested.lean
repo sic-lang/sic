@@ -1413,13 +1413,6 @@ theorem Nest.Rel₃.eq_plain_of_plain {α β γ : Type} {r : α → β → γ �
   cases h
   rfl
 
-/-- A nest related to a nest without position has no position. -/
-theorem Nest.Rel₃.plain_of_plain {α β γ : Type} {r : α → β → γ → Prop} {n : Nest α} {m : Nest β}
-    {o : Nest γ} (h : Nest.Rel₃ r n m o) (hn : n = .plain) : m = .plain := by
-  subst hn
-  cases h
-  rfl
-
 /-- Two types of a nested field whose positions are related, the first an instance of a codata
 type, are instances of this type at levels of the same values, whose destructors are direct, and
 plain at the use `below`, related by a family of the instances of its block whose destructors hold

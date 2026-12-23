@@ -2,7 +2,6 @@ module
 
 public import Sic.Core.Nesting.Binding
 public import Sic.Core.Resumption
-import Sic.Core.Substitution.Nesting
 
 /-!
 # Nestings of the Positions of a Resumption
@@ -58,10 +57,6 @@ theorem Nest.sources_corec : (νs : List (Nest Name)) →
 
 end
 
-theorem Nest.eq_of_map_corec {ν ν' : Nest Name} (h : ν.map Position.corec = ν'.map .corec) :
-    ν = ν' := by
-  rw [← Nest.source_corec ν, h, Nest.source_corec]
-
 mutual
 
 /-- The positions of a nesting whose positions `g` replaces hold the types of the block that those
@@ -96,36 +91,9 @@ theorem Nest.all_isPlain_sources : (νs : List (Nest Position)) →
 
 end
 
-/-! ## Type of the Resumption -/
+/-! ## Nesting of the Results of a Map -/
 
 variable {names : List Name} {κ : Universe k} {r : Grade}
-
-mutual
-
-theorem Term.targetIn_corec {χ : Grade} : {Γ : Scope} → (Ss : States k Γ) → (ν : Nest Name) →
-    (T : Term k Γ) → T.targetIn names κ r χ Ss (ν.map .corec) = T
-  | _, _, .plain, _ | _, _, .direct _, _ => by simp only [Nest.map, Term.targetIn]
-  | _, Ss, .inst νs, .inst _ _ _ _ as => by
-    simp only [Nest.map, Term.targetIn]
-    rw [InstanceArgs.targetIn_corec Ss νs as]
-  | _, _, .inst _, .var .. | _, _, .inst _, .sort _ | _, _, .inst _, .const ..
-  | _, _, .inst _, .ctor .. | _, _, .inst _, .recursor .. | _, _, .inst _, .obs ..
-  | _, _, .inst _, .corec .. | _, _, .inst _, .equality .. | _, _, .inst _, .refl ..
-  | _, _, .inst _, .transp .. | _, _, .inst _, .propExt .. | _, _, .inst _, .coind .. => by
-    simp only [Nest.map, Term.targetIn]
-
-theorem InstanceArgs.targetIn_corec : {Γ Δ : Scope} → (Ss : States k Γ) →
-    (νs : List (Nest Name)) → (as : InstanceArgs k Γ Δ) →
-      as.targetIn names κ r Ss (Nest.mapList .corec νs) = as
-  | _, _, _, [], _ => by simp only [Nest.mapList, InstanceArgs.targetIn]
-  | _, _, _, _ :: _, .nil => by simp only [Nest.mapList, InstanceArgs.targetIn]
-  | _, _, Ss, ν :: νs, .snoc as B => by
-    simp only [Nest.mapList, InstanceArgs.targetIn]
-    rw [InstanceArgs.targetIn_corec Ss νs as, Term.targetIn_corec _ ν B]
-
-end
-
-/-! ## Nesting of the Results of a Map -/
 
 theorem InstanceArgs.toSubst_targetIn :
     {Γ Δ : Scope} → (Ss : States k Γ) → (νs : List (Nest Position)) → (as : InstanceArgs k Γ Δ) →
@@ -160,20 +128,10 @@ theorem mapNest_of_plain (hB : c.B.blockNest decl.names = .plain) (νs : List (N
       (Nesting.liftN c.ps₁.length (c.hd.nesting (Nesting.ofArgs νs))) :=
   Term.nest_marks_of_blockNest _ _ (fun _ _ => rfl) _ _ hB
 
-theorem mapNest_corec_of_plain (hB : c.B.blockNest decl.names = .plain) (νs : List (Nest Name)) :
-    hI.mapNest c (Nest.mapList .corec νs) = (c.B.nest (fun _ => none)
-      (Nesting.liftN c.ps₁.length (c.hd.nesting (Nesting.ofArgs νs)))).map .corec :=
-  (hI.mapNest_of_plain c hB _).trans (Term.nest_map Position.corec (fun _ => none)
-    (Nesting.liftN_map _ _ (c.hd.nesting_map _ (Nesting.ofArgs_map _ νs))) c.B).symm
-
 /-- The result of a recursive destructor is a new state of the map. -/
 theorem mapNest_of_direct {D : Name} (hB : c.B.blockNest decl.names = .direct D)
     (νs : List (Nest Position)) : hI.mapNest c νs = .direct (.next decl νs) :=
   (Term.nest_marks_of_blockNest_direct _ _ _ hB).1
-
-theorem mapOwnership_of_plain (hB : c.B.blockNest decl.names = .plain) :
-    hI.mapOwnership c = Grade.one := by
-  rw [mapOwnership, hB]
 
 end TypeDeclaration.AsMany
 

@@ -1,11 +1,8 @@
 module
 
-public import Sic.Core.Meaning
-import Sic.Core.Meaning.Equality.Properties
-import Sic.Core.Resumption.Positions
+public import Sic.Core.Reduction
 import Sic.Core.Resumption.Substitution
 import Sic.Core.Soundness.Substitution
-import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature
 
 /-!
@@ -14,8 +11,6 @@ import Sic.Core.Syntax.Signature
 This module states how the map of a data type, the recursor of its block whose branches rebuild
 each constructor, computes on a constructor: it rebuilds it from the resumptions of its fields with
 a position and from the recursive results of its recursive fields.
-It reads the positions of the fields of the constructor, and those of the recursive fields of the
-instances of the block that `TypeDeclaration.EqualInstances` relates.
 
 ADE have no declared types, and no nesting.
 -/
@@ -29,52 +24,6 @@ open Sic.Grading
 section
 
 variable {sig : Signature}
-
-/-! ## Positions of the Fields
-
-The positions of an instance of a data type relate it to an instance of the same type whose fields
-hold related types at their positions. -/
-
-variable {ι : Interpretation} in
-/-- The positions of an instance of a data type relate it to an instance of the same type at levels
-of the same values, whose fields hold related types at their positions, those of the nestings of
-the arguments and those of the block. -/
-theorem NestPos.data_inv (hd : sig.Distinct) {α : Type}
-    {E : α → Term 0 [] → Term 0 [] → Prop} {decl : TypeDeclaration}
-    {D : Name} {T : DataType decl.sorts decl.grades decl.levels decl.scope}
-    (h : sig.HasDataType D decl T) {qs : List Quality} {ls : List (Level 0)} {ps : List Grade}
-    (hI : decl.AsMany qs ls ps)
-    {as : InstanceArgs 0 [] decl.scope} {νs : List (Nest α)} {A₂ : Term 0 []}
-    (hP : NestPos sig ι E .map (.inst νs) (.inst νs) (.inst D qs ls ps as) A₂) :
-    ∃ (ls₂ : List (Level 0)) (as₂ : InstanceArgs 0 [] decl.scope)
-      (_ : ls₂.length = decl.levels), A₂ = .inst D qs ls₂ ps as₂ ∧ Level.ListEquiv ls ls₂ ∧
-      ∃ a₁ a₂ : InstanceArgs 0 [] decl.scope,
-        ValidCtx₀ sig ι ((decl.params hI.inst).atLevels fun x => (hI.levelSubst x).closedValue) ∧
-        EqSubst sig ι ((decl.params hI.inst).atLevels fun x => (hI.levelSubst x).closedValue)
-          ((a₁.uniform decl.varying).withVarying (as.varying decl.varying)).toSubst
-          ((a₂.uniform decl.varying).withVarying (as₂.varying decl.varying)).toSubst ∧
-        ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors, ∀ bs₁ bs₂ : Args 0 [] decl.varyingParams,
-          EqSubst sig ι ((decl.params hI.inst).atLevels fun x => (hI.levelSubst x).closedValue)
-            ((a₁.uniform decl.varying).withVarying bs₁).toSubst
-            ((a₂.uniform decl.varying).withVarying bs₂).toSubst →
-          NestTelPos sig ι
-            (Sum.elim E (decl.EqualInstances sig ι hI.toAsMany
-              (fun x => (hI.levelSubst x).closedValue) as as₂ a₁ a₂)) .map
-            (Nest.marks decl.names .inr) (Nest.marks decl.names .inr)
-            (innerNesting νs) (innerNesting νs)
-            ((c.fields hI.inst).atLevels fun x => (hI.levelSubst x).closedValue)
-            ((as.uniform decl.varying).withVarying bs₁).toSubst
-            ((as₂.uniform decl.varying).withVarying bs₂).toSubst := by
-  generalize hA : Term.inst D qs ls ps as = A at hP
-  cases hP with
-  | data h₂ _ hls _ a₁ a₂ hctx ha hS =>
-    injection hA with _ _ hD hqs hls' hps has
-    subst hD hqs hls' hps
-    obtain ⟨rfl, hT⟩ := hd.hasDataType_unique h h₂
-    cases eq_of_heq hT
-    cases eq_of_heq has
-    exact ⟨_, _, (hI.levelEquiv hls).levels, rfl, hls, a₁, a₂, hctx, ha, hS⟩
-  | codata h₂ => exact (hd.inst_data_codata h h₂ hA).elim
 
 /-! ## Resumptions at a Data Type
 
@@ -155,14 +104,6 @@ theorem Telescope.exists_resultTerms_of_resumed {k : Nat} {names : List Name} {r
           exact ⟨.cons _ rs, .recursive hr⟩
       | _ => simp [Term.blockName] at hb
 
-/-- The nestings of the fields of a telescope whose variables have the nestings of arguments mapped
-by `Position.corec` are those that the nestings of the arguments give, mapped by it. -/
-theorem Telescope.nestIn_corec {k : Nat} {Γ : Scope} {ps : List Parameter} (νs : List (Nest Name))
-    (Θ : Telescope k Γ ps) :
-    Θ.nestIn (fun _ => none) (Nesting.ofArgs (Nest.mapList Position.corec νs)) =
-      Nest.mapList .corec (Θ.nestIn (fun _ => none) (Nesting.ofArgs νs)) :=
-  (Telescope.nestIn_map Position.corec (fun _ => none) (Nesting.ofArgs_map _ νs) Θ).symm
-
 /-- The resumption of a term at an instance of a data type is the map of its block at the term,
 whose parameters with positions are uniform and whose branches rebuild each constructor. -/
 theorem Term.Resumed.inst_data_map (hd : sig.Distinct) {names : List Name} {r : Grade}
@@ -221,56 +162,6 @@ theorem Term.Resumed.inst_data_map (hd : sig.Distinct) {names : List Name} {r : 
     injection hA with _ _ hD
     subst hD
     exact (hd.not_hasDataType_hasCodataType h h').elim
-
-/-- The resumption of a term into a corecursor at the positions of an instance of a data type is the
-map of its block at the term, whose parameters with positions are uniform and whose branches rebuild
-each constructor. -/
-theorem Term.Resumed.inst_data (hd : sig.Distinct) {names : List Name} {r : Grade}
-    {qs : List Quality} {ls : List (Level 0)} {ps : List Grade} {κ : Universe 0} {χ : Grade}
-    {decl : TypeDeclaration} {D : Name}
-    {T : DataType decl.sorts decl.grades decl.levels decl.scope}
-    (h : sig.HasDataType D decl T) {qs₀ : List Quality} {ps₀ : List Grade}
-    {ls' : List (Level 0)} (hI : decl.AsMany qs₀ ls' ps₀) {as' : InstanceArgs 0 [] decl.scope}
-    {νs : List (Nest Name)} {Ss : States 0 []} {gs : DestructorBranches 0 []} {t w : Term 0 []}
-    (hr : Term.Resumed sig names r qs ls ps κ χ Ss gs ((Nest.inst νs).map .corec)
-      (.inst D qs₀ ls' ps₀ as') t w) :
-    ∃ (Cs : Motives 0 []) (us : Branches 0 []),
-      w = .recursor Grade.one Grade.one Grade.one D qs₀ ls' ps₀
-        (InstanceArgs.positionsIn names κ r Ss νs as') t
-        hI.sort Cs us ∧
-      as'.InstancesAt νs ∧
-      (∀ (e : Scope.Entry) (x : Var decl.scope e), Nesting.ofArgs νs x ≠ .plain →
-        x.level < decl.uniformScope.length ∧ decl.DataMapAt x.level ∧
-        ∀ T' ∈ decl.dataTypes, ∀ c ∈ T'.constructors, (c.fields hI.inst).Positive
-          (fun _ _ => True) x) ∧
-      (∀ c : decl.DataCase,
-        us.grades c.i = (c.con.nestResultParams hI.inst decl.names).map Parameter.usage ∧ ∃ ws,
-        us.get c.i = some ⟨decl.varyingParams.length, (c.con.params hI.inst).length,
-          (c.con.nestResultParams hI.inst decl.names).length,
-          .ctor c.T'.name qs₀ ls' ps₀
-            (((as'.boundVarying decl.varying).rename (Ren.weakenN _)).rename (Ren.weakenN _))
-            c.con.name ws⟩) ∧
-      (∀ (c : decl.DataCase) ws,
-        us.get c.i = some ⟨decl.varyingParams.length, (c.con.params hI.inst).length,
-          (c.con.nestResultParams hI.inst decl.names).length,
-          .ctor c.T'.name qs₀ ls' ps₀
-            (((as'.boundVarying decl.varying).rename (Ren.weakenN _)).rename (Ren.weakenN _))
-            c.con.name ws⟩ →
-        Terms.Resumed sig names r qs ls ps κ decl.varying ((Nest.ofArgs νs).map .corec)
-          (((Ss.rename (Ren.weakenN _)).rename (Ren.weakenN _)).rename (Ren.weakenN _))
-          (((gs.rename (Ren.weakenN _)).rename (Ren.weakenN _)).rename (Ren.weakenN _))
-          ((c.con.fields hI.inst).nest decl.names)
-          (Nest.mapList .corec
-            ((c.con.fields hI.inst).nestIn (fun _ => none) (Nesting.ofArgs νs)))
-          ((((c.con.fieldsAt hI.inst hI.levelSubst (as'.boundVarying decl.varying)).rename
-            (Ren.weakenN (c.con.params hI.inst).length)).typesAt (Args.bound _)).rename
-            (Ren.weakenN (c.con.nestResultParams hI.inst decl.names).length))
-          ((Args.bound (c.con.params hI.inst)).terms.rename (Ren.weakenN _))
-          (Args.bound (c.con.nestResultParams hI.inst decl.names)).terms ws) := by
-  have h' := hr.inst_data_map hd h hI
-  simp only [Nest.sources_corec, InstanceArgs.targetIn_corec, ← Nest.ofArgs_map,
-    Telescope.nestIn_corec] at h'
-  exact h'
 
 /-- The recursor of a data map, at closed arguments that vary of its instance, has recursive results
 on a constructor, and rebuilds it from the resumptions of its fields, which `Terms.Resumed` gives at
@@ -421,66 +312,6 @@ theorem Term.Resumed.data_map_red {names : List Name} {r : Grade} {qs : List Qua
     rw [← hargs rs]
     rfl
   exact e ▸ hred
-
-/-- The recursor of a data map into a corecursor, at closed arguments that vary of its instance, has
-recursive results on a constructor, and rebuilds it from the resumptions of its fields, which
-`Terms.Resumed` gives at the terms of its fields and at their recursive results. -/
-theorem Term.Resumed.data_red {names : List Name} {r : Grade} {qs : List Quality}
-    {ls : List (Level 0)} {ps : List Grade} {κ : Universe 0} {Ss : States 0 []}
-    {gs : DestructorBranches 0 []} {decl : TypeDeclaration}
-    {T : DataType decl.sorts decl.grades decl.levels decl.scope} {E : Name} {qs' : List Quality}
-    {ls' : List (Level 0)} {ps' : List Grade} {as : InstanceArgs 0 [] decl.scope}
-    {νs : List (Nest Name)} {Cs : Motives 0 []} {us : Branches 0 []}
-    (h : sig.HasDataType E decl T) (hI : decl.AsMany qs' ls' ps')
-    (hus : ∀ c : decl.DataCase,
-      us.grades c.i = (c.con.nestResultParams hI.inst decl.names).map Parameter.usage ∧ ∃ ws,
-      us.get c.i = some ⟨decl.varyingParams.length, (c.con.params hI.inst).length,
-        (c.con.nestResultParams hI.inst decl.names).length,
-        .ctor c.T'.name qs' ls' ps'
-          (((as.boundVarying decl.varying).rename (Ren.weakenN _)).rename (Ren.weakenN _))
-          c.con.name ws⟩)
-    (hut : ∀ (c : decl.DataCase) ws,
-      us.get c.i = some ⟨decl.varyingParams.length, (c.con.params hI.inst).length,
-        (c.con.nestResultParams hI.inst decl.names).length,
-        .ctor c.T'.name qs' ls' ps'
-          (((as.boundVarying decl.varying).rename (Ren.weakenN _)).rename (Ren.weakenN _))
-          c.con.name ws⟩ →
-      Terms.Resumed sig names r qs ls ps κ decl.varying ((Nest.ofArgs νs).map .corec)
-        (((Ss.rename (Ren.weakenN _)).rename (Ren.weakenN _)).rename (Ren.weakenN _))
-        (((gs.rename (Ren.weakenN _)).rename (Ren.weakenN _)).rename (Ren.weakenN _))
-        ((c.con.fields hI.inst).nest decl.names)
-        (Nest.mapList .corec
-          ((c.con.fields hI.inst).nestIn (fun _ => none) (Nesting.ofArgs νs)))
-        ((((c.con.fieldsAt hI.inst hI.levelSubst (as.boundVarying decl.varying)).rename
-          (Ren.weakenN (c.con.params hI.inst).length)).typesAt (Args.bound _)).rename
-          (Ren.weakenN (c.con.nestResultParams hI.inst decl.names).length))
-        ((Args.bound (c.con.params hI.inst)).terms.rename (Ren.weakenN _))
-        (Args.bound (c.con.nestResultParams hI.inst decl.names)).terms ws)
-    {i j : Nat} {T' : DataType decl.sorts decl.grades decl.levels decl.scope}
-    {con : Constructor decl.sorts decl.grades decl.levels decl.scope}
-    (hi : decl.cases[i]? = some (j, T', con)) (a : InstanceArgs 0 [] decl.scope)
-    (ts : Args 0 [] (con.params hI.inst)) {r' ς χ : Grade} {κ' : Universe 0}
-    (hκ : κ'.quality = .type) {D' : Name} {qs'' : List Quality} {ls'' : List (Level 0)}
-    {ps'' : List Grade} {Δ : Scope} {as'' : InstanceArgs 0 [] Δ} :
-    ∃ (rs : Args 0 [] (con.nestResultParams hI.inst decl.names)) (ws : Terms 0 []),
-      Constructor.ResultTerms sig ⟨κ'.quality, r', ς⟩ con hI.inst decl.names hI.levelSubst a
-        (Lifting.ofMotives decl.names qs' ls' ps'
-          (hI.varyingTelescope a) a κ'.level χ Cs)
-        (Term.recursorAt r' ς χ qs' ls' ps' a κ' Cs us) ts rs ∧
-      Red sig
-        (.recursor r' ς χ D' qs' ls' ps' a (.ctor T'.name qs'' ls'' ps'' as'' con.name ts.terms) κ'
-          Cs us)
-        (.ctor T'.name qs' ls' ps' ((as.uniform decl.varying).withVarying (a.varying decl.varying))
-          con.name ws) ∧
-      Terms.Resumed sig names r qs ls ps κ decl.varying ((Nest.ofArgs νs).map .corec) Ss gs
-        ((con.fields hI.inst).nest decl.names)
-        (Nest.mapList .corec
-          ((con.fields hI.inst).nestIn (fun _ => none) (Nesting.ofArgs νs)))
-        ((con.fieldsAt hI.inst hI.levelSubst
-          ((as.uniform decl.varying).withVarying (a.varying decl.varying))).typesAt ts)
-        ts.terms rs.terms ws := by
-  simp only [Nest.ofArgs_map, ← Telescope.nestIn_corec] at hut ⊢
-  exact Term.Resumed.data_map_red h hI hus hut hi a ts hκ
 
 end
 

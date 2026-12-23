@@ -400,16 +400,6 @@ theorem innerNesting_map {β γ : Type} {Δ : Scope} (g : β ⊕ Name → γ) (�
     (innerNesting νs x).map g = Nesting.ofArgs (Nest.mapList (fun b => g (.inl b)) νs) x := by
   rw [innerNesting, Nesting.map, Nest.map_map, Nesting.ofArgs_map]
 
-theorem Telescope.nestIn_map {β : Type} (f : α → β) (mark : Name → Option α) :
-    {Γ : Scope} → {ν : Nesting α Γ} → {ν' : Nesting β Γ} →
-      (∀ (e : Scope.Entry) (x : Var Γ e), (ν x).map f = ν' x) → {ps : List Parameter} →
-      (Θ : Telescope k Γ ps) →
-      Nest.mapList f (Θ.nestIn mark @ν) = Θ.nestIn (fun D => (mark D).map f) @ν'
-  | _, _, _, _, [], .nil => rfl
-  | _, _, _, h, _ :: _, .cons _ _ A Θ => by
-    rw [Telescope.nestIn, Telescope.nestIn, Nest.mapList, Term.nest_map f mark h A,
-      Telescope.nestIn_map f mark (Nesting.lift_map f h) Θ]
-
 theorem Telescope.nestInAt_map {β : Type} (f : α → β) (m : Name → Option α) :
     {Γ : Scope} → {ν : Nesting α Γ} → {ν' : Nesting β Γ} →
       (∀ (e : Scope.Entry) (x : Var Γ e), (ν x).map f = ν' x) → {ps : List Parameter} →
@@ -445,17 +435,6 @@ theorem Destructors.Pos.nesting_map {β : Type} (f : α → β) {d : Name}
   | _, _, _, _, _, _, _, _, _, .here, hν => hν
   | _, _, _, _, _, _, _, _, _, .there h, hν =>
     Destructors.Pos.nesting_map f h (Nesting.lift_map f hν)
-
-/-- The nestings of the scope of a destructor, mapped by `f`, are those that the mapped nestings of
-the scope of the destructors give. -/
-theorem Destructors.Pos.map_nesting {β : Type} (f : α → β) {d : Name} {p q ς : Sic.Grading.Grade}
-    {ps : List Parameter} {Γ : Scope} {ns : List Name} {ds : Destructors k Γ ns} {Ξ : Scope}
-    {Θ : Telescope k Ξ ps} {B : Term k (Ξ.extend ps.length)}
-    {ψ : ResultOwnership Sic.Grading.Grade ps.length} {ν : Nesting α Γ}
-    (h : Destructors.Pos d p q ς ds Ξ Θ B ψ) :
-    @Nesting.map _ _ Ξ f (h.nesting @ν) =
-      @Destructors.Pos.nesting _ _ _ _ _ _ _ _ _ _ _ _ _ _ h (Nesting.map f @ν) :=
-  funext fun _ => funext fun x => Destructors.Pos.nesting_map f h (fun _ _ => rfl) _ x
 
 /-! ## Substitutions by Marked Instances
 

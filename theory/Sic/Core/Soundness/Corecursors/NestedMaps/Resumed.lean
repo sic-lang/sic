@@ -350,7 +350,7 @@ theorem PosInduction.resumed (hd : sig.Distinct) (hpre : sig.HasPrelude)
       cases e
       have hw : Term.Resumed _ _ _ _ _ _ _ _ _ _ (Nest.ofArgs (Nest.bindList g νs)) _ _ _ := hw
       rw [Nest.ofArgs, ite_eq_right hν] at hw
-      obtain ⟨hI', Ss', gs', rfl, -, -, -, -, hm⟩ := hw.codata_map hd h hI.toAsMany
+      obtain ⟨hI', Ss', gs', rfl, hm⟩ := hw.codata_map hd h
       have hqg : ∀ b, innerBase q νs b = .plain →
           g₁ b = .plain := by
         rintro (b | D') hb
@@ -432,7 +432,7 @@ theorem PosInduction.resumed (hd : sig.Distinct) (hpre : sig.HasPrelude)
               (c.observation T'.name qs₀ ls' ps₀ a') a'.toSubst) us.toSubst)) u w ∧
           Term.Alike sig ι ((c.observation T'.name qs₀ ls' ps₀ a' d ps').subst us.toSubst) w := by
         intro d p q ς ps' Ξ Θ B ψ hpos us hq
-        obtain ⟨u, χ₁, -, hr₁, hr₂⟩ := hm.passes hpos a' x₀
+        obtain ⟨u, χ₁, hr₁, hr₂⟩ := hm.passes hpos a' x₀
         have hr₁ := hr₁.subst us.toSubst
         rw [States.subst_rename_weakenN_closed, DestructorBranches.subst_rename_weakenN_closed,
           Term.subst_append] at hr₁

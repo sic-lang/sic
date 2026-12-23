@@ -253,14 +253,6 @@ theorem Signature.shifts_resumedMaps : (sig : Signature) → (Signature.resumedM
     · exact TypeDeclaration.shift_resumedMap (Signature.shifts_resumedMaps sig) _ D ϰs c
     · exact Signature.shifts_resumedMaps sig D qs ps ϰs c
 
-/-- The resumed nesting of an instance holds the types of the blocks of as many maps around it as
-those of its arguments. -/
-theorem Signature.closedAt_resumedMaps (sig : Signature) {D : Name} {qs : List Quality}
-    {ps : List Grade} {ϰs : List ResumedNest} {c : Nat} (h : ∀ ϰ ∈ ϰs, ϰ.ClosedAt c) :
-    (sig.resumedMaps D qs ps ϰs).ClosedAt c := by
-  rw [ResumedNest.ClosedAt, sig.shifts_resumedMaps]
-  exact congrArg _ ((List.map_congr_left h).trans (List.map_id _))
-
 /-! ## Cases of the Shifted Resumed Nestings -/
 
 theorem ResumedNestCases.get_shift (d : Nat) :
