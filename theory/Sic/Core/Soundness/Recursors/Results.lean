@@ -1,6 +1,8 @@
 module
 
+public import Sic.Core.Lifting.Substitution
 public import Sic.Core.Soundness.Recursors.Nested
+import Sic.Core.Lifting.Instantiation
 import Sic.Core.Meaning.Judgments
 import Sic.Core.Results.Substitution
 import Sic.Core.Soundness.Closed

@@ -5,9 +5,9 @@ public import Sic.Core.Meaning
 public import Sic.Core.Meaning.Levels.Liftings
 import Sic.Core.Lifting.Functionality
 import Sic.Core.Lifting.Observations
+import Sic.Core.Soundness.DeclaredTypes
 import Sic.Core.Soundness.Levels
 import Sic.Core.Soundness.Nesting.Substitutions
-import Sic.Core.Soundness.Recursors.Nested
 import Sic.Core.Soundness.Substitution
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature
@@ -423,8 +423,10 @@ theorem Term.LiftsEq.codata (hd : sig.Distinct)
   intro t₁ t₂ A₁' A₂' m₁ m₂ hL₁ hL₂ ht
   have hDn : D ∈ decl.names := h.2.2 ▸ TypeDeclaration.codata_name_mem_names h.2.1
   have hI₂ : decl.AsMany qs _ ps := ⟨hI.toAsMany, hls.length_eq.symm.trans hI.levels⟩
-  obtain ⟨S, ms₁, Δ₁', as₁', rfl, has₁, hm₁, nms, body, hLm₁⟩ := hL₁.inst_inv hd h.1 hDn hI
-  obtain ⟨_, ms₂, Δ₂', as₂', rfl, has₂, hm₂, _, _, hLm₂⟩ := hL₂.inst_inv hd h.1 hDn hI₂
+  obtain ⟨S, ms₁, Δ₁', as₁', rfl, has₁, hm₁, nms, body, hLm₁⟩ :=
+    hL₁.inst_inv hd (fun _ h => h) h.1 hDn hI
+  obtain ⟨_, ms₂, Δ₂', as₂', rfl, has₂, hm₂, _, _, hLm₂⟩ :=
+    hL₂.inst_inv hd (fun _ h => h) h.1 hDn hI₂
   obtain rfl := InstanceArgs.Lifts.positions_eq hρ₁ hρ₂ has₁ has₂
   have hms := has₁.results_listEquiv hd has₂ hρ₁ hρ₂ hρ (hs.uniform decl.varying)
   have he := Entry.typeDeclaration.inj (hd.entry_unique hLm₁ hLm₂
@@ -578,7 +580,7 @@ theorem NestPos.liftsEq_map (hd : sig.Distinct) (hord : sig.LiftsInOrder)
         (Context.LevelEquiv.append .empty (hΘ.symm.subst (Subst.LevelEquiv.refl _))) hτ) rfl hs
   | _, _, _, _, _, _, _, _, _, .data h hI _ _ _ _ _ _ _, _, _ => fun _ _ _ _ _ _ hL _ _ => by
     have hDn := h.2.2 ▸ TypeDeclaration.name_mem_names h.2.1
-    obtain ⟨_, _, _, _, -, -, -, _, _, hLm⟩ := hL.inst_inv hd h.1 hDn hI
+    obtain ⟨_, _, _, _, -, -, -, _, _, hLm⟩ := hL.inst_inv hd (fun _ h => h) h.1 hDn hI
     obtain ⟨T, hT, hTn, -⟩ := hord.lifts h.1 hDn hLm
     exact (hd.not_hasDataType_hasCodataType h ⟨h.1, hT, hTn⟩).elim
 

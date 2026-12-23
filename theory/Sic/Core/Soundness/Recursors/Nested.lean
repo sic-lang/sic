@@ -1,7 +1,6 @@
 module
 
 public import Sic.Core.Lifting.Extension
-public import Sic.Core.Lifting.Substitution
 public import Sic.Core.Soundness.Corecursors
 import Sic.Core.Lifting.Functionality
 import Sic.Core.Lifting.Observations
@@ -620,32 +619,6 @@ theorem Term.NestedResult.inst_inv {k : Nat} (hd : sig.Distinct) {Γ : Scope} {�
         have ⟨_, _, _, _, _, _, hg'⟩ := hgp₂ i d p q ς ps₁ Ξ Θ B ψ g hi hpos hB hg
         ⟨_, _, _, _, hg'⟩⟩
 
-/-- The lifting of an instance of a declared type is an instance of the type that lifts it, which
-the signature declares, at the arguments of this instance lifted, and is of the level of the type
-joined to those of these arguments. -/
-theorem Term.Lifts.inst_inv {k : Nat} (hd : sig.Distinct) {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
-    {ns : List (Nest Name)} {decl : TypeDeclaration} {D : Name}
-    (hdecl : .typeDeclaration decl ∈ sig) (hD : D ∈ decl.names) {qs : List Quality}
-    {ls : List (Level k)} {ps : List Grade} (hI : decl.AsMany qs ls ps)
-    {as : InstanceArgs k Γ decl.scope} {e A' : Term k Γ'}
-    {m : Lifting.Result k} (hL : Term.Lifts sig v ρ (.inst ns) e (.inst D qs ls ps as) A' m) :
-    ∃ (S : List Nat) (ms : List (Lifting.Result k)) (Δ' : Scope) (as' : InstanceArgs k Γ' Δ'),
-      A' = .inst (Lifting.name D S) (qs ++ [v.quality]) (ls ++ ms.map (·.level)) (v.grades ps ms)
-        (as'.withVarying (((as.varying decl.varying).rename ρ.ren).snocVarying e)) ∧
-      InstanceArgs.Lifts sig v ρ (ns.drop decl.varying) (as.uniform decl.varying) S ms as' ∧
-      m.level = ((decl.sort hI.inst).level.subst hI.levelSubst).joins (ms.map (·.level)) ∧
-      ∃ (nms : List Name) (body : decl.LiftingBody S nms),
-        .typeDeclaration (decl.lifting D S nms body) ∈ sig := by
-  generalize hA : Term.inst D qs ls ps as = A at hL
-  cases hL with
-  | inst h₂ hD₂ _ _ hνs hasu has₂ _ _ _ hLm _ =>
-    injection hA with _ _ hD' hqs hls hps has
-    subst hD' hqs hls hps
-    cases Entry.typeDeclaration.inj (hd.entry_unique hdecl h₂ (n := D) hD hD₂)
-    cases eq_of_heq has
-    subst hνs hasu
-    exact ⟨_, _, _, _, rfl, has₂, rfl, _, _, hLm⟩
-
 theorem Term.Lifts.inst_lifted (hd : sig.Distinct) {decl : TypeDeclaration} {D : Name}
     {T : CodataType decl.sorts decl.grades decl.levels decl.scope} (h : sig.HasCodataType D decl T)
     {ρ : Lifting 0 [] []} (hρ : ∀ {a} (x : Var [] a), ρ.motive x = none) {qs : List Quality}
@@ -659,7 +632,7 @@ theorem Term.Lifts.inst_lifted (hd : sig.Distinct) {decl : TypeDeclaration} {D :
       A' = .inst (Lifting.name D S) (qs ++ [v.quality]) (ls ++ ms.map (·.level)) (v.grades ps ms)
         (as'.withVarying ((as.varying decl.varying).snocVarying t)) := by
   obtain ⟨_, _, _, _, rfl, has', -⟩ :=
-    hL.inst_inv hd h.1 (h.2.2 ▸ TypeDeclaration.codata_name_mem_names h.2.1) hI
+    hL.inst_inv hd (fun _ h => h) h.1 (h.2.2 ▸ TypeDeclaration.codata_name_mem_names h.2.1) hI
   obtain ⟨rfl, rfl, hsg⟩ := InstanceArgs.Lifts.unique hd has has'
   cases hsg
   have hqpL := hI.toAsMany.lifting v has.length_eq
@@ -801,17 +774,6 @@ theorem DesRel.head_validEqTerm (hd : sig.Distinct) {n : Nat} {rs : Nat → Nest
       (fun ts hts => have ⟨v, hv⟩ := hB ts hts; ⟨v, hF ts hts v hv⟩) hfo ho.1
     exact AbstractionRel.validEqTerm hd hΘ
       (fun ts hts => have ⟨v, hv⟩ := hB ts hts; .plain hv (hF ts hts v hv)) hSf τ₁ τ₂ hτ
-
-theorem Lifting.Substitutes.closedArgs (ρ : Lifting 0 [] []) {ps : List Parameter}
-    (ts : Args 0 [] ps) :
-    Lifting.Substitutes ts.toSubst ts.toSubst (ρ.liftN ps.length) ρ :=
-  Lifting.Substitutes.ofLiftN (ρ := ρ) (fun x => nomatch x) ps.length (fun x => nomatch x)
-    (fun x => nomatch x) fun x => by
-      have hid : ∀ {a} (y : Var [] a), ρ.ren y = y := fun y => nomatch y
-      have e₁ : (ρ.liftN ps.length).ren x = x := by
-        rw [Lifting.liftN_ren]
-        exact Ren.liftN_id_of ps.length hid x
-      rw [e₁, Term.rename_id_of (Ren.liftN_id_of _ hid)]
 
 theorem Term.subst_lift_toSubst_rename {ps : List Parameter} (ts : Args 0 [] ps) {m : Nat}
     (t : Term 0 ((Scope.extend [] m).extend 1)) :

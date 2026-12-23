@@ -5,7 +5,6 @@ public import Sic.Core.Lifting.Shape
 import Sic.Core.Lifting.Functionality
 import Sic.Core.Lifting.Nesting
 import Sic.Core.Lifting.Strengthening
-import Sic.Core.Substitution.Closed
 import Sic.Core.Substitution.Levels
 import Sic.Core.Substitution.Nesting
 import Sic.Core.Syntax.Signature

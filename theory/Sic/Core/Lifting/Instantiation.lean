@@ -1,7 +1,7 @@
 module
 
 public import Sic.Core.Lifting.Substitution
-public import Sic.Core.Substitution.Composition
+public import Sic.Core.Substitution.Closed
 import Sic.Core.Lifting.Functionality
 import Sic.Core.Substitution.Nesting
 
@@ -206,6 +206,17 @@ theorem Lifting.Substitutes.ofLiftN {Γ' Γ : Scope} {ρ : Lifting k Γ' Γ}
     | some b =>
       exact congrArg some (Lifting.BlockMotive.subst_rename_cancel_of (α := Ren.weakenN n)
         (α' := Ren.weakenN n) (fun x => hτ x) (fun x => hτ' x) b).symm
+
+theorem Lifting.Substitutes.closedArgs (ρ : Lifting 0 [] []) {ps : List Parameter}
+    (ts : Args 0 [] ps) :
+    Lifting.Substitutes ts.toSubst ts.toSubst (ρ.liftN ps.length) ρ :=
+  Lifting.Substitutes.ofLiftN (ρ := ρ) (fun x => nomatch x) ps.length (fun x => nomatch x)
+    (fun x => nomatch x) fun x => by
+      have hid : ∀ {a} (y : Var [] a), ρ.ren y = y := fun y => nomatch y
+      have e₁ : (ρ.liftN ps.length).ren x = x := by
+        rw [Lifting.liftN_ren]
+        exact Ren.liftN_id_of ps.length hid x
+      rw [e₁, Term.rename_id_of (Ren.liftN_id_of _ hid)]
 
 /-- The weakening under `n` new variables is a substitution of a lifting that lifts no variable,
 in the lifting under these variables. -/

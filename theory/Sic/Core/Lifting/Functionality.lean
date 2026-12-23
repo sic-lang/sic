@@ -683,4 +683,37 @@ theorem Destructors.Lifts.of_withoutBlocks {Γ₀ : Scope} {κ : Universe k} {na
     .absent (Term.AvoidsLifted.of_withoutBlocks (Lifting.withoutBlocks_liftN ps.length h) hB) hn
       (Destructors.Lifts.of_withoutBlocks h hds hP.cons_inv.2)
 
+/-! ## Lifting of an Instance
+
+The lifting of an instance of a declared type has one form, which gives its arguments lifted. -/
+
+/-- The lifting of an instance of a declared type is an instance of the type that lifts it, which
+the signature declares, at the arguments of this instance lifted, and is of the level of the type
+joined to those of these arguments.
+The instance is of a declaration of a signature that has the type declarations of that of the
+lifting. -/
+theorem Term.Lifts.inst_inv {sig₁ : Signature} (hd : sig.Distinct)
+    (hs : ∀ decl, .typeDeclaration decl ∈ sig₁ → .typeDeclaration decl ∈ sig) {Γ' Γ : Scope}
+    {ρ : Lifting k Γ' Γ} {ns : List (Nest Name)} {decl : TypeDeclaration} {D : Name}
+    (hdecl : .typeDeclaration decl ∈ sig) (hD : D ∈ decl.names) {qs : List Quality}
+    {ls : List (Level k)} {ps : List Grade} (hI : decl.AsMany qs ls ps)
+    {as : InstanceArgs k Γ decl.scope} {e A' : Term k Γ'}
+    {m : Lifting.Result k} (hL : Term.Lifts sig₁ v ρ (.inst ns) e (.inst D qs ls ps as) A' m) :
+    ∃ (S : List Nat) (ms : List (Lifting.Result k)) (Δ' : Scope) (as' : InstanceArgs k Γ' Δ'),
+      A' = .inst (Lifting.name D S) (qs ++ [v.quality]) (ls ++ ms.map (·.level)) (v.grades ps ms)
+        (as'.withVarying (((as.varying decl.varying).rename ρ.ren).snocVarying e)) ∧
+      InstanceArgs.Lifts sig₁ v ρ (ns.drop decl.varying) (as.uniform decl.varying) S ms as' ∧
+      m.level = ((decl.sort hI.inst).level.subst hI.levelSubst).joins (ms.map (·.level)) ∧
+      ∃ (nms : List Name) (body : decl.LiftingBody S nms),
+        .typeDeclaration (decl.lifting D S nms body) ∈ sig₁ := by
+  generalize hA : Term.inst D qs ls ps as = A at hL
+  cases hL with
+  | inst h₂ hD₂ _ _ hνs hasu has₂ _ _ _ hLm _ =>
+    injection hA with _ _ hD' hqs hls hps has
+    subst hD' hqs hls hps
+    cases Entry.typeDeclaration.inj (hd.entry_unique hdecl (hs _ h₂) (n := D) hD hD₂)
+    cases eq_of_heq has
+    subst hνs hasu
+    exact ⟨_, _, _, _, rfl, has₂, rfl, _, _, hLm⟩
+
 end Sic.Core

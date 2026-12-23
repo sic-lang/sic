@@ -2,7 +2,6 @@ module
 
 public import Sic.Core.Lifting.Observations
 public import Sic.Core.Shape.Results
-public import Sic.Core.Substitution.Closed
 import Sic.Core.Lifting.Functionality
 import Sic.Core.Positivity.Substitution
 import Sic.Core.Substitution.Nesting
