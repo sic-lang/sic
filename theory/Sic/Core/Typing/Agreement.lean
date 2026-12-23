@@ -261,7 +261,7 @@ theorem InstanceArgs.agreeable_of (hI : Signature.InstancesAgree sig sig' maps)
     rw [InstanceArgs.resumedNests, InstanceArgs.nest, InstanceArgs.substLevels,
       InstanceArgs.subst]
     refine ⟨Term.agreeable_of hI hG L B has.2.1 (ResumedNesting.liftN _ Λr) (Nesting.liftN _ @Λ)
-      (Subst.liftN _ φ) 
+      (Subst.liftN _ φ)
       (fun D hD => hf D hD _ (InstanceArgs.blockNest_mem_nest _ as' B)) (fun e z hz => ?_)
       (ResumedNest.Agreeable.liftN _ hφ),
       InstanceArgs.agreeable_of hI hG L as' has.2.2 Λr Λ φ
